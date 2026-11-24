@@ -3,7 +3,7 @@
 RFC 1951 DEFLATE, encoder and decoder, over `gralha-byte-words` packed arrays.
 
 ```python
-import gralha-deflate@0.1.0.1/deflate.bend as Deflate
+import gralha-deflate@0.1.0.2/deflate.bend as Deflate
 ```
 
 - `inflate(a, pos, n, out_n)`: decodes the raw stream at byte `pos` of the `n`
@@ -13,9 +13,13 @@ import gralha-deflate@0.1.0.1/deflate.bend as Deflate
   - It uses LZ77 with lazy matching on the slow levels, dynamic Huffman
     blocks, and stored blocks when they are smaller.
   - Matches come from hash chains on 4-byte windows plus a one-entry table
-    of 3-byte windows, with zlib's per-level search limits. Since 0.1.0.1:
-    on the Silesia corpus at level 6, it takes 36% less time than 0.1.0.0
-    on one thread and writes 0.2% less.
+    of 3-byte windows. Levels 1-5 search as deeply as zlib's; 6-9 search
+    less (chains of 56, 96, 256 and 1024 against zlib's 128 to 4096).
+  - On the lazy levels (4-9), blocks end where the data changes
+    (libdeflate's split heuristic), so every level still writes no more than
+    zlib's on the Silesia corpus.
+  - On Silesia, one thread: level 6 takes 3.85 s (0.1.0.1: 4.25 s, 0.1.0.0:
+    7.05 s), level 9 7.14 s (10.73 s); level 1 is unchanged.
   - The input is cut into 248 KiB chunks that compress in parallel.
   - The result is a `Parts` tree of `Sink`s that concatenate into one stream.
   - With `final` false, the stream ends byte aligned so that another can
