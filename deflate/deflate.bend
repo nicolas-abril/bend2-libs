@@ -895,61 +895,63 @@ def kc_loop(n: Nat, st: Kc, +b: U32) -> Kc:
 type Sx is Type:
   Sx{ob: Array<U32>, t: Array<U32>, acc: U32}
 
-def sx_new(r: Array<U32> & U32, ob: Array<U32>, +o: U32, +n_obs: U32, +acc: U32) -> Sx:
+def sx_new(r: Array<U32> & U32, ob: Array<U32>, +o: U32, +n_obs: U32, +n_new: U32, +acc: U32) -> Sx:
   (t, v) = r
-  +e = (o * 512 : U32)
+  +e = (o * n_new : U32)
   +a = ((v - o) * n_obs : U32)
   Sx{ob, t, (acc + pick(U32.is_gt(e, a), (e - a : U32), (a - e : U32)) : U32)}
 
-def sx_at(r: Array<U32> & U32, t: Array<U32>, +k: U32, +n_obs: U32, +acc: U32) -> Sx:
+def sx_at(r: Array<U32> & U32, t: Array<U32>, +k: U32, +n_obs: U32, +n_new: U32, +acc: U32) -> Sx:
   (ob, o) = r
   +oo = o
-  sx_new(Array.get(U32, t, k), ob, oo, n_obs, acc)
+  sx_new(Array.get(U32, t, k), ob, oo, n_obs, n_new, acc)
 
-def sx_loop(n: Nat, st: Sx, +k: U32, +n_obs: U32) -> Sx:
+def sx_loop(n: Nat, st: Sx, +k: U32, +n_obs: U32, +n_new: U32) -> Sx:
   match n, st:
     case 0n, r:
       r
     case 1n+p, Sx{ob, t, acc}:
       +aa = acc
-      sx_loop(p, sx_at(Array.get(U32, ob, k), t, k, n_obs, aa), (k + 1 : U32), n_obs)
+      sx_loop(p, sx_at(Array.get(U32, ob, k), t, k, n_obs, n_new, aa), (k + 1 : U32), n_obs, n_new)
 
 # the counts back, the totals kept, and whether the block ends
 type Bq is Type:
   Bq{fl: Array<U32>, ob: Array<U32>, stop: Bool}
 
-def bq_dec(fl: Array<U32>, ob: Array<U32>, t: Array<U32>, end: Bool) -> Bq:
+def bq_dec(fl: Array<U32>, ob: Array<U32>, t: Array<U32>, +nt: U32, end: Bool) -> Bq:
   match end:
     case True{}:
       Bq{fl, ob, True{}}
     case False{}:
-      Bq{fl, t, False{}}
+      Bq{fl, Array.set(U32, t, 10, nt), False{}}
 
-def bq_sx(sx: Sx, fl: Array<U32>, +n_obs: U32, +cov: U32) -> Bq:
+def bq_sx(sx: Sx, fl: Array<U32>, +n_obs: U32, +n_new: U32, +cov: U32, +nt: U32) -> Bq:
   match sx:
     case Sx{ob, t, acc}:
       +d = acc
-      bq_dec(fl, ob, t, U32.is_ge((d + (cov / 4096) * n_obs : U32), (200 * n_obs : U32)))
+      bq_dec(fl, ob, t, nt, U32.is_ge((d + (cov / 4096) * n_obs : U32), ((n_new * 200 / 512) * n_obs : U32)))
 
-def bq_go(fl: Array<U32>, ob: Array<U32>, t: Array<U32>, +n_obs: U32, +cov: U32, go: Bool) -> Bq:
+def bq_go(fl: Array<U32>, ob: Array<U32>, t: Array<U32>, +n_obs: U32, +n_new: U32, +cov: U32, +nt: U32, go: Bool) -> Bq:
   match go:
     case True{}:
-      bq_sx(sx_loop(10n, Sx{ob, t, 0}, 0, n_obs), fl, n_obs, cov)
+      bq_sx(sx_loop(10n, Sx{ob, t, 0}, 0, n_obs, n_new), fl, n_obs, n_new, cov, nt)
     case False{}:
-      Bq{fl, t, False{}}
+      Bq{fl, Array.set(U32, t, 10, nt), False{}}
 
-def bq_kc(kc: Kc, ob: Array<U32>, +n_obs: U32, +cov: U32, +left: U32) -> Bq:
+def bq_kc(kc: Kc, ob: Array<U32>, +n_obs: U32, +n_new: U32, +cov: U32, +left: U32, +nt: U32) -> Bq:
   match kc:
     case Kc{fl, t}:
-      bq_go(fl, ob, t, n_obs, cov, U32.is_ge(cov, 10000) && U32.is_ge(left, 10000) && U32.is_gt(n_obs, 0))
+      bq_go(fl, ob, t, n_obs, n_new, cov, nt, U32.is_ge(cov, 10000) && U32.is_ge(left, 10000) && U32.is_gt(n_obs, 0))
 
-# at every 512th token (nt of them in the block)
-def bq_due(fl: Array<U32>, ob: Array<U32>, +nt: U32, +cov: U32, +left: U32, due: Bool) -> Bq:
-  match due:
-    case False{}:
-      Bq{fl, ob, False{}}
-    case True{}:
-      bq_kc(kc_loop(286n, Kc{fl, Array.new(U32, 4n, 0)}, 0), ob, (nt - 512 : U32), cov, left)
+def bq_sn(r: Array<U32> & U32, fl: Array<U32>, +nt: U32, +cov: U32, +left: U32) -> Bq:
+  (ob, sn) = r
+  +s = sn
+  bq_kc(kc_loop(286n, Kc{fl, Array.new(U32, 4n, 0)}, 0), ob, s, (nt - s : U32), cov, left, nt)
+
+# the split check, nt tokens into the block and ob[10] of them at the last
+# check: the new ones' classes against the old ones'
+def bq_due(fl: Array<U32>, ob: Array<U32>, +nt: U32, +cov: U32, +left: U32) -> Bq:
+  bq_sn(Array.get(U32, ob, 10), fl, nt, cov, left)
 
 # the token state of a block: the words, the count, the literal/length
 # and distance counts, the bytes covered, the class totals at the last
@@ -961,10 +963,10 @@ type Ts is Type:
   Ts{tk: Array<U32>, nt: U32, fl: Array<U32>, fd: Array<U32>, cov: U32, ob: Array<U32>, mk: U32}
 
 def ts_mk(+slow: Bool) -> U32:
-  pick(slow, 511, 16383)
+  pick(slow, 4294967295, 16383)
 
 def ts_new(+mk: U32) -> Ts:
-  Ts{Array.new(U32, U32.to_nat(pick(U32.is_eq(mk, 511), 16, 15)), 0), 0, Array.new(U32, 9n, 0), Array.new(U32, 5n, 0), 0, Array.new(U32, 4n, 0), mk}
+  Ts{Array.new(U32, U32.to_nat(pick(U32.is_eq(mk, 16383), 15, 16)), 0), 0, Array.new(U32, 9n, 0), Array.new(U32, 5n, 0), 0, Array.new(U32, 4n, 0), mk}
 
 def ts_put(tk: Array<U32>, +nt: U32, +w0: U32, +w1: U32) -> Array<U32>:
   Array.set(U32, Array.set(U32, tk, (nt << 1n : U32), w0), ((nt << 1n) + 1 : U32), w1)
@@ -973,12 +975,19 @@ def ts_put(tk: Array<U32>, +nt: U32, +w0: U32, +w1: U32) -> Array<U32>:
 def ts_fin(bq: Bq, tk: Array<U32>, +nt: U32, fd: Array<U32>, +cov: U32, +mk: U32) -> Ts & Bool:
   match bq:
     case Bq{fl, ob, stop}:
-      (Ts{tk, nt, fl, fd, cov, ob, mk}, U32.is_ge(nt, 32768) || stop)
+      (Ts{tk, nt, fl, fd, cov, ob, mk}, stop)
+
+def ts_cap(tk: Array<U32>, +nt: U32, fl: Array<U32>, fd: Array<U32>, +cov: U32, ob: Array<U32>, +mk: U32, +left: U32, cap: Bool) -> Ts & Bool:
+  match cap:
+    case True{}:
+      (Ts{tk, nt, fl, fd, cov, ob, mk}, True{})
+    case False{}:
+      ts_fin(bq_due(fl, ob, nt, cov, left), tk, nt, fd, cov, mk)
 
 def ts_go(tk: Array<U32>, +nt: U32, fl: Array<U32>, fd: Array<U32>, +cov: U32, ob: Array<U32>, +mk: U32, +left: U32, split: Bool) -> Ts & Bool:
   match split:
     case True{}:
-      ts_fin(bq_due(fl, ob, nt, cov, left, True{}), tk, nt, fd, cov, mk)
+      ts_cap(tk, nt, fl, fd, cov, ob, mk, left, U32.is_ge(nt, 32760))
     case False{}:
       (Ts{tk, nt, fl, fd, cov, ob, mk}, True{})
 
@@ -987,7 +996,7 @@ def ts_split(st: Ts, +left: U32) -> Ts & Bool:
   match st:
     case Ts{tk, nt, fl, fd, cov, ob, mk}:
       +m = mk
-      ts_go(tk, nt, fl, fd, cov, ob, m, left, U32.is_eq(m, 511))
+      ts_go(tk, nt, fl, fd, cov, ob, m, left, U32.is_eq(m, 4294967295))
 
 # a literal; the flag says it is a 512th token, when the block may end
 def ts_lit(st: Ts, +b: U32) -> Ts & Bool:
@@ -1038,8 +1047,8 @@ type Cf is Data:
 def cf_of(+l: U32) -> Cf:
   Cf{pick(U32.is_le(l, 4), 4, pick(U32.is_le(l, 7), 8, 32)),
     pick(U32.is_le(l, 3), (l + 3 : U32), pick(U32.is_eq(l, 4), 4, pick(U32.is_le(l, 6), 16, pick(U32.is_eq(l, 7), 32, pick(U32.is_eq(l, 8), 128, 258))))),
-    pick(U32.is_le(l, 3), U32.shln(4, U32.to_nat(l)), pick(U32.is_eq(l, 4), 16, pick(U32.is_eq(l, 5), 32, pick(U32.is_eq(l, 6), 112, pick(U32.is_eq(l, 7), 128, 258))))),
-    pick(U32.is_eq(l, 1), 4, pick(U32.is_eq(l, 2), 8, pick(U32.is_eq(l, 3), 32, pick(U32.is_eq(l, 4), 16, pick(U32.is_eq(l, 5), 32, pick(U32.is_eq(l, 6), 56, pick(U32.is_eq(l, 7), 96, pick(U32.is_eq(l, 8), 256, 1024)))))))),
+    pick(U32.is_le(l, 3), U32.shln(4, U32.to_nat(l)), pick(U32.is_eq(l, 4), 8, pick(U32.is_eq(l, 5), 24, pick(U32.is_eq(l, 6), 30, pick(U32.is_eq(l, 7), 48, pick(U32.is_eq(l, 8), 65, 258)))))),
+    pick(U32.is_eq(l, 1), 4, pick(U32.is_eq(l, 2), 8, pick(U32.is_eq(l, 3), 32, pick(U32.is_eq(l, 4), 4, pick(U32.is_eq(l, 5), 12, pick(U32.is_eq(l, 6), 16, pick(U32.is_eq(l, 7), 24, pick(U32.is_eq(l, 8), 35, 200)))))))),
     U32.is_ge(l, 4)}
 
 def cf_slow(cf: Cf) -> Bool:
@@ -1086,8 +1095,8 @@ def mw_fin(st: Mw) -> Array<U32> & U32:
     case Mw{w, a, b, len, more}:
       (w, len)
 
-# the hash tables: hd holds the 4-byte chain heads (the first 32768) and
-# the one-entry 3-byte table (the last 32768); prev links the 4-byte chain
+# the hash tables: hd holds the 4-byte chain heads (the first 65536) and
+# the one-entry 3-byte table (the next 32768); prev links the 4-byte chain
 type In is Type:
   In{w: Array<U32>, hd: Array<U32>, prev: Array<U32>}
 
@@ -1110,8 +1119,8 @@ def ix_put3(r: Array<U32> & U32, w: Array<U32>, prev: Array<U32>, +j: U32, +h: U
 def ix_win(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, +j: U32) -> Ix:
   (w, v) = r
   +vv = v
-  +h = ((vv * 506832829 : U32) >> 17n : U32)
-  +g = (32768 + (((vv << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)
+  +h = ((vv * 506832829 : U32) >> 16n : U32)
+  +g = (65536 + (((vv << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)
   ix_put3(Array.get(U32, hd, g), w, prev, j, h, g)
 
 def ix_go(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +j: U32, ok: Bool) -> Ix:
@@ -1209,57 +1218,67 @@ def ch_loop(fuel: Nat, st: Ch, +i: U32, +maxlen: U32, +nice: U32, +left: U32) ->
           ch_loop(p, ch_tl(Words.le32_at(w, (c - 1 + b - 3 : U32)), prev, first, l, bd, tail, c, (i - (c - 1) : U32), i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32))
 
 # the 3-byte table's candidate makes a match of 3 when its three bytes agree
-def ch_begin(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +c3: U32, +cand: U32, +i: U32, +n: U32, +chain: U32, +nice: U32) -> Ch:
+# the walk starts from the best (bl, bd) with tail the four bytes ending at
+# the larger of bl and 3
+def ch_run(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +bl: U32, +bd: U32, +cand: U32, +i: U32, +maxlen: U32, +chain: U32, +nice: U32) -> Ch:
+  (w, t) = r
+  +tt = t
+  ch_loop(U32.to_nat(chain), Ch{w, prev, first, bl, bd, tt, cand, U32.is_ne(cand, 0) && U32.is_le((i - (cand - 1) : U32), 32768) && U32.is_gt(chain, 0) && U32.is_lt(bl, nice)}, i, maxlen, nice, chain)
+
+# the 3-byte table's candidate makes a match of 3 when b0 < 3 and its three
+# bytes agree
+def ch_begin(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +c3: U32, +cand: U32, +i: U32, +n: U32, +chain: U32, +nice: U32, +b0: U32) -> Ch:
   (w, v) = r
   +vv = v
-  +hit = U32.is_ne(c3, 0) && U32.is_le((i - (c3 - 1) : U32), 32768) && U32.is_eq((U32.xor(vv, first) .&. 16777215 : U32), 0)
+  +hit = U32.is_lt(b0, 3) && U32.is_ne(c3, 0) && U32.is_le((i - (c3 - 1) : U32), 32768) && U32.is_eq((U32.xor(vv, first) .&. 16777215 : U32), 0)
+  +bl = pick(hit, 3, b0)
   +maxlen = pick(U32.is_lt((n - i : U32), 258), (n - i : U32), 258)
-  ch_loop(U32.to_nat(chain), Ch{w, prev, first, pick(hit, 3, 0), pick(hit, (i - (c3 - 1) : U32), 0), first, cand, U32.is_ne(cand, 0) && U32.is_le((i - (cand - 1) : U32), 32768) && U32.is_gt(chain, 0)}, i, maxlen, nice, chain)
+  ch_run(Words.le32_at(w, (i + pick(U32.is_lt(bl, 3), 3, bl) - 3 : U32)), prev, first, bl, pick(hit, (i - (c3 - 1) : U32), 0), cand, i, maxlen, chain, nice)
 
-def ch_first(r: Array<U32> & U32, prev: Array<U32>, +c3: U32, +cand: U32, +i: U32, +n: U32, +chain: U32, +nice: U32) -> Ch:
+def ch_first(r: Array<U32> & U32, prev: Array<U32>, +c3: U32, +cand: U32, +i: U32, +n: U32, +chain: U32, +nice: U32, +b0: U32) -> Ch:
   (w, f) = r
   +ff = f
-  ch_begin(Words.le32_at(w, pick(U32.is_eq(c3, 0), i, (c3 - 1 : U32))), prev, ff, c3, cand, i, n, chain, nice)
+  ch_begin(Words.le32_at(w, pick(U32.is_eq(c3, 0), i, (c3 - 1 : U32))), prev, ff, c3, cand, i, n, chain, nice, b0)
 
-def ch_gate(w: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, go: Bool) -> Ch:
+def ch_gate(w: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, +b0: U32, go: Bool) -> Ch:
   match go:
     case False{}:
-      Ch{w, prev, 0, 0, 0, 0, 0, False{}}
+      Ch{w, prev, 0, b0, 0, 0, 0, False{}}
     case True{}:
-      ch_first(Words.le32_at(w, i), prev, c3, cand, i, n, chain, nice)
+      ch_first(Words.le32_at(w, i), prev, c3, cand, i, n, chain, nice, b0)
 
-# the walk from the 4-byte head cand after the 3-byte candidate c3;
-# search says it is wanted at all
-def chain(w: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, search: Bool) -> Ch:
-  ch_gate(w, prev, i, n, cand, c3, chain, nice, search && U32.is_lt((i + 3 : U32), n))
+# matches longer than b0: the 3-byte candidate c3 (while b0 < 3), then the
+# walk from the 4-byte head cand; search says it is wanted at all
+def chain(w: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, +b0: U32, search: Bool) -> Ch:
+  ch_gate(w, prev, i, n, cand, c3, chain, nice, b0, search && U32.is_lt((i + 3 : U32), n))
 
 # a match of 3 farther than 4096 back costs more than its literals
 def too_far(+l: U32, +d: U32) -> U32:
   pick(U32.is_eq(l, 3) && U32.is_gt(d, 4096), 0, l)
 
 # the pass: input, tables, the block's tokens, the position, and on the
-# lazy levels the held match (pl, pd) for position i - 1 with pend
-# saying that byte is still unsent; stop says the block is full or the
-# input done
+# lazy levels the minimum match length ml (0 at a block's start), where it
+# is next recomputed (rc) and the block's start (bg); stop says the pass
+# stops: at the input's end, and where the block may end
 type Lz is Type:
-  Lz{w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, i: U32, n: U32, pl: U32, pd: U32, pend: Bool, done: Bool, stop: Bool}
+  Lz{w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, i: U32, n: U32, ml: U32, rc: U32, bg: U32, done: Bool, stop: Bool}
 
 # the pass stops at the input's end and at every 512th token, where the
 # block loop decides whether the block ends
-def lz_of(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +pl: U32, +pd: U32, +pend: Bool, +done: Bool) -> Lz:
+def lz_of(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +done: Bool) -> Lz:
   (ts, due) = r
-  Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, done || due}
+  Lz{w, hd, prev, ts, i, n, 0, 0, 0, done, done || due}
 
 # a match token; the pass resumes at i
 def lz_match(ht: In, ts: Ts, +i: U32, +n: U32, +len: U32, +dist: U32) -> Lz:
   match ht:
     case In{w, hd, prev}:
-      lz_of(ts_len(ts, len, dist), w, hd, prev, i, n, 0, 0, False{}, U32.is_ge(i, n))
+      lz_of(ts_len(ts, len, dist), w, hd, prev, i, n, U32.is_ge(i, n))
 
-# a literal token; the pass resumes at i holding (pl, pd)
-def lz_lit(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, +pend: Bool) -> Lz:
+# a literal token; the pass resumes at i
+def lz_lit(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32) -> Lz:
   (w, b) = r
-  lz_of(ts_lit(ts, b), w, hd, prev, i, n, pl, pd, pend, U32.is_ge(i, n) && U32.is_eq(b2u(pend), 0))
+  lz_of(ts_lit(ts, b), w, hd, prev, i, n, U32.is_ge(i, n))
 
 # Greedy levels
 # -------------
@@ -1276,7 +1295,7 @@ def fa_decide(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, 
     case True{}:
       lz_match(fa_ins(In{w, hd, prev}, i, n, cl, U32.is_le(cl, maxins)), ts, (i + cl : U32), n, cl, cd)
     case False{}:
-      lz_lit(Words.byte_at(w, i), hd, prev, ts, (i + 1 : U32), n, 0, 0, False{})
+      lz_lit(Words.byte_at(w, i), hd, prev, ts, (i + 1 : U32), n)
 
 def fa_found(ch: Ch, hd: Array<U32>, ts: Ts, +i: U32, +n: U32, +maxins: U32) -> Lz:
   match ch:
@@ -1288,7 +1307,7 @@ def fa_found(ch: Ch, hd: Array<U32>, ts: Ts, +i: U32, +n: U32, +maxins: U32) -> 
 def fa_ht(ht: In, +cand: U32, +c3: U32, ts: Ts, +i: U32, +n: U32, +cf: Cf) -> Lz:
   match ht, cf:
     case In{w, hd, prev}, Cf{good, lazy, nice, ch, slow}:
-      fa_found(chain(w, prev, i, n, cand, c3, ch, nice, True{}), hd, ts, i, n, lazy)
+      fa_found(chain(w, prev, i, n, cand, c3, ch, nice, 0, True{}), hd, ts, i, n, lazy)
 
 def fa_ins_at(r: Ix, ts: Ts, +i: U32, +n: U32, +cf: Cf) -> Lz:
   match r:
@@ -1297,67 +1316,257 @@ def fa_ins_at(r: Ix, ts: Ts, +i: U32, +n: U32, +cf: Cf) -> Lz:
 
 def fa_step(st: Lz, +cf: Cf) -> Lz:
   match st:
-    case Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, stop}:
+    case Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, stop}:
       +ii = i
       +nn = n
       fa_ins_at(ins_at(w, hd, prev, ii, nn), ts, ii, nn, cf)
 
 # Lazy levels
 # -----------
-# at i the held match for i - 1 is sent when the new one is no longer;
-# otherwise i - 1 goes out as a literal and the new match is held
+# libdeflate's parse: a search at i, and with a match a search at i + 1 at
+# half the depth; the later match wins when it is longer by enough for its
+# offset (below 32760 tokens, 1023 times at most), a match reaching nice is
+# taken at once, and a match of 3 more than 8192 back is a literal. A step
+# resolves one such chain, and the block may end between steps.
+#
+# libdeflate's minimum match length: few distinct literals make short
+# matches cost more than the literals they replace. It is counted from the
+# block's first 4096 bytes, then again from the block's literal counts at
+# 10000 bytes into the block and at doubling distances after that.
 
-def ins_stride(fuel: Nat, st: In, +j: U32, +n: U32) -> In:
+def min_len_of(+used: U32, +depth: U32) -> U32:
+  +m = pick(U32.is_ge(used, 80), 3, pick(U32.is_lt(used, 6), 9, pick(U32.is_lt(used, 8), 8, pick(U32.is_lt(used, 10), 7, pick(U32.is_lt(used, 16), 6, pick(U32.is_lt(used, 45), 5, 4))))))
+  +cap = pick(U32.is_lt(depth, 5), 4, pick(U32.is_lt(depth, 10), 5, pick(U32.is_lt(depth, 16), 7, 9)))
+  pick(U32.is_lt(m, cap), m, cap)
+
+# the distinct byte values among bytes j..
+type Us is Type:
+  Us{w: Array<U32>, u: Array<U32>}
+
+def us_put(r: Array<U32> & U32, u: Array<U32>) -> Us:
+  (w, b) = r
+  Us{w, Array.set(U32, u, b, 1)}
+
+def us_loop(n: Nat, st: Us, +j: U32) -> Us:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Us{w, u}:
+      us_loop(p, us_put(Words.byte_at(w, j), u), (j + 1 : U32))
+
+# a sum over entries k..: of the entries, or of those above cut
+def sum_at(r: Array<U32> & U32, +cut: U32, +acc: U32, +all: Bool) -> Array<U32> & U32:
+  (a, v) = r
+  +vv = v
+  (a, (acc + pick(all, vv, b2u(U32.is_gt(vv, cut))) : U32))
+
+def sum_loop(n: Nat, st: Array<U32> & U32, +k: U32, +cut: U32, +all: Bool) -> Array<U32> & U32:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, (a, acc):
+      +aa = acc
+      sum_loop(p, sum_at(Array.get(U32, a, k), cut, aa, all), (k + 1 : U32), cut, all)
+
+def ml_used(r: Array<U32> & U32, +depth: U32) -> U32:
+  (u, c) = r
+  +cc = c
+  min_len_of(cc, depth)
+
+def us_ml(st: Us, +depth: U32) -> Array<U32> & U32:
+  match st:
+    case Us{w, u}:
+      (w, ml_used(sum_loop(256n, (u, 0), 0, 0, True{}), depth))
+
+def ml_go(w: Array<U32>, +i: U32, +n: U32, +depth: U32, big: Bool) -> Array<U32> & U32:
+  match big:
+    case False{}:
+      (w, 3)
+    case True{}:
+      us_ml(us_loop(U32.to_nat(pick(U32.is_lt((n - i : U32), 4096), (n - i : U32), 4096)), Us{w, Array.new(U32, 8n, 0)}, i), depth)
+
+# at a block's start, from its first 4096 bytes (3 under 512 bytes)
+def ml_scan(w: Array<U32>, +i: U32, +n: U32, +depth: U32) -> Array<U32> & U32:
+  ml_go(w, i, n, depth, U32.is_ge((n - i : U32), 512))
+
+def ts_ml_n(r: Array<U32> & U32, tk: Array<U32>, +nt: U32, fd: Array<U32>, +cov: U32, ob: Array<U32>, +mk: U32, +depth: U32) -> Ts & U32:
+  (fl, c) = r
+  +cc = c
+  (Ts{tk, nt, fl, fd, cov, ob, mk}, min_len_of(cc, depth))
+
+def ts_ml_t(r: Array<U32> & U32, tk: Array<U32>, +nt: U32, fd: Array<U32>, +cov: U32, ob: Array<U32>, +mk: U32, +depth: U32) -> Ts & U32:
+  (fl, tot) = r
+  +t = tot
+  ts_ml_n(sum_loop(256n, (fl, 0), 0, (t >> 10n : U32), False{}), tk, nt, fd, cov, ob, mk, depth)
+
+# later in the block, from its literal counts: those above 1/1024 of them
+def ts_ml(st: Ts, +depth: U32) -> Ts & U32:
+  match st:
+    case Ts{tk, nt, fl, fd, cov, ob, mk}:
+      ts_ml_t(sum_loop(256n, (fl, 0), 0, 0, True{}), tk, nt, fd, cov, ob, mk, depth)
+
+def ts_nt(st: Ts) -> Ts & U32:
+  match st:
+    case Ts{tk, nt, fl, fd, cov, ob, mk}:
+      +k = nt
+      (Ts{tk, k, fl, fd, cov, ob, mk}, k)
+
+def ts_due_sn(r: Array<U32> & U32, tk: Array<U32>, +nt: U32, fl: Array<U32>, fd: Array<U32>, +cov: U32, +mk: U32) -> Ts & Bool:
+  (ob, sn) = r
+  +s = sn
+  (Ts{tk, nt, fl, fd, cov, ob, mk}, U32.is_ge(nt, 32760) || U32.is_ge((nt - s : U32), 512))
+
+# after a step: whether the block may end (32760 tokens, or 512 since the
+# last split check, whose token count ob[10] keeps)
+def ts_due(st: Ts) -> Ts & Bool:
+  match st:
+    case Ts{tk, nt, fl, fd, cov, ob, mk}:
+      ts_due_sn(Array.get(U32, ob, 10), tk, nt, fl, fd, cov, mk)
+
+# the end of a step at i
+def ld_fin(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32) -> Lz:
+  (ts, due) = r
+  +dn = U32.is_ge(i, n)
+  Lz{w, hd, prev, ts, i, n, ml, rc, bg, dn, dn || due}
+
+def ld_end(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32) -> Lz:
+  (ts, d) = r
+  ld_fin(ts_due(ts), w, hd, prev, i, n, ml, rc, bg)
+
+def ld_lit(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32) -> Lz:
+  (w, b) = r
+  ld_end(ts_lit(ts, b), w, hd, prev, i, n, ml, rc, bg)
+
+def ld_match(ht: In, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +len: U32, +dist: U32) -> Lz:
+  match ht:
+    case In{w, hd, prev}:
+      ld_end(ts_len(ts, len, dist), w, hd, prev, i, n, ml, rc, bg)
+
+# The lookahead chain: the tables, the tokens, the position after the
+# current match's start, the current match, the tries left (improve while
+# above 1) and fin once the match is decided and its inner positions
+# entered.
+type Lc is Type:
+  Lc{ht: In, ts: Ts, i: U32, bl: U32, bd: U32, left: U32, fin: Bool}
+
+def lc_imp(r: Ts & Bool, ht: In, +i: U32, +nl: U32, +nd: U32, +left: U32) -> Lc:
+  (ts, d) = r
+  Lc{ht, ts, i, nl, nd, (left - 1 : U32), False{}}
+
+def lc_lit(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +nl: U32, +nd: U32, +left: U32) -> Lc:
+  (w, b) = r
+  lc_imp(ts_lit(ts, b), In{w, hd, prev}, i, nl, nd, left)
+
+def lc_better(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +bl: U32, +bd: U32, +nl: U32, +nd: U32, +left: U32, better: Bool) -> Lc:
+  match better:
+    case True{}:
+      lc_lit(Words.byte_at(w, (i - 2 : U32)), hd, prev, ts, i, nl, nd, left)
+    case False{}:
+      Lc{ins_loop(U32.to_nat((bl - 2 : U32)), In{w, hd, prev}, i, n), ts, (i + bl - 2 : U32), bl, bd, left, True{}}
+
+# the search at i found (nl, nd); i is past it
+def lc_cmp(chn: Ch, hd: Array<U32>, r: Ts & U32, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32) -> Lc:
+  match chn, r:
+    case Ch{w, prev, _, nl, nd, x, cand, more}, (ts, nt):
+      +l = nl
+      +d = nd
+      +k = nt
+      lc_better(w, hd, prev, ts, i, n, bl, bd, l, d, left, U32.is_gt(left, 1) && U32.is_lt(k, 32760) && U32.is_ge(l, bl) && U32.is_gt((4 * (l - bl) + U32.from_nat(U32.log2(bd)) : U32), (2 + U32.from_nat(U32.log2(d)) : U32)))
+
+def lc_next(r: Ix, ts: Ts, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32, +ch: U32, +nice: U32) -> Lc:
+  match r:
+    case Ix{In{w, hd, prev}, c4, c3}:
+      lc_cmp(chain(w, prev, i, n, c4, c3, (ch >> 1n : U32), nice, (bl - 1 : U32), True{}), hd, ts_nt(ts), (i + 1 : U32), n, bl, bd, left)
+
+def ins_in(ht: In, +j: U32, +n: U32) -> Ix:
+  match ht:
+    case In{w, hd, prev}:
+      ins_at(w, hd, prev, j, n)
+
+def lc_nice(ht: In, ts: Ts, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32, +ch: U32, +nice: U32, take: Bool) -> Lc:
+  match take:
+    case True{}:
+      Lc{ins_loop(U32.to_nat((bl - 1 : U32)), ht, i, n), ts, (i + bl - 1 : U32), bl, bd, left, True{}}
+    case False{}:
+      lc_next(ins_in(ht, i, n), ts, i, n, bl, bd, left, ch, nice)
+
+def lc_step(st: Lc, +n: U32, +ch: U32, +nice: U32) -> Lc:
+  match st:
+    case Lc{ht, ts, i, bl, bd, left, fin}:
+      +b = bl
+      lc_nice(ht, ts, i, n, b, bd, left, ch, nice, U32.is_ge(b, nice))
+
+def lc_loop(fuel: Nat, st: Lc, +n: U32, +ch: U32, +nice: U32) -> Lc:
   match fuel, st:
     case 0n, r:
       r
-    case 1n+p, In{w, hd, prev}:
-      ins_stride(p, ins_drop(ins_at(w, hd, prev, j, n)), (j + 2 : U32), n)
+    case 1n+p, Lc{ht, ts, i, bl, bd, left, fin}:
+      match fin:
+        case True{}:
+          Lc{ht, ts, i, bl, bd, left, True{}}
+        case False{}:
+          lc_loop(p, lc_step(Lc{ht, ts, i, bl, bd, left, False{}}, n, ch, nice), n, ch, nice)
 
-def sl_insert(ht: In, +i: U32, +n: U32, +pl: U32, +maxins: U32, insert: Bool) -> In:
-  match insert:
-    case True{}:
-      ins_loop(U32.to_nat((pl - 2 : U32)), ht, (i + 1 : U32), n)
-    case False{}:
-      ins_stride(U32.to_nat(((pl - 1) / 2 : U32)), ht, (i + 1 : U32), n)
-
-def sl_decide(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, +cl: U32, +cd: U32, +maxins: U32, pend: Bool, take: Bool) -> Lz:
-  match pend, take:
-    case k, True{}:
-      lz_match(sl_insert(In{w, hd, prev}, i, n, pl, maxins, U32.is_le(pl, maxins)), ts, (i + pl - 1 : U32), n, pl, pd)
-    case True{}, False{}:
-      lz_lit(Words.byte_at(w, (i - 1 : U32)), hd, prev, ts, (i + b2u(U32.is_lt(i, n)) : U32), n, cl, cd, U32.is_lt(i, n))
-    case False{}, False{}:
-      Lz{w, hd, prev, ts, (i + 1 : U32), n, cl, cd, U32.is_lt(i, n), U32.is_ge(i, n), U32.is_ge(i, n)}
-
-def sl_found(ch: Ch, hd: Array<U32>, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, +maxins: U32, pend: Bool) -> Lz:
-  match ch:
-    case Ch{w, prev, _, bl, bd, x, cand, more}:
-      +d = bd
-      +cl = too_far(bl, d)
-      sl_decide(w, hd, prev, ts, i, n, pl, pd, cl, d, maxins, pend, U32.is_ge(pl, 3) && U32.is_le(cl, pl))
-
-def sl_ht(ht: In, +cand: U32, +c3: U32, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, pend: Bool, +cf: Cf) -> Lz:
-  match ht, cf:
-    case In{w, hd, prev}, Cf{good, lazy, nice, ch, slow}:
-      sl_found(chain(w, prev, i, n, cand, c3, pick(U32.is_ge(pl, good), (ch >> 2n : U32), ch), nice, U32.is_lt(pl, lazy)), hd, ts, i, n, pl, pd, lazy, pend)
-
-def sl_ins_at(r: Ix, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, pend: Bool, +cf: Cf) -> Lz:
-  match r:
-    case Ix{ht, c4, c3}:
-      sl_ht(ht, c4, c3, ts, i, n, pl, pd, pend, cf)
-
-def sl_step(st: Lz, +cf: Cf) -> Lz:
+def ld_emit(st: Lc, +n: U32, +ml: U32, +rc: U32, +bg: U32) -> Lz:
   match st:
-    case Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, stop}:
-      +ii = i
-      +nn = n
-      sl_ins_at(ins_at(w, hd, prev, ii, nn), ts, ii, nn, pl, pd, pend, cf)
+    case Lc{ht, ts, i, bl, bd, left, fin}:
+      ld_match(ht, ts, i, n, ml, rc, bg, bl, bd)
+
+def ld_pick(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32, +bl: U32, +bd: U32, lit: Bool) -> Lz:
+  match lit:
+    case True{}:
+      ld_lit(Words.byte_at(w, i), hd, prev, ts, (i + 1 : U32), n, ml, rc, bg)
+    case False{}:
+      ld_emit(lc_loop(1025n, Lc{In{w, hd, prev}, ts, (i + 1 : U32), bl, bd, 1024, False{}}, n, ch, nice), n, ml, rc, bg)
+
+def ld_found(chn: Ch, hd: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32) -> Lz:
+  match chn:
+    case Ch{w, prev, _, bl, bd, x, cand, more}:
+      +l = bl
+      +d = bd
+      ld_pick(w, hd, prev, ts, i, n, ml, rc, bg, ch, nice, l, d, U32.is_lt(l, ml) || (U32.is_eq(l, 3) && U32.is_gt(d, 8192)))
+
+def ld_search(r: Ix, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32) -> Lz:
+  match r:
+    case Ix{In{w, hd, prev}, c4, c3}:
+      ld_found(chain(w, prev, i, n, c4, c3, ch, nice, (ml - 1 : U32), True{}), hd, ts, i, n, ml, rc, bg, ch, nice)
+
+def ld_rc2(r: Ts & U32, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32) -> Lz:
+  (ts, m) = r
+  +mm = m
+  ld_search(ins_at(w, hd, prev, i, n), ts, i, n, mm, rc, bg, ch, nice)
+
+# the minimum match length again once i reaches rc; rc then moves on by the
+# block's length so far (to the input's end at most)
+def ld_rc(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32, due: Bool) -> Lz:
+  match due:
+    case False{}:
+      ld_search(ins_at(w, hd, prev, i, n), ts, i, n, ml, rc, bg, ch, nice)
+    case True{}:
+      ld_rc2(ts_ml(ts, ch), w, hd, prev, i, n, (rc + pick(U32.is_lt((n - rc : U32), (i - bg : U32)), (n - rc : U32), (i - bg : U32)) : U32), bg, ch, nice)
+
+def ld_init(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ch: U32, +nice: U32) -> Lz:
+  (w, m) = r
+  +mm = m
+  ld_rc(w, hd, prev, ts, i, n, mm, (i + pick(U32.is_lt((n - i : U32), 10000), (n - i : U32), 10000) : U32), i, ch, nice, False{})
+
+def ld_fresh(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32, fresh: Bool) -> Lz:
+  match fresh:
+    case True{}:
+      ld_init(ml_scan(w, i, n, ch), hd, prev, ts, i, n, ch, nice)
+    case False{}:
+      ld_rc(w, hd, prev, ts, i, n, ml, rc, bg, ch, nice, U32.is_ge(i, rc))
+
+def ld_step(st: Lz, +cf: Cf) -> Lz:
+  match st, cf:
+    case Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, stop}, Cf{good, lazy, nice, ch, slow}:
+      +m = ml
+      ld_fresh(w, hd, prev, ts, i, n, m, rc, bg, ch, nice, U32.is_eq(m, 0))
 
 def lz_mode(st: Lz, +cf: Cf, slow: Bool) -> Lz:
   match slow:
     case True{}:
-      sl_step(st, cf)
+      ld_step(st, cf)
     case False{}:
       fa_step(st, cf)
 
@@ -1369,12 +1578,12 @@ def lz_loop(fuel: Nat, st: Lz, +cf: Cf) -> Lz:
   match fuel, st:
     case 0n, r:
       r
-    case 1n+p, Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, stop}:
+    case 1n+p, Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, stop}:
       match stop:
         case True{}:
-          Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, True{}}
+          Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, True{}}
         case False{}:
-          lz_loop(p, lz_step(Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, False{}}, cf), cf)
+          lz_loop(p, lz_step(Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, False{}}, cf), cf)
 
 # Huffman code lengths
 # --------------------
@@ -2212,17 +2421,16 @@ def df_1(ts: Ts, bw: Bw, w: Array<U32>, +iend: U32, final: Bool) -> Array<U32> &
 type Bk is Type:
   Bk{lz: Lz, bw: Bw, fin: Bool}
 
-def bk_next(r: Array<U32> & Bw, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +pl: U32, +pd: U32, +pend: Bool, +done: Bool, +mk: U32) -> Bk:
+def bk_next(r: Array<U32> & Bw, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +done: Bool, +mk: U32) -> Bk:
   (w, bw) = r
-  Bk{Lz{w, hd, prev, ts_new(mk), i, n, pl, pd, pend, done, done}, bw, done}
+  Bk{Lz{w, hd, prev, ts_new(mk), i, n, 0, 0, 0, done, done}, bw, done}
 
 def bk_emit(st: Lz, bw: Bw, +last: Bool, +mk: U32) -> Bk:
   match st:
-    case Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, stop}:
+    case Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, stop}:
       +ii = i
-      +pe = pend
       +dn = done
-      bk_next(df_1(ts, bw, w, (ii - b2u(pe) : U32), dn && last), hd, prev, ii, n, pl, pd, pe, dn, mk)
+      bk_next(df_1(ts, bw, w, ii, dn && last), hd, prev, ii, n, dn, mk)
 
 def bk_pick(lz: Lz, bw: Bw, +last: Bool, +mk: U32, end: Bool) -> Bk:
   match end:
@@ -2231,25 +2439,25 @@ def bk_pick(lz: Lz, bw: Bw, +last: Bool, +mk: U32, end: Bool) -> Bk:
     case False{}:
       Bk{lz, bw, False{}}
 
-def bk_cont(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +pl: U32, +pd: U32, +pend: Bool, +done: Bool, bw: Bw, +last: Bool, +mk: U32) -> Bk:
+def bk_cont(r: Ts & Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +done: Bool, bw: Bw, +last: Bool, +mk: U32) -> Bk:
   (ts, end) = r
   +e = end
-  bk_pick(Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, False{}}, bw, last, mk, e)
+  bk_pick(Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, False{}}, bw, last, mk, e)
 
-def bk_dn(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +pl: U32, +pd: U32, +pend: Bool, +done: Bool, bw: Bw, +last: Bool, +mk: U32, fin: Bool) -> Bk:
+def bk_dn(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +done: Bool, bw: Bw, +last: Bool, +mk: U32, fin: Bool) -> Bk:
   match fin:
     case True{}:
-      bk_emit(Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, True{}}, bw, last, mk)
+      bk_emit(Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, True{}}, bw, last, mk)
     case False{}:
-      bk_cont(ts_split(ts, (n - i : U32)), w, hd, prev, i, n, pl, pd, pend, done, bw, last, mk)
+      bk_cont(ts_split(ts, (n - i : U32)), w, hd, prev, i, n, ml, rc, bg, done, bw, last, mk)
 
 # a stretch of the pass: at the input's end the block goes out, at a 512th
 # token the split check says whether it does
 def bk_seg(st: Lz, bw: Bw, +last: Bool, +mk: U32) -> Bk:
   match st:
-    case Lz{w, hd, prev, ts, i, n, pl, pd, pend, done, stop}:
+    case Lz{w, hd, prev, ts, i, n, ml, rc, bg, done, stop}:
       +dn = done
-      bk_dn(w, hd, prev, ts, i, n, pl, pd, pend, dn, bw, last, mk, dn)
+      bk_dn(w, hd, prev, ts, i, n, ml, rc, bg, dn, bw, last, mk, dn)
 
 def bk_loop(fuel: Nat, st: Bk, +cf: Cf, +last: Bool) -> Bk:
   match fuel, st:
@@ -2315,13 +2523,13 @@ def ck_go(ht: In, +i0: U32, +n: U32, +cf: Cf, +last: Bool) -> Words.Sink:
   match ht:
     case In{w, hd, prev}:
       +dn = U32.is_ge(i0, n)
-      ck_end(bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), Bk{Lz{w, hd, prev, ts_new(ts_mk(cf_slow(cf))), i0, n, 0, 0, False{}, dn, dn}, Bw{Words.sink_new(), 0, 0, False{}}, False{}}, cf, last), last)
+      ck_end(bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), Bk{Lz{w, hd, prev, ts_new(ts_mk(cf_slow(cf))), i0, n, 0, 0, 0, dn, dn}, Bw{Words.sink_new(), 0, 0, False{}}, False{}}, cf, last), last)
 
 def ck_run_at(a: Array<U32>, +start: U32, +n: U32, +d: U32, last: Bool, +cf: Cf) -> Words.Sink:
   +ss = start
   +dd = d
   +nn = n
-  ck_go(ins_loop(U32.to_nat(dd), In{a, Array.new(U32, 16n, 0), Array.new(U32, 15n, 0)}, (ss - dd : U32), nn), ss, nn, cf, last)
+  ck_go(ins_loop(U32.to_nat(dd), In{a, Array.new(U32, 17n, 0), Array.new(U32, 15n, 0)}, (ss - dd : U32), nn), ss, nn, cf, last)
 
 def ck_run(ck: Ck, +cf: Cf) -> Words.Sink:
   match ck:

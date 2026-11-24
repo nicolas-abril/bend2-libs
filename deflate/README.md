@@ -13,13 +13,13 @@ import gralha-deflate@0.1.0.2/deflate.bend as Deflate
   - It uses LZ77 with lazy matching on the slow levels, dynamic Huffman
     blocks, and stored blocks when they are smaller.
   - Matches come from hash chains on 4-byte windows plus a one-entry table
-    of 3-byte windows. Levels 1-5 search as deeply as zlib's; 6-9 search
-    less (chains of 56, 96, 256 and 1024 against zlib's 128 to 4096).
-  - On the lazy levels (4-9), blocks end where the data changes
-    (libdeflate's split heuristic), so every level still writes no more than
-    zlib's on the Silesia corpus.
-  - On Silesia, one thread: level 6 takes 3.85 s (0.1.0.1: 4.25 s, 0.1.0.0:
-    7.05 s), level 9 7.14 s (10.73 s); level 1 is unchanged.
+    of 3-byte windows. Levels 1-3 parse greedily, as zlib's do; levels 4-9
+    use libdeflate's lazy parse (a second search one byte later, offset-aware
+    choice, adaptive minimum match length) with chains of 4, 12, 16, 24, 35
+    and 200, and end blocks where the data changes (libdeflate's split
+    heuristic). Every level writes no more than zlib's on the Silesia corpus.
+  - On Silesia, one thread: level 6 takes 3.82 s (0.1.0.1: 4.25 s, 0.1.0.0:
+    7.05 s), level 9 5.48 s (10.73 s); level 1 is unchanged.
   - The input is cut into 248 KiB chunks that compress in parallel.
   - The result is a `Parts` tree of `Sink`s that concatenate into one stream.
   - With `final` false, the stream ends byte aligned so that another can
