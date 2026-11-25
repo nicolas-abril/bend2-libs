@@ -799,13 +799,32 @@ def bw_flush(n: Nat, st: Bw) -> Bw:
           +c = (cnt - 8 : U32)
           bw_flush(p, Bw{Words.put_byte(ob, (b .&. 255 : U32)), (b >> 8n : U32), c, U32.is_ge(c, 8)})
 
-# v's low k bits, least significant first
+# a whole 32-bit word of the stream goes out at once
+def bw_word(ob: Words.Sink, +v: U32) -> Words.Sink:
+  Words.put_word_at(Words.reserve(ob, 4), v)
+
+def bw_go(ob: Words.Sink, +buf: U32, +cnt: U32, +v: U32, +c2: U32, full: Bool) -> Bw:
+  match full:
+    case False{}:
+      Bw{ob, (buf .|. U32.shln(v, U32.to_nat(cnt)) : U32), c2, False{}}
+    case True{}:
+      Bw{bw_word(ob, (buf .|. U32.shln(v, U32.to_nat(cnt)) : U32)), U32.shrn(v, U32.to_nat((32 - cnt : U32))), (c2 - 32 : U32), False{}}
+
+# v's low k bits (k <= 32, v below 2^k), least significant first: up to 31
+# bits wait in buf, and a full word goes out as one
 def bw_put(st: Bw, +v: U32, +k: U32) -> Bw:
   match st:
     case Bw{ob, buf, cnt, more}:
       +c = cnt
       +c2 = (c + k : U32)
-      bw_flush(4n, Bw{ob, (buf .|. U32.shln(v, U32.to_nat(c)) : U32), c2, U32.is_ge(c2, 8)})
+      bw_go(ob, buf, c, v, c2, U32.is_ge(c2, 32))
+
+# the whole bytes waiting in buf go out
+def bw_drain(st: Bw) -> Bw:
+  match st:
+    case Bw{ob, buf, cnt, more}:
+      +c = cnt
+      bw_flush(4n, Bw{ob, buf, c, U32.is_ge(c, 8)})
 
 def rev_bits(n: Nat, +c: U32, +acc: U32) -> U32:
   match n:
@@ -821,11 +840,14 @@ def bw_last(ob: Words.Sink, +buf: U32, some: Bool) -> Words.Sink:
     case False{}:
       ob
 
-def bw_fin(st: Bw) -> Words.Sink:
+def bw_end(st: Bw) -> Words.Sink:
   match st:
     case Bw{ob, buf, cnt, more}:
       +c = cnt
       bw_last(ob, buf, U32.is_gt(c, 0))
+
+def bw_fin(st: Bw) -> Words.Sink:
+  bw_end(bw_drain(st))
 
 def base_of(dist: Bool, +c: U32) -> U32:
   match dist:
@@ -1948,6 +1970,22 @@ def tb_code(bw: Bw, tb: Tb, +sym: U32) -> Ew:
     case Tb{lens, codes}:
       tb_at(Array.get(U32, lens, sym), codes, bw, sym)
 
+# a code and the eb extra bits ex after it, in one write (at most 28 bits)
+def tb_put_ex(r: Array<U32> & U32, lens: Array<U32>, bw: Bw, +l: U32, +ex: U32, +eb: U32) -> Ew:
+  (codes, c) = r
+  +cc = c
+  Ew{bw_put(bw, (cc .|. U32.shln(ex, U32.to_nat(l)) : U32), (l + eb : U32)), Tb{lens, codes}}
+
+def tb_at_ex(r: Array<U32> & U32, codes: Array<U32>, bw: Bw, +sym: U32, +ex: U32, +eb: U32) -> Ew:
+  (lens, l) = r
+  +ll = l
+  tb_put_ex(Array.get(U32, codes, sym), lens, bw, ll, ex, eb)
+
+def tb_code_ex(bw: Bw, tb: Tb, +sym: U32, +ex: U32, +eb: U32) -> Ew:
+  match tb:
+    case Tb{lens, codes}:
+      tb_at_ex(Array.get(U32, lens, sym), codes, bw, sym, ex, eb)
+
 # Header
 # ------
 # HLIT and HDIST count the codes up to the last live one; the lengths
@@ -2158,26 +2196,26 @@ def bw_align(st: Bw) -> Bw:
   match st:
     case Bw{ob, buf, cnt, more}:
       +c = cnt
-      bw_put(Bw{ob, buf, c, more}, 0, ((8 - c % 8) % 8 : U32))
+      bw_drain(bw_put(Bw{ob, buf, c, more}, 0, ((8 - c % 8) % 8 : U32)))
 
 type Em is Type:
   Em{bw: Bw, lit: Tb, dst: Tb, tk: Array<U32>}
 
-def em_dist(st: Ew, lit: Tb, +dx: U32, +db: U32, tk: Array<U32>) -> Em:
+def em_dist(st: Ew, lit: Tb, tk: Array<U32>) -> Em:
   match st:
     case Ew{bw, dst}:
-      Em{bw_put(bw, dx, db), lit, dst, tk}
+      Em{bw, lit, dst, tk}
 
 def em_len(st: Ew, dst: Tb, +ds: U32, +dx: U32, +db: U32, tk: Array<U32>, islen: Bool) -> Em:
   match st, islen:
     case Ew{bw, lit}, False{}:
       Em{bw, lit, dst, tk}
     case Ew{bw, lit}, True{}:
-      em_dist(tb_code(bw, dst, ds), lit, dx, db, tk)
+      em_dist(tb_code_ex(bw, dst, ds, dx, db), lit, tk)
 
 def em_tok(+w0: U32, +w1: U32, bw: Bw, lit: Tb, dst: Tb, tk: Array<U32>) -> Em:
   +sym = (w0 .&. 511 : U32)
-  em_len(ec_ex(tb_code(bw, lit, sym), ((w0 >> 9n) .&. 31 : U32), ((w0 >> 14n) .&. 7 : U32)), dst, ((w0 >> 17n) .&. 31 : U32), w1, ((w0 >> 22n) .&. 15 : U32), tk, U32.is_ge(sym, 257))
+  em_len(tb_code_ex(bw, lit, sym, ((w0 >> 9n) .&. 31 : U32), ((w0 >> 14n) .&. 7 : U32)), dst, ((w0 >> 17n) .&. 31 : U32), w1, ((w0 >> 22n) .&. 15 : U32), tk, U32.is_ge(sym, 257))
 
 def em_w1(r: Array<U32> & U32, bw: Bw, lit: Tb, dst: Tb, +w0: U32) -> Em:
   (tk, w1) = r
