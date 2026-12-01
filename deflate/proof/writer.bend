@@ -158,3 +158,44 @@ def put.big.view(+h2: List<&2, Sk.SEv>, +h: List<&2, Sk.SEv>, +hh: {hb(h2) == hb
       Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, T), S.app(hb(h), S.app(A, B)), S.app(S.app(hb(h), A), B), Equal.sym(List<&2, Bool>, S.app(S.app(hb(h), A), B), S.app(hb(h), S.app(A, B)), U.app.assoc(hb(h), A, B))),
       Equal.trans(List<&2, Bool>, S.app(S.app(S.app(hb(h), A), B), T), S.app(S.app(hb(h), A), S.app(B, T)), S.app(S.app(hb(h), A), S.bitsn(U32.to_nat(k), v)), U.app.assoc(S.app(hb(h), A), B, T),
         Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(S.app(hb(h), A), l), S.app(B, T), S.bitsn(U32.to_nat(k), v), Equal.trans(List<&2, Bool>, S.app(B, T), U.take(Nat.add(e, g), Wv), S.bitsn(U32.to_nat(k), v), U.take.split(e, g, Wv), bt)))))
+
+# 32 - cnt as a Nat
+def sub32(+cnt: U32, +e: Nat, +he: {Nat.add(U32.to_nat(cnt), e) == 32n : Nat}) -> {U32.to_nat((32 - cnt : U32)) == e : Nat}:
+  +c = U32.to_nat(cnt)
+  +h = U.le.add(c, e, 32n, he)
+  Equal.trans(Nat, U32.to_nat((32 - cnt : U32)), Nat.sub(32n, c), e, Arr.BP.U.sub(32, cnt, h),
+    Equal.trans(Nat, Nat.sub(32n, c), Nat.sub(Nat.add(c, e), c), e, Equal.cong(Nat, Nat, z => Nat.sub(z, c), 32n, Nat.add(c, e), Equal.sym(Nat, Nat.add(c, e), 32n, he)), sub.add(c, e)))
+
+# (cnt + k) - 32 as a Nat
+def subk(+cnt: U32, +k: U32, +e: Nat, +g: Nat, +he: {Nat.add(U32.to_nat(cnt), e) == 32n : Nat}, +hk: {U32.to_nat(k) == Nat.add(e, g) : Nat}, +hs: {U32.to_nat((cnt + k : U32)) == Nat.add(U32.to_nat(cnt), U32.to_nat(k)) : Nat}) -> {U32.to_nat(((cnt + k : U32) - 32 : U32)) == g : Nat}:
+  +c = U32.to_nat(cnt)
+  +s1 = Equal.trans(Nat, U32.to_nat((cnt + k : U32)), Nat.add(c, U32.to_nat(k)), Nat.add(32n, g), hs,
+    Equal.trans(Nat, Nat.add(c, U32.to_nat(k)), Nat.add(c, Nat.add(e, g)), Nat.add(32n, g), Equal.cong(Nat, Nat, z => Nat.add(c, z), U32.to_nat(k), Nat.add(e, g), hk),
+      Equal.trans(Nat, Nat.add(c, Nat.add(e, g)), Nat.add(Nat.add(c, e), g), Nat.add(32n, g), Equal.sym(Nat, Nat.add(Nat.add(c, e), g), Nat.add(c, Nat.add(e, g)), Arr.C4.Nat.add_assoc(c, e, g)), Equal.cong(Nat, Nat, z => Nat.add(z, g), Nat.add(c, e), 32n, he))))
+  +h = Equal.trans(Bool, Nat.is_lt(U32.to_nat((cnt + k : U32)), 32n), Nat.is_lt(Nat.add(32n, g), 32n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), U32.to_nat((cnt + k : U32)), Nat.add(32n, g), s1), U.le.add.go(32n, g))
+  Equal.trans(Nat, U32.to_nat(((cnt + k : U32) - 32 : U32)), Nat.sub(U32.to_nat((cnt + k : U32)), 32n), g, Arr.BP.U.sub((cnt + k : U32), 32, h),
+    Equal.trans(Nat, Nat.sub(U32.to_nat((cnt + k : U32)), 32n), Nat.sub(Nat.add(32n, g), 32n), g, Equal.cong(Nat, Nat, z => Nat.sub(z, 32n), U32.to_nat((cnt + k : U32)), Nat.add(32n, g), s1), sub.add(32n, g)))
+
+# after a put that fills a word, the waiting bits have nothing past g
+def put.big.zero(+v: U32, +k: U32, +c: Nat, +e: Nat, +g: Nat, +m: Nat, +hec: {Nat.add(e, c) == 32n : Nat}, +hk: {U32.to_nat(k) == Nat.add(e, g) : Nat}, +hg: {Nat.is_lt(c, g) == False{} : Bool}, +hv: {U.drop(U32.to_nat(k), U.ub(v)) == S.zeros(m) : List<&2, Bool>}) -> {U.drop(g, U.ub(U32.shrn(v, e))) == S.zeros(Nat.add(m, e)) : List<&2, Bool>}:
+  +Wv = U.ub(v)
+  +lv = Equal.trans(Nat, S.blen(Wv), 32n, Nat.add(e, c), U.ub.len(v), Equal.sym(Nat, Nat.add(e, c), 32n, hec))
+  +ld = U.drop.len(e, c, Wv, lv)
+  +hgl = Equal.trans(Bool, Nat.is_lt(S.blen(U.drop(e, Wv)), g), Nat.is_lt(c, g), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, g), S.blen(U.drop(e, Wv)), c, ld), hg)
+  +hce = Equal.trans(Nat, Nat.add(c, e), Nat.add(e, c), 32n, Arr.C4.Nat.add_comm(c, e), hec)
+  Equal.trans(List<&2, Bool>, U.drop(g, U.ub(U32.shrn(v, e))), U.drop(g, S.app(U.drop(e, Wv), S.zeros(e))), S.zeros(Nat.add(m, e)),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => U.drop(g, l), U.ub(U32.shrn(v, e)), S.app(U.drop(e, Wv), S.zeros(e)), U.ub.shrn(v, e, c, hec)),
+    Equal.trans(List<&2, Bool>, U.drop(g, S.app(U.drop(e, Wv), S.zeros(e))), S.app(U.drop(g, U.drop(e, Wv)), S.zeros(e)), S.zeros(Nat.add(m, e)), U.drop.app.s(g, U.drop(e, Wv), S.zeros(e), hgl),
+      Equal.trans(List<&2, Bool>, S.app(U.drop(g, U.drop(e, Wv)), S.zeros(e)), S.app(S.zeros(m), S.zeros(e)), S.zeros(Nat.add(m, e)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.zeros(e)), U.drop(g, U.drop(e, Wv)), S.zeros(m),
+          Equal.trans(List<&2, Bool>, U.drop(g, U.drop(e, Wv)), U.drop(Nat.add(e, g), Wv), S.zeros(m), U.drop.drop(e, g, Wv),
+            Equal.trans(List<&2, Bool>, U.drop(Nat.add(e, g), Wv), U.drop(U32.to_nat(k), Wv), S.zeros(m), Equal.cong(Nat, List<&2, Bool>, z => U.drop(z, Wv), Nat.add(e, g), U32.to_nat(k), Equal.sym(Nat, U32.to_nat(k), Nat.add(e, g), hk)), hv))),
+        U.app.zeros(m, e))))
+
+# the code: a put that fills a word on the Sink model
+def put.big.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +dm: Nat, +buf: U32, +cnt: U32, +more: Bool, +v: U32, +k: U32, +et: {U32.is_ge((cnt + k : U32), 32) == True{} : Bool}, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_put(D.Bw{Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, cnt, more}, v, k) == D.Bw{Words.Sink{Arr.AR.toArr(Sk.tree(d0, Ws.W4(U32.or(buf, U32.shln(v, U32.to_nat(cnt))), Sk.rmH(d0, h, C, (p + 4 : U32))))), Sk.rmC(C, (p + 4 : U32)), (p + 4 : U32)}, U32.shrn(v, U32.to_nat((32 - cnt : U32))), ((cnt + k : U32) - 32 : U32), False{}} : D.Bw}:
+  +w = U32.or(buf, U32.shln(v, U32.to_nat(cnt)))
+  +pw = Ws.put_word.ok(d0, h, C, p, dm, w, hi, hdm30, hB)
+  Equal.trans(D.Bw, D.bw_put(D.Bw{Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, cnt, more}, v, k), D.Bw{D.bw_word(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, w), U32.shrn(v, U32.to_nat((32 - cnt : U32))), ((cnt + k : U32) - 32 : U32), False{}}, D.Bw{Words.Sink{Arr.AR.toArr(Sk.tree(d0, Ws.W4(w, Sk.rmH(d0, h, C, (p + 4 : U32))))), Sk.rmC(C, (p + 4 : U32)), (p + 4 : U32)}, U32.shrn(v, U32.to_nat((32 - cnt : U32))), ((cnt + k : U32) - 32 : U32), False{}},
+    put.big(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, cnt, more, v, k, et),
+    Equal.cong(Words.Sink, D.Bw, s => D.Bw{s, U32.shrn(v, U32.to_nat((32 - cnt : U32))), ((cnt + k : U32) - 32 : U32), False{}}, D.bw_word(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, w), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Ws.W4(w, Sk.rmH(d0, h, C, (p + 4 : U32))))), Sk.rmC(C, (p + 4 : U32)), (p + 4 : U32)}, pw))
