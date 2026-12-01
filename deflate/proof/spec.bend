@@ -149,9 +149,13 @@ def all_le15(+xs: List<&2, Nat>) -> Bool:
     case Con{+h, +t}:
       Bool.and(Nat.is_le(h, 15n), all_le15(t))
 
-# a prefix code DEFLATE can carry: lengths at most 15, Kraft sum at most 1
-def hvalid(+xs: List<&2, Nat>) -> Bool:
-  Bool.and(all_le15(xs), Nat.is_le(kraft_go(xs), p2(15n)))
+# a prefix code DEFLATE can carry: lengths at most 15, Kraft sum at most
+# P, where P is 2^15 (p2(15n)). P is a parameter because a closed 2^15 in a
+# definition the checker unfolds gets built as a unary number and
+# overflows its stack: proofs take P with {S.p2(15n) == P} and stay
+# generic in it; only the top level passes S.p2(15n).
+def hvalid(+xs: List<&2, Nat>, +P: Nat) -> Bool:
+  Bool.and(all_le15(xs), Nat.is_le(kraft_go(xs), P))
 
 # RFC 1951's example: lengths (3, 3, 3, 3, 3, 2, 4, 4) give A = 010,
 # F = 00, G = 1110, H = 1111
@@ -167,5 +171,5 @@ def rfc.G() -> {hbits([3n, 3n, 3n, 3n, 3n, 2n, 4n, 4n], 6n) == [True{}, True{}, 
 def rfc.H() -> {hbits([3n, 3n, 3n, 3n, 3n, 2n, 4n, 4n], 7n) == [True{}, True{}, True{}, True{}] : List<&2, Bool>}:
   {==}
 
-def rfc.valid() -> {hvalid([3n, 3n, 3n, 3n, 3n, 2n, 4n, 4n]) == True{} : Bool}:
+def rfc.valid() -> {hvalid([3n, 3n, 3n, 3n, 3n, 2n, 4n, 4n], p2(15n)) == True{} : Bool}:
   {==}
