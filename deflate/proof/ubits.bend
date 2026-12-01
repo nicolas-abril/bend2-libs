@@ -454,3 +454,46 @@ def ub.shrn(+x: U32, +c: Nat, +e: Nat, +he: {Nat.add(c, e) == 32n : Nat}) -> {ub
       Equal.trans(List<&2, Bool>, ub(U32.shr(Y)), drop(1n, S.app(ub(Y), [False{}])), S.app(D1, S.zeros(1n+i)), ub.shr(Y),
         Equal.trans(List<&2, Bool>, drop(1n, S.app(ub(Y), [False{}])), drop(1n, S.app(S.app(drop(i, W), S.zeros(i)), [False{}])), S.app(D1, S.zeros(1n+i)), e1,
           Equal.trans(List<&2, Bool>, drop(1n, S.app(S.app(drop(i, W), S.zeros(i)), [False{}])), S.app(S.app(D1, S.zeros(i)), [False{}]), S.app(D1, S.zeros(1n+i)), e2, e3)))
+
+def drop.nil(+g: Nat) -> {drop(g, []) == [] : List<&2, Bool>}:
+  match g:
+    case 0n:
+      {==}
+    case 1n+f:
+      {==}
+
+def take.split(+e: Nat, +g: Nat, +W: List<&2, Bool>) -> {S.app(take(e, W), take(g, drop(e, W))) == take(Nat.add(e, g), W) : List<&2, Bool>}:
+  match e W:
+    case 0n W:
+      {==}
+    case 1n+(+i) Nil{}:
+      take.nil(g)
+    case 1n+(+i) Con{+a, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{a, l}, S.app(take(i, t), take(g, drop(i, t))), take(Nat.add(i, g), t), take.split(i, g, t))
+
+def drop.drop(+e: Nat, +g: Nat, +W: List<&2, Bool>) -> {drop(g, drop(e, W)) == drop(Nat.add(e, g), W) : List<&2, Bool>}:
+  match e W:
+    case 0n W:
+      {==}
+    case 1n+(+i) Nil{}:
+      drop.nil(g)
+    case 1n+(+i) Con{+a, +t}:
+      drop.drop(i, g, t)
+
+def drop.app.s(+g: Nat, +xs: List<&2, Bool>, +ys: List<&2, Bool>, h: {Nat.is_lt(S.blen(xs), g) == False{} : Bool}) -> {drop(g, S.app(xs, ys)) == S.app(drop(g, xs), ys) : List<&2, Bool>}:
+  match g xs:
+    case 0n xs:
+      {==}
+    case 1n+(+j) Nil{}:
+      Arr.C1.Bool.clash.tf({drop(1n+j, ys) == S.app(drop(1n+j, []), ys) : List<&2, Bool>}, h)
+    case 1n+(+j) Con{+a, +t}:
+      drop.app.s(j, t, ys, h)
+
+def drop.len(+e: Nat, +c: Nat, +W: List<&2, Bool>, +h: {S.blen(W) == Nat.add(e, c) : Nat}) -> {S.blen(drop(e, W)) == c : Nat}:
+  match e W:
+    case 0n W:
+      h
+    case 1n+(+i) Nil{}:
+      clash0({S.blen(drop(1n+i, [])) == c : Nat}, Nat.add(i, c), h)
+    case 1n+(+i) Con{+a, +t}:
+      drop.len(i, c, t, Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{a, t}), 1n+Nat.add(i, c), h))
