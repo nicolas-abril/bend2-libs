@@ -722,3 +722,55 @@ def RN1(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
     case 1n+(+p), True{}:
       +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
       RN1(p, d, hd, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv), p1.step(U32.is_eq(v, l), d, hd, t, i, r, l, total, htot, hinv, {==}, hs))
+
+def ge0(+R: Nat) -> {Cmp.is_ge(Nat.cmp(R, 0n)) == True{} : Bool}:
+  match R:
+    case 0n:
+      {==}
+    case 1n+(+x):
+      {==}
+
+def p2.step(+e: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}, +hg: {Cmp.is_ge(Nat.cmp(U32.to_nat(r), 1n)) == True{} : Bool}) -> {Cmp.is_ge(Nat.cmp(U32.to_nat((r + D.b2u(e) : U32)), 1n)) == True{} : Bool}:
+  match e:
+    case False{}:
+      +e0 = tn.add0(r, U32.to_nat(r), {==}, rb.r(d, hd, i, r, total, htot, hin))
+      %Equal.sym(Nat, U32.to_nat((r + 0 : U32)), U32.to_nat(r), e0) : {Cmp.is_ge(Nat.cmp(_, 1n)) == True{} : Bool}
+      hg
+    case True{}:
+      +e1 = tn.inc(r, U32.to_nat(r), {==}, rb.r1(d, hd, i, r, total, htot, hin))
+      %Equal.sym(Nat, U32.to_nat((r + 1 : U32)), 1n+U32.to_nat(r), e1) : {Cmp.is_ge(Nat.cmp(_, 1n)) == True{} : Bool}
+      ge0(U32.to_nat(r))
+
+def p3.step(+e: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}, +hle: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), 1n+U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat((r + D.b2u(e) : U32))), 1n+U32.to_nat(total)) == True{} : Bool}:
+  match e:
+    case False{}:
+      +e0 = tn.add0(r, U32.to_nat(r), {==}, rb.r(d, hd, i, r, total, htot, hin))
+      %Equal.sym(Nat, U32.to_nat((r + 0 : U32)), U32.to_nat(r), e0) : {Nat.is_lt(Nat.add(U32.to_nat(i), _), 1n+U32.to_nat(total)) == True{} : Bool}
+      hle
+    case True{}:
+      +e1 = tn.inc(r, U32.to_nat(r), {==}, rb.r1(d, hd, i, r, total, htot, hin))
+      %Equal.sym(Nat, U32.to_nat((r + 1 : U32)), 1n+U32.to_nat(r), e1) : {Nat.is_lt(Nat.add(U32.to_nat(i), _), 1n+U32.to_nat(total)) == True{} : Bool}
+      %Equal.sym(Nat, Nat.add(U32.to_nat(i), 1n+U32.to_nat(r)), 1n+Nat.add(U32.to_nat(i), U32.to_nat(r)), Arr.C4.Nat.add_succ(U32.to_nat(i), U32.to_nat(r))) : {Nat.is_lt(_, 1n+U32.to_nat(total)) == True{} : Bool}
+      hin
+
+# the run is not empty
+def RN2(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +r: U32, more: Bool, +i: U32, +l: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hinv: {rinv(more, i, r, total) == True{} : Bool}, +hg: {Cmp.is_ge(Nat.cmp(U32.to_nat(r), 1n)) == True{} : Bool}) -> {Cmp.is_ge(Nat.cmp(U32.to_nat(rnr(rnm(n, d, t, r, more, i, l, total))), 1n)) == True{} : Bool}:
+  match n, more:
+    case 0n, m:
+      hg
+    case 1n+(+p), False{}:
+      hg
+    case 1n+(+p), True{}:
+      +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
+      RN2(p, d, hd, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv), p2.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv, hg))
+
+# the run ends inside the lengths
+def RN3(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +r: U32, more: Bool, +i: U32, +l: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hinv: {rinv(more, i, r, total) == True{} : Bool}, +hle: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), 1n+U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(rnr(rnm(n, d, t, r, more, i, l, total)))), 1n+U32.to_nat(total)) == True{} : Bool}:
+  match n, more:
+    case 0n, m:
+      hle
+    case 1n+(+p), False{}:
+      hle
+    case 1n+(+p), True{}:
+      +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
+      RN3(p, d, hd, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv), p3.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv, hle))
