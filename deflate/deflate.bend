@@ -244,7 +244,7 @@ def huf_with_fast(r: Array<U32> & Array<U32>, lens: Array<U32>, sym: Array<U32>,
 def huf_of_pl(st: Pl, cnt: Array<U32>, +n: U32) -> Huf:
   match st:
     case Pl{lens, offs, sym}:
-      huf_with_fast(Array.fork(U32, cnt), lens, sym, n)
+      huf_with_fast(Array.clone(U32, cnt), lens, sym, n)
 
 def huf_of_of(st: Of, lens: Array<U32>, +n: U32) -> Huf:
   match st:
@@ -2522,9 +2522,8 @@ def bk_bw(st: Bk) -> Bw:
 # ------
 # The input is split into 253952-byte chunks. The 8 KiB margin keeps an
 # incompressible chunk plus DEFLATE framing inside its initial 256 KiB output
-# Array. Array.fork gives every chunk a
-# read-only handle to the same block in O(1); the 32768 bytes before its
-# start are the dictionary the tables see first. A chunk's
+# Array. Every chunk gets a copy of its words, the 32768 bytes before its
+# start included: those are the dictionary the tables see first. A chunk's
 # stream ends byte aligned with an empty stored block unless it is the
 # last, so the streams concatenate. The chunks form a balanced tree,
 # and a parallel let forks over it.
@@ -2589,6 +2588,32 @@ def par_tree(t: Cq, +cf: Cf) -> Parts:
       ONode{a, b}
 
 # the chunks as leaves, built from the last down so the list runs in order
+# A chunk compresses a copy of its own words, from its dictionary's start
+# to three spare words past its end, with positions counted from there. The
+# largest chunk, 253952 bytes after a 32768-byte dictionary, fits 2^17 words.
+type Cw is Type:
+  Cw{src: Array<U32>, dst: Array<U32>}
+
+def cp_put(r: Array<U32> & U32, dst: Array<U32>, +di: U32) -> Cw:
+  (src, v) = r
+  Cw{src, Array.set(U32, dst, di, v)}
+
+def cp_loop(n: Nat, st: Cw, +si: U32, +di: U32) -> Cw:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Cw{src, dst}:
+      cp_loop(p, cp_put(Array.get(U32, src, si), dst, di), (si + 1 : U32), (di + 1 : U32))
+
+def cp_pair(st: Cw) -> Array<U32> & Array<U32>:
+  match st:
+    case Cw{src, dst}:
+      (src, dst)
+
+# the words of bytes base.. e (base a multiple of 4) and three more
+def chunk_copy(w: Array<U32>, +base: U32, +e: U32) -> Array<U32> & Array<U32>:
+  cp_pair(cp_loop(U32.to_nat((((e - base + 3) >> 2n) + 3 : U32)), Cw{w, Array.new(U32, 17n, 0)}, (base >> 2n : U32), 0))
+
 type Lv is Type:
   Lv{w: Array<U32>, acc: List<&1, Cq>}
 
@@ -2654,7 +2679,8 @@ def batch_lv_loop(m: Nat, st: Lv, +k: U32, +count: U32, +dict: U32, +n: U32, +fi
       +left = (n - k * 253952 : U32)
       +e = (s + pick(U32.is_lt(left, 253952), left, 253952) : U32)
       +d = pick(U32.is_lt(s, 32768), s, 32768)
-      batch_lv_loop(p, lv_add(Array.fork(U32, w), acc, s, e, d, final && U32.is_eq((k + 1 : U32), count)), (k - 1 : U32), count, dict, n, final)
+      +base = (s - d : U32)
+      batch_lv_loop(p, lv_add(chunk_copy(w, base, e), acc, (s - base : U32), (e - base : U32), d, final && U32.is_eq((k + 1 : U32), count)), (k - 1 : U32), count, dict, n, final)
 
 def batch_chunks(w: Array<U32>, +dict: U32, +n: U32, final: Bool) -> Cq:
   +count = pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))
