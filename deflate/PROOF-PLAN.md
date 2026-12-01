@@ -436,6 +436,60 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   258, from l <= ML and ML <= 258, and 1 <= dd <= 32768 from valid).
   Hazards: none new; the `match ok` of a lemma must come before its lets
   (move the shared lets into each branch).
+- 2026-12-02: LZ77 layer, sixth part (proof/lzs.bend, proof/lzl.bend; both
+  OK modulo the unused foreign effects): the token store and the lazy step's
+  refinement. Notation as before; A x = Arr.AR.toArr(x), S = lzs, Dk the
+  token words' depth (15 greedy, 16 lazy).
+  lzs.bend (the Ts store as a Data mirror):
+  - `TS{ks: List<TkM> (most recent first), ob: BT, mk: U32}`; derived:
+    `mnt(ks)` (count, built as the code's `+ 1` chain), `mcov(ks)`, `kw0/kw1/
+    ksym` (a token's words and literal/length symbol, through tables.bend's
+    lc/lex/dc/dex), `tkt(Dk, ks)` (words 2m, 2m + 1 of token m, A.put over
+    `Pk.Zt(Dk)`), `flt(ks)` / `fdt(ks)` (symbol counts by `bmp`, depth 9 / 5,
+    so the counts ARE the block's frequencies), `tsr(Dk, s) : D.Ts`.
+  - `LIT(Dk, hDk, ks, ob, mk, b, hb: b < P2 9, h0, h1) : D.ts_lit(tsr(Dk,
+    TS{ks, ob, mk}), b) == (tsr(Dk, TS{Con{TML{b}, ks}, ob, mk}), U32.is_eq(((
+    mnt(ks) + 1) .&. mk : U32), 0))`, h0/h1 the word indices `(mnt(ks) << 1n)`
+    and `+ 1` below P2(Dk). `LEN(.., l, dd, hs: 257 + lc(l) < P2 9, hc: dc(dd) <
+    P2 5, h0, h1)` the same for ts_len with TMC{l, dd}. `NT` (ts_nt by {==}),
+    `DUE(Dk, ks, ob, perf(4, ob), mk)` (ts_due reads A.at(4n, ob, to_nat 10)),
+    `NEW(Dk, mk, to_nat(pick(mk == 16383, 15, 16)) == Dk) : D.ts_new(mk) ==
+    tsr(Dk, TS{[], Pk.Zt(4n), mk})`. Bounds: `LSYM(l, 2 < l, l < 259)`, `LDC(dd,
+    hD, 0 < dd, is_le(dd, 32768))`, `ML258(i, n) : to_nat(mml(i, n)) < 259`,
+    `ule.of` (Nat <= to U32.is_le). Perf: TKP, FLP, FDP. BUMP, PUT.
+  - Sums: `msum`, `sb` (`sb9`/`sb8` by {==}), `SUM(n, d, F, ..)`: sum_loop on
+    A F is msum; `TML(Dk, ks, ob, mk, depth) : D.ts_ml(tsr(..), depth) ==
+    (tsr(..), min_len_of(msum(256, 9, flt ks, 0, 0, msum(..) >> 10, False),
+    depth))`; `MSC(d, t, h, hd, i, n, depth, bscan(..)) : D.ml_scan(A t, i, n,
+    depth) == (A t, mscan(..))` (via `USL`/`muse` for us_loop, `MSG`, `MUP`);
+    `UB` (us_loop's reads from J + K <= X); `MLR(used, depth) :
+    rg(min_len_of(used, depth))`, rg(x) = 2 < x < 10.
+  lzl.bend (the lazy step's refinement; validity not yet):
+  - lc_loop: `MC{tb, s, i, bl, bd, left, fin}`, `lcr(t, Dk, r) : D.Lc`, model
+    `lbt/lcm/lnx/lnice/lstep/mlc` (literal = M.byte at i - 2, the chain
+    `wR(d, t, th, tp, i, n, nice, chain, b0)` = C.mloop from G.mstart after
+    T.mix at i), reads `tkb/wch/bbt/bcm/bnx/bnice/bst/blc`.
+    `RLC(fuel, d, Dk, t, h, hd, hDk, n, ch, nice, r, cperf(r), blc(fuel, ..,
+    r)) : D.lc_loop(fuel, lcr(t, Dk, r), n, ch, nice) == lcr(t, Dk, mlc(fuel,
+    d, t, n, ch, nice, r))`.
+  - ld_step: `MZ{tb, s, i, ml, rc, bg, done, stop}`, `lzr(t, Dk, n, z) :
+    D.Lz`, model `mfin/memit/mpick/mfound/msearch/sml/mrc/mfresh/lzst`, reads
+    `sob/bemit/bpick/bfound/bsearch/brc/bfresh/bld`. `RLD(z, d, Dk, t, h, hd,
+    hDk, n, good, lazy, nice, ch, slow, zperf(z), bld(d, Dk, t, n, ch, nice,
+    z)) : D.ld_step(lzr(t, Dk, n, z), D.Cf{good, lazy, nice, ch, slow}) ==
+    lzr(t, Dk, n, lzst(d, t, n, ch, nice, z))`.
+  Remaining: the lazy step's validity (bld == True and the tokens valid, from
+  the invariant: tle(I) tables, kv/kend of the block's tokens, mnt < 32760,
+  ml = 0 or rg(ml), perf(4, ob); per lc step: the kept match (bl, bd) at P =
+  i - 1 valid with P + bl <= N, left in 1..fuel-1; ENT.inv with b0 = bl - 1
+  (hb0 from bl - 1 <= mml(i, n): needs `X <= 258, I + X <= N -> X <= mml`),
+  better => nl >= bl > b0 => valid; ok False => better False (Bool.and(.., False)
+  needs a case lemma)); the greedy step lifted to MZ (lz_lit/lz_match/lz_of
+  through LIT/LEN); lz_loop; bk_loop; the theorem.
+  Hazards (new): a `+x = Ctor{..}` let (MC{..}, C.ChR{..}, S.TS{..}) fails
+  without a message, even annotated: inline constructor terms; a def name
+  like `b8.9` does not parse; a nested match on fields must follow field
+  order (tb, s before fin).
 - 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
   the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
   RFC 1951's run-length rule written with inflate's own tests (s < 16 a
