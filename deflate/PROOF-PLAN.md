@@ -703,3 +703,107 @@ proof/stored.bend:
     `BYTEA.slS` (1), `DR.slS` (<= 4).
   - U32 helpers: `Wr.uinj` (to_nat is injective), `Wr.alignk` (the value
     of `(8 - cnt % 8) % 8` for cnt < 32, by 32 cases).
+- 2026-12-01, Encoder block layer (branch proof/encblock, proof/encblock.bend,
+  merges proof/huffman; OK modulo unused foreign effects, ~12 s on the
+  cluster). Writing one dynamic block appends stream.bend's bits for it, on
+  the writer layer's abstract writer `Wr.AW` (all statements generic in the
+  writer: `hw: Wr.wi(d0, a, dm)`, `hdm30: 2 + dm < 32`, and a room
+  hypothesis threaded as `Nat.add(Nat.add(<stage room>, j0), Nat.add(16n,
+  Sk.hn(Wr.aw.h(a)))) < Lk.Bd(dm)`; each stage hands back
+  `Nat.add(j0, Nat.add(16n, Sk.hn(..after..))) < B`). Exported:
+  - Tables: `TBL(Lt, l) = D.Tb{toArr Lt, toArr(HE.CODES l)}` (TB.ok's
+    result); `tbok(Lt, l, P, cd) = perf(9, Lt) && K.mirr(9, Lt, l, 0) &&
+    S.hvalid(l, P) && lenl l < P2(cd) && lenl l < 1 + P2(9)` (extractors
+    tb.p/tb.m/tb.v/tb.n/tb.h9); every code lemma also takes `hP: p2(15) ==
+    P`, `hd0: cd < 32`, `hd16: 16 < cd` (codes.ok's d0). `live(l, s) =
+    to_nat s < lenl l && !(nth(l, to_nat s) == 0)`.
+  - `CODES.lt(l, all_le15 l, lenl l < 1+P2 9, s, s < P2 9) :
+    to_nat(A.at(9, CODES l, s)) < p2(nth(l, s))` (stored codes fit their
+    length; via ccC/stC); `uz(k, v, to_nat v < p2 k) : Wr.allf(U.drop(k,
+    U.ub v))` (a bound gives the writer's "nothing past k").
+  - One code + extras: `acx(d0, a, Lt, l, s, ex, eb)` (the put tb_code_ex
+    makes); `CX.ok : D.tb_code_ex(Wr.real(d0, a, more), TBL(Lt, l), s, ex,
+    eb) == D.Ew{Wr.real(d0, acx(..), False), TBL(Lt, l)}`; `CX.view(..,
+    to_nat s < lenl l, nth(l, to_nat s) != 0, ex, eb, to_nat eb < 17) :
+    aw.view(acx(..)) == app(app(aw.view a, hbits(l, to_nat s)),
+    bitsn(to_nat eb, ex))`; `CX.wi` (also needs to_nat ex < p2(to_nat eb)).
+    No extra bits: `ac0` with `C0.ok` (tb_code), `C0.view` (appends
+    hbits), `C0.wi`, `C0.sl`; `EOB.ok : D.em_eob(D.Em{Wr.real(d0, a, more),
+    TBL(Ll, lit), DST, tk}) == Wr.real(d0, ac0(d0, a, Ll, lit, 256), False)`.
+  - Tokens: the array words of a stream token `tw0(TL{b}) = b`, `tw0(TC{lc,
+    lx, dc, dx}) = D.tk_w0(257 + lc, lx, D.len_extra(lc), dc,
+    D.dist_extra(dc))`, `tw1` = 0 / dx (ts_lit / ts_len's words, with
+    extra_of unfolded); `tkok(lit, dst, TL{b}) = b < 256 && live(lit, b)`,
+    `tkok(.., TC{lc, lx, dc, dx}) = lc < 29 && dc < 30 && lx < 1 <<
+    len_extra(lc) && dx < 1 << dist_extra(dc) && live(lit, 257 + lc) &&
+    live(dst, dc)` (U32 comparisons; the tables layer's len.*/dist.* give
+    them for lc(len), dc(dist)). `atok(d0, a, Ll, lit, Dl, dst, t)`.
+    `TK.ok(d0, a, more, dm, hw, hdm30, j, hs: 8 + (j + (16 + hn)) < Bd, Ll,
+    lit, Dl, dst, P, cd, htl, htd, t, tkok(lit, dst, t), -tk) :
+    D.em_tok(tw0 t, tw1 t, Wr.real(d0, a, more), TBL(Ll, lit), TBL(Dl, dst),
+    tk) == D.Em{Wr.real(d0, atok(..), False), TBL(Ll, lit), TBL(Dl, dst),
+    tk}`; `TK.view(.., hP, hd0, hd16, t, ht) : aw.view(atok(..)) ==
+    app(aw.view a, St.enct(lit, dst, t))`; `TK.wi`, `TK.sl`. (The five
+    w0 fields are read back by tables' tok.*; length/distance facts per
+    code by a 29/30-value check `lcok`/`dcok`.)
+  - Token array: `tkm(dk, T, ts, J)` (Bool: words 2(J+i), 2(J+i)+1 of tree T
+    are tw0/tw1 of token i), `lent`, `tsl(ts)` (8 bytes a token),
+    `tkoks(lit, dst, ts)`, `aloop(ts, d0, a, Ll, lit, Dl, dst)`.
+    `EL.ok(ts, .., j0, hs: (tsl ts + j0) + (16 + hn) < Bd, .., hts, e, e <
+    31, Tt, perf(1+e, Tt), j, J, to_nat j == J, J + lent ts < 1 + P2 e,
+    tkm(1+e, Tt, ts, J)) : D.em_loop(lent ts, D.Em{Wr.real(d0, a, False),
+    TBL(Ll, lit), TBL(Dl, dst), toArr Tt}, j) == D.Em{Wr.real(d0, aloop(..),
+    False), .., toArr Tt}`; `EB.ok` (the same from j = 0 with room `(tsl ts +
+    (4 + j1)) + ..`, then em_eob: `== Wr.real(d0, ac0(d0, aloop(..), Ll,
+    lit, 256), False)`); `EB.view(.., heob: live(lit, 256), hts) :
+    aw.view(ac0(d0, aloop(ts, ..), Ll, lit, 256)) == app(aw.view a,
+    St.encts(lit, dst, ts))`; EL.wi, EL.sl.
+  - Header: `hps(fin, hl, hd, hc)` = the five PK{value, width} puts;
+    generic put lists `aps/bps/psb/psok` with `PS.ok/view/wi/sl`;
+    `HPS.ok` (psok, given 257 <= hl < 289, 1 <= hd < 33, 4 <= hc < 20 as Nat
+    bounds on to_nat), `HPS.bits(.., Z) : app(psb(hps(..)), Z) ==
+    app([fin, False, True], app(bitsn(5, from_nat(to_nat hl - 257)),
+    app(bitsn(5, from_nat(to_nat hd - 1)), app(bitsn(4, from_nat(to_nat hc -
+    4)), Z))))`. hw_loop: `bwp.ps : HC.bwp(vs, bw) == bps(pk3 vs, bw)`,
+    `CLB(n, k, i, to_nat k == i, i + n < 20, HC.cob(n, k), Lc, cl, K.mirr(9,
+    Lc, cl, 0), lenl cl == 19, le7 cl) : psb(pk3(HC.pseg(n, 9, Lc, k))) ==
+    St.enccl(n, i, cl)`, `PK3.ok` (each length < 8: le7).
+  - Run-length tokens (stream order, i.e. D.trev(ctoks, [])): `rbU(s)` (the
+    U32 inside St.rbits), `rtok(cl, Tok{s, e, eb, ..}) = eb == rbU(s) && e <
+    1 << eb && eb < 8 && live(cl, s)`, `rtoks`, `rts` (to St.Rt{s, e}),
+    `aec`, `rsl` (8 a token). `EC.ok(ts, d0, a, dm, hw, hdm30, j0, hs, Lc,
+    cl, P, cd, htc, rtoks(cl, ts)) : D.ec_loop(ts, D.Ew{Wr.real(d0, a,
+    False), TBL(Lc, cl)}) == D.Ew{Wr.real(d0, aec(ts, d0, a, Lc, cl), False),
+    TBL(Lc, cl)}`; `EC.view : aw.view(aec(..)) == app(aw.view a,
+    St.encr(cl, rts ts))`; EC.wi, EC.sl.
+  - The block: `adyn(d0, a, fin, hl, hd, hc, Lc, cl, ctoks, Ll, lit, Dl,
+    dst, ts)`. With the hypotheses PA = (d0, a, dm, hw, hdm30, fin, hl, hd,
+    hc, the six bounds, P, cd, hP, hd0, hd16, Lc, cl, htc: tbok(Lc, cl, P,
+    cd), lenl cl == 19, le7 cl, ctoks, rtoks(cl, D.trev(ctoks, [])), Ll,
+    lit, htl, lenl lit == 286, live(lit, 256), Dl, dst, htd, lenl dst == 30,
+    ts, tkoks(lit, dst, ts), j1, hs: (psl(hps(..)) + (psl(pk3(HC.pseg(to_nat
+    hc, 9, Lc, 0))) + (rsl(D.trev(ctoks, [])) + (tsl ts + (4 + j1))))) + (16
+    + hn(a)) < Bd(dm)):
+    `DYN.ok(PA, more, e, e < 31, Tt, perf(1+e, Tt), lent ts < 1 + P2 e,
+    tkm(1+e, Tt, ts, 0), nt, to_nat nt == lent ts, -w) :
+    D.df_dyn(toArr Tt, nt, toArr Ll, toArr Dl, ctoks, toArr Lc, hl, hd, hc,
+    Wr.real(d0, a, more), w, fin) == (w, Wr.real(d0, adyn(..), False))`;
+    `DYN.view(PA, o) : aw.view(adyn(..)) == app(aw.view a, St.encb(fin, o,
+    St.BD{to_nat hl, to_nat hd, to_nat hc, cl, rts(D.trev(ctoks, [])), lit,
+    dst, ts}))`; `DYN.wi(PA)`, `DYN.sl(PA) : j1 + (16 + hn(adyn)) < Bd`;
+    `DYN.pick : D.df_pick(.., False) == D.df_dyn(..)`.
+  Still open: (1) the in-chunk stored fallback (stored_out / sb_*), and
+  df_start's raw path; (2) wf1 -> rtok (header's WENC gives allwf; rtok's
+  first three conjuncts follow by cases on the symbol, liveness from the
+  counts: hfc's APOS/TLPOS plus hufflens' covers); (3) the composer's
+  bridges: lit/dst/cl lists from huff_lens (HL.vals' atl -> K.mirr, HL.valid
+  -> hvalid, lengths <= 7 for le7 from huff_lens' check), lenl == 286 / 30 /
+  19, tkm from the token array ts_put builds, nt = lent ts, and whether the
+  stream's BD should carry the full 286/30 lists (as here) or their first
+  HLIT/HDIST (equal codes when the rest are zero, USEDZ). Hazards met:
+  a `+x = D.Tok{s, e, ..}` let of pattern variables inside nested matches,
+  and typed lets `X : Array<U32> & D.Bw = ..`, both overflowed the stack
+  (inline them; `X : D.Em = ..` lets were fine); match order must follow
+  parameter order (`match x k` for params x, k); termination wants the
+  shrinking argument first (aloop(ts, ..)); a name like `tb.9` or `lc.1`
+  does not parse (use tb.h9, lc.c1).
