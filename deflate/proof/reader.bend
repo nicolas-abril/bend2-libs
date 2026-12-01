@@ -122,3 +122,114 @@ def VW.step(+rs: List<&2, U32>, +E: Nat, +P: Nat, +C: Nat, +r: Nat, +buf: U32, +
   +e3 = Equal.cong(Nat, List<&2, Bool>, m => S.app(X, S.bbits(seg(m, rs, P))), 1n+Nat.sub(E, 1n+P), Nat.sub(E, P), Equal.sym(Nat, Nat.sub(E, P), 1n+Nat.sub(E, 1n+P), sub.s(E, P, hE)))
   Equal.trans(List<&2, Bool>, S.app(S.bitsn(Nat.add(C, 8n), U32.or(buf, U32.shln(B, C))), R), S.app(S.app(X, Y), R), VW(rs, E, P, C, buf), e1,
     Equal.trans(List<&2, Bool>, S.app(S.app(X, Y), R), S.app(X, S.app(Y, R)), VW(rs, E, P, C, buf), e2, e3))
+
+# Counts stay small
+# -----------------
+
+def add.lt0(+m: Nat, +b: Nat) -> {Nat.is_lt(m, Nat.add(1n+b, m)) == True{} : Bool}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.trans(Bool, Nat.is_lt(1n+j, Nat.add(1n+b, 1n+j)), Nat.is_lt(1n+j, 1n+Nat.add(1n+b, j)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+j, z), Nat.add(1n+b, 1n+j), 1n+Nat.add(1n+b, j), Arr.C4.Nat.add_succ(1n+b, j)), add.lt0(j, b))
+
+def add.lt(+C: Nat, +m: Nat, +B: Nat, +h: {Nat.is_lt(C, B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(C, m), Nat.add(B, m)) == True{} : Bool}:
+  match C B:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(0n, m), Nat.add(0n, m)) == True{} : Bool}, h)
+    case 0n 1n+(+b):
+      add.lt0(m, b)
+    case 1n+(+c) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(1n+c, m), Nat.add(0n, m)) == True{} : Bool}, h)
+    case 1n+(+c) 1n+(+b):
+      add.lt(c, m, b, h)
+
+def lt.k(+k: Nat, +x: Nat, +h: {Nat.is_lt(x, Arr.AR.P2(6n)) == True{} : Bool}, +hk: {Nat.is_lt(6n, k) == True{} : Bool}) -> {Nat.is_lt(x, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  Arr.BP.lt.trans(x, Arr.AR.P2(6n), Arr.C4.Nat.up(k, 1n), h, Arr.AR.p2.lt(6n, k, hk))
+
+# a count below 64 fits a U32
+def lt.u32(+x: Nat, +h: {Nat.is_lt(x, Arr.AR.P2(6n)) == True{} : Bool}) -> {Nat.is_lt(x, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  lt.k(32n, x, h, {==})
+
+def eight() -> {U32.to_nat(8) == 8n : Nat}:
+  {==}
+
+# cnt + 8 counts eight more
+def cnt8(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +h: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {U32.to_nat((cnt + 8 : U32)) == Nat.add(C, 8n) : Nat}:
+  +e0 = Equal.trans(Nat, Nat.add(U32.to_nat(cnt), U32.to_nat(8)), Nat.add(C, U32.to_nat(8)), Nat.add(C, 8n), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(8)), U32.to_nat(cnt), C, hC), Equal.cong(Nat, Nat, z => Nat.add(C, z), U32.to_nat(8), 8n, eight()))
+  +h41 = Arr.BP.lt.trans(Nat.add(C, 8n), 41n, Arr.AR.P2(6n), add.lt(C, 8n, 33n, h), {==})
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(cnt), U32.to_nat(8)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(C, 8n), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(cnt), U32.to_nat(8)), Nat.add(C, 8n), e0), lt.u32(Nat.add(C, 8n), h41))
+  Equal.trans(Nat, U32.to_nat((cnt + 8 : U32)), Nat.add(U32.to_nat(cnt), U32.to_nat(8)), Nat.add(C, 8n), Arr.BP.U.add(cnt, 8, hs), e0)
+
+def nolt0(-T: Type, +x: Nat, +h: {Nat.is_lt(x, 0n) == True{} : Bool}) -> T:
+  Arr.C1.Bool.clash.ft(T, Equal.trans(Bool, False{}, Nat.is_lt(x, 0n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, RB.lt0(x)), h))
+
+# C < K <= B
+def lt.le(+K: Nat, +C: Nat, +B: Nat, +h1: {Nat.is_lt(C, K) == True{} : Bool}, +h2: {Nat.is_lt(K, 1n+B) == True{} : Bool}) -> {Nat.is_lt(C, B) == True{} : Bool}:
+  match K C B:
+    case 0n C B:
+      nolt0({Nat.is_lt(C, B) == True{} : Bool}, C, h1)
+    case 1n+(+k) 0n 0n:
+      nolt0({Nat.is_lt(0n, 0n) == True{} : Bool}, k, h2)
+    case 1n+(+k) 0n 1n+(+b):
+      {==}
+    case 1n+(+k) 1n+(+c) 0n:
+      nolt0({Nat.is_lt(1n+c, 0n) == True{} : Bool}, k, h2)
+    case 1n+(+k) 1n+(+c) 1n+(+b):
+      lt.le(k, c, b, h1, h2)
+
+def lt.addr(+p: Nat, +P: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(p, P), B) == True{} : Bool}) -> {Nat.is_lt(P, B) == True{} : Bool}:
+  match p:
+    case 0n:
+      h
+    case 1n+(+q):
+      lt.addr(q, P, B, Pk.lt.pred(Nat.add(q, P), B, h))
+
+# The refill loop
+# ---------------
+# br_ready refills a byte at a time while fewer than kk (K) bits wait, at
+# most four times. The model runs on the fields with P and C beside them.
+
+type MB is Data:
+  MB{pos: U32, buf: U32, cnt: U32, P: Nat, C: Nat}
+
+def mloop(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> MB:
+  match fuel:
+    case 0n:
+      MB{pos, buf, cnt, P, C}
+    case 1n+(+p):
+      Bool.pick(MB, Nat.is_lt(C, K), mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n)), MB{pos, buf, cnt, P, C})
+
+def MBr(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> D.Br:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}
+
+# the code's loop is the model's
+def rd.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {D.bf_br(D.bf_loop(fuel, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, c}, kk)) == MBr(d, rs, n, mloop(fuel, rs, K, pos, buf, cnt, P, C)) : D.Br}:
+  match fuel c:
+    case 0n c:
+      {==}
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A2), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), False{}, hc))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hb)
+      +h1P = lt.addr(p, 1n+P, Lk.Bd(d), hb2)
+      +hP0 = Pk.lt.pred(P, Lk.Bd(d), h1P)
+      +hP1 = Lk.succ.ok(d, h2, pos, P, hP, h1P)
+      +hC25 = lt.le(K, C, 25n, hc, hK26)
+      +hC8 = cnt8(cnt, C, hC, Arr.BP.lt.trans(C, 25n, 33n, hC25, {==}))
+      +hc2 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 8n), K), U32.is_lt((cnt + 8 : U32), kk), U32.is_lt((cnt + 8 : U32), kk), Equal.sym(Bool, U32.is_lt((cnt + 8 : U32), kk), Nat.is_lt(Nat.add(C, 8n), K), lt.pos((cnt + 8 : U32), kk, Nat.add(C, 8n), K, hC8, hK)), {==})
+      +st = Equal.trans(D.Bf, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), U32.to_nat(cnt))), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)},
+        step.ok(d, hd, rs, hl, pos, n, buf, cnt, kk, P, hP, hP0, hn),
+        Equal.cong(Nat, D.Bf, z => D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), z)), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, U32.to_nat(cnt), C, hC))
+      +ih = rd.ok(p, d, hd, h2, rs, hl, n, hn, (pos + 1 : U32), B1, (cnt + 8 : U32), kk, 1n+P, Nat.add(C, 8n), K, hP1, hC8, hK, hK26, hb2, U32.is_lt((cnt + 8 : U32), kk), hc2)
+      Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), kk)), MBr(d, rs, n, A1), MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)),
+        Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), kk)), D.bf_br(D.bf_loop(p, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, kk)), MBr(d, rs, n, A1),
+          Equal.cong(D.Bf, D.Br, r => D.bf_br(D.bf_loop(p, r, kk)), D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, st), ih),
+        Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A1), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), True{}, hc)))
