@@ -422,3 +422,107 @@ def get_put_3_3_core(w0, w1, w2, b):
 def get_put_3_3(+w0: Word(8n), +w1: Word(8n), +w2: Word(8n), +b: Word(8n)) -> {U32.and(U32.shrn(U32.or(b4(w0, w1, w2, Word.zero(8n)), U32.shln(b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)), 24n)), 24n), 255) == b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
   %and_comm(255, U32.shrn(U32.or(b4(w0, w1, w2, Word.zero(8n)), U32.shln(b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)), 24n)), 24n)) : {_ == b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
   get_put_3_3_core(w0, w1, w2, b)
+law get0_core:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {U32.and(255, b4(b0, b1, b2, b3)) == b4(b0, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+
+def get0_core(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+# byte 0 of a word
+def get0(+b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(b4(b0, b1, b2, b3), 255) == b4(b0, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  %and_comm(255, b4(b0, b1, b2, b3)) : {_ == b4(b0, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+  get0_core(b0, b1, b2, b3)
+law byte0_b4:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {byte0(b4(b0, b1, b2, b3)) == b0 : Word(8n)}
+
+def byte0_b4(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+law get1_core:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {U32.and(255, U32.shrn(b4(b0, b1, b2, b3), 8n)) == b4(b1, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+
+def get1_core(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+# byte 1 of a word
+def get1(+b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(U32.shrn(b4(b0, b1, b2, b3), 8n), 255) == b4(b1, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  %and_comm(255, U32.shrn(b4(b0, b1, b2, b3), 8n)) : {_ == b4(b1, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+  get1_core(b0, b1, b2, b3)
+law byte1_b4:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {byte1(b4(b0, b1, b2, b3)) == b1 : Word(8n)}
+
+def byte1_b4(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+law get2_core:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {U32.and(255, U32.shrn(b4(b0, b1, b2, b3), 16n)) == b4(b2, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+
+def get2_core(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+# byte 2 of a word
+def get2(+b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(U32.shrn(b4(b0, b1, b2, b3), 16n), 255) == b4(b2, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  %and_comm(255, U32.shrn(b4(b0, b1, b2, b3), 16n)) : {_ == b4(b2, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+  get2_core(b0, b1, b2, b3)
+law byte2_b4:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {byte2(b4(b0, b1, b2, b3)) == b2 : Word(8n)}
+
+def byte2_b4(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+law get3_core:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {U32.and(255, U32.shrn(b4(b0, b1, b2, b3), 24n)) == b4(b3, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+
+def get3_core(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}
+# byte 3 of a word
+def get3(+b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(U32.shrn(b4(b0, b1, b2, b3), 24n), 255) == b4(b3, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  %and_comm(255, U32.shrn(b4(b0, b1, b2, b3), 24n)) : {_ == b4(b3, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}
+  get3_core(b0, b1, b2, b3)
+law byte3_b4:
+  for b0: Word(8n)
+  for b1: Word(8n)
+  for b2: Word(8n)
+  for b3: Word(8n)
+  {byte3(b4(b0, b1, b2, b3)) == b3 : Word(8n)}
+
+def byte3_b4(b0, b1, b2, b3):
+  match b0 b1 b2 b3:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}} WCon{c0, WCon{c1, WCon{c2, WCon{c3, WCon{c4, WCon{c5, WCon{c6, WCon{c7, WNil{}}}}}}}}} WCon{d0, WCon{d1, WCon{d2, WCon{d3, WCon{d4, WCon{d5, WCon{d6, WCon{d7, WNil{}}}}}}}}}:
+      {==}

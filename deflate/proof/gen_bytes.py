@@ -181,4 +181,19 @@ def get_put_%d_%d(%s) -> {U32.and(%s, 255) == %s : U32}:
 %s  get_put_%d_%d_core(%s)
 """ % (s, r, r, s, tparams, rdc, want, rdc, want, swap, r, s, params))
 
+# reading byte r of a word, and the bytes of a b4
+for r in range(4):
+    sh = "%dn" % (8 * r)
+    rd = "U32.shrn(b4(b0, b1, b2, b3), %s)" % sh if r else "b4(b0, b1, b2, b3)"
+    want = b4("b%d" % r, Z, Z, Z)
+    w("law get%d_core:\n%s  {U32.and(255, %s) == %s : U32}\n\ndef get%d_core(b0, b1, b2, b3):\n%s"
+      % (r, forb, rd, want, r, match4))
+    w("""# byte %d of a word
+def get%d(+b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(%s, 255) == %s : U32}:
+  %%and_comm(255, %s) : {_ == %s : U32}
+  get%d_core(b0, b1, b2, b3)
+""" % (r, r, rd, want, rd, want, r))
+    w("law byte%d_b4:\n%s  {byte%d(b4(b0, b1, b2, b3)) == b%d : Word(8n)}\n\ndef byte%d_b4(b0, b1, b2, b3):\n%s"
+      % (r, forb, r, r, r, match4))
+
 print("".join(out), end="")
