@@ -34,6 +34,7 @@ function pack(): Buffer {
 }
 
 function verdict(out: string): string {
+  if (process.env.RAW) return out;
   if (out.includes("ALL PROOFS CHECK")) return "ALL PROOFS CHECK";
   const errs = out.split("\n").filter((l) => l.startsWith("Error")).length;
   if (out.includes("no law or proof uses these defs") && errs === 1) return "OK modulo unused foreign effects";
