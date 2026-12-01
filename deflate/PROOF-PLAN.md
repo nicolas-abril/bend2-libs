@@ -219,3 +219,36 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   overflow instead of the error, so bisect with helper lemmas.
   Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
   hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
+- 2026-12-01: Chunks layer (proof/chunks.bend, proof/divmod.bend; branch
+  proof/chunks). Exported:
+  - `DM.div.ok(+a, +b, 0 < to_nat b, to_nat b < 1n+up(31n,1n)) -> DM.UD(a, b)`:
+    Sigma of {(a/b) b + a%b == a} and {a%b < b} on to_nat.
+  - Mirrors: `CkD{t: D.BT, start, n, d, last}`, `CqD`, `rk/rq/rl/rlk`; `runs(cks, cf, rest)`
+    = the ck_run streams; `cflat/lflat` flatten chunk trees.
+  - `parts.ok(l, count, cf, to_nat count == lenD l, 0 < lenD l, lenD l < up31)`:
+    `parts_list(par_tree(tree_head(pair_loop(32n, rl l, count, is_eq(count,1))), cf), []) == runs(lflat(rl l, []), cf, [])`.
+  - `CP` (cp_loop copies words into cpT), `CA0`/`CA` (word j+k of the copy is
+    source word i+k), `CB(n, ds, S, dd, i0, J, q4 J < n, n < 1+P2 dd)`:
+    `M.byte(dd, cpT(n, ds, S, dd, Zt dd, i0, 0n), J) == M.byte(ds, S, 4 i0 + J)`.
+  - `CC` (chunk_copy on a mirrored array), `blD` (Data mirror of batch_lv_loop
+    with the code's field expressions cs/cl/ce/cd/cb), `okD(m, k, dict, n, ds, Q)`
+    (every copy in bounds, Q = P2(17n) passed symbolically), `BL`, `blD.len`.
+  - `TOP(ds, S, perf, ds<32, n, level, is_eq(level,0)==False, Q, P2(17n)==Q,
+    okD(to_nat cnt, cnt-1, 0, n, ds, Q)==True, 0 < to_nat cnt, to_nat cnt < up31)`:
+    `parts_list(compress(toArr S, 0, n, level, True), []) == runs(lflat(rl(cks(ds, S, n)), []), cf_of(level), [])`
+    with cnt = pick(is_eq(n,0), 1, (n+253951)/253952).
+  - Count: `cnt.z` (n = 0: count 1), `cnt.pos(n, is_eq(n,0)==False, N < 1+P2(24n))`,
+    `cnt.lt(n, is_eq(n,0)==False)`.
+  - Fields: `ch.s`, `ch.left`, `ch.cond`, `ch.e.last`, `ch.e.mid` (start, rest,
+    end of chunk k as Nats given k C < N).
+  Remaining: discharge `okD` (per chunk: dictionary d = min(S, W), base, nw,
+  base>>2 = q4 B with B a multiple of 4, the two copy bounds, k C < N for k <
+  count); n = 0's `to_nat cnt < up31` (one.lt(30n)); the Data facts for the
+  composition (chunk bytes = input bytes from base via CB + link's Read;
+  tiling S_0 = 0, E_k = S_(k+1), E_last = N; last only on the last chunk).
+  Hazards: a let binding or Bool predicate (like okD) holding a closed big Nat
+  (P2(17n), to_nat(253952)) is evaluated eagerly: pass such bounds as
+  symbolic parameters with an equation (Q, P2(17n) == Q); `Bool.pick(Nat, c,
+  .., closed..)` too; every mismatch between a given and expected form near a
+  closed bound needs a converter generic in the bound (z.add, g0, g1, p2le, dup,
+  dbl.p2); `U32.to_nat(253952)` must be written literally, never behind a def.
