@@ -555,3 +555,47 @@ def WV0(+g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List
   +eqL = Equal.trans(Bool, Nat.is_eq(U32.to_nat((lenU + 1 : U32)), 1n+j), Nat.is_eq(1n+j, 1n+j), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 1n+j), U32.to_nat((lenU + 1 : U32)), 1n+j, el), H.eqr(1n+j))
   +b16 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((lenU + 1 : U32)), 16n), Nat.is_lt(1n+j, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat((lenU + 1 : U32)), 1n+j, el), h15)
   WA(g, K.Cz(l), buf, (lenU + 1 : U32), U32.shln(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), 1n), U32.shln((first + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), 1n), (index + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), (index + (U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first) : U32), U32.is_lt((U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first : U32), Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32)))), Nat.add(osc(l, 1n+j), S.hcnt(l, s, 1n+j)), 1n+j, eh, b16, eqA, eqL)
+
+# a step without a hit, on any fields
+def WS(+f: Nat, +C: Arr.D.BT, +buf: U32, +len: U32, +code: U32, +first: U32, +index: U32, +at: U32, hit: Bool, +A: Nat, +L: Nat, +eh: {hit == False{} : Bool}, +b16: {Nat.is_lt(U32.to_nat(len), 16n) == True{} : Bool}, +ih: {Bool.and(wok(f, C, buf, Wm{len, code, first, index, at, False{}}), wfin(wlp(f, C, buf, Wm{len, code, first, index, at, False{}}), A, L)) == True{} : Bool}) -> {Bool.and(Bool.and(Nat.is_lt(U32.to_nat(len), 16n), wok(f, C, buf, Wm{len, code, first, index, at, hit})), wfin(wlp(f, C, buf, Wm{len, code, first, index, at, hit}), A, L)) == True{} : Bool}:
+  match hit:
+    case True{}:
+      Arr.C1.Bool.clash.tf({Bool.and(Bool.and(Nat.is_lt(U32.to_nat(len), 16n), wok(f, C, buf, Wm{len, code, first, index, at, True{}})), wfin(wlp(f, C, buf, Wm{len, code, first, index, at, True{}}), A, L)) == True{} : Bool}, eh)
+    case False{}:
+      +W : Wm = Wm{len, code, first, index, at, False{}}
+      +a1 = Arr.BP.and.l(wok(f, C, buf, W), wfin(wlp(f, C, buf, W), A, L), ih)
+      +a2 = Arr.BP.and.r(wok(f, C, buf, W), wfin(wlp(f, C, buf, W), A, L), ih)
+      Arr.BP.and.mk(Bool.and(Nat.is_lt(U32.to_nat(len), 16n), wok(f, C, buf, W)), wfin(wlp(f, C, buf, W), A, L), Arr.BP.and.mk(Nat.is_lt(U32.to_nat(len), 16n), wok(f, C, buf, W), b16, a1), a2)
+
+def lt.ss(+a: Nat, +b: Nat, +h: {Nat.is_lt(1n+a, b) == True{} : Bool}) -> {Nat.is_lt(a, b) == True{} : Bool}:
+  Arr.V.Lt.mono(a, 1n, b, Equal.trans(Bool, Nat.is_lt(Nat.add(a, 1n), b), Nat.is_lt(1n+a, b), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, b), Nat.add(a, 1n), 1n+a, Arr.BP.add.one(a)), h))
+
+# the walk from step j: L = 1 + K + j bits in, the code hits, at its index
+def WV(K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +j: Nat, +L: Nat, +hLe: {L == 1n+Nat.add(K, j) : Nat}, +hL: {S.nth(l, s) == L : Nat}, +h16: {Nat.is_lt(L, 16n) == True{} : Bool}, +buf: U32, +hc: {rv(L, U32.to_nat(buf)) == S.hcode(l, s) : Nat}, +lenU: U32, +hlen: {U32.to_nat(lenU) == j : Nat}, +cp: U32, +hcp: {U32.to_nat(cp) == rv(j, U32.to_nat(buf)) : Nat}, +first: U32, +hfi: {U32.to_nat(first) == S.hfirst(l, 1n+j) : Nat}, +index: U32, +hix: {U32.to_nat(index) == osc(l, 1n+j) : Nat}, +at: U32) -> {Bool.and(wok(1n+Nat.add(K, g), K.Cz(l), buf, Wm{lenU, U32.shln(cp, 1n), first, index, at, False{}}), wfin(wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{lenU, U32.shln(cp, 1n), first, index, at, False{}}), Nat.add(osc(l, L), S.hcnt(l, s, L)), L)) == True{} : Bool}:
+  match K:
+    case 0n:
+      +eL = Equal.sym(Nat, L, 1n+j, hLe)
+      +hL0 = Equal.trans(Nat, S.nth(l, s), L, 1n+j, hL, hLe)
+      +hc0 = Equal.trans(Nat, rv(1n+j, U32.to_nat(buf)), rv(L, U32.to_nat(buf)), S.hcode(l, s), Equal.cong(Nat, Nat, z => rv(z, U32.to_nat(buf)), 1n+j, L, eL), hc)
+      +h15 = Equal.trans(Bool, Nat.is_lt(j, 15n), Nat.is_lt(L, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), 1n+j, L, eL), h16)
+      %Equal.sym(Nat, L, 1n+j, hLe) : {Bool.and(wok(1n+g, K.Cz(l), buf, Wm{lenU, U32.shln(cp, 1n), first, index, at, False{}}), wfin(wlp(1n+g, K.Cz(l), buf, Wm{lenU, U32.shln(cp, 1n), first, index, at, False{}}), Nat.add(osc(l, _), S.hcnt(l, s, _)), _)) == True{} : Bool}
+      WV0(g, d0, hd0, l, P, hP, hv, hn, s, hs, j, hL0, h15, buf, hc0, lenU, hlen, cp, hcp, first, hfi, index, hix, at)
+    case 1n+(+k):
+      +hl = H.hv.le15(l, P, hv)
+      +e2 = Equal.trans(Nat, L, 2n+Nat.add(k, j), 1n+Nat.add(k, 1n+j), hLe, Equal.cong(Nat, Nat, z => 1n+z, 1n+Nat.add(k, j), Nat.add(k, 1n+j), Equal.sym(Nat, Nat.add(k, 1n+j), 1n+Nat.add(k, j), Arr.C4.Nat.add_succ(k, j))))
+      +hlt = Equal.trans(Bool, Nat.is_lt(2n+Nat.add(k, j), 16n), Nat.is_lt(L, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), 2n+Nat.add(k, j), L, Equal.sym(Nat, L, 2n+Nat.add(k, j), hLe)), h16)
+      +hkj = B.lt.add.r(k, j, 14n, hlt)
+      +hj15 = Arr.BP.lt.trans(j, 14n, 15n, hkj, {==})
+      +hc1 = Equal.trans(Nat, rv(1n+Nat.add(k, 1n+j), U32.to_nat(buf)), rv(L, U32.to_nat(buf)), S.hcode(l, s), Equal.cong(Nat, Nat, z => rv(z, U32.to_nat(buf)), 1n+Nat.add(k, 1n+j), L, Equal.sym(Nat, L, 1n+Nat.add(k, 1n+j), e2)), hc)
+      +hL1 = Equal.trans(Nat, S.nth(l, s), L, 1n+Nat.add(k, 1n+j), hL, e2)
+      +nh = NOHIT(l, s, k, 1n+j, U32.to_nat(buf), hL1, hc1)
+      +hge = Equal.trans(Bool, Nat.is_lt(rv(1n+j, U32.to_nat(buf)), Nat.add(S.hfirst(l, 1n+j), S.hcount(l, 1n+j))), Nat.is_lt(rv(1n+j, U32.to_nat(buf)), H.Wd(l, 1n+j)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(rv(1n+j, U32.to_nat(buf)), z), Nat.add(S.hfirst(l, 1n+j), S.hcount(l, 1n+j)), H.Wd(l, 1n+j), H.W.eq(l, 1n+j)), nh)
+      +ec2 = cg.ok(cp, buf, lenU, j, hlen, hcp, Arr.BP.lt.trans(j, 15n, 31n, hj15, {==}))
+      +ecc = cc.ok(d0, hd0, l, hl, hn, lenU, j, hlen, hj15)
+      +eh = NHU(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), first, Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))), rv(1n+j, U32.to_nat(buf)), S.hfirst(l, 1n+j), S.hcount(l, 1n+j), ec2, hfi, ecc, hge)
+      +el = len1(lenU, j, hlen, hj15)
+      +b16 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((lenU + 1 : U32)), 16n), Nat.is_lt(1n+j, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat((lenU + 1 : U32)), 1n+j, el), hj15)
+      +ef = fi.ok(d0, hd0, l, P, hP, hv, hn, lenU, j, hlen, hkj, first, hfi)
+      +ei = ix.ok(d0, hd0, l, hl, hn, lenU, j, hlen, hj15, index, hix)
+      +ih = WV(k, g, d0, hd0, l, P, hP, hv, hn, s, hs, 1n+j, L, e2, hL, h16, buf, hc, (lenU + 1 : U32), el, U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), ec2, U32.shln((first + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), 1n), ef, (index + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), ei, (index + (U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first) : U32))
+      WS(1n+Nat.add(k, g), K.Cz(l), buf, (lenU + 1 : U32), U32.shln(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), 1n), U32.shln((first + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), 1n), (index + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), (index + (U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first) : U32), U32.is_lt((U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first : U32), Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32)))), Nat.add(osc(l, L), S.hcnt(l, s, L)), L, eh, b16, ih)
