@@ -607,3 +607,57 @@ def KS(k: TkM, +d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +J: Nat, +hk: {kok(d, t
       +he = Arr.BP.and.r(A3, A4, Arr.BP.and.r(A2, Bool.and(A3, A4), v2))
       Equal.trans(List<&2, U32>, St.rep(Lw, D, pre(d, t, I)), pre(d, t, Nat.add(Lw, I)), pre(d, t, J), REP(Lw, d, t, I, D, h0, h1, he),
         Equal.cong(Nat, List<&2, U32>, z => pre(d, t, z), Nat.add(Lw, I), J, Equal.trans(Nat, Nat.add(Lw, I), Nat.add(I, Lw), J, Arr.C4.Nat.add_comm(Lw, I), Equal.sym(Nat, J, Nat.add(I, Lw), eJ))))
+
+# The step keeps the tables perfect
+# ---------------------------------
+
+def mperf(r: T.MT) -> Bool:
+  match r:
+    case T.MT{+th, +tp}:
+      Bool.and(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp))
+
+def ftb(r: FT) -> T.MT:
+  match r:
+    case FT{+k, +tb, +j}:
+      tb
+
+def ILP(fuel: Nat, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32, +n: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(T.iloop(fuel, d, t, th, tp, j, n)) == True{} : Bool}:
+  match fuel:
+    case 0n:
+      Arr.BP.and.mk(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), hth, htp)
+    case 1n+(+p):
+      +R = T.mins(d, t, th, tp, j, U32.is_lt((j + 3 : U32), n))
+      +pf = T.INSf(U32.is_lt((j + 3 : U32), n), d, t, th, tp, j, hth, htp)
+      ILP(p, d, t, T.mth(R), T.mtp(R), (j + 1 : U32), n, Arr.BP.and.l(Arr.AR.perf(17n, T.mth(R)), Arr.AR.perf(15n, T.mtp(R)), pf), Arr.BP.and.r(Arr.AR.perf(17n, T.mth(R)), Arr.AR.perf(15n, T.mtp(R)), pf))
+
+def PI(ins: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +cl: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(fins(d, t, th, tp, i, n, cl, ins)) == True{} : Bool}:
+  match ins:
+    case True{}:
+      ILP(U32.to_nat((cl - 1 : U32)), d, t, th, tp, (i + 1 : U32), n, hth, htp)
+    case False{}:
+      Arr.BP.and.mk(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), hth, htp)
+
+def PC(hit: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +maxins: U32, +cl: U32, +cd: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(ftb(fcl(d, t, th, tp, i, n, maxins, cl, cd, hit))) == True{} : Bool}:
+  match hit:
+    case True{}:
+      PI(U32.is_le(cl, maxins), d, t, th, tp, i, n, cl, hth, htp)
+    case False{}:
+      Arr.BP.and.mk(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), hth, htp)
+
+def PD(r: C.ChR, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +maxins: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(ftb(fdec(d, t, th, tp, i, n, maxins, r))) == True{} : Bool}:
+  match r:
+    case C.ChR{+bl, +bd, +tail, +cand, +more}:
+      PC(U32.is_ge(D.too_far(bl, bd), 3), d, t, th, tp, i, n, maxins, D.too_far(bl, bd), bd, hth, htp)
+
+def FP1(ok: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +maxins: U32, +nice: U32, +chn: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(ftb(fst1(d, t, th, tp, i, n, maxins, nice, chn, ok))) == True{} : Bool}:
+  match ok:
+    case True{}:
+      +M = T.mix(d, t, th, tp, i)
+      +pf = T.INSf(True{}, d, t, th, tp, i, hth, htp)
+      PD(fR(d, t, th, tp, i, n, nice, chn), d, t, T.mth(M), T.mtp(M), i, n, maxins, Arr.BP.and.l(Arr.AR.perf(17n, T.mth(M)), Arr.AR.perf(15n, T.mtp(M)), pf), Arr.BP.and.r(Arr.AR.perf(17n, T.mth(M)), Arr.AR.perf(15n, T.mtp(M)), pf))
+    case False{}:
+      PD(C.ChR{0, 0, 0, 0, False{}}, d, t, th, tp, i, n, maxins, hth, htp)
+
+# the greedy step's tables stay perfect (hd depth 17, prev depth 15)
+def FP(+d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +maxins: U32, +nice: U32, +chn: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {mperf(ftb(fstep(d, t, th, tp, i, n, maxins, nice, chn))) == True{} : Bool}:
+  FP1(U32.is_lt((i + 3 : U32), n), d, t, th, tp, i, n, maxins, nice, chn, hth, htp)
