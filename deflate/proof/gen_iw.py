@@ -215,6 +215,7 @@ import ./link.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ../deflate.bend as D
+import gralha-byte-words@0.1.0.0/words.bend as Words
 """)
 
 for c in range(4):
@@ -400,5 +401,113 @@ def iw.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
   +hS = Equal.cong(U32, U32, z => U32.shln(z, 3n), U32.and(pos, 3), Pk.c4(c), hA)
   iw.go(c, d, hd, h2, os, pos, v0, v1, v2, v3, Q, {==}, Ob.dec4(n), hQ, hS, hl, hQ0, hQ1, h1B)
 """ % dict(V=b4(V), tgt="Pk.packr(d, Con{%s, Con{%s, Con{%s, Con{%s, os}}}})" % (Bs[3], Bs[2], Bs[1], Bs[0])))
+
+# le32_at: the four bytes from J
+def le_case(c):
+    q = "U32.shrn(j, 2n)"
+    Sv = 8 * c
+    m = ["By.byte%d(%s)" % (i, W) for i in range(4)] + ["By.byte%d(%s)" % (i, W1) for i in range(4)]
+    Wn = ('var', W, m[:4], "By.split(%s)" % W)
+    W1n = ('var', W1, m[4:], "By.split(%s)" % W1)
+    lo = ('shr', Wn, Sv, "U32.to_nat(%d)" % Sv)
+    hi = ('shl', ('shl', W1n, 24 - Sv, "U32.to_nat(%d)" % (24 - Sv)), 8, "8n")
+    val = ('or', lo, hi)
+    bs, pv = norm(val)
+    assert bs == m[c:c + 4], bs
+    sp = ["By.byte0(Pk.Sp(os, %s))" % ("J" if i == 0 else "%dn+J" % i) for i in range(4)]
+    eqs = []
+    for i in range(4):
+        k = c + i
+        r = k % 4
+        wq = W if k < 4 else W1
+        qq = "Q" if k < 4 else "1n+Q"
+        byts = m[:4] if k < 4 else m[4:]
+        kk = K(k)
+        Jt = "J" if i == 0 else "%dn+J" % i
+        geti = "By.get%d(%s)" % (r, ", ".join(byts))
+        rd = "U32.shrn(%s, %dn)" % (b4(byts), 8 * r) if r else b4(byts)
+        rdq = "U32.and(U32.shrn(Arr.AR.A.at(d, %s, %s), %s), 255)" % (T, qq, shift(r))
+        hqb = "hQ0" if k < 4 else "hQ1"
+        hq = trans("Bool", "Nat.is_lt(Pk.q4(%s), Arr.AR.P2(d))" % kk, "Nat.is_lt(%s, Arr.AR.P2(d))" % qq, "True{}",
+                   cong("Nat", "Bool", "z => Nat.is_lt(z, Arr.AR.P2(d))", "Pk.q4(%s)" % kk, qq, q4lem(k)), hqb)
+        # Sp(os, J + i) == b4(m_k, Z, Z, Z)
+        p0 = cong("Nat", U, "z => Pk.Sp(os, z)", Jt, kk, cong("Nat", "Nat", "z => %s" % ("z" if i == 0 else "%dn+z" % i), "J", "%dn+Ob.dd(Q)" % c, "hJ"))
+        p1 = sym(U, "Pk.M.byte(d, %s, %s)" % (T, kk), "Pk.Sp(os, %s)" % kk, "Pk.Read(d, os, %s, %s, hl)" % (kk, hq))
+        p2 = "Ob.mb.eq(d, %s, %s, %s, %dn, %s, %s)" % (T, kk, qq, r, q4lem(k), r4lem(k))
+        p3 = cong(U, U, "z => U32.and(U32.shrn(z, %s), 255)" % shift(r), wq, b4(byts), "By.split(%s)" % wq)
+        spk = chain(U, [("Pk.Sp(os, %s)" % Jt, None), ("Pk.Sp(os, %s)" % kk, p0), ("Pk.M.byte(d, %s, %s)" % (T, kk), p1), (rdq, p2),
+                        ("U32.and(%s, 255)" % rd, p3), (b4([byts[r], Z, Z, Z]), geti)])
+        e = trans("Word(8n)", m[k], "By.byte0(%s)" % b4([byts[r], Z, Z, Z]), sp[i],
+                  sym("Word(8n)", "By.byte0(%s)" % b4([byts[r], Z, Z, Z]), m[k], "By.byte0_b4(%s, %s, %s, %s)" % (byts[r], Z, Z, Z)),
+                  cong(U, "Word(8n)", "x => By.byte0(x)", b4([byts[r], Z, Z, Z]), "Pk.Sp(os, %s)" % Jt, sym(U, "Pk.Sp(os, %s)" % Jt, b4([byts[r], Z, Z, Z]), spk)))
+        eqs.append(e)
+    tgt = b4(sp)
+    pval = trans(U, txt(val), b4(bs), tgt, pv, "Ob.b4c(%s)" % ", ".join(bs + sp + eqs))
+    A = "Arr.AR.toArr(%s)" % T
+    hi1 = trans("Bool", "Nat.is_lt(U32.to_nat((%s + 1 : U32)), Arr.AR.P2(d))" % q, "Nat.is_lt(1n+Q, Arr.AR.P2(d))", "True{}",
+                cong("Nat", "Bool", "z => Nat.is_lt(z, Arr.AR.P2(d))", "U32.to_nat((%s + 1 : U32))" % q, "1n+Q", "hq1"), "hQ1")
+    hi0 = trans("Bool", "Nat.is_lt(U32.to_nat(%s), Arr.AR.P2(d))" % q, "Nat.is_lt(Q, Arr.AR.P2(d))", "True{}",
+                cong("Nat", "Bool", "z => Nat.is_lt(z, Arr.AR.P2(d))", "U32.to_nat(%s)" % q, "Q", "hQ"), "hQ0")
+    WW = "Arr.AR.A.at(d, %s, U32.to_nat(%s))" % (T, q)
+    WW1 = "Arr.AR.A.at(d, %s, U32.to_nat((%s + 1 : U32)))" % (T, q)
+    f_lo = "z => Words.w4_lo(Array.get(U32, %s, %s), %s, z)" % (A, q, q)
+    st0 = "Words.w4_lo(Array.get(U32, %s, %s), %s, U32.shln(U32.and(j, 3), 3n))" % (A, q, q)
+    st1 = "Words.w4_lo(Array.get(U32, %s, %s), %s, %d)" % (A, q, q, Sv)
+    st2 = "Words.w4_lo((%s, %s), %s, %d)" % (A, WW, q, Sv)
+    st3 = "Words.w4_hi(Array.get(U32, %s, (%s + 1 : U32)), U32.shrn(%s, U32.to_nat(%d)), %d)" % (A, q, WW, Sv, Sv)
+    st4 = "Words.w4_hi((%s, %s), U32.shrn(%s, U32.to_nat(%d)), %d)" % (A, WW1, WW, Sv, Sv)
+    fin_raw = "(%s, U32.or(U32.shrn(%s, U32.to_nat(%d)), U32.shln(U32.shln(%s, U32.to_nat(%d)), 8n)))" % (A, WW, Sv, WW1, 24 - Sv)
+    fin_q = "(%s, U32.or(U32.shrn(%s, U32.to_nat(%d)), U32.shln(U32.shln(%s, U32.to_nat(%d)), 8n)))" % (A, W, Sv, W1, 24 - Sv)
+    PT = "Array<U32> & U32"
+    p_a = cong(U, PT, f_lo, "U32.shln(U32.and(j, 3), 3n)", str(Sv), "hS")
+    p_b = cong(PT, PT, "r => Words.w4_lo(r, %s, %d)" % (q, Sv), "Array.get(U32, %s, %s)" % (A, q), "(%s, %s)" % (A, WW), "Arr.AR.get.ok(d, %s, %s, {==}, hT, hd, %s, %s)" % (A, T, q, hi0))
+    p_c = cong(PT, PT, "r => Words.w4_hi(r, U32.shrn(%s, U32.to_nat(%d)), %d)" % (WW, Sv, Sv), "Array.get(U32, %s, (%s + 1 : U32))" % (A, q), "(%s, %s)" % (A, WW1), "Arr.AR.get.ok(d, %s, %s, {==}, hT, hd, (%s + 1 : U32), %s)" % (A, T, q, hi1))
+    p_d = trans(PT, fin_raw, "(%s, U32.or(U32.shrn(%s, U32.to_nat(%d)), U32.shln(U32.shln(%s, U32.to_nat(%d)), 8n)))" % (A, W, Sv, WW1, 24 - Sv), fin_q,
+                cong("Nat", PT, "k => (%s, U32.or(U32.shrn(Arr.AR.A.at(d, %s, k), U32.to_nat(%d)), U32.shln(U32.shln(%s, U32.to_nat(%d)), 8n)))" % (A, T, Sv, WW1, 24 - Sv), "U32.to_nat(%s)" % q, "Q", "hQ"),
+                cong("Nat", PT, "k => (%s, U32.or(U32.shrn(%s, U32.to_nat(%d)), U32.shln(U32.shln(Arr.AR.A.at(d, %s, k), U32.to_nat(%d)), 8n)))" % (A, W, Sv, T, 24 - Sv), "U32.to_nat((%s + 1 : U32))" % q, "1n+Q", "hq1"))
+    p_e = cong(U, PT, "x => (%s, x)" % A, txt(val), tgt, pval)
+    full = chain(PT, [(st0, None), (st1, p_a), (st2, p_b), (st3, "{==}"), (st4, p_c), (fin_raw, "{==}"), (fin_q, p_d), ("(%s, %s)" % (A, tgt), p_e)])
+    params = ("+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +j: U32, +J: Nat, +Q: Nat, "
+              "+hJ: {J == %dn+Ob.dd(Q) : Nat}, +hQ: {U32.to_nat(U32.shrn(j, 2n)) == Q : Nat}, +hS: {U32.shln(U32.and(j, 3), 3n) == %d : U32}, "
+              "+hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hQ0: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}, +hQ1: {Nat.is_lt(1n+Q, Arr.AR.P2(d)) == True{} : Bool}, +h1B: {Nat.is_lt(1n+Q, Lk.Bd(d)) == True{} : Bool}") % (c, Sv)
+    return """
+def le%d(%s) -> {Words.le32_at(%s, j) == (%s, %s) : Array<U32> & U32}:
+  +hT = Pk.packr.perf(d, os)
+  +hq1 = Lk.succ.ok(d, h2, U32.shrn(j, 2n), Q, hQ, h1B)
+  %s
+""" % (c, params, A, A, tgt, full)
+
+
+for c in range(4):
+    w(le_case(c))
+
+LEV = b4(["By.byte0(Pk.Sp(os, %s))" % ("J" if i == 0 else "%dn+J" % i) for i in range(4)])
+w("""
+def le.go(+c: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +j: U32, +J: Nat, +Q: Nat, +hc: {Pk.r4(J) == c : Nat}, +hJ: {J == Nat.add(c, Ob.dd(Q)) : Nat}, +hQ: {U32.to_nat(U32.shrn(j, 2n)) == Q : Nat}, +hS: {U32.shln(U32.and(j, 3), 3n) == U32.shln(Pk.c4(c), 3n) : U32}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hQ0: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}, +hQ1: {Nat.is_lt(1n+Q, Arr.AR.P2(d)) == True{} : Bool}, +h1B: {Nat.is_lt(1n+Q, Lk.Bd(d)) == True{} : Bool}) -> {Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), %(V)s) : Array<U32> & U32}:
+  match c:
+    case 0n:
+      le0(d, hd, h2, os, j, J, Q, hJ, hQ, hS, hl, hQ0, hQ1, h1B)
+    case 1n:
+      le1(d, hd, h2, os, j, J, Q, hJ, hQ, hS, hl, hQ0, hQ1, h1B)
+    case 2n:
+      le2(d, hd, h2, os, j, J, Q, hJ, hQ, hS, hl, hQ0, hQ1, h1B)
+    case 3n:
+      le3(d, hd, h2, os, j, J, Q, hJ, hQ, hS, hl, hQ0, hQ1, h1B)
+    case 4n+(+x):
+      Arr.C1.Bool.clash.ft({Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), %(V)s) : Array<U32> & U32}, Equal.trans(Bool, False{}, Nat.is_lt(4n+x, 4n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, RB.lt0(x)), Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(J), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(J), Equal.sym(Nat, Pk.r4(J), 4n+x, hc)), Pk.r4.lt(J))))
+
+# the four bytes from j of a packed list, low first
+def le.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +j: U32, +J: Nat, +hj: {U32.to_nat(j) == J : Nat}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, J), Lk.Bd(d)) == True{} : Bool}) -> {Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), %(V)s) : Array<U32> & U32}:
+  +Q = Pk.q4(J)
+  +c = Pk.r4(J)
+  +hJl = Rd.lt.addr(4n, J, Lk.Bd(d), hb)
+  +hQ0 = Pk.q4.lt(J, Arr.AR.P2(d), hJl)
+  +hQ1 = Pk.q4.lt(4n+J, Arr.AR.P2(d), hb)
+  +h1B = lt.dbl(1n+Q, Nat.double(Arr.AR.P2(d)), lt.dbl(1n+Q, Arr.AR.P2(d), hQ1))
+  +hQ = Equal.trans(Nat, U32.to_nat(U32.shrn(j, 2n)), Pk.q4(U32.to_nat(j)), Q, Pk.idx.q(j), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat(j), J, hj))
+  +hA = Equal.trans(U32, U32.and(j, 3), Pk.c4(Pk.r4(U32.to_nat(j))), Pk.c4(c), Pk.idx.r(j), Equal.cong(Nat, U32, z => Pk.c4(Pk.r4(z)), U32.to_nat(j), J, hj))
+  +hS = Equal.cong(U32, U32, z => U32.shln(z, 3n), U32.and(j, 3), Pk.c4(c), hA)
+  le.go(c, d, hd, h2, os, j, J, Q, {==}, Ob.dec4(J), hQ, hS, hl, hQ0, hQ1, h1B)
+""" % dict(V=LEV))
 
 print("".join(out), end="")
