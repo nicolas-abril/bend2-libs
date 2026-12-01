@@ -227,3 +227,16 @@ def b0z(+w: Word(8n), +h: {By.b4(w, Word.zero(8n), Word.zero(8n), Word.zero(8n))
   +Z = Word.zero(8n)
   Equal.trans(Word(8n), w, By.byte0(By.b4(w, Z, Z, Z)), Z, Equal.sym(Word(8n), By.byte0(By.b4(w, Z, Z, Z)), w, By.byte0_b4(w, Z, Z, Z)),
     Equal.cong(U32, Word(8n), x => By.byte0(x), By.b4(w, Z, Z, Z), 0, h))
+
+# inf_word on the tree: a put at word Q, and at Q + 1 when the bytes straddle
+def iw.code(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +pos: U32, +v: U32, +Q: Nat, +hQ: {U32.to_nat(U32.shrn(pos, 2n)) == Q : Nat}, +hq: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}, +S: U32, +hS: {U32.shln(U32.and(pos, 3), 3n) == S : U32}) -> {D.inf_word(Arr.AR.toArr(t), pos, v) == D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, Q, U32.or(Arr.AR.A.at(d, t, Q), U32.shln(v, U32.to_nat(S))))), U32.shrn(pos, 2n), v, S, U32.is_ne(S, 0)) : Array<U32>}:
+  +q = U32.shrn(pos, 2n)
+  +hi = Equal.trans(Bool, Nat.is_lt(U32.to_nat(q), Arr.AR.P2(d)), Nat.is_lt(Q, Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d)), U32.to_nat(q), Q, hQ), hq)
+  +W = Arr.AR.A.at(d, t, U32.to_nat(q))
+  +e1 = Equal.cong(U32, Array<U32>, s => D.inf_word_got(Array.get(U32, Arr.AR.toArr(t), q), pos, q, s, v), U32.shln(U32.and(pos, 3), 3n), S, hS)
+  +e2 = Equal.cong(Array<U32> & U32, Array<U32>, r => D.inf_word_got(r, pos, q, S, v), Array.get(U32, Arr.AR.toArr(t), q), (Arr.AR.toArr(t), W), Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, q, hi))
+  +e3 = Equal.cong(Array<U32>, Array<U32>, a => D.inf_word_split(a, q, v, S, U32.is_ne(S, 0)), Array.set(U32, Arr.AR.toArr(t), q, U32.or(W, U32.shln(v, U32.to_nat(S)))), Arr.AR.toArr(Arr.AR.A.put(d, t, U32.to_nat(q), U32.or(W, U32.shln(v, U32.to_nat(S))))), Arr.AR.set.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, q, U32.or(W, U32.shln(v, U32.to_nat(S))), hi))
+  +e4 = Equal.cong(Nat, Array<U32>, k => D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, k, U32.or(Arr.AR.A.at(d, t, k), U32.shln(v, U32.to_nat(S))))), q, v, S, U32.is_ne(S, 0)), U32.to_nat(q), Q, hQ)
+  Equal.trans(Array<U32>, D.inf_word_got(Array.get(U32, Arr.AR.toArr(t), q), pos, q, U32.shln(U32.and(pos, 3), 3n), v), D.inf_word_got(Array.get(U32, Arr.AR.toArr(t), q), pos, q, S, v), D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, Q, U32.or(Arr.AR.A.at(d, t, Q), U32.shln(v, U32.to_nat(S))))), q, v, S, U32.is_ne(S, 0)), e1,
+    Equal.trans(Array<U32>, D.inf_word_got(Array.get(U32, Arr.AR.toArr(t), q), pos, q, S, v), D.inf_word_got((Arr.AR.toArr(t), W), pos, q, S, v), D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, Q, U32.or(Arr.AR.A.at(d, t, Q), U32.shln(v, U32.to_nat(S))))), q, v, S, U32.is_ne(S, 0)), e2,
+      Equal.trans(Array<U32>, D.inf_word_got((Arr.AR.toArr(t), W), pos, q, S, v), D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, U32.to_nat(q), U32.or(W, U32.shln(v, U32.to_nat(S))))), q, v, S, U32.is_ne(S, 0)), D.inf_word_split(Arr.AR.toArr(Arr.AR.A.put(d, t, Q, U32.or(Arr.AR.A.at(d, t, Q), U32.shln(v, U32.to_nat(S))))), q, v, S, U32.is_ne(S, 0)), e3, e4)))
