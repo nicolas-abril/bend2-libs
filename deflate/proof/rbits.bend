@@ -500,3 +500,31 @@ def rf.hz(+c: Nat, +r: Nat, +buf: U32, +b: U32, +hz: {U32.shrn(buf, c) == 0 : U3
     Equal.cong(Nat, List<&2, Bool>, k => S.bitsn(k, y), 32n, Nat.add(r, c8), Equal.sym(Nat, Nat.add(r, c8), 32n, E2)),
     Equal.trans(List<&2, Bool>, S.bitsn(Nat.add(r, c8), y), S.bitsn(Nat.add(r, c8), 0), S.bitsn(32n, 0), by, Equal.cong(Nat, List<&2, Bool>, k => S.bitsn(k, 0), Nat.add(r, c8), 32n, E2)))
   inj32(y, 0, b32)
+
+def npred(+n: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n+(+p):
+      p
+
+# and of two concatenations, piece by piece
+def zand.app(+a: List<&2, Bool>, +b: List<&2, Bool>, +c: List<&2, Bool>, +e: List<&2, Bool>, +h: {S.blen(a) == S.blen(c) : Nat}) -> {zand(S.app(a, b), S.app(c, e)) == S.app(zand(a, c), zand(b, e)) : List<&2, Bool>}:
+  match a c:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+y, +t}:
+      Arr.C1.Bool.clash.tf({zand(S.app([], b), S.app(Con{y, t}, e)) == S.app(zand([], Con{y, t}), zand(b, e)) : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+S.blen(t), h))
+    case Con{+x, +s} Nil{}:
+      Arr.C1.Bool.clash.tf({zand(S.app(Con{x, s}, b), S.app([], e)) == S.app(zand(Con{x, s}, []), zand(b, e)) : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+S.blen(s), Equal.sym(Nat, 1n+S.blen(s), 0n, h)))
+    case Con{+x, +s} Con{+y, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{Bool.and(x, y), l}, zand(S.app(s, b), S.app(t, e)), S.app(zand(s, t), zand(b, e)), zand.app(s, b, t, e, Equal.cong(Nat, Nat, z => npred(z), 1n+S.blen(s), 1n+S.blen(t), h)))
+
+def zand.ones1(+ys: List<&2, Bool>) -> {zand(ys, ones(S.blen(ys))) == ys : List<&2, Bool>}:
+  match ys:
+    case Nil{}:
+      {==}
+    case Con{+y, +t}:
+      Equal.trans(List<&2, Bool>, Con{Bool.and(y, True{}), zand(t, ones(S.blen(t)))}, Con{y, zand(t, ones(S.blen(t)))}, Con{y, t},
+        Equal.cong(Bool, List<&2, Bool>, b => Con{b, zand(t, ones(S.blen(t)))}, Bool.and(y, True{}), y, and.t(y)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{y, l}, zand(t, ones(S.blen(t))), t, zand.ones1(t)))
