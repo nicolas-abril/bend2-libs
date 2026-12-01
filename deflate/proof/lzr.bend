@@ -309,3 +309,78 @@ def BLP(fuel: Nat, +d: Nat, +t: Arr.D.BT, +tp: Arr.D.BT, +first: U32, +r: C.ChR,
           Arr.BP.and.mk(C.bstep(d, t, first, bl, tail, cand, i, maxlen), C.bloop(p, d, t, tp, first, nx, i, maxlen, nice, (left - 1 : U32)),
             BS(d, t, I, b0, first, bl, bd, tail, cand, i, maxlen, hI, hk, hc, hf, hm, h2, hZ, hb0),
             BLP(p, d, t, tp, first, nx, i, maxlen, nice, (left - 1 : U32), I, b0, hI, ht, hf, hm, h2, hZ, hb0, s1))
+
+# The chain's entry
+# -----------------
+
+# the starting tail's read at i + b - 3, for 3 <= b <= ML + 4
+def rdI(+d: Nat, +i: U32, +b: U32, +I: Nat, +ML: Nat, +hI: {U32.to_nat(i) == I : Nat}, +h3: {Nat.is_lt(3n, 1n+U32.to_nat(b)) == True{} : Bool}, +h5: {Nat.is_lt(U32.to_nat(b), 5n+ML) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+Nat.add(I, ML)), Arr.AR.P2(d)) == True{} : Bool}) -> {C.wb(d, (i + b - 3 : U32)) == True{} : Bool}:
+  +B = U32.to_nat(b)
+  +X = Nat.add(I, ML)
+  +P = Arr.AR.P2(d)
+  +DD = Nat.double(Nat.double(P))
+  +hIB0 = addl.le(I, B, 4n+ML, h5)
+  +hIB = Equal.trans(Bool, Nat.is_lt(Nat.add(I, B), 1n+(4n+X)), Nat.is_lt(Nat.add(I, B), 1n+Nat.add(I, 4n+ML)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(I, B), 1n+z), (4n+X), Nat.add(I, 4n+ML), Equal.sym(Nat, Nat.add(I, 4n+ML), (4n+X), Lb.add4(I, ML))), hIB0)
+  +s2 = L.le.lt(Nat.add(I, B), (4n+X), DD, hIB, lt.of4((4n+X), DD, L.qb((4n+X), P, hZ)))
+  +ub = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(i), B), DD), Nat.is_lt(Nat.add(I, B), DD), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, B), DD), U32.to_nat(i), I, hI), s2)
+  +ea = Equal.trans(Nat, U32.to_nat((i + b : U32)), Nat.add(U32.to_nat(i), B), Nat.add(I, B), L.uadd(i, b, DD, ub, L.Bd.lt(d, h2)), Equal.cong(Nat, Nat, z => Nat.add(z, B), U32.to_nat(i), I, hI))
+  +g3 = L.le.lt(3n, B, 1n+Nat.add(I, B), h3, L.le.addl(I, B))
+  +ge = Equal.trans(Bool, Nat.is_lt(U32.to_nat((i + b : U32)), U32.to_nat(3)), Nat.is_lt(Nat.add(I, B), 3n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 3n), U32.to_nat((i + b : U32)), Nat.add(I, B), ea), Arr.BP.lt.succ.flip(3n, Nat.add(I, B), g3))
+  +es = Equal.trans(Nat, U32.to_nat((i + b - 3 : U32)), Nat.sub(U32.to_nat((i + b : U32)), U32.to_nat(3)), Nat.sub(Nat.add(I, B), 3n), Arr.BP.U.sub((i + b : U32), 3, ge), Equal.cong(Nat, Nat, z => Nat.sub(z, 3n), U32.to_nat((i + b : U32)), Nat.add(I, B), ea))
+  +hj = L.le.lt(Nat.sub(Nat.add(I, B), 3n), Nat.add(I, B), 1n+(4n+X), C.sub.le(3n, Nat.add(I, B)), hIB)
+  +hJ = Equal.trans(Bool, Nat.is_lt(U32.to_nat((i + b - 3 : U32)), 1n+(4n+X)), Nat.is_lt(Nat.sub(Nat.add(I, B), 3n), 1n+(4n+X)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+(4n+X)), U32.to_nat((i + b - 3 : U32)), Nat.sub(Nat.add(I, B), 3n), es), hj)
+  wbZ(d, (i + b - 3 : U32), (4n+X), hJ, hZ)
+
+# I <= Z
+def hIZ(+I: Nat, +ML: Nat) -> {Nat.is_lt(I, 1n+(4n+Nat.add(I, ML))) == True{} : Bool}:
+  L.le.lt(I, Nat.add(I, ML), 1n+(4n+Nat.add(I, ML)), L.le.add(I, ML), le4(Nat.add(I, ML)))
+
+def rdi(+d: Nat, +i: U32, +I: Nat, +ML: Nat, +hI: {U32.to_nat(i) == I : Nat}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+Nat.add(I, ML)), Arr.AR.P2(d)) == True{} : Bool}) -> {C.wb(d, i) == True{} : Bool}:
+  wbZ(d, i, (4n+Nat.add(I, ML)), Equal.trans(Bool, Nat.is_lt(U32.to_nat(i), 1n+(4n+Nat.add(I, ML))), Nat.is_lt(I, 1n+(4n+Nat.add(I, ML))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+(4n+Nat.add(I, ML))), U32.to_nat(i), I, hI), hIZ(I, ML)), hZ)
+
+# the 3-byte candidate's read: at i, or at c3 - 1 for 0 < c3 <= I
+def rd2(e: Bool, +d: Nat, +i: U32, +c3: U32, +I: Nat, +ML: Nat, +hI: {U32.to_nat(i) == I : Nat}, +ec: {U32.is_eq(c3, 0) == e : Bool}, +hc3: {Nat.is_lt(U32.to_nat(c3), 1n+I) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+Nat.add(I, ML)), Arr.AR.P2(d)) == True{} : Bool}) -> {C.wb(d, D.pick(e, i, (c3 - 1 : U32))) == True{} : Bool}:
+  match e:
+    case True{}:
+      rdi(d, i, I, ML, hI, hZ)
+    case False{}:
+      +K = U32.to_nat(c3)
+      +ne = Equal.cong(Bool, Bool, z => Bool.not(z), U32.is_eq(c3, 0), False{}, ec)
+      +ec1 = G.sub1(c3, ne)
+      +a1 = L.le.lt(K, I, 1n+(4n+Nat.add(I, ML)), hc3, hIZ(I, ML))
+      +a2 = L.le.lt(Nat.sub(K, 1n), K, 1n+(4n+Nat.add(I, ML)), C.sub.le(1n, K), a1)
+      wbZ(d, (c3 - 1 : U32), (4n+Nat.add(I, ML)), Equal.trans(Bool, Nat.is_lt(U32.to_nat((c3 - 1 : U32)), 1n+(4n+Nat.add(I, ML))), Nat.is_lt(Nat.sub(K, 1n), 1n+(4n+Nat.add(I, ML))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+(4n+Nat.add(I, ML))), U32.to_nat((c3 - 1 : U32)), Nat.sub(K, 1n), ec1), a2), hZ)
+
+# ch_gate (searching) is the walk from mstart, its reads discharged
+def ENT(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +tp: Arr.D.BT, +hp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, +b0: U32, +I: Nat,
+    +hI: {U32.to_nat(i) == I : Nat}, +ht: {C.tle(I, tp) == True{} : Bool},
+    +hc3: {Nat.is_lt(U32.to_nat(c3), 1n+I) == True{} : Bool}, +hcand: {Nat.is_lt(U32.to_nat(cand), 1n+I) == True{} : Bool},
+    +hm: {Nat.is_lt(3n, U32.to_nat(G.mml(i, n))) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +hZ: {Nat.is_lt(1n+Pk.q4(4n+Nat.add(I, U32.to_nat(G.mml(i, n)))), Arr.AR.P2(d)) == True{} : Bool},
+    +hb0: {Nat.is_lt(U32.to_nat(b0), 5n+U32.to_nat(G.mml(i, n))) == True{} : Bool})
+    -> {D.ch_gate(Arr.AR.toArr(t), Arr.AR.toArr(tp), i, n, cand, c3, chain, nice, b0, True{}) == C.chr(t, tp, L.V4(d, t, U32.to_nat(i)), C.mloop(U32.to_nat(chain), d, t, tp, L.V4(d, t, U32.to_nat(i)), G.mstart(d, t, L.V4(d, t, U32.to_nat(i)), L.V4(d, t, U32.to_nat(G.mj2(i, c3))), c3, cand, i, chain, nice, b0), i, G.mml(i, n), nice, chain)) : D.Ch}:
+  +F = L.V4(d, t, U32.to_nat(i))
+  +v = L.V4(d, t, U32.to_nat(G.mj2(i, c3)))
+  +ML = U32.to_nat(G.mml(i, n))
+  +S0 = G.mstart(d, t, F, v, c3, cand, i, chain, nice, b0)
+  +bl = G.mbl(b0, c3, i, F, v)
+  +hf = Equal.cong(Nat, U32, z => L.V4(d, t, z), U32.to_nat(i), I, hI)
+  +ci = G.CI(d, t, I, F, v, c3, cand, i, n, chain, nice, b0, hI, hf, {==}, hc3, hcand, L.lt.succ(3n, ML, hm))
+  +r3 = rdI(d, i, D.pick(U32.is_lt(bl, 3), 3, bl), I, ML, hI, pk3.lo(U32.is_lt(bl, 3), bl, {==}), pk3.hi(U32.is_lt(bl, 3), bl, ML, pk3.hi(G.mhit(b0, c3, i, F, v), b0, ML, hb0)), h2, hZ)
+  G.RG(d, t, h, hd, tp, hp, i, n, cand, c3, chain, nice, b0, rdi(d, i, I, ML, hI, hZ), rd2(U32.is_eq(c3, 0), d, i, c3, I, ML, hI, {==}, hc3, hZ), r3,
+    BLP(U32.to_nat(chain), d, t, tp, F, S0, i, G.mml(i, n), nice, chain, I, b0, hI, ht, hf, hm, h2, hZ, hb0, ci))
+
+# and the walk ends with b0 or a valid match longer than b0
+def ENT.inv(+d: Nat, +t: Arr.D.BT, +tp: Arr.D.BT, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, +b0: U32, +I: Nat,
+    +hI: {U32.to_nat(i) == I : Nat}, +ht: {C.tle(I, tp) == True{} : Bool},
+    +hc3: {Nat.is_lt(U32.to_nat(c3), 1n+I) == True{} : Bool}, +hcand: {Nat.is_lt(U32.to_nat(cand), 1n+I) == True{} : Bool},
+    +hm: {Nat.is_lt(3n, U32.to_nat(G.mml(i, n))) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +hZ: {Nat.is_lt(1n+Pk.q4(4n+Nat.add(I, U32.to_nat(G.mml(i, n)))), Arr.AR.P2(d)) == True{} : Bool})
+    -> {C.cinv(d, t, I, U32.to_nat(G.mml(i, n)), b0, i, C.mloop(U32.to_nat(chain), d, t, tp, L.V4(d, t, U32.to_nat(i)), G.mstart(d, t, L.V4(d, t, U32.to_nat(i)), L.V4(d, t, U32.to_nat(G.mj2(i, c3))), c3, cand, i, chain, nice, b0), i, G.mml(i, n), nice, chain)) == True{} : Bool}:
+  +F = L.V4(d, t, U32.to_nat(i))
+  +v = L.V4(d, t, U32.to_nat(G.mj2(i, c3)))
+  +ML = U32.to_nat(G.mml(i, n))
+  +S0 = G.mstart(d, t, F, v, c3, cand, i, chain, nice, b0)
+  +hf = Equal.cong(Nat, U32, z => L.V4(d, t, z), U32.to_nat(i), I, hI)
+  +ci = G.CI(d, t, I, F, v, c3, cand, i, n, chain, nice, b0, hI, hf, {==}, hc3, hcand, L.lt.succ(3n, ML, hm))
+  C.SND(U32.to_nat(chain), d, t, tp, F, S0, i, G.mml(i, n), nice, chain, I, b0, hI, ht, hf, hm, h2, hXZ(d, Nat.add(I, ML), hZ), ci)
