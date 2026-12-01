@@ -723,3 +723,66 @@ def ch.e.mid(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat
   Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + D.pick(U32.is_lt((n - k * 253952 : U32), 253952), (n - k * 253952 : U32), 253952) : U32)), U32.to_nat(((0 + k * 253952 : U32) + 253952 : U32)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)),
     Equal.cong(Bool, Nat, b => U32.to_nat(((0 + k * 253952 : U32) + D.pick(b, (n - k * 253952 : U32), 253952) : U32)), U32.is_lt((n - k * 253952 : U32), 253952), False{}, eqc),
     Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + 253952 : U32)), Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat(253952)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), Arr.BP.U.add((0 + k * 253952 : U32), 253952, hb), sum))
+
+# The batch of chunks
+# -------------------
+# batch_lv_loop's fields, as the code computes them for chunk k
+
+def cs(+dict: U32, +k: U32) -> U32:
+  (dict + k * 253952 : U32)
+
+def cl(+n: U32, +k: U32) -> U32:
+  (n - k * 253952 : U32)
+
+def ce(+dict: U32, +n: U32, +k: U32) -> U32:
+  (cs(dict, k) + D.pick(U32.is_lt(cl(n, k), 253952), cl(n, k), 253952) : U32)
+
+def cd(+dict: U32, +k: U32) -> U32:
+  D.pick(U32.is_lt(cs(dict, k), 32768), cs(dict, k), 32768)
+
+def cb(+dict: U32, +k: U32) -> U32:
+  (cs(dict, k) - cd(dict, k) : U32)
+
+# chunk_copy of an array mirrored by S: the words from base / 4 into a fresh
+# depth-17 tree
+def CC(+ds: Nat, +S: Arr.D.BT, +hS: {Arr.AR.perf(ds, S) == True{} : Bool}, +hds: {Nat.is_lt(ds, 32n) == True{} : Bool}, +base: U32, +e: U32, +Q: Nat, +eQ: {Arr.AR.P2(17n) == Q : Nat}, +hi: {Nat.is_lt(Nat.add(U32.to_nat((base >> 2n : U32)), U32.to_nat((((e - base + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)) == True{} : Bool}, +hj: {Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((e - base + 3) >> 2n) + 3 : U32))), 1n+Q) == True{} : Bool}) -> {D.chunk_copy(Arr.AR.toArr(S), base, e) == (Arr.AR.toArr(S), Arr.AR.toArr(cpT(U32.to_nat((((e - base + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((base >> 2n : U32)), U32.to_nat(0)))) : Array<U32> & Array<U32>}:
+  +NW = U32.to_nat((((e - base + 3) >> 2n) + 3 : U32))
+  +si = (base >> 2n : U32)
+  +e1 = Equal.cong(Array<U32>, Array<U32> & Array<U32>, a => D.cp_pair(D.cp_loop(NW, D.Cw{Arr.AR.toArr(S), a}, si, 0)), Array.new(U32, 17n, 0), Arr.AR.toArr(Pk.Zt(17n)), Pk.Zt.new(17n))
+  +e2 = Equal.cong(D.Cw, Array<U32> & Array<U32>, c => D.cp_pair(c), D.cp_loop(NW, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(17n))}, si, 0), D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(NW, ds, S, 17n, Pk.Zt(17n), U32.to_nat(si), U32.to_nat(0)))}, CP(NW, ds, S, hS, hds, 17n, Pk.Zt(17n), Pk.Zt.perf(17n), {==}, si, 0, hi, Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(0), NW), 1n+Arr.AR.P2(17n)), Nat.is_lt(Nat.add(U32.to_nat(0), NW), 1n+Q), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(0), NW), 1n+z), Arr.AR.P2(17n), Q, eQ), hj)))
+  Equal.trans(Array<U32> & Array<U32>, D.cp_pair(D.cp_loop(NW, D.Cw{Arr.AR.toArr(S), Array.new(U32, 17n, 0)}, si, 0)), D.cp_pair(D.cp_loop(NW, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(17n))}, si, 0)), (Arr.AR.toArr(S), Arr.AR.toArr(cpT(NW, ds, S, 17n, Pk.Zt(17n), U32.to_nat(si), U32.to_nat(0)))), e1, e2)
+
+# the mirror of batch_lv_loop: chunks k, k - 1, .. pushed onto acc
+def blD(m: Nat, acc: List<&2, CqD>, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +ds: Nat, +S: Arr.D.BT) -> List<&2, CqD>:
+  match m:
+    case 0n:
+      acc
+    case 1n+p:
+      blD(p, Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc}, (k - 1 : U32), count, dict, n, final, ds, S)
+
+# every chunk's copy stays inside both arrays
+def okD(m: Nat, +k: U32, +dict: U32, +n: U32, +ds: Nat, +Q: Nat) -> Bool:
+  match m:
+    case 0n:
+      True{}
+    case 1n+p:
+      Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), okD(p, (k - 1 : U32), dict, n, ds, Q))
+
+def BL(m: Nat, +ds: Nat, +S: Arr.D.BT, +hS: {Arr.AR.perf(ds, S) == True{} : Bool}, +hds: {Nat.is_lt(ds, 32n) == True{} : Bool}, +acc: List<&2, CqD>, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +Q: Nat, +eQ: {Arr.AR.P2(17n) == Q : Nat}, +ok: {okD(m, k, dict, n, ds, Q) == True{} : Bool}) -> {D.lv_list(D.batch_lv_loop(m, D.Lv{Arr.AR.toArr(S), rl(acc)}, k, count, dict, n, final)) == rl(blD(m, acc, k, count, dict, n, final, ds, S)) : List<&1, D.Cq>}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h0 = Arr.BP.and.l(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), okD(p, (k - 1 : U32), dict, n, ds, Q), ok)
+      +hr = Arr.BP.and.r(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), okD(p, (k - 1 : U32), dict, n, ds, Q), ok)
+      +cc = CC(ds, S, hS, hds, cb(dict, k), ce(dict, n, k), Q, eQ, Arr.BP.and.l(Nat.is_lt(Nat.add(U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q), h0), Arr.BP.and.r(Nat.is_lt(Nat.add(U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q), h0))
+      +e = Equal.cong(Array<U32> & Array<U32>, List<&1, D.Cq>, r => D.lv_list(D.batch_lv_loop(p, D.lv_add(r, rl(acc), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)), (k - 1 : U32), count, dict, n, final)), D.chunk_copy(Arr.AR.toArr(S), cb(dict, k), ce(dict, n, k)), (Arr.AR.toArr(S), Arr.AR.toArr(cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)))), cc)
+      Equal.trans(List<&1, D.Cq>, D.lv_list(D.batch_lv_loop(p, D.lv_add(D.chunk_copy(Arr.AR.toArr(S), cb(dict, k), ce(dict, n, k)), rl(acc), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)), (k - 1 : U32), count, dict, n, final)), D.lv_list(D.batch_lv_loop(p, D.Lv{Arr.AR.toArr(S), rl(Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc})}, (k - 1 : U32), count, dict, n, final)), rl(blD(p, Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc}, (k - 1 : U32), count, dict, n, final, ds, S)), e,
+        BL(p, ds, S, hS, hds, Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc}, (k - 1 : U32), count, dict, n, final, Q, eQ, hr))
+
+def blD.len(m: Nat, +acc: List<&2, CqD>, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +ds: Nat, +S: Arr.D.BT) -> {lenD(blD(m, acc, k, count, dict, n, final, ds, S)) == Nat.add(m, lenD(acc)) : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, lenD(blD(p, Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc}, (k - 1 : U32), count, dict, n, final, ds, S)), Nat.add(p, 1n+lenD(acc)), 1n+Nat.add(p, lenD(acc)), blD.len(p, Con{CLeafD{CkD{cpT(U32.to_nat((((ce(dict, n, k) - cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (cs(dict, k) - cb(dict, k) : U32), (ce(dict, n, k) - cb(dict, k) : U32), cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}}, acc}, (k - 1 : U32), count, dict, n, final, ds, S), Arr.C4.Nat.add_succ(p, lenD(acc)))
