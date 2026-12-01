@@ -563,6 +563,65 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     implies X <= kend after). Arithmetic: ge.f/uge.f (is_ge False to <),
     nlt.le/ult.f, eqn.sym, adv.lt, lt.asym, ens (to_nat(n - i) = N - I for I <
     N, no I + 3 < N needed).
+  The greedy step on the same state (proof/lzf.bend, gen_lzf.py; OK modulo):
+  greedy CTX replaces (ch, K, heK, hKD) by (lazy, nice, chn), `Kg`, `heK:
+  to_nat(16383) == Kg`, `hKD: 1 + 2 Kg < P2(1n+E)` (Dk = 1n+E = 15), and
+  zinv's K is `1n+Kg` (16384 tokens a block: mk = ts_mk(False) = 16383).
+  - Model: `gof(n, tb, s, j)` (lz_of: ml, rc, bg 0, done = j >= n, stop = done
+    or (mnt & mk) == 0), `gout(n, s, r: P.FT)`, `gst(d, t, n, lazy, nice, chn,
+    z) : Z.MZ`; `bout(Dk, ks, r)` (LIT/LEN's bounds for r's token), `gbo(d, Dk,
+    t, n, lazy, nice, chn, z)`, `zmk(z)` (the store's mask).
+  - `RFA(z, d, E, t, h, hd, h2, hE, n, B, N, K, Db, hN, hDb, hNb, hZ, good, lazy,
+    nice, chn, slow, hz: Y.zinv(d, t, B, N, K, z) == True, hs: Y.zstop(z) ==
+    False, hb: gbo(d, 1n+E, t, n, lazy, nice, chn, z) == True) :
+    D.fa_step(Z.lzr(t, 1n+E, n, z), D.Cf{good, lazy, nice, chn, slow}) ==
+    Z.lzr(t, 1n+E, n, gst(d, t, n, lazy, nice, chn, z))` (P.FA + ROUT).
+  - `GV(z, GCTX, hz: Y.zinv(d, t, B, N, 1n+Kg, z), hs: Y.zstop(z) == False, hmk:
+    zmk(z) == 16383) : Bool.and(gbo(d, 1n+E, t, n, lazy, nice, chn, z),
+    Y.zpost(d, t, B, N, 1n+Kg, to_nat(Y.zi z), gst(d, t, n, lazy, nice, chn,
+    z))) == True` (P.FV/P.FP + GOUT; GGO/GG2 for the masked stop: a count of
+    16384 has (16383 + 1) & 16383 == 0; MLE: i + mml(i, n) <= n for i < n).
+  The pass (proof/lzo.bend, gen_lzo.py; OK modulo): models `zloop(fuel, d, t,
+  n, ch, nice, z)` and `gloop(fuel, d, t, n, lazy, nice, chn, z)` of lz_loop.
+  - `RZL(fuel, LCTX, good, lazy, z, hz: zinv(d, t, B, N, K, z)) :
+    D.lz_loop(fuel, Z.lzr(t, 1n+E, n, z), D.Cf{good, lazy, nice, ch, True}) ==
+    Z.lzr(t, 1n+E, n, zloop(fuel, d, t, n, ch, nice, z))`; `RGL(fuel, GCTX,
+    good, z, hz (K = 1n+Kg), hmk: F.zmk(z) == 16383) : D.lz_loop(fuel, Z.lzr(t,
+    1n+E, n, z), D.Cf{good, lazy, nice, chn, False}) == Z.lzr(t, 1n+E, n,
+    gloop(..))`.
+  - `ZLV(fuel, LCTX, z, hz, hf: N < Nat.add(fuel, to_nat(Y.zi z))) :
+    Bool.and(Y.zinv(d, t, B, N, K, zloop(fuel, ..z)), Y.zstop(zloop(fuel,
+    ..z))) == True` and `GLV` (the same for gloop, with hmk): with fuel past
+    the remaining bytes the pass stops, its tokens are valid from B and end at
+    its position (zinv). Pieces: ltirr, addm, mstep (the measure), GMK (gst
+    keeps mk).
+  The chunk theorem (proof/lzk.bend; OK modulo): blocks bs: List<List<TkM>>
+  (oldest first, each most recent first), `bkend(bs, B)`, `bkv(bs, d, t, B)`
+  (each block kv from where the previous one ends), `ctsl(bs)` (all stream
+  tokens in order, through S.tsl), `bfold(bs, h)` (block by block, St.tsem of
+  each S.tsl(ks, [])).
+  - `CHK(bs, d, t, B, hD, hv: bkv(bs, d, t, B) == True) :
+    St.tsem(ctsl(bs), P.pre(d, t, B)) == P.pre(d, t, bkend(bs, B))`;
+    `CHKB(same) : bfold(bs, P.pre(d, t, B)) == P.pre(d, t, bkend(bs, B))`.
+  Remaining: (4) bk_loop's per-block lists. Blocked on df_1 (encdisp): after
+  bk_emit, the next block's pass runs on the w that df_1 returns, so RZL/RGL
+  apply only once `D.df_1(ts, bw, toArr(t), iend, final)` is known to return
+  `(toArr(t), bw')` (a lemma `fst(df_1(..)) == w` from the encdisp layer, or
+  df_1 refactored to not thread w). With it: ts_split's refinement
+  (kc_loop/sx_loop on A.at/A.put of flt(ks) and a depth-4 t; bq_dec's
+  A.put(4, t, 10, nt); ts_split keeps ks, returns some ob' perfect and some
+  Bool), bk_seg/bk_dn/bk_cont/bk_pick/bk_emit (a new block: ts_new = S.NEW,
+  B := i, ks := []; zinv holds by {==} and tle carried over), and bk_loop
+  (fuel (n - i0)/256 + 4: each round covers >= 512 bytes unless it ends;
+  needs a "512 tokens since the last check" argument, or a looser measure
+  from zloop's fuel lf = n - i0 + 4 >= remaining bytes, which makes every
+  round end with done or a 512th token) giving the block list bs with
+  bkv(bs, d, t, i0) and bkend(bs, i0) == n; then CHK/CHKB is the chunk
+  theorem.
+  Hazards (new): `bend` is a keyword (a def named bend fails to parse its
+  calls); a def whose recursion changes another parameter must take the
+  recursion parameter first (bkend(bs, +B), not bkend(+B, bs)); BSD sed has
+  no `\b` (use perl -pi).
 - 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
   the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
   RFC 1951's run-length rule written with inflate's own tests (s < 16 a
