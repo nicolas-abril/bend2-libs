@@ -338,6 +338,9 @@ def mlt.rw(+a: Nat, +b: Nat, +c: Nat, +N: Nat, e: {a == b : Nat}, h: {Nat.is_lt(
 def okD.s(+p: Nat, +k: U32, +n: U32, +ds: Nat, +Q: Nat) -> {C.okD(1n+p, k, 0, n, ds, Q) == Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(p, (k - 1 : U32), 0, n, ds, Q)) : Bool}:
   {==}
 
+def okD.s0(+p: Nat, +k: U32, +ds: Nat, +Q: Nat) -> {C.okD(1n+p, k, 0, 0, ds, Q) == Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(p, (k - 1 : U32), 0, 0, ds, Q)) : Bool}:
+  {==}
+
 def okD.z(+k: U32, +n: U32, +ds: Nat, +Q: Nat) -> {C.okD(0n, k, 0, n, ds, Q) == True{} : Bool}:
   {==}
 
@@ -387,3 +390,27 @@ def OKT(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.t
   Equal.trans(Bool, C.okD(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), 0, n, 23n, Q), C.okD(1n+P, (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), 0, n, 23n, Q), True{},
     Equal.cong(Nat, Bool, m => C.okD(m, (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), 0, n, 23n, Q), U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), 1n+P, ec),
     OKI(P, (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), n, hN, Q, eQ, hk, hS))
+
+# No bytes: one empty chunk
+# -------------------------
+
+def z.cnt() -> {U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))) == 1n : Nat}:
+  {==}
+
+def z.pos() -> {Nat.is_lt(0n, U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)))) == True{} : Bool}:
+  {==}
+
+def z.lt() -> {Nat.is_lt(U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), Arr.C4.Nat.up(31n, 1n)) == True{} : Bool}:
+  lt.rw(U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), 1n, Arr.C4.Nat.up(31n, 1n), z.cnt(), C.one.lt(30n))
+
+def z.A() -> {Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)) == True{} : Bool}:
+  {==}
+
+def z.w() -> {Nat.is_lt(U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32)), 1n+Arr.AR.P2(17n)) == True{} : Bool}:
+  {==}
+
+def OK0(+Q: Nat, +eQ: {Arr.AR.P2(17n) == Q : Nat}) -> {C.okD(U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q) == True{} : Bool}:
+  Equal.trans(Bool, C.okD(U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), C.okD(1n+0n, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), True{},
+    Equal.cong(Nat, Bool, m => C.okD(m, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), 1n+0n, z.cnt()),
+    Equal.trans(Bool, C.okD(1n+0n, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(0n, ((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 0, 23n, Q)), True{}, okD.s0(0n, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 23n, Q),
+      Arr.BP.and.mk(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(0n, ((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 0, 23n, Q), Arr.BP.and.mk(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q), z.A(), condB.g(U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32)), Arr.AR.P2(17n), Q, eQ, z.w())), okD.z(((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 23n, Q))))
