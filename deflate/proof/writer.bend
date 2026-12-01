@@ -552,3 +552,70 @@ def gt0.n(+n: Nat, h: {False{} == Cmp.is_gt(Nat.cmp(n, 0n)) : Bool}) -> {n == 0n
 
 def gt0(+cnt: U32, +h: {False{} == U32.is_gt(cnt, 0) : Bool}) -> {U32.to_nat(cnt) == 0n : Nat}:
   gt0.n(U32.to_nat(cnt), Equal.trans(Bool, False{}, U32.is_gt(cnt, 0), Cmp.is_gt(Nat.cmp(U32.to_nat(cnt), U32.to_nat(0))), h, Equal.cong(Cmp, Bool, c => Cmp.is_gt(c), U32.cmp(cnt, 0), Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), U32.cmp(cnt, 0), Arr.BP.U.cmp(cnt, 0)))))
+
+# take m of n zeros, m <= n
+def take.zeros2(+m: Nat, +n: Nat, h: {Nat.is_lt(n, m) == False{} : Bool}) -> {U.take(m, S.zeros(n)) == S.zeros(m) : List<&2, Bool>}:
+  match m n:
+    case 0n n:
+      {==}
+    case 1n+i 0n:
+      Arr.C1.Bool.clash.tf({U.take(1n+i, S.zeros(0n)) == S.zeros(1n+i) : List<&2, Bool>}, h)
+    case 1n+(+i) 1n+(+j):
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{False{}, l}, U.take(i, S.zeros(j)), S.zeros(i), take.zeros2(i, j, h))
+
+# c < 8: 8 - c <= 32 - c
+def sub.le(+c: Nat, h: {Nat.is_lt(c, 8n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(32n, c), Nat.sub(8n, c)) == False{} : Bool}:
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n+x:
+      Sk.clash.lt0({Nat.is_lt(Nat.sub(32n, 8n+x), Nat.sub(8n, 8n+x)) == False{} : Bool}, x, h)
+
+def padb.go(+n: Nat, h: {True{} == Cmp.is_gt(Nat.cmp(n, 0n)) : Bool}) -> {Nat.sub(8n, n) == padb(n) : Nat}:
+  match n:
+    case 0n:
+      Arr.C1.Bool.clash.tf({Nat.sub(8n, 0n) == padb(0n) : Nat}, h)
+    case 1n+y:
+      {==}
+
+# a positive count c pads 8 - c
+def padb.r(+cnt: U32, +eg: {True{} == U32.is_gt(cnt, 0) : Bool}) -> {Nat.sub(8n, U32.to_nat(cnt)) == padb(U32.to_nat(cnt)) : Nat}:
+  padb.go(U32.to_nat(cnt), Equal.trans(Bool, True{}, U32.is_gt(cnt, 0), Cmp.is_gt(Nat.cmp(U32.to_nat(cnt), U32.to_nat(0))), eg, Equal.cong(Cmp, Bool, c => Cmp.is_gt(c), U32.cmp(cnt, 0), Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), U32.cmp(cnt, 0), Arr.BP.U.cmp(cnt, 0)))))
+
+# the ended history's bits: the writer's, then zeros to the byte
+def END.bits(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, g: Bool, +eg: {g == U32.is_gt(cnt, 0) : Bool}, +h8: {Nat.is_lt(U32.to_nat(cnt), 8n) == True{} : Bool}, +hz: {allf(U.drop(U32.to_nat(cnt), U.ub(buf))) == True{} : Bool}) -> {hb(endh(d0, h, C, p, buf, g)) == S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))) : List<&2, Bool>}:
+  match g:
+    case True{}:
+      +c = U32.to_nat(cnt)
+      +Wb = U.ub(buf)
+      +r = Nat.sub(8n, c)
+      +h32 = Arr.BP.lt.trans(c, 8n, 32n, h8, {==})
+      +ez = wi.zeros(cnt, buf, h32, hz)
+      +hc8 = add.sub(c, 8n, Sk.le.nlt(c, 8n, Arr.V.Lt.succ(c, 8n, h8)))
+            +t1 = Equal.trans(List<&2, Bool>, U.take(8n, Wb), U.take(Nat.add(c, r), Wb), S.app(U.take(c, Wb), U.take(r, U.drop(c, Wb))), Equal.cong(Nat, List<&2, Bool>, z => U.take(z, Wb), 8n, Nat.add(c, r), Equal.sym(Nat, Nat.add(c, r), 8n, hc8)), Equal.sym(List<&2, Bool>, S.app(U.take(c, Wb), U.take(r, U.drop(c, Wb))), U.take(Nat.add(c, r), Wb), U.take.split(c, r, Wb)))
+      +t2 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(U.take(c, Wb), U.take(r, l)), U.drop(c, Wb), S.zeros(Nat.sub(32n, c)), ez)
+      +t3 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(U.take(c, Wb), l), U.take(r, S.zeros(Nat.sub(32n, c))), S.zeros(r), take.zeros2(r, Nat.sub(32n, c), sub.le(c, h8)))
+      +hp = padb.r(cnt, eg)
+      Equal.trans(List<&2, Bool>, S.app(hb(Sk.rmH(d0, h, C, (p + 1 : U32))), U.wbits(8n, By.byte0(buf))), S.app(hb(h), U.take(8n, Wb)), S.app(view(h, buf, cnt), S.zeros(padb(c))),
+        Equal.trans(List<&2, Bool>, S.app(hb(Sk.rmH(d0, h, C, (p + 1 : U32))), U.wbits(8n, By.byte0(buf))), S.app(hb(h), U.wbits(8n, By.byte0(buf))), S.app(hb(h), U.take(8n, Wb)), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, U.wbits(8n, By.byte0(buf))), hb(Sk.rmH(d0, h, C, (p + 1 : U32))), hb(h), hb.rm(d0, h, C, (p + 1 : U32))), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(hb(h), l), U.wbits(8n, By.byte0(buf)), U.take(8n, Wb), byte0.take(buf))),
+        Equal.trans(List<&2, Bool>, S.app(hb(h), U.take(8n, Wb)), S.app(hb(h), S.app(U.take(c, Wb), S.zeros(r))), S.app(view(h, buf, cnt), S.zeros(padb(c))),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(hb(h), l), U.take(8n, Wb), S.app(U.take(c, Wb), S.zeros(r)), Equal.trans(List<&2, Bool>, U.take(8n, Wb), S.app(U.take(c, Wb), U.take(r, U.drop(c, Wb))), S.app(U.take(c, Wb), S.zeros(r)), t1, Equal.trans(List<&2, Bool>, S.app(U.take(c, Wb), U.take(r, U.drop(c, Wb))), S.app(U.take(c, Wb), U.take(r, S.zeros(Nat.sub(32n, c)))), S.app(U.take(c, Wb), S.zeros(r)), t2, t3))),
+          Equal.trans(List<&2, Bool>, S.app(hb(h), S.app(U.take(c, Wb), S.zeros(r))), S.app(view(h, buf, cnt), S.zeros(r)), S.app(view(h, buf, cnt), S.zeros(padb(c))), Equal.sym(List<&2, Bool>, S.app(view(h, buf, cnt), S.zeros(r)), S.app(hb(h), S.app(U.take(c, Wb), S.zeros(r))), U.app.assoc(hb(h), U.take(c, Wb), S.zeros(r))), Equal.cong(Nat, List<&2, Bool>, z => S.app(view(h, buf, cnt), S.zeros(z)), r, padb(c), hp))))
+    case False{}:
+      +e0 = gt0(cnt, eg)
+      +ev = Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(hb(h), U.take(z, U.ub(buf))), S.zeros(padb(z))), U32.to_nat(cnt), 0n, e0)
+      Equal.sym(List<&2, Bool>, S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))), hb(h), Equal.trans(List<&2, Bool>, S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))), S.app(S.app(hb(h), []), []), hb(h), ev, Equal.trans(List<&2, Bool>, S.app(S.app(hb(h), []), []), S.app(hb(h), []), hb(h), U.app.nil(S.app(hb(h), [])), U.app.nil(hb(h)))))
