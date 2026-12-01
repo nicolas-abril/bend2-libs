@@ -514,3 +514,20 @@ def b4.m(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253
 def B4(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +d1: {Nat.is_lt(U32.to_nat(C.cd(0, k)), 1n+Nat.mul(U32.to_nat(k), U32.to_nat(253952))) == True{} : Bool}) -> {Pk.r4(U32.to_nat(C.cb(0, k))) == 0n : Nat}:
   Equal.trans(Nat, Pk.r4(U32.to_nat(C.cb(0, k))), Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), 0n, Equal.cong(Nat, Nat, z => Pk.r4(z), U32.to_nat(C.cb(0, k)), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), kB(k, n, hS, d1)),
     b4.m(k, n, hS, Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)), refl.b(Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768))), dep(k, n, hS, Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)), refl.b(Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768))))))
+
+# A chunk's bytes
+# ---------------
+
+def zz() -> {U32.to_nat(0) == 0n : Nat}:
+  {==}
+
+# byte J of chunk k (below its copied words) is byte base + J of the input tree
+def CKB(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +S0: Arr.D.BT, +J: Nat, +hJ: {Nat.is_lt(Pk.q4(J), U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32))) == True{} : Bool}) -> {Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), J) == Pk.M.byte(23n, S0, Nat.add(U32.to_nat(C.cb(0, k)), J)) : U32}:
+  +d1 = dF1(k, n, hS)
+  +LW = kW(k, n, kY(k, n, kX(k, n, hS, d1, dF2(k, n, hS))))
+  +eB = Equal.trans(Nat, Nat.double(Nat.double(U32.to_nat((C.cb(0, k) >> 2n : U32)))), Nat.double(Nat.double(Pk.q4(U32.to_nat(C.cb(0, k))))), U32.to_nat(C.cb(0, k)), Equal.cong(Nat, Nat, z => Nat.double(Nat.double(z)), U32.to_nat((C.cb(0, k) >> 2n : U32)), Pk.q4(U32.to_nat(C.cb(0, k))), Pk.idx.q(C.cb(0, k))), Equal.sym(Nat, U32.to_nat(C.cb(0, k)), Nat.double(Nat.double(Pk.q4(U32.to_nat(C.cb(0, k))))), m4(U32.to_nat(C.cb(0, k)), B4(k, n, hS, d1))))
+  Equal.trans(U32, Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), J), Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), 0n), J), Pk.M.byte(23n, S0, Nat.add(U32.to_nat(C.cb(0, k)), J)),
+    Equal.cong(Nat, U32, z => Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), z), J), U32.to_nat(0), 0n, zz()),
+    Equal.trans(U32, Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), 0n), J), Pk.M.byte(23n, S0, Nat.add(Nat.double(Nat.double(U32.to_nat((C.cb(0, k) >> 2n : U32)))), J)), Pk.M.byte(23n, S0, Nat.add(U32.to_nat(C.cb(0, k)), J)),
+      C.CB(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, U32.to_nat((C.cb(0, k) >> 2n : U32)), J, hJ, LW),
+      Equal.cong(Nat, U32, z => Pk.M.byte(23n, S0, Nat.add(z, J)), Nat.double(Nat.double(U32.to_nat((C.cb(0, k) >> 2n : U32)))), U32.to_nat(C.cb(0, k)), eB)))
