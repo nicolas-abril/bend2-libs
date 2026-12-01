@@ -137,3 +137,44 @@ def REG(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
       %Equal.sym(H.RnD, S, H.RnD{rn, H.rnmo(S)}, H.rnd.eta(S)) : Q(D.re_loop(p, D.re_run(H.rnreal(t, _), T, Arr.AR.toArr(FT(T)), i, l, total), total))
       %Equal.sym(D.Rt, D.run_go(rr(T), l, rn, z), rr(T2), rungo.G(T, l, rn, z, hl)) : Q(D.re_loop(p, D.re_of(Arr.AR.toArr(t), _, (i + rn : U32), total), total))
       REG(p, d, hd, t, h, hall, U32.is_lt((i + rn : U32), total), T2, (i + rn : U32), total, htot, {==})
+
+# Every sent symbol is live
+# -------------------------
+
+def ws(c1: Bool, c2: Bool, c3: Bool, +s: U32, +e: U32, +eb: U32, +e1: {U32.is_lt(s, 16) == c1 : Bool}, +e2: {U32.is_eq(s, 16) == c2 : Bool}, +e3: {U32.is_eq(s, 17) == c3 : Bool}, h: {Bool.pick(Bool, c1, Bool.and(U32.is_eq(e, 0), U32.is_eq(eb, 0)), Bool.pick(Bool, c2, Bool.and(U32.is_eq(eb, 2), U32.is_lt(e, 4)), Bool.pick(Bool, c3, Bool.and(U32.is_eq(eb, 3), U32.is_lt(e, 8)), Bool.and(U32.is_eq(s, 18), Bool.and(U32.is_eq(eb, 7), U32.is_lt(e, 128)))))) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(s), Arr.AR.P2(5n)) == True{} : Bool}:
+  match c1 c2 c3:
+    case True{} c2 c3:
+      l16(s, e1)
+    case False{} True{} c3:
+      %Equal.sym(U32, s, 16, H.ueq(s, 16, e2)) : {Nat.is_lt(U32.to_nat(_), Arr.AR.P2(5n)) == True{} : Bool}
+      {==}
+    case False{} False{} True{}:
+      %Equal.sym(U32, s, 17, H.ueq(s, 17, e3)) : {Nat.is_lt(U32.to_nat(_), Arr.AR.P2(5n)) == True{} : Bool}
+      {==}
+    case False{} False{} False{}:
+      %Equal.sym(U32, s, 18, H.ueq(s, 18, Arr.BP.and.l(U32.is_eq(s, 18), Bool.and(U32.is_eq(eb, 7), U32.is_lt(e, 128)), h))) : {Nat.is_lt(U32.to_nat(_), Arr.AR.P2(5n)) == True{} : Bool}
+      {==}
+
+# a well-formed token's symbol indexes the counts
+def wf.sym(+s: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, h: {H.wf1(D.Tok{s, e, eb, ds, dx, db}) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(s), Arr.AR.P2(5n)) == True{} : Bool}:
+  ws(U32.is_lt(s, 16), U32.is_eq(s, 16), U32.is_eq(s, 17), s, e, eb, {==}, {==}, {==}, h)
+
+# well-formedness of a reversal is that of both parts
+def allwf.trev(+x: List<&2, D.Tok>, +y: List<&2, D.Tok>, +h: {H.allwf(D.trev(x, y)) == True{} : Bool}) -> {Bool.and(H.allwf(x), H.allwf(y)) == True{} : Bool}:
+  match x:
+    case Nil{}:
+      h
+    case Con{+a, +t}:
+      +ih = allwf.trev(t, Con{a, y}, h)
+      +ht = Arr.BP.and.l(H.allwf(t), H.allwf(Con{a, y}), ih)
+      +hay = Arr.BP.and.r(H.allwf(t), H.allwf(Con{a, y}), ih)
+      +ha = Arr.BP.and.l(H.wf1(a), H.allwf(y), hay)
+      +hy = Arr.BP.and.r(H.wf1(a), H.allwf(y), hay)
+      Arr.BP.and.mk(Bool.and(H.wf1(a), H.allwf(t)), H.allwf(y), Arr.BP.and.mk(H.wf1(a), H.allwf(t), ha, ht), hy)
+
+def lent(+T: List<&2, D.Tok>) -> Nat:
+  match T:
+    case Nil{}:
+      0n
+    case Con{+h, +r}:
+      1n+lent(r)
