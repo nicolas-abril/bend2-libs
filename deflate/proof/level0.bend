@@ -444,3 +444,51 @@ def FAST.view(+len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +d0: Nat, +
   Equal.trans(List<&2, Bool>, Wr.aw.view(acp(nb, d0, a1, rs, Nat.add(dd(nw), J))), S.app(Wr.aw.view(a1), Bc), S.app(Wr.view(h, buf, cnt), BL), v1,
     Equal.trans(List<&2, Bool>, S.app(Wr.aw.view(a1), Bc), S.app(S.app(Hh, W), Bc), S.app(Wr.view(h, buf, cnt), BL), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Bc), Wr.aw.view(a1), S.app(Hh, W), v2),
       Equal.trans(List<&2, Bool>, S.app(S.app(Hh, W), Bc), S.app(Hh, BL), S.app(Wr.view(h, buf, cnt), BL), Equal.sym(List<&2, Bool>, S.app(Hh, BL), S.app(S.app(Hh, W), Bc), v3), Equal.sym(List<&2, Bool>, S.app(Wr.view(h, buf, cnt), BL), S.app(Hh, BL), v4))))
+
+# Stored block header (sb_head)
+# -----------------------------
+
+def w16(+y: U32) -> {S.app(U.wbits(8n, By.byte0(y)), U.wbits(8n, By.byte1(y))) == U.take(16n, U.ub(y)) : List<&2, Bool>}:
+  match y:
+    case U32{WCon{x0, WCon{x1, WCon{x2, WCon{x3, WCon{x4, WCon{x5, WCon{x6, WCon{x7, WCon{x8, WCon{x9, WCon{x10, WCon{x11, WCon{x12, WCon{x13, WCon{x14, WCon{x15, WCon{x16, WCon{x17, WCon{x18, WCon{x19, WCon{x20, WCon{x21, WCon{x22, WCon{x23, WCon{x24, WCon{x25, WCon{x26, WCon{x27, WCon{x28, WCon{x29, WCon{x30, WCon{x31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      {==}
+
+# a U32's low 16 bits as its two low bytes
+def b16(+y: U32) -> {S.app(S.bitsn(8n, Sk.bv(By.byte0(y))), S.bitsn(8n, Sk.bv(By.byte1(y)))) == S.bitsn(16n, y) : List<&2, Bool>}:
+  +B0 = By.byte0(y)
+  +B1 = By.byte1(y)
+  Equal.trans(List<&2, Bool>, S.app(S.bitsn(8n, Sk.bv(B0)), S.bitsn(8n, Sk.bv(B1))), S.app(U.wbits(8n, B0), U.wbits(8n, B1)), S.bitsn(16n, y),
+    Equal.trans(List<&2, Bool>, S.app(S.bitsn(8n, Sk.bv(B0)), S.bitsn(8n, Sk.bv(B1))), S.app(U.wbits(8n, B0), S.bitsn(8n, Sk.bv(B1))), S.app(U.wbits(8n, B0), U.wbits(8n, B1)), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.bitsn(8n, Sk.bv(B1))), S.bitsn(8n, Sk.bv(B0)), U.wbits(8n, B0), Wr.bv.bitsn(B0)), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(U.wbits(8n, B0), l), S.bitsn(8n, Sk.bv(B1)), U.wbits(8n, B1), Wr.bv.bitsn(B1))),
+    Equal.trans(List<&2, Bool>, S.app(U.wbits(8n, B0), U.wbits(8n, B1)), U.take(16n, U.ub(y)), S.bitsn(16n, y), w16(y), Equal.sym(List<&2, Bool>, S.bitsn(16n, y), U.take(16n, U.ub(y)), U.bitsn.take(16n, y, {==}))))
+
+# below 2^16: the two high bytes are zero
+def y16(+y: U32, +hz: {U32.shrn(y, 16n) == 0 : U32}) -> {y == By.b4(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)) : U32}:
+  +b0 = By.byte0(y)
+  +b1 = By.byte1(y)
+  +b2 = By.byte2(y)
+  +b3 = By.byte3(y)
+  +s16 = Equal.trans(U32, U32.shrn(y, 16n), U32.shrn(By.b4(b0, b1, b2, b3), 16n), By.b4(b2, b3, Word.zero(8n), Word.zero(8n)), Equal.cong(U32, U32, x => U32.shrn(x, 16n), y, By.b4(b0, b1, b2, b3), By.split(y)), By.shr16(b0, b1, b2, b3))
+  +e0 = Equal.trans(U32, By.b4(b2, b3, Word.zero(8n), Word.zero(8n)), U32.shrn(y, 16n), 0, Equal.sym(U32, U32.shrn(y, 16n), By.b4(b2, b3, Word.zero(8n), Word.zero(8n)), s16), hz)
+  +z2 = Equal.trans(Word(8n), b2, By.byte0(By.b4(b2, b3, Word.zero(8n), Word.zero(8n))), Word.zero(8n), Equal.sym(Word(8n), By.byte0(By.b4(b2, b3, Word.zero(8n), Word.zero(8n))), b2, By.byte0_b4(b2, b3, Word.zero(8n), Word.zero(8n))), Equal.cong(U32, Word(8n), x => By.byte0(x), By.b4(b2, b3, Word.zero(8n), Word.zero(8n)), 0, e0))
+  +z3 = Equal.trans(Word(8n), b3, By.byte1(By.b4(b2, b3, Word.zero(8n), Word.zero(8n))), Word.zero(8n), Equal.sym(Word(8n), By.byte1(By.b4(b2, b3, Word.zero(8n), Word.zero(8n))), b3, By.byte1_b4(b2, b3, Word.zero(8n), Word.zero(8n))), Equal.cong(U32, Word(8n), x => By.byte1(x), By.b4(b2, b3, Word.zero(8n), Word.zero(8n)), 0, e0))
+  Equal.trans(U32, y, By.b4(b0, b1, b2, b3), By.b4(b0, b1, Word.zero(8n), Word.zero(8n)), By.split(y),
+    Equal.trans(U32, By.b4(b0, b1, b2, b3), By.b4(b0, b1, Word.zero(8n), b3), By.b4(b0, b1, Word.zero(8n), Word.zero(8n)), Equal.cong(Word(8n), U32, w => By.b4(b0, b1, w, b3), b2, Word.zero(8n), z2), Equal.cong(Word(8n), U32, w => By.b4(b0, b1, Word.zero(8n), w), b3, Word.zero(8n), z3)))
+
+def hi8(+y: U32, +hz: {U32.shrn(y, 16n) == 0 : U32}) -> {U32.shrn(y, 8n) == Sk.bv(By.byte1(y)) : U32}:
+  Equal.trans(U32, U32.shrn(y, 8n), U32.shrn(By.b4(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)), 8n), Sk.bv(By.byte1(y)), Equal.cong(U32, U32, x => U32.shrn(x, 8n), y, By.b4(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)), y16(y, hz)), By.shr8(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)))
+
+def xz.c(+b0: Word(8n), +b1: Word(8n)) -> {U32.shrn(U32.xor(By.b4(b0, b1, Word.zero(8n), Word.zero(8n)), 65535), 16n) == 0 : U32}:
+  match b0 b1:
+    case WCon{a0, WCon{a1, WCon{a2, WCon{a3, WCon{a4, WCon{a5, WCon{a6, WCon{a7, WNil{}}}}}}}}} WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WNil{}}}}}}}}}:
+      {==}
+
+# NLEN is below 2^16 too
+def xz(+y: U32, +hz: {U32.shrn(y, 16n) == 0 : U32}) -> {U32.shrn(U32.xor(y, 65535), 16n) == 0 : U32}:
+  Equal.trans(U32, U32.shrn(U32.xor(y, 65535), 16n), U32.shrn(U32.xor(By.b4(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)), 65535), 16n), 0, Equal.cong(U32, U32, x => U32.shrn(U32.xor(x, 65535), 16n), y, By.b4(By.byte0(y), By.byte1(y), Word.zero(8n), Word.zero(8n)), y16(y, hz)), xz.c(By.byte0(y), By.byte1(y)))
+
+def fb(+fin: Bool) -> {S.bitsn(1n, D.b2u(fin)) == [fin] : List<&2, Bool>}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
