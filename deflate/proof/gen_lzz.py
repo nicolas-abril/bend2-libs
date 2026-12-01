@@ -194,4 +194,122 @@ def VEMIT(r: Z.MC, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +B: Nat, +N: Nat, +K
           Arr.BP.and.mk(Z.bemit(1n+E, Z.MC{{tb, S.TS{{ks, ob, mk}}, i, bl, bd, left, fin}}), zpost(d, t, B, N, K, I0, Z.mfin(n, tb, S.TS{{{KS1}, ob, mk}}, i, ml, rc, bg)), hb,
             VFIN(d, t, B, N, K, n, hN, heK, tb, {KS1}, ob, mk, i, ml, rc, bg, I0, e1, g2, g4, g8, g6, g7, hml, hI0))
 """)
+
+# The chain's tokens only grow
+# ---------------------------
+TS = "S.TS{ks, ob, mk}"
+def KGT(r): return T(f"Nat.is_lt(X, 1n+S.kend(B, cks({r})))")
+w(f"""
+def KG.lbt(better: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +n: U32, +bl: U32, +bd: U32, +nl: U32, +nd: U32, +left: U32, +B: Nat, +X: Nat, +h: {T("Nat.is_lt(X, 1n+S.kend(B, ks))")})
+    -> {KGT(f"Z.lbt(d, t, th, tp, {TS}, i, n, bl, bd, nl, nd, left, better)")}:
+  match better:
+    case True{{}}:
+      L.lt.succ(X, 1n+S.kend(B, ks), h)
+    case False{{}}:
+      h
+
+def KG.lcm(r: C.ChR, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32, +B: Nat, +X: Nat, +h: {T("Nat.is_lt(X, 1n+S.kend(B, ks))")})
+    -> {KGT(f"Z.lcm(d, t, th, tp, {TS}, i, n, bl, bd, left, r)")}:
+  match r:
+    case C.ChR{{+nl, +nd, +tail, +cand, +more}}:
+      KG.lbt(Z.lbet(S.mnt(ks), left, bl, bd, nl, nd), d, t, th, tp, ks, ob, mk, i, n, bl, bd, nl, nd, left, B, X, h)
+
+def KG.lnx(ok: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32, +ch: U32, +nice: U32, +B: Nat, +X: Nat, +h: {T("Nat.is_lt(X, 1n+S.kend(B, ks))")})
+    -> {KGT(f"Z.lnx(d, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, ok)")}:
+  match ok:
+    case True{{}}:
+      KG.lcm(Z.wR(d, t, th, tp, i, n, nice, (ch >> 1n : U32), (bl - 1 : U32)), d, t, T.mth(T.mix(d, t, th, tp, i)), T.mtp(T.mix(d, t, th, tp, i)), ks, ob, mk, (i + 1 : U32), n, bl, bd, left, B, X, h)
+    case False{{}}:
+      KG.lcm(C.ChR{{(bl - 1 : U32), 0, 0, 0, False{{}}}}, d, t, th, tp, ks, ob, mk, (i + 1 : U32), n, bl, bd, left, B, X, h)
+
+def KG.lnice(take: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +n: U32, +bl: U32, +bd: U32, +left: U32, +ch: U32, +nice: U32, +B: Nat, +X: Nat, +h: {T("Nat.is_lt(X, 1n+S.kend(B, ks))")})
+    -> {KGT(f"Z.lnice(d, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, take)")}:
+  match take:
+    case True{{}}:
+      h
+    case False{{}}:
+      KG.lnx(U32.is_lt((i + 3 : U32), n), d, t, th, tp, ks, ob, mk, i, n, bl, bd, left, ch, nice, B, X, h)
+
+# the chain's final tokens end at or after those it starts with
+def KG.mlc(fuel: Nat, +d: Nat, +t: Arr.D.BT, +n: U32, +ch: U32, +nice: U32, r: Z.MC, +B: Nat, +X: Nat, +h: {KGT("r")})
+    -> {KGT("Z.mlc(fuel, d, t, n, ch, nice, r)")}:
+  match fuel:
+    case 0n:
+      h
+    case 1n+(+p):
+      match r:
+        case Z.MC{{tb, s, +i, +bl, +bd, +left, fin}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+                  match fin:
+                    case True{{}}:
+                      h
+                    case False{{}}:
+                      KG.mlc(p, d, t, n, ch, nice, Z.lnice(d, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, U32.is_ge(bl, nice)), B, X,
+                        KG.lnice(U32.is_ge(bl, nice), d, t, th, tp, ks, ob, mk, i, n, bl, bd, left, ch, nice, B, X, h))
+""")
+
+# The step's decisions
+# --------------------
+X = "S.kend(B, ks)"
+SP = "+th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +ml: U32, +rc: U32, +bg: U32"
+SA = "th, tp, ks, ob, mk, i, ml, rc, bg"
+def HP(tb):
+    return (f"+hI: {{U32.to_nat(i) == {X} : Nat}}, +hin: {T(f'Nat.is_lt({X}, N)')}, +hkv: {T('S.kv(d, t, B, ks)')}, "
+            f"+ht: {T(f'C.tle({tb}, th)')}, +hp: {T(f'C.tle({tb}, tp)')}, +hth: {T('Arr.AR.perf(17n, th)')}, +htp: {T('Arr.AR.perf(15n, tp)')}, "
+            f"+hob: {T('Arr.AR.perf(4n, ob)')}, +hnt: {T('Nat.is_lt(U32.to_nat(S.mnt(ks)), K)')}")
+HA = "hI, hin, hkv, ht, hp, hth, htp, hob, hnt"
+def GL(b, m): return T(f"Bool.and({b}, zpost(d, t, B, N, K, {X}, {m}))")
+R0 = f"Z.MC{{T.MT{{th, tp}}, {TS}, (i + 1 : U32), bl, bd, 1024, False{{}}}}"
+lv = [f"Nat.is_eq(U32.to_nat((i + 1 : U32)), 1n+{X})", "S.kv(d, t, B, ks)", "Nat.is_lt(2n, U32.to_nat(bl))",
+      f"C.valid(d, t, {X}, 258n, bl, bd)", f"Nat.is_lt(Nat.add({X}, U32.to_nat(bl)), 1n+N)",
+      f"C.tle(1n+{X}, th)", f"C.tle(1n+{X}, tp)", "Arr.AR.perf(17n, th)", "Arr.AR.perf(15n, tp)",
+      "Arr.AR.perf(4n, ob)", "Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+K)", "Nat.is_lt(0n, U32.to_nat(1024))",
+      "Nat.is_lt(U32.to_nat(1024), 1025n)", "Bool.not(False{})"]
+KS1 = "Con{P.TML{Pk.M.byte(d, t, U32.to_nat(i))}, ks}"
+VA = "d, E, t, n, ch, nice, B, N, K, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD"
+w(f"""
+# the read at i in bounds
+def rdq(+d: Nat, +i: U32, +X: Nat, +N: Nat, +hI: {{U32.to_nat(i) == X : Nat}}, +hin: {T("Nat.is_lt(X, N)")}, +hZ: {T("Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d))")})
+    -> {T("Nat.is_lt(U32.to_nat(U32.shrn(i, 2n)), Arr.AR.P2(d))")}:
+  +hq = L.le.lt(Pk.q4(X), Pk.q4(4n+N), Arr.AR.P2(d), L.q4.mono(X, 4n+N, L.lt.trans(X, N, 1n+(4n+N), hin, R.le4(N))), L.lt.pred(Pk.q4(4n+N), Arr.AR.P2(d), hZ))
+  +hq2 = {rw("Nat", "U32.to_nat(i)", "X", "Nat.is_lt(Pk.q4(@), Arr.AR.P2(d))", "hI", "hq")}
+  {rw("Nat", "U32.to_nat(U32.shrn(i, 2n))", "Pk.q4(U32.to_nat(i))", "Nat.is_lt(@, Arr.AR.P2(d))", "Pk.idx.q(i)", "hq2")}
+
+# ld_pick: a literal, or the lookahead chain from the match
+def VPICK(lit: Bool, {CTXP}, {SP}, +bl: U32, +bd: U32, +ML: Nat, {HP(f"1n+{X}")},
+    +hml: {T("mlok(ml)")}, +hML: {T(f"Nat.is_lt(Nat.add({X}, ML), 1n+N)")}, +hM8: {T("Nat.is_lt(ML, 259n)")},
+    +hv: {T(f"Bool.pick(Bool, lit, True{{}}, Bool.and(Nat.is_lt(2n, U32.to_nat(bl)), C.valid(d, t, {X}, ML, bl, bd)))")})
+    -> {GL(f"Z.bpick(d, 1n+E, t, th, tp, {TS}, i, n, ch, nice, bl, bd, lit)", f"Z.mpick(d, t, th, tp, {TS}, i, n, ml, rc, bg, ch, nice, bl, bd, lit)")}:
+  match lit:
+    case True{{}}:
+      +e1 = L.inc.ok(Db, hDb, i, {X}, hI, P.i1.lt({X}, N, Db, hin, hNb))
+      +h1 = {rw("Nat", "U32.to_nat((i + 1 : U32))", f"1n+{X}", f"Nat.is_eq(@, 1n+{X})", "e1", f"P.eqn.refl(1n+{X})")}
+      +hk = {rw("Nat", "U32.to_nat(i)", X, f"U32.is_eq(Pk.M.byte(d, t, @), Pk.M.byte(d, t, {X}))", "hI", f"G.ueq.refl(Pk.M.byte(d, t, {X}))")}
+      +h2k = Arr.BP.and.mk(S.kv(d, t, B, ks), U32.is_eq(Pk.M.byte(d, t, U32.to_nat(i)), Pk.M.byte(d, t, {X})), hkv, hk)
+      +h3 = {rw("Nat", "U32.to_nat((i + 1 : U32))", f"1n+{X}", "T.tle2(@, T.MT{th, tp})", "e1", f"Arr.BP.and.mk(C.tle(1n+{X}, th), C.tle(1n+{X}, tp), ht, hp)")}
+      +h6 = {rw("Nat", "U32.to_nat((i + 1 : U32))", f"1n+{X}", "Nat.is_lt(@, 1n+N)", "e1", "hin")}
+      +h8 = {rw("Nat", "U32.to_nat((i + 1 : U32))", f"1n+{X}", f"Nat.is_lt({X}, @)", "e1", f"L.lt.self({X})")}
+      +hb = Arr.BP.and.mk(Nat.is_lt(U32.to_nat(U32.shrn(i, 2n)), Arr.AR.P2(d)), Bool.and(Z.tkb(1n+E, S.mnt(ks)), Arr.AR.perf(4n, ob)), rdq(d, i, {X}, N, hI, hin, hZ),
+        Arr.BP.and.mk(Z.tkb(1n+E, S.mnt(ks)), Arr.AR.perf(4n, ob), V.TKK(E, K, S.mnt(ks), U32.to_nat(S.mnt(ks)), {{==}}, hE, hKD, L.lt.succ(U32.to_nat(S.mnt(ks)), K, hnt)), hob))
+      Arr.BP.and.mk(Z.bpick(d, 1n+E, t, th, tp, {TS}, i, n, ch, nice, bl, bd, True{{}}), zpost(d, t, B, N, K, {X}, Z.mfin(n, T.MT{{th, tp}}, S.TS{{{KS1}, ob, mk}}, (i + 1 : U32), ml, rc, bg)), hb,
+        VFIN(d, t, B, N, K, n, hN, heK, T.MT{{th, tp}}, {KS1}, ob, mk, (i + 1 : U32), ml, rc, bg, {X}, h1, h2k, h3, Arr.BP.and.mk(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), hth, htp), hob, h6, hml, h8))
+    case False{{}}:
+      +e1 = L.inc.ok(Db, hDb, i, {X}, hI, P.i1.lt({X}, N, Db, hin, hNb))
+      +l1 = {rw("Nat", "U32.to_nat((i + 1 : U32))", f"1n+{X}", f"Nat.is_eq(@, 1n+{X})", "e1", f"P.eqn.refl(1n+{X})")}
+      +l3 = Arr.BP.and.l(Nat.is_lt(2n, U32.to_nat(bl)), C.valid(d, t, {X}, ML, bl, bd), hv)
+      +hval = Arr.BP.and.r(Nat.is_lt(2n, U32.to_nat(bl)), C.valid(d, t, {X}, ML, bl, bd), hv)
+      +l4 = V.V258(d, t, {X}, ML, bl, bd, hM8, hval)
+      +l5 = P.KB(d, t, {X}, ML, N, bl, bd, hval, hML)
+      +hinv = {mk(lv, ["l1", "hkv", "l3", "l4", "l5", "ht", "hp", "hth", "htp", "hob", f"L.lt.succ(U32.to_nat(S.mnt(ks)), K, hnt)", "{==}", "{==}", "{==}"])}
+      +lc = V.LCV(1025n, {VA}, {R0}, hinv)
+      +M = Z.mlc(1025n, d, t, n, ch, nice, {R0})
+      +ve = VEMIT(Z.mlc(1025n, d, t, n, ch, nice, {R0}), d, E, t, n, B, N, K, hE, hN, heK, hKD, hD, ml, rc, bg, {X},
+        Arr.BP.and.r(Z.blc(1025n, d, 1n+E, t, n, ch, nice, {R0}), V.lcg(d, t, B, N, K, Z.mlc(1025n, d, t, n, ch, nice, {R0})), lc),
+        KG.mlc(1025n, d, t, n, ch, nice, {R0}, B, {X}, L.lt.self({X})), hml)
+      V.asc(Z.blc(1025n, d, 1n+E, t, n, ch, nice, {R0}), Z.bemit(1n+E, Z.mlc(1025n, d, t, n, ch, nice, {R0})), zpost(d, t, B, N, K, {X}, Z.memit(n, ml, rc, bg, Z.mlc(1025n, d, t, n, ch, nice, {R0}))),
+        Arr.BP.and.l(Z.blc(1025n, d, 1n+E, t, n, ch, nice, {R0}), V.lcg(d, t, B, N, K, Z.mlc(1025n, d, t, n, ch, nice, {R0})), lc), ve)
+""")
 print("".join(o))
