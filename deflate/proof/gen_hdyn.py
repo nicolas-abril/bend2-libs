@@ -799,4 +799,74 @@ def gen_cll(which):
 emit("# cl_lens: j 3-bit lengths read into the cl_order positions")
 for wh in ["eq", "i", "v", "p"]:
     gen_cll(wh)
+
+# ================================================================ the code-length table mirrors cl
+emit("""
+def clz.at(k: Nat, +i: Nat, +cl: List<&2, Nat>, +h: {clz(k, i, cl) == True{} : Bool}, +m: Nat, +hm: {Nat.is_lt(m, k) == True{} : Bool}) -> {Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(m, i))))), 0n) == True{} : Bool}:
+  match k m:
+    case 0n m:
+      Rd.nolt0({Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(m, i))))), 0n) == True{} : Bool}, m, hm)
+    case 1n+(+p) 0n:
+      Arr.BP.and.l(Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), clz(p, 1n+i, cl), h)
+    case 1n+(+p) 1n+(+q):
+      +ih = clz.at(p, 1n+i, cl, Arr.BP.and.r(Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), clz(p, 1n+i, cl), h), q, hm)
+      Equal.trans(Bool, Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(1n+Nat.add(q, i))))), 0n), Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(q, 1n+i))))), 0n), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(z)))), 0n), 1n+Nat.add(q, i), Nat.add(q, 1n+i), Equal.sym(Nat, Nat.add(q, 1n+i), 1n+Nat.add(q, i), Arr.C4.Nat.add_succ(q, i))), ih)
+""")
+
+
+def gen_mc():
+    G = lambda l, nc: "{K.mirr(5n, ct(%s, 0n, %s, Pk.Zt(5n)), %s, 0n) == True{} : Bool}" % (nc, l, l)
+    w = ["# the code-length lengths tree after cl_lens mirrors cl (19 lengths below 8,",
+         "# the unsent ones zero), whatever HCLEN is",
+         "def MC(+nc: Nat, +cl: List<&2, Nat>, +h19: {Nat.is_eq(S.lenl(cl), 19n) == True{} : Bool}, +h8: {all8(cl) == True{} : Bool}, +hz: {clz(Nat.sub(19n, nc), nc, cl) == True{} : Bool}, +hn: {Nat.is_lt(nc, 20n) == True{} : Bool}) -> %s:" % G("cl", "nc")]
+    cs = ["c%d" % j for j in range(19)]
+
+    def lst(k, tail, lo=0):
+        x = tail
+        for j in reversed(range(lo, k)):
+            x = "Con{%s, %s}" % (cs[j], x)
+        return x
+    w.append("  match nc:")
+    for K in list(range(20)) + ["over"]:
+        if K == "over":
+            w.append("    case 20n+(+y):")
+            w.append("      Rd.nolt0(%s, y, hn)" % G("cl", "20n+y"))
+            continue
+        Kn = "%dn" % K
+        w.append("    case %s:" % Kn)
+        ind = "      "
+        w.append(ind + "match cl:")
+        for j in range(19):
+            tl = "cl" if j == 0 else "t%d" % (j - 1)
+            if j > 0:
+                w.append(ind + "match %s:" % tl)
+            w.append(ind + "  case Nil{}:")
+            w.append(ind + "    Arr.C1.Bool.clash.ft(%s, h19)" % G(lst(j, "[]"), Kn))
+            w.append(ind + "  case Con{+%s, +t%d}:" % (cs[j], j))
+            ind += "    "
+        w.append(ind + "match t18:")
+        w.append(ind + "  case Con{+c19, +t19}:")
+        w.append(ind + "    Arr.C1.Bool.clash.ft(%s, h19)" % G(lst(19, "Con{c19, t19}"), Kn))
+        w.append(ind + "  case Nil{}:")
+        ind += "    "
+        L = lst(19, "[]")
+        CT = "ct(%s, 0n, %s, Pk.Zt(5n))" % (Kn, L)
+        sent = set(ORD[:K])
+        pf = "{==}"
+        for j in reversed(range(19)):
+            c = cs[j]
+            if j in sent:
+                cj = "Nat.is_eq(U32.to_nat(U32.from_nat(%s)), %s)" % (c, c)
+                pj = "Hb.eqb(U32.to_nat(U32.from_nat(%s)), %s, fnk(%s, Arr.BP.lt.trans(%s, 8n, 20n, lt8.nth(%s, h8, %dn), {==})))" % (c, c, c, c, L, j)
+            else:
+                i = ORD.index(j)
+                ez = "Pk.eq.true(%s, 0n, clz.at(Nat.sub(19n, %s), %s, %s, hz, %dn, {==}))" % (c, Kn, Kn, L, i - K)
+                cj = "Nat.is_eq(U32.to_nat(0), %s)" % c
+                pj = "Hb.eqb(U32.to_nat(0), %s, Equal.trans(Nat, U32.to_nat(0), 0n, %s, {==}, Equal.sym(Nat, %s, 0n, %s)))" % (c, c, c, ez)
+            pf = "Arr.BP.and.mk(%s, K.mirr(5n, %s, %s, %dn), %s, %s)" % (cj, CT, lst(19, "[]", j + 1), j + 1, pj, pf)
+        w.append(ind + pf)
+    emit("\n".join(w) + "\n")
+
+
+gen_mc()
 print("".join(out), end="")
