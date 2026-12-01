@@ -67,6 +67,25 @@ large but mechanical and reusable by every packed-byte Bend program.
 - Simple inductive word lemmas (`and_zero`, `at_or`) are about ten lines
   and check in well under a second.
 
+## L2 design (next)
+
+"For every byte j" invariants are function-typed evidence, which bend2
+cannot copy, so L2 is equational rather than predicate-based:
+
+- The canonical packed array of a byte list is the codec's own `pack`
+  (put_byte folded over the list into `sink_new()`), with zero bytes past
+  `pos`. A Sink "holds bs" when it equals `pack(bs)`; capacity growth
+  (`room`/`grow`) is shown not to change what it holds.
+- Each writer becomes an append on the list: `put_byte(pack(bs), b) ==
+  pack(bs ++ [b])` (by definition of the fold), `put_word_at(reserve(pack(bs),
+  4), v) == pack(bs ++ le_bytes(v))` (via L1 get/set and the get_put byte
+  cases), stored-block copies and chunk copies likewise.
+- One reading lemma: `byte_at(pack(bs).a, j) == nth(bs, j)` for `j < len`,
+  and `le32_at` as four such bytes (b4 view), from L1's get.ok and the
+  U32 facts `to_nat(j >> 2) == j / 4`, `(j & 3) << 3` by the two low bits.
+- Arithmetic still to bring over (shake.py roots in cobol-bend3's
+  bigint/ARRAY): to_nat of shr by 2, of and 3, of add 1/4.
+
 ## Order
 
 1. L0 bit lemmas, as needed by L2 (byte isolation, shifts by 8k).
