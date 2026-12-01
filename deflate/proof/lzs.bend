@@ -9,8 +9,11 @@ import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzp.bend as P
 import ./lzg.bend as G
+import ./lzt.bend as T
 import ./tables.bend as Tb
+import ./link.bend as Lk
 import ../deflate.bend as D
+import gralha-byte-words@0.1.0.0/words.bend as Words
 
 # Model
 # -----
@@ -255,3 +258,177 @@ def ml258(c: Bool, +i: U32, +n: U32, +ec: {U32.is_lt((n - i : U32), 258) == c : 
 
 def ML258(+i: U32, +n: U32) -> {Nat.is_lt(U32.to_nat(G.mml(i, n)), 259n) == True{} : Bool}:
   ml258(U32.is_lt((n - i : U32), 258), i, n, {==})
+
+# Sums over a counts array (sum_loop)
+# -----------------------------------
+
+def msum(n: Nat, +d: Nat, +F: Arr.D.BT, +acc: U32, +k: U32, +cut: U32, +all: Bool) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      +v = Arr.AR.A.at(d, F, U32.to_nat(k))
+      msum(p, d, F, (acc + D.pick(all, v, D.b2u(U32.is_gt(v, cut))) : U32), (k + 1 : U32), cut, all)
+
+# entries k .. k + n - 1 inside the array
+def sb(n: Nat, +d: Nat, +k: U32) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+p:
+      Bool.and(Nat.is_lt(U32.to_nat(k), Arr.AR.P2(d)), sb(p, d, (k + 1 : U32)))
+
+def SUM(n: Nat, +d: Nat, +F: Arr.D.BT, +h: {Arr.AR.perf(d, F) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +acc: U32, +k: U32, +cut: U32, +all: Bool, +hb: {sb(n, d, k) == True{} : Bool})
+    -> {D.sum_loop(n, (Arr.AR.toArr(F), acc), k, cut, all) == (Arr.AR.toArr(F), msum(n, d, F, acc, k, cut, all)) : Array<U32> & U32}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +v = Arr.AR.A.at(d, F, U32.to_nat(k))
+      +acc2 = (acc + D.pick(all, v, D.b2u(U32.is_gt(v, cut))) : U32)
+      +hk = Arr.BP.and.l(Nat.is_lt(U32.to_nat(k), Arr.AR.P2(d)), sb(p, d, (k + 1 : U32)), hb)
+      +hr = Arr.BP.and.r(Nat.is_lt(U32.to_nat(k), Arr.AR.P2(d)), sb(p, d, (k + 1 : U32)), hb)
+      Equal.trans(Array<U32> & U32, D.sum_loop(p, D.sum_at(Array.get(U32, Arr.AR.toArr(F), k), cut, acc, all), (k + 1 : U32), cut, all), D.sum_loop(p, (Arr.AR.toArr(F), acc2), (k + 1 : U32), cut, all), (Arr.AR.toArr(F), msum(p, d, F, acc2, (k + 1 : U32), cut, all)),
+        Equal.cong(Array<U32> & U32, Array<U32> & U32, r => D.sum_loop(p, D.sum_at(r, cut, acc, all), (k + 1 : U32), cut, all), Array.get(U32, Arr.AR.toArr(F), k), (Arr.AR.toArr(F), v), Arr.AR.get.ok(d, Arr.AR.toArr(F), F, {==}, h, hd, k, hk)),
+        SUM(p, d, F, h, hd, acc2, (k + 1 : U32), cut, all, hr))
+
+def sb9() -> {sb(256n, 9n, 0) == True{} : Bool}:
+  {==}
+
+def sb8() -> {sb(256n, 8n, 0) == True{} : Bool}:
+  {==}
+
+# The minimum match length (ts_ml, ml_scan)
+# -----------------------------------------
+
+# ts_ml: from the block's literal counts
+def TML(+Dk: Nat, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +depth: U32)
+    -> {D.ts_ml(tsr(Dk, TS{ks, ob, mk}), depth) == (tsr(Dk, TS{ks, ob, mk}), D.min_len_of(msum(256n, 9n, flt(ks), 0, 0, (msum(256n, 9n, flt(ks), 0, 0, 0, True{}) >> 10n : U32), False{}), depth)) : D.Ts & U32}:
+  +F = flt(ks)
+  +X = msum(256n, 9n, F, 0, 0, 0, True{})
+  +Y = msum(256n, 9n, F, 0, 0, (X >> 10n : U32), False{})
+  Equal.trans(D.Ts & U32, D.ts_ml_t(D.sum_loop(256n, (Arr.AR.toArr(F), 0), 0, 0, True{}), Arr.AR.toArr(tkt(Dk, ks)), mnt(ks), Arr.AR.toArr(fdt(ks)), mcov(ks), Arr.AR.toArr(ob), mk, depth), D.ts_ml_t((Arr.AR.toArr(F), X), Arr.AR.toArr(tkt(Dk, ks)), mnt(ks), Arr.AR.toArr(fdt(ks)), mcov(ks), Arr.AR.toArr(ob), mk, depth), (tsr(Dk, TS{ks, ob, mk}), D.min_len_of(Y, depth)),
+    Equal.cong(Array<U32> & U32, D.Ts & U32, r => D.ts_ml_t(r, Arr.AR.toArr(tkt(Dk, ks)), mnt(ks), Arr.AR.toArr(fdt(ks)), mcov(ks), Arr.AR.toArr(ob), mk, depth), D.sum_loop(256n, (Arr.AR.toArr(F), 0), 0, 0, True{}), (Arr.AR.toArr(F), X), SUM(256n, 9n, F, FLP(ks), {==}, 0, 0, 0, True{}, sb9())),
+    Equal.cong(Array<U32> & U32, D.Ts & U32, r => D.ts_ml_n(r, Arr.AR.toArr(tkt(Dk, ks)), mnt(ks), Arr.AR.toArr(fdt(ks)), mcov(ks), Arr.AR.toArr(ob), mk, depth), D.sum_loop(256n, (Arr.AR.toArr(F), 0), 0, (X >> 10n : U32), False{}), (Arr.AR.toArr(F), Y), SUM(256n, 9n, F, FLP(ks), {==}, 0, 0, (X >> 10n : U32), False{}, sb9())))
+
+# a byte is below 2^8
+def BY8(+d: Nat, +t: Arr.D.BT, +k: Nat) -> {Nat.is_lt(U32.to_nat(Pk.M.byte(d, t, k)), Arr.AR.P2(8n)) == True{} : Bool}:
+  C.ule(U32.shrn(Arr.AR.A.at(d, t, Pk.q4(k)), U32.to_nat(U32.shln(Pk.c4(Pk.r4(k)), 3n))), 255)
+
+# us_loop: the byte values seen
+def muse(n: Nat, +d: Nat, +t: Arr.D.BT, +U: Arr.D.BT, +j: U32) -> Arr.D.BT:
+  match n:
+    case 0n:
+      U
+    case 1n+p:
+      muse(p, d, t, Arr.AR.A.put(8n, U, U32.to_nat(Pk.M.byte(d, t, U32.to_nat(j))), 1), (j + 1 : U32))
+
+# its reads in bounds
+def ub(n: Nat, +d: Nat, +j: U32) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+p:
+      Bool.and(Nat.is_lt(U32.to_nat(U32.shrn(j, 2n)), Arr.AR.P2(d)), ub(p, d, (j + 1 : U32)))
+
+def USL(n: Nat, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +U: Arr.D.BT, +hU: {Arr.AR.perf(8n, U) == True{} : Bool}, +j: U32, +hb: {ub(n, d, j) == True{} : Bool})
+    -> {D.us_loop(n, D.Us{Arr.AR.toArr(t), Arr.AR.toArr(U)}, j) == D.Us{Arr.AR.toArr(t), Arr.AR.toArr(muse(n, d, t, U, j))} : D.Us}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +B = Pk.M.byte(d, t, U32.to_nat(j))
+      +U1 = Arr.AR.A.put(8n, U, U32.to_nat(B), 1)
+      +hj = Arr.BP.and.l(Nat.is_lt(U32.to_nat(U32.shrn(j, 2n)), Arr.AR.P2(d)), ub(p, d, (j + 1 : U32)), hb)
+      +hr = Arr.BP.and.r(Nat.is_lt(U32.to_nat(U32.shrn(j, 2n)), Arr.AR.P2(d)), ub(p, d, (j + 1 : U32)), hb)
+      Equal.trans(D.Us, D.us_loop(p, D.us_put(Words.byte_at(Arr.AR.toArr(t), j), Arr.AR.toArr(U)), (j + 1 : U32)), D.us_loop(p, D.Us{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(U), B, 1)}, (j + 1 : U32)), D.Us{Arr.AR.toArr(t), Arr.AR.toArr(muse(p, d, t, U1, (j + 1 : U32)))},
+        Equal.cong(Array<U32> & U32, D.Us, r => D.us_loop(p, D.us_put(r, Arr.AR.toArr(U)), (j + 1 : U32)), Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), B), Lk.byte_at.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, j, hj)),
+        Equal.trans(D.Us, D.us_loop(p, D.Us{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(U), B, 1)}, (j + 1 : U32)), D.us_loop(p, D.Us{Arr.AR.toArr(t), Arr.AR.toArr(U1)}, (j + 1 : U32)), D.Us{Arr.AR.toArr(t), Arr.AR.toArr(muse(p, d, t, U1, (j + 1 : U32)))},
+          Equal.cong(Array<U32>, D.Us, x => D.us_loop(p, D.Us{Arr.AR.toArr(t), x}, (j + 1 : U32)), Array.set(U32, Arr.AR.toArr(U), B, 1), Arr.AR.toArr(U1), Arr.AR.set.ok(8n, Arr.AR.toArr(U), U, {==}, hU, {==}, B, 1, BY8(d, t, U32.to_nat(j)))),
+          USL(p, d, t, h, hd, U1, Arr.AR.perf.put(8n, U, U32.to_nat(B), 1, hU), (j + 1 : U32), hr)))
+
+def MUP(n: Nat, +d: Nat, +t: Arr.D.BT, +U: Arr.D.BT, +hU: {Arr.AR.perf(8n, U) == True{} : Bool}, +j: U32) -> {Arr.AR.perf(8n, muse(n, d, t, U, j)) == True{} : Bool}:
+  match n:
+    case 0n:
+      hU
+    case 1n+(+p):
+      MUP(p, d, t, Arr.AR.A.put(8n, U, U32.to_nat(Pk.M.byte(d, t, U32.to_nat(j))), 1), Arr.AR.perf.put(8n, U, U32.to_nat(Pk.M.byte(d, t, U32.to_nat(j))), 1, hU), (j + 1 : U32))
+
+def mK(+i: U32, +n: U32) -> Nat:
+  U32.to_nat(D.pick(U32.is_lt((n - i : U32), 4096), (n - i : U32), 4096))
+
+# ml_scan's value
+def mscan(+d: Nat, +t: Arr.D.BT, +i: U32, +n: U32, +depth: U32, big: Bool) -> U32:
+  match big:
+    case False{}:
+      3
+    case True{}:
+      D.min_len_of(msum(256n, 8n, muse(mK(i, n), d, t, Pk.Zt(8n), i), 0, 0, 0, True{}), depth)
+
+def bscan(+d: Nat, +i: U32, +n: U32, big: Bool) -> Bool:
+  match big:
+    case False{}:
+      True{}
+    case True{}:
+      ub(mK(i, n), d, i)
+
+def MSG(big: Bool, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +n: U32, +depth: U32, +hb: {bscan(d, i, n, big) == True{} : Bool})
+    -> {D.ml_go(Arr.AR.toArr(t), i, n, depth, big) == (Arr.AR.toArr(t), mscan(d, t, i, n, depth, big)) : Array<U32> & U32}:
+  match big:
+    case False{}:
+      {==}
+    case True{}:
+      +K = mK(i, n)
+      +U = muse(K, d, t, Pk.Zt(8n), i)
+      +e1 = Equal.trans(D.Us, D.us_loop(K, D.Us{Arr.AR.toArr(t), Array.new(U32, 8n, 0)}, i), D.us_loop(K, D.Us{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(8n))}, i), D.Us{Arr.AR.toArr(t), Arr.AR.toArr(U)},
+        Equal.cong(Array<U32>, D.Us, x => D.us_loop(K, D.Us{Arr.AR.toArr(t), x}, i), Array.new(U32, 8n, 0), Arr.AR.toArr(Pk.Zt(8n)), Pk.Zt.new(8n)),
+        USL(K, d, t, h, hd, Pk.Zt(8n), Pk.Zt.perf(8n), i, hb))
+      Equal.trans(Array<U32> & U32, D.us_ml(D.us_loop(K, D.Us{Arr.AR.toArr(t), Array.new(U32, 8n, 0)}, i), depth), D.us_ml(D.Us{Arr.AR.toArr(t), Arr.AR.toArr(U)}, depth), (Arr.AR.toArr(t), mscan(d, t, i, n, depth, True{})),
+        Equal.cong(D.Us, Array<U32> & U32, s => D.us_ml(s, depth), D.us_loop(K, D.Us{Arr.AR.toArr(t), Array.new(U32, 8n, 0)}, i), D.Us{Arr.AR.toArr(t), Arr.AR.toArr(U)}, e1),
+        Equal.cong(Array<U32> & U32, Array<U32> & U32, r => (Arr.AR.toArr(t), D.ml_used(r, depth)), D.sum_loop(256n, (Arr.AR.toArr(U), 0), 0, 0, True{}), (Arr.AR.toArr(U), msum(256n, 8n, U, 0, 0, 0, True{})), SUM(256n, 8n, U, MUP(K, d, t, Pk.Zt(8n), Pk.Zt.perf(8n), i), {==}, 0, 0, 0, True{}, sb8())))
+
+def MSC(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +n: U32, +depth: U32, +hb: {bscan(d, i, n, U32.is_ge((n - i : U32), 512)) == True{} : Bool})
+    -> {D.ml_scan(Arr.AR.toArr(t), i, n, depth) == (Arr.AR.toArr(t), mscan(d, t, i, n, depth, U32.is_ge((n - i : U32), 512))) : Array<U32> & U32}:
+  MSG(U32.is_ge((n - i : U32), 512), d, t, h, hd, i, n, depth, hb)
+
+# ub from bounds: positions j .. j + fuel - 1 below X, 1 + q4(X) < 2^d
+def UB(fuel: Nat, +d: Nat, +j: U32, +J: Nat, +X: Nat, +Db: Nat,
+    +eJ: {U32.to_nat(j) == J : Nat}, +hJ: {Nat.is_lt(Nat.add(J, fuel), 1n+X) == True{} : Bool},
+    +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hX: {Nat.is_lt(X, Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(X), Arr.AR.P2(d)) == True{} : Bool}) -> {ub(fuel, d, j) == True{} : Bool}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +hs = T.le.step(J, p, X, hJ)
+      +h1J = L.le.lt(1n+J, 1n+Nat.add(J, p), 1n+X, L.le.add(J, p), hs)
+      +eJ1 = L.inc.ok(Db, hDb, j, J, eJ, L.le.lt(1n+J, X, Arr.AR.P2(Db), h1J, hX))
+      +hjx = Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), 1n+X), Nat.is_lt(J, 1n+X), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+X), U32.to_nat(j), J, eJ), L.lt.trans(J, 1n+J, 1n+X, L.lt.self(J), h1J))
+      +w = L.le.lt(Pk.q4(U32.to_nat(j)), Pk.q4(X), Arr.AR.P2(d), L.q4.mono(U32.to_nat(j), X, hjx), L.lt.pred(Pk.q4(X), Arr.AR.P2(d), hZ))
+      +w2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(U32.shrn(j, 2n)), Arr.AR.P2(d)), Nat.is_lt(Pk.q4(U32.to_nat(j)), Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d)), U32.to_nat(U32.shrn(j, 2n)), Pk.q4(U32.to_nat(j)), Pk.idx.q(j)), w)
+      Arr.BP.and.mk(Nat.is_lt(U32.to_nat(U32.shrn(j, 2n)), Arr.AR.P2(d)), ub(p, d, (j + 1 : U32)), w2,
+        UB(p, d, (j + 1 : U32), 1n+J, X, Db, eJ1, hs, hDb, hX, hZ))
+
+# min_len_of is 3..9
+def rg(+x: U32) -> Bool:
+  Bool.and(Nat.is_lt(2n, U32.to_nat(x)), Nat.is_lt(U32.to_nat(x), 10n))
+
+def pkr(c: Bool, +a: U32, +b: U32, +ha: {rg(a) == True{} : Bool}, +hb: {rg(b) == True{} : Bool}) -> {rg(D.pick(c, a, b)) == True{} : Bool}:
+  match c:
+    case True{}:
+      ha
+    case False{}:
+      hb
+
+def MLR(+used: U32, +depth: U32) -> {rg(D.min_len_of(used, depth)) == True{} : Bool}:
+  +m5 = D.pick(U32.is_lt(used, 45), 5, 4)
+  +m4 = D.pick(U32.is_lt(used, 16), 6, m5)
+  +m3 = D.pick(U32.is_lt(used, 10), 7, m4)
+  +m2 = D.pick(U32.is_lt(used, 8), 8, m3)
+  +m1 = D.pick(U32.is_lt(used, 6), 9, m2)
+  +m = D.pick(U32.is_ge(used, 80), 3, m1)
+  +c2 = D.pick(U32.is_lt(depth, 16), 7, 9)
+  +c1 = D.pick(U32.is_lt(depth, 10), 5, c2)
+  +cap = D.pick(U32.is_lt(depth, 5), 4, c1)
+  +rm = pkr(U32.is_ge(used, 80), 3, m1, {==}, pkr(U32.is_lt(used, 6), 9, m2, {==}, pkr(U32.is_lt(used, 8), 8, m3, {==}, pkr(U32.is_lt(used, 10), 7, m4, {==}, pkr(U32.is_lt(used, 16), 6, m5, {==}, pkr(U32.is_lt(used, 45), 5, 4, {==}, {==}))))))
+  +rc = pkr(U32.is_lt(depth, 5), 4, c1, {==}, pkr(U32.is_lt(depth, 10), 5, c2, {==}, pkr(U32.is_lt(depth, 16), 7, 9, {==}, {==})))
+  pkr(U32.is_lt(m, cap), m, cap, rm, rc)
