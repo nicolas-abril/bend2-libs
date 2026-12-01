@@ -149,3 +149,86 @@ def kraft(+l: List<&2, Nat>, +hv: {S.hvalid(l) == True{} : Bool}, +M: Nat, +hM: 
   +r = KO(l, 15n, 0n, 1n, hok, {==}, M, hM)
   %Arr.C4.Nat.add_zero(M) : {Nat.is_lt(S.p2(_), Wd(l, _)) == False{} : Bool}
   r
+
+# Counting a prefix
+# -----------------
+
+def pk(+b: Bool) -> Nat:
+  Bool.pick(Nat, b, 1n, 0n)
+
+def hcnt.zero(+t: List<&2, Nat>, +x: Nat) -> {S.hcnt(t, 0n, x) == 0n : Nat}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      {==}
+
+# one more symbol counted
+def hcnt.step(+l: List<&2, Nat>, +s: Nat, +x: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}) -> {S.hcnt(l, 1n+s, x) == Nat.add(S.hcnt(l, s, x), pk(Nat.is_eq(S.nth(l, s), x))) : Nat}:
+  match l s:
+    case Nil{} s:
+      Arr.C1.Bool.clash.ft({S.hcnt([], 1n+s, x) == Nat.add(S.hcnt([], s, x), pk(Nat.is_eq(S.nth([], s), x))) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(s, 0n), True{}, Equal.sym(Bool, Nat.is_lt(s, 0n), False{}, Arr.V.Lt.no0(s)), hs))
+    case Con{+h, +t} 0n:
+      +P = pk(Nat.is_eq(h, x))
+      Equal.trans(Nat, Nat.add(P, S.hcnt(t, 0n, x)), Nat.add(P, 0n), P, Equal.cong(Nat, Nat, z => Nat.add(P, z), S.hcnt(t, 0n, x), 0n, hcnt.zero(t, x)), Arr.C4.Nat.add_zero(P))
+    case Con{+h, +t} 1n+(+j):
+      +P = pk(Nat.is_eq(h, x))
+      +Q = pk(Nat.is_eq(S.nth(t, j), x))
+      Equal.trans(Nat, Nat.add(P, S.hcnt(t, 1n+j, x)), Nat.add(P, Nat.add(S.hcnt(t, j, x), Q)), Nat.add(Nat.add(P, S.hcnt(t, j, x)), Q),
+        Equal.cong(Nat, Nat, z => Nat.add(P, z), S.hcnt(t, 1n+j, x), Nat.add(S.hcnt(t, j, x), Q), hcnt.step(t, j, x, hs)),
+        Equal.sym(Nat, Nat.add(Nat.add(P, S.hcnt(t, j, x)), Q), Nat.add(P, Nat.add(S.hcnt(t, j, x), Q)), Arr.C4.Nat.add_assoc(P, S.hcnt(t, j, x), Q)))
+
+# counting a longer prefix counts no fewer
+def hcnt.mono(+l: List<&2, Nat>, +a: Nat, +b: Nat, +x: Nat, +h: {Nat.is_lt(b, a) == False{} : Bool}) -> {Nat.is_lt(S.hcnt(l, b, x), S.hcnt(l, a, x)) == False{} : Bool}:
+  match l a b:
+    case Nil{} a b:
+      {==}
+    case Con{+y, +t} 0n b:
+      Arr.V.Lt.no0(S.hcnt(Con{y, t}, b, x))
+    case Con{+y, +t} 1n+(+i) 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(S.hcnt(Con{y, t}, 0n, x), S.hcnt(Con{y, t}, 1n+i, x)) == False{} : Bool}, h)
+    case Con{+y, +t} 1n+(+i) 1n+(+j):
+      +P = pk(Nat.is_eq(y, x))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(P, S.hcnt(t, j, x)), Nat.add(P, S.hcnt(t, i, x))), Nat.is_lt(S.hcnt(t, j, x), S.hcnt(t, i, x)), False{}, Arr.V.Lt.sh(P, S.hcnt(t, j, x), S.hcnt(t, i, x)), hcnt.mono(t, i, j, x, h))
+
+def lt.le(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(b, 1n+a) == False{} : Bool}:
+  match a b:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 1n) == False{} : Bool}, h)
+    case 0n 1n+(+y):
+      Arr.V.Lt.no0(y)
+    case 1n+(+x) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 2n+x) == False{} : Bool}, h)
+    case 1n+(+x) 1n+(+y):
+      lt.le(x, y, h)
+
+def lt.succ.add(+a: Nat, +b: Nat) -> {Nat.is_lt(a, Nat.add(a, 1n+b)) == True{} : Bool}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+c):
+      lt.succ.add(c, b)
+
+# a live symbol's rank among its length is below that length's count
+def rank.lt(+l: List<&2, Nat>, +s: Nat, +m: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hn: {S.nth(l, s) == 1n+m : Nat}) -> {Nat.is_lt(S.hcnt(l, s, 1n+m), S.hcount(l, 1n+m)) == True{} : Bool}:
+  +L : Nat = 1n+m
+  +e1 = hcnt.step(l, s, L, hs)
+  +e2 = Equal.cong(Nat, Nat, z => Nat.add(S.hcnt(l, s, L), pk(Nat.is_eq(z, L))), S.nth(l, s), L, hn)
+  +e3 = Equal.cong(Bool, Nat, c => Nat.add(S.hcnt(l, s, L), pk(c)), Nat.is_eq(L, L), True{}, eqr(L))
+  +e = Equal.trans(Nat, S.hcnt(l, 1n+s, L), Nat.add(S.hcnt(l, s, L), pk(Nat.is_eq(S.nth(l, s), L))), Nat.add(S.hcnt(l, s, L), 1n), e1,
+    Equal.trans(Nat, Nat.add(S.hcnt(l, s, L), pk(Nat.is_eq(S.nth(l, s), L))), Nat.add(S.hcnt(l, s, L), pk(Nat.is_eq(L, L))), Nat.add(S.hcnt(l, s, L), 1n), e2, e3))
+  +mo = hcnt.mono(l, 1n+s, S.lenl(l), L, lt.le(s, S.lenl(l), hs))
+  +lt1 = Equal.trans(Bool, Nat.is_lt(S.hcnt(l, s, L), S.hcnt(l, 1n+s, L)), Nat.is_lt(S.hcnt(l, s, L), Nat.add(S.hcnt(l, s, L), 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.hcnt(l, s, L), z), S.hcnt(l, 1n+s, L), Nat.add(S.hcnt(l, s, L), 1n), e), lt.succ.add(S.hcnt(l, s, L), 0n))
+  lt.le.trans(S.hcnt(l, s, L), S.hcnt(l, 1n+s, L), S.hcnt(l, S.lenl(l), L), lt1, mo)
+
+# so a live code of length L lies below Wd(L) <= 2^L
+def code.lt.W(+l: List<&2, Nat>, +s: Nat, +m: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hn: {S.nth(l, s) == 1n+m : Nat}) -> {Nat.is_lt(S.hcode(l, s), Wd(l, 1n+m)) == True{} : Bool}:
+  +F = S.hfirst(l, 1n+m)
+  +r = rank.lt(l, s, m, hs, hn)
+  +a = Equal.trans(Bool, Nat.is_lt(Nat.add(F, S.hcnt(l, s, 1n+m)), Nat.add(F, S.hcount(l, 1n+m))), Nat.is_lt(S.hcnt(l, s, 1n+m), S.hcount(l, 1n+m)), True{}, Arr.V.Lt.sh(F, S.hcnt(l, s, 1n+m), S.hcount(l, 1n+m)), r)
+  +b = Equal.trans(Bool, Nat.is_lt(Nat.add(F, S.hcnt(l, s, 1n+m)), Wd(l, 1n+m)), Nat.is_lt(Nat.add(F, S.hcnt(l, s, 1n+m)), Nat.add(F, S.hcount(l, 1n+m))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(F, S.hcnt(l, s, 1n+m)), z), Wd(l, 1n+m), Nat.add(F, S.hcount(l, 1n+m)), Equal.sym(Nat, Nat.add(F, S.hcount(l, 1n+m)), Wd(l, 1n+m), W.eq(l, 1n+m))), a)
+  %Equal.sym(Nat, S.nth(l, s), 1n+m, hn) : {Nat.is_lt(Nat.add(S.hfirst(l, _), S.hcnt(l, s, _)), Wd(l, 1n+m)) == True{} : Bool}
+  b
+
+def code.lt(+l: List<&2, Nat>, +hv: {S.hvalid(l) == True{} : Bool}, +s: Nat, +m: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hn: {S.nth(l, s) == 1n+m : Nat}, +hm: {Nat.is_lt(m, 15n) == True{} : Bool}) -> {Nat.is_lt(S.hcode(l, s), S.p2(1n+m)) == True{} : Bool}:
+  lt.le.trans(S.hcode(l, s), Wd(l, 1n+m), S.p2(1n+m), code.lt.W(l, s, m, hs, hn), kraft(l, hv, 1n+m, hm))
