@@ -761,3 +761,99 @@ def pfb(b: Bool, +l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S
 # another live symbol i (length 1 + a) does not match X
 def PF(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}) -> {Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == False{} : Bool}:
   pfb(Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)), l, i, s, a, K, hia, hil, hsK, hsl, hne, X, hX, {==})
+
+# U32s are their values
+# ---------------------
+
+def clash0(-A: Type, +k: Nat, e: {0n == 1n+k : Nat}) -> A:
+  Arr.C1.Bool.clash.tf(A, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+k, e))
+
+def dbl.odd(+t: Nat, +x: Nat, e: {Nat.double(t) == 1n+Nat.double(x) : Nat}) -> Empty:
+  match t x:
+    case 0n x:
+      clash0(Empty, Nat.double(x), e)
+    case 1n+i 0n:
+      clash0(Empty, Nat.double(i), Equal.sym(Nat, 1n+Nat.double(i), 0n, Equal.cong(Nat, Nat, z => W.prd(z), 2n+Nat.double(i), 1n, e)))
+    case 1n+(+i) 1n+(+j):
+      dbl.odd(i, j, Equal.cong(Nat, Nat, z => W.prd(W.prd(z)), 2n+Nat.double(i), 3n+Nat.double(j), e))
+
+def winj(+n: Nat, +a: Word(n), +b: Word(n), +e: {Word.to_nat(n, a) == Word.to_nat(n, b) : Nat}) -> {a == b : Word(n)}:
+  match n a b:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +t}:
+      Equal.cong(Word(p), Word(1n+p), w => WCon{False{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), e)))
+    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +t}:
+      Equal.cong(Word(p), Word(1n+p), w => WCon{True{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), Equal.cong(Nat, Nat, z => W.prd(z), 1n+Nat.double(Word.to_nat(p, s)), 1n+Nat.double(Word.to_nat(p, t)), e))))
+    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +t}:
+      Empty.absurd({WCon{False{}, s} == WCon{True{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, s), Word.to_nat(p, t), e))
+    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +t}:
+      Empty.absurd({WCon{True{}, s} == WCon{False{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, t), Word.to_nat(p, s), Equal.sym(Nat, 1n+Nat.double(Word.to_nat(p, s)), Nat.double(Word.to_nat(p, t)), e)))
+
+def uinj(+a: U32, +b: U32, +e: {U32.to_nat(a) == U32.to_nat(b) : Nat}) -> {a == b : U32}:
+  match a b:
+    case U32{+x} U32{+y}:
+      Equal.cong(Word(32n), U32, w => U32{w}, x, y, winj(32n, x, y, e))
+
+# The entry at one index
+# ----------------------
+
+def hrL(+NN: Arr.D.BT, +h: Nat, +hL: {Nat.is_lt(h, 10n) == True{} : Bool}) -> {Nat.is_lt(frev(NN, h), W.U(h, 1n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(frev(NN, h), W.U(h, 1n)), Nat.is_lt(frev(NN, h), S.p2(h)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(frev(NN, h), z), W.U(h, 1n), S.p2(h), Equal.sym(Nat, S.p2(h), Arr.AR.P2(h), B.p2.P2(h))), REVB(h, Arr.AR.A.at(4n, NN, h), l32(h, hL)))
+
+def hQL(+h: Nat, +hL: {Nat.is_lt(h, 10n) == True{} : Bool}) -> {W.U(h, Arr.AR.P2(Nat.sub(9n, h))) == Arr.AR.P2(9n) : Nat}:
+  Equal.trans(Nat, W.U(h, Arr.AR.P2(Nat.sub(9n, h))), Arr.C4.Nat.up(Nat.add(h, Nat.sub(9n, h)), 1n), Arr.AR.P2(9n), upa(h, Nat.sub(9n, h), 1n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(h, Nat.sub(9n, h)), 9n, e9(h, hL)))
+
+# a live symbol's fill, read at idx: its entry when its code is X's first h bits
+def SRT(+F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +NN: Arr.D.BT, +h: Nat, +hlv: {lv9(h) == True{} : Bool}, +v: U32, +C: Nat, +hC: {U32.to_nat(Arr.AR.A.at(4n, NN, h)) == C : Nat}, +hCL: {Nat.is_lt(C, S.p2(h)) == True{} : Bool}, +idx: Nat, +hidx: {Nat.is_lt(idx, Arr.AR.P2(9n)) == True{} : Bool}, +X: Nat, +hX: {B.lsb(9n, idx) == B.lsb(9n, X) : List<&2, Bool>}) -> {Arr.AR.A.at(9n, stF(F, NN, h, v), idx) == Bool.pick(U32, Nat.is_eq(W.rv(h, X), C), v, Arr.AR.A.at(9n, F, idx)) : U32}:
+  +hL = LVlt(h, hlv)
+  +Q = Arr.AR.P2(Nat.sub(9n, h))
+  +r = frev(NN, h)
+  +e1 = Equal.cong(Bool, U32, c => Arr.AR.A.at(9n, Bool.pick(Arr.D.BT, c, ffill(Q, F, r, h, 0n, v), F), idx), lv9(h), True{}, hlv)
+  +e2 = FR(Q, F, hF, r, h, 0n, v, idx, hidx, hrL(NN, h, hL), Q, H.lt.self0(Q), hQL(h, hL))
+  +e3 = Equal.cong(Bool, U32, c => Bool.pick(U32, c, v, Arr.AR.A.at(9n, F, idx)), hitf(Q, r, h, 0n, idx), Nat.is_eq(W.rv(h, X), C), HE(h, hL, Arr.AR.A.at(4n, NN, h), C, hC, hCL, idx, hidx, X, hX))
+  Equal.trans(U32, Arr.AR.A.at(9n, stF(F, NN, h, v), idx), Arr.AR.A.at(9n, ffill(Q, F, r, h, 0n, v), idx), Bool.pick(U32, Nat.is_eq(W.rv(h, X), C), v, Arr.AR.A.at(9n, F, idx)), e1,
+    Equal.trans(U32, Arr.AR.A.at(9n, ffill(Q, F, r, h, 0n, v), idx), Bool.pick(U32, hitf(Q, r, h, 0n, idx), v, Arr.AR.A.at(9n, F, idx)), Bool.pick(U32, Nat.is_eq(W.rv(h, X), C), v, Arr.AR.A.at(9n, F, idx)), e2, e3))
+
+def SRF(+F: Arr.D.BT, +NN: Arr.D.BT, +h: Nat, +v: U32, +hlv: {lv9(h) == False{} : Bool}) -> {stF(F, NN, h, v) == F : Arr.D.BT}:
+  Equal.cong(Bool, Arr.D.BT, c => Bool.pick(Arr.D.BT, c, ffill(Arr.AR.P2(Nat.sub(9n, h)), F, frev(NN, h), h, 0n, v), F), lv9(h), False{}, hlv)
+
+def andF(+x: Bool) -> {Bool.and(x, False{}) == False{} : Bool}:
+  match x:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ltsb(c: Bool, +s: Nat, +i: Nat, +ne: {Nat.is_eq(i, s) == False{} : Bool}, +ec: {Nat.is_lt(s, i) == c : Bool}) -> {Nat.is_lt(s, 1n+i) == Nat.is_lt(s, i) : Bool}:
+  match c:
+    case True{}:
+      Equal.trans(Bool, Nat.is_lt(s, 1n+i), True{}, Nat.is_lt(s, i), Arr.V.Lt.succ(s, i, ec), Equal.sym(Bool, Nat.is_lt(s, i), True{}, ec))
+    case False{}:
+      Equal.trans(Bool, Nat.is_lt(s, 1n+i), False{}, Nat.is_lt(s, i), H.lt.le(i, s, E.lt.of.le.ne(i, s, ec, ne)), Equal.sym(Bool, Nat.is_lt(s, i), False{}, ec))
+
+def ltsi(+s: Nat, +i: Nat, +ne: {Nat.is_eq(i, s) == False{} : Bool}) -> {Nat.is_lt(s, 1n+i) == Nat.is_lt(s, i) : Bool}:
+  ltsb(Nat.is_lt(s, i), s, i, ne, {==})
+
+# the entry at idx once symbols 0 .. i - 1 are in: s's entry if s < i
+def tg(+s: Nat, +K: Nat, +i: Nat, +V: U32) -> U32:
+  Bool.pick(U32, Bool.and(Nat.is_lt(s, i), lv9(1n+K)), V, 0)
+
+def enf.b(b: Bool, +l: List<&2, Nat>, +s: Nat, +K: Nat, +hsK: {S.nth(l, s) == 1n+K : Nat}, +i: Nat, +hlv: {lv9(S.nth(l, i)) == False{} : Bool}, +eb: {Nat.is_eq(i, s) == b : Bool}) -> {Bool.and(Nat.is_lt(s, i), lv9(1n+K)) == Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)) : Bool}:
+  match b:
+    case False{}:
+      Equal.cong(Bool, Bool, z => Bool.and(z, lv9(1n+K)), Nat.is_lt(s, i), Nat.is_lt(s, 1n+i), Equal.sym(Bool, Nat.is_lt(s, 1n+i), Nat.is_lt(s, i), ltsi(s, i, eb)))
+    case True{}:
+      +e = K.eqt(i, s, eb)
+      +lk = Equal.trans(Bool, lv9(1n+K), lv9(S.nth(l, s)), False{}, Equal.cong(Nat, Bool, z => lv9(z), 1n+K, S.nth(l, s), Equal.sym(Nat, S.nth(l, s), 1n+K, hsK)),
+        Equal.trans(Bool, lv9(S.nth(l, s)), lv9(S.nth(l, i)), False{}, Equal.cong(Nat, Bool, z => lv9(S.nth(l, z)), s, i, Equal.sym(Nat, i, s, e)), hlv))
+      Equal.trans(Bool, Bool.and(Nat.is_lt(s, i), lv9(1n+K)), False{}, Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)),
+        Equal.trans(Bool, Bool.and(Nat.is_lt(s, i), lv9(1n+K)), Bool.and(Nat.is_lt(s, i), False{}), False{}, Equal.cong(Bool, Bool, z => Bool.and(Nat.is_lt(s, i), z), lv9(1n+K), False{}, lk), andF(Nat.is_lt(s, i))),
+        Equal.sym(Bool, Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), False{}, Equal.trans(Bool, Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), Bool.and(Nat.is_lt(s, 1n+i), False{}), False{}, Equal.cong(Bool, Bool, z => Bool.and(Nat.is_lt(s, 1n+i), z), lv9(1n+K), False{}, lk), andF(Nat.is_lt(s, 1n+i)))))
+
+# a symbol the fast table skips
+def ENF(+F: Arr.D.BT, +NN: Arr.D.BT, +l: List<&2, Nat>, +s: Nat, +K: Nat, +hsK: {S.nth(l, s) == 1n+K : Nat}, +i: Nat, +v: U32, +V: U32, +idx: Nat, +hlv: {lv9(S.nth(l, i)) == False{} : Bool}, +hE: {Arr.AR.A.at(9n, F, idx) == tg(s, K, i, V) : U32}) -> {Arr.AR.A.at(9n, stF(F, NN, S.nth(l, i), v), idx) == tg(s, K, 1n+i, V) : U32}:
+  Equal.trans(U32, Arr.AR.A.at(9n, stF(F, NN, S.nth(l, i), v), idx), Arr.AR.A.at(9n, F, idx), tg(s, K, 1n+i, V),
+    Equal.cong(Arr.D.BT, U32, t => Arr.AR.A.at(9n, t, idx), stF(F, NN, S.nth(l, i), v), F, SRF(F, NN, S.nth(l, i), v, hlv)),
+    Equal.trans(U32, Arr.AR.A.at(9n, F, idx), tg(s, K, i, V), tg(s, K, 1n+i, V), hE,
+      Equal.cong(Bool, U32, c => Bool.pick(U32, c, V, 0), Bool.and(Nat.is_lt(s, i), lv9(1n+K)), Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), enf.b(Nat.is_eq(i, s), l, s, K, hsK, i, hlv, {==}))))
