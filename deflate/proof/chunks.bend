@@ -619,3 +619,49 @@ def CB(+n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +i0: Nat, +J: Nat, +hJ: {Nat.i
   %Equal.sym(Nat, Pk.q4(X), Nat.add(i0, Pk.q4(J)), q4.sh(i0, J)) : {Pk.M.byte(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), J) == Pk.M.byte_at(ds, S, _, Pk.r4(X)) : U32}
   %Equal.sym(Nat, Pk.r4(X), Pk.r4(J), r4.sh(i0, J)) : {Pk.M.byte(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), J) == Pk.M.byte_at(ds, S, Nat.add(i0, Pk.q4(J)), _) : U32}
   Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(Pk.c4(Pk.r4(J)), 3n))), 255), Arr.AR.A.at(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), Pk.q4(J)), Arr.AR.A.at(ds, S, Nat.add(i0, Pk.q4(J))), w)
+
+# U32 arithmetic as Nat arithmetic
+# --------------------------------
+
+# the bound on U32s as the bound on their words, generic in P (with 2^32
+# in place of P the checker would build it)
+def um.h(+x: Word(32n), +y: Word(32n), +P: Nat, h: {Nat.is_lt(Nat.mul(U32.to_nat(U32{x}), U32.to_nat(U32{y})), P) == True{} : Bool}) -> {Nat.is_lt(Nat.mul(Word.to_nat(32n, x), Word.to_nat(32n, y)), P) == True{} : Bool}:
+  h
+
+def um(+a: U32, +b: U32, h: {Nat.is_lt(Nat.mul(U32.to_nat(a), U32.to_nat(b)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.mul(a, b)) == Nat.mul(U32.to_nat(a), U32.to_nat(b)) : Nat}:
+  match a b:
+    case U32{+x} U32{+y}:
+      Arr.V.Mul.fits(32n, x, y, um.h(x, y, Arr.C4.Nat.up(32n, 1n), h))
+
+def ult(+a: U32, +b: U32) -> {U32.is_lt(a, b) == Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_lt(c), U32.cmp(a, b), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)))
+
+def upick(c: Bool, +a: U32, +b: U32) -> {U32.to_nat(D.pick(c, a, b)) == Bool.pick(Nat, c, U32.to_nat(a), U32.to_nat(b)) : Nat}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def uw(a: U32) -> Word(32n):
+  match a:
+    case U32{x}:
+      x
+
+def val.lt.g(+k: Nat, +a: U32, h: {Nat.is_lt(Word.to_nat(32n, uw(a)), k) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), k) == True{} : Bool}:
+  match a:
+    case U32{+x}:
+      h
+
+def val.lt(+a: U32) -> {Nat.is_lt(U32.to_nat(a), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  val.lt.g(Arr.C4.Nat.up(32n, 1n), a, Arr.V.Val.lt(32n, uw(a)))
+
+def le.lt(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(b, a) == False{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  Arr.BP.le.lt.trans(a, b, c, h1, h2)
+
+def add_sub(+B: Nat, +V: Nat, h: {Nat.is_lt(V, B) == False{} : Bool}) -> {Nat.add(B, Nat.sub(V, B)) == V : Nat}:
+  DM.add_sub(B, V, h)
+
+# a sum below a bound whose terms are a, b
+def lt.addl(+a: Nat, +b: Nat, +c: Nat, h: {Nat.is_lt(Nat.add(a, b), c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  Arr.V.Lt.mono(a, b, c, h)
