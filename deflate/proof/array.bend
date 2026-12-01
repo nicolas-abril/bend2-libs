@@ -373,6 +373,177 @@ def V.Dbl.add(b: Nat) -> {Nat.double(b) == Nat.add(b, b) : Nat}:
       -A = Nat.add(c, c)
       C4.Eq.t(2n+C, 2n+A, 1n+B, Equal.cong(Nat, Nat, z => 2n+z, C, A, V.Dbl.add(c)), Equal.cong(Nat, Nat, z => 1n+z, 1n+A, B, Equal.sym(Nat, B, 1n+A, C4.Nat.add_succ(c, c))))
 
+# x 2^n y = 2^n (x y)
+def V.Up.mul(+n: Nat, x: Nat, +y: Nat) -> {Nat.mul(x, C4.Nat.up(n, y)) == C4.Nat.up(n, Nat.mul(x, y)) : Nat}:
+  match x:
+    case 0n:
+      Equal.sym(Nat, C4.Nat.up(n, 0n), 0n, V.Up.zero(n))
+    case 1n+(+z):
+      +B = Nat.mul(z, y)
+      -D = C4.Nat.up(n, Nat.add(y, B))
+      -C = C4.Nat.up(n, B)
+      -A = C4.Nat.up(n, y)
+      -F = Nat.mul(z, A)
+      -E = Nat.add(A, C)
+      C4.Eq.t(Nat.add(A, F), E, D, Equal.cong(Nat, Nat, u => Nat.add(A, u), F, C, V.Up.mul(n, z, y)), Equal.sym(Nat, D, E, V.Up.add(n, y, B)))
+
+# x (y + z) = x y + x z
+def V.Mul.add.r(x: Nat, +y: Nat, +z: Nat) -> {Nat.mul(x, Nat.add(y, z)) == Nat.add(Nat.mul(x, y), Nat.mul(x, z)) : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+w):
+      +C = Nat.mul(w, y)
+      +B = Nat.mul(w, z)
+      -E = Nat.add(C, B)
+      -A = Nat.add(y, z)
+      -D = Nat.mul(w, A)
+      C4.Eq.t(Nat.add(A, D), Nat.add(A, E), Nat.add(Nat.add(y, C), Nat.add(z, B)), Equal.cong(Nat, Nat, u => Nat.add(A, u), D, E, V.Mul.add.r(w, y, z)), C4.Nat.add_swap(y, z, C, B))
+
+# 2x b = x 2b
+def V.Mul.dbl(x: Nat, +b: Nat) -> {Nat.mul(Nat.double(x), b) == Nat.mul(x, Nat.double(b)) : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+z):
+      -B = Nat.add(b, b)
+      -A = Nat.double(b)
+      -F = Nat.mul(z, A)
+      -C = Nat.add(A, F)
+      +M = Nat.mul(Nat.double(z), b)
+      -E = Nat.add(B, M)
+      -D = Nat.add(b, Nat.add(b, M))
+      C4.Eq.t(D, E, C, Equal.sym(Nat, E, D, C4.Nat.add_assoc(b, b, M)), C4.Eq.t(E, Nat.add(A, M), C, Equal.cong(Nat, Nat, u => Nat.add(u, M), B, A, Equal.sym(Nat, A, B, V.Dbl.add(b))), Equal.cong(Nat, Nat, u => Nat.add(A, u), M, F, V.Mul.dbl(z, b))))
+
+# x + 2S, plus 2Y, is x + 2(S + Y)
+def V.Bit.up.add(S: Nat, +c: Bool, +Y: Nat) -> {Nat.add(V.Bit.up(c, S), Nat.double(Y)) == V.Bit.up(c, Nat.add(S, Y)) : Nat}:
+  match S:
+    case 0n:
+      match c:
+        case False{}:
+          Equal.sym(Nat, V.Bit.up(False{}, Y), Nat.double(Y), V.Bit.up.f(Y))
+        case True{}:
+          Equal.sym(Nat, V.Bit.up(True{}, Y), 1n+Nat.double(Y), V.Bit.up.t(Y))
+    case 1n+(+x):
+      Equal.cong(Nat, Nat, u => 2n+u, Nat.add(V.Bit.up(c, x), Nat.double(Y)), V.Bit.up(c, Nat.add(x, Y)), V.Bit.up.add(x, c, Y))
+
+# the bit Word.shl.put pushes out of the top, and Word.shl's
+def V.Out(n: Nat, c: Bool, w: Word(n)) -> Bool:
+  match n w:
+    case 0n WNil{}:
+      c
+    case 1n+p WCon{b, t}:
+      V.Out(p, b, t)
+
+def V.Top(n: Nat, w: Word(n)) -> Bool:
+  match n w:
+    case 0n WNil{}:
+      False{}
+    case 1n+p WCon{x, t}:
+      V.Out(p, x, t)
+
+def V.Put.val(+n: Nat, w: Word(n), +c: Bool) -> {Nat.add(Word.to_nat(n, Word.shl.put(n, c, w)), C4.Nat.up(n, C4.Bit(V.Out(n, c, w)))) == V.Bit.up(c, Word.to_nat(n, w)) : Nat}:
+  match n w:
+    case 0n WNil{}:
+      match c:
+        case False{}:
+          {==}
+        case True{}:
+          {==}
+    case 1n+(+q) WCon{+b, +t}:
+      -C = V.Bit.up(b, Word.to_nat(q, t))
+      -A = Word.to_nat(1n+q, WCon{b, t})
+      -E = V.Bit.up(c, A)
+      +P = Word.shl.put(q, b, t)
+      +B = Word.to_nat(q, P)
+      +U = C4.Nat.up(q, C4.Bit(V.Out(q, b, t)))
+      -F = Nat.double(U)
+      -D = Nat.add(B, U)
+      -G = V.Bit.up(c, D)
+      %(V.Bit.word(c, q, P)) : {Nat.add(_, F) == E : Nat}
+      C4.Eq.t(Nat.add(V.Bit.up(c, B), F), G, E, V.Bit.up.add(B, c, U), C4.Eq.t(G, V.Bit.up(c, C), E, Equal.cong(Nat, Nat, u => V.Bit.up(c, u), D, C, V.Put.val(q, t, b)), Equal.cong(Nat, Nat, u => V.Bit.up(c, u), C, A, V.Bit.word(b, q, t))))
+
+# Word.shl doubles a word, less 2^n when its top bit falls out
+def V.Shl.val(+n: Nat, w: Word(n)) -> {Nat.add(Word.to_nat(n, Word.shl(n, w)), C4.Nat.up(n, C4.Bit(V.Top(n, w)))) == Nat.double(Word.to_nat(n, w)) : Nat}:
+  match n w:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+p) WCon{+x, +t}:
+      -B = V.Bit.up(x, Word.to_nat(p, t))
+      -A = Word.to_nat(1n+p, WCon{x, t})
+      -F = Nat.double(A)
+      +P = Word.to_nat(p, Word.shl.put(p, x, t))
+      +U = C4.Nat.up(p, C4.Bit(V.Out(p, x, t)))
+      -E = Nat.add(P, U)
+      -D = Nat.add(Nat.double(P), Nat.double(U))
+      -C = Nat.double(E)
+      C4.Eq.t(D, C, F, Equal.sym(Nat, C, D, C4.Nat.double_add(P, U)), C4.Eq.t(C, Nat.double(B), F, Equal.cong(Nat, Nat, u => Nat.double(u), E, B, V.Put.val(p, t, x)), Equal.cong(Nat, Nat, u => Nat.double(u), B, A, V.Bit.word(x, p, t))))
+
+def V.Val.zero(n: Nat) -> {Word.to_nat(n, Word.zero(n)) == 0n : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, u => Nat.double(u), Word.to_nat(p, Word.zero(p)), 0n, V.Val.zero(p))
+
+# one bit of the shift-add: a Vs + 2^n (a t) is 2a b, Vs + 2^n t being 2b
+def V.Mul.step(+n: Nat, +a: Nat, +b: Nat, +Vs: Nat, +t: Nat, hs: {Nat.add(Vs, C4.Nat.up(n, t)) == Nat.double(b) : Nat}) -> {Nat.add(Nat.mul(a, Vs), C4.Nat.up(n, Nat.mul(a, t))) == Nat.mul(Nat.double(a), b) : Nat}:
+  -H = Nat.double(b)
+  -J = Nat.mul(a, H)
+  -F = Nat.mul(a, Vs)
+  -D = C4.Nat.up(n, Nat.mul(a, t))
+  -C = Nat.mul(Nat.double(a), b)
+  +A = C4.Nat.up(n, t)
+  -I = Nat.add(Vs, A)
+  -G = Nat.mul(a, A)
+  -E = Nat.mul(a, I)
+  -B = Nat.add(F, G)
+  C4.Eq.t(Nat.add(F, D), B, C, Equal.cong(Nat, Nat, u => Nat.add(F, u), D, G, Equal.sym(Nat, G, D, V.Up.mul(n, a, t))), C4.Eq.t(B, E, C, Equal.sym(Nat, E, B, V.Mul.add.r(a, Vs, A)), C4.Eq.t(E, J, C, Equal.cong(Nat, Nat, u => Nat.mul(a, u), I, H, hs), Equal.sym(Nat, C, J, V.Mul.dbl(a, b)))))
+
+# MUL MOD 2^n: Base's shift-add of a's bits (m of them) into acc is
+# acc + a b, less some multiple of 2^n (K of them)
+def V.Mul.inv(+n: Nat, +m: Nat, +a: Word(m), +b: Word(n), +acc: Word(n)) -> Data:
+  Sigma<&2, &2, Nat, K => {Nat.add(Word.to_nat(n, Word.mul.go(n, m, a, b, acc)), C4.Nat.up(n, K)) == Nat.add(Word.to_nat(n, acc), Nat.mul(Word.to_nat(m, a), Word.to_nat(n, b))) : Nat}>
+
+# a 0 bit: b doubles
+def V.Mul.go.f(+n: Nat, +mp: Nat, +at: Word(mp), +b: Word(n), +acc: Word(n), r: V.Mul.inv(n, mp, at, Word.shl(n, b), acc)) -> V.Mul.inv(n, 1n+mp, WCon{False{}, at}, b, acc):
+  match r:
+    case (+K1, ih):
+      +N = Word.shl(n, b)
+      +L = Word.to_nat(n, b)
+      +K = C4.Bit(V.Top(n, b))
+      -C = C4.Nat.up(n, K1)
+      +Va = Word.to_nat(mp, at)
+      -B = Nat.mul(Nat.double(Va), L)
+      +At = Nat.mul(Va, K)
+      +M = Nat.add(K1, At)
+      -I = C4.Nat.up(n, M)
+      -A = C4.Nat.up(n, At)
+      -S = Nat.add(C, A)
+      +G = Word.to_nat(n, Word.mul.go(n, mp, at, N, acc))
+      -R = Nat.add(G, C)
+      -F = Nat.add(R, A)
+      -E = Nat.add(G, S)
+      +Vs = Word.to_nat(n, N)
+      -D = Nat.mul(Va, Vs)
+      -O = Nat.add(D, A)
+      +Vc = Word.to_nat(n, acc)
+      -J = Nat.add(Vc, D)
+      -Q = Nat.add(J, A)
+      -H = Nat.add(Vc, B)
+      st = V.Mul.step(n, Va, L, Vs, K, V.Shl.val(n, b))
+      (M, C4.Eq.t(Nat.add(G, I), E, H, Equal.cong(Nat, Nat, u => Nat.add(G, u), I, S, V.Up.add(n, K1, At)), C4.Eq.t(E, F, H, Equal.sym(Nat, F, E, C4.Nat.add_assoc(G, C, A)), C4.Eq.t(F, Q, H, Equal.cong(Nat, Nat, u => Nat.add(u, A), R, J, ih), C4.Eq.t(Q, Nat.add(Vc, O), H, C4.Nat.add_assoc(Vc, D, A), Equal.cong(Nat, Nat, u => Nat.add(Vc, u), O, B, st))))))
+
+# a b below 2^n is Word.mul's value
+def V.Mul.fits.k(+n: Nat, +a: Word(n), +b: Word(n), h: {Nat.is_lt(Nat.mul(Word.to_nat(n, a), Word.to_nat(n, b)), C4.Nat.up(n, 1n)) == True{} : Bool}, r: V.Mul.inv(n, n, a, b, Word.zero(n))) -> {Word.to_nat(n, Word.mul(n, a, b)) == Nat.mul(Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}:
+  match r:
+    case (+K, e):
+      -B = Word.to_nat(n, Word.zero(n))
+      +A = Word.to_nat(n, Word.mul(n, a, b))
+      +AB = Nat.mul(Word.to_nat(n, a), Word.to_nat(n, b))
+      z = Equal.cong(Nat, Nat, u => Nat.add(u, AB), B, 0n, V.Val.zero(n))
+      V.Fits(n, A, AB, K, C4.Eq.t(Nat.add(A, C4.Nat.up(n, K)), Nat.add(B, AB), AB, e, z), h)
+
 def V.Lt.succ(x: Nat, k: Nat, h: {Nat.is_lt(x, k) == True{} : Bool}) -> {Nat.is_lt(x, 1n+k) == True{} : Bool}:
   match x k:
     case 0n 0n:
@@ -1059,6 +1230,60 @@ def V.Add.fits(+n: Nat, +a: Word(n), +b: Word(n), h: {Nat.is_lt(Nat.add(Word.to_
   +k = C4.Word.carry(n, a, b, False{})
   v = C4.Eq.t(Nat.add(S, C4.Nat.up(n, C4.Bit(k))), Nat.add(T, 0n), T, C4.Word.adc.val(n, a, b, False{}), C4.Nat.add_zero(T))
   V.Fits(n, S, T, C4.Bit(k), v, h)
+
+# a 1 bit: b joins acc (its carry, a multiple of 2^n), then doubles
+def V.Mul.go.t(+n: Nat, +mp: Nat, +at: Word(mp), +b: Word(n), +acc: Word(n), r: V.Mul.inv(n, mp, at, Word.shl(n, b), Word.add(n, acc, b))) -> V.Mul.inv(n, 1n+mp, WCon{True{}, at}, b, acc):
+  match r:
+    case (+K1, ih):
+      +Ab = Word.shl(n, b)
+      +Y = C4.Bit(V.Top(n, b))
+      +W = Word.add(n, acc, b)
+      -E = C4.Nat.up(n, K1)
+      +Va = Word.to_nat(mp, at)
+      +At = Nat.mul(Va, Y)
+      +Q = C4.Nat.up(n, At)
+      +B = Word.to_nat(n, b)
+      -J = Nat.mul(Nat.double(Va), B)
+      +G = Word.to_nat(n, Word.mul.go(n, mp, at, Ab, W))
+      -Ag = Nat.add(G, E)
+      +Vs = Word.to_nat(n, Ab)
+      +K = Nat.mul(Va, Vs)
+      -D = Nat.add(K, Q)
+      +Vc = Word.to_nat(n, acc)
+      +F = Nat.add(Vc, B)
+      -Ae = Nat.add(F, D)
+      -A = Nat.add(Vc, Nat.add(B, J))
+      +Va2 = Word.to_nat(n, W)
+      -S = Nat.add(Va2, K)
+      +C = C4.Bit(C4.Word.carry(n, acc, b, False{}))
+      +R = C4.Nat.up(n, C)
+      -I = Nat.add(Va2, R)
+      -Ac = Nat.add(I, D)
+      +H = Nat.add(C, At)
+      +Aa = Nat.add(K1, H)
+      -Z = C4.Nat.up(n, H)
+      -V = C4.Nat.up(n, Aa)
+      -M = Nat.add(E, Z)
+      -Af = Nat.add(G, M)
+      st = V.Mul.step(n, Va, B, Vs, Y, V.Shl.val(n, b))
+      ad = C4.Eq.t(I, Nat.add(F, 0n), F, C4.Word.adc.val(n, acc, b, False{}), C4.Nat.add_zero(F))
+      +L = Nat.add(R, Q)
+      -Ad = Nat.add(S, L)
+      -O = Nat.add(Ag, L)
+      -N = Nat.add(G, Nat.add(E, L))
+      (Aa, C4.Eq.t(Nat.add(G, V), Af, A, Equal.cong(Nat, Nat, u => Nat.add(G, u), V, M, V.Up.add(n, K1, H)), C4.Eq.t(Af, N, A, Equal.cong(Nat, Nat, u => Nat.add(G, Nat.add(E, u)), Z, L, V.Up.add(n, C, At)), C4.Eq.t(N, O, A, Equal.sym(Nat, O, N, C4.Nat.add_assoc(G, E, L)), C4.Eq.t(O, Ad, A, Equal.cong(Nat, Nat, u => Nat.add(u, L), Ag, S, ih), C4.Eq.t(Ad, Ac, A, C4.Nat.add_swap(Va2, K, R, Q), C4.Eq.t(Ac, Ae, A, Equal.cong(Nat, Nat, u => Nat.add(u, D), I, F, ad), C4.Eq.t(Ae, Nat.add(F, J), A, Equal.cong(Nat, Nat, u => Nat.add(F, u), D, J, st), C4.Nat.add_assoc(Vc, B, J)))))))))
+
+def V.Mul.go.val(+n: Nat, m: Nat, a: Word(m), +b: Word(n), +acc: Word(n)) -> V.Mul.inv(n, m, a, b, acc):
+  match m a:
+    case 0n WNil{}:
+      (0n, Equal.cong(Nat, Nat, u => Nat.add(Word.to_nat(n, acc), u), C4.Nat.up(n, 0n), 0n, V.Up.zero(n)))
+    case 1n+(+mp) WCon{False{}, +at}:
+      V.Mul.go.f(n, mp, at, b, acc, V.Mul.go.val(n, mp, at, Word.shl(n, b), acc))
+    case 1n+(+mp) WCon{True{}, +at}:
+      V.Mul.go.t(n, mp, at, b, acc, V.Mul.go.val(n, mp, at, Word.shl(n, b), Word.add(n, acc, b)))
+
+def V.Mul.fits(+n: Nat, +a: Word(n), +b: Word(n), h: {Nat.is_lt(Nat.mul(Word.to_nat(n, a), Word.to_nat(n, b)), C4.Nat.up(n, 1n)) == True{} : Bool}) -> {Word.to_nat(n, Word.mul(n, a, b)) == Nat.mul(Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}:
+  V.Mul.fits.k(n, a, b, h, V.Mul.go.val(n, n, a, b, Word.zero(n)))
 
 def BP.U.add(+a: U32, +b: U32, h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.add(a, b)) == Nat.add(U32.to_nat(a), U32.to_nat(b)) : Nat}:
   match a b:

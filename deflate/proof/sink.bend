@@ -341,3 +341,81 @@ def pre.step(+d: Nat, +t: Arr.D.BT, +k: Nat, +h: {Arr.AR.perf(d, t) == True{} : 
             Equal.trans(Arr.D.BT, Arr.BTN{L, Arr.AR.A.put(e, R, j, v)}, Arr.BTN{L, Arr.AR.A.put(e, R, j, Arr.AR.A.at(e, r, j))}, Arr.BTN{pre(e, l, 1n+k), pre(e, r, Nat.sub(1n+k, P))}, e2,
               Equal.trans(Arr.D.BT, Arr.BTN{L, Arr.AR.A.put(e, R, j, Arr.AR.A.at(e, r, j))}, Arr.BTN{L, pre(e, r, 1n+j)}, Arr.BTN{pre(e, l, 1n+k), pre(e, r, Nat.sub(1n+k, P))}, e3,
                 Equal.trans(Arr.D.BT, Arr.BTN{L, pre(e, r, 1n+j)}, Arr.BTN{pre(e, l, 1n+k), pre(e, r, 1n+j)}, Arr.BTN{pre(e, l, 1n+k), pre(e, r, Nat.sub(1n+k, P))}, e4, e5))))
+
+def pre.perf(+d: Nat, +t: Arr.D.BT, +k: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}) -> {Arr.AR.perf(d, pre(d, t, k)) == True{} : Bool}:
+  match d t:
+    case 0n Arr.BTL{+x}:
+      {==}
+    case 0n Arr.BTN{+l, +r}:
+      Arr.C1.Bool.clash.ft({Arr.AR.perf(0n, pre(0n, Arr.BTN{l, r}, k)) == True{} : Bool}, h)
+    case 1n+(+e) Arr.BTL{+x}:
+      Arr.C1.Bool.clash.ft({Arr.AR.perf(1n+e, pre(1n+e, Arr.BTL{x}, k)) == True{} : Bool}, h)
+    case 1n+(+e) Arr.BTN{+l, +r}:
+      +hl = Arr.BP.and.l(Arr.AR.perf(e, l), Arr.AR.perf(e, r), h)
+      +hr = Arr.BP.and.r(Arr.AR.perf(e, l), Arr.AR.perf(e, r), h)
+      Arr.BP.and.mk(Arr.AR.perf(e, pre(e, l, k)), Arr.AR.perf(e, pre(e, r, Nat.sub(k, Arr.AR.P2(e)))), pre.perf(e, l, k, hl), pre.perf(e, r, Nat.sub(k, Arr.AR.P2(e)), hr))
+
+# k below 2^k, for a symbolic k (instantiate at 32 to bound U32 counters)
+def self.up(+k: Nat) -> {Nat.is_lt(k, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      Lk.lt.s.dbl(1n+j, Arr.AR.P2(j), self.up(j), Arr.AR.p2.pos(j))
+
+def p2.up(+d: Nat, +k: Nat, +h: {Nat.is_lt(d, k) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(d), Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  Arr.AR.p2.lt(d, k, h)
+
+# p + 1 one more, for p below 2^32 - 1
+def succ.gen(+p: U32, +n: Nat, +hP: {U32.to_nat(p) == n : Nat}, +h: {Nat.is_lt(1n+n, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((p + 1 : U32)) == 1n+n : Nat}:
+  +e0 = Equal.cong(Nat, Nat, z => Nat.add(U32.to_nat(p), z), U32.to_nat(1), 1n, Lk.one())
+  +e1 = Equal.trans(Nat, Nat.add(U32.to_nat(p), U32.to_nat(1)), Nat.add(U32.to_nat(p), 1n), 1n+n, e0,
+    Equal.trans(Nat, Nat.add(U32.to_nat(p), 1n), 1n+U32.to_nat(p), 1n+n, Arr.BP.add.one(U32.to_nat(p)), Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(p), n, hP)))
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(p), U32.to_nat(1)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+n, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(p), U32.to_nat(1)), 1n+n, e1), h)
+  Equal.trans(Nat, U32.to_nat((p + 1 : U32)), Nat.add(U32.to_nat(p), U32.to_nat(1)), 1n+n, Arr.BP.U.add(p, 1, hs), e1)
+
+# k < P < U: 1 + k < U
+def lt.st(+k: Nat, +P: Nat, +U: Nat, h1: {Nat.is_lt(k, P) == True{} : Bool}, h2: {Nat.is_lt(P, U) == True{} : Bool}) -> {Nat.is_lt(1n+k, U) == True{} : Bool}:
+  lt.le(1n+k, 1n+P, U, h1, h2)
+
+def lt.addk(+m: Nat, +k: Nat) -> {Nat.is_lt(k, 1n+Nat.add(m, k)) == True{} : Bool}:
+  match m:
+    case 0n:
+      Lk.lt.self(k)
+    case 1n+q:
+      Arr.V.Lt.succ(k, 1n+Nat.add(q, k), lt.addk(q, k))
+
+# the copy loop: after k words, the new array is the old one's first k
+# leaves over zeros, then zeros
+def GL(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +T: Arr.D.BT, +hT: {Arr.AR.perf(d, T) == True{} : Bool}, n: Nat, +k: Nat, +i: U32, +hi: {U32.to_nat(i) == k : Nat}, +hn: {Nat.add(n, k) == Arr.AR.P2(d) : Nat}) -> {Words.gr_loop(n, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, k), Pk.Zt(d)})}, i) == Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)})} : Words.Gr}:
+  match n:
+    case 0n:
+      +hk = Equal.trans(Bool, Nat.is_lt(k, Arr.AR.P2(d)), Nat.is_lt(k, k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(k, z), Arr.AR.P2(d), k, Equal.sym(Nat, k, Arr.AR.P2(d), hn)), Pk.lt.irrefl(k))
+      Equal.cong(Arr.D.BT, Words.Gr, z => Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{z, Pk.Zt(d)})}, pre(d, T, k), T, pre.full(d, T, k, hT, hk))
+    case 1n+(+m):
+      +P = Arr.AR.P2(d)
+      +hk = Equal.trans(Bool, Nat.is_lt(k, P), Nat.is_lt(k, 1n+Nat.add(m, k)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(k, z), P, 1n+Nat.add(m, k), Equal.sym(Nat, 1n+Nat.add(m, k), P, hn)), lt.addk(m, k))
+      +hd = Pk.lt.pred(d, 32n, hd1)
+      +hiP = Equal.trans(Bool, Nat.is_lt(U32.to_nat(i), P), Nat.is_lt(k, P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, P), U32.to_nat(i), k, hi), hk)
+      +hiP1 = Lk.lt.s.dbl(U32.to_nat(i), P, Arr.V.Lt.succ(U32.to_nat(i), P, hiP), Arr.AR.p2.pos(d))
+      +D1 : Arr.D.BT = Arr.BTN{pre(d, T, k), Pk.Zt(d)}
+      +pD1 = Arr.BP.and.mk(Arr.AR.perf(d, pre(d, T, k)), Arr.AR.perf(d, Pk.Zt(d)), pre.perf(d, T, k, hT), Pk.Zt.perf(d))
+      +v = Arr.AR.A.at(d, T, U32.to_nat(i))
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(T), T, {==}, hT, hd, i, hiP)
+      +st = Arr.AR.set.ok(1n+d, Arr.AR.toArr(D1), D1, {==}, pD1, hd1, i, v, hiP1)
+      +e1 = Equal.cong(Array<U32> & U32, Words.Gr, r => Words.gr_put(r, Arr.AR.toArr(D1), i), Array.get(U32, Arr.AR.toArr(T), i), (Arr.AR.toArr(T), v), g)
+      +e2 = Equal.cong(Array<U32>, Words.Gr, a => Words.Gr{Arr.AR.toArr(T), a}, Array.set(U32, Arr.AR.toArr(D1), i, v), Arr.AR.toArr(Arr.AR.A.put(1n+d, D1, U32.to_nat(i), v)), st)
+      +e3a = Equal.cong(Nat, Arr.D.BT, z => Arr.AR.A.put(1n+d, D1, z, Arr.AR.A.at(d, T, z)), U32.to_nat(i), k, hi)
+      +w = Arr.AR.A.at(d, T, k)
+      +e3b = Equal.cong(Bool, Arr.D.BT, c => Bool.pick(Arr.D.BT, c, Arr.BTN{Arr.AR.A.put(d, pre(d, T, k), k, w), Pk.Zt(d)}, Arr.BTN{pre(d, T, k), Arr.AR.A.put(d, Pk.Zt(d), Nat.sub(k, P), w)}), Nat.is_lt(k, P), True{}, hk)
+      +e3c = Equal.cong(Arr.D.BT, Arr.D.BT, z => Arr.BTN{z, Pk.Zt(d)}, Arr.AR.A.put(d, pre(d, T, k), k, w), pre(d, T, 1n+k), pre.step(d, T, k, hT, hk, Nat.is_lt(k, Arr.AR.H(d)), {==}))
+      +e3 = Equal.trans(Arr.D.BT, Arr.AR.A.put(1n+d, D1, U32.to_nat(i), v), Arr.AR.A.put(1n+d, D1, k, w), Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)}, e3a,
+        Equal.trans(Arr.D.BT, Arr.AR.A.put(1n+d, D1, k, w), Arr.BTN{Arr.AR.A.put(d, pre(d, T, k), k, w), Pk.Zt(d)}, Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)}, e3b, e3c))
+      +e4 = Equal.cong(Arr.D.BT, Words.Gr, z => Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(z)}, Arr.AR.A.put(1n+d, D1, U32.to_nat(i), v), Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)}, e3)
+      +es = Equal.trans(Words.Gr, Words.gr_put(Array.get(U32, Arr.AR.toArr(T), i), Arr.AR.toArr(D1), i), Words.Gr{Arr.AR.toArr(T), Array.set(U32, Arr.AR.toArr(D1), i, v)}, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, e1,
+        Equal.trans(Words.Gr, Words.Gr{Arr.AR.toArr(T), Array.set(U32, Arr.AR.toArr(D1), i, v)}, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.AR.A.put(1n+d, D1, U32.to_nat(i), v))}, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, e2, e4))
+      +bd = lt.st(k, P, Arr.C4.Nat.up(32n, 1n), hk, p2.up(d, 32n, hd))
+      +hn2 = Equal.trans(Nat, Nat.add(m, 1n+k), 1n+Nat.add(m, k), P, Arr.C4.Nat.add_succ(m, k), hn)
+      +ih = GL(d, hd1, T, hT, m, 1n+k, (i + 1 : U32), succ.gen(i, k, hi, bd), hn2)
+      Equal.trans(Words.Gr, Words.gr_loop(m, Words.gr_put(Array.get(U32, Arr.AR.toArr(T), i), Arr.AR.toArr(D1), i), (i + 1 : U32)), Words.gr_loop(m, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, (i + 1 : U32)), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)})},
+        Equal.cong(Words.Gr, Words.Gr, s => Words.gr_loop(m, s, (i + 1 : U32)), Words.gr_put(Array.get(U32, Arr.AR.toArr(T), i), Arr.AR.toArr(D1), i), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, es), ih)
