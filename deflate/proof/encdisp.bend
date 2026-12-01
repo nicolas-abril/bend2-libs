@@ -192,3 +192,56 @@ def HL.live(+F: Arr.D.BT, +n: U32, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limi
   +h0 = HF.cov.at(HF.rl(k, F, 0), l, S0, HF.HL.covers(F, n, limit, hl1), hne)
   +h2 = Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_eq(S.nth(l, S0), 0n), False{}, h0)
   Arr.BP.and.mk(Nat.is_lt(S0, S.lenl(l)), Bool.not(Nat.is_eq(S.nth(l, S0), 0n)), h1, h2)
+
+# Run-length tokens
+# -----------------
+
+def pickF(c: Bool, +x: U32, +y: U32, +h: {c == False{} : Bool}) -> {D.pick(c, x, y) == y : U32}:
+  match c:
+    case True{}:
+      Arr.C1.Bool.clash.ft({D.pick(True{}, x, y) == y : U32}, Equal.sym(Bool, True{}, False{}, h))
+    case False{}:
+      {==}
+
+def une(+s: U32, +K: U32, +h: {Nat.is_lt(U32.to_nat(s), U32.to_nat(K)) == True{} : Bool}) -> {U32.is_eq(s, K) == False{} : Bool}:
+  Equal.trans(Bool, U32.is_eq(s, K), Nat.is_eq(U32.to_nat(s), U32.to_nat(K)), False{}, Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), U32.cmp(s, K), Nat.cmp(U32.to_nat(s), U32.to_nat(K)), HF.ucmp(s, K)), Lk.lt.ne(U32.to_nat(s), U32.to_nat(K), h))
+
+# what rtok asks of a token besides liveness, and its symbol below 19
+def r4(+s: U32, +e: U32, +eb: U32) -> Bool:
+  Bool.and(U32.is_eq(eb, E.rbU(s)), Bool.and(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n))))
+
+def r4.lit(+s: U32, +h: {Nat.is_lt(U32.to_nat(s), 16n) == True{} : Bool}) -> {r4(s, 0, 0) == True{} : Bool}:
+  +S0 = U32.to_nat(s)
+  +h17 = lt.ll(S0, 15n, 17n, h, {==})
+  +h18 = lt.ll(S0, 16n, 18n, h17, {==})
+  +h19 = lt.ll(S0, 17n, 19n, h18, {==})
+  +rz = Equal.trans(U32, E.rbU(s), D.pick(U32.is_eq(s, 17), 3, D.pick(U32.is_eq(s, 18), 7, 0)), 0, pickF(U32.is_eq(s, 16), 2, D.pick(U32.is_eq(s, 17), 3, D.pick(U32.is_eq(s, 18), 7, 0)), une(s, 16, h)),
+    Equal.trans(U32, D.pick(U32.is_eq(s, 17), 3, D.pick(U32.is_eq(s, 18), 7, 0)), D.pick(U32.is_eq(s, 18), 7, 0), 0, pickF(U32.is_eq(s, 17), 3, D.pick(U32.is_eq(s, 18), 7, 0), une(s, 17, h17)), pickF(U32.is_eq(s, 18), 7, 0, une(s, 18, h18))))
+  +r0 = Equal.trans(Bool, U32.is_eq(0, E.rbU(s)), U32.is_eq(0, 0), True{}, Equal.cong(U32, Bool, z => U32.is_eq(0, z), E.rbU(s), 0, rz), {==})
+  Arr.BP.and.mk(U32.is_eq(0, E.rbU(s)), Bool.and(U32.is_lt(0, U32.shln(1, U32.to_nat(0))), Bool.and(U32.is_lt(0, 8), Nat.is_lt(S0, 19n))), r0, Arr.BP.and.mk(U32.is_lt(0, U32.shln(1, U32.to_nat(0))), Bool.and(U32.is_lt(0, 8), Nat.is_lt(S0, 19n)), {==}, Arr.BP.and.mk(U32.is_lt(0, 8), Nat.is_lt(S0, 19n), {==}, h19)))
+
+def WR(c1: Bool, c2: Bool, c3: Bool, +s: U32, +e: U32, +eb: U32, +e1: {U32.is_lt(s, 16) == c1 : Bool}, +e2: {U32.is_eq(s, 16) == c2 : Bool}, +e3: {U32.is_eq(s, 17) == c3 : Bool}, +h: {Bool.pick(Bool, c1, Bool.and(U32.is_eq(e, 0), U32.is_eq(eb, 0)), Bool.pick(Bool, c2, Bool.and(U32.is_eq(eb, 2), U32.is_lt(e, 4)), Bool.pick(Bool, c3, Bool.and(U32.is_eq(eb, 3), U32.is_lt(e, 8)), Bool.and(U32.is_eq(s, 18), Bool.and(U32.is_eq(eb, 7), U32.is_lt(e, 128)))))) == True{} : Bool}) -> {r4(s, e, eb) == True{} : Bool}:
+  match c1 c2 c3:
+    case True{} c2 c3:
+      %Equal.sym(U32, e, 0, H.ueq(e, 0, Arr.BP.and.l(U32.is_eq(e, 0), U32.is_eq(eb, 0), h))) : {r4(s, _, eb) == True{} : Bool}
+      %Equal.sym(U32, eb, 0, H.ueq(eb, 0, Arr.BP.and.r(U32.is_eq(e, 0), U32.is_eq(eb, 0), h))) : {r4(s, 0, _) == True{} : Bool}
+      r4.lit(s, H.lt.t(s, 16, e1))
+    case False{} True{} c3:
+      +he = Arr.BP.and.r(U32.is_eq(eb, 2), U32.is_lt(e, 4), h)
+      %Equal.sym(U32, s, 16, H.ueq(s, 16, e2)) : {r4(_, e, eb) == True{} : Bool}
+      %Equal.sym(U32, eb, 2, H.ueq(eb, 2, Arr.BP.and.l(U32.is_eq(eb, 2), U32.is_lt(e, 4), h))) : {r4(16, e, _) == True{} : Bool}
+      Arr.BP.and.mk(True{}, Bool.and(U32.is_lt(e, 4), True{}), {==}, Arr.BP.and.mk(U32.is_lt(e, 4), True{}, he, {==}))
+    case False{} False{} True{}:
+      +he = Arr.BP.and.r(U32.is_eq(eb, 3), U32.is_lt(e, 8), h)
+      %Equal.sym(U32, s, 17, H.ueq(s, 17, e3)) : {r4(_, e, eb) == True{} : Bool}
+      %Equal.sym(U32, eb, 3, H.ueq(eb, 3, Arr.BP.and.l(U32.is_eq(eb, 3), U32.is_lt(e, 8), h))) : {r4(17, e, _) == True{} : Bool}
+      Arr.BP.and.mk(True{}, Bool.and(U32.is_lt(e, 8), True{}), {==}, Arr.BP.and.mk(U32.is_lt(e, 8), True{}, he, {==}))
+    case False{} False{} False{}:
+      +h2 = Arr.BP.and.r(U32.is_eq(s, 18), Bool.and(U32.is_eq(eb, 7), U32.is_lt(e, 128)), h)
+      +he = Arr.BP.and.r(U32.is_eq(eb, 7), U32.is_lt(e, 128), h2)
+      %Equal.sym(U32, s, 18, H.ueq(s, 18, Arr.BP.and.l(U32.is_eq(s, 18), Bool.and(U32.is_eq(eb, 7), U32.is_lt(e, 128)), h))) : {r4(_, e, eb) == True{} : Bool}
+      %Equal.sym(U32, eb, 7, H.ueq(eb, 7, Arr.BP.and.l(U32.is_eq(eb, 7), U32.is_lt(e, 128), h2))) : {r4(18, e, _) == True{} : Bool}
+      Arr.BP.and.mk(True{}, Bool.and(U32.is_lt(e, 128), True{}), {==}, Arr.BP.and.mk(U32.is_lt(e, 128), True{}, he, {==}))
+
+def wf.r4(+s: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, h: {H.wf1(D.Tok{s, e, eb, ds, dx, db}) == True{} : Bool}) -> {r4(s, e, eb) == True{} : Bool}:
+  WR(U32.is_lt(s, 16), U32.is_eq(s, 16), U32.is_eq(s, 17), s, e, eb, {==}, {==}, {==}, h)
