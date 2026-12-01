@@ -365,4 +365,74 @@ x18 = proj(RWA("s", "x", "False{}", "False{}", "False{}"), 4, "hw")
 s18 = pos_case("11", "128n", "0", "Arr.BP.and.r(U32.is_eq(s, 18), Nat.is_lt(U32.to_nat(x), 128n), %s)" % x18)
 for k, v in [("POS16", s16), ("POS17", s17), ("POS18", s18)]:
     out[-1] = out[-1].replace(k, v)
+
+RB_ = lambda s_: "U32.to_nat(D.pick(U32.is_eq(%s, 16), 2, D.pick(U32.is_eq(%s, 17), 3, D.pick(U32.is_eq(%s, 18), 7, 0))))" % (s_, s_, s_)
+RBc = lambda c16, c17, c18: "U32.to_nat(D.pick(%s, 2, D.pick(%s, 3, D.pick(%s, 7, 0))))" % (c16, c17, c18)
+E16, E17, E18 = "U32.is_eq(s, 16)", "U32.is_eq(s, 17)", "U32.is_eq(s, 18)"
+
+
+def rbchain(vals, hs, res):
+    """rewrite the three tests of St.rbits(s) to vals"""
+    cur = [E16, E17, E18]
+    terms = [RBc(*cur)]
+    proofs = []
+    for i in range(3):
+        if vals[i] is None:
+            continue
+        nxt = list(cur)
+        nxt[i] = vals[i]
+        lamb = list(cur)
+        lamb[i] = "z"
+        proofs.append(cong("Bool", "Nat", lam(RBc(*lamb)), cur[i], vals[i], hs[i]))
+        cur = nxt
+        terms.append(RBc(*cur))
+    terms.append(res)
+    proofs.append("{==}")
+    return chain("Nat", terms, proofs)
+
+
+lt16 = trans("Bool", "Nat.is_lt(U32.to_nat(s), U32.to_nat(16))", "U32.is_lt(s, 16)", T, sym("Bool", "U32.is_lt(s, 16)", "Nat.is_lt(U32.to_nat(s), U32.to_nat(16))", "Arr.AR.u32.lt(s, 16)"), "h")
+
+
+def neq(k, ltp):
+    return trans("Bool", "U32.is_eq(s, %d)" % k, "Nat.is_eq(U32.to_nat(s), U32.to_nat(%d))" % k, F,
+                 sym("Bool", "Nat.is_eq(U32.to_nat(s), U32.to_nat(%d))" % k, "U32.is_eq(s, %d)" % k, "Tb.u.eq(s, %d)" % k),
+                 "Hb.lt.ne(U32.to_nat(s), U32.to_nat(%d), %s)" % (k, ltp))
+
+
+emit("""
+# St.rbits by class
+def rb.c16(+s: U32, +h2: {U32.is_eq(s, 16) == True{} : Bool}) -> {St.rbits(s) == 2n : Nat}:
+  %s
+
+def rb.c17(+s: U32, +h2: {U32.is_eq(s, 16) == False{} : Bool}, +h3: {U32.is_eq(s, 17) == True{} : Bool}) -> {St.rbits(s) == 3n : Nat}:
+  %s
+
+def rb.c18(+s: U32, +h2: {U32.is_eq(s, 16) == False{} : Bool}, +h3: {U32.is_eq(s, 17) == False{} : Bool}, +h4: {U32.is_eq(s, 18) == True{} : Bool}) -> {St.rbits(s) == 7n : Nat}:
+  %s
+
+def rb.lit(+s: U32, +h: {U32.is_lt(s, 16) == True{} : Bool}) -> {St.rbits(s) == 0n : Nat}:
+  +l16 = %s
+  +n16 = %s
+  +n17 = %s
+  +n18 = %s
+  %s
+
+# a finished run-length loop stays finished
+def rlstop(p: Nat, -dy: D.Dy, -h: D.Huf) -> {D.rl_loop(p, D.Dl{dy, h, False{}}) == D.Dl{dy, h, False{}} : D.Dl}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      {==}
+
+def le.of(+a: Nat, +b: Nat, +N: Nat, +h: {Nat.add(a, b) == N : Nat}) -> {Nat.is_lt(a, 1n+N) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(a, 1n+N), Nat.is_lt(a, 1n+Nat.add(b, a)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(a, 1n+z), N, Nat.add(b, a), Equal.trans(Nat, N, Nat.add(a, b), Nat.add(b, a), Equal.sym(Nat, Nat.add(a, b), N, h), Arr.C4.Nat.add_comm(a, b))), Rd.le.add(b, a))
+
+def lt.addp(+a: Nat, +b: Nat, +h: {Nat.is_lt(0n, b) == True{} : Bool}) -> {Nat.is_lt(a, Nat.add(a, b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(a, Nat.add(a, b)), Nat.is_lt(a, Nat.add(1n+RB.npred(b), a)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(a, z), Nat.add(a, b), Nat.add(1n+RB.npred(b), a), Equal.trans(Nat, Nat.add(a, b), Nat.add(b, a), Nat.add(1n+RB.npred(b), a), Arr.C4.Nat.add_comm(a, b), Equal.cong(Nat, Nat, z => Nat.add(z, a), b, 1n+RB.npred(b), Hb.pos.p(b, h)))), Rd.add.lt0(a, RB.npred(b)))
+""" % (rbchain([T, None, None], ["h2"], "2n"), rbchain([F, T, None], ["h2", "h3"], "3n"), rbchain([F, F, T], ["h2", "h3", "h4"], "7n"),
+       lt16, neq(16, "l16"), neq(17, "Arr.BP.lt.trans(U32.to_nat(s), U32.to_nat(16), U32.to_nat(17), l16, {==})"),
+       neq(18, "Arr.BP.lt.trans(U32.to_nat(s), U32.to_nat(16), U32.to_nat(18), l16, {==})"),
+       rbchain([F, F, F], ["n16", "n17", "n18"], "0n")))
 print("".join(out), end="")
