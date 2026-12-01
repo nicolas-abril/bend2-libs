@@ -19,6 +19,7 @@ import ./hcnt.bend as K
 import ./henc.bend as HE
 import ./stream.bend as St
 import ./tables.bend as T
+import ./hclen.bend as HC
 import ../deflate.bend as D
 
 # Small facts
@@ -1140,3 +1141,87 @@ def HPS.bits(+fin: Bool, +hl: U32, +hd: U32, +hc: U32, +hl1: {Nat.is_lt(U32.to_n
     Equal.trans(List<&2, Bool>, S.app([fin, False{}, True{}], S.app(A1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(B3, Z)))), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(X, S.app(A2, S.app(A3, Z)))), A1, B1, e1),
       Equal.trans(List<&2, Bool>, S.app([fin, False{}, True{}], S.app(B1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(B3, Z)))), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(B1, S.app(X, S.app(A3, Z)))), A2, B2, e2),
         Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(X, Z)))), A3, B3, e3))))
+
+# The code-length lengths (hw_loop)
+# ---------------------------------
+
+def pk3(+vs: List<&2, U32>) -> List<&2, PK>:
+  match vs:
+    case Nil{}:
+      []
+    case Con{+v, +r}:
+      Con{PK{v, 3}, pk3(r)}
+
+def bwp.ps(+vs: List<&2, U32>, -bw: D.Bw) -> {HC.bwp(vs, bw) == bps(pk3(vs), bw) : D.Bw}:
+  match vs:
+    case Nil{}:
+      {==}
+    case Con{+v, +r}:
+      bwp.ps(r, D.bw_put(bw, v, 3))
+
+def le7(+xs: List<&2, Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(Nat.is_lt(h, 8n), le7(t))
+
+def le7.nth(+l: List<&2, Nat>, +hl: {le7(l) == True{} : Bool}, +j: Nat) -> {Nat.is_lt(S.nth(l, j), 8n) == True{} : Bool}:
+  match l j:
+    case Nil{} j:
+      {==}
+    case Con{+h, +r} 0n:
+      Arr.BP.and.l(Nat.is_lt(h, 8n), le7(r), hl)
+    case Con{+h, +r} 1n+(+i):
+      le7.nth(r, Arr.BP.and.r(Nat.is_lt(h, 8n), le7(r), hl), i)
+
+# entry cl_order(k) of Lc, a mirror of cl (19 entries)
+def clx(+k: U32, +hc: {U32.is_lt(D.cl_order(k), 19) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +hm: {K.mirr(9n, Lc, cl, 0n) == True{} : Bool}, +hl19: {S.lenl(cl) == 19n : Nat}) -> {U32.to_nat(Arr.AR.A.at(9n, Lc, U32.to_nat(D.cl_order(k)))) == S.nth(cl, U32.to_nat(D.cl_order(k))) : Nat}:
+  +X = U32.to_nat(D.cl_order(k))
+  +hX = Equal.trans(Bool, Nat.is_lt(X, S.lenl(cl)), Nat.is_lt(X, 19n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, z), S.lenl(cl), 19n, hl19), T.hi.lt(D.cl_order(k), 19, hc))
+  K.mirr.at(9n, Lc, cl, hm, X, hX)
+
+def k.succ(+k: U32, +i: Nat, +eK: {U32.to_nat(k) == i : Nat}, +hi: {Nat.is_lt(i, 31n) == True{} : Bool}) -> {U32.to_nat((k + 1 : U32)) == 1n+i : Nat}:
+  +ea = Equal.trans(Nat, Nat.add(U32.to_nat(k), U32.to_nat(1)), Nat.add(i, 1n), 1n+i, Equal.cong(Nat, Nat, z => Nat.add(z, 1n), U32.to_nat(k), i, eK), Arr.BP.add.one(i))
+  +hb = T.ub(1n+i, 5n, 32n, hi, {==})
+  +h = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(k), U32.to_nat(1)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+i, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(k), U32.to_nat(1)), 1n+i, ea), hb)
+  Equal.trans(Nat, U32.to_nat((k + 1 : U32)), Nat.add(U32.to_nat(k), U32.to_nat(1)), 1n+i, Arr.BP.U.add(k, 1, h), ea)
+
+def PK3.ok(n: Nat, +k: U32, +hc: {HC.cob(n, k) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +hm: {K.mirr(9n, Lc, cl, 0n) == True{} : Bool}, +hl19: {S.lenl(cl) == 19n : Nat}, +h7: {le7(cl) == True{} : Bool}) -> {psok(pk3(HC.pseg(n, 9n, Lc, k))) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h0 = Arr.BP.and.l(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hr = Arr.BP.and.r(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +X = U32.to_nat(D.cl_order(k))
+      +v = Arr.AR.A.at(9n, Lc, X)
+      +ex = clx(k, h0, Lc, cl, hm, hl19)
+      +hv = Equal.trans(Bool, Nat.is_lt(U32.to_nat(v), S.p2(3n)), Nat.is_lt(S.nth(cl, X), 8n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n), U32.to_nat(v), S.nth(cl, X), ex), le7.nth(cl, h7, X))
+      ps.mk(v, 3, pk3(HC.pseg(p, 9n, Lc, (k + 1 : U32))), {==}, uz(3n, v, hv), PK3.ok(p, (k + 1 : U32), hr, Lc, cl, hm, hl19, h7))
+
+# hw_loop's bits are enccl's
+def CLB(n: Nat, +k: U32, +i: Nat, +eK: {U32.to_nat(k) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, n), 20n) == True{} : Bool}, +hc: {HC.cob(n, k) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +hm: {K.mirr(9n, Lc, cl, 0n) == True{} : Bool}, +hl19: {S.lenl(cl) == 19n : Nat}, +h7: {le7(cl) == True{} : Bool}) -> {psb(pk3(HC.pseg(n, 9n, Lc, k))) == St.enccl(n, i, cl) : List<&2, Bool>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h0 = Arr.BP.and.l(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hr = Arr.BP.and.r(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hi19 = Arr.V.Lt.mono(i, p, 19n, K.lt.of.add(i, p, 19n, hb))
+      +hi32 = Arr.BP.lt.trans(i, 19n, 32n, hi19, {==})
+      +X = U32.to_nat(D.cl_order(k))
+      +v = Arr.AR.A.at(9n, Lc, X)
+      +N = S.nth(cl, X)
+      +hN = Arr.BP.lt.trans(N, 8n, 32n, le7.nth(cl, h7, X), {==})
+      +e1 = Equal.trans(Nat, U32.to_nat(v), N, U32.to_nat(U32.from_nat(N)), clx(k, h0, Lc, cl, hm, hl19), Equal.sym(Nat, U32.to_nat(U32.from_nat(N)), N, fn32(N, hN)))
+      +b1 = bitsn.eq(3n, v, U32.from_nat(N), e1)
+      +ek = Wr.uinj(k, U32.from_nat(i), Equal.trans(Nat, U32.to_nat(k), i, U32.to_nat(U32.from_nat(i)), eK, Equal.sym(Nat, U32.to_nat(U32.from_nat(i)), i, fn32(i, hi32))))
+      +b2 = Equal.cong(U32, List<&2, Bool>, z => S.bitsn(3n, U32.from_nat(S.nth(cl, U32.to_nat(D.cl_order(z))))), k, U32.from_nat(i), ek)
+      +ih = CLB(p, (k + 1 : U32), 1n+i, k.succ(k, i, eK, Arr.BP.lt.trans(i, 19n, 31n, hi19, {==})), HE.add.s(i, p, 20n, hb), hr, Lc, cl, hm, hl19, h7)
+      +H1 = S.bitsn(3n, v)
+      +H2 = S.bitsn(3n, U32.from_nat(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i))))))
+      +R1 = psb(pk3(HC.pseg(p, 9n, Lc, (k + 1 : U32))))
+      +R2 = St.enccl(p, 1n+i, cl)
+      Equal.trans(List<&2, Bool>, S.app(H1, R1), S.app(H2, R1), S.app(H2, R2), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app(X, R1), H1, H2, Equal.trans(List<&2, Bool>, H1, S.bitsn(3n, U32.from_nat(N)), H2, b1, b2)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app(H2, X), R1, R2, ih))
