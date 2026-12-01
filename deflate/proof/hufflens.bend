@@ -539,3 +539,40 @@ def KT(+P: Nat, +eP: {S.p2(15n) == P : Nat}, +L: Nat) -> {Nat.is_lt(P, kterm(L))
       +h1 = Arr.V.Lt.asym(Arr.AR.P2(x), Arr.AR.P2(15n), Arr.AR.p2.lt(x, 15n, subl(14n, m)))
       +h2 = Equal.trans(Bool, Nat.is_lt(P, Arr.AR.P2(x)), Nat.is_lt(Arr.AR.P2(15n), Arr.AR.P2(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(x)), P, Arr.AR.P2(15n), Equal.sym(Nat, Arr.AR.P2(15n), P, e15)), h1)
       Equal.trans(Bool, Nat.is_lt(P, S.p2(x)), Nat.is_lt(P, Arr.AR.P2(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), S.p2(x), Arr.AR.P2(x), Equal.sym(Nat, Arr.AR.P2(x), S.p2(x), PP(x))), h2)
+
+def e32768(+P: Nat, +eP: {S.p2(15n) == P : Nat}) -> {U32.to_nat(32768) == P : Nat}:
+  Equal.trans(Nat, U32.to_nat(32768), U32.to_nat(Arr.AR.A.pow(15n)), P, Equal.cong(U32, Nat, w => U32.to_nat(w), 32768, Arr.AR.A.pow(15n), {==}),
+    Equal.trans(Nat, U32.to_nat(Arr.AR.A.pow(15n)), Arr.AR.P2(15n), P, Arr.AR.pow.val(15n, {==}), Equal.trans(Nat, Arr.AR.P2(15n), S.p2(15n), P, PP(15n), eP)))
+
+# a passing check: the running sum plus the Kraft sum of the rest stays <= 2^15
+def VK(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +kr: U32, +limit: U32, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +h: {ok_of(chk(rl(k, F, i), rl(k, L, i), HK{kr, True{}}, limit)) == True{} : Bool}, +hkr: {Nat.is_lt(P, U32.to_nat(kr)) == False{} : Bool}) -> {Nat.is_lt(P, Nat.add(U32.to_nat(kr), S.kraft_go(mt(rl(k, L, i))))) == False{} : Bool}:
+  match k:
+    case 0n:
+      Equal.trans(Bool, Nat.is_lt(P, Nat.add(U32.to_nat(kr), S.kraft_go(mt(rl(0n, L, i))))), Nat.is_lt(P, U32.to_nat(kr)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), Nat.add(U32.to_nat(kr), S.kraft_go(mt(rl(0n, L, i)))), U32.to_nat(kr), Arr.C4.Nat.add_zero(U32.to_nat(kr))), hkr)
+    case 1n+(+p):
+      +f = gT(F, i)
+      +l = gT(L, i)
+      +i1 = (i + 1 : U32)
+      +KS = kstep(f, l, kr, True{}, limit)
+      +k2 = kr_of(KS)
+      +x = U32.to_nat(kr)
+      +K = S.kraft_go(mt(rl(p, L, i1)))
+      +hb = HB(p, F, L, i, kr, limit, h)
+      +hg = ext.g(f, l, kr, limit, hb)
+      +T = D.pick(U32.is_ne(f, 0), U32.shln(1, U32.to_nat((15 - l : U32))), 0)
+      +et = TM(U32.is_ne(f, 0), l, limit, hg, hlim)
+      +hT = Equal.trans(Bool, Nat.is_lt(P, U32.to_nat(T)), Nat.is_lt(P, kterm(U32.to_nat(l))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), U32.to_nat(T), kterm(U32.to_nat(l)), et), KT(P, eP, U32.to_nat(l)))
+      +esum : {U32.to_nat(k2) == Nat.add(x, U32.to_nat(T)) : Nat} = Arr.BP.U.add(kr, T, SB(x, U32.to_nat(T), 15n, 32n, P, eP, hkr, hT, {==}))
+      +hle2 = u.le(k2, 32768, ext.le(f, l, kr, limit, hb))
+      +hle3 = Equal.trans(Bool, Nat.is_le(U32.to_nat(k2), P), Nat.is_le(U32.to_nat(k2), U32.to_nat(32768)), True{}, Equal.cong(Nat, Bool, z => Nat.is_le(U32.to_nat(k2), z), P, U32.to_nat(32768), Equal.sym(Nat, U32.to_nat(32768), P, e32768(P, eP))), hle2)
+      +hkr2 = not.t(Nat.is_lt(P, U32.to_nat(k2)), Equal.trans(Bool, Bool.not(Nat.is_lt(P, U32.to_nat(k2))), Nat.is_le(U32.to_nat(k2), P), True{}, Equal.sym(Bool, Nat.is_le(U32.to_nat(k2), P), Bool.not(Nat.is_lt(P, U32.to_nat(k2))), Arr.V.Le.lt(U32.to_nat(k2), P)), hle3))
+      +ih = VK(p, F, L, i1, k2, limit, P, eP, hlim, NX(p, F, L, i, kr, limit, h), hkr2)
+      +kt = kterm(U32.to_nat(l))
+      +e1 = Equal.cong(Nat, Nat, z => Nat.add(x, z), S.kraft_go(mt(rl(1n+p, L, i))), Nat.add(kt, K), kg(U32.to_nat(l), mt(rl(p, L, i1))))
+      +e2 = Equal.sym(Nat, Nat.add(Nat.add(x, kt), K), Nat.add(x, Nat.add(kt, K)), Arr.C4.Nat.add_assoc(x, kt, K))
+      +e3 = Equal.cong(Nat, Nat, z => Nat.add(Nat.add(x, z), K), kt, U32.to_nat(T), Equal.sym(Nat, U32.to_nat(T), kt, et))
+      +e4 = Equal.cong(Nat, Nat, z => Nat.add(z, K), Nat.add(x, U32.to_nat(T)), U32.to_nat(k2), Equal.sym(Nat, U32.to_nat(k2), Nat.add(x, U32.to_nat(T)), esum))
+      +E = Equal.trans(Nat, Nat.add(x, S.kraft_go(mt(rl(1n+p, L, i)))), Nat.add(x, Nat.add(kt, K)), Nat.add(U32.to_nat(k2), K), e1,
+        Equal.trans(Nat, Nat.add(x, Nat.add(kt, K)), Nat.add(Nat.add(x, kt), K), Nat.add(U32.to_nat(k2), K), e2,
+          Equal.trans(Nat, Nat.add(Nat.add(x, kt), K), Nat.add(Nat.add(x, U32.to_nat(T)), K), Nat.add(U32.to_nat(k2), K), e3, e4)))
+      Equal.trans(Bool, Nat.is_lt(P, Nat.add(x, S.kraft_go(mt(rl(1n+p, L, i))))), Nat.is_lt(P, Nat.add(U32.to_nat(k2), K)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), Nat.add(x, S.kraft_go(mt(rl(1n+p, L, i)))), Nat.add(U32.to_nat(k2), K), E), ih)
