@@ -5,6 +5,7 @@ import ./spec.bend as S
 import ./array.bend as Arr
 import ./hmath.bend as H
 import ../deflate.bend as D
+import ./packed.bend as Pk
 
 # Helpers
 # -------
@@ -162,3 +163,32 @@ def CG(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +rest: List<&2, Na
       +Ht = S.hcnt(t, S.lenl(t), x)
       Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, cgl(t, C2), x)), Nat.add(U32.to_nat(Arr.AR.A.at(4n, C2, x)), Ht), Nat.add(a, Nat.add(P, Ht)), ih,
         Equal.trans(Nat, Nat.add(U32.to_nat(Arr.AR.A.at(4n, C2, x)), Ht), Nat.add(Nat.add(a, P), Ht), Nat.add(a, Nat.add(P, Ht)), Equal.cong(Nat, Nat, z => Nat.add(z, Ht), U32.to_nat(Arr.AR.A.at(4n, C2, x)), Nat.add(a, P), st), Arr.C4.Nat.add_assoc(a, P, Ht)))
+
+def cgl.perf(+rest: List<&2, Nat>, +C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}) -> {Arr.AR.perf(4n, cgl(rest, C)) == True{} : Bool}:
+  match rest:
+    case Nil{}:
+      hC
+    case Con{+h, +t}:
+      cgl.perf(t, Arr.AR.A.put(4n, C, h, (Arr.AR.A.at(4n, C, h) + 1 : U32)), Arr.AR.perf.put(4n, C, h, (Arr.AR.A.at(4n, C, h) + 1 : U32), hC))
+
+# the counts with the length-0 entry cleared, as both tables use them
+def Cz(+ls: List<&2, Nat>) -> Arr.D.BT:
+  Arr.AR.A.put(4n, cgl(ls, Pk.Zt(4n)), 0n, 0)
+
+def Cz.perf(+ls: List<&2, Nat>) -> {Arr.AR.perf(4n, Cz(ls)) == True{} : Bool}:
+  Arr.AR.perf.put(4n, cgl(ls, Pk.Zt(4n)), 0n, 0, cgl.perf(ls, Pk.Zt(4n), Pk.Zt.perf(4n)))
+
+# entry x of Cz is hcount(x)
+def Cz.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +ls: List<&2, Nat>, +hl: {S.all_le15(ls) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(ls), Arr.AR.P2(d0)) == True{} : Bool}, +x: Nat, +hx: {Nat.is_lt(x, 16n) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, Cz(ls), x)) == S.hcount(ls, x) : Nat}:
+  match x:
+    case 0n:
+      Equal.cong(U32, Nat, w => U32.to_nat(w), Arr.AR.A.at(4n, Cz(ls), 0n), 0, Arr.AR.at.put.same(4n, cgl(ls, Pk.Zt(4n)), 0n, 0, cgl.perf(ls, Pk.Zt(4n), Pk.Zt.perf(4n))))
+    case 1n+(+m):
+      +G = cgl(ls, Pk.Zt(4n))
+      +e1 = Equal.cong(U32, Nat, w => U32.to_nat(w), Arr.AR.A.at(4n, Cz(ls), 1n+m), Arr.AR.A.at(4n, G, 1n+m), Arr.AR.at.put.other(4n, G, 0n, 1n+m, 0, cgl.perf(ls, Pk.Zt(4n), Pk.Zt.perf(4n)), {==}, hx, {==}))
+      +z0 = Equal.cong(U32, Nat, w => U32.to_nat(w), Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m), 0, Pk.Zt.at(4n, 1n+m))
+      +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), S.lenl(ls)), Arr.AR.P2(d0)), Nat.is_lt(S.lenl(ls), Arr.AR.P2(d0)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, S.lenl(ls)), Arr.AR.P2(d0)), U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), 0n, z0), hn)
+      +cg = CG(d0, hd0, ls, Pk.Zt(4n), Pk.Zt.perf(4n), 1n+m, hx, hl, hb)
+      Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, Cz(ls), 1n+m)), U32.to_nat(Arr.AR.A.at(4n, G, 1n+m)), S.hcount(ls, 1n+m), e1,
+        Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, G, 1n+m)), Nat.add(U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), S.hcnt(ls, S.lenl(ls), 1n+m)), S.hcount(ls, 1n+m), cg,
+          Equal.cong(Nat, Nat, z => Nat.add(z, S.hcnt(ls, S.lenl(ls), 1n+m)), U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), 0n, z0)))
