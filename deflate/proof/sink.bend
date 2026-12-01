@@ -565,23 +565,172 @@ def mulfit(+x: U32, +y: U32, h: {Nat.is_lt(Nat.mul(U32.to_nat(x), U32.to_nat(y))
       Arr.V.Mul.fits(32n, a, b, h2)
 
 # twice 2^d is 2^(1 + d)
-def cap2(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}) -> {U32.to_nat(U32.mul(Arr.AR.A.pow(d), 2)) == Arr.AR.P2(1n+d) : Nat}:
-  +hd = Pk.lt.pred(d, 32n, hd1)
-  +ev = Equal.trans(Nat, Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Nat.mul(Arr.AR.P2(d), 2n), Arr.AR.P2(1n+d), Equal.cong(Nat, Nat, z => Nat.mul(z, U32.to_nat(2)), U32.to_nat(Arr.AR.A.pow(d)), Arr.AR.P2(d), Arr.AR.pow.val(d, hd)), mul2(Arr.AR.P2(d)))
-  +hb = Equal.trans(Bool, Nat.is_lt(Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Arr.AR.P2(1n+d), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.AR.P2(1n+d), ev), p2.up(1n+d, 32n, hd1))
-  Equal.trans(Nat, U32.to_nat(U32.mul(Arr.AR.A.pow(d), 2)), Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.AR.P2(1n+d), mulfit(Arr.AR.A.pow(d), 2, hb), ev)
+def cap2C(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(d) : Nat}) -> {U32.to_nat(U32.mul(C, 2)) == Arr.AR.P2(1n+d) : Nat}:
+  +ev = Equal.trans(Nat, Nat.mul(U32.to_nat(C), U32.to_nat(2)), Nat.mul(Arr.AR.P2(d), 2n), Arr.AR.P2(1n+d), Equal.cong(Nat, Nat, z => Nat.mul(z, U32.to_nat(2)), U32.to_nat(C), Arr.AR.P2(d), hC), mul2(Arr.AR.P2(d)))
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.mul(U32.to_nat(C), U32.to_nat(2)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Arr.AR.P2(1n+d), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.mul(U32.to_nat(C), U32.to_nat(2)), Arr.AR.P2(1n+d), ev), p2.up(1n+d, 32n, hd1))
+  Equal.trans(Nat, U32.to_nat(U32.mul(C, 2)), Nat.mul(U32.to_nat(C), U32.to_nat(2)), Arr.AR.P2(1n+d), mulfit(C, 2, hb), ev)
 
-# grow doubles the array: the old tree, then zeros
-def grow.ok(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +T: Arr.D.BT, +hT: {Arr.AR.perf(d, T) == True{} : Bool}) -> {Words.grow(Arr.AR.toArr(T), Arr.AR.A.pow(d)) == Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}) : Array<U32>}:
-  +hd = Pk.lt.pred(d, 32n, hd1)
-  +N = U32.to_nat(Arr.AR.A.pow(d))
-  +df = DF(1n+d, U32.mul(Arr.AR.A.pow(d), 2), cap2(d, hd1), hd1)
-  +ea = Equal.trans(Array<U32>, Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0), Array.new(U32, 1n+d, 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}),
-    Equal.cong(Nat, Array<U32>, z => Array.new(U32, z, 0), Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 1n+d, df),
+# grow doubles the array: the old tree, then zeros (cap is 2^d words)
+def grow.ok(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +T: Arr.D.BT, +hT: {Arr.AR.perf(d, T) == True{} : Bool}, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(d) : Nat}) -> {Words.grow(Arr.AR.toArr(T), C) == Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}) : Array<U32>}:
+  +N = U32.to_nat(C)
+  +df = DF(1n+d, U32.mul(C, 2), cap2C(d, hd1, C, hC), hd1)
+  +ea = Equal.trans(Array<U32>, Array.new(U32, Words.depth_for(U32.mul(C, 2)), 0), Array.new(U32, 1n+d, 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}),
+    Equal.cong(Nat, Array<U32>, z => Array.new(U32, z, 0), Words.depth_for(U32.mul(C, 2)), 1n+d, df),
     Equal.trans(Array<U32>, Array.new(U32, 1n+d, 0), Arr.AR.toArr(Pk.Zt(1n+d)), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}), Pk.Zt.new(1n+d),
       Equal.cong(Arr.D.BT, Array<U32>, z => Arr.AR.toArr(Arr.BTN{z, Pk.Zt(d)}), Pk.Zt(d), pre(d, T, 0n), Equal.sym(Arr.D.BT, pre(d, T, 0n), Pk.Zt(d), pre.zero(d, T, hT)))))
-  +hn = Equal.trans(Nat, Nat.add(N, 0n), N, Arr.AR.P2(d), Arr.C4.Nat.add_zero(N), Arr.AR.pow.val(d, hd))
+  +hn = Equal.trans(Nat, Nat.add(N, 0n), N, Arr.AR.P2(d), Arr.C4.Nat.add_zero(N), hC)
   +gl = GL(d, hd1, T, hT, N, 0n, 0, {==}, hn)
-  Equal.trans(Array<U32>, Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0)}, 0)), Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)})}, 0)), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}),
-    Equal.cong(Array<U32>, Array<U32>, a => Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), a}, 0)), Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}), ea),
+  Equal.trans(Array<U32>, Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Array.new(U32, Words.depth_for(U32.mul(C, 2)), 0)}, 0)), Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)})}, 0)), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}),
+    Equal.cong(Array<U32>, Array<U32>, a => Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), a}, 0)), Array.new(U32, Words.depth_for(U32.mul(C, 2)), 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}), ea),
     Equal.cong(Words.Gr, Array<U32>, g => Words.gr_dst(g), Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)})}, 0), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)})}, gl))
+
+# Room
+# ----
+# ensure doubles until cap >= need; gh is the history it leaves, gC the cap
+
+def gh(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +need: U32, ok: Bool) -> List<&2, SEv>:
+  match n ok:
+    case k True{}:
+      h
+    case 0n False{}:
+      h
+    case 1n+p False{}:
+      gh(p, d0, Con{EvG{}, h}, U32.mul(C, 2), need, U32.is_ge(U32.mul(C, 2), need))
+
+def gC(n: Nat, +C: U32, +need: U32, ok: Bool) -> U32:
+  match n ok:
+    case k True{}:
+      C
+    case 0n False{}:
+      C
+    case 1n+p False{}:
+      gC(p, U32.mul(C, 2), need, U32.is_ge(U32.mul(C, 2), need))
+
+# a U32 comparison as a Nat one
+def uge(+x: U32, +y: U32) -> {U32.is_ge(x, y) == Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(y))) : Bool}:
+  Equal.trans(Bool, U32.is_ge(x, y), Cmp.is_ge(Nat.cmp(U32.to_nat(x), U32.to_nat(y))), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(y))),
+    Equal.cong(Cmp, Bool, c => Cmp.is_ge(c), U32.cmp(x, y), Nat.cmp(U32.to_nat(x), U32.to_nat(y)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(x), U32.to_nat(y)), U32.cmp(x, y), Arr.BP.U.cmp(x, y))),
+    cmp.ge(Nat.cmp(U32.to_nat(x), U32.to_nat(y))))
+
+# a < b and c >= b: a < c
+def lt.ge(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(c, b) == False{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match a b c:
+    case a 0n c:
+      clash.lt0({Nat.is_lt(a, c) == True{} : Bool}, a, h1)
+    case 0n 1n+b2 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(0n, 0n) == True{} : Bool}, h2)
+    case 0n 1n+b2 1n+c2:
+      {==}
+    case 1n+a2 1n+b2 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(1n+a2, 0n) == True{} : Bool}, h2)
+    case 1n+a2 1n+b2 1n+c2:
+      lt.ge(a2, b2, c2, h1, h2)
+
+def p2.lt.e(+a: Nat, +b: Nat, h: {Nat.is_lt(Arr.AR.P2(a), Arr.AR.P2(b)) == True{} : Bool}) -> {Nat.is_lt(a, b) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(a, b), Nat.is_lt(Arr.AR.P2(a), Arr.AR.P2(b)), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_lt(c), Nat.cmp(a, b), Nat.cmp(Arr.AR.P2(a), Arr.AR.P2(b)), Equal.sym(Cmp, Nat.cmp(Arr.AR.P2(a), Arr.AR.P2(b)), Nat.cmp(a, b), p2.cmp(a, b))), h)
+
+# cap below need <= 2^dm: the depth is below dm
+def grow.dep(+d: Nat, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(d) : Nat}, +need: U32, +dm: Nat, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(need)) == False{} : Bool}, +hf: {False{} == U32.is_ge(C, need) : Bool}) -> {Nat.is_lt(d, dm) == True{} : Bool}:
+  +h1 = not.f(Nat.is_lt(U32.to_nat(C), U32.to_nat(need)), Equal.trans(Bool, False{}, U32.is_ge(C, need), Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(need))), hf, uge(C, need)))
+  +h2 = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(d), U32.to_nat(need)), Nat.is_lt(U32.to_nat(C), U32.to_nat(need)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(need)), Arr.AR.P2(d), U32.to_nat(C), Equal.sym(Nat, U32.to_nat(C), Arr.AR.P2(d), hC)), h1)
+  p2.lt.e(d, dm, lt.ge(Arr.AR.P2(d), U32.to_nat(need), Arr.AR.P2(dm), h2, hneed))
+
+# ensure on the model
+def EN(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}, +need: U32, ok: Bool, +eok: {ok == U32.is_ge(C, need) : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(need)) == False{} : Bool}) -> {Words.ensure(n, Arr.AR.toArr(tree(d0, h)), C, need, ok) == (Arr.AR.toArr(tree(d0, gh(n, d0, h, C, need, ok))), gC(n, C, need, ok)) : Array<U32> & U32}:
+  match n ok:
+    case 0n True{}:
+      {==}
+    case 1n+p True{}:
+      {==}
+    case 0n False{}:
+      {==}
+    case 1n+(+p) False{}:
+      +d = dep(d0, h)
+      +hlt = grow.dep(d, C, hC, need, dm, hneed, eok)
+      +hd1 = lt.st(d, dm, 32n, hlt, hdm32)
+      +g = grow.ok(d, hd1, tree(d0, h), tree.perf(d0, h), C, hC)
+      +C2 = U32.mul(C, 2)
+      +ih = EN(p, d0, Con{EvG{}, h}, C2, cap2C(d, hd1, C, hC), need, U32.is_ge(C2, need), {==}, dm, lt.nsucc(d, dm, hlt), hdm32, hneed)
+      Equal.trans(Array<U32> & U32, Words.ensure(p, Words.grow(Arr.AR.toArr(tree(d0, h)), C), C2, need, U32.is_ge(C2, need)), Words.ensure(p, Arr.AR.toArr(tree(d0, Con{EvG{}, h})), C2, need, U32.is_ge(C2, need)), (Arr.AR.toArr(tree(d0, gh(p, d0, Con{EvG{}, h}, C2, need, U32.is_ge(C2, need)))), gC(p, C2, need, U32.is_ge(C2, need))),
+        Equal.cong(Array<U32>, Array<U32> & U32, a => Words.ensure(p, a, C2, need, U32.is_ge(C2, need)), Words.grow(Arr.AR.toArr(tree(d0, h)), C), Arr.AR.toArr(tree(d0, Con{EvG{}, h})), g), ih)
+
+def ENc(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}, +need: U32, ok: Bool, +eok: {ok == U32.is_ge(C, need) : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(need)) == False{} : Bool}) -> {U32.to_nat(gC(n, C, need, ok)) == Arr.AR.P2(dep(d0, gh(n, d0, h, C, need, ok))) : Nat}:
+  match n ok:
+    case 0n True{}:
+      hC
+    case 1n+p True{}:
+      hC
+    case 0n False{}:
+      hC
+    case 1n+(+p) False{}:
+      +d = dep(d0, h)
+      +hlt = grow.dep(d, C, hC, need, dm, hneed, eok)
+      +hd1 = lt.st(d, dm, 32n, hlt, hdm32)
+      ENc(p, d0, Con{EvG{}, h}, U32.mul(C, 2), cap2C(d, hd1, C, hC), need, U32.is_ge(U32.mul(C, 2), need), {==}, dm, lt.nsucc(d, dm, hlt), hdm32, hneed)
+
+def ENd(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}, +need: U32, ok: Bool, +eok: {ok == U32.is_ge(C, need) : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(need)) == False{} : Bool}) -> {Nat.is_lt(dm, dep(d0, gh(n, d0, h, C, need, ok))) == False{} : Bool}:
+  match n ok:
+    case 0n True{}:
+      hdm
+    case 1n+p True{}:
+      hdm
+    case 0n False{}:
+      hdm
+    case 1n+(+p) False{}:
+      +d = dep(d0, h)
+      +hlt = grow.dep(d, C, hC, need, dm, hneed, eok)
+      +hd1 = lt.st(d, dm, 32n, hlt, hdm32)
+      ENd(p, d0, Con{EvG{}, h}, U32.mul(C, 2), cap2C(d, hd1, C, hC), need, U32.is_ge(U32.mul(C, 2), need), {==}, dm, lt.nsucc(d, dm, hlt), hdm32, hneed)
+
+# with fuel to reach dm, the cap ends at need or more
+def ENo(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +hC: {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}, +need: U32, ok: Bool, +eok: {ok == U32.is_ge(C, need) : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(need)) == False{} : Bool}, +hf: {Nat.is_lt(dm, 1n+Nat.add(n, dep(d0, h))) == True{} : Bool}) -> {U32.is_ge(gC(n, C, need, ok), need) == True{} : Bool}:
+  match n ok:
+    case 0n True{}:
+      Equal.sym(Bool, True{}, U32.is_ge(C, need), eok)
+    case 1n+p True{}:
+      Equal.sym(Bool, True{}, U32.is_ge(C, need), eok)
+    case 0n False{}:
+      +d = dep(d0, h)
+      +hlt = grow.dep(d, C, hC, need, dm, hneed, eok)
+      Arr.C1.Bool.clash.tf({U32.is_ge(C, need) == True{} : Bool}, Equal.trans(Bool, True{}, Nat.is_lt(dm, 1n+d), False{}, Equal.sym(Bool, Nat.is_lt(dm, 1n+d), True{}, hf), lt.nsucc(d, dm, hlt)))
+    case 1n+(+p) False{}:
+      +d = dep(d0, h)
+      +hlt = grow.dep(d, C, hC, need, dm, hneed, eok)
+      +hd1 = lt.st(d, dm, 32n, hlt, hdm32)
+      +hf2 = Equal.trans(Bool, Nat.is_lt(dm, 1n+Nat.add(p, 1n+d)), Nat.is_lt(dm, 2n+Nat.add(p, d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(dm, 1n+z), Nat.add(p, 1n+d), 1n+Nat.add(p, d), Arr.C4.Nat.add_succ(p, d)), hf)
+      ENo(p, d0, Con{EvG{}, h}, U32.mul(C, 2), cap2C(d, hd1, C, hC), need, U32.is_ge(U32.mul(C, 2), need), {==}, dm, lt.nsucc(d, dm, hlt), hdm32, hneed, hf2)
+
+# Bd grows with the depth
+def bd.up(+d: Nat, +x: Nat, h: {Nat.is_lt(x, Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(x, Lk.Bd(1n+d)) == True{} : Bool}:
+  Lk.lt.s.dbl(x, Nat.double(Nat.double(Arr.AR.P2(d))), Arr.V.Lt.succ(x, Lk.Bd(d), h), Lk.lt.s.dbl(0n, Nat.double(Arr.AR.P2(d)), {==}, Lk.lt.s.dbl(0n, Arr.AR.P2(d), {==}, Arr.AR.p2.pos(d))))
+
+def wf.g(+d0: Nat, +h: List<&2, SEv>, +hw: {wf(d0, h) == True{} : Bool}) -> {wf(d0, Con{EvG{}, h}) == True{} : Bool}:
+  match h:
+    case Nil{}:
+      Arr.BP.and.mk(Nat.is_lt(0n, Lk.Bd(1n+d0)), True{}, Lk.lt.s.dbl(0n, Nat.double(Nat.double(Arr.AR.P2(d0))), {==}, Lk.lt.s.dbl(0n, Nat.double(Arr.AR.P2(d0)), {==}, Lk.lt.s.dbl(0n, Arr.AR.P2(d0), {==}, Arr.AR.p2.pos(d0)))), {==})
+    case Con{+e, +t}:
+      +hh = Arr.BP.and.l(Nat.is_lt(hn(Con{e, t}), Lk.Bd(dep(d0, Con{e, t}))), wf(d0, t), hw)
+      Arr.BP.and.mk(Nat.is_lt(hn(Con{e, t}), Lk.Bd(1n+dep(d0, Con{e, t}))), wf(d0, Con{e, t}), bd.up(dep(d0, Con{e, t}), hn(Con{e, t}), hh), hw)
+
+def ENw(n: Nat, +d0: Nat, +h: List<&2, SEv>, +hw: {wf(d0, h) == True{} : Bool}, +C: U32, +need: U32, ok: Bool) -> {wf(d0, gh(n, d0, h, C, need, ok)) == True{} : Bool}:
+  match n ok:
+    case 0n True{}:
+      hw
+    case 1n+p True{}:
+      hw
+    case 0n False{}:
+      hw
+    case 1n+(+p) False{}:
+      ENw(p, d0, Con{EvG{}, h}, wf.g(d0, h, hw), U32.mul(C, 2), need, U32.is_ge(U32.mul(C, 2), need))
+
+# growing keeps the bytes
+def ENb(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +need: U32, ok: Bool) -> {hrs(gh(n, d0, h, C, need, ok)) == hrs(h) : List<&2, U32>}:
+  match n ok:
+    case 0n True{}:
+      {==}
+    case 1n+p True{}:
+      {==}
+    case 0n False{}:
+      {==}
+    case 1n+(+p) False{}:
+      ENb(p, d0, Con{EvG{}, h}, U32.mul(C, 2), need, U32.is_ge(U32.mul(C, 2), need))
