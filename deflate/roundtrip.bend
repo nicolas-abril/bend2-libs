@@ -32,14 +32,22 @@ def len_go(xs: List<&2, U32>, +n: U32) -> U32:
 def len(xs: List<&2, U32>) -> U32:
   len_go(xs, 0)
 
+# 2^d, doubling 1 d times
+def pow2(d: Nat) -> U32:
+  match d:
+    case 0n:
+      1
+    case 1n+e:
+      U32.shl(pow2(e))
+
 def small_go(xs: List<&2, U32>, +n: U32) -> Bool:
   match xs:
     case Nil{}:
       True{}
     case Con{h, t}:
-      U32.is_lt(n, 16777215) && small_go(t, (n + 1 : U32))
+      U32.is_lt(n, pow2(24n)) && small_go(t, (n + 1 : U32))
 
-# the inputs the law covers: under 16 MiB (2^24 bytes), so that every count
+# the inputs the law covers: at most 16 MiB (2^24 bytes), so that every count
 # the codec keeps (positions, block counts, its loop fuel) stays far below
 # its bound; counted in U32 and stopped at the bound, so it never wraps
 def small(xs: List<&2, U32>) -> Bool:

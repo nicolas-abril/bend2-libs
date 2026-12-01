@@ -298,3 +298,64 @@ def pack.ok(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(rev_onto(xs, [])), Bd(23
   +e1 = Equal.cong(Array<U32>, List<&2, U32>, a => R.sink_onto(R.pack_go(xs, Words.Sink{a, 8388608, 0}), []), Array.new(U32, R.pack_depth(xs), 0), Arr.AR.toArr(Pk.Zt(R.pack_depth(xs))), Pk.Zt.new(R.pack_depth(xs)))
   Equal.trans(List<&2, U32>, R.sink_onto(R.pack(xs), []), R.sink_onto(R.pack_go(xs, Words.Sink{Arr.AR.toArr(Pk.Zt(R.pack_depth(xs))), 8388608, 0}), []), R.bytes(xs), e1,
     packd.ok(R.pack_depth(xs), pd.lt(xs), pd.lt2(xs), 8388608, xs, pd.bd(xs, hb)))
+
+# The law's bound
+# ---------------
+
+def pw.eq(d: Nat) -> {R.pow2(d) == Arr.AR.A.pow(d) : U32}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+e:
+      Equal.cong(U32, U32, w => U32.shl(w), R.pow2(e), Arr.AR.A.pow(e), pw.eq(e))
+
+# a U32 comparison as a Nat one
+def u.lt(+a: U32, +b: U32) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == U32.is_lt(a, b) : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_lt(c), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b))
+
+# n below 2^e as Nats
+def below(+e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +n: U32, +h: {U32.is_lt(n, R.pow2(e)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(n), Arr.AR.P2(e)) == True{} : Bool}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat(R.pow2(e))), U32.is_lt(n, R.pow2(e)), True{}, u.lt(n, R.pow2(e)), h)
+  +ev = Equal.trans(Nat, U32.to_nat(R.pow2(e)), U32.to_nat(Arr.AR.A.pow(e)), Arr.AR.P2(e), Equal.cong(U32, Nat, w => U32.to_nat(w), R.pow2(e), Arr.AR.A.pow(e), pw.eq(e)), Arr.AR.pow.val(e, he))
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), Arr.AR.P2(e)), Nat.is_lt(U32.to_nat(n), U32.to_nat(R.pow2(e))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(n), z), Arr.AR.P2(e), U32.to_nat(R.pow2(e)), Equal.sym(Nat, U32.to_nat(R.pow2(e)), Arr.AR.P2(e), ev)), h1)
+
+# L <= X < 2X
+def lt.s.dbl(+L: Nat, +X: Nat, h: {Nat.is_lt(L, 1n+X) == True{} : Bool}, hx: {Nat.is_lt(0n, X) == True{} : Bool}) -> {Nat.is_lt(L, Nat.double(X)) == True{} : Bool}:
+  match L X:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, Nat.double(0n)) == True{} : Bool}, hx)
+    case 0n 1n+y:
+      {==}
+    case 1n+l 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+l, Nat.double(0n)) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(l, 0n), True{}, Equal.sym(Bool, Nat.is_lt(l, 0n), False{}, Pk.lt0(l)), h))
+    case 1n+l 1n+y:
+      match y:
+        case 0n:
+          h
+        case 1n+z:
+          Arr.V.Lt.succ(l, Nat.double(1n+z), lt.s.dbl(l, 1n+z, h, {==}))
+
+def lt.bd(+d: Nat, +L: Nat, h: {Nat.is_lt(L, 1n+Arr.AR.P2(1n+d)) == True{} : Bool}) -> {Nat.is_lt(L, Bd(d)) == True{} : Bool}:
+  lt.s.dbl(L, Arr.AR.P2(1n+d), h, Arr.AR.p2.pos(1n+d))
+
+# small_go counts the bytes below 2^(1 + d)
+def SM(+d: Nat, +he: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(24n) == R.pow2(1n+d) : U32}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +acc: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(acc) : Nat}, +h: {R.small_go(xs, n) == True{} : Bool}, +ha: {Nat.is_lt(Pk.lenn(acc), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(rev_onto(xs, acc)), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      ha
+    case Con{+x, +t}:
+      +hl0 = Arr.BP.and.l(U32.is_lt(n, R.pow2(24n)), R.small_go(t, (n + 1 : U32)), h)
+      +hr = Arr.BP.and.r(U32.is_lt(n, R.pow2(24n)), R.small_go(t, (n + 1 : U32)), h)
+      +hl = Equal.trans(Bool, U32.is_lt(n, R.pow2(1n+d)), U32.is_lt(n, R.pow2(24n)), True{}, Equal.cong(U32, Bool, w => U32.is_lt(n, w), R.pow2(1n+d), R.pow2(24n), Equal.sym(U32, R.pow2(24n), R.pow2(1n+d), hq)), hl0)
+      +b = below(1n+d, he, n, hl)
+      +lt = Equal.trans(Bool, Nat.is_lt(Pk.lenn(acc), Arr.AR.P2(1n+d)), Nat.is_lt(U32.to_nat(n), Arr.AR.P2(1n+d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+d)), Pk.lenn(acc), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(n), Pk.lenn(acc), hn)), b)
+      +hn1 = succ.ok(d, h2, n, Pk.lenn(acc), hn, lt.bd(d, 1n+Pk.lenn(acc), lt))
+      SM(d, he, hq, h2, t, Con{x, acc}, (n + 1 : U32), hn1, hr, lt)
+
+# the law's hypothesis bounds the length
+def small.bd(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(rev_onto(xs, [])), Bd(23n)) == True{} : Bool}:
+  lt.bd(23n, Pk.lenn(rev_onto(xs, [])), SM(23n, {==}, {==}, {==}, xs, [], 0, {==}, ok, {==}))
+
+# unpacking the packed input gives its bytes
+def pack.law(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.sink_onto(R.pack(xs), []) == R.bytes(xs) : List<&2, U32>}:
+  pack.ok(xs, small.bd(xs, ok))
