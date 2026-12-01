@@ -160,3 +160,81 @@ def tail.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
     Equal.cong(D.Inf, D.Inf, s => D.stored_copy(k, s), D.stored_words(nw, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), ip, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(nw, ip), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os1)), cap, posw(nw, at), last}, ew),
     Equal.trans(D.Inf, D.stored_copy(k, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(nw, ip), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os1)), cap, posw(nw, at), last}), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posc(k, posw(nw, ip)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(k, os1, rs, Nat.add(Ob.dd(nw), I)))), cap, posc(k, posw(nw, at)), last}, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posc(k, posw(nw, ip)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(L, os, rs, I))), cap, posc(k, posw(nw, at)), last}, ec,
       Equal.cong(List<&2, U32>, D.Inf, l => D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posc(k, posw(nw, ip)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, l)), cap, posc(k, posw(nw, at)), last}, scp(k, os1, rs, Nat.add(Ob.dd(nw), I)), scp(L, os, rs, I), el)))
+
+# Zero
+# ----
+
+def dz(+y: Nat, +h: {Nat.double(y) == 0n : Nat}) -> {y == 0n : Nat}:
+  match y:
+    case 0n:
+      {==}
+    case 1n+(+z):
+      Arr.C1.Bool.clash.ft({1n+z == 0n : Nat}, Equal.cong(Nat, Bool, w => Nat.is_eq(w, 0n), Nat.double(1n+z), 0n, h))
+
+def vz(+l: List<&2, Bool>, +h: {S.val(l) == 0n : Nat}) -> {l == S.zeros(S.blen(l)) : List<&2, Bool>}:
+  match l:
+    case Nil{}:
+      {==}
+    case Con{+b, +t}:
+      match b:
+        case False{}:
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, x => Con{False{}, x}, t, S.zeros(S.blen(t)), vz(t, dz(S.val(t), h)))
+        case True{}:
+          Arr.C1.Bool.clash.ft({Con{True{}, t} == S.zeros(S.blen(Con{True{}, t})) : List<&2, Bool>}, Equal.cong(Nat, Bool, w => Nat.is_eq(w, 0n), 1n+Nat.double(S.val(t)), 0n, h))
+
+# a U32 counting zero is zero
+def tz(+x: U32, +h: {U32.to_nat(x) == 0n : Nat}) -> {x == 0 : U32}:
+  +B = S.bitsn(32n, x)
+  +hv = Equal.trans(Nat, S.val(B), U32.to_nat(x), 0n, RB.val.u32(x), h)
+  +eb = Equal.trans(List<&2, Bool>, B, S.zeros(S.blen(B)), S.bitsn(32n, 0), vz(B, hv),
+    Equal.trans(List<&2, Bool>, S.zeros(S.blen(B)), S.zeros(32n), S.bitsn(32n, 0), Equal.cong(Nat, List<&2, Bool>, k => S.zeros(k), S.blen(B), 32n, RB.bits.len(32n, x)), Equal.sym(List<&2, Bool>, S.bitsn(32n, 0), S.zeros(32n), RB.bits0(32n))))
+  RB.inj32(x, 0, eb)
+
+# after aligning (8 q bits left) and reading 16 bits twice nothing is left
+def z3(+q: Nat, +h: {Nat.is_lt(Nat.mul(q, 8n), 33n) == True{} : Bool}) -> {Nat.sub(Rd.cl(4n, 16n, Nat.sub(Rd.cl(4n, 16n, Nat.mul(q, 8n)), 16n)), 16n) == 0n : Nat}:
+  match q:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n+(+x):
+      Arr.C1.Bool.clash.ft({Nat.sub(Rd.cl(4n, 16n, Nat.sub(Rd.cl(4n, 16n, Nat.mul(5n+x, 8n)), 16n)), 16n) == 0n : Nat}, h)
+
+# The stored block
+# ----------------
+# From a reader (pos, buf, cnt) at (P, C): align (r = cnt % 8 bits go),
+# LEN and NLEN (16 bits each) leave (P3, C3 = 0), then LEN bytes move.
+
+def mC1(+cnt: U32, +C: Nat) -> Nat:
+  Nat.sub(C, U32.to_nat(U32.mod(cnt, 8)))
+
+def o1(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> Rd.MB:
+  Rd.mloop(4n, rs, 16n, pos, U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))), (cnt - U32.mod(cnt, 8) : U32), P, mC1(cnt, C))
+
+def o2(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> Rd.MB:
+  +a = o1(rs, pos, buf, cnt, P, C)
+  Rd.mloop(4n, rs, 16n, Rd.mpos(a), U32.shrn(Rd.mbuf(a), 16n), (Rd.mcnt(a) - U32.from_nat(16n) : U32), Rd.mP(a), Nat.sub(Rd.mC(a), 16n))
+
+# LEN as read
+def slen(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> U32:
+  U32.and(Rd.mbuf(o1(rs, pos, buf, cnt, P, C)), Rd.mask(16n))
+
+# nothing is left in the buffer after LEN and NLEN
+def st.c3(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.sub(Rd.mC(o2(rs, pos, buf, cnt, P, C)), 16n) == 0n : Nat}:
+  +a = o1(rs, pos, buf, cnt, P, C)
+  +C1 = mC1(cnt, C)
+  +C2 = Nat.sub(Rd.mC(a), 16n)
+  +q = U32.to_nat(U32.div(cnt, 8))
+  +e1 = Rd.al.bytes(cnt, C, hC)
+  +hq = Equal.trans(Bool, Nat.is_lt(Nat.mul(q, 8n), 33n), Nat.is_lt(C1, 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), Nat.mul(q, 8n), C1, Equal.sym(Nat, C1, Nat.mul(q, 8n), e1)), Rd.sub.lt(C, U32.to_nat(U32.mod(cnt, 8)), 33n, hC33))
+  +m1 = Rd.mC.cl(4n, rs, 16n, pos, U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))), (cnt - U32.mod(cnt, 8) : U32), P, C1, Nat.is_lt(C1, 16n), {==})
+  +m2 = Rd.mC.cl(4n, rs, 16n, Rd.mpos(a), U32.shrn(Rd.mbuf(a), 16n), (Rd.mcnt(a) - U32.from_nat(16n) : U32), Rd.mP(a), C2, Nat.is_lt(C2, 16n), {==})
+  +e2 = Equal.trans(Nat, C2, Nat.sub(Rd.cl(4n, 16n, C1), 16n), Nat.sub(Rd.cl(4n, 16n, Nat.mul(q, 8n)), 16n), Equal.cong(Nat, Nat, z => Nat.sub(z, 16n), Rd.mC(a), Rd.cl(4n, 16n, C1), m1), Equal.cong(Nat, Nat, z => Nat.sub(Rd.cl(4n, 16n, z), 16n), C1, Nat.mul(q, 8n), e1))
+  Equal.trans(Nat, Nat.sub(Rd.mC(o2(rs, pos, buf, cnt, P, C)), 16n), Nat.sub(Rd.cl(4n, 16n, C2), 16n), 0n, Equal.cong(Nat, Nat, z => Nat.sub(z, 16n), Rd.mC(o2(rs, pos, buf, cnt, P, C)), Rd.cl(4n, 16n, C2), m2),
+    Equal.trans(Nat, Nat.sub(Rd.cl(4n, 16n, C2), 16n), Nat.sub(Rd.cl(4n, 16n, Nat.sub(Rd.cl(4n, 16n, Nat.mul(q, 8n)), 16n)), 16n), 0n, Equal.cong(Nat, Nat, z => Nat.sub(Rd.cl(4n, 16n, z), 16n), C2, Nat.sub(Rd.cl(4n, 16n, Nat.mul(q, 8n)), 16n), e2), z3(q, hq)))
