@@ -298,6 +298,80 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   3. Parse steps fa_step / ld_step / lc_loop (fuel 1025) / lz_step /
      lz_loop: each token a literal (byte at i) or valid, i advancing by it.
   4. Ts store, bk_loop's per-block lists, counts, and the lzsem theorem.
+- 2026-12-02: LZ77 layer, fourth part (proof/lzr.bend, proof/lzt.bend; both
+  OK modulo the unused foreign effects): the walk's reads and the tables.
+  Notation: ML = to_nat(maxlen), Z = 4n+Nat.add(I, ML), hZ = `Nat.is_lt(1n+
+  Pk.q4(Z), P2(d))`, F = V4(d, t, to_nat i), v = V4(d, t, to_nat(mj2(i,
+  c3))), S0 = G.mstart(d, t, F, v, c3, cand, i, chain, nice, b0).
+  lzr.bend (task 1, done):
+  - `BLP(fuel, d, t, tp, first, r, i, maxlen, nice, left, I, b0, hI:
+    to_nat i == I, ht: C.tle(I, tp), hf: first == V4(d,t,I), hm: 3 <
+    to_nat maxlen, h2: 2+d < 32, hZ, hb0: to_nat b0 < 5n+ML, hr: C.cinv(d, t,
+    I, ML, b0, i, r)) : C.bloop(fuel, d, t, tp, first, r, i, maxlen, nice,
+    left) == True`. Pieces: `rdS` (tail read c-1+b-3), `rdC` (head read
+    c-1), `rdU` (new tail i+l-3, 4 <= l <= ML), `rdI` (start tail i+b-3),
+    `rdi`, `rd2` (3-byte candidate's read), `MGE(fuel, .., hi: L.Inv(..),
+    Lo, Lo <= len) : Lo <= to_nat(mwm(..))` (mw_loop never shrinks len),
+    `VG` (Vupd's Good plus 4 <= mwm), `kb` (keep gives bl < 5+ML), `pk3.lo/hi`
+    (3 <= max(bl,3) <= ML+4), `wbZ` (a read at J <= Z is in bounds).
+  - `ENT(d, t, h: perf(d,t), hd: d<32, tp, hp: perf(15,tp), i, n, cand, c3,
+    chain, nice, b0, I, hI, ht: C.tle(I, tp), hc3: to_nat c3 <= I, hcand:
+    to_nat cand <= I, hm: 3 < to_nat(G.mml(i,n)), h2, hZ (ML = mml), hb0) :
+    D.ch_gate(toArr t, toArr tp, i, n, cand, c3, chain, nice, b0, True) ==
+    C.chr(t, tp, F, C.mloop(to_nat chain, d, t, tp, F, S0, i, G.mml(i, n),
+    nice, chain))` (RG with h1-h3 and hb discharged) and `ENT.inv(same
+    without h/hd/hp/hb0) : C.cinv(d, t, I, to_nat(mml(i,n)), b0, i,
+    C.mloop(..same..)) == True` (CI + SND).
+  - From the code's bounds: `MLB(i, n, I, N, hI, hN: to_nat n == N, hn:
+    Nat.add(I, 3n) < N) : Bool.and(3 < to_nat(mml(i,n)), Nat.add(I,
+    to_nat(mml(i,n))) < 1+N)`; `ZB(d, I, ML, N, I+ML <= N, 1+q4(4n+N) <
+    P2 d) : hZ`; `qinv(Y, P, 4n+Y < 4P) : 1+q4(Y) < P` (so N + 8 < 4 P2(d)
+    suffices). hb0 for the greedy b0 = 0 is `{==}`; for ld (b0 = ml - 1 <=
+    8 <= ML+4) and lc (b0 = bl - 1 <= ML) it is arithmetic.
+  lzt.bend (task 2, done for ins_at / ins_loop; the parse's use is task 3):
+  - Hash slots, stated on the code's own expressions (v the word at j):
+    `hh.lt17(v) : to_nat(((v * 506832829 : U32) >> 16n : U32)) < P2(17n)`,
+    `hg.lt17(v) : to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >>
+    17n : U32) : U32)) < P2(17n)`, `hgh.ne(v) : Nat.is_eq(H, G) == False`
+    (h < 2^16 <= g), via `shr16`, `shr17`, `shrn.lt`, `u32.lt`, `e65`.
+  - Model: `MI{th, tp, c4, c3}` (Data), `ixr(t, r) : D.Ix`, `mix(d, t, th,
+    tp, j)` (both slots of the word at j take j + 1, prev's slot j & 32767
+    takes A.at(17n, th, H)), `mins(d, t, th, tp, j, ok)` (ok False: MI{th,
+    tp, 0, 0}), `bin(d, j, ok)` (wb(d, j) when ok), `mth`/`mtp`.
+  - `IA(d, t, h, hd, th, perf(17n, th), tp, perf(15n, tp), j, n, hb:
+    bin(d, j, U32.is_lt(j + 3, n))) : D.ins_at(toArr t, toArr th, toArr tp,
+    j, n) == ixr(t, mins(d, t, th, tp, j, U32.is_lt((j + 3 : U32), n)))`.
+  - `INS(ok, d, t, th, tp, j, I, K, tle(I, th), tle(I, tp), I <= K,
+    to_nat(j + 1) <= K) : mok(I, K, mins(..))` (tables at most K, the
+    returned c4 and c3 at most I); `INSp(ok, .., tle(I, th), tle(I, tp)) :
+    C.tle(I, mtp(mins(..)))` (prev stays at most I even after inserting I,
+    which the chain at I needs); `INSf` (both trees stay perfect).
+  - ins_loop: `MT{th, tp}`, `mtr`, `iloop(fuel, d, t, th, tp, j, n)`,
+    `ib(fuel, d, j, n)`; `IL(fuel, d, t, h, hd, th, hth, tp, htp, j, n, hb:
+    ib(..)) : D.ins_loop(fuel, D.In{toArr t, toArr th, toArr tp}, j, n) ==
+    mtr(t, iloop(..))`; `ILI(fuel, d, t, th, tp, j, n, I, K, J, Db, tle(I,
+    th), tle(I, tp), I <= K, to_nat j == J, J + fuel <= K, Db < 32, K <
+    P2(Db)) : tle2(K, iloop(..))`; `IB(fuel, d, j, n, J, X, Db, to_nat j ==
+    J, J + fuel <= X, Db < 32, X < P2(Db), 1 + q4(X) < P2(d)) : ib(..)`.
+  Remaining, in order: (3) the parse steps on this model: fa_step = IA at
+  i (tle(I) of hd/prev, hc3/hcand from mok, prev from INSp) then ENT /
+  ENT.inv with b0 = 0, then fa_found / fa_decide / fa_ins (IL from i + 1
+  with cl - 1 inserts, ILI with K = I + cl) and lz_match / lz_lit; the
+  token: literal Bt(d, t, I) (byte_at via Pk) or (cl, bd) valid with cl >=
+  3 (too_far keeps cl or makes it 0); i advances by cl or 1 (no wrap: i +
+  cl <= n). Then ld_* / lc_* (lc_loop's fuel 1025: left falls from 1024)
+  and lz_step / lz_loop. (4) Ts store, bk_loop, lzsem.
+  Hazards found: an Array-typed let (`+A = toArr(..)`, or a D.Ix built of
+  arrays) crashes the checker with a JS stack overflow in term_higher:
+  inline it (proof lets about arrays are fine). Any conversion between
+  types that differ syntactically and mention a closed 2^16 or 2^17
+  (P2(17n) vs Nat.double(P2(16n)), or a def like hh(v) wrapping
+  `v * 506832829` that must be unfolded next to P2(16n)) normalizes the big
+  Nat and overflows: state lemmas on the code's exact expressions, convert
+  sizes through generic lemmas with an equation argument (`add.p2(e, f,
+  {1n+e == f}, ..)`, `shrn.lt2(k, x, m, K, {Nat.add(k, m) == K}, ..)`), and
+  prove `to_nat x < up(32n, 1n)` through BP.U.word by Equal.cong, never by
+  conversion. A two-argument match must follow the parameter order.
 - 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
   the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
   RFC 1951's run-length rule written with inflate's own tests (s < 16 a
