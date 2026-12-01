@@ -614,3 +614,14 @@ def WALK(+K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}
 def WALK.eq(+K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hL: {S.nth(l, s) == 1n+K : Nat}, +h16: {Nat.is_lt(1n+K, 16n) == True{} : Bool}, +buf: U32, +hc: {rv(1n+K, U32.to_nat(buf)) == S.hcode(l, s) : Nat}) -> {D.hl_loop(1n+Nat.add(K, g), D.Hl{Arr.AR.toArr(K.Cz(l)), buf, 0, 0, 0, 0, 0, False{}}) == realw(K.Cz(l), buf, wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}})) : D.Hl}:
   +ok = WALK(K, g, d0, hd0, l, P, hP, hv, hn, s, hs, hL, h16, buf, hc)
   WL(1n+Nat.add(K, g), K.Cz(l), K.Cz.perf(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}, Arr.BP.and.l(wok(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), wfin(wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), Nat.add(osc(l, 1n+K), S.hcnt(l, s, 1n+K)), 1n+K), ok))
+
+# the buffer's low 15 bits start with s's code: its first L bits read it
+def WALK.bits(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +k: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +hK: {Nat.is_lt(K, 15n) == True{} : Bool}, +h15: {Nat.add(1n+K, k) == 15n : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}) -> {rv(1n+K, U32.to_nat(buf)) == S.hcode(l, s) : Nat}:
+  +X = U32.to_nat(buf)
+  +c = S.hcode(l, s)
+  +e1 = Equal.trans(List<&2, Bool>, B.lsb(Nat.add(1n+K, k), X), B.lsb(15n, X), S.app(S.msb(1n+K, c), rest),
+    Equal.cong(Nat, List<&2, Bool>, z => B.lsb(z, X), Nat.add(1n+K, k), 15n, h15),
+    Equal.trans(List<&2, Bool>, B.lsb(15n, X), S.bitsn(15n, buf), S.app(S.msb(1n+K, c), rest), Equal.sym(List<&2, Bool>, S.bitsn(15n, buf), B.lsb(15n, X), B.bitsn.lsb(15n, buf)),
+      Equal.trans(List<&2, Bool>, S.bitsn(15n, buf), S.app(S.hbits(l, s), rest), S.app(S.msb(1n+K, c), rest), hb,
+        Equal.cong(Nat, List<&2, Bool>, z => S.app(S.msb(z, c), rest), S.nth(l, s), 1n+K, hL))))
+  RVL(1n+K, k, X, c, rest, H.code.lt(l, P, hP, hv, s, K, hs, hL, hK), e1)
