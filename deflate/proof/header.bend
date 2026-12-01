@@ -1590,3 +1590,37 @@ def WENC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {
   Equal.trans(Bool, allwf(D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), [])), allwf(ef(N, d, t, 0, U32.is_lt(0, total), total)), True{},
     Equal.cong(List<&2, D.Tok>, Bool, z => allwf(z), D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), []), ef(N, d, t, 0, U32.is_lt(0, total), total), rel),
     WE(N, d, t, U32.is_lt(0, total), 0, total, ha))
+
+def seg.alll(n: Nat, +d: Nat, +t: Arr.D.BT, +k: Nat, +ht: {allt(t) == True{} : Bool}) -> {alll(seg(d, t, k, n)) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Arr.BP.and.mk(U32.is_lt(Arr.AR.A.at(d, t, k), 16), alll(seg(d, t, 1n+k, p)), at.allt(d, t, k, ht), seg.alll(p, d, t, 1n+k, ht))
+
+# HLIT and HDIST (used)
+# ---------------------
+
+def lxm(n: Nat, +d: Nat, +t: Arr.D.BT, +last: U32, +i: U32) -> U32:
+  match n:
+    case 0n:
+      last
+    case 1n+(+p):
+      lxm(p, d, t, D.pick(U32.is_ne(Arr.AR.A.at(d, t, U32.to_nat(i)), 0), (i + 1 : U32), last), (i + 1 : U32))
+
+def LXL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +last: U32, +i: U32, +hb: {Nat.is_lt(Nat.add(U32.to_nat(i), n), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.lx_loop(n, D.Lx{Arr.AR.toArr(t), last}, i) == D.Lx{Arr.AR.toArr(t), lxm(n, d, t, last, i)} : D.Lx}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +I = U32.to_nat(i)
+      +b1 = bnd.step(I, p, Arr.AR.P2(d), hb)
+      +hIP = lt.lt1(I, 1n+Nat.add(I, p), Arr.AR.P2(d), le.addr(I, p), b1)
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, i, hIP)
+      +v = Arr.AR.A.at(d, t, I)
+      +e1 = tn.inc(i, I, {==}, lt.sle(I, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hIP, p2k(d, 32n, hd)))
+      +b1i = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((i + 1 : U32)), p), 1n+Arr.AR.P2(d)), Nat.is_lt(Nat.add(1n+I, p), 1n+Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, p), 1n+Arr.AR.P2(d)), U32.to_nat((i + 1 : U32)), 1n+I, e1), b1)
+      +l2 = D.pick(U32.is_ne(v, 0), (i + 1 : U32), last)
+      Equal.trans(D.Lx, D.lx_loop(p, D.lx_at(Array.get(U32, Arr.AR.toArr(t), i), i, last), (i + 1 : U32)), D.lx_loop(p, D.lx_at((Arr.AR.toArr(t), v), i, last), (i + 1 : U32)), D.Lx{Arr.AR.toArr(t), lxm(p, d, t, l2, (i + 1 : U32))},
+        Equal.cong(Array<U32> & U32, D.Lx, r => D.lx_loop(p, D.lx_at(r, i, last), (i + 1 : U32)), Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), v), g),
+        LXL(p, d, hd, t, h, l2, (i + 1 : U32), b1i))
