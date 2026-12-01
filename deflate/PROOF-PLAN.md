@@ -244,6 +244,16 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     AW{..}))))))`: the final bytes read back are the writer's bits, then
     zeros to the byte.
   - `Wr.sink.bits`: a model Sink's bytes, read back, as bits are `hb(h)`.
-  Not done yet: bw_align (needs U32 `%` facts, from main's divmod.bend),
-  bw_byte, bw_reserve, stored_empty, and a per-op bound on how many bytes
-  each op adds (PUT adds at most 4, a drain at most 4: FL.sl).
+  - `Wr.AL.ok/view/wi/cnt/sl` (bw_align: the view gains `zeros(pad8(cnt))`,
+    no bits wait after), `Wr.BYTE.ok/view/wi` (bw_byte with no bits
+    waiting adds the byte's 8 bits), `Wr.RES.ok/view/wi` (bw_reserve),
+    `Wr.SE.ok/view/wi/sl` (stored_empty: bits 0, 00, zeros to the byte,
+    then bytes 0, 0, 255, 255; needs 36 + hn(h) < Bd(dm)), `Wr.INIT.ok/wi/
+    view` (the empty writer `Bw{sink_new(), 0, 0, False}`), and versions
+    on any abstract writer (`PUTA.*`, `ALA.*`, `BYTEA.*`, `DR.*A`).
+  - Room: each lemma that writes takes a bound `16 + hn(h) < Bd(dm)`
+    (16 bytes of slack for one op); chains thread `s + hn(h) < Bd(dm)`
+    through `PUTA.slS` (a put uses <= 4 bytes), `ALA.slS` (<= 8),
+    `BYTEA.slS` (1), `DR.slS` (<= 4).
+  - U32 helpers: `Wr.uinj` (to_nat is injective), `Wr.alignk` (the value
+    of `(8 - cnt % 8) % 8` for cnt < 32, by 32 cases).

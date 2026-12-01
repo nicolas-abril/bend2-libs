@@ -1624,3 +1624,15 @@ def SE.sl(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hd
   +w5 = BYTEA.wi(d0, a4, Z8(), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(aw.h(a4))), B, s4))
   +w6 = BYTEA.wi(d0, a5, O8(), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(aw.h(a5))), B, s5))
   BYTEA.slS(d0, a6, O8(), 16n, B, s6)
+
+# The empty writer
+# ----------------
+
+def INIT.ok() -> {D.Bw{Words.sink_new(), 0, 0, False{}} == real(16n, AW{[], 65536, 0, 0, 0}, False{}) : D.Bw}:
+  Equal.cong(Words.Sink, D.Bw, s => D.Bw{s, 0, 0, False{}}, Words.sink_new(), Words.Sink{Arr.AR.toArr(Sk.tree(16n, [])), 65536, 0}, Sr.sink.new())
+
+def INIT.wi(+dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}) -> {wi(16n, AW{[], 65536, 0, 0, 0}, dm) == True{} : Bool}:
+  wi.mk(16n, [], 65536, 0, 0, 0, dm, Sr.sink.new.inv(dm, hdm), {==}, {==})
+
+def INIT.view() -> {aw.view(AW{[], 65536, 0, 0, 0}) == [] : List<&2, Bool>}:
+  {==}
