@@ -252,3 +252,45 @@ def ATL(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +o: Arr.D.BT, +j: Nat, +ok:
       Equal.trans(List<&2, U32>, Con{Arr.AR.A.at(9n, T, j), atl(p, 9n, T, 1n+j)}, Con{v, atl(p, 9n, T, 1n+j)}, Con{v, sel(rl(p, F, i1), rl(p, L, i1), ok, limit)},
         Equal.cong(U32, List<&2, U32>, z => Con{z, atl(p, 9n, T, 1n+j)}, Arr.AR.A.at(9n, T, j), v, eh),
         Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{v, z}, atl(p, 9n, T, 1n+j), sel(rl(p, F, i1), rl(p, L, i1), ok, limit), ATL(p, F, L, i1, o2, 1n+j, ok, limit, fit.next(p, j, hb), ho2)))
+
+# huff_lens as a whole
+# --------------------
+
+# what the Huffman build returns, as a tree (any shape)
+def LB(+F: Arr.D.BT, +n: U32, +limit: U32) -> Arr.D.BT:
+  ofArr(D.hc_lens(D.hc_limit(30n, D.hc_once(Arr.AR.toArr(F), n, limit), n, limit)))
+
+# the check's result
+def ST(+F: Arr.D.BT, +n: U32, +limit: U32) -> HK:
+  chk(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), HK{0, True{}}, limit)
+
+# the lengths huff_lens returns, as a perfect depth-9 tree
+def OUT(+F: Arr.D.BT, +n: U32, +limit: U32) -> Arr.D.BT:
+  hoT(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), Pk.Zt(9n), 0n, ok_of(ST(F, n, limit)), limit)
+
+# the lengths kept, in symbol order
+def VALS(+F: Arr.D.BT, +n: U32, +limit: U32) -> List<&2, U32>:
+  sel(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), ok_of(ST(F, n, limit)), limit)
+
+def hb0(+k: Nat, +hn: {Nat.is_lt(k, 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(k, 0n), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Nat.add(k, 0n), 1n+Arr.AR.P2(9n)), Nat.is_lt(k, 1n+Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(9n)), Nat.add(k, 0n), k, Arr.C4.Nat.add_zero(k)), hn)
+
+def HL(+F: Arr.D.BT, +n: U32, +limit: U32, +hn: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {D.huff_lens(Arr.AR.toArr(F), n, limit) == Arr.AR.toArr(OUT(F, n, limit)) : Array<U32>}:
+  +k = U32.to_nat(n)
+  +L = LB(F, n, limit)
+  +okS = ok_of(ST(F, n, limit))
+  +c1 = Equal.cong(Array<U32> & Array<U32>, Array<U32>, r => D.hl_run(r, n, limit), Array.clone(U32, Arr.AR.toArr(F)), (Arr.AR.toArr(F), Arr.AR.toArr(F)), CL(F))
+  +c2 = Equal.cong(Array<U32>, Array<U32>, a => D.hl_fin(D.hk_loop(k, D.Hk{Arr.AR.toArr(F), a, 0, True{}}, 0, limit), n, limit), D.hc_lens(D.hc_limit(30n, D.hc_once(Arr.AR.toArr(F), n, limit), n, limit)), Arr.AR.toArr(L), Equal.sym(Array<U32>, Arr.AR.toArr(L), D.hc_lens(D.hc_limit(30n, D.hc_once(Arr.AR.toArr(F), n, limit), n, limit)), TO(D.hc_lens(D.hc_limit(30n, D.hc_once(Arr.AR.toArr(F), n, limit), n, limit)))))
+  +c3 = Equal.cong(D.Hk, Array<U32>, h => D.hl_fin(h, n, limit), D.hk_loop(k, D.Hk{Arr.AR.toArr(F), Arr.AR.toArr(L), 0, True{}}, 0, limit), hkR(F, L, ST(F, n, limit)), HKM(k, F, L, 0, HK{0, True{}}, limit))
+  +c4 = Equal.cong(Array<U32>, Array<U32>, a => D.ho_out(D.ho_loop(k, D.Ho{Arr.AR.toArr(F), Arr.AR.toArr(L), a}, 0, limit, okS)), Array.new(U32, 9n, 0), Arr.AR.toArr(Pk.Zt(9n)), Pk.Zt.new(9n))
+  +c5 = Equal.cong(D.Ho, Array<U32>, h => D.ho_out(h), D.ho_loop(k, D.Ho{Arr.AR.toArr(F), Arr.AR.toArr(L), Arr.AR.toArr(Pk.Zt(9n))}, 0, limit, okS), D.Ho{Arr.AR.toArr(F), Arr.AR.toArr(L), Arr.AR.toArr(OUT(F, n, limit))}, HOM(k, F, L, Pk.Zt(9n), 0, 0n, {==}, hb0(k, hn), Pk.Zt.perf(9n), okS, limit))
+  Equal.trans(Array<U32>, D.huff_lens(Arr.AR.toArr(F), n, limit), D.hl_run((Arr.AR.toArr(F), Arr.AR.toArr(F)), n, limit), Arr.AR.toArr(OUT(F, n, limit)), c1,
+    Equal.trans(Array<U32>, D.hl_run((Arr.AR.toArr(F), Arr.AR.toArr(F)), n, limit), D.hl_fin(D.hk_loop(k, D.Hk{Arr.AR.toArr(F), Arr.AR.toArr(L), 0, True{}}, 0, limit), n, limit), Arr.AR.toArr(OUT(F, n, limit)), c2,
+      Equal.trans(Array<U32>, D.hl_fin(D.hk_loop(k, D.Hk{Arr.AR.toArr(F), Arr.AR.toArr(L), 0, True{}}, 0, limit), n, limit), D.hl_fin(hkR(F, L, ST(F, n, limit)), n, limit), Arr.AR.toArr(OUT(F, n, limit)), c3,
+        Equal.trans(Array<U32>, D.ho_out(D.ho_loop(k, D.Ho{Arr.AR.toArr(F), Arr.AR.toArr(L), Array.new(U32, 9n, 0)}, 0, limit, okS)), D.ho_out(D.ho_loop(k, D.Ho{Arr.AR.toArr(F), Arr.AR.toArr(L), Arr.AR.toArr(Pk.Zt(9n))}, 0, limit, okS)), Arr.AR.toArr(OUT(F, n, limit)), c4, c5))))
+
+def HL.perf(+F: Arr.D.BT, +n: U32, +limit: U32) -> {Arr.AR.perf(9n, OUT(F, n, limit)) == True{} : Bool}:
+  HP(U32.to_nat(n), F, LB(F, n, limit), 0, Pk.Zt(9n), 0n, ok_of(ST(F, n, limit)), limit, Pk.Zt.perf(9n))
+
+def HL.vals(+F: Arr.D.BT, +n: U32, +limit: U32, +hn: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {atl(U32.to_nat(n), 9n, OUT(F, n, limit), 0n) == VALS(F, n, limit) : List<&2, U32>}:
+  ATL(U32.to_nat(n), F, LB(F, n, limit), 0, Pk.Zt(9n), 0n, ok_of(ST(F, n, limit)), limit, hb0(U32.to_nat(n), hn), Pk.Zt.perf(9n))
