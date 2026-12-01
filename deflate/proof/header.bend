@@ -1125,3 +1125,47 @@ def D18(-br: D.Br, -br2: D.Br, +e: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True
   Equal.trans(D.Dy, D.rl_put(D.br_bits(7n, br), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.rl_put((br2, e), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((11 + e : U32)), 0, rs))), (i + (11 + e : U32) : U32), n, 0},
     Equal.cong(D.Br & U32, D.Dy, r => D.rl_put(r, Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.br_bits(7n, br), (br2, e), hr),
     Equal.cong(Array<U32>, D.Dy, a => D.Dy{br2, a, (i + (11 + e : U32) : U32), n, 0}, D.rep_fill(U32.to_nat((11 + e : U32)), Arr.AR.toArr(Tr(d, rs)), i, 0), Arr.AR.toArr(Tr(d, fill(U32.to_nat((11 + e : U32)), 0, rs))), fill.tr(U32.to_nat((11 + e : U32)), d, hd, rs, i, 0, hi, hb)))
+
+# rld on a decoded symbol, case lit
+def rld.lit(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +h1: {U32.is_lt(v, 16) == True{} : Bool}) -> {rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p) == Con{v, rld(t, v)} : List<&2, U32>}:
+  %Equal.sym(Bool, U32.is_lt(v, 16), True{}, h1) : {Bool.pick(List<&2, U32>, _, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, U32.is_eq(v, 16), napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == Con{v, rld(t, v)} : List<&2, U32>}
+  {==}
+
+# rld on a decoded symbol, case c16
+def rld.c16(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == True{} : Bool}) -> {rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p) == napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)) : List<&2, U32>}:
+  %Equal.sym(Bool, U32.is_lt(v, 16), False{}, h1) : {Bool.pick(List<&2, U32>, _, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, U32.is_eq(v, 16), napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)) : List<&2, U32>}
+  %Equal.sym(Bool, U32.is_eq(v, 16), True{}, h2) : {Bool.pick(List<&2, U32>, False{}, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, _, napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)) : List<&2, U32>}
+  {==}
+
+# rld on a decoded symbol, case c17
+def rld.c17(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == False{} : Bool}, +h3: {U32.is_eq(v, 17) == True{} : Bool}) -> {rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p) == napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}:
+  %Equal.sym(Bool, U32.is_lt(v, 16), False{}, h1) : {Bool.pick(List<&2, U32>, _, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, U32.is_eq(v, 16), napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  %Equal.sym(Bool, U32.is_eq(v, 16), False{}, h2) : {Bool.pick(List<&2, U32>, False{}, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, _, napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  %Equal.sym(Bool, U32.is_eq(v, 17), True{}, h3) : {Bool.pick(List<&2, U32>, False{}, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, False{}, napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, _, napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  {==}
+
+# rld on a decoded symbol, case c18
+def rld.c18(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == False{} : Bool}, +h3: {U32.is_eq(v, 17) == False{} : Bool}) -> {rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p) == napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}:
+  %Equal.sym(Bool, U32.is_lt(v, 16), False{}, h1) : {Bool.pick(List<&2, U32>, _, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, U32.is_eq(v, 16), napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  %Equal.sym(Bool, U32.is_eq(v, 16), False{}, h2) : {Bool.pick(List<&2, U32>, False{}, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, _, napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, U32.is_eq(v, 17), napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  %Equal.sym(Bool, U32.is_eq(v, 17), False{}, h3) : {Bool.pick(List<&2, U32>, False{}, Con{v, rld(t, v)}, Bool.pick(List<&2, U32>, False{}, napp(rep(U32.to_nat((3 + e : U32)), p), rld(t, p)), Bool.pick(List<&2, U32>, _, napp(rep(U32.to_nat((3 + e : U32)), 0), rld(t, 0)), napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0))))) == napp(rep(U32.to_nat((11 + e : U32)), 0), rld(t, 0)) : List<&2, U32>}
+  {==}
+
+# the loop invariant: what is decoded (rs) and what is left
+def IL(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +rs: List<&2, U32>, +h1: {U32.is_lt(v, 16) == True{} : Bool}) -> {rrev(Con{v, rs}, rld(t, v)) == rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)) : List<&2, U32>}:
+  Equal.cong(List<&2, U32>, List<&2, U32>, z => rrev(rs, z), Con{v, rld(t, v)}, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Equal.sym(List<&2, U32>, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Con{v, rld(t, v)}, rld.lit(v, e, eb, ds, dx, db, t, p, h1)))
+
+def I16(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +rs: List<&2, U32>, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == True{} : Bool}) -> {rrev(fill(U32.to_nat((3 + e : U32)), p, rs), rld(t, p)) == rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)) : List<&2, U32>}:
+  +K = U32.to_nat((3 + e : U32))
+  Equal.trans(List<&2, U32>, rrev(fill(K, p, rs), rld(t, p)), rrev(rs, napp(rep(K, p), rld(t, p))), rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)), fill.rrev(K, p, rs, rld(t, p)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, z => rrev(rs, z), napp(rep(K, p), rld(t, p)), rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Equal.sym(List<&2, U32>, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), napp(rep(K, p), rld(t, p)), rld.c16(v, e, eb, ds, dx, db, t, p, h1, h2))))
+
+def I17(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +rs: List<&2, U32>, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == False{} : Bool}, +h3: {U32.is_eq(v, 17) == True{} : Bool}) -> {rrev(fill(U32.to_nat((3 + e : U32)), 0, rs), rld(t, 0)) == rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)) : List<&2, U32>}:
+  +K = U32.to_nat((3 + e : U32))
+  Equal.trans(List<&2, U32>, rrev(fill(K, 0, rs), rld(t, 0)), rrev(rs, napp(rep(K, 0), rld(t, 0))), rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)), fill.rrev(K, 0, rs, rld(t, 0)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, z => rrev(rs, z), napp(rep(K, 0), rld(t, 0)), rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Equal.sym(List<&2, U32>, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), napp(rep(K, 0), rld(t, 0)), rld.c17(v, e, eb, ds, dx, db, t, p, h1, h2, h3))))
+
+def I18(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D.Tok>, +p: U32, +rs: List<&2, U32>, +h1: {U32.is_lt(v, 16) == False{} : Bool}, +h2: {U32.is_eq(v, 16) == False{} : Bool}, +h3: {U32.is_eq(v, 17) == False{} : Bool}) -> {rrev(fill(U32.to_nat((11 + e : U32)), 0, rs), rld(t, 0)) == rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)) : List<&2, U32>}:
+  +K = U32.to_nat((11 + e : U32))
+  Equal.trans(List<&2, U32>, rrev(fill(K, 0, rs), rld(t, 0)), rrev(rs, napp(rep(K, 0), rld(t, 0))), rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)), fill.rrev(K, 0, rs, rld(t, 0)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, z => rrev(rs, z), napp(rep(K, 0), rld(t, 0)), rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Equal.sym(List<&2, U32>, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), napp(rep(K, 0), rld(t, 0)), rld.c18(v, e, eb, ds, dx, db, t, p, h1, h2, h3))))
