@@ -7,6 +7,7 @@ import ./packed.bend as Pk
 import ./lzw.bend as Lw
 import ./lzb.bend as Lb
 import ./ctz.bend as Cz
+import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
 # Arithmetic glue
@@ -374,3 +375,59 @@ def E4g(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, c0: Bool, +e0: {weq(Lb.Bt(d, t,
 
 def E4(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {eqrun(Kz(Word.xor(8n, Lb.Bt(d, t, a), Lb.Bt(d, t, b)), Word.xor(8n, Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), Word.xor(8n, Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), Word.xor(8n, Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b))), d, t, a, b) == True{} : Bool}:
   E4g(d, t, a, b, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), {==}, weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), {==}, weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), {==}, weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), {==})
+
+# The word compare loop
+# ---------------------
+
+# the four bytes from J as le32_at reads them
+def V4(+d: Nat, +t: Arr.D.BT, +J: Nat) -> U32:
+  By.b4(Lb.Bt(d, t, J), Lb.Bt(d, t, 1n+J), Lb.Bt(d, t, 2n+J), Lb.Bt(d, t, 3n+J))
+
+# mw_loop on the model: the length it ends with
+def mwm(fuel: Nat, +d: Nat, +t: Arr.D.BT, +a: U32, +b: U32, +len: U32, more: Bool, +ml: U32) -> U32:
+  match fuel more:
+    case 0n more:
+      len
+    case 1n+p False{}:
+      len
+    case 1n+p True{}:
+      +x = U32.xor(V4(d, t, U32.to_nat(a)), V4(d, t, U32.to_nat(b)))
+      +len2 = (len + (U32.from_nat(U32.ctz(x)) >> 3n) : U32)
+      mwm(p, d, t, (a + 4 : U32), (b + 4 : U32), D.pick(U32.is_gt(len2, ml), ml, len2), U32.is_eq(x, 0) && U32.is_lt(len2, ml), ml)
+
+# the reads mw_loop makes stay in the array (P its word count)
+def rb(fuel: Nat, +d: Nat, +t: Arr.D.BT, +a: U32, +b: U32, +len: U32, more: Bool, +ml: U32, +P: Nat) -> Bool:
+  match fuel more:
+    case 0n more:
+      True{}
+    case 1n+p False{}:
+      True{}
+    case 1n+p True{}:
+      +x = U32.xor(V4(d, t, U32.to_nat(a)), V4(d, t, U32.to_nat(b)))
+      +len2 = (len + (U32.from_nat(U32.ctz(x)) >> 3n) : U32)
+      Bool.and(Nat.is_lt(1n+Pk.q4(U32.to_nat(a)), P), Bool.and(Nat.is_lt(1n+Pk.q4(U32.to_nat(b)), P), rb(p, d, t, (a + 4 : U32), (b + 4 : U32), D.pick(U32.is_gt(len2, ml), ml, len2), U32.is_eq(x, 0) && U32.is_lt(len2, ml), ml, P)))
+
+# mw_loop on an array mirrored by t follows the model
+def MWR(fuel: Nat, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +a: U32, +b: U32, +len: U32, more: Bool, +ml: U32, +hr: {rb(fuel, d, t, a, b, len, more, ml, Arr.AR.P2(d)) == True{} : Bool}) -> {D.mw_fin(D.mw_loop(fuel, D.Mw{Arr.AR.toArr(t), a, b, len, more}, ml)) == (Arr.AR.toArr(t), mwm(fuel, d, t, a, b, len, more, ml)) : Array<U32> & U32}:
+  match fuel more:
+    case 0n more:
+      {==}
+    case 1n+p False{}:
+      {==}
+    case 1n+(+p) True{}:
+      +Va = V4(d, t, U32.to_nat(a))
+      +Vb = V4(d, t, U32.to_nat(b))
+      +x = U32.xor(Va, Vb)
+      +len2 = (len + (U32.from_nat(U32.ctz(x)) >> 3n) : U32)
+      +RB = rb(p, d, t, (a + 4 : U32), (b + 4 : U32), D.pick(U32.is_gt(len2, ml), ml, len2), U32.is_eq(x, 0) && U32.is_lt(len2, ml), ml, Arr.AR.P2(d))
+      +ha = Arr.BP.and.l(Nat.is_lt(1n+Pk.q4(U32.to_nat(a)), Arr.AR.P2(d)), Bool.and(Nat.is_lt(1n+Pk.q4(U32.to_nat(b)), Arr.AR.P2(d)), RB), hr)
+      +hr2 = Arr.BP.and.r(Nat.is_lt(1n+Pk.q4(U32.to_nat(a)), Arr.AR.P2(d)), Bool.and(Nat.is_lt(1n+Pk.q4(U32.to_nat(b)), Arr.AR.P2(d)), RB), hr)
+      +hb = Arr.BP.and.l(Nat.is_lt(1n+Pk.q4(U32.to_nat(b)), Arr.AR.P2(d)), RB, hr2)
+      +hrest = Arr.BP.and.r(Nat.is_lt(1n+Pk.q4(U32.to_nat(b)), Arr.AR.P2(d)), RB, hr2)
+      +ea = le32.ok(d, t, h, hd, a, ha)
+      +eb = le32.ok(d, t, h, hd, b, hb)
+      Equal.trans(Array<U32> & U32, D.mw_fin(D.mw_loop(p, D.mw_b(Words.le32_at(Arr.AR.toArr(t), a), a, b, len, ml), ml)), D.mw_fin(D.mw_loop(p, D.mw_b((Arr.AR.toArr(t), Va), a, b, len, ml), ml)), (Arr.AR.toArr(t), mwm(1n+p, d, t, a, b, len, True{}, ml)),
+        Equal.cong(Array<U32> & U32, Array<U32> & U32, r => D.mw_fin(D.mw_loop(p, D.mw_b(r, a, b, len, ml), ml)), Words.le32_at(Arr.AR.toArr(t), a), (Arr.AR.toArr(t), Va), ea),
+        Equal.trans(Array<U32> & U32, D.mw_fin(D.mw_loop(p, D.mw_cmp(Words.le32_at(Arr.AR.toArr(t), b), a, b, Va, len, ml), ml)), D.mw_fin(D.mw_loop(p, D.mw_cmp((Arr.AR.toArr(t), Vb), a, b, Va, len, ml), ml)), (Arr.AR.toArr(t), mwm(1n+p, d, t, a, b, len, True{}, ml)),
+          Equal.cong(Array<U32> & U32, Array<U32> & U32, r => D.mw_fin(D.mw_loop(p, D.mw_cmp(r, a, b, Va, len, ml), ml)), Words.le32_at(Arr.AR.toArr(t), b), (Arr.AR.toArr(t), Vb), eb),
+          MWR(p, d, t, h, hd, (a + 4 : U32), (b + 4 : U32), D.pick(U32.is_gt(len2, ml), ml, len2), U32.is_eq(x, 0) && U32.is_lt(len2, ml), ml, hrest)))
