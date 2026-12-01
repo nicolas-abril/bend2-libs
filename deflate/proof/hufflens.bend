@@ -317,7 +317,9 @@ def covers(cs: List<&2, U32>, ls: List<&2, Nat>) -> Bool:
   match cs ls:
     case Con{+c, cr} Con{+l, lr}:
       Bool.and(cov1(U32.is_ne(c, 0), l), covers(cr, lr))
-    case cs ls:
+    case Con{+c, cr} Nil{}:
+      False{}
+    case Nil{} ls:
       True{}
 
 # U32 comparisons are Nat comparisons of the values
@@ -754,3 +756,111 @@ def FLAT(+K: Nat, +k: Nat, +b: Nat, +L: Nat, +P: Nat, +eP: {S.p2(15n) == P : Nat
       +s3 = Equal.trans(Bool, Nat.is_lt(S.p2(Nat.add(b, c)), kk(k, X)), Nat.is_lt(kk(S.p2(b), X), kk(k, X)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, kk(k, X)), S.p2(Nat.add(b, c)), kk(S.p2(b), X), Equal.sym(Nat, kk(S.p2(b), X), S.p2(Nat.add(b, c)), kk.p2(b, c))), s2)
       +s5 = T2(b, m, P, eP, hb, T1(m, hlim))
       nl.trans(K, kk(k, X), P, hK, nl.trans(kk(k, X), S.p2(Nat.add(b, c)), P, s3, s5))
+
+# Assembly
+# --------
+
+def nl0(+P: Nat, +z: Nat, +ez: {z == 0n : Nat}) -> {Nat.is_lt(P, z) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(P, z), Nat.is_lt(P, 0n), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(P, w), z, 0n, ez), Arr.V.Lt.no0(P))
+
+def nl2le(+K: Nat, +P: Nat, h: {Nat.is_lt(P, K) == False{} : Bool}) -> {Nat.is_le(K, P) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_le(K, P), Bool.not(Nat.is_lt(P, K)), True{}, Arr.V.Le.lt(K, P), Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(P, K), False{}, h))
+
+def VALa(ok0: Bool, +F: Arr.D.BT, +n: U32, +limit: U32, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +e0: {ok_of(ST(F, n, limit)) == ok0 : Bool}) -> {S.all_le15(mt(sel(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), ok0, limit))) == True{} : Bool}:
+  match ok0:
+    case True{}:
+      +k = U32.to_nat(n)
+      +L = LB(F, n, limit)
+      Equal.trans(Bool, S.all_le15(mt(sel(rl(k, F, 0), rl(k, L, 0), True{}, limit))), S.all_le15(mt(rl(k, L, 0))), True{}, Equal.cong(List<&2, U32>, Bool, z => S.all_le15(mt(z)), sel(rl(k, F, 0), rl(k, L, 0), True{}, limit), rl(k, L, 0), SEL1(k, F, L, 0, limit)), VA(k, F, L, 0, 0, limit, hlim, e0))
+    case False{}:
+      FA(U32.to_nat(n), F, LB(F, n, limit), 0, limit, hlim)
+
+def VALc(ok0: Bool, +F: Arr.D.BT, +n: U32, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +e0: {ok_of(ST(F, n, limit)) == ok0 : Bool}) -> {covers(rl(U32.to_nat(n), F, 0), mt(sel(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), ok0, limit))) == True{} : Bool}:
+  match ok0:
+    case True{}:
+      +k = U32.to_nat(n)
+      +L = LB(F, n, limit)
+      Equal.trans(Bool, covers(rl(k, F, 0), mt(sel(rl(k, F, 0), rl(k, L, 0), True{}, limit))), covers(rl(k, F, 0), mt(rl(k, L, 0))), True{}, Equal.cong(List<&2, U32>, Bool, z => covers(rl(k, F, 0), mt(z)), sel(rl(k, F, 0), rl(k, L, 0), True{}, limit), rl(k, L, 0), SEL1(k, F, L, 0, limit)), VC(k, F, L, 0, 0, limit, e0))
+    case False{}:
+      FC(U32.to_nat(n), F, LB(F, n, limit), 0, limit, hl1)
+
+def VALk(ok0: Bool, +F: Arr.D.BT, +n: U32, +limit: U32, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +b: Nat, +hn: {Nat.is_lt(S.p2(b), U32.to_nat(n)) == False{} : Bool}, +hb: {Nat.is_lt(U32.to_nat(limit), b) == False{} : Bool}, +e0: {ok_of(ST(F, n, limit)) == ok0 : Bool}) -> {Nat.is_le(S.kraft_go(mt(sel(rl(U32.to_nat(n), F, 0), rl(U32.to_nat(n), LB(F, n, limit), 0), ok0, limit))), P) == True{} : Bool}:
+  match ok0:
+    case True{}:
+      +k = U32.to_nat(n)
+      +L = LB(F, n, limit)
+      +Kr = S.kraft_go(mt(rl(k, L, 0)))
+      +Ks = S.kraft_go(mt(sel(rl(k, F, 0), rl(k, L, 0), True{}, limit)))
+      +E = Equal.trans(Nat, Ks, Kr, Nat.add(U32.to_nat(0), Kr), Equal.cong(List<&2, U32>, Nat, z => S.kraft_go(mt(z)), sel(rl(k, F, 0), rl(k, L, 0), True{}, limit), rl(k, L, 0), SEL1(k, F, L, 0, limit)), {==})
+      +v = VK(k, F, L, 0, 0, limit, P, eP, hlim, e0, nl0(P, U32.to_nat(0), {==}))
+      nl2le(Ks, P, Equal.trans(Bool, Nat.is_lt(P, Ks), Nat.is_lt(P, Nat.add(U32.to_nat(0), Kr)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), Ks, Nat.add(U32.to_nat(0), Kr), E), v))
+    case False{}:
+      +k = U32.to_nat(n)
+      +Ks = S.kraft_go(mt(sel(rl(k, F, 0), rl(k, LB(F, n, limit), 0), False{}, limit)))
+      nl2le(Ks, P, FLAT(Ks, k, b, U32.to_nat(limit), P, eP, FK(k, F, LB(F, n, limit), 0, limit), hn, hb, hl1, hlim))
+
+def LEN(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +ok: Bool, +limit: U32) -> {S.lenl(mt(sel(rl(k, F, i), rl(k, L, i), ok, limit))) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => 1n+z, S.lenl(mt(sel(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), ok, limit))), p, LEN(p, F, L, (i + 1 : U32), ok, limit))
+
+# Exports
+# -------
+
+# x == x without reducing x (a closed 2^15 would be built)
+def rflN(+x: Nat) -> {x == x : Nat}:
+  {==}
+
+def rflB(+x: Bool) -> {x == x : Bool}:
+  {==}
+
+# huff_lens's lengths are a valid prefix code, for a limit in 1..15 and
+# n <= 2^b <= 2^limit (callers: n = 19, limit 7, b = 5; n = 286 or 30,
+# limit 15, b = 9 or 5); P is 2^15 (spec.bend's hvalid)
+def HL.valid(+F: Arr.D.BT, +n: U32, +limit: U32, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +b: Nat, +hn: {Nat.is_lt(S.p2(b), U32.to_nat(n)) == False{} : Bool}, +hb: {Nat.is_lt(U32.to_nat(limit), b) == False{} : Bool}) -> {S.hvalid(mt(VALS(F, n, limit)), P) == True{} : Bool}:
+  +l = mt(VALS(F, n, limit))
+  Arr.BP.and.mk(S.all_le15(l), Nat.is_le(S.kraft_go(l), P), VALa(ok_of(ST(F, n, limit)), F, n, limit, hlim, rflB(ok_of(ST(F, n, limit)))), VALk(ok_of(ST(F, n, limit)), F, n, limit, P, eP, hlim, hl1, b, hn, hb, rflB(ok_of(ST(F, n, limit)))))
+
+# every symbol with a nonzero count (as Array.get reads the counts) has a code
+def HL.covers(+F: Arr.D.BT, +n: U32, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}) -> {covers(rl(U32.to_nat(n), F, 0), mt(VALS(F, n, limit))) == True{} : Bool}:
+  VALc(ok_of(ST(F, n, limit)), F, n, limit, hl1, rflB(ok_of(ST(F, n, limit))))
+
+def HL.len(+F: Arr.D.BT, +n: U32, +limit: U32) -> {S.lenl(mt(VALS(F, n, limit))) == U32.to_nat(n) : Nat}:
+  LEN(U32.to_nat(n), F, LB(F, n, limit), 0, ok_of(ST(F, n, limit)), limit)
+
+# reading coverage at one symbol
+def nthU(xs: List<&2, U32>, +s: Nat) -> U32:
+  match xs:
+    case Nil{}:
+      0
+    case Con{h, t}:
+      match s:
+        case 0n:
+          h
+        case 1n+j:
+          nthU(t, j)
+
+def cov.at(+cs: List<&2, U32>, +ls: List<&2, Nat>, +s: Nat, +h: {covers(cs, ls) == True{} : Bool}, +hs: {U32.is_ne(nthU(cs, s), 0) == True{} : Bool}) -> {Nat.is_eq(S.nth(ls, s), 0n) == False{} : Bool}:
+  match cs ls s:
+    case Con{+c, +cr} Con{+l, +lr} 0n:
+      +h1 = Arr.BP.and.l(cov1(U32.is_ne(c, 0), l), covers(cr, lr), h)
+      +h2 = Equal.trans(Bool, cov1(True{}, l), cov1(U32.is_ne(c, 0), l), True{}, Equal.cong(Bool, Bool, z => cov1(z, l), True{}, U32.is_ne(c, 0), Equal.sym(Bool, U32.is_ne(c, 0), True{}, hs)), h1)
+      not.t(Nat.is_eq(l, 0n), h2)
+    case Con{+c, +cr} Con{+l, +lr} 1n+j:
+      cov.at(cr, lr, j, Arr.BP.and.r(cov1(U32.is_ne(c, 0), l), covers(cr, lr), h), hs)
+    case Nil{} ls s:
+      Arr.C1.Bool.clash.ft({Nat.is_eq(S.nth(ls, s), 0n) == False{} : Bool}, hs)
+    case Con{+c, +cr} Nil{} s:
+      Arr.C1.Bool.clash.ft({Nat.is_eq(S.nth(Nil{}, s), 0n) == False{} : Bool}, h)
+
+def snd(r: Array<U32> & U32) -> U32:
+  (a, v) = r
+  v
+
+# on a perfect tree, gT reads the model's entry
+def gT.perf(+d: Nat, +F: Arr.D.BT, +h: {Arr.AR.perf(d, F) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +hi: {Nat.is_lt(U32.to_nat(i), Arr.AR.P2(d)) == True{} : Bool}) -> {gT(F, i) == Arr.AR.A.at(d, F, U32.to_nat(i)) : U32}:
+  +g1 = GT(F, i)
+  +g2 = Arr.AR.get.ok(d, Arr.AR.toArr(F), F, {==}, h, hd, i, hi)
+  Equal.cong(Array<U32> & U32, U32, r => snd(r), (Arr.AR.toArr(F), gT(F, i)), (Arr.AR.toArr(F), Arr.AR.A.at(d, F, U32.to_nat(i))), Equal.trans(Array<U32> & U32, (Arr.AR.toArr(F), gT(F, i)), Array.get(U32, Arr.AR.toArr(F), i), (Arr.AR.toArr(F), Arr.AR.A.at(d, F, U32.to_nat(i))), Equal.sym(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(F), i), (Arr.AR.toArr(F), gT(F, i)), g1), g2))
