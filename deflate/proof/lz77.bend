@@ -643,3 +643,86 @@ def eqpre(+m: Nat, +n: Nat, +d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, h: {Nat.is_
       +hw = Arr.BP.and.l(w, eqrun(y, d, t, 1n+a, 1n+b), e)
       +hr = Arr.BP.and.r(w, eqrun(y, d, t, 1n+a, 1n+b), e)
       Arr.BP.and.mk(w, eqrun(x, d, t, 1n+a, 1n+b), hw, eqpre(x, y, d, t, 1n+a, 1n+b, h, hr))
+
+# More Nat glue
+# -------------
+
+# q4 is monotone
+def q4.mono(+x: Nat, +y: Nat, h: {Nat.is_lt(x, 1n+y) == True{} : Bool}) -> {Nat.is_lt(Pk.q4(x), 1n+Pk.q4(y)) == True{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+u):
+      match y:
+        case 0n:
+          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(0n)) == True{} : Bool}, 3n+u, h)
+        case 1n:
+          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(1n)) == True{} : Bool}, 2n+u, h)
+        case 2n:
+          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(2n)) == True{} : Bool}, 1n+u, h)
+        case 3n:
+          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(3n)) == True{} : Bool}, u, h)
+        case 4n+(+v):
+          q4.mono(u, v, h)
+
+# not above is at most
+def ngt.le(+x: Nat, +y: Nat, h: {Nat.is_gt(x, y) == False{} : Bool}) -> {Nat.is_lt(x, 1n+y) == True{} : Bool}:
+  match x y:
+    case 0n y:
+      {==}
+    case 1n+u 0n:
+      clash.ft({Nat.is_lt(1n+u, 1n+0n) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
+    case 1n+u 1n+v:
+      ngt.le(u, v, h)
+
+def gt.lt(+x: Nat, +y: Nat, h: {Nat.is_gt(x, y) == True{} : Bool}) -> {Nat.is_lt(y, x) == True{} : Bool}:
+  match x y:
+    case 0n 0n:
+      clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 0n 1n+v:
+      clash.ft({Nat.is_lt(1n+v, 0n) == True{} : Bool}, h)
+    case 1n+u 0n:
+      {==}
+    case 1n+u 1n+v:
+      gt.lt(u, v, h)
+
+# x < y and x > y clash
+def lt.gt.no(-A: Type, +x: Nat, +y: Nat, h1: {Nat.is_lt(x, y) == True{} : Bool}, h2: {Nat.is_gt(x, y) == True{} : Bool}) -> A:
+  match x y:
+    case 0n 0n:
+      clash.ft(A, h2)
+    case 0n 1n+v:
+      clash.ft(A, h2)
+    case 1n+u 0n:
+      clash.ft(A, h1)
+    case 1n+u 1n+v:
+      lt.gt.no(A, u, v, h1, h2)
+
+def add4z(+a: Nat) -> {Nat.add(a, 4n) == 4n+a : Nat}:
+  Equal.trans(Nat, Nat.add(a, 4n), 4n+Nat.add(a, 0n), 4n+a, Lb.add4(a, 0n), Equal.cong(Nat, Nat, z => 4n+z, Nat.add(a, 0n), a, Arr.C4.Nat.add_zero(a)))
+
+# (L + S) + 4 == (L + 4) + S
+def swap4(+L: Nat, +S: Nat) -> {Nat.add(Nat.add(L, S), 4n) == Nat.add(Nat.add(L, 4n), S) : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(L, S), 4n), Nat.add(L, Nat.add(S, 4n)), Nat.add(Nat.add(L, 4n), S), Arr.C4.Nat.add_assoc(L, S, 4n),
+    Equal.trans(Nat, Nat.add(L, Nat.add(S, 4n)), Nat.add(L, 4n+S), Nat.add(Nat.add(L, 4n), S), Equal.cong(Nat, Nat, z => Nat.add(L, z), Nat.add(S, 4n), 4n+S, add4z(S)),
+      Equal.sym(Nat, Nat.add(Nat.add(L, 4n), S), Nat.add(L, 4n+S), Arr.C4.Nat.add_assoc(L, 4n, S))))
+
+# u + k for u, k below a bound under 2^32
+def uadd(+u: U32, +k: U32, +B: Nat, hb: {Nat.is_lt(Nat.add(U32.to_nat(u), U32.to_nat(k)), B) == True{} : Bool}, hB: {Nat.is_lt(B, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((u + k : U32)) == Nat.add(U32.to_nat(u), U32.to_nat(k)) : Nat}:
+  Arr.BP.U.add(u, k, lt.trans(Nat.add(U32.to_nat(u), U32.to_nat(k)), B, Arr.C4.Nat.up(32n, 1n), hb, hB))
+
+# a position below S + M, plus 4, stays below 4 2^d
+def pos.b(+d: Nat, +L: Nat, +M: Nat, +S: Nat, hL: {Nat.is_lt(L, M) == True{} : Bool}, hX: {Nat.is_lt(1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(4n+Nat.add(L, S), Nat.double(Nat.double(Arr.AR.P2(d)))) == True{} : Bool}:
+  +lt1 = lt.add2(L, M, S, S, hL, lt.self(S))
+  lt.trans(4n+Nat.add(L, S), 4n+Nat.add(M, S), Nat.double(Nat.double(Arr.AR.P2(d))), lt1, qb(Nat.add(M, S), Arr.AR.P2(d), hX))
+
+# its read stays in the array
+def pos.r(+d: Nat, +L: Nat, +M: Nat, +S: Nat, hL: {Nat.is_lt(L, M) == True{} : Bool}, hX: {Nat.is_lt(1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.q4(Nat.add(L, S)), Arr.AR.P2(d)) == True{} : Bool}:
+  +lt1 = lt.add2(L, M, S, S, hL, lt.self(S))
+  le.lt(1n+Pk.q4(Nat.add(L, S)), 1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d), q4.mono(Nat.add(L, S), Nat.add(M, S), lt.succ(Nat.add(L, S), Nat.add(M, S), lt1)), hX)
