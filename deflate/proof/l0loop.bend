@@ -580,3 +580,144 @@ def LOOP.ok(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_
       Equal.trans(D.Sb, D.sb_loop(1n+q, D.sb_fast(blen(k, cov), D.sb_head(D.Sb{Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, a, False{})}, blen(k, cov), bfin(k, count, final)), bj(k)), (k + 1 : U32), 0, cov, count, final), D.sb_loop(1n+q, D.Sb{Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, a1, False{})}, (k + 1 : U32), 0, cov, count, final), D.Sb{Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, aloop(1n+q, d0, a1, (k + 1 : U32), cov, count, final, rs), False{})},
         Equal.cong(D.Sb, D.Sb, x => D.sb_loop(1n+q, x, (k + 1 : U32), 0, cov, count, final), D.sb_fast(blen(k, cov), D.sb_head(D.Sb{Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, a, False{})}, blen(k, cov), bfin(k, count, final)), bj(k)), D.Sb{Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, a1, False{})}, e1),
         LOOP.ok(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, d0, a1, dm, hw1, hc1, hdm30, T, hs1, count, final, rs, hd, h31, hl))
+def LOOP.wi(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +r: Nat, +hr: {Nat.is_lt(r, W) == True{} : Bool}, +cov: U32, +hN: {Nat.add(J, Nat.add(Nat.mul(p, W), r)) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hc0: {U32.to_nat(Wr.aw.cnt(a)) == 0n : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.mul(p, W), r), Nat.add(Nat.mul(p, 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +count: U32, +final: Bool, +rs: List<&2, U32>) -> {Wr.wi(d0, aloop(1n+p, d0, a, k, cov, count, final, rs), dm) == True{} : Bool}:
+  match p:
+    case 0n:
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, r), W, r), r, F.L(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd), pkR(Nat.is_lt(W, r), W, r, {==}, hr))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), r, eL, Arr.C4.Nat.up(16n, 1n), Arr.BP.lt.trans(r, W, Arr.C4.Nat.up(16n, 1n), hr, wup(W, eW)))
+      +hsS = lt.rw(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(blen(k, cov)), T)), Sk.hn(Wr.aw.h(a))), Nat.add(Nat.add(36n, Nat.add(r, T)), Sk.hn(Wr.aw.h(a))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(z, T)), Sk.hn(Wr.aw.h(a))), U32.to_nat(blen(k, cov)), r, eL), Lk.Bd(dm), hs)
+      STEP.wi(d0, a, dm, hw, hc0, hdm30, T, blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+    case 1n+(+q):
+      +Z = Nat.add(Nat.mul(q, W), r)
+      +X = Nat.add(Nat.mul(1n+q, 20n), T)
+      +eN = M.eN(W, q, r, J, U32.to_nat(cov), hN)
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, Nat.add(W, Z)), W, Nat.add(W, Z)), W, F.L(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd), pkW(Nat.is_lt(W, Nat.add(W, Z)), W, Z, {==}))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), W, eL, Arr.C4.Nat.up(16n, 1n), wup(W, eW))
+      +hsS = M.hs(W, q, r, X, U32.to_nat(blen(k, cov)), eL, Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), hs)
+      +a1 = ab(d0, a, blen(k, cov), bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hw1 = STEP.wi(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hc1 = STEP.cnt(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hs1 = M.sl(Z, Nat.add(Nat.mul(q, 20n), T), Sk.hn(Wr.aw.h(a1)), Lk.Bd(dm), STEP.sl(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k))))
+      +hK1 = M.K(W, hW0, k, K, hK, J, hJ, Nat.add(W, Z), U32.to_nat(cov), eN, d, h2, hNd)
+      +hJ1 = Equal.cong(Nat, Nat, z => Nat.add(W, z), Nat.mul(K, W), J, hJ)
+      +hN1 = M.N1(W, Z, J, U32.to_nat(cov), eN)
+      LOOP.wi(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, d0, a1, dm, hw1, hc1, hdm30, T, hs1, count, final, rs)
+
+def LOOP.cnt(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +r: Nat, +hr: {Nat.is_lt(r, W) == True{} : Bool}, +cov: U32, +hN: {Nat.add(J, Nat.add(Nat.mul(p, W), r)) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hc0: {U32.to_nat(Wr.aw.cnt(a)) == 0n : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.mul(p, W), r), Nat.add(Nat.mul(p, 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +count: U32, +final: Bool, +rs: List<&2, U32>) -> {U32.to_nat(Wr.aw.cnt(aloop(1n+p, d0, a, k, cov, count, final, rs))) == 0n : Nat}:
+  match p:
+    case 0n:
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, r), W, r), r, F.L(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd), pkR(Nat.is_lt(W, r), W, r, {==}, hr))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), r, eL, Arr.C4.Nat.up(16n, 1n), Arr.BP.lt.trans(r, W, Arr.C4.Nat.up(16n, 1n), hr, wup(W, eW)))
+      +hsS = lt.rw(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(blen(k, cov)), T)), Sk.hn(Wr.aw.h(a))), Nat.add(Nat.add(36n, Nat.add(r, T)), Sk.hn(Wr.aw.h(a))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(z, T)), Sk.hn(Wr.aw.h(a))), U32.to_nat(blen(k, cov)), r, eL), Lk.Bd(dm), hs)
+      STEP.cnt(d0, a, dm, hw, hc0, hdm30, T, blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+    case 1n+(+q):
+      +Z = Nat.add(Nat.mul(q, W), r)
+      +X = Nat.add(Nat.mul(1n+q, 20n), T)
+      +eN = M.eN(W, q, r, J, U32.to_nat(cov), hN)
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, Nat.add(W, Z)), W, Nat.add(W, Z)), W, F.L(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd), pkW(Nat.is_lt(W, Nat.add(W, Z)), W, Z, {==}))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), W, eL, Arr.C4.Nat.up(16n, 1n), wup(W, eW))
+      +hsS = M.hs(W, q, r, X, U32.to_nat(blen(k, cov)), eL, Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), hs)
+      +a1 = ab(d0, a, blen(k, cov), bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hw1 = STEP.wi(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hc1 = STEP.cnt(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hs1 = M.sl(Z, Nat.add(Nat.mul(q, 20n), T), Sk.hn(Wr.aw.h(a1)), Lk.Bd(dm), STEP.sl(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k))))
+      +hK1 = M.K(W, hW0, k, K, hK, J, hJ, Nat.add(W, Z), U32.to_nat(cov), eN, d, h2, hNd)
+      +hJ1 = Equal.cong(Nat, Nat, z => Nat.add(W, z), Nat.mul(K, W), J, hJ)
+      +hN1 = M.N1(W, Z, J, U32.to_nat(cov), eN)
+      LOOP.cnt(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, d0, a1, dm, hw1, hc1, hdm30, T, hs1, count, final, rs)
+
+# after the last block, T bytes of slack remain
+def LOOP.sl(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +r: Nat, +hr: {Nat.is_lt(r, W) == True{} : Bool}, +cov: U32, +hN: {Nat.add(J, Nat.add(Nat.mul(p, W), r)) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hc0: {U32.to_nat(Wr.aw.cnt(a)) == 0n : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.mul(p, W), r), Nat.add(Nat.mul(p, 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +count: U32, +final: Bool, +rs: List<&2, U32>) -> {Nat.is_lt(Nat.add(T, Nat.add(16n, Sk.hn(Wr.aw.h(aloop(1n+p, d0, a, k, cov, count, final, rs))))), Lk.Bd(dm)) == True{} : Bool}:
+  match p:
+    case 0n:
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, r), W, r), r, F.L(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd), pkR(Nat.is_lt(W, r), W, r, {==}, hr))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), r, eL, Arr.C4.Nat.up(16n, 1n), Arr.BP.lt.trans(r, W, Arr.C4.Nat.up(16n, 1n), hr, wup(W, eW)))
+      +hsS = lt.rw(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(blen(k, cov)), T)), Sk.hn(Wr.aw.h(a))), Nat.add(Nat.add(36n, Nat.add(r, T)), Sk.hn(Wr.aw.h(a))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(z, T)), Sk.hn(Wr.aw.h(a))), U32.to_nat(blen(k, cov)), r, eL), Lk.Bd(dm), hs)
+      STEP.sl(d0, a, dm, hw, hc0, hdm30, T, blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+    case 1n+(+q):
+      +Z = Nat.add(Nat.mul(q, W), r)
+      +X = Nat.add(Nat.mul(1n+q, 20n), T)
+      +eN = M.eN(W, q, r, J, U32.to_nat(cov), hN)
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, Nat.add(W, Z)), W, Nat.add(W, Z)), W, F.L(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd), pkW(Nat.is_lt(W, Nat.add(W, Z)), W, Z, {==}))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), W, eL, Arr.C4.Nat.up(16n, 1n), wup(W, eW))
+      +hsS = M.hs(W, q, r, X, U32.to_nat(blen(k, cov)), eL, Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), hs)
+      +a1 = ab(d0, a, blen(k, cov), bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hw1 = STEP.wi(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hc1 = STEP.cnt(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hs1 = M.sl(Z, Nat.add(Nat.mul(q, 20n), T), Sk.hn(Wr.aw.h(a1)), Lk.Bd(dm), STEP.sl(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k))))
+      +hK1 = M.K(W, hW0, k, K, hK, J, hJ, Nat.add(W, Z), U32.to_nat(cov), eN, d, h2, hNd)
+      +hJ1 = Equal.cong(Nat, Nat, z => Nat.add(W, z), Nat.mul(K, W), J, hJ)
+      +hN1 = M.N1(W, Z, J, U32.to_nat(cov), eN)
+      LOOP.sl(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, d0, a1, dm, hw1, hc1, hdm30, T, hs1, count, final, rs)
+
+# the loop's bits: enc of its blocks, from the writer's bit count
+def LOOP.view(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +r: Nat, +hr: {Nat.is_lt(r, W) == True{} : Bool}, +cov: U32, +hN: {Nat.add(J, Nat.add(Nat.mul(p, W), r)) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hc0: {U32.to_nat(Wr.aw.cnt(a)) == 0n : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.mul(p, W), r), Nat.add(Nat.mul(p, 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +count: U32, +final: Bool, +rs: List<&2, U32>) -> {Wr.aw.view(aloop(1n+p, d0, a, k, cov, count, final, rs)) == S.app(Wr.aw.view(a), St.enc(fsl(1n+p, k, cov, count, final, rs), S.blen(Wr.aw.view(a)))) : List<&2, Bool>}:
+  match p:
+    case 0n:
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, r), W, r), r, F.L(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd), pkR(Nat.is_lt(W, r), W, r, {==}, hr))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), r, eL, Arr.C4.Nat.up(16n, 1n), Arr.BP.lt.trans(r, W, Arr.C4.Nat.up(16n, 1n), hr, wup(W, eW)))
+      +hsS = lt.rw(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(blen(k, cov)), T)), Sk.hn(Wr.aw.h(a))), Nat.add(Nat.add(36n, Nat.add(r, T)), Sk.hn(Wr.aw.h(a))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(z, T)), Sk.hn(Wr.aw.h(a))), U32.to_nat(blen(k, cov)), r, eL), Lk.Bd(dm), hs)
+      +E = St.encb(bfin(k, count, final), S.blen(Wr.aw.view(a)), St.BS{L0.sl(U32.to_nat(blen(k, cov)), rs, U32.to_nat(bj(k)))})
+      Equal.trans(List<&2, Bool>, Wr.aw.view(ab(d0, a, blen(k, cov), bfin(k, count, final), rs, U32.to_nat(bj(k)))), S.app(Wr.aw.view(a), E), S.app(Wr.aw.view(a), S.app(E, [])), STEP.view(d0, a, dm, hw, hc0, hdm30, T, blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k))),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(Wr.aw.view(a), l), E, S.app(E, []), Equal.sym(List<&2, Bool>, S.app(E, []), E, U.app.nil(E))))
+    case 1n+(+q):
+      +Z = Nat.add(Nat.mul(q, W), r)
+      +X = Nat.add(Nat.mul(1n+q, 20n), T)
+      +eN = M.eN(W, q, r, J, U32.to_nat(cov), hN)
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, Nat.add(W, Z)), W, Nat.add(W, Z)), W, F.L(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd), pkW(Nat.is_lt(W, Nat.add(W, Z)), W, Z, {==}))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd)
+      +hL16 = lt.rw(U32.to_nat(blen(k, cov)), W, eL, Arr.C4.Nat.up(16n, 1n), wup(W, eW))
+      +hsS = M.hs(W, q, r, X, U32.to_nat(blen(k, cov)), eL, Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), hs)
+      +a1 = ab(d0, a, blen(k, cov), bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hw1 = STEP.wi(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hc1 = STEP.cnt(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +hs1 = M.sl(Z, Nat.add(Nat.mul(q, 20n), T), Sk.hn(Wr.aw.h(a1)), Lk.Bd(dm), STEP.sl(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k))))
+      +hK1 = M.K(W, hW0, k, K, hK, J, hJ, Nat.add(W, Z), U32.to_nat(cov), eN, d, h2, hNd)
+      +hJ1 = Equal.cong(Nat, Nat, z => Nat.add(W, z), Nat.mul(K, W), J, hJ)
+      +hN1 = M.N1(W, Z, J, U32.to_nat(cov), eN)
+      +E = St.encb(bfin(k, count, final), S.blen(Wr.aw.view(a)), St.BS{L0.sl(U32.to_nat(blen(k, cov)), rs, U32.to_nat(bj(k)))})
+      +v1 = STEP.view(d0, a, dm, hw, hc0, hdm30, Nat.add(Z, X), blen(k, cov), U32.to_nat(blen(k, cov)), {==}, hL16, hsS, bfin(k, count, final), rs, U32.to_nat(bj(k)))
+      +Rr = St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), Nat.add(S.blen(Wr.aw.view(a)), S.blen(E)))
+      Equal.trans(List<&2, Bool>, Wr.aw.view(aloop(1n+q, d0, a1, (k + 1 : U32), cov, count, final, rs)), S.app(Wr.aw.view(a1), St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), S.blen(Wr.aw.view(a1)))), S.app(Wr.aw.view(a), S.app(E, Rr)),
+        LOOP.view(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, d0, a1, dm, hw1, hc1, hdm30, T, hs1, count, final, rs),
+        Equal.trans(List<&2, Bool>, S.app(Wr.aw.view(a1), St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), S.blen(Wr.aw.view(a1)))), S.app(S.app(Wr.aw.view(a), E), St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), S.blen(S.app(Wr.aw.view(a), E)))), S.app(Wr.aw.view(a), S.app(E, Rr)),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), S.blen(l))), Wr.aw.view(a1), S.app(Wr.aw.view(a), E), v1),
+          Equal.trans(List<&2, Bool>, S.app(S.app(Wr.aw.view(a), E), St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), S.blen(S.app(Wr.aw.view(a), E)))), S.app(S.app(Wr.aw.view(a), E), Rr), S.app(Wr.aw.view(a), S.app(E, Rr)),
+            Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(Wr.aw.view(a), E), St.enc(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), z)), S.blen(S.app(Wr.aw.view(a), E)), Nat.add(S.blen(Wr.aw.view(a)), S.blen(E)), L0.blen.app(Wr.aw.view(a), E)),
+            U.app.assoc(Wr.aw.view(a), E, Rr))))
+
+# the blocks' bytes: the R = p W + r bytes from J
+def LOOP.sem(p: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +r: Nat, +hr: {Nat.is_lt(r, W) == True{} : Bool}, +cov: U32, +hN: {Nat.add(J, Nat.add(Nat.mul(p, W), r)) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +count: U32, +final: Bool, +rs: List<&2, U32>, +h: List<&2, U32>) -> {St.sem(fsl(1n+p, k, cov, count, final, rs), h) == St.onto(L0.sl(Nat.add(Nat.mul(p, W), r), rs, J), h) : List<&2, U32>}:
+  match p:
+    case 0n:
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, r), W, r), r, F.L(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd), pkR(Nat.is_lt(W, r), W, r, {==}, hr))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, r, cov, hN, d, h2, hNd)
+      Equal.trans(List<&2, U32>, St.onto(L0.sl(U32.to_nat(blen(k, cov)), rs, U32.to_nat(bj(k))), h), St.onto(L0.sl(r, rs, U32.to_nat(bj(k))), h), St.onto(L0.sl(r, rs, J), h),
+        Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(z, rs, U32.to_nat(bj(k))), h), U32.to_nat(blen(k, cov)), r, eL),
+        Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(r, rs, z), h), U32.to_nat(bj(k)), J, eJ))
+    case 1n+(+q):
+      +Z = Nat.add(Nat.mul(q, W), r)
+      +eN = M.eN(W, q, r, J, U32.to_nat(cov), hN)
+      +eL = Equal.trans(Nat, U32.to_nat(blen(k, cov)), Bool.pick(Nat, Nat.is_lt(W, Nat.add(W, Z)), W, Nat.add(W, Z)), W, F.L(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd), pkW(Nat.is_lt(W, Nat.add(W, Z)), W, Z, {==}))
+      +eJ = F.j(W, eW, k, K, hK, J, hJ, Nat.add(W, Z), cov, eN, d, h2, hNd)
+      +hK1 = M.K(W, hW0, k, K, hK, J, hJ, Nat.add(W, Z), U32.to_nat(cov), eN, d, h2, hNd)
+      +hJ1 = Equal.cong(Nat, Nat, z => Nat.add(W, z), Nat.mul(K, W), J, hJ)
+      +hN1 = M.N1(W, Z, J, U32.to_nat(cov), eN)
+      +H1 = St.onto(L0.sl(U32.to_nat(blen(k, cov)), rs, U32.to_nat(bj(k))), h)
+      +eH = Equal.trans(List<&2, U32>, H1, St.onto(L0.sl(W, rs, U32.to_nat(bj(k))), h), St.onto(L0.sl(W, rs, J), h),
+        Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(z, rs, U32.to_nat(bj(k))), h), U32.to_nat(blen(k, cov)), W, eL),
+        Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(W, rs, z), h), U32.to_nat(bj(k)), J, eJ))
+      +ih = LOOP.sem(q, W, eW, hW0, (k + 1 : U32), 1n+K, hK1, Nat.add(W, J), hJ1, r, hr, cov, hN1, d, h2, hNd, count, final, rs, H1)
+      Equal.trans(List<&2, U32>, St.sem(fsl(1n+q, (k + 1 : U32), cov, count, final, rs), H1), St.onto(L0.sl(Z, rs, Nat.add(W, J)), H1), St.onto(L0.sl(Nat.add(Nat.add(W, Nat.mul(q, W)), r), rs, J), h), ih,
+        Equal.trans(List<&2, U32>, St.onto(L0.sl(Z, rs, Nat.add(W, J)), H1), St.onto(L0.sl(Z, rs, Nat.add(W, J)), St.onto(L0.sl(W, rs, J), h)), St.onto(L0.sl(Nat.add(Nat.add(W, Nat.mul(q, W)), r), rs, J), h),
+          Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(L0.sl(Z, rs, Nat.add(W, J)), l), H1, St.onto(L0.sl(W, rs, J), h), eH),
+          Equal.trans(List<&2, U32>, St.onto(L0.sl(Z, rs, Nat.add(W, J)), St.onto(L0.sl(W, rs, J), h)), St.onto(L0.sl(Nat.add(W, Z), rs, J), h), St.onto(L0.sl(Nat.add(Nat.add(W, Nat.mul(q, W)), r), rs, J), h),
+            Equal.sym(List<&2, U32>, St.onto(L0.sl(Nat.add(W, Z), rs, J), h), St.onto(L0.sl(Z, rs, Nat.add(W, J)), St.onto(L0.sl(W, rs, J), h)), L0.onto.split(W, Z, rs, J, h)),
+            Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(z, rs, J), h), Nat.add(W, Z), Nat.add(Nat.add(W, Nat.mul(q, W)), r), Equal.sym(Nat, Nat.add(Nat.add(W, Nat.mul(q, W)), r), Nat.add(W, Z), Arr.C4.Nat.add_assoc(W, Nat.mul(q, W), r))))))
