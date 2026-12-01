@@ -404,3 +404,93 @@ def mfd(fuel: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: L
       +h8 = add.lt(C, 8n, 25n, lt.le(K, C, 25n, hc, hK26))
       +hC8 = cnt8(cnt, C, hC, hC33)
       fd.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, mfd(p, d, h2, rs, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hP1, hC8, h8, hb2, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+
+# br_ready
+# --------
+
+def ready.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk) == MBr(d, rs, n, mloop(4n, rs, K, pos, buf, cnt, P, C)) : D.Br}:
+  rd.ok(4n, d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, K, hP, hC, hK, hK26, hb, U32.is_lt(cnt, kk), Equal.sym(Bool, U32.is_lt(cnt, kk), Nat.is_lt(C, K), lt.pos(cnt, kk, C, K, hC, hK)))
+
+def MBr.flat(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> {MBr(d, rs, n, st) == D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(st), n, mbuf(st), mcnt(st)} : D.Br}:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      {==}
+
+# Masks
+# -----
+
+def mask(+k: Nat) -> U32:
+  U32.sub(U32.shln(1, k), 1)
+
+def mask.bits(+k: Nat, +h: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {S.bitsn(32n, mask(k)) == S.app(RB.ones(k), S.zeros(Nat.sub(32n, k))) : List<&2, Bool>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n:
+      {==}
+    case 13n:
+      {==}
+    case 14n:
+      {==}
+    case 15n:
+      {==}
+    case 16n:
+      {==}
+    case 17n+(+j):
+      nolt0({S.bitsn(32n, mask(17n+j)) == S.app(RB.ones(17n+j), S.zeros(Nat.sub(32n, 17n+j))) : List<&2, Bool>}, j, h)
+
+def add.sub(+k: Nat, +m: Nat, +h: {Nat.is_lt(k, 1n+m) == True{} : Bool}) -> {Nat.add(k, Nat.sub(m, k)) == m : Nat}:
+  match k m:
+    case 0n m:
+      Lk.sub0(m)
+    case 1n+(+c) 0n:
+      nolt0({Nat.add(1n+c, Nat.sub(0n, 1n+c)) == 0n : Nat}, c, h)
+    case 1n+(+c) 1n+(+j):
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(c, Nat.sub(j, c)), j, add.sub(c, j, h))
+
+# b masked to its k low bits: those bits, then zeros
+def tk.bits(+k: Nat, +b: U32, +h: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {S.bitsn(32n, U32.and(b, mask(k))) == S.app(S.bitsn(k, b), S.zeros(Nat.sub(32n, k))) : List<&2, Bool>}:
+  +r = Nat.sub(32n, k)
+  +X = S.bitsn(k, b)
+  +Y = S.bitsn(r, U32.shrn(b, k))
+  +hk = Arr.BP.lt.trans(k, 17n, 33n, h, {==})
+  +eb = Equal.trans(List<&2, Bool>, S.bitsn(32n, b), S.bitsn(Nat.add(k, r), b), S.app(X, Y), Equal.cong(Nat, List<&2, Bool>, z => S.bitsn(z, b), 32n, Nat.add(k, r), Equal.sym(Nat, Nat.add(k, r), 32n, add.sub(k, 32n, hk))), RB.split(k, r, b))
+  +eo = Equal.cong(Nat, List<&2, Bool>, z => RB.zand(S.app(X, Y), S.app(RB.ones(z), S.zeros(r))), k, S.blen(X), Equal.sym(Nat, S.blen(X), k, RB.bits.len(k, b)))
+  +ez = Equal.trans(List<&2, Bool>, RB.zand(Y, S.zeros(r)), RB.zand(Y, S.zeros(S.blen(Y))), S.zeros(r),
+    Equal.cong(Nat, List<&2, Bool>, z => RB.zand(Y, S.zeros(z)), r, S.blen(Y), Equal.sym(Nat, S.blen(Y), r, RB.bits.len(r, U32.shrn(b, k)))),
+    Equal.trans(List<&2, Bool>, RB.zand(Y, S.zeros(S.blen(Y))), S.zeros(S.blen(Y)), S.zeros(r), RB.zand.zeros(Y), Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), S.blen(Y), r, RB.bits.len(r, U32.shrn(b, k)))))
+  Equal.trans(List<&2, Bool>, S.bitsn(32n, U32.and(b, mask(k))), RB.zand(S.bitsn(32n, b), S.bitsn(32n, mask(k))), S.app(X, S.zeros(r)), RB.bits.and(32n, b, mask(k)),
+    Equal.trans(List<&2, Bool>, RB.zand(S.bitsn(32n, b), S.bitsn(32n, mask(k))), RB.zand(S.app(X, Y), S.app(RB.ones(k), S.zeros(r))), S.app(X, S.zeros(r)),
+      Equal.trans(List<&2, Bool>, RB.zand(S.bitsn(32n, b), S.bitsn(32n, mask(k))), RB.zand(S.app(X, Y), S.bitsn(32n, mask(k))), RB.zand(S.app(X, Y), S.app(RB.ones(k), S.zeros(r))),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => RB.zand(l, S.bitsn(32n, mask(k))), S.bitsn(32n, b), S.app(X, Y), eb),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => RB.zand(S.app(X, Y), l), S.bitsn(32n, mask(k)), S.app(RB.ones(k), S.zeros(r)), mask.bits(k, h))),
+      Equal.trans(List<&2, Bool>, RB.zand(S.app(X, Y), S.app(RB.ones(k), S.zeros(r))), RB.zand(S.app(X, Y), S.app(RB.ones(S.blen(X)), S.zeros(r))), S.app(X, S.zeros(r)), eo,
+        Equal.trans(List<&2, Bool>, RB.zand(S.app(X, Y), S.app(RB.ones(S.blen(X)), S.zeros(r))), S.app(X, RB.zand(Y, S.zeros(r))), S.app(X, S.zeros(r)), RB.zand.ones(X, Y, S.zeros(r)),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(X, l), RB.zand(Y, S.zeros(r)), S.zeros(r), ez)))))
+
+# its value is the value of those k bits
+def tk.val(+k: Nat, +b: U32, +h: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {U32.to_nat(U32.and(b, mask(k))) == S.val(S.bitsn(k, b)) : Nat}:
+  Equal.trans(Nat, U32.to_nat(U32.and(b, mask(k))), S.val(S.bitsn(32n, U32.and(b, mask(k)))), S.val(S.bitsn(k, b)), Equal.sym(Nat, S.val(S.bitsn(32n, U32.and(b, mask(k)))), U32.to_nat(U32.and(b, mask(k))), RB.val.u32(U32.and(b, mask(k)))),
+    Equal.trans(Nat, S.val(S.bitsn(32n, U32.and(b, mask(k)))), S.val(S.app(S.bitsn(k, b), S.zeros(Nat.sub(32n, k)))), S.val(S.bitsn(k, b)), Equal.cong(List<&2, Bool>, Nat, l => S.val(l), S.bitsn(32n, U32.and(b, mask(k))), S.app(S.bitsn(k, b), S.zeros(Nat.sub(32n, k))), tk.bits(k, b, h)), RB.val.zeros(S.bitsn(k, b), Nat.sub(32n, k))))
