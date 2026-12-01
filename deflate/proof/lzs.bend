@@ -10,6 +10,7 @@ import ./lzc.bend as C
 import ./lzp.bend as P
 import ./lzg.bend as G
 import ./lzt.bend as T
+import ./lzr.bend as R
 import ./tables.bend as Tb
 import ./stream.bend as St
 import ./link.bend as Lk
@@ -701,3 +702,114 @@ def dbB(+c: U32, C: Nat, +eC: {U32.to_nat(c) == C : Nat}, hC: {Nat.is_lt(C, 30n)
       Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(29)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(29))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 29, e), {==})
     case 30n+x:
       L.lt0.no({Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n) == True{} : Bool}, x, hC)
+
+def lt.of.le(x: Nat, y: Nat, h: {Cmp.is_le(Nat.cmp(x, y)) == True{} : Bool}) -> {Nat.is_lt(x, 1n+y) == True{} : Bool}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      {==}
+    case 1n+p 0n:
+      C.clash.ft({Nat.is_lt(1n+p, 1n) == True{} : Bool}, h)
+    case 1n+p 1n+q:
+      lt.of.le(p, q, h)
+
+def ule.nat(+a: U32, +b: U32, +h: {U32.is_le(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), 1n+U32.to_nat(b)) == True{} : Bool}:
+  lt.of.le(U32.to_nat(a), U32.to_nat(b), Equal.trans(Bool, Cmp.is_le(Nat.cmp(U32.to_nat(a), U32.to_nat(b))), U32.is_le(a, b), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_le(c), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)), h))
+
+def ult.nat(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), True{}, L.u.lt(a, b), h)
+
+# a length's code and extra bits read back to the length
+def TLEN(+l: U32, +h3: {Nat.is_lt(2n, U32.to_nat(l)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(l), 259n) == True{} : Bool}) -> {St.tlen(Tb.lc(l), Tb.lex(l)) == U32.to_nat(l) : Nat}:
+  +hl1 = ule.of(3, l, h3)
+  +hl2 = ule.of(l, 258, h8)
+  +c = Tb.lc(l)
+  +Bw = D.len_base(c)
+  +X = Tb.lex(l)
+  +Bn = U32.to_nat(Bw)
+  +Xn = U32.to_nat(X)
+  +hb = lbB(c, U32.to_nat(c), {==}, ule.nat(c, 28, Tb.len.c.le(l, hl1, hl2)))
+  +hx = ult.nat(X, 32, Tb.len.ex.lt32(l, hl1, hl2))
+  +hs = L.lt.trans(Nat.add(Bn, Xn), Nat.add(259n, 31n), Arr.AR.P2(9n), L.lt.add2(Bn, 259n, Xn, 31n, hb, hx), {==})
+  +e = P.add.ok(9n, {==}, Bw, X, Bn, Xn, {==}, {==}, hs)
+  Equal.trans(Nat, Nat.add(Bn, Xn), U32.to_nat((Bw + X : U32)), U32.to_nat(l), Equal.sym(Nat, U32.to_nat((Bw + X : U32)), Nat.add(Bn, Xn), e),
+    Equal.cong(U32, Nat, z => U32.to_nat(z), (Bw + X : U32), l, Tb.len.sum(l, hl1, hl2)))
+
+# a distance's code and extra bits read back to the distance
+def TDIST(+dd: U32, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +h0: {Nat.is_lt(0n, U32.to_nat(dd)) == True{} : Bool}, +h1: {U32.is_le(dd, 32768) == True{} : Bool}) -> {St.tdist(Tb.dc(dd), Tb.dex(dd)) == U32.to_nat(dd) : Nat}:
+  +hd1 = ule.of(1, dd, h0)
+  +c = Tb.dc(dd)
+  +Bw = D.dist_base(c)
+  +X = Tb.dex(dd)
+  +Bn = U32.to_nat(Bw)
+  +Xn = U32.to_nat(X)
+  +SH = U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))
+  +hb = dbB(c, U32.to_nat(c), {==}, ule.nat(c, 29, Tb.dist.c.le(dd, hD, hd1, h1)))
+  +hx = ult.nat(X, U32.shln(1, U32.to_nat(D.dist_extra(c))), Tb.dist.ex.lt(dd, hD, hd1, h1))
+  +hs0 = L.le.lt(Nat.add(Bn, Xn), Nat.add(Bn, SH), 32770n, R.addl.le(Bn, Xn, SH, L.lt.succ(Xn, SH, hx)), hb)
+  +hs = L.lt.trans(Nat.add(Bn, Xn), 32770n, Arr.AR.P2(16n), hs0, {==})
+  +e = P.add.ok(16n, {==}, Bw, X, Bn, Xn, {==}, {==}, hs)
+  Equal.trans(Nat, Nat.add(Bn, Xn), U32.to_nat((Bw + X : U32)), U32.to_nat(dd), Equal.sym(Nat, U32.to_nat((Bw + X : U32)), Nat.add(Bn, Xn), e),
+    Equal.cong(U32, Nat, z => U32.to_nat(z), (Bw + X : U32), dd, Tb.dist.sum(dd, hD, hd1, h1)))
+
+# the stream's token for a model token
+def tok(k: P.TkM) -> St.Tk:
+  match k:
+    case P.TML{b}:
+      St.TL{b}
+    case P.TMC{+l, +dd}:
+      St.TC{Tb.lc(l), Tb.lex(l), Tb.dc(dd), Tb.dex(dd)}
+
+# the tokens oldest first, onto acc
+def tsl(ks: List<&2, P.TkM>, acc: List<&2, St.Tk>) -> List<&2, St.Tk>:
+  match ks:
+    case Nil{}:
+      acc
+    case Con{k, r}:
+      tsl(r, Con{tok(k), acc})
+
+# one valid token: the stream decodes it as the model does
+def TK1(k: P.TkM, +d: Nat, +t: Arr.D.BT, +I: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hk: {kt(d, t, I, k) == True{} : Bool}, +acc: List<&2, St.Tk>, +h: List<&2, U32>)
+    -> {St.tsem(Con{tok(k), acc}, h) == St.tsem(acc, P.ksem(k, h)) : List<&2, U32>}:
+  match k:
+    case P.TML{+b}:
+      {==}
+    case P.TMC{+l, +dd}:
+      +Lw = U32.to_nat(l)
+      +Dn = U32.to_nat(dd)
+      +A0 = Nat.is_lt(0n, Dn)
+      +A1 = U32.is_le(dd, 32768)
+      +A2 = Nat.is_lt(Dn, 1n+I)
+      +A3 = Nat.is_lt(Lw, 1n+258n)
+      +A4 = L.eqrun(Lw, d, t, I, Nat.sub(I, Dn))
+      +h3 = Arr.BP.and.l(Nat.is_lt(2n, Lw), C.valid(d, t, I, 258n, l, dd), hk)
+      +hv = Arr.BP.and.r(Nat.is_lt(2n, Lw), C.valid(d, t, I, 258n, l, dd), hk)
+      +v1 = Arr.BP.and.r(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +v2 = Arr.BP.and.r(A1, Bool.and(A2, Bool.and(A3, A4)), v1)
+      +h0 = Arr.BP.and.l(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +h1 = Arr.BP.and.l(A1, Bool.and(A2, Bool.and(A3, A4)), v1)
+      +h8 = Arr.BP.and.l(A3, A4, Arr.BP.and.r(A2, Bool.and(A3, A4), v2))
+      +eL = TLEN(l, h3, h8)
+      +eD = TDIST(dd, hD, h0, h1)
+      Equal.trans(List<&2, U32>, St.tsem(acc, St.rep(St.tlen(Tb.lc(l), Tb.lex(l)), St.tdist(Tb.dc(dd), Tb.dex(dd)), h)), St.tsem(acc, St.rep(Lw, St.tdist(Tb.dc(dd), Tb.dex(dd)), h)), St.tsem(acc, St.rep(Lw, Dn, h)),
+        Equal.cong(Nat, List<&2, U32>, z => St.tsem(acc, St.rep(z, St.tdist(Tb.dc(dd), Tb.dex(dd)), h)), St.tlen(Tb.lc(l), Tb.lex(l)), Lw, eL),
+        Equal.cong(Nat, List<&2, U32>, z => St.tsem(acc, St.rep(Lw, z, h)), St.tdist(Tb.dc(dd), Tb.dex(dd)), Dn, eD))
+
+def TSL(ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {kv(d, t, B, ks) == True{} : Bool}, +acc: List<&2, St.Tk>, +h: List<&2, U32>)
+    -> {St.tsem(tsl(ks, acc), h) == St.tsem(acc, msem(ks, h)) : List<&2, U32>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +hr = Arr.BP.and.l(kv(d, t, B, r), kt(d, t, kend(B, r), k), hv)
+      +hk = Arr.BP.and.r(kv(d, t, B, r), kt(d, t, kend(B, r), k), hv)
+      Equal.trans(List<&2, U32>, St.tsem(tsl(r, Con{tok(k), acc}), h), St.tsem(Con{tok(k), acc}, msem(r, h)), St.tsem(acc, P.ksem(k, msem(r, h))),
+        TSL(r, d, t, B, hD, hr, Con{tok(k), acc}, h),
+        TK1(k, d, t, kend(B, r), hD, hk, acc, msem(r, h)))
+
+# The tokens of a block, read as the stream's tokens, decode the bytes before
+# B to the bytes before their end
+def TSEM(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {kv(d, t, B, ks) == True{} : Bool})
+    -> {St.tsem(tsl(ks, []), P.pre(d, t, B)) == P.pre(d, t, kend(B, ks)) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, St.tsem(tsl(ks, []), P.pre(d, t, B)), msem(ks, P.pre(d, t, B)), P.pre(d, t, kend(B, ks)), TSL(ks, d, t, B, hD, hv, [], P.pre(d, t, B)), KVS(ks, d, t, B, hv))
