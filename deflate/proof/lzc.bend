@@ -194,3 +194,152 @@ def R.loop(fuel: Nat, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : 
           Equal.trans(D.Ch, D.ch_loop(p, D.ch_tl(Words.le32_at(Arr.AR.toArr(t), J), Arr.AR.toArr(tp), first, bl, bd, tail, cand, (i - (cand - 1) : U32), i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32)), D.ch_loop(p, chr(t, tp, first, nx), i, maxlen, nice, (left - 1 : U32)), chr(t, tp, first, mloop(p, d, t, tp, first, nx, i, maxlen, nice, (left - 1 : U32))),
             Equal.cong(D.Ch, D.Ch, z => D.ch_loop(p, z, i, maxlen, nice, (left - 1 : U32)), D.ch_tl(Words.le32_at(Arr.AR.toArr(t), J), Arr.AR.toArr(tp), first, bl, bd, tail, cand, (i - (cand - 1) : U32), i, maxlen, nice, left), chr(t, tp, first, nx), R.step(d, t, h, hd, tp, hp, first, bl, bd, tail, cand, i, maxlen, nice, left, hs)),
             R.loop(p, d, t, h, hd, tp, hp, first, nx, i, maxlen, nice, (left - 1 : U32), hl))
+
+def clash.ft(-A: Type, h: {False{} == True{} : Bool}) -> A:
+  Arr.C1.Bool.clash.ft(A, h)
+
+def clash.tf(-A: Type, h: {True{} == False{} : Bool}) -> A:
+  Arr.C1.Bool.clash.tf(A, h)
+
+# Soundness of a match update
+# ---------------------------
+
+# a match the walk may keep: dist in 1..32768 and at most i, len at most
+# maxlen, and its len bytes at i equal those dist back
+def valid(+d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +l: U32, +bd: U32) -> Bool:
+  Bool.and(Nat.is_lt(0n, U32.to_nat(bd)), Bool.and(U32.is_le(bd, 32768), Bool.and(Nat.is_lt(U32.to_nat(bd), 1n+I), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(bd)))))))
+
+def sub0(q: Nat) -> {Nat.sub(q, 0n) == q : Nat}:
+  match q:
+    case 0n:
+      {==}
+    case 1n+(+r):
+      {==}
+
+def sub.pos(C: Nat, I: Nat, h: {Nat.is_lt(C, I) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.sub(I, C)) == True{} : Bool}:
+  match C I:
+    case C 0n:
+      clash.ft({Nat.is_lt(0n, Nat.sub(0n, C)) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(C, 0n), True{}, Equal.sym(Bool, Nat.is_lt(C, 0n), False{}, Arr.V.Lt.no0(C)), h))
+    case 0n 1n+(+i):
+      {==}
+    case 1n+(+c) 1n+(+i):
+      sub.pos(c, i, h)
+
+def sub.le(C: Nat, I: Nat) -> {Nat.is_lt(Nat.sub(I, C), 1n+I) == True{} : Bool}:
+  match C I:
+    case C 0n:
+      {==}
+    case 0n 1n+(+i):
+      L.lt.self(1n+i)
+    case 1n+(+c) 1n+(+i):
+      L.lt.succ(Nat.sub(i, c), 1n+i, sub.le(c, i))
+
+def subself(I: Nat) -> {Nat.sub(I, I) == 0n : Nat}:
+  match I:
+    case 0n:
+      {==}
+    case 1n+(+i):
+      subself(i)
+
+# (1 + i) - x = 1 + (i - x) for x <= i
+def subsucc(i: Nat, x: Nat, h: {Nat.is_lt(x, 1n+i) == True{} : Bool}) -> {Nat.sub(1n+i, x) == 1n+Nat.sub(i, x) : Nat}:
+  match i x:
+    case i 0n:
+      Equal.cong(Nat, Nat, z => 1n+z, i, Nat.sub(i, 0n), Equal.sym(Nat, Nat.sub(i, 0n), i, sub0(i)))
+    case 0n 1n+(+y):
+      clash.ft({Nat.sub(1n, 1n+y) == 1n+Nat.sub(0n, 1n+y) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(y, 0n), True{}, Equal.sym(Bool, Nat.is_lt(y, 0n), False{}, Arr.V.Lt.no0(y)), h))
+    case 1n+(+j) 1n+(+y):
+      subsucc(j, y, h)
+
+def subsub(C: Nat, I: Nat, h: {Nat.is_lt(I, C) == False{} : Bool}) -> {Nat.sub(I, Nat.sub(I, C)) == C : Nat}:
+  match C I:
+    case 0n 0n:
+      {==}
+    case 0n 1n+(+i):
+      Equal.trans(Nat, Nat.sub(1n+i, Nat.sub(1n+i, 0n)), Nat.sub(1n+i, 1n+i), 0n, Equal.cong(Nat, Nat, z => Nat.sub(1n+i, z), Nat.sub(1n+i, 0n), 1n+i, sub0(1n+i)), subself(i))
+    case 1n+(+c) 0n:
+      clash.tf({Nat.sub(0n, Nat.sub(0n, 1n+c)) == 1n+c : Nat}, h)
+    case 1n+(+c) 1n+(+i):
+      Equal.trans(Nat, Nat.sub(1n+i, Nat.sub(i, c)), 1n+Nat.sub(i, Nat.sub(i, c)), 1n+c, subsucc(i, Nat.sub(i, c), sub.le(c, i)), Equal.cong(Nat, Nat, z => 1n+z, Nat.sub(i, Nat.sub(i, c)), c, subsub(c, i, h)))
+
+# a + 4 <= 4 + a + m, and 1 + c + 3 <= 4 + a + m for c < a
+def le.add(+a: Nat, +m: Nat) -> {Nat.is_lt(a, 1n+Nat.add(a, m)) == True{} : Bool}:
+  L.le.add(a, m)
+
+def le.i4(+I: Nat, +ML: Nat) -> {Nat.is_lt(Nat.add(I, 4n), 1n+(4n+Nat.add(I, ML))) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Nat.add(I, 4n), 5n+Nat.add(I, ML)), Nat.is_lt(4n+I, 5n+Nat.add(I, ML)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 5n+Nat.add(I, ML)), Nat.add(I, 4n), 4n+I, L.add4z(I)), le.add(I, ML))
+
+def le.c4(+C1: Nat, +I: Nat, +ML: Nat, +hlt: {Nat.is_lt(C1, I) == True{} : Bool}) -> {Nat.is_lt(Nat.add(1n+C1, 3n), 1n+(4n+Nat.add(I, ML))) == True{} : Bool}:
+  +e = Equal.cong(Nat, Nat, z => 1n+z, Nat.add(C1, 3n), 3n+C1, Arr.C4.Nat.add_comm(C1, 3n))
+  +h1 = L.lt.trans(C1, I, 1n+Nat.add(I, ML), hlt, le.add(I, ML))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(1n+C1, 3n), 5n+Nat.add(I, ML)), Nat.is_lt(4n+C1, 5n+Nat.add(I, ML)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 5n+Nat.add(I, ML)), Nat.add(1n+C1, 3n), 4n+C1, e), h1)
+
+# valid from what the compare loop ends with
+def Vupd.fin(+d: Nat, +t: Arr.D.BT, +i: U32, +c: U32, +maxlen: U32, +I: Nat, +C1: Nat, +more: Bool, +hI: {U32.to_nat(i) == I : Nat}, +ec1: {U32.to_nat((c - 1 : U32)) == C1 : Nat}, +hlt: {Nat.is_lt(C1, I) == True{} : Bool}, +hw: {U32.is_le((i - (c - 1) : U32), 32768) == True{} : Bool}, +gd: {L.Good(64n, d, t, I, C1, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen) == True{} : Bool}) -> {valid(d, t, I, U32.to_nat(maxlen), L.mwm(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen), (i - (c - 1) : U32)) == True{} : Bool}:
+  +l = L.mwm(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen)
+  +ML = U32.to_nat(maxlen)
+  +dd = (i - (c - 1) : U32)
+  +rbv = L.rb(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen, Arr.AR.P2(d))
+  +er = Arr.BP.and.l(L.eqrun(U32.to_nat(l), d, t, I, C1), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), rbv), gd)
+  +lm = Arr.BP.and.l(Nat.is_lt(U32.to_nat(l), 1n+ML), rbv, Arr.BP.and.r(L.eqrun(U32.to_nat(l), d, t, I, C1), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), rbv), gd))
+  +ge = Equal.trans(Bool, Nat.is_lt(U32.to_nat(i), U32.to_nat((c - 1 : U32))), Nat.is_lt(I, C1), False{},
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat(i), U32.to_nat((c - 1 : U32))), Nat.is_lt(I, U32.to_nat((c - 1 : U32))), Nat.is_lt(I, C1), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat((c - 1 : U32))), U32.to_nat(i), I, hI), Equal.cong(Nat, Bool, z => Nat.is_lt(I, z), U32.to_nat((c - 1 : U32)), C1, ec1)),
+    Arr.V.Lt.asym(C1, I, hlt))
+  +edd = Equal.trans(Nat, U32.to_nat(dd), Nat.sub(U32.to_nat(i), U32.to_nat((c - 1 : U32))), Nat.sub(I, C1), Arr.BP.U.sub(i, (c - 1 : U32), ge),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(i), U32.to_nat((c - 1 : U32))), Nat.sub(I, U32.to_nat((c - 1 : U32))), Nat.sub(I, C1), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat((c - 1 : U32))), U32.to_nat(i), I, hI), Equal.cong(Nat, Nat, z => Nat.sub(I, z), U32.to_nat((c - 1 : U32)), C1, ec1)))
+  +p0 = Equal.trans(Bool, Nat.is_lt(0n, U32.to_nat(dd)), Nat.is_lt(0n, Nat.sub(I, C1)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(dd), Nat.sub(I, C1), edd), sub.pos(C1, I, hlt))
+  +p2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(dd), 1n+I), Nat.is_lt(Nat.sub(I, C1), 1n+I), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+I), U32.to_nat(dd), Nat.sub(I, C1), edd), sub.le(C1, I))
+  +es = Equal.trans(Nat, Nat.sub(I, U32.to_nat(dd)), Nat.sub(I, Nat.sub(I, C1)), C1, Equal.cong(Nat, Nat, z => Nat.sub(I, z), U32.to_nat(dd), Nat.sub(I, C1), edd), subsub(C1, I, Arr.V.Lt.asym(C1, I, hlt)))
+  +p4 = Equal.trans(Bool, L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(dd))), L.eqrun(U32.to_nat(l), d, t, I, C1), True{}, Equal.cong(Nat, Bool, z => L.eqrun(U32.to_nat(l), d, t, I, z), Nat.sub(I, U32.to_nat(dd)), C1, es), er)
+  Arr.BP.and.mk(Nat.is_lt(0n, U32.to_nat(dd)), Bool.and(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+I), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(dd)))))), p0,
+    Arr.BP.and.mk(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+I), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(dd))))), hw,
+      Arr.BP.and.mk(Nat.is_lt(U32.to_nat(dd), 1n+I), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+ML), L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(dd)))), p2,
+        Arr.BP.and.mk(Nat.is_lt(U32.to_nat(l), 1n+ML), L.eqrun(U32.to_nat(l), d, t, I, Nat.sub(I, U32.to_nat(dd))), lm, p4))))
+
+# the compare loop's start: 4 equal bytes at I and C1, reading on from I + 4 and C1 + 4
+def INV0(more: Bool, +maxlen: U32, +em: {U32.is_gt(maxlen, 4) == more : Bool}, +d: Nat, +t: Arr.D.BT, +i: U32, +c: U32, +I: Nat, +C1: Nat, +hI: {U32.to_nat(i) == I : Nat}, +hc: {U32.to_nat(c) == 1n+C1 : Nat}, +e4: {L.eqrun(4n, d, t, I, C1) == True{} : Bool}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hbI: {Nat.is_lt(Nat.add(I, 4n), Nat.double(Nat.double(Arr.AR.P2(d)))) == True{} : Bool}, +hbC: {Nat.is_lt(Nat.add(1n+C1, 3n), Nat.double(Nat.double(Arr.AR.P2(d)))) == True{} : Bool}) -> {L.Inv(more, d, t, I, C1, (i + 4 : U32), (c + 3 : U32), 4, maxlen) == True{} : Bool}:
+  match more:
+    case False{}:
+      Arr.BP.and.mk(L.eqrun(4n, d, t, I, C1), Nat.is_lt(4n, 1n+U32.to_nat(maxlen)), e4, hm)
+    case True{}:
+      +ML = U32.to_nat(maxlen)
+      +B = Nat.double(Nat.double(Arr.AR.P2(d)))
+      +g = Equal.trans(Bool, Nat.is_gt(ML, U32.to_nat(4)), U32.is_gt(maxlen, 4), True{}, L.u.gt(maxlen, 4), em)
+      +l4 = L.gt.lt(ML, U32.to_nat(4), g)
+      +hb1 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(4)), B), Nat.is_lt(Nat.add(I, 4n), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, 4n), B), U32.to_nat(i), I, hI), hbI)
+      +ea = Equal.trans(Nat, U32.to_nat((i + 4 : U32)), Nat.add(U32.to_nat(i), U32.to_nat(4)), 4n+I, L.uadd(i, 4, B, hb1, L.Bd.lt(d, h2)),
+        Equal.trans(Nat, Nat.add(U32.to_nat(i), 4n), Nat.add(I, 4n), 4n+I, Equal.cong(Nat, Nat, z => Nat.add(z, 4n), U32.to_nat(i), I, hI), L.add4z(I)))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(c), U32.to_nat(3)), B), Nat.is_lt(Nat.add(1n+C1, 3n), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, 3n), B), U32.to_nat(c), 1n+C1, hc), hbC)
+      +ec = Equal.trans(Nat, U32.to_nat((c + 3 : U32)), Nat.add(U32.to_nat(c), U32.to_nat(3)), 4n+C1, L.uadd(c, 3, B, hb2, L.Bd.lt(d, h2)),
+        Equal.trans(Nat, Nat.add(U32.to_nat(c), 3n), Nat.add(1n+C1, 3n), 4n+C1, Equal.cong(Nat, Nat, z => Nat.add(z, 3n), U32.to_nat(c), 1n+C1, hc), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(C1, 3n), 3n+C1, Arr.C4.Nat.add_comm(C1, 3n))))
+      Arr.BP.and.mk(L.eqrun(4n, d, t, I, C1), Bool.and(Nat.is_lt(4n, ML), Bool.and(Nat.is_eq(U32.to_nat((i + 4 : U32)), 4n+I), Nat.is_eq(U32.to_nat((c + 3 : U32)), 4n+C1))), e4,
+        Arr.BP.and.mk(Nat.is_lt(4n, ML), Bool.and(Nat.is_eq(U32.to_nat((i + 4 : U32)), 4n+I), Nat.is_eq(U32.to_nat((c + 3 : U32)), 4n+C1)), l4,
+          Arr.BP.and.mk(Nat.is_eq(U32.to_nat((i + 4 : U32)), 4n+I), Nat.is_eq(U32.to_nat((c + 3 : U32)), 4n+C1), L.is_eq.of(U32.to_nat((i + 4 : U32)), 4n+I, ea), L.is_eq.of(U32.to_nat((c + 3 : U32)), 4n+C1, ec))))
+
+# A candidate c whose four bytes at c - 1 are first (the four at i), extended by
+# the compare loop to l: (l, i - (c - 1)) is a valid match
+def Vupd(+d: Nat, +t: Arr.D.BT, +i: U32, +c: U32, +first: U32, +maxlen: U32, +I: Nat, +C1: Nat,
+    +hI: {U32.to_nat(i) == I : Nat}, +hc: {U32.to_nat(c) == 1n+C1 : Nat}, +hlt: {Nat.is_lt(C1, I) == True{} : Bool},
+    +hf: {first == L.V4(d, t, I) : U32}, +hok: {U32.is_eq(L.V4(d, t, U32.to_nat((c - 1 : U32))), first) == True{} : Bool},
+    +hw: {U32.is_le((i - (c - 1) : U32), 32768) == True{} : Bool},
+    +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool}) -> {valid(d, t, I, U32.to_nat(maxlen), L.mwm(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, U32.is_gt(maxlen, 4), maxlen), (i - (c - 1) : U32)) == True{} : Bool}:
+  +ML = U32.to_nat(maxlen)
+  +P = Arr.AR.P2(d)
+  +B = Nat.double(Nat.double(P))
+  +ec1 = Equal.trans(Nat, U32.to_nat((c - 1 : U32)), Nat.sub(U32.to_nat(c), U32.to_nat(1)), C1,
+    Arr.BP.U.sub(c, 1, Equal.trans(Bool, Nat.is_lt(U32.to_nat(c), U32.to_nat(1)), Nat.is_lt(1n+C1, 1n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(1)), U32.to_nat(c), 1n+C1, hc), Arr.V.Lt.no0(C1))),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(c), U32.to_nat(1)), Nat.sub(C1, 0n), C1, Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(1)), U32.to_nat(c), 1n+C1, hc), sub0(C1)))
+  +v1 = L.ueq(L.V4(d, t, U32.to_nat((c - 1 : U32))), first, hok)
+  +v2 = Equal.trans(U32, L.V4(d, t, C1), L.V4(d, t, U32.to_nat((c - 1 : U32))), L.V4(d, t, I), Equal.cong(Nat, U32, z => L.V4(d, t, z), C1, U32.to_nat((c - 1 : U32)), Equal.sym(Nat, U32.to_nat((c - 1 : U32)), C1, ec1)), Equal.trans(U32, L.V4(d, t, U32.to_nat((c - 1 : U32))), first, L.V4(d, t, I), v1, hf))
+  +e4 = L.v4.eq(d, t, I, C1, Equal.sym(U32, L.V4(d, t, C1), L.V4(d, t, I), v2))
+  +hXc = Equal.trans(Bool, Nat.is_lt(1n+Pk.q4(Nat.add(ML, I)), P), Nat.is_lt(1n+Pk.q4(Nat.add(I, ML)), P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Pk.q4(z), P), Nat.add(ML, I), Nat.add(I, ML), Arr.C4.Nat.add_comm(ML, I)), hX)
+  +hY0 = L.pos.r(d, C1, I, ML, hlt, hX)
+  +hY = Equal.trans(Bool, Nat.is_lt(1n+Pk.q4(Nat.add(ML, C1)), P), Nat.is_lt(1n+Pk.q4(Nat.add(C1, ML)), P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Pk.q4(z), P), Nat.add(ML, C1), Nat.add(C1, ML), Arr.C4.Nat.add_comm(ML, C1)), hY0)
+  +q = L.qb(Nat.add(I, ML), P, hX)
+  +hbI = L.le.lt(Nat.add(I, 4n), 4n+Nat.add(I, ML), B, le.i4(I, ML), q)
+  +hbC = L.le.lt(Nat.add(1n+C1, 3n), 4n+Nat.add(I, ML), B, le.c4(C1, I, ML, hlt), q)
+  +more = U32.is_gt(maxlen, 4)
+  +hi = INV0(more, maxlen, {==}, d, t, i, c, I, C1, hI, hc, e4, hm, h2, hbI, hbC)
+  +gd = L.MWS(64n, d, t, I, C1, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen, h2, hXc, hY, hi)
+  Vupd.fin(d, t, i, c, maxlen, I, C1, more, hI, ec1, hlt, hw, gd)
