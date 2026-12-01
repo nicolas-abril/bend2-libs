@@ -198,3 +198,104 @@ def mlge(c: Bool, +i: U32, +n: U32, +I: Nat, +N: Nat, +Y: Nat, +hI: {U32.to_nat(
 # Y <= 258 ending at most at n is at most maxlen
 def MLGE(+i: U32, +n: U32, +I: Nat, +N: Nat, +Y: Nat, +hI: {U32.to_nat(i) == I : Nat}, +hN: {U32.to_nat(n) == N : Nat}, +hn: {Nat.is_lt(Nat.add(I, 3n), N) == True{} : Bool}, +h8: {Nat.is_lt(Y, 259n) == True{} : Bool}, +hY: {Nat.is_lt(Nat.add(I, Y), 1n+N) == True{} : Bool}) -> {Nat.is_lt(Y, 1n+U32.to_nat(G.mml(i, n))) == True{} : Bool}:
   mlge(U32.is_lt((n - i : U32), 258), i, n, I, N, Y, hI, hN, {==}, hn, h8, hY)
+
+# The invariant of the lookahead chain
+# ------------------------------------
+
+# at a state whose match (bl, bd) starts at X = kend(B, ks) = i - 1
+def linv(+d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +K: Nat, +fuel: Nat, r: Z.MC) -> Bool:
+  match r:
+    case Z.MC{tb, s, +i, +bl, +bd, +left, fin}:
+      match tb:
+        case T.MT{+th, +tp}:
+          match s:
+            case S.TS{+ks, +ob, +mk}:
+              Bool.and(Nat.is_eq(U32.to_nat(i), 1n+S.kend(B, ks)), Bool.and(S.kv(d, t, B, ks), Bool.and(Nat.is_lt(2n, U32.to_nat(bl)), Bool.and(C.valid(d, t, S.kend(B, ks), 258n, bl, bd), Bool.and(Nat.is_lt(Nat.add(S.kend(B, ks), U32.to_nat(bl)), 1n+N), Bool.and(C.tle(1n+S.kend(B, ks), th), Bool.and(C.tle(1n+S.kend(B, ks), tp), Bool.and(Arr.AR.perf(17n, th), Bool.and(Arr.AR.perf(15n, tp), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+K), Bool.and(Nat.is_lt(0n, U32.to_nat(left)), Bool.and(Nat.is_lt(U32.to_nat(left), fuel), Bool.not(fin))))))))))))))
+
+# at its end: fin, the match token appended and valid, the position after it
+def lcg(+d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +K: Nat, r: Z.MC) -> Bool:
+  match r:
+    case Z.MC{+tb, s, +i, +bl, +bd, left, fin}:
+      match s:
+        case S.TS{+ks, +ob, +mk}:
+          Bool.and(fin, Bool.and(S.kv(d, t, B, Con{P.TMC{bl, bd}, ks}), Bool.and(Nat.is_eq(S.kend(B, Con{P.TMC{bl, bd}, ks}), U32.to_nat(i)), Bool.and(T.tle2(U32.to_nat(i), tb), Bool.and(Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+K), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), P.mperf(tb))))))))
+
+def asc(+A: Bool, +Bt: Bool, +Lg: Bool, +ha: {A == True{} : Bool}, +hb: {Bool.and(Bt, Lg) == True{} : Bool}) -> {Bool.and(Bool.and(A, Bt), Lg) == True{} : Bool}:
+  Arr.BP.and.mk(Bool.and(A, Bt), Lg, Arr.BP.and.mk(A, Bt, ha, Arr.BP.and.l(Bt, Lg, hb)), Arr.BP.and.r(Bt, Lg, hb))
+
+def asc3(+W: Bool, +A: Bool, +Bt: Bool, +Lg: Bool, +hw: {W == True{} : Bool}, +h: {Bool.and(Bool.and(A, Bt), Lg) == True{} : Bool}) -> {Bool.and(Bool.and(Bool.and(W, A), Bt), Lg) == True{} : Bool}:
+  +l1 = Arr.BP.and.l(Bool.and(A, Bt), Lg, h)
+  Arr.BP.and.mk(Bool.and(Bool.and(W, A), Bt), Lg, Arr.BP.and.mk(Bool.and(W, A), Bt, Arr.BP.and.mk(W, A, hw, Arr.BP.and.l(A, Bt, l1)), Arr.BP.and.r(A, Bt, l1)), Arr.BP.and.r(Bool.and(A, Bt), Lg, h))
+
+# a finished state stays as it is
+def FT(p: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +ch: U32, +nice: U32, +B: Nat, +N: Nat, +K: Nat, +tb: T.MT, +s: S.TS, +i: U32, +bl: U32, +bd: U32, +left: U32, +hg: {lcg(d, t, B, N, K, Z.MC{tb, s, i, bl, bd, left, True{}}) == True{} : Bool}) -> {Bool.and(Z.blc(p, d, 1n+E, t, n, ch, nice, Z.MC{tb, s, i, bl, bd, left, True{}}), lcg(d, t, B, N, K, Z.mlc(p, d, t, n, ch, nice, Z.MC{tb, s, i, bl, bd, left, True{}}))) == True{} : Bool}:
+  match p:
+    case 0n:
+      hg
+    case 1n+q:
+      hg
+
+def xb(X: Nat, +BL: Nat, h: {Nat.is_lt(2n, BL) == True{} : Bool}) -> {Nat.is_lt(2n+X, Nat.add(X, BL)) == True{} : Bool}:
+  match X:
+    case 0n:
+      h
+    case 1n+x:
+      xb(x, BL, h)
+
+def lt.le(b: Nat, c: Nat, +a: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(b, 1n+c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match b c:
+    case 0n c0:
+      L.lt0.no({Nat.is_lt(a, c0) == True{} : Bool}, a, h1)
+    case 1n+q 0n:
+      L.lt0.no({Nat.is_lt(a, 0n) == True{} : Bool}, q, h2)
+    case 1n+q 1n+r:
+      L.le.lt(a, q, 1n+r, h1, h2)
+
+def subl(X: Nat, h: {Nat.is_lt(0n, X) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(X, 1n), X) == True{} : Bool}:
+  match X:
+    case 0n:
+      C.clash.ft({Nat.is_lt(Nat.sub(0n, 1n), 0n) == True{} : Bool}, h)
+    case 1n+(+q):
+      Equal.trans(Bool, Nat.is_lt(Nat.sub(q, 0n), 1n+q), Nat.is_lt(q, 1n+q), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+q), Nat.sub(q, 0n), q, C.sub0(q)), L.lt.self(q))
+
+def subp(X: Nat, +p: Nat, h0: {Nat.is_lt(0n, X) == True{} : Bool}, h: {Nat.is_lt(X, 1n+p) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(X, 1n), p) == True{} : Bool}:
+  match X:
+    case 0n:
+      C.clash.ft({Nat.is_lt(Nat.sub(0n, 1n), p) == True{} : Bool}, h0)
+    case 1n+(+q):
+      Equal.trans(Bool, Nat.is_lt(Nat.sub(q, 0n), p), Nat.is_lt(q, p), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, p), Nat.sub(q, 0n), q, C.sub0(q)), h)
+
+def pos1(X: Nat, h: {Nat.is_lt(1n, X) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.sub(X, 1n)) == True{} : Bool}:
+  match X:
+    case 0n:
+      C.clash.ft({Nat.is_lt(0n, Nat.sub(0n, 1n)) == True{} : Bool}, h)
+    case 1n+(+q):
+      Equal.trans(Bool, Nat.is_lt(0n, Nat.sub(q, 0n)), Nat.is_lt(0n, q), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), Nat.sub(q, 0n), q, C.sub0(q)), h)
+
+def kd(K: Nat) -> {Nat.is_lt(K, 1n+Nat.double(K)) == True{} : Bool}:
+  match K:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      L.lt.succ(k, 1n+Nat.double(k), kd(k))
+
+# 2 + Y below Q from Y <= N, 3 + N < Q
+def p2l(+Y: Nat, +N: Nat, +Q: Nat, +hY: {Nat.is_lt(Y, 1n+N) == True{} : Bool}, +hQ: {Nat.is_lt(3n+N, Q) == True{} : Bool}) -> {Nat.is_lt(2n+Y, Q) == True{} : Bool}:
+  L.le.lt(2n+Y, 2n+N, Q, hY, L.lt.pred(2n+N, Q, hQ))
+
+def p1l(+Y: Nat, +N: Nat, +Q: Nat, +hY: {Nat.is_lt(Y, 1n+N) == True{} : Bool}, +hQ: {Nat.is_lt(3n+N, Q) == True{} : Bool}) -> {Nat.is_lt(1n+Y, Q) == True{} : Bool}:
+  L.lt.pred(1n+Y, Q, p2l(Y, N, Q, hY, hQ))
+
+# a finished match at X ending at X + bl
+def LGF(+d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +K: Nat, +tb: T.MT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +bl: U32, +bd: U32, +left: U32,
+    +eJ: {U32.to_nat(i) == Nat.add(S.kend(B, ks), U32.to_nat(bl)) : Nat}, +c2: {S.kv(d, t, B, ks) == True{} : Bool}, +c3: {Nat.is_lt(2n, U32.to_nat(bl)) == True{} : Bool}, +c4: {C.valid(d, t, S.kend(B, ks), 258n, bl, bd) == True{} : Bool},
+    +c5: {Nat.is_lt(Nat.add(S.kend(B, ks), U32.to_nat(bl)), 1n+N) == True{} : Bool}, +ht2: {T.tle2(Nat.add(S.kend(B, ks), U32.to_nat(bl)), tb) == True{} : Bool},
+    +c11: {Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+K) == True{} : Bool}, +c10: {Arr.AR.perf(4n, ob) == True{} : Bool}, +hpf: {P.mperf(tb) == True{} : Bool})
+    -> {lcg(d, t, B, N, K, Z.MC{tb, S.TS{ks, ob, mk}, i, bl, bd, left, True{}}) == True{} : Bool}:
+  +Y = Nat.add(S.kend(B, ks), U32.to_nat(bl))
+  +KV = S.kv(d, t, B, Con{P.TMC{bl, bd}, ks})
+  +M8 = Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+K)
+  +hkv = Arr.BP.and.mk(S.kv(d, t, B, ks), Bool.and(Nat.is_lt(2n, U32.to_nat(bl)), C.valid(d, t, S.kend(B, ks), 258n, bl, bd)), c2, Arr.BP.and.mk(Nat.is_lt(2n, U32.to_nat(bl)), C.valid(d, t, S.kend(B, ks), 258n, bl, bd), c3, c4))
+  Equal.trans(Bool, Bool.and(KV, Bool.and(Nat.is_eq(Y, U32.to_nat(i)), Bool.and(T.tle2(U32.to_nat(i), tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), P.mperf(tb))))))), Bool.and(KV, Bool.and(Nat.is_eq(Y, Y), Bool.and(T.tle2(Y, tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb))))))), True{},
+    Equal.cong(Nat, Bool, z => Bool.and(KV, Bool.and(Nat.is_eq(Y, z), Bool.and(T.tle2(z, tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(z, 1n+N), P.mperf(tb))))))), U32.to_nat(i), Y, eJ),
+    Arr.BP.and.mk(KV, Bool.and(Nat.is_eq(Y, Y), Bool.and(T.tle2(Y, tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb)))))), hkv, Arr.BP.and.mk(Nat.is_eq(Y, Y), Bool.and(T.tle2(Y, tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb))))), P.eqn.refl(Y), Arr.BP.and.mk(T.tle2(Y, tb), Bool.and(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb)))), ht2, Arr.BP.and.mk(M8, Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb))), c11, Arr.BP.and.mk(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(Y, 1n+N), P.mperf(tb)), c10, Arr.BP.and.mk(Nat.is_lt(Y, 1n+N), P.mperf(tb), c5, hpf)))))))
