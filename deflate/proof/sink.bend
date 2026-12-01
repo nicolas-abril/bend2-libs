@@ -419,3 +419,169 @@ def GL(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +T: Arr.D.BT, +hT
       +ih = GL(d, hd1, T, hT, m, 1n+k, (i + 1 : U32), succ.gen(i, k, hi, bd), hn2)
       Equal.trans(Words.Gr, Words.gr_loop(m, Words.gr_put(Array.get(U32, Arr.AR.toArr(T), i), Arr.AR.toArr(D1), i), (i + 1 : U32)), Words.gr_loop(m, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, (i + 1 : U32)), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)})},
         Equal.cong(Words.Gr, Words.Gr, s => Words.gr_loop(m, s, (i + 1 : U32)), Words.gr_put(Array.get(U32, Arr.AR.toArr(T), i), Arr.AR.toArr(D1), i), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 1n+k), Pk.Zt(d)})}, es), ih)
+
+def shln1(+j: Nat) -> {U32.shln(1, j) == Arr.AR.A.pow(j) : U32}:
+  match j:
+    case 0n:
+      {==}
+    case 1n+i:
+      Equal.cong(U32, U32, w => U32.shl(w), U32.shln(1, i), Arr.AR.A.pow(i), shln1(i))
+
+def dbl.cmp(+x: Nat, +y: Nat) -> {Nat.cmp(Nat.double(x), Nat.double(y)) == Nat.cmp(x, y) : Cmp}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n+b:
+      {==}
+    case 1n+a 0n:
+      {==}
+    case 1n+a 1n+b:
+      dbl.cmp(a, b)
+
+def p2.cmp(+a: Nat, +e: Nat) -> {Nat.cmp(Arr.AR.P2(a), Arr.AR.P2(e)) == Nat.cmp(a, e) : Cmp}:
+  match a e:
+    case 0n 0n:
+      {==}
+    case 0n 1n+f:
+      %Equal.sym(Nat, Arr.AR.P2(f), 1n+Arr.AR.M(f), Arr.AR.p2m(f)) : {Nat.cmp(1n, Nat.double(_)) == LT{} : Cmp}
+      {==}
+    case 1n+b 0n:
+      %Equal.sym(Nat, Arr.AR.P2(b), 1n+Arr.AR.M(b), Arr.AR.p2m(b)) : {Nat.cmp(Nat.double(_), 1n) == GT{} : Cmp}
+      {==}
+    case 1n+b 1n+f:
+      Equal.trans(Cmp, Nat.cmp(Nat.double(Arr.AR.P2(b)), Nat.double(Arr.AR.P2(f))), Nat.cmp(Arr.AR.P2(b), Arr.AR.P2(f)), Nat.cmp(b, f), dbl.cmp(Arr.AR.P2(b), Arr.AR.P2(f)), p2.cmp(b, f))
+
+def cmp.ge(+c: Cmp) -> {Cmp.is_ge(c) == Bool.not(Cmp.is_lt(c)) : Bool}:
+  match c:
+    case LT{}:
+      {==}
+    case EQ{}:
+      {==}
+    case GT{}:
+      {==}
+
+# 2^j >= need = 2^e exactly when j >= e
+def ucmp.pow(+j: Nat, +need: U32, +e: Nat, +hj: {Nat.is_lt(j, 32n) == True{} : Bool}, +hN: {U32.to_nat(need) == Arr.AR.P2(e) : Nat}) -> {U32.is_ge(Arr.AR.A.pow(j), need) == Bool.not(Nat.is_lt(j, e)) : Bool}:
+  +x = Arr.AR.A.pow(j)
+  +e1 = Equal.cong(Cmp, Bool, c => Cmp.is_ge(c), U32.cmp(x, need), Nat.cmp(U32.to_nat(x), U32.to_nat(need)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(x), U32.to_nat(need)), U32.cmp(x, need), Arr.BP.U.cmp(x, need)))
+  +e2 = Equal.cong(Nat, Bool, z => Cmp.is_ge(Nat.cmp(z, U32.to_nat(need))), U32.to_nat(x), Arr.AR.P2(j), Arr.AR.pow.val(j, hj))
+  +e3 = Equal.cong(Nat, Bool, z => Cmp.is_ge(Nat.cmp(Arr.AR.P2(j), z)), U32.to_nat(need), Arr.AR.P2(e), hN)
+  +e4 = Equal.cong(Cmp, Bool, c => Cmp.is_ge(c), Nat.cmp(Arr.AR.P2(j), Arr.AR.P2(e)), Nat.cmp(j, e), p2.cmp(j, e))
+  Equal.trans(Bool, U32.is_ge(x, need), Cmp.is_ge(Nat.cmp(U32.to_nat(x), U32.to_nat(need))), Bool.not(Nat.is_lt(j, e)), e1,
+    Equal.trans(Bool, Cmp.is_ge(Nat.cmp(U32.to_nat(x), U32.to_nat(need))), Cmp.is_ge(Nat.cmp(Arr.AR.P2(j), U32.to_nat(need))), Bool.not(Nat.is_lt(j, e)), e2,
+      Equal.trans(Bool, Cmp.is_ge(Nat.cmp(Arr.AR.P2(j), U32.to_nat(need))), Cmp.is_ge(Nat.cmp(Arr.AR.P2(j), Arr.AR.P2(e))), Bool.not(Nat.is_lt(j, e)), e3,
+        Equal.trans(Bool, Cmp.is_ge(Nat.cmp(Arr.AR.P2(j), Arr.AR.P2(e))), Cmp.is_ge(Nat.cmp(j, e)), Bool.not(Nat.is_lt(j, e)), e4, cmp.ge(Nat.cmp(j, e))))))
+
+def not.t(+b: Bool, h: {True{} == Bool.not(b) : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Arr.C1.Bool.clash.tf({True{} == False{} : Bool}, h)
+
+def not.f(+b: Bool, h: {False{} == Bool.not(b) : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Arr.C1.Bool.clash.ft({False{} == True{} : Bool}, h)
+
+def antisym(+a: Nat, +b: Nat, h1: {Nat.is_lt(a, b) == False{} : Bool}, h2: {Nat.is_lt(b, a) == False{} : Bool}) -> {a == b : Nat}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+y:
+      Arr.C1.Bool.clash.tf({0n == 1n+y : Nat}, h1)
+    case 1n+x 0n:
+      Arr.C1.Bool.clash.tf({1n+x == 0n : Nat}, h2)
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, z => 1n+z, x, y, antisym(x, y, h1, h2))
+
+def lt.nsucc(+k: Nat, +e: Nat, h: {Nat.is_lt(k, e) == True{} : Bool}) -> {Nat.is_lt(e, 1n+k) == False{} : Bool}:
+  match k e:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 1n) == False{} : Bool}, h)
+    case 0n 1n+f:
+      Pk.lt0(f)
+    case 1n+i 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 2n+i) == False{} : Bool}, h)
+    case 1n+i 1n+f:
+      lt.nsucc(i, f, h)
+
+# fit's loop: at depth k (K), it stops at the first k with 2^k >= need
+def FL(n: Nat, +K: U32, +k: Nat, +e: Nat, +need: U32, +hK: {U32.to_nat(K) == k : Nat}, ok: Bool, +eok: {ok == Bool.not(Nat.is_lt(k, e)) : Bool}, +hke: {Nat.is_lt(e, k) == False{} : Bool}, +hf: {Nat.is_lt(e, 1n+Nat.add(n, k)) == True{} : Bool}, +hN: {U32.to_nat(need) == Arr.AR.P2(e) : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}) -> {U32.to_nat(Words.fit(n, K, need, ok)) == e : Nat}:
+  match n ok:
+    case 0n True{}:
+      +hlt = not.t(Nat.is_lt(k, e), eok)
+      Equal.trans(Nat, U32.to_nat(K), k, e, hK, antisym(k, e, hlt, hke))
+    case 1n+p True{}:
+      +hlt = not.t(Nat.is_lt(k, e), eok)
+      Equal.trans(Nat, U32.to_nat(K), k, e, hK, antisym(k, e, hlt, hke))
+    case 0n False{}:
+      +hlt = not.f(Nat.is_lt(k, e), eok)
+      Arr.C1.Bool.clash.tf({U32.to_nat(Words.fit(0n, K, need, False{})) == e : Nat}, Equal.trans(Bool, True{}, Nat.is_lt(e, 1n+k), False{}, Equal.sym(Bool, Nat.is_lt(e, 1n+k), True{}, hf), lt.nsucc(k, e, hlt)))
+    case 1n+(+p) False{}:
+      +hlt = not.f(Nat.is_lt(k, e), eok)
+      +he2 = Arr.BP.lt.trans(e, 32n, Arr.C4.Nat.up(32n, 1n), he, self.up(32n))
+      +hk1 = succ.gen(K, k, hK, lt.st(k, e, Arr.C4.Nat.up(32n, 1n), hlt, he2))
+      +hj = lt.st(k, e, 32n, hlt, he)
+      +ok2 = U32.is_ge(U32.shln(1, U32.to_nat((K + 1 : U32))), need)
+      +q1 = Equal.cong(Nat, Bool, z => U32.is_ge(U32.shln(1, z), need), U32.to_nat((K + 1 : U32)), 1n+k, hk1)
+      +q2 = Equal.cong(U32, Bool, w => U32.is_ge(w, need), U32.shln(1, 1n+k), Arr.AR.A.pow(1n+k), shln1(1n+k))
+      +eok2 = Equal.trans(Bool, ok2, U32.is_ge(U32.shln(1, 1n+k), need), Bool.not(Nat.is_lt(1n+k, e)), q1,
+        Equal.trans(Bool, U32.is_ge(U32.shln(1, 1n+k), need), U32.is_ge(Arr.AR.A.pow(1n+k), need), Bool.not(Nat.is_lt(1n+k, e)), q2, ucmp.pow(1n+k, need, e, hj, hN)))
+      +hf2 = Equal.trans(Bool, Nat.is_lt(e, 1n+Nat.add(p, 1n+k)), Nat.is_lt(e, 2n+Nat.add(p, k)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(e, 1n+z), Nat.add(p, 1n+k), 1n+Nat.add(p, k), Arr.C4.Nat.add_succ(p, k)), hf)
+      FL(p, (K + 1 : U32), 1n+k, e, need, hk1, ok2, eok2, lt.nsucc(k, e, hlt), hf2, hN, he)
+
+def le1(+e: Nat) -> {Cmp.is_le(Nat.cmp(e, 0n)) == Bool.not(Nat.is_lt(0n, e)) : Bool}:
+  match e:
+    case 0n:
+      {==}
+    case 1n+f:
+      {==}
+
+# depth_for(need) is e when need is 2^e
+def DF(+e: Nat, +need: U32, +hN: {U32.to_nat(need) == Arr.AR.P2(e) : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}) -> {Words.depth_for(need) == e : Nat}:
+  +a1 = Equal.cong(Cmp, Bool, c => Cmp.is_le(c), U32.cmp(need, 1), Nat.cmp(U32.to_nat(need), U32.to_nat(1)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(need), U32.to_nat(1)), U32.cmp(need, 1), Arr.BP.U.cmp(need, 1)))
+  +a2 = Equal.cong(Nat, Bool, z => Cmp.is_le(Nat.cmp(z, U32.to_nat(1))), U32.to_nat(need), Arr.AR.P2(e), hN)
+  +a3 = Equal.cong(Cmp, Bool, c => Cmp.is_le(c), Nat.cmp(Arr.AR.P2(e), Arr.AR.P2(0n)), Nat.cmp(e, 0n), p2.cmp(e, 0n))
+  +eok = Equal.trans(Bool, U32.is_le(need, 1), Cmp.is_le(Nat.cmp(U32.to_nat(need), U32.to_nat(1))), Bool.not(Nat.is_lt(0n, e)), a1,
+    Equal.trans(Bool, Cmp.is_le(Nat.cmp(U32.to_nat(need), U32.to_nat(1))), Cmp.is_le(Nat.cmp(Arr.AR.P2(e), Arr.AR.P2(0n))), Bool.not(Nat.is_lt(0n, e)), a2,
+      Equal.trans(Bool, Cmp.is_le(Nat.cmp(Arr.AR.P2(e), Arr.AR.P2(0n))), Cmp.is_le(Nat.cmp(e, 0n)), Bool.not(Nat.is_lt(0n, e)), a3, le1(e))))
+  FL(31n, 0, 0n, e, need, {==}, U32.is_le(need, 1), eok, Pk.lt0(e), he, hN, he)
+
+def mul2(+X: Nat) -> {Nat.mul(X, 2n) == Nat.double(X) : Nat}:
+  match X:
+    case 0n:
+      {==}
+    case 1n+Y:
+      Equal.cong(Nat, Nat, z => 2n+z, Nat.mul(Y, 2n), Nat.double(Y), mul2(Y))
+
+def mulfit(+x: U32, +y: U32, h: {Nat.is_lt(Nat.mul(U32.to_nat(x), U32.to_nat(y)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.mul(x, y)) == Nat.mul(U32.to_nat(x), U32.to_nat(y)) : Nat}:
+  match x y:
+    case U32{+a} U32{+b}:
+      +U = Arr.C4.Nat.up(32n, 1n)
+      +h2 = Equal.trans(Bool, Nat.is_lt(Nat.mul(Word.to_nat(32n, a), Word.to_nat(32n, b)), U), Nat.is_lt(Nat.mul(U32.to_nat(U32{a}), U32.to_nat(U32{b})), U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U), Nat.mul(Word.to_nat(32n, a), Word.to_nat(32n, b)), Nat.mul(U32.to_nat(U32{a}), U32.to_nat(U32{b})), {==}), h)
+      Arr.V.Mul.fits(32n, a, b, h2)
+
+# twice 2^d is 2^(1 + d)
+def cap2(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}) -> {U32.to_nat(U32.mul(Arr.AR.A.pow(d), 2)) == Arr.AR.P2(1n+d) : Nat}:
+  +hd = Pk.lt.pred(d, 32n, hd1)
+  +ev = Equal.trans(Nat, Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Nat.mul(Arr.AR.P2(d), 2n), Arr.AR.P2(1n+d), Equal.cong(Nat, Nat, z => Nat.mul(z, U32.to_nat(2)), U32.to_nat(Arr.AR.A.pow(d)), Arr.AR.P2(d), Arr.AR.pow.val(d, hd)), mul2(Arr.AR.P2(d)))
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Arr.AR.P2(1n+d), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.AR.P2(1n+d), ev), p2.up(1n+d, 32n, hd1))
+  Equal.trans(Nat, U32.to_nat(U32.mul(Arr.AR.A.pow(d), 2)), Nat.mul(U32.to_nat(Arr.AR.A.pow(d)), U32.to_nat(2)), Arr.AR.P2(1n+d), mulfit(Arr.AR.A.pow(d), 2, hb), ev)
+
+# grow doubles the array: the old tree, then zeros
+def grow.ok(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +T: Arr.D.BT, +hT: {Arr.AR.perf(d, T) == True{} : Bool}) -> {Words.grow(Arr.AR.toArr(T), Arr.AR.A.pow(d)) == Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}) : Array<U32>}:
+  +hd = Pk.lt.pred(d, 32n, hd1)
+  +N = U32.to_nat(Arr.AR.A.pow(d))
+  +df = DF(1n+d, U32.mul(Arr.AR.A.pow(d), 2), cap2(d, hd1), hd1)
+  +ea = Equal.trans(Array<U32>, Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0), Array.new(U32, 1n+d, 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}),
+    Equal.cong(Nat, Array<U32>, z => Array.new(U32, z, 0), Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 1n+d, df),
+    Equal.trans(Array<U32>, Array.new(U32, 1n+d, 0), Arr.AR.toArr(Pk.Zt(1n+d)), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}), Pk.Zt.new(1n+d),
+      Equal.cong(Arr.D.BT, Array<U32>, z => Arr.AR.toArr(Arr.BTN{z, Pk.Zt(d)}), Pk.Zt(d), pre(d, T, 0n), Equal.sym(Arr.D.BT, pre(d, T, 0n), Pk.Zt(d), pre.zero(d, T, hT)))))
+  +hn = Equal.trans(Nat, Nat.add(N, 0n), N, Arr.AR.P2(d), Arr.C4.Nat.add_zero(N), Arr.AR.pow.val(d, hd))
+  +gl = GL(d, hd1, T, hT, N, 0n, 0, {==}, hn)
+  Equal.trans(Array<U32>, Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0)}, 0)), Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)})}, 0)), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)}),
+    Equal.cong(Array<U32>, Array<U32>, a => Words.gr_dst(Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), a}, 0)), Array.new(U32, Words.depth_for(U32.mul(Arr.AR.A.pow(d), 2)), 0), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)}), ea),
+    Equal.cong(Words.Gr, Array<U32>, g => Words.gr_dst(g), Words.gr_loop(N, Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{pre(d, T, 0n), Pk.Zt(d)})}, 0), Words.Gr{Arr.AR.toArr(T), Arr.AR.toArr(Arr.BTN{T, Pk.Zt(d)})}, gl))
