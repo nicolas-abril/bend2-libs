@@ -13,6 +13,8 @@ import ./ubits.bend as U
 import ./writer.bend as Wr
 import ./stored.bend as Sd
 import ./level0.bend as L0
+import ./chunks.bend as Ch
+import ./divmod.bend as DM
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
@@ -358,3 +360,108 @@ def STEP.view(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : 
   +ev = Equal.cong(Wr.AW, List<&2, Bool>, x => Wr.aw.view(x), A, a, Equal.sym(Wr.AW, a, A, eA))
   Equal.trans(List<&2, Bool>, Wr.aw.view(ab(d0, a, len, fin, rs, J)), S.app(Wr.aw.view(A), St.encb(fin, S.blen(Wr.aw.view(A)), St.BS{L0.sl(L, rs, J)})), S.app(Wr.aw.view(a), St.encb(fin, S.blen(Wr.aw.view(a)), St.BS{L0.sl(L, rs, J)})), v1,
     Equal.cong(List<&2, Bool>, List<&2, Bool>, V => S.app(V, St.encb(fin, S.blen(V), St.BS{L0.sl(L, rs, J)})), Wr.aw.view(A), Wr.aw.view(a), ev))
+
+# The blocks' fields (stored_out's loop, start 0)
+# -----------------------------------------------
+# W = to_nat(65535); block k starts at J = k W; R = N - J bytes remain.
+
+def blen(+k: U32, +cov: U32) -> U32:
+  D.pick(U32.is_gt((cov - k * 65535 : U32), 65535), 65535, (cov - k * 65535 : U32))
+
+def bfin(+k: U32, +count: U32, +final: Bool) -> Bool:
+  final && U32.is_eq((k + 1 : U32), count)
+
+def bj(+k: U32) -> U32:
+  (0 + k * 65535 : U32)
+
+def gtl(x: Nat, y: Nat) -> {Cmp.is_gt(Nat.cmp(x, y)) == Nat.is_lt(y, x) : Bool}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n+(+b):
+      {==}
+    case 1n+(+a) 0n:
+      {==}
+    case 1n+(+a) 1n+(+b):
+      gtl(a, b)
+
+def ugt(+a: U32, +b: U32) -> {U32.is_gt(a, b) == Nat.is_lt(U32.to_nat(b), U32.to_nat(a)) : Bool}:
+  Equal.trans(Bool, U32.is_gt(a, b), Cmp.is_gt(Nat.cmp(U32.to_nat(a), U32.to_nat(b))), Nat.is_lt(U32.to_nat(b), U32.to_nat(a)),
+    Equal.cong(Cmp, Bool, c => Cmp.is_gt(c), U32.cmp(a, b), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b))),
+    gtl(U32.to_nat(a), U32.to_nat(b)))
+
+# J + R = N < Bd(d): J <= N
+def jle(+J: Nat, +R: Nat, +N: Nat, +hN: {Nat.add(J, R) == N : Nat}) -> {Nat.is_lt(N, J) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(N, J), Nat.is_lt(Nat.add(J, R), J), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, J), N, Nat.add(J, R), Equal.sym(Nat, Nat.add(J, R), N, hN)), DM.nlt_add(J, R))
+
+def N32(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +N: Nat, +hNd: {Nat.is_lt(N, Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(N, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  Arr.BP.lt.trans(N, Lk.Bd(d), Arr.C4.Nat.up(32n, 1n), hNd, Lk.Bd.lt(d, h2))
+
+# k * 65535 is J
+def F.at(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +R: Nat, +cov: U32, +hN: {Nat.add(J, R) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((k * 65535 : U32)) == J : Nat}:
+  +N = U32.to_nat(cov)
+  +hJu = Sk.le.lt(J, N, Arr.C4.Nat.up(32n, 1n), jle(J, R, N, hN), N32(d, h2, N, hNd))
+  +eM = Equal.trans(Nat, Nat.mul(U32.to_nat(k), U32.to_nat(65535)), Nat.mul(K, W), J,
+    Equal.trans(Nat, Nat.mul(U32.to_nat(k), U32.to_nat(65535)), Nat.mul(K, U32.to_nat(65535)), Nat.mul(K, W), Equal.cong(Nat, Nat, z => Nat.mul(z, U32.to_nat(65535)), U32.to_nat(k), K, hK), Equal.cong(Nat, Nat, z => Nat.mul(K, z), U32.to_nat(65535), W, eW)), hJ)
+  +hm = Equal.trans(Bool, Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(65535)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(J, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.mul(U32.to_nat(k), U32.to_nat(65535)), J, eM), hJu)
+  Equal.trans(Nat, U32.to_nat((k * 65535 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(65535)), J, Ch.um(k, 65535, hm), eM)
+
+def F.j(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +R: Nat, +cov: U32, +hN: {Nat.add(J, R) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(bj(k)) == J : Nat}:
+  +N = U32.to_nat(cov)
+  +ea = F.at(W, eW, k, K, hK, J, hJ, R, cov, hN, d, h2, hNd)
+  +hJu = Sk.le.lt(J, N, Arr.C4.Nat.up(32n, 1n), jle(J, R, N, hN), N32(d, h2, N, hNd))
+  +hb = Ch.z.add((k * 65535 : U32), Arr.C4.Nat.up(32n, 1n), Equal.trans(Bool, Nat.is_lt(U32.to_nat((k * 65535 : U32)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(J, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), U32.to_nat((k * 65535 : U32)), J, ea), hJu))
+  Equal.trans(Nat, U32.to_nat((0 + k * 65535 : U32)), U32.to_nat((k * 65535 : U32)), J, Arr.BP.U.add(0, (k * 65535 : U32), hb), ea)
+
+# cov - k * 65535 is R
+def F.R(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +R: Nat, +cov: U32, +hN: {Nat.add(J, R) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((cov - k * 65535 : U32)) == R : Nat}:
+  +N = U32.to_nat(cov)
+  +ea = F.at(W, eW, k, K, hK, J, hJ, R, cov, hN, d, h2, hNd)
+  +ge = Equal.trans(Bool, Nat.is_lt(N, U32.to_nat((k * 65535 : U32))), Nat.is_lt(N, J), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(N, z), U32.to_nat((k * 65535 : U32)), J, ea), jle(J, R, N, hN))
+  Equal.trans(Nat, U32.to_nat((cov - k * 65535 : U32)), Nat.sub(N, U32.to_nat((k * 65535 : U32))), R, Arr.BP.U.sub(cov, (k * 65535 : U32), ge),
+    Equal.trans(Nat, Nat.sub(N, U32.to_nat((k * 65535 : U32))), Nat.sub(Nat.add(J, R), J), R,
+      Equal.trans(Nat, Nat.sub(N, U32.to_nat((k * 65535 : U32))), Nat.sub(N, J), Nat.sub(Nat.add(J, R), J), Equal.cong(Nat, Nat, z => Nat.sub(N, z), U32.to_nat((k * 65535 : U32)), J, ea), Equal.cong(Nat, Nat, z => Nat.sub(z, J), N, Nat.add(J, R), Equal.sym(Nat, Nat.add(J, R), N, hN))),
+      Wr.sub.add(J, R)))
+
+def pick.L(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +x: U32, +R: Nat, +eR: {U32.to_nat(x) == R : Nat}) -> {U32.to_nat(D.pick(U32.is_gt(x, 65535), 65535, x)) == Bool.pick(Nat, Nat.is_lt(W, R), W, R) : Nat}:
+  +ec = Equal.trans(Bool, U32.is_gt(x, 65535), Nat.is_lt(U32.to_nat(65535), U32.to_nat(x)), Nat.is_lt(W, R), ugt(x, 65535),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat(65535), U32.to_nat(x)), Nat.is_lt(W, U32.to_nat(x)), Nat.is_lt(W, R), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(x)), U32.to_nat(65535), W, eW), Equal.cong(Nat, Bool, z => Nat.is_lt(W, z), U32.to_nat(x), R, eR)))
+  Equal.trans(Nat, U32.to_nat(D.pick(U32.is_gt(x, 65535), 65535, x)), Bool.pick(Nat, U32.is_gt(x, 65535), U32.to_nat(65535), U32.to_nat(x)), Bool.pick(Nat, Nat.is_lt(W, R), W, R), Ch.upick(U32.is_gt(x, 65535), 65535, x),
+    Equal.trans(Nat, Bool.pick(Nat, U32.is_gt(x, 65535), U32.to_nat(65535), U32.to_nat(x)), Bool.pick(Nat, Nat.is_lt(W, R), U32.to_nat(65535), U32.to_nat(x)), Bool.pick(Nat, Nat.is_lt(W, R), W, R),
+      Equal.cong(Bool, Nat, c => Bool.pick(Nat, c, U32.to_nat(65535), U32.to_nat(x)), U32.is_gt(x, 65535), Nat.is_lt(W, R), ec),
+      Equal.trans(Nat, Bool.pick(Nat, Nat.is_lt(W, R), U32.to_nat(65535), U32.to_nat(x)), Bool.pick(Nat, Nat.is_lt(W, R), W, U32.to_nat(x)), Bool.pick(Nat, Nat.is_lt(W, R), W, R),
+        Equal.cong(Nat, Nat, z => Bool.pick(Nat, Nat.is_lt(W, R), z, U32.to_nat(x)), U32.to_nat(65535), W, eW),
+        Equal.cong(Nat, Nat, z => Bool.pick(Nat, Nat.is_lt(W, R), W, z), U32.to_nat(x), R, eR))))
+
+# the block's length as a Nat pick
+def F.L(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +R: Nat, +cov: U32, +hN: {Nat.add(J, R) == U32.to_nat(cov) : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(blen(k, cov)) == Bool.pick(Nat, Nat.is_lt(W, R), W, R) : Nat}:
+  pick.L(W, eW, (cov - k * 65535 : U32), R, F.R(W, eW, k, K, hK, J, hJ, R, cov, hN, d, h2, hNd))
+
+# W <= W + Z and not W < W + Z: Z is 0
+def wz(W: Nat, +Z: Nat, h: {Nat.is_lt(W, Nat.add(W, Z)) == False{} : Bool}) -> {Z == 0n : Nat}:
+  match W:
+    case 0n:
+      match Z:
+        case 0n:
+          {==}
+        case 1n+(+y):
+          Arr.C1.Bool.clash.tf({1n+y == 0n : Nat}, h)
+    case 1n+(+V):
+      wz(V, Z, h)
+
+def pkW(c: Bool, +W: Nat, +Z: Nat, +ec: {Nat.is_lt(W, Nat.add(W, Z)) == c : Bool}) -> {Bool.pick(Nat, c, W, Nat.add(W, Z)) == W : Nat}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Equal.trans(Nat, Nat.add(W, Z), Nat.add(W, 0n), W, Equal.cong(Nat, Nat, z => Nat.add(W, z), Z, 0n, wz(W, Z, ec)), Arr.C4.Nat.add_zero(W))
+
+def pkR(c: Bool, +W: Nat, +r: Nat, +ec: {Nat.is_lt(W, r) == c : Bool}, +hr: {Nat.is_lt(r, W) == True{} : Bool}) -> {Bool.pick(Nat, c, W, r) == r : Nat}:
+  match c:
+    case True{}:
+      Arr.C1.Bool.clash.tf({W == r : Nat}, Equal.trans(Bool, True{}, Nat.is_lt(W, r), False{}, Equal.sym(Bool, Nat.is_lt(W, r), True{}, ec), Arr.V.Lt.asym(r, W, hr)))
+    case False{}:
+      {==}
+
+def c16() -> {Nat.is_lt(U32.to_nat(65535), Arr.C4.Nat.up(16n, 1n)) == True{} : Bool}:
+  {==}
