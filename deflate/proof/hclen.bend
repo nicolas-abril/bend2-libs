@@ -245,3 +245,15 @@ def HWL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
       Equal.trans(D.Hw, D.hw_loop(p, D.hw_put(Array.get(U32, Arr.AR.toArr(t), c), bw), (k + 1 : U32)), D.hw_loop(p, D.Hw{D.bw_put(bw, v, 3), Arr.AR.toArr(t)}, (k + 1 : U32)), D.Hw{bwp(pseg(p, d, t, (k + 1 : U32)), D.bw_put(bw, v, 3)), Arr.AR.toArr(t)},
         Equal.cong(Array<U32> & U32, D.Hw, r => D.hw_loop(p, D.hw_put(r, bw), (k + 1 : U32)), Array.get(U32, Arr.AR.toArr(t), c), (Arr.AR.toArr(t), v), g),
         HWL(p, d, hd, t, h, h19, D.bw_put(bw, v, 3), (k + 1 : U32), h2))
+
+# fewer rounds keep the bound
+def cob.mono(+m: Nat, n: Nat, +k: U32, h: {Nat.is_lt(m, 1n+n) == True{} : Bool}, +hc: {cob(n, k) == True{} : Bool}) -> {cob(m, k) == True{} : Bool}:
+  match m n:
+    case 0n n:
+      {==}
+    case 1n+(+q) 0n:
+      Arr.C1.Bool.clash.ft({cob(1n+q, k) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(q, 0n), True{}, Equal.sym(Bool, Nat.is_lt(q, 0n), False{}, H.lt0(q)), h))
+    case 1n+(+q) 1n+(+r):
+      +h1 = Arr.BP.and.l(U32.is_lt(D.cl_order(k), 19), cob(r, (k + 1 : U32)), hc)
+      +h2 = Arr.BP.and.r(U32.is_lt(D.cl_order(k), 19), cob(r, (k + 1 : U32)), hc)
+      Arr.BP.and.mk(U32.is_lt(D.cl_order(k), 19), cob(q, (k + 1 : U32)), h1, cob.mono(q, r, (k + 1 : U32), h, h2))
