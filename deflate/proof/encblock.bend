@@ -775,3 +775,93 @@ def ixs(+j: U32, +J: Nat, +eJ: {U32.to_nat(j) == J : Nat}, +e: Nat, +hJ: {Nat.is
   +hb = T.ub(1n+J, 1n+e, 32n, lt.dbl(J, Arr.AR.P2(1n+e), B.dbl1.lt(J, Arr.AR.P2(e), hJ)), he)
   +h = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(j), U32.to_nat(1)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+J, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(j), U32.to_nat(1)), 1n+J, ea), hb)
   Equal.trans(Nat, U32.to_nat((j + 1 : U32)), Nat.add(U32.to_nat(j), U32.to_nat(1)), 1n+J, Arr.BP.U.add(j, 1, h), ea)
+
+def EL.ok(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(tsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Ll: Arr.D.BT, +lit: List<&2, Nat>, +Dl: Arr.D.BT, +dst: List<&2, Nat>, +P: Nat, +cd: Nat, +htl: {tbok(Ll, lit, P, cd) == True{} : Bool}, +htd: {tbok(Dl, dst, P, cd) == True{} : Bool}, +hts: {tkoks(lit, dst, ts) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 31n) == True{} : Bool}, +Tt: Arr.D.BT, +hp: {Arr.AR.perf(1n+e, Tt) == True{} : Bool}, +j: U32, +J: Nat, +eJ: {U32.to_nat(j) == J : Nat}, +hb: {Nat.is_lt(Nat.add(J, lent(ts)), 1n+Arr.AR.P2(e)) == True{} : Bool}, +hm: {tkm(1n+e, Tt, ts, J) == True{} : Bool}) -> {D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, j) == D.Em{Wr.real(d0, aloop(ts, d0, a, Ll, lit, Dl, dst), False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)} : D.Em}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +a1 = atok(d0, a, Ll, lit, Dl, dst, t)
+      +X0 = U32.is_eq(Arr.AR.A.at(1n+e, Tt, Nat.double(J)), tw0(t))
+      +X1 = U32.is_eq(Arr.AR.A.at(1n+e, Tt, 1n+Nat.double(J)), tw1(t))
+      +hm0 = Arr.BP.and.l(X0, Bool.and(X1, tkm(1n+e, Tt, r, 1n+J)), hm)
+      +hmr1 = Arr.BP.and.r(X0, Bool.and(X1, tkm(1n+e, Tt, r, 1n+J)), hm)
+      +hm1 = Arr.BP.and.l(X1, tkm(1n+e, Tt, r, 1n+J), hmr1)
+      +hmr = Arr.BP.and.r(X1, tkm(1n+e, Tt, r, 1n+J), hmr1)
+      +ht = Arr.BP.and.l(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +htr = Arr.BP.and.r(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +hJ = Arr.V.Lt.mono(J, lent(r), Arr.AR.P2(e), K.lt.of.add(J, lent(r), Arr.AR.P2(e), hb))
+      +ji0 = ix0(j, J, eJ, e, hJ, he)
+      +ji1 = ix1(j, J, eJ, e, hJ, he)
+      +i0 = (j << 1n : U32)
+      +i1 = ((j << 1n) + 1 : U32)
+      +hi0 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(i0), Arr.AR.P2(1n+e)), Nat.is_lt(Nat.double(J), Nat.double(Arr.AR.P2(e))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+e)), U32.to_nat(i0), Nat.double(J), ji0), Equal.trans(Bool, Nat.is_lt(Nat.double(J), Nat.double(Arr.AR.P2(e))), Nat.is_lt(J, Arr.AR.P2(e)), True{}, Arr.BP.dbl.lt(J, Arr.AR.P2(e)), hJ))
+      +hi1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(i1), Arr.AR.P2(1n+e)), Nat.is_lt(1n+Nat.double(J), Nat.double(Arr.AR.P2(e))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+e)), U32.to_nat(i1), 1n+Nat.double(J), ji1), B.dbl1.lt(J, Arr.AR.P2(e), hJ))
+      +g0 = Arr.AR.get.ok(1n+e, Arr.AR.toArr(Tt), Tt, {==}, hp, he, i0, hi0)
+      +g1 = Arr.AR.get.ok(1n+e, Arr.AR.toArr(Tt), Tt, {==}, hp, he, i1, hi1)
+      +v0 = Equal.trans(U32, Arr.AR.A.at(1n+e, Tt, U32.to_nat(i0)), Arr.AR.A.at(1n+e, Tt, Nat.double(J)), tw0(t), Equal.cong(Nat, U32, z => Arr.AR.A.at(1n+e, Tt, z), U32.to_nat(i0), Nat.double(J), ji0), T.ueq(Arr.AR.A.at(1n+e, Tt, Nat.double(J)), tw0(t), hm0))
+      +v1 = Equal.trans(U32, Arr.AR.A.at(1n+e, Tt, U32.to_nat(i1)), Arr.AR.A.at(1n+e, Tt, 1n+Nat.double(J)), tw1(t), Equal.cong(Nat, U32, z => Arr.AR.A.at(1n+e, Tt, z), U32.to_nat(i1), 1n+Nat.double(J), ji1), T.ueq(Arr.AR.A.at(1n+e, Tt, 1n+Nat.double(J)), tw1(t), hm1))
+      +G0 = Equal.trans(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(Tt), i0), (Arr.AR.toArr(Tt), Arr.AR.A.at(1n+e, Tt, U32.to_nat(i0))), (Arr.AR.toArr(Tt), tw0(t)), g0, Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(Tt), z), Arr.AR.A.at(1n+e, Tt, U32.to_nat(i0)), tw0(t), v0))
+      +G1 = Equal.trans(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(Tt), i1), (Arr.AR.toArr(Tt), Arr.AR.A.at(1n+e, Tt, U32.to_nat(i1))), (Arr.AR.toArr(Tt), tw1(t)), g1, Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(Tt), z), Arr.AR.A.at(1n+e, Tt, U32.to_nat(i1)), tw1(t), v1))
+      +tko = TK.ok(d0, a, False{}, dm, hw, hdm30, Nat.add(tsl(r), j0), hs, Ll, lit, Dl, dst, P, cd, htl, htd, t, ht, Arr.AR.toArr(Tt))
+      +hw1 = TK.wi(d0, a, dm, hw, hdm30, Nat.add(tsl(r), j0), hs, Ll, lit, Dl, dst, P, cd, htl, htd, t, ht)
+      +hs1 = TK.sl(d0, a, Nat.add(tsl(r), j0), Lk.Bd(dm), hs, Ll, lit, Dl, dst, t)
+      +ih = EL.ok(r, d0, a1, dm, hw1, hdm30, j0, hs1, Ll, lit, Dl, dst, P, cd, htl, htd, htr, e, he, Tt, hp, (j + 1 : U32), 1n+J, ixs(j, J, eJ, e, hJ, he), HE.add.s(J, lent(r), 1n+Arr.AR.P2(e), hb), hmr)
+      L1 : D.Em = D.em_loop(lent(r), D.em_w0((Arr.AR.toArr(Tt), tw0(t)), Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), j), (j + 1 : U32))
+      L2 : D.Em = D.em_loop(lent(r), D.em_w1((Arr.AR.toArr(Tt), tw1(t)), Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), tw0(t)), (j + 1 : U32))
+      L3 : D.Em = D.em_loop(lent(r), D.Em{Wr.real(d0, a1, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, (j + 1 : U32))
+      RR : D.Em = D.Em{Wr.real(d0, aloop(r, d0, a1, Ll, lit, Dl, dst), False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}
+      Equal.trans(D.Em, D.em_loop(lent(r), D.em_w0(Array.get(U32, Arr.AR.toArr(Tt), i0), Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), j), (j + 1 : U32)), L1, RR,
+        Equal.cong(Array<U32> & U32, D.Em, z => D.em_loop(lent(r), D.em_w0(z, Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), j), (j + 1 : U32)), Array.get(U32, Arr.AR.toArr(Tt), i0), (Arr.AR.toArr(Tt), tw0(t)), G0),
+        Equal.trans(D.Em, L1, L2, RR,
+          Equal.cong(Array<U32> & U32, D.Em, z => D.em_loop(lent(r), D.em_w1(z, Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), tw0(t)), (j + 1 : U32)), Array.get(U32, Arr.AR.toArr(Tt), i1), (Arr.AR.toArr(Tt), tw1(t)), G1),
+          Equal.trans(D.Em, L2, L3, RR,
+            Equal.cong(D.Em, D.Em, z => D.em_loop(lent(r), z, (j + 1 : U32)), D.em_tok(tw0(t), tw1(t), Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)), D.Em{Wr.real(d0, a1, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, tko),
+            ih)))
+
+def EL.wi(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(tsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Ll: Arr.D.BT, +lit: List<&2, Nat>, +Dl: Arr.D.BT, +dst: List<&2, Nat>, +P: Nat, +cd: Nat, +htl: {tbok(Ll, lit, P, cd) == True{} : Bool}, +htd: {tbok(Dl, dst, P, cd) == True{} : Bool}, +hts: {tkoks(lit, dst, ts) == True{} : Bool}) -> {Wr.wi(d0, aloop(ts, d0, a, Ll, lit, Dl, dst), dm) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      hw
+    case Con{+t, +r}:
+      +ht = Arr.BP.and.l(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +htr = Arr.BP.and.r(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +hw1 = TK.wi(d0, a, dm, hw, hdm30, Nat.add(tsl(r), j0), hs, Ll, lit, Dl, dst, P, cd, htl, htd, t, ht)
+      +hs1 = TK.sl(d0, a, Nat.add(tsl(r), j0), Lk.Bd(dm), hs, Ll, lit, Dl, dst, t)
+      EL.wi(r, d0, atok(d0, a, Ll, lit, Dl, dst, t), dm, hw1, hdm30, j0, hs1, Ll, lit, Dl, dst, P, cd, htl, htd, htr)
+
+def EL.sl(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +j0: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(tsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), B) == True{} : Bool}, +Ll: Arr.D.BT, +lit: List<&2, Nat>, +Dl: Arr.D.BT, +dst: List<&2, Nat>) -> {Nat.is_lt(Nat.add(j0, Nat.add(16n, Sk.hn(Wr.aw.h(aloop(ts, d0, a, Ll, lit, Dl, dst))))), B) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      hs
+    case Con{+t, +r}:
+      EL.sl(r, d0, atok(d0, a, Ll, lit, Dl, dst, t), j0, B, TK.sl(d0, a, Nat.add(tsl(r), j0), B, hs, Ll, lit, Dl, dst, t), Ll, lit, Dl, dst)
+
+# the tokens and the end of block, as bits
+def EB.view(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(tsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Ll: Arr.D.BT, +lit: List<&2, Nat>, +Dl: Arr.D.BT, +dst: List<&2, Nat>, +P: Nat, +cd: Nat, +htl: {tbok(Ll, lit, P, cd) == True{} : Bool}, +htd: {tbok(Dl, dst, P, cd) == True{} : Bool}, +hP: {S.p2(15n) == P : Nat}, +hd0: {Nat.is_lt(cd, 32n) == True{} : Bool}, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +heob: {live(lit, 256) == True{} : Bool}, +hts: {tkoks(lit, dst, ts) == True{} : Bool}) -> {Wr.aw.view(ac0(d0, aloop(ts, d0, a, Ll, lit, Dl, dst), Ll, lit, 256)) == S.app(Wr.aw.view(a), St.encts(lit, dst, ts)) : List<&2, Bool>}:
+  match ts:
+    case Nil{}:
+      C0.view(d0, a, dm, hw, Ll, lit, P, cd, htl, hP, hd0, hd16, 256, live.lt(lit, 256, heob), live.nz(lit, 256, heob))
+    case Con{+t, +r}:
+      +a1 = atok(d0, a, Ll, lit, Dl, dst, t)
+      +ht = Arr.BP.and.l(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +htr = Arr.BP.and.r(tkok(lit, dst, t), tkoks(lit, dst, r), hts)
+      +hw1 = TK.wi(d0, a, dm, hw, hdm30, Nat.add(tsl(r), j0), hs, Ll, lit, Dl, dst, P, cd, htl, htd, t, ht)
+      +hs1 = TK.sl(d0, a, Nat.add(tsl(r), j0), Lk.Bd(dm), hs, Ll, lit, Dl, dst, t)
+      +ih = EB.view(r, d0, a1, dm, hw1, hdm30, j0, hs1, Ll, lit, Dl, dst, P, cd, htl, htd, hP, hd0, hd16, heob, htr)
+      +tv = TK.view(d0, a, dm, hw, hdm30, Nat.add(tsl(r), j0), hs, Ll, lit, Dl, dst, P, cd, htl, htd, hP, hd0, hd16, t, ht)
+      +E1 = St.enct(lit, dst, t)
+      +E2 = St.encts(lit, dst, r)
+      Equal.trans(List<&2, Bool>, Wr.aw.view(ac0(d0, aloop(r, d0, a1, Ll, lit, Dl, dst), Ll, lit, 256)), S.app(Wr.aw.view(a1), E2), S.app(Wr.aw.view(a), S.app(E1, E2)), ih,
+        Equal.trans(List<&2, Bool>, S.app(Wr.aw.view(a1), E2), S.app(S.app(Wr.aw.view(a), E1), E2), S.app(Wr.aw.view(a), S.app(E1, E2)), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app(X, E2), Wr.aw.view(a1), S.app(Wr.aw.view(a), E1), tv), U.app.assoc(Wr.aw.view(a), E1, E2)))
+
+# the block's tokens and its end: em_loop then em_eob
+def EB.ok(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j1: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(tsl(ts), 4n+j1), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Ll: Arr.D.BT, +lit: List<&2, Nat>, +Dl: Arr.D.BT, +dst: List<&2, Nat>, +P: Nat, +cd: Nat, +htl: {tbok(Ll, lit, P, cd) == True{} : Bool}, +htd: {tbok(Dl, dst, P, cd) == True{} : Bool}, +hts: {tkoks(lit, dst, ts) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 31n) == True{} : Bool}, +Tt: Arr.D.BT, +hp: {Arr.AR.perf(1n+e, Tt) == True{} : Bool}, +hb: {Nat.is_lt(lent(ts), 1n+Arr.AR.P2(e)) == True{} : Bool}, +hm: {tkm(1n+e, Tt, ts, 0n) == True{} : Bool}) -> {D.em_eob(D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, 0)) == Wr.real(d0, ac0(d0, aloop(ts, d0, a, Ll, lit, Dl, dst), Ll, lit, 256), False{}) : D.Bw}:
+  +aL = aloop(ts, d0, a, Ll, lit, Dl, dst)
+  +l1 = EL.ok(ts, d0, a, dm, hw, hdm30, 4n+j1, hs, Ll, lit, Dl, dst, P, cd, htl, htd, hts, e, he, Tt, hp, 0, 0n, {==}, hb, hm)
+  +hwL = EL.wi(ts, d0, a, dm, hw, hdm30, 4n+j1, hs, Ll, lit, Dl, dst, P, cd, htl, htd, hts)
+  +hsL = EL.sl(ts, d0, a, 4n+j1, Lk.Bd(dm), hs, Ll, lit, Dl, dst)
+  +hB = sl.base(4n, j1, Nat.add(16n, Sk.hn(Wr.aw.h(aL))), Lk.Bd(dm), hsL)
+  Equal.trans(D.Bw, D.em_eob(D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, 0)), D.em_eob(D.Em{Wr.real(d0, aL, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}), Wr.real(d0, ac0(d0, aL, Ll, lit, 256), False{}),
+    Equal.cong(D.Em, D.Bw, z => D.em_eob(z), D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, 0), D.Em{Wr.real(d0, aL, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, l1),
+    EOB.ok(d0, aL, False{}, dm, hwL, hdm30, hB, Ll, tb.p(Ll, lit, P, cd, htl), lit, TBL(Dl, dst), Arr.AR.toArr(Tt)))
