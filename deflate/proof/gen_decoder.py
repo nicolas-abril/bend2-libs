@@ -81,6 +81,7 @@ import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./stored.bend as So
 import ../deflate.bend as D
+import ../roundtrip.bend as R
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
 # The state
@@ -1067,4 +1068,82 @@ def part_e():
 
 
 part_e()
+
+
+def part_f():
+    A = "Arr.AR.toArr(Pk.packr(d, rs))"
+    F = "U32.to_nat(65536)"
+    S0 = "DS{0, 0, 0, 0n, 0n, [], 0, False{}}"
+    RUN = "run(fs, rs, %s)" % S0
+    OS = "dos(%s)" % RUN
+    AT = "dat(%s)" % RUN
+    DF = "Words.depth_for(((outn >> 2n) + 3 : U32))"
+    RL = lambda st: "real(d, rs, n, e, outn, %s)" % st
+    emit('''
+# The end
+# -------
+
+def infpack(+d: Nat, +rs: List<&2, U32>, +n: U32, +e: Nat, +cap: U32, +s: DS) -> {D.inf_pack(real(d, rs, n, e, cap, s)) == (Arr.AR.toArr(Pk.packr(e, dos(s))), dat(s)) : Array<U32> & U32}:
+  match s:
+    case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
+      {==}
+
+def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(a, 1n+b) == True{} : Bool}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+(+x) 0n:
+      Rd.nolt0({Nat.is_lt(1n+x, 1n) == True{} : Bool}, 1n+x, h)
+    case 1n+(+x) 1n+(+y):
+      lt.s(x, y, h)
+''')
+    HY = ("+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, "
+          "+hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, "
+          "+outn: U32, +e: Nat, +heq: {%s == e : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, "
+          "+E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +fs: List<&2, St.Fb>, +T: List<&2, Bool>, "
+          "+hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +hv: {S.bbits(Rd.seg(E, rs, 0n)) == S.app(St.enc(fs, 0n), T) : List<&2, Bool>}, "
+          "+hw: {wfg(fs) == True{} : Bool}, +hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), Lk.Bd(e)) == True{} : Bool}, "
+          "+hf: {Nat.is_lt(lenF(fs), 1n+%s) == True{} : Bool}") % (DF, F)
+    lets = []
+    l = lambda nm, v: lets.append("  +%s = %s" % (nm, v))
+    l("hv0", trans(LB, "Rd.VW(rs, E, 0n, 0n, 0)", "S.bbits(Rd.seg(E, rs, 0n))", "S.app(St.enc(fs, 0n), T)",
+                   cong("Nat", LB, "z => S.bbits(Rd.seg(z, rs, 0n))", "Nat.sub(E, 0n)", "E", "Lk.sub0(E)"), "hv"))
+    BA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, outn, E, hEd, 0, 0, 0, 0n, 0n, [], 0, {==}, {==}, {==}, {==}, {==}, 0n, {==}, T, hT, hv0, hw, hne, hO"
+    l("hos", "run.os(fs, rs, 0, 0, 0, 0n, 0n, [], 0, False{}, hw)")
+    l("hlo", trans("Bool", lt("Pk.lenn(%s)" % OS, "Lk.Bd(e)"), lt("Pk.lenn(St.sem(fs, []))", "Lk.Bd(e)"), T,
+                   cong(LU, "Bool", "z => Nat.is_lt(Pk.lenn(z), Lk.Bd(e))", OS, "St.sem(fs, [])", "hos"), "hO"))
+    eqA = trans("Array<U32>", "Array.new(U32, %s, 0)" % DF, "Array.new(U32, e, 0)", "Arr.AR.toArr(Pk.Zt(e))",
+                cong("Nat", "Array<U32>", "k => Array.new(U32, k, 0)", DF, "e", "heq"), "Pk.Zt.new(e)")
+    X0 = "R.inf_list(D.inf_pack(D.blocks(%s, D.Inf{D.Br{%s, 0, n, 0, 0}, Array.new(U32, %s, 0), outn, 0, False{}})))" % (F, A, DF)
+    X1 = "R.inf_list(D.inf_pack(D.blocks(%s, %s)))" % (F, RL(S0))
+    INF0 = "D.Inf{D.Br{%s, 0, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, [])), outn, 0, False{}}" % A
+    X1l = "R.inf_list(D.inf_pack(D.blocks(%s, %s)))" % (F, INF0)
+    X2 = "R.inf_list(D.inf_pack(%s))" % RL(RUN)
+    X3 = "R.inf_list((Arr.AR.toArr(Pk.packr(e, %s)), %s))" % (OS, AT)
+    X5 = "Lk.UL(e, Pk.packr(e, %s), Pk.lenn(%s), [])" % (OS, OS)
+    X6 = "Lk.SL(%s, Pk.lenn(%s), [])" % (OS, OS)
+    X7 = "Lk.RM(%s, [])" % OS
+    X8 = "Lk.RM(St.sem(fs, []), [])"
+    body = chain(LU, [X0, X1l, X1, X2, X3, X5, X6, X7, X8], [
+        cong("Array<U32>", LU, "z => R.inf_list(D.inf_pack(D.blocks(%s, D.Inf{D.Br{%s, 0, n, 0, 0}, z, outn, 0, False{}})))" % (F, A), "Array.new(U32, %s, 0)" % DF, "Arr.AR.toArr(Pk.packr(e, []))", eqA),
+        cong("D.Inf", LU, "z => R.inf_list(D.inf_pack(D.blocks(%s, z)))" % F, INF0, RL(S0), "{==}"),
+        cong("D.Inf", LU, "z => R.inf_list(D.inf_pack(z))", "D.blocks(%s, %s)" % (F, RL(S0)), RL(RUN), "BL(%s, fs, %s, hf)" % (F, BA)),
+        cong("Array<U32> & U32", LU, "z => R.inf_list(z)", "D.inf_pack(%s)" % RL(RUN), "(Arr.AR.toArr(Pk.packr(e, %s)), %s)" % (OS, AT), "infpack(d, rs, n, e, outn, %s)" % RUN),
+        "Lk.unpack.ok(e, he, Pk.packr(e, %s), Pk.packr.perf(e, %s), %s, Pk.lenn(%s), BL.at(fs, %s), lt.s(Pk.lenn(%s), Lk.Bd(e), hlo))" % (OS, OS, AT, OS, BA, OS),
+        "Lk.US(e, %s, Pk.lenn(%s), [], lt.s(Pk.lenn(%s), Lk.Bd(e), hlo), hlo)" % (OS, OS, OS),
+        "Lk.SR(%s, [])" % OS,
+        cong(LU, LU, "z => Lk.RM(z, [])", OS, "St.sem(fs, [])", "hos")])
+    emit('''# inflate's body (D.inflate(A, 0, n, outn) unfolds to the left side; the
+# checker cannot be shown that unfolding, see PROOF-PLAN.md) on a packed
+# input whose bytes from 0 (up to E, zeros past its end) hold enc(fs, 0)
+# and then at least 128 bits, for a well-formed fs of stored blocks whose
+# bytes fit the output: the bytes it reads back are the stream's, in
+# order (RM: reversed and masked to bytes)
+def DEC(%s) -> {%s == %s : List<&2, U32>}:
+%s
+  %s
+''' % (HY, X0, X8, pruned(lets, body), body))
+
+
+part_f()
 print("".join(out), end="")
