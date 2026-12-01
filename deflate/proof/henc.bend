@@ -476,3 +476,34 @@ def TCX.ok(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, 
   Equal.trans(D.Ew, D.tb_at_ex(Array.get(U32, Arr.AR.toArr(Lt), sU), Arr.AR.toArr(CT), bw, sU, ex, eb), D.tb_put_ex(Array.get(U32, Arr.AR.toArr(CT), sU), Arr.AR.toArr(Lt), bw, Lv, ex, eb), D.Ew{D.bw_put(bw, U32.or(Arr.AR.A.at(9n, CT, U32.to_nat(sU)), U32.shln(ex, U32.to_nat(Lv))), (Lv + eb : U32)), D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}},
     Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_at_ex(r, Arr.AR.toArr(CT), bw, sU, ex, eb), Array.get(U32, Arr.AR.toArr(Lt), sU), (Arr.AR.toArr(Lt), Lv), g1),
     Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_put_ex(r, Arr.AR.toArr(Lt), bw, Lv, ex, eb), Array.get(U32, Arr.AR.toArr(CT), sU), (Arr.AR.toArr(CT), Arr.AR.A.at(9n, CT, U32.to_nat(sU))), g2))
+
+# the decoder's hn_loop has nx_loop's body: the same next codes
+def HNR(+m: Nat, +l: Nat, +lU: U32, +hl: {U32.to_nat(lU) == l : Nat}, +hb: {Nat.is_lt(Nat.add(l, m), 16n) == True{} : Bool}, +code: U32, +C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}, +N: Arr.D.BT, +hN: {Arr.AR.perf(4n, N) == True{} : Bool}) -> {D.hn_loop(m, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(N)}, code), lU) == D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(nxg(m, l, code, C, N))} : D.Hn}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h1l = lt16.l(l, p, hb)
+      +hl16 = Arr.BP.lt.trans(l, 1n+l, 16n, H.lt.self0(l), h1l)
+      +hlU = Equal.trans(Bool, Nat.is_lt(U32.to_nat(lU), Arr.AR.P2(4n)), Nat.is_lt(l, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat(lU), l, hl), hl16)
+      +l1 = K.inc(4n, {==}, lU, l, hl, hl16)
+      +hl1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((lU + 1 : U32)), Arr.AR.P2(4n)), Nat.is_lt(1n+l, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat((lU + 1 : U32)), 1n+l, l1), h1l)
+      +c = Arr.AR.A.at(4n, C, U32.to_nat(lU))
+      +cd = U32.shln((code + c : U32), 1n)
+      +g1 = Arr.AR.get.ok(4n, Arr.AR.toArr(C), C, {==}, hC, {==}, lU, hlU)
+      +s1 = Arr.AR.set.ok(4n, Arr.AR.toArr(N), N, {==}, hN, {==}, (lU + 1 : U32), cd, hl1)
+      +ec = Equal.cong(Nat, U32, z => U32.shln((code + Arr.AR.A.at(4n, C, z) : U32), 1n), U32.to_nat(lU), l, hl)
+      +cd2 = U32.shln((code + Arr.AR.A.at(4n, C, l) : U32), 1n)
+      +N2 = Arr.AR.A.put(4n, N, 1n+l, cd2)
+      +ih = HNR(p, 1n+l, (lU + 1 : U32), l1, Equal.trans(Bool, Nat.is_lt(Nat.add(1n+l, p), 16n), Nat.is_lt(Nat.add(l, 1n+p), 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), 1n+Nat.add(l, p), Nat.add(l, 1n+p), Equal.sym(Nat, Nat.add(l, 1n+p), 1n+Nat.add(l, p), Arr.C4.Nat.add_succ(l, p))), hb), cd2, C, hC, N2, Arr.AR.perf.put(4n, N, 1n+l, cd2, hN))
+      L0 : D.Hn = D.hn_loop(p, D.hn_at(Array.get(U32, Arr.AR.toArr(C), lU), Arr.AR.toArr(N), lU, code), (lU + 1 : U32))
+      L1 : D.Hn = D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Array.set(U32, Arr.AR.toArr(N), (lU + 1 : U32), cd)}, cd), (lU + 1 : U32))
+      L2 : D.Hn = D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(Arr.AR.A.put(4n, N, U32.to_nat((lU + 1 : U32)), cd))}, cd), (lU + 1 : U32))
+      L3 : D.Hn = D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(Arr.AR.A.put(4n, N, U32.to_nat((lU + 1 : U32)), cd2))}, cd2), (lU + 1 : U32))
+      L4 : D.Hn = D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(N2)}, cd2), (lU + 1 : U32))
+      R : D.Hn = D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(nxg(p, 1n+l, cd2, C, N2))}
+      Equal.trans(D.Hn, L0, L1, R, Equal.cong(Array<U32> & U32, D.Hn, r => D.hn_loop(p, D.hn_at(r, Arr.AR.toArr(N), lU, code), (lU + 1 : U32)), Array.get(U32, Arr.AR.toArr(C), lU), (Arr.AR.toArr(C), c), g1),
+        Equal.trans(D.Hn, L1, L2, R, Equal.cong(Array<U32>, D.Hn, a => D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), a}, cd), (lU + 1 : U32)), Array.set(U32, Arr.AR.toArr(N), (lU + 1 : U32), cd), Arr.AR.toArr(Arr.AR.A.put(4n, N, U32.to_nat((lU + 1 : U32)), cd)), s1),
+          Equal.trans(D.Hn, L2, L3, R, Equal.cong(U32, D.Hn, w => D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(Arr.AR.A.put(4n, N, U32.to_nat((lU + 1 : U32)), w))}, w), (lU + 1 : U32)), cd, cd2, ec),
+            Equal.trans(D.Hn, L3, L4, R, Equal.cong(Nat, D.Hn, z => D.hn_loop(p, (D.Hn{Arr.AR.toArr(C), Arr.AR.toArr(Arr.AR.A.put(4n, N, z, cd2))}, cd2), (lU + 1 : U32)), U32.to_nat((lU + 1 : U32)), 1n+l, l1), ih))))
+
