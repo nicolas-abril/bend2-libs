@@ -178,3 +178,102 @@ def lent(+T: List<&2, D.Tok>) -> Nat:
       0n
     case Con{+h, +r}:
       1n+lent(r)
+
+def lt.pred(+n: Nat, +Y: Nat, h: {Nat.is_lt(1n+n, Y) == True{} : Bool}) -> {Nat.is_lt(n, Y) == True{} : Bool}:
+  Arr.V.Lt.mono(n, 1n, Y, Equal.trans(Bool, Nat.is_lt(Nat.add(n, 1n), Y), Nat.is_lt(1n+n, Y), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Y), Nat.add(n, 1n), 1n+n, Arr.BP.add.one(n)), h))
+
+# a U32 whose value is a successor is not zero
+def nz.succ(+x: U32, +n: Nat, +hx: {U32.to_nat(x) == 1n+n : Nat}) -> {U32.is_ne(x, 0) == True{} : Bool}:
+  +ec = Equal.trans(Cmp, U32.cmp(x, 0), Nat.cmp(U32.to_nat(x), U32.to_nat(0)), Nat.cmp(1n+n, U32.to_nat(0)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(x), U32.to_nat(0)), U32.cmp(x, 0), Arr.BP.U.cmp(x, 0)), Equal.cong(Nat, Cmp, z => Nat.cmp(z, U32.to_nat(0)), U32.to_nat(x), 1n+n, hx))
+  Equal.trans(Bool, U32.is_ne(x, 0), Bool.not(Cmp.is_eq(Nat.cmp(1n+n, U32.to_nat(0)))), True{}, Equal.cong(Cmp, Bool, c => Bool.not(Cmp.is_eq(c)), U32.cmp(x, 0), Nat.cmp(1n+n, U32.to_nat(0)), ec), {==})
+
+# one bump: the count at k grows by at most one
+def cl.k(b: Bool, +F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, +S: Nat, +hS: {Nat.is_lt(S, Arr.AR.P2(5n)) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, Arr.AR.P2(5n)) == True{} : Bool}, +L: Nat, +eb: {Nat.is_eq(k, S) == b : Bool}, +ih: {Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, F, k)), 1n+L) == True{} : Bool}, +hv: {Nat.is_lt(1n+L, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), k)), 2n+L) == True{} : Bool}:
+  match b:
+    case True{}:
+      +e = Pk.eq.true(k, S, eb)
+      %e : {Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, _, (Arr.AR.A.at(5n, F, _) + 1 : U32)), k)), 2n+L) == True{} : Bool}
+      +v = Arr.AR.A.at(5n, F, k)
+      +hb = H.lt.sle(U32.to_nat(v), 1n+L, Arr.C4.Nat.up(32n, 1n), ih, hv)
+      +ei = H.tn.inc(v, U32.to_nat(v), {==}, hb)
+      %Equal.sym(U32, Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, k, (v + 1 : U32)), k), (v + 1 : U32), Arr.AR.at.put.same(5n, F, k, (v + 1 : U32), hF)) : {Nat.is_lt(U32.to_nat(_), 2n+L) == True{} : Bool}
+      %Equal.sym(Nat, U32.to_nat((v + 1 : U32)), 1n+U32.to_nat(v), ei) : {Nat.is_lt(_, 2n+L) == True{} : Bool}
+      ih
+    case False{}:
+      %Equal.sym(U32, Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), k), Arr.AR.A.at(5n, F, k), Arr.AR.at.put.other(5n, F, S, k, (Arr.AR.A.at(5n, F, S) + 1 : U32), hF, hS, hk, eb)) : {Nat.is_lt(U32.to_nat(_), 2n+L) == True{} : Bool}
+      Arr.V.Lt.succ(U32.to_nat(Arr.AR.A.at(5n, F, k)), 1n+L, ih)
+
+# a count is at most the number of tokens
+def cnt.le(+T: List<&2, D.Tok>, +hw: {H.allwf(T) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, Arr.AR.P2(5n)) == True{} : Bool}, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hb: {Nat.is_lt(lent(T), P) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, FT(T), k)), 1n+lent(T)) == True{} : Bool}:
+  match T:
+    case Nil{}:
+      %Equal.sym(U32, Arr.AR.A.at(5n, Pk.Zt(5n), k), 0, Pk.Zt.at(5n, k)) : {Nat.is_lt(U32.to_nat(_), 1n) == True{} : Bool}
+      {==}
+    case Con{+tk, +r}:
+      match tk:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          +hw1 = Arr.BP.and.l(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hwr = Arr.BP.and.r(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hs = wf.sym(s, e, eb, ds, dx, db, hw1)
+          +ih = cnt.le(r, hwr, k, hk, P, hP, lt.pred(lent(r), P, hb))
+          +hv = Arr.BP.lt.trans(1n+lent(r), P, Arr.C4.Nat.up(32n, 1n), hb, hP)
+          cl.k(Nat.is_eq(k, U32.to_nat(s)), FT(r), FT.perf(r), U32.to_nat(s), hs, k, hk, lent(r), {==}, ih, hv)
+
+# every token's symbol has a nonzero count in F
+def apos(+F: Arr.D.BT, +T: List<&2, D.Tok>) -> Bool:
+  match T:
+    case Nil{}:
+      True{}
+    case Con{+tk, +r}:
+      match tk:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          Bool.and(U32.is_ne(Arr.AR.A.at(5n, F, U32.to_nat(s)), 0), apos(F, r))
+
+def ab.k(b: Bool, +F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, +S: Nat, +hS: {Nat.is_lt(S, Arr.AR.P2(5n)) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, Arr.AR.P2(5n)) == True{} : Bool}, +eb: {Nat.is_eq(k, S) == b : Bool}, +ne1: {U32.is_ne((Arr.AR.A.at(5n, F, S) + 1 : U32), 0) == True{} : Bool}, +hh: {U32.is_ne(Arr.AR.A.at(5n, F, k), 0) == True{} : Bool}) -> {U32.is_ne(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), k), 0) == True{} : Bool}:
+  match b:
+    case True{}:
+      +e = Pk.eq.true(k, S, eb)
+      %Equal.sym(Nat, k, S, e) : {U32.is_ne(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), _), 0) == True{} : Bool}
+      %Equal.sym(U32, Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), S), (Arr.AR.A.at(5n, F, S) + 1 : U32), Arr.AR.at.put.same(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32), hF)) : {U32.is_ne(_, 0) == True{} : Bool}
+      ne1
+    case False{}:
+      %Equal.sym(U32, Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), k), Arr.AR.A.at(5n, F, k), Arr.AR.at.put.other(5n, F, S, k, (Arr.AR.A.at(5n, F, S) + 1 : U32), hF, hS, hk, eb)) : {U32.is_ne(_, 0) == True{} : Bool}
+      hh
+
+# a bump keeps every live count live
+def ap.bump(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, +S: Nat, +hS: {Nat.is_lt(S, Arr.AR.P2(5n)) == True{} : Bool}, +T: List<&2, D.Tok>, +hT: {apos(F, T) == True{} : Bool}, +hw: {H.allwf(T) == True{} : Bool}, +ne1: {U32.is_ne((Arr.AR.A.at(5n, F, S) + 1 : U32), 0) == True{} : Bool}) -> {apos(Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32)), T) == True{} : Bool}:
+  match T:
+    case Nil{}:
+      {==}
+    case Con{+tk, +r}:
+      match tk:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          +hw1 = Arr.BP.and.l(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hwr = Arr.BP.and.r(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hh = Arr.BP.and.l(U32.is_ne(Arr.AR.A.at(5n, F, U32.to_nat(s)), 0), apos(F, r), hT)
+          +ht = Arr.BP.and.r(U32.is_ne(Arr.AR.A.at(5n, F, U32.to_nat(s)), 0), apos(F, r), hT)
+          +F2 = Arr.AR.A.put(5n, F, S, (Arr.AR.A.at(5n, F, S) + 1 : U32))
+          Arr.BP.and.mk(U32.is_ne(Arr.AR.A.at(5n, F2, U32.to_nat(s)), 0), apos(F2, r),
+            ab.k(Nat.is_eq(U32.to_nat(s), S), F, hF, S, hS, U32.to_nat(s), wf.sym(s, e, eb, ds, dx, db, hw1), {==}, ne1, hh),
+            ap.bump(F, hF, S, hS, r, ht, hwr, ne1))
+
+# every symbol of well-formed tokens is live in their counts
+def APOS(+T: List<&2, D.Tok>, +hw: {H.allwf(T) == True{} : Bool}, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hb: {Nat.is_lt(lent(T), P) == True{} : Bool}) -> {apos(FT(T), T) == True{} : Bool}:
+  match T:
+    case Nil{}:
+      {==}
+    case Con{+tk, +r}:
+      match tk:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          +hw1 = Arr.BP.and.l(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hwr = Arr.BP.and.r(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(r), hw)
+          +hs = wf.sym(s, e, eb, ds, dx, db, hw1)
+          +S = U32.to_nat(s)
+          +F = FT(r)
+          +hbr = lt.pred(lent(r), P, hb)
+          +v = Arr.AR.A.at(5n, F, S)
+          +hv = Arr.BP.lt.trans(1n+lent(r), P, Arr.C4.Nat.up(32n, 1n), hb, hP)
+          +hb1 = H.lt.sle(U32.to_nat(v), 1n+lent(r), Arr.C4.Nat.up(32n, 1n), cnt.le(r, hwr, S, hs, P, hP, hbr), hv)
+          +ne1 = nz.succ((v + 1 : U32), U32.to_nat(v), H.tn.inc(v, U32.to_nat(v), {==}, hb1))
+          +hd = Equal.trans(Bool, U32.is_ne(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (v + 1 : U32)), S), 0), U32.is_ne((v + 1 : U32), 0), True{}, Equal.cong(U32, Bool, x => U32.is_ne(x, 0), Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (v + 1 : U32)), S), (v + 1 : U32), Arr.AR.at.put.same(5n, F, S, (v + 1 : U32), FT.perf(r))), ne1)
+          Arr.BP.and.mk(U32.is_ne(Arr.AR.A.at(5n, bmpT(F, s), S), 0), apos(bmpT(F, s), r), hd, ap.bump(F, FT.perf(r), S, hs, r, APOS(r, hwr, P, hP, hbr), hwr, ne1))
