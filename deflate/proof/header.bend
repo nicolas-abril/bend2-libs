@@ -630,3 +630,95 @@ def RNL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
       +ih = RNL(p, d, hd, t, h, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv))
       Equal.trans(D.Rn, D.rn_loop(p, D.rn_at(Array.get(U32, Arr.AR.toArr(t), (i + r : U32)), r, i, l, total), i, l, total), D.rn_loop(p, D.rn_at((Arr.AR.toArr(t), v), r, i, l, total), i, l, total), rnreal(t, rnm(p, d, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total)),
         Equal.cong(Array<U32> & U32, D.Rn, x => D.rn_loop(p, D.rn_at(x, r, i, l, total), i, l, total), Array.get(U32, Arr.AR.toArr(t), (i + r : U32)), (Arr.AR.toArr(t), v), g), ih)
+
+# the values at k .. k + n - 1
+def seg_(+d: Nat, +t: Arr.D.BT, +n: Nat, +k: Nat) -> List<&2, U32>:
+  match n:
+    case 0n:
+      []
+    case 1n+(+m):
+      Con{Arr.AR.A.at(d, t, k), seg_(d, t, m, 1n+k)}
+
+def seg(+d: Nat, +t: Arr.D.BT, +k: Nat, +n: Nat) -> List<&2, U32>:
+  seg_(d, t, n, k)
+
+def add0(+k: Nat) -> {Nat.add(k, 0n) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(j, 0n), j, add0(j))
+
+def seg.snoc(+d: Nat, +t: Arr.D.BT, +n: Nat, +k: Nat) -> {seg(d, t, k, 1n+n) == napp(seg(d, t, k, n), [Arr.AR.A.at(d, t, Nat.add(k, n))]) : List<&2, U32>}:
+  match n:
+    case 0n:
+      Equal.cong(Nat, List<&2, U32>, z => [Arr.AR.A.at(d, t, z)], k, Nat.add(k, 0n), Equal.sym(Nat, Nat.add(k, 0n), k, add0(k)))
+    case 1n+(+m):
+      +ih = seg.snoc(d, t, m, 1n+k)
+      +ea = Equal.cong(Nat, List<&2, U32>, z => napp(seg(d, t, 1n+k, m), [Arr.AR.A.at(d, t, z)]), 1n+Nat.add(k, m), Nat.add(k, 1n+m), Equal.sym(Nat, Nat.add(k, 1n+m), 1n+Nat.add(k, m), Arr.C4.Nat.add_succ(k, m)))
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{Arr.AR.A.at(d, t, k), z}, seg(d, t, 1n+k, 1n+m), napp(seg(d, t, 1n+k, m), [Arr.AR.A.at(d, t, Nat.add(k, 1n+m))]), Equal.trans(List<&2, U32>, seg(d, t, 1n+k, 1n+m), napp(seg(d, t, 1n+k, m), [Arr.AR.A.at(d, t, 1n+Nat.add(k, m))]), napp(seg(d, t, 1n+k, m), [Arr.AR.A.at(d, t, Nat.add(k, 1n+m))]), ih, ea))
+
+def rep.snoc(+n: Nat, +l: U32) -> {rep(1n+n, l) == napp(rep(n, l), [l]) : List<&2, U32>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+m):
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{l, z}, rep(1n+m, l), napp(rep(m, l), [l]), rep.snoc(m, l))
+
+def rnr(+s: RnD) -> U32:
+  match s:
+    case RnD{r, m}:
+      r
+
+# r + 0 and r + 1 as Nats, inside the run
+def tn.add0(+r: U32, +R: Nat, +hR: {U32.to_nat(r) == R : Nat}, +hb: {Nat.is_lt(R, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((r + 0 : U32)) == R : Nat}:
+  +E = Equal.trans(Nat, Nat.add(U32.to_nat(r), U32.to_nat(0)), Nat.add(R, 0n), R, Equal.cong(Nat, Nat, z => Nat.add(z, 0n), U32.to_nat(r), R, hR), add0(R))
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(r), U32.to_nat(0)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(R, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(r), U32.to_nat(0)), R, E), hb)
+  Equal.trans(Nat, U32.to_nat((r + 0 : U32)), Nat.add(U32.to_nat(r), U32.to_nat(0)), R, Arr.BP.U.add(r, 0, hs), E)
+
+# bounds inside a run: i + r and r below 2^32 (and r + 1)
+def rb.x(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(1n+Nat.add(U32.to_nat(i), U32.to_nat(r)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +X = Nat.add(U32.to_nat(i), U32.to_nat(r))
+  lt.sle(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), lt.lt1(X, U32.to_nat(total), Arr.AR.P2(d), hin, htot), p2k(d, 32n, hd))
+
+def rb.r1(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(1n+U32.to_nat(r), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +X = Nat.add(U32.to_nat(i), U32.to_nat(r))
+  lt.sle(U32.to_nat(r), 1n+X, Arr.C4.Nat.up(32n, 1n), le.add(U32.to_nat(i), U32.to_nat(r)), rb.x(d, hd, i, r, total, htot, hin))
+
+def rb.r(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(r), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +R = U32.to_nat(r)
+  +X = Nat.add(U32.to_nat(i), R)
+  lt.lt1(R, 1n+X, Arr.C4.Nat.up(32n, 1n), le.add(U32.to_nat(i), R), Arr.V.Lt.succ(1n+X, Arr.C4.Nat.up(32n, 1n), rb.x(d, hd, i, r, total, htot, hin)))
+
+# one step keeps the run all l
+def p1.step(+e: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +i: U32, +r: U32, +l: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}, +he: {U32.is_eq(Arr.AR.A.at(d, t, U32.to_nat((i + r : U32))), l) == e : Bool}, +hs: {seg(d, t, U32.to_nat(i), U32.to_nat(r)) == rep(U32.to_nat(r), l) : List<&2, U32>}) -> {seg(d, t, U32.to_nat(i), U32.to_nat((r + D.b2u(e) : U32))) == rep(U32.to_nat((r + D.b2u(e) : U32)), l) : List<&2, U32>}:
+  match e:
+    case False{}:
+      +R = U32.to_nat(r)
+      +e0 = tn.add0(r, R, {==}, rb.r(d, hd, i, r, total, htot, hin))
+      %Equal.sym(Nat, U32.to_nat((r + 0 : U32)), R, e0) : {seg(d, t, U32.to_nat(i), _) == rep(_, l) : List<&2, U32>}
+      hs
+    case True{}:
+      +I = U32.to_nat(i)
+      +R = U32.to_nat(r)
+      +X = Nat.add(I, R)
+      +e1 = tn.inc(r, R, {==}, rb.r1(d, hd, i, r, total, htot, hin))
+      +hx = lt.lt1(X, U32.to_nat(total), Arr.AR.P2(d), hin, htot)
+      +eir = Arr.BP.U.add(i, r, Arr.BP.lt.trans(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, p2k(d, 32n, hd)))
+      +ev = Equal.trans(U32, Arr.AR.A.at(d, t, X), Arr.AR.A.at(d, t, U32.to_nat((i + r : U32))), l, Equal.cong(Nat, U32, z => Arr.AR.A.at(d, t, z), X, U32.to_nat((i + r : U32)), Equal.sym(Nat, U32.to_nat((i + r : U32)), X, eir)), ueq(Arr.AR.A.at(d, t, U32.to_nat((i + r : U32))), l, he))
+      %Equal.sym(Nat, U32.to_nat((r + 1 : U32)), 1n+R, e1) : {seg(d, t, I, _) == rep(_, l) : List<&2, U32>}
+      Equal.trans(List<&2, U32>, seg(d, t, I, 1n+R), napp(seg(d, t, I, R), [Arr.AR.A.at(d, t, X)]), rep(1n+R, l), seg.snoc(d, t, R, I),
+        Equal.trans(List<&2, U32>, napp(seg(d, t, I, R), [Arr.AR.A.at(d, t, X)]), napp(rep(R, l), [l]), rep(1n+R, l),
+          Equal.trans(List<&2, U32>, napp(seg(d, t, I, R), [Arr.AR.A.at(d, t, X)]), napp(rep(R, l), [Arr.AR.A.at(d, t, X)]), napp(rep(R, l), [l]), Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, [Arr.AR.A.at(d, t, X)]), seg(d, t, I, R), rep(R, l), hs), Equal.cong(U32, List<&2, U32>, z => napp(rep(R, l), [z]), Arr.AR.A.at(d, t, X), l, ev)),
+          Equal.sym(List<&2, U32>, rep(1n+R, l), napp(rep(R, l), [l]), rep.snoc(R, l))))
+
+# the run rn_loop counts is all l
+def RN1(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +r: U32, more: Bool, +i: U32, +l: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hinv: {rinv(more, i, r, total) == True{} : Bool}, +hs: {seg(d, t, U32.to_nat(i), U32.to_nat(r)) == rep(U32.to_nat(r), l) : List<&2, U32>}) -> {seg(d, t, U32.to_nat(i), U32.to_nat(rnr(rnm(n, d, t, r, more, i, l, total)))) == rep(U32.to_nat(rnr(rnm(n, d, t, r, more, i, l, total))), l) : List<&2, U32>}:
+  match n, more:
+    case 0n, m:
+      hs
+    case 1n+(+p), False{}:
+      hs
+    case 1n+(+p), True{}:
+      +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
+      RN1(p, d, hd, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv), p1.step(U32.is_eq(v, l), d, hd, t, i, r, l, total, htot, hinv, {==}, hs))
