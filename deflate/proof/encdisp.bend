@@ -476,3 +476,84 @@ def DST(+FD: Arr.D.BT, +hF: {Arr.AR.perf(5n, FD) == True{} : Bool}) -> {D.used(D
     Equal.trans(Array<U32> & U32, D.used(D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), 30, 1), D.used(Arr.AR.toArr(DLt(FD)), 30, 1), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
       Equal.cong(Array<U32>, Array<U32> & U32, a => D.used(a, 30, 1), D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), Arr.AR.toArr(DLt(FD)), HF.HL(GD(FD), 30, 15, {==})),
       H.USED(9n, {==}, DLt(FD), HF.HL.perf(GD(FD), 30, 15), 30, 1, {==})))
+
+# HLIT and HDIST bounds
+# ---------------------
+
+def nirr(+x: Nat) -> {Nat.is_lt(x, x) == False{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      nirr(p)
+
+def ult(+a: U32, +b: U32) -> {U32.is_lt(a, b) == Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_lt(c), U32.cmp(a, b), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), HF.ucmp(a, b))
+
+def pick.lo(c: Bool, +lo: U32, +L: U32, +hc: {U32.is_lt(L, lo) == c : Bool}) -> {Nat.is_lt(U32.to_nat(D.pick(c, lo, L)), U32.to_nat(lo)) == False{} : Bool}:
+  match c:
+    case True{}:
+      nirr(U32.to_nat(lo))
+    case False{}:
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(L), U32.to_nat(lo)), U32.is_lt(L, lo), False{}, Equal.sym(Bool, U32.is_lt(L, lo), Nat.is_lt(U32.to_nat(L), U32.to_nat(lo)), ult(L, lo)), hc)
+
+def HL.lo(+FL: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HLv(FL)), U32.to_nat(257)) == False{} : Bool}:
+  pick.lo(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), {==})
+
+def HD.lo(+FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HDv(FD)), U32.to_nat(1)) == False{} : Bool}:
+  pick.lo(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), {==})
+
+def HL.hi(+FL: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HLv(FL)), 1n+U32.to_nat(286)) == True{} : Bool}:
+  Arr.BP.and.l(Nat.is_lt(U32.to_nat(HLv(FL)), 1n+U32.to_nat(286)), H.allz(H.seg(9n, LLt(FL), U32.to_nat(HLv(FL)), Nat.sub(U32.to_nat(286), U32.to_nat(HLv(FL))))), H.USEDZ(9n, {==}, LLt(FL), 286, 257, {==}, {==}))
+
+def HD.hi(+FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HDv(FD)), 1n+U32.to_nat(30)) == True{} : Bool}:
+  Arr.BP.and.l(Nat.is_lt(U32.to_nat(HDv(FD)), 1n+U32.to_nat(30)), H.allz(H.seg(9n, DLt(FD), U32.to_nat(HDv(FD)), Nat.sub(U32.to_nat(30), U32.to_nat(HDv(FD))))), H.USEDZ(9n, {==}, DLt(FD), 30, 1, {==}, {==}))
+
+def lt2(+y: Nat) -> {Nat.is_lt(y, 2n+y) == True{} : Bool}:
+  match y:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      lt2(q)
+
+def add.le(+a: Nat, +A: Nat, +b: Nat, +B: Nat, +ha: {Nat.is_lt(a, 1n+A) == True{} : Bool}, +hb: {Nat.is_lt(b, 1n+B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(a, b), 1n+Nat.add(A, B)) == True{} : Bool}:
+  match a A:
+    case 0n 0n:
+      hb
+    case 0n 1n+(+A1):
+      lt.ll(b, Nat.add(A1, B), 2n+Nat.add(A1, B), add.le(0n, A1, b, B, {==}, hb), lt2(Nat.add(A1, B)))
+    case 1n+(+a1) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(1n+a1, b), 1n+Nat.add(0n, B)) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a1, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a1, 0n), False{}, Arr.V.Lt.no0(a1)), ha))
+    case 1n+(+a1) 1n+(+A1):
+      add.le(a1, A1, b, B, ha, hb)
+
+# the sum HLIT + HDIST, as Nats
+def SN(+FL: Arr.D.BT, +FD: Arr.D.BT) -> Nat:
+  Nat.add(U32.to_nat(HLv(FL)), U32.to_nat(HDv(FD)))
+
+def SN.le(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(SN(FL, FD), 1n+Nat.add(U32.to_nat(286), U32.to_nat(30))) == True{} : Bool}:
+  add.le(U32.to_nat(HLv(FL)), U32.to_nat(286), U32.to_nat(HDv(FD)), U32.to_nat(30), HL.hi(FL), HD.hi(FD))
+
+def SN.p9(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(SN(FL, FD), Arr.AR.P2(9n)) == True{} : Bool}:
+  lt.ll(SN(FL, FD), Nat.add(U32.to_nat(286), U32.to_nat(30)), Arr.AR.P2(9n), SN.le(FL, FD), {==})
+
+def SN.q9(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(SN(FL, FD), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
+  lt.ll(SN(FL, FD), Nat.add(U32.to_nat(286), U32.to_nat(30)), 1n+Arr.AR.P2(9n), SN.le(FL, FD), {==})
+
+def TOT(+FL: Arr.D.BT, +FD: Arr.D.BT) -> U32:
+  (HLv(FL) + HDv(FD) : U32)
+
+def TOT.n(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {U32.to_nat(TOT(FL, FD)) == SN(FL, FD) : Nat}:
+  +X = Nat.add(U32.to_nat(HLv(FL)), U32.to_nat(HDv(FD)))
+  +h9 = SN.p9(FL, FD)
+  Arr.BP.U.add(HLv(FL), HDv(FD), Arr.BP.lt.trans(X, Arr.AR.P2(9n), Arr.C4.Nat.up(32n, 1n), h9, Sk.p2.up(9n, 32n, {==})))
+
+def pos.add(+x: Nat, +y: Nat, +h: {Nat.is_lt(x, 257n) == False{} : Bool}) -> {Nat.is_lt(0n, Nat.add(x, y)) == True{} : Bool}:
+  match x:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, Nat.add(0n, y)) == True{} : Bool}, Equal.sym(Bool, Nat.is_lt(0n, 257n), False{}, h))
+    case 1n+(+q):
+      {==}
+
+def TOT.pos(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {U32.is_lt(0, TOT(FL, FD)) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_lt(0, TOT(FL, FD)), Nat.is_lt(0n, SN(FL, FD)), True{}, Equal.trans(Bool, U32.is_lt(0, TOT(FL, FD)), Nat.is_lt(U32.to_nat(0), U32.to_nat(TOT(FL, FD))), Nat.is_lt(0n, SN(FL, FD)), ult(0, TOT(FL, FD)), Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(TOT(FL, FD)), SN(FL, FD), TOT.n(FL, FD))), pos.add(U32.to_nat(HLv(FL)), U32.to_nat(HDv(FD)), HL.lo(FL)))
