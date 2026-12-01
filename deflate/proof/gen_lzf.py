@@ -256,4 +256,61 @@ def GOUT(r: P.FT, {CTXP}, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +ML: Nat,
             Arr.BP.and.mk(Z.tkb(1n+E, S.mnt(ks)), BS, tk, Arr.BP.and.mk(Nat.is_lt(U32.to_nat((257 + Tb.lc(l) : U32)), Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(Tb.dc(dd)), Arr.AR.P2(5n)), S.LSYM(l, g2, v4), S.LDC(dd, hD, v1, v2))),
             Arr.BP.and.mk({nest(zm)}, Nat.is_lt({X}, U32.to_nat(j)), {mk(zm, ["g3", f"Arr.BP.and.mk(S.kv(d, t, B, ks), Bool.and(Nat.is_lt(2n, U32.to_nat(l)), C.valid(d, t, {X}, 258n, l, dd)), hkv, Arr.BP.and.mk(Nat.is_lt(2n, U32.to_nat(l)), C.valid(d, t, {X}, 258n, l, dd), g2, h258))", "g1", "hpf", "hob", "c6", "{==}", GGOp])}, c9))
 """)
+
+def zcs(K):
+    return [f"Nat.is_eq(U32.to_nat(i), S.kend(B, ks))", "S.kv(d, t, B, ks)", "T.tle2(U32.to_nat(i), T.MT{th, tp})",
+            "P.mperf(T.MT{th, tp})", "Arr.AR.perf(4n, ob)", "Nat.is_lt(U32.to_nat(i), 1n+N)", "Y.mlok(ml)",
+            f"Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), {K})))"]
+def unpack(K, ind):
+    G = f"Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), {K}))"
+    return ext(zcs(K), "hz", ind, "c") + f"""
+{ind}+hI = Pk.eq.true(U32.to_nat(i), {X}, c1)
+{ind}+eI = Equal.sym(Nat, U32.to_nat(i), {X}, hI)
+{ind}+ht = {rw("Nat", X, "U32.to_nat(i)", "C.tle(@, th)", "eI", "Arr.BP.and.l(C.tle(U32.to_nat(i), th), C.tle(U32.to_nat(i), tp), c3)")}
+{ind}+hp = {rw("Nat", X, "U32.to_nat(i)", "C.tle(@, tp)", "eI", "Arr.BP.and.r(C.tle(U32.to_nat(i), th), C.tle(U32.to_nat(i), tp), c3)")}
+{ind}+hth = Arr.BP.and.l(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), c4)
+{ind}+htp = Arr.BP.and.r(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), c4)
+{ind}+go = Equal.trans(Bool, Bool.or(False{{}}, {G}), Bool.or(stop, {G}), True{{}}, Equal.cong(Bool, Bool, z => Bool.or(z, {G}), False{{}}, stop, Equal.sym(Bool, stop, False{{}}, hs)), c8)
+{ind}+hin0 = Arr.BP.and.l(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), {K}), go)
+{ind}+hnt = Arr.BP.and.r(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), {K}), go)
+{ind}+hin = {rw("Nat", X, "U32.to_nat(i)", "Nat.is_lt(@, N)", "eI", "hin0")}"""
+FS = "P.fstep(d, t, th, tp, i, n, lazy, nice, chn)"
+ind = "              "
+w(f"""
+# fa_step on the model state follows gst, given the store's bounds
+def RFA(z: Z.MZ, +d: Nat, +E: Nat, +t: Arr.D.BT, +h: {T("Arr.AR.perf(d, t)")}, +hd: {T("Nat.is_lt(d, 32n)")}, +h2: {T("Nat.is_lt(2n+d, 32n)")}, +hE: {T("Nat.is_lt(E, 31n)")},
+    +n: U32, +B: Nat, +N: Nat, +K: Nat, +Db: Nat, +hN: {{U32.to_nat(n) == N : Nat}}, +hDb: {T("Nat.is_lt(Db, 32n)")}, +hNb: {T("Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db))")}, +hZ: {T("Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d))")},
+    +good: U32, +lazy: U32, +nice: U32, +chn: U32, +slow: Bool,
+    +hz: {T("Y.zinv(d, t, B, N, K, z)")}, +hs: {{Y.zstop(z) == False{{}} : Bool}}, +hb: {T("gbo(d, 1n+E, t, n, lazy, nice, chn, z)")})
+    -> {{D.fa_step(Z.lzr(t, 1n+E, n, z), D.Cf{{good, lazy, nice, chn, slow}}) == Z.lzr(t, 1n+E, n, gst(d, t, n, lazy, nice, chn, z)) : D.Lz}}:
+  match z:
+    case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, +stop}}:
+      match tb:
+        case T.MT{{+th, +tp}}:
+          match s:
+            case S.TS{{+ks, +ob, +mk}}:
+{unpack("K", ind)}
+{ind}+e1 = P.FA(d, t, h, hd, h2, th, hth, tp, htp, S.tsr(1n+E, S.TS{{ks, ob, mk}}), i, n, ml, rc, bg, done, stop, good, lazy, nice, chn, slow, {X}, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp,
+{ind}  P.FBO(d, t, h2, th, tp, i, n, lazy, nice, chn, {X}, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp))
+{ind}Equal.trans(D.Lz, D.fa_step(D.Lz{{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), S.tsr(1n+E, S.TS{{ks, ob, mk}}), i, n, ml, rc, bg, done, stop}}, D.Cf{{good, lazy, nice, chn, slow}}), P.fout(t, S.tsr(1n+E, S.TS{{ks, ob, mk}}), n, {FS}), Z.lzr(t, 1n+E, n, gout(n, S.TS{{ks, ob, mk}}, {FS})),
+{ind}  e1, ROUT({FS}, 1n+E, hE, t, ks, ob, mk, n, hb))
+
+# the greedy step from a state that does not stop: the store's bounds hold,
+# and after it the invariant holds at a position past i
+def GV(z: Z.MZ, {CTXP}, +hz: {T("Y.zinv(d, t, B, N, 1n+Kg, z)")}, +hs: {{Y.zstop(z) == False{{}} : Bool}}, +hmk: {{zmk(z) == 16383 : U32}})
+    -> {T("Bool.and(gbo(d, 1n+E, t, n, lazy, nice, chn, z), Y.zpost(d, t, B, N, 1n+Kg, U32.to_nat(Y.zi(z)), gst(d, t, n, lazy, nice, chn, z)))")}:
+  match z:
+    case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, +stop}}:
+      match tb:
+        case T.MT{{+th, +tp}}:
+          match s:
+            case S.TS{{+ks, +ob, +mk}}:
+{unpack("1n+Kg", ind)}
+{ind}+ML = U32.to_nat(G.mml(i, n))
+{ind}+hg = P.FV(d, t, h2, th, tp, i, n, lazy, nice, chn, {X}, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp)
+{ind}+hpf = P.FP(d, t, th, tp, i, n, lazy, nice, chn, hth, htp)
+{ind}+g1 = GOUT({FS}, {CTXA}, ks, ob, U32.to_nat(G.mml(i, n)), hg, hpf, MLE(i, n, {X}, N, hI, hN, hin), S.ML258(i, n), hin, c2, c5, hnt)
+{ind}+g2 = {rw("U32", "mk", "16383", f"Bool.and(bout(1n+E, ks, {FS}), Y.zpost(d, t, B, N, 1n+Kg, {X}, gout(n, S.TS{{ks, ob, @}}, {FS})))", "hmk", "g1")}
+{ind}{rw("Nat", "U32.to_nat(i)", X, f"Bool.and(bout(1n+E, ks, {FS}), Y.zpost(d, t, B, N, 1n+Kg, @, gout(n, S.TS{{ks, ob, mk}}, {FS})))", "hI", "g2")}
+""")
 print("".join(o))
