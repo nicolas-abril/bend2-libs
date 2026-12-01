@@ -233,3 +233,66 @@ def rd.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {N
         Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), kk)), D.bf_br(D.bf_loop(p, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, kk)), MBr(d, rs, n, A1),
           Equal.cong(D.Bf, D.Br, r => D.bf_br(D.bf_loop(p, r, kk)), D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, st), ih),
         Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A1), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), True{}, hc)))
+
+# The model keeps the view
+# ------------------------
+
+def VWs(+rs: List<&2, U32>, +E: Nat, +st: MB) -> List<&2, Bool>:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      VW(rs, E, P, C, buf)
+
+def HZs(+st: MB) -> U32:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      U32.shrn(buf, C)
+
+def mC(+st: MB) -> Nat:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      C
+
+def mP(+st: MB) -> Nat:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      P
+
+# C + 8 + (m - C) is 8 + m
+def add.sub8(+C: Nat, +m: Nat, +h: {Nat.is_lt(C, 1n+m) == True{} : Bool}) -> {Nat.add(C, Nat.add(8n, Nat.sub(m, C))) == Nat.add(8n, m) : Nat}:
+  match C m:
+    case 0n m:
+      Equal.cong(Nat, Nat, z => Nat.add(8n, z), Nat.sub(m, 0n), m, Lk.sub0(m))
+    case 1n+(+c) 0n:
+      nolt0({Nat.add(1n+c, Nat.add(8n, Nat.sub(0n, 1n+c))) == Nat.add(8n, 0n) : Nat}, c, h)
+    case 1n+(+c) 1n+(+k):
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(c, Nat.add(8n, Nat.sub(k, c))), Nat.add(8n, k), add.sub8(c, k, h))
+
+def m2.t(+rs: List<&2, U32>, +E: Nat, +P: Nat, +C: Nat, +buf: U32, +A1: MB, +hz: {U32.shrn(buf, C) == 0 : U32}, +e: {Nat.add(C, Nat.add(8n, Nat.sub(24n, C))) == 32n : Nat}, +hPE: {Nat.is_lt(P, E) == True{} : Bool}, ih: {VWs(rs, E, A1) == VW(rs, E, 1n+P, Nat.add(C, 8n), U32.or(buf, U32.shln(Pk.Sp(rs, P), C))) : List<&2, Bool>} & {HZs(A1) == 0 : U32}) -> {VWs(rs, E, A1) == VW(rs, E, P, C, buf) : List<&2, Bool>} & {HZs(A1) == 0 : U32}:
+  (v1, z1) = ih
+  (Equal.trans(List<&2, Bool>, VWs(rs, E, A1), VW(rs, E, 1n+P, Nat.add(C, 8n), U32.or(buf, U32.shln(Pk.Sp(rs, P), C))), VW(rs, E, P, C, buf), v1, VW.step(rs, E, P, C, Nat.sub(24n, C), buf, hz, e, hPE)), z1)
+
+def m2.pick(+rs: List<&2, U32>, +E: Nat, +c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, +G: List<&2, Bool>, pr: {VWs(rs, E, Bool.pick(MB, x, A1, A2)) == G : List<&2, Bool>} & {HZs(Bool.pick(MB, x, A1, A2)) == 0 : U32}) -> {VWs(rs, E, Bool.pick(MB, c, A1, A2)) == G : List<&2, Bool>} & {HZs(Bool.pick(MB, c, A1, A2)) == 0 : U32}:
+  (v, z) = pr
+  (Equal.trans(List<&2, Bool>, VWs(rs, E, Bool.pick(MB, c, A1, A2)), VWs(rs, E, Bool.pick(MB, x, A1, A2)), G, Equal.cong(Bool, List<&2, Bool>, y => VWs(rs, E, Bool.pick(MB, y, A1, A2)), c, x, hc), v),
+   Equal.trans(U32, HZs(Bool.pick(MB, c, A1, A2)), HZs(Bool.pick(MB, x, A1, A2)), 0, Equal.cong(Bool, U32, y => HZs(Bool.pick(MB, y, A1, A2)), c, x, hc), z))
+
+# the loop's view is the view it started with, and buf keeps no bits past C
+def mview(fuel: Nat, +rs: List<&2, U32>, +E: Nat, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hE: {Nat.is_lt(Nat.add(fuel, P), 1n+E) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {VWs(rs, E, mloop(fuel, rs, K, pos, buf, cnt, P, C)) == VW(rs, E, P, C, buf) : List<&2, Bool>} & {HZs(mloop(fuel, rs, K, pos, buf, cnt, P, C)) == 0 : U32}:
+  match fuel c:
+    case 0n c:
+      ({==}, hz)
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      m2.pick(rs, E, Nat.is_lt(C, K), False{}, A1, A2, hc, VW(rs, E, P, C, buf), ({==}, hz))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +hC25 = lt.le(K, C, 25n, hc, hK26)
+      +e = add.sub8(C, 24n, hC25)
+      +hE2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), 1n+E), Nat.is_lt(1n+Nat.add(p, P), 1n+E), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+E), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hE)
+      +hPE = lt.addr(p, P, E, hE)
+      +hz1 = RB.rf.hz(C, Nat.sub(24n, C), buf, Pk.Sp(rs, P), hz, Sp.hi(rs, P), e)
+      m2.pick(rs, E, Nat.is_lt(C, K), True{}, A1, A2, hc, VW(rs, E, P, C, buf),
+        m2.t(rs, E, P, C, buf, A1, hz, e, hPE, mview(p, rs, E, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hz1, hE2, Nat.is_lt(Nat.add(C, 8n), K), {==})))
