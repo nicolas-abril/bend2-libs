@@ -5,3 +5,4 @@ import ./LAWS.bend as Laws
 import ./proof/bits.bend as Bits
 import ./proof/bytes.bend as Bytes
 import ./proof/arith.bend as Arith
+import ./proof/array.bend as Arr
