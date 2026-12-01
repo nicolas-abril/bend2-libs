@@ -359,16 +359,41 @@ emit("    case 8n+(+j):\n      Rd.nolt0({St.pad(8n+j) == r : Nat}, j, hs)\n")
 q = "U32.to_nat(U32.div(c3, 8))"
 r = "U32.to_nat(U32.mod(c3, 8))"
 Mq = "Nat.mul(%s, 8n)" % q
+PH = "+x: Nat, +c3: U32, +C3: Nat, +hC: {U32.to_nat(c3) == C3 : Nat}, +h: {r8(Nat.add(x, C3)) == 0n : Nat}"
 emit('''# the stored block's padding: the code drops cnt mod 8 bits, the spec pad(x)
 # zeros, and x + C3 is a whole number of bytes
-def pad.c(+x: Nat, +c3: U32, +C3: Nat, +hC: {U32.to_nat(c3) == C3 : Nat}, +h: {r8(Nat.add(x, C3)) == 0n : Nat}) -> {St.pad(x) == %(r)s : Nat}:
+def pad.h2(%(PH)s) -> {r8(Nat.add(x, %(r)s)) == 0n : Nat}:
   +h1 = Equal.trans(Nat, r8(Nat.add(x, Nat.add(%(Mq)s, %(r)s))), r8(Nat.add(x, C3)), 0n, Equal.cong(Nat, Nat, z => r8(Nat.add(x, z)), Nat.add(%(Mq)s, %(r)s), C3, Rd.al.eq(c3, C3, hC)), h)
-  +h2 = Equal.trans(Nat, r8(Nat.add(x, %(r)s)), r8(Nat.add(x, Nat.add(%(Mq)s, %(r)s))), 0n, Equal.sym(Nat, r8(Nat.add(x, Nat.add(%(Mq)s, %(r)s))), r8(Nat.add(x, %(r)s)), r8.strip(x, %(q)s, %(r)s)), h1)
-  +h3 = Equal.trans(Nat, r8(Nat.add(r8(x), %(r)s)), r8(Nat.add(x, %(r)s)), 0n, Equal.sym(Nat, r8(Nat.add(x, %(r)s)), r8(Nat.add(r8(x), %(r)s)), r8.add(x, %(r)s)), h2)
-  +hr = Equal.trans(Bool, Nat.is_lt(%(r)s, 8n), Nat.is_lt(%(r)s, U32.to_nat(8)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(%(r)s, z), 8n, U32.to_nat(8), Equal.sym(Nat, U32.to_nat(8), 8n, Rd.eight())), Rd.ud2(c3, 8, Rd.al.ud(c3)))
-  Equal.trans(Nat, St.pad(x), St.pad(r8(x)), %(r)s, pad.r8(x), pr(r8(x), %(r)s, r8.lt(x), hr, h3))
-''' % dict(r=r, q=q, Mq=Mq))
+  Equal.trans(Nat, r8(Nat.add(x, %(r)s)), r8(Nat.add(x, Nat.add(%(Mq)s, %(r)s))), 0n, Equal.sym(Nat, r8(Nat.add(x, Nat.add(%(Mq)s, %(r)s))), r8(Nat.add(x, %(r)s)), r8.strip(x, %(q)s, %(r)s)), h1)
 
+def pad.hr(+c3: U32) -> {Nat.is_lt(%(r)s, 8n) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(%(r)s, 8n), Nat.is_lt(%(r)s, U32.to_nat(8)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(%(r)s, z), 8n, U32.to_nat(8), Equal.sym(Nat, U32.to_nat(8), 8n, Rd.eight())), Rd.ud2(c3, 8, Rd.al.ud(c3)))
+
+def pad.c(%(PH)s) -> {St.pad(x) == %(r)s : Nat}:
+  +h2 = pad.h2(x, c3, C3, hC, h)
+  +h3 = Equal.trans(Nat, r8(Nat.add(r8(x), %(r)s)), r8(Nat.add(x, %(r)s)), 0n, Equal.sym(Nat, r8(Nat.add(x, %(r)s)), r8(Nat.add(r8(x), %(r)s)), r8.add(x, %(r)s)), h2)
+  Equal.trans(Nat, St.pad(x), St.pad(r8(x)), %(r)s, pad.r8(x), pr(r8(x), %(r)s, r8.lt(x), pad.hr(c3), h3))
+
+# so x + pad(x) is a whole number of bytes
+def pad.z(%(PH)s) -> {r8(Nat.add(x, St.pad(x))) == 0n : Nat}:
+  Equal.trans(Nat, r8(Nat.add(x, St.pad(x))), r8(Nat.add(x, %(r)s)), 0n, Equal.cong(Nat, Nat, z => r8(Nat.add(x, z)), St.pad(x), %(r)s, pad.c(x, c3, C3, hC, h)), pad.h2(x, c3, C3, hC, h))
+''' % dict(r=r, q=q, Mq=Mq, PH=PH))
+
+
+
+import re
+
+
+def pruned(lets, body):
+    """the lets the body needs, in order"""
+    names = [l.split("=", 1)[0].strip().lstrip("+") for l in lets]
+    need = set(re.findall(r"[A-Za-z0-9_.]+", body))
+    keep = [False] * len(lets)
+    for i in range(len(lets) - 1, -1, -1):
+        if names[i] in need:
+            keep[i] = True
+            need |= set(re.findall(r"[A-Za-z0-9_.]+", lets[i].split("=", 1)[1]))
+    return "\n".join(l for l, k in zip(lets, keep) if k)
 
 
 # ================================================================ part B
@@ -531,6 +556,9 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
     let("hLP2", trans("Bool", lt(add(L, P2), "1n+E"), lt(add(P2, L), "1n+E"), T,
                       cong("Nat", "Bool", "z => Nat.is_lt(z, 1n+E)", add(L, P2), add(P2, L), "Arr.C4.Nat.add_comm(%s, %s)" % (L, P2)), "hLP"))
     tl = "U32.to_nat(%s)" % LN
+    let("hbiL", "le.lt(%s, E, Lk.Bd(d), hLP2, hEd)" % add(L, P2))
+    let("hboL", trans("Bool", lt(add(L, "Pk.lenn(os)"), "Lk.Bd(e)"), lt("Pk.lenn(St.onto(bs, os))", "Lk.Bd(e)"), T,
+        cong("Nat", "Bool", "z => Nat.is_lt(z, Lk.Bd(e))", add(L, "Pk.lenn(os)"), "Pk.lenn(St.onto(bs, os))", sym("Nat", "Pk.lenn(St.onto(bs, os))", add(L, "Pk.lenn(os)"), "onto.len(bs, os)")), "hO"))
     let("hbi", trans("Bool", lt(add(tl, P2), "Lk.Bd(d)"), lt(add(L, P2), "Lk.Bd(d)"), T,
                      cong("Nat", "Bool", "z => Nat.is_lt(Nat.add(z, %s), Lk.Bd(d))" % P2, tl, L, "eL"),
                      "le.lt(%s, E, Lk.Bd(d), hLP2, hEd)" % add(L, P2)))
@@ -558,14 +586,107 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
                trans(LU, SCP, "So.scp(%s, os, rs, %s)" % (L, P2), "St.onto(bs, os)",
                      cong("Nat", LU, "z => So.scp(z, os, rs, %s)" % P2, tl, L, "eL"), "hscp"))
     body = chain("D.Inf", [X1, X2, X4, X5, X6, X7], [p12, p24, p45, p56, p67])
+    globals()["LETS"] = lets
     emit('''# block on a stored block: the view starts with encb(fin, o, BS{bs}) (bs
 # bytes, LEN = lenb(bs) read back by 16 bits, the output has room), and
 # the state after is nxS: the view is rest, bs went onto the history
 def ST(%s) -> {D.block(real(d, rs, n, e, cap, %s)) == real(d, rs, n, e, cap, nxS(rs, %s, fin, bs)) : D.Inf}:
 %s
   %s
-''' % (HYPS, S0, S0, "\n".join(lets), body))
+''' % (HYPS, S0, S0, pruned(lets, body), body))
 
 
 part_b()
+
+
+def part_c():
+    g = globals()
+    lets = g["LETS"]
+    L, P1, P2, O1, O2, O3, LN, POSX, ATX = (g[k] for k in ["L", "P1", "P2", "O1", "O2", "O3", "LN", "POSX", "ATX"])
+    p3, b3, c3, P3, C3 = (g[k] for k in ["p3", "b3", "c3", "P3", "C3"])
+    HYPS, S0 = g["HYPS"], g["S0"]
+    r = "U32.to_nat(U32.mod(%s, 8))" % c3
+    extra = []
+
+    def let(name, val):
+        extra.append("  +%s = %s" % (name, val))
+    mC1 = "So.mC1(%s, %s)" % (c3, C3)
+    cA = "(%s - U32.mod(%s, 8) : U32)" % (c3, c3)
+    bA = "U32.shrn(%s, %s)" % (b3, r)
+    let("hm1", "Rd.sub.lt(%s, %s, 33n, h33)" % (C3, r))
+    let("hcA", "Rd.al.cnt(%s, %s, hC3)" % (c3, C3))
+    let("hP1", "Rd.rb.pos(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
+    let("hC1", "Rd.rb.cnt(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
+    let("h331", "Rd.rb.c33(rs, %s, %s, %s, 16n, %s, %s, hm1, {==})" % (p3, bA, cA, P3, mC1))
+    let("hP2", "Rd.rb.pos(d, h2, rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n), hP1, hC1, h331, {==}, hb2)" % (O1, O1, O1, P1, O1))
+    allets = lets + extra
+    emit('''
+# Lengths
+# -------
+
+def bb.len(+bs: List<&2, U32>) -> {S.blen(S.bbits(bs)) == Nat.mul(St.lenb(bs), 8n) : Nat}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +t}:
+      Equal.cong(Nat, Nat, z => Nat.add(8n, z), S.blen(S.bbits(t)), Nat.mul(St.lenb(t), 8n), bb.len(t))
+
+def seg.len(m: Nat, +rs: List<&2, U32>, +P: Nat) -> {St.lenb(Rd.seg(m, rs, P)) == m : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      Equal.cong(Nat, Nat, z => 1n+z, St.lenb(Rd.seg(k, rs, 1n+P)), k, seg.len(k, rs, 1n+P))
+''')
+
+    def lemma(name, comment, concl, body):
+        emit("%s\ndef %s(%s) -> %s:\n%s\n  %s\n" % (comment, name, HYPS, concl, pruned(allets, body), body))
+
+    lemma("STI.P", "# the state after a stored block keeps the invariants: pos at P",
+          eqT("U32.to_nat(%s)" % POSX, add(L, P2), "Nat"),
+          "So.st.end(d, h2, %s, %s, eL, Rd.mpos(%s), %s, hP2, hbiL)" % (LN, L, O2, P2))
+    lemma("STI.at", "# at the history's length",
+          eqT("U32.to_nat(%s)" % ATX, "Pk.lenn(St.onto(bs, os))", "Nat"),
+          trans("Nat", "U32.to_nat(%s)" % ATX, add(L, "Pk.lenn(os)"), "Pk.lenn(St.onto(bs, os))",
+                "So.st.end(e, h2e, %s, %s, eL, at, Pk.lenn(os), hat, hboL)" % (LN, L),
+                sym("Nat", "Pk.lenn(St.onto(bs, os))", add(L, "Pk.lenn(os)"), "onto.len(bs, os)")))
+    PN = add(L, P2)
+    SS = "Nat.sub(Nat.sub(E, %s), %s)" % (P2, L)
+    esub = trans("Nat", SS, "Nat.sub(E, %s)" % add(P2, L), "Nat.sub(E, %s)" % PN, "sub.sub(E, %s, %s)" % (P2, L),
+                 cong("Nat", "Nat", "z => Nat.sub(E, z)", add(P2, L), PN, "Arr.C4.Nat.add_comm(%s, %s)" % (P2, L)))
+    lemma("STI.v", "# the view is the rest of the stream",
+          eqT("Rd.VW(rs, E, %s, 0n, 0)" % PN, "rest", LB),
+          trans(LB, "Rd.VW(rs, E, %s, 0n, 0)" % PN, "S.bbits(Rd.seg(%s, rs, %s))" % (SS, PN), "rest",
+                cong("Nat", LB, "z => S.bbits(Rd.seg(z, rs, %s))" % PN, "Nat.sub(E, %s)" % PN, SS, sym("Nat", SS, "Nat.sub(E, %s)" % PN, esub)),
+                sym(LB, "rest", "S.bbits(Rd.seg(%s, rs, %s))" % (SS, PN), "sg.rest(bs, Nat.sub(E, %s), rs, %s, rest, hseg)" % (P2, P2))))
+    # the offset
+    x = "Nat.add(o, 3n)"
+    pz = "St.pad(%s)" % x
+    M8 = "Nat.mul(%s, 8n)" % L
+    Zz = "Nat.add(32n, %s)" % M8
+    fL = "U32.from_nat(%s)" % L
+    W = "S.app(S.bitsn(16n, %s), S.app(S.bitsn(16n, U32.xor(%s, 65535)), S.bbits(bs)))" % (fL, fL)
+    BLE = "S.blen(St.encb(fin, o, St.BS{bs}))"
+    ble = chain("Nat", [BLE, add("3n", add("S.blen(S.zeros(%s))" % pz, "S.blen(%s)" % W)), add("3n", add(pz, "S.blen(%s)" % W)), add("3n", add(pz, Zz))], [
+        cong("Nat", "Nat", "z => Nat.add(3n, z)", "S.blen(S.app(S.zeros(%s), %s))" % (pz, W), add("S.blen(S.zeros(%s))" % pz, "S.blen(%s)" % W), "RB.app.len(S.zeros(%s), %s)" % (pz, W)),
+        cong("Nat", "Nat", "z => Nat.add(3n, Nat.add(z, S.blen(%s)))" % W, "S.blen(S.zeros(%s))" % pz, pz, "RB.zeros.len(%s)" % pz),
+        cong("Nat", "Nat", "z => Nat.add(3n, Nat.add(%s, Nat.add(32n, z)))" % pz, "S.blen(S.bbits(bs))", M8, "bb.len(bs)")])
+    let("ble", ble)
+    let("hz8", "pad.z(%s, %s, %s, hC3, hr8)" % (x, c3, C3))
+    allets.append(extra[-2]); allets.append(extra[-1])
+    Y = add(x, pz)
+    body = chain("Nat", ["r8(%s)" % add(add("o", BLE), "0n"), "r8(%s)" % add("o", BLE), "r8(%s)" % add("o", add("3n", add(pz, Zz))),
+                         "r8(%s)" % add(x, add(pz, Zz)), "r8(%s)" % add(Y, Zz), "r8(%s)" % add(Zz, Y), "r8(%s)" % Y, "0n"], [
+        cong("Nat", "Nat", "z => r8(z)", add(add("o", BLE), "0n"), add("o", BLE), "Arr.C4.Nat.add_zero(%s)" % add("o", BLE)),
+        cong("Nat", "Nat", "z => r8(Nat.add(o, z))", BLE, add("3n", add(pz, Zz)), "ble"),
+        cong("Nat", "Nat", "z => r8(z)", add("o", add("3n", add(pz, Zz))), add(x, add(pz, Zz)), sym("Nat", add(x, add(pz, Zz)), add("o", add("3n", add(pz, Zz))), "Arr.C4.Nat.add_assoc(o, 3n, %s)" % add(pz, Zz))),
+        cong("Nat", "Nat", "z => r8(z)", add(x, add(pz, Zz)), add(Y, Zz), sym("Nat", add(Y, Zz), add(x, add(pz, Zz)), "Arr.C4.Nat.add_assoc(%s, %s, %s)" % (x, pz, Zz))),
+        cong("Nat", "Nat", "z => r8(z)", add(Y, Zz), add(Zz, Y), "Arr.C4.Nat.add_comm(%s, %s)" % (Y, Zz)),
+        "r8.m8(4n+%s, %s)" % (L, Y),
+        "hz8"])
+    lemma("STI.o", "# the stream offset after the block is a whole number of bytes",
+          eqT("r8(%s)" % add(add("o", BLE), "0n"), "0n", "Nat"), body)
+
+
+part_c()
 print("".join(out), end="")
