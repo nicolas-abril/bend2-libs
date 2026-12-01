@@ -130,18 +130,6 @@ def msb(+k: Nat, +c: Nat) -> List<&2, Bool>:
 def hbits(+xs: List<&2, Nat>, +s: Nat) -> List<&2, Bool>:
   msb(nth(xs, s), hcode(xs, s))
 
-# the Kraft sum in units of 2^-15: sum of 2^(15 - l) over live lengths
-def kraft_go(+xs: List<&2, Nat>) -> Nat:
-  match xs:
-    case Nil{}:
-      0n
-    case Con{+h, +t}:
-      match h:
-        case 0n:
-          kraft_go(t)
-        case 1n+(+m):
-          Nat.add(p2(Nat.sub(15n, 1n+m)), kraft_go(t))
-
 def all_le15(+xs: List<&2, Nat>) -> Bool:
   match xs:
     case Nil{}:
@@ -149,9 +137,21 @@ def all_le15(+xs: List<&2, Nat>) -> Bool:
     case Con{+h, +t}:
       Bool.and(Nat.is_le(h, 15n), all_le15(t))
 
+# Kraft's inequality level by level: f codes of length L - 1 are still
+# free (f = 1 at L = 1's parent, the empty code); each splits in two at
+# length L, of which hcount(L) are taken. Equivalent to the sum of
+# 2^-len over live lengths being at most 1, but with no 2^15 to build
+# (a closed big Nat in a type exhausts the checker).
+def kok(+xs: List<&2, Nat>, +k: Nat, +L: Nat, +f: Nat) -> Bool:
+  match k:
+    case 0n:
+      True{}
+    case 1n+(+j):
+      Bool.and(Nat.is_le(hcount(xs, L), Nat.double(f)), kok(xs, j, 1n+L, Nat.sub(Nat.double(f), hcount(xs, L))))
+
 # a prefix code DEFLATE can carry: lengths at most 15, Kraft sum at most 1
 def hvalid(+xs: List<&2, Nat>) -> Bool:
-  Bool.and(all_le15(xs), Nat.is_le(kraft_go(xs), p2(15n)))
+  Bool.and(all_le15(xs), kok(xs, 15n, 1n, 1n))
 
 # RFC 1951's example: lengths (3, 3, 3, 3, 3, 2, 4, 4) give A = 010,
 # F = 00, G = 1110, H = 1111
