@@ -218,3 +218,90 @@ def PX.wi(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool
   +z0 = px.zero(c, x, U32.to_nat(Lu), U32.to_nat(eb), hc, hx, hL, hE)
   +hv = Equal.trans(Bool, Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), Wr.allf(U.drop(n, U.ub(v))), True{}, Equal.cong(Nat, Bool, z => Wr.allf(U.drop(z, U.ub(v))), U32.to_nat(k), n, ek), z0)
   Wr.PUTA.wi(d0, a, v, k, dm, hw, hk32, hv, hdm30, hB)
+
+# Tables
+# ------
+
+# the table tb_of builds over lengths l held in Lt (henc.bend's TB.ok)
+def TBL(+Lt: Arr.D.BT, +l: List<&2, Nat>) -> D.Tb:
+  D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(HE.CODES(l))}
+
+# what a table needs: Lt a depth-9 mirror of l, l a valid code, its size
+# below 2^cd (16 < cd < 32, for codes.ok) and at most 512
+def tbok(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat) -> Bool:
+  Bool.and(Arr.AR.perf(9n, Lt), Bool.and(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))))))
+
+def tb.p(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Arr.AR.perf(9n, Lt) == True{} : Bool}:
+  Arr.BP.and.l(Arr.AR.perf(9n, Lt), Bool.and(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))))), h)
+
+def tb.r1(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Bool.and(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))))) == True{} : Bool}:
+  Arr.BP.and.r(Arr.AR.perf(9n, Lt), Bool.and(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))))), h)
+
+def tb.m(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {K.mirr(9n, Lt, l, 0n) == True{} : Bool}:
+  Arr.BP.and.l(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)))), tb.r1(Lt, l, P, cd, h))
+
+def tb.r2(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)))) == True{} : Bool}:
+  Arr.BP.and.r(K.mirr(9n, Lt, l, 0n), Bool.and(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)))), tb.r1(Lt, l, P, cd, h))
+
+def tb.v(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {S.hvalid(l, P) == True{} : Bool}:
+  Arr.BP.and.l(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))), tb.r2(Lt, l, P, cd, h))
+
+def tb.r3(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))) == True{} : Bool}:
+  Arr.BP.and.r(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))), tb.r2(Lt, l, P, cd, h))
+
+def tb.n(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)) == True{} : Bool}:
+  Arr.BP.and.l(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)), tb.r3(Lt, l, P, cd, h))
+
+def tb.h9(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +h: {tbok(Lt, l, P, cd) == True{} : Bool}) -> {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
+  Arr.BP.and.r(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)), tb.r3(Lt, l, P, cd, h))
+
+# a live symbol's stored code, read by the writer, is its canonical code
+def CB(+cd: Nat, +hd0: {Nat.is_lt(cd, 32n) == True{} : Bool}, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +n: Nat, +hL: {S.nth(l, s) == n : Nat}, +hz: {Nat.is_eq(n, 0n) == False{} : Bool}, +h16: {Nat.is_lt(n, 16n) == True{} : Bool}) -> {S.bitsn(n, Arr.AR.A.at(9n, HE.CODES(l), s)) == S.hbits(l, s) : List<&2, Bool>}:
+  match n:
+    case 0n:
+      Arr.C1.Bool.clash.tf({S.bitsn(0n, Arr.AR.A.at(9n, HE.CODES(l), s)) == S.hbits(l, s) : List<&2, Bool>}, hz)
+    case 1n+(+mm):
+      HE.codes.ok(cd, hd0, hd16, l, P, hP, hv, hn, h9, s, hs, mm, hL, h16)
+
+# the writer after symbol s of table (Lt, l) and eb extra bits ex
+def acx(+d0: Nat, +a: Wr.AW, +Lt: Arr.D.BT, +l: List<&2, Nat>, +s: U32, +ex: U32, +eb: U32) -> Wr.AW:
+  Wr.apA(d0, a, U32.or(Arr.AR.A.at(9n, HE.CODES(l), U32.to_nat(s)), U32.shln(ex, U32.to_nat(Arr.AR.A.at(9n, Lt, U32.to_nat(s))))), (Arr.AR.A.at(9n, Lt, U32.to_nat(s)) + eb : U32))
+
+def CX.ok(+d0: Nat, +a: Wr.AW, +more: Bool, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(9n, Lt) == True{} : Bool}, +l: List<&2, Nat>, +s: U32, +ex: U32, +eb: U32, +hs9: {Nat.is_lt(U32.to_nat(s), Arr.AR.P2(9n)) == True{} : Bool}) -> {D.tb_code_ex(Wr.real(d0, a, more), TBL(Lt, l), s, ex, eb) == D.Ew{Wr.real(d0, acx(d0, a, Lt, l, s, ex, eb), False{}), TBL(Lt, l)} : D.Ew}:
+  +V = U32.or(Arr.AR.A.at(9n, HE.CODES(l), U32.to_nat(s)), U32.shln(ex, U32.to_nat(Arr.AR.A.at(9n, Lt, U32.to_nat(s)))))
+  +Kk = (Arr.AR.A.at(9n, Lt, U32.to_nat(s)) + eb : U32)
+  +t1 = HE.TCX.ok(9n, {==}, Lt, hp, HE.CODES(l), CODES.perf(l), Wr.real(d0, a, more), s, ex, eb, hs9, hs9)
+  +t2 = Wr.PUTA.ok(d0, a, more, V, Kk, dm, hw, hdm30, hB)
+  Equal.trans(D.Ew, D.tb_code_ex(Wr.real(d0, a, more), TBL(Lt, l), s, ex, eb), D.Ew{D.bw_put(Wr.real(d0, a, more), V, Kk), TBL(Lt, l)}, D.Ew{Wr.real(d0, acx(d0, a, Lt, l, s, ex, eb), False{}), TBL(Lt, l)}, t1,
+    Equal.cong(D.Bw, D.Ew, z => D.Ew{z, TBL(Lt, l)}, D.bw_put(Wr.real(d0, a, more), V, Kk), Wr.real(d0, Wr.apA(d0, a, V, Kk), False{}), t2))
+
+# the length's bound and the code's bound, from the table
+def cx.L16(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lt, l, P, cd) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), S.lenl(l)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Arr.AR.A.at(9n, Lt, U32.to_nat(s))), 16n) == True{} : Bool}:
+  +ts = U32.to_nat(s)
+  +eL = K.mirr.at(9n, Lt, l, tb.m(Lt, l, P, cd, ht), ts, hs)
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(Arr.AR.A.at(9n, Lt, ts)), 16n), Nat.is_lt(S.nth(l, ts), 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat(Arr.AR.A.at(9n, Lt, ts)), S.nth(l, ts), eL), K.le15.nth(l, H.hv.le15(l, P, tb.v(Lt, l, P, cd, ht)), ts))
+
+def cx.c(+Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lt, l, P, cd) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), S.lenl(l)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Arr.AR.A.at(9n, HE.CODES(l), U32.to_nat(s))), S.p2(U32.to_nat(Arr.AR.A.at(9n, Lt, U32.to_nat(s))))) == True{} : Bool}:
+  +ts = U32.to_nat(s)
+  +c = Arr.AR.A.at(9n, HE.CODES(l), ts)
+  +eL = K.mirr.at(9n, Lt, l, tb.m(Lt, l, P, cd, ht), ts, hs)
+  +h9 = tb.h9(Lt, l, P, cd, ht)
+  +hc0 = CODES.lt(l, H.hv.le15(l, P, tb.v(Lt, l, P, cd, ht)), h9, ts, HE.lt.le1(ts, S.lenl(l), Arr.AR.P2(9n), hs, h9))
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(c), S.p2(U32.to_nat(Arr.AR.A.at(9n, Lt, ts)))), Nat.is_lt(U32.to_nat(c), S.p2(S.nth(l, ts))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(c), S.p2(z)), U32.to_nat(Arr.AR.A.at(9n, Lt, ts)), S.nth(l, ts), eL), hc0)
+
+def CX.view(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lt, l, P, cd) == True{} : Bool}, +hP: {S.p2(15n) == P : Nat}, +hd0: {Nat.is_lt(cd, 32n) == True{} : Bool}, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), S.lenl(l)) == True{} : Bool}, +hz: {Nat.is_eq(S.nth(l, U32.to_nat(s)), 0n) == False{} : Bool}, +ex: U32, +eb: U32, +hE: {Nat.is_lt(U32.to_nat(eb), 17n) == True{} : Bool}) -> {Wr.aw.view(acx(d0, a, Lt, l, s, ex, eb)) == S.app(S.app(Wr.aw.view(a), S.hbits(l, U32.to_nat(s))), S.bitsn(U32.to_nat(eb), ex)) : List<&2, Bool>}:
+  +ts = U32.to_nat(s)
+  +Lu = Arr.AR.A.at(9n, Lt, ts)
+  +c = Arr.AR.A.at(9n, HE.CODES(l), ts)
+  +hv = tb.v(Lt, l, P, cd, ht)
+  +h9 = tb.h9(Lt, l, P, cd, ht)
+  +eL = K.mirr.at(9n, Lt, l, tb.m(Lt, l, P, cd, ht), ts, hs)
+  +pv = PX.view(d0, a, dm, hw, c, ex, Lu, eb, cx.c(Lt, l, P, cd, ht, s, hs), cx.L16(Lt, l, P, cd, ht, s, hs), hE)
+  +q1 = Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(Wr.aw.view(a), S.bitsn(z, c)), S.bitsn(U32.to_nat(eb), ex)), U32.to_nat(Lu), S.nth(l, ts), eL)
+  +cb = CB(cd, hd0, hd16, l, P, hP, hv, tb.n(Lt, l, P, cd, ht), h9, ts, hs, S.nth(l, ts), {==}, hz, K.le15.nth(l, H.hv.le15(l, P, hv), ts))
+  +q2 = Equal.cong(List<&2, Bool>, List<&2, Bool>, r => S.app(S.app(Wr.aw.view(a), r), S.bitsn(U32.to_nat(eb), ex)), S.bitsn(S.nth(l, ts), c), S.hbits(l, ts), cb)
+  Equal.trans(List<&2, Bool>, Wr.aw.view(acx(d0, a, Lt, l, s, ex, eb)), S.app(S.app(Wr.aw.view(a), S.bitsn(U32.to_nat(Lu), c)), S.bitsn(U32.to_nat(eb), ex)), S.app(S.app(Wr.aw.view(a), S.hbits(l, ts)), S.bitsn(U32.to_nat(eb), ex)), pv,
+    Equal.trans(List<&2, Bool>, S.app(S.app(Wr.aw.view(a), S.bitsn(U32.to_nat(Lu), c)), S.bitsn(U32.to_nat(eb), ex)), S.app(S.app(Wr.aw.view(a), S.bitsn(S.nth(l, ts), c)), S.bitsn(U32.to_nat(eb), ex)), S.app(S.app(Wr.aw.view(a), S.hbits(l, ts)), S.bitsn(U32.to_nat(eb), ex)), q1, q2))
+
+def CX.wi(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +Lt: Arr.D.BT, +l: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lt, l, P, cd) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), S.lenl(l)) == True{} : Bool}, +ex: U32, +eb: U32, +hx: {Nat.is_lt(U32.to_nat(ex), S.p2(U32.to_nat(eb))) == True{} : Bool}, +hE: {Nat.is_lt(U32.to_nat(eb), 17n) == True{} : Bool}) -> {Wr.wi(d0, acx(d0, a, Lt, l, s, ex, eb), dm) == True{} : Bool}:
+  PX.wi(d0, a, dm, hw, hdm30, hB, Arr.AR.A.at(9n, HE.CODES(l), U32.to_nat(s)), ex, Arr.AR.A.at(9n, Lt, U32.to_nat(s)), eb, cx.c(Lt, l, P, cd, ht, s, hs), hx, cx.L16(Lt, l, P, cd, ht, s, hs), hE)
