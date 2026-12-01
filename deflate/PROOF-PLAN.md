@@ -478,6 +478,20 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     hDk, n, good, lazy, nice, ch, slow, zperf(z), bld(d, Dk, t, n, ch, nice,
     z)) : D.ld_step(lzr(t, Dk, n, z), D.Cf{good, lazy, nice, ch, slow}) ==
     lzr(t, Dk, n, lzst(d, t, n, ch, nice, z))`.
+  Token semantics and the stream bridge (lzs.bend, task 4's core):
+  - `kt(d, t, I, k)` (TML{b}: b == byte I; TMC{l, dd}: 2 < l and C.valid(d, t,
+    I, 258n, l, dd)), `kadv(k, X)` (1 + X or X + l), `kend(B, ks)`, `kv(d, t,
+    B, ks)` (every token valid where it starts, oldest at B), `msem(ks, h)`.
+  - `KVS(ks, d, t, B, kv(..) == True) : msem(ks, pre(d, t, B)) == pre(d, t,
+    kend(B, ks))` (via `KT1`, P.REP).
+  - `tok(k) : St.Tk` (TML -> TL{b}; TMC{l, dd} -> TC{lc l, lex l, dc dd, dex
+    dd}), `tsl(ks, acc)` (oldest first onto acc). `TLEN(l, 2 < l, l < 259) :
+    St.tlen(lc l, lex l) == to_nat l`, `TDIST(dd, hD, 0 < dd, is_le(dd, 32768))
+    : St.tdist(dc dd, dex dd) == to_nat dd` (bases bounded by cases on the
+    code: `lbB` (29 cases), `dbB` (30 cases), each `ueq` then {==}).
+  - `TSEM(ks, d, t, B, hD, kv(d, t, B, ks) == True) : St.tsem(tsl(ks, []),
+    P.pre(d, t, B)) == P.pre(d, t, kend(B, ks))` -- the lzsem statement for
+    one token list; what remains is that the code's lists satisfy kv.
   Remaining: the lazy step's validity (bld == True and the tokens valid, from
   the invariant: tle(I) tables, kv/kend of the block's tokens, mnt < 32760,
   ml = 0 or rg(ml), perf(4, ob); per lc step: the kept match (bl, bd) at P =
