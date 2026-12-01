@@ -281,3 +281,60 @@ def WD.hb(n: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, 
         Equal.trans(List<&2, Bool>, S.app(Wr.hb(Ws.W4(v, h)), R), S.app(S.app(H, A4), R), S.app(H, S.app(b0, S.app(b1, S.app(b2, S.app(b3, R))))), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, R), Wr.hb(Ws.W4(v, h)), S.app(H, A4), e1),
           Equal.trans(List<&2, Bool>, S.app(S.app(H, A4), R), S.app(H, S.app(A4, R)), S.app(H, S.app(b0, S.app(b1, S.app(b2, S.app(b3, R))))), U.app.assoc(H, A4, R),
             Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(H, l), S.app(A4, R), S.app(b0, S.app(b1, S.app(b2, S.app(b3, R)))), assoc4(b0, b1, b2, b3, R)))))
+
+# Fast copies (sb_fast)
+# ---------------------
+
+def m4.c(+x: U32) -> {U32.and(4294967292, x) == U32.shln(U32.shrn(x, 2n), 2n) : U32}:
+  match x:
+    case U32{WCon{x0, WCon{x1, WCon{x2, WCon{x3, WCon{x4, WCon{x5, WCon{x6, WCon{x7, WCon{x8, WCon{x9, WCon{x10, WCon{x11, WCon{x12, WCon{x13, WCon{x14, WCon{x15, WCon{x16, WCon{x17, WCon{x18, WCon{x19, WCon{x20, WCon{x21, WCon{x22, WCon{x23, WCon{x24, WCon{x25, WCon{x26, WCon{x27, WCon{x28, WCon{x29, WCon{x30, WCon{x31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      {==}
+
+# len & ~3 is len >> 2 << 2
+def m4(+x: U32) -> {U32.and(x, 4294967292) == U32.shln(U32.shrn(x, 2n), 2n) : U32}:
+  Equal.trans(U32, U32.and(x, 4294967292), U32.and(4294967292, x), U32.shln(U32.shrn(x, 2n), 2n), By.and_comm(x, 4294967292), m4.c(x))
+
+def lt.p(+n: Nat, +Y: Nat, h: {Nat.is_lt(1n+n, Y) == True{} : Bool}) -> {Nat.is_lt(n, Y) == True{} : Bool}:
+  Arr.BP.lt.trans(n, 1n+n, Y, Lk.lt.self(n), h)
+
+# a <= 2 a
+def dle(+a: Nat, +U: Nat, h: {Nat.is_lt(Nat.double(a), U) == True{} : Bool}) -> {Nat.is_lt(a, U) == True{} : Bool}:
+  match a U:
+    case 0n U:
+      h
+    case 1n+(+b) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+b, 0n) == True{} : Bool}, h)
+    case 1n+(+b) 1n+(+V):
+      dle(b, V, lt.p(Nat.double(b), V, h))
+
+def dd.lt(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(dd(a), dd(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(dd(a), dd(b)), Nat.is_lt(Nat.double(a), Nat.double(b)), True{}, Arr.BP.dbl.lt(Nat.double(a), Nat.double(b)), Equal.trans(Bool, Nat.is_lt(Nat.double(a), Nat.double(b)), Nat.is_lt(a, b), True{}, Arr.BP.dbl.lt(a, b), h))
+
+def hHg(+k: Nat) -> {Arr.C4.Nat.up(k, 1n) == Arr.AR.H(1n+k) : Nat}:
+  {==}
+
+def h31H(+x: Nat, h: {Nat.is_lt(x, Arr.C4.Nat.up(31n, 1n)) == True{} : Bool}) -> {Nat.is_lt(x, Arr.AR.H(32n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(x, Arr.AR.H(32n)), Nat.is_lt(x, Arr.C4.Nat.up(31n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, z), Arr.AR.H(32n), Arr.C4.Nat.up(31n, 1n), Equal.sym(Nat, Arr.C4.Nat.up(31n, 1n), Arr.AR.H(32n), hHg(31n))), h)
+
+def SH.g3g(+Q: Nat, +d: Nat, +X: Nat, +hX: {Nat.is_lt(Lk.Bd(d), X) == True{} : Bool}, +hq: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.double(Nat.double(Q)), X) == True{} : Bool}:
+  Arr.BP.lt.trans(dd(Q), dd(Arr.AR.P2(d)), X, dd.lt(Q, Arr.AR.P2(d), hq), hX)
+
+def SH.g3(+Q: Nat, +d: Nat, +h31: {Nat.is_lt(2n+d, 31n) == True{} : Bool}, +hq: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.double(Nat.double(Q)), Arr.AR.H(32n)) == True{} : Bool}:
+  SH.g3g(Q, d, Arr.AR.H(32n), h31H(Lk.Bd(d), Lk.Bd.ltk(d, 31n, h31)), hq)
+
+def SH.e(+y: U32, +Q: Nat, +ey: {U32.to_nat(y) == Q : Nat}, +g1: {Nat.is_lt(Q, Arr.AR.H(32n)) == True{} : Bool}, +g2: {Nat.is_lt(Nat.double(Q), Arr.AR.H(32n)) == True{} : Bool}) -> {U32.to_nat(U32.shl(U32.shl(y))) == dd(U32.to_nat(y)) : Nat}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(y), Arr.AR.H(32n)), Nat.is_lt(Q, Arr.AR.H(32n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.H(32n)), U32.to_nat(y), Q, ey), g1)
+  +e3 = Arr.AR.u32.shl(y, h1)
+  +e3q = Equal.trans(Nat, U32.to_nat(U32.shl(y)), Nat.double(U32.to_nat(y)), Nat.double(Q), e3, Equal.cong(Nat, Nat, z => Nat.double(z), U32.to_nat(y), Q, ey))
+  +h2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(U32.shl(y)), Arr.AR.H(32n)), Nat.is_lt(Nat.double(Q), Arr.AR.H(32n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.H(32n)), U32.to_nat(U32.shl(y)), Nat.double(Q), e3q), g2)
+  Equal.trans(Nat, U32.to_nat(U32.shl(U32.shl(y))), Nat.double(U32.to_nat(U32.shl(y))), dd(U32.to_nat(y)), Arr.AR.u32.shl(U32.shl(y), h2), Equal.cong(Nat, Nat, z => Nat.double(z), U32.to_nat(U32.shl(y)), Nat.double(U32.to_nat(y)), e3))
+
+# to_nat (len & ~3) is 4 (len >> 2)
+def SH(+len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +d: Nat, +h31: {Nat.is_lt(2n+d, 31n) == True{} : Bool}, +hb: {Nat.is_lt(L, Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(U32.and(len, 4294967292)) == dd(U32.to_nat(U32.shrn(len, 2n))) : Nat}:
+  +y = U32.shrn(len, 2n)
+  +Q = Pk.q4(L)
+  +ey = Equal.trans(Nat, U32.to_nat(y), Pk.q4(U32.to_nat(len)), Q, Pk.idx.q(len), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat(len), L, hL))
+  +g3 = SH.g3(Q, d, h31, Pk.q4.lt(L, Arr.AR.P2(d), hb))
+  +g2 = dle(Nat.double(Q), Arr.AR.H(32n), g3)
+  Equal.trans(Nat, U32.to_nat(U32.and(len, 4294967292)), U32.to_nat(U32.shl(U32.shl(y))), dd(U32.to_nat(y)), Equal.cong(U32, Nat, x => U32.to_nat(x), U32.and(len, 4294967292), U32.shl(U32.shl(y)), m4(len)),
+    SH.e(y, Q, ey, dle(Q, Arr.AR.H(32n), g2), g2))
