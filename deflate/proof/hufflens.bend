@@ -294,3 +294,181 @@ def HL.perf(+F: Arr.D.BT, +n: U32, +limit: U32) -> {Arr.AR.perf(9n, OUT(F, n, li
 
 def HL.vals(+F: Arr.D.BT, +n: U32, +limit: U32, +hn: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {atl(U32.to_nat(n), 9n, OUT(F, n, limit), 0n) == VALS(F, n, limit) : List<&2, U32>}:
   ATL(U32.to_nat(n), F, LB(F, n, limit), 0, Pk.Zt(9n), 0n, ok_of(ST(F, n, limit)), limit, hb0(U32.to_nat(n), hn), Pk.Zt.perf(9n))
+
+# Validity
+# --------
+
+def mt(xs: List<&2, U32>) -> List<&2, Nat>:
+  match xs:
+    case Nil{}:
+      []
+    case Con{x, t}:
+      Con{U32.to_nat(x), mt(t)}
+
+# a live symbol (nonzero count) has a nonzero length
+def cov1(live: Bool, +l: Nat) -> Bool:
+  match live:
+    case True{}:
+      Bool.not(Nat.is_eq(l, 0n))
+    case False{}:
+      True{}
+
+def covers(cs: List<&2, U32>, ls: List<&2, Nat>) -> Bool:
+  match cs ls:
+    case Con{+c, cr} Con{+l, lr}:
+      Bool.and(cov1(U32.is_ne(c, 0), l), covers(cr, lr))
+    case cs ls:
+      True{}
+
+# U32 comparisons are Nat comparisons of the values
+def ucmp(+a: U32, +b: U32) -> {U32.cmp(a, b) == Nat.cmp(U32.to_nat(a), U32.to_nat(b)) : Cmp}:
+  Equal.sym(Cmp, Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b))
+
+def u.eq(+a: U32, +b: U32, h: {U32.is_eq(a, b) == True{} : Bool}) -> {Nat.is_eq(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_eq(U32.to_nat(a), U32.to_nat(b)), U32.is_eq(a, b), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)), h)
+
+def u.ne(+a: U32, +b: U32, h: {U32.is_ne(a, b) == True{} : Bool}) -> {Bool.not(Nat.is_eq(U32.to_nat(a), U32.to_nat(b))) == True{} : Bool}:
+  Equal.trans(Bool, Bool.not(Nat.is_eq(U32.to_nat(a), U32.to_nat(b))), U32.is_ne(a, b), True{}, Equal.cong(Cmp, Bool, c => Bool.not(Cmp.is_eq(c)), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)), h)
+
+def u.le(+a: U32, +b: U32, h: {U32.is_le(a, b) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_le(U32.to_nat(a), U32.to_nat(b)), U32.is_le(a, b), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_le(c), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)), h)
+
+def not.t(b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Arr.C1.Bool.clash.ft({True{} == False{} : Bool}, h)
+    case False{}:
+      {==}
+
+# a <= b <= c
+def le.trans(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_le(a, b) == True{} : Bool}, h2: {Nat.is_le(b, c) == True{} : Bool}) -> {Nat.is_le(a, c) == True{} : Bool}:
+  match a b c:
+    case 0n b 0n:
+      {==}
+    case 0n b 1n+z:
+      {==}
+    case 1n+x 0n c:
+      Arr.C1.Bool.clash.ft({Nat.is_le(1n+x, c) == True{} : Bool}, h1)
+    case 1n+x 1n+y 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_le(1n+x, 0n) == True{} : Bool}, h2)
+    case 1n+x 1n+y 1n+z:
+      le.trans(x, y, z, h1, h2)
+
+def subl(+a: Nat, +m: Nat) -> {Nat.is_lt(Nat.sub(a, m), 1n+a) == True{} : Bool}:
+  match a m:
+    case 0n m:
+      {==}
+    case 1n+b 0n:
+      Lk.lt.self(1n+b)
+    case 1n+b 1n+c:
+      Arr.V.Lt.succ(Nat.sub(b, c), 1n+b, subl(b, c))
+
+def SP(+x: Nat) -> {U32.shln(1, x) == Arr.AR.A.pow(x) : U32}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+y:
+      Equal.cong(U32, U32, w => U32.shl(w), U32.shln(1, y), Arr.AR.A.pow(y), SP(y))
+
+def PP(+x: Nat) -> {Arr.AR.P2(x) == S.p2(x) : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+y:
+      Equal.cong(Nat, Nat, w => Nat.double(w), Arr.AR.P2(y), S.p2(y), PP(y))
+
+# the Kraft term of a length (2^(15 - l), 0 for no code)
+def kterm(+l: Nat) -> Nat:
+  match l:
+    case 0n:
+      0n
+    case 1n+m:
+      S.p2(Nat.sub(15n, 1n+m))
+
+def kg(+h: Nat, +t: List<&2, Nat>) -> {S.kraft_go(Con{h, t}) == Nat.add(kterm(h), S.kraft_go(t)) : Nat}:
+  match h:
+    case 0n:
+      {==}
+    case 1n+m:
+      {==}
+
+def TMn(+l: U32, +L: Nat, +hL: {U32.to_nat(l) == L : Nat}, +hne: {Nat.is_eq(L, 0n) == False{} : Bool}, +hle: {Nat.is_le(L, 15n) == True{} : Bool}) -> {U32.to_nat(U32.shln(1, U32.to_nat((15 - l : U32)))) == kterm(L) : Nat}:
+  match L:
+    case 0n:
+      Arr.C1.Bool.clash.tf({U32.to_nat(U32.shln(1, U32.to_nat((15 - l : U32)))) == kterm(0n) : Nat}, hne)
+    case 1n+(+m):
+      +x = Nat.sub(15n, 1n+m)
+      +hn = not.t(Nat.is_lt(15n, 1n+m), Equal.trans(Bool, Bool.not(Nat.is_lt(15n, 1n+m)), Nat.is_le(1n+m, 15n), True{}, Equal.sym(Bool, Nat.is_le(1n+m, 15n), Bool.not(Nat.is_lt(15n, 1n+m)), Arr.V.Le.lt(1n+m, 15n)), hle))
+      +hn2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(15), U32.to_nat(l)), Nat.is_lt(15n, 1n+m), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(15), z), U32.to_nat(l), 1n+m, hL), hn)
+      +e1 = Equal.trans(Nat, U32.to_nat((15 - l : U32)), Nat.sub(U32.to_nat(15), U32.to_nat(l)), x, Arr.BP.U.sub(15, l, hn2), Equal.cong(Nat, Nat, z => Nat.sub(15n, z), U32.to_nat(l), 1n+m, hL))
+      +hx = Arr.BP.lt.trans(x, 15n, 32n, subl(14n, m), {==})
+      Equal.trans(Nat, U32.to_nat(U32.shln(1, U32.to_nat((15 - l : U32)))), U32.to_nat(U32.shln(1, x)), S.p2(x),
+        Equal.cong(Nat, Nat, z => U32.to_nat(U32.shln(1, z)), U32.to_nat((15 - l : U32)), x, e1),
+        Equal.trans(Nat, U32.to_nat(U32.shln(1, x)), U32.to_nat(Arr.AR.A.pow(x)), S.p2(x), Equal.cong(U32, Nat, w => U32.to_nat(w), U32.shln(1, x), Arr.AR.A.pow(x), SP(x)),
+          Equal.trans(Nat, U32.to_nat(Arr.AR.A.pow(x)), Arr.AR.P2(x), S.p2(x), Arr.AR.pow.val(x, hx), PP(x))))
+
+# one checked entry: its Kraft term, its coverage, its bound
+def TM(live: Bool, +l: U32, +limit: U32, +hg: {D.hk_good(live, l, limit) == True{} : Bool}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}) -> {U32.to_nat(D.pick(live, U32.shln(1, U32.to_nat((15 - l : U32))), 0)) == kterm(U32.to_nat(l)) : Nat}:
+  match live:
+    case True{}:
+      +hne = not.t(Nat.is_eq(U32.to_nat(l), 0n), u.ne(l, 0, Arr.BP.and.l(U32.is_ne(l, 0), U32.is_le(l, limit), hg)))
+      +hle = le.trans(U32.to_nat(l), U32.to_nat(limit), 15n, u.le(l, limit, Arr.BP.and.r(U32.is_ne(l, 0), U32.is_le(l, limit), hg)), hlim)
+      TMn(l, U32.to_nat(l), {==}, hne, hle)
+    case False{}:
+      +e = Pk.eq.true(U32.to_nat(l), 0n, u.eq(l, 0, hg))
+      Equal.sym(Nat, kterm(U32.to_nat(l)), 0n, Equal.cong(Nat, Nat, z => kterm(z), U32.to_nat(l), 0n, e))
+
+def C1(live: Bool, +l: U32, +limit: U32, +hg: {D.hk_good(live, l, limit) == True{} : Bool}) -> {cov1(live, U32.to_nat(l)) == True{} : Bool}:
+  match live:
+    case True{}:
+      u.ne(l, 0, Arr.BP.and.l(U32.is_ne(l, 0), U32.is_le(l, limit), hg))
+    case False{}:
+      {==}
+
+def A1(live: Bool, +l: U32, +limit: U32, +hg: {D.hk_good(live, l, limit) == True{} : Bool}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(l), 15n) == True{} : Bool}:
+  match live:
+    case True{}:
+      le.trans(U32.to_nat(l), U32.to_nat(limit), 15n, u.le(l, limit, Arr.BP.and.r(U32.is_ne(l, 0), U32.is_le(l, limit), hg)), hlim)
+    case False{}:
+      +e = Pk.eq.true(U32.to_nat(l), 0n, u.eq(l, 0, hg))
+      Equal.trans(Bool, Nat.is_le(U32.to_nat(l), 15n), Nat.is_le(0n, 15n), True{}, Equal.cong(Nat, Bool, z => Nat.is_le(z, 15n), U32.to_nat(l), 0n, e), {==})
+
+# a failed check stays failed
+def CK1(cs: List<&2, U32>, ls: List<&2, U32>, +kr: U32, +limit: U32) -> {ok_of(chk(cs, ls, HK{kr, False{}}, limit)) == False{} : Bool}:
+  match cs ls:
+    case Con{+c, cr} Con{+l, lr}:
+      CK1(cr, lr, kr_of(kstep(c, l, kr, False{}, limit)), limit)
+    case Con{+c, cr} Nil{}:
+      {==}
+    case Nil{} Con{+l, lr}:
+      {==}
+    case Nil{} Nil{}:
+      {==}
+
+def okT(+cr: List<&2, U32>, +lr: List<&2, U32>, +kr2: U32, b: Bool, +limit: U32, h: {ok_of(chk(cr, lr, HK{kr2, b}, limit)) == True{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Equal.trans(Bool, False{}, ok_of(chk(cr, lr, HK{kr2, False{}}, limit)), True{}, Equal.sym(Bool, ok_of(chk(cr, lr, HK{kr2, False{}}, limit)), False{}, CK1(cr, lr, kr2, limit)), h)
+
+# a passing step: its entry is good and the running sum stays <= 2^15
+def ext.g(+c: U32, +l: U32, +kr: U32, +limit: U32, hb: {ok_of(kstep(c, l, kr, True{}, limit)) == True{} : Bool}) -> {D.hk_good(U32.is_ne(c, 0), l, limit) == True{} : Bool}:
+  +K = kr_of(kstep(c, l, kr, True{}, limit))
+  Arr.BP.and.l(Bool.and(True{}, D.hk_good(U32.is_ne(c, 0), l, limit)), U32.is_le(K, 32768), hb)
+
+def ext.le(+c: U32, +l: U32, +kr: U32, +limit: U32, hb: {ok_of(kstep(c, l, kr, True{}, limit)) == True{} : Bool}) -> {U32.is_le(kr_of(kstep(c, l, kr, True{}, limit)), 32768) == True{} : Bool}:
+  +K = kr_of(kstep(c, l, kr, True{}, limit))
+  Arr.BP.and.r(Bool.and(True{}, D.hk_good(U32.is_ne(c, 0), l, limit)), U32.is_le(K, 32768), hb)
+
+# the step's flag, and the rest of the check from the step's sum
+def HB(+p: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +kr: U32, +limit: U32, +h: {ok_of(chk(rl(1n+p, F, i), rl(1n+p, L, i), HK{kr, True{}}, limit)) == True{} : Bool}) -> {ok_of(kstep(gT(F, i), gT(L, i), kr, True{}, limit)) == True{} : Bool}:
+  +KS = kstep(gT(F, i), gT(L, i), kr, True{}, limit)
+  okT(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), kr_of(KS), ok_of(KS), limit, h)
+
+def NX(+p: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +kr: U32, +limit: U32, +h: {ok_of(chk(rl(1n+p, F, i), rl(1n+p, L, i), HK{kr, True{}}, limit)) == True{} : Bool}) -> {ok_of(chk(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), HK{kr_of(kstep(gT(F, i), gT(L, i), kr, True{}, limit)), True{}}, limit)) == True{} : Bool}:
+  +KS = kstep(gT(F, i), gT(L, i), kr, True{}, limit)
+  +cr = rl(p, F, (i + 1 : U32))
+  +lr = rl(p, L, (i + 1 : U32))
+  Equal.trans(Bool, ok_of(chk(cr, lr, HK{kr_of(KS), True{}}, limit)), ok_of(chk(cr, lr, HK{kr_of(KS), ok_of(KS)}, limit)), True{},
+    Equal.cong(Bool, Bool, z => ok_of(chk(cr, lr, HK{kr_of(KS), z}, limit)), True{}, ok_of(KS), Equal.sym(Bool, ok_of(KS), True{}, HB(p, F, L, i, kr, limit, h))), h)
