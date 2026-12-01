@@ -503,3 +503,51 @@ def SND(fuel: Nat, +d: Nat, +t: Arr.D.BT, +tp: Arr.D.BT, +first: U32, +r: ChR, +
           +hc = Arr.BP.and.r(keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd), cok(I, i, cand), hr)
           +s1 = SS(d, t, I, b0, tp, first, bl, bd, tail, cand, i, maxlen, nice, left, hI, hk, hc, ht, hf, hm, h2, hX)
           SND(p, d, t, tp, first, mstep(d, t, tp, first, bl, bd, tail, cand, i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32), I, b0, hI, ht, hf, hm, h2, hX, s1)
+
+# The 3-byte hit
+# --------------
+
+# the low three bytes of the xor of two words, bytewise
+def x3.core(+a0: Word(8n), +a1: Word(8n), +a2: Word(8n), +a3: Word(8n), +b0: Word(8n), +b1: Word(8n), +b2: Word(8n), +b3: Word(8n)) -> {U32.and(16777215, U32.xor(By.b4(a0, a1, a2, a3), By.b4(b0, b1, b2, b3))) == By.b4(Word.xor(8n, a0, b0), Word.xor(8n, a1, b1), Word.xor(8n, a2, b2), Word.zero(8n)) : U32}:
+  match a0 a1 a2 a3 b0 b1 b2 b3:
+    case WCon{a00, WCon{a01, WCon{a02, WCon{a03, WCon{a04, WCon{a05, WCon{a06, WCon{a07, WNil{}}}}}}}}} WCon{a10, WCon{a11, WCon{a12, WCon{a13, WCon{a14, WCon{a15, WCon{a16, WCon{a17, WNil{}}}}}}}}} WCon{a20, WCon{a21, WCon{a22, WCon{a23, WCon{a24, WCon{a25, WCon{a26, WCon{a27, WNil{}}}}}}}}} WCon{a30, WCon{a31, WCon{a32, WCon{a33, WCon{a34, WCon{a35, WCon{a36, WCon{a37, WNil{}}}}}}}}} WCon{b00, WCon{b01, WCon{b02, WCon{b03, WCon{b04, WCon{b05, WCon{b06, WCon{b07, WNil{}}}}}}}}} WCon{b10, WCon{b11, WCon{b12, WCon{b13, WCon{b14, WCon{b15, WCon{b16, WCon{b17, WNil{}}}}}}}}} WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WNil{}}}}}}}}} WCon{b30, WCon{b31, WCon{b32, WCon{b33, WCon{b34, WCon{b35, WCon{b36, WCon{b37, WNil{}}}}}}}}}:
+      {==}
+
+def z8(x: Word(8n), h: {x == Word.zero(8n) : Word(8n)}) -> {L.iszero(8n, x) == True{} : Bool}:
+  %Equal.sym(Word(8n), x, Word.zero(8n), h) : {L.iszero(8n, _) == True{} : Bool}
+  {==}
+
+# xor-and-mask zero: the three low bytes agree
+# weq is symmetric
+def xsym.w(n: Nat, x: Word(n), y: Word(n), h: {L.iszero(n, Word.xor(n, y, x)) == True{} : Bool}) -> {L.iszero(n, Word.xor(n, x, y)) == True{} : Bool}:
+  match n x y:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +r}:
+      xsym.w(p, s, r, h)
+    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +r}:
+      h
+    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +r}:
+      h
+    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +r}:
+      xsym.w(p, s, r, h)
+
+def xsym(+x: Word(8n), +y: Word(8n), h: {L.iszero(8n, Word.xor(8n, y, x)) == True{} : Bool}) -> {L.weq(x, y) == True{} : Bool}:
+  xsym.w(8n, x, y, h)
+
+def x3.eq(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, h: {U32.is_eq(U32.and(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), 0) == True{} : Bool}) -> {L.eqrun(3n, d, t, a, b) == True{} : Bool}:
+  +B0 = Lb.Bt(d, t, b)
+  +B1 = Lb.Bt(d, t, 1n+b)
+  +B2 = Lb.Bt(d, t, 2n+b)
+  +B3 = Lb.Bt(d, t, 3n+b)
+  +A0 = Lb.Bt(d, t, a)
+  +A1 = Lb.Bt(d, t, 1n+a)
+  +A2 = Lb.Bt(d, t, 2n+a)
+  +A3 = Lb.Bt(d, t, 3n+a)
+  +e = Equal.trans(U32, By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), U32.and(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), 0, Equal.sym(U32, U32.and(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), Equal.trans(U32, U32.and(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), U32.and(16777215, U32.xor(L.V4(d, t, b), L.V4(d, t, a))), By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), By.and_comm(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), x3.core(B0, B1, B2, B3, A0, A1, A2, A3))), L.ueq0(U32.and(U32.xor(L.V4(d, t, b), L.V4(d, t, a)), 16777215), h))
+  +k0 = Equal.trans(Word(8n), Word.xor(8n, B0, A0), By.byte0(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.zero(8n), Equal.sym(Word(8n), By.byte0(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.xor(8n, B0, A0), By.byte0_b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Equal.cong(U32, Word(8n), w => By.byte0(w), By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), 0, e))
+  +k1 = Equal.trans(Word(8n), Word.xor(8n, B1, A1), By.byte1(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.zero(8n), Equal.sym(Word(8n), By.byte1(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.xor(8n, B1, A1), By.byte1_b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Equal.cong(U32, Word(8n), w => By.byte1(w), By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), 0, e))
+  +k2 = Equal.trans(Word(8n), Word.xor(8n, B2, A2), By.byte2(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.zero(8n), Equal.sym(Word(8n), By.byte2(By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Word.xor(8n, B2, A2), By.byte2_b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n))), Equal.cong(U32, Word(8n), w => By.byte2(w), By.b4(Word.xor(8n, B0, A0), Word.xor(8n, B1, A1), Word.xor(8n, B2, A2), Word.zero(8n)), 0, e))
+  Arr.BP.and.mk(L.weq(A0, B0), Bool.and(L.weq(A1, B1), Bool.and(L.weq(A2, B2), True{})), xsym(A0, B0, z8(Word.xor(8n, B0, A0), k0)),
+    Arr.BP.and.mk(L.weq(A1, B1), Bool.and(L.weq(A2, B2), True{}), xsym(A1, B1, z8(Word.xor(8n, B1, A1), k1)),
+      Arr.BP.and.mk(L.weq(A2, B2), True{}, xsym(A2, B2, z8(Word.xor(8n, B2, A2), k2)), {==})))

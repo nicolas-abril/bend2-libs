@@ -262,3 +262,48 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   overflow instead of the error, so bisect with helper lemmas.
   Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
   hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
+- 2026-12-02: LZ77 layer, second part (proof/lzc.bend, OK modulo the unused
+  foreign effects): the chain walk.
+  - Model: `ChR{bl, bd, tail, cand, more}` (Data), `chr(t, tp, first, r) : D.Ch`
+    (arrays toArr(t) input, toArr(tp) prev, depth 15), and `mnext`, `mskip`,
+    `mupd`, `mext`, `mtq`, `mstep`, `mloop(fuel, d, t, tp, first, r, i, maxlen,
+    nice, left)` mirroring ch_next .. ch_loop (le32_at -> L.V4, prev reads ->
+    A.at(15n, tp, _), mw_loop -> L.mwm). Reads in bounds: `wb(d, J)`
+    (1 + q4(J) < P2 d), `bupd`, `bext`, `btq`, `bstep`, `bloop(...)`.
+  - `R.loop(fuel, d, t, perf, d<32, tp, perf(15n, tp), first, r, i, maxlen,
+    nice, left, hb: bloop(...) == True) : D.ch_loop(fuel, chr(t, tp, first,
+    r), i, maxlen, nice, left) == chr(t, tp, first, mloop(...))` (with R.step,
+    R.tq, R.ext, R.upd, R.skip; ixb: (c - 1) & 32767 < P2(15)).
+  - `valid(d, t, I, ML, l, bd)`: 0 < bd, U32.is_le(bd, 32768), bd <= I,
+    l <= ML, eqrun(l, d, t, I, I - bd).
+  - `Vupd(d, t, i, c, first, maxlen, I, C1, to_nat i == I, to_nat c == 1+C1,
+    C1 < I, first == V4(d,t,I), is_eq(V4(to_nat(c - 1)), first) == True,
+    is_le(i - (c - 1), 32768) == True, 3 < to_nat maxlen, 2+d < 32,
+    1 + q4(I + to_nat maxlen) < P2 d) : valid(d, t, I, to_nat maxlen,
+    mwm(64n, d, t, i + 4, c + 3, 4, is_gt(maxlen, 4), maxlen), i - (c - 1)) == True`.
+  - Invariant: `tle(I, tp)` (every prev entry <= I), `keep(d, t, I, ML, b0,
+    bl, bd)` = bl == b0 or (bl > b0 and valid), `cok(I, i, c)` (c != 0,
+    i - (c - 1) <= 32768, c <= I), `cinv(d, t, I, ML, b0, i, r)` = keep and
+    (more -> cok of cand).
+  - `SND(fuel, d, t, tp, first, r, i, maxlen, nice, left, I, b0, to_nat i == I,
+    tle(I, tp), first == V4(d,t,I), 3 < ML, 2+d < 32, 1 + q4(I + ML) < P2 d,
+    cinv(.., r) == True) : cinv(.., mloop(fuel, ..., r, ...)) == True`: the
+    walk only ever keeps b0 or a valid longer match (callers use bl only when
+    bl > b0: fa with b0 = 0 and cl >= 3, ld with b0 = ml - 1 and l >= ml, lc
+    with b0 = bl - 1 and l >= bl).
+  - The 3-byte hit: `x3.eq(d, t, a, b, is_eq((V4(b) xor V4(a)) & 16777215, 0)
+    == True) : eqrun(3n, d, t, a, b) == True`.
+  Remaining for the chain: (1) the entry ch_gate/ch_first/ch_begin/ch_run as
+  a model `mbeg` with its refinement (three le32 reads, then R.loop) and
+  cinv of its initial state (no hit: keep by is_eq(b0, b0); hit: valid(3,
+  i - (c3 - 1)) by x3.eq with first = V4(i), v = V4(c3 - 1), c3 facts as cok,
+  3 <= ML); (2) bloop == True from bounds (positions: c - 1 < i, J1 = c - 1 +
+  max(bl, 3) - 3 <= i + max(bl, 3) - 4, i + l - 3 for 4 <= l <= ML, mw reads
+  via MWS's Good which already includes rb; with i + 3 < n, ML <= n - i,
+  i + b0 <= n + 4, n + 12 <= 4 P2(17); note bupd needs l >= 4, from mwm >= 4).
+  Then items 2-4 of the earlier plan: hd/prev entries <= position under
+  ins_at/ins_loop (tle kept by A.put of j + 1 <= i + 1 before i advances),
+  the parse steps, the Ts store, lz_loop/bk_loop and the lzsem theorem.
+  Hazards: `&&` associates to the left (((a && b) && c) && d); a param's type
+  may only mention earlier params; Bool.and(x, True) is stuck on symbolic x
+  (put the constant mask first, reach the code's order with By.and_comm).
