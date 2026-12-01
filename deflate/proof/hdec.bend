@@ -199,3 +199,125 @@ def NOHIT(+l: List<&2, Nat>, +s: Nat, +k: Nat, +j: Nat, +x: Nat, +hL: {S.nth(l, 
   +e = Equal.trans(Nat, Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), rv(1n+Nat.add(k, j), x), S.hcode(l, s), Equal.sym(Nat, rv(Nat.add(1n+k, j), x), Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), rvp(1n+k, j, x)), hc)
   +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), U(1n+k, W)), Nat.is_lt(S.hcode(l, s), U(1n+k, W)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U(1n+k, W)), Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), S.hcode(l, s), e), CLB(l, s, k, j, hL))
   NH(1n+k, rv(j, x), rvf(1n+k, j, x), W, rvf.lt(1n+k, j, x), h2)
+
+# The buffer's bits as a code
+# ---------------------------
+
+def bup.s(b: Bool, +a: Nat) -> {B.bup(b, 1n+a) == 2n+B.bup(b, a) : Nat}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def bup.half(+c: Nat) -> {B.bup(B.odd(c), B.half(c)) == c : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n+(+y):
+      Equal.trans(Nat, B.bup(B.odd(y), 1n+B.half(y)), 2n+B.bup(B.odd(y), B.half(y)), 2n+y, bup.s(B.odd(y), B.half(y)), Equal.cong(Nat, Nat, z => 2n+z, B.bup(B.odd(y), B.half(y)), y, bup.half(y)))
+
+def hj.half(q: Nat, +X: Nat) -> {hj(q, B.half(X)) == B.half(hj(q, X)) : Nat}:
+  match q:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      Equal.cong(Nat, Nat, z => B.half(z), hj(k, B.half(X)), B.half(hj(k, X)), hj.half(k, X))
+
+def lsb.split(p: Nat, +m: Nat, +X: Nat) -> {B.lsb(Nat.add(p, m), X) == S.app(B.lsb(p, X), B.lsb(m, hj(p, X))) : List<&2, Bool>}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{B.odd(X), z}, B.lsb(Nat.add(q, m), B.half(X)), S.app(B.lsb(q, B.half(X)), B.lsb(m, hj(1n+q, X))),
+        Equal.trans(List<&2, Bool>, B.lsb(Nat.add(q, m), B.half(X)), S.app(B.lsb(q, B.half(X)), B.lsb(m, hj(q, B.half(X)))), S.app(B.lsb(q, B.half(X)), B.lsb(m, hj(1n+q, X))),
+          lsb.split(q, m, B.half(X)),
+          Equal.cong(Nat, List<&2, Bool>, z => S.app(B.lsb(q, B.half(X)), B.lsb(m, z)), hj(q, B.half(X)), hj(1n+q, X), hj.half(q, X))))
+
+def prd(+z: Nat) -> Nat:
+  match z:
+    case 0n:
+      0n
+    case 1n+(+k):
+      k
+
+def hdb(+l: List<&2, Bool>) -> Bool:
+  match l:
+    case Nil{}:
+      False{}
+    case Con{+h, +t}:
+      h
+
+def tlb(+l: List<&2, Bool>) -> List<&2, Bool>:
+  match l:
+    case Nil{}:
+      []
+    case Con{+h, +t}:
+      t
+
+# equal-length fronts of equal lists: the backs are equal
+def ai2(+xs: List<&2, Bool>, +ys: List<&2, Bool>, +as: List<&2, Bool>, +bs: List<&2, Bool>, +hl: {S.blen(xs) == S.blen(ys) : Nat}, +e: {S.app(xs, as) == S.app(ys, bs) : List<&2, Bool>}) -> {as == bs : List<&2, Bool>}:
+  match xs ys:
+    case Nil{} Nil{}:
+      e
+    case Nil{} Con{+y, +yt}:
+      Arr.C1.Bool.clash.tf({as == bs : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+S.blen(yt), hl))
+    case Con{+x, +xt} Nil{}:
+      Arr.C1.Bool.clash.ft({as == bs : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 1n+S.blen(xt), 0n, hl))
+    case Con{+x, +xt} Con{+y, +yt}:
+      ai2(xt, yt, as, bs, Equal.cong(Nat, Nat, z => prd(z), 1n+S.blen(xt), 1n+S.blen(yt), hl), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => tlb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e))
+
+def blen.lsb(p: Nat, +X: Nat) -> {S.blen(B.lsb(p, X)) == p : Nat}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Equal.cong(Nat, Nat, z => 1n+z, S.blen(B.lsb(q, B.half(X))), q, blen.lsb(q, B.half(X)))
+
+def bl.pick(b: Bool, +xs: List<&2, Bool>, +ys: List<&2, Bool>, +n: Nat, +hx: {S.blen(xs) == n : Nat}, +hy: {S.blen(ys) == n : Nat}) -> {S.blen(Bool.pick(List<&2, Bool>, b, xs, ys)) == n : Nat}:
+  match b:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def blen.msb(p: Nat, +c: Nat) -> {S.blen(S.msb(p, c)) == p : Nat}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      bl.pick(Nat.is_lt(c, S.p2(q)), Con{False{}, S.msb(q, c)}, Con{True{}, S.msb(q, Nat.sub(c, S.p2(q)))}, 1n+q,
+        Equal.cong(Nat, Nat, z => 1n+z, S.blen(S.msb(q, c)), q, blen.msb(q, c)),
+        Equal.cong(Nat, Nat, z => 1n+z, S.blen(S.msb(q, Nat.sub(c, S.p2(q)))), q, blen.msb(q, Nat.sub(c, S.p2(q)))))
+
+def lt1.z(+c: Nat, +h: {Nat.is_lt(c, 1n) == True{} : Bool}) -> {0n == c : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n+(+y):
+      Arr.C1.Bool.clash.ft({0n == 1n+y : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(y, 0n), True{}, Equal.sym(Bool, Nat.is_lt(y, 0n), False{}, Arr.V.Lt.no0(y)), h))
+
+# the first n bits of x, when they are c's code bits, read c
+def RVL(n: Nat, +k: Nat, +X: Nat, +c: Nat, +rest: List<&2, Bool>, +hc: {Nat.is_lt(c, S.p2(n)) == True{} : Bool}, +h: {B.lsb(Nat.add(n, k), X) == S.app(S.msb(n, c), rest) : List<&2, Bool>}) -> {rv(n, X) == c : Nat}:
+  match n:
+    case 0n:
+      lt1.z(c, hc)
+    case 1n+(+p):
+      +hc2 = B.half.lt(c, S.p2(p), hc)
+      +ms = B.msb.snoc(p, c, hc, Nat.is_lt(c, S.p2(p)), {==})
+      +e1 = Equal.trans(List<&2, Bool>, B.lsb(Nat.add(p, 1n+k), X), B.lsb(Nat.add(1n+p, k), X), S.app(S.msb(p, B.half(c)), Con{B.odd(c), rest}),
+        Equal.cong(Nat, List<&2, Bool>, z => B.lsb(z, X), Nat.add(p, 1n+k), 1n+Nat.add(p, k), Arr.C4.Nat.add_succ(p, k)),
+        Equal.trans(List<&2, Bool>, B.lsb(Nat.add(1n+p, k), X), S.app(S.msb(1n+p, c), rest), S.app(S.msb(p, B.half(c)), Con{B.odd(c), rest}), h,
+          Equal.trans(List<&2, Bool>, S.app(S.msb(1n+p, c), rest), S.app(S.app(S.msb(p, B.half(c)), [B.odd(c)]), rest), S.app(S.msb(p, B.half(c)), Con{B.odd(c), rest}),
+            Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(z, rest), S.msb(1n+p, c), S.app(S.msb(p, B.half(c)), [B.odd(c)]), ms),
+            Equal.sym(List<&2, Bool>, S.app(S.msb(p, B.half(c)), Con{B.odd(c), rest}), S.app(S.app(S.msb(p, B.half(c)), [B.odd(c)]), rest), B.app.snoc(S.msb(p, B.half(c)), B.odd(c), rest)))))
+      +e2 = Equal.trans(List<&2, Bool>, S.app(B.lsb(p, X), B.lsb(1n+k, hj(p, X))), B.lsb(Nat.add(p, 1n+k), X), S.app(S.msb(p, B.half(c)), Con{B.odd(c), rest}), Equal.sym(List<&2, Bool>, B.lsb(Nat.add(p, 1n+k), X), S.app(B.lsb(p, X), B.lsb(1n+k, hj(p, X))), lsb.split(p, 1n+k, X)), e1)
+      +hl = Equal.trans(Nat, S.blen(B.lsb(p, X)), p, S.blen(S.msb(p, B.half(c))), blen.lsb(p, X), Equal.sym(Nat, S.blen(S.msb(p, B.half(c))), p, blen.msb(p, B.half(c))))
+      +tl = ai2(B.lsb(p, X), S.msb(p, B.half(c)), B.lsb(1n+k, hj(p, X)), Con{B.odd(c), rest}, hl, e2)
+      +eb = Equal.cong(List<&2, Bool>, Bool, z => hdb(z), B.lsb(1n+k, hj(p, X)), Con{B.odd(c), rest}, tl)
+      +ih = RVL(p, 1n+k, X, B.half(c), Con{B.odd(c), rest}, hc2, e1)
+      Equal.trans(Nat, B.bup(B.odd(hj(p, X)), rv(p, X)), B.bup(B.odd(c), B.half(c)), c,
+        Equal.trans(Nat, B.bup(B.odd(hj(p, X)), rv(p, X)), B.bup(B.odd(c), rv(p, X)), B.bup(B.odd(c), B.half(c)), Equal.cong(Bool, Nat, z => B.bup(z, rv(p, X)), B.odd(hj(p, X)), B.odd(c), eb), Equal.cong(Nat, Nat, z => B.bup(B.odd(c), z), rv(p, X), B.half(c), ih)),
+        bup.half(c))
