@@ -110,3 +110,186 @@ def hgh.ne(+v: U32) -> {Nat.is_eq(U32.to_nat(((v * 506832829 : U32) >> 16n : U32
   +P = Arr.AR.P2(16n)
   +a = lt.addr(U32.to_nat(((v * 506832829 : U32) >> 16n : U32)), P, X, hh.lt(v))
   lt.ne(U32.to_nat(((v * 506832829 : U32) >> 16n : U32)), U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)), Equal.trans(Bool, Nat.is_lt(U32.to_nat(((v * 506832829 : U32) >> 16n : U32)), U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32))), Nat.is_lt(U32.to_nat(((v * 506832829 : U32) >> 16n : U32)), Nat.add(P, X)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(((v * 506832829 : U32) >> 16n : U32)), z), U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)), Nat.add(P, X), hg.val(v)), a))
+
+# ins_at on trees
+# ---------------
+
+# the tables (hd depth 17, prev depth 15) and the two old entries
+type MI is Data:
+  MI{th: Arr.D.BT, tp: Arr.D.BT, c4: U32, c3: U32}
+
+def ixr(+t: Arr.D.BT, r: MI) -> D.Ix:
+  match r:
+    case MI{th, tp, c4, c3}:
+      D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, c4, c3}
+
+# inserting j: both slots of the word at j take j + 1, prev's slot of j takes
+# the 4-byte chain's old head
+def mix(+d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32) -> MI:
+  +v = L.V4(d, t, U32.to_nat(j))
+  +H = U32.to_nat(((v * 506832829 : U32) >> 16n : U32))
+  +G = U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32))
+  MI{Arr.AR.A.put(17n, Arr.AR.A.put(17n, th, G, (j + 1 : U32)), H, (j + 1 : U32)), Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H)), Arr.AR.A.at(17n, th, H), Arr.AR.A.at(17n, th, G)}
+
+def T1(+th1: Arr.D.BT, +h1: {Arr.AR.perf(17n, th1) == True{} : Bool}, +j: U32, +h: U32, +hH: {Nat.is_lt(U32.to_nat(h), Arr.AR.P2(17n)) == True{} : Bool}) -> {Array.set(U32, Arr.AR.toArr(th1), h, (j + 1 : U32)) == Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))) : Array<U32>}:
+  Arr.AR.set.ok(17n, Arr.AR.toArr(th1), th1, {==}, h1, {==}, h, (j + 1 : U32), hH)
+
+def T2(+tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +c: U32) -> {Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c) == Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c)) : Array<U32>}:
+  Arr.AR.set.ok(15n, Arr.AR.toArr(tp), tp, {==}, htp, {==}, (j .&. 32767 : U32), c, C.ixb.g(j, 32767, 15n, {==}, {==}))
+
+def T3(+t: Arr.D.BT, +th1: Arr.D.BT, +tp: Arr.D.BT, +j: U32, +h: U32, +c: U32, +c3: U32) -> {D.ix_put4((Arr.AR.toArr(th1), c), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3) == D.Ix{D.In{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(th1), h, (j + 1 : U32)), Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c)}, c, c3} : D.Ix}:
+  {==}
+
+def P4(+t: Arr.D.BT, +th1: Arr.D.BT, +h1: {Arr.AR.perf(17n, th1) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +h: U32, +c: U32, +c3: U32, +hH: {Nat.is_lt(U32.to_nat(h), Arr.AR.P2(17n)) == True{} : Bool}) -> {D.ix_put4((Arr.AR.toArr(th1), c), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3) == D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c))}, c, c3} : D.Ix}:
+  Equal.trans(D.Ix, D.ix_put4((Arr.AR.toArr(th1), c), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.Ix{D.In{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(th1), h, (j + 1 : U32)), Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c)}, c, c3}, D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c))}, c, c3},
+    T3(t, th1, tp, j, h, c, c3),
+    Equal.trans(D.Ix, D.Ix{D.In{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(th1), h, (j + 1 : U32)), Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c)}, c, c3}, D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c)}, c, c3}, D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c))}, c, c3},
+      Equal.cong(Array<U32>, D.Ix, z => D.Ix{D.In{Arr.AR.toArr(t), z, Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c)}, c, c3}, Array.set(U32, Arr.AR.toArr(th1), h, (j + 1 : U32)), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), T1(th1, h1, j, h, hH)),
+      Equal.cong(Array<U32>, D.Ix, z => D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), z}, c, c3}, Array.set(U32, Arr.AR.toArr(tp), (j .&. 32767 : U32), c), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c)), T2(tp, htp, j, c))))
+
+def P3(+t: Arr.D.BT, +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +h: U32, +g: U32, +c3: U32,
+    +hH: {Nat.is_lt(U32.to_nat(h), Arr.AR.P2(17n)) == True{} : Bool}, +hG: {Nat.is_lt(U32.to_nat(g), Arr.AR.P2(17n)) == True{} : Bool}, +ne: {Nat.is_eq(U32.to_nat(h), U32.to_nat(g)) == False{} : Bool})
+    -> {D.ix_put3((Arr.AR.toArr(th), c3), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, g) == D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, Arr.AR.A.put(17n, th, U32.to_nat(g), (j + 1 : U32)), U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, U32.to_nat(h))))}, Arr.AR.A.at(17n, th, U32.to_nat(h)), c3} : D.Ix}:
+  +th1 = Arr.AR.A.put(17n, th, U32.to_nat(g), (j + 1 : U32))
+  +hp1 = Arr.AR.perf.put(17n, th, U32.to_nat(g), (j + 1 : U32), hth)
+  +c4 = Arr.AR.A.at(17n, th, U32.to_nat(h))
+  +S1 = Arr.AR.set.ok(17n, Arr.AR.toArr(th), th, {==}, hth, {==}, g, (j + 1 : U32), hG)
+  +S2 = Arr.AR.get.ok(17n, Arr.AR.toArr(th1), th1, {==}, hp1, {==}, h, hH)
+  +S3 = Arr.AR.at.put.other(17n, th, U32.to_nat(g), U32.to_nat(h), (j + 1 : U32), hth, hG, hH, ne)
+  Equal.trans(D.Ix, D.ix_put4(Array.get(U32, Array.set(U32, Arr.AR.toArr(th), g, (j + 1 : U32)), h), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.ix_put4(Array.get(U32, Arr.AR.toArr(th1), h), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c4))}, c4, c3},
+    Equal.cong(Array<U32>, D.Ix, z => D.ix_put4(Array.get(U32, z, h), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), Array.set(U32, Arr.AR.toArr(th), g, (j + 1 : U32)), Arr.AR.toArr(th1), S1),
+    Equal.trans(D.Ix, D.ix_put4(Array.get(U32, Arr.AR.toArr(th1), h), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.ix_put4((Arr.AR.toArr(th1), Arr.AR.A.at(17n, th1, U32.to_nat(h))), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c4))}, c4, c3},
+      Equal.cong(Array<U32> & U32, D.Ix, r => D.ix_put4(r, Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), Array.get(U32, Arr.AR.toArr(th1), h), (Arr.AR.toArr(th1), Arr.AR.A.at(17n, th1, U32.to_nat(h))), S2),
+      Equal.trans(D.Ix, D.ix_put4((Arr.AR.toArr(th1), Arr.AR.A.at(17n, th1, U32.to_nat(h))), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.ix_put4((Arr.AR.toArr(th1), c4), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), D.Ix{D.In{Arr.AR.toArr(t), Arr.AR.toArr(Arr.AR.A.put(17n, th1, U32.to_nat(h), (j + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), c4))}, c4, c3},
+        Equal.cong(U32, D.Ix, z => D.ix_put4((Arr.AR.toArr(th1), z), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, c3), Arr.AR.A.at(17n, th1, U32.to_nat(h)), c4, S3),
+        P4(t, th1, hp1, tp, htp, j, h, c4, c3, hH))))
+
+def W(+d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32) -> {D.ix_win((Arr.AR.toArr(t), L.V4(d, t, U32.to_nat(j))), Arr.AR.toArr(th), Arr.AR.toArr(tp), j) == ixr(t, mix(d, t, th, tp, j)) : D.Ix}:
+  +v = L.V4(d, t, U32.to_nat(j))
+  +h = ((v * 506832829 : U32) >> 16n : U32)
+  +g = (65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)
+  Equal.trans(D.Ix, D.ix_put3(Array.get(U32, Arr.AR.toArr(th), g), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, g), D.ix_put3((Arr.AR.toArr(th), Arr.AR.A.at(17n, th, U32.to_nat(g))), Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, g), ixr(t, mix(d, t, th, tp, j)),
+    Equal.cong(Array<U32> & U32, D.Ix, r => D.ix_put3(r, Arr.AR.toArr(t), Arr.AR.toArr(tp), j, h, g), Array.get(U32, Arr.AR.toArr(th), g), (Arr.AR.toArr(th), Arr.AR.A.at(17n, th, U32.to_nat(g))), Arr.AR.get.ok(17n, Arr.AR.toArr(th), th, {==}, hth, {==}, g, hg.lt17(v))),
+    P3(t, th, hth, tp, htp, j, h, g, Arr.AR.A.at(17n, th, U32.to_nat(g)), hh.lt17(v), hg.lt17(v), hgh.ne(v)))
+
+# inserting j (its word read in bounds) follows mix
+def IX(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +hw: {C.wb(d, j) == True{} : Bool}) -> {D.ix_go(Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), j, True{}) == ixr(t, mix(d, t, th, tp, j)) : D.Ix}:
+  Equal.trans(D.Ix, D.ix_win(Words.le32_at(Arr.AR.toArr(t), j), Arr.AR.toArr(th), Arr.AR.toArr(tp), j), D.ix_win((Arr.AR.toArr(t), L.V4(d, t, U32.to_nat(j))), Arr.AR.toArr(th), Arr.AR.toArr(tp), j), ixr(t, mix(d, t, th, tp, j)),
+    Equal.cong(Array<U32> & U32, D.Ix, r => D.ix_win(r, Arr.AR.toArr(th), Arr.AR.toArr(tp), j), Words.le32_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), L.V4(d, t, U32.to_nat(j))), L.le32.ok(d, t, h, hd, j, hw)),
+    W(d, t, th, hth, tp, htp, j))
+
+def mins(+d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32, ok: Bool) -> MI:
+  match ok:
+    case True{}:
+      mix(d, t, th, tp, j)
+    case False{}:
+      MI{th, tp, 0, 0}
+
+# the read ins_at makes, when it makes one
+def bin(+d: Nat, +j: U32, ok: Bool) -> Bool:
+  match ok:
+    case True{}:
+      C.wb(d, j)
+    case False{}:
+      True{}
+
+def IAg(ok: Bool, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +hb: {bin(d, j, ok) == True{} : Bool}) -> {D.ix_go(Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), j, ok) == ixr(t, mins(d, t, th, tp, j, ok)) : D.Ix}:
+  match ok:
+    case True{}:
+      IX(d, t, h, hd, th, hth, tp, htp, j, hb)
+    case False{}:
+      {==}
+
+# ins_at follows mins
+def IA(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}, +j: U32, +n: U32, +hb: {bin(d, j, U32.is_lt((j + 3 : U32), n)) == True{} : Bool}) -> {D.ins_at(Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), j, n) == ixr(t, mins(d, t, th, tp, j, U32.is_lt((j + 3 : U32), n))) : D.Ix}:
+  IAg(U32.is_lt((j + 3 : U32), n), d, t, h, hd, th, hth, tp, htp, j, hb)
+
+# Entries stay at most the position
+# ---------------------------------
+
+def tle.pick(c: Bool, +I: Nat, +x: Arr.D.BT, +y: Arr.D.BT, +hx: {C.tle(I, x) == True{} : Bool}, +hy: {C.tle(I, y) == True{} : Bool}) -> {C.tle(I, Bool.pick(Arr.D.BT, c, x, y)) == True{} : Bool}:
+  match c:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def tle.put(d: Nat, +I: Nat, t: Arr.D.BT, +k: Nat, +v: U32, +h: {C.tle(I, t) == True{} : Bool}, +hv: {Nat.is_lt(U32.to_nat(v), 1n+I) == True{} : Bool}) -> {C.tle(I, Arr.AR.A.put(d, t, k, v)) == True{} : Bool}:
+  match d t:
+    case 0n Arr.BTL{x}:
+      hv
+    case 1n+(+e) Arr.BTN{+l, +r}:
+      +hl = Arr.BP.and.l(C.tle(I, l), C.tle(I, r), h)
+      +hr = Arr.BP.and.r(C.tle(I, l), C.tle(I, r), h)
+      tle.pick(Nat.is_lt(k, Arr.AR.P2(e)), I, Arr.BTN{Arr.AR.A.put(e, l, k, v), r}, Arr.BTN{l, Arr.AR.A.put(e, r, Nat.sub(k, Arr.AR.P2(e)), v)},
+        Arr.BP.and.mk(C.tle(I, Arr.AR.A.put(e, l, k, v)), C.tle(I, r), tle.put(e, I, l, k, v, hl, hv), hr),
+        Arr.BP.and.mk(C.tle(I, l), C.tle(I, Arr.AR.A.put(e, r, Nat.sub(k, Arr.AR.P2(e)), v)), hl, tle.put(e, I, r, Nat.sub(k, Arr.AR.P2(e)), v, hr, hv)))
+    case 0n Arr.BTN{l, r}:
+      h
+    case 1n+e Arr.BTL{x}:
+      h
+
+def tle.mono(+I: Nat, +K: Nat, t: Arr.D.BT, +h: {C.tle(I, t) == True{} : Bool}, +hk: {Nat.is_lt(I, 1n+K) == True{} : Bool}) -> {C.tle(K, t) == True{} : Bool}:
+  match t:
+    case Arr.BTL{+x}:
+      L.le.lt(U32.to_nat(x), I, 1n+K, h, hk)
+    case Arr.BTN{+l, +r}:
+      Arr.BP.and.mk(C.tle(K, l), C.tle(K, r), tle.mono(I, K, l, Arr.BP.and.l(C.tle(I, l), C.tle(I, r), h), hk), tle.mono(I, K, r, Arr.BP.and.r(C.tle(I, l), C.tle(I, r), h), hk))
+
+# after inserting j at position I: entries at most K (I <= K, j + 1 <= K), and
+# the old heads it returns at most I
+def mok(+I: Nat, +K: Nat, r: MI) -> Bool:
+  match r:
+    case MI{th, tp, c4, c3}:
+      Bool.and(C.tle(K, th), Bool.and(C.tle(K, tp), Bool.and(Nat.is_lt(U32.to_nat(c4), 1n+I), Nat.is_lt(U32.to_nat(c3), 1n+I))))
+
+def INS(ok: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32, +I: Nat, +K: Nat, +ht: {C.tle(I, th) == True{} : Bool}, +hp: {C.tle(I, tp) == True{} : Bool}, +hk: {Nat.is_lt(I, 1n+K) == True{} : Bool}, +hj: {Nat.is_lt(U32.to_nat((j + 1 : U32)), 1n+K) == True{} : Bool}) -> {mok(I, K, mins(d, t, th, tp, j, ok)) == True{} : Bool}:
+  match ok:
+    case False{}:
+      Arr.BP.and.mk(C.tle(K, th), Bool.and(C.tle(K, tp), Bool.and(Nat.is_lt(U32.to_nat(0), 1n+I), Nat.is_lt(U32.to_nat(0), 1n+I))), tle.mono(I, K, th, ht, hk),
+        Arr.BP.and.mk(C.tle(K, tp), Bool.and(Nat.is_lt(U32.to_nat(0), 1n+I), Nat.is_lt(U32.to_nat(0), 1n+I)), tle.mono(I, K, tp, hp, hk), {==}))
+    case True{}:
+      +v = L.V4(d, t, U32.to_nat(j))
+      +H = U32.to_nat(((v * 506832829 : U32) >> 16n : U32))
+      +G = U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32))
+      +thK = tle.mono(I, K, th, ht, hk)
+      +c4 = C.at.le(17n, I, th, H, ht)
+      +c3 = C.at.le(17n, I, th, G, ht)
+      Arr.BP.and.mk(C.tle(K, Arr.AR.A.put(17n, Arr.AR.A.put(17n, th, G, (j + 1 : U32)), H, (j + 1 : U32))), Bool.and(C.tle(K, Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H))), Bool.and(Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, H)), 1n+I), Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, G)), 1n+I))),
+        tle.put(17n, K, Arr.AR.A.put(17n, th, G, (j + 1 : U32)), H, (j + 1 : U32), tle.put(17n, K, th, G, (j + 1 : U32), thK, hj), hj),
+        Arr.BP.and.mk(C.tle(K, Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H))), Bool.and(Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, H)), 1n+I), Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, G)), 1n+I)),
+          tle.put(15n, K, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H), tle.mono(I, K, tp, hp, hk), L.le.lt(U32.to_nat(Arr.AR.A.at(17n, th, H)), I, 1n+K, c4, hk)),
+          Arr.BP.and.mk(Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, H)), 1n+I), Nat.is_lt(U32.to_nat(Arr.AR.A.at(17n, th, G)), 1n+I), c4, c3)))
+
+def mtp(r: MI) -> Arr.D.BT:
+  match r:
+    case MI{th, tp, c4, c3}:
+      tp
+
+def mth(r: MI) -> Arr.D.BT:
+  match r:
+    case MI{th, tp, c4, c3}:
+      th
+
+# prev after inserting j holds only old heads: still at most I
+def INSp(ok: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32, +I: Nat, +ht: {C.tle(I, th) == True{} : Bool}, +hp: {C.tle(I, tp) == True{} : Bool}) -> {C.tle(I, mtp(mins(d, t, th, tp, j, ok))) == True{} : Bool}:
+  match ok:
+    case False{}:
+      hp
+    case True{}:
+      +v = L.V4(d, t, U32.to_nat(j))
+      +H = U32.to_nat(((v * 506832829 : U32) >> 16n : U32))
+      tle.put(15n, I, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H), hp, C.at.le(17n, I, th, H, ht))
+
+# the tables stay perfect
+def INSf(ok: Bool, +d: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +j: U32, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool}) -> {Bool.and(Arr.AR.perf(17n, mth(mins(d, t, th, tp, j, ok))), Arr.AR.perf(15n, mtp(mins(d, t, th, tp, j, ok)))) == True{} : Bool}:
+  match ok:
+    case False{}:
+      Arr.BP.and.mk(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), hth, htp)
+    case True{}:
+      +v = L.V4(d, t, U32.to_nat(j))
+      +H = U32.to_nat(((v * 506832829 : U32) >> 16n : U32))
+      +G = U32.to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32))
+      Arr.BP.and.mk(Arr.AR.perf(17n, Arr.AR.A.put(17n, Arr.AR.A.put(17n, th, G, (j + 1 : U32)), H, (j + 1 : U32))), Arr.AR.perf(15n, Arr.AR.A.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H))),
+        Arr.AR.perf.put(17n, Arr.AR.A.put(17n, th, G, (j + 1 : U32)), H, (j + 1 : U32), Arr.AR.perf.put(17n, th, G, (j + 1 : U32), hth)),
+        Arr.AR.perf.put(15n, tp, U32.to_nat((j .&. 32767 : U32)), Arr.AR.A.at(17n, th, H), htp))
