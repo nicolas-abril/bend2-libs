@@ -1351,3 +1351,27 @@ def APL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
         Equal.trans(D.Sp, D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), (off + i : U32), x)}, (i + 1 : U32), off), D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, Con{x, ws}))}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+I)))},
           Equal.cong(Array<U32>, D.Sp, a => D.ap_loop(p, D.Sp{Arr.AR.toArr(t), a}, (i + 1 : U32), off), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), (off + i : U32), x), Arr.AR.toArr(Tr(d2, Con{x, ws})), st),
           Equal.trans(D.Sp, D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, Con{x, ws}))}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, U32.to_nat((i + 1 : U32)))))}, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+I)))}, ih, ek)))
+
+# df_2 / df_3: the lengths array `all` holds the HL literal lengths, then
+# the HD distance lengths
+def ALL1(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hl: U32, +hb1: {Nat.is_lt(U32.to_nat(hl), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hb2: {Nat.is_lt(U32.to_nat(hl), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {D.ap_loop(U32.to_nat(hl), D.Sp{Arr.AR.toArr(t), Array.new(U32, 9n, 0)}, 0, 0) == D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(9n, spf(U32.to_nat(hl), d, t, [], 0n)))} : D.Sp}:
+  +HL = U32.to_nat(hl)
+  Equal.trans(D.Sp, D.ap_loop(HL, D.Sp{Arr.AR.toArr(t), Array.new(U32, 9n, 0)}, 0, 0), D.ap_loop(HL, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(9n, []))}, 0, 0), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(9n, spf(HL, d, t, [], 0n)))},
+    Equal.cong(Array<U32>, D.Sp, a => D.ap_loop(HL, D.Sp{Arr.AR.toArr(t), a}, 0, 0), Array.new(U32, 9n, 0), Arr.AR.toArr(Pk.Zt(9n)), Pk.Zt.new(9n)),
+    APL(HL, d, hd, t, h, 9n, {==}, [], 0, 0, {==}, hb1, hb2))
+
+def ALL2(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +W: List<&2, U32>, +hl: U32, +hdist: U32, +hk: {U32.to_nat(hl) == Pk.lenn(W) : Nat}, +hb1: {Nat.is_lt(U32.to_nat(hdist), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hb2: {Nat.is_lt(Nat.add(Pk.lenn(W), U32.to_nat(hdist)), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {D.ap_loop(U32.to_nat(hdist), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(9n, W))}, 0, hl) == D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(9n, spf(U32.to_nat(hdist), d, t, W, 0n)))} : D.Sp}:
+  +hk2 = Equal.trans(Nat, Nat.add(U32.to_nat(hl), U32.to_nat(0)), Nat.add(U32.to_nat(hl), 0n), Pk.lenn(W), {==}, Equal.trans(Nat, Nat.add(U32.to_nat(hl), 0n), U32.to_nat(hl), Pk.lenn(W), add0(U32.to_nat(hl)), hk))
+  APL(U32.to_nat(hdist), d, hd, t, h, 9n, {==}, W, 0, hl, hk2, hb1, hb2)
+
+def ALLSEG(+d1: Nat, +t1: Arr.D.BT, +d2: Nat, +t2: Arr.D.BT, +HL: Nat, +HD: Nat, +hb: {Nat.is_lt(Nat.add(HL, HD), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {seg(9n, Tr(9n, spf(HD, d2, t2, spf(HL, d1, t1, [], 0n), 0n)), 0n, Nat.add(HL, HD)) == napp(seg(d1, t1, 0n, HL), seg(d2, t2, 0n, HD)) : List<&2, U32>}:
+  +W1 = spf(HL, d1, t1, [], 0n)
+  +W2 = spf(HD, d2, t2, W1, 0n)
+  +e1 = Equal.trans(Nat, Pk.lenn(W1), Nat.add(HL, 0n), HL, lenn.spf(HL, d1, t1, [], 0n), add0(HL))
+  +e2 = Equal.trans(Nat, Pk.lenn(W2), Nat.add(HD, Pk.lenn(W1)), Nat.add(HL, HD), lenn.spf(HD, d2, t2, W1, 0n),
+    Equal.trans(Nat, Nat.add(HD, Pk.lenn(W1)), Nat.add(HD, HL), Nat.add(HL, HD), Equal.cong(Nat, Nat, z => Nat.add(HD, z), Pk.lenn(W1), HL, e1), Arr.C4.Nat.add_comm(HD, HL)))
+  +hbl = Equal.trans(Bool, Nat.is_lt(Pk.lenn(W2), 1n+Arr.AR.P2(9n)), Nat.is_lt(Nat.add(HL, HD), 1n+Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(9n)), Pk.lenn(W2), Nat.add(HL, HD), e2), hb)
+  Equal.trans(List<&2, U32>, seg(9n, Tr(9n, W2), 0n, Nat.add(HL, HD)), seg(9n, Tr(9n, W2), 0n, Pk.lenn(W2)), napp(seg(d1, t1, 0n, HL), seg(d2, t2, 0n, HD)), Equal.cong(Nat, List<&2, U32>, z => seg(9n, Tr(9n, W2), 0n, z), Nat.add(HL, HD), Pk.lenn(W2), Equal.sym(Nat, Pk.lenn(W2), Nat.add(HL, HD), e2)),
+    Equal.trans(List<&2, U32>, seg(9n, Tr(9n, W2), 0n, Pk.lenn(W2)), rrev(W2, []), napp(seg(d1, t1, 0n, HL), seg(d2, t2, 0n, HD)), TRD(9n, W2, hbl),
+      Equal.trans(List<&2, U32>, rrev(W2, []), napp(rrev(W1, []), seg(d2, t2, 0n, HD)), napp(seg(d1, t1, 0n, HL), seg(d2, t2, 0n, HD)), rrev.spf(HD, d2, t2, W1, 0n),
+        Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, seg(d2, t2, 0n, HD)), rrev(W1, []), seg(d1, t1, 0n, HL), rrev.spf(HL, d1, t1, [], 0n)))))

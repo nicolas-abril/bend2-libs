@@ -184,3 +184,42 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   `pack.law`: small(xs) implies `sink_onto(pack(xs), []) == bytes(xs)`.
   `small` now counts against pow2(24n) (at most 2^24 bytes), and the law's
   `ok` is no longer erased so proofs can use it.
+- 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
+  the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
+  RFC 1951's run-length rule written with inflate's own tests (s < 16 a
+  length; 16: rep(to_nat(3 + e), p); 17: 3 + e zeros; 18: 11 + e zeros; p
+  the previous length), over `List<&2, D.Tok>` to `List<&2, U32>`. Lists of
+  lengths: `napp`, `rep(n, v)`, `seg(d, t, k, n)` (values k .. k + n - 1 of
+  a lengths tree), `rrev(rs, acc)`, `alll(xs)` (all below 16).
+  Encoder (exported):
+  - `ENC(d, hd, t, h: perf(d, t), fc, total, hts: to_nat(total) < P2(d),
+    hpos: U32.is_lt(0, total) == True, ha: alll(seg(d, t, 0n, to_nat(total)))
+    == True) : rld(D.trev(retoks(D.re_loop(to_nat(total), D.Re{toArr(t), [],
+    fc, 0, True}, total)), []), 0) == seg(d, t, 0n, to_nat(total))` — the
+    run-length tokens df_5 collects (df_7 sends trev(ctoks, [])) decode to
+    the lengths in `all`.
+  - `ALL1`, `ALL2`: df_2's and df_3's ap_loops build `all` as
+    `toArr(Tr(9n, spf(HD, d2, tdl, spf(HL, d1, tll, [], 0n), 0n)))`;
+    `ALLSEG`: its first HL + HD values are `napp(seg(d1, tll, 0n, HL),
+    seg(d2, tdl, 0n, HD))`.
+  - Pieces: zf/ZL/ZC (zrun), lf/LL/LC (lrun), runf/RL/RC (run_go), rnm/RNL
+    and RN1-RN3 (rn_loop: the counted run is all one length, >= 1 long,
+    inside), ef/REL/EC (re_loop), ueq (U32.is_eq true gives equality).
+  Decoder (exported; the reader/huffman layers drive the loop):
+  - Lengths array model `Tr(d, rs)` (rs written at 0 .., last first, zeros
+    after); `TRD: seg(d, Tr(d, rs), 0n, lenn(rs)) == rrev(rs, [])`.
+  - One rl_run step per symbol kind, given what br_bits returns:
+    `DL` (v < 16: Dy{br, toArr(Tr(d, Con{v, rs})), i + 1, n, v}),
+    `D16` (hr: br_bits(2n, br) == (br2, e): Dy{br2, toArr(Tr(d, fill(to_nat(3
+    + e), prev, rs))), i + (3 + e), n, prev}), `D17` (3 bits, zeros, prev 0),
+    `D18` (7 bits, 11 + e zeros, prev 0); hypotheses to_nat(i) == lenn(rs)
+    and the bound. The loop invariant `rrev(rs, rld(rest, prev)) == all
+    lengths` steps by `IL`, `I16`, `I17`, `I18` (case hypotheses on v's
+    U32 tests, as rl_sym computes them).
+  - `SPLIT`: split_lens(ndist, toArr(t), Array.new(U32, 5n, 0), nlit) ==
+    (toArr(t), toArr(Tr(5n, spf(ND, d, t, [], NL)))); `DIST`: that array's
+    first ND values are seg(d, t, NL, ND). The literal lengths stay `t`.
+  Still to do: HLIT/HDIST (`used`) and HCLEN (`used_ord`, cl_order, hw_loop
+  vs cl_lens) coverage, the token side conditions for the writer (extra
+  values below 2^eb with eb 2/3/7), the fc counts, and the decoder's
+  rl_loop/cl_lens driver (needs the reader and huffman layers' stream model).
