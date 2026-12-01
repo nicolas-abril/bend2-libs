@@ -449,3 +449,65 @@ proof/stored.bend:
     def st.view(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +E: Nat, +P: Nat, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}) -> {Rd.VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), S.app(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C))), S.app(S.bitsn(16n, Rd.mbuf(o2(rs, pos, buf, cnt, P, C))), S.bbits(seg2(rs, E, Rd.mP(o2(rs, pos, buf, cnt, P, C))))))) : List<&2, Bool>}
     def st.len(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> {U32.to_nat(slen(rs, pos, buf, cnt, P, C)) == S.val(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C)))) : Nat}
     def st.end(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +p: U32, +P: Nat, +hP: {U32.to_nat(p) == P : Nat}, +hb: {Nat.is_lt(Nat.add(L, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(posc(U32.to_nat(U32.and(len, 3)), posw(U32.to_nat(U32.shrn(len, 2n)), p))) == Nat.add(L, P) : Nat}
+- 2026-12-01: Chunks layer (proof/chunks.bend, proof/divmod.bend; branch
+  proof/chunks). Exported:
+  - `DM.div.ok(+a, +b, 0 < to_nat b, to_nat b < 1n+up(31n,1n)) -> DM.UD(a, b)`:
+    Sigma of {(a/b) b + a%b == a} and {a%b < b} on to_nat.
+  - Mirrors: `CkD{t: D.BT, start, n, d, last}`, `CqD`, `rk/rq/rl/rlk`; `runs(cks, cf, rest)`
+    = the ck_run streams; `cflat/lflat` flatten chunk trees.
+  - `parts.ok(l, count, cf, to_nat count == lenD l, 0 < lenD l, lenD l < up31)`:
+    `parts_list(par_tree(tree_head(pair_loop(32n, rl l, count, is_eq(count,1))), cf), []) == runs(lflat(rl l, []), cf, [])`.
+  - `CP` (cp_loop copies words into cpT), `CA0`/`CA` (word j+k of the copy is
+    source word i+k), `CB(n, ds, S, dd, i0, J, q4 J < n, n < 1+P2 dd)`:
+    `M.byte(dd, cpT(n, ds, S, dd, Zt dd, i0, 0n), J) == M.byte(ds, S, 4 i0 + J)`.
+  - `CC` (chunk_copy on a mirrored array), `blD` (Data mirror of batch_lv_loop
+    with the code's field expressions cs/cl/ce/cd/cb), `okD(m, k, dict, n, ds, Q)`
+    (every copy in bounds, Q = P2(17n) passed symbolically), `BL`, `blD.len`.
+  - `TOP(ds, S, perf, ds<32, n, level, is_eq(level,0)==False, Q, P2(17n)==Q,
+    okD(to_nat cnt, cnt-1, 0, n, ds, Q)==True, 0 < to_nat cnt, to_nat cnt < up31)`:
+    `parts_list(compress(toArr S, 0, n, level, True), []) == runs(lflat(rl(cks(ds, S, n)), []), cf_of(level), [])`
+    with cnt = pick(is_eq(n,0), 1, (n+253951)/253952).
+  - Count: `cnt.z` (n = 0: count 1), `cnt.pos(n, is_eq(n,0)==False, N < 1+P2(24n))`,
+    `cnt.lt(n, is_eq(n,0)==False)`.
+  - Fields: `ch.s`, `ch.left`, `ch.cond`, `ch.e.last`, `ch.e.mid` (start, rest,
+    end of chunk k as Nats given k C < N).
+  Remaining: discharge `okD` (per chunk: dictionary d = min(S, W), base, nw,
+  base>>2 = q4 B with B a multiple of 4, the two copy bounds, k C < N for k <
+  count); n = 0's `to_nat cnt < up31` (one.lt(30n)); the Data facts for the
+  composition (chunk bytes = input bytes from base via CB + link's Read;
+  tiling S_0 = 0, E_k = S_(k+1), E_last = N; last only on the last chunk).
+  Hazards: a let binding or Bool predicate (like okD) holding a closed big Nat
+  (P2(17n), to_nat(253952)) is evaluated eagerly: pass such bounds as
+  symbolic parameters with an equation (Q, P2(17n) == Q); `Bool.pick(Nat, c,
+  .., closed..)` too; every mismatch between a given and expected form near a
+  closed bound needs a converter generic in the bound (z.add, g0, g1, p2le, dup,
+  dbl.p2); `U32.to_nat(253952)` must be written literally, never behind a def.
+- 2026-12-01: Chunks layer, continued (proof/chunks2.bend, OK modulo unused
+  foreign effects). With S = k C (C = to_nat 253952), N = to_nat n,
+  hS: S < N, hN: N < 1+P2(24n), fields at dict 0 (C.cs/ce/cd/cb(0, ..)):
+  - copy bounds: `CHK(k, n, hS, hN, Q, P2(17n)==Q)` gives both okD
+    conjuncts for chunk k; `OKI(p, k, n, hN, Q, eQ, to_nat k == p, hS)`:
+    `C.okD(1n+p, k, 0, n, 23n, Q) == True`; `OKT(n, is_eq(n,0)==False, hN,
+    Q, eQ)`: `C.okD(to_nat cnt, cnt - 1, 0, n, 23n, Q) == True` (discharges
+    TOP's `ok`); `OK0(Q, eQ)` the same for n = 0 (literal), with `z.cnt`
+    (count 1), `z.pos`, `z.lt`.
+  - fields: `es` (to_nat cs == S), `eL`/`eM` (to_nat ce == N for the last
+    chunk, S + C before it), `eF1/2/3` (E <= S + C, E <= N, S <= E),
+    `dF1/dF2` (D <= S, D <= W), `kB` (to_nat cb == S - D), `kX` (e - base <=
+    W + C), `kW` (the copied word count <= P2(17n)), `B4` (r4(base) == 0).
+  - bytes: `CKB(k, n, hS, S0, J, q4 J < count)`: `M.byte(17n, chunk tree, J)
+    == M.byte(23n, S0, to_nat(cb) + J)` for the tree blD builds from S0.
+  - list: `cksL(ds, S, n)` (the chunks as CkD records in input order) and
+    `cks.L : lflat(rl(cks(ds, S, n)), []) == rlk(cksL(ds, S, n))`, so TOP
+    reads `parts_list(compress(..)) == runs(rlk(cksL(..)), cf_of(level), [])`.
+  Remaining: tiling as a list statement over cksL (S_0 = 0, E_k = S_(k+1),
+  E_last = N: the per-chunk eL/eM give E; the index k of each element of
+  cksL is cnt - 1 - (position from the end)); last == (k + 1 == cnt);
+  connecting S0 = packr(23n, rev xs) through link.bend's Read.
+  Hazards (new): a type that differs from the expected one anywhere gets
+  normalized whole, closed constants included, so every unfolding (a def
+  like C.cs, a pick, mul(1+q, c), r4(0n)) is its own small {==} lemma
+  chained by Equal.trans; lets of closed Nats (q4(to_nat 253952)) evaluate;
+  destructuring a Sigma whose parts hold closed constants normalizes them
+  (use separate lemmas); closed comparisons (is_lt, r4) by {==} are fine
+  up to ~2^24 (12-22 s), closed equalities of big Nats are not.
