@@ -17,6 +17,7 @@ import ./header.bend as H
 import ./hclen.bend as HC
 import ./hfc.bend as FC
 import ./encblock.bend as E
+import ./tables.bend as T
 import ../deflate.bend as D
 
 # Small facts
@@ -158,3 +159,36 @@ def TB.dst(+F: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hcd: {
 
 def TB.cl(+F: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {E.tbok(HF.OUT(F, 19, 7), HF.mt(HF.VALS(F, 19, 7)), P, cd) == True{} : Bool}:
   TBH(F, 19, 7, P, hP, {==}, {==}, 5n, {==}, {==}, {==}, cd, hcd)
+
+# Live symbols
+# ------------
+
+# entry j of rl(k, F, i) is F's entry i + j
+def rl.at(k: Nat, +F: Arr.D.BT, +i: U32, +j: Nat, +s: U32, +hs: {U32.to_nat(s) == Nat.add(U32.to_nat(i), j) : Nat}, +hj: {Nat.is_lt(j, k) == True{} : Bool}) -> {HF.nthU(HF.rl(k, F, i), j) == HF.gT(F, s) : U32}:
+  match k j:
+    case 0n j:
+      Arr.C1.Bool.clash.ft({HF.nthU(HF.rl(0n, F, i), j) == HF.gT(F, s) : U32}, Equal.trans(Bool, False{}, Nat.is_lt(j, 0n), True{}, Equal.sym(Bool, Nat.is_lt(j, 0n), False{}, Arr.V.Lt.no0(j)), hj))
+    case 1n+(+p) 0n:
+      +e = Wr.uinj(i, s, Equal.sym(Nat, U32.to_nat(s), U32.to_nat(i), Equal.trans(Nat, U32.to_nat(s), Nat.add(U32.to_nat(i), 0n), U32.to_nat(i), hs, Arr.C4.Nat.add_zero(U32.to_nat(i)))))
+      Equal.cong(U32, U32, z => HF.gT(F, z), i, s, e)
+    case 1n+(+p) 1n+(+q):
+      +X = U32.to_nat(i)
+      +hs1 = Equal.trans(Nat, U32.to_nat(s), Nat.add(X, 1n+q), 1n+Nat.add(X, q), hs, Arr.C4.Nat.add_succ(X, q))
+      +h1 = Equal.trans(Bool, Nat.is_lt(1n+X, 1n+U32.to_nat(s)), Nat.is_lt(1n+X, 2n+Nat.add(X, q)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+X, 1n+z), U32.to_nat(s), 1n+Nat.add(X, q), hs1), H.le.addr(X, q))
+      +hb = lt.ll(1n+X, U32.to_nat(s), Arr.C4.Nat.up(32n, 1n), h1, T.xb(s))
+      +ei = H.tn.inc(i, X, {==}, hb)
+      +hs2 = Equal.trans(Nat, U32.to_nat(s), 1n+Nat.add(X, q), Nat.add(U32.to_nat((i + 1 : U32)), q), hs1, Equal.cong(Nat, Nat, z => Nat.add(z, q), 1n+X, U32.to_nat((i + 1 : U32)), Equal.sym(Nat, U32.to_nat((i + 1 : U32)), 1n+X, ei)))
+      rl.at(p, F, (i + 1 : U32), q, s, hs2, hj)
+
+# a symbol with a nonzero count (as Array.get reads it) is live in
+# huff_lens' lengths
+def HL.live(+F: Arr.D.BT, +n: U32, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), U32.to_nat(n)) == True{} : Bool}, +hc: {U32.is_ne(HF.gT(F, s), 0) == True{} : Bool}) -> {E.live(HF.mt(HF.VALS(F, n, limit)), s) == True{} : Bool}:
+  +l = HF.mt(HF.VALS(F, n, limit))
+  +k = U32.to_nat(n)
+  +S0 = U32.to_nat(s)
+  +h1 = Equal.trans(Bool, Nat.is_lt(S0, S.lenl(l)), Nat.is_lt(S0, k), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S0, z), S.lenl(l), k, HF.HL.len(F, n, limit)), hs)
+  +er = rl.at(k, F, 0, S0, s, Equal.sym(Nat, Nat.add(0n, S0), S0, {==}), hs)
+  +hne = Equal.trans(Bool, U32.is_ne(HF.nthU(HF.rl(k, F, 0), S0), 0), U32.is_ne(HF.gT(F, s), 0), True{}, Equal.cong(U32, Bool, z => U32.is_ne(z, 0), HF.nthU(HF.rl(k, F, 0), S0), HF.gT(F, s), er), hc)
+  +h0 = HF.cov.at(HF.rl(k, F, 0), l, S0, HF.HL.covers(F, n, limit, hl1), hne)
+  +h2 = Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_eq(S.nth(l, S0), 0n), False{}, h0)
+  Arr.BP.and.mk(Nat.is_lt(S0, S.lenl(l)), Bool.not(Nat.is_eq(S.nth(l, S0), 0n)), h1, h2)
