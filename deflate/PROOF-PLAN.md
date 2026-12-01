@@ -807,3 +807,5 @@ proof/stored.bend:
   parameter order (`match x k` for params x, k); termination wants the
   shrinking argument first (aloop(ts, ..)); a name like `tb.9` or `lc.1`
   does not parse (use tb.h9, lc.c1).
+
+- 2026-12-02 (coordinator decision): in stream.bend's BD{nlit, ndist, ..., lit, dst, ...} the lists lit and dst are exactly the HLIT (nlit) and HDIST (ndist) lengths sent, which is what the decoder rebuilds (rl_loop, split_lens). The encoder side gets there from its full 286/30-entry tables by USEDZ (the rest are zero) and a lemma that hbits(l ++ zeros, s) == hbits(l, s) for s < lenl(l) (zeros past the end change no code).
