@@ -855,3 +855,39 @@ def PUT.wi.go(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt:
 # bw_put keeps the writer sound, for k <= 32 and v below 2^k
 def PUT.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hk32: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}, +hv: {allf(U.drop(U32.to_nat(k), U.ub(v))) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, aput(d0, AW{h, C, p, buf, cnt}, v, k, full(AW{h, C, p, buf, cnt}, k)), dm) == True{} : Bool}:
   PUT.wi.go(d0, h, C, p, buf, cnt, v, k, dm, hw, hk32, hv, hdm30, hB, U32.is_ge((cnt + k : U32), 32), {==})
+
+# Whole bytes and reserving
+# -------------------------
+
+def BYTE.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +B: Word(8n), +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_byte(real(d0, AW{h, C, p, buf, cnt}, more), Sk.bv(B)) == real(d0, AW{Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), buf, cnt}, more) : D.Bw}:
+  Equal.cong(Words.Sink, D.Bw, s => D.Bw{s, buf, cnt, more}, Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, Sk.bv(B)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))})), Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32)}, Sk.put_byte.ok(d0, h, C, p, dm, B, hi, hdm30, hB))
+
+def bv.bitsn(+B: Word(8n)) -> {S.bitsn(8n, Sk.bv(B)) == U.wbits(8n, B) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, S.bitsn(8n, Sk.bv(B)), U.take(8n, U.ub(Sk.bv(B))), U.wbits(8n, B), U.bitsn.take(8n, Sk.bv(B), {==}), bv.take(B))
+
+# with no bits waiting, a byte adds its 8 bits
+def BYTE.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +B: Word(8n), +hc0: {U32.to_nat(cnt) == 0n : Nat}) -> {aw.view(AW{Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), buf, cnt}) == S.app(view(h, buf, cnt), S.bitsn(8n, Sk.bv(B))) : List<&2, Bool>}:
+  +H2 = Sk.rmH(d0, h, C, (p + 1 : U32))
+  +L = S.app(S.app(hb(h), U.wbits(8n, B)), U.take(U32.to_nat(cnt), U.ub(buf)))
+  +R = S.app(S.app(hb(h), U.take(U32.to_nat(cnt), U.ub(buf))), U.wbits(8n, B))
+  +e1 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(S.app(l, U.wbits(8n, B)), U.take(U32.to_nat(cnt), U.ub(buf))), hb(H2), hb(h), hb.rm(d0, h, C, (p + 1 : U32)))
+  +e2 = Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(hb(h), U.wbits(8n, B)), U.take(z, U.ub(buf))), U32.to_nat(cnt), 0n, hc0)
+  +e3 = Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(hb(h), U.take(z, U.ub(buf))), U.wbits(8n, B)), U32.to_nat(cnt), 0n, hc0)
+  +e4 = Equal.trans(List<&2, Bool>, S.app(S.app(hb(h), U.wbits(8n, B)), []), S.app(hb(h), U.wbits(8n, B)), S.app(S.app(hb(h), []), U.wbits(8n, B)), U.app.nil(S.app(hb(h), U.wbits(8n, B))), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, U.wbits(8n, B)), hb(h), S.app(hb(h), []), Equal.sym(List<&2, Bool>, S.app(hb(h), []), hb(h), U.app.nil(hb(h)))))
+  Equal.trans(List<&2, Bool>, S.app(S.app(hb(H2), U.wbits(8n, B)), U.take(U32.to_nat(cnt), U.ub(buf))), R, S.app(view(h, buf, cnt), S.bitsn(8n, Sk.bv(B))),
+    Equal.trans(List<&2, Bool>, S.app(S.app(hb(H2), U.wbits(8n, B)), U.take(U32.to_nat(cnt), U.ub(buf))), L, R, e1,
+      Equal.trans(List<&2, Bool>, L, S.app(S.app(hb(h), U.wbits(8n, B)), []), R, e2, Equal.trans(List<&2, Bool>, S.app(S.app(hb(h), U.wbits(8n, B)), []), S.app(S.app(hb(h), []), U.wbits(8n, B)), R, e4, Equal.sym(List<&2, Bool>, R, S.app(S.app(hb(h), []), U.wbits(8n, B)), e3)))),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(view(h, buf, cnt), l), U.wbits(8n, B), S.bitsn(8n, Sk.bv(B)), Equal.sym(List<&2, Bool>, S.bitsn(8n, Sk.bv(B)), U.wbits(8n, B), bv.bitsn(B))))
+
+def BYTE.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +B: Word(8n), +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, AW{Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), buf, cnt}, dm) == True{} : Bool}:
+  wi.mk(d0, Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), buf, cnt, dm, Sk.put_byte.inv(d0, h, C, p, dm, B, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hB), wi.cnt(d0, h, C, p, buf, cnt, dm, hw), wi.z(d0, h, C, p, buf, cnt, dm, hw))
+
+# bw_reserve: room for n more bytes, the bits unchanged
+def RES.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +n: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((p + n : U32)))) == False{} : Bool}) -> {D.bw_reserve(real(d0, AW{h, C, p, buf, cnt}, more), n) == real(d0, AW{Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt}, more) : D.Bw}:
+  Equal.cong(Words.Sink, D.Bw, s => D.Bw{s, buf, cnt, more}, Words.ob_room(Arr.AR.toArr(Sk.tree(d0, h)), C, p, (p + n : U32)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Sk.rmH(d0, h, C, (p + n : U32)))), Sk.rmC(C, (p + n : U32)), p}, Sk.RM(d0, h, C, p, (p + n : U32), dm, hi, hdm32, hneed))
+
+def RES.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +n: U32) -> {aw.view(AW{Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt}) == view(h, buf, cnt) : List<&2, Bool>}:
+  Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, U.take(U32.to_nat(cnt), U.ub(buf))), hb(Sk.rmH(d0, h, C, (p + n : U32))), hb(h), hb.rm(d0, h, C, (p + n : U32)))
+
+def RES.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +n: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((p + n : U32)))) == False{} : Bool}) -> {wi(d0, AW{Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt}, dm) == True{} : Bool}:
+  wi.mk(d0, Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt, dm, Sk.RM.inv(d0, h, C, p, (p + n : U32), dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm32, hneed), wi.cnt(d0, h, C, p, buf, cnt, dm, hw), wi.z(d0, h, C, p, buf, cnt, dm, hw))
