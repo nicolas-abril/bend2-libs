@@ -734,3 +734,149 @@ def ENb(n: Nat, +d0: Nat, +h: List<&2, SEv>, +C: U32, +need: U32, ok: Bool) -> {
       {==}
     case 1n+(+p) False{}:
       ENb(p, d0, Con{EvG{}, h}, U32.mul(C, 2), need, U32.is_ge(U32.mul(C, 2), need))
+
+# The Sink invariant
+# ------------------
+# Sink{toArr(tree(d0, h)), C, p} with C = 2^dep words, p = the byte count,
+# the depth at most dm, and every prefix fitting its array
+
+def inv(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat) -> Bool:
+  Bool.and(Nat.is_eq(U32.to_nat(C), Arr.AR.P2(dep(d0, h))), Bool.and(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h))))
+
+def eq.mk(+a: Nat, +b: Nat, +e: {a == b : Nat}) -> {Nat.is_eq(a, b) == True{} : Bool}:
+  %e : {Nat.is_eq(a, _) == True{} : Bool}
+  Pk.eq.refl(a)
+
+def not.mk(+b: Bool, h: {b == False{} : Bool}) -> {Bool.not(b) == True{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Arr.C1.Bool.clash.tf({Bool.not(True{}) == True{} : Bool}, h)
+
+def not.get(+b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Arr.C1.Bool.clash.ft({True{} == False{} : Bool}, h)
+
+def inv.mk(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hC: {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}, +hp: {U32.to_nat(p) == hn(h) : Nat}, +hd: {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}, +hw: {wf(d0, h) == True{} : Bool}) -> {inv(d0, h, C, p, dm) == True{} : Bool}:
+  Arr.BP.and.mk(Nat.is_eq(U32.to_nat(C), Arr.AR.P2(dep(d0, h))), Bool.and(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h))), eq.mk(U32.to_nat(C), Arr.AR.P2(dep(d0, h)), hC),
+    Arr.BP.and.mk(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h)), eq.mk(U32.to_nat(p), hn(h), hp),
+      Arr.BP.and.mk(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h), not.mk(Nat.is_lt(dm, dep(d0, h)), hd), hw)))
+
+def inv.C(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {inv(d0, h, C, p, dm) == True{} : Bool}) -> {U32.to_nat(C) == Arr.AR.P2(dep(d0, h)) : Nat}:
+  Pk.eq.true(U32.to_nat(C), Arr.AR.P2(dep(d0, h)), Arr.BP.and.l(Nat.is_eq(U32.to_nat(C), Arr.AR.P2(dep(d0, h))), Bool.and(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h))), hi))
+
+def inv.r(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {inv(d0, h, C, p, dm) == True{} : Bool}) -> {Bool.and(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h))) == True{} : Bool}:
+  Arr.BP.and.r(Nat.is_eq(U32.to_nat(C), Arr.AR.P2(dep(d0, h))), Bool.and(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h))), hi)
+
+def inv.p(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {inv(d0, h, C, p, dm) == True{} : Bool}) -> {U32.to_nat(p) == hn(h) : Nat}:
+  Pk.eq.true(U32.to_nat(p), hn(h), Arr.BP.and.l(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h)), inv.r(d0, h, C, p, dm, hi)))
+
+def inv.d(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {inv(d0, h, C, p, dm) == True{} : Bool}) -> {Nat.is_lt(dm, dep(d0, h)) == False{} : Bool}:
+  not.get(Nat.is_lt(dm, dep(d0, h)), Arr.BP.and.l(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h), Arr.BP.and.r(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h)), inv.r(d0, h, C, p, dm, hi))))
+
+def inv.w(+d0: Nat, +h: List<&2, SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {inv(d0, h, C, p, dm) == True{} : Bool}) -> {wf(d0, h) == True{} : Bool}:
+  Arr.BP.and.r(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h), Arr.BP.and.r(Nat.is_eq(U32.to_nat(p), hn(h)), Bool.and(Bool.not(Nat.is_lt(dm, dep(d0, h))), wf(d0, h)), inv.r(d0, h, C, p, dm, hi)))
+
+# Positions as words
+# ------------------
+
+# q4 n <= q4 (1 + n) <= 1 + q4 n
+def q4s(+n: Nat) -> {Nat.is_lt(Pk.q4(n), 1n+Pk.q4(1n+n)) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+x):
+      q4s(x)
+
+def q4t(+n: Nat) -> {Nat.is_lt(Pk.q4(1n+n), 2n+Pk.q4(n)) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+x):
+      q4t(x)
+
+# x < 4 (1 + q4 x)
+def q4.up(+x: Nat) -> {Nat.is_lt(x, Nat.double(Nat.double(1n+Pk.q4(x)))) == True{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+y):
+      q4.up(y)
+
+# q4 x <= x
+def q4.le(+x: Nat) -> {Nat.is_lt(Pk.q4(x), 1n+x) == True{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+y):
+      Arr.V.Lt.succ(1n+Pk.q4(y), 4n+y, Arr.V.Lt.succ(1n+Pk.q4(y), 3n+y, Arr.V.Lt.succ(1n+Pk.q4(y), 2n+y, q4.le(y))))
+
+# a <= b: not b < a
+def le.nlt(+a: Nat, +b: Nat, h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(b, a) == False{} : Bool}:
+  match a b:
+    case 0n b:
+      Pk.lt0(b)
+    case 1n+x 0n:
+      clash.lt0({Nat.is_lt(0n, 1n+x) == False{} : Bool}, x, h)
+    case 1n+x 1n+y:
+      le.nlt(x, y, h)
+
+# not b < a: a <= b
+def nlt.le(+a: Nat, +b: Nat, h: {Nat.is_lt(b, a) == False{} : Bool}) -> {Nat.is_lt(a, 1n+b) == True{} : Bool}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+x 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(1n+x, 1n) == True{} : Bool}, h)
+    case 1n+x 1n+y:
+      nlt.le(x, y, h)
+
+# a + n < U: n < U
+def lt.k(+a: Nat, +n: Nat, +U: Nat, h: {Nat.is_lt(Nat.add(a, n), U) == True{} : Bool}) -> {Nat.is_lt(n, U) == True{} : Bool}:
+  match a:
+    case 0n:
+      h
+    case 1n+b:
+      lt.k(b, n, U, Pk.lt.pred(Nat.add(b, n), U, h))
+
+# a bound U that is 2^32 used where a lemma wants up(32n, 1n) itself
+def to32(+X: Nat, +U: Nat, +eU: {U == Arr.C4.Nat.up(32n, 1n) : Nat}, h: {Nat.is_lt(X, U) == True{} : Bool}) -> {Nat.is_lt(X, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(X, Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(X, U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, z), Arr.C4.Nat.up(32n, 1n), U, Equal.sym(Nat, U, Arr.C4.Nat.up(32n, 1n), eU)), h)
+
+# the room a put needs, in words: 4 + q4 (1 + n)
+def need1(+p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +U: Nat, +eU: {U == Arr.C4.Nat.up(32n, 1n) : Nat}, +hU: {Nat.is_lt(Nat.add(16n, n), U) == True{} : Bool}) -> {U32.to_nat((((p + 1 : U32) >> 2n) + 4 : U32)) == 4n+Pk.q4(1n+n) : Nat}:
+  +hp1 = succ.gen(p, n, hp, to32(1n+n, U, eU, lt.k(15n, 1n+n, U, hU)))
+  +S = U32.shrn((p + 1 : U32), 2n)
+  +s1 = Equal.trans(Nat, U32.to_nat(S), Pk.q4(U32.to_nat((p + 1 : U32))), Pk.q4(1n+n), Pk.idx.q((p + 1 : U32)), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat((p + 1 : U32)), 1n+n, hp1))
+  +s2 = Equal.trans(Nat, Nat.add(U32.to_nat(S), U32.to_nat(4)), Nat.add(Pk.q4(1n+n), 4n), 4n+Pk.q4(1n+n), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(4)), U32.to_nat(S), Pk.q4(1n+n), s1), Arr.C4.Nat.add_comm(Pk.q4(1n+n), 4n))
+  +b2 = Arr.BP.lt.trans(4n+Pk.q4(1n+n), 6n+n, U, q4.le(1n+n), lt.k(10n, 6n+n, U, hU))
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(S), U32.to_nat(4)), U), Nat.is_lt(4n+Pk.q4(1n+n), U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U), Nat.add(U32.to_nat(S), U32.to_nat(4)), 4n+Pk.q4(1n+n), s2), b2)
+  Equal.trans(Nat, U32.to_nat((S + 4 : U32)), Nat.add(U32.to_nat(S), U32.to_nat(4)), 4n+Pk.q4(1n+n), Arr.BP.U.add(S, 4, to32(Nat.add(U32.to_nat(S), U32.to_nat(4)), U, eU, hb)), s2)
