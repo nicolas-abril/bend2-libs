@@ -1083,3 +1083,60 @@ def PS.ok(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW, +more: Bool, +dm: Nat, +hw: {W
           Equal.trans(D.Bw, bps(r, D.bw_put(Wr.real(d0, a, more), v, k)), bps(r, Wr.real(d0, a1, False{})), Wr.real(d0, aps(r, d0, a1), False{}),
             Equal.cong(D.Bw, D.Bw, z => bps(r, z), D.bw_put(Wr.real(d0, a, more), v, k), Wr.real(d0, a1, False{}), Wr.PUTA.ok(d0, a, more, v, k, dm, hw, hdm30, hB)),
             Equal.trans(D.Bw, bps(r, Wr.real(d0, a1, False{})), Wr.real(d0, aps(r, d0, a1), psm(r, False{})), Wr.real(d0, aps(r, d0, a1), False{}), ih, Equal.cong(Bool, D.Bw, m => Wr.real(d0, aps(r, d0, a1), m), psm(r, False{}), False{}, psm.f(r))))
+
+def ps.mk(+v: U32, +k: U32, +r: List<&2, PK>, +hk: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}, +hv: {Wr.allf(U.drop(U32.to_nat(k), U.ub(v))) == True{} : Bool}, +hr: {psok(r) == True{} : Bool}) -> {psok(Con{PK{v, k}, r}) == True{} : Bool}:
+  Arr.BP.and.mk(Bool.not(Nat.is_lt(32n, U32.to_nat(k))), Bool.and(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r)), Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(32n, U32.to_nat(k)), False{}, hk), Arr.BP.and.mk(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r), hv, hr))
+
+# BFINAL, BTYPE 10, HLIT - 257, HDIST - 1, HCLEN - 4
+def hps(+fin: Bool, +hl: U32, +hd: U32, +hc: U32) -> List<&2, PK>:
+  [PK{D.b2u(fin), 1}, PK{2, 2}, PK{(hl - 257 : U32), 5}, PK{(hd - 1 : U32), 5}, PK{(hc - 4 : U32), 4}]
+
+def b2u.z(+fin: Bool) -> {Wr.allf(U.drop(1n, U.ub(D.b2u(fin)))) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# a header field: x - lo below 2^w
+def hf.val(+x: U32, +lo: Nat, +w: Nat, +hlo: {Nat.is_lt(U32.to_nat(x), lo) == False{} : Bool}, +hhi: {Nat.is_lt(U32.to_nat(x), Nat.add(lo, S.p2(w))) == True{} : Bool}, +loU: U32, +eU: {U32.to_nat(loU) == lo : Nat}) -> {U32.to_nat((x - loU : U32)) == Nat.sub(U32.to_nat(x), lo) : Nat}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(x), U32.to_nat(loU)), Nat.is_lt(U32.to_nat(x), lo), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(x), z), U32.to_nat(loU), lo, eU), hlo)
+  Equal.trans(Nat, U32.to_nat((x - loU : U32)), Nat.sub(U32.to_nat(x), U32.to_nat(loU)), Nat.sub(U32.to_nat(x), lo), Arr.BP.U.sub(x, loU, h1), Equal.cong(Nat, Nat, z => Nat.sub(U32.to_nat(x), z), U32.to_nat(loU), lo, eU))
+
+def hf.lt(+x: U32, +lo: Nat, +w: Nat, +hlo: {Nat.is_lt(U32.to_nat(x), lo) == False{} : Bool}, +hhi: {Nat.is_lt(U32.to_nat(x), Nat.add(lo, S.p2(w))) == True{} : Bool}, +loU: U32, +eU: {U32.to_nat(loU) == lo : Nat}) -> {Nat.is_lt(U32.to_nat((x - loU : U32)), S.p2(w)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat((x - loU : U32)), S.p2(w)), Nat.is_lt(Nat.sub(U32.to_nat(x), lo), S.p2(w)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, S.p2(w)), U32.to_nat((x - loU : U32)), Nat.sub(U32.to_nat(x), lo), hf.val(x, lo, w, hlo, hhi, loU, eU)), sub.lt(U32.to_nat(x), lo, S.p2(w), hlo, hhi))
+
+def hf.bits(+x: U32, +lo: Nat, +w: Nat, +hlo: {Nat.is_lt(U32.to_nat(x), lo) == False{} : Bool}, +hhi: {Nat.is_lt(U32.to_nat(x), Nat.add(lo, S.p2(w))) == True{} : Bool}, +loU: U32, +eU: {U32.to_nat(loU) == lo : Nat}, +h32: {Nat.is_lt(S.p2(w), 33n) == True{} : Bool}) -> {S.bitsn(w, (x - loU : U32)) == S.bitsn(w, U32.from_nat(Nat.sub(U32.to_nat(x), lo))) : List<&2, Bool>}:
+  +N = Nat.sub(U32.to_nat(x), lo)
+  +hN = HE.lt.le1(N, S.p2(w), 32n, sub.lt(U32.to_nat(x), lo, S.p2(w), hlo, hhi), h32)
+  bitsn.eq(w, (x - loU : U32), U32.from_nat(N), Equal.trans(Nat, U32.to_nat((x - loU : U32)), N, U32.to_nat(U32.from_nat(N)), hf.val(x, lo, w, hlo, hhi, loU, eU), Equal.sym(Nat, U32.to_nat(U32.from_nat(N)), N, fn32(N, hN))))
+
+def HPS.ok(+fin: Bool, +hl: U32, +hd: U32, +hc: U32, +hl1: {Nat.is_lt(U32.to_nat(hl), 257n) == False{} : Bool}, +hl2: {Nat.is_lt(U32.to_nat(hl), 289n) == True{} : Bool}, +hd1: {Nat.is_lt(U32.to_nat(hd), 1n) == False{} : Bool}, +hd2: {Nat.is_lt(U32.to_nat(hd), 33n) == True{} : Bool}, +hc1: {Nat.is_lt(U32.to_nat(hc), 4n) == False{} : Bool}, +hc2: {Nat.is_lt(U32.to_nat(hc), 20n) == True{} : Bool}) -> {psok(hps(fin, hl, hd, hc)) == True{} : Bool}:
+  +z5 = ps.mk((hc - 4 : U32), 4, [], {==}, uz(4n, (hc - 4 : U32), hf.lt(hc, 4n, 4n, hc1, hc2, 4, {==})), {==})
+  +z4 = ps.mk((hd - 1 : U32), 5, [PK{(hc - 4 : U32), 4}], {==}, uz(5n, (hd - 1 : U32), hf.lt(hd, 1n, 5n, hd1, hd2, 1, {==})), z5)
+  +z3 = ps.mk((hl - 257 : U32), 5, [PK{(hd - 1 : U32), 5}, PK{(hc - 4 : U32), 4}], {==}, uz(5n, (hl - 257 : U32), hf.lt(hl, 257n, 5n, hl1, hl2, 257, {==})), z4)
+  +z2 = ps.mk(2, 2, [PK{(hl - 257 : U32), 5}, PK{(hd - 1 : U32), 5}, PK{(hc - 4 : U32), 4}], {==}, {==}, z3)
+  ps.mk(D.b2u(fin), 1, [PK{2, 2}, PK{(hl - 257 : U32), 5}, PK{(hd - 1 : U32), 5}, PK{(hc - 4 : U32), 4}], {==}, b2u.z(fin), z2)
+
+# the header's bits, then Z, as encb has them
+def hps.bits0(+fin: Bool, +hl: U32, +hd: U32, +hc: U32, +Z: List<&2, Bool>) -> {S.app(psb(hps(fin, hl, hd, hc)), Z) == S.app([fin, False{}, True{}], S.app(S.bitsn(5n, (hl - 257 : U32)), S.app(S.bitsn(5n, (hd - 1 : U32)), S.app(S.bitsn(4n, (hc - 4 : U32)), Z)))) : List<&2, Bool>}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def HPS.bits(+fin: Bool, +hl: U32, +hd: U32, +hc: U32, +hl1: {Nat.is_lt(U32.to_nat(hl), 257n) == False{} : Bool}, +hl2: {Nat.is_lt(U32.to_nat(hl), 289n) == True{} : Bool}, +hd1: {Nat.is_lt(U32.to_nat(hd), 1n) == False{} : Bool}, +hd2: {Nat.is_lt(U32.to_nat(hd), 33n) == True{} : Bool}, +hc1: {Nat.is_lt(U32.to_nat(hc), 4n) == False{} : Bool}, +hc2: {Nat.is_lt(U32.to_nat(hc), 20n) == True{} : Bool}, +Z: List<&2, Bool>) -> {S.app(psb(hps(fin, hl, hd, hc)), Z) == S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(U32.to_nat(hl), 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(U32.to_nat(hd), 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(U32.to_nat(hc), 4n))), Z)))) : List<&2, Bool>}:
+  +A1 = S.bitsn(5n, (hl - 257 : U32))
+  +A2 = S.bitsn(5n, (hd - 1 : U32))
+  +A3 = S.bitsn(4n, (hc - 4 : U32))
+  +B1 = S.bitsn(5n, U32.from_nat(Nat.sub(U32.to_nat(hl), 257n)))
+  +B2 = S.bitsn(5n, U32.from_nat(Nat.sub(U32.to_nat(hd), 1n)))
+  +B3 = S.bitsn(4n, U32.from_nat(Nat.sub(U32.to_nat(hc), 4n)))
+  +e1 = hf.bits(hl, 257n, 5n, hl1, hl2, 257, {==}, {==})
+  +e2 = hf.bits(hd, 1n, 5n, hd1, hd2, 1, {==}, {==})
+  +e3 = hf.bits(hc, 4n, 4n, hc1, hc2, 4, {==}, {==})
+  Equal.trans(List<&2, Bool>, S.app(psb(hps(fin, hl, hd, hc)), Z), S.app([fin, False{}, True{}], S.app(A1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(B3, Z)))), hps.bits0(fin, hl, hd, hc, Z),
+    Equal.trans(List<&2, Bool>, S.app([fin, False{}, True{}], S.app(A1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(B3, Z)))), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(X, S.app(A2, S.app(A3, Z)))), A1, B1, e1),
+      Equal.trans(List<&2, Bool>, S.app([fin, False{}, True{}], S.app(B1, S.app(A2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(A3, Z)))), S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(B3, Z)))), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(B1, S.app(X, S.app(A3, Z)))), A2, B2, e2),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app([fin, False{}, True{}], S.app(B1, S.app(B2, S.app(X, Z)))), A3, B3, e3))))
