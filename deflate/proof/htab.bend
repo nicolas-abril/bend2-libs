@@ -190,3 +190,253 @@ def OF.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Na
       +e1 = Equal.cong(U32, Nat, w => U32.to_nat(w), Arr.AR.A.at(4n, OF(C), 1n+xm), Arr.AR.A.at(4n, O14(C), 1n+xm), e0)
       +e2 = OFx(d0, hd0, l, hl, hn, xm, hx)
       Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, OF(C), 1n+xm)), U32.to_nat(Arr.AR.A.at(4n, O14(C), 1n+xm)), W.osc(l, 1n+xm), e1, e2)
+
+# Order of the code positions
+# ---------------------------
+
+def le.addr(+x: Nat, +y: Nat) -> {Nat.is_lt(Nat.add(x, y), x) == False{} : Bool}:
+  match x:
+    case 0n:
+      Arr.V.Lt.no0(y)
+    case 1n+(+z):
+      le.addr(z, y)
+
+# osc(1 + m) <= osc(2 + m)
+def os.succ(+l: List<&2, Nat>, +m: Nat) -> {Nat.is_lt(W.osc(l, 2n+m), W.osc(l, 1n+m)) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(W.osc(l, 2n+m), W.osc(l, 1n+m)), Nat.is_lt(Nat.add(W.osc(l, 1n+m), S.hcnt(l, S.lenl(l), 1n+m)), W.osc(l, 1n+m)), False{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, W.osc(l, 1n+m)), W.osc(l, 2n+m), Nat.add(W.osc(l, 1n+m), S.hcnt(l, S.lenl(l), 1n+m)), W.os.step(l, m)),
+    le.addr(W.osc(l, 1n+m), S.hcnt(l, S.lenl(l), 1n+m)))
+
+def os.mono0(+l: List<&2, Nat>, +am: Nat, +h: {Nat.is_lt(0n, am) == False{} : Bool}) -> {Nat.is_lt(W.osc(l, 1n), W.osc(l, 1n+am)) == False{} : Bool}:
+  match am:
+    case 0n:
+      H.lt.irr(W.osc(l, 1n))
+    case 1n+(+x):
+      Arr.C1.Bool.clash.tf({Nat.is_lt(W.osc(l, 1n), W.osc(l, 2n+x)) == False{} : Bool}, h)
+
+# osc(1 + am) <= osc(1 + bm) for am <= bm
+def os.mono(+l: List<&2, Nat>, +am: Nat, +bm: Nat, +h: {Nat.is_lt(bm, am) == False{} : Bool}, b: Bool, +eb: {Nat.is_eq(am, bm) == b : Bool}) -> {Nat.is_lt(W.osc(l, 1n+bm), W.osc(l, 1n+am)) == False{} : Bool}:
+  match bm b:
+    case 0n b:
+      os.mono0(l, am, h)
+    case 1n+(+c) True{}:
+      +ej = K.eqt(am, 1n+c, eb)
+      Equal.trans(Bool, Nat.is_lt(W.osc(l, 2n+c), W.osc(l, 1n+am)), Nat.is_lt(W.osc(l, 2n+c), W.osc(l, 2n+c)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(W.osc(l, 2n+c), W.osc(l, 1n+z)), am, 1n+c, ej), H.lt.irr(W.osc(l, 2n+c)))
+    case 1n+(+c) False{}:
+      +lt = E.lt.of.le.ne(am, 1n+c, h, eb)
+      +hc = Arr.BP.lt.succ.flip(am, c, lt)
+      +ih = os.mono(l, am, c, hc, Nat.is_eq(am, c), {==})
+      H.le.trans(W.osc(l, 1n+am), W.osc(l, 1n+c), W.osc(l, 2n+c), ih, os.succ(l, c))
+
+# a code position of a shorter length lies below every longer length's
+def OSL(+l: List<&2, Nat>, +a: Nat, +ma: Nat, +mb: Nat, +hab: {Nat.is_lt(ma, mb) == True{} : Bool}, +hal: {Nat.is_lt(a, S.lenl(l)) == True{} : Bool}, +ha: {S.nth(l, a) == 1n+ma : Nat}, +y: Nat) -> {Nat.is_lt(Nat.add(W.osc(l, 1n+ma), S.hcnt(l, a, 1n+ma)), Nat.add(W.osc(l, 1n+mb), y)) == True{} : Bool}:
+  +X = Nat.add(W.osc(l, 1n+ma), S.hcnt(l, a, 1n+ma))
+  +o1 = W.osc(l, 1n+ma)
+  +hc = S.hcnt(l, S.lenl(l), 1n+ma)
+  +r = H.rank.lt(l, a, ma, hal, ha)
+  +x1 = Equal.trans(Bool, Nat.is_lt(X, Nat.add(o1, hc)), Nat.is_lt(S.hcnt(l, a, 1n+ma), hc), True{}, Arr.V.Lt.sh(o1, S.hcnt(l, a, 1n+ma), hc), r)
+  +x2 = Equal.trans(Bool, Nat.is_lt(X, W.osc(l, 2n+ma)), Nat.is_lt(X, Nat.add(o1, hc)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, z), W.osc(l, 2n+ma), Nat.add(o1, hc), W.os.step(l, ma)), x1)
+  +mo = os.mono(l, 1n+ma, mb, H.lt.le(ma, mb, hab), Nat.is_eq(1n+ma, mb), {==})
+  +le2 = H.le.trans(W.osc(l, 2n+ma), W.osc(l, 1n+mb), Nat.add(W.osc(l, 1n+mb), y), mo, le.addr(W.osc(l, 1n+mb), y))
+  H.lt.le.trans(X, W.osc(l, 2n+ma), Nat.add(W.osc(l, 1n+mb), y), x2, le2)
+
+# two live symbols s < j get distinct positions osc(L) + rank
+def DIS(+l: List<&2, Nat>, +s: Nat, +j: Nat, +hsj: {Nat.is_lt(s, j) == True{} : Bool}, +hjl: {Nat.is_lt(j, S.lenl(l)) == True{} : Bool}, +Lm: Nat, +hL: {S.nth(l, s) == 1n+Lm : Nat}, +hm: Nat, +hJ: {S.nth(l, j) == 1n+hm : Nat}, b1: Bool, +e1: {Nat.is_eq(hm, Lm) == b1 : Bool}, b2: Bool, +e2: {Nat.is_lt(hm, Lm) == b2 : Bool}) -> {Nat.is_eq(Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm)), Nat.add(W.osc(l, 1n+hm), S.hcnt(l, j, 1n+hm))) == False{} : Bool}:
+  match b1 b2:
+    case True{} b2:
+      +hsl = Arr.BP.lt.trans(s, j, S.lenl(l), hsj, hjl)
+      +PS = Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm))
+      +ehm = K.eqt(hm, Lm, e1)
+      +L : Nat = 1n+Lm
+      +PJ = Nat.add(W.osc(l, L), S.hcnt(l, j, L))
+      +ea = H.hcnt.step(l, s, L, hsl)
+      +eb = Equal.cong(Nat, Nat, z => Nat.add(S.hcnt(l, s, L), H.pk(Nat.is_eq(z, L))), S.nth(l, s), L, hL)
+      +ec = Equal.cong(Bool, Nat, c => Nat.add(S.hcnt(l, s, L), H.pk(c)), Nat.is_eq(L, L), True{}, H.eqr(L))
+      +e = Equal.trans(Nat, S.hcnt(l, 1n+s, L), Nat.add(S.hcnt(l, s, L), H.pk(Nat.is_eq(S.nth(l, s), L))), Nat.add(S.hcnt(l, s, L), 1n), ea,
+        Equal.trans(Nat, Nat.add(S.hcnt(l, s, L), H.pk(Nat.is_eq(S.nth(l, s), L))), Nat.add(S.hcnt(l, s, L), H.pk(Nat.is_eq(L, L))), Nat.add(S.hcnt(l, s, L), 1n), eb, ec))
+      +lt1 = Equal.trans(Bool, Nat.is_lt(S.hcnt(l, s, L), S.hcnt(l, 1n+s, L)), Nat.is_lt(S.hcnt(l, s, L), Nat.add(S.hcnt(l, s, L), 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.hcnt(l, s, L), z), S.hcnt(l, 1n+s, L), Nat.add(S.hcnt(l, s, L), 1n), e), H.lt.succ.add(S.hcnt(l, s, L), 0n))
+      +mo = H.hcnt.mono(l, 1n+s, j, L, H.lt.le(s, j, hsj))
+      +lt2 = H.lt.le.trans(S.hcnt(l, s, L), S.hcnt(l, 1n+s, L), S.hcnt(l, j, L), lt1, mo)
+      +lt3 = Equal.trans(Bool, Nat.is_lt(PS, PJ), Nat.is_lt(S.hcnt(l, s, L), S.hcnt(l, j, L)), True{}, Arr.V.Lt.sh(W.osc(l, L), S.hcnt(l, s, L), S.hcnt(l, j, L)), lt2)
+      %Equal.sym(Nat, hm, Lm, ehm) : {Nat.is_eq(PS, Nat.add(W.osc(l, 1n+_), S.hcnt(l, j, 1n+_))) == False{} : Bool}
+      E.ne.lt(PS, PJ, lt3)
+    case False{} True{}:
+      +hsl = Arr.BP.lt.trans(s, j, S.lenl(l), hsj, hjl)
+      +PS = Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm))
+      +PJ = Nat.add(W.osc(l, 1n+hm), S.hcnt(l, j, 1n+hm))
+      +lt = OSL(l, j, hm, Lm, e2, hjl, hJ, S.hcnt(l, s, 1n+Lm))
+      Equal.trans(Bool, Nat.is_eq(PS, PJ), Nat.is_eq(PJ, PS), False{}, K.eq.comm(PS, PJ), E.ne.lt(PJ, PS, lt))
+    case False{} False{}:
+      +hsl = Arr.BP.lt.trans(s, j, S.lenl(l), hsj, hjl)
+      +PS = Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm))
+      +PJ = Nat.add(W.osc(l, 1n+hm), S.hcnt(l, j, 1n+hm))
+      +ltm = E.lt.of.le.ne(Lm, hm, e2, Equal.trans(Bool, Nat.is_eq(Lm, hm), Nat.is_eq(hm, Lm), False{}, K.eq.comm(Lm, hm), e1))
+      E.ne.lt(PS, PJ, OSL(l, s, Lm, hm, ltm, hsl, hL, S.hcnt(l, j, 1n+hm)))
+
+# The offsets while placing
+# -------------------------
+
+# a == b as is_eq
+def toEq(+a: Nat, +b: Nat, +e: {a == b : Nat}) -> {Nat.is_eq(a, b) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_eq(a, b), Nat.is_eq(b, b), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, b), a, b, e), H.eqr(b))
+
+# offs[x] = osc(x) + hcnt(l, i, x) for x = 1 .. k
+def allx(+k: Nat, +NN: Arr.D.BT, +l: List<&2, Nat>, +i: Nat) -> Bool:
+  match k:
+    case 0n:
+      True{}
+    case 1n+(+q):
+      Bool.and(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, i, 1n+q))), allx(q, NN, l, i))
+
+def allx.at(+k: Nat, +NN: Arr.D.BT, +l: List<&2, Nat>, +i: Nat, +h: {allx(k, NN, l, i) == True{} : Bool}, +q: Nat, +hq: {Nat.is_lt(q, k) == True{} : Bool}, b: Bool, +eb: {Nat.is_eq(1n+q, k) == b : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)) == Nat.add(W.osc(l, 1n+q), S.hcnt(l, i, 1n+q)) : Nat}:
+  match k b:
+    case 0n b:
+      Arr.C1.Bool.clash.ft({U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)) == Nat.add(W.osc(l, 1n+q), S.hcnt(l, i, 1n+q)) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(q, 0n), True{}, Equal.sym(Bool, Nat.is_lt(q, 0n), False{}, Arr.V.Lt.no0(q)), hq))
+    case 1n+(+c) True{}:
+      +eq = K.eqt(q, c, eb)
+      +a = Arr.BP.and.l(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(W.osc(l, 1n+c), S.hcnt(l, i, 1n+c))), allx(c, NN, l, i), h)
+      +r = K.eqt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(W.osc(l, 1n+c), S.hcnt(l, i, 1n+c)), a)
+      %Equal.sym(Nat, q, c, eq) : {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+_)) == Nat.add(W.osc(l, 1n+_), S.hcnt(l, i, 1n+_)) : Nat}
+      r
+    case 1n+(+c) False{}:
+      +lt = E.lt.of.le.ne(q, c, Arr.BP.lt.succ.flip(q, c, hq), eb)
+      allx.at(c, NN, l, i, Arr.BP.and.r(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(W.osc(l, 1n+c), S.hcnt(l, i, 1n+c))), allx(c, NN, l, i), h), q, lt, Nat.is_eq(1n+q, c), {==})
+
+# placing symbol i keeps the offsets invariant, at i + 1
+def allx.step(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, 16n) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +i: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +h: {allx(k, NN, l, i) == True{} : Bool}) -> {allx(k, E.stN(NN, S.nth(l, i)), l, 1n+i) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      +X = Nat.add(W.osc(l, 1n+q), S.hcnt(l, S.lenl(l), 1n+q))
+      +hB = Equal.trans(Bool, Nat.is_lt(X, Arr.AR.P2(d0)), Nat.is_lt(W.osc(l, 2n+q), Arr.AR.P2(d0)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d0)), X, W.osc(l, 2n+q), Equal.sym(Nat, W.osc(l, 2n+q), X, W.os.step(l, q))), Arr.BP.le.lt.trans(W.osc(l, 2n+q), S.lenl(l), Arr.AR.P2(d0), W.os.le(l, 2n+q), hn))
+      +E0 = Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, i, 1n+q)))
+      +hI = K.eqt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, i, 1n+q)), Arr.BP.and.l(E0, allx(q, NN, l, i), h))
+      +c1 = E.CN1(d0, hd0, l, hl, q, hk, W.osc(l, 1n+q), hB, i, hil, NN, hN, hI)
+      +ih = allx.step(d0, hd0, l, hl, hn, q, Arr.BP.lt.trans(q, 1n+q, 16n, H.lt.self0(q), hk), NN, hN, i, hil, Arr.BP.and.r(E0, allx(q, NN, l, i), h))
+      Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, E.stN(NN, S.nth(l, i)), 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, 1n+i, 1n+q))), allx(q, E.stN(NN, S.nth(l, i)), l, 1n+i), toEq(U32.to_nat(Arr.AR.A.at(4n, E.stN(NN, S.nth(l, i)), 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, 1n+i, 1n+q)), c1), ih)
+
+# offs_loop's offsets start the invariant
+def allx.init(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, 16n) == True{} : Bool}) -> {allx(k, OF(K.Cz(l)), l, 0n) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      +O = OF(K.Cz(l))
+      +e = OF.at(d0, hd0, l, hl, hn, 1n+q, {==}, hk)
+      +ez = Equal.trans(Nat, Nat.add(W.osc(l, 1n+q), S.hcnt(l, 0n, 1n+q)), Nat.add(W.osc(l, 1n+q), 0n), W.osc(l, 1n+q), Equal.cong(Nat, Nat, z => Nat.add(W.osc(l, 1n+q), z), S.hcnt(l, 0n, 1n+q), 0n, H.hcnt.zero(l, 1n+q)), Arr.C4.Nat.add_zero(W.osc(l, 1n+q)))
+      +e2 = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, O, 1n+q)), W.osc(l, 1n+q), Nat.add(W.osc(l, 1n+q), S.hcnt(l, 0n, 1n+q)), e, Equal.sym(Nat, Nat.add(W.osc(l, 1n+q), S.hcnt(l, 0n, 1n+q)), W.osc(l, 1n+q), ez))
+      +ih = allx.init(d0, hd0, l, hl, hn, q, Arr.BP.lt.trans(q, 1n+q, 16n, H.lt.self0(q), hk))
+      Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, O, 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, 0n, 1n+q))), allx(q, O, l, 0n), toEq(U32.to_nat(Arr.AR.A.at(4n, O, 1n+q)), Nat.add(W.osc(l, 1n+q), S.hcnt(l, 0n, 1n+q)), e2), ih)
+
+# a live symbol's position osc(L) + rank is below lenl
+def pos.lt(+l: List<&2, Nat>, +i: Nat, +m: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +eh: {S.nth(l, i) == 1n+m : Nat}) -> {Nat.is_lt(Nat.add(W.osc(l, 1n+m), S.hcnt(l, i, 1n+m)), S.lenl(l)) == True{} : Bool}:
+  +X = Nat.add(W.osc(l, 1n+m), S.hcnt(l, i, 1n+m))
+  +o1 = W.osc(l, 1n+m)
+  +hc = S.hcnt(l, S.lenl(l), 1n+m)
+  +x1 = Equal.trans(Bool, Nat.is_lt(X, Nat.add(o1, hc)), Nat.is_lt(S.hcnt(l, i, 1n+m), hc), True{}, Arr.V.Lt.sh(o1, S.hcnt(l, i, 1n+m), hc), H.rank.lt(l, i, m, hil, eh))
+  +x2 = Equal.trans(Bool, Nat.is_lt(X, W.osc(l, 2n+m)), Nat.is_lt(X, Nat.add(o1, hc)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, z), W.osc(l, 2n+m), Nat.add(o1, hc), W.os.step(l, m)), x1)
+  H.lt.le.trans(X, W.osc(l, 2n+m), S.lenl(l), x2, W.os.le(l, 2n+m))
+
+# Placing the symbols
+# -------------------
+
+# place_do's write: sym[offs[h]] = i
+def stS(+S: Arr.D.BT, +NN: Arr.D.BT, +h: Nat, +iU: U32) -> Arr.D.BT:
+  match h:
+    case 0n:
+      S
+    case 1n+(+m):
+      Arr.AR.A.put(9n, S, U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), iU)
+
+def plS(+m: Nat, +i: Nat, +l: List<&2, Nat>, +NN: Arr.D.BT, +S: Arr.D.BT, +iU: U32) -> Arr.D.BT:
+  match m:
+    case 0n:
+      S
+    case 1n+(+p):
+      plS(p, 1n+i, l, E.stN(NN, S.nth(l, i)), stS(S, NN, S.nth(l, i), iU), (iU + 1 : U32))
+
+def stS.perf(+S: Arr.D.BT, +NN: Arr.D.BT, +h: Nat, +iU: U32, +hS: {Arr.AR.perf(9n, S) == True{} : Bool}) -> {Arr.AR.perf(9n, stS(S, NN, h, iU)) == True{} : Bool}:
+  match h:
+    case 0n:
+      hS
+    case 1n+(+m):
+      Arr.AR.perf.put(9n, S, U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), iU, hS)
+
+def plS.perf(+m: Nat, +i: Nat, +l: List<&2, Nat>, +NN: Arr.D.BT, +S: Arr.D.BT, +iU: U32, +hS: {Arr.AR.perf(9n, S) == True{} : Bool}) -> {Arr.AR.perf(9n, plS(m, i, l, NN, S, iU)) == True{} : Bool}:
+  match m:
+    case 0n:
+      hS
+    case 1n+(+p):
+      plS.perf(p, 1n+i, l, E.stN(NN, S.nth(l, i)), stS(S, NN, S.nth(l, i), iU), (iU + 1 : U32), stS.perf(S, NN, S.nth(l, i), iU, hS))
+
+# a live symbol's write lands inside sym
+def stb(+NN: Arr.D.BT, +h: Nat) -> Bool:
+  match h:
+    case 0n:
+      True{}
+    case 1n+(+m):
+      Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), Arr.AR.P2(9n))
+
+def stb.ok(+l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +i: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hA: {allx(15n, NN, l, i) == True{} : Bool}, +h: Nat, +eh: {S.nth(l, i) == h : Nat}) -> {stb(NN, h) == True{} : Bool}:
+  match h:
+    case 0n:
+      {==}
+    case 1n+(+m):
+      +hm16 = Equal.trans(Bool, Nat.is_lt(1n+m, 16n), Nat.is_lt(S.nth(l, i), 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), 1n+m, S.nth(l, i), Equal.sym(Nat, S.nth(l, i), 1n+m, eh)), K.le15.nth(l, hl, i))
+      +hI = allx.at(15n, NN, l, i, hA, m, hm16, Nat.is_eq(1n+m, 15n), {==})
+      +X = Nat.add(W.osc(l, 1n+m), S.hcnt(l, i, 1n+m))
+      +p9 = E.lt.le1(X, S.lenl(l), Arr.AR.P2(9n), pos.lt(l, i, m, hil, eh), h9)
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), Arr.AR.P2(9n)), Nat.is_lt(X, Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(9n)), U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), X, hI), p9)
+
+# one symbol of place_loop
+def PLS(+Lt: Arr.D.BT, +v: U32, +h: Nat, +ev: {U32.to_nat(v) == h : Nat}, +hh: {Nat.is_lt(h, 16n) == True{} : Bool}, +iU: U32, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +S: Arr.D.BT, +hS: {Arr.AR.perf(9n, S) == True{} : Bool}, +hb: {stb(NN, h) == True{} : Bool}) -> {D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), U32.is_ne(v, 0)) == D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, h)), Arr.AR.toArr(stS(S, NN, h, iU))} : D.Pl}:
+  match h:
+    case 0n:
+      +e = E.une(v, 0n, ev)
+      Equal.cong(Bool, D.Pl, b => D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), b), U32.is_ne(v, 0), False{}, e)
+    case 1n+(+m):
+      +e = E.une(v, 1n+m, ev)
+      +o = Arr.AR.A.at(4n, NN, U32.to_nat(v))
+      +hv = Equal.trans(Bool, Nat.is_lt(U32.to_nat(v), Arr.AR.P2(4n)), Nat.is_lt(1n+m, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat(v), 1n+m, ev), hh)
+      +ho = Equal.trans(Bool, Nat.is_lt(U32.to_nat(o), Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+m)), Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, z)), Arr.AR.P2(9n)), U32.to_nat(v), 1n+m, ev), hb)
+      +s1 = Arr.AR.set.ok(4n, Arr.AR.toArr(NN), NN, {==}, hN, {==}, v, (o + 1 : U32), hv)
+      +s2 = Arr.AR.set.ok(9n, Arr.AR.toArr(S), S, {==}, hS, {==}, o, iU, ho)
+      L0 : D.Pl = D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), o), U32.is_ne(v, 0))
+      L1 : D.Pl = D.Pl{Arr.AR.toArr(Lt), Array.set(U32, Arr.AR.toArr(NN), v, (o + 1 : U32)), Array.set(U32, Arr.AR.toArr(S), o, iU)}
+      L2 : D.Pl = D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(Arr.AR.A.put(4n, NN, U32.to_nat(v), (o + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(9n, S, U32.to_nat(o), iU))}
+      R : D.Pl = D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, 1n+m)), Arr.AR.toArr(stS(S, NN, 1n+m, iU))}
+      +ex = Equal.cong(Nat, D.Pl, z => D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(Arr.AR.A.put(4n, NN, z, (Arr.AR.A.at(4n, NN, z) + 1 : U32))), Arr.AR.toArr(Arr.AR.A.put(9n, S, U32.to_nat(Arr.AR.A.at(4n, NN, z)), iU))}, U32.to_nat(v), 1n+m, ev)
+      Equal.trans(D.Pl, L0, L1, R, Equal.cong(Bool, D.Pl, b => D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), o), b), U32.is_ne(v, 0), True{}, e),
+        Equal.trans(D.Pl, L1, L2, R, Equal.trans(D.Pl, L1, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(Arr.AR.A.put(4n, NN, U32.to_nat(v), (o + 1 : U32))), Array.set(U32, Arr.AR.toArr(S), o, iU)}, L2,
+          Equal.cong(Array<U32>, D.Pl, a => D.Pl{Arr.AR.toArr(Lt), a, Array.set(U32, Arr.AR.toArr(S), o, iU)}, Array.set(U32, Arr.AR.toArr(NN), v, (o + 1 : U32)), Arr.AR.toArr(Arr.AR.A.put(4n, NN, U32.to_nat(v), (o + 1 : U32))), s1),
+          Equal.cong(Array<U32>, D.Pl, a => D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(Arr.AR.A.put(4n, NN, U32.to_nat(v), (o + 1 : U32))), a}, Array.set(U32, Arr.AR.toArr(S), o, iU), Arr.AR.toArr(Arr.AR.A.put(9n, S, U32.to_nat(o), iU)), s2)),
+          ex))
+
+# place_loop over the lengths i.. of a mirrored array is ccN / plS
+def PLR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hl: {S.all_le15(l) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +m: Nat, +i: Nat, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, m), 1n+S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +hA: {allx(15n, NN, l, i) == True{} : Bool}, +S: Arr.D.BT, +hS: {Arr.AR.perf(9n, S) == True{} : Bool}) -> {D.place_loop(m, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(S)}, iU) == D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.ccN(m, i, l, NN)), Arr.AR.toArr(plS(m, i, l, NN, S, iU))} : D.Pl}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +hil = Arr.V.Lt.mono(i, p, S.lenl(l), K.lt.of.add(i, p, S.lenl(l), hb))
+      +hidl = E.lt.le1(i, S.lenl(l), Arr.AR.P2(dl), hil, hdl)
+      +hiU = Equal.trans(Bool, Nat.is_lt(U32.to_nat(iU), Arr.AR.P2(dl)), Nat.is_lt(i, Arr.AR.P2(dl)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(dl)), U32.to_nat(iU), i, hi), hidl)
+      +v = Arr.AR.A.at(dl, Lt, U32.to_nat(iU))
+      +h = S.nth(l, i)
+      +ev = Equal.trans(Nat, U32.to_nat(v), U32.to_nat(Arr.AR.A.at(dl, Lt, i)), h, Equal.cong(Nat, Nat, z => U32.to_nat(Arr.AR.A.at(dl, Lt, z)), U32.to_nat(iU), i, hi), K.mirr.at(dl, Lt, l, hm, i, hil))
+      +hh = K.le15.nth(l, hl, i)
+      +hv = Equal.trans(Bool, Nat.is_lt(U32.to_nat(v), Arr.AR.P2(4n)), Nat.is_lt(h, 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), U32.to_nat(v), h, ev), hh)
+      +g1 = Arr.AR.get.ok(dl, Arr.AR.toArr(Lt), Lt, {==}, hp, hd, iU, hiU)
+      +g2 = Arr.AR.get.ok(4n, Arr.AR.toArr(NN), NN, {==}, hN, {==}, v, hv)
+      +ps = PLS(Lt, v, h, ev, hh, iU, NN, hN, S, hS, stb.ok(l, hl, h9, i, hil, NN, hA, h, {==}))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(1n+i, p), 1n+S.lenl(l)), Nat.is_lt(Nat.add(i, 1n+p), 1n+S.lenl(l)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+S.lenl(l)), 1n+Nat.add(i, p), Nat.add(i, 1n+p), Equal.sym(Nat, Nat.add(i, 1n+p), 1n+Nat.add(i, p), Arr.C4.Nat.add_succ(i, p))), hb)
+      +ih = PLR(dl, hd, Lt, hp, l, hm, hl, hdl, h9, d0, hd0, hn, p, 1n+i, (iU + 1 : U32), K.inc(dl, hd, iU, i, hi, hidl), hb2, E.stN(NN, h), E.stN.perf(NN, h, hN), allx.step(d0, hd0, l, hl, hn, 15n, {==}, NN, hN, i, hil, hA), stS(S, NN, h, iU), stS.perf(S, NN, h, iU, hS))
+      L0 : D.Pl = D.place_loop(p, D.place_at(Array.get(U32, Arr.AR.toArr(Lt), iU), Arr.AR.toArr(NN), Arr.AR.toArr(S), iU), (iU + 1 : U32))
+      L1 : D.Pl = D.place_loop(p, D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), Array.get(U32, Arr.AR.toArr(NN), v), U32.is_ne(v, 0)), (iU + 1 : U32))
+      L2 : D.Pl = D.place_loop(p, D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), U32.is_ne(v, 0)), (iU + 1 : U32))
+      L3 : D.Pl = D.place_loop(p, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, h)), Arr.AR.toArr(stS(S, NN, h, iU))}, (iU + 1 : U32))
+      R : D.Pl = D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.ccN(p, 1n+i, l, E.stN(NN, h))), Arr.AR.toArr(plS(p, 1n+i, l, E.stN(NN, h), stS(S, NN, h, iU), (iU + 1 : U32)))}
+      Equal.trans(D.Pl, L0, L1, R, Equal.cong(Array<U32> & U32, D.Pl, r => D.place_loop(p, D.place_at(r, Arr.AR.toArr(NN), Arr.AR.toArr(S), iU), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(Lt), iU), (Arr.AR.toArr(Lt), v), g1),
+        Equal.trans(D.Pl, L1, L2, R, Equal.cong(Array<U32> & U32, D.Pl, r => D.place_loop(p, D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), r, U32.is_ne(v, 0)), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(NN), v), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), g2),
+          Equal.trans(D.Pl, L2, L3, R, Equal.cong(D.Pl, D.Pl, c => D.place_loop(p, c, (iU + 1 : U32)), D.place_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(S), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), U32.is_ne(v, 0)), D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, h)), Arr.AR.toArr(stS(S, NN, h, iU))}, ps), ih)))
