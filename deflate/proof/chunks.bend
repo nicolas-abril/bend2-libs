@@ -665,3 +665,61 @@ def add_sub(+B: Nat, +V: Nat, h: {Nat.is_lt(V, B) == False{} : Bool}) -> {Nat.ad
 # a sum below a bound whose terms are a, b
 def lt.addl(+a: Nat, +b: Nat, +c: Nat, h: {Nat.is_lt(Nat.add(a, b), c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
   Arr.V.Lt.mono(a, b, c, h)
+
+# 0 + x under a bound, generic in the bound
+def z.add(+x: U32, +P: Nat, h: {Nat.is_lt(U32.to_nat(x), P) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat(x)), P) == True{} : Bool}:
+  h
+
+# A chunk's fields
+# ----------------
+# chunk k of n bytes (no dictionary before the input): it starts at
+# S = k C (C = 253952), ends at E = min(S + C, n), and its dictionary is
+# the min(S, 32768) bytes before S.
+
+def ch.s(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}) -> {U32.to_nat((0 + k * 253952 : U32)) == Nat.mul(U32.to_nat(k), U32.to_nat(253952)) : Nat}:
+  +hS32 = Arr.BP.lt.trans(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), Arr.C4.Nat.up(32n, 1n), hS, val.lt(n))
+  +em = um(k, 253952, hS32)
+  +hm32 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((k * 253952 : U32)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), U32.to_nat((k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), em), hS32)
+  Equal.trans(Nat, U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Arr.BP.U.add(0, (k * 253952 : U32), z.add((k * 253952 : U32), Arr.C4.Nat.up(32n, 1n), hm32)), em)
+
+def ch.left(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}) -> {U32.to_nat((n - k * 253952 : U32)) == Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))) : Nat}:
+  +hS32 = Arr.BP.lt.trans(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), Arr.C4.Nat.up(32n, 1n), hS, val.lt(n))
+  +em = um(k, 253952, hS32)
+  +ge = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat((k * 253952 : U32))), Nat.is_lt(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(n), z), U32.to_nat((k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), em), Arr.V.Lt.asym(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), hS))
+  Equal.trans(Nat, U32.to_nat((n - k * 253952 : U32)), Nat.sub(U32.to_nat(n), U32.to_nat((k * 253952 : U32))), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), Arr.BP.U.sub(n, (k * 253952 : U32), ge), Equal.cong(Nat, Nat, z => Nat.sub(U32.to_nat(n), z), U32.to_nat((k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), em))
+
+# the condition of the last chunk as a Nat comparison
+def ch.cond(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}) -> {U32.is_lt((n - k * 253952 : U32), 253952) == Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)) : Bool}:
+  Equal.trans(Bool, U32.is_lt((n - k * 253952 : U32), 253952), Nat.is_lt(U32.to_nat((n - k * 253952 : U32)), U32.to_nat(253952)), Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)), ult((n - k * 253952 : U32), 253952),
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(253952)), U32.to_nat((n - k * 253952 : U32)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), ch.left(k, n, hS)))
+
+# S + C <= n when the rest is at least C
+def le.sum(+S: Nat, +C: Nat, +N: Nat, h1: {Nat.is_lt(S, N) == True{} : Bool}, h2: {Nat.is_lt(Nat.sub(N, S), C) == False{} : Bool}) -> {Nat.is_lt(N, Nat.add(S, C)) == False{} : Bool}:
+  +e = add_sub(S, N, Arr.V.Lt.asym(S, N, h1))
+  +h3 = Equal.trans(Bool, Nat.is_lt(Nat.add(S, Nat.sub(N, S)), Nat.add(S, C)), Nat.is_lt(Nat.sub(N, S), C), False{}, Arr.V.Lt.sh(S, Nat.sub(N, S), C), h2)
+  Equal.trans(Bool, Nat.is_lt(N, Nat.add(S, C)), Nat.is_lt(Nat.add(S, Nat.sub(N, S)), Nat.add(S, C)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(S, C)), N, Nat.add(S, Nat.sub(N, S)), Equal.sym(Nat, Nat.add(S, Nat.sub(N, S)), N, e)), h3)
+
+# the last chunk ends at n
+def ch.e.last(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +ec: {Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)) == True{} : Bool}) -> {U32.to_nat(((0 + k * 253952 : U32) + D.pick(U32.is_lt((n - k * 253952 : U32), 253952), (n - k * 253952 : U32), 253952) : U32)) == U32.to_nat(n) : Nat}:
+  +eqc = Equal.trans(Bool, U32.is_lt((n - k * 253952 : U32), 253952), Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)), True{}, ch.cond(k, n, hS), ec)
+  +es = ch.s(k, n, hS)
+  +el = ch.left(k, n, hS)
+  +sum = Equal.trans(Nat, Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((n - k * 253952 : U32))), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), U32.to_nat(n),
+    Equal.trans(Nat, Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((n - k * 253952 : U32))), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat((n - k * 253952 : U32))), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat((n - k * 253952 : U32))), U32.to_nat((0 + k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), es), Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), z), U32.to_nat((n - k * 253952 : U32)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), el)),
+    add_sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), Arr.V.Lt.asym(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), hS)))
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((n - k * 253952 : U32))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(U32.to_nat(n), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((n - k * 253952 : U32))), U32.to_nat(n), sum), val.lt(n))
+  Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + D.pick(U32.is_lt((n - k * 253952 : U32), 253952), (n - k * 253952 : U32), 253952) : U32)), U32.to_nat(((0 + k * 253952 : U32) + (n - k * 253952 : U32) : U32)), U32.to_nat(n),
+    Equal.cong(Bool, Nat, b => U32.to_nat(((0 + k * 253952 : U32) + D.pick(b, (n - k * 253952 : U32), 253952) : U32)), U32.is_lt((n - k * 253952 : U32), 253952), True{}, eqc),
+    Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + (n - k * 253952 : U32) : U32)), Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat((n - k * 253952 : U32))), U32.to_nat(n), Arr.BP.U.add((0 + k * 253952 : U32), (n - k * 253952 : U32), hb), sum))
+
+# a chunk before the last ends at S + C
+def ch.e.mid(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +ec: {Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)) == False{} : Bool}) -> {U32.to_nat(((0 + k * 253952 : U32) + D.pick(U32.is_lt((n - k * 253952 : U32), 253952), (n - k * 253952 : U32), 253952) : U32)) == Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)) : Nat}:
+  +eqc = Equal.trans(Bool, U32.is_lt((n - k * 253952 : U32), 253952), Nat.is_lt(Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), U32.to_nat(253952)), False{}, ch.cond(k, n, hS), ec)
+  +es = ch.s(k, n, hS)
+  +sum = Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(253952)), U32.to_nat((0 + k * 253952 : U32)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), es)
+  +le = le.sum(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952), U32.to_nat(n), hS, ec)
+  +hb0 = le.lt(Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat(n), Arr.C4.Nat.up(32n, 1n), le, val.lt(n))
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat(253952)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat(253952)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), sum), hb0)
+  Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + D.pick(U32.is_lt((n - k * 253952 : U32), 253952), (n - k * 253952 : U32), 253952) : U32)), U32.to_nat(((0 + k * 253952 : U32) + 253952 : U32)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)),
+    Equal.cong(Bool, Nat, b => U32.to_nat(((0 + k * 253952 : U32) + D.pick(b, (n - k * 253952 : U32), 253952) : U32)), U32.is_lt((n - k * 253952 : U32), 253952), False{}, eqc),
+    Equal.trans(Nat, U32.to_nat(((0 + k * 253952 : U32) + 253952 : U32)), Nat.add(U32.to_nat((0 + k * 253952 : U32)), U32.to_nat(253952)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), Arr.BP.U.add((0 + k * 253952 : U32), 253952, hb), sum))
