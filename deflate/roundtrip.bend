@@ -55,10 +55,20 @@ def pack_go(xs: List<&2, U32>, ob: Words.Sink) -> Words.Sink:
     case Con{h, t}:
       pack_go(t, Words.ob_byte_at(ob, byte(h)))
 
-# the bytes packed four to a word into a zeroed 2^23-word array: room for
-# every input the law covers (under 2^24 bytes) and three spare words
-def pack(xs: List<&2, U32>) -> Words.Sink:
-  pack_go(xs, Words.Sink{Array.new(U32, 23n, 0), 8388608, 0})
+# the depth of the array pack fills: 2^23 words, room for every input the
+# law covers (under 2^24 bytes) and three spare words. It is computed from
+# the input rather than a constant so that a proof unfolding pack on a
+# symbolic list does not build the 2^23-word array.
+def pack_depth(xs: List<&2, U32>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      23n
+
+# the bytes packed four to a word into a zeroed array
+def pack(+xs: List<&2, U32>) -> Words.Sink:
+  pack_go(xs, Words.Sink{Array.new(U32, pack_depth(xs), 0), 8388608, 0})
 
 def unpack_put(r: Array<U32> & U32, acc: List<&2, U32>) -> Array<U32> & List<&2, U32>:
   (a, b) = r
