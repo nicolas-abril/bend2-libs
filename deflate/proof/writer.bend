@@ -463,3 +463,39 @@ def FL.m(n: Nat, +d0: Nat, +a: AW, m: Bool, +em: {m == U32.is_ge(aw.cnt(a), 8) :
       em
     case 1n+(+q) True{}:
       FL.m(q, d0, fl.step(d0, a), U32.is_ge(aw.cnt(fl.step(d0, a)), 8), {==})
+
+# eight times n
+def d8(+n: Nat) -> Nat:
+  Nat.double(Nat.double(Nat.double(n)))
+
+# with n flushes for cnt < 8 n bits, fewer than 8 bits are left
+def FL.small(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +em: {m == U32.is_ge(cnt, 8) : Bool}, +hf: {Nat.is_lt(U32.to_nat(cnt), d8(n)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(aw.cnt(afl(n, d0, AW{h, C, p, buf, cnt}, m))), 8n) == True{} : Bool}:
+  match n m:
+    case 0n m:
+      Sk.clash.lt0({Nat.is_lt(U32.to_nat(aw.cnt(afl(0n, d0, AW{h, C, p, buf, cnt}, m))), 8n) == True{} : Bool}, U32.to_nat(cnt), hf)
+    case 1n+q False{}:
+      ge8.f(cnt, em)
+    case 1n+(+q) True{}:
+      +c = U32.to_nat(cnt)
+      +c2 = Nat.sub(c, 8n)
+      +hc = Equal.sym(Nat, Nat.add(8n, c2), c, add.sub(8n, c, ge8.t(cnt, em)))
+      +hf1 = Equal.trans(Bool, Nat.is_lt(Nat.add(8n, c2), 8n+d8(q)), Nat.is_lt(c, 8n+d8(q)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n+d8(q)), Nat.add(8n, c2), c, Equal.sym(Nat, c, Nat.add(8n, c2), hc)), hf)
+      +hf2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((cnt - 8 : U32)), d8(q)), Nat.is_lt(c2, d8(q)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, d8(q)), U32.to_nat((cnt - 8 : U32)), c2, cnt8(cnt, c2, hc)), hf1)
+      FL.small(q, d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), {==}, hf2)
+
+# bw_drain: the whole bytes waiting go out
+def drain(+d0: Nat, +a: AW) -> AW:
+  afl(4n, d0, a, U32.is_ge(aw.cnt(a), 8))
+
+def lt8.ge(+x: U32, +h: {Nat.is_lt(U32.to_nat(x), 8n) == True{} : Bool}) -> {U32.is_ge(x, 8) == False{} : Bool}:
+  Equal.trans(Bool, U32.is_ge(x, 8), Bool.not(Nat.is_lt(U32.to_nat(x), 8n)), False{}, Sk.uge(x, 8), Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(U32.to_nat(x), 8n), True{}, h))
+
+def DR.lt8(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hc: {Nat.is_lt(U32.to_nat(cnt), 32n) == True{} : Bool}) -> {U32.is_ge(aw.cnt(afl(4n, d0, AW{h, C, p, buf, cnt}, U32.is_ge(cnt, 8))), 8) == False{} : Bool}:
+  lt8.ge(aw.cnt(afl(4n, d0, AW{h, C, p, buf, cnt}, U32.is_ge(cnt, 8))), FL.small(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), {==}, hc))
+
+def DR.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}, +hc32: {Nat.is_lt(U32.to_nat(cnt), 32n) == True{} : Bool}) -> {D.bw_drain(real(d0, AW{h, C, p, buf, cnt}, more)) == real(d0, drain(d0, AW{h, C, p, buf, cnt}), False{}) : D.Bw}:
+  +a : AW = AW{h, C, p, buf, cnt}
+  +m : Bool = U32.is_ge(cnt, 8)
+  Equal.trans(D.Bw, D.bw_flush(4n, real(d0, a, m)), real(d0, afl(4n, d0, a, m), mfl(4n, d0, a, m)), real(d0, afl(4n, d0, a, m), False{}),
+    FL.ok(4n, d0, h, C, p, buf, cnt, m, dm, hi, hdm30, hs),
+    Equal.cong(Bool, D.Bw, z => real(d0, afl(4n, d0, a, m), z), mfl(4n, d0, a, m), False{}, Equal.trans(Bool, mfl(4n, d0, a, m), U32.is_ge(aw.cnt(afl(4n, d0, a, m)), 8), False{}, FL.m(4n, d0, a, m, {==}), DR.lt8(d0, h, C, p, buf, cnt, dm, hc32))))
