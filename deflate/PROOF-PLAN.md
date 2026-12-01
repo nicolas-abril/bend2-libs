@@ -298,6 +298,60 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   3. Parse steps fa_step / ld_step / lc_loop (fuel 1025) / lz_step /
      lz_loop: each token a literal (byte at i) or valid, i advancing by it.
   4. Ts store, bk_loop's per-block lists, counts, and the lzsem theorem.
+- 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
+  the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
+  RFC 1951's run-length rule written with inflate's own tests (s < 16 a
+  length; 16: rep(to_nat(3 + e), p); 17: 3 + e zeros; 18: 11 + e zeros; p
+  the previous length), over `List<&2, D.Tok>` to `List<&2, U32>`. Lists of
+  lengths: `napp`, `rep(n, v)`, `seg(d, t, k, n)` (values k .. k + n - 1 of
+  a lengths tree), `rrev(rs, acc)`, `alll(xs)` (all below 16).
+  Encoder (exported):
+  - `ENC(d, hd, t, h: perf(d, t), fc, total, hts: to_nat(total) < P2(d),
+    hpos: U32.is_lt(0, total) == True, ha: alll(seg(d, t, 0n, to_nat(total)))
+    == True) : rld(D.trev(retoks(D.re_loop(to_nat(total), D.Re{toArr(t), [],
+    fc, 0, True}, total)), []), 0) == seg(d, t, 0n, to_nat(total))` — the
+    run-length tokens df_5 collects (df_7 sends trev(ctoks, [])) decode to
+    the lengths in `all`.
+  - `ALL1`, `ALL2`: df_2's and df_3's ap_loops build `all` as
+    `toArr(Tr(9n, spf(HD, d2, tdl, spf(HL, d1, tll, [], 0n), 0n)))`;
+    `ALLSEG`: its first HL + HD values are `napp(seg(d1, tll, 0n, HL),
+    seg(d2, tdl, 0n, HD))`.
+  - Pieces: zf/ZL/ZC (zrun), lf/LL/LC (lrun), runf/RL/RC (run_go), rnm/RNL
+    and RN1-RN3 (rn_loop: the counted run is all one length, >= 1 long,
+    inside), ef/REL/EC (re_loop), ueq (U32.is_eq true gives equality).
+  Decoder (exported; the reader/huffman layers drive the loop):
+  - Lengths array model `Tr(d, rs)` (rs written at 0 .., last first, zeros
+    after); `TRD: seg(d, Tr(d, rs), 0n, lenn(rs)) == rrev(rs, [])`.
+  - One rl_run step per symbol kind, given what br_bits returns:
+    `DL` (v < 16: Dy{br, toArr(Tr(d, Con{v, rs})), i + 1, n, v}),
+    `D16` (hr: br_bits(2n, br) == (br2, e): Dy{br2, toArr(Tr(d, fill(to_nat(3
+    + e), prev, rs))), i + (3 + e), n, prev}), `D17` (3 bits, zeros, prev 0),
+    `D18` (7 bits, 11 + e zeros, prev 0); hypotheses to_nat(i) == lenn(rs)
+    and the bound. The loop invariant `rrev(rs, rld(rest, prev)) == all
+    lengths` steps by `IL`, `I16`, `I17`, `I18` (case hypotheses on v's
+    U32 tests, as rl_sym computes them).
+  - `SPLIT`: split_lens(ndist, toArr(t), Array.new(U32, 5n, 0), nlit) ==
+    (toArr(t), toArr(Tr(5n, spf(ND, d, t, [], NL)))); `DIST`: that array's
+    first ND values are seg(d, t, NL, ND). The literal lengths stay `t`.
+  Writer side conditions: `WENC(d, hd, t, h, fc, total, hts, hpos, ha:
+  allt(t) == True) : allwf(D.trev(retoks(D.re_loop(...same as ENC...)),
+  [])) == True`, where `wf1(Tok{s, e, eb, ..})` says s < 16 with e = eb = 0,
+  or 16 with eb = 2 and e < 4, 17 with eb = 3 and e < 8, 18 with eb = 7 and
+  e < 128 (so bw_put's value is below 2^eb, and eb is the width inflate's
+  rl_run reads). `allt(t)`: every value of the lengths tree below 16
+  (`at.allt`, `put.allt`, `Zt.allt`, `Tr.allt`, `spf.alll`; `seg.alll`
+  turns it into ENC's `alll(seg(..))` hypothesis).
+  HLIT/HDIST: `USED(d, hd, t, h, n, lo, hb: to_nat(n) <= P2(d)) :
+  D.used(toArr(t), n, lo) == (toArr(t), HL)` with HL = pick(L < lo, lo, L),
+  L = lxm(to_nat(n), d, t, 0, 0); `USEDZ(.., hlo: lo <= n) : J(d, t,
+  to_nat(HL), to_nat(n)) == True`, i.e. HL <= n and `allz(seg(d, t, HL, n -
+  HL))`: every length past HL is zero, so the first HL carry every code.
+  Still to do: HCLEN (`used_ord` over cl_order, hw_loop vs cl_lens; plan: the
+  J invariant over a positions list checked against cl_order by a closed
+  {==}), the fc counts (every sent cl symbol counted, for hufflens' "live
+  symbols get a length"), and the decoder's rl_loop/cl_lens driver, which
+  needs the reader and huffman layers' stream model to chain DL/D16/D17/D18
+  with IL/I16/I17/I18.
 - 2026-12-01: Hufflens layer (proof/hufflens.bend, OK modulo the unused
   foreign effects). The codec changed: `huff_lens` now validates what its
   Huffman build returns (live symbol: length 1..limit, dead: 0, Kraft sum
@@ -378,3 +432,38 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   Hazards: `&&` associates to the left (((a && b) && c) && d); a param's type
   may only mention earlier params; Bool.and(x, True) is stuck on symbolic x
   (put the constant mask first, reach the code's order with By.and_comm).
+
+- Header layer, continued (proof/hclen.bend, proof/hfc.bend; both OK modulo
+  the unused foreign effects):
+  - HCLEN: `pseg(n, d, t, k)` = the values of t at cl_order(k), cl_order(k+1),
+    ...; `hcl(d, t) = pick(lmu(pseg(19n, d, t, 0), 0, 0) < 4, 4, that)`.
+    `USEDO(d, hd, t, perf, h19: 19 < 1 + P2 d) : D.used_ord(toArr t, 4) ==
+    (toArr t, hcl(d, t))`. `HCLZ(d, t, P, P < up(32n, 1n), 19 < 1 + P) :
+    JJ(pseg(19n, d, t, 0), to_nat(hcl(d, t)), 19n) == True`, where `JJ(ps, L,
+    K) = L < 1 + K and allz(dropn(L, ps))`: HCLEN <= 19 and every length in
+    cl_order past HCLEN is zero (hcl >= 4 by construction). `HWL(n, d, hd, t,
+    perf, h19, bw, k, cob(n, k)) : D.hw_loop(n, D.Hw{bw, toArr t}, k) ==
+    D.Hw{bwp(pseg(n, d, t, k), bw), toArr t}` with `bwp(vs, bw)` the fold of
+    `D.bw_put(bw, v, 3)`; `cob19 : cob(19n, 0) == True`, `cob.mono(m, n, k,
+    m < 1 + n, cob(n, k))` gives the bound for n = to_nat(hcl) <= 19.
+  - Counts: `FT(toks)` = the depth-5 tree of counts after bumping once per
+    token (newest first, as Rt keeps them); `rr(T) = D.Rt{T, toArr(FT(T))}`;
+    `G(st) = {st == rr(H.rtt(st))}`. `zrun.G`, `lrun.G`, `rungo.G` (symbols
+    below 32). `REG(n, d, hd, t, perf, H.allt(t), more, T, i, total, htot, hm)
+    : Q(D.re_loop(n, D.re_of(toArr t, rr(T), i, total), total))` with `Q(X) =
+    {refc(X) == toArr(FT(H.retoks(X)))}`: the code-length counts array after
+    re_loop is FT of its tokens.
+  - Live code-length symbols: `apos(F, T)` = every token's symbol has a
+    nonzero count in F. `APOS(T, H.allwf(T), P, P < up(32n, 1n), lent(T) < P)
+    : apos(FT(T), T) == True`; `cnt.le` bounds each count by lent(T);
+    `wf.sym` (a wf1 token's symbol < 32); `allwf.trev(x, y, allwf(trev(x,
+    y))) : allwf(x) and allwf(y)` (WENC gives allwf of the stream-order list;
+    FT is over re_loop's newest-first list, retoks). two_live: `TWO(F, perf)
+    : D.two_live(toArr F, 19) == toArr(TLT(F, U32.is_lt(nzm(19n, F, 0, 0),
+    2)))` and `TLPOS(T, allwf, P, hP, hb, few) : apos(TLT(FT(T), few), T) ==
+    True`: the counts huff_lens gets keep every sent symbol live.
+  - Still open for the header: the bridge from apos to hufflens' `covers`
+    form (`nthU(rl(19, F, 0), s) != 0`, via hufflens' gT.perf), and stating
+    the encoder's tokens / cl lengths as stream.bend's `rle` / `cl` fields
+    (task 3); the decoder driver (rl_loop/cl_lens) for the decoder
+    composition.
