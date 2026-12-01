@@ -449,3 +449,57 @@ def nzs.n(x: Nat, h: {Bool.not(Cmp.is_eq(Nat.cmp(x, 0n))) == True{} : Bool}) -> 
 def nzs(+c: U32, +h: {U32.is_ne(c, 0) == True{} : Bool}) -> {U32.to_nat(c) == 1n+Nat.sub(U32.to_nat(c), 1n) : Nat}:
   nzs.n(U32.to_nat(c), Equal.trans(Bool, Bool.not(Cmp.is_eq(Nat.cmp(U32.to_nat(c), 0n))), U32.is_ne(c, 0), True{},
     Equal.cong(Cmp, Bool, z => Bool.not(Cmp.is_eq(z)), Nat.cmp(U32.to_nat(c), U32.to_nat(0)), U32.cmp(c, 0), Arr.BP.U.cmp(c, 0)), h))
+
+# the update: a longer valid match replaces the kept one
+def SU(+d: Nat, +t: Arr.D.BT, +I: Nat, +b0: U32, +tp: Arr.D.BT, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +maxlen: U32, +nice: U32, +left: U32, better: Bool, +l: U32, +eb: {U32.is_gt(l, bl) == better : Bool}, +hI: {U32.to_nat(i) == I : Nat}, +hk: {keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd) == True{} : Bool}, +hc: {cok(I, i, c) == True{} : Bool}, +ht: {tle(I, tp) == True{} : Bool}, +hf: {first == L.V4(d, t, I) : U32}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool}, +vl: {valid(d, t, I, U32.to_nat(maxlen), l, (i - (c - 1) : U32)) == True{} : Bool}) -> {cinv(d, t, I, U32.to_nat(maxlen), b0, i, mupd(d, t, tp, l, bl, bd, tail, c, (i - (c - 1) : U32), i, nice, left, better)) == True{} : Bool}:
+  match better:
+    case False{}:
+      MSK(d, t, I, U32.to_nat(maxlen), b0, tp, bl, bd, tail, c, i, nice, left, hk, ht)
+    case True{}:
+      +g = gtb.e(U32.is_eq(bl, b0), l, bl, b0, {==}, valid(d, t, I, U32.to_nat(maxlen), bl, bd), eb, hk)
+      +k2 = or.r(U32.is_eq(l, b0), Bool.and(U32.is_gt(l, b0), valid(d, t, I, U32.to_nat(maxlen), l, (i - (c - 1) : U32))), Arr.BP.and.mk(U32.is_gt(l, b0), valid(d, t, I, U32.to_nat(maxlen), l, (i - (c - 1) : U32)), g, vl))
+      MSK(d, t, I, U32.to_nat(maxlen), b0, tp, l, (i - (c - 1) : U32), L.V4(d, t, U32.to_nat((i + l - 3 : U32))), c, i, nice, left, k2, ht)
+
+def SE(+d: Nat, +t: Arr.D.BT, +I: Nat, +b0: U32, +tp: Arr.D.BT, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +maxlen: U32, +nice: U32, +left: U32, ok: Bool, +eok: {U32.is_eq(L.V4(d, t, U32.to_nat((c - 1 : U32))), first) == ok : Bool}, +hI: {U32.to_nat(i) == I : Nat}, +hk: {keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd) == True{} : Bool}, +hc: {cok(I, i, c) == True{} : Bool}, +ht: {tle(I, tp) == True{} : Bool}, +hf: {first == L.V4(d, t, I) : U32}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool}) -> {cinv(d, t, I, U32.to_nat(maxlen), b0, i, mext(d, t, tp, bl, bd, tail, c, (i - (c - 1) : U32), i, maxlen, nice, left, ok)) == True{} : Bool}:
+  match ok:
+    case False{}:
+      MSK(d, t, I, U32.to_nat(maxlen), b0, tp, bl, bd, tail, c, i, nice, left, hk, ht)
+    case True{}:
+      +ne = Arr.BP.and.l(U32.is_ne(c, 0), Bool.and(U32.is_le((i - (c - 1) : U32), 32768), Nat.is_lt(U32.to_nat(c), 1n+I)), hc)
+      +r2 = Arr.BP.and.r(U32.is_ne(c, 0), Bool.and(U32.is_le((i - (c - 1) : U32), 32768), Nat.is_lt(U32.to_nat(c), 1n+I)), hc)
+      +hw = Arr.BP.and.l(U32.is_le((i - (c - 1) : U32), 32768), Nat.is_lt(U32.to_nat(c), 1n+I), r2)
+      +hcl = Arr.BP.and.r(U32.is_le((i - (c - 1) : U32), 32768), Nat.is_lt(U32.to_nat(c), 1n+I), r2)
+      +C1 = Nat.sub(U32.to_nat(c), 1n)
+      +hc1 = nzs(c, ne)
+      +hlt = Equal.trans(Bool, Nat.is_lt(1n+C1, 1n+I), Nat.is_lt(U32.to_nat(c), 1n+I), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+I), 1n+C1, U32.to_nat(c), Equal.sym(Nat, U32.to_nat(c), 1n+C1, hc1)), hcl)
+      +vl = Vupd(d, t, i, c, first, maxlen, I, C1, hI, hc1, hlt, hf, eok, hw, hm, h2, hX)
+      SU(d, t, I, b0, tp, first, bl, bd, tail, c, i, maxlen, nice, left, U32.is_gt(L.mwm(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, U32.is_gt(maxlen, 4), maxlen), bl), L.mwm(64n, d, t, (i + 4 : U32), (c + 3 : U32), 4, U32.is_gt(maxlen, 4), maxlen), {==}, hI, hk, hc, ht, hf, hm, h2, hX, vl)
+
+def SQ(+d: Nat, +t: Arr.D.BT, +I: Nat, +b0: U32, +tp: Arr.D.BT, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +maxlen: U32, +nice: U32, +left: U32, same: Bool, +hI: {U32.to_nat(i) == I : Nat}, +hk: {keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd) == True{} : Bool}, +hc: {cok(I, i, c) == True{} : Bool}, +ht: {tle(I, tp) == True{} : Bool}, +hf: {first == L.V4(d, t, I) : U32}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool}) -> {cinv(d, t, I, U32.to_nat(maxlen), b0, i, mtq(d, t, tp, first, bl, bd, tail, c, (i - (c - 1) : U32), i, maxlen, nice, left, same)) == True{} : Bool}:
+  match same:
+    case False{}:
+      MSK(d, t, I, U32.to_nat(maxlen), b0, tp, bl, bd, tail, c, i, nice, left, hk, ht)
+    case True{}:
+      SE(d, t, I, b0, tp, first, bl, bd, tail, c, i, maxlen, nice, left, U32.is_eq(L.V4(d, t, U32.to_nat((c - 1 : U32))), first), {==}, hI, hk, hc, ht, hf, hm, h2, hX)
+
+# one step of the walk keeps the invariant
+def SS(+d: Nat, +t: Arr.D.BT, +I: Nat, +b0: U32, +tp: Arr.D.BT, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +maxlen: U32, +nice: U32, +left: U32, +hI: {U32.to_nat(i) == I : Nat}, +hk: {keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd) == True{} : Bool}, +hc: {cok(I, i, c) == True{} : Bool}, +ht: {tle(I, tp) == True{} : Bool}, +hf: {first == L.V4(d, t, I) : U32}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool}) -> {cinv(d, t, I, U32.to_nat(maxlen), b0, i, mstep(d, t, tp, first, bl, bd, tail, c, i, maxlen, nice, left)) == True{} : Bool}:
+  +J = (c - 1 + D.pick(U32.is_lt(bl, 3), 3, bl) - 3 : U32)
+  SQ(d, t, I, b0, tp, first, bl, bd, tail, c, i, maxlen, nice, left, U32.is_eq(L.V4(d, t, U32.to_nat(J)), tail), hI, hk, hc, ht, hf, hm, h2, hX)
+
+# Soundness of the walk: the kept match stays b0 or a valid longer one
+def SND(fuel: Nat, +d: Nat, +t: Arr.D.BT, +tp: Arr.D.BT, +first: U32, +r: ChR, +i: U32, +maxlen: U32, +nice: U32, +left: U32, +I: Nat, +b0: U32,
+    +hI: {U32.to_nat(i) == I : Nat}, +ht: {tle(I, tp) == True{} : Bool}, +hf: {first == L.V4(d, t, I) : U32}, +hm: {Nat.is_lt(3n, U32.to_nat(maxlen)) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hX: {Nat.is_lt(1n+Pk.q4(Nat.add(I, U32.to_nat(maxlen))), Arr.AR.P2(d)) == True{} : Bool},
+    +hr: {cinv(d, t, I, U32.to_nat(maxlen), b0, i, r) == True{} : Bool}) -> {cinv(d, t, I, U32.to_nat(maxlen), b0, i, mloop(fuel, d, t, tp, first, r, i, maxlen, nice, left)) == True{} : Bool}:
+  match fuel r:
+    case 0n r:
+      hr
+    case 1n+(+p) ChR{+bl, +bd, +tail, +cand, more}:
+      match more:
+        case False{}:
+          Arr.BP.and.mk(keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd), True{}, Arr.BP.and.l(keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd), True{}, hr), {==})
+        case True{}:
+          +hk = Arr.BP.and.l(keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd), cok(I, i, cand), hr)
+          +hc = Arr.BP.and.r(keep(d, t, I, U32.to_nat(maxlen), b0, bl, bd), cok(I, i, cand), hr)
+          +s1 = SS(d, t, I, b0, tp, first, bl, bd, tail, cand, i, maxlen, nice, left, hI, hk, hc, ht, hf, hm, h2, hX)
+          SND(p, d, t, tp, first, mstep(d, t, tp, first, bl, bd, tail, cand, i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32), I, b0, hI, ht, hf, hm, h2, hX, s1)
