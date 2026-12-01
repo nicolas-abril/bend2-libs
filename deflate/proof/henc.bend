@@ -268,3 +268,37 @@ def CCR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp
       Equal.trans(D.Cc, L0, L1, R, Equal.cong(Array<U32> & U32, D.Cc, r => D.cc_loop(p, D.cc_at(r, Arr.AR.toArr(NN), Arr.AR.toArr(CT), iU), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(Lt), iU), (Arr.AR.toArr(Lt), v), g1),
         Equal.trans(D.Cc, L1, L2, R, Equal.cong(Array<U32> & U32, D.Cc, r => D.cc_loop(p, D.cc_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(CT), r, U32.is_ne(v, 0)), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(NN), v), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), g2),
           Equal.trans(D.Cc, L2, L3, R, Equal.cong(D.Cc, D.Cc, c => D.cc_loop(p, c, (iU + 1 : U32)), D.cc_put(Arr.AR.toArr(Lt), v, iU, Arr.AR.toArr(CT), (Arr.AR.toArr(NN), Arr.AR.A.at(4n, NN, U32.to_nat(v))), U32.is_ne(v, 0)), D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(stN(NN, h)), Arr.AR.toArr(stC(CT, NN, h, i))}, cs), ih)))
+
+# stN bumps entry h only (x >= 1)
+def stN.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +h: Nat, +hh: {Nat.is_lt(h, 16n) == True{} : Bool}, +xm: Nat, +hx: {Nat.is_lt(1n+xm, 16n) == True{} : Bool}, +hv: {Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)), Arr.AR.P2(d0)) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, stN(NN, h), 1n+xm)) == Nat.add(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)), H.pk(Nat.is_eq(h, 1n+xm))) : Nat}:
+  match h:
+    case 0n:
+      Equal.sym(Nat, Nat.add(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)), 0n), U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)), Arr.C4.Nat.add_zero(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm))))
+    case 1n+(+m):
+      K.bump.at(d0, hd0, NN, hN, 1n+m, hh, 1n+xm, hx, hv, Nat.is_eq(1n+m, 1n+xm), {==})
+
+# next[x] counts the symbols of length x passed so far
+def CN(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +xm: Nat, +hx: {Nat.is_lt(1n+xm, 16n) == True{} : Bool}, +F: Nat, +hB: {Nat.is_lt(Nat.add(F, S.hcnt(l, S.lenl(l), 1n+xm)), Arr.AR.P2(d0)) == True{} : Bool}, +m: Nat, +i: Nat, +hb: {Nat.is_lt(Nat.add(i, m), 1n+S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +hI: {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)) == Nat.add(F, S.hcnt(l, i, 1n+xm)) : Nat}) -> {U32.to_nat(Arr.AR.A.at(4n, ccN(m, i, l, NN), 1n+xm)) == Nat.add(F, S.hcnt(l, Nat.add(i, m), 1n+xm)) : Nat}:
+  match m:
+    case 0n:
+      %Equal.sym(Nat, Nat.add(i, 0n), i, Arr.C4.Nat.add_zero(i)) : {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+xm)) == Nat.add(F, S.hcnt(l, _, 1n+xm)) : Nat}
+      hI
+    case 1n+(+p):
+      +x : Nat = 1n+xm
+      +h = S.nth(l, i)
+      +hil = Arr.V.Lt.mono(i, p, S.lenl(l), K.lt.of.add(i, p, S.lenl(l), hb))
+      +mo = H.hcnt.mono(l, i, S.lenl(l), x, Arr.V.Lt.asym(i, S.lenl(l), hil))
+      +le = Equal.trans(Bool, Nat.is_lt(Nat.add(F, S.hcnt(l, S.lenl(l), x)), Nat.add(F, S.hcnt(l, i, x))), Nat.is_lt(S.hcnt(l, S.lenl(l), x), S.hcnt(l, i, x)), False{}, Arr.V.Lt.sh(F, S.hcnt(l, S.lenl(l), x), S.hcnt(l, i, x)), mo)
+      +hv0 = Arr.BP.le.lt.trans(Nat.add(F, S.hcnt(l, i, x)), Nat.add(F, S.hcnt(l, S.lenl(l), x)), Arr.AR.P2(d0), le, hB)
+      +hv = Equal.trans(Bool, Nat.is_lt(U32.to_nat(Arr.AR.A.at(4n, NN, x)), Arr.AR.P2(d0)), Nat.is_lt(Nat.add(F, S.hcnt(l, i, x)), Arr.AR.P2(d0)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d0)), U32.to_nat(Arr.AR.A.at(4n, NN, x)), Nat.add(F, S.hcnt(l, i, x)), hI), hv0)
+      +st = stN.at(d0, hd0, NN, hN, h, K.le15.nth(l, hl, i), xm, hx, hv)
+      +P = H.pk(Nat.is_eq(h, x))
+      +e1 = Equal.cong(Nat, Nat, z => Nat.add(z, P), U32.to_nat(Arr.AR.A.at(4n, NN, x)), Nat.add(F, S.hcnt(l, i, x)), hI)
+      +e2 = Arr.C4.Nat.add_assoc(F, S.hcnt(l, i, x), P)
+      +e3 = Equal.cong(Nat, Nat, z => Nat.add(F, z), Nat.add(S.hcnt(l, i, x), P), S.hcnt(l, 1n+i, x), Equal.sym(Nat, S.hcnt(l, 1n+i, x), Nat.add(S.hcnt(l, i, x), P), H.hcnt.step(l, i, x, hil)))
+      +hI2 = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, stN(NN, h), x)), Nat.add(U32.to_nat(Arr.AR.A.at(4n, NN, x)), P), Nat.add(F, S.hcnt(l, 1n+i, x)), st,
+        Equal.trans(Nat, Nat.add(U32.to_nat(Arr.AR.A.at(4n, NN, x)), P), Nat.add(Nat.add(F, S.hcnt(l, i, x)), P), Nat.add(F, S.hcnt(l, 1n+i, x)), e1, Equal.trans(Nat, Nat.add(Nat.add(F, S.hcnt(l, i, x)), P), Nat.add(F, Nat.add(S.hcnt(l, i, x), P)), Nat.add(F, S.hcnt(l, 1n+i, x)), e2, e3)))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(1n+i, p), 1n+S.lenl(l)), Nat.is_lt(Nat.add(i, 1n+p), 1n+S.lenl(l)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+S.lenl(l)), 1n+Nat.add(i, p), Nat.add(i, 1n+p), Equal.sym(Nat, Nat.add(i, 1n+p), 1n+Nat.add(i, p), Arr.C4.Nat.add_succ(i, p))), hb)
+      +ih = CN(d0, hd0, l, hl, xm, hx, F, hB, p, 1n+i, hb2, stN(NN, h), stN.perf(NN, h, hN), hI2)
+      %Equal.sym(Nat, Nat.add(i, 1n+p), 1n+Nat.add(i, p), Arr.C4.Nat.add_succ(i, p)) : {U32.to_nat(Arr.AR.A.at(4n, ccN(1n+p, i, l, NN), x)) == Nat.add(F, S.hcnt(l, _, x)) : Nat}
+      ih
