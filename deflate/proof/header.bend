@@ -513,3 +513,120 @@ def RC(+l: U32, +r: U32, z: Bool, +Y: List<&2, D.Tok>, +p: U32, +hz: {U32.is_eq(
       Equal.trans(List<&2, U32>, rld(Con{D.Tok{l, 0, 0, 0, 0, 0}, T}, p), Con{l, rld(T, l)}, napp(rep(R, l), rld(Y, l)), lit.rldp(l, T, p, hl),
         Equal.trans(List<&2, U32>, Con{l, rld(T, l)}, Con{l, napp(rep(R1, l), rld(Y, l))}, napp(rep(R, l), rld(Y, l)), Equal.cong(List<&2, U32>, List<&2, U32>, x => Con{l, x}, rld(T, l), napp(rep(R1, l), rld(Y, l)), lc),
           Equal.cong(Nat, List<&2, U32>, x => napp(rep(x, l), rld(Y, l)), 1n+R1, R, eR)))
+
+# Counting a run (rn_loop)
+# ------------------------
+
+def p2k(+d: Nat, +k: Nat, +h: {Nat.is_lt(d, k) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(d), Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  Arr.AR.p2.lt(d, k, h)
+
+def lt.pos(+b: Nat, +c: Nat, h: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(0n, c) == True{} : Bool}:
+  match c:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(b, 0n), True{}, Equal.sym(Bool, Nat.is_lt(b, 0n), False{}, lt0(b)), h))
+    case 1n+(+c2):
+      {==}
+
+# a < b < c: 1 + a < c
+def lt.sle(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(1n+a, c) == True{} : Bool}:
+  match a b c:
+    case a 0n c:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+a, c) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a, 0n), False{}, lt0(a)), h1))
+    case a 1n+(+b2) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+a, 0n) == True{} : Bool}, h2)
+    case 0n 1n+(+b2) 1n+(+c2):
+      lt.pos(b2, c2, h2)
+    case 1n+(+a2) 1n+(+b2) 1n+(+c2):
+      lt.sle(a2, b2, c2, h1, h2)
+
+# R <= I + R
+def le.add(+I: Nat, +R: Nat) -> {Nat.is_lt(R, 1n+Nat.add(I, R)) == True{} : Bool}:
+  match I:
+    case 0n:
+      lt.s1(R)
+    case 1n+(+J):
+      Arr.V.Lt.succ(R, 1n+Nat.add(J, R), le.add(J, R))
+
+def or.not(+y: Bool) -> {Bool.or(Bool.not(y), y) == True{} : Bool}:
+  match y:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def lt.u(+a: U32, +b: U32) -> {U32.is_lt(a, b) == Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_lt(c), U32.cmp(a, b), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)))
+
+# a + 1 as Nats, below 2^32
+def tn.inc(+a: U32, +X: Nat, +ha: {U32.to_nat(a) == X : Nat}, +hb: {Nat.is_lt(1n+X, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((a + 1 : U32)) == 1n+X : Nat}:
+  +E = Equal.trans(Nat, Nat.add(U32.to_nat(a), U32.to_nat(1)), Nat.add(X, 1n), 1n+X, Equal.cong(Nat, Nat, z => Nat.add(z, 1n), U32.to_nat(a), X, ha), Arr.BP.add.one(X))
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(1)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+X, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(a), U32.to_nat(1)), 1n+X, E), hb)
+  Equal.trans(Nat, U32.to_nat((a + 1 : U32)), Nat.add(U32.to_nat(a), U32.to_nat(1)), 1n+X, Arr.BP.U.add(a, 1, hs), E)
+
+type RnD is Data:
+  RnD{r: U32, more: Bool}
+
+# rn_loop over the tree's values
+def rnm(n: Nat, +d: Nat, +t: Arr.D.BT, +r: U32, more: Bool, +i: U32, +l: U32, +total: U32) -> RnD:
+  match n, more:
+    case 0n, m:
+      RnD{r, m}
+    case 1n+(+p), False{}:
+      RnD{r, False{}}
+    case 1n+(+p), True{}:
+      +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
+      rnm(p, d, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total)
+
+def rnreal(+t: Arr.D.BT, +s: RnD) -> D.Rn:
+  match s:
+    case RnD{r, m}:
+      D.Rn{Arr.AR.toArr(t), r, m}
+
+# the run's invariant: while it goes on, i + r is inside
+def rinv(+more: Bool, +i: U32, +r: U32, +total: U32) -> Bool:
+  Bool.or(Bool.not(more), Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)))
+
+def rinv.step(+e: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}) -> {rinv(e && U32.is_lt((i + r + 1 : U32), total), i, (r + D.b2u(e) : U32), total) == True{} : Bool}:
+  match e:
+    case False{}:
+      {==}
+    case True{}:
+      +I = U32.to_nat(i)
+      +R = U32.to_nat(r)
+      +X = Nat.add(I, R)
+      +TOT = U32.to_nat(total)
+      +hx = lt.lt1(X, TOT, Arr.AR.P2(d), hin, htot)
+      +hup = p2k(d, 32n, hd)
+      +hov = Arr.BP.lt.trans(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, hup)
+      +eir = Arr.BP.U.add(i, r, hov)
+      +e1 = tn.inc((i + r : U32), X, eir, lt.sle(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, hup))
+      +e2 = tn.inc(r, R, {==}, lt.sle(R, 1n+X, Arr.C4.Nat.up(32n, 1n), le.add(I, R), lt.sle(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, hup)))
+      +y = Nat.is_lt(1n+X, TOT)
+      +c1 = Equal.trans(Bool, U32.is_lt((i + r + 1 : U32), total), Nat.is_lt(U32.to_nat((i + r + 1 : U32)), TOT), y, lt.u((i + r + 1 : U32), total), Equal.cong(Nat, Bool, z => Nat.is_lt(z, TOT), U32.to_nat((i + r + 1 : U32)), 1n+X, e1))
+      +c2 = Equal.trans(Nat, Nat.add(I, U32.to_nat((r + 1 : U32))), Nat.add(I, 1n+R), 1n+X, Equal.cong(Nat, Nat, z => Nat.add(I, z), U32.to_nat((r + 1 : U32)), 1n+R, e2), Arr.C4.Nat.add_succ(I, R))
+      +c3 = Equal.cong(Nat, Bool, z => Nat.is_lt(z, TOT), Nat.add(I, U32.to_nat((r + 1 : U32))), 1n+X, c2)
+      Equal.trans(Bool, Bool.or(Bool.not(U32.is_lt((i + r + 1 : U32), total)), Nat.is_lt(Nat.add(I, U32.to_nat((r + 1 : U32))), TOT)), Bool.or(Bool.not(y), y), True{},
+        Equal.trans(Bool, Bool.or(Bool.not(U32.is_lt((i + r + 1 : U32), total)), Nat.is_lt(Nat.add(I, U32.to_nat((r + 1 : U32))), TOT)), Bool.or(Bool.not(y), Nat.is_lt(Nat.add(I, U32.to_nat((r + 1 : U32))), TOT)), Bool.or(Bool.not(y), y),
+          Equal.cong(Bool, Bool, c => Bool.or(Bool.not(c), Nat.is_lt(Nat.add(I, U32.to_nat((r + 1 : U32))), TOT)), U32.is_lt((i + r + 1 : U32), total), y, c1),
+          Equal.cong(Bool, Bool, c => Bool.or(Bool.not(y), c), Nat.is_lt(Nat.add(I, U32.to_nat((r + 1 : U32))), TOT), y, c3)),
+        or.not(y))
+
+# the index read is inside the tree
+def rhi(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +r: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hin: {Nat.is_lt(Nat.add(U32.to_nat(i), U32.to_nat(r)), U32.to_nat(total)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat((i + r : U32)), Arr.AR.P2(d)) == True{} : Bool}:
+  +X = Nat.add(U32.to_nat(i), U32.to_nat(r))
+  +hx = lt.lt1(X, U32.to_nat(total), Arr.AR.P2(d), hin, htot)
+  +eir = Arr.BP.U.add(i, r, Arr.BP.lt.trans(X, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, p2k(d, 32n, hd)))
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat((i + r : U32)), Arr.AR.P2(d)), Nat.is_lt(X, Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d)), U32.to_nat((i + r : U32)), X, eir), hx)
+
+def RNL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +r: U32, more: Bool, +i: U32, +l: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hinv: {rinv(more, i, r, total) == True{} : Bool}) -> {D.rn_loop(n, D.Rn{Arr.AR.toArr(t), r, more}, i, l, total) == rnreal(t, rnm(n, d, t, r, more, i, l, total)) : D.Rn}:
+  match n, more:
+    case 0n, m:
+      {==}
+    case 1n+(+p), False{}:
+      {==}
+    case 1n+(+p), True{}:
+      +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, (i + r : U32), rhi(d, hd, i, r, total, htot, hinv))
+      +ih = RNL(p, d, hd, t, h, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv))
+      Equal.trans(D.Rn, D.rn_loop(p, D.rn_at(Array.get(U32, Arr.AR.toArr(t), (i + r : U32)), r, i, l, total), i, l, total), D.rn_loop(p, D.rn_at((Arr.AR.toArr(t), v), r, i, l, total), i, l, total), rnreal(t, rnm(p, d, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total)),
+        Equal.cong(Array<U32> & U32, D.Rn, x => D.rn_loop(p, D.rn_at(x, r, i, l, total), i, l, total), Array.get(U32, Arr.AR.toArr(t), (i + r : U32)), (Arr.AR.toArr(t), v), g), ih)
