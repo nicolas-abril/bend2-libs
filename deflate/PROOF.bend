@@ -1,0 +1,4 @@
+# Proofs of LAWS.bend. The plan, the layers and what each has proven so far
+# are in PROOF-PLAN.md.
+import Base
+import ./LAWS.bend as Laws
