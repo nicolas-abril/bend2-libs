@@ -1,0 +1,87 @@
+# inflate's stored block: after aligning and reading LEN and NLEN the bit
+# buffer is empty, and the next LEN input bytes are copied to the output.
+# Input: Pk.packr(d, rs) (byte j is Pk.Sp(rs, j)); output: Pk.packr(e, os).
+import Base
+import ./spec.bend as S
+import ./rbits.bend as RB
+import ./array.bend as Arr
+import ./packed.bend as Pk
+import ./bytes.bend as By
+import ./link.bend as Lk
+import ./reader.bend as Rd
+import ./outbuf.bend as Ob
+import ./outword.bend as Ow
+import ./outcopy.bend as Oc
+import ../deflate.bend as D
+import gralha-byte-words@0.1.0.0/words.bend as Words
+
+# k input bytes from I appended to the output list
+def scp(k: Nat, +os: List<&2, U32>, +rs: List<&2, U32>, +I: Nat) -> List<&2, U32>:
+  match k:
+    case 0n:
+      os
+    case 1n+(+j):
+      scp(j, Con{Pk.Sp(rs, I), os}, rs, 1n+I)
+
+def scp.add(a: Nat, +b: Nat, +os: List<&2, U32>, +rs: List<&2, U32>, +I: Nat) -> {scp(Nat.add(a, b), os, rs, I) == scp(b, scp(a, os, rs, I), rs, Nat.add(a, I)) : List<&2, U32>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(List<&2, U32>, scp(Nat.add(p, b), Con{Pk.Sp(rs, I), os}, rs, 1n+I), scp(b, scp(p, Con{Pk.Sp(rs, I), os}, rs, 1n+I), rs, Nat.add(p, 1n+I)), scp(b, scp(p, Con{Pk.Sp(rs, I), os}, rs, 1n+I), rs, 1n+Nat.add(p, I)),
+        scp.add(p, b, Con{Pk.Sp(rs, I), os}, rs, 1n+I),
+        Equal.cong(Nat, List<&2, U32>, z => scp(b, scp(p, Con{Pk.Sp(rs, I), os}, rs, 1n+I), rs, z), Nat.add(p, 1n+I), 1n+Nat.add(p, I), Arr.C4.Nat.add_succ(p, I)))
+
+def lenn.scp(k: Nat, +os: List<&2, U32>, +rs: List<&2, U32>, +I: Nat) -> {Pk.lenn(scp(k, os, rs, I)) == Nat.add(k, Pk.lenn(os)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.trans(Nat, Pk.lenn(scp(j, Con{Pk.Sp(rs, I), os}, rs, 1n+I)), Nat.add(j, 1n+Pk.lenn(os)), 1n+Nat.add(j, Pk.lenn(os)), lenn.scp(j, Con{Pk.Sp(rs, I), os}, rs, 1n+I), Arr.C4.Nat.add_succ(j, Pk.lenn(os)))
+
+# positions after m words / k bytes
+def posw(m: Nat, +p: U32) -> U32:
+  match m:
+    case 0n:
+      p
+    case 1n+(+j):
+      posw(j, (p + 4 : U32))
+
+def posc(k: Nat, +p: U32) -> U32:
+  match k:
+    case 0n:
+      p
+    case 1n+(+j):
+      posc(j, (p + 1 : U32))
+
+# stored_words: m words of input to output
+def sw.ok(m: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +n: U32, +ip: U32, +at: U32, +cap: U32, last: Bool, +I: Nat, +hI: {U32.to_nat(ip) == I : Nat}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +hbi: {Nat.is_lt(Nat.add(Ob.dd(m), I), Lk.Bd(d)) == True{} : Bool}, +hbo: {Nat.is_lt(Nat.add(Ob.dd(m), Pk.lenn(os)), Lk.Bd(e)) == True{} : Bool}) -> {D.stored_words(m, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), ip, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}) == D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(m, ip), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(Ob.dd(m), os, rs, I))), cap, posw(m, at), last} : D.Inf}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +Z = Word.zero(8n)
+      +os2 = scp(4n, os, rs, I)
+      +hbi2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+I), Lk.Bd(d)), Nat.is_lt(4n+Nat.add(Ob.dd(p), I), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Ob.dd(p), 4n+I), 4n+Nat.add(Ob.dd(p), I), Oc.add4s(Ob.dd(p), I)), hbi)
+      +hbo2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+Pk.lenn(os)), Lk.Bd(e)), Nat.is_lt(4n+Nat.add(Ob.dd(p), Pk.lenn(os)), Lk.Bd(e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(e)), Nat.add(Ob.dd(p), 4n+Pk.lenn(os)), 4n+Nat.add(Ob.dd(p), Pk.lenn(os)), Oc.add4s(Ob.dd(p), Pk.lenn(os))), hbo)
+      +hI4 = Rd.lt.addr(Ob.dd(p), 4n+I, Lk.Bd(d), hbi2)
+      +ho4 = Rd.lt.addr(Ob.dd(p), 4n+Pk.lenn(os), Lk.Bd(e), hbo2)
+      +V = By.b4(By.byte0(Pk.Sp(rs, I)), By.byte0(Pk.Sp(rs, 1n+I)), By.byte0(Pk.Sp(rs, 2n+I)), By.byte0(Pk.Sp(rs, 3n+I)))
+      +W4 : List<&2, U32> = Con{By.b4(By.byte0(Pk.Sp(rs, 3n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, 2n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, 1n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, I)), Z, Z, Z), os}}}}
+      +el = Ow.le.ok(d, hd, h2, rs, ip, I, hI, hl, hI4)
+      +ew = Ow.iw.ok(e, he, h2e, os, at, By.byte0(Pk.Sp(rs, I)), By.byte0(Pk.Sp(rs, 1n+I)), By.byte0(Pk.Sp(rs, 2n+I)), By.byte0(Pk.Sp(rs, 3n+I)), hat, ho4)
+      +ec = Oc.con4(os, By.b4(By.byte0(Pk.Sp(rs, I)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(rs, 1n+I)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(rs, 2n+I)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(rs, 3n+I)), Z, Z, Z), Pk.Sp(rs, I), Pk.Sp(rs, 1n+I), Pk.Sp(rs, 2n+I), Pk.Sp(rs, 3n+I),
+        Equal.sym(U32, Pk.Sp(rs, I), By.b4(By.byte0(Pk.Sp(rs, I)), Z, Z, Z), Oc.sp.b4(rs, I)), Equal.sym(U32, Pk.Sp(rs, 1n+I), By.b4(By.byte0(Pk.Sp(rs, 1n+I)), Z, Z, Z), Oc.sp.b4(rs, 1n+I)), Equal.sym(U32, Pk.Sp(rs, 2n+I), By.b4(By.byte0(Pk.Sp(rs, 2n+I)), Z, Z, Z), Oc.sp.b4(rs, 2n+I)), Equal.sym(U32, Pk.Sp(rs, 3n+I), By.b4(By.byte0(Pk.Sp(rs, 3n+I)), Z, Z, Z), Oc.sp.b4(rs, 3n+I)))
+      +ln = lenn.scp(4n, os, rs, I)
+      +hat2 = Equal.trans(Nat, U32.to_nat((at + 4 : U32)), 4n+Pk.lenn(os), Pk.lenn(os2), Oc.add4.ok(e, h2e, at, Pk.lenn(os), hat, ho4), Equal.sym(Nat, Pk.lenn(os2), 4n+Pk.lenn(os), ln))
+      +hbo3 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), Pk.lenn(os2)), Lk.Bd(e)), Nat.is_lt(Nat.add(Ob.dd(p), 4n+Pk.lenn(os)), Lk.Bd(e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Ob.dd(p), z), Lk.Bd(e)), Pk.lenn(os2), 4n+Pk.lenn(os), ln), hbo2)
+      +ih = sw.ok(p, d, hd, h2, rs, hl, e, he, h2e, os2, n, (ip + 4 : U32), (at + 4 : U32), cap, last, 4n+I, Oc.add4.ok(d, h2, ip, I, hI, hI4), hat2, hbi2, hbo3)
+      +step = Equal.trans(D.Inf, D.stored_word(Words.le32_at(Arr.AR.toArr(Pk.packr(d, rs)), ip), ip, n, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last), D.stored_word((Arr.AR.toArr(Pk.packr(d, rs)), V), ip, n, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os2)), cap, (at + 4 : U32), last},
+        Equal.cong(Array<U32> & U32, D.Inf, r => D.stored_word(r, ip, n, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last), Words.le32_at(Arr.AR.toArr(Pk.packr(d, rs)), ip), (Arr.AR.toArr(Pk.packr(d, rs)), V), el),
+        Equal.trans(D.Inf, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, D.inf_word(Arr.AR.toArr(Pk.packr(e, os)), at, V), cap, (at + 4 : U32), last}, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, W4)), cap, (at + 4 : U32), last}, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os2)), cap, (at + 4 : U32), last},
+          Equal.cong(Array<U32>, D.Inf, x => D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, x, cap, (at + 4 : U32), last}, D.inf_word(Arr.AR.toArr(Pk.packr(e, os)), at, V), Arr.AR.toArr(Pk.packr(e, W4)), ew),
+          Equal.cong(List<&2, U32>, D.Inf, l => D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, l)), cap, (at + 4 : U32), last}, W4, os2, ec)))
+      +es = Equal.cong(List<&2, U32>, D.Inf, l => D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(p, (ip + 4 : U32)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, l)), cap, posw(p, (at + 4 : U32)), last}, scp(Ob.dd(p), os2, rs, 4n+I), scp(Ob.dd(1n+p), os, rs, I), Equal.sym(List<&2, U32>, scp(Nat.add(4n, Ob.dd(p)), os, rs, I), scp(Ob.dd(p), os2, rs, Nat.add(4n, I)), scp.add(4n, Ob.dd(p), os, rs, I)))
+      Equal.trans(D.Inf, D.stored_words(p, D.stored_word(Words.le32_at(Arr.AR.toArr(Pk.packr(d, rs)), ip), ip, n, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last)), D.stored_words(p, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os2)), cap, (at + 4 : U32), last}), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(p, (ip + 4 : U32)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(Ob.dd(1n+p), os, rs, I))), cap, posw(p, (at + 4 : U32)), last},
+        Equal.cong(D.Inf, D.Inf, s => D.stored_words(p, s), D.stored_word(Words.le32_at(Arr.AR.toArr(Pk.packr(d, rs)), ip), ip, n, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os2)), cap, (at + 4 : U32), last}, step),
+        Equal.trans(D.Inf, D.stored_words(p, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), (ip + 4 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os2)), cap, (at + 4 : U32), last}), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(p, (ip + 4 : U32)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(Ob.dd(p), os2, rs, 4n+I))), cap, posw(p, (at + 4 : U32)), last}, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posw(p, (ip + 4 : U32)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(Ob.dd(1n+p), os, rs, I))), cap, posw(p, (at + 4 : U32)), last}, ih, es))
