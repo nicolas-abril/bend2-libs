@@ -492,3 +492,201 @@ def fb(+fin: Bool) -> {S.bitsn(1n, D.b2u(fin)) == [fin] : List<&2, Bool>}:
       {==}
     case False{}:
       {==}
+
+# bw_reserve on the model
+def ares(+d0: Nat, +a: Wr.AW, +n: U32) -> Wr.AW:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      Wr.AW{Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt}
+
+def RESA.ok(+d0: Nat, +a: Wr.AW, +more: Bool, +n: U32, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((Wr.aw.p(a) + n : U32)))) == False{} : Bool}) -> {D.bw_reserve(Wr.real(d0, a, more), n) == Wr.real(d0, ares(d0, a, n), more) : D.Bw}:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      Wr.RES.ok(d0, h, C, p, buf, cnt, more, n, dm, Wr.wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm32, hneed)
+
+def RESA.view(+d0: Nat, +a: Wr.AW, +n: U32) -> {Wr.aw.view(ares(d0, a, n)) == Wr.aw.view(a) : List<&2, Bool>}:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      Wr.RES.view(d0, h, C, p, buf, cnt, n)
+
+def RESA.wi(+d0: Nat, +a: Wr.AW, +n: U32, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((Wr.aw.p(a) + n : U32)))) == False{} : Bool}) -> {Wr.wi(d0, ares(d0, a, n), dm) == True{} : Bool}:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      Wr.RES.wi(d0, h, C, p, buf, cnt, n, dm, hw, hdm32, hneed)
+
+def RESA.cnt(+d0: Nat, +a: Wr.AW, +n: U32) -> {Wr.aw.cnt(ares(d0, a, n)) == Wr.aw.cnt(a) : U32}:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      {==}
+
+def RESA.sl(+d0: Nat, +a: Wr.AW, +n: U32, +s: Nat, +X: Nat, +hs: {Nat.is_lt(Nat.add(s, Sk.hn(Wr.aw.h(a))), X) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(Wr.aw.h(ares(d0, a, n)))), X) == True{} : Bool}:
+  match a:
+    case Wr.AW{+h, +C, +p, +buf, +cnt}:
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(Sk.rmH(d0, h, C, (p + n : U32))), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + n : U32)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(s, Sk.hn(Sk.rmH(d0, h, C, (p + n : U32)))), X), Nat.is_lt(Nat.add(s, Sk.hn(h)), X), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(s, z), X), Sk.hn(Sk.rmH(d0, h, C, (p + n : U32))), Sk.hn(h), eb), hs)
+
+# a byte given as any U32 equal to its byte
+def BYTEV(+d0: Nat, +a: Wr.AW, +more: Bool, +B: Word(8n), +x: U32, +ex: {x == Sk.bv(B) : U32}, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_byte(Wr.real(d0, a, more), x) == Wr.real(d0, Wr.abyte(d0, a, B), more) : D.Bw}:
+  Equal.trans(D.Bw, D.bw_byte(Wr.real(d0, a, more), x), D.bw_byte(Wr.real(d0, a, more), Sk.bv(B)), Wr.real(d0, Wr.abyte(d0, a, B), more), Equal.cong(U32, D.Bw, y => D.bw_byte(Wr.real(d0, a, more), y), x, Sk.bv(B), ex), Wr.BYTEA.ok(d0, a, more, B, dm, hw, hdm30, hB))
+
+# (K + r) + n < U gives K + n < U
+def kr(+K: Nat, +r: Nat, +n: Nat, +U: Nat, +h: {Nat.is_lt(Nat.add(Nat.add(K, r), n), U) == True{} : Bool}) -> {Nat.is_lt(Nat.add(K, n), U) == True{} : Bool}:
+  +e = Equal.trans(Nat, Nat.add(r, Nat.add(K, n)), Nat.add(Nat.add(r, K), n), Nat.add(Nat.add(K, r), n), Equal.sym(Nat, Nat.add(Nat.add(r, K), n), Nat.add(r, Nat.add(K, n)), Arr.C4.Nat.add_assoc(r, K, n)), Equal.cong(Nat, Nat, z => Nat.add(z, n), Nat.add(r, K), Nat.add(K, r), Arr.C4.Nat.add_comm(r, K)))
+  Sk.lt.k(r, Nat.add(K, n), U, Equal.trans(Bool, Nat.is_lt(Nat.add(r, Nat.add(K, n)), U), Nat.is_lt(Nat.add(Nat.add(K, r), n), U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U), Nat.add(r, Nat.add(K, n)), Nat.add(Nat.add(K, r), n), e), h))
+
+def fz(+fin: Bool) -> {Wr.allf(U.drop(U32.to_nat(1), U.ub(D.b2u(fin)))) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def hd7(+d0: Nat, +a: Wr.AW, +len: U32, +fin: Bool) -> Wr.AW:
+  Wr.abyte(d0, Wr.abyte(d0, Wr.abyte(d0, Wr.abyte(d0, Wr.aal(d0, Wr.apA(d0, Wr.apA(d0, a, D.b2u(fin), 1), 0, 2)), By.byte0(len)), By.byte1(len)), By.byte0(U32.xor(len, 65535))), By.byte1(U32.xor(len, 65535)))
+
+# sb_head on the model
+def ahead(+d0: Nat, +a: Wr.AW, +len: U32, +fin: Bool) -> Wr.AW:
+  ares(d0, hd7(d0, a, len, fin), len)
+
+# sb_head: BFINAL, BTYPE 00, align, LEN and NLEN, then room for the bytes
+def HEAD.ok(+t: Arr.D.BT, +more: Bool, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +r: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, r), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +len: U32, +hz: {U32.shrn(len, 16n) == 0 : U32}, +fin: Bool, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((Wr.aw.p(hd7(d0, a, len, fin)) + len : U32)))) == False{} : Bool}) -> {D.sb_head(D.Sb{Arr.AR.toArr(t), Wr.real(d0, a, more)}, len, fin) == D.Sb{Arr.AR.toArr(t), Wr.real(d0, ahead(d0, a, len, fin), False{})} : D.Sb}:
+  +a1 : Wr.AW = Wr.apA(d0, a, D.b2u(fin), 1)
+  +a2 : Wr.AW = Wr.apA(d0, a1, 0, 2)
+  +a3 : Wr.AW = Wr.aal(d0, a2)
+  +a4 : Wr.AW = Wr.abyte(d0, a3, By.byte0(len))
+  +a5 : Wr.AW = Wr.abyte(d0, a4, By.byte1(len))
+  +a6 : Wr.AW = Wr.abyte(d0, a5, By.byte0(U32.xor(len, 65535)))
+  +a7 : Wr.AW = Wr.abyte(d0, a6, By.byte1(U32.xor(len, 65535)))
+  +B = Lk.Bd(dm)
+  +s1 = Wr.PUTA.slS(d0, a, D.b2u(fin), 1, Nat.add(32n, r), B, hs)
+  +s2 = Wr.PUTA.slS(d0, a1, 0, 2, Nat.add(28n, r), B, s1)
+  +s3 = Wr.ALA.slS(d0, a2, Nat.add(20n, r), B, s2)
+  +s4 = Wr.BYTEA.slS(d0, a3, By.byte0(len), Nat.add(19n, r), B, s3)
+  +s5 = Wr.BYTEA.slS(d0, a4, By.byte1(len), Nat.add(18n, r), B, s4)
+  +s6 = Wr.BYTEA.slS(d0, a5, By.byte0(U32.xor(len, 65535)), Nat.add(17n, r), B, s5)
+  +s7 = Wr.BYTEA.slS(d0, a6, By.byte1(U32.xor(len, 65535)), Nat.add(16n, r), B, s6)
+  +q0 = kr(36n, r, Sk.hn(Wr.aw.h(a)), B, hs)
+  +q1 = kr(32n, r, Sk.hn(Wr.aw.h(a1)), B, s1)
+  +q2 = kr(28n, r, Sk.hn(Wr.aw.h(a2)), B, s2)
+  +q3 = kr(20n, r, Sk.hn(Wr.aw.h(a3)), B, s3)
+  +q4 = kr(19n, r, Sk.hn(Wr.aw.h(a4)), B, s4)
+  +q5 = kr(18n, r, Sk.hn(Wr.aw.h(a5)), B, s5)
+  +q6 = kr(17n, r, Sk.hn(Wr.aw.h(a6)), B, s6)
+  +hs8 = Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(Wr.aw.h(a2)))), B, q2)
+  +w1 = Wr.PUTA.wi(d0, a, D.b2u(fin), 1, dm, hw, {==}, fz(fin), hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, q0))
+  +w2 = Wr.PUTA.wi(d0, a1, 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(a1))), B, q1))
+  +w3 = Wr.ALA.wi(d0, a2, dm, w2, hdm30, hs8)
+  +w4 = Wr.BYTEA.wi(d0, a3, By.byte0(len), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a3))), B, q3))
+  +w5 = Wr.BYTEA.wi(d0, a4, By.byte1(len), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(Wr.aw.h(a4))), B, q4))
+  +w6 = Wr.BYTEA.wi(d0, a5, By.byte0(U32.xor(len, 65535)), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(Wr.aw.h(a5))), B, q5))
+  +w7 = Wr.BYTEA.wi(d0, a6, By.byte1(U32.xor(len, 65535)), dm, w6, hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(Wr.aw.h(a6))), B, q6))
+  +c1 = Wr.PUTA.ok(d0, a, more, D.b2u(fin), 1, dm, hw, hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, q0))
+  +c2 = Equal.trans(D.Bw, D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2), D.bw_put(Wr.real(d0, a1, False{}), 0, 2), Wr.real(d0, a2, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_put(x, 0, 2), D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), Wr.real(d0, a1, False{}), c1), Wr.PUTA.ok(d0, a1, False{}, 0, 2, dm, w1, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(a1))), B, q1)))
+  +c3 = Equal.trans(D.Bw, D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), D.bw_align(Wr.real(d0, a2, False{})), Wr.real(d0, a3, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_align(x), D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2), Wr.real(d0, a2, False{}), c2), Wr.ALA.ok(d0, a2, False{}, dm, w2, hdm30, hs8))
+  +c4 = Equal.trans(D.Bw, D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), D.bw_byte(Wr.real(d0, a3, False{}), U32.and(len, 255)), Wr.real(d0, a4, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, U32.and(len, 255)), D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), Wr.real(d0, a3, False{}), c3), BYTEV(d0, a3, False{}, By.byte0(len), U32.and(len, 255), Pk.mask.b4(len), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a3))), B, q3)))
+  +c5 = Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), D.bw_byte(Wr.real(d0, a4, False{}), U32.shrn(len, 8n)), Wr.real(d0, a5, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, U32.shrn(len, 8n)), D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), Wr.real(d0, a4, False{}), c4), BYTEV(d0, a4, False{}, By.byte1(len), U32.shrn(len, 8n), hi8(len, hz), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(Wr.aw.h(a4))), B, q4)))
+  +c6 = Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), D.bw_byte(Wr.real(d0, a5, False{}), U32.and(U32.xor(len, 65535), 255)), Wr.real(d0, a6, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, U32.and(U32.xor(len, 65535), 255)), D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), Wr.real(d0, a5, False{}), c5), BYTEV(d0, a5, False{}, By.byte0(U32.xor(len, 65535)), U32.and(U32.xor(len, 65535), 255), Pk.mask.b4(U32.xor(len, 65535)), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(Wr.aw.h(a5))), B, q5)))
+  +c7 = Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), U32.shrn(U32.xor(len, 65535), 8n)), D.bw_byte(Wr.real(d0, a6, False{}), U32.shrn(U32.xor(len, 65535), 8n)), Wr.real(d0, a7, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, U32.shrn(U32.xor(len, 65535), 8n)), D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), Wr.real(d0, a6, False{}), c6), BYTEV(d0, a6, False{}, By.byte1(U32.xor(len, 65535)), U32.shrn(U32.xor(len, 65535), 8n), hi8(U32.xor(len, 65535), xz(len, hz)), dm, w6, hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(Wr.aw.h(a6))), B, q6)))
+  +c8 = Equal.trans(D.Bw, D.bw_reserve(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), U32.shrn(U32.xor(len, 65535), 8n)), len), D.bw_reserve(Wr.real(d0, a7, False{}), len), Wr.real(d0, ahead(d0, a, len, fin), False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_reserve(x, len), D.bw_byte(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), U32.shrn(U32.xor(len, 65535), 8n)), Wr.real(d0, a7, False{}), c7), RESA.ok(d0, a7, False{}, len, dm, w7, Sk.lt.k(2n, dm, 32n, hdm30), hneed))
+  Equal.cong(D.Bw, D.Sb, x => D.Sb{Arr.AR.toArr(t), x}, D.bw_reserve(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(Wr.real(d0, a, more), D.b2u(fin), 1), 0, 2)), U32.and(len, 255)), U32.shrn(len, 8n)), U32.and(U32.xor(len, 65535), 255)), U32.shrn(U32.xor(len, 65535), 8n)), len), Wr.real(d0, ahead(d0, a, len, fin), False{}), c8)
+
+def HEAD.wi(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +r: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, r), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +len: U32, +hz: {U32.shrn(len, 16n) == 0 : U32}, +fin: Bool, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((Wr.aw.p(hd7(d0, a, len, fin)) + len : U32)))) == False{} : Bool}) -> {Wr.wi(d0, ahead(d0, a, len, fin), dm) == True{} : Bool}:
+  +a1 : Wr.AW = Wr.apA(d0, a, D.b2u(fin), 1)
+  +a2 : Wr.AW = Wr.apA(d0, a1, 0, 2)
+  +a3 : Wr.AW = Wr.aal(d0, a2)
+  +a4 : Wr.AW = Wr.abyte(d0, a3, By.byte0(len))
+  +a5 : Wr.AW = Wr.abyte(d0, a4, By.byte1(len))
+  +a6 : Wr.AW = Wr.abyte(d0, a5, By.byte0(U32.xor(len, 65535)))
+  +a7 : Wr.AW = Wr.abyte(d0, a6, By.byte1(U32.xor(len, 65535)))
+  +B = Lk.Bd(dm)
+  +s1 = Wr.PUTA.slS(d0, a, D.b2u(fin), 1, Nat.add(32n, r), B, hs)
+  +s2 = Wr.PUTA.slS(d0, a1, 0, 2, Nat.add(28n, r), B, s1)
+  +s3 = Wr.ALA.slS(d0, a2, Nat.add(20n, r), B, s2)
+  +s4 = Wr.BYTEA.slS(d0, a3, By.byte0(len), Nat.add(19n, r), B, s3)
+  +s5 = Wr.BYTEA.slS(d0, a4, By.byte1(len), Nat.add(18n, r), B, s4)
+  +s6 = Wr.BYTEA.slS(d0, a5, By.byte0(U32.xor(len, 65535)), Nat.add(17n, r), B, s5)
+  +s7 = Wr.BYTEA.slS(d0, a6, By.byte1(U32.xor(len, 65535)), Nat.add(16n, r), B, s6)
+  +q0 = kr(36n, r, Sk.hn(Wr.aw.h(a)), B, hs)
+  +q1 = kr(32n, r, Sk.hn(Wr.aw.h(a1)), B, s1)
+  +q2 = kr(28n, r, Sk.hn(Wr.aw.h(a2)), B, s2)
+  +q3 = kr(20n, r, Sk.hn(Wr.aw.h(a3)), B, s3)
+  +q4 = kr(19n, r, Sk.hn(Wr.aw.h(a4)), B, s4)
+  +q5 = kr(18n, r, Sk.hn(Wr.aw.h(a5)), B, s5)
+  +q6 = kr(17n, r, Sk.hn(Wr.aw.h(a6)), B, s6)
+  +hs8 = Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(Wr.aw.h(a2)))), B, q2)
+  +w1 = Wr.PUTA.wi(d0, a, D.b2u(fin), 1, dm, hw, {==}, fz(fin), hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, q0))
+  +w2 = Wr.PUTA.wi(d0, a1, 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(a1))), B, q1))
+  +w3 = Wr.ALA.wi(d0, a2, dm, w2, hdm30, hs8)
+  +w4 = Wr.BYTEA.wi(d0, a3, By.byte0(len), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a3))), B, q3))
+  +w5 = Wr.BYTEA.wi(d0, a4, By.byte1(len), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(Wr.aw.h(a4))), B, q4))
+  +w6 = Wr.BYTEA.wi(d0, a5, By.byte0(U32.xor(len, 65535)), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(Wr.aw.h(a5))), B, q5))
+  +w7 = Wr.BYTEA.wi(d0, a6, By.byte1(U32.xor(len, 65535)), dm, w6, hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(Wr.aw.h(a6))), B, q6))
+  RESA.wi(d0, a7, len, dm, w7, Sk.lt.k(2n, dm, 32n, hdm30), hneed)
+
+def HEAD.sl(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +r: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, r), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +len: U32, +hz: {U32.shrn(len, 16n) == 0 : U32}, +fin: Bool) -> {Nat.is_lt(Nat.add(Nat.add(16n, r), Sk.hn(Wr.aw.h(ahead(d0, a, len, fin)))), Lk.Bd(dm)) == True{} : Bool}:
+  +a1 : Wr.AW = Wr.apA(d0, a, D.b2u(fin), 1)
+  +a2 : Wr.AW = Wr.apA(d0, a1, 0, 2)
+  +a3 : Wr.AW = Wr.aal(d0, a2)
+  +a4 : Wr.AW = Wr.abyte(d0, a3, By.byte0(len))
+  +a5 : Wr.AW = Wr.abyte(d0, a4, By.byte1(len))
+  +a6 : Wr.AW = Wr.abyte(d0, a5, By.byte0(U32.xor(len, 65535)))
+  +a7 : Wr.AW = Wr.abyte(d0, a6, By.byte1(U32.xor(len, 65535)))
+  +B = Lk.Bd(dm)
+  +s1 = Wr.PUTA.slS(d0, a, D.b2u(fin), 1, Nat.add(32n, r), B, hs)
+  +s2 = Wr.PUTA.slS(d0, a1, 0, 2, Nat.add(28n, r), B, s1)
+  +s3 = Wr.ALA.slS(d0, a2, Nat.add(20n, r), B, s2)
+  +s4 = Wr.BYTEA.slS(d0, a3, By.byte0(len), Nat.add(19n, r), B, s3)
+  +s5 = Wr.BYTEA.slS(d0, a4, By.byte1(len), Nat.add(18n, r), B, s4)
+  +s6 = Wr.BYTEA.slS(d0, a5, By.byte0(U32.xor(len, 65535)), Nat.add(17n, r), B, s5)
+  +s7 = Wr.BYTEA.slS(d0, a6, By.byte1(U32.xor(len, 65535)), Nat.add(16n, r), B, s6)
+  +q0 = kr(36n, r, Sk.hn(Wr.aw.h(a)), B, hs)
+  +q1 = kr(32n, r, Sk.hn(Wr.aw.h(a1)), B, s1)
+  +q2 = kr(28n, r, Sk.hn(Wr.aw.h(a2)), B, s2)
+  +q3 = kr(20n, r, Sk.hn(Wr.aw.h(a3)), B, s3)
+  +q4 = kr(19n, r, Sk.hn(Wr.aw.h(a4)), B, s4)
+  +q5 = kr(18n, r, Sk.hn(Wr.aw.h(a5)), B, s5)
+  +q6 = kr(17n, r, Sk.hn(Wr.aw.h(a6)), B, s6)
+  +hs8 = Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(Wr.aw.h(a2)))), B, q2)
+  +w1 = Wr.PUTA.wi(d0, a, D.b2u(fin), 1, dm, hw, {==}, fz(fin), hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, q0))
+  +w2 = Wr.PUTA.wi(d0, a1, 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(a1))), B, q1))
+  +w3 = Wr.ALA.wi(d0, a2, dm, w2, hdm30, hs8)
+  +w4 = Wr.BYTEA.wi(d0, a3, By.byte0(len), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a3))), B, q3))
+  +w5 = Wr.BYTEA.wi(d0, a4, By.byte1(len), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(Wr.aw.h(a4))), B, q4))
+  +w6 = Wr.BYTEA.wi(d0, a5, By.byte0(U32.xor(len, 65535)), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(Wr.aw.h(a5))), B, q5))
+  +w7 = Wr.BYTEA.wi(d0, a6, By.byte1(U32.xor(len, 65535)), dm, w6, hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(Wr.aw.h(a6))), B, q6))
+  RESA.sl(d0, a7, len, Nat.add(16n, r), B, s7)
+
+def HEAD.cnt(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +r: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, r), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +len: U32, +hz: {U32.shrn(len, 16n) == 0 : U32}, +fin: Bool) -> {U32.to_nat(Wr.aw.cnt(ahead(d0, a, len, fin))) == 0n : Nat}:
+  +a1 : Wr.AW = Wr.apA(d0, a, D.b2u(fin), 1)
+  +a2 : Wr.AW = Wr.apA(d0, a1, 0, 2)
+  +a3 : Wr.AW = Wr.aal(d0, a2)
+  +a4 : Wr.AW = Wr.abyte(d0, a3, By.byte0(len))
+  +a5 : Wr.AW = Wr.abyte(d0, a4, By.byte1(len))
+  +a6 : Wr.AW = Wr.abyte(d0, a5, By.byte0(U32.xor(len, 65535)))
+  +a7 : Wr.AW = Wr.abyte(d0, a6, By.byte1(U32.xor(len, 65535)))
+  +B = Lk.Bd(dm)
+  +s1 = Wr.PUTA.slS(d0, a, D.b2u(fin), 1, Nat.add(32n, r), B, hs)
+  +s2 = Wr.PUTA.slS(d0, a1, 0, 2, Nat.add(28n, r), B, s1)
+  +s3 = Wr.ALA.slS(d0, a2, Nat.add(20n, r), B, s2)
+  +s4 = Wr.BYTEA.slS(d0, a3, By.byte0(len), Nat.add(19n, r), B, s3)
+  +s5 = Wr.BYTEA.slS(d0, a4, By.byte1(len), Nat.add(18n, r), B, s4)
+  +s6 = Wr.BYTEA.slS(d0, a5, By.byte0(U32.xor(len, 65535)), Nat.add(17n, r), B, s5)
+  +s7 = Wr.BYTEA.slS(d0, a6, By.byte1(U32.xor(len, 65535)), Nat.add(16n, r), B, s6)
+  +q0 = kr(36n, r, Sk.hn(Wr.aw.h(a)), B, hs)
+  +q1 = kr(32n, r, Sk.hn(Wr.aw.h(a1)), B, s1)
+  +q2 = kr(28n, r, Sk.hn(Wr.aw.h(a2)), B, s2)
+  +q3 = kr(20n, r, Sk.hn(Wr.aw.h(a3)), B, s3)
+  +q4 = kr(19n, r, Sk.hn(Wr.aw.h(a4)), B, s4)
+  +q5 = kr(18n, r, Sk.hn(Wr.aw.h(a5)), B, s5)
+  +q6 = kr(17n, r, Sk.hn(Wr.aw.h(a6)), B, s6)
+  +hs8 = Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(Wr.aw.h(a2)))), B, q2)
+  +w1 = Wr.PUTA.wi(d0, a, D.b2u(fin), 1, dm, hw, {==}, fz(fin), hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, q0))
+  +w2 = Wr.PUTA.wi(d0, a1, 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(a1))), B, q1))
+  +w3 = Wr.ALA.wi(d0, a2, dm, w2, hdm30, hs8)
+  +w4 = Wr.BYTEA.wi(d0, a3, By.byte0(len), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a3))), B, q3))
+  +w5 = Wr.BYTEA.wi(d0, a4, By.byte1(len), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(Wr.aw.h(a4))), B, q4))
+  +w6 = Wr.BYTEA.wi(d0, a5, By.byte0(U32.xor(len, 65535)), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(Wr.aw.h(a5))), B, q5))
+  +w7 = Wr.BYTEA.wi(d0, a6, By.byte1(U32.xor(len, 65535)), dm, w6, hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(Wr.aw.h(a6))), B, q6))
+  +k3 = Wr.ALA.cnt(d0, a2, dm, w2)
+  +e = Equal.trans(U32, Wr.aw.cnt(ares(d0, a7, len)), Wr.aw.cnt(a7), Wr.aw.cnt(a3), RESA.cnt(d0, a7, len), Equal.trans(U32, Wr.aw.cnt(a7), Wr.aw.cnt(a6), Wr.aw.cnt(a3), Wr.BYTEA.cnt(d0, a6, By.byte1(U32.xor(len, 65535))), Equal.trans(U32, Wr.aw.cnt(a6), Wr.aw.cnt(a5), Wr.aw.cnt(a3), Wr.BYTEA.cnt(d0, a5, By.byte0(U32.xor(len, 65535))), Equal.trans(U32, Wr.aw.cnt(a5), Wr.aw.cnt(a4), Wr.aw.cnt(a3), Wr.BYTEA.cnt(d0, a4, By.byte1(len)), Wr.BYTEA.cnt(d0, a3, By.byte0(len))))))
+  Equal.trans(Nat, U32.to_nat(Wr.aw.cnt(ares(d0, a7, len))), U32.to_nat(Wr.aw.cnt(a3)), 0n, Equal.cong(U32, Nat, x => U32.to_nat(x), Wr.aw.cnt(ares(d0, a7, len)), Wr.aw.cnt(a3), e), k3)
