@@ -325,3 +325,70 @@ def FL.ok(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +
       +ih = FL.ok(q, d0, Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), dm, Sk.put_byte.inv(d0, h, C, p, dm, By.byte0(buf), hi, hdm30, hB), hdm30, hs2)
       Equal.trans(D.Bw, D.bw_flush(q, D.Bw{Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8)}), D.bw_flush(q, real(d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8))), real(d0, afl(q, d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8)), mfl(q, d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8))),
         Equal.cong(Words.Sink, D.Bw, s => D.bw_flush(q, D.Bw{s, (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8)}), Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{By.byte0(buf)}, H2})), C2, (p + 1 : U32)}, eS), ih)
+
+# The writer invariant
+# --------------------
+
+def allf(+xs: List<&2, Bool>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+b, +t}:
+      Bool.and(Bool.not(b), allf(t))
+
+def allf.zeros(+n: Nat) -> {allf(S.zeros(n)) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+m):
+      allf.zeros(m)
+
+def allf.eq(+xs: List<&2, Bool>, +h: {allf(xs) == True{} : Bool}) -> {xs == S.zeros(S.blen(xs)) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{False{}, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{False{}, l}, t, S.zeros(S.blen(t)), allf.eq(t, h))
+    case Con{True{}, +t}:
+      Arr.C1.Bool.clash.ft({Con{True{}, t} == S.zeros(S.blen(Con{True{}, t})) : List<&2, Bool>}, h)
+
+def allf.mk(+xs: List<&2, Bool>, +n: Nat, +h: {xs == S.zeros(n) : List<&2, Bool>}) -> {allf(xs) == True{} : Bool}:
+  Equal.trans(Bool, allf(xs), allf(S.zeros(n)), True{}, Equal.cong(List<&2, Bool>, Bool, l => allf(l), xs, S.zeros(n), h), allf.zeros(n))
+
+# the writer's state is sound: the Sink's invariant, fewer than 32 bits
+# waiting, and nothing past them in buf
+def wi(+d0: Nat, +a: AW, +dm: Nat) -> Bool:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      Bool.and(Sk.inv(d0, h, C, p, dm), Bool.and(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf)))))
+
+def wi.mk(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hc: {Nat.is_lt(U32.to_nat(cnt), 32n) == True{} : Bool}, +hz: {allf(U.drop(U32.to_nat(cnt), U.ub(buf))) == True{} : Bool}) -> {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}:
+  Arr.BP.and.mk(Sk.inv(d0, h, C, p, dm), Bool.and(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf)))), hi, Arr.BP.and.mk(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf))), hc, hz))
+
+def wi.inv(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}) -> {Sk.inv(d0, h, C, p, dm) == True{} : Bool}:
+  Arr.BP.and.l(Sk.inv(d0, h, C, p, dm), Bool.and(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf)))), hw)
+
+def wi.cnt(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(cnt), 32n) == True{} : Bool}:
+  Arr.BP.and.l(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf))), Arr.BP.and.r(Sk.inv(d0, h, C, p, dm), Bool.and(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf)))), hw))
+
+def wi.z(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}) -> {allf(U.drop(U32.to_nat(cnt), U.ub(buf))) == True{} : Bool}:
+  Arr.BP.and.r(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf))), Arr.BP.and.r(Sk.inv(d0, h, C, p, dm), Bool.and(Nat.is_lt(U32.to_nat(cnt), 32n), allf(U.drop(U32.to_nat(cnt), U.ub(buf)))), hw))
+
+# c <= n: c + (n - c) = n
+def add.sub(+c: Nat, +n: Nat, h: {Nat.is_lt(n, c) == False{} : Bool}) -> {Nat.add(c, Nat.sub(n, c)) == n : Nat}:
+  match c n:
+    case 0n n:
+      Lk.sub0(n)
+    case 1n+i 0n:
+      Arr.C1.Bool.clash.tf({Nat.add(1n+i, Nat.sub(0n, 1n+i)) == 0n : Nat}, h)
+    case 1n+(+i) 1n+(+m):
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(i, Nat.sub(m, i)), m, add.sub(i, m, h))
+
+# the zero bits past cnt, with their count
+def wi.zeros(+cnt: U32, +buf: U32, +hc: {Nat.is_lt(U32.to_nat(cnt), 32n) == True{} : Bool}, +hz: {allf(U.drop(U32.to_nat(cnt), U.ub(buf))) == True{} : Bool}) -> {U.drop(U32.to_nat(cnt), U.ub(buf)) == S.zeros(Nat.sub(32n, U32.to_nat(cnt))) : List<&2, Bool>}:
+  +c = U32.to_nat(cnt)
+  +hle = Sk.le.nlt(c, 32n, Arr.V.Lt.succ(c, 32n, hc))
+  +he = add.sub(c, 32n, hle)
+  +hl = Equal.trans(Nat, S.blen(U.ub(buf)), 32n, Nat.add(c, Nat.sub(32n, c)), U.ub.len(buf), Equal.sym(Nat, Nat.add(c, Nat.sub(32n, c)), 32n, he))
+  Equal.trans(List<&2, Bool>, U.drop(c, U.ub(buf)), S.zeros(S.blen(U.drop(c, U.ub(buf)))), S.zeros(Nat.sub(32n, c)), allf.eq(U.drop(c, U.ub(buf)), hz),
+    Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), S.blen(U.drop(c, U.ub(buf))), Nat.sub(32n, c), U.drop.len(c, Nat.sub(32n, c), U.ub(buf), hl)))
