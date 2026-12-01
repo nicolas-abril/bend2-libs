@@ -208,6 +208,11 @@ def z3(+q: Nat, +h: {Nat.is_lt(Nat.mul(q, 8n), 33n) == True{} : Bool}) -> {Nat.s
 
 # The stored block
 # ----------------
+
+# the bytes from P to E
+def seg2(+rs: List<&2, U32>, +E: Nat, +P: Nat) -> List<&2, U32>:
+  Rd.seg(Nat.sub(E, P), rs, P)
+
 # From a reader (pos, buf, cnt) at (P, C): align (r = cnt % 8 bits go),
 # LEN and NLEN (16 bits each) leave (P3, C3 = 0), then LEN bytes move.
 
@@ -281,3 +286,46 @@ def st.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
       Equal.trans(D.Inf, D.stored_tail(D.stored_words(nw, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}), lenv), D.stored_tail(D.stored_words(nw, D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}), lenv), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posc(k, posw(nw, Rd.mpos(b))), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(L, os, rs, Rd.mP(b)))), cap, posc(k, posw(nw, at)), last},
         Equal.cong(D.Br, D.Inf, br => D.stored_tail(D.stored_words(nw, D.Inf{br, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}), lenv), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, e3),
         e4)))
+
+# the bits the stored block consumes: the alignment, LEN, NLEN; then bytes
+def st.view(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +E: Nat, +P: Nat, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}) -> {Rd.VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), S.app(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C))), S.app(S.bitsn(16n, Rd.mbuf(o2(rs, pos, buf, cnt, P, C))), S.bbits(seg2(rs, E, Rd.mP(o2(rs, pos, buf, cnt, P, C))))))) : List<&2, Bool>}:
+  +r = U32.to_nat(U32.mod(cnt, 8))
+  +buf1 = U32.shrn(buf, r)
+  +cnt1 = (cnt - U32.mod(cnt, 8) : U32)
+  +C1 = mC1(cnt, C)
+  +a = o1(rs, pos, buf, cnt, P, C)
+  +b = o2(rs, pos, buf, cnt, P, C)
+  +buf2 = U32.shrn(Rd.mbuf(a), 16n)
+  +cnt2 = (Rd.mcnt(a) - U32.from_nat(16n) : U32)
+  +P2 = Rd.mP(a)
+  +C2 = Nat.sub(Rd.mC(a), 16n)
+  +hz1 = Rd.al.hz(cnt, buf, C, hC, hz)
+  +hz2 = Rd.rb.hz(rs, E, pos, buf1, cnt1, 16n, P, C1, hz1, {==}, hE1)
+  +v1 = Rd.al.view(rs, E, P, cnt, buf, C, hC)
+  +v2 = Rd.rb.view(rs, E, pos, buf1, cnt1, 16n, P, C1, hz1, {==}, hE1)
+  +v3 = Rd.rb.view(rs, E, Rd.mpos(a), buf2, cnt2, 16n, P2, C2, hz2, {==}, hE2)
+  +v4 = Equal.cong(Nat, List<&2, Bool>, z => Rd.VW(rs, E, Rd.mP(b), z, U32.shrn(Rd.mbuf(b), 16n)), Nat.sub(Rd.mC(b), 16n), 0n, st.c3(rs, pos, buf, cnt, P, C, hC, hC33))
+  +X = S.bitsn(r, buf)
+  +Y = S.bitsn(16n, Rd.mbuf(a))
+  +W = S.bitsn(16n, Rd.mbuf(b))
+  +R = S.bbits(seg2(rs, E, Rd.mP(b)))
+  Equal.trans(List<&2, Bool>, Rd.VW(rs, E, P, C, buf), S.app(X, Rd.VW(rs, E, P, C1, buf1)), S.app(X, S.app(Y, S.app(W, R))), v1,
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(X, l), Rd.VW(rs, E, P, C1, buf1), S.app(Y, S.app(W, R)),
+      Equal.trans(List<&2, Bool>, Rd.VW(rs, E, P, C1, buf1), S.app(Y, Rd.VW(rs, E, P2, C2, buf2)), S.app(Y, S.app(W, R)), v2,
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(Y, l), Rd.VW(rs, E, P2, C2, buf2), S.app(W, R),
+          Equal.trans(List<&2, Bool>, Rd.VW(rs, E, P2, C2, buf2), S.app(W, Rd.VW(rs, E, Rd.mP(b), Nat.sub(Rd.mC(b), 16n), U32.shrn(Rd.mbuf(b), 16n))), S.app(W, R), v3,
+            Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(W, l), Rd.VW(rs, E, Rd.mP(b), Nat.sub(Rd.mC(b), 16n), U32.shrn(Rd.mbuf(b), 16n)), R, v4))))))
+
+# LEN's value is the value of its 16 bits
+def st.len(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> {U32.to_nat(slen(rs, pos, buf, cnt, P, C)) == S.val(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C)))) : Nat}:
+  Rd.rb.val(rs, pos, U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))), (cnt - U32.mod(cnt, 8) : U32), 16n, P, mC1(cnt, C), {==})
+
+# where the reader and the output end
+def st.end(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +p: U32, +P: Nat, +hP: {U32.to_nat(p) == P : Nat}, +hb: {Nat.is_lt(Nat.add(L, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(posc(U32.to_nat(U32.and(len, 3)), posw(U32.to_nat(U32.shrn(len, 2n)), p))) == Nat.add(L, P) : Nat}:
+  +nw = U32.to_nat(U32.shrn(len, 2n))
+  +k = U32.to_nat(U32.and(len, 3))
+  +E = lenE(len, L, hL)
+  +bi = bnd.split(Ob.dd(nw), k, L, P, Lk.Bd(d), E, hb)
+  +hbw = Rd.lt.addr(k, Nat.add(Ob.dd(nw), P), Lk.Bd(d), bi)
+  Equal.trans(Nat, U32.to_nat(posc(k, posw(nw, p))), Nat.add(k, Nat.add(Ob.dd(nw), P)), Nat.add(L, P), posc.nat(k, d, h2, posw(nw, p), Nat.add(Ob.dd(nw), P), posw.nat(nw, d, h2, p, P, hP, hbw), bi),
+    Equal.trans(Nat, Nat.add(k, Nat.add(Ob.dd(nw), P)), Nat.add(Nat.add(Ob.dd(nw), k), P), Nat.add(L, P), Equal.sym(Nat, Nat.add(Nat.add(Ob.dd(nw), k), P), Nat.add(k, Nat.add(Ob.dd(nw), P)), Oc.add.swap(Ob.dd(nw), k, P)), Equal.cong(Nat, Nat, z => Nat.add(z, P), Nat.add(Ob.dd(nw), k), L, E)))
