@@ -11,6 +11,7 @@ import ./lzp.bend as P
 import ./lzg.bend as G
 import ./lzt.bend as T
 import ./tables.bend as Tb
+import ./stream.bend as St
 import ./link.bend as Lk
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
@@ -432,3 +433,271 @@ def MLR(+used: U32, +depth: U32) -> {rg(D.min_len_of(used, depth)) == True{} : B
   +rm = pkr(U32.is_ge(used, 80), 3, m1, {==}, pkr(U32.is_lt(used, 6), 9, m2, {==}, pkr(U32.is_lt(used, 8), 8, m3, {==}, pkr(U32.is_lt(used, 10), 7, m4, {==}, pkr(U32.is_lt(used, 16), 6, m5, {==}, pkr(U32.is_lt(used, 45), 5, 4, {==}, {==}))))))
   +rc = pkr(U32.is_lt(depth, 5), 4, c1, {==}, pkr(U32.is_lt(depth, 10), 5, c2, {==}, pkr(U32.is_lt(depth, 16), 7, 9, {==}, {==})))
   pkr(U32.is_lt(m, cap), m, cap, rm, rc)
+
+# What the block's tokens decode to
+# ---------------------------------
+
+# a token at position I: the byte there, or a valid copy of 3..258 bytes
+def kt(+d: Nat, +t: Arr.D.BT, +I: Nat, k: P.TkM) -> Bool:
+  match k:
+    case P.TML{+b}:
+      U32.is_eq(b, Pk.M.byte(d, t, I))
+    case P.TMC{+l, +dd}:
+      Bool.and(Nat.is_lt(2n, U32.to_nat(l)), C.valid(d, t, I, 258n, l, dd))
+
+# the position after a token at X
+def kadv(k: P.TkM, +X: Nat) -> Nat:
+  match k:
+    case P.TML{b}:
+      1n+X
+    case P.TMC{+l, dd}:
+      Nat.add(X, U32.to_nat(l))
+
+# the position after the tokens, from B
+def kend(+B: Nat, ks: List<&2, P.TkM>) -> Nat:
+  match ks:
+    case Nil{}:
+      B
+    case Con{+k, +r}:
+      kadv(k, kend(B, r))
+
+# every token valid where it starts
+def kv(+d: Nat, +t: Arr.D.BT, +B: Nat, ks: List<&2, P.TkM>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+k, +r}:
+      Bool.and(kv(d, t, B, r), kt(d, t, kend(B, r), k))
+
+# the tokens after history h (most recent first)
+def msem(ks: List<&2, P.TkM>, +h: List<&2, U32>) -> List<&2, U32>:
+  match ks:
+    case Nil{}:
+      h
+    case Con{+k, +r}:
+      P.ksem(k, msem(r, h))
+
+def KT1(k: P.TkM, +d: Nat, +t: Arr.D.BT, +I: Nat, +hk: {kt(d, t, I, k) == True{} : Bool}) -> {P.ksem(k, P.pre(d, t, I)) == P.pre(d, t, kadv(k, I)) : List<&2, U32>}:
+  match k:
+    case P.TML{+b}:
+      Equal.cong(U32, List<&2, U32>, z => Con{z, P.pre(d, t, I)}, b, Pk.M.byte(d, t, I), L.ueq(b, Pk.M.byte(d, t, I), hk))
+    case P.TMC{+l, +dd}:
+      +Lw = U32.to_nat(l)
+      +Dn = U32.to_nat(dd)
+      +A0 = Nat.is_lt(0n, Dn)
+      +A1 = U32.is_le(dd, 32768)
+      +A2 = Nat.is_lt(Dn, 1n+I)
+      +A3 = Nat.is_lt(Lw, 1n+258n)
+      +A4 = L.eqrun(Lw, d, t, I, Nat.sub(I, Dn))
+      +hv = Arr.BP.and.r(Nat.is_lt(2n, Lw), C.valid(d, t, I, 258n, l, dd), hk)
+      +v1 = Arr.BP.and.r(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +v2 = Arr.BP.and.r(A1, Bool.and(A2, Bool.and(A3, A4)), v1)
+      +h0 = Arr.BP.and.l(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +h1 = Arr.BP.and.l(A2, Bool.and(A3, A4), v2)
+      +he = Arr.BP.and.r(A3, A4, Arr.BP.and.r(A2, Bool.and(A3, A4), v2))
+      Equal.trans(List<&2, U32>, St.rep(Lw, Dn, P.pre(d, t, I)), P.pre(d, t, Nat.add(Lw, I)), P.pre(d, t, Nat.add(I, Lw)), P.REP(Lw, d, t, I, Dn, h0, h1, he),
+        Equal.cong(Nat, List<&2, U32>, z => P.pre(d, t, z), Nat.add(Lw, I), Nat.add(I, Lw), Arr.C4.Nat.add_comm(Lw, I)))
+
+# valid tokens from B decode the bytes before B to the bytes before their end
+def KVS(ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hv: {kv(d, t, B, ks) == True{} : Bool}) -> {msem(ks, P.pre(d, t, B)) == P.pre(d, t, kend(B, ks)) : List<&2, U32>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +X = kend(B, r)
+      +hr = Arr.BP.and.l(kv(d, t, B, r), kt(d, t, X, k), hv)
+      +hk = Arr.BP.and.r(kv(d, t, B, r), kt(d, t, X, k), hv)
+      Equal.trans(List<&2, U32>, P.ksem(k, msem(r, P.pre(d, t, B))), P.ksem(k, P.pre(d, t, X)), P.pre(d, t, kadv(k, X)),
+        Equal.cong(List<&2, U32>, List<&2, U32>, z => P.ksem(k, z), msem(r, P.pre(d, t, B)), P.pre(d, t, X), KVS(r, d, t, B, hr)),
+        KT1(k, d, t, X, hk))
+
+# The stream's tokens
+# -------------------
+
+# the bases are small: by cases on the code
+def lbB(+c: U32, C: Nat, +eC: {U32.to_nat(c) == C : Nat}, hC: {Nat.is_lt(C, 29n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(D.len_base(c)), 259n) == True{} : Bool}:
+  match C:
+    case 0n:
+      +e = L.ueq(c, 0, Equal.trans(Bool, U32.is_eq(c, 0), Nat.is_eq(U32.to_nat(c), U32.to_nat(0)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(0)), U32.is_eq(c, 0), L.u.eq(c, 0)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(0)), U32.to_nat(c), 0n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(0)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 0, e), {==})
+    case 1n:
+      +e = L.ueq(c, 1, Equal.trans(Bool, U32.is_eq(c, 1), Nat.is_eq(U32.to_nat(c), U32.to_nat(1)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(1)), U32.is_eq(c, 1), L.u.eq(c, 1)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(1)), U32.to_nat(c), 1n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(1)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 1, e), {==})
+    case 2n:
+      +e = L.ueq(c, 2, Equal.trans(Bool, U32.is_eq(c, 2), Nat.is_eq(U32.to_nat(c), U32.to_nat(2)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(2)), U32.is_eq(c, 2), L.u.eq(c, 2)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(2)), U32.to_nat(c), 2n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(2)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 2, e), {==})
+    case 3n:
+      +e = L.ueq(c, 3, Equal.trans(Bool, U32.is_eq(c, 3), Nat.is_eq(U32.to_nat(c), U32.to_nat(3)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(3)), U32.is_eq(c, 3), L.u.eq(c, 3)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(3)), U32.to_nat(c), 3n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(3)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 3, e), {==})
+    case 4n:
+      +e = L.ueq(c, 4, Equal.trans(Bool, U32.is_eq(c, 4), Nat.is_eq(U32.to_nat(c), U32.to_nat(4)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(4)), U32.is_eq(c, 4), L.u.eq(c, 4)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(4)), U32.to_nat(c), 4n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(4)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 4, e), {==})
+    case 5n:
+      +e = L.ueq(c, 5, Equal.trans(Bool, U32.is_eq(c, 5), Nat.is_eq(U32.to_nat(c), U32.to_nat(5)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(5)), U32.is_eq(c, 5), L.u.eq(c, 5)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(5)), U32.to_nat(c), 5n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(5)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 5, e), {==})
+    case 6n:
+      +e = L.ueq(c, 6, Equal.trans(Bool, U32.is_eq(c, 6), Nat.is_eq(U32.to_nat(c), U32.to_nat(6)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(6)), U32.is_eq(c, 6), L.u.eq(c, 6)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(6)), U32.to_nat(c), 6n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(6)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 6, e), {==})
+    case 7n:
+      +e = L.ueq(c, 7, Equal.trans(Bool, U32.is_eq(c, 7), Nat.is_eq(U32.to_nat(c), U32.to_nat(7)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(7)), U32.is_eq(c, 7), L.u.eq(c, 7)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(7)), U32.to_nat(c), 7n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(7)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 7, e), {==})
+    case 8n:
+      +e = L.ueq(c, 8, Equal.trans(Bool, U32.is_eq(c, 8), Nat.is_eq(U32.to_nat(c), U32.to_nat(8)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(8)), U32.is_eq(c, 8), L.u.eq(c, 8)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(8)), U32.to_nat(c), 8n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(8)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 8, e), {==})
+    case 9n:
+      +e = L.ueq(c, 9, Equal.trans(Bool, U32.is_eq(c, 9), Nat.is_eq(U32.to_nat(c), U32.to_nat(9)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(9)), U32.is_eq(c, 9), L.u.eq(c, 9)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(9)), U32.to_nat(c), 9n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(9)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 9, e), {==})
+    case 10n:
+      +e = L.ueq(c, 10, Equal.trans(Bool, U32.is_eq(c, 10), Nat.is_eq(U32.to_nat(c), U32.to_nat(10)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(10)), U32.is_eq(c, 10), L.u.eq(c, 10)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(10)), U32.to_nat(c), 10n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(10)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 10, e), {==})
+    case 11n:
+      +e = L.ueq(c, 11, Equal.trans(Bool, U32.is_eq(c, 11), Nat.is_eq(U32.to_nat(c), U32.to_nat(11)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(11)), U32.is_eq(c, 11), L.u.eq(c, 11)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(11)), U32.to_nat(c), 11n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(11)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 11, e), {==})
+    case 12n:
+      +e = L.ueq(c, 12, Equal.trans(Bool, U32.is_eq(c, 12), Nat.is_eq(U32.to_nat(c), U32.to_nat(12)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(12)), U32.is_eq(c, 12), L.u.eq(c, 12)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(12)), U32.to_nat(c), 12n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(12)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 12, e), {==})
+    case 13n:
+      +e = L.ueq(c, 13, Equal.trans(Bool, U32.is_eq(c, 13), Nat.is_eq(U32.to_nat(c), U32.to_nat(13)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(13)), U32.is_eq(c, 13), L.u.eq(c, 13)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(13)), U32.to_nat(c), 13n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(13)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 13, e), {==})
+    case 14n:
+      +e = L.ueq(c, 14, Equal.trans(Bool, U32.is_eq(c, 14), Nat.is_eq(U32.to_nat(c), U32.to_nat(14)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(14)), U32.is_eq(c, 14), L.u.eq(c, 14)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(14)), U32.to_nat(c), 14n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(14)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 14, e), {==})
+    case 15n:
+      +e = L.ueq(c, 15, Equal.trans(Bool, U32.is_eq(c, 15), Nat.is_eq(U32.to_nat(c), U32.to_nat(15)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(15)), U32.is_eq(c, 15), L.u.eq(c, 15)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(15)), U32.to_nat(c), 15n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(15)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 15, e), {==})
+    case 16n:
+      +e = L.ueq(c, 16, Equal.trans(Bool, U32.is_eq(c, 16), Nat.is_eq(U32.to_nat(c), U32.to_nat(16)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(16)), U32.is_eq(c, 16), L.u.eq(c, 16)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(16)), U32.to_nat(c), 16n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(16)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 16, e), {==})
+    case 17n:
+      +e = L.ueq(c, 17, Equal.trans(Bool, U32.is_eq(c, 17), Nat.is_eq(U32.to_nat(c), U32.to_nat(17)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(17)), U32.is_eq(c, 17), L.u.eq(c, 17)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(17)), U32.to_nat(c), 17n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(17)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 17, e), {==})
+    case 18n:
+      +e = L.ueq(c, 18, Equal.trans(Bool, U32.is_eq(c, 18), Nat.is_eq(U32.to_nat(c), U32.to_nat(18)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(18)), U32.is_eq(c, 18), L.u.eq(c, 18)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(18)), U32.to_nat(c), 18n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(18)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 18, e), {==})
+    case 19n:
+      +e = L.ueq(c, 19, Equal.trans(Bool, U32.is_eq(c, 19), Nat.is_eq(U32.to_nat(c), U32.to_nat(19)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(19)), U32.is_eq(c, 19), L.u.eq(c, 19)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(19)), U32.to_nat(c), 19n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(19)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 19, e), {==})
+    case 20n:
+      +e = L.ueq(c, 20, Equal.trans(Bool, U32.is_eq(c, 20), Nat.is_eq(U32.to_nat(c), U32.to_nat(20)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(20)), U32.is_eq(c, 20), L.u.eq(c, 20)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(20)), U32.to_nat(c), 20n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(20)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 20, e), {==})
+    case 21n:
+      +e = L.ueq(c, 21, Equal.trans(Bool, U32.is_eq(c, 21), Nat.is_eq(U32.to_nat(c), U32.to_nat(21)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(21)), U32.is_eq(c, 21), L.u.eq(c, 21)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(21)), U32.to_nat(c), 21n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(21)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 21, e), {==})
+    case 22n:
+      +e = L.ueq(c, 22, Equal.trans(Bool, U32.is_eq(c, 22), Nat.is_eq(U32.to_nat(c), U32.to_nat(22)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(22)), U32.is_eq(c, 22), L.u.eq(c, 22)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(22)), U32.to_nat(c), 22n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(22)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 22, e), {==})
+    case 23n:
+      +e = L.ueq(c, 23, Equal.trans(Bool, U32.is_eq(c, 23), Nat.is_eq(U32.to_nat(c), U32.to_nat(23)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(23)), U32.is_eq(c, 23), L.u.eq(c, 23)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(23)), U32.to_nat(c), 23n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(23)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 23, e), {==})
+    case 24n:
+      +e = L.ueq(c, 24, Equal.trans(Bool, U32.is_eq(c, 24), Nat.is_eq(U32.to_nat(c), U32.to_nat(24)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(24)), U32.is_eq(c, 24), L.u.eq(c, 24)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(24)), U32.to_nat(c), 24n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(24)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 24, e), {==})
+    case 25n:
+      +e = L.ueq(c, 25, Equal.trans(Bool, U32.is_eq(c, 25), Nat.is_eq(U32.to_nat(c), U32.to_nat(25)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(25)), U32.is_eq(c, 25), L.u.eq(c, 25)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(25)), U32.to_nat(c), 25n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(25)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 25, e), {==})
+    case 26n:
+      +e = L.ueq(c, 26, Equal.trans(Bool, U32.is_eq(c, 26), Nat.is_eq(U32.to_nat(c), U32.to_nat(26)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(26)), U32.is_eq(c, 26), L.u.eq(c, 26)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(26)), U32.to_nat(c), 26n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(26)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 26, e), {==})
+    case 27n:
+      +e = L.ueq(c, 27, Equal.trans(Bool, U32.is_eq(c, 27), Nat.is_eq(U32.to_nat(c), U32.to_nat(27)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(27)), U32.is_eq(c, 27), L.u.eq(c, 27)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(27)), U32.to_nat(c), 27n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(27)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 27, e), {==})
+    case 28n:
+      +e = L.ueq(c, 28, Equal.trans(Bool, U32.is_eq(c, 28), Nat.is_eq(U32.to_nat(c), U32.to_nat(28)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(28)), U32.is_eq(c, 28), L.u.eq(c, 28)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(28)), U32.to_nat(c), 28n, eC)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat(D.len_base(c)), 259n), Nat.is_lt(U32.to_nat(D.len_base(28)), 259n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(D.len_base(z)), 259n), c, 28, e), {==})
+    case 29n+x:
+      L.lt0.no({Nat.is_lt(U32.to_nat(D.len_base(c)), 259n) == True{} : Bool}, x, hC)
+
+def dbB(+c: U32, C: Nat, +eC: {U32.to_nat(c) == C : Nat}, hC: {Nat.is_lt(C, 30n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n) == True{} : Bool}:
+  match C:
+    case 0n:
+      +e = L.ueq(c, 0, Equal.trans(Bool, U32.is_eq(c, 0), Nat.is_eq(U32.to_nat(c), U32.to_nat(0)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(0)), U32.is_eq(c, 0), L.u.eq(c, 0)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(0)), U32.to_nat(c), 0n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(0)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(0))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 0, e), {==})
+    case 1n:
+      +e = L.ueq(c, 1, Equal.trans(Bool, U32.is_eq(c, 1), Nat.is_eq(U32.to_nat(c), U32.to_nat(1)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(1)), U32.is_eq(c, 1), L.u.eq(c, 1)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(1)), U32.to_nat(c), 1n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(1)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(1))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 1, e), {==})
+    case 2n:
+      +e = L.ueq(c, 2, Equal.trans(Bool, U32.is_eq(c, 2), Nat.is_eq(U32.to_nat(c), U32.to_nat(2)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(2)), U32.is_eq(c, 2), L.u.eq(c, 2)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(2)), U32.to_nat(c), 2n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(2)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(2))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 2, e), {==})
+    case 3n:
+      +e = L.ueq(c, 3, Equal.trans(Bool, U32.is_eq(c, 3), Nat.is_eq(U32.to_nat(c), U32.to_nat(3)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(3)), U32.is_eq(c, 3), L.u.eq(c, 3)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(3)), U32.to_nat(c), 3n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(3)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(3))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 3, e), {==})
+    case 4n:
+      +e = L.ueq(c, 4, Equal.trans(Bool, U32.is_eq(c, 4), Nat.is_eq(U32.to_nat(c), U32.to_nat(4)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(4)), U32.is_eq(c, 4), L.u.eq(c, 4)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(4)), U32.to_nat(c), 4n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(4)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(4))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 4, e), {==})
+    case 5n:
+      +e = L.ueq(c, 5, Equal.trans(Bool, U32.is_eq(c, 5), Nat.is_eq(U32.to_nat(c), U32.to_nat(5)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(5)), U32.is_eq(c, 5), L.u.eq(c, 5)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(5)), U32.to_nat(c), 5n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(5)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(5))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 5, e), {==})
+    case 6n:
+      +e = L.ueq(c, 6, Equal.trans(Bool, U32.is_eq(c, 6), Nat.is_eq(U32.to_nat(c), U32.to_nat(6)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(6)), U32.is_eq(c, 6), L.u.eq(c, 6)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(6)), U32.to_nat(c), 6n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(6)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(6))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 6, e), {==})
+    case 7n:
+      +e = L.ueq(c, 7, Equal.trans(Bool, U32.is_eq(c, 7), Nat.is_eq(U32.to_nat(c), U32.to_nat(7)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(7)), U32.is_eq(c, 7), L.u.eq(c, 7)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(7)), U32.to_nat(c), 7n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(7)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(7))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 7, e), {==})
+    case 8n:
+      +e = L.ueq(c, 8, Equal.trans(Bool, U32.is_eq(c, 8), Nat.is_eq(U32.to_nat(c), U32.to_nat(8)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(8)), U32.is_eq(c, 8), L.u.eq(c, 8)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(8)), U32.to_nat(c), 8n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(8)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(8))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 8, e), {==})
+    case 9n:
+      +e = L.ueq(c, 9, Equal.trans(Bool, U32.is_eq(c, 9), Nat.is_eq(U32.to_nat(c), U32.to_nat(9)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(9)), U32.is_eq(c, 9), L.u.eq(c, 9)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(9)), U32.to_nat(c), 9n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(9)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(9))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 9, e), {==})
+    case 10n:
+      +e = L.ueq(c, 10, Equal.trans(Bool, U32.is_eq(c, 10), Nat.is_eq(U32.to_nat(c), U32.to_nat(10)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(10)), U32.is_eq(c, 10), L.u.eq(c, 10)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(10)), U32.to_nat(c), 10n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(10)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(10))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 10, e), {==})
+    case 11n:
+      +e = L.ueq(c, 11, Equal.trans(Bool, U32.is_eq(c, 11), Nat.is_eq(U32.to_nat(c), U32.to_nat(11)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(11)), U32.is_eq(c, 11), L.u.eq(c, 11)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(11)), U32.to_nat(c), 11n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(11)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(11))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 11, e), {==})
+    case 12n:
+      +e = L.ueq(c, 12, Equal.trans(Bool, U32.is_eq(c, 12), Nat.is_eq(U32.to_nat(c), U32.to_nat(12)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(12)), U32.is_eq(c, 12), L.u.eq(c, 12)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(12)), U32.to_nat(c), 12n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(12)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(12))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 12, e), {==})
+    case 13n:
+      +e = L.ueq(c, 13, Equal.trans(Bool, U32.is_eq(c, 13), Nat.is_eq(U32.to_nat(c), U32.to_nat(13)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(13)), U32.is_eq(c, 13), L.u.eq(c, 13)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(13)), U32.to_nat(c), 13n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(13)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(13))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 13, e), {==})
+    case 14n:
+      +e = L.ueq(c, 14, Equal.trans(Bool, U32.is_eq(c, 14), Nat.is_eq(U32.to_nat(c), U32.to_nat(14)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(14)), U32.is_eq(c, 14), L.u.eq(c, 14)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(14)), U32.to_nat(c), 14n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(14)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(14))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 14, e), {==})
+    case 15n:
+      +e = L.ueq(c, 15, Equal.trans(Bool, U32.is_eq(c, 15), Nat.is_eq(U32.to_nat(c), U32.to_nat(15)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(15)), U32.is_eq(c, 15), L.u.eq(c, 15)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(15)), U32.to_nat(c), 15n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(15)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(15))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 15, e), {==})
+    case 16n:
+      +e = L.ueq(c, 16, Equal.trans(Bool, U32.is_eq(c, 16), Nat.is_eq(U32.to_nat(c), U32.to_nat(16)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(16)), U32.is_eq(c, 16), L.u.eq(c, 16)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(16)), U32.to_nat(c), 16n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(16)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(16))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 16, e), {==})
+    case 17n:
+      +e = L.ueq(c, 17, Equal.trans(Bool, U32.is_eq(c, 17), Nat.is_eq(U32.to_nat(c), U32.to_nat(17)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(17)), U32.is_eq(c, 17), L.u.eq(c, 17)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(17)), U32.to_nat(c), 17n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(17)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(17))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 17, e), {==})
+    case 18n:
+      +e = L.ueq(c, 18, Equal.trans(Bool, U32.is_eq(c, 18), Nat.is_eq(U32.to_nat(c), U32.to_nat(18)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(18)), U32.is_eq(c, 18), L.u.eq(c, 18)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(18)), U32.to_nat(c), 18n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(18)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(18))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 18, e), {==})
+    case 19n:
+      +e = L.ueq(c, 19, Equal.trans(Bool, U32.is_eq(c, 19), Nat.is_eq(U32.to_nat(c), U32.to_nat(19)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(19)), U32.is_eq(c, 19), L.u.eq(c, 19)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(19)), U32.to_nat(c), 19n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(19)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(19))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 19, e), {==})
+    case 20n:
+      +e = L.ueq(c, 20, Equal.trans(Bool, U32.is_eq(c, 20), Nat.is_eq(U32.to_nat(c), U32.to_nat(20)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(20)), U32.is_eq(c, 20), L.u.eq(c, 20)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(20)), U32.to_nat(c), 20n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(20)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(20))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 20, e), {==})
+    case 21n:
+      +e = L.ueq(c, 21, Equal.trans(Bool, U32.is_eq(c, 21), Nat.is_eq(U32.to_nat(c), U32.to_nat(21)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(21)), U32.is_eq(c, 21), L.u.eq(c, 21)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(21)), U32.to_nat(c), 21n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(21)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(21))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 21, e), {==})
+    case 22n:
+      +e = L.ueq(c, 22, Equal.trans(Bool, U32.is_eq(c, 22), Nat.is_eq(U32.to_nat(c), U32.to_nat(22)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(22)), U32.is_eq(c, 22), L.u.eq(c, 22)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(22)), U32.to_nat(c), 22n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(22)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(22))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 22, e), {==})
+    case 23n:
+      +e = L.ueq(c, 23, Equal.trans(Bool, U32.is_eq(c, 23), Nat.is_eq(U32.to_nat(c), U32.to_nat(23)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(23)), U32.is_eq(c, 23), L.u.eq(c, 23)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(23)), U32.to_nat(c), 23n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(23)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(23))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 23, e), {==})
+    case 24n:
+      +e = L.ueq(c, 24, Equal.trans(Bool, U32.is_eq(c, 24), Nat.is_eq(U32.to_nat(c), U32.to_nat(24)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(24)), U32.is_eq(c, 24), L.u.eq(c, 24)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(24)), U32.to_nat(c), 24n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(24)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(24))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 24, e), {==})
+    case 25n:
+      +e = L.ueq(c, 25, Equal.trans(Bool, U32.is_eq(c, 25), Nat.is_eq(U32.to_nat(c), U32.to_nat(25)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(25)), U32.is_eq(c, 25), L.u.eq(c, 25)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(25)), U32.to_nat(c), 25n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(25)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(25))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 25, e), {==})
+    case 26n:
+      +e = L.ueq(c, 26, Equal.trans(Bool, U32.is_eq(c, 26), Nat.is_eq(U32.to_nat(c), U32.to_nat(26)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(26)), U32.is_eq(c, 26), L.u.eq(c, 26)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(26)), U32.to_nat(c), 26n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(26)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(26))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 26, e), {==})
+    case 27n:
+      +e = L.ueq(c, 27, Equal.trans(Bool, U32.is_eq(c, 27), Nat.is_eq(U32.to_nat(c), U32.to_nat(27)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(27)), U32.is_eq(c, 27), L.u.eq(c, 27)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(27)), U32.to_nat(c), 27n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(27)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(27))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 27, e), {==})
+    case 28n:
+      +e = L.ueq(c, 28, Equal.trans(Bool, U32.is_eq(c, 28), Nat.is_eq(U32.to_nat(c), U32.to_nat(28)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(28)), U32.is_eq(c, 28), L.u.eq(c, 28)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(28)), U32.to_nat(c), 28n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(28)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(28))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 28, e), {==})
+    case 29n:
+      +e = L.ueq(c, 29, Equal.trans(Bool, U32.is_eq(c, 29), Nat.is_eq(U32.to_nat(c), U32.to_nat(29)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(c), U32.to_nat(29)), U32.is_eq(c, 29), L.u.eq(c, 29)), Equal.cong(Nat, Bool, z => Nat.is_eq(z, U32.to_nat(29)), U32.to_nat(c), 29n, eC)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n), Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(29)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(29))))), 32770n), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(z)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(z))))), 32770n), c, 29, e), {==})
+    case 30n+x:
+      L.lt0.no({Nat.is_lt(Nat.add(U32.to_nat(D.dist_base(c)), U32.to_nat(U32.shln(1, U32.to_nat(D.dist_extra(c))))), 32770n) == True{} : Bool}, x, hC)
