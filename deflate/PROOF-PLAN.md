@@ -219,7 +219,22 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   - `SPLIT`: split_lens(ndist, toArr(t), Array.new(U32, 5n, 0), nlit) ==
     (toArr(t), toArr(Tr(5n, spf(ND, d, t, [], NL)))); `DIST`: that array's
     first ND values are seg(d, t, NL, ND). The literal lengths stay `t`.
-  Still to do: HLIT/HDIST (`used`) and HCLEN (`used_ord`, cl_order, hw_loop
-  vs cl_lens) coverage, the token side conditions for the writer (extra
-  values below 2^eb with eb 2/3/7), the fc counts, and the decoder's
-  rl_loop/cl_lens driver (needs the reader and huffman layers' stream model).
+  Writer side conditions: `WENC(d, hd, t, h, fc, total, hts, hpos, ha:
+  allt(t) == True) : allwf(D.trev(retoks(D.re_loop(...same as ENC...)),
+  [])) == True`, where `wf1(Tok{s, e, eb, ..})` says s < 16 with e = eb = 0,
+  or 16 with eb = 2 and e < 4, 17 with eb = 3 and e < 8, 18 with eb = 7 and
+  e < 128 (so bw_put's value is below 2^eb, and eb is the width inflate's
+  rl_run reads). `allt(t)`: every value of the lengths tree below 16
+  (`at.allt`, `put.allt`, `Zt.allt`, `Tr.allt`, `spf.alll`; `seg.alll`
+  turns it into ENC's `alll(seg(..))` hypothesis).
+  HLIT/HDIST: `USED(d, hd, t, h, n, lo, hb: to_nat(n) <= P2(d)) :
+  D.used(toArr(t), n, lo) == (toArr(t), HL)` with HL = pick(L < lo, lo, L),
+  L = lxm(to_nat(n), d, t, 0, 0); `USEDZ(.., hlo: lo <= n) : J(d, t,
+  to_nat(HL), to_nat(n)) == True`, i.e. HL <= n and `allz(seg(d, t, HL, n -
+  HL))`: every length past HL is zero, so the first HL carry every code.
+  Still to do: HCLEN (`used_ord` over cl_order, hw_loop vs cl_lens; plan: the
+  J invariant over a positions list checked against cl_order by a closed
+  {==}), the fc counts (every sent cl symbol counted, for hufflens' "live
+  symbols get a length"), and the decoder's rl_loop/cl_lens driver, which
+  needs the reader and huffman layers' stream model to chain DL/D16/D17/D18
+  with IL/I16/I17/I18.

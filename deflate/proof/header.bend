@@ -1711,3 +1711,35 @@ def LXZ(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
       +L2 = U32.to_nat(lxm(p, d, t, l2, (i + 1 : U32)))
       +ea = Equal.trans(Nat, Nat.add(U32.to_nat((i + 1 : U32)), p), 1n+Nat.add(I, p), Nat.add(I, 1n+p), Equal.cong(Nat, Nat, z => Nat.add(z, p), U32.to_nat((i + 1 : U32)), 1n+I, e1), Equal.sym(Nat, Nat.add(I, 1n+p), 1n+Nat.add(I, p), Arr.C4.Nat.add_succ(I, p)))
       Equal.trans(Bool, J(d, t, L2, Nat.add(I, 1n+p)), J(d, t, L2, Nat.add(U32.to_nat((i + 1 : U32)), p)), True{}, Equal.cong(Nat, Bool, z => J(d, t, L2, z), Nat.add(I, 1n+p), Nat.add(U32.to_nat((i + 1 : U32)), p), Equal.sym(Nat, Nat.add(U32.to_nat((i + 1 : U32)), p), Nat.add(I, 1n+p), ea)), ih)
+
+def lo.j(+c: Bool, +d: Nat, +t: Arr.D.BT, +L: U32, +lo: U32, +N: Nat, +hc: {U32.is_lt(L, lo) == c : Bool}, +hlo: {Nat.is_lt(U32.to_nat(lo), 1n+N) == True{} : Bool}, +hj: {J(d, t, U32.to_nat(L), N) == True{} : Bool}) -> {J(d, t, U32.to_nat(D.pick(c, lo, L)), N) == True{} : Bool}:
+  match c:
+    case False{}:
+      hj
+    case True{}:
+      +LL = U32.to_nat(L)
+      +LO = U32.to_nat(lo)
+      +hLL = lt.t(L, lo, hc)
+      +Rr = Nat.sub(LO, LL)
+      +eo = add_sub(LO, LL, lt1.ge(LL, LO, Arr.V.Lt.succ(LL, LO, hLL)))
+      +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(LL, Rr), 1n+N), Nat.is_lt(LO, 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), Nat.add(LL, Rr), LO, eo), hlo)
+      +sp = sub.split(LL, N, Rr, hb)
+      +W = Nat.sub(N, Nat.add(LL, Rr))
+      +hz = Arr.BP.and.r(Nat.is_lt(LL, 1n+N), allz(seg(d, t, LL, Nat.sub(N, LL))), hj)
+      +hz2 = Equal.trans(Bool, allz(napp(seg(d, t, LL, Rr), seg(d, t, Nat.add(LL, Rr), W))), allz(seg(d, t, LL, Nat.sub(N, LL))), True{},
+        Equal.trans(Bool, allz(napp(seg(d, t, LL, Rr), seg(d, t, Nat.add(LL, Rr), W))), allz(seg(d, t, LL, Nat.add(Rr, W))), allz(seg(d, t, LL, Nat.sub(N, LL))),
+          Equal.cong(List<&2, U32>, Bool, z => allz(z), napp(seg(d, t, LL, Rr), seg(d, t, Nat.add(LL, Rr), W)), seg(d, t, LL, Nat.add(Rr, W)), Equal.sym(List<&2, U32>, seg(d, t, LL, Nat.add(Rr, W)), napp(seg(d, t, LL, Rr), seg(d, t, Nat.add(LL, Rr), W)), seg.app(d, t, Rr, LL, W))),
+          Equal.cong(Nat, Bool, z => allz(seg(d, t, LL, z)), Nat.add(Rr, W), Nat.sub(N, LL), Equal.sym(Nat, Nat.sub(N, LL), Nat.add(Rr, W), sp))),
+        hz)
+      +hz3 = allz.r(seg(d, t, LL, Rr), seg(d, t, Nat.add(LL, Rr), W), hz2)
+      +hz4 = Equal.trans(Bool, allz(seg(d, t, LO, Nat.sub(N, LO))), allz(seg(d, t, Nat.add(LL, Rr), W)), True{}, Equal.cong(Nat, Bool, z => allz(seg(d, t, z, Nat.sub(N, z))), LO, Nat.add(LL, Rr), Equal.sym(Nat, Nat.add(LL, Rr), LO, eo)), hz3)
+      Arr.BP.and.mk(Nat.is_lt(LO, 1n+N), allz(seg(d, t, LO, Nat.sub(N, LO))), hlo, hz4)
+
+# used(a, n, lo): the count HL = max(1 + last live index, lo); every value
+# from HL to n is zero (so the first HL values carry every live length)
+def USED(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +n: U32, +lo: U32, +hb: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.used(Arr.AR.toArr(t), n, lo) == (Arr.AR.toArr(t), D.pick(U32.is_lt(lxm(U32.to_nat(n), d, t, 0, 0), lo), lo, lxm(U32.to_nat(n), d, t, 0, 0))) : Array<U32> & U32}:
+  Equal.cong(D.Lx, Array<U32> & U32, s => D.lx_of(s, lo), D.lx_loop(U32.to_nat(n), D.Lx{Arr.AR.toArr(t), 0}, 0), D.Lx{Arr.AR.toArr(t), lxm(U32.to_nat(n), d, t, 0, 0)}, LXL(U32.to_nat(n), d, hd, t, h, 0, 0, hb))
+
+def USEDZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +n: U32, +lo: U32, +hb: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hlo: {Nat.is_lt(U32.to_nat(lo), 1n+U32.to_nat(n)) == True{} : Bool}) -> {J(d, t, U32.to_nat(D.pick(U32.is_lt(lxm(U32.to_nat(n), d, t, 0, 0), lo), lo, lxm(U32.to_nat(n), d, t, 0, 0))), U32.to_nat(n)) == True{} : Bool}:
+  +L = lxm(U32.to_nat(n), d, t, 0, 0)
+  lo.j(U32.is_lt(L, lo), d, t, L, lo, U32.to_nat(n), {==}, hlo, LXZ(U32.to_nat(n), d, hd, t, 0, 0, hb, {==}))
