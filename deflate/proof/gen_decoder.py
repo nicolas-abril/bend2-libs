@@ -369,4 +369,203 @@ def pad.c(+x: Nat, +c3: U32, +C3: Nat, +hC: {U32.to_nat(c3) == C3 : Nat}, +h: {r
   Equal.trans(Nat, St.pad(x), St.pad(r8(x)), %(r)s, pad.r8(x), pr(r8(x), %(r)s, r8.lt(x), hr, h3))
 ''' % dict(r=r, q=q, Mq=Mq))
 
+
+
+# ================================================================ part B
+def part_b():
+    emit('''
+# A stored block
+# --------------
+
+def onto.len(+bs: List<&2, U32>, +os: List<&2, U32>) -> {Pk.lenn(St.onto(bs, os)) == Nat.add(St.lenb(bs), Pk.lenn(os)) : Nat}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +t}:
+      Equal.trans(Nat, Pk.lenn(St.onto(t, Con{b, os})), Nat.add(St.lenb(t), 1n+Pk.lenn(os)), 1n+Nat.add(St.lenb(t), Pk.lenn(os)), onto.len(t, Con{b, os}), Arr.C4.Nat.add_succ(St.lenb(t), Pk.lenn(os)))
+
+# the three header bits [fin, 0, 0] read as a number
+def b2u.bits(+fin: Bool) -> {S.app([fin, False{}, False{}], S.zeros(Nat.sub(32n, 3n))) == S.bitsn(32n, D.b2u(fin)) : List<&2, Bool>}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def hdv(+fin: Bool, +B: U32, +h: {[fin, False{}, False{}] == S.bitsn(3n, B) : List<&2, Bool>}) -> {U32.and(B, Rd.mask(3n)) == D.b2u(fin) : U32}:
+''')
+    Z29 = "S.zeros(Nat.sub(32n, 3n))"
+    FFF = "[fin, False{}, False{}]"
+    emit("  RB.inj32(U32.and(B, Rd.mask(3n)), D.b2u(fin), %s)\n" % chain(LB, [
+        "S.bitsn(32n, U32.and(B, Rd.mask(3n)))", "S.app(S.bitsn(3n, B), %s)" % Z29, "S.app(%s, %s)" % (FFF, Z29), "S.bitsn(32n, D.b2u(fin))"], [
+        "Rd.tk.bits(3n, B, {==})",
+        cong(LB, LB, "z => S.app(z, %s)" % Z29, "S.bitsn(3n, B)", FFF, sym(LB, FFF, "S.bitsn(3n, B)", "h")),
+        "b2u.bits(fin)"]))
+    emit('''# BTYPE 00 runs the stored block, with BFINAL as last
+def run.st(+fin: Bool, -br: D.Br, -out: Array<U32>, +cap: U32, +pos: U32) -> {D.block_run(U32.is_eq(U32.shrn(D.b2u(fin), 1n), 0), U32.is_eq(U32.shrn(D.b2u(fin), 1n), 1), D.Inf{br, out, cap, pos, U32.is_eq(U32.and(D.b2u(fin), 1), 1)}) == D.stored_block(D.Inf{br, out, cap, pos, fin}) : D.Inf}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+''')
+
+    R = "Arr.AR.toArr(Pk.packr(d, rs))"
+    OUT = "Arr.AR.toArr(Pk.packr(e, os))"
+    O3 = "Rd.mloop(4n, rs, 3n, pos, buf, cnt, P, C)"
+    p3 = "Rd.mpos(%s)" % O3
+    b3 = "U32.shrn(Rd.mbuf(%s), 3n)" % O3
+    c3 = "(Rd.mcnt(%s) - U32.from_nat(3n) : U32)" % O3
+    P3 = "Rd.mP(%s)" % O3
+    C3 = "Nat.sub(Rd.mC(%s), 3n)" % O3
+    A6 = "rs, %s, %s, %s, %s, %s" % (p3, b3, c3, P3, C3)
+    O1 = "So.o1(%s)" % A6
+    O2 = "So.o2(%s)" % A6
+    LN = "So.slen(%s)" % A6
+    P1 = "Rd.mP(%s)" % O1
+    P2 = "Rd.mP(%s)" % O2
+    L = "St.lenb(bs)"
+    POSX = "So.posc(U32.to_nat(U32.and(%s, 3)), So.posw(U32.to_nat(U32.shrn(%s, 2n)), Rd.mpos(%s)))" % (LN, LN, O2)
+    ATX = "So.posc(U32.to_nat(U32.and(%s, 3)), So.posw(U32.to_nat(U32.shrn(%s, 2n)), at))" % (LN, LN)
+    NXF = "DS{%s, 0, 0, Nat.add(%s, %s), 0n, St.onto(bs, os), %s, fin}" % (POSX, L, P2, ATX)
+    emit('''# the state after a stored block: the reader past LEN bytes, empty; bs
+# onto the history
+def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
+  match s:
+    case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
+      %s
+''' % NXF)
+    S0 = "DS{pos, buf, cnt, P, C, os, at, last}"
+    HYP = ("+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, "
+           "+hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, "
+           "+e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cap: U32, "
+           "+E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, "
+           "+pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +os: List<&2, U32>, +at: U32, +last: Bool, "
+           "+hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, "
+           "+hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, "
+           "+hE: {Nat.is_lt(Nat.add(12n, P), 1n+E) == True{} : Bool}, +o: Nat, +ho: {r8(Nat.add(o, C)) == 0n : Nat}")
+    HYPS = HYP + (", +fin: Bool, +bs: List<&2, U32>, +rest: List<&2, Bool>, "
+                  "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.encb(fin, o, St.BS{bs}), rest) : List<&2, Bool>}, "
+                  "+hby: {b8(bs) == bs : List<&2, U32>}, +hL: {S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))) == St.lenb(bs) : Nat}, "
+                  "+hO: {Nat.is_lt(Pk.lenn(St.onto(bs, os)), Lk.Bd(e)) == True{} : Bool}")
+    ARGS = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, last, hP, hC, hz, hC33, hat, hE, o, ho, fin, bs, rest, hv, hby, hL, hO"
+    globals().update(dict(R=R, OUT=OUT, O3=O3, p3=p3, b3=b3, c3=c3, P3=P3, C3=C3, A6=A6, O1=O1, O2=O2, LN=LN, P1=P1, P2=P2, L=L,
+                          POSX=POSX, ATX=ATX, S0=S0, HYP=HYP, HYPS=HYPS, ARGS=ARGS))
+
+    lets = []
+
+    def let(name, val):
+        lets.append("  +%s = %s" % (name, val))
+
+    # bounds
+    let("b12", "le.lt(Nat.add(12n, P), E, Lk.Bd(d), hE, hEd)")
+    let("b4P", "le.lt(Nat.add(4n, P), Nat.add(12n, P), Lk.Bd(d), Rd.add.lt0(P, 8n), b12)")
+    let("e4P", "le.lt(Nat.add(4n, P), Nat.add(12n, P), 1n+E, Rd.add.lt0(P, 8n), hE)")
+    let("adv3", "Rd.rb.adv(rs, pos, buf, cnt, 3n, P, C)")
+    let("h4P3", "le.lt(Nat.add(4n, %s), Nat.add(8n, P), 1n+Nat.add(12n, P), adv3, Rd.add.lt0(P, 4n))" % P3)
+    let("hE1", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), 1n+E, h4P3, hE)" % P3)
+    let("hb1", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), Lk.Bd(d), h4P3, b12)" % P3)
+    let("adv1", "Rd.rb.adv(rs, %s, U32.shrn(%s, U32.to_nat(U32.mod(%s, 8))), (%s - U32.mod(%s, 8) : U32), 16n, %s, So.mC1(%s, %s))" % (p3, b3, c3, c3, c3, P3, c3, C3))
+    let("h4P1", "le.lt(Nat.add(4n, %s), Nat.add(8n, %s), 1n+Nat.add(12n, P), adv1, adv3)" % (P1, P3))
+    let("hE2", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), 1n+E, h4P1, hE)" % P1)
+    let("hb2", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), Lk.Bd(d), h4P1, b12)" % P1)
+    let("adv2", "Rd.rb.adv(rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n))" % (O1, O1, O1, P1, O1))
+    let("hP2E", "le.lt(%s, Nat.add(4n, %s), 1n+E, adv2, hE2)" % (P2, P1))
+    # reader after the header bits
+    let("hP3", "Rd.rb.pos(d, h2, rs, pos, buf, cnt, 3n, P, C, hP, hC, hC33, {==}, b4P)")
+    let("hC3", "Rd.rb.cnt(d, h2, rs, pos, buf, cnt, 3n, P, C, hP, hC, hC33, {==}, b4P)")
+    let("hz3", "Rd.rb.hz(rs, E, pos, buf, cnt, 3n, P, C, hz, {==}, e4P)")
+    let("h33", "Rd.rb.c33(rs, pos, buf, cnt, 3n, P, C, hC33, {==})")
+    # the offset after the header bits
+    mC3 = "Rd.mC(%s)" % O3
+    eA = chain("Nat", [add(add("o", "3n"), C3), add("o", add("3n", C3)), add("o", mC3)], [
+        "Arr.C4.Nat.add_assoc(o, 3n, %s)" % C3,
+        cong("Nat", "Nat", "z => Nat.add(o, z)", add("3n", C3), mC3, "Rd.add.sub(3n, %s, Rd.ready.hk(rs, pos, buf, cnt, 3n, P, C, {==}))" % mC3)])
+    eB = trans("Nat", "r8(Nat.add(o, %s))" % mC3, "r8(Nat.add(o, Rd.cl(4n, 3n, C)))", "r8(Nat.add(o, C))",
+               cong("Nat", "Nat", "z => r8(Nat.add(o, z))", mC3, "Rd.cl(4n, 3n, C)", "Rd.mC.cl(4n, rs, 3n, pos, buf, cnt, P, C, Nat.is_lt(C, 3n), {==})"),
+               "r8.cl(4n, o, 3n, C)")
+    let("hr8", chain("Nat", ["r8(%s)" % add(add("o", "3n"), C3), "r8(Nat.add(o, %s))" % mC3, "r8(Nat.add(o, C))", "0n"], [
+        cong("Nat", "Nat", "z => r8(z)", add(add("o", "3n"), C3), add("o", mC3), eA), eB, "ho"]))
+    let("hpad", "pad.c(Nat.add(o, 3n), %s, %s, hC3, hr8)" % (c3, C3))
+    # the view
+    r = "U32.to_nat(U32.mod(%s, 8))" % c3
+    pz = "St.pad(Nat.add(o, 3n))"
+    fL = "U32.from_nat(%s)" % L
+    Z2 = "S.app(S.bitsn(16n, U32.xor(%s, 65535)), S.bbits(bs))" % fL
+    Z1 = "S.app(S.bitsn(16n, %s), %s)" % (fL, Z2)
+    Ap = "S.app(S.zeros(%s), %s)" % (pz, Z1)
+    VW3 = "Rd.VW(rs, E, %s, %s, %s)" % (P3, C3, b3)
+    FFF = "[fin, False{}, False{}]"
+    B3 = "S.bitsn(3n, Rd.mbuf(%s))" % O3
+    SG = "S.bbits(So.seg2(rs, E, %s))" % P2
+    Y2 = "S.app(S.bitsn(16n, Rd.mbuf(%s)), %s)" % (O2, SG)
+    Y1 = "S.app(S.bitsn(16n, Rd.mbuf(%s)), %s)" % (O1, Y2)
+    let("hvA", "Rd.rb.view(rs, E, pos, buf, cnt, 3n, P, C, hz, {==}, e4P)")
+    let("e0", trans(LB, "S.app(St.encb(fin, o, St.BS{bs}), rest)", "Rd.VW(rs, E, P, C, buf)", "S.app(%s, %s)" % (B3, VW3),
+                    sym(LB, "Rd.VW(rs, E, P, C, buf)", "S.app(St.encb(fin, o, St.BS{bs}), rest)", "hv"), "hvA"))
+    let("h3", "RB.cancel.l(%s, S.app(%s, rest), %s, %s, {==}, e0)" % (FFF, Ap, B3, VW3))
+    let("hA", "RB.cancel.r(%s, S.app(%s, rest), %s, %s, {==}, e0)" % (FFF, Ap, B3, VW3))
+    let("stv", "So.st.view(%s, %s, %s, E, %s, %s, hC3, hz3, h33, hE1, hE2)" % (p3, b3, c3, P3, C3))
+    # st.view takes rs first
+    lets[-1] = "  +stv = So.st.view(rs, %s, %s, %s, E, %s, %s, hC3, hz3, h33, hE1, hE2)" % (p3, b3, c3, P3, C3)
+    let("e3", trans(LB, "S.app(%s, rest)" % Ap, VW3, "S.app(S.bitsn(%s, %s), %s)" % (r, b3, Y1), "hA", "stv"))
+    let("e4", trans(LB, "S.app(S.zeros(%s), S.app(%s, rest))" % (pz, Z1), "S.app(%s, rest)" % Ap, "S.app(S.bitsn(%s, %s), %s)" % (r, b3, Y1),
+                    sym(LB, "S.app(%s, rest)" % Ap, "S.app(S.zeros(%s), S.app(%s, rest))" % (pz, Z1), "RB.app.assoc(S.zeros(%s), %s, rest)" % (pz, Z1)), "e3"))
+    let("hlen", chain("Nat", ["S.blen(S.zeros(%s))" % pz, pz, r, "S.blen(S.bitsn(%s, %s))" % (r, b3)], [
+        "RB.zeros.len(%s)" % pz, "hpad", sym("Nat", "S.blen(S.bitsn(%s, %s))" % (r, b3), r, "RB.bits.len(%s, %s)" % (r, b3))]))
+    let("e5", "RB.cancel.r(S.zeros(%s), S.app(%s, rest), S.bitsn(%s, %s), %s, hlen, e4)" % (pz, Z1, r, b3, Y1))
+    b16L = "S.bitsn(16n, %s)" % fL
+    b16o1 = "S.bitsn(16n, Rd.mbuf(%s))" % O1
+    let("e6", "RB.cancel.l(%s, S.app(%s, rest), %s, %s, {==}, e5)" % (b16L, Z2, b16o1, Y2))
+    let("e7", "RB.cancel.r(%s, S.app(%s, rest), %s, %s, {==}, e5)" % (b16L, Z2, b16o1, Y2))
+    let("e8", "RB.cancel.r(S.bitsn(16n, U32.xor(%s, 65535)), S.app(S.bbits(bs), rest), S.bitsn(16n, Rd.mbuf(%s)), %s, {==}, e7)" % (fL, O2, SG))
+    let("hseg", sym(LB, "S.app(S.bbits(bs), rest)", SG, "e8"))
+    # LEN
+    let("eL", chain("Nat", ["U32.to_nat(%s)" % LN, "S.val(%s)" % b16o1, "S.val(%s)" % b16L, L], [
+        "So.st.len(%s)" % A6, cong(LB, "Nat", "z => S.val(z)", b16o1, b16L, sym(LB, b16L, b16o1, "e6")), "hL"]))
+    # the bytes
+    SUB = "Nat.sub(E, %s)" % P2
+    let("hscp", "sg.scp(bs, %s, rs, %s, os, rest, hby, hseg)" % (SUB, P2))
+    let("hle", "sg.le(bs, %s, rs, %s, rest, hseg)" % (SUB, P2))
+    let("hLP", "le.sub(%s, E, %s, hle, hP2E)" % (P2, L))
+    let("hLP2", trans("Bool", lt(add(L, P2), "1n+E"), lt(add(P2, L), "1n+E"), T,
+                      cong("Nat", "Bool", "z => Nat.is_lt(z, 1n+E)", add(L, P2), add(P2, L), "Arr.C4.Nat.add_comm(%s, %s)" % (L, P2)), "hLP"))
+    tl = "U32.to_nat(%s)" % LN
+    let("hbi", trans("Bool", lt(add(tl, P2), "Lk.Bd(d)"), lt(add(L, P2), "Lk.Bd(d)"), T,
+                     cong("Nat", "Bool", "z => Nat.is_lt(Nat.add(z, %s), Lk.Bd(d))" % P2, tl, L, "eL"),
+                     "le.lt(%s, E, Lk.Bd(d), hLP2, hEd)" % add(L, P2)))
+    let("hbo", chain("Bool", [lt(add(tl, "Pk.lenn(os)"), "Lk.Bd(e)"), lt(add(L, "Pk.lenn(os)"), "Lk.Bd(e)"), lt("Pk.lenn(St.onto(bs, os))", "Lk.Bd(e)"), T], [
+        cong("Nat", "Bool", "z => Nat.is_lt(Nat.add(z, Pk.lenn(os)), Lk.Bd(e))", tl, L, "eL"),
+        cong("Nat", "Bool", "z => Nat.is_lt(z, Lk.Bd(e))", add(L, "Pk.lenn(os)"), "Pk.lenn(St.onto(bs, os))", sym("Nat", "Pk.lenn(St.onto(bs, os))", add(L, "Pk.lenn(os)"), "onto.len(bs, os)")),
+        "hO"]))
+    # the code
+    HD = "U32.and(Rd.mbuf(%s), Rd.mask(3n))" % O3
+    BR3 = "D.Br{%s, %s, n, %s, %s}" % (R, p3, b3, c3)
+    X1 = "D.block(real(d, rs, n, e, cap, %s))" % S0
+    X2 = "D.block_head((%s, %s), %s, cap, at)" % (BR3, HD, OUT)
+    lam = "z => D.block_run(U32.is_eq(U32.shrn(z, 1n), 0), U32.is_eq(U32.shrn(z, 1n), 1), D.Inf{%s, %s, cap, at, U32.is_eq(U32.and(z, 1), 1)})" % (BR3, OUT)
+    X4 = "D.block_run(U32.is_eq(U32.shrn(D.b2u(fin), 1n), 0), U32.is_eq(U32.shrn(D.b2u(fin), 1n), 1), D.Inf{%s, %s, cap, at, U32.is_eq(U32.and(D.b2u(fin), 1), 1)})" % (BR3, OUT)
+    X5 = "D.stored_block(D.Inf{%s, %s, cap, at, fin})" % (BR3, OUT)
+    SCP = "So.scp(%s, os, rs, %s)" % (tl, P2)
+    X6 = "D.Inf{D.Br{%s, %s, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, %s)), cap, %s, fin}" % (R, POSX, SCP, ATX)
+    X7 = "D.Inf{D.Br{%s, %s, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, St.onto(bs, os))), cap, %s, fin}" % (R, POSX, ATX)
+    p12 = cong("D.Br & U32", "D.Inf", "z => D.block_head(z, %s, cap, at)" % OUT, "D.br_bits(3n, D.Br{%s, pos, n, buf, cnt})" % R, "(%s, %s)" % (BR3, HD),
+               "Rd.bits.ok(d, hd, h2, rs, hl, n, hn, pos, buf, cnt, 3n, P, C, hP, hC, {==}, b4P)")
+    p24 = cong("U32", "D.Inf", lam, HD, "D.b2u(fin)", "hdv(fin, Rd.mbuf(%s), h3)" % O3)
+    p45 = "run.st(fin, %s, %s, cap, at)" % (BR3, OUT)
+    p56 = "So.st.ok(d, hd, h2, rs, hl, n, hn, e, he, h2e, os, %s, %s, %s, at, cap, fin, E, %s, %s, hP3, hC3, hz3, h33, hb1, hE1, hb2, hE2, hat, hbi, hbo)" % (p3, b3, c3, P3, C3)
+    p67 = cong(LU, "D.Inf", "z => D.Inf{D.Br{%s, %s, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, z)), cap, %s, fin}" % (R, POSX, ATX), SCP, "St.onto(bs, os)",
+               trans(LU, SCP, "So.scp(%s, os, rs, %s)" % (L, P2), "St.onto(bs, os)",
+                     cong("Nat", LU, "z => So.scp(z, os, rs, %s)" % P2, tl, L, "eL"), "hscp"))
+    body = chain("D.Inf", [X1, X2, X4, X5, X6, X7], [p12, p24, p45, p56, p67])
+    emit('''# block on a stored block: the view starts with encb(fin, o, BS{bs}) (bs
+# bytes, LEN = lenb(bs) read back by 16 bits, the output has room), and
+# the state after is nxS: the view is rest, bs went onto the history
+def ST(%s) -> {D.block(real(d, rs, n, e, cap, %s)) == real(d, rs, n, e, cap, nxS(rs, %s, fin, bs)) : D.Inf}:
+%s
+  %s
+''' % (HYPS, S0, S0, "\n".join(lets), body))
+
+
+part_b()
 print("".join(out), end="")
