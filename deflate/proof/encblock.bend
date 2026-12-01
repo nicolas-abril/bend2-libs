@@ -1338,3 +1338,47 @@ def RT.view(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bo
   +c = comp(Wr.aw.view(a), Wr.aw.view(a1), Wr.aw.view(Wr.apA(d0, a1, e, eb)), S.hbits(cl, U32.to_nat(s)), S.bitsn(U32.to_nat(eb), e), v1, v2)
   Equal.trans(List<&2, Bool>, Wr.aw.view(Wr.apA(d0, a1, e, eb)), S.app(Wr.aw.view(a), S.app(S.hbits(cl, U32.to_nat(s)), S.bitsn(U32.to_nat(eb), e))), S.app(Wr.aw.view(a), S.app(S.hbits(cl, U32.to_nat(s)), S.bitsn(St.rbits(s), e))), c,
     Equal.cong(U32, List<&2, Bool>, z => S.app(Wr.aw.view(a), S.app(S.hbits(cl, U32.to_nat(s)), S.bitsn(U32.to_nat(z), e))), eb, rbU(s), rt.eb(cl, s, e, eb, hr)))
+
+def EC.wi(+ts: List<&2, D.Tok>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(rsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lc, cl, P, cd) == True{} : Bool}, +hr: {rtoks(cl, ts) == True{} : Bool}) -> {Wr.wi(d0, aec(ts, d0, a, Lc, cl), dm) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      hw
+    case Con{+t, +r}:
+      +h1 = Arr.BP.and.l(rtok(cl, t), rtoks(cl, r), hr)
+      +h2 = Arr.BP.and.r(rtok(cl, t), rtoks(cl, r), hr)
+      EC.wi(r, d0, artok(d0, a, Lc, cl, t), dm, RT.wi(d0, a, dm, hw, hdm30, Nat.add(rsl(r), j0), hs, Lc, cl, P, cd, ht, t, h1), hdm30, j0, RT.sl(d0, a, Nat.add(rsl(r), j0), Lk.Bd(dm), hs, Lc, cl, t), Lc, cl, P, cd, ht, h2)
+
+def EC.sl(+ts: List<&2, D.Tok>, +d0: Nat, +a: Wr.AW, +j0: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(rsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), B) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>) -> {Nat.is_lt(Nat.add(j0, Nat.add(16n, Sk.hn(Wr.aw.h(aec(ts, d0, a, Lc, cl))))), B) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      hs
+    case Con{+t, +r}:
+      EC.sl(r, d0, artok(d0, a, Lc, cl, t), j0, B, RT.sl(d0, a, Nat.add(rsl(r), j0), B, hs, Lc, cl, t), Lc, cl)
+
+def EC.ok(+ts: List<&2, D.Tok>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(rsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lc, cl, P, cd) == True{} : Bool}, +hr: {rtoks(cl, ts) == True{} : Bool}) -> {D.ec_loop(ts, D.Ew{Wr.real(d0, a, False{}), TBL(Lc, cl)}) == D.Ew{Wr.real(d0, aec(ts, d0, a, Lc, cl), False{}), TBL(Lc, cl)} : D.Ew}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +h1 = Arr.BP.and.l(rtok(cl, t), rtoks(cl, r), hr)
+      +h2 = Arr.BP.and.r(rtok(cl, t), rtoks(cl, r), hr)
+      +a1 = artok(d0, a, Lc, cl, t)
+      +j = Nat.add(rsl(r), j0)
+      +ih = EC.ok(r, d0, a1, dm, RT.wi(d0, a, dm, hw, hdm30, j, hs, Lc, cl, P, cd, ht, t, h1), hdm30, j0, RT.sl(d0, a, j, Lk.Bd(dm), hs, Lc, cl, t), Lc, cl, P, cd, ht, h2)
+      Equal.trans(D.Ew, D.ec_loop(r, D.ec_tok(t, D.Ew{Wr.real(d0, a, False{}), TBL(Lc, cl)})), D.ec_loop(r, D.Ew{Wr.real(d0, a1, False{}), TBL(Lc, cl)}), D.Ew{Wr.real(d0, aec(r, d0, a1, Lc, cl), False{}), TBL(Lc, cl)},
+        Equal.cong(D.Ew, D.Ew, z => D.ec_loop(r, z), D.ec_tok(t, D.Ew{Wr.real(d0, a, False{}), TBL(Lc, cl)}), D.Ew{Wr.real(d0, a1, False{}), TBL(Lc, cl)}, RT.ok(d0, a, False{}, dm, hw, hdm30, j, hs, Lc, cl, P, cd, ht, t, h1)),
+        ih)
+
+def EC.view(+ts: List<&2, D.Tok>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(rsl(ts), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +P: Nat, +cd: Nat, +ht: {tbok(Lc, cl, P, cd) == True{} : Bool}, +hP: {S.p2(15n) == P : Nat}, +hd0: {Nat.is_lt(cd, 32n) == True{} : Bool}, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +hr: {rtoks(cl, ts) == True{} : Bool}) -> {Wr.aw.view(aec(ts, d0, a, Lc, cl)) == S.app(Wr.aw.view(a), St.encr(cl, rts(ts))) : List<&2, Bool>}:
+  match ts:
+    case Nil{}:
+      Equal.sym(List<&2, Bool>, S.app(Wr.aw.view(a), []), Wr.aw.view(a), U.app.nil(Wr.aw.view(a)))
+    case Con{+t, +r}:
+      match t:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          +h1 = Arr.BP.and.l(rtok(cl, D.Tok{s, e, eb, ds, dx, db}), rtoks(cl, r), hr)
+          +h2 = Arr.BP.and.r(rtok(cl, D.Tok{s, e, eb, ds, dx, db}), rtoks(cl, r), hr)
+          +a1 = artok(d0, a, Lc, cl, D.Tok{s, e, eb, ds, dx, db})
+          +j = Nat.add(rsl(r), j0)
+          +ih = EC.view(r, d0, a1, dm, RT.wi(d0, a, dm, hw, hdm30, j, hs, Lc, cl, P, cd, ht, D.Tok{s, e, eb, ds, dx, db}, h1), hdm30, j0, RT.sl(d0, a, j, Lk.Bd(dm), hs, Lc, cl, D.Tok{s, e, eb, ds, dx, db}), Lc, cl, P, cd, ht, hP, hd0, hd16, h2)
+          comp(Wr.aw.view(a), Wr.aw.view(a1), Wr.aw.view(aec(r, d0, a1, Lc, cl)), S.app(S.hbits(cl, U32.to_nat(s)), S.bitsn(St.rbits(s), e)), St.encr(cl, rts(r)), RT.view(d0, a, dm, hw, hdm30, j, hs, Lc, cl, P, cd, ht, hP, hd0, hd16, s, e, eb, ds, dx, db, h1), ih)
