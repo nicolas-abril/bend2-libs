@@ -1319,3 +1319,35 @@ def DIST(+d: Nat, +t: Arr.D.BT, +NL: Nat, +ND: Nat, +hb2: {Nat.is_lt(ND, 1n+Arr.
   +trd = TRD(5n, S, hbl)
   Equal.trans(List<&2, U32>, seg(5n, Tr(5n, S), 0n, ND), seg(5n, Tr(5n, S), 0n, Pk.lenn(S)), seg(d, t, NL, ND), Equal.cong(Nat, List<&2, U32>, z => seg(5n, Tr(5n, S), 0n, z), ND, Pk.lenn(S), Equal.sym(Nat, Pk.lenn(S), ND, el)),
     Equal.trans(List<&2, U32>, seg(5n, Tr(5n, S), 0n, Pk.lenn(S)), rrev(S, []), seg(d, t, NL, ND), trd, rrev.spf(ND, d, t, [], NL)))
+
+# ap_loop: dst[off + i] = src[i], appending at the end of dst
+def APL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +d2: Nat, +hd2: {Nat.is_lt(d2, 32n) == True{} : Bool}, +ws: List<&2, U32>, +i: U32, +off: U32, +hk: {Nat.add(U32.to_nat(off), U32.to_nat(i)) == Pk.lenn(ws) : Nat}, +hb1: {Nat.is_lt(Nat.add(U32.to_nat(i), n), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hb2: {Nat.is_lt(Nat.add(Pk.lenn(ws), n), 1n+Arr.AR.P2(d2)) == True{} : Bool}) -> {D.ap_loop(n, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, ws))}, i, off) == D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(n, d, t, ws, U32.to_nat(i))))} : D.Sp}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +up = Arr.C4.Nat.up(32n, 1n)
+      +I = U32.to_nat(i)
+      +OFF = U32.to_nat(off)
+      +L = Pk.lenn(ws)
+      +b1 = bnd.step(I, p, Arr.AR.P2(d), hb1)
+      +hIP = lt.lt1(I, 1n+Nat.add(I, p), Arr.AR.P2(d), le.addr(I, p), b1)
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, i, hIP)
+      +x = Arr.AR.A.at(d, t, I)
+      +b2 = bnd.step(L, p, Arr.AR.P2(d2), hb2)
+      +hLP = lt.lt1(L, 1n+Nat.add(L, p), Arr.AR.P2(d2), le.addr(L, p), b2)
+      +hLup = Arr.BP.lt.trans(L, Arr.AR.P2(d2), up, hLP, p2k(d2, 32n, hd2))
+      +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(OFF, I), up), Nat.is_lt(L, up), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, up), Nat.add(OFF, I), L, hk), hLup)
+      +eoi = Equal.trans(Nat, U32.to_nat((off + i : U32)), Nat.add(OFF, I), L, Arr.BP.U.add(off, i, hs), hk)
+      +st = set.tr(d2, hd2, ws, (off + i : U32), x, eoi, hLP)
+      +e1 = tn.inc(i, I, {==}, lt.sle(I, Arr.AR.P2(d), up, hIP, p2k(d, 32n, hd)))
+      +hk2 = Equal.trans(Nat, Nat.add(OFF, U32.to_nat((i + 1 : U32))), Nat.add(OFF, 1n+I), 1n+L, Equal.cong(Nat, Nat, z => Nat.add(OFF, z), U32.to_nat((i + 1 : U32)), 1n+I, e1),
+        Equal.trans(Nat, Nat.add(OFF, 1n+I), 1n+Nat.add(OFF, I), 1n+L, Arr.C4.Nat.add_succ(OFF, I), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(OFF, I), L, hk)))
+      +b1i = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((i + 1 : U32)), p), 1n+Arr.AR.P2(d)), Nat.is_lt(Nat.add(1n+I, p), 1n+Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, p), 1n+Arr.AR.P2(d)), U32.to_nat((i + 1 : U32)), 1n+I, e1), b1)
+      +ih = APL(p, d, hd, t, h, d2, hd2, Con{x, ws}, (i + 1 : U32), off, hk2, b1i, b2)
+      +ek = Equal.cong(Nat, D.Sp, z => D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, z)))}, U32.to_nat((i + 1 : U32)), 1n+I, e1)
+      Equal.trans(D.Sp, D.ap_loop(p, D.ap_put(Array.get(U32, Arr.AR.toArr(t), i), Arr.AR.toArr(Tr(d2, ws)), i, off), (i + 1 : U32), off), D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), (off + i : U32), x)}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+I)))},
+        Equal.cong(Array<U32> & U32, D.Sp, r => D.ap_loop(p, D.ap_put(r, Arr.AR.toArr(Tr(d2, ws)), i, off), (i + 1 : U32), off), Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), x), g),
+        Equal.trans(D.Sp, D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), (off + i : U32), x)}, (i + 1 : U32), off), D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, Con{x, ws}))}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+I)))},
+          Equal.cong(Array<U32>, D.Sp, a => D.ap_loop(p, D.Sp{Arr.AR.toArr(t), a}, (i + 1 : U32), off), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), (off + i : U32), x), Arr.AR.toArr(Tr(d2, Con{x, ws})), st),
+          Equal.trans(D.Sp, D.ap_loop(p, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, Con{x, ws}))}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, U32.to_nat((i + 1 : U32)))))}, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+I)))}, ih, ek)))
