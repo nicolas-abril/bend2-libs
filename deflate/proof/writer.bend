@@ -499,3 +499,56 @@ def DR.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32
   Equal.trans(D.Bw, D.bw_flush(4n, real(d0, a, m)), real(d0, afl(4n, d0, a, m), mfl(4n, d0, a, m)), real(d0, afl(4n, d0, a, m), False{}),
     FL.ok(4n, d0, h, C, p, buf, cnt, m, dm, hi, hdm30, hs),
     Equal.cong(Bool, D.Bw, z => real(d0, afl(4n, d0, a, m), z), mfl(4n, d0, a, m), False{}, Equal.trans(Bool, mfl(4n, d0, a, m), U32.is_ge(aw.cnt(afl(4n, d0, a, m)), 8), False{}, FL.m(4n, d0, a, m, {==}), DR.lt8(d0, h, C, p, buf, cnt, dm, hc32))))
+
+# Ending
+# ------
+
+def endh(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, g: Bool) -> List<&2, Sk.SEv>:
+  match g:
+    case True{}:
+      Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}
+    case False{}:
+      h
+
+def endC(+C: U32, +p: U32, g: Bool) -> U32:
+  match g:
+    case True{}:
+      Sk.rmC(C, (p + 1 : U32))
+    case False{}:
+      C
+
+def endp(+p: U32, g: Bool) -> U32:
+  match g:
+    case True{}:
+      (p + 1 : U32)
+    case False{}:
+      p
+
+# bw_end: a partial last byte goes out
+def END.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}, g: Bool, +eg: {g == U32.is_gt(cnt, 0) : Bool}) -> {D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)) == Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)} : Words.Sink}:
+  match g:
+    case True{}:
+      %eg : {D.bw_last(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, _) == Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))})), Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32)} : Words.Sink}
+      Equal.trans(Words.Sink, Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, Sk.bv(By.byte0(buf))), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))})), Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32)},
+        Equal.cong(U32, Words.Sink, b => Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, b), U32.and(buf, 255), Sk.bv(By.byte0(buf)), Pk.mask.b4(buf)), Sk.put_byte.ok(d0, h, C, p, dm, By.byte0(buf), hi, hdm30, hB))
+    case False{}:
+      %eg : {D.bw_last(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, _) == Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p} : Words.Sink}
+      {==}
+
+# the zero bits padding the last byte
+def padb(+c: Nat) -> Nat:
+  match c:
+    case 0n:
+      0n
+    case 1n+x:
+      Nat.sub(8n, 1n+x)
+
+def gt0.n(+n: Nat, h: {False{} == Cmp.is_gt(Nat.cmp(n, 0n)) : Bool}) -> {n == 0n : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+y:
+      Arr.C1.Bool.clash.ft({1n+y == 0n : Nat}, h)
+
+def gt0(+cnt: U32, +h: {False{} == U32.is_gt(cnt, 0) : Bool}) -> {U32.to_nat(cnt) == 0n : Nat}:
+  gt0.n(U32.to_nat(cnt), Equal.trans(Bool, False{}, U32.is_gt(cnt, 0), Cmp.is_gt(Nat.cmp(U32.to_nat(cnt), U32.to_nat(0))), h, Equal.cong(Cmp, Bool, c => Cmp.is_gt(c), U32.cmp(cnt, 0), Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(cnt), U32.to_nat(0)), U32.cmp(cnt, 0), Arr.BP.U.cmp(cnt, 0)))))
