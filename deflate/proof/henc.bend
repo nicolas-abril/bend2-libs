@@ -392,3 +392,69 @@ def CCC(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>
       +h = S.nth(l, i)
       +hsm2 = Equal.trans(Bool, Nat.is_lt(s, 1n+Nat.add(i, p)), Nat.is_lt(s, Nat.add(i, 1n+p)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(s, z), 1n+Nat.add(i, p), Nat.add(i, 1n+p), Equal.sym(Nat, Nat.add(i, 1n+p), 1n+Nat.add(i, p), Arr.C4.Nat.add_succ(i, p))), hsm)
       CCC(d0, hd0, l, P, hP, hv, mm, hmm, hB, s, hL, h9, p, 1n+i, add.s(i, p, 1n+S.lenl(l), hb), H.lt.le(i, s, lis), hsm2, stN(NN, h), stN.perf(NN, h, hN), stC(CT, NN, h, i), stC.perf(CT, NN, h, i, hC), hI2, Nat.is_eq(1n+i, s), {==})
+
+# The encoder's table
+# -------------------
+
+def NXT(+l: List<&2, Nat>) -> Arr.D.BT:
+  nxg(15n, 0n, 0, K.Cz(l), Pk.Zt(4n))
+
+# the codes tb_of stores, by symbol
+def CODES(+l: List<&2, Nat>) -> Arr.D.BT:
+  ccC(S.lenl(l), 0n, l, NXT(l), Pk.Zt(9n))
+
+def nxg.perf(+m: Nat, +l: Nat, +code: U32, +C: Arr.D.BT, +N: Arr.D.BT, +hN: {Arr.AR.perf(4n, N) == True{} : Bool}) -> {Arr.AR.perf(4n, nxg(m, l, code, C, N)) == True{} : Bool}:
+  match m:
+    case 0n:
+      hN
+    case 1n+(+p):
+      +cd = U32.shln((code + Arr.AR.A.at(4n, C, l) : U32), 1n)
+      nxg.perf(p, 1n+l, cd, C, Arr.AR.A.put(4n, N, 1n+l, cd), Arr.AR.perf.put(4n, N, 1n+l, cd, hN))
+
+# tb_of on a lengths array mirroring l
+def TB.ok(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hl: {S.all_le15(l) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hn: {U32.to_nat(nU) == S.lenl(l) : Nat}) -> {D.tb_of(Arr.AR.toArr(Lt), nU) == D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CODES(l))} : D.Tb}:
+  +n = S.lenl(l)
+  +G = K.cgl(l, Pk.Zt(4n))
+  +cl = K.CL(dl, hd, Lt, hp, l, 0n, 0, {==}, hm, hl, hdl, Pk.Zt(4n), Pk.Zt.perf(4n))
+  +sz = Arr.AR.set.ok(4n, Arr.AR.toArr(G), G, {==}, K.cgl.perf(l, Pk.Zt(4n), Pk.Zt.perf(4n)), {==}, 0, 0, {==})
+  +nx = NXR(15n, 0n, 0, {==}, {==}, 0, K.Cz(l), K.Cz.perf(l), Pk.Zt(4n), Pk.Zt.perf(4n))
+  +cc = CCR(dl, hd, Lt, hp, l, hm, hl, hdl, h9, n, 0n, 0, {==}, H.lt.self0(n), NXT(l), nxg.perf(15n, 0n, 0, K.Cz(l), Pk.Zt(4n), Pk.Zt.perf(4n)), Pk.Zt(9n), Pk.Zt.perf(9n))
+  T0 : D.Tb = D.tb_of(Arr.AR.toArr(Lt), nU)
+  T1 : D.Tb = D.tb_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(Pk.Zt(4n))}, 0), nU)
+  T2 : D.Tb = D.tb_cs(D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(G)}, nU)
+  T3 : D.Tb = D.tb_nx(D.nx_loop(15n, (D.Nx{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(Pk.Zt(4n))}, 0), 0), Arr.AR.toArr(Lt), nU)
+  T4 : D.Tb = D.tb_nx(D.Nx{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(NXT(l))}, Arr.AR.toArr(Lt), nU)
+  T5 : D.Tb = D.cc_tb(D.cc_loop(n, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), Arr.AR.toArr(Pk.Zt(9n))}, 0))
+  R : D.Tb = D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CODES(l))}
+  +e01a = Equal.cong(Nat, D.Tb, z => D.tb_cs(D.cnt_loop(z, D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU), U32.to_nat(nU), n, hn)
+  +e01b = Equal.cong(Array<U32>, D.Tb, a => D.tb_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), a}, 0), nU), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n))
+  +e12 = Equal.cong(D.Cs, D.Tb, c => D.tb_cs(c, nU), D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(Pk.Zt(4n))}, 0), D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(G)}, cl)
+  +e23a = Equal.cong(Array<U32>, D.Tb, a => D.tb_nx(D.nx_loop(15n, (D.Nx{a, Array.new(U32, 4n, 0)}, 0), 0), Arr.AR.toArr(Lt), nU), Array.set(U32, Arr.AR.toArr(G), 0, 0), Arr.AR.toArr(K.Cz(l)), sz)
+  +e23b = Equal.cong(Array<U32>, D.Tb, a => D.tb_nx(D.nx_loop(15n, (D.Nx{Arr.AR.toArr(K.Cz(l)), a}, 0), 0), Arr.AR.toArr(Lt), nU), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n))
+  +e34 = Equal.cong(D.Nx, D.Tb, x => D.tb_nx(x, Arr.AR.toArr(Lt), nU), D.nx_loop(15n, (D.Nx{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(Pk.Zt(4n))}, 0), 0), D.Nx{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(NXT(l))}, nx)
+  +e45a = Equal.cong(Nat, D.Tb, z => D.cc_tb(D.cc_loop(z, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), Array.new(U32, 9n, 0)}, 0)), U32.to_nat(nU), n, hn)
+  +e45b = Equal.cong(Array<U32>, D.Tb, a => D.cc_tb(D.cc_loop(n, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), a}, 0)), Array.new(U32, 9n, 0), Arr.AR.toArr(Pk.Zt(9n)), Pk.Zt.new(9n))
+  +e5R = Equal.cong(D.Cc, D.Tb, c => D.cc_tb(c), D.cc_loop(n, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), Arr.AR.toArr(Pk.Zt(9n))}, 0), D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(ccN(n, 0n, l, NXT(l))), Arr.AR.toArr(CODES(l))}, cc)
+  Equal.trans(D.Tb, T0, D.tb_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU), R, e01a,
+    Equal.trans(D.Tb, D.tb_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU), T1, R, e01b,
+      Equal.trans(D.Tb, T1, T2, R, e12,
+        Equal.trans(D.Tb, T2, D.tb_nx(D.nx_loop(15n, (D.Nx{Arr.AR.toArr(K.Cz(l)), Array.new(U32, 4n, 0)}, 0), 0), Arr.AR.toArr(Lt), nU), R, e23a,
+          Equal.trans(D.Tb, D.tb_nx(D.nx_loop(15n, (D.Nx{Arr.AR.toArr(K.Cz(l)), Array.new(U32, 4n, 0)}, 0), 0), Arr.AR.toArr(Lt), nU), T3, R, e23b,
+            Equal.trans(D.Tb, T3, T4, R, e34,
+              Equal.trans(D.Tb, T4, D.cc_tb(D.cc_loop(n, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), Array.new(U32, 9n, 0)}, 0)), R, e45a,
+                Equal.trans(D.Tb, D.cc_tb(D.cc_loop(n, D.Cc{Arr.AR.toArr(Lt), Arr.AR.toArr(NXT(l)), Array.new(U32, 9n, 0)}, 0)), T5, R, e45b, e5R))))))))
+
+# Every live symbol's stored code, read LSB first, is its canonical code
+# MSB first. d0 bounds the counts (lenl(l) < 2^d0, 16 < d0 < 32).
+def codes.ok(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +hd16: {Nat.is_lt(16n, d0) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +mm: Nat, +hL: {S.nth(l, s) == 1n+mm : Nat}, +hmm: {Nat.is_lt(mm, 15n) == True{} : Bool}) -> {S.bitsn(1n+mm, Arr.AR.A.at(9n, CODES(l), s)) == S.hbits(l, s) : List<&2, Bool>}:
+  +F = S.hfirst(l, 1n+mm)
+  +W = H.Wd(l, 1n+mm)
+  +kr = H.kraft(l, P, hP, hv, 1n+mm, hmm)
+  +w2 = Arr.BP.le.lt.trans(W, S.p2(1n+mm), S.p2(2n+mm), kr, p2.dbl(1n+mm))
+  +hj = Arr.BP.le.lt.trans(2n+mm, 16n, d0, Arr.BP.lt.succ.flip(2n+mm, 16n, hmm), hd16)
+  +w3 = B.toP2(W, 2n+mm, d0, w2, hj)
+  +hB = Equal.trans(Bool, Nat.is_lt(Nat.add(F, S.hcnt(l, S.lenl(l), 1n+mm)), Arr.AR.P2(d0)), Nat.is_lt(W, Arr.AR.P2(d0)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d0)), Nat.add(F, S.hcnt(l, S.lenl(l), 1n+mm)), W, H.W.eq(l, 1n+mm)), w3)
+  +hI = NXb(d0, hd0, l, P, hP, hv, hn, 15n, 0n, 0, {==}, Pk.Zt(4n), Pk.Zt.perf(4n), 1n+mm, {==}, hmm, {==}, Nat.is_eq(1n+mm, 1n), {==})
+  +ez = Equal.trans(Nat, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), Nat.add(F, 0n), F, Equal.cong(Nat, Nat, z => Nat.add(F, z), S.hcnt(l, 0n, 1n+mm), 0n, H.hcnt.zero(l, 1n+mm)), Arr.C4.Nat.add_zero(F))
+  +hI2 = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NXT(l), 1n+mm)), F, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), hI, Equal.sym(Nat, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), F, ez))
+  CCC(d0, hd0, l, P, hP, hv, mm, hmm, hB, s, hL, h9, S.lenl(l), 0n, H.lt.self0(S.lenl(l)), Arr.V.Lt.no0(s), hs, NXT(l), nxg.perf(15n, 0n, 0, K.Cz(l), Pk.Zt(4n), Pk.Zt.perf(4n)), Pk.Zt(9n), Pk.Zt.perf(9n), hI2, Nat.is_eq(0n, s), {==})
