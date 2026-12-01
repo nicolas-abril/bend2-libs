@@ -599,3 +599,18 @@ def WV(K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +
       +ei = ix.ok(d0, hd0, l, hl, hn, lenU, j, hlen, hj15, index, hix)
       +ih = WV(k, g, d0, hd0, l, P, hP, hv, hn, s, hs, 1n+j, L, e2, hL, h16, buf, hc, (lenU + 1 : U32), el, U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), ec2, U32.shln((first + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), 1n), ef, (index + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), ei, (index + (U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first) : U32))
       WS(1n+Nat.add(k, g), K.Cz(l), buf, (lenU + 1 : U32), U32.shln(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)), 1n), U32.shln((first + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), 1n), (index + Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32))) : U32), (index + (U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first) : U32), U32.is_lt((U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, U32.to_nat(lenU)), 1)) - first : U32), Arr.AR.A.at(4n, K.Cz(l), U32.to_nat((lenU + 1 : U32)))), Nat.add(osc(l, L), S.hcnt(l, s, L)), L, eh, b16, ih)
+
+# The walk from the start
+# -----------------------
+
+# a live symbol s of length L = 1 + K, whose code the buffer's first L bits
+# read: the walk, with fuel 1 + K + g, reads only the counts, hits, at index
+# osc(L) + rank, after L bits
+def WALK(+K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hL: {S.nth(l, s) == 1n+K : Nat}, +h16: {Nat.is_lt(1n+K, 16n) == True{} : Bool}, +buf: U32, +hc: {rv(1n+K, U32.to_nat(buf)) == S.hcode(l, s) : Nat}) -> {Bool.and(wok(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), wfin(wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), Nat.add(osc(l, 1n+K), S.hcnt(l, s, 1n+K)), 1n+K)) == True{} : Bool}:
+  +hLe = Equal.cong(Nat, Nat, z => 1n+z, K, Nat.add(K, 0n), Equal.sym(Nat, Nat.add(K, 0n), K, Arr.C4.Nat.add_zero(K)))
+  WV(K, g, d0, hd0, l, P, hP, hv, hn, s, hs, 0n, 1n+K, hLe, hL, h16, buf, hc, 0, {==}, 0, {==}, 0, {==}, 0, Equal.sym(Nat, osc(l, 1n), 0n, os.one(l)), 0)
+
+# hl_loop itself, from inflate's start state, is that mirror
+def WALK.eq(+K: Nat, +g: Nat, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hL: {S.nth(l, s) == 1n+K : Nat}, +h16: {Nat.is_lt(1n+K, 16n) == True{} : Bool}, +buf: U32, +hc: {rv(1n+K, U32.to_nat(buf)) == S.hcode(l, s) : Nat}) -> {D.hl_loop(1n+Nat.add(K, g), D.Hl{Arr.AR.toArr(K.Cz(l)), buf, 0, 0, 0, 0, 0, False{}}) == realw(K.Cz(l), buf, wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}})) : D.Hl}:
+  +ok = WALK(K, g, d0, hd0, l, P, hP, hv, hn, s, hs, hL, h16, buf, hc)
+  WL(1n+Nat.add(K, g), K.Cz(l), K.Cz.perf(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}, Arr.BP.and.l(wok(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), wfin(wlp(1n+Nat.add(K, g), K.Cz(l), buf, Wm{0, U32.shln(0, 1n), 0, 0, 0, False{}}), Nat.add(osc(l, 1n+K), S.hcnt(l, s, 1n+K)), 1n+K), ok))
