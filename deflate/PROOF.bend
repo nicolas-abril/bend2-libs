@@ -2,3 +2,4 @@
 # are in PROOF-PLAN.md.
 import Base
 import ./LAWS.bend as Laws
+import ./proof/bits.bend as Bits
