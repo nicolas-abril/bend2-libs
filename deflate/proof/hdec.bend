@@ -91,3 +91,111 @@ def os.le(+l: List<&2, Nat>, +j: Nat) -> {Nat.is_lt(S.lenl(l), osc(l, j)) == Fal
       {==}
     case Con{+h, +t}:
       os.le1(Bool.and(Nat.is_lt(0n, h), Nat.is_lt(h, j)), S.lenl(t), osc(t, j), os.le(t, j))
+
+# The walk's arithmetic
+# ---------------------
+
+def U(+k: Nat, +x: Nat) -> Nat:
+  Arr.C4.Nat.up(k, x)
+
+# up is linear: 2^k (1 + R) = 2^k R + 2^k
+def ulin(+k: Nat, +R: Nat) -> {U(k, 1n+R) == Nat.add(U(k, R), U(k, 1n)) : Nat}:
+  match k:
+    case 0n:
+      Equal.sym(Nat, Nat.add(R, 1n), 1n+R, Arr.BP.add.one(R))
+    case 1n+(+q):
+      Equal.trans(Nat, Nat.double(U(q, 1n+R)), Nat.double(Nat.add(U(q, R), U(q, 1n))), Nat.add(Nat.double(U(q, R)), Nat.double(U(q, 1n))),
+        Equal.cong(Nat, Nat, z => Nat.double(z), U(q, 1n+R), Nat.add(U(q, R), U(q, 1n)), ulin(q, R)),
+        Arr.C4.Nat.double_add(U(q, R), U(q, 1n)))
+
+# a <= b: 2^k a <= 2^k b
+def up.le(+k: Nat, +a: Nat, +b: Nat, +h: {Nat.is_lt(b, a) == False{} : Bool}) -> {Nat.is_lt(U(k, b), U(k, a)) == False{} : Bool}:
+  match k:
+    case 0n:
+      h
+    case 1n+(+q):
+      Equal.trans(Bool, Nat.is_lt(Nat.double(U(q, b)), Nat.double(U(q, a))), Nat.is_lt(U(q, b), U(q, a)), False{}, Arr.BP.dbl.lt(U(q, b), U(q, a)), up.le(q, a, b, h))
+
+def nh.k(c: Bool, +k: Nat, +R: Nat, +r: Nat, +W: Nat, +ec: {Nat.is_lt(R, W) == c : Bool}, +hr: {Nat.is_lt(r, U(k, 1n)) == True{} : Bool}, +hc: {Nat.is_lt(Nat.add(U(k, R), r), U(k, W)) == False{} : Bool}) -> {Nat.is_lt(R, W) == False{} : Bool}:
+  match c:
+    case False{}:
+      ec
+    case True{}:
+      +l1 = Equal.trans(Bool, Nat.is_lt(Nat.add(U(k, R), r), Nat.add(U(k, R), U(k, 1n))), Nat.is_lt(r, U(k, 1n)), True{}, Arr.V.Lt.sh(U(k, R), r, U(k, 1n)), hr)
+      +l2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U(k, R), r), U(k, 1n+R)), Nat.is_lt(Nat.add(U(k, R), r), Nat.add(U(k, R), U(k, 1n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(U(k, R), r), z), U(k, 1n+R), Nat.add(U(k, R), U(k, 1n)), ulin(k, R)), l1)
+      +l3 = up.le(k, 1n+R, W, H.lt.le(R, W, ec))
+      +l4 = H.lt.le.trans(Nat.add(U(k, R), r), U(k, 1n+R), U(k, W), l2, l3)
+      Arr.C1.Bool.clash.tf({Nat.is_lt(R, W) == False{} : Bool}, Equal.trans(Bool, True{}, Nat.is_lt(Nat.add(U(k, R), r), U(k, W)), False{}, Equal.sym(Bool, Nat.is_lt(Nat.add(U(k, R), r), U(k, W)), True{}, l4), hc))
+
+# a value 2^k R + r (r < 2^k) not below 2^k W has R not below W
+def NH(+k: Nat, +R: Nat, +r: Nat, +W: Nat, +hr: {Nat.is_lt(r, U(k, 1n)) == True{} : Bool}, +hc: {Nat.is_lt(Nat.add(U(k, R), r), U(k, W)) == False{} : Bool}) -> {Nat.is_lt(R, W) == False{} : Bool}:
+  nh.k(Nat.is_lt(R, W), k, R, r, W, {==}, hr, hc)
+
+# bit i of x (a Nat), and the first j bits read most significant first
+def hj(i: Nat, +x: Nat) -> Nat:
+  match i:
+    case 0n:
+      x
+    case 1n+(+k):
+      B.half(hj(k, x))
+
+def rv(j: Nat, +x: Nat) -> Nat:
+  match j:
+    case 0n:
+      0n
+    case 1n+(+i):
+      B.bup(B.odd(hj(i, x)), rv(i, x))
+
+# bits j .. j + k - 1, most significant first
+def rvf(k: Nat, +j: Nat, +x: Nat) -> Nat:
+  match k:
+    case 0n:
+      0n
+    case 1n+(+q):
+      B.bup(B.odd(hj(Nat.add(q, j), x)), rvf(q, j, x))
+
+def bupadd(b: Bool, +X: Nat, +Y: Nat) -> {B.bup(b, Nat.add(X, Y)) == Nat.add(Nat.double(X), B.bup(b, Y)) : Nat}:
+  match b:
+    case False{}:
+      Arr.C4.Nat.double_add(X, Y)
+    case True{}:
+      Equal.trans(Nat, 1n+Nat.double(Nat.add(X, Y)), 1n+Nat.add(Nat.double(X), Nat.double(Y)), Nat.add(Nat.double(X), 1n+Nat.double(Y)),
+        Equal.cong(Nat, Nat, z => 1n+z, Nat.double(Nat.add(X, Y)), Nat.add(Nat.double(X), Nat.double(Y)), Arr.C4.Nat.double_add(X, Y)),
+        Equal.sym(Nat, Nat.add(Nat.double(X), 1n+Nat.double(Y)), 1n+Nat.add(Nat.double(X), Nat.double(Y)), Arr.C4.Nat.add_succ(Nat.double(X), Nat.double(Y))))
+
+# the first k + j bits: the first j shifted up k, then the next k
+def rvp(k: Nat, +j: Nat, +x: Nat) -> {rv(Nat.add(k, j), x) == Nat.add(U(k, rv(j, x)), rvf(k, j, x)) : Nat}:
+  match k:
+    case 0n:
+      Equal.sym(Nat, Nat.add(rv(j, x), 0n), rv(j, x), Arr.C4.Nat.add_zero(rv(j, x)))
+    case 1n+(+q):
+      +b = B.odd(hj(Nat.add(q, j), x))
+      Equal.trans(Nat, B.bup(b, rv(Nat.add(q, j), x)), B.bup(b, Nat.add(U(q, rv(j, x)), rvf(q, j, x))), Nat.add(U(1n+q, rv(j, x)), B.bup(b, rvf(q, j, x))),
+        Equal.cong(Nat, Nat, z => B.bup(b, z), rv(Nat.add(q, j), x), Nat.add(U(q, rv(j, x)), rvf(q, j, x)), rvp(q, j, x)),
+        bupadd(b, U(q, rv(j, x)), rvf(q, j, x)))
+
+def rvf.lt(k: Nat, +j: Nat, +x: Nat) -> {Nat.is_lt(rvf(k, j, x), U(k, 1n)) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      B.bup.lt(B.odd(hj(Nat.add(q, j), x)), rvf(q, j, x), U(q, 1n), rvf.lt(q, j, x))
+
+# a code longer than j is at least 2^(L - j) Wd(j)
+def CLB(+l: List<&2, Nat>, +s: Nat, +k: Nat, +j: Nat, +hL: {S.nth(l, s) == 1n+Nat.add(k, j) : Nat}) -> {Nat.is_lt(S.hcode(l, s), U(1n+k, H.Wd(l, j))) == False{} : Bool}:
+  +m = Nat.add(k, j)
+  +hf = S.hfirst(l, 1n+m)
+  +rk = S.hcnt(l, s, 1n+m)
+  +e1 = Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, z), S.hcnt(l, s, z)), S.nth(l, s), 1n+m, hL)
+  +g1 = H.dbl.le(U(k, H.Wd(l, j)), H.Wd(l, m), H.W.grow(l, k, j))
+  +g2 = Equal.trans(Bool, Nat.is_lt(hf, U(1n+k, H.Wd(l, j))), Nat.is_lt(Nat.double(H.Wd(l, m)), U(1n+k, H.Wd(l, j))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U(1n+k, H.Wd(l, j))), hf, Nat.double(H.Wd(l, m)), H.F.eq(l, m)), g1)
+  +g3 = H.le.trans(U(1n+k, H.Wd(l, j)), hf, Nat.add(hf, rk), g2, Arr.V.Ge.add(hf, rk))
+  Equal.trans(Bool, Nat.is_lt(S.hcode(l, s), U(1n+k, H.Wd(l, j))), Nat.is_lt(Nat.add(hf, rk), U(1n+k, H.Wd(l, j))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U(1n+k, H.Wd(l, j))), S.hcode(l, s), Nat.add(hf, rk), e1), g3)
+
+# no early hit: when the first L bits of x read s's code, the first j < L
+# bits read at least Wd(j)
+def NOHIT(+l: List<&2, Nat>, +s: Nat, +k: Nat, +j: Nat, +x: Nat, +hL: {S.nth(l, s) == 1n+Nat.add(k, j) : Nat}, +hc: {rv(1n+Nat.add(k, j), x) == S.hcode(l, s) : Nat}) -> {Nat.is_lt(rv(j, x), H.Wd(l, j)) == False{} : Bool}:
+  +W = H.Wd(l, j)
+  +e = Equal.trans(Nat, Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), rv(1n+Nat.add(k, j), x), S.hcode(l, s), Equal.sym(Nat, rv(Nat.add(1n+k, j), x), Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), rvp(1n+k, j, x)), hc)
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), U(1n+k, W)), Nat.is_lt(S.hcode(l, s), U(1n+k, W)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U(1n+k, W)), Nat.add(U(1n+k, rv(j, x)), rvf(1n+k, j, x)), S.hcode(l, s), e), CLB(l, s, k, j, hL))
+  NH(1n+k, rv(j, x), rvf(1n+k, j, x), W, rvf.lt(1n+k, j, x), h2)
