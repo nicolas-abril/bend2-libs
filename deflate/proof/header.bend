@@ -457,3 +457,59 @@ def LC(n: Nat, +l: U32, +r: U32, b3: Bool, b1: Bool, +Y: List<&2, D.Tok>, +hl: {
       +e0 = ge1.zero(U32.to_nat(r), ge.f(r, 1, h1))
       %Equal.sym(Nat, U32.to_nat(r), 0n, e0) : {rld(Y, l) == napp(rep(_, l), rld(Y, l)) : List<&2, U32>}
       {==}
+
+# a length's symbol is itself, whatever came before
+def lit.rldp(+l: U32, +rest: List<&2, D.Tok>, +p: U32, hl: {U32.is_lt(l, 16) == True{} : Bool}) -> {rld(Con{D.Tok{l, 0, 0, 0, 0, 0}, rest}, p) == Con{l, rld(rest, l)} : List<&2, U32>}:
+  %Equal.sym(Bool, U32.is_lt(l, 16), True{}, hl) : {Bool.pick(List<&2, U32>, _, Con{l, rld(rest, l)}, Bool.pick(List<&2, U32>, U32.is_eq(l, 16), napp(rep(U32.to_nat((3 + 0 : U32)), p), rld(rest, p)), Bool.pick(List<&2, U32>, U32.is_eq(l, 17), napp(rep(U32.to_nat((3 + 0 : U32)), 0), rld(rest, 0)), napp(rep(U32.to_nat((11 + 0 : U32)), 0), rld(rest, 0))))) == Con{l, rld(rest, l)} : List<&2, U32>}
+  {==}
+
+def lt.s1(+n: Nat) -> {Nat.is_lt(n, 1n+n) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+m):
+      lt.s1(m)
+
+# Runs
+# ----
+
+# run_go's tokens for r copies of l (zero says l is 0), in front of Y
+def runf(+l: U32, +r: U32, z: Bool, +Y: List<&2, D.Tok>) -> List<&2, D.Tok>:
+  match z:
+    case True{}:
+      zf(U32.to_nat((r + 1 : U32)), r, U32.is_ge(r, 11), U32.is_ge(r, 3), U32.is_ge(r, 1), Y)
+    case False{}:
+      Con{D.Tok{l, 0, 0, 0, 0, 0}, lf(U32.to_nat((r + 1 : U32)), l, (r - 1 : U32), U32.is_ge((r - 1 : U32), 3), U32.is_ge((r - 1 : U32), 1), Y)}
+
+def RL(+toks: List<&2, D.Tok>, -fc: Array<U32>, +l: U32, +r: U32, z: Bool, +Y: List<&2, D.Tok>) -> {D.trev(rtt(D.run_go(D.Rt{toks, fc}, l, r, z)), Y) == D.trev(toks, runf(l, r, z, Y)) : List<&2, D.Tok>}:
+  match z:
+    case True{}:
+      ZL(U32.to_nat((r + 1 : U32)), toks, fc, r, U32.is_ge(r, 11), U32.is_ge(r, 3), U32.is_ge(r, 1), Y)
+    case False{}:
+      LL(U32.to_nat((r + 1 : U32)), Con{D.Tok{l, 0, 0, 0, 0, 0}, toks}, D.bump(fc, l), l, (r - 1 : U32), U32.is_ge((r - 1 : U32), 3), U32.is_ge((r - 1 : U32), 1), Y)
+
+# A run of r >= 1 copies of a length l < 16 decodes to them, and l is then
+# the previous length
+def RC(+l: U32, +r: U32, z: Bool, +Y: List<&2, D.Tok>, +p: U32, +hz: {U32.is_eq(l, 0) == z : Bool}, +hl: {U32.is_lt(l, 16) == True{} : Bool}, +hr: {Cmp.is_ge(Nat.cmp(U32.to_nat(r), 1n)) == True{} : Bool}, +hr1: {U32.to_nat((r + 1 : U32)) == 1n+U32.to_nat(r) : Nat}) -> {rld(runf(l, r, z, Y), p) == napp(rep(U32.to_nat(r), l), rld(Y, l)) : List<&2, U32>}:
+  match z:
+    case True{}:
+      +R = U32.to_nat(r)
+      +hf = Equal.trans(Bool, Nat.is_lt(R, U32.to_nat((r + 1 : U32))), Nat.is_lt(R, 1n+R), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(R, x), U32.to_nat((r + 1 : U32)), 1n+R, hr1), lt.s1(R))
+      +zc = ZC(U32.to_nat((r + 1 : U32)), r, U32.is_ge(r, 11), U32.is_ge(r, 3), U32.is_ge(r, 1), Y, p, {==}, {==}, {==}, hf)
+      +s1 = Equal.cong(U32, List<&2, U32>, v => napp(rep(R, 0), rld(Y, v)), zp(R, p), 0, zpos(R, p, ge.pos(R, 0n, hr)))
+      %Equal.sym(U32, l, 0, ueq(l, 0, hz)) : {rld(runf(l, r, True{}, Y), p) == napp(rep(R, _), rld(Y, _)) : List<&2, U32>}
+      Equal.trans(List<&2, U32>, rld(zf(U32.to_nat((r + 1 : U32)), r, U32.is_ge(r, 11), U32.is_ge(r, 3), U32.is_ge(r, 1), Y), p), napp(rep(R, 0), rld(Y, zp(R, p))), napp(rep(R, 0), rld(Y, 0)), zc, s1)
+    case False{}:
+      +R = U32.to_nat(r)
+      +r1 = (r - 1 : U32)
+      +R1 = U32.to_nat(r1)
+      +e1 = tn.sub(r, 1, hr)
+      +hf = Equal.trans(Bool, Nat.is_lt(R1, U32.to_nat((r + 1 : U32))), Nat.is_lt(Nat.sub(R, 1n), 1n+R), True{},
+        Equal.trans(Bool, Nat.is_lt(R1, U32.to_nat((r + 1 : U32))), Nat.is_lt(Nat.sub(R, 1n), U32.to_nat((r + 1 : U32))), Nat.is_lt(Nat.sub(R, 1n), 1n+R), Equal.cong(Nat, Bool, x => Nat.is_lt(x, U32.to_nat((r + 1 : U32))), R1, Nat.sub(R, 1n), e1), Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.sub(R, 1n), x), U32.to_nat((r + 1 : U32)), 1n+R, hr1)),
+        sub_le(R, 1n, hr))
+      +T = lf(U32.to_nat((r + 1 : U32)), l, r1, U32.is_ge(r1, 3), U32.is_ge(r1, 1), Y)
+      +lc = LC(U32.to_nat((r + 1 : U32)), l, r1, U32.is_ge(r1, 3), U32.is_ge(r1, 1), Y, hl, {==}, {==}, hf)
+      +eR = Equal.trans(Nat, 1n+R1, 1n+Nat.sub(R, 1n), R, Equal.cong(Nat, Nat, x => 1n+x, R1, Nat.sub(R, 1n), e1), add_sub(R, 1n, hr))
+      Equal.trans(List<&2, U32>, rld(Con{D.Tok{l, 0, 0, 0, 0, 0}, T}, p), Con{l, rld(T, l)}, napp(rep(R, l), rld(Y, l)), lit.rldp(l, T, p, hl),
+        Equal.trans(List<&2, U32>, Con{l, rld(T, l)}, Con{l, napp(rep(R1, l), rld(Y, l))}, napp(rep(R, l), rld(Y, l)), Equal.cong(List<&2, U32>, List<&2, U32>, x => Con{l, x}, rld(T, l), napp(rep(R1, l), rld(Y, l)), lc),
+          Equal.cong(Nat, List<&2, U32>, x => napp(rep(x, l), rld(Y, l)), 1n+R1, R, eR)))
