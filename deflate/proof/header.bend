@@ -948,3 +948,71 @@ def fuel.dec(+R: Nat, +x: Nat, +q: Nat, hg: {Cmp.is_ge(Nat.cmp(R, 1n)) == True{}
       Arr.C1.Bool.clash.ft({Nat.is_lt(x, 1n+q) == True{} : Bool}, hg)
     case 1n+(+R2):
       lt.lt1(x, 1n+Nat.add(R2, x), 1n+q, le.add(R2, x), h)
+
+def lt.f(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == False{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), False{}, Equal.sym(Bool, U32.is_lt(a, b), Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), lt.u(a, b)), h)
+
+# Decoding the tokens from i gives the lengths i .. total - 1 back, when
+# they are all below 16 and the fuel lasts
+def EC(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, more: Bool, +i: U32, +total: U32, +p: U32, +hts: {Nat.is_lt(U32.to_nat(total), Arr.AR.P2(d)) == True{} : Bool}, +hm: {U32.is_lt(i, total) == more : Bool}, +hI: {Nat.is_lt(U32.to_nat(i), 1n+U32.to_nat(total)) == True{} : Bool}, +hf: {Nat.is_lt(Nat.sub(U32.to_nat(total), U32.to_nat(i)), 1n+n) == True{} : Bool}, +ha: {alll(seg(d, t, U32.to_nat(i), Nat.sub(U32.to_nat(total), U32.to_nat(i)))) == True{} : Bool}) -> {rld(ef(n, d, t, i, more, total), p) == seg(d, t, U32.to_nat(i), Nat.sub(U32.to_nat(total), U32.to_nat(i))) : List<&2, U32>}:
+  match n, more:
+    case 0n, False{}:
+      +e = sub.zero(U32.to_nat(total), U32.to_nat(i), lt.f(i, total, hm))
+      %Equal.sym(Nat, Nat.sub(U32.to_nat(total), U32.to_nat(i)), 0n, e) : {rld(ef(0n, d, t, i, False{}, total), p) == seg(d, t, U32.to_nat(i), _) : List<&2, U32>}
+      {==}
+    case 1n+(+q), False{}:
+      +e = sub.zero(U32.to_nat(total), U32.to_nat(i), lt.f(i, total, hm))
+      %Equal.sym(Nat, Nat.sub(U32.to_nat(total), U32.to_nat(i)), 0n, e) : {rld(ef(1n+q, d, t, i, False{}, total), p) == seg(d, t, U32.to_nat(i), _) : List<&2, U32>}
+      {==}
+    case 0n, True{}:
+      +I = U32.to_nat(i)
+      +TOT = U32.to_nat(total)
+      +Z = Nat.sub(TOT, 1n+I)
+      +e = Equal.trans(Bool, Nat.is_lt(Nat.sub(TOT, I), 1n), Nat.is_lt(1n+Z, 1n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n), Nat.sub(TOT, I), 1n+Z, sub.succ(TOT, I, lt.t(i, total, hm))), lt0(Z))
+      Arr.C1.Bool.clash.ft({rld(ef(0n, d, t, i, True{}, total), p) == seg(d, t, I, Nat.sub(TOT, I)) : List<&2, U32>}, Equal.trans(Bool, False{}, Nat.is_lt(Nat.sub(TOT, I), 1n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.sub(TOT, I), 1n), False{}, e), hf))
+    case 1n+(+q), True{}:
+      +I = U32.to_nat(i)
+      +TOT = U32.to_nat(total)
+      +up = Arr.C4.Nat.up(32n, 1n)
+      +hit = lt.t(i, total, hm)
+      +htot = Arr.V.Lt.succ(TOT, Arr.AR.P2(d), hts)
+      +l = Arr.AR.A.at(d, t, I)
+      +h0 = rinv0(d, hd, i, total, htot, hit)
+      +S = rnm(TOT, d, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total)
+      +rr = rnr(S)
+      +Rr = U32.to_nat(rr)
+      +r1 = RN1(TOT, d, hd, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total, htot, h0, {==})
+      +r2 = RN2(TOT, d, hd, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total, htot, h0, {==})
+      +hle0 = Equal.trans(Bool, Nat.is_lt(Nat.add(I, U32.to_nat(1)), 1n+TOT), Nat.is_lt(1n+I, 1n+TOT), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+TOT), Nat.add(I, U32.to_nat(1)), 1n+I, Arr.BP.add.one(I)), hit)
+      +r3 = RN3(TOT, d, hd, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total, htot, h0, hle0)
+      +X = Nat.add(I, Rr)
+      +W = Nat.sub(TOT, X)
+      +htup = Arr.BP.lt.trans(TOT, Arr.AR.P2(d), up, hts, p2k(d, 32n, hd))
+      +eI = Arr.BP.U.add(i, rr, lt.le.lt(X, TOT, up, r3, htup))
+      +hRr = lt.le.lt(Rr, X, 1n+TOT, le.add(I, Rr), r3)
+      +hRP = lt.le.lt(Rr, TOT, Arr.AR.P2(d), hRr, hts)
+      +hr1 = tn.inc(rr, Rr, {==}, lt.sle(Rr, Arr.AR.P2(d), up, hRP, p2k(d, 32n, hd)))
+      +sp = sub.split(I, TOT, Rr, r3)
+      +Z = Nat.sub(TOT, 1n+I)
+      +ha2 = Equal.trans(Bool, alll(seg(d, t, I, 1n+Z)), alll(seg(d, t, I, Nat.sub(TOT, I))), True{}, Equal.cong(Nat, Bool, z => alll(seg(d, t, I, z)), 1n+Z, Nat.sub(TOT, I), Equal.sym(Nat, Nat.sub(TOT, I), 1n+Z, sub.succ(TOT, I, hit))), ha)
+      +hl = Arr.BP.and.l(U32.is_lt(l, 16), alll(seg(d, t, 1n+I, Z)), ha2)
+      +z = U32.is_eq(l, 0)
+      +Y = ef(q, d, t, (i + rr : U32), U32.is_lt((i + rr : U32), total), total)
+      +rc = RC(l, rr, z, Y, p, {==}, hl, r2, hr1)
+      +I2 = U32.to_nat((i + rr : U32))
+      +hI2 = Equal.trans(Bool, Nat.is_lt(I2, 1n+TOT), Nat.is_lt(X, 1n+TOT), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+TOT), I2, X, eI), r3)
+      +hfX = Equal.trans(Bool, Nat.is_lt(Nat.add(Rr, W), 2n+q), Nat.is_lt(Nat.sub(TOT, I), 2n+q), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 2n+q), Nat.add(Rr, W), Nat.sub(TOT, I), Equal.sym(Nat, Nat.sub(TOT, I), Nat.add(Rr, W), sp)), hf)
+      +hf2 = Equal.trans(Bool, Nat.is_lt(Nat.sub(TOT, I2), 1n+q), Nat.is_lt(W, 1n+q), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.sub(TOT, z), 1n+q), I2, X, eI), fuel.dec(Rr, W, q, r2, hfX))
+      +sa = seg.app(d, t, Rr, I, W)
+      +haX = Equal.trans(Bool, alll(napp(seg(d, t, I, Rr), seg(d, t, X, W))), alll(seg(d, t, I, Nat.sub(TOT, I))), True{},
+        Equal.trans(Bool, alll(napp(seg(d, t, I, Rr), seg(d, t, X, W))), alll(seg(d, t, I, Nat.add(Rr, W))), alll(seg(d, t, I, Nat.sub(TOT, I))), Equal.cong(List<&2, U32>, Bool, z => alll(z), napp(seg(d, t, I, Rr), seg(d, t, X, W)), seg(d, t, I, Nat.add(Rr, W)), Equal.sym(List<&2, U32>, seg(d, t, I, Nat.add(Rr, W)), napp(seg(d, t, I, Rr), seg(d, t, X, W)), sa)), Equal.cong(Nat, Bool, z => alll(seg(d, t, I, z)), Nat.add(Rr, W), Nat.sub(TOT, I), Equal.sym(Nat, Nat.sub(TOT, I), Nat.add(Rr, W), sp))),
+        ha)
+      +ha3 = alll.r(seg(d, t, I, Rr), seg(d, t, X, W), haX)
+      +ha2b = Equal.trans(Bool, alll(seg(d, t, I2, Nat.sub(TOT, I2))), alll(seg(d, t, X, W)), True{}, Equal.cong(Nat, Bool, z => alll(seg(d, t, z, Nat.sub(TOT, z))), I2, X, eI), ha3)
+      +ih = EC(q, d, hd, t, U32.is_lt((i + rr : U32), total), (i + rr : U32), total, l, hts, {==}, hI2, hf2, ha2b)
+      Equal.trans(List<&2, U32>, rld(runf(l, rr, z, Y), p), napp(rep(Rr, l), rld(Y, l)), seg(d, t, I, Nat.sub(TOT, I)), rc,
+        Equal.trans(List<&2, U32>, napp(rep(Rr, l), rld(Y, l)), napp(rep(Rr, l), seg(d, t, I2, Nat.sub(TOT, I2))), seg(d, t, I, Nat.sub(TOT, I)), Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(rep(Rr, l), z), rld(Y, l), seg(d, t, I2, Nat.sub(TOT, I2)), ih),
+          Equal.trans(List<&2, U32>, napp(rep(Rr, l), seg(d, t, I2, Nat.sub(TOT, I2))), napp(rep(Rr, l), seg(d, t, X, W)), seg(d, t, I, Nat.sub(TOT, I)), Equal.cong(Nat, List<&2, U32>, z => napp(rep(Rr, l), seg(d, t, z, Nat.sub(TOT, z))), I2, X, eI),
+            Equal.trans(List<&2, U32>, napp(rep(Rr, l), seg(d, t, X, W)), napp(seg(d, t, I, Rr), seg(d, t, X, W)), seg(d, t, I, Nat.sub(TOT, I)), Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, seg(d, t, X, W)), rep(Rr, l), seg(d, t, I, Rr), Equal.sym(List<&2, U32>, seg(d, t, I, Rr), rep(Rr, l), r1)),
+              Equal.trans(List<&2, U32>, napp(seg(d, t, I, Rr), seg(d, t, X, W)), seg(d, t, I, Nat.add(Rr, W)), seg(d, t, I, Nat.sub(TOT, I)), Equal.sym(List<&2, U32>, seg(d, t, I, Nat.add(Rr, W)), napp(seg(d, t, I, Rr), seg(d, t, X, W)), sa),
+                Equal.cong(Nat, List<&2, U32>, z => seg(d, t, I, z), Nat.add(Rr, W), Nat.sub(TOT, I), Equal.sym(Nat, Nat.sub(TOT, I), Nat.add(Rr, W), sp)))))))
