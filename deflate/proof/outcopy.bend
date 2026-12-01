@@ -266,3 +266,33 @@ def cwide.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt
     Equal.trans(D.Cp, D.copy_loop(k, D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), pw, dist), D.copy_loop(k, D.Cp{Arr.AR.toArr(Pk.packr(d, os1))}, pw, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))}, ew,
       Equal.trans(D.Cp, D.copy_loop(k, D.Cp{Arr.AR.toArr(Pk.packr(d, os1))}, pw, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(k, os1, Dd)))}, D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))}, el,
         Equal.cong(List<&2, U32>, D.Cp, l => D.Cp{Arr.AR.toArr(Pk.packr(d, l))}, Ob.cpy(k, os1, Dd), Ob.cpy(L, os, Dd), er))))
+
+def ge.nlt(+c: Cmp, +h: {Cmp.is_ge(c) == True{} : Bool}) -> {Cmp.is_lt(c) == False{} : Bool}:
+  match c:
+    case LT{}:
+      Arr.C1.Bool.clash.ft({Cmp.is_lt(LT{}) == False{} : Bool}, h)
+    case EQ{}:
+      {==}
+    case GT{}:
+      {==}
+
+# dist >= 4 as Nats
+def ge4.nat(+dist: U32, +Dd: Nat, +hD: {U32.to_nat(dist) == Dd : Nat}, +h: {U32.is_ge(dist, 4) == True{} : Bool}) -> {Nat.is_lt(Dd, 4n) == False{} : Bool}:
+  +ec = Equal.trans(Cmp, Nat.cmp(Dd, 4n), Nat.cmp(U32.to_nat(dist), U32.to_nat(4)), U32.cmp(dist, 4),
+    Equal.trans(Cmp, Nat.cmp(Dd, 4n), Nat.cmp(U32.to_nat(dist), 4n), Nat.cmp(U32.to_nat(dist), U32.to_nat(4)), Equal.cong(Nat, Cmp, z => Nat.cmp(z, 4n), Dd, U32.to_nat(dist), Equal.sym(Nat, U32.to_nat(dist), Dd, hD)), Equal.cong(Nat, Cmp, z => Nat.cmp(U32.to_nat(dist), z), 4n, U32.to_nat(4), Equal.sym(Nat, U32.to_nat(4), 4n, four()))),
+    Arr.BP.U.cmp(dist, 4))
+  +hg = Equal.trans(Bool, Cmp.is_ge(Nat.cmp(Dd, 4n)), Cmp.is_ge(U32.cmp(dist, 4)), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_ge(c), Nat.cmp(Dd, 4n), U32.cmp(dist, 4), ec), h)
+  ge.nlt(Nat.cmp(Dd, 4n), hg)
+
+# copy_pick: whichever way, the copy
+def cpick.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +len: U32, +dist: U32, +Dd: Nat, +L: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +hL: {U32.to_nat(len) == L : Nat}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(L, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}, w: Bool, +hw: {Bool.and(U32.is_ge(dist, 4), U32.is_ge(len, 4)) == w : Bool}) -> {D.cp_out(D.copy_pick(len, Arr.AR.toArr(Pk.packr(d, os)), pos, dist, w)) == Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd))) : Array<U32>}:
+  match w:
+    case True{}:
+      +h4 = ge4.nat(dist, Dd, hD, Arr.BP.and.l(U32.is_ge(dist, 4), U32.is_ge(len, 4), hw))
+      cwide.ok(d, hd, h2, os, pos, len, dist, Dd, L, hP, hD, hL, h4, hDl, hb)
+    case False{}:
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(len), Pk.lenn(os)), Lk.Bd(d)), Nat.is_lt(Nat.add(L, Pk.lenn(os)), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, Pk.lenn(os)), Lk.Bd(d)), U32.to_nat(len), L, hL), hb)
+      Equal.cong(D.Cp, Array<U32>, c => D.cp_out(c), D.copy_loop(U32.to_nat(len), D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))},
+        Equal.trans(D.Cp, D.copy_loop(U32.to_nat(len), D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(U32.to_nat(len), os, Dd)))}, D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))},
+          Ob.cl.ok(U32.to_nat(len), d, hd, h2, os, pos, dist, Dd, hP, hD, hDl, hb2),
+          Equal.cong(Nat, D.Cp, z => D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(z, os, Dd)))}, U32.to_nat(len), L, hL)))
