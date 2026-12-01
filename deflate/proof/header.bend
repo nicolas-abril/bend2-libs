@@ -1292,3 +1292,30 @@ def SPL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
           Equal.cong(U32, D.Sp, z => D.sp_loop(p, D.Sp{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), i, z)}, (i + 1 : U32), off), v, x, ev),
           Equal.trans(D.Sp, D.sp_loop(p, D.Sp{Arr.AR.toArr(t), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), i, x)}, (i + 1 : U32), off), D.sp_loop(p, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, Con{x, ws}))}, (i + 1 : U32), off), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(d2, spf(p, d, t, Con{x, ws}, 1n+k)))},
             Equal.cong(Array<U32>, D.Sp, a => D.sp_loop(p, D.Sp{Arr.AR.toArr(t), a}, (i + 1 : U32), off), Array.set(U32, Arr.AR.toArr(Tr(d2, ws)), i, x), Arr.AR.toArr(Tr(d2, Con{x, ws})), st), ih)))
+
+def lenn.spf(n: Nat, +d: Nat, +t: Arr.D.BT, +ws: List<&2, U32>, +k: Nat) -> {Pk.lenn(spf(n, d, t, ws, k)) == Nat.add(n, Pk.lenn(ws)) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, Pk.lenn(spf(p, d, t, Con{Arr.AR.A.at(d, t, k), ws}, 1n+k)), Nat.add(p, 1n+Pk.lenn(ws)), 1n+Nat.add(p, Pk.lenn(ws)), lenn.spf(p, d, t, Con{Arr.AR.A.at(d, t, k), ws}, 1n+k), Arr.C4.Nat.add_succ(p, Pk.lenn(ws)))
+
+# dyn_tables' split: the lengths array stays the literal lengths; the
+# distance lengths go to a fresh 32-entry array
+def SPLIT(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +nlit: U32, +ndist: U32, +hb1: {Nat.is_lt(Nat.add(U32.to_nat(nlit), U32.to_nat(ndist)), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hb2: {Nat.is_lt(U32.to_nat(ndist), 1n+Arr.AR.P2(5n)) == True{} : Bool}) -> {D.split_lens(ndist, Arr.AR.toArr(t), Array.new(U32, 5n, 0), nlit) == (Arr.AR.toArr(t), Arr.AR.toArr(Tr(5n, spf(U32.to_nat(ndist), d, t, [], U32.to_nat(nlit))))) : Array<U32> & Array<U32>}:
+  +NL = U32.to_nat(nlit)
+  +ND = U32.to_nat(ndist)
+  +hk = Equal.trans(Nat, Nat.add(NL, U32.to_nat(0)), Nat.add(NL, 0n), NL, {==}, add0(NL))
+  +spl = SPL(ND, d, hd, t, h, 5n, {==}, [], 0, nlit, NL, hk, {==}, hb1, hb2)
+  Equal.trans(Array<U32> & Array<U32>, D.sp_pair(D.sp_loop(ND, D.Sp{Arr.AR.toArr(t), Array.new(U32, 5n, 0)}, 0, nlit)), D.sp_pair(D.sp_loop(ND, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(5n, []))}, 0, nlit)), (Arr.AR.toArr(t), Arr.AR.toArr(Tr(5n, spf(ND, d, t, [], NL)))),
+    Equal.cong(Array<U32>, Array<U32> & Array<U32>, a => D.sp_pair(D.sp_loop(ND, D.Sp{Arr.AR.toArr(t), a}, 0, nlit)), Array.new(U32, 5n, 0), Arr.AR.toArr(Pk.Zt(5n)), Pk.Zt.new(5n)),
+    Equal.cong(D.Sp, Array<U32> & Array<U32>, s => D.sp_pair(s), D.sp_loop(ND, D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(5n, []))}, 0, nlit), D.Sp{Arr.AR.toArr(t), Arr.AR.toArr(Tr(5n, spf(ND, d, t, [], NL)))}, spl))
+
+# the distance array holds the lengths nlit .. nlit + ndist - 1
+def DIST(+d: Nat, +t: Arr.D.BT, +NL: Nat, +ND: Nat, +hb2: {Nat.is_lt(ND, 1n+Arr.AR.P2(5n)) == True{} : Bool}) -> {seg(5n, Tr(5n, spf(ND, d, t, [], NL)), 0n, ND) == seg(d, t, NL, ND) : List<&2, U32>}:
+  +S = spf(ND, d, t, [], NL)
+  +el = Equal.trans(Nat, Pk.lenn(S), Nat.add(ND, 0n), ND, lenn.spf(ND, d, t, [], NL), add0(ND))
+  +hbl = Equal.trans(Bool, Nat.is_lt(Pk.lenn(S), 1n+Arr.AR.P2(5n)), Nat.is_lt(ND, 1n+Arr.AR.P2(5n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(5n)), Pk.lenn(S), ND, el), hb2)
+  +trd = TRD(5n, S, hbl)
+  Equal.trans(List<&2, U32>, seg(5n, Tr(5n, S), 0n, ND), seg(5n, Tr(5n, S), 0n, Pk.lenn(S)), seg(d, t, NL, ND), Equal.cong(Nat, List<&2, U32>, z => seg(5n, Tr(5n, S), 0n, z), ND, Pk.lenn(S), Equal.sym(Nat, Pk.lenn(S), ND, el)),
+    Equal.trans(List<&2, U32>, seg(5n, Tr(5n, S), 0n, Pk.lenn(S)), rrev(S, []), seg(d, t, NL, ND), trd, rrev.spf(ND, d, t, [], NL)))
