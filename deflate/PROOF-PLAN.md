@@ -219,3 +219,31 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   `P2(dep(16n, []))` vs `P2(16n)` likewise (generic d0, then instantiate);
   nested aliases (`A.B.x`) do not resolve; `Words.Gr` and arrays are not
   Data (no `+` lets).
+- Writer layer, part 2: the bit writer (proof/writer.bend, as Wr; bit lists
+  in proof/ubits.bend, as U). The abstract writer is `Wr.AW{h, C, p, buf,
+  cnt}` (Sink history and fields, bit buffer and count);
+  `Wr.real(d0, a, more)` is the code's `Bw`. Its bits:
+  `Wr.view(h, buf, cnt) = S.app(Wr.hb(h), U.take(to_nat cnt, U.ub(buf)))`
+  (`hb`: the history's bytes as bits, first first; `U.ub`: a U32's 32 bits,
+  low first; `S.bitsn(k, v) == U.take(k, U.ub(v))` for k <= 32 by
+  `U.bitsn.take`). Soundness `Wr.wi(d0, a, dm) == True`: the Sink
+  invariant, cnt < 32, and `Wr.allf(U.drop(to_nat cnt, U.ub(buf)))` (no bits
+  past cnt). Exported:
+  - `Wr.PUT.ok(d0, h, C, p, buf, cnt, more, v, k, dm, hi, hdm30, hB)`:
+    `D.bw_put(real(d0, AW{h, C, p, buf, cnt}, more), v, k) ==
+    real(d0, aput(d0, AW{..}, v, k, full(AW{..}, k)), False{})`;
+    `Wr.PUT.view(.., hw, hk32: 32 >= to_nat k)`: `aw.view(aput(..)) ==
+    S.app(view(h, buf, cnt), S.bitsn(to_nat k, v))`; `Wr.PUT.wi(.., hw,
+    hk32, hv: allf(U.drop(to_nat k, U.ub(v))), hdm30, hB)`: `wi(aput(..))`.
+  - `Wr.DR.ok` (bw_drain is `real(d0, drain(d0, a), False{})`), `Wr.FL.vw`
+    (keeps the view), `Wr.FL.wi`, `Wr.FL.small` (fewer than 8 bits left),
+    `Wr.FL.sl` (the room it used).
+  - `Wr.FIN(d0, h, C, p, buf, cnt, more, dm, hw, hdm30, hs: 4 + 16 + hn(h)
+    < Bd(dm))`: `S.bbits(R.sink_onto(D.bw_fin(real(d0, AW{..}, more)), []))
+    == S.app(view(h, buf, cnt), S.zeros(padb(to_nat(aw.cnt(drain(d0,
+    AW{..}))))))`: the final bytes read back are the writer's bits, then
+    zeros to the byte.
+  - `Wr.sink.bits`: a model Sink's bytes, read back, as bits are `hb(h)`.
+  Not done yet: bw_align (needs U32 `%` facts, from main's divmod.bend),
+  bw_byte, bw_reserve, stored_empty, and a per-op bound on how many bytes
+  each op adds (PUT adds at most 4, a drain at most 4: FL.sl).
