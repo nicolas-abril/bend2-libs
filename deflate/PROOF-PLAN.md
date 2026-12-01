@@ -200,6 +200,28 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     bounds); `MWR : D.mw_fin(D.mw_loop(fuel, D.Mw{toArr t, a, b, len, more}, ml))
     == (toArr t, mwm(...))` given rb; `MWS : Good(...) == True` given
     `Inv(more, ...)`, i.e. eqrun(to_nat(mwm), S1, S2), mwm <= ml, and rb.
+  - Chain building blocks: `ueq(x, y, is_eq(x, y) == True) : x == y`,
+    `v4.eq(d, t, a, b, V4(a) == V4(b)) : eqrun(4n, d, t, a, b) == True`,
+    `and.le(n, a, b) : to_nat(a and b) <= to_nat(b)` (as `is_lt(_, 1n+_)`),
+    `ueq0`, `u.lt`/`u.gt`/`u.eq` (U32 comparisons as Nat ones), `q4.mono`,
+    `qb` (word index bound to byte bound), `pos.r`/`pos.b`.
+  Plan for the rest (same pattern as mw: a Data model of each loop
+  mirroring the code with `le32_at` replaced by `V4` and `Array.get(prev, _)`
+  by `A.at(15n, tp, _)`, a refinement lemma given a reads-in-bounds
+  predicate, and a soundness lemma on the model):
+  - chain: model `chm` of ch_gate..ch_loop returning (bl, bd); soundness
+    `or(bl <= b0, valid(i, bl, bd))` with valid = 1 <= bd <= 32768, bd <= i,
+    bl <= maxlen, `eqrun(bl, d, t, i, i - bd)`; from ch_head's `h == first`
+    (ueq + v4.eq: 4 bytes), MWS from (i+4, c+3, 4), and the table invariant
+    c <= i (so dist >= 1). The 3-byte hit: `(xor(v, first) & 0xFFFFFF) == 0`
+    gives eqrun(3).
+  - tables: entries of hd and prev stay <= the position (a Bool over the
+    mirror tree, kept by A.put of j + 1 <= i); index bounds h < 2^16,
+    g < 2^17 (shrn bounds), (c - 1) & 32767 < 2^15 (and.le).
+  - steps: fa_step / ld_step / lc_loop each append valid tokens and move i
+    by their lengths; lc_loop's fuel 1025 suffices (left falls from 1024).
+  - Ts store: ts_lit/ts_len words at 2 nt, 2 nt + 1; fl/fd counts as the
+    block's frequencies; lz_loop/bk_loop give the per-block token lists.
   Remaining for the layer: the chain walk (ch_*: a candidate is extended
   only after its first/tail words agree; (bl, bd) stays a valid match),
   the 3-byte hit (ch_begin), table entries stay below the position

@@ -874,3 +874,97 @@ def MWS(fuel: Nat, +d: Nat, +t: Arr.D.BT, +S1: Nat, +S2: Nat, +a: U32, +b: U32, 
       Arr.BP.and.mk(Er, Bool.and(Lr, Bool.and(RA, Bool.and(RB, rbp))), Arr.BP.and.l(Er, Bool.and(Lr, rbp), ih),
         Arr.BP.and.mk(Lr, Bool.and(RA, Bool.and(RB, rbp)), Arr.BP.and.l(Lr, rbp, ihr),
           Arr.BP.and.mk(RA, Bool.and(RB, rbp), ra, Arr.BP.and.mk(RB, rbp, rbb, Arr.BP.and.r(Lr, rbp, ihr)))))
+
+# Chain-walk building blocks
+# --------------------------
+
+def bcmp.eq(a: Bool, b: Bool, h: {Cmp.is_eq(Bool.cmp(a, b)) == True{} : Bool}) -> {a == b : Bool}:
+  match a b:
+    case False{} False{}:
+      {==}
+    case False{} True{}:
+      clash.ft({False{} == True{} : Bool}, h)
+    case True{} False{}:
+      clash.ft({True{} == False{} : Bool}, h)
+    case True{} True{}:
+      {==}
+
+def cmpfin.eq(+a: Bool, +b: Bool, c: Cmp, h: {Cmp.is_eq(Word.cmp.fin(a, b, c)) == True{} : Bool}) -> {Bool.and(Cmp.is_eq(c), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}:
+  match c:
+    case LT{}:
+      clash.ft({Bool.and(Cmp.is_eq(LT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
+    case EQ{}:
+      h
+    case GT{}:
+      clash.ft({Bool.and(Cmp.is_eq(GT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
+
+# words that compare equal are equal
+def wcmp.eq(n: Nat, x: Word(n), y: Word(n), h: {Cmp.is_eq(Word.cmp(n, x, y)) == True{} : Bool}) -> {x == y : Word(n)}:
+  match n x y:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{+a, +s} WCon{+b, +r}:
+      +k = cmpfin.eq(a, b, Word.cmp(p, s, r), h)
+      +ea = bcmp.eq(a, b, Arr.BP.and.r(Cmp.is_eq(Word.cmp(p, s, r)), Cmp.is_eq(Bool.cmp(a, b)), k))
+      +es = wcmp.eq(p, s, r, Arr.BP.and.l(Cmp.is_eq(Word.cmp(p, s, r)), Cmp.is_eq(Bool.cmp(a, b)), k))
+      %ea : {WCon{a, s} == WCon{_, r} : Word(1n+p)}
+      Equal.cong(Word(p), Word(1n+p), v => WCon{a, v}, s, r, es)
+
+def ueq(+x: U32, +y: U32, h: {U32.is_eq(x, y) == True{} : Bool}) -> {x == y : U32}:
+  match x y:
+    case U32{+u} U32{+v}:
+      Equal.cong(Word(32n), U32, w => U32{w}, u, v, wcmp.eq(32n, u, v, h))
+
+# a byte equals itself
+def weq.refl(n: Nat, x: Word(n)) -> {iszero(n, Word.xor(n, x, x)) == True{} : Bool}:
+  match n x:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+p) WCon{True{}, +s}:
+      weq.refl(p, s)
+    case 1n+(+p) WCon{False{}, +s}:
+      weq.refl(p, s)
+
+# equal four-byte words: four equal bytes
+def v4.eq(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, +h: {V4(d, t, a) == V4(d, t, b) : U32}) -> {eqrun(4n, d, t, a, b) == True{} : Bool}:
+  +e0 = Equal.cong(U32, Word(8n), w => By.byte0(w), V4(d, t, a), V4(d, t, b), h)
+  +e1 = Equal.cong(U32, Word(8n), w => By.byte1(w), V4(d, t, a), V4(d, t, b), h)
+  +e2 = Equal.cong(U32, Word(8n), w => By.byte2(w), V4(d, t, a), V4(d, t, b), h)
+  +e3 = Equal.cong(U32, Word(8n), w => By.byte3(w), V4(d, t, a), V4(d, t, b), h)
+  +b0 = By.byte0_b4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a))
+  %Equal.sym(Word(8n), Lb.Bt(d, t, a), Lb.Bt(d, t, b), Equal.trans(Word(8n), Lb.Bt(d, t, a), By.byte0(V4(d, t, a)), Lb.Bt(d, t, b), Equal.sym(Word(8n), By.byte0(V4(d, t, a)), Lb.Bt(d, t, a), By.byte0_b4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a))), Equal.trans(Word(8n), By.byte0(V4(d, t, a)), By.byte0(V4(d, t, b)), Lb.Bt(d, t, b), e0, By.byte0_b4(Lb.Bt(d, t, b), Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 3n+b))))) : {Bool.and(iszero(8n, Word.xor(8n, _, Lb.Bt(d, t, b))), eqrun(3n, d, t, 1n+a, 1n+b)) == True{} : Bool}
+  %Equal.sym(Word(8n), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b), Equal.trans(Word(8n), Lb.Bt(d, t, 1n+a), By.byte1(V4(d, t, a)), Lb.Bt(d, t, 1n+b), Equal.sym(Word(8n), By.byte1(V4(d, t, a)), Lb.Bt(d, t, 1n+a), By.byte1_b4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a))), Equal.trans(Word(8n), By.byte1(V4(d, t, a)), By.byte1(V4(d, t, b)), Lb.Bt(d, t, 1n+b), e1, By.byte1_b4(Lb.Bt(d, t, b), Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 3n+b))))) : {Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, b), Lb.Bt(d, t, b))), Bool.and(iszero(8n, Word.xor(8n, _, Lb.Bt(d, t, 1n+b))), eqrun(2n, d, t, 2n+a, 2n+b))) == True{} : Bool}
+  %Equal.sym(Word(8n), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b), Equal.trans(Word(8n), Lb.Bt(d, t, 2n+a), By.byte2(V4(d, t, a)), Lb.Bt(d, t, 2n+b), Equal.sym(Word(8n), By.byte2(V4(d, t, a)), Lb.Bt(d, t, 2n+a), By.byte2_b4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a))), Equal.trans(Word(8n), By.byte2(V4(d, t, a)), By.byte2(V4(d, t, b)), Lb.Bt(d, t, 2n+b), e2, By.byte2_b4(Lb.Bt(d, t, b), Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 3n+b))))) : {Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, b), Lb.Bt(d, t, b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 1n+b))), Bool.and(iszero(8n, Word.xor(8n, _, Lb.Bt(d, t, 2n+b))), eqrun(1n, d, t, 3n+a, 3n+b)))) == True{} : Bool}
+  %Equal.sym(Word(8n), Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b), Equal.trans(Word(8n), Lb.Bt(d, t, 3n+a), By.byte3(V4(d, t, a)), Lb.Bt(d, t, 3n+b), Equal.sym(Word(8n), By.byte3(V4(d, t, a)), Lb.Bt(d, t, 3n+a), By.byte3_b4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a))), Equal.trans(Word(8n), By.byte3(V4(d, t, a)), By.byte3(V4(d, t, b)), Lb.Bt(d, t, 3n+b), e3, By.byte3_b4(Lb.Bt(d, t, b), Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 3n+b))))) : {Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, b), Lb.Bt(d, t, b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 1n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 2n+b))), Bool.and(iszero(8n, Word.xor(8n, _, Lb.Bt(d, t, 3n+b))), True{})))) == True{} : Bool}
+  +r0 = weq.refl(8n, Lb.Bt(d, t, b))
+  +r1 = weq.refl(8n, Lb.Bt(d, t, 1n+b))
+  +r2 = weq.refl(8n, Lb.Bt(d, t, 2n+b))
+  +r3 = weq.refl(8n, Lb.Bt(d, t, 3n+b))
+  Arr.BP.and.mk(iszero(8n, Word.xor(8n, Lb.Bt(d, t, b), Lb.Bt(d, t, b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 1n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 2n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 3n+b), Lb.Bt(d, t, 3n+b))), True{}))), r0,
+    Arr.BP.and.mk(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 1n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 2n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 3n+b), Lb.Bt(d, t, 3n+b))), True{})), r1,
+      Arr.BP.and.mk(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 2n+b))), Bool.and(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 3n+b), Lb.Bt(d, t, 3n+b))), True{}), r2,
+        Arr.BP.and.mk(iszero(8n, Word.xor(8n, Lb.Bt(d, t, 3n+b), Lb.Bt(d, t, 3n+b))), True{}, r3, {==}))))
+
+# doubling keeps order
+def dbl.le(+x: Nat, +y: Nat, h: {Nat.is_lt(x, 1n+y) == True{} : Bool}) -> {Nat.is_lt(Nat.double(x), 1n+Nat.double(y)) == True{} : Bool}:
+  match x y:
+    case 0n y:
+      {==}
+    case 1n+u 0n:
+      lt0.no({Nat.is_lt(Nat.double(1n+u), 1n+Nat.double(0n)) == True{} : Bool}, u, h)
+    case 1n+u 1n+v:
+      dbl.le(u, v, h)
+
+# a and b is at most b
+def and.le(n: Nat, a: Word(n), b: Word(n)) -> {Nat.is_lt(Word.to_nat(n, Word.and(n, a, b)), 1n+Word.to_nat(n, b)) == True{} : Bool}:
+  match n a b:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +r}:
+      dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r))
+    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +r}:
+      dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r))
+    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +r}:
+      lt.succ(Nat.double(Word.to_nat(p, Word.and(p, s, r))), 1n+Nat.double(Word.to_nat(p, r)), dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r)))
+    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +r}:
+      dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r))
