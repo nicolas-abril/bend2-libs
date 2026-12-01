@@ -300,3 +300,28 @@ def step.zero(+buf: U32, +cnt: U32, +c: Nat, +e: Nat, +hc: {U32.to_nat(cnt) == N
       Equal.trans(List<&2, Bool>, S.app(U.drop(c, U.drop(8n, Wb)), S.zeros(8n)), S.app(S.zeros(e), S.zeros(8n)), S.zeros(Nat.add(e, 8n)),
         Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.zeros(8n)), U.drop(c, U.drop(8n, Wb)), S.zeros(e), Equal.trans(List<&2, Bool>, U.drop(c, U.drop(8n, Wb)), U.drop(Nat.add(8n, c), Wb), S.zeros(e), U.drop.drop(8n, c, Wb), Equal.trans(List<&2, Bool>, U.drop(Nat.add(8n, c), Wb), U.drop(U32.to_nat(cnt), Wb), S.zeros(e), Equal.cong(Nat, List<&2, Bool>, z => U.drop(z, Wb), Nat.add(8n, c), U32.to_nat(cnt), Equal.sym(Nat, U32.to_nat(cnt), Nat.add(8n, c), hc)), hz))),
         U.app.zeros(e, 8n))))
+
+# one byte of slack used
+def slack.step(+q: Nat, +X: Nat, +B: Nat, h: {Nat.is_lt(Nat.add(1n+q, Nat.add(16n, X)), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+X)), B) == True{} : Bool}:
+  +eq = Equal.trans(Nat, Nat.add(q, Nat.add(16n, 1n+X)), Nat.add(q, 1n+Nat.add(16n, X)), 1n+Nat.add(q, Nat.add(16n, X)), Equal.cong(Nat, Nat, z => Nat.add(q, z), Nat.add(16n, 1n+X), 1n+Nat.add(16n, X), {==}), Arr.C4.Nat.add_succ(q, Nat.add(16n, X)))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+X)), B), Nat.is_lt(1n+Nat.add(q, Nat.add(16n, X)), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), Nat.add(q, Nat.add(16n, 1n+X)), 1n+Nat.add(q, Nat.add(16n, X)), eq), h)
+
+# bw_flush on the model, for n flushes of slack
+def FL.ok(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_flush(n, real(d0, AW{h, C, p, buf, cnt}, m)) == real(d0, afl(n, d0, AW{h, C, p, buf, cnt}, m), mfl(n, d0, AW{h, C, p, buf, cnt}, m)) : D.Bw}:
+  match n m:
+    case 0n m:
+      {==}
+    case 1n+q False{}:
+      {==}
+    case 1n+(+q) True{}:
+      +hB = Sk.lt.k(1n+q, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs)
+      +H2 = Sk.rmH(d0, h, C, (p + 1 : U32))
+      +C2 = Sk.rmC(C, (p + 1 : U32))
+      +pb = Sk.put_byte.ok(d0, h, C, p, dm, By.byte0(buf), hi, hdm30, hB)
+      +eS = Equal.trans(Words.Sink, Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, Sk.bv(By.byte0(buf))), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{By.byte0(buf)}, H2})), C2, (p + 1 : U32)},
+        Equal.cong(U32, Words.Sink, b => Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, b), U32.and(buf, 255), Sk.bv(By.byte0(buf)), Pk.mask.b4(buf)), pb)
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 1 : U32)))
+      +hs2 = Equal.trans(Bool, Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+Sk.hn(H2))), Lk.Bd(dm)), Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+Sk.hn(h))), Lk.Bd(dm)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+z)), Lk.Bd(dm)), Sk.hn(H2), Sk.hn(h), eb), slack.step(q, Sk.hn(h), Lk.Bd(dm), hs))
+      +ih = FL.ok(q, d0, Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), dm, Sk.put_byte.inv(d0, h, C, p, dm, By.byte0(buf), hi, hdm30, hB), hdm30, hs2)
+      Equal.trans(D.Bw, D.bw_flush(q, D.Bw{Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8)}), D.bw_flush(q, real(d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8))), real(d0, afl(q, d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8)), mfl(q, d0, AW{Con{Sk.EvB{By.byte0(buf)}, H2}, C2, (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8))),
+        Equal.cong(Words.Sink, D.Bw, s => D.bw_flush(q, D.Bw{s, (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8)}), Words.put_byte(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, U32.and(buf, 255)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, Con{Sk.EvB{By.byte0(buf)}, H2})), C2, (p + 1 : U32)}, eS), ih)
