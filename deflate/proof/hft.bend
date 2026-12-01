@@ -857,3 +857,48 @@ def ENF(+F: Arr.D.BT, +NN: Arr.D.BT, +l: List<&2, Nat>, +s: Nat, +K: Nat, +hsK: 
     Equal.cong(Arr.D.BT, U32, t => Arr.AR.A.at(9n, t, idx), stF(F, NN, S.nth(l, i), v), F, SRF(F, NN, S.nth(l, i), v, hlv)),
     Equal.trans(U32, Arr.AR.A.at(9n, F, idx), tg(s, K, i, V), tg(s, K, 1n+i, V), hE,
       Equal.cong(Bool, U32, c => Bool.pick(U32, c, V, 0), Bool.and(Nat.is_lt(s, i), lv9(1n+K)), Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), enf.b(Nat.is_eq(i, s), l, s, K, hsK, i, hlv, {==}))))
+
+# a live symbol i (length 1 + a <= 9): s's entry when i is s, else nothing
+def enl.b(b: Bool, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +dl: Nat, +Lt: Arr.D.BT, +s: Nat, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hsK: {S.nth(l, s) == 1n+K : Nat}, +sU: U32, +hsU: {U32.to_nat(sU) == s : Nat}, +X: Nat, +hX9: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +idx: Nat, +hidx: {Nat.is_lt(idx, Arr.AR.P2(9n)) == True{} : Bool}, +hXi: {B.lsb(9n, idx) == B.lsb(9n, X) : List<&2, Bool>}, +i: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +a: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +ha9: {Nat.is_lt(a, 9n) == True{} : Bool}, +NN: Arr.D.BT, +hNX: {nx9(9n, NN, l, i) == True{} : Bool}, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +hE: {Arr.AR.A.at(9n, F, idx) == tg(s, K, i, fv(Arr.AR.A.at(dl, Lt, s), sU)) : U32}, +eb: {Nat.is_eq(i, s) == b : Bool}) -> {Arr.AR.A.at(9n, stF(F, NN, S.nth(l, i), fv(Arr.AR.A.at(dl, Lt, i), iU)), idx) == tg(s, K, 1n+i, fv(Arr.AR.A.at(dl, Lt, s), sU)) : U32}:
+  match b:
+    case True{}:
+      +V = fv(Arr.AR.A.at(dl, Lt, s), sU)
+      +vi = fv(Arr.AR.A.at(dl, Lt, i), iU)
+      +h = S.nth(l, i)
+      +hlv = Equal.trans(Bool, lv9(h), lv9(1n+a), True{}, Equal.cong(Nat, Bool, z => lv9(z), h, 1n+a, hia), Equal.trans(Bool, lv9(1n+a), Nat.is_lt(a, 9n), True{}, LV1(a), ha9))
+      +n1 = nx9.at(9n, NN, l, i, hNX, a, ha9, Nat.is_eq(1n+a, 9n), {==})
+      +hC = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NN, h)), U32.to_nat(Arr.AR.A.at(4n, NN, 1n+a)), S.hcode(l, i), Equal.cong(Nat, Nat, z => U32.to_nat(Arr.AR.A.at(4n, NN, z)), h, 1n+a, hia),
+        Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NN, 1n+a)), Nat.add(S.hfirst(l, 1n+a), S.hcnt(l, i, 1n+a)), S.hcode(l, i), n1, Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, z), S.hcnt(l, i, z)), 1n+a, h, Equal.sym(Nat, h, 1n+a, hia))))
+      +cl = H.code.lt(l, P, hP, hv, i, a, hil, hia, Arr.BP.lt.trans(a, 9n, 15n, ha9, {==}))
+      +hCL = Equal.trans(Bool, Nat.is_lt(S.hcode(l, i), S.p2(h)), Nat.is_lt(S.hcode(l, i), S.p2(1n+a)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.hcode(l, i), S.p2(z)), h, 1n+a, hia), cl)
+      +srt = SRT(F, hF, NN, h, hlv, vi, S.hcode(l, i), hC, hCL, idx, hidx, X, hXi)
+      +e = K.eqt(i, s, eb)
+      +rs = Equal.trans(Nat, W.rv(S.nth(l, s), X), W.rv(1n+K, X), S.hcode(l, s), Equal.cong(Nat, Nat, z => W.rv(z, X), S.nth(l, s), 1n+K, hsK), hX9)
+      +ri = Equal.trans(Nat, W.rv(h, X), W.rv(S.nth(l, s), X), S.hcode(l, i), Equal.cong(Nat, Nat, z => W.rv(S.nth(l, z), X), i, s, e), Equal.trans(Nat, W.rv(S.nth(l, s), X), S.hcode(l, s), S.hcode(l, i), rs, Equal.cong(Nat, Nat, z => S.hcode(l, z), s, i, Equal.sym(Nat, i, s, e))))
+      +m1 = T.toEq(W.rv(h, X), S.hcode(l, i), ri)
+      +m2 = Equal.trans(U32, vi, fv(Arr.AR.A.at(dl, Lt, s), iU), V, Equal.cong(Nat, U32, z => fv(Arr.AR.A.at(dl, Lt, z), iU), i, s, e),
+        Equal.cong(U32, U32, u => fv(Arr.AR.A.at(dl, Lt, s), u), iU, sU, uinj(iU, sU, Equal.trans(Nat, U32.to_nat(iU), i, U32.to_nat(sU), hi, Equal.trans(Nat, i, s, U32.to_nat(sU), e, Equal.sym(Nat, U32.to_nat(sU), s, hsU))))))
+      +l1 = Equal.trans(Bool, Nat.is_lt(s, 1n+i), Nat.is_lt(s, 1n+s), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(s, 1n+z), i, s, e), H.lt.self0(s))
+      +l2 = Equal.trans(Bool, lv9(1n+K), lv9(S.nth(l, s)), True{}, Equal.cong(Nat, Bool, z => lv9(z), 1n+K, S.nth(l, s), Equal.sym(Nat, S.nth(l, s), 1n+K, hsK)),
+        Equal.trans(Bool, lv9(S.nth(l, s)), lv9(h), True{}, Equal.cong(Nat, Bool, z => lv9(S.nth(l, z)), s, i, Equal.sym(Nat, i, s, e)), hlv))
+      +m3 = Arr.BP.and.mk(Nat.is_lt(s, 1n+i), lv9(1n+K), l1, l2)
+      Equal.trans(U32, Arr.AR.A.at(9n, stF(F, NN, h, vi), idx), Bool.pick(U32, Nat.is_eq(W.rv(h, X), S.hcode(l, i)), vi, Arr.AR.A.at(9n, F, idx)), tg(s, K, 1n+i, V), srt,
+        Equal.trans(U32, Bool.pick(U32, Nat.is_eq(W.rv(h, X), S.hcode(l, i)), vi, Arr.AR.A.at(9n, F, idx)), vi, tg(s, K, 1n+i, V), Equal.cong(Bool, U32, c => Bool.pick(U32, c, vi, Arr.AR.A.at(9n, F, idx)), Nat.is_eq(W.rv(h, X), S.hcode(l, i)), True{}, m1),
+          Equal.trans(U32, vi, V, tg(s, K, 1n+i, V), m2, Equal.cong(Bool, U32, c => Bool.pick(U32, c, V, 0), True{}, Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), Equal.sym(Bool, Bool.and(Nat.is_lt(s, 1n+i), lv9(1n+K)), True{}, m3)))))
+    case False{}:
+      +V = fv(Arr.AR.A.at(dl, Lt, s), sU)
+      +vi = fv(Arr.AR.A.at(dl, Lt, i), iU)
+      +h = S.nth(l, i)
+      +hlv = Equal.trans(Bool, lv9(h), lv9(1n+a), True{}, Equal.cong(Nat, Bool, z => lv9(z), h, 1n+a, hia), Equal.trans(Bool, lv9(1n+a), Nat.is_lt(a, 9n), True{}, LV1(a), ha9))
+      +n1 = nx9.at(9n, NN, l, i, hNX, a, ha9, Nat.is_eq(1n+a, 9n), {==})
+      +hC = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NN, h)), U32.to_nat(Arr.AR.A.at(4n, NN, 1n+a)), S.hcode(l, i), Equal.cong(Nat, Nat, z => U32.to_nat(Arr.AR.A.at(4n, NN, z)), h, 1n+a, hia),
+        Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NN, 1n+a)), Nat.add(S.hfirst(l, 1n+a), S.hcnt(l, i, 1n+a)), S.hcode(l, i), n1, Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, z), S.hcnt(l, i, z)), 1n+a, h, Equal.sym(Nat, h, 1n+a, hia))))
+      +cl = H.code.lt(l, P, hP, hv, i, a, hil, hia, Arr.BP.lt.trans(a, 9n, 15n, ha9, {==}))
+      +hCL = Equal.trans(Bool, Nat.is_lt(S.hcode(l, i), S.p2(h)), Nat.is_lt(S.hcode(l, i), S.p2(1n+a)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.hcode(l, i), S.p2(z)), h, 1n+a, hia), cl)
+      +srt = SRT(F, hF, NN, h, hlv, vi, S.hcode(l, i), hC, hCL, idx, hidx, X, hXi)
+      +pf = PF(l, i, s, a, K, hia, hil, hsK, hsl, eb, X, hX9)
+      +m1 = Equal.trans(Bool, Nat.is_eq(W.rv(h, X), S.hcode(l, i)), Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(W.rv(z, X), S.hcode(l, i)), h, 1n+a, hia), pf)
+      Equal.trans(U32, Arr.AR.A.at(9n, stF(F, NN, h, vi), idx), Bool.pick(U32, Nat.is_eq(W.rv(h, X), S.hcode(l, i)), vi, Arr.AR.A.at(9n, F, idx)), tg(s, K, 1n+i, V), srt,
+        Equal.trans(U32, Bool.pick(U32, Nat.is_eq(W.rv(h, X), S.hcode(l, i)), vi, Arr.AR.A.at(9n, F, idx)), Arr.AR.A.at(9n, F, idx), tg(s, K, 1n+i, V), Equal.cong(Bool, U32, c => Bool.pick(U32, c, vi, Arr.AR.A.at(9n, F, idx)), Nat.is_eq(W.rv(h, X), S.hcode(l, i)), False{}, m1),
+          Equal.trans(U32, Arr.AR.A.at(9n, F, idx), tg(s, K, i, V), tg(s, K, 1n+i, V), hE,
+            Equal.cong(Bool, U32, z => Bool.pick(U32, Bool.and(z, lv9(1n+K)), V, 0), Nat.is_lt(s, i), Nat.is_lt(s, 1n+i), Equal.sym(Bool, Nat.is_lt(s, 1n+i), Nat.is_lt(s, i), ltsi(s, i, eb))))))
