@@ -1133,3 +1133,48 @@ def FL.zero8(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32
       Arr.C1.Bool.clash.tf({U32.to_nat(aw.cnt(afl(1n+q, d0, AW{h, C, p, buf, cnt}, True{}))) == 0n : Nat}, Equal.trans(Bool, True{}, Nat.is_lt(U32.to_nat(cnt), 8n), False{}, Equal.trans(Bool, True{}, Nat.is_lt(0n, 8n), Nat.is_lt(U32.to_nat(cnt), 8n), {==}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n), 0n, U32.to_nat(cnt), Equal.sym(Nat, U32.to_nat(cnt), 0n, hj))), ge8.t(cnt, em)))
     case 1n+(+q) True{} 1n+(+i):
       FL.zero8(q, d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), {==}, i, cnt8(cnt, d8(i), hj), hn)
+
+# drain on any abstract writer
+def DR.okA(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_drain(real(d0, a, more)) == real(d0, drain(d0, a), False{}) : D.Bw}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      DR.ok(d0, h, C, p, buf, cnt, more, dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hs, wi.cnt(d0, h, C, p, buf, cnt, dm, hw))
+
+def DR.vwA(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {aw.view(drain(d0, a)) == aw.view(a) : List<&2, Bool>}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      FL.vw(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), {==}, dm, hw, hdm30, hs)
+
+def DR.wiA(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, drain(d0, a), dm) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      FL.wi(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), {==}, dm, hw, hdm30, hs)
+
+def DR.slA(+d0: Nat, +a: AW, +B: Nat, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(aw.h(a)))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(drain(d0, a)))), B) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      FL.sl(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), B, hs)
+
+def DR.zeroA(+d0: Nat, +a: AW, +j: Nat, +hj: {U32.to_nat(aw.cnt(a)) == d8(j) : Nat}, +hn: {Nat.is_lt(4n, j) == False{} : Bool}) -> {U32.to_nat(aw.cnt(drain(d0, a))) == 0n : Nat}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      FL.zero8(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), {==}, j, hj, hn)
+
+def add.s4(+j: Nat, +Z: Nat) -> {Nat.add(j, 4n+Z) == 4n+Nat.add(j, Z) : Nat}:
+  match j:
+    case 0n:
+      {==}
+    case 1n+(+i):
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(i, 4n+Z), 4n+Nat.add(i, Z), add.s4(i, Z))
+
+# the room a put used: at most 4 bytes
+def PUT.sl(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +v: U32, +k: U32, +j: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(j, Nat.add(16n, Sk.hn(h)))), B) == True{} : Bool}, f: Bool) -> {Nat.is_lt(Nat.add(j, Nat.add(16n, Sk.hn(aw.h(aput(d0, AW{h, C, p, buf, cnt}, v, k, f))))), B) == True{} : Bool}:
+  match f:
+    case False{}:
+      Sk.lt.k(4n, Nat.add(j, Nat.add(16n, Sk.hn(h))), B, hs)
+    case True{}:
+      +H2 = Sk.rmH(d0, h, C, (p + 4 : U32))
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 4 : U32)))
+      +e1 = Equal.trans(Nat, Nat.add(j, Nat.add(16n, 4n+Sk.hn(H2))), Nat.add(j, 4n+Nat.add(16n, Sk.hn(H2))), 4n+Nat.add(j, Nat.add(16n, Sk.hn(H2))), Equal.cong(Nat, Nat, z => Nat.add(j, z), Nat.add(16n, 4n+Sk.hn(H2)), 4n+Nat.add(16n, Sk.hn(H2)), {==}), add.s4(j, Nat.add(16n, Sk.hn(H2))))
+      +e2 = Equal.cong(Nat, Nat, z => 4n+Nat.add(j, Nat.add(16n, z)), Sk.hn(H2), Sk.hn(h), eb)
+      Equal.trans(Bool, Nat.is_lt(Nat.add(j, Nat.add(16n, 4n+Sk.hn(H2))), B), Nat.is_lt(4n+Nat.add(j, Nat.add(16n, Sk.hn(h))), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), Nat.add(j, Nat.add(16n, 4n+Sk.hn(H2))), 4n+Nat.add(j, Nat.add(16n, Sk.hn(h))), Equal.trans(Nat, Nat.add(j, Nat.add(16n, 4n+Sk.hn(H2))), 4n+Nat.add(j, Nat.add(16n, Sk.hn(H2))), 4n+Nat.add(j, Nat.add(16n, Sk.hn(h))), e1, e2)), hs)
