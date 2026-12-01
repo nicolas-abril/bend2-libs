@@ -1495,3 +1495,58 @@ def BYTEA.slS(+d0: Nat, +a: AW, +B: Word(8n), +s: Nat, +X: Nat, +hs: {Nat.is_lt(
       +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 1 : U32)))
       +e1 = Equal.trans(Nat, Nat.add(s, 1n+Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(h)), Arr.C4.Nat.add_succ(s, Sk.hn(H2)), Equal.cong(Nat, Nat, z => 1n+Nat.add(s, z), Sk.hn(H2), Sk.hn(h), eb))
       Equal.trans(Bool, Nat.is_lt(Nat.add(s, 1n+Sk.hn(H2)), X), Nat.is_lt(1n+Nat.add(s, Sk.hn(h)), X), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, X), Nat.add(s, 1n+Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(h)), e1), hs)
+
+# The empty stored block
+# ----------------------
+# BFINAL 0, BTYPE 00, zeros to the byte, LEN 0, NLEN 65535
+
+def Z8() -> Word(8n):
+  Word.zero(8n)
+
+def O8() -> Word(8n):
+  By.ones(8n)
+
+def se1(+d0: Nat, +a: AW) -> AW:
+  apA(d0, a, 0, 1)
+
+def se2(+d0: Nat, +a: AW) -> AW:
+  apA(d0, se1(d0, a), 0, 2)
+
+def se3(+d0: Nat, +a: AW) -> AW:
+  aal(d0, se2(d0, a))
+
+def ase(+d0: Nat, +a: AW) -> AW:
+  abyte(d0, abyte(d0, abyte(d0, abyte(d0, se3(d0, a), Z8()), Z8()), O8()), O8())
+
+def SE.ok(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {D.stored_empty(real(d0, a, more)) == real(d0, ase(d0, a), False{}) : D.Bw}:
+  +B = Lk.Bd(dm)
+  +a1 : AW = se1(d0, a)
+  +a2 : AW = se2(d0, a)
+  +a3 : AW = se3(d0, a)
+  +a4 : AW = abyte(d0, a3, Z8())
+  +a5 : AW = abyte(d0, a4, Z8())
+  +a6 : AW = abyte(d0, a5, O8())
+  +s1 = PUTA.slS(d0, a, 0, 1, 32n, B, hs)
+  +s2 = PUTA.slS(d0, a1, 0, 2, 28n, B, s1)
+  +s3 = ALA.slS(d0, a2, 20n, B, s2)
+  +s4 = BYTEA.slS(d0, a3, Z8(), 19n, B, s3)
+  +s5 = BYTEA.slS(d0, a4, Z8(), 18n, B, s4)
+  +s6 = BYTEA.slS(d0, a5, O8(), 17n, B, s5)
+  +w1 = PUTA.wi(d0, a, 0, 1, dm, hw, {==}, {==}, hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(aw.h(a))), B, hs))
+  +w2 = PUTA.wi(d0, a1, 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(aw.h(a1))), B, s1))
+  +w3 = ALA.wi(d0, a2, dm, w2, hdm30, Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a2)))), B, s2))
+  +w4 = BYTEA.wi(d0, a3, Z8(), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(aw.h(a3))), B, s3))
+  +w5 = BYTEA.wi(d0, a4, Z8(), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(aw.h(a4))), B, s4))
+  +e1 = PUTA.ok(d0, a, more, 0, 1, dm, hw, hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(aw.h(a))), B, hs))
+  +e2 = PUTA.ok(d0, a1, False{}, 0, 2, dm, w1, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(aw.h(a1))), B, s1))
+  +e3 = ALA.ok(d0, a2, False{}, dm, w2, hdm30, Sk.lt.k(4n, Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a2)))), B, s2))
+  +e4 = BYTEA.ok(d0, a3, False{}, Z8(), dm, w3, hdm30, Sk.lt.k(4n, Nat.add(16n, Sk.hn(aw.h(a3))), B, s3))
+  +e5 = BYTEA.ok(d0, a4, False{}, Z8(), dm, w4, hdm30, Sk.lt.k(3n, Nat.add(16n, Sk.hn(aw.h(a4))), B, s4))
+  +e6 = BYTEA.ok(d0, a5, False{}, O8(), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(aw.h(a5))), B, s5))
+  +e7 = BYTEA.ok(d0, a6, False{}, O8(), dm, BYTEA.wi(d0, a5, O8(), dm, w5, hdm30, Sk.lt.k(2n, Nat.add(16n, Sk.hn(aw.h(a5))), B, s5)), hdm30, Sk.lt.k(1n, Nat.add(16n, Sk.hn(aw.h(a6))), B, s6))
+  +c2 = Equal.trans(D.Bw, D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2), D.bw_put(real(d0, a1, False{}), 0, 2), real(d0, a2, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_put(x, 0, 2), D.bw_put(real(d0, a, more), 0, 1), real(d0, a1, False{}), e1), e2)
+  +c3 = Equal.trans(D.Bw, D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), D.bw_align(real(d0, a2, False{})), real(d0, a3, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_align(x), D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2), real(d0, a2, False{}), c2), e3)
+  +c4 = Equal.trans(D.Bw, D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), D.bw_byte(real(d0, a3, False{}), 0), real(d0, a4, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, 0), D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), real(d0, a3, False{}), c3), e4)
+  +c5 = Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), 0), D.bw_byte(real(d0, a4, False{}), 0), real(d0, a5, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, 0), D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), real(d0, a4, False{}), c4), e5)
+  +c6 = Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), 0), 255), D.bw_byte(real(d0, a5, False{}), 255), real(d0, a6, False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, 255), D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), 0), real(d0, a5, False{}), c5), e6)
+  Equal.trans(D.Bw, D.bw_byte(D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), 0), 255), 255), D.bw_byte(real(d0, a6, False{}), 255), real(d0, abyte(d0, a6, O8()), False{}), Equal.cong(D.Bw, D.Bw, x => D.bw_byte(x, 255), D.bw_byte(D.bw_byte(D.bw_byte(D.bw_align(D.bw_put(D.bw_put(real(d0, a, more), 0, 1), 0, 2)), 0), 0), 255), real(d0, a6, False{}), c6), e7)
