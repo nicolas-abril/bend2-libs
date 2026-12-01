@@ -227,3 +227,38 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   the 3-byte hit (ch_begin), table entries stay below the position
   (ins_at/ins_loop), the greedy and lazy steps (fa_*, ld_*, lc_*), the Ts
   store (token words, counts), lz_loop/bk_loop and the per-block lists.
+- 2026-12-01: Hufflens layer (proof/hufflens.bend, OK modulo the unused
+  foreign effects). The codec changed: `huff_lens` now validates what its
+  Huffman build returns (live symbol: length 1..limit, dead: 0, Kraft sum
+  of 2^(15 - len) at most 2^15) and falls back to every live symbol at
+  length `limit` (valid whenever n <= 2^limit); the output is byte-
+  identical on tests/ident.bend (7 sizes x 4 shapes x 10 levels, old vs
+  new). So the proof follows the check and never the build (two-queue
+  merge, List.sort, hc_limit's halving rounds). Exports, with
+  `k = U32.to_nat(n)`, counts array `toArr(F)` for any tree F (any shape),
+  `LB` the build's result as a tree (ofArr), `VALS(F, n, limit)` the
+  lengths kept (List<&2, U32>), `OUT(F, n, limit)` their depth-9 tree,
+  `rl(k, F, 0)` the counts as Array.get reads them, `mt` = map to_nat:
+    HL(F, n, limit, hn: to_nat(n) < 1 + P2(9)) :
+      D.huff_lens(toArr(F), n, limit) == toArr(OUT(F, n, limit))
+    HL.perf(F, n, limit) : AR.perf(9n, OUT(F, n, limit)) == True
+    HL.vals(F, n, limit, hn) : atl(k, 9n, OUT(F, n, limit), 0n) == VALS(F, n, limit)
+      (atl(k, d, t, j) = [A.at(d, t, j), .., A.at(d, t, j + k - 1)])
+    HL.valid(F, n, limit, P, eP: S.p2(15n) == P, hlim: to_nat(limit) <= 15,
+             hl1: to_nat(limit) != 0, b, hn: k <= S.p2(b), hb: b <= to_nat(limit)) :
+      S.hvalid(mt(VALS(F, n, limit)), P) == True
+    HL.covers(F, n, limit, hl1) : covers(rl(k, F, 0), mt(VALS(F, n, limit))) == True
+    HL.len(F, n, limit) : S.lenl(mt(VALS(F, n, limit))) == k
+    cov.at(cs, ls, s, covers(cs, ls) == True, U32.is_ne(nthU(cs, s), 0) == True) :
+      Nat.is_eq(S.nth(ls, s), 0n) == False
+    gT.perf(d, F, perf, d < 32, i, to_nat(i) < P2(d)) : gT(F, i) == A.at(d, F, to_nat(i))
+  Shared spec change: `S.hvalid(xs, P)` takes 2^15 as a parameter. A
+  closed `p2(15n)` inside a definition the checker unfolds is built as a
+  unary number and overflows its stack (even `S.hvalid(l) == Bool.and(..)`
+  could not be checked); lemmas take `+P` with `{S.p2(15n) == P}`, and the
+  top level passes `S.p2(15n)` with a generic reflexivity lemma
+  (`rflN(S.p2(15n))`, never `{==}`). Hazard also seen: a type error
+  inside a lemma that mentions a closed 2^15 can surface as a stack
+  overflow instead of the error, so bisect with helper lemmas.
+  Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
+  hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
