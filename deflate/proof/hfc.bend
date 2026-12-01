@@ -277,3 +277,71 @@ def APOS(+T: List<&2, D.Tok>, +hw: {H.allwf(T) == True{} : Bool}, +P: Nat, +hP: 
           +ne1 = nz.succ((v + 1 : U32), U32.to_nat(v), H.tn.inc(v, U32.to_nat(v), {==}, hb1))
           +hd = Equal.trans(Bool, U32.is_ne(Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (v + 1 : U32)), S), 0), U32.is_ne((v + 1 : U32), 0), True{}, Equal.cong(U32, Bool, x => U32.is_ne(x, 0), Arr.AR.A.at(5n, Arr.AR.A.put(5n, F, S, (v + 1 : U32)), S), (v + 1 : U32), Arr.AR.at.put.same(5n, F, S, (v + 1 : U32), FT.perf(r))), ne1)
           Arr.BP.and.mk(U32.is_ne(Arr.AR.A.at(5n, bmpT(F, s), S), 0), apos(bmpT(F, s), r), hd, ap.bump(F, FT.perf(r), S, hs, r, APOS(r, hwr, P, hP, hbr), hwr, ne1))
+
+# two_live
+# --------
+# two_live counts the live entries and, when fewer than two, bumps 0 and 1:
+# live counts stay live
+
+def bump.ok(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), Arr.AR.P2(5n)) == True{} : Bool}) -> {D.bump(Arr.AR.toArr(F), s) == Arr.AR.toArr(bmpT(F, s)) : Array<U32>}:
+  +v = Arr.AR.A.at(5n, F, U32.to_nat(s))
+  Equal.trans(Array<U32>, D.bump_put(Array.get(U32, Arr.AR.toArr(F), s), s), Array.set(U32, Arr.AR.toArr(F), s, (v + 1 : U32)), Arr.AR.toArr(bmpT(F, s)),
+    Equal.cong(Array<U32> & U32, Array<U32>, r => D.bump_put(r, s), Array.get(U32, Arr.AR.toArr(F), s), (Arr.AR.toArr(F), v), Arr.AR.get.ok(5n, Arr.AR.toArr(F), F, {==}, hF, {==}, s, hs)),
+    Arr.AR.set.ok(5n, Arr.AR.toArr(F), F, {==}, hF, {==}, s, (v + 1 : U32), hs))
+
+def nzm(n: Nat, +F: Arr.D.BT, +c: U32, +i: U32) -> U32:
+  match n:
+    case 0n:
+      c
+    case 1n+(+p):
+      nzm(p, F, (c + D.b2u(U32.is_ne(Arr.AR.A.at(5n, F, U32.to_nat(i)), 0)) : U32), (i + 1 : U32))
+
+# i .. i + n - 1 index F (a closed check over the 19 entries two_live reads)
+def nzb(n: Nat, +i: U32) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+(+p):
+      Bool.and(U32.is_lt(i, 32), nzb(p, (i + 1 : U32)))
+
+def nzb19() -> {nzb(19n, 0) == True{} : Bool}:
+  {==}
+
+def NZL(n: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, +c: U32, +i: U32, +hb: {nzb(n, i) == True{} : Bool}) -> {D.nz_loop(n, D.Nz{Arr.AR.toArr(F), c}, i) == D.Nz{Arr.AR.toArr(F), nzm(n, F, c, i)} : D.Nz}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h1 = Arr.BP.and.l(U32.is_lt(i, 32), nzb(p, (i + 1 : U32)), hb)
+      +h2 = Arr.BP.and.r(U32.is_lt(i, 32), nzb(p, (i + 1 : U32)), hb)
+      +hi = H.lt.t(i, 32, h1)
+      +v = Arr.AR.A.at(5n, F, U32.to_nat(i))
+      +c2 = (c + D.b2u(U32.is_ne(v, 0)) : U32)
+      Equal.trans(D.Nz, D.nz_loop(p, D.nz_at(Array.get(U32, Arr.AR.toArr(F), i), c), (i + 1 : U32)), D.nz_loop(p, D.Nz{Arr.AR.toArr(F), c2}, (i + 1 : U32)), D.Nz{Arr.AR.toArr(F), nzm(p, F, c2, (i + 1 : U32))},
+        Equal.cong(Array<U32> & U32, D.Nz, r => D.nz_loop(p, D.nz_at(r, c), (i + 1 : U32)), Array.get(U32, Arr.AR.toArr(F), i), (Arr.AR.toArr(F), v), Arr.AR.get.ok(5n, Arr.AR.toArr(F), F, {==}, hF, {==}, i, hi)),
+        NZL(p, F, hF, c2, (i + 1 : U32), h2))
+
+# the counts two_live leaves
+def TLT(+F: Arr.D.BT, few: Bool) -> Arr.D.BT:
+  match few:
+    case True{}:
+      bmpT(bmpT(F, 0), 1)
+    case False{}:
+      F
+
+def nzgo(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, few: Bool) -> {D.nz_go(Arr.AR.toArr(F), few) == Arr.AR.toArr(TLT(F, few)) : Array<U32>}:
+  match few:
+    case False{}:
+      {==}
+    case True{}:
+      +F0 = bmpT(F, 0)
+      +hF0 = Arr.AR.perf.put(5n, F, 0n, (Arr.AR.A.at(5n, F, 0n) + 1 : U32), hF)
+      Equal.trans(Array<U32>, D.bump(D.bump(Arr.AR.toArr(F), 0), 1), D.bump(Arr.AR.toArr(F0), 1), Arr.AR.toArr(bmpT(F0, 1)),
+        Equal.cong(Array<U32>, Array<U32>, a => D.bump(a, 1), D.bump(Arr.AR.toArr(F), 0), Arr.AR.toArr(F0), bump.ok(F, hF, 0, {==})),
+        bump.ok(F0, hF0, 1, {==}))
+
+# two_live on the counts F of the 19 code-length symbols
+def TWO(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}) -> {D.two_live(Arr.AR.toArr(F), 19) == Arr.AR.toArr(TLT(F, U32.is_lt(nzm(19n, F, 0, 0), 2))) : Array<U32>}:
+  Equal.trans(Array<U32>, D.nz_fix(D.nz_loop(19n, D.Nz{Arr.AR.toArr(F), 0}, 0)), D.nz_fix(D.Nz{Arr.AR.toArr(F), nzm(19n, F, 0, 0)}), Arr.AR.toArr(TLT(F, U32.is_lt(nzm(19n, F, 0, 0), 2))),
+    Equal.cong(D.Nz, Array<U32>, s => D.nz_fix(s), D.nz_loop(19n, D.Nz{Arr.AR.toArr(F), 0}, 0), D.Nz{Arr.AR.toArr(F), nzm(19n, F, 0, 0)}, NZL(19n, F, hF, 0, 0, nzb19())),
+    nzgo(F, hF, U32.is_lt(nzm(19n, F, 0, 0), 2)))
