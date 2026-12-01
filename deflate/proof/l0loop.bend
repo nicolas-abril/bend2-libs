@@ -465,3 +465,65 @@ def pkR(c: Bool, +W: Nat, +r: Nat, +ec: {Nat.is_lt(W, r) == c : Bool}, +hr: {Nat
 
 def c16() -> {Nat.is_lt(U32.to_nat(65535), Arr.C4.Nat.up(16n, 1n)) == True{} : Bool}:
   {==}
+
+# Nat facts for the loop
+# ----------------------
+
+def add.sk(k: Nat, +j: Nat, +Z: Nat) -> {Nat.add(j, Nat.add(k, Z)) == Nat.add(k, Nat.add(j, Z)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Equal.trans(Nat, Nat.add(j, 1n+Nat.add(q, Z)), 1n+Nat.add(j, Nat.add(q, Z)), 1n+Nat.add(q, Nat.add(j, Z)), Arr.C4.Nat.add_succ(j, Nat.add(q, Z)), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(j, Nat.add(q, Z)), Nat.add(q, Nat.add(j, Z)), add.sk(q, j, Z)))
+
+# K <= K W for W > 0
+def mle(K: Nat, +W: Nat, +hW: {Nat.is_lt(0n, W) == True{} : Bool}) -> {Nat.is_lt(Nat.mul(K, W), K) == False{} : Bool}:
+  match K:
+    case 0n:
+      {==}
+    case 1n+(+K2):
+      match W:
+        case 0n:
+          Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.mul(1n+K2, 0n), 1n+K2) == False{} : Bool}, hW)
+        case 1n+(+V):
+          +M = Nat.mul(K2, 1n+V)
+          +g = Equal.trans(Bool, Nat.is_lt(Nat.add(V, M), M), Nat.is_lt(Nat.add(M, V), M), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, M), Nat.add(V, M), Nat.add(M, V), Arr.C4.Nat.add_comm(V, M)), DM.nlt_add(M, V))
+          ge.tr(Nat.add(V, M), M, K2, g, mle(K2, 1n+V, {==}))
+
+def wup(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}) -> {Nat.is_lt(W, Arr.C4.Nat.up(16n, 1n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(W, Arr.C4.Nat.up(16n, 1n)), Nat.is_lt(U32.to_nat(65535), Arr.C4.Nat.up(16n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(16n, 1n)), W, U32.to_nat(65535), Equal.sym(Nat, U32.to_nat(65535), W, eW)), c16())
+
+# the next block's index: k + 1 is 1 + K
+def M.K(+W: Nat, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +J: Nat, +hJ: {Nat.mul(K, W) == J : Nat}, +R: Nat, +N: Nat, +hN: {Nat.add(J, R) == N : Nat}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(N, Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((k + 1 : U32)) == 1n+K : Nat}:
+  +kJ = Equal.trans(Bool, Nat.is_lt(J, K), Nat.is_lt(Nat.mul(K, W), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), J, Nat.mul(K, W), Equal.sym(Nat, Nat.mul(K, W), J, hJ)), mle(K, W, hW0))
+  +kN = ge.tr(N, J, K, jle(J, R, N, hN), kJ)
+  +hk = Equal.trans(Bool, Nat.is_lt(U32.to_nat(k), Lk.Bd(d)), Nat.is_lt(K, Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), U32.to_nat(k), K, hK), Sk.le.lt(K, N, Lk.Bd(d), kN, hNd))
+  Equal.trans(Nat, U32.to_nat((k + 1 : U32)), 1n+U32.to_nat(k), 1n+K, Ch.inc.ok(k, Lk.Bd(d), Lk.Bd.lt(d, h2), hk), Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(k), K, hK))
+
+# a block before the last: J + (W + Z) = N
+def M.eN(+W: Nat, +q: Nat, +r: Nat, +J: Nat, +N: Nat, +hN: {Nat.add(J, Nat.add(Nat.mul(1n+q, W), r)) == N : Nat}) -> {Nat.add(J, Nat.add(W, Nat.add(Nat.mul(q, W), r))) == N : Nat}:
+  Equal.trans(Nat, Nat.add(J, Nat.add(W, Nat.add(Nat.mul(q, W), r))), Nat.add(J, Nat.add(Nat.mul(1n+q, W), r)), N, Equal.cong(Nat, Nat, z => Nat.add(J, z), Nat.add(W, Nat.add(Nat.mul(q, W), r)), Nat.add(Nat.add(W, Nat.mul(q, W)), r), Equal.sym(Nat, Nat.add(Nat.add(W, Nat.mul(q, W)), r), Nat.add(W, Nat.add(Nat.mul(q, W), r)), Arr.C4.Nat.add_assoc(W, Nat.mul(q, W), r))), hN)
+
+# and (W + J) + Z = N (the next block's equation)
+def M.N1(+W: Nat, +Z: Nat, +J: Nat, +N: Nat, +hN: {Nat.add(J, Nat.add(W, Z)) == N : Nat}) -> {Nat.add(Nat.add(W, J), Z) == N : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(W, J), Z), Nat.add(J, Nat.add(W, Z)), N,
+    Equal.trans(Nat, Nat.add(Nat.add(W, J), Z), Nat.add(Nat.add(J, W), Z), Nat.add(J, Nat.add(W, Z)), Equal.cong(Nat, Nat, z => Nat.add(z, Z), Nat.add(W, J), Nat.add(J, W), Arr.C4.Nat.add_comm(W, J)), Arr.C4.Nat.add_assoc(J, W, Z)), hN)
+
+# the slack before a block before the last
+def M.hs(+W: Nat, +q: Nat, +r: Nat, +X: Nat, +L: Nat, +eL: {L == W : Nat}, +H: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.mul(1n+q, W), r), X)), H), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(L, Nat.add(Nat.add(Nat.mul(q, W), r), X))), H), B) == True{} : Bool}:
+  +Z = Nat.add(Nat.mul(q, W), r)
+  +e = Equal.trans(Nat, Nat.add(L, Nat.add(Z, X)), Nat.add(W, Nat.add(Z, X)), Nat.add(Nat.add(Nat.add(W, Nat.mul(q, W)), r), X), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(Z, X)), L, W, eL),
+    Equal.trans(Nat, Nat.add(W, Nat.add(Z, X)), Nat.add(Nat.add(W, Z), X), Nat.add(Nat.add(Nat.add(W, Nat.mul(q, W)), r), X), Equal.sym(Nat, Nat.add(Nat.add(W, Z), X), Nat.add(W, Nat.add(Z, X)), Arr.C4.Nat.add_assoc(W, Z, X)),
+      Equal.cong(Nat, Nat, z => Nat.add(z, X), Nat.add(W, Z), Nat.add(Nat.add(W, Nat.mul(q, W)), r), Equal.sym(Nat, Nat.add(Nat.add(W, Nat.mul(q, W)), r), Nat.add(W, Z), Arr.C4.Nat.add_assoc(W, Nat.mul(q, W), r)))))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(L, Nat.add(Z, X))), H), B), Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Nat.add(Nat.add(W, Nat.mul(q, W)), r), X)), H), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(36n, z), H), B), Nat.add(L, Nat.add(Z, X)), Nat.add(Nat.add(Nat.add(W, Nat.mul(q, W)), r), X), e), hs)
+
+# the slack after it, for the next
+def M.sl(+Z: Nat, +Q: Nat, +H: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(Nat.add(Z, Nat.add(20n, Q)), Nat.add(16n, H)), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Z, Q)), H), B) == True{} : Bool}:
+  +Y = Nat.add(Z, Q)
+  +e = Equal.trans(Nat, Nat.add(Nat.add(Z, Nat.add(20n, Q)), Nat.add(16n, H)), Nat.add(Nat.add(20n, Y), Nat.add(16n, H)), Nat.add(Nat.add(36n, Y), H), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(16n, H)), Nat.add(Z, Nat.add(20n, Q)), Nat.add(20n, Y), add.sk(20n, Z, Q)),
+    Equal.cong(Nat, Nat, z => Nat.add(20n, z), Nat.add(Y, Nat.add(16n, H)), Nat.add(16n, Nat.add(Y, H)), add.sk(16n, Y, H)))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(36n, Y), H), B), Nat.is_lt(Nat.add(Nat.add(Z, Nat.add(20n, Q)), Nat.add(16n, H)), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), Nat.add(Nat.add(36n, Y), H), Nat.add(Nat.add(Z, Nat.add(20n, Q)), Nat.add(16n, H)), Equal.sym(Nat, Nat.add(Nat.add(Z, Nat.add(20n, Q)), Nat.add(16n, H)), Nat.add(Nat.add(36n, Y), H), e)), h)
+
+# rewrite a bound's left side
+def lt.rw(+x: Nat, +y: Nat, +e: {x == y : Nat}, +B: Nat, +h: {Nat.is_lt(y, B) == True{} : Bool}) -> {Nat.is_lt(x, B) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(x, B), Nat.is_lt(y, B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), x, y, e), h)
