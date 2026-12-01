@@ -100,3 +100,40 @@ def rungo.G(+T: List<&2, D.Tok>, +l: U32, +r: U32, zero: Bool, +hl: {Nat.is_lt(U
 # a length below 16 indexes the counts
 def l16(+l: U32, +h: {U32.is_lt(l, 16) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(l), Arr.AR.P2(5n)) == True{} : Bool}:
   Arr.BP.lt.trans(U32.to_nat(l), 16n, Arr.AR.P2(5n), H.lt.t(l, 16, h), {==})
+
+# re_loop
+# -------
+
+def refc(st: D.Re) -> Array<U32>:
+  match st:
+    case D.Re{a, toks, fc, i, more}:
+      fc
+
+# the state's counts are its tokens' frequencies
+def Q(-X: D.Re) -> Type:
+  {refc(X) == Arr.AR.toArr(FT(H.retoks(X))) : Array<U32>}
+
+def REG(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hall: {H.allt(t) == True{} : Bool}, more: Bool, +T: List<&2, D.Tok>, +i: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hm: {U32.is_lt(i, total) == more : Bool}) -> Q(D.re_loop(n, D.re_of(Arr.AR.toArr(t), rr(T), i, total), total)):
+  match n, more:
+    case 0n, m:
+      {==}
+    case 1n+(+p), False{}:
+      %Equal.sym(Bool, U32.is_lt(i, total), False{}, hm) : Q(D.re_loop(1n+p, D.Re{Arr.AR.toArr(t), T, Arr.AR.toArr(FT(T)), i, _}, total))
+      {==}
+    case 1n+(+p), True{}:
+      %Equal.sym(Bool, U32.is_lt(i, total), True{}, hm) : Q(D.re_loop(1n+p, D.Re{Arr.AR.toArr(t), T, Arr.AR.toArr(FT(T)), i, _}, total))
+      +I = U32.to_nat(i)
+      +hit = H.lt.t(i, total, hm)
+      +l = Arr.AR.A.at(d, t, I)
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, i, H.lt.lt1(I, U32.to_nat(total), Arr.AR.P2(d), hit, htot))
+      +S = H.rnm(U32.to_nat(total), d, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total)
+      +rn = H.rnr(S)
+      +z = U32.is_eq(l, 0)
+      +rnl = H.RNL(U32.to_nat(total), d, hd, t, h, 1, U32.is_lt((i + 1 : U32), total), i, l, total, htot, H.rinv0(d, hd, i, total, htot, hit))
+      +hl = l16(l, H.at.allt(d, t, I, hall))
+      +T2 = H.rtt(D.run_go(rr(T), l, rn, z))
+      %Equal.sym(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), l), g) : Q(D.re_loop(p, D.re_at(_, T, Arr.AR.toArr(FT(T)), i, total), total))
+      %Equal.sym(D.Rn, D.rn_loop(U32.to_nat(total), D.Rn{Arr.AR.toArr(t), 1, U32.is_lt((i + 1 : U32), total)}, i, l, total), H.rnreal(t, S), rnl) : Q(D.re_loop(p, D.re_run(_, T, Arr.AR.toArr(FT(T)), i, l, total), total))
+      %Equal.sym(H.RnD, S, H.RnD{rn, H.rnmo(S)}, H.rnd.eta(S)) : Q(D.re_loop(p, D.re_run(H.rnreal(t, _), T, Arr.AR.toArr(FT(T)), i, l, total), total))
+      %Equal.sym(D.Rt, D.run_go(rr(T), l, rn, z), rr(T2), rungo.G(T, l, rn, z, hl)) : Q(D.re_loop(p, D.re_of(Arr.AR.toArr(t), _, (i + rn : U32), total), total))
+      REG(p, d, hd, t, h, hall, U32.is_lt((i + rn : U32), total), T2, (i + rn : U32), total, htot, {==})
