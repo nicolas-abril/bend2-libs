@@ -637,3 +637,186 @@ def RP.go(+d: Nat, +t: Arr.D.BT, +k: Nat, +j: Nat, +b: U32, +B: Word(8n), +h: {A
 
 def RP(+d: Nat, +t: Arr.D.BT, +k: Nat, +j: Nat, +b: U32, +B: Word(8n), +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hk: {Nat.is_lt(q4(k), Arr.AR.P2(d)) == True{} : Bool}, +hj: {Nat.is_lt(q4(j), Arr.AR.P2(d)) == True{} : Bool}, +hb: {b == By.b4(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}, +hz: {M.byte(d, t, k) == 0 : U32}) -> {M.byte(d, M.put(d, t, k, b), j) == Bool.pick(U32, Nat.is_eq(j, k), b, M.byte(d, t, j)) : U32}:
   RP.go(d, t, k, j, b, B, h, hk, hj, hb, hz, Nat.is_eq(q4(j), q4(k)), {==})
+
+# The all-zero array, as Array.new(U32, d, 0) makes it
+def Zt(+d: Nat) -> Arr.D.BT:
+  match d:
+    case 0n:
+      Arr.BTL{0}
+    case 1n+e:
+      Arr.BTN{Zt(e), Zt(e)}
+
+def Zt.new(+d: Nat) -> {Array.new(U32, d, 0) == Arr.AR.toArr(Zt(d)) : Array<U32>}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+p:
+      %Zt.new(p) : {ANode{Array.new(U32, p, 0), Array.new(U32, p, 0)} == ANode{_, _} : Array<U32>}
+      {==}
+
+def Zt.perf(+d: Nat) -> {Arr.AR.perf(d, Zt(d)) == True{} : Bool}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+e:
+      Equal.cong(Bool, Bool, z => Bool.and(z, z), Arr.AR.perf(e, Zt(e)), True{}, Zt.perf(e))
+
+def pick.same(c: Bool, +x: U32) -> {Bool.pick(U32, c, x, x) == x : U32}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def Zt.at(+d: Nat, +k: Nat) -> {Arr.AR.A.at(d, Zt(d), k) == 0 : U32}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+e:
+      +c = Nat.is_lt(k, Arr.AR.P2(e))
+      +k2 = Nat.sub(k, Arr.AR.P2(e))
+      +e1 = Equal.cong(U32, U32, z => Bool.pick(U32, c, z, Arr.AR.A.at(e, Zt(e), k2)), Arr.AR.A.at(e, Zt(e), k), 0, Zt.at(e, k))
+      +e2 = Equal.cong(U32, U32, z => Bool.pick(U32, c, 0, z), Arr.AR.A.at(e, Zt(e), k2), 0, Zt.at(e, k2))
+      Equal.trans(U32, Bool.pick(U32, c, Arr.AR.A.at(e, Zt(e), k), Arr.AR.A.at(e, Zt(e), k2)), Bool.pick(U32, c, 0, Arr.AR.A.at(e, Zt(e), k2)), 0, e1,
+        Equal.trans(U32, Bool.pick(U32, c, 0, Arr.AR.A.at(e, Zt(e), k2)), Bool.pick(U32, c, 0, 0), 0, e2, pick.same(c, 0)))
+
+def shrn0(+n: Nat) -> {U32.shrn(0, n) == 0 : U32}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      Equal.cong(U32, U32, z => U32.shr(z), U32.shrn(0, p), 0, shrn0(p))
+
+def Zt.byte(+d: Nat, +k: Nat) -> {M.byte(d, Zt(d), k) == 0 : U32}:
+  +s = U32.to_nat(U32.shln(c4(r4(k)), 3n))
+  Equal.trans(U32, U32.and(U32.shrn(Arr.AR.A.at(d, Zt(d), q4(k)), s), 255), U32.and(U32.shrn(0, s), 255), 0,
+    Equal.cong(U32, U32, z => U32.and(U32.shrn(z, s), 255), Arr.AR.A.at(d, Zt(d), q4(k)), 0, Zt.at(d, q4(k))),
+    Equal.cong(U32, U32, z => U32.and(z, 255), U32.shrn(0, s), 0, shrn0(s)))
+
+# Bounds: a position below 4P is in a word below P; n + 1 below Y means n is
+def lt.pred(+n: Nat, +Y: Nat, h: {Nat.is_lt(1n+n, Y) == True{} : Bool}) -> {Nat.is_lt(n, Y) == True{} : Bool}:
+  match n Y:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 0n 1n+y:
+      {==}
+    case 1n+m 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+m, 0n) == True{} : Bool}, h)
+    case 1n+m 1n+y:
+      lt.pred(m, y, h)
+
+def q4.lt(+x: Nat, +P: Nat, h: {Nat.is_lt(x, Nat.double(Nat.double(P))) == True{} : Bool}) -> {Nat.is_lt(q4(x), P) == True{} : Bool}:
+  match x P:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 0n 1n+p:
+      {==}
+    case 1n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 1n 1n+p:
+      {==}
+    case 2n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 2n 1n+p:
+      {==}
+    case 3n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 3n 1n+p:
+      {==}
+    case 4n+m 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(q4(4n+m), 0n) == True{} : Bool}, h)
+    case 4n+m 1n+p:
+      q4.lt(m, p, h)
+
+# the mask a Sink stores a byte through, in byte form
+def mask.b4(+b: U32) -> {U32.and(b, 255) == By.b4(By.byte0(b), Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  +o = By.b4(By.byte0(b), By.byte1(b), By.byte2(b), By.byte3(b))
+  Equal.trans(U32, U32.and(b, 255), U32.and(o, 255), By.b4(By.byte0(b), Word.zero(8n), Word.zero(8n), Word.zero(8n)),
+    Equal.cong(U32, U32, z => U32.and(z, 255), b, o, By.split(b)),
+    By.get0(By.byte0(b), By.byte1(b), By.byte2(b), By.byte3(b)))
+
+# Packing a list, last byte on top: packr(b <> rs) writes b at len(rs) into
+# packr(rs). Sp is what each position then reads.
+def lenn(rs: List<&2, U32>) -> Nat:
+  match rs:
+    case Nil{}:
+      0n
+    case Con{b, r}:
+      1n+lenn(r)
+
+def packr(+d: Nat, rs: List<&2, U32>) -> Arr.D.BT:
+  match rs:
+    case Nil{}:
+      Zt(d)
+    case Con{+b, +r}:
+      M.put(d, packr(d, r), lenn(r), U32.and(b, 255))
+
+def Sp(rs: List<&2, U32>, +j: Nat) -> U32:
+  match rs:
+    case Nil{}:
+      0
+    case Con{+b, +r}:
+      Bool.pick(U32, Nat.is_eq(j, lenn(r)), U32.and(b, 255), Sp(r, j))
+
+def lt.irrefl(n: Nat) -> {Nat.is_lt(n, n) == False{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+m:
+      lt.irrefl(m)
+
+# j at or past 1 + n: at or past n, and not n
+def ge.pred(+j: Nat, +n: Nat, h: {Nat.is_lt(j, 1n+n) == False{} : Bool}) -> {Nat.is_lt(j, n) == False{} : Bool}:
+  match j n:
+    case 0n 0n:
+      {==}
+    case 0n 1n+m:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(0n, 1n+m) == False{} : Bool}, h)
+    case 1n+i 0n:
+      {==}
+    case 1n+i 1n+m:
+      ge.pred(i, m, h)
+
+def ge.ne(+j: Nat, +n: Nat, h: {Nat.is_lt(j, 1n+n) == False{} : Bool}) -> {Nat.is_eq(j, n) == False{} : Bool}:
+  match j n:
+    case 0n 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_eq(0n, 0n) == False{} : Bool}, h)
+    case 0n 1n+m:
+      {==}
+    case 1n+i 0n:
+      {==}
+    case 1n+i 1n+m:
+      ge.ne(i, m, h)
+
+# past the end of the list, a position reads zero
+def Sp.high(rs: List<&2, U32>, +j: Nat, +h: {Nat.is_lt(j, lenn(rs)) == False{} : Bool}) -> {Sp(rs, j) == 0 : U32}:
+  match rs:
+    case Nil{}:
+      {==}
+    case Con{+b, +r}:
+      +ne = ge.ne(j, lenn(r), h)
+      +ih = Sp.high(r, j, ge.pred(j, lenn(r), h))
+      Equal.trans(U32, Bool.pick(U32, Nat.is_eq(j, lenn(r)), U32.and(b, 255), Sp(r, j)), Bool.pick(U32, False{}, U32.and(b, 255), Sp(r, j)), 0,
+        Equal.cong(Bool, U32, c => Bool.pick(U32, c, U32.and(b, 255), Sp(r, j)), Nat.is_eq(j, lenn(r)), False{}, ne), ih)
+
+def packr.perf(+d: Nat, rs: List<&2, U32>) -> {Arr.AR.perf(d, packr(d, rs)) == True{} : Bool}:
+  match rs:
+    case Nil{}:
+      Zt.perf(d)
+    case Con{+b, +r}:
+      Arr.AR.perf.put(d, packr(d, r), q4(lenn(r)), U32.or(Arr.AR.A.at(d, packr(d, r), q4(lenn(r))), U32.shln(U32.and(b, 255), U32.to_nat(U32.shln(c4(r4(lenn(r))), 3n)))), packr.perf(d, r))
+
+# Every position of a packed list reads its byte, past the end zero
+def Read(+d: Nat, rs: List<&2, U32>, +j: Nat, +hj: {Nat.is_lt(q4(j), Arr.AR.P2(d)) == True{} : Bool}, +hl: {Nat.is_lt(lenn(rs), Nat.double(Nat.double(Arr.AR.P2(d)))) == True{} : Bool}) -> {M.byte(d, packr(d, rs), j) == Sp(rs, j) : U32}:
+  match rs:
+    case Nil{}:
+      Zt.byte(d, j)
+    case Con{+b, +r}:
+      +t = packr(d, r)
+      +n = lenn(r)
+      +hl2 = lt.pred(n, Nat.double(Nat.double(Arr.AR.P2(d))), hl)
+      +hk = q4.lt(n, Arr.AR.P2(d), hl2)
+      +hz = Equal.trans(U32, M.byte(d, t, n), Sp(r, n), 0, Read(d, r, n, hk, hl2), Sp.high(r, n, lt.irrefl(n)))
+      +rp = RP(d, t, n, j, U32.and(b, 255), By.byte0(b), packr.perf(d, r), hk, hj, mask.b4(b), hz)
+      Equal.trans(U32, M.byte(d, M.put(d, t, n, U32.and(b, 255)), j), Bool.pick(U32, Nat.is_eq(j, n), U32.and(b, 255), M.byte(d, t, j)), Bool.pick(U32, Nat.is_eq(j, n), U32.and(b, 255), Sp(r, j)), rp,
+        Equal.cong(U32, U32, z => Bool.pick(U32, Nat.is_eq(j, n), U32.and(b, 255), z), M.byte(d, t, j), Sp(r, j), Read(d, r, j, hj, hl2)))
