@@ -1078,29 +1078,6 @@ def cf_slow(cf: Cf) -> Bool:
     case Cf{good, lazy, nice, chain, slow}:
       slow
 
-# The matcher's reads of the input skip Array.get's wrap mask: positions
-# stay below n + 3 and the input carries three spare zero words past its
-# bytes (see compress), so word q + 1 is always inside the block.
-def le32u_hi(r: Array<U32> & U32, +lo: U32, +sh: U32) -> Array<U32> & U32:
-  (a, v) = r
-  (a, (lo .|. (U32.shln(v, U32.to_nat((24 - sh : U32))) << 8n) : U32))
-
-def le32u_lo(r: Array<U32> & U32, +q: U32, +sh: U32) -> Array<U32> & U32:
-  (a, v) = r
-  le32u_hi(Array.get_unchecked(U32, a, (q + 1 : U32)), U32.shrn(v, U32.to_nat(sh)), sh)
-
-# the four bytes from j, j lowest
-def le32u(a: Array<U32>, +j: U32) -> Array<U32> & U32:
-  le32u_lo(Array.get_unchecked(U32, a, (j >> 2n : U32)), (j >> 2n : U32), ((j .&. 3) << 3n : U32))
-
-def byteu_of(r: Array<U32> & U32, +sh: U32) -> Array<U32> & U32:
-  (a, v) = r
-  (a, (U32.shrn(v, U32.to_nat(sh)) .&. 255 : U32))
-
-# the byte at j
-def byteu(a: Array<U32>, +j: U32) -> Array<U32> & U32:
-  byteu_of(Array.get_unchecked(U32, a, (j >> 2n : U32)), ((j .&. 3) << 3n : U32))
-
 # Match extension keeps one linear input handle. The old implementation forked
 # that handle for every candidate and joined it afterwards. On repetitive data,
 # all workers then contended on the input array's atomic ownership metadata.
@@ -1119,7 +1096,7 @@ def mw_cmp(r: Array<U32> & U32, +a: U32, +b: U32, +wa: U32, +len: U32, +maxlen: 
 
 def mw_b(r: Array<U32> & U32, +a: U32, +b: U32, +len: U32, +maxlen: U32) -> Mw:
   (w, wa) = r
-  mw_cmp(le32u(w, b), a, b, wa, len, maxlen)
+  mw_cmp(Words.le32_at(w, b), a, b, wa, len, maxlen)
 
 def mw_loop(fuel: Nat, st: Mw, +maxlen: U32) -> Mw:
   match fuel, st:
@@ -1133,7 +1110,7 @@ def mw_loop(fuel: Nat, st: Mw, +maxlen: U32) -> Mw:
           +aa = a
           +bb = b
           +ll = len
-          mw_loop(p, mw_b(le32u(w, aa), aa, bb, ll, maxlen), maxlen)
+          mw_loop(p, mw_b(Words.le32_at(w, aa), aa, bb, ll, maxlen), maxlen)
 
 def mw_fin(st: Mw) -> Array<U32> & U32:
   match st:
@@ -1158,7 +1135,7 @@ def ix_put4(r: Array<U32> & U32, w: Array<U32>, prev: Array<U32>, +j: U32, +h: U
 def ix_put3(r: Array<U32> & U32, w: Array<U32>, prev: Array<U32>, +j: U32, +h: U32, +g: U32) -> Ix:
   (hd, c3) = r
   +cc = c3
-  ix_put4(Array.get_unchecked(U32, Array.set(U32, hd, g, (j + 1 : U32)), h), w, prev, j, h, cc)
+  ix_put4(Array.get(U32, Array.set(U32, hd, g, (j + 1 : U32)), h), w, prev, j, h, cc)
 
 # multiplicative hashes of the four bytes at j and of their low three
 def ix_win(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, +j: U32) -> Ix:
@@ -1166,14 +1143,14 @@ def ix_win(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, +j: U32) -> Ix
   +vv = v
   +h = ((vv * 506832829 : U32) >> 16n : U32)
   +g = (65536 + (((vv << 8n : U32) * 506832829 : U32) >> 17n : U32) : U32)
-  ix_put3(Array.get_unchecked(U32, hd, g), w, prev, j, h, g)
+  ix_put3(Array.get(U32, hd, g), w, prev, j, h, g)
 
 def ix_go(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +j: U32, ok: Bool) -> Ix:
   match ok:
     case False{}:
       Ix{In{w, hd, prev}, 0, 0}
     case True{}:
-      ix_win(le32u(w, j), hd, prev, j)
+      ix_win(Words.le32_at(w, j), hd, prev, j)
 
 # position j into both tables; nothing when fewer than 4 bytes remain
 def ins_at(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +j: U32, +n: U32) -> Ix:
@@ -1207,7 +1184,7 @@ def ch_next(rp: Array<U32> & U32, w: Array<U32>, +first: U32, +bl: U32, +bd: U32
   Ch{w, prev, first, bl, bd, tail, nx, U32.is_ne(nx, 0) && U32.is_le((i - (nx - 1) : U32), 32768) && U32.is_lt(bl, nice) && U32.is_gt(left, 1)}
 
 def ch_skip(w: Array<U32>, prev: Array<U32>, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +nice: U32, +left: U32) -> Ch:
-  ch_next(Array.get_unchecked(U32, prev, ((c - 1) .&. 32767 : U32)), w, first, bl, bd, tail, i, nice, left)
+  ch_next(Array.get(U32, prev, ((c - 1) .&. 32767 : U32)), w, first, bl, bd, tail, i, nice, left)
 
 def ch_tail(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +l: U32, +d: U32, +c: U32, +i: U32, +nice: U32, +left: U32) -> Ch:
   (w, t) = r
@@ -1217,7 +1194,7 @@ def ch_tail(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +l: U32, +d: U32
 def ch_upd(w: Array<U32>, prev: Array<U32>, +first: U32, +l: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +d: U32, +i: U32, +nice: U32, +left: U32, better: Bool) -> Ch:
   match better:
     case True{}:
-      ch_tail(le32u(w, (i + l - 3 : U32)), prev, first, l, d, c, i, nice, left)
+      ch_tail(Words.le32_at(w, (i + l - 3 : U32)), prev, first, l, d, c, i, nice, left)
     case False{}:
       ch_skip(w, prev, first, bl, bd, tail, c, i, nice, left)
 
@@ -1242,7 +1219,7 @@ def ch_tq(w: Array<U32>, prev: Array<U32>, +first: U32, +bl: U32, +bd: U32, +tai
     case False{}:
       ch_skip(w, prev, first, bl, bd, tail, c, i, nice, left)
     case True{}:
-      ch_head(le32u(w, (c - 1 : U32)), prev, first, bl, bd, tail, c, d, i, maxlen, nice, left)
+      ch_head(Words.le32_at(w, (c - 1 : U32)), prev, first, bl, bd, tail, c, d, i, maxlen, nice, left)
 
 def ch_tl(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +bl: U32, +bd: U32, +tail: U32, +c: U32, +d: U32, +i: U32, +maxlen: U32, +nice: U32, +left: U32) -> Ch:
   (w, t) = r
@@ -1260,7 +1237,7 @@ def ch_loop(fuel: Nat, st: Ch, +i: U32, +maxlen: U32, +nice: U32, +left: U32) ->
           +c = cand
           +l = bl
           +b = pick(U32.is_lt(l, 3), 3, l)
-          ch_loop(p, ch_tl(le32u(w, (c - 1 + b - 3 : U32)), prev, first, l, bd, tail, c, (i - (c - 1) : U32), i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32))
+          ch_loop(p, ch_tl(Words.le32_at(w, (c - 1 + b - 3 : U32)), prev, first, l, bd, tail, c, (i - (c - 1) : U32), i, maxlen, nice, left), i, maxlen, nice, (left - 1 : U32))
 
 # the 3-byte table's candidate makes a match of 3 when its three bytes agree
 # the walk starts from the best (bl, bd) with tail the four bytes ending at
@@ -1278,19 +1255,19 @@ def ch_begin(r: Array<U32> & U32, prev: Array<U32>, +first: U32, +c3: U32, +cand
   +hit = U32.is_lt(b0, 3) && U32.is_ne(c3, 0) && U32.is_le((i - (c3 - 1) : U32), 32768) && U32.is_eq((U32.xor(vv, first) .&. 16777215 : U32), 0)
   +bl = pick(hit, 3, b0)
   +maxlen = pick(U32.is_lt((n - i : U32), 258), (n - i : U32), 258)
-  ch_run(le32u(w, (i + pick(U32.is_lt(bl, 3), 3, bl) - 3 : U32)), prev, first, bl, pick(hit, (i - (c3 - 1) : U32), 0), cand, i, maxlen, chain, nice)
+  ch_run(Words.le32_at(w, (i + pick(U32.is_lt(bl, 3), 3, bl) - 3 : U32)), prev, first, bl, pick(hit, (i - (c3 - 1) : U32), 0), cand, i, maxlen, chain, nice)
 
 def ch_first(r: Array<U32> & U32, prev: Array<U32>, +c3: U32, +cand: U32, +i: U32, +n: U32, +chain: U32, +nice: U32, +b0: U32) -> Ch:
   (w, f) = r
   +ff = f
-  ch_begin(le32u(w, pick(U32.is_eq(c3, 0), i, (c3 - 1 : U32))), prev, ff, c3, cand, i, n, chain, nice, b0)
+  ch_begin(Words.le32_at(w, pick(U32.is_eq(c3, 0), i, (c3 - 1 : U32))), prev, ff, c3, cand, i, n, chain, nice, b0)
 
 def ch_gate(w: Array<U32>, prev: Array<U32>, +i: U32, +n: U32, +cand: U32, +c3: U32, +chain: U32, +nice: U32, +b0: U32, go: Bool) -> Ch:
   match go:
     case False{}:
       Ch{w, prev, 0, b0, 0, 0, 0, False{}}
     case True{}:
-      ch_first(le32u(w, i), prev, c3, cand, i, n, chain, nice, b0)
+      ch_first(Words.le32_at(w, i), prev, c3, cand, i, n, chain, nice, b0)
 
 # matches longer than b0: the 3-byte candidate c3 (while b0 < 3), then the
 # walk from the 4-byte head cand; search says it is wanted at all
@@ -1340,7 +1317,7 @@ def fa_decide(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, 
     case True{}:
       lz_match(fa_ins(In{w, hd, prev}, i, n, cl, U32.is_le(cl, maxins)), ts, (i + cl : U32), n, cl, cd)
     case False{}:
-      lz_lit(byteu(w, i), hd, prev, ts, (i + 1 : U32), n)
+      lz_lit(Words.byte_at(w, i), hd, prev, ts, (i + 1 : U32), n)
 
 def fa_found(ch: Ch, hd: Array<U32>, ts: Ts, +i: U32, +n: U32, +maxins: U32) -> Lz:
   match ch:
@@ -1397,7 +1374,7 @@ def us_loop(n: Nat, st: Us, +j: U32) -> Us:
     case 0n, r:
       r
     case 1n+p, Us{w, u}:
-      us_loop(p, us_put(byteu(w, j), u), (j + 1 : U32))
+      us_loop(p, us_put(Words.byte_at(w, j), u), (j + 1 : U32))
 
 # a sum over entries k..: of the entries, or of those above cut
 def sum_at(r: Array<U32> & U32, +cut: U32, +acc: U32, +all: Bool) -> Array<U32> & U32:
@@ -1505,7 +1482,7 @@ def lc_lit(r: Array<U32> & U32, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U3
 def lc_better(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +bl: U32, +bd: U32, +nl: U32, +nd: U32, +left: U32, better: Bool) -> Lc:
   match better:
     case True{}:
-      lc_lit(byteu(w, (i - 2 : U32)), hd, prev, ts, i, nl, nd, left)
+      lc_lit(Words.byte_at(w, (i - 2 : U32)), hd, prev, ts, i, nl, nd, left)
     case False{}:
       Lc{ins_loop(U32.to_nat((bl - 2 : U32)), In{w, hd, prev}, i, n), ts, (i + bl - 2 : U32), bl, bd, left, True{}}
 
@@ -1560,7 +1537,7 @@ def ld_emit(st: Lc, +n: U32, +ml: U32, +rc: U32, +bg: U32) -> Lz:
 def ld_pick(w: Array<U32>, hd: Array<U32>, prev: Array<U32>, ts: Ts, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32, +bl: U32, +bd: U32, lit: Bool) -> Lz:
   match lit:
     case True{}:
-      ld_lit(byteu(w, i), hd, prev, ts, (i + 1 : U32), n, ml, rc, bg)
+      ld_lit(Words.byte_at(w, i), hd, prev, ts, (i + 1 : U32), n, ml, rc, bg)
     case False{}:
       ld_emit(lc_loop(1025n, Lc{In{w, hd, prev}, ts, (i + 1 : U32), bl, bd, 1024, False{}}, n, ch, nice), n, ml, rc, bg)
 
