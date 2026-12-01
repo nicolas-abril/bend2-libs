@@ -754,3 +754,58 @@ def ge32(+x: U32, +f: Bool, +ef: {U32.is_ge(x, 32) == f : Bool}) -> {Nat.is_lt(U
       Sk.not.get(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), U32.is_ge(x, 32), True{}, Equal.sym(Bool, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Sk.uge(x, 32)), ef))
     case False{}:
       Sk.not.f(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, False{}, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Equal.sym(Bool, U32.is_ge(x, 32), False{}, ef), Sk.uge(x, 32)))
+
+def le.add2(+c: Nat, +j: Nat, +kk: Nat, +h: {Nat.is_lt(j, kk) == False{} : Bool}) -> {Nat.is_lt(Nat.add(c, j), Nat.add(c, kk)) == False{} : Bool}:
+  match c:
+    case 0n:
+      h
+    case 1n+(+i):
+      le.add2(i, j, kk, h)
+
+def lt.add.r(+c: Nat, +d: Nat, +k: Nat, +h: {Nat.is_lt(c, d) == True{} : Bool}) -> {Nat.is_lt(Nat.add(c, k), Nat.add(d, k)) == True{} : Bool}:
+  match c d:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(0n, k), Nat.add(0n, k)) == True{} : Bool}, h)
+    case 0n 1n+(+e):
+      Sk.lt.addk(e, k)
+    case 1n+i 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(1n+i, k), Nat.add(0n, k)) == True{} : Bool}, h)
+    case 1n+(+i) 1n+(+e):
+      lt.add.r(i, e, k, h)
+
+# c < 32, kk <= 32: c + kk < 64
+def lt64(+c: Nat, +kk: Nat, +h1: {Nat.is_lt(c, 32n) == True{} : Bool}, +h2: {Nat.is_lt(32n, kk) == False{} : Bool}) -> {Nat.is_lt(Nat.add(c, kk), 64n) == True{} : Bool}:
+  Sk.le.lt(Nat.add(c, kk), Nat.add(c, 32n), 64n, le.add2(c, 32n, kk, h2), lt.add.r(c, 32n, 32n, h1))
+
+def PUT.vw.go(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hk32: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}, f: Bool, +ef: {U32.is_ge((cnt + k : U32), 32) == f : Bool}) -> {aw.view(aput(d0, AW{h, C, p, buf, cnt}, v, k, f)) == S.app(view(h, buf, cnt), S.bitsn(U32.to_nat(k), v)) : List<&2, Bool>}:
+  match f:
+    case False{}:
+      +c = U32.to_nat(cnt)
+      +kk = U32.to_nat(k)
+      +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+      +hs = add.small(cnt, k, lt64(c, kk, hc32, hk32))
+      +hl = Equal.trans(Bool, Nat.is_lt(Nat.add(c, kk), 32n), Nat.is_lt(U32.to_nat((cnt + k : U32)), 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(c, kk), U32.to_nat((cnt + k : U32)), Equal.sym(Nat, U32.to_nat((cnt + k : U32)), Nat.add(c, kk), hs)), ge32((cnt + k : U32), False{}, ef))
+      +fr = Nat.sub(32n, Nat.add(c, kk))
+      +h32 = Equal.trans(Nat, Nat.add(c, Nat.add(kk, fr)), Nat.add(Nat.add(c, kk), fr), 32n, Equal.sym(Nat, Nat.add(Nat.add(c, kk), fr), Nat.add(c, Nat.add(kk, fr)), Arr.C4.Nat.add_assoc(c, kk, fr)), add.sub(Nat.add(c, kk), 32n, Sk.le.nlt(Nat.add(c, kk), 32n, Arr.V.Lt.succ(Nat.add(c, kk), 32n, hl))))
+      +es = Equal.trans(Nat, Nat.sub(32n, c), Nat.sub(Nat.add(c, Nat.add(kk, fr)), c), Nat.add(kk, fr), Equal.cong(Nat, Nat, z => Nat.sub(z, c), 32n, Nat.add(c, Nat.add(kk, fr)), Equal.sym(Nat, Nat.add(c, Nat.add(kk, fr)), 32n, h32)), sub.add(c, Nat.add(kk, fr)))
+      +hz = Equal.trans(List<&2, Bool>, U.drop(c, U.ub(buf)), S.zeros(Nat.sub(32n, c)), S.zeros(Nat.add(kk, fr)), wi.zeros(cnt, buf, hc32, wi.z(d0, h, C, p, buf, cnt, dm, hw)), Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), Nat.sub(32n, c), Nat.add(kk, fr), es))
+      put.small.view(h, buf, cnt, v, k, fr, h32, hz, hs)
+    case True{}:
+      +c = U32.to_nat(cnt)
+      +kk = U32.to_nat(k)
+      +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+      +hs = add.small(cnt, k, lt64(c, kk, hc32, hk32))
+      +hl = Equal.trans(Bool, Nat.is_lt(Nat.add(c, kk), 32n), Nat.is_lt(U32.to_nat((cnt + k : U32)), 32n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(c, kk), U32.to_nat((cnt + k : U32)), Equal.sym(Nat, U32.to_nat((cnt + k : U32)), Nat.add(c, kk), hs)), ge32((cnt + k : U32), True{}, ef))
+      +e = Nat.sub(32n, c)
+      +he = add.sub(c, 32n, Sk.le.nlt(c, 32n, Arr.V.Lt.succ(c, 32n, hc32)))
+      +g = Nat.sub(Nat.add(c, kk), 32n)
+      +hsg = add.sub(32n, Nat.add(c, kk), hl)
+      +hk = add.cancel(c, kk, Nat.add(e, g), Equal.trans(Nat, Nat.add(c, kk), Nat.add(32n, g), Nat.add(c, Nat.add(e, g)), Equal.sym(Nat, Nat.add(32n, g), Nat.add(c, kk), hsg), Equal.trans(Nat, Nat.add(32n, g), Nat.add(Nat.add(c, e), g), Nat.add(c, Nat.add(e, g)), Equal.cong(Nat, Nat, z => Nat.add(z, g), 32n, Nat.add(c, e), Equal.sym(Nat, Nat.add(c, e), 32n, he)), Arr.C4.Nat.add_assoc(c, e, g))))
+      +hec = Equal.trans(Nat, Nat.add(e, c), Nat.add(c, e), 32n, Arr.C4.Nat.add_comm(e, c), he)
+      +hg = lt.cancel(e, c, g, Equal.trans(Bool, Nat.is_lt(Nat.add(e, c), Nat.add(e, g)), Nat.is_lt(32n, kk), False{}, Equal.trans(Bool, Nat.is_lt(Nat.add(e, c), Nat.add(e, g)), Nat.is_lt(32n, Nat.add(e, g)), Nat.is_lt(32n, kk), Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(e, g)), Nat.add(e, c), 32n, hec), Equal.cong(Nat, Bool, z => Nat.is_lt(32n, z), Nat.add(e, g), kk, Equal.sym(Nat, kk, Nat.add(e, g), hk))), hk32))
+      +hz = wi.zeros(cnt, buf, hc32, wi.z(d0, h, C, p, buf, cnt, dm, hw))
+      put.big.view(Sk.rmH(d0, h, C, (p + 4 : U32)), h, hb.rm(d0, h, C, (p + 4 : U32)), buf, cnt, v, k, e, g, he, hk, hg, hz, sub32(cnt, e, he), subk(cnt, k, e, g, he, hk, hs))
+
+# bw_put adds k bits of v to the writer's bits
+def PUT.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hk32: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}) -> {aw.view(aput(d0, AW{h, C, p, buf, cnt}, v, k, full(AW{h, C, p, buf, cnt}, k))) == S.app(view(h, buf, cnt), S.bitsn(U32.to_nat(k), v)) : List<&2, Bool>}:
+  PUT.vw.go(d0, h, C, p, buf, cnt, v, k, dm, hw, hk32, U32.is_ge((cnt + k : U32), 32), {==})
