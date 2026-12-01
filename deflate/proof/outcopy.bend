@@ -194,3 +194,75 @@ def andm3(+len: U32) -> {U32.to_nat(U32.and(len, 4294967292)) == Ob.dd(U32.to_na
   Equal.trans(Nat, U32.to_nat(U32.and(len, 4294967292)), S.val(S.bitsn(32n, U32.and(len, 4294967292))), Ob.dd(U32.to_nat(x)), Equal.sym(Nat, S.val(S.bitsn(32n, U32.and(len, 4294967292))), U32.to_nat(U32.and(len, 4294967292)), RB.val.u32(U32.and(len, 4294967292))),
     Equal.trans(Nat, S.val(S.bitsn(32n, U32.and(len, 4294967292))), S.val(S.app(S.zeros(2n), Y)), Ob.dd(U32.to_nat(x)), Equal.cong(List<&2, Bool>, Nat, l => S.val(l), S.bitsn(32n, U32.and(len, 4294967292)), S.app(S.zeros(2n), Y), eb),
       Equal.cong(Nat, Nat, z => Ob.dd(z), S.val(Y), U32.to_nat(x), vy)))
+
+def cpy.add(a: Nat, +b: Nat, +os: List<&2, U32>, +Dd: Nat) -> {Ob.cpy(Nat.add(a, b), os, Dd) == Ob.cpy(b, Ob.cpy(a, os, Dd), Dd) : List<&2, U32>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      cpy.add(p, b, Con{Pk.Sp(os, Nat.sub(Pk.lenn(os), Dd)), os}, Dd)
+
+def cpyw.eq(nw: Nat, +os: List<&2, U32>, +Dd: Nat) -> {cpyw(nw, os, Dd) == Ob.cpy(Ob.dd(nw), os, Dd) : List<&2, U32>}:
+  match nw:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(List<&2, U32>, cpyw(p, Ob.cpy(4n, os, Dd), Dd), Ob.cpy(Ob.dd(p), Ob.cpy(4n, os, Dd), Dd), Ob.cpy(Ob.dd(1n+p), os, Dd), cpyw.eq(p, Ob.cpy(4n, os, Dd), Dd),
+        Equal.sym(List<&2, U32>, Ob.cpy(Nat.add(4n, Ob.dd(p)), os, Dd), Ob.cpy(Ob.dd(p), Ob.cpy(4n, os, Dd), Dd), cpy.add(4n, Ob.dd(p), os, Dd)))
+
+def c4.nat(+r: Nat, +h: {Nat.is_lt(r, 4n) == True{} : Bool}) -> {U32.to_nat(Pk.c4(r)) == r : Nat}:
+  match r:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+x):
+      Rd.nolt0({U32.to_nat(Pk.c4(4n+x)) == 4n+x : Nat}, x, h)
+
+def ge.add(a: Nat, +n: Nat, +Dd: Nat, +h: {Nat.is_lt(n, Dd) == False{} : Bool}) -> {Nat.is_lt(Nat.add(a, n), Dd) == False{} : Bool}:
+  match a:
+    case 0n:
+      h
+    case 1n+(+p):
+      Ob.le.succ(Nat.add(p, n), Dd, ge.add(p, n, Dd, h))
+
+def add.swap(+a: Nat, +k: Nat, +n: Nat) -> {Nat.add(Nat.add(a, k), n) == Nat.add(k, Nat.add(a, n)) : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(a, k), n), Nat.add(Nat.add(k, a), n), Nat.add(k, Nat.add(a, n)), Equal.cong(Nat, Nat, z => Nat.add(z, n), Nat.add(a, k), Nat.add(k, a), Arr.C4.Nat.add_comm(a, k)), Arr.C4.Nat.add_assoc(k, a, n))
+
+# copy_wide: the words, then the bytes left
+def cwide.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +len: U32, +dist: U32, +Dd: Nat, +L: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +hL: {U32.to_nat(len) == L : Nat}, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(L, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.cp_out(D.copy_wide(len, Arr.AR.toArr(Pk.packr(d, os)), pos, dist)) == Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd))) : Array<U32>}:
+  +n = Pk.lenn(os)
+  +nw = U32.to_nat(U32.shrn(len, 2n))
+  +k = U32.to_nat(U32.and(len, 3))
+  +hnw = Equal.trans(Nat, nw, Pk.q4(U32.to_nat(len)), Pk.q4(L), Pk.idx.q(len), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat(len), L, hL))
+  +hk = Equal.trans(Nat, k, U32.to_nat(Pk.c4(Pk.r4(U32.to_nat(len)))), Pk.r4(L), Equal.cong(U32, Nat, x => U32.to_nat(x), U32.and(len, 3), Pk.c4(Pk.r4(U32.to_nat(len))), Pk.idx.r(len)),
+    Equal.trans(Nat, U32.to_nat(Pk.c4(Pk.r4(U32.to_nat(len)))), Pk.r4(U32.to_nat(len)), Pk.r4(L), c4.nat(Pk.r4(U32.to_nat(len)), Pk.r4.lt(U32.to_nat(len))), Equal.cong(Nat, Nat, z => Pk.r4(z), U32.to_nat(len), L, hL)))
+  +E = Equal.trans(Nat, Nat.add(Ob.dd(nw), k), Nat.add(Ob.dd(Pk.q4(L)), Pk.r4(L)), L,
+    Equal.trans(Nat, Nat.add(Ob.dd(nw), k), Nat.add(Ob.dd(Pk.q4(L)), k), Nat.add(Ob.dd(Pk.q4(L)), Pk.r4(L)), Equal.cong(Nat, Nat, z => Nat.add(Ob.dd(z), k), nw, Pk.q4(L), hnw), Equal.cong(Nat, Nat, z => Nat.add(Ob.dd(Pk.q4(L)), z), k, Pk.r4(L), hk)),
+    Equal.trans(Nat, Nat.add(Ob.dd(Pk.q4(L)), Pk.r4(L)), Nat.add(Pk.r4(L), Ob.dd(Pk.q4(L))), L, Arr.C4.Nat.add_comm(Ob.dd(Pk.q4(L)), Pk.r4(L)), Equal.sym(Nat, L, Nat.add(Pk.r4(L), Ob.dd(Pk.q4(L))), Ob.dec4(L))))
+  +hbk = Equal.trans(Bool, Nat.is_lt(Nat.add(k, Nat.add(Ob.dd(nw), n)), Lk.Bd(d)), Nat.is_lt(Nat.add(L, n), Lk.Bd(d)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(k, Nat.add(Ob.dd(nw), n)), Nat.add(L, n), Equal.trans(Nat, Nat.add(k, Nat.add(Ob.dd(nw), n)), Nat.add(Nat.add(Ob.dd(nw), k), n), Nat.add(L, n), Equal.sym(Nat, Nat.add(Nat.add(Ob.dd(nw), k), n), Nat.add(k, Nat.add(Ob.dd(nw), n)), add.swap(Ob.dd(nw), k, n)), Equal.cong(Nat, Nat, z => Nat.add(z, n), Nat.add(Ob.dd(nw), k), L, E))), hb)
+  +hbw = Rd.lt.addr(k, Nat.add(Ob.dd(nw), n), Lk.Bd(d), hbk)
+  +os1 = cpyw(nw, os, Dd)
+  +ln1 = Equal.trans(Nat, Pk.lenn(os1), Pk.lenn(Ob.cpy(Ob.dd(nw), os, Dd)), Nat.add(Ob.dd(nw), n), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), os1, Ob.cpy(Ob.dd(nw), os, Dd), cpyw.eq(nw, os, Dd)), lenn.cpy(Ob.dd(nw), os, Dd))
+  +pw = (pos + U32.and(len, 4294967292) : U32)
+  +e1 = Equal.trans(Nat, Nat.add(U32.to_nat(pos), U32.to_nat(U32.and(len, 4294967292))), Nat.add(n, Ob.dd(nw)), Nat.add(Ob.dd(nw), n),
+    Equal.trans(Nat, Nat.add(U32.to_nat(pos), U32.to_nat(U32.and(len, 4294967292))), Nat.add(n, U32.to_nat(U32.and(len, 4294967292))), Nat.add(n, Ob.dd(nw)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(U32.and(len, 4294967292))), U32.to_nat(pos), n, hP), Equal.cong(Nat, Nat, z => Nat.add(n, z), U32.to_nat(U32.and(len, 4294967292)), Ob.dd(nw), andm3(len))),
+    Arr.C4.Nat.add_comm(n, Ob.dd(nw)))
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(pos), U32.to_nat(U32.and(len, 4294967292))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(Ob.dd(nw), n), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(pos), U32.to_nat(U32.and(len, 4294967292))), Nat.add(Ob.dd(nw), n), e1), Arr.BP.lt.trans(Nat.add(Ob.dd(nw), n), Lk.Bd(d), Arr.C4.Nat.up(32n, 1n), hbw, Lk.Bd.lt(d, h2)))
+  +hP1 = Equal.trans(Nat, U32.to_nat(pw), Nat.add(Ob.dd(nw), n), Pk.lenn(os1), Equal.trans(Nat, U32.to_nat(pw), Nat.add(U32.to_nat(pos), U32.to_nat(U32.and(len, 4294967292))), Nat.add(Ob.dd(nw), n), Arr.BP.U.add(pos, U32.and(len, 4294967292), hs), e1), Equal.sym(Nat, Pk.lenn(os1), Nat.add(Ob.dd(nw), n), ln1))
+  +hDl1 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(os1), Dd), Nat.is_lt(Nat.add(Ob.dd(nw), n), Dd), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Dd), Pk.lenn(os1), Nat.add(Ob.dd(nw), n), ln1), ge.add(Ob.dd(nw), n, Dd, hDl))
+  +hb1 = Equal.trans(Bool, Nat.is_lt(Nat.add(k, Pk.lenn(os1)), Lk.Bd(d)), Nat.is_lt(Nat.add(k, Nat.add(Ob.dd(nw), n)), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(k, z), Lk.Bd(d)), Pk.lenn(os1), Nat.add(Ob.dd(nw), n), ln1), hbk)
+  +ew = Equal.cong(D.Cp, D.Cp, c => D.copy_loop(k, c, pw, dist), D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, os1))}, cw.ok(nw, d, hd, h2, os, pos, dist, Dd, hP, hD, h4, hDl, hbw))
+  +el = Ob.cl.ok(k, d, hd, h2, os1, pw, dist, Dd, hP1, hD, hDl1, hb1)
+  +er = Equal.trans(List<&2, U32>, Ob.cpy(k, os1, Dd), Ob.cpy(k, Ob.cpy(Ob.dd(nw), os, Dd), Dd), Ob.cpy(L, os, Dd), Equal.cong(List<&2, U32>, List<&2, U32>, l => Ob.cpy(k, l, Dd), os1, Ob.cpy(Ob.dd(nw), os, Dd), cpyw.eq(nw, os, Dd)),
+    Equal.trans(List<&2, U32>, Ob.cpy(k, Ob.cpy(Ob.dd(nw), os, Dd), Dd), Ob.cpy(Nat.add(Ob.dd(nw), k), os, Dd), Ob.cpy(L, os, Dd), Equal.sym(List<&2, U32>, Ob.cpy(Nat.add(Ob.dd(nw), k), os, Dd), Ob.cpy(k, Ob.cpy(Ob.dd(nw), os, Dd), Dd), cpy.add(Ob.dd(nw), k, os, Dd)),
+      Equal.cong(Nat, List<&2, U32>, z => Ob.cpy(z, os, Dd), Nat.add(Ob.dd(nw), k), L, E)))
+  Equal.cong(D.Cp, Array<U32>, c => D.cp_out(c), D.copy_loop(k, D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), pw, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))},
+    Equal.trans(D.Cp, D.copy_loop(k, D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist), pw, dist), D.copy_loop(k, D.Cp{Arr.AR.toArr(Pk.packr(d, os1))}, pw, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))}, ew,
+      Equal.trans(D.Cp, D.copy_loop(k, D.Cp{Arr.AR.toArr(Pk.packr(d, os1))}, pw, dist), D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(k, os1, Dd)))}, D.Cp{Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd)))}, el,
+        Equal.cong(List<&2, U32>, D.Cp, l => D.Cp{Arr.AR.toArr(Pk.packr(d, l))}, Ob.cpy(k, os1, Dd), Ob.cpy(L, os, Dd), er))))
