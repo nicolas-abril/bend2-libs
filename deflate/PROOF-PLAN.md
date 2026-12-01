@@ -860,3 +860,43 @@ proof/stored.bend:
   W}`) and rewrite with eW at the leaves; a `+T = toArr(..)` let crashes
   (arrays are not Data); `0 + x` under a bound needs `Ch.z.add` (generic
   bound), not a conversion next to up(32n, 1n).
+- 2026-12-02: Level 0, part 3 (proof/l0loop.bend): the top for level 0.
+  `pack.eq` (pack(xs) is the model Sink), `lv0` (by {==}: deflate_bytes at
+  level 0 is one OLeaf, `sink_onto(bw_fin(stored_bw(stored_out(..))), [])`),
+  then Wr.INIT, OUT.ok, aw.eta and Wr.FIN; the view is OUT.view from the
+  empty writer. `TOP.g` takes W, the writer depth bound dm and the slack
+  generically; `SLK`/`TOP.hs` derive the slack (36 + N + 20 Q + 4 < Bd(24),
+  from N <= 2^24 by Lk.SM, 20 Q <= Q W <= N) and `TOP` instantiates
+  everything for `R.small(xs) == True` (W = to_nat(65535), dm = 1n+23n).
+  Exported statements:
+
+    def pack.eq(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}) -> {R.pack(xs) == Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)} : Words.Sink}:
+    def lv0(+xs: List<&2, U32>) -> {S.bbits(R.sinks_bytes(D.parts_list(R.deflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)}, 0), []))) == S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out(Arr.AR.toArr(Pk.packr(R.pack_depth(xs), Lk.rev_onto(xs, []))), D.Bw{Words.sink_new(), 0, 0, False{}}, 0, Lk.posn(xs, 0), True{}))), [])) : List<&2, Bool>}:
+    def TOP.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}, +dm: Nat, +hdm16: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(Lk.posn(xs, 0)), Nat.add(Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 20n), 4n))), Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0}))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(R.deflate_bytes(0, xs)) == S.app(St.enc(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), 0n), S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))})))))) : List<&2, Bool>}:
+    def TOP.sem(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []) : List<&2, U32>}:
+    def SLK(+P: Nat, +hP: {Nat.is_lt(20n, P) == True{} : Bool}, +N: Nat, +hN: {Nat.is_lt(N, 1n+P) == True{} : Bool}, +M: Nat, +hM: {Nat.is_lt(N, M) == False{} : Bool}, +M20: Nat, +h20: {Nat.is_lt(M, M20) == False{} : Bool}, +H: Nat, +eH: {H == 0n : Nat}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.double(Nat.double(P))) == True{} : Bool}:
+    def TOP.hs(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW20: {Nat.is_lt(W, 20n) == False{} : Bool}, +e: Nat, +hP: {Nat.is_lt(20n, Arr.AR.P2(1n+e)) == True{} : Bool}, +xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}, +hL: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), 1n+Arr.AR.P2(1n+e)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(Lk.posn(xs, 0)), Nat.add(Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 20n), 4n))), Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0}))), Lk.Bd(1n+e)) == True{} : Bool}:
+    def TOP(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {S.bbits(R.deflate_bytes(0, xs)) == S.app(St.enc(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), 0n), S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))})))))) : List<&2, Bool>}:
+    def TOP.bytes(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []) : List<&2, U32>}:
+
+  So: for small(xs), deflate_bytes(0, xs)'s bits are `enc(fs, 0)` then
+  zeros, fs = `fsl(1 + Q, 0, N32, N32 / 65535 + 1, True, rev_onto(xs, []))`
+  (N32 = posn(xs, 0), Q = N / 65535): blocks k = 0 .. Q of
+  `BS{sl(len_k, rs, 65535 k)}`, len_k = min(65535, N - 65535 k), BFINAL
+  `True && is_eq(k + 1, Q + 1)`; and `sem(fs, []) == onto(sl(N, rs, 0), [])`.
+  Remaining for Level 0: (1) `onto(sl(N, rs, 0n), [])` as the input
+  (bytes(xs) reversed: Pk.Sp(rev_onto(xs, []), J) is byte(x_J); link.bend's
+  SL/RM have the pieces); (2) the stream's well-formedness facts for the
+  decoder half (each len_k <= 65535 is in STEP's hL16 route; BFINAL only on
+  the last block needs is_eq(k + 1, count) == (p == 0)); (3) PAD is
+  padb(0) = 0 (cnt is 0 after the loop: OUT.cnt) if a caller wants no
+  zeros.
+  Hazards (new): an unresolved name (here `pd.lt2` for `Lk.pd.lt2`) shows
+  as a JS stack overflow, not as an unknown name; one long Equal.trans
+  chain of seven steps over big terms failed with an empty error while
+  each step checked: split it into lemmas (TOP.a, TOP.b); a hypothesis
+  stated as `Sk.hn([])` where the callee wants `Sk.hn(Wr.aw.h(AW{[], ..}))`
+  overflows (state it in the callee's exact form); `{==}` on
+  `Nat.is_lt(20n, P2(24n))`, `Nat.is_lt(1n+23n, 16n)` and
+  `Nat.is_lt(to_nat(65535), 20n)` is fine. Importing chunks2.bend (for
+  add.le/le.trans) raises l0loop's check to ~48 s.
