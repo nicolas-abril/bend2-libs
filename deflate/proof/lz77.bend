@@ -565,3 +565,81 @@ def ueq0(+x: U32, h: {U32.is_eq(x, 0) == True{} : Bool}) -> {x == 0 : U32}:
     case U32{+w}:
       +e = Pk.eq.true(U32.to_nat(U32{w}), 0n, Equal.trans(Bool, Nat.is_eq(U32.to_nat(U32{w}), U32.to_nat(0)), U32.is_eq(U32{w}, 0), True{}, u.eq(U32{w}, 0), h))
       Equal.cong(Word(32n), U32, v => U32{v}, w, Word.zero(32n), tn0(32n, w, e))
+
+# The compare step
+# ----------------
+
+def X0(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> Word(8n):
+  Word.xor(8n, Lb.Bt(d, t, a), Lb.Bt(d, t, b))
+
+# the count of equal bytes one compare step adds
+def Kab(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> Nat:
+  Kz(X0(d, t, a, b), X0(d, t, 1n+a, 1n+b), X0(d, t, 2n+a, 2n+b), X0(d, t, 3n+a, 3n+b))
+
+def kstep(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {U32.to_nat(U32.shrn(U32.from_nat(U32.ctz(U32.xor(V4(d, t, a), V4(d, t, b)))), 3n)) == Kab(d, t, a, b) : Nat}:
+  +x0 = X0(d, t, a, b)
+  +x1 = X0(d, t, 1n+a, 1n+b)
+  +x2 = X0(d, t, 2n+a, 2n+b)
+  +x3 = X0(d, t, 3n+a, 3n+b)
+  +W = By.cat(8n, 24n, x0, By.cat(8n, 16n, x1, By.cat(8n, 8n, x2, x3)))
+  +ex = Lw.xor4(Lb.Bt(d, t, a), Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, b), Lb.Bt(d, t, 1n+b), Lb.Bt(d, t, 2n+b), Lb.Bt(d, t, 3n+b))
+  +ec = Equal.trans(Nat, U32.ctz(U32.xor(V4(d, t, a), V4(d, t, b))), U32.ctz(U32{W}), Cz.tz(32n, W), Equal.cong(U32, Nat, v => U32.ctz(v), U32.xor(V4(d, t, a), V4(d, t, b)), U32{W}, ex), Cz.ctz.ok(W))
+  +ef = Equal.trans(Nat, U32.to_nat(U32.shrn(U32.from_nat(U32.ctz(U32.xor(V4(d, t, a), V4(d, t, b)))), 3n)), U32.to_nat(U32.shrn(U32.from_nat(Cz.tz(32n, W)), 3n)), q8(Cz.tz(32n, W)),
+    Equal.cong(Nat, Nat, z => U32.to_nat(U32.shrn(U32.from_nat(z), 3n)), U32.ctz(U32.xor(V4(d, t, a), V4(d, t, b))), Cz.tz(32n, W), ec), fq8(Cz.tz(32n, W), Cz.tz.le(32n, W)))
+  Equal.trans(Nat, U32.to_nat(U32.shrn(U32.from_nat(U32.ctz(U32.xor(V4(d, t, a), V4(d, t, b)))), 3n)), q8(Cz.tz(32n, W)), Kab(d, t, a, b), ef, KZ(x0, x1, x2, x3))
+
+def kab.eq(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {eqrun(Kab(d, t, a, b), d, t, a, b) == True{} : Bool}:
+  E4(d, t, a, b)
+
+def Kzg.le(c0: Bool, c1: Bool, c2: Bool, c3: Bool) -> {Nat.is_lt(Bool.pick(Nat, c0, 1n+Bool.pick(Nat, c1, 1n+Bool.pick(Nat, c2, 1n+Bool.pick(Nat, c3, 1n, 0n), 0n), 0n), 0n), 5n) == True{} : Bool}:
+  match c0 c1 c2 c3:
+    case False{} c1 c2 c3:
+      {==}
+    case True{} False{} c2 c3:
+      {==}
+    case True{} True{} False{} c3:
+      {==}
+    case True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{}:
+      {==}
+
+def kab.le(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {Nat.is_lt(Kab(d, t, a, b), 5n) == True{} : Bool}:
+  Kzg.le(iszero(8n, X0(d, t, a, b)), iszero(8n, X0(d, t, 1n+a, 1n+b)), iszero(8n, X0(d, t, 2n+a, 2n+b)), iszero(8n, X0(d, t, 3n+a, 3n+b)))
+
+def andassoc(a: Bool, +b: Bool, +c: Bool) -> {Bool.and(a, Bool.and(b, c)) == Bool.and(Bool.and(a, b), c) : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# a run of L + k equal bytes is a run of L and then a run of k
+def eqapp(L: Nat, +k: Nat, +d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {eqrun(Nat.add(L, k), d, t, a, b) == Bool.and(eqrun(L, d, t, a, b), eqrun(k, d, t, Nat.add(L, a), Nat.add(L, b))) : Bool}:
+  match L:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +w = weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b))
+      +Ep = eqrun(p, d, t, 1n+a, 1n+b)
+      +ih = eqapp(p, k, d, t, 1n+a, 1n+b)
+      +sa = Arr.C4.Nat.add_succ(p, a)
+      +sb = Arr.C4.Nat.add_succ(p, b)
+      %sa : {Bool.and(w, eqrun(Nat.add(p, k), d, t, 1n+a, 1n+b)) == Bool.and(Bool.and(w, Ep), eqrun(k, d, t, _, 1n+Nat.add(p, b))) : Bool}
+      %sb : {Bool.and(w, eqrun(Nat.add(p, k), d, t, 1n+a, 1n+b)) == Bool.and(Bool.and(w, Ep), eqrun(k, d, t, Nat.add(p, 1n+a), _)) : Bool}
+      Equal.trans(Bool, Bool.and(w, eqrun(Nat.add(p, k), d, t, 1n+a, 1n+b)), Bool.and(w, Bool.and(Ep, eqrun(k, d, t, Nat.add(p, 1n+a), Nat.add(p, 1n+b)))), Bool.and(Bool.and(w, Ep), eqrun(k, d, t, Nat.add(p, 1n+a), Nat.add(p, 1n+b))),
+        Equal.cong(Bool, Bool, z => Bool.and(w, z), eqrun(Nat.add(p, k), d, t, 1n+a, 1n+b), Bool.and(Ep, eqrun(k, d, t, Nat.add(p, 1n+a), Nat.add(p, 1n+b))), ih),
+        andassoc(w, Ep, eqrun(k, d, t, Nat.add(p, 1n+a), Nat.add(p, 1n+b))))
+
+# a prefix of an equal run is one
+def eqpre(+m: Nat, +n: Nat, +d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, h: {Nat.is_lt(m, 1n+n) == True{} : Bool}, +e: {eqrun(n, d, t, a, b) == True{} : Bool}) -> {eqrun(m, d, t, a, b) == True{} : Bool}:
+  match m n:
+    case 0n n:
+      {==}
+    case 1n+(+x) 0n:
+      lt0.no({eqrun(1n+x, d, t, a, b) == True{} : Bool}, x, h)
+    case 1n+(+x) 1n+(+y):
+      +w = weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b))
+      +hw = Arr.BP.and.l(w, eqrun(y, d, t, 1n+a, 1n+b), e)
+      +hr = Arr.BP.and.r(w, eqrun(y, d, t, 1n+a, 1n+b), e)
+      Arr.BP.and.mk(w, eqrun(x, d, t, 1n+a, 1n+b), hw, eqpre(x, y, d, t, 1n+a, 1n+b, h, hr))
