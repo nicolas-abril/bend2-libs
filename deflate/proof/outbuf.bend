@@ -9,6 +9,8 @@ import ./array.bend as Arr
 import ./packed.bend as Pk
 import ./link.bend as Lk
 import ./reader.bend as Rd
+import ./bits.bend as Bits
+import ./bytes.bend as By
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
@@ -89,3 +91,58 @@ def cl.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       Equal.trans(D.Cp, D.copy_loop(p, D.copy_put(Words.byte_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), (pos + 1 : U32), dist), D.copy_loop(p, D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, (pos + 1 : U32), dist), D.Cp{Arr.AR.toArr(Pk.packr(d, cpy(p, os2, Dd)))},
         Equal.cong(D.Cp, D.Cp, c => D.copy_loop(p, c, (pos + 1 : U32), dist), D.copy_put(Words.byte_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, Equal.trans(D.Cp, D.copy_put(Words.byte_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), D.copy_put((Arr.AR.toArr(T), b), pos), D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, e1, e2)),
         ih)
+
+# Trees
+# -----
+
+def pps.k(c: Bool, +e: Nat, +l: Arr.D.BT, +r: Arr.D.BT, +k: Nat, +x: U32, +y: U32, +hc: {Nat.is_lt(k, Arr.AR.P2(e)) == c : Bool}, +il: {Arr.AR.A.put(e, Arr.AR.A.put(e, l, k, x), k, y) == Arr.AR.A.put(e, l, k, y) : Arr.D.BT}, +ir: {Arr.AR.A.put(e, Arr.AR.A.put(e, r, Nat.sub(k, Arr.AR.P2(e)), x), Nat.sub(k, Arr.AR.P2(e)), y) == Arr.AR.A.put(e, r, Nat.sub(k, Arr.AR.P2(e)), y) : Arr.D.BT}) -> {Arr.AR.A.put(1n+e, Arr.AR.A.put(1n+e, Arr.BTN{l, r}, k, x), k, y) == Arr.AR.A.put(1n+e, Arr.BTN{l, r}, k, y) : Arr.D.BT}:
+  match c:
+    case True{}:
+      +k2 = Nat.sub(k, Arr.AR.P2(e))
+      %Equal.sym(Bool, Nat.is_lt(k, Arr.AR.P2(e)), True{}, hc) : {Arr.AR.A.put(1n+e, Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, l, k, x), r}, Arr.BTN{l, Arr.AR.A.put(e, r, k2, x)}), k, y) == Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, l, k, y), r}, Arr.BTN{l, Arr.AR.A.put(e, r, k2, y)}) : Arr.D.BT}
+      %Equal.sym(Bool, Nat.is_lt(k, Arr.AR.P2(e)), True{}, hc) : {Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, Arr.AR.A.put(e, l, k, x), k, y), r}, Arr.BTN{Arr.AR.A.put(e, l, k, x), Arr.AR.A.put(e, r, k2, y)}) == Arr.BTN{Arr.AR.A.put(e, l, k, y), r} : Arr.D.BT}
+      Equal.cong(Arr.D.BT, Arr.D.BT, z => Arr.BTN{z, r}, Arr.AR.A.put(e, Arr.AR.A.put(e, l, k, x), k, y), Arr.AR.A.put(e, l, k, y), il)
+    case False{}:
+      +k2 = Nat.sub(k, Arr.AR.P2(e))
+      %Equal.sym(Bool, Nat.is_lt(k, Arr.AR.P2(e)), False{}, hc) : {Arr.AR.A.put(1n+e, Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, l, k, x), r}, Arr.BTN{l, Arr.AR.A.put(e, r, k2, x)}), k, y) == Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, l, k, y), r}, Arr.BTN{l, Arr.AR.A.put(e, r, k2, y)}) : Arr.D.BT}
+      %Equal.sym(Bool, Nat.is_lt(k, Arr.AR.P2(e)), False{}, hc) : {Bool.pick(Arr.D.BT, _, Arr.BTN{Arr.AR.A.put(e, l, k, y), Arr.AR.A.put(e, r, k2, x)}, Arr.BTN{l, Arr.AR.A.put(e, Arr.AR.A.put(e, r, k2, x), k2, y)}) == Arr.BTN{l, Arr.AR.A.put(e, r, k2, y)} : Arr.D.BT}
+      Equal.cong(Arr.D.BT, Arr.D.BT, z => Arr.BTN{l, z}, Arr.AR.A.put(e, Arr.AR.A.put(e, r, k2, x), k2, y), Arr.AR.A.put(e, r, k2, y), ir)
+
+# a second put at the same leaf replaces the first
+def pp.same(d: Nat, t: Arr.D.BT, +k: Nat, +x: U32, +y: U32) -> {Arr.AR.A.put(d, Arr.AR.A.put(d, t, k, x), k, y) == Arr.AR.A.put(d, t, k, y) : Arr.D.BT}:
+  match d t:
+    case 0n Arr.BTL{z}:
+      {==}
+    case 0n Arr.BTN{l, r}:
+      {==}
+    case 1n+(+e) Arr.BTL{z}:
+      {==}
+    case 1n+(+e) Arr.BTN{+l, +r}:
+      pps.k(Nat.is_lt(k, Arr.AR.P2(e)), e, l, r, k, x, y, {==}, pp.same(e, l, k, x, y), pp.same(e, r, Nat.sub(k, Arr.AR.P2(e)), x, y))
+
+# Bytes of words
+# --------------
+
+def or.cat(n: Nat, +m: Nat, +a: Word(n), +b: Word(m), +c: Word(n), +e: Word(m)) -> {Word.or(Nat.add(n, m), By.cat(n, m, a, b), By.cat(n, m, c, e)) == By.cat(n, m, Word.or(n, a, c), Word.or(m, b, e)) : Word(Nat.add(n, m))}:
+  match n a c:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{+x, +s} WCon{+y, +u}:
+      Equal.cong(Word(Nat.add(p, m)), Word(1n+Nat.add(p, m)), w => WCon{Bool.or(x, y), w}, Word.or(Nat.add(p, m), By.cat(p, m, s, b), By.cat(p, m, u, e)), By.cat(p, m, Word.or(p, s, u), Word.or(m, b, e)), or.cat(p, m, s, b, u, e))
+
+# or acts byte by byte
+def or.b4(+a0: Word(8n), +a1: Word(8n), +a2: Word(8n), +a3: Word(8n), +c0: Word(8n), +c1: Word(8n), +c2: Word(8n), +c3: Word(8n)) -> {U32.or(By.b4(a0, a1, a2, a3), By.b4(c0, c1, c2, c3)) == By.b4(Word.or(8n, a0, c0), Word.or(8n, a1, c1), Word.or(8n, a2, c2), Word.or(8n, a3, c3)) : U32}:
+  +e3 = or.cat(8n, 8n, a2, a3, c2, c3)
+  +e2 = Equal.trans(Word(24n), Word.or(24n, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3)), By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3))), By.cat(8n, 16n, Word.or(8n, a1, c1), Word.or(16n, By.cat(8n, 8n, a2, a3), By.cat(8n, 8n, c2, c3))), By.cat(8n, 16n, Word.or(8n, a1, c1), By.cat(8n, 8n, Word.or(8n, a2, c2), Word.or(8n, a3, c3))),
+    or.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3), c1, By.cat(8n, 8n, c2, c3)),
+    Equal.cong(Word(16n), Word(24n), w => By.cat(8n, 16n, Word.or(8n, a1, c1), w), Word.or(16n, By.cat(8n, 8n, a2, a3), By.cat(8n, 8n, c2, c3)), By.cat(8n, 8n, Word.or(8n, a2, c2), Word.or(8n, a3, c3)), e3))
+  +e1 = Equal.trans(Word(32n), Word.or(32n, By.cat(8n, 24n, a0, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3))), By.cat(8n, 24n, c0, By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3)))), By.cat(8n, 24n, Word.or(8n, a0, c0), Word.or(24n, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3)), By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3)))), By.cat(8n, 24n, Word.or(8n, a0, c0), By.cat(8n, 16n, Word.or(8n, a1, c1), By.cat(8n, 8n, Word.or(8n, a2, c2), Word.or(8n, a3, c3)))),
+    or.cat(8n, 24n, a0, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3)), c0, By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3))),
+    Equal.cong(Word(24n), Word(32n), w => By.cat(8n, 24n, Word.or(8n, a0, c0), w), Word.or(24n, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3)), By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3))), By.cat(8n, 16n, Word.or(8n, a1, c1), By.cat(8n, 8n, Word.or(8n, a2, c2), Word.or(8n, a3, c3))), e2))
+  Equal.cong(Word(32n), U32, w => U32{w}, Word.or(32n, By.cat(8n, 24n, a0, By.cat(8n, 16n, a1, By.cat(8n, 8n, a2, a3))), By.cat(8n, 24n, c0, By.cat(8n, 16n, c1, By.cat(8n, 8n, c2, c3)))), By.cat(8n, 24n, Word.or(8n, a0, c0), By.cat(8n, 16n, Word.or(8n, a1, c1), By.cat(8n, 8n, Word.or(8n, a2, c2), Word.or(8n, a3, c3)))), e1)
+
+def orz.r(+x: Word(8n)) -> {Word.or(8n, x, Word.zero(8n)) == x : Word(8n)}:
+  Bits.or_zero(8n, x)
+
+def orz.l(+x: Word(8n)) -> {Word.or(8n, Word.zero(8n), x) == x : Word(8n)}:
+  Equal.trans(Word(8n), Word.or(8n, Word.zero(8n), x), Word.or(8n, x, Word.zero(8n)), x, By.or_comm_w(8n, Word.zero(8n), x), Bits.or_zero(8n, x))
