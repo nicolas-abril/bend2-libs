@@ -404,4 +404,119 @@ def VSEARCH(ok: Bool, {CTXP}, {SP}, {HP(X)},
       +hc = Arr.BP.and.mk(C.keep(d, t, {X}, 0n, b0, b0, 0), True{{}}, G.or.l(U32.is_eq(b0, b0), Bool.and(U32.is_gt(b0, b0), C.valid(d, t, {X}, 0n, b0, 0)), G.ueq.refl(b0)), {{==}})
       VFOUND(C.ChR{{{B0}, 0, 0, 0, False{{}}}}, {CTXA}, {SA}, 0n, hI, hin, hkv, ht2, hp2, hth, htp, hob, hnt, hrg, hML, {{==}}, hc)
 """)
+
+TS0 = TS
+w(f"""
+# ld_rc: a recomputed minimum match length is 3..9
+def VRC(due: Bool, {CTXP}, {SP}, {HP(X)}, +hrg: {T("S.rg(ml)")})
+    -> {GL(f"Z.brc(d, 1n+E, t, th, tp, {TS}, i, n, ml, ch, nice, due)", f"Z.mrc(d, t, th, tp, {TS}, i, n, ml, rc, bg, ch, nice, due)")}:
+  match due:
+    case False{{}}:
+      VSEARCH(U32.is_lt((i + 3 : U32), n), {CTXA}, {SA}, {HA}, hrg, {{==}})
+    case True{{}}:
+      VSEARCH(U32.is_lt((i + 3 : U32), n), {CTXA}, th, tp, ks, ob, mk, i, Z.sml({TS}, ch), (rc + D.pick(U32.is_lt((n - rc : U32), (i - bg : U32)), (n - rc : U32), (i - bg : U32)) : U32), bg, {HA},
+        S.MLR(S.msum(256n, 9n, S.flt(ks), 0, 0, (S.msum(256n, 9n, S.flt(ks), 0, 0, 0, True{{}}) >> 10n : U32), False{{}}), ch), {{==}})
+
+def MSR(big: Bool, +d: Nat, +t: Arr.D.BT, +i: U32, +n: U32, +depth: U32) -> {T("S.rg(S.mscan(d, t, i, n, depth, big))")}:
+  match big:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      S.MLR(S.msum(256n, 8n, S.muse(S.mK(i, n), d, t, Pk.Zt(8n), i), 0, 0, 0, True{{}}), depth)
+
+def lt.asym(X: Nat, N: Nat, h: {T("Nat.is_lt(X, N)")}) -> {{Nat.is_lt(N, X) == False{{}} : Bool}}:
+  match X N:
+    case 0n 0n:
+      C.clash.ft({{Nat.is_lt(0n, 0n) == False{{}} : Bool}}, h)
+    case 0n 1n+m:
+      {{==}}
+    case 1n+p 0n:
+      C.clash.ft({{Nat.is_lt(0n, 1n+p) == False{{}} : Bool}}, h)
+    case 1n+p 1n+m:
+      lt.asym(p, m, h)
+
+# n - i without wrap for i < n
+def ens(+i: U32, +n: U32, +X: Nat, +N: Nat, +hI: {{U32.to_nat(i) == X : Nat}}, +hN: {{U32.to_nat(n) == N : Nat}}, +hin: {T("Nat.is_lt(X, N)")}) -> {{U32.to_nat((n - i : U32)) == Nat.sub(N, X) : Nat}}:
+  +hf0 = {rw("Nat", "U32.to_nat(i)", "X", "Nat.is_lt(N, @)", "hI", "lt.asym(X, N, hin)", S="False{}")}
+  +hf = {rw("Nat", "U32.to_nat(n)", "N", "Nat.is_lt(@, U32.to_nat(i))", "hN", "hf0", S="False{}")}
+  Equal.trans(Nat, U32.to_nat((n - i : U32)), Nat.sub(U32.to_nat(n), U32.to_nat(i)), Nat.sub(N, X), Arr.BP.U.sub(n, i, hf),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(n), U32.to_nat(i)), Nat.sub(N, U32.to_nat(i)), Nat.sub(N, X), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(i)), U32.to_nat(n), N, hN), Equal.cong(Nat, Nat, z => Nat.sub(N, z), U32.to_nat(i), X, hI)))
+
+# ml_scan's reads end at n
+def MKB(c: Bool, +i: U32, +n: U32, +X: Nat, +N: Nat, +hI: {{U32.to_nat(i) == X : Nat}}, +hN: {{U32.to_nat(n) == N : Nat}}, +hin: {T("Nat.is_lt(X, N)")}, +ec: {{U32.is_lt((n - i : U32), 4096) == c : Bool}})
+    -> {T("Nat.is_lt(Nat.add(X, U32.to_nat(D.pick(c, (n - i : U32), 4096))), 1n+N)")}:
+  match c:
+    case True{{}}:
+      +es = ens(i, n, X, N, hI, hN, hin)
+      +ea = R.addsub(X, N, L.lt.succ(X, N, hin))
+      +h0 = {rw("Nat", "Nat.add(X, Nat.sub(N, X))", "N", "Nat.is_lt(@, 1n+N)", "ea", "L.lt.self(N)")}
+      {rw("Nat", "U32.to_nat((n - i : U32))", "Nat.sub(N, X)", "Nat.is_lt(Nat.add(X, @), 1n+N)", "es", "h0")}
+    case False{{}}:
+      +es = ens(i, n, X, N, hI, hN, hin)
+      +ea = R.addsub(X, N, L.lt.succ(X, N, hin))
+      +h1 = {rw("Nat", "Nat.sub(N, X)", "U32.to_nat((n - i : U32))", "Nat.is_lt(U32.to_nat(4096), 1n+@)", "Equal.sym(Nat, U32.to_nat((n - i : U32)), Nat.sub(N, X), es)", "ult.f((n - i : U32), 4096, ec)")}
+      +h2 = R.addl.le(X, U32.to_nat(4096), Nat.sub(N, X), h1)
+      {rw("Nat", "N", "Nat.add(X, Nat.sub(N, X))", "Nat.is_lt(Nat.add(X, U32.to_nat(4096)), 1n+@)", "Equal.sym(Nat, Nat.add(X, Nat.sub(N, X)), N, ea)", "h2")}
+
+def BSC(big: Bool, +d: Nat, +i: U32, +n: U32, +X: Nat, +N: Nat, +Db: Nat, +hI: {{U32.to_nat(i) == X : Nat}}, +hN: {{U32.to_nat(n) == N : Nat}}, +hin: {T("Nat.is_lt(X, N)")},
+    +hDb: {T("Nat.is_lt(Db, 32n)")}, +hNb: {T("Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db))")}, +hZ: {T("Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d))")})
+    -> {T("S.bscan(d, i, n, big)")}:
+  match big:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      S.UB(S.mK(i, n), d, i, X, N, Db, hI, MKB(U32.is_lt((n - i : U32), 4096), i, n, X, N, hI, hN, hin, {{==}}), hDb,
+        L.le.lt(N, Nat.add(N, 3n), Arr.AR.P2(Db), L.le.add(N, 3n), hNb),
+        L.le.lt(1n+Pk.q4(N), 1n+Pk.q4(4n+N), Arr.AR.P2(d), L.q4.mono(N, 4n+N, R.le4(N)), hZ))
+
+# ld_fresh: at a block's start the minimum match length is scanned
+def VFRESH(fresh: Bool, {CTXP}, {SP}, {HP(X)}, +hml: {T("mlok(ml)")}, +ef: {{U32.is_eq(ml, 0) == fresh : Bool}})
+    -> {GL(f"Z.bfresh(d, 1n+E, t, th, tp, {TS}, i, n, ml, rc, ch, nice, fresh)", f"Z.mfresh(d, t, th, tp, {TS}, i, n, ml, rc, bg, ch, nice, fresh)")}:
+  match fresh:
+    case True{{}}:
+      +BIG = U32.is_ge((n - i : U32), 512)
+      +MS = S.mscan(d, t, i, n, ch, U32.is_ge((n - i : U32), 512))
+      +rc0 = (i + D.pick(U32.is_lt((n - i : U32), 10000), (n - i : U32), 10000) : U32)
+      V.asc(S.bscan(d, i, n, BIG), Z.brc(d, 1n+E, t, th, tp, {TS}, i, n, MS, ch, nice, False{{}}), zpost(d, t, B, N, K, {X}, Z.mrc(d, t, th, tp, {TS}, i, n, MS, rc0, i, ch, nice, False{{}})),
+        BSC(BIG, d, i, n, {X}, N, Db, hI, hN, hin, hDb, hNb, hZ),
+        VRC(False{{}}, {CTXA}, th, tp, ks, ob, mk, i, MS, rc0, i, {HA}, MSR(BIG, d, t, i, n, ch)))
+    case False{{}}:
+      +hrg = {rw("Bool", "False{}", "U32.is_eq(ml, 0)", "Bool.or(@, S.rg(ml))", "Equal.sym(Bool, U32.is_eq(ml, 0), False{}, ef)", "hml")}
+      VRC(U32.is_ge(i, rc), {CTXA}, {SA}, {HA}, hrg)
+
+def zstop(z: Z.MZ) -> Bool:
+  match z:
+    case Z.MZ{{tb, s, i, ml, rc, bg, done, stop}}:
+      stop
+""")
+zc = zconds("i", "T.MT{th, tp}", "ks", "ob", "ml", "stop")
+G = "Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), K))"
+MZ0 = "Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, stop}"
+BF = f"Z.bfresh(d, 1n+E, t, th, tp, {TS}, i, n, ml, rc, ch, nice, U32.is_eq(ml, 0))"
+MF = f"Z.mfresh(d, t, th, tp, {TS}, i, n, ml, rc, bg, ch, nice, U32.is_eq(ml, 0))"
+w(f"""
+# ld_step on the model from a state that does not stop: its reads are in
+# bounds, and after it the invariant holds at a position past i
+def ZST(z: Z.MZ, {CTXP}, +hz: {T("zinv(d, t, B, N, K, z)")}, +hs: {{zstop(z) == False{{}} : Bool}})
+    -> {T("Bool.and(Z.bld(d, 1n+E, t, n, ch, nice, z), zpost(d, t, B, N, K, U32.to_nat(zi(z)), Z.lzst(d, t, n, ch, nice, z)))")}:
+  match z:
+    case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, +stop}}:
+      match tb:
+        case T.MT{{+th, +tp}}:
+          match s:
+            case S.TS{{+ks, +ob, +mk}}:
+{ext(zc, "hz", "              ", "c")}
+              +hI = Pk.eq.true(U32.to_nat(i), {X}, c1)
+              +eI = Equal.sym(Nat, U32.to_nat(i), {X}, hI)
+              +ht = {rw("Nat", X, "U32.to_nat(i)", "C.tle(@, th)", "eI", "Arr.BP.and.l(C.tle(U32.to_nat(i), th), C.tle(U32.to_nat(i), tp), c3)")}
+              +hp = {rw("Nat", X, "U32.to_nat(i)", "C.tle(@, tp)", "eI", "Arr.BP.and.r(C.tle(U32.to_nat(i), th), C.tle(U32.to_nat(i), tp), c3)")}
+              +hth = Arr.BP.and.l(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), c4)
+              +htp = Arr.BP.and.r(Arr.AR.perf(17n, th), Arr.AR.perf(15n, tp), c4)
+              +go = Equal.trans(Bool, Bool.or(False{{}}, {G}), Bool.or(stop, {G}), True{{}}, Equal.cong(Bool, Bool, z => Bool.or(z, {G}), False{{}}, stop, Equal.sym(Bool, stop, False{{}}, hs)), c8)
+              +hin0 = Arr.BP.and.l(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), K), go)
+              +hnt = Arr.BP.and.r(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), K), go)
+              +hin = {rw("Nat", X, "U32.to_nat(i)", "Nat.is_lt(@, N)", "eI", "hin0")}
+              +vf = VFRESH(U32.is_eq(ml, 0), {CTXA}, {SA}, hI, hin, c2, ht, hp, hth, htp, c5, hnt, c7, {{==}})
+              {rw("Nat", "U32.to_nat(i)", X, f"Bool.and({BF}, zpost(d, t, B, N, K, @, {MF}))", "hI", "vf")}
+""")
 print("".join(o))
