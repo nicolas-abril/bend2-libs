@@ -920,4 +920,163 @@ def gen_tc():
 
 
 gen_tc()
+
+# ================================================================ the codes loop
+CR4 = lambda r: "rk(rs, %s, %s, rk(rs, 15n, S.nth(l2, %s), rk(rs, %s, %s, rk(rs, 15n, S.nth(l1, %s), %s))))" % (k2, k2, s2, k1, k1, s1, r)
+emit("""
+# The codes loop
+# --------------
+
+def lent(+ts: List<&2, St.Tk>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{+t, +q}:
+      1n+lent(q)
+
+# the reader after the tokens and the end of block
+def tsr(+ts: List<&2, St.Tk>, +rs: List<&2, U32>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +r: RS) -> RS:
+  match ts:
+    case Nil{}:
+      rk(rs, 15n, S.nth(l1, 256n), r)
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          tsr(q, rs, l1, l2, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          tsr(q, rs, l1, l2, %s)
+
+# the output position after them
+def tsa(+ts: List<&2, St.Tk>, +at: U32) -> U32:
+  match ts:
+    case Nil{}:
+      at
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          tsa(q, (at + 1 : U32))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          tsa(q, (at + %s : U32))
+
+# every token well formed against the history so far, and the end of
+# block has a code
+def tsw(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List<&2, U32>) -> Bool:
+  match ts:
+    case Nil{}:
+      live(l1, 256n)
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          Bool.and(tkL(l1, b), tsw(q, l1, l2, Con{b, h}))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          Bool.and(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)))
+
+# a finished loop stays finished
+def cdone(p: Nat, -X: D.Inf, -H: D.Hs) -> {D.codes(p, D.Cd{X, H, True{}}) == D.Cd{X, H, True{}} : D.Cd}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      {==}
+""" % (CR4("r"), LEN))
+
+CLP = ("fuel: Nat, +ts: List<&2, St.Tk>, " + TB2 + ", " + RDP + ", " + RSP + ", " + OUTP +
+       ", +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, "
+       "+hw: {tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +hf: {Nat.is_lt(lent(ts), fuel) == True{} : Bool}")
+TB2A = "dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2"
+
+
+def cl_concl(which, fuel, ts, r="r", os="os", at="at"):
+    fin = "tsr(%s, rs, l1, l2, %s)" % (ts, r)
+    if which == "eq":
+        return "{D.codes(%s, D.Cd{%s, %s, False{}}) == D.Cd{%s, %s, True{}} : D.Cd}" % (fuel, INF(r, os, at), HS, INF(fin, "St.tsem(%s, %s)" % (ts, os), "tsa(%s, %s)" % (ts, at)), HS)
+    if which == "i":
+        return "{rinv(%s) == True{} : Bool}" % fin
+    if which == "v":
+        return "{rview(rs, E, %s) == R : List<&2, Bool>}" % fin
+    return "{U32.to_nat(tsa(%s, %s)) == Pk.lenn(St.tsem(%s, %s)) : Nat}" % (ts, at, ts, os)
+
+
+def gen_cl(which):
+    nm = "CL." + which
+    w = []
+    w.append("def %s(%s) -> %s:" % (nm, CLP, cl_concl(which, "fuel", "ts")))
+    w.append("  match fuel ts:")
+    w.append("    case 0n ts:")
+    w.append("      Rd.nolt0(%s, lent(ts), hf)" % cl_concl(which, "0n", "ts"))
+    w.append("    case 1n+(+p) Nil{}:")
+    OUTA_ = "e, he, h2e, os, at, hat, cap, last"
+    a = "%s, %s, r, hi, %s, hw, R, hR, hv" % (TB2A, RDA, OUTA_)
+    if which == "eq":
+        r1 = "rk(rs, 15n, S.nth(l1, 256n), r)"
+        X0 = "D.codes(1n+p, D.Cd{%s, %s, False{}})" % (INF("r", "os", "at"), HS)
+        X1 = "D.codes(p, D.code_step(%s, %s))" % (INF("r", "os", "at"), HS)
+        X2 = "D.codes(p, D.Cd{%s, %s, True{}})" % (INF(r1, "os", "at"), HS)
+        X3 = "D.Cd{%s, %s, True{}}" % (INF(r1, "os", "at"), HS)
+        body = chain("D.Cd", [X0, X1, X2, X3], ["{==}", cong("D.Cd", "D.Cd", lam("D.codes(p, z)"), "D.code_step(%s, %s)" % (INF("r", "os", "at"), HS), "D.Cd{%s, %s, True{}}" % (INF(r1, "os", "at"), HS), "EB.eq(%s)" % a),
+                                             "cdone(p, %s, %s)" % (INF(r1, "os", "at"), HS)])
+    elif which == "i":
+        body = "EB.i(%s)" % a
+    elif which == "v":
+        body = "EB.v(%s)" % a
+    else:
+        body = "hat"
+    w.append("      " + body)
+    w.append("    case 1n+(+p) Con{+t, +q}:")
+    w.append("      match t:")
+    for kind in ["L", "C"]:
+        if kind == "L":
+            w.append("        case St.TL{+b}:")
+            tk = "St.TL{b}"
+            ENC = "S.hbits(l1, U32.to_nat(b))"
+            os2 = "Con{b, os}"
+            at2 = "(at + 1 : U32)"
+            r1 = "rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r)"
+            W1 = "tkL(l1, b)"
+            st = "TL"
+            extra = "b"
+        else:
+            w.append("        case St.TC{+lc, +lx, +dc, +dx}:")
+            tk = "St.TC{lc, lx, dc, dx}"
+            ENC = "St.enct(l1, l2, St.TC{lc, lx, dc, dx})"
+            os2 = "St.rep(%s, %s, os)" % (Lc, Dc)
+            at2 = "(at + %s : U32)" % LEN
+            r1 = CR4("r")
+            W1 = "tkC(l1, l2, lc, lx, dc, dx, os)"
+            st = "TC"
+            extra = "lc, lx, dc, dx"
+        Rq = "S.app(St.encts(l1, l2, q), R)"
+        W2 = "tsw(q, l1, l2, %s)" % os2
+        L = ["          +hw1 = Arr.BP.and.l(%s, %s, hw)" % (W1, W2), "          +hw2 = Arr.BP.and.r(%s, %s, hw)" % (W1, W2),
+             "          +hv1 = %s" % trans(LB, "rview(rs, E, r)", "S.app(S.app(%s, St.encts(l1, l2, q)), R)" % ENC, "S.app(%s, %s)" % (ENC, Rq), "hv", "RB.app.assoc(%s, St.encts(l1, l2, q), R)" % ENC),
+             "          +hRq = %s" % trans("Bool", lt("S.blen(%s)" % Rq, "128n"), lt(add("S.blen(St.encts(l1, l2, q))", "S.blen(R)"), "128n"), F,
+                                       cong("Nat", "Bool", lam("Nat.is_lt(z, 128n)"), "S.blen(%s)" % Rq, add("S.blen(St.encts(l1, l2, q))", "S.blen(R)"), "RB.app.len(St.encts(l1, l2, q), R)"),
+                                       "ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR)")]
+        if kind == "L":
+            L.append("          +hO1 = le.lt(1n+Pk.lenn(os), Pk.lenn(St.tsem(q, %s)), Lk.Bd(e), tsem.ge(q, %s), hO)" % (os2, os2))
+        else:
+            L.append("          +hO1 = le.lt(Pk.lenn(%s), Pk.lenn(St.tsem(q, %s)), Lk.Bd(e), tsem.ge(q, %s), hO)" % (os2, os2, os2))
+        sa = "%s, %s, r, hi, %s, %s, hw1, %s, hRq, hv1, hO1" % (TB2A, RDA, OUTA_, extra, Rq)
+        L += ["          +si = %s.i(%s)" % (st, sa), "          +sv = %s.v(%s)" % (st, sa), "          +sa = %s.a(%s)" % (st, sa)]
+        ih = "%s(p, q, %s, %s, %s, si, e, he, h2e, %s, %s, sa, cap, last, R, hR, sv, hw2, hO, hf)" % (nm, TB2A, RDA, r1, os2, at2)
+        if which == "eq":
+            X0 = "D.codes(1n+p, D.Cd{%s, %s, False{}})" % (INF("r", "os", "at"), HS)
+            X1 = "D.codes(p, D.code_step(%s, %s))" % (INF("r", "os", "at"), HS)
+            X2 = "D.codes(p, D.Cd{%s, %s, False{}})" % (INF(r1, os2, at2), HS)
+            X3 = "D.Cd{%s, %s, True{}}" % (INF("tsr(q, rs, l1, l2, %s)" % r1, "St.tsem(q, %s)" % os2, "tsa(q, %s)" % at2), HS)
+            body = chain("D.Cd", [X0, X1, X2, X3], ["{==}", cong("D.Cd", "D.Cd", lam("D.codes(p, z)"), "D.code_step(%s, %s)" % (INF("r", "os", "at"), HS), "D.Cd{%s, %s, False{}}" % (INF(r1, os2, at2), HS), "%s.eq(%s)" % (st, sa)), ih])
+        else:
+            body = ih
+        need = pruned(L, body)
+        if need:
+            w.append(need)
+        w.append("          " + body)
+    emit("\n".join(w) + "\n")
+
+
+emit("# codes over the tokens and the end of block: done, with the history tsem(ts, os)")
+gen_cl("eq")
+gen_cl("i")
+gen_cl("v")
+gen_cl("a")
 print("".join(out), end="")

@@ -835,3 +835,171 @@ def TC.a(+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +L
   +ea = Equal.trans(Nat, Nat.add(U32.to_nat(at), U32.to_nat((D.len_base(lc) + lx : U32))), Nat.add(Pk.lenn(os), U32.to_nat((D.len_base(lc) + lx : U32))), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat((D.len_base(lc) + lx : U32))), U32.to_nat(at), Pk.lenn(os), hat), Equal.trans(Nat, Nat.add(Pk.lenn(os), U32.to_nat((D.len_base(lc) + lx : U32))), Nat.add(Pk.lenn(os), St.tlen(lc, lx)), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(os), z), U32.to_nat((D.len_base(lc) + lx : U32)), St.tlen(lc, lx), eL), Equal.trans(Nat, Nat.add(Pk.lenn(os), St.tlen(lc, lx)), Nat.add(St.tlen(lc, lx), Pk.lenn(os)), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Arr.C4.Nat.add_comm(Pk.lenn(os), St.tlen(lc, lx)), Equal.sym(Nat, Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Nat.add(St.tlen(lc, lx), Pk.lenn(os)), rep.len(St.tlen(lc, lx), St.tdist(dc, dx), os)))))
   +bnd = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(at), U32.to_nat((D.len_base(lc) + lx : U32))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(at), U32.to_nat((D.len_base(lc) + lx : U32))), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), ea), Arr.BP.lt.trans(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Lk.Bd(e), Arr.C4.Nat.up(32n, 1n), hO, hBu))
   Equal.trans(Nat, U32.to_nat((at + (D.len_base(lc) + lx : U32) : U32)), Nat.add(U32.to_nat(at), U32.to_nat((D.len_base(lc) + lx : U32))), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Arr.BP.U.add(at, (D.len_base(lc) + lx : U32), bnd), ea)
+
+# The codes loop
+# --------------
+
+def lent(+ts: List<&2, St.Tk>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{+t, +q}:
+      1n+lent(q)
+
+# the reader after the tokens and the end of block
+def tsr(+ts: List<&2, St.Tk>, +rs: List<&2, U32>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +r: RS) -> RS:
+  match ts:
+    case Nil{}:
+      rk(rs, 15n, S.nth(l1, 256n), r)
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          tsr(q, rs, l1, l2, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          tsr(q, rs, l1, l2, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))))
+
+# the output position after them
+def tsa(+ts: List<&2, St.Tk>, +at: U32) -> U32:
+  match ts:
+    case Nil{}:
+      at
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          tsa(q, (at + 1 : U32))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          tsa(q, (at + (D.len_base(lc) + lx : U32) : U32))
+
+# every token well formed against the history so far, and the end of
+# block has a code
+def tsw(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List<&2, U32>) -> Bool:
+  match ts:
+    case Nil{}:
+      live(l1, 256n)
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          Bool.and(tkL(l1, b), tsw(q, l1, l2, Con{b, h}))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          Bool.and(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)))
+
+# a finished loop stays finished
+def cdone(p: Nat, -X: D.Inf, -H: D.Hs) -> {D.codes(p, D.Cd{X, H, True{}}) == D.Cd{X, H, True{}} : D.Cd}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      {==}
+# codes over the tokens and the end of block: done, with the history tsem(ts, os)
+def CL.eq(fuel: Nat, +ts: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: RS, +hi: {rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +cap: U32, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, +hw: {tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +hf: {Nat.is_lt(lent(ts), fuel) == True{} : Bool}) -> {D.codes(fuel, D.Cd{D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}) == D.Cd{D.Inf{BR(d, rs, n, tsr(ts, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), cap, tsa(ts, at), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}} : D.Cd}:
+  match fuel ts:
+    case 0n ts:
+      Rd.nolt0({D.codes(0n, D.Cd{D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}) == D.Cd{D.Inf{BR(d, rs, n, tsr(ts, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), cap, tsa(ts, at), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}} : D.Cd}, lent(ts), hf)
+    case 1n+(+p) Nil{}:
+      Equal.trans(D.Cd, D.codes(1n+p, D.Cd{D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}), D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, 256n), r)), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, {==}, Equal.trans(D.Cd, D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.codes(p, D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, 256n), r)), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}), D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, 256n), r)), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, Equal.cong(D.Cd, D.Cd, z => D.codes(p, z), D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}), D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, 256n), r)), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, EB.eq(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, hw, R, hR, hv)), cdone(p, D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, 256n), r)), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})))
+    case 1n+(+p) Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +hw1 = Arr.BP.and.l(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hw2 = Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q)), R), S.app(S.hbits(l1, U32.to_nat(b)), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(1n+Pk.lenn(os), Pk.lenn(St.tsem(q, Con{b, os})), Lk.Bd(e), tsem.ge(q, Con{b, os}), hO)
+          +si = TL.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TL.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TL.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          Equal.trans(D.Cd, D.codes(1n+p, D.Cd{D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}), D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.Cd{D.Inf{BR(d, rs, n, tsr(q, rs, l1, l2, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r))), Arr.AR.toArr(Pk.packr(e, St.tsem(q, Con{b, os}))), cap, tsa(q, (at + 1 : U32)), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, {==}, Equal.trans(D.Cd, D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.codes(p, D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r)), Arr.AR.toArr(Pk.packr(e, Con{b, os})), cap, (at + 1 : U32), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}), D.Cd{D.Inf{BR(d, rs, n, tsr(q, rs, l1, l2, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r))), Arr.AR.toArr(Pk.packr(e, St.tsem(q, Con{b, os}))), cap, tsa(q, (at + 1 : U32)), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, Equal.cong(D.Cd, D.Cd, z => D.codes(p, z), D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}), D.Cd{D.Inf{BR(d, rs, n, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r)), Arr.AR.toArr(Pk.packr(e, Con{b, os})), cap, (at + 1 : U32), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}, TL.eq(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)), CL.eq(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r), si, e, he, h2e, Con{b, os}, (at + 1 : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)))
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hw2 = Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q)), R), S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Pk.lenn(St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), Lk.Bd(e), tsem.ge(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hO)
+          +si = TC.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TC.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TC.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          Equal.trans(D.Cd, D.codes(1n+p, D.Cd{D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}), D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.Cd{D.Inf{BR(d, rs, n, tsr(q, rs, l1, l2, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))))), Arr.AR.toArr(Pk.packr(e, St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)))), cap, tsa(q, (at + (D.len_base(lc) + lx : U32) : U32)), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, {==}, Equal.trans(D.Cd, D.codes(p, D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)})), D.codes(p, D.Cd{D.Inf{BR(d, rs, n, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r))))), Arr.AR.toArr(Pk.packr(e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), cap, (at + (D.len_base(lc) + lx : U32) : U32), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}), D.Cd{D.Inf{BR(d, rs, n, tsr(q, rs, l1, l2, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))))), Arr.AR.toArr(Pk.packr(e, St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)))), cap, tsa(q, (at + (D.len_base(lc) + lx : U32) : U32)), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, True{}}, Equal.cong(D.Cd, D.Cd, z => D.codes(p, z), D.code_step(D.Inf{BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}), D.Cd{D.Inf{BR(d, rs, n, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r))))), Arr.AR.toArr(Pk.packr(e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), cap, (at + (D.len_base(lc) + lx : U32) : U32), last}, D.Hs{HF(Lt1, l1, nU1), HF(Lt2, l2, nU2)}, False{}}, TC.eq(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)), CL.eq(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))), si, e, he, h2e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os), (at + (D.len_base(lc) + lx : U32) : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)))
+def CL.i(fuel: Nat, +ts: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: RS, +hi: {rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +cap: U32, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, +hw: {tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +hf: {Nat.is_lt(lent(ts), fuel) == True{} : Bool}) -> {rinv(tsr(ts, rs, l1, l2, r)) == True{} : Bool}:
+  match fuel ts:
+    case 0n ts:
+      Rd.nolt0({rinv(tsr(ts, rs, l1, l2, r)) == True{} : Bool}, lent(ts), hf)
+    case 1n+(+p) Nil{}:
+      EB.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, hw, R, hR, hv)
+    case 1n+(+p) Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +hw1 = Arr.BP.and.l(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hw2 = Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q)), R), S.app(S.hbits(l1, U32.to_nat(b)), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(1n+Pk.lenn(os), Pk.lenn(St.tsem(q, Con{b, os})), Lk.Bd(e), tsem.ge(q, Con{b, os}), hO)
+          +si = TL.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TL.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TL.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.i(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r), si, e, he, h2e, Con{b, os}, (at + 1 : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hw2 = Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q)), R), S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Pk.lenn(St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), Lk.Bd(e), tsem.ge(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hO)
+          +si = TC.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TC.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TC.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.i(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))), si, e, he, h2e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os), (at + (D.len_base(lc) + lx : U32) : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
+def CL.v(fuel: Nat, +ts: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: RS, +hi: {rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +cap: U32, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, +hw: {tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +hf: {Nat.is_lt(lent(ts), fuel) == True{} : Bool}) -> {rview(rs, E, tsr(ts, rs, l1, l2, r)) == R : List<&2, Bool>}:
+  match fuel ts:
+    case 0n ts:
+      Rd.nolt0({rview(rs, E, tsr(ts, rs, l1, l2, r)) == R : List<&2, Bool>}, lent(ts), hf)
+    case 1n+(+p) Nil{}:
+      EB.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, hw, R, hR, hv)
+    case 1n+(+p) Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +hw1 = Arr.BP.and.l(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hw2 = Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q)), R), S.app(S.hbits(l1, U32.to_nat(b)), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(1n+Pk.lenn(os), Pk.lenn(St.tsem(q, Con{b, os})), Lk.Bd(e), tsem.ge(q, Con{b, os}), hO)
+          +si = TL.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TL.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TL.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.v(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r), si, e, he, h2e, Con{b, os}, (at + 1 : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hw2 = Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q)), R), S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Pk.lenn(St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), Lk.Bd(e), tsem.ge(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hO)
+          +si = TC.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TC.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TC.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.v(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))), si, e, he, h2e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os), (at + (D.len_base(lc) + lx : U32) : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
+def CL.a(fuel: Nat, +ts: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: RS, +hi: {rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +cap: U32, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, +hw: {tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +hf: {Nat.is_lt(lent(ts), fuel) == True{} : Bool}) -> {U32.to_nat(tsa(ts, at)) == Pk.lenn(St.tsem(ts, os)) : Nat}:
+  match fuel ts:
+    case 0n ts:
+      Rd.nolt0({U32.to_nat(tsa(ts, at)) == Pk.lenn(St.tsem(ts, os)) : Nat}, lent(ts), hf)
+    case 1n+(+p) Nil{}:
+      hat
+    case 1n+(+p) Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +hw1 = Arr.BP.and.l(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hw2 = Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, os}), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q)), R), S.app(S.hbits(l1, U32.to_nat(b)), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(S.hbits(l1, U32.to_nat(b)), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(1n+Pk.lenn(os), Pk.lenn(St.tsem(q, Con{b, os})), Lk.Bd(e), tsem.ge(q, Con{b, os}), hO)
+          +si = TL.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TL.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TL.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, b, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.a(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, 15n, S.nth(l1, U32.to_nat(b)), r), si, e, he, h2e, Con{b, os}, (at + 1 : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hw2 = Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, os), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hw)
+          +hv1 = Equal.trans(List<&2, Bool>, rview(rs, E, r), S.app(S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q)), R), S.app(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), S.app(St.encts(l1, l2, q), R)), hv, RB.app.assoc(St.enct(l1, l2, St.TC{lc, lx, dc, dx}), St.encts(l1, l2, q), R))
+          +hRq = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(St.encts(l1, l2, q), R)), 128n), Nat.is_lt(Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), 128n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 128n), S.blen(S.app(St.encts(l1, l2, q), R)), Nat.add(S.blen(St.encts(l1, l2, q)), S.blen(R)), RB.app.len(St.encts(l1, l2, q), R)), ge.add(S.blen(St.encts(l1, l2, q)), S.blen(R), 128n, hR))
+          +hO1 = le.lt(Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), Pk.lenn(St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os))), Lk.Bd(e), tsem.ge(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os)), hO)
+          +si = TC.i(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sv = TC.v(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          +sa = TC.a(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, cap, last, lc, lx, dc, dx, hw1, S.app(St.encts(l1, l2, q), R), hRq, hv1, hO1)
+          CL.a(p, q, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, U32.to_nat(D.dist_extra(dc)), U32.to_nat(D.dist_extra(dc)), rk(rs, 15n, S.nth(l2, U32.to_nat(dc)), rk(rs, U32.to_nat(D.len_extra(lc)), U32.to_nat(D.len_extra(lc)), rk(rs, 15n, S.nth(l1, Nat.add(257n, U32.to_nat(lc))), r)))), si, e, he, h2e, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), os), (at + (D.len_base(lc) + lx : U32) : U32), sa, cap, last, R, hR, sv, hw2, hO, hf)
