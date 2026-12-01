@@ -541,3 +541,172 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     the encoder's tokens / cl lengths as stream.bend's `rle` / `cl` fields
     (task 3); the decoder driver (rl_loop/cl_lens) for the decoder
     composition.
+- 2026-12-01: Tables layer (branch proof/tables; proof/wbits.bend,
+  proof/tables.bend, proof/tables_all.bend). Exported (all `+` params):
+  - wbits: `P3(l, e, c, x, hc: to_nat(c) < S.p2(l), hle: l + e <= 32)`:
+    `S.bitsn(l + e, U32.or(c, U32.shln(x, l))) == S.app(S.bitsn(l, c), S.bitsn(e, x))`
+    (tb_put_ex's one bw_put is the code's l bits then the extras' e bits;
+    no bound on x is needed). Also `bitsn.wu` (bitsn reads the word's bit
+    list), `shrn.or`, `and.or`, `or0l`, `or0r`, `TB` (to_nat < 2^l means
+    zeros past bit l).
+  - tables, lengths (`h1: U32.is_le(3, len)`, `h2: U32.is_le(len, 258)`),
+    with `lc(len)` the encoder's code (ts_len's c) and `lex(len) =
+    len - len_base(lc(len))`: `len.c.le` (lc <= 28), `len.c.dec`
+    ((257 + lc) - 257 == lc), `len.ex.lt` (lex < 1 << len_extra(lc)),
+    `len.sum` (len_base(lc) + lex == len), `len.eb.lt` (len_extra(lc) < 8),
+    `len.ex.lt32`, `len.sym.lt` (257 + lc < 512).
+  - distances (`hD: chk(KD{}, U32.to_nat(32768), 1) == True{}`, proven by
+    `tables_all.dists()`, ~3 min, import it only at the top; `h1:
+    U32.is_le(1, dist)`, `h2: U32.is_le(dist, 32768)`), `dc(dist)`,
+    `dex(dist)`: `dist.c.le` (<= 29), `dist.c.lt` (< 32), `dist.ex.lt`
+    (dex < 1 << dist_extra(dc)), `dist.sum` (dist_base(dc) + dex == dist),
+    `dist.db.lt` (dist_extra(dc) < 16).
+  - token words: `f0.all(x, x < 512)` .. `f4.all` (ranges 512, 32, 8, 32,
+    16) give `fok(i, x)`; then `tok.sym` .. `tok.db(f0..f4, h0..h4)`:
+    `ex.of(j, D.tk_w0(f0, f1, f2, f3, f4)) == fj`, where `ex.of(j, w)` is
+    em_tok's read of field j (`w & 511`, `(w >> 9) & 31`, `(w >> 14) & 7`,
+    `(w >> 17) & 31`, `(w >> 22) & 15`).
+  - literals (`h: U32.is_lt(b, 256)`): `lit.sym` (b & 511 == b), `lit.ex`,
+    `lit.eb` (both 0), `lit.nolen` (is_ge(b, 257) == False).
+  - `rfc.len_base`, `rfc.len_extra`, `rfc.dist_base`, `rfc.dist_extra`:
+    the decoder's formulas equal RFC 1951's tables.
+  Method: a fact about one bounded value is checked for every value by
+  computation (`chk(q, n, k) == True{}` by {==}) and read back for a
+  symbolic one by `E`. Hazards met: never let the checker compare a
+  term with `up(32n, 1n)` against a different-looking one (keep types
+  syntactically equal; get "below 2^32" from `V.Val.lt` through
+  `BP.U.word`), never compare large unary Nats (instantiate n as
+  `U32.to_nat(32768)` and close `n + K == B` with `BP.add.one`), and
+  imports re-run all proofs (hence tables_all.bend).
+- 2026-12-01: Reader layer (branch proof/reader): inflate's bit reader, stored
+  block body and output writes, all checking on the cluster (rbits.bend ALL
+  PROOFS CHECK; reader, outbuf, outword, outcopy, stored OK modulo the unused
+  foreign effects of gralha-byte-words). Models: the input is Pk.packr(d, rs)
+  (byte j is Pk.Sp(rs, j), zero past the end; n is its length); a reader at
+  byte P with C bits in buf has the view VW(rs, E, P, C, buf) = bitsn(C, buf)
+  ++ bbits(bytes P .. E - 1); invariants to_nat(pos) == P, to_nat(cnt) == C,
+  C < 33, buf >> C == 0. The output is Pk.packr(e, os) (os last first,
+  to_nat(pos) == lenn os); a copy appends Ob.cpy (byte by byte, so overlaps
+  repeat); a stored block appends St.scp (the next LEN input bytes).
+  proof/gen_iw.py generates outword.bend. lit_put is Ob.app.ok (sym < 256).
+  Exported statements:
+
+proof/reader.bend:
+    def seg(+m: Nat, +rs: List<&2, U32>, +P: Nat) -> List<&2, U32>
+    def VW(+rs: List<&2, U32>, +E: Nat, +P: Nat, +C: Nat, +buf: U32) -> List<&2, Bool>
+    type MB is Data
+    def mloop(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> MB
+    def MBr(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> D.Br
+    def MBr.flat(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> {MBr(d, rs, n, st) == D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(st), n, mbuf(st), mcnt(st)} : D.Br}
+    def step.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +pos: U32, +n: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hb: {Nat.is_lt(P, Lk.Bd(d)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}) -> {D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)) == D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), U32.to_nat(cnt))), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)} : D.Bf}
+    def ready.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk) == MBr(d, rs, n, mloop(4n, rs, K, pos, buf, cnt, P, C)) : D.Br}
+    def bits.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_bits(k, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}) == (D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(mloop(4n, rs, k, pos, buf, cnt, P, C)), n, U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), (mcnt(mloop(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)}, U32.and(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) : D.Br & U32}
+    def mask.hi(+b: U32) -> {U32.shrn(U32.and(b, 255), 8n) == 0 : U32}
+    def rb.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mloop(4n, rs, k, pos, buf, cnt, P, C))) == mP(mloop(4n, rs, k, pos, buf, cnt, P, C)) : Nat}
+    def rb.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((mcnt(mloop(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)) == Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k) : Nat}
+    def rb.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k)) == 0 : U32}
+    def rb.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), 33n) == True{} : Bool}
+    def rb.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C))), VW(rs, E, mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k))) : List<&2, Bool>}
+    def rb.val(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {U32.to_nat(U32.and(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) == S.val(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)))) : Nat}
+    def rb.adv(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat) -> {Nat.is_lt(mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), 1n+Nat.add(4n, P)) == True{} : Bool}
+    def rr.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), K) == False{} : Bool}
+    def rr.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), 33n) == True{} : Bool}
+    def rr.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, mP(mloop(4n, rs, K, pos, buf, cnt, P, C)), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), mbuf(mloop(4n, rs, K, pos, buf, cnt, P, C))) == VW(rs, E, P, C, buf) : List<&2, Bool>}
+    def rr.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(mbuf(mloop(4n, rs, K, pos, buf, cnt, P, C)), mC(mloop(4n, rs, K, pos, buf, cnt, P, C))) == 0 : U32}
+    def rr.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mloop(4n, rs, K, pos, buf, cnt, P, C))) == mP(mloop(4n, rs, K, pos, buf, cnt, P, C)) : Nat}
+    def rr.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mcnt(mloop(4n, rs, K, pos, buf, cnt, P, C))) == mC(mloop(4n, rs, K, pos, buf, cnt, P, C)) : Nat}
+    def al.eq(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n), U32.to_nat(U32.mod(cnt, 8))) == C : Nat}
+    def al.le(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.is_lt(U32.to_nat(U32.mod(cnt, 8)), 1n+C) == True{} : Bool}
+    def al.bytes(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))) == Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n) : Nat}
+    def al.cnt(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {U32.to_nat((cnt - U32.mod(cnt, 8) : U32)) == Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))) : Nat}
+    def al.hz(+cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}) -> {U32.shrn(U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))), Nat.sub(C, U32.to_nat(U32.mod(cnt, 8)))) == 0 : U32}
+    def al.view(+rs: List<&2, U32>, +E: Nat, +P: Nat, +cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), VW(rs, E, P, Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))), U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))))) : List<&2, Bool>}
+    def Sp.hi(+rs: List<&2, U32>, +j: Nat) -> {U32.shrn(Pk.Sp(rs, j), 8n) == 0 : U32}
+proof/outbuf.bend:
+    def and255(+b: U32, +h: {U32.shrn(b, 8n) == 0 : U32}) -> {U32.and(b, 255) == b : U32}
+    def put.ok(+d: Nat, -a: Array<U32>, +t: Arr.D.BT, +ea: {a == Arr.AR.toArr(t) : Array<U32>}, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +p: U32, +b: U32, +hi: {Nat.is_lt(U32.to_nat(U32.shrn(p, 2n)), Arr.AR.P2(d)) == True{} : Bool}) -> {D.inf_put(a, p, b) == Arr.AR.toArr(Pk.M.put(d, t, U32.to_nat(p), b)) : Array<U32>}
+    def app.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +b: U32, +hP: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +hb: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +h8: {U32.shrn(b, 8n) == 0 : U32}) -> {D.inf_put(Arr.AR.toArr(Pk.packr(d, os)), at, b) == Arr.AR.toArr(Pk.packr(d, Con{b, os})) : Array<U32>}
+    def cpy(n: Nat, +os: List<&2, U32>, +D: Nat) -> List<&2, U32>
+    def cl.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +dist: U32, +Dd: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(n, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.copy_loop(n, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist) == D.Cp{Arr.AR.toArr(Pk.packr(d, cpy(n, os, Dd)))} : D.Cp}
+proof/outword.bend:
+    def iw.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +v0: Word(8n), +v1: Word(8n), +v2: Word(8n), +v3: Word(8n), +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hb: {Nat.is_lt(Nat.add(4n, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}
+    def le.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +j: U32, +J: Nat, +hj: {U32.to_nat(j) == J : Nat}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, J), Lk.Bd(d)) == True{} : Bool}) -> {Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))) : Array<U32> & U32}
+proof/outcopy.bend:
+    def cw.ok(nw: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +dist: U32, +Dd: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Ob.dd(nw), Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist) == D.Cp{Arr.AR.toArr(Pk.packr(d, cpyw(nw, os, Dd)))} : D.Cp}
+    def cwide.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +len: U32, +dist: U32, +Dd: Nat, +L: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +hL: {U32.to_nat(len) == L : Nat}, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(L, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.cp_out(D.copy_wide(len, Arr.AR.toArr(Pk.packr(d, os)), pos, dist)) == Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd))) : Array<U32>}
+    def cpick.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +len: U32, +dist: U32, +Dd: Nat, +L: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +hL: {U32.to_nat(len) == L : Nat}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(L, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}, w: Bool, +hw: {Bool.and(U32.is_ge(dist, 4), U32.is_ge(len, 4)) == w : Bool}) -> {D.cp_out(D.copy_pick(len, Arr.AR.toArr(Pk.packr(d, os)), pos, dist, w)) == Arr.AR.toArr(Pk.packr(d, Ob.cpy(L, os, Dd))) : Array<U32>}
+    def cpy.add(a: Nat, +b: Nat, +os: List<&2, U32>, +Dd: Nat) -> {Ob.cpy(Nat.add(a, b), os, Dd) == Ob.cpy(b, Ob.cpy(a, os, Dd), Dd) : List<&2, U32>}
+    def cpy4(+os: List<&2, U32>, +Dd: Nat, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool}, +hD: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}) -> {Ob.cpy(4n, os, Dd) == Con{Pk.Sp(os, 3n+Nat.sub(Pk.lenn(os), Dd)), Con{Pk.Sp(os, 2n+Nat.sub(Pk.lenn(os), Dd)), Con{Pk.Sp(os, 1n+Nat.sub(Pk.lenn(os), Dd)), Con{Pk.Sp(os, Nat.sub(Pk.lenn(os), Dd)), os}}}} : List<&2, U32>}
+proof/stored.bend:
+    def scp(k: Nat, +os: List<&2, U32>, +rs: List<&2, U32>, +I: Nat) -> List<&2, U32>
+    def o1(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> Rd.MB
+    def o2(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> Rd.MB
+    def slen(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> U32
+    def seg2(+rs: List<&2, U32>, +E: Nat, +P: Nat) -> List<&2, U32>
+    def st.c3(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.sub(Rd.mC(o2(rs, pos, buf, cnt, P, C)), 16n) == 0n : Nat}
+    def st.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +at: U32, +cap: U32, +last: Bool, +E: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hb1: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hb2: {Nat.is_lt(Nat.add(4n, Rd.mP(o1(rs, pos, buf, cnt, P, C))), Lk.Bd(d)) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +hbi: {Nat.is_lt(Nat.add(U32.to_nat(slen(rs, pos, buf, cnt, P, C)), Rd.mP(o2(rs, pos, buf, cnt, P, C))), Lk.Bd(d)) == True{} : Bool}, +hbo: {Nat.is_lt(Nat.add(U32.to_nat(slen(rs, pos, buf, cnt, P, C)), Pk.lenn(os)), Lk.Bd(e)) == True{} : Bool}) -> {D.stored_block(D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, Arr.AR.toArr(Pk.packr(e, os)), cap, at, last}) == D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), posc(U32.to_nat(U32.and(slen(rs, pos, buf, cnt, P, C), 3)), posw(U32.to_nat(U32.shrn(slen(rs, pos, buf, cnt, P, C), 2n)), Rd.mpos(o2(rs, pos, buf, cnt, P, C)))), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, scp(U32.to_nat(slen(rs, pos, buf, cnt, P, C)), os, rs, Rd.mP(o2(rs, pos, buf, cnt, P, C))))), cap, posc(U32.to_nat(U32.and(slen(rs, pos, buf, cnt, P, C), 3)), posw(U32.to_nat(U32.shrn(slen(rs, pos, buf, cnt, P, C), 2n)), at)), last} : D.Inf}
+    def st.view(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +E: Nat, +P: Nat, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}) -> {Rd.VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), S.app(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C))), S.app(S.bitsn(16n, Rd.mbuf(o2(rs, pos, buf, cnt, P, C))), S.bbits(seg2(rs, E, Rd.mP(o2(rs, pos, buf, cnt, P, C))))))) : List<&2, Bool>}
+    def st.len(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> {U32.to_nat(slen(rs, pos, buf, cnt, P, C)) == S.val(S.bitsn(16n, Rd.mbuf(o1(rs, pos, buf, cnt, P, C)))) : Nat}
+    def st.end(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +p: U32, +P: Nat, +hP: {U32.to_nat(p) == P : Nat}, +hb: {Nat.is_lt(Nat.add(L, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(posc(U32.to_nat(U32.and(len, 3)), posw(U32.to_nat(U32.shrn(len, 2n)), p))) == Nat.add(L, P) : Nat}
+- 2026-12-01: Chunks layer (proof/chunks.bend, proof/divmod.bend; branch
+  proof/chunks). Exported:
+  - `DM.div.ok(+a, +b, 0 < to_nat b, to_nat b < 1n+up(31n,1n)) -> DM.UD(a, b)`:
+    Sigma of {(a/b) b + a%b == a} and {a%b < b} on to_nat.
+  - Mirrors: `CkD{t: D.BT, start, n, d, last}`, `CqD`, `rk/rq/rl/rlk`; `runs(cks, cf, rest)`
+    = the ck_run streams; `cflat/lflat` flatten chunk trees.
+  - `parts.ok(l, count, cf, to_nat count == lenD l, 0 < lenD l, lenD l < up31)`:
+    `parts_list(par_tree(tree_head(pair_loop(32n, rl l, count, is_eq(count,1))), cf), []) == runs(lflat(rl l, []), cf, [])`.
+  - `CP` (cp_loop copies words into cpT), `CA0`/`CA` (word j+k of the copy is
+    source word i+k), `CB(n, ds, S, dd, i0, J, q4 J < n, n < 1+P2 dd)`:
+    `M.byte(dd, cpT(n, ds, S, dd, Zt dd, i0, 0n), J) == M.byte(ds, S, 4 i0 + J)`.
+  - `CC` (chunk_copy on a mirrored array), `blD` (Data mirror of batch_lv_loop
+    with the code's field expressions cs/cl/ce/cd/cb), `okD(m, k, dict, n, ds, Q)`
+    (every copy in bounds, Q = P2(17n) passed symbolically), `BL`, `blD.len`.
+  - `TOP(ds, S, perf, ds<32, n, level, is_eq(level,0)==False, Q, P2(17n)==Q,
+    okD(to_nat cnt, cnt-1, 0, n, ds, Q)==True, 0 < to_nat cnt, to_nat cnt < up31)`:
+    `parts_list(compress(toArr S, 0, n, level, True), []) == runs(lflat(rl(cks(ds, S, n)), []), cf_of(level), [])`
+    with cnt = pick(is_eq(n,0), 1, (n+253951)/253952).
+  - Count: `cnt.z` (n = 0: count 1), `cnt.pos(n, is_eq(n,0)==False, N < 1+P2(24n))`,
+    `cnt.lt(n, is_eq(n,0)==False)`.
+  - Fields: `ch.s`, `ch.left`, `ch.cond`, `ch.e.last`, `ch.e.mid` (start, rest,
+    end of chunk k as Nats given k C < N).
+  Remaining: discharge `okD` (per chunk: dictionary d = min(S, W), base, nw,
+  base>>2 = q4 B with B a multiple of 4, the two copy bounds, k C < N for k <
+  count); n = 0's `to_nat cnt < up31` (one.lt(30n)); the Data facts for the
+  composition (chunk bytes = input bytes from base via CB + link's Read;
+  tiling S_0 = 0, E_k = S_(k+1), E_last = N; last only on the last chunk).
+  Hazards: a let binding or Bool predicate (like okD) holding a closed big Nat
+  (P2(17n), to_nat(253952)) is evaluated eagerly: pass such bounds as
+  symbolic parameters with an equation (Q, P2(17n) == Q); `Bool.pick(Nat, c,
+  .., closed..)` too; every mismatch between a given and expected form near a
+  closed bound needs a converter generic in the bound (z.add, g0, g1, p2le, dup,
+  dbl.p2); `U32.to_nat(253952)` must be written literally, never behind a def.
+- 2026-12-01: Chunks layer, continued (proof/chunks2.bend, OK modulo unused
+  foreign effects). With S = k C (C = to_nat 253952), N = to_nat n,
+  hS: S < N, hN: N < 1+P2(24n), fields at dict 0 (C.cs/ce/cd/cb(0, ..)):
+  - copy bounds: `CHK(k, n, hS, hN, Q, P2(17n)==Q)` gives both okD
+    conjuncts for chunk k; `OKI(p, k, n, hN, Q, eQ, to_nat k == p, hS)`:
+    `C.okD(1n+p, k, 0, n, 23n, Q) == True`; `OKT(n, is_eq(n,0)==False, hN,
+    Q, eQ)`: `C.okD(to_nat cnt, cnt - 1, 0, n, 23n, Q) == True` (discharges
+    TOP's `ok`); `OK0(Q, eQ)` the same for n = 0 (literal), with `z.cnt`
+    (count 1), `z.pos`, `z.lt`.
+  - fields: `es` (to_nat cs == S), `eL`/`eM` (to_nat ce == N for the last
+    chunk, S + C before it), `eF1/2/3` (E <= S + C, E <= N, S <= E),
+    `dF1/dF2` (D <= S, D <= W), `kB` (to_nat cb == S - D), `kX` (e - base <=
+    W + C), `kW` (the copied word count <= P2(17n)), `B4` (r4(base) == 0).
+  - bytes: `CKB(k, n, hS, S0, J, q4 J < count)`: `M.byte(17n, chunk tree, J)
+    == M.byte(23n, S0, to_nat(cb) + J)` for the tree blD builds from S0.
+  - list: `cksL(ds, S, n)` (the chunks as CkD records in input order) and
+    `cks.L : lflat(rl(cks(ds, S, n)), []) == rlk(cksL(ds, S, n))`, so TOP
+    reads `parts_list(compress(..)) == runs(rlk(cksL(..)), cf_of(level), [])`.
+  Remaining: tiling as a list statement over cksL (S_0 = 0, E_k = S_(k+1),
+  E_last = N: the per-chunk eL/eM give E; the index k of each element of
+  cksL is cnt - 1 - (position from the end)); last == (k + 1 == cnt);
+  connecting S0 = packr(23n, rev xs) through link.bend's Read.
+  Hazards (new): a type that differs from the expected one anywhere gets
+  normalized whole, closed constants included, so every unfolding (a def
+  like C.cs, a pick, mul(1+q, c), r4(0n)) is its own small {==} lemma
+  chained by Equal.trans; lets of closed Nats (q4(to_nat 253952)) evaluate;
+  destructuring a Sigma whose parts hold closed constants normalizes them
+  (use separate lemmas); closed comparisons (is_lt, r4) by {==} are fine
+  up to ~2^24 (12-22 s), closed equalities of big Nats are not.
