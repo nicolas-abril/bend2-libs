@@ -392,3 +392,74 @@ def wi.zeros(+cnt: U32, +buf: U32, +hc: {Nat.is_lt(U32.to_nat(cnt), 32n) == True
   +hl = Equal.trans(Nat, S.blen(U.ub(buf)), 32n, Nat.add(c, Nat.sub(32n, c)), U.ub.len(buf), Equal.sym(Nat, Nat.add(c, Nat.sub(32n, c)), 32n, he))
   Equal.trans(List<&2, Bool>, U.drop(c, U.ub(buf)), S.zeros(S.blen(U.drop(c, U.ub(buf)))), S.zeros(Nat.sub(32n, c)), allf.eq(U.drop(c, U.ub(buf)), hz),
     Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), S.blen(U.drop(c, U.ub(buf))), Nat.sub(32n, c), U.drop.len(c, Nat.sub(32n, c), U.ub(buf), hl)))
+
+# more = cnt >= 8 as Nats
+def ge8.t(+cnt: U32, +h: {True{} == U32.is_ge(cnt, 8) : Bool}) -> {Nat.is_lt(U32.to_nat(cnt), 8n) == False{} : Bool}:
+  Sk.not.get(Nat.is_lt(U32.to_nat(cnt), 8n), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), U32.is_ge(cnt, 8), True{}, Equal.sym(Bool, U32.is_ge(cnt, 8), Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), Sk.uge(cnt, 8)), Equal.sym(Bool, True{}, U32.is_ge(cnt, 8), h)))
+
+def ge8.f(+cnt: U32, +h: {False{} == U32.is_ge(cnt, 8) : Bool}) -> {Nat.is_lt(U32.to_nat(cnt), 8n) == True{} : Bool}:
+  Sk.not.f(Nat.is_lt(U32.to_nat(cnt), 8n), Equal.trans(Bool, False{}, U32.is_ge(cnt, 8), Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), h, Sk.uge(cnt, 8)))
+
+# the state after one flush step is sound
+def step.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(cnt), 8n) == False{} : Bool}) -> {wi(d0, fl.step(d0, AW{h, C, p, buf, cnt}), dm) == True{} : Bool}:
+  +c = U32.to_nat(cnt)
+  +c2 = Nat.sub(c, 8n)
+  +hc = Equal.sym(Nat, Nat.add(8n, c2), c, add.sub(8n, c, h8))
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  +e = Nat.sub(32n, c)
+  +hz = wi.zeros(cnt, buf, hc32, wi.z(d0, h, C, p, buf, cnt, dm, hw))
+  +he = Equal.trans(Nat, Nat.add(Nat.add(8n, c2), e), Nat.add(c, e), 32n, Equal.cong(Nat, Nat, z => Nat.add(z, e), Nat.add(8n, c2), c, Equal.sym(Nat, c, Nat.add(8n, c2), hc)), add.sub(c, 32n, Sk.le.nlt(c, 32n, Arr.V.Lt.succ(c, 32n, hc32))))
+  +zs = step.zero(buf, cnt, c2, e, hc, he, hz)
+  +hlt = Equal.trans(Bool, Nat.is_lt(U32.to_nat((cnt - 8 : U32)), 32n), Nat.is_lt(c2, 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), U32.to_nat((cnt - 8 : U32)), c2, cnt8(cnt, c2, hc)), Sk.lt.k(8n, c2, 32n, Equal.trans(Bool, Nat.is_lt(Nat.add(8n, c2), 32n), Nat.is_lt(c, 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(8n, c2), c, Equal.sym(Nat, c, Nat.add(8n, c2), hc)), hc32)))
+  wi.mk(d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), dm, Sk.put_byte.inv(d0, h, C, p, dm, By.byte0(buf), wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hB), hlt, allf.mk(U.drop(U32.to_nat((cnt - 8 : U32)), U.ub((buf >> 8n : U32))), Nat.add(e, 8n), zs))
+
+def step.vw(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(cnt), 8n) == False{} : Bool}) -> {aw.view(fl.step(d0, AW{h, C, p, buf, cnt})) == view(h, buf, cnt) : List<&2, Bool>}:
+  +c = U32.to_nat(cnt)
+  +c2 = Nat.sub(c, 8n)
+  +hc = Equal.sym(Nat, Nat.add(8n, c2), c, add.sub(8n, c, h8))
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  +e = Nat.sub(32n, c)
+  +he = Equal.trans(Nat, Nat.add(Nat.add(8n, c2), e), Nat.add(c, e), 32n, Equal.cong(Nat, Nat, z => Nat.add(z, e), Nat.add(8n, c2), c, Equal.sym(Nat, c, Nat.add(8n, c2), hc)), add.sub(c, 32n, Sk.le.nlt(c, 32n, Arr.V.Lt.succ(c, 32n, hc32))))
+  step.view(h, Sk.rmH(d0, h, C, (p + 1 : U32)), hb.rm(d0, h, C, (p + 1 : U32)), buf, cnt, c2, e, hc, he)
+
+# the slack left after one step
+def step.slack(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +q: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(1n+q, Nat.add(16n, Sk.hn(h))), B) == True{} : Bool}, +b: Word(8n)) -> {Nat.is_lt(Nat.add(q, Nat.add(16n, Sk.hn(Con{Sk.EvB{b}, Sk.rmH(d0, h, C, (p + 1 : U32))}))), B) == True{} : Bool}:
+  +H2 = Sk.rmH(d0, h, C, (p + 1 : U32))
+  +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 1 : U32)))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+Sk.hn(H2))), B), Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+Sk.hn(h))), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(q, Nat.add(16n, 1n+z)), B), Sk.hn(H2), Sk.hn(h), eb), slack.step(q, Sk.hn(h), B, hs))
+
+def FL.vw(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +em: {m == U32.is_ge(cnt, 8) : Bool}, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {aw.view(afl(n, d0, AW{h, C, p, buf, cnt}, m)) == view(h, buf, cnt) : List<&2, Bool>}:
+  match n m:
+    case 0n m:
+      {==}
+    case 1n+q False{}:
+      {==}
+    case 1n+(+q) True{}:
+      +h8 = ge8.t(cnt, em)
+      +hB = Sk.lt.k(1n+q, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs)
+      +H3 : List<&2, Sk.SEv> = Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}
+      Equal.trans(List<&2, Bool>, aw.view(afl(q, d0, AW{H3, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32)}, U32.is_ge((cnt - 8 : U32), 8))), view(H3, (buf >> 8n : U32), (cnt - 8 : U32)), view(h, buf, cnt),
+        FL.vw(q, d0, H3, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), {==}, dm, step.wi(d0, h, C, p, buf, cnt, dm, hw, hdm30, hB, h8), hdm30, step.slack(d0, h, C, p, q, Lk.Bd(dm), hs, By.byte0(buf))),
+        step.vw(d0, h, C, p, buf, cnt, dm, hw, h8))
+
+def FL.wi(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +em: {m == U32.is_ge(cnt, 8) : Bool}, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, afl(n, d0, AW{h, C, p, buf, cnt}, m), dm) == True{} : Bool}:
+  match n m:
+    case 0n m:
+      hw
+    case 1n+q False{}:
+      hw
+    case 1n+(+q) True{}:
+      +h8 = ge8.t(cnt, em)
+      +hB = Sk.lt.k(1n+q, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs)
+      +H3 : List<&2, Sk.SEv> = Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}
+      FL.wi(q, d0, H3, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), {==}, dm, step.wi(d0, h, C, p, buf, cnt, dm, hw, hdm30, hB, h8), hdm30, step.slack(d0, h, C, p, q, Lk.Bd(dm), hs, By.byte0(buf)))
+
+# the more flag it leaves is whether 8 bits still wait
+def FL.m(n: Nat, +d0: Nat, +a: AW, m: Bool, +em: {m == U32.is_ge(aw.cnt(a), 8) : Bool}) -> {mfl(n, d0, a, m) == U32.is_ge(aw.cnt(afl(n, d0, a, m)), 8) : Bool}:
+  match n m:
+    case 0n m:
+      em
+    case 1n+q False{}:
+      em
+    case 1n+(+q) True{}:
+      FL.m(q, d0, fl.step(d0, a), U32.is_ge(aw.cnt(fl.step(d0, a)), 8), {==})
