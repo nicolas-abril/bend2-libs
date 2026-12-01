@@ -159,3 +159,38 @@ def cw.ok(nw: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat
             Equal.trans(D.Cp, D.Cp{D.inf_word(Arr.AR.toArr(T), pos, V)}, D.Cp{Arr.AR.toArr(Pk.packr(d, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}}))}, D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, ew,
               Equal.cong(List<&2, U32>, D.Cp, l => D.Cp{Arr.AR.toArr(Pk.packr(d, l))}, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}}, os2, ec)))),
         ih)
+
+# Lengths split into words and bytes
+# ----------------------------------
+
+def m3.bits() -> {S.bitsn(32n, 4294967292) == S.app(S.zeros(2n), RB.ones(30n)) : List<&2, Bool>}:
+  {==}
+
+# len & ~3 keeps len's words: 4 (len >> 2)
+def andm3(+len: U32) -> {U32.to_nat(U32.and(len, 4294967292)) == Ob.dd(U32.to_nat(U32.shrn(len, 2n))) : Nat}:
+  +x = U32.shrn(len, 2n)
+  +X = S.bitsn(2n, len)
+  +Y = S.bitsn(30n, x)
+  +lx = Equal.trans(Nat, S.blen(X), 2n, S.blen(S.zeros(2n)), RB.bits.len(2n, len), Equal.sym(Nat, S.blen(S.zeros(2n)), 2n, RB.zeros.len(2n)))
+  +ez = Equal.trans(List<&2, Bool>, RB.zand(X, S.zeros(2n)), RB.zand(X, S.zeros(S.blen(X))), S.zeros(2n),
+    Equal.cong(Nat, List<&2, Bool>, k => RB.zand(X, S.zeros(k)), 2n, S.blen(X), Equal.sym(Nat, S.blen(X), 2n, RB.bits.len(2n, len))),
+    Equal.trans(List<&2, Bool>, RB.zand(X, S.zeros(S.blen(X))), S.zeros(S.blen(X)), S.zeros(2n), RB.zand.zeros(X), Equal.cong(Nat, List<&2, Bool>, k => S.zeros(k), S.blen(X), 2n, RB.bits.len(2n, len))))
+  +eo = Equal.trans(List<&2, Bool>, RB.zand(Y, RB.ones(30n)), RB.zand(Y, RB.ones(S.blen(Y))), Y,
+    Equal.cong(Nat, List<&2, Bool>, k => RB.zand(Y, RB.ones(k)), 30n, S.blen(Y), Equal.sym(Nat, S.blen(Y), 30n, RB.bits.len(30n, x))), RB.zand.ones1(Y))
+  +eb = Equal.trans(List<&2, Bool>, S.bitsn(32n, U32.and(len, 4294967292)), RB.zand(S.bitsn(32n, len), S.bitsn(32n, 4294967292)), S.app(S.zeros(2n), Y), RB.bits.and(32n, len, 4294967292),
+    Equal.trans(List<&2, Bool>, RB.zand(S.bitsn(32n, len), S.bitsn(32n, 4294967292)), RB.zand(S.app(X, Y), S.app(S.zeros(2n), RB.ones(30n))), S.app(S.zeros(2n), Y),
+      Equal.trans(List<&2, Bool>, RB.zand(S.bitsn(32n, len), S.bitsn(32n, 4294967292)), RB.zand(S.app(X, Y), S.bitsn(32n, 4294967292)), RB.zand(S.app(X, Y), S.app(S.zeros(2n), RB.ones(30n))),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => RB.zand(l, S.bitsn(32n, 4294967292)), S.bitsn(32n, len), S.app(X, Y), RB.split(2n, 30n, len)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => RB.zand(S.app(X, Y), l), S.bitsn(32n, 4294967292), S.app(S.zeros(2n), RB.ones(30n)), m3.bits())),
+      Equal.trans(List<&2, Bool>, RB.zand(S.app(X, Y), S.app(S.zeros(2n), RB.ones(30n))), S.app(RB.zand(X, S.zeros(2n)), RB.zand(Y, RB.ones(30n))), S.app(S.zeros(2n), Y), RB.zand.app(X, Y, S.zeros(2n), RB.ones(30n), lx),
+        Equal.trans(List<&2, Bool>, S.app(RB.zand(X, S.zeros(2n)), RB.zand(Y, RB.ones(30n))), S.app(S.zeros(2n), RB.zand(Y, RB.ones(30n))), S.app(S.zeros(2n), Y),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, RB.zand(Y, RB.ones(30n))), RB.zand(X, S.zeros(2n)), S.zeros(2n), ez),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(S.zeros(2n), l), RB.zand(Y, RB.ones(30n)), Y, eo)))))
+  +sx = Equal.trans(U32, U32.shrn(x, 30n), U32.shrn(len, Nat.add(30n, 2n)), 0, RB.shrn.add(len, 2n, 30n), RB.shrn32(len))
+  +ey = Equal.trans(List<&2, Bool>, S.bitsn(32n, x), S.app(Y, S.bitsn(2n, U32.shrn(x, 30n))), S.app(Y, S.zeros(2n)), RB.split(30n, 2n, x),
+    Equal.trans(List<&2, Bool>, S.app(Y, S.bitsn(2n, U32.shrn(x, 30n))), S.app(Y, S.bitsn(2n, 0)), S.app(Y, S.zeros(2n)), Equal.cong(U32, List<&2, Bool>, z => S.app(Y, S.bitsn(2n, z)), U32.shrn(x, 30n), 0, sx), {==}))
+  +vy = Equal.trans(Nat, S.val(Y), S.val(S.app(Y, S.zeros(2n))), U32.to_nat(x), Equal.sym(Nat, S.val(S.app(Y, S.zeros(2n))), S.val(Y), RB.val.zeros(Y, 2n)),
+    Equal.trans(Nat, S.val(S.app(Y, S.zeros(2n))), S.val(S.bitsn(32n, x)), U32.to_nat(x), Equal.cong(List<&2, Bool>, Nat, l => S.val(l), S.app(Y, S.zeros(2n)), S.bitsn(32n, x), Equal.sym(List<&2, Bool>, S.bitsn(32n, x), S.app(Y, S.zeros(2n)), ey)), RB.val.u32(x)))
+  Equal.trans(Nat, U32.to_nat(U32.and(len, 4294967292)), S.val(S.bitsn(32n, U32.and(len, 4294967292))), Ob.dd(U32.to_nat(x)), Equal.sym(Nat, S.val(S.bitsn(32n, U32.and(len, 4294967292))), U32.to_nat(U32.and(len, 4294967292)), RB.val.u32(U32.and(len, 4294967292))),
+    Equal.trans(Nat, S.val(S.bitsn(32n, U32.and(len, 4294967292))), S.val(S.app(S.zeros(2n), Y)), Ob.dd(U32.to_nat(x)), Equal.cong(List<&2, Bool>, Nat, l => S.val(l), S.bitsn(32n, U32.and(len, 4294967292)), S.app(S.zeros(2n), Y), eb),
+      Equal.cong(Nat, Nat, z => Ob.dd(z), S.val(Y), U32.to_nat(x), vy)))
