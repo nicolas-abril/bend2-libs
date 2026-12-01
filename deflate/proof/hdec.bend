@@ -321,3 +321,31 @@ def RVL(n: Nat, +k: Nat, +X: Nat, +c: Nat, +rest: List<&2, Bool>, +hc: {Nat.is_l
       Equal.trans(Nat, B.bup(B.odd(hj(p, X)), rv(p, X)), B.bup(B.odd(c), B.half(c)), c,
         Equal.trans(Nat, B.bup(B.odd(hj(p, X)), rv(p, X)), B.bup(B.odd(c), rv(p, X)), B.bup(B.odd(c), B.half(c)), Equal.cong(Bool, Nat, z => B.bup(z, rv(p, X)), B.odd(hj(p, X)), B.odd(c), eb), Equal.cong(Nat, Nat, z => B.bup(B.odd(c), z), rv(p, X), B.half(c), ih)),
         bup.half(c))
+
+# The walk's U32 steps
+# --------------------
+
+def shrn.hj(+buf: U32, j: Nat) -> {U32.to_nat(U32.shrn(buf, j)) == hj(j, U32.to_nat(buf)) : Nat}:
+  match j:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, U32.to_nat(U32.shrn(U32.shrn(buf, p), 1n)), B.half(U32.to_nat(U32.shrn(buf, p))), B.half(hj(p, U32.to_nat(buf))), B.U.half(U32.shrn(buf, p)),
+        Equal.cong(Nat, Nat, z => B.half(z), U32.to_nat(U32.shrn(buf, p)), hj(p, U32.to_nat(buf)), shrn.hj(buf, p)))
+
+def rv.lt(j: Nat, +X: Nat) -> {Nat.is_lt(rv(j, X), S.p2(j)) == True{} : Bool}:
+  match j:
+    case 0n:
+      {==}
+    case 1n+(+i):
+      B.bup.lt(B.odd(hj(i, X)), rv(i, X), S.p2(i), rv.lt(i, X))
+
+# code | ((buf >> j) & 1), the code so far shifted up: the first 1 + j bits
+def c2.ok(+cp: U32, +buf: U32, +j: Nat, +hcp: {U32.to_nat(cp) == rv(j, U32.to_nat(buf)) : Nat}, +hj31: {Nat.is_lt(j, 31n) == True{} : Bool}) -> {U32.to_nat(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, j), 1))) == rv(1n+j, U32.to_nat(buf)) : Nat}:
+  +X = U32.to_nat(buf)
+  +hl = Equal.trans(Bool, Nat.is_lt(U32.to_nat(cp), S.p2(j)), Nat.is_lt(rv(j, X), S.p2(j)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, S.p2(j)), U32.to_nat(cp), rv(j, X), hcp), rv.lt(j, X))
+  +pu = B.U.push(cp, U32.shrn(buf, j), B.toH(U32.to_nat(cp), j, hl, hj31))
+  Equal.trans(Nat, U32.to_nat(U32.or(U32.shln(cp, 1n), U32.and(U32.shrn(buf, j), 1))), B.bup(B.odd(U32.to_nat(U32.shrn(buf, j))), U32.to_nat(cp)), rv(1n+j, X), pu,
+    Equal.trans(Nat, B.bup(B.odd(U32.to_nat(U32.shrn(buf, j))), U32.to_nat(cp)), B.bup(B.odd(hj(j, X)), U32.to_nat(cp)), rv(1n+j, X),
+      Equal.cong(Nat, Nat, z => B.bup(B.odd(z), U32.to_nat(cp)), U32.to_nat(U32.shrn(buf, j)), hj(j, X), shrn.hj(buf, j)),
+      Equal.cong(Nat, Nat, z => B.bup(B.odd(hj(j, X)), z), U32.to_nat(cp), rv(j, X), hcp)))
