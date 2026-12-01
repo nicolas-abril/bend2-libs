@@ -533,3 +533,56 @@ def OF.perf(+C: Arr.D.BT) -> {Arr.AR.perf(4n, OF(C)) == True{} : Bool}:
 def SYM(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +Lm: Nat, +hL: {S.nth(l, s) == 1n+Lm : Nat}) -> {U32.to_nat(Arr.AR.A.at(9n, SY(l), Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm)))) == s : Nat}:
   +hLm = Equal.trans(Bool, Nat.is_lt(1n+Lm, 16n), Nat.is_lt(S.nth(l, s), 16n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 16n), 1n+Lm, S.nth(l, s), Equal.sym(Nat, S.nth(l, s), 1n+Lm, hL)), K.le15.nth(l, hl, s))
   PLC(d0, hd0, l, hl, hn, h9, s, Lm, hL, hLm, S.lenl(l), 0n, 0, {==}, H.lt.self0(S.lenl(l)), Arr.V.Lt.no0(s), hs, OF(K.Cz(l)), OF.perf(K.Cz(l)), allx.init(d0, hd0, l, hl, hn, 15n, {==}), Pk.Zt(9n), Pk.Zt.perf(9n), Nat.is_eq(0n, s), {==})
+
+# huf_build
+# ---------
+
+def clone.ok(+t: Arr.D.BT) -> {Array.clone(U32, Arr.AR.toArr(t)) == (Arr.AR.toArr(t), Arr.AR.toArr(t)) : Array<U32> & Array<U32>}:
+  match t:
+    case Arr.BTL{+x}:
+      {==}
+    case Arr.BTN{+a, +b}:
+      +ea = clone.ok(a)
+      +eb = clone.ok(b)
+      Equal.trans(Array<U32> & Array<U32>, Array.clone.node(U32, Array.clone(U32, Arr.AR.toArr(a)), Array.clone(U32, Arr.AR.toArr(b))), Array.clone.node(U32, (Arr.AR.toArr(a), Arr.AR.toArr(a)), Array.clone(U32, Arr.AR.toArr(b))), (Arr.AR.toArr(Arr.BTN{a, b}), Arr.AR.toArr(Arr.BTN{a, b})),
+        Equal.cong(Array<U32> & Array<U32>, Array<U32> & Array<U32>, c => Array.clone.node(U32, c, Array.clone(U32, Arr.AR.toArr(b))), Array.clone(U32, Arr.AR.toArr(a)), (Arr.AR.toArr(a), Arr.AR.toArr(a)), ea),
+        Equal.cong(Array<U32> & Array<U32>, Array<U32> & Array<U32>, c => Array.clone.node(U32, (Arr.AR.toArr(a), Arr.AR.toArr(a)), c), Array.clone(U32, Arr.AR.toArr(b)), (Arr.AR.toArr(b), Arr.AR.toArr(b)), eb))
+
+def n10(+l: List<&2, Nat>, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.is_lt(S.lenl(l), Arr.AR.P2(10n)) == True{} : Bool}:
+  Arr.BP.lt.trans(S.lenl(l), 1n+Arr.AR.P2(9n), Arr.AR.P2(10n), h9, {==})
+
+# huf_build on a lengths array mirroring l: the counts (length 0 cleared),
+# the symbols in canonical order, and the fast table
+def HB(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hl: {S.all_le15(l) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hn: {U32.to_nat(nU) == S.lenl(l) : Nat}) -> {D.huf_build(Arr.AR.toArr(Lt), nU) == D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)} : D.Huf}:
+  +n = S.lenl(l)
+  +G = K.cgl(l, Pk.Zt(4n))
+  +Cz = K.Cz(l)
+  +cl = K.CL(dl, hd, Lt, hp, l, 0n, 0, {==}, hm, hl, hdl, Pk.Zt(4n), Pk.Zt.perf(4n))
+  +sz = Arr.AR.set.ok(4n, Arr.AR.toArr(G), G, {==}, K.cgl.perf(l, Pk.Zt(4n), Pk.Zt.perf(4n)), {==}, 0, 0, {==})
+  +of = OFL(Cz, K.Cz.perf(l))
+  +pl = PLR(dl, hd, Lt, hp, l, hm, hl, hdl, h9, 10n, {==}, n10(l, h9), n, 0n, 0, {==}, H.lt.self0(n), OF(Cz), OF.perf(Cz), allx.init(10n, {==}, l, hl, n10(l, h9), 15n, {==}), Pk.Zt(9n), Pk.Zt.perf(9n))
+  +cz = clone.ok(Cz)
+  T0 : D.Huf = D.huf_of_cs(D.cnt_loop(U32.to_nat(nU), D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU)
+  Ta : D.Huf = D.huf_of_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU)
+  T1 : D.Huf = D.huf_of_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(Pk.Zt(4n))}, 0), nU)
+  T2 : D.Huf = D.huf_of_cs(D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(G)}, nU)
+  Tb : D.Huf = D.huf_of_of(D.offs_loop(15n, (D.Of{Arr.AR.toArr(Cz), Array.new(U32, 4n, 0)}, 0), 1), Arr.AR.toArr(Lt), nU)
+  T3 : D.Huf = D.huf_of_of(D.offs_loop(15n, (D.Of{Arr.AR.toArr(Cz), Arr.AR.toArr(Pk.Zt(4n))}, 0), 1), Arr.AR.toArr(Lt), nU)
+  T4 : D.Huf = D.huf_of_of(D.Of{Arr.AR.toArr(Cz), Arr.AR.toArr(OF(Cz))}, Arr.AR.toArr(Lt), nU)
+  Tc : D.Huf = D.huf_of_pl(D.place_loop(n, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(OF(Cz)), Array.new(U32, 9n, 0)}, 0), Arr.AR.toArr(Cz), nU)
+  T5 : D.Huf = D.huf_of_pl(D.place_loop(n, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(OF(Cz)), Arr.AR.toArr(Pk.Zt(9n))}, 0), Arr.AR.toArr(Cz), nU)
+  T6 : D.Huf = D.huf_of_pl(D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.ccN(n, 0n, l, OF(Cz))), Arr.AR.toArr(SY(l))}, Arr.AR.toArr(Cz), nU)
+  R : D.Huf = D.Huf{Arr.AR.toArr(Cz), Arr.AR.toArr(SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(Cz), nU)}
+  +e0a = Equal.cong(Nat, D.Huf, z => D.huf_of_cs(D.cnt_loop(z, D.Cs{Arr.AR.toArr(Lt), Array.new(U32, 4n, 0)}, 0), nU), U32.to_nat(nU), n, hn)
+  +e01 = Equal.cong(Array<U32>, D.Huf, a => D.huf_of_cs(D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), a}, 0), nU), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n))
+  +e12 = Equal.cong(D.Cs, D.Huf, c => D.huf_of_cs(c, nU), D.cnt_loop(n, D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(Pk.Zt(4n))}, 0), D.Cs{Arr.AR.toArr(Lt), Arr.AR.toArr(G)}, cl)
+  +e2b = Equal.cong(Array<U32>, D.Huf, a => D.huf_of_of(D.offs_loop(15n, (D.Of{a, Array.new(U32, 4n, 0)}, 0), 1), Arr.AR.toArr(Lt), nU), Array.set(U32, Arr.AR.toArr(G), 0, 0), Arr.AR.toArr(Cz), sz)
+  +eb3 = Equal.cong(Array<U32>, D.Huf, a => D.huf_of_of(D.offs_loop(15n, (D.Of{Arr.AR.toArr(Cz), a}, 0), 1), Arr.AR.toArr(Lt), nU), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n))
+  +e34 = Equal.cong(D.Of, D.Huf, x => D.huf_of_of(x, Arr.AR.toArr(Lt), nU), D.offs_loop(15n, (D.Of{Arr.AR.toArr(Cz), Arr.AR.toArr(Pk.Zt(4n))}, 0), 1), D.Of{Arr.AR.toArr(Cz), Arr.AR.toArr(OF(Cz))}, of)
+  +e4c = Equal.cong(Nat, D.Huf, z => D.huf_of_pl(D.place_loop(z, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(OF(Cz)), Array.new(U32, 9n, 0)}, 0), Arr.AR.toArr(Cz), nU), U32.to_nat(nU), n, hn)
+  +ec5 = Equal.cong(Array<U32>, D.Huf, a => D.huf_of_pl(D.place_loop(n, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(OF(Cz)), a}, 0), Arr.AR.toArr(Cz), nU), Array.new(U32, 9n, 0), Arr.AR.toArr(Pk.Zt(9n)), Pk.Zt.new(9n))
+  +e56 = Equal.cong(D.Pl, D.Huf, x => D.huf_of_pl(x, Arr.AR.toArr(Cz), nU), D.place_loop(n, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(OF(Cz)), Arr.AR.toArr(Pk.Zt(9n))}, 0), D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.ccN(n, 0n, l, OF(Cz))), Arr.AR.toArr(SY(l))}, pl)
+  +e6R = Equal.cong(Array<U32> & Array<U32>, D.Huf, c => D.huf_with_fast(c, Arr.AR.toArr(Lt), Arr.AR.toArr(SY(l)), nU), Array.clone(U32, Arr.AR.toArr(Cz)), (Arr.AR.toArr(Cz), Arr.AR.toArr(Cz)), cz)
+  Equal.trans(D.Huf, T0, Ta, R, e0a, Equal.trans(D.Huf, Ta, T1, R, e01, Equal.trans(D.Huf, T1, T2, R, e12,
+    Equal.trans(D.Huf, T2, Tb, R, e2b, Equal.trans(D.Huf, Tb, T3, R, eb3, Equal.trans(D.Huf, T3, T4, R, e34,
+      Equal.trans(D.Huf, T4, Tc, R, e4c, Equal.trans(D.Huf, Tc, T5, R, ec5, Equal.trans(D.Huf, T5, T6, R, e56, e6R)))))))))
