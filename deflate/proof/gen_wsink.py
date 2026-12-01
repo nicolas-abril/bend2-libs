@@ -75,6 +75,8 @@ def zW%d(+W: U32, %s) -> {W == %s : U32}:
 ''' % (r, r, zs, Wb, b4(full), Wb, ", ".join(full), ", ".join(ws + [Z] * (4 - r)), eqs))
 
 
+TAIL = open(__file__.replace("gen_wsink.py", "wsink_tail.bend")).read()
+
 # the dispatch over r = r4 n: zero facts from ReadH, then WT_r
 T = "Sk.tree(d0, H)"
 D = "Sk.dep(d0, H)"
@@ -112,4 +114,5 @@ for r in range(4):
 w('''    case 4n+x:
       Pk.lt4.no({Wt.Mw(Sk.dep(d0, H), Sk.tree(d0, H), Sk.hn(H), v) == Wt.RW(Sk.dep(d0, H), Sk.tree(d0, H), Pk.q4(Sk.hn(H)), 4n+x, v) : Arr.D.BT}, x, Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(Sk.hn(H)), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(Sk.hn(H)), Equal.sym(Nat, Pk.r4(Sk.hn(H)), 4n+x, er)), Pk.r4.lt(Sk.hn(H))))
 ''')
+w(TAIL)
 print("".join(out), end="")
