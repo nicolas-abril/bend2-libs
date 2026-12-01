@@ -343,3 +343,109 @@ def Vupd(+d: Nat, +t: Arr.D.BT, +i: U32, +c: U32, +first: U32, +maxlen: U32, +I:
   +hi = INV0(more, maxlen, {==}, d, t, i, c, I, C1, hI, hc, e4, hm, h2, hbI, hbC)
   +gd = L.MWS(64n, d, t, I, C1, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen, h2, hXc, hY, hi)
   Vupd.fin(d, t, i, c, maxlen, I, C1, more, hI, ec1, hlt, hw, gd)
+
+# The walk's invariant
+# --------------------
+
+# every entry of a table is at most I (entries are positions + 1 below I + 1)
+def tle(+I: Nat, t: Arr.D.BT) -> Bool:
+  match t:
+    case Arr.BTL{x}:
+      Nat.is_lt(U32.to_nat(x), 1n+I)
+    case Arr.BTN{l, r}:
+      Bool.and(tle(I, l), tle(I, r))
+
+def at.le.pick(c: Bool, +I: Nat, +x: U32, +y: U32, hx: {Nat.is_lt(U32.to_nat(x), 1n+I) == True{} : Bool}, hy: {Nat.is_lt(U32.to_nat(y), 1n+I) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Bool.pick(U32, c, x, y)), 1n+I) == True{} : Bool}:
+  match c:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def at.le(d: Nat, +I: Nat, t: Arr.D.BT, +k: Nat, +h: {tle(I, t) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Arr.AR.A.at(d, t, k)), 1n+I) == True{} : Bool}:
+  match d t:
+    case 0n Arr.BTL{x}:
+      h
+    case 1n+(+e) Arr.BTN{+l, +r}:
+      +hl = Arr.BP.and.l(tle(I, l), tle(I, r), h)
+      +hr = Arr.BP.and.r(tle(I, l), tle(I, r), h)
+      at.le.pick(Nat.is_lt(k, Arr.AR.P2(e)), I, Arr.AR.A.at(e, l, k), Arr.AR.A.at(e, r, Nat.sub(k, Arr.AR.P2(e))), at.le(e, I, l, k, hl), at.le(e, I, r, Nat.sub(k, Arr.AR.P2(e)), hr))
+    case 0n Arr.BTN{l, r}:
+      {==}
+    case 1n+e Arr.BTL{x}:
+      {==}
+
+# the kept match: none better than b0 yet, or a valid one longer than b0
+def keep(+d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +b0: U32, +bl: U32, +bd: U32) -> Bool:
+  Bool.or(U32.is_eq(bl, b0), Bool.and(U32.is_gt(bl, b0), valid(d, t, I, ML, bl, bd)))
+
+# a live candidate: nonzero, at most I, and within the window
+def cok(+I: Nat, +i: U32, +c: U32) -> Bool:
+  Bool.and(U32.is_ne(c, 0), Bool.and(U32.is_le((i - (c - 1) : U32), 32768), Nat.is_lt(U32.to_nat(c), 1n+I)))
+
+def cinv(+d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +b0: U32, +i: U32, r: ChR) -> Bool:
+  match r:
+    case ChR{bl, bd, tail, cand, more}:
+      Bool.and(keep(d, t, I, ML, b0, bl, bd), Bool.pick(Bool, more, cok(I, i, cand), True{}))
+
+def pk(A: Bool, B: Bool, X: Bool, Y: Bool, +Z: Bool, +hz: {Z == True{} : Bool}) -> {Bool.pick(Bool, Bool.and(Bool.and(Bool.and(A, B), X), Y), Bool.and(A, Bool.and(B, Z)), True{}) == True{} : Bool}:
+  match A B X Y:
+    case False{} B X Y:
+      {==}
+    case True{} False{} X Y:
+      {==}
+    case True{} True{} False{} Y:
+      {==}
+    case True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{}:
+      hz
+
+# a skip keeps the match and takes the next candidate from prev
+def MSK(+d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +b0: U32, +tp: Arr.D.BT, +bl: U32, +bd: U32, +tail: U32, +c: U32, +i: U32, +nice: U32, +left: U32, +hk: {keep(d, t, I, ML, b0, bl, bd) == True{} : Bool}, +ht: {tle(I, tp) == True{} : Bool}) -> {cinv(d, t, I, ML, b0, i, mskip(tp, bl, bd, tail, c, i, nice, left)) == True{} : Bool}:
+  +nx = Arr.AR.A.at(15n, tp, U32.to_nat(((c - 1) .&. 32767 : U32)))
+  Arr.BP.and.mk(keep(d, t, I, ML, b0, bl, bd), Bool.pick(Bool, U32.is_ne(nx, 0) && U32.is_le((i - (nx - 1) : U32), 32768) && U32.is_lt(bl, nice) && U32.is_gt(left, 1), cok(I, i, nx), True{}), hk,
+    pk(U32.is_ne(nx, 0), U32.is_le((i - (nx - 1) : U32), 32768), U32.is_lt(bl, nice), U32.is_gt(left, 1), Nat.is_lt(U32.to_nat(nx), 1n+I), at.le(15n, I, tp, U32.to_nat(((c - 1) .&. 32767 : U32)), ht)))
+
+def or.r(a: Bool, +b: Bool, +h: {b == True{} : Bool}) -> {Bool.or(a, b) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
+def gt.of.lt(x: Nat, y: Nat, h: {Nat.is_lt(y, x) == True{} : Bool}) -> {Nat.is_gt(x, y) == True{} : Bool}:
+  match x y:
+    case 0n y:
+      clash.ft({Nat.is_gt(0n, y) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(y, 0n), True{}, Equal.sym(Bool, Nat.is_lt(y, 0n), False{}, Arr.V.Lt.no0(y)), h))
+    case 1n+a 0n:
+      {==}
+    case 1n+a 1n+b:
+      gt.of.lt(a, b, h)
+
+def ugt.nat(+x: U32, +y: U32, +h: {U32.is_gt(x, y) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(y), U32.to_nat(x)) == True{} : Bool}:
+  L.gt.lt(U32.to_nat(x), U32.to_nat(y), Equal.trans(Bool, Nat.is_gt(U32.to_nat(x), U32.to_nat(y)), U32.is_gt(x, y), True{}, L.u.gt(x, y), h))
+
+def ugt.of(+x: U32, +y: U32, +h: {Nat.is_lt(U32.to_nat(y), U32.to_nat(x)) == True{} : Bool}) -> {U32.is_gt(x, y) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_gt(x, y), Nat.is_gt(U32.to_nat(x), U32.to_nat(y)), True{}, Equal.sym(Bool, Nat.is_gt(U32.to_nat(x), U32.to_nat(y)), U32.is_gt(x, y), L.u.gt(x, y)), gt.of.lt(U32.to_nat(x), U32.to_nat(y), h))
+
+# longer than the kept match: longer than b0
+def gtb.e(e: Bool, +l: U32, +bl: U32, +b0: U32, +ee: {U32.is_eq(bl, b0) == e : Bool}, +X: Bool, +hg: {U32.is_gt(l, bl) == True{} : Bool}, +hk: {Bool.or(e, Bool.and(U32.is_gt(bl, b0), X)) == True{} : Bool}) -> {U32.is_gt(l, b0) == True{} : Bool}:
+  match e:
+    case True{}:
+      Equal.trans(Bool, U32.is_gt(l, b0), U32.is_gt(l, bl), True{}, Equal.cong(U32, Bool, z => U32.is_gt(l, z), b0, bl, Equal.sym(U32, bl, b0, L.ueq(bl, b0, ee))), hg)
+    case False{}:
+      +g2 = Arr.BP.and.l(U32.is_gt(bl, b0), X, hk)
+      ugt.of(l, b0, L.lt.trans(U32.to_nat(b0), U32.to_nat(bl), U32.to_nat(l), ugt.nat(bl, b0, g2), ugt.nat(l, bl, hg)))
+
+# a nonzero U32 is 1 + its predecessor
+def nzs.n(x: Nat, h: {Bool.not(Cmp.is_eq(Nat.cmp(x, 0n))) == True{} : Bool}) -> {x == 1n+Nat.sub(x, 1n) : Nat}:
+  match x:
+    case 0n:
+      clash.ft({0n == 1n+Nat.sub(0n, 1n) : Nat}, h)
+    case 1n+y:
+      Equal.cong(Nat, Nat, z => 1n+z, y, Nat.sub(y, 0n), Equal.sym(Nat, Nat.sub(y, 0n), y, sub0(y)))
+
+def nzs(+c: U32, +h: {U32.is_ne(c, 0) == True{} : Bool}) -> {U32.to_nat(c) == 1n+Nat.sub(U32.to_nat(c), 1n) : Nat}:
+  nzs.n(U32.to_nat(c), Equal.trans(Bool, Bool.not(Cmp.is_eq(Nat.cmp(U32.to_nat(c), 0n))), U32.is_ne(c, 0), True{},
+    Equal.cong(Cmp, Bool, z => Bool.not(Cmp.is_eq(z)), Nat.cmp(U32.to_nat(c), U32.to_nat(0)), U32.cmp(c, 0), Arr.BP.U.cmp(c, 0)), h))
