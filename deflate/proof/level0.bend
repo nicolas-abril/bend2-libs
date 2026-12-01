@@ -745,3 +745,56 @@ def HEAD.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +dm: 
   +m1 = Equal.trans(List<&2, Bool>, S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.app(S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))), S.app(S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.bitsn(8n, Sk.bv(By.byte1(len)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535)))))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))), Equal.sym(List<&2, Bool>, S.app(S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.bitsn(8n, Sk.bv(By.byte1(len)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535)))))), S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.app(S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))), U.app.assoc(S.bitsn(8n, Sk.bv(By.byte0(len))), S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))), Equal.trans(List<&2, Bool>, S.app(S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.bitsn(8n, Sk.bv(By.byte1(len)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535)))))), S.app(S.bitsn(16n, len), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535)))))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535)))))), S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.bitsn(8n, Sk.bv(By.byte1(len)))), S.bitsn(16n, len), b16(len)), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(S.bitsn(16n, len), l), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))), S.bitsn(16n, U32.xor(len, 65535)), b16(U32.xor(len, 65535)))))
   +m2 = Equal.trans(List<&2, Bool>, S.app(Wr.aw.view(a), S.app(S.bitsn(1n, D.b2u(fin)), S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.app(S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))))))), S.app(Wr.aw.view(a), S.app(S.bitsn(1n, D.b2u(fin)), S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))))))), S.app(Wr.aw.view(a), S.app([fin], S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))))))), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(Wr.aw.view(a), S.app(S.bitsn(1n, D.b2u(fin)), S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), l)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.app(S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))), m1), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(Wr.aw.view(a), S.app(l, S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535))))))), S.bitsn(1n, D.b2u(fin)), [fin], fb(fin)))
   Equal.trans(List<&2, Bool>, Wr.aw.view(ahead(d0, a, len, fin)), S.app(Wr.aw.view(a), S.app(S.bitsn(1n, D.b2u(fin)), S.app(S.bitsn(2n, 0), S.app(S.zeros(Wr.pad8(U32.to_nat(Wr.aw.cnt(a2)))), S.app(S.bitsn(8n, Sk.bv(By.byte0(len))), S.app(S.bitsn(8n, Sk.bv(By.byte1(len))), S.app(S.bitsn(8n, Sk.bv(By.byte0(U32.xor(len, 65535)))), S.bitsn(8n, Sk.bv(By.byte1(U32.xor(len, 65535))))))))))), S.app(Wr.view(h, buf, 0), S.app([fin, False{}, False{}], S.app(S.zeros(5n), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535)))))), r6, m2)
+
+# Stream-spec glue for the loop
+# -----------------------------
+
+def blen.app(+xs: List<&2, Bool>, +ys: List<&2, Bool>) -> {S.blen(S.app(xs, ys)) == Nat.add(S.blen(xs), S.blen(ys)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Equal.cong(Nat, Nat, z => 1n+z, S.blen(S.app(t, ys)), Nat.add(S.blen(t), S.blen(ys)), blen.app(t, ys))
+
+# a history's bits are 8 per byte
+def blen.hb(+h: List<&2, Sk.SEv>) -> {S.blen(Wr.hb(h)) == Wr.d8(Sk.hn(h)) : Nat}:
+  match h:
+    case Nil{}:
+      {==}
+    case Con{Sk.EvB{+B}, +t}:
+      Equal.trans(Nat, S.blen(S.app(Wr.hb(t), U.wbits(8n, B))), Nat.add(S.blen(Wr.hb(t)), S.blen(U.wbits(8n, B))), 8n+Wr.d8(Sk.hn(t)), blen.app(Wr.hb(t), U.wbits(8n, B)),
+        Equal.trans(Nat, Nat.add(S.blen(Wr.hb(t)), S.blen(U.wbits(8n, B))), Nat.add(Wr.d8(Sk.hn(t)), 8n), 8n+Wr.d8(Sk.hn(t)),
+          Equal.trans(Nat, Nat.add(S.blen(Wr.hb(t)), S.blen(U.wbits(8n, B))), Nat.add(Wr.d8(Sk.hn(t)), S.blen(U.wbits(8n, B))), Nat.add(Wr.d8(Sk.hn(t)), 8n), Equal.cong(Nat, Nat, z => Nat.add(z, S.blen(U.wbits(8n, B))), S.blen(Wr.hb(t)), Wr.d8(Sk.hn(t)), blen.hb(t)), Equal.cong(Nat, Nat, z => Nat.add(Wr.d8(Sk.hn(t)), z), S.blen(U.wbits(8n, B)), 8n, U.wbits.len(8n, B))),
+          Arr.C4.Nat.add_comm(Wr.d8(Sk.hn(t)), 8n)))
+    case Con{Sk.EvG{}, +t}:
+      blen.hb(t)
+
+def modg(m: Nat, +d: Nat) -> {Nat.mod.go(Nat.divmod.go(Nat.add(Wr.d8(m), 10n), 7n, d, 0n)) == 2n : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      modg(q, 1n+d)
+
+# a stored header from a byte boundary pads five bits
+def pad5(+m: Nat) -> {St.pad(Nat.add(Wr.d8(m), 3n)) == 5n : Nat}:
+  Equal.trans(Nat, Nat.sub(7n, Nat.mod(Nat.add(Nat.add(Wr.d8(m), 3n), 7n), 8n)), Nat.sub(7n, Nat.mod(Nat.add(Wr.d8(m), 10n), 8n)), 5n,
+    Equal.cong(Nat, Nat, z => Nat.sub(7n, Nat.mod(z, 8n)), Nat.add(Nat.add(Wr.d8(m), 3n), 7n), Nat.add(Wr.d8(m), 10n), Arr.C4.Nat.add_assoc(Wr.d8(m), 3n, 7n)),
+    Equal.cong(Nat, Nat, z => Nat.sub(7n, z), Nat.mod(Nat.add(Wr.d8(m), 10n), 8n), 2n, modg(m, 0n)))
+
+def lenb.sl(n: Nat, +rs: List<&2, U32>, +J: Nat) -> {St.lenb(sl(n, rs, J)) == n : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => 1n+z, St.lenb(sl(p, rs, 1n+J)), p, lenb.sl(p, rs, 1n+J))
+
+# a stored block's bytes onto the history, split
+def onto.split(a: Nat, +b: Nat, +rs: List<&2, U32>, +J: Nat, +h: List<&2, U32>) -> {St.onto(sl(Nat.add(a, b), rs, J), h) == St.onto(sl(b, rs, Nat.add(a, J)), St.onto(sl(a, rs, J), h)) : List<&2, U32>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+c):
+      +H1 : List<&2, U32> = Con{Pk.Sp(rs, J), h}
+      Equal.trans(List<&2, U32>, St.onto(sl(Nat.add(c, b), rs, 1n+J), H1), St.onto(sl(b, rs, Nat.add(c, 1n+J)), St.onto(sl(c, rs, 1n+J), H1)), St.onto(sl(b, rs, 1n+Nat.add(c, J)), St.onto(sl(c, rs, 1n+J), H1)), onto.split(c, b, rs, 1n+J, H1),
+        Equal.cong(Nat, List<&2, U32>, z => St.onto(sl(b, rs, z), St.onto(sl(c, rs, 1n+J), H1)), Nat.add(c, 1n+J), 1n+Nat.add(c, J), Arr.C4.Nat.add_succ(c, J)))
