@@ -606,3 +606,76 @@ def HFR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp
       R : D.Hf = D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(flN(p, 1n+i, l, stN9(NN, h))), Arr.AR.toArr(flF(p, 1n+i, l, dl, Lt, stN9(NN, h), stF(F, NN, h, fv(v, iU)), (iU + 1 : U32)))}
       Equal.trans(D.Hf, L0, L1, R, Equal.cong(Array<U32> & U32, D.Hf, x => D.hf_loop(p, D.hf_at(x, Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(Lt), iU), (Arr.AR.toArr(Lt), v), g1),
         Equal.trans(D.Hf, L1, L2, R, Equal.cong(D.Hf, D.Hf, x => D.hf_loop(p, x, (iU + 1 : U32)), D.hf_at((Arr.AR.toArr(Lt), v), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))}, st), ih))
+
+# The next codes, lengths 1..9
+# ----------------------------
+# next[x] = hfirst(x) + (symbols of length x before i), for x = 1..k
+
+def nx9(+k: Nat, +NN: Arr.D.BT, +l: List<&2, Nat>, +i: Nat) -> Bool:
+  match k:
+    case 0n:
+      True{}
+    case 1n+(+q):
+      Bool.and(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q))), nx9(q, NN, l, i))
+
+def nx9.at(+k: Nat, +NN: Arr.D.BT, +l: List<&2, Nat>, +i: Nat, +h: {nx9(k, NN, l, i) == True{} : Bool}, +q: Nat, +hq: {Nat.is_lt(q, k) == True{} : Bool}, b: Bool, +eb: {Nat.is_eq(1n+q, k) == b : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)) == Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q)) : Nat}:
+  match k b:
+    case 0n b:
+      Arr.C1.Bool.clash.ft({U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)) == Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q)) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(q, 0n), True{}, Equal.sym(Bool, Nat.is_lt(q, 0n), False{}, Arr.V.Lt.no0(q)), hq))
+    case 1n+(+c) True{}:
+      +eq = K.eqt(q, c, eb)
+      +a = Arr.BP.and.l(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(S.hfirst(l, 1n+c), S.hcnt(l, i, 1n+c))), nx9(c, NN, l, i), h)
+      +r = K.eqt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(S.hfirst(l, 1n+c), S.hcnt(l, i, 1n+c)), a)
+      %Equal.sym(Nat, q, c, eq) : {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+_)) == Nat.add(S.hfirst(l, 1n+_), S.hcnt(l, i, 1n+_)) : Nat}
+      r
+    case 1n+(+c) False{}:
+      +lt = E.lt.of.le.ne(q, c, Arr.BP.lt.succ.flip(q, c, hq), eb)
+      nx9.at(c, NN, l, i, Arr.BP.and.r(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+c)), Nat.add(S.hfirst(l, 1n+c), S.hcnt(l, i, 1n+c))), nx9(c, NN, l, i), h), q, lt, Nat.is_eq(1n+q, c), {==})
+
+# a length that is not live is none of 1..9
+def ne9(+h: Nat, +q: Nat, +hq: {Nat.is_lt(q, 9n) == True{} : Bool}, +hl: {lv9(h) == False{} : Bool}, b: Bool, +eb: {Nat.is_eq(h, 1n+q) == b : Bool}) -> {Nat.is_eq(h, 1n+q) == False{} : Bool}:
+  match b:
+    case False{}:
+      eb
+    case True{}:
+      +e = K.eqt(h, 1n+q, eb)
+      +t = Equal.trans(Bool, lv9(h), lv9(1n+q), True{}, Equal.cong(Nat, Bool, z => lv9(z), h, 1n+q, e), Equal.trans(Bool, lv9(1n+q), Nat.is_lt(q, 9n), True{}, LV1(q), hq))
+      Arr.C1.Bool.clash.tf({Nat.is_eq(h, 1n+q) == False{} : Bool}, Equal.trans(Bool, True{}, lv9(h), False{}, Equal.sym(Bool, lv9(h), True{}, t), hl))
+
+# Wd(l, 1 + q) + .. fits 16 bits
+def wdb(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +q: Nat, +hq: {Nat.is_lt(q, 9n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, S.lenl(l), 1n+q)), Arr.AR.P2(16n)) == True{} : Bool}:
+  +w = H.Wd(l, 1n+q)
+  +k = H.kraft(l, P, hP, hv, 1n+q, Arr.BP.lt.trans(1n+q, 10n, 16n, hq, {==}))
+  +lt2 = Arr.BP.le.lt.trans(w, S.p2(1n+q), S.p2(2n+q), k, E.p2.dbl(1n+q))
+  +b = B.toP2(w, 2n+q, 16n, lt2, Arr.BP.lt.trans(2n+q, 11n, 16n, hq, {==}))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, S.lenl(l), 1n+q)), Arr.AR.P2(16n)), Nat.is_lt(w, Arr.AR.P2(16n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(16n)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, S.lenl(l), 1n+q)), w, H.W.eq(l, 1n+q)), b)
+
+def nxs1(b: Bool, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +q: Nat, +hq: {Nat.is_lt(q, 9n) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +i: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hI: {U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)) == Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q)) : Nat}, +eb: {lv9(S.nth(l, i)) == b : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, stN9(NN, S.nth(l, i)), 1n+q)) == Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q)) : Nat}:
+  match b:
+    case True{}:
+      +h = S.nth(l, i)
+      +es = Equal.cong(Bool, Nat, c => U32.to_nat(Arr.AR.A.at(4n, Bool.pick(Arr.D.BT, c, E.stN(NN, h), NN), 1n+q)), lv9(h), True{}, eb)
+      +c = E.CN1(16n, {==}, l, H.hv.le15(l, P, hv), q, Arr.BP.lt.trans(1n+q, 10n, 16n, hq, {==}), S.hfirst(l, 1n+q), wdb(l, P, hP, hv, q, hq), i, hil, NN, hN, hI)
+      Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, stN9(NN, h), 1n+q)), U32.to_nat(Arr.AR.A.at(4n, E.stN(NN, h), 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q)), es, c)
+    case False{}:
+      +h = S.nth(l, i)
+      +x : Nat = 1n+q
+      +es = Equal.cong(Bool, Nat, c => U32.to_nat(Arr.AR.A.at(4n, Bool.pick(Arr.D.BT, c, E.stN(NN, h), NN), 1n+q)), lv9(h), False{}, eb)
+      +ne = ne9(h, q, hq, eb, Nat.is_eq(h, 1n+q), {==})
+      +e2 = Equal.trans(Nat, Nat.add(S.hcnt(l, i, x), H.pk(Nat.is_eq(h, x))), Nat.add(S.hcnt(l, i, x), 0n), S.hcnt(l, i, x), Equal.cong(Bool, Nat, z => Nat.add(S.hcnt(l, i, x), H.pk(z)), Nat.is_eq(h, x), False{}, ne), Arr.C4.Nat.add_zero(S.hcnt(l, i, x)))
+      +e3 = Equal.trans(Nat, S.hcnt(l, 1n+i, x), Nat.add(S.hcnt(l, i, x), H.pk(Nat.is_eq(h, x))), S.hcnt(l, i, x), H.hcnt.step(l, i, x, hil), e2)
+      Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, stN9(NN, h), x)), U32.to_nat(Arr.AR.A.at(4n, NN, x)), Nat.add(S.hfirst(l, x), S.hcnt(l, 1n+i, x)), es,
+        Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NN, x)), Nat.add(S.hfirst(l, x), S.hcnt(l, i, x)), Nat.add(S.hfirst(l, x), S.hcnt(l, 1n+i, x)), hI,
+          Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, x), z), S.hcnt(l, i, x), S.hcnt(l, 1n+i, x), Equal.sym(Nat, S.hcnt(l, 1n+i, x), S.hcnt(l, i, x), e3))))
+
+def nx9.step(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, 10n) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +i: Nat, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +h: {nx9(k, NN, l, i) == True{} : Bool}) -> {nx9(k, stN9(NN, S.nth(l, i)), l, 1n+i) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      +hq : {Nat.is_lt(q, 9n) == True{} : Bool} = hk
+      +E0 = Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q)))
+      +hI = K.eqt(U32.to_nat(Arr.AR.A.at(4n, NN, 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, i, 1n+q)), Arr.BP.and.l(E0, nx9(q, NN, l, i), h))
+      +c1 = nxs1(lv9(S.nth(l, i)), l, P, hP, hv, q, hq, NN, hN, i, hil, hI, {==})
+      +ih = nx9.step(l, P, hP, hv, q, Arr.BP.lt.trans(q, 1n+q, 10n, H.lt.self0(q), hk), NN, hN, i, hil, Arr.BP.and.r(E0, nx9(q, NN, l, i), h))
+      Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, stN9(NN, S.nth(l, i)), 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q))), nx9(q, stN9(NN, S.nth(l, i)), l, 1n+i), T.toEq(U32.to_nat(Arr.AR.A.at(4n, stN9(NN, S.nth(l, i)), 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q)), c1), ih)
