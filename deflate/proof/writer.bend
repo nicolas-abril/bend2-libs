@@ -891,3 +891,162 @@ def RES.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: 
 
 def RES.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +n: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, +hneed: {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((p + n : U32)))) == False{} : Bool}) -> {wi(d0, AW{Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt}, dm) == True{} : Bool}:
   wi.mk(d0, Sk.rmH(d0, h, C, (p + n : U32)), Sk.rmC(C, (p + n : U32)), p, buf, cnt, dm, Sk.RM.inv(d0, h, C, p, (p + n : U32), dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm32, hneed), wi.cnt(d0, h, C, p, buf, cnt, dm, hw), wi.z(d0, h, C, p, buf, cnt, dm, hw))
+
+# Aligning
+# --------
+
+# double t is never 1 + double x
+def dbl.odd(+t: Nat, +x: Nat, e: {Nat.double(t) == 1n+Nat.double(x) : Nat}) -> Empty:
+  match t x:
+    case 0n x:
+      U.clash0(Empty, Nat.double(x), e)
+    case 1n+i 0n:
+      U.clash0(Empty, Nat.double(i), Equal.sym(Nat, 1n+Nat.double(i), 0n, Equal.cong(Nat, Nat, z => U.npred(z), 2n+Nat.double(i), 1n, e)))
+    case 1n+(+i) 1n+(+j):
+      dbl.odd(i, j, Equal.cong(Nat, Nat, z => U.npred(U.npred(z)), 2n+Nat.double(i), 3n+Nat.double(j), e))
+
+def winj(+n: Nat, +a: Word(n), +b: Word(n), +e: {Word.to_nat(n, a) == Word.to_nat(n, b) : Nat}) -> {a == b : Word(n)}:
+  match n a b:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +t}:
+      Equal.cong(Word(p), Word(1n+p), w => WCon{False{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), e)))
+    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +t}:
+      Equal.cong(Word(p), Word(1n+p), w => WCon{True{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), Equal.cong(Nat, Nat, z => U.npred(z), 1n+Nat.double(Word.to_nat(p, s)), 1n+Nat.double(Word.to_nat(p, t)), e))))
+    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +t}:
+      Empty.absurd({WCon{False{}, s} == WCon{True{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, s), Word.to_nat(p, t), e))
+    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +t}:
+      Empty.absurd({WCon{True{}, s} == WCon{False{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, t), Word.to_nat(p, s), Equal.sym(Nat, 1n+Nat.double(Word.to_nat(p, s)), Nat.double(Word.to_nat(p, t)), e)))
+
+def uinj(+a: U32, +b: U32, +e: {U32.to_nat(a) == U32.to_nat(b) : Nat}) -> {a == b : U32}:
+  match a b:
+    case U32{+x} U32{+y}:
+      Equal.cong(Word(32n), U32, w => U32{w}, x, y, winj(32n, x, y, e))
+
+# the zero bits to the next byte
+def pad8(+c: Nat) -> Nat:
+  match c:
+    case 0n:
+      0n
+    case 1n:
+      7n
+    case 2n:
+      6n
+    case 3n:
+      5n
+    case 4n:
+      4n
+    case 5n:
+      3n
+    case 6n:
+      2n
+    case 7n:
+      1n
+    case 8n+(+x):
+      pad8(x)
+
+
+def alignk.go(+cnt: U32, +c: Nat, +hc: {U32.to_nat(cnt) == c : Nat}, +h32: {Nat.is_lt(c, 32n) == True{} : Bool}) -> {U32.to_nat(((8 - cnt % 8) % 8 : U32)) == pad8(c) : Nat}:
+  match c:
+    case 0n:
+      %Equal.sym(U32, cnt, 0, uinj(cnt, 0, Equal.trans(Nat, U32.to_nat(cnt), 0n, U32.to_nat(0), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(0n) : Nat}
+      {==}
+    case 1n:
+      %Equal.sym(U32, cnt, 1, uinj(cnt, 1, Equal.trans(Nat, U32.to_nat(cnt), 1n, U32.to_nat(1), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(1n) : Nat}
+      {==}
+    case 2n:
+      %Equal.sym(U32, cnt, 2, uinj(cnt, 2, Equal.trans(Nat, U32.to_nat(cnt), 2n, U32.to_nat(2), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(2n) : Nat}
+      {==}
+    case 3n:
+      %Equal.sym(U32, cnt, 3, uinj(cnt, 3, Equal.trans(Nat, U32.to_nat(cnt), 3n, U32.to_nat(3), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(3n) : Nat}
+      {==}
+    case 4n:
+      %Equal.sym(U32, cnt, 4, uinj(cnt, 4, Equal.trans(Nat, U32.to_nat(cnt), 4n, U32.to_nat(4), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(4n) : Nat}
+      {==}
+    case 5n:
+      %Equal.sym(U32, cnt, 5, uinj(cnt, 5, Equal.trans(Nat, U32.to_nat(cnt), 5n, U32.to_nat(5), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(5n) : Nat}
+      {==}
+    case 6n:
+      %Equal.sym(U32, cnt, 6, uinj(cnt, 6, Equal.trans(Nat, U32.to_nat(cnt), 6n, U32.to_nat(6), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(6n) : Nat}
+      {==}
+    case 7n:
+      %Equal.sym(U32, cnt, 7, uinj(cnt, 7, Equal.trans(Nat, U32.to_nat(cnt), 7n, U32.to_nat(7), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(7n) : Nat}
+      {==}
+    case 8n:
+      %Equal.sym(U32, cnt, 8, uinj(cnt, 8, Equal.trans(Nat, U32.to_nat(cnt), 8n, U32.to_nat(8), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(8n) : Nat}
+      {==}
+    case 9n:
+      %Equal.sym(U32, cnt, 9, uinj(cnt, 9, Equal.trans(Nat, U32.to_nat(cnt), 9n, U32.to_nat(9), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(9n) : Nat}
+      {==}
+    case 10n:
+      %Equal.sym(U32, cnt, 10, uinj(cnt, 10, Equal.trans(Nat, U32.to_nat(cnt), 10n, U32.to_nat(10), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(10n) : Nat}
+      {==}
+    case 11n:
+      %Equal.sym(U32, cnt, 11, uinj(cnt, 11, Equal.trans(Nat, U32.to_nat(cnt), 11n, U32.to_nat(11), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(11n) : Nat}
+      {==}
+    case 12n:
+      %Equal.sym(U32, cnt, 12, uinj(cnt, 12, Equal.trans(Nat, U32.to_nat(cnt), 12n, U32.to_nat(12), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(12n) : Nat}
+      {==}
+    case 13n:
+      %Equal.sym(U32, cnt, 13, uinj(cnt, 13, Equal.trans(Nat, U32.to_nat(cnt), 13n, U32.to_nat(13), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(13n) : Nat}
+      {==}
+    case 14n:
+      %Equal.sym(U32, cnt, 14, uinj(cnt, 14, Equal.trans(Nat, U32.to_nat(cnt), 14n, U32.to_nat(14), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(14n) : Nat}
+      {==}
+    case 15n:
+      %Equal.sym(U32, cnt, 15, uinj(cnt, 15, Equal.trans(Nat, U32.to_nat(cnt), 15n, U32.to_nat(15), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(15n) : Nat}
+      {==}
+    case 16n:
+      %Equal.sym(U32, cnt, 16, uinj(cnt, 16, Equal.trans(Nat, U32.to_nat(cnt), 16n, U32.to_nat(16), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(16n) : Nat}
+      {==}
+    case 17n:
+      %Equal.sym(U32, cnt, 17, uinj(cnt, 17, Equal.trans(Nat, U32.to_nat(cnt), 17n, U32.to_nat(17), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(17n) : Nat}
+      {==}
+    case 18n:
+      %Equal.sym(U32, cnt, 18, uinj(cnt, 18, Equal.trans(Nat, U32.to_nat(cnt), 18n, U32.to_nat(18), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(18n) : Nat}
+      {==}
+    case 19n:
+      %Equal.sym(U32, cnt, 19, uinj(cnt, 19, Equal.trans(Nat, U32.to_nat(cnt), 19n, U32.to_nat(19), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(19n) : Nat}
+      {==}
+    case 20n:
+      %Equal.sym(U32, cnt, 20, uinj(cnt, 20, Equal.trans(Nat, U32.to_nat(cnt), 20n, U32.to_nat(20), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(20n) : Nat}
+      {==}
+    case 21n:
+      %Equal.sym(U32, cnt, 21, uinj(cnt, 21, Equal.trans(Nat, U32.to_nat(cnt), 21n, U32.to_nat(21), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(21n) : Nat}
+      {==}
+    case 22n:
+      %Equal.sym(U32, cnt, 22, uinj(cnt, 22, Equal.trans(Nat, U32.to_nat(cnt), 22n, U32.to_nat(22), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(22n) : Nat}
+      {==}
+    case 23n:
+      %Equal.sym(U32, cnt, 23, uinj(cnt, 23, Equal.trans(Nat, U32.to_nat(cnt), 23n, U32.to_nat(23), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(23n) : Nat}
+      {==}
+    case 24n:
+      %Equal.sym(U32, cnt, 24, uinj(cnt, 24, Equal.trans(Nat, U32.to_nat(cnt), 24n, U32.to_nat(24), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(24n) : Nat}
+      {==}
+    case 25n:
+      %Equal.sym(U32, cnt, 25, uinj(cnt, 25, Equal.trans(Nat, U32.to_nat(cnt), 25n, U32.to_nat(25), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(25n) : Nat}
+      {==}
+    case 26n:
+      %Equal.sym(U32, cnt, 26, uinj(cnt, 26, Equal.trans(Nat, U32.to_nat(cnt), 26n, U32.to_nat(26), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(26n) : Nat}
+      {==}
+    case 27n:
+      %Equal.sym(U32, cnt, 27, uinj(cnt, 27, Equal.trans(Nat, U32.to_nat(cnt), 27n, U32.to_nat(27), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(27n) : Nat}
+      {==}
+    case 28n:
+      %Equal.sym(U32, cnt, 28, uinj(cnt, 28, Equal.trans(Nat, U32.to_nat(cnt), 28n, U32.to_nat(28), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(28n) : Nat}
+      {==}
+    case 29n:
+      %Equal.sym(U32, cnt, 29, uinj(cnt, 29, Equal.trans(Nat, U32.to_nat(cnt), 29n, U32.to_nat(29), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(29n) : Nat}
+      {==}
+    case 30n:
+      %Equal.sym(U32, cnt, 30, uinj(cnt, 30, Equal.trans(Nat, U32.to_nat(cnt), 30n, U32.to_nat(30), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(30n) : Nat}
+      {==}
+    case 31n:
+      %Equal.sym(U32, cnt, 31, uinj(cnt, 31, Equal.trans(Nat, U32.to_nat(cnt), 31n, U32.to_nat(31), hc, {==}))) : {U32.to_nat(((8 - _ % 8) % 8 : U32)) == pad8(31n) : Nat}
+      {==}
+    case 32n+x:
+      Sk.clash.lt0({U32.to_nat(((8 - cnt % 8) % 8 : U32)) == pad8(32n+x) : Nat}, x, h32)
+
+# bw_align's count, for a count below 32
+def alignk(+cnt: U32, +c: Nat, +hc: {U32.to_nat(cnt) == c : Nat}, +h32: {Nat.is_lt(c, 32n) == True{} : Bool}) -> {U32.to_nat(((8 - cnt % 8) % 8 : U32)) == pad8(c) : Nat}:
+  alignk.go(cnt, c, hc, h32)
