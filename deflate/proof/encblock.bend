@@ -865,3 +865,98 @@ def EB.ok(+ts: List<&2, St.Tk>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a
   Equal.trans(D.Bw, D.em_eob(D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, 0)), D.em_eob(D.Em{Wr.real(d0, aL, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}), Wr.real(d0, ac0(d0, aL, Ll, lit, 256), False{}),
     Equal.cong(D.Em, D.Bw, z => D.em_eob(z), D.em_loop(lent(ts), D.Em{Wr.real(d0, a, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, 0), D.Em{Wr.real(d0, aL, False{}), TBL(Ll, lit), TBL(Dl, dst), Arr.AR.toArr(Tt)}, l1),
     EOB.ok(d0, aL, False{}, dm, hwL, hdm30, hB, Ll, tb.p(Ll, lit, P, cd, htl), lit, TBL(Dl, dst), Arr.AR.toArr(Tt)))
+
+# Header
+# ------
+
+# small Nats survive U32.from_nat
+def fn32(+k: Nat, +h: {Nat.is_lt(k, 32n) == True{} : Bool}) -> {U32.to_nat(U32.from_nat(k)) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n:
+      {==}
+    case 13n:
+      {==}
+    case 14n:
+      {==}
+    case 15n:
+      {==}
+    case 16n:
+      {==}
+    case 17n:
+      {==}
+    case 18n:
+      {==}
+    case 19n:
+      {==}
+    case 20n:
+      {==}
+    case 21n:
+      {==}
+    case 22n:
+      {==}
+    case 23n:
+      {==}
+    case 24n:
+      {==}
+    case 25n:
+      {==}
+    case 26n:
+      {==}
+    case 27n:
+      {==}
+    case 28n:
+      {==}
+    case 29n:
+      {==}
+    case 30n:
+      {==}
+    case 31n:
+      {==}
+    case 32n+(+r):
+      Arr.C1.Bool.clash.ft({U32.to_nat(U32.from_nat(32n+r)) == 32n+r : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(r, 0n), True{}, Equal.sym(Bool, Nat.is_lt(r, 0n), False{}, W.lt0(r)), h))
+
+# bits of two values with the same Nat
+def bitsn.eq(+k: Nat, +v: U32, +w: U32, +e: {U32.to_nat(v) == U32.to_nat(w) : Nat}) -> {S.bitsn(k, v) == S.bitsn(k, w) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, S.bitsn(k, v), B.lsb(k, U32.to_nat(v)), S.bitsn(k, w), B.bitsn.lsb(k, v),
+    Equal.trans(List<&2, Bool>, B.lsb(k, U32.to_nat(v)), B.lsb(k, U32.to_nat(w)), S.bitsn(k, w), Equal.cong(Nat, List<&2, Bool>, z => B.lsb(k, z), U32.to_nat(v), U32.to_nat(w), e), Equal.sym(List<&2, Bool>, S.bitsn(k, w), B.lsb(k, U32.to_nat(w)), B.bitsn.lsb(k, w))))
+
+# x - k below m when k <= x < k + m
+def sub.lt(+x: Nat, +k: Nat, +m: Nat, +hk: {Nat.is_lt(x, k) == False{} : Bool}, +h: {Nat.is_lt(x, Nat.add(k, m)) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(x, k), m) == True{} : Bool}:
+  match x k:
+    case 0n 0n:
+      h
+    case 0n 1n+(+q):
+      Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.sub(0n, 1n+q), m) == True{} : Bool}, hk)
+    case 1n+(+y) 0n:
+      h
+    case 1n+(+y) 1n+(+q):
+      sub.lt(y, q, m, hk, h)
+
+# view composition: two appends in a row are one
+def comp(+V: List<&2, Bool>, +V1: List<&2, Bool>, +V2: List<&2, Bool>, +p1: List<&2, Bool>, +p2: List<&2, Bool>, +e1: {V1 == S.app(V, p1) : List<&2, Bool>}, +e2: {V2 == S.app(V1, p2) : List<&2, Bool>}) -> {V2 == S.app(V, S.app(p1, p2)) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, V2, S.app(V1, p2), S.app(V, S.app(p1, p2)), e2,
+    Equal.trans(List<&2, Bool>, S.app(V1, p2), S.app(S.app(V, p1), p2), S.app(V, S.app(p1, p2)), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app(X, p2), V1, S.app(V, p1), e1), U.app.assoc(V, p1, p2)))
