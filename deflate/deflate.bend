@@ -1845,8 +1845,89 @@ def hc_lens(st: Hc) -> Array<U32>:
     case Hc{f0, lens, mx, over}:
       lens
 
+# Validation
+# ----------
+# The built lengths are checked before use: a live symbol (nonzero count)
+# has a length in 1..limit, any other 0, and the Kraft sum, 2^(15 - len)
+# over live symbols, stays at most 2^15. A build that fails the check (none
+# does in practice) falls back to every live symbol at length limit, a
+# valid code since n <= 2^limit at every call. The round-trip proof
+# (proof/hufflens.bend) needs only this check, not the Huffman build.
+
+type Hk is Type:
+  Hk{f0: Array<U32>, lens: Array<U32>, kr: U32, ok: Bool}
+
+def hk_good(live: Bool, +l: U32, +limit: U32) -> Bool:
+  match live:
+    case True{}:
+      U32.is_ne(l, 0) && U32.is_le(l, limit)
+    case False{}:
+      U32.is_eq(l, 0)
+
+def hk_l(rl: Array<U32> & U32, f0: Array<U32>, +f: U32, +kr: U32, ok: Bool, +limit: U32) -> Hk:
+  (lens, l) = rl
+  +ll = l
+  +live = U32.is_ne(f, 0)
+  +kr2 = (kr + pick(live, U32.shln(1, U32.to_nat((15 - ll : U32))), 0) : U32)
+  Hk{f0, lens, kr2, ok && hk_good(live, ll, limit) && U32.is_le(kr2, 32768)}
+
+def hk_at(rf: Array<U32> & U32, lens: Array<U32>, +kr: U32, ok: Bool, +i: U32, +limit: U32) -> Hk:
+  (f0, f) = rf
+  +ff = f
+  hk_l(Array.get(U32, lens, i), f0, ff, kr, ok, limit)
+
+def hk_loop(n: Nat, st: Hk, +i: U32, +limit: U32) -> Hk:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Hk{f0, lens, kr, ok}:
+      hk_loop(p, hk_at(Array.get(U32, f0, i), lens, kr, ok, i, limit), (i + 1 : U32), limit)
+
+type Ho is Type:
+  Ho{f0: Array<U32>, lens: Array<U32>, out: Array<U32>}
+
+# the length kept: the built one when the check passed, else limit if live
+def ho_val(ok: Bool, +l: U32, +f: U32, +limit: U32) -> U32:
+  match ok:
+    case True{}:
+      l
+    case False{}:
+      pick(U32.is_ne(f, 0), limit, 0)
+
+def ho_put(rl: Array<U32> & U32, f0: Array<U32>, out: Array<U32>, +f: U32, +i: U32, +limit: U32, ok: Bool) -> Ho:
+  (lens, l) = rl
+  +ll = l
+  Ho{f0, lens, Array.set(U32, out, i, ho_val(ok, ll, f, limit))}
+
+def ho_at(rf: Array<U32> & U32, lens: Array<U32>, out: Array<U32>, +i: U32, +limit: U32, ok: Bool) -> Ho:
+  (f0, f) = rf
+  +ff = f
+  ho_put(Array.get(U32, lens, i), f0, out, ff, i, limit, ok)
+
+def ho_loop(n: Nat, st: Ho, +i: U32, +limit: U32, +ok: Bool) -> Ho:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Ho{f0, lens, out}:
+      ho_loop(p, ho_at(Array.get(U32, f0, i), lens, out, i, limit, ok), (i + 1 : U32), limit, ok)
+
+def ho_out(st: Ho) -> Array<U32>:
+  match st:
+    case Ho{f0, lens, out}:
+      out
+
+def hl_fin(st: Hk, +n: U32, +limit: U32) -> Array<U32>:
+  match st:
+    case Hk{f0, lens, kr, ok}:
+      +k = ok
+      ho_out(ho_loop(U32.to_nat(n), Ho{f0, lens, Array.new(U32, 9n, 0)}, 0, limit, k))
+
+def hl_run(r: Array<U32> & Array<U32>, +n: U32, +limit: U32) -> Array<U32>:
+  (fa, fb) = r
+  hl_fin(hk_loop(U32.to_nat(n), Hk{fb, hc_lens(hc_limit(30n, hc_once(fa, n, limit), n, limit)), 0, True{}}, 0, limit), n, limit)
+
 def huff_lens(f0: Array<U32>, +n: U32, +limit: U32) -> Array<U32>:
-  hc_lens(hc_limit(30n, hc_once(f0, n, limit), n, limit))
+  hl_run(Array.clone(U32, f0), n, limit)
 
 # at least two live symbols, as a tree needs: 0 and 1 are bumped otherwise
 type Nz is Type:

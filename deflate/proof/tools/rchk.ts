@@ -1,4 +1,5 @@
-// proof/tools/rchk.ts FILE... [--verdict]: checks proof files of bend2-libs/deflate on the cluster,
+// proof/tools/rchk.ts FILE... [--verdict | --run]: (--run runs the program and prints its output)
+// checks proof files of bend2-libs/deflate on the cluster,
 // one file per mini, in parallel. Ships the bend2 checker of $J/bend-main,
 // the deflate directory and the gralha-byte-words package (as a HOME with
 // .bend/lib). Prints per file: ALL PROOFS CHECK / OK modulo unused foreign
@@ -43,7 +44,8 @@ function verdict(out: string): string {
 }
 
 const files = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const extra = process.argv.includes("--verdict") ? "--verdict" : "--check-only";
+const RUN = process.argv.includes("--run");
+const extra = process.argv.includes("--verdict") ? "--verdict" : RUN ? "" : "--check-only";
 const tarball = pack();
 const nodes = await lib.node_lock();
 const results: Record<string, string> = {};
@@ -57,7 +59,7 @@ const jobs: lib.Job[] = files.map((f) => async (node: number) => {
   const got = await lib.ssh(node, script, tarball, 3200 * 1000);
   if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });
   const out = got.out.split("\n").filter((l) => !l.startsWith(MARK)).join("\n");
-  results[f] = verdict(out) + `  [${((Date.now() - t0) / 1000).toFixed(0)}s, ${lib.node_name(node)}]`;
+  results[f] = (RUN ? "\n" + out.trim() : verdict(out)) + `  [${((Date.now() - t0) / 1000).toFixed(0)}s, ${lib.node_name(node)}]`;
   console.log("== " + f + ": " + results[f]);
 });
 await lib.node_pool(nodes, jobs);
