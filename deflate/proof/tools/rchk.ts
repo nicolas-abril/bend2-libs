@@ -53,7 +53,7 @@ const jobs: lib.Job[] = files.map((f) => async (node: number) => {
   const script = `d=$HOME/bend-proof/${tag}-$$; rm -rf $d; mkdir -p $d; cd $d; tar -xzf -;`
     + ` echo "${MARK} up"; HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
     + ` ${lib.BUN} bend2/main.ts deflate/${f} ${extra} > out.txt 2>&1; echo "${MARK} exit $?";`
-    + ` cat out.txt | head -c 30000; cd /; rm -rf $d`;
+    + ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`;
   const t0 = Date.now();
   const got = await lib.ssh(node, script, tarball, 3200 * 1000);
   if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });
