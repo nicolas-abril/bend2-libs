@@ -166,9 +166,11 @@ def idx.r(p: U32) -> {U32.and(p, 3) == c4(r4(U32.to_nat(p))) : U32}:
 
 # The model of a packed array: a mirror tree of words. Writing byte b at
 # position k ORs it into word q4(k), shifted by 8 r4(k), as put_byte does.
+def M.put_at(+d: Nat, +t: Arr.D.BT, +q: Nat, +r: Nat, +b: U32) -> Arr.D.BT:
+  Arr.AR.A.put(d, t, q, U32.or(Arr.AR.A.at(d, t, q), U32.shln(b, U32.to_nat(U32.shln(c4(r), 3n)))))
+
 def M.put(+d: Nat, +t: Arr.D.BT, +k: Nat, +b: U32) -> Arr.D.BT:
-  +q = q4(k)
-  Arr.AR.A.put(d, t, q, U32.or(Arr.AR.A.at(d, t, q), U32.shln(b, U32.to_nat(U32.shln(c4(r4(k)), 3n)))))
+  M.put_at(d, t, q4(k), r4(k), b)
 
 # put_byte on an array mirrored by t, with room already there, is M.put
 def put_byte.ok(+d: Nat, -a: Array<U32>, +t: Arr.D.BT, +ea: {a == Arr.AR.toArr(t) : Array<U32>}, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +cap: U32, +p: U32, +b: U32, hr: {U32.is_ge(cap, (((p + 1 : U32) >> 2n : U32) + 4 : U32)) == True{} : Bool}, +hi: {Nat.is_lt(U32.to_nat(U32.shrn(p, 2n)), Arr.AR.P2(d)) == True{} : Bool}) -> {Words.put_byte(Words.Sink{a, cap, p}, b) == Words.Sink{Arr.AR.toArr(M.put(d, t, U32.to_nat(p), b)), cap, (p + 1 : U32)} : Words.Sink}:
@@ -492,3 +494,146 @@ def W.u33(+old: U32, +b: U32, +B: Word(8n), hb: {b == By.b4(B, Word.zero(8n), Wo
   %Equal.sym(U32, old, By.b4(By.byte0(old), By.byte1(old), By.byte2(old), Word.zero(8n)), e_old) : {U32.and(U32.shrn(U32.or(_, U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255) == Bool.pick(U32, Nat.is_eq(3n, 3n), b, U32.and(U32.shrn(_, U32.to_nat(U32.shln(c4(3n), 3n))), 255)) : U32}
   %Equal.sym(U32, b, By.b4(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)), hb) : {U32.and(U32.shrn(U32.or(By.b4(By.byte0(old), By.byte1(old), By.byte2(old), Word.zero(8n)), U32.shln(_, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255) == Bool.pick(U32, Nat.is_eq(3n, 3n), _, U32.and(U32.shrn(By.b4(By.byte0(old), By.byte1(old), By.byte2(old), Word.zero(8n)), U32.to_nat(U32.shln(c4(3n), 3n))), 255)) : U32}
   W.c33(By.byte0(old), By.byte1(old), By.byte2(old), B)
+
+# reading byte r of word q, and byte k
+def M.byte_at(+d: Nat, +t: Arr.D.BT, +q: Nat, +r: Nat) -> U32:
+  U32.and(U32.shrn(Arr.AR.A.at(d, t, q), U32.to_nat(U32.shln(c4(r), 3n))), 255)
+
+def M.byte(+d: Nat, +t: Arr.D.BT, +k: Nat) -> U32:
+  M.byte_at(d, t, q4(k), r4(k))
+
+def r4.lt(k: Nat) -> {Nat.is_lt(r4(k), 4n) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+x:
+      r4.lt(x)
+
+def lt0(x: Nat) -> {Nat.is_lt(x, 0n) == False{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+y:
+      {==}
+
+# no x makes 4 + x below 4
+def lt4.no(-A: Type, x: Nat, h: {Nat.is_lt(4n+x, 4n) == True{} : Bool}) -> A:
+  Arr.C1.Bool.clash.ft(A, Equal.trans(Bool, False{}, Nat.is_lt(x, 0n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, lt0(x)), h))
+
+def eq.refl(k: Nat) -> {Nat.is_eq(k, k) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+x:
+      eq.refl(x)
+
+# a byte written into another word leaves this one
+def RP.other(+d: Nat, +t: Arr.D.BT, +qk: Nat, +rk: Nat, +qj: Nat, +rj: Nat, +b: U32, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hk: {Nat.is_lt(qk, Arr.AR.P2(d)) == True{} : Bool}, +hj: {Nat.is_lt(qj, Arr.AR.P2(d)) == True{} : Bool}, +ne: {Nat.is_eq(qj, qk) == False{} : Bool}) -> {M.byte_at(d, M.put_at(d, t, qk, rk, b), qj, rj) == M.byte_at(d, t, qj, rj) : U32}:
+  +w = U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(rk), 3n))))
+  Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(rj), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, w), qj), Arr.AR.A.at(d, t, qj), Arr.AR.at.put.other(d, t, qk, qj, w, h, hk, hj, ne))
+
+# a byte written into this word, whose byte rk was zero
+def RP.same(+d: Nat, +t: Arr.D.BT, +qk: Nat, +rk: Nat, +rj: Nat, +b: U32, +B: Word(8n), +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hb: {b == By.b4(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}, +hz: {M.byte_at(d, t, qk, rk) == 0 : U32}, hrk: {Nat.is_lt(rk, 4n) == True{} : Bool}, hrj: {Nat.is_lt(rj, 4n) == True{} : Bool}) -> {M.byte_at(d, M.put_at(d, t, qk, rk, b), qk, rj) == Bool.pick(U32, Nat.is_eq(rj, rk), b, M.byte_at(d, t, qk, rj)) : U32}:
+  match rk rj:
+    case 0n 0n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 0n, b), qk, 0n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), U32.to_nat(U32.shln(c4(0n), 3n))), 255), Bool.pick(U32, Nat.is_eq(0n, 0n), b, M.byte_at(d, t, qk, 0n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(0n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), h)),
+        W.u00(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 0n 1n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 0n, b), qk, 1n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), U32.to_nat(U32.shln(c4(1n), 3n))), 255), Bool.pick(U32, Nat.is_eq(1n, 0n), b, M.byte_at(d, t, qk, 1n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(1n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), h)),
+        W.u01(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 0n 2n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 0n, b), qk, 2n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), U32.to_nat(U32.shln(c4(2n), 3n))), 255), Bool.pick(U32, Nat.is_eq(2n, 0n), b, M.byte_at(d, t, qk, 2n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(2n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), h)),
+        W.u02(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 0n 3n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 0n, b), qk, 3n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255), Bool.pick(U32, Nat.is_eq(3n, 0n), b, M.byte_at(d, t, qk, 3n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(3n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(0n), 3n)))), h)),
+        W.u03(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 0n 4n+x:
+      lt4.no({M.byte_at(d, M.put_at(d, t, qk, 0n, b), qk, 4n+x) == Bool.pick(U32, Nat.is_eq(4n+x, 0n), b, M.byte_at(d, t, qk, 4n+x)) : U32}, x, hrj)
+    case 1n 0n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 1n, b), qk, 0n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), U32.to_nat(U32.shln(c4(0n), 3n))), 255), Bool.pick(U32, Nat.is_eq(0n, 1n), b, M.byte_at(d, t, qk, 0n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(0n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), h)),
+        W.u10(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 1n 1n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 1n, b), qk, 1n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), U32.to_nat(U32.shln(c4(1n), 3n))), 255), Bool.pick(U32, Nat.is_eq(1n, 1n), b, M.byte_at(d, t, qk, 1n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(1n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), h)),
+        W.u11(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 1n 2n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 1n, b), qk, 2n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), U32.to_nat(U32.shln(c4(2n), 3n))), 255), Bool.pick(U32, Nat.is_eq(2n, 1n), b, M.byte_at(d, t, qk, 2n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(2n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), h)),
+        W.u12(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 1n 3n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 1n, b), qk, 3n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255), Bool.pick(U32, Nat.is_eq(3n, 1n), b, M.byte_at(d, t, qk, 3n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(3n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(1n), 3n)))), h)),
+        W.u13(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 1n 4n+x:
+      lt4.no({M.byte_at(d, M.put_at(d, t, qk, 1n, b), qk, 4n+x) == Bool.pick(U32, Nat.is_eq(4n+x, 1n), b, M.byte_at(d, t, qk, 4n+x)) : U32}, x, hrj)
+    case 2n 0n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 2n, b), qk, 0n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), U32.to_nat(U32.shln(c4(0n), 3n))), 255), Bool.pick(U32, Nat.is_eq(0n, 2n), b, M.byte_at(d, t, qk, 0n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(0n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), h)),
+        W.u20(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 2n 1n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 2n, b), qk, 1n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), U32.to_nat(U32.shln(c4(1n), 3n))), 255), Bool.pick(U32, Nat.is_eq(1n, 2n), b, M.byte_at(d, t, qk, 1n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(1n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), h)),
+        W.u21(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 2n 2n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 2n, b), qk, 2n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), U32.to_nat(U32.shln(c4(2n), 3n))), 255), Bool.pick(U32, Nat.is_eq(2n, 2n), b, M.byte_at(d, t, qk, 2n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(2n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), h)),
+        W.u22(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 2n 3n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 2n, b), qk, 3n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255), Bool.pick(U32, Nat.is_eq(3n, 2n), b, M.byte_at(d, t, qk, 3n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(3n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(2n), 3n)))), h)),
+        W.u23(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 2n 4n+x:
+      lt4.no({M.byte_at(d, M.put_at(d, t, qk, 2n, b), qk, 4n+x) == Bool.pick(U32, Nat.is_eq(4n+x, 2n), b, M.byte_at(d, t, qk, 4n+x)) : U32}, x, hrj)
+    case 3n 0n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 3n, b), qk, 0n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(0n), 3n))), 255), Bool.pick(U32, Nat.is_eq(0n, 3n), b, M.byte_at(d, t, qk, 0n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(0n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), h)),
+        W.u30(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 3n 1n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 3n, b), qk, 1n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(1n), 3n))), 255), Bool.pick(U32, Nat.is_eq(1n, 3n), b, M.byte_at(d, t, qk, 1n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(1n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), h)),
+        W.u31(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 3n 2n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 3n, b), qk, 2n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(2n), 3n))), 255), Bool.pick(U32, Nat.is_eq(2n, 3n), b, M.byte_at(d, t, qk, 2n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(2n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), h)),
+        W.u32(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 3n 3n:
+      Equal.trans(U32, M.byte_at(d, M.put_at(d, t, qk, 3n, b), qk, 3n), U32.and(U32.shrn(U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), U32.to_nat(U32.shln(c4(3n), 3n))), 255), Bool.pick(U32, Nat.is_eq(3n, 3n), b, M.byte_at(d, t, qk, 3n)),
+        Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(c4(3n), 3n))), 255), Arr.AR.A.at(d, Arr.AR.A.put(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n))))), qk), U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), Arr.AR.at.put.same(d, t, qk, U32.or(Arr.AR.A.at(d, t, qk), U32.shln(b, U32.to_nat(U32.shln(c4(3n), 3n)))), h)),
+        W.u33(Arr.AR.A.at(d, t, qk), b, B, hb, hz))
+    case 3n 4n+x:
+      lt4.no({M.byte_at(d, M.put_at(d, t, qk, 3n, b), qk, 4n+x) == Bool.pick(U32, Nat.is_eq(4n+x, 3n), b, M.byte_at(d, t, qk, 4n+x)) : U32}, x, hrj)
+    case 4n+x rj:
+      lt4.no({M.byte_at(d, M.put_at(d, t, qk, 4n+x, b), qk, rj) == Bool.pick(U32, Nat.is_eq(rj, 4n+x), b, M.byte_at(d, t, qk, rj)) : U32}, x, hrk)
+
+# read after write at byte positions: the byte written at k, any other
+# position as it was (when the target byte was zero)
+def RP.go(+d: Nat, +t: Arr.D.BT, +k: Nat, +j: Nat, +b: U32, +B: Word(8n), +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hk: {Nat.is_lt(q4(k), Arr.AR.P2(d)) == True{} : Bool}, +hj: {Nat.is_lt(q4(j), Arr.AR.P2(d)) == True{} : Bool}, +hb: {b == By.b4(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}, +hz: {M.byte(d, t, k) == 0 : U32}, qe: Bool, +eqe: {Nat.is_eq(q4(j), q4(k)) == qe : Bool}) -> {M.byte(d, M.put(d, t, k, b), j) == Bool.pick(U32, Nat.is_eq(j, k), b, M.byte(d, t, j)) : U32}:
+  match qe:
+    case False{}:
+      +ec = Equal.trans(Bool, Nat.is_eq(j, k), Bool.and(Nat.is_eq(q4(j), q4(k)), Nat.is_eq(r4(j), r4(k))), False{}, eq.qr(j, k),
+        Equal.cong(Bool, Bool, z => Bool.and(z, Nat.is_eq(r4(j), r4(k))), Nat.is_eq(q4(j), q4(k)), False{}, eqe))
+      Equal.trans(U32, M.byte(d, M.put(d, t, k, b), j), M.byte(d, t, j), Bool.pick(U32, Nat.is_eq(j, k), b, M.byte(d, t, j)),
+        RP.other(d, t, q4(k), r4(k), q4(j), r4(j), b, h, hk, hj, eqe),
+        Equal.sym(U32, Bool.pick(U32, Nat.is_eq(j, k), b, M.byte(d, t, j)), M.byte(d, t, j),
+          Equal.cong(Bool, U32, c => Bool.pick(U32, c, b, M.byte(d, t, j)), Nat.is_eq(j, k), False{}, ec)))
+    case True{}:
+      +eq = eq.true(q4(j), q4(k), eqe)
+      +ec2 = Equal.trans(Bool, Nat.is_eq(j, k), Bool.and(Nat.is_eq(q4(j), q4(k)), Nat.is_eq(r4(j), r4(k))), Nat.is_eq(r4(j), r4(k)), eq.qr(j, k),
+        Equal.cong(Bool, Bool, z => Bool.and(z, Nat.is_eq(r4(j), r4(k))), Nat.is_eq(q4(j), q4(k)), True{}, eqe))
+      %Equal.sym(Nat, q4(j), q4(k), eq) : {M.byte_at(d, M.put_at(d, t, q4(k), r4(k), b), _, r4(j)) == Bool.pick(U32, Nat.is_eq(j, k), b, M.byte_at(d, t, _, r4(j))) : U32}
+      %Equal.sym(Bool, Nat.is_eq(j, k), Nat.is_eq(r4(j), r4(k)), ec2) : {M.byte_at(d, M.put_at(d, t, q4(k), r4(k), b), q4(k), r4(j)) == Bool.pick(U32, _, b, M.byte_at(d, t, q4(k), r4(j))) : U32}
+      RP.same(d, t, q4(k), r4(k), r4(j), b, B, h, hb, hz, r4.lt(k), r4.lt(j))
+
+def RP(+d: Nat, +t: Arr.D.BT, +k: Nat, +j: Nat, +b: U32, +B: Word(8n), +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hk: {Nat.is_lt(q4(k), Arr.AR.P2(d)) == True{} : Bool}, +hj: {Nat.is_lt(q4(j), Arr.AR.P2(d)) == True{} : Bool}, +hb: {b == By.b4(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}, +hz: {M.byte(d, t, k) == 0 : U32}) -> {M.byte(d, M.put(d, t, k, b), j) == Bool.pick(U32, Nat.is_eq(j, k), b, M.byte(d, t, j)) : U32}:
+  RP.go(d, t, k, j, b, B, h, hk, hj, hb, hz, Nat.is_eq(q4(j), q4(k)), {==})
