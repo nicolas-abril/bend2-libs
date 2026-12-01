@@ -1294,3 +1294,56 @@ def AL.hj(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32
       +hl2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((cnt + K(cnt) : U32)), 32n), Nat.is_lt(32n, 32n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), U32.to_nat((cnt + K(cnt) : U32)), 32n, Equal.trans(Nat, U32.to_nat((cnt + K(cnt) : U32)), d8(al8(c)), 32n, es, e32)), {==})
       Equal.trans(Nat, U32.to_nat(((cnt + K(cnt) : U32) - 32 : U32)), Nat.sub(U32.to_nat((cnt + K(cnt) : U32)), 32n), 0n, Arr.BP.U.sub((cnt + K(cnt) : U32), 32, hl2),
         Equal.trans(Nat, Nat.sub(U32.to_nat((cnt + K(cnt) : U32)), 32n), Nat.sub(32n, 32n), 0n, Equal.cong(Nat, Nat, z => Nat.sub(z, 32n), U32.to_nat((cnt + K(cnt) : U32)), 32n, Equal.trans(Nat, U32.to_nat((cnt + K(cnt) : U32)), d8(al8(c)), 32n, es, e32)), {==}))
+
+# bw_align on the model: the pad, then a drain
+def aal(+d0: Nat, +a: AW) -> AW:
+  drain(d0, aput(d0, a, 0, K(aw.cnt(a)), full(a, K(aw.cnt(a)))))
+
+def AL.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_align(real(d0, AW{h, C, p, buf, cnt}, more)) == real(d0, aal(d0, AW{h, C, p, buf, cnt}), False{}) : D.Bw}:
+  +A : AW = AW{h, C, p, buf, cnt}
+  +ap : AW = aput(d0, A, 0, K(cnt), full(A, K(cnt)))
+  +hB = Sk.lt.k(8n, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs8)
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  +pu = PUT.ok(d0, h, C, p, buf, cnt, more, 0, K(cnt), dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hB)
+  +pw = PUT.wi(d0, h, C, p, buf, cnt, 0, K(cnt), dm, hw, K.le(cnt, hc32), K.zero(cnt), hdm30, hB)
+  +hs4 = PUT.sl(d0, h, C, p, buf, cnt, 0, K(cnt), 4n, Lk.Bd(dm), hs8, full(A, K(cnt)))
+  Equal.trans(D.Bw, D.bw_drain(D.bw_put(real(d0, A, more), 0, K(cnt))), D.bw_drain(real(d0, ap, False{})), real(d0, drain(d0, ap), False{}),
+    Equal.cong(D.Bw, D.Bw, x => D.bw_drain(x), D.bw_put(real(d0, A, more), 0, K(cnt)), real(d0, ap, False{}), pu),
+    DR.okA(d0, ap, False{}, dm, pw, hdm30, hs4))
+
+# its bits: zeros to the next byte
+def AL.view(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {aw.view(aal(d0, AW{h, C, p, buf, cnt})) == S.app(view(h, buf, cnt), S.zeros(pad8(U32.to_nat(cnt)))) : List<&2, Bool>}:
+  +A : AW = AW{h, C, p, buf, cnt}
+  +ap : AW = aput(d0, A, 0, K(cnt), full(A, K(cnt)))
+  +hB = Sk.lt.k(8n, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs8)
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  +pw = PUT.wi(d0, h, C, p, buf, cnt, 0, K(cnt), dm, hw, K.le(cnt, hc32), K.zero(cnt), hdm30, hB)
+  +hs4 = PUT.sl(d0, h, C, p, buf, cnt, 0, K(cnt), 4n, Lk.Bd(dm), hs8, full(A, K(cnt)))
+  +ez = Equal.trans(List<&2, Bool>, S.bitsn(U32.to_nat(K(cnt)), 0), S.zeros(U32.to_nat(K(cnt))), S.zeros(pad8(U32.to_nat(cnt))), bitsn0(U32.to_nat(K(cnt))), Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), U32.to_nat(K(cnt)), pad8(U32.to_nat(cnt)), alignk(cnt, U32.to_nat(cnt), {==}, hc32)))
+  Equal.trans(List<&2, Bool>, aw.view(drain(d0, ap)), aw.view(ap), S.app(view(h, buf, cnt), S.zeros(pad8(U32.to_nat(cnt)))), DR.vwA(d0, ap, dm, pw, hdm30, hs4),
+    Equal.trans(List<&2, Bool>, aw.view(ap), S.app(view(h, buf, cnt), S.bitsn(U32.to_nat(K(cnt)), 0)), S.app(view(h, buf, cnt), S.zeros(pad8(U32.to_nat(cnt)))), PUT.view(d0, h, C, p, buf, cnt, 0, K(cnt), dm, hw, K.le(cnt, hc32)),
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(view(h, buf, cnt), l), S.bitsn(U32.to_nat(K(cnt)), 0), S.zeros(pad8(U32.to_nat(cnt))), ez)))
+
+def AL.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, aal(d0, AW{h, C, p, buf, cnt}), dm) == True{} : Bool}:
+  +A : AW = AW{h, C, p, buf, cnt}
+  +hB = Sk.lt.k(8n, Nat.add(16n, Sk.hn(h)), Lk.Bd(dm), hs8)
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  DR.wiA(d0, aput(d0, A, 0, K(cnt), full(A, K(cnt))), dm, PUT.wi(d0, h, C, p, buf, cnt, 0, K(cnt), dm, hw, K.le(cnt, hc32), K.zero(cnt), hdm30, hB), hdm30, PUT.sl(d0, h, C, p, buf, cnt, 0, K(cnt), 4n, Lk.Bd(dm), hs8, full(A, K(cnt))))
+
+def AL.jn(+c: Nat, +hc32: {Nat.is_lt(c, 32n) == True{} : Bool}, f: Bool) -> {Nat.is_lt(4n, jf(c, f)) == False{} : Bool}:
+  match f:
+    case False{}:
+      al8.le(c, 4n, hc32)
+    case True{}:
+      {==}
+
+# after aligning no bits wait
+def AL.cnt(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}) -> {U32.to_nat(aw.cnt(aal(d0, AW{h, C, p, buf, cnt}))) == 0n : Nat}:
+  +A : AW = AW{h, C, p, buf, cnt}
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  DR.zeroA(d0, aput(d0, A, 0, K(cnt), full(A, K(cnt))), jf(U32.to_nat(cnt), full(A, K(cnt))), AL.hj(d0, h, C, p, buf, cnt, hc32, full(A, K(cnt)), {==}), AL.jn(U32.to_nat(cnt), hc32, full(A, K(cnt))))
+
+# the room left after aligning
+def AL.sl(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +B: Nat, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(h))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(aal(d0, AW{h, C, p, buf, cnt})))), B) == True{} : Bool}:
+  +A : AW = AW{h, C, p, buf, cnt}
+  DR.slA(d0, aput(d0, A, 0, K(cnt), full(A, K(cnt))), B, PUT.sl(d0, h, C, p, buf, cnt, 0, K(cnt), 4n, B, hs8, full(A, K(cnt))))
