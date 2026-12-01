@@ -666,4 +666,137 @@ emit("""
 """)
 for wh in ["eq", "i", "v", "s"]:
     gen_rll(wh)
+
+# ================================================================ code-length lengths
+ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+
+
+def cases(name, params, N, goal, pf, over):
+    """def name(params) matching x on 0..N-1, x + N impossible"""
+    emit("def %s(%s) -> %s:\n  match x:" % (name, params, goal))
+    for k in range(N):
+        emit("    case %dn:\n      %s" % (k, pf(k)))
+    emit("    case %dn+(+y):\n      %s\n" % (N, over))
+
+
+emit("""
+# Code-length lengths
+# -------------------
+
+def all8(+cl: List<&2, Nat>) -> Bool:
+  match cl:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(Nat.is_lt(h, 8n), all8(t))
+
+def lt8.nth(+cl: List<&2, Nat>, +h: {all8(cl) == True{} : Bool}, +j: Nat) -> {Nat.is_lt(S.nth(cl, j), 8n) == True{} : Bool}:
+  match cl j:
+    case Nil{} j:
+      {==}
+    case Con{+c, +t} 0n:
+      Arr.BP.and.l(Nat.is_lt(c, 8n), all8(t), h)
+    case Con{+c, +t} 1n+(+i):
+      lt8.nth(t, Arr.BP.and.r(Nat.is_lt(c, 8n), all8(t), h), i)
+
+# the unsent lengths (cl_order positions k + i ..) are zero
+def clz(k: Nat, +i: Nat, +cl: List<&2, Nat>) -> Bool:
+  match k:
+    case 0n:
+      True{}
+    case 1n+(+p):
+      Bool.and(Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), clz(p, 1n+i, cl))
+
+# the lengths tree after cl_lens wrote j of them from position i
+def ct(j: Nat, +i: Nat, +cl: List<&2, Nat>, +T: Arr.D.BT) -> Arr.D.BT:
+  match j:
+    case 0n:
+      T
+    case 1n+(+p):
+      ct(p, 1n+i, cl, Arr.AR.A.put(5n, T, U32.to_nat(D.cl_order(U32.from_nat(i))), U32.from_nat(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))))))
+
+def clr(j: Nat, +rs: List<&2, U32>, +r: Hb.RS) -> Hb.RS:
+  match j:
+    case 0n:
+      r
+    case 1n+(+p):
+      clr(p, rs, Hb.rk(rs, 3n, 3n, r))
+""")
+cases("fnk", "+x: Nat, +h: {Nat.is_lt(x, 20n) == True{} : Bool}", 20, "{U32.to_nat(U32.from_nat(x)) == x : Nat}", lambda k: "{==}",
+      "Rd.nolt0({U32.to_nat(U32.from_nat(20n+y)) == 20n+y : Nat}, y, h)")
+cases("co32", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(x))), Arr.AR.P2(5n)) == True{} : Bool}", lambda k: "{==}",
+      "Rd.nolt0({Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(19n+y))), Arr.AR.P2(5n)) == True{} : Bool}, y, h)")
+cases("fs1", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{(U32.from_nat(x) + 1 : U32) == U32.from_nat(1n+x) : U32}", lambda k: "{==}",
+      "Rd.nolt0({(U32.from_nat(19n+y) + 1 : U32) == U32.from_nat(1n+(19n+y)) : U32}, y, h)")
+
+CLP = ("j: Nat, +i: Nat, +cl: List<&2, Nat>, +Tt: Arr.D.BT, +hT: {Arr.AR.perf(5n, Tt) == True{} : Bool}, " + RDP + ", " + RSP +
+       ", +h8: {all8(cl) == True{} : Bool}, +hij: {Nat.is_lt(Nat.add(j, i), 19n) == False{} : Bool}, +hij2: {Nat.is_lt(Nat.add(j, i), 20n) == True{} : Bool}, "
+       "+R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(St.enccl(j, i, cl), R) : List<&2, Bool>}")
+CLP = CLP.replace(", +hij: {Nat.is_lt(Nat.add(j, i), 19n) == False{} : Bool}", "")
+
+
+def cl_concl(which, j):
+    if which == "eq":
+        return "{D.cl_lens(%s, D.Dy{Hb.BR(d, rs, n, r), Arr.AR.toArr(Tt), U32.from_nat(i), 0, 0}) == D.Dy{Hb.BR(d, rs, n, clr(%s, rs, r)), Arr.AR.toArr(ct(%s, i, cl, Tt)), U32.from_nat(Nat.add(%s, i)), 0, 0} : D.Dy}" % (j, j, j, j)
+    if which == "i":
+        return "{Hb.rinv(clr(%s, rs, r)) == True{} : Bool}" % j
+    if which == "v":
+        return "{Hb.rview(rs, E, clr(%s, rs, r)) == R : List<&2, Bool>}" % j
+    return "{Arr.AR.perf(5n, ct(%s, i, cl, Tt)) == True{} : Bool}" % j
+
+
+def gen_cll(which):
+    w = ["def CLL.%s(%s) -> %s:" % (which, CLP, cl_concl(which, "j")), "  match j:", "    case 0n:"]
+    w.append("      " + {"eq": "{==}", "i": "hi", "v": "hv", "p": "hT"}[which])
+    w.append("    case 1n+(+p):")
+    CO = "D.cl_order(U32.from_nat(i))"
+    V = "U32.from_nat(S.nth(cl, U32.to_nat(%s)))" % CO
+    r1 = "Hb.rk(rs, 3n, 3n, r)"
+    T1 = "Arr.AR.A.put(5n, Tt, U32.to_nat(%s), %s)" % (CO, V)
+    Y = "S.app(St.enccl(p, 1n+i, cl), R)"
+    L = ["+hi19 = %s" % "Hb.le.lt(i, Nat.add(p, i), 19n, Rd.le.add(p, i), hij2)",
+         "+hv1 = %s" % trans(LB, "Hb.rview(rs, E, r)", "S.app(S.app(S.bitsn(3n, %s), St.enccl(p, 1n+i, cl)), R)" % V, "S.app(S.bitsn(3n, %s), %s)" % (V, Y), "hv",
+                              "RB.app.assoc(S.bitsn(3n, %s), St.enccl(p, 1n+i, cl), R)" % V),
+         "+hY = %s" % trans("Bool", lt("S.blen(%s)" % Y, "128n"), lt(add("S.blen(St.enccl(p, 1n+i, cl))", "S.blen(R)"), "128n"), F,
+                            cong("Nat", "Bool", lam("Nat.is_lt(z, 128n)"), "S.blen(%s)" % Y, add("S.blen(St.enccl(p, 1n+i, cl))", "S.blen(R)"), "RB.app.len(St.enccl(p, 1n+i, cl), R)"),
+                            "Hb.ge.add(S.blen(St.enccl(p, 1n+i, cl)), S.blen(R), 128n, hR)"),
+         "+c8 = lt8.nth(cl, h8, U32.to_nat(%s))" % CO,
+         "+hX = %s" % trans("Bool", lt("U32.to_nat(%s)" % V, "S.p2(3n)"), lt("S.nth(cl, U32.to_nat(%s))" % CO, "8n"), T,
+                            cong("Nat", "Bool", lam("Nat.is_lt(z, 8n)"), "U32.to_nat(%s)" % V, "S.nth(cl, U32.to_nat(%s))" % CO,
+                                 "fnk(S.nth(cl, U32.to_nat(%s)), Arr.BP.lt.trans(S.nth(cl, U32.to_nat(%s)), 8n, 20n, c8, {==}))" % (CO, CO)), "c8")]
+    bta = "%s, r, hi, 3n, {==}, %s, hX, %s, hY, hv1" % (RDA, V, Y)
+    L += ["+bte = Hb.BT.eq(%s)" % bta, "+bti = Hb.BT.i(%s)" % bta, "+btv = Hb.BT.v(%s)" % bta,
+          "+hT1 = Arr.AR.perf.put(5n, Tt, U32.to_nat(%s), %s, hT)" % (CO, V),
+          "+hij3 = %s" % trans("Bool", lt(add("p", "1n+i"), "20n"), lt("1n+Nat.add(p, i)", "20n"), T,
+                               cong("Nat", "Bool", lam("Nat.is_lt(z, 20n)"), add("p", "1n+i"), "1n+Nat.add(p, i)", "Arr.C4.Nat.add_succ(p, i)"), "hij2")]
+    ih = lambda wh: "CLL.%s(p, 1n+i, cl, %s, hT1, %s, %s, bti, h8, hij3, R, hR, btv)" % (wh, T1, RDA, r1)
+    if which == "eq":
+        DY = lambda br_, arr, iv: "D.Dy{%s, %s, %s, 0, 0}" % (br_, arr, iv)
+        X0 = "D.cl_lens(1n+p, %s)" % DY("Hb.BR(d, rs, n, r)", "Arr.AR.toArr(Tt)", "U32.from_nat(i)")
+        X1 = "D.cl_lens(p, D.cl_put(D.br_bits(3n, Hb.BR(d, rs, n, r)), Arr.AR.toArr(Tt), U32.from_nat(i)))"
+        X2 = "D.cl_lens(p, D.cl_put((Hb.BR(d, rs, n, %s), %s), Arr.AR.toArr(Tt), U32.from_nat(i)))" % (r1, V)
+        X3 = "D.cl_lens(p, %s)" % DY("Hb.BR(d, rs, n, %s)" % r1, "Array.set(U32, Arr.AR.toArr(Tt), %s, %s)" % (CO, V), "(U32.from_nat(i) + 1 : U32)")
+        X4 = "D.cl_lens(p, %s)" % DY("Hb.BR(d, rs, n, %s)" % r1, "Arr.AR.toArr(%s)" % T1, "(U32.from_nat(i) + 1 : U32)")
+        X5 = "D.cl_lens(p, %s)" % DY("Hb.BR(d, rs, n, %s)" % r1, "Arr.AR.toArr(%s)" % T1, "U32.from_nat(1n+i)")
+        X6 = DY("Hb.BR(d, rs, n, clr(p, rs, %s))" % r1, "Arr.AR.toArr(ct(p, 1n+i, cl, %s))" % T1, "U32.from_nat(Nat.add(p, 1n+i))")
+        X7 = DY("Hb.BR(d, rs, n, clr(p, rs, %s))" % r1, "Arr.AR.toArr(ct(p, 1n+i, cl, %s))" % T1, "U32.from_nat(1n+Nat.add(p, i))")
+        body = chain("D.Dy", [X0, X1, X2, X3, X4, X5, X6, X7], [
+            "{==}", cong("D.Br & U32", "D.Dy", lam("D.cl_lens(p, D.cl_put(z, Arr.AR.toArr(Tt), U32.from_nat(i)))"), "D.br_bits(3n, Hb.BR(d, rs, n, r))", "(Hb.BR(d, rs, n, %s), %s)" % (r1, V), "bte"),
+            "{==}", cong("Array<U32>", "D.Dy", lam("D.cl_lens(p, %s)" % DY("Hb.BR(d, rs, n, %s)" % r1, "z", "(U32.from_nat(i) + 1 : U32)")), "Array.set(U32, Arr.AR.toArr(Tt), %s, %s)" % (CO, V), "Arr.AR.toArr(%s)" % T1,
+                                       "Arr.AR.set.ok(5n, Arr.AR.toArr(Tt), Tt, {==}, hT, {==}, %s, %s, co32(i, hi19))" % (CO, V)),
+            cong("U32", "D.Dy", lam("D.cl_lens(p, %s)" % DY("Hb.BR(d, rs, n, %s)" % r1, "Arr.AR.toArr(%s)" % T1, "z")), "(U32.from_nat(i) + 1 : U32)", "U32.from_nat(1n+i)", "fs1(i, hi19)"),
+            ih("eq"),
+            cong("Nat", "D.Dy", lam(DY("Hb.BR(d, rs, n, clr(p, rs, %s))" % r1, "Arr.AR.toArr(ct(p, 1n+i, cl, %s))" % T1, "U32.from_nat(z)")), "Nat.add(p, 1n+i)", "1n+Nat.add(p, i)", "Arr.C4.Nat.add_succ(p, i)")])
+    else:
+        body = ih(which)
+    need = pruned(["      " + x for x in L], body)
+    if need:
+        w.append(need)
+    w.append("      " + body)
+    emit("\n".join(w) + "\n")
+
+
+emit("# cl_lens: j 3-bit lengths read into the cl_order positions")
+for wh in ["eq", "i", "v", "p"]:
+    gen_cll(wh)
 print("".join(out), end="")
