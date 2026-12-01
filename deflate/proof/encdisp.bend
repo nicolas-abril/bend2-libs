@@ -110,3 +110,51 @@ def HL.le(+F: Arr.D.BT, +n: U32, +limit: U32) -> {allB(1n+U32.to_nat(limit), HF.
 # the code-length code's lengths are at most 7
 def HL.le7(+F: Arr.D.BT) -> {E.le7(HF.mt(HF.VALS(F, 19, 7))) == True{} : Bool}:
   allB.le7(HF.mt(HF.VALS(F, 19, 7)), HL.le(F, 19, 7))
+
+# x <= y < z: x < z
+def lt.ll(+x: Nat, +y: Nat, +z: Nat, +h1: {Nat.is_lt(x, 1n+y) == True{} : Bool}, +h2: {Nat.is_lt(y, z) == True{} : Bool}) -> {Nat.is_lt(x, z) == True{} : Bool}:
+  match x y z:
+    case 0n y 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(y, 0n), True{}, Equal.sym(Bool, Nat.is_lt(y, 0n), False{}, Arr.V.Lt.no0(y)), h2))
+    case 0n y 1n+(+c):
+      {==}
+    case 1n+(+a) 0n z:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+a, z) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a, 0n), False{}, Arr.V.Lt.no0(a)), h1))
+    case 1n+(+a) 1n+(+b) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+a, 0n) == True{} : Bool}, h2)
+    case 1n+(+a) 1n+(+b) 1n+(+c):
+      lt.ll(a, b, c, h1, h2)
+
+# a list of at most 512 lengths is below 2^cd for cd > 9 (keep cd a
+# variable: a closed P2(cd) under tbok's unfolding overflows the checker)
+def l17(+x: Nat, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}, +h: {Nat.is_lt(x, 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.is_lt(x, Arr.AR.P2(cd)) == True{} : Bool}:
+  lt.ll(x, Arr.AR.P2(9n), Arr.AR.P2(cd), h, H.p2k(9n, cd, hcd))
+
+
+def vl9(+F: Arr.D.BT, +n: U32, +limit: U32, +hn9: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
+  +l = HF.mt(HF.VALS(F, n, limit))
+  Equal.trans(Bool, Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(9n)), S.lenl(l), U32.to_nat(n), HF.HL.len(F, n, limit)), hn9)
+
+def vvalid(+F: Arr.D.BT, +n: U32, +limit: U32, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +b: Nat, +hnb: {Nat.is_lt(S.p2(b), U32.to_nat(n)) == False{} : Bool}, +hb: {Nat.is_lt(U32.to_nat(limit), b) == False{} : Bool}) -> {S.hvalid(HF.mt(HF.VALS(F, n, limit)), P) == True{} : Bool}:
+  HF.HL.valid(F, n, limit, P, hP, hlim, hl1, b, hnb, hb)
+
+def tb.rest(+F: Arr.D.BT, +n: U32, +limit: U32, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +b: Nat, +hnb: {Nat.is_lt(S.p2(b), U32.to_nat(n)) == False{} : Bool}, +hb: {Nat.is_lt(U32.to_nat(limit), b) == False{} : Bool}, +hn9: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {Bool.and(S.hvalid(HF.mt(HF.VALS(F, n, limit)), P), Bool.and(Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), 1n+Arr.AR.P2(9n)))) == True{} : Bool}:
+  +l = HF.mt(HF.VALS(F, n, limit))
+  +h9 = vl9(F, n, limit, hn9)
+  Arr.BP.and.mk(S.hvalid(l, P), Bool.and(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))), vvalid(F, n, limit, P, hP, hlim, hl1, b, hnb, hb),
+    Arr.BP.and.mk(Nat.is_lt(S.lenl(l), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)), l17(S.lenl(l), cd, hcd, h9), h9))
+
+# huff_lens' output is a table encblock can code with (any cd > 9)
+def TBH(+F: Arr.D.BT, +n: U32, +limit: U32, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}, +b: Nat, +hnb: {Nat.is_lt(S.p2(b), U32.to_nat(n)) == False{} : Bool}, +hb: {Nat.is_lt(U32.to_nat(limit), b) == False{} : Bool}, +hn9: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {E.tbok(HF.OUT(F, n, limit), HF.mt(HF.VALS(F, n, limit)), P, cd) == True{} : Bool}:
+  Arr.BP.and.mk(Arr.AR.perf(9n, HF.OUT(F, n, limit)), Bool.and(K.mirr(9n, HF.OUT(F, n, limit), HF.mt(HF.VALS(F, n, limit)), 0n), Bool.and(S.hvalid(HF.mt(HF.VALS(F, n, limit)), P), Bool.and(Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), 1n+Arr.AR.P2(9n))))), HF.HL.perf(F, n, limit),
+    Arr.BP.and.mk(K.mirr(9n, HF.OUT(F, n, limit), HF.mt(HF.VALS(F, n, limit)), 0n), Bool.and(S.hvalid(HF.mt(HF.VALS(F, n, limit)), P), Bool.and(Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), Arr.AR.P2(cd)), Nat.is_lt(S.lenl(HF.mt(HF.VALS(F, n, limit))), 1n+Arr.AR.P2(9n)))), HL.mirr(F, n, limit, hn9), tb.rest(F, n, limit, P, hP, hlim, hl1, b, hnb, hb, hn9, cd, hcd)))
+
+# the three instances df_start and df_5 build
+def TB.lit(+F: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {E.tbok(HF.OUT(F, 286, 15), HF.mt(HF.VALS(F, 286, 15)), P, cd) == True{} : Bool}:
+  TBH(F, 286, 15, P, hP, {==}, {==}, 9n, {==}, {==}, {==}, cd, hcd)
+
+def TB.dst(+F: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {E.tbok(HF.OUT(F, 30, 15), HF.mt(HF.VALS(F, 30, 15)), P, cd) == True{} : Bool}:
+  TBH(F, 30, 15, P, hP, {==}, {==}, 5n, {==}, {==}, {==}, cd, hcd)
+
+def TB.cl(+F: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hcd: {Nat.is_lt(9n, cd) == True{} : Bool}) -> {E.tbok(HF.OUT(F, 19, 7), HF.mt(HF.VALS(F, 19, 7)), P, cd) == True{} : Bool}:
+  TBH(F, 19, 7, P, hP, {==}, {==}, 5n, {==}, {==}, {==}, cd, hcd)
