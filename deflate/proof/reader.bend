@@ -13,6 +13,7 @@ import ./rbits.bend as RB
 import ./bits.bend as Bits
 import ./array.bend as Arr
 import ./packed.bend as Pk
+import ./bytes.bend as By
 import ./link.bend as Lk
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
@@ -83,3 +84,41 @@ def step.go(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U3
 
 def step.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +pos: U32, +n: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hb: {Nat.is_lt(P, Lk.Bd(d)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}) -> {D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)) == D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), U32.to_nat(cnt))), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)} : D.Bf}:
   step.go(d, hd, rs, hl, pos, n, buf, cnt, kk, P, hP, hb, hn, U32.is_lt(pos, n), {==})
+
+# Bytes are bytes
+# ---------------
+
+def mask.hi(+b: U32) -> {U32.shrn(U32.and(b, 255), 8n) == 0 : U32}:
+  +Z = Word.zero(8n)
+  +B = By.b4(By.byte0(b), Z, Z, Z)
+  Equal.trans(U32, U32.shrn(U32.and(b, 255), 8n), U32.shrn(B, 8n), 0, Equal.cong(U32, U32, x => U32.shrn(x, 8n), U32.and(b, 255), B, Pk.mask.b4(b)),
+    Equal.trans(U32, U32.shrn(B, 8n), By.b4(Z, Z, Z, Z), 0, By.shr8(By.byte0(b), Z, Z, Z), {==}))
+
+def pick.hi(+c: Bool, +x: U32, +y: U32, +hx: {U32.shrn(x, 8n) == 0 : U32}, +hy: {U32.shrn(y, 8n) == 0 : U32}) -> {U32.shrn(Bool.pick(U32, c, x, y), 8n) == 0 : U32}:
+  match c:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+# a stream byte is below 256
+def Sp.hi(+rs: List<&2, U32>, +j: Nat) -> {U32.shrn(Pk.Sp(rs, j), 8n) == 0 : U32}:
+  match rs:
+    case Nil{}:
+      {==}
+    case Con{+b, +r}:
+      pick.hi(Nat.is_eq(j, Pk.lenn(r)), U32.and(b, 255), Pk.Sp(r, j), mask.hi(b), Sp.hi(r, j))
+
+# One refill keeps the view
+# -------------------------
+
+def VW.step(+rs: List<&2, U32>, +E: Nat, +P: Nat, +C: Nat, +r: Nat, +buf: U32, +hz: {U32.shrn(buf, C) == 0 : U32}, +e: {Nat.add(C, Nat.add(8n, r)) == 32n : Nat}, +hE: {Nat.is_lt(P, E) == True{} : Bool}) -> {VW(rs, E, 1n+P, Nat.add(C, 8n), U32.or(buf, U32.shln(Pk.Sp(rs, P), C))) == VW(rs, E, P, C, buf) : List<&2, Bool>}:
+  +B = Pk.Sp(rs, P)
+  +R = S.bbits(seg(Nat.sub(E, 1n+P), rs, 1n+P))
+  +X = S.bitsn(C, buf)
+  +Y = S.bitsn(8n, B)
+  +e1 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, R), S.bitsn(Nat.add(C, 8n), U32.or(buf, U32.shln(B, C))), S.app(X, Y), RB.rf.bits(C, r, buf, B, hz, Sp.hi(rs, P), e))
+  +e2 = RB.app.assoc(X, Y, R)
+  +e3 = Equal.cong(Nat, List<&2, Bool>, m => S.app(X, S.bbits(seg(m, rs, P))), 1n+Nat.sub(E, 1n+P), Nat.sub(E, P), Equal.sym(Nat, Nat.sub(E, P), 1n+Nat.sub(E, 1n+P), sub.s(E, P, hE)))
+  Equal.trans(List<&2, Bool>, S.app(S.bitsn(Nat.add(C, 8n), U32.or(buf, U32.shln(B, C))), R), S.app(S.app(X, Y), R), VW(rs, E, P, C, buf), e1,
+    Equal.trans(List<&2, Bool>, S.app(S.app(X, Y), R), S.app(X, S.app(Y, R)), VW(rs, E, P, C, buf), e2, e3))
