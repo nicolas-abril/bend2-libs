@@ -184,3 +184,24 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   `pack.law`: small(xs) implies `sink_onto(pack(xs), []) == bytes(xs)`.
   `small` now counts against pow2(24n) (at most 2^24 bytes), and the law's
   `ok` is no longer erased so proofs can use it.
+- 2026-12-01: LZ77 layer (branch proof/lz77), first part: the matcher's
+  word compares are sound. Files: proof/ctz.bend (gen_ctz.py),
+  proof/lzw.bend (gen_lzw.py), proof/lzb.bend (gen_lzb.py), proof/lz77.bend.
+  Exported so far:
+  - `Cz.ctz.ok(x) : U32.ctz(U32{x}) == Cz.tz(32n, x)` (Base's SWAR ctz is
+    the structural trailing-zero count).
+  - `Lb.Bt(d, t, p) : Word(8n)`, byte p of a packed array mirrored by t;
+    `Lb.BtM(d, t, p) : Pk.M.byte(d, t, p) == By.b4(Lb.Bt(d, t, p), 0, 0, 0)`.
+  - `le32.ok(d, t, perf, d<32, j, hi: 1 + q4(to_nat j) < P2 d) :
+    Words.le32_at(toArr t, j) == (toArr t, b4(Bt(J), Bt(1+J), Bt(2+J), Bt(3+J)))`.
+  - `eqrun(k, d, t, a, b) : Bool` (k bytes from a equal those from b),
+    `eqapp`, `eqpre`.
+  - `mwm(...)` (mw_loop's length on the model) and `rb(...)` (its reads in
+    bounds); `MWR : D.mw_fin(D.mw_loop(fuel, D.Mw{toArr t, a, b, len, more}, ml))
+    == (toArr t, mwm(...))` given rb; `MWS : Good(...) == True` given
+    `Inv(more, ...)`, i.e. eqrun(to_nat(mwm), S1, S2), mwm <= ml, and rb.
+  Remaining for the layer: the chain walk (ch_*: a candidate is extended
+  only after its first/tail words agree; (bl, bd) stays a valid match),
+  the 3-byte hit (ch_begin), table entries stay below the position
+  (ins_at/ins_loop), the greedy and lazy steps (fa_*, ld_*, lc_*), the Ts
+  store (token words, counts), lz_loop/bk_loop and the per-block lists.
