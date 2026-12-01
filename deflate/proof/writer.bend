@@ -1347,3 +1347,101 @@ def AL.cnt(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U3
 def AL.sl(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +B: Nat, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(h))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(aal(d0, AW{h, C, p, buf, cnt})))), B) == True{} : Bool}:
   +A : AW = AW{h, C, p, buf, cnt}
   DR.slA(d0, aput(d0, A, 0, K(cnt), full(A, K(cnt))), B, PUT.sl(d0, h, C, p, buf, cnt, 0, K(cnt), 4n, B, hs8, full(A, K(cnt))))
+
+# On any abstract writer
+# ----------------------
+
+def aw.C(+a: AW) -> U32:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      C
+
+def aw.p(+a: AW) -> U32:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      p
+
+def aw.buf(+a: AW) -> U32:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      buf
+
+def apA(+d0: Nat, +a: AW, +v: U32, +k: U32) -> AW:
+  aput(d0, a, v, k, full(a, k))
+
+def PUTA.ok(+d0: Nat, +a: AW, +more: Bool, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_put(real(d0, a, more), v, k) == real(d0, apA(d0, a, v, k), False{}) : D.Bw}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      PUT.ok(d0, h, C, p, buf, cnt, more, v, k, dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hB)
+
+def PUTA.view(+d0: Nat, +a: AW, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hk32: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}) -> {aw.view(apA(d0, a, v, k)) == S.app(aw.view(a), S.bitsn(U32.to_nat(k), v)) : List<&2, Bool>}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      PUT.view(d0, h, C, p, buf, cnt, v, k, dm, hw, hk32)
+
+def PUTA.wi(+d0: Nat, +a: AW, +v: U32, +k: U32, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hk32: {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}, +hv: {allf(U.drop(U32.to_nat(k), U.ub(v))) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, apA(d0, a, v, k), dm) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      PUT.wi(d0, h, C, p, buf, cnt, v, k, dm, hw, hk32, hv, hdm30, hB)
+
+def PUTA.sl(+d0: Nat, +a: AW, +v: U32, +k: U32, +j: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(j, Nat.add(16n, Sk.hn(aw.h(a))))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(j, Nat.add(16n, Sk.hn(aw.h(apA(d0, a, v, k))))), B) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      PUT.sl(d0, h, C, p, buf, cnt, v, k, j, B, hs, full(AW{h, C, p, buf, cnt}, k))
+
+def ALA.ok(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_align(real(d0, a, more)) == real(d0, aal(d0, a), False{}) : D.Bw}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AL.ok(d0, h, C, p, buf, cnt, more, dm, hw, hdm30, hs8)
+
+def ALA.view(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {aw.view(aal(d0, a)) == S.app(aw.view(a), S.zeros(pad8(U32.to_nat(aw.cnt(a))))) : List<&2, Bool>}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AL.view(d0, h, C, p, buf, cnt, dm, hw, hdm30, hs8)
+
+def ALA.wi(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, aal(d0, a), dm) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AL.wi(d0, h, C, p, buf, cnt, dm, hw, hdm30, hs8)
+
+def ALA.cnt(+d0: Nat, +a: AW, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}) -> {U32.to_nat(aw.cnt(aal(d0, a))) == 0n : Nat}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AL.cnt(d0, h, C, p, buf, cnt, dm, hw)
+
+def ALA.sl(+d0: Nat, +a: AW, +B: Nat, +hs8: {Nat.is_lt(Nat.add(8n, Nat.add(16n, Sk.hn(aw.h(a)))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(aal(d0, a)))), B) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AL.sl(d0, h, C, p, buf, cnt, B, hs8)
+
+# a whole byte on the model
+def abyte(+d0: Nat, +a: AW, +B: Word(8n)) -> AW:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      AW{Con{Sk.EvB{B}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), buf, cnt}
+
+def BYTEA.ok(+d0: Nat, +a: AW, +more: Bool, +B: Word(8n), +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_byte(real(d0, a, more), Sk.bv(B)) == real(d0, abyte(d0, a, B), more) : D.Bw}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      BYTE.ok(d0, h, C, p, buf, cnt, more, B, dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hB)
+
+def BYTEA.view(+d0: Nat, +a: AW, +B: Word(8n), +hc0: {U32.to_nat(aw.cnt(a)) == 0n : Nat}) -> {aw.view(abyte(d0, a, B)) == S.app(aw.view(a), S.bitsn(8n, Sk.bv(B))) : List<&2, Bool>}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      BYTE.view(d0, h, C, p, buf, cnt, B, hc0)
+
+def BYTEA.wi(+d0: Nat, +a: AW, +B: Word(8n), +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {wi(d0, abyte(d0, a, B), dm) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      BYTE.wi(d0, h, C, p, buf, cnt, B, dm, hw, hdm30, hB)
+
+def BYTEA.cnt(+d0: Nat, +a: AW, +B: Word(8n)) -> {aw.cnt(abyte(d0, a, B)) == aw.cnt(a) : U32}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      {==}
+
+# a byte uses one byte of room
+def BYTEA.sl(+d0: Nat, +a: AW, +B: Word(8n), +j: Nat, +X: Nat, +hs: {Nat.is_lt(Nat.add(1n+j, Nat.add(16n, Sk.hn(aw.h(a)))), X) == True{} : Bool}) -> {Nat.is_lt(Nat.add(j, Nat.add(16n, Sk.hn(aw.h(abyte(d0, a, B))))), X) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      step.slack(d0, h, C, p, j, X, hs, B)
