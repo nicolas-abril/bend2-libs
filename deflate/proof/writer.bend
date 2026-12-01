@@ -699,3 +699,58 @@ def FIN(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, 
     Equal.cong(D.Bw, List<&2, Bool>, s => S.bbits(R.sink_onto(D.bw_end(s), [])), D.bw_drain(real(d0, a, more)), real(d0, a2, False{}), d1),
     Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(aw.view(a2), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), en,
       Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.zeros(padb(U32.to_nat(aw.cnt(a2))))), aw.view(a2), view(h, buf, cnt), vw)))
+
+# Putting bits
+# ------------
+
+# bw_put on the model; f says whether a word fills
+def aput(+d0: Nat, +a: AW, +v: U32, +k: U32, f: Bool) -> AW:
+  match a f:
+    case AW{+h, +C, +p, +buf, +cnt} False{}:
+      AW{h, C, p, U32.or(buf, U32.shln(v, U32.to_nat(cnt))), (cnt + k : U32)}
+    case AW{+h, +C, +p, +buf, +cnt} True{}:
+      AW{Ws.W4(U32.or(buf, U32.shln(v, U32.to_nat(cnt))), Sk.rmH(d0, h, C, (p + 4 : U32))), Sk.rmC(C, (p + 4 : U32)), (p + 4 : U32), U32.shrn(v, U32.to_nat((32 - cnt : U32))), ((cnt + k : U32) - 32 : U32)}
+
+def full(+a: AW, +k: U32) -> Bool:
+  U32.is_ge((aw.cnt(a) + k : U32), 32)
+
+def PUT.go(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +v: U32, +k: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}, f: Bool, +ef: {U32.is_ge((cnt + k : U32), 32) == f : Bool}) -> {D.bw_put(real(d0, AW{h, C, p, buf, cnt}, more), v, k) == real(d0, aput(d0, AW{h, C, p, buf, cnt}, v, k, f), False{}) : D.Bw}:
+  match f:
+    case False{}:
+      put.small(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, buf, cnt, more, v, k, ef)
+    case True{}:
+      put.big.ok(d0, h, C, p, dm, buf, cnt, more, v, k, ef, hi, hdm30, hB)
+
+# bw_put on the model
+def PUT.ok(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +v: U32, +k: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}) -> {D.bw_put(real(d0, AW{h, C, p, buf, cnt}, more), v, k) == real(d0, aput(d0, AW{h, C, p, buf, cnt}, v, k, full(AW{h, C, p, buf, cnt}, k)), False{}) : D.Bw}:
+  PUT.go(d0, h, C, p, buf, cnt, more, v, k, dm, hi, hdm30, hB, U32.is_ge((cnt + k : U32), 32), {==})
+
+# Nat glue
+def add.cancel(+c: Nat, +x: Nat, +y: Nat, +h: {Nat.add(c, x) == Nat.add(c, y) : Nat}) -> {x == y : Nat}:
+  match c:
+    case 0n:
+      h
+    case 1n+(+i):
+      add.cancel(i, x, y, Equal.cong(Nat, Nat, z => U.npred(z), 1n+Nat.add(i, x), 1n+Nat.add(i, y), h))
+
+def lt.cancel(+e: Nat, +c: Nat, +g: Nat, +h: {Nat.is_lt(Nat.add(e, c), Nat.add(e, g)) == False{} : Bool}) -> {Nat.is_lt(c, g) == False{} : Bool}:
+  match e:
+    case 0n:
+      h
+    case 1n+(+i):
+      lt.cancel(i, c, g, h)
+
+# the zero bits of a value with nothing past j, j <= 32
+def zeros.of(+x: U32, +j: Nat, +hj: {Nat.is_lt(32n, j) == False{} : Bool}, +hz: {allf(U.drop(j, U.ub(x))) == True{} : Bool}) -> {U.drop(j, U.ub(x)) == S.zeros(Nat.sub(32n, j)) : List<&2, Bool>}:
+  +he = add.sub(j, 32n, hj)
+  +hl = Equal.trans(Nat, S.blen(U.ub(x)), 32n, Nat.add(j, Nat.sub(32n, j)), U.ub.len(x), Equal.sym(Nat, Nat.add(j, Nat.sub(32n, j)), 32n, he))
+  Equal.trans(List<&2, Bool>, U.drop(j, U.ub(x)), S.zeros(S.blen(U.drop(j, U.ub(x)))), S.zeros(Nat.sub(32n, j)), allf.eq(U.drop(j, U.ub(x)), hz),
+    Equal.cong(Nat, List<&2, Bool>, z => S.zeros(z), S.blen(U.drop(j, U.ub(x))), Nat.sub(32n, j), U.drop.len(j, Nat.sub(32n, j), U.ub(x), hl)))
+
+# a U32 >= comparison with 32 as a Nat one
+def ge32(+x: U32, +f: Bool, +ef: {U32.is_ge(x, 32) == f : Bool}) -> {Nat.is_lt(U32.to_nat(x), 32n) == Bool.not(f) : Bool}:
+  match f:
+    case True{}:
+      Sk.not.get(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), U32.is_ge(x, 32), True{}, Equal.sym(Bool, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Sk.uge(x, 32)), ef))
+    case False{}:
+      Sk.not.f(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, False{}, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Equal.sym(Bool, U32.is_ge(x, 32), False{}, ef), Sk.uge(x, 32)))
