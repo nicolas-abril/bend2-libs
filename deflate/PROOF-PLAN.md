@@ -412,11 +412,12 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   kraft_go(xs) == up(6, kr9(xs)), kr9 in units of 2^-9, small enough for
   {==}) and `V9` (kr9(xs) <= 2^9 gives hvalid(xs, P)); 288-entry mirr and
   all_le15 checks by {==} take seconds.
-  Remaining for the decoder tables: the fast table (hf_loop/hfast_fill/
-  hfast_of; HB leaves it as D.hfast_of(toArr Lt, toArr(Cz l), nU)) and
-  huf_fast_at/huf_decode. Plan: hfast_of's hn_loop runs on
-  A.put(4, Cz l, 0, 0), whose entries equal Cz's, so its next codes are
-  henc's NXT(l) (E.NXb gives entry j = hfirst(l, j)); hf_loop bumps next[x]
+  proof/hfast.bend (OK modulo unused foreign effects) starts the fast
+  table: hfast_of's hn_loop runs on A.put(4, Cz l, 0, 0), whose entries
+  equal Cz's (`czeq`, `nxg.cz`), so its next codes are henc's NXT(l):
+    def HFO(-lens: Array<U32>, +l: List<&2, Nat>, +n: U32) -> {D.hfast_of(lens, Arr.AR.toArr(K.Cz(l)), n) == D.hf_fast(D.hf_loop(U32.to_nat(n), D.Hf{lens, Arr.AR.toArr(E.NXT(l)), Array.new(U32, 9n, 0)}, 0)) : Array<U32>}
+  Remaining for the decoder tables: hf_loop/hfast_fill and
+  huf_fast_at/huf_decode. Plan: E.NXb gives NXT's entry j = hfirst(l, j); hf_loop bumps next[x]
   only for 1 <= x <= 9 (a stN variant, CN1-style invariant for x <= 9);
   model hfast_fill as puts at rev + t 2^L, t < 2^(9 - L); per fixed index
   idx = buf & 511 carry the Bool invariant "entry is 0 or (L_s << 16) | s",
