@@ -755,3 +755,33 @@ def al.hz(+cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz:
 # the view: the r dropped bits, then the aligned view
 def al.view(+rs: List<&2, U32>, +E: Nat, +P: Nat, +cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), VW(rs, E, P, Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))), U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))))) : List<&2, Bool>}:
   tk.view(rs, E, P, C, U32.to_nat(U32.mod(cnt, 8)), buf, al.le(cnt, C, hC))
+
+# Exported: the state after br_ready(kk) with to_nat(kk) == K < 26
+# ----------------------------------------------------------------
+# br_ready(Br{a, pos, n, buf, cnt}, kk) == MBr(d, rs, n, o) (ready.ok) with
+# o = mloop(4n, rs, K, pos, buf, cnt, P, C); MBr.flat spells out its fields.
+
+def rr.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), K) == False{} : Bool}:
+  +e32 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), K), Nat.is_lt(Nat.add(32n, C), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), K, Arr.BP.lt.trans(K, 26n, 1n+Nat.add(32n, C), hK, {==})))
+  Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), K), Nat.is_lt(cl(4n, K, C), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), cl(4n, K, C), mC.cl(4n, rs, K, pos, buf, cnt, P, C, Nat.is_lt(C, K), {==})),
+    cl.ge(4n, K, C, e32, Nat.is_lt(C, K), {==}))
+
+def rr.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), 33n) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), 33n), Nat.is_lt(cl(4n, K, C), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), cl(4n, K, C), mC.cl(4n, rs, K, pos, buf, cnt, P, C, Nat.is_lt(C, K), {==})),
+    cl.lt(4n, K, C, hK, hC33, Nat.is_lt(C, K), {==}))
+
+# the view is unchanged
+def rr.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, mP(mloop(4n, rs, K, pos, buf, cnt, P, C)), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), mbuf(mloop(4n, rs, K, pos, buf, cnt, P, C))) == VW(rs, E, P, C, buf) : List<&2, Bool>}:
+  +o = mloop(4n, rs, K, pos, buf, cnt, P, C)
+  Equal.trans(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VWs(rs, E, o), VW(rs, E, P, C, buf), Equal.sym(List<&2, Bool>, VWs(rs, E, o), VW(rs, E, mP(o), mC(o), mbuf(o)), VWs.flat(rs, E, o)),
+    pv1(rs, E, o, VW(rs, E, P, C, buf), mview(4n, rs, E, K, hK, pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, K), {==})))
+
+def rr.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(mbuf(mloop(4n, rs, K, pos, buf, cnt, P, C)), mC(mloop(4n, rs, K, pos, buf, cnt, P, C))) == 0 : U32}:
+  +o = mloop(4n, rs, K, pos, buf, cnt, P, C)
+  Equal.trans(U32, U32.shrn(mbuf(o), mC(o)), HZs(o), 0, Equal.sym(U32, HZs(o), U32.shrn(mbuf(o), mC(o)), HZs.flat(o)), pv2(rs, E, o, VW(rs, E, P, C, buf), mview(4n, rs, E, K, hK, pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, K), {==})))
+
+def rr.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mloop(4n, rs, K, pos, buf, cnt, P, C))) == mP(mloop(4n, rs, K, pos, buf, cnt, P, C)) : Nat}:
+  fd1(mloop(4n, rs, K, pos, buf, cnt, P, C), mfd(4n, d, h2, rs, K, hK, pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, K), {==}))
+
+def rr.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mcnt(mloop(4n, rs, K, pos, buf, cnt, P, C))) == mC(mloop(4n, rs, K, pos, buf, cnt, P, C)) : Nat}:
+  fd2(mloop(4n, rs, K, pos, buf, cnt, P, C), mfd(4n, d, h2, rs, K, hK, pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, K), {==}))
