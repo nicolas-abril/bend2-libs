@@ -684,3 +684,18 @@ def ENDA(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} 
           Equal.cong(Words.Sink, List<&2, Bool>, s => S.bbits(R.sink_onto(s, [])), D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, END.ok(d0, h, C, p, buf, cnt, more, dm, hi, hdm30, hB, g, {==})),
           sink.bits(d0, endh(d0, h, C, p, buf, g), endC(C, p, g), endp(p, g), dm, END.inv(d0, h, C, p, buf, dm, hi, hdm30, hB, g), hdm32)),
         END.bits(d0, h, C, p, buf, cnt, g, {==}, h8, wi.z(d0, h, C, p, buf, cnt, dm, hw)))
+
+# bw_fin: the stream's bytes read back are the writer's bits, then zeros to
+# the byte
+def FIN(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_fin(real(d0, AW{h, C, p, buf, cnt}, more)), [])) == S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(drain(d0, AW{h, C, p, buf, cnt})))))) : List<&2, Bool>}:
+  +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
+  +a : AW = AW{h, C, p, buf, cnt}
+  +m : Bool = U32.is_ge(cnt, 8)
+  +a2 : AW = drain(d0, a)
+  +d1 = DR.ok(d0, h, C, p, buf, cnt, more, dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hs, hc32)
+  +en = ENDA(d0, a2, False{}, dm, FL.wi(4n, d0, h, C, p, buf, cnt, m, {==}, dm, hw, hdm30, hs), hdm30, FL.sl(4n, d0, h, C, p, buf, cnt, m, Lk.Bd(dm), hs), FL.small(4n, d0, h, C, p, buf, cnt, m, {==}, hc32))
+  +vw = FL.vw(4n, d0, h, C, p, buf, cnt, m, {==}, dm, hw, hdm30, hs)
+  Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(D.bw_drain(real(d0, a, more))), [])), S.bbits(R.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))),
+    Equal.cong(D.Bw, List<&2, Bool>, s => S.bbits(R.sink_onto(D.bw_end(s), [])), D.bw_drain(real(d0, a, more)), real(d0, a2, False{}), d1),
+    Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(aw.view(a2), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), en,
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.zeros(padb(U32.to_nat(aw.cnt(a2))))), aw.view(a2), view(h, buf, cnt), vw)))
