@@ -576,3 +576,91 @@ def VK(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +kr: U32, +limit: U32, +P: N
         Equal.trans(Nat, Nat.add(x, Nat.add(kt, K)), Nat.add(Nat.add(x, kt), K), Nat.add(U32.to_nat(k2), K), e2,
           Equal.trans(Nat, Nat.add(Nat.add(x, kt), K), Nat.add(Nat.add(x, U32.to_nat(T)), K), Nat.add(U32.to_nat(k2), K), e3, e4)))
       Equal.trans(Bool, Nat.is_lt(P, Nat.add(x, S.kraft_go(mt(rl(1n+p, L, i))))), Nat.is_lt(P, Nat.add(U32.to_nat(k2), K)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), Nat.add(x, S.kraft_go(mt(rl(1n+p, L, i)))), Nat.add(U32.to_nat(k2), K), E), ih)
+
+# a passing check keeps the built lengths
+def SEL1(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +limit: U32) -> {sel(rl(k, F, i), rl(k, L, i), True{}, limit) == rl(k, L, i) : List<&2, U32>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{gT(L, i), z}, sel(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), True{}, limit), rl(p, L, (i + 1 : U32)), SEL1(p, F, L, (i + 1 : U32), limit))
+
+# The fallback
+# ------------
+
+def fa1(live: Bool, +limit: U32, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(D.pick(live, limit, 0)), 15n) == True{} : Bool}:
+  match live:
+    case True{}:
+      hlim
+    case False{}:
+      {==}
+
+def fc1(live: Bool, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}) -> {cov1(live, U32.to_nat(D.pick(live, limit, 0))) == True{} : Bool}:
+  match live:
+    case True{}:
+      Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_eq(U32.to_nat(limit), 0n), False{}, hl1)
+    case False{}:
+      {==}
+
+def FA(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +limit: U32, +hlim: {Nat.is_le(U32.to_nat(limit), 15n) == True{} : Bool}) -> {S.all_le15(mt(sel(rl(k, F, i), rl(k, L, i), False{}, limit))) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +live = U32.is_ne(gT(F, i), 0)
+      Arr.BP.and.mk(Nat.is_le(U32.to_nat(D.pick(live, limit, 0)), 15n), S.all_le15(mt(sel(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), False{}, limit))), fa1(live, limit, hlim), FA(p, F, L, (i + 1 : U32), limit, hlim))
+
+def FC(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +limit: U32, +hl1: {Nat.is_eq(U32.to_nat(limit), 0n) == False{} : Bool}) -> {covers(rl(k, F, i), mt(sel(rl(k, F, i), rl(k, L, i), False{}, limit))) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +live = U32.is_ne(gT(F, i), 0)
+      Arr.BP.and.mk(cov1(live, U32.to_nat(D.pick(live, limit, 0))), covers(rl(p, F, (i + 1 : U32)), mt(sel(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), False{}, limit))), fc1(live, limit, hl1), FC(p, F, L, (i + 1 : U32), limit, hl1))
+
+# k copies of x, summed
+def kk(k: Nat, +x: Nat) -> Nat:
+  match k:
+    case 0n:
+      0n
+    case 1n+p:
+      Nat.add(x, kk(p, x))
+
+# x <= y written "y is not below x": a <= A and b <= B give a + b <= A + B
+def le.add2(+a: Nat, +b: Nat, +A: Nat, +B: Nat, +ha: {Nat.is_lt(A, a) == False{} : Bool}, +hb: {Nat.is_lt(B, b) == False{} : Bool}) -> {Nat.is_lt(Nat.add(A, B), Nat.add(a, b)) == False{} : Bool}:
+  +s1a = Equal.trans(Bool, Nat.is_lt(Nat.add(b, A), Nat.add(b, a)), Nat.is_lt(A, a), False{}, Arr.V.Lt.sh(b, A, a), ha)
+  +s1b = Equal.trans(Bool, Nat.is_lt(Nat.add(A, b), Nat.add(b, a)), Nat.is_lt(Nat.add(b, A), Nat.add(b, a)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(b, a)), Nat.add(A, b), Nat.add(b, A), Arr.C4.Nat.add_comm(A, b)), s1a)
+  +s1 = Equal.trans(Bool, Nat.is_lt(Nat.add(A, b), Nat.add(a, b)), Nat.is_lt(Nat.add(A, b), Nat.add(b, a)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(A, b), z), Nat.add(a, b), Nat.add(b, a), Arr.C4.Nat.add_comm(a, b)), s1b)
+  +s2 = Equal.trans(Bool, Nat.is_lt(Nat.add(A, B), Nat.add(A, b)), Nat.is_lt(B, b), False{}, Arr.V.Lt.sh(A, B, b), hb)
+  nl.trans(Nat.add(a, b), Nat.add(A, b), Nat.add(A, B), s1, s2)
+
+def kk.mono(+k: Nat, +j: Nat, +x: Nat, h: {Nat.is_lt(j, k) == False{} : Bool}) -> {Nat.is_lt(kk(j, x), kk(k, x)) == False{} : Bool}:
+  match k j:
+    case 0n j:
+      Arr.V.Lt.no0(kk(j, x))
+    case 1n+a 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(kk(0n, x), kk(1n+a, x)) == False{} : Bool}, h)
+    case 1n+a 1n+b:
+      Equal.trans(Bool, Nat.is_lt(Nat.add(x, kk(b, x)), Nat.add(x, kk(a, x))), Nat.is_lt(kk(b, x), kk(a, x)), False{}, Arr.V.Lt.sh(x, kk(b, x), kk(a, x)), kk.mono(a, b, x, h))
+
+def kk.dbl(+m: Nat, +x: Nat) -> {kk(Nat.double(m), x) == Nat.double(kk(m, x)) : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+q:
+      +Z = kk(Nat.double(q), x)
+      +e1 = Equal.sym(Nat, Nat.add(Nat.add(x, x), Z), Nat.add(x, Nat.add(x, Z)), Arr.C4.Nat.add_assoc(x, x, Z))
+      +e2 = Equal.cong(Nat, Nat, z => Nat.add(z, Z), Nat.add(x, x), Nat.double(x), dbl(x))
+      +e3 = Equal.cong(Nat, Nat, z => Nat.add(Nat.double(x), z), Z, Nat.double(kk(q, x)), kk.dbl(q, x))
+      +e4 = Equal.sym(Nat, Nat.double(Nat.add(x, kk(q, x))), Nat.add(Nat.double(x), Nat.double(kk(q, x))), Arr.C4.Nat.double_add(x, kk(q, x)))
+      Equal.trans(Nat, Nat.add(x, Nat.add(x, Z)), Nat.add(Nat.add(x, x), Z), Nat.double(Nat.add(x, kk(q, x))), e1,
+        Equal.trans(Nat, Nat.add(Nat.add(x, x), Z), Nat.add(Nat.double(x), Z), Nat.double(Nat.add(x, kk(q, x))), e2,
+          Equal.trans(Nat, Nat.add(Nat.double(x), Z), Nat.add(Nat.double(x), Nat.double(kk(q, x))), Nat.double(Nat.add(x, kk(q, x))), e3, e4)))
+
+# 2^b copies of 2^c make 2^(b + c)
+def kk.p2(+b: Nat, +c: Nat) -> {kk(S.p2(b), S.p2(c)) == S.p2(Nat.add(b, c)) : Nat}:
+  match b:
+    case 0n:
+      Arr.C4.Nat.add_zero(S.p2(c))
+    case 1n+a:
+      Equal.trans(Nat, kk(Nat.double(S.p2(a)), S.p2(c)), Nat.double(kk(S.p2(a), S.p2(c))), Nat.double(S.p2(Nat.add(a, c))), kk.dbl(S.p2(a), S.p2(c)), Equal.cong(Nat, Nat, z => Nat.double(z), kk(S.p2(a), S.p2(c)), S.p2(Nat.add(a, c)), kk.p2(a, c)))
