@@ -1016,3 +1016,18 @@ def EC(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT,
             Equal.trans(List<&2, U32>, napp(rep(Rr, l), seg(d, t, X, W)), napp(seg(d, t, I, Rr), seg(d, t, X, W)), seg(d, t, I, Nat.sub(TOT, I)), Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, seg(d, t, X, W)), rep(Rr, l), seg(d, t, I, Rr), Equal.sym(List<&2, U32>, seg(d, t, I, Rr), rep(Rr, l), r1)),
               Equal.trans(List<&2, U32>, napp(seg(d, t, I, Rr), seg(d, t, X, W)), seg(d, t, I, Nat.add(Rr, W)), seg(d, t, I, Nat.sub(TOT, I)), Equal.sym(List<&2, U32>, seg(d, t, I, Nat.add(Rr, W)), napp(seg(d, t, I, Rr), seg(d, t, X, W)), sa),
                 Equal.cong(Nat, List<&2, U32>, z => seg(d, t, I, z), Nat.add(Rr, W), Nat.sub(TOT, I), Equal.sym(Nat, Nat.sub(TOT, I), Nat.add(Rr, W), sp)))))))
+
+# The encoder: the run-length tokens df_4/df_5 send (re_loop over the
+# lengths array `all`, mirrored by t, total = HLIT + HDIST entries; df_7
+# sends them as trev(ctoks, [])) decode by the RFC rule to the lengths
+def ENC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, fc: Array<U32>, +total: U32, +hts: {Nat.is_lt(U32.to_nat(total), Arr.AR.P2(d)) == True{} : Bool}, +hpos: {U32.is_lt(0, total) == True{} : Bool}, +ha: {alll(seg(d, t, 0n, U32.to_nat(total))) == True{} : Bool}) -> {rld(D.trev(retoks(D.re_loop(U32.to_nat(total), D.Re{Arr.AR.toArr(t), [], fc, 0, True{}}, total)), []), 0) == seg(d, t, 0n, U32.to_nat(total)) : List<&2, U32>}:
+  +N = U32.to_nat(total)
+  +htot = Arr.V.Lt.succ(N, Arr.AR.P2(d), hts)
+  +rel = REL(N, d, hd, t, h, True{}, D.Rt{[], fc}, 0, total, htot, hpos)
+  +ha0 = Equal.trans(Bool, alll(seg(d, t, U32.to_nat(0), Nat.sub(N, U32.to_nat(0)))), alll(seg(d, t, 0n, N)), True{}, Equal.cong(Nat, Bool, z => alll(seg(d, t, 0n, z)), Nat.sub(N, 0n), N, sub0(N)), ha)
+  +hf0 = Equal.trans(Bool, Nat.is_lt(Nat.sub(N, U32.to_nat(0)), 1n+N), Nat.is_lt(N, 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), Nat.sub(N, 0n), N, sub0(N)), lt.s1(N))
+  +ec = EC(N, d, hd, t, U32.is_lt(0, total), 0, total, 0, hts, {==}, {==}, hf0, ha0)
+  %hpos : {rld(D.trev(retoks(D.re_loop(N, D.Re{Arr.AR.toArr(t), [], fc, 0, _}, total)), []), 0) == seg(d, t, 0n, N) : List<&2, U32>}
+  Equal.trans(List<&2, U32>, rld(D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), []), 0), rld(ef(N, d, t, 0, U32.is_lt(0, total), total), 0), seg(d, t, 0n, N),
+    Equal.cong(List<&2, D.Tok>, List<&2, U32>, z => rld(z, 0), D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), []), ef(N, d, t, 0, U32.is_lt(0, total), total), rel),
+    Equal.trans(List<&2, U32>, rld(ef(N, d, t, 0, U32.is_lt(0, total), total), 0), seg(d, t, U32.to_nat(0), Nat.sub(N, U32.to_nat(0))), seg(d, t, 0n, N), ec, Equal.cong(Nat, List<&2, U32>, z => seg(d, t, 0n, z), Nat.sub(N, 0n), N, sub0(N))))
