@@ -1445,3 +1445,53 @@ def BYTEA.sl(+d0: Nat, +a: AW, +B: Word(8n), +j: Nat, +X: Nat, +hs: {Nat.is_lt(N
   match a:
     case AW{+h, +C, +p, +buf, +cnt}:
       step.slack(d0, h, C, p, j, X, hs, B)
+
+# Room, with any slack s
+# ----------------------
+
+def slack.stepS(+q: Nat, +s: Nat, +X: Nat, +B: Nat, h: {Nat.is_lt(Nat.add(1n+q, Nat.add(s, X)), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(q, Nat.add(s, 1n+X)), B) == True{} : Bool}:
+  +eq = Equal.trans(Nat, Nat.add(q, Nat.add(s, 1n+X)), Nat.add(q, 1n+Nat.add(s, X)), 1n+Nat.add(q, Nat.add(s, X)), Equal.cong(Nat, Nat, z => Nat.add(q, z), Nat.add(s, 1n+X), 1n+Nat.add(s, X), Arr.C4.Nat.add_succ(s, X)), Arr.C4.Nat.add_succ(q, Nat.add(s, X)))
+  Equal.trans(Bool, Nat.is_lt(Nat.add(q, Nat.add(s, 1n+X)), B), Nat.is_lt(1n+Nat.add(q, Nat.add(s, X)), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), Nat.add(q, Nat.add(s, 1n+X)), 1n+Nat.add(q, Nat.add(s, X)), eq), h)
+
+def FL.slS(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +s: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(n, Nat.add(s, Sk.hn(h))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(afl(n, d0, AW{h, C, p, buf, cnt}, m)))), B) == True{} : Bool}:
+  match n m:
+    case 0n m:
+      hs
+    case 1n+q False{}:
+      Sk.lt.k(1n+q, Nat.add(s, Sk.hn(h)), B, hs)
+    case 1n+(+q) True{}:
+      +H2 = Sk.rmH(d0, h, C, (p + 1 : U32))
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 1 : U32)))
+      +hs2 = Equal.trans(Bool, Nat.is_lt(Nat.add(q, Nat.add(s, 1n+Sk.hn(H2))), B), Nat.is_lt(Nat.add(q, Nat.add(s, 1n+Sk.hn(h))), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(q, Nat.add(s, 1n+z)), B), Sk.hn(H2), Sk.hn(h), eb), slack.stepS(q, s, Sk.hn(h), B, hs))
+      FL.slS(q, d0, Con{Sk.EvB{By.byte0(buf)}, H2}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), s, B, hs2)
+
+def DR.slS(+d0: Nat, +a: AW, +s: Nat, +B: Nat, +hs: {Nat.is_lt(4n+Nat.add(s, Sk.hn(aw.h(a))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(drain(d0, a)))), B) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      FL.slS(4n, d0, h, C, p, buf, cnt, U32.is_ge(cnt, 8), s, B, hs)
+
+def PUT.slS(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +v: U32, +k: U32, +s: Nat, +B: Nat, +hs: {Nat.is_lt(4n+Nat.add(s, Sk.hn(h)), B) == True{} : Bool}, f: Bool) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(aput(d0, AW{h, C, p, buf, cnt}, v, k, f)))), B) == True{} : Bool}:
+  match f:
+    case False{}:
+      Sk.lt.k(4n, Nat.add(s, Sk.hn(h)), B, hs)
+    case True{}:
+      +H2 = Sk.rmH(d0, h, C, (p + 4 : U32))
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 4 : U32)))
+      +e1 = Equal.trans(Nat, Nat.add(s, 4n+Sk.hn(H2)), 4n+Nat.add(s, Sk.hn(H2)), 4n+Nat.add(s, Sk.hn(h)), add.s4(s, Sk.hn(H2)), Equal.cong(Nat, Nat, z => 4n+Nat.add(s, z), Sk.hn(H2), Sk.hn(h), eb))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(s, 4n+Sk.hn(H2)), B), Nat.is_lt(4n+Nat.add(s, Sk.hn(h)), B), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), Nat.add(s, 4n+Sk.hn(H2)), 4n+Nat.add(s, Sk.hn(h)), e1), hs)
+
+def PUTA.slS(+d0: Nat, +a: AW, +v: U32, +k: U32, +s: Nat, +B: Nat, +hs: {Nat.is_lt(4n+Nat.add(s, Sk.hn(aw.h(a))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(apA(d0, a, v, k)))), B) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      PUT.slS(d0, h, C, p, buf, cnt, v, k, s, B, hs, full(AW{h, C, p, buf, cnt}, k))
+
+def ALA.slS(+d0: Nat, +a: AW, +s: Nat, +B: Nat, +hs: {Nat.is_lt(8n+Nat.add(s, Sk.hn(aw.h(a))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(aal(d0, a)))), B) == True{} : Bool}:
+  DR.slS(d0, apA(d0, a, 0, K(aw.cnt(a))), s, B, PUTA.slS(d0, a, 0, K(aw.cnt(a)), 4n+s, B, hs))
+
+def BYTEA.slS(+d0: Nat, +a: AW, +B: Word(8n), +s: Nat, +X: Nat, +hs: {Nat.is_lt(1n+Nat.add(s, Sk.hn(aw.h(a))), X) == True{} : Bool}) -> {Nat.is_lt(Nat.add(s, Sk.hn(aw.h(abyte(d0, a, B)))), X) == True{} : Bool}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      +H2 = Sk.rmH(d0, h, C, (p + 1 : U32))
+      +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(H2), Sk.hrs(h), Sk.rm.bytes(d0, h, C, (p + 1 : U32)))
+      +e1 = Equal.trans(Nat, Nat.add(s, 1n+Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(h)), Arr.C4.Nat.add_succ(s, Sk.hn(H2)), Equal.cong(Nat, Nat, z => 1n+Nat.add(s, z), Sk.hn(H2), Sk.hn(h), eb))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(s, 1n+Sk.hn(H2)), X), Nat.is_lt(1n+Nat.add(s, Sk.hn(h)), X), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, X), Nat.add(s, 1n+Sk.hn(H2)), 1n+Nat.add(s, Sk.hn(h)), e1), hs)
