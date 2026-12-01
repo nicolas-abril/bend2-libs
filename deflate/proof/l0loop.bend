@@ -875,3 +875,26 @@ def SLK(+P: Nat, +hP: {Nat.is_lt(20n, P) == True{} : Bool}, +N: Nat, +hN: {Nat.i
   +c = Arr.BP.le.lt.trans(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Nat.add(36n, Nat.add(P, Nat.add(P, 4n))), Nat.double(Nat.double(P)), Sk.le.nlt(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Nat.add(36n, Nat.add(P, Nat.add(P, 4n))), a5), b)
   +eX = Equal.trans(Nat, Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), 0n), Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), z), H, 0n, eH), Arr.C4.Nat.add_zero(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n)))))
   lt.rw(Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), eX, Nat.double(Nat.double(P)), c)
+
+def SLK.bd(+e: Nat, +hP: {Nat.is_lt(20n, Arr.AR.P2(1n+e)) == True{} : Bool}, +N: Nat, +hN: {Nat.is_lt(N, 1n+Arr.AR.P2(1n+e)) == True{} : Bool}, +M: Nat, +hM: {Nat.is_lt(N, M) == False{} : Bool}, +M20: Nat, +h20: {Nat.is_lt(M, M20) == False{} : Bool}, +H: Nat, +eH: {H == 0n : Nat}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Lk.Bd(1n+e)) == True{} : Bool}:
+  SLK(Arr.AR.P2(1n+e), hP, N, hN, M, hM, M20, h20, H, eH)
+
+# TOP.g's slack, from the input's length bound
+def TOP.hs(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW20: {Nat.is_lt(W, 20n) == False{} : Bool}, +e: Nat, +hP: {Nat.is_lt(20n, Arr.AR.P2(1n+e)) == True{} : Bool}, +xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}, +hL: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), 1n+Arr.AR.P2(1n+e)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(Lk.posn(xs, 0)), Nat.add(Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 20n), 4n))), Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0}))), Lk.Bd(1n+e)) == True{} : Bool}:
+  +hl = Lk.pd.bd(xs, hb)
+  +eN = Lk.posn.ok(R.pack_depth(xs), Lk.pd.lt2(xs), xs, [], 0, {==}, hl)
+  +hN = lt.rw(U32.to_nat(Lk.posn(xs, 0)), Pk.lenn(Lk.rev_onto(xs, [])), eN, 1n+Arr.AR.P2(1n+e), hL)
+  +eD = OUT.d(Lk.posn(xs, 0), DM.div.ok(Lk.posn(xs, 0), 65535, c.pos65(), c.big65()), W, eW)
+  +hM = jle(Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), W), U32.to_nat((Lk.posn(xs, 0) % 65535 : U32)), U32.to_nat(Lk.posn(xs, 0)), eD)
+  SLK.bd(e, hP, U32.to_nat(Lk.posn(xs, 0)), hN, Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), W), hM, Nat.mul(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 20n), mulmono(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), W, hW20), Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})), {==})
+
+# compress at level 0, for every input the law covers: the stream's bits are
+# enc of the stored blocks fsl (then zeros to the byte) ...
+def TOP(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {S.bbits(R.deflate_bytes(0, xs)) == S.app(St.enc(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), 0n), S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))})))))) : List<&2, Bool>}:
+  +hb = Lk.small.bd(xs, ok)
+  +hs = TOP.hs(U32.to_nat(65535), {==}, {==}, 23n, {==}, xs, hb, Lk.SM(23n, {==}, {==}, {==}, xs, [], 0, {==}, ok, {==}))
+  TOP.g(U32.to_nat(65535), {==}, c.pos65(), xs, hb, 1n+23n, {==}, {==}, hs)
+
+# ... and the blocks hold the input's bytes, most recent first
+def TOP.bytes(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []) : List<&2, U32>}:
+  TOP.sem(U32.to_nat(65535), {==}, c.pos65(), xs, Lk.small.bd(xs, ok))
