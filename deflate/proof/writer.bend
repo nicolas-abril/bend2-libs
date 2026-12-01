@@ -1050,3 +1050,86 @@ def alignk.go(+cnt: U32, +c: Nat, +hc: {U32.to_nat(cnt) == c : Nat}, +h32: {Nat.
 # bw_align's count, for a count below 32
 def alignk(+cnt: U32, +c: Nat, +hc: {U32.to_nat(cnt) == c : Nat}, +h32: {Nat.is_lt(c, 32n) == True{} : Bool}) -> {U32.to_nat(((8 - cnt % 8) % 8 : U32)) == pad8(c) : Nat}:
   alignk.go(cnt, c, hc, h32)
+
+# c rounded up to bytes, in bytes
+def al8(+c: Nat) -> Nat:
+  match c:
+    case 0n:
+      0n
+    case 1n:
+      1n
+    case 2n:
+      1n
+    case 3n:
+      1n
+    case 4n:
+      1n
+    case 5n:
+      1n
+    case 6n:
+      1n
+    case 7n:
+      1n
+    case 8n+(+x):
+      1n+al8(x)
+
+def cp8(+c: Nat) -> {Nat.add(c, pad8(c)) == d8(al8(c)) : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n+(+x):
+      Equal.cong(Nat, Nat, z => 8n+z, Nat.add(x, pad8(x)), d8(al8(x)), cp8(x))
+
+def pad8.le(+c: Nat) -> {Nat.is_lt(7n, pad8(c)) == False{} : Bool}:
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n+(+x):
+      pad8.le(x)
+
+def ge8.d(+i: Nat) -> {False{} == Nat.is_lt(8n+d8(i), 8n) : Bool}:
+  Equal.sym(Bool, Nat.is_lt(8n+d8(i), 8n), False{}, Pk.lt0(d8(i)))
+
+# a count that is 8 j bytes, j <= n, flushes to 0
+def FL.zero8(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +em: {m == U32.is_ge(cnt, 8) : Bool}, +j: Nat, +hj: {U32.to_nat(cnt) == d8(j) : Nat}, +hn: {Nat.is_lt(n, j) == False{} : Bool}) -> {U32.to_nat(aw.cnt(afl(n, d0, AW{h, C, p, buf, cnt}, m))) == 0n : Nat}:
+  match n m j:
+    case 0n m 0n:
+      hj
+    case 0n m 1n+i:
+      Arr.C1.Bool.clash.tf({U32.to_nat(aw.cnt(afl(0n, d0, AW{h, C, p, buf, cnt}, m))) == 0n : Nat}, hn)
+    case 1n+q False{} 0n:
+      hj
+    case 1n+q False{} 1n+i:
+      Arr.C1.Bool.clash.ft({U32.to_nat(cnt) == 0n : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(8n+d8(i), 8n), True{}, ge8.d(i), Equal.trans(Bool, Nat.is_lt(8n+d8(i), 8n), Nat.is_lt(U32.to_nat(cnt), 8n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n), 8n+d8(i), U32.to_nat(cnt), Equal.sym(Nat, U32.to_nat(cnt), 8n+d8(i), hj)), ge8.f(cnt, em))))
+    case 1n+q True{} 0n:
+      Arr.C1.Bool.clash.tf({U32.to_nat(aw.cnt(afl(1n+q, d0, AW{h, C, p, buf, cnt}, True{}))) == 0n : Nat}, Equal.trans(Bool, True{}, Nat.is_lt(U32.to_nat(cnt), 8n), False{}, Equal.trans(Bool, True{}, Nat.is_lt(0n, 8n), Nat.is_lt(U32.to_nat(cnt), 8n), {==}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n), 0n, U32.to_nat(cnt), Equal.sym(Nat, U32.to_nat(cnt), 0n, hj))), ge8.t(cnt, em)))
+    case 1n+(+q) True{} 1n+(+i):
+      FL.zero8(q, d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), {==}, i, cnt8(cnt, d8(i), hj), hn)
