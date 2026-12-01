@@ -898,3 +898,31 @@ def TOP(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {S.bbits(R.d
 # ... and the blocks hold the input's bytes, most recent first
 def TOP.bytes(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []) : List<&2, U32>}:
   TOP.sem(U32.to_nat(65535), {==}, c.pos65(), xs, Lk.small.bd(xs, ok))
+
+# The blocks' bytes are the input
+# -------------------------------
+
+def slSL(k: Nat, +n: Nat, +rs: List<&2, U32>) -> {Lk.SL(rs, k, L0.sl(n, rs, k)) == L0.sl(Nat.add(k, n), rs, 0n) : List<&2, U32>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(List<&2, U32>, Lk.SL(rs, p, L0.sl(1n+n, rs, p)), L0.sl(Nat.add(p, 1n+n), rs, 0n), L0.sl(1n+Nat.add(p, n), rs, 0n), slSL(p, 1n+n, rs),
+        Equal.cong(Nat, List<&2, U32>, z => L0.sl(z, rs, 0n), Nat.add(p, 1n+n), 1n+Nat.add(p, n), Arr.C4.Nat.add_succ(p, n)))
+
+# bytes 0 .. N - 1 of the packed input are the input's bytes
+def sl.bytes(+xs: List<&2, U32>) -> {L0.sl(Pk.lenn(Lk.rev_onto(xs, [])), Lk.rev_onto(xs, []), 0n) == R.bytes(xs) : List<&2, U32>}:
+  +k = Pk.lenn(Lk.rev_onto(xs, []))
+  Equal.trans(List<&2, U32>, L0.sl(k, Lk.rev_onto(xs, []), 0n), Lk.SL(Lk.rev_onto(xs, []), k, []), R.bytes(xs),
+    Equal.trans(List<&2, U32>, L0.sl(k, Lk.rev_onto(xs, []), 0n), L0.sl(Nat.add(k, 0n), Lk.rev_onto(xs, []), 0n), Lk.SL(Lk.rev_onto(xs, []), k, []), Equal.cong(Nat, List<&2, U32>, z => L0.sl(z, Lk.rev_onto(xs, []), 0n), k, Nat.add(k, 0n), Equal.sym(Nat, Nat.add(k, 0n), k, Arr.C4.Nat.add_zero(k))), Equal.sym(List<&2, U32>, Lk.SL(Lk.rev_onto(xs, []), k, []), L0.sl(Nat.add(k, 0n), Lk.rev_onto(xs, []), 0n), slSL(k, 0n, Lk.rev_onto(xs, [])))),
+    Equal.trans(List<&2, U32>, Lk.SL(Lk.rev_onto(xs, []), k, []), Lk.RM(Lk.rev_onto(xs, []), []), R.bytes(xs), Lk.SR(Lk.rev_onto(xs, []), []),
+      Equal.trans(List<&2, U32>, Lk.RM(Lk.rev_onto(xs, []), []), Lk.bytes_onto(xs, []), R.bytes(xs), Lk.RO(xs, [], []), Lk.bo(xs))))
+
+# the stored blocks decode to the input: the same bytes as one stored block of all of it
+def TOP.sem.bytes(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(R.bytes(xs), []) : List<&2, U32>}:
+  +hl = Lk.pd.bd(xs, Lk.small.bd(xs, ok))
+  +eN = Lk.posn.ok(R.pack_depth(xs), Lk.pd.lt2(xs), xs, [], 0, {==}, hl)
+  Equal.trans(List<&2, U32>, St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []), St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []), St.onto(R.bytes(xs), []), TOP.bytes(xs, ok),
+    Equal.trans(List<&2, U32>, St.onto(L0.sl(U32.to_nat(Lk.posn(xs, 0)), Lk.rev_onto(xs, []), 0n), []), St.onto(L0.sl(Pk.lenn(Lk.rev_onto(xs, [])), Lk.rev_onto(xs, []), 0n), []), St.onto(R.bytes(xs), []),
+      Equal.cong(Nat, List<&2, U32>, z => St.onto(L0.sl(z, Lk.rev_onto(xs, []), 0n), []), U32.to_nat(Lk.posn(xs, 0)), Pk.lenn(Lk.rev_onto(xs, [])), eN),
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(l, []), L0.sl(Pk.lenn(Lk.rev_onto(xs, [])), Lk.rev_onto(xs, []), 0n), R.bytes(xs), sl.bytes(xs))))

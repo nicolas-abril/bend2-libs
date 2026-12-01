@@ -884,9 +884,12 @@ proof/stored.bend:
   (N32 = posn(xs, 0), Q = N / 65535): blocks k = 0 .. Q of
   `BS{sl(len_k, rs, 65535 k)}`, len_k = min(65535, N - 65535 k), BFINAL
   `True && is_eq(k + 1, Q + 1)`; and `sem(fs, []) == onto(sl(N, rs, 0), [])`.
-  Remaining for Level 0: (1) `onto(sl(N, rs, 0n), [])` as the input
-  (bytes(xs) reversed: Pk.Sp(rev_onto(xs, []), J) is byte(x_J); link.bend's
-  SL/RM have the pieces); (2) the stream's well-formedness facts for the
+  And the blocks decode to the input (via link.bend's SL/SR/RO/bo):
+
+    def sl.bytes(+xs: List<&2, U32>) -> {L0.sl(Pk.lenn(Lk.rev_onto(xs, [])), Lk.rev_onto(xs, []), 0n) == R.bytes(xs) : List<&2, U32>}:
+    def TOP.sem.bytes(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {St.sem(fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), []) == St.onto(R.bytes(xs), []) : List<&2, U32>}:
+
+  Remaining for Level 0: (2) the stream's well-formedness facts for the
   decoder half (each len_k <= 65535 is in STEP's hL16 route; BFINAL only on
   the last block needs is_eq(k + 1, count) == (p == 0)); (3) PAD is
   padb(0) = 0 (cnt is 0 after the loop: OUT.cnt) if a caller wants no
