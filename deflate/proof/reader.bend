@@ -15,6 +15,7 @@ import ./array.bend as Arr
 import ./packed.bend as Pk
 import ./bytes.bend as By
 import ./link.bend as Lk
+import ./divmod.bend as Dv
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
@@ -701,3 +702,56 @@ def rb.val(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat
 # the byte position moves at most four
 def rb.adv(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat) -> {Nat.is_lt(mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), 1n+Nat.add(4n, P)) == True{} : Bool}:
   mP.le(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})
+
+# br_align
+# --------
+# br_align(Br{a, pos, n, buf, cnt}) is Br{a, pos, n, buf >> r, cnt - cnt % 8}
+# by definition, r = to_nat(cnt % 8): it drops the r bits of a partial byte,
+# leaving C - r = 8 q bits, q = to_nat(cnt / 8).
+
+def b8.lt(+b: U32, +hb: {U32.to_nat(b) == 8n : Nat}, +k: Nat, +hk: {Nat.is_lt(6n, k) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(b), 1n+Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(b), 1n+Arr.C4.Nat.up(k, 1n)), Nat.is_lt(8n, 1n+Arr.C4.Nat.up(k, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.C4.Nat.up(k, 1n)), U32.to_nat(b), 8n, hb),
+    Arr.V.Lt.succ(8n, Arr.C4.Nat.up(k, 1n), lt.k(k, 8n, {==}, hk)))
+
+def al.ud(+cnt: U32) -> Dv.UD(cnt, 8):
+  Dv.div.ok(cnt, 8, {==}, b8.lt(8, eight(), 31n, {==}))
+
+def ud1(+a: U32, +b: U32, u: Dv.UD(a, b)) -> {Nat.add(Nat.mul(U32.to_nat(U32.div(a, b)), U32.to_nat(b)), U32.to_nat(U32.mod(a, b))) == U32.to_nat(a) : Nat}:
+  (e, l) = u
+  e
+
+def ud2(+a: U32, +b: U32, u: Dv.UD(a, b)) -> {Nat.is_lt(U32.to_nat(U32.mod(a, b)), U32.to_nat(b)) == True{} : Bool}:
+  (e, l) = u
+  l
+
+# C = 8 q + r
+def al.eq(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n), U32.to_nat(U32.mod(cnt, 8))) == C : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n), U32.to_nat(U32.mod(cnt, 8))), U32.to_nat(cnt), C,
+    Equal.trans(Nat, Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n), U32.to_nat(U32.mod(cnt, 8))), Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), U32.to_nat(8)), U32.to_nat(U32.mod(cnt, 8))), U32.to_nat(cnt),
+      Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(U32.to_nat(U32.div(cnt, 8)), z), U32.to_nat(U32.mod(cnt, 8))), 8n, U32.to_nat(8), Equal.sym(Nat, U32.to_nat(8), 8n, eight())),
+      ud1(cnt, 8, al.ud(cnt))),
+    hC)
+
+# r <= C
+def al.le(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.is_lt(U32.to_nat(U32.mod(cnt, 8)), 1n+C) == True{} : Bool}:
+  +m = Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n)
+  +r = U32.to_nat(U32.mod(cnt, 8))
+  Equal.trans(Bool, Nat.is_lt(r, 1n+C), Nat.is_lt(r, 1n+Nat.add(m, r)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(r, 1n+z), C, Nat.add(m, r), Equal.sym(Nat, Nat.add(m, r), C, al.eq(cnt, C, hC))), le.add(m, r))
+
+# what is left is whole bytes: C - r = 8 q
+def al.bytes(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))) == Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n) : Nat}:
+  +m = Nat.mul(U32.to_nat(U32.div(cnt, 8)), 8n)
+  +r = U32.to_nat(U32.mod(cnt, 8))
+  Equal.trans(Nat, Nat.sub(C, r), Nat.sub(Nat.add(r, m), r), m,
+    Equal.cong(Nat, Nat, z => Nat.sub(z, r), C, Nat.add(r, m), Equal.trans(Nat, C, Nat.add(m, r), Nat.add(r, m), Equal.sym(Nat, Nat.add(m, r), C, al.eq(cnt, C, hC)), Arr.C4.Nat.add_comm(m, r))),
+    Arr.V.Sub.add(r, m))
+
+def al.cnt(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {U32.to_nat((cnt - U32.mod(cnt, 8) : U32)) == Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))) : Nat}:
+  tk.cnt(cnt, U32.mod(cnt, 8), C, U32.to_nat(U32.mod(cnt, 8)), hC, {==}, nlt(C, U32.to_nat(U32.mod(cnt, 8)), al.le(cnt, C, hC)))
+
+def al.hz(+cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}) -> {U32.shrn(U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))), Nat.sub(C, U32.to_nat(U32.mod(cnt, 8)))) == 0 : U32}:
+  tk.hz(C, U32.to_nat(U32.mod(cnt, 8)), buf, al.le(cnt, C, hC), hz)
+
+# the view: the r dropped bits, then the aligned view
+def al.view(+rs: List<&2, U32>, +E: Nat, +P: Nat, +cnt: U32, +buf: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(U32.to_nat(U32.mod(cnt, 8)), buf), VW(rs, E, P, Nat.sub(C, U32.to_nat(U32.mod(cnt, 8))), U32.shrn(buf, U32.to_nat(U32.mod(cnt, 8))))) : List<&2, Bool>}:
+  tk.view(rs, E, P, C, U32.to_nat(U32.mod(cnt, 8)), buf, al.le(cnt, C, hC))
