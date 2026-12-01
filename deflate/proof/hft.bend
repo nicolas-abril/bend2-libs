@@ -679,3 +679,85 @@ def nx9.step(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hv
       +c1 = nxs1(lv9(S.nth(l, i)), l, P, hP, hv, q, hq, NN, hN, i, hil, hI, {==})
       +ih = nx9.step(l, P, hP, hv, q, Arr.BP.lt.trans(q, 1n+q, 10n, H.lt.self0(q), hk), NN, hN, i, hil, Arr.BP.and.r(E0, nx9(q, NN, l, i), h))
       Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, stN9(NN, S.nth(l, i)), 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q))), nx9(q, stN9(NN, S.nth(l, i)), l, 1n+i), T.toEq(U32.to_nat(Arr.AR.A.at(4n, stN9(NN, S.nth(l, i)), 1n+q)), Nat.add(S.hfirst(l, 1n+q), S.hcnt(l, 1n+i, 1n+q)), c1), ih)
+
+def nx9.init(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +k: Nat, +hk: {Nat.is_lt(k, 16n) == True{} : Bool}) -> {nx9(k, E.NXT(l), l, 0n) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      +x : Nat = 1n+q
+      +F = S.hfirst(l, x)
+      +nb = E.NXb(10n, {==}, l, P, hP, hv, T.n10(l, h9), 15n, 0n, 0, {==}, Pk.Zt(4n), Pk.Zt.perf(4n), x, {==}, hk, {==}, Nat.is_eq(x, 1n), {==})
+      +e = Equal.trans(Nat, Nat.add(F, S.hcnt(l, 0n, x)), Nat.add(F, 0n), F, Equal.cong(Nat, Nat, z => Nat.add(F, z), S.hcnt(l, 0n, x), 0n, H.hcnt.zero(l, x)), Arr.C4.Nat.add_zero(F))
+      +hd = T.toEq(U32.to_nat(Arr.AR.A.at(4n, E.NXT(l), x)), Nat.add(F, S.hcnt(l, 0n, x)), Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, E.NXT(l), x)), F, Nat.add(F, S.hcnt(l, 0n, x)), nb, Equal.sym(Nat, Nat.add(F, S.hcnt(l, 0n, x)), F, e)))
+      Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(4n, E.NXT(l), x)), Nat.add(F, S.hcnt(l, 0n, x))), nx9(q, E.NXT(l), l, 0n), hd, nx9.init(l, P, hP, hv, h9, q, Arr.BP.lt.trans(q, 1n+q, 16n, H.lt.self0(q), hk)))
+
+# Prefix-freeness on the buffer
+# -----------------------------
+# when the first 1 + K bits of X are s's code, no other live symbol's code
+# is a prefix of X
+
+def canc(+a: Nat, +x: Nat, +y: Nat, +e: {Nat.add(a, x) == Nat.add(a, y) : Nat}) -> {x == y : Nat}:
+  match a:
+    case 0n:
+      e
+    case 1n+(+p):
+      canc(p, x, y, Equal.cong(Nat, Nat, z => W.prd(z), 1n+Nat.add(p, x), 1n+Nat.add(p, y), e))
+
+# a shorter code a < K cannot be read too
+def pf.lt(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +e: {W.rv(1n+a, X) == S.hcode(l, i) : Nat}, +hlt: {Nat.is_lt(a, K) == True{} : Bool}) -> {True{} == False{} : Bool}:
+  +k = Nat.sub(K, 1n+a)
+  +eK = Equal.trans(Nat, Nat.add(k, 1n+a), Nat.add(1n+a, k), K, Arr.C4.Nat.add_comm(k, 1n+a), T.add.sub(1n+a, K, H.lt.le(a, K, hlt)))
+  +hL = Equal.trans(Nat, S.nth(l, s), 1n+K, 1n+Nat.add(k, 1n+a), hsK, Equal.cong(Nat, Nat, z => 1n+z, K, Nat.add(k, 1n+a), Equal.sym(Nat, Nat.add(k, 1n+a), K, eK)))
+  +hc = Equal.trans(Nat, W.rv(1n+Nat.add(k, 1n+a), X), W.rv(1n+K, X), S.hcode(l, s), Equal.cong(Nat, Nat, z => W.rv(1n+z, X), Nat.add(k, 1n+a), K, eK), hX)
+  +nh = W.NOHIT(l, s, k, 1n+a, X, hL, hc)
+  +cl = H.code.lt.W(l, i, a, hil, hia)
+  +cl2 = Equal.trans(Bool, Nat.is_lt(W.rv(1n+a, X), H.Wd(l, 1n+a)), Nat.is_lt(S.hcode(l, i), H.Wd(l, 1n+a)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, H.Wd(l, 1n+a)), W.rv(1n+a, X), S.hcode(l, i), e), cl)
+  Equal.trans(Bool, True{}, Nat.is_lt(W.rv(1n+a, X), H.Wd(l, 1n+a)), False{}, Equal.sym(Bool, Nat.is_lt(W.rv(1n+a, X), H.Wd(l, 1n+a)), True{}, cl2), nh)
+
+# equal lengths: equal codes only for the same symbol
+def pf.eqb(c: Bool, +l: List<&2, Nat>, +i: Nat, +s: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+K : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +ec: {S.hcnt(l, i, 1n+K) == S.hcnt(l, s, 1n+K) : Nat}, +eo: {Nat.is_lt(i, s) == c : Bool}) -> {True{} == False{} : Bool}:
+  match c:
+    case True{}:
+      +o = W.osc(l, 1n+K)
+      +d = T.DIS(l, i, s, eo, hsl, K, hia, K, hsK, Nat.is_eq(K, K), {==}, Nat.is_lt(K, K), {==})
+      +t = T.toEq(Nat.add(o, S.hcnt(l, i, 1n+K)), Nat.add(o, S.hcnt(l, s, 1n+K)), Equal.cong(Nat, Nat, z => Nat.add(o, z), S.hcnt(l, i, 1n+K), S.hcnt(l, s, 1n+K), ec))
+      Equal.trans(Bool, True{}, Nat.is_eq(Nat.add(o, S.hcnt(l, i, 1n+K)), Nat.add(o, S.hcnt(l, s, 1n+K))), False{}, Equal.sym(Bool, Nat.is_eq(Nat.add(o, S.hcnt(l, i, 1n+K)), Nat.add(o, S.hcnt(l, s, 1n+K))), True{}, t), d)
+    case False{}:
+      +o = W.osc(l, 1n+K)
+      +lt = E.lt.of.le.ne(s, i, eo, Equal.trans(Bool, Nat.is_eq(s, i), Nat.is_eq(i, s), False{}, K.eq.comm(s, i), hne))
+      +d = T.DIS(l, s, i, lt, hil, K, hsK, K, hia, Nat.is_eq(K, K), {==}, Nat.is_lt(K, K), {==})
+      +t = T.toEq(Nat.add(o, S.hcnt(l, s, 1n+K)), Nat.add(o, S.hcnt(l, i, 1n+K)), Equal.cong(Nat, Nat, z => Nat.add(o, z), S.hcnt(l, s, 1n+K), S.hcnt(l, i, 1n+K), Equal.sym(Nat, S.hcnt(l, i, 1n+K), S.hcnt(l, s, 1n+K), ec)))
+      Equal.trans(Bool, True{}, Nat.is_eq(Nat.add(o, S.hcnt(l, s, 1n+K)), Nat.add(o, S.hcnt(l, i, 1n+K))), False{}, Equal.sym(Bool, Nat.is_eq(Nat.add(o, S.hcnt(l, s, 1n+K)), Nat.add(o, S.hcnt(l, i, 1n+K))), True{}, t), d)
+
+def pf.eq(+l: List<&2, Nat>, +i: Nat, +s: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+K : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +e: {S.hcode(l, i) == S.hcode(l, s) : Nat}) -> {True{} == False{} : Bool}:
+  +F = S.hfirst(l, 1n+K)
+  +ci = Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, z), S.hcnt(l, i, z)), S.nth(l, i), 1n+K, hia)
+  +cs = Equal.cong(Nat, Nat, z => Nat.add(S.hfirst(l, z), S.hcnt(l, s, z)), S.nth(l, s), 1n+K, hsK)
+  +ea = Equal.trans(Nat, Nat.add(F, S.hcnt(l, i, 1n+K)), S.hcode(l, i), Nat.add(F, S.hcnt(l, s, 1n+K)), Equal.sym(Nat, S.hcode(l, i), Nat.add(F, S.hcnt(l, i, 1n+K)), ci), Equal.trans(Nat, S.hcode(l, i), S.hcode(l, s), Nat.add(F, S.hcnt(l, s, 1n+K)), e, cs))
+  pf.eqb(Nat.is_lt(i, s), l, i, s, K, hia, hil, hsK, hsl, hne, canc(F, S.hcnt(l, i, 1n+K), S.hcnt(l, s, 1n+K), ea), {==})
+
+def pf.cmp(c1: Bool, c2: Bool, +l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +e: {W.rv(1n+a, X) == S.hcode(l, i) : Nat}, +e1: {Nat.is_eq(a, K) == c1 : Bool}, +e2: {Nat.is_lt(a, K) == c2 : Bool}) -> {True{} == False{} : Bool}:
+  match c1 c2:
+    case True{} c2:
+      +q = K.eqt(a, K, e1)
+      +hiK = Equal.trans(Nat, S.nth(l, i), 1n+a, 1n+K, hia, Equal.cong(Nat, Nat, z => 1n+z, a, K, q))
+      +ec = Equal.trans(Nat, S.hcode(l, i), W.rv(1n+a, X), S.hcode(l, s), Equal.sym(Nat, W.rv(1n+a, X), S.hcode(l, i), e), Equal.trans(Nat, W.rv(1n+a, X), W.rv(1n+K, X), S.hcode(l, s), Equal.cong(Nat, Nat, z => W.rv(1n+z, X), a, K, q), hX))
+      pf.eq(l, i, s, K, hiK, hil, hsK, hsl, hne, ec)
+    case False{} True{}:
+      pf.lt(l, i, s, a, K, hia, hil, hsK, X, hX, e, e2)
+    case False{} False{}:
+      +lt = E.lt.of.le.ne(K, a, e2, Equal.trans(Bool, Nat.is_eq(K, a), Nat.is_eq(a, K), False{}, K.eq.comm(K, a), e1))
+      pf.lt(l, s, i, K, a, hsK, hsl, hia, X, e, hX, lt)
+
+def pfb(b: Bool, +l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +eb: {Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == b : Bool}) -> {Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == False{} : Bool}:
+  match b:
+    case False{}:
+      eb
+    case True{}:
+      +e = K.eqt(W.rv(1n+a, X), S.hcode(l, i), eb)
+      Arr.C1.Bool.clash.tf({Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == False{} : Bool}, pf.cmp(Nat.is_eq(a, K), Nat.is_lt(a, K), l, i, s, a, K, hia, hil, hsK, hsl, hne, X, hX, e, {==}, {==}))
+
+# another live symbol i (length 1 + a) does not match X
+def PF(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}) -> {Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == False{} : Bool}:
+  pfb(Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)), l, i, s, a, K, hia, hil, hsK, hsl, hne, X, hX, {==})
