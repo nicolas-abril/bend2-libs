@@ -80,3 +80,82 @@ def cpy4(+os: List<&2, U32>, +Dd: Nat, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool
     Equal.trans(List<&2, U32>, Ob.cpy(2n, L2, Dd), Ob.cpy(1n, L3, Dd), L4,
       Equal.cong(U32, List<&2, U32>, x => Ob.cpy(1n, Con{x, L2}, Dd), Pk.Sp(L2, Nat.sub(2n+n, Dd)), Pk.Sp(os, 2n+J), s2),
       Equal.cong(U32, List<&2, U32>, x => Con{x, L3}, Pk.Sp(L3, Nat.sub(3n+n, Dd)), Pk.Sp(os, 3n+J), s3)))
+
+def con4(+os: List<&2, U32>, +a0: U32, +a1: U32, +a2: U32, +a3: U32, +c0: U32, +c1: U32, +c2: U32, +c3: U32, +e0: {a0 == c0 : U32}, +e1: {a1 == c1 : U32}, +e2: {a2 == c2 : U32}, +e3: {a3 == c3 : U32}) -> {Con{a3, Con{a2, Con{a1, Con{a0, os}}}} == Con{c3, Con{c2, Con{c1, Con{c0, os}}}} : List<&2, U32>}:
+  %e0 : {Con{a3, Con{a2, Con{a1, Con{a0, os}}}} == Con{c3, Con{c2, Con{c1, Con{_, os}}}} : List<&2, U32>}
+  %e1 : {Con{a3, Con{a2, Con{a1, Con{a0, os}}}} == Con{c3, Con{c2, Con{_, Con{a0, os}}}} : List<&2, U32>}
+  %e2 : {Con{a3, Con{a2, Con{a1, Con{a0, os}}}} == Con{c3, Con{_, Con{a1, Con{a0, os}}}} : List<&2, U32>}
+  %e3 : {Con{a3, Con{a2, Con{a1, Con{a0, os}}}} == Con{_, Con{a2, Con{a1, Con{a0, os}}}} : List<&2, U32>}
+  {==}
+
+def lenn.cpy(k: Nat, +os: List<&2, U32>, +Dd: Nat) -> {Pk.lenn(Ob.cpy(k, os, Dd)) == Nat.add(k, Pk.lenn(os)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.trans(Nat, Pk.lenn(Ob.cpy(j, Con{Pk.Sp(os, Nat.sub(Pk.lenn(os), Dd)), os}, Dd)), Nat.add(j, 1n+Pk.lenn(os)), 1n+Nat.add(j, Pk.lenn(os)),
+        lenn.cpy(j, Con{Pk.Sp(os, Nat.sub(Pk.lenn(os), Dd)), os}, Dd), Arr.C4.Nat.add_succ(j, Pk.lenn(os)))
+
+def add4s(+x: Nat, +y: Nat) -> {Nat.add(x, 4n+y) == 4n+Nat.add(x, y) : Nat}:
+  Equal.trans(Nat, Nat.add(x, 4n+y), 1n+Nat.add(x, 3n+y), 4n+Nat.add(x, y), Arr.C4.Nat.add_succ(x, 3n+y),
+    Equal.cong(Nat, Nat, z => 1n+z, Nat.add(x, 3n+y), 3n+Nat.add(x, y), Equal.trans(Nat, Nat.add(x, 3n+y), 1n+Nat.add(x, 2n+y), 3n+Nat.add(x, y), Arr.C4.Nat.add_succ(x, 2n+y),
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(x, 2n+y), 2n+Nat.add(x, y), Equal.trans(Nat, Nat.add(x, 2n+y), 1n+Nat.add(x, 1n+y), 2n+Nat.add(x, y), Arr.C4.Nat.add_succ(x, 1n+y),
+        Equal.cong(Nat, Nat, z => 1n+z, Nat.add(x, 1n+y), 1n+Nat.add(x, y), Arr.C4.Nat.add_succ(x, y)))))))
+
+def four() -> {U32.to_nat(4) == 4n : Nat}:
+  {==}
+
+# pos + 4 counts four more
+def add4.ok(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: U32, +n: Nat, +hP: {U32.to_nat(p) == n : Nat}, +h: {Nat.is_lt(4n+n, Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((p + 4 : U32)) == 4n+n : Nat}:
+  +h1 = Arr.BP.lt.trans(4n+n, Lk.Bd(d), Arr.C4.Nat.up(32n, 1n), h, Lk.Bd.lt(d, h2))
+  +e1 = Equal.trans(Nat, Nat.add(U32.to_nat(p), U32.to_nat(4)), Nat.add(n, 4n), 4n+n,
+    Equal.trans(Nat, Nat.add(U32.to_nat(p), U32.to_nat(4)), Nat.add(n, U32.to_nat(4)), Nat.add(n, 4n), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(4)), U32.to_nat(p), n, hP), Equal.cong(Nat, Nat, z => Nat.add(n, z), U32.to_nat(4), 4n, four())),
+    Arr.C4.Nat.add_comm(n, 4n))
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(p), U32.to_nat(4)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(4n+n, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(p), U32.to_nat(4)), 4n+n, e1), h1)
+  Equal.trans(Nat, U32.to_nat((p + 4 : U32)), Nat.add(U32.to_nat(p), U32.to_nat(4)), 4n+n, Arr.BP.U.add(p, 4, hs), e1)
+
+# nw words of a copy, four bytes at a time
+def cpyw(nw: Nat, +os: List<&2, U32>, +Dd: Nat) -> List<&2, U32>:
+  match nw:
+    case 0n:
+      os
+    case 1n+(+p):
+      cpyw(p, Ob.cpy(4n, os, Dd), Dd)
+
+def ge4(+n: Nat, +Dd: Nat, +h: {Nat.is_lt(n, Dd) == False{} : Bool}) -> {Nat.is_lt(4n+n, Dd) == False{} : Bool}:
+  Ob.le.succ(3n+n, Dd, Ob.le.succ(2n+n, Dd, Ob.le.succ(1n+n, Dd, Ob.le.succ(n, Dd, h))))
+
+# copy_words appends nw words of the copy
+def cw.ok(nw: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +dist: U32, +Dd: Nat, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hD: {U32.to_nat(dist) == Dd : Nat}, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool}, +hDl: {Nat.is_lt(Pk.lenn(os), Dd) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Ob.dd(nw), Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.copy_words(nw, D.Cp{Arr.AR.toArr(Pk.packr(d, os))}, pos, dist) == D.Cp{Arr.AR.toArr(Pk.packr(d, cpyw(nw, os, Dd)))} : D.Cp}:
+  match nw:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +n = Pk.lenn(os)
+      +J = Nat.sub(n, Dd)
+      +T = Pk.packr(d, os)
+      +os2 = Ob.cpy(4n, os, Dd)
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+n), Lk.Bd(d)), Nat.is_lt(4n+Nat.add(Ob.dd(p), n), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Ob.dd(p), 4n+n), 4n+Nat.add(Ob.dd(p), n), add4s(Ob.dd(p), n)), hb)
+      +h4n = Rd.lt.addr(Ob.dd(p), 4n+n, Lk.Bd(d), hb2)
+      +hl = Rd.lt.addr(4n, n, Lk.Bd(d), h4n)
+      +hj = Rd.tk.cnt(pos, dist, n, Dd, hP, hD, hDl)
+      +hJ4 = Arr.BP.lt.trans(Nat.add(4n, J), 1n+n, Lk.Bd(d), sub.lt2(Dd, n, 3n, Rd.lt.le(4n, 3n, Dd, {==}, Rd.ge.lt(Dd, 4n, h4)), hDl), Rd.lt.addr(3n, 1n+n, Lk.Bd(d), h4n))
+      +V = By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))
+      +Z = Word.zero(8n)
+      +el = Equal.cong(Array<U32> & U32, D.Cp, r => D.copy_word(r, pos), Words.le32_at(Arr.AR.toArr(T), (pos - dist : U32)), (Arr.AR.toArr(T), V), Ow.le.ok(d, hd, h2, os, (pos - dist : U32), J, hj, hl, hJ4))
+      +ew = Equal.cong(Array<U32>, D.Cp, a => D.Cp{a}, D.inf_word(Arr.AR.toArr(T), pos, V), Arr.AR.toArr(Pk.packr(d, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}})), Ow.iw.ok(d, hd, h2, os, pos, By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)), hP, h4n))
+      +ec = Equal.trans(List<&2, U32>, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}}, Con{Pk.Sp(os, 3n+J), Con{Pk.Sp(os, 2n+J), Con{Pk.Sp(os, 1n+J), Con{Pk.Sp(os, J), os}}}}, os2,
+        con4(os, By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Pk.Sp(os, J), Pk.Sp(os, 1n+J), Pk.Sp(os, 2n+J), Pk.Sp(os, 3n+J),
+          Equal.sym(U32, Pk.Sp(os, J), By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), sp.b4(os, J)), Equal.sym(U32, Pk.Sp(os, 1n+J), By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), sp.b4(os, 1n+J)), Equal.sym(U32, Pk.Sp(os, 2n+J), By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), sp.b4(os, 2n+J)), Equal.sym(U32, Pk.Sp(os, 3n+J), By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), sp.b4(os, 3n+J))),
+        Equal.sym(List<&2, U32>, os2, Con{Pk.Sp(os, 3n+J), Con{Pk.Sp(os, 2n+J), Con{Pk.Sp(os, 1n+J), Con{Pk.Sp(os, J), os}}}}, cpy4(os, Dd, h4, hDl)))
+      +ln = lenn.cpy(4n, os, Dd)
+      +hP2 = Equal.trans(Nat, U32.to_nat((pos + 4 : U32)), 4n+n, Pk.lenn(os2), add4.ok(d, h2, pos, n, hP, h4n), Equal.sym(Nat, Pk.lenn(os2), 4n+n, ln))
+      +hDl2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(os2), Dd), Nat.is_lt(4n+n, Dd), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Dd), Pk.lenn(os2), 4n+n, ln), ge4(n, Dd, hDl))
+      +hb3 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), Pk.lenn(os2)), Lk.Bd(d)), Nat.is_lt(Nat.add(Ob.dd(p), 4n+n), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Ob.dd(p), z), Lk.Bd(d)), Pk.lenn(os2), 4n+n, ln), hb2)
+      +ih = cw.ok(p, d, hd, h2, os2, (pos + 4 : U32), dist, Dd, hP2, hD, h4, hDl2, hb3)
+      Equal.trans(D.Cp, D.copy_words(p, D.copy_word(Words.le32_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), (pos + 4 : U32), dist), D.copy_words(p, D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, (pos + 4 : U32), dist), D.Cp{Arr.AR.toArr(Pk.packr(d, cpyw(p, os2, Dd)))},
+        Equal.cong(D.Cp, D.Cp, c => D.copy_words(p, c, (pos + 4 : U32), dist), D.copy_word(Words.le32_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), D.Cp{Arr.AR.toArr(Pk.packr(d, os2))},
+          Equal.trans(D.Cp, D.copy_word(Words.le32_at(Arr.AR.toArr(T), (pos - dist : U32)), pos), D.copy_word((Arr.AR.toArr(T), V), pos), D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, el,
+            Equal.trans(D.Cp, D.Cp{D.inf_word(Arr.AR.toArr(T), pos, V)}, D.Cp{Arr.AR.toArr(Pk.packr(d, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}}))}, D.Cp{Arr.AR.toArr(Pk.packr(d, os2))}, ew,
+              Equal.cong(List<&2, U32>, D.Cp, l => D.Cp{Arr.AR.toArr(Pk.packr(d, l))}, Con{By.b4(By.byte0(Pk.Sp(os, 3n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 2n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, 1n+J)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(os, J)), Z, Z, Z), os}}}}, os2, ec)))),
+        ih)
