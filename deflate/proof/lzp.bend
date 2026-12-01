@@ -11,6 +11,9 @@ import ./lzg.bend as G
 import ./lzr.bend as R
 import ./lzt.bend as T
 import ./link.bend as Lk
+import ./lzb.bend as Lb
+import ./bytes.bend as By
+import ./stream.bend as St
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
@@ -504,3 +507,103 @@ def FBO(+d: Nat, +t: Arr.D.BT, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
   +OK = U32.is_lt((i + 3 : U32), n)
   Arr.BP.and.r(fgood(d, t, I, U32.to_nat(G.mml(i, n)), fst1(d, t, th, tp, i, n, lazy, nice, chn, OK)), fbo(d, t, th, tp, i, n, lazy, nice, chn, OK),
     FVB1(OK, d, t, h2, th, tp, i, n, lazy, nice, chn, I, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp, {==}))
+
+# What a valid token decodes to
+# -----------------------------
+
+# bytes 0 .. J - 1 of the chunk tree, most recent first
+def pre(+d: Nat, +t: Arr.D.BT, J: Nat) -> List<&2, U32>:
+  match J:
+    case 0n:
+      []
+    case 1n+(+p):
+      Con{Pk.M.byte(d, t, p), pre(d, t, p)}
+
+# a token after history h (stream.bend's copy semantics)
+def ksem(k: TkM, +h: List<&2, U32>) -> List<&2, U32>:
+  match k:
+    case TML{+b}:
+      Con{b, h}
+    case TMC{+l, +dd}:
+      St.rep(U32.to_nat(l), U32.to_nat(dd), h)
+
+def xeq(n: Nat, x: Word(n), y: Word(n), h: {L.iszero(n, Word.xor(n, x, y)) == True{} : Bool}) -> {x == y : Word(n)}:
+  match n x y:
+    case 0n WNil{} WNil{}:
+      {==}
+    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +r}:
+      Equal.cong(Word(p), Word(1n+p), z => WCon{True{}, z}, s, r, xeq(p, s, r, h))
+    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +r}:
+      Equal.cong(Word(p), Word(1n+p), z => WCon{False{}, z}, s, r, xeq(p, s, r, h))
+    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +r}:
+      C.clash.ft({WCon{True{}, s} == WCon{False{}, r} : Word(1n+p)}, h)
+    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +r}:
+      C.clash.ft({WCon{False{}, s} == WCon{True{}, r} : Word(1n+p)}, h)
+
+# agreeing bytes are equal bytes
+def BtE(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, +h: {L.weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)) == True{} : Bool}) -> {Pk.M.byte(d, t, a) == Pk.M.byte(d, t, b) : U32}:
+  +z = Word.zero(8n)
+  Equal.trans(U32, Pk.M.byte(d, t, a), By.b4(Lb.Bt(d, t, a), z, z, z), Pk.M.byte(d, t, b), Lb.BtM(d, t, a),
+    Equal.trans(U32, By.b4(Lb.Bt(d, t, a), z, z, z), By.b4(Lb.Bt(d, t, b), z, z, z), Pk.M.byte(d, t, b), Equal.cong(Word(8n), U32, w => By.b4(w, z, z, z), Lb.Bt(d, t, a), Lb.Bt(d, t, b), xeq(8n, Lb.Bt(d, t, a), Lb.Bt(d, t, b), h)),
+      Equal.sym(U32, Pk.M.byte(d, t, b), By.b4(Lb.Bt(d, t, b), z, z, z), Lb.BtM(d, t, b))))
+
+# the byte D back in pre(J) is byte J - D
+def bpre(+d: Nat, +t: Arr.D.BT, J: Nat, D: Nat, h0: {Nat.is_lt(0n, D) == True{} : Bool}, h1: {Nat.is_lt(D, 1n+J) == True{} : Bool}) -> {St.back(pre(d, t, J), D) == Pk.M.byte(d, t, Nat.sub(J, D)) : U32}:
+  match J D:
+    case 0n 0n:
+      C.clash.ft({St.back(pre(d, t, 0n), 0n) == Pk.M.byte(d, t, Nat.sub(0n, 0n)) : U32}, h0)
+    case 0n 1n+(+e):
+      L.lt0.no({St.back(pre(d, t, 0n), 1n+e) == Pk.M.byte(d, t, Nat.sub(0n, 1n+e)) : U32}, e, h1)
+    case 1n+(+p) 0n:
+      C.clash.ft({St.back(pre(d, t, 1n+p), 0n) == Pk.M.byte(d, t, Nat.sub(1n+p, 0n)) : U32}, h0)
+    case 1n+(+p) 1n+e:
+      match e:
+        case 0n:
+          Equal.cong(Nat, U32, z => Pk.M.byte(d, t, z), p, Nat.sub(p, 0n), Equal.sym(Nat, Nat.sub(p, 0n), p, C.sub0(p)))
+        case 1n+(+f):
+          bpre(d, t, p, 1n+f, {==}, h1)
+
+# a valid copy of L bytes at distance D extends pre(I) to pre(L + I)
+def REP(L: Nat, +d: Nat, +t: Arr.D.BT, +I: Nat, +D: Nat, +h0: {Nat.is_lt(0n, D) == True{} : Bool}, +h1: {Nat.is_lt(D, 1n+I) == True{} : Bool}, +he: {L.eqrun(L, d, t, I, Nat.sub(I, D)) == True{} : Bool}) -> {St.rep(L, D, pre(d, t, I)) == pre(d, t, Nat.add(L, I)) : List<&2, U32>}:
+  match L:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +w = Arr.BP.and.l(L.weq(Lb.Bt(d, t, I), Lb.Bt(d, t, Nat.sub(I, D))), L.eqrun(p, d, t, 1n+I, 1n+Nat.sub(I, D)), he)
+      +hr = Arr.BP.and.r(L.weq(Lb.Bt(d, t, I), Lb.Bt(d, t, Nat.sub(I, D))), L.eqrun(p, d, t, 1n+I, 1n+Nat.sub(I, D)), he)
+      +eb = Equal.trans(U32, St.back(pre(d, t, I), D), Pk.M.byte(d, t, Nat.sub(I, D)), Pk.M.byte(d, t, I), bpre(d, t, I, D, h0, h1), Equal.sym(U32, Pk.M.byte(d, t, I), Pk.M.byte(d, t, Nat.sub(I, D)), BtE(d, t, I, Nat.sub(I, D), w)))
+      +ec = Equal.cong(U32, List<&2, U32>, z => Con{z, pre(d, t, I)}, St.back(pre(d, t, I), D), Pk.M.byte(d, t, I), eb)
+      +hr2 = Equal.trans(Bool, L.eqrun(p, d, t, 1n+I, Nat.sub(1n+I, D)), L.eqrun(p, d, t, 1n+I, 1n+Nat.sub(I, D)), True{}, Equal.cong(Nat, Bool, z => L.eqrun(p, d, t, 1n+I, z), Nat.sub(1n+I, D), 1n+Nat.sub(I, D), C.subsucc(I, D, h1)), hr)
+      +ih = REP(p, d, t, 1n+I, D, h0, L.lt.succ(D, 1n+I, h1), hr2)
+      Equal.trans(List<&2, U32>, St.rep(p, D, Con{St.back(pre(d, t, I), D), pre(d, t, I)}), St.rep(p, D, pre(d, t, 1n+I)), pre(d, t, 1n+Nat.add(p, I)),
+        Equal.cong(List<&2, U32>, List<&2, U32>, z => St.rep(p, D, z), Con{St.back(pre(d, t, I), D), pre(d, t, I)}, pre(d, t, 1n+I), ec),
+        Equal.trans(List<&2, U32>, St.rep(p, D, pre(d, t, 1n+I)), pre(d, t, Nat.add(p, 1n+I)), pre(d, t, 1n+Nat.add(p, I)), ih,
+          Equal.cong(Nat, List<&2, U32>, z => pre(d, t, z), Nat.add(p, 1n+I), 1n+Nat.add(p, I), Arr.C4.Nat.add_succ(p, I))))
+
+# a token satisfying kok extends pre(I) to pre(J)
+def KS(k: TkM, +d: Nat, +t: Arr.D.BT, +I: Nat, +ML: Nat, +J: Nat, +hk: {kok(d, t, I, ML, J, k) == True{} : Bool}) -> {ksem(k, pre(d, t, I)) == pre(d, t, J) : List<&2, U32>}:
+  match k:
+    case TML{+b}:
+      +B = Pk.M.byte(d, t, I)
+      +eb = L.ueq(b, B, Arr.BP.and.l(U32.is_eq(b, B), Nat.is_eq(J, 1n+I), hk))
+      +eJ = Pk.eq.true(J, 1n+I, Arr.BP.and.r(U32.is_eq(b, B), Nat.is_eq(J, 1n+I), hk))
+      Equal.trans(List<&2, U32>, Con{b, pre(d, t, I)}, pre(d, t, 1n+I), pre(d, t, J), Equal.cong(U32, List<&2, U32>, z => Con{z, pre(d, t, I)}, b, B, eb),
+        Equal.cong(Nat, List<&2, U32>, z => pre(d, t, z), 1n+I, J, Equal.sym(Nat, J, 1n+I, eJ)))
+    case TMC{+l, +dd}:
+      +Lw = U32.to_nat(l)
+      +D = U32.to_nat(dd)
+      +A0 = Nat.is_lt(0n, D)
+      +A1 = U32.is_le(dd, 32768)
+      +A2 = Nat.is_lt(D, 1n+I)
+      +A3 = Nat.is_lt(Lw, 1n+ML)
+      +A4 = L.eqrun(Lw, d, t, I, Nat.sub(I, D))
+      +r1 = Arr.BP.and.r(Nat.is_lt(2n, Lw), Bool.and(Nat.is_eq(J, Nat.add(I, Lw)), C.valid(d, t, I, ML, l, dd)), hk)
+      +eJ = Pk.eq.true(J, Nat.add(I, Lw), Arr.BP.and.l(Nat.is_eq(J, Nat.add(I, Lw)), C.valid(d, t, I, ML, l, dd), r1))
+      +hv = Arr.BP.and.r(Nat.is_eq(J, Nat.add(I, Lw)), C.valid(d, t, I, ML, l, dd), r1)
+      +v1 = Arr.BP.and.r(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +v2 = Arr.BP.and.r(A1, Bool.and(A2, Bool.and(A3, A4)), v1)
+      +h0 = Arr.BP.and.l(A0, Bool.and(A1, Bool.and(A2, Bool.and(A3, A4))), hv)
+      +h1 = Arr.BP.and.l(A2, Bool.and(A3, A4), v2)
+      +he = Arr.BP.and.r(A3, A4, Arr.BP.and.r(A2, Bool.and(A3, A4), v2))
+      Equal.trans(List<&2, U32>, St.rep(Lw, D, pre(d, t, I)), pre(d, t, Nat.add(Lw, I)), pre(d, t, J), REP(Lw, d, t, I, D, h0, h1, he),
+        Equal.cong(Nat, List<&2, U32>, z => pre(d, t, z), Nat.add(Lw, I), J, Equal.trans(Nat, Nat.add(Lw, I), Nat.add(I, Lw), J, Arr.C4.Nat.add_comm(Lw, I), Equal.sym(Nat, J, Nat.add(I, Lw), eJ))))
