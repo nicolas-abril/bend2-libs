@@ -225,3 +225,139 @@ def ub.shln(+x: U32, +c: Nat) -> {ub(U32.shln(x, c)) == take(32n, S.app(S.zeros(
         Equal.trans(List<&2, Bool>, take(32n, Con{False{}, ub(Y)}), take(32n, Con{False{}, take(32n, S.app(S.zeros(j), ub(x)))}), take(32n, Con{False{}, S.app(S.zeros(j), ub(x))}),
           Equal.cong(List<&2, Bool>, List<&2, Bool>, l => take(32n, Con{False{}, l}), ub(Y), take(32n, S.app(S.zeros(j), ub(x))), ub.shln(x, j)),
           take.cons.take(32n, False{}, S.app(S.zeros(j), ub(x)))))
+
+# List algebra
+# ------------
+
+def npred(+n: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n+m:
+      m
+
+def clash0(-A: Type, +k: Nat, e: {0n == 1n+k : Nat}) -> A:
+  Arr.C1.Bool.clash.tf(A, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+k, e))
+
+def take.len(+n: Nat, +xs: List<&2, Bool>, h: {Nat.is_lt(S.blen(xs), n) == False{} : Bool}) -> {S.blen(take(n, xs)) == n : Nat}:
+  match n xs:
+    case 0n xs:
+      {==}
+    case 1n+(+j) Nil{}:
+      Arr.C1.Bool.clash.tf({S.blen(take(1n+j, [])) == 1n+j : Nat}, h)
+    case 1n+(+j) Con{+a, +t}:
+      Equal.cong(Nat, Nat, z => 1n+z, S.blen(take(j, t)), j, take.len(j, t, h))
+
+def zeros.len(+n: Nat) -> {S.blen(S.zeros(n)) == n : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.cong(Nat, Nat, z => 1n+z, S.blen(S.zeros(j)), j, zeros.len(j))
+
+def take.drop(+n: Nat, +xs: List<&2, Bool>) -> {S.app(take(n, xs), drop(n, xs)) == xs : List<&2, Bool>}:
+  match n xs:
+    case 0n xs:
+      {==}
+    case 1n+(+j) Nil{}:
+      {==}
+    case 1n+(+j) Con{+a, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{a, l}, S.app(take(j, t), drop(j, t)), t, take.drop(j, t))
+
+# take past a prefix of length n
+def take.app2(+n: Nat, +m: Nat, +xs: List<&2, Bool>, +ys: List<&2, Bool>, +hx: {S.blen(xs) == n : Nat}) -> {take(Nat.add(n, m), S.app(xs, ys)) == S.app(xs, take(m, ys)) : List<&2, Bool>}:
+  match n xs:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{+a, +t}:
+      clash0({take(Nat.add(0n, m), S.app(Con{a, t}, ys)) == S.app(Con{a, t}, take(m, ys)) : List<&2, Bool>}, S.blen(t), Equal.sym(Nat, 1n+S.blen(t), 0n, hx))
+    case 1n+(+j) Nil{}:
+      clash0({take(Nat.add(1n+j, m), S.app([], ys)) == S.app([], take(m, ys)) : List<&2, Bool>}, j, hx)
+    case 1n+(+j) Con{+a, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{a, l}, take(Nat.add(j, m), S.app(t, ys)), S.app(t, take(m, ys)), take.app2(j, m, t, ys, Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{a, t}), 1n+j, hx)))
+
+def drop.app2(+n: Nat, +m: Nat, +xs: List<&2, Bool>, +ys: List<&2, Bool>, +hx: {S.blen(xs) == n : Nat}) -> {drop(Nat.add(n, m), S.app(xs, ys)) == drop(m, ys) : List<&2, Bool>}:
+  match n xs:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{+a, +t}:
+      clash0({drop(Nat.add(0n, m), S.app(Con{a, t}, ys)) == drop(m, ys) : List<&2, Bool>}, S.blen(t), Equal.sym(Nat, 1n+S.blen(t), 0n, hx))
+    case 1n+(+j) Nil{}:
+      clash0({drop(Nat.add(1n+j, m), S.app([], ys)) == drop(m, ys) : List<&2, Bool>}, j, hx)
+    case 1n+(+j) Con{+a, +t}:
+      drop.app2(j, m, t, ys, Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{a, t}), 1n+j, hx))
+
+def zor.app(+n: Nat, +a: List<&2, Bool>, +b: List<&2, Bool>, +x: List<&2, Bool>, +y: List<&2, Bool>, +ha: {S.blen(a) == n : Nat}, +hx: {S.blen(x) == n : Nat}) -> {zor(S.app(a, b), S.app(x, y)) == S.app(zor(a, x), zor(b, y)) : List<&2, Bool>}:
+  match n a x:
+    case 0n Nil{} Nil{}:
+      {==}
+    case 0n Con{+p, +s} x:
+      clash0({zor(S.app(Con{p, s}, b), S.app(x, y)) == S.app(zor(Con{p, s}, x), zor(b, y)) : List<&2, Bool>}, S.blen(s), Equal.sym(Nat, 1n+S.blen(s), 0n, ha))
+    case 0n Nil{} Con{+q, +t}:
+      clash0({zor(S.app([], b), S.app(Con{q, t}, y)) == S.app(zor([], Con{q, t}), zor(b, y)) : List<&2, Bool>}, S.blen(t), Equal.sym(Nat, 1n+S.blen(t), 0n, hx))
+    case 1n+(+j) Nil{} x:
+      clash0({zor(S.app([], b), S.app(x, y)) == S.app(zor([], x), zor(b, y)) : List<&2, Bool>}, j, ha)
+    case 1n+(+j) Con{+p, +s} Nil{}:
+      clash0({zor(S.app(Con{p, s}, b), S.app([], y)) == S.app(zor(Con{p, s}, []), zor(b, y)) : List<&2, Bool>}, j, hx)
+    case 1n+(+j) Con{+p, +s} Con{+q, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{Bool.or(p, q), l}, zor(S.app(s, b), S.app(t, y)), S.app(zor(s, t), zor(b, y)), zor.app(j, s, b, t, y, Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{p, s}), 1n+j, ha), Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{q, t}), 1n+j, hx)))
+
+# or with zeros
+def zor.zr(+a: List<&2, Bool>) -> {zor(a, S.zeros(S.blen(a))) == a : List<&2, Bool>}:
+  match a:
+    case Nil{}:
+      {==}
+    case Con{True{}, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{True{}, l}, zor(t, S.zeros(S.blen(t))), t, zor.zr(t))
+    case Con{False{}, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{False{}, l}, zor(t, S.zeros(S.blen(t))), t, zor.zr(t))
+
+def zor.zl(+n: Nat, +b: List<&2, Bool>, +hb: {S.blen(b) == n : Nat}) -> {zor(S.zeros(n), b) == b : List<&2, Bool>}:
+  match n b:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{+q, +t}:
+      clash0({zor(S.zeros(0n), Con{q, t}) == Con{q, t} : List<&2, Bool>}, S.blen(t), Equal.sym(Nat, 1n+S.blen(t), 0n, hb))
+    case 1n+(+j) Nil{}:
+      clash0({zor(S.zeros(1n+j), []) == [] : List<&2, Bool>}, j, hb)
+    case 1n+(+j) Con{+q, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{q, l}, zor(S.zeros(j), t), t, zor.zl(j, t, Equal.cong(Nat, Nat, z => npred(z), S.blen(Con{q, t}), 1n+j, hb)))
+
+def take.take2(+j: Nat, +e: Nat, +L: List<&2, Bool>) -> {take(j, take(Nat.add(j, e), L)) == take(j, L) : List<&2, Bool>}:
+  match j L:
+    case 0n L:
+      {==}
+    case 1n+(+i) Nil{}:
+      {==}
+    case 1n+(+i) Con{+a, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{a, l}, take(i, take(Nat.add(i, e), t)), take(i, t), take.take2(i, e, t))
+
+def take.nil(+e: Nat) -> {take(e, []) == [] : List<&2, Bool>}:
+  match e:
+    case 0n:
+      {==}
+    case 1n+f:
+      {==}
+
+def drop.take2(+j: Nat, +e: Nat, +L: List<&2, Bool>) -> {drop(j, take(Nat.add(j, e), L)) == take(e, drop(j, L)) : List<&2, Bool>}:
+  match j L:
+    case 0n L:
+      {==}
+    case 1n+(+i) Nil{}:
+      Equal.sym(List<&2, Bool>, take(e, []), [], take.nil(e))
+    case 1n+(+i) Con{+a, +t}:
+      drop.take2(i, e, t)
+
+def take.zeros(+m: Nat, +e: Nat) -> {take(m, S.zeros(Nat.add(m, e))) == S.zeros(m) : List<&2, Bool>}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+i):
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{False{}, l}, take(i, S.zeros(Nat.add(i, e))), S.zeros(i), take.zeros(i, e))
+
+def app.zeros(+a: Nat, +b: Nat) -> {S.app(S.zeros(a), S.zeros(b)) == S.zeros(Nat.add(a, b)) : List<&2, Bool>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+i):
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{False{}, l}, S.app(S.zeros(i), S.zeros(b)), S.zeros(Nat.add(i, b)), app.zeros(i, b))
