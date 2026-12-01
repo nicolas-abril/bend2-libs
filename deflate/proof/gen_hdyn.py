@@ -435,4 +435,235 @@ def lt.addp(+a: Nat, +b: Nat, +h: {Nat.is_lt(0n, b) == True{} : Bool}) -> {Nat.i
        lt16, neq(16, "l16"), neq(17, "Arr.BP.lt.trans(U32.to_nat(s), U32.to_nat(16), U32.to_nat(17), l16, {==})"),
        neq(18, "Arr.BP.lt.trans(U32.to_nat(s), U32.to_nat(16), U32.to_nat(18), l16, {==})"),
        rbchain([F, F, F], ["n16", "n17", "n18"], "0n")))
+
+# ================================================================ the run-length loop
+RLP = ("fuel: Nat, +as: List<&2, RA>, " + TBP + ", " + RDP + ", " + RSP +
+       ", +ls: List<&2, U32>, +iU: U32, +tU: U32, +prev: U32, +N: Nat, +hiU: {U32.to_nat(iU) == Pk.lenn(ls) : Nat}, +htU: {U32.to_nat(tU) == N : Nat}, "
+       "+hN: {Nat.is_lt(N, Arr.AR.P2(9n)) == True{} : Bool}, +ALL: List<&2, U32>, +hinv: {Hh.rrev(ls, rldA(as, prev)) == ALL : List<&2, U32>}, "
+       "+hlen: {Pk.lenn(ALL) == N : Nat}, +hm: {Nat.is_lt(Pk.lenn(ls), N) == True{} : Bool}, +hw: {rwL(l, as) == True{} : Bool}, "
+       "+R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(encA(l, as), R) : List<&2, Bool>}, "
+       "+hf: {Nat.is_lt(lenA(as), fuel) == True{} : Bool}")
+
+
+def st0(r, ls, iU, prev, more):
+    return "D.Dl{D.Dy{Hb.BR(d, rs, n, %s), Arr.AR.toArr(Hh.Tr(9n, %s)), %s, tU, %s}, %s, %s}" % (r, ls, iU, prev, HFc, more)
+
+
+def rl_concl(which, fuel, as_):
+    if which == "eq":
+        return "{D.dy_lens(D.rl_loop(%s, %s)) == (Hb.BR(d, rs, n, rlR(%s, rs, l, r)), Arr.AR.toArr(Hh.Tr(9n, rlS(%s, ls, prev)))) : D.Br & Array<U32>}" % (fuel, st0("r", "ls", "iU", "prev", T), as_, as_)
+    if which == "i":
+        return "{Hb.rinv(rlR(%s, rs, l, r)) == True{} : Bool}" % as_
+    if which == "v":
+        return "{Hb.rview(rs, E, rlR(%s, rs, l, r)) == R : List<&2, Bool>}" % as_
+    return "{Hh.rrev(rlS(%s, ls, prev), []) == ALL : List<&2, U32>}" % as_
+
+
+def gen_rll(which):
+    nm = "RLL." + which
+    w = []
+    w.append("def %s(%s) -> %s:" % (nm, RLP, rl_concl(which, "fuel", "as")))
+    w.append("  match fuel as:")
+    w.append("    case 0n as:")
+    w.append("      Rd.nolt0(%s, lenA(as), hf)" % rl_concl(which, "0n", "as"))
+    w.append("    case 1n+(+p) Nil{}:")
+    eN = chain("Nat", ["Pk.lenn(ls)", add("Pk.lenn(ls)", "0n"), "Pk.lenn(Hh.rrev(ls, []))", "Pk.lenn(ALL)", "N"], [
+        sym("Nat", add("Pk.lenn(ls)", "0n"), "Pk.lenn(ls)", "Arr.C4.Nat.add_zero(Pk.lenn(ls))"),
+        sym("Nat", "Pk.lenn(Hh.rrev(ls, []))", add("Pk.lenn(ls)", "0n"), "rrev.len(ls, [])"),
+        cong(LU, "Nat", lam("Pk.lenn(z)"), "Hh.rrev(ls, [])", "ALL", "hinv"), "hlen"])
+    hmN = trans("Bool", lt("N", "N"), lt("Pk.lenn(ls)", "N"), T, cong("Nat", "Bool", lam("Nat.is_lt(z, N)"), "N", "Pk.lenn(ls)", sym("Nat", "Pk.lenn(ls)", "N", eN)), "hm")
+    w.append("      Arr.C1.Bool.clash.tf(%s, %s)" % (rl_concl(which, "1n+p", "[]"), trans("Bool", T, lt("N", "N"), F, sym("Bool", lt("N", "N"), T, hmN), "Pk.lt.irrefl(N)")))
+    w.append("    case 1n+(+p) Con{+a, +q}:")
+    w.append("      match a:")
+    w.append("        case RA{+s, +x, +c1, +c2, +c3}:")
+    cases = [("L", "True{}", "c2", "c3", "          match c1:\n            case True{}:"),
+             ("16", "False{}", "True{}", "c3", "            case False{}:\n              match c2:\n                case True{}:"),
+             ("17", "False{}", "False{}", "True{}", "                case False{}:\n                  match c3:\n                    case True{}:"),
+             ("18", "False{}", "False{}", "False{}", "                    case False{}:")]
+    for cls, C1, C2, C3, head in cases:
+        w.append(head)
+        ind = " " * (len(head.split("\n")[-1]) - len(head.split("\n")[-1].lstrip()) + 2)
+        w.append(ind + "match q:")
+        for Qk in ["nil", "con"]:
+            if Qk == "nil":
+                w.append(ind + "  case Nil{}:")
+                Q = "[]"
+            else:
+                w.append(ind + "  case Con{+a2, +q2}:")
+                Q = "Con{a2, q2}"
+            i2 = ind + "    "
+            a_ = "RA{s, x, %s, %s, %s}" % (C1, C2, C3)
+            rw = RWA("s", "x", C1, C2, C3, "l")
+            Y = "S.app(encA(l, %s), R)" % Q
+            H = "S.hbits(l, U32.to_nat(s))"
+            Bx = "S.bitsn(St.rbits(s), x)"
+            r1 = "Hb.rk(rs, 15n, S.nth(l, U32.to_nat(s)), r)"
+            SV = "Hb.SV(l, U32.to_nat(s))"
+            L = ["+hwa = Arr.BP.and.l(rwA(l, %s), rwL(l, %s), hw)" % (a_, Q), "+hwq = Arr.BP.and.r(rwA(l, %s), rwL(l, %s), hw)" % (a_, Q),
+                 "+hlv = %s" % proj(rw, 3, "hwa"),
+                 "+hvS = %s" % chain(LB, ["Hb.rview(rs, E, r)", "S.app(S.app(S.app(%s, %s), encA(l, %s)), R)" % (H, Bx, Q), "S.app(S.app(%s, %s), %s)" % (H, Bx, Y), "S.app(%s, S.app(%s, %s))" % (H, Bx, Y)], [
+                     "hv", "RB.app.assoc(S.app(%s, %s), encA(l, %s), R)" % (H, Bx, Q), "RB.app.assoc(%s, %s, %s)" % (H, Bx, Y)]),
+                 "+hY = %s" % trans("Bool", lt("S.blen(%s)" % Y, "128n"), lt(add("S.blen(encA(l, %s))" % Q, "S.blen(R)"), "128n"), F,
+                                    cong("Nat", "Bool", lam("Nat.is_lt(z, 128n)"), "S.blen(%s)" % Y, add("S.blen(encA(l, %s))" % Q, "S.blen(R)"), "RB.app.len(encA(l, %s), R)" % Q),
+                                    "Hb.ge.add(S.blen(encA(l, %s)), S.blen(R), 128n, hR)" % Q),
+                 "+hY1 = %s" % trans("Bool", lt("S.blen(S.app(%s, %s))" % (Bx, Y), "128n"), lt(add("S.blen(%s)" % Bx, "S.blen(%s)" % Y), "128n"), F,
+                                     cong("Nat", "Bool", lam("Nat.is_lt(z, 128n)"), "S.blen(S.app(%s, %s))" % (Bx, Y), add("S.blen(%s)" % Bx, "S.blen(%s)" % Y), "RB.app.len(%s, %s)" % (Bx, Y)),
+                                     "Hb.ge.add(S.blen(%s), S.blen(%s), 128n, hY)" % (Bx, Y))]
+            sya = "%s, %s, r, hi, U32.to_nat(s), hlv, S.app(%s, %s), hY1, hvS" % (TBA, RDA, Bx, Y)
+            L += ["+sye = Hb.SY.eq(%s)" % sya, "+syi = Hb.SY.i(%s)" % sya, "+syv = Hb.SY.v(%s)" % sya, "+sys = Hb.SY.s(%s)" % sya,
+                  "+esv = Ft.uinj(%s, s, sys)" % SV]
+            TA = "Arr.AR.toArr(Hh.Tr(9n, ls))"
+            if cls == "L":
+                L += ["+hc1 = %s" % proj(rw, 0, "hwa"),
+                      "+hv1 = %s" % trans(LB, "Hb.rview(rs, E, %s)" % r1, "S.app(%s, %s)" % (Bx, Y), "S.app(S.bitsn(0n, x), %s)" % Y, "syv",
+                                          cong("Nat", LB, lam("S.app(S.bitsn(z, x), %s)" % Y), "St.rbits(s)", "0n", "rb.lit(s, hc1)"))]
+                rN = r1
+                lsN = "Con{s, ls}"
+                iN = "(iU + 1 : U32)"
+                kU = "1"
+                pN = "s"
+                riN, rvN = "syi", "hv1"
+                conds = [("U32.is_lt(s, 16)", T, "hc1")]
+                RUN = "Hh.DL(Hb.BR(d, rs, n, %s), 9n, {==}, ls, iU, tU, prev, s, U32.is_eq(s, 16), U32.is_eq(s, 17), hiU, Arr.BP.lt.trans(Pk.lenn(ls), N, Arr.AR.P2(9n), hm, hN))" % r1
+                L += ["+hinv2 = hinv"]
+            else:
+                k = {"16": "2n", "17": "3n", "18": "7n"}[cls]
+                base = "11" if cls == "18" else "3"
+                kU = "(%s + x : U32)" % base
+                pN = {"16": "prev", "17": "0", "18": "0"}[cls]
+                rN = "Hb.rk(rs, %s, %s, %s)" % (k, k, r1)
+                lsN = "Hh.fill(U32.to_nat(%s), %s, ls)" % (kU, pN)
+                iN = "(iU + %s : U32)" % kU
+                L += ["+hc1 = bq.f(U32.is_lt(s, 16), %s)" % proj(rw, 0, "hwa")]
+                if cls == "16":
+                    L += ["+hc2 = %s" % proj(rw, 1, "hwa"), "+erb = rb.c16(s, hc2)", "+hx = %s" % proj(rw, 4, "hwa")]
+                    conds = [("U32.is_lt(s, 16)", F, "hc1"), ("U32.is_eq(s, 16)", T, "hc2")]
+                elif cls == "17":
+                    L += ["+hc2 = bq.f(U32.is_eq(s, 16), %s)" % proj(rw, 1, "hwa"), "+hc3 = %s" % proj(rw, 2, "hwa"), "+erb = rb.c17(s, hc2, hc3)", "+hx = %s" % proj(rw, 4, "hwa")]
+                    conds = [("U32.is_lt(s, 16)", F, "hc1"), ("U32.is_eq(s, 16)", F, "hc2"), ("U32.is_eq(s, 17)", T, "hc3")]
+                else:
+                    L += ["+hc2 = bq.f(U32.is_eq(s, 16), %s)" % proj(rw, 1, "hwa"), "+hc3 = bq.f(U32.is_eq(s, 17), %s)" % proj(rw, 2, "hwa"),
+                          "+h18 = Arr.BP.and.l(U32.is_eq(s, 18), Nat.is_lt(U32.to_nat(x), 128n), %s)" % proj(rw, 4, "hwa"),
+                          "+hx = Arr.BP.and.r(U32.is_eq(s, 18), Nat.is_lt(U32.to_nat(x), 128n), %s)" % proj(rw, 4, "hwa"),
+                          "+erb = rb.c18(s, hc2, hc3, h18)"]
+                    conds = [("U32.is_lt(s, 16)", F, "hc1"), ("U32.is_eq(s, 16)", F, "hc2"), ("U32.is_eq(s, 17)", F, "hc3")]
+                L += ["+hvB = %s" % trans(LB, "Hb.rview(rs, E, %s)" % r1, "S.app(%s, %s)" % (Bx, Y), "S.app(S.bitsn(%s, x), %s)" % (k, Y), "syv",
+                                          cong("Nat", LB, lam("S.app(S.bitsn(z, x), %s)" % Y), "St.rbits(s)", k, "erb"))]
+                bta = "%s, %s, syi, %s, {==}, x, hx, %s, hY, hvB" % (RDA, r1, k, Y)
+                L += ["+bte = Hb.BT.eq(%s)" % bta, "+bti = Hb.BT.i(%s)" % bta, "+btv = Hb.BT.v(%s)" % bta]
+                riN, rvN = "bti", "btv"
+                L += ["+hinv2 = %s" % trans(LU, "Hh.rrev(%s, rldA(%s, %s))" % (lsN, Q, pN), "Hh.rrev(ls, Hh.napp(Hh.rep(U32.to_nat(%s), %s), rldA(%s, %s)))" % (kU, pN, Q, pN), "ALL",
+                                            "Hh.fill.rrev(U32.to_nat(%s), %s, ls, rldA(%s, %s))" % (kU, pN, Q, pN), "hinv")]
+            # lengths
+            ZQ = "rldA(%s, %s)" % (Q, pN)
+            L += ["+eA = %s" % chain("Nat", [add("Pk.lenn(%s)" % lsN, "Pk.lenn(%s)" % ZQ), "Pk.lenn(Hh.rrev(%s, %s))" % (lsN, ZQ), "Pk.lenn(ALL)", "N"], [
+                sym("Nat", "Pk.lenn(Hh.rrev(%s, %s))" % (lsN, ZQ), add("Pk.lenn(%s)" % lsN, "Pk.lenn(%s)" % ZQ), "rrev.len(%s, %s)" % (lsN, ZQ)),
+                cong(LU, "Nat", lam("Pk.lenn(z)"), "Hh.rrev(%s, %s)" % (lsN, ZQ), "ALL", "hinv2"), "hlen"]),
+                "+hle = le.of(Pk.lenn(%s), Pk.lenn(%s), N, eA)" % (lsN, ZQ)]
+            if cls == "L":
+                e2 = chain("Nat", ["Nat.add(U32.to_nat(iU), U32.to_nat(1))", "Nat.add(Pk.lenn(ls), U32.to_nat(1))", "Nat.add(Pk.lenn(ls), 1n)", "1n+Pk.lenn(ls)"], [
+                    cong("Nat", "Nat", lam("Nat.add(z, U32.to_nat(1))"), "U32.to_nat(iU)", "Pk.lenn(ls)", "hiU"), "{==}", "Arr.BP.add.one(Pk.lenn(ls))"])
+            else:
+                e2 = chain("Nat", ["Nat.add(U32.to_nat(iU), U32.to_nat(%s))" % kU, "Nat.add(Pk.lenn(ls), U32.to_nat(%s))" % kU, "Nat.add(U32.to_nat(%s), Pk.lenn(ls))" % kU, "Pk.lenn(%s)" % lsN], [
+                    cong("Nat", "Nat", lam("Nat.add(z, U32.to_nat(%s))" % kU), "U32.to_nat(iU)", "Pk.lenn(ls)", "hiU"),
+                    "Arr.C4.Nat.add_comm(Pk.lenn(ls), U32.to_nat(%s))" % kU,
+                    sym("Nat", "Pk.lenn(%s)" % lsN, "Nat.add(U32.to_nat(%s), Pk.lenn(ls))" % kU, "fill.len(U32.to_nat(%s), %s, ls)" % (kU, pN))])
+            AD = "Nat.add(U32.to_nat(iU), U32.to_nat(%s))" % kU
+            L += ["+e2 = %s" % e2,
+                  "+h10 = Hb.le.lt(Pk.lenn(%s), N, Arr.AR.P2(10n), hle, Arr.BP.lt.trans(N, Arr.AR.P2(9n), Arr.AR.P2(10n), hN, Arr.AR.p2.lt(9n, 10n, {==})))" % lsN,
+                  "+bnd = %s" % trans("Bool", lt(AD, UP), lt("Pk.lenn(%s)" % lsN, UP), T, cong("Nat", "Bool", lam("Nat.is_lt(z, %s)" % UP), AD, "Pk.lenn(%s)" % lsN, "e2"),
+                                      "Tb.ub(Pk.lenn(%s), 10n, 32n, h10, {==})" % lsN),
+                  "+hiU2 = %s" % trans("Nat", "U32.to_nat(%s)" % iN, AD, "Pk.lenn(%s)" % lsN, "Arr.BP.U.add(iU, %s, bnd)" % kU, "e2")]
+            if cls != "L":
+                hbx = trans("Bool", lt(add("Pk.lenn(ls)", "U32.to_nat(%s)" % kU), "1n+Arr.AR.P2(9n)"), lt("Pk.lenn(%s)" % lsN, "1n+Arr.AR.P2(9n)"), T,
+                            cong("Nat", "Bool", lam("Nat.is_lt(z, 1n+Arr.AR.P2(9n))"), add("Pk.lenn(ls)", "U32.to_nat(%s)" % kU), "Pk.lenn(%s)" % lsN,
+                                 trans("Nat", add("Pk.lenn(ls)", "U32.to_nat(%s)" % kU), add("U32.to_nat(%s)" % kU, "Pk.lenn(ls)"), "Pk.lenn(%s)" % lsN,
+                                       "Arr.C4.Nat.add_comm(Pk.lenn(ls), U32.to_nat(%s))" % kU, sym("Nat", "Pk.lenn(%s)" % lsN, "Nat.add(U32.to_nat(%s), Pk.lenn(ls))" % kU, "fill.len(U32.to_nat(%s), %s, ls)" % (kU, pN)))),
+                            "Arr.BP.lt.trans(Pk.lenn(%s), 1n+N, 1n+Arr.AR.P2(9n), hle, hN)" % lsN)
+                L += ["+hbx = %s" % hbx]
+                Dn = {"16": "Hh.D16", "17": "Hh.D17", "18": "Hh.D18"}[cls]
+                k3 = ", U32.is_eq(s, 17)" if cls == "16" else ""
+                RUN = "%s(Hb.BR(d, rs, n, %s), Hb.BR(d, rs, n, %s), x, 9n, {==}, ls, iU, tU, prev, s%s, bte, hiU, hbx)" % (Dn, r1, rN, k3)
+            # more
+            if Qk == "nil":
+                eN2 = chain("Nat", ["Pk.lenn(%s)" % lsN, add("Pk.lenn(%s)" % lsN, "0n"), "N"], [
+                    sym("Nat", add("Pk.lenn(%s)" % lsN, "0n"), "Pk.lenn(%s)" % lsN, "Arr.C4.Nat.add_zero(Pk.lenn(%s))" % lsN), "eA"])
+                MORE = F
+                hNN = trans("Bool", lt("Pk.lenn(%s)" % lsN, "N"), lt("N", "N"), F, cong("Nat", "Bool", lam("Nat.is_lt(z, N)"), "Pk.lenn(%s)" % lsN, "N", eN2), "Pk.lt.irrefl(N)")
+            else:
+                MORE = T
+                L += ["+hwa2 = Arr.BP.and.l(rwA(l, a2), rwL(l, q2), hwq)",
+                      "+hm2 = %s" % trans("Bool", lt("Pk.lenn(%s)" % lsN, "N"), lt("Pk.lenn(%s)" % lsN, add("Pk.lenn(%s)" % lsN, "Pk.lenn(%s)" % ZQ)), T,
+                                          cong("Nat", "Bool", lam("Nat.is_lt(Pk.lenn(%s), z)" % lsN), "N", add("Pk.lenn(%s)" % lsN, "Pk.lenn(%s)" % ZQ), sym("Nat", add("Pk.lenn(%s)" % lsN, "Pk.lenn(%s)" % ZQ), "N", "eA")),
+                                          "lt.addp(Pk.lenn(%s), Pk.lenn(%s), rldA.pos(l, a2, q2, %s, hwa2))" % (lsN, ZQ, pN))]
+                hNN = "hm2"
+            L += ["+hmore = %s" % chain("Bool", ["U32.is_lt(%s, tU)" % iN, lt("U32.to_nat(%s)" % iN, "U32.to_nat(tU)"), lt("Pk.lenn(%s)" % lsN, "U32.to_nat(tU)"), lt("Pk.lenn(%s)" % lsN, "N"), MORE], [
+                "Arr.AR.u32.lt(%s, tU)" % iN, cong("Nat", "Bool", lam("Nat.is_lt(z, U32.to_nat(tU))"), "U32.to_nat(%s)" % iN, "Pk.lenn(%s)" % lsN, "hiU2"),
+                cong("Nat", "Bool", lam("Nat.is_lt(Pk.lenn(%s), z)" % lsN), "U32.to_nat(tU)", "N", "htU"), hNN])]
+            # the chain
+            W = lambda z: "D.dy_lens(D.rl_loop(p, %s))" % z
+            DLo = lambda c1_, c2_, c3_, v: "D.dl_of(D.rl_run(%s, %s, %s, Hb.BR(d, rs, n, %s), %s, iU, tU, prev, %s), %s)" % (c1_, c2_, c3_, r1, TA, v, HFc)
+            DYn = "D.Dy{Hb.BR(d, rs, n, %s), Arr.AR.toArr(Hh.Tr(9n, %s)), %s, tU, %s}" % (rN, lsN, iN, pN)
+            X0 = "D.dy_lens(D.rl_loop(1n+p, %s))" % st0("r", "ls", "iU", "prev", T)
+            X1 = W("D.rl_sym(D.huf_decode(Hb.BR(d, rs, n, r), %s), %s, iU, tU, prev)" % (HFc, TA))
+            HDv = "D.Hd{Hb.BR(d, rs, n, %s), %s, %s}" % (r1, HFc, SV)
+            X2 = W("D.rl_sym(%s, %s, iU, tU, prev)" % (HDv, TA))
+            cs = ["U32.is_lt(%s, 16)", "U32.is_eq(%s, 16)", "U32.is_eq(%s, 17)"]
+            X3 = W(DLo(cs[0] % SV, cs[1] % SV, cs[2] % SV, SV))
+            cur = [c % "s" for c in cs]
+            X4 = W(DLo(cur[0], cur[1], cur[2], "s"))
+            terms = [X0, X1, X2, X3, X4]
+            proofs = ["{==}", cong("D.Hd", "D.Dy & D.Huf", lam("x"), "x", "x", "x")]  # placeholder replaced below
+            proofs = ["{==}", cong("D.Hd", "D.Br & Array<U32>", lam(W("D.rl_sym(z, %s, iU, tU, prev)" % TA)), "D.huf_decode(Hb.BR(d, rs, n, r), %s)" % HFc, HDv, "sye"), "{==}",
+                      cong("U32", "D.Br & Array<U32>", lam(W(DLo(cs[0] % "z", cs[1] % "z", cs[2] % "z", "z"))), SV, "s", "esv")]
+            for i, (term, val, hc) in enumerate(conds):
+                lamb = list(cur)
+                lamb[i] = "z"
+                nxt = list(cur)
+                nxt[i] = val
+                proofs.append(cong("Bool", "D.Br & Array<U32>", lam(W(DLo(lamb[0], lamb[1], lamb[2], "s"))), term, val, hc))
+                cur = nxt
+                terms.append(W(DLo(cur[0], cur[1], cur[2], "s")))
+            RR = "D.rl_run(%s, %s, %s, Hb.BR(d, rs, n, %s), %s, iU, tU, prev, s)" % (cur[0], cur[1], cur[2], r1, TA)
+            terms.append(W("D.dl_of(%s, %s)" % (DYn, HFc)))
+            proofs.append(cong("D.Dy", "D.Br & Array<U32>", lam(W("D.dl_of(z, %s)" % HFc)), RR, DYn, RUN))
+            DL0 = lambda m_: "D.Dl{%s, %s, %s}" % (DYn, HFc, m_)
+            terms.append(W(DL0("U32.is_lt(%s, tU)" % iN)))
+            proofs.append("{==}")
+            terms.append(W(DL0(MORE)))
+            proofs.append(cong("Bool", "D.Br & Array<U32>", "c => " + W(DL0("c")), "U32.is_lt(%s, tU)" % iN, MORE, "hmore"))
+            FIN = "(Hb.BR(d, rs, n, rlR(%s, rs, l, %s)), Arr.AR.toArr(Hh.Tr(9n, rlS(%s, %s, %s))))" % (Q, rN, Q, lsN, pN)
+            ih = lambda wh: "RLL.%s(p, %s, %s, %s, %s, %s, %s, %s, tU, %s, N, hiU2, htU, hN, ALL, hinv2, hlen, hm2, hwq, R, hR, %s, hf)" % (wh, Q, TBA, RDA, rN, riN, lsN, iN, pN, rvN)
+            if which == "eq":
+                if Qk == "nil":
+                    terms.append("D.dy_lens(%s)" % DL0(F))
+                    proofs.append(cong("D.Dl", "D.Br & Array<U32>", lam("D.dy_lens(z)"), "D.rl_loop(p, %s)" % DL0(F), DL0(F), "rlstop(p, %s, %s)" % (DYn, HFc)))
+                    terms.append(FIN)
+                    proofs.append("{==}")
+                else:
+                    terms.append(FIN)
+                    proofs.append(ih("eq"))
+                body = chain("D.Br & Array<U32>", terms, proofs)
+            elif which == "i":
+                body = riN if Qk == "nil" else ih("i")
+            elif which == "v":
+                body = rvN if Qk == "nil" else ih("v")
+            else:
+                body = "hinv2" if Qk == "nil" else ih("s")
+            need = pruned([i2 + x for x in L], body)
+            if need:
+                w.append(need)
+            w.append(i2 + body)
+    emit("\n".join(w) + "\n")
+
+
+emit("""
+# The run-length loop
+# -------------------
+# rl_loop over the annotated tokens as: the reader ends at rlR, the lengths
+# array at Tr(9, rlS) whose reverse is ALL (the lengths the tokens give
+# after those already read), the view at R
+""")
+for wh in ["eq", "i", "v", "s"]:
+    gen_rll(wh)
 print("".join(out), end="")
