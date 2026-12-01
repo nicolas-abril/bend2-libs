@@ -14,6 +14,7 @@ import ./writer.bend as Wr
 import ./stored.bend as Sd
 import ./level0.bend as L0
 import ./chunks.bend as Ch
+import ./chunks2.bend as C2
 import ./divmod.bend as DM
 import ../roundtrip.bend as R
 import ../deflate.bend as D
@@ -846,3 +847,31 @@ def TOP.sem(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W
   +hl = Lk.pd.bd(xs, hb)
   +hNd = lt.rw(U32.to_nat(Lk.posn(xs, 0)), Pk.lenn(Lk.rev_onto(xs, [])), Lk.posn.ok(R.pack_depth(xs), Lk.pd.lt2(xs), xs, [], 0, {==}, hl), Lk.Bd(R.pack_depth(xs)), hl)
   OUT.sem(W, eW, hW0, Lk.posn(xs, 0), R.pack_depth(xs), Lk.pd.lt2(xs), hNd, True{}, Lk.rev_onto(xs, []), [])
+
+# The slack for inputs the law covers
+# -----------------------------------
+
+# 20 Q <= W Q
+def mulmono(Q: Nat, +W: Nat, +hW: {Nat.is_lt(W, 20n) == False{} : Bool}) -> {Nat.is_lt(Nat.mul(Q, W), Nat.mul(Q, 20n)) == False{} : Bool}:
+  match Q:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Sk.le.nlt(Nat.add(20n, Nat.mul(q, 20n)), Nat.add(W, Nat.mul(q, W)), C2.add.le(20n, Nat.mul(q, 20n), W, Nat.mul(q, W), Sk.nlt.le(20n, W, hW), Sk.nlt.le(Nat.mul(q, 20n), Nat.mul(q, W), mulmono(q, W, hW))))
+
+# 36 + (N + (20 Q + 4)) + H < 4 P when N <= P, 20 Q <= M <= N, 20 < P, H = 0
+def SLK(+P: Nat, +hP: {Nat.is_lt(20n, P) == True{} : Bool}, +N: Nat, +hN: {Nat.is_lt(N, 1n+P) == True{} : Bool}, +M: Nat, +hM: {Nat.is_lt(N, M) == False{} : Bool}, +M20: Nat, +h20: {Nat.is_lt(M, M20) == False{} : Bool}, +H: Nat, +eH: {H == 0n : Nat}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.double(Nat.double(P))) == True{} : Bool}:
+  +a1 = C2.le.trans(M20, M, N, Sk.nlt.le(M20, M, h20), Sk.nlt.le(M, N, hM))
+  +a3 = C2.add.le.r(N, Nat.add(M20, 4n), Nat.add(N, 4n), C2.add.le.l(M20, N, 4n, a1))
+  +a4 = C2.add.le(N, Nat.add(N, 4n), P, Nat.add(P, 4n), hN, C2.add.le.l(N, P, 4n, hN))
+  +a5 = C2.le.trans(Nat.add(N, Nat.add(M20, 4n)), Nat.add(N, Nat.add(N, 4n)), Nat.add(P, Nat.add(P, 4n)), a3, a4)
+  +e4 = Equal.trans(Nat, Nat.add(P, Nat.add(P, 4n)), Nat.add(P, Nat.add(4n, P)), Nat.add(4n, Nat.add(P, P)), Equal.cong(Nat, Nat, z => Nat.add(P, z), Nat.add(P, 4n), Nat.add(4n, P), Arr.C4.Nat.add_comm(P, 4n)), add.sk(4n, P, P))
+  +g1 = Sk.lt.le(40n, Nat.add(P, 20n), Nat.add(P, P), Wr.lt.add.r(20n, P, 20n, hP), C2.add.le.r(P, 20n, P, Arr.V.Lt.succ(20n, P, hP)))
+  +g2 = Wr.lt.add.r(40n, Nat.add(P, P), Nat.add(P, P), g1)
+  +eD = Equal.trans(Nat, Nat.double(Nat.double(P)), Nat.add(Nat.double(P), Nat.double(P)), Nat.add(Nat.add(P, P), Nat.add(P, P)), Arr.V.Dbl.add(Nat.double(P)), Equal.trans(Nat, Nat.add(Nat.double(P), Nat.double(P)), Nat.add(Nat.add(P, P), Nat.double(P)), Nat.add(Nat.add(P, P), Nat.add(P, P)), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.double(P)), Nat.double(P), Nat.add(P, P), Arr.V.Dbl.add(P)), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(P, P), z), Nat.double(P), Nat.add(P, P), Arr.V.Dbl.add(P))))
+  +b0 = Equal.trans(Bool, Nat.is_lt(Nat.add(40n, Nat.add(P, P)), Nat.double(Nat.double(P))), Nat.is_lt(Nat.add(40n, Nat.add(P, P)), Nat.add(Nat.add(P, P), Nat.add(P, P))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(40n, Nat.add(P, P)), z), Nat.double(Nat.double(P)), Nat.add(Nat.add(P, P), Nat.add(P, P)), eD), g2)
+  +b1 = lt.rw(Nat.add(36n, Nat.add(4n, Nat.add(P, P))), Nat.add(Nat.add(36n, 4n), Nat.add(P, P)), Equal.sym(Nat, Nat.add(Nat.add(36n, 4n), Nat.add(P, P)), Nat.add(36n, Nat.add(4n, Nat.add(P, P))), Arr.C4.Nat.add_assoc(36n, 4n, Nat.add(P, P))), Nat.double(Nat.double(P)), b0)
+  +b = lt.rw(Nat.add(36n, Nat.add(P, Nat.add(P, 4n))), Nat.add(36n, Nat.add(4n, Nat.add(P, P))), Equal.cong(Nat, Nat, z => Nat.add(36n, z), Nat.add(P, Nat.add(P, 4n)), Nat.add(4n, Nat.add(P, P)), e4), Nat.double(Nat.double(P)), b1)
+  +c = Arr.BP.le.lt.trans(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Nat.add(36n, Nat.add(P, Nat.add(P, 4n))), Nat.double(Nat.double(P)), Sk.le.nlt(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Nat.add(36n, Nat.add(P, Nat.add(P, 4n))), a5), b)
+  +eX = Equal.trans(Nat, Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), 0n), Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), z), H, 0n, eH), Arr.C4.Nat.add_zero(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n)))))
+  lt.rw(Nat.add(Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), H), Nat.add(36n, Nat.add(N, Nat.add(M20, 4n))), eX, Nat.double(Nat.double(P)), c)
