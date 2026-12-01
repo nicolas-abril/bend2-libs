@@ -307,3 +307,24 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   overflow instead of the error, so bisect with helper lemmas.
   Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
   hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
+
+- Header layer, continued (proof/hclen.bend, proof/hfc.bend; both OK modulo
+  the unused foreign effects):
+  - HCLEN: `pseg(n, d, t, k)` = the values of t at cl_order(k), cl_order(k+1),
+    ...; `hcl(d, t) = pick(lmu(pseg(19n, d, t, 0), 0, 0) < 4, 4, that)`.
+    `USEDO(d, hd, t, perf, h19: 19 < 1 + P2 d) : D.used_ord(toArr t, 4) ==
+    (toArr t, hcl(d, t))`. `HCLZ(d, t, P, P < up(32n, 1n), 19 < 1 + P) :
+    JJ(pseg(19n, d, t, 0), to_nat(hcl(d, t)), 19n) == True`, where `JJ(ps, L,
+    K) = L < 1 + K and allz(dropn(L, ps))`: HCLEN <= 19 and every length in
+    cl_order past HCLEN is zero (hcl >= 4 by construction). `HWL(n, d, hd, t,
+    perf, h19, bw, k, cob(n, k)) : D.hw_loop(n, D.Hw{bw, toArr t}, k) ==
+    D.Hw{bwp(pseg(n, d, t, k), bw), toArr t}` with `bwp(vs, bw)` the fold of
+    `D.bw_put(bw, v, 3)`; `cob19 : cob(19n, 0) == True`, `cob.mono(m, n, k,
+    m < 1 + n, cob(n, k))` gives the bound for n = to_nat(hcl) <= 19.
+  - Counts: `FT(toks)` = the depth-5 tree of counts after bumping once per
+    token (newest first, as Rt keeps them); `rr(T) = D.Rt{T, toArr(FT(T))}`;
+    `G(st) = {st == rr(H.rtt(st))}`. `zrun.G`, `lrun.G`, `rungo.G` (symbols
+    below 32). `REG(n, d, hd, t, perf, H.allt(t), more, T, i, total, htot, hm)
+    : Q(D.re_loop(n, D.re_of(toArr t, rr(T), i, total), total))` with `Q(X) =
+    {refc(X) == toArr(FT(H.retoks(X)))}`: the code-length counts array after
+    re_loop is FT of its tokens.
