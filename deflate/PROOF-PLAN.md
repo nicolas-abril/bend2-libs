@@ -342,3 +342,40 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     the encoder's tokens / cl lengths as stream.bend's `rle` / `cl` fields
     (task 3); the decoder driver (rl_loop/cl_lens) for the decoder
     composition.
+- 2026-12-01: Tables layer (branch proof/tables; proof/wbits.bend,
+  proof/tables.bend, proof/tables_all.bend). Exported (all `+` params):
+  - wbits: `P3(l, e, c, x, hc: to_nat(c) < S.p2(l), hle: l + e <= 32)`:
+    `S.bitsn(l + e, U32.or(c, U32.shln(x, l))) == S.app(S.bitsn(l, c), S.bitsn(e, x))`
+    (tb_put_ex's one bw_put is the code's l bits then the extras' e bits;
+    no bound on x is needed). Also `bitsn.wu` (bitsn reads the word's bit
+    list), `shrn.or`, `and.or`, `or0l`, `or0r`, `TB` (to_nat < 2^l means
+    zeros past bit l).
+  - tables, lengths (`h1: U32.is_le(3, len)`, `h2: U32.is_le(len, 258)`),
+    with `lc(len)` the encoder's code (ts_len's c) and `lex(len) =
+    len - len_base(lc(len))`: `len.c.le` (lc <= 28), `len.c.dec`
+    ((257 + lc) - 257 == lc), `len.ex.lt` (lex < 1 << len_extra(lc)),
+    `len.sum` (len_base(lc) + lex == len), `len.eb.lt` (len_extra(lc) < 8),
+    `len.ex.lt32`, `len.sym.lt` (257 + lc < 512).
+  - distances (`hD: chk(KD{}, U32.to_nat(32768), 1) == True{}`, proven by
+    `tables_all.dists()`, ~3 min, import it only at the top; `h1:
+    U32.is_le(1, dist)`, `h2: U32.is_le(dist, 32768)`), `dc(dist)`,
+    `dex(dist)`: `dist.c.le` (<= 29), `dist.c.lt` (< 32), `dist.ex.lt`
+    (dex < 1 << dist_extra(dc)), `dist.sum` (dist_base(dc) + dex == dist),
+    `dist.db.lt` (dist_extra(dc) < 16).
+  - token words: `f0.all(x, x < 512)` .. `f4.all` (ranges 512, 32, 8, 32,
+    16) give `fok(i, x)`; then `tok.sym` .. `tok.db(f0..f4, h0..h4)`:
+    `ex.of(j, D.tk_w0(f0, f1, f2, f3, f4)) == fj`, where `ex.of(j, w)` is
+    em_tok's read of field j (`w & 511`, `(w >> 9) & 31`, `(w >> 14) & 7`,
+    `(w >> 17) & 31`, `(w >> 22) & 15`).
+  - literals (`h: U32.is_lt(b, 256)`): `lit.sym` (b & 511 == b), `lit.ex`,
+    `lit.eb` (both 0), `lit.nolen` (is_ge(b, 257) == False).
+  - `rfc.len_base`, `rfc.len_extra`, `rfc.dist_base`, `rfc.dist_extra`:
+    the decoder's formulas equal RFC 1951's tables.
+  Method: a fact about one bounded value is checked for every value by
+  computation (`chk(q, n, k) == True{}` by {==}) and read back for a
+  symbolic one by `E`. Hazards met: never let the checker compare a
+  term with `up(32n, 1n)` against a different-looking one (keep types
+  syntactically equal; get "below 2^32" from `V.Val.lt` through
+  `BP.U.word`), never compare large unary Nats (instantiate n as
+  `U32.to_nat(32768)` and close `n + K == B` with `BP.add.one`), and
+  imports re-run all proofs (hence tables_all.bend).
