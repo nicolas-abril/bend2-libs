@@ -10,6 +10,8 @@ import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./wsink.bend as Ws
 import ./ubits.bend as U
+import ./sinkread.bend as Sr
+import ../roundtrip.bend as R
 import ../deflate.bend as D
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
@@ -619,3 +621,66 @@ def END.bits(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: 
       +e0 = gt0(cnt, eg)
       +ev = Equal.cong(Nat, List<&2, Bool>, z => S.app(S.app(hb(h), U.take(z, U.ub(buf))), S.zeros(padb(z))), U32.to_nat(cnt), 0n, e0)
       Equal.sym(List<&2, Bool>, S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))), hb(h), Equal.trans(List<&2, Bool>, S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))), S.app(S.app(hb(h), []), []), hb(h), ev, Equal.trans(List<&2, Bool>, S.app(S.app(hb(h), []), []), S.app(hb(h), []), hb(h), U.app.nil(S.app(hb(h), [])), U.app.nil(hb(h)))))
+
+# Reading the stream back
+# -----------------------
+
+def bv.take(+B: Word(8n)) -> {U.take(8n, U.ub(Sk.bv(B))) == U.wbits(8n, B) : List<&2, Bool>}:
+  match B:
+    case WCon{x0, WCon{x1, WCon{x2, WCon{x3, WCon{x4, WCon{x5, WCon{x6, WCon{x7, WNil{}}}}}}}}}:
+      {==}
+
+def bv.bits(+B: Word(8n)) -> {S.bitsn(8n, U32.and(Sk.bv(B), 255)) == U.wbits(8n, B) : List<&2, Bool>}:
+  +e1 = Equal.cong(U32, List<&2, Bool>, x => S.bitsn(8n, x), U32.and(Sk.bv(B), 255), Sk.bv(B), By.get0(B, Word.zero(8n), Word.zero(8n), Word.zero(8n)))
+  Equal.trans(List<&2, Bool>, S.bitsn(8n, U32.and(Sk.bv(B), 255)), S.bitsn(8n, Sk.bv(B)), U.wbits(8n, B), e1, Equal.trans(List<&2, Bool>, S.bitsn(8n, Sk.bv(B)), U.take(8n, U.ub(Sk.bv(B))), U.wbits(8n, B), U.bitsn.take(8n, Sk.bv(B), {==}), bv.take(B)))
+
+# the bytes read back from a history are its bits
+def bbits.hb(+h: List<&2, Sk.SEv>, +acc: List<&2, U32>) -> {S.bbits(Lk.RM(Sk.hrs(h), acc)) == S.app(hb(h), S.bbits(acc)) : List<&2, Bool>}:
+  match h:
+    case Nil{}:
+      {==}
+    case Con{Sk.EvB{+B}, +t}:
+      +x = U32.and(Sk.bv(B), 255)
+      Equal.trans(List<&2, Bool>, S.bbits(Lk.RM(Sk.hrs(t), Con{x, acc})), S.app(hb(t), S.app(S.bitsn(8n, x), S.bbits(acc))), S.app(S.app(hb(t), U.wbits(8n, B)), S.bbits(acc)),
+        bbits.hb(t, Con{x, acc}),
+        Equal.trans(List<&2, Bool>, S.app(hb(t), S.app(S.bitsn(8n, x), S.bbits(acc))), S.app(hb(t), S.app(U.wbits(8n, B), S.bbits(acc))), S.app(S.app(hb(t), U.wbits(8n, B)), S.bbits(acc)),
+          Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(hb(t), S.app(l, S.bbits(acc))), S.bitsn(8n, x), U.wbits(8n, B), bv.bits(B)),
+          Equal.sym(List<&2, Bool>, S.app(S.app(hb(t), U.wbits(8n, B)), S.bbits(acc)), S.app(hb(t), S.app(U.wbits(8n, B), S.bbits(acc))), U.app.assoc(hb(t), U.wbits(8n, B), S.bbits(acc)))))
+    case Con{Sk.EvG{}, +t}:
+      bbits.hb(t, acc)
+
+# a Sink of the model read back, as bits
+def sink.bits(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}) -> {S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])) == hb(h) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])), S.bbits(Lk.RM(Sk.hrs(h), [])), hb(h),
+    Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.bbits(l), R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(Sk.hrs(h), []), Sr.sink.read(d0, h, C, p, dm, hi, hdm32)),
+    Equal.trans(List<&2, Bool>, S.bbits(Lk.RM(Sk.hrs(h), [])), S.app(hb(h), []), hb(h), bbits.hb(h, []), U.app.nil(hb(h))))
+
+# the flushes leave room: n bytes of slack covered them
+def FL.sl(n: Nat, +d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, m: Bool, +B: Nat, +hs: {Nat.is_lt(Nat.add(n, Nat.add(16n, Sk.hn(h))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(afl(n, d0, AW{h, C, p, buf, cnt}, m)))), B) == True{} : Bool}:
+  match n m:
+    case 0n m:
+      hs
+    case 1n+q False{}:
+      Sk.lt.k(1n+q, Nat.add(16n, Sk.hn(h)), B, hs)
+    case 1n+(+q) True{}:
+      FL.sl(q, d0, Con{Sk.EvB{By.byte0(buf)}, Sk.rmH(d0, h, C, (p + 1 : U32))}, Sk.rmC(C, (p + 1 : U32)), (p + 1 : U32), (buf >> 8n : U32), (cnt - 8 : U32), U32.is_ge((cnt - 8 : U32), 8), B, step.slack(d0, h, C, p, q, B, hs, By.byte0(buf)))
+
+def END.inv(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}, g: Bool) -> {Sk.inv(d0, endh(d0, h, C, p, buf, g), endC(C, p, g), endp(p, g), dm) == True{} : Bool}:
+  match g:
+    case True{}:
+      Sk.put_byte.inv(d0, h, C, p, dm, By.byte0(buf), hi, hdm30, hB)
+    case False{}:
+      hi
+
+# bw_end of a drained writer, read back
+def ENDA(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(aw.cnt(a)), 8n) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_end(real(d0, a, more)), [])) == S.app(aw.view(a), S.zeros(padb(U32.to_nat(aw.cnt(a))))) : List<&2, Bool>}:
+  match a:
+    case AW{+h, +C, +p, +buf, +cnt}:
+      +g = U32.is_gt(cnt, 0)
+      +hi = wi.inv(d0, h, C, p, buf, cnt, dm, hw)
+      +hdm32 = Sk.lt.k(2n, dm, 32n, hdm30)
+      Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), hb(endh(d0, h, C, p, buf, g)), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))),
+        Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, [])), hb(endh(d0, h, C, p, buf, g)),
+          Equal.cong(Words.Sink, List<&2, Bool>, s => S.bbits(R.sink_onto(s, [])), D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, END.ok(d0, h, C, p, buf, cnt, more, dm, hi, hdm30, hB, g, {==})),
+          sink.bits(d0, endh(d0, h, C, p, buf, g), endC(C, p, g), endp(p, g), dm, END.inv(d0, h, C, p, buf, dm, hi, hdm30, hB, g), hdm32)),
+        END.bits(d0, h, C, p, buf, cnt, g, {==}, h8, wi.z(d0, h, C, p, buf, cnt, dm, hw)))
