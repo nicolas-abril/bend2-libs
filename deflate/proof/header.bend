@@ -774,3 +774,84 @@ def RN3(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
     case 1n+(+p), True{}:
       +v = Arr.AR.A.at(d, t, U32.to_nat((i + r : U32)))
       RN3(p, d, hd, t, (r + D.b2u(U32.is_eq(v, l)) : U32), U32.is_eq(v, l) && U32.is_lt((i + r + 1 : U32), total), i, l, total, htot, rinv.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv), p3.step(U32.is_eq(v, l), d, hd, i, r, total, htot, hinv, hle))
+
+# The lengths loop (re_loop)
+# --------------------------
+
+def rnmo(+s: RnD) -> Bool:
+  match s:
+    case RnD{r, m}:
+      m
+
+def rnd.eta(+s: RnD) -> {s == RnD{rnr(s), rnmo(s)} : RnD}:
+  match s:
+    case RnD{r, m}:
+      {==}
+
+def retoks(st: D.Re) -> List<&2, D.Tok>:
+  match st:
+    case D.Re{a, toks, fc, i, more}:
+      toks
+
+# the run that rn_loop counts from i
+def runr(+d: Nat, +t: Arr.D.BT, +i: U32, +total: U32) -> U32:
+  rnr(rnm(U32.to_nat(total), d, t, 1, U32.is_lt((i + 1 : U32), total), i, Arr.AR.A.at(d, t, U32.to_nat(i)), total))
+
+# re_loop's tokens from i on, in stream order
+def ef(n: Nat, +d: Nat, +t: Arr.D.BT, +i: U32, more: Bool, +total: U32) -> List<&2, D.Tok>:
+  match n, more:
+    case 0n, m:
+      []
+    case 1n+(+p), False{}:
+      []
+    case 1n+(+p), True{}:
+      +l = Arr.AR.A.at(d, t, U32.to_nat(i))
+      +rr = runr(d, t, i, total)
+      runf(l, rr, U32.is_eq(l, 0), ef(p, d, t, (i + rr : U32), U32.is_lt((i + rr : U32), total), total))
+
+# at i < total, rn_loop starts inside
+def rinv0(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hi: {Nat.is_lt(U32.to_nat(i), U32.to_nat(total)) == True{} : Bool}) -> {rinv(U32.is_lt((i + 1 : U32), total), i, 1, total) == True{} : Bool}:
+  +I = U32.to_nat(i)
+  +TOT = U32.to_nat(total)
+  +hx = lt.lt1(I, TOT, Arr.AR.P2(d), hi, htot)
+  +e1 = tn.inc(i, I, {==}, lt.sle(I, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hx, p2k(d, 32n, hd)))
+  +y = Nat.is_lt(1n+I, TOT)
+  +c1 = Equal.trans(Bool, U32.is_lt((i + 1 : U32), total), Nat.is_lt(U32.to_nat((i + 1 : U32)), TOT), y, lt.u((i + 1 : U32), total), Equal.cong(Nat, Bool, z => Nat.is_lt(z, TOT), U32.to_nat((i + 1 : U32)), 1n+I, e1))
+  +c2 = Equal.cong(Nat, Bool, z => Nat.is_lt(z, TOT), Nat.add(I, U32.to_nat(1)), 1n+I, Arr.BP.add.one(I))
+  Equal.trans(Bool, Bool.or(Bool.not(U32.is_lt((i + 1 : U32), total)), Nat.is_lt(Nat.add(I, U32.to_nat(1)), TOT)), Bool.or(Bool.not(y), y), True{},
+    Equal.trans(Bool, Bool.or(Bool.not(U32.is_lt((i + 1 : U32), total)), Nat.is_lt(Nat.add(I, U32.to_nat(1)), TOT)), Bool.or(Bool.not(y), Nat.is_lt(Nat.add(I, U32.to_nat(1)), TOT)), Bool.or(Bool.not(y), y),
+      Equal.cong(Bool, Bool, c => Bool.or(Bool.not(c), Nat.is_lt(Nat.add(I, U32.to_nat(1)), TOT)), U32.is_lt((i + 1 : U32), total), y, c1),
+      Equal.cong(Bool, Bool, c => Bool.or(Bool.not(y), c), Nat.is_lt(Nat.add(I, U32.to_nat(1)), TOT), y, c2)),
+    or.not(y))
+
+def lt.t(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), True{}, Equal.sym(Bool, U32.is_lt(a, b), Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), lt.u(a, b)), h)
+
+# re_loop pushes ef's tokens, last first
+def REL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, more: Bool, st: D.Rt, +i: U32, +total: U32, +htot: {Nat.is_lt(U32.to_nat(total), 1n+Arr.AR.P2(d)) == True{} : Bool}, +hm: {U32.is_lt(i, total) == more : Bool}) -> {D.trev(retoks(D.re_loop(n, D.re_of(Arr.AR.toArr(t), st, i, total), total)), []) == D.trev(rtt(st), ef(n, d, t, i, U32.is_lt(i, total), total)) : List<&2, D.Tok>}:
+  match n, more, st:
+    case 0n, m, D.Rt{+toks, fc}:
+      {==}
+    case 1n+(+p), False{}, D.Rt{+toks, fc}:
+      %Equal.sym(Bool, U32.is_lt(i, total), False{}, hm) : {D.trev(retoks(D.re_loop(1n+p, D.Re{Arr.AR.toArr(t), toks, fc, i, _}, total)), []) == D.trev(toks, ef(1n+p, d, t, i, _, total)) : List<&2, D.Tok>}
+      {==}
+    case 1n+(+p), True{}, D.Rt{+toks, fc}:
+      %Equal.sym(Bool, U32.is_lt(i, total), True{}, hm) : {D.trev(retoks(D.re_loop(1n+p, D.Re{Arr.AR.toArr(t), toks, fc, i, _}, total)), []) == D.trev(toks, ef(1n+p, d, t, i, _, total)) : List<&2, D.Tok>}
+      +I = U32.to_nat(i)
+      +hit = lt.t(i, total, hm)
+      +l = Arr.AR.A.at(d, t, I)
+      +g = Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, i, lt.lt1(I, U32.to_nat(total), Arr.AR.P2(d), hit, htot))
+      +S = rnm(U32.to_nat(total), d, t, 1, U32.is_lt((i + 1 : U32), total), i, l, total)
+      +rr = rnr(S)
+      +z = U32.is_eq(l, 0)
+      +Y = ef(p, d, t, (i + rr : U32), U32.is_lt((i + rr : U32), total), total)
+      +rnl = RNL(U32.to_nat(total), d, hd, t, h, 1, U32.is_lt((i + 1 : U32), total), i, l, total, htot, rinv0(d, hd, i, total, htot, hit))
+      +s1 = Equal.cong(Array<U32> & U32, List<&2, D.Tok>, x => D.trev(retoks(D.re_loop(p, D.re_at(x, toks, fc, i, total), total)), []), Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), l), g)
+      +s2 = Equal.cong(D.Rn, List<&2, D.Tok>, x => D.trev(retoks(D.re_loop(p, D.re_run(x, toks, fc, i, l, total), total)), []), D.rn_loop(U32.to_nat(total), D.Rn{Arr.AR.toArr(t), 1, U32.is_lt((i + 1 : U32), total)}, i, l, total), rnreal(t, S), rnl)
+      +s3 = Equal.cong(RnD, List<&2, D.Tok>, x => D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, x), toks, fc, i, l, total), total)), []), S, RnD{rr, rnmo(S)}, rnd.eta(S))
+      +ih = REL(p, d, hd, t, h, U32.is_lt((i + rr : U32), total), D.run_go(D.Rt{toks, fc}, l, rr, z), (i + rr : U32), total, htot, {==})
+      +rl = RL(toks, fc, l, rr, z, Y)
+      Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_at(Array.get(U32, Arr.AR.toArr(t), i), toks, fc, i, total), total)), []), D.trev(retoks(D.re_loop(p, D.re_at((Arr.AR.toArr(t), l), toks, fc, i, total), total)), []), D.trev(toks, runf(l, rr, z, Y)), s1,
+        Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_run(D.rn_loop(U32.to_nat(total), D.Rn{Arr.AR.toArr(t), 1, U32.is_lt((i + 1 : U32), total)}, i, l, total), toks, fc, i, l, total), total)), []), D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, S), toks, fc, i, l, total), total)), []), D.trev(toks, runf(l, rr, z, Y)), s2,
+          Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, S), toks, fc, i, l, total), total)), []), D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, RnD{rr, rnmo(S)}), toks, fc, i, l, total), total)), []), D.trev(toks, runf(l, rr, z, Y)), s3,
+            Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_of(Arr.AR.toArr(t), D.run_go(D.Rt{toks, fc}, l, rr, z), (i + rr : U32), total), total)), []), D.trev(rtt(D.run_go(D.Rt{toks, fc}, l, rr, z)), Y), D.trev(toks, runf(l, rr, z, Y)), ih, rl))))
