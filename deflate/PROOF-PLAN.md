@@ -328,3 +328,17 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     : Q(D.re_loop(n, D.re_of(toArr t, rr(T), i, total), total))` with `Q(X) =
     {refc(X) == toArr(FT(H.retoks(X)))}`: the code-length counts array after
     re_loop is FT of its tokens.
+  - Live code-length symbols: `apos(F, T)` = every token's symbol has a
+    nonzero count in F. `APOS(T, H.allwf(T), P, P < up(32n, 1n), lent(T) < P)
+    : apos(FT(T), T) == True`; `cnt.le` bounds each count by lent(T);
+    `wf.sym` (a wf1 token's symbol < 32); `allwf.trev(x, y, allwf(trev(x,
+    y))) : allwf(x) and allwf(y)` (WENC gives allwf of the stream-order list;
+    FT is over re_loop's newest-first list, retoks). two_live: `TWO(F, perf)
+    : D.two_live(toArr F, 19) == toArr(TLT(F, U32.is_lt(nzm(19n, F, 0, 0),
+    2)))` and `TLPOS(T, allwf, P, hP, hb, few) : apos(TLT(FT(T), few), T) ==
+    True`: the counts huff_lens gets keep every sent symbol live.
+  - Still open for the header: the bridge from apos to hufflens' `covers`
+    form (`nthU(rl(19, F, 0), s) != 0`, via hufflens' gT.perf), and stating
+    the encoder's tokens / cl lengths as stream.bend's `rle` / `cl` fields
+    (task 3); the decoder driver (rl_loop/cl_lens) for the decoder
+    composition.

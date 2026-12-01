@@ -345,3 +345,25 @@ def TWO(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}) -> {D.two_live
   Equal.trans(Array<U32>, D.nz_fix(D.nz_loop(19n, D.Nz{Arr.AR.toArr(F), 0}, 0)), D.nz_fix(D.Nz{Arr.AR.toArr(F), nzm(19n, F, 0, 0)}), Arr.AR.toArr(TLT(F, U32.is_lt(nzm(19n, F, 0, 0), 2))),
     Equal.cong(D.Nz, Array<U32>, s => D.nz_fix(s), D.nz_loop(19n, D.Nz{Arr.AR.toArr(F), 0}, 0), D.Nz{Arr.AR.toArr(F), nzm(19n, F, 0, 0)}, NZL(19n, F, hF, 0, 0, nzb19())),
     nzgo(F, hF, U32.is_lt(nzm(19n, F, 0, 0), 2)))
+
+# a count below the bound bumps to a live one
+def ne.of(+F: Arr.D.BT, +S: Nat, +L: Nat, +h: {Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, F, S)), 1n+L) == True{} : Bool}, +hv: {Nat.is_lt(1n+L, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.is_ne((Arr.AR.A.at(5n, F, S) + 1 : U32), 0) == True{} : Bool}:
+  +v = Arr.AR.A.at(5n, F, S)
+  nz.succ((v + 1 : U32), U32.to_nat(v), H.tn.inc(v, U32.to_nat(v), {==}, H.lt.sle(U32.to_nat(v), 1n+L, Arr.C4.Nat.up(32n, 1n), h, hv)))
+
+# two_live keeps every sent symbol live
+def TLPOS(+T: List<&2, D.Tok>, +hw: {H.allwf(T) == True{} : Bool}, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hb: {Nat.is_lt(lent(T), P) == True{} : Bool}, few: Bool) -> {apos(TLT(FT(T), few), T) == True{} : Bool}:
+  match few:
+    case False{}:
+      APOS(T, hw, P, hP, hb)
+    case True{}:
+      +F = FT(T)
+      +hF = FT.perf(T)
+      +L = lent(T)
+      +hv = H.lt.sle(L, P, Arr.C4.Nat.up(32n, 1n), hb, hP)
+      +F0 = Arr.AR.A.put(5n, F, 0n, (Arr.AR.A.at(5n, F, 0n) + 1 : U32))
+      +hF0 = Arr.AR.perf.put(5n, F, 0n, (Arr.AR.A.at(5n, F, 0n) + 1 : U32), hF)
+      +a0 = ap.bump(F, hF, 0n, {==}, T, APOS(T, hw, P, hP, hb), hw, ne.of(F, 0n, L, cnt.le(T, hw, 0n, {==}, P, hP, hb), hv))
+      +e1 = Arr.AR.at.put.other(5n, F, 0n, 1n, (Arr.AR.A.at(5n, F, 0n) + 1 : U32), hF, {==}, {==}, {==})
+      +c1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, F0, 1n)), 1n+L), Nat.is_lt(U32.to_nat(Arr.AR.A.at(5n, F, 1n)), 1n+L), True{}, Equal.cong(U32, Bool, x => Nat.is_lt(U32.to_nat(x), 1n+L), Arr.AR.A.at(5n, F0, 1n), Arr.AR.A.at(5n, F, 1n), e1), cnt.le(T, hw, 1n, {==}, P, hP, hb))
+      ap.bump(F0, hF0, 1n, {==}, T, a0, hw, ne.of(F0, 1n, L, c1, hv))
