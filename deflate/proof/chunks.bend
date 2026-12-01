@@ -4,6 +4,7 @@ import Base
 import ../deflate.bend as D
 import ./array.bend as Arr
 import ./divmod.bend as DM
+import ./packed.bend as Pk
 import gralha-byte-words@0.1.0.0/words.bend as Words
 
 # a chunk tree's chunks, in order, onto acc
@@ -593,3 +594,28 @@ def CA(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.per
       %Equal.sym(Nat, Nat.add(j, 1n+q), 1n+Nat.add(j, q), Arr.C4.Nat.add_succ(j, q)) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), _) == Arr.AR.A.at(ds, S, Nat.add(i, 1n+q)) : U32}
       %Equal.sym(Nat, Nat.add(i, 1n+q), 1n+Nat.add(i, q), Arr.C4.Nat.add_succ(i, q)) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), 1n+Nat.add(j, q)) == Arr.AR.A.at(ds, S, _) : U32}
       CA(p, ds, S, dd, D2, Arr.AR.perf.put(dd, Dt, j, v, hD), 1n+i, 1n+j, q, hk, hj2)
+
+# Bytes of a copy
+# ---------------
+
+def q4.sh(i: Nat, +J: Nat) -> {Pk.q4(Nat.add(Nat.double(Nat.double(i)), J)) == Nat.add(i, Pk.q4(J)) : Nat}:
+  match i:
+    case 0n:
+      {==}
+    case 1n+k:
+      Equal.cong(Nat, Nat, z => 1n+z, Pk.q4(Nat.add(Nat.double(Nat.double(k)), J)), Nat.add(k, Pk.q4(J)), q4.sh(k, J))
+
+def r4.sh(i: Nat, +J: Nat) -> {Pk.r4(Nat.add(Nat.double(Nat.double(i)), J)) == Pk.r4(J) : Nat}:
+  match i:
+    case 0n:
+      {==}
+    case 1n+k:
+      r4.sh(k, J)
+
+# byte J of n words copied from word i0 of S is byte 4 i0 + J of S
+def CB(+n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +i0: Nat, +J: Nat, +hJ: {Nat.is_lt(Pk.q4(J), n) == True{} : Bool}, +hn: {Nat.is_lt(n, 1n+Arr.AR.P2(dd)) == True{} : Bool}) -> {Pk.M.byte(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), J) == Pk.M.byte(ds, S, Nat.add(Nat.double(Nat.double(i0)), J)) : U32}:
+  +X = Nat.add(Nat.double(Nat.double(i0)), J)
+  +w = CA(n, ds, S, dd, Pk.Zt(dd), Pk.Zt.perf(dd), i0, 0n, Pk.q4(J), hJ, hn)
+  %Equal.sym(Nat, Pk.q4(X), Nat.add(i0, Pk.q4(J)), q4.sh(i0, J)) : {Pk.M.byte(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), J) == Pk.M.byte_at(ds, S, _, Pk.r4(X)) : U32}
+  %Equal.sym(Nat, Pk.r4(X), Pk.r4(J), r4.sh(i0, J)) : {Pk.M.byte(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), J) == Pk.M.byte_at(ds, S, Nat.add(i0, Pk.q4(J)), _) : U32}
+  Equal.cong(U32, U32, x => U32.and(U32.shrn(x, U32.to_nat(U32.shln(Pk.c4(Pk.r4(J)), 3n))), 255), Arr.AR.A.at(dd, cpT(n, ds, S, dd, Pk.Zt(dd), i0, 0n), Pk.q4(J)), Arr.AR.A.at(ds, S, Nat.add(i0, Pk.q4(J))), w)
