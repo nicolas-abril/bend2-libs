@@ -570,6 +570,125 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   Hazards: `&&` associates to the left (((a && b) && c) && d); a param's type
   may only mention earlier params; Bool.and(x, True) is stuck on symbolic x
   (put the constant mask first, reach the code's order with By.and_comm).
+- 2026-12-01 (Huffman layer, branch proof/huffman): encoder side done,
+  decoder side's math and bit order done; decoder tables not yet.
+  Files: proof/hmath.bend (H), hbits.bend (B), hcnt.bend (K), henc.bend.
+  Exported, all "OK modulo unused foreign effects" on the cluster:
+  - `H.kraft(l, P, {p2(15) == P}, {hvalid(l, P)}, M, {M < 16}) :
+    {is_lt(p2(M), Wd(l, M)) == False}` (Wd(l, M) = hfirst + hcount).
+  - `H.code.lt(l, P, hP, hv, s, m, {s < lenl l}, {nth(l, s) == 1+m},
+    {m < 15}) : {hcode(l, s) < p2(1+m)}`; `H.rank.lt`, `H.W.grow`
+    (Wd(k + L) >= 2^k Wd(L), for the decoder's walk), `H.F.eq`.
+  - `B.bitsn.lsb(k, v) : {bitsn(k, v) == lsb(k, to_nat v)}`,
+    `B.msb.snoc`, `B.rev.bits(L, c, {to_nat c < p2 L}, {L < 32}) :
+    {bitsn(L, rev_bits(L, c, 0)) == msb(L, to_nat c)}`, `B.hrev.bits`
+    (the same for the decoder's hrev).
+  - Lengths arrays: `K.mirr(dl, t, l, k)` (Bool: leaf k + j of t is
+    nth(l, j)), `K.mirr.at`; `K.CL` (cnt_loop refines `K.cgl`), `K.CG`,
+    `K.Cz.at` (the counts with entry 0 cleared hold hcount).
+  - `TB.ok(dl, hd, Lt, hp, l, {mirr(dl, Lt, l, 0)}, {all_le15 l},
+    {lenl l <= 2^dl}, {lenl l <= 512}, nU, {to_nat nU == lenl l}) :
+    {tb_of(toArr Lt, nU) == Tb{toArr Lt, toArr(CODES(l))}}`.
+  - `codes.ok(d0, {d0 < 32}, {16 < d0}, l, P, hP, hv, {lenl l < 2^d0},
+    {lenl l <= 512}, s, {s < lenl l}, m, {nth(l, s) == 1+m}, {m < 15}) :
+    {bitsn(1+m, A.at(9, CODES(l), s)) == hbits(l, s)}`.
+  - `TC.ok` / `TCX.ok`: tb_code / tb_code_ex on Tb{toArr Lt, toArr CT}
+    is Ew{bw_put(bw, CT[s], Lt[s]) ...} (with ex << len OR'd in and
+    len + eb bits for _ex), the Tb handed back unchanged.
+  Merged main's hvalid(xs, P). Checker lessons: `%e : P` with e {a == b}
+  needs the goal to show b and leaves a (I reversed it often; the error
+  "expected P[x] observed P[y]" names both); a closed 2^15 behind a
+  def's unfolding (hvalid) overflows, as main's P parameter avoids;
+  termination reads arguments left to right (put the shrinking one
+  first); `AR.H(32n)` is reached only through `AR.Hp(31n)` in a cong.
+- 2026-12-02 (Huffman layer, decoder walk, branch proof/huffman): proof/hdec.bend,
+  "OK modulo unused foreign effects". Exported:
+  - `osc(l, j)` (live lengths below j) with `os.step(l, m) : {osc(l, 2+m) ==
+    osc(l, 1+m) + hcount(l, 1+m)}`, `os.one`, `os.le` (osc <= lenl).
+  - `rv(j, X)` (the first j bits of X read most significant first);
+    `WALK.bits(l, P, hP, hv, s, hs, K, k, {nth(l,s) == 1+K}, {K < 15},
+    {1+K+k == 15}, buf, rest, {bitsn(15, buf) == app(hbits(l,s), rest)}) :
+    {rv(1+K, to_nat buf) == hcode(l, s)}`.
+  - The walk mirror `Wm`/`wst`/`wlp`/`realw`/`wok`/`wfin` and
+    `WALK.eq(K, g, d0, hd0, l, P, hP, hv, hn, s, hs, {nth == 1+K},
+    {1+K < 16}, buf, {rv(1+K, X) == hcode}) : {hl_loop(1+K+g,
+    Hl{toArr(Cz l), buf, 0, 0, 0, 0, 0, False}) == realw(Cz l, buf,
+    wlp(1+K+g, Cz l, buf, Wm{0, shln(0,1), 0, 0, 0, False}))}` and
+    `WALK(...) : {wok(..) && wfin(wlp(..), osc(l, 1+K) + hcnt(l, s, 1+K),
+    1+K) == True}`: the walk hits after L = 1+K bits with
+    at = osc(L) + rank(s). Inflate calls it with fuel 15n = 1 + K + (14 - K).
+  Remaining: offs_loop/place_loop (sym[osc(L) + rank] = s, with offs_loop's
+  last write at index 16 wrapping to 0), Array.clone, hd_at/huf_walk on Br,
+  the fast table (hf_loop/hfast_fill; prefix-freeness), huf_decode, and
+  fixed_tables(). Hazards: a hypothesis naming a parameter declared after
+  it, and a hypothesis passed as add(k, j) where add(j, k) is expected, both
+  surface as a JS "Maximum call stack size exceeded" in term_higher rather
+  than a type error; bisect by cutting the def into lemmas.
+
+- 2026-12-01 (Huffman layer, decoder build, branch proof/huffman):
+  proof/htab.bend and proof/hfix.bend, both "OK modulo unused foreign
+  effects". huf_build is modelled end to end; huf_walk decodes; the fixed
+  tables are built from stream.bend's fixlit/fixdst and are valid.
+  Models: `ofm`/`ofo` (offs_loop's tree and running sum), `incU(m, lU)`
+  (lU after m increments), `OF(C)` (offs after all 15 steps: the 14
+  unwrapped writes `O14(C)`, then the write at index 16 = entry 0), `stS`
+  /`plS` (place_loop's sym writes; the offsets part is henc's `stN`/`ccN`),
+  `allx(k, NN, l, i)` (Bool: offs[x] = osc(x) + hcnt(l, i, x) for x =
+  1..k, the "for every length" invariant as Data), `SY(l) = plS(lenl l, 0,
+  l, OF(Cz l), Zt 9, 0)` (the sym table), `WF(l, f, buf)` (the walk's final
+  Wm), `wat`/`wlen` (its at/len fields). FLT() = fix_lens' tree, FDT() =
+  Vt(5n, 5) (Array.new(U32, 5n, 5)).
+  Exported (htab.bend):
+    def OFL(+C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}) -> {D.offs_loop(15n, (D.Of{Arr.AR.toArr(C), Arr.AR.toArr(Pk.Zt(4n))}, 0), 1) == D.Of{Arr.AR.toArr(C), Arr.AR.toArr(OF(C))} : D.Of}:
+    def OF.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +x: Nat, +hx1: {Nat.is_lt(0n, x) == True{} : Bool}, +hx: {Nat.is_lt(x, 16n) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, OF(K.Cz(l)), x)) == W.osc(l, x) : Nat}:
+    def PLR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hl: {S.all_le15(l) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +m: Nat, +i: Nat, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, m), 1n+S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +hA: {allx(15n, NN, l, i) == True{} : Bool}, +S: Arr.D.BT, +hS: {Arr.AR.perf(9n, S) == True{} : Bool}) -> {D.place_loop(m, D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(S)}, iU) == D.Pl{Arr.AR.toArr(Lt), Arr.AR.toArr(E.ccN(m, i, l, NN)), Arr.AR.toArr(plS(m, i, l, NN, S, iU))} : D.Pl}:
+    def SYM(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +Lm: Nat, +hL: {S.nth(l, s) == 1n+Lm : Nat}) -> {U32.to_nat(Arr.AR.A.at(9n, SY(l), Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm)))) == s : Nat}:
+    def HB(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hl: {S.all_le15(l) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hn: {U32.to_nat(nU) == S.lenl(l) : Nat}) -> {D.huf_build(Arr.AR.toArr(Lt), nU) == D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)} : D.Huf}:
+    def HW(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}, -a: Array<U32>, +pos: U32, +n: U32, +cnt: U32, -fast: Array<U32>) -> {D.huf_walk(D.Br{a, pos, n, buf, cnt}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(SY(l)), fast}) == D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - wlen(WF(l, 15n, buf)) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))} : D.Hd}:
+    def HW.sym(+l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}) -> {U32.to_nat(Arr.AR.A.at(9n, SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))) == s : Nat}:
+    def HW.cnt(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}, +cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +hge: {Nat.is_lt(C, 1n+K) == False{} : Bool}) -> {U32.to_nat((cnt - wlen(WF(l, 15n, buf)) : U32)) == Nat.sub(C, 1n+K) : Nat}:
+    def WLEN.ok(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}) -> {U32.to_nat(wlen(WF(l, 15n, buf))) == 1n+K : Nat}:
+    def DIS(+l: List<&2, Nat>, +s: Nat, +j: Nat, +hsj: {Nat.is_lt(s, j) == True{} : Bool}, +hjl: {Nat.is_lt(j, S.lenl(l)) == True{} : Bool}, +Lm: Nat, +hL: {S.nth(l, s) == 1n+Lm : Nat}, +hm: Nat, +hJ: {S.nth(l, j) == 1n+hm : Nat}, b1: Bool, +e1: {Nat.is_eq(hm, Lm) == b1 : Bool}, b2: Bool, +e2: {Nat.is_lt(hm, Lm) == b2 : Bool}) -> {Nat.is_eq(Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm)), Nat.add(W.osc(l, 1n+hm), S.hcnt(l, j, 1n+hm))) == False{} : Bool}:
+  Exported (hfix.bend):
+    def FL.eq() -> {D.fix_lens(288n, Array.new(U32, 9n, 0), 0) == Arr.AR.toArr(FLT()) : Array<U32>}:
+    def FL.mirr() -> {K.mirr(9n, FLT(), St.fixlit(), 0n) == True{} : Bool}:
+    def FD.mirr() -> {K.mirr(5n, FDT(), St.fixdst(), 0n) == True{} : Bool}:
+    def FL.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixlit(), P) == True{} : Bool}:
+    def FD.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixdst(), P) == True{} : Bool}:
+    def FT() -> {D.fixed_tables() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}} : D.Hs}:
+    def V9(+xs: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +h15: {S.all_le15(xs) == True{} : Bool}, +h9: {all_le9(xs) == True{} : Bool}, +hk: {Nat.is_lt(S.p2(9n), kr9(xs)) == False{} : Bool}) -> {S.hvalid(xs, P) == True{} : Bool}:
+  Notes: `set16` is the wrapped Array.set (index (incU(14, 1) + 1) = 16 on
+  a depth-4 tree is entry 0): after rewriting Array.size by size.perfect,
+  swap.at at 16 and at 0 are convertible (the closed mask computes), so
+  set.ok at 0 transfers. Array.clone: `clone.ok(t)` (toArr t cloned is the
+  pair). huf_build needs no Kraft hypothesis; HW does (WALK). HB fixes the
+  counts bound internally as d0 = 10 (lenl <= 512 < 2^10).
+  Hazards: a typed local `L : T = term` (no `+`) whose term mentions an
+  erased parameter (`-a`, `-fast`) overflows the JS stack instead of
+  reporting the erasure; write such chain terms inline in Equal.trans's
+  (erased) arguments. A `+x = term` of a non-Data type (a record holding
+  arrays, an Array pair) is rejected ("+X can be used many times, so its
+  type must be Data"): inline it. `H.up.p2(6, 9)` gives p2(add(6, 9)); to
+  meet p2(15n) (and then P) go through `Equal.cong(.., z => p2(z), add(6n,
+  9n), 15n, {==})` -- relating the two by conversion unfolds 2^15 and
+  overflows. Kraft for closed length lists: `K9` (all lengths <= 9:
+  kraft_go(xs) == up(6, kr9(xs)), kr9 in units of 2^-9, small enough for
+  {==}) and `V9` (kr9(xs) <= 2^9 gives hvalid(xs, P)); 288-entry mirr and
+  all_le15 checks by {==} take seconds.
+  proof/hfast.bend (OK modulo unused foreign effects) starts the fast
+  table: hfast_of's hn_loop runs on A.put(4, Cz l, 0, 0), whose entries
+  equal Cz's (`czeq`, `nxg.cz`), so its next codes are henc's NXT(l):
+    def HFO(-lens: Array<U32>, +l: List<&2, Nat>, +n: U32) -> {D.hfast_of(lens, Arr.AR.toArr(K.Cz(l)), n) == D.hf_fast(D.hf_loop(U32.to_nat(n), D.Hf{lens, Arr.AR.toArr(E.NXT(l)), Array.new(U32, 9n, 0)}, 0)) : Array<U32>}
+  Remaining for the decoder tables: hf_loop/hfast_fill and
+  huf_fast_at/huf_decode. Plan: E.NXb gives NXT's entry j = hfirst(l, j); hf_loop bumps next[x]
+  only for 1 <= x <= 9 (a stN variant, CN1-style invariant for x <= 9);
+  model hfast_fill as puts at rev + t 2^L, t < 2^(9 - L); per fixed index
+  idx = buf & 511 carry the Bool invariant "entry is 0 or (L_s << 16) | s",
+  the step lemma being prefix-freeness: an entry for j written at idx means
+  rv(L_j, X) = hcode(l, j), and hdec's NOHIT plus code.lt.W rule out L_j !=
+  L_s, equal lengths and codes give j = s (ranks strictly increase, as in
+  DIS). huf_decode then splits on the entry: nonzero -> hd_fast consumes
+  v >> 16 = L_s bits; zero -> HW.
 
 - Header layer, continued (proof/hclen.bend, proof/hfc.bend; both OK modulo
   the unused foreign effects):
@@ -774,3 +893,76 @@ proof/stored.bend:
   destructuring a Sigma whose parts hold closed constants normalizes them
   (use separate lemmas); closed comparisons (is_lt, r4) by {==} are fine
   up to ~2^24 (12-22 s), closed equalities of big Nats are not.
+- 2026-12-01, Writer layer (branch proof/writer), part 1: output Sinks.
+  A Sink is a history `h : List<&2, Sk.SEv>` of byte events `EvB{B}` (B the
+  byte's 8 bits, value `Sk.bv(B) = b4(B, 0, 0, 0)`) and doublings `EvG{}`
+  over an initial `Zt(d0)` (proof/sink.bend): `Sk.tree(d0, h)`,
+  `Sk.dep(d0, h)`, `Sk.hrs(h)` (bytes, last first), `Sk.hn(h)` (count).
+  The real Sink is `Words.Sink{toArr(Sk.tree(d0, h)), C, p}` under
+  `Sk.inv(d0, h, C, p, dm) == True` (C = 2^dep words, p = byte count, dep
+  <= dm, every prefix fits). Global hypotheses of the ops: `2 + dm < 32`
+  and `16 + hn(h) < Lk.Bd(dm)` (room for 16 more bytes). Exported:
+  - `Sk.put_byte.ok(d0, h, C, p, dm, B, hi, hdm30, hB)`:
+    `Words.put_byte(Sink{toArr(tree(d0, h)), C, p}, bv(B)) ==
+    Sink{toArr(tree(d0, Con{EvB{B}, rmH(d0, h, C, p + 1)})), rmC(C, p + 1), p + 1}`,
+    and `Sk.put_byte.inv` (the same arguments) for the new state's inv.
+  - `Ws.put_word.ok(d0, h, C, p, dm, v, hi, hdm30, hB)` (proof/wsink.bend):
+    `Words.put_word_at(Words.reserve(Sink{..}, 4), v) ==
+    Sink{toArr(tree(d0, Ws.W4(v, rmH(d0, h, C, p + 4)))), rmC(C, p + 4), p + 4}`
+    where `W4(v, H)` is the four byte events of v, low byte first;
+    `Ws.put_word.inv` likewise.
+  - `Sk.RM` / `Sk.RM.inv` / `Sk.RM.room` (`ob_room`, hence `Words.reserve`,
+    for any need with `need / 4 + 4 <= 2^dm` words), `Sk.rm.bytes`
+    (growth keeps the bytes).
+  - `Sr.sink.read(d0, h, C, p, dm, hi, hdm32)` (proof/sinkread.bend):
+    `R.sink_onto(Sink{toArr(tree(d0, h)), C, p}, []) == Lk.RM(hrs(h), [])`
+    (the bytes in order, masked); `Sr.sink.new`: `sink_new() ==
+    Sink{toArr(tree(16n, [])), 65536, 0}`, `Sr.sink.new.inv(dm, 16 <= dm)`.
+  Supporting: grow/depth_for/ensure on the model (sink.bend), word writes
+  as four byte puts (word.bend and wtree.bend, generated by gen_word.py and
+  gen_wtree.py; wsink.bend by gen_wsink.py), U32 bit lists (ubits.bend:
+  `bitsn.take`, `or.bits`, `put.bits`, `put.zero`, `ub.shrn`).
+  Checker hazards met: a let `+U = up(32n, 1n)` or any comparison of
+  non-identical forms next to a concrete 2^32 normalizes it (state bounds
+  generic in U with `U == up(32n, 1n)` and instantiate last, see Sk.to32);
+  `P2(dep(16n, []))` vs `P2(16n)` likewise (generic d0, then instantiate);
+  nested aliases (`A.B.x`) do not resolve; `Words.Gr` and arrays are not
+  Data (no `+` lets).
+- Writer layer, part 2: the bit writer (proof/writer.bend, as Wr; bit lists
+  in proof/ubits.bend, as U). The abstract writer is `Wr.AW{h, C, p, buf,
+  cnt}` (Sink history and fields, bit buffer and count);
+  `Wr.real(d0, a, more)` is the code's `Bw`. Its bits:
+  `Wr.view(h, buf, cnt) = S.app(Wr.hb(h), U.take(to_nat cnt, U.ub(buf)))`
+  (`hb`: the history's bytes as bits, first first; `U.ub`: a U32's 32 bits,
+  low first; `S.bitsn(k, v) == U.take(k, U.ub(v))` for k <= 32 by
+  `U.bitsn.take`). Soundness `Wr.wi(d0, a, dm) == True`: the Sink
+  invariant, cnt < 32, and `Wr.allf(U.drop(to_nat cnt, U.ub(buf)))` (no bits
+  past cnt). Exported:
+  - `Wr.PUT.ok(d0, h, C, p, buf, cnt, more, v, k, dm, hi, hdm30, hB)`:
+    `D.bw_put(real(d0, AW{h, C, p, buf, cnt}, more), v, k) ==
+    real(d0, aput(d0, AW{..}, v, k, full(AW{..}, k)), False{})`;
+    `Wr.PUT.view(.., hw, hk32: 32 >= to_nat k)`: `aw.view(aput(..)) ==
+    S.app(view(h, buf, cnt), S.bitsn(to_nat k, v))`; `Wr.PUT.wi(.., hw,
+    hk32, hv: allf(U.drop(to_nat k, U.ub(v))), hdm30, hB)`: `wi(aput(..))`.
+  - `Wr.DR.ok` (bw_drain is `real(d0, drain(d0, a), False{})`), `Wr.FL.vw`
+    (keeps the view), `Wr.FL.wi`, `Wr.FL.small` (fewer than 8 bits left),
+    `Wr.FL.sl` (the room it used).
+  - `Wr.FIN(d0, h, C, p, buf, cnt, more, dm, hw, hdm30, hs: 4 + 16 + hn(h)
+    < Bd(dm))`: `S.bbits(R.sink_onto(D.bw_fin(real(d0, AW{..}, more)), []))
+    == S.app(view(h, buf, cnt), S.zeros(padb(to_nat(aw.cnt(drain(d0,
+    AW{..}))))))`: the final bytes read back are the writer's bits, then
+    zeros to the byte.
+  - `Wr.sink.bits`: a model Sink's bytes, read back, as bits are `hb(h)`.
+  - `Wr.AL.ok/view/wi/cnt/sl` (bw_align: the view gains `zeros(pad8(cnt))`,
+    no bits wait after), `Wr.BYTE.ok/view/wi` (bw_byte with no bits
+    waiting adds the byte's 8 bits), `Wr.RES.ok/view/wi` (bw_reserve),
+    `Wr.SE.ok/view/wi/sl` (stored_empty: bits 0, 00, zeros to the byte,
+    then bytes 0, 0, 255, 255; needs 36 + hn(h) < Bd(dm)), `Wr.INIT.ok/wi/
+    view` (the empty writer `Bw{sink_new(), 0, 0, False}`), and versions
+    on any abstract writer (`PUTA.*`, `ALA.*`, `BYTEA.*`, `DR.*A`).
+  - Room: each lemma that writes takes a bound `16 + hn(h) < Bd(dm)`
+    (16 bytes of slack for one op); chains thread `s + hn(h) < Bd(dm)`
+    through `PUTA.slS` (a put uses <= 4 bytes), `ALA.slS` (<= 8),
+    `BYTEA.slS` (1), `DR.slS` (<= 4).
+  - U32 helpers: `Wr.uinj` (to_nat is injective), `Wr.alignk` (the value
+    of `(8 - cnt % 8) % 8` for cnt < 32, by 32 cases).
