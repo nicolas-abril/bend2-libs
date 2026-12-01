@@ -372,6 +372,70 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   {1n+e == f}, ..)`, `shrn.lt2(k, x, m, K, {Nat.add(k, m) == K}, ..)`), and
   prove `to_nat x < up(32n, 1n)` through BP.U.word by Equal.cong, never by
   conversion. A two-argument match must follow the parameter order.
+- 2026-12-02: LZ77 layer, fifth part (proof/lzp.bend, OK modulo the unused
+  foreign effects): the greedy step, and what a valid token decodes to.
+  Notation: A x = Arr.AR.toArr(x); common hypotheses `hI: to_nat i == I`,
+  `hN: to_nat n == N`, `hin: I < N` (the loop steps only before the end),
+  `hDb: Db < 32`, `hNb: Nat.add(N, 3n) < P2(Db)` (no wrap; Db = 2 + d or 24
+  at the top), `hZ: 1 + q4(4n+N) < P2(d)`, `ht: C.tle(I, th)`, `hp:
+  C.tle(I, tp)`, perf(17n, th), perf(15n, tp), perf(d, t), d < 32, 2+d < 32.
+  - Model: `TkM` = `TML{b}` | `TMC{len, dist}` (Data); `FT{tok: TkM, tb:
+    T.MT, j: U32}` (token, tables after it, next position); `fout(t, ts, n,
+    r: FT) : D.Lz` (the code's state: `D.lz_lit((A t, b), A th, A tp, ts, j,
+    n)` or `D.lz_match(T.mtr(t, tb), ts, j, n, len, dist)`); `fins` (fa_ins
+    = T.iloop of cl - 1 from i + 1), `fcl` (fa_decide; the literal is
+    `Pk.M.byte(d, t, to_nat i)`), `fdec(.., r: C.ChR)` (fa_found), `fR(d, t,
+    th, tp, i, n, nice, chain)` (the walk C.mloop from G.mstart after
+    inserting i: tables T.mix, candidates `mc4`/`mc3`), `fst1(.., ok)`,
+    `fstep(d, t, th, tp, i, n, maxins, nice, chain) = fst1(.., U32.is_lt((i +
+    3 : U32), n))` (no search: fdec of C.ChR{0, 0, 0, 0, False}).
+  - `FA(d, t, h, hd, h2, th, hth, tp, htp, -ts, i, n, ml, rc, bg, done, stop,
+    good, lazy, nice, chn, slow, I, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp,
+    hbo) : D.fa_step(D.Lz{A t, A th, A tp, ts, i, n, ml, rc, bg, done, stop},
+    D.Cf{good, lazy, nice, chn, slow}) == fout(t, ts, n, fstep(d, t, th, tp,
+    i, n, lazy, nice, chn))`, with `hbo: fbo(d, t, th, tp, i, n, lazy, nice,
+    chn, U32.is_lt((i + 3 : U32), n)) == True` (the inserts' reads in bounds),
+    discharged by `FBO(d, t, h2, th, tp, i, n, lazy, nice, chn, I, N, Db, hI,
+    hN, hin, hDb, hNb, hZ, ht, hp)`. Pieces: FI (fa_ins), FC (fa_decide), FD
+    (fa_found on any ChR), FB (after ins_at, by ok), add.ok (x + y without
+    wrap), hn.of (is_lt(i + 3, n) to I + 3 < N), mok.c4/mok.c3, i1.lt.
+  - `kok(d, t, I, ML, J, k: TkM)`: TML{b}: b == byte I (U32.is_eq) and J == 1
+    + I; TMC{l, dd}: 2 < l, J == I + l (Nat.is_eq), C.valid(d, t, I, ML, l,
+    dd). `fgood(d, t, I, ML, r: FT) = tle2(to_nat j, tb) and kok(d, t, I, ML,
+    to_nat j, tok)`.
+  - `FV(same as FBO) : fgood(d, t, I, to_nat(G.mml(i, n)), fstep(d, t, th,
+    tp, i, n, lazy, nice, chn)) == True`: the token is the byte at i or a
+    valid match of at least 3 (distance 1..min(I, 32768), length <= ML <=
+    N - I), the next position is I + 1 or I + len, and both tables hold
+    entries at most the next position. Pieces: VK (too_far keeps only a
+    valid match >= 3, from C.keep with b0 = 0), VC/BC (per decision), VD (on
+    a ChR with C.cinv), FVB1, KB, TF, BI, ejf/ejn, uge3, eqn.refl, pk.of.
+  - `FP(d, t, th, tp, i, n, maxins, nice, chn, hth, htp) : mperf(ftb(fstep(
+    ..))) == True` (both tables stay perfect; `ILP` for T.iloop).
+  - Decoding: `pre(d, t, J)` = bytes J - 1 .. 0 of the chunk tree (most
+    recent first), `ksem(k, h)` (TML: Con{b, h}; TMC: St.rep(len, dist, h),
+    stream.bend's copy). `KS(k, d, t, I, ML, J, kok(d, t, I, ML, J, k) ==
+    True) : ksem(k, pre(d, t, I)) == pre(d, t, J)`; `REP(L, d, t, I, D, 0 <
+    D, D <= I, eqrun(L, d, t, I, I - D)) : St.rep(L, D, pre(d, t, I)) ==
+    pre(d, t, L + I)`; `bpre` (St.back(pre(J), D) = byte J - D); `BtE`
+    (weq of Bt gives equal M.byte), `xeq` (iszero(xor x y) gives x == y).
+  So a greedy step is: FA (the code is fout of the model), FV + KS (the
+  token decodes pre(I) to pre(J), J the next position, I < J <= N), FV's
+  tle2 and FP (the next step's ht/hp/hth/htp at J).
+  Remaining, in order: (2) the lazy step ld_* / lc_loop (same pattern: a
+  model per decision, the walk via R.ENT / R.ENT.inv with b0 = ml - 1 or bl
+  - 1 and hb0 by arithmetic; lc_loop's fuel 1025 from left falling from
+  1024; ml_scan/ts_ml only choose ml, so only ml >= 1 matters (b0 = ml - 1
+  must not wrap; ml in 3..9 from min_len_of)), then lz_step (lz_mode on
+  cf_slow) and lz_loop. (3) The Ts store as a Data mirror (tk words by
+  T.tok.* / ts_put, nt, the fl/fd counts as bumps, cov), lz_of's done/stop,
+  bk_loop's per-block lists, and the theorem: the tokens recorded from I0
+  to N, read through tables.bend's len.sum / dist.sum as St.Tk, satisfy
+  St.tsem(ts, pre(d, t, I0)) == pre(d, t, N) (ksem lifts to tsem once
+  TMC{l, dd} becomes TC{lc(l), lex(l), dc(dd), dex(dd)}: needs 3 <= l <=
+  258, from l <= ML and ML <= 258, and 1 <= dd <= 32768 from valid).
+  Hazards: none new; the `match ok` of a lemma must come before its lets
+  (move the shared lets into each branch).
 - 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
   the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
   RFC 1951's run-length rule written with inflate's own tests (s < 16 a
