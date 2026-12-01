@@ -189,4 +189,67 @@ def ZLV(fuel: Nat, {LCTXP}, z: Z.MZ, +hz: {T("Y.zinv(d, t, B, N, K, z)")}, +hf: 
 {ind}      +zj = Arr.BP.and.r(Y.zinv(d, t, B, N, K, Z.lzst(d, t, n, ch, nice, {ZS0})), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi(Z.lzst(d, t, n, ch, nice, {ZS0})))), zp)
 {ind}      ZLV(p, {LCTXA}, Z.lzst(d, t, n, ch, nice, {ZS0}), zi, mstep(p, N, U32.to_nat(i), U32.to_nat(Y.zi(Z.lzst(d, t, n, ch, nice, {ZS0}))), hf, zj))
 """)
+
+GS0 = f"F.gst(d, t, n, lazy, nice, chn, {ZS0})"
+FS = "P.fstep(d, t, th, tp, i, n, lazy, nice, chn)"
+CF = "D.Cf{good, lazy, nice, chn, False{}}"
+w(f"""
+def RGL(fuel: Nat, {GCTXP}, +good: U32, z: Z.MZ, +hz: {T("Y.zinv(d, t, B, N, 1n+Kg, z)")}, +hmk: {{F.zmk(z) == 16383 : U32}})
+    -> {{D.lz_loop(fuel, Z.lzr(t, 1n+E, n, z), {CF}) == Z.lzr(t, 1n+E, n, gloop(fuel, d, t, n, lazy, nice, chn, z)) : D.Lz}}:
+  match fuel:
+    case 0n:
+      {{==}}
+    case 1n+(+p):
+      match z:
+        case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, stop}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+                  match stop:
+                    case True{{}}:
+                      {{==}}
+                    case False{{}}:
+{ind}      +gv = F.GV({ZS0}, {GCTXA}, hz, {{==}}, hmk)
+{ind}      +GB = F.gbo(d, 1n+E, t, n, lazy, nice, chn, {ZS0})
+{ind}      +ZP = Y.zpost(d, t, B, N, 1n+Kg, U32.to_nat(i), {GS0})
+{ind}      +e = F.RFA({ZS0}, d, E, t, h, hd, h2, hE, n, B, N, 1n+Kg, Db, hN, hDb, hNb, hZ, good, lazy, nice, chn, False{{}}, hz, {{==}}, Arr.BP.and.l(GB, ZP, gv))
+{ind}      +zi = Arr.BP.and.l(Y.zinv(d, t, B, N, 1n+Kg, {GS0}), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi({GS0}))), Arr.BP.and.r(GB, ZP, gv))
+{ind}      +hm = Equal.trans(U32, F.zmk({GS0}), mk, 16383, GMK({FS}, n, ks, ob, mk), hmk)
+{ind}      Equal.trans(D.Lz, D.lz_loop(p, D.fa_step(Z.lzr(t, 1n+E, n, {ZS0}), {CF}), {CF}), D.lz_loop(p, Z.lzr(t, 1n+E, n, {GS0}), {CF}), Z.lzr(t, 1n+E, n, gloop(p, d, t, n, lazy, nice, chn, {GS0})),
+{ind}        Equal.cong(D.Lz, D.Lz, x => D.lz_loop(p, x, {CF}), D.fa_step(Z.lzr(t, 1n+E, n, {ZS0}), {CF}), Z.lzr(t, 1n+E, n, {GS0}), e),
+{ind}        RGL(p, {GCTXA}, good, {GS0}, zi, hm))
+
+def GLV(fuel: Nat, {GCTXP}, z: Z.MZ, +hz: {T("Y.zinv(d, t, B, N, 1n+Kg, z)")}, +hmk: {{F.zmk(z) == 16383 : U32}}, +hf: {T("Nat.is_lt(N, Nat.add(fuel, U32.to_nat(Y.zi(z))))")})
+    -> {T("Bool.and(Y.zinv(d, t, B, N, 1n+Kg, gloop(fuel, d, t, n, lazy, nice, chn, z)), Y.zstop(gloop(fuel, d, t, n, lazy, nice, chn, z)))")}:
+  match fuel:
+    case 0n:
+      match z:
+        case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, +stop}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+{ext([x.replace("@G", "Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))") for x in zc], "hz", ind, "c")}
+{ind}C.clash.ft({T("Bool.and(Y.zinv(d, t, B, N, 1n+Kg, " + MZS.replace("@", "stop") + "), stop)")}, ltirr(N, V.lt.le(U32.to_nat(i), N, N, hf, c6)))
+    case 1n+(+p):
+      match z:
+        case Z.MZ{{tb, s, +i, +ml, +rc, +bg, +done, stop}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+                  match stop:
+                    case True{{}}:
+                      Arr.BP.and.mk(Y.zinv(d, t, B, N, 1n+Kg, {MZS.replace("@", "True{}")}), True{{}}, hz, {{==}})
+                    case False{{}}:
+{ind}      +gv = F.GV({ZS0}, {GCTXA}, hz, {{==}}, hmk)
+{ind}      +GB = F.gbo(d, 1n+E, t, n, lazy, nice, chn, {ZS0})
+{ind}      +ZP = Y.zpost(d, t, B, N, 1n+Kg, U32.to_nat(i), {GS0})
+{ind}      +zp = Arr.BP.and.r(GB, ZP, gv)
+{ind}      +zi = Arr.BP.and.l(Y.zinv(d, t, B, N, 1n+Kg, {GS0}), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi({GS0}))), zp)
+{ind}      +zj = Arr.BP.and.r(Y.zinv(d, t, B, N, 1n+Kg, {GS0}), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi({GS0}))), zp)
+{ind}      +hm = Equal.trans(U32, F.zmk({GS0}), mk, 16383, GMK({FS}, n, ks, ob, mk), hmk)
+{ind}      GLV(p, {GCTXA}, {GS0}, zi, hm, mstep(p, N, U32.to_nat(i), U32.to_nat(Y.zi({GS0})), hf, zj))
+""")
 print("".join(o))

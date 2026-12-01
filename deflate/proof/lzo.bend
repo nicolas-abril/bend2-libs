@@ -167,3 +167,75 @@ def ZLV(fuel: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +ch: U32, +nice: U32
                         +zj = Arr.BP.and.r(Y.zinv(d, t, B, N, K, Z.lzst(d, t, n, ch, nice, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi(Z.lzst(d, t, n, ch, nice, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})))), zp)
                         ZLV(p, d, E, t, n, ch, nice, B, N, K, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, Z.lzst(d, t, n, ch, nice, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}), zi, mstep(p, N, U32.to_nat(i), U32.to_nat(Y.zi(Z.lzst(d, t, n, ch, nice, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}))), hf, zj))
 
+def RGL(fuel: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +chn: U32, +B: Nat, +N: Nat, +Kg: Nat, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: {U32.to_nat(16383) == Kg : Nat}, +hKD: {Nat.is_lt(1n+Nat.double(Kg), Arr.AR.P2(1n+E)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +good: U32, z: Z.MZ, +hz: {Y.zinv(d, t, B, N, 1n+Kg, z) == True{} : Bool}, +hmk: {F.zmk(z) == 16383 : U32})
+    -> {D.lz_loop(fuel, Z.lzr(t, 1n+E, n, z), D.Cf{good, lazy, nice, chn, False{}}) == Z.lzr(t, 1n+E, n, gloop(fuel, d, t, n, lazy, nice, chn, z)) : D.Lz}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      match z:
+        case Z.MZ{tb, s, +i, +ml, +rc, +bg, +done, stop}:
+          match tb:
+            case T.MT{+th, +tp}:
+              match s:
+                case S.TS{+ks, +ob, +mk}:
+                  match stop:
+                    case True{}:
+                      {==}
+                    case False{}:
+                        +gv = F.GV(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}, d, E, t, n, lazy, nice, chn, B, N, Kg, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, hz, {==}, hmk)
+                        +GB = F.gbo(d, 1n+E, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})
+                        +ZP = Y.zpost(d, t, B, N, 1n+Kg, U32.to_nat(i), F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}))
+                        +e = F.RFA(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}, d, E, t, h, hd, h2, hE, n, B, N, 1n+Kg, Db, hN, hDb, hNb, hZ, good, lazy, nice, chn, False{}, hz, {==}, Arr.BP.and.l(GB, ZP, gv))
+                        +zi = Arr.BP.and.l(Y.zinv(d, t, B, N, 1n+Kg, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})))), Arr.BP.and.r(GB, ZP, gv))
+                        +hm = Equal.trans(U32, F.zmk(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), mk, 16383, GMK(P.fstep(d, t, th, tp, i, n, lazy, nice, chn), n, ks, ob, mk), hmk)
+                        Equal.trans(D.Lz, D.lz_loop(p, D.fa_step(Z.lzr(t, 1n+E, n, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}), D.Cf{good, lazy, nice, chn, False{}}), D.Cf{good, lazy, nice, chn, False{}}), D.lz_loop(p, Z.lzr(t, 1n+E, n, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), D.Cf{good, lazy, nice, chn, False{}}), Z.lzr(t, 1n+E, n, gloop(p, d, t, n, lazy, nice, chn, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}))),
+                          Equal.cong(D.Lz, D.Lz, x => D.lz_loop(p, x, D.Cf{good, lazy, nice, chn, False{}}), D.fa_step(Z.lzr(t, 1n+E, n, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}), D.Cf{good, lazy, nice, chn, False{}}), Z.lzr(t, 1n+E, n, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), e),
+                          RGL(p, d, E, t, n, lazy, nice, chn, B, N, Kg, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, good, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}), zi, hm))
+
+def GLV(fuel: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +chn: U32, +B: Nat, +N: Nat, +Kg: Nat, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: {U32.to_nat(16383) == Kg : Nat}, +hKD: {Nat.is_lt(1n+Nat.double(Kg), Arr.AR.P2(1n+E)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, z: Z.MZ, +hz: {Y.zinv(d, t, B, N, 1n+Kg, z) == True{} : Bool}, +hmk: {F.zmk(z) == 16383 : U32}, +hf: {Nat.is_lt(N, Nat.add(fuel, U32.to_nat(Y.zi(z)))) == True{} : Bool})
+    -> {Bool.and(Y.zinv(d, t, B, N, 1n+Kg, gloop(fuel, d, t, n, lazy, nice, chn, z)), Y.zstop(gloop(fuel, d, t, n, lazy, nice, chn, z))) == True{} : Bool}:
+  match fuel:
+    case 0n:
+      match z:
+        case Z.MZ{tb, s, +i, +ml, +rc, +bg, +done, +stop}:
+          match tb:
+            case T.MT{+th, +tp}:
+              match s:
+                case S.TS{+ks, +ob, +mk}:
+                  +c1 = Arr.BP.and.l(Nat.is_eq(U32.to_nat(i), S.kend(B, ks)), Bool.and(S.kv(d, t, B, ks), Bool.and(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))))))), hz)
+                  +cr1 = Arr.BP.and.r(Nat.is_eq(U32.to_nat(i), S.kend(B, ks)), Bool.and(S.kv(d, t, B, ks), Bool.and(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))))))), hz)
+                  +c2 = Arr.BP.and.l(S.kv(d, t, B, ks), Bool.and(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))))))), cr1)
+                  +cr2 = Arr.BP.and.r(S.kv(d, t, B, ks), Bool.and(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))))))), cr1)
+                  +c3 = Arr.BP.and.l(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))))), cr2)
+                  +cr3 = Arr.BP.and.r(T.tle2(U32.to_nat(i), T.MT{th, tp}), Bool.and(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))))), cr2)
+                  +c4 = Arr.BP.and.l(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))))), cr3)
+                  +cr4 = Arr.BP.and.r(P.mperf(T.MT{th, tp}), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))))), cr3)
+                  +c5 = Arr.BP.and.l(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))), cr4)
+                  +cr5 = Arr.BP.and.r(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))))), cr4)
+                  +c6 = Arr.BP.and.l(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))), cr5)
+                  +cr6 = Arr.BP.and.r(Nat.is_lt(U32.to_nat(i), 1n+N), Bool.and(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg)))), cr5)
+                  +c7 = Arr.BP.and.l(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))), cr6)
+                  +cr7 = Arr.BP.and.r(Y.mlok(ml), Bool.or(stop, Bool.and(Nat.is_lt(U32.to_nat(i), N), Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg))), cr6)
+                  +c8 = cr7
+                  C.clash.ft({Bool.and(Y.zinv(d, t, B, N, 1n+Kg, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, stop}), stop) == True{} : Bool}, ltirr(N, V.lt.le(U32.to_nat(i), N, N, hf, c6)))
+    case 1n+(+p):
+      match z:
+        case Z.MZ{tb, s, +i, +ml, +rc, +bg, +done, stop}:
+          match tb:
+            case T.MT{+th, +tp}:
+              match s:
+                case S.TS{+ks, +ob, +mk}:
+                  match stop:
+                    case True{}:
+                      Arr.BP.and.mk(Y.zinv(d, t, B, N, 1n+Kg, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, True{}}), True{}, hz, {==})
+                    case False{}:
+                        +gv = F.GV(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}, d, E, t, n, lazy, nice, chn, B, N, Kg, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, hz, {==}, hmk)
+                        +GB = F.gbo(d, 1n+E, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})
+                        +ZP = Y.zpost(d, t, B, N, 1n+Kg, U32.to_nat(i), F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}))
+                        +zp = Arr.BP.and.r(GB, ZP, gv)
+                        +zi = Arr.BP.and.l(Y.zinv(d, t, B, N, 1n+Kg, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})))), zp)
+                        +zj = Arr.BP.and.r(Y.zinv(d, t, B, N, 1n+Kg, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), Nat.is_lt(U32.to_nat(i), U32.to_nat(Y.zi(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})))), zp)
+                        +hm = Equal.trans(U32, F.zmk(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}})), mk, 16383, GMK(P.fstep(d, t, th, tp, i, n, lazy, nice, chn), n, ks, ob, mk), hmk)
+                        GLV(p, d, E, t, n, lazy, nice, chn, B, N, Kg, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}), zi, hm, mstep(p, N, U32.to_nat(i), U32.to_nat(Y.zi(F.gst(d, t, n, lazy, nice, chn, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk}, i, ml, rc, bg, done, False{}}))), hf, zj))
+
