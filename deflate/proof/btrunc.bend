@@ -134,3 +134,50 @@ def hbits.app(+a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool
   %Equal.sym(Nat, S.hfirst(x, S.nth(a, s)), S.hfirst(a, S.nth(a, s)), hfirst.app(a, z, hz, S.nth(a, s))) : {S.msb(S.nth(a, s), Nat.add(_, S.hcnt(x, s, S.nth(a, s)))) == S.hbits(a, s) : List<&2, Bool>}
   %Equal.sym(Nat, S.hcnt(x, s, S.nth(a, s)), S.hcnt(a, s, S.nth(a, s)), hcnt.app(a, z, s, S.nth(a, s), lt.le1(s, S.lenl(a), hs))) : {S.msb(S.nth(a, s), Nat.add(S.hfirst(a, S.nth(a, s)), _)) == S.hbits(a, s) : List<&2, Bool>}
   {==}
+
+def live.in(+a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool}, +s: U32, +h: {E.live(lapp(a, z), s) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(s), S.lenl(a)) == True{} : Bool}:
+  nz.in(a, z, hz, U32.to_nat(s), E.live.nz(lapp(a, z), s, h))
+
+def hb.live(+a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool}, +s: U32, +h: {E.live(lapp(a, z), s) == True{} : Bool}) -> {S.hbits(lapp(a, z), U32.to_nat(s)) == S.hbits(a, U32.to_nat(s)) : List<&2, Bool>}:
+  hbits.app(a, z, hz, U32.to_nat(s), live.in(a, z, hz, s, h))
+
+def enct.app(+a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool}, +b: List<&2, Nat>, +y: List<&2, Nat>, +hy: {zl(y) == True{} : Bool}, +t: St.Tk, +ht: {E.tkok(lapp(a, z), lapp(b, y), t) == True{} : Bool}) -> {St.enct(lapp(a, z), lapp(b, y), t) == St.enct(a, b, t) : List<&2, Bool>}:
+  match t:
+    case St.TL{+c}:
+      hb.live(a, z, hz, c, Arr.BP.and.r(U32.is_lt(c, 256), E.live(lapp(a, z), c), ht))
+    case St.TC{+lc, +lx, +dc, +dx}:
+      +L = lapp(a, z)
+      +Dd = lapp(b, y)
+      +r1 = E.tc.r1(L, Dd, lc, lx, dc, dx, ht)
+      +r2 = Arr.BP.and.r(U32.is_lt(dc, 30), Bool.and(U32.is_lt(lx, U32.shln(1, U32.to_nat(D.len_extra(lc)))), Bool.and(U32.is_lt(dx, U32.shln(1, U32.to_nat(D.dist_extra(dc)))), Bool.and(E.live(L, (257 + lc : U32)), E.live(Dd, dc)))), r1)
+      +r3 = Arr.BP.and.r(U32.is_lt(lx, U32.shln(1, U32.to_nat(D.len_extra(lc)))), Bool.and(U32.is_lt(dx, U32.shln(1, U32.to_nat(D.dist_extra(dc)))), Bool.and(E.live(L, (257 + lc : U32)), E.live(Dd, dc))), r2)
+      +r4 = Arr.BP.and.r(U32.is_lt(dx, U32.shln(1, U32.to_nat(D.dist_extra(dc)))), Bool.and(E.live(L, (257 + lc : U32)), E.live(Dd, dc)), r3)
+      +l1 = Arr.BP.and.l(E.live(L, (257 + lc : U32)), E.live(Dd, dc), r4)
+      +l2 = Arr.BP.and.r(E.live(L, (257 + lc : U32)), E.live(Dd, dc), r4)
+      +e5 = E.lc.c5(lc, Arr.BP.and.l(U32.is_lt(lc, 29), Bool.and(U32.is_lt(dc, 30), Bool.and(U32.is_lt(lx, U32.shln(1, U32.to_nat(D.len_extra(lc)))), Bool.and(U32.is_lt(dx, U32.shln(1, U32.to_nat(D.dist_extra(dc)))), Bool.and(E.live(L, (257 + lc : U32)), E.live(Dd, dc))))), ht))
+      +e1 = Equal.trans(List<&2, Bool>, S.hbits(L, Nat.add(257n, U32.to_nat(lc))), S.hbits(L, U32.to_nat((257 + lc : U32))), S.hbits(a, Nat.add(257n, U32.to_nat(lc))),
+        Equal.cong(Nat, List<&2, Bool>, q => S.hbits(L, q), Nat.add(257n, U32.to_nat(lc)), U32.to_nat((257 + lc : U32)), Equal.sym(Nat, U32.to_nat((257 + lc : U32)), Nat.add(257n, U32.to_nat(lc)), e5)),
+        Equal.trans(List<&2, Bool>, S.hbits(L, U32.to_nat((257 + lc : U32))), S.hbits(a, U32.to_nat((257 + lc : U32))), S.hbits(a, Nat.add(257n, U32.to_nat(lc))), hb.live(a, z, hz, (257 + lc : U32), l1),
+          Equal.cong(Nat, List<&2, Bool>, q => S.hbits(a, q), U32.to_nat((257 + lc : U32)), Nat.add(257n, U32.to_nat(lc)), e5)))
+      +e2 = hb.live(b, y, hy, dc, l2)
+      +X1 = S.bitsn(U32.to_nat(D.len_extra(lc)), lx)
+      +X2 = S.bitsn(U32.to_nat(D.dist_extra(dc)), dx)
+      Equal.trans(List<&2, Bool>, S.app(S.hbits(L, Nat.add(257n, U32.to_nat(lc))), S.app(X1, S.app(S.hbits(Dd, U32.to_nat(dc)), X2))), S.app(S.hbits(a, Nat.add(257n, U32.to_nat(lc))), S.app(X1, S.app(S.hbits(Dd, U32.to_nat(dc)), X2))), S.app(S.hbits(a, Nat.add(257n, U32.to_nat(lc))), S.app(X1, S.app(S.hbits(b, U32.to_nat(dc)), X2))),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, q => S.app(q, S.app(X1, S.app(S.hbits(Dd, U32.to_nat(dc)), X2))), S.hbits(L, Nat.add(257n, U32.to_nat(lc))), S.hbits(a, Nat.add(257n, U32.to_nat(lc))), e1),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, q => S.app(S.hbits(a, Nat.add(257n, U32.to_nat(lc))), S.app(X1, S.app(q, X2))), S.hbits(Dd, U32.to_nat(dc)), S.hbits(b, U32.to_nat(dc)), e2))
+
+def encts.app(+a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool}, +b: List<&2, Nat>, +y: List<&2, Nat>, +hy: {zl(y) == True{} : Bool}, +heob: {E.live(lapp(a, z), 256) == True{} : Bool}, +ts: List<&2, St.Tk>, +ht: {E.tkoks(lapp(a, z), lapp(b, y), ts) == True{} : Bool}) -> {St.encts(lapp(a, z), lapp(b, y), ts) == St.encts(a, b, ts) : List<&2, Bool>}:
+  match ts:
+    case Nil{}:
+      hb.live(a, z, hz, 256, heob)
+    case Con{+t, +r}:
+      +h1 = Arr.BP.and.l(E.tkok(lapp(a, z), lapp(b, y), t), E.tkoks(lapp(a, z), lapp(b, y), r), ht)
+      +h2 = Arr.BP.and.r(E.tkok(lapp(a, z), lapp(b, y), t), E.tkoks(lapp(a, z), lapp(b, y), r), ht)
+      Equal.trans(List<&2, Bool>, S.app(St.enct(lapp(a, z), lapp(b, y), t), St.encts(lapp(a, z), lapp(b, y), r)), S.app(St.enct(a, b, t), St.encts(lapp(a, z), lapp(b, y), r)), S.app(St.enct(a, b, t), St.encts(a, b, r)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, q => S.app(q, St.encts(lapp(a, z), lapp(b, y), r)), St.enct(lapp(a, z), lapp(b, y), t), St.enct(a, b, t), enct.app(a, z, hz, b, y, hy, t, h1)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, q => S.app(St.enct(a, b, t), q), St.encts(lapp(a, z), lapp(b, y), r), St.encts(a, b, r), encts.app(a, z, hz, b, y, hy, heob, r, h2)))
+
+# a dynamic block coded with lit ++ zeros and dst ++ zeros has the bits
+# of the block carrying lit and dst
+def encb.app(+fin: Bool, +o: Nat, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +a: List<&2, Nat>, +z: List<&2, Nat>, +hz: {zl(z) == True{} : Bool}, +b: List<&2, Nat>, +y: List<&2, Nat>, +hy: {zl(y) == True{} : Bool}, +heob: {E.live(lapp(a, z), 256) == True{} : Bool}, +ts: List<&2, St.Tk>, +ht: {E.tkoks(lapp(a, z), lapp(b, y), ts) == True{} : Bool}) -> {St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lapp(a, z), lapp(b, y), ts}) == St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, a, b, ts}) : List<&2, Bool>}:
+  Equal.cong(List<&2, Bool>, List<&2, Bool>, q => S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), S.app(St.encr(cl, rle), q)))))), St.encts(lapp(a, z), lapp(b, y), ts), St.encts(a, b, ts), encts.app(a, z, hz, b, y, hy, heob, ts, ht))
