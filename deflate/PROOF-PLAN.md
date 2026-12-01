@@ -218,6 +218,410 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   `pack.law`: small(xs) implies `sink_onto(pack(xs), []) == bytes(xs)`.
   `small` now counts against pow2(24n) (at most 2^24 bytes), and the law's
   `ok` is no longer erased so proofs can use it.
+- 2026-12-01: LZ77 layer (branch proof/lz77), first part: the matcher's
+  word compares are sound. Files: proof/ctz.bend (gen_ctz.py),
+  proof/lzw.bend (gen_lzw.py), proof/lzb.bend (gen_lzb.py), proof/lz77.bend.
+  Exported so far:
+  - `Cz.ctz.ok(x) : U32.ctz(U32{x}) == Cz.tz(32n, x)` (Base's SWAR ctz is
+    the structural trailing-zero count).
+  - `Lb.Bt(d, t, p) : Word(8n)`, byte p of a packed array mirrored by t;
+    `Lb.BtM(d, t, p) : Pk.M.byte(d, t, p) == By.b4(Lb.Bt(d, t, p), 0, 0, 0)`.
+  - `le32.ok(d, t, perf, d<32, j, hi: 1 + q4(to_nat j) < P2 d) :
+    Words.le32_at(toArr t, j) == (toArr t, b4(Bt(J), Bt(1+J), Bt(2+J), Bt(3+J)))`.
+  - `eqrun(k, d, t, a, b) : Bool` (k bytes from a equal those from b),
+    `eqapp`, `eqpre`.
+  - `mwm(...)` (mw_loop's length on the model) and `rb(...)` (its reads in
+    bounds); `MWR : D.mw_fin(D.mw_loop(fuel, D.Mw{toArr t, a, b, len, more}, ml))
+    == (toArr t, mwm(...))` given rb; `MWS : Good(...) == True` given
+    `Inv(more, ...)`, i.e. eqrun(to_nat(mwm), S1, S2), mwm <= ml, and rb.
+  - Chain building blocks: `ueq(x, y, is_eq(x, y) == True) : x == y`,
+    `v4.eq(d, t, a, b, V4(a) == V4(b)) : eqrun(4n, d, t, a, b) == True`,
+    `and.le(n, a, b) : to_nat(a and b) <= to_nat(b)` (as `is_lt(_, 1n+_)`),
+    `ueq0`, `u.lt`/`u.gt`/`u.eq` (U32 comparisons as Nat ones), `q4.mono`,
+    `qb` (word index bound to byte bound), `pos.r`/`pos.b`.
+  Plan for the rest (same pattern as mw: a Data model of each loop
+  mirroring the code with `le32_at` replaced by `V4` and `Array.get(prev, _)`
+  by `A.at(15n, tp, _)`, a refinement lemma given a reads-in-bounds
+  predicate, and a soundness lemma on the model):
+  - chain: model `chm` of ch_gate..ch_loop returning (bl, bd); soundness
+    `or(bl <= b0, valid(i, bl, bd))` with valid = 1 <= bd <= 32768, bd <= i,
+    bl <= maxlen, `eqrun(bl, d, t, i, i - bd)`; from ch_head's `h == first`
+    (ueq + v4.eq: 4 bytes), MWS from (i+4, c+3, 4), and the table invariant
+    c <= i (so dist >= 1). The 3-byte hit: `(xor(v, first) & 0xFFFFFF) == 0`
+    gives eqrun(3).
+  - tables: entries of hd and prev stay <= the position (a Bool over the
+    mirror tree, kept by A.put of j + 1 <= i); index bounds h < 2^16,
+    g < 2^17 (shrn bounds), (c - 1) & 32767 < 2^15 (and.le).
+  - steps: fa_step / ld_step / lc_loop each append valid tokens and move i
+    by their lengths; lc_loop's fuel 1025 suffices (left falls from 1024).
+  - Ts store: ts_lit/ts_len words at 2 nt, 2 nt + 1; fl/fd counts as the
+    block's frequencies; lz_loop/bk_loop give the per-block token lists.
+  Remaining for the layer: the chain walk (ch_*: a candidate is extended
+  only after its first/tail words agree; (bl, bd) stays a valid match),
+  the 3-byte hit (ch_begin), table entries stay below the position
+  (ins_at/ins_loop), the greedy and lazy steps (fa_*, ld_*, lc_*), the Ts
+  store (token words, counts), lz_loop/bk_loop and the per-block lists.
+- 2026-12-02: LZ77 layer, third part (proof/lzg.bend, OK modulo the unused
+  foreign effects): the chain's entry.
+  - Model: `mhit(b0, c3, i, first, v)` (ch_begin's hit), `mj2(i, c3)` (where
+    the 3-byte candidate's word is read: i if c3 = 0, else c3 - 1),
+    `mml(i, n)` (maxlen = min(n - i, 258)), `mbl` (bl = pick(hit, 3, b0)),
+    `mj3` (where the starting tail is read), `mstart(d, t, first, v, c3, cand,
+    i, chain, nice, b0) : C.ChR` (the walk's first state).
+  - `RG(d, t, perf, d<32, tp, perf(15n, tp), i, n, cand, c3, chain, nice, b0,
+    h1: wb(d, i), h2: wb(d, mj2(i, c3)), h3: wb(d, mj3(b0, c3, i, F, v)),
+    hb: C.bloop(to_nat chain, d, t, tp, F, mstart(d, t, F, v, ...), i,
+    mml(i, n), nice, chain) == True) : D.ch_gate(toArr t, toArr tp, i, n, cand,
+    c3, chain, nice, b0, True) == C.chr(t, tp, F, C.mloop(to_nat chain, d, t,
+    tp, F, mstart(...), i, mml(i, n), nice, chain))`, with F = V4(d, t,
+    to_nat i), v = V4(d, t, to_nat(mj2(i, c3))). (ch_gate's False branch is
+    Ch{w, prev, 0, b0, 0, 0, 0, False} by computation.)
+  - `CI(d, t, I, F, v, c3, cand, i, n, chain, nice, b0, to_nat i == I,
+    F == V4(d,t,I), v == V4(d,t,to_nat(mj2(i,c3))), to_nat c3 <= I,
+    to_nat cand <= I, 3 <= to_nat(mml(i, n))) : C.cinv(d, t, I,
+    to_nat(mml(i, n)), b0, i, mstart(...)) == True`: with C.SND, the walk
+    ends with b0 or a valid match longer than b0. Helpers: `KH` (keep of the
+    start), `V3` (a 3-byte match at c - 1 within the window is valid),
+    `sub1` (to_nat(c - 1) = to_nat c - 1 for c != 0), `ueq.refl`, `or.l`.
+  Remaining for the layer, in order:
+  1. `bloop == True` (reads in bounds), by a walk lemma parallel to C.SND
+     (same case split SS/SQ/SE/SU, carrying cinv): bstep's read at
+     c - 1 + max(bl, 3) - 3 (to_nat without wrap: c - 1 = C1 < I, max(bl,3)
+     <= ML, I + ML < 2^32 from hX), btq's read at c - 1 (C1 < I, q4.mono),
+     bext's rb (the `gd` of C.Vupd's proof: reuse its INV0/MWS chain and take
+     Good's last conjunct), bupd's read at i + l - 3 (needs l = mwm >= 4: a
+     lemma that mwm never shrinks len, by induction on mwm's fuel, and
+     l <= ML from Good). Plus RG's h1..h3: i, mj2 and mj3 below I + ML.
+  2. Hash tables: tle(I, hd/prev) through ins_at/ins_loop and the parse's
+     inserts (A.put of j + 1 <= I + 1 before i advances; at.le exists),
+     index bounds for h (< 2^16) and g (< 2^17).
+  3. Parse steps fa_step / ld_step / lc_loop (fuel 1025) / lz_step /
+     lz_loop: each token a literal (byte at i) or valid, i advancing by it.
+  4. Ts store, bk_loop's per-block lists, counts, and the lzsem theorem.
+- 2026-12-02: LZ77 layer, fourth part (proof/lzr.bend, proof/lzt.bend; both
+  OK modulo the unused foreign effects): the walk's reads and the tables.
+  Notation: ML = to_nat(maxlen), Z = 4n+Nat.add(I, ML), hZ = `Nat.is_lt(1n+
+  Pk.q4(Z), P2(d))`, F = V4(d, t, to_nat i), v = V4(d, t, to_nat(mj2(i,
+  c3))), S0 = G.mstart(d, t, F, v, c3, cand, i, chain, nice, b0).
+  lzr.bend (task 1, done):
+  - `BLP(fuel, d, t, tp, first, r, i, maxlen, nice, left, I, b0, hI:
+    to_nat i == I, ht: C.tle(I, tp), hf: first == V4(d,t,I), hm: 3 <
+    to_nat maxlen, h2: 2+d < 32, hZ, hb0: to_nat b0 < 5n+ML, hr: C.cinv(d, t,
+    I, ML, b0, i, r)) : C.bloop(fuel, d, t, tp, first, r, i, maxlen, nice,
+    left) == True`. Pieces: `rdS` (tail read c-1+b-3), `rdC` (head read
+    c-1), `rdU` (new tail i+l-3, 4 <= l <= ML), `rdI` (start tail i+b-3),
+    `rdi`, `rd2` (3-byte candidate's read), `MGE(fuel, .., hi: L.Inv(..),
+    Lo, Lo <= len) : Lo <= to_nat(mwm(..))` (mw_loop never shrinks len),
+    `VG` (Vupd's Good plus 4 <= mwm), `kb` (keep gives bl < 5+ML), `pk3.lo/hi`
+    (3 <= max(bl,3) <= ML+4), `wbZ` (a read at J <= Z is in bounds).
+  - `ENT(d, t, h: perf(d,t), hd: d<32, tp, hp: perf(15,tp), i, n, cand, c3,
+    chain, nice, b0, I, hI, ht: C.tle(I, tp), hc3: to_nat c3 <= I, hcand:
+    to_nat cand <= I, hm: 3 < to_nat(G.mml(i,n)), h2, hZ (ML = mml), hb0) :
+    D.ch_gate(toArr t, toArr tp, i, n, cand, c3, chain, nice, b0, True) ==
+    C.chr(t, tp, F, C.mloop(to_nat chain, d, t, tp, F, S0, i, G.mml(i, n),
+    nice, chain))` (RG with h1-h3 and hb discharged) and `ENT.inv(same
+    without h/hd/hp/hb0) : C.cinv(d, t, I, to_nat(mml(i,n)), b0, i,
+    C.mloop(..same..)) == True` (CI + SND).
+  - From the code's bounds: `MLB(i, n, I, N, hI, hN: to_nat n == N, hn:
+    Nat.add(I, 3n) < N) : Bool.and(3 < to_nat(mml(i,n)), Nat.add(I,
+    to_nat(mml(i,n))) < 1+N)`; `ZB(d, I, ML, N, I+ML <= N, 1+q4(4n+N) <
+    P2 d) : hZ`; `qinv(Y, P, 4n+Y < 4P) : 1+q4(Y) < P` (so N + 8 < 4 P2(d)
+    suffices). hb0 for the greedy b0 = 0 is `{==}`; for ld (b0 = ml - 1 <=
+    8 <= ML+4) and lc (b0 = bl - 1 <= ML) it is arithmetic.
+  lzt.bend (task 2, done for ins_at / ins_loop; the parse's use is task 3):
+  - Hash slots, stated on the code's own expressions (v the word at j):
+    `hh.lt17(v) : to_nat(((v * 506832829 : U32) >> 16n : U32)) < P2(17n)`,
+    `hg.lt17(v) : to_nat((65536 + (((v << 8n : U32) * 506832829 : U32) >>
+    17n : U32) : U32)) < P2(17n)`, `hgh.ne(v) : Nat.is_eq(H, G) == False`
+    (h < 2^16 <= g), via `shr16`, `shr17`, `shrn.lt`, `u32.lt`, `e65`.
+  - Model: `MI{th, tp, c4, c3}` (Data), `ixr(t, r) : D.Ix`, `mix(d, t, th,
+    tp, j)` (both slots of the word at j take j + 1, prev's slot j & 32767
+    takes A.at(17n, th, H)), `mins(d, t, th, tp, j, ok)` (ok False: MI{th,
+    tp, 0, 0}), `bin(d, j, ok)` (wb(d, j) when ok), `mth`/`mtp`.
+  - `IA(d, t, h, hd, th, perf(17n, th), tp, perf(15n, tp), j, n, hb:
+    bin(d, j, U32.is_lt(j + 3, n))) : D.ins_at(toArr t, toArr th, toArr tp,
+    j, n) == ixr(t, mins(d, t, th, tp, j, U32.is_lt((j + 3 : U32), n)))`.
+  - `INS(ok, d, t, th, tp, j, I, K, tle(I, th), tle(I, tp), I <= K,
+    to_nat(j + 1) <= K) : mok(I, K, mins(..))` (tables at most K, the
+    returned c4 and c3 at most I); `INSp(ok, .., tle(I, th), tle(I, tp)) :
+    C.tle(I, mtp(mins(..)))` (prev stays at most I even after inserting I,
+    which the chain at I needs); `INSf` (both trees stay perfect).
+  - ins_loop: `MT{th, tp}`, `mtr`, `iloop(fuel, d, t, th, tp, j, n)`,
+    `ib(fuel, d, j, n)`; `IL(fuel, d, t, h, hd, th, hth, tp, htp, j, n, hb:
+    ib(..)) : D.ins_loop(fuel, D.In{toArr t, toArr th, toArr tp}, j, n) ==
+    mtr(t, iloop(..))`; `ILI(fuel, d, t, th, tp, j, n, I, K, J, Db, tle(I,
+    th), tle(I, tp), I <= K, to_nat j == J, J + fuel <= K, Db < 32, K <
+    P2(Db)) : tle2(K, iloop(..))`; `IB(fuel, d, j, n, J, X, Db, to_nat j ==
+    J, J + fuel <= X, Db < 32, X < P2(Db), 1 + q4(X) < P2(d)) : ib(..)`.
+  Remaining, in order: (3) the parse steps on this model: fa_step = IA at
+  i (tle(I) of hd/prev, hc3/hcand from mok, prev from INSp) then ENT /
+  ENT.inv with b0 = 0, then fa_found / fa_decide / fa_ins (IL from i + 1
+  with cl - 1 inserts, ILI with K = I + cl) and lz_match / lz_lit; the
+  token: literal Bt(d, t, I) (byte_at via Pk) or (cl, bd) valid with cl >=
+  3 (too_far keeps cl or makes it 0); i advances by cl or 1 (no wrap: i +
+  cl <= n). Then ld_* / lc_* (lc_loop's fuel 1025: left falls from 1024)
+  and lz_step / lz_loop. (4) Ts store, bk_loop, lzsem.
+  Hazards found: an Array-typed let (`+A = toArr(..)`, or a D.Ix built of
+  arrays) crashes the checker with a JS stack overflow in term_higher:
+  inline it (proof lets about arrays are fine). Any conversion between
+  types that differ syntactically and mention a closed 2^16 or 2^17
+  (P2(17n) vs Nat.double(P2(16n)), or a def like hh(v) wrapping
+  `v * 506832829` that must be unfolded next to P2(16n)) normalizes the big
+  Nat and overflows: state lemmas on the code's exact expressions, convert
+  sizes through generic lemmas with an equation argument (`add.p2(e, f,
+  {1n+e == f}, ..)`, `shrn.lt2(k, x, m, K, {Nat.add(k, m) == K}, ..)`), and
+  prove `to_nat x < up(32n, 1n)` through BP.U.word by Equal.cong, never by
+  conversion. A two-argument match must follow the parameter order.
+- 2026-12-02: LZ77 layer, fifth part (proof/lzp.bend, OK modulo the unused
+  foreign effects): the greedy step, and what a valid token decodes to.
+  Notation: A x = Arr.AR.toArr(x); common hypotheses `hI: to_nat i == I`,
+  `hN: to_nat n == N`, `hin: I < N` (the loop steps only before the end),
+  `hDb: Db < 32`, `hNb: Nat.add(N, 3n) < P2(Db)` (no wrap; Db = 2 + d or 24
+  at the top), `hZ: 1 + q4(4n+N) < P2(d)`, `ht: C.tle(I, th)`, `hp:
+  C.tle(I, tp)`, perf(17n, th), perf(15n, tp), perf(d, t), d < 32, 2+d < 32.
+  - Model: `TkM` = `TML{b}` | `TMC{len, dist}` (Data); `FT{tok: TkM, tb:
+    T.MT, j: U32}` (token, tables after it, next position); `fout(t, ts, n,
+    r: FT) : D.Lz` (the code's state: `D.lz_lit((A t, b), A th, A tp, ts, j,
+    n)` or `D.lz_match(T.mtr(t, tb), ts, j, n, len, dist)`); `fins` (fa_ins
+    = T.iloop of cl - 1 from i + 1), `fcl` (fa_decide; the literal is
+    `Pk.M.byte(d, t, to_nat i)`), `fdec(.., r: C.ChR)` (fa_found), `fR(d, t,
+    th, tp, i, n, nice, chain)` (the walk C.mloop from G.mstart after
+    inserting i: tables T.mix, candidates `mc4`/`mc3`), `fst1(.., ok)`,
+    `fstep(d, t, th, tp, i, n, maxins, nice, chain) = fst1(.., U32.is_lt((i +
+    3 : U32), n))` (no search: fdec of C.ChR{0, 0, 0, 0, False}).
+  - `FA(d, t, h, hd, h2, th, hth, tp, htp, -ts, i, n, ml, rc, bg, done, stop,
+    good, lazy, nice, chn, slow, I, N, Db, hI, hN, hin, hDb, hNb, hZ, ht, hp,
+    hbo) : D.fa_step(D.Lz{A t, A th, A tp, ts, i, n, ml, rc, bg, done, stop},
+    D.Cf{good, lazy, nice, chn, slow}) == fout(t, ts, n, fstep(d, t, th, tp,
+    i, n, lazy, nice, chn))`, with `hbo: fbo(d, t, th, tp, i, n, lazy, nice,
+    chn, U32.is_lt((i + 3 : U32), n)) == True` (the inserts' reads in bounds),
+    discharged by `FBO(d, t, h2, th, tp, i, n, lazy, nice, chn, I, N, Db, hI,
+    hN, hin, hDb, hNb, hZ, ht, hp)`. Pieces: FI (fa_ins), FC (fa_decide), FD
+    (fa_found on any ChR), FB (after ins_at, by ok), add.ok (x + y without
+    wrap), hn.of (is_lt(i + 3, n) to I + 3 < N), mok.c4/mok.c3, i1.lt.
+  - `kok(d, t, I, ML, J, k: TkM)`: TML{b}: b == byte I (U32.is_eq) and J == 1
+    + I; TMC{l, dd}: 2 < l, J == I + l (Nat.is_eq), C.valid(d, t, I, ML, l,
+    dd). `fgood(d, t, I, ML, r: FT) = tle2(to_nat j, tb) and kok(d, t, I, ML,
+    to_nat j, tok)`.
+  - `FV(same as FBO) : fgood(d, t, I, to_nat(G.mml(i, n)), fstep(d, t, th,
+    tp, i, n, lazy, nice, chn)) == True`: the token is the byte at i or a
+    valid match of at least 3 (distance 1..min(I, 32768), length <= ML <=
+    N - I), the next position is I + 1 or I + len, and both tables hold
+    entries at most the next position. Pieces: VK (too_far keeps only a
+    valid match >= 3, from C.keep with b0 = 0), VC/BC (per decision), VD (on
+    a ChR with C.cinv), FVB1, KB, TF, BI, ejf/ejn, uge3, eqn.refl, pk.of.
+  - `FP(d, t, th, tp, i, n, maxins, nice, chn, hth, htp) : mperf(ftb(fstep(
+    ..))) == True` (both tables stay perfect; `ILP` for T.iloop).
+  - Decoding: `pre(d, t, J)` = bytes J - 1 .. 0 of the chunk tree (most
+    recent first), `ksem(k, h)` (TML: Con{b, h}; TMC: St.rep(len, dist, h),
+    stream.bend's copy). `KS(k, d, t, I, ML, J, kok(d, t, I, ML, J, k) ==
+    True) : ksem(k, pre(d, t, I)) == pre(d, t, J)`; `REP(L, d, t, I, D, 0 <
+    D, D <= I, eqrun(L, d, t, I, I - D)) : St.rep(L, D, pre(d, t, I)) ==
+    pre(d, t, L + I)`; `bpre` (St.back(pre(J), D) = byte J - D); `BtE`
+    (weq of Bt gives equal M.byte), `xeq` (iszero(xor x y) gives x == y).
+  So a greedy step is: FA (the code is fout of the model), FV + KS (the
+  token decodes pre(I) to pre(J), J the next position, I < J <= N), FV's
+  tle2 and FP (the next step's ht/hp/hth/htp at J).
+  Remaining, in order: (2) the lazy step ld_* / lc_loop (same pattern: a
+  model per decision, the walk via R.ENT / R.ENT.inv with b0 = ml - 1 or bl
+  - 1 and hb0 by arithmetic; lc_loop's fuel 1025 from left falling from
+  1024; ml_scan/ts_ml only choose ml, so only ml >= 1 matters (b0 = ml - 1
+  must not wrap; ml in 3..9 from min_len_of)), then lz_step (lz_mode on
+  cf_slow) and lz_loop. (3) The Ts store as a Data mirror (tk words by
+  T.tok.* / ts_put, nt, the fl/fd counts as bumps, cov), lz_of's done/stop,
+  bk_loop's per-block lists, and the theorem: the tokens recorded from I0
+  to N, read through tables.bend's len.sum / dist.sum as St.Tk, satisfy
+  St.tsem(ts, pre(d, t, I0)) == pre(d, t, N) (ksem lifts to tsem once
+  TMC{l, dd} becomes TC{lc(l), lex(l), dc(dd), dex(dd)}: needs 3 <= l <=
+  258, from l <= ML and ML <= 258, and 1 <= dd <= 32768 from valid).
+  Hazards: none new; the `match ok` of a lemma must come before its lets
+  (move the shared lets into each branch).
+- 2026-12-02: LZ77 layer, sixth part (proof/lzs.bend, proof/lzl.bend; both
+  OK modulo the unused foreign effects): the token store and the lazy step's
+  refinement. Notation as before; A x = Arr.AR.toArr(x), S = lzs, Dk the
+  token words' depth (15 greedy, 16 lazy).
+  lzs.bend (the Ts store as a Data mirror):
+  - `TS{ks: List<TkM> (most recent first), ob: BT, mk: U32}`; derived:
+    `mnt(ks)` (count, built as the code's `+ 1` chain), `mcov(ks)`, `kw0/kw1/
+    ksym` (a token's words and literal/length symbol, through tables.bend's
+    lc/lex/dc/dex), `tkt(Dk, ks)` (words 2m, 2m + 1 of token m, A.put over
+    `Pk.Zt(Dk)`), `flt(ks)` / `fdt(ks)` (symbol counts by `bmp`, depth 9 / 5,
+    so the counts ARE the block's frequencies), `tsr(Dk, s) : D.Ts`.
+  - `LIT(Dk, hDk, ks, ob, mk, b, hb: b < P2 9, h0, h1) : D.ts_lit(tsr(Dk,
+    TS{ks, ob, mk}), b) == (tsr(Dk, TS{Con{TML{b}, ks}, ob, mk}), U32.is_eq(((
+    mnt(ks) + 1) .&. mk : U32), 0))`, h0/h1 the word indices `(mnt(ks) << 1n)`
+    and `+ 1` below P2(Dk). `LEN(.., l, dd, hs: 257 + lc(l) < P2 9, hc: dc(dd) <
+    P2 5, h0, h1)` the same for ts_len with TMC{l, dd}. `NT` (ts_nt by {==}),
+    `DUE(Dk, ks, ob, perf(4, ob), mk)` (ts_due reads A.at(4n, ob, to_nat 10)),
+    `NEW(Dk, mk, to_nat(pick(mk == 16383, 15, 16)) == Dk) : D.ts_new(mk) ==
+    tsr(Dk, TS{[], Pk.Zt(4n), mk})`. Bounds: `LSYM(l, 2 < l, l < 259)`, `LDC(dd,
+    hD, 0 < dd, is_le(dd, 32768))`, `ML258(i, n) : to_nat(mml(i, n)) < 259`,
+    `ule.of` (Nat <= to U32.is_le). Perf: TKP, FLP, FDP. BUMP, PUT.
+  - Sums: `msum`, `sb` (`sb9`/`sb8` by {==}), `SUM(n, d, F, ..)`: sum_loop on
+    A F is msum; `TML(Dk, ks, ob, mk, depth) : D.ts_ml(tsr(..), depth) ==
+    (tsr(..), min_len_of(msum(256, 9, flt ks, 0, 0, msum(..) >> 10, False),
+    depth))`; `MSC(d, t, h, hd, i, n, depth, bscan(..)) : D.ml_scan(A t, i, n,
+    depth) == (A t, mscan(..))` (via `USL`/`muse` for us_loop, `MSG`, `MUP`);
+    `UB` (us_loop's reads from J + K <= X); `MLR(used, depth) :
+    rg(min_len_of(used, depth))`, rg(x) = 2 < x < 10.
+  lzl.bend (the lazy step's refinement; validity not yet):
+  - lc_loop: `MC{tb, s, i, bl, bd, left, fin}`, `lcr(t, Dk, r) : D.Lc`, model
+    `lbt/lcm/lnx/lnice/lstep/mlc` (literal = M.byte at i - 2, the chain
+    `wR(d, t, th, tp, i, n, nice, chain, b0)` = C.mloop from G.mstart after
+    T.mix at i), reads `tkb/wch/bbt/bcm/bnx/bnice/bst/blc`.
+    `RLC(fuel, d, Dk, t, h, hd, hDk, n, ch, nice, r, cperf(r), blc(fuel, ..,
+    r)) : D.lc_loop(fuel, lcr(t, Dk, r), n, ch, nice) == lcr(t, Dk, mlc(fuel,
+    d, t, n, ch, nice, r))`.
+  - ld_step: `MZ{tb, s, i, ml, rc, bg, done, stop}`, `lzr(t, Dk, n, z) :
+    D.Lz`, model `mfin/memit/mpick/mfound/msearch/sml/mrc/mfresh/lzst`, reads
+    `sob/bemit/bpick/bfound/bsearch/brc/bfresh/bld`. `RLD(z, d, Dk, t, h, hd,
+    hDk, n, good, lazy, nice, ch, slow, zperf(z), bld(d, Dk, t, n, ch, nice,
+    z)) : D.ld_step(lzr(t, Dk, n, z), D.Cf{good, lazy, nice, ch, slow}) ==
+    lzr(t, Dk, n, lzst(d, t, n, ch, nice, z))`.
+  Token semantics and the stream bridge (lzs.bend, task 4's core):
+  - `kt(d, t, I, k)` (TML{b}: b == byte I; TMC{l, dd}: 2 < l and C.valid(d, t,
+    I, 258n, l, dd)), `kadv(k, X)` (1 + X or X + l), `kend(B, ks)`, `kv(d, t,
+    B, ks)` (every token valid where it starts, oldest at B), `msem(ks, h)`.
+  - `KVS(ks, d, t, B, kv(..) == True) : msem(ks, pre(d, t, B)) == pre(d, t,
+    kend(B, ks))` (via `KT1`, P.REP).
+  - `tok(k) : St.Tk` (TML -> TL{b}; TMC{l, dd} -> TC{lc l, lex l, dc dd, dex
+    dd}), `tsl(ks, acc)` (oldest first onto acc). `TLEN(l, 2 < l, l < 259) :
+    St.tlen(lc l, lex l) == to_nat l`, `TDIST(dd, hD, 0 < dd, is_le(dd, 32768))
+    : St.tdist(dc dd, dex dd) == to_nat dd` (bases bounded by cases on the
+    code: `lbB` (29 cases), `dbB` (30 cases), each `ueq` then {==}).
+  - `TSEM(ks, d, t, B, hD, kv(d, t, B, ks) == True) : St.tsem(tsl(ks, []),
+    P.pre(d, t, B)) == P.pre(d, t, kend(B, ks))` -- the lzsem statement for
+    one token list; what remains is that the code's lists satisfy kv.
+  lzv.bend (the lookahead chain's validity; generated: hand-written head +
+  `python3 proof/gen_lzv.py` writes /tmp/gen/part{1,2,3}.bend, appended):
+  - Context of every lemma (CTX): d, E (token words at depth Dk = 1n+E), t, n,
+    ch, nice, B (block start), N, K, Db, h: perf(d, t), hd: d < 32, h2: 2+d <
+    32, hE: E < 31, hN: to_nat n == N, hDb: Db < 32, hNb: N + 3 < P2 Db, hZ: 1 +
+    q4(4 + N) < P2 d, heK: to_nat(32760) == K, hKD: 1 + 2K < P2(1n+E).
+  - `linv(d, t, B, N, K, fuel, r: Z.MC)`: with X = S.kend(B, ks): i == 1 + X,
+    S.kv(d, t, B, ks), 2 < bl, C.valid(d, t, X, 258n, bl, bd), X + bl <= N,
+    tle(1 + X) of both tables, both perfect, perf(4, ob), mnt(ks) <= K, 0 < left
+    < fuel, not fin. `lcg(d, t, B, N, K, r)`: fin, kv of Con{TMC{bl, bd}, ks},
+    kend of it == to_nat i, tle2(to_nat i, tb), mnt(ks) <= K, perf(4, ob),
+    to_nat i <= N, mperf(tb).
+  - `LCV(fuel, CTX, r, linv(.., fuel, r) == True) : Bool.and(Z.blc(fuel, d,
+    1n+E, t, n, ch, nice, r), lcg(d, t, B, N, K, Z.mlc(fuel, d, t, n, ch,
+    nice, r))) == True` (with RLC: lc_loop's reads are in bounds and it ends,
+    within its 1025 fuel since left < fuel, with the chain's match appended
+    valid). Steps: LNI (nice), LNX (search at i; ENT.inv with b0 = bl - 1, hb0
+    by `MLGE`), LCM, LBT (better: literal at i - 2 then the invariant at i + 1
+    via the IH passed as a function `ih: @r2:Z.MC -> {linv(.., p, r2) == True}
+    -> {goal(p, r2) == True}`; not better: ins_loop and LGF); FT (a finished
+    state stays). Arithmetic: TKB/TKK (tkb from nt <= K), SUB1/SUB2, AS1/AS2,
+    I1/IM2, MLGE, KV (keep with nl > b0 is valid), V258, ej2, xb, lt.le.
+  Remaining for the lazy step (next): the step-level validity of Z.lzst/
+  Z.bld (from the step invariant: tle(I) tables, kv/kend(B, ks) == I, mnt(ks) <
+  K, ml == 0 or S.rg(ml), perf(4, ob)): ld_search's chain with b0 = ml - 1
+  (ENT.inv; hb0 from ml <= 9), lit/emit (bpick: LIT/LEN bounds via TKK, LSYM,
+  LDC; the emitted match from lcg of LCV with linv built from keep and l >= ml >
+  ml - 1), sml/mscan values via S.MLR, bscan via S.UB. Then: the greedy step
+  lifted to Z.MZ (lz_lit/lz_match/lz_of through LIT/LEN; FV gives kok ->
+  S.kt with ML <= 258 by V258); lz_loop for a symbolic fuel at least the
+  remaining bytes (main now passes `lf`); bk_loop's per-block lists (ts_split's
+  bq_due still needs a refinement: kc_loop/sx_loop over fl and ob); the chunk
+  theorem from S.TSEM per block.
+  Hazards (new): a JS stack overflow in term_higher is often an ordinary type
+  error whose report is too big to print: bisect by moving lets into small
+  test lemmas; a `+I = 1n+X` let (successor of a let) crashes the same way:
+  inline `(1n+X)`; a lambda's binder named like a lemma parameter (h2) shadows
+  it silently; `{==}` between closed 2^31-sized Nats (H(32n) vs up(31n, 1n))
+  overflows: prove `P2(p) == up(p, 1n)` for symbolic p and instantiate.
+  Hazards (new): a `+x = Ctor{..}` let (MC{..}, C.ChR{..}, S.TS{..}) fails
+  without a message, even annotated: inline constructor terms; a def name
+  like `b8.9` does not parse; a nested match on fields must follow field
+  order (tb, s before fin).
+- 2026-12-02: LZ77 layer, seventh part (proof/lzz.bend, generated by
+  `python3 proof/gen_lzz.py > proof/lzz.bend`; OK modulo the unused foreign
+  effects): the lazy step's validity. Context CTX as lzv's plus `hD:
+  Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True` (TSEM's); Dk = 1n+E.
+  - Step invariant `zinv(d, t, B, N, K, z: Z.MZ)` (z = MZ{tb, TS{ks, ob, mk},
+    i, ml, rc, bg, done, stop}): `Nat.is_eq(to_nat i, S.kend(B, ks))`, `S.kv(d,
+    t, B, ks)`, `T.tle2(to_nat i, tb)`, `P.mperf(tb)`, `perf(4n, ob)`, `to_nat i
+    <= N`, `mlok(ml)` (= `ml == 0 or S.rg(ml)`), and `Bool.or(stop,
+    Bool.and(to_nat i < N, to_nat(S.mnt(ks)) < K))` (a state that does not stop
+    can step: lazy K = 32760, the ts_due cap). `zi(z)`, `zstop(z)` read i and
+    stop; `zpost(d, t, B, N, K, I0, z) = Bool.and(zinv(..z), I0 < to_nat(zi z))`.
+  - `ZST(z, CTX, hz: zinv(d, t, B, N, K, z) == True, hs: zstop(z) == False) :
+    Bool.and(Z.bld(d, 1n+E, t, n, ch, nice, z), zpost(d, t, B, N, K,
+    U32.to_nat(zi(z)), Z.lzst(d, t, n, ch, nice, z))) == True`: with RLD, a lazy
+    step's reads are in bounds (so ld_step follows lzst), its tokens extend ks
+    validly to the new position, which is past i.
+  - Pieces, one per model function (each `Bool.and(bX, zpost(X, mX))` with X =
+    S.kend(B, ks) == to_nat i): VFIN (ld_fin: zpost of Z.mfin from the parts;
+    GO for the stop flag), VEMIT (ld_emit from V.lcg; TKK/LSYM/LDC for the
+    store), VPICK (literal: LIT bounds via rdq/TKK; match: linv at i + 1 with
+    fuel 1025, V.LCV, KG.mlc), HV (ld_found's decision: not a literal means bl
+    >= ml > ml - 1, so keep gives valid via V.KV), VFOUND, VSEARCH (ENT.inv
+    with b0 = ml - 1, wch from rdi/rd2/rdI/BLP with hb0 from ml <= 9), VRC
+    (S.MLR for ts_ml's value), VFRESH (MSR for ml_scan's value, BSC/MKB for its
+    reads via S.UB), KG.* (the chain's tokens only grow: X <= kend before
+    implies X <= kend after). Arithmetic: ge.f/uge.f (is_ge False to <),
+    nlt.le/ult.f, eqn.sym, adv.lt, lt.asym, ens (to_nat(n - i) = N - I for I <
+    N, no I + 3 < N needed).
+  The greedy step on the same state (proof/lzf.bend, gen_lzf.py; OK modulo):
+  greedy CTX replaces (ch, K, heK, hKD) by (lazy, nice, chn), `Kg`, `heK:
+  to_nat(16383) == Kg`, `hKD: 1 + 2 Kg < P2(1n+E)` (Dk = 1n+E = 15), and
+  zinv's K is `1n+Kg` (16384 tokens a block: mk = ts_mk(False) = 16383).
+  - Model: `gof(n, tb, s, j)` (lz_of: ml, rc, bg 0, done = j >= n, stop = done
+    or (mnt & mk) == 0), `gout(n, s, r: P.FT)`, `gst(d, t, n, lazy, nice, chn,
+    z) : Z.MZ`; `bout(Dk, ks, r)` (LIT/LEN's bounds for r's token), `gbo(d, Dk,
+    t, n, lazy, nice, chn, z)`, `zmk(z)` (the store's mask).
+  - `RFA(z, d, E, t, h, hd, h2, hE, n, B, N, K, Db, hN, hDb, hNb, hZ, good, lazy,
+    nice, chn, slow, hz: Y.zinv(d, t, B, N, K, z) == True, hs: Y.zstop(z) ==
+    False, hb: gbo(d, 1n+E, t, n, lazy, nice, chn, z) == True) :
+    D.fa_step(Z.lzr(t, 1n+E, n, z), D.Cf{good, lazy, nice, chn, slow}) ==
+    Z.lzr(t, 1n+E, n, gst(d, t, n, lazy, nice, chn, z))` (P.FA + ROUT).
+  - `GV(z, GCTX, hz: Y.zinv(d, t, B, N, 1n+Kg, z), hs: Y.zstop(z) == False, hmk:
+    zmk(z) == 16383) : Bool.and(gbo(d, 1n+E, t, n, lazy, nice, chn, z),
+    Y.zpost(d, t, B, N, 1n+Kg, to_nat(Y.zi z), gst(d, t, n, lazy, nice, chn,
+    z))) == True` (P.FV/P.FP + GOUT; GGO/GG2 for the masked stop: a count of
+    16384 has (16383 + 1) & 16383 == 0; MLE: i + mml(i, n) <= n for i < n).
+  The pass (proof/lzo.bend, gen_lzo.py; OK modulo): models `zloop(fuel, d, t,
+  n, ch, nice, z)` and `gloop(fuel, d, t, n, lazy, nice, chn, z)` of lz_loop.
+  - `RZL(fuel, LCTX, good, lazy, z, hz: zinv(d, t, B, N, K, z)) :
+    D.lz_loop(fuel, Z.lzr(t, 1n+E, n, z), D.Cf{good, lazy, nice, ch, True}) ==
+    Z.lzr(t, 1n+E, n, zloop(fuel, d, t, n, ch, nice, z))`; `RGL(fuel, GCTX,
+    good, z, hz (K = 1n+Kg), hmk: F.zmk(z) == 16383) : D.lz_loop(fuel, Z.lzr(t,
+    1n+E, n, z), D.Cf{good, lazy, nice, chn, False}) == Z.lzr(t, 1n+E, n,
+    gloop(..))`.
+  - `ZLV(fuel, LCTX, z, hz, hf: N < Nat.add(fuel, to_nat(Y.zi z))) :
+    Bool.and(Y.zinv(d, t, B, N, K, zloop(fuel, ..z)), Y.zstop(zloop(fuel,
+    ..z))) == True` and `GLV` (the same for gloop, with hmk): with fuel past
+    the remaining bytes the pass stops, its tokens are valid from B and end at
+    its position (zinv). Pieces: ltirr, addm, mstep (the measure), GMK (gst
+    keeps mk).
+  The chunk theorem (proof/lzk.bend; OK modulo): blocks bs: List<List<TkM>>
+  (oldest first, each most recent first), `bkend(bs, B)`, `bkv(bs, d, t, B)`
+  (each block kv from where the previous one ends), `ctsl(bs)` (all stream
+  tokens in order, through S.tsl), `bfold(bs, h)` (block by block, St.tsem of
+  each S.tsl(ks, [])).
+  - `CHK(bs, d, t, B, hD, hv: bkv(bs, d, t, B) == True) :
+    St.tsem(ctsl(bs), P.pre(d, t, B)) == P.pre(d, t, bkend(bs, B))`;
+    `CHKB(same) : bfold(bs, P.pre(d, t, B)) == P.pre(d, t, bkend(bs, B))`.
+  Remaining: (4) bk_loop's per-block lists. Blocked on df_1 (encdisp): after
+  bk_emit, the next block's pass runs on the w that df_1 returns, so RZL/RGL
+  apply only once `D.df_1(ts, bw, toArr(t), iend, final)` is known to return
+  `(toArr(t), bw')` (a lemma `fst(df_1(..)) == w` from the encdisp layer, or
+  df_1 refactored to not thread w). With it: ts_split's refinement
+  (kc_loop/sx_loop on A.at/A.put of flt(ks) and a depth-4 t; bq_dec's
+  A.put(4, t, 10, nt); ts_split keeps ks, returns some ob' perfect and some
+  Bool), bk_seg/bk_dn/bk_cont/bk_pick/bk_emit (a new block: ts_new = S.NEW,
+  B := i, ks := []; zinv holds by {==} and tle carried over), and bk_loop
+  (fuel (n - i0)/256 + 4: each round covers >= 512 bytes unless it ends;
+  needs a "512 tokens since the last check" argument, or a looser measure
+  from zloop's fuel lf = n - i0 + 4 >= remaining bytes, which makes every
+  round end with done or a 512th token) giving the block list bs with
+  bkv(bs, d, t, i0) and bkend(bs, i0) == n; then CHK/CHKB is the chunk
+  theorem.
+  Hazards (new): `bend` is a keyword (a def named bend fails to parse its
+  calls); a def whose recursion changes another parameter must take the
+  recursion parameter first (bkend(bs, +B), not bkend(+B, bs)); BSD sed has
+  no `\b` (use perl -pi).
 - 2026-12-01: Header layer (proof/header.bend, branch proof/header; OK modulo
   the unused foreign effects of the imported packages). Spec: `rld(toks, p)`,
   RFC 1951's run-length rule written with inflate's own tests (s < 16 a
@@ -307,6 +711,51 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   overflow instead of the error, so bisect with helper lemmas.
   Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
   hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
+- 2026-12-02: LZ77 layer, second part (proof/lzc.bend, OK modulo the unused
+  foreign effects): the chain walk.
+  - Model: `ChR{bl, bd, tail, cand, more}` (Data), `chr(t, tp, first, r) : D.Ch`
+    (arrays toArr(t) input, toArr(tp) prev, depth 15), and `mnext`, `mskip`,
+    `mupd`, `mext`, `mtq`, `mstep`, `mloop(fuel, d, t, tp, first, r, i, maxlen,
+    nice, left)` mirroring ch_next .. ch_loop (le32_at -> L.V4, prev reads ->
+    A.at(15n, tp, _), mw_loop -> L.mwm). Reads in bounds: `wb(d, J)`
+    (1 + q4(J) < P2 d), `bupd`, `bext`, `btq`, `bstep`, `bloop(...)`.
+  - `R.loop(fuel, d, t, perf, d<32, tp, perf(15n, tp), first, r, i, maxlen,
+    nice, left, hb: bloop(...) == True) : D.ch_loop(fuel, chr(t, tp, first,
+    r), i, maxlen, nice, left) == chr(t, tp, first, mloop(...))` (with R.step,
+    R.tq, R.ext, R.upd, R.skip; ixb: (c - 1) & 32767 < P2(15)).
+  - `valid(d, t, I, ML, l, bd)`: 0 < bd, U32.is_le(bd, 32768), bd <= I,
+    l <= ML, eqrun(l, d, t, I, I - bd).
+  - `Vupd(d, t, i, c, first, maxlen, I, C1, to_nat i == I, to_nat c == 1+C1,
+    C1 < I, first == V4(d,t,I), is_eq(V4(to_nat(c - 1)), first) == True,
+    is_le(i - (c - 1), 32768) == True, 3 < to_nat maxlen, 2+d < 32,
+    1 + q4(I + to_nat maxlen) < P2 d) : valid(d, t, I, to_nat maxlen,
+    mwm(64n, d, t, i + 4, c + 3, 4, is_gt(maxlen, 4), maxlen), i - (c - 1)) == True`.
+  - Invariant: `tle(I, tp)` (every prev entry <= I), `keep(d, t, I, ML, b0,
+    bl, bd)` = bl == b0 or (bl > b0 and valid), `cok(I, i, c)` (c != 0,
+    i - (c - 1) <= 32768, c <= I), `cinv(d, t, I, ML, b0, i, r)` = keep and
+    (more -> cok of cand).
+  - `SND(fuel, d, t, tp, first, r, i, maxlen, nice, left, I, b0, to_nat i == I,
+    tle(I, tp), first == V4(d,t,I), 3 < ML, 2+d < 32, 1 + q4(I + ML) < P2 d,
+    cinv(.., r) == True) : cinv(.., mloop(fuel, ..., r, ...)) == True`: the
+    walk only ever keeps b0 or a valid longer match (callers use bl only when
+    bl > b0: fa with b0 = 0 and cl >= 3, ld with b0 = ml - 1 and l >= ml, lc
+    with b0 = bl - 1 and l >= bl).
+  - The 3-byte hit: `x3.eq(d, t, a, b, is_eq((V4(b) xor V4(a)) & 16777215, 0)
+    == True) : eqrun(3n, d, t, a, b) == True`.
+  Remaining for the chain: (1) the entry ch_gate/ch_first/ch_begin/ch_run as
+  a model `mbeg` with its refinement (three le32 reads, then R.loop) and
+  cinv of its initial state (no hit: keep by is_eq(b0, b0); hit: valid(3,
+  i - (c3 - 1)) by x3.eq with first = V4(i), v = V4(c3 - 1), c3 facts as cok,
+  3 <= ML); (2) bloop == True from bounds (positions: c - 1 < i, J1 = c - 1 +
+  max(bl, 3) - 3 <= i + max(bl, 3) - 4, i + l - 3 for 4 <= l <= ML, mw reads
+  via MWS's Good which already includes rb; with i + 3 < n, ML <= n - i,
+  i + b0 <= n + 4, n + 12 <= 4 P2(17); note bupd needs l >= 4, from mwm >= 4).
+  Then items 2-4 of the earlier plan: hd/prev entries <= position under
+  ins_at/ins_loop (tle kept by A.put of j + 1 <= i + 1 before i advances),
+  the parse steps, the Ts store, lz_loop/bk_loop and the lzsem theorem.
+  Hazards: `&&` associates to the left (((a && b) && c) && d); a param's type
+  may only mention earlier params; Bool.and(x, True) is stuck on symbolic x
+  (put the constant mask first, reach the code's order with By.and_comm).
 - 2026-12-01 (Huffman layer, branch proof/huffman): encoder side done,
   decoder side's math and bit order done; decoder tables not yet.
   Files: proof/hmath.bend (H), hbits.bend (B), hcnt.bend (K), henc.bend.
