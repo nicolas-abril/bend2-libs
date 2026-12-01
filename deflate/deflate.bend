@@ -577,7 +577,8 @@ def cd_inf(st: Cd) -> Inf:
     case Cd{st, hs, done}:
       st
 
-# cap bounds the symbols: the output size plus room for a block's worth
+# cap bounds the symbols: every symbol but the end of block writes a byte,
+# so the output's capacity (plus slack) is enough
 def huff_block(st: Inf, hs: Hs, +cap: U32) -> Inf:
   cd_inf(codes(U32.to_nat((cap + 1024 : U32)), Cd{st, hs, False{}}))
 
@@ -695,7 +696,7 @@ def split_lens(+n: U32, src: Array<U32>, dst: Array<U32>, +off: U32) -> Array<U3
 
 def dyn_dist(r: Array<U32> & Array<U32>, br: Br, +nlit: U32, +ndist: U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Inf:
   (lit_lens, dist_lens) = r
-  huff_block(Inf{br, out, cap, pos, last}, Hs{huf_build(lit_lens, nlit), huf_build(dist_lens, ndist)}, (pos + 1000000 : U32))
+  huff_block(Inf{br, out, cap, pos, last}, Hs{huf_build(lit_lens, nlit), huf_build(dist_lens, ndist)}, cap)
 
 def dyn_tables(r: Br & Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Inf:
   (br, lens) = r
@@ -727,12 +728,19 @@ def dyn_block(st: Inf) -> Inf:
 # Blocks
 # ------
 
+# a fixed block: its symbols are bounded by the output's capacity
+def huff_fixed(st: Inf) -> Inf:
+  match st:
+    case Inf{br, out, cap, pos, last}:
+      +c = cap
+      huff_block(Inf{br, out, c, pos, last}, fixed_tables(), c)
+
 def block_run(stored: Bool, fixed: Bool, st: Inf) -> Inf:
   match stored, fixed:
     case True{}, k:
       stored_block(st)
     case False{}, True{}:
-      huff_block(st, fixed_tables(), 1000000)
+      huff_fixed(st)
     case False{}, False{}:
       dyn_block(st)
 
@@ -772,7 +780,7 @@ def inf_pack(st: Inf) -> Array<U32> & U32:
 # fresh packed array of exactly out_n bytes (gzip's ISIZE says how many);
 # answers that array and its byte count
 def inflate(a: Array<U32>, +pos: U32, +n: U32, +out_n: U32) -> Array<U32> & U32:
-  inf_pack(blocks(U32.to_nat(65536), Inf{Br{a, pos, n, 0, 0}, Array.new(U32, Words.depth_for(((out_n >> 2n) + 3 : U32)), 0), out_n, 0, False{}}))
+  inf_pack(blocks(1n+U32.to_nat(n), Inf{Br{a, pos, n, 0, 0}, Array.new(U32, Words.depth_for(((out_n >> 2n) + 3 : U32)), 0), out_n, 0, False{}}))
 
 # Deflate
 # -------
@@ -2578,7 +2586,7 @@ def bk_seg(st: Lz, bw: Bw, +last: Bool, +mk: U32) -> Bk:
       +dn = done
       bk_dn(w, hd, prev, ts, i, n, ml, rc, bg, dn, bw, last, mk, dn)
 
-def bk_loop(fuel: Nat, st: Bk, +cf: Cf, +last: Bool) -> Bk:
+def bk_loop(fuel: Nat, st: Bk, +cf: Cf, +last: Bool, +lf: U32) -> Bk:
   match fuel, st:
     case 0n, r:
       r
@@ -2587,7 +2595,7 @@ def bk_loop(fuel: Nat, st: Bk, +cf: Cf, +last: Bool) -> Bk:
         case True{}:
           Bk{lz, bw, True{}}
         case False{}:
-          bk_loop(p, bk_seg(lz_loop(U32.to_nat(131076), lz, cf), bw, last, ts_mk(cf_slow(cf))), cf, last)
+          bk_loop(p, bk_seg(lz_loop(U32.to_nat(lf), lz, cf), bw, last, ts_mk(cf_slow(cf))), cf, last, lf)
 
 def lz_drop(lz: Lz, bw: Bw) -> Bw:
   match lz:
@@ -2641,7 +2649,7 @@ def ck_go(ht: In, +i0: U32, +n: U32, +cf: Cf, +last: Bool) -> Words.Sink:
   match ht:
     case In{w, hd, prev}:
       +dn = U32.is_ge(i0, n)
-      ck_end(bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), Bk{Lz{w, hd, prev, ts_new(ts_mk(cf_slow(cf))), i0, n, 0, 0, 0, dn, dn}, Bw{Words.sink_new(), 0, 0, False{}}, False{}}, cf, last), last)
+      ck_end(bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), Bk{Lz{w, hd, prev, ts_new(ts_mk(cf_slow(cf))), i0, n, 0, 0, 0, dn, dn}, Bw{Words.sink_new(), 0, 0, False{}}, False{}}, cf, last, (n - i0 + 4 : U32)), last)
 
 def ck_run_at(a: Array<U32>, +start: U32, +n: U32, +d: U32, last: Bool, +cf: Cf) -> Words.Sink:
   +ss = start
