@@ -1169,3 +1169,54 @@ def I18(+v: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +t: List<&2, D
   +K = U32.to_nat((11 + e : U32))
   Equal.trans(List<&2, U32>, rrev(fill(K, 0, rs), rld(t, 0)), rrev(rs, napp(rep(K, 0), rld(t, 0))), rrev(rs, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p)), fill.rrev(K, 0, rs, rld(t, 0)),
     Equal.cong(List<&2, U32>, List<&2, U32>, z => rrev(rs, z), napp(rep(K, 0), rld(t, 0)), rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), Equal.sym(List<&2, U32>, rld(Con{D.Tok{v, e, eb, ds, dx, db}, t}, p), napp(rep(K, 0), rld(t, 0)), rld.c18(v, e, eb, ds, dx, db, t, p, h1, h2, h3))))
+
+def ltne(+j: Nat, +k: Nat, h: {Nat.is_lt(j, k) == True{} : Bool}) -> {Nat.is_eq(j, k) == False{} : Bool}:
+  match j k:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_eq(0n, 0n) == False{} : Bool}, h)
+    case 0n 1n+(+k2):
+      {==}
+    case 1n+(+j2) 0n:
+      {==}
+    case 1n+(+j2) 1n+(+k2):
+      ltne(j2, k2, h)
+
+# writing at k leaves the values before k alone
+def seg.put.other(+d: Nat, +t: Arr.D.BT, +k: Nat, +v: U32, +n: Nat, +j: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hk: {Nat.is_lt(k, Arr.AR.P2(d)) == True{} : Bool}, +hjn: {Nat.is_lt(Nat.add(j, n), 1n+k) == True{} : Bool}) -> {seg(d, Arr.AR.A.put(d, t, k, v), j, n) == seg(d, t, j, n) : List<&2, U32>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+m):
+      +h2 = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(j, m), 1n+k), Nat.is_lt(Nat.add(j, 1n+m), 1n+k), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+k), 1n+Nat.add(j, m), Nat.add(j, 1n+m), Equal.sym(Nat, Nat.add(j, 1n+m), 1n+Nat.add(j, m), Arr.C4.Nat.add_succ(j, m))), hjn)
+      +hjk = lt.le.lt(j, Nat.add(j, m), k, le.addr(j, m), h2)
+      +ea = Arr.AR.at.put.other(d, t, k, j, v, h, hk, Arr.BP.lt.trans(j, k, Arr.AR.P2(d), hjk, hk), ltne(j, k, hjk))
+      +ih = seg.put.other(d, t, k, v, m, 1n+j, h, hk, h2)
+      Equal.trans(List<&2, U32>, Con{Arr.AR.A.at(d, Arr.AR.A.put(d, t, k, v), j), seg(d, Arr.AR.A.put(d, t, k, v), 1n+j, m)}, Con{Arr.AR.A.at(d, t, j), seg(d, Arr.AR.A.put(d, t, k, v), 1n+j, m)}, Con{Arr.AR.A.at(d, t, j), seg(d, t, 1n+j, m)},
+        Equal.cong(U32, List<&2, U32>, z => Con{z, seg(d, Arr.AR.A.put(d, t, k, v), 1n+j, m)}, Arr.AR.A.at(d, Arr.AR.A.put(d, t, k, v), j), Arr.AR.A.at(d, t, j), ea),
+        Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{Arr.AR.A.at(d, t, j), z}, seg(d, Arr.AR.A.put(d, t, k, v), 1n+j, m), seg(d, t, 1n+j, m), ih))
+
+def rrev.napp(+r: List<&2, U32>, +a: List<&2, U32>, +y: List<&2, U32>) -> {rrev(r, napp(a, y)) == napp(rrev(r, a), y) : List<&2, U32>}:
+  match r:
+    case Nil{}:
+      {==}
+    case Con{+x, +r2}:
+      rrev.napp(r2, Con{x, a}, y)
+
+# the lengths array holds the decoded list
+def TRD(+d: Nat, +rs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {seg(d, Tr(d, rs), 0n, Pk.lenn(rs)) == rrev(rs, []) : List<&2, U32>}:
+  match rs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      +L = Pk.lenn(r)
+      +T = Tr(d, r)
+      +hL = Arr.V.Lt.succ(L, Arr.AR.P2(d), hb)
+      +hLP = hb
+      +s1 = seg.snoc(d, Arr.AR.A.put(d, T, L, x), L, 0n)
+      +s2 = Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), seg(d, Arr.AR.A.put(d, T, L, x), 0n, L), seg(d, T, 0n, L), seg.put.other(d, T, L, x, L, 0n, Tr.perf(d, r), hLP, lt.s1(L)))
+      +s3 = Equal.cong(List<&2, U32>, List<&2, U32>, z => napp(z, [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), seg(d, T, 0n, L), rrev(r, []), TRD(d, r, hL))
+      +s4 = Equal.cong(U32, List<&2, U32>, z => napp(rrev(r, []), [z]), Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L), x, Arr.AR.at.put.same(d, T, L, x, Tr.perf(d, r)))
+      Equal.trans(List<&2, U32>, seg(d, Arr.AR.A.put(d, T, L, x), 0n, 1n+L), napp(seg(d, Arr.AR.A.put(d, T, L, x), 0n, L), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), rrev(r, [x]), s1,
+        Equal.trans(List<&2, U32>, napp(seg(d, Arr.AR.A.put(d, T, L, x), 0n, L), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), napp(seg(d, T, 0n, L), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), rrev(r, [x]), s2,
+          Equal.trans(List<&2, U32>, napp(seg(d, T, 0n, L), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), napp(rrev(r, []), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), rrev(r, [x]), s3,
+            Equal.trans(List<&2, U32>, napp(rrev(r, []), [Arr.AR.A.at(d, Arr.AR.A.put(d, T, L, x), L)]), napp(rrev(r, []), [x]), rrev(r, [x]), s4, Equal.sym(List<&2, U32>, rrev(r, napp([], [x])), napp(rrev(r, []), [x]), rrev.napp(r, [], [x]))))))
