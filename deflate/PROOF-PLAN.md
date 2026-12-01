@@ -261,6 +261,43 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   the 3-byte hit (ch_begin), table entries stay below the position
   (ins_at/ins_loop), the greedy and lazy steps (fa_*, ld_*, lc_*), the Ts
   store (token words, counts), lz_loop/bk_loop and the per-block lists.
+- 2026-12-02: LZ77 layer, third part (proof/lzg.bend, OK modulo the unused
+  foreign effects): the chain's entry.
+  - Model: `mhit(b0, c3, i, first, v)` (ch_begin's hit), `mj2(i, c3)` (where
+    the 3-byte candidate's word is read: i if c3 = 0, else c3 - 1),
+    `mml(i, n)` (maxlen = min(n - i, 258)), `mbl` (bl = pick(hit, 3, b0)),
+    `mj3` (where the starting tail is read), `mstart(d, t, first, v, c3, cand,
+    i, chain, nice, b0) : C.ChR` (the walk's first state).
+  - `RG(d, t, perf, d<32, tp, perf(15n, tp), i, n, cand, c3, chain, nice, b0,
+    h1: wb(d, i), h2: wb(d, mj2(i, c3)), h3: wb(d, mj3(b0, c3, i, F, v)),
+    hb: C.bloop(to_nat chain, d, t, tp, F, mstart(d, t, F, v, ...), i,
+    mml(i, n), nice, chain) == True) : D.ch_gate(toArr t, toArr tp, i, n, cand,
+    c3, chain, nice, b0, True) == C.chr(t, tp, F, C.mloop(to_nat chain, d, t,
+    tp, F, mstart(...), i, mml(i, n), nice, chain))`, with F = V4(d, t,
+    to_nat i), v = V4(d, t, to_nat(mj2(i, c3))). (ch_gate's False branch is
+    Ch{w, prev, 0, b0, 0, 0, 0, False} by computation.)
+  - `CI(d, t, I, F, v, c3, cand, i, n, chain, nice, b0, to_nat i == I,
+    F == V4(d,t,I), v == V4(d,t,to_nat(mj2(i,c3))), to_nat c3 <= I,
+    to_nat cand <= I, 3 <= to_nat(mml(i, n))) : C.cinv(d, t, I,
+    to_nat(mml(i, n)), b0, i, mstart(...)) == True`: with C.SND, the walk
+    ends with b0 or a valid match longer than b0. Helpers: `KH` (keep of the
+    start), `V3` (a 3-byte match at c - 1 within the window is valid),
+    `sub1` (to_nat(c - 1) = to_nat c - 1 for c != 0), `ueq.refl`, `or.l`.
+  Remaining for the layer, in order:
+  1. `bloop == True` (reads in bounds), by a walk lemma parallel to C.SND
+     (same case split SS/SQ/SE/SU, carrying cinv): bstep's read at
+     c - 1 + max(bl, 3) - 3 (to_nat without wrap: c - 1 = C1 < I, max(bl,3)
+     <= ML, I + ML < 2^32 from hX), btq's read at c - 1 (C1 < I, q4.mono),
+     bext's rb (the `gd` of C.Vupd's proof: reuse its INV0/MWS chain and take
+     Good's last conjunct), bupd's read at i + l - 3 (needs l = mwm >= 4: a
+     lemma that mwm never shrinks len, by induction on mwm's fuel, and
+     l <= ML from Good). Plus RG's h1..h3: i, mj2 and mj3 below I + ML.
+  2. Hash tables: tle(I, hd/prev) through ins_at/ins_loop and the parse's
+     inserts (A.put of j + 1 <= I + 1 before i advances; at.le exists),
+     index bounds for h (< 2^16) and g (< 2^17).
+  3. Parse steps fa_step / ld_step / lc_loop (fuel 1025) / lz_step /
+     lz_loop: each token a literal (byte at i) or valid, i advancing by it.
+  4. Ts store, bk_loop's per-block lists, counts, and the lzsem theorem.
 - 2026-12-01: Hufflens layer (proof/hufflens.bend, OK modulo the unused
   foreign effects). The codec changed: `huff_lens` now validates what its
   Huffman build returns (live symbol: length 1..limit, dead: 0, Kraft sum
