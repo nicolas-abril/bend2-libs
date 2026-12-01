@@ -60,3 +60,317 @@ def le32.ok(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd
   +J = U32.to_nat(j)
   Equal.trans(Array<U32> & U32, Words.le32_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), Lb.LV(d, t, J)), (Arr.AR.toArr(t), By.b4(Lb.Bt(d, t, J), Lb.Bt(d, t, 1n+J), Lb.Bt(d, t, 2n+J), Lb.Bt(d, t, 3n+J))),
     le32.raw(d, t, h, hd, j, hi), Equal.cong(U32, Array<U32> & U32, v => (Arr.AR.toArr(t), v), Lb.LV(d, t, J), By.b4(Lb.Bt(d, t, J), Lb.Bt(d, t, 1n+J), Lb.Bt(d, t, 2n+J), Lb.Bt(d, t, 3n+J)), Lb.LVb(d, t, J)))
+
+# Equal bytes
+# -----------
+
+# every bit clear
+def iszero(n: Nat, x: Word(n)) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+p:
+      match x:
+        case WCon{b, t}:
+          Bool.and(Bool.not(b), iszero(p, t))
+
+# two bytes are equal: their xor is zero
+def weq(+x: Word(8n), +y: Word(8n)) -> Bool:
+  iszero(8n, Word.xor(8n, x, y))
+
+# the k bytes from a equal the k bytes from b
+def eqrun(k: Nat, +d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> Bool:
+  match k:
+    case 0n:
+      True{}
+    case 1n+p:
+      Bool.and(weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), eqrun(p, d, t, 1n+a, 1n+b))
+
+def psucc(c: Bool, +x: Nat, +y: Nat) -> {1n+Bool.pick(Nat, c, x, y) == Bool.pick(Nat, c, 1n+x, 1n+y) : Nat}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# trailing zeros of a joined word: the low part's, or all of it and the high's
+def TC(n: Nat, +m: Nat, x: Word(n), +r: Word(m)) -> {Cz.tz(Nat.add(n, m), By.cat(n, m, x, r)) == Bool.pick(Nat, iszero(n, x), Nat.add(n, Cz.tz(m, r)), Cz.tz(n, x)) : Nat}:
+  match n x:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+p) WCon{True{}, +s}:
+      {==}
+    case 1n+(+p) WCon{False{}, +s}:
+      Equal.trans(Nat, 1n+Cz.tz(Nat.add(p, m), By.cat(p, m, s, r)), 1n+Bool.pick(Nat, iszero(p, s), Nat.add(p, Cz.tz(m, r)), Cz.tz(p, s)), Bool.pick(Nat, iszero(p, s), 1n+Nat.add(p, Cz.tz(m, r)), 1n+Cz.tz(p, s)),
+        Equal.cong(Nat, Nat, z => 1n+z, Cz.tz(Nat.add(p, m), By.cat(p, m, s, r)), Bool.pick(Nat, iszero(p, s), Nat.add(p, Cz.tz(m, r)), Cz.tz(p, s)), TC(p, m, s, r)),
+        psucc(iszero(p, s), Nat.add(p, Cz.tz(m, r)), Cz.tz(p, s)))
+
+# a word with a set bit has fewer trailing zeros than bits
+def tz.lt(n: Nat, x: Word(n), h: {iszero(n, x) == False{} : Bool}) -> {Nat.is_lt(Cz.tz(n, x), n) == True{} : Bool}:
+  match n x:
+    case 0n WNil{}:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(Cz.tz(0n, WNil{}), 0n) == True{} : Bool}, h)
+    case 1n+(+p) WCon{True{}, +s}:
+      {==}
+    case 1n+(+p) WCon{False{}, +s}:
+      tz.lt(p, s, h)
+
+# a zero word's trailing zeros are all its bits
+def tz.full(n: Nat, x: Word(n), h: {iszero(n, x) == True{} : Bool}) -> {Cz.tz(n, x) == n : Nat}:
+  match n x:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+p) WCon{True{}, +s}:
+      Arr.C1.Bool.clash.ft({Cz.tz(1n+p, WCon{True{}, s}) == 1n+p : Nat}, h)
+    case 1n+(+p) WCon{False{}, +s}:
+      Equal.cong(Nat, Nat, z => 1n+z, Cz.tz(p, s), p, tz.full(p, s, h))
+
+# k / 8
+def q8(k: Nat) -> Nat:
+  match k:
+    case 8n+x:
+      1n+q8(x)
+    case x:
+      0n
+
+def q8.small(+u: Nat, h: {Nat.is_lt(u, 8n) == True{} : Bool}) -> {q8(u) == 0n : Nat}:
+  match u:
+    case 8n+x:
+      Arr.C1.Bool.clash.ft({q8(8n+x) == 0n : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(x, 0n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Pk.lt0(x)), h))
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+
+# how many bytes match, from the trailing zeros of a byte's xor
+def q8.byte(+x: Word(8n), c: Bool, +ec: {iszero(8n, x) == c : Bool}) -> {q8(Cz.tz(8n, x)) == Bool.pick(Nat, c, 1n, 0n) : Nat}:
+  match c:
+    case True{}:
+      Equal.cong(Nat, Nat, z => q8(z), Cz.tz(8n, x), 8n, tz.full(8n, x, ec))
+    case False{}:
+      q8.small(Cz.tz(8n, x), tz.lt(8n, x, ec))
+
+def q8.pick(+X: Word(8n), +u: Nat, c: Bool, +ec: {iszero(8n, X) == c : Bool}) -> {q8(Bool.pick(Nat, c, Nat.add(8n, u), Cz.tz(8n, X))) == Bool.pick(Nat, c, 1n+q8(u), 0n) : Nat}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      q8.small(Cz.tz(8n, X), tz.lt(8n, X, ec))
+
+# the number of leading zero bytes
+def Kz(+x0: Word(8n), +x1: Word(8n), +x2: Word(8n), +x3: Word(8n)) -> Nat:
+  Bool.pick(Nat, iszero(8n, x0), 1n+Bool.pick(Nat, iszero(8n, x1), 1n+Bool.pick(Nat, iszero(8n, x2), 1n+Bool.pick(Nat, iszero(8n, x3), 1n, 0n), 0n), 0n), 0n)
+
+# k >> 3 on U32 for k <= 32 is k / 8 (33 closed cases)
+def fq8(t0: Nat, h: {Nat.is_le(t0, 32n) == True{} : Bool}) -> {U32.to_nat(U32.shrn(U32.from_nat(t0), 3n)) == q8(t0) : Nat}:
+  match t0:
+    case 0n:
+      {==}
+    case 1n+t1:
+      match t1:
+        case 0n:
+          {==}
+        case 1n+t2:
+          match t2:
+            case 0n:
+              {==}
+            case 1n+t3:
+              match t3:
+                case 0n:
+                  {==}
+                case 1n+t4:
+                  match t4:
+                    case 0n:
+                      {==}
+                    case 1n+t5:
+                      match t5:
+                        case 0n:
+                          {==}
+                        case 1n+t6:
+                          match t6:
+                            case 0n:
+                              {==}
+                            case 1n+t7:
+                              match t7:
+                                case 0n:
+                                  {==}
+                                case 1n+t8:
+                                  match t8:
+                                    case 0n:
+                                      {==}
+                                    case 1n+t9:
+                                      match t9:
+                                        case 0n:
+                                          {==}
+                                        case 1n+t10:
+                                          match t10:
+                                            case 0n:
+                                              {==}
+                                            case 1n+t11:
+                                              match t11:
+                                                case 0n:
+                                                  {==}
+                                                case 1n+t12:
+                                                  match t12:
+                                                    case 0n:
+                                                      {==}
+                                                    case 1n+t13:
+                                                      match t13:
+                                                        case 0n:
+                                                          {==}
+                                                        case 1n+t14:
+                                                          match t14:
+                                                            case 0n:
+                                                              {==}
+                                                            case 1n+t15:
+                                                              match t15:
+                                                                case 0n:
+                                                                  {==}
+                                                                case 1n+t16:
+                                                                  match t16:
+                                                                    case 0n:
+                                                                      {==}
+                                                                    case 1n+t17:
+                                                                      match t17:
+                                                                        case 0n:
+                                                                          {==}
+                                                                        case 1n+t18:
+                                                                          match t18:
+                                                                            case 0n:
+                                                                              {==}
+                                                                            case 1n+t19:
+                                                                              match t19:
+                                                                                case 0n:
+                                                                                  {==}
+                                                                                case 1n+t20:
+                                                                                  match t20:
+                                                                                    case 0n:
+                                                                                      {==}
+                                                                                    case 1n+t21:
+                                                                                      match t21:
+                                                                                        case 0n:
+                                                                                          {==}
+                                                                                        case 1n+t22:
+                                                                                          match t22:
+                                                                                            case 0n:
+                                                                                              {==}
+                                                                                            case 1n+t23:
+                                                                                              match t23:
+                                                                                                case 0n:
+                                                                                                  {==}
+                                                                                                case 1n+t24:
+                                                                                                  match t24:
+                                                                                                    case 0n:
+                                                                                                      {==}
+                                                                                                    case 1n+t25:
+                                                                                                      match t25:
+                                                                                                        case 0n:
+                                                                                                          {==}
+                                                                                                        case 1n+t26:
+                                                                                                          match t26:
+                                                                                                            case 0n:
+                                                                                                              {==}
+                                                                                                            case 1n+t27:
+                                                                                                              match t27:
+                                                                                                                case 0n:
+                                                                                                                  {==}
+                                                                                                                case 1n+t28:
+                                                                                                                  match t28:
+                                                                                                                    case 0n:
+                                                                                                                      {==}
+                                                                                                                    case 1n+t29:
+                                                                                                                      match t29:
+                                                                                                                        case 0n:
+                                                                                                                          {==}
+                                                                                                                        case 1n+t30:
+                                                                                                                          match t30:
+                                                                                                                            case 0n:
+                                                                                                                              {==}
+                                                                                                                            case 1n+t31:
+                                                                                                                              match t31:
+                                                                                                                                case 0n:
+                                                                                                                                  {==}
+                                                                                                                                case 1n+t32:
+                                                                                                                                  match t32:
+                                                                                                                                    case 0n:
+                                                                                                                                      {==}
+                                                                                                                                    case 1n+t33:
+                                                                                                                                      Arr.C1.Bool.clash.ft({U32.to_nat(U32.shrn(U32.from_nat(33n+t33), 3n)) == q8(33n+t33) : Nat}, h)
+
+# the matching bytes the trailing zeros of a 4-byte xor count
+def KZg(+x0: Word(8n), +x1: Word(8n), +x2: Word(8n), +x3: Word(8n), c0: Bool, +e0: {iszero(8n, x0) == c0 : Bool}, c1: Bool, +e1: {iszero(8n, x1) == c1 : Bool}, c2: Bool, +e2: {iszero(8n, x2) == c2 : Bool}, c3: Bool, +e3: {iszero(8n, x3) == c3 : Bool}) -> {q8(Bool.pick(Nat, c0, Nat.add(8n, Bool.pick(Nat, c1, Nat.add(8n, Bool.pick(Nat, c2, Nat.add(8n, Cz.tz(8n, x3)), Cz.tz(8n, x2))), Cz.tz(8n, x1))), Cz.tz(8n, x0))) == Bool.pick(Nat, c0, 1n+Bool.pick(Nat, c1, 1n+Bool.pick(Nat, c2, 1n+Bool.pick(Nat, c3, 1n, 0n), 0n), 0n), 0n) : Nat}:
+  match c0:
+    case False{}:
+      q8.small(Cz.tz(8n, x0), tz.lt(8n, x0, e0))
+    case True{}:
+      match c1:
+        case False{}:
+          Equal.cong(Nat, Nat, z => 1n+z, q8(Cz.tz(8n, x1)), 0n, q8.small(Cz.tz(8n, x1), tz.lt(8n, x1, e1)))
+        case True{}:
+          match c2:
+            case False{}:
+              Equal.cong(Nat, Nat, z => 2n+z, q8(Cz.tz(8n, x2)), 0n, q8.small(Cz.tz(8n, x2), tz.lt(8n, x2, e2)))
+            case True{}:
+              Equal.cong(Nat, Nat, z => 3n+z, q8(Cz.tz(8n, x3)), Bool.pick(Nat, c3, 1n, 0n), q8.byte(x3, c3, e3))
+
+def KZ(+x0: Word(8n), +x1: Word(8n), +x2: Word(8n), +x3: Word(8n)) -> {q8(Cz.tz(32n, By.cat(8n, 24n, x0, By.cat(8n, 16n, x1, By.cat(8n, 8n, x2, x3))))) == Kz(x0, x1, x2, x3) : Nat}:
+  +R2 = By.cat(8n, 8n, x2, x3)
+  +R1 = By.cat(8n, 16n, x1, R2)
+  +i0 = iszero(8n, x0)
+  +i1 = iszero(8n, x1)
+  +i2 = iszero(8n, x2)
+  +ec = TC(8n, 8n, x2, x3)
+  +eb0 = TC(8n, 16n, x1, R2)
+  +eb = Equal.trans(Nat, Cz.tz(24n, R1), Bool.pick(Nat, i1, Nat.add(8n, Cz.tz(16n, R2)), Cz.tz(8n, x1)), Bool.pick(Nat, i1, Nat.add(8n, Bool.pick(Nat, i2, Nat.add(8n, Cz.tz(8n, x3)), Cz.tz(8n, x2))), Cz.tz(8n, x1)), eb0,
+    Equal.cong(Nat, Nat, z => Bool.pick(Nat, i1, Nat.add(8n, z), Cz.tz(8n, x1)), Cz.tz(16n, R2), Bool.pick(Nat, i2, Nat.add(8n, Cz.tz(8n, x3)), Cz.tz(8n, x2)), ec))
+  +B1 = Bool.pick(Nat, i1, Nat.add(8n, Bool.pick(Nat, i2, Nat.add(8n, Cz.tz(8n, x3)), Cz.tz(8n, x2))), Cz.tz(8n, x1))
+  +ea = Equal.trans(Nat, Cz.tz(32n, By.cat(8n, 24n, x0, R1)), Bool.pick(Nat, i0, Nat.add(8n, Cz.tz(24n, R1)), Cz.tz(8n, x0)), Bool.pick(Nat, i0, Nat.add(8n, B1), Cz.tz(8n, x0)), TC(8n, 24n, x0, R1),
+    Equal.cong(Nat, Nat, z => Bool.pick(Nat, i0, Nat.add(8n, z), Cz.tz(8n, x0)), Cz.tz(24n, R1), B1, eb))
+  Equal.trans(Nat, q8(Cz.tz(32n, By.cat(8n, 24n, x0, R1))), q8(Bool.pick(Nat, i0, Nat.add(8n, B1), Cz.tz(8n, x0))), Kz(x0, x1, x2, x3),
+    Equal.cong(Nat, Nat, z => q8(z), Cz.tz(32n, By.cat(8n, 24n, x0, R1)), Bool.pick(Nat, i0, Nat.add(8n, B1), Cz.tz(8n, x0)), ea),
+    KZg(x0, x1, x2, x3, i0, {==}, i1, {==}, i2, {==}, iszero(8n, x3), {==}))
+
+# the Kz leading bytes from a and b agree when their xors are the x's
+def E4g(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, c0: Bool, +e0: {weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)) == c0 : Bool}, c1: Bool, +e1: {weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)) == c1 : Bool}, c2: Bool, +e2: {weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)) == c2 : Bool}, c3: Bool, +e3: {weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)) == c3 : Bool}) -> {eqrun(Bool.pick(Nat, c0, 1n+Bool.pick(Nat, c1, 1n+Bool.pick(Nat, c2, 1n+Bool.pick(Nat, c3, 1n, 0n), 0n), 0n), 0n), d, t, a, b) == True{} : Bool}:
+  match c0:
+    case False{}:
+      {==}
+    case True{}:
+      match c1:
+        case False{}:
+          %Equal.sym(Bool, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), True{}, e0) : {Bool.and(_, True{}) == True{} : Bool}
+          {==}
+        case True{}:
+          match c2:
+            case False{}:
+              %Equal.sym(Bool, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), True{}, e0) : {Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), True{})) == True{} : Bool}
+              %Equal.sym(Bool, weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), True{}, e1) : {Bool.and(True{}, Bool.and(_, True{})) == True{} : Bool}
+              {==}
+            case True{}:
+              match c3:
+                case False{}:
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), True{}, e0) : {Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), Bool.and(weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), True{}))) == True{} : Bool}
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), True{}, e1) : {Bool.and(True{}, Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), True{}))) == True{} : Bool}
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), True{}, e2) : {Bool.and(True{}, Bool.and(True{}, Bool.and(_, True{}))) == True{} : Bool}
+                  {==}
+                case True{}:
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), True{}, e0) : {Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), Bool.and(weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), Bool.and(weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), True{})))) == True{} : Bool}
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), True{}, e1) : {Bool.and(True{}, Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), Bool.and(weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), True{})))) == True{} : Bool}
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), True{}, e2) : {Bool.and(True{}, Bool.and(True{}, Bool.and(_, Bool.and(weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), True{})))) == True{} : Bool}
+                  %Equal.sym(Bool, weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), True{}, e3) : {Bool.and(True{}, Bool.and(True{}, Bool.and(True{}, Bool.and(_, True{})))) == True{} : Bool}
+                  {==}
+
+def E4(+d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat) -> {eqrun(Kz(Word.xor(8n, Lb.Bt(d, t, a), Lb.Bt(d, t, b)), Word.xor(8n, Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), Word.xor(8n, Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), Word.xor(8n, Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b))), d, t, a, b) == True{} : Bool}:
+  E4g(d, t, a, b, weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b)), {==}, weq(Lb.Bt(d, t, 1n+a), Lb.Bt(d, t, 1n+b)), {==}, weq(Lb.Bt(d, t, 2n+a), Lb.Bt(d, t, 2n+b)), {==}, weq(Lb.Bt(d, t, 3n+a), Lb.Bt(d, t, 3n+b)), {==})
