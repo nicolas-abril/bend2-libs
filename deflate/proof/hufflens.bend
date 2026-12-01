@@ -664,3 +664,93 @@ def kk.p2(+b: Nat, +c: Nat) -> {kk(S.p2(b), S.p2(c)) == S.p2(Nat.add(b, c)) : Na
       Arr.C4.Nat.add_zero(S.p2(c))
     case 1n+a:
       Equal.trans(Nat, kk(Nat.double(S.p2(a)), S.p2(c)), Nat.double(kk(S.p2(a), S.p2(c))), Nat.double(S.p2(Nat.add(a, c))), kk.dbl(S.p2(a), S.p2(c)), Equal.cong(Nat, Nat, z => Nat.double(z), kk(S.p2(a), S.p2(c)), S.p2(Nat.add(a, c)), kk.p2(a, c)))
+
+def dge1(+z: Nat, h: {Nat.is_lt(z, 1n) == False{} : Bool}) -> {Nat.is_lt(Nat.double(z), 1n) == False{} : Bool}:
+  match z:
+    case 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.double(0n), 1n) == False{} : Bool}, h)
+    case 1n+w:
+      {==}
+
+def ge1(+b: Nat) -> {Nat.is_lt(S.p2(b), 1n) == False{} : Bool}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      dge1(S.p2(c), ge1(c))
+
+def dm(+u: Nat, +v: Nat, h: {Nat.is_lt(u, v) == False{} : Bool}) -> {Nat.is_lt(Nat.double(u), Nat.double(v)) == False{} : Bool}:
+  match u v:
+    case u 0n:
+      Arr.V.Lt.no0(Nat.double(u))
+    case 0n 1n+b:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.double(0n), Nat.double(1n+b)) == False{} : Bool}, h)
+    case 1n+a 1n+b:
+      dm(a, b, h)
+
+# y <= x gives 2^y <= 2^x
+def p2.mono(+x: Nat, +y: Nat, h: {Nat.is_lt(x, y) == False{} : Bool}) -> {Nat.is_lt(S.p2(x), S.p2(y)) == False{} : Bool}:
+  match x y:
+    case x 0n:
+      ge1(x)
+    case 0n 1n+b:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(S.p2(0n), S.p2(1n+b)) == False{} : Bool}, h)
+    case 1n+a 1n+b:
+      dm(S.p2(a), S.p2(b), p2.mono(a, b, h))
+
+def add_sub(+m: Nat, +a: Nat, h: {Nat.is_lt(a, m) == False{} : Bool}) -> {Nat.add(m, Nat.sub(a, m)) == a : Nat}:
+  match m a:
+    case 0n a:
+      Lk.sub0(a)
+    case 1n+q 0n:
+      Arr.C1.Bool.clash.tf({Nat.add(1n+q, Nat.sub(0n, 1n+q)) == 0n : Nat}, h)
+    case 1n+q 1n+r:
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(q, Nat.sub(r, q)), r, add_sub(q, r, h))
+
+# b <= 1 + m and m <= 14 give b + (14 - m) <= 15
+def sumb(+b: Nat, +m: Nat, +hb: {Nat.is_lt(1n+m, b) == False{} : Bool}, +hm: {Nat.is_lt(14n, m) == False{} : Bool}) -> {Nat.is_lt(15n, Nat.add(b, Nat.sub(14n, m))) == False{} : Bool}:
+  +s = Nat.sub(14n, m)
+  +h1 = le.add2(b, s, 1n+m, s, hb, Pk.lt.irrefl(s))
+  Equal.trans(Bool, Nat.is_lt(15n, Nat.add(b, s)), Nat.is_lt(Nat.add(1n+m, s), Nat.add(b, s)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(b, s)), 15n, Nat.add(1n+m, s), Equal.cong(Nat, Nat, z => 1n+z, 14n, Nat.add(m, s), Equal.sym(Nat, Nat.add(m, s), 14n, add_sub(m, 14n, hm)))), h1)
+
+def fk1(live: Bool, +limit: U32) -> {Nat.is_lt(kterm(U32.to_nat(limit)), kterm(U32.to_nat(D.pick(live, limit, 0)))) == False{} : Bool}:
+  match live:
+    case True{}:
+      Pk.lt.irrefl(kterm(U32.to_nat(limit)))
+    case False{}:
+      Arr.V.Lt.no0(kterm(U32.to_nat(limit)))
+
+# the fallback's Kraft sum is at most k times the term of limit
+def FK(k: Nat, +F: Arr.D.BT, +L: Arr.D.BT, +i: U32, +limit: U32) -> {Nat.is_lt(kk(k, kterm(U32.to_nat(limit))), S.kraft_go(mt(sel(rl(k, F, i), rl(k, L, i), False{}, limit)))) == False{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +X = kterm(U32.to_nat(limit))
+      +live = U32.is_ne(gT(F, i), 0)
+      +h0 = U32.to_nat(D.pick(live, limit, 0))
+      +R = mt(sel(rl(p, F, (i + 1 : U32)), rl(p, L, (i + 1 : U32)), False{}, limit))
+      +h1 = le.add2(kterm(h0), S.kraft_go(R), X, kk(p, X), fk1(live, limit), FK(p, F, L, (i + 1 : U32), limit))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(X, kk(p, X)), S.kraft_go(Con{h0, R})), Nat.is_lt(Nat.add(X, kk(p, X)), Nat.add(kterm(h0), S.kraft_go(R))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(X, kk(p, X)), z), S.kraft_go(Con{h0, R}), Nat.add(kterm(h0), S.kraft_go(R)), kg(h0, R)), h1)
+
+
+def T1(+m: Nat, +hlim: {Nat.is_le(1n+m, 15n) == True{} : Bool}) -> {Nat.is_lt(14n, m) == False{} : Bool}:
+  not.t(Nat.is_lt(15n, 1n+m), Equal.trans(Bool, Bool.not(Nat.is_lt(15n, 1n+m)), Nat.is_le(1n+m, 15n), True{}, Equal.sym(Bool, Nat.is_le(1n+m, 15n), Bool.not(Nat.is_lt(15n, 1n+m)), Arr.V.Le.lt(1n+m, 15n)), hlim))
+
+def T2(+b: Nat, +m: Nat, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +hb: {Nat.is_lt(1n+m, b) == False{} : Bool}, +hm: {Nat.is_lt(14n, m) == False{} : Bool}) -> {Nat.is_lt(P, S.p2(Nat.add(b, Nat.sub(14n, m)))) == False{} : Bool}:
+  +c = Nat.sub(14n, m)
+  +s4 = p2.mono(15n, Nat.add(b, c), sumb(b, m, hb, hm))
+  Equal.trans(Bool, Nat.is_lt(P, S.p2(Nat.add(b, c))), Nat.is_lt(S.p2(15n), S.p2(Nat.add(b, c))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, S.p2(Nat.add(b, c))), P, S.p2(15n), Equal.sym(Nat, S.p2(15n), P, eP)), s4)
+
+# the fallback is within 2^15 when k <= 2^b and b <= limit
+def FLAT(+K: Nat, +k: Nat, +b: Nat, +L: Nat, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +hK: {Nat.is_lt(kk(k, kterm(L)), K) == False{} : Bool}, +hn: {Nat.is_lt(S.p2(b), k) == False{} : Bool}, +hb: {Nat.is_lt(L, b) == False{} : Bool}, +hl1: {Nat.is_eq(L, 0n) == False{} : Bool}, +hlim: {Nat.is_le(L, 15n) == True{} : Bool}) -> {Nat.is_lt(P, K) == False{} : Bool}:
+  match L:
+    case 0n:
+      Arr.C1.Bool.clash.tf({Nat.is_lt(P, K) == False{} : Bool}, hl1)
+    case 1n+(+m):
+      +c = Nat.sub(14n, m)
+      +X = S.p2(c)
+      +s2 = kk.mono(k, S.p2(b), X, hn)
+      +s3 = Equal.trans(Bool, Nat.is_lt(S.p2(Nat.add(b, c)), kk(k, X)), Nat.is_lt(kk(S.p2(b), X), kk(k, X)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, kk(k, X)), S.p2(Nat.add(b, c)), kk(S.p2(b), X), Equal.sym(Nat, kk(S.p2(b), X), S.p2(Nat.add(b, c)), kk.p2(b, c))), s2)
+      +s5 = T2(b, m, P, eP, hb, T1(m, hlim))
+      nl.trans(K, kk(k, X), P, hK, nl.trans(kk(k, X), S.p2(Nat.add(b, c)), P, s3, s5))
