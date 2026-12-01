@@ -561,3 +561,48 @@ def hfs1(+m: Nat, +hm: {Nat.is_lt(m, 9n) == True{} : Bool}, +Lt: Arr.D.BT, +v: U
         Equal.trans(D.Hf, T3, T4, R,
           Equal.cong(Nat, D.Hf, z => D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, L)), D.hfast_fill(z, Arr.AR.toArr(F), D.hrev(L, NX, 0), U32.shln(1, L), fv(v, iU))}, cnt, Q, ecnt),
           Equal.cong(Array<U32>, D.Hf, x => D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, L)), x}, D.hfast_fill(Q, Arr.AR.toArr(F), D.hrev(L, NX, 0), U32.shln(1, L), fv(v, iU)), Arr.AR.toArr(ffill(Q, F, r, L, 0n, fv(v, iU))), ff)))))
+
+def hfsb(b: Bool, +h: Nat, +Lt: Arr.D.BT, +v: U32, +ev: {U32.to_nat(v) == h : Nat}, +iU: U32, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +eb: {lv9(h) == b : Bool}) -> {D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, b) == D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))} : D.Hf}:
+  match b:
+    case False{}:
+      Equal.cong(Bool, D.Hf, c => D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(Bool.pick(Arr.D.BT, c, E.stN(NN, h), NN)), Arr.AR.toArr(Bool.pick(Arr.D.BT, c, ffill(Arr.AR.P2(Nat.sub(9n, h)), F, frev(NN, h), h, 0n, fv(v, iU)), F))}, False{}, lv9(h), Equal.sym(Bool, lv9(h), False{}, eb))
+    case True{}:
+      match h:
+        case 0n:
+          Arr.C1.Bool.clash.ft({D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, True{}) == D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, 0n)), Arr.AR.toArr(stF(F, NN, 0n, fv(v, iU)))} : D.Hf}, eb)
+        case 1n+(+m):
+          +hm = Equal.trans(Bool, Nat.is_lt(m, 9n), lv9(1n+m), True{}, Equal.sym(Bool, lv9(1n+m), Nat.is_lt(m, 9n), LV1(m)), eb)
+          Equal.trans(D.Hf, D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, True{}), D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(E.stN(NN, 1n+m)), Arr.AR.toArr(ffill(Arr.AR.P2(Nat.sub(9n, 1n+m)), F, frev(NN, 1n+m), 1n+m, 0n, fv(v, iU)))}, D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, 1n+m)), Arr.AR.toArr(stF(F, NN, 1n+m, fv(v, iU)))},
+            hfs1(m, hm, Lt, v, ev, iU, NN, hN, F, hF),
+            Equal.cong(Bool, D.Hf, c => D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(Bool.pick(Arr.D.BT, c, E.stN(NN, 1n+m), NN)), Arr.AR.toArr(Bool.pick(Arr.D.BT, c, ffill(Arr.AR.P2(Nat.sub(9n, 1n+m)), F, frev(NN, 1n+m), 1n+m, 0n, fv(v, iU)), F))}, True{}, lv9(1n+m), Equal.sym(Bool, lv9(1n+m), True{}, eb)))
+
+# one symbol of hf_loop
+def HFS(+Lt: Arr.D.BT, +v: U32, +h: Nat, +ev: {U32.to_nat(v) == h : Nat}, +iU: U32, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}) -> {D.hf_at((Arr.AR.toArr(Lt), v), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU) == D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))} : D.Hf}:
+  Equal.trans(D.Hf, D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, Bool.and(U32.is_ne(v, 0), U32.is_le(v, 9))), D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, lv9(h)), D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))},
+    Equal.cong(Bool, D.Hf, c => D.hf_live(Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU, v, c), Bool.and(U32.is_ne(v, 0), U32.is_le(v, 9)), lv9(h), LV(v, h, ev)),
+    hfsb(lv9(h), h, Lt, v, ev, iU, NN, hN, F, hF, {==}))
+
+# hf_loop over the lengths i.. of a mirrored array is flN / flF
+def HFR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +m: Nat, +i: Nat, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, m), 1n+S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}) -> {D.hf_loop(m, D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F)}, iU) == D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(flN(m, i, l, NN)), Arr.AR.toArr(flF(m, i, l, dl, Lt, NN, F, iU))} : D.Hf}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +hil = Arr.V.Lt.mono(i, p, S.lenl(l), K.lt.of.add(i, p, S.lenl(l), hb))
+      +hidl = E.lt.le1(i, S.lenl(l), Arr.AR.P2(dl), hil, hdl)
+      +hiU = Equal.trans(Bool, Nat.is_lt(U32.to_nat(iU), Arr.AR.P2(dl)), Nat.is_lt(i, Arr.AR.P2(dl)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(dl)), U32.to_nat(iU), i, hi), hidl)
+      +v = Arr.AR.A.at(dl, Lt, i)
+      +h = S.nth(l, i)
+      +ev = K.mirr.at(dl, Lt, l, hm, i, hil)
+      +g1 = Equal.trans(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(Lt), iU), (Arr.AR.toArr(Lt), Arr.AR.A.at(dl, Lt, U32.to_nat(iU))), (Arr.AR.toArr(Lt), v),
+        Arr.AR.get.ok(dl, Arr.AR.toArr(Lt), Lt, {==}, hp, hd, iU, hiU),
+        Equal.cong(Nat, Array<U32> & U32, z => (Arr.AR.toArr(Lt), Arr.AR.A.at(dl, Lt, z)), U32.to_nat(iU), i, hi))
+      +st = HFS(Lt, v, h, ev, iU, NN, hN, F, hF)
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(1n+i, p), 1n+S.lenl(l)), Nat.is_lt(Nat.add(i, 1n+p), 1n+S.lenl(l)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+S.lenl(l)), 1n+Nat.add(i, p), Nat.add(i, 1n+p), Equal.sym(Nat, Nat.add(i, 1n+p), 1n+Nat.add(i, p), Arr.C4.Nat.add_succ(i, p))), hb)
+      +ih = HFR(dl, hd, Lt, hp, l, hm, hdl, p, 1n+i, (iU + 1 : U32), K.inc(dl, hd, iU, i, hi, hidl), hb2, stN9(NN, h), stN9.perf(NN, h, hN), stF(F, NN, h, fv(v, iU)), stF.perf(F, NN, h, fv(v, iU), hF))
+      L0 : D.Hf = D.hf_loop(p, D.hf_at(Array.get(U32, Arr.AR.toArr(Lt), iU), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), (iU + 1 : U32))
+      L1 : D.Hf = D.hf_loop(p, D.hf_at((Arr.AR.toArr(Lt), v), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), (iU + 1 : U32))
+      L2 : D.Hf = D.hf_loop(p, D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))}, (iU + 1 : U32))
+      R : D.Hf = D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(flN(p, 1n+i, l, stN9(NN, h))), Arr.AR.toArr(flF(p, 1n+i, l, dl, Lt, stN9(NN, h), stF(F, NN, h, fv(v, iU)), (iU + 1 : U32)))}
+      Equal.trans(D.Hf, L0, L1, R, Equal.cong(Array<U32> & U32, D.Hf, x => D.hf_loop(p, D.hf_at(x, Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), (iU + 1 : U32)), Array.get(U32, Arr.AR.toArr(Lt), iU), (Arr.AR.toArr(Lt), v), g1),
+        Equal.trans(D.Hf, L1, L2, R, Equal.cong(D.Hf, D.Hf, x => D.hf_loop(p, x, (iU + 1 : U32)), D.hf_at((Arr.AR.toArr(Lt), v), Arr.AR.toArr(NN), Arr.AR.toArr(F), iU), D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(stN9(NN, h)), Arr.AR.toArr(stF(F, NN, h, fv(v, iU)))}, st), ih))
