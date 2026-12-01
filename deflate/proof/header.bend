@@ -855,3 +855,96 @@ def REL(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT
         Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_run(D.rn_loop(U32.to_nat(total), D.Rn{Arr.AR.toArr(t), 1, U32.is_lt((i + 1 : U32), total)}, i, l, total), toks, fc, i, l, total), total)), []), D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, S), toks, fc, i, l, total), total)), []), D.trev(toks, runf(l, rr, z, Y)), s2,
           Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, S), toks, fc, i, l, total), total)), []), D.trev(retoks(D.re_loop(p, D.re_run(rnreal(t, RnD{rr, rnmo(S)}), toks, fc, i, l, total), total)), []), D.trev(toks, runf(l, rr, z, Y)), s3,
             Equal.trans(List<&2, D.Tok>, D.trev(retoks(D.re_loop(p, D.re_of(Arr.AR.toArr(t), D.run_go(D.Rt{toks, fc}, l, rr, z), (i + rr : U32), total), total)), []), D.trev(rtt(D.run_go(D.Rt{toks, fc}, l, rr, z)), Y), D.trev(toks, runf(l, rr, z, Y)), ih, rl))))
+
+# Decoding re_loop's tokens
+# -------------------------
+
+def alll(+xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(U32.is_lt(h, 16), alll(t))
+
+def alll.r(+xs: List<&2, U32>, +ys: List<&2, U32>, +h: {alll(napp(xs, ys)) == True{} : Bool}) -> {alll(ys) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      h
+    case Con{+x, +t}:
+      alll.r(t, ys, Arr.BP.and.r(U32.is_lt(x, 16), alll(napp(t, ys)), h))
+
+def seg.app(+d: Nat, +t: Arr.D.BT, +a: Nat, +k: Nat, +b: Nat) -> {seg(d, t, k, Nat.add(a, b)) == napp(seg(d, t, k, a), seg(d, t, Nat.add(k, a), b)) : List<&2, U32>}:
+  match a:
+    case 0n:
+      Equal.cong(Nat, List<&2, U32>, z => seg(d, t, z, b), k, Nat.add(k, 0n), Equal.sym(Nat, Nat.add(k, 0n), k, add0(k)))
+    case 1n+(+a2):
+      +ih = seg.app(d, t, a2, 1n+k, b)
+      +ea = Equal.cong(Nat, List<&2, U32>, z => napp(seg(d, t, 1n+k, a2), seg(d, t, z, b)), 1n+Nat.add(k, a2), Nat.add(k, 1n+a2), Equal.sym(Nat, Nat.add(k, 1n+a2), 1n+Nat.add(k, a2), Arr.C4.Nat.add_succ(k, a2)))
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{Arr.AR.A.at(d, t, k), z}, seg(d, t, 1n+k, Nat.add(a2, b)), napp(seg(d, t, 1n+k, a2), seg(d, t, Nat.add(k, 1n+a2), b)), Equal.trans(List<&2, U32>, seg(d, t, 1n+k, Nat.add(a2, b)), napp(seg(d, t, 1n+k, a2), seg(d, t, 1n+Nat.add(k, a2), b)), napp(seg(d, t, 1n+k, a2), seg(d, t, Nat.add(k, 1n+a2), b)), ih, ea))
+
+# a <= b < c: a < c
+def lt.le.lt(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(a, 1n+b) == True{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match a b c:
+    case a b 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(a, 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(b, 0n), True{}, Equal.sym(Bool, Nat.is_lt(b, 0n), False{}, lt0(b)), h2))
+    case 0n b 1n+(+c2):
+      {==}
+    case 1n+(+a2) 0n 1n+(+c2):
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+a2, 1n+c2) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a2, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a2, 0n), False{}, lt0(a2)), h1))
+    case 1n+(+a2) 1n+(+b2) 1n+(+c2):
+      lt.le.lt(a2, b2, c2, h1, h2)
+
+# b < 1 + a: a >= b
+def lt1.ge(+b: Nat, +a: Nat, h: {Nat.is_lt(b, 1n+a) == True{} : Bool}) -> {Cmp.is_ge(Nat.cmp(a, b)) == True{} : Bool}:
+  match b a:
+    case 0n a:
+      ge0(a)
+    case 1n+(+b2) 0n:
+      Arr.C1.Bool.clash.ft({Cmp.is_ge(Nat.cmp(0n, 1n+b2)) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(b2, 0n), True{}, Equal.sym(Bool, Nat.is_lt(b2, 0n), False{}, lt0(b2)), h))
+    case 1n+(+b2) 1n+(+a2):
+      lt1.ge(b2, a2, h)
+
+def sub0(+q: Nat) -> {Nat.sub(q, 0n) == q : Nat}:
+  match q:
+    case 0n:
+      {==}
+    case 1n+(+r):
+      {==}
+
+# T - I == R + (T - (I + R)) when I + R <= T
+def sub.split(+I: Nat, +T: Nat, +R: Nat, h: {Nat.is_lt(Nat.add(I, R), 1n+T) == True{} : Bool}) -> {Nat.sub(T, I) == Nat.add(R, Nat.sub(T, Nat.add(I, R))) : Nat}:
+  match I T:
+    case 0n T:
+      Equal.trans(Nat, Nat.sub(T, 0n), T, Nat.add(R, Nat.sub(T, R)), sub0(T), Equal.sym(Nat, Nat.add(R, Nat.sub(T, R)), T, add_sub(T, R, lt1.ge(R, T, h))))
+    case 1n+(+J) 0n:
+      Arr.C1.Bool.clash.ft({Nat.sub(0n, 1n+J) == Nat.add(R, Nat.sub(0n, Nat.add(1n+J, R))) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(Nat.add(J, R), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(J, R), 0n), False{}, lt0(Nat.add(J, R))), h))
+    case 1n+(+J) 1n+(+T2):
+      sub.split(J, T2, R, h)
+
+# I not below T: T - I is 0
+def sub.zero(+T: Nat, +I: Nat, h: {Nat.is_lt(I, T) == False{} : Bool}) -> {Nat.sub(T, I) == 0n : Nat}:
+  match T I:
+    case 0n I:
+      {==}
+    case 1n+(+T2) 0n:
+      Arr.C1.Bool.clash.tf({Nat.sub(1n+T2, 0n) == 0n : Nat}, h)
+    case 1n+(+T2) 1n+(+I2):
+      sub.zero(T2, I2, h)
+
+# I below T: T - I is 1 + (T - (1 + I))
+def sub.succ(+T: Nat, +I: Nat, h: {Nat.is_lt(I, T) == True{} : Bool}) -> {Nat.sub(T, I) == 1n+Nat.sub(T, 1n+I) : Nat}:
+  match T I:
+    case 0n I:
+      Arr.C1.Bool.clash.ft({Nat.sub(0n, I) == 1n+Nat.sub(0n, 1n+I) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(I, 0n), True{}, Equal.sym(Bool, Nat.is_lt(I, 0n), False{}, lt0(I)), h))
+    case 1n+(+T2) 0n:
+      Equal.cong(Nat, Nat, z => 1n+z, T2, Nat.sub(T2, 0n), Equal.sym(Nat, Nat.sub(T2, 0n), T2, sub0(T2)))
+    case 1n+(+T2) 1n+(+I2):
+      sub.succ(T2, I2, h)
+
+# R >= 1 and R + x < 2 + q: x < 1 + q
+def fuel.dec(+R: Nat, +x: Nat, +q: Nat, hg: {Cmp.is_ge(Nat.cmp(R, 1n)) == True{} : Bool}, h: {Nat.is_lt(Nat.add(R, x), 2n+q) == True{} : Bool}) -> {Nat.is_lt(x, 1n+q) == True{} : Bool}:
+  match R:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(x, 1n+q) == True{} : Bool}, hg)
+    case 1n+(+R2):
+      lt.lt1(x, 1n+Nat.add(R2, x), 1n+q, le.add(R2, x), h)
