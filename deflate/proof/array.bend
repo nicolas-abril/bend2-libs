@@ -528,6 +528,13 @@ def BP.lt.trans(a: Nat, b: Nat, c: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, 
     case 1n+a2 1n+b2 1n+c2:
       BP.lt.trans(a2, b2, c2, h1, h2)
 
+def BP.add.one(z: Nat) -> {Nat.add(z, 1n) == 1n+z : Nat}:
+  match z:
+    case 0n:
+      {==}
+    case 1n+w:
+      Equal.cong(Nat, Nat, u => 1n+u, Nat.add(w, 1n), 1n+w, BP.add.one(w))
+
 def BP.and.mk(p: Bool, q: Bool, hp: {p == True{} : Bool}, hq: {q == True{} : Bool}) -> {Bool.and(p, q) == True{} : Bool}:
   e = Equal.sym(Bool, p, True{}, hp)
   %e : {Bool.and(_, q) == True{} : Bool}
