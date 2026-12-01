@@ -1194,4 +1194,50 @@ def gen_fb():
 
 
 gen_fb()
+
+# ================================================================ token count
+Hr = "St.rep(%s, %s, h)" % (Lc, Dc)
+lq, lh = "lent(q)", "Pk.lenn(h)"
+emit("""
+# Every token writes a byte (a copy's length is at least its base, at
+# least 1), so the tokens are at most the bytes they add
+def pos.p(+x: Nat, +h: {Nat.is_lt(0n, x) == True{} : Bool}) -> {x == 1n+RB.npred(x) : Nat}:
+  match x:
+    case 0n:
+      Arr.C1.Bool.clash.ft({0n == 1n+RB.npred(0n) : Nat}, h)
+    case 1n+(+p):
+      {==}
+
+def pos.add(+a: Nat, +b: Nat, +h: {Nat.is_lt(0n, a) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.add(a, b)) == True{} : Bool}:
+  match a:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, Nat.add(0n, b)) == True{} : Bool}, h)
+    case 1n+(+p):
+      {==}
+
+def tc.le(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List<&2, U32>, +hw: {tsw(ts, l1, l2, h) == True{} : Bool}) -> {Nat.is_lt(Nat.add(lent(ts), Pk.lenn(h)), 1n+Pk.lenn(St.tsem(ts, h))) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      Rd.le.add(0n, Pk.lenn(h))
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +ih = tc.le(q, l1, l2, Con{b, h}, Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, h}), hw))
+          %(tl)s
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, %(Hr)s), hw)
+          +ih = tc.le(q, l1, l2, %(Hr)s, Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, %(Hr)s), hw))
+          +lco = lcok(lc, %(p0)s)
+          +l0 = pos.add(U32.to_nat(D.len_base(lc)), U32.to_nat(lx), Arr.BP.and.r(Nat.is_lt(%(k1)s, 6n), Nat.is_lt(0n, U32.to_nat(D.len_base(lc))), lco))
+          +h1 = %(h1)s
+          le.lt(1n+Nat.add(%(lq)s, %(lh)s), Nat.add(%(lq)s, Pk.lenn(%(Hr)s)), 1n+Pk.lenn(St.tsem(q, %(Hr)s)), h1, ih)
+""" % dict(Hr=Hr, lq=lq, lh=lh, k1=k1, p0=proj(TK_C("lc", "lx", "dc", "dx", "h"), 0, "hw1"),
+           tl=trans("Bool", lt("1n+Nat.add(%s, %s)" % (lq, lh), "1n+Pk.lenn(St.tsem(q, Con{b, h}))"), lt("Nat.add(%s, 1n+%s)" % (lq, lh), "1n+Pk.lenn(St.tsem(q, Con{b, h}))"), T,
+                    cong("Nat", "Bool", lam("Nat.is_lt(z, 1n+Pk.lenn(St.tsem(q, Con{b, h})))"), "1n+Nat.add(%s, %s)" % (lq, lh), "Nat.add(%s, 1n+%s)" % (lq, lh),
+                         sym("Nat", "Nat.add(%s, 1n+%s)" % (lq, lh), "1n+Nat.add(%s, %s)" % (lq, lh), "Arr.C4.Nat.add_succ(%s, %s)" % (lq, lh))), "ih"),
+           h1=chain("Bool", [lt(add(lq, lh), add(lq, "Pk.lenn(%s)" % Hr)), lt(lh, "Pk.lenn(%s)" % Hr), lt(lh, add(Lc, lh)), lt(lh, add("1n+RB.npred(%s)" % Lc, lh)), T], [
+               "Arr.V.Lt.sh(%s, %s, Pk.lenn(%s))" % (lq, lh, Hr),
+               cong("Nat", "Bool", lam("Nat.is_lt(%s, z)" % lh), "Pk.lenn(%s)" % Hr, add(Lc, lh), "rep.len(%s, %s, h)" % (Lc, Dc)),
+               cong("Nat", "Bool", lam("Nat.is_lt(%s, Nat.add(z, %s))" % (lh, lh)), Lc, "1n+RB.npred(%s)" % Lc, "pos.p(%s, l0)" % Lc),
+               "Rd.add.lt0(%s, RB.npred(%s))" % (lh, Lc)])))
 print("".join(out), end="")

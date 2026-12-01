@@ -1069,3 +1069,36 @@ def FB.a(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +bti = BT.i(d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, 3n, {==}, hfx(fin), hfx.lt(fin), S.app(St.encts(lf, ld, ts), rest), hR1, hv1)
   +btv = BT.v(d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, 3n, {==}, hfx(fin), hfx.lt(fin), S.app(St.encts(lf, ld, ts), rest), hR1, hv1)
   CL.a(U32.to_nat((cap + 1024 : U32)), ts, 9n, Hf.FLT(), lf, 288, 5n, Hf.FDT(), ld, 30, Q, hQ, FT1(Q, hQ, lf, ef), FT2(Q, hQ, ld, ed), d, hd, h2, rs, hl, n, hn, E, hEd, rk(rs, 3n, 3n, r), bti, e, he, h2e, os, at, hat, cap, fin, rest, hR, btv, hw, hO, hf)
+
+# Every token writes a byte (a copy's length is at least its base, at
+# least 1), so the tokens are at most the bytes they add
+def pos.p(+x: Nat, +h: {Nat.is_lt(0n, x) == True{} : Bool}) -> {x == 1n+RB.npred(x) : Nat}:
+  match x:
+    case 0n:
+      Arr.C1.Bool.clash.ft({0n == 1n+RB.npred(0n) : Nat}, h)
+    case 1n+(+p):
+      {==}
+
+def pos.add(+a: Nat, +b: Nat, +h: {Nat.is_lt(0n, a) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.add(a, b)) == True{} : Bool}:
+  match a:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, Nat.add(0n, b)) == True{} : Bool}, h)
+    case 1n+(+p):
+      {==}
+
+def tc.le(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List<&2, U32>, +hw: {tsw(ts, l1, l2, h) == True{} : Bool}) -> {Nat.is_lt(Nat.add(lent(ts), Pk.lenn(h)), 1n+Pk.lenn(St.tsem(ts, h))) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      Rd.le.add(0n, Pk.lenn(h))
+    case Con{+t, +q}:
+      match t:
+        case St.TL{+b}:
+          +ih = tc.le(q, l1, l2, Con{b, h}, Arr.BP.and.r(tkL(l1, b), tsw(q, l1, l2, Con{b, h}), hw))
+          Equal.trans(Bool, Nat.is_lt(1n+Nat.add(lent(q), Pk.lenn(h)), 1n+Pk.lenn(St.tsem(q, Con{b, h}))), Nat.is_lt(Nat.add(lent(q), 1n+Pk.lenn(h)), 1n+Pk.lenn(St.tsem(q, Con{b, h}))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Pk.lenn(St.tsem(q, Con{b, h}))), 1n+Nat.add(lent(q), Pk.lenn(h)), Nat.add(lent(q), 1n+Pk.lenn(h)), Equal.sym(Nat, Nat.add(lent(q), 1n+Pk.lenn(h)), 1n+Nat.add(lent(q), Pk.lenn(h)), Arr.C4.Nat.add_succ(lent(q), Pk.lenn(h)))), ih)
+        case St.TC{+lc, +lx, +dc, +dx}:
+          +hw1 = Arr.BP.and.l(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)), hw)
+          +ih = tc.le(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h), Arr.BP.and.r(tkC(l1, l2, lc, lx, dc, dx, h), tsw(q, l1, l2, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)), hw))
+          +lco = lcok(lc, Arr.BP.and.l(Nat.is_lt(U32.to_nat(lc), 29n), Bool.and(Nat.is_lt(U32.to_nat(dc), 30n), Bool.and(Nat.is_lt(U32.to_nat(lx), S.p2(U32.to_nat(D.len_extra(lc)))), Bool.and(Nat.is_lt(U32.to_nat(dx), S.p2(U32.to_nat(D.dist_extra(dc)))), Bool.and(live(l1, Nat.add(257n, U32.to_nat(lc))), Bool.and(live(l2, U32.to_nat(dc)), Bool.not(Nat.is_lt(Pk.lenn(h), St.tdist(dc, dx)))))))), hw1))
+          +l0 = pos.add(U32.to_nat(D.len_base(lc)), U32.to_nat(lx), Arr.BP.and.r(Nat.is_lt(U32.to_nat(D.len_extra(lc)), 6n), Nat.is_lt(0n, U32.to_nat(D.len_base(lc))), lco))
+          +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(lent(q), Pk.lenn(h)), Nat.add(lent(q), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)))), Nat.is_lt(Pk.lenn(h), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h))), True{}, Arr.V.Lt.sh(lent(q), Pk.lenn(h), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h))), Equal.trans(Bool, Nat.is_lt(Pk.lenn(h), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h))), Nat.is_lt(Pk.lenn(h), Nat.add(St.tlen(lc, lx), Pk.lenn(h))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pk.lenn(h), z), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h)), Nat.add(St.tlen(lc, lx), Pk.lenn(h)), rep.len(St.tlen(lc, lx), St.tdist(dc, dx), h)), Equal.trans(Bool, Nat.is_lt(Pk.lenn(h), Nat.add(St.tlen(lc, lx), Pk.lenn(h))), Nat.is_lt(Pk.lenn(h), Nat.add(1n+RB.npred(St.tlen(lc, lx)), Pk.lenn(h))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pk.lenn(h), Nat.add(z, Pk.lenn(h))), St.tlen(lc, lx), 1n+RB.npred(St.tlen(lc, lx)), pos.p(St.tlen(lc, lx), l0)), Rd.add.lt0(Pk.lenn(h), RB.npred(St.tlen(lc, lx))))))
+          le.lt(1n+Nat.add(lent(q), Pk.lenn(h)), Nat.add(lent(q), Pk.lenn(St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h))), 1n+Pk.lenn(St.tsem(q, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h))), h1, ih)
