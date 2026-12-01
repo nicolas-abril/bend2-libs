@@ -6,6 +6,7 @@ import ./spec.bend as S
 import ./array.bend as Arr
 import ./bits.bend as Bits
 import ./hmath.bend as H
+import ../deflate.bend as D
 
 # Nat halves and parity
 # ---------------------
@@ -177,3 +178,150 @@ def msb.snoc(+p: Nat, +c: Nat, +hc: {Nat.is_lt(c, S.p2(1n+p)) == True{} : Bool},
           Equal.trans(List<&2, Bool>, S.app(S.msb(1n+q, Nat.add(P, half(x))), [odd(x)]), Con{True{}, S.app(S.msb(q, Nat.sub(Nat.add(P, half(x)), P)), [odd(x)])}, Con{True{}, S.app(S.msb(q, half(x)), [odd(x)])}, r3, r4)))
       %split.dbl(c, P, eb) : {S.msb(2n+q, _) == S.app(S.msb(1n+q, half(_)), [odd(_)]) : List<&2, Bool>}
       Equal.trans(List<&2, Bool>, S.msb(2n+q, c2), Con{True{}, S.app(S.msb(q, half(x)), [odd(x)])}, S.app(S.msb(1n+q, half(c2)), [odd(c2)]), LHS, Equal.sym(List<&2, Bool>, S.app(S.msb(1n+q, half(c2)), [odd(c2)]), Con{True{}, S.app(S.msb(q, half(x)), [odd(x)])}, RHS))
+
+# Bit reversal
+# ------------
+
+def bup(+b: Bool, +a: Nat) -> Nat:
+  match b:
+    case False{}:
+      Nat.double(a)
+    case True{}:
+      1n+Nat.double(a)
+
+# rev_bits on Nats
+def rvn(+n: Nat, +c: Nat, +a: Nat) -> Nat:
+  match n:
+    case 0n:
+      a
+    case 1n+(+p):
+      rvn(p, half(c), bup(odd(c), a))
+
+def lsb.bup(+k: Nat, +b: Bool, +a: Nat) -> {lsb(1n+k, bup(b, a)) == Con{b, lsb(k, a)} : List<&2, Bool>}:
+  match b:
+    case False{}:
+      +e1 = Equal.cong(Bool, List<&2, Bool>, z => Con{z, lsb(k, half(Nat.double(a)))}, odd(Nat.double(a)), False{}, odd.dbl(a))
+      +e2 = Equal.cong(Nat, List<&2, Bool>, z => Con{False{}, lsb(k, z)}, half(Nat.double(a)), a, half.dbl(a))
+      Equal.trans(List<&2, Bool>, Con{odd(Nat.double(a)), lsb(k, half(Nat.double(a)))}, Con{False{}, lsb(k, half(Nat.double(a)))}, Con{False{}, lsb(k, a)}, e1, e2)
+    case True{}:
+      +e1 = Equal.cong(Bool, List<&2, Bool>, z => Con{z, lsb(k, half(1n+Nat.double(a)))}, odd(1n+Nat.double(a)), True{}, odd.dbl1(a))
+      +e2 = Equal.cong(Nat, List<&2, Bool>, z => Con{True{}, lsb(k, z)}, half(1n+Nat.double(a)), a, half.dbl1(a))
+      Equal.trans(List<&2, Bool>, Con{odd(1n+Nat.double(a)), lsb(k, half(1n+Nat.double(a)))}, Con{True{}, lsb(k, half(1n+Nat.double(a)))}, Con{True{}, lsb(k, a)}, e1, e2)
+
+def app.snoc(+xs: List<&2, Bool>, +y: Bool, +ys: List<&2, Bool>) -> {S.app(xs, Con{y, ys}) == S.app(S.app(xs, [y]), ys) : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{h, z}, S.app(t, Con{y, ys}), S.app(S.app(t, [y]), ys), app.snoc(t, y, ys))
+
+# reversing n bits of c onto a: msb(n, c) first, then a's bits
+def rvn.lsb(+n: Nat, +k: Nat, +c: Nat, +a: Nat, +hc: {Nat.is_lt(c, S.p2(n)) == True{} : Bool}) -> {lsb(Nat.add(n, k), rvn(n, c, a)) == S.app(S.msb(n, c), lsb(k, a)) : List<&2, Bool>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +hh = half.lt(c, S.p2(p), hc)
+      +ih = rvn.lsb(p, 1n+k, half(c), bup(odd(c), a), hh)
+      +e0 = Equal.cong(Nat, List<&2, Bool>, z => lsb(z, rvn(p, half(c), bup(odd(c), a))), 1n+Nat.add(p, k), Nat.add(p, 1n+k), Equal.sym(Nat, Nat.add(p, 1n+k), 1n+Nat.add(p, k), Arr.C4.Nat.add_succ(p, k)))
+      +e1 = Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(S.msb(p, half(c)), z), lsb(1n+k, bup(odd(c), a)), Con{odd(c), lsb(k, a)}, lsb.bup(k, odd(c), a))
+      +e2 = app.snoc(S.msb(p, half(c)), odd(c), lsb(k, a))
+      +e3 = Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(z, lsb(k, a)), S.app(S.msb(p, half(c)), [odd(c)]), S.msb(1n+p, c), Equal.sym(List<&2, Bool>, S.msb(1n+p, c), S.app(S.msb(p, half(c)), [odd(c)]), msb.snoc(p, c, hc, Nat.is_lt(c, S.p2(p)), {==})))
+      Equal.trans(List<&2, Bool>, lsb(1n+Nat.add(p, k), rvn(p, half(c), bup(odd(c), a))), lsb(Nat.add(p, 1n+k), rvn(p, half(c), bup(odd(c), a))), S.app(S.msb(1n+p, c), lsb(k, a)), e0,
+        Equal.trans(List<&2, Bool>, lsb(Nat.add(p, 1n+k), rvn(p, half(c), bup(odd(c), a))), S.app(S.msb(p, half(c)), lsb(1n+k, bup(odd(c), a))), S.app(S.msb(1n+p, c), lsb(k, a)), ih,
+          Equal.trans(List<&2, Bool>, S.app(S.msb(p, half(c)), lsb(1n+k, bup(odd(c), a))), S.app(S.msb(p, half(c)), Con{odd(c), lsb(k, a)}), S.app(S.msb(1n+p, c), lsb(k, a)), e1,
+            Equal.trans(List<&2, Bool>, S.app(S.msb(p, half(c)), Con{odd(c), lsb(k, a)}), S.app(S.app(S.msb(p, half(c)), [odd(c)]), lsb(k, a)), S.app(S.msb(1n+p, c), lsb(k, a)), e2, e3))))
+
+def app.nil(+xs: List<&2, Bool>) -> {S.app(xs, []) == xs : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{h, z}, S.app(t, []), t, app.nil(t))
+
+# the n-bit reversal of a code below 2^n, read LSB first, is the code MSB first
+def rvn.msb(+n: Nat, +c: Nat, +hc: {Nat.is_lt(c, S.p2(n)) == True{} : Bool}) -> {lsb(n, rvn(n, c, 0n)) == S.msb(n, c) : List<&2, Bool>}:
+  +e = rvn.lsb(n, 0n, c, 0n, hc)
+  +e0 = Equal.cong(Nat, List<&2, Bool>, z => lsb(z, rvn(n, c, 0n)), n, Nat.add(n, 0n), Equal.sym(Nat, Nat.add(n, 0n), n, Arr.C4.Nat.add_zero(n)))
+  Equal.trans(List<&2, Bool>, lsb(n, rvn(n, c, 0n)), lsb(Nat.add(n, 0n), rvn(n, c, 0n)), S.msb(n, c), e0, Equal.trans(List<&2, Bool>, lsb(Nat.add(n, 0n), rvn(n, c, 0n)), S.app(S.msb(n, c), []), S.msb(n, c), e, app.nil(S.msb(n, c))))
+
+# U32 pushes
+# ----------
+
+def p2.P2(+k: Nat) -> {S.p2(k) == Arr.AR.P2(k) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      Equal.cong(Nat, Nat, z => Nat.double(z), S.p2(j), Arr.AR.P2(j), p2.P2(j))
+
+def toP2(+x: Nat, +j: Nat, +k: Nat, +hx: {Nat.is_lt(x, S.p2(j)) == True{} : Bool}, +hj: {Nat.is_lt(j, k) == True{} : Bool}) -> {Nat.is_lt(x, Arr.AR.P2(k)) == True{} : Bool}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(x, Arr.AR.P2(j)), Nat.is_lt(x, S.p2(j)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, z), Arr.AR.P2(j), S.p2(j), Equal.sym(Nat, S.p2(j), Arr.AR.P2(j), p2.P2(j))), hx)
+  Arr.BP.lt.trans(x, Arr.AR.P2(j), Arr.AR.P2(k), h1, Arr.AR.p2.lt(j, k, hj))
+
+# below 2^j, j < 31: below the 2^31 the array library calls H(32)
+def toH(+x: Nat, +j: Nat, +hx: {Nat.is_lt(x, S.p2(j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 31n) == True{} : Bool}) -> {Nat.is_lt(x, Arr.AR.H(32n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(x, Arr.AR.H(32n)), Nat.is_lt(x, Arr.AR.P2(31n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, z), Arr.AR.H(32n), Arr.AR.P2(31n), Arr.AR.Hp(31n)), toP2(x, j, 31n, hx, hj))
+
+# (acc << 1) | (c & 1) appends c's low bit below acc
+def U.push(+acc: U32, +c: U32, +h: {Nat.is_lt(U32.to_nat(acc), Arr.AR.H(32n)) == True{} : Bool}) -> {U32.to_nat(U32.or(U32.shln(acc, 1n), U32.and(c, 1))) == bup(odd(U32.to_nat(c)), U32.to_nat(acc)) : Nat}:
+  match acc c:
+    case U32{WCon{+a0, +ar}} U32{WCon{False{}, +cr}}:
+      +X = Word.shl.put(31n, a0, ar)
+      +ex = Arr.AR.dbl.inj(Word.to_nat(31n, X), U32.to_nat(U32{WCon{a0, ar}}), Arr.AR.u32.shl(U32{WCon{a0, ar}}, h))
+      %Equal.sym(Word(31n), Word.and(31n, cr, Word.zero(31n)), Word.zero(31n), Bits.and_zero(31n, cr)) : {Word.to_nat(32n, Word.or(32n, WCon{False{}, X}, WCon{False{}, _})) == bup(odd(Nat.double(Word.to_nat(31n, cr))), U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      %Equal.sym(Word(31n), Word.or(31n, X, Word.zero(31n)), X, Bits.or_zero(31n, X)) : {Nat.double(Word.to_nat(31n, _)) == bup(odd(Nat.double(Word.to_nat(31n, cr))), U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      %Equal.sym(Bool, odd(Nat.double(Word.to_nat(31n, cr))), False{}, odd.dbl(Word.to_nat(31n, cr))) : {Nat.double(Word.to_nat(31n, X)) == bup(_, U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.double(z), Word.to_nat(31n, X), U32.to_nat(U32{WCon{a0, ar}}), ex)
+    case U32{WCon{+a0, +ar}} U32{WCon{True{}, +cr}}:
+      +X = Word.shl.put(31n, a0, ar)
+      +ex = Arr.AR.dbl.inj(Word.to_nat(31n, X), U32.to_nat(U32{WCon{a0, ar}}), Arr.AR.u32.shl(U32{WCon{a0, ar}}, h))
+      %Equal.sym(Word(31n), Word.and(31n, cr, Word.zero(31n)), Word.zero(31n), Bits.and_zero(31n, cr)) : {Word.to_nat(32n, Word.or(32n, WCon{False{}, X}, WCon{True{}, _})) == bup(odd(1n+Nat.double(Word.to_nat(31n, cr))), U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      %Equal.sym(Word(31n), Word.or(31n, X, Word.zero(31n)), X, Bits.or_zero(31n, X)) : {1n+Nat.double(Word.to_nat(31n, _)) == bup(odd(1n+Nat.double(Word.to_nat(31n, cr))), U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      %Equal.sym(Bool, odd(1n+Nat.double(Word.to_nat(31n, cr))), True{}, odd.dbl1(Word.to_nat(31n, cr))) : {1n+Nat.double(Word.to_nat(31n, X)) == bup(_, U32.to_nat(U32{WCon{a0, ar}})) : Nat}
+      Equal.cong(Nat, Nat, z => 1n+Nat.double(z), Word.to_nat(31n, X), U32.to_nat(U32{WCon{a0, ar}}), ex)
+
+def dbl1.lt(+a: Nat, +P: Nat, +h: {Nat.is_lt(a, P) == True{} : Bool}) -> {Nat.is_lt(1n+Nat.double(a), Nat.double(P)) == True{} : Bool}:
+  match a P:
+    case a 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+Nat.double(a), 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a, 0n), False{}, Arr.V.Lt.no0(a)), h))
+    case 0n 1n+(+Q):
+      {==}
+    case 1n+(+b) 1n+(+Q):
+      dbl1.lt(b, Q, h)
+
+def bup.lt(+b: Bool, +a: Nat, +P: Nat, +h: {Nat.is_lt(a, P) == True{} : Bool}) -> {Nat.is_lt(bup(b, a), Nat.double(P)) == True{} : Bool}:
+  match b:
+    case False{}:
+      Equal.trans(Bool, Nat.is_lt(Nat.double(a), Nat.double(P)), Nat.is_lt(a, P), True{}, Arr.BP.dbl.lt(a, P), h)
+    case True{}:
+      dbl1.lt(a, P, h)
+
+def lt.add.r(+p: Nat, +j: Nat, +K: Nat, +h: {Nat.is_lt(Nat.add(p, j), K) == True{} : Bool}) -> {Nat.is_lt(j, K) == True{} : Bool}:
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(j, p), K), Nat.is_lt(Nat.add(p, j), K), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), Nat.add(j, p), Nat.add(p, j), Arr.C4.Nat.add_comm(j, p)), h)
+  Arr.V.Lt.mono(j, p, K, h2)
+
+# rev_bits on U32s is rvn
+def rev.ok(+r: Nat, +j: Nat, +c: U32, +acc: U32, +ha: {Nat.is_lt(U32.to_nat(acc), S.p2(j)) == True{} : Bool}, +hrj: {Nat.is_lt(Nat.add(r, j), 32n) == True{} : Bool}) -> {U32.to_nat(D.rev_bits(r, c, acc)) == rvn(r, U32.to_nat(c), U32.to_nat(acc)) : Nat}:
+  match r:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +c2 = U32.shrn(c, 1n)
+      +a2 = U32.or(U32.shln(acc, 1n), U32.and(c, 1))
+      +hj = lt.add.r(p, j, 31n, hrj)
+      +ep = U.push(acc, c, toH(U32.to_nat(acc), j, ha, hj))
+      +ha2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(a2), S.p2(1n+j)), Nat.is_lt(bup(odd(U32.to_nat(c)), U32.to_nat(acc)), S.p2(1n+j)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, S.p2(1n+j)), U32.to_nat(a2), bup(odd(U32.to_nat(c)), U32.to_nat(acc)), ep), bup.lt(odd(U32.to_nat(c)), U32.to_nat(acc), S.p2(j), ha))
+      +hrj2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+j), 32n), Nat.is_lt(1n+Nat.add(p, j), 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(p, 1n+j), 1n+Nat.add(p, j), Arr.C4.Nat.add_succ(p, j)), hrj)
+      +ih = rev.ok(p, 1n+j, c2, a2, ha2, hrj2)
+      +e1 = Equal.cong(Nat, Nat, z => rvn(p, z, U32.to_nat(a2)), U32.to_nat(c2), half(U32.to_nat(c)), U.half(c))
+      +e2 = Equal.cong(Nat, Nat, z => rvn(p, half(U32.to_nat(c)), z), U32.to_nat(a2), bup(odd(U32.to_nat(c)), U32.to_nat(acc)), ep)
+      Equal.trans(Nat, U32.to_nat(D.rev_bits(p, c2, a2)), rvn(p, U32.to_nat(c2), U32.to_nat(a2)), rvn(1n+p, U32.to_nat(c), U32.to_nat(acc)), ih,
+        Equal.trans(Nat, rvn(p, U32.to_nat(c2), U32.to_nat(a2)), rvn(p, half(U32.to_nat(c)), U32.to_nat(a2)), rvn(1n+p, U32.to_nat(c), U32.to_nat(acc)), e1, e2))
+
+# the code a table stores, read LSB first by the writer, is the code MSB first
+def rev.bits(+L: Nat, +c: U32, +hc: {Nat.is_lt(U32.to_nat(c), S.p2(L)) == True{} : Bool}, +hL: {Nat.is_lt(L, 32n) == True{} : Bool}) -> {S.bitsn(L, D.rev_bits(L, c, 0)) == S.msb(L, U32.to_nat(c)) : List<&2, Bool>}:
+  +hrj = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 0n), 32n), Nat.is_lt(L, 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L)), hL)
+  +r = rev.ok(L, 0n, c, 0, {==}, hrj)
+  Equal.trans(List<&2, Bool>, S.bitsn(L, D.rev_bits(L, c, 0)), lsb(L, U32.to_nat(D.rev_bits(L, c, 0))), S.msb(L, U32.to_nat(c)), bitsn.lsb(L, D.rev_bits(L, c, 0)),
+    Equal.trans(List<&2, Bool>, lsb(L, U32.to_nat(D.rev_bits(L, c, 0))), lsb(L, rvn(L, U32.to_nat(c), 0n)), S.msb(L, U32.to_nat(c)), Equal.cong(Nat, List<&2, Bool>, z => lsb(L, z), U32.to_nat(D.rev_bits(L, c, 0)), rvn(L, U32.to_nat(c), 0n), r), rvn.msb(L, U32.to_nat(c), hc)))
