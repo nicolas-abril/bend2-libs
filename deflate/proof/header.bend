@@ -201,3 +201,120 @@ def ZL(n: Nat, +toks: List<&2, D.Tok>, -fc: Array<U32>, +r: U32, b11: Bool, b3: 
       ZL(p, Con{D.Tok{0, 0, 0, 0, 0, 0}, toks}, D.bump(fc, 0), r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y)
     case 1n+p, False{}, False{}, False{}:
       {==}
+
+# the previous length after a run of R zeros (p when there were none)
+def zp(+R: Nat, +p: U32) -> U32:
+  match R:
+    case 0n:
+      p
+    case 1n+(+x):
+      0
+
+def zp0(+R: Nat) -> {zp(R, 0) == 0 : U32}:
+  match R:
+    case 0n:
+      {==}
+    case 1n+(+x):
+      {==}
+
+def zpos(+R: Nat, +p: U32, h: {Nat.is_lt(0n, R) == True{} : Bool}) -> {zp(R, p) == 0 : U32}:
+  match R:
+    case 0n:
+      Arr.C1.Bool.clash.ft({zp(0n, p) == 0 : U32}, h)
+    case 1n+(+x):
+      {==}
+
+def ge.pos(+R: Nat, +k: Nat, h: {Cmp.is_ge(Nat.cmp(R, 1n+k)) == True{} : Bool}) -> {Nat.is_lt(0n, R) == True{} : Bool}:
+  match R:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 1n+(+x):
+      {==}
+
+def ge1.zero(+R: Nat, h: {Cmp.is_ge(Nat.cmp(R, 1n)) == False{} : Bool}) -> {R == 0n : Nat}:
+  match R:
+    case 0n:
+      {==}
+    case 1n+(+x):
+      match x:
+        case 0n:
+          Arr.C1.Bool.clash.tf({1n == 0n : Nat}, h)
+        case 1n+(+y):
+          Arr.C1.Bool.clash.tf({2n+y == 0n : Nat}, h)
+
+def zf0(+q: Nat, +Y: List<&2, D.Tok>) -> {zf(q, 0, False{}, False{}, False{}, Y) == Y : List<&2, D.Tok>}:
+  match q:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      {==}
+
+# the 18's length: at most r, at least 11
+def m.le(+r: U32, +c: Bool, +hc: {U32.is_gt(r, 138) == c : Bool}) -> {Cmp.is_ge(Nat.cmp(U32.to_nat(r), U32.to_nat(D.pick(c, 138, r)))) == True{} : Bool}:
+  match c:
+    case True{}:
+      gt.ge(Nat.cmp(U32.to_nat(r), U32.to_nat(138)), Equal.trans(Bool, Cmp.is_gt(Nat.cmp(U32.to_nat(r), U32.to_nat(138))), U32.is_gt(r, 138), True{}, Equal.sym(Bool, U32.is_gt(r, 138), Cmp.is_gt(Nat.cmp(U32.to_nat(r), U32.to_nat(138))), gt.n(r, 138)), hc))
+    case False{}:
+      ge.refl(U32.to_nat(r))
+
+def m.ge11(+r: U32, +c: Bool, +h11: {Cmp.is_ge(Nat.cmp(U32.to_nat(r), U32.to_nat(11))) == True{} : Bool}) -> {Cmp.is_ge(Nat.cmp(U32.to_nat(D.pick(c, 138, r)), U32.to_nat(11))) == True{} : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      h11
+
+# Decoding zf's tokens gives R zeros, then Y with 0 as the previous length
+# (p when R is 0)
+def ZC(n: Nat, +r: U32, b11: Bool, b3: Bool, b1: Bool, +Y: List<&2, D.Tok>, +p: U32, +h11: {U32.is_ge(r, 11) == b11 : Bool}, +h3: {U32.is_ge(r, 3) == b3 : Bool}, +h1: {U32.is_ge(r, 1) == b1 : Bool}, +hf: {Nat.is_lt(U32.to_nat(r), n) == True{} : Bool}) -> {rld(zf(n, r, b11, b3, b1, Y), p) == napp(rep(U32.to_nat(r), 0), rld(Y, zp(U32.to_nat(r), p))) : List<&2, U32>}:
+  match n, b11, b3, b1:
+    case 0n, k1, k2, k3:
+      Arr.C1.Bool.clash.ft({rld(zf(0n, r, k1, k2, k3, Y), p) == napp(rep(U32.to_nat(r), 0), rld(Y, zp(U32.to_nat(r), p))) : List<&2, U32>}, Equal.trans(Bool, False{}, Nat.is_lt(U32.to_nat(r), 0n), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(r), 0n), False{}, lt0(U32.to_nat(r))), hf))
+    case 1n+(+q), True{}, k2, k3:
+      +R = U32.to_nat(r)
+      +m = D.pick(U32.is_gt(r, 138), 138, r)
+      +M = U32.to_nat(m)
+      +r2 = (r - m : U32)
+      +R2 = U32.to_nat(r2)
+      +mle = m.le(r, U32.is_gt(r, 138), {==})
+      +m11 = m.ge11(r, U32.is_gt(r, 138), ge.t(r, 11, h11))
+      +e2 = tn.sub(r, m, mle)
+      +lt2 = Equal.trans(Bool, Nat.is_lt(R2, R), Nat.is_lt(Nat.sub(R, M), R), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, R), R2, Nat.sub(R, M), e2), sub_lt(R, M, mle, ge.pos(M, 10n, m11)))
+      +ih = ZC(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y, 0, {==}, {==}, {==}, lt.lt1(R2, R, q, lt2, hf))
+      +eR = Equal.trans(Nat, Nat.add(M, R2), Nat.add(M, Nat.sub(R, M)), R, Equal.cong(Nat, Nat, z => Nat.add(M, z), R2, Nat.sub(R, M), e2), add_sub(R, M, mle))
+      +s1 = Equal.cong(U32, List<&2, U32>, v => napp(rep(U32.to_nat(v), 0), rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0)), (11 + (m - 11 : U32) : U32), m, add.sub(11, m))
+      +s2 = Equal.cong(List<&2, U32>, List<&2, U32>, l => napp(rep(M, 0), l), rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0), napp(rep(R2, 0), rld(Y, zp(R2, 0))), ih)
+      +s3 = Equal.cong(U32, List<&2, U32>, v => napp(rep(M, 0), napp(rep(R2, 0), rld(Y, v))), zp(R2, 0), 0, zp0(R2))
+      +s4 = rep_add(M, R2, 0, rld(Y, 0))
+      +s5 = Equal.cong(Nat, List<&2, U32>, z => napp(rep(z, 0), rld(Y, 0)), Nat.add(M, R2), R, eR)
+      +s6 = Equal.cong(U32, List<&2, U32>, v => napp(rep(R, 0), rld(Y, v)), 0, zp(R, p), Equal.sym(U32, zp(R, p), 0, zpos(R, p, ge.pos(R, 10n, ge.t(r, 11, h11)))))
+      Equal.trans(List<&2, U32>, napp(rep(U32.to_nat((11 + (m - 11 : U32) : U32)), 0), rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0)), napp(rep(M, 0), rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0)), napp(rep(R, 0), rld(Y, zp(R, p))), s1,
+        Equal.trans(List<&2, U32>, napp(rep(M, 0), rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0)), napp(rep(M, 0), napp(rep(R2, 0), rld(Y, zp(R2, 0)))), napp(rep(R, 0), rld(Y, zp(R, p))), s2,
+          Equal.trans(List<&2, U32>, napp(rep(M, 0), napp(rep(R2, 0), rld(Y, zp(R2, 0)))), napp(rep(M, 0), napp(rep(R2, 0), rld(Y, 0))), napp(rep(R, 0), rld(Y, zp(R, p))), s3,
+            Equal.trans(List<&2, U32>, napp(rep(M, 0), napp(rep(R2, 0), rld(Y, 0))), napp(rep(Nat.add(M, R2), 0), rld(Y, 0)), napp(rep(R, 0), rld(Y, zp(R, p))), s4,
+              Equal.trans(List<&2, U32>, napp(rep(Nat.add(M, R2), 0), rld(Y, 0)), napp(rep(R, 0), rld(Y, 0)), napp(rep(R, 0), rld(Y, zp(R, p))), s5, s6)))))
+    case 1n+(+q), False{}, True{}, k3:
+      +R = U32.to_nat(r)
+      +s1 = Equal.cong(U32, List<&2, U32>, v => napp(rep(U32.to_nat(v), 0), rld(zf(q, 0, False{}, False{}, False{}, Y), 0)), (3 + (r - 3 : U32) : U32), r, add.sub(3, r))
+      +s2 = Equal.cong(List<&2, D.Tok>, List<&2, U32>, l => napp(rep(R, 0), rld(l, 0)), zf(q, 0, False{}, False{}, False{}, Y), Y, zf0(q, Y))
+      +s3 = Equal.cong(U32, List<&2, U32>, v => napp(rep(R, 0), rld(Y, v)), 0, zp(R, p), Equal.sym(U32, zp(R, p), 0, zpos(R, p, ge.pos(R, 2n, ge.t(r, 3, h3)))))
+      Equal.trans(List<&2, U32>, napp(rep(U32.to_nat((3 + (r - 3 : U32) : U32)), 0), rld(zf(q, 0, False{}, False{}, False{}, Y), 0)), napp(rep(R, 0), rld(zf(q, 0, False{}, False{}, False{}, Y), 0)), napp(rep(R, 0), rld(Y, zp(R, p))), s1,
+        Equal.trans(List<&2, U32>, napp(rep(R, 0), rld(zf(q, 0, False{}, False{}, False{}, Y), 0)), napp(rep(R, 0), rld(Y, 0)), napp(rep(R, 0), rld(Y, zp(R, p))), s2, s3))
+    case 1n+(+q), False{}, False{}, True{}:
+      +R = U32.to_nat(r)
+      +r2 = (r - 1 : U32)
+      +R2 = U32.to_nat(r2)
+      +h1n = ge.t(r, 1, h1)
+      +e2 = tn.sub(r, 1, h1n)
+      +lt2 = Equal.trans(Bool, Nat.is_lt(R2, R), Nat.is_lt(Nat.sub(R, 1n), R), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, R), R2, Nat.sub(R, 1n), e2), sub_lt(R, 1n, h1n, {==}))
+      +ih = ZC(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y, 0, {==}, {==}, {==}, lt.lt1(R2, R, q, lt2, hf))
+      +eR = Equal.trans(Nat, 1n+R2, 1n+Nat.sub(R, 1n), R, Equal.cong(Nat, Nat, z => 1n+z, R2, Nat.sub(R, 1n), e2), add_sub(R, 1n, h1n))
+      +s1 = Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{0, l}, rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0), napp(rep(R2, 0), rld(Y, zp(R2, 0))), ih)
+      +s2 = Equal.cong(U32, List<&2, U32>, v => Con{0, napp(rep(R2, 0), rld(Y, v))}, zp(R2, 0), 0, zp0(R2))
+      +s3 = Equal.cong(Nat, List<&2, U32>, z => napp(rep(z, 0), rld(Y, zp(z, p))), 1n+R2, R, eR)
+      Equal.trans(List<&2, U32>, Con{0, rld(zf(q, r2, U32.is_ge(r2, 11), U32.is_ge(r2, 3), U32.is_ge(r2, 1), Y), 0)}, Con{0, napp(rep(R2, 0), rld(Y, zp(R2, 0)))}, napp(rep(R, 0), rld(Y, zp(R, p))), s1,
+        Equal.trans(List<&2, U32>, Con{0, napp(rep(R2, 0), rld(Y, zp(R2, 0)))}, Con{0, napp(rep(R2, 0), rld(Y, 0))}, napp(rep(R, 0), rld(Y, zp(R, p))), s2, s3))
+    case 1n+(+q), False{}, False{}, False{}:
+      +e0 = ge1.zero(U32.to_nat(r), ge.f(r, 1, h1))
+      %Equal.sym(Nat, U32.to_nat(r), 0n, e0) : {rld(Y, p) == napp(rep(_, 0), rld(Y, zp(_, p))) : List<&2, U32>}
+      {==}
