@@ -492,14 +492,45 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   - `TSEM(ks, d, t, B, hD, kv(d, t, B, ks) == True) : St.tsem(tsl(ks, []),
     P.pre(d, t, B)) == P.pre(d, t, kend(B, ks))` -- the lzsem statement for
     one token list; what remains is that the code's lists satisfy kv.
-  Remaining: the lazy step's validity (bld == True and the tokens valid, from
-  the invariant: tle(I) tables, kv/kend of the block's tokens, mnt < 32760,
-  ml = 0 or rg(ml), perf(4, ob); per lc step: the kept match (bl, bd) at P =
-  i - 1 valid with P + bl <= N, left in 1..fuel-1; ENT.inv with b0 = bl - 1
-  (hb0 from bl - 1 <= mml(i, n): needs `X <= 258, I + X <= N -> X <= mml`),
-  better => nl >= bl > b0 => valid; ok False => better False (Bool.and(.., False)
-  needs a case lemma)); the greedy step lifted to MZ (lz_lit/lz_match/lz_of
-  through LIT/LEN); lz_loop; bk_loop; the theorem.
+  lzv.bend (the lookahead chain's validity; generated: hand-written head +
+  `python3 proof/gen_lzv.py` writes /tmp/gen/part{1,2,3}.bend, appended):
+  - Context of every lemma (CTX): d, E (token words at depth Dk = 1n+E), t, n,
+    ch, nice, B (block start), N, K, Db, h: perf(d, t), hd: d < 32, h2: 2+d <
+    32, hE: E < 31, hN: to_nat n == N, hDb: Db < 32, hNb: N + 3 < P2 Db, hZ: 1 +
+    q4(4 + N) < P2 d, heK: to_nat(32760) == K, hKD: 1 + 2K < P2(1n+E).
+  - `linv(d, t, B, N, K, fuel, r: Z.MC)`: with X = S.kend(B, ks): i == 1 + X,
+    S.kv(d, t, B, ks), 2 < bl, C.valid(d, t, X, 258n, bl, bd), X + bl <= N,
+    tle(1 + X) of both tables, both perfect, perf(4, ob), mnt(ks) <= K, 0 < left
+    < fuel, not fin. `lcg(d, t, B, N, K, r)`: fin, kv of Con{TMC{bl, bd}, ks},
+    kend of it == to_nat i, tle2(to_nat i, tb), mnt(ks) <= K, perf(4, ob),
+    to_nat i <= N, mperf(tb).
+  - `LCV(fuel, CTX, r, linv(.., fuel, r) == True) : Bool.and(Z.blc(fuel, d,
+    1n+E, t, n, ch, nice, r), lcg(d, t, B, N, K, Z.mlc(fuel, d, t, n, ch,
+    nice, r))) == True` (with RLC: lc_loop's reads are in bounds and it ends,
+    within its 1025 fuel since left < fuel, with the chain's match appended
+    valid). Steps: LNI (nice), LNX (search at i; ENT.inv with b0 = bl - 1, hb0
+    by `MLGE`), LCM, LBT (better: literal at i - 2 then the invariant at i + 1
+    via the IH passed as a function `ih: @r2:Z.MC -> {linv(.., p, r2) == True}
+    -> {goal(p, r2) == True}`; not better: ins_loop and LGF); FT (a finished
+    state stays). Arithmetic: TKB/TKK (tkb from nt <= K), SUB1/SUB2, AS1/AS2,
+    I1/IM2, MLGE, KV (keep with nl > b0 is valid), V258, ej2, xb, lt.le.
+  Remaining for the lazy step (next): the step-level validity of Z.lzst/
+  Z.bld (from the step invariant: tle(I) tables, kv/kend(B, ks) == I, mnt(ks) <
+  K, ml == 0 or S.rg(ml), perf(4, ob)): ld_search's chain with b0 = ml - 1
+  (ENT.inv; hb0 from ml <= 9), lit/emit (bpick: LIT/LEN bounds via TKK, LSYM,
+  LDC; the emitted match from lcg of LCV with linv built from keep and l >= ml >
+  ml - 1), sml/mscan values via S.MLR, bscan via S.UB. Then: the greedy step
+  lifted to Z.MZ (lz_lit/lz_match/lz_of through LIT/LEN; FV gives kok ->
+  S.kt with ML <= 258 by V258); lz_loop for a symbolic fuel at least the
+  remaining bytes (main now passes `lf`); bk_loop's per-block lists (ts_split's
+  bq_due still needs a refinement: kc_loop/sx_loop over fl and ob); the chunk
+  theorem from S.TSEM per block.
+  Hazards (new): a JS stack overflow in term_higher is often an ordinary type
+  error whose report is too big to print: bisect by moving lets into small
+  test lemmas; a `+I = 1n+X` let (successor of a let) crashes the same way:
+  inline `(1n+X)`; a lambda's binder named like a lemma parameter (h2) shadows
+  it silently; `{==}` between closed 2^31-sized Nats (H(32n) vs up(31n, 1n))
+  overflows: prove `P2(p) == up(p, 1n)` for symbolic p and instantiate.
   Hazards (new): a `+x = Ctor{..}` let (MC{..}, C.ChR{..}, S.TS{..}) fails
   without a message, even annotated: inline constructor terms; a def name
   like `b8.9` does not parse; a nested match on fields must follow field
