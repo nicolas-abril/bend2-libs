@@ -291,3 +291,86 @@ def RTS(+G: Arr.D.BT, +hG: {Arr.AR.perf(5n, G) == True{} : Bool}, +x: List<&2, D
 def RT.ok(+T: List<&2, D.Tok>, +hw: {H.allwf(D.trev(T, [])) == True{} : Bool}, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hb: {Nat.is_lt(FC.lent(T), P) == True{} : Bool}, +few: Bool) -> {E.rtoks(HF.mt(HF.VALS(FC.TLT(FC.FT(T), few), 19, 7)), D.trev(T, [])) == True{} : Bool}:
   +hT = Arr.BP.and.l(H.allwf(T), H.allwf([]), FC.allwf.trev(T, [], hw))
   RTS(FC.TLT(FC.FT(T), few), tlt.perf(FC.FT(T), FC.FT.perf(T), few), T, [], hw, FC.TLPOS(T, hT, P, hP, hb, few), {==})
+
+# The code's passes over the token array (cost) keep the arrays
+# -------------------------------------------------------------
+
+def ctlen(+Dd: Arr.D.BT, +bits: U32, +ds: U32, +db: U32, islen: Bool) -> U32:
+  match islen:
+    case False{}:
+      bits
+    case True{}:
+      (bits + HF.gT(Dd, ds) + db : U32)
+
+def CTLEN(+T: Arr.D.BT, +L: Arr.D.BT, +Dd: Arr.D.BT, +bits: U32, +ds: U32, +db: U32, islen: Bool) -> {D.ct_len(Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), bits, ds, db, islen) == D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ctlen(Dd, bits, ds, db, islen)} : D.Ct}:
+  match islen:
+    case False{}:
+      {==}
+    case True{}:
+      Equal.cong(Array<U32> & U32, D.Ct, r => D.ct_dl(r, Arr.AR.toArr(T), Arr.AR.toArr(L), bits, db), Array.get(U32, Arr.AR.toArr(Dd), ds), (Arr.AR.toArr(Dd), HF.gT(Dd, ds)), HF.GT(Dd, ds))
+
+# the bits after one token, word w0
+def ct1(+L: Arr.D.BT, +Dd: Arr.D.BT, +bits: U32, +w0: U32) -> U32:
+  ctlen(Dd, (bits + HF.gT(L, (w0 .&. 511 : U32)) + ((w0 >> 14n) .&. 7) : U32), ((w0 >> 17n) .&. 31 : U32), ((w0 >> 22n) .&. 15 : U32), U32.is_ge((w0 .&. 511 : U32), 257))
+
+def ctm(k: Nat, +T: Arr.D.BT, +L: Arr.D.BT, +Dd: Arr.D.BT, +bits: U32, +j: U32) -> U32:
+  match k:
+    case 0n:
+      bits
+    case 1n+(+p):
+      ctm(p, T, L, Dd, ct1(L, Dd, bits, HF.gT(T, (j << 1n : U32))), (j + 1 : U32))
+
+def CTL(k: Nat, +T: Arr.D.BT, +L: Arr.D.BT, +Dd: Arr.D.BT, +bits: U32, +j: U32) -> {D.ct_loop(k, D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), bits}, j) == D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ctm(k, T, L, Dd, bits, j)} : D.Ct}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +j1 = (j + 1 : U32)
+      +w0 = HF.gT(T, (j << 1n : U32))
+      +b1 = (bits + HF.gT(L, (w0 .&. 511 : U32)) + ((w0 >> 14n) .&. 7) : U32)
+      +ds = ((w0 >> 17n) .&. 31 : U32)
+      +db = ((w0 >> 22n) .&. 15 : U32)
+      +isl = U32.is_ge((w0 .&. 511 : U32), 257)
+      Equal.trans(D.Ct, D.ct_loop(p, D.ct_w0(Array.get(U32, Arr.AR.toArr(T), (j << 1n : U32)), Arr.AR.toArr(L), Arr.AR.toArr(Dd), bits), j1), D.ct_loop(p, D.ct_ll(Array.get(U32, Arr.AR.toArr(L), (w0 .&. 511 : U32)), Arr.AR.toArr(T), Arr.AR.toArr(Dd), bits, w0), j1), D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ctm(p, T, L, Dd, ct1(L, Dd, bits, w0), j1)},
+        Equal.cong(Array<U32> & U32, D.Ct, r => D.ct_loop(p, D.ct_w0(r, Arr.AR.toArr(L), Arr.AR.toArr(Dd), bits), j1), Array.get(U32, Arr.AR.toArr(T), (j << 1n : U32)), (Arr.AR.toArr(T), w0), HF.GT(T, (j << 1n : U32))),
+        Equal.trans(D.Ct, D.ct_loop(p, D.ct_ll(Array.get(U32, Arr.AR.toArr(L), (w0 .&. 511 : U32)), Arr.AR.toArr(T), Arr.AR.toArr(Dd), bits, w0), j1), D.ct_loop(p, D.ct_len(Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), b1, ds, db, isl), j1), D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ctm(p, T, L, Dd, ct1(L, Dd, bits, w0), j1)},
+          Equal.cong(Array<U32> & U32, D.Ct, r => D.ct_loop(p, D.ct_ll(r, Arr.AR.toArr(T), Arr.AR.toArr(Dd), bits, w0), j1), Array.get(U32, Arr.AR.toArr(L), (w0 .&. 511 : U32)), (Arr.AR.toArr(L), HF.gT(L, (w0 .&. 511 : U32))), HF.GT(L, (w0 .&. 511 : U32))),
+          Equal.trans(D.Ct, D.ct_loop(p, D.ct_len(Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), b1, ds, db, isl), j1), D.ct_loop(p, D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ct1(L, Dd, bits, w0)}, j1), D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ctm(p, T, L, Dd, ct1(L, Dd, bits, w0), j1)},
+            Equal.cong(D.Ct, D.Ct, c => D.ct_loop(p, c, j1), D.ct_len(Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), b1, ds, db, isl), D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), ct1(L, Dd, bits, w0)}, CTLEN(T, L, Dd, b1, ds, db, isl)),
+            CTL(p, T, L, Dd, ct1(L, Dd, bits, w0), j1))))
+
+def CTE(+T: Arr.D.BT, +L: Arr.D.BT, +Dd: Arr.D.BT, +bits: U32) -> {D.ct_eob(D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), bits}) == D.Ct{Arr.AR.toArr(T), Arr.AR.toArr(L), Arr.AR.toArr(Dd), (bits + HF.gT(L, 256) + 0 : U32)} : D.Ct}:
+  Equal.cong(Array<U32> & U32, D.Ct, r => D.ct_swap(r, Arr.AR.toArr(T), Arr.AR.toArr(Dd), bits, 0), Array.get(U32, Arr.AR.toArr(L), 256), (Arr.AR.toArr(L), HF.gT(L, 256)), HF.GT(L, 256))
+
+def crm(+ts: List<&2, D.Tok>, +C: Arr.D.BT, +bits: U32) -> U32:
+  match ts:
+    case Nil{}:
+      bits
+    case Con{+t, +r}:
+      match t:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          crm(r, C, (bits + HF.gT(C, s) + eb : U32))
+
+def CRL(+ts: List<&2, D.Tok>, +C: Arr.D.BT, +bits: U32) -> {D.cr_loop(ts, D.Cr{Arr.AR.toArr(C), bits}) == D.Cr{Arr.AR.toArr(C), crm(ts, C, bits)} : D.Cr}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      match t:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          Equal.trans(D.Cr, D.cr_loop(r, D.cr_at(Array.get(U32, Arr.AR.toArr(C), s), bits, eb)), D.cr_loop(r, D.Cr{Arr.AR.toArr(C), (bits + HF.gT(C, s) + eb : U32)}), D.Cr{Arr.AR.toArr(C), crm(r, C, (bits + HF.gT(C, s) + eb : U32))},
+            Equal.cong(Array<U32> & U32, D.Cr, q => D.cr_loop(r, D.cr_at(q, bits, eb)), Array.get(U32, Arr.AR.toArr(C), s), (Arr.AR.toArr(C), HF.gT(C, s)), HF.GT(C, s)),
+            CRL(r, C, (bits + HF.gT(C, s) + eb : U32)))
+
+# df_6 with the code-length table chosen: the cost decides between the
+# stored and the dynamic block
+def stc(+Tt: Arr.D.BT, +nt: U32, +Ll: Arr.D.BT, +Dl: Arr.D.BT, +ctoks: List<&2, D.Tok>, +Lc: Arr.D.BT, +hc: U32, +cov: U32) -> Bool:
+  U32.is_lt((8 * cov + 40 * (cov / 65535 + 1) + 8 : U32), (17 + 3 * hc + crm(ctoks, Lc, 0) + (ctm(U32.to_nat(nt), Tt, Ll, Dl, 0, 0) + HF.gT(Ll, 256) + 0 : U32) : U32))
+
+def DF6(+Tt: Arr.D.BT, +nt: U32, +Ll: Arr.D.BT, +Dl: Arr.D.BT, +ctoks: List<&2, D.Tok>, +Lc: Arr.D.BT, +hl: U32, +hd: U32, +hc: U32, -bw: D.Bw, -w: Array<U32>, +start: U32, +cov: U32, +final: Bool) -> {D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), ctoks, (Arr.AR.toArr(Lc), hc), hl, hd, bw, w, start, cov, final) == D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), ctoks, Arr.AR.toArr(Lc), hl, hd, hc, bw, w, start, cov, final, stc(Tt, nt, Ll, Dl, ctoks, Lc, hc, cov)) : Array<U32> & D.Bw}:
+  +B = ctm(U32.to_nat(nt), Tt, Ll, Dl, 0, 0)
+  Equal.trans(Array<U32> & D.Bw, D.df_cost(D.ct_eob(D.ct_loop(U32.to_nat(nt), D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), 0}, 0)), D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.df_cost(D.ct_eob(D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), B}), D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), ctoks, Arr.AR.toArr(Lc), hl, hd, hc, bw, w, start, cov, final, stc(Tt, nt, Ll, Dl, ctoks, Lc, hc, cov)),
+    Equal.cong(D.Ct, Array<U32> & D.Bw, c => D.df_cost(D.ct_eob(c), D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.ct_loop(U32.to_nat(nt), D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), 0}, 0), D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), B}, CTL(U32.to_nat(nt), Tt, Ll, Dl, 0, 0)),
+    Equal.trans(Array<U32> & D.Bw, D.df_cost(D.ct_eob(D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), B}), D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.df_cost(D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), (B + HF.gT(Ll, 256) + 0 : U32)}, D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), ctoks, Arr.AR.toArr(Lc), hl, hd, hc, bw, w, start, cov, final, stc(Tt, nt, Ll, Dl, ctoks, Lc, hc, cov)),
+      Equal.cong(D.Ct, Array<U32> & D.Bw, c => D.df_cost(c, D.cr_of(D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0})), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.ct_eob(D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), B}), D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), (B + HF.gT(Ll, 256) + 0 : U32)}, CTE(Tt, Ll, Dl, B)),
+      Equal.cong(D.Cr, Array<U32> & D.Bw, c => D.df_cost(D.Ct{Arr.AR.toArr(Tt), Arr.AR.toArr(Ll), Arr.AR.toArr(Dl), (B + HF.gT(Ll, 256) + 0 : U32)}, D.cr_of(c), ctoks, nt, hl, hd, hc, bw, w, start, cov, final), D.cr_loop(ctoks, D.Cr{Arr.AR.toArr(Lc), 0}), D.Cr{Arr.AR.toArr(Lc), crm(ctoks, Lc, 0)}, CRL(ctoks, Lc, 0))))
