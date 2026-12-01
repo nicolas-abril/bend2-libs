@@ -114,6 +114,37 @@ into a pure file (what the codec and the proofs import) and an IO file
 reports only "defs rely on foreign code ... no law or proof uses these defs",
 which means every proof in it checks.
 
+## Interfaces (how the layers compose)
+
+The top proof splits at an abstract DEFLATE stream (proof/spec.bend):
+
+- D (decoder): for a well-formed stream, `inflate` of the bytes holding its
+  bits yields its bytes.
+- C (encoder): `compress` writes the bytes holding `enc(B)` for a block list
+  B with `sem(B) == input` and `wf(B)`.
+
+Every stateful layer is a refinement: a Data record of the abstract state
+(lists, Nats, small U32s), a `real` function building the code's state from
+it, a bit or byte view of it, and an invariant. Each code operation then
+gets one lemma, in three parts (or three lemmas):
+
+    op(real(s), args) == real(aop(s, args))           -- the code follows the model
+    view(aop(s, args)) == view(s) ++ what op appends  -- (or consumes) in spec terms
+    inv(s) implies inv(aop(s, args))                  -- hypotheses as `+h: {... == True{} : Bool}`
+
+State lemmas generically in sizes (depth `d`, bounds) and instantiate last:
+a closed big constant in a type exhausts the checker (Checker hazards).
+
+Shared definitions live in proof/spec.bend (bit lists `app`, `bitsn`,
+`bbits`, `val`, `zeros`, canonical codes `hbits`, `hvalid`); a layer adds
+its own model file `proof/<layer>.bend`. proof/array.bend is generated: to
+add roots, append them to proof/shake.roots and rerun shake.py (merges of
+two branches rerun it on the union of the roots).
+
+Checking: `bun proof/tools/rchk.ts FILE...` checks on the cluster minis,
+one file a node, in seconds (DEFL=<deflate dir> for a worktree). Local
+checks only through heavy.sh, as a fallback.
+
 ## Order
 
 1. L0 bit lemmas, as needed by L2 (byte isolation, shifts by 8k).
