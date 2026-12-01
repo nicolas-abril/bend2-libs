@@ -758,6 +758,65 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   DIS). huf_decode then splits on the entry: nonzero -> hd_fast consumes
   v >> 16 = L_s bits; zero -> HW.
 
+- 2026-12-01 (Huffman layer, fast table and huf_decode, branch proof/huffman):
+  proof/hft.bend and proof/hdcd.bend, both "OK modulo unused foreign
+  effects". The decoder's tables and decode step are done: huf_decode on a
+  reader whose view starts with a live symbol's code returns that symbol,
+  consumes exactly its nth(l, s) bits and hands the same Huf back.
+  Models (hft.bend): `ffill(k, F, r, L, j, v)` (hfast_fill: k puts of v at
+  2^L j + r, 2^L (j+1) + r, ..; `W.U(L, j)` = up(L, j)), `hitf(k, r, L, j,
+  idx)` (Bool: one of them lands on idx), `lv9(h)` (hf_at's live test on
+  Nats: h != 0 and h <= 9; `LV1(K) : lv9(1+K) == is_lt(K, 9)`), `fv(lU, iU)
+  = (lU << 16) | iU`, `frev(NN, h)` (to_nat of hrev(h, next[h], 0)), `stF`
+  / `stN9` (one symbol: its fill and next[h] + 1 when lv9(h), else
+  unchanged), `flN(m, i, l, NN)` / `flF(m, i, l, dl, Lt, NN, F, iU)`
+  (hf_loop's next codes and table), `nx9(k, NN, l, i)` (Bool: next[x] =
+  hfirst(l, x) + hcnt(l, i, x) for x = 1..k; nx9.init from NXT, nx9.step),
+  `tg(s, K, i, V)` (the entry at idx once symbols < i are in), `FTt(l, dl,
+  Lt) = flF(lenl l, 0, l, dl, Lt, NXT(l), Zt 9, 0)` (the fast table).
+  Low-bit arithmetic: VL (val(lsb(L, a)) == a for a < 2^L), LU (lsb(L, 2^L t
+  + r) == lsb(L, r)), DEC (x == 2^L hj(L, x) + val(lsb(L, x))), HJB, LMR
+  (lsb(L, x) == msb(L, rv(L, x))), PRE (equal low L + k bits give equal low
+  L bits), ai1 (fronts of equal appends), RVNB/REVB (hrev's result is below
+  2^L), uinj (U32 to_nat is injective; copied from writer.bend).
+  For the index, a Nat idx < 2^9 with `B.lsb(9n, idx) == B.lsb(9n, X)`
+  stands for buf & 511 (X = to_nat buf); hdcd's IDX/IDX.lt/IDX.lsb give it
+  for idx = to_nat(buf & 511) (via Rd.tk.val, 511 == Rd.mask(9n) by {==}).
+  Exported (hft.bend):
+    def FF(+k: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +r: Nat, +L: Nat, +j: Nat, +v: U32, +aU: U32, +ha: {U32.to_nat(aU) == Nat.add(W.U(L, j), r) : Nat}, +sU: U32, +hs: {U32.to_nat(sU) == W.U(L, 1n) : Nat}, +hr: {Nat.is_lt(r, W.U(L, 1n)) == True{} : Bool}, +Q: Nat, +hjk: {Nat.is_lt(Nat.add(j, k), 1n+Q) == True{} : Bool}, +hQ: {W.U(L, Q) == Arr.AR.P2(9n) : Nat}) -> {D.hfast_fill(k, Arr.AR.toArr(F), aU, sU, v) == Arr.AR.toArr(ffill(k, F, r, L, j, v)) : Array<U32>}
+    def FR(+k: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +r: Nat, +L: Nat, +j: Nat, +v: U32, +idx: Nat, +hidx: {Nat.is_lt(idx, Arr.AR.P2(9n)) == True{} : Bool}, +hr: {Nat.is_lt(r, W.U(L, 1n)) == True{} : Bool}, +Q: Nat, +hjk: {Nat.is_lt(Nat.add(j, k), 1n+Q) == True{} : Bool}, +hQ: {W.U(L, Q) == Arr.AR.P2(9n) : Nat}) -> {Arr.AR.A.at(9n, ffill(k, F, r, L, j, v), idx) == Bool.pick(U32, hitf(k, r, L, j, idx), v, Arr.AR.A.at(9n, F, idx)) : U32}
+    def HE(+L: Nat, +hL: {Nat.is_lt(L, 10n) == True{} : Bool}, +cU: U32, +C: Nat, +hC: {U32.to_nat(cU) == C : Nat}, +hCL: {Nat.is_lt(C, S.p2(L)) == True{} : Bool}, +idx: Nat, +hidx: {Nat.is_lt(idx, Arr.AR.P2(9n)) == True{} : Bool}, +X: Nat, +hX: {B.lsb(9n, idx) == B.lsb(9n, X) : List<&2, Bool>}) -> {hitf(Arr.AR.P2(Nat.sub(9n, L)), U32.to_nat(D.hrev(L, cU, 0)), L, 0n, idx) == Nat.is_eq(W.rv(L, X), C) : Bool}
+    def LV(+v: U32, +h: Nat, +ev: {U32.to_nat(v) == h : Nat}) -> {Bool.and(U32.is_ne(v, 0), U32.is_le(v, 9)) == lv9(h) : Bool}
+    def HFR(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +m: Nat, +i: Nat, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, m), 1n+S.lenl(l)) == True{} : Bool}, +NN: Arr.D.BT, +hN: {Arr.AR.perf(4n, NN) == True{} : Bool}, +F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}) -> {D.hf_loop(m, D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(NN), Arr.AR.toArr(F)}, iU) == D.Hf{Arr.AR.toArr(Lt), Arr.AR.toArr(flN(m, i, l, NN)), Arr.AR.toArr(flF(m, i, l, dl, Lt, NN, F, iU))} : D.Hf}
+    def PF(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +hne: {Nat.is_eq(i, s) == False{} : Bool}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}) -> {Nat.is_eq(W.rv(1n+a, X), S.hcode(l, i)) == False{} : Bool}
+    def FT.eq(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +nU: U32, +hn: {U32.to_nat(nU) == S.lenl(l) : Nat}) -> {D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU) == Arr.AR.toArr(FTt(l, dl, Lt)) : Array<U32>}
+    def FAST(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +dl: Nat, +Lt: Arr.D.BT, +s: Nat, +hsl: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hsK: {S.nth(l, s) == 1n+K : Nat}, +sU: U32, +hsU: {U32.to_nat(sU) == s : Nat}, +X: Nat, +hX9: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +idx: Nat, +hidx: {Nat.is_lt(idx, Arr.AR.P2(9n)) == True{} : Bool}, +hXi: {B.lsb(9n, idx) == B.lsb(9n, X) : List<&2, Bool>}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {Arr.AR.A.at(9n, FTt(l, dl, Lt), idx) == Bool.pick(U32, lv9(1n+K), fv(Arr.AR.A.at(dl, Lt, s), sU), 0) : U32}
+  Exported (hdcd.bend; HDF is HDH with the table as FTt):
+    def FV.len(+lU: U32, +sU: U32, +hl: {Nat.is_lt(U32.to_nat(lU), S.p2(4n)) == True{} : Bool}, +hs: {Nat.is_lt(U32.to_nat(sU), S.p2(9n)) == True{} : Bool}) -> {U32.shrn(Ft.fv(lU, sU), 16n) == lU : U32}
+    def FV.sym(+lU: U32, +sU: U32, +hs: {Nat.is_lt(U32.to_nat(sU), S.p2(9n)) == True{} : Bool}) -> {U32.and(Ft.fv(lU, sU), 65535) == sU : U32}
+    def HDF(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}, -a: Array<U32>, +pos: U32, +n: U32, +cnt: U32) -> {D.huf_fast_at(D.Br{a, pos, n, buf, cnt}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}) == D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - Arr.AR.A.at(dl, Lt, s) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))} : D.Hd}
+    def HDH(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hnU: {U32.to_nat(nU) == S.lenl(l) : Nat}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}, -a: Array<U32>, +pos: U32, +n: U32, +cnt: U32) -> {D.huf_fast_at(D.Br{a, pos, n, buf, cnt}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}) == D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - Arr.AR.A.at(dl, Lt, s) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))} : D.Hd}
+    def HD(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hnU: {U32.to_nat(nU) == S.lenl(l) : Nat}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +d: Nat, +hdd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hrl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +Pp: Nat, +Cc: Nat, +hPp: {U32.to_nat(pos) == Pp : Nat}, +hCc: {U32.to_nat(cnt) == Cc : Nat}, +hC33: {Nat.is_lt(Cc, 33n) == True{} : Bool}, +hz: {U32.shrn(buf, Cc) == 0 : U32}, +Eb: Nat, +hE: {Nat.is_lt(Nat.add(4n, Pp), 1n+Eb) == True{} : Bool}, +hbd: {Nat.is_lt(Nat.add(4n, Pp), Lk.Bd(d)) == True{} : Bool}, +R: List<&2, Bool>, +hV: {Rd.VW(rs, Eb, Pp, Cc, buf) == S.app(S.hbits(l, s), R) : List<&2, Bool>}) -> {D.huf_decode(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}) == D.Hd{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), n, U32.shrn(Rd.mbuf(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), 1n+K), (Rd.mcnt(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)) - Arr.AR.A.at(dl, Lt, s) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))} : D.Hd}
+    def HD.view(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hnU: {U32.to_nat(nU) == S.lenl(l) : Nat}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +d: Nat, +hdd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hrl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +Pp: Nat, +Cc: Nat, +hPp: {U32.to_nat(pos) == Pp : Nat}, +hCc: {U32.to_nat(cnt) == Cc : Nat}, +hC33: {Nat.is_lt(Cc, 33n) == True{} : Bool}, +hz: {U32.shrn(buf, Cc) == 0 : U32}, +Eb: Nat, +hE: {Nat.is_lt(Nat.add(4n, Pp), 1n+Eb) == True{} : Bool}, +hbd: {Nat.is_lt(Nat.add(4n, Pp), Lk.Bd(d)) == True{} : Bool}, +R: List<&2, Bool>, +hV: {Rd.VW(rs, Eb, Pp, Cc, buf) == S.app(S.hbits(l, s), R) : List<&2, Bool>}) -> {Rd.VW(rs, Eb, Rd.mP(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), Nat.sub(Rd.mC(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), 1n+K), U32.shrn(Rd.mbuf(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), 1n+K)) == R : List<&2, Bool>}
+    def HD.bits(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hnU: {U32.to_nat(nU) == S.lenl(l) : Nat}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +d: Nat, +hdd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hrl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +Pp: Nat, +Cc: Nat, +hPp: {U32.to_nat(pos) == Pp : Nat}, +hCc: {U32.to_nat(cnt) == Cc : Nat}, +hC33: {Nat.is_lt(Cc, 33n) == True{} : Bool}, +hz: {U32.shrn(buf, Cc) == 0 : U32}, +Eb: Nat, +hE: {Nat.is_lt(Nat.add(4n, Pp), 1n+Eb) == True{} : Bool}, +hbd: {Nat.is_lt(Nat.add(4n, Pp), Lk.Bd(d)) == True{} : Bool}, +R: List<&2, Bool>, +hV: {Rd.VW(rs, Eb, Pp, Cc, buf) == S.app(S.hbits(l, s), R) : List<&2, Bool>}) -> {S.bitsn(15n, Rd.mbuf(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc))) == S.app(S.hbits(l, s), B.lsb(Nat.sub(14n, K), W.hj(1n+K, U32.to_nat(Rd.mbuf(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)))))) : List<&2, Bool>}
+    def HD.cnt(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +l: List<&2, Nat>, +hm: {K.mirr(dl, Lt, l, 0n) == True{} : Bool}, +hdl: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl)) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +nU: U32, +hnU: {U32.to_nat(nU) == S.lenl(l) : Nat}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +d: Nat, +hdd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hrl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +Pp: Nat, +Cc: Nat, +hPp: {U32.to_nat(pos) == Pp : Nat}, +hCc: {U32.to_nat(cnt) == Cc : Nat}, +hC33: {Nat.is_lt(Cc, 33n) == True{} : Bool}, +hz: {U32.shrn(buf, Cc) == 0 : U32}, +Eb: Nat, +hE: {Nat.is_lt(Nat.add(4n, Pp), 1n+Eb) == True{} : Bool}, +hbd: {Nat.is_lt(Nat.add(4n, Pp), Lk.Bd(d)) == True{} : Bool}, +R: List<&2, Bool>, +hV: {Rd.VW(rs, Eb, Pp, Cc, buf) == S.app(S.hbits(l, s), R) : List<&2, Bool>}) -> {U32.to_nat((Rd.mcnt(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)) - Arr.AR.A.at(dl, Lt, s) : U32)) == Nat.sub(Rd.mC(Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc)), 1n+K) : Nat}
+  So for the decoder composition: HD rewrites huf_decode, its reader is
+  Br{packr, mpos(st), n, mbuf(st) >> (1+K), mcnt(st) - Lt[s]} with st =
+  Rd.mloop(4n, rs, 15n, pos, buf, cnt, Pp, Cc), whose view is R (HD.view)
+  and count mC(st) - (1 + K) (HD.cnt); rr.pos / rr.c33 / rr.hz / tk.hz give
+  the other reader invariants; the symbol's value is HW.sym's. The Huf is
+  HB's huf_build result, so HB + HD chain directly.
+  Hazards (new): a function-typed parameter must be linear (`ih: A -> B`,
+  not `+ih`); a lemma statement whose hypothesis is a mis-applied lemma
+  (wrong argument order, e.g. lt.le.trans vs le.lt.trans) again surfaced as
+  a JS stack overflow (bisect by truncating the file: `head -N` copies
+  checked in parallel); `Nat.cmp(m, 0n)` does not reduce for symbolic m, so
+  state liveness as `Cmp.is_le(Nat.cmp(h, 9n))` shapes that reduce on 1+K;
+  keep 2^16/2^32 out of types (FV.* take s < 2^9 and length < 2^4, and
+  shift bounds go through generic lemmas: SHLV, HJZ).
+  Remaining: the decoder composition (rl_loop/cl_lens driver, block decode
+  loop) on HD; fixed tables through FT/HB are the Huf HD expects.
+
 - Header layer, continued (proof/hclen.bend, proof/hfc.bend; both OK modulo
   the unused foreign effects):
   - HCLEN: `pseg(n, d, t, k)` = the values of t at cl_order(k), cl_order(k+1),
@@ -1034,3 +1093,109 @@ proof/stored.bend:
     `BYTEA.slS` (1), `DR.slS` (<= 4).
   - U32 helpers: `Wr.uinj` (to_nat is injective), `Wr.alignk` (the value
     of `(8 - cnt % 8) % 8` for cnt < 32, by 32 cases).
+- 2026-12-01, Encoder block layer (branch proof/encblock, proof/encblock.bend,
+  merges proof/huffman; OK modulo unused foreign effects, ~12 s on the
+  cluster). Writing one dynamic block appends stream.bend's bits for it, on
+  the writer layer's abstract writer `Wr.AW` (all statements generic in the
+  writer: `hw: Wr.wi(d0, a, dm)`, `hdm30: 2 + dm < 32`, and a room
+  hypothesis threaded as `Nat.add(Nat.add(<stage room>, j0), Nat.add(16n,
+  Sk.hn(Wr.aw.h(a)))) < Lk.Bd(dm)`; each stage hands back
+  `Nat.add(j0, Nat.add(16n, Sk.hn(..after..))) < B`). Exported:
+  - Tables: `TBL(Lt, l) = D.Tb{toArr Lt, toArr(HE.CODES l)}` (TB.ok's
+    result); `tbok(Lt, l, P, cd) = perf(9, Lt) && K.mirr(9, Lt, l, 0) &&
+    S.hvalid(l, P) && lenl l < P2(cd) && lenl l < 1 + P2(9)` (extractors
+    tb.p/tb.m/tb.v/tb.n/tb.h9); every code lemma also takes `hP: p2(15) ==
+    P`, `hd0: cd < 32`, `hd16: 16 < cd` (codes.ok's d0). `live(l, s) =
+    to_nat s < lenl l && !(nth(l, to_nat s) == 0)`.
+  - `CODES.lt(l, all_le15 l, lenl l < 1+P2 9, s, s < P2 9) :
+    to_nat(A.at(9, CODES l, s)) < p2(nth(l, s))` (stored codes fit their
+    length; via ccC/stC); `uz(k, v, to_nat v < p2 k) : Wr.allf(U.drop(k,
+    U.ub v))` (a bound gives the writer's "nothing past k").
+  - One code + extras: `acx(d0, a, Lt, l, s, ex, eb)` (the put tb_code_ex
+    makes); `CX.ok : D.tb_code_ex(Wr.real(d0, a, more), TBL(Lt, l), s, ex,
+    eb) == D.Ew{Wr.real(d0, acx(..), False), TBL(Lt, l)}`; `CX.view(..,
+    to_nat s < lenl l, nth(l, to_nat s) != 0, ex, eb, to_nat eb < 17) :
+    aw.view(acx(..)) == app(app(aw.view a, hbits(l, to_nat s)),
+    bitsn(to_nat eb, ex))`; `CX.wi` (also needs to_nat ex < p2(to_nat eb)).
+    No extra bits: `ac0` with `C0.ok` (tb_code), `C0.view` (appends
+    hbits), `C0.wi`, `C0.sl`; `EOB.ok : D.em_eob(D.Em{Wr.real(d0, a, more),
+    TBL(Ll, lit), DST, tk}) == Wr.real(d0, ac0(d0, a, Ll, lit, 256), False)`.
+  - Tokens: the array words of a stream token `tw0(TL{b}) = b`, `tw0(TC{lc,
+    lx, dc, dx}) = D.tk_w0(257 + lc, lx, D.len_extra(lc), dc,
+    D.dist_extra(dc))`, `tw1` = 0 / dx (ts_lit / ts_len's words, with
+    extra_of unfolded); `tkok(lit, dst, TL{b}) = b < 256 && live(lit, b)`,
+    `tkok(.., TC{lc, lx, dc, dx}) = lc < 29 && dc < 30 && lx < 1 <<
+    len_extra(lc) && dx < 1 << dist_extra(dc) && live(lit, 257 + lc) &&
+    live(dst, dc)` (U32 comparisons; the tables layer's len.*/dist.* give
+    them for lc(len), dc(dist)). `atok(d0, a, Ll, lit, Dl, dst, t)`.
+    `TK.ok(d0, a, more, dm, hw, hdm30, j, hs: 8 + (j + (16 + hn)) < Bd, Ll,
+    lit, Dl, dst, P, cd, htl, htd, t, tkok(lit, dst, t), -tk) :
+    D.em_tok(tw0 t, tw1 t, Wr.real(d0, a, more), TBL(Ll, lit), TBL(Dl, dst),
+    tk) == D.Em{Wr.real(d0, atok(..), False), TBL(Ll, lit), TBL(Dl, dst),
+    tk}`; `TK.view(.., hP, hd0, hd16, t, ht) : aw.view(atok(..)) ==
+    app(aw.view a, St.enct(lit, dst, t))`; `TK.wi`, `TK.sl`. (The five
+    w0 fields are read back by tables' tok.*; length/distance facts per
+    code by a 29/30-value check `lcok`/`dcok`.)
+  - Token array: `tkm(dk, T, ts, J)` (Bool: words 2(J+i), 2(J+i)+1 of tree T
+    are tw0/tw1 of token i), `lent`, `tsl(ts)` (8 bytes a token),
+    `tkoks(lit, dst, ts)`, `aloop(ts, d0, a, Ll, lit, Dl, dst)`.
+    `EL.ok(ts, .., j0, hs: (tsl ts + j0) + (16 + hn) < Bd, .., hts, e, e <
+    31, Tt, perf(1+e, Tt), j, J, to_nat j == J, J + lent ts < 1 + P2 e,
+    tkm(1+e, Tt, ts, J)) : D.em_loop(lent ts, D.Em{Wr.real(d0, a, False),
+    TBL(Ll, lit), TBL(Dl, dst), toArr Tt}, j) == D.Em{Wr.real(d0, aloop(..),
+    False), .., toArr Tt}`; `EB.ok` (the same from j = 0 with room `(tsl ts +
+    (4 + j1)) + ..`, then em_eob: `== Wr.real(d0, ac0(d0, aloop(..), Ll,
+    lit, 256), False)`); `EB.view(.., heob: live(lit, 256), hts) :
+    aw.view(ac0(d0, aloop(ts, ..), Ll, lit, 256)) == app(aw.view a,
+    St.encts(lit, dst, ts))`; EL.wi, EL.sl.
+  - Header: `hps(fin, hl, hd, hc)` = the five PK{value, width} puts;
+    generic put lists `aps/bps/psb/psok` with `PS.ok/view/wi/sl`;
+    `HPS.ok` (psok, given 257 <= hl < 289, 1 <= hd < 33, 4 <= hc < 20 as Nat
+    bounds on to_nat), `HPS.bits(.., Z) : app(psb(hps(..)), Z) ==
+    app([fin, False, True], app(bitsn(5, from_nat(to_nat hl - 257)),
+    app(bitsn(5, from_nat(to_nat hd - 1)), app(bitsn(4, from_nat(to_nat hc -
+    4)), Z))))`. hw_loop: `bwp.ps : HC.bwp(vs, bw) == bps(pk3 vs, bw)`,
+    `CLB(n, k, i, to_nat k == i, i + n < 20, HC.cob(n, k), Lc, cl, K.mirr(9,
+    Lc, cl, 0), lenl cl == 19, le7 cl) : psb(pk3(HC.pseg(n, 9, Lc, k))) ==
+    St.enccl(n, i, cl)`, `PK3.ok` (each length < 8: le7).
+  - Run-length tokens (stream order, i.e. D.trev(ctoks, [])): `rbU(s)` (the
+    U32 inside St.rbits), `rtok(cl, Tok{s, e, eb, ..}) = eb == rbU(s) && e <
+    1 << eb && eb < 8 && live(cl, s)`, `rtoks`, `rts` (to St.Rt{s, e}),
+    `aec`, `rsl` (8 a token). `EC.ok(ts, d0, a, dm, hw, hdm30, j0, hs, Lc,
+    cl, P, cd, htc, rtoks(cl, ts)) : D.ec_loop(ts, D.Ew{Wr.real(d0, a,
+    False), TBL(Lc, cl)}) == D.Ew{Wr.real(d0, aec(ts, d0, a, Lc, cl), False),
+    TBL(Lc, cl)}`; `EC.view : aw.view(aec(..)) == app(aw.view a,
+    St.encr(cl, rts ts))`; EC.wi, EC.sl.
+  - The block: `adyn(d0, a, fin, hl, hd, hc, Lc, cl, ctoks, Ll, lit, Dl,
+    dst, ts)`. With the hypotheses PA = (d0, a, dm, hw, hdm30, fin, hl, hd,
+    hc, the six bounds, P, cd, hP, hd0, hd16, Lc, cl, htc: tbok(Lc, cl, P,
+    cd), lenl cl == 19, le7 cl, ctoks, rtoks(cl, D.trev(ctoks, [])), Ll,
+    lit, htl, lenl lit == 286, live(lit, 256), Dl, dst, htd, lenl dst == 30,
+    ts, tkoks(lit, dst, ts), j1, hs: (psl(hps(..)) + (psl(pk3(HC.pseg(to_nat
+    hc, 9, Lc, 0))) + (rsl(D.trev(ctoks, [])) + (tsl ts + (4 + j1))))) + (16
+    + hn(a)) < Bd(dm)):
+    `DYN.ok(PA, more, e, e < 31, Tt, perf(1+e, Tt), lent ts < 1 + P2 e,
+    tkm(1+e, Tt, ts, 0), nt, to_nat nt == lent ts, -w) :
+    D.df_dyn(toArr Tt, nt, toArr Ll, toArr Dl, ctoks, toArr Lc, hl, hd, hc,
+    Wr.real(d0, a, more), w, fin) == (w, Wr.real(d0, adyn(..), False))`;
+    `DYN.view(PA, o) : aw.view(adyn(..)) == app(aw.view a, St.encb(fin, o,
+    St.BD{to_nat hl, to_nat hd, to_nat hc, cl, rts(D.trev(ctoks, [])), lit,
+    dst, ts}))`; `DYN.wi(PA)`, `DYN.sl(PA) : j1 + (16 + hn(adyn)) < Bd`;
+    `DYN.pick : D.df_pick(.., False) == D.df_dyn(..)`.
+  Still open: (1) the in-chunk stored fallback (stored_out / sb_*), and
+  df_start's raw path; (2) wf1 -> rtok (header's WENC gives allwf; rtok's
+  first three conjuncts follow by cases on the symbol, liveness from the
+  counts: hfc's APOS/TLPOS plus hufflens' covers); (3) the composer's
+  bridges: lit/dst/cl lists from huff_lens (HL.vals' atl -> K.mirr, HL.valid
+  -> hvalid, lengths <= 7 for le7 from huff_lens' check), lenl == 286 / 30 /
+  19, tkm from the token array ts_put builds, nt = lent ts, and whether the
+  stream's BD should carry the full 286/30 lists (as here) or their first
+  HLIT/HDIST (equal codes when the rest are zero, USEDZ). Hazards met:
+  a `+x = D.Tok{s, e, ..}` let of pattern variables inside nested matches,
+  and typed lets `X : Array<U32> & D.Bw = ..`, both overflowed the stack
+  (inline them; `X : D.Em = ..` lets were fine); match order must follow
+  parameter order (`match x k` for params x, k); termination wants the
+  shrinking argument first (aloop(ts, ..)); a name like `tb.9` or `lc.1`
+  does not parse (use tb.h9, lc.c1).
+
+- 2026-12-02 (coordinator decision): in stream.bend's BD{nlit, ndist, ..., lit, dst, ...} the lists lit and dst are exactly the HLIT (nlit) and HDIST (ndist) lengths sent, which is what the decoder rebuilds (rl_loop, split_lens). The encoder side gets there from its full 286/30-entry tables by USEDZ (the rest are zero) and a lemma that hbits(l ++ zeros, s) == hbits(l, s) for s < lenl(l) (zeros past the end change no code).
