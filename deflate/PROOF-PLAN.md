@@ -286,3 +286,32 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   .., closed..)` too; every mismatch between a given and expected form near a
   closed bound needs a converter generic in the bound (z.add, g0, g1, p2le, dup,
   dbl.p2); `U32.to_nat(253952)` must be written literally, never behind a def.
+- 2026-12-01: Chunks layer, continued (proof/chunks2.bend, OK modulo unused
+  foreign effects). With S = k C (C = to_nat 253952), N = to_nat n,
+  hS: S < N, hN: N < 1+P2(24n), fields at dict 0 (C.cs/ce/cd/cb(0, ..)):
+  - copy bounds: `CHK(k, n, hS, hN, Q, P2(17n)==Q)` gives both okD
+    conjuncts for chunk k; `OKI(p, k, n, hN, Q, eQ, to_nat k == p, hS)`:
+    `C.okD(1n+p, k, 0, n, 23n, Q) == True`; `OKT(n, is_eq(n,0)==False, hN,
+    Q, eQ)`: `C.okD(to_nat cnt, cnt - 1, 0, n, 23n, Q) == True` (discharges
+    TOP's `ok`); `OK0(Q, eQ)` the same for n = 0 (literal), with `z.cnt`
+    (count 1), `z.pos`, `z.lt`.
+  - fields: `es` (to_nat cs == S), `eL`/`eM` (to_nat ce == N for the last
+    chunk, S + C before it), `eF1/2/3` (E <= S + C, E <= N, S <= E),
+    `dF1/dF2` (D <= S, D <= W), `kB` (to_nat cb == S - D), `kX` (e - base <=
+    W + C), `kW` (the copied word count <= P2(17n)), `B4` (r4(base) == 0).
+  - bytes: `CKB(k, n, hS, S0, J, q4 J < count)`: `M.byte(17n, chunk tree, J)
+    == M.byte(23n, S0, to_nat(cb) + J)` for the tree blD builds from S0.
+  - list: `cksL(ds, S, n)` (the chunks as CkD records in input order) and
+    `cks.L : lflat(rl(cks(ds, S, n)), []) == rlk(cksL(ds, S, n))`, so TOP
+    reads `parts_list(compress(..)) == runs(rlk(cksL(..)), cf_of(level), [])`.
+  Remaining: tiling as a list statement over cksL (S_0 = 0, E_k = S_(k+1),
+  E_last = N: the per-chunk eL/eM give E; the index k of each element of
+  cksL is cnt - 1 - (position from the end)); last == (k + 1 == cnt);
+  connecting S0 = packr(23n, rev xs) through link.bend's Read.
+  Hazards (new): a type that differs from the expected one anywhere gets
+  normalized whole, closed constants included, so every unfolding (a def
+  like C.cs, a pick, mul(1+q, c), r4(0n)) is its own small {==} lemma
+  chained by Equal.trans; lets of closed Nats (q4(to_nat 253952)) evaluate;
+  destructuring a Sigma whose parts hold closed constants normalizes them
+  (use separate lemmas); closed comparisons (is_lt, r4) by {==} are fine
+  up to ~2^24 (12-22 s), closed equalities of big Nats are not.

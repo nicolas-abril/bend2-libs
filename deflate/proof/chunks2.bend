@@ -531,3 +531,44 @@ def CKB(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(2539
     Equal.trans(U32, Pk.M.byte(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), 0n), J), Pk.M.byte(23n, S0, Nat.add(Nat.double(Nat.double(U32.to_nat((C.cb(0, k) >> 2n : U32)))), J)), Pk.M.byte(23n, S0, Nat.add(U32.to_nat(C.cb(0, k)), J)),
       C.CB(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S0, 17n, U32.to_nat((C.cb(0, k) >> 2n : U32)), J, hJ, LW),
       Equal.cong(Nat, U32, z => Pk.M.byte(23n, S0, Nat.add(z, J)), Nat.double(Nat.double(U32.to_nat((C.cb(0, k) >> 2n : U32)))), U32.to_nat(C.cb(0, k)), eB)))
+
+# The chunk list
+# --------------
+
+# the chunks as a list of records, in input order (built from the last)
+def ckL(m: Nat, acc: List<&2, C.CkD>, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +ds: Nat, +S: Arr.D.BT) -> List<&2, C.CkD>:
+  match m:
+    case 0n:
+      acc
+    case 1n+p:
+      ckL(p, Con{C.CkD{C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(dict, k) - C.cb(dict, k) : U32), (C.ce(dict, n, k) - C.cb(dict, k) : U32), C.cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}, acc}, (k - 1 : U32), count, dict, n, final, ds, S)
+
+def lv(acc: List<&2, C.CkD>) -> List<&2, C.CqD>:
+  match acc:
+    case Nil{}:
+      []
+    case Con{c, t}:
+      Con{C.CLeafD{c}, lv(t)}
+
+def LF(m: Nat, +acc: List<&2, C.CkD>, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +ds: Nat, +S: Arr.D.BT) -> {C.blD(m, lv(acc), k, count, dict, n, final, ds, S) == lv(ckL(m, acc, k, count, dict, n, final, ds, S)) : List<&2, C.CqD>}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      LF(p, Con{C.CkD{C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(dict, k) - C.cb(dict, k) : U32), (C.ce(dict, n, k) - C.cb(dict, k) : U32), C.cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}, acc}, (k - 1 : U32), count, dict, n, final, ds, S)
+
+def LF0(acc: List<&2, C.CkD>) -> {C.lflat(C.rl(lv(acc)), []) == C.rlk(acc) : List<&1, D.Ck>}:
+  match acc:
+    case Nil{}:
+      {==}
+    case Con{+c, +t}:
+      Equal.cong(List<&1, D.Ck>, List<&1, D.Ck>, z => Con{C.rk(c), z}, C.lflat(C.rl(lv(t)), []), C.rlk(t), LF0(t))
+
+# compress's chunks, in order, as records
+def cksL(+ds: Nat, +S: Arr.D.BT, +n: U32) -> List<&2, C.CkD>:
+  ckL(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), [], (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), 0, n, True{}, ds, S)
+
+def cks.L(+ds: Nat, +S: Arr.D.BT, +n: U32) -> {C.lflat(C.rl(C.cks(ds, S, n)), []) == C.rlk(cksL(ds, S, n)) : List<&1, D.Ck>}:
+  Equal.trans(List<&1, D.Ck>, C.lflat(C.rl(C.cks(ds, S, n)), []), C.lflat(C.rl(lv(cksL(ds, S, n))), []), C.rlk(cksL(ds, S, n)),
+    Equal.cong(List<&2, C.CqD>, List<&1, D.Ck>, z => C.lflat(C.rl(z), []), C.cks(ds, S, n), lv(cksL(ds, S, n)), LF(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), [], (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), 0, n, True{}, ds, S)),
+    LF0(cksL(ds, S, n)))
