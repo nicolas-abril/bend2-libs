@@ -4,6 +4,7 @@
 import Base
 import ./array.bend as Arr
 import ./arith.bend as Arith
+import ./packed.bend as Pk
 import ../deflate.bend as D
 
 # Lists of lengths
@@ -1031,3 +1032,96 @@ def ENC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +t: Arr.D.BT, +h: {A
   Equal.trans(List<&2, U32>, rld(D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), []), 0), rld(ef(N, d, t, 0, U32.is_lt(0, total), total), 0), seg(d, t, 0n, N),
     Equal.cong(List<&2, D.Tok>, List<&2, U32>, z => rld(z, 0), D.trev(retoks(D.re_loop(N, D.re_of(Arr.AR.toArr(t), D.Rt{[], fc}, 0, total), total)), []), ef(N, d, t, 0, U32.is_lt(0, total), total), rel),
     Equal.trans(List<&2, U32>, rld(ef(N, d, t, 0, U32.is_lt(0, total), total), 0), seg(d, t, U32.to_nat(0), Nat.sub(N, U32.to_nat(0))), seg(d, t, 0n, N), ec, Equal.cong(Nat, List<&2, U32>, z => seg(d, t, 0n, z), Nat.sub(N, 0n), N, sub0(N))))
+
+# Decoder: the lengths array
+# --------------------------
+# inflate decodes the lengths into a fresh array. Tr(d, rs) is the tree
+# holding the list rs (last first) at 0 .. |rs| - 1, zeros after.
+
+def Tr(+d: Nat, +rs: List<&2, U32>) -> Arr.D.BT:
+  match rs:
+    case Nil{}:
+      Pk.Zt(d)
+    case Con{+x, +r}:
+      Arr.AR.A.put(d, Tr(d, r), Pk.lenn(r), x)
+
+def Tr.perf(+d: Nat, +rs: List<&2, U32>) -> {Arr.AR.perf(d, Tr(d, rs)) == True{} : Bool}:
+  match rs:
+    case Nil{}:
+      Pk.Zt.perf(d)
+    case Con{+x, +r}:
+      Arr.AR.perf.put(d, Tr(d, r), Pk.lenn(r), x, Tr.perf(d, r))
+
+# rs reversed onto acc
+def rrev(+rs: List<&2, U32>, +acc: List<&2, U32>) -> List<&2, U32>:
+  match rs:
+    case Nil{}:
+      acc
+    case Con{+x, +r}:
+      rrev(r, Con{x, acc})
+
+# k copies of v pushed
+def fill(+k: Nat, +v: U32, +rs: List<&2, U32>) -> List<&2, U32>:
+  match k:
+    case 0n:
+      rs
+    case 1n+(+p):
+      fill(p, v, Con{v, rs})
+
+def fill.rrev(+k: Nat, +v: U32, +rs: List<&2, U32>, +y: List<&2, U32>) -> {rrev(fill(k, v, rs), y) == rrev(rs, napp(rep(k, v), y)) : List<&2, U32>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +ih = fill.rrev(p, v, Con{v, rs}, y)
+      Equal.trans(List<&2, U32>, rrev(fill(p, v, Con{v, rs}), y), rrev(Con{v, rs}, napp(rep(p, v), y)), rrev(rs, napp(rep(1n+p, v), y)), ih, {==})
+
+def le.addr(+L: Nat, +p: Nat) -> {Nat.is_lt(L, 1n+Nat.add(L, p)) == True{} : Bool}:
+  match L:
+    case 0n:
+      {==}
+    case 1n+(+K):
+      le.addr(K, p)
+
+# writing v at |rs|
+def set.tr(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +v: U32, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Pk.lenn(rs), Arr.AR.P2(d)) == True{} : Bool}) -> {Array.set(U32, Arr.AR.toArr(Tr(d, rs)), i, v) == Arr.AR.toArr(Tr(d, Con{v, rs})) : Array<U32>}:
+  +hi2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(i), Arr.AR.P2(d)), Nat.is_lt(Pk.lenn(rs), Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d)), U32.to_nat(i), Pk.lenn(rs), hi), hb)
+  Equal.trans(Array<U32>, Array.set(U32, Arr.AR.toArr(Tr(d, rs)), i, v), Arr.AR.toArr(Arr.AR.A.put(d, Tr(d, rs), U32.to_nat(i), v)), Arr.AR.toArr(Tr(d, Con{v, rs})),
+    Arr.AR.set.ok(d, Arr.AR.toArr(Tr(d, rs)), Tr(d, rs), {==}, Tr.perf(d, rs), hd, i, v, hi2),
+    Equal.cong(Nat, Array<U32>, z => Arr.AR.toArr(Arr.AR.A.put(d, Tr(d, rs), z, v)), U32.to_nat(i), Pk.lenn(rs), hi))
+
+# rep_fill writes k copies of v at |rs| ..
+def fill.tr(+k: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +v: U32, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(rs), k), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.rep_fill(k, Arr.AR.toArr(Tr(d, rs)), i, v) == Arr.AR.toArr(Tr(d, fill(k, v, rs))) : Array<U32>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +L = Pk.lenn(rs)
+      +hb2 = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(L, p), 1n+Arr.AR.P2(d)), Nat.is_lt(Nat.add(L, 1n+p), 1n+Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(d)), 1n+Nat.add(L, p), Nat.add(L, 1n+p), Equal.sym(Nat, Nat.add(L, 1n+p), 1n+Nat.add(L, p), Arr.C4.Nat.add_succ(L, p))), hb)
+      +hL = lt.lt1(L, 1n+Nat.add(L, p), Arr.AR.P2(d), le.addr(L, p), hb2)
+      +e1 = tn.inc(i, L, hi, lt.sle(L, Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hL, p2k(d, 32n, hd)))
+      +ih = fill.tr(p, d, hd, Con{v, rs}, (i + 1 : U32), v, e1, hb2)
+      Equal.trans(Array<U32>, D.rep_fill(p, Array.set(U32, Arr.AR.toArr(Tr(d, rs)), i, v), (i + 1 : U32), v), D.rep_fill(p, Arr.AR.toArr(Tr(d, Con{v, rs})), (i + 1 : U32), v), Arr.AR.toArr(Tr(d, fill(p, v, Con{v, rs}))),
+        Equal.cong(Array<U32>, Array<U32>, a => D.rep_fill(p, a, (i + 1 : U32), v), Array.set(U32, Arr.AR.toArr(Tr(d, rs)), i, v), Arr.AR.toArr(Tr(d, Con{v, rs})), set.tr(d, hd, rs, i, v, hi, hL)), ih)
+
+# One decoded run-length symbol (rl_run). A length v < 16:
+def DL(-br: D.Br, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +n: U32, +prev: U32, +v: U32, +k2: Bool, +k3: Bool, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Pk.lenn(rs), Arr.AR.P2(d)) == True{} : Bool}) -> {D.rl_run(True{}, k2, k3, br, Arr.AR.toArr(Tr(d, rs)), i, n, prev, v) == D.Dy{br, Arr.AR.toArr(Tr(d, Con{v, rs})), (i + 1 : U32), n, v} : D.Dy}:
+  Equal.cong(Array<U32>, D.Dy, a => D.Dy{br, a, (i + 1 : U32), n, v}, Array.set(U32, Arr.AR.toArr(Tr(d, rs)), i, v), Arr.AR.toArr(Tr(d, Con{v, rs})), set.tr(d, hd, rs, i, v, hi, hb))
+
+# 16: 3 + e copies of the previous length, e from the next 2 bits
+def D16(-br: D.Br, -br2: D.Br, +e: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +n: U32, +prev: U32, +v: U32, +k3: Bool, +hr: {D.br_bits(2n, br) == (br2, e) : D.Br & U32}, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(rs), U32.to_nat((3 + e : U32))), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.rl_run(False{}, True{}, k3, br, Arr.AR.toArr(Tr(d, rs)), i, n, prev, v) == D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), prev, rs))), (i + (3 + e : U32) : U32), n, prev} : D.Dy}:
+  Equal.trans(D.Dy, D.rl_put(D.br_bits(2n, br), Arr.AR.toArr(Tr(d, rs)), i, n, prev, 3), D.rl_put((br2, e), Arr.AR.toArr(Tr(d, rs)), i, n, prev, 3), D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), prev, rs))), (i + (3 + e : U32) : U32), n, prev},
+    Equal.cong(D.Br & U32, D.Dy, r => D.rl_put(r, Arr.AR.toArr(Tr(d, rs)), i, n, prev, 3), D.br_bits(2n, br), (br2, e), hr),
+    Equal.cong(Array<U32>, D.Dy, a => D.Dy{br2, a, (i + (3 + e : U32) : U32), n, prev}, D.rep_fill(U32.to_nat((3 + e : U32)), Arr.AR.toArr(Tr(d, rs)), i, prev), Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), prev, rs))), fill.tr(U32.to_nat((3 + e : U32)), d, hd, rs, i, prev, hi, hb)))
+
+# 17: 3 + e zeros, e from the next 3 bits
+def D17(-br: D.Br, -br2: D.Br, +e: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +n: U32, +prev: U32, +v: U32, +hr: {D.br_bits(3n, br) == (br2, e) : D.Br & U32}, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(rs), U32.to_nat((3 + e : U32))), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.rl_run(False{}, False{}, True{}, br, Arr.AR.toArr(Tr(d, rs)), i, n, prev, v) == D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), 0, rs))), (i + (3 + e : U32) : U32), n, 0} : D.Dy}:
+  Equal.trans(D.Dy, D.rl_put(D.br_bits(3n, br), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 3), D.rl_put((br2, e), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 3), D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), 0, rs))), (i + (3 + e : U32) : U32), n, 0},
+    Equal.cong(D.Br & U32, D.Dy, r => D.rl_put(r, Arr.AR.toArr(Tr(d, rs)), i, n, 0, 3), D.br_bits(3n, br), (br2, e), hr),
+    Equal.cong(Array<U32>, D.Dy, a => D.Dy{br2, a, (i + (3 + e : U32) : U32), n, 0}, D.rep_fill(U32.to_nat((3 + e : U32)), Arr.AR.toArr(Tr(d, rs)), i, 0), Arr.AR.toArr(Tr(d, fill(U32.to_nat((3 + e : U32)), 0, rs))), fill.tr(U32.to_nat((3 + e : U32)), d, hd, rs, i, 0, hi, hb)))
+
+# 18: 11 + e zeros, e from the next 7 bits
+def D18(-br: D.Br, -br2: D.Br, +e: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +i: U32, +n: U32, +prev: U32, +v: U32, +hr: {D.br_bits(7n, br) == (br2, e) : D.Br & U32}, +hi: {U32.to_nat(i) == Pk.lenn(rs) : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(rs), U32.to_nat((11 + e : U32))), 1n+Arr.AR.P2(d)) == True{} : Bool}) -> {D.rl_run(False{}, False{}, False{}, br, Arr.AR.toArr(Tr(d, rs)), i, n, prev, v) == D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((11 + e : U32)), 0, rs))), (i + (11 + e : U32) : U32), n, 0} : D.Dy}:
+  Equal.trans(D.Dy, D.rl_put(D.br_bits(7n, br), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.rl_put((br2, e), Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.Dy{br2, Arr.AR.toArr(Tr(d, fill(U32.to_nat((11 + e : U32)), 0, rs))), (i + (11 + e : U32) : U32), n, 0},
+    Equal.cong(D.Br & U32, D.Dy, r => D.rl_put(r, Arr.AR.toArr(Tr(d, rs)), i, n, 0, 11), D.br_bits(7n, br), (br2, e), hr),
+    Equal.cong(Array<U32>, D.Dy, a => D.Dy{br2, a, (i + (11 + e : U32) : U32), n, 0}, D.rep_fill(U32.to_nat((11 + e : U32)), Arr.AR.toArr(Tr(d, rs)), i, 0), Arr.AR.toArr(Tr(d, fill(U32.to_nat((11 + e : U32)), 0, rs))), fill.tr(U32.to_nat((11 + e : U32)), d, hd, rs, i, 0, hi, hb)))
