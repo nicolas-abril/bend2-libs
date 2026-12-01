@@ -960,3 +960,126 @@ def sub.lt(+x: Nat, +k: Nat, +m: Nat, +hk: {Nat.is_lt(x, k) == False{} : Bool}, 
 def comp(+V: List<&2, Bool>, +V1: List<&2, Bool>, +V2: List<&2, Bool>, +p1: List<&2, Bool>, +p2: List<&2, Bool>, +e1: {V1 == S.app(V, p1) : List<&2, Bool>}, +e2: {V2 == S.app(V1, p2) : List<&2, Bool>}) -> {V2 == S.app(V, S.app(p1, p2)) : List<&2, Bool>}:
   Equal.trans(List<&2, Bool>, V2, S.app(V1, p2), S.app(V, S.app(p1, p2)), e2,
     Equal.trans(List<&2, Bool>, S.app(V1, p2), S.app(S.app(V, p1), p2), S.app(V, S.app(p1, p2)), Equal.cong(List<&2, Bool>, List<&2, Bool>, X => S.app(X, p2), V1, S.app(V, p1), e1), U.app.assoc(V, p1, p2)))
+
+# Plain writes: a list of (value, width) puts
+type PK is Data:
+  PK{v: U32, k: U32}
+
+def aps(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW) -> Wr.AW:
+  match ps:
+    case Nil{}:
+      a
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          aps(r, d0, Wr.apA(d0, a, v, k))
+
+def bps(+ps: List<&2, PK>, bw: D.Bw) -> D.Bw:
+  match ps:
+    case Nil{}:
+      bw
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          bps(r, D.bw_put(bw, v, k))
+
+def psl(+ps: List<&2, PK>) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{+p, +r}:
+      4n+psl(r)
+
+def psb(+ps: List<&2, PK>) -> List<&2, Bool>:
+  match ps:
+    case Nil{}:
+      []
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          S.app(S.bitsn(U32.to_nat(k), v), psb(r))
+
+# each width at most 32 and nothing past it in the value
+def psok(+ps: List<&2, PK>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          Bool.and(Bool.not(Nat.is_lt(32n, U32.to_nat(k))), Bool.and(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r)))
+
+def ps.k(+v: U32, +k: U32, +r: List<&2, PK>, +h: {psok(Con{PK{v, k}, r}) == True{} : Bool}) -> {Nat.is_lt(32n, U32.to_nat(k)) == False{} : Bool}:
+  T.not.t(Nat.is_lt(32n, U32.to_nat(k)), Arr.BP.and.l(Bool.not(Nat.is_lt(32n, U32.to_nat(k))), Bool.and(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r)), h))
+
+def ps.v(+v: U32, +k: U32, +r: List<&2, PK>, +h: {psok(Con{PK{v, k}, r}) == True{} : Bool}) -> {Wr.allf(U.drop(U32.to_nat(k), U.ub(v))) == True{} : Bool}:
+  Arr.BP.and.l(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r), Arr.BP.and.r(Bool.not(Nat.is_lt(32n, U32.to_nat(k))), Bool.and(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r)), h))
+
+def ps.r(+v: U32, +k: U32, +r: List<&2, PK>, +h: {psok(Con{PK{v, k}, r}) == True{} : Bool}) -> {psok(r) == True{} : Bool}:
+  Arr.BP.and.r(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r), Arr.BP.and.r(Bool.not(Nat.is_lt(32n, U32.to_nat(k))), Bool.and(Wr.allf(U.drop(U32.to_nat(k), U.ub(v))), psok(r)), h))
+
+def PS.wi(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(psl(ps), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +hok: {psok(ps) == True{} : Bool}) -> {Wr.wi(d0, aps(ps, d0, a), dm) == True{} : Bool}:
+  match ps:
+    case Nil{}:
+      hw
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          +Y = Nat.add(16n, Sk.hn(Wr.aw.h(a)))
+          +hB = sl.base(4n, Nat.add(psl(r), j0), Y, Lk.Bd(dm), hs)
+          +hw1 = Wr.PUTA.wi(d0, a, v, k, dm, hw, ps.k(v, k, r, hok), ps.v(v, k, r, hok), hdm30, hB)
+          PS.wi(r, d0, Wr.apA(d0, a, v, k), dm, hw1, hdm30, j0, Wr.PUTA.sl(d0, a, v, k, Nat.add(psl(r), j0), Lk.Bd(dm), hs), ps.r(v, k, r, hok))
+
+def PS.sl(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW, +j0: Nat, +B: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(psl(ps), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(j0, Nat.add(16n, Sk.hn(Wr.aw.h(aps(ps, d0, a))))), B) == True{} : Bool}:
+  match ps:
+    case Nil{}:
+      hs
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          PS.sl(r, d0, Wr.apA(d0, a, v, k), j0, B, Wr.PUTA.sl(d0, a, v, k, Nat.add(psl(r), j0), B, hs))
+
+def PS.view(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(psl(ps), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +hok: {psok(ps) == True{} : Bool}) -> {Wr.aw.view(aps(ps, d0, a)) == S.app(Wr.aw.view(a), psb(ps)) : List<&2, Bool>}:
+  match ps:
+    case Nil{}:
+      Equal.sym(List<&2, Bool>, S.app(Wr.aw.view(a), []), Wr.aw.view(a), U.app.nil(Wr.aw.view(a)))
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          +Y = Nat.add(16n, Sk.hn(Wr.aw.h(a)))
+          +a1 = Wr.apA(d0, a, v, k)
+          +hB = sl.base(4n, Nat.add(psl(r), j0), Y, Lk.Bd(dm), hs)
+          +hk = ps.k(v, k, r, hok)
+          +hw1 = Wr.PUTA.wi(d0, a, v, k, dm, hw, hk, ps.v(v, k, r, hok), hdm30, hB)
+          +ih = PS.view(r, d0, a1, dm, hw1, hdm30, j0, Wr.PUTA.sl(d0, a, v, k, Nat.add(psl(r), j0), Lk.Bd(dm), hs), ps.r(v, k, r, hok))
+          comp(Wr.aw.view(a), Wr.aw.view(a1), Wr.aw.view(aps(r, d0, a1)), S.bitsn(U32.to_nat(k), v), psb(r), Wr.PUTA.view(d0, a, v, k, dm, hw, hk), ih)
+
+def psm(+ps: List<&2, PK>, +m: Bool) -> Bool:
+  match ps:
+    case Nil{}:
+      m
+    case Con{+p, +r}:
+      False{}
+
+def psm.f(+ps: List<&2, PK>) -> {psm(ps, False{}) == False{} : Bool}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+p, +r}:
+      {==}
+
+def PS.ok(+ps: List<&2, PK>, +d0: Nat, +a: Wr.AW, +more: Bool, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +j0: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(psl(ps), j0), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}, +hok: {psok(ps) == True{} : Bool}) -> {bps(ps, Wr.real(d0, a, more)) == Wr.real(d0, aps(ps, d0, a), psm(ps, more)) : D.Bw}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+p, +r}:
+      match p:
+        case PK{+v, +k}:
+          +Y = Nat.add(16n, Sk.hn(Wr.aw.h(a)))
+          +a1 = Wr.apA(d0, a, v, k)
+          +hB = sl.base(4n, Nat.add(psl(r), j0), Y, Lk.Bd(dm), hs)
+          +hw1 = Wr.PUTA.wi(d0, a, v, k, dm, hw, ps.k(v, k, r, hok), ps.v(v, k, r, hok), hdm30, hB)
+          +ih = PS.ok(r, d0, a1, False{}, dm, hw1, hdm30, j0, Wr.PUTA.sl(d0, a, v, k, Nat.add(psl(r), j0), Lk.Bd(dm), hs), ps.r(v, k, r, hok))
+          Equal.trans(D.Bw, bps(r, D.bw_put(Wr.real(d0, a, more), v, k)), bps(r, Wr.real(d0, a1, False{})), Wr.real(d0, aps(r, d0, a1), False{}),
+            Equal.cong(D.Bw, D.Bw, z => bps(r, z), D.bw_put(Wr.real(d0, a, more), v, k), Wr.real(d0, a1, False{}), Wr.PUTA.ok(d0, a, more, v, k, dm, hw, hdm30, hB)),
+            Equal.trans(D.Bw, bps(r, Wr.real(d0, a1, False{})), Wr.real(d0, aps(r, d0, a1), psm(r, False{})), Wr.real(d0, aps(r, d0, a1), False{}), ih, Equal.cong(Bool, D.Bw, m => Wr.real(d0, aps(r, d0, a1), m), psm(r, False{}), False{}, psm.f(r))))
