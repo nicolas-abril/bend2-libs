@@ -325,3 +325,28 @@ def rev.bits(+L: Nat, +c: U32, +hc: {Nat.is_lt(U32.to_nat(c), S.p2(L)) == True{}
   +r = rev.ok(L, 0n, c, 0, {==}, hrj)
   Equal.trans(List<&2, Bool>, S.bitsn(L, D.rev_bits(L, c, 0)), lsb(L, U32.to_nat(D.rev_bits(L, c, 0))), S.msb(L, U32.to_nat(c)), bitsn.lsb(L, D.rev_bits(L, c, 0)),
     Equal.trans(List<&2, Bool>, lsb(L, U32.to_nat(D.rev_bits(L, c, 0))), lsb(L, rvn(L, U32.to_nat(c), 0n)), S.msb(L, U32.to_nat(c)), Equal.cong(Nat, List<&2, Bool>, z => lsb(L, z), U32.to_nat(D.rev_bits(L, c, 0)), rvn(L, U32.to_nat(c), 0n), r), rvn.msb(L, U32.to_nat(c), hc)))
+
+# the decoder's hrev, the same function
+def hrev.ok(+r: Nat, +j: Nat, +c: U32, +acc: U32, +ha: {Nat.is_lt(U32.to_nat(acc), S.p2(j)) == True{} : Bool}, +hrj: {Nat.is_lt(Nat.add(r, j), 32n) == True{} : Bool}) -> {U32.to_nat(D.hrev(r, c, acc)) == rvn(r, U32.to_nat(c), U32.to_nat(acc)) : Nat}:
+  match r:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +c2 = U32.shrn(c, 1n)
+      +a2 = U32.or(U32.shln(acc, 1n), U32.and(c, 1))
+      +hj = lt.add.r(p, j, 31n, hrj)
+      +ep = U.push(acc, c, toH(U32.to_nat(acc), j, ha, hj))
+      +ha2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(a2), S.p2(1n+j)), Nat.is_lt(bup(odd(U32.to_nat(c)), U32.to_nat(acc)), S.p2(1n+j)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, S.p2(1n+j)), U32.to_nat(a2), bup(odd(U32.to_nat(c)), U32.to_nat(acc)), ep), bup.lt(odd(U32.to_nat(c)), U32.to_nat(acc), S.p2(j), ha))
+      +hrj2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+j), 32n), Nat.is_lt(1n+Nat.add(p, j), 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(p, 1n+j), 1n+Nat.add(p, j), Arr.C4.Nat.add_succ(p, j)), hrj)
+      +ih = hrev.ok(p, 1n+j, c2, a2, ha2, hrj2)
+      +e1 = Equal.cong(Nat, Nat, z => rvn(p, z, U32.to_nat(a2)), U32.to_nat(c2), half(U32.to_nat(c)), U.half(c))
+      +e2 = Equal.cong(Nat, Nat, z => rvn(p, half(U32.to_nat(c)), z), U32.to_nat(a2), bup(odd(U32.to_nat(c)), U32.to_nat(acc)), ep)
+      Equal.trans(Nat, U32.to_nat(D.hrev(p, c2, a2)), rvn(p, U32.to_nat(c2), U32.to_nat(a2)), rvn(1n+p, U32.to_nat(c), U32.to_nat(acc)), ih,
+        Equal.trans(Nat, rvn(p, U32.to_nat(c2), U32.to_nat(a2)), rvn(p, half(U32.to_nat(c)), U32.to_nat(a2)), rvn(1n+p, U32.to_nat(c), U32.to_nat(acc)), e1, e2))
+
+# and the same reversal
+def hrev.bits(+L: Nat, +c: U32, +hc: {Nat.is_lt(U32.to_nat(c), S.p2(L)) == True{} : Bool}, +hL: {Nat.is_lt(L, 32n) == True{} : Bool}) -> {S.bitsn(L, D.hrev(L, c, 0)) == S.msb(L, U32.to_nat(c)) : List<&2, Bool>}:
+  +hrj = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 0n), 32n), Nat.is_lt(L, 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32n), Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L)), hL)
+  +r = hrev.ok(L, 0n, c, 0, {==}, hrj)
+  Equal.trans(List<&2, Bool>, S.bitsn(L, D.hrev(L, c, 0)), lsb(L, U32.to_nat(D.hrev(L, c, 0))), S.msb(L, U32.to_nat(c)), bitsn.lsb(L, D.hrev(L, c, 0)),
+    Equal.trans(List<&2, Bool>, lsb(L, U32.to_nat(D.hrev(L, c, 0))), lsb(L, rvn(L, U32.to_nat(c), 0n)), S.msb(L, U32.to_nat(c)), Equal.cong(Nat, List<&2, Bool>, z => lsb(L, z), U32.to_nat(D.hrev(L, c, 0)), rvn(L, U32.to_nat(c), 0n), r), rvn.msb(L, U32.to_nat(c), hc)))

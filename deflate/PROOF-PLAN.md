@@ -219,3 +219,34 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   overflow instead of the error, so bisect with helper lemmas.
   Callers' instances: (19, 7, b = 5), (286, 15, b = 9), (30, 15, b = 5):
   hn is `p2(b)` vs a small n, cheap; nothing evaluates 2^15.
+- 2026-12-01 (Huffman layer, branch proof/huffman): encoder side done,
+  decoder side's math and bit order done; decoder tables not yet.
+  Files: proof/hmath.bend (H), hbits.bend (B), hcnt.bend (K), henc.bend.
+  Exported, all "OK modulo unused foreign effects" on the cluster:
+  - `H.kraft(l, P, {p2(15) == P}, {hvalid(l, P)}, M, {M < 16}) :
+    {is_lt(p2(M), Wd(l, M)) == False}` (Wd(l, M) = hfirst + hcount).
+  - `H.code.lt(l, P, hP, hv, s, m, {s < lenl l}, {nth(l, s) == 1+m},
+    {m < 15}) : {hcode(l, s) < p2(1+m)}`; `H.rank.lt`, `H.W.grow`
+    (Wd(k + L) >= 2^k Wd(L), for the decoder's walk), `H.F.eq`.
+  - `B.bitsn.lsb(k, v) : {bitsn(k, v) == lsb(k, to_nat v)}`,
+    `B.msb.snoc`, `B.rev.bits(L, c, {to_nat c < p2 L}, {L < 32}) :
+    {bitsn(L, rev_bits(L, c, 0)) == msb(L, to_nat c)}`, `B.hrev.bits`
+    (the same for the decoder's hrev).
+  - Lengths arrays: `K.mirr(dl, t, l, k)` (Bool: leaf k + j of t is
+    nth(l, j)), `K.mirr.at`; `K.CL` (cnt_loop refines `K.cgl`), `K.CG`,
+    `K.Cz.at` (the counts with entry 0 cleared hold hcount).
+  - `TB.ok(dl, hd, Lt, hp, l, {mirr(dl, Lt, l, 0)}, {all_le15 l},
+    {lenl l <= 2^dl}, {lenl l <= 512}, nU, {to_nat nU == lenl l}) :
+    {tb_of(toArr Lt, nU) == Tb{toArr Lt, toArr(CODES(l))}}`.
+  - `codes.ok(d0, {d0 < 32}, {16 < d0}, l, P, hP, hv, {lenl l < 2^d0},
+    {lenl l <= 512}, s, {s < lenl l}, m, {nth(l, s) == 1+m}, {m < 15}) :
+    {bitsn(1+m, A.at(9, CODES(l), s)) == hbits(l, s)}`.
+  - `TC.ok` / `TCX.ok`: tb_code / tb_code_ex on Tb{toArr Lt, toArr CT}
+    is Ew{bw_put(bw, CT[s], Lt[s]) ...} (with ex << len OR'd in and
+    len + eb bits for _ex), the Tb handed back unchanged.
+  Merged main's hvalid(xs, P). Checker lessons: `%e : P` with e {a == b}
+  needs the goal to show b and leaves a (I reversed it often; the error
+  "expected P[x] observed P[y]" names both); a closed 2^15 behind a
+  def's unfolding (hvalid) overflows, as main's P parameter avoids;
+  termination reads arguments left to right (put the shrinking one
+  first); `AR.H(32n)` is reached only through `AR.Hp(31n)` in a cong.
