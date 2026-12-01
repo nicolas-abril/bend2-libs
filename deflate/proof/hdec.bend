@@ -349,3 +349,65 @@ def c2.ok(+cp: U32, +buf: U32, +j: Nat, +hcp: {U32.to_nat(cp) == rv(j, U32.to_na
     Equal.trans(Nat, B.bup(B.odd(U32.to_nat(U32.shrn(buf, j))), U32.to_nat(cp)), B.bup(B.odd(hj(j, X)), U32.to_nat(cp)), rv(1n+j, X),
       Equal.cong(Nat, Nat, z => B.bup(B.odd(z), U32.to_nat(cp)), U32.to_nat(U32.shrn(buf, j)), hj(j, X), shrn.hj(buf, j)),
       Equal.cong(Nat, Nat, z => B.bup(B.odd(hj(j, X)), z), U32.to_nat(cp), rv(j, X), hcp)))
+
+# The walk's state as Data
+# ------------------------
+
+type Wm is Data:
+  Wm{len: U32, code: U32, first: U32, index: U32, at: U32, hit: Bool}
+
+# hl_step over counts mirrored by C
+def wst(+C: Arr.D.BT, +buf: U32, +len: U32, +code: U32, +first: U32, +index: U32) -> Wm:
+  +cc = Arr.AR.A.at(4n, C, U32.to_nat((len + 1 : U32)))
+  +code2 = (code .|. (U32.shrn(buf, U32.to_nat(len)) .&. 1) : U32)
+  Wm{(len + 1 : U32), (code2 << 1n : U32), ((first + cc) << 1n : U32), (index + cc : U32), (index + (code2 - first) : U32), U32.is_lt((code2 - first : U32), cc)}
+
+def wlp(f: Nat, +C: Arr.D.BT, +buf: U32, +w: Wm) -> Wm:
+  match f:
+    case 0n:
+      w
+    case 1n+(+p):
+      match w:
+        case Wm{+len, +code, +first, +index, +at, +hit}:
+          match hit:
+            case True{}:
+              Wm{len, code, first, index, at, True{}}
+            case False{}:
+              wlp(p, C, buf, wst(C, buf, len, code, first, index))
+
+def realw(+C: Arr.D.BT, +buf: U32, +w: Wm) -> D.Hl:
+  match w:
+    case Wm{+len, +code, +first, +index, +at, +hit}:
+      D.Hl{Arr.AR.toArr(C), buf, len, code, first, index, at, hit}
+
+# the reads the walk makes stay in the counts array
+def wok(f: Nat, +C: Arr.D.BT, +buf: U32, +w: Wm) -> Bool:
+  match f:
+    case 0n:
+      True{}
+    case 1n+(+p):
+      match w:
+        case Wm{+len, +code, +first, +index, +at, +hit}:
+          match hit:
+            case True{}:
+              True{}
+            case False{}:
+              Bool.and(Nat.is_lt(U32.to_nat((len + 1 : U32)), 16n), wok(p, C, buf, wst(C, buf, len, code, first, index)))
+
+def WL(f: Nat, +C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}, +buf: U32, +w: Wm, +hok: {wok(f, C, buf, w) == True{} : Bool}) -> {D.hl_loop(f, realw(C, buf, w)) == realw(C, buf, wlp(f, C, buf, w)) : D.Hl}:
+  match f w:
+    case 0n w:
+      {==}
+    case 1n+(+p) Wm{+len, +code, +first, +index, +at, +hit}:
+      match hit:
+        case True{}:
+          {==}
+        case False{}:
+          +W2 = wst(C, buf, len, code, first, index)
+          +hi = Arr.BP.and.l(Nat.is_lt(U32.to_nat((len + 1 : U32)), 16n), wok(p, C, buf, W2), hok)
+          +g = Arr.AR.get.ok(4n, Arr.AR.toArr(C), C, {==}, hC, {==}, (len + 1 : U32), hi)
+          +ih = WL(p, C, hC, buf, W2, Arr.BP.and.r(Nat.is_lt(U32.to_nat((len + 1 : U32)), 16n), wok(p, C, buf, W2), hok))
+          Equal.trans(D.Hl, D.hl_loop(p, D.hl_step(Array.get(U32, Arr.AR.toArr(C), (len + 1 : U32)), buf, len, code, first, index)), D.hl_loop(p, realw(C, buf, W2)), realw(C, buf, wlp(p, C, buf, W2)),
+            Equal.cong(Array<U32> & U32, D.Hl, r => D.hl_loop(p, D.hl_step(r, buf, len, code, first, index)), Array.get(U32, Arr.AR.toArr(C), (len + 1 : U32)), (Arr.AR.toArr(C), Arr.AR.A.at(4n, C, U32.to_nat((len + 1 : U32)))), g),
+            ih)
+
