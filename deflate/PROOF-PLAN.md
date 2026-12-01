@@ -145,6 +145,40 @@ Checking: `bun proof/tools/rchk.ts FILE...` checks on the cluster minis,
 one file a node, in seconds (DEFL=<deflate dir> for a worktree). Local
 checks only through heavy.sh, as a fallback.
 
+## The stream spec (proof/stream.bend)
+
+Tokens `Tk` (TL{b}, TC{lc, lx, dc, dx}: length code 0..28 and distance code
+0..29 with their extra bits; lengths and distances read through the
+decoder's len_base/dist_base, which proof/tables.bend checks against RFC
+1951), run-length tokens `Rt{sym, ex}`, blocks `Blk` (BS stored bytes, BF
+fixed codes, BD dynamic: nlit, ndist, ncl, cl, rle, lit, dst, ts) with
+their BFINAL bit (`Fb`). `sem(fs, h)` is the bytes after history h (most
+recent first; a copy repeats the byte dist back, one at a time). `enc(fs,
+o)` is the bit list from bit offset o (stored blocks pad to a byte).
+Checked on two known streams ("A" fixed = 73 04 00, "hi" stored).
+
+The two halves:
+- decoder: inflate of the bytes whose bits are `enc(fs, 0)` (padded) gives
+  `sem(fs, [])` when fs is well formed (last block final, codes valid and
+  covering the symbols used, run-length header decoding to lit ++ dst,
+  distances within the history, stored lengths <= 65535);
+- encoder: compress at a level writes `enc(fs, 0)` for some well-formed fs
+  with `sem(fs, []) == input` (per chunk: blocks whose tokens the matcher
+  recorded, then the empty stored block unless last).
+
+## Bounds (L8): why every fuel suffices
+
+- Blocks: a lazy level only checks a split once a block covers 10000 bytes
+  and 10000 remain (bq_kc), else a block ends at 32760 tokens; greedy
+  levels end blocks at 16384 tokens. So every block but a chunk's last
+  covers >= 10000 bytes, and with stored fallbacks (<= 65535 bytes each)
+  a 16 MiB input has a few thousand blocks: inflate's 65536 suffices.
+- bk_loop: each round runs until a 512th token or the end, so covers >= 512
+  bytes: (n - i0) / 256 + 4 rounds suffice.
+- codes: a block has <= 32768 tokens, under cap + 1024 symbols.
+- huff_lens' check, rl_loop (total + 1 symbols), cnt/offs/place loops:
+  bounded by their array sizes.
+
 ## Order
 
 1. L0 bit lemmas, as needed by L2 (byte isolation, shifts by 8k).
