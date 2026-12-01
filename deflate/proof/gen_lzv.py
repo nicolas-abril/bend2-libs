@@ -244,3 +244,173 @@ def LBT(better: Bool, {CTXP}, +p: Nat, +th0: Arr.D.BT, +tp0: Arr.D.BT, +th: Arr.
       asc(T.ib(U32.to_nat((bl - 2 : U32)), d, (i + 1 : U32), n), {BL3(f"Z.MC{{TB, {TS}, ((i + 1) + bl - 2 : U32), bl, bd, left, True{{}}}}")}, {LG3(f"Z.MC{{TB, {TS}, ((i + 1) + bl - 2 : U32), bl, bd, left, True{{}}}}")}, hib, FT(p, d, E, t, n, ch, nice, B, N, K, TB, {TS}, ((i + 1) + bl - 2 : U32), bl, bd, left, hg))
 """)
 open('/tmp/gen/part2.bend','w').write("".join(o2))
+
+# ---------------- LCM, LNX, LNI, LCV ----------------
+o3=[]; w=o3.append
+cA=cs("1n+p")
+def lcmT(r, th="th", tp="tp"): return T3(f"Z.bcm(d, 1n+E, {TS}, (i + 1 : U32), n, bl, bd, left, {r})", f"Z.lcm(d, t, {th}, {tp}, {TS}, (i + 1 : U32), n, bl, bd, left, {r})")
+w(f"""
+def LCM(r: C.ChR, {CTXP}, +p: Nat, +th0: Arr.D.BT, +tp0: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +bl: U32, +bd: U32, +left: U32, +ML: Nat,
+    {HINV('th0','tp0')},
+    +hth: {{Arr.AR.perf(17n, th) == True{{}} : Bool}}, +htp: {{Arr.AR.perf(15n, tp) == True{{}} : Bool}}, +ht2: {{C.tle(1n+(1n+{X}), th) == True{{}} : Bool}}, +hp2: {{C.tle(1n+(1n+{X}), tp) == True{{}} : Bool}},
+    +hc: {{C.cinv(d, t, 1n+{X}, ML, (bl - 1 : U32), i, r) == True{{}} : Bool}},
+    +hML: {{Nat.is_lt(Nat.add(1n+{X}, ML), 1n+N) == True{{}} : Bool}}, +hM8: {{Nat.is_lt(ML, 259n) == True{{}} : Bool}},
+    ih: {IHT('p')})
+    -> {{{lcmT('r')} == True{{}} : Bool}}:
+  match r:
+    case C.ChR{{+nl, +nd, +tail, +cand, +more}}:
+      +hk = Arr.BP.and.l(C.keep(d, t, 1n+{X}, ML, (bl - 1 : U32), nl, nd), Bool.pick(Bool, more, C.cok(1n+{X}, i, cand), True{{}}), hc)
+      LBT(Z.lbet(S.mnt(ks), left, bl, bd, nl, nd), {CTXA}, p, th0, tp0, th, tp, ks, ob, mk, i, bl, bd, left, nl, nd, ML, hinv, hth, htp, ht2, hp2, {{==}}, hk, hML, hM8, ih)
+""")
+WR="Z.wR(d, t, th, tp, i, n, nice, (ch >> 1n : U32), (bl - 1 : U32))"
+WLst=["C.wb(d, i)","C.wb(d, G.mj2(i, c3v))","C.wb(d, G.mj3(b0, c3v, i, F, v))","BLPt"]
+A=["Nat.is_lt(0n, U32.to_nat(bd))","U32.is_le(bd, 32768)",f"Nat.is_lt(U32.to_nat(bd), 1n+{X})","Nat.is_lt(U32.to_nat(bl), 1n+258n)",f"L.eqrun(U32.to_nat(bl), d, t, {X}, Nat.sub({X}, U32.to_nat(bd)))"]
+w(f"""
+# lc_next: the search at i (when four bytes remain) after inserting i
+def LNX(ok: Bool, {CTXP}, +p: Nat, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +bl: U32, +bd: U32, +left: U32,
+    {HINV()}, +eok: {{U32.is_lt((i + 3 : U32), n) == ok : Bool}},
+    ih: {IHT('p')})
+    -> {{{T3(f"Z.bnx(d, 1n+E, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, ok)", f"Z.lnx(d, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, ok)")} == True{{}} : Bool}}:
+  match ok:
+    case True{{}}:
+      +X = {X}
+      +BL = U32.to_nat(bl)
+      +Y = Nat.add(X, BL)
+{ext(cA, 'hinv', '      ', {1,3,4,5,6,7,8,9})}
+      +hi = Pk.eq.true(U32.to_nat(i), 1n+X, c1)
+      +hNP = L.le.lt(N, Nat.add(N, 3n), Arr.AR.P2(Db), L.le.add(N, 3n), hNb)
+      +h2N = lt.le(Y, N, 2n+X, xb(X, BL, c3), c5)
+      +hin = L.lt.pred(1n+X, N, h2N)
+      +hn = P.hn.of(i, n, (1n+X), N, Db, hi, hN, hin, hDb, hNb, eok)
+      +ML = U32.to_nat(G.mml(i, n))
+      +mb = R.MLB(i, n, (1n+X), N, hi, hN, hn)
+      +hm = Arr.BP.and.l(Nat.is_lt(3n, ML), Nat.is_lt(Nat.add((1n+X), ML), 1n+N), mb)
+      +hle = Arr.BP.and.r(Nat.is_lt(3n, ML), Nat.is_lt(Nat.add((1n+X), ML), 1n+N), mb)
+      +hZ1 = R.ZB(d, (1n+X), ML, N, hle, hZ)
+      +M = T.mix(d, t, th, tp, i)
+      +th1 = T.mth(M)
+      +tp1 = T.mtp(M)
+      +c4v = P.mc4(M)
+      +c3v = P.mc3(M)
+      +F = L.V4(d, t, U32.to_nat(i))
+      +v = L.V4(d, t, U32.to_nat(G.mj2(i, c3v)))
+      +b0 = (bl - 1 : U32)
+      +chn = (ch >> 1n : U32)
+      +hp1 = T.INSp(True{{}}, d, t, th, tp, i, (1n+X), c6, c7)
+      +h2X = L.lt.trans(2n+X, N, Arr.AR.P2(Db), h2N, hNP)
+      +e1 = I1(i, X, Db, hi, hDb, h2X)
+      +hj = Equal.trans(Bool, Nat.is_lt(U32.to_nat((i + 1 : U32)), 1n+(1n+(1n+X))), Nat.is_lt(2n+X, 1n+(1n+(1n+X))), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+(1n+(1n+X))), U32.to_nat((i + 1 : U32)), 2n+X, e1), L.lt.self(2n+X))
+      +mkk = T.INS(True{{}}, d, t, th, tp, i, (1n+X), 1n+(1n+X), c6, c7, L.lt.succ((1n+X), 1n+(1n+X), L.lt.self((1n+X))), hj)
+      +hc3 = P.mok.c3((1n+X), 1n+(1n+X), M, mkk)
+      +hcand = P.mok.c4((1n+X), 1n+(1n+X), M, mkk)
+      +ht2 = T.mok.th((1n+X), 1n+(1n+X), M, mkk)
+      +hp2 = T.mok.tp((1n+X), 1n+(1n+X), M, mkk)
+      +pf = T.INSf(True{{}}, d, t, th, tp, i, c8, c9)
+      +hth1 = Arr.BP.and.l(Arr.AR.perf(17n, th1), Arr.AR.perf(15n, tp1), pf)
+      +htp1 = Arr.BP.and.r(Arr.AR.perf(17n, th1), Arr.AR.perf(15n, tp1), pf)
+      +inv = R.ENT.inv(d, t, tp1, i, n, c4v, c3v, chn, nice, b0, (1n+X), hi, hp1, hc3, hcand, hm, h2, hZ1)
+      +hf = Equal.cong(Nat, U32, z => L.V4(d, t, z), U32.to_nat(i), (1n+X), hi)
+      +ci = G.CI(d, t, (1n+X), F, v, c3v, c4v, i, n, chn, nice, b0, hi, hf, {{==}}, hc3, hcand, L.lt.succ(3n, ML, hm))
+      +h0B = L.lt.trans(0n, 2n, BL, {{==}}, c3)
+      +eb0 = SUB1(bl, BL, {{==}}, h0B)
+      +vr1 = Arr.BP.and.r({A[0]}, {nest(A[1:])}, c4)
+      +vr2 = Arr.BP.and.r({A[1]}, {nest(A[2:])}, vr1)
+      +vr3 = Arr.BP.and.r({A[2]}, {nest(A[3:])}, vr2)
+      +a3 = Arr.BP.and.l({A[3]}, {A[4]}, vr3)
+      +h8n = L.lt.trans(Nat.sub(BL, 1n), BL, 259n, subl(BL, h0B), a3)
+      +hYn = Equal.trans(Bool, Nat.is_lt(Nat.add((1n+X), Nat.sub(BL, 1n)), 1n+N), Nat.is_lt(Y, 1n+N), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), Nat.add((1n+X), Nat.sub(BL, 1n)), Y, P.ejn(X, BL, c3)), c5)
+      +h8 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(b0), 259n), Nat.is_lt(Nat.sub(BL, 1n), 259n), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 259n), U32.to_nat(b0), Nat.sub(BL, 1n), eb0), h8n)
+      +hY = Equal.trans(Bool, Nat.is_lt(Nat.add((1n+X), U32.to_nat(b0)), 1n+N), Nat.is_lt(Nat.add((1n+X), Nat.sub(BL, 1n)), 1n+N), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add((1n+X), z), 1n+N), U32.to_nat(b0), Nat.sub(BL, 1n), eb0), hYn)
+      +hge = MLGE(i, n, (1n+X), N, U32.to_nat(b0), hi, hN, hn, h8, hY)
+      +hb0 = L.le.lt(U32.to_nat(b0), ML, 5n+ML, hge, R.le4(ML))
+      +blv = G.mbl(b0, c3v, i, F, v)
+      +w1 = R.rdi(d, i, (1n+X), ML, hi, hZ1)
+      +w2 = R.rd2(U32.is_eq(c3v, 0), d, i, c3v, (1n+X), ML, hi, {{==}}, hc3, hZ1)
+      +w3 = R.rdI(d, i, D.pick(U32.is_lt(blv, 3), 3, blv), (1n+X), ML, hi, R.pk3.lo(U32.is_lt(blv, 3), blv, {{==}}), R.pk3.hi(U32.is_lt(blv, 3), blv, ML, R.pk3.hi(G.mhit(b0, c3v, i, F, v), b0, ML, hb0)), h2, hZ1)
+      +S0 = G.mstart(d, t, F, v, c3v, c4v, i, chn, nice, b0)
+      +BLPt = C.bloop(U32.to_nat(chn), d, t, tp1, F, S0, i, G.mml(i, n), nice, chn)
+      +wl = R.BLP(U32.to_nat(chn), d, t, tp1, F, S0, i, G.mml(i, n), nice, chn, (1n+X), b0, hi, hp1, hf, hm, h2, hZ1, hb0, ci)
+      +hw = {mk(WLst, ["w1","w2","w3","wl"])}
+      +lc = LCM({WR}, {CTXA}, p, th, tp, th1, tp1, ks, ob, mk, i, bl, bd, left, ML, hinv, hth1, htp1, ht2, hp2, inv, hle, S.ML258(i, n), ih)
+      asc3({nest(WLst)}, Z.bcm(d, 1n+E, {TS}, (i + 1 : U32), n, bl, bd, left, {WR}), {BL3(f"Z.lcm(d, t, th1, tp1, {TS}, (i + 1 : U32), n, bl, bd, left, {WR})")}, {LG3(f"Z.lcm(d, t, th1, tp1, {TS}, (i + 1 : U32), n, bl, bd, left, {WR})")}, hw, lc)
+    case False{{}}:
+      +X = {X}
+      +BL = U32.to_nat(bl)
+      +Y = Nat.add(X, BL)
+      +b0 = (bl - 1 : U32)
+{ext(cA, 'hinv', '      ', {3,5,6,7,8,9})}
+      +h2N = lt.le(Y, N, 2n+X, xb(X, BL, c3), c5)
+      +hin = L.lt.pred(1n+X, N, h2N)
+      +hXN = L.lt.trans(X, 1n+X, N, L.lt.self(X), hin)
+      +hML = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(X, 0n), 1n+N), Nat.is_lt(1n+X, 1n+N), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+z, 1n+N), Nat.add(X, 0n), X, Arr.C4.Nat.add_zero(X)), hXN)
+      +hmo = L.lt.succ(1n+X, 1n+(1n+X), L.lt.self(1n+X))
+      +ht2 = T.tle.mono(1n+X, 1n+(1n+X), th, c6, hmo)
+      +hp2 = T.tle.mono(1n+X, 1n+(1n+X), tp, c7, hmo)
+      +hc = Arr.BP.and.mk(C.keep(d, t, 1n+X, 0n, b0, b0, 0), True{{}}, G.or.l(U32.is_eq(b0, b0), Bool.and(U32.is_gt(b0, b0), C.valid(d, t, 1n+X, 0n, b0, 0)), G.ueq.refl(b0)), {{==}})
+      LCM(C.ChR{{b0, 0, 0, 0, False{{}}}}, {CTXA}, p, th, tp, th, tp, ks, ob, mk, i, bl, bd, left, 0n, hinv, c8, c9, ht2, hp2, hc, hML, {{==}}, ih)
+""")
+RA=f"Z.MC{{TB, {TS}, (i + bl - 1 : U32), bl, bd, left, True{{}}}}"
+w(f"""
+# lc_nice: a match reaching nice ends the chain
+def LNI(take: Bool, {CTXP}, +p: Nat, +th: Arr.D.BT, +tp: Arr.D.BT, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +bl: U32, +bd: U32, +left: U32,
+    {HINV()},
+    ih: {IHT('p')})
+    -> {{{T3(f"Z.bnice(d, 1n+E, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, take)", f"Z.lnice(d, t, th, tp, {TS}, i, n, bl, bd, left, ch, nice, take)")} == True{{}} : Bool}}:
+  match take:
+    case True{{}}:
+      +X = {X}
+      +BL = U32.to_nat(bl)
+      +Y = Nat.add(X, BL)
+{ext(cA, 'hinv', '      ', {1,2,3,4,5,6,7,8,9,10,11})}
+      +hi = Pk.eq.true(U32.to_nat(i), 1n+X, c1)
+      +hNP = L.le.lt(N, Nat.add(N, 3n), Arr.AR.P2(Db), L.le.add(N, 3n), hNb)
+      +hQ3 = Equal.trans(Bool, Nat.is_lt(3n+N, Arr.AR.P2(Db)), Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(Db)), 3n+N, Nat.add(N, 3n), Arr.C4.Nat.add_comm(3n, N)), hNb)
+      +h0B = L.lt.trans(0n, 2n, BL, {{==}}, c3)
+      +e1s = SUB1(bl, BL, {{==}}, h0B)
+      +eJ = Equal.trans(Nat, Nat.add(1n+X, U32.to_nat((bl - 1 : U32))), Nat.add(1n+X, Nat.sub(BL, 1n)), Y, Equal.cong(Nat, Nat, z => Nat.add(1n+X, z), U32.to_nat((bl - 1 : U32)), Nat.sub(BL, 1n), e1s), P.ejn(X, BL, c3))
+      +hJN = Equal.trans(Bool, Nat.is_lt(Nat.add(1n+X, U32.to_nat((bl - 1 : U32))), 1n+N), Nat.is_lt(Y, 1n+N), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), Nat.add(1n+X, U32.to_nat((bl - 1 : U32))), Y, eJ), c5)
+      +hJY = Equal.trans(Bool, Nat.is_lt(Nat.add(1n+X, U32.to_nat((bl - 1 : U32))), 1n+Y), Nat.is_lt(Y, 1n+Y), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Y), Nat.add(1n+X, U32.to_nat((bl - 1 : U32))), Y, eJ), L.lt.self(Y))
+      +hib = T.IB(U32.to_nat((bl - 1 : U32)), d, i, n, 1n+X, N, Db, hi, hJN, hDb, hNP, R.hXZ(d, N, hZ))
+      +hKb = L.le.lt(Y, N, Arr.AR.P2(Db), c5, hNP)
+      +hk1 = L.lt.succ(1n+X, Y, L.lt.pred(1n+X, Y, xb(X, BL, c3)))
+      +ht2b = T.ILI(U32.to_nat((bl - 1 : U32)), d, t, th, tp, i, n, 1n+X, Y, 1n+X, Db, c6, c7, hk1, hi, hJY, hDb, hKb)
+      +eI = AS1(i, bl, X, Db, hi, hDb, p1l(Y, N, Arr.AR.P2(Db), c5, hQ3))
+      +TB = T.iloop(U32.to_nat((bl - 1 : U32)), d, t, th, tp, i, n)
+      +hg = LGF(d, t, B, N, K, TB, ks, ob, mk, (i + bl - 1 : U32), bl, bd, left, eI, c2, c3, c4, c5, ht2b, c11, c10, P.ILP(U32.to_nat((bl - 1 : U32)), d, t, th, tp, i, n, c8, c9))
+      asc(T.ib(U32.to_nat((bl - 1 : U32)), d, i, n), {BL3(RA)}, {LG3(RA)}, hib, FT(p, d, E, t, n, ch, nice, B, N, K, TB, {TS}, (i + bl - 1 : U32), bl, bd, left, hg))
+    case False{{}}:
+      LNX(U32.is_lt((i + 3 : U32), n), {CTXA}, p, th, tp, ks, ob, mk, i, bl, bd, left, hinv, {{==}}, ih)
+""")
+c00=cs("0n", fin="fin"); c1T=cs("1n+p", fin="True{}")
+SF=f"Z.MC{{T.MT{{th, tp}}, {TS}, i, bl, bd, left, fin}}"
+ST=f"Z.MC{{T.MT{{th, tp}}, {TS}, i, bl, bd, left, True{{}}}}"
+w(f"""
+# The lookahead chain, from a state satisfying the invariant with left below
+# the fuel, reads inside the arrays and ends with the invariant's match
+# appended, valid, and the position after it
+def LCV(fuel: Nat, {CTXP}, r: Z.MC, +hinv: {{linv(d, t, B, N, K, fuel, r) == True{{}} : Bool}}) -> {{{GOAL('fuel', 'r')} == True{{}} : Bool}}:
+  match fuel:
+    case 0n:
+      match r:
+        case Z.MC{{tb, s, +i, +bl, +bd, +left, +fin}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+{ext(c00, 'hinv', '                  ', {13})}
+                  L.lt0.no({{{GOAL('0n', SF)} == True{{}} : Bool}}, U32.to_nat(left), c13)
+    case 1n+(+p):
+      match r:
+        case Z.MC{{tb, s, +i, +bl, +bd, +left, fin}}:
+          match tb:
+            case T.MT{{+th, +tp}}:
+              match s:
+                case S.TS{{+ks, +ob, +mk}}:
+                  match fin:
+                    case True{{}}:
+{ext(c1T, 'hinv', '                      ', {14})}
+                      C.clash.ft({{{GOAL('1n+p', ST)} == True{{}} : Bool}}, c14)
+                    case False{{}}:
+                      LNI(U32.is_ge(bl, nice), {CTXA}, p, th, tp, ks, ob, mk, i, bl, bd, left, hinv, rr => hh => LCV(p, {CTXA}, rr, hh))
+""")
+open('/tmp/gen/part3.bend','w').write("".join(o3))
