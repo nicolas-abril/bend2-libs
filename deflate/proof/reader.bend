@@ -563,3 +563,141 @@ def bits.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
   +e1 = Equal.trans(D.Br, D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk), MBr(d, rs, n, o), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(o), n, mbuf(o), mcnt(o)},
     ready.ok(d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, k, hP, hC, fn.ok(k, hk), hK26, hb), MBr.flat(d, rs, n, o))
   Equal.cong(D.Br, D.Br & U32, r => D.br_take(k, kk, r), D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(o), n, mbuf(o), mcnt(o)}, e1)
+
+# After br_bits
+# -------------
+# The state after reading k bits from (pos, buf, cnt) at (P, C), with
+# o = mloop(4n, rs, k, pos, buf, cnt, P, C):
+#   pos' = mpos(o), buf' = shrn(mbuf(o), k), cnt' = mcnt(o) - k
+#   P' = mP(o), C' = mC(o) - k
+
+def pv1(+rs: List<&2, U32>, +E: Nat, +st: MB, +G: List<&2, Bool>, pr: {VWs(rs, E, st) == G : List<&2, Bool>} & {HZs(st) == 0 : U32}) -> {VWs(rs, E, st) == G : List<&2, Bool>}:
+  (a, b) = pr
+  a
+
+def pv2(+rs: List<&2, U32>, +E: Nat, +st: MB, +G: List<&2, Bool>, pr: {VWs(rs, E, st) == G : List<&2, Bool>} & {HZs(st) == 0 : U32}) -> {HZs(st) == 0 : U32}:
+  (a, b) = pr
+  b
+
+def fd1(+st: MB, pr: {U32.to_nat(mpos(st)) == mP(st) : Nat} & {U32.to_nat(mcnt(st)) == mC(st) : Nat}) -> {U32.to_nat(mpos(st)) == mP(st) : Nat}:
+  (a, b) = pr
+  a
+
+def fd2(+st: MB, pr: {U32.to_nat(mpos(st)) == mP(st) : Nat} & {U32.to_nat(mcnt(st)) == mC(st) : Nat}) -> {U32.to_nat(mcnt(st)) == mC(st) : Nat}:
+  (a, b) = pr
+  b
+
+def nlt(+x: Nat, +K: Nat, +h: {Nat.is_lt(K, 1n+x) == True{} : Bool}) -> {Nat.is_lt(x, K) == False{} : Bool}:
+  match x K:
+    case x 0n:
+      RB.lt0(x)
+    case 0n 1n+(+k):
+      nolt0({Nat.is_lt(0n, 1n+k) == False{} : Bool}, k, h)
+    case 1n+(+y) 1n+(+k):
+      nlt(y, k, h)
+
+def sub.lt(+a: Nat, +b: Nat, +B: Nat, +h: {Nat.is_lt(a, B) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(a, b), B) == True{} : Bool}:
+  match a b:
+    case 0n b:
+      h
+    case 1n+(+x) 0n:
+      h
+    case 1n+(+x) 1n+(+y):
+      sub.lt(x, y, B, Pk.lt.pred(x, B, h))
+
+# not below k: k at most it
+def ge.lt(+x: Nat, +k: Nat, +h: {Nat.is_lt(x, k) == False{} : Bool}) -> {Nat.is_lt(k, 1n+x) == True{} : Bool}:
+  match x k:
+    case x 0n:
+      {==}
+    case 0n 1n+(+j):
+      Arr.C1.Bool.clash.tf({Nat.is_lt(1n+j, 1n) == True{} : Bool}, h)
+    case 1n+(+y) 1n+(+j):
+      ge.lt(y, j, h)
+
+# after four refills at least k (< 17) bits wait
+def ready.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k) == False{} : Bool}:
+  +e32 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), k), Nat.is_lt(Nat.add(32n, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), k, Arr.BP.lt.trans(k, 17n, 1n+Nat.add(32n, C), hk, {==})))
+  Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.is_lt(cl(4n, k, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), cl(4n, k, C), mC.cl(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
+    cl.ge(4n, k, C, e32, Nat.is_lt(C, k), {==}))
+
+def ready.lt(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), 33n) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), 33n), Nat.is_lt(cl(4n, k, C), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), cl(4n, k, C), mC.cl(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
+    cl.lt(4n, k, C, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), hC33, Nat.is_lt(C, k), {==}))
+
+# the k <= C' bits needed are there
+def ready.hk(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(k, 1n+mC(mloop(4n, rs, k, pos, buf, cnt, P, C))) == True{} : Bool}:
+  ge.lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k, ready.ge(rs, pos, buf, cnt, k, P, C, hk))
+
+def HZs.flat(+st: MB) -> {HZs(st) == U32.shrn(mbuf(st), mC(st)) : U32}:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      {==}
+
+def VWs.flat(+rs: List<&2, U32>, +E: Nat, +st: MB) -> {VWs(rs, E, st) == VW(rs, E, mP(st), mC(st), mbuf(st)) : List<&2, Bool>}:
+  match st:
+    case MB{pos, buf, cnt, P, C}:
+      {==}
+
+def le.add(+q: Nat, +P: Nat) -> {Nat.is_lt(P, 1n+Nat.add(q, P)) == True{} : Bool}:
+  match q:
+    case 0n:
+      Lk.lt.self(P)
+    case 1n+(+j):
+      Arr.V.Lt.succ(P, 1n+Nat.add(j, P), le.add(j, P))
+
+def mP.pick(+c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, +B: Nat, +h: {Nat.is_lt(mP(Bool.pick(MB, x, A1, A2)), B) == True{} : Bool}) -> {Nat.is_lt(mP(Bool.pick(MB, c, A1, A2)), B) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(mP(Bool.pick(MB, c, A1, A2)), B), Nat.is_lt(mP(Bool.pick(MB, x, A1, A2)), B), True{}, Equal.cong(Bool, Bool, y => Nat.is_lt(mP(Bool.pick(MB, y, A1, A2)), B), c, x, hc), h)
+
+# the loop reads at most fuel bytes
+def mP.le(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(mP(mloop(fuel, rs, K, pos, buf, cnt, P, C)), 1n+Nat.add(fuel, P)) == True{} : Bool}:
+  match fuel c:
+    case 0n c:
+      Lk.lt.self(P)
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      mP.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, 1n+Nat.add(1n+p, P), le.add(1n+p, P))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +ih = mP.le(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), K), {==})
+      mP.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, 1n+Nat.add(1n+p, P),
+        Equal.trans(Bool, Nat.is_lt(mP(A1), 1n+Nat.add(1n+p, P)), Nat.is_lt(mP(A1), 1n+Nat.add(p, 1n+P)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(mP(A1), 1n+z), Nat.add(1n+p, P), Nat.add(p, 1n+P), Equal.sym(Nat, Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P))), ih))
+
+# Exported: the state after br_bits(k) (see bits.ok for the equation)
+# ---------------------------------------------------------------------
+# Hypotheses throughout: hP: to_nat(pos) == P, hC: to_nat(cnt) == C,
+# hz: buf >> C == 0, hC33: C < 33, hk: k < 17, hb: 4 + P < Bd(d)
+# (reads stay in the array), hE: 4 + P <= E (reads stay in the view).
+
+def rb.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mloop(4n, rs, k, pos, buf, cnt, P, C))) == mP(mloop(4n, rs, k, pos, buf, cnt, P, C)) : Nat}:
+  fd1(mloop(4n, rs, k, pos, buf, cnt, P, C), mfd(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==}))
+
+def rb.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((mcnt(mloop(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)) == Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k) : Nat}:
+  +o = mloop(4n, rs, k, pos, buf, cnt, P, C)
+  tk.cnt(mcnt(o), U32.from_nat(k), mC(o), k, fd2(o, mfd(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==})), fn.ok(k, hk), ready.ge(rs, pos, buf, cnt, k, P, C, hk))
+
+def rb.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k)) == 0 : U32}:
+  +o = mloop(4n, rs, k, pos, buf, cnt, P, C)
+  +z = Equal.trans(U32, U32.shrn(mbuf(o), mC(o)), HZs(o), 0, Equal.sym(U32, HZs(o), U32.shrn(mbuf(o), mC(o)), HZs.flat(o)), pv2(rs, E, o, VW(rs, E, P, C, buf), mview(4n, rs, E, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, k), {==})))
+  tk.hz(mC(o), k, mbuf(o), ready.hk(rs, pos, buf, cnt, k, P, C, hk), z)
+
+def rb.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), 33n) == True{} : Bool}:
+  sub.lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k, 33n, ready.lt(rs, pos, buf, cnt, k, P, C, hk, hC33))
+
+# the view: the k bits read, then the view left
+def rb.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C))), VW(rs, E, mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k))) : List<&2, Bool>}:
+  +o = mloop(4n, rs, k, pos, buf, cnt, P, C)
+  +v = pv1(rs, E, o, VW(rs, E, P, C, buf), mview(4n, rs, E, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, k), {==}))
+  Equal.trans(List<&2, Bool>, VW(rs, E, P, C, buf), VW(rs, E, mP(o), mC(o), mbuf(o)), S.app(S.bitsn(k, mbuf(o)), VW(rs, E, mP(o), Nat.sub(mC(o), k), U32.shrn(mbuf(o), k))),
+    Equal.sym(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VW(rs, E, P, C, buf), Equal.trans(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VWs(rs, E, o), VW(rs, E, P, C, buf), Equal.sym(List<&2, Bool>, VWs(rs, E, o), VW(rs, E, mP(o), mC(o), mbuf(o)), VWs.flat(rs, E, o)), v)),
+    tk.view(rs, E, mP(o), mC(o), k, mbuf(o), ready.hk(rs, pos, buf, cnt, k, P, C, hk)))
+
+# the value read is the value of those k bits
+def rb.val(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {U32.to_nat(U32.and(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) == S.val(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)))) : Nat}:
+  tk.val(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), hk)
+
+# the byte position moves at most four
+def rb.adv(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat) -> {Nat.is_lt(mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), 1n+Nat.add(4n, P)) == True{} : Bool}:
+  mP.le(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})
