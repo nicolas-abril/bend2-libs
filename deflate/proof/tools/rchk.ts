@@ -1,0 +1,64 @@
+// proof/tools/rchk.ts FILE... [--verdict]: checks proof files of bend2-libs/deflate on the cluster,
+// one file per mini, in parallel. Ships the bend2 checker of $J/bend-main,
+// the deflate directory and the gralha-byte-words package (as a HOME with
+// .bend/lib). Prints per file: ALL PROOFS CHECK / OK modulo unused foreign
+// effects / the first lines of the failure.
+import * as child from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as lib from "/Users/macolas/Software/bend2-core/gates/_lib.ts";
+
+const J = process.env.TMPDIR_RCHK ?? "/tmp";
+const DEFL = process.env.DEFL ?? path.join(import.meta.dirname, "..", "..");
+const LIB = "/Users/macolas/.bend/lib";
+const MARK = "@@rchk";
+
+function pack(): Buffer {
+  const tmp = fs.mkdtempSync(path.join(J, "rpack-"));
+  fs.cpSync(process.env.BEND2 ?? "/Users/macolas/.claude-profiles/pool/jobs/54632bf2/tmp/bend-main/bend2", path.join(tmp, "bend2"), {
+    recursive: true, filter: (p) => fs.statSync(p).isDirectory()
+      ? !/\/(docs|pack|tests)$/.test(p) : /\.(ts|bend|c|js|json)$/.test(p) });
+  fs.cpSync(DEFL, path.join(tmp, "deflate"), { recursive: true,
+    filter: (p) => !/\/(bench|\.git)$/.test(p) });
+  const names = path.join(tmp, "home", ".bend", "lib", "names");
+  fs.mkdirSync(names, { recursive: true });
+  for (const n of fs.readdirSync(path.join(LIB, "names"))) {
+    if (!n.startsWith("gralha-byte-words")) continue;
+    const h = fs.readFileSync(path.join(LIB, "names", n), "utf8").trim();
+    fs.copyFileSync(path.join(LIB, "names", n), path.join(names, n));
+    fs.cpSync(path.join(LIB, h), path.join(tmp, "home", ".bend", "lib", h), { recursive: true });
+  }
+  const tar = child.spawnSync("tar", ["-czf", "-", "-C", tmp, "."], { maxBuffer: 1 << 28 });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return tar.stdout;
+}
+
+function verdict(out: string): string {
+  if (out.includes("ALL PROOFS CHECK")) return "ALL PROOFS CHECK";
+  const errs = out.split("\n").filter((l) => l.startsWith("Error")).length;
+  if (out.includes("no law or proof uses these defs") && errs === 1) return "OK modulo unused foreign effects";
+  const lines = out.split("\n").filter((l) => !/^\s+at /.test(l));
+  return lines.slice(0, Number(process.env.LINES_OUT ?? 30)).map((l) => l.slice(0, 400)).join("\n");
+}
+
+const files = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const extra = process.argv.includes("--verdict") ? "--verdict" : "--check-only";
+const tarball = pack();
+const nodes = await lib.node_lock();
+const results: Record<string, string> = {};
+const jobs: lib.Job[] = files.map((f) => async (node: number) => {
+  const tag = f.replace(/[^A-Za-z0-9]/g, "_");
+  const script = `d=$HOME/bend-proof/${tag}-$$; rm -rf $d; mkdir -p $d; cd $d; tar -xzf -;`
+    + ` echo "${MARK} up"; HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
+    + ` ${lib.BUN} bend2/main.ts deflate/${f} ${extra} > out.txt 2>&1; echo "${MARK} exit $?";`
+    + ` cat out.txt | head -c 30000; cd /; rm -rf $d`;
+  const t0 = Date.now();
+  const got = await lib.ssh(node, script, tarball, 3200 * 1000);
+  if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });
+  const out = got.out.split("\n").filter((l) => !l.startsWith(MARK)).join("\n");
+  results[f] = verdict(out) + `  [${((Date.now() - t0) / 1000).toFixed(0)}s, ${lib.node_name(node)}]`;
+  console.log("== " + f + ": " + results[f]);
+});
+await lib.node_pool(nodes, jobs);
+lib.node_free();
+process.exit(0);
