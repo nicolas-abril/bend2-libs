@@ -245,3 +245,49 @@ def WR(c1: Bool, c2: Bool, c3: Bool, +s: U32, +e: U32, +eb: U32, +e1: {U32.is_lt
 
 def wf.r4(+s: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, h: {H.wf1(D.Tok{s, e, eb, ds, dx, db}) == True{} : Bool}) -> {r4(s, e, eb) == True{} : Bool}:
   WR(U32.is_lt(s, 16), U32.is_eq(s, 16), U32.is_eq(s, 17), s, e, eb, {==}, {==}, {==}, h)
+
+def tlt.perf(+F: Arr.D.BT, +hF: {Arr.AR.perf(5n, F) == True{} : Bool}, few: Bool) -> {Arr.AR.perf(5n, FC.TLT(F, few)) == True{} : Bool}:
+  match few:
+    case True{}:
+      +F0 = FC.bmpT(F, 0)
+      +hF0 = Arr.AR.perf.put(5n, F, 0n, (Arr.AR.A.at(5n, F, 0n) + 1 : U32), hF)
+      Arr.AR.perf.put(5n, F0, 1n, (Arr.AR.A.at(5n, F0, 1n) + 1 : U32), hF0)
+    case False{}:
+      hF
+
+# one token: a well-formed run-length token with a counted symbol is an
+# rtok of the code-length code huff_lens builds from the counts G
+def rtok.mk(+G: Arr.D.BT, +hG: {Arr.AR.perf(5n, G) == True{} : Bool}, +s: U32, +e: U32, +eb: U32, +ds: U32, +dx: U32, +db: U32, +hw: {H.wf1(D.Tok{s, e, eb, ds, dx, db}) == True{} : Bool}, +hc: {U32.is_ne(Arr.AR.A.at(5n, G, U32.to_nat(s)), 0) == True{} : Bool}) -> {E.rtok(HF.mt(HF.VALS(G, 19, 7)), D.Tok{s, e, eb, ds, dx, db}) == True{} : Bool}:
+  +cl = HF.mt(HF.VALS(G, 19, 7))
+  +h4 = wf.r4(s, e, eb, ds, dx, db, hw)
+  +q1 = Arr.BP.and.r(U32.is_eq(eb, E.rbU(s)), Bool.and(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n))), h4)
+  +q2 = Arr.BP.and.r(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n)), q1)
+  +h19 = Arr.BP.and.r(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n), q2)
+  +h32 = lt.ll(U32.to_nat(s), 18n, Arr.AR.P2(5n), h19, {==})
+  +eg = HF.gT.perf(5n, G, hG, {==}, s, h32)
+  +hc2 = Equal.trans(Bool, U32.is_ne(HF.gT(G, s), 0), U32.is_ne(Arr.AR.A.at(5n, G, U32.to_nat(s)), 0), True{}, Equal.cong(U32, Bool, z => U32.is_ne(z, 0), HF.gT(G, s), Arr.AR.A.at(5n, G, U32.to_nat(s)), eg), hc)
+  +hl = HL.live(G, 19, 7, {==}, s, h19, hc2)
+  Arr.BP.and.mk(U32.is_eq(eb, E.rbU(s)), Bool.and(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), E.live(cl, s))), Arr.BP.and.l(U32.is_eq(eb, E.rbU(s)), Bool.and(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n))), h4),
+    Arr.BP.and.mk(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), E.live(cl, s)), Arr.BP.and.l(U32.is_lt(e, U32.shln(1, U32.to_nat(eb))), Bool.and(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n)), q1),
+      Arr.BP.and.mk(U32.is_lt(eb, 8), E.live(cl, s), Arr.BP.and.l(U32.is_lt(eb, 8), Nat.is_lt(U32.to_nat(s), 19n), q2), hl)))
+
+# the reversal of a token list: every token an rtok
+def RTS(+G: Arr.D.BT, +hG: {Arr.AR.perf(5n, G) == True{} : Bool}, +x: List<&2, D.Tok>, +y: List<&2, D.Tok>, +hw: {H.allwf(D.trev(x, y)) == True{} : Bool}, +ha: {FC.apos(G, x) == True{} : Bool}, +hy: {E.rtoks(HF.mt(HF.VALS(G, 19, 7)), y) == True{} : Bool}) -> {E.rtoks(HF.mt(HF.VALS(G, 19, 7)), D.trev(x, y)) == True{} : Bool}:
+  match x:
+    case Nil{}:
+      hy
+    case Con{+tk, +t}:
+      match tk:
+        case D.Tok{+s, +e, +eb, +ds, +dx, +db}:
+          +hxy = FC.allwf.trev(Con{D.Tok{s, e, eb, ds, dx, db}, t}, y, hw)
+          +hx = Arr.BP.and.l(H.allwf(Con{D.Tok{s, e, eb, ds, dx, db}, t}), H.allwf(y), hxy)
+          +h1 = Arr.BP.and.l(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(t), hx)
+          +hc = Arr.BP.and.l(U32.is_ne(Arr.AR.A.at(5n, G, U32.to_nat(s)), 0), FC.apos(G, t), ha)
+          +hr = rtok.mk(G, hG, s, e, eb, ds, dx, db, h1, hc)
+          RTS(G, hG, t, Con{D.Tok{s, e, eb, ds, dx, db}, y}, hw, Arr.BP.and.r(U32.is_ne(Arr.AR.A.at(5n, G, U32.to_nat(s)), 0), FC.apos(G, t), ha), Arr.BP.and.mk(E.rtok(HF.mt(HF.VALS(G, 19, 7)), D.Tok{s, e, eb, ds, dx, db}), E.rtoks(HF.mt(HF.VALS(G, 19, 7)), y), hr, hy))
+
+# df_5's run-length tokens T (newest first, as re_loop keeps them) meet
+# DYN.ok's hr under the code-length code built from their counts
+def RT.ok(+T: List<&2, D.Tok>, +hw: {H.allwf(D.trev(T, [])) == True{} : Bool}, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hb: {Nat.is_lt(FC.lent(T), P) == True{} : Bool}, +few: Bool) -> {E.rtoks(HF.mt(HF.VALS(FC.TLT(FC.FT(T), few), 19, 7)), D.trev(T, [])) == True{} : Bool}:
+  +hT = Arr.BP.and.l(H.allwf(T), H.allwf([]), FC.allwf.trev(T, [], hw))
+  RTS(FC.TLT(FC.FT(T), few), tlt.perf(FC.FT(T), FC.FT.perf(T), few), T, [], hw, FC.TLPOS(T, hT, P, hP, hb, few), {==})
