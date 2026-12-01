@@ -396,3 +396,61 @@ def or.bits(+buf: U32, +v: U32, +c: Nat, +e: Nat, +he: {Nat.add(c, e) == 32n : N
   +zl = zor.zl(e, take(e, Wv), lB)
   +e3 = Equal.trans(List<&2, Bool>, S.app(zor(A, S.zeros(c)), zor(S.zeros(e), take(e, Wv))), S.app(A, zor(S.zeros(e), take(e, Wv))), S.app(A, take(e, Wv)), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, zor(S.zeros(e), take(e, Wv))), zor(A, S.zeros(c)), A, zr), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(A, l), zor(S.zeros(e), take(e, Wv)), take(e, Wv), zl))
   Equal.trans(List<&2, Bool>, ub(U32.or(buf, U32.shln(v, c))), zor(S.app(A, S.zeros(e)), S.app(S.zeros(c), take(e, Wv))), S.app(A, take(e, Wv)), e1, Equal.trans(List<&2, Bool>, zor(S.app(A, S.zeros(e)), S.app(S.zeros(c), take(e, Wv))), S.app(zor(A, S.zeros(c)), zor(S.zeros(e), take(e, Wv))), S.app(A, take(e, Wv)), e2, e3))
+
+def app.nil(+xs: List<&2, Bool>) -> {S.app(xs, []) == xs : List<&2, Bool>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+a, +t}:
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{a, l}, S.app(t, []), t, app.nil(t))
+
+# i < 1 + (i + e)
+def lt.addr(+i: Nat, +e: Nat) -> {Nat.is_lt(i, 1n+Nat.add(i, e)) == True{} : Bool}:
+  match i:
+    case 0n:
+      {==}
+    case 1n+(+j):
+      lt.addr(j, e)
+
+# the bits bw_put leaves: the old c, then k of v
+def put.bits(+buf: U32, +v: U32, +c: Nat, +k: Nat, +f: Nat, +h32: {Nat.add(c, Nat.add(k, f)) == 32n : Nat}, +hz: {drop(c, ub(buf)) == S.zeros(Nat.add(k, f)) : List<&2, Bool>}) -> {take(Nat.add(c, k), ub(U32.or(buf, U32.shln(v, c)))) == S.app(take(c, ub(buf)), take(k, ub(v))) : List<&2, Bool>}:
+  +e = Nat.add(k, f)
+  +ob = or.bits(buf, v, c, e, h32, hz)
+  +lA = take.len(c, ub(buf), ub.len.lt(buf, c, le.add(c, e, 32n, h32)))
+  Equal.trans(List<&2, Bool>, take(Nat.add(c, k), ub(U32.or(buf, U32.shln(v, c)))), take(Nat.add(c, k), S.app(take(c, ub(buf)), take(e, ub(v)))), S.app(take(c, ub(buf)), take(k, ub(v))),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => take(Nat.add(c, k), l), ub(U32.or(buf, U32.shln(v, c))), S.app(take(c, ub(buf)), take(e, ub(v))), ob),
+    Equal.trans(List<&2, Bool>, take(Nat.add(c, k), S.app(take(c, ub(buf)), take(e, ub(v)))), S.app(take(c, ub(buf)), take(k, take(e, ub(v)))), S.app(take(c, ub(buf)), take(k, ub(v))),
+      take.app2(c, k, take(c, ub(buf)), take(e, ub(v)), lA),
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(take(c, ub(buf)), l), take(k, take(e, ub(v))), take(k, ub(v)), take.take2(k, f, ub(v)))))
+
+# and nothing past them, when v has nothing past k
+def put.zero(+buf: U32, +v: U32, +c: Nat, +k: Nat, +f: Nat, +h32: {Nat.add(c, Nat.add(k, f)) == 32n : Nat}, +hz: {drop(c, ub(buf)) == S.zeros(Nat.add(k, f)) : List<&2, Bool>}, +hv: {drop(k, ub(v)) == S.zeros(Nat.add(f, c)) : List<&2, Bool>}) -> {drop(Nat.add(c, k), ub(U32.or(buf, U32.shln(v, c)))) == S.zeros(f) : List<&2, Bool>}:
+  +e = Nat.add(k, f)
+  +ob = or.bits(buf, v, c, e, h32, hz)
+  +lA = take.len(c, ub(buf), ub.len.lt(buf, c, le.add(c, e, 32n, h32)))
+  Equal.trans(List<&2, Bool>, drop(Nat.add(c, k), ub(U32.or(buf, U32.shln(v, c)))), drop(Nat.add(c, k), S.app(take(c, ub(buf)), take(e, ub(v)))), S.zeros(f),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => drop(Nat.add(c, k), l), ub(U32.or(buf, U32.shln(v, c))), S.app(take(c, ub(buf)), take(e, ub(v))), ob),
+    Equal.trans(List<&2, Bool>, drop(Nat.add(c, k), S.app(take(c, ub(buf)), take(e, ub(v)))), drop(k, take(e, ub(v))), S.zeros(f), drop.app2(c, k, take(c, ub(buf)), take(e, ub(v)), lA),
+      Equal.trans(List<&2, Bool>, drop(k, take(e, ub(v))), take(f, drop(k, ub(v))), S.zeros(f), drop.take2(k, f, ub(v)),
+        Equal.trans(List<&2, Bool>, take(f, drop(k, ub(v))), take(f, S.zeros(Nat.add(f, c))), S.zeros(f), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => take(f, l), drop(k, ub(v)), S.zeros(Nat.add(f, c)), hv), take.zeros(f, c)))))
+
+# shifting right by c drops c bits and pads zeros
+def ub.shrn(+x: U32, +c: Nat, +e: Nat, +he: {Nat.add(c, e) == 32n : Nat}) -> {ub(U32.shrn(x, c)) == S.app(drop(c, ub(x)), S.zeros(c)) : List<&2, Bool>}:
+  match c:
+    case 0n:
+      Equal.sym(List<&2, Bool>, S.app(ub(x), []), ub(x), app.nil(ub(x)))
+    case 1n+(+i):
+      +W = ub(x)
+      +he2 = Equal.trans(Nat, Nat.add(i, 1n+e), 1n+Nat.add(i, e), 32n, Arr.C4.Nat.add_succ(i, e), he)
+      +Y = U32.shrn(x, i)
+      +ih = ub.shrn(x, i, 1n+e, he2)
+      +hlt = Equal.trans(Bool, Nat.is_lt(i, S.blen(W)), Nat.is_lt(i, 32n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(i, z), S.blen(W), 32n, ub.len(x)), Equal.trans(Bool, Nat.is_lt(i, 32n), Nat.is_lt(i, 1n+Nat.add(i, e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(i, z), 32n, 1n+Nat.add(i, e), Equal.sym(Nat, 1n+Nat.add(i, e), 32n, he)), lt.addr(i, e)))
+      +dc = drop.cons(i, W, hlt)
+      +D1 = drop(1n+i, W)
+      +b = nthb(i, W)
+      +e1 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => drop(1n, S.app(l, [False{}])), ub(Y), S.app(drop(i, W), S.zeros(i)), ih)
+      +e2 = Equal.cong(List<&2, Bool>, List<&2, Bool>, l => drop(1n, S.app(S.app(l, S.zeros(i)), [False{}])), drop(i, W), Con{b, D1}, dc)
+      +e3 = Equal.trans(List<&2, Bool>, S.app(S.app(D1, S.zeros(i)), [False{}]), S.app(D1, S.app(S.zeros(i), [False{}])), S.app(D1, S.zeros(1n+i)), app.assoc(D1, S.zeros(i), [False{}]), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(D1, l), S.app(S.zeros(i), [False{}]), S.zeros(1n+i), zeros.snoc(i)))
+      Equal.trans(List<&2, Bool>, ub(U32.shr(Y)), drop(1n, S.app(ub(Y), [False{}])), S.app(D1, S.zeros(1n+i)), ub.shr(Y),
+        Equal.trans(List<&2, Bool>, drop(1n, S.app(ub(Y), [False{}])), drop(1n, S.app(S.app(drop(i, W), S.zeros(i)), [False{}])), S.app(D1, S.zeros(1n+i)), e1,
+          Equal.trans(List<&2, Bool>, drop(1n, S.app(S.app(drop(i, W), S.zeros(i)), [False{}])), S.app(S.app(D1, S.zeros(i)), [False{}]), S.app(D1, S.zeros(1n+i)), e2, e3)))
