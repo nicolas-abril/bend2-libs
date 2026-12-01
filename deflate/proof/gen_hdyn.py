@@ -722,8 +722,8 @@ def clr(j: Nat, +rs: List<&2, U32>, +r: Hb.RS) -> Hb.RS:
     case 1n+(+p):
       clr(p, rs, Hb.rk(rs, 3n, 3n, r))
 """)
-cases("fnk", "+x: Nat, +h: {Nat.is_lt(x, 20n) == True{} : Bool}", 20, "{U32.to_nat(U32.from_nat(x)) == x : Nat}", lambda k: "{==}",
-      "Rd.nolt0({U32.to_nat(U32.from_nat(20n+y)) == 20n+y : Nat}, y, h)")
+cases("fnk", "+x: Nat, +h: {Nat.is_lt(x, 40n) == True{} : Bool}", 40, "{U32.to_nat(U32.from_nat(x)) == x : Nat}", lambda k: "{==}",
+      "Rd.nolt0({U32.to_nat(U32.from_nat(40n+y)) == 40n+y : Nat}, y, h)")
 cases("co32", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(x))), Arr.AR.P2(5n)) == True{} : Bool}", lambda k: "{==}",
       "Rd.nolt0({Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(19n+y))), Arr.AR.P2(5n)) == True{} : Bool}, y, h)")
 cases("fs1", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{(U32.from_nat(x) + 1 : U32) == U32.from_nat(1n+x) : U32}", lambda k: "{==}",
@@ -763,7 +763,7 @@ def gen_cll(which):
          "+c8 = lt8.nth(cl, h8, U32.to_nat(%s))" % CO,
          "+hX = %s" % trans("Bool", lt("U32.to_nat(%s)" % V, "S.p2(3n)"), lt("S.nth(cl, U32.to_nat(%s))" % CO, "8n"), T,
                             cong("Nat", "Bool", lam("Nat.is_lt(z, 8n)"), "U32.to_nat(%s)" % V, "S.nth(cl, U32.to_nat(%s))" % CO,
-                                 "fnk(S.nth(cl, U32.to_nat(%s)), Arr.BP.lt.trans(S.nth(cl, U32.to_nat(%s)), 8n, 20n, c8, {==}))" % (CO, CO)), "c8")]
+                                 "fnk(S.nth(cl, U32.to_nat(%s)), Arr.BP.lt.trans(S.nth(cl, U32.to_nat(%s)), 8n, 40n, c8, {==}))" % (CO, CO)), "c8")]
     bta = "%s, r, hi, 3n, {==}, %s, hX, %s, hY, hv1" % (RDA, V, Y)
     L += ["+bte = Hb.BT.eq(%s)" % bta, "+bti = Hb.BT.i(%s)" % bta, "+btv = Hb.BT.v(%s)" % bta,
           "+hT1 = Arr.AR.perf.put(5n, Tt, U32.to_nat(%s), %s, hT)" % (CO, V),
@@ -857,7 +857,7 @@ def gen_mc():
             c = cs[j]
             if j in sent:
                 cj = "Nat.is_eq(U32.to_nat(U32.from_nat(%s)), %s)" % (c, c)
-                pj = "Hb.eqb(U32.to_nat(U32.from_nat(%s)), %s, fnk(%s, Arr.BP.lt.trans(%s, 8n, 20n, lt8.nth(%s, h8, %dn), {==})))" % (c, c, c, c, L, j)
+                pj = "Hb.eqb(U32.to_nat(U32.from_nat(%s)), %s, fnk(%s, Arr.BP.lt.trans(%s, 8n, 40n, lt8.nth(%s, h8, %dn), {==})))" % (c, c, c, c, L, j)
             else:
                 i = ORD.index(j)
                 ez = "Pk.eq.true(%s, 0n, clz.at(Nat.sub(19n, %s), %s, %s, hz, %dn, {==}))" % (c, Kn, Kn, L, i - K)
@@ -869,4 +869,164 @@ def gen_mc():
 
 
 gen_mc()
+
+# ================================================================ glue lemmas
+emit("""
+# Lengths as U32 lists
+# --------------------
+
+def nz(-A: Type, +k: Nat, +h: {1n+k == 0n : Nat}) -> A:
+  Arr.C1.Bool.clash.ft(A, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 1n+k, 0n, h))
+
+def LU(+l: List<&2, Nat>) -> List<&2, U32>:
+  match l:
+    case Nil{}:
+      []
+    case Con{+h, +t}:
+      Con{U32.from_nat(h), LU(t)}
+
+def LU.len(+l: List<&2, Nat>) -> {Pk.lenn(LU(l)) == S.lenl(l) : Nat}:
+  match l:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(LU(t)), S.lenl(t), LU.len(t))
+
+# U32 list equality as a Bool
+def lueq(+a: List<&2, U32>, +b: List<&2, U32>) -> Bool:
+  match a b:
+    case Nil{} Nil{}:
+      True{}
+    case Nil{} Con{+y, +t}:
+      False{}
+    case Con{+x, +t} Nil{}:
+      False{}
+    case Con{+x, +t} Con{+y, +u}:
+      Bool.and(U32.is_eq(x, y), lueq(t, u))
+
+def lueq.eq(+a: List<&2, U32>, +b: List<&2, U32>, +h: {lueq(a, b) == True{} : Bool}) -> {a == b : List<&2, U32>}:
+  match a b:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+y, +t}:
+      Arr.C1.Bool.clash.ft({[] == Con{y, t} : List<&2, U32>}, h)
+    case Con{+x, +t} Nil{}:
+      Arr.C1.Bool.clash.ft({Con{x, t} == [] : List<&2, U32>}, h)
+    case Con{+x, +t} Con{+y, +u}:
+      +e1 = Tb.ueq(x, y, Arr.BP.and.l(U32.is_eq(x, y), lueq(t, u), h))
+      +e2 = lueq.eq(t, u, Arr.BP.and.r(U32.is_eq(x, y), lueq(t, u), h))
+      Equal.trans(List<&2, U32>, Con{x, t}, Con{y, t}, Con{y, u}, Equal.cong(U32, List<&2, U32>, z => Con{z, t}, x, y, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{y, z}, t, u, e2))
+
+def isnilU(+l: List<&2, U32>) -> Bool:
+  match l:
+    case Nil{}:
+      True{}
+    case Con{+x, +t}:
+      False{}
+
+def hdU(+l: List<&2, U32>) -> U32:
+  match l:
+    case Nil{}:
+      0
+    case Con{+x, +t}:
+      x
+
+def tlU(+l: List<&2, U32>) -> List<&2, U32>:
+  match l:
+    case Nil{}:
+      []
+    case Con{+x, +t}:
+      t
+
+# equal appends with equal-length fronts: the fronts and the backs agree
+def napp.canc(+a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +e: List<&2, U32>, +hl: {Pk.lenn(a) == Pk.lenn(c) : Nat}, +h: {Hh.napp(a, b) == Hh.napp(c, e) : List<&2, U32>}) -> {b == e : List<&2, U32>}:
+  match a c:
+    case Nil{} Nil{}:
+      h
+    case Nil{} Con{+y, +t}:
+      nz({b == e : List<&2, U32>}, Pk.lenn(t), Equal.sym(Nat, 0n, 1n+Pk.lenn(t), hl))
+    case Con{+x, +t} Nil{}:
+      nz({b == e : List<&2, U32>}, Pk.lenn(t), hl)
+    case Con{+x, +t} Con{+y, +u}:
+      napp.canc(t, b, u, e, Equal.cong(Nat, Nat, z => RB.npred(z), 1n+Pk.lenn(t), 1n+Pk.lenn(u), hl), Equal.cong(List<&2, U32>, List<&2, U32>, z => tlU(z), Con{x, Hh.napp(t, b)}, Con{y, Hh.napp(u, e)}, h))
+
+def napp.cancl(+a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +e: List<&2, U32>, +hl: {Pk.lenn(a) == Pk.lenn(c) : Nat}, +h: {Hh.napp(a, b) == Hh.napp(c, e) : List<&2, U32>}) -> {a == c : List<&2, U32>}:
+  match a c:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+y, +t}:
+      nz({[] == Con{y, t} : List<&2, U32>}, Pk.lenn(t), Equal.sym(Nat, 0n, 1n+Pk.lenn(t), hl))
+    case Con{+x, +t} Nil{}:
+      nz({Con{x, t} == [] : List<&2, U32>}, Pk.lenn(t), hl)
+    case Con{+x, +t} Con{+y, +u}:
+      +e1 = Equal.cong(List<&2, U32>, U32, z => hdU(z), Con{x, Hh.napp(t, b)}, Con{y, Hh.napp(u, e)}, h)
+      +e2 = napp.cancl(t, b, u, e, Equal.cong(Nat, Nat, z => RB.npred(z), 1n+Pk.lenn(t), 1n+Pk.lenn(u), hl), Equal.cong(List<&2, U32>, List<&2, U32>, z => tlU(z), Con{x, Hh.napp(t, b)}, Con{y, Hh.napp(u, e)}, h))
+      Equal.trans(List<&2, U32>, Con{x, t}, Con{y, t}, Con{y, u}, Equal.cong(U32, List<&2, U32>, z => Con{z, t}, x, y, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{y, z}, t, u, e2))
+
+# a segment of a tree that reads as l (lengths below 16) mirrors l
+def SM(+d: Nat, +t: Arr.D.BT, +l: List<&2, Nat>, +k: Nat, +hl: {S.all_le15(l) == True{} : Bool}, +h: {Hh.seg(d, t, k, S.lenl(l)) == LU(l) : List<&2, U32>}) -> {K.mirr(d, t, l, k) == True{} : Bool}:
+  match l:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      +e1 = Equal.cong(List<&2, U32>, U32, z => hdU(z), Con{Arr.AR.A.at(d, t, k), Hh.seg_(d, t, S.lenl(r), 1n+k)}, Con{U32.from_nat(c), LU(r)}, h)
+      +e2 = Equal.cong(List<&2, U32>, List<&2, U32>, z => tlU(z), Con{Arr.AR.A.at(d, t, k), Hh.seg_(d, t, S.lenl(r), 1n+k)}, Con{U32.from_nat(c), LU(r)}, h)
+      +c16 = K.le15.hd(c, r, hl)
+      +ec = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(d, t, k)), U32.to_nat(U32.from_nat(c)), c, Equal.cong(U32, Nat, z => U32.to_nat(z), Arr.AR.A.at(d, t, k), U32.from_nat(c), e1), fnk(c, Arr.BP.lt.trans(c, 16n, 40n, c16, {==})))
+      Arr.BP.and.mk(Nat.is_eq(U32.to_nat(Arr.AR.A.at(d, t, k)), c), K.mirr(d, t, r, 1n+k), Hb.eqb(U32.to_nat(Arr.AR.A.at(d, t, k)), c, ec), SM(d, t, r, 1n+k, Arr.BP.and.r(Nat.is_le(c, 15n), S.all_le15(r), hl), e2))
+
+# a + x below 2^10 for a constant a and x < B
+def smk(+a: U32, +x: U32, +B: Nat, +hx: {Nat.is_lt(U32.to_nat(x), B) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(U32.to_nat(a), B), Arr.AR.P2(10n)) == True{} : Bool}) -> {U32.to_nat((x + a : U32)) == Nat.add(U32.to_nat(x), U32.to_nat(a)) : Nat}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(x)), Nat.add(U32.to_nat(a), B)), Nat.is_lt(U32.to_nat(x), B), True{}, Arr.V.Lt.sh(U32.to_nat(a), U32.to_nat(x), B), hx)
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(x), U32.to_nat(a)), Arr.AR.P2(10n)), Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(x)), Arr.AR.P2(10n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(10n)), Nat.add(U32.to_nat(x), U32.to_nat(a)), Nat.add(U32.to_nat(a), U32.to_nat(x)), Arr.C4.Nat.add_comm(U32.to_nat(x), U32.to_nat(a))), Arr.BP.lt.trans(Nat.add(U32.to_nat(a), U32.to_nat(x)), Nat.add(U32.to_nat(a), B), Arr.AR.P2(10n), h1, hB))
+  Arr.BP.U.add(x, a, Tb.ub(Nat.add(U32.to_nat(x), U32.to_nat(a)), 10n, 32n, h2, {==}))
+
+# fewer tokens than lengths
+def lenA.le(+as: List<&2, RA>, +cl: List<&2, Nat>, +p: U32, +hw: {rwL(cl, as) == True{} : Bool}) -> {Nat.is_lt(lenA(as), 1n+Pk.lenn(rldA(as, p))) == True{} : Bool}:
+  match as:
+    case Nil{}:
+      {==}
+    case Con{+a, +q}:
+      match a:
+        case RA{+s, +x, +c1, +c2, +c3}:
+          match c1:
+            case True{}:
+              lenA.le(q, cl, s, Arr.BP.and.r(rwA(cl, RA{s, x, True{}, c2, c3}), rwL(cl, q), hw))
+            case False{}:
+              match c2:
+                case True{}:
+                  +hwa = Arr.BP.and.l(rwA(cl, RA{s, x, False{}, True{}, c3}), rwL(cl, q), hw)
+                  +hwq = Arr.BP.and.r(rwA(cl, RA{s, x, False{}, True{}, c3}), rwL(cl, q), hw)
+                  LEA16
+                case False{}:
+                  match c3:
+                    case True{}:
+                      +hwa = Arr.BP.and.l(rwA(cl, RA{s, x, False{}, False{}, True{}}), rwL(cl, q), hw)
+                      +hwq = Arr.BP.and.r(rwA(cl, RA{s, x, False{}, False{}, True{}}), rwL(cl, q), hw)
+                      LEA17
+                    case False{}:
+                      +hwa = Arr.BP.and.l(rwA(cl, RA{s, x, False{}, False{}, False{}}), rwL(cl, q), hw)
+                      +hwq = Arr.BP.and.r(rwA(cl, RA{s, x, False{}, False{}, False{}}), rwL(cl, q), hw)
+                      LEA18
+""")
+
+
+def lea(a, B, pv, hxs):
+    K = "U32.to_nat((%s + x : U32))" % a
+    Y = "rldA(q, %s)" % pv
+    RP = "Hh.rep(%s, %s)" % (K, pv)
+    ih = "lenA.le(q, cl, %s, hwq)" % pv
+    # 1 + lenA q < 1 + lenn(napp(rep, Y)) from lenA q < 1 + lenn Y <= lenn Y + K, K >= 1
+    e = chain("Nat", ["Pk.lenn(Hh.napp(%s, %s))" % (RP, Y), add("Pk.lenn(%s)" % RP, "Pk.lenn(%s)" % Y), add(K, "Pk.lenn(%s)" % Y), add(add("U32.to_nat(%s)" % a, "U32.to_nat(x)"), "Pk.lenn(%s)" % Y)], [
+        "napp.len(%s, %s)" % (RP, Y), cong("Nat", "Nat", lam("Nat.add(z, Pk.lenn(%s))" % Y), "Pk.lenn(%s)" % RP, K, "rep.len(%s, %s)" % (K, pv)),
+        cong("Nat", "Nat", lam("Nat.add(z, Pk.lenn(%s))" % Y), K, add("U32.to_nat(%s)" % a, "U32.to_nat(x)"), "sm8(%s, x, %s, %s, {==})" % (a, B, hxs))])
+    # target: is_lt(1+lenA q, 1+lenn(napp ..)) == is_lt(lenA q, lenn(napp ..)) ; lenn(napp ..) = add(add(ta, tx), lY) = 1+ ... (ta >= 1)
+    return trans("Bool", lt("lenA(q)", "Pk.lenn(Hh.napp(%s, %s))" % (RP, Y)), lt("lenA(q)", add(add("U32.to_nat(%s)" % a, "U32.to_nat(x)"), "Pk.lenn(%s)" % Y)), T,
+                 cong("Nat", "Bool", lam("Nat.is_lt(lenA(q), z)"), "Pk.lenn(Hh.napp(%s, %s))" % (RP, Y), add(add("U32.to_nat(%s)" % a, "U32.to_nat(x)"), "Pk.lenn(%s)" % Y), e),
+                 "Hb.le.lt(lenA(q), Pk.lenn(%s), %s, %s, Rd.le.add(Nat.add(RB.npred(U32.to_nat(%s)), U32.to_nat(x)), Pk.lenn(%s)))" % (Y, add(add("U32.to_nat(%s)" % a, "U32.to_nat(x)"), "Pk.lenn(%s)" % Y), ih, a, Y))
+
+
+x18 = "Arr.BP.and.r(U32.is_eq(s, 18), Nat.is_lt(U32.to_nat(x), 128n), %s)" % proj(RWA("s", "x", "False{}", "False{}", "False{}", "cl"), 4, "hwa")
+out[-1] = out[-1].replace("LEA16", lea("3", "4n", "p", proj(RWA("s", "x", "False{}", "True{}", "c3", "cl"), 4, "hwa"))).replace(
+    "LEA17", lea("3", "8n", "0", proj(RWA("s", "x", "False{}", "False{}", "True{}", "cl"), 4, "hwa"))).replace("LEA18", lea("11", "128n", "0", x18))
 print("".join(out), end="")
