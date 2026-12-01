@@ -192,3 +192,29 @@ def Cz.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +ls: List<&2, N
       Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, Cz(ls), 1n+m)), U32.to_nat(Arr.AR.A.at(4n, G, 1n+m)), S.hcount(ls, 1n+m), e1,
         Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, G, 1n+m)), Nat.add(U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), S.hcnt(ls, S.lenl(ls), 1n+m)), S.hcount(ls, 1n+m), cg,
           Equal.cong(Nat, Nat, z => Nat.add(z, S.hcnt(ls, S.lenl(ls), 1n+m)), U32.to_nat(Arr.AR.A.at(4n, Pk.Zt(4n), 1n+m)), 0n, z0)))
+
+# a mirror at offset k gives every leaf k + j, j below the list's length
+def mirr.nth(+dl: Nat, +t: Arr.D.BT, +l: List<&2, Nat>, +k: Nat, +hm: {mirr(dl, t, l, k) == True{} : Bool}, +j: Nat, +hj: {Nat.is_lt(j, S.lenl(l)) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(dl, t, Nat.add(j, k))) == S.nth(l, j) : Nat}:
+  match l j:
+    case Nil{} j:
+      Arr.C1.Bool.clash.ft({U32.to_nat(Arr.AR.A.at(dl, t, Nat.add(j, k))) == S.nth([], j) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(j, 0n), True{}, Equal.sym(Bool, Nat.is_lt(j, 0n), False{}, Arr.V.Lt.no0(j)), hj))
+    case Con{+h, +r} 0n:
+      mirr.hd(dl, t, h, r, k, hm)
+    case Con{+h, +r} 1n+(+i):
+      +ih = mirr.nth(dl, t, r, 1n+k, mirr.tl(dl, t, h, r, k, hm), i, hj)
+      Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(dl, t, 1n+Nat.add(i, k))), U32.to_nat(Arr.AR.A.at(dl, t, Nat.add(i, 1n+k))), S.nth(r, i), Equal.cong(Nat, Nat, z => U32.to_nat(Arr.AR.A.at(dl, t, z)), 1n+Nat.add(i, k), Nat.add(i, 1n+k), Equal.sym(Nat, Nat.add(i, 1n+k), 1n+Nat.add(i, k), Arr.C4.Nat.add_succ(i, k))), ih)
+
+def mirr.at(+dl: Nat, +t: Arr.D.BT, +l: List<&2, Nat>, +hm: {mirr(dl, t, l, 0n) == True{} : Bool}, +j: Nat, +hj: {Nat.is_lt(j, S.lenl(l)) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(dl, t, j)) == S.nth(l, j) : Nat}:
+  +e = mirr.nth(dl, t, l, 0n, hm, j, hj)
+  %Arr.C4.Nat.add_zero(j) : {U32.to_nat(Arr.AR.A.at(dl, t, _)) == S.nth(l, j) : Nat}
+  e
+
+# the length list's entries are at most 15
+def le15.nth(+l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +j: Nat) -> {Nat.is_lt(S.nth(l, j), 16n) == True{} : Bool}:
+  match l j:
+    case Nil{} j:
+      {==}
+    case Con{+h, +r} 0n:
+      le15.hd(h, r, hl)
+    case Con{+h, +r} 1n+(+i):
+      le15.nth(r, Arr.BP.and.r(Nat.is_le(h, 15n), S.all_le15(r), hl), i)
