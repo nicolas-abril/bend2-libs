@@ -457,3 +457,82 @@ def parts.ok(+l: List<&2, CqD>, +count: U32, +cf: D.Cf, +hc: {U32.to_nat(count) 
   Equal.trans(List<&1, Words.Sink>, D.parts_list(D.par_tree(D.tree_head(D.pair_loop(32n, rl(l), count, s)), cf), []), D.parts_list(D.par_tree(D.tree_head(rl(P)), cf), []), runs(lflat(rl(l), []), cf, []), e1,
     Equal.trans(List<&1, Words.Sink>, D.parts_list(D.par_tree(D.tree_head(rl(P)), cf), []), runs(cflat(D.tree_head(rl(P)), []), cf, []), runs(lflat(rl(l), []), cf, []), e2,
       Equal.trans(List<&1, Words.Sink>, runs(cflat(D.tree_head(rl(P)), []), cf, []), runs(lflat(rl(P), []), cf, []), runs(lflat(rl(l), []), cf, []), e3, e4)))
+
+# Copies between arrays
+# ---------------------
+
+def p2up(+e: Nat, +k: Nat, h: {Nat.is_lt(e, k) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(e), Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
+  Arr.AR.p2.lt(e, k, h)
+
+def lt.flip1(I: Nat, P: Nat, h: {Nat.is_lt(I, P) == True{} : Bool}) -> {Nat.is_lt(P, 1n+I) == False{} : Bool}:
+  match I P:
+    case I 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 1n+I) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(I, 0n), True{}, Equal.sym(Bool, Nat.is_lt(I, 0n), False{}, Arr.V.Lt.no0(I)), h))
+    case 0n 1n+q:
+      Arr.V.Lt.no0(q)
+    case 1n+i 1n+q:
+      lt.flip1(i, q, h)
+
+# I + (1 + n) <= P: I < P
+def lt.of.add(+I: Nat, +n: Nat, +P: Nat, h: {Nat.is_lt(Nat.add(I, 1n+n), 1n+P) == True{} : Bool}) -> {Nat.is_lt(I, P) == True{} : Bool}:
+  +h1 = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(I, n), 1n+P), Nat.is_lt(Nat.add(I, 1n+n), 1n+P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+P), 1n+Nat.add(I, n), Nat.add(I, 1n+n), Equal.sym(Nat, Nat.add(I, 1n+n), 1n+Nat.add(I, n), Arr.C4.Nat.add_succ(I, n))), h)
+  Arr.V.Lt.mono(I, n, P, h1)
+
+# i + 1 does not wrap when i < P < 2^32
+def inc.ok(+i: U32, +P: Nat, +hP: {Nat.is_lt(P, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +h: {Nat.is_lt(U32.to_nat(i), P) == True{} : Bool}) -> {U32.to_nat((i + 1 : U32)) == 1n+U32.to_nat(i) : Nat}:
+  +I = U32.to_nat(i)
+  +h1 = Arr.BP.le.lt.trans(1n+I, P, Arr.C4.Nat.up(32n, 1n), lt.flip1(I, P, h), hP)
+  +e = Arr.BP.add.one(I)
+  +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(I, U32.to_nat(1)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+I, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(I, U32.to_nat(1)), 1n+I, e), h1)
+  Equal.trans(Nat, U32.to_nat((i + 1 : U32)), Nat.add(I, U32.to_nat(1)), 1n+I, Arr.BP.U.add(i, 1, hs), e)
+
+# n words of S from i, put at j onwards into Dt
+def cpT(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, Dt: Arr.D.BT, +i: Nat, +j: Nat) -> Arr.D.BT:
+  match n:
+    case 0n:
+      Dt
+    case 1n+p:
+      cpT(p, ds, S, dd, Arr.AR.A.put(dd, Dt, j, Arr.AR.A.at(ds, S, i)), 1n+i, 1n+j)
+
+def cpT.perf(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +i: Nat, +j: Nat, +h: {Arr.AR.perf(dd, Dt) == True{} : Bool}) -> {Arr.AR.perf(dd, cpT(n, ds, S, dd, Dt, i, j)) == True{} : Bool}:
+  match n:
+    case 0n:
+      h
+    case 1n+p:
+      cpT.perf(p, ds, S, dd, Arr.AR.A.put(dd, Dt, j, Arr.AR.A.at(ds, S, i)), 1n+i, 1n+j, Arr.AR.perf.put(dd, Dt, j, Arr.AR.A.at(ds, S, i), h))
+
+def cp.step(+ds: Nat, +S: Arr.D.BT, +hS: {Arr.AR.perf(ds, S) == True{} : Bool}, +hds: {Nat.is_lt(ds, 32n) == True{} : Bool}, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.perf(dd, Dt) == True{} : Bool}, +hdd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +si: U32, +di: U32, +hi: {Nat.is_lt(U32.to_nat(si), Arr.AR.P2(ds)) == True{} : Bool}, +hj: {Nat.is_lt(U32.to_nat(di), Arr.AR.P2(dd)) == True{} : Bool}) -> {D.cp_put(Array.get(U32, Arr.AR.toArr(S), si), Arr.AR.toArr(Dt), di) == D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(Arr.AR.A.put(dd, Dt, U32.to_nat(di), Arr.AR.A.at(ds, S, U32.to_nat(si))))} : D.Cw}:
+  +v = Arr.AR.A.at(ds, S, U32.to_nat(si))
+  Equal.trans(D.Cw, D.cp_put(Array.get(U32, Arr.AR.toArr(S), si), Arr.AR.toArr(Dt), di), D.Cw{Arr.AR.toArr(S), Array.set(U32, Arr.AR.toArr(Dt), di, v)}, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(Arr.AR.A.put(dd, Dt, U32.to_nat(di), v))},
+    Equal.cong(Array<U32> & U32, D.Cw, r => D.cp_put(r, Arr.AR.toArr(Dt), di), Array.get(U32, Arr.AR.toArr(S), si), (Arr.AR.toArr(S), v), Arr.AR.get.ok(ds, Arr.AR.toArr(S), S, {==}, hS, hds, si, hi)),
+    Equal.cong(Array<U32>, D.Cw, x => D.Cw{Arr.AR.toArr(S), x}, Array.set(U32, Arr.AR.toArr(Dt), di, v), Arr.AR.toArr(Arr.AR.A.put(dd, Dt, U32.to_nat(di), v)), Arr.AR.set.ok(dd, Arr.AR.toArr(Dt), Dt, {==}, hD, hdd, di, v, hj)))
+
+# cp_loop copies n words, si.. of S to di.. of Dt
+def CP(n: Nat, +ds: Nat, +S: Arr.D.BT, +hS: {Arr.AR.perf(ds, S) == True{} : Bool}, +hds: {Nat.is_lt(ds, 32n) == True{} : Bool}, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.perf(dd, Dt) == True{} : Bool}, +hdd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +si: U32, +di: U32, +hi: {Nat.is_lt(Nat.add(U32.to_nat(si), n), 1n+Arr.AR.P2(ds)) == True{} : Bool}, +hj: {Nat.is_lt(Nat.add(U32.to_nat(di), n), 1n+Arr.AR.P2(dd)) == True{} : Bool}) -> {D.cp_loop(n, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(Dt)}, si, di) == D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(n, ds, S, dd, Dt, U32.to_nat(si), U32.to_nat(di)))} : D.Cw}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +I = U32.to_nat(si)
+      +J = U32.to_nat(di)
+      +hi1 = lt.of.add(I, p, Arr.AR.P2(ds), hi)
+      +hj1 = lt.of.add(J, p, Arr.AR.P2(dd), hj)
+      +v = Arr.AR.A.at(ds, S, I)
+      +D2 = Arr.AR.A.put(dd, Dt, J, v)
+      +ei = inc.ok(si, Arr.AR.P2(ds), p2up(ds, 32n, hds), hi1)
+      +ej = inc.ok(di, Arr.AR.P2(dd), p2up(dd, 32n, hdd), hj1)
+      +hi2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((si + 1 : U32)), p), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(I, 1n+p), 1n+Arr.AR.P2(ds)), True{},
+        Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((si + 1 : U32)), p), 1n+Arr.AR.P2(ds)), Nat.is_lt(1n+Nat.add(I, p), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(I, 1n+p), 1n+Arr.AR.P2(ds)),
+          Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, p), 1n+Arr.AR.P2(ds)), U32.to_nat((si + 1 : U32)), 1n+I, ei),
+          Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(ds)), 1n+Nat.add(I, p), Nat.add(I, 1n+p), Equal.sym(Nat, Nat.add(I, 1n+p), 1n+Nat.add(I, p), Arr.C4.Nat.add_succ(I, p)))), hi)
+      +hj2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((di + 1 : U32)), p), 1n+Arr.AR.P2(dd)), Nat.is_lt(Nat.add(J, 1n+p), 1n+Arr.AR.P2(dd)), True{},
+        Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((di + 1 : U32)), p), 1n+Arr.AR.P2(dd)), Nat.is_lt(1n+Nat.add(J, p), 1n+Arr.AR.P2(dd)), Nat.is_lt(Nat.add(J, 1n+p), 1n+Arr.AR.P2(dd)),
+          Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, p), 1n+Arr.AR.P2(dd)), U32.to_nat((di + 1 : U32)), 1n+J, ej),
+          Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(dd)), 1n+Nat.add(J, p), Nat.add(J, 1n+p), Equal.sym(Nat, Nat.add(J, 1n+p), 1n+Nat.add(J, p), Arr.C4.Nat.add_succ(J, p)))), hj)
+      +ih = CP(p, ds, S, hS, hds, dd, D2, Arr.AR.perf.put(dd, Dt, J, v, hD), hdd, (si + 1 : U32), (di + 1 : U32), hi2, hj2)
+      +e2 = Equal.cong(Nat, D.Cw, z => D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, z, U32.to_nat((di + 1 : U32))))}, U32.to_nat((si + 1 : U32)), 1n+I, ei)
+      +e3 = Equal.cong(Nat, D.Cw, z => D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, 1n+I, z))}, U32.to_nat((di + 1 : U32)), 1n+J, ej)
+      +e0 = Equal.cong(D.Cw, D.Cw, w => D.cp_loop(p, w, (si + 1 : U32), (di + 1 : U32)), D.cp_put(Array.get(U32, Arr.AR.toArr(S), si), Arr.AR.toArr(Dt), di), D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(D2)}, cp.step(ds, S, hS, hds, dd, Dt, hD, hdd, si, di, hi1, hj1))
+      Equal.trans(D.Cw, D.cp_loop(p, D.cp_put(Array.get(U32, Arr.AR.toArr(S), si), Arr.AR.toArr(Dt), di), (si + 1 : U32), (di + 1 : U32)), D.cp_loop(p, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(D2)}, (si + 1 : U32), (di + 1 : U32)), D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, 1n+I, 1n+J))}, e0,
+        Equal.trans(D.Cw, D.cp_loop(p, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(D2)}, (si + 1 : U32), (di + 1 : U32)), D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, U32.to_nat((si + 1 : U32)), U32.to_nat((di + 1 : U32))))}, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, 1n+I, 1n+J))}, ih,
+          Equal.trans(D.Cw, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, U32.to_nat((si + 1 : U32)), U32.to_nat((di + 1 : U32))))}, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, 1n+I, U32.to_nat((di + 1 : U32))))}, D.Cw{Arr.AR.toArr(S), Arr.AR.toArr(cpT(p, ds, S, dd, D2, 1n+I, 1n+J))}, e2, e3)))
