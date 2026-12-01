@@ -7,6 +7,7 @@ import ./hmath.bend as H
 import ./hbits.bend as B
 import ./hcnt.bend as K
 import ./henc.bend as E
+import ./divmod.bend as DM
 import ./packed.bend as Pk
 import ../deflate.bend as D
 
@@ -449,3 +450,49 @@ def ix.ok(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Na
     Equal.sym(Nat, osc(l, 2n+j), Nat.add(osc(l, 1n+j), S.hcount(l, 1n+j)), os.step(l, j)))
   +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(index), U32.to_nat(cc)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(osc(l, 2n+j), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(index), U32.to_nat(cc)), osc(l, 2n+j), es), b32(d0, hd0, osc(l, 2n+j), S.lenl(l), os.le(l, 2n+j), hn))
   Equal.trans(Nat, U32.to_nat((index + cc : U32)), Nat.add(U32.to_nat(index), U32.to_nat(cc)), osc(l, 2n+j), Arr.BP.U.add(index, cc, hb), es)
+
+# The hit test
+# ------------
+
+def sub.add(+F: Nat, +r: Nat) -> {Nat.sub(Nat.add(F, r), F) == r : Nat}:
+  match F:
+    case 0n:
+      DM.sub0(r)
+    case 1n+(+f):
+      sub.add(f, r)
+
+# code2 at least first + count: no hit
+def NHU(+c2: U32, +fi: U32, +cc: U32, +R: Nat, +F: Nat, +Cn: Nat, +ec2: {U32.to_nat(c2) == R : Nat}, +efi: {U32.to_nat(fi) == F : Nat}, +ecc: {U32.to_nat(cc) == Cn : Nat}, +hge: {Nat.is_lt(R, Nat.add(F, Cn)) == False{} : Bool}) -> {U32.is_lt((c2 - fi : U32), cc) == False{} : Bool}:
+  +hRF = H.le.trans(F, Nat.add(F, Cn), R, Arr.V.Ge.add(F, Cn), hge)
+  +hs = Equal.trans(Bool, Nat.is_lt(U32.to_nat(c2), U32.to_nat(fi)), Nat.is_lt(R, F), False{}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(c2), U32.to_nat(fi)), Nat.is_lt(R, U32.to_nat(fi)), Nat.is_lt(R, F), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(fi)), U32.to_nat(c2), R, ec2), Equal.cong(Nat, Bool, z => Nat.is_lt(R, z), U32.to_nat(fi), F, efi)), hRF)
+  +es = Equal.trans(Nat, U32.to_nat((c2 - fi : U32)), Nat.sub(U32.to_nat(c2), U32.to_nat(fi)), Nat.sub(R, F), Arr.BP.U.sub(c2, fi, hs),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(c2), U32.to_nat(fi)), Nat.sub(R, U32.to_nat(fi)), Nat.sub(R, F), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(fi)), U32.to_nat(c2), R, ec2), Equal.cong(Nat, Nat, z => Nat.sub(R, z), U32.to_nat(fi), F, efi)))
+  +ea = DM.add_sub(F, R, hRF)
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(F, Nat.sub(R, F)), Nat.add(F, Cn)), Nat.is_lt(R, Nat.add(F, Cn)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(F, Cn)), Nat.add(F, Nat.sub(R, F)), R, ea), hge)
+  +h3 = Equal.trans(Bool, Nat.is_lt(Nat.sub(R, F), Cn), Nat.is_lt(Nat.add(F, Nat.sub(R, F)), Nat.add(F, Cn)), False{}, Equal.sym(Bool, Nat.is_lt(Nat.add(F, Nat.sub(R, F)), Nat.add(F, Cn)), Nat.is_lt(Nat.sub(R, F), Cn), Arr.V.Lt.sh(F, Nat.sub(R, F), Cn)), h2)
+  Equal.trans(Bool, U32.is_lt((c2 - fi : U32), cc), Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), False{}, u.lt((c2 - fi : U32), cc),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), Nat.is_lt(Nat.sub(R, F), Cn), False{},
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), Nat.is_lt(Nat.sub(R, F), U32.to_nat(cc)), Nat.is_lt(Nat.sub(R, F), Cn), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(cc)), U32.to_nat((c2 - fi : U32)), Nat.sub(R, F), es), Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.sub(R, F), z), U32.to_nat(cc), Cn, ecc)),
+      h3))
+
+# code2 = first + rank, rank below the count: the subtraction is the rank
+def HUs(+c2: U32, +fi: U32, +F: Nat, +rk: Nat, +ec2: {U32.to_nat(c2) == Nat.add(F, rk) : Nat}, +efi: {U32.to_nat(fi) == F : Nat}) -> {U32.to_nat((c2 - fi : U32)) == rk : Nat}:
+  +hRF = Equal.trans(Bool, Nat.is_lt(U32.to_nat(c2), U32.to_nat(fi)), Nat.is_lt(Nat.add(F, rk), F), False{}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(c2), U32.to_nat(fi)), Nat.is_lt(Nat.add(F, rk), U32.to_nat(fi)), Nat.is_lt(Nat.add(F, rk), F), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(fi)), U32.to_nat(c2), Nat.add(F, rk), ec2), Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(F, rk), z), U32.to_nat(fi), F, efi)), Arr.V.Ge.add(F, rk))
+  Equal.trans(Nat, U32.to_nat((c2 - fi : U32)), Nat.sub(U32.to_nat(c2), U32.to_nat(fi)), rk, Arr.BP.U.sub(c2, fi, hRF),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(c2), U32.to_nat(fi)), Nat.sub(Nat.add(F, rk), F), rk,
+      Equal.trans(Nat, Nat.sub(U32.to_nat(c2), U32.to_nat(fi)), Nat.sub(Nat.add(F, rk), U32.to_nat(fi)), Nat.sub(Nat.add(F, rk), F), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(fi)), U32.to_nat(c2), Nat.add(F, rk), ec2), Equal.cong(Nat, Nat, z => Nat.sub(Nat.add(F, rk), z), U32.to_nat(fi), F, efi)),
+      sub.add(F, rk)))
+
+def HU1(+c2: U32, +fi: U32, +cc: U32, +F: Nat, +rk: Nat, +Cn: Nat, +ec2: {U32.to_nat(c2) == Nat.add(F, rk) : Nat}, +efi: {U32.to_nat(fi) == F : Nat}, +ecc: {U32.to_nat(cc) == Cn : Nat}, +hrk: {Nat.is_lt(rk, Cn) == True{} : Bool}) -> {U32.is_lt((c2 - fi : U32), cc) == True{} : Bool}:
+  +es = HUs(c2, fi, F, rk, ec2, efi)
+  Equal.trans(Bool, U32.is_lt((c2 - fi : U32), cc), Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), True{}, u.lt((c2 - fi : U32), cc),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), Nat.is_lt(rk, Cn), True{},
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((c2 - fi : U32)), U32.to_nat(cc)), Nat.is_lt(rk, U32.to_nat(cc)), Nat.is_lt(rk, Cn), Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(cc)), U32.to_nat((c2 - fi : U32)), rk, es), Equal.cong(Nat, Bool, z => Nat.is_lt(rk, z), U32.to_nat(cc), Cn, ecc)),
+      hrk))
+
+# the symbol's index: index + rank
+def HU2(+c2: U32, +fi: U32, +ix: U32, +F: Nat, +rk: Nat, +I: Nat, +ec2: {U32.to_nat(c2) == Nat.add(F, rk) : Nat}, +efi: {U32.to_nat(fi) == F : Nat}, +eix: {U32.to_nat(ix) == I : Nat}, +hb: {Nat.is_lt(Nat.add(I, rk), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((ix + (c2 - fi) : U32)) == Nat.add(I, rk) : Nat}:
+  +es = HUs(c2, fi, F, rk, ec2, efi)
+  +e2 = Equal.trans(Nat, Nat.add(U32.to_nat(ix), U32.to_nat((c2 - fi : U32))), Nat.add(I, U32.to_nat((c2 - fi : U32))), Nat.add(I, rk), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat((c2 - fi : U32))), U32.to_nat(ix), I, eix), Equal.cong(Nat, Nat, z => Nat.add(I, z), U32.to_nat((c2 - fi : U32)), rk, es))
+  +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(ix), U32.to_nat((c2 - fi : U32))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(I, rk), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(ix), U32.to_nat((c2 - fi : U32))), Nat.add(I, rk), e2), hb)
+  Equal.trans(Nat, U32.to_nat((ix + (c2 - fi) : U32)), Nat.add(U32.to_nat(ix), U32.to_nat((c2 - fi : U32))), Nat.add(I, rk), Arr.BP.U.add(ix, (c2 - fi : U32), hb2), e2)
