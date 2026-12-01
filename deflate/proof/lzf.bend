@@ -101,3 +101,115 @@ def ROUT(r: P.FT, +Dk: Nat, +hDk: {Nat.is_lt(Dk, 32n) == True{} : Bool}, +t: Arr
               Equal.cong(D.Ts & Bool, D.Lz, x => D.lz_of(x, Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), j, n, U32.is_ge(j, n)), D.ts_len(S.tsr(Dk, S.TS{ks, ob, mk}), l, dd), (S.tsr(Dk, S.TS{Con{P.TMC{l, dd}, ks}, ob, mk}), U32.is_eq(((S.mnt(ks) + 1) .&. mk : U32), 0)),
                 S.LEN(Dk, hDk, ks, ob, mk, l, dd, hs, hc, h0, h1))
 
+# Arithmetic
+# ----------
+
+def eqlt(A: Nat, K: Nat, h1: {Nat.is_lt(A, 1n+K) == True{} : Bool}, h2: {Nat.is_lt(A, K) == False{} : Bool}) -> {Nat.is_eq(A, K) == True{} : Bool}:
+  match A K:
+    case 0n 0n:
+      {==}
+    case 0n 1n+k:
+      C.clash.ft({Nat.is_eq(0n, 1n+k) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, h2))
+    case 1n+a 0n:
+      L.lt0.no({Nat.is_eq(1n+a, 0n) == True{} : Bool}, a, h1)
+    case 1n+a 1n+k:
+      eqlt(a, k, h1, h2)
+
+def GG2(c2: Bool, +j: U32, +N: Nat, +nt: U32, +E: Nat, +Kg: Nat, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +heK: {U32.to_nat(16383) == Kg : Nat}, +hKD: {Nat.is_lt(1n+Nat.double(Kg), Arr.AR.P2(1n+E)) == True{} : Bool},
+    +hnt: {Nat.is_lt(U32.to_nat(nt), 1n+Kg) == True{} : Bool}, +e2: {Nat.is_lt(U32.to_nat(nt), Kg) == c2 : Bool}, +hj: {Nat.is_lt(U32.to_nat(j), N) == True{} : Bool})
+    -> {Bool.or(Bool.or(False{}, U32.is_eq(((nt + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg))) == True{} : Bool}:
+  match c2:
+    case True{}:
+      +NT = U32.to_nat(nt)
+      +hP = L.le.lt(1n+NT, Kg, Arr.AR.P2(1n+E), e2, L.lt.trans(Kg, 1n+Nat.double(Kg), Arr.AR.P2(1n+E), V.kd(Kg), hKD))
+      +en = L.inc.ok(1n+E, hE, nt, NT, {==}, hP)
+      +hk = Equal.trans(Bool, Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg), Nat.is_lt(1n+NT, 1n+Kg), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Kg), U32.to_nat((nt + 1 : U32)), 1n+NT, en), e2)
+      C.or.r(Bool.or(False{}, U32.is_eq(((nt + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg)), Arr.BP.and.mk(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg), hj, hk))
+    case False{}:
+      +q = eqlt(U32.to_nat(nt), Kg, hnt, e2)
+      +q2 = Equal.trans(Bool, Nat.is_eq(U32.to_nat(nt), U32.to_nat(16383)), Nat.is_eq(U32.to_nat(nt), Kg), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(U32.to_nat(nt), z), U32.to_nat(16383), Kg, heK), q)
+      +q3 = Equal.trans(Bool, U32.is_eq(nt, 16383), Nat.is_eq(U32.to_nat(nt), U32.to_nat(16383)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(nt), U32.to_nat(16383)), U32.is_eq(nt, 16383), L.u.eq(nt, 16383)), q2)
+      Equal.trans(Bool, Bool.or(Bool.or(False{}, U32.is_eq(((nt + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg))), Bool.or(Bool.or(False{}, U32.is_eq(((16383 + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((16383 + 1 : U32)), 1n+Kg))), True{}, Equal.cong(U32, Bool, z => Bool.or(Bool.or(False{}, U32.is_eq(((z + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((z + 1 : U32)), 1n+Kg))), nt, 16383, L.ueq(nt, 16383, q3)), {==})
+
+# the greedy stop flag: unless it is set, j < N and at most 16383 tokens
+def GGO(c1: Bool, +j: U32, +n: U32, +N: Nat, +hN: {U32.to_nat(n) == N : Nat}, +e1: {U32.is_ge(j, n) == c1 : Bool}, +nt: U32, +E: Nat, +Kg: Nat, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +heK: {U32.to_nat(16383) == Kg : Nat}, +hKD: {Nat.is_lt(1n+Nat.double(Kg), Arr.AR.P2(1n+E)) == True{} : Bool},
+    +hnt: {Nat.is_lt(U32.to_nat(nt), 1n+Kg) == True{} : Bool})
+    -> {Bool.or(Bool.or(c1, U32.is_eq(((nt + 1) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat((nt + 1 : U32)), 1n+Kg))) == True{} : Bool}:
+  match c1:
+    case True{}:
+      {==}
+    case False{}:
+      +hj = Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(j), U32.to_nat(n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(j), z), N, U32.to_nat(n), Equal.sym(Nat, U32.to_nat(n), N, hN)), Y.uge.f(j, n, e1))
+      GG2(Nat.is_lt(U32.to_nat(nt), Kg), j, N, nt, E, Kg, hE, heK, hKD, hnt, {==}, hj)
+
+# a match ends at n at most
+def MLE1(c: Bool, +i: U32, +n: U32, +X: Nat, +N: Nat, +hI: {U32.to_nat(i) == X : Nat}, +hN: {U32.to_nat(n) == N : Nat}, +hin: {Nat.is_lt(X, N) == True{} : Bool}, +ec: {U32.is_lt((n - i : U32), 258) == c : Bool})
+    -> {Nat.is_lt(Nat.add(X, U32.to_nat(D.pick(c, (n - i : U32), 258))), 1n+N) == True{} : Bool}:
+  match c:
+    case True{}:
+      +es = Y.ens(i, n, X, N, hI, hN, hin)
+      +ea = R.addsub(X, N, L.lt.succ(X, N, hin))
+      +h0 = Equal.trans(Bool, Nat.is_lt(Nat.add(X, Nat.sub(N, X)), 1n+N), Nat.is_lt(N, 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), Nat.add(X, Nat.sub(N, X)), N, ea), L.lt.self(N))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(X, U32.to_nat((n - i : U32))), 1n+N), Nat.is_lt(Nat.add(X, Nat.sub(N, X)), 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(X, z), 1n+N), U32.to_nat((n - i : U32)), Nat.sub(N, X), es), h0)
+    case False{}:
+      +es = Y.ens(i, n, X, N, hI, hN, hin)
+      +ea = R.addsub(X, N, L.lt.succ(X, N, hin))
+      +h1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(258), 1n+Nat.sub(N, X)), Nat.is_lt(U32.to_nat(258), 1n+U32.to_nat((n - i : U32))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(258), 1n+z), Nat.sub(N, X), U32.to_nat((n - i : U32)), Equal.sym(Nat, U32.to_nat((n - i : U32)), Nat.sub(N, X), es)), Y.ult.f((n - i : U32), 258, ec))
+      +h2 = R.addl.le(X, U32.to_nat(258), Nat.sub(N, X), h1)
+      Equal.trans(Bool, Nat.is_lt(Nat.add(X, U32.to_nat(258)), 1n+N), Nat.is_lt(Nat.add(X, U32.to_nat(258)), 1n+Nat.add(X, Nat.sub(N, X))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(X, U32.to_nat(258)), 1n+z), N, Nat.add(X, Nat.sub(N, X)), Equal.sym(Nat, Nat.add(X, Nat.sub(N, X)), N, ea)), h2)
+
+def MLE(+i: U32, +n: U32, +X: Nat, +N: Nat, +hI: {U32.to_nat(i) == X : Nat}, +hN: {U32.to_nat(n) == N : Nat}, +hin: {Nat.is_lt(X, N) == True{} : Bool})
+    -> {Nat.is_lt(Nat.add(X, U32.to_nat(G.mml(i, n))), 1n+N) == True{} : Bool}:
+  MLE1(U32.is_lt((n - i : U32), 258), i, n, X, N, hI, hN, hin, {==})
+
+# The step's validity
+# -------------------
+
+# the step's outcome, valid where fgood says so, keeps the invariant
+def GOUT(r: P.FT, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +chn: U32, +B: Nat, +N: Nat, +Kg: Nat, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: {U32.to_nat(16383) == Kg : Nat}, +hKD: {Nat.is_lt(1n+Nat.double(Kg), Arr.AR.P2(1n+E)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +ML: Nat,
+    +hg: {P.fgood(d, t, S.kend(B, ks), ML, r) == True{} : Bool}, +hpf: {P.mperf(P.ftb(r)) == True{} : Bool}, +hML: {Nat.is_lt(Nat.add(S.kend(B, ks), ML), 1n+N) == True{} : Bool}, +hM8: {Nat.is_lt(ML, 259n) == True{} : Bool},
+    +hin: {Nat.is_lt(S.kend(B, ks), N) == True{} : Bool}, +hkv: {S.kv(d, t, B, ks) == True{} : Bool}, +hob: {Arr.AR.perf(4n, ob) == True{} : Bool}, +hnt: {Nat.is_lt(U32.to_nat(S.mnt(ks)), 1n+Kg) == True{} : Bool})
+    -> {Bool.and(bout(1n+E, ks, r), Y.zpost(d, t, B, N, 1n+Kg, S.kend(B, ks), gout(n, S.TS{ks, ob, 16383}, r))) == True{} : Bool}:
+  match r:
+    case P.FT{k, +tb, +j}:
+      match k:
+        case P.TML{+b}:
+          +g1 = Arr.BP.and.l(T.tle2(U32.to_nat(j), tb), Bool.and(U32.is_eq(b, Pk.M.byte(d, t, S.kend(B, ks))), Nat.is_eq(U32.to_nat(j), 1n+S.kend(B, ks))), hg)
+          +gr = Arr.BP.and.r(T.tle2(U32.to_nat(j), tb), Bool.and(U32.is_eq(b, Pk.M.byte(d, t, S.kend(B, ks))), Nat.is_eq(U32.to_nat(j), 1n+S.kend(B, ks))), hg)
+          +g2 = Arr.BP.and.l(U32.is_eq(b, Pk.M.byte(d, t, S.kend(B, ks))), Nat.is_eq(U32.to_nat(j), 1n+S.kend(B, ks)), gr)
+          +g3 = Arr.BP.and.r(U32.is_eq(b, Pk.M.byte(d, t, S.kend(B, ks))), Nat.is_eq(U32.to_nat(j), 1n+S.kend(B, ks)), gr)
+          +eJ = Pk.eq.true(U32.to_nat(j), 1n+S.kend(B, ks), g3)
+          +b9 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(b), Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(Pk.M.byte(d, t, S.kend(B, ks))), Arr.AR.P2(9n)), True{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(z), Arr.AR.P2(9n)), b, Pk.M.byte(d, t, S.kend(B, ks)), L.ueq(b, Pk.M.byte(d, t, S.kend(B, ks)), g2)), Z.by9(d, t, S.kend(B, ks)))
+          +tk = V.TKK(E, Kg, S.mnt(ks), U32.to_nat(S.mnt(ks)), {==}, hE, hKD, hnt)
+          +c6 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), 1n+N), Nat.is_lt(1n+S.kend(B, ks), 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), U32.to_nat(j), 1n+S.kend(B, ks), eJ), hin)
+          +c9 = Equal.trans(Bool, Nat.is_lt(S.kend(B, ks), U32.to_nat(j)), Nat.is_lt(S.kend(B, ks), 1n+S.kend(B, ks)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.kend(B, ks), z), U32.to_nat(j), 1n+S.kend(B, ks), eJ), L.lt.self(S.kend(B, ks)))
+          Arr.BP.and.mk(Bool.and(Nat.is_lt(U32.to_nat(b), Arr.AR.P2(9n)), Z.tkb(1n+E, S.mnt(ks))), Y.zpost(d, t, B, N, 1n+Kg, S.kend(B, ks), gof(n, tb, S.TS{Con{P.TML{b}, ks}, ob, 16383}, j)),
+            Arr.BP.and.mk(Nat.is_lt(U32.to_nat(b), Arr.AR.P2(9n)), Z.tkb(1n+E, S.mnt(ks)), b9, tk),
+            Arr.BP.and.mk(Bool.and(Nat.is_eq(U32.to_nat(j), S.kend(B, Con{P.TML{b}, ks})), Bool.and(S.kv(d, t, B, Con{P.TML{b}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg)))))))))), Nat.is_lt(S.kend(B, ks), U32.to_nat(j)), Arr.BP.and.mk(Nat.is_eq(U32.to_nat(j), S.kend(B, Con{P.TML{b}, ks})), Bool.and(S.kv(d, t, B, Con{P.TML{b}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg))))))))), g3, Arr.BP.and.mk(S.kv(d, t, B, Con{P.TML{b}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg)))))))), Arr.BP.and.mk(S.kv(d, t, B, ks), U32.is_eq(b, Pk.M.byte(d, t, S.kend(B, ks))), hkv, g2), Arr.BP.and.mk(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg))))))), g1, Arr.BP.and.mk(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg)))))), hpf, Arr.BP.and.mk(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg))))), hob, Arr.BP.and.mk(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg)))), c6, Arr.BP.and.mk(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TML{b}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TML{b}, ks})), 1n+Kg))), {==}, GGO(U32.is_ge(j, n), j, n, N, hN, {==}, S.mnt(ks), E, Kg, hE, heK, hKD, hnt)))))))), c9))
+        case P.TMC{+l, +dd}:
+          +KK = Bool.and(Nat.is_lt(2n, U32.to_nat(l)), Bool.and(Nat.is_eq(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l))), C.valid(d, t, S.kend(B, ks), ML, l, dd)))
+          +g1 = Arr.BP.and.l(T.tle2(U32.to_nat(j), tb), KK, hg)
+          +gr = Arr.BP.and.r(T.tle2(U32.to_nat(j), tb), KK, hg)
+          +g2 = Arr.BP.and.l(Nat.is_lt(2n, U32.to_nat(l)), Bool.and(Nat.is_eq(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l))), C.valid(d, t, S.kend(B, ks), ML, l, dd)), gr)
+          +gr2 = Arr.BP.and.r(Nat.is_lt(2n, U32.to_nat(l)), Bool.and(Nat.is_eq(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l))), C.valid(d, t, S.kend(B, ks), ML, l, dd)), gr)
+          +g3 = Arr.BP.and.l(Nat.is_eq(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l))), C.valid(d, t, S.kend(B, ks), ML, l, dd), gr2)
+          +hv = Arr.BP.and.r(Nat.is_eq(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l))), C.valid(d, t, S.kend(B, ks), ML, l, dd), gr2)
+          +h258 = V.V258(d, t, S.kend(B, ks), ML, l, dd, hM8, hv)
+          +v1 = Arr.BP.and.l(Nat.is_lt(0n, U32.to_nat(dd)), Bool.and(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd)))))), h258)
+          +vr1 = Arr.BP.and.r(Nat.is_lt(0n, U32.to_nat(dd)), Bool.and(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd)))))), h258)
+          +v2 = Arr.BP.and.l(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd))))), vr1)
+          +vr2 = Arr.BP.and.r(U32.is_le(dd, 32768), Bool.and(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd))))), vr1)
+          +v3 = Arr.BP.and.l(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd)))), vr2)
+          +vr3 = Arr.BP.and.r(Nat.is_lt(U32.to_nat(dd), 1n+S.kend(B, ks)), Bool.and(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd)))), vr2)
+          +v4 = Arr.BP.and.l(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd))), vr3)
+          +vr4 = Arr.BP.and.r(Nat.is_lt(U32.to_nat(l), 1n+258n), L.eqrun(U32.to_nat(l), d, t, S.kend(B, ks), Nat.sub(S.kend(B, ks), U32.to_nat(dd))), vr3)
+          +v5 = vr4
+          +eJ = Pk.eq.true(U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l)), g3)
+          +tk = V.TKK(E, Kg, S.mnt(ks), U32.to_nat(S.mnt(ks)), {==}, hE, hKD, hnt)
+          +c6 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), 1n+N), Nat.is_lt(Nat.add(S.kend(B, ks), U32.to_nat(l)), 1n+N), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l)), eJ), P.KB(d, t, S.kend(B, ks), ML, N, l, dd, hv, hML))
+          +c9 = Equal.trans(Bool, Nat.is_lt(S.kend(B, ks), U32.to_nat(j)), Nat.is_lt(S.kend(B, ks), Nat.add(S.kend(B, ks), U32.to_nat(l))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S.kend(B, ks), z), U32.to_nat(j), Nat.add(S.kend(B, ks), U32.to_nat(l)), eJ), Y.adv.lt(S.kend(B, ks), S.kend(B, ks), U32.to_nat(l), L.lt.self(S.kend(B, ks)), g2))
+          +BS = Bool.and(Nat.is_lt(U32.to_nat((257 + Tb.lc(l) : U32)), Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(Tb.dc(dd)), Arr.AR.P2(5n)))
+          Arr.BP.and.mk(Bool.and(Z.tkb(1n+E, S.mnt(ks)), BS), Y.zpost(d, t, B, N, 1n+Kg, S.kend(B, ks), gof(n, tb, S.TS{Con{P.TMC{l, dd}, ks}, ob, 16383}, j)),
+            Arr.BP.and.mk(Z.tkb(1n+E, S.mnt(ks)), BS, tk, Arr.BP.and.mk(Nat.is_lt(U32.to_nat((257 + Tb.lc(l) : U32)), Arr.AR.P2(9n)), Nat.is_lt(U32.to_nat(Tb.dc(dd)), Arr.AR.P2(5n)), S.LSYM(l, g2, v4), S.LDC(dd, hD, v1, v2))),
+            Arr.BP.and.mk(Bool.and(Nat.is_eq(U32.to_nat(j), S.kend(B, Con{P.TMC{l, dd}, ks})), Bool.and(S.kv(d, t, B, Con{P.TMC{l, dd}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg)))))))))), Nat.is_lt(S.kend(B, ks), U32.to_nat(j)), Arr.BP.and.mk(Nat.is_eq(U32.to_nat(j), S.kend(B, Con{P.TMC{l, dd}, ks})), Bool.and(S.kv(d, t, B, Con{P.TMC{l, dd}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg))))))))), g3, Arr.BP.and.mk(S.kv(d, t, B, Con{P.TMC{l, dd}, ks}), Bool.and(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg)))))))), Arr.BP.and.mk(S.kv(d, t, B, ks), Bool.and(Nat.is_lt(2n, U32.to_nat(l)), C.valid(d, t, S.kend(B, ks), 258n, l, dd)), hkv, Arr.BP.and.mk(Nat.is_lt(2n, U32.to_nat(l)), C.valid(d, t, S.kend(B, ks), 258n, l, dd), g2, h258)), Arr.BP.and.mk(T.tle2(U32.to_nat(j), tb), Bool.and(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg))))))), g1, Arr.BP.and.mk(P.mperf(tb), Bool.and(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg)))))), hpf, Arr.BP.and.mk(Arr.AR.perf(4n, ob), Bool.and(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg))))), hob, Arr.BP.and.mk(Nat.is_lt(U32.to_nat(j), 1n+N), Bool.and(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg)))), c6, Arr.BP.and.mk(Y.mlok(0), Bool.or(Bool.or(U32.is_ge(j, n), U32.is_eq((S.mnt(Con{P.TMC{l, dd}, ks}) .&. 16383 : U32), 0)), Bool.and(Nat.is_lt(U32.to_nat(j), N), Nat.is_lt(U32.to_nat(S.mnt(Con{P.TMC{l, dd}, ks})), 1n+Kg))), {==}, GGO(U32.is_ge(j, n), j, n, N, hN, {==}, S.mnt(ks), E, Kg, hE, heK, hKD, hnt)))))))), c9))
+
