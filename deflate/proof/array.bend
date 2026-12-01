@@ -110,6 +110,18 @@ def C4.Word.carry(n: Nat, a: Word(n), b: Word(n), c: Bool) -> Bool:
     case 1n+p WCon{x, s} WCon{y, t}:
       C4.Word.carry(p, s, t, Pair.snd(Bool, Bool, Bool.full_add(x, y, c)))
 
+# x past k is x + y past k
+def C4.Lt.addr(k: Nat, x: Nat, -y: Nat, h: {Nat.is_lt(k, x) == True{} : Bool}) -> {Nat.is_lt(k, Nat.add(x, y)) == True{} : Bool}:
+  match k x:
+    case 0n 0n:
+      C1.Bool.clash.ft({Nat.is_lt(0n, y) == True{} : Bool}, h)
+    case 0n 1n+z:
+      {==}
+    case 1n+q 0n:
+      C1.Bool.clash.ft({Nat.is_lt(1n+q, y) == True{} : Bool}, h)
+    case 1n+q 1n+z:
+      C4.Lt.addr(q, z, y, h)
+
 def V.Lt.no0(z: Nat) -> {Nat.is_lt(z, 0n) == False{} : Bool}:
   match z:
     case 0n:
@@ -232,6 +244,39 @@ def V.Wrap.no(-A: Type, +s: Nat, +P: Nat, -t: Nat, e: {Nat.add(s, P) == t : Nat}
   f = Equal.trans(Bool, B, Nat.is_lt(D, P), False{}, c, V.Ge.add(P, s))
   C1.Bool.clash.ft(A, Equal.trans(Bool, False{}, B, True{}, Equal.sym(Bool, B, False{}, f), g))
 
+# 2^n (k+x) = 2^n k + 2^n x
+def V.Up.add(n: Nat, +x: Nat, +y: Nat) -> {C4.Nat.up(n, Nat.add(x, y)) == Nat.add(C4.Nat.up(n, x), C4.Nat.up(n, y)) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      -C = C4.Nat.up(p, Nat.add(x, y))
+      -B = C4.Nat.up(p, y)
+      +A = C4.Nat.up(p, x)
+      -D = Nat.add(A, B)
+      C4.Eq.t(Nat.double(C), Nat.double(D), Nat.add(Nat.double(A), Nat.double(B)), Equal.cong(Nat, Nat, z => Nat.double(z), C, D, V.Up.add(p, x, y)), C4.Nat.double_add(A, B))
+
+# a sum with no carry out: s + 2^n k = t, t below 2^n: k is 0, s = t
+def V.Fits(+n: Nat, +s: Nat, +t: Nat, k: Nat, e: {Nat.add(s, C4.Nat.up(n, k)) == t : Nat}, h: {Nat.is_lt(t, C4.Nat.up(n, 1n)) == True{} : Bool}) -> {s == t : Nat}:
+  match k:
+    case 0n:
+      -B = C4.Nat.up(n, 0n)
+      -C = Nat.add(s, B)
+      -A = Nat.add(s, 0n)
+      z = Equal.cong(Nat, Nat, u => Nat.add(s, u), B, 0n, V.Up.zero(n))
+      C4.Eq.t(s, A, t, Equal.sym(Nat, A, s, C4.Nat.add_zero(s)), C4.Eq.t(A, C, t, Equal.sym(Nat, C, A, z), e))
+    case 1n+(+j):
+      -C = C4.Nat.up(n, 1n+j)
+      +A = C4.Nat.up(n, 1n)
+      +u = C4.Nat.up(n, j)
+      +F = Nat.add(s, u)
+      -D = Nat.add(u, A)
+      -G = Nat.add(s, D)
+      -B = Nat.add(A, u)
+      -E = Nat.add(s, B)
+      f = C4.Eq.t(Nat.add(F, A), G, t, C4.Nat.add_assoc(s, u, A), C4.Eq.t(G, E, t, Equal.cong(Nat, Nat, v => Nat.add(s, v), D, B, C4.Nat.add_comm(u, A)), C4.Eq.t(E, Nat.add(s, C), t, Equal.cong(Nat, Nat, v => Nat.add(s, v), B, C, Equal.sym(Nat, C, B, V.Up.add(n, 1n, j))), e)))
+      V.Wrap.no({s == t : Nat}, F, A, t, f, h)
+
 # subtracting b is adding not(b) with the same carry in
 def V.Adc.not(n: Nat, a: Word(n), b: Word(n), +c: Bool) -> {Word.adc(n, a, b, True{}, c) == Word.adc(n, a, Word.not(n, b), False{}, c) : Word(n)}:
   match n a b:
@@ -339,6 +384,18 @@ def V.Lt.succ(x: Nat, k: Nat, h: {Nat.is_lt(x, k) == True{} : Bool}) -> {Nat.is_
     case 1n+y 1n+j:
       V.Lt.succ(y, j, h)
 
+# a + e below c: a below c
+def V.Lt.mono(a: Nat, +e: Nat, c: Nat, h: {Nat.is_lt(Nat.add(a, e), c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match a c:
+    case 0n 0n:
+      C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, (%(V.Lt.no0(e)) : {_ == True{} : Bool}; h))
+    case 0n 1n+k:
+      {==}
+    case 1n+x 0n:
+      C1.Bool.clash.ft({Nat.is_lt(1n+x, 0n) == True{} : Bool}, h)
+    case 1n+x 1n+k:
+      V.Lt.mono(x, e, k, h)
+
 # a + s below b + s just when a is below b
 def V.Lt.sh(s: Nat, +a: Nat, +b: Nat) -> {Nat.is_lt(Nat.add(s, a), Nat.add(s, b)) == Nat.is_lt(a, b) : Bool}:
   match s:
@@ -346,6 +403,18 @@ def V.Lt.sh(s: Nat, +a: Nat, +b: Nat) -> {Nat.is_lt(Nat.add(s, a), Nat.add(s, b)
       {==}
     case 1n+t:
       V.Lt.sh(t, a, b)
+
+# x <= y is not y < x
+def V.Le.lt(x: Nat, y: Nat) -> {Cmp.is_le(Nat.cmp(x, y)) == Bool.not(Nat.is_lt(y, x)) : Bool}:
+  match x y:
+    case 0n 0n:
+      {==}
+    case 0n 1n+b:
+      {==}
+    case 1n+a 0n:
+      {==}
+    case 1n+a 1n+b:
+      V.Le.lt(a, b)
 
 # the head bits decide when the tails' values tie
 def V.Cmp.up(S: Nat, T: Nat, x: Bool, y: Bool) -> {Nat.cmp(V.Bit.up(x, S), V.Bit.up(y, T)) == Word.cmp.fin(x, y, Nat.cmp(S, T)) : Cmp}:
@@ -393,13 +462,42 @@ def V.Word.cmp.nat(n: Nat, a: Word(n), b: Word(n)) -> {Nat.cmp(Word.to_nat(n, a)
       %ih : {Nat.cmp(D, V.Bit.up(y, C)) == Word.cmp.fin(x, y, _) : Cmp}
       V.Cmp.up(B, C, x, y)
 
+def V.Lt.asym(x: Nat, y: Nat, h: {Nat.is_lt(x, y) == True{} : Bool}) -> {Nat.is_lt(y, x) == False{} : Bool}:
+  match x y:
+    case 0n 0n:
+      C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == False{} : Bool}, h)
+    case 0n 1n+b:
+      {==}
+    case 1n+a 0n:
+      C1.Bool.clash.ft({Nat.is_lt(0n, 1n+a) == False{} : Bool}, h)
+    case 1n+a 1n+b:
+      V.Lt.asym(a, b, h)
+
 def BP.U.word(+x: Word(32n)) -> {Word.to_nat(32n, x) == U32.to_nat(U32{x}) : Nat}:
   {==}
+
+# the bound on U32s as the bound on their words, for any bound P (by
+# rewriting, generic in P: with 2^32 in place of P the checker would compute
+# it)
+def BP.U.add.h(+x: Word(32n), +y: Word(32n), +P: Nat, h: {Nat.is_lt(Nat.add(U32.to_nat(U32{x}), U32.to_nat(U32{y})), P) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Word.to_nat(32n, x), Word.to_nat(32n, y)), P) == True{} : Bool}:
+  ex = BP.U.word(x)
+  ey = BP.U.word(y)
+  %ex : {Nat.is_lt(Nat.add(_, Word.to_nat(32n, y)), P) == True{} : Bool}
+  %ey : {Nat.is_lt(Nat.add(U32.to_nat(U32{x}), _), P) == True{} : Bool}
+  h
 
 def BP.U.cmp(+a: U32, +b: U32) -> {Nat.cmp(U32.to_nat(a), U32.to_nat(b)) == U32.cmp(a, b) : Cmp}:
   match a b:
     case U32{+x} U32{+y}:
       V.Word.cmp.nat(32n, x, y)
+
+def BP.U.le(+a: U32, +b: U32) -> {U32.is_le(a, b) == Bool.not(Nat.is_lt(U32.to_nat(b), U32.to_nat(a))) : Bool}:
+  e = BP.U.cmp(a, b)
+  %e : {Cmp.is_le(_) == Bool.not(Nat.is_lt(U32.to_nat(b), U32.to_nat(a))) : Bool}
+  V.Le.lt(U32.to_nat(a), U32.to_nat(b))
+
+def BP.U.zero() -> {U32.to_nat(0) == 0n : Nat}:
+  {==}
 
 def BP.and.l(p: Bool, q: Bool, h: {Bool.and(p, q) == True{} : Bool}) -> {p == True{} : Bool}:
   match p:
@@ -415,10 +513,47 @@ def BP.and.r(p: Bool, q: Bool, h: {Bool.and(p, q) == True{} : Bool}) -> {q == Tr
     case False{}:
       C1.Bool.clash.ft({q == True{} : Bool}, h)
 
+def BP.lt.trans(a: Nat, b: Nat, c: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match a b c:
+    case 0n 0n c:
+      C1.Bool.clash.ft({Nat.is_lt(0n, c) == True{} : Bool}, h1)
+    case 0n 1n+b2 0n:
+      C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h2)
+    case 0n 1n+b2 1n+c2:
+      {==}
+    case 1n+a2 0n c:
+      C1.Bool.clash.ft({Nat.is_lt(1n+a2, c) == True{} : Bool}, h1)
+    case 1n+a2 1n+b2 0n:
+      C1.Bool.clash.ft({Nat.is_lt(1n+a2, 0n) == True{} : Bool}, h2)
+    case 1n+a2 1n+b2 1n+c2:
+      BP.lt.trans(a2, b2, c2, h1, h2)
+
 def BP.and.mk(p: Bool, q: Bool, hp: {p == True{} : Bool}, hq: {q == True{} : Bool}) -> {Bool.and(p, q) == True{} : Bool}:
   e = Equal.sym(Bool, p, True{}, hp)
   %e : {Bool.and(_, q) == True{} : Bool}
   hq
+
+# b at most a, b below c: a below c
+def BP.le.lt.trans(a: Nat, b: Nat, c: Nat, h1: {Nat.is_lt(b, a) == False{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
+  match a b c:
+    case a b 0n:
+      C1.Bool.clash.tf({Nat.is_lt(a, 0n) == True{} : Bool}, Equal.trans(Bool, True{}, Nat.is_lt(b, 0n), False{}, Equal.sym(Bool, Nat.is_lt(b, 0n), True{}, h2), V.Lt.no0(b)))
+    case 0n b 1n+c2:
+      {==}
+    case 1n+a2 0n 1n+c2:
+      C1.Bool.clash.tf({Nat.is_lt(1n+a2, 1n+c2) == True{} : Bool}, h1)
+    case 1n+a2 1n+b2 1n+c2:
+      BP.le.lt.trans(a2, b2, c2, h1, h2)
+
+# a below 1 + b: b not below a
+def BP.lt.succ.flip(a: Nat, b: Nat, h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(b, a) == False{} : Bool}:
+  match a b:
+    case 0n b:
+      V.Lt.no0(b)
+    case 1n+a2 0n:
+      C1.Bool.clash.tf({Nat.is_lt(0n, 1n+a2) == False{} : Bool}, Equal.trans(Bool, True{}, Nat.is_lt(a2, 0n), False{}, Equal.sym(Bool, Nat.is_lt(a2, 0n), True{}, h), V.Lt.no0(a2)))
+    case 1n+a2 1n+b2:
+      BP.lt.succ.flip(a2, b2, h)
 
 def BP.dbl.lt(a: Nat, b: Nat) -> {Nat.is_lt(Nat.double(a), Nat.double(b)) == Nat.is_lt(a, b) : Bool}:
   match a b:
@@ -909,6 +1044,19 @@ def C4.Word.adc.val(n: Nat, a: Word(n), b: Word(n), c: Bool) -> {Nat.add(Word.to
       +V = Word.to_nat(p, Word.adc(p, s, t, False{}, True{}))
       +Sh = C4.Nat.up(p, C4.Bit(C4.Word.carry(p, s, t, True{})))
       C4.Adc.alg(1n, 1n, 1n, 1n, 1n, Word.to_nat(p, s), Word.to_nat(p, t), V, Sh, {==}, C4.Word.adc.val(p, s, t, True{}))
+
+# AN ADD'S CARRY: a + b below 2^n is Word.add's value
+def V.Add.fits(+n: Nat, +a: Word(n), +b: Word(n), h: {Nat.is_lt(Nat.add(Word.to_nat(n, a), Word.to_nat(n, b)), C4.Nat.up(n, 1n)) == True{} : Bool}) -> {Word.to_nat(n, Word.add(n, a, b)) == Nat.add(Word.to_nat(n, a), Word.to_nat(n, b)) : Nat}:
+  +T = Nat.add(Word.to_nat(n, a), Word.to_nat(n, b))
+  +S = Word.to_nat(n, Word.adc(n, a, b, False{}, False{}))
+  +k = C4.Word.carry(n, a, b, False{})
+  v = C4.Eq.t(Nat.add(S, C4.Nat.up(n, C4.Bit(k))), Nat.add(T, 0n), T, C4.Word.adc.val(n, a, b, False{}), C4.Nat.add_zero(T))
+  V.Fits(n, S, T, C4.Bit(k), v, h)
+
+def BP.U.add(+a: U32, +b: U32, h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.add(a, b)) == Nat.add(U32.to_nat(a), U32.to_nat(b)) : Nat}:
+  match a b:
+    case U32{+x} U32{+y}:
+      V.Add.fits(32n, x, y, BP.U.add.h(x, y, C4.Nat.up(32n, 1n), h))
 
 # the bit step of V.Not.val: 2 + 2N + 2T is 2^(p+1) when N + 1 + T is 2^p
 def V.Not.step(+p: Nat, +N: Nat, +T: Nat, ih: {Nat.add(N, 1n+T) == C4.Nat.up(p, 1n) : Nat}) -> {2n+Nat.add(Nat.double(N), Nat.double(T)) == C4.Nat.up(1n+p, 1n) : Nat}:

@@ -157,7 +157,7 @@ def rename(text, own, ctx_tag, key_tag, own_name=None):
 
 
 # reachability from the roots (AR names)
-roots = [("AR", r) for r in sys.argv[1:]]
+roots = [tuple(r.split(":", 1)) if ":" in r else ("AR", r) for r in sys.argv[1:]]
 seen = OrderedDict()
 stack = list(roots)
 while stack:
