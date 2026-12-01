@@ -942,4 +942,129 @@ def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt:
 
 
 part_d()
+
+
+def part_e():
+    g = globals()
+    L, P2, POSX, ATX = g["L"], g["P2"], g["POSX"], g["ATX"]
+    S0F = "DS{pos, buf, cnt, P, C, os, at, False{}}"
+    RL = lambda st: "real(d, rs, n, e, cap, %s)" % st
+    BLP = ("+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, "
+           "+hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, "
+           "+e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cap: U32, "
+           "+E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, "
+           "+pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +os: List<&2, U32>, +at: U32, "
+           "+hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, "
+           "+hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, "
+           "+o: Nat, +ho: {r8(Nat.add(o, C)) == 0n : Nat}, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, "
+           "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.enc(fs, o), T) : List<&2, Bool>}, +hw: {wfg(fs) == True{} : Bool}, "
+           "+hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, os)), Lk.Bd(e)) == True{} : Bool}")
+
+    def concl(which, fuel, fs):
+        if which == "eq":
+            return "{D.blocks(%s, %s) == %s : D.Inf}" % (fuel, RL(S0F), RL("run(%s, rs, %s)" % (fs, S0F)))
+        return "{U32.to_nat(dat(run(%s, rs, %s))) == Pk.lenn(dos(run(%s, rs, %s))) : Nat}" % (fs, S0F, fs, S0F)
+
+    def gen(which):
+        name = "BL" if which == "eq" else "BL.at"
+        fuelp = "fuel: Nat, " if which == "eq" else ""
+        hf = ", +hf: {Nat.is_lt(lenF(fs), 1n+fuel) == True{} : Bool}" if which == "eq" else ""
+        C = lambda fuel, fs: concl(which, fuel, fs)
+        lines = []
+        w = lines.append
+        w("def %s(%s+fs: List<&2, St.Fb>, %s%s) -> %s:" % (name, fuelp, BLP, hf, C("fuel", "fs")))
+        if which == "eq":
+            w("  match fuel fs:")
+            w("    case 0n Nil{}:")
+            w("      Arr.C1.Bool.clash.ft(%s, Equal.sym(Bool, True{}, False{}, hne))" % C("0n", "[]"))
+            w("    case 0n Con{+f, +r}:")
+            w("      Rd.nolt0(%s, lenF(r), hf)" % C("0n", "Con{f, r}"))
+            w("    case 1n+(+p) Nil{}:")
+            w("      Arr.C1.Bool.clash.ft(%s, Equal.sym(Bool, True{}, False{}, hne))" % C("1n+p", "[]"))
+            w("    case 1n+(+p) Con{+f, +r}:")
+            ind = "      "
+            FU = "1n+p"
+        else:
+            w("  match fs:")
+            w("    case Nil{}:")
+            w("      Arr.C1.Bool.clash.ft(%s, Equal.sym(Bool, True{}, False{}, hne))" % C("", "[]"))
+            w("    case Con{+f, +r}:")
+            ind = "      "
+            FU = ""
+        w(ind + "match f:")
+        w(ind + "  case St.Fb{+fin, +b}:")
+        w(ind + "    match fin:")
+        BFs = "St.BF{ts}"
+        BDs = "St.BD{nl, nd, nc, cl, rle, lit, dst, ts}"
+        i2 = ind + "              "
+        for R, FIN, kind in [("[]", "True{}", "last"), ("Con{g, t}", "True{}", "no"), ("[]", "False{}", "no"), ("Con{g, t}", "False{}", "mid")]:
+            pat = "Nil{}" if R == "[]" else "Con{+g, +t}"
+            if R == "[]":
+                w(ind + "      case %s:" % FIN)
+                w(ind + "        match b:")
+                w(ind + "          case St.BF{+ts}:")
+                w(ind + "            Arr.C1.Bool.clash.ft(%s, hw)" % C(FU, "Con{St.Fb{%s, %s}, r}" % (FIN, BFs)))
+                w(ind + "          case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:")
+                w(ind + "            Arr.C1.Bool.clash.ft(%s, hw)" % C(FU, "Con{St.Fb{%s, %s}, r}" % (FIN, BDs)))
+                w(ind + "          case St.BS{+bs}:")
+                w(ind + "            match r:")
+            w(ind + "              case %s:" % pat)
+            i2 = ind + "            "
+            FS = "Con{St.Fb{%s, St.BS{bs}}, %s}" % (FIN, R)
+            ok = "okb(St.BS{bs})"
+            tail = "Bool.and(beq(%s, isnilF(%s)), wfg(%s))" % (FIN, R, R)
+            if kind == "no":
+                w(i2 + "    Arr.C1.Bool.clash.ft(%s, Arr.BP.and.l(beq(%s, isnilF(%s)), wfg(%s), Arr.BP.and.r(%s, %s, hw)))" % (C(FU, FS), FIN, R, R, ok, tail)
+                  if R != "[]" else
+                  i2 + "    Arr.C1.Bool.clash.ft(%s, Arr.BP.and.r(%s, %s, hw))" % (C(FU, FS), ok, tail))
+                continue
+            VL = "S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs))))"
+            ENCB = "St.encb(%s, o, St.BS{bs})" % FIN
+            VWs = "Rd.VW(rs, E, P, C, buf)"
+            ls = []
+            l = lambda nm, v: ls.append(i2 + "    +%s = %s" % (nm, v))
+            l("hwb", "Arr.BP.and.l(%s, %s, hw)" % (ok, tail))
+            l("hby", "bok.b8(bs, Arr.BP.and.l(bok(bs), Nat.is_eq(%s, %s), hwb))" % (VL, L))
+            l("hL", "Pk.eq.true(%s, %s, Arr.BP.and.r(bok(bs), Nat.is_eq(%s, %s), hwb))" % (VL, L, VL, L))
+            l("oN", "Nat.add(o, S.blen(%s))" % ENCB)
+            l("rest", "S.app(St.enc(%s, oN), T)" % R)
+            l("hv2", trans(LB, VWs, "S.app(S.app(%s, St.enc(%s, oN)), T)" % (ENCB, R), "S.app(%s, rest)" % ENCB, "hv", "RB.app.assoc(%s, St.enc(%s, oN), T)" % (ENCB, R)))
+            l("hE", "VB(rs, E, P, C, buf, St.enc(%s, o), T, hv, hT, hC33)" % FS)
+            l("hOb", "le.lt(Pk.lenn(St.onto(bs, os)), Pk.lenn(St.sem(%s, St.onto(bs, os))), Lk.Bd(e), sem.ge(%s, St.onto(bs, os)), hO)" % (R, R))
+            STA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, False{}, hP, hC, hz, hC33, hat, hE, o, ho, %s, bs, rest, hv2, hby, hL, hOb" % FIN
+            NX = "nxS(rs, %s, %s, bs)" % (S0F, FIN)
+            NXF = "%s, 0, 0, Nat.add(%s, %s), 0n, St.onto(bs, os), %s" % (POSX, L, P2, ATX)
+            if which == "eq":
+                l("est", "ST(%s)" % STA)
+                step = cong("D.Inf", "D.Inf", "z => D.blocks(p, z)", "D.block(%s)" % RL(S0F), RL(NX), "est")
+                if kind == "last":
+                    body = trans("D.Inf", "D.blocks(p, D.block(%s))" % RL(S0F), "D.blocks(p, %s)" % RL(NX), RL(NX), step,
+                                 "blocks.fin(p, d, rs, n, e, cap, %s)" % NXF)
+                else:
+                    l("hwr", "Arr.BP.and.r(beq(False{}, isnilF(Con{g, t})), wfg(Con{g, t}), Arr.BP.and.r(%s, %s, hw))" % (ok, tail))
+                    ih = "BL(p, Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, STI.P(%s), {==}, {==}, {==}, STI.at(%s), oN, STI.o(%s), T, hT, STI.v(%s), hwr, {==}, hO, hf)" % (NXF.replace(", False{}", ""), STA, STA, STA, STA)
+                    body = trans("D.Inf", "D.blocks(p, D.block(%s))" % RL(S0F), "D.blocks(p, %s)" % RL(NX), RL("run(Con{g, t}, rs, %s)" % NX), step, ih)
+            else:
+                if kind == "last":
+                    body = "STI.at(%s)" % STA
+                else:
+                    l("hwr", "Arr.BP.and.r(beq(False{}, isnilF(Con{g, t})), wfg(Con{g, t}), Arr.BP.and.r(%s, %s, hw))" % (ok, tail))
+                    body = "BL.at(Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, STI.P(%s), {==}, {==}, {==}, STI.at(%s), oN, STI.o(%s), T, hT, STI.v(%s), hwr, {==}, hO)" % (NXF, STA, STA, STA, STA)
+            need = pruned(ls, body)
+            if need:
+                lines.append(need)
+            w(i2 + "    " + body)
+        emit("\n".join(lines) + "\n")
+
+    emit('''
+# blocks over a well-formed list of (for now stored) blocks: the view holds
+# enc(fs, o) then at least 128 more bits, the history after fs fits; the
+# loop ends at run's state
+''')
+    gen("eq")
+    emit("# and the position written is the history's length")
+    gen("at")
+
+
+part_e()
 print("".join(out), end="")
