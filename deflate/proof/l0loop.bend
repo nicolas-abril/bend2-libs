@@ -182,3 +182,91 @@ def RS.room(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bo
       +sp = Equal.trans(Bool, Nat.is_lt(Pk.q4(x), Nat.add(Pk.q4(L), Pk.q4(n))), Nat.is_lt(Pk.q4(Nat.add(L, n)), Nat.add(Pk.q4(L), Pk.q4(n))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pk.q4(z), Nat.add(Pk.q4(L), Pk.q4(n))), x, Nat.add(L, n), Arr.C4.Nat.add_comm(n, L)), q4.sup(L, n))
       +g = ge.tr(U32.to_nat(C2), 4n+Pk.q4(x), 4n+Nat.add(Pk.q4(L), Pk.q4(n)), G1, sp)
       Equal.trans(Bool, Nat.is_lt(U32.to_nat(C2), Nat.add(L0.NW(len), 4n+Pk.q4(Sk.hn(H2)))), Nat.is_lt(U32.to_nat(C2), 4n+Nat.add(Pk.q4(L), Pk.q4(n))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(C2), z), Nat.add(L0.NW(len), 4n+Pk.q4(Sk.hn(H2))), 4n+Nat.add(Pk.q4(L), Pk.q4(n)), eT), g)
+
+# Below 2^16: shrn by 16 is zero
+# ------------------------------
+
+def hlv(n: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n:
+      0n
+    case 2n+k:
+      1n+hlv(k)
+
+def hlv.d(t: Nat) -> {hlv(Nat.double(t)) == t : Nat}:
+  match t:
+    case 0n:
+      {==}
+    case 1n+(+u):
+      Equal.cong(Nat, Nat, z => 1n+z, hlv(Nat.double(u)), u, hlv.d(u))
+
+def hlv.d1(t: Nat) -> {hlv(1n+Nat.double(t)) == t : Nat}:
+  match t:
+    case 0n:
+      {==}
+    case 1n+(+u):
+      Equal.cong(Nat, Nat, z => 1n+z, hlv(1n+Nat.double(u)), u, hlv.d1(u))
+
+def sr1(+y: U32) -> {U32.to_nat(U32.shr(y)) == hlv(U32.to_nat(y)) : Nat}:
+  match y:
+    case U32{WCon{False{}, +t}}:
+      Equal.trans(Nat, Word.to_nat(32n, Word.shr(32n, WCon{False{}, t})), Word.to_nat(31n, t), hlv(Nat.double(Word.to_nat(31n, t))), Arr.AR.shr.val(31n, False{}, t), Equal.sym(Nat, hlv(Nat.double(Word.to_nat(31n, t))), Word.to_nat(31n, t), hlv.d(Word.to_nat(31n, t))))
+    case U32{WCon{True{}, +t}}:
+      Equal.trans(Nat, Word.to_nat(32n, Word.shr(32n, WCon{True{}, t})), Word.to_nat(31n, t), hlv(1n+Nat.double(Word.to_nat(31n, t))), Arr.AR.shr.val(31n, True{}, t), Equal.sym(Nat, hlv(1n+Nat.double(Word.to_nat(31n, t))), Word.to_nat(31n, t), hlv.d1(Word.to_nat(31n, t))))
+
+def dvk(k: Nat, +X: Nat) -> Nat:
+  match k:
+    case 0n:
+      X
+    case 1n+p:
+      hlv(dvk(p, X))
+
+def srk(k: Nat, +x: U32) -> {U32.to_nat(U32.shrn(x, k)) == dvk(k, U32.to_nat(x)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, U32.to_nat(U32.shr(U32.shrn(x, p))), hlv(U32.to_nat(U32.shrn(x, p))), hlv(dvk(p, U32.to_nat(x))), sr1(U32.shrn(x, p)), Equal.cong(Nat, Nat, z => hlv(z), U32.to_nat(U32.shrn(x, p)), dvk(p, U32.to_nat(x)), srk(p, x)))
+
+def updb(k: Nat, +M: Nat) -> {Arr.C4.Nat.up(k, Nat.double(M)) == Nat.double(Arr.C4.Nat.up(k, M)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => Nat.double(z), Arr.C4.Nat.up(p, Nat.double(M)), Nat.double(Arr.C4.Nat.up(p, M)), updb(p, M))
+
+def hlv.lt(y: Nat, +M: Nat, h: {Nat.is_lt(y, Nat.double(M)) == True{} : Bool}) -> {Nat.is_lt(hlv(y), M) == True{} : Bool}:
+  match y M:
+    case 0n 0n:
+      h
+    case 0n 1n+(+M2):
+      {==}
+    case 1n 0n:
+      h
+    case 1n 1n+(+M2):
+      {==}
+    case 2n+(+z) 0n:
+      h
+    case 2n+(+z) 1n+(+M2):
+      hlv.lt(z, M2, h)
+
+def dvk.lt(k: Nat, +X: Nat, +M: Nat, h: {Nat.is_lt(X, Arr.C4.Nat.up(k, M)) == True{} : Bool}) -> {Nat.is_lt(dvk(k, X), M) == True{} : Bool}:
+  match k:
+    case 0n:
+      h
+    case 1n+(+p):
+      +h2 = Equal.trans(Bool, Nat.is_lt(X, Arr.C4.Nat.up(p, Nat.double(M))), Nat.is_lt(X, Nat.double(Arr.C4.Nat.up(p, M))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, z), Arr.C4.Nat.up(p, Nat.double(M)), Nat.double(Arr.C4.Nat.up(p, M)), updb(p, M)), h)
+      hlv.lt(dvk(p, X), M, dvk.lt(p, X, Nat.double(M), h2))
+
+def lt1(z: Nat, h: {Nat.is_lt(z, 1n) == True{} : Bool}) -> {z == 0n : Nat}:
+  match z:
+    case 0n:
+      {==}
+    case 1n+(+y):
+      Arr.C1.Bool.clash.ft({1n+y == 0n : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(y, 0n), True{}, Equal.sym(Bool, Nat.is_lt(y, 0n), False{}, Pk.lt0(y)), h))
+
+# a U32 below 2^16 has nothing past bit 16
+def sh16(+x: U32, +h: {Nat.is_lt(U32.to_nat(x), Arr.C4.Nat.up(16n, 1n)) == True{} : Bool}) -> {U32.shrn(x, 16n) == 0 : U32}:
+  Sd.tz(U32.shrn(x, 16n), Equal.trans(Nat, U32.to_nat(U32.shrn(x, 16n)), dvk(16n, U32.to_nat(x)), 0n, srk(16n, x), lt1(dvk(16n, U32.to_nat(x)), dvk.lt(16n, U32.to_nat(x), 1n, h))))
