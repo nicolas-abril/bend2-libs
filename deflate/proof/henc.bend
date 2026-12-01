@@ -458,3 +458,21 @@ def codes.ok(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +hd16: {Nat.
   +ez = Equal.trans(Nat, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), Nat.add(F, 0n), F, Equal.cong(Nat, Nat, z => Nat.add(F, z), S.hcnt(l, 0n, 1n+mm), 0n, H.hcnt.zero(l, 1n+mm)), Arr.C4.Nat.add_zero(F))
   +hI2 = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(4n, NXT(l), 1n+mm)), F, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), hI, Equal.sym(Nat, Nat.add(F, S.hcnt(l, 0n, 1n+mm)), F, ez))
   CCC(d0, hd0, l, P, hP, hv, mm, hmm, hB, s, hL, h9, S.lenl(l), 0n, H.lt.self0(S.lenl(l)), Arr.V.Lt.no0(s), hs, NXT(l), nxg.perf(15n, 0n, 0, K.Cz(l), Pk.Zt(4n), Pk.Zt.perf(4n)), Pk.Zt(9n), Pk.Zt.perf(9n), hI2, Nat.is_eq(0n, s), {==})
+
+# What a code write hands bw_put: the stored code and length
+def TC.ok(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +CT: Arr.D.BT, +hC: {Arr.AR.perf(9n, CT) == True{} : Bool}, -bw: D.Bw, +sU: U32, +hs: {Nat.is_lt(U32.to_nat(sU), Arr.AR.P2(dl)) == True{} : Bool}, +hs9: {Nat.is_lt(U32.to_nat(sU), Arr.AR.P2(9n)) == True{} : Bool}) -> {D.tb_code(bw, D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}, sU) == D.Ew{D.bw_put(bw, Arr.AR.A.at(9n, CT, U32.to_nat(sU)), Arr.AR.A.at(dl, Lt, U32.to_nat(sU))), D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}} : D.Ew}:
+  +Lv = Arr.AR.A.at(dl, Lt, U32.to_nat(sU))
+  +g1 = Arr.AR.get.ok(dl, Arr.AR.toArr(Lt), Lt, {==}, hp, hd, sU, hs)
+  +g2 = Arr.AR.get.ok(9n, Arr.AR.toArr(CT), CT, {==}, hC, {==}, sU, hs9)
+  Equal.trans(D.Ew, D.tb_at(Array.get(U32, Arr.AR.toArr(Lt), sU), Arr.AR.toArr(CT), bw, sU), D.tb_put(Array.get(U32, Arr.AR.toArr(CT), sU), Arr.AR.toArr(Lt), bw, Lv), D.Ew{D.bw_put(bw, Arr.AR.A.at(9n, CT, U32.to_nat(sU)), Lv), D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}},
+    Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_at(r, Arr.AR.toArr(CT), bw, sU), Array.get(U32, Arr.AR.toArr(Lt), sU), (Arr.AR.toArr(Lt), Lv), g1),
+    Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_put(r, Arr.AR.toArr(Lt), bw, Lv), Array.get(U32, Arr.AR.toArr(CT), sU), (Arr.AR.toArr(CT), Arr.AR.A.at(9n, CT, U32.to_nat(sU))), g2))
+
+# the same with eb extra bits ex after the code, in one write
+def TCX.ok(+dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Arr.D.BT, +hp: {Arr.AR.perf(dl, Lt) == True{} : Bool}, +CT: Arr.D.BT, +hC: {Arr.AR.perf(9n, CT) == True{} : Bool}, -bw: D.Bw, +sU: U32, +ex: U32, +eb: U32, +hs: {Nat.is_lt(U32.to_nat(sU), Arr.AR.P2(dl)) == True{} : Bool}, +hs9: {Nat.is_lt(U32.to_nat(sU), Arr.AR.P2(9n)) == True{} : Bool}) -> {D.tb_code_ex(bw, D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}, sU, ex, eb) == D.Ew{D.bw_put(bw, U32.or(Arr.AR.A.at(9n, CT, U32.to_nat(sU)), U32.shln(ex, U32.to_nat(Arr.AR.A.at(dl, Lt, U32.to_nat(sU))))), (Arr.AR.A.at(dl, Lt, U32.to_nat(sU)) + eb : U32)), D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}} : D.Ew}:
+  +Lv = Arr.AR.A.at(dl, Lt, U32.to_nat(sU))
+  +g1 = Arr.AR.get.ok(dl, Arr.AR.toArr(Lt), Lt, {==}, hp, hd, sU, hs)
+  +g2 = Arr.AR.get.ok(9n, Arr.AR.toArr(CT), CT, {==}, hC, {==}, sU, hs9)
+  Equal.trans(D.Ew, D.tb_at_ex(Array.get(U32, Arr.AR.toArr(Lt), sU), Arr.AR.toArr(CT), bw, sU, ex, eb), D.tb_put_ex(Array.get(U32, Arr.AR.toArr(CT), sU), Arr.AR.toArr(Lt), bw, Lv, ex, eb), D.Ew{D.bw_put(bw, U32.or(Arr.AR.A.at(9n, CT, U32.to_nat(sU)), U32.shln(ex, U32.to_nat(Lv))), (Lv + eb : U32)), D.Tb{Arr.AR.toArr(Lt), Arr.AR.toArr(CT)}},
+    Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_at_ex(r, Arr.AR.toArr(CT), bw, sU, ex, eb), Array.get(U32, Arr.AR.toArr(Lt), sU), (Arr.AR.toArr(Lt), Lv), g1),
+    Equal.cong(Array<U32> & U32, D.Ew, r => D.tb_put_ex(r, Arr.AR.toArr(Lt), bw, Lv, ex, eb), Array.get(U32, Arr.AR.toArr(CT), sU), (Arr.AR.toArr(CT), Arr.AR.A.at(9n, CT, U32.to_nat(sU))), g2))
