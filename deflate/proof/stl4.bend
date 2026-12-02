@@ -127,3 +127,32 @@ def STRU(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(up(c)) == 
       Arr.C1.Bool.clash.ft({R.inflate_stream(R.stream_bytes(level, up([])), R.len(R.all_bytes(up([])))) == R.bytes(R.all_bytes(up([]))) : List<&2, U32>}, ok)
     case Con{+b, +t}:
       STR2(level, b, t, Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, F.SFOLD(up(t), b, level, [], Q, Cb, bl), B2.CNT(up(Con{b, t}), 0, 0n, e, he, he2, hqe, Cb, {==}, {==}, ok))
+
+# the per-batch list over bs as one over up(c)
+def CAST(+level: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +Q: Nat, +Cb: Nat, +e: {up(c) == bs : List<&1, List<&2, U32>>}, bl: F.BL(level, bs, [], Q, Cb)) -> F.BL(level, up(c), [], Q, Cb):
+  %Equal.sym(List<&1, List<&2, U32>>, up(c), bs, e) : F.BL(level, _, [], Q, Cb)
+  bl
+
+def STRC(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
+    +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
+    +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
+    bl: F.BL(level, bs, [], Q, Cb)) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+  match r:
+    case (+c, +ec):
+      +ok2 = Equal.trans(Bool, R.batches_ok(up(c)), R.batches_ok(bs), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.batches_ok(l), up(c), bs, ec), ok)
+      +big2 = Equal.trans(Bool, R.large(R.all_bytes(up(c))), R.large(R.all_bytes(bs)), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.large(R.all_bytes(l)), up(c), bs, ec), big)
+      +res = STRU(level, c, ok2, big2, Q, eQ, Cb, d, hd1, hq, hd2, e, he, he2, hqe, hC, h1023, CAST(level, bs, c, Q, Cb, ec, bl))
+      Equal.trans(List<&2, U32>, R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))), R.inflate_stream(R.stream_bytes(level, up(c)), R.len(R.all_bytes(up(c)))), R.bytes(R.all_bytes(bs)),
+        Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.inflate_stream(R.stream_bytes(level, l), R.len(R.all_bytes(l))), bs, up(c), Equal.sym(List<&1, List<&2, U32>>, up(c), bs, ec)),
+        Equal.trans(List<&2, U32>, R.inflate_stream(R.stream_bytes(level, up(c)), R.len(R.all_bytes(up(c)))), R.bytes(R.all_bytes(up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), up(c), bs, ec)))
+
+# Exported: LAWS.bend's stream, given the per-batch list (stl1's BL) and
+# the exponents (d = 29: 2^30 bytes; e = 13: 2^13 + 1 batches) with their
+# two closed facts hC and h1023
+def STREAM(+level: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
+    +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
+    +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
+    bl: F.BL(level, bs, [], Q, Cb)) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+  STRC(level, bs, DUP(bs), ok, big, Q, eQ, Cb, d, hd1, hq, hd2, e, he, he2, hqe, hC, h1023, bl)
