@@ -165,3 +165,58 @@ def SEM(+h: List<&2, U32>) -> {St.sem([St.Fb{False{}, St.BS{[]}}], h) == h : Lis
 
 def WFE(+h: List<&2, U32>, +Q: Nat) -> {El.wfc([St.Fb{False{}, St.BS{[]}}], h, Q, False{}) == True{} : Bool}:
   {==}
+
+# Exported: after the empty stored block no bits wait (the chunk's Sink
+# ends on a byte without padding)
+def PZ(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool})
+    -> {Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, Wr.ase(d0, a))))) == 0n : Nat}:
+  +A3 = Wr.se3(d0, a)
+  +A4 = Wr.abyte(d0, A3, Wr.Z8())
+  +A5 = Wr.abyte(d0, A4, Wr.Z8())
+  +A6 = Wr.abyte(d0, A5, Wr.O8())
+  +A = Wr.ase(d0, a)
+  +cU = Equal.trans(U32, Wr.aw.cnt(A), Wr.aw.cnt(A6), Wr.aw.cnt(A3), Wr.BYTEA.cnt(d0, A6, Wr.O8()),
+    Equal.trans(U32, Wr.aw.cnt(A6), Wr.aw.cnt(A5), Wr.aw.cnt(A3), Wr.BYTEA.cnt(d0, A5, Wr.O8()),
+      Equal.trans(U32, Wr.aw.cnt(A5), Wr.aw.cnt(A4), Wr.aw.cnt(A3), Wr.BYTEA.cnt(d0, A4, Wr.Z8()), Wr.BYTEA.cnt(d0, A3, Wr.Z8()))))
+  +c0 = Equal.trans(Nat, U32.to_nat(Wr.aw.cnt(A)), U32.to_nat(Wr.aw.cnt(A3)), 0n, Equal.cong(U32, Nat, x => U32.to_nat(x), Wr.aw.cnt(A), Wr.aw.cnt(A3), cU), Wr.ALA.cnt(d0, Wr.se2(d0, a), dm, SE2W(d0, a, dm, hw, hdm30, hs)))
+  +g = Wr.lt8.ge(Wr.aw.cnt(A), Equal.trans(Bool, Nat.is_lt(U32.to_nat(Wr.aw.cnt(A)), 8n), Nat.is_lt(0n, 8n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 8n), U32.to_nat(Wr.aw.cnt(A)), 0n, c0), {==}))
+  +ed = Equal.cong(Bool, U32, m => Wr.aw.cnt(Wr.afl(4n, d0, A, m)), U32.is_ge(Wr.aw.cnt(A), 8), False{}, g)
+  Equal.trans(Nat, Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, A)))), Wr.padb(U32.to_nat(Wr.aw.cnt(A))), 0n,
+    Equal.cong(U32, Nat, x => Wr.padb(U32.to_nat(x)), Wr.aw.cnt(Wr.drain(d0, A)), Wr.aw.cnt(A), ed),
+    Equal.cong(Nat, Nat, z => Wr.padb(z), U32.to_nat(Wr.aw.cnt(A)), 0n, c0))
+
+# Byte-aligned offsets
+# --------------------
+
+def PE(+m: Nat, +o: Nat) -> {St.pad(Nat.add(Nat.add(Wr.d8(m), o), 3n)) == St.pad(Nat.add(o, 3n)) : Nat}:
+  Equal.trans(Nat, St.pad(Nat.add(Nat.add(Wr.d8(m), o), 3n)), St.pad(Nat.add(Wr.d8(m), Nat.add(o, 3n))), St.pad(Nat.add(o, 3n)),
+    Equal.cong(Nat, Nat, z => St.pad(z), Nat.add(Nat.add(Wr.d8(m), o), 3n), Nat.add(Wr.d8(m), Nat.add(o, 3n)), Arr.C4.Nat.add_assoc(Wr.d8(m), o, 3n)),
+    Equal.trans(Nat, St.pad(Nat.add(Wr.d8(m), Nat.add(o, 3n))), Wr.pad8(Nat.add(o, 3n)), St.pad(Nat.add(o, 3n)), P8(m, Nat.add(o, 3n)), PD(Nat.add(o, 3n))))
+
+def EB8(+fin: Bool, +m: Nat, +o: Nat, b: St.Blk) -> {St.encb(fin, Nat.add(Wr.d8(m), o), b) == St.encb(fin, o, b) : List<&2, Bool>}:
+  match b:
+    case St.BS{+bs}:
+      Equal.cong(Nat, List<&2, Bool>, k => Sp.app([fin, False{}, False{}], Sp.app(Sp.zeros(k), Sp.app(Sp.bitsn(16n, U32.from_nat(St.lenb(bs))), Sp.app(Sp.bitsn(16n, U32.xor(U32.from_nat(St.lenb(bs)), 65535)), Sp.bbits(bs))))), St.pad(Nat.add(Nat.add(Wr.d8(m), o), 3n)), St.pad(Nat.add(o, 3n)), PE(m, o))
+    case St.BF{+ts}:
+      {==}
+    case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      {==}
+
+# Exported: a stream's bits from a byte-aligned offset are the same as
+# from its remainder (from 8 m + o as from o)
+def ENC8(fs: List<&2, St.Fb>, +m: Nat, +o: Nat) -> {St.enc(fs, Nat.add(Wr.d8(m), o)) == St.enc(fs, o) : List<&2, Bool>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+f, +r}:
+      match f:
+        case St.Fb{+fin, +b}:
+          +O1 = Nat.add(Wr.d8(m), o)
+          +E = St.encb(fin, o, b)
+          +L = Sp.blen(E)
+          Equal.trans(List<&2, Bool>, Sp.app(St.encb(fin, O1, b), St.enc(r, Nat.add(O1, Sp.blen(St.encb(fin, O1, b))))), Sp.app(E, St.enc(r, Nat.add(O1, L))), Sp.app(E, St.enc(r, Nat.add(o, L))),
+            Equal.cong(List<&2, Bool>, List<&2, Bool>, x => Sp.app(x, St.enc(r, Nat.add(O1, Sp.blen(x)))), St.encb(fin, O1, b), E, EB8(fin, m, o, b)),
+            Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(E, l), St.enc(r, Nat.add(O1, L)), St.enc(r, Nat.add(o, L)),
+              Equal.trans(List<&2, Bool>, St.enc(r, Nat.add(O1, L)), St.enc(r, Nat.add(Wr.d8(m), Nat.add(o, L))), St.enc(r, Nat.add(o, L)),
+                Equal.cong(Nat, List<&2, Bool>, k => St.enc(r, k), Nat.add(O1, L), Nat.add(Wr.d8(m), Nat.add(o, L)), Arr.C4.Nat.add_assoc(Wr.d8(m), o, L)),
+                ENC8(r, m, Nat.add(o, L)))))
