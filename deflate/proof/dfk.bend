@@ -518,20 +518,164 @@ def lq2(x: Nat, h: {Nat.is_lt(0n, x) == True{} : Bool}) -> {Nat.is_lt(x, Nat.dou
       Arr.V.Lt.succ(p, 2n+Nat.double(Nat.double(p)), Arr.V.Lt.succ(p, 1n+Nat.double(Nat.double(p)), lq(p)))
 
 # the U32 count is the count (no wrap below 2^E)
-def MNT(ks: List<&2, P.TkM>, +E: Nat, +hE: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == kn(ks) : Nat}:
+def MNT(ks: List<&2, P.TkM>, +Ex: Nat, +hE: {Nat.is_lt(2n+Ex, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == kn(ks) : Nat}:
   match ks:
     case Nil{}:
       {==}
     case Con{+k, +r}:
-      +hr = Tb.lt.pred(kn(r), 1n+Arr.AR.P2(E), hk)
-      +hb = C2.lelt(1n+kn(r), Arr.AR.P2(E), Lk.Bd(E), hk, lq2(Arr.AR.P2(E), Arr.AR.p2.pos(E)))
-      Lk.succ.ok(E, hE, S.mnt(r), kn(r), MNT(r, E, hE, hr), hb)
+      +hr = Tb.lt.pred(kn(r), 1n+Arr.AR.P2(Ex), hk)
+      +hb = C2.lelt(1n+kn(r), Arr.AR.P2(Ex), Lk.Bd(Ex), hk, lq2(Arr.AR.P2(Ex), Arr.AR.p2.pos(Ex)))
+      Lk.succ.ok(Ex, hE, S.mnt(r), kn(r), MNT(r, Ex, hE, hr), hb)
 
 # Exported: DF1's hnt
-def HNT(+ks: List<&2, P.TkM>, +E: Nat, +hE: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == E.lent(S.tsl(ks, [])) : Nat}:
-  Equal.trans(Nat, U32.to_nat(S.mnt(ks)), kn(ks), E.lent(S.tsl(ks, [])), MNT(ks, E, hE, hk), Equal.sym(Nat, E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)))
+def HNT(+ks: List<&2, P.TkM>, +Ex: Nat, +hE: {Nat.is_lt(2n+Ex, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == E.lent(S.tsl(ks, [])) : Nat}:
+  Equal.trans(Nat, U32.to_nat(S.mnt(ks)), kn(ks), E.lent(S.tsl(ks, [])), MNT(ks, Ex, hE, hk), Equal.sym(Nat, E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)))
 
 # Exported: DF1's hb
-def HB(+ks: List<&2, P.TkM>, +E: Nat, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(E)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(E)), Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)), True{},
-    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(E)), E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)), hk)
+def HB(+ks: List<&2, P.TkM>, +Ex: Nat, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}) -> {Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(Ex)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(Ex)), Nat.is_lt(kn(ks), 1n+Arr.AR.P2(Ex)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(Ex)), E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)), hk)
+
+# The token words
+# ---------------
+
+def tkm.app(xs: List<&2, St.Tk>, +ys: List<&2, St.Tk>, +dk: Nat, +T: Arr.D.BT, +J: Nat, +hx: {E.tkm(dk, T, xs, J) == True{} : Bool}, +hy: {E.tkm(dk, T, ys, Nat.add(J, E.lent(xs))) == True{} : Bool})
+    -> {E.tkm(dk, T, tapp(xs, ys), J) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      Equal.trans(Bool, E.tkm(dk, T, ys, J), E.tkm(dk, T, ys, Nat.add(J, 0n)), True{}, Equal.cong(Nat, Bool, z => E.tkm(dk, T, ys, z), J, Nat.add(J, 0n), Equal.sym(Nat, Nat.add(J, 0n), J, Arr.C4.Nat.add_zero(J))), hy)
+    case Con{+x, +r}:
+      +L = E.lent(r)
+      +A0 = U32.is_eq(Arr.AR.A.at(dk, T, Nat.double(J)), E.tw0(x))
+      +A1 = U32.is_eq(Arr.AR.A.at(dk, T, 1n+Nat.double(J)), E.tw1(x))
+      +R = E.tkm(dk, T, r, 1n+J)
+      +a0 = Arr.BP.and.l(A0, Bool.and(A1, R), hx)
+      +a12 = Arr.BP.and.r(A0, Bool.and(A1, R), hx)
+      +a1 = Arr.BP.and.l(A1, R, a12)
+      +aR = Arr.BP.and.r(A1, R, a12)
+      +hy2 = Equal.trans(Bool, E.tkm(dk, T, ys, 1n+Nat.add(J, L)), E.tkm(dk, T, ys, Nat.add(J, 1n+L)), True{}, Equal.cong(Nat, Bool, z => E.tkm(dk, T, ys, z), 1n+Nat.add(J, L), Nat.add(J, 1n+L), Equal.sym(Nat, Nat.add(J, 1n+L), 1n+Nat.add(J, L), Arr.C4.Nat.add_succ(J, L))), hy)
+      Arr.BP.and.mk(A0, Bool.and(A1, E.tkm(dk, T, tapp(r, ys), 1n+J)), a0, Arr.BP.and.mk(A1, E.tkm(dk, T, tapp(r, ys), 1n+J), a1, tkm.app(r, ys, dk, T, 1n+J, aR, hy2)))
+
+def DLE(J: Nat, +L: Nat) -> {Nat.is_lt(Nat.double(J), 1n+Nat.double(Nat.add(J, L))) == True{} : Bool}:
+  match J:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      DLE(p, L)
+
+# a < b <= X
+def GT1(+a: Nat, +b: Nat, +X: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2: {Nat.is_lt(X, b) == False{} : Bool}) -> {Nat.is_lt(a, X) == True{} : Bool}:
+  C2.lelt(1n+a, b, 1n+X, h1, C2.nlt.le(b, X, h2))
+
+def ltff(x: Nat) -> {Nat.is_lt(x, x) == False{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      ltff(p)
+
+def dbl.lt(K: Nat, Pn: Nat, h: {Nat.is_lt(K, Pn) == True{} : Bool}) -> {Nat.is_lt(1n+Nat.double(K), Nat.double(Pn)) == True{} : Bool}:
+  match K Pn:
+    case 0n 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n, 0n) == True{} : Bool}, h)
+    case 0n 1n+(+q):
+      {==}
+    case 1n+(+k) 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(1n+Nat.double(1n+k), 0n) == True{} : Bool}, h)
+    case 1n+(+k) 1n+(+q):
+      dbl.lt(k, q, h)
+
+def UEQR(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_eq(x, x), Nat.is_eq(U32.to_nat(x), U32.to_nat(x)), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(x), U32.to_nat(x)), U32.is_eq(x, x), Tb.u.eq(x, x)), eq.refl(U32.to_nat(x)))
+
+# a put at X >= 2 (J + len) leaves the tokens from J
+def TKMP(ts: List<&2, St.Tk>, +dk: Nat, +T: Arr.D.BT, +hT: {Arr.AR.perf(dk, T) == True{} : Bool}, +J: Nat, +X: Nat, +v: U32, +hX: {Nat.is_lt(X, Arr.AR.P2(dk)) == True{} : Bool},
+    +hlo: {Nat.is_lt(X, Nat.double(Nat.add(J, E.lent(ts)))) == False{} : Bool}, +h: {E.tkm(dk, T, ts, J) == True{} : Bool})
+    -> {E.tkm(dk, Arr.AR.A.put(dk, T, X, v), ts, J) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      +L = E.lent(r)
+      +dA = Nat.double(Nat.add(J, L))
+      +T2 = Arr.AR.A.put(dk, T, X, v)
+      +hlo2 = Equal.trans(Bool, Nat.is_lt(X, Nat.double(1n+Nat.add(J, L))), Nat.is_lt(X, Nat.double(Nat.add(J, 1n+L))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, Nat.double(z)), 1n+Nat.add(J, L), Nat.add(J, 1n+L), Equal.sym(Nat, Nat.add(J, 1n+L), 1n+Nat.add(J, L), Arr.C4.Nat.add_succ(J, L))), hlo)
+      +h1 = GT1(1n+Nat.double(J), 2n+dA, X, DLE(J, L), hlo2)
+      +h0 = L.lt.trans(Nat.double(J), 1n+Nat.double(J), X, C2.le.refl(Nat.double(J)), h1)
+      +b0 = L.lt.trans(Nat.double(J), X, Arr.AR.P2(dk), h0, hX)
+      +b1 = L.lt.trans(1n+Nat.double(J), X, Arr.AR.P2(dk), h1, hX)
+      +o0 = Arr.AR.at.put.other(dk, T, X, Nat.double(J), v, hT, hX, b0, Lk.lt.ne(Nat.double(J), X, h0))
+      +o1 = Arr.AR.at.put.other(dk, T, X, 1n+Nat.double(J), v, hT, hX, b1, Lk.lt.ne(1n+Nat.double(J), X, h1))
+      +A0 = U32.is_eq(Arr.AR.A.at(dk, T, Nat.double(J)), E.tw0(x))
+      +A1 = U32.is_eq(Arr.AR.A.at(dk, T, 1n+Nat.double(J)), E.tw1(x))
+      +R = E.tkm(dk, T, r, 1n+J)
+      +a0 = Arr.BP.and.l(A0, Bool.and(A1, R), h)
+      +a12 = Arr.BP.and.r(A0, Bool.and(A1, R), h)
+      +a1 = Arr.BP.and.l(A1, R, a12)
+      +aR = Arr.BP.and.r(A1, R, a12)
+      +p0 = Equal.trans(Bool, U32.is_eq(Arr.AR.A.at(dk, T2, Nat.double(J)), E.tw0(x)), A0, True{}, Equal.cong(U32, Bool, z => U32.is_eq(z, E.tw0(x)), Arr.AR.A.at(dk, T2, Nat.double(J)), Arr.AR.A.at(dk, T, Nat.double(J)), o0), a0)
+      +p1 = Equal.trans(Bool, U32.is_eq(Arr.AR.A.at(dk, T2, 1n+Nat.double(J)), E.tw1(x)), A1, True{}, Equal.cong(U32, Bool, z => U32.is_eq(z, E.tw1(x)), Arr.AR.A.at(dk, T2, 1n+Nat.double(J)), Arr.AR.A.at(dk, T, 1n+Nat.double(J)), o1), a1)
+      Arr.BP.and.mk(U32.is_eq(Arr.AR.A.at(dk, T2, Nat.double(J)), E.tw0(x)), Bool.and(U32.is_eq(Arr.AR.A.at(dk, T2, 1n+Nat.double(J)), E.tw1(x)), E.tkm(dk, T2, r, 1n+J)), p0,
+        Arr.BP.and.mk(U32.is_eq(Arr.AR.A.at(dk, T2, 1n+Nat.double(J)), E.tw1(x)), E.tkm(dk, T2, r, 1n+J), p1, TKMP(r, dk, T, hT, 1n+J, X, v, hX, hlo2, aR)))
+
+def kw0t(k: P.TkM) -> {S.kw0(k) == E.tw0(S.tok(k)) : U32}:
+  match k:
+    case P.TML{+b}:
+      {==}
+    case P.TMC{+l, +dd}:
+      {==}
+
+def kw1t(k: P.TkM) -> {S.kw1(k) == E.tw1(S.tok(k)) : U32}:
+  match k:
+    case P.TML{+b}:
+      {==}
+    case P.TMC{+l, +dd}:
+      {==}
+
+# Exported: the token words hold the block's tokens (DF1's hm)
+def TKM(ks: List<&2, P.TkM>, +Ex: Nat, +hE31: {Nat.is_lt(Ex, 31n) == True{} : Bool}, +hE2: {Nat.is_lt(2n+Ex, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool})
+    -> {E.tkm(1n+Ex, S.tkt(1n+Ex, ks), S.tsl(ks, []), 0n) == True{} : Bool}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +m = kn(r)
+      +M = S.mnt(r)
+      +T0 = S.tkt(1n+Ex, r)
+      +hr = Arr.V.Lt.succ(m, Arr.AR.P2(Ex), hk)
+      +eM = MNT(r, Ex, hE2, hr)
+      +X1 = U32.to_nat((M << 1n : U32))
+      +X2 = U32.to_nat(((M << 1n) + 1 : U32))
+      +e1 = E.ix0(M, m, eM, Ex, hk, hE31)
+      +e2 = E.ix1(M, m, eM, Ex, hk, hE31)
+      +T1 = Arr.AR.A.put(1n+Ex, T0, X1, S.kw0(k))
+      +T2 = Arr.AR.A.put(1n+Ex, T1, X2, S.kw1(k))
+      +hP = dbl.lt(m, Arr.AR.P2(Ex), hk)
+      +hX1 = Equal.trans(Bool, Nat.is_lt(X1, Arr.AR.P2(1n+Ex)), Nat.is_lt(Nat.double(m), Arr.AR.P2(1n+Ex)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+Ex)), X1, Nat.double(m), e1), L.lt.trans(Nat.double(m), 1n+Nat.double(m), Arr.AR.P2(1n+Ex), C2.le.refl(Nat.double(m)), hP))
+      +hX2 = Equal.trans(Bool, Nat.is_lt(X2, Arr.AR.P2(1n+Ex)), Nat.is_lt(1n+Nat.double(m), Arr.AR.P2(1n+Ex)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+Ex)), X2, 1n+Nat.double(m), e2), hP)
+      +L0 = E.lent(S.tsl(r, []))
+      +eL = LT0(r)
+      +lo1 = Equal.trans(Bool, Nat.is_lt(X1, Nat.double(L0)), Nat.is_lt(Nat.double(m), Nat.double(L0)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.double(L0)), X1, Nat.double(m), e1),
+        Equal.trans(Bool, Nat.is_lt(Nat.double(m), Nat.double(L0)), Nat.is_lt(Nat.double(m), Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.double(m), Nat.double(z)), L0, m, eL), ltff(Nat.double(m))))
+      +lo2 = Equal.trans(Bool, Nat.is_lt(X2, Nat.double(L0)), Nat.is_lt(1n+Nat.double(m), Nat.double(L0)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.double(L0)), X2, 1n+Nat.double(m), e2),
+        Equal.trans(Bool, Nat.is_lt(1n+Nat.double(m), Nat.double(L0)), Nat.is_lt(1n+Nat.double(m), Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Nat.double(m), Nat.double(z)), L0, m, eL), Arr.V.Lt.asym(Nat.double(m), 1n+Nat.double(m), C2.le.refl(Nat.double(m)))))
+      +hT0 = S.TKP(1n+Ex, r)
+      +hT1 = Arr.AR.perf.put(1n+Ex, T0, X1, S.kw0(k), hT0)
+      +ih = TKM(r, Ex, hE31, hE2, hr)
+      +hx = TKMP(S.tsl(r, []), 1n+Ex, T1, hT1, 0n, X2, S.kw1(k), hX2, lo2, TKMP(S.tsl(r, []), 1n+Ex, T0, hT0, 0n, X1, S.kw0(k), hX1, lo1, ih))
+      +ne12 = Equal.trans(Bool, Nat.is_eq(X1, X2), Nat.is_eq(Nat.double(m), X2), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, X2), X1, Nat.double(m), e1),
+        Equal.trans(Bool, Nat.is_eq(Nat.double(m), X2), Nat.is_eq(Nat.double(m), 1n+Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(Nat.double(m), z), X2, 1n+Nat.double(m), e2), Lk.lt.ne(Nat.double(m), 1n+Nat.double(m), C2.le.refl(Nat.double(m)))))
+      +iL1 = Equal.trans(Nat, Nat.double(L0), Nat.double(m), X1, Equal.cong(Nat, Nat, z => Nat.double(z), L0, m, eL), Equal.sym(Nat, X1, Nat.double(m), e1))
+      +iL2 = Equal.trans(Nat, 1n+Nat.double(L0), 1n+Nat.double(m), X2, Equal.cong(Nat, Nat, z => 1n+Nat.double(z), L0, m, eL), Equal.sym(Nat, X2, 1n+Nat.double(m), e2))
+      +q0 = Equal.trans(U32, Arr.AR.A.at(1n+Ex, T2, Nat.double(L0)), Arr.AR.A.at(1n+Ex, T2, X1), E.tw0(S.tok(k)), Equal.cong(Nat, U32, z => Arr.AR.A.at(1n+Ex, T2, z), Nat.double(L0), X1, iL1),
+        Equal.trans(U32, Arr.AR.A.at(1n+Ex, T2, X1), Arr.AR.A.at(1n+Ex, T1, X1), E.tw0(S.tok(k)), Arr.AR.at.put.other(1n+Ex, T1, X2, X1, S.kw1(k), hT1, hX2, hX1, ne12),
+          Equal.trans(U32, Arr.AR.A.at(1n+Ex, T1, X1), S.kw0(k), E.tw0(S.tok(k)), Arr.AR.at.put.same(1n+Ex, T0, X1, S.kw0(k), hT0), kw0t(k))))
+      +q1 = Equal.trans(U32, Arr.AR.A.at(1n+Ex, T2, 1n+Nat.double(L0)), Arr.AR.A.at(1n+Ex, T2, X2), E.tw1(S.tok(k)), Equal.cong(Nat, U32, z => Arr.AR.A.at(1n+Ex, T2, z), 1n+Nat.double(L0), X2, iL2),
+        Equal.trans(U32, Arr.AR.A.at(1n+Ex, T2, X2), S.kw1(k), E.tw1(S.tok(k)), Arr.AR.at.put.same(1n+Ex, T1, X2, S.kw1(k), hT1), kw1t(k)))
+      +p0 = Equal.trans(Bool, U32.is_eq(Arr.AR.A.at(1n+Ex, T2, Nat.double(L0)), E.tw0(S.tok(k))), U32.is_eq(E.tw0(S.tok(k)), E.tw0(S.tok(k))), True{}, Equal.cong(U32, Bool, z => U32.is_eq(z, E.tw0(S.tok(k))), Arr.AR.A.at(1n+Ex, T2, Nat.double(L0)), E.tw0(S.tok(k)), q0), UEQR(E.tw0(S.tok(k))))
+      +p1 = Equal.trans(Bool, U32.is_eq(Arr.AR.A.at(1n+Ex, T2, 1n+Nat.double(L0)), E.tw1(S.tok(k))), U32.is_eq(E.tw1(S.tok(k)), E.tw1(S.tok(k))), True{}, Equal.cong(U32, Bool, z => U32.is_eq(z, E.tw1(S.tok(k))), Arr.AR.A.at(1n+Ex, T2, 1n+Nat.double(L0)), E.tw1(S.tok(k)), q1), UEQR(E.tw1(S.tok(k))))
+      +hy = Arr.BP.and.mk(U32.is_eq(Arr.AR.A.at(1n+Ex, T2, Nat.double(L0)), E.tw0(S.tok(k))), Bool.and(U32.is_eq(Arr.AR.A.at(1n+Ex, T2, 1n+Nat.double(L0)), E.tw1(S.tok(k))), True{}), p0,
+        Arr.BP.and.mk(U32.is_eq(Arr.AR.A.at(1n+Ex, T2, 1n+Nat.double(L0)), E.tw1(S.tok(k))), True{}, p1, {==}))
+      Equal.trans(Bool, E.tkm(1n+Ex, T2, S.tsl(r, [S.tok(k)]), 0n), E.tkm(1n+Ex, T2, tapp(S.tsl(r, []), [S.tok(k)]), 0n), True{},
+        Equal.cong(List<&2, St.Tk>, Bool, z => E.tkm(1n+Ex, T2, z, 0n), S.tsl(r, [S.tok(k)]), tapp(S.tsl(r, []), [S.tok(k)]), tsl.acc(r, [S.tok(k)])),
+        tkm.app(S.tsl(r, []), [S.tok(k)], 1n+Ex, T2, 0n, hx, hy))
