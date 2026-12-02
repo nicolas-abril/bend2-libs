@@ -23,6 +23,7 @@ GOAL=f"{{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(E3.adf(r, c, aso, ady)))), 1n+Nat.add(Ta.
 SST=f"Sz.SST(Sk.hn(Wr.aw.h(aso)), {H}, {C}, {Qn}, Sz.QK(Z.mcov({ks}), 160n, {{==}}), hsx)"
 SHD=(f"S1.SHD(d0, a, dm, hw, hdm30, {FL}, Z.FLP({ks}), {FD}, Z.FDP({ks}), Q, hQ, 17n, {{==}}, {{==}}, {ts}, K.HWS({ks}, d, t, B, hD, hv), K.HCS({ks}, d, t, B, hD, hv, dB, h2, hK), K.H256({ks}, d, t, B, hv, dB, h2, hK), R.HNT9({FL}, {FD}, Q, hQ), final, j1, hs, "
      f"Ex, hE31, Z.tkt(1n+Ex, {ks}), Z.TKP(1n+Ex, {ks}), K.HB({ks}, Ex, hk), K.TKM({ks}, Ex, hE31, hE2, hk), Z.mnt({ks}), K.HNT({ks}, Ex, hE2, hk), Z.mcov({ks}), Uq, eU, hBU, hCB, False{{}}, ec, {{==}}, ady, o, ws, ev)")
+RMS=""
 out=f"""# Room at 18, part 2 (PROOF-PLAN.md, "Room at 18"): for a block's model
 # tokens ks, the crude write room DF1 needs (j1 = 64 + 2 C, the stored
 # allowance) from the budget rc (CRS), and the sharp growth of the writer
@@ -55,7 +56,12 @@ import ./topa.bend as Ta
 import ./l0loop.bend as L0l
 import ./sharp0.bend as Sz
 import ./sharp1.bend as S1
+import ./dfi2.bend as I2
 import ../deflate.bend as D
+
+# the room budget's form (generic, so callers compare it syntactically)
+def RMI(+R: Nat, +a: Wr.AW, +Bv: Nat, +h: {{Nat.is_lt(Nat.add(R, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Bv) == True{{}} : Bool}}) -> {{I2.rm(R, a, Bv) == True{{}} : Bool}}:
+  h
 
 # the crude terms
 def PSL(n: Nat, +d: Nat, +t: Arr.D.BT, +k: U32) -> {{E.psl(E.pk3(HC.pseg(n, d, t, k))) == Nat.double(Nat.double(n)) : Nat}}:

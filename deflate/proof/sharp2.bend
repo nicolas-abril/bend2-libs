@@ -30,7 +30,12 @@ import ./topa.bend as Ta
 import ./l0loop.bend as L0l
 import ./sharp0.bend as Sz
 import ./sharp1.bend as S1
+import ./dfi2.bend as I2
 import ../deflate.bend as D
+
+# the room budget's form (generic, so callers compare it syntactically)
+def RMI(+R: Nat, +a: Wr.AW, +Bv: Nat, +h: {Nat.is_lt(Nat.add(R, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Bv) == True{} : Bool}) -> {I2.rm(R, a, Bv) == True{} : Bool}:
+  h
 
 # the crude terms
 def PSL(n: Nat, +d: Nat, +t: Arr.D.BT, +k: U32) -> {E.psl(E.pk3(HC.pseg(n, d, t, k))) == Nat.double(Nat.double(n)) : Nat}:

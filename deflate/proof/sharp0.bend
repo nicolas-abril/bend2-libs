@@ -11,6 +11,7 @@ import ./topa.bend as Ta
 import ./l0loop.bend as L0l
 import ./divmod.bend as DM
 import ./tables.bend as Tb
+import ./link.bend as Lk
 
 # the sharp growth of a block of coverage C: in bits, and in bytes
 def GB(+C: Nat) -> Nat:
@@ -292,3 +293,41 @@ def SBX(+C: Nat, +Q: Nat, +Bd: Nat, +hC: {Nat.is_lt(C, 1n+Bd) == True{} : Bool},
   +le8 = C2.le.rw(Nat.mul(8n, C), Ta.d8(C), Ta.d8(Bd), MD8(C), D8U(C, Bd, hC))
   +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, Bd), MS(40n, Q), C2.add.le.r(40n, Nat.mul(40n, Q), Bd, C2.le.trans(Nat.mul(40n, Q), C, Bd, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ), hC)))
   C2.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n, C2.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(Bd), Nat.add(40n, Bd), le8, le40))
+
+# C <= N - B for B + C <= N
+def CLE(+N: Nat, +B: Nat, +C: Nat, +h: {Nat.is_lt(Nat.add(B, C), 1n+N) == True{} : Bool}) -> {Nat.is_lt(C, 1n+Nat.sub(N, B)) == True{} : Bool}:
+  C2.le.rwb(C, Nat.add(C, Nat.sub(N, Nat.add(B, C))), Nat.sub(N, B), Equal.sym(Nat, Nat.sub(N, B), Nat.add(C, Nat.sub(N, Nat.add(B, C))), SUBK(N, B, C, h)), C2.le.addr(C, Nat.sub(N, Nat.add(B, C))))
+
+# a block's coverage is within the budget's bound
+def CBD(+p: Nat, +Ex: Nat, +N: Nat, +B: Nat, +C: Nat, +Hh: Nat, +Bv: Nat, +hC: {Nat.is_lt(C, 1n+Nat.sub(N, B)) == True{} : Bool}, +hr: {Nat.is_lt(Nat.add(rc(1n+p, Ex, N, B), Hh), Bv) == True{} : Bool}) -> {Nat.is_lt(C, 1n+Bv) == True{} : Bool}:
+  +S = Nat.sub(N, B)
+  +l1 = C2.le.trans(C, S, Nat.double(S), hC, LE2(S))
+  +l2 = C2.le.trans(C, Nat.double(S), Nat.add(KR(Ex), Nat.double(S)), l1, C2.le.addl(KR(Ex), Nat.double(S)))
+  +l3 = C2.le.trans(C, Nat.add(KR(Ex), Nat.double(S)), rc(1n+p, Ex, N, B), l2, C2.le.addl(Nat.add(20n, F20(p)), Nat.add(KR(Ex), Nat.double(S))))
+  +l4 = C2.le.trans(C, rc(1n+p, Ex, N, B), Nat.add(rc(1n+p, Ex, N, B), Hh), l3, C2.le.addr(rc(1n+p, Ex, N, B), Hh))
+  C2.lt.le(C, Bv, Lz.le.lt(C, Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, l4, hr))
+
+def rfl(+x: Nat) -> {x == x : Nat}:
+  {==}
+
+# SB(4 (1 + y)) < 32 (4 (1 + y))
+def SBY(+y: Nat) -> {Nat.is_lt(SB(Nat.double(Nat.double(1n+y))), Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(1n+y)))))))) == True{} : Bool}:
+  +A = Ta.d8(Nat.double(Nat.double(y)))
+  +B2 = Nat.double(Nat.double(y))
+  +W = Nat.double(Nat.double(A))
+  +ez = Equal.trans(Nat, Nat.add(Nat.add(A, Nat.add(44n, B2)), 8n), Nat.add(Nat.add(44n, Nat.add(A, B2)), 8n), Nat.add(52n, Nat.add(A, B2)),
+    Equal.cong(Nat, Nat, z => Nat.add(z, 8n), Nat.add(A, Nat.add(44n, B2)), Nat.add(44n, Nat.add(A, B2)), L0l.add.sk(44n, A, B2)),
+    Equal.cong(Nat, Nat, z => Nat.add(44n, z), Nat.add(Nat.add(A, B2), 8n), Nat.add(8n, Nat.add(A, B2)), Arr.C4.Nat.add_comm(Nat.add(A, B2), 8n)))
+  +l1 = C2.le.rwb(Nat.add(A, B2), Nat.add(A, A), Nat.double(A), Equal.sym(Nat, Nat.double(A), Nat.add(A, A), Arr.V.Dbl.add(A)), C2.add.le.r(A, B2, A, LE8(B2)))
+  +l2 = C2.le.trans(Nat.add(A, B2), Nat.double(A), W, l1, LE2(Nat.double(A)))
+  +l3 = C2.add.le.r(52n, Nat.add(A, B2), W, l2)
+  +l4 = Lz.le.lt(Nat.add(52n, Nat.add(A, B2)), Nat.add(52n, W), Nat.add(96n, W), l3, C2.le.addl(43n, W))
+  C2.lt.rw(Nat.add(Nat.add(A, Nat.add(44n, B2)), 8n), Nat.add(52n, Nat.add(A, B2)), Nat.add(96n, W), ez, l4)
+
+# Exported: a dynamic block's room against 2^32, for 7 + dm < 32
+def SBU(+dm: Nat, +h7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}) -> {Nat.is_lt(SB(Lk.Bd(dm)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +y = Nat.sub(Arr.AR.P2(dm), 1n)
+  +e = C2.succ.pred(Arr.AR.P2(dm), Arr.AR.p2.pos(dm))
+  +h = Equal.trans(Bool, Nat.is_lt(SB(Nat.double(Nat.double(Arr.AR.P2(dm)))), Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Arr.AR.P2(dm))))))))), Nat.is_lt(SB(Nat.double(Nat.double(1n+y))), Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(1n+y)))))))), True{},
+    Equal.cong(Nat, Bool, x => Nat.is_lt(SB(Nat.double(Nat.double(x))), Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(Nat.double(x)))))))), Arr.AR.P2(dm), 1n+y, e), SBY(y))
+  Tb.ub(SB(Lk.Bd(dm)), 7n+dm, 32n, h, h7)
