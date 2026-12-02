@@ -2907,3 +2907,75 @@ proof/stored.bend:
   generically in the exponent e (k3, K4, bdp: Bd(e) == P2(2n+e) by {==}
   only for a symbolic e). A let of a successor (`+Rk = 4n+..`) fails with
   an empty message, as before: inline it.
+- 2026-12-02: Cost (branch proof/cost; proof/cost1.bend .. cost5.bend, each
+  "OK modulo unused foreign effects" under TRUST=1 in 2-4 s). Task 1 (the
+  cost lemma) done up to one arithmetic hypothesis (e3 below); tasks 2-3
+  blocked by the finding below.
+  cost1 (spec only): models `tkN(lit, dst, t)`, `tsN(lit, dst, ts)` (tokens +
+  nth(lit, 256)), `rtN(cl, rs)`, `m3(k)` (= 3k), `bl2`, `blen.bitsn`,
+  `blen.zeros`, `blen.hb : blen(hbits(l, s)) == nth(l, s)`, `BL.enct`,
+  `BL.encts : blen(encts(lit, dst, ts)) == tsN(..)`, `BL.encr : blen(encr(cl,
+  rs)) == rtN(..)`, `BL.enccl : blen(enccl(k, i, cl)) == m3(k)`, and
+    def BL.dyn(+fin, +o, +nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts) -> {S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})) == Nat.add(17n, Nat.add(m3(nc), Nat.add(rtN(cl, rle), tsN(lit, dst, ts)))) : Nat}
+    def BL.sto(+fin, +o, +bs) -> {S.blen(St.encb(fin, o, St.BS{bs})) == Nat.add(35n, Nat.add(St.pad(Nat.add(o, 3n)), Ta.d8(Pk.lenn(bs)))) : Nat}
+  cost2: `upc`, `ADD3(U, eU: U == up(32n, 1n), bits, x, y, X, Y, hx, hy, R,
+  hU: bits + ((X + Y) + R) < U) : to_nat((bits + x + y : U32)) == bits +
+  (X + Y)`, `gTn(Lt, l, P, cd, tbok, s, live(l, s)) : to_nat(gT(Lt, s)) ==
+  nth(l, to_nat s)`, `crN`/`crK` (cr_loop's model, list order), `CR.ok`,
+  `CR.rev(ts, A, cl, rtoks(cl, trev(ts, A))) : rtN(cl, rts(trev(ts, A))) ==
+  crN(cl, ts) + rtN(cl, rts A)`, and
+    def CR.cost(+ts: List<&2, D.Tok>, +U, +eU, +Lc, +cl, +P, +cd, +htc: tbok(Lc, cl, P, cd), +hr: {E.rtoks(cl, D.trev(ts, [])) == True{} : Bool}, +hU: {Nat.is_lt(crN(cl, ts), U) == True{} : Bool}) -> {U32.to_nat(ED.crm(ts, Lc, 0)) == S.blen(St.encr(cl, E.rts(D.trev(ts, [])))) : Nat}
+  cost3: `CTX` (ct1 with its five fields read), `CTL1`/`CTC1`/`CT1(t, U, eU,
+  Ll, lit, Dl, dst, P, cd, htl, htd, tkok t, bits, R, hU) : to_nat(ED.ct1(Ll,
+  Dl, bits, E.tw0 t)) == bits + tkN(lit, dst, t)`.
+  cost4: `tkS`, `TSN`, `CT.ok` (EL.ok's index hypotheses), and
+    def CT.cost(+ts, +U, +eU, +Ll, +lit, +Dl, +dst, +P, +cd, +htl, +htd, +heob: live(lit, 256), +hts: tkoks(lit, dst, ts), +e, +he: e < 31, +Tt, +hp: perf(1+e, Tt), +hb: lent ts < 1 + P2 e, +hm: tkm(1+e, Tt, ts, 0n), +hU: {Nat.is_lt(C1.tsN(lit, dst, ts), U) == True{} : Bool}) -> {U32.to_nat((ED.ctm(E.lent(ts), Tt, Ll, Dl, 0, 0) + HF.gT(Ll, 256) + 0 : U32)) == S.blen(St.encts(lit, dst, ts)) : Nat}
+  cost5 (exact head in the file):
+    def COST(+U, +eU, +hc: U32, +c: Nat, +e3: {U32.to_nat((3 * hc : U32)) == C1.m3(c) : Nat}, +ctoks, +Lc, +cl, +P, +cd, +htc, +hr (CR.cost's), +ts, +Ll, +lit, +Dl, +dst, +htl, +htd, +heob, +hts, +e, +he, +Tt, +hp, +hb, +hm (CT.cost's), +fin, +o, +nl, +nd, +hU: {Nat.is_lt(S.blen(St.encb(fin, o, St.BD{nl, nd, c, cl, E.rts(D.trev(ctoks, [])), lit, dst, ts})), U) == True{} : Bool}) -> {U32.to_nat((17 + 3 * hc + ED.crm(ctoks, Lc, 0) + (ED.ctm(E.lent(ts), Tt, Ll, Dl, 0, 0) + HF.gT(Ll, 256) + 0 : U32) : U32)) == Nat.add(17n, Nat.add(C1.m3(c), Nat.add(C1.rtN(cl, E.rts(D.trev(ctoks, []))), C1.tsN(lit, dst, ts)))) : Nat}
+  so with C1.BL.dyn the stc term (dyn) is exactly the block's bit length.
+  U is passed as a variable with eU; instantiate U := up(32n, 1n), eU by a
+  generic refl lemma. Remaining for task 1: e3 (to_nat(3 * hc) = 3c: chunks'
+  `um` with Nat.mul(3n, c) = c + (c + (c + 0)) and add_succ; the bound
+  3c < 2^32 from hc < 20 via tables' xb(60)), hU (the block is < 2^32 bits:
+  from tsl-style counts), the BD lists as sent (encb.g / DYNV.s's form,
+  i.e. apply COST at the full 286/30 lists, then encb.app), and nt =
+  lent(ts) for ctm's count. Block bound (task 2) from it: stc == False is
+  !(8 cov + 40 (cov/65535 + 1) + 8 < dyn) as U32s, so blen <= that sum once
+  its to_nat is the Nat sum (cov < 2^24).
+  FINDING (tasks 3 / HRK): DFPI's room obligation cannot hold at dm = 16,
+  whatever rc is. BSL needs DFB.wi's hs, i.e. encblock's per-stage write
+  room: psl(hps) (20) + psl(pk3) (4 hc >= 16) + rsl (8 per run-length
+  token) + tsl(ts) (8 bytes per token, TK.ok's `8 + j + 16 + hn < Bd`) + 4
+  + j1 + 16 + hn(a) < Bd(dm). A lazy block may hold 32760 tokens (a chunk of
+  incompressible bytes: lbet ends blocks at 32760), so tsl alone is 262080
+  and the sum is > 262144 = Bd(16) even at hn = 0 and j1 = 0. Greedy blocks
+  (16384 tokens, 131072) also fail late in a chunk once hn > ~131000.
+  HRK at dm = 16 is therefore false for such inputs: no redefinition of rc
+  helps, since rc >= the first block's own crude room. Two ways out:
+  (a) re-prove encblock's room hypotheses sharply: the writer only needs
+  `8 + 16 + hn(current) < Bd` per write, and hn(current) <= hn(start) +
+  blen(bits so far)/8 (ensb's VL: blen(view a) = 8 hn + cnt), so EL.ok /
+  EC.ok / PS.ok / DYN.ok can carry `8 (16 + hn(a)) + cnt + blen(rest's
+  bits) + 64 <= 8 Bd` instead of tsl/rsl/psl; with COST, a block then needs
+  room 8 cov + 40 (cov/65535 + 1) + 15 bits, and a 253952-byte chunk needs
+  <= 253952 + 7 (blocks) + 5 (cov/65535) + header bytes ~ 260939 < Bd(16)
+  - 16 (blocks <= F0 = 996). This touches encblock, encdisp*, dfb, dfi*.
+  (b) keep the crude rooms at dm = 18 (Bd = 2^20: hn(start of block) is
+  then bounded by the sharp sizes of the earlier blocks, <= ~254k + 7k, plus
+  the current block's crude <= 4260 + 8 kn + 64 + 2 cov <= ~774k: fits),
+  i.e. rc' = (sharp sum of earlier blocks) + crude(current), and give
+  HB.gt0 the per-chunk output bound from the sharp sizes (hb2's LKA only
+  uses hn.le at its last step: hn(af) <= Y gives lenn < Y + 11) instead of
+  Bd(dm). (b) needs no change to the writer layers but changes DFQ/DFPI's
+  hr shape (rm(rc ..) becomes "hn(a) <= sharp-so-far" + per-block crude)
+  and HRX's dm (18), and an hn(af) <= Bd(16) lemma from the views.
+  Hazards (new): a conversion between non-identical terms under
+  `Nat.is_lt(_, Arr.C4.Nat.up(32n, 1n))` overflows the JS stack (the checker
+  builds 2^32): keep 2^32 a variable U with eU: U == up(32n, 1n), and only
+  turn it into up at BP.U.add (`upc`). Matching a pattern variable (x from
+  Con{x, t}) does not refine a hypothesis mentioning it: put the
+  per-element step in its own lemma that takes x as a parameter (CR1,
+  RTK, CRS). An Equal.trans whose endpoint is `blen(encb(.., BD{..}))` next
+  to a literal-headed `Nat.add(17n, ..)` chain failed with an empty error
+  although each part checked: state the result as the model sum and let
+  the caller compose with BL.dyn.
