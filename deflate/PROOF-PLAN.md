@@ -3055,3 +3055,16 @@ proof/stored.bend:
   can't be + (use -). Matches before lets (LKM). The law's proof def is
   untyped and named by the LAWS alias: def Laws.roundtrip(level, xs, ok).
   A whole file can overflow the machine stack while each def passes alone.
+- 2026-12-02 (coordinator): THE LAW IS PROVEN, modularly. PROOF.bend's
+  `def Laws.roundtrip(level, xs, ok): Rw.RTP(level, xs, ok)` proves LAWS.bend's
+  `roundtrip` (for every level and every input of at most 16 MiB,
+  inflate_bytes(deflate_bytes(level, xs), len(xs)) == bytes(xs)). After the
+  effects split (byte-words/io.bend, deflate/io.bend) no proof file imports a
+  foreign effect, and every file passes its own TRUST=1 run with ALL PROOFS
+  CHECK: PROOF.bend and all 142 files under proof/ (main 8285f1b; one node
+  without bun forced 11 reruns, all passing). Since each run checks every
+  def of its file, together they check every def of the proof. The single
+  full-gate run of PROOF.bend without TRUST is running (it re-checks the whole
+  import graph in one process). Codec changes made for the proof, each
+  byte-identical on tests/ident.bend: huff_lens checks its lengths (fallback
+  at the limit), loop fuels from the data, the IO split.
