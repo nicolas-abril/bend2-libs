@@ -3366,7 +3366,11 @@ proof/stored.bend:
     def BATCH.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, b: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> B0.BRB(level, d, b, final, Q)
   With b0top's BATCH.z (level 0) and bhbrb's LIFT.brb this gives BRH for
   every level and batch (d := carry(H), hb24 from |carry H| <= 32768 and
-  the stream's size bound; the carry_go length lemma is not written yet).
+  the stream's size bound: bempty's
+    def carry.le(+h: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(R.carry(h)), 1n+32768n) == True{} : Bool}
+  from CGL (lenn(carry_go(n, h, acc)) <= n + lenn acc) and CG0 (generic n:
+  stating it at 32768n directly overflowed the stack, add(32768n, 0n) is
+  normalized by unary recursion).
   Remaining: (d) stl1's BLEN, 2 lenn(out) <= 3 len(b) + Bd(13n), every level,
   either final flag. Level != 0: hb5's WKY / HHC already give each chunk's
   bits <= W(F0, L) = 160 (L / 256 + 4) + 9 L for its length L (hb5 only

@@ -176,3 +176,22 @@ def BATCH.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: Lis
       BATCH.e(level, hl, d, final, Q)
     case Con{+x0, +xt}:
       Bb.BATCH.nz(level, hl, d, x0, xt, final, hb24, Q, eQ, hD)
+
+# The dictionary carried between batches
+# --------------------------------------
+
+def CGL(n: Nat, +h: List<&2, U32>, +acc: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(R.carry_go(n, h, acc)), 1n+Nat.add(n, Pk.lenn(acc))) == True{} : Bool}:
+  match n h:
+    case 0n h:
+      C2.le.refl(Pk.lenn(acc))
+    case 1n+(+p) Nil{}:
+      C2.le.addl(1n+p, Pk.lenn(acc))
+    case 1n+(+p) Con{+b, +t}:
+      C2.le.rwb(Pk.lenn(R.carry_go(p, t, Con{b, acc})), Nat.add(p, 1n+Pk.lenn(acc)), 1n+Nat.add(p, Pk.lenn(acc)), Arr.C4.Nat.add_succ(p, Pk.lenn(acc)), CGL(p, t, Con{b, acc}))
+
+def CG0(+n: Nat, +h: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(R.carry_go(n, h, [])), 1n+n) == True{} : Bool}:
+  C2.le.rwb(Pk.lenn(R.carry_go(n, h, [])), Nat.add(n, Pk.lenn([])), n, Arr.C4.Nat.add_zero(n), CGL(n, h, []))
+
+# Exported: carry(h) holds at most 32768 bytes
+def carry.le(+h: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(R.carry(h)), 1n+32768n) == True{} : Bool}:
+  CG0(32768n, h)
