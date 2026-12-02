@@ -58,9 +58,5 @@ def PMN(k: Nat, +a: Nat) -> {Nat.is_lt(Arr.AR.P2(a), 1n+Arr.AR.P2(Nat.add(k, a))
       C2.le.trans(Arr.AR.P2(a), Arr.AR.P2(Nat.add(p, a)), Nat.double(Arr.AR.P2(Nat.add(p, a))), PMN(p, a), LE2(Arr.AR.P2(Nat.add(p, a))))
 
 
-# NOT YET: stl4's hC and h1023 at d = 29, e = 13, Cb = Bd(13). Stating
-# them with closed exponents and proving them from the lemmas above by
-# conversion (e.g. Bd(13n) == P2(15n) by UPA(2n, 13n, 1n)) overflows the
-# stack: the checker evaluates both sides to unary 2^15. Prove them generic
-# in e (d given by an equation {d == 2 e + 3}, instantiated by {==} on small
-# Nats) so that the instance is syntactically the stated type.
+# Done in stl6 (HC, H1023, STREAM.t): generic in e = 3 + k with d = 3 + 2e by
+# equations, instantiated by {==} on small Nats only.
