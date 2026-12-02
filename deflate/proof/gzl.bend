@@ -212,3 +212,11 @@ def GZIP(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok
 # Q = 2^15, Cb = Bd(13)), as stl6's STREAM.t
 def GZIP.t(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   GZIP(level, crc, bs, ok, big, Sp.p2(15n), {==}, Lk.Bd(13n), 29n, {==}, {==}, {==}, 13n, {==}, {==}, {==}, B6.HC(13n, 29n, 10n, {==}, {==}), B6.H1023(13n, 29n, 10n, {==}, {==}), bl)
+
+# For the final assembly (PROOF.bend's Laws.gzip), as stl6's STREAM.c: the
+# law for bs from the per-batch list of a Data copy c
+def GZIP.c(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, B4.up(c), [], Sp.p2(15n), Lk.Bd(13n))) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+  +res = GZIP.t(level, crc, B4.up(c), B6.OKc(bs, c, ec, ok), B6.BIGc(bs, c, ec, big), bl)
+  Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(bs)),
+    Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.gunzip(R.gz_stream(level, crc, l, R.len(R.all_bytes(l)))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
+    Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))

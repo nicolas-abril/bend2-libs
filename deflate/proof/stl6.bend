@@ -105,3 +105,19 @@ def H1023(+e: Nat, +d: Nat, +k: Nat, +he: {3n+k == e : Nat}, +hd: {Nat.add(3n, N
 # Q = 2^15, Cb = Bd(13))
 def STREAM.t(+level: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   B4.STREAM(level, bs, ok, big, Sp.p2(15n), {==}, Lk.Bd(13n), 29n, {==}, {==}, {==}, 13n, {==}, {==}, {==}, HC(13n, 29n, 10n, {==}, {==}), H1023(13n, 29n, 10n, {==}, {==}), bl)
+
+# For the final assembly (PROOF.bend's Laws.stream): bs is a List<&1, ..>
+# and can be used once, so the per-batch list is to be built for a Data copy
+# c of it (stl4's DUP); OKc and BIGc move ok and big to up(c), and STREAM.c
+# moves the law back to bs
+def OKc(-bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}) -> {R.batches_ok(B4.up(c)) == True{} : Bool}:
+  Equal.trans(Bool, R.batches_ok(B4.up(c)), R.batches_ok(bs), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.batches_ok(l), B4.up(c), bs, ec), ok)
+
+def BIGc(-bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}) -> {R.large(R.all_bytes(B4.up(c))) == True{} : Bool}:
+  Equal.trans(Bool, R.large(R.all_bytes(B4.up(c))), R.large(R.all_bytes(bs)), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.large(R.all_bytes(l)), B4.up(c), bs, ec), big)
+
+def STREAM.c(+level: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, B4.up(c), [], Sp.p2(15n), Lk.Bd(13n))) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+  +res = STREAM.t(level, B4.up(c), OKc(bs, c, ec, ok), BIGc(bs, c, ec, big), bl)
+  Equal.trans(List<&2, U32>, R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))), R.inflate_stream(R.stream_bytes(level, B4.up(c)), R.len(R.all_bytes(B4.up(c)))), R.bytes(R.all_bytes(bs)),
+    Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.inflate_stream(R.stream_bytes(level, l), R.len(R.all_bytes(l))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
+    Equal.trans(List<&2, U32>, R.inflate_stream(R.stream_bytes(level, B4.up(c)), R.len(R.all_bytes(B4.up(c)))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))

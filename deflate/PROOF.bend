@@ -12,15 +12,27 @@ import ./proof/rtw.bend as Rw
 def Laws.roundtrip(level, xs, ok):
   Rw.RTP(level, xs, ok)
 
-# The stream law (draft, not yet a def: two missing pieces). proof/stl4's
-#   S4.STREAM(level, bs, ok, big, Q, eQ, Cb, d, hd1, hq, hd2, e, he, he2, hqe, hC, h1023, bl)
-# proves it with Q = Sp.p2(15n) (eQ = {==}), Cb = Lk.Bd(13n), d = 29n,
-# e = 13n (hd1, hq, hd2, he, he2, hqe all {==}), given
-#   bl: S1.BL(level, bs, [], Q, Cb), per batch bhbrb's BRH (proof/batchy,
-#       proof/batch) and S1.BLEN (2 * the batch's output <= 3 * len(b) + Cb,
-#       still pending in proof/batch); and
-#   hC, h1023: two closed power-of-two facts (stl5's NOT YET).
-# Once both exist:
+# The stream and gzip laws (drafts, not yet defs: one missing lemma). Both are
+# proven for every batch list given the per-batch list (stl1's BL: per batch
+# bhbrb's BRH and stl1's BLEN) at Q = 2^15, Cb = Bd(13): proof/stl6's
+#   S6.STREAM.t(level, bs, ok, big, bl)        (the stream law)
+#   Gl.GZIP.t(level, crc, bs, ok, big, bl)     (the gzip law, proof/gzl)
+# with bl: S1.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n)); every closed
+# hypothesis (stl6's HC, H1023) is discharged. bs is a List<&1, ..>, used
+# once, so the missing lemma is best stated for a Data copy c (stl4's DUP):
+#   BLc(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(S4.up(c)) == True{} : Bool}) -> S1.BL(level, S4.up(c), [], Sp.p2(15n), Lk.Bd(13n))
+# and then (S6.STREAM.c / Gl.GZIP.c move the law from up(c) back to bs):
+#   def LS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {S4.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+#     match r:
+#       case (+c, +ec):
+#         S6.STREAM.c(level, bs, c, ec, ok, big, BLc(level, c, S6.OKc(bs, c, ec, ok)))
+#   def LG(+level: U32, +crc: U32, -bs, r, +ok, +big) (the same types) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+#     match r:
+#       case (+c, +ec):
+#         Gl.GZIP.c(level, crc, bs, c, ec, ok, big, BLc(level, c, S6.OKc(bs, c, ec, ok)))
 #   def Laws.stream(level, bs, ok, big):
-#     S4.STREAM(level, bs, ok, big, Sp.p2(15n), {==}, Lk.Bd(13n), 29n, {==}, {==}, {==}, 13n, {==}, {==}, {==}, HC, H1023, BL.all(level, bs, ok))
-# The gzip law: not started (see PROOF-PLAN.md, "Top laws 2").
+#     LS(level, bs, S4.DUP(bs), ok, big)
+#   def Laws.gzip(level, crc, bs, ok, big):
+#     LG(level, crc, bs, S4.DUP(bs), ok, big)
+# (imports: ./proof/stl1.bend as S1, ./proof/stl4.bend as S4, ./proof/stl6.bend
+# as S6, ./proof/gzl.bend as Gl, ./proof/spec.bend as Sp, ./proof/link.bend as Lk)
