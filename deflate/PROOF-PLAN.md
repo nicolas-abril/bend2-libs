@@ -3496,3 +3496,15 @@ proof/stored.bend:
   record moved to a def with only CNT) is an unresolved name: JS stack
   overflow. A non-+ list argument passed to two lemmas (BRH.all's b) fails
   with an empty error located at the parameter.
+  dfi5r (task 4): NR split by abstracting its repeated subterm in layers
+  (token list ks, pass state z1, then mpass), one heavy def per file:
+  dfi5r1 HSK, dfi5r2 NDW, dfi5r3 NDV, dfi5r4 NRG, dfi5r5 QE, dfi5r6 NRZ (hand
+  edited from a throwaway script; regenerating dfi5 needs them redone or
+  ported into split_dfi5.py); NR's statement unchanged. Three TRUST=1 runs
+  on different nodes all pass (dfi5r 3-4 s, helpers 3-94 s each). Hazard:
+  the six helpers in one file took 852 s (about 85 s each alone): keep one
+  heavy def per file.
+  Status: TRUST=1 ALL PROOFS CHECK for PROOF.bend and all 182 files under
+  proof/ (16 reruns after a node without bun, all passing; slowest hbk
+  1410 s, encdisp2 963 s, encdisp4 609 s). The full gate without TRUST has
+  not been run.
