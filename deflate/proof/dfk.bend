@@ -419,3 +419,119 @@ def TKCS(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +ks0: List<&2, P.TkM>, +d: 
 def HCS(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks), Lk.Bd(dB)) == True{} : Bool})
     -> {E2.tkcs(ED.GL(S.flt(ks)), ED.GD(S.fdt(ks)), S.tsl(ks, [])) == True{} : Bool}:
   TKCS(ks, [], ks, d, t, B, hD, hv, hv, CPS(ks), {==}, dB, h2, hK)
+
+# Well-formed tokens
+# ------------------
+
+def ult.of(+c: U32, +K: U32, +h: {Nat.is_lt(U32.to_nat(c), U32.to_nat(K)) == True{} : Bool}) -> {U32.is_lt(c, K) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_lt(c, K), Nat.is_lt(U32.to_nat(c), U32.to_nat(K)), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(c), U32.to_nat(K)), U32.is_lt(c, K), Tb.u.lt(c, K)), h)
+
+def TKW(k: P.TkM, +d: Nat, +t: Arr.D.BT, +I: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hk: {S.kt(d, t, I, k) == True{} : Bool}) -> {E2.tkw(S.tok(k)) == True{} : Bool}:
+  match k:
+    case P.TML{+b}:
+      ult.of(b, 256, LB(b, d, t, I, hk))
+    case P.TMC{+l, +dd}:
+      +hl1 = S.ule.of(3, l, kv3(l, dd, d, t, I, hk))
+      +hl2 = S.ule.of(l, 258, kv8(l, dd, d, t, I, hk))
+      +hd1 = S.ule.of(1, dd, kv0(l, dd, d, t, I, hk))
+      +hd2 = kv1(l, dd, d, t, I, hk)
+      +lc = Tb.lc(l)
+      +dc = Tb.dc(dd)
+      +a1 = ult.of(lc, 29, S.ule.nat(lc, 28, Tb.len.c.le(l, hl1, hl2)))
+      +a2 = ult.of(dc, 30, S.ule.nat(dc, 29, Tb.dist.c.le(dd, hD, hd1, hd2)))
+      +a3 = Tb.len.ex.lt(l, hl1, hl2)
+      +a4 = Tb.dist.ex.lt(dd, hD, hd1, hd2)
+      +A3 = U32.is_lt(Tb.lex(l), U32.shln(1, U32.to_nat(D.len_extra(lc))))
+      +A4 = U32.is_lt(Tb.dex(dd), U32.shln(1, U32.to_nat(D.dist_extra(dc))))
+      Arr.BP.and.mk(U32.is_lt(lc, 29), Bool.and(U32.is_lt(dc, 30), Bool.and(A3, A4)), a1,
+        Arr.BP.and.mk(U32.is_lt(dc, 30), Bool.and(A3, A4), a2, Arr.BP.and.mk(A3, A4, a3, a4)))
+
+def TKWS(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +ha: {E2.tkws(acc) == True{} : Bool})
+    -> {E2.tkws(S.tsl(ks, acc)) == True{} : Bool}:
+  match ks:
+    case Nil{}:
+      ha
+    case Con{+k, +r}:
+      +I = S.kend(B, r)
+      +hr = Arr.BP.and.l(S.kv(d, t, B, r), S.kt(d, t, I, k), hv)
+      +hk = Arr.BP.and.r(S.kv(d, t, B, r), S.kt(d, t, I, k), hv)
+      TKWS(r, Con{S.tok(k), acc}, d, t, B, hD, hr, Arr.BP.and.mk(E2.tkw(S.tok(k)), E2.tkws(acc), TKW(k, d, t, I, hD, hk), ha))
+
+# Exported: the block's tokens are well formed (DF1's hws)
+def HWS(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}) -> {E2.tkws(S.tsl(ks, [])) == True{} : Bool}:
+  TKWS(ks, [], d, t, B, hD, hv, {==})
+
+# Lengths
+# -------
+
+def tapp(xs: List<&2, St.Tk>, +ys: List<&2, St.Tk>) -> List<&2, St.Tk>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{+x, +r}:
+      Con{x, tapp(r, ys)}
+
+def tapp1(xs: List<&2, St.Tk>, +y: St.Tk, +acc: List<&2, St.Tk>) -> {tapp(tapp(xs, [y]), acc) == tapp(xs, Con{y, acc}) : List<&2, St.Tk>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      Equal.cong(List<&2, St.Tk>, List<&2, St.Tk>, z => Con{x, z}, tapp(tapp(r, [y]), acc), tapp(r, Con{y, acc}), tapp1(r, y, acc))
+
+def tsl.acc(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>) -> {S.tsl(ks, acc) == tapp(S.tsl(ks, []), acc) : List<&2, St.Tk>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +X = S.tsl(r, [])
+      Equal.trans(List<&2, St.Tk>, S.tsl(r, Con{S.tok(k), acc}), tapp(X, Con{S.tok(k), acc}), tapp(S.tsl(r, [S.tok(k)]), acc),
+        tsl.acc(r, Con{S.tok(k), acc}),
+        Equal.trans(List<&2, St.Tk>, tapp(X, Con{S.tok(k), acc}), tapp(tapp(X, [S.tok(k)]), acc), tapp(S.tsl(r, [S.tok(k)]), acc),
+          Equal.sym(List<&2, St.Tk>, tapp(tapp(X, [S.tok(k)]), acc), tapp(X, Con{S.tok(k), acc}), tapp1(X, S.tok(k), acc)),
+          Equal.cong(List<&2, St.Tk>, List<&2, St.Tk>, z => tapp(z, acc), tapp(X, [S.tok(k)]), S.tsl(r, [S.tok(k)]), Equal.sym(List<&2, St.Tk>, S.tsl(r, [S.tok(k)]), tapp(X, [S.tok(k)]), tsl.acc(r, [S.tok(k)])))))
+
+def LTS(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>) -> {E.lent(S.tsl(ks, acc)) == Nat.add(kn(ks), E.lent(acc)) : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      Equal.trans(Nat, E.lent(S.tsl(r, Con{S.tok(k), acc})), Nat.add(kn(r), 1n+E.lent(acc)), 1n+Nat.add(kn(r), E.lent(acc)),
+        LTS(r, Con{S.tok(k), acc}), Arr.C4.Nat.add_succ(kn(r), E.lent(acc)))
+
+# the stream's token count is the store's
+def LT0(+ks: List<&2, P.TkM>) -> {E.lent(S.tsl(ks, [])) == kn(ks) : Nat}:
+  Equal.trans(Nat, E.lent(S.tsl(ks, [])), Nat.add(kn(ks), 0n), kn(ks), LTS(ks, []), Arr.C4.Nat.add_zero(kn(ks)))
+
+# x <= 4x, and x < 4x for x > 0
+def lq(x: Nat) -> {Nat.is_lt(x, 1n+Nat.double(Nat.double(x))) == True{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Arr.V.Lt.succ(p, 3n+Nat.double(Nat.double(p)), Arr.V.Lt.succ(p, 2n+Nat.double(Nat.double(p)), Arr.V.Lt.succ(p, 1n+Nat.double(Nat.double(p)), lq(p))))
+
+def lq2(x: Nat, h: {Nat.is_lt(0n, x) == True{} : Bool}) -> {Nat.is_lt(x, Nat.double(Nat.double(x))) == True{} : Bool}:
+  match x:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+    case 1n+(+p):
+      Arr.V.Lt.succ(p, 2n+Nat.double(Nat.double(p)), Arr.V.Lt.succ(p, 1n+Nat.double(Nat.double(p)), lq(p)))
+
+# the U32 count is the count (no wrap below 2^E)
+def MNT(ks: List<&2, P.TkM>, +E: Nat, +hE: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == kn(ks) : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +hr = Tb.lt.pred(kn(r), 1n+Arr.AR.P2(E), hk)
+      +hb = C2.lelt(1n+kn(r), Arr.AR.P2(E), Lk.Bd(E), hk, lq2(Arr.AR.P2(E), Arr.AR.p2.pos(E)))
+      Lk.succ.ok(E, hE, S.mnt(r), kn(r), MNT(r, E, hE, hr), hb)
+
+# Exported: DF1's hnt
+def HNT(+ks: List<&2, P.TkM>, +E: Nat, +hE: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == E.lent(S.tsl(ks, [])) : Nat}:
+  Equal.trans(Nat, U32.to_nat(S.mnt(ks)), kn(ks), E.lent(S.tsl(ks, [])), MNT(ks, E, hE, hk), Equal.sym(Nat, E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)))
+
+# Exported: DF1's hb
+def HB(+ks: List<&2, P.TkM>, +E: Nat, +hk: {Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)) == True{} : Bool}) -> {Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(E)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(E.lent(S.tsl(ks, [])), 1n+Arr.AR.P2(E)), Nat.is_lt(kn(ks), 1n+Arr.AR.P2(E)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(E)), E.lent(S.tsl(ks, [])), kn(ks), LT0(ks)), hk)
