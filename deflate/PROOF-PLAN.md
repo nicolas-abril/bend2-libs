@@ -2570,3 +2570,54 @@ proof/stored.bend:
   constants (32760, 2^14, 2^31) only inside generic lemmas (GET, MSKG,
   p2le with A.pow): every type that mentions to_nat(32760) or P2(14n) is
   built by substitution, never compared by normalization.
+- 2026-12-02: Output bound (branch proof/hb; proof/hb1.bend .. hb4.bend; each
+  "OK modulo unused foreign effects" under TRUST=1: 3 s, 4 s, 4 s, 235 s).
+  Task (b) of Encoder chunks part 5 done: RT.gen's hb for level != 0 from
+  the same per-chunk DFHs (PCKX at dm = 16) LAW.gt0 takes; no new per-chunk
+  fact was needed.
+  Argument (simpler than the planned SE.sl chain, no CKO/EV changes): per
+  chunk, BKS's BR gives af with wi(16, af, dm); entile's CKV reads the Sink's
+  bits back as view(cka af) ++ zeros(padb ..); view(af) is d8(hn af) + cnt
+  bits (VL, cnt < 32 by wi.cnt), the empty stored block adds blen(encb(False,
+  o, BS [])) = 3 + pad + 32 <= 42 bits (SEB, pad <= 7), padb <= 8 (no PZ
+  needed), so 8 lenn z < 8 (hn af + 11) and lenn z < Bd(dm) + 11 (hn.le).
+  The lengths are summed by a separate induction over ckL mirroring EVB
+  (ALB, consuming the same PCK), with lenn(sink_onto(ob, zr)) = lenn(ob's
+  bytes) + lenn zr by so.split2; the total is bnd(count, 0, B) = count B;
+  count = 1 + Pm with Pm C < n <= 2^24 < 67 C gives Pm < 67 (MLT: a c < b c
+  gives a < b), and 67 (Bd(16) + 11) + 16 < Bd(23) closed. The top goes
+  from DBC's bits equation to lengths by blen.bb and d8.ge, then ro.len0.
+  hb1.bend: `sub.le`, `padb.le`, `pad.le`, `EBL`, `ZL`, `CNT`, `TOT`,
+  `d8.lt` (d8 a < d8 b gives a < b), `BV`.
+  hb2.bend: `LKA` (from af, ebw, hw), `LKR` (from any BR), `LK2` (entile3's
+  CK2's parameters verbatim, through Es.BKS), `LKK` (entile7's CPK's
+  parameters minus A/hA/lx/hl: chunk k with its WK).
+  hb3.bend: `lenn.lapp`, `LB` (the chunks' Sinks hold <= X bytes), `ST` (one
+  more chunk), `bnd`/`BND` (= m B + X), `ALB` (the induction), `addl.lt`,
+  `MLT`, `mul.le1`, `HBF` (the arithmetic, generic in C, 2^24, B, X), `TRL`
+  (transport along to_nat count == 1 + Pm), `HBT`.
+  hb4.bend: closed facts `cH1` (2^24 < 67 * 253952), `cH2` (67 (Bd(16) + 11)
+  + 16 < Bd(23)), `cH36` (36 < Bd(16)), `HB.c`, `HB.gt0`.
+  Exported (exact; LK2 is entile3's CK2 with result the bound below):
+    LK2(..CK2's parameters..) -> {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(t), start, n, dd, last, D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n)) == True{} : Bool}
+    def BV(+af: Wr.AW, last: Bool, +dm: Nat, +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}) -> {Nat.is_lt(Sp.blen(Sp.app(Wr.aw.view(Ek.cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Ek.cka(16n, af, last)))))))), 1n+Nat.add(Ta.d8(Sk.hn(Wr.aw.h(af))), 87n)) == True{} : Bool}
+    def LKK(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +count: U32, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +w: E7.WK(k, n, count, S, lazy, nice, ch, slow, dm, Q)) -> {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(C.rk(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}), D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n)) == True{} : Bool}
+    def LB(+l: List<&2, C.CkD>, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +X: Nat) -> Data: {Nat.is_lt(Pk.lenn(Cn.catb(C.runs(C.rlk(l), D.Cf{good, lazy, nice, ch, slow}, []), [])), 1n+X) == True{} : Bool}
+    def bnd(m: Nat, +X: Nat, +B: Nat) -> Nat
+    def ALB(p: Nat, +acc: List<&2, C.CkD>, +k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +X: Nat, +hk: {U32.to_nat(k) == p : Nat}, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +hacc: LB(acc, good, lazy, nice, ch, slow, X), pc: E7.PCK(1n+p, k, n, count, S, lazy, nice, ch, slow, dm, Q)) -> LB(C2.ckL(1n+p, acc, k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, bnd(1n+p, X, Nat.add(Lk.Bd(dm), 11n)))
+    def HBF(+Pm: Nat, +N: Nat, +Cc: Nat, +P: Nat, +B: Nat, +X: Nat, +hS: {Nat.is_lt(Nat.mul(Pm, Cc), N) == True{} : Bool}, +hN: {Nat.is_lt(N, 1n+P) == True{} : Bool}, +hc1: {Nat.is_lt(P, Nat.mul(67n, Cc)) == True{} : Bool}, +hc2: {Nat.is_lt(Nat.add(Nat.mul(67n, B), 16n), X) == True{} : Bool}, +L: Nat, +hL: {Nat.is_lt(L, 1n+bnd(1n+Pm, 0n, B)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(L, 16n), X) == True{} : Bool}
+    def HBT(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +X: Nat, +hc1: {Nat.is_lt(Arr.AR.P2(24n), Nat.mul(67n, U32.to_nat(253952))) == True{} : Bool}, +hc2: {Nat.is_lt(Nat.add(Nat.mul(67n, Nat.add(Lk.Bd(dm), 11n)), 16n), X) == True{} : Bool}, pc: E7.PCK(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), n, D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), S, lazy, nice, ch, slow, dm, Q)) -> {Nat.is_lt(Nat.add(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, S, n)), D.Cf{good, lazy, nice, ch, slow}, []), [])), 16n), X) == True{} : Bool}
+    def HB.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E10.PCKX(level, Con{x0, xt}, 16n, Q)) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), 16n), Lk.Bd(23n)) == True{} : Bool}
+    def HB.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +Q: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E10.PCKX(level, xs, 16n, Q)) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}
+  Use: LAW.gt0(level, hl, xs, ok, Sp.p2(15n), {==}, 16n, {==}, {==}, h36,
+  hD, pc, H4b.HB.gt0(level, hl, xs, ok, Sp.p2(15n), hD, pc)), with hD =
+  tables_all.dists() (h36 can be hb4's cH36()). pc is used twice (Data).
+  Remaining: pc (PCKX at dm = 16, per-chunk DFH, branch proof/dfh); the
+  level split and PROOF.bend.
+  Hazards (new): closed {==} comparisons of Nats near 2^25 (cH1, cH2: P2(24),
+  67 * 253952, 67 (Bd(16) + 11), Bd(23)) check but cost ~240 s together
+  (measured alone in a file with only those three defs): all of hb4's time.
+  Keep them in their own defs and pass them as hypotheses of generic lemmas
+  (HBT's hc1/hc2), never inline.
+  A generator's regex that grabs a signature's last parameter must drop the
+  signature's closing paren (an extra `)` fails at that column).
