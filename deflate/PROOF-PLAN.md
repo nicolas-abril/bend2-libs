@@ -3110,6 +3110,7 @@ proof/stored.bend:
     def cat.app(+w: List<&2, U32>, +t: List<&2, U32>) -> {R.cat_bytes(w, t) == uapp(w, t) : List<&2, U32>}
     def bb.cat(+w: List<&2, U32>, +t: List<&2, U32>) -> {S.bbits(R.cat_bytes(w, t)) == S.app(S.bbits(w), S.bbits(t)) : List<&2, Bool>}
     def GZC(+w: List<&2, U32>, +h0: U32, +h1: U32, +h2: U32, +h3: U32, +h4: U32, +h5: U32, +h6: U32, +h7: U32, +h8: U32, +h9: U32, +hF: {U32.and(h3, 255) == 0 : U32}, +t0: U32, +t1: U32, +t2: U32, +t3: U32, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +n: U32, +hI: {By.b4(By.byte0(s0), By.byte0(s1), By.byte0(s2), By.byte0(s3)) == n : U32}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(w) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(w), 38n), 1n+Lk.Bd(Ki)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +Ko: Nat, +hKo: {Nat.is_lt(2n+Ko, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(Ko)) == True{} : Bool}) -> {R.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(w, [t0, t1, t2, t3, s0, s1, s2, s3]))) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def le4(+v: U32) -> {By.b4(By.byte0(U32.and(v, 255)), By.byte0(U32.and(U32.shrn(v, 8n), 255)), By.byte0(U32.and(U32.shrn(v, 16n), 255)), By.byte0(U32.shrn(v, 24n))) == v : U32}
   Use: IST with Ki = Ko = 29 gives the stream law's decoder half from the
   encoder's facts (bits(stream_bytes) == enc(fs, 0) ++ P, wfg, nonempty,
   sem(fs, []) == onto(bytes(all), [])) and the size bounds (stream + 20 and
@@ -3119,10 +3120,9 @@ proof/stored.bend:
   cat_bytes(stream, trailer)): the header's ten bytes with FLG & 255 == 0
   (header writes 0), the trailer's last four with le32 == n (n < 2^32 as a
   U32; b0m strips the sink's masks). For hI: put_le32 writes v & 255,
-  (v >> 8) & 255, (v >> 16) & 255, v >> 24.
+  (v >> 8) & 255, (v >> 16) & 255, v >> 24, and le4 reads them back as v.
   Remaining: the sinks_bytes of gz_stream as that cat_bytes (header/trailer
-  Sink bytes, a lemma on sink_onto over put_byte/put_le32), hI from
-  put_le32's bytes (byte algebra: b4 of the four bytes of v is v), the size
+  Sink bytes, a lemma on sink_onto over put_byte/put_le32), the size
   bounds from large() and the encoder (stream bytes <= ~1.5 GiB), and the
   stream-law encoder half.
   Hazards (new): `Nat.is_lt(4n+R, U32.to_nat(4)) == False` by {==} fails
