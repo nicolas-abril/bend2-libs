@@ -84,3 +84,33 @@ def CKS(+t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i0: U32, +n: U32, +cf: D.Cf
         CKG(t, th, tp, i0, n, cf, last, Dk, eDk),
         Equal.cong(D.Bw, Words.Sink, x => D.ck_fin(x, last), D.bk_bw(D.bk_loop(F0, D.Bk{Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32))), Wr.real(16n, af, False{}), ebw))),
     CKF(last, 16n, af, dm, hw, hdm30, hs1, hs2))
+
+# Exported: ck_run_at inserts the dictionary into empty tables (lzt's IL),
+# then runs ck_go on them
+def CKR(+t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +start: U32, +n: U32, +dd: U32, +last: Bool, +cf: D.Cf,
+    +hb: {T.ib(U32.to_nat(dd), d, (start - dd : U32), n) == True{} : Bool})
+    -> {D.ck_run_at(Arr.AR.toArr(t), start, n, dd, last, cf) == D.ck_go(T.mtr(t, T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), start, n, cf, last) : Words.Sink}:
+  +F = U32.to_nat(dd)
+  +j = (start - dd : U32)
+  Equal.trans(Words.Sink, D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Array.new(U32, 17n, 0), Array.new(U32, 15n, 0)}, j, n), start, n, cf, last),
+    D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(17n)), Arr.AR.toArr(Pk.Zt(15n))}, j, n), start, n, cf, last),
+    D.ck_go(T.mtr(t, T.iloop(F, d, t, Pk.Zt(17n), Pk.Zt(15n), j, n)), start, n, cf, last),
+    Equal.trans(Words.Sink, D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Array.new(U32, 17n, 0), Array.new(U32, 15n, 0)}, j, n), start, n, cf, last),
+      D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(17n)), Array.new(U32, 15n, 0)}, j, n), start, n, cf, last),
+      D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(17n)), Arr.AR.toArr(Pk.Zt(15n))}, j, n), start, n, cf, last),
+      Equal.cong(Array<U32>, Words.Sink, x => D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), x, Array.new(U32, 15n, 0)}, j, n), start, n, cf, last), Array.new(U32, 17n, 0), Arr.AR.toArr(Pk.Zt(17n)), Pk.Zt.new(17n)),
+      Equal.cong(Array<U32>, Words.Sink, x => D.ck_go(D.ins_loop(F, D.In{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(17n)), x}, j, n), start, n, cf, last), Array.new(U32, 15n, 0), Arr.AR.toArr(Pk.Zt(15n)), Pk.Zt.new(15n))),
+    Equal.cong(D.In, Words.Sink, x => D.ck_go(x, start, n, cf, last), D.ins_loop(F, D.In{Arr.AR.toArr(t), Arr.AR.toArr(Pk.Zt(17n)), Arr.AR.toArr(Pk.Zt(15n))}, j, n), T.mtr(t, T.iloop(F, d, t, Pk.Zt(17n), Pk.Zt(15n), j, n)),
+      T.IL(F, d, t, h, hd, Pk.Zt(17n), Pk.Zt.perf(17n), Pk.Zt(15n), Pk.Zt.perf(15n), j, n, hb)))
+
+# Exported: CKS on the tables M the dictionary left (z0 = MZ{M, fresh
+# store, i0, 0, 0, 0, done, done})
+def CKSM(M: T.MT, +t: Arr.D.BT, +i0: U32, +n: U32, +cf: D.Cf, +last: Bool, +Dk: Nat, +eDk: {U32.to_nat(D.pick(U32.is_eq(D.ts_mk(D.cf_slow(cf)), 16383), 15, 16)) == Dk : Nat},
+    +af: Wr.AW, +dm: Nat,
+    +ebw: {D.bk_bw(D.bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), D.Bk{Z.lzr(t, Dk, n, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32))) == Wr.real(16n, af, False{}) : D.Bw},
+    +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool},
+    +hs1: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(cka(16n, af, last))))), Lk.Bd(dm)) == True{} : Bool}, +hs2: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(af))), Lk.Bd(dm)) == True{} : Bool})
+    -> {Sp.bbits(R.sink_onto(D.ck_go(T.mtr(t, M), i0, n, cf, last), [])) == Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))) : List<&2, Bool>}:
+  match M:
+    case T.MT{+th, +tp}:
+      CKS(t, th, tp, i0, n, cf, last, Dk, eDk, af, dm, ebw, hw, hdm30, hs1, hs2)
