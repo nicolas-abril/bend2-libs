@@ -1427,6 +1427,172 @@ proof/stored.bend:
   does not parse (use tb.h9, lc.c1).
 
 - 2026-12-02 (coordinator decision): in stream.bend's BD{nlit, ndist, ..., lit, dst, ...} the lists lit and dst are exactly the HLIT (nlit) and HDIST (ndist) lengths sent, which is what the decoder rebuilds (rl_loop, split_lens). The encoder side gets there from its full 286/30-entry tables by USEDZ (the rest are zero) and a lemma that hbits(l ++ zeros, s) == hbits(l, s) for s < lenl(l) (zeros past the end change no code).
+
+- 2026-12-02, Encoder dispatch (branch proof/encdisp; proof/encdisp.bend as ED,
+  proof/encdisp2.bend, proof/btrunc.bend; all three "OK modulo unused foreign
+  effects"; encdisp.bend ~135 s, encdisp2.bend ~16 min on the cluster since
+  it re-checks encdisp.bend). Statements (abbreviated; exact text in the files):
+  - huff_lens bridges (ED): `HL.mirr(F, n, limit, hn: to_nat n < 1+P2 9) :
+    K.mirr(9, OUT(F,n,limit), mt(VALS(F,n,limit)), 0)`; `HL.le(F, n, limit) :
+    allB(1+to_nat limit, mt(VALS))` and `HL.le7(F) : E.le7(mt(VALS(F,19,7)))`;
+    `TBH(F, n, limit, P, hP, hlim, hl1, b, hnb, hb, hn9, cd, hcd: 9 < cd) :
+    E.tbok(OUT(F,n,limit), mt(VALS(F,n,limit)), P, cd)` with instances
+    `TB.lit(F, P, hP, cd, hcd)` (286, 15), `TB.dst` (30, 15), `TB.cl` (19, 7);
+    `HL.live(F, n, limit, hl1, s, to_nat s < to_nat n, U32.is_ne(HF.gT(F, s), 0))
+    : E.live(mt(VALS(F,n,limit)), s)` (via `rl.at`: entry j of rl(k, F, i) is
+    gT(F, i + j)).
+  - run-length tokens (ED): `wf.r4` (wf1 gives rtok's eb/e/eb<8 conjuncts and
+    s < 19); `RT.ok(T, allwf(trev(T, [])), P, P < 2^32, lent T < P, few) :
+    E.rtoks(mt(VALS(TLT(FT T, few), 19, 7)), trev(T, []))` (TLPOS + HL.live).
+  - cost passes (ED): ct_loop / ct_eob / cr_loop keep their arrays (CTL, CTE,
+    CRL, via HF.GT: Array.get on toArr t for any index, no bounds);
+    `DF6 : df_6(toArr Tt, nt, toArr Ll, toArr Dl, ctoks, (toArr Lc, hc), hl, hd,
+    bw, w, start, cov, final) == df_pick(.., stc(Tt, nt, Ll, Dl, ctoks, Lc, hc,
+    cov))` where stc is the code's cost comparison on model bits (ctm, crm).
+  - tables (ED): generic-depth counts `bmpd`, `TLd`, `TWOd` (two_live at any
+    depth, nz_loop via gT); models GL(FL) / GD(FD) (two_live of the counts,
+    256 bumped), LLt(FL) = OUT(GL FL, 286, 15), DLt(FD) = OUT(GD FD, 30, 15),
+    HLv(FL) / HDv(FD) (used's picks); `LIT(FL, perf 9) : used(huff_lens(
+    two_live(bump(toArr FL, 256), 286), 286, 15), 286, 257) == (toArr LLt,
+    HLv)`, `DST(FD, perf 5)` likewise; bounds `HL.lo/HL.hi` (257 <= HLIT <=
+    286), `HD.lo/HD.hi` (1 <= HDIST <= 30), `TOT.n` (to_nat(HLv + HDv) is the
+    Nat sum), `TOT.pos`.
+  - encdisp2: ALLt(FL, FD) (df_4's `all`), REX (its re_loop), CTK = retoks REX
+    (the run-length tokens, newest first), LCF/HCF (the code-length tree and
+    HCLEN); `REXC : refc(REX) == toArr(FT(CTK))`, `CTK.wf : allwf(trev(CTK,
+    []))`, `DF5` (df_5 is df_6 on retoks/refc), `CLT(T) : used_ord(huff_lens(
+    two_live(toArr(FT T), 19), 19, 7), 4) == (toArr(LC T), hcl(9, LC T))`, and
+      DFS(Tt, nt, FL, hFL: perf(9, FL), FD, hFD: perf(5, FD), P, hP, -bw, -w,
+        start, cov, final) : D.df_start(toArr Tt, nt, toArr FL, toArr FD, bw, w,
+        start, cov, final, False) == D.df_pick(toArr Tt, nt, toArr LLt(FL),
+        toArr DLt(FD), CTK(FL, FD), toArr LCF(FL, FD), HLv(FL), HDv(FD),
+        HCF(FL, FD), bw, w, start, cov, final, stc(Tt, nt, LLt, DLt, CTK, LCF,
+        HCF, cov))
+    (with df_pick(.., False) this is encblock's DYN.pick / DYN.ok input).
+  - BD lists as sent (btrunc.bend): `lapp`, `zl` (all zero); `hbits.app(a, z,
+    zl z, s, s < lenl a) : hbits(a ++ z, s) == hbits(a, s)`; `encb.app(fin, o,
+    nl, nd, nc, cl, rle, a, z, zl z, b, y, zl y, heob: live(a ++ z, 256), ts,
+    tkoks(a ++ z, b ++ y, ts)) : encb(fin, o, BD{nl, nd, nc, cl, rle, a ++ z,
+    b ++ y, ts}) == encb(fin, o, BD{.., a, b, ts})`.
+  Also checked in encdisp2 (~30 min with everything above): tkw/tkc/`TKOKS`
+  (tkoks(lit, dst, ts) from tkws ts and tkcs(GL FL, GD FD, ts)) and every
+  DYN.ok hypothesis as its own lemma with exactly DYN.ok's instantiated type
+  (a.hl1 .. a.hc2, a.htc, a.hl19, a.h7, a.hr, a.htl, a.hl286, a.heob, a.htd,
+  a.hl30, a.hts).
+  Drafted, not checked (proof/encdisp3.draft): DYNS
+  (df_start not raw with stc False is (w, real(ADY))), DYNV, and the export
+    DF1(.., +t: BT, +iend, +cov, +aso, +hso: stored_out(toArr t, real(d0, a,
+      more), iend - cov, cov, final) == (toArr t, real(d0, aso, False)), -ob,
+      +mk) : D.df_1(Ts{toArr Tt, nt, toArr FL, toArr FD, cov, ob, mk},
+      real(d0, a, more), toArr t, iend, final) == (toArr t, real(d0, adf(RAW(nt,
+      cov), STC(..), aso, ADY(..)), False))
+  with DF1.view (enc of fdf(r, c, fso, [Fb{final, BDY}])) and DF1.sem (sem ==
+  tsem(ts, h)). The input array comes back as toArr t. A file with DYNS /
+  DYNV / DF1 after encdisp2 hits the 3200 s cap: check DYNV alone next (it
+  only applies E.DYN.view to the a.* lemmas), then DYNS.
+  What remains: (1) that check; (2) the counts facts as LZ77 supplies them
+  (tkcs from frequency trees with no U32 overflow, h256: GL's entry 256 is
+  nonzero, lent(CTK) < 512 for RT.ok: each run-length token emits >= 1 length,
+  via rld and ENC); (3) the stored path (level0: stored_out on an unaligned
+  writer, giving hso/hsv/hss); (4) BDY with the sent lists: split mt(VALS)
+  = mt(seg(0, HL)) ++ zeros (HL.vals, H.seg.app, USEDZ) and apply encb.app;
+  (5) a decoder-side wf predicate for BD (rld(rle) = lit ++ dst via ENC/ALLSEG,
+  HCLZ for cl).
+  Hazards met: a closed P2(17n) reached through tbok's unfolding overflows
+  (keep cd a variable with 9 < cd); `%e` in the wrong direction against a
+  term like lenl(mt(VALS(..))) or to_nat(TOT) makes the checker evaluate
+  huff_lens / U32 sums and hang (always rewrite so the goal shows b);
+  a non-`+` Data parameter used twice (few: Bool, h) gives a JS stack overflow
+  or an empty error; an imported file is re-checked, so splitting a slow file
+  does not speed its users.
+
+- 2026-12-02, Encoder dispatch, continued (branch proof/encdisp; new files
+  proof/encdisp3.bend (E3), encdisp4.bend (E4), bsent.bend, sbany.bend,
+  encok.bend; each passes its own TRUST=1 run, times below).
+  - encdisp3 / encdisp3b / encdisp3c (the draft, checked; one file with
+    all of it died silently at ~1000 s, so: encdisp3 = BDY .. DFX,
+    encdisp3b = DF1.unf + DF1, encdisp3c = DF1.view + DF1.sem): BDY/ADY/STC stay as names but every
+    statement spells ADY and BDY out (`E.adyn(d0, a, final, HLv FL, HDv FD,
+    HCF, LCF, CL, CTK, LLt FL, ML, DLt FD, MD, ts)` with CL = mt(VALS(TLT(FT
+    CTK, FEW CTK), 19, 7)), ML = mt(VALS(GL FL, 286, 15)), MD = mt(VALS(GD
+    FD, 30, 15))): with the wrappers in a lemma's type the check never
+    finished. DYNV, DYNS (~145 s), RAW, adf, fdf, rflB, DFX (~460 s),
+    DF1.view, DF1.sem (~610 s) check; DF1 passes `rflB(RAW(..))` /
+    `rflB(STC(..))` (generic `b == b`) where the draft had `{==}`, and goes
+    through `DF1.unf` (df_1 is df_start on RAW, generic in the arrays; with
+    it DF1 checks in ~440 s instead of ~1450 s). DF1 :
+    `D.df_1(Ts{toArr Tt, nt, toArr FL, toArr FD, cov, ob, mk}, real(d0, a,
+    more), toArr t, iend, final) == (toArr t, real(d0, adf(RAW(nt, cov),
+    STC(Tt, nt, FL, FD, cov), aso, E.adyn(..)), False))` given hso
+    (stored_out on toArr t gives (toArr t, real(d0, aso, False))).
+    Times: encdisp3 ~855 s, encdisp3b ~5 s, encdisp3c ~466 s.
+  - bsent (~3 s): `atl.seg`, `mt.app`, `zl.allz`, `SPL(d, t, L, N, H.J(d,
+    t, L, N)) : mt(atl(N, d, t, 0)) == lapp(mt(seg(d, t, 0, L)), mt(seg(d,
+    t, L, N - L)))`, `SPL.z` (the tail is zl); `rld.rt(T, p) : H.rld(Hy.rtks(E.rts(T)),
+    p) == H.rld(T, p)` (for hld).
+  - encdisp4 (~600-730 s): the lengths sent, `LITs(FL) = mt(H.seg(9, LLt FL, 0,
+    to_nat HLv))`, `DSTs(FD)` likewise (LITz/DSTz: the zeros after);
+    `LIT.split : ML == lapp(LITs, LITz)`, `LIT.z : zl(LITz)` (HL.vals,
+    USEDZ, SPL), DST.*; `encb.g` (encb on A = a ++ z, B = b ++ y is encb on
+    a, b); `DYNV.s(DYNV's params) : view(E.adyn(..)) == app(view a,
+    encb(final, o, BD{to_nat HLv, to_nat HDv, to_nat HCF, CL, rts(trev(CTK,
+    [])), LITs FL, DSTs FD, ts}))`; `DF1.view.s` / `DF1.sem.s` (DF1.view /
+    DF1.sem with that block).
+  - sbany (stored fallback on any writer, from any start; ~5 s): `PADV`
+    (pad8(cnt a) == St.pad(blen(view a)) for a wi writer, via decoder's
+    r8), `PADC`, `HEADG.view` (level0's HEAD.view for any writer),
+    `BLKG.ok/view`, `abg` (sb_head + sb_fast on the model, no a0),
+    `STEPG.ok/wi/sl/view` (input real(d0, a, more), any more), `bjS(S, k) =
+    S + k * 65535`, `aloopS`/`fslS` (l0loop's aloop/fsl from start S),
+    `F.jS`, `HB0`, `HB1`, `IW`, `LOOPG.ok/wi/sl/view/sem` (l0loop's LOOP
+    from start S: params S, SN, hS: to_nat S == SN, hSN: SN + to_nat cov <
+    Bd(d), the block's first byte I with hI: SN + J == I; no hc0), and
+    stored_out (OUTG.wi / OUTG.sl likewise):
+    def HEADG.view(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +r: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, r), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +len: U32, +fin: Bool) -> {Wr.aw.view(L0.ahead(d0, a, len, fin)) == S.app(Wr.aw.view(a), S.app([fin, False{}, False{}], S.app(S.zeros(St.pad(Nat.add(S.blen(Wr.aw.view(a)), 3n))), S.app(S.bitsn(16n, len), S.bitsn(16n, U32.xor(len, 65535)))))) : List<&2, Bool>}
+    def OUTG.ok(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +cov: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +S: U32, +SN: Nat, +hS: {U32.to_nat(S) == SN : Nat}, +hSN: {Nat.is_lt(Nat.add(SN, U32.to_nat(cov)), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +more: Bool, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(cov), Nat.add(Nat.mul(U32.to_nat((cov / 65535 : U32)), 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +final: Bool, +rs: List<&2, U32>, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h31: {Nat.is_lt(2n+d, 31n) == True{} : Bool}, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}) -> {D.stored_out(Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, a, more), S, cov, final) == (Arr.AR.toArr(Pk.packr(d, rs)), Wr.real(d0, aloopS(1n+U32.to_nat((cov / 65535 : U32)), d0, a, 0, S, cov, (cov / 65535 + 1 : U32), final, rs), False{})) : Array<U32> & D.Bw}
+    def OUTG.view(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +cov: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +S: U32, +SN: Nat, +hS: {U32.to_nat(S) == SN : Nat}, +hSN: {Nat.is_lt(Nat.add(SN, U32.to_nat(cov)), Lk.Bd(d)) == True{} : Bool}, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +T: Nat, +hs: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(cov), Nat.add(Nat.mul(U32.to_nat((cov / 65535 : U32)), 20n), T))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +final: Bool, +rs: List<&2, U32>) -> {Wr.aw.view(aloopS(1n+U32.to_nat((cov / 65535 : U32)), d0, a, 0, S, cov, (cov / 65535 + 1 : U32), final, rs)) == S.app(Wr.aw.view(a), St.enc(fslS(1n+U32.to_nat((cov / 65535 : U32)), 0, S, cov, (cov / 65535 + 1 : U32), final, rs), S.blen(Wr.aw.view(a)))) : List<&2, Bool>}
+    def OUTG.sem(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +cov: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: {Nat.is_lt(U32.to_nat(cov), Lk.Bd(d)) == True{} : Bool}, +S: U32, +SN: Nat, +hS: {U32.to_nat(S) == SN : Nat}, +hSN: {Nat.is_lt(Nat.add(SN, U32.to_nat(cov)), Lk.Bd(d)) == True{} : Bool}, +final: Bool, +rs: List<&2, U32>, +h: List<&2, U32>) -> {St.sem(fslS(1n+U32.to_nat((cov / 65535 : U32)), 0, S, cov, (cov / 65535 + 1 : U32), final, rs), h) == St.onto(L0.sl(U32.to_nat(cov), rs, SN), h) : List<&2, U32>}
+    So DF1's hso/hsv/hss hold for t = packr(d, rs), S = iend - cov, aso =
+    aloopS(1 + Q, d0, a, 0, S, cov, cov / 65535 + 1, final, rs), fso =
+    fslS(..), with sem(fso, h) == onto(sl(cov, rs, SN), h): the LZ77 layer
+    must show tsem(ts, h) is that.
+  - encok (decoder well-formedness; ~27 s): `okF(fs, h, Q)` (every
+    block okb against the bytes before it: wfg without the BFINAL
+    condition, which the chunk composition adds), `OKS` (stored blocks, via
+    top0's bok.sl / okL / bl16), `live.cut`, `tkL.cut`, `tkC.cut`,
+    `tsw.cut` (a check against a ++ z, b ++ y with zero tails is one
+    against a, b), `le15.cut`, `kg.z`, `kg.app`, `hv.cut` (hvalid of a
+    prefix), `ge.lt`, `eqn`, `le7.all8`, `lenl.mt.seg`, `tsw.rw`, `k0` .. `k13` (each dbw
+    conjunct for df_1's sent block, stated exactly as dbw has it),
+    `DBW.g`/`OKD.g` (dbw / okb(BD) from their conjuncts, generic), `DBW`
+    (dbw of the sent block given hclz, hrw, hld), and
+    def OKS(m: Nat, +k: U32, +S: U32, +cov: U32, +count: U32, +final: Bool, +rs: List<&2, U32>, +h: List<&2, U32>, +Q: Nat, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}) -> {okF(SB.fslS(m, k, S, cov, count, final, rs), h, Q) == True{} : Bool}
+    def DBW(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +hclz: {Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))) == True{} : Bool}, +hrw: {Hy.rwL(HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), Hy.ann(E.rts(D.trev(E2.CTK(FL, FD), [])))) == True{} : Bool}, +hld: {Hy.lueq(H.rld(Hy.rtks(E.rts(D.trev(E2.CTK(FL, FD), []))), 0), H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD)))) == True{} : Bool}) -> {Hy.dbw(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD)), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), E.rts(D.trev(E2.CTK(FL, FD), [])), E4.LITs(FL), E4.DSTs(FD), P) == True{} : Bool}
+    def OKD(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}, +hclz: {Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))) == True{} : Bool}, +hrw: {Hy.rwL(HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), Hy.ann(E.rts(D.trev(E2.CTK(FL, FD), [])))) == True{} : Bool}, +hld: {Hy.lueq(H.rld(Hy.rtks(E.rts(D.trev(E2.CTK(FL, FD), []))), 0), H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD)))) == True{} : Bool}, +ts: List<&2, St.Tk>, +h: List<&2, U32>, +htw: {Hb.tsw(ts, HF.mt(HF.VALS(ED.GL(FL), 286, 15)), HF.mt(HF.VALS(ED.GD(FD), 30, 15)), h) == True{} : Bool}) -> {Dc.okb(St.BD{U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD)), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), E.rts(D.trev(E2.CTK(FL, FD), [])), E4.LITs(FL), E4.DSTs(FD), ts}, h, P) == True{} : Bool}
+  What remains: (1) DBW's three hypotheses: hclz (cl_order positions past
+  HCLEN hold zero: header's used_ord facts for CL), hrw (rwL of
+  ann(rts(trev CTK)): class fields, liveness from a.hr / RT.ok, extras
+  from wf1), hld (rld(rtks(rts T), 0) == rld(T, 0) since rtks drops only
+  eb, then ENC + ALLSEG give napp(seg LLt HL, seg DLt HD), and LU(mt x) ==
+  x via fn.tn); (2) htw, tsw against the full lists: tkL/tkC liveness from
+  tkcs (as a.hts does for tkoks) and distances within the history from
+  the LZ77 layer's TSEM validity; (3) DF1 and OUTG composed into one
+  instance (t = packr(d, rs), S = iend - cov), plus the counts facts (tkcs
+  from frequencies, h256, lent CTK < 512); (4) the per-chunk composition
+  (wfg's BFINAL condition, the empty stored block).
+  Hazards (new): a lemma whose statement uses a wrapper def (ADY, BDY)
+  around huff_lens terms, where the proof's type has the unfolded form,
+  never finished checking: spell statements out. `{==}` on two identical
+  closed cost terms (STC(..) == STC(..)) is suspect too: use a generic
+  reflexivity lemma. A rewrite regex that skipped a call with a
+  parenthesized argument (F.j(.., Nat.add(W, Z), ..)) left the old call
+  and showed as a JS stack overflow: grep generated text for old names.
+  A goal `Hy.dbw(to_nat(HLv FL), ..) == True` proved by an and-chain
+  made the checker whnf the first conjunct and evaluate huff_lens (no
+  result in 25 min): prove the generic DBW.g / OKD.g over variables and
+  instantiate them (27 s). Statements mentioning E4.LITs(FL) next to lemmas on mt(seg(..)) are slow
+  (encdisp4 ~10 min): the checker unfolds them.
+
 - 2026-12-01: Level 0 (proof/level0.bend, branch proof/level0; OK modulo the
   unused foreign effects). Compress at level 0 writes stored blocks; this
   layer proves the copies and the header against the Writer layer's abstract
@@ -2268,3 +2434,63 @@ proof/stored.bend:
   expected: convert the exponent by Equal.cong over `e => .. P2(e)` with
   `{==} : 24n == 1n+23n` (do not rely on conversion). Unfolding pack.eq
   under deflate_sink (DB1) costs ~55 s even with TRUST=1.
+- 2026-12-02: Encoder fuel (branch proof/enfuel; proof/enfuel.bend,
+  proof/enfuel2.bend; both "OK modulo unused foreign effects" under
+  TRUST=1, 4 s each). Task (b) of Encoder chunks part 3 done: BKS's hend
+  holds, so the bk_loop side of a chunk needs only DFH (w) now.
+  Argument: with B the block's start and k its token count (a list
+  length), Phi = 2 (N - B) - k. A round that goes on (lazy only) stopped
+  at ts_due without the 32760 cap, so k grew by >= 512 since the last
+  check (ob[10] = the count at every round's start: 0 in a fresh store,
+  nt after a check that goes on, and a pass keeps ob); a round that emits
+  a block before the end holds k1 >= 512 tokens (lazy: due, cap or 512
+  since ob[10]; greedy: the 16384th-token flag, as (x & 16383) != 0 for
+  0 < x < 2^14), and every token advances i by >= 1 (B + k <= kend = i
+  <= N). Each such round costs >= 512 of Phi, and 2 (N - I0) < 512 F0 for
+  F0 = (N - I0)/256 + 4.
+  enfuel.bend (the pass's store facts):
+  - `kl(ks)` (length), `zkl(z) = kl(Eb.zks z)`, `zo10(z)` (ob[10] =
+    A.at(4n, ob, to_nat 10)), `zst(z)`, `spk(X0, o, s)` (X0 <= kl ks and
+    U32.is_eq(ob[10], o)), `zsd(z)` = or(not stop, or(done, Z.sdue s)),
+    `gsd(z)` = or(not stop, or(done, 511 < kl ks)), `zpk/gpk(X0, o, z)` =
+    and(spk(X0, o, zst z), zsd/gsd z), `xpk(slow, ..)` (zpk / gpk), `zsd0(z)`
+    = or(not stop, done), `zsc(z)` = and(zsd0 z, U32.is_eq(zo10 z, S.mnt(zks
+    z))) (a round's start).
+  - Exported (exact):
+    def ZLX(fuel: Nat, +d: Nat, +t: Arr.D.BT, +n: U32, +ch: U32, +nice: U32, z: Z.MZ, +X0: Nat, +o: U32, +hz: {zpk(X0, o, z) == True{} : Bool}) -> {zpk(X0, o, O.zloop(fuel, d, t, n, ch, nice, z)) == True{} : Bool}
+    def GLX(fuel: Nat, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +chn: U32, z: Z.MZ, +X0: Nat, +o: U32, +hz: {gpk(X0, o, z) == True{} : Bool}, +hmk: {F.zmk(z) == 16383 : U32}) -> {gpk(X0, o, O.gloop(fuel, d, t, n, lazy, nice, chn, z)) == True{} : Bool}
+    def PX(slow: Bool, +Lp: Nat, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +z: Z.MZ, +X0: Nat, +o: U32, +hz: {xpk(slow, X0, o, z) == True{} : Bool}, +hm: {El.mkv(slow, z) == El.mkx(slow) : U32}) -> {xpk(slow, X0, o, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)) == True{} : Bool}
+    def XS(slow: Bool, z: Z.MZ, +hsc: {zsc(z) == True{} : Bool}) -> {xpk(slow, zkl(z), zo10(z), z) == True{} : Bool}
+    def MNTK(ks: List<&2, P.TkM>, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk: {Nat.is_lt(kl(ks), Arr.AR.P2(Db)) == True{} : Bool}) -> {U32.to_nat(S.mnt(ks)) == kl(ks) : Nat}
+    Pieces: the lazy chain FINX/BTX/CMX/NXX/NIX/STX/MLCX (lc_loop)/EMX/PKX/
+    FDX/SRX/RCX/FRX/LZX, one per model function; greedy MSKG (x & (2^d -
+    1) != 0 for 0 < x < 2^d, via AR.u32.mask), MSK/MSKC, GSH, GOX/GUX/GSX.
+  enfuel2.bend (the rounds):
+  - `q(f)` = 512 f (512n+q(p)), `ms(f, N, B, k)` = 2 N < q f + k + 2 B.
+    Nat: add0/add1/addc/adds, addm1/addlt1 (monotone), ltle/lele, dda
+    (double of a sum), ddd, kdbl, ltadd, mulge; MSC (a going-on round),
+    MSE (an emitting round), NOF (no fuel left contradicts B + k <= N).
+  - State: KLE (kv(B, ks) gives kl ks + B <= kend), ZIN (zinv's i <= N),
+    ZKL, ZKP (kl < 2^Db), ZO (to_nat(ob[10]) = k at a round's start),
+    ZKC/ZKN (zcont keeps k, znew has 0), ZSN/ZS0 (zsc of a new block / the
+    first state), MSP (a check that goes on sets ob[10] := mnt, through
+    MGX/MCX/MDX/BGX/BDX/PUTX), GET/ULT/GE512/SUB512 (U32 >= as Nat facts,
+    closed constants only inside generic lemmas), LEC/LEM/LCO (lazy), GEM
+    (greedy), REM/RCO (either speed), EF (an emitting round's measure, by
+    the new fin flag).
+  - Exported (exact):
+    def MEND(fuel: Nat, fin: Bool, e: Bool, +slow: Bool, +Lp: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +N: Nat, +ku: U32, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: El.KE(slow, ku), +hKD: {Nat.is_lt(1n+Nat.double(U32.to_nat(ku)), Arr.AR.P2(1n+E)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hK0: {Nat.is_lt(U32.to_nat(0), U32.to_nat(ku)) == True{} : Bool}, +Bv: Nat, +z: Z.MZ, +hz: {Y.zinv(d, t, Bv, N, El.kK(slow, U32.to_nat(ku)), z) == True{} : Bool}, +hdn: {Eb.zdn(z, n) == True{} : Bool}, +hm: {El.mkv(slow, z) == El.mkx(slow) : U32}, +hsc: {Fu.zsc(z) == True{} : Bool}, +hL: {Nat.is_lt(N, Nat.add(Lp, Bv)) == True{} : Bool}, +he: {Eb.semit(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n) == e : Bool}, +hF: {Bool.or(fin, ms(fuel, N, Bv, Fu.zkl(z))) == True{} : Bool}) -> {El.mend(fuel, fin, e, slow, Lp, d, t, n, lazy, nice, ch, z) == True{} : Bool}
+    def FUEL0(+n: U32, +i0: U32, +N: Nat, +Db: Nat, +hN: {U32.to_nat(n) == N : Nat}, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}) -> {Nat.is_lt(Nat.double(N), Nat.add(q(U32.to_nat(((n - i0) / 256 + 4 : U32))), Nat.double(U32.to_nat(i0)))) == True{} : Bool}
+    def HEND(+slow: Bool, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +N: Nat, +ku: U32, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: El.KE(slow, ku), +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +i0: U32, +M: T.MT, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +ht: {T.tle2(U32.to_nat(i0), M) == True{} : Bool}, +hp: {P.mperf(M) == True{} : Bool}) -> {El.mend(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}) == True{} : Bool}
+    def BKF(+slow: Bool, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +N: Nat, +ku: U32, +Db: Nat, +h, +hd, +h2, +hN, +hDb, +hNb, +hZ, +heK, +hD, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +Q: Nat, +i0: U32, +M: T.MT, +o: Nat, +hI, +ht, +hp (all as in Es.BKS), w: El.DFH(..as BKS's w..)) -> El.BR(..as BKS's result..)
+    (BKF = Es.BKS(.., HEND(..), w). HEND's type is BKS's hend verbatim, so
+    entile's CK1 takes HEND(slow, d, t, n, lazy, nice, ch, N, ku, Db, h, hd,
+    h2, hN, hDb, hNb, hZ, heK, hD, start, M, hI, hM's two halves) as its hend
+    with M := the dictionary's T.iloop.)
+  Remaining for the chunk: DFH from DF1 per block (encdisp), and the
+  tiling over cksL (Encoder chunks part 3, (e)).
+  Hazards: none new. Seen again: a pattern variable used twice needs `+`
+  (`1n+(+c)`), a reused non-matched list param needs `+`. Kept closed
+  constants (32760, 2^14, 2^31) only inside generic lemmas (GET, MSKG,
+  p2le with A.pow): every type that mentions to_nat(32760) or P2(14n) is
+  built by substitution, never compared by normalization.
