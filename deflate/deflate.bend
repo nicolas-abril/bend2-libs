@@ -2768,7 +2768,7 @@ def batch_lv_loop(m: Nat, st: Lv, +k: U32, +count: U32, +dict: U32, +n: U32, +fi
       +left = (n - k * 253952 : U32)
       +e = (s + pick(U32.is_lt(left, 253952), left, 253952) : U32)
       +d = pick(U32.is_lt(s, 32768), s, 32768)
-      +base = (s - d : U32)
+      +base = (((s - d) >> 2n) << 2n : U32)
       batch_lv_loop(p, lv_add(chunk_copy(w, base, e), acc, (s - base : U32), (e - base : U32), d, final && U32.is_eq((k + 1 : U32), count)), (k - 1 : U32), count, dict, n, final)
 
 def batch_chunks(w: Array<U32>, +dict: U32, +n: U32, final: Bool) -> Cq:
