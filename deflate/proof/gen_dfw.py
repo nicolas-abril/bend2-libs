@@ -3,6 +3,8 @@
 # run). Reuses gen_dfi3.py's term builders.
 # `python3 proof/gen_dfw.py proof/dfw2.bend proof/dfw3.bend`
 import sys, re, os, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from q5split import requal
 here = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 tmp = tempfile.mkdtemp()
@@ -75,7 +77,7 @@ noe = (f"Equal.trans(Nat, Sp.blen(Wr.aw.view({A2})), Sp.blen(Sp.app(Wr.aw.view(a
        f"Equal.trans(Nat, Sp.blen(Sp.app(Wr.aw.view(a), {enc})), Nat.add(Sp.blen(Wr.aw.view(a)), Sp.blen({enc})), {on2}, El.blen.app(Wr.aw.view(a), {enc}), "
        f"Equal.cong(Nat, Nat, x => Nat.add(x, Sp.blen({enc})), Sp.blen(Wr.aw.view(a)), o, hO)))")
 helper("NO", f"{{Sp.blen(Wr.aw.view({A2})) == {on2} : Nat}}", noe)
-open(sys.argv[1], "w").write("\n".join(out))
+open(sys.argv[1], "w").write(requal("\n".join(out)))
 
 # ---- dfw3: DFQI
 hdr3 = ("# Chunk wiring, part 3: DFQI, DFP's input DFQ (dfi3.bend) for a whole run,\n"
@@ -102,4 +104,4 @@ def DFQI(fuel: Nat, fin: Bool, e: Bool, {PS}, {HY}, {WX}, {qual(ST('fuel', 'fin'
     case 1n+(+p), False{{}}, True{{}}:
       ({ASO}, ({FSO}, (W2.QBQ({waW}), {qual(remit)})))
 """
-open(sys.argv[2], "w").write(hdr3 + "\n" + dfq)
+open(sys.argv[2], "w").write(requal(hdr3 + "\n" + dfq))
