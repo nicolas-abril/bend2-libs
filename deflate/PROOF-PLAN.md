@@ -809,3 +809,78 @@ proof/stored.bend:
   does not parse (use tb.h9, lc.c1).
 
 - 2026-12-02 (coordinator decision): in stream.bend's BD{nlit, ndist, ..., lit, dst, ...} the lists lit and dst are exactly the HLIT (nlit) and HDIST (ndist) lengths sent, which is what the decoder rebuilds (rl_loop, split_lens). The encoder side gets there from its full 286/30-entry tables by USEDZ (the rest are zero) and a lemma that hbits(l ++ zeros, s) == hbits(l, s) for s < lenl(l) (zeros past the end change no code).
+
+- 2026-12-02, Encoder dispatch (branch proof/encdisp; proof/encdisp.bend as ED,
+  proof/encdisp2.bend, proof/btrunc.bend; all three "OK modulo unused foreign
+  effects"; encdisp.bend ~135 s, encdisp2.bend ~16 min on the cluster since
+  it re-checks encdisp.bend). Statements (abbreviated; exact text in the files):
+  - huff_lens bridges (ED): `HL.mirr(F, n, limit, hn: to_nat n < 1+P2 9) :
+    K.mirr(9, OUT(F,n,limit), mt(VALS(F,n,limit)), 0)`; `HL.le(F, n, limit) :
+    allB(1+to_nat limit, mt(VALS))` and `HL.le7(F) : E.le7(mt(VALS(F,19,7)))`;
+    `TBH(F, n, limit, P, hP, hlim, hl1, b, hnb, hb, hn9, cd, hcd: 9 < cd) :
+    E.tbok(OUT(F,n,limit), mt(VALS(F,n,limit)), P, cd)` with instances
+    `TB.lit(F, P, hP, cd, hcd)` (286, 15), `TB.dst` (30, 15), `TB.cl` (19, 7);
+    `HL.live(F, n, limit, hl1, s, to_nat s < to_nat n, U32.is_ne(HF.gT(F, s), 0))
+    : E.live(mt(VALS(F,n,limit)), s)` (via `rl.at`: entry j of rl(k, F, i) is
+    gT(F, i + j)).
+  - run-length tokens (ED): `wf.r4` (wf1 gives rtok's eb/e/eb<8 conjuncts and
+    s < 19); `RT.ok(T, allwf(trev(T, [])), P, P < 2^32, lent T < P, few) :
+    E.rtoks(mt(VALS(TLT(FT T, few), 19, 7)), trev(T, []))` (TLPOS + HL.live).
+  - cost passes (ED): ct_loop / ct_eob / cr_loop keep their arrays (CTL, CTE,
+    CRL, via HF.GT: Array.get on toArr t for any index, no bounds);
+    `DF6 : df_6(toArr Tt, nt, toArr Ll, toArr Dl, ctoks, (toArr Lc, hc), hl, hd,
+    bw, w, start, cov, final) == df_pick(.., stc(Tt, nt, Ll, Dl, ctoks, Lc, hc,
+    cov))` where stc is the code's cost comparison on model bits (ctm, crm).
+  - tables (ED): generic-depth counts `bmpd`, `TLd`, `TWOd` (two_live at any
+    depth, nz_loop via gT); models GL(FL) / GD(FD) (two_live of the counts,
+    256 bumped), LLt(FL) = OUT(GL FL, 286, 15), DLt(FD) = OUT(GD FD, 30, 15),
+    HLv(FL) / HDv(FD) (used's picks); `LIT(FL, perf 9) : used(huff_lens(
+    two_live(bump(toArr FL, 256), 286), 286, 15), 286, 257) == (toArr LLt,
+    HLv)`, `DST(FD, perf 5)` likewise; bounds `HL.lo/HL.hi` (257 <= HLIT <=
+    286), `HD.lo/HD.hi` (1 <= HDIST <= 30), `TOT.n` (to_nat(HLv + HDv) is the
+    Nat sum), `TOT.pos`.
+  - encdisp2: ALLt(FL, FD) (df_4's `all`), REX (its re_loop), CTK = retoks REX
+    (the run-length tokens, newest first), LCF/HCF (the code-length tree and
+    HCLEN); `REXC : refc(REX) == toArr(FT(CTK))`, `CTK.wf : allwf(trev(CTK,
+    []))`, `DF5` (df_5 is df_6 on retoks/refc), `CLT(T) : used_ord(huff_lens(
+    two_live(toArr(FT T), 19), 19, 7), 4) == (toArr(LC T), hcl(9, LC T))`, and
+      DFS(Tt, nt, FL, hFL: perf(9, FL), FD, hFD: perf(5, FD), P, hP, -bw, -w,
+        start, cov, final) : D.df_start(toArr Tt, nt, toArr FL, toArr FD, bw, w,
+        start, cov, final, False) == D.df_pick(toArr Tt, nt, toArr LLt(FL),
+        toArr DLt(FD), CTK(FL, FD), toArr LCF(FL, FD), HLv(FL), HDv(FD),
+        HCF(FL, FD), bw, w, start, cov, final, stc(Tt, nt, LLt, DLt, CTK, LCF,
+        HCF, cov))
+    (with df_pick(.., False) this is encblock's DYN.pick / DYN.ok input).
+  - BD lists as sent (btrunc.bend): `lapp`, `zl` (all zero); `hbits.app(a, z,
+    zl z, s, s < lenl a) : hbits(a ++ z, s) == hbits(a, s)`; `encb.app(fin, o,
+    nl, nd, nc, cl, rle, a, z, zl z, b, y, zl y, heob: live(a ++ z, 256), ts,
+    tkoks(a ++ z, b ++ y, ts)) : encb(fin, o, BD{nl, nd, nc, cl, rle, a ++ z,
+    b ++ y, ts}) == encb(fin, o, BD{.., a, b, ts})`.
+  Drafted, not checking (proof/encdisp3.draft): tkw/tkc/`TKOKS` (token
+  liveness from the counts: tkoks(lit, dst, ts) from tkws ts and tkcs(GL FL,
+  GD FD, ts); this part alone checks), the DYN.ok argument lemmas a.*, DYNS
+  (df_start not raw with stc False is (w, real(ADY))), DYNV, and the export
+    DF1(.., +t: BT, +iend, +cov, +aso, +hso: stored_out(toArr t, real(d0, a,
+      more), iend - cov, cov, final) == (toArr t, real(d0, aso, False)), -ob,
+      +mk) : D.df_1(Ts{toArr Tt, nt, toArr FL, toArr FD, cov, ob, mk},
+      real(d0, a, more), toArr t, iend, final) == (toArr t, real(d0, adf(RAW(nt,
+      cov), STC(..), aso, ADY(..)), False))
+  with DF1.view (enc of fdf(r, c, fso, [Fb{final, BDY}])) and DF1.sem (sem ==
+  tsem(ts, h)). The input array comes back as toArr t. The runs with DYNS /
+  DYNV / the a.* lemmas died without output (~900-1040 s) or hit the 3200 s
+  cap: bisect them one lemma a file before relying on them.
+  What remains: (1) that check; (2) the counts facts as LZ77 supplies them
+  (tkcs from frequency trees with no U32 overflow, h256: GL's entry 256 is
+  nonzero, lent(CTK) < 512 for RT.ok: each run-length token emits >= 1 length,
+  via rld and ENC); (3) the stored path (level0: stored_out on an unaligned
+  writer, giving hso/hsv/hss); (4) BDY with the sent lists: split mt(VALS)
+  = mt(seg(0, HL)) ++ zeros (HL.vals, H.seg.app, USEDZ) and apply encb.app;
+  (5) a decoder-side wf predicate for BD (rld(rle) = lit ++ dst via ENC/ALLSEG,
+  HCLZ for cl).
+  Hazards met: a closed P2(17n) reached through tbok's unfolding overflows
+  (keep cd a variable with 9 < cd); `%e` in the wrong direction against a
+  term like lenl(mt(VALS(..))) or to_nat(TOT) makes the checker evaluate
+  huff_lens / U32 sums and hang (always rewrite so the goal shows b);
+  a non-`+` Data parameter used twice (few: Bool, h) gives a JS stack overflow
+  or an empty error; an imported file is re-checked, so splitting a slow file
+  does not speed its users.
