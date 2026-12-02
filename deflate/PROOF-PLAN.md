@@ -3326,3 +3326,64 @@ proof/stored.bend:
   Matching on a function application (match ANDS(..):) is rejected: bind
   through a helper's parameter or use lets of equalities.
 
+- 2026-12-02: Batch, part 2 (branch proof/batch; proof/chunks.bend,
+  chunks2.bend, bgeo.bend, bgeok.bend and the regenerated batch chain,
+  new proof/bempty.bend). Tasks (c) and (e) of Batch part 1 done; (d) not
+  started (see Remaining).
+  Codec fix c8f867e (the copy's base is a word boundary): chunks.bend's
+  `cb(dict, k)` is now the code's `(((cs - cd) >> 2n) << 2n : U32)`.
+  chunks2 (the original law, dict = 0): `sl4(x)`: to_nat((x >> 2) << 2) ==
+  4 q4(to_nat x) (bit level: `sp`/`slp`, shl drops the zero shr.pad put on
+  top), and `kB` keeps its statement (to_nat cb == k C - D, since k C - D is
+  a multiple of 4: b4.m), so nothing above chunks2 changed for the
+  original law (the "Bases are multiples of 4" section moved above kB).
+  bgeo (any dict): CB = 4 q4(CS - CD), and the chunk starts at
+  ST = CD + R in its copy, R = r4(CS - CD); the dictionary's inserts run
+  from R (lzt's IB / enstart's MTI with J0 := R); the copied length bound
+  is (32768 + 3) + C (new closed facts G.cfa/cfb/cfc/cX19/cX17); B4 holds
+  with no hypothesis. hD4 is gone from bgeok and every batch file
+  (generators edited, outputs identical to the old files minus hD4).
+  Exported (exact heads):
+    chunks2: def sl4(x: U32) -> {U32.to_nat(U32.shln(U32.shrn(x, 2n), 2n)) == Nat.double(Nat.double(Pk.q4(U32.to_nat(x)))) : Nat}
+    bgeo: def G.kB(+dict: U32, +k: U32) -> {U32.to_nat(C.cb(dict, k)) == Nat.double(Nat.double(Pk.q4(Nat.sub(U32.to_nat(C.cs(dict, k)), U32.to_nat(C.cd(dict, k)))))) : Nat}
+    bgeo: def G.eSR(+dict: U32, +k: U32) -> {U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32)) == Nat.add(U32.to_nat(C.cd(dict, k)), Pk.r4(Nat.sub(U32.to_nat(C.cs(dict, k)), U32.to_nat(C.cd(dict, k))))) : Nat}   (replaces eSD; bgeok's eSR / DLS / EJR wrap it)
+    bgeo: def G.EJR(+dict: U32, +k: U32) -> {U32.to_nat(((C.cs(dict, k) - C.cb(dict, k) : U32) - C.cd(dict, k) : U32)) == Pk.r4(Nat.sub(U32.to_nat(C.cs(dict, k)), U32.to_nat(C.cd(dict, k)))) : Nat}   (replaces EJ0)
+    bgeo: def G.DLS(+dict: U32, +k: U32) -> {CD <= ST};  def G.B4(+dict: U32, +k: U32) -> {Pk.r4(U32.to_nat(C.cb(dict, k))) == 0n : Nat}
+    bgeo: def G.LXk(G-hyps) -> {Nat.is_lt(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), 1n+Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952))) == True{} : Bool}
+    bgeo: G.CKB / G.PSEG lost h4; bgeok's wrappers take (dict, k, n, hS, hDN)
+    bbatch: def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> B0.BRB(level, d, Con{x0, xt}, final, Q)
+      (no h4; one BRB: b0top's, bbatch's copy dropped; b0list uses bbytes'
+      pb.ro / ro.ro / ro.cat / SLD instead of its copies)
+  The empty batch (bempty.bend): its one chunk has ce(dict, 0, 0) ==
+  cs(dict, 0) (CEZ), so it starts at its end in its copy and its pass reads
+  neither the copy nor the dictionary's tables: for ANY In (CG2, after
+  matching it) the chunk's bytes are EB(final) = 01 00 00 FF FF (final) or
+  00 00 00 FF FF 00 00 00 FF FF (its empty stored block, then the sync
+  block), by {==} per (slow, last) (CG, 4 cases, ~40 s). No size hypothesis.
+    def CG2(+g: U32, +lz: U32, +ni: U32, +c: U32, s: Bool, ht: D.In, +x: U32, last: Bool) -> {R.sinks_bytes([D.ck_go(ht, x, x, D.Cf{g, lz, ni, c, s}, last)]) == EB(last) : List<&2, U32>}
+    def BG(ob: Words.Sink, +dict: U32, +level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +final: Bool) -> {R.sinks_bytes(D.parts_list(R.batch_go(ob, dict, 0, level, final), [])) == EB(final) : List<&2, U32>}
+    def BATCH.e(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +final: Bool, +Q: Nat) -> B0.BRB(level, d, [], final, Q)   (fs = FS(final): [Fb{True, BS []}] or two Fb{False, BS []}; Pd = [])
+    def BATCH.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, b: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> B0.BRB(level, d, b, final, Q)
+  With b0top's BATCH.z (level 0) and bhbrb's LIFT.brb this gives BRH for
+  every level and batch (d := carry(H), hb24 from |carry H| <= 32768 and
+  the stream's size bound; the carry_go length lemma is not written yet).
+  Remaining: (d) stl1's BLEN, 2 lenn(out) <= 3 len(b) + Bd(13n), every level,
+  either final flag. Level != 0: hb5's WKY / HHC already give each chunk's
+  bits <= W(F0, L) = 160 (L / 256 + 4) + 9 L for its length L (hb5 only
+  then closes it to 317520 with cHc): regenerate WKY..LKM for a batch chunk
+  (gen_hb5-style: E6.X(k, n, hS -> Bk.X(dict, k, n, hS, hDN, C.x(0, ->
+  C.x(dict,), from broom's HRKG budgets), keep the bound as the chunk's
+  L, then sum over cksLd as hb3's ALB does with a per-chunk bound
+  80 + (L + L/8 + L/32) + 11 bytes and the tiling sum of L = N (btile's
+  EVB facts): 2 out <= 2.41 N + 182 count <= 3 N + 2^15. b = []: 5 or 10
+  bytes (EB). Level 0: stored_out's length (b0top / dfsd's OUTG: N + 5 per
+  65535 + 5 for the sync).
+  Hazards (new): a linear Array pattern variable (a Sink's `a`) passed to a
+  {==} lemma as a runtime parameter is a second use: the error is just a
+  location at the pattern variable with an empty message; make the
+  lemma's parameter erased (-a). A plain or `+` let holding an
+  Equal.cong whose motive mentions such a variable failed the same way
+  until the parameter was erased (inline lets or erase). `Cmp.EQ{}` is
+  not a name: Cmp's constructors are bare (EQ{}). A whole-file TRUST
+  run can fail on one node with a machine-stack overflow (dfi5r) and
+  pass on another (529 s).
