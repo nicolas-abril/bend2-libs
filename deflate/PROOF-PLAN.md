@@ -3391,3 +3391,62 @@ proof/stored.bend:
   not a name: Cmp's constructors are bare (EQ{}). A whole-file TRUST
   run can fail on one node with a machine-stack overflow (dfi5r) and
   pass on another (529 s).
+- 2026-12-02: Gzip law (branch proof/gzlaw; proof/stl6.bend, gzs.bend, gzh.bend,
+  gzl.bend; each ALL PROOFS CHECK with TRUST=1, 2-4 s). The stream law's
+  closed facts, and the gzip law, both down to the per-batch list BL only.
+  stl6: hC and h1023 generic in e = 3 + k with d = 3 + 2e (equations he:
+  {3n+k == e}, hd: {Nat.add(3n, Nat.add(e, e)) == d}, instantiated at e =
+  13n, d = 29n, k = 10n by {==} on small Nats): with P = 2^e and Y = up(e,
+  P) = 2^2e, CB(1 + P, Bd e) + 76 = 4P + 4Y + 76 (stl5's CBU, UD: up(k, 2v)
+  = 2 up(k, v)) <= 16 Y = 2 * 2^d (UPA), from P <= Y (UL: v <= up(k, v))
+  and 512 <= 8Y (Y512, needs e >= 3); 1024 <= 16 Y likewise.
+  gzs (a Sink holding a byte list on the Writer layer's model):
+  `HOLD(S, d0, dm, L)` = Sigma h C p, {S == Sink{toArr(tree(d0, h)), C,
+  p}}, {inv(d0, h, C, p, dm)}, {hrs(h) == L}; PB.H (put_byte.ok/inv +
+  rm.bytes), PZ.H (put_zeros(_, 5): ob_room by Sk.RM, then five zero byte
+  events, which leave the tree unchanged: ZP from PS, A.put(d, t, k, A.at(d,
+  t, k)) == t; P5/N5 the U32 arithmetic of p + 5; inv rebuilt with inv.mk),
+  READ.H (sink.read), NEW.H (sink.new/sink.new.inv), B26 (26 < Bd(3 + k)).
+  gzh: XE (the XFL pick is a byte), s24, LE32.H (put_le32 adds four bytes),
+  HDR/TRL on any Sink holding [], HDRB/TRLB at sink_new with dm = 3n+13n,
+  HI (the trailer's size bytes, as RM masks them, b4 back to n: gzt's
+  b0m/b4c, gzc's le4.w). gzl: SPR (catb(stream_parts(level, Con{b, t}, H,
+  rest), acc) == lapp(catb(stream_parts(.., []), []), catb(rest, acc)), by
+  induction like SFOLD with PA/PCS), GZE (gz_stream as its Sinks, {==}),
+  GZK (STR3 with gzc's GZC at Ki = Ko = d and FIN's +38 in place of IST;
+  HD and TR are linear Sink parameters: sinks_bytes(Con{HD, ..}) by
+  concat's SO with r = [HD] erased, then so.split3(HD, ..)), GZ2/GZU/GZCC/
+  GZIP as STR2/STRU/STRC/STREAM.
+  Exported (exact):
+    def HC(+e: Nat, +d: Nat, +k: Nat, +he: {3n+k == e : Nat}, +hd: {Nat.add(3n, Nat.add(e, e)) == d : Nat}) -> {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Lk.Bd(e)), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}
+    def H1023(+e: Nat, +d: Nat, +k: Nat, +he: {3n+k == e : Nat}, +hd: {Nat.add(3n, Nat.add(e, e)) == d : Nat}) -> {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}
+    def STREAM.t(+level: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}   (stl6)
+    def GZIP.t(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}   (gzl)
+    def STREAM.c(+level: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, B4.up(c), [], Sp.p2(15n), Lk.Bd(13n))) -> (STREAM.t's law for bs)   (stl6; GZIP.c in gzl likewise, with +crc after level; OKc/BIGc move ok/big to up(c))
+    def HOLD(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>) -> Data
+    def PB.H(-S, +d0, +dm, +L, +v: U32, +B: Word(8n), +ev: {Sk.bv(B) == v : U32}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Pk.lenn(L)), Lk.Bd(dm)) == True{} : Bool}, hold: HOLD(S, d0, dm, L)) -> HOLD(Words.put_byte(S, v), d0, dm, Con{v, L})
+    def PZ.H(-S, +d0, +dm, +L, +hdm30, +hB: {Nat.is_lt(Nat.add(16n, 5n+Pk.lenn(L)), Lk.Bd(dm)) == True{} : Bool}, hold: HOLD(S, d0, dm, L)) -> HOLD(Words.put_zeros(S, 5), d0, dm, Con{0, Con{0, Con{0, Con{0, Con{0, L}}}}})
+    def READ.H(-S, +d0, +dm, +L, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, hold: HOLD(S, d0, dm, L)) -> {R.sink_onto(S, []) == Lk.RM(L, []) : List<&2, U32>}
+    def PS(d: Nat, t: Arr.D.BT, +k: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}) -> {Arr.AR.A.put(d, t, k, Arr.AR.A.at(d, t, k)) == t : Arr.D.BT}
+    def HDRB(+level: U32) -> {R.sink_onto(Gz.header(Words.sink_new(), level), []) == Lk.RM(Con{3, Con{Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), Con{0, Con{0, Con{0, Con{0, Con{0, Con{8, Con{139, Con{31, []}}}}}}}}}}, []) : List<&2, U32>}
+    def TRLB(+crc: U32, +size: U32) -> {R.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == Lk.RM(Con{U32.shrn(size, 24n), Con{U32.and(U32.shrn(size, 16n), 255), Con{U32.and(U32.shrn(size, 8n), 255), Con{U32.and(size, 255), Con{U32.shrn(crc, 24n), Con{U32.and(U32.shrn(crc, 16n), 255), Con{U32.and(U32.shrn(crc, 8n), 255), Con{U32.and(crc, 255), []}}}}}}}}, []) : List<&2, U32>}
+    def HI(+n: U32) -> {By.b4(By.byte0(U32.and(U32.and(n, 255), 255)), By.byte0(U32.and(U32.and(U32.shrn(n, 8n), 255), 255)), By.byte0(U32.and(U32.and(U32.shrn(n, 16n), 255), 255)), By.byte0(U32.and(U32.shrn(n, 24n), 255))) == n : U32}
+    def SPR(t: List<&1, List<&2, U32>>, +b: List<&2, U32>, +level: U32, +H: List<&2, U32>, -rest: List<&1, Words.Sink>, -acc: List<&2, U32>) -> {Cn.catb(R.stream_parts(level, Con{b, t}, H, rest), acc) == Cn.lapp(Cn.catb(R.stream_parts(level, Con{b, t}, H, []), []), Cn.catb(rest, acc)) : List<&2, U32>}
+  Remaining: only the per-batch list. PROOF.bend has Laws.stream /
+  Laws.gzip as comments: bs (List<&1, ..>) can be used once, so the missing
+  lemma is best stated for stl4's Data copy, BLc(+level, +c, +ok:
+  {R.batches_ok(up(c)) == True}) -> F.BL(level, up(c), [], Sp.p2(15n),
+  Lk.Bd(13n)); then Laws.stream(level, bs, ok, big) = LS(level, bs,
+  DUP(bs), ok, big), LS matching the copy and calling STREAM.c (gzip: LG
+  with GZIP.c), as written out in PROOF.bend.
+  Hazards (new): a long inline Equal.trans whose argument is a call with a
+  {==} argument nested inside (HC's first version) failed with an EMPTY
+  error located at the NEXT def; the same steps as separate small defs
+  check. A bare {==} proof of `is_lt(1024n, 1n+X) == True` returned where
+  `is_lt(1023n, X)` is expected also failed (empty error): convert through
+  Sk.lt.le(1023n, 1024n, X, {==}, h). A let needs its type when its value
+  is a literal-led Nat (`+Q : Nat = 1n+Pk.q4(..)`, as put_byte.inv does).
+  Closed Sinks (Gz.header(Words.sink_new(), level)) in lemma types are
+  harmless as long as every comparison is raw-equal: state the core with
+  Sink parameters (GZK's HD, TR) and instantiate once; the instance types
+  then match the lemmas' syntactically and nothing evaluates the header.
