@@ -21,7 +21,7 @@ import ./l0loop.bend as L0l
 import ./top0.bend as T0
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # cf_of's fields
 def cfg(+l: U32) -> U32:

@@ -22,7 +22,7 @@ import ./hblock.bend as Hb
 import ./hdyn.bend as Hy
 import ../deflate.bend as D
 import ../roundtrip.bend as R
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # The state
 # ---------

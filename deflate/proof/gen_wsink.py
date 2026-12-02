@@ -24,7 +24,7 @@ import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./wtree.bend as Wt
 import ./word.bend as Wd
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # k + n is not below n
 def geq(+k: Nat, +n: Nat) -> {Nat.is_lt(Nat.add(k, n), n) == False{} : Bool}:

@@ -11,7 +11,7 @@ import ./reader.bend as Rd
 import ./rbits.bend as RB
 import ./sink.bend as Sk
 import ../roundtrip.bend as R
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Order
 # -----

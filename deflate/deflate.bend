@@ -4,7 +4,7 @@
 # splitting the input into 248 KiB chunks that compress in parallel and
 # concatenate into one stream. write_parts writes the chunks in order.
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../byte-words/words.bend as Words
 
 def pick(c: Bool, a: U32, b: U32) -> U32:
   match c:
@@ -2802,16 +2802,3 @@ def parts_list(parts: Parts, rest: List<&1, Words.Sink>) -> List<&1, Words.Sink>
       ob <> rest
     case ONode{l, r}:
       parts_list(l, parts_list(r, rest))
-
-def write_parts(parts: List<&1, Words.Sink>, +path: String, file: File) -> IO(File):
-  match parts:
-    case Nil{}:
-      IO.pure(File, file)
-    case Con{h, t}:
-      do IO<File>:
-        next : File <- Words.sink_write(path, file, h)
-        write_parts(t, path, next)
-
-# the parts, in order, to file
-def write(parts: Parts, +path: String, file: File) -> IO(File):
-  write_parts(parts_list(parts, []), path, file)

@@ -20,7 +20,7 @@ import ./topa.bend as Ta
 import ./top.bend as Tp
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Small facts
 # -----------

@@ -4,7 +4,7 @@
 # and reads the concatenated output Sinks back as bytes; inflate_bytes
 # decodes such bytes given the original length (gzip's ISIZE).
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../byte-words/words.bend as Words
 import ./deflate.bend as Deflate
 
 # Bytes

@@ -28,7 +28,7 @@ import ./enstart.bend as Es
 import ./ensb.bend as Eo
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 def isnilB(+bs: List<&2, Bool>) -> Bool:
   match bs:

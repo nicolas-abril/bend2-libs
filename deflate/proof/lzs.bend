@@ -15,7 +15,7 @@ import ./tables.bend as Tb
 import ./stream.bend as St
 import ./link.bend as Lk
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Model
 # -----

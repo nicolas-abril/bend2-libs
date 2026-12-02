@@ -11,7 +11,7 @@ import ./link.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # offset 0
 def iw0(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +v0: Word(8n), +v1: Word(8n), +v2: Word(8n), +v3: Word(8n), +Q: Nat, +hn: {Pk.lenn(os) == 0n+Ob.dd(Q) : Nat}, +hQ: {U32.to_nat(U32.shrn(pos, 2n)) == Q : Nat}, +hS: {U32.shln(U32.and(pos, 3), 3n) == 0 : U32}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hQ0: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}, +hQ1: {Nat.is_lt(1n+Q, Arr.AR.P2(d)) == True{} : Bool}, +h1B: {Nat.is_lt(1n+Q, Lk.Bd(d)) == True{} : Bool}) -> {D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}:
