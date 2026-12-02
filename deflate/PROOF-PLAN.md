@@ -2434,6 +2434,82 @@ proof/stored.bend:
   expected: convert the exponent by Equal.cong over `e => .. P2(e)` with
   `{==} : 24n == 1n+23n` (do not rely on conversion). Unfolding pack.eq
   under deflate_sink (DB1) costs ~55 s even with TRUST=1.
+- 2026-12-02: Encoder chunks, part 5 (branch proof/enchunk; proof/entile6.bend
+  .. entile11.bend; each "OK modulo unused foreign effects" under TRUST=1:
+  3 s, 4 s, 3 s, 2 s, 2 s, 29 s (entile11's {==} runs of the empty input)).
+  Tasks 1 (EV over cksL), 3 (xs = []) and 4 (LAW.gt0) done; task 2 (hb for a
+  nonempty input) is a hypothesis of LAW.gt0, with its design below.
+  Notation for chunk k of n bytes (C = to_nat 253952): S_k = k C, D =
+  to_nat(cd(0, k)), B = to_nat(cb(0, k)), E = to_nat(ce(0, n, k)), start =
+  cs - cb, its n = ce - cb (Nk), NW the copied word count, tk the copy
+  (cpT(NW, 23n, S, 17n, Zt 17, to_nat(cb >> 2), to_nat 0)).
+  entile6.bend (chunk k's arithmetic, all from hS: S_k < N): `subadd`,
+  `subsub` (a - (a - b) = b), `addl.le`, `lt.add3`, `ltirr`; `eSt`, `eSD`
+  (to_nat start == D), `eNk`, `eAE` (B + Nk == E), `eAS` (B + start ==
+  S_k), `SLN` (start <= Nk), `LXk` (Nk <= 32768 + 253952), `HNB` (Nk + 3 <
+  2^19), `HZ`/`HZg` (1 + q4(4 + Nk) < 2^17), `HX`, `HZ0`, `EJ0` (to_nat(start
+  - cd) == 0), `DLN`, `HB` (CK2's hb via lzt's IB, J = 0, X = Nk, Db = 19),
+  `HM` (CK2's hM via MTI, J0 = 0), `QNW` (PSEG's hJ for any J <= Nk).
+  entile7.bend: `WK` (chunk k's DFH: CK2's w type on chunk k's record, d =
+  17n), `PCK(m, k, ..)` (Data list: WK(k) then PCK(m - 1, k - 1); 0n: {0n ==
+  0n}), `CPK` (entile2's CP for chunk k at A with A == k C: G = pre(23n, S,
+  B), eA/eE by PSEG, CKO = entile3's CK2 with d 17, Db 19, ku = El.kc(slow),
+  heK = Es.KEC(slow), hend = enfuel2's HEND).
+  entile8.bend: Nat `lt0`, `subge`, `antisym`, `lt.addl.f`, `GEQ`; `HS1`
+  ((k - 1) C < N), `HA0` (chunk 0 starts at 0), `HA1` (ce(k - 1) == k C via
+  eM), `ELc` (the last chunk ends at N, either way of ce's pick), `HKC`,
+  `HACC`, `EVB` (the induction).
+  entile9.bend: `NLE` (N <= count C), `TRP`/`EVR` (`%` transports along
+  to_nat(count) == 1 + P), `EVT` (EV over cksL for n != 0).
+  entile10.bend: `PCKN`/`PCKX` (the chunks' DFHs of an input), `EVN`,
+  `RTU` (RT.gen from an RTH), `RTH.c` (EVT + ENC.gen).
+  entile11.bend: `Z` (an empty chunk at any Cf, by `match slow` and {==}),
+  `DB0`, `SB0.*`, `RTH0`, `HB0`, `LAW.gt0`.
+  Exported (exact):
+    def WK(+k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +dm: Nat, +Q: Nat) -> Data
+    def PCK(m: Nat, +k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +dm: Nat, +Q: Nat) -> Data
+    def CPK(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +count: U32, +S: Arr.D.BT, +A: Nat, +hA: {A == Nat.mul(U32.to_nat(k), U32.to_nat(253952)) : Nat}, +lx: Bool, +hl: {(True{} && U32.is_eq((k + 1 : U32), count)) == lx : Bool}, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +w: WK(k, n, count, S, lazy, nice, ch, slow, dm, Q)) -> E2.CP(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, 23n, S, A, U32.to_nat(C.ce(0, n, k)), lx, good, lazy, nice, ch, slow, Q)
+    def EVB(p: Nat, +acc: List<&2, C.CkD>, +k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hk: {U32.to_nat(k) == p : Nat}, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +hkc: {Nat.is_lt(U32.to_nat(k), U32.to_nat(count)) == True{} : Bool}, +hacc: {U32.is_eq((k + 1 : U32), count) == E2.isnilK(acc) : Bool}, ev: E2.EV(acc, 23n, S, U32.to_nat(C.ce(0, n, k)), U32.to_nat(n), good, lazy, nice, ch, slow, Q), pc: E7.PCK(1n+p, k, n, count, S, lazy, nice, ch, slow, dm, Q)) -> E2.EV(C2.ckL(1n+p, acc, k, count, 0, n, True{}, 23n, S), 23n, S, 0n, U32.to_nat(n), good, lazy, nice, ch, slow, Q)
+    def EVT(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E7.PCK(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), (D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32), n, D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), S, lazy, nice, ch, slow, dm, Q)) -> E2.EV(C2.cksL(23n, S, n), 23n, S, 0n, U32.to_nat(n), good, lazy, nice, ch, slow, Q)
+    def PCKX(+level: U32, +xs: List<&2, U32>, +dm: Nat, +Q: Nat) -> Data
+    def RTU(+level: U32, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, r: E4.RTH(level, xs), +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+    def RTH.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: PCKX(level, Con{x0, xt}, dm, Q)) -> E4.RTH(level, Con{x0, xt})
+    def DB0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> {R.deflate_bytes(level, []) == [1, 0, 0, 255, 255] : List<&2, U32>}
+    def RTH0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> E4.RTH(level, [])
+    def HB0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, []), [])), 16n), Lk.Bd(23n)) == True{} : Bool}
+    def LAW.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E10.PCKX(level, xs, dm, Q), +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+  Use: LAW.gt0(level, hl, xs, ok, Sp.p2(15n), {==}, 16n, {==}, {==}, h36,
+  tables_all.dists(), pc, hb) once the DFHs (pc) and hb exist; the top's
+  split on U32.is_eq(level, 0) then takes L0LAW.l for level 0.
+  Remaining:
+  (a) pc: PCKX(level, xs, dm, Q) from DF1 per block (branch proof/dfh): for
+  every chunk k, El.DFH at chunk k's record (WK's body), whose per-block
+  facts include Wr.wi(16n, a2, dm). dm is free here (hdm: dm >= 16, hdm4:
+  4 + dm < 32, h36: 36 < Bd(dm)); hb below wants dm = 16.
+  (b) hb for a nonempty input, design: per chunk, from BR's final writer af
+  (wi(16n, af, dm)): CKV gives bbits(z_k) == view(cka af) ++ zeros(padb(cnt
+  (drain(cka af)))), so d8(lenn z_k) = d8(hn h) + cnt + padb (VL; cnt < 32
+  by wi.cnt, padb < 8), hence lenn z_k <= hn(h(cka af)) + 5; hn(h af) <=
+  Bd(dm) (entile3's hn.le) and hn(h(ase af)) <= hn(h af) + 21 (Wr.SE.sl's
+  chain s1..s6 is generic in its bound B: restate it with B = 37 + hn(h
+  af); SE.sl itself fixes B = Bd(dm), too loose: 66 * 2^19 > 2^25). So
+  lenn z_k <= Bd(dm) + 26; with dm = 16 and count <= 67 (count C < N + C
+  <= 2^24 + C), the sum is < 2^25 - 16. To carry it: a CKO variant with the
+  length conjunct (new CKR2/CK2 that keep BR's r, which is Data, for both
+  CKO and the bound), a per-chunk length list next to EV (or an EV variant)
+  built by the same EVB induction, and lenn(catb(runs(..))) as the sum
+  (Cn.so.split2, lenn of lapp), DBC's bbits equation to lengths (blen.bb on
+  both sides, d8 injective), lenn(rev_onto(z, [])) == lenn z.
+  Hazards (new): `Nat.mul(0n, U32.to_nat(253952))` compared with `0n` (a
+  cong whose motive is Nat.mul(z, C)) overflows the stack: chain through a
+  generic `mul0(+c) : {Nat.mul(0n, c) == 0n}`; likewise q4.mono applied to
+  4n+X with X a closed sum (conversion normalizes q4 of the closed Nat):
+  prove generic in X (HZg) and instantiate; Nat.is_lt(a, 0n) does not
+  reduce for symbolic a (use `lt0`); a pattern variable reused in a
+  multi-scrutinee match needs `1n+(+q)`. Not hazards: `(True{} && x)`
+  converts to x; `%e : D(_)` transports a Data value's type (TRP/EVR/EVN);
+  deflate_bytes(level, []) for every level != 0 is 01 00 00 FF FF (10 s per
+  closed level, Z covers both speeds with symbolic Cf fields).
 - 2026-12-02: Encoder fuel (branch proof/enfuel; proof/enfuel.bend,
   proof/enfuel2.bend; both "OK modulo unused foreign effects" under
   TRUST=1, 4 s each). Task (b) of Encoder chunks part 3 done: BKS's hend
