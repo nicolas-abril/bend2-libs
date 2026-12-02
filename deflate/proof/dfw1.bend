@@ -135,6 +135,19 @@ def hsg(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +t: Arr.D.BT, +ks
     SGc(Yv, Lk.Bd(dm), hY, Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), r),
     SGY(Cn, M, Hh, m20(Z.mcov(ks))))
 
+# Exported: QB's hsx, the stored writer's sharp bound 16 + hn(aso) <= 36 + C
+# + 20 (C / 65535) + hn(a) (dfsd's BLK / WR parameters, the stored room at T = 0)
+def hsx(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +t: Arr.D.BT, +ks: List<&2, Lp.TkM>, +B: Nat, +iend: U32, +hI: {U32.to_nat(iend) == Z.kend(B, ks) : Nat}, +hX: {Nat.is_lt(Z.kend(B, ks), Lk.Bd(d)) == True{} : Bool}, +fl: Bool, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool},
+    +hs0: {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(Z.mcov(ks)), Nat.add(Nat.mul(U32.to_nat((Z.mcov(ks) / 65535 : U32)), 20n), 0n))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool})
+    -> {Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), 1n+Nat.add(Nat.add(36n, Nat.add(U32.to_nat(Z.mcov(ks)), Nat.mul(U32.to_nat((Z.mcov(ks) / 65535 : U32)), 20n))), Sk.hn(Wr.aw.h(a)))) == True{} : Bool}:
+  +Cn = U32.to_nat(Z.mcov(ks))
+  +M = Nat.mul(U32.to_nat((Z.mcov(ks) / 65535 : U32)), 20n)
+  +Hh = Sk.hn(Wr.aw.h(a))
+  +Yv = Nat.add(Nat.add(36n, Nat.add(Cn, M)), Hh)
+  +hY = Equal.trans(Bool, Nat.is_lt(Yv, Lk.Bd(dm)), Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, 0n))), Hh), Lk.Bd(dm)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, x)), Hh), Lk.Bd(dm)), M, Nat.add(M, 0n), Equal.sym(Nat, Nat.add(M, 0n), M, Arr.C4.Nat.add_zero(M))), hs0)
+  +r = SB.OUTG.sl(U32.to_nat(65535), {==}, L0l.c.pos65(), Z.mcov(ks), d, h2, Sd.hNd(ks, B, d, h2, hX), (iend - Z.mcov(ks) : U32), B, Sd.hS(ks, B, d, h2, iend, hI, hX), Sd.hSN(ks, B, d, h2, hX), d0, a, dm, hw, hdm30, Nat.sub(Lk.Bd(dm), 1n+Yv), SLK2(Cn, M, Hh, Lk.Bd(dm), hY), fl, TA.TLd(d, t))
+  SGc(Yv, Lk.Bd(dm), hY, Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), r)
+
 # Exported: the stored room hs0 (dfsd's WR at T = 0) from the run's budget
 # at an emitting round (hsum's form of rm(rc ..))
 def HST(+P1: Nat, +P2: Nat, +R1: Nat, +Tt: Nat, +RS: Nat, +Cn: Nat, +M: Nat, +hM: {Nat.is_lt(M, 1n+Cn) == True{} : Bool}, +Hh: Nat, +Bv: Nat,

@@ -35,10 +35,12 @@ PA = "k, n, count, S, lazy, nice, ch, slow, dm"
 HS = "+hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}"
 HH = "+hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hQ: {Sp.p2(15n) == Q : Nat}"
 HHA = "hdm, hdm30, hD, hQ"
+HH7 = HH + ", +hdm7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}"
+HHA7 = HHA + ", hdm7"
 ku = "El.kc(slow)"
 heK = "Es.KEC(slow)"
 run = lambda rest: f"{V['fuel']}, {V['fin']}, {V['e']}, slow, {V['L']}, 17n, Es.kE(slow), {t}, {nk}, lazy, nice, ch, {V['last']}, 16n, dm, Q, {V['B']}, {z0}, {V['a']}, 0n{rest}"
-rcexpr = f"Qd.rc({V['fuel']}, {V['fin']}, {V['e']}, slow, {V['L']}, 17n, Es.kE(slow), {t}, {nk}, lazy, nice, ch, {V['last']}, {z0})"
+rcexpr = f"Sz.rc({V['fuel']}, Es.kE(slow), {N}, {V['B']})"
 perf = f"C.cpT.perf(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0), Pk.Zt.perf(17n))"
 hM = "E6.HM(k, n, hS, S)"
 tle = f"T.tle2(U32.to_nat({i0}), {M})"
@@ -52,7 +54,7 @@ hm = f"Es.MK0(slow, {M}, {i0}, {nk})"
 hL = f"Es.HLS({nk}, {i0}, {N}, 19n, {{==}}, {SLN}, {{==}}, E6.HNB(k, n, hS))"
 hNd = (f"Equal.trans(Bool, Nat.is_lt({N}, Lk.Bd(17n)), Nat.is_lt({N}, Arr.AR.P2(2n+17n)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt({N}, x), Lk.Bd(17n), Arr.AR.P2(2n+17n), W1.bdp(17n)), "
        f"Equal.trans(Bool, Nat.is_lt({N}, Arr.AR.P2(2n+17n)), Nat.is_lt({N}, Arr.AR.P2(19n)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt({N}, Arr.AR.P2(x)), 2n+17n, 19n, {{==}}), E6.HX(k, n, hS)))")
-HYV = (f"{ku}, 19n, {N}, {perf}, {{==}}, {{==}}, Es.HE(slow), Dx.HE2(slow), Df4.HEK(slow), {{==}}, {{==}}, E6.HNB(k, n, hS), E6.HZ(k, n, hS), {heK}, Es.HKD(slow, {ku}, {heK}), hD, Es.HK0(slow, {ku}, {heK}), Df4.HKBS(slow, {ku}, {heK}), 13n, {{==}}, W1.HK4(slow, {ku}, {heK}), hQ, hdm30")
+HYV = (f"{ku}, 19n, {N}, {perf}, {{==}}, {{==}}, Es.HE(slow), Dx.HE2(slow), Df4.HEK(slow), {{==}}, {{==}}, E6.HNB(k, n, hS), E6.HZ(k, n, hS), {heK}, Es.HKD(slow, {ku}, {heK}), hD, Es.HK0(slow, {ku}, {heK}), Df4.HKBS(slow, {ku}, {heK}), 13n, {{==}}, W1.HK4(slow, {ku}, {heK}), hQ, hdm30, {hNd}, hdm7")
 STV = f"hz, hdn, hm, hL, {{==}}, {{==}}, Wr.INIT.wi(dm, hdm), hr"
 out = f"""# Chunk wiring, part 4: chunk k's bundle WKP (dfx.bend) from DFQI and DFPI
 # at its first state (enstart's BKS facts, entile6's chunk arithmetic), given
@@ -82,6 +84,7 @@ import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./divmod.bend as DM
 import ./dfi2.bend as I2
+import ./sharp0.bend as Sz
 import ./dfi3.bend as Qd
 import ./dfi4.bend as Df4
 import ./dfi6.bend as Q6
@@ -108,25 +111,25 @@ def HRX(+level: U32, +xs: List<&2, U32>, +dm: Nat) -> Data:
   HRP(U32.to_nat(D.pick(U32.is_eq(Lk.posn(xs, 0), 0), 1, ((Lk.posn(xs, 0) + 253951) / 253952 : U32))), (D.pick(U32.is_eq(Lk.posn(xs, 0), 0), 1, ((Lk.posn(xs, 0) + 253951) / 253952 : U32)) - 1 : U32), Lk.posn(xs, 0), D.pick(U32.is_eq(Lk.posn(xs, 0), 0), 1, ((Lk.posn(xs, 0) + 253951) / 253952 : U32)), Pk.packr(23n, Lk.rev_onto(xs, [])), Ed4.cfl(level), Ed4.cfn(level), Ed4.cfc(level), Ed4.cfs(level), dm)
 
 # Exported: chunk k's bundle from its room budget
-def WKD({P}, +Q: Nat, {HS}, {HH}, +hr: HRK({PA})) -> Dx.WKP({PA}, Q):
+def WKD({P}, +Q: Nat, {HS}, {HH7}, +hr: HRK({PA})) -> Dx.WKP({PA}, Q):
   +hz = {hz}
   +hdn = {hdn}
   +hm = {hm}
   +hL = {hL}
   Q6.DFPI({run('')}, {HYV}, {STV},
-    W3.DFQI({run('')}, {HYV}, {{==}}, {hNd}, {STV}, {{==}}))
+    W3.DFQI({run('')}, {HYV}, {{==}}, {STV}, {{==}}))
 
 # Exported: chunks k, k - 1, .., 0 (k = p) with their room budgets give their bundles
-def PCKQ(p: Nat, {P}, +Q: Nat, {HH}, +hk: {{U32.to_nat(k) == p : Nat}}, {HS}, hr: HRP(1n+p, {PA})) -> Dx.PCKP(1n+p, {PA}, Q):
+def PCKQ(p: Nat, {P}, +Q: Nat, {HH7}, +hk: {{U32.to_nat(k) == p : Nat}}, {HS}, hr: HRP(1n+p, {PA})) -> Dx.PCKP(1n+p, {PA}, Q):
   match p:
     case 0n:
       match hr:
         case (+r, +rr):
-          (WKD({PA}, Q, hS, {HHA}, r), {{==}})
+          (WKD({PA}, Q, hS, {HHA7}, r), {{==}})
     case 1n+(+q):
       match hr:
         case (+r, rr):
-          (WKD({PA}, Q, hS, {HHA}, r), PCKQ(q, (k - 1 : U32), n, count, S, lazy, nice, ch, slow, dm, Q, {HHA}, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS), rr))
+          (WKD({PA}, Q, hS, {HHA7}, r), PCKQ(q, (k - 1 : U32), n, count, S, lazy, nice, ch, slow, dm, Q, {HHA7}, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS), rr))
 
 def HTR(+m: Nat, +Pm: Nat, +e: {{m == 1n+Pm : Nat}}, {P}, hr: HRP(m, {PA})) -> HRP(1n+Pm, {PA}):
   %e : HRP(_, {PA})
@@ -140,7 +143,7 @@ cnt = "D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))"
 P2 = "+S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +dm: Nat, +Q: Nat"
 out += f"""
 # Exported: the bundles of a nonempty input's chunks (n <= 2^24) from their room budgets
-def PCKN.q(+n: U32, +hz: {{U32.is_eq(n, 0) == False{{}} : Bool}}, +hN: {{Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{{}} : Bool}}, {P2}, {HH},
+def PCKN.q(+n: U32, +hz: {{U32.is_eq(n, 0) == False{{}} : Bool}}, +hN: {{Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{{}} : Bool}}, {P2}, {HH7},
     hr: HRP(U32.to_nat({cnt}), ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm)) -> Dx.PCKP(U32.to_nat({cnt}), ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q):
   +Qn = U32.to_nat(((n + 253951) / 253952 : U32))
   +Pm = Nat.sub(Qn, 1n)
@@ -150,10 +153,10 @@ def PCKN.q(+n: U32, +hz: {{U32.is_eq(n, 0) == False{{}} : Bool}}, +hN: {{Nat.is_
   +K0 = U32.to_nat(({cnt} - 1 : U32))
   +hS = C2.mlt.rw(K0, Pm, U32.to_nat(253952), U32.to_nat(n), hk, C2.OKT.d(n, hN, Pm, sp, DM.div.ok((n + 253951 : U32), 253952, C.c.pos(), C.c.big())))
   PTR(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q,
-    PCKQ(Pm, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q, {HHA}, hk, hS, HTR(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, hr)))
+    PCKQ(Pm, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q, {HHA7}, hk, hS, HTR(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, hr)))
 
 # Exported: entile10's PCKX for a nonempty small input from its chunks' room budgets
-def PCKXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {{R.small(Con{{x0, xt}}) == True{{}} : Bool}}, +dm: Nat, +Q: Nat, {HH}, hr: HRX(level, Con{{x0, xt}}, dm)) -> E10.PCKX(level, Con{{x0, xt}}, dm, Q):
+def PCKXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {{R.small(Con{{x0, xt}}) == True{{}} : Bool}}, +dm: Nat, +Q: Nat, {HH7}, hr: HRX(level, Con{{x0, xt}}, dm)) -> E10.PCKX(level, Con{{x0, xt}}, dm, Q):
   +rs = Lk.rev_onto(Con{{x0, xt}}, [])
   +n = Lk.posn(Con{{x0, xt}}, 0)
   +hb = Lk.small.bd(Con{{x0, xt}}, ok)
@@ -162,6 +165,6 @@ def PCKXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {{R.small(Con{{x0, xt}
   +hM2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(24n)), Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(1n+23n)), True{{}}, Equal.cong(Nat, Bool, e => Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(e)), 24n, 1n+23n, {{==}}), hM)
   +hN = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)), Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(24n)), True{{}}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(24n)), U32.to_nat(n), Pk.lenn(rs), eN), hM2)
   Dx.PCKXB(level, Con{{x0, xt}}, dm, Q, {HHA},
-    PCKN.q(n, Ed4.nz(x0, xt, n, eN), hN, Pk.packr(23n, rs), Ed4.cfl(level), Ed4.cfn(level), Ed4.cfc(level), Ed4.cfs(level), dm, Q, {HHA}, hr))
+    PCKN.q(n, Ed4.nz(x0, xt, n, eN), hN, Pk.packr(23n, rs), Ed4.cfl(level), Ed4.cfn(level), Ed4.cfc(level), Ed4.cfs(level), dm, Q, {HHA7}, hr))
 """
 open(sys.argv[2], "w").write(out)

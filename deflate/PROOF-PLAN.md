@@ -2979,3 +2979,79 @@ proof/stored.bend:
   to a literal-headed `Nat.add(17n, ..)` chain failed with an empty error
   although each part checked: state the result as the model sum and let
   the caller compose with BL.dyn.
+- 2026-12-02: Room at 18 (branch proof/room18; proof/sharp0.bend, sharp1.bend
+  (`python3 proof/gen_sharp1.py proof/sharp1.bend`), sharp2.bend
+  (gen_sharp2.py), room18.bend, hbk.bend (gen_hbk.py), hb5.bend (gen_hb5.py),
+  hb6.bend (gen_hb6.py); dfi3/dfi5/dfi6 (gen_dfi3.py + split_dfi5.py),
+  dfw2/dfw3 (gen_dfw.py), dfw4 (gen_dfw4.py) regenerated; dfw1 gains hsx;
+  rtw.bend and PROOF.bend rewritten). Option (b) of Cost's finding, done
+  without a recursive budget: DFPI's room invariant is now the closed form
+    rc(fuel, Ex, N, B) = F20(fuel) + KR(Ex) + 2 (N - B),  F20 f = 20 f,
+    KR(Ex) = 4252 + 2^(3+Ex),   hr: I2.rm(Sz.rc(fuel, Ex, N, B), a, Bd(dm))
+  It holds because each emitted block of coverage C needs the crude room
+  P1 + P2 + R1 + T + 4 + SCf <= KR(Ex) + 2C + 64 (CRS: psl(hps) = 20,
+  psl(pk3) = 4 hc < 77, rsl = 8 lent(CTK) < 4089, tsl = 8 kn <= 2^(3+Ex)) and
+  grows the writer by at most G2(C) = 20 + 2C bytes (the sharp size): in bits
+  d8 hn(a2) <= d8 hn(a) + GB(C), GB(C) = 160 + 9C (SHK): a stored block by
+  dfsd/OUTG's 16 + hn(aso) <= 36 + C + 20 (C / 65535) + hn(a) (dfw1's hsx,
+  now QB's 7th part instead of hsg), a dynamic one by COST (sharp1's SHD:
+  df_dyn's bits are COST's sum, which stc == False bounds by the stored cost
+  8C + 40 (C / 65535 + 1) + 8, evaluated by SCV; e3 by E3L, hU from the
+  writer's view at depth dm with 7 + dm < 32 (SBU), the lists sent by
+  encb.g, nt = lent ts by HNT). The block bound of task 1 is SHD's
+  hypothesis-free form at the block level: blen(encb(BD)) <= 8C + 40(q+1) + 8
+  when stc picks it. HRK (each chunk's budget at its start) then needs
+  20 F0 + KR(kE) + 2 L + 16 < Bd(dm) with F0 = L / 256 + 4, L <= 253952
+  (room18's HRKG: 80 + L + 4252 + 2^18 + 2 L + 16 <= 1028348 < 2^20 = Bd(18);
+  the closed check cR18 takes 7 s).
+  Output bound: hb needs a sharp per-chunk bound, which BR (enloop) does not
+  carry, so hbk's BKY re-runs bk_loop's rounds on DFQ (as BKL does on DFH,
+  with DFB.eq for each emitted block) keeping the written-bits budget
+    hy: d8 hn(a) + W(fuel, N - B) <= Y,  W(f, s) = 160 f + 9 s
+  (HYN / HYC), so the final writer has d8 hn(af) <= W(F0, L) <= 640 + 10 L
+  <= d8(317520) (hb5); hb2's LKA with hn(af) <= Hc gives each chunk's Sink
+  < Hc + 11 bytes (LKAY, LKKY from the chunk's HRK alone), and hb6 sums
+  them as hb3/hb4 did: 67 (317520 + 11) + 16 < Bd(23) (HB.gt0Y from HRX at
+  dm = 18, no PCKX needed).
+  Exported (exact heads; the long chunk terms are dfx's WKP arguments):
+    def rc(+fuel: Nat, +Ex: Nat, +N: Nat, +B: Nat) -> Nat              (sharp0; F20 fuel + (KR Ex + double (N - B)))
+    def W(+f: Nat, +s: Nat) -> Nat                                      (sharp0; F160 f + (d8 s + s))
+    def RCN / RCC / CRN / HYN / HYC / SHY / SST / DFIN / SBU / CBD / CLE (sharp0: the budget's steps, Nat only)
+    def SHD(DYNV.s's parameters, e, he, Tt, hp, hb, hm, nt, hnt, cov, Uq, eU, hBU: SB(Bd dm) < Uq, hCB: C <= Bd dm, cc, ec: {E3.STC(Tt, nt, FL, FD, cov) == cc}, hcc: {cc == False}, ady, o, ws: wi(d0, ady, dm), ev: view(ady) == view(a) ++ encb(final, o, BD sent)) -> {d8 hn(ady) < 1 + (d8 hn(a) + GB(C))}   (sharp1)
+    def CRS(+p, +Ex, +ks, +final, +N, +B, +Hh, +Bv, +Q, +hQ, +hk, +hC: C <= N - B, +hr: rc(1+p, Ex, N, B) + Hh < Bv) -> {DF1's hs at j1 = SCf + 0, i.e. hsum(.., Nat.add(SCf ks, 0n), Hh) < Bv}   (sharp2)
+    def SHK(DFB's TOK parameters, +aso, +hsx, +Uq, +eU, +hBU, +hCB, +ady, +o, +ws, +ev, r: Bool, c: Bool, +ec: {E3.STC(..ks..) == c}) -> {d8 hn(adf(r, c, aso, ady)) < 1 + (d8 hn(a) + GB(C))}   (sharp2)
+    DFPI / DFQI: hr: {I2.rm(Sz.rc(fuel, Ex, N, B), a, Lk.Bd(dm)) == True{} : Bool}; HY gains +hNd: {Nat.is_lt(N, Lk.Bd(d)) == True{} : Bool}, +hdm7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}; DFQI's WX is h31 only; QB's 7th part is hsx
+    def HRK(+k, +n, +count, +S, +lazy, +nice, +ch, +slow, +dm) -> Data: {I2.rm(Sz.rc(F0, Es.kE(slow), N0, B0), Wr.AW{[], 65536, 0, 0, 0}, Lk.Bd(dm)) == True{} : Bool}   (dfw4; WKD / PCKQ / PCKN.q / PCKXQ take +hdm7)
+    def HRKG(chunk k, +hS, +dm: Nat, +hB: {closed bound < Bd(dm)}) -> W4.HRK(k, n, count, S, lazy, nice, ch, slow, dm)   (room18)
+    def HRXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}) -> W4.HRX(level, Con{x0, xt}, 18n)   (room18)
+    def BRY(+fuel, +fin, +slow, +lf: U32, +d, +Ex, +t, +n, +lazy, +nice, +ch, +good, +last, +d0, +dm, +z, +a, +Y) -> Data   (hbk: Sigma af, bk_bw(bk_loop(fuel, Bk{lzr(t, 1+Ex, n, z), real(d0, a), fin}, Cf, last, lf)) == real(d0, af), wi(d0, af, dm), d8 hn(af) < 1 + Y)
+    def BKY(fuel, fin, e, DFPI's parameters with lf: U32 for L, its invariants, +good, +eDk, +hend, +Y, +hy: {d8 hn(a) + W(fuel, N - B) < 1 + Y}, w: Qd.DFQ(..)) -> BRY(..)   (hbk)
+    def LKKG(chunk k, +Q, +good, +hS, +hdm, +hdm30, +hD, +hQ, +hdm7, +hdm4, +h36, +Hcv: Nat, +eH: {U32.to_nat(317520) == Hcv : Nat}, +hr: W4.HRK(..)) -> {lenn(sink_onto(ck_run(rk(chunk k), Cf), [])) < Hcv + 11}   (hb5)
+    def HB.gt0Y(+level, +hl, xs, +ok, +Q, +hQ, +hD, pc: HRZ(level, xs)) -> {lenn(rev_onto(deflate_bytes(level, xs), [])) + 16 < Bd(23)}   (hb6; HRZ: Nil -> {0n == 0n}, Con -> W4.HRX(level, xs, 18n))
+    def RT.gt0(+level, +hl, xs, +ok, +hr: H6.HRZ(level, xs)) -> the law;  def RT.lv(+level, c, +ec, xs, +ok, hr: HRL(level, c, xs)) -> the law;
+    def HR(+level, c: Bool, xs, +ok) -> HRL(level, c, xs);  def RTP(+level: U32, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> the law   (rtw)
+    PROOF.bend: def Laws.roundtrip(level, xs, ok): Rw.RTP(level, xs, ok)
+  (the law's proof def must be named by the LAWS import alias, Laws.roundtrip, and untyped)
+  Status (TRUST=1, each "OK modulo unused foreign effects" unless noted):
+  sharp0 3 s, sharp1 90 s, sharp2 167 s, dfi3 3 s, dfi6 3 s, dfw1 3 s, dfw2
+  189 s, dfw3 3 s, dfw4 6 s, room18 5 s, hb5 19 s, hb6 263 s, rtw 3 s,
+  PROOF.bend 3 s. dfi5r (NR alone) 1455 s. NOT YET: dfi5.bend as a whole
+  overflows the checker's machine stack although every one of its defs
+  passes alone (CZ..NL, HV1, HK1, HKK1 3-4 s, HS1 / HC1 87 s, NW 215 s,
+  PBM+PBQ 202 s): split it further (one heavy def per file, as dfi5r).
+  hbk.bend: BRY/BKJ/HYE/SC 3 s, SE 137 s, HN 411 s alone; BKY (the
+  recursion) overflows the JS stack: still to fix (likely term size: move
+  the remit/rcont arguments into helpers as DFPI does with dfi5's lemmas, or
+  pass the Qd.QB projections through one helper). The final gate (PROOF.bend
+  without TRUST) has not been run.
+  Hazards (new): any conversion that is not syntactic between types holding
+  a closed big Nat (Bd(18n), U32.to_nat(317520) + 11, up(32n, 1n)) or a
+  reducible run term (F20(to_nat(U32 ..)), hn(h(adyn ..)), adf(RAW ..) with
+  RAW unfolding the U32 multiply) overflows; state such facts through a
+  generic lemma whose statement is the target form (RCF, KRF, RMI, WF, HY0,
+  CKR, LKKG with the bound as a variable Hcv) and instantiate only. A param
+  {E3.STC(..) == False{}} fails while {.. == cc} with cc a variable checks.
+  A def that uses a non-Data-irrelevant param twice needs it +; Bw params
+  can't be + (use -). Matches before lets (LKM). The law's proof def is
+  untyped and named by the LAWS alias: def Laws.roundtrip(level, xs, ok).
+  A whole file can overflow the machine stack while each def passes alone.
