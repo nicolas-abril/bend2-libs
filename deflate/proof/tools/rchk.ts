@@ -52,7 +52,7 @@ const results: Record<string, string> = {};
 const jobs: lib.Job[] = files.map((f) => async (node: number) => {
   const tag = f.replace(/[^A-Za-z0-9]/g, "_");
   const script = `d=$HOME/bend-proof/${tag}-$$; rm -rf $d; mkdir -p $d; cd $d; tar -xzf -;`
-    + ` echo "${MARK} up"; HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
+    + ` echo "${MARK} up"; BEND_TRUST_IMPORTS=${process.env.TRUST === "1" ? "1" : "0"} HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
     + ` ${lib.BUN} bend2/main.ts deflate/${f} ${extra} > out.txt 2>&1; echo "${MARK} exit $?";`
     + ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`;
   const t0 = Date.now();
