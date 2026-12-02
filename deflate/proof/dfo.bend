@@ -14,6 +14,13 @@ import ./encblock.bend as E
 import ./encdisp.bend as ED
 import ./encdisp2.bend as E2
 import ./dfr.bend as R
+import ./hcnt.bend as K
+import ./henc.bend as HE
+import ./hclen.bend as HC
+import ./writer.bend as Wr
+import ./lz77.bend as L
+import ./lzc.bend as C
+import ./sink.bend as Sk
 import ../deflate.bend as D
 
 def ultn(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
@@ -63,3 +70,55 @@ def RWL(+cl: List<&2, Nat>, T: List<&2, D.Tok>, +hr: {E.rtoks(cl, T) == True{} :
 # Exported: OKD's hrw
 def HRW(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {Hy.rwL(HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), Hy.ann(E.rts(D.trev(E2.CTK(FL, FD), [])))) == True{} : Bool}:
   RWL(HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), D.trev(E2.CTK(FL, FD), []), E2.a.hr(FL, FD, P, hP, R.HNT9(FL, FD, P, hP)), E2.CTK.wf(FL, FD, P, hP))
+
+# The code lengths past HCLEN
+# ---------------------------
+
+# the sent order's entries of zero tree entries are zero in the list
+def CLZG(n: Nat, +k: U32, +i: Nat, +eK: {U32.to_nat(k) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, n), 20n) == True{} : Bool}, +hc: {HC.cob(n, k) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +hm: {K.mirr(9n, Lc, cl, 0n) == True{} : Bool}, +hl19: {S.lenl(cl) == 19n : Nat},
+    +hz: {H.allz(HC.pseg(n, 9n, Lc, k)) == True{} : Bool}) -> {Hy.clz(n, i, cl) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h0 = Arr.BP.and.l(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hr = Arr.BP.and.r(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hi19 = Arr.V.Lt.mono(i, p, 19n, K.lt.of.add(i, p, 19n, hb))
+      +hi32 = Arr.BP.lt.trans(i, 19n, 32n, hi19, {==})
+      +X = U32.to_nat(D.cl_order(k))
+      +v = Arr.AR.A.at(9n, Lc, X)
+      +z0 = Arr.BP.and.l(U32.is_eq(v, 0), H.allz(HC.pseg(p, 9n, Lc, (k + 1 : U32))), hz)
+      +zr = Arr.BP.and.r(U32.is_eq(v, 0), H.allz(HC.pseg(p, 9n, Lc, (k + 1 : U32))), hz)
+      +eN = Equal.trans(Nat, S.nth(cl, X), U32.to_nat(v), 0n, Equal.sym(Nat, U32.to_nat(v), S.nth(cl, X), E.clx(k, h0, Lc, cl, hm, hl19)), Equal.cong(U32, Nat, z => U32.to_nat(z), v, 0, L.ueq0(v, z0)))
+      +ek = Wr.uinj(k, U32.from_nat(i), Equal.trans(Nat, U32.to_nat(k), i, U32.to_nat(U32.from_nat(i)), eK, Equal.sym(Nat, U32.to_nat(U32.from_nat(i)), i, E.fn32(i, hi32))))
+      +c0 = Equal.trans(Bool, Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), Nat.is_eq(S.nth(cl, X), 0n), True{},
+        Equal.cong(U32, Bool, z => Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(z))), 0n), U32.from_nat(i), k, Equal.sym(U32, k, U32.from_nat(i), ek)),
+        Equal.trans(Bool, Nat.is_eq(S.nth(cl, X), 0n), Nat.is_eq(0n, 0n), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), S.nth(cl, X), 0n, eN), {==}))
+      +ih = CLZG(p, (k + 1 : U32), 1n+i, E.k.succ(k, i, eK, Arr.BP.lt.trans(i, 19n, 31n, hi19, {==})), HE.add.s(i, p, 20n, hb), hr, Lc, cl, hm, hl19, zr)
+      Arr.BP.and.mk(Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), Hy.clz(p, 1n+i, cl), c0, ih)
+
+# the same after dropping the first L
+def CLZD(+Lq: Nat, +n: Nat, +k: U32, +i: Nat, +eK: {U32.to_nat(k) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, n), 20n) == True{} : Bool}, +hc: {HC.cob(n, k) == True{} : Bool}, +Lc: Arr.D.BT, +cl: List<&2, Nat>, +hm: {K.mirr(9n, Lc, cl, 0n) == True{} : Bool}, +hl19: {S.lenl(cl) == 19n : Nat},
+    +hz: {H.allz(HC.dropn(Lq, HC.pseg(n, 9n, Lc, k))) == True{} : Bool}) -> {Hy.clz(Nat.sub(n, Lq), Nat.add(Lq, i), cl) == True{} : Bool}:
+  match Lq n:
+    case 0n n:
+      Equal.trans(Bool, Hy.clz(Nat.sub(n, 0n), i, cl), Hy.clz(n, i, cl), True{}, Equal.cong(Nat, Bool, z => Hy.clz(z, i, cl), Nat.sub(n, 0n), n, C.sub0(n)), CLZG(n, k, i, eK, hb, hc, Lc, cl, hm, hl19, hz))
+    case 1n+(+q) 0n:
+      {==}
+    case 1n+(+q) 1n+(+p):
+      +hr = Arr.BP.and.r(U32.is_lt(D.cl_order(k), 19), HC.cob(p, (k + 1 : U32)), hc)
+      +hi19 = Arr.V.Lt.mono(i, p, 19n, K.lt.of.add(i, p, 19n, hb))
+      +ih = CLZD(q, p, (k + 1 : U32), 1n+i, E.k.succ(k, i, eK, Arr.BP.lt.trans(i, 19n, 31n, hi19, {==})), HE.add.s(i, p, 20n, hb), hr, Lc, cl, hm, hl19, hz)
+      Equal.trans(Bool, Hy.clz(Nat.sub(p, q), 1n+Nat.add(q, i), cl), Hy.clz(Nat.sub(p, q), Nat.add(q, 1n+i), cl), True{},
+        Equal.cong(Nat, Bool, z => Hy.clz(Nat.sub(p, q), z, cl), 1n+Nat.add(q, i), Nat.add(q, 1n+i), Equal.sym(Nat, Nat.add(q, 1n+i), 1n+Nat.add(q, i), Arr.C4.Nat.add_succ(q, i))), ih)
+
+# Exported: OKD's hclz
+def HCLZ(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))) == True{} : Bool}:
+  +HCn = U32.to_nat(E2.HCF(FL, FD))
+  +CL = HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))
+  +PS = HC.pseg(19n, 9n, E2.LCF(FL, FD), 0)
+  +hz = Arr.BP.and.r(Nat.is_lt(HCn, 1n+19n), H.allz(HC.dropn(HCn, PS)), HC.HCLZ(9n, E2.LCF(FL, FD), Arr.AR.P2(9n), Sk.p2.up(9n, 32n, {==}), {==}))
+  +hm = ED.HL.mirr(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7, {==})
+  +r = CLZD(HCn, 19n, 0, 0n, {==}, {==}, HC.cob19(), E2.LCF(FL, FD), CL, hm, E2.a.hl19(FL, FD), hz)
+  Equal.trans(Bool, Hy.clz(Nat.sub(19n, HCn), HCn, CL), Hy.clz(Nat.sub(19n, HCn), Nat.add(HCn, 0n), CL), True{},
+    Equal.cong(Nat, Bool, z => Hy.clz(Nat.sub(19n, HCn), z, CL), HCn, Nat.add(HCn, 0n), Equal.sym(Nat, Nat.add(HCn, 0n), HCn, Arr.C4.Nat.add_zero(HCn))), r)
