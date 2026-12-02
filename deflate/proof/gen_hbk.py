@@ -4,6 +4,8 @@
 # bk_bw(bk_loop ..) == real(af), wi(af) and d8 hn(af) <= Y. Reuses
 # gen_dfi3.py's terms. `python3 proof/gen_hbk.py proof/hbk.bend`
 import sys, re, os, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from q5split import requal
 here = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 tmp = tempfile.mkdtemp()
@@ -29,6 +31,7 @@ def BK(fuel, z_, a_, fin): return f"D.bk_bw(D.bk_loop({fuel}, D.Bk{{Zl.lzr(t, 1n
 STE = LF(qual(ST('1n+p', 'False{}', 'True{}', 'z', 'a')))
 STC = LF(qual(ST('1n+p', 'False{}', 'False{}', 'z', 'a')))
 qa = f"p, {PAb}, {HYA}, hz, hdn, hm, hL, he, hu, hw, hr"
+qaR = qa.replace("slow, U32.to_nat(lf), ", "slow, lf, ", 1) + f", good, eDk, Y"  # local helpers take lf: U32 (PSb)
 z1b = LF(z1); A2 = LF(T['A2']); ksb = LF(ks); Fb = LF(F)
 pre2 = LF(pre).replace("      +", "  +")
 out = []
@@ -81,16 +84,21 @@ SHK8 = LF(qual(SHKc)).replace(LF(qual(hs0)), f"Q5.HS1({qa})").replace(LF(qual(hv
 X2 = f"Sk.hn(Wr.aw.h({A2}))"
 tyHN = HYP('p', A2, LF(Bn))
 helper("HN", f"{STE}, {BX}, +aso: Wr.AW, +hsx: {hsxT}, +hy: {HYP('1n+p', 'a', 'B')}", tyHN, f"Sz.HYN(p, N, B, {LF(Cn)}, {LF(Bn)}, {LF(qual(eB))}, {LF(qual(hBN))}, {H}, {X2}, {SHK8}, Y, hy)")
+# one round of BKY in front of the next round's result (keeps the bk_loop terms out of BKY)
+def BRYn(fuel, fin, z_, a_): return f"BRY({fuel}, {fin}, slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, d0, dm, {z_}, {a_}, Y)"
+helper("BKC", f"{STC}, {BX}, r: {BRYn('p', 'False{}', LF(zc), 'a')}", BRYn('1n+p', 'False{}', 'z', 'a'),
+       f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zc), 'a', 'False{}')}, SC({qaR}), d0, dm, Y, r)", usepre=False)
+helper("BKE", f"{STE}, {BX}, +aso: Wr.AW, +hso: {hsoT}, r: {BRYn('p', f'Eb.zdone({z1b})', LF(zn), A2)}", BRYn('1n+p', 'False{}', 'z', 'a'),
+       f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')}, SE({qaR}, aso, hso), d0, dm, Y, r)", usepre=False)
 # BKY
 STfull = LF(qual(ST('fuel', 'fin', 'e', 'z', 'a')))
 HEND = f"+hend: {{El.mend(fuel, fin, e, slow, {LT}, d, t, n, lazy, nice, ch, z) == True{{}} : Bool}}"
-qaR = qa + f", good, eDk, Y"
 LZD = f"El.LZD(z, t, 1n+Ex, n, Wr.real(d0, a, False{{}}), True{{}})"
 stop = f"(a, ({LZD}, (hw, HYE({H}, {Wq('FU', 'B')}, Y, hy))))"
-rcont = (f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zc), 'a', 'False{}')}, SC({qaR}), d0, dm, Y, "
+rcont = (f"BKC({qaR}, "
          f"BKY({LF(pa('p', 'False{}', ec, 'B', zc, 'a', 'o')).replace(', slow, '+LT+', ', ', slow, lf, ')}, {HYA}, Q5.CZ({qa}), Q5.CDN({qa}), Q5.CMK({qa}), hL, {{==}}, Q5.CU({qa}), hw, Sz.RCC(p, Ex, N, B, {Hh}, Lk.Bd(dm), hr), good, eDk, hend, Y, Sz.HYC(p, Nat.sub(N, B), {H}, Y, hy), w))")
 QA = LF(f"{PA}, dB, aso, fso")
-remit = (f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')}, SE({qaR}, aso, Qd.QB.hso({QA}, qb)), d0, dm, Y, "
+remit = (f"BKE({qaR}, aso, Qd.QB.hso({QA}, qb), "
          f"BKY({LF(pa('p', f'Eb.zdone({z1})', en, Bn, zn, T['A2'], on)).replace(', slow, '+LT+', ', ', slow, lf, ')}, {HYA}, Q5.NZ({qa}), Q5.NDN({qa}), El.MKN(slow, {z1b}), Q5.NL({qa}), {{==}}, Qd.ZUN({z1b}, D.ts_mk(slow), 1n+U32.to_nat(ku)), "
          f"Q5.NW({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), Q5r.NR({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), good, eDk, hend, Y, HN({qaR}, aso, Qd.QB.hsx({QA}, qb), hy), wr))")
 dfqb = LF(f"Qd.DFQ({pa('fuel', 'fin', 'e', 'B', 'z', 'a', 'o')}, dB)")
@@ -115,4 +123,4 @@ def BKY(fuel: Nat, fin: Bool, e: Bool, {PSb}, {HY}, {STfull}, +good: U32, {EDK},
                 case (+qb, wr):
                   {remit}
 """)
-open(sys.argv[1], "w").write("\n".join(out))
+open(sys.argv[1], "w").write(requal("\n".join(out)))
