@@ -237,3 +237,185 @@ def FDC(ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(5n)) == True{
       +ih = FDC(r, X, hX, d, t, B, hD, hr, dB, h2, hKr)
       +hb = C2.lelt(1n+cntd(r, X), 1n+kn(r), Lk.Bd(dB), CLD(r, X), hK)
       FDS(k, S.fdt(r), S.FDP(r), X, hX, d, t, I, hD, hk, cntd(r, X), ih, dB, h2, hb)
+
+# Through two_live and the end-of-block bump
+# -----------------------------------------
+
+# two_live's bumps keep a positive entry positive
+def TLP(few: Bool, +d: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(d, F) == True{} : Bool}, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(d)) == True{} : Bool}, +h0: {Nat.is_lt(U32.to_nat(0), Arr.AR.P2(d)) == True{} : Bool}, +h1: {Nat.is_lt(U32.to_nat(1), Arr.AR.P2(d)) == True{} : Bool},
+    +W: Nat, +eW: {U32.to_nat(Arr.AR.A.at(d, F, X)) == W : Nat}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hb: {Nat.is_lt(2n+W, Lk.Bd(dB)) == True{} : Bool}, +hp: {Nat.is_lt(0n, W) == True{} : Bool})
+    -> {Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, ED.TLd(d, F, few), X))) == True{} : Bool}:
+  match few:
+    case False{}:
+      Equal.trans(Bool, Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, F, X))), Nat.is_lt(0n, W), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(Arr.AR.A.at(d, F, X)), W, eW), hp)
+    case True{}:
+      +Y0 = U32.to_nat(0)
+      +Y1 = U32.to_nat(1)
+      +F0 = Arr.AR.A.put(d, F, Y0, (Arr.AR.A.at(d, F, Y0) + 1 : U32))
+      +hF0 = Arr.AR.perf.put(d, F, Y0, (Arr.AR.A.at(d, F, Y0) + 1 : U32), hF)
+      +c0 = Nat.is_eq(X, Y0)
+      +c1 = Nat.is_eq(X, Y1)
+      +W1 = Nat.add(b2n(c0), W)
+      +e0 = FLS(c0, d, F, hF, X, Y0, hX, h0, {==}, W, eW, dB, h2, Tb.lt.pred(1n+W, Lk.Bd(dB), hb))
+      +hb1 = C2.lelt(1n+W1, 2n+W, Lk.Bd(dB), addb(c0, W, W, C2.le.refl(W)), hb)
+      +e1 = FLS(c1, d, F0, hF0, X, Y1, hX, h1, {==}, W1, e0, dB, h2, hb1)
+      Equal.trans(Bool, Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X))), Nat.is_lt(0n, Nat.add(b2n(c1), W1)), True{},
+        Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X)), Nat.add(b2n(c1), W1), e1),
+        POS(b2n(c1), W1, POS(b2n(c0), W, hp)))
+
+def GL.perf(+ks: List<&2, P.TkM>) -> {Arr.AR.perf(9n, ED.GL(S.flt(ks))) == True{} : Bool}:
+  +F = S.flt(ks)
+  +F1 = ED.bmpd(9n, F, 256)
+  ED.tld.perf(9n, F1, Arr.AR.perf.put(9n, F, U32.to_nat(256), (Arr.AR.A.at(9n, F, U32.to_nat(256)) + 1 : U32), S.FLP(ks)), U32.is_lt(ED.nzg(U32.to_nat(286), F1, 0, 0), 2))
+
+def GD.perf(+ks: List<&2, P.TkM>) -> {Arr.AR.perf(5n, ED.GD(S.fdt(ks))) == True{} : Bool}:
+  ED.tld.perf(5n, S.fdt(ks), S.FDP(ks), U32.is_lt(ED.nzg(U32.to_nat(30), S.fdt(ks), 0, 0), 2))
+
+# entry X of GL is positive when the bumped counts are
+def GLP(+ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(9n)) == True{} : Bool}, +d: Nat, +t: Arr.D.BT, +B: Nat, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks), Lk.Bd(dB)) == True{} : Bool},
+    +hp: {Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(X, U32.to_nat(256))), cnt(ks, X))) == True{} : Bool})
+    -> {Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(9n, ED.GL(S.flt(ks)), X))) == True{} : Bool}:
+  +F = S.flt(ks)
+  +Y = U32.to_nat(256)
+  +F1 = ED.bmpd(9n, F, 256)
+  +c = Nat.is_eq(X, Y)
+  +V = cnt(ks, X)
+  +W = Nat.add(b2n(c), V)
+  +hK2 = Tb.lt.pred(2n+kn(ks), Lk.Bd(dB), hK)
+  +hK1 = Tb.lt.pred(1n+kn(ks), Lk.Bd(dB), hK2)
+  +hK0 = Tb.lt.pred(kn(ks), Lk.Bd(dB), hK1)
+  +e1 = FLS(c, 9n, F, S.FLP(ks), X, Y, hX, {==}, {==}, V, FLC(ks, X, hX, d, t, B, hv, dB, h2, hK0), dB, h2, C2.lelt(1n+V, 1n+kn(ks), Lk.Bd(dB), CLE(ks, X), hK1))
+  +hb = C2.lelt(2n+W, 3n+kn(ks), Lk.Bd(dB), addb(c, V, kn(ks), CLE(ks, X)), hK)
+  TLP(U32.is_lt(ED.nzg(U32.to_nat(286), F1, 0, 0), 2), 9n, F1, Arr.AR.perf.put(9n, F, Y, (Arr.AR.A.at(9n, F, Y) + 1 : U32), S.FLP(ks)), X, hX, {==}, {==}, W, e1, dB, h2, hb, hp)
+
+# entry X of GD is positive when the count is
+def GDP(+ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(5n)) == True{} : Bool}, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks), Lk.Bd(dB)) == True{} : Bool},
+    +hp: {Nat.is_lt(0n, cntd(ks, X)) == True{} : Bool})
+    -> {Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(5n, ED.GD(S.fdt(ks)), X))) == True{} : Bool}:
+  +hK2 = Tb.lt.pred(2n+kn(ks), Lk.Bd(dB), hK)
+  +hK1 = Tb.lt.pred(1n+kn(ks), Lk.Bd(dB), hK2)
+  +hK0 = Tb.lt.pred(kn(ks), Lk.Bd(dB), hK1)
+  +hb = C2.lelt(2n+cntd(ks, X), 2n+kn(ks), Lk.Bd(dB), CLD(ks, X), hK2)
+  TLP(U32.is_lt(ED.nzg(U32.to_nat(30), S.fdt(ks), 0, 0), 2), 5n, S.fdt(ks), S.FDP(ks), X, hX, {==}, {==}, cntd(ks, X), FDC(ks, X, hX, d, t, B, hD, hv, dB, h2, hK0), dB, h2, hb, hp)
+
+# a positive U32 is not 0
+def NE(+x: U32, V: Nat, +eV: {U32.to_nat(x) == V : Nat}, +hp: {Nat.is_lt(0n, V) == True{} : Bool}) -> {U32.is_ne(x, 0) == True{} : Bool}:
+  match V:
+    case 0n:
+      Arr.C1.Bool.clash.ft({U32.is_ne(x, 0) == True{} : Bool}, hp)
+    case 1n+(+m):
+      Equal.trans(Bool, U32.is_ne(x, 0), Bool.not(Cmp.is_eq(Nat.cmp(1n+m, 0n))), True{}, HE.une(x, 1n+m, eV), {==})
+
+# gT reads a positive entry
+def GTP(+d: Nat, +G: Arr.D.BT, +hG: {Arr.AR.perf(d, G) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +s: U32, +hs: {Nat.is_lt(U32.to_nat(s), Arr.AR.P2(d)) == True{} : Bool}, +hp: {Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, G, U32.to_nat(s)))) == True{} : Bool})
+    -> {U32.is_ne(HF.gT(G, s), 0) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_ne(HF.gT(G, s), 0), U32.is_ne(Arr.AR.A.at(d, G, U32.to_nat(s)), 0), True{},
+    Equal.cong(U32, Bool, z => U32.is_ne(z, 0), HF.gT(G, s), Arr.AR.A.at(d, G, U32.to_nat(s)), HF.gT.perf(d, G, hG, hd, s, hs)),
+    NE(Arr.AR.A.at(d, G, U32.to_nat(s)), U32.to_nat(Arr.AR.A.at(d, G, U32.to_nat(s))), {==}, hp))
+
+# Exported: the end-of-block symbol is counted
+def H256(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks), Lk.Bd(dB)) == True{} : Bool})
+    -> {U32.is_ne(HF.gT(ED.GL(S.flt(ks)), 256), 0) == True{} : Bool}:
+  GTP(9n, ED.GL(S.flt(ks)), GL.perf(ks), {==}, 256, {==}, GLP(ks, U32.to_nat(256), {==}, d, t, B, hv, dB, h2, hK, {==}))
+
+# The symbols of every token are counted
+# -------------------------------------
+
+# k's symbols have positive counts in ks0
+def kpos(+ks0: List<&2, P.TkM>, k: P.TkM) -> Bool:
+  match k:
+    case P.TML{+b}:
+      Nat.is_lt(0n, cnt(ks0, U32.to_nat(b)))
+    case P.TMC{+l, +dd}:
+      Bool.and(Nat.is_lt(0n, cnt(ks0, U32.to_nat((257 + Tb.lc(l) : U32)))), Nat.is_lt(0n, cntd(ks0, U32.to_nat(Tb.dc(dd)))))
+
+def cpo(+ks0: List<&2, P.TkM>, ks: List<&2, P.TkM>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+k, +r}:
+      Bool.and(kpos(ks0, k), cpo(ks0, r))
+
+def KPU(+k0: P.TkM, +ks0: List<&2, P.TkM>, k: P.TkM, +h: {kpos(ks0, k) == True{} : Bool}) -> {kpos(Con{k0, ks0}, k) == True{} : Bool}:
+  match k:
+    case P.TML{+b}:
+      POS(b2n(Nat.is_eq(U32.to_nat(b), U32.to_nat(S.ksym(k0)))), cnt(ks0, U32.to_nat(b)), h)
+    case P.TMC{+l, +dd}:
+      +X = U32.to_nat((257 + Tb.lc(l) : U32))
+      +Z = U32.to_nat(Tb.dc(dd))
+      +ha = Arr.BP.and.l(Nat.is_lt(0n, cnt(ks0, X)), Nat.is_lt(0n, cntd(ks0, Z)), h)
+      +hb = Arr.BP.and.r(Nat.is_lt(0n, cnt(ks0, X)), Nat.is_lt(0n, cntd(ks0, Z)), h)
+      Arr.BP.and.mk(Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(X, U32.to_nat(S.ksym(k0)))), cnt(ks0, X))), Nat.is_lt(0n, Nat.add(dcn(k0, Z), cntd(ks0, Z))),
+        POS(b2n(Nat.is_eq(X, U32.to_nat(S.ksym(k0)))), cnt(ks0, X), ha), POS(dcn(k0, Z), cntd(ks0, Z), hb))
+
+def CPU(+k0: P.TkM, +ks0: List<&2, P.TkM>, ks: List<&2, P.TkM>, +h: {cpo(ks0, ks) == True{} : Bool}) -> {cpo(Con{k0, ks0}, ks) == True{} : Bool}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +h1 = Arr.BP.and.l(kpos(ks0, k), cpo(ks0, r), h)
+      +h2 = Arr.BP.and.r(kpos(ks0, k), cpo(ks0, r), h)
+      Arr.BP.and.mk(kpos(Con{k0, ks0}, k), cpo(Con{k0, ks0}, r), KPU(k0, ks0, k, h1), CPU(k0, ks0, r, h2))
+
+def b1(+x: Nat, +V: Nat, +e: {Nat.is_eq(x, x) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(x, x)), V)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(x, x)), V)), Nat.is_lt(0n, Nat.add(b2n(True{}), V)), True{},
+    Equal.cong(Bool, Bool, c => Nat.is_lt(0n, Nat.add(b2n(c), V)), Nat.is_eq(x, x), True{}, e), {==})
+
+def KPS(k: P.TkM, +r: List<&2, P.TkM>) -> {kpos(Con{k, r}, k) == True{} : Bool}:
+  match k:
+    case P.TML{+b}:
+      b1(U32.to_nat(b), cnt(r, U32.to_nat(b)), eq.refl(U32.to_nat(b)))
+    case P.TMC{+l, +dd}:
+      +X = U32.to_nat((257 + Tb.lc(l) : U32))
+      +Z = U32.to_nat(Tb.dc(dd))
+      Arr.BP.and.mk(Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(X, X)), cnt(r, X))), Nat.is_lt(0n, Nat.add(b2n(Nat.is_eq(Z, Z)), cntd(r, Z))),
+        b1(X, cnt(r, X), eq.refl(X)), b1(Z, cntd(r, Z), eq.refl(Z)))
+
+def CPS(ks: List<&2, P.TkM>) -> {cpo(ks, ks) == True{} : Bool}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      Arr.BP.and.mk(kpos(Con{k, r}, k), cpo(Con{k, r}, r), KPS(k, r), CPU(k, r, r, CPS(r)))
+
+# one token's symbols are counted in GL / GD of ks0
+def TKC(k: P.TkM, +ks0: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +I: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks0) == True{} : Bool}, +hk: {S.kt(d, t, I, k) == True{} : Bool}, +hc: {kpos(ks0, k) == True{} : Bool},
+    +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks0), Lk.Bd(dB)) == True{} : Bool})
+    -> {E2.tkc(ED.GL(S.flt(ks0)), ED.GD(S.fdt(ks0)), S.tok(k)) == True{} : Bool}:
+  match k:
+    case P.TML{+b}:
+      +X = U32.to_nat(b)
+      +hX = KSY(P.TML{b}, d, t, I, hk)
+      GTP(9n, ED.GL(S.flt(ks0)), GL.perf(ks0), {==}, b, hX, GLP(ks0, X, hX, d, t, B, hv, dB, h2, hK, POS(b2n(Nat.is_eq(X, U32.to_nat(256))), cnt(ks0, X), hc)))
+    case P.TMC{+l, +dd}:
+      +s = (257 + Tb.lc(l) : U32)
+      +X = U32.to_nat(s)
+      +Z = U32.to_nat(Tb.dc(dd))
+      +hX = KSY(P.TMC{l, dd}, d, t, I, hk)
+      +hZ = KDC(l, dd, d, t, I, hD, hk)
+      +ha = Arr.BP.and.l(Nat.is_lt(0n, cnt(ks0, X)), Nat.is_lt(0n, cntd(ks0, Z)), hc)
+      +hb = Arr.BP.and.r(Nat.is_lt(0n, cnt(ks0, X)), Nat.is_lt(0n, cntd(ks0, Z)), hc)
+      Arr.BP.and.mk(U32.is_ne(HF.gT(ED.GL(S.flt(ks0)), s), 0), U32.is_ne(HF.gT(ED.GD(S.fdt(ks0)), Tb.dc(dd)), 0),
+        GTP(9n, ED.GL(S.flt(ks0)), GL.perf(ks0), {==}, s, hX, GLP(ks0, X, hX, d, t, B, hv, dB, h2, hK, POS(b2n(Nat.is_eq(X, U32.to_nat(256))), cnt(ks0, X), ha))),
+        GTP(5n, ED.GD(S.fdt(ks0)), GD.perf(ks0), {==}, Tb.dc(dd), hZ, GDP(ks0, Z, hZ, d, t, B, hD, hv, dB, h2, hK, hb)))
+
+def TKCS(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +ks0: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv0: {S.kv(d, t, B, ks0) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +hc: {cpo(ks0, ks) == True{} : Bool},
+    +ha: {E2.tkcs(ED.GL(S.flt(ks0)), ED.GD(S.fdt(ks0)), acc) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks0), Lk.Bd(dB)) == True{} : Bool})
+    -> {E2.tkcs(ED.GL(S.flt(ks0)), ED.GD(S.fdt(ks0)), S.tsl(ks, acc)) == True{} : Bool}:
+  match ks:
+    case Nil{}:
+      ha
+    case Con{+k, +r}:
+      +G = ED.GL(S.flt(ks0))
+      +Gd = ED.GD(S.fdt(ks0))
+      +I = S.kend(B, r)
+      +hr = Arr.BP.and.l(S.kv(d, t, B, r), S.kt(d, t, I, k), hv)
+      +hk = Arr.BP.and.r(S.kv(d, t, B, r), S.kt(d, t, I, k), hv)
+      +hc1 = Arr.BP.and.l(kpos(ks0, k), cpo(ks0, r), hc)
+      +hc2 = Arr.BP.and.r(kpos(ks0, k), cpo(ks0, r), hc)
+      TKCS(r, Con{S.tok(k), acc}, ks0, d, t, B, hD, hv0, hr, hc2, Arr.BP.and.mk(E2.tkc(G, Gd, S.tok(k)), E2.tkcs(G, Gd, acc), TKC(k, ks0, d, t, B, I, hD, hv0, hk, hc1, dB, h2, hK), ha), dB, h2, hK)
+
+# Exported: every token's symbols are counted (DF1's hcs)
+def HCS(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {S.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+kn(ks), Lk.Bd(dB)) == True{} : Bool})
+    -> {E2.tkcs(ED.GL(S.flt(ks)), ED.GD(S.fdt(ks)), S.tsl(ks, [])) == True{} : Bool}:
+  TKCS(ks, [], ks, d, t, B, hD, hv, hv, CPS(ks), {==}, dB, h2, hK)
