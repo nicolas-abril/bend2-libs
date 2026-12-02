@@ -21,7 +21,6 @@ E8 = src("entile8.bend")
 E9 = src("entile9.bend")
 
 HDN = "+hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}"
-HD4 = "+hD4: {Pk.r4(U32.to_nat(dict)) == 0n : Nat}"
 kC = "Nat.mul(U32.to_nat(k), U32.to_nat(253952))"
 CS = "U32.to_nat(C.cs(dict, k))"
 DN = "Nat.add(U32.to_nat(dict), U32.to_nat(n))"
@@ -31,8 +30,8 @@ def base(s):
     s = s.replace("C.cd(0, k)", "C.cd(dict, k)").replace("C.cb(0, k)", "C.cb(dict, k)")
     s = s.replace("C.ce(0, n, (k - 1 : U32))", "C.ce(dict, n, (k - 1 : U32))")
     s = s.replace("(True{} && U32.is_eq(", "(final && U32.is_eq(")
-    s = re.sub(r"E6\.(\w+)\(k, n, hS", r"Bk.\1(dict, k, n, hS, hDN, hD4", s)
-    s = re.sub(r"Eh\.PSEG\((.*?), k, n, hS, S,", r"Bk.PSEG(\1, dict, k, n, hS, hDN, hD4, S,", s)
+    s = re.sub(r"E6\.(\w+)\(k, n, hS", r"Bk.\1(dict, k, n, hS, hDN", s)
+    s = re.sub(r"Eh\.PSEG\((.*?), k, n, hS, S,", r"Bk.PSEG(\1, dict, k, n, hS, hDN, S,", s)
     s = s.replace("WK(k, n, count, S,", "WK(k, dict, n, count, final, S,")
     s = s.replace("PCK(p, (k - 1 : U32), n, count, S,", "PCK(p, (k - 1 : U32), dict, n, count, final, S,")
     s = s.replace("E7.PCK(", "PCK(").replace("E7.CPK(", "CPK(")
@@ -88,7 +87,7 @@ out.append("# chunks k, k - 1, .., m of them: their DFHs\n" + pk + "\n")
 
 cp = get(E7, "CPK")
 cp = cp.replace("def CPK(+k: U32, +n: U32, +hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}, +count: U32, +S: Arr.D.BT, +A: Nat, +hA: {A == " + kC + " : Nat},",
-                "def CPK(+k: U32, +dict: U32, +n: U32, +hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}, " + HDN + ", " + HD4 + ", +count: U32, +final: Bool, +S: Arr.D.BT, +A: Nat, +hA: {A == " + CS + " : Nat},")
+                "def CPK(+k: U32, +dict: U32, +n: U32, +hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}, " + HDN + ", +count: U32, +final: Bool, +S: Arr.D.BT, +A: Nat, +hA: {A == " + CS + " : Nat},")
 assert "+hDN" in cp
 cp = cp.replace("Equal.trans(Nat, A, " + kC + ", Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32))), hA, Equal.sym(Nat, Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32))), " + kC + ", E6.eAS(k, n, hS))",
                 "Equal.trans(Nat, A, " + CS + ", Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32))), hA, Equal.sym(Nat, Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32))), " + CS.replace("dict", "0") + ", E6.eAS(k, n, hS))")
@@ -111,17 +110,17 @@ def HLX(final: Bool, y: Bool, +x: Bool, +h: {x == y : Bool}) -> {(final && x) ==
 
 evb = get(E8, "EVB")
 evb = evb.replace("def EVB(p: Nat, +acc: List<&2, C.CkD>, +k: U32, +n: U32, +count: U32, +S", "def EVB(p: Nat, +acc: List<&2, C.CkD>, +k: U32, +dict: U32, +n: U32, +count: U32, +final: Bool, +S")
-evb = evb.replace("+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool},", "+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}, " + HDN + ", " + HD4 + ",")
+evb = evb.replace("+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool},", "+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}, " + HDN + ",")
 evb = evb.replace("ev: E2.EV(acc, 23n, S, U32.to_nat(C.ce(0, n, k)), U32.to_nat(n), good", "ev: Bv.EVf(acc, 23n, S, U32.to_nat(C.ce(0, n, k)), " + DN + ", final, good")
 evb = evb.replace("pc: E7.PCK(1n+p, k, n, count, S,", "pc: PCK(1n+p, k, dict, n, count, final, S,")
 evb = evb.replace("-> E2.EV(C2.ckL(1n+p, acc, k, count, 0, n, True{}, 23n, S), 23n, S, 0n, U32.to_nat(n), good", "-> Bv.EVf(C2.ckL(1n+p, acc, k, count, dict, n, final, 23n, S), 23n, S, U32.to_nat(dict), " + DN + ", final, good")
 evb = evb.replace("E7.CPK(k, n, hS, count, S, 0n, HA0(k, hk), E2.isnilK(acc), hacc,",
-                  "CPK(k, dict, n, hS, hDN, hD4, count, final, S, U32.to_nat(dict), Bk.HA0(dict, k, n, hk, hS, hDN), Bool.and(E2.isnilK(acc), final), HLX(final, E2.isnilK(acc), U32.is_eq((k + 1 : U32), count), hacc),")
+                  "CPK(k, dict, n, hS, hDN, count, final, S, U32.to_nat(dict), Bk.HA0(dict, k, n, hk, hS, hDN), Bool.and(E2.isnilK(acc), final), HLX(final, E2.isnilK(acc), U32.is_eq((k + 1 : U32), count), hacc),")
 evb = evb.replace("E7.CPK(k, n, hS, count, S, U32.to_nat(C.ce(0, n, (k - 1 : U32))), HA1(k, n, q, hk, hS), E2.isnilK(acc), hacc,",
-                  "CPK(k, dict, n, hS, hDN, hD4, count, final, S, U32.to_nat(C.ce(0, n, (k - 1 : U32))), Bk.HA1(dict, k, n, q, hk, hS, hDN), Bool.and(E2.isnilK(acc), final), HLX(final, E2.isnilK(acc), U32.is_eq((k + 1 : U32), count), hacc),")
+                  "CPK(k, dict, n, hS, hDN, count, final, S, U32.to_nat(C.ce(0, n, (k - 1 : U32))), Bk.HA1(dict, k, n, q, hk, hS, hDN), Bool.and(E2.isnilK(acc), final), HLX(final, E2.isnilK(acc), U32.is_eq((k + 1 : U32), count), hacc),")
 evb = evb.replace("EVB(q, Con{", "EVB(q, Con{")
 evb = evb.replace("}, acc}, (k - 1 : U32), n, count, S, good", "}, acc}, (k - 1 : U32), dict, n, count, final, S, good")
-evb = evb.replace("hk2, HS1(k, n, q, hk, hS), HKC(k, count, q, hk, hkc), HACC(k, count, hkc),", "hk2, E8.HS1(k, n, q, hk, hS), hDN, hD4, E8.HKC(k, count, q, hk, hkc), E8.HACC(k, count, hkc),")
+evb = evb.replace("hk2, HS1(k, n, q, hk, hS), HKC(k, count, q, hk, hkc), HACC(k, count, hkc),", "hk2, E8.HS1(k, n, q, hk, hS), hDN, E8.HKC(k, count, q, hk, hkc), E8.HACC(k, count, hkc),")
 evb = base(evb)
 assert "E7." not in evb and "HS1(k" not in evb.replace("E8.HS1(k", ""), evb[-600:]
 out.append("# Exported: chunks k, k - 1, .., 0 (k = p) pushed onto acc, with their DFHs,\n# are the tiling from D\n" + evb + "\n")
@@ -144,7 +143,7 @@ out.append(evr + "\n")
 CNT = "D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))"
 evt = get(E9, "EVT")
 evt = evt.replace("def EVT(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +S",
-                  "def EVT(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", " + HD4 + ", +S")
+                  "def EVT(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", +S")
 assert "+hDN" in evt
 evt = evt.replace("pc: E7.PCK(U32.to_nat(" + CNT + "), (" + CNT + " - 1 : U32), n, " + CNT + ", S,", "pc: PCK(U32.to_nat(" + CNT + "), (" + CNT + " - 1 : U32), dict, n, " + CNT + ", final, S,")
 evt = evt.replace("-> E2.EV(C2.cksL(23n, S, n), 23n, S, 0n, U32.to_nat(n), good", "-> Bv.EVf(Bc.cksLd(23n, S, dict, n, final), 23n, S, U32.to_nat(dict), " + DN + ", final, good")
@@ -153,7 +152,7 @@ evt = evt.replace("NLE(n, hN,", "E9.NLE(n, hN,")
 evt = evt.replace("+ev0 = E8.ELc((" + CNT + " - 1 : U32), n, hS,", "+ev0 = Bk.ELc(dict, (" + CNT + " - 1 : U32), n, hS, hDN,")
 evt = evt.replace("EVR(U32.to_nat(" + CNT + "), Pm, ec, (" + CNT + " - 1 : U32), n, " + CNT + ", S,", "EVR(U32.to_nat(" + CNT + "), Pm, ec, (" + CNT + " - 1 : U32), dict, n, " + CNT + ", final, S,")
 evt = evt.replace("E8.EVB(Pm, [], (" + CNT + " - 1 : U32), n, " + CNT + ", S,", "EVB(Pm, [], (" + CNT + " - 1 : U32), dict, n, " + CNT + ", final, S,")
-evt = evt.replace("hk, hS, hkc, hacc, ev0, TRP(", "hk, hS, hDN, hD4, hkc, hacc, ev0, TRP(")
+evt = evt.replace("hk, hS, hkc, hacc, ev0, TRP(", "hk, hS, hDN, hkc, hacc, ev0, TRP(")
 evt = evt.replace("TRP(U32.to_nat(" + CNT + "), Pm, ec, (" + CNT + " - 1 : U32), n, " + CNT + ", S,", "TRP(U32.to_nat(" + CNT + "), Pm, ec, (" + CNT + " - 1 : U32), dict, n, " + CNT + ", final, S,")
 for bad in ["E7.", "E8.EVB", "E8.ELc", "E2.EV("]:
     assert bad not in evt, bad

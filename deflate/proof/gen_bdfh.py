@@ -16,7 +16,6 @@ def get(text, name):
     return text[i:j]
 
 HDN = "+hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}"
-HD4 = "+hD4: {Pk.r4(U32.to_nat(dict)) == 0n : Nat}"
 kC = "Nat.mul(U32.to_nat(k), U32.to_nat(253952))"
 HS = "+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n)) == True{} : Bool}"
 HN = "+hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}"
@@ -26,15 +25,15 @@ def base(s):
     s = s.replace("C.cs(0, k)", "C.cs(dict, k)").replace("C.ce(0, n, k)", "C.ce(dict, n, k)")
     s = s.replace("C.cd(0, k)", "C.cd(dict, k)").replace("C.cb(0, k)", "C.cb(dict, k)")
     s = s.replace("(True{} && U32.is_eq(", "(final && U32.is_eq(")
-    s = re.sub(r"E6\.(\w+)\(k, n, hS", r"Bk.\1(dict, k, n, hS, hDN, hD4", s)
+    s = re.sub(r"E6\.(\w+)\(k, n, hS", r"Bk.\1(dict, k, n, hS, hDN", s)
     s = s.replace("+k: U32, +n: U32, +count: U32, +S", "+k: U32, +dict: U32, +n: U32, +count: U32, +final: Bool, +S")
     s = s.replace("(k, n, count, S,", "(k, dict, n, count, final, S,")
     s = s.replace(", k, n, count, S,", ", k, dict, n, count, final, S,")
     s = s.replace("U32), n, count, S,", "U32), dict, n, count, final, S,")
     s = s.replace("U32), n, " + CNT + ", S,", "U32), dict, n, " + CNT + ", final, S,")
-    s = s.replace(HS + ",", HS + ", " + HDN + ", " + HD4 + ",")
-    s = s.replace(HS + ")", HS + ", " + HDN + ", " + HD4 + ")")
-    s = s.replace("E8.HS1(k, n, q, hk, hS), rr)", "E8.HS1(k, n, q, hk, hS), hDN, hD4, rr)").replace("Q, hS, hdm, hdm30", "Q, hS, hDN, hD4, hdm, hdm30")
+    s = s.replace(HS + ",", HS + ", " + HDN + ",")
+    s = s.replace(HS + ")", HS + ", " + HDN + ")")
+    s = s.replace("E8.HS1(k, n, q, hk, hS), rr)", "E8.HS1(k, n, q, hk, hS), hDN, rr)").replace("Q, hS, hdm, hdm30", "Q, hS, hDN, hdm, hdm30")
     return s
 
 def check(s, name):
@@ -94,9 +93,9 @@ for nm in ["HRK", "HRP", "WKD", "PCKQ", "HTR", "PTR", "PCKN.q"]:
     s = get(W4, nm)
     s = base(s).replace("Dx.WKP(", "WKP(").replace("Dx.PCKP(", "PCKP(").replace("Dx.HE2(", "Dx0.HE2(")
     if nm == "PCKN.q":
-        s = s.replace("def PCKN.q(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HN + ", +S", "def PCKN.q(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", " + HD4 + ", +S")
+        s = s.replace("def PCKN.q(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HN + ", +S", "def PCKN.q(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", +S")
         s = s.replace("  +Qn =", "  +hN = Bc.hN.d(dict, n, hDN)\n  +Qn =", 1)
-        s = s.replace("hdm7, hk, hS, HTR(", "hdm7, hk, hS, hDN, hD4, HTR(")
+        s = s.replace("hdm7, hk, hS, HTR(", "hdm7, hk, hS, hDN, HTR(")
         assert "+hDN" in s
     check(s, nm)
     out.append(s + "\n")
@@ -137,16 +136,15 @@ assert lines[1].strip().startswith("+c =") and lines[2].strip().startswith("+e1 
 lines = [lines[0], "  +e1 = Bk.F1(dict, k, n, hS, hDN)"] + lines[3:]
 chl = "\n".join(lines)
 chl = chl.replace("def CHL(+k: U32, +n: U32, " + HS + ")", "def CHL(+dict: U32, +k: U32, +n: U32, " + HS + ", " + HDN + ")")
-chl = chl.replace("E6.eAE(k, n, hS)", "Bk.eAE(dict, k, n, hS, hDN, hD4)").replace("E6.eAS(k, n, hS)", "Bk.eAS(dict, k, n, hS, hDN, hD4)")
+chl = chl.replace("E6.eAE(k, n, hS)", "Bk.eAE(dict, k, n, hS, hDN)").replace("E6.eAS(k, n, hS)", "Bk.eAS(dict, k, n, hS, hDN)")
 chl = chl.replace(kC, "U32.to_nat(C.cs(0, k))").replace("+hS: {Nat.is_lt(U32.to_nat(C.cs(0, k)), U32.to_nat(n))", "+hS: {Nat.is_lt(" + kC + ", U32.to_nat(n))")
 chl = chl.replace("E6.addl.le(", "E6addl.le(")
 chl = base(chl).replace("E6addl.le(", "E6.addl.le(")
 chl = chl.replace("+hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, " + HDN, HDN)
-chl = chl.replace(", " + HD4 + ", " + HDN + ")", ", " + HD4 + ")")
 out.append("# a chunk covers at most 253952 bytes past its dictionary\n" + chl + "\n")
 
 hrkg = get(R18, "HRKG")
-hrkg = hrkg.replace("CHL(k, n, hS)", "CHL(dict, k, n, hS, hDN, hD4)")
+hrkg = hrkg.replace("CHL(k, n, hS)", "CHL(dict, k, n, hS, hDN)")
 for nm in ["FB", "KRP", "cR18", "RCF", "KRF", "RMI"]:
     hrkg = re.sub(r"(?<![\w.])" + nm + r"\(", "R18." + nm + "(", hrkg)
 hrkg = base(hrkg).replace("E6.", "E6X.")
@@ -154,25 +152,25 @@ hrkg = hrkg.replace("E6X.", "E6.")
 out.append("# Exported: chunk k's room budget at any dm with Bd(dm) above the closed bound\n" + hrkg + "\n")
 
 hp = get(R18, "HRPQ")
-hp = hp.replace("HRKG(k, n, count, S, lazy, nice, ch, slow, hS, 18n, cR18())", "HRKG(k, dict, n, count, final, S, lazy, nice, ch, slow, hS, hDN, hD4, 18n, R18.cR18())")
-hp = hp.replace("HRPQ(q, (k - 1 : U32), n, count, S, lazy, nice, ch, slow, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS))", "HRPQ(q, (k - 1 : U32), dict, n, count, final, S, lazy, nice, ch, slow, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS), hDN, hD4)")
+hp = hp.replace("HRKG(k, n, count, S, lazy, nice, ch, slow, hS, 18n, cR18())", "HRKG(k, dict, n, count, final, S, lazy, nice, ch, slow, hS, hDN, 18n, R18.cR18())")
+hp = hp.replace("HRPQ(q, (k - 1 : U32), n, count, S, lazy, nice, ch, slow, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS))", "HRPQ(q, (k - 1 : U32), dict, n, count, final, S, lazy, nice, ch, slow, C2.dec1(k, q, hk), E8.HS1(k, n, q, hk, hS), hDN)")
 hp = base(hp)
 out.append(hp + "\n")
 h2 = base(get(R18, "HTR2"))
 out.append(h2 + "\n")
 hrn = get(R18, "HRN")
-hrn = hrn.replace("def HRN(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HN + ", +S", "def HRN(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", " + HD4 + ", +S")
+hrn = hrn.replace("def HRN(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HN + ", +S", "def HRN(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, " + HDN + ", +S")
 hrn = hrn.replace("  +Qn =", "  +hN = Bc.hN.d(dict, n, hDN)\n  +Qn =", 1)
-hrn = hrn.replace("slow, hk, hS))", "slow, hk, hS, hDN, hD4))")
+hrn = hrn.replace("slow, hk, hS))", "slow, hk, hS, hDN))")
 hrn = base(hrn)
 out.append("# the room budgets of a nonempty batch's chunks\n" + hrn + "\n")
 for s, nm in [(chl, "CHL"), (hrkg, "HRKG"), (hp, "HRPQ"), (hrn, "HRN")]:
     check(s.replace("W4.", "").replace("E6.addl.le", "").replace("R18.", ""), nm)
 
 out.append("""# Exported: every chunk's DFH (writer depth 18) for a nonempty batch
-def PCKA(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, """ + HDN + ", " + HD4 + """, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool})
+def PCKA(+dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, """ + HDN + """, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool})
     -> Bt.PCK(U32.to_nat(""" + CNT + "), (" + CNT + " - 1 : U32), dict, n, " + CNT + """, final, S, lazy, nice, ch, slow, 18n, Q):
   W4.PCKB(U32.to_nat(""" + CNT + "), (" + CNT + " - 1 : U32), dict, n, " + CNT + """, final, S, lazy, nice, ch, slow, 18n, Q, {==}, {==}, hD, hQ,
-    W4.PCKN.q(dict, n, final, hz, hDN, hD4, S, lazy, nice, ch, slow, 18n, Q, {==}, {==}, hD, hQ, {==}, HRN(dict, n, final, hz, hDN, hD4, S, lazy, nice, ch, slow)))
+    W4.PCKN.q(dict, n, final, hz, hDN, S, lazy, nice, ch, slow, 18n, Q, {==}, {==}, hD, hQ, {==}, HRN(dict, n, final, hz, hDN, S, lazy, nice, ch, slow)))
 """)
 open(sys.argv[2], "w").write("\n".join(out).rstrip() + "\n")

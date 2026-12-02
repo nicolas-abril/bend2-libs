@@ -741,7 +741,7 @@ def cd(+dict: U32, +k: U32) -> U32:
   D.pick(U32.is_lt(cs(dict, k), 32768), cs(dict, k), 32768)
 
 def cb(+dict: U32, +k: U32) -> U32:
-  (cs(dict, k) - cd(dict, k) : U32)
+  (((cs(dict, k) - cd(dict, k)) >> 2n) << 2n : U32)
 
 # chunk_copy of an array mirrored by S: the words from base / 4 into a fresh
 # depth-17 tree

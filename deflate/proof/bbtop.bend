@@ -4,7 +4,7 @@
 # unless final; fs is nonempty, well formed over the bytes before dict (only
 # its last block final, and only if final), and decodes them to the bytes
 # before dict + n. From bchunk's TOP.d / OKT, btile's EVT, broom's PCKA and
-# bev's FOLDf. Needs n != 0, dict + n <= 2^24 and dict a multiple of 4.
+# bev's FOLDf. Needs n != 0, dict + n <= 2^24.
 # See PROOF-PLAN.md (Batch).
 import Base
 import ./spec.bend as Sp
@@ -33,10 +33,10 @@ import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
 
 # compress's Sinks as the chunks' runs, concatenated
-def DB2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +hD4: {Pk.r4(U32.to_nat(dict)) == 0n : Nat})
+def DB2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool})
     -> {Sp.bbits(R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(S), dict, n, level, final), []))) == Sp.bbits(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])) : List<&2, Bool>}:
   +hN = Bc.hN.d(dict, n, hDN)
-  +e1 = Bc.TOP.d(23n, S, hp, {==}, dict, n, final, level, hl, Arr.AR.P2(17n), {==}, Bc.OKT(dict, n, hz, hDN, hD4, Arr.AR.P2(17n), {==}), C.cnt.pos(n, hz, hN), C.cnt.lt(n, hz))
+  +e1 = Bc.TOP.d(23n, S, hp, {==}, dict, n, final, level, hl, Arr.AR.P2(17n), {==}, Bc.OKT(dict, n, hz, hDN, Arr.AR.P2(17n), {==}), C.cnt.pos(n, hz, hN), C.cnt.lt(n, hz))
   +e2 = Equal.trans(List<&1, Words.Sink>, D.parts_list(D.compress(Arr.AR.toArr(S), dict, n, level, final), []), C.runs(C.lflat(C.rl(Bc.cksd(23n, S, dict, n, final)), []), D.cf_of(level), []), C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), D.cf_of(level), []), e1,
     Equal.cong(List<&1, D.Ck>, List<&1, Words.Sink>, l => C.runs(l, D.cf_of(level), []), C.lflat(C.rl(Bc.cksd(23n, S, dict, n, final)), []), C.rlk(Bc.cksLd(23n, S, dict, n, final)), Bc.cks.Ld(23n, S, dict, n, final)))
   Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(S), dict, n, level, final), []))), Sp.bbits(R.sinks_bytes(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), D.cf_of(level), []))), Sp.bbits(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])),
@@ -79,8 +79,8 @@ def BRF(+level: U32, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +Q: Nat, +
                           (fs, (Pd, (Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(S), dict, n, level, final), []))), Sp.bbits(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Sp.app(St.enc(fs, 0n), Pd), e, eb), (hp, (hs, (hw, hne))))))
 
 # Exported: a nonempty batch at level != 0 on a packed array
-def BENC(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +hD4: {Pk.r4(U32.to_nat(dict)) == 0n : Nat}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> BR(level, S, dict, n, final, Q):
-  BRF(level, S, dict, n, final, Q, DB2(level, hl, S, hp, dict, n, final, hz, hDN, hD4),
+def BENC(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> BR(level, S, dict, n, final, Q):
+  BRF(level, S, dict, n, final, Q, DB2(level, hl, S, hp, dict, n, final, hz, hDN),
     FOLDLf(Bc.cksLd(23n, S, dict, n, final), 23n, S, U32.to_nat(dict), Nat.add(U32.to_nat(dict), U32.to_nat(n)), final, E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q,
-      Bt.EVT(dict, n, final, hz, hDN, hD4, S, E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q, 18n, {==}, {==}, H6.cH36(), hD, Br.PCKA(dict, n, final, hz, hDN, hD4, S, E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q, eQ, hD)),
+      Bt.EVT(dict, n, final, hz, hDN, S, E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q, 18n, {==}, {==}, H6.cH36(), hD, Br.PCKA(dict, n, final, hz, hDN, S, E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q, eQ, hD)),
       CKNE(S, dict, n, final, hz, hDN)))
