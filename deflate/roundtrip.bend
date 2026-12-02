@@ -212,19 +212,26 @@ def all_bytes(bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
     case Con{b, t}:
       cat_bytes(b, all_bytes(t))
 
-# every batch at most 60 chunks (tar's most), and the whole at most 2^30
-# bytes (packed arrays of the input and the stream stay well inside U32)
+# every batch at most 60 chunks (tar's most), at most 2^13 + 1 batches
+# (every batch, even an empty one, writes a few bytes, so without a count
+# 2^30 one-byte batches would make a stream past 2^32 bytes; tar's fuel
+# allows 1024), and the whole at most 2^30 bytes (packed arrays of the
+# input and the stream stay well inside U32)
 def batch_ok(b: List<&2, U32>) -> Bool:
   U32.is_le(len(b), 15237120)
 
-def batches_ok(bs: List<&1, List<&2, U32>>) -> Bool:
+# k: the batches before bs
+def batches_go(bs: List<&1, List<&2, U32>>, +k: U32) -> Bool:
   match bs:
     case Nil{}:
       False{}
     case Con{b, Nil{}}:
       batch_ok(b)
     case Con{b, Con{c, u}}:
-      Bool.and(batch_ok(b), batches_ok(Con{c, u}))
+      Bool.and(batch_ok(b), Bool.and(U32.is_lt(k, pow2(13n)), batches_go(Con{c, u}, (k + 1 : U32))))
+
+def batches_ok(bs: List<&1, List<&2, U32>>) -> Bool:
+  batches_go(bs, 0)
 
 def large_go(xs: List<&2, U32>, +n: U32) -> Bool:
   match xs:
