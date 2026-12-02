@@ -49,7 +49,7 @@ import ./hbk.bend as Hk
 import ./room18.bend as R18
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # hb2's LKA with a bound Hc on the final writer's bytes
 def LKAY(+t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +start: U32, +n: U32, +dd: U32, +last: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool,

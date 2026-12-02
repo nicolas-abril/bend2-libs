@@ -124,7 +124,7 @@ import ./hbk.bend as Hk
 import ./room18.bend as R18
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 """
 out.append("""# Output bound, part 6 (PROOF-PLAN.md, "Room at 18"): hb at writer depth
 # dm from the chunks' room budgets HRX (no PCKX): per chunk, BKY (hbk.bend)
