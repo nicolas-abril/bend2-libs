@@ -3130,5 +3130,6 @@ proof/stored.bend:
   symbolic R): rewrite to_nat(4) to 4n with a {==} lemma (u4) and close with
   Pk.lt0 / Lk.sub0. A let bound to a Sink constructor (+S1 = Words.Sink{..})
   showed as the JS stack overflow (the old rule; inline it). TRUST=1 does not
-  check roundtrip.bend's bodies (imports are trusted): a full run of
-  gzc.bend/dsi.bend covers the spec change.
+  check roundtrip.bend's bodies (imports are trusted): full runs without
+  TRUST of dsi.bend (117 s) and gzc.bend (166 s, before le4 was added) print
+  ALL PROOFS CHECK, covering the spec change and every import.
