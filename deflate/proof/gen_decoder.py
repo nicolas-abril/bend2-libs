@@ -81,6 +81,7 @@ import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./stored.bend as So
 import ./hblock.bend as Hb
+import ./hdyn.bend as Hy
 import ../deflate.bend as D
 import ../roundtrip.bend as R
 import gralha-byte-words@0.1.0.0/words.bend as Words
@@ -743,8 +744,8 @@ def dq.ueq(+a: U32, +b: U32, +h: {U32.is_eq(a, b) == True{} : Bool}) -> {a == b 
 
 # Well-formed streams: a block is well formed against the history h before
 # it (stored: bytes, LEN fits 16 bits; fixed: every token's code live and
-# extras in range, distances within the history, Hb.tsw; dynamic: False
-# until its decoder is proven, see PROOF-PLAN.md)
+# extras in range, distances within the history, Hb.tsw; dynamic: its
+# header well formed, Hy.dbw, and its tokens Hb.tsw under lit/dst)
 def bok(+bs: List<&2, U32>) -> Bool:
   match bs:
     case Nil{}:
@@ -752,14 +753,14 @@ def bok(+bs: List<&2, U32>) -> Bool:
     case Con{+b, +t}:
       Bool.and(U32.is_eq(U32.and(b, 255), b), bok(t))
 
-def okb(+b: St.Blk, +h: List<&2, U32>) -> Bool:
+def okb(+b: St.Blk, +h: List<&2, U32>, +Q: Nat) -> Bool:
   match b:
     case St.BS{+bs}:
       Bool.and(bok(bs), Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))), St.lenb(bs)))
     case St.BF{+ts}:
       Hb.tsw(ts, St.fixlit(), St.fixdst(), h)
     case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
-      False{}
+      Bool.and(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h))
 
 def isnilF(+fs: List<&2, St.Fb>) -> Bool:
   match fs:
@@ -784,20 +785,32 @@ def lenF(+fs: List<&2, St.Fb>) -> Nat:
 
 # every block decodes after the history h before it, and only the last is
 # final
-def wfg(+fs: List<&2, St.Fb>, +h: List<&2, U32>) -> Bool:
+def wfg(+fs: List<&2, St.Fb>, +h: List<&2, U32>, +Q: Nat) -> Bool:
   match fs:
     case Nil{}:
       True{}
     case Con{+f, +r}:
       match f:
         case St.Fb{+fin, +b}:
-          Bool.and(okb(b, h), Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h))))
+          Bool.and(okb(b, h, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h), Q)))
 
 # the reader after a fixed block's header bits, tokens and end of block
 def rF(+rs: List<&2, U32>, +s: DS, +ts: List<&2, St.Tk>) -> Hb.RS:
   match s:
     case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
       Hb.tsr(ts, rs, St.fixlit(), St.fixdst(), Hb.rk(rs, 3n, 3n, Hb.RS{pos, buf, cnt, P, C}))
+
+# the reader after a dynamic block's header bits, HLIT/HDIST/HCLEN, the
+# code-length lengths, the run-length tokens, the tokens and end of block
+def rD(+rs: List<&2, U32>, +s: DS, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>) -> Hb.RS:
+  match s:
+    case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
+      Hb.tsr(ts, rs, lit, dst, Hy.rlR(Hy.ann(rle), rs, cl, Hy.clr(nc, rs, Hb.rk(rs, 4n, 4n, Hb.rk(rs, 5n, 5n, Hb.rk(rs, 5n, 5n, Hb.rk(rs, 3n, 3n, Hb.RS{pos, buf, cnt, P, C})))))))
+
+def nxD(+rs: List<&2, U32>, +s: DS, +fin: Bool, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>) -> DS:
+  match s:
+    case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
+      DS{Hb.rpos(rD(rs, s, nc, cl, rle, lit, dst, ts)), Hb.rbuf(rD(rs, s, nc, cl, rle, lit, dst, ts)), Hb.rcnt(rD(rs, s, nc, cl, rle, lit, dst, ts)), Hb.rP(rD(rs, s, nc, cl, rle, lit, dst, ts)), Hb.rC(rD(rs, s, nc, cl, rle, lit, dst, ts)), St.tsem(ts, os), Hb.tsa(ts, at), fin}
 
 # the state after a fixed block: that reader, the tokens' bytes onto the
 # history, BFINAL as last
@@ -820,7 +833,7 @@ def run(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +s: DS) -> DS:
             case St.BF{+ts}:
               run(r, rs, nxF(rs, s, fin, ts))
             case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
-              s
+              run(r, rs, nxD(rs, s, fin, nc, cl, rle, lit, dst, ts))
 
 def dos(+s: DS) -> List<&2, U32>:
   match s:
@@ -943,7 +956,7 @@ def blocks.fin(p: Nat, +d: Nat, +rs: List<&2, U32>, +n: U32, +e: Nat, +cap: U32,
 
 VR8_HERE
 # the history the loop's model ends with is the stream's bytes
-def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +os: List<&2, U32>, +at: U32, +last: Bool, +hw: {wfg(fs, os) == True{} : Bool}) -> {dos(run(fs, rs, DS{pos, buf, cnt, P, C, os, at, last})) == St.sem(fs, os) : List<&2, U32>}:
+def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +os: List<&2, U32>, +at: U32, +last: Bool, +Q: Nat, +hw: {wfg(fs, os, Q) == True{} : Bool}) -> {dos(run(fs, rs, DS{pos, buf, cnt, P, C, os, at, last})) == St.sem(fs, os) : List<&2, U32>}:
   match fs:
     case Nil{}:
       {==}
@@ -952,11 +965,11 @@ def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt:
         case St.Fb{+fin, +b}:
           match b:
             case St.BS{+bs}:
-              run.os(r, rs, %(POSX)s, 0, 0, Nat.add(%(L)s, %(P2)s), 0n, St.onto(bs, os), %(ATX)s, fin, Arr.BP.and.r(beq(fin, isnilF(r)), wfg(r, St.onto(bs, os)), Arr.BP.and.r(okb(St.BS{bs}, os), Bool.and(beq(fin, isnilF(r)), wfg(r, St.onto(bs, os))), hw)))
+              run.os(r, rs, %(POSX)s, 0, 0, Nat.add(%(L)s, %(P2)s), 0n, St.onto(bs, os), %(ATX)s, fin, Q, Arr.BP.and.r(beq(fin, isnilF(r)), wfg(r, St.onto(bs, os), Q), Arr.BP.and.r(okb(St.BS{bs}, os, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.onto(bs, os), Q)), hw)))
             case St.BF{+ts}:
-              run.os(r, rs, Hb.rpos(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rbuf(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rcnt(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rP(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rC(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), St.tsem(ts, os), Hb.tsa(ts, at), fin, Arr.BP.and.r(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os)), Arr.BP.and.r(okb(St.BF{ts}, os), Bool.and(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os))), hw)))
+              run.os(r, rs, Hb.rpos(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rbuf(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rcnt(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rP(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), Hb.rC(rF(rs, DS{pos, buf, cnt, P, C, os, at, last}, ts)), St.tsem(ts, os), Hb.tsa(ts, at), fin, Q, Arr.BP.and.r(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os), Q), Arr.BP.and.r(okb(St.BF{ts}, os, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os), Q)), hw)))
             case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
-              Arr.C1.Bool.clash.ft({dos(run(Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, rs, DS{pos, buf, cnt, P, C, os, at, last})) == St.sem(Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, os) : List<&2, U32>}, hw)
+              run.os(r, rs, Hb.rpos(rD(rs, DS{pos, buf, cnt, P, C, os, at, last}, nc, cl, rle, lit, dst, ts)), Hb.rbuf(rD(rs, DS{pos, buf, cnt, P, C, os, at, last}, nc, cl, rle, lit, dst, ts)), Hb.rcnt(rD(rs, DS{pos, buf, cnt, P, C, os, at, last}, nc, cl, rle, lit, dst, ts)), Hb.rP(rD(rs, DS{pos, buf, cnt, P, C, os, at, last}, nc, cl, rle, lit, dst, ts)), Hb.rC(rD(rs, DS{pos, buf, cnt, P, C, os, at, last}, nc, cl, rle, lit, dst, ts)), St.tsem(ts, os), Hb.tsa(ts, at), fin, Q, Arr.BP.and.r(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os), Q), Arr.BP.and.r(okb(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, os, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.tsem(ts, os), Q)), hw)))
 ''' % dict(POSX=POSX, ATX=ATX, L=L, P2=P2))
 
 
@@ -1022,7 +1035,7 @@ def part_e():
            "+hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, "
            "+hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, "
            "+o: Nat, +ho: {r8(Nat.add(o, C)) == 0n : Nat}, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, "
-           "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.enc(fs, o), T) : List<&2, Bool>}, +hw: {wfg(fs, os) == True{} : Bool}, "
+           "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.enc(fs, o), T) : List<&2, Bool>}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hw: {wfg(fs, os, Q) == True{} : Bool}, "
            "+hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, os)), Lk.Bd(e)) == True{} : Bool}, "
            "+hc: {Nat.is_lt(Pk.lenn(St.sem(fs, os)), %s) == True{} : Bool}" % FU8)
 
@@ -1063,16 +1076,18 @@ def part_e():
         for FIN in ["True{}", "False{}"]:
             w(ind + "      case %s:" % FIN)
             w(ind + "        match b:")
-            w(ind + "          case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:")
-            w(ind + "            Arr.C1.Bool.clash.ft(%s, hw)" % C(FU, "Con{St.Fb{%s, %s}, r}" % (FIN, BDs)))
-            for BK in ["BS", "BF"]:
+            for BK in ["BS", "BF", "BD"]:
                 if BK == "BS":
                     w(ind + "          case St.BS{+bs}:")
                     B = "St.BS{bs}"
                     H2 = "St.onto(bs, os)"
-                else:
+                elif BK == "BF":
                     w(ind + "          case St.BF{+ts}:")
                     B = "St.BF{ts}"
+                    H2 = "St.tsem(ts, os)"
+                else:
+                    w(ind + "          case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:")
+                    B = BDs
                     H2 = "St.tsem(ts, os)"
                 w(ind + "            match r:")
                 for R, kind in ([("[]", "last"), ("Con{g, t}", "no")] if FIN == "True{}" else [("[]", "no"), ("Con{g, t}", "mid")]):
@@ -1080,11 +1095,11 @@ def part_e():
                     w(ind + "              case %s:" % pat)
                     i2 = ind + "                "
                     FS = "Con{St.Fb{%s, %s}, %s}" % (FIN, B, R)
-                    ok = "okb(%s, os)" % B
-                    tail = "Bool.and(beq(%s, isnilF(%s)), wfg(%s, %s))" % (FIN, R, R, H2)
+                    ok = "okb(%s, os, Q)" % B
+                    tail = "Bool.and(beq(%s, isnilF(%s)), wfg(%s, %s, Q))" % (FIN, R, R, H2)
                     if kind == "no":
                         if R != "[]":
-                            w(i2 + "Arr.C1.Bool.clash.ft(%s, Arr.BP.and.l(beq(%s, isnilF(%s)), wfg(%s, %s), Arr.BP.and.r(%s, %s, hw)))" % (C(FU, FS), FIN, R, R, H2, ok, tail))
+                            w(i2 + "Arr.C1.Bool.clash.ft(%s, Arr.BP.and.l(beq(%s, isnilF(%s)), wfg(%s, %s, Q), Arr.BP.and.r(%s, %s, hw)))" % (C(FU, FS), FIN, R, R, H2, ok, tail))
                         else:
                             w(i2 + "Arr.C1.Bool.clash.ft(%s, Arr.BP.and.r(%s, %s, hw))" % (C(FU, FS), ok, tail))
                         continue
@@ -1098,7 +1113,7 @@ def part_e():
                     l("hv2", trans(LB, VWs, "S.app(S.app(%s, St.enc(%s, oN)), T)" % (ENCB, R), "S.app(%s, rest)" % ENCB, "hv", "RB.app.assoc(%s, St.enc(%s, oN), T)" % (ENCB, R)))
                     l("hOb", "le.lt(Pk.lenn(%s), Pk.lenn(St.sem(%s, %s)), Lk.Bd(e), sem.ge(%s, %s), hO)" % (H2, R, H2, R, H2))
                     if kind == "mid":
-                        l("hwr", "Arr.BP.and.r(beq(False{}, isnilF(Con{g, t})), wfg(Con{g, t}, %s), Arr.BP.and.r(%s, %s, hw))" % (H2, ok, tail))
+                        l("hwr", "Arr.BP.and.r(beq(False{}, isnilF(Con{g, t})), wfg(Con{g, t}, %s, Q), Arr.BP.and.r(%s, %s, hw))" % (H2, ok, tail))
                     if BK == "BS":
                         VL = "S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs))))"
                         l("hby", "bok.b8(bs, Arr.BP.and.l(bok(bs), Nat.is_eq(%s, %s), hwb))" % (VL, L))
@@ -1112,38 +1127,47 @@ def part_e():
                         INV = "%s, STI.P(%s), {==}, {==}, {==}, STI.at(%s), oN, STI.o(%s), T, hT, STI.v(%s)" % (NXF, STA, STA, STA, STA)
                     else:
                         RS0 = "Hb.RS{pos, buf, cnt, P, C}"
-                        RF = "rF(rs, %s, ts)" % S0F
+                        RF = "rF(rs, %s, ts)" % S0F if BK == "BF" else "rD(rs, %s, nc, cl, rle, lit, dst, ts)" % S0F
+                        LL, DD_ = ("St.fixlit()", "St.fixdst()") if BK == "BF" else ("lit", "dst")
+                        HWT = "hwb" if BK == "BF" else "hwt"
+                        if BK == "BD":
+                            l("hwd", "Arr.BP.and.l(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, os), hwb)")
+                            l("hwt", "Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, os), hwb)")
                         l("hRr", trans("Bool", "Nat.is_lt(S.blen(rest), 128n)", "Nat.is_lt(Nat.add(S.blen(St.enc(%s, oN)), S.blen(T)), 128n)" % R, "False{}",
                                        cong("Nat", "Bool", "z => Nat.is_lt(z, 128n)", "S.blen(rest)", "Nat.add(S.blen(St.enc(%s, oN)), S.blen(T))" % R, "RB.app.len(St.enc(%s, oN), T)" % R),
                                        "ge.add(S.blen(St.enc(%s, oN)), S.blen(T), 128n, hT)" % R))
                         TS = "Pk.lenn(St.tsem(ts, os))"
                         SM = "Pk.lenn(St.sem(%s, St.tsem(ts, os)))" % R
-                        l("hfu", "Arr.V.Lt.mono(Hb.lent(ts), Pk.lenn(os), %s, le.lt(Nat.add(Hb.lent(ts), Pk.lenn(os)), %s, %s, Hb.tc.le(ts, St.fixlit(), St.fixdst(), os, hwb), le.lt(%s, %s, %s, sem.ge(%s, St.tsem(ts, os)), hc)))" % (FU8, TS, FU8, TS, SM, FU8, R))
-                        FBA = ("d, hd, h2, rs, hl, n, hn, E, hEd, %s, Hb.ri.mk(%s, hP, hC, hz, hC33), e, he, h2e, os, at, hat, cap, False{}, S.p2(15n), rflN(S.p2(15n)), o, %s, ts, rest, "
+                        l("hfu", "Arr.V.Lt.mono(Hb.lent(ts), Pk.lenn(os), %s, le.lt(Nat.add(Hb.lent(ts), Pk.lenn(os)), %s, %s, Hb.tc.le(ts, %s, %s, os, %s), le.lt(%s, %s, %s, sem.ge(%s, St.tsem(ts, os)), hc)))" % (FU8, TS, FU8, LL, DD_, HWT, TS, SM, FU8, R))
+                        FBA = ("d, hd, h2, rs, hl, n, hn, E, hEd, %s, Hb.ri.mk(%s, hP, hC, hz, hC33), e, he, h2e, os, at, hat, cap, False{}, Q, hQ, o, %s, ts, rest, "
                                "St.fixlit(), rflL(St.fixlit()), St.fixdst(), rflL(St.fixdst()), hRr, hv2, hwb, hOb, hfu" % (RS0, RS0, FIN))
-                        l("fi", "Hb.FB.i(%s)" % FBA)
-                        l("fv", "Hb.FB.v(%s)" % FBA)
+                        if BK == "BD":
+                            FBA = ("d, hd, h2, rs, hl, n, hn, E, hEd, %s, Hb.ri.mk(%s, hP, hC, hz, hC33), e, he, h2e, os, at, hat, cap, False{}, Q, hQ, o, %s, nl, nd, nc, cl, rle, lit, dst, ts, rest, "
+                                   "hRr, hv2, hwd, hwt, hOb, hfu" % (RS0, RS0, FIN))
+                        LM = "Hb.FB" if BK == "BF" else "Hy.DB"
+                        l("fi", "%s.i(%s)" % (LM, FBA))
+                        l("fv", "%s.v(%s)" % (LM, FBA))
                         VW2 = "Rd.VW(rs, E, Hb.rP(%s), Hb.rC(%s), Hb.rbuf(%s))" % (RF, RF, RF)
                         l("hon", "VR8(rs, E, P, C, buf, Hb.rP(%s), Hb.rC(%s), Hb.rbuf(%s), %s, o, %s, ho)" % (RF, RF, RF, ENCB,
                                   trans(LB, VWs, "S.app(%s, rest)" % ENCB, "S.app(%s, %s)" % (ENCB, VW2), "hv2", cong(LB, LB, "z => S.app(%s, z)" % ENCB, "rest", VW2, sym(LB, VW2, "rest", "fv")))))
-                        NX = "nxF(rs, %s, %s, ts)" % (S0F, FIN)
+                        NX = "nxF(rs, %s, %s, ts)" % (S0F, FIN) if BK == "BF" else "nxD(rs, %s, %s, nc, cl, rle, lit, dst, ts)" % (S0F, FIN)
                         NXF = "Hb.rpos(%s), Hb.rbuf(%s), Hb.rcnt(%s), Hb.rP(%s), Hb.rC(%s), St.tsem(ts, os), Hb.tsa(ts, at)" % (RF, RF, RF, RF, RF)
-                        EQ = "Hb.FB.eq(%s)" % FBA
-                        AT_ = "Hb.FB.a(%s)" % FBA
-                        INV = "%s, Hb.ri.P(%s, fi), Hb.ri.C(%s, fi), Hb.ri.z(%s, fi), Hb.ri.c33(%s, fi), Hb.FB.a(%s), oN, hon, T, hT, fv" % (NXF, RF, RF, RF, RF, FBA)
+                        EQ = "%s.eq(%s)" % (LM, FBA)
+                        AT_ = "%s.a(%s)" % (LM, FBA)
+                        INV = "%s, Hb.ri.P(%s, fi), Hb.ri.C(%s, fi), Hb.ri.z(%s, fi), Hb.ri.c33(%s, fi), %s.a(%s), oN, hon, T, hT, fv" % (NXF, RF, RF, RF, RF, LM, FBA)
                     if which == "eq":
                         step = cong("D.Inf", "D.Inf", "z => D.blocks(p, z)", "D.block(%s)" % RL(S0F), RL(NX), EQ)
                         if kind == "last":
                             body = trans("D.Inf", "D.blocks(p, D.block(%s))" % RL(S0F), "D.blocks(p, %s)" % RL(NX), RL(NX), step,
                                          "blocks.fin(p, d, rs, n, e, cap, %s)" % NXF)
                         else:
-                            ih = "BL(p, Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, hwr, {==}, hO, hc, hf)" % INV
+                            ih = "BL(p, Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, Q, hQ, hwr, {==}, hO, hc, hf)" % INV
                             body = trans("D.Inf", "D.blocks(p, D.block(%s))" % RL(S0F), "D.blocks(p, %s)" % RL(NX), RL("run(Con{g, t}, rs, %s)" % NX), step, ih)
                     else:
                         if kind == "last":
                             body = AT_
                         else:
-                            body = "BL.at(Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, hwr, {==}, hO, hc)" % INV
+                            body = "BL.at(Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, Q, hQ, hwr, {==}, hO, hc)" % INV
                     need = pruned(ls, body)
                     if need:
                         lines.append(need)
@@ -1151,7 +1175,7 @@ def part_e():
         emit("\n".join(lines) + "\n")
 
     emit('''
-# blocks over a well-formed list of stored and fixed blocks: the view holds
+# blocks over a well-formed list of blocks (stored, fixed, dynamic): the view holds
 # enc(fs, o) then at least 128 more bits, the history after fs fits the
 # output and its capacity (plus codes' slack); the loop ends at run's state
 ''')
@@ -1195,15 +1219,15 @@ def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt
           "+outn: U32, +e: Nat, +heq: {%s == e : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, "
           "+E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +fs: List<&2, St.Fb>, +T: List<&2, Bool>, "
           "+hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +hv: {S.bbits(Rd.seg(E, rs, 0n)) == S.app(St.enc(fs, 0n), T) : List<&2, Bool>}, "
-          "+hw: {wfg(fs, []) == True{} : Bool}, +hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), Lk.Bd(e)) == True{} : Bool}, "
+          "+hw: {wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), Lk.Bd(e)) == True{} : Bool}, "
           "+hc: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), U32.to_nat((outn + 1024 : U32))) == True{} : Bool}, "
           "+hf: {Nat.is_lt(lenF(fs), 1n+%s) == True{} : Bool}") % (DF, F)
     lets = []
     l = lambda nm, v: lets.append("  +%s = %s" % (nm, v))
     l("hv0", trans(LB, "Rd.VW(rs, E, 0n, 0n, 0)", "S.bbits(Rd.seg(E, rs, 0n))", "S.app(St.enc(fs, 0n), T)",
                    cong("Nat", LB, "z => S.bbits(Rd.seg(z, rs, 0n))", "Nat.sub(E, 0n)", "E", "Lk.sub0(E)"), "hv"))
-    BA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, outn, E, hEd, 0, 0, 0, 0n, 0n, [], 0, {==}, {==}, {==}, {==}, {==}, 0n, {==}, T, hT, hv0, hw, hne, hO, hc"
-    l("hos", "run.os(fs, rs, 0, 0, 0, 0n, 0n, [], 0, False{}, hw)")
+    BA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, outn, E, hEd, 0, 0, 0, 0n, 0n, [], 0, {==}, {==}, {==}, {==}, {==}, 0n, {==}, T, hT, hv0, S.p2(15n), rflN(S.p2(15n)), hw, hne, hO, hc"
+    l("hos", "run.os(fs, rs, 0, 0, 0, 0n, 0n, [], 0, False{}, S.p2(15n), hw)")
     l("hlo", trans("Bool", lt("Pk.lenn(%s)" % OS, "Lk.Bd(e)"), lt("Pk.lenn(St.sem(fs, []))", "Lk.Bd(e)"), T,
                    cong(LU, "Bool", "z => Nat.is_lt(Pk.lenn(z), Lk.Bd(e))", OS, "St.sem(fs, [])", "hos"), "hO"))
     eqA = trans("Array<U32>", "Array.new(U32, %s, 0)" % DF, "Array.new(U32, e, 0)", "Arr.AR.toArr(Pk.Zt(e))",
@@ -1231,7 +1255,7 @@ def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt
         cong(LU, LU, "z => Lk.RM(z, [])", OS, "St.sem(fs, [])", "hos")])
     emit('''# inflate on a packed input whose bytes from 0 (up to E, zeros past its
 # end) hold enc(fs, 0) and then at least 128 bits, for a well-formed fs of
-# stored and fixed blocks (at most n + 1 of them) whose bytes fit the
+# blocks (at most n + 1 of them) whose bytes fit the
 # output (and its capacity outn plus the codes' slack): the bytes it reads
 # back are the stream's, in order (RM: reversed and masked to bytes)
 def DEC(%s) -> {%s == %s : List<&2, U32>}:
