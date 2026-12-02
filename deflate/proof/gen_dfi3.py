@@ -1,7 +1,7 @@
 # Generates proof/dfi3.bend: DFP (dfh.bend) from DFQ, the per-block bundle
 # without the invariant components, carrying BKL's invariants, the pass's
 # count bound (dfi1) and a running room budget (dfi2).
-# `python3 proof/gen_dfi3.py proof/dfi3.bend`
+# `python3 proof/gen_dfi3.py proof/dfi3.bend proof/dfi5.bend proof/dfi5pbm.txt`
 import sys
 def terms(ks, final, Ex="Ex"):
     FL=f"Z.flt({ks})"; FD=f"Z.fdt({ks})"; ts=f"Z.tsl({ks}, [])"
@@ -260,11 +260,25 @@ QP=f"+dB2: Nat, +aso: Wr.AW, +fso: List<&2, St.Fb>, +hwi: {qitems[2][0]}, +hsg: 
 QP=QP.replace("+dB2: Nat, ","")
 helper("NW", STE+", "+QP, f"{{Wr.wi(d0, {T['A2']}, dm) == True{{}} : Bool}}", qual(wi2.replace(qp('hwi'),'hwi')))
 helper("NR", STE+", "+QP, f"{{I2.rm({qual(RCrest)}, {T['A2']}, Lk.Bd(dm)) == True{{}} : Bool}}", qual(room2.replace(qp('hsg'),'hsg')))
-PBT=f"H.PB({QA})"
-helper("PBQ", STE+f", +aso: Wr.AW, +fso: List<&2, St.Fb>, qb: Qd.QB({QA})", PBT, qual(pb))
 HYA2=HYA
 def stargs(): return "hz, hdn, hm, hL, he, hu, hw, hr"
 args=f"p, {PA}, {HYA2}, {stargs()}"
+PBT=f"H.PB({QA})"
+tyv=f"{{Z.kv(d, t, B, {ks}) == True{{}} : Bool}}"
+tyk=f"{{Nat.is_lt(K.kn({ks}), 1n+Arr.AR.P2(Ex)) == True{{}} : Bool}}"
+tyK=f"{{Nat.is_lt(3n+K.kn({ks}), Lk.Bd(dB)) == True{{}} : Bool}}"
+tys=f"{{Nat.is_lt(Qd.hsum({T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, 0n, {Hh}), Lk.Bd(dm)) == True{{}} : Bool}}"
+helper("HV1", STE, tyv, qual(hv))
+helper("HK1", STE, tyk, qual(hk))
+helper("HKK1", STE, tyK, qual(hK))
+helper("HS1", STE, tys, qual(hs0))
+pbs=f"(HV1({args}), (HK1({args}), (HKK1({args}), (HS1({args}), ({qp('hso')}, ({qp('hsv')}, ({qp('hwi')}, ({qp('hss')}, ({qp('hwf')}, {qp('hne')})))))))))"
+pbm_src=open(sys.argv[3]).read()
+pbm_def=pbm_src[pbm_src.index("def PBM("):]
+out2.append("# PB from its ten components (a tuple against H.PB checks only with variables for the parts)\n"+pbm_def)
+pbs=f"PBM({QA}, HV1({args}), HK1({args}), HKK1({args}), HS1({args}), hso, hsv, hwi, hss, hwf, hne)"
+qpar=", ".join(f"+{nm}: {ty}" for ty,nm in qitems[:6])
+out2.append(f"def PBQ(+p: Nat, {PS}, {HY}, {qual(STE)}, +aso: Wr.AW, +fso: List<&2, St.Fb>, {qpar}) -> {PBT}:\n  {qual(pbs)}\n")
 reccont2=(f"DFPI({pa('p', 'False{}', ec, 'B', zc, 'a', 'o')}, {HYA2}, CZ({args}), CDN({args}), CMK({args}), hL, {{==}}, CU({args}), hw, hr, w)")
 qa=f"QB.hwi({QA}, qb), QB.hsg({QA}, qb)"
 recemit2=(f"DFPI({pa('p', f'Eb.zdone({z1})', en, Bn, zn, T['A2'], on)}, {HYA2}, NZ({args}), NDN({args}), El.MKN(slow, {z1}), NL({args}), {{==}}, Qd.ZUN({z1}, D.ts_mk(slow), 1n+{Kn}), "
@@ -286,6 +300,6 @@ def DFPI(fuel: Nat, fin: Bool, e: Bool, {PS}, {HY}, {qual(ST('fuel','fin','e','z
             case (+fso, w2):
               match w2:
                 case (+qb, wr):
-                  (aso, (fso, (PBQ({args}, aso, fso, qb), {qual(recemit2)})))
+                  (aso, (fso, (PBQ({args}, aso, fso, {', '.join('Qd.'+qp(nm) for _,nm in qitems[:6])}), {qual(recemit2)})))
 """)
 open(sys.argv[2],'w').write('\n'.join(out2))
