@@ -28,6 +28,7 @@ import ./enbk.bend as Eb
 import ./enloop.bend as El
 import ./enstart.bend as Es
 import ./enfuel.bend as Fu
+import ./writer.bend as Wr
 import ../deflate.bend as D
 
 # Nat arithmetic
@@ -307,3 +308,278 @@ def GE512(+m: U32, +M: Nat, +hm: {U32.to_nat(m) == M : Nat}, +h: {U32.is_ge(m, 5
   +b = Equal.trans(Bool, Nat.is_lt(M, 512n), Nat.is_lt(U32.to_nat(m), 512n), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, 512n), M, U32.to_nat(m), Equal.sym(Nat, U32.to_nat(m), M, hm)),
     Equal.trans(Bool, Nat.is_lt(U32.to_nat(m), 512n), Nat.is_lt(U32.to_nat(m), U32.to_nat(512)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(U32.to_nat(m), w), 512n, U32.to_nat(512), {==}), a))
   R.nlt.le(M, 512n, b)
+
+# m - o >= 512 with o <= m gives 512 + X0 <= M
+def SUB512(+m: U32, +o: U32, +M: Nat, +X0: Nat, +hm: {U32.to_nat(m) == M : Nat}, +ho: {U32.to_nat(o) == X0 : Nat}, +hle: {Nat.is_lt(X0, 1n+M) == True{} : Bool}, +hg: {U32.is_ge((m - o : U32), 512) == True{} : Bool})
+    -> {Nat.is_lt(Nat.add(512n, X0), 1n+M) == True{} : Bool}:
+  +nl0 = Es.nle(X0, M, hle)
+  +nl = Equal.trans(Bool, Nat.is_lt(U32.to_nat(m), U32.to_nat(o)), Nat.is_lt(M, U32.to_nat(o)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, U32.to_nat(o)), U32.to_nat(m), M, hm),
+    Equal.trans(Bool, Nat.is_lt(M, U32.to_nat(o)), Nat.is_lt(M, X0), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(M, w), U32.to_nat(o), X0, ho), nl0))
+  +es = Equal.trans(Nat, U32.to_nat((m - o : U32)), Nat.sub(U32.to_nat(m), U32.to_nat(o)), Nat.sub(M, X0), Arr.BP.U.sub(m, o, nl),
+    Equal.trans(Nat, Nat.sub(U32.to_nat(m), U32.to_nat(o)), Nat.sub(M, U32.to_nat(o)), Nat.sub(M, X0), Equal.cong(Nat, Nat, w => Nat.sub(w, U32.to_nat(o)), U32.to_nat(m), M, hm), Equal.cong(Nat, Nat, w => Nat.sub(M, w), U32.to_nat(o), X0, ho)))
+  +g1 : {Nat.is_lt(512n, 1n+Nat.sub(M, X0)) == True{} : Bool} = GE512((m - o : U32), Nat.sub(M, X0), es, hg)
+  +g3 = R.addl.le(X0, 512n, Nat.sub(M, X0), g1)
+  +ea = R.addsub(X0, M, hle)
+  Equal.trans(Bool, Nat.is_lt(Nat.add(512n, X0), 1n+M), Nat.is_lt(Nat.add(X0, 512n), 1n+M), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, 1n+M), Nat.add(512n, X0), Nat.add(X0, 512n), addc(512n, X0)),
+    Equal.trans(Bool, Nat.is_lt(Nat.add(X0, 512n), 1n+M), Nat.is_lt(Nat.add(X0, 512n), 1n+Nat.add(X0, Nat.sub(M, X0))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.add(X0, 512n), 1n+w), M, Nat.add(X0, Nat.sub(M, X0)), Equal.sym(Nat, Nat.add(X0, Nat.sub(M, X0)), M, ea)), g3))
+
+# ts_due's flag gives at least 512 tokens: the cap (32760), or 512 since o
+def LEC(c: Bool, +m: U32, +A: U32, +o: U32, +M: Nat, +X0: Nat, +hm: {U32.to_nat(m) == M : Nat}, +ho: {U32.to_nat(o) == X0 : Nat}, +hle: {Nat.is_lt(X0, 1n+M) == True{} : Bool}, +eA: {A == o : U32},
+    +ec: {U32.is_ge(m, 32760) == c : Bool}, +sd: {Bool.or(c, U32.is_ge((m - A : U32), 512)) == True{} : Bool}) -> {Nat.is_lt(511n, M) == True{} : Bool}:
+  match c:
+    case True{}:
+      GE512(m, M, hm, GET(m, 32760, 512, ec, {==}))
+    case False{}:
+      +g = Equal.trans(Bool, U32.is_ge((m - o : U32), 512), U32.is_ge((m - A : U32), 512), True{}, Equal.cong(U32, Bool, w => U32.is_ge((m - w : U32), 512), o, A, Equal.sym(U32, A, o, eA)), sd)
+      +s5 : {Nat.is_lt(Nat.add(511n, X0), M) == True{} : Bool} = SUB512(m, o, M, X0, hm, ho, hle, g)
+      L.le.lt(511n, Nat.add(511n, X0), M, L.le.add(511n, X0), s5)
+
+# Rounds
+# ------
+
+# lazy: a pass that stops before the end holds at least 512 tokens
+def LEM(z1: Z.MZ, +X0: Nat, +o: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
+    +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.zpk(X0, o, z1) == True{} : Bool}, +hdn: {Eb.zdone(z1) == False{} : Bool})
+    -> {Bool.and(Nat.is_lt(511n, Fu.zkl(z1)), Nat.is_lt(X0, 1n+Fu.zkl(z1))) == True{} : Bool}:
+  match z1:
+    case Z.MZ{tb, s, i, ml, rc, bg, done, stop}:
+      match s:
+        case S.TS{+ks, +ob, +mk}:
+          match done:
+            case True{}:
+              C.clash.tf({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hdn)
+            case False{}:
+              match stop:
+                case True{}:
+                  +A = Arr.AR.A.at(4n, ob, U32.to_nat(10))
+                  +SP = Bool.and(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o))
+                  +SD = Bool.or(U32.is_ge(S.mnt(ks), 32760), U32.is_ge((S.mnt(ks) - A : U32), 512))
+                  +sp = Arr.BP.and.l(SP, SD, hpk)
+                  +sd = Arr.BP.and.r(SP, SD, hpk)
+                  +hle = Arr.BP.and.l(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), sp)
+                  +eA = L.ueq(A, o, Arr.BP.and.r(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), sp))
+                  +em = Fu.MNTK(ks, Db, hDb, hk1)
+                  Arr.BP.and.mk(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks)), LEC(U32.is_ge(S.mnt(ks), 32760), S.mnt(ks), A, o, Fu.kl(ks), X0, em, ho, hle, eA, {==}, sd), hle)
+                case False{}:
+                  L.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
+
+# lazy: a pass whose block goes on added at least 512 tokens, and the
+# check set ob[10] to the count
+def LCO(z1: Z.MZ, +X0: Nat, +o: U32, +n: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
+    +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.zpk(X0, o, z1) == True{} : Bool}, +hc: {Eb.semit(z1, n) == False{} : Bool})
+    -> {Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.zkl(z1)), Fu.zsc(Eb.zcont(z1, n))) == True{} : Bool}:
+  match z1:
+    case Z.MZ{+tb, s, +i, +ml, +rc, +bg, done, stop}:
+      match s:
+        case S.TS{+ks, +ob, +mk}:
+          match done:
+            case True{}:
+              C.clash.tf({Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, True{}, stop}, n))) == True{} : Bool}, hc)
+            case False{}:
+              match stop:
+                case True{}:
+                  +A = Arr.AR.A.at(4n, ob, U32.to_nat(10))
+                  +SP = Bool.and(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o))
+                  +C32 = U32.is_ge(S.mnt(ks), 32760)
+                  +GG = U32.is_ge((S.mnt(ks) - A : U32), 512)
+                  +sp = Arr.BP.and.l(SP, Bool.or(C32, GG), hpk)
+                  +sd = Arr.BP.and.r(SP, Bool.or(C32, GG), hpk)
+                  +hle = Arr.BP.and.l(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), sp)
+                  +eA = L.ueq(A, o, Arr.BP.and.r(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), sp))
+                  +em = Fu.MNTK(ks, Db, hDb, hk1)
+                  +c32 = Eb.SPS(ks, ob, mk, (n - i : U32), hc)
+                  +g0 = Equal.trans(Bool, Bool.or(False{}, GG), Bool.or(C32, GG), True{}, Equal.cong(Bool, Bool, x => Bool.or(x, GG), False{}, C32, Equal.sym(Bool, C32, False{}, c32)), sd)
+                  +g = Equal.trans(Bool, U32.is_ge((S.mnt(ks) - o : U32), 512), GG, True{}, Equal.cong(U32, Bool, w => U32.is_ge((S.mnt(ks) - w : U32), 512), o, A, Equal.sym(U32, A, o, eA)), g0)
+                  Arr.BP.and.mk(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, False{}, True{}}, n)),
+                    SUB512(S.mnt(ks), o, Fu.kl(ks), X0, em, ho, hle, g), MSP(ks, ob, mk, (n - i : U32), hc))
+                case False{}:
+                  L.clash.ft({Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, False{}, False{}}, n))) == True{} : Bool}, hst)
+
+# greedy: a pass that stops before the end holds at least 512 tokens
+def GEM(z1: Z.MZ, +X0: Nat, +o: U32, +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.gpk(X0, o, z1) == True{} : Bool}, +hdn: {Eb.zdone(z1) == False{} : Bool})
+    -> {Bool.and(Nat.is_lt(511n, Fu.zkl(z1)), Nat.is_lt(X0, 1n+Fu.zkl(z1))) == True{} : Bool}:
+  match z1:
+    case Z.MZ{tb, s, i, ml, rc, bg, done, stop}:
+      match s:
+        case S.TS{+ks, +ob, mk}:
+          match done:
+            case True{}:
+              C.clash.tf({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hdn)
+            case False{}:
+              match stop:
+                case True{}:
+                  +A = Arr.AR.A.at(4n, ob, U32.to_nat(10))
+                  +SP = Bool.and(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o))
+                  +GD = Nat.is_lt(511n, Fu.kl(ks))
+                  Arr.BP.and.mk(GD, Nat.is_lt(X0, 1n+Fu.kl(ks)), Arr.BP.and.r(SP, GD, hpk), Arr.BP.and.l(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), Arr.BP.and.l(SP, GD, hpk)))
+                case False{}:
+                  L.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
+
+def REM(slow: Bool, +z1: Z.MZ, +X0: Nat, +o: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
+    +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.xpk(slow, X0, o, z1) == True{} : Bool}, +hdn: {Eb.zdone(z1) == False{} : Bool})
+    -> {Bool.and(Nat.is_lt(511n, Fu.zkl(z1)), Nat.is_lt(X0, 1n+Fu.zkl(z1))) == True{} : Bool}:
+  match slow:
+    case True{}:
+      LEM(z1, X0, o, Db, hDb, hk1, ho, hst, hpk, hdn)
+    case False{}:
+      GEM(z1, X0, o, hst, hpk, hdn)
+
+def RCO(slow: Bool, +z1: Z.MZ, +X0: Nat, +o: U32, +n: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
+    +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.xpk(slow, X0, o, z1) == True{} : Bool}, +hm1: {El.mkv(slow, z1) == El.mkx(slow) : U32}, +hc: {Eb.semit(z1, n) == False{} : Bool})
+    -> {Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.zkl(z1)), Fu.zsc(Eb.zcont(z1, n))) == True{} : Bool}:
+  match slow:
+    case True{}:
+      LCO(z1, X0, o, n, Db, hDb, hk1, ho, hst, hpk, hc)
+    case False{}:
+      Arr.C1.Bool.clash.ft({Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.zkl(z1)), Fu.zsc(Eb.zcont(z1, n))) == True{} : Bool}, Equal.trans(Bool, False{}, Eb.semit(z1, n), True{}, Equal.sym(Bool, Eb.semit(z1, n), False{}, hc), El.SEMG(z1, n, hm1)))
+
+# an emitting round: the run ends, or the measure holds for the new block
+def EF(c: Bool, +slow: Bool, +z1: Z.MZ, +mk: U32, +p: Nat, +N: Nat, +Bv: Nat, +X0: Nat, +o: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
+    +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.xpk(slow, X0, o, z1) == True{} : Bool}, +h3: {Nat.is_lt(Nat.add(Fu.zkl(z1), Bv), 1n+U32.to_nat(Y.zi(z1))) == True{} : Bool},
+    +hF: {Nat.is_lt(Nat.double(N), Nat.add(512n+q(p), Nat.add(X0, Nat.double(Bv)))) == True{} : Bool}, +ec: {Eb.zdone(z1) == c : Bool})
+    -> {Bool.or(Eb.zdone(z1), ms(p, N, U32.to_nat(Y.zi(z1)), Fu.zkl(Eb.znew(z1, mk)))) == True{} : Bool}:
+  match c:
+    case True{}:
+      Equal.trans(Bool, Bool.or(Eb.zdone(z1), ms(p, N, U32.to_nat(Y.zi(z1)), Fu.zkl(Eb.znew(z1, mk)))), Bool.or(True{}, ms(p, N, U32.to_nat(Y.zi(z1)), Fu.zkl(Eb.znew(z1, mk)))), True{},
+        Equal.cong(Bool, Bool, x => Bool.or(x, ms(p, N, U32.to_nat(Y.zi(z1)), Fu.zkl(Eb.znew(z1, mk)))), Eb.zdone(z1), True{}, ec), {==})
+    case False{}:
+      +k1 = Fu.zkl(z1)
+      +I1 = U32.to_nat(Y.zi(z1))
+      +r = REM(slow, z1, X0, o, Db, hDb, hk1, ho, hst, hpk, ec)
+      +me = MSE(q(p), Nat.double(N), X0, k1, Bv, I1, hF, Arr.BP.and.l(Nat.is_lt(511n, k1), Nat.is_lt(X0, 1n+k1), r), Arr.BP.and.r(Nat.is_lt(511n, k1), Nat.is_lt(X0, 1n+k1), r), h3)
+      +m2 = Equal.trans(Bool, Nat.is_lt(Nat.double(N), Nat.add(q(p), Nat.add(Fu.zkl(Eb.znew(z1, mk)), Nat.double(I1)))), Nat.is_lt(Nat.double(N), Nat.add(q(p), Nat.add(0n, Nat.double(I1)))), True{},
+        Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.double(N), Nat.add(q(p), Nat.add(w, Nat.double(I1)))), Fu.zkl(Eb.znew(z1, mk)), 0n, ZKN(z1, mk)), me)
+      Equal.trans(Bool, Bool.or(Eb.zdone(z1), ms(p, N, I1, Fu.zkl(Eb.znew(z1, mk)))), Bool.or(False{}, ms(p, N, I1, Fu.zkl(Eb.znew(z1, mk)))), True{},
+        Equal.cong(Bool, Bool, x => Bool.or(x, ms(p, N, I1, Fu.zkl(Eb.znew(z1, mk)))), Eb.zdone(z1), False{}, ec), m2)
+
+# The model run ends
+# ------------------
+
+# Exported: from a round's start z (block start B, zinv, done tracked,
+# the greedy mask, ob[10] the count, the pass's fuel past the end) with
+# 2 N < 512 fuel + k + 2 B, the model run ends
+def MEND(fuel: Nat, fin: Bool, e: Bool, +slow: Bool, +Lp: Nat, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +N: Nat, +ku: U32, +Db: Nat,
+    +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hE: {Nat.is_lt(E, 31n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat},
+    +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool},
+    +heK: El.KE(slow, ku), +hKD: {Nat.is_lt(1n+Nat.double(U32.to_nat(ku)), Arr.AR.P2(1n+E)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hK0: {Nat.is_lt(U32.to_nat(0), U32.to_nat(ku)) == True{} : Bool},
+    +Bv: Nat, +z: Z.MZ, +hz: {Y.zinv(d, t, Bv, N, El.kK(slow, U32.to_nat(ku)), z) == True{} : Bool}, +hdn: {Eb.zdn(z, n) == True{} : Bool}, +hm: {El.mkv(slow, z) == El.mkx(slow) : U32}, +hsc: {Fu.zsc(z) == True{} : Bool},
+    +hL: {Nat.is_lt(N, Nat.add(Lp, Bv)) == True{} : Bool}, +he: {Eb.semit(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n) == e : Bool}, +hF: {Bool.or(fin, ms(fuel, N, Bv, Fu.zkl(z))) == True{} : Bool})
+    -> {El.mend(fuel, fin, e, slow, Lp, d, t, n, lazy, nice, ch, z) == True{} : Bool}:
+  match fuel, fin, e:
+    case 0n, True{}, e2:
+      {==}
+    case 0n, False{}, e2:
+      +Kk = El.kK(slow, U32.to_nat(ku))
+      NOF(N, Bv, Fu.zkl(z), lele(Nat.add(Fu.zkl(z), Bv), U32.to_nat(Y.zi(z)), N, ZKL(z, d, t, Bv, N, Kk, hz), ZIN(z, d, t, Bv, N, Kk, hz)), hF)
+    case 1n+(+p), True{}, e2:
+      {==}
+    case 1n+(+p), False{}, False{}:
+      +Kk = El.kK(slow, U32.to_nat(ku))
+      +hf = El.lt.mono(Lp, N, Bv, U32.to_nat(Y.zi(z)), hL, El.ZGE(z, d, t, Bv, N, Kk, hz))
+      +pv = El.PV(slow, Lp, d, E, t, n, lazy, nice, ch, Bv, N, ku, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, z, hz, hm, hf)
+      +hz1 = Arr.BP.and.l(Y.zinv(d, t, Bv, N, Kk, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Y.zstop(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), pv)
+      +hst = Arr.BP.and.r(Y.zinv(d, t, Bv, N, Kk, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Y.zstop(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), pv)
+      +hdn1 = El.PDN(slow, Lp, d, t, n, lazy, nice, ch, z, hdn)
+      +hm1 = El.PMK(slow, Lp, d, t, n, lazy, nice, ch, z, hm)
+      +hpk = Fu.PX(slow, Lp, d, t, n, lazy, nice, ch, z, Fu.zkl(z), Fu.zo10(z), Fu.XS(slow, z, hsc), hm)
+      +ho = ZO(z, d, t, Bv, N, Kk, Db, hDb, hNb, hz, hsc)
+      +hk1 = ZKP(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, Kk, Db, hz1, hNb)
+      +rc = RCO(slow, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), Fu.zkl(z), Fu.zo10(z), n, Db, hDb, hk1, ho, hst, hpk, hm1, he)
+      +hF2 = MSC(q(p), Nat.double(N), Fu.zkl(z), Fu.zkl(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Nat.double(Bv), hF, Arr.BP.and.l(Nat.is_lt(Nat.add(512n, Fu.zkl(z)), 1n+Fu.zkl(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z))), Fu.zsc(Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n)), rc))
+      +hF3 = Equal.trans(Bool, ms(p, N, Bv, Fu.zkl(Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n))), Nat.is_lt(Nat.double(N), Nat.add(q(p), Nat.add(Fu.zkl(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Nat.double(Bv)))), True{},
+        Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.double(N), Nat.add(q(p), Nat.add(w, Nat.double(Bv)))), Fu.zkl(Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n)), Fu.zkl(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), ZKC(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n)), hF2)
+      MEND(p, False{}, Eb.semit(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n)), n), slow, Lp, d, E, t, n, lazy, nice, ch, N, ku, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, hK0,
+        Bv, Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n), El.CINVS(slow, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, ku, n, hN, heK, hz1, hdn1, hm1, he), El.ZCDN(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n, hdn1), El.MKC(slow, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n, hm1, he),
+        Arr.BP.and.r(Nat.is_lt(Nat.add(512n, Fu.zkl(z)), 1n+Fu.zkl(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z))), Fu.zsc(Eb.zcont(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n)), rc), hL, {==}, hF3)
+    case 1n+(+p), False{}, True{}:
+      +Kk = El.kK(slow, U32.to_nat(ku))
+      +hf = El.lt.mono(Lp, N, Bv, U32.to_nat(Y.zi(z)), hL, El.ZGE(z, d, t, Bv, N, Kk, hz))
+      +pv = El.PV(slow, Lp, d, E, t, n, lazy, nice, ch, Bv, N, ku, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, z, hz, hm, hf)
+      +hz1 = Arr.BP.and.l(Y.zinv(d, t, Bv, N, Kk, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Y.zstop(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), pv)
+      +hst = Arr.BP.and.r(Y.zinv(d, t, Bv, N, Kk, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Y.zstop(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), pv)
+      +hdn1 = El.PDN(slow, Lp, d, t, n, lazy, nice, ch, z, hdn)
+      +hpk = Fu.PX(slow, Lp, d, t, n, lazy, nice, ch, z, Fu.zkl(z), Fu.zo10(z), Fu.XS(slow, z, hsc), hm)
+      +ho = ZO(z, d, t, Bv, N, Kk, Db, hDb, hNb, hz, hsc)
+      +hk1 = ZKP(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, Kk, Db, hz1, hNb)
+      +I1 = U32.to_nat(Y.zi(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)))
+      +hF2 = EF(Eb.zdone(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), slow, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), D.ts_mk(slow), p, N, Bv, Fu.zkl(z), Fu.zo10(z), Db, hDb, hk1, ho, hst, hpk, ZKL(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, Kk, hz1), hF, {==})
+      MEND(p, Eb.zdone(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), Eb.semit(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, Eb.znew(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), D.ts_mk(slow))), n), slow, Lp, d, E, t, n, lazy, nice, ch, N, ku, Db, h, hd, h2, hE, hN, hDb, hNb, hZ, heK, hKD, hD, hK0,
+        I1, Eb.znew(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), D.ts_mk(slow)), Eb.NINV(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, Kk, n, D.ts_mk(slow), hN, El.HK0(slow, ku, hK0), hz1, hdn1), El.ZNDN(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), n, D.ts_mk(slow), hdn1), El.MKN(slow, El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z)), ZSN(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), D.ts_mk(slow)),
+        El.lt.mono(Lp, N, Bv, I1, hL, El.ZGE(El.mpass(slow, Lp, d, t, n, lazy, nice, ch, z), d, t, Bv, N, Kk, hz1)), {==}, hF2)
+
+# The chunk's start
+# -----------------
+
+def p2le(+e: Nat, +X: Nat, h: {Nat.is_lt(X, Arr.AR.P2(e)) == True{} : Bool}) -> {Nat.is_lt(X, 1n+Arr.C4.Nat.up(e, 1n)) == True{} : Bool}:
+  Arr.V.Lt.succ(X, Arr.AR.P2(e), h)
+
+def C256() -> {Nat.is_lt(U32.to_nat(256), 1n+Arr.C4.Nat.up(31n, 1n)) == True{} : Bool}:
+  +h = Equal.trans(Bool, Nat.is_lt(U32.to_nat(256), U32.to_nat(Arr.AR.A.pow(31n))), U32.is_lt(256, Arr.AR.A.pow(31n)), True{}, L.u.lt(256, Arr.AR.A.pow(31n)), {==})
+  p2le(31n, U32.to_nat(256), Equal.trans(Bool, Nat.is_lt(U32.to_nat(256), Arr.AR.P2(31n)), Nat.is_lt(U32.to_nat(256), U32.to_nat(Arr.AR.A.pow(31n))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(U32.to_nat(256), w), Arr.AR.P2(31n), U32.to_nat(Arr.AR.A.pow(31n)), Equal.sym(Nat, U32.to_nat(Arr.AR.A.pow(31n)), Arr.AR.P2(31n), Arr.AR.pow.val(31n, {==}))), h))
+
+# 2 (256 A + r) < 512 (A + 4) for r < 256
+def QF(A: Nat, +r: Nat, +hr: {Nat.is_lt(r, 256n) == True{} : Bool}) -> {Nat.is_lt(Nat.double(Nat.add(Nat.mul(A, 256n), r)), q(Nat.add(A, 4n))) == True{} : Bool}:
+  match A:
+    case 0n:
+      L.lt.trans(Nat.double(r), 511n, q(4n), L.dbl.le(r, 255n, hr), {==})
+    case 1n+(+B2):
+      QF(B2, r, hr)
+
+def FUELD(+x: U32, dv: DM.UD(x, 256), +X: Nat, +es: {U32.to_nat(x) == X : Nat}, +N: Nat, +I0: Nat, +eN: {Nat.add(I0, X) == N : Nat}, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool})
+    -> {Nat.is_lt(Nat.double(N), Nat.add(q(U32.to_nat((x / 256 + 4 : U32))), Nat.double(I0))) == True{} : Bool}:
+  match dv:
+    case (e, l):
+      +A = U32.to_nat((x / 256 : U32))
+      +r = U32.to_nat((x % 256 : U32))
+      +MA = Nat.mul(A, 256n)
+      +e256 : {U32.to_nat(256) == 256n : Nat} = {==}
+      +eA = Equal.trans(Nat, Nat.add(MA, r), Nat.add(Nat.mul(A, U32.to_nat(256)), r), X, Equal.cong(Nat, Nat, w => Nat.add(Nat.mul(A, w), r), 256n, U32.to_nat(256), Equal.sym(Nat, U32.to_nat(256), 256n, e256)), Equal.trans(Nat, Nat.add(Nat.mul(A, U32.to_nat(256)), r), U32.to_nat(x), X, e, es))
+      +hr = Equal.trans(Bool, Nat.is_lt(r, 256n), Nat.is_lt(r, U32.to_nat(256)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(r, w), 256n, U32.to_nat(256), Equal.sym(Nat, U32.to_nat(256), 256n, e256)), l)
+      +m1 : {Nat.is_lt(A, 1n+MA) == True{} : Bool} = mulge(A, 255n)
+      +m2 = Equal.trans(Bool, Nat.is_lt(MA, 1n+X), Nat.is_lt(MA, 1n+Nat.add(MA, r)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(MA, 1n+w), X, Nat.add(MA, r), Equal.sym(Nat, Nat.add(MA, r), X, eA)), L.le.add(MA, r))
+      +hXN = Equal.trans(Bool, Nat.is_lt(X, 1n+N), Nat.is_lt(X, 1n+Nat.add(I0, X)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(X, 1n+w), N, Nat.add(I0, X), Equal.sym(Nat, Nat.add(I0, X), N, eN)), L.le.addl(I0, X))
+      +hAN = lele(A, X, N, lele(A, MA, X, m1, m2), hXN)
+      +hA3 = L.le.lt(Nat.add(A, 3n), Nat.add(N, 3n), Arr.AR.P2(Db), addm1(A, N, 3n, hAN), hNb)
+      +eF = Es.add4(Db, hDb, (x / 256 : U32), A, {==}, hA3)
+      +QQ = q(U32.to_nat((x / 256 + 4 : U32)))
+      +qX = Equal.trans(Bool, Nat.is_lt(Nat.double(X), q(Nat.add(A, 4n))), Nat.is_lt(Nat.double(Nat.add(MA, r)), q(Nat.add(A, 4n))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.double(w), q(Nat.add(A, 4n))), X, Nat.add(MA, r), Equal.sym(Nat, Nat.add(MA, r), X, eA)), QF(A, r, hr))
+      +qF = Equal.trans(Bool, Nat.is_lt(Nat.double(X), QQ), Nat.is_lt(Nat.double(X), q(Nat.add(A, 4n))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.double(X), q(w)), U32.to_nat((x / 256 + 4 : U32)), Nat.add(A, 4n), eF), qX)
+      +eD = Equal.trans(Nat, Nat.double(N), Nat.double(Nat.add(I0, X)), Nat.add(Nat.double(X), Nat.double(I0)), Equal.cong(Nat, Nat, w => Nat.double(w), N, Nat.add(I0, X), Equal.sym(Nat, Nat.add(I0, X), N, eN)),
+        Equal.trans(Nat, Nat.double(Nat.add(I0, X)), Nat.add(Nat.double(I0), Nat.double(X)), Nat.add(Nat.double(X), Nat.double(I0)), dda(I0, X), addc(Nat.double(I0), Nat.double(X))))
+      Equal.trans(Bool, Nat.is_lt(Nat.double(N), Nat.add(QQ, Nat.double(I0))), Nat.is_lt(Nat.add(Nat.double(X), Nat.double(I0)), Nat.add(QQ, Nat.double(I0))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Nat.add(QQ, Nat.double(I0))), Nat.double(N), Nat.add(Nat.double(X), Nat.double(I0)), eD), addlt1(Nat.double(X), QQ, Nat.double(I0), qF))
+
+# Exported: the fuel at the chunk's start, 2 N < 512 F0 + 2 I0
+def FUEL0(+n: U32, +i0: U32, +N: Nat, +Db: Nat, +hN: {U32.to_nat(n) == N : Nat}, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool})
+    -> {Nat.is_lt(Nat.double(N), Nat.add(q(U32.to_nat(((n - i0) / 256 + 4 : U32))), Nat.double(U32.to_nat(i0)))) == True{} : Bool}:
+  +I0 = U32.to_nat(i0)
+  +hf = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), I0), Nat.is_lt(N, I0), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, I0), U32.to_nat(n), N, hN), Es.nle(I0, N, hI))
+  +es = Equal.trans(Nat, U32.to_nat((n - i0 : U32)), Nat.sub(U32.to_nat(n), I0), Nat.sub(N, I0), Arr.BP.U.sub(n, i0, hf), Equal.cong(Nat, Nat, w => Nat.sub(w, I0), U32.to_nat(n), N, hN))
+  FUELD((n - i0 : U32), DM.div.ok((n - i0 : U32), 256, {==}, C256()), Nat.sub(N, I0), es, N, I0, R.addsub(I0, N, hI), Db, hDb, hNb)
+
+def ZS0(+M: T.MT, +mk: U32, +i0: U32, +n: U32) -> {Fu.zsc(Z.MZ{M, S.TS{[], Pk.Zt(4n), mk}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}) == True{} : Bool}:
+  Arr.BP.and.mk(Bool.or(Bool.not(U32.is_ge(i0, n)), U32.is_ge(i0, n)), U32.is_eq(Arr.AR.A.at(4n, Pk.Zt(4n), U32.to_nat(10)), 0), Fu.ORN(U32.is_ge(i0, n)), ZT10())
+
+# Exported: BKS's hend, the model run from the chunk's first state ends
+# within ck_go's fuel (n - i0) / 256 + 4
+def HEND(+slow: Bool, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +N: Nat, +ku: U32, +Db: Nat,
+    +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat},
+    +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool},
+    +heK: El.KE(slow, ku), +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},
+    +i0: U32, +M: T.MT, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +ht: {T.tle2(U32.to_nat(i0), M) == True{} : Bool}, +hp: {P.mperf(M) == True{} : Bool})
+    -> {El.mend(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}) == True{} : Bool}:
+  +hk0 = Es.HK0(slow, ku, heK)
+  +hz = Es.ZI0(d, t, N, El.kK(slow, U32.to_nat(ku)), n, i0, M, D.ts_mk(slow), hN, hI, ht, hp, El.HK0(slow, ku, hk0))
+  MEND(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, Es.kE(slow), t, n, lazy, nice, ch, N, ku, Db,
+    h, hd, h2, Es.HE(slow), hN, hDb, hNb, hZ, heK, Es.HKD(slow, ku, heK), hD, hk0, U32.to_nat(i0), Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}, hz, Eb.dok.r(U32.is_ge(i0, n)), Es.MK0(slow, M, i0, n), ZS0(M, D.ts_mk(slow), i0, n),
+    Es.HLS(n, i0, N, Db, hN, hI, hDb, hNb), {==}, FUEL0(n, i0, N, Db, hN, hI, hDb, hNb))
+
+# Exported: BKS with hend discharged (only df_1's effect per block, w, remains)
+def BKF(+slow: Bool, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +N: Nat, +ku: U32, +Db: Nat,
+    +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat},
+    +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool},
+    +heK: El.KE(slow, ku), +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +Q: Nat,
+    +i0: U32, +M: T.MT, +o: Nat, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +ht: {T.tle2(U32.to_nat(i0), M) == True{} : Bool}, +hp: {P.mperf(M) == True{} : Bool},
+    w: El.DFH(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, Es.kE(slow), t, n, lazy, nice, ch, last, 16n, dm, Q, U32.to_nat(i0), Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}, Wr.AW{[], 65536, 0, 0, 0}, o))
+    -> El.BR(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, slow, (n - i0 + 4 : U32), d, Es.kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(i0), Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}, Wr.AW{[], 65536, 0, 0, 0}, o):
+  Es.BKS(slow, d, t, n, lazy, nice, ch, good, last, N, ku, Db, h, hd, h2, hN, hDb, hNb, hZ, heK, hD, dm, hdm, Q, i0, M, o, hI, ht, hp,
+    HEND(slow, d, t, n, lazy, nice, ch, N, ku, Db, h, hd, h2, hN, hDb, hNb, hZ, heK, hD, i0, M, hI, ht, hp), w)
