@@ -3068,3 +3068,68 @@ proof/stored.bend:
   import graph in one process). Codec changes made for the proof, each
   byte-identical on tests/ident.bend: huff_lens checks its lengths (fallback
   at the limit), loop fuels from the data, the IO split.
+- 2026-12-02: Decoder at size (branch proof/dsize; proof/decp.bend, dsz.bend,
+  dts.bend, dsi.bend, gzt.bend, gzc.bend; each ALL PROOFS CHECK with TRUST=1,
+  2-4 s). The decoder for the stream and gzip laws: inflate from any start
+  byte, over roundtrip.bend's pack_sized (inputs and outputs up to 2^31
+  bytes), and gzip-frame's decode.
+  Spec change (roundtrip.bend): pack_sized keeps FIVE spare words
+  (depth_for(len / 4 + 5)), was four. The decoder's model reads 16 zero bytes
+  past the input (E = L + 16 < Bd(d), for DEC's 128 bits of slack T), and
+  with four spare words 4 * 2^d >= 4 * floor(L / 4) + 16 >= L + 13 only:
+  for L = 3 mod 4 at a power of two inflate_stream had too little room in
+  the model (the code itself is fine, it never reads past n). gunzip would
+  have worked with four (the trailer's 64 bits are slack), inflate_stream not.
+  decp.bend: DECp = decoder.bend's DEC with pos/P for 0/0n (BL was already
+  generic in the reader's start; hv reads seg(E - P, rs, P)).
+  dsz.bend: depth bounds against Bd(K) = 2^(K+2) bytes, K symbolic with
+  2 + K < 32: IN.v/IN.le/IN.e/IN.e2/IN.room for the input (N + 20 <= Bd(K)
+  gives depth_for(n / 4 + 5) <= K and N + 16 < Bd(depth)), OB.v/OB.le/OB.e/
+  OB.e2/OB.O/OB.c for the output (N + 1024 <= Bd(K) gives DEC's he, h2e, hO,
+  hc; topa's OUT.* needed N + 1024 <= 2^K, K <= 29, too small for 2^30-byte
+  outputs); lg.eq (R.len_go is Lk.posn), canc (equal-length prefixes of equal
+  bit lists cancel), add.sub.
+  dts.bend: hf.q (blocks <= bytes, with a prefix), pn.le, VS (the reader's
+  view from byte Pn: the bits after the prefix Q, then 16 zero bytes).
+  dsi.bend: DZ(z) = depth_for((R.len(z) >> 2) + 5), PS.eq (pack_sized is the
+  packed model), DZ.e/DZ.e2/DZ.room, IST.
+  gzt.bend: Sp on reversed lists (sp.top, sp.low, sp.ro), flg, b0m
+  (byte0(s & 255) == byte0(s)), at0..at3/isz (the le32 of the last four
+  bytes), GD.j/GD.le/GD.b/GD (Gz.decode is inflate from byte 10 with ISIZE),
+  GZT. gzc.bend: uapp (U32 list append), pb.ro, rr.app, cat.ro, cat.app
+  (cat_bytes is append), bb.cat, ln.uapp, gz.len, gz.rr, gz.bits, GZC.
+  Exported (exact):
+    def DECp(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +outn: U32, +e: Nat, +heq: {Words.depth_for(((outn >> 2n) + 3 : U32)) == e : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +pos: U32, +P: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +fs: List<&2, St.Fb>, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +hv: {S.bbits(Rd.seg(Nat.sub(E, P), rs, P)) == S.app(St.enc(fs, 0n), T) : List<&2, Bool>}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), Lk.Bd(e)) == True{} : Bool}, +hc: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), U32.to_nat((outn + 1024 : U32))) == True{} : Bool}, +hf: {Nat.is_lt(Dc.lenF(fs), 1n+1n+U32.to_nat(n)) == True{} : Bool}) -> {R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, outn)) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def DTS(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +pos: U32, +Pn: Nat, +hP: {U32.to_nat(pos) == Pn : Nat}, +Q: List<&2, Bool>, +hQ: {S.blen(Q) == Ta.d8(Pn) : Nat}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(Q, S.app(St.enc(fs, 0n), P)) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), 16n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), pos, Lk.posn(z, 0), n)) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def PS.eq(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {R.pack_sized(z) == Words.Sink{Arr.AR.toArr(Pk.packr(DZ(z), Lk.rev_onto(z, []))), U32.shln(1, DZ(z)), Lk.posn(z, 0)} : Words.Sink}
+    def IST(+z: List<&2, U32>, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(Ki)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +Ko: Nat, +hKo: {Nat.is_lt(2n+Ko, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(Ko)) == True{} : Bool}) -> {R.inflate_stream(z, n) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def GD(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +r: List<&2, U32>, +hr: {Lk.rev_onto(z, []) == Con{s3, Con{s2, Con{s1, Con{s0, r}}}} : List<&2, U32>}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), 16n), Lk.Bd(d)) == True{} : Bool}, +hF: {Pk.Sp(Lk.rev_onto(z, []), 3n) == 0 : U32}, +n: U32, +hI: {By.b4(By.byte0(s0), By.byte0(s1), By.byte0(s2), By.byte0(s3)) == n : U32}) -> {R.inf_list(Gz.decode(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), Lk.posn(z, 0))) == R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), n)) : List<&2, U32>}
+    def GZT(+z: List<&2, U32>, +Q: List<&2, Bool>, +hQ: {S.blen(Q) == Ta.d8(10n) : Nat}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(Q, S.app(St.enc(fs, 0n), P)) : List<&2, Bool>}, +hF: {Pk.Sp(Lk.rev_onto(z, []), 3n) == 0 : U32}, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +r: List<&2, U32>, +hr: {Lk.rev_onto(z, []) == Con{s3, Con{s2, Con{s1, Con{s0, r}}}} : List<&2, U32>}, +n: U32, +hI: {By.b4(By.byte0(s0), By.byte0(s1), By.byte0(s2), By.byte0(s3)) == n : U32}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(Ki)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +Ko: Nat, +hKo: {Nat.is_lt(2n+Ko, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(Ko)) == True{} : Bool}) -> {R.gunzip(z) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def flg(+h0: U32, +h1: U32, +h2: U32, +h3: U32, +w: List<&2, U32>) -> {Pk.Sp(Lk.rev_onto(Con{h0, Con{h1, Con{h2, Con{h3, w}}}}, []), 3n) == U32.and(h3, 255) : U32}
+    def b0m(+s: U32) -> {By.byte0(U32.and(s, 255)) == By.byte0(s) : Word(8n)}
+    def cat.app(+w: List<&2, U32>, +t: List<&2, U32>) -> {R.cat_bytes(w, t) == uapp(w, t) : List<&2, U32>}
+    def bb.cat(+w: List<&2, U32>, +t: List<&2, U32>) -> {S.bbits(R.cat_bytes(w, t)) == S.app(S.bbits(w), S.bbits(t)) : List<&2, Bool>}
+    def GZC(+w: List<&2, U32>, +h0: U32, +h1: U32, +h2: U32, +h3: U32, +h4: U32, +h5: U32, +h6: U32, +h7: U32, +h8: U32, +h9: U32, +hF: {U32.and(h3, 255) == 0 : U32}, +t0: U32, +t1: U32, +t2: U32, +t3: U32, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +n: U32, +hI: {By.b4(By.byte0(s0), By.byte0(s1), By.byte0(s2), By.byte0(s3)) == n : U32}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(w) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(w), 38n), 1n+Lk.Bd(Ki)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +Ko: Nat, +hKo: {Nat.is_lt(2n+Ko, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(Ko)) == True{} : Bool}) -> {R.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(w, [t0, t1, t2, t3, s0, s1, s2, s3]))) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def le4(+v: U32) -> {By.b4(By.byte0(U32.and(v, 255)), By.byte0(U32.and(U32.shrn(v, 8n), 255)), By.byte0(U32.and(U32.shrn(v, 16n), 255)), By.byte0(U32.shrn(v, 24n))) == v : U32}
+  Use: IST with Ki = Ko = 29 gives the stream law's decoder half from the
+  encoder's facts (bits(stream_bytes) == enc(fs, 0) ++ P, wfg, nonempty,
+  sem(fs, []) == onto(bytes(all), [])) and the size bounds (stream + 20 and
+  output + 1024 within 2^31 bytes: from large(), inputs <= 2^30 bytes, and
+  the stream's overhead); then RM(sem) == bytes as RT.gen does. GZC is the
+  same for gz_stream once its bytes are written as cat_bytes(header,
+  cat_bytes(stream, trailer)): the header's ten bytes with FLG & 255 == 0
+  (header writes 0), the trailer's last four with le32 == n (n < 2^32 as a
+  U32; b0m strips the sink's masks). For hI: put_le32 writes v & 255,
+  (v >> 8) & 255, (v >> 16) & 255, v >> 24, and le4 reads them back as v.
+  Remaining: the sinks_bytes of gz_stream as that cat_bytes (header/trailer
+  Sink bytes, a lemma on sink_onto over put_byte/put_le32), the size
+  bounds from large() and the encoder (stream bytes <= ~1.5 GiB), and the
+  stream-law encoder half.
+  Hazards (new): `Nat.is_lt(4n+R, U32.to_nat(4)) == False` by {==} fails
+  (the literal's to_nat is not unfolded there, and is_lt(R, 0n) is stuck on a
+  symbolic R): rewrite to_nat(4) to 4n with a {==} lemma (u4) and close with
+  Pk.lt0 / Lk.sub0. A let bound to a Sink constructor (+S1 = Words.Sink{..})
+  showed as the JS stack overflow (the old rule; inline it). TRUST=1 does not
+  check roundtrip.bend's bodies (imports are trusted): full runs without
+  TRUST of dsi.bend (117 s) and gzc.bend (166 s, before le4 was added) print
+  ALL PROOFS CHECK, covering the spec change and every import.

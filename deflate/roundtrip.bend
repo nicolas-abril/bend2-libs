@@ -238,9 +238,12 @@ def large(xs: List<&2, U32>) -> Bool:
 
 
 # The reading side: a stream's bytes packed into an array sized for them
-# (as Words.read sizes a file), then inflated, or gzip-decoded
+# (as Words.read sizes a file), then inflated, or gzip-decoded. Five spare
+# words: at least 17 bytes of zeros past the stream for every length (the
+# decoder's proof reads 16 bytes of zeros past the input; with four spare
+# words a length of 3 mod 4 at a power of two leaves only 13)
 def pack_sized(+xs: List<&2, U32>) -> Words.Sink:
-  pack_go(xs, Words.Sink{Array.new(U32, Words.depth_for(((len(xs) >> 2n) + 4 : U32)), 0), U32.shln(1, Words.depth_for(((len(xs) >> 2n) + 4 : U32))), 0})
+  pack_go(xs, Words.Sink{Array.new(U32, Words.depth_for(((len(xs) >> 2n) + 5 : U32)), 0), U32.shln(1, Words.depth_for(((len(xs) >> 2n) + 5 : U32))), 0})
 
 def inflate_stream(+z: List<&2, U32>, +n: U32) -> List<&2, U32>:
   inflate_sink(pack_sized(z), n)
