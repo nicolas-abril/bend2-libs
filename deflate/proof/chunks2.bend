@@ -246,14 +246,149 @@ def le.rwb(+x: Nat, +Y: Nat, +Z: Nat, e: {Y == Z : Nat}, h: {Nat.is_lt(x, 1n+Y) 
 def condB.g(+X: Nat, +P: Nat, +Q: Nat, eQ: {P == Q : Nat}, h: {Nat.is_lt(X, 1n+P) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(0), X), 1n+Q) == True{} : Bool}:
   le.rwb(X, P, Q, eQ, h)
 
-def bcb(+k: U32) -> {U32.to_nat(C.cb(0, k)) == U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k))) : Nat}:
+# Bases are multiples of 4
+# ------------------------
+
+def dv4(x: Nat) -> {x == Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)) : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n+(+y):
+      Equal.cong(Nat, Nat, z => 4n+z, y, Nat.add(Nat.double(Nat.double(Pk.q4(y))), Pk.r4(y)), dv4(y))
+
+def r4.dd(y: Nat) -> {Pk.r4(Nat.double(Nat.double(y))) == 0n : Nat}:
+  match y:
+    case 0n:
+      {==}
+    case 1n+(+z):
+      r4.dd(z)
+
+def q4.dd(y: Nat) -> {Pk.q4(Nat.double(Nat.double(y))) == y : Nat}:
+  match y:
+    case 0n:
+      {==}
+    case 1n+(+z):
+      Equal.cong(Nat, Nat, w => 1n+w, Pk.q4(Nat.double(Nat.double(z))), z, q4.dd(z))
+
+def sub.self(x: Nat) -> {Nat.sub(x, x) == 0n : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+y):
+      sub.self(y)
+
+# a multiple of 4 is 4 times its quarter
+def m4(+x: Nat, h: {Pk.r4(x) == 0n : Nat}) -> {x == Nat.double(Nat.double(Pk.q4(x))) : Nat}:
+  Equal.trans(Nat, x, Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)), Nat.double(Nat.double(Pk.q4(x))), dv4(x),
+    Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)), Nat.add(Nat.double(Nat.double(Pk.q4(x))), 0n), Nat.double(Nat.double(Pk.q4(x))), Equal.cong(Nat, Nat, z => Nat.add(Nat.double(Nat.double(Pk.q4(x))), z), Pk.r4(x), 0n, h), Arr.C4.Nat.add_zero(Nat.double(Nat.double(Pk.q4(x))))))
+
+def mul.dr(K: Nat, +x: Nat) -> {Nat.mul(K, Nat.double(x)) == Nat.double(Nat.mul(K, x)) : Nat}:
+  match K:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      Equal.trans(Nat, Nat.add(Nat.double(x), Nat.mul(k, Nat.double(x))), Nat.add(Nat.double(x), Nat.double(Nat.mul(k, x))), Nat.double(Nat.add(x, Nat.mul(k, x))),
+        Equal.cong(Nat, Nat, z => Nat.add(Nat.double(x), z), Nat.mul(k, Nat.double(x)), Nat.double(Nat.mul(k, x)), mul.dr(k, x)),
+        Equal.sym(Nat, Nat.double(Nat.add(x, Nat.mul(k, x))), Nat.add(Nat.double(x), Nat.double(Nat.mul(k, x))), Arr.C4.Nat.double_add(x, Nat.mul(k, x))))
+
+def sub.d(a: Nat, b: Nat) -> {Nat.sub(Nat.double(a), Nat.double(b)) == Nat.double(Nat.sub(a, b)) : Nat}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+(+x) 0n:
+      {==}
+    case 1n+(+x) 1n+(+y):
+      sub.d(x, y)
+
+def r4.z() -> {Pk.r4(0n) == 0n : Nat}:
   {==}
 
-# the base is S - D
+def r4.c() -> {Pk.r4(U32.to_nat(253952)) == 0n : Nat}:
+  {==}
+
+def r4.w() -> {Pk.r4(U32.to_nat(32768)) == 0n : Nat}:
+  {==}
+
+# k C is 4 times k (C / 4)
+def S4(+k: U32) -> {Nat.mul(U32.to_nat(k), U32.to_nat(253952)) == Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))) : Nat}:
+  +K = U32.to_nat(k)
+  Equal.trans(Nat, Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(K, Nat.double(Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952))))),
+    Equal.cong(Nat, Nat, z => Nat.mul(K, z), U32.to_nat(253952), Nat.double(Nat.double(Pk.q4(U32.to_nat(253952)))), m4(U32.to_nat(253952), r4.c())),
+    Equal.trans(Nat, Nat.mul(K, Nat.double(Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.mul(K, Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952))))), mul.dr(K, Nat.double(Pk.q4(U32.to_nat(253952)))), Equal.cong(Nat, Nat, z => Nat.double(z), Nat.mul(K, Nat.double(Pk.q4(U32.to_nat(253952)))), Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952)))), mul.dr(K, Pk.q4(U32.to_nat(253952))))))
+
+def r4.sub(+a: Nat, +b: Nat) -> {Pk.r4(Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b)))) == 0n : Nat}:
+  Equal.trans(Nat, Pk.r4(Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b)))), Pk.r4(Nat.double(Nat.double(Nat.sub(a, b)))), 0n,
+    Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b))), Nat.double(Nat.double(Nat.sub(a, b))),
+      Equal.trans(Nat, Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b))), Nat.double(Nat.sub(Nat.double(a), Nat.double(b))), Nat.double(Nat.double(Nat.sub(a, b))), sub.d(Nat.double(a), Nat.double(b)), Equal.cong(Nat, Nat, z => Nat.double(z), Nat.sub(Nat.double(a), Nat.double(b)), Nat.double(Nat.sub(a, b)), sub.d(a, b)))),
+    r4.dd(Nat.sub(a, b)))
+
+# the base B = S - D is a multiple of 4
+def b4.m(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, c: Bool, +ec: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)) == c : Bool}, +ep: {U32.to_nat(C.cd(0, k)) == U32.to_nat(D.pick(c, C.cs(0, k), 32768)) : Nat}) -> {Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))) == 0n : Nat}:
+  match c:
+    case True{}:
+      +e1 = Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(D.pick(True{}, C.cs(0, k), 32768)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), ep, Equal.trans(Nat, U32.to_nat(D.pick(True{}, C.cs(0, k), 32768)), U32.to_nat(C.cs(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), pk.t(C.cs(0, k), 32768), es(k, n, hS)))
+      Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), 0n, Equal.cong(Nat, Nat, z => Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), z)), U32.to_nat(C.cd(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), e1), Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), Pk.r4(0n), 0n, Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), 0n, sub.self(Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), r4.z()))
+    case False{}:
+      +e1 = Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(D.pick(False{}, C.cs(0, k), 32768)), U32.to_nat(32768), ep, pk.f(C.cs(0, k), 32768))
+      Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), Pk.r4(Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))))), 0n,
+        Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768))))),
+          Equal.trans(Nat, Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768))))), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(C.cd(0, k))), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), S4(k)),
+            Equal.cong(Nat, Nat, z => Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), z), U32.to_nat(C.cd(0, k)), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))), Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(32768), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))), e1, m4(U32.to_nat(32768), r4.w()))))),
+        r4.sub(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))), Pk.q4(U32.to_nat(32768))))
+
+
+# x >> 2 << 2 is 4 (x / 4): shl drops the zero shr.pad put on top
+def sp(p: Nat, +c: Bool, t: Word(p)) -> {Word.shl.put(1n+p, c, Word.shr.pad(p, t)) == WCon{c, t} : Word(1n+p)}:
+  match p t:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+q) WCon{+b, +r}:
+      Equal.cong(Word(1n+q), Word(2n+q), z => WCon{c, z}, Word.shl.put(1n+q, b, Word.shr.pad(q, r)), WCon{b, r}, sp(q, b, r))
+
+def slp(p: Nat, t: Word(p)) -> {Word.shl(1n+p, Word.shr.pad(p, t)) == WCon{False{}, t} : Word(1n+p)}:
+  match p t:
+    case 0n WNil{}:
+      {==}
+    case 1n+(+q) WCon{+b, +r}:
+      Equal.cong(Word(1n+q), Word(2n+q), z => WCon{False{}, z}, Word.shl.put(1n+q, b, Word.shr.pad(q, r)), WCon{b, r}, sp(q, b, r))
+
+def sl4.w(+rest: Word(30n)) -> {U32.to_nat(U32.shl(U32{Word.shl(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest)))})) == Nat.double(Nat.double(Word.to_nat(30n, rest))) : Nat}:
+  +X = Word.shr.pad(30n, rest)
+  Equal.trans(Nat, U32.to_nat(U32.shl(U32{Word.shl(32n, Word.shr.pad(31n, X))})), U32.to_nat(U32{WCon{False{}, Word.shl.put(31n, False{}, X)}}), Nat.double(Nat.double(Word.to_nat(30n, rest))),
+    Equal.cong(Word(32n), Nat, w => U32.to_nat(U32.shl(U32{w})), Word.shl(32n, Word.shr.pad(31n, X)), WCon{False{}, X}, slp(31n, X)),
+    Equal.cong(Word(31n), Nat, w => U32.to_nat(U32{WCon{False{}, w}}), Word.shl.put(31n, False{}, X), WCon{False{}, rest}, sp(30n, False{}, rest)))
+
+# Exported: to_nat((x >> 2) << 2) == 4 q4(to_nat x)
+def sl4(x: U32) -> {U32.to_nat(U32.shln(U32.shrn(x, 2n), 2n)) == Nat.double(Nat.double(Pk.q4(U32.to_nat(x)))) : Nat}:
+  match x:
+    case U32{WCon{+a, WCon{+b, +rest}}}:
+      +E = Equal.cong(Nat, Nat, z => Nat.double(Nat.double(z)), U32.to_nat(U32.shrn(U32{WCon{a, WCon{b, rest}}}, 2n)), Pk.q4(U32.to_nat(U32{WCon{a, WCon{b, rest}}})), Pk.idx.q(U32{WCon{a, WCon{b, rest}}}))
+      +R = Word.to_nat(30n, rest)
+      +v = Equal.trans(Nat, Word.to_nat(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest))), Word.to_nat(31n, Word.shr.pad(30n, rest)), R, Arr.AR.shr.pad.val(31n, Word.shr.pad(30n, rest)), Arr.AR.shr.pad.val(30n, rest))
+      Equal.trans(Nat, U32.to_nat(U32.shl(U32{Word.shl(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest)))})), Nat.double(Nat.double(R)), Nat.double(Nat.double(Pk.q4(U32.to_nat(U32{WCon{a, WCon{b, rest}}})))), sl4.w(rest),
+        Equal.trans(Nat, Nat.double(Nat.double(R)), Nat.double(Nat.double(Word.to_nat(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(U32{WCon{a, WCon{b, rest}}})))),
+          Equal.cong(Nat, Nat, z => Nat.double(Nat.double(z)), R, Word.to_nat(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest))), Equal.sym(Nat, Word.to_nat(32n, Word.shr.pad(31n, Word.shr.pad(30n, rest))), R, v)),
+          E))
+
+def bcb(+k: U32) -> {U32.to_nat(C.cb(0, k)) == U32.to_nat(U32.shln(U32.shrn(U32.sub(C.cs(0, k), C.cd(0, k)), 2n), 2n)) : Nat}:
+  {==}
+
+# the base is S - D (S - D is a multiple of 4, so rounding it down to a word keeps it)
 def kB(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +d1: {Nat.is_lt(U32.to_nat(C.cd(0, k)), 1n+Nat.mul(U32.to_nat(k), U32.to_nat(253952))) == True{} : Bool}) -> {U32.to_nat(C.cb(0, k)) == Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))) : Nat}:
   +eS = es(k, n, hS)
   +hsd = Equal.trans(Bool, Nat.is_lt(U32.to_nat(C.cs(0, k)), U32.to_nat(C.cd(0, k))), Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(C.cd(0, k))), U32.to_nat(C.cs(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), eS), le.flip(U32.to_nat(C.cd(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), d1))
-  Equal.trans(Nat, U32.to_nat(C.cb(0, k)), Nat.sub(U32.to_nat(C.cs(0, k)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Equal.trans(Nat, U32.to_nat(C.cb(0, k)), U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k))), Nat.sub(U32.to_nat(C.cs(0, k)), U32.to_nat(C.cd(0, k))), bcb(k), Arr.BP.U.sub(C.cs(0, k), C.cd(0, k), hsd)), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(C.cd(0, k))), U32.to_nat(C.cs(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), eS))
+  +eX = Equal.trans(Nat, U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k))), Nat.sub(U32.to_nat(C.cs(0, k)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Arr.BP.U.sub(C.cs(0, k), C.cd(0, k), hsd), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(C.cd(0, k))), U32.to_nat(C.cs(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), eS))
+  +h4 = b4.m(k, n, hS, Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)), refl.b(Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768))), dep(k, n, hS, Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)), refl.b(Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)))))
+  Equal.trans(Nat, U32.to_nat(C.cb(0, k)), U32.to_nat(U32.shln(U32.shrn(U32.sub(C.cs(0, k), C.cd(0, k)), 2n), 2n)), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), bcb(k),
+    Equal.trans(Nat, U32.to_nat(U32.shln(U32.shrn(U32.sub(C.cs(0, k), C.cd(0, k)), 2n), 2n)), Nat.double(Nat.double(Pk.q4(U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k)))))), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), sl4(U32.sub(C.cs(0, k), C.cd(0, k))),
+      Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k)))))), Nat.double(Nat.double(Pk.q4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))))), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Equal.cong(Nat, Nat, z => Nat.double(Nat.double(Pk.q4(z))), U32.to_nat(U32.sub(C.cs(0, k), C.cd(0, k))), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), eX),
+        Equal.sym(Nat, Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.double(Nat.double(Pk.q4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))))), m4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), h4)))))
 
 def kBS(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +d1: {Nat.is_lt(U32.to_nat(C.cd(0, k)), 1n+Nat.mul(U32.to_nat(k), U32.to_nat(253952))) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(C.cb(0, k)), 1n+Nat.mul(U32.to_nat(k), U32.to_nat(253952))) == True{} : Bool}:
   le.rw(U32.to_nat(C.cb(0, k)), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), kB(k, n, hS, d1), sub.le0(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))))
@@ -414,102 +549,6 @@ def OK0(+Q: Nat, +eQ: {Arr.AR.P2(17n) == Q : Nat}) -> {C.okD(U32.to_nat(D.pick(U
     Equal.cong(Nat, Bool, m => C.okD(m, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), U32.to_nat(D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32))), 1n+0n, z.cnt()),
     Equal.trans(Bool, C.okD(1n+0n, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 0, 0, 23n, Q), Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(0n, ((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 0, 23n, Q)), True{}, okD.s0(0n, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32), 23n, Q),
       Arr.BP.and.mk(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(0n, ((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 0, 23n, Q), Arr.BP.and.mk(Nat.is_lt(Nat.add(U32.to_nat((C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) >> 2n : U32)), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32))), 1n+Q), z.A(), condB.g(U32.to_nat((((C.ce(0, 0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) - C.cb(0, (D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32)) + 3) >> 2n) + 3 : U32)), Arr.AR.P2(17n), Q, eQ, z.w())), okD.z(((D.pick(U32.is_eq(0, 0), 1, ((0 + 253951) / 253952 : U32)) - 1 : U32) - 1 : U32), 0, 23n, Q))))
-
-# Bases are multiples of 4
-# ------------------------
-
-def dv4(x: Nat) -> {x == Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)) : Nat}:
-  match x:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n+(+y):
-      Equal.cong(Nat, Nat, z => 4n+z, y, Nat.add(Nat.double(Nat.double(Pk.q4(y))), Pk.r4(y)), dv4(y))
-
-def r4.dd(y: Nat) -> {Pk.r4(Nat.double(Nat.double(y))) == 0n : Nat}:
-  match y:
-    case 0n:
-      {==}
-    case 1n+(+z):
-      r4.dd(z)
-
-def q4.dd(y: Nat) -> {Pk.q4(Nat.double(Nat.double(y))) == y : Nat}:
-  match y:
-    case 0n:
-      {==}
-    case 1n+(+z):
-      Equal.cong(Nat, Nat, w => 1n+w, Pk.q4(Nat.double(Nat.double(z))), z, q4.dd(z))
-
-def sub.self(x: Nat) -> {Nat.sub(x, x) == 0n : Nat}:
-  match x:
-    case 0n:
-      {==}
-    case 1n+(+y):
-      sub.self(y)
-
-# a multiple of 4 is 4 times its quarter
-def m4(+x: Nat, h: {Pk.r4(x) == 0n : Nat}) -> {x == Nat.double(Nat.double(Pk.q4(x))) : Nat}:
-  Equal.trans(Nat, x, Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)), Nat.double(Nat.double(Pk.q4(x))), dv4(x),
-    Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Pk.q4(x))), Pk.r4(x)), Nat.add(Nat.double(Nat.double(Pk.q4(x))), 0n), Nat.double(Nat.double(Pk.q4(x))), Equal.cong(Nat, Nat, z => Nat.add(Nat.double(Nat.double(Pk.q4(x))), z), Pk.r4(x), 0n, h), Arr.C4.Nat.add_zero(Nat.double(Nat.double(Pk.q4(x))))))
-
-def mul.dr(K: Nat, +x: Nat) -> {Nat.mul(K, Nat.double(x)) == Nat.double(Nat.mul(K, x)) : Nat}:
-  match K:
-    case 0n:
-      {==}
-    case 1n+(+k):
-      Equal.trans(Nat, Nat.add(Nat.double(x), Nat.mul(k, Nat.double(x))), Nat.add(Nat.double(x), Nat.double(Nat.mul(k, x))), Nat.double(Nat.add(x, Nat.mul(k, x))),
-        Equal.cong(Nat, Nat, z => Nat.add(Nat.double(x), z), Nat.mul(k, Nat.double(x)), Nat.double(Nat.mul(k, x)), mul.dr(k, x)),
-        Equal.sym(Nat, Nat.double(Nat.add(x, Nat.mul(k, x))), Nat.add(Nat.double(x), Nat.double(Nat.mul(k, x))), Arr.C4.Nat.double_add(x, Nat.mul(k, x))))
-
-def sub.d(a: Nat, b: Nat) -> {Nat.sub(Nat.double(a), Nat.double(b)) == Nat.double(Nat.sub(a, b)) : Nat}:
-  match a b:
-    case 0n b:
-      {==}
-    case 1n+(+x) 0n:
-      {==}
-    case 1n+(+x) 1n+(+y):
-      sub.d(x, y)
-
-def r4.z() -> {Pk.r4(0n) == 0n : Nat}:
-  {==}
-
-def r4.c() -> {Pk.r4(U32.to_nat(253952)) == 0n : Nat}:
-  {==}
-
-def r4.w() -> {Pk.r4(U32.to_nat(32768)) == 0n : Nat}:
-  {==}
-
-# k C is 4 times k (C / 4)
-def S4(+k: U32) -> {Nat.mul(U32.to_nat(k), U32.to_nat(253952)) == Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))) : Nat}:
-  +K = U32.to_nat(k)
-  Equal.trans(Nat, Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(K, Nat.double(Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952))))),
-    Equal.cong(Nat, Nat, z => Nat.mul(K, z), U32.to_nat(253952), Nat.double(Nat.double(Pk.q4(U32.to_nat(253952)))), m4(U32.to_nat(253952), r4.c())),
-    Equal.trans(Nat, Nat.mul(K, Nat.double(Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.mul(K, Nat.double(Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952))))), mul.dr(K, Nat.double(Pk.q4(U32.to_nat(253952)))), Equal.cong(Nat, Nat, z => Nat.double(z), Nat.mul(K, Nat.double(Pk.q4(U32.to_nat(253952)))), Nat.double(Nat.mul(K, Pk.q4(U32.to_nat(253952)))), mul.dr(K, Pk.q4(U32.to_nat(253952))))))
-
-def r4.sub(+a: Nat, +b: Nat) -> {Pk.r4(Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b)))) == 0n : Nat}:
-  Equal.trans(Nat, Pk.r4(Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b)))), Pk.r4(Nat.double(Nat.double(Nat.sub(a, b)))), 0n,
-    Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b))), Nat.double(Nat.double(Nat.sub(a, b))),
-      Equal.trans(Nat, Nat.sub(Nat.double(Nat.double(a)), Nat.double(Nat.double(b))), Nat.double(Nat.sub(Nat.double(a), Nat.double(b))), Nat.double(Nat.double(Nat.sub(a, b))), sub.d(Nat.double(a), Nat.double(b)), Equal.cong(Nat, Nat, z => Nat.double(z), Nat.sub(Nat.double(a), Nat.double(b)), Nat.double(Nat.sub(a, b)), sub.d(a, b)))),
-    r4.dd(Nat.sub(a, b)))
-
-# the base B = S - D is a multiple of 4
-def b4.m(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, c: Bool, +ec: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(32768)) == c : Bool}, +ep: {U32.to_nat(C.cd(0, k)) == U32.to_nat(D.pick(c, C.cs(0, k), 32768)) : Nat}) -> {Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))) == 0n : Nat}:
-  match c:
-    case True{}:
-      +e1 = Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(D.pick(True{}, C.cs(0, k), 32768)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), ep, Equal.trans(Nat, U32.to_nat(D.pick(True{}, C.cs(0, k), 32768)), U32.to_nat(C.cs(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), pk.t(C.cs(0, k), 32768), es(k, n, hS)))
-      Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), 0n, Equal.cong(Nat, Nat, z => Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), z)), U32.to_nat(C.cd(0, k)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), e1), Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), Pk.r4(0n), 0n, Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), 0n, sub.self(Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), r4.z()))
-    case False{}:
-      +e1 = Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(D.pick(False{}, C.cs(0, k), 32768)), U32.to_nat(32768), ep, pk.f(C.cs(0, k), 32768))
-      Equal.trans(Nat, Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), Pk.r4(Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))))), 0n,
-        Equal.cong(Nat, Nat, z => Pk.r4(z), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768))))),
-          Equal.trans(Nat, Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), U32.to_nat(C.cd(0, k))), Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768))))), Equal.cong(Nat, Nat, z => Nat.sub(z, U32.to_nat(C.cd(0, k))), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), S4(k)),
-            Equal.cong(Nat, Nat, z => Nat.sub(Nat.double(Nat.double(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))))), z), U32.to_nat(C.cd(0, k)), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))), Equal.trans(Nat, U32.to_nat(C.cd(0, k)), U32.to_nat(32768), Nat.double(Nat.double(Pk.q4(U32.to_nat(32768)))), e1, m4(U32.to_nat(32768), r4.w()))))),
-        r4.sub(Nat.mul(U32.to_nat(k), Pk.q4(U32.to_nat(253952))), Pk.q4(U32.to_nat(32768))))
 
 def B4(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}, +d1: {Nat.is_lt(U32.to_nat(C.cd(0, k)), 1n+Nat.mul(U32.to_nat(k), U32.to_nat(253952))) == True{} : Bool}) -> {Pk.r4(U32.to_nat(C.cb(0, k))) == 0n : Nat}:
   Equal.trans(Nat, Pk.r4(U32.to_nat(C.cb(0, k))), Pk.r4(Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k)))), 0n, Equal.cong(Nat, Nat, z => Pk.r4(z), U32.to_nat(C.cb(0, k)), Nat.sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(C.cd(0, k))), kB(k, n, hS, d1)),
