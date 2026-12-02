@@ -6,6 +6,7 @@
 import Base
 import ../byte-words/words.bend as Words
 import ./deflate.bend as Deflate
+import ../gzip-frame/gzip.bend as Gz
 
 # Bytes
 # -----
@@ -145,3 +146,114 @@ def inflate_sink(ob: Words.Sink, +n: U32) -> List<&2, U32>:
 # the n bytes a DEFLATE stream decodes to
 def inflate_bytes(z: List<&2, U32>, +n: U32) -> List<&2, U32>:
   inflate_sink(pack(z), n)
+
+# The batched stream tar writes
+# -----------------------------
+# tar compresses its archive in batches (bounded memory, gzip_batches in
+# bend2-tar-demo): batch k is compressed with the bytes before it as the
+# matcher's dictionary (the last 32768 of them, or all when fewer), and only
+# the last batch is final; the batches' parts follow each other in one
+# DEFLATE stream. The laws cover any batch layout, so whatever boundaries
+# tar's fill loop picks are covered.
+
+# the last 32768 bytes of h (h most recent first), oldest first
+def carry_go(n: Nat, h: List<&2, U32>, acc: List<&2, U32>) -> List<&2, U32>:
+  match n, h:
+    case 0n, h:
+      acc
+    case 1n+p, Nil{}:
+      acc
+    case 1n+p, Con{b, t}:
+      carry_go(p, t, Con{b, acc})
+
+def carry(h: List<&2, U32>) -> List<&2, U32>:
+  carry_go(32768n, h, [])
+
+# xs onto h, most recent first
+def push_bytes(xs: List<&2, U32>, h: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      h
+    case Con{x, t}:
+      push_bytes(t, Con{x, h})
+
+# xs then ys (tail recursive: xs reversed onto nothing, then onto ys)
+def cat_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
+  push_bytes(push_bytes(xs, []), ys)
+
+# one batch: its dictionary then its bytes, packed, compressed from past
+# the dictionary
+def batch_go(ob: Words.Sink, +dn: U32, +bn: U32, +level: U32, final: Bool) -> Deflate.Parts:
+  match ob:
+    case Words.Sink{a, cap, pos}:
+      Deflate.compress(a, dn, bn, level, final)
+
+def batch_parts(+level: U32, +d: List<&2, U32>, +b: List<&2, U32>, final: Bool) -> Deflate.Parts:
+  batch_go(pack(cat_bytes(d, b)), len(d), len(b), level, final)
+
+# the batches' parts in order onto rest; h: every byte before, most recent first
+def stream_parts(+level: U32, bs: List<&1, List<&2, U32>>, +h: List<&2, U32>, rest: List<&1, Words.Sink>) -> List<&1, Words.Sink>:
+  match bs:
+    case Nil{}:
+      rest
+    case Con{b, Nil{}}:
+      Deflate.parts_list(batch_parts(level, carry(h), b, True{}), rest)
+    case Con{+b, Con{c, u}}:
+      Deflate.parts_list(batch_parts(level, carry(h), b, False{}), stream_parts(level, Con{c, u}, push_bytes(b, h), rest))
+
+# the batched DEFLATE stream of the batches' bytes
+def stream_bytes(+level: U32, bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
+  sinks_bytes(stream_parts(level, bs, [], []))
+
+def all_bytes(bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
+  match bs:
+    case Nil{}:
+      []
+    case Con{b, t}:
+      cat_bytes(b, all_bytes(t))
+
+# every batch at most 60 chunks (tar's most), and the whole at most 2^30
+# bytes (packed arrays of the input and the stream stay well inside U32)
+def batch_ok(b: List<&2, U32>) -> Bool:
+  U32.is_le(len(b), 15237120)
+
+def batches_ok(bs: List<&1, List<&2, U32>>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case Con{b, Nil{}}:
+      batch_ok(b)
+    case Con{b, Con{c, u}}:
+      Bool.and(batch_ok(b), batches_ok(Con{c, u}))
+
+def large_go(xs: List<&2, U32>, +n: U32) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      U32.is_lt(n, pow2(30n)) && large_go(t, (n + 1 : U32))
+
+def large(xs: List<&2, U32>) -> Bool:
+  large_go(xs, 0)
+
+
+# The reading side: a stream's bytes packed into an array sized for them
+# (as Words.read sizes a file), then inflated, or gzip-decoded
+def pack_sized(+xs: List<&2, U32>) -> Words.Sink:
+  pack_go(xs, Words.Sink{Array.new(U32, Words.depth_for(((len(xs) >> 2n) + 4 : U32)), 0), U32.shln(1, Words.depth_for(((len(xs) >> 2n) + 4 : U32))), 0})
+
+def inflate_stream(+z: List<&2, U32>, +n: U32) -> List<&2, U32>:
+  inflate_sink(pack_sized(z), n)
+
+# tar -z: the gzip header, the batched stream, the trailer (CRC, size)
+def gz_stream(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +n: U32) -> List<&2, U32>:
+  sinks_bytes(Con{Gz.header(Words.sink_new(), level), stream_parts(level, bs, [], [Gz.trailer(Words.sink_new(), crc, n)])})
+
+def gz_list(ob: Words.Sink) -> List<&2, U32>:
+  match ob:
+    case Words.Sink{a, cap, pos}:
+      +p = pos
+      inf_list(Gz.decode(a, p))
+
+def gunzip(+z: List<&2, U32>) -> List<&2, U32>:
+  gz_list(pack_sized(z))

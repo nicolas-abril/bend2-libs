@@ -21,6 +21,7 @@ function pack(): Buffer {
       ? !/\/(docs|pack|tests)$/.test(p) : /\.(ts|bend|c|js|json)$/.test(p) });
   fs.cpSync(DEFL, path.join(tmp, "deflate"), { recursive: true,
     filter: (p) => !/\/(bench|\.git)$/.test(p) });
+  fs.cpSync(path.join(DEFL, "..", "gzip-frame"), path.join(tmp, "gzip-frame"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
   fs.cpSync(path.join(DEFL, "..", "byte-words"), path.join(tmp, "byte-words"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
   const names = path.join(tmp, "home", ".bend", "lib", "names");
   fs.mkdirSync(names, { recursive: true });

@@ -3,9 +3,8 @@
 # ISIZE trailer), header and trailer frame a stream that is written in
 # pieces, and write compresses a whole packed buffer into an open file.
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
-import gralha-crc32@0.1.0.0/crc32.bend as Crc32
-import gralha-deflate@0.1.0.2/deflate.bend as Deflate
+import ../byte-words/words.bend as Words
+import ../deflate/deflate.bend as Deflate
 
 def pick(c: Bool, a: U32, b: U32) -> U32:
   match c:
@@ -110,18 +109,3 @@ def header(ob: Words.Sink, +level: U32) -> Words.Sink:
 # CRC32 and ISIZE (the size mod 2^32), each little-endian
 def trailer(ob: Words.Sink, +crc: U32, +size: U32) -> Words.Sink:
   Words.put_le32(Words.put_le32(ob, crc), size)
-
-def write_crc(r: Array<U32> & U32, +path: String, file: File, +n: U32, +level: U32) -> IO(File):
-  (a, crc) = r
-  +c = crc
-  do IO<File>:
-    head : File <- Words.sink_write(path, file, header(Words.sink_new(), level))
-    body : File <- Deflate.write(Deflate.compress(a, 0, n, level, True{}), path, head)
-    Words.sink_write(path, body, trailer(Words.sink_new(), c, n))
-
-# the n bytes of a, compressed at level (0-9) as one gzip member, written
-# to file; a holds three spare zero words past n, as Words.read leaves it
-def write(+path: String, file: File, a: Array<U32>, +n: U32, +level: U32) -> IO(File):
-  do IO<File>:
-    r : Array<U32> & U32 <- Crc32.update(path, a, 0, n, 0)
-    write_crc(r, path, file, n, level)
