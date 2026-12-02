@@ -9,16 +9,16 @@ def getdef(src, nm):
     i = src.index(f"def {nm}(")
     m = re.search(r"\n\n", src[i:])
     return src[i:i + m.start()] if m else src[i:]
-B = "Nat.add(U32.to_nat(317520), 11n)"
-HX = "+hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hQ: {Sp.p2(15n) == Q : Nat}, +hdm7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}, "
+B = "Nat.add(Hcv, 11n)"
+HX = "+Hcv: Nat, +eH: {U32.to_nat(317520) == Hcv : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hQ: {Sp.p2(15n) == Q : Nat}, +hdm7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}, "
 def loc(d):
     d = re.sub(r"(?<![\w.])(ST|LB|bnd|TRL|HBF)\(", r"H3b.\1(", d)
     return d.replace("Nat.add(Lk.Bd(dm), 11n)", B)
 alb = getdef(hb3, "ALB").replace("def ALB(", "def ALBY(")
 alb = alb.replace("+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},\n", "+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, " + HX + "\n", 1)
 alb = alb.replace("pc: E7.PCK(1n+p, k, n, count, S, lazy, nice, ch, slow, dm, Q))", "pc: W4.HRP(1n+p, k, n, count, S, lazy, nice, ch, slow, dm))")
-alb = alb.replace("H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)", "H5.LKKY(k, n, count, S, lazy, nice, ch, slow, dm, Q, good, hS, hdm, hdm30, hD, hQ, hdm7, hdm4, h36, w)")
-alb = alb.replace("Q, dm, hdm, hdm4, h36, hD, Nat", "Q, dm, hdm, hdm4, h36, hD, hdm30, hQ, hdm7, Nat")
+alb = alb.replace("H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)", "H5.LKKG(k, n, count, S, lazy, nice, ch, slow, dm, Q, good, hS, hdm, hdm30, hD, hQ, hdm7, hdm4, h36, Hcv, eH, w)")
+alb = alb.replace("Q, dm, hdm, hdm4, h36, hD, Nat", "Q, dm, hdm, hdm4, h36, hD, Hcv, eH, hdm30, hQ, hdm7, Nat")
 alb = re.sub(r"(?<![\w.])ALB\(q, ", "ALBY(q, ", alb)
 alb = loc(alb)
 assert "H2b.LKK" not in alb and "E7.PCK" not in alb
@@ -26,7 +26,7 @@ hbt = getdef(hb3, "HBT").replace("def HBT(", "def HBTY(")
 hbt = hbt.replace("+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},\n", "+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, " + HX + "\n", 1)
 cnt = "D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))"
 hbt = hbt.replace(f"pc: E7.PCK(U32.to_nat({cnt}), ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q))", f"pc: W4.HRP(U32.to_nat({cnt}), ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm))")
-hbt = hbt.replace("Q, dm, hdm, hdm4, h36, hD, 0n, hk, hS,", "Q, dm, hdm, hdm4, h36, hD, hdm30, hQ, hdm7, 0n, hk, hS,")
+hbt = hbt.replace("Q, dm, hdm, hdm4, h36, hD, 0n, hk, hS,", "Q, dm, hdm, hdm4, h36, hD, Hcv, eH, hdm30, hQ, hdm7, 0n, hk, hS,")
 hbt = re.sub(r"(?<![\w.])ALB\(Pm, ", "ALBY(Pm, ", hbt)
 hbt = hbt.replace(f"E9.TRP(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q, pc)", f"W4.HTR(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, pc)")
 hbt = loc(hbt)
@@ -34,7 +34,7 @@ assert "E7.PCK" not in hbt and "E9.TRP" not in hbt, hbt[:200]
 hbc = getdef(hb4, "HB.c").replace("def HB.c(", "def HB.cY(")
 hbc = hbc.replace(", +Q: Nat,\n    +hD:", ", +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat},\n    +hD:")
 hbc = hbc.replace("pc: E10.PCKX(level, Con{x0, xt}, 16n, Q))", "pc: W4.HRX(level, Con{x0, xt}, 18n))")
-hbc = hbc.replace("H3b.HBT(", "HBTY(").replace("Q, 16n, {==}, {==}, cH36(), hD, Lk.Bd(23n), cH1(), cH2(), pc)", "Q, 18n, {==}, {==}, cH36(), hD, {==}, hQ, {==}, Lk.Bd(23n), H4b.cH1(), cH2(), pc)")
+hbc = hbc.replace("H3b.HBT(", "HBTY(").replace("Q, 16n, {==}, {==}, cH36(), hD, Lk.Bd(23n), cH1(), cH2(), pc)", "Q, 18n, {==}, {==}, cH36(), hD, U32.to_nat(317520), Sz.rfl(U32.to_nat(317520)), {==}, hQ, {==}, Lk.Bd(23n), H4b.cH1(), cH2(), pc)")
 assert "HBTY(" in hbc and "cH2(), pc)" in hbc
 hbg = getdef(hb4, "HB.gt0").replace("def HB.gt0(", "def HB.gt0Y(").replace(", +Q: Nat,\n    +hD:", ", +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat},\n    +hD:")
 hbg = hbg.replace("pc: E10.PCKX(level, xs, 16n, Q))", "pc: HRZ(level, xs))").replace("HB.c(level, hl, x0, xt, ok, Q, hD, pc)", "HB.cY(level, hl, x0, xt, ok, Q, hQ, hD, pc)")
@@ -62,11 +62,12 @@ import ./hb3.bend as H3b
 import ./hb4.bend as H4b
 import ./dfw4.bend as W4
 import ./hb5.bend as H5
+import ./sharp0.bend as Sz
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 
 # the closed facts at dm = 18
-def cH2() -> {{Nat.is_lt(Nat.add(Nat.mul(67n, {B}), 16n), Lk.Bd(23n)) == True{{}} : Bool}}:
+def cH2() -> {{Nat.is_lt(Nat.add(Nat.mul(67n, Nat.add(U32.to_nat(317520), 11n)), 16n), Lk.Bd(23n)) == True{{}} : Bool}}:
   {{==}}
 
 def cH36() -> {{Nat.is_lt(36n, Lk.Bd(18n)) == True{{}} : Bool}}:

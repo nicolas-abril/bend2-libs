@@ -67,17 +67,17 @@ PEQ = f"El.PEQ(slow, {LT}, d, Ex, t, n, lazy, nice, ch, B, N, ku, Db, h, hd, h2d
 tySC = f"{{{BK('1n+p', 'z', 'a', 'False{}')} == {BK('p', LF(zc), 'a', 'False{}')} : D.Bw}}"
 helper("SC", STC+", "+BX, tySC, f"El.STEPC(p, slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, N, d0, dm, Q, B, z, a, o, {Kk}, hD, eDk, {z1b}, {PEQ}, hz1, he)")
 s1 = LF(f"Eb.zs({z1}, n)")
-TOK = LF(f"Ex, hE31, hE2, {ks}, d, t, B, hD, {hv}, {hk}, dB, h2, {hK}, Q, hQ")
+TOK = LF(f"Ex, hE31, hE2, {ks}, d, t, B, hD, Q5.HV1({qa}), Q5.HK1({qa}), dB, h2, Q5.HKK1({qa}), Q, hQ")
 HDF = (f"Equal.trans(Array<U32> & D.Bw, D.df_1(Z.tsr(1n+Ex, {s1}), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), "
        f"D.df_1(Z.tsr(1n+Ex, Z.TS{{{ksb}, H.tob({s1}), H.tmk({s1})}}), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), (Arr.AR.toArr(t), Wr.real(d0, {A2}, False{{}})), "
        f"Equal.cong(Z.TS, Array<U32> & D.Bw, x => D.df_1(Z.tsr(1n+Ex, x), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), {s1}, Z.TS{{{ksb}, H.tob({s1}), H.tmk({s1})}}, H.TSETA({s1})), "
-       f"Bk.DFB.eq(d0, a, dm, hw, hdm30, {TOK}, {Fb}, 0n, {LF(qual(hs0))}, H.tob({s1}), H.tmk({s1}), Y.zi({z1b}), aso, hso))")
+       f"Bk.DFB.eq(d0, a, dm, hw, hdm30, {TOK}, {Fb}, 0n, Q5.HS1({qa}), H.tob({s1}), H.tmk({s1}), Y.zi({z1b}), aso, hso))")
 tySE = f"{{{BK('1n+p', 'z', 'a', 'False{}')} == {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')} : D.Bw}}"
 hsoT = LF(qual(qitems[0][0]))
 hsxT = LF(qual(qitems[6][0]))
 helper("SE", f"{STE}, {BX}, +aso: Wr.AW, +hso: {hsoT}", tySE, f"El.STEPE(p, slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, N, d0, dm, Q, B, z, a, o, {Kk}, hD, eDk, {z1b}, {PEQ}, hz1, {A2}, he, {HDF})")
 # the bits budget after the block
-SHK8 = LF(qual(SHKc)).replace(LF(qual(f"QB.hsx({PA}, dB, aso, fso, qb)")), "hsx")
+SHK8 = LF(qual(SHKc)).replace(LF(qual(hs0)), f"Q5.HS1({qa})").replace(LF(qual(hv)), f"Q5.HV1({qa})").replace(LF(qual(hk)), f"Q5.HK1({qa})").replace(LF(qual(hK)), f"Q5.HKK1({qa})").replace(LF(qual(f"QB.hsx({PA}, dB, aso, fso, qb)")), "hsx")
 X2 = f"Sk.hn(Wr.aw.h({A2}))"
 tyHN = HYP('p', A2, LF(Bn))
 helper("HN", f"{STE}, {BX}, +aso: Wr.AW, +hsx: {hsxT}, +hy: {HYP('1n+p', 'a', 'B')}", tyHN, f"Sz.HYN(p, N, B, {LF(Cn)}, {LF(Bn)}, {LF(qual(eB))}, {LF(qual(hBN))}, {H}, {X2}, {SHK8}, Y, hy)")

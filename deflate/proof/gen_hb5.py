@@ -51,7 +51,7 @@ tk, dk, hk_, hdk, h2k, startk, nk, ddk, lastk, _, _, _, _, _, hbk = LA[:15]
 LKR = getdef(hb2, "LKA")
 def instl(t, m):
     return re.sub(r"(?<![\w.])([A-Za-z_]\w*)(?![\w(])", lambda mm: "(" + m[mm.group(1)] + ")" if mm.group(1) in m else mm.group(1), t)
-concl = lkk[lkk.index("    -> {"):lkk.index("}:\n") + 1].replace("Nat.add(Lk.Bd(dm), 11n)", "Nat.add(Hc, 11n)")
+concl = lkk[lkk.index("    -> {"):lkk.index("}:\n") + 1].replace("Nat.add(Lk.Bd(dm), 11n)", f"Nat.add({Hc}, 11n)")
 lf = V['L'][len("U32.to_nat("):-1]
 F0 = V['fuel']
 Nn = f"U32.to_nat({nk})"; B0 = V['B']
@@ -199,7 +199,7 @@ def HHC(+k: U32, +n: U32, {HS}, +af: Wr.AW, +hY: {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h
 
 # the chunk's Sink from its final writer
 def LKM({P}, +Q: Nat, +good: U32, {HS}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{}} : Bool}}, +h36: {{Nat.is_lt(36n, Lk.Bd(dm)) == True{{}} : Bool}}, r: {BRYt})
-    -> {instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk))}:
+    -> {instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk, Hc=Hc))}:
   match r:
     case (+af, r1):
       match r1:
@@ -209,9 +209,22 @@ def LKM({P}, +Q: Nat, +good: U32, {HS}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{
               LKAY({tk}, 17n, {[l for l in lets if l.startswith('  +h = ')][0][len('  +h = '):]}, {{==}}, {startk}, {nk}, {ddk}, {lastk}, good, lazy, nice, ch, slow, {hbk}, dm, hdm4, h36, af, ebw, hw, {Hc},
                 HHC(k, n, hS, af, hY))
 
+# the chunk's run as compress calls it (generic in the bound)
+def CKR({P}, +good: U32, +Xb: Nat, +h: {instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk, Hc=Hc)).replace(f"Nat.add({Hc}, 11n)", "Xb")[1:-1].join(["{{", "}}"]) if False else "{"+instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk, Hc=Hc)).replace(f"Nat.add(({Hc}), 11n)", "Xb")[1:-1]+"}"})
+    -> {concl[len('    -> '):].replace(f"Nat.add({Hc}, 11n)", "Xb")}:
+  h
+
 # Exported: chunk k of compress's chunk list holds fewer than Hc + 11 bytes, from its room budget
 def LKKY({P}, +Q: Nat, +good: U32, {HS}, {HH}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{}} : Bool}}, +h36: {{Nat.is_lt(36n, Lk.Bd(dm)) == True{{}} : Bool}}, +hr: W4.HRK({PA}))
     -> {concl[len('    -> '):]}:
-  LKM({PA}, Q, good, hS, hdm4, h36, WKY({PA}, Q, good, hS, {HHA}, hr))
+  CKR({PA}, good, Nat.add({Hc}, 11n), LKM({PA}, Q, good, hS, hdm4, h36, WKY({PA}, Q, good, hS, {HHA}, hr)))
 """)
+LN = concl[len('    -> {'):-1]
+LNx = LN.replace(f"Nat.add({Hc}, 11n)", "Nat.add(x, 11n)")
+LNH = LN.replace(f"Nat.add({Hc}, 11n)", "Nat.add(Hcv, 11n)")
+T1 = "{Nat.is_lt(4n+dm, 32n) == True{} : Bool}"; T2 = "{Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}"
+out.append("# Exported: LKKY with the bound as a variable (so sums over chunks never unfold it)\n"
+  + "def LKKG(" + P + ", +Q: Nat, +good: U32, " + HS + ", " + HH + ", +hdm4: " + T1 + ", +h36: " + T2 + ", +Hcv: Nat, +eH: {" + Hc + " == Hcv : Nat}, +hr: W4.HRK(" + PA + "))\n"
+  + "    -> {" + LNH + "}:\n"
+  + "  Equal.trans(Bool, " + LNH.split(" == True")[0] + ", " + LN.split(" == True")[0] + ", True{}, Equal.cong(Nat, Bool, x => " + LNx.split(" == True")[0] + ", Hcv, " + Hc + ", Equal.sym(Nat, " + Hc + ", Hcv, eH)), LKKY(" + PA + ", Q, good, hS, " + HHA + ", hdm4, h36, hr))\n")
 open(sys.argv[1], "w").write("\n".join(out))
