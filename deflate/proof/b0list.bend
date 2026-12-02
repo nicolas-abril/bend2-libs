@@ -3,7 +3,7 @@
 # (the packed list, last byte first), LD = |d| and LB = |b|: LD + LB = |rs|,
 # bytes 0 .. LD - 1 of rs are d's, and the stored blocks' bytes LD .. LD +
 # LB - 1 onto d's bytes are the bytes of d ++ b (most recent first).
-# pb.ro / ro.ro / ro.cat / SLD are bbytes.bend's (branch proof/batch).
+# pb.ro / ro.ro / ro.cat / SLD are bbytes.bend's.
 import Base
 import ./stream.bend as St
 import ./array.bend as Arr
@@ -14,39 +14,8 @@ import ./chunks2.bend as C2
 import ./level0.bend as L0
 import ./l0loop.bend as L0l
 import ./top0.bend as T0
+import ./bbytes.bend as By
 import ../roundtrip.bend as R
-
-# push_bytes is rev_onto
-def pb.ro(+xs: List<&2, U32>, +h: List<&2, U32>) -> {R.push_bytes(xs, h) == Lk.rev_onto(xs, h) : List<&2, U32>}:
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{+x, +t}:
-      pb.ro(t, Con{x, h})
-
-def ro.ro(+p: List<&2, U32>, +b: List<&2, U32>, +acc: List<&2, U32>) -> {Lk.rev_onto(Lk.rev_onto(p, b), acc) == Lk.rev_onto(b, Cn.lapp(p, acc)) : List<&2, U32>}:
-  match p:
-    case Nil{}:
-      {==}
-    case Con{+x, +t}:
-      ro.ro(t, Con{x, b}, acc)
-
-# Exported: the packed list of cat_bytes(d, b) is b's reversal onto d's
-def ro.cat(+d: List<&2, U32>, +b: List<&2, U32>) -> {Lk.rev_onto(R.cat_bytes(d, b), []) == Lk.rev_onto(b, Lk.rev_onto(d, [])) : List<&2, U32>}:
-  +e1 = Equal.trans(List<&2, U32>, R.cat_bytes(d, b), R.push_bytes(Lk.rev_onto(d, []), b), Lk.rev_onto(Lk.rev_onto(d, []), b), Equal.cong(List<&2, U32>, List<&2, U32>, z => R.push_bytes(z, b), R.push_bytes(d, []), Lk.rev_onto(d, []), pb.ro(d, [])), pb.ro(Lk.rev_onto(d, []), b))
-  Equal.trans(List<&2, U32>, Lk.rev_onto(R.cat_bytes(d, b), []), Lk.rev_onto(Lk.rev_onto(Lk.rev_onto(d, []), b), []), Lk.rev_onto(b, Lk.rev_onto(d, [])),
-    Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(z, []), R.cat_bytes(d, b), Lk.rev_onto(Lk.rev_onto(d, []), b), e1),
-    Equal.trans(List<&2, U32>, Lk.rev_onto(Lk.rev_onto(Lk.rev_onto(d, []), b), []), Lk.rev_onto(b, Cn.lapp(Lk.rev_onto(d, []), [])), Lk.rev_onto(b, Lk.rev_onto(d, [])), ro.ro(Lk.rev_onto(d, []), b, []),
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(b, z), Cn.lapp(Lk.rev_onto(d, []), []), Lk.rev_onto(d, []), Cn.lapp.nil(Lk.rev_onto(d, [])))))
-
-# positions below |r0| do not see what was pushed onto r0
-def SLD(+b: List<&2, U32>, +r0: List<&2, U32>, +k: Nat, +acc: List<&2, U32>, +hk: {Nat.is_lt(k, 1n+Pk.lenn(r0)) == True{} : Bool}) -> {Lk.SL(Lk.rev_onto(b, r0), k, acc) == Lk.SL(r0, k, acc) : List<&2, U32>}:
-  match b:
-    case Nil{}:
-      {==}
-    case Con{+x, +t}:
-      Equal.trans(List<&2, U32>, Lk.SL(Lk.rev_onto(t, Con{x, r0}), k, acc), Lk.SL(Con{x, r0}, k, acc), Lk.SL(r0, k, acc),
-        SLD(t, Con{x, r0}, k, acc, Arr.V.Lt.succ(k, 1n+Pk.lenn(r0), hk)), Lk.SC(x, r0, k, acc, hk))
 
 # Lengths
 # -------
@@ -65,7 +34,7 @@ def len.r0(+xs: List<&2, U32>) -> {Pk.lenn(Lk.rev_onto(xs, [])) == Pk.lenn(xs) :
 def len.cat(+d: List<&2, U32>, +b: List<&2, U32>) -> {Nat.add(Pk.lenn(Lk.rev_onto(d, [])), Pk.lenn(Lk.rev_onto(b, []))) == Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])) : Nat}:
   +LD = Pk.lenn(Lk.rev_onto(d, []))
   +e1 = Equal.trans(Nat, Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), Pk.lenn(Lk.rev_onto(b, Lk.rev_onto(d, []))), Nat.add(Pk.lenn(b), LD),
-    Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), Lk.rev_onto(R.cat_bytes(d, b), []), Lk.rev_onto(b, Lk.rev_onto(d, [])), ro.cat(d, b)), len.ro(b, Lk.rev_onto(d, [])))
+    Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), Lk.rev_onto(R.cat_bytes(d, b), []), Lk.rev_onto(b, Lk.rev_onto(d, [])), By.ro.cat(d, b)), len.ro(b, Lk.rev_onto(d, [])))
   +e2 = Equal.trans(Nat, Nat.add(LD, Pk.lenn(Lk.rev_onto(b, []))), Nat.add(LD, Pk.lenn(b)), Nat.add(Pk.lenn(b), LD),
     Equal.cong(Nat, Nat, z => Nat.add(LD, z), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), len.r0(b)), Arr.C4.Nat.add_comm(LD, Pk.lenn(b)))
   Equal.trans(Nat, Nat.add(LD, Pk.lenn(Lk.rev_onto(b, []))), Nat.add(Pk.lenn(b), LD), Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), e2,
@@ -107,7 +76,7 @@ def sl.d(+d: List<&2, U32>, +b: List<&2, U32>) -> {L0.sl(Pk.lenn(Lk.rev_onto(d, 
     Equal.cong(Nat, List<&2, U32>, z => L0.sl(z, rs, 0n), k, Nat.add(k, 0n), Equal.sym(Nat, Nat.add(k, 0n), k, Arr.C4.Nat.add_zero(k))),
     Equal.sym(List<&2, U32>, Lk.SL(rs, k, []), L0.sl(Nat.add(k, 0n), rs, 0n), L0l.slSL(k, 0n, rs)))
   +e2 = Equal.trans(List<&2, U32>, Lk.SL(rs, k, []), Lk.SL(Lk.rev_onto(b, r0), k, []), Lk.SL(r0, k, []),
-    Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.SL(z, k, []), rs, Lk.rev_onto(b, r0), ro.cat(d, b)), SLD(b, r0, k, [], C2.le.refl(k)))
+    Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.SL(z, k, []), rs, Lk.rev_onto(b, r0), By.ro.cat(d, b)), By.SLD(b, r0, k, [], C2.le.refl(k)))
   +e3 = Equal.trans(List<&2, U32>, Lk.SL(r0, k, []), Lk.RM(r0, []), R.bytes(d), Lk.SR(r0, []),
     Equal.trans(List<&2, U32>, Lk.RM(r0, []), Lk.bytes_onto(d, []), R.bytes(d), Lk.RO(d, [], []), Lk.bo(d)))
   Equal.trans(List<&2, U32>, L0.sl(k, rs, 0n), Lk.SL(rs, k, []), R.bytes(d), e1, Equal.trans(List<&2, U32>, Lk.SL(rs, k, []), Lk.SL(r0, k, []), R.bytes(d), e2, e3))

@@ -23,6 +23,7 @@ import ./top0.bend as T0
 import ./l0loop.bend as L0l
 import ./chunks2.bend as C2
 import ./bbytes.bend as By
+import ./b0top.bend as B0
 import ./bbtop.bend as Bb
 import ../roundtrip.bend as R
 import ../deflate.bend as D
@@ -98,10 +99,7 @@ def eH1(+d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +hb24: {Nat.is_lt(Pk.le
   Equal.trans(List<&2, U32>, P.pre(23n, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), Nat.add(U32.to_nat(R.len(d)), U32.to_nat(R.len(Con{x0, xt})))), P.pre(23n, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), []))), St.onto(R.bytes(R.cat_bytes(d, Con{x0, xt})), []), Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), z), Nat.add(U32.to_nat(R.len(d)), U32.to_nat(R.len(Con{x0, xt}))), Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), eDN(d, x0, xt, hb24)), Eh.pre.bytes(23n, R.cat_bytes(d, Con{x0, xt}), bd23(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), hb24)))
 
 # Exported: the batch's stream facts
-def BRB(+level: U32, +d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, b, final), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, St.onto(R.bytes(d), [])) == St.onto(R.bytes(R.cat_bytes(d, b)), []) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, St.onto(R.bytes(d), []), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
-
-def BRT(+level: U32, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bool, +Q: Nat, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, br: Bb.BR(level, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), R.len(d), R.len(Con{x0, xt}), final, Q)) -> BRB(level, d, Con{x0, xt}, final, Q):
+def BRT(+level: U32, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bool, +Q: Nat, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, br: Bb.BR(level, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), R.len(d), R.len(Con{x0, xt}), final, Q)) -> B0.BRB(level, d, Con{x0, xt}, final, Q):
   match br:
     case (+fs, r1):
       match r1:
@@ -123,6 +121,6 @@ def BRT(+level: U32, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bo
 
 # Exported: BATCH at level != 0 for a nonempty batch b = x0 :: xt after a
 # dictionary d (d ++ b at most 2^24 bytes)
-def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> BRB(level, d, Con{x0, xt}, final, Q):
+def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}) -> B0.BRB(level, d, Con{x0, xt}, final, Q):
   BRT(level, d, x0, xt, final, Q, hb24,
     Bb.BENC(level, hl, Pk.packr(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), Pk.packr.perf(23n, Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), [])), R.len(d), R.len(Con{x0, xt}), final, E4.nz(x0, xt, R.len(Con{x0, xt}), eN(d, x0, xt, hb24)), hDN(d, x0, xt, hb24), Q, eQ, hD))

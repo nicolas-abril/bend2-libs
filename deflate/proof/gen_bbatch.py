@@ -53,6 +53,7 @@ import ./top0.bend as T0
 import ./l0loop.bend as L0l
 import ./chunks2.bend as C2
 import ./bbytes.bend as By
+import ./b0top.bend as B0
 import ./bbtop.bend as Bb
 import ../roundtrip.bend as R
 import ../deflate.bend as D
@@ -128,10 +129,7 @@ def eH1(@HDA@, @HB24@) -> {P.pre(23n, @S@, Nat.add(@DD@, @NN@)) == St.onto(R.byt
   Equal.trans(List<&2, U32>, P.pre(23n, @S@, Nat.add(@DD@, @NN@)), P.pre(23n, @S@, @LS@), St.onto(R.bytes(@CAT@), []), Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, @S@, z), Nat.add(@DD@, @NN@), @LS@, eDN(@DA@, hb24)), Eh.pre.bytes(23n, @CAT@, bd23(@LS@, hb24)))
 
 # Exported: the batch's stream facts
-def BRB(+level: U32, +d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, b, final), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, @HIST@) == St.onto(R.bytes(R.cat_bytes(d, b)), []) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, @HIST@, Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
-
-def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@, R.len(d), R.len(@B@), final, Q)) -> BRB(level, d, @B@, final, Q):
+def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@, R.len(d), R.len(@B@), final, Q)) -> B0.BRB(level, d, @B@, final, Q):
   match br:
     case (+fs, r1):
       match r1:
@@ -153,7 +151,7 @@ def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@,
 
 # Exported: BATCH at level != 0 for a nonempty batch b = x0 :: xt after a
 # dictionary d (d ++ b at most 2^24 bytes)
-def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, @HDA@, +final: Bool, @HB24@, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, @HD@) -> BRB(level, d, @B@, final, Q):
+def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, @HDA@, +final: Bool, @HB24@, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, @HD@) -> B0.BRB(level, d, @B@, final, Q):
   BRT(level, @DA@, final, Q, hb24,
     Bb.BENC(level, hl, @S@, Pk.packr.perf(23n, @RS@), R.len(d), R.len(@B@), final, E4.nz(x0, xt, R.len(@B@), eN(@DA@, hb24)), hDN(@DA@, hb24), Q, eQ, hD))
 """).rstrip())
