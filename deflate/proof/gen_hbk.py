@@ -34,7 +34,7 @@ pre2 = LF(pre).replace("      +", "  +")
 out = []
 hdr = open(os.path.join(here, "dfi5.bend")).read()
 imports = hdr[hdr.index("import Base"):hdr.index("\n\n", hdr.index("import Base"))] + "\n"
-imports = imports.replace("import ../deflate.bend as D", "import ./topa.bend as Ta\nimport ./dfi5.bend as Q5\nimport ../deflate.bend as D")
+imports = imports.replace("import ../deflate.bend as D", "import ./topa.bend as Ta\nimport ./dfi5.bend as Q5\nimport ./dfi5r.bend as Q5r\nimport ../deflate.bend as D")
 out.append("""# Output bound, part 5 (PROOF-PLAN.md, "Room at 18"): bk_loop's final
 # writer from DFQ and DFPI's invariants with the written-bits budget
 # hy: d8 hn(a) + W(fuel, N - B) <= Y. BKY follows BKL (enloop) round by
@@ -92,7 +92,7 @@ rcont = (f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zc), 'a', 'False{}
 QA = LF(f"{PA}, dB, aso, fso")
 remit = (f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')}, SE({qaR}, aso, Qd.QB.hso({QA}, qb)), d0, dm, Y, "
          f"BKY({LF(pa('p', f'Eb.zdone({z1})', en, Bn, zn, T['A2'], on)).replace(', slow, '+LT+', ', ', slow, lf, ')}, {HYA}, Q5.NZ({qa}), Q5.NDN({qa}), El.MKN(slow, {z1b}), Q5.NL({qa}), {{==}}, Qd.ZUN({z1b}, D.ts_mk(slow), 1n+U32.to_nat(ku)), "
-         f"Q5.NW({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), Q5.NR({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), good, eDk, hend, Y, HN({qaR}, aso, Qd.QB.hsx({QA}, qb), hy), wr))")
+         f"Q5.NW({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), Q5r.NR({qa}, aso, fso, Qd.QB.hwi({QA}, qb), Qd.QB.hsx({QA}, qb)), good, eDk, hend, Y, HN({qaR}, aso, Qd.QB.hsx({QA}, qb), hy), wr))")
 dfqb = LF(f"Qd.DFQ({pa('fuel', 'fin', 'e', 'B', 'z', 'a', 'o')}, dB)")
 out.append(f"""# Exported: bk_loop's final writer and its bits bound, from DFQ and DFPI's invariants
 def BKY(fuel: Nat, fin: Bool, e: Bool, {PSb}, {HY}, {STfull}, +good: U32, {EDK}, {HEND}, +Y: Nat, +hy: {HYP('fuel', 'a', 'B')}, w: {dfqb})
