@@ -17,6 +17,7 @@ import ./enloop.bend as El
 import ./entile.bend as Et
 import ./entile2.bend as E2
 import ./gzc.bend as Gc
+import ./bhbrb.bend as Bb
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
@@ -135,15 +136,20 @@ def BATCHF(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Q: Na
   Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ =>
   {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}>>>>>>>
 
-# one BATCHF per batch, each over the bytes before it, only the last final
+# a batch's output bound (the batch worker's second fact)
+def BLEN(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Cb: Nat) -> Data:
+  {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}
+
+# per batch: bhbrb's BRH (its stream over the bytes before it) and BLEN, each
+# over the bytes before it, only the last final
 def BL(+level: U32, bs: List<&1, List<&2, U32>>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat) -> Data:
   match bs:
     case Nil{}:
       {0n == 0n : Nat}
     case Con{b, Nil{}}:
-      BATCHF(level, b, H, True{}, Q, Cb)
+      Sigma<&2, &2, Bb.BRH(level, H, b, True{}, Q), _ => BLEN(level, b, H, True{}, Cb)>
     case Con{+b, Con{c, u}}:
-      Sigma<&2, &2, BATCHF(level, b, H, False{}, Q, Cb), _ => BL(level, Con{c, u}, R.push_bytes(b, H), Q, Cb)>
+      Sigma<&2, &2, Sigma<&2, &2, Bb.BRH(level, H, b, False{}, Q), _ => BLEN(level, b, H, False{}, Cb)>, _ => BL(level, Con{c, u}, R.push_bytes(b, H), Q, Cb)>
 
 # the batches' output bound, doubled
 def MB(bs: List<&1, List<&2, U32>>, +Cb: Nat) -> Nat:
@@ -327,12 +333,32 @@ def STEP(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2
                             case (+hne1, +hl1):
                               STEP2(level, b, c, u, H, Q, Cb, f1, P1, hz1, hp1, hs1, hw1, hne1, hl1, sf)
 
+# BRH and BLEN as BATCHF
+def BRF(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Q: Nat, +Cb: Nat, br: Bb.BRH(level, H, b, fin, Q), +hl: BLEN(level, b, H, fin, Cb)) -> BATCHF(level, b, H, fin, Q, Cb):
+  match br:
+    case (+fs, g1):
+      match g1:
+        case (+Pd, g2):
+          match g2:
+            case (+hz, g3):
+              match g3:
+                case (+hp, g4):
+                  match g4:
+                    case (+hs, g5):
+                      match g5:
+                        case (+hw, +hne):
+                          (fs, (Pd, (hz, (hp, (Equal.trans(List<&2, U32>, St.sem(fs, R.bytes(H)), R.bytes(R.push_bytes(b, H)), St.onto(R.bytes(b), R.bytes(H)), hs, BPB(b, H)), (hw, (hne, hl)))))))
+
 # Exported: the batches folded into one stream from history H
 def SFOLD(t: List<&1, List<&2, U32>>, +b: List<&2, U32>, +level: U32, +H: List<&2, U32>, +Q: Nat, +Cb: Nat, bl: BL(level, Con{b, t}, H, Q, Cb)) -> SF(level, Con{b, t}, H, Q, Cb):
   match t:
     case Nil{}:
-      LAST(level, b, H, Q, Cb, bl)
+      match bl:
+        case (br, +hl):
+          LAST(level, b, H, Q, Cb, BRF(level, b, H, True{}, Q, Cb, br, hl))
     case Con{+c, u}:
       match bl:
-        case (bf, rest):
-          STEP(level, b, c, u, H, Q, Cb, bf, SFOLD(u, c, level, R.push_bytes(b, H), Q, Cb, rest))
+        case (bp, rest):
+          match bp:
+            case (br, +hl):
+              STEP(level, b, c, u, H, Q, Cb, BRF(level, b, H, False{}, Q, Cb, br, hl), SFOLD(u, c, level, R.push_bytes(b, H), Q, Cb, rest))
