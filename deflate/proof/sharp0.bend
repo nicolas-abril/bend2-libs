@@ -275,3 +275,20 @@ def HYN(+p: Nat, +N: Nat, +B: Nat, +C: Nat, +B2: Nat, +eB: {Nat.add(B, C) == B2 
   +eT2 = Equal.trans(Nat, Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), Nat.add(160n, Nat.add(F, Nat.add(Z, w)))), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), eT, Equal.cong(Nat, Nat, z => Nat.add(Ta.d8(H), z), Nat.add(160n, Nat.add(F, Nat.add(Z, w))), W(1n+p, Nat.sub(N, B)), Equal.sym(Nat, W(1n+p, Nat.sub(N, B)), Nat.add(160n, Nat.add(F, Nat.add(Z, w))), eW)))
   +l1 = C2.add.le.l(Ta.d8(X), Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w), hX)
   C2.le.trans(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), Y, C2.le.rwb(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), eT2, l1), hy)
+
+# x <= (1 + k) x
+def MLE(+k: Nat, +x: Nat) -> {Nat.is_lt(x, 1n+Nat.mul(1n+k, x)) == True{} : Bool}:
+  C2.le.addr(x, Nat.mul(k, x))
+
+# the room a dynamic block's bits need, against 16 Bd: SB(Bd) = 8 Bd + 40 + Bd + 8
+def SB(+Bd: Nat) -> Nat:
+  Nat.add(Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n)
+
+def BUX(+A: Nat, +c: Nat, +Bd: Nat, +hc: {Nat.is_lt(c, 1n+31n) == True{} : Bool}, +hA: {Nat.is_lt(A, 1n+Ta.d8(Bd)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(A, c), 1n+SB(Bd)) == True{} : Bool}:
+  C2.le.trans(Nat.add(A, c), Nat.add(Ta.d8(Bd), 31n), SB(Bd), C2.add.le(A, c, Ta.d8(Bd), 31n, hA, hc),
+    C2.le.trans(Nat.add(Ta.d8(Bd), 31n), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), SB(Bd), C2.add.le.r(Ta.d8(Bd), 31n, Nat.add(40n, Bd), {==}), C2.le.addr(Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n)))
+
+def SBX(+C: Nat, +Q: Nat, +Bd: Nat, +hC: {Nat.is_lt(C, 1n+Bd) == True{} : Bool}, +hQ: {Nat.is_lt(Nat.mul(Q, 40n), 1n+C) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), 8n), 1n+SB(Bd)) == True{} : Bool}:
+  +le8 = C2.le.rw(Nat.mul(8n, C), Ta.d8(C), Ta.d8(Bd), MD8(C), D8U(C, Bd, hC))
+  +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, Bd), MS(40n, Q), C2.add.le.r(40n, Nat.mul(40n, Q), Bd, C2.le.trans(Nat.mul(40n, Q), C, Bd, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ), hC)))
+  C2.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n, C2.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(Bd), Nat.add(40n, Bd), le8, le40))
