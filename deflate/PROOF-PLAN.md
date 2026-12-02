@@ -1831,3 +1831,111 @@ proof/stored.bend:
   inflate, generic in the tree; pdc: pack_depth(Con) to 23n by cong under a
   lambda) and chain them with explicit middle terms. A let whose value is a
   constructor-headed Nat (`+L5 = 5n+x`) needs a type (`+L5 : Nat = ..`).
+- 2026-12-02: Encoder chunks, part 1 (branch proof/enchunk; proof/enck.bend,
+  proof/enbk.bend, both "OK modulo unused foreign effects" under TRUST=1,
+  6 s and 2 s). Notation: A x = Arr.AR.toArr(x), S = lzs, Z = lzl, Y = lzz,
+  O = lzo, K = enck.
+  enck.bend (task 1, ts_split/bq_due refinement; no U32 `or` bound needed:
+  kc_loop's reads are checked for b = 0..285 by `kcb286 : kcb(286n, 0) ==
+  True` by {==}, sx_loop's by S.sb(10n, 4n, 0)):
+  - Models: `mkc(n, F, T, b) : BT` (kc_loop: T[cls b] += F[b]), `msx(n, O,
+    T, k, no, nn, acc) : U32` (sx_loop's sum), `type SP{ob: BT, stop: Bool}`
+    with `spob`/`spst`, `bqr(F, r) : D.Bq`, `bdec/bgo/bgc`, `mdue(F, O, nt,
+    cov, left) : SP` (bq_due), `mcap/mgo`, `msplit(ks, ob, mk, left) : SP`,
+    `spr(Dk, ks, mk, r: SP) : D.Ts & Bool = (S.tsr(Dk, S.TS{ks, spob r, mk}),
+    spst r)`.
+  - `KC(n, F, perf(9n,F), T, perf(4n,T), b, kcb(n, b)) : D.kc_loop(n,
+    D.Kc{A F, A T}, b) == D.Kc{A F, A(mkc(n, F, T, b))}`; `KCP` (perf 4).
+  - `SX(n, O, perf(4n,O), T, perf(4n,T), k, no, nn, acc, S.sb(n, 4n, k)) :
+    D.sx_loop(n, D.Sx{A O, A T, acc}, k, no, nn) == D.Sx{A O, A T, msx(..)}`.
+  - `DUEQ(F, perf(9n,F), O, perf(4n,O), nt, cov, left) : D.bq_due(A F, A O,
+    nt, cov, left) == bqr(F, mdue(F, O, nt, cov, left))`; BDEC, BGO.
+  - Exported: `def SPL(+Dk: Nat, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +hob:
+    {Arr.AR.perf(4n, ob) == True{} : Bool}, +mk: U32, +left: U32) ->
+    {D.ts_split(S.tsr(Dk, S.TS{ks, ob, mk}), left) == spr(Dk, ks, mk,
+    msplit(ks, ob, mk, left)) : D.Ts & Bool}` (the tokens are kept) and
+    `def SPP(+ks, +ob, +hob, +mk, +left) -> {Arr.AR.perf(4n, spob(msplit(ks,
+    ob, mk, left))) == True{} : Bool}`.
+  enbk.bend (task 2, one round of bk_loop on the model):
+  - done tracks the end: `dok(c, x)` (c ? x : not x), `zdn(z, n) =
+    dok(done, U32.is_ge(i, n))`. DNE/DNP/DNF/DNS/DNR/DNFr through the lazy
+    model, `DNL(d, t, n, ch, nice, z) : zdn(Z.lzst(d, t, n, ch, nice, z), n)
+    == True`, `DNG` (F.gst), and the passes: `DNZ(fuel, d, t, n, ch, nice,
+    z, zdn(z, n) == True) : zdn(O.zloop(fuel, d, t, n, ch, nice, z), n) ==
+    True`, `DNGL` (O.gloop). The chunk's first state has done = is_ge(i0, n),
+    so zdn holds from the start (dok.r).
+  - Round model on the state after the pass: `zs(z, n) : S.TS` (the store
+    after the split check: done ? s : TS{ks, spob(msplit(ks, ob, mk, n - i)),
+    mk}), `semit(z, n) : Bool` (done or spst(msplit(..))), `zcont(z, n)`
+    (store zs, stop False), `znew(z, mk) = MZ{tb, TS{[], Zt(4n), mk}, i, 0,
+    0, 0, done, done}`, `zdone`, `zks`, `zobp` (perf(4n, ob)).
+  - Exported: `def SEGC(z: Z.MZ, +t: Arr.D.BT, +Dk: Nat, +n: U32, +last:
+    Bool, +mk: U32, -bw: D.Bw, +hob: {zobp(z) == True{} : Bool}, +hc:
+    {semit(z, n) == False{} : Bool}) -> {D.bk_seg(Z.lzr(t, Dk, n, z), bw,
+    last, mk) == D.Bk{Z.lzr(t, Dk, n, zcont(z, n)), bw, False{}} : D.Bk}`.
+  - Exported: `def SEGE(z: Z.MZ, +t: Arr.D.BT, +Dk: Nat, +n: U32, +last:
+    Bool, +mk: U32, +eDk: {U32.to_nat(D.pick(U32.is_eq(mk, 16383), 15, 16))
+    == Dk : Nat}, -bw: D.Bw, -bw2: D.Bw, +hob: {zobp(z) == True{} : Bool},
+    +he: {semit(z, n) == True{} : Bool}, +hdf: {D.df_1(S.tsr(Dk, zs(z, n)),
+    bw, Arr.AR.toArr(t), Y.zi(z), Bool.and(zdone(z), last)) ==
+    (Arr.AR.toArr(t), bw2) : Array<U32> & D.Bw}) -> {D.bk_seg(Z.lzr(t, Dk,
+    n, z), bw, last, mk) == D.Bk{Z.lzr(t, Dk, n, znew(z, mk)), bw2, zdone(z)}
+    : D.Bk}` (hdf is DF1's first component: df_1 hands back the input).
+  - Exported: `def CINV(z: Z.MZ, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat,
+    +K: Nat, +n: U32, +hN: {U32.to_nat(n) == N : Nat}, +heK:
+    {U32.to_nat(32760) == K : Nat}, +hz: {Y.zinv(d, t, B, N, K, z) == True{}
+    : Bool}, +hdn: {zdn(z, n) == True{} : Bool}, +hc: {semit(z, n) ==
+    False{} : Bool}) -> {Y.zinv(d, t, B, N, K, zcont(z, n)) == True{} :
+    Bool}` (a block that goes on: ob' perfect by SPP, i < N from done False,
+    fewer than 32760 tokens from `SPS`: spst(msplit) False means the cap
+    check said no).
+  - Exported: `def NINV(z: Z.MZ, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat,
+    +K: Nat, +n: U32, +mk: U32, +hN: {U32.to_nat(n) == N : Nat}, +hK0:
+    {Nat.is_lt(U32.to_nat(0), K) == True{} : Bool}, +hz: {Y.zinv(d, t, B, N,
+    K, z) == True{} : Bool}, +hdn: {zdn(z, n) == True{} : Bool}) ->
+    {Y.zinv(d, t, U32.to_nat(Y.zi(z)), N, K, znew(z, mk)) == True{} :
+    Bool}` (B := i; the emitted block's tokens zks(z) satisfy S.kv(d, t, B,
+    ks) and to_nat i == S.kend(B, ks), the first two conjuncts of hz).
+  Helpers: `notT`, `ltN(a, b, N, to_nat b == N, is_ge(a, b) == False) :
+  to_nat a < N`, `J58` (rebuild zinv's conjunction with a new 5th and 8th),
+  `SPC/SPG/SPS`, `NH8`, `BC` (bk_cont of spr, generic in the SP).
+  Remaining, in order (design):
+  (2a) bk_loop's induction. A round from a state with zinv(B, z), zdn and
+  stop False (or a fresh block): bk_loop(1+p, Bk{Z.lzr(t, Dk, n, z), bw,
+  False}, cf, last, lf) unfolds to bk_seg(lz_loop(to_nat lf, ..)); O.RZL
+  (lazy, cf = Cf{good, lazy, nice, ch, True}, ts_mk(True) = 0xFFFFFFFF) or
+  O.RGL (greedy, mk 16383, hmk) turns the pass into Z.lzr(.., zloop(..));
+  O.ZLV / O.GLV give zinv and zstop of the result (fuel: to_nat(lf) = N -
+  I0 + 4 > N - I, since I0 <= I, no wrap as N + 3 < P2(Db)), DNZ/DNGL give
+  zdn; then SEGC + CINV (same block, B kept) or SEGE + NINV (block zks(z)
+  out, B := to_nat i). For greedy mk = 16383 semit is always True (msplit's
+  is_eq(16383, 0xFFFFFFFF) is False): every round emits.
+  df_1 per block cannot be a function-typed hypothesis (not copyable); use
+  a Type-valued recursive def following the model run (as hfc.bend's G or
+  divmod's DI are Type-valued): `DFH(fuel, ..., z, a: Wr.AW, ws:
+  List<WB>) -> Type`, at each emitting round a Sigma of {D.df_1(S.tsr(Dk,
+  zs(z, n)), Wr.real(d0, a, False), A t, zi z, zdone z && last) == (A t,
+  Wr.real(d0, wb.a, False))}, the view equation (DF1.view's shape: view(wb.a)
+  == app(view a, St.enc(wb.fs, o))) and the sem equation (DF1.sem's:
+  St.sem(wb.fs, h) == St.tsem(S.tsl(zks z, []), h)), then DFH of the rest;
+  the encdisp layer discharges it block by block from DF1 (whose own side
+  conditions, room hs and the stored layer's hso, are per block too).
+  Model of the loop: `mbk(fuel, .., z) : MZ` and `mbs(fuel, .., z) :
+  List<List<TkM>>` (the emitted zks, oldest first), with bkv(mbs, d, t, B0)
+  from the zinv carried (S.kv per block, B := kend) and bkend(mbs, B0) == N
+  once the run ends with done (zdn: done means i >= N, with i <= N).
+  (2b) fuel: (N - I0)/256 + 4 rounds suffice. Needs a fact ZLV does not
+  give: a lazy pass that stops without done stopped at ts_due's flag (Z.sdue:
+  mnt >= 32760 or mnt - ob[10] >= 512); after a check ob[10] = nt (bdec /
+  bgo put 10 := nt) and a fresh store has ob[10] = 0 = mnt, so each round
+  that does not end the chunk adds >= 512 tokens (>= 512 bytes, kadv >= 1)
+  except a round cut by the 32760 cap, which ends its block (>= 32760
+  bytes); greedy rounds add 16384 tokens or end. Alternatively state the
+  bk_loop lemma with a hypothesis "the model run ends within fuel" and
+  discharge it separately.
+  (3) ck_go/ck_end/ck_fin, ck_run_at (lzt IL/ILI for the dictionary), (4)
+  the tiling over cksL: not started.
+  Hazards (new): a nested match on fields must follow field order even
+  when the outer field is matched last in the code (zs: match s before
+  done); `+X = Arr.AR.toArr(..)` and `+T = S.tsr(..)` (a D.Ts) lets fail
+  ("must be Data"): inline them.
