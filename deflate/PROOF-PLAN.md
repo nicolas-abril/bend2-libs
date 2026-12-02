@@ -3200,3 +3200,65 @@ proof/stored.bend:
   Hazards (new): none in the checker. Abbreviation defs (ASO, FSO, AWE,
   PAD) in lemma types convert against sbany's / writer's unfolded forms
   without trouble and keep the generated file small (~150 lines).
+- 2026-12-02: Top laws 2 (branch proof/laws2; proof/stl1.bend .. stl5.bend,
+  each ALL PROOFS CHECK with TRUST=1, 3-4 s). The stream law down to the
+  per-batch facts and two closed bounds.
+  SPEC CHANGE (roundtrip.bend): batches_ok now caps the count: batches_go(bs,
+  k) checks U32.is_lt(k, pow2(13n)) before every non-last batch (at most
+  2^13 + 1 batches). Without a cap the law is false: every batch writes
+  bytes even when empty (a non-last one at least its empty stored block),
+  so 2^30 one-byte batches make a stream past 2^32 bytes (len wraps, and
+  the decoder's room 2^31 is exceeded long before). tar's fuel (4096 steps,
+  4 a batch) allows 1024 batches. LAWS.bend is unchanged.
+  stl1 (the fold): PC (a Parts tree's bytes; PA: catb(parts_list(p, rest),
+  acc) == PC(p, catb(rest, acc)); PCS with so.split3, so.split2 with its
+  lists erased), BLEN, BL, BATCHF (internal: BRH + BLEN with sem as onto),
+  BRF, MB, SF, LAST, STEP, SFOLD.
+  stl2: SML / large.bd (large_go as link's SM), CAT / LCB (cat_bytes as
+  uapp with the tail erased), tri, CB, CNO, CNT (batches_go: bytes N, count
+  J <= 2^e + 1, MB == 3N + J Cb), ANDL / ANDR (Bool.and parts, q erased).
+  stl3: FIN (2 S <= 3 N + J Cb, N <= 2W, J <= 1 + X, (1 + X) Cb + 76 <= 2W
+  give S + 38 <= 4W), WKN, DA, E8, CBM, DM, HV.
+  stl4: up / DUP (a Data copy of the batch list), STR3/STR2/STRU (the law
+  for up(c)), CAST, STRC, STREAM. stl5: AA, CBD, CBU, UPA, LE2, PMN.
+  Exported (exact):
+    def BLEN(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Cb: Nat) -> Data   (= {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}, BG(b, Cb) = Nat.add(Nat.add(Pk.lenn(b), Nat.double(Pk.lenn(b))), Cb))
+    def BL(+level: U32, bs: List<&1, List<&2, U32>>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat) -> Data   (Nil: {0n == 0n}; [b]: Sigma<Bb.BRH(level, H, b, True{}, Q), _ => BLEN(level, b, H, True{}, Cb)>; Con{b, Con{c, u}}: Sigma<Sigma<Bb.BRH(level, H, b, False{}, Q), _ => BLEN(.., False{}, Cb)>, _ => BL(level, Con{c, u}, R.push_bytes(b, H), Q, Cb)>)
+    def SF(+level: U32, -bs, +H, +Q, +Cb) -> Data   (fs, Pd, Z, T, M; catb(stream_parts(level, bs, H, []), []) == Z; all_bytes(bs) == T; MB(bs, Cb) == M; bbits(Z) == enc(fs, 0) ++ Pd; sem(fs, bytes(H)) == onto(bytes(T), bytes(H)); wfc(fs, bytes(H), Q, True); fs nonempty; 2 lenn(Z) <= M)
+    def SFOLD(t: List<&1, List<&2, U32>>, +b: List<&2, U32>, +level: U32, +H: List<&2, U32>, +Q: Nat, +Cb: Nat, bl: BL(level, Con{b, t}, H, Q, Cb)) -> SF(level, Con{b, t}, H, Q, Cb)   (stl1)
+    def CNT(bs, +k: U32, +K: Nat, +e: Nat, +he, +h2, +hq: {R.pow2(13n) == R.pow2(e) : U32}, +Cb: Nat, +hK: {U32.to_nat(k) == K : Nat}, +hKY: {Nat.is_lt(K, 1n+Arr.AR.P2(e)) == True{} : Bool}, +h: {R.batches_go(bs, k) == True{} : Bool}) -> CNO(bs, K, e, Cb)   (stl2)
+    def STREAM(+level: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
+        +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+        +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
+        +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
+        bl: F.BL(level, bs, [], Q, Cb)) -> {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}   (stl4)
+  Use: Laws.stream = STREAM at Q = Sp.p2(15n), Cb = Lk.Bd(13n), d = 29n,
+  e = 13n (the small hypotheses by {==}), PROOF.bend has it as a comment.
+  Remaining: (1) the per-batch list BL from proof/batch: BRH per batch
+  (LIFT.brb / BATCH.zh) and BLEN (the output bound: 2 out <= 3 len(b) +
+  2^15; ~1.2 len + 100 per chunk suffices, so 61 chunks fit), built by
+  recursion on bs with batches_ok; (2) hC at e = 13, d = 29, Cb = Bd(13)
+  (2^15 + 2^28 + 2^15 + 76 <= 2^30) and h1023 (1023 < 2^30): prove generic
+  in e with {d == 2 e + 3} and instantiate by {==} (stl5 has CBU, UPA, PMN);
+  (3) the gzip law, not started: gz_stream's sinks are header ::
+  stream_parts(bs, [], [trailer]); with PA/PCS the catb splits as
+  sink_onto(header) ++ Z ++ sink_onto(trailer) (stl1's EZ pattern; a lemma
+  catb(stream_parts(level, bs, H, rest), acc) == lapp(Z, catb(rest, acc))
+  by induction like SFOLD, with rest and acc erased); then header and
+  trailer read back (Sr.sink.read over Sk.put_byte.ok; put_zeros is
+  skip over zeros and has no model lemma yet), hF from h3 = 0, hI by le4,
+  and gzc's GZC with Ki = Ko = 29 (the +38 is FIN's bound).
+  Hazards (new): a closed power of two in a type (Bd(13n), and any
+  conversion between two forms of one, like Bd(13n) vs P2(15n) or
+  up(2n, up(13n, 1n))) overflows the machine stack: keep constants as
+  parameters (Cb, Q) and exponents generic, instantiate only where the
+  instance is syntactically the stated type. List<&1, X> is not Data:
+  a list of batches can be matched once; every other runtime use (a +
+  argument mentioning it, e.g. ln.uapp(b, all_bytes(t)), sb.cat(stream_parts
+  (..bs..)), Bool.and splits) breaks linearity with an empty error at the
+  pattern variable; carry Data witnesses (SF's Z/T/M, CNO's N/J) out of the
+  recursion, erase list parameters in helper lemmas (so.split3, CAT, LNU,
+  ANDL), or copy the list once (DUP) and cast the rest with %e (CAST).
+  Matching on a function application (match ANDS(..):) is rejected: bind
+  through a helper's parameter or use lets of equalities.
+
