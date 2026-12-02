@@ -15,7 +15,7 @@ import ./lzs.bend as S
 import ./lzl.bend as Z
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # the writer ck_fin ends: the final one, or after the empty stored block
 def cka(+d0: Nat, +a: Wr.AW, last: Bool) -> Wr.AW:

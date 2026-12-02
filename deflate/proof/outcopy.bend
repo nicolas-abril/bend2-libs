@@ -12,7 +12,7 @@ import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./outword.bend as Ow
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Lists
 # -----

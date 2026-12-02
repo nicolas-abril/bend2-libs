@@ -18,7 +18,7 @@ import ./outword.bend as Ow
 import ./outcopy.bend as Oc
 import ./stored.bend as Sd
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Input bytes
 # -----------

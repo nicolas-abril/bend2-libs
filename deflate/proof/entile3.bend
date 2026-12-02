@@ -28,7 +28,7 @@ import ./entile.bend as Et
 import ./chunks.bend as C
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 
 def bd.pos(+y: Nat) -> {Nat.is_lt(0n, Lk.Bd(y)) == True{} : Bool}:

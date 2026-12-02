@@ -7,7 +7,7 @@ import ./bytes.bend as By
 import ./packed.bend as Pk
 import ./sink.bend as Sk
 import ./word.bend as Wd
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # putting twice at k keeps the second
 def put.put(+d: Nat, +t: Arr.D.BT, +k: Nat, +x: U32, +y: U32, c: Bool, +ec: {Nat.is_lt(k, Arr.AR.H(d)) == c : Bool}) -> {Arr.AR.A.put(d, Arr.AR.A.put(d, t, k, x), k, y) == Arr.AR.A.put(d, t, k, y) : Arr.D.BT}:

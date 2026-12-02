@@ -1,7 +1,7 @@
 # compress, written to a file and read back, inflates to the same bytes
 # at levels 0, 1, 6 and 9, over two 248 KiB chunks; prints ok per level.
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 import gralha-crc32@0.1.0.0/crc32.bend as Crc32
 import ../deflate.bend as Deflate
 

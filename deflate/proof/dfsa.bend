@@ -24,7 +24,7 @@ import ./lzb.bend as Lb
 import ./lz77.bend as Lz
 import ./level0.bend as L0
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # the bytes n - 1 .. 0 of t (each masked by Sp)
 def TL(n: Nat, +d: Nat, +t: Arr.D.BT) -> List<&2, U32>:

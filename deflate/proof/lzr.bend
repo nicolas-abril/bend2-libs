@@ -9,7 +9,7 @@ import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzg.bend as G
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # Nat glue
 # --------

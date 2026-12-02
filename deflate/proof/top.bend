@@ -13,7 +13,7 @@ import ./decoder.bend as Dc
 import ./topa.bend as Ta
 import ../roundtrip.bend as R
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # a stream's bits are at least 8 per block
 def encF.ge(+fs: List<&2, St.Fb>, +o: Nat) -> {Nat.is_lt(S.blen(St.enc(fs, o)), Ta.d8(Dc.lenF(fs))) == False{} : Bool}:

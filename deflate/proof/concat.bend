@@ -4,7 +4,7 @@
 # PROOF-PLAN.md.
 import Base
 import ../roundtrip.bend as R
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 def lapp(+xs: List<&2, U32>, +ys: List<&2, U32>) -> List<&2, U32>:
   match xs:

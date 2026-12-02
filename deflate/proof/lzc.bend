@@ -8,7 +8,7 @@ import ./packed.bend as Pk
 import ./lzb.bend as Lb
 import ./lz77.bend as L
 import ../deflate.bend as D
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 def ule(+x: U32, +m: U32) -> {Nat.is_lt(U32.to_nat(U32.and(x, m)), 1n+U32.to_nat(m)) == True{} : Bool}:
   match x m:

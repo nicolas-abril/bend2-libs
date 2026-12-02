@@ -5,7 +5,7 @@ import ../deflate.bend as D
 import ./array.bend as Arr
 import ./divmod.bend as DM
 import ./packed.bend as Pk
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # a chunk tree's chunks, in order, onto acc
 def cflat(t: D.Cq, acc: List<&1, D.Ck>) -> List<&1, D.Ck>:

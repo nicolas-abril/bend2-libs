@@ -4,7 +4,7 @@ import Base
 import ./bits.bend as Bits
 import ./array.bend as Arr
 import ./bytes.bend as By
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # k / 4 and k % 4
 def q4(k: Nat) -> Nat:

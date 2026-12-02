@@ -7,7 +7,7 @@ import ./packed.bend as Pk
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ../roundtrip.bend as R
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # reading the model tree is reading the history's bytes
 def USH(+d0: Nat, +h: List<&2, Sk.SEv>, +k: Nat, +acc: List<&2, U32>, +hk: {Nat.is_lt(k, 1n+Lk.Bd(Sk.dep(d0, h))) == True{} : Bool}, +hw: {Sk.wf(d0, h) == True{} : Bool}) -> {Lk.UL(Sk.dep(d0, h), Sk.tree(d0, h), k, acc) == Lk.SL(Sk.hrs(h), k, acc) : List<&2, U32>}:

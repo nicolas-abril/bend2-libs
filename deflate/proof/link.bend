@@ -4,7 +4,7 @@ import Base
 import ./array.bend as Arr
 import ./packed.bend as Pk
 import ../roundtrip.bend as R
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../../byte-words/words.bend as Words
 
 # ob_byte_at on an array mirrored by t is M.put
 def ob.ok(+d: Nat, -a: Array<U32>, +t: Arr.D.BT, +ea: {a == Arr.AR.toArr(t) : Array<U32>}, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +cap: U32, +p: U32, +b: U32, +hi: {Nat.is_lt(U32.to_nat(U32.shrn(p, 2n)), Arr.AR.P2(d)) == True{} : Bool}) -> {Words.ob_byte_at(Words.Sink{a, cap, p}, b) == Words.Sink{Arr.AR.toArr(Pk.M.put(d, t, U32.to_nat(p), b)), cap, (p + 1 : U32)} : Words.Sink}:
