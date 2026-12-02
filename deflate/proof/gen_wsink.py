@@ -75,7 +75,7 @@ def zW%d(+W: U32, %s) -> {W == %s : U32}:
 ''' % (r, r, zs, Wb, b4(full), Wb, ", ".join(full), ", ".join(ws + [Z] * (4 - r)), eqs))
 
 
-TAIL = open(__file__.replace("gen_wsink.py", "wsink_tail.bend")).read()
+TAIL = open(__file__.replace("gen_wsink.py", "wsink_tail.part")).read()
 
 # the dispatch over r = r4 n: zero facts from ReadH, then WT_r
 T = "Sk.tree(d0, H)"
