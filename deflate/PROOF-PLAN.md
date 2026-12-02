@@ -179,6 +179,21 @@ The two halves:
 - huff_lens' check, rl_loop (total + 1 symbols), cnt/offs/place loops:
   bounded by their array sizes.
 
+## Checking fast: trust imports (TRUST=1)
+
+The checker re-checks every import, so a file deep in the proof costs the
+sum of everything under it (encdisp2: 30 min; PROOF.bend: hours). For
+development, `TRUST=1 bun proof/tools/rchk.ts FILE` runs a checker that
+checks the bodies of FILE's own defs only and trusts the imports' (every
+type is still checked); top0.bend goes from 159 s to 4 s, and a false
+lemma in the file is still rejected. This is sound as a whole only if
+every file passes its own TRUST=1 run (together they cover every def):
+`TRUST=1 bun proof/tools/rchk.ts proof/*.bend` checks all files in
+parallel. The final gate is one full run of PROOF.bend without TRUST.
+(The flag is BEND_TRUST_IMPORTS=1 in the coordinator's checker copy,
+bend-main/bend2/bend.ts's book_valid: def_check is skipped for keys with
+a module prefix.)
+
 ## Order
 
 1. L0 bit lemmas, as needed by L2 (byte isolation, shifts by 8k).
