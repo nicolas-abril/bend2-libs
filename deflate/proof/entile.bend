@@ -18,6 +18,8 @@ import ./lzt.bend as T
 import ./lzp.bend as P
 import ./lzs.bend as S
 import ./lzl.bend as Z
+import ./ubits.bend as U
+import ./topa.bend as Ta
 import ./tables.bend as Tb
 import ./enbk.bend as Eb
 import ./enloop.bend as El
@@ -162,3 +164,32 @@ def CK1(+t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {N
     +hr: {roomR(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, slow, (n - start + 4 : U32), d, Es.kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(start), Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}, Wr.AW{[], 65536, 0, 0, 0}, 0n, Es.BKS(slow, d, t, n, lazy, nice, ch, good, last, N, ku, Db, h, hd, h2, hN, hDb, hNb, hZ, heK, hD, dm, hdm, Q, start, T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), 0n, hI, Arr.BP.and.l(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), Arr.BP.and.r(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), hend, w)) == True{} : Bool})
     -> CKO(t, d, start, n, dd, last, good, lazy, nice, ch, slow, N, Q):
   CKB(t, d, h, hd, start, n, dd, last, good, lazy, nice, ch, slow, hb, N, Q, dm, hdm30, Es.BKS(slow, d, t, n, lazy, nice, ch, good, last, N, ku, Db, h, hd, h2, hN, hDb, hNb, hZ, heK, hD, dm, hdm, Q, start, T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), 0n, hI, Arr.BP.and.l(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), Arr.BP.and.r(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), hend, w), hr)
+
+# Joining chunks
+# --------------
+
+def nilB(Pd: List<&2, Bool>, +h: {isnilB(Pd) == True{} : Bool}) -> {Pd == [] : List<&2, Bool>}:
+  match Pd:
+    case Nil{}:
+      {==}
+    case Con{+b, +r}:
+      Arr.C1.Bool.clash.ft({Con{b, r} == [] : List<&2, Bool>}, h)
+
+# Exported: a chunk that is not the last (no pad) then any stream: one
+# stream (the second's offset is a whole number of bytes)
+def JN(+f1: List<&2, St.Fb>, +f2: List<&2, St.Fb>, +P2: List<&2, Bool>, +z1: List<&2, U32>, +Pd1: List<&2, Bool>,
+    +e1: {Sp.bbits(z1) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp: {pl(False{}, Pd1) == True{} : Bool})
+    -> {Sp.app(Sp.bbits(z1), Sp.app(St.enc(f2, 0n), P2)) == Sp.app(St.enc(El.fapp(f1, f2), 0n), P2) : List<&2, Bool>}:
+  +E1 = St.enc(f1, 0n)
+  +E2 = St.enc(f2, 0n)
+  +m = Pk.lenn(z1)
+  +ez = Equal.trans(List<&2, Bool>, Sp.bbits(z1), Sp.app(E1, Pd1), E1, e1,
+    Equal.trans(List<&2, Bool>, Sp.app(E1, Pd1), Sp.app(E1, []), E1, Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(E1, l), Pd1, [], nilB(Pd1, hp)), U.app.nil(E1)))
+  +hl = Equal.trans(Nat, Sp.blen(E1), Sp.blen(Sp.bbits(z1)), Wr.d8(m), Equal.cong(List<&2, Bool>, Nat, l => Sp.blen(l), E1, Sp.bbits(z1), Equal.sym(List<&2, Bool>, Sp.bbits(z1), E1, ez)), Ta.blen.bb(z1))
+  +ee = Equal.trans(List<&2, Bool>, St.enc(f2, Sp.blen(E1)), St.enc(f2, Wr.d8(m)), E2, Equal.cong(Nat, List<&2, Bool>, k => St.enc(f2, k), Sp.blen(E1), Wr.d8(m), hl),
+    Equal.trans(List<&2, Bool>, St.enc(f2, Wr.d8(m)), St.enc(f2, Nat.add(Wr.d8(m), 0n)), E2, Equal.cong(Nat, List<&2, Bool>, k => St.enc(f2, k), Wr.d8(m), Nat.add(Wr.d8(m), 0n), Equal.sym(Nat, Nat.add(Wr.d8(m), 0n), Wr.d8(m), Arr.C4.Nat.add_zero(Wr.d8(m)))), Eo.ENC8(f2, m, 0n)))
+  +ef = Equal.trans(List<&2, Bool>, St.enc(El.fapp(f1, f2), 0n), Sp.app(E1, St.enc(f2, Sp.blen(E1))), Sp.app(E1, E2), El.enc.fapp(f1, f2, 0n), Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(E1, l), St.enc(f2, Sp.blen(E1)), E2, ee))
+  Equal.trans(List<&2, Bool>, Sp.app(Sp.bbits(z1), Sp.app(E2, P2)), Sp.app(E1, Sp.app(E2, P2)), Sp.app(St.enc(El.fapp(f1, f2), 0n), P2),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(l, Sp.app(E2, P2)), Sp.bbits(z1), E1, ez),
+    Equal.trans(List<&2, Bool>, Sp.app(E1, Sp.app(E2, P2)), Sp.app(Sp.app(E1, E2), P2), Sp.app(St.enc(El.fapp(f1, f2), 0n), P2), Equal.sym(List<&2, Bool>, Sp.app(Sp.app(E1, E2), P2), Sp.app(E1, Sp.app(E2, P2)), U.app.assoc(E1, E2, P2)),
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(l, P2), Sp.app(E1, E2), St.enc(El.fapp(f1, f2), 0n), Equal.sym(List<&2, Bool>, St.enc(El.fapp(f1, f2), 0n), Sp.app(E1, E2), ef))))
