@@ -1763,3 +1763,56 @@ proof/stored.bend:
   4 + 3)), and RM(sem(fs, []), []) as the bytes in order (every byte of sem
   is a byte: literals tkL say b >> 8 == 0, stored bytes bok, copies repeat
   bytes).
+- 2026-12-02: Top (proof/topa.bend, proof/top.bend, proof/top0.bend, branch
+  proof/top; all "OK modulo unused foreign effects": topa ~3 s, top ~115 s,
+  top0 ~170 s). The decoder's top lemma on roundtrip.bend's inflate_bytes,
+  level 0's stream well formed, and the law at level 0.
+  topa.bend (arithmetic, no decoder import): Nat order (`ge.s`, `ge.addl`,
+  `ge.add2`, `ge.trans`, `lt.of.ge`, `lt.addk`, `add.lsw`, `d8`, `d8.ge`,
+  `d8.add`); bit lengths (`blen.app`, `blen.bb`, `blen.msb`, `encts.ge`,
+  `encb.ge`: every block is >= 8 bits); stored streams (`allS`, `sbl` = 5 +
+  L bytes per block, `ov` = 5 per block, `encS.len`: blen(enc(fs, d8 m)) ==
+  d8(sbl fs), `sbl.sem`, `ST.len`: bytes whose bits are a stored stream
+  then <= 8 bits number <= 1 + sbl); the input bound (`f5`, `Q5`, `QB`,
+  `GB`/`GBd`, `M1024`); inflate's output depth (`FG.le`/`FG.ge`: fit's loop
+  for any need, not just powers of 2; `DFB.le`/`DFB.ge`; `need.v`,
+  `OUT.le/e/e2/O/c`: DEC's he, h2e, hO, hc from to_nat(n) == N and N + 1024
+  <= 2^K); the input as the reader's segment (`sg.split`, `seg.bytes`,
+  `bb.bytes`, `ro.len0`).
+  Exported (exact):
+    def DT(+z: List<&2, U32>, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), 16n), Lk.Bd(23n)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Arr.AR.P2(K)) == True{} : Bool}) -> {R.inflate_bytes(z, n) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def DT.d(+x: U32, +t: List<&2, U32>, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(Con{x, t}) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(Con{x, t}, [])), 16n), Lk.Bd(23n)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Arr.AR.P2(K)) == True{} : Bool}) -> {R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}
+    def DT.b(+x: U32, +t: List<&2, U32>, +n: U32, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(Con{x, t}, [])), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(Con{x, t}, n) == R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)) : List<&2, U32>}
+    def hf.ok(+z: List<&2, U32>, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}) -> {Nat.is_lt(Pk.lenn(z), Dc.lenF(fs)) == False{} : Bool}
+    def encF.ge(+fs: List<&2, St.Fb>, +o: Nat) -> {Nat.is_lt(S.blen(St.enc(fs, o)), Ta.d8(Dc.lenF(fs))) == False{} : Bool}
+    def RT.gen(+level: U32, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(R.deflate_bytes(level, xs)) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(R.bytes(xs), []) : List<&2, U32>}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+    def WF0(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Dc.wfg(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], S.p2(15n)) == True{} : Bool}
+    def WF(p: Nat, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +Qn: Nat, +hpq: {Nat.add(K, p) == Qn : Nat}, +B: Nat, +hB: {Nat.is_lt(B, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hQB: {Nat.is_lt(Qn, B) == True{} : Bool}, +count: U32, +hc: {U32.to_nat(count) == 1n+Qn : Nat}, +cov: U32, +rs: List<&2, U32>, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +h: List<&2, U32>, +Qh: Nat) -> {Dc.wfg(L0l.fsl(1n+p, k, cov, count, True{}, rs), h, Qh) == True{} : Bool}
+    def HB0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW28: {Nat.is_lt(W, 28n) == False{} : Bool}, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(0, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}
+    def L0LAW(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(0, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+    def L0LAW.l(+level: U32, +hl: {level == 0 : U32}, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+    def ST.len(+z: List<&2, U32>, +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>, +hz: {S.bbits(z) == S.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, +hs: {allS(fs) == True{} : Bool}, +hP: {Nat.is_lt(8n, S.blen(Pd)) == False{} : Bool}) -> {Nat.is_lt(1n+sbl(fs), Pk.lenn(z)) == False{} : Bool}
+    def OUT.O(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Arr.AR.P2(K)) == True{} : Bool}) -> {Nat.is_lt(N, Lk.Bd(Words.depth_for(((n >> 2n) + 3 : U32)))) == True{} : Bool}
+    def OUT.c(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Arr.AR.P2(K)) == True{} : Bool}) -> {Nat.is_lt(N, U32.to_nat((n + 1024 : U32))) == True{} : Bool}
+  So the decoder half is closed: for any z whose bits are enc(fs, 0) ++ P
+  with fs nonempty and wfg(fs, [], p2 15), len(z) + 16 <= 2^25 and n the
+  output length (N + 1024 <= 2^K, K < 30), inflate_bytes(z, n) is
+  RM(sem(fs, [])) (its bytes in order). RT.gen turns any encoder's facts
+  (hz, hne, hw, hb, hsem: sem(fs, []) == onto(bytes(xs), [])) into the law at
+  that level; L0LAW is RT.gen at level 0 with TOP, WF0, HB0.g and
+  TOP.sem.bytes. PROOF.bend imports top0 and states the remaining split as
+  a comment: level != 0 needs exactly RT.gen's hz, hne, hw, hb, hsem from
+  the level > 0 encoder composition (FS, P as model functions of level, xs).
+  Remaining: the encoder half for level > 0; the split on U32.is_eq(level,
+  0) (ueq) and `def roundtrip` in PROOF.bend; the Effects split.
+  Hazards (new): `U32.to_nat(3)` (or any to_nat of a literal) compared with
+  `3n` inside a Nat.is_lt against up(32n, 1n) overflows the stack: carry
+  to_nat(3) through unchanged (need.v, OUT.c state the bound with the
+  to_nat form). One Equal.cong from R.pack(z) to its model Sink under
+  R.inflate_sink, checked against R.inflate_bytes(z, n) and a D.inflate on
+  a different-looking array (packr(pack_depth(Con..)) vs packr(23n)), ran
+  30 min and died silently (no output): split into one-step lemmas (ib:
+  inflate_bytes unfolds; isk: inflate_sink of a Sink literal is inf_list of
+  inflate, generic in the tree; pdc: pack_depth(Con) to 23n by cong under a
+  lambda) and chain them with explicit middle terms. A let whose value is a
+  constructor-headed Nat (`+L5 = 5n+x`) needs a type (`+L5 : Nat = ..`).
