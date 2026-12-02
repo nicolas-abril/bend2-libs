@@ -2062,3 +2062,97 @@ proof/stored.bend:
   Sigma while a df_1 equation is in context took 500 s (move the
   df_1-dependent chain into its own lemma without matches: 2 s); a let of a
   D.Bw (Wr.real(..)) is refused ("must be Data").
+- 2026-12-02: Encoder chunks, part 3 (branch proof/enchunk; proof/enstart.bend,
+  proof/ensb.bend, proof/entile.bend; each "OK modulo unused foreign
+  effects" under TRUST=1, 3-4 s). Tasks (a) BKL at the chunk's start, (d) the
+  empty stored block, and the per-chunk part of (e) done; (b) the fuel
+  (hend) and the list tiling over cksL remain (see Remaining below).
+  enstart.bend (BKL's side conditions at the start):
+  - Nat/U32 helpers: `nle` (I <= N gives not N < I), `sub3`, `lt.a4`, `HL`
+    (N < (N - I) + 4 + I), `dbl.lt` (K < P gives 2K + 1 < 2P), `ult.t`
+    (U32.is_lt to Nat.is_lt of to_nat), `e4`, `add4` (to_nat(x + 4) for x + 3
+    < 2^d), `LF` (to_nat(n - i0 + 4) == (N - I0) + 4 from i0 <= N, N + 3 <
+    2^Db), `HLS` (BKL's hL at B = to_nat i0).
+  - The level's closed facts, all by `match slow`: `kE(slow)` = 15n / 14n
+    (zinv's E: tokens tree depth 16 / 15), `HE`, `EDK` (BKL's eDk with E :=
+    kE slow), `KEC` (KE(slow, kc(slow)), so ku := kc(slow) at the top), `HKD`
+    (hKD via `KD`: ku < 2^E from the closed U32 compare, then dbl.lt), `HK0`.
+  - The first state: `tle.zt` (empty tables hold zeros), `IPF` (iloop keeps
+    the tables perfect, INSf), `MTI` (lzt's ILI + IPF on the dictionary's
+    tables), `ZS8`, `ZI0` (zinv of MZ{M, fresh store, i0, 0, 0, 0, dn, dn}
+    from B = to_nat i0), `MK0`; `BKS` = BKL there (fuel F0, fin False, lf,
+    AW0, d0 = 16n), leaving hend and w.
+  ensb.bend (the empty stored block as spec bits; any buffered count):
+  - `PD` (pad8 c == St.pad c, by 8-steps and decoder's pad.r8), `R8D`, `P8`,
+    `VL` (blen(view a) == d8(hn h) + to_nat cnt for a sound writer), `SE2V`,
+    `SE2W`, `PADE` (pad8(cnt(se2 a)) == pad(blen(view a) + 3)), `SEB`, `SEE`,
+    `OKB`, `SEM`, `WFE`, `PZ` (no pad after it: padb(cnt(drain(ase a))) == 0),
+    `PE`, `EB8`, `ENC8` (enc from 8 m + o is enc from o).
+  entile.bend (one chunk): `isnilB`, `pl(last, P)` (P == [] unless last),
+  `ckf`, `CKO` (the chunk's result as a Sigma), `CKV` (CKR + CKSM: the chunk's
+  bytes read back from BKL's final writer), `CKL`/`CKM` (last: fs; middle:
+  fs ++ [Fb{False, BS{[]}}], no pad), `CKC`, `roomR` (room for the end in
+  BR's writer, a Bool over the Sigma), `CKB` (from any BR at the start),
+  `CK1` (from DFH, hend, the tables' facts hM (MTI) and roomR of BKS's
+  result), `nilB`, `JN` (a non-last chunk's bits then any stream: one stream,
+  by ENC8 at the whole-byte offset; with El.sem.fapp and El.wfc.app this
+  is the tiling step).
+  Exported (exact):
+    def kE(slow: Bool) -> Nat
+    def MTI(+dd: U32, +d: Nat, +t: Arr.D.BT, +start: U32, +n: U32, +J0: Nat, +Db: Nat, +eJ: {U32.to_nat((start - dd : U32)) == J0 : Nat}, +hJ: {Nat.is_lt(Nat.add(J0, U32.to_nat(dd)), 1n+U32.to_nat(start)) == True{} : Bool}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hK: {Nat.is_lt(U32.to_nat(start), Arr.AR.P2(Db)) == True{} : Bool}) -> {Bool.and(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n))) == True{} : Bool}
+    def ZI0(+d: Nat, +t: Arr.D.BT, +N: Nat, +Kz: Nat, +n: U32, +i0: U32, +M: T.MT, +mk: U32, +hN: {U32.to_nat(n) == N : Nat}, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +ht: {T.tle2(U32.to_nat(i0), M) == True{} : Bool}, +hp: {P.mperf(M) == True{} : Bool}, +hK0: {Nat.is_lt(U32.to_nat(0), Kz) == True{} : Bool}) -> {Y.zinv(d, t, U32.to_nat(i0), N, Kz, Z.MZ{M, S.TS{[], Pk.Zt(4n), mk}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}) == True{} : Bool}
+    def KEC(slow: Bool) -> El.KE(slow, El.kc(slow))
+    def HKD(slow: Bool, +ku: U32, +heK: El.KE(slow, ku)) -> {Nat.is_lt(1n+Nat.double(U32.to_nat(ku)), Arr.AR.P2(1n+kE(slow))) == True{} : Bool}
+    def HK0(slow: Bool, +ku: U32, +heK: El.KE(slow, ku)) -> {Nat.is_lt(U32.to_nat(0), U32.to_nat(ku)) == True{} : Bool}
+    def EDK(slow: Bool) -> {U32.to_nat(D.pick(U32.is_eq(D.ts_mk(slow), 16383), 15, 16)) == 1n+kE(slow) : Nat}
+    def HE(slow: Bool) -> {Nat.is_lt(kE(slow), 31n) == True{} : Bool}
+    def HLS(+n: U32, +i0: U32, +N: Nat, +Db: Nat, +hN: {U32.to_nat(n) == N : Nat}, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}) -> {Nat.is_lt(N, Nat.add(U32.to_nat((n - i0 + 4 : U32)), U32.to_nat(i0))) == True{} : Bool}
+    def BKS(+slow: Bool, +d: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +N: Nat, +ku: U32, +Db: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: El.KE(slow, ku), +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +Q: Nat, +i0: U32, +M: T.MT, +o: Nat, +hI: {Nat.is_lt(U32.to_nat(i0), 1n+N) == True{} : Bool}, +ht: {T.tle2(U32.to_nat(i0), M) == True{} : Bool}, +hp: {P.mperf(M) == True{} : Bool}, +hend: {El.mend(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}) == True{} : Bool}, w: El.DFH(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - i0 + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), n), slow, U32.to_nat((n - i0 + 4 : U32)), d, kE(slow), t, n, lazy, nice, ch, last, 16n, dm, Q, U32.to_nat(i0), Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}, Wr.AW{[], 65536, 0, 0, 0}, o)) -> El.BR(U32.to_nat(((n - i0) / 256 + 4 : U32)), False{}, slow, (n - i0 + 4 : U32), d, kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(i0), Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}, Wr.AW{[], 65536, 0, 0, 0}, o)
+    def P8(+m: Nat, +c: Nat) -> {St.pad(Nat.add(Wr.d8(m), c)) == Wr.pad8(c) : Nat}
+    def VL(+d0: Nat, a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}) -> {Sp.blen(Wr.aw.view(a)) == Nat.add(Wr.d8(Sk.hn(Wr.aw.h(a))), U32.to_nat(Wr.aw.cnt(a))) : Nat}
+    def PADE(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {Wr.pad8(U32.to_nat(Wr.aw.cnt(Wr.se2(d0, a)))) == St.pad(Nat.add(Sp.blen(Wr.aw.view(a)), 3n)) : Nat}
+    def SEB(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {Wr.aw.view(Wr.ase(d0, a)) == Sp.app(Wr.aw.view(a), St.encb(False{}, Sp.blen(Wr.aw.view(a)), St.BS{[]})) : List<&2, Bool>}
+    def SEE(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {Wr.aw.view(Wr.ase(d0, a)) == Sp.app(Wr.aw.view(a), St.enc([St.Fb{False{}, St.BS{[]}}], Sp.blen(Wr.aw.view(a)))) : List<&2, Bool>}
+    def OKB(+h: List<&2, U32>, +Q: Nat) -> {Dc.okb(St.BS{[]}, h, Q) == True{} : Bool}
+    def SEM(+h: List<&2, U32>) -> {St.sem([St.Fb{False{}, St.BS{[]}}], h) == h : List<&2, U32>}
+    def WFE(+h: List<&2, U32>, +Q: Nat) -> {El.wfc([St.Fb{False{}, St.BS{[]}}], h, Q, False{}) == True{} : Bool}
+    def PZ(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool}) -> {Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, Wr.ase(d0, a))))) == 0n : Nat}
+    def ENC8(fs: List<&2, St.Fb>, +m: Nat, +o: Nat) -> {St.enc(fs, Nat.add(Wr.d8(m), o)) == St.enc(fs, o) : List<&2, Bool>}
+    def pl(last: Bool, +Pd: List<&2, Bool>) -> Bool
+    def ckf(+fs: List<&2, St.Fb>, last: Bool) -> List<&2, St.Fb>
+    def CKO(+t: Arr.D.BT, +d: Nat, +start: U32, +n: U32, +dd: U32, +last: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +N: Nat, +Q: Nat) -> Data
+    def CKC(last: Bool, +t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +start: U32, +n: U32, +dd: U32, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +hb: {T.ib(U32.to_nat(dd), d, (start - dd : U32), n) == True{} : Bool}, +N: Nat, +Q: Nat, +dm: Nat, +af: Wr.AW, +fs: List<&2, St.Fb>, +ebw: {D.bk_bw(D.bk_loop(U32.to_nat(((n - start) / 256 + 4 : U32)), D.Bk{Z.lzr(t, 1n+Es.kE(slow), n, Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, D.Cf{good, lazy, nice, ch, slow}, last, (n - start + 4 : U32))) == Wr.real(16n, af, False{}) : D.Bw}, +hv: {Wr.aw.view(af) == Sp.app(Wr.aw.view(Wr.AW{[], 65536, 0, 0, 0}), St.enc(fs, 0n)) : List<&2, Bool>}, +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hsem: {St.sem(fs, P.pre(d, t, U32.to_nat(start))) == P.pre(d, t, N) : List<&2, U32>}, +hwf: {El.wfc(fs, P.pre(d, t, U32.to_nat(start)), Q, last) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs1: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(Ek.cka(16n, af, last))))), Lk.Bd(dm)) == True{} : Bool}, +hs2: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(af))), Lk.Bd(dm)) == True{} : Bool}) -> CKO(t, d, start, n, dd, last, good, lazy, nice, ch, slow, N, Q)
+    def roomR(+fuel: Nat, +fin: Bool, +slow: Bool, +lf: U32, +d: Nat, +E: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +N: Nat, +d0: Nat, +dm: Nat, +Q: Nat, +B: Nat, +z: Z.MZ, +a: Wr.AW, +o: Nat, r: El.BR(fuel, fin, slow, lf, d, E, t, n, lazy, nice, ch, good, last, N, d0, dm, Q, B, z, a, o)) -> Bool
+    def CKB(+t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +start: U32, +n: U32, +dd: U32, +last: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +hb: {T.ib(U32.to_nat(dd), d, (start - dd : U32), n) == True{} : Bool}, +N: Nat, +Q: Nat, +dm: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, r: El.BR(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, slow, (n - start + 4 : U32), d, Es.kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(start), Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}, Wr.AW{[], 65536, 0, 0, 0}, 0n), +hr: {roomR(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, slow, (n - start + 4 : U32), d, Es.kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(start), Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}, Wr.AW{[], 65536, 0, 0, 0}, 0n, r) == True{} : Bool}) -> CKO(t, d, start, n, dd, last, good, lazy, nice, ch, slow, N, Q)
+    def CK1(+t: Arr.D.BT, +d: Nat, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +start: U32, +n: U32, +dd: U32, +last: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +hb: {T.ib(U32.to_nat(dd), d, (start - dd : U32), n) == True{} : Bool}, +N: Nat, +ku: U32, +Db: Nat, +hN: {U32.to_nat(n) == N : Nat}, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hZ: {Nat.is_lt(1n+Pk.q4(4n+N), Arr.AR.P2(d)) == True{} : Bool}, +heK: El.KE(slow, ku), +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +Q: Nat, +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hI: {Nat.is_lt(U32.to_nat(start), 1n+N) == True{} : Bool}, +hM: {Bool.and(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n))) == True{} : Bool}, +hend: {El.mend(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - start + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}), n), slow, U32.to_nat((n - start + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}) == True{} : Bool}, +w: El.DFH(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, Eb.semit(El.mpass(slow, U32.to_nat((n - start + 4 : U32)), d, t, n, lazy, nice, ch, Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}), n), slow, U32.to_nat((n - start + 4 : U32)), d, Es.kE(slow), t, n, lazy, nice, ch, last, 16n, dm, Q, U32.to_nat(start), Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}, Wr.AW{[], 65536, 0, 0, 0}, 0n), +hr: {roomR(U32.to_nat(((n - start) / 256 + 4 : U32)), False{}, slow, (n - start + 4 : U32), d, Es.kE(slow), t, n, lazy, nice, ch, good, last, N, 16n, dm, Q, U32.to_nat(start), Z.MZ{T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), S.TS{[], Pk.Zt(4n), D.ts_mk(slow)}, start, 0, 0, 0, U32.is_ge(start, n), U32.is_ge(start, n)}, Wr.AW{[], 65536, 0, 0, 0}, 0n, Es.BKS(slow, d, t, n, lazy, nice, ch, good, last, N, ku, Db, h, hd, h2, hN, hDb, hNb, hZ, heK, hD, dm, hdm, Q, start, T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n), 0n, hI, Arr.BP.and.l(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), Arr.BP.and.r(T.tle2(U32.to_nat(start), T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), P.mperf(T.iloop(U32.to_nat(dd), d, t, Pk.Zt(17n), Pk.Zt(15n), (start - dd : U32), n)), hM), hend, w)) == True{} : Bool}) -> CKO(t, d, start, n, dd, last, good, lazy, nice, ch, slow, N, Q)
+    def JN(+f1: List<&2, St.Fb>, +f2: List<&2, St.Fb>, +P2: List<&2, Bool>, +z1: List<&2, U32>, +Pd1: List<&2, Bool>, +e1: {Sp.bbits(z1) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp: {pl(False{}, Pd1) == True{} : Bool}) -> {Sp.app(Sp.bbits(z1), Sp.app(St.enc(f2, 0n), P2)) == Sp.app(St.enc(El.fapp(f1, f2), 0n), P2) : List<&2, Bool>}
+  Remaining, in order:
+  (b) hend (the fuel), not started. Plan: (1) a step fact through lzl's
+  model: every lzst/F.gst result is mfin-shaped, so stop implies i >= n or
+  Z.sdue(s) (cases mfresh, mrc, msearch, mfound, mpick, memit; the loop
+  keeps it as a stopped state is returned as is); (2) ob[10] <= mnt with
+  ob[10] = 0 in a fresh store (Pk.Zt.at) and = nt after a check (enck's
+  bdec/bgo put 10 := nt); (3) each token advances i by >= 1 (kend vs mnt);
+  (4) the potential Phi = (N - i) + mnt/2 drops by >= 256 every round that
+  does not end the chunk (continuing round: >= 512 tokens, -g/2; emitting
+  round after a check: -g; a 32760-cap round: -m1/2 >= -16380), so mend(F0,
+  False, e0, .., z0) holds with F0 = (N - I0)/256 + 4.
+  (e) the tiling over cksL: per chunk CK1 needs hb (T.ib, lzt's IB), hM (MTI:
+  start - dd as J0, J0 + dd <= start < 2^Db), hI, hNb/hZ for the chunk's
+  copy (d = 17n, the chunk's N = to_nat n), hr (room: a bound on the chunk's
+  output, also needed for hb), DFH and hend; then fold JN / El.wfc.app /
+  El.sem.fapp over the chunk list (runs(rlk(cksL(..)))) for hz/hne/hw; hsem
+  needs sem over a chunk's dictionary vs the whole history: a chunk's
+  sem(fc, pre(d, t, start)) == pre(d, t, N) must be lifted to the history
+  of all earlier bytes (sem only reaches back within the dictionary:
+  needs a history-extension lemma for tsem given the copy distances that
+  wfc/okb bound by the history), and pre(17n, chunk tree, k) related to
+  the input bytes through chunks2's CKB; hb (output length bound).
+  Hazards (new): inside a `match slow` branch, instantiate generic lemmas
+  with the def application (`KD(kE(True{}), ..)`), never the literal it
+  reduces to (`KD(15n, ..)`): the checker then compares P2(1n+15n) with
+  P2(1n+kE(True{})) by normalizing 2^16 and overflows the stack (the same
+  lemma with 15n checks fine outside the match). A let of a constructor
+  (`+z0 = Z.MZ{..}`) made a check run > 15 min (inline it: 3 s); a list
+  literal let needs its type (`+SB : List<&2, St.Fb> = [..]`). Matching a
+  parameter refines the types of later parameters (ZS8's ec, CKB's hr).
