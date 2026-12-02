@@ -1528,7 +1528,8 @@ proof/stored.bend:
     Times: encdisp3 ~855 s, encdisp3b ~5 s, encdisp3c ~466 s.
   - bsent (~3 s): `atl.seg`, `mt.app`, `zl.allz`, `SPL(d, t, L, N, H.J(d,
     t, L, N)) : mt(atl(N, d, t, 0)) == lapp(mt(seg(d, t, 0, L)), mt(seg(d,
-    t, L, N - L)))`, `SPL.z` (the tail is zl).
+    t, L, N - L)))`, `SPL.z` (the tail is zl); `rld.rt(T, p) : H.rld(Hy.rtks(E.rts(T)),
+    p) == H.rld(T, p)` (for hld).
   - encdisp4 (~600-730 s): the lengths sent, `LITs(FL) = mt(H.seg(9, LLt FL, 0,
     to_nat HLv))`, `DSTs(FD)` likewise (LITz/DSTz: the zeros after);
     `LIT.split : ML == lapp(LITs, LITz)`, `LIT.z : zl(LITz)` (HL.vals,
