@@ -856,9 +856,12 @@ proof/stored.bend:
     nl, nd, nc, cl, rle, a, z, zl z, b, y, zl y, heob: live(a ++ z, 256), ts,
     tkoks(a ++ z, b ++ y, ts)) : encb(fin, o, BD{nl, nd, nc, cl, rle, a ++ z,
     b ++ y, ts}) == encb(fin, o, BD{.., a, b, ts})`.
-  Drafted, not checking (proof/encdisp3.draft): tkw/tkc/`TKOKS` (token
-  liveness from the counts: tkoks(lit, dst, ts) from tkws ts and tkcs(GL FL,
-  GD FD, ts); this part alone checks), the DYN.ok argument lemmas a.*, DYNS
+  Also checked in encdisp2 (~30 min with everything above): tkw/tkc/`TKOKS`
+  (tkoks(lit, dst, ts) from tkws ts and tkcs(GL FL, GD FD, ts)) and every
+  DYN.ok hypothesis as its own lemma with exactly DYN.ok's instantiated type
+  (a.hl1 .. a.hc2, a.htc, a.hl19, a.h7, a.hr, a.htl, a.hl286, a.heob, a.htd,
+  a.hl30, a.hts).
+  Drafted, not checked (proof/encdisp3.draft): DYNS
   (df_start not raw with stc False is (w, real(ADY))), DYNV, and the export
     DF1(.., +t: BT, +iend, +cov, +aso, +hso: stored_out(toArr t, real(d0, a,
       more), iend - cov, cov, final) == (toArr t, real(d0, aso, False)), -ob,
@@ -866,9 +869,9 @@ proof/stored.bend:
       real(d0, a, more), toArr t, iend, final) == (toArr t, real(d0, adf(RAW(nt,
       cov), STC(..), aso, ADY(..)), False))
   with DF1.view (enc of fdf(r, c, fso, [Fb{final, BDY}])) and DF1.sem (sem ==
-  tsem(ts, h)). The input array comes back as toArr t. The runs with DYNS /
-  DYNV / the a.* lemmas died without output (~900-1040 s) or hit the 3200 s
-  cap: bisect them one lemma a file before relying on them.
+  tsem(ts, h)). The input array comes back as toArr t. A file with DYNS /
+  DYNV / DF1 after encdisp2 hits the 3200 s cap: check DYNV alone next (it
+  only applies E.DYN.view to the a.* lemmas), then DYNS.
   What remains: (1) that check; (2) the counts facts as LZ77 supplies them
   (tkcs from frequency trees with no U32 overflow, h256: GL's entry 256 is
   nonzero, lent(CTK) < 512 for RT.ok: each run-length token emits >= 1 length,
