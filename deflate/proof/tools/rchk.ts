@@ -57,7 +57,7 @@ const jobs: lib.Job[] = files.map((f) => async (node: number) => {
     + ` ${lib.BUN} bend2/main.ts deflate/${f} ${extra} > out.txt 2>&1; echo "${MARK} exit $?";`
     + ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`;
   const t0 = Date.now();
-  const got = await lib.ssh(node, script, tarball, 3200 * 1000);
+  const got = await lib.ssh(node, script, tarball, Number(process.env.RCHK_TIMEOUT ?? 3200) * 1000);
   if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });
   const out = got.out.split("\n").filter((l) => !l.startsWith(MARK)).join("\n");
   results[f] = (RUN ? "\n" + out.trim() : verdict(out)) + `  [${((Date.now() - t0) / 1000).toFixed(0)}s, ${lib.node_name(node)}]`;
