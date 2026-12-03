@@ -50,21 +50,28 @@ out.append(f"""# bk_loop's final writer with its bits bound Y
 def BRY(+fuel: Nat, +fin: Bool, +slow: Bool, +lf: U32, +d: Nat, +Ex: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +d0: Nat, +dm: Nat, +z: Zl.MZ, +a: Wr.AW, +Y: Nat) -> Data:
   Sigma<&2, &2, Wr.AW, af => Sigma<&2, &2, {{{BK('fuel', 'z', 'a', 'fin')} == Wr.real(d0, af, False{{}}) : D.Bw}}, _ => Sigma<&2, &2, {{Wr.wi(d0, af, dm) == True{{}} : Bool}}, _ => {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(af))), 1n+Y) == True{{}} : Bool}}>>>
 
-# one round in front of a run's result
-def BKJ(-X1: D.Bw, -X2: D.Bw, +hst: {{X1 == X2 : D.Bw}}, +d0: Nat, +dm: Nat, +Y: Nat, r: Sigma<&2, &2, Wr.AW, af => Sigma<&2, &2, {{X2 == Wr.real(d0, af, False{{}}) : D.Bw}}, _ => Sigma<&2, &2, {{Wr.wi(d0, af, dm) == True{{}} : Bool}}, _ => {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(af))), 1n+Y) == True{{}} : Bool}}>>>)
-    -> Sigma<&2, &2, Wr.AW, af => Sigma<&2, &2, {{X1 == Wr.real(d0, af, False{{}}) : D.Bw}}, _ => Sigma<&2, &2, {{Wr.wi(d0, af, dm) == True{{}} : Bool}}, _ => {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(af))), 1n+Y) == True{{}} : Bool}}>>>:
+# one round in front of a run's result (stated on BRY, so every use
+# matches its argument and result types rigidly)
+def BKJ(+f1: Nat, +i1: Bool, +z1: Zl.MZ, +a1: Wr.AW, +f2: Nat, +i2: Bool, +z2: Zl.MZ, +a2: Wr.AW, +slow: Bool, +lf: U32, +d: Nat, +Ex: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +d0: Nat, +dm: Nat, +Y: Nat, +hst: {{{BK('f1', 'z1', 'a1', 'i1')} == {BK('f2', 'z2', 'a2', 'i2')} : D.Bw}}, r: {BRY('f2', 'i2', 'z2', 'a2')})
+    -> {BRY('f1', 'i1', 'z1', 'a1')}:
   match r:
     case (+af, r1):
       match r1:
         case (ebw, rest):
-          (af, (Equal.trans(D.Bw, X1, X2, Wr.real(d0, af, False{{}}), hst, ebw), rest))
+          (af, (Equal.trans(D.Bw, {BK('f1', 'z1', 'a1', 'i1')}, {BK('f2', 'z2', 'a2', 'i2')}, Wr.real(d0, af, False{{}}), hst, ebw), rest))
 
 # the bits bound drops the budget
 def HYE(+H: Nat, +Wv: Nat, +Y: Nat, +hy: {{Nat.is_lt(Nat.add(Ta.d8(H), Wv), 1n+Y) == True{{}} : Bool}}) -> {{Nat.is_lt(Ta.d8(H), 1n+Y) == True{{}} : Bool}}:
   C2.le.trans(Ta.d8(H), Nat.add(Ta.d8(H), Wv), Y, C2.le.addr(Ta.d8(H), Wv), hy)
+
+# HS1's header bound with hsum unfolded, as DFB.eq and SHK state it
+# (a bare hsum fails the rigid compare and unfolds the whole header)
+def HSX(+P1: Nat, +P2: Nat, +R1: Nat, +T: Nat, +j: Nat, +Hh: Nat, +M: Nat, +h: {{Nat.is_lt(Qd.hsum(P1, P2, R1, T, j, Hh), M) == True{{}} : Bool}}) -> {{Nat.is_lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Hh), M) == True{{}} : Bool}}:
+  h
 """)
 def helper(name, params, ty, expr, usepre=True):
     out.append(f"def {name}(+p: Nat, {PSb}, {HY}, {params}) -> {ty}:\n{pre2 if usepre else ''}  {expr}\n")
+HS1W = lambda q: f"HSX({LF(qual(T['P1']))}, {LF(qual(T['P2']))}, {LF(qual(T['R1']))}, {LF(qual(T['T']))}, 0n, {Hh}, Lk.Bd(dm), Q5.HS1({q}))"
 PEQ = f"El.PEQ(slow, {LT}, d, Ex, t, n, lazy, nice, ch, B, N, ku, Db, h, hd, h2d, hE31, hN, hDb, hNb, hZ, heK, hKD, hD, good, z, hz, hm)"
 # the round's step of bk_loop
 tySC = f"{{{BK('1n+p', 'z', 'a', 'False{}')} == {BK('p', LF(zc), 'a', 'False{}')} : D.Bw}}"
@@ -74,22 +81,23 @@ TOK = LF(f"Ex, hE31, hE2, {ks}, d, t, B, hD, Q5.HV1({qa}), Q5.HK1({qa}), dB, h2,
 HDF = (f"Equal.trans(Array<U32> & D.Bw, D.df_1(Z.tsr(1n+Ex, {s1}), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), "
        f"D.df_1(Z.tsr(1n+Ex, Z.TS{{{ksb}, H.tob({s1}), H.tmk({s1})}}), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), (Arr.AR.toArr(t), Wr.real(d0, {A2}, False{{}})), "
        f"Equal.cong(Z.TS, Array<U32> & D.Bw, x => D.df_1(Z.tsr(1n+Ex, x), Wr.real(d0, a, False{{}}), Arr.AR.toArr(t), Y.zi({z1b}), {Fb}), {s1}, Z.TS{{{ksb}, H.tob({s1}), H.tmk({s1})}}, H.TSETA({s1})), "
-       f"Bk.DFB.eq(d0, a, dm, hw, hdm30, {TOK}, {Fb}, 0n, Q5.HS1({qa}), H.tob({s1}), H.tmk({s1}), Y.zi({z1b}), aso, hso))")
+       f"Bk.DFB.eq(d0, a, dm, hw, hdm30, {TOK}, {Fb}, 0n, {HS1W(qa)}, H.tob({s1}), H.tmk({s1}), Y.zi({z1b}), aso, hso))")
 tySE = f"{{{BK('1n+p', 'z', 'a', 'False{}')} == {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')} : D.Bw}}"
 hsoT = LF(qual(qitems[0][0]))
 hsxT = LF(qual(qitems[6][0]))
 helper("SE", f"{STE}, {BX}, +aso: Wr.AW, +hso: {hsoT}", tySE, f"El.STEPE(p, slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, N, d0, dm, Q, B, z, a, o, {Kk}, hD, eDk, {z1b}, {PEQ}, hz1, {A2}, he, {HDF})")
 # the bits budget after the block
-SHK8 = LF(qual(SHKc)).replace(LF(qual(hs0)), f"Q5.HS1({qa})").replace(LF(qual(hv)), f"Q5.HV1({qa})").replace(LF(qual(hk)), f"Q5.HK1({qa})").replace(LF(qual(hK)), f"Q5.HKK1({qa})").replace(LF(qual(f"QB.hsx({PA}, dB, aso, fso, qb)")), "hsx")
+SHK8 = LF(qual(SHKc)).replace(LF(qual(hs0)), HS1W(qa)).replace(LF(qual(hv)), f"Q5.HV1({qa})").replace(LF(qual(hk)), f"Q5.HK1({qa})").replace(LF(qual(hK)), f"Q5.HKK1({qa})").replace(LF(qual(f"QB.hsx({PA}, dB, aso, fso, qb)")), "hsx")
 X2 = f"Sk.hn(Wr.aw.h({A2}))"
 tyHN = HYP('p', A2, LF(Bn))
 helper("HN", f"{STE}, {BX}, +aso: Wr.AW, +hsx: {hsxT}, +hy: {HYP('1n+p', 'a', 'B')}", tyHN, f"Sz.HYN(p, N, B, {LF(Cn)}, {LF(Bn)}, {LF(qual(eB))}, {LF(qual(hBN))}, {H}, {X2}, {SHK8}, Y, hy)")
 # one round of BKY in front of the next round's result (keeps the bk_loop terms out of BKY)
+JA = "slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, d0, dm, Y"
 def BRYn(fuel, fin, z_, a_): return f"BRY({fuel}, {fin}, slow, lf, d, Ex, t, n, lazy, nice, ch, good, last, d0, dm, {z_}, {a_}, Y)"
 helper("BKC", f"{STC}, {BX}, r: {BRYn('p', 'False{}', LF(zc), 'a')}", BRYn('1n+p', 'False{}', 'z', 'a'),
-       f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zc), 'a', 'False{}')}, SC({qaR}), d0, dm, Y, r)", usepre=False)
+       f"BKJ(1n+p, False{{}}, z, a, p, False{{}}, {LF(zc)}, a, {JA}, SC({qaR}), r)", usepre=False)
 helper("BKE", f"{STE}, {BX}, +aso: Wr.AW, +hso: {hsoT}, r: {BRYn('p', f'Eb.zdone({z1b})', LF(zn), A2)}", BRYn('1n+p', 'False{}', 'z', 'a'),
-       f"BKJ({BK('1n+p', 'z', 'a', 'False{}')}, {BK('p', LF(zn), A2, f'Eb.zdone({z1b})')}, SE({qaR}, aso, hso), d0, dm, Y, r)", usepre=False)
+       f"BKJ(1n+p, False{{}}, z, a, p, Eb.zdone({z1b}), {LF(zn)}, {A2}, {JA}, SE({qaR}, aso, hso), r)", usepre=False)
 # BKY
 STfull = LF(qual(ST('fuel', 'fin', 'e', 'z', 'a')))
 HEND = f"+hend: {{El.mend(fuel, fin, e, slow, {LT}, d, t, n, lazy, nice, ch, z) == True{{}} : Bool}}"
