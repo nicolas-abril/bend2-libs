@@ -59,15 +59,29 @@ def TSL(ts: List<&2, St.Tk>) -> {E.tsl(ts) == Ta.d8(E.lent(ts)) : Nat}:
     case Con{x, +r}:
       Equal.cong(Nat, Nat, z => Nat.add(8n, z), E.tsl(r), Ta.d8(E.lent(r)), TSL(r))
 
+# the term bounds in the forms CRN takes (generic, so the conversions
+# between forms never unfold the block's tables)
+def F77(+x: Nat, +h: {Nat.is_lt(x, 20n) == True{} : Bool}) -> {Nat.is_lt(Nat.double(Nat.double(x)), 77n) == True{} : Bool}:
+  Lz.dbl.le(Nat.double(x), 38n, Lz.dbl.le(x, 19n, h))
+
+def F4089(+a: Nat, +h: {Nat.is_lt(a, Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.is_lt(Ta.d8(a), 4089n) == True{} : Bool}:
+  Sz.D8U(a, 511n, h)
+
+def F4(+a: Nat, +Ex: Nat, +h: {Nat.is_lt(a, 1n+Arr.AR.P2(Ex)) == True{} : Bool}) -> {Nat.is_lt(Ta.d8(a), 1n+Arr.AR.P2(3n+Ex)) == True{} : Bool}:
+  Sz.D8U(a, Arr.AR.P2(Ex), h)
+
+def RTR0(+l: List<&2, D.Tok>) -> {E.rsl(D.trev(l, [])) == Ta.d8(FC.lent(l)) : Nat}:
+  Equal.trans(Nat, E.rsl(D.trev(l, [])), Nat.add(Ta.d8(FC.lent(l)), E.rsl([])), Ta.d8(FC.lent(l)), RTR(l, []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent(l))))
+
 # Exported: the block's crude room (DF1's hs with j1 = SCf + 0) from the budget
 def CRS(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +N: Nat, +B: Nat, +Hh: Nat, +Bv: Nat, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat},
     +hk: {Nat.is_lt(K.kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}, +hC: {Nat.is_lt(U32.to_nat(Z.mcov(ks)), 1n+Nat.sub(N, B)) == True{} : Bool},
     +hr: {Nat.is_lt(Nat.add(Sz.rc(1n+p, Ex, N, B), Hh), Bv) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(Nat.add(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), Nat.add(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(Nat.add(64n, Nat.double(U32.to_nat(Z.mcov(ks)))), 0n))))), Hh), Bv) == True{} : Bool}:
   +hc = E2.a.hc2(Z.flt(ks), Z.fdt(ks))
-  +h2 = C2.lt.rw(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.double(Nat.double(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))))), 77n, PSL(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0), Lz.dbl.le(Nat.double(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks)))), 38n, Lz.dbl.le(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 19n, hc)))
-  +h3 = C2.lt.rw(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 4089n, Equal.trans(Nat, E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 0n), Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), RTR(E2.CTK(Z.flt(ks), Z.fdt(ks)), []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))))), Sz.D8U(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks))), 511n, R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ)))
-  +h4 = C2.le.rw(E.tsl(Z.tsl(ks, [])), Ta.d8(E.lent(Z.tsl(ks, []))), Arr.AR.P2(3n+Ex), TSL(Z.tsl(ks, [])), Sz.D8U(E.lent(Z.tsl(ks, [])), Arr.AR.P2(Ex), K.HB(ks, Ex, hk)))
+  +h2 = C2.lt.rw(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.double(Nat.double(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))))), 77n, PSL(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0), F77(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), hc))
+  +h3 = C2.lt.rw(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 4089n, RTR0(E2.CTK(Z.flt(ks), Z.fdt(ks))), F4089(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks))), R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ)))
+  +h4 = C2.le.rw(E.tsl(Z.tsl(ks, [])), Ta.d8(E.lent(Z.tsl(ks, []))), Arr.AR.P2(3n+Ex), TSL(Z.tsl(ks, [])), F4(E.lent(Z.tsl(ks, [])), Ex, K.HB(ks, Ex, hk)))
   Sz.CRN(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), Ex, U32.to_nat(Z.mcov(ks)), p, N, B, Hh, Bv, {==}, h2, h3, h4, hC, hr)
 
 # Exported: df_1's choice grows the writer's bits by at most GB(C): the
