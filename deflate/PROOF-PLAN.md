@@ -3508,3 +3508,31 @@ proof/stored.bend:
   proof/ (16 reruns after a node without bun, all passing; slowest hbk
   1410 s, encdisp2 963 s, encdisp4 609 s). The full gate without TRUST has
   not been run.
+
+## Checking speed
+
+`TIMES=1 rchk.ts ...` prints each file's slowest defs (the checker copy logs
+`@@time` per def under `BEND_DEF_TIMES=1`). Two rounds of fixes took the
+trust-mode total from 7217s to 1232s and the slowest file from 1034s (hbk)
+to 128s (tables_all). What made defs slow, and the fix each time:
+
+- The checker compares two terms first with no def unfolded (rigid), then,
+  if that fails, again with unfolding. The rigid pass is all or nothing for
+  the whole comparison. ONE def name on one side against its body on the
+  other (hsum vs its Nat.add, BRY vs its Sigma, I2.rm, STC vs ED.stc,
+  adf(False{},..) vs its case, U32.to_nat(257) vs 257n) makes the second
+  pass re-evaluate every big subterm, identical ones included (only pointer
+  equality is shared). Fix: a lemma stated over variables whose instance is
+  exactly the expected type, its body just `h` or `{==}` (HSX, HSF, RMX,
+  HSN, TSR, DFV.g, DFS.g, ...). Those cost milliseconds because nothing big
+  is in scope.
+- A def that must be unfolded at concrete tables (CTK, LCF, HCF, ALLt, SN,
+  TOT, HLv, STC) costs 10-90s per unfold. Unfold it once, in its own
+  one-line `{==}` lemma, and reuse that by cong. Keep chains generic in the
+  token list / states so their unfold steps run on variables.
+- Closed big Nats (2^24, Bd(23), to_nat(15237120)): never compare them by
+  conversion. Use is_lt facts (Nat.cmp is fast) and the monotonicity lemmas
+  of proof/bign.bend, or reach a big literal structurally as shln(small, k).
+- Brute-force checks: share repeated work per element (tables_all's chk2
+  computes the distance code once per distance, 527s -> 130s), and don't
+  split on a Bool that only feeds configuration.
