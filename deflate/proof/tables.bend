@@ -4,9 +4,9 @@
 #
 # Facts that depend on one bounded value are checked for every value by
 # computation (chk ... == True{} by {==}) and read back for a symbolic one
-# by `E`. The 32768 distances take the checker 166 s, so their check is
-# in proof/tables_all.bend and the distance lemmas here take its result
-# as the hypothesis `hD`: the top proof supplies it once.
+# by `E`. The check of the 32768 distances is proved symbolically, per
+# distance code, in proof/tables_all.bend, and the distance lemmas here
+# take its result as the hypothesis `hD`: the top proof supplies it once.
 import Base
 import ../deflate.bend as D
 import ./array.bend as Arr
