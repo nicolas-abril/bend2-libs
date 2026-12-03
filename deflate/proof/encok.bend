@@ -183,10 +183,14 @@ def k9(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: 
   E.tb.v(E2.LCF(FL, FD), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), P, cd, E2.a.htc(FL, FD, P, hP, cd, hd16))
 
 def k10(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {Nat.is_eq(S.lenl(E4.LITs(FL)), U32.to_nat(ED.HLv(FL))) == True{} : Bool}:
-  eqn(S.lenl(E4.LITs(FL)), U32.to_nat(ED.HLv(FL)), lenl.mt.seg(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), 0n))
+  eqn(S.lenl(E4.LITs(FL)), U32.to_nat(ED.HLv(FL)), Equal.trans(Nat, S.lenl(E4.LITs(FL)), S.lenl(HF.mt(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))))), U32.to_nat(ED.HLv(FL)), Equal.cong(List<&2, Nat>, Nat, q => S.lenl(q), E4.LITs(FL), HF.mt(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL)))), E4.LIT.sd(FL)), lenl.mt.seg(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), 0n)))
+
+# E4.DSTs unfolded once, on its own
+def DSTs.u(+FD: Arr.D.BT) -> {E4.DSTs(FD) == HF.mt(H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))) : List<&2, Nat>}:
+  {==}
 
 def k11(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {Nat.is_eq(S.lenl(E4.DSTs(FD)), U32.to_nat(ED.HDv(FD))) == True{} : Bool}:
-  eqn(S.lenl(E4.DSTs(FD)), U32.to_nat(ED.HDv(FD)), lenl.mt.seg(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), 0n))
+  eqn(S.lenl(E4.DSTs(FD)), U32.to_nat(ED.HDv(FD)), Equal.trans(Nat, S.lenl(E4.DSTs(FD)), S.lenl(HF.mt(H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD))))), U32.to_nat(ED.HDv(FD)), Equal.cong(List<&2, Nat>, Nat, q => S.lenl(q), E4.DSTs(FD), HF.mt(H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))), DSTs.u(FD)), lenl.mt.seg(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), 0n)))
 
 def k12(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {S.hvalid(E4.LITs(FL), P) == True{} : Bool}:
   hv.cut(E4.LITs(FL), E4.LITz(FL), E4.LIT.z(FL), P, Equal.trans(Bool, S.hvalid(BT.lapp(E4.LITs(FL), E4.LITz(FL)), P), S.hvalid(HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P), True{}, Equal.cong(List<&2, Nat>, Bool, q => S.hvalid(q, P), BT.lapp(E4.LITs(FL), E4.LITz(FL)), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), Equal.sym(List<&2, Nat>, HF.mt(HF.VALS(ED.GL(FL), 286, 15)), BT.lapp(E4.LITs(FL), E4.LITz(FL)), E4.LIT.split(FL))), E.tb.v(ED.LLt(FL), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P, cd, E2.a.htl(FL, FD, P, hP, cd, hd16))))

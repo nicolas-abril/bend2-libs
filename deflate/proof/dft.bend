@@ -136,13 +136,27 @@ def TSW1(k: P.TkM, +acc: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>
       Arr.BP.and.mk(Hb.tkC(l1, l2, lc, Tb.lex(l), dc, Tb.dex(dd), H0), Hb.tsw(acc, l1, l2, St.rep(St.tlen(lc, Tb.lex(l)), St.tdist(dc, Tb.dex(dd)), H0)),
         TKCH(l, dd, d, t, I, hD, hk, l1, l2, hl1, hl2, H0, hh), hr)
 
+# TSWG's one-step unfoldings, over variable tables (so no compare
+# reaches the big ones)
+def tw.nil(+acc: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +d: Nat, +t: Arr.D.BT, +B: Nat, +h: {Hb.tsw(acc, l1, l2, P.pre(d, t, Z.kend(B, []))) == True{} : Bool}) -> {Hb.tsw(Z.tsl([], acc), l1, l2, P.pre(d, t, B)) == True{} : Bool}:
+  h
+
+def tw.adv(k: P.TkM, r: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +d: Nat, +t: Arr.D.BT, +B: Nat, +h: {Hb.tsw(acc, l1, l2, P.pre(d, t, Z.kend(B, Con{k, r}))) == True{} : Bool}) -> {Hb.tsw(acc, l1, l2, P.pre(d, t, Z.kadv(k, Z.kend(B, r)))) == True{} : Bool}:
+  h
+
+def tw.tsl(k: P.TkM, r: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +d: Nat, +t: Arr.D.BT, +B: Nat, +h: {Hb.tsw(Z.tsl(r, Con{Z.tok(k), acc}), l1, l2, P.pre(d, t, B)) == True{} : Bool}) -> {Hb.tsw(Z.tsl(Con{k, r}, acc), l1, l2, P.pre(d, t, B)) == True{} : Bool}:
+  h
+
+def tw.emp(+l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List<&2, U32>, +hl: {E.live(l1, 256) == True{} : Bool}) -> {Hb.tsw([], l1, l2, h) == True{} : Bool}:
+  hl
+
 def TSWG(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +ks0: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv0: {Z.kv(d, t, B, ks0) == True{} : Bool}, +hv: {Z.kv(d, t, B, ks) == True{} : Bool}, +hc: {K.cpo(ks0, ks) == True{} : Bool},
     +ha: {Hb.tsw(acc, HF.mt(HF.VALS(ED.GL(Z.flt(ks0)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks0)), 30, 15)), P.pre(d, t, Z.kend(B, ks))) == True{} : Bool},
     +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+K.kn(ks0), Lk.Bd(dB)) == True{} : Bool})
     -> {Hb.tsw(Z.tsl(ks, acc), HF.mt(HF.VALS(ED.GL(Z.flt(ks0)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks0)), 30, 15)), P.pre(d, t, B)) == True{} : Bool}:
   match ks:
     case Nil{}:
-      ha
+      tw.nil(acc, HF.mt(HF.VALS(ED.GL(Z.flt(ks0)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks0)), 30, 15)), d, t, B, ha)
     case Con{+k, +r}:
       +G = ED.GL(Z.flt(ks0))
       +Gd = ED.GD(Z.fdt(ks0))
@@ -152,9 +166,9 @@ def TSWG(ks: List<&2, P.TkM>, +acc: List<&2, St.Tk>, +ks0: List<&2, P.TkM>, +d: 
       +hc1 = Arr.BP.and.l(K.kpos(ks0, k), K.cpo(ks0, r), hc)
       +hc2 = Arr.BP.and.r(K.kpos(ks0, k), K.cpo(ks0, r), hc)
       +hok = E2.TKOK(G, Gd, Z.tok(k), K.TKW(k, d, t, I, hD, hk), K.TKC(k, ks0, d, t, B, I, hD, hv0, hk, hc1, dB, h2, hK))
-      TSWG(r, Con{Z.tok(k), acc}, ks0, d, t, B, hD, hv0, hr, hc2, TSW1(k, acc, HF.mt(HF.VALS(G, 286, 15)), HF.mt(HF.VALS(Gd, 30, 15)), d, t, I, hD, hk, hok, ha), dB, h2, hK)
+      tw.tsl(k, r, acc, HF.mt(HF.VALS(ED.GL(Z.flt(ks0)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks0)), 30, 15)), d, t, B, TSWG(r, Con{Z.tok(k), acc}, ks0, d, t, B, hD, hv0, hr, hc2, TSW1(k, acc, HF.mt(HF.VALS(G, 286, 15)), HF.mt(HF.VALS(Gd, 30, 15)), d, t, I, hD, hk, hok, tw.adv(k, r, acc, HF.mt(HF.VALS(ED.GL(Z.flt(ks0)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks0)), 30, 15)), d, t, B, ha)), dB, h2, hK))
 
 # Exported: OKD's htw for a block of valid tokens from B, against the bytes before B
 def HTW(+ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {Z.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+K.kn(ks), Lk.Bd(dB)) == True{} : Bool})
     -> {Hb.tsw(Z.tsl(ks, []), HF.mt(HF.VALS(ED.GL(Z.flt(ks)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks)), 30, 15)), P.pre(d, t, B)) == True{} : Bool}:
-  TSWG(ks, [], ks, d, t, B, hD, hv, hv, K.CPS(ks), E2.a.heob(Z.flt(ks), Z.fdt(ks), K.H256(ks, d, t, B, hv, dB, h2, hK)), dB, h2, hK)
+  TSWG(ks, [], ks, d, t, B, hD, hv, hv, K.CPS(ks), tw.emp(HF.mt(HF.VALS(ED.GL(Z.flt(ks)), 286, 15)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks)), 30, 15)), P.pre(d, t, Z.kend(B, ks)), E2.a.heob(Z.flt(ks), Z.fdt(ks), K.H256(ks, d, t, B, hv, dB, h2, hK))), dB, h2, hK)
