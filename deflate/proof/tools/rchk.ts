@@ -54,15 +54,18 @@ const results: Record<string, string> = {};
 const jobs: lib.Job[] = files.map((f) => async (node: number) => {
   const tag = f.replace(/[^A-Za-z0-9]/g, "_");
   const script = `d=$HOME/bend-proof/${tag}-$$; rm -rf $d; mkdir -p $d; cd $d; tar -xzf -;`
-    + ` echo "${MARK} up"; BEND_TRUST_IMPORTS=${process.env.TRUST === "1" ? "1" : "0"} HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
+    + ` echo "${MARK} up"; BEND_TRUST_IMPORTS=${process.env.TRUST === "1" ? "1" : "0"} BEND_DEF_TIMES=${process.env.TIMES === "1" ? "1" : "0"} HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
     + ` ${lib.BUN} bend2/main.ts deflate/${f} ${extra} > out.txt 2>&1; echo "${MARK} exit $?";`
+    + (process.env.TIMES === "1" ? ` grep "^@@t*time" out.txt | sort -k2 -rn | head -${process.env.TOP ?? 15} | sed "s/^@@/  @@/"; grep -v "^@@t*time" out.txt > o2.txt; mv o2.txt out.txt;` : "")
     + ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`;
   const t0 = Date.now();
   const got = await lib.ssh(node, script, tarball, Number(process.env.RCHK_TIMEOUT ?? 3200) * 1000);
   if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });
-  const out = got.out.split("\n").filter((l) => !l.startsWith(MARK)).join("\n");
+  const lines_ = got.out.split("\n").filter((l) => !l.startsWith(MARK));
+  const times = lines_.filter((l) => l.startsWith("  @@")).map((l) => l.slice(4)).join("\n");
+  const out = lines_.filter((l) => !l.startsWith("  @@")).join("\n");
   results[f] = (RUN ? "\n" + out.trim() : verdict(out)) + `  [${((Date.now() - t0) / 1000).toFixed(0)}s, ${lib.node_name(node)}]`;
-  console.log("== " + f + ": " + results[f]);
+  console.log("== " + f + ": " + results[f] + (times ? "\n" + times : ""));
 });
 await lib.node_pool(nodes, jobs);
 lib.node_free();
