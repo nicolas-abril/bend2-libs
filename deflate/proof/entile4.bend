@@ -62,9 +62,25 @@ def nz(+x0: U32, +xt: List<&2, U32>, +n: U32, +eN: {U32.to_nat(n) == Pk.lenn(Lk.
       Equal.cong(Nat, Bool, z => Nat.is_eq(1n+L, z), U32.to_nat(0), 0n, C2.zz())))
 
 # deflate_bytes of a nonempty input: compress on the packed input
+# one unfolding each, over variables: their instances in DB1 match rigidly
+def DBY(+level: U32, xs: List<&2, U32>) -> {R.deflate_bytes(level, xs) == R.sinks_bytes(D.parts_list(R.deflate_sink(R.pack(xs), level), [])) : List<&2, U32>}:
+  {==}
+
+def DSK(A: Array<U32>, +n: U32, +level: U32) -> {R.deflate_sink(Words.Sink{A, 8388608, n}, level) == D.compress(A, 0, n, level, True{}) : D.Parts}:
+  {==}
+
+def PD(+x0: U32, +xt: List<&2, U32>) -> {R.pack_depth(Con{x0, xt}) == 23n : Nat}:
+  {==}
+
 def DB1(+level: U32, +x0: U32, +xt: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(Con{x0, xt}, [])), Lk.Bd(23n)) == True{} : Bool})
     -> {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.bbits(R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), []))) : List<&2, Bool>}:
-  Equal.cong(Words.Sink, List<&2, Bool>, z => Sp.bbits(R.sinks_bytes(D.parts_list(R.deflate_sink(z, level), []))), R.pack(Con{x0, xt}), Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 8388608, Lk.posn(Con{x0, xt}, 0)}, L0l.pack.eq(Con{x0, xt}, hb))
+  +e1 = Equal.cong(Words.Sink, List<&2, U32>, z => R.sinks_bytes(D.parts_list(R.deflate_sink(z, level), [])), R.pack(Con{x0, xt}), Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 8388608, Lk.posn(Con{x0, xt}, 0)}, L0l.pack.eq(Con{x0, xt}, hb))
+  +e2 = Equal.cong(D.Parts, List<&2, U32>, z => R.sinks_bytes(D.parts_list(z, [])), R.deflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 8388608, Lk.posn(Con{x0, xt}, 0)}, level), D.compress(Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), DSK(Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), Lk.posn(Con{x0, xt}, 0), level))
+  +e3 = Equal.cong(Nat, List<&2, U32>, z => R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(z, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), R.pack_depth(Con{x0, xt}), 23n, PD(x0, xt))
+  +e = Equal.trans(List<&2, U32>, R.deflate_bytes(level, Con{x0, xt}), R.sinks_bytes(D.parts_list(R.deflate_sink(R.pack(Con{x0, xt}), level), [])), R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), DBY(level, Con{x0, xt}),
+    Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(R.deflate_sink(R.pack(Con{x0, xt}), level), [])), R.sinks_bytes(D.parts_list(R.deflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 8388608, Lk.posn(Con{x0, xt}, 0)}, level), [])), R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), e1,
+      Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(R.deflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 8388608, Lk.posn(Con{x0, xt}, 0)}, level), [])), R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(R.pack_depth(Con{x0, xt}), Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), e2, e3)))
+  Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), R.deflate_bytes(level, Con{x0, xt}), R.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, []))), 0, Lk.posn(Con{x0, xt}, 0), level, True{}), [])), e)
 
 # compress's Sinks as the chunks' runs, concatenated
 def DB2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +rs: List<&2, U32>, +n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool})

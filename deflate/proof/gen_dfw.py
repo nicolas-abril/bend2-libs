@@ -44,12 +44,22 @@ out = ["""# Chunk wiring, part 2: one emitting round's stored-path bundle QB
 pre2 = pre.replace("      +", "  +")
 def helper(name, ty, expr, usepre=False):
     out.append(f"def {name}({SIG}) -> {ty}:\n{pre2 if usepre else ''}  {expr}\n")
+# generic bridges: hsum and SCf folded, so a conversion never unfolds the block's sizes
+out.append("""# hsum unfolded (generic, so the conversion is cheap)
+def HSUM(+P1: Nat, +P2: Nat, +R1: Nat, +Tt: Nat, +j: Nat, +Hh: Nat, +Bv: Nat, +h: {Nat.is_lt(Qd.hsum(P1, P2, R1, Tt, j, Hh), Bv) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, 4n+j)))), Hh), Bv) == True{} : Bool}:
+  h
+
+# SCf unfolded (generic)
+def SCH(+P1: Nat, +P2: Nat, +R1: Nat, +Tt: Nat, +ks: List<&2, Lp.TkM>, +Hh: Nat, +Bv: Nat, +h: {Nat.is_lt(Qd.hsum(P1, P2, R1, Tt, Nat.add(Qd.SCf(ks), 0n), Hh), Bv) == True{} : Bool}) -> {Nat.is_lt(Qd.hsum(P1, P2, R1, Tt, Nat.add(Nat.add(64n, Nat.double(U32.to_nat(Z.mcov(ks)))), 0n), Hh), Bv) == True{} : Bool}:
+  h
+""")
+HH = "Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)"
 tyI = f"{{U32.to_nat({iend}) == Z.kend(B, {ks}) : Nat}}"
 tyX = f"{{Nat.is_lt(Z.kend(B, {ks}), Lk.Bd(d)) == True{{}} : Bool}}"
 tyS = f"{{Nat.is_lt(Nat.add(Nat.add(36n, Nat.add({Cn}, Nat.add({M}, 0n))), Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{{}} : Bool}}"
 helper("WI", tyI, f"W1.QI({z1}, n, d, t, B, N, {Kk}, hz1)", True)
 helper("WX", tyX, f"W1.QX({z1}, n, d, t, B, N, {Kk}, hz1, hNd)", True)
-helper("WS", tyS, qual(f"W1.HST({T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, {RCrest}, {Cn}, {M}, W1.m20(Z.mcov({ks})), Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), Q5.HC1({qa}))"))
+helper("WS", tyS, qual(f"W1.HST({T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, {RCrest}, {Cn}, {M}, W1.m20(Z.mcov({ks})), Sk.hn(Wr.aw.h(a)), Lk.Bd(dm), SCH({T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, {ks}, {HH}, Q5.HC1({qa})))"))
 hI = f"WI({wa})"; hX = f"WX({wa})"; hst = f"WS({wa})"
 blk = f"{ks}, B, {iend}, {hI}, {hX}, {F}"
 wr = f"d0, a, dm, hw, hdm30, 0n, {hst}"
@@ -71,7 +81,7 @@ out.append(f"# QB from its seven parts as variables\ndef QBM({PS}, +dB: Nat, +as
 out.append(f"# Exported: an emitting round's QB at aso = ASO, fso = FSO\ndef QBQ({SIG}) -> Qd.QB({sub(QA)}):\n  QBM({sub(QA)}, {', '.join(f'Q{nm}({wa})' for _, nm in qitems)})\n")
 A2 = sub(T['A2']); FS = sub(T['FS']); on2 = sub(on)
 enc = f"St.enc({FS}, o)"
-vw = f"Bk.DFB.view(d0, a, dm, hw, hdm30, Ex, hE31, hE2, {ks}, d, t, B, hD, Q5.HV1({qa}), Q5.HK1({qa}), dB, h2, Q5.HKK1({qa}), Q, hQ, {F}, 0n, Q5.HS1({qa}), {ASO}, {FSO}, o, Qhsv({wa}))"
+vw = f"Bk.DFB.view(d0, a, dm, hw, hdm30, Ex, hE31, hE2, {ks}, d, t, B, hD, Q5.HV1({qa}), Q5.HK1({qa}), dB, h2, Q5.HKK1({qa}), Q, hQ, {F}, 0n, HSUM({T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, 0n, {HH}, Q5.HS1({qa})), {ASO}, {FSO}, o, Qhsv({wa}))"
 noe = (f"Equal.trans(Nat, Sp.blen(Wr.aw.view({A2})), Sp.blen(Sp.app(Wr.aw.view(a), {enc})), {on2}, "
        f"Equal.cong(List<&2, Bool>, Nat, x => Sp.blen(x), Wr.aw.view({A2}), Sp.app(Wr.aw.view(a), {enc}), {vw}), "
        f"Equal.trans(Nat, Sp.blen(Sp.app(Wr.aw.view(a), {enc})), Nat.add(Sp.blen(Wr.aw.view(a)), Sp.blen({enc})), {on2}, El.blen.app(Wr.aw.view(a), {enc}), "

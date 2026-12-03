@@ -19,14 +19,17 @@ import ./entile6.bend as E6
 import ./entile10.bend as E10
 import ./entile11.bend as E11
 import ./hb3.bend as H3b
+import ./bign.bend as Bg
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 
 def cH1() -> {Nat.is_lt(Arr.AR.P2(24n), Nat.mul(67n, U32.to_nat(253952))) == True{} : Bool}:
-  {==}
+  Bg.cP24()
 
 def cH2() -> {Nat.is_lt(Nat.add(Nat.mul(67n, Nat.add(Lk.Bd(16n), 11n)), 16n), Lk.Bd(23n)) == True{} : Bool}:
-  {==}
+  +hX = Equal.trans(Bool, Nat.is_lt(Lk.Bd(16n), 1n+Arr.C4.Nat.up(16n, 4n)), Nat.is_lt(Arr.C4.Nat.up(16n, 4n), 1n+Arr.C4.Nat.up(16n, 4n)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.C4.Nat.up(16n, 4n)), Lk.Bd(16n), Arr.C4.Nat.up(16n, 4n), Bg.Bd4(16n)), Bg.lrefl(Arr.C4.Nat.up(16n, 4n)))
+  Bg.FB23(Lk.Bd(16n), 4n, 268n, hX, {==}, {==})
 
 def cH36() -> {Nat.is_lt(36n, Lk.Bd(16n)) == True{} : Bool}:
   {==}
