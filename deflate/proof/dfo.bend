@@ -135,7 +135,7 @@ def HCLZT(+T: List<&2, D.Tok>, +hl19: {S.lenl(HF.mt(HF.VALS(FC.TLT(FC.FT(T), E2.
 
 # the one unfolding of E2.HCF (it evaluates E2.CTK: ~30 s)
 def HCF.e(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {E2.HCF(FL, FD) == HC.hcl(9n, E2.LC(E2.CTK(FL, FD))) : U32}:
-  {==}
+  Equal.trans(U32, E2.HCF(FL, FD), HC.hcl(9n, E2.LCF(FL, FD)), HC.hcl(9n, E2.LC(E2.CTK(FL, FD))), Equal.sym(U32, HC.hcl(9n, E2.LCF(FL, FD)), E2.HCF(FL, FD), E2.hcf.u(FL, FD)), Equal.cong(Arr.D.BT, U32, z => HC.hcl(9n, z), E2.LCF(FL, FD), E2.LC(E2.CTK(FL, FD)), Equal.sym(Arr.D.BT, E2.LC(E2.CTK(FL, FD)), E2.LCF(FL, FD), E2.lcf.u(FL, FD))))
 
 # Exported: OKD's hclz
 def HCLZ(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))) == True{} : Bool}:

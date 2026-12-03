@@ -42,7 +42,7 @@ def LIT.hb() -> {Nat.is_lt(U32.to_nat(286), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
   {==}
 
 def LIT.hv(+FL: Arr.D.BT) -> {ED.HLv(FL) == D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0)) : U32}:
-  {==}
+  Equal.sym(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0)), ED.HLv(FL), ED.HLv.eq(FL))
 
 def LIT.J(+FL: Arr.D.BT) -> {H.J(9n, ED.LLt(FL), U32.to_nat(ED.HLv(FL)), U32.to_nat(286)) == True{} : Bool}:
   Equal.trans(Bool, H.J(9n, ED.LLt(FL), U32.to_nat(ED.HLv(FL)), U32.to_nat(286)), H.J(9n, ED.LLt(FL), U32.to_nat(D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0))), U32.to_nat(286)), True{}, Equal.cong(U32, Bool, v => H.J(9n, ED.LLt(FL), U32.to_nat(v), U32.to_nat(286)), ED.HLv(FL), D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, ED.LLt(FL), 0, 0)), LIT.hv(FL)), H.USEDZ(9n, {==}, ED.LLt(FL), 286, 257, LIT.hb(), {==}))
