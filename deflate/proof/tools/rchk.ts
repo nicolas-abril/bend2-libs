@@ -76,7 +76,7 @@ const results: Record<string, string> = {};
 const jobs: lib.Job[] = files.map((f) => async (node: number) => {
   const tag = f.replace(/[^A-Za-z0-9]/g, "_");
   const script = `d=$HOME/bend-proof/${tag}-$$; rm -rf $d; mkdir -p $d; cd $d; tar -xzf -;`
-    + ` echo "${MARK} up"; BEND_TRUST_IMPORTS=${process.env.TRUST === "1" ? "1" : "0"} BEND_DEF_TIMES=${process.env.TIMES === "1" ? "1" : "0"} BEND_LAZY=${process.env.LAZY === "1" ? "1" : "0"} BEND_NATIVE=${process.env.NATIVE === "1" ? "1" : "0"} ${process.env.RCHK_ENV ?? ""} HOME=$d/home BUN_JSC_forceRAMSize=6000000000`
+    + ` echo "${MARK} up"; BEND_TRUST_IMPORTS=${process.env.TRUST === "1" ? "1" : "0"} BEND_DEF_TIMES=${process.env.TIMES === "1" ? "1" : "0"} BEND_LAZY=${process.env.LAZY === "1" ? "1" : "0"} BEND_NATIVE=${process.env.NATIVE === "1" ? "1" : "0"} ${process.env.RCHK_ENV ?? ""} HOME=$d/home BUN_JSC_forceRAMSize=6000000000 BUN_JSC_maxPerThreadStackUsage=16777216`
     + ` perl -e 'alarm shift; exec @ARGV' ${Number(process.env.RCHK_TIMEOUT ?? 3200)} ${lib.BUN} ${CACHE && extra === "--check-only" ? "bend-cache/cache.ts --bend bend2 --cache $d/traces.json --stats" : "bend2/main.ts"} deflate/${f} ${CACHE && extra === "--check-only" ? "" : extra} > out.txt 2>&1; echo "${MARK} exit $?";`
     + (CACHE ? ` [ -f traces.json ] && echo "${MARK} cache $(gzip -c traces.json | base64 | tr -d '\\n')"; grep "^bend-cache:" out.txt | sed "s/^/  @@/";` : "")
     + (process.env.TIMES === "1" ? ` grep "^@@t*time" out.txt | sort -k2 -rn | head -${process.env.TOP ?? 15} | sed "s/^@@/  @@/"; grep -v "^@@t*time" out.txt > o2.txt; mv o2.txt out.txt;` : "")

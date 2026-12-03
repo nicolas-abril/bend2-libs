@@ -3536,3 +3536,23 @@ to 128s (tables_all). What made defs slow, and the fix each time:
 - Brute-force checks: share repeated work per element (tables_all's chk2
   computes the distance code once per distance, 527s -> 130s), and don't
   split on a Bool that only feeds configuration.
+
+## tar (laws tar, tgz)
+
+tar.bend models tar c (Ustar.header, the bytes, Ustar.padding, 1024 zeros;
+byte-for-byte the real tar's output, tests/tar_bytes.bend) and tar x
+(walk_loop over the real Ustar.header_at, members as tar_write hands them to
+Words.write). proof/tar1..tar5 prove `unarchive(archive(ms)) == ms` (TARc)
+and, through LG (the gzip law), the same for the gzip stream in any batch
+layout (TGZ). Each tar file checks in 3-5 s with TRUST=1.
+
+- TRUST=1 does not check the `Laws.*` bodies (they are keyed as LAWS.bend
+  imports): only the stock gate checks them.
+- The stock gate (no trust) needs a 16 MB JS stack: 18 existing proofs
+  (room18:HRKG, hb5:WKB, dfw4:WKD, sharp0:RCC, dfi6:DFPI, ..) compare ~4k-deep
+  unary Nats, ~8.5k compare_go frames, at the default limit; rchk passes
+  BUN_JSC_maxPerThreadStackUsage=16777216. Stock gate with tar: 499 s.
+- ustar imports the combined gralha-byte-words@0.1.0.0 (pure code and file
+  effects in one file), so the gate's verdict is the foreign-effects one
+  ("no law or proof uses these defs") until ustar splits into a pure core
+  over ../byte-words/words.bend and an IO file (see Effects).
