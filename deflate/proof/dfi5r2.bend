@@ -45,6 +45,11 @@ import ./sharp0.bend as Sz
 import ./sharp2.bend as S2
 import ../deflate.bend as D
 
+
+# hsum unfolded, over variables (a rigid match at the use)
+def HSX(+P1: Nat, +P2: Nat, +R1: Nat, +T: Nat, +j: Nat, +Hh: Nat, +M: Nat, +h: {Nat.is_lt(Qd.hsum(P1, P2, R1, T, j, Hh), M) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Hh), M) == True{} : Bool}:
+  h
+
 # the dynamic writer adyn of the block keeps wi (DYNW)
 def NDW(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +ks: List<&2, Lp.TkM>, +d: Nat, +t: Arr.D.BT, +B: Nat, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, +hv: {Z.kv(d, t, B, ks) == True{} : Bool}, +dB: Nat, +h2: {Nat.is_lt(2n+dB, 32n) == True{} : Bool}, +hK: {Nat.is_lt(3n+K.kn(ks), Lk.Bd(dB)) == True{} : Bool}, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat}, +fin: Bool, +hs: {Nat.is_lt(Qd.hsum(E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), 0n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {Wr.wi(d0, E.adyn(d0, a, fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)), E2.LCF(Z.flt(ks), Z.fdt(ks)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(Z.flt(ks), Z.fdt(ks))), E2.FEW(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 19, 7)), E2.CTK(Z.flt(ks), Z.fdt(ks)), ED.LLt(Z.flt(ks)), HF.mt(HF.VALS(ED.GL(Z.flt(ks)), 286, 15)), ED.DLt(Z.fdt(ks)), HF.mt(HF.VALS(ED.GD(Z.fdt(ks)), 30, 15)), Z.tsl(ks, [])), dm) == True{} : Bool}:
-  Bk.DYNW(d0, a, dm, hw, hdm30, Z.flt(ks), Z.FLP(ks), Z.fdt(ks), Z.FDP(ks), Q, hQ, 17n, {==}, {==}, Z.tsl(ks, []), K.HWS(ks, d, t, B, hD, hv), K.HCS(ks, d, t, B, hD, hv, dB, h2, hK), K.H256(ks, d, t, B, hv, dB, h2, hK), R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ), fin, 0n, hs)
+  Bk.DYNW(d0, a, dm, hw, hdm30, Z.flt(ks), Z.FLP(ks), Z.fdt(ks), Z.FDP(ks), Q, hQ, 17n, {==}, {==}, Z.tsl(ks, []), K.HWS(ks, d, t, B, hD, hv), K.HCS(ks, d, t, B, hD, hv, dB, h2, hK), K.H256(ks, d, t, B, hv, dB, h2, hK), R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ), fin, 0n, HSX(E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), 0n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), hs))

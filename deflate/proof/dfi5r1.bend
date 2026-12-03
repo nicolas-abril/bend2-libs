@@ -45,6 +45,22 @@ import ./sharp0.bend as Sz
 import ./sharp2.bend as S2
 import ../deflate.bend as D
 
+# hsum unfolded, over variables (a rigid match at the use)
+def HSX(+P1: Nat, +P2: Nat, +R1: Nat, +T: Nat, +j: Nat, +Hh: Nat, +M: Nat, +h: {Nat.is_lt(Qd.hsum(P1, P2, R1, T, j, Hh), M) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Hh), M) == True{} : Bool}:
+  h
+
+# CRS's unfolded sum (SCf unfolded) as hsum, over variables
+def HSF(+P1: Nat, +P2: Nat, +R1: Nat, +T: Nat, +ks: List<&2, Lp.TkM>, +Hh: Nat, +Bv: Nat, +h: {Nat.is_lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+Nat.add(Nat.add(64n, Nat.double(U32.to_nat(Z.mcov(ks)))), 0n))))), Hh), Bv) == True{} : Bool}) -> {Nat.is_lt(Qd.hsum(P1, P2, R1, T, Nat.add(Qd.SCf(ks), 0n), Hh), Bv) == True{} : Bool}:
+  h
+
+# I2.rm unfolded, over variables
+def RMX(+Rr: Nat, +x: Wr.AW, +Bv: Nat, +h: {I2.rm(Rr, x, Bv) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Rr, Nat.add(16n, Sk.hn(Wr.aw.h(x)))), Bv) == True{} : Bool}:
+  h
+
+# the block's room fact at j = SCf(ks) from the closed budget hr (CRS in hsum form)
+def HCK(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +fin: Bool, +N: Nat, +B: Nat, +a: Wr.AW, +dm: Nat, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat}, +hk: {Nat.is_lt(K.kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}, +hC: {Nat.is_lt(U32.to_nat(Z.mcov(ks)), 1n+Nat.sub(N, B)) == True{} : Bool}, +hr: {I2.rm(Sz.rc(1n+p, Ex, N, B), a, Lk.Bd(dm)) == True{} : Bool}) -> {Nat.is_lt(Qd.hsum(E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), Nat.add(Qd.SCf(ks), 0n), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}:
+  HSF(E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), ks, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), S2.CRS(p, Ex, ks, fin, N, B, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), Q, hQ, hk, hC, RMX(Sz.rc(1n+p, Ex, N, B), a, Lk.Bd(dm), hr)))
+
 # the block's room fact hs (hsum at j = 0) from the closed budget hr
 def HSK(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +fin: Bool, +N: Nat, +B: Nat, +a: Wr.AW, +dm: Nat, +Q: Nat, +hQ: {Sp.p2(15n) == Q : Nat}, +hk: {Nat.is_lt(K.kn(ks), 1n+Arr.AR.P2(Ex)) == True{} : Bool}, +hC: {Nat.is_lt(U32.to_nat(Z.mcov(ks)), 1n+Nat.sub(N, B)) == True{} : Bool}, +hr: {I2.rm(Sz.rc(1n+p, Ex, N, B), a, Lk.Bd(dm)) == True{} : Bool}) -> {Nat.is_lt(Qd.hsum(E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), 0n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}:
-  Qd.HS0(Nat.add(Qd.SCf(ks), 0n), E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), S2.CRS(p, Ex, ks, fin, N, B, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), Q, hQ, hk, hC, hr))
+  Qd.HS0(Nat.add(Qd.SCf(ks), 0n), E.psl(E.hps(fin, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), HCK(p, Ex, ks, fin, N, B, a, dm, Q, hQ, hk, hC, hr))
