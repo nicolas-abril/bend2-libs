@@ -1,0 +1,187 @@
+--- bend.ts.lazy	2026-12-03 13:55:18
++++ bend.ts	2026-12-03 14:16:11
+@@ -2899,7 +2899,148 @@
+ // meets (in a goal computed by evaluation) opens by term_force alone.
+ // a rewrite demands its evidence and steps to its body on {==}, else
+ // sticks as a value.
++
++// Natives
++// -------
++// a saturated call of a Base primitive on literal arguments steps straight
++// to its literal result, computed in JS, instead of unfolding its
++// definition over Words (32 Bools) or unary Nats one constructor at a
++// time. Each native must agree with its Base definition; tests check them
++// against Base's own evaluation. Off unless BEND_NATIVE=1.
++const NATIVE = process.env.BEND_NATIVE === "1";
++const NSTATS = process.env.BEND_NATIVE_STATS === "1";
++const NSTAT: Record<string, { hit: number; miss: number; ms: number }> = {};
++if (NSTATS) process.on("exit", () => { for (const [k, v] of Object.entries(NSTAT)) console.error(`@@time ${v.ms.toFixed(0)}ms native ${k} hit=${v.hit} miss=${v.miss}`); });
++const NATIVE_RE = new RegExp(process.env.BEND_NATIVE_RE ?? ".");
++const MAXN = Number.MAX_SAFE_INTEGER;
++
++// a native fires only on arguments whose whnf is already a value: a Nat
++// literal or Zero/Succ chain, a U32 literal or a Word whose bits are
++// already constructors. It peeks below the head and never forces, so a
++// miss costs little and Base's definition runs as before.
++function nat_val(book: Book, t: HTerm): number | null {
++  let n = 0;
++  let w = term_wnf(book, t);
++  while (n <= 64) {
++    if (w.$ === "Lit" && w.k === "Nat") {
++      return n + w.v <= MAXN ? n + w.v : null;
++    }
++    if (w.$ === "Ctr" && w.k === "Zero" && w.x.length === 0) {
++      return n;
++    }
++    if (w.$ === "Ctr" && w.k === "Succ" && w.x.length === 1) {
++      n += 1;
++      w = lazy_peel(w.x[0]);
++      continue;
++    }
++    return null;
++  }
++  return null;
++}
+ 
++function nat_peek(t: HTerm): number | null {
++  const w = lazy_peel(t);
++  return w.$ === "Lit" && w.k === "Nat" ? w.v
++    : w.$ === "Ctr" && w.k === "Zero" && w.x.length === 0 ? 0 : null;
++}
++
++function u32_val(book: Book, t: HTerm): number | null {
++  const w0 = term_wnf(book, t);
++  if (w0.$ === "Lit") {
++    return w0.k === "U32" ? w0.v : null;
++  }
++  if (w0.$ !== "Ctr" || w0.k !== "U32" || w0.x.length !== 1) {
++    return null;
++  }
++  let n = 0;
++  let w = lazy_peel(w0.x[0]);
++  for (let i = 0; i < 32; i++) {
++    if (w.$ !== "Ctr" || w.k !== "WCon" || w.x.length !== 2) {
++      return null;
++    }
++    const b = lazy_peel(w.x[0]);
++    if (b.$ !== "Ctr" || b.x.length !== 0 || (b.k !== "True" && b.k !== "False")) {
++      return null;
++    }
++    n += b.k === "True" ? 2 ** i : 0;
++    w = lazy_peel(w.x[1]);
++  }
++  return w.$ === "Ctr" && w.k === "WNil" ? n : null;
++}
++
++const nlit = (v: number): HTerm => Lit("Nat", v);
++const ulit = (v: number): HTerm => Lit("U32", v >>> 0);
++const blit = (b: boolean): HTerm => Ctr(b ? "True" : "False", []);
++
++function nat2(f: (a: number, b: number) => HTerm | null) {
++  return { n: 2, f: (book: Book, xs: HTerm[]): HTerm | null => {
++    const a = nat_val(book, xs[0]);
++    if (a === null) return null;
++    const b = nat_val(book, xs[1]);
++    return b === null ? null : f(a, b);
++  } };
++}
++
++function u322(f: (a: number, b: number) => HTerm) {
++  return { n: 2, f: (book: Book, xs: HTerm[]): HTerm | null => {
++    const a = u32_val(book, xs[0]);
++    if (a === null) return null;
++    const b = u32_val(book, xs[1]);
++    return b === null ? null : f(a, b);
++  } };
++}
++
++function u321(f: (a: number) => HTerm) {
++  return { n: 1, f: (book: Book, xs: HTerm[]): HTerm | null => {
++    const a = u32_val(book, xs[0]);
++    return a === null ? null : f(a);
++  } };
++}
++
++function u32nat(f: (a: number, k: number) => HTerm) {
++  return { n: 2, f: (book: Book, xs: HTerm[]): HTerm | null => {
++    const a = u32_val(book, xs[0]);
++    if (a === null) return null;
++    const k = nat_val(book, xs[1]);
++    return k === null ? null : f(a, k);
++  } };
++}
++
++const NATIVES: Record<string, { n: number; f: (book: Book, xs: HTerm[]) => HTerm | null }> = {
++  "Nat.add": { n: 2, f: (book, xs) => {
++    const a = nat_val(book, xs[0]);
++    if (a === null) return null;
++    const b = nat_peek(xs[1]);
++    return b === null || a + b > MAXN ? null : nlit(a + b);
++  } },
++  "Nat.sub": nat2((a, b) => nlit(Math.max(0, a - b))),
++  "Nat.mul": nat2((a, b) => a * b <= MAXN ? nlit(a * b) : null),
++  "Nat.is_lt": nat2((a, b) => blit(a < b)),
++  "Nat.is_le": nat2((a, b) => blit(a <= b)),
++  "Nat.is_eq": nat2((a, b) => blit(a === b)),
++  "Nat.double": { n: 1, f: (book, xs) => { const a = nat_val(book, xs[0]); return a === null || 2 * a > MAXN ? null : nlit(2 * a); } },
++  "U32.add": u322((a, b) => ulit(a + b)),
++  "U32.sub": u322((a, b) => ulit(a - b)),
++  "U32.mul": u322((a, b) => ulit(Math.imul(a, b))),
++  "U32.and": u322((a, b) => ulit(a & b)),
++  "U32.or": u322((a, b) => ulit(a | b)),
++  "U32.xor": u322((a, b) => ulit(a ^ b)),
++  "U32.is_lt": u322((a, b) => blit(a < b)),
++  "U32.is_le": u322((a, b) => blit(a <= b)),
++  "U32.is_gt": u322((a, b) => blit(a > b)),
++  "U32.is_ge": u322((a, b) => blit(a >= b)),
++  "U32.is_eq": u322((a, b) => blit(a === b)),
++  "U32.is_ne": u322((a, b) => blit(a !== b)),
++  "U32.inc": u321((a) => ulit(a + 1)),
++  "U32.shl": u321((a) => ulit(a << 1)),
++  "U32.shr": u321((a) => ulit(a >>> 1)),
++  "U32.to_nat": u321((a) => nlit(a)),
++  "U32.log2": u321((a) => nlit(a === 0 ? 0 : 31 - Math.clz32(a))),
++  "U32.shln": u32nat((a, k) => ulit(k >= 32 ? 0 : a << k)),
++  "U32.shrn": u32nat((a, k) => ulit(k >= 32 ? 0 : a >>> k)),
++  "U32.from_nat": { n: 1, f: (book, xs) => { const a = nat_val(book, xs[0]); return a === null ? null : ulit(a % 4294967296); } },
++};
++
+ export function term_wnf(book: Book, term: HTerm): HTerm {
+   const frs: Frame[] = [];
+   let tm: HTerm = term;
+@@ -2996,6 +3137,27 @@
+         }
+         if (run < tld.n || tld.v === null) {
+           break focus;
++        }
++        if (NATIVE && NATIVES[tm.k] !== undefined && NATIVES[tm.k].n === tld.n && NATIVE_RE.test(tm.k)) {
++          const xs: HTerm[] = [];
++          for (let j = 0; j < tld.n; j++) {
++            xs.push((frs[frs.length - 1 - j] as Extract<Frame, { $: "APP" }>).x);
++          }
++          const t0n = NSTATS ? performance.now() : 0;
++          const r = NATIVES[tm.k].f(book, xs);
++          if (NSTATS) {
++            const e = NSTAT[tm.k] ??= { hit: 0, miss: 0, ms: 0 };
++            if (r === null) e.miss++; else e.hit++;
++            e.ms += performance.now() - t0n;
++          }
++          if (r !== null) {
++            for (let j = 0; j < tld.n; j++) {
++              frs.pop();
++            }
++            lhs = null;
++            tm = r;
++            continue main;
++          }
+         }
+         const rf: HTerm = tm;
+         lhs = { t: () => rf, n: tld.n };
+@@ -4158,6 +4320,7 @@
+       }
+       if (fin && tld.v !== null && !(process.env.BEND_TRUST_IMPORTS === "1" && k.includes(":"))) {
+         const t0_ = performance.now();
++        if (process.env.BEND_DEF_START === "1") console.error(`@@start ${k}`);
+         tld.e = def_check(book, k, tld);
+         if (process.env.BEND_DEF_TIMES === "1") console.error(`@@time ${(performance.now() - t0_).toFixed(0)}ms ${k}`);
+       }

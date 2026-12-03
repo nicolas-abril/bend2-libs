@@ -1,0 +1,173 @@
+--- bend.ts.prelazy	2026-12-03 13:16:33
++++ bend.ts.lazy	2026-12-03 13:55:18
+@@ -2585,7 +2585,9 @@
+     }
+   } else {
+     const vars = tele.map((cell): PVar => ({ $: "PVar", k: cell[1], i: cell[2], q: Lone(), s: cell[4] }));
+-    def.v = term_higher(term_lower(term_higher(body_flatten(parse_body(p), vars, () => p.frs++))));
++    const lv_ = term_lower(term_higher(body_flatten(parse_body(p), vars, () => p.frs++)));
++    def.v = term_higher(lv_);
++    (def as any).lv = lv_;
+   }
+   book.order.push(k);
+ }
+@@ -3168,9 +3170,135 @@
+ // two copies of one term are equal: a conversion first compares both
+ // sides with every def rigid (the empty book unfolds none), then as usual
+ export function term_compare(mode: "EQ" | "LE", book: Book, lhs: HTerm, rhs: HTerm, dep: number = 0): boolean {
+-  return compare_go(mode, RIGID, lhs, rhs, dep) || compare_go(mode, book, lhs, rhs, dep);
++  if (compare_go(mode, RIGID, lhs, rhs, dep)) {
++    return true;
++  }
++  const saved = TRIED;
++  TRIED = LAZY ? new Map() : null;
++  try {
++    return compare_go(mode, book, lhs, rhs, dep);
++  } finally {
++    TRIED = saved;
++  }
++}
++
++// Lazy delta
++// ----------
++// before compare_go reduces both sides to whnf (evaluating each side's
++// head computation to the end), lazy_eq tries the cheap way: compare by
++// structure (the rigid compare: beta and matches, no def unfolded), two
++// calls of one def argument-wise, and a call of a def against anything
++// else by unfolding the higher def (by definition height) one step. Every
++// step is a definitional unfolding, so it only finds conversions sooner;
++// it never does a whnf, a budget caps it, and on failure the usual
++// compare runs. TRIED keeps the pairs already attempted in one compare.
++const LAZY = process.env.BEND_LAZY === "1";
++const HEIGHT = new Map<string, number>();
++let TRIED: Map<HTerm, Set<HTerm>> | null = null;
++
++function def_height(book: Book, k: string, seen: Set<string> = new Set()): number {
++  const got = HEIGHT.get(k);
++  if (got !== undefined) {
++    return got;
++  }
++  const tld: any = book.tlds[k];
++  if (tld === undefined || tld.$ !== "Def" || tld.v === null || tld.lv === undefined || seen.has(k)) {
++    return 0;
++  }
++  seen.add(k);
++  let m = 0;
++  const st: any[] = [tld.lv];
++  while (st.length > 0) {
++    const o = st.pop();
++    if (o === null || typeof o !== "object") {
++      continue;
++    }
++    if (Array.isArray(o)) {
++      for (const x of o) st.push(x);
++      continue;
++    }
++    if (o.$ === "Ref" && typeof o.k === "string" && o.k !== k) {
++      m = Math.max(m, def_height(book, o.k, seen));
++    }
++    for (const key in o) {
++      if (key !== "s") st.push(o[key]);
++    }
++  }
++  HEIGHT.set(k, m + 1);
++  return m + 1;
++}
++
++function lazy_peel(t: HTerm): HTerm {
++  while (true) {
++    if (t.$ === "Ann") {
++      t = t.x;
++    } else if (t.$ === "Var" && t.v !== undefined) {
++      t = t.v;
++    } else {
++      return t;
++    }
++  }
++}
++
++function lazy_spine(t: HTerm): [HTerm, HTerm[]] {
++  const xs: HTerm[] = [];
++  t = lazy_peel(t);
++  while (t.$ === "App") {
++    xs.push(t.x);
++    t = lazy_peel(t.f);
++  }
++  return [t, xs.reverse()];
+ }
+ 
++// the def a spine saturates, if it unfolds
++function lazy_def(book: Book, f: HTerm, n: number): string | null {
++  if (f.$ !== "Ref") {
++    return null;
++  }
++  const tld = book.tlds[f.k];
++  if (tld === undefined || tld.$ !== "Def" || tld.v === null || n < tld.n) {
++    return null;
++  }
++  return f.k;
++}
++
++function lazy_unfold(book: Book, k: string, xs: HTerm[]): HTerm {
++  let t: HTerm = (book.tlds[k] as any).v;
++  for (const x of xs) {
++    t = term_apply(t, x);
++  }
++  return t;
++}
++
++function lazy_eq(book: Book, a: HTerm, b: HTerm, dep: number, bud: { n: number }): boolean {
++  if (a === b) {
++    return true;
++  }
++  if (--bud.n < 0) {
++    return false;
++  }
++  const [fa, xa] = lazy_spine(a);
++  const [fb, xb] = lazy_spine(b);
++  const ka = lazy_def(book, fa, xa.length);
++  const kb = lazy_def(book, fb, xb.length);
++  if (ka === null && kb === null) {
++    return compare_go("EQ", RIGID, a, b, dep);
++  }
++  if (ka !== null && ka === kb && xa.length === xb.length
++      && xa.every((x, j) => lazy_eq(book, x, xb[j], dep, bud))) {
++    return true;
++  }
++  const ha = ka === null ? -1 : def_height(book, ka);
++  const hb = kb === null ? -1 : def_height(book, kb);
++  if (ka !== null && ha >= hb) {
++    return lazy_eq(book, lazy_unfold(book, ka, xa), b, dep, bud);
++  }
++  if (kb !== null) {
++    return lazy_eq(book, a, lazy_unfold(book, kb, xb), dep, bud);
++  }
++  return false;
++}
++
+ // the class of a share cell: the cell its c links end at
+ function cell_class(t: Cell): Cell {
+   while (t.c !== undefined) {
+@@ -3188,6 +3316,22 @@
+   if (lhs.$ === "Var" && rhs.$ === "Var" && cell_class(lhs) === cell_class(rhs)) {
+     return true;
+   }
++  if (TRIED !== null && book !== RIGID) {
++    let row = TRIED.get(lhs);
++    if (row === undefined) {
++      row = new Set();
++      TRIED.set(lhs, row);
++    }
++    if (!row.has(rhs)) {
++      row.add(rhs);
++      const [fa, xa] = lazy_spine(lhs);
++      const [fb, xb] = lazy_spine(rhs);
++      if ((lazy_def(book, fa, xa.length) !== null || lazy_def(book, fb, xb.length) !== null)
++          && lazy_eq(book, lhs, rhs, dep, { n: 4096 })) {
++        return true;
++      }
++    }
++  }
+   let a = term_wnf(book, lhs);
+   let b = term_wnf(book, rhs);
+   if (a === b) {
