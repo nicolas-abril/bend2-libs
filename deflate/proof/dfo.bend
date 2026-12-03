@@ -112,13 +112,32 @@ def CLZD(+Lq: Nat, +n: Nat, +k: U32, +i: Nat, +eK: {U32.to_nat(k) == i : Nat}, +
       Equal.trans(Bool, Hy.clz(Nat.sub(p, q), 1n+Nat.add(q, i), cl), Hy.clz(Nat.sub(p, q), Nat.add(q, 1n+i), cl), True{},
         Equal.cong(Nat, Bool, z => Hy.clz(Nat.sub(p, q), z, cl), 1n+Nat.add(q, i), Nat.add(q, 1n+i), Equal.sym(Nat, Nat.add(q, 1n+i), 1n+Nat.add(q, i), Arr.C4.Nat.add_succ(q, i))), ih)
 
+# HC.JJ unfolded
+def JJX(+ps: List<&2, U32>, +L: Nat, +K: Nat, +h: {HC.JJ(ps, L, K) == True{} : Bool}) -> {Bool.and(Nat.is_lt(L, 1n+K), H.allz(HC.dropn(L, ps))) == True{} : Bool}:
+  h
+
+def HCT(+T: List<&2, D.Tok>) -> {HC.hcl(9n, E2.LC(T)) == HC.hcl(9n, HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7)) : U32}:
+  {==}
+
+# hclz for any token list T: generic, so nothing unfolds E2.CTK
+def HCLZT(+T: List<&2, D.Tok>, +hl19: {S.lenl(HF.mt(HF.VALS(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7))) == 19n : Nat}) -> {Hy.clz(Nat.sub(19n, U32.to_nat(HC.hcl(9n, E2.LC(T)))), U32.to_nat(HC.hcl(9n, E2.LC(T))), HF.mt(HF.VALS(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7))) == True{} : Bool}:
+  +HCn = U32.to_nat(HC.hcl(9n, HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7)))
+  +CL = HF.mt(HF.VALS(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7))
+  +PS = HC.pseg(19n, 9n, HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7), 0)
+  +hz = Arr.BP.and.r(Nat.is_lt(HCn, 1n+19n), H.allz(HC.dropn(HCn, PS)), JJX(PS, HCn, 19n, HC.HCLZ(9n, HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7), Arr.AR.P2(9n), Sk.p2.up(9n, 32n, {==}), {==})))
+  +hm = ED.HL.mirr(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7, {==})
+  +r = CLZD(HCn, 19n, 0, 0n, {==}, {==}, HC.cob19(), HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7), CL, hm, hl19, hz)
+  +r2 = Equal.trans(Bool, Hy.clz(Nat.sub(19n, HCn), HCn, CL), Hy.clz(Nat.sub(19n, HCn), Nat.add(HCn, 0n), CL), True{},
+    Equal.cong(Nat, Bool, z => Hy.clz(Nat.sub(19n, HCn), z, CL), HCn, Nat.add(HCn, 0n), Equal.sym(Nat, Nat.add(HCn, 0n), HCn, Arr.C4.Nat.add_zero(HCn))), r)
+  +e = HCT(T)
+  Equal.trans(Bool, Hy.clz(Nat.sub(19n, U32.to_nat(HC.hcl(9n, E2.LC(T)))), U32.to_nat(HC.hcl(9n, E2.LC(T))), CL), Hy.clz(Nat.sub(19n, HCn), HCn, CL), True{},
+    Equal.cong(U32, Bool, u => Hy.clz(Nat.sub(19n, U32.to_nat(u)), U32.to_nat(u), CL), HC.hcl(9n, E2.LC(T)), HC.hcl(9n, HF.OUT(FC.TLT(FC.FT(T), E2.FEW(T)), 19, 7)), e), r2)
+
+# the one unfolding of E2.HCF (it evaluates E2.CTK: ~30 s)
+def HCF.e(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {E2.HCF(FL, FD) == HC.hcl(9n, E2.LC(E2.CTK(FL, FD))) : U32}:
+  {==}
+
 # Exported: OKD's hclz
 def HCLZ(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))) == True{} : Bool}:
-  +HCn = U32.to_nat(E2.HCF(FL, FD))
-  +CL = HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))
-  +PS = HC.pseg(19n, 9n, E2.LCF(FL, FD), 0)
-  +hz = Arr.BP.and.r(Nat.is_lt(HCn, 1n+19n), H.allz(HC.dropn(HCn, PS)), HC.HCLZ(9n, E2.LCF(FL, FD), Arr.AR.P2(9n), Sk.p2.up(9n, 32n, {==}), {==}))
-  +hm = ED.HL.mirr(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7, {==})
-  +r = CLZD(HCn, 19n, 0, 0n, {==}, {==}, HC.cob19(), E2.LCF(FL, FD), CL, hm, E2.a.hl19(FL, FD), hz)
-  Equal.trans(Bool, Hy.clz(Nat.sub(19n, HCn), HCn, CL), Hy.clz(Nat.sub(19n, HCn), Nat.add(HCn, 0n), CL), True{},
-    Equal.cong(Nat, Bool, z => Hy.clz(Nat.sub(19n, HCn), z, CL), HCn, Nat.add(HCn, 0n), Equal.sym(Nat, Nat.add(HCn, 0n), HCn, Arr.C4.Nat.add_zero(HCn))), r)
+  Equal.trans(Bool, Hy.clz(Nat.sub(19n, U32.to_nat(E2.HCF(FL, FD))), U32.to_nat(E2.HCF(FL, FD)), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))), Hy.clz(Nat.sub(19n, U32.to_nat(HC.hcl(9n, E2.LC(E2.CTK(FL, FD))))), U32.to_nat(HC.hcl(9n, E2.LC(E2.CTK(FL, FD)))), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))), True{},
+    Equal.cong(U32, Bool, u => Hy.clz(Nat.sub(19n, U32.to_nat(u)), U32.to_nat(u), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7))), E2.HCF(FL, FD), HC.hcl(9n, E2.LC(E2.CTK(FL, FD))), HCF.e(FL, FD)), HCLZT(E2.CTK(FL, FD), E2.a.hl19(FL, FD)))
