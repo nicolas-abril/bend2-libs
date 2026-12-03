@@ -34,6 +34,9 @@ import ./stl4.bend as S4
 import ./sharp0.bend as Sz
 import ./bln0.bend as B0n
 import ./bln2.bend as B2
+import ./hdcd.bend as Hd
+import ./hdec.bend as Hc
+import ./bign.bend as Bn
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
@@ -139,8 +142,28 @@ def YD(Y: Nat, hp: {Nat.is_lt(0n, Y) == True{} : Bool}) -> {Nat.is_lt(Y, Nat.dou
       Sz.LE2(p)
 
 # the closed fact: carry and a batch fit 2^24
-def c24() -> {Nat.is_lt(Nat.add(32768n, U32.to_nat(15237120)), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
+# W.U is up, over variables (so no instance is ever unfolded)
+def UU(+k: Nat, +x: Nat) -> {Hc.U(k, x) == Arr.C4.Nat.up(k, x) : Nat}:
   {==}
+
+# the closed fact: carry and a batch fit 2^24. to_nat(15237120) is a
+# unary Nat of 15M nodes (a minute to build), so it is reached as
+# to_nat(1860 << 13) = 2^13 to_nat(1860) and compared in 2^13 units.
+def c24() -> {Nat.is_lt(Nat.add(32768n, U32.to_nat(15237120)), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
+  +e1 = Equal.trans(Nat, U32.to_nat(15237120), U32.to_nat(U32.shln(1860, 13n)), Arr.C4.Nat.up(13n, U32.to_nat(1860)),
+    Equal.cong(U32, Nat, z => U32.to_nat(z), 15237120, U32.shln(1860, 13n), {==}),
+    Equal.trans(Nat, U32.to_nat(U32.shln(1860, 13n)), Hc.U(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Hd.SHLV(13n, 1860, 11n, {==}, {==}), UU(13n, U32.to_nat(1860))))
+  +h1 = C2.nlt.le(32768n, Arr.C4.Nat.up(13n, 4n), {==})
+  +h2 = C2.le.rw(U32.to_nat(15237120), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), e1, C2.le.refl(Arr.C4.Nat.up(13n, U32.to_nat(1860))))
+  +h3 = C2.add.le(32768n, U32.to_nat(15237120), Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860)), h1, h2)
+  +h4 = C2.le.rwb(Nat.add(32768n, U32.to_nat(15237120)), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Equal.sym(Nat, Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.V.Up.add(13n, 4n, U32.to_nat(1860))), h3)
+  +eP = Equal.trans(Nat, Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(Nat.add(13n, 11n)), Arr.AR.P2(24n),
+    Equal.sym(Nat, Arr.AR.P2(Nat.add(13n, 11n)), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Bn.P2s(13n, 11n)),
+    Equal.cong(Nat, Nat, z => Arr.AR.P2(z), Nat.add(13n, 11n), 24n, {==}))
+  +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n))), Nat.is_lt(Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), True{}, Bn.upLt(13n, Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), {==})
+  C2.le.trans(Nat.add(32768n, U32.to_nat(15237120)), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.AR.P2(24n), h4,
+    C2.le.rwb(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(24n), eP,
+      C2.lt.le(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), lt)))
 
 def TL1(+b: List<&2, U32>, +t: List<&2, U32>, +Y: Nat, +h: {Nat.is_lt(Pk.lenn(R.cat_bytes(b, t)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(b), 1n+Y) == True{} : Bool}:
   C2.le.trans(Pk.lenn(b), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, C2.le.addr(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
