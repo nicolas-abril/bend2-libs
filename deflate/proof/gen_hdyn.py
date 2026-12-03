@@ -850,8 +850,15 @@ def gen_mc():
         w.append(ind + "  case Nil{}:")
         ind += "    "
         L = lst(19, "[]")
-        CT = "ct(%s, 0n, %s, Pk.Zt(5n))" % (Kn, L)
+        CT0 = "ct(%s, 0n, %s, Pk.Zt(5n))" % (Kn, L)
         sent = set(ORD[:K])
+        # ct's tree written out once (one evaluation), so each conjunct's
+        # lookup walks a literal tree instead of re-running the K puts
+        def tree(lo, d):
+            if d == 0:
+                return "Arr.BTL{%s}" % ("U32.from_nat(%s)" % cs[lo] if lo in sent else "0")
+            return "Arr.BTN{%s, %s}" % (tree(lo, d - 1), tree(lo + (1 << (d - 1)), d - 1))
+        CT = tree(0, 5)
         pf = "{==}"
         for j in reversed(range(19)):
             c = cs[j]
@@ -864,7 +871,7 @@ def gen_mc():
                 cj = "Nat.is_eq(U32.to_nat(0), %s)" % c
                 pj = "Hb.eqb(U32.to_nat(0), %s, Equal.trans(Nat, U32.to_nat(0), 0n, %s, {==}, Equal.sym(Nat, %s, 0n, %s)))" % (c, c, c, ez)
             pf = "Arr.BP.and.mk(%s, K.mirr(5n, %s, %s, %dn), %s, %s)" % (cj, CT, lst(19, "[]", j + 1), j + 1, pj, pf)
-        w.append(ind + pf)
+        w.append(ind + "Equal.trans(Bool, K.mirr(5n, %s, %s, 0n), K.mirr(5n, %s, %s, 0n), True{}, Equal.cong(Arr.D.BT, Bool, t => K.mirr(5n, t, %s, 0n), %s, %s, {==}), %s)" % (CT0, L, CT, L, L, CT0, CT, pf))
     emit("\n".join(w) + "\n")
 
 

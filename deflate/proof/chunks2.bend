@@ -233,11 +233,35 @@ def cf.b() -> {Nat.is_lt(Nat.add(Pk.q4(Nat.add(Nat.add(U32.to_nat(32768), U32.to
 def cf.c() -> {Nat.is_lt(Nat.add(Pk.q4(Nat.add(Nat.add(U32.to_nat(32768), U32.to_nat(253952)), U32.to_nat(3))), U32.to_nat(3)), 1n+Arr.AR.P2(17n)) == True{} : Bool}:
   {==}
 
-def cf.d() -> {Nat.is_lt(Pk.q4(Arr.AR.P2(24n)), 1n+Arr.AR.P2(22n)) == True{} : Bool}:
+# 2^k facts generically, so no 2^22..2^24 Nat is ever built
+def dbl.add(+x: Nat) -> {Nat.double(x) == Nat.add(x, x) : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, 2n+Nat.double(p), 2n+Nat.add(p, p), 1n+Nat.add(p, 1n+p),
+        Equal.cong(Nat, Nat, z => 2n+z, Nat.double(p), Nat.add(p, p), dbl.add(p)),
+        Equal.cong(Nat, Nat, z => 1n+z, 1n+Nat.add(p, p), Nat.add(p, 1n+p), Equal.sym(Nat, Nat.add(p, 1n+p), 1n+Nat.add(p, p), Arr.C4.Nat.add_succ(p, p))))
+
+def P2D(+k: Nat) -> {Nat.double(Arr.AR.P2(k)) == Arr.AR.P2(1n+k) : Nat}:
   {==}
 
-def cf.e() -> {Nat.is_lt(Nat.add(Arr.AR.P2(22n), Arr.AR.P2(17n)), 1n+Arr.AR.P2(23n)) == True{} : Bool}:
+def P2DD(+k: Nat) -> {Nat.double(Nat.double(Arr.AR.P2(k))) == Arr.AR.P2(2n+k) : Nat}:
   {==}
+
+def P2A(+k: Nat) -> {Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)) == Arr.AR.P2(1n+k) : Nat}:
+  Equal.trans(Nat, Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), Nat.double(Arr.AR.P2(k)), Arr.AR.P2(1n+k), Equal.sym(Nat, Nat.double(Arr.AR.P2(k)), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), dbl.add(Arr.AR.P2(k))), P2D(k))
+
+def cf.d() -> {Nat.is_lt(Pk.q4(Arr.AR.P2(24n)), 1n+Arr.AR.P2(22n)) == True{} : Bool}:
+  +e24 = Equal.trans(Nat, Nat.double(Nat.double(Arr.AR.P2(22n))), Arr.AR.P2(2n+22n), Arr.AR.P2(24n), P2DD(22n), Equal.cong(Nat, Nat, z => Arr.AR.P2(z), 2n+22n, 24n, {==}))
+  +eq = Equal.trans(Nat, Pk.q4(Arr.AR.P2(24n)), Pk.q4(Nat.double(Nat.double(Arr.AR.P2(22n)))), Arr.AR.P2(22n), Equal.cong(Nat, Nat, z => Pk.q4(z), Arr.AR.P2(24n), Nat.double(Nat.double(Arr.AR.P2(22n))), Equal.sym(Nat, Nat.double(Nat.double(Arr.AR.P2(22n))), Arr.AR.P2(24n), e24)), Pk.q4.c0(Arr.AR.P2(22n)))
+  le.rw(Pk.q4(Arr.AR.P2(24n)), Arr.AR.P2(22n), Arr.AR.P2(22n), eq, le.refl(Arr.AR.P2(22n)))
+
+def cf.e() -> {Nat.is_lt(Nat.add(Arr.AR.P2(22n), Arr.AR.P2(17n)), 1n+Arr.AR.P2(23n)) == True{} : Bool}:
+  +h17 = lt.le(Arr.AR.P2(17n), Arr.AR.P2(22n), Arr.AR.p2.lt(17n, 22n, {==}))
+  +h = add.le(Arr.AR.P2(22n), Arr.AR.P2(17n), Arr.AR.P2(22n), Arr.AR.P2(22n), le.refl(Arr.AR.P2(22n)), h17)
+  +eD = Equal.trans(Nat, Nat.add(Arr.AR.P2(22n), Arr.AR.P2(22n)), Arr.AR.P2(1n+22n), Arr.AR.P2(23n), P2A(22n), Equal.cong(Nat, Nat, z => Arr.AR.P2(z), 1n+22n, 23n, {==}))
+  le.trans(Nat.add(Arr.AR.P2(22n), Arr.AR.P2(17n)), Nat.add(Arr.AR.P2(22n), Arr.AR.P2(22n)), Arr.AR.P2(23n), h, le.rw(Nat.add(Arr.AR.P2(22n), Arr.AR.P2(22n)), Arr.AR.P2(23n), Arr.AR.P2(23n), eD, le.refl(Arr.AR.P2(23n))))
 
 def le.rwb(+x: Nat, +Y: Nat, +Z: Nat, e: {Y == Z : Nat}, h: {Nat.is_lt(x, 1n+Y) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Z) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(x, 1n+Z), Nat.is_lt(x, 1n+Y), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, 1n+z), Z, Y, Equal.sym(Nat, Y, Z, e)), h)

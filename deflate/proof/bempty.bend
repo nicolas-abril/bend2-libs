@@ -42,14 +42,10 @@ def FS(last: Bool) -> List<&2, St.Fb>:
 
 # the pass at its end from the start: no tokens, one stored block
 def CG(+g: U32, +lz: U32, +ni: U32, +c: U32, s: Bool, w: Array<U32>, hd: Array<U32>, prev: Array<U32>, +i0: U32, +n: U32, last: Bool) -> {R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), i0, n, 0, 0, 0, True{}, True{}}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]) == EB(last) : List<&2, U32>}:
-  match s last:
-    case True{} True{}:
+  match last:
+    case True{}:
       {==}
-    case True{} False{}:
-      {==}
-    case False{} True{}:
-      {==}
-    case False{} False{}:
+    case False{}:
       {==}
 
 def cmp.self(+X: Nat) -> {Nat.cmp(X, X) == EQ{} : Cmp}:
@@ -68,16 +64,23 @@ def ge.self(+x: U32) -> {U32.is_ge(x, x) == True{} : Bool}:
     Equal.cong(Cmp, Bool, z => Cmp.is_ge(z), Nat.cmp(U32.to_nat(x), U32.to_nat(x)), EQ{}, cmp.self(U32.to_nat(x))))
 
 # a chunk starting at its end, for any tables
+def F4() -> {U32.to_nat(((0 / 256) + 4 : U32)) == 4n : Nat}:
+  {==}
+
+def L4() -> {(0 + 4 : U32) == 4 : U32}:
+  {==}
+
 def CG2(+g: U32, +lz: U32, +ni: U32, +c: U32, s: Bool, ht: D.In, +x: U32, last: Bool) -> {R.sinks_bytes([D.ck_go(ht, x, x, D.Cf{g, lz, ni, c, s}, last)]) == EB(last) : List<&2, U32>}:
   match ht:
     case D.In{w, hd, prev}:
-      Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat((((x - x : U32) / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, ((x - x : U32) + 4 : U32)), last)]),
-          R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((0 / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), EB(last),
-        Equal.cong(U32, List<&2, U32>, z => R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((z / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (z + 4 : U32)), last)]), (x - x : U32), 0, usub.self(x)),
-        Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((0 / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]),
-            R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, True{}, True{}}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), EB(last),
-          Equal.cong(Bool, List<&2, U32>, b => R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, b, b}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), U32.is_ge(x, x), True{}, ge.self(x)),
-          CG(g, lz, ni, c, s, w, hd, prev, x, x, last)))
+      +e1 = Equal.cong(U32, List<&2, U32>, z => R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((z / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (z + 4 : U32)), last)]), (x - x : U32), 0, usub.self(x))
+      +e2 = Equal.cong(Nat, List<&2, U32>, f => R.sinks_bytes([D.ck_end(D.bk_loop(f, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), U32.to_nat(((0 / 256) + 4 : U32)), 4n, F4())
+      +e3 = Equal.cong(U32, List<&2, U32>, u => R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, u), last)]), (0 + 4 : U32), 4, L4())
+      +e4 = Equal.cong(Bool, List<&2, U32>, b => R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, b, b}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), U32.is_ge(x, x), True{}, ge.self(x))
+      Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat((((x - x : U32) / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, ((x - x : U32) + 4 : U32)), last)]), R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((0 / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), EB(last), e1,
+        Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(U32.to_nat(((0 / 256) + 4 : U32)), D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), EB(last), e2,
+          Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, (0 + 4 : U32)), last)]), R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), EB(last), e3,
+            Equal.trans(List<&2, U32>, R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, U32.is_ge(x, x), U32.is_ge(x, x)}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), R.sinks_bytes([D.ck_end(D.bk_loop(4n, D.Bk{D.Lz{w, hd, prev, D.ts_new(D.ts_mk(s)), x, x, 0, 0, 0, True{}, True{}}, D.Bw{Words.sink_new(), 0, 0, False{}}, False{}}, D.Cf{g, lz, ni, c, s}, last, 4), last)]), EB(last), e4, CG(g, lz, ni, c, s, w, hd, prev, x, x, last)))))
 
 # the one chunk's copy, whatever it holds
 def TOPE(+g: U32, +lz: U32, +ni: U32, +c: U32, s: Bool, r: Array<U32> & Array<U32>, +x: U32, +dd: U32, last: Bool) -> {R.sinks_bytes(D.parts_list(D.par_tree(D.tree_head(D.pair_loop(32n, D.lv_list(D.lv_add(r, [], x, x, dd, last)), 1, True{})), D.Cf{g, lz, ni, c, s}), [])) == EB(last) : List<&2, U32>}:
