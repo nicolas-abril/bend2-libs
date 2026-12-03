@@ -55,6 +55,9 @@ def lent.trev(l: List<&2, D.Tok>, +acc: List<&2, D.Tok>) -> {FC.lent(D.trev(l, a
       Equal.trans(Nat, FC.lent(D.trev(t, Con{h, acc})), Nat.add(FC.lent(t), 1n+FC.lent(acc)), 1n+Nat.add(FC.lent(t), FC.lent(acc)),
         lent.trev(t, Con{h, acc}), Arr.C4.Nat.add_succ(FC.lent(t), FC.lent(acc)))
 
+def lent.trev0(+l: List<&2, D.Tok>) -> {FC.lent(D.trev(l, [])) == Nat.add(FC.lent(l), 0n) : Nat}:
+  lent.trev(l, [])
+
 # Each token emits a length
 # -------------------------
 
@@ -123,14 +126,49 @@ def RLEN(T: List<&2, D.Tok>, +p: U32, +hw: {H.allwf(T) == True{} : Bool}) -> {Na
           +ht = Arr.BP.and.r(H.wf1(D.Tok{s, e, eb, ds, dx, db}), H.allwf(t), hw)
           RLB(U32.is_lt(s, 16), U32.is_eq(s, 16), U32.is_eq(s, 17), s, e, eb, t, p, h1, RLEN(t, s, ht), RLEN(t, p, ht), RLEN(t, 0, ht))
 
+# The run-length tokens decode to the whole code length table (ENC on
+# df_4's lengths), stated once: the conversions that unfold ALLt and CTK
+# cost seconds each, so every user goes through ENCK.
+# ALLt and SN unfolded, once each
+def ALLtE(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {E2.ALLt(FL, FD) == H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)) : Arr.D.BT}:
+  {==}
+
+def SNE(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {ED.SN(FL, FD) == Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))) : Nat}:
+  {==}
+
+def PERF9(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Arr.AR.perf(9n, E2.ALLt(FL, FD)) == True{} : Bool}:
+  Equal.trans(Bool, Arr.AR.perf(9n, E2.ALLt(FL, FD)), Arr.AR.perf(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), True{},
+    Equal.cong(Arr.D.BT, Bool, z => Arr.AR.perf(9n, z), E2.ALLt(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLtE(FL, FD)),
+    H.Tr.perf(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)))
+
+# the whole table's first SN lengths are the literal then the distance lengths
+def SEGN(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.seg(9n, E2.ALLt(FL, FD), 0n, ED.SN(FL, FD)) == H.napp(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))), H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))) : List<&2, U32>}:
+  +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Nat.is_lt(ED.SN(FL, FD), 1n+Arr.AR.P2(9n)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(9n)), Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), ED.SN(FL, FD), Equal.sym(Nat, ED.SN(FL, FD), Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), SNE(FL, FD))), ED.SN.q9(FL, FD))
+  Equal.trans(List<&2, U32>, H.seg(9n, E2.ALLt(FL, FD), 0n, ED.SN(FL, FD)), H.seg(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), 0n, ED.SN(FL, FD)), H.napp(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))), H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))),
+    Equal.cong(Arr.D.BT, List<&2, U32>, z => H.seg(9n, z, 0n, ED.SN(FL, FD)), E2.ALLt(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLtE(FL, FD)),
+    Equal.trans(List<&2, U32>, H.seg(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), 0n, ED.SN(FL, FD)), H.seg(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), 0n, Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD)))), H.napp(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))), H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))),
+      Equal.cong(Nat, List<&2, U32>, z => H.seg(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), 0n, z), ED.SN(FL, FD), Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), SNE(FL, FD)),
+      H.ALLSEG(9n, ED.LLt(FL), 9n, ED.DLt(FD), U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD)), hb)))
+
+def ENCR(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {H.rld(D.trev(H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(E2.ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), []), 0) == H.seg(9n, E2.ALLt(FL, FD), 0n, U32.to_nat(ED.TOT(FL, FD))) : List<&2, U32>}:
+  H.ENC(9n, {==}, E2.ALLt(FL, FD), PERF9(FL, FD), Array.new(U32, 5n, 0), ED.TOT(FL, FD), E2.tot.p9(FL, FD), ED.TOT.pos(FL, FD), H.seg.alll(U32.to_nat(ED.TOT(FL, FD)), 9n, E2.ALLt(FL, FD), 0n, E2.ALLt.allt(FL, FD, P, hP)))
+
+def CTKE(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {E2.CTK(FL, FD) == H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(E2.ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) : List<&2, D.Tok>}:
+  {==}
+
+def ENCK(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {H.rld(D.trev(E2.CTK(FL, FD), []), 0) == H.seg(9n, E2.ALLt(FL, FD), 0n, U32.to_nat(ED.TOT(FL, FD))) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, H.rld(D.trev(E2.CTK(FL, FD), []), 0), H.rld(D.trev(H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(E2.ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), []), 0), H.seg(9n, E2.ALLt(FL, FD), 0n, U32.to_nat(ED.TOT(FL, FD))),
+    Equal.cong(List<&2, D.Tok>, List<&2, U32>, x => H.rld(D.trev(x, []), 0), E2.CTK(FL, FD), H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(E2.ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), CTKE(FL, FD)), ENCR(FL, FD, P, hP))
+
 # Exported: fewer than 512 run-length tokens (DF1's hnT)
 def HNT9(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {Nat.is_lt(FC.lent(E2.CTK(FL, FD)), Arr.AR.P2(9n)) == True{} : Bool}:
   +C = E2.CTK(FL, FD)
   +T = D.trev(E2.CTK(FL, FD), [])
   +N = U32.to_nat(ED.TOT(FL, FD))
-  +eT = Equal.trans(Nat, FC.lent(T), Nat.add(FC.lent(C), 0n), FC.lent(C), lent.trev(C, []), Arr.C4.Nat.add_zero(FC.lent(C)))
+  +eT = Equal.trans(Nat, FC.lent(T), Nat.add(FC.lent(C), 0n), FC.lent(C), lent.trev0(C), Arr.C4.Nat.add_zero(FC.lent(C)))
   +hr = RLEN(T, 0, E2.CTK.wf(FL, FD, P, hP))
-  +eR = H.ENC(9n, {==}, E2.ALLt(FL, FD), H.Tr.perf(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), E2.W1(FL), 0n)), Array.new(U32, 5n, 0), ED.TOT(FL, FD), E2.tot.p9(FL, FD), ED.TOT.pos(FL, FD), H.seg.alll(N, 9n, E2.ALLt(FL, FD), 0n, E2.ALLt.allt(FL, FD, P, hP)))
+  +eR = ENCK(FL, FD, P, hP)
   +eN = Equal.trans(Nat, Pk.lenn(H.rld(T, 0)), Pk.lenn(H.seg(9n, E2.ALLt(FL, FD), 0n, N)), N, Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), H.rld(T, 0), H.seg(9n, E2.ALLt(FL, FD), 0n, N), eR), lenn.seg(9n, E2.ALLt(FL, FD), N, 0n))
   +h1 = Equal.trans(Bool, Nat.is_lt(FC.lent(C), 1n+N), Nat.is_lt(FC.lent(T), 1n+N), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), FC.lent(C), FC.lent(T), Equal.sym(Nat, FC.lent(T), FC.lent(C), eT)),
@@ -177,20 +215,33 @@ def RLD(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {
   +N = U32.to_nat(ED.TOT(FL, FD))
   +HL = U32.to_nat(ED.HLv(FL))
   +HD = U32.to_nat(ED.HDv(FD))
-  +eR = H.ENC(9n, {==}, E2.ALLt(FL, FD), H.Tr.perf(9n, H.spf(HD, 9n, ED.DLt(FD), E2.W1(FL), 0n)), Array.new(U32, 5n, 0), ED.TOT(FL, FD), E2.tot.p9(FL, FD), ED.TOT.pos(FL, FD), H.seg.alll(N, 9n, E2.ALLt(FL, FD), 0n, E2.ALLt.allt(FL, FD, P, hP)))
+  +eR = ENCK(FL, FD, P, hP)
   Equal.trans(List<&2, U32>, H.rld(Hy.rtks(E.rts(T)), 0), H.rld(T, 0), H.napp(H.seg(9n, ED.LLt(FL), 0n, HL), H.seg(9n, ED.DLt(FD), 0n, HD)), BS.rld.rt(T, 0),
     Equal.trans(List<&2, U32>, H.rld(T, 0), H.seg(9n, E2.ALLt(FL, FD), 0n, N), H.napp(H.seg(9n, ED.LLt(FL), 0n, HL), H.seg(9n, ED.DLt(FD), 0n, HD)), eR,
-      Equal.trans(List<&2, U32>, H.seg(9n, E2.ALLt(FL, FD), 0n, N), H.seg(9n, E2.ALLt(FL, FD), 0n, Nat.add(HL, HD)), H.napp(H.seg(9n, ED.LLt(FL), 0n, HL), H.seg(9n, ED.DLt(FD), 0n, HD)),
-        Equal.cong(Nat, List<&2, U32>, z => H.seg(9n, E2.ALLt(FL, FD), 0n, z), N, Nat.add(HL, HD), ED.TOT.n(FL, FD)),
-        H.ALLSEG(9n, ED.LLt(FL), 9n, ED.DLt(FD), HL, HD, ED.SN.q9(FL, FD)))))
+      Equal.trans(List<&2, U32>, H.seg(9n, E2.ALLt(FL, FD), 0n, N), H.seg(9n, E2.ALLt(FL, FD), 0n, ED.SN(FL, FD)), H.napp(H.seg(9n, ED.LLt(FL), 0n, HL), H.seg(9n, ED.DLt(FD), 0n, HD)),
+        Equal.cong(Nat, List<&2, U32>, z => H.seg(9n, E2.ALLt(FL, FD), 0n, z), N, ED.SN(FL, FD), ED.TOT.n(FL, FD)),
+        SEGN(FL, FD))))
 
-# the sent lengths as U32s
-def LUS(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD))) == H.napp(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))), H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))) : List<&2, U32>}:
-  +A = H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL)))
-  +B = H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))
+# the sent lengths as U32s: generically, then LITs / DSTs unfolded once each
+def LUSG(+A: List<&2, U32>, +B: List<&2, U32>) -> {H.napp(Hy.LU(HF.mt(A)), Hy.LU(HF.mt(B))) == H.napp(A, B) : List<&2, U32>}:
   Equal.trans(List<&2, U32>, H.napp(Hy.LU(HF.mt(A)), Hy.LU(HF.mt(B))), H.napp(A, Hy.LU(HF.mt(B))), H.napp(A, B),
     Equal.cong(List<&2, U32>, List<&2, U32>, z => H.napp(z, Hy.LU(HF.mt(B))), Hy.LU(HF.mt(A)), A, LUMT(A)),
     Equal.cong(List<&2, U32>, List<&2, U32>, z => H.napp(A, z), Hy.LU(HF.mt(B)), B, LUMT(B)))
+
+def LITsE(+FL: Arr.D.BT) -> {E4.LITs(FL) == HF.mt(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL)))) : List<&2, Nat>}:
+  {==}
+
+def DSTsE(+FD: Arr.D.BT) -> {E4.DSTs(FD) == HF.mt(H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))) : List<&2, Nat>}:
+  {==}
+
+def LUS(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD))) == H.napp(H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL))), H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))) : List<&2, U32>}:
+  +A = H.seg(9n, ED.LLt(FL), 0n, U32.to_nat(ED.HLv(FL)))
+  +B = H.seg(9n, ED.DLt(FD), 0n, U32.to_nat(ED.HDv(FD)))
+  Equal.trans(List<&2, U32>, H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD))), H.napp(Hy.LU(HF.mt(A)), Hy.LU(E4.DSTs(FD))), H.napp(A, B),
+    Equal.cong(List<&2, Nat>, List<&2, U32>, z => H.napp(Hy.LU(z), Hy.LU(E4.DSTs(FD))), E4.LITs(FL), HF.mt(A), LITsE(FL)),
+    Equal.trans(List<&2, U32>, H.napp(Hy.LU(HF.mt(A)), Hy.LU(E4.DSTs(FD))), H.napp(Hy.LU(HF.mt(A)), Hy.LU(HF.mt(B))), H.napp(A, B),
+      Equal.cong(List<&2, Nat>, List<&2, U32>, z => H.napp(Hy.LU(HF.mt(A)), Hy.LU(z)), E4.DSTs(FD), HF.mt(B), DSTsE(FD)),
+      LUSG(A, B)))
 
 # Exported: OKD's hld
 def HLD(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {Hy.lueq(H.rld(Hy.rtks(E.rts(D.trev(E2.CTK(FL, FD), []))), 0), H.napp(Hy.LU(E4.LITs(FL)), Hy.LU(E4.DSTs(FD)))) == True{} : Bool}:
