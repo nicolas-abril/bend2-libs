@@ -1,0 +1,45 @@
+# tar.bend's archive / unarchive on a few concrete members: prints each
+# member read back and whether the round trip gives the members back
+import Base
+import ../tar.bend as T
+import ../roundtrip.bend as R
+
+def same_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
+  match xs, ys:
+    case Nil{}, Nil{}:
+      True{}
+    case Con{a, s}, Con{b, t}:
+      U32.is_eq(a, b) && same_bytes(s, t)
+    case Nil{}, Con{b, t}:
+      False{}
+    case Con{a, s}, Nil{}:
+      False{}
+
+def same_str(x: String, y: String) -> Bool:
+  same_bytes(T.str_bytes(x), T.str_bytes(y))
+
+def same(xs: List<&1, T.Member>, ys: List<&1, T.Member>) -> Bool:
+  match xs, ys:
+    case Nil{}, Nil{}:
+      True{}
+    case Con{T.Member{n, d}, s}, Con{T.Member{m, e}, t}:
+      same_str(n, m) && same_bytes(d, e) && same(s, t)
+    case Nil{}, Con{b, t}:
+      False{}
+    case Con{a, s}, Nil{}:
+      False{}
+
+def body(n: Nat, +k: U32) -> List<&2, U32>:
+  match n:
+    case 0n:
+      []
+    case 1n+p:
+      ((k * 37 + 11) % 256 : U32) <> body(p, (k + 1 : U32))
+
+def ms() -> List<&1, T.Member>:
+  [T.Member{"hello.txt", body(700n, 0)}, T.Member{"empty", []}, T.Member{"dir/a-name-of-some-length.bin", body(512n, 3)}]
+
+def main() -> Bool:
+  +a = T.archive(ms())
+  u = T.unarchive(a)
+  T.members_ok(ms()) && U32.is_eq(R.len(a), 4096) && same(u, ms())
