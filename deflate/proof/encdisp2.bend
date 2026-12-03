@@ -63,12 +63,26 @@ def hd.len(+FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.HDv(FD)), 1n+S.lenl(HF.mt(
   %Equal.sym(Nat, S.lenl(HF.mt(HF.VALS(ED.GD(FD), 30, 15))), U32.to_nat(30), HF.HL.len(ED.GD(FD), 30, 15)) : {Nat.is_lt(U32.to_nat(ED.HDv(FD)), 1n+_) == True{} : Bool}
   ED.HD.hi(FD)
 
+# Each def below that must be unfolded at the counts FL, FD is unfolded once,
+# in its own lemma (allt.u, ctk.u, lcf.u, hcf.u: tens of seconds each, as
+# the checker evaluates the tables); every other step matches rigidly.
+def allt.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)) == ALLt(FL, FD) : Arr.D.BT}:
+  {==}
+
 def ALLt.allt(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {H.allt(ALLt(FL, FD)) == True{} : Bool}:
   +l1 = HF.mt(HF.VALS(ED.GL(FL), 286, 15))
   +l2 = HF.mt(HF.VALS(ED.GD(FD), 30, 15))
-  +w1 = spf.allm(U32.to_nat(ED.HLv(FL)), ED.LLt(FL), l1, 0n, [], ED.HL.mirr(ED.GL(FL), 286, 15, {==}), le15.of(l1, P, HF.HL.valid(ED.GL(FL), 286, 15, P, hP, {==}, {==}, 9n, {==}, {==})), hl.len(FL), {==})
-  +w2 = spf.allm(U32.to_nat(ED.HDv(FD)), ED.DLt(FD), l2, 0n, W1(FL), ED.HL.mirr(ED.GD(FD), 30, 15, {==}), le15.of(l2, P, HF.HL.valid(ED.GD(FD), 30, 15, P, hP, {==}, {==}, 5n, {==}, {==})), hd.len(FD), w1)
-  H.Tr.allt(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), W1(FL), 0n), w2)
+  +m1 = Equal.trans(Bool, K.mirr(9n, ED.LLt(FL), l1, 0n), K.mirr(9n, HF.OUT(ED.GL(FL), 286, 15), l1, 0n), True{}, Equal.cong(Arr.D.BT, Bool, z => K.mirr(9n, z, l1, 0n), ED.LLt(FL), HF.OUT(ED.GL(FL), 286, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GL(FL), 286, 15), ED.LLt(FL), ED.LLt.eq(FL))), ED.HL.mirr(ED.GL(FL), 286, 15, {==}))
+  +w1 = spf.allm(U32.to_nat(ED.HLv(FL)), ED.LLt(FL), l1, 0n, [], m1, le15.of(l1, P, HF.HL.valid(ED.GL(FL), 286, 15, P, hP, {==}, {==}, 9n, {==}, {==})), hl.len(FL), {==})
+  +w2 = spf.allm(U32.to_nat(ED.HDv(FD)), ED.DLt(FD), l2, 0n, H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), ED.HL.mirr(ED.GD(FD), 30, 15, {==}), le15.of(l2, P, HF.HL.valid(ED.GD(FD), 30, 15, P, hP, {==}, {==}, 5n, {==}, {==})), hd.len(FD), w1)
+  Equal.trans(Bool, H.allt(ALLt(FL, FD)), H.allt(H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), True{}, Equal.cong(Arr.D.BT, Bool, z => H.allt(z), ALLt(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), Equal.sym(Arr.D.BT, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLt(FL, FD), allt.u(FL, FD))), H.Tr.allt(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n), w2))
+
+def ALLt.perf(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Arr.AR.perf(9n, ALLt(FL, FD)) == True{} : Bool}:
+  Equal.trans(Bool, Arr.AR.perf(9n, ALLt(FL, FD)), Arr.AR.perf(9n, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), True{}, Equal.cong(Arr.D.BT, Bool, z => Arr.AR.perf(9n, z), ALLt(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), Equal.sym(Arr.D.BT, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLt(FL, FD), allt.u(FL, FD))), H.Tr.perf(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)))
+
+# CTK unfolded once: the tokens of re_loop on ALLt
+def ctk.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) == CTK(FL, FD) : List<&2, D.Tok>}:
+  {==}
 
 def tot.q9(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.TOT(FL, FD)), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
   %Equal.sym(Nat, U32.to_nat(ED.TOT(FL, FD)), ED.SN(FL, FD), ED.TOT.n(FL, FD)) : {Nat.is_lt(_, 1n+Arr.AR.P2(9n)) == True{} : Bool}
@@ -84,16 +98,23 @@ def re0(+t: Arr.D.BT, +total: U32, +h: {U32.is_lt(0, total) == True{} : Bool}) -
   %h : {D.Re{Arr.AR.toArr(t), [], Array.new(U32, 5n, 0), 0, _} == D.Re{Arr.AR.toArr(t), [], Array.new(U32, 5n, 0), 0, U32.is_lt(0, total)} : D.Re}
   {==}
 
-# re_loop's counts are its tokens' frequencies
-def REXC(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {FC.refc(REX(FL, FD)) == Arr.AR.toArr(FC.FT(CTK(FL, FD))) : Array<U32>}:
-  +n = U32.to_nat(ED.TOT(FL, FD))
+# re_loop's counts are its tokens' frequencies, generically: Y is the
+# re_loop REG speaks of, X the same with re0's first state, C its tokens
+def rexc.g(-X: D.Re, -Y: D.Re, +e: {X == Y : D.Re}, +C: List<&2, D.Tok>, +ec: {H.retoks(X) == C : List<&2, D.Tok>}, q: FC.Q(Y)) -> {FC.refc(X) == Arr.AR.toArr(FC.FT(C)) : Array<U32>}:
+  Equal.trans(Array<U32>, FC.refc(X), FC.refc(Y), Arr.AR.toArr(FC.FT(C)), Equal.cong(D.Re, Array<U32>, z => FC.refc(z), X, Y, e),
+    Equal.trans(Array<U32>, FC.refc(Y), Arr.AR.toArr(FC.FT(H.retoks(Y))), Arr.AR.toArr(FC.FT(C)), q,
+      Equal.cong(List<&2, D.Tok>, Array<U32>, z => Arr.AR.toArr(FC.FT(z)), H.retoks(Y), C, Equal.trans(List<&2, D.Tok>, H.retoks(Y), H.retoks(X), C, Equal.cong(D.Re, List<&2, D.Tok>, z => H.retoks(z), Y, X, Equal.sym(D.Re, X, Y, e)), ec))))
+
+def REXC(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {FC.refc(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) == Arr.AR.toArr(FC.FT(CTK(FL, FD))) : Array<U32>}:
   +e0 = re0(ALLt(FL, FD), ED.TOT(FL, FD), ED.TOT.pos(FL, FD))
-  %Equal.sym(D.Re, D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, D.re_of(Arr.AR.toArr(ALLt(FL, FD)), FC.rr([]), 0, ED.TOT(FL, FD)), e0) : {FC.refc(D.re_loop(n, _, ED.TOT(FL, FD))) == Arr.AR.toArr(FC.FT(H.retoks(D.re_loop(n, _, ED.TOT(FL, FD))))) : Array<U32>}
-  FC.REG(n, 9n, {==}, ALLt(FL, FD), H.Tr.perf(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), W1(FL), 0n)), ALLt.allt(FL, FD, P, hP), True{}, [], 0, ED.TOT(FL, FD), tot.q9(FL, FD), ED.TOT.pos(FL, FD))
+  +e = Equal.cong(D.Re, D.Re, z => D.re_loop(U32.to_nat(ED.TOT(FL, FD)), z, ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, D.re_of(Arr.AR.toArr(ALLt(FL, FD)), FC.rr([]), 0, ED.TOT(FL, FD)), e0)
+  rexc.g(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)), D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.re_of(Arr.AR.toArr(ALLt(FL, FD)), FC.rr([]), 0, ED.TOT(FL, FD)), ED.TOT(FL, FD)), e, CTK(FL, FD), ctk.u(FL, FD),
+    FC.REG(U32.to_nat(ED.TOT(FL, FD)), 9n, {==}, ALLt(FL, FD), ALLt.perf(FL, FD), ALLt.allt(FL, FD, P, hP), True{}, [], 0, ED.TOT(FL, FD), tot.q9(FL, FD), ED.TOT.pos(FL, FD)))
 
 # the run-length tokens in stream order are well formed
 def CTK.wf(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {H.allwf(D.trev(CTK(FL, FD), [])) == True{} : Bool}:
-  H.WENC(9n, {==}, ALLt(FL, FD), H.Tr.perf(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), W1(FL), 0n)), Array.new(U32, 5n, 0), ED.TOT(FL, FD), tot.p9(FL, FD), ED.TOT.pos(FL, FD), ALLt.allt(FL, FD, P, hP))
+  Equal.trans(Bool, H.allwf(D.trev(CTK(FL, FD), [])), H.allwf(D.trev(H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), [])), True{}, Equal.cong(List<&2, D.Tok>, Bool, z => H.allwf(D.trev(z, [])), CTK(FL, FD), H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), Equal.sym(List<&2, D.Tok>, H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), CTK(FL, FD), ctk.u(FL, FD))),
+    H.WENC(9n, {==}, ALLt(FL, FD), ALLt.perf(FL, FD), Array.new(U32, 5n, 0), ED.TOT(FL, FD), tot.p9(FL, FD), ED.TOT.pos(FL, FD), ALLt.allt(FL, FD, P, hP)))
 
 def DF5(-tk: Array<U32>, +nt: U32, -ll: Array<U32>, -dl: Array<U32>, X: D.Re, +hl: U32, +hd: U32, -bw: D.Bw, -w: Array<U32>, +start: U32, +cov: U32, +final: Bool) -> {D.df_5(tk, nt, ll, dl, X, hl, hd, bw, w, start, cov, final) == D.df_6(tk, nt, ll, dl, H.retoks(X), D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final) : Array<U32> & D.Bw}:
   match X:
@@ -114,22 +135,90 @@ def LCF(+FL: Arr.D.BT, +FD: Arr.D.BT) -> Arr.D.BT:
 def HCF(+FL: Arr.D.BT, +FD: Arr.D.BT) -> U32:
   HC.hcl(9n, LCF(FL, FD))
 
+def lcf.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {LC(CTK(FL, FD)) == LCF(FL, FD) : Arr.D.BT}:
+  {==}
+
+def hcf.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {HC.hcl(9n, LCF(FL, FD)) == HCF(FL, FD) : U32}:
+  {==}
+
+# LC unfolded on a variable token list (cheap)
+def lc.g(+T: List<&2, D.Tok>) -> {HF.OUT(FC.TLT(FC.FT(T), FEW(T)), 19, 7) == LC(T) : Arr.D.BT}:
+  {==}
+
+# df_start .. df_pick with every table, length and state a variable: each
+# step unfolds a dispatch def on variables (cheap), the facts come in as
+# equations
+def DFS.g(-tk: Array<U32>, +nt: U32, -fl: Array<U32>, -fd: Array<U32>, -ll: Array<U32>, -dl: Array<U32>, +hl: U32, +hd: U32, -W: Array<U32>, -A: Array<U32>, X: D.Re, +C: List<&2, D.Tok>, -cl: Array<U32>, +hc: U32, -bw: D.Bw, -w: Array<U32>, +start: U32, +cov: U32, +final: Bool, +s: Bool,
+  +e1: {D.used(D.huff_lens(D.two_live(D.bump(fl, 256), 286), 286, 15), 286, 257) == (ll, hl) : Array<U32> & U32},
+  +e2: {D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1) == (dl, hd) : Array<U32> & U32},
+  +e3: {D.ap_loop(U32.to_nat(hl), D.Sp{ll, Array.new(U32, 9n, 0)}, 0, 0) == D.Sp{ll, W} : D.Sp},
+  +e4: {D.ap_loop(U32.to_nat(hd), D.Sp{dl, W}, 0, hl) == D.Sp{dl, A} : D.Sp},
+  +e5: {D.re_loop(U32.to_nat((hl + hd : U32)), D.Re{A, [], Array.new(U32, 5n, 0), 0, True{}}, (hl + hd : U32)) == X : D.Re},
+  +e6: {H.retoks(X) == C : List<&2, D.Tok>},
+  +e7: {D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4) == (cl, hc) : Array<U32> & U32},
+  +e8: {D.df_6(tk, nt, ll, dl, C, (cl, hc), hl, hd, bw, w, start, cov, final) == D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s) : Array<U32> & D.Bw}) -> {D.df_start(tk, nt, fl, fd, bw, w, start, cov, final, False{}) == D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s) : Array<U32> & D.Bw}:
+  Equal.trans(Array<U32> & D.Bw, D.df_start(tk, nt, fl, fd, bw, w, start, cov, final, False{}), D.df_2(tk, nt, D.used(D.huff_lens(D.two_live(D.bump(fl, 256), 286), 286, 15), 286, 257), D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    {==},
+    Equal.trans(Array<U32> & D.Bw, D.df_2(tk, nt, D.used(D.huff_lens(D.two_live(D.bump(fl, 256), 286), 286, 15), 286, 257), D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_2(tk, nt, (ll, hl), D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_2(tk, nt, r, D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), bw, w, start, cov, final), D.used(D.huff_lens(D.two_live(D.bump(fl, 256), 286), 286, 15), 286, 257), (ll, hl), e1),
+    Equal.trans(Array<U32> & D.Bw, D.df_2(tk, nt, (ll, hl), D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_2(tk, nt, (ll, hl), (dl, hd), bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_2(tk, nt, (ll, hl), r, bw, w, start, cov, final), D.used(D.huff_lens(D.two_live(fd, 30), 30, 15), 30, 1), (dl, hd), e2),
+    Equal.trans(Array<U32> & D.Bw, D.df_2(tk, nt, (ll, hl), (dl, hd), bw, w, start, cov, final), D.df_3(tk, nt, D.ap_loop(U32.to_nat(hl), D.Sp{ll, Array.new(U32, 9n, 0)}, 0, 0), dl, hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    {==},
+    Equal.trans(Array<U32> & D.Bw, D.df_3(tk, nt, D.ap_loop(U32.to_nat(hl), D.Sp{ll, Array.new(U32, 9n, 0)}, 0, 0), dl, hl, hd, bw, w, start, cov, final), D.df_3(tk, nt, D.Sp{ll, W}, dl, hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(D.Sp, Array<U32> & D.Bw, q => D.df_3(tk, nt, q, dl, hl, hd, bw, w, start, cov, final), D.ap_loop(U32.to_nat(hl), D.Sp{ll, Array.new(U32, 9n, 0)}, 0, 0), D.Sp{ll, W}, e3),
+    Equal.trans(Array<U32> & D.Bw, D.df_3(tk, nt, D.Sp{ll, W}, dl, hl, hd, bw, w, start, cov, final), D.df_4(tk, nt, ll, D.ap_loop(U32.to_nat(hd), D.Sp{dl, W}, 0, hl), hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    {==},
+    Equal.trans(Array<U32> & D.Bw, D.df_4(tk, nt, ll, D.ap_loop(U32.to_nat(hd), D.Sp{dl, W}, 0, hl), hl, hd, bw, w, start, cov, final), D.df_4(tk, nt, ll, D.Sp{dl, A}, hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(D.Sp, Array<U32> & D.Bw, q => D.df_4(tk, nt, ll, q, hl, hd, bw, w, start, cov, final), D.ap_loop(U32.to_nat(hd), D.Sp{dl, W}, 0, hl), D.Sp{dl, A}, e4),
+    Equal.trans(Array<U32> & D.Bw, D.df_4(tk, nt, ll, D.Sp{dl, A}, hl, hd, bw, w, start, cov, final), D.df_5(tk, nt, ll, dl, D.re_loop(U32.to_nat((hl + hd : U32)), D.Re{A, [], Array.new(U32, 5n, 0), 0, True{}}, (hl + hd : U32)), hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    {==},
+    Equal.trans(Array<U32> & D.Bw, D.df_5(tk, nt, ll, dl, D.re_loop(U32.to_nat((hl + hd : U32)), D.Re{A, [], Array.new(U32, 5n, 0), 0, True{}}, (hl + hd : U32)), hl, hd, bw, w, start, cov, final), D.df_5(tk, nt, ll, dl, X, hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(D.Re, Array<U32> & D.Bw, q => D.df_5(tk, nt, ll, dl, q, hl, hd, bw, w, start, cov, final), D.re_loop(U32.to_nat((hl + hd : U32)), D.Re{A, [], Array.new(U32, 5n, 0), 0, True{}}, (hl + hd : U32)), X, e5),
+    Equal.trans(Array<U32> & D.Bw, D.df_5(tk, nt, ll, dl, X, hl, hd, bw, w, start, cov, final), D.df_6(tk, nt, ll, dl, H.retoks(X), D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    DF5(tk, nt, ll, dl, X, hl, hd, bw, w, start, cov, final),
+    Equal.trans(Array<U32> & D.Bw, D.df_6(tk, nt, ll, dl, H.retoks(X), D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final), D.df_6(tk, nt, ll, dl, C, D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(List<&2, D.Tok>, Array<U32> & D.Bw, q => D.df_6(tk, nt, ll, dl, q, D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final), H.retoks(X), C, e6),
+    Equal.trans(Array<U32> & D.Bw, D.df_6(tk, nt, ll, dl, C, D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), hl, hd, bw, w, start, cov, final), D.df_6(tk, nt, ll, dl, C, (cl, hc), hl, hd, bw, w, start, cov, final), D.df_pick(tk, nt, ll, dl, C, cl, hl, hd, hc, bw, w, start, cov, final, s),
+    Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_6(tk, nt, ll, dl, C, r, hl, hd, bw, w, start, cov, final), D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), (cl, hc), e7),
+    e8))))))))))))
+
+# the re_loop df_4 starts, at the counts: TOT and ALLt folded
+def e5.g(+a: U32, +b: U32, +eab: {a == b : U32}, +T1: Arr.D.BT, +T2: Arr.D.BT, +eT: {T1 == T2 : Arr.D.BT}) -> {D.re_loop(U32.to_nat(a), D.Re{Arr.AR.toArr(T1), [], Array.new(U32, 5n, 0), 0, True{}}, a) == D.re_loop(U32.to_nat(b), D.Re{Arr.AR.toArr(T2), [], Array.new(U32, 5n, 0), 0, True{}}, b) : D.Re}:
+  Equal.trans(D.Re, D.re_loop(U32.to_nat(a), D.Re{Arr.AR.toArr(T1), [], Array.new(U32, 5n, 0), 0, True{}}, a), D.re_loop(U32.to_nat(b), D.Re{Arr.AR.toArr(T1), [], Array.new(U32, 5n, 0), 0, True{}}, b), D.re_loop(U32.to_nat(b), D.Re{Arr.AR.toArr(T2), [], Array.new(U32, 5n, 0), 0, True{}}, b),
+    Equal.cong(U32, D.Re, z => D.re_loop(U32.to_nat(z), D.Re{Arr.AR.toArr(T1), [], Array.new(U32, 5n, 0), 0, True{}}, z), a, b, eab),
+    Equal.cong(Arr.D.BT, D.Re, z => D.re_loop(U32.to_nat(b), D.Re{Arr.AR.toArr(z), [], Array.new(U32, 5n, 0), 0, True{}}, b), T1, T2, eT))
+
+# the code-length code's table and HCLEN, generically
+def e7.g(-X: D.Re, +C: List<&2, D.Tok>, +L: Arr.D.BT, +Hc: U32, +er: {FC.refc(X) == Arr.AR.toArr(FC.FT(C)) : Array<U32>}, +el: {LC(C) == L : Arr.D.BT}, +eh: {HC.hcl(9n, L) == Hc : U32}) -> {D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4) == (Arr.AR.toArr(L), Hc) : Array<U32> & U32}:
+  Equal.trans(Array<U32> & U32, D.used_ord(D.huff_lens(D.two_live(FC.refc(X), 19), 19, 7), 4), D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(FC.FT(C)), 19), 19, 7), 4), (Arr.AR.toArr(L), Hc),
+    Equal.cong(Array<U32>, Array<U32> & U32, a => D.used_ord(D.huff_lens(D.two_live(a, 19), 19, 7), 4), FC.refc(X), Arr.AR.toArr(FC.FT(C)), er),
+    Equal.trans(Array<U32> & U32, D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(FC.FT(C)), 19), 19, 7), 4), (Arr.AR.toArr(LC(C)), HC.hcl(9n, LC(C))), (Arr.AR.toArr(L), Hc), CLT(C),
+      Equal.trans(Array<U32> & U32, (Arr.AR.toArr(LC(C)), HC.hcl(9n, LC(C))), (Arr.AR.toArr(L), HC.hcl(9n, L)), (Arr.AR.toArr(L), Hc),
+        Equal.cong(Arr.D.BT, Array<U32> & U32, z => (Arr.AR.toArr(z), HC.hcl(9n, z)), LC(C), L, el),
+        Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(L), z), HC.hcl(9n, L), Hc, eh))))
+
+def az(+x: Nat) -> {Nat.add(x, Pk.lenn([])) == x : Nat}:
+  Arr.C4.Nat.add_zero(x)
+
 # df_start on counts FL, FD (not raw) is df_pick on the tables it builds
 def DFS(+Tt: Arr.D.BT, +nt: U32, +FL: Arr.D.BT, +hFL: {Arr.AR.perf(9n, FL) == True{} : Bool}, +FD: Arr.D.BT, +hFD: {Arr.AR.perf(5n, FD) == True{} : Bool}, +P: Nat, +hP: {S.p2(15n) == P : Nat}, -bw: D.Bw, -w: Array<U32>, +start: U32, +cov: U32, +final: Bool) -> {D.df_start(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(FL), Arr.AR.toArr(FD), bw, w, start, cov, final, False{}) == D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)) : Array<U32> & D.Bw}:
   +hl9 = ED.lt.ll(U32.to_nat(ED.HLv(FL)), U32.to_nat(286), 1n+Arr.AR.P2(9n), ED.HL.hi(FL), {==})
   +hd9 = ED.lt.ll(U32.to_nat(ED.HDv(FD)), U32.to_nat(30), 1n+Arr.AR.P2(9n), ED.HD.hi(FD), {==})
-  +hk = Equal.sym(Nat, Pk.lenn(W1(FL)), U32.to_nat(ED.HLv(FL)), Equal.trans(Nat, Pk.lenn(W1(FL)), Nat.add(U32.to_nat(ED.HLv(FL)), 0n), U32.to_nat(ED.HLv(FL)), H.lenn.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), Arr.C4.Nat.add_zero(U32.to_nat(ED.HLv(FL)))))
-  +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(W1(FL)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Nat.is_lt(Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Pk.lenn(W1(FL)), U32.to_nat(ED.HLv(FL)), Equal.sym(Nat, U32.to_nat(ED.HLv(FL)), Pk.lenn(W1(FL)), hk)), ED.SN.q9(FL, FD))
-  Equal.trans(Array<U32> & D.Bw, D.df_start(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(FL), Arr.AR.toArr(FD), bw, w, start, cov, final, False{}), D.df_2(Arr.AR.toArr(Tt), nt, D.used(D.huff_lens(D.two_live(D.bump(Arr.AR.toArr(FL), 256), 286), 286, 15), 286, 257), D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), {==},
-    Equal.trans(Array<U32> & D.Bw, D.df_2(Arr.AR.toArr(Tt), nt, D.used(D.huff_lens(D.two_live(D.bump(Arr.AR.toArr(FL), 256), 286), 286, 15), 286, 257), D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_2(Arr.AR.toArr(Tt), nt, (Arr.AR.toArr(ED.LLt(FL)), ED.HLv(FL)), D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_2(Arr.AR.toArr(Tt), nt, r, D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), bw, w, start, cov, final), D.used(D.huff_lens(D.two_live(D.bump(Arr.AR.toArr(FL), 256), 286), 286, 15), 286, 257), (Arr.AR.toArr(ED.LLt(FL)), ED.HLv(FL)), ED.LIT(FL, hFL)),
-    Equal.trans(Array<U32> & D.Bw, D.df_2(Arr.AR.toArr(Tt), nt, (Arr.AR.toArr(ED.LLt(FL)), ED.HLv(FL)), D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), bw, w, start, cov, final), D.df_3(Arr.AR.toArr(Tt), nt, D.ap_loop(U32.to_nat(ED.HLv(FL)), D.Sp{Arr.AR.toArr(ED.LLt(FL)), Array.new(U32, 9n, 0)}, 0, 0), Arr.AR.toArr(ED.DLt(FD)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_2(Arr.AR.toArr(Tt), nt, (Arr.AR.toArr(ED.LLt(FL)), ED.HLv(FL)), r, bw, w, start, cov, final), D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), (Arr.AR.toArr(ED.DLt(FD)), ED.HDv(FD)), ED.DST(FD, hFD)),
-    Equal.trans(Array<U32> & D.Bw, D.df_3(Arr.AR.toArr(Tt), nt, D.ap_loop(U32.to_nat(ED.HLv(FL)), D.Sp{Arr.AR.toArr(ED.LLt(FL)), Array.new(U32, 9n, 0)}, 0, 0), Arr.AR.toArr(ED.DLt(FD)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_4(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), D.ap_loop(U32.to_nat(ED.HDv(FD)), D.Sp{Arr.AR.toArr(ED.DLt(FD)), Arr.AR.toArr(H.Tr(9n, W1(FL)))}, 0, ED.HLv(FL)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(D.Sp, Array<U32> & D.Bw, q => D.df_3(Arr.AR.toArr(Tt), nt, q, Arr.AR.toArr(ED.DLt(FD)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.ap_loop(U32.to_nat(ED.HLv(FL)), D.Sp{Arr.AR.toArr(ED.LLt(FL)), Array.new(U32, 9n, 0)}, 0, 0), D.Sp{Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(H.Tr(9n, W1(FL)))}, H.ALL1(9n, {==}, ED.LLt(FL), HF.HL.perf(ED.GL(FL), 286, 15), ED.HLv(FL), hl9, hl9)),
-    Equal.trans(Array<U32> & D.Bw, D.df_4(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), D.ap_loop(U32.to_nat(ED.HDv(FD)), D.Sp{Arr.AR.toArr(ED.DLt(FD)), Arr.AR.toArr(H.Tr(9n, W1(FL)))}, 0, ED.HLv(FL)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_5(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), REX(FL, FD), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(D.Sp, Array<U32> & D.Bw, q => D.df_4(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), q, ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.ap_loop(U32.to_nat(ED.HDv(FD)), D.Sp{Arr.AR.toArr(ED.DLt(FD)), Arr.AR.toArr(H.Tr(9n, W1(FL)))}, 0, ED.HLv(FL)), D.Sp{Arr.AR.toArr(ED.DLt(FD)), Arr.AR.toArr(ALLt(FL, FD))}, H.ALL2(9n, {==}, ED.DLt(FD), HF.HL.perf(ED.GD(FD), 30, 15), W1(FL), ED.HLv(FL), ED.HDv(FD), hk, hd9, hb2)),
-    Equal.trans(Array<U32> & D.Bw, D.df_5(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), REX(FL, FD), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), D.used_ord(D.huff_lens(D.two_live(FC.refc(REX(FL, FD)), 19), 19, 7), 4), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), DF5(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), REX(FL, FD), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final),
-    Equal.trans(Array<U32> & D.Bw, D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), D.used_ord(D.huff_lens(D.two_live(FC.refc(REX(FL, FD)), 19), 19, 7), 4), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(FC.FT(CTK(FL, FD))), 19), 19, 7), 4), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(Array<U32>, Array<U32> & D.Bw, a => D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), D.used_ord(D.huff_lens(D.two_live(a, 19), 19, 7), 4), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), FC.refc(REX(FL, FD)), Arr.AR.toArr(FC.FT(CTK(FL, FD))), REXC(FL, FD, P, hP)),
-    Equal.trans(Array<U32> & D.Bw, D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(FC.FT(CTK(FL, FD))), 19), 19, 7), 4), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), (Arr.AR.toArr(LCF(FL, FD)), HCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.df_pick(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov)), Equal.cong(Array<U32> & U32, Array<U32> & D.Bw, r => D.df_6(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), CTK(FL, FD), r, ED.HLv(FL), ED.HDv(FD), bw, w, start, cov, final), D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(FC.FT(CTK(FL, FD))), 19), 19, 7), 4), (Arr.AR.toArr(LCF(FL, FD)), HCF(FL, FD)), CLT(CTK(FL, FD))),
-    ED.DF6(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final)))))))))
-
+  +hk = Equal.sym(Nat, Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), U32.to_nat(ED.HLv(FL)), Equal.trans(Nat, Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), Nat.add(U32.to_nat(ED.HLv(FL)), Pk.lenn([])), U32.to_nat(ED.HLv(FL)), H.lenn.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), az(U32.to_nat(ED.HLv(FL)))))
+  +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Nat.is_lt(ED.SN(FL, FD), 1n+Arr.AR.P2(9n)), True{},
+    Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Nat.is_lt(Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Nat.is_lt(ED.SN(FL, FD), 1n+Arr.AR.P2(9n)),
+      Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, U32.to_nat(ED.HDv(FD))), 1n+Arr.AR.P2(9n)), Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), U32.to_nat(ED.HLv(FL)), Equal.sym(Nat, U32.to_nat(ED.HLv(FL)), Pk.lenn(H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)), hk)),
+      Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(9n)), Nat.add(U32.to_nat(ED.HLv(FL)), U32.to_nat(ED.HDv(FD))), ED.SN(FL, FD), ED.SN.eq(FL, FD))),
+    ED.SN.q9(FL, FD))
+  +e5 = e5.g((ED.HLv(FL) + ED.HDv(FD) : U32), ED.TOT(FL, FD), ED.TOT.eq(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLt(FL, FD), allt.u(FL, FD))
+  +e7 = e7.g(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), REXC(FL, FD, P, hP), lcf.u(FL, FD), hcf.u(FL, FD))
+  DFS.g(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(FL), Arr.AR.toArr(FD), Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), ED.HLv(FL), ED.HDv(FD), Arr.AR.toArr(H.Tr(9n, H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n))), Arr.AR.toArr(H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov),
+    ED.LIT(FL, hFL), ED.DST(FD, hFD),
+    H.ALL1(9n, {==}, ED.LLt(FL), HF.HL.perf(ED.GL(FL), 286, 15), ED.HLv(FL), hl9, hl9),
+    H.ALL2(9n, {==}, ED.DLt(FD), HF.HL.perf(ED.GD(FD), 30, 15), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), ED.HLv(FL), ED.HDv(FD), hk, hd9, hb2),
+    e5, ctk.u(FL, FD), e7,
+    ED.DF6(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final))
 
 # Tokens under the tables
 # -----------------------
@@ -201,8 +290,25 @@ def TKOKS(+G: Arr.D.BT, +Gd: Arr.D.BT, +ts: List<&2, St.Tk>, +hw: {tkws(ts) == T
     case Con{+t, +r}:
       Arr.BP.and.mk(E.tkok(HF.mt(HF.VALS(G, 286, 15)), HF.mt(HF.VALS(Gd, 30, 15)), t), E.tkoks(HF.mt(HF.VALS(G, 286, 15)), HF.mt(HF.VALS(Gd, 30, 15)), r), TKOK(G, Gd, t, Arr.BP.and.l(tkw(t), tkws(r), hw), Arr.BP.and.l(tkc(G, Gd, t), tkcs(G, Gd, r), hc)), TKOKS(G, Gd, r, Arr.BP.and.r(tkw(t), tkws(r), hw), Arr.BP.and.r(tkc(G, Gd, t), tkcs(G, Gd, r), hc)))
 
+def lt257(+x: Nat, +b: Bool, +h: {Nat.is_lt(x, U32.to_nat(257)) == b : Bool}) -> {Nat.is_lt(x, 257n) == b : Bool}:
+  h
+
+# HCLEN's bounds, for a table t and a name H of hcl(9n, t)
+def hc1.g(+t: Arr.D.BT, +Hc: U32, +e: {HC.hcl(9n, t) == Hc : U32}) -> {Nat.is_lt(U32.to_nat(Hc), 4n) == False{} : Bool}:
+  +R = HC.lmu(HC.pseg(19n, 9n, t, 0), 0, 0)
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(Hc), 4n), Nat.is_lt(U32.to_nat(HC.hcl(9n, t)), 4n), False{},
+    Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(z), 4n), Hc, HC.hcl(9n, t), Equal.sym(U32, HC.hcl(9n, t), Hc, e)),
+    ED.pick.lo(U32.is_lt(R, 4), 4, R, {==}))
+
+def hc2.g(+t: Arr.D.BT, +Hc: U32, +e: {HC.hcl(9n, t) == Hc : U32}) -> {Nat.is_lt(U32.to_nat(Hc), 20n) == True{} : Bool}:
+  +ps = HC.pseg(19n, 9n, t, 0)
+  +j = HC.HCLZ(9n, t, Arr.AR.P2(9n), Sk.p2.up(9n, 32n, {==}), {==})
+  +jj = Equal.trans(Bool, HC.JJ(ps, U32.to_nat(Hc), 19n), HC.JJ(ps, U32.to_nat(HC.hcl(9n, t)), 19n), True{},
+    Equal.cong(U32, Bool, z => HC.JJ(ps, U32.to_nat(z), 19n), Hc, HC.hcl(9n, t), Equal.sym(U32, HC.hcl(9n, t), Hc, e)), j)
+  Arr.BP.and.l(Nat.is_lt(U32.to_nat(Hc), 1n+19n), H.allz(HC.dropn(U32.to_nat(Hc), ps)), jj)
+
 def a.hl1(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.HLv(FL)), 257n) == False{} : Bool}:
-  ED.HL.lo(FL)
+  lt257(U32.to_nat(ED.HLv(FL)), False{}, ED.HL.lo(FL))
 
 def a.hl2(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.HLv(FL)), 289n) == True{} : Bool}:
   ED.lt.ll(U32.to_nat(ED.HLv(FL)), U32.to_nat(286), 289n, ED.HL.hi(FL), {==})
@@ -214,15 +320,17 @@ def a.hd2(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.HDv(FD)), 33
   ED.lt.ll(U32.to_nat(ED.HDv(FD)), U32.to_nat(30), 33n, ED.HD.hi(FD), {==})
 
 def a.hc1(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HCF(FL, FD)), 4n) == False{} : Bool}:
-  +R = HC.lmu(HC.pseg(19n, 9n, LCF(FL, FD), 0), 0, 0)
-  ED.pick.lo(U32.is_lt(R, 4), 4, R, {==})
+  hc1.g(LCF(FL, FD), HCF(FL, FD), hcf.u(FL, FD))
 
 def a.hc2(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(HCF(FL, FD)), 20n) == True{} : Bool}:
-  Arr.BP.and.l(Nat.is_lt(U32.to_nat(HCF(FL, FD)), 1n+19n), H.allz(HC.dropn(U32.to_nat(HCF(FL, FD)), HC.pseg(19n, 9n, LCF(FL, FD), 0))), HC.HCLZ(9n, LCF(FL, FD), Arr.AR.P2(9n), Sk.p2.up(9n, 32n, {==}), {==}))
+  hc2.g(LCF(FL, FD), HCF(FL, FD), hcf.u(FL, FD))
 
 def a.htc(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {E.tbok(LCF(FL, FD), HF.mt(HF.VALS(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7)), P, cd) == True{} : Bool}:
   +hcd = ED.lt.ll(9n, 16n, cd, {==}, hd16)
-  ED.TB.cl(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), P, hP, cd, hcd)
+  +eo = Equal.trans(Arr.D.BT, HF.OUT(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7), LC(CTK(FL, FD)), LCF(FL, FD), lc.g(CTK(FL, FD)), lcf.u(FL, FD))
+  Equal.trans(Bool, E.tbok(LCF(FL, FD), HF.mt(HF.VALS(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7)), P, cd), E.tbok(HF.OUT(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7), HF.mt(HF.VALS(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7)), P, cd), True{},
+    Equal.cong(Arr.D.BT, Bool, z => E.tbok(z, HF.mt(HF.VALS(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7)), P, cd), LCF(FL, FD), HF.OUT(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7), Equal.sym(Arr.D.BT, HF.OUT(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7), LCF(FL, FD), eo)),
+    ED.TB.cl(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), P, hP, cd, hcd))
 
 def a.hl19(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {S.lenl(HF.mt(HF.VALS(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7))) == 19n : Nat}:
   HF.HL.len(FC.TLT(FC.FT(CTK(FL, FD)), FEW(CTK(FL, FD))), 19, 7)
@@ -235,7 +343,9 @@ def a.hr(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hn
 
 def a.htl(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {E.tbok(ED.LLt(FL), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P, cd) == True{} : Bool}:
   +hcd = ED.lt.ll(9n, 16n, cd, {==}, hd16)
-  ED.TB.lit(ED.GL(FL), P, hP, cd, hcd)
+  Equal.trans(Bool, E.tbok(ED.LLt(FL), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P, cd), E.tbok(HF.OUT(ED.GL(FL), 286, 15), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P, cd), True{},
+    Equal.cong(Arr.D.BT, Bool, z => E.tbok(z, HF.mt(HF.VALS(ED.GL(FL), 286, 15)), P, cd), ED.LLt(FL), HF.OUT(ED.GL(FL), 286, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GL(FL), 286, 15), ED.LLt(FL), ED.LLt.eq(FL))),
+    ED.TB.lit(ED.GL(FL), P, hP, cd, hcd))
 
 def a.hl286(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {S.lenl(HF.mt(HF.VALS(ED.GL(FL), 286, 15))) == 286n : Nat}:
   HF.HL.len(ED.GL(FL), 286, 15)
