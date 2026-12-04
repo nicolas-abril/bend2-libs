@@ -17,6 +17,7 @@ import ./pc.bend as PC
 import ./gzl2.bend as G2
 import ./gzl6.bend as G6
 import ./gx.bend as GX
+import ./pg.bend as PG
 
 def nm(+W: List<&2, Tar.Wf>, +ok: {Wo.world_ok(W) == True{} : Bool}) -> {Wo.no_magic(W) == True{} : Bool}:
   +a = Wo.distinct(W)
@@ -55,3 +56,12 @@ def GZX(+W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == Tru
     Equal.trans(Wl, Tar.run_extract(R.gz_stream(level, cr, G6.bsT(4096n, W, th), N), True{}), GX.RXF.gz(U32.to_nat(4294967295), R.gz_stream(level, cr, G6.bsT(4096n, W, th), N)), W,
       RXZ(R.gz_stream(level, cr, G6.bsT(4096n, W, th), N)),
       GX.GXW(W, level, cr, G6.bsT(4096n, W, th), G6.GZA(W, th, 4096n, hk, hW), G6.GZB(W, th, 4096n, hk), PD4.mo(W, ok), PD4.big(W, ok))))
+
+# Laws.tar_real: plain or gzip'd
+def TR(gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
+    -> {Tar.run_extract(Tar.run_create(W, Wo.names(W), gz, level, th), gz) == W : List<&2, Tar.Wf>}:
+  match gz:
+    case False{}:
+      PLAINX(W, level, th, ok)
+    case True{}:
+      GZX(W, level, th, ok, PG.k(W, th, ok), PG.F(W, th, level, ok))

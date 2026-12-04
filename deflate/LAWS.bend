@@ -3,6 +3,8 @@
 import Base
 import ./roundtrip.bend as R
 import ./tar.bend as T
+import ../tar/core.bend as Tar
+import ../tar/world.bend as Wo
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -33,24 +35,16 @@ law gzip:
   for big: {R.large(R.all_bytes(bs)) == True{} : Bool}
   {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
 
-# tar c / tar x: unpacking the archive tar writes gives back every member,
-# name and bytes, in order, for names of at most 100 bytes with no NUL and
-# archives of at most 1 GiB
-law tar:
-  for ms: List<&1, T.Member>
-  for ok: {T.members_ok(ms) == True{} : Bool}
-  for big: {R.large(T.archive(ms)) == True{} : Bool}
-  {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}
-
-# tar czf / tar xzf: the archive, compressed in any batch layout and framed
-# as gzip, decoded and unpacked gives back every member
-law tgz:
+# tar c / tar x, the real tool (tar/core.bend): tar cf (or czf, at any
+# level and thread count) of a world's files, then tar xf (xzf), gives the
+# world back. world_ok (tar/world.bend): the names are distinct, each at most
+# 100 bytes with no NUL; every character and data byte is below 256; the
+# first name does not start with gzip's magic (tar x reads such an archive
+# as gzip'd, as bsdtar does); and the archive is at most 1 GiB.
+law tar_real:
+  for world: List<&2, Tar.Wf>
+  for gz: Bool
   for level: U32
-  for crc: U32
-  for ms: List<&1, T.Member>
-  for bs: List<&1, List<&2, U32>>
-  for same: {R.all_bytes(bs) == T.archive(ms) : List<&2, U32>}
-  for ok: {R.batches_ok(bs) == True{} : Bool}
-  for mok: {T.members_ok(ms) == True{} : Bool}
-  for big: {R.large(T.archive(ms)) == True{} : Bool}
-  {T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(ms))))) == ms : List<&1, T.Member>}
+  for threads: U32
+  for ok: {Wo.world_ok(world) == True{} : Bool}
+  {Tar.run_extract(Tar.run_create(world, Wo.names(world), gz, level, threads), gz) == world : List<&2, Tar.Wf>}
