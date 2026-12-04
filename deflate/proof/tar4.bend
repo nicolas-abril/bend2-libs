@@ -17,7 +17,7 @@ import ../tar.bend as T
 import ../roundtrip.bend as R
 import ../../ustar/ustar.bend as Ustar
 import ../../byte-words/words.bend as Words
-import gralha-byte-words@0.1.0.0/words.bend as UW
+import ../../byte-words/words.bend as UW
 
 # Small facts
 # -----------

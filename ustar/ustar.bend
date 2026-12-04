@@ -1,11 +1,12 @@
 # gralha-ustar: POSIX ustar archives over gralha-byte-words. header builds
-# a member's 512-byte header; create_stream writes an archive member by
-# member; manifest and fill produce the archive into bounded Sink batches
-# (for a compressor); walk lists or extracts an archive held in memory,
-# and list_file lists one from an open file, reading only its headers.
-# Regular files only: mode 0644, uid and gid 0, mtime 0.
+# a member's 512-byte header; Tm, Gsrc and Bt describe the archive as a
+# source of bounded batches (for a compressor, or a writer); header_at
+# reads the header at an offset of an archive held in memory. This file
+# does no IO: io.bend adds the file effects (manifest, fill,
+# create_stream, walk, list_file). Regular files only: mode 0644, uid and
+# gid 0, mtime 0.
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import ../byte-words/words.bend as Words
 
 
 # Bytes and strings
@@ -165,13 +166,6 @@ def all_zero(s: String, ok: Bool) -> Bool:
 def le32(+v: U32) -> String:
   SCon{Chr{(v .&. 255 : U32)}, SCon{Chr{((v >> 8n) .&. 255 : U32)}, SCon{Chr{((v >> 16n) .&. 255 : U32)}, SCon{Chr{(v >> 24n : U32)}, ""}}}}
 
-def say(verbose: Bool, line: String) -> IO(Unit):
-  match verbose:
-    case True{}:
-      IO.print_err(line)
-    case False{}:
-      IO.pure(Unit, Unit{})
-
 # Tar
 # ---
 # ustar: a 512-byte header, the data, NUL padding to 512, and two zero
@@ -192,22 +186,11 @@ def header(name: String, +size: U32) -> String:
 # Create
 # ------
 
-# The bounded gzip source. Metadata is collected once, then the logical tar
-# stream is produced into fixed batches without constructing a whole archive.
+# The bounded batch source. Metadata is collected once (a Tm per member),
+# then the logical tar stream is produced into fixed batches without
+# constructing a whole archive: Gsrc says where the stream stands.
 type Tm is Type:
   Tm{name: String, size: U32}
-
-def manifest(names: List<&2, String>, +verbose: Bool) -> IO(List<&1, Tm>):
-  match names:
-    case Nil{}:
-      IO.pure(List<&1, Tm>, [])
-    case Con{h, t}:
-      +name = h
-      do IO<List<&1, Tm>>:
-        size : U32 <- Words.file_size(name)
-        Unit <- say(verbose, "a " ++ name)
-        rest : List<&1, Tm> <- manifest(t, verbose)
-        return Tm{name, size} <> rest
 
 type Gsrc is Type:
   GFiles{members: List<&1, Tm>}
@@ -239,76 +222,6 @@ def gs_zero_next(+left: U32, done: Bool) -> Gsrc:
       GDone{}
     case False{}:
       GZero{left}
-
-# At most 4096 command-line words enter the parser. A batch can therefore cross
-# every member header, body, and padding run without an artificial early flush.
-def fill(fuel: Nat, more: Bool, src: Gsrc, ob: Words.Sink, +limit: U32) -> IO(Bt):
-  match fuel, more, src, ob:
-    case f, m, GDone{}, out:
-      IO.pure(Bt, Bt{GDone{}, out, True{}})
-    case f, False{}, s, out:
-      IO.pure(Bt, Bt{s, out, False{}})
-    case 0n, True{}, s, out:
-      IO.pure(Bt, Bt{s, out, False{}})
-    case 1n+p, True{}, GFiles{Nil{}}, out:
-      fill(p, True{}, GZero{1024}, out, limit)
-    case 1n+p, True{}, GFiles{Con{Tm{name, size}, rest}}, Words.Sink{a, cap, pos}:
-      +nm = name
-      +sz = size
-      +pp = pos
-      +next = (pp + 512 : U32)
-      fill(p, U32.is_lt(next, limit), GData{nm, sz, 0, rest}, Words.put_str(header(nm, sz), Words.Sink{a, cap, pp}), limit)
-    case 1n+p, True{}, GData{name, size, at, rest}, Words.Sink{a, cap, pos}:
-      +nm = name
-      +sz = size
-      +aa = at
-      +pp = pos
-      +take = pick(U32.is_lt((sz - aa : U32), (limit - pp : U32)), (sz - aa : U32), (limit - pp : U32))
-      +next_at = (aa + take : U32)
-      +next_pos = (pp + take : U32)
-      do IO<Bt>:
-        a2 : Array<U32> <- Words.fill_at(nm, aa, a, pp, take)
-        fill(p, U32.is_lt(next_pos, limit), gs_data_next(nm, sz, next_at, rest, U32.is_eq(next_at, sz)), Words.Sink{a2, cap, next_pos}, limit)
-    case 1n+p, True{}, GPad{rest, left}, Words.Sink{a, cap, pos}:
-      +ll = left
-      +pp = pos
-      +take = pick(U32.is_lt(ll, (limit - pp : U32)), ll, (limit - pp : U32))
-      +next_left = (ll - take : U32)
-      +next_pos = (pp + take : U32)
-      fill(p, U32.is_lt(next_pos, limit), gs_pad_next(rest, next_left, U32.is_eq(next_left, 0)), Words.Sink{a, cap, next_pos}, limit)
-    case 1n+p, True{}, GZero{left}, Words.Sink{a, cap, pos}:
-      +ll = left
-      +pp = pos
-      +take = pick(U32.is_lt(ll, (limit - pp : U32)), ll, (limit - pp : U32))
-      +next_left = (ll - take : U32)
-      +next_pos = (pp + take : U32)
-      fill(p, U32.is_lt(next_pos, limit), gs_zero_next(next_left, U32.is_eq(next_left, 0)), Words.Sink{a, cap, next_pos}, limit)
-
-# The plain create path writes one member at a time. Headers stay in Bend;
-# the effect only transfers their packed words and copies the file into the
-# ordered sink, so member contents never enter the growing archive Array.
-def stream_ob(+out: String, +input: String, +pad: U32, first: Bool, st: Words.Sink) -> IO(Unit):
-  match st:
-    case Words.Sink{a, cap, pos}:
-      Words.append(out, a, pos, input, pad, first)
-
-def stream_member(+out: String, +name: String, +size: U32, first: Bool) -> IO(Unit):
-  stream_ob(out, name, padding(size), first, Words.put_str(header(name, size), Words.sink_new()))
-
-def stream_end(+out: String, first: Bool) -> IO(Unit):
-  stream_ob(out, "", 0, first, Words.put_zeros(Words.sink_new(), 1024))
-
-def create_stream(names: List<&2, String>, +verbose: Bool, +out: String, first: Bool) -> IO(Unit):
-  match names:
-    case Nil{}:
-      stream_end(out, first)
-    case Con{h, t}:
-      +name = h
-      do IO<Unit>:
-        size : U32 <- Words.file_size(name)
-        Unit <- say(verbose, "a " ++ name)
-        Unit <- stream_member(out, name, size, first)
-        create_stream(t, verbose, out, False{})
 
 # List and extract
 # ----------------
@@ -392,95 +305,3 @@ def hdr_go(a: Array<U32>, +off: U32, past: Bool) -> Hdr:
 
 def header_at(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hdr_go(a, off, U32.is_ge((off + 512 : U32), (n + 1 : U32)))
-
-def tar_write(a: Array<U32>, +name: String, +off: U32, +size: U32, verbose: Bool, dir: Bool) -> IO(Array<U32>):
-  match dir:
-    case True{}:
-      do IO<Array<U32>>:
-        Unit <- IO.print_err("tar: skipping directory " ++ name ++ " (no mkdir)")
-        return a
-    case False{}:
-      do IO<Array<U32>>:
-        Unit <- say(verbose, "x " ++ name)
-        Words.write(name, a, (off + 512 : U32), size)
-
-def tar_emit(a: Array<U32>, +name: String, +off: U32, +size: U32, kind: U32, extract: Bool, verbose: Bool) -> IO(Array<U32>):
-  match extract:
-    case False{}:
-      do IO<Array<U32>>:
-        Unit <- IO.print(name)
-        return a
-    case True{}:
-      tar_write(a, name, off, size, verbose, U32.is_eq(kind, 53))
-
-# walks the entries; fuel bounds the loop by the archive's block count
-def walk_loop(fuel: Nat, h: Hdr, +n: U32, +extract: Bool, +verbose: Bool) -> IO(Unit):
-  match fuel, h:
-    case 0n, k:
-      IO.pure(Unit, Unit{})
-    case 1n+p, Hdr{a, name, size, kind, off, end}:
-      match end:
-        case True{}:
-          Words.drop(a)
-        case False{}:
-          +sz = size
-          +o = off
-          do IO<Unit>:
-            a2 : Array<U32> <- tar_emit(a, name, o, sz, kind, extract, verbose)
-            walk_loop(p, header_at(a2, (o + 512 + sz + padding(sz) : U32), n), n, extract, verbose)
-
-def walk(r: Array<U32> & U32, extract: Bool, verbose: Bool) -> IO(Unit):
-  (a, n) = r
-  +nn = n
-  walk_loop(U32.to_nat((nn / 512 + 1 : U32)), header_at(a, 0, nn), nn, extract, verbose)
-
-# Plain archives are listed one header at a time. Payload ranges are skipped by
-# advancing the pread offset, so a one-file 64 MiB archive reads 512 bytes rather
-# than materializing all 64 MiB. Gzip still uses the decoder above.
-type Ls is Type:
-  LRead{file: File, a: Array<U32>, n: U32, off: U32}
-  LHdr{file: File, h: Hdr, off: U32}
-
-def ls_read(r: Words.Chunk, +off: U32) -> Ls:
-  match r:
-    case Words.Chunk{file, a, n}:
-      LRead{file, a, n, off}
-
-def list_stream_close(st: Ls) -> IO(Unit):
-  match st:
-    case LRead{file, a, n, off}:
-      do IO<Unit>:
-        Unit <- Words.drop(a)
-        File.close(file)
-    case LHdr{file, Hdr{a, name, size, kind, hoff, end}, off}:
-      do IO<Unit>:
-        Unit <- Words.drop(a)
-        File.close(file)
-
-def list_stream_loop(fuel: Nat, st: Ls, +path: String, +n: U32) -> IO(Unit):
-  match fuel, st:
-    case 0n, r:
-      list_stream_close(r)
-    case 1n+p, LRead{file, a, got, off}:
-      +nn = got
-      list_stream_loop(p, LHdr{file, header_at(a, 0, nn), off}, path, n)
-    case 1n+p, LHdr{file, Hdr{a, name, size, kind, hoff, end}, off}:
-      match end:
-        case True{}:
-          do IO<Unit>:
-            Unit <- Words.drop(a)
-            File.close(file)
-        case False{}:
-          +sz = size
-          +next = (off + 512 + sz + padding(sz) : U32)
-          do IO<Unit>:
-            Unit <- IO.print(name)
-            Unit <- Words.drop(a)
-            raw : File & Result<&1, &1, U32 & String, Array<U32> & U32> <- Words.file_read_at_raw(file, next, 512)
-            chunk : Words.Chunk <- Words.file_read_got(path, raw)
-            list_stream_loop(p, ls_read(chunk, next), path, n)
-
-# lists the archive in file (n bytes) to stdout, given its first chunk:
-# a, read at offset 0, got bytes long; only the headers are read
-def list_file(file: File, a: Array<U32>, +got: U32, +path: String, +n: U32) -> IO(Unit):
-  list_stream_loop(U32.to_nat((n / 256 + 4 : U32)), LHdr{file, header_at(a, 0, got), 0}, path, n)
