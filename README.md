@@ -24,10 +24,11 @@ or newer; `gralha-http-server` needs a Bend after bendlang/bend#1765, whose
 | `gralha-coverage` | `cover.bend` | text-scan | scan-converted area coverage masks |
 | `gralha-svg-render` | `svg.bend` | all of the above | SVG geometry, styles, painting, filters, rasterization |
 | `gralha-byte-words` | `words.bend` | | bytes packed in `Array<U32>` and their file effects |
-| `gralha-crc32` | `crc32.bend` | | CRC-32, as an effect and in pure Bend |
+| `gralha-crc32` | `crc32.bend` | | CRC-32 in pure Bend (table driven), and as an effect |
 | `gralha-deflate` | `deflate.bend` | byte-words | DEFLATE encoder (LZ77 + Huffman) and decoder |
 | `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate | gzip header, trailer and members |
 | `gralha-ustar` | `ustar.bend` | byte-words | ustar headers, archive streams and listing |
+| `tar` (not published) | `core.bend` | byte-words, crc32, deflate, gzip-frame, ustar | bsdtar-style tar as a pure step machine, with a pure-world interpreter |
 | `gralha-raylib` | `raylib.bend` | | a raylib binding (C only) |
 | `gralha-bendquest` | `kernel.bend` | | BendQuest's proof-carrying rules kernel |
 | `gralha-http-core` | `http.bend` | | HTTP/1.1 request parsing and response serialization, pure |
