@@ -3,7 +3,7 @@
 import Base
 import ../byte-words/words.bend as Words
 import ../byte-words/io.bend as WIO
-import ../crc32/crc32.bend as Crc32
+import ../crc32/io.bend as Crc32
 import ../deflate/deflate.bend as Deflate
 import ../deflate/io.bend as DIO
 import ./gzip.bend as G
