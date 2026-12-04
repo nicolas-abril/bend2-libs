@@ -50,5 +50,38 @@ def whole(r: Array<U32> & U32) -> IO(Unit):
   +ww = w
   piece(Crc32.pure(a, 0, 4, 0), ww)
 
+# fast against pure on 256 pseudo-random bytes, at starts and lengths that
+# cover every alignment and the four-stream split (with leftover words)
+def lcg(n: Nat, a: Array<U32>, +i: U32, +x: U32) -> Array<U32>:
+  match n:
+    case 0n:
+      a
+    case 1n+p:
+      +y = (x * 1664525 + 1013904223 : U32)
+      lcg(p, Array.set(U32, a, i, y), (i + 1 : U32), y)
+
+def agree_b(r: Array<U32> & U32, +f: U32) -> Bool:
+  (a, p) = r
+  U32.is_eq(p, f)
+
+def agree_a(r: Array<U32> & U32, +s: U32, +n: U32) -> Bool:
+  (a, f) = r
+  +ff = f
+  agree_b(Crc32.pure(a, s, n, 7), ff)
+
+def agree(+s: U32, +n: U32) -> Bool:
+  agree_a(Crc32.fast(lcg(70n, Array.new(U32, 7n, 0), 0, 12345), s, n, 7), s, n)
+
+# each case is start * 65536 + length
+def cases(xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{k, t}:
+      +kk = k
+      agree((kk >> 16n : U32), (kk .&. 65535 : U32)) && cases(t)
+
 def main() -> IO(Unit):
-  whole(Crc32.pure(nine(), 0, 9, 0))
+  do IO<Unit>:
+    Unit <- whole(Crc32.pure(nine(), 0, 9, 0))
+    IO.print("fast = pure: " ++ Bool.show(cases([0, 131075, 15, 16, 65555, 196685, 327744, 256, 65791, 393466, 131205])))

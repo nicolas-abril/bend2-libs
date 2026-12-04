@@ -156,13 +156,111 @@ def pick(c: Bool, a: U32, b: U32) -> U32:
     case False{}:
       b
 
+# Four streams
+# ------------
+# A word's step waits on the last one (the table index is the CRC so far),
+# so one stream runs at the latency of its loads. fast runs four: the whole
+# words split in four runs of l words, each folded from its own register
+# (the first from the CRC so far, the others from 0) in one loop, so the
+# four chains overlap. The registers then join as zlib's crc32_combine
+# does: the register after A then B is the one after A, times x^(8|B|),
+# plus B's own from 0 (the update is linear over GF(2)).
+
+# a * b mod the polynomial, reflected (bit 31 is x^0): b * x^k for each
+# set bit k of a, b advancing by x each time
+def gm_go(n: Nat, +a: U32, +p: U32, +b: U32) -> U32:
+  match n:
+    case 0n:
+      p
+    case 1n+k:
+      gm_go(k, (a << 1n : U32), (p .^. (b .&. (0 - (a >> 31n))) : U32), bit(b))
+
+def mulp(+a: U32, +b: U32) -> U32:
+  gm_go(32n, a, 0, b)
+
+# x^(8 len) mod the polynomial: q runs through x^(8 2^k), from x^8
+def xp_go(n: Nat, +len: U32, +p: U32, +q: U32) -> U32:
+  match n:
+    case 0n:
+      p
+    case 1n+k:
+      xp_go(k, (len >> 1n : U32), pick(U32.is_eq((len .&. 1 : U32), 1), mulp(q, p), p), mulp(q, q))
+
+def xpow8(+len: U32) -> U32:
+  xp_go(32n, len, 2147483648, 8388608)
+
+# the register r, then len bytes whose register from 0 is c
+def comb(+x: U32, +r: U32, +c: U32) -> U32:
+  (mulp(x, r) .^. c : U32)
+
+type Ac is Type:
+  Ac{a: Array<U32>, t: Array<U32>, c: U32}
+
+def one_got(r: Array<U32> & U32, a: Array<U32>) -> Ac:
+  (t, c) = r
+  Ac{a, t, c}
+
+def one_w(r: Array<U32> & U32, t: Array<U32>, +c: U32) -> Ac:
+  (a, w) = r
+  one_got(slice4(t, (c .^. w : U32)), a)
+
+# the word at q into register c
+def one(a: Array<U32>, t: Array<U32>, +c: U32, +q: U32) -> Ac:
+  one_w(Array.get(U32, a, q), t, c)
+
+type F4 is Type:
+  F4{a: Array<U32>, t: Array<U32>, c0: U32, c1: U32, c2: U32, c3: U32}
+
+def f4_k3(r: Ac, +c0: U32, +c1: U32, +c2: U32) -> F4:
+  match r:
+    case Ac{a, t, c}:
+      F4{a, t, c0, c1, c2, c}
+
+def f4_k2(r: Ac, +c0: U32, +c1: U32, +c3: U32, +q: U32, +l: U32) -> F4:
+  match r:
+    case Ac{a, t, c}:
+      f4_k3(one(a, t, c3, (q + l * 3 : U32)), c0, c1, c)
+
+def f4_k1(r: Ac, +c0: U32, +c2: U32, +c3: U32, +q: U32, +l: U32) -> F4:
+  match r:
+    case Ac{a, t, c}:
+      f4_k2(one(a, t, c2, (q + l * 2 : U32)), c0, c, c3, q, l)
+
+def f4_k0(r: Ac, +c1: U32, +c2: U32, +c3: U32, +q: U32, +l: U32) -> F4:
+  match r:
+    case Ac{a, t, c}:
+      f4_k1(one(a, t, c1, (q + l : U32)), c, c2, c3, q, l)
+
+# n words of each stream, the first at word q, the others l words apart
+def f4_go(n: Nat, st: F4, +q: U32, +l: U32) -> F4:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, F4{a, t, c0, c1, c2, c3}:
+      f4_go(p, f4_k0(one(a, t, c0, q), c1, c2, c3, q, l), (q + 1 : U32), l)
+
+def f4_of(st: Ft) -> F4:
+  match st:
+    case Ft{a, t, c}:
+      F4{a, t, c, 0, 0, 0}
+
+# the four registers joined, each stream len bytes
+def f4_ft(st: F4, +len: U32) -> Ft:
+  match st:
+    case F4{a, t, c0, c1, c2, c3}:
+      +x = xpow8(len)
+      Ft{a, t, comb(x, comb(x, comb(x, c0, c1), c2), c3)}
+
 # pure, a word at a time: the bytes up to a word boundary (h), the whole
-# words, then the last (m) bytes
+# words (four streams of l, then the last w - 4l one by one), then the
+# last (m) bytes
 def fast_go(a: Array<U32>, +start: U32, +h: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
   +w = ((n - h) >> 2n : U32)
   +m = ((n - h) .&. 3 : U32)
   +j = (start + h : U32)
-  ft_fin(ft_bytes(U32.to_nat(m), ft_words(U32.to_nat(w), ft_bytes(U32.to_nat(h), Ft{a, table(), (prior .^. 4294967295 : U32)}, start), (j >> 2n : U32)), (j + (w << 2n) : U32)))
+  +q = (j >> 2n : U32)
+  +l = (w >> 2n : U32)
+  ft_fin(ft_bytes(U32.to_nat(m), ft_words(U32.to_nat((w - (l << 2n) : U32)), f4_ft(f4_go(U32.to_nat(l), f4_of(ft_bytes(U32.to_nat(h), Ft{a, table(), (prior .^. 4294967295 : U32)}, start)), q, l), (l << 2n : U32)), (q + (l << 2n) : U32)), (j + (w << 2n) : U32)))
 
 def fast(a: Array<U32>, +start: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
   +h = ((4 - (start .&. 3)) .&. 3 : U32)
