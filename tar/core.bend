@@ -701,9 +701,10 @@ def env_got(r: Result<&1, &1, U32 & String, String>) -> Go:
 def boot() -> Go:
   Go{QArgs{}, SArgs{}}
 
-# a bound on a run's requests, for the loops that drive the machine
-def fuel() -> Nat:
-  U32.to_nat(4294967295)
+# a bound on a run's requests, for the loops that drive the machine: a
+# run at depth d makes at most 2^d of them, so depth() allows 2^32
+def depth() -> Nat:
+  32n
 
 # The step
 # --------
@@ -847,6 +848,25 @@ def wc_turn(g: Go, out: List<&2, U32>, +world: List<&2, Wf>, +threads: U32) -> W
     case Go{q, st}:
       Wt{st, wc_answer(q, out, world, threads)}
 
+# 2^d steps (one at d = 0), or fewer if the run stops first
+def wc_run(+d: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> Wt:
+  match d, t:
+    case 0n, Wt{st, Wr{ans, out, True{}}}:
+      Wt{st, Wr{ans, out, True{}}}
+    case 0n, Wt{st, Wr{ans, out, False{}}}:
+      wc_turn(step(st, ans), out, world, threads)
+    case 1n+p, Wt{st, Wr{ans, out, True{}}}:
+      Wt{st, Wr{ans, out, True{}}}
+    case 1n+(+p), Wt{st, Wr{ans, out, False{}}}:
+      wc_run(p, wc_run(p, Wt{st, Wr{ans, out, False{}}}, world, threads), world, threads)
+
+# the archive written so far
+def wc_out(t: Wt) -> List<&2, U32>:
+  match t:
+    case Wt{st, Wr{ans, out, stop}}:
+      List.reverse(&2, U32, out)
+
+# the run one step at a time, for at most fuel steps
 def wc_go(fuel: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> List<&2, U32>:
   match fuel, t:
     case 0n, Wt{st, Wr{ans, out, stop}}:
@@ -859,7 +879,7 @@ def wc_go(fuel: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> List<&2, U32
 # tar c (gz: tar cz at level) of the named files of world, with threads
 # workers (the batch size follows it), as the archive's bytes
 def run_create(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> List<&2, U32>:
-  wc_go(fuel(), wc_turn(create_start(names, gz, False{}, "out", level), [], world, threads), world, threads)
+  wc_out(wc_run(depth(), wc_turn(create_start(names, gz, False{}, "out", level), [], world, threads), world, threads))
 
 # an answer, the files written so far (reversed), and whether the run is over
 type Xr is Type:
@@ -889,6 +909,25 @@ def xt_turn(g: Go, files: List<&2, Wf>) -> Xt:
     case Go{q, st}:
       Xt{st, xr_answer(q, files)}
 
+# 2^d steps (one at d = 0), or fewer if the run stops first
+def xt_run(+d: Nat, t: Xt) -> Xt:
+  match d, t:
+    case 0n, Xt{st, Xr{ans, files, True{}}}:
+      Xt{st, Xr{ans, files, True{}}}
+    case 0n, Xt{st, Xr{ans, files, False{}}}:
+      xt_turn(step(st, ans), files)
+    case 1n+p, Xt{st, Xr{ans, files, True{}}}:
+      Xt{st, Xr{ans, files, True{}}}
+    case 1n+(+p), Xt{st, Xr{ans, files, False{}}}:
+      xt_run(p, xt_run(p, Xt{st, Xr{ans, files, False{}}}))
+
+# the files written so far, in order
+def xt_out(t: Xt) -> List<&2, Wf>:
+  match t:
+    case Xt{st, Xr{ans, files, stop}}:
+      List.reverse(&2, Wf, files)
+
+# the run one step at a time, for at most fuel steps
 def xt_go(fuel: Nat, t: Xt) -> List<&2, Wf>:
   match fuel, t:
     case 0n, Xt{st, Xr{ans, files, stop}}:
@@ -902,4 +941,4 @@ def xt_go(fuel: Nat, t: Xt) -> List<&2, Wf>:
 # bytes: the files it writes, in order, as (name, bytes)
 def run_extract(+bytes: List<&2, U32>, gz: Bool) -> List<&2, Wf>:
   +n = llen(bytes, 0)
-  xt_go(fuel(), xt_turn(step(SXRead{gz, True{}, False{}}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+  xt_out(xt_run(depth(), xt_turn(step(SXRead{gz, True{}, False{}}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), [])))

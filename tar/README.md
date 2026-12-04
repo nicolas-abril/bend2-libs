@@ -15,7 +15,7 @@ import ../bend2-libs/tar/core.bend as Tar
 ```
 
 - `step(st, ans) -> Go{q, st}`: the answer to the last request in, the next
-  request and state out. `boot()` is the first `Go`; `fuel()` bounds a run.
+  request and state out. `boot()` is the first `Go`; a run at `depth()` makes at most 2^32 requests (depth d + 1 is depth d twice).
 - Requests (`Req`), each one effect: `QArgs`, `QEnv`, `QThreads`, `QSize`,
   `QRead` (a whole file), `QFill` (n bytes of a file at an offset into an
   array), `QPut` (an array's bytes as a whole file), `QAppend` (an array's
