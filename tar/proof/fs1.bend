@@ -231,7 +231,7 @@ def ST(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
       +a1 = Lk.rev_onto(hb, acc)
       +more1 = U32.is_lt((pos + 512 : U32), lim)
       +R = M.pf(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W)
-      +ih = ST(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D, andr(M.room(D, hb, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D), andr(M.at0(pos, acc), Bool.and(M.room(D, hb, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D)), h)))
+      +ih = ST(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D, andr(M.hroom(D, nm, sz, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D), andr(M.at0(pos, acc), Bool.and(M.hroom(D, nm, sz, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D)), h)))
       +e1 = T3.ro.app(hb, T.app(X, Y), acc)
       +e2 = Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(T.app(z, Y), a1), X, List.drop(&2, U32, X, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, X, 0n), X, drop0(X)))
       Equal.trans(List<&2, U32>, Lk.rev_onto(T.app(hb, T.app(X, Y)), acc), Lk.rev_onto(T.app(X, Y), a1), Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R)), e1,

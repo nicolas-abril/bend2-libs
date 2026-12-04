@@ -9,6 +9,7 @@ import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/packed.bend as Pk
 import ../../deflate/proof/link.bend as Lk
+import ../../deflate/proof/tar2.bend as T2
 import ../../deflate/tar.bend as T
 import ../../ustar/ustar.bend as Ustar
 import ../core.bend as Tar
@@ -187,6 +188,11 @@ def at0(+pos: U32, +acc: List<&2, U32>) -> Bool:
 def room(+D: Nat, +xs: List<&2, U32>, +acc: List<&2, U32>) -> Bool:
   Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, acc)), Lk.Bd(D))
 
+# a header's write: room past it for put_str's growth test, and its
+# characters bytes
+def hroom(+D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
+  Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), T2.cok(Ustar.header(n, s)))
+
 def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat) -> Bool:
   match f, more, g:
     case f, m, DDone{}:
@@ -201,7 +207,7 @@ def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W
       +nm = name
       +sz = size
       +ac = acc
-      Bool.and(at0(pos, ac), Bool.and(room(D, hbytes(nm, sz), ac), pok(p, U32.is_lt((pos + 512 : U32), lim), DData{nm, sz, 0, rest}, Lk.rev_onto(hbytes(nm, sz), ac), Lk.posn(hbytes(nm, sz), pos), lim, W, D)))
+      Bool.and(at0(pos, ac), Bool.and(hroom(D, nm, sz, ac), pok(p, U32.is_lt((pos + 512 : U32), lim), DData{nm, sz, 0, rest}, Lk.rev_onto(hbytes(nm, sz), ac), Lk.posn(hbytes(nm, sz), pos), lim, W, D)))
     case 1n+p, True{}, DData{name, size, at, rest}:
       +nm = name
       +sz = size
