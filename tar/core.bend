@@ -252,15 +252,15 @@ def gc_pair(g: Gc) -> Array<U32> & Array<U32>:
 
 # Batches
 # -------
-# Four chunks (deflate's parallel unit, 253952 bytes) per worker keep the
+# Four chunks (deflate's parallel unit, 253952 bytes) per worker, at most
+# 60 (clamped before multiplying, so no worker count wraps to 0), keep the
 # current wave bounded while leaving enough independent work to balance
 # heterogeneous cores and uneven input. A batch holds the 32 KiB
 # dictionary and then the payload; plain batches hold no dictionary.
 
 def batch_chunk_budget(+workers: U32) -> U32:
   +w = pick(U32.is_eq(workers, 0), 1, workers)
-  +want = (w * 4 : U32)
-  pick(U32.is_gt(want, 60), 60, want)
+  pick(U32.is_gt(w, 15), 60, (w * 4 : U32))
 
 def batch_depth(+chunks: U32) -> U32:
   Words.fit(31n, 0, (((32768 + chunks * 253952 : U32) + 3 : U32) / 4 + 3 : U32), False{})
@@ -392,7 +392,11 @@ def usage() -> Go:
 
 # A batch's fill: the stream into ob up to limit bytes. It stops at the
 # first member data (FNeed: a fill request, then the rest of the fill), or
-# when the batch is full or the stream done (FFull).
+# when the batch is full or the stream done (FFull). A header is written
+# whole, so a pad goes on only when the header after it fits: the batch
+# never passes limit. (When every batch so far ended on its size, headers
+# sit at multiples of 512 past dict, as limit does, so this is the same
+# test; a batch ended by its fuel mid-member shifts them.)
 type Fs is Type:
   FNeed{fuel: Nat, more: Bool, src: Ustar.Gsrc, name: String, at: U32, a: Array<U32>, start: U32, n: U32, cap: U32, pos: U32}
   FFull{bt: Ustar.Bt}
@@ -428,7 +432,7 @@ def fill_go(fuel: Nat, more: Bool, src: Ustar.Gsrc, ob: Words.Sink, +limit: U32)
       +take = pick(U32.is_lt(ll, (limit - pp : U32)), ll, (limit - pp : U32))
       +next_left = (ll - take : U32)
       +next_pos = (pp + take : U32)
-      fill_go(p, U32.is_lt(next_pos, limit), Ustar.gs_pad_next(rest, next_left, U32.is_eq(next_left, 0)), Words.Sink{a, cap, next_pos}, limit)
+      fill_go(p, U32.is_le((next_pos + 512 : U32), limit), Ustar.gs_pad_next(rest, next_left, U32.is_eq(next_left, 0)), Words.Sink{a, cap, next_pos}, limit)
     case 1n+p, True{}, Ustar.GZero{left}, Words.Sink{a, cap, pos}:
       +ll = left
       +pp = pos
