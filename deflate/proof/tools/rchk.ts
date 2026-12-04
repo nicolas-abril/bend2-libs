@@ -34,6 +34,8 @@ function pack(): Buffer {
   fs.cpSync(path.join(DEFL, "..", "gzip-frame"), path.join(tmp, "gzip-frame"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
   fs.cpSync(path.join(DEFL, "..", "byte-words"), path.join(tmp, "byte-words"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
   fs.cpSync(path.join(DEFL, "..", "ustar"), path.join(tmp, "ustar"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
+  fs.cpSync(path.join(DEFL, "..", "crc32"), path.join(tmp, "crc32"), { recursive: true, filter: (p) => !/\/(\.git|tests)$/.test(p) });
+  fs.cpSync(path.join(DEFL, "..", "tar"), path.join(tmp, "tar"), { recursive: true, filter: (p) => !/\/\.git$/.test(p) });
   const names = path.join(tmp, "home", ".bend", "lib", "names");
   fs.mkdirSync(names, { recursive: true });
   for (const n of fs.readdirSync(path.join(LIB, "names"))) {
