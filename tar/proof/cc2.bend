@@ -75,7 +75,8 @@ def AL(+D: Nat, +hd: {Nat.is_lt(D, 30n) == True{} : Bool}, +Wo: List<&2, U32>, +
   +S = CC.pw(D, ws, Pk.packr(D, P), Q)
   +eS = CC.PW(D, Wo, P, Q, hxW, hL, hbS)
   +h1 = Arr.V.Lt.succ(Nat.add(Q, Pk.lenn(ws)), Arr.AR.P2(D), Equal.trans(Bool, Nat.is_lt(Nat.add(Q, Pk.lenn(ws)), Arr.AR.P2(D)), Nat.is_lt(Nat.add(Q, 8192n), Arr.AR.P2(D)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Q, z), Arr.AR.P2(D)), Pk.lenn(ws), 8192n, hn), hQ))
-  +h2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(ws), 1n+Arr.AR.P2(13n)), Nat.is_lt(8192n, 1n+Arr.AR.P2(13n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(13n)), Pk.lenn(ws), 8192n, hn), {==})
+  +hn0 = Equal.trans(Nat, Nat.add(0n, Pk.lenn(ws)), Pk.lenn(ws), 8192n, {==}, hn)
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(0n, Pk.lenn(ws)), 1n+Arr.AR.P2(13n)), Nat.is_lt(8192n, 1n+Arr.AR.P2(13n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(13n)), Nat.add(0n, Pk.lenn(ws)), 8192n, hn0), {==})
   +core = C4.CLQ(D, h32, 13n, {==}, ws, Pk.packr(D, P), Pk.packr.perf(D, P), Pk.Zt(13n), Pk.Zt.perf(13n), (off >> 2n : U32), Q, hq, 0, 0n, {==}, Q, Arr.C4.Nat.add_zero(Q), h1, h2)
   +en = Equal.cong(Nat, Tar.Gc, z => Tar.cw_loop(z, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(13n))}, (off >> 2n : U32), 0), 8192n, Pk.lenn(ws), Equal.sym(Nat, Pk.lenn(ws), 8192n, hn))
   +c1 = Equal.cong(U32, Tar.Gc, z => Tar.carry_go(Arr.AR.toArr(S), off, Arr.AR.toArr(Pk.Zt(13n)), U32.is_eq(z, 0)), U32.and(off, 3), Pk.c4(0n), hA)
@@ -250,9 +251,14 @@ def DISP(r: Nat, Wo: List<&2, U32>, P: List<&2, U32>, +D: Nat, +hd: {Nat.is_lt(D
 def D1.len(+a: List<&2, U32>, +h32: {Nat.is_lt(Pk.lenn(a), 32768n) == False{} : Bool}) -> {Pk.lenn(Lk.rev_onto(R.carry(a), [])) == 32768n : Nat}:
   Equal.trans(Nat, Pk.lenn(Lk.rev_onto(R.carry(a), [])), Nat.add(Pk.lenn(R.carry(a)), 0n), 32768n, CC.LR(R.carry(a), []), Equal.trans(Nat, Nat.add(Pk.lenn(R.carry(a)), 0n), Pk.lenn(R.carry(a)), 32768n, Arr.C4.Nat.add_zero(Pk.lenn(R.carry(a))), C4.CGL(32768n, a, [], h32)))
 
+# p - 32768 in U32 is the Nat difference, 32768n as a literal
+def HO0(+p: U32, +h: {Nat.is_lt(U32.to_nat(p), 32768n) == False{} : Bool}) -> {U32.to_nat((p - 32768 : U32)) == Nat.sub(U32.to_nat(p), 32768n) : Nat}:
+  +e = Pk.eq.true(U32.to_nat(32768), 32768n, {==})
+  Equal.trans(Nat, U32.to_nat((p - 32768 : U32)), Nat.sub(U32.to_nat(p), U32.to_nat(32768)), Nat.sub(U32.to_nat(p), 32768n), Arr.BP.U.sub(p, 32768, Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(32768)), Nat.is_lt(U32.to_nat(p), 32768n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(p), z), U32.to_nat(32768), 32768n, e), h)), Equal.cong(Nat, Nat, z => Nat.sub(U32.to_nat(p), z), U32.to_nat(32768), 32768n, e))
+
 # the offset is the length of what precedes the window
 def HO(+p: U32, +a: List<&2, U32>, +hp: {U32.to_nat(p) == Pk.lenn(a) : Nat}, +h32: {Nat.is_lt(Pk.lenn(a), 32768n) == False{} : Bool}) -> {U32.to_nat((p - 32768 : U32)) == Pk.lenn(C4.dropn(32768n, a)) : Nat}:
-  Equal.trans(Nat, U32.to_nat((p - 32768 : U32)), Nat.sub(U32.to_nat(p), 32768n), Pk.lenn(C4.dropn(32768n, a)), Arr.BP.U.sub(p, 32768, Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), 32768n), Nat.is_lt(Pk.lenn(a), 32768n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32768n), U32.to_nat(p), Pk.lenn(a), hp), h32)),
+  Equal.trans(Nat, U32.to_nat((p - 32768 : U32)), Nat.sub(U32.to_nat(p), 32768n), Pk.lenn(C4.dropn(32768n, a)), HO0(p, Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), 32768n), Nat.is_lt(Pk.lenn(a), 32768n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 32768n), U32.to_nat(p), Pk.lenn(a), hp), h32)),
     Equal.trans(Nat, Nat.sub(U32.to_nat(p), 32768n), Nat.sub(Pk.lenn(a), 32768n), Pk.lenn(C4.dropn(32768n, a)), Equal.cong(Nat, Nat, z => Nat.sub(z, 32768n), U32.to_nat(p), Pk.lenn(a), hp),
       Equal.trans(Nat, Nat.sub(Pk.lenn(a), 32768n), Nat.sub(Nat.add(32768n, Pk.lenn(C4.dropn(32768n, a))), 32768n), Pk.lenn(C4.dropn(32768n, a)), Equal.cong(Nat, Nat, z => Nat.sub(z, 32768n), Pk.lenn(a), Nat.add(32768n, Pk.lenn(C4.dropn(32768n, a))), Equal.sym(Nat, Nat.add(32768n, Pk.lenn(C4.dropn(32768n, a))), Pk.lenn(a), C4.DL2(32768n, a, h32))), Arr.V.Sub.add(32768n, Pk.lenn(C4.dropn(32768n, a))))))
 
@@ -262,7 +268,7 @@ def HBB(+D: Nat, +a: List<&2, U32>, +hb: {Nat.is_lt(Nat.add(Pk.lenn(a), 16n), Lk
 
 # words Q .. Q + 8192 are below 2^D
 def HQB(+D: Nat, +a: List<&2, U32>, +h32: {Nat.is_lt(Pk.lenn(a), 32768n) == False{} : Bool}, +hbB: {Nat.is_lt(3n+Pk.lenn(Lk.rev_onto(R.carry(a), C4.dropn(32768n, a))), Lk.Bd(D)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.q4(Pk.lenn(C4.dropn(32768n, a))), 8192n), Arr.AR.P2(D)) == True{} : Bool}:
-  HQG(Arr.AR.P2(D), 8192n, Pk.q4(Pk.lenn(C4.dropn(32768n, a))), Pk.r4(Pk.lenn(C4.dropn(32768n, a))), Pk.lenn(C4.dropn(32768n, a)), Pk.lenn(R.carry(a)), Pk.lenn(Lk.rev_onto(R.carry(a), C4.dropn(32768n, a))), CC.LR(R.carry(a), C4.dropn(32768n, a)), C4.CGL(32768n, a, [], h32), C4.QR(Pk.lenn(C4.dropn(32768n, a))), hbB)
+  HQG(Arr.AR.P2(D), 8192n, Pk.q4(Pk.lenn(C4.dropn(32768n, a))), Pk.r4(Pk.lenn(C4.dropn(32768n, a))), Pk.lenn(C4.dropn(32768n, a)), Pk.lenn(R.carry(a)), Pk.lenn(Lk.rev_onto(R.carry(a), C4.dropn(32768n, a))), CC.LR(R.carry(a), C4.dropn(32768n, a)), Equal.trans(Nat, Pk.lenn(R.carry(a)), 32768n, Nat.double(Nat.double(8192n)), Equal.trans(Nat, Pk.lenn(R.carry(a)), Nat.add(0n, 32768n), 32768n, C4.CGL(32768n, a, [], h32), {==}), Pk.eq.true(32768n, Nat.double(Nat.double(8192n)), {==})), C4.QR(Pk.lenn(C4.dropn(32768n, a))), hbB)
 
 # D1: the carry of the buffer a (most recent byte first, at least 32 KiB),
 # packed at depth D, from byte p - 32768 into 13 zero levels is the 13-level

@@ -200,7 +200,7 @@ def P512(+th: U32) -> {Nat.is_lt(512n, 1n+U32.to_nat(PC.pay(th))) == True{} : Bo
 def K1() -> {Nat.mul(16384n, 512n) == Arr.C4.Nat.up(19n, 16n) : Nat}:
   +e1 = Equal.cong(Nat, Nat, z => Nat.mul(16384n, z), 512n, Arr.C4.Nat.up(9n, 1n), {==})
   +e2 = mup(9n, 16384n)
-  +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(9n, z), 16384n, Arr.C4.Nat.up(10n, 16n), {==})
+  +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(9n, z), 16384n, Arr.C4.Nat.up(10n, 16n), Pk.eq.true(16384n, Arr.C4.Nat.up(10n, 16n), {==}))
   +e4 = Bn.upa(9n, 10n, 16n)
   +e5 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 16n), Nat.add(9n, 10n), 19n, {==})
   Equal.trans(Nat, Nat.mul(16384n, 512n), Nat.mul(16384n, Arr.C4.Nat.up(9n, 1n)), Arr.C4.Nat.up(19n, 16n), e1,
@@ -227,7 +227,7 @@ def K3() -> {Nat.is_lt(Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), 1n+Nat.mul(1
 def K4() -> {Nat.mul(4096n, Arr.AR.P2(19n)) == Lk.Bd(29n) : Nat}:
   +e1 = Equal.cong(Nat, Nat, z => Nat.mul(4096n, z), Arr.AR.P2(19n), Arr.C4.Nat.up(19n, 1n), p2u(19n))
   +e2 = mup(19n, 4096n)
-  +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(19n, z), 4096n, Arr.C4.Nat.up(10n, 4n), {==})
+  +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(19n, z), 4096n, Arr.C4.Nat.up(10n, 4n), Pk.eq.true(4096n, Arr.C4.Nat.up(10n, 4n), {==}))
   +e4 = Bn.upa(19n, 10n, 4n)
   +e5 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 4n), Nat.add(19n, 10n), 29n, {==})
   +e6 = Equal.sym(Nat, Lk.Bd(29n), Arr.C4.Nat.up(29n, 4n), Bn.Bd4(29n))
@@ -239,11 +239,11 @@ def K4() -> {Nat.mul(4096n, Arr.AR.P2(19n)) == Lk.Bd(29n) : Nat}:
 
 # 4096 (16384 + 1) <= 2^30 (the turns of 4096 batches)
 def K5() -> {Nat.is_lt(Nat.mul(4096n, 1n+16384n), 1n+Arr.AR.P2(1n+29n)) == True{} : Bool}:
-  +a1 = I.ltL(Arr.AR.P2(14n), 16384n, Arr.AR.P2(15n), True{}, {==}, Arr.AR.p2.lt(14n, 15n, {==}))
+  +a1 = I.ltL(Arr.AR.P2(14n), 16384n, Arr.AR.P2(15n), True{}, Pk.eq.true(Arr.AR.P2(14n), 16384n, {==}), Arr.AR.p2.lt(14n, 15n, {==}))
   +a2 = ltS(16384n, Arr.C4.Nat.up(15n, 1n), I.ltR(16384n, Arr.AR.P2(15n), Arr.C4.Nat.up(15n, 1n), True{}, p2u(15n), a1))
   +a3 = Bn.MR(4096n, 1n+16384n, Arr.C4.Nat.up(15n, 1n), a2)
   +e = Equal.trans(Nat, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.C4.Nat.up(15n, 4096n), Arr.AR.P2(27n), mup(15n, 4096n),
-    Equal.trans(Nat, Arr.C4.Nat.up(15n, 4096n), Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(15n, z), 4096n, Arr.C4.Nat.up(12n, 1n), {==}),
+    Equal.trans(Nat, Arr.C4.Nat.up(15n, 4096n), Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(15n, z), 4096n, Arr.C4.Nat.up(12n, 1n), Pk.eq.true(4096n, Arr.C4.Nat.up(12n, 1n), {==})),
       Equal.trans(Nat, Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.AR.P2(27n), Bn.upa(15n, 12n, 1n),
         Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.C4.Nat.up(27n, 1n), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(15n, 12n), 27n, {==}), Equal.sym(Nat, Arr.AR.P2(27n), Arr.C4.Nat.up(27n, 1n), p2u(27n))))))
   +a4 = I.ltR(Nat.mul(4096n, 1n+16384n), 1n+Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), 1n+Arr.AR.P2(27n), True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.AR.P2(27n), e), a3)

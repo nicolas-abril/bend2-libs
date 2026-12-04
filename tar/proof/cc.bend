@@ -321,7 +321,9 @@ def D2.pk(+d: Nat, +h13: {Nat.is_lt(13n, 1n+d) == True{} : Bool}, +rc: List<&2, 
   +hp = dle(Nat.double(Arr.AR.P2(13n)), Nat.double(P), dle(Arr.AR.P2(13n), P, p2.le(13n, d, h13)))
   +hb = Equal.trans(Bool, Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), 1n+Nat.double(Nat.double(P))), Nat.is_lt(Pk.lenn(rc), 1n+Nat.double(Nat.double(P))), True{},
     Equal.cong(List<&2, U32>, Bool, z => Nat.is_lt(Pk.lenn(z), 1n+Nat.double(Nat.double(P))), Lk.rev_onto(xs, []), rc, hr),
-    Equal.trans(Bool, Nat.is_lt(Pk.lenn(rc), 1n+Nat.double(Nat.double(P))), Nat.is_lt(32768n, 1n+Nat.double(Nat.double(P))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Nat.double(Nat.double(P))), Pk.lenn(rc), 32768n, hn), hp))
+    Equal.trans(Bool, Nat.is_lt(Pk.lenn(rc), 1n+Nat.double(Nat.double(P))), Nat.is_lt(32768n, 1n+Nat.double(Nat.double(P))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Nat.double(Nat.double(P))), Pk.lenn(rc), 32768n, hn),
+      Equal.trans(Bool, Nat.is_lt(32768n, 1n+Nat.double(Nat.double(P))), Nat.is_lt(Nat.double(Nat.double(Arr.AR.P2(13n))), 1n+Nat.double(Nat.double(P))), True{},
+        Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Nat.double(Nat.double(P))), 32768n, Nat.double(Nat.double(Arr.AR.P2(13n))), Pk.eq.true(32768n, Nat.double(Nat.double(Arr.AR.P2(13n))), {==})), hp)))
   Equal.trans(Arr.D.BT, Pk.packr(d, rc), Pk.packr(d, Lk.rev_onto(xs, [])), pw(d, wl(xs), Pk.Zt(d), 0n),
     Equal.cong(List<&2, U32>, Arr.D.BT, z => Pk.packr(d, z), rc, Lk.rev_onto(xs, []), Equal.sym(List<&2, U32>, Lk.rev_onto(xs, []), rc, hr)),
     PW(d, xs, [], 0n, hx, {==}, hb))
@@ -330,7 +332,12 @@ def D2.len(+rc: List<&2, U32>, +hn: {Pk.lenn(rc) == 32768n : Nat}) -> {Pk.lenn(w
   +xs = Lk.rev_onto(rc, [])
   +hlx = Equal.trans(Nat, Pk.lenn(xs), Nat.add(Pk.lenn(rc), 0n), 32768n, LR(rc, []), Equal.trans(Nat, Nat.add(Pk.lenn(rc), 0n), Pk.lenn(rc), 32768n, Arr.C4.Nat.add_zero(Pk.lenn(rc)), hn))
   Equal.trans(Nat, Pk.lenn(wl(xs)), Pk.q4(Pk.lenn(xs)), 8192n, wl.len(xs),
-    Equal.trans(Nat, Pk.q4(Pk.lenn(xs)), Pk.q4(32768n), 8192n, Equal.cong(Nat, Nat, z => Pk.q4(z), Pk.lenn(xs), 32768n, hlx), {==}))
+    Equal.trans(Nat, Pk.q4(Pk.lenn(xs)), Pk.q4(32768n), 8192n, Equal.cong(Nat, Nat, z => Pk.q4(z), Pk.lenn(xs), 32768n, hlx), Pk.eq.true(Pk.q4(32768n), 8192n, {==})))
+
+# the aligned carry at offset 0 is its word loop (S, Z abstract, so the
+# loop cannot run)
+def CC0(+S: Arr.D.BT, +Z: Arr.D.BT) -> {Tar.carry_copy(Arr.AR.toArr(S), 0, Arr.AR.toArr(Z)) == Tar.cw_loop(8192n, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Z)}, (0 >> 2n : U32), 0) : Tar.Gc}:
+  {==}
 
 # D2: the aligned carry of a 32 KiB dictionary packed in 13 levels into a
 # zero tree of depth D (13 <= D < 30) is D's packing of the same bytes
@@ -340,10 +347,12 @@ def D2(+D: Nat, +hD: {Nat.is_lt(12n, D) == True{} : Bool}, +hd: {Nat.is_lt(D, 30
   +R = pw(D, ws, Pk.Zt(D), 0n)
   +hw = D2.len(rc, hn)
   +h32 = Arr.BP.lt.trans(D, 30n, 32n, hd, {==})
-  +h1 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(ws), 1n+Arr.AR.P2(13n)), Nat.is_lt(8192n, 1n+Arr.AR.P2(13n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(13n)), Pk.lenn(ws), 8192n, hw), {==})
-  +h2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(ws), 1n+Arr.AR.P2(D)), Nat.is_lt(Arr.AR.P2(13n), 1n+Arr.AR.P2(D)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(D)), Pk.lenn(ws), 8192n, hw), p2.le(13n, D, hD))
+  +hw0 = Equal.trans(Nat, Nat.add(0n, Pk.lenn(ws)), Pk.lenn(ws), 8192n, {==}, hw)
+  +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(0n, Pk.lenn(ws)), 1n+Arr.AR.P2(13n)), Nat.is_lt(8192n, 1n+Arr.AR.P2(13n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(13n)), Nat.add(0n, Pk.lenn(ws)), 8192n, hw0), {==})
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(0n, Pk.lenn(ws)), 1n+Arr.AR.P2(D)), Nat.is_lt(Arr.AR.P2(13n), 1n+Arr.AR.P2(D)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(D)), Nat.add(0n, Pk.lenn(ws)), Arr.AR.P2(13n), Equal.trans(Nat, Nat.add(0n, Pk.lenn(ws)), 8192n, Arr.AR.P2(13n), hw0, Pk.eq.true(8192n, Arr.AR.P2(13n), {==}))), p2.le(13n, D, hD))
   +core = CL(13n, {==}, D, h32, ws, Pk.Zt(13n), Pk.Zt.perf(13n), Pk.Zt(D), Pk.Zt.perf(D), (0 >> 2n : U32), {==}, 0, 0n, {==}, h1, h2)
   +en = Equal.cong(Nat, Tar.Gc, z => Tar.cw_loop(z, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), 8192n, Pk.lenn(ws), Equal.sym(Nat, Pk.lenn(ws), 8192n, hw))
   %Equal.sym(Arr.D.BT, Pk.packr(13n, rc), S, D2.pk(13n, {==}, rc, hn)) : {Tar.carry_copy(Arr.AR.toArr(_), 0, Arr.AR.toArr(Pk.Zt(D))) == Tar.Gc{Arr.AR.toArr(_), Arr.AR.toArr(Pk.packr(D, rc))} : Tar.Gc}
   %Equal.sym(Arr.D.BT, Pk.packr(D, rc), R, D2.pk(D, hD, rc, hn)) : {Tar.carry_copy(Arr.AR.toArr(S), 0, Arr.AR.toArr(Pk.Zt(D))) == Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(_)} : Tar.Gc}
-  Equal.trans(Tar.Gc, Tar.cw_loop(8192n, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), Tar.cw_loop(Pk.lenn(ws), Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(R)}, en, core)
+  Equal.trans(Tar.Gc, Tar.carry_copy(Arr.AR.toArr(S), 0, Arr.AR.toArr(Pk.Zt(D))), Tar.cw_loop(8192n, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(R)}, CC0(S, Pk.Zt(D)),
+    Equal.trans(Tar.Gc, Tar.cw_loop(8192n, Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), Tar.cw_loop(Pk.lenn(ws), Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(Pk.Zt(D))}, (0 >> 2n : U32), 0), Tar.Gc{Arr.AR.toArr(S), Arr.AR.toArr(R)}, en, core))

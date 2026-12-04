@@ -4,6 +4,7 @@
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/link.bend as Lk
+import ../../deflate/proof/packed.bend as Pk
 import ../../deflate/proof/chunks.bend as Ch
 import ../../deflate/proof/hft.bend as Hf
 import ../core.bend as Tar
@@ -204,7 +205,7 @@ def P24(+p: U32, +h4: {U32.is_lt((32768 + p : U32), Arr.AR.A.pow(24n)) == True{}
   +hx = BLW((32768 + p : U32), 24n, {==}, h4)
   +hy = Equal.trans(Bool, Nat.is_lt(Nat.add(Q, P), Arr.AR.P2(24n)), Nat.is_lt(U32.to_nat((32768 + p : U32)), Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(24n)), Nat.add(Q, P), U32.to_nat((32768 + p : U32)), Equal.sym(Nat, U32.to_nat((32768 + p : U32)), Nat.add(Q, P), eX)), hx)
   +hz = Arr.BP.lt.trans(Nat.add(Q, P), Arr.AR.P2(24n), 1n+Arr.AR.P2(24n), hy, lts(Arr.AR.P2(24n)))
-  Equal.trans(Bool, Nat.is_lt(Nat.add(32768n, P), 1n+Arr.AR.P2(24n)), Nat.is_lt(Nat.add(Q, P), 1n+Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, P), 1n+Arr.AR.P2(24n)), 32768n, Q, {==}), hz)
+  Equal.trans(Bool, Nat.is_lt(Nat.add(32768n, P), 1n+Arr.AR.P2(24n)), Nat.is_lt(Nat.add(Q, P), 1n+Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, P), 1n+Arr.AR.P2(24n)), 32768n, Q, Pk.eq.true(32768n, Q, {==})), hz)
 
 # 32768 + p + 16384 < 4 2^d
 def ROOM(+p: U32, +d: Nat, +hq: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h4: {U32.is_lt((32768 + p : U32), Arr.AR.A.pow(24n)) == True{} : Bool}, +h5: {U32.is_lt(((32768 + p : U32) + 16384 : U32), Arr.AR.A.pow(2n+d)) == True{} : Bool}, +h6: {U32.is_lt(p, Arr.AR.A.pow(24n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(32768n, U32.to_nat(p)), 16384n), Lk.Bd(d)) == True{} : Bool}:
@@ -218,8 +219,8 @@ def ROOM(+p: U32, +d: Nat, +hq: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h4: {U
   +hy = BLW(((32768 + p : U32) + 16384 : U32), 2n+d, hq, h5)
   +h1 = Equal.trans(Bool, Nat.is_lt(S, Arr.AR.P2(2n+d)), Nat.is_lt(Y, Arr.AR.P2(2n+d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(2n+d)), S, Y, Equal.sym(Nat, Y, S, eY)), hy)
   +h2b = Equal.trans(Bool, Nat.is_lt(S, Lk.Bd(d)), Nat.is_lt(S, Arr.AR.P2(2n+d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(S, z), Lk.Bd(d), Arr.AR.P2(2n+d), bdp(d)), h1)
-  +h3 = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(32768n, P), R), Lk.Bd(d)), Nat.is_lt(S, Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(z, P), R), Lk.Bd(d)), 32768n, Q, {==}), h2b)
-  Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(32768n, P), 16384n), Lk.Bd(d)), Nat.is_lt(Nat.add(Nat.add(32768n, P), R), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(32768n, P), z), Lk.Bd(d)), 16384n, R, {==}), h3)
+  +h3 = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(32768n, P), R), Lk.Bd(d)), Nat.is_lt(S, Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(z, P), R), Lk.Bd(d)), 32768n, Q, Pk.eq.true(32768n, Q, {==})), h2b)
+  Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(32768n, P), 16384n), Lk.Bd(d)), Nat.is_lt(Nat.add(Nat.add(32768n, P), R), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(32768n, P), z), Lk.Bd(d)), 16384n, R, Pk.eq.true(16384n, R, {==})), h3)
 
 # The exported facts
 # ------------------
