@@ -14,9 +14,11 @@ import gralha-byte-words@0.1.0.0/words.bend as Words
 - `Sink`: a growing output buffer (`sink_new`, `put_byte`, `put_str`,
   `put_le32`, `put_zeros`, `put_word_at`, `reserve`, `skip`). Its fields are
   the array, its capacity in words and its length in bytes.
-- Files (foreign effects, C and JS): `read`, `write`, `fill_at`, `append`,
-  `copy_range`, `file_read_at`, `sink_write`, `open_out`, and `file_size`
-  (Base's `File.size`). Each `_raw` effect answers its `Result`; its plain twin
+- Files (foreign effects, C and JS, in `io.bend`): `read`, `write`,
+  `fill_at`, `append`, `append_at` (bytes of an array appended to a path; it
+  keeps the last path open for the next append, and writes `/dev/stdout` as
+  is), `copy_range`, `file_read_at`, `sink_write`, `open_out`, and
+  `file_size` (Base's `File.size`). Each `_raw` effect answers its `Result`; its plain twin
   exits the program with the error instead.
 
 A packed array from `read` holds three spare zero words past its bytes, so a

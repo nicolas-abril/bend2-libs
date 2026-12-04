@@ -29,6 +29,10 @@ def append_raw(path: String, a: Array<U32>, +header_n: U32, input: String, +pad_
   import "./effs/stream_append.c"
   import "./effs/stream_append.js"
 
+def append_at_raw(path: String, a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32> & Result<&1, &1, U32 & String, Unit>):
+  import "./effs/words_append.c"
+  import "./effs/words_append.js"
+
 def copy_range(src: Array<U32>, +src_at: U32, dst: Array<U32>, +dst_at: U32, +n: U32) -> IO(Array<U32> & Array<U32>):
   import "./effs/words_copy_range.c"
   import "./effs/words_copy_range.js"
@@ -91,6 +95,13 @@ def write(+path: String, a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32>):
 def fill_at(+path: String, +file_off: U32, a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32>):
   do IO<Array<U32>>:
     r : Array<U32> & Result<&1, &1, U32 & String, Unit> <- fill_at_raw(path, file_off, a, start, n)
+    wr_done(path, r)
+
+# n bytes of a from byte start, appended to path ("/dev/stdout": the
+# standard output); the words come back
+def append_at(+path: String, a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32>):
+  do IO<Array<U32>>:
+    r : Array<U32> & Result<&1, &1, U32 & String, Unit> <- append_at_raw(path, a, start, n)
     wr_done(path, r)
 
 def drop(a: Array<U32>) -> IO(Unit):
