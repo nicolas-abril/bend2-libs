@@ -1,10 +1,12 @@
 # tar create's fill, its arithmetic (3): progress. A batch that is not
 # the last fills up to its size or uses all of its fuel (PR). With the
 # potential phi (fi.bend) and 3 bytes per byte written, every step that
-# keeps more True pays 512 (a header writes 512 and raises phi by 2; a
-# data or pad step that finishes its part lowers phi by 1, files Nil ->
-# zero too); a step that does not finish its part fills to lim, so more
-# turns False and the batch is full.
+# keeps more True pays 512 (a header writes 512 to 10240 bytes and
+# raises phi by 2; a data or pad step that finishes its part lowers phi
+# by 1, files Nil -> zero too); a step that does not finish its part
+# fills to lim, and a head that does not fit is left for the next batch,
+# so more turns False and the batch is full (fewer than 10240 bytes of
+# room left).
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/packed.bend as Pk
@@ -18,7 +20,7 @@ import ./fi.bend as I
 
 # the budget along the steps, for any more (hm: more False only where
 # the batch is full)
-def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hm: {Bool.or(more, Nat.is_lt(U32.to_nat(lim), Nat.add(Pk.lenn(acc), 512n))) == True{} : Bool})
+def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hm: {Bool.or(more, Nat.is_lt(U32.to_nat(lim), Nat.add(Pk.lenn(acc), 10240n))) == True{} : Bool})
     -> {I.Q(M.pf(f, more, g, acc, pos, lim, W), U32.to_nat(lim), I.pot(g), Pk.lenn(acc), f) == True{} : Bool}:
   match f, more, g:
     case 0n, True{}, M.DFiles{Nil{}}:
@@ -64,26 +66,28 @@ def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +hb = M.hbytes(nm, sz)
-      +a1 = Lk.rev_onto(hb, acc)
-      +np = Lk.posn(hb, pos)
-      +m1 = U32.is_lt((pos + 512 : U32), lim)
+      +ft = M.hfits(nm, pos, lim)
+      +mx = U32.is_lt(M.hnext(nm, pos), lim)
+      +m1 = Bool.and(ft, mx)
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +a1 = M.hacc(ft, nm, sz, acc)
+      +np = M.hpos(ft, nm, sz, pos)
       +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +B2 = Nat.is_lt(String.length(nm), 101n)
-      +B3 = T2.cok(Ustar.header(nm, sz))
+      +B2 = I.hlok(nm, sz)
+      +B3 = T2.cok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
       +g2 = I.andr(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
-      +hl = I.andl(B2, Bool.and(B3, B4), g2)
+      +hk = I.andl(B2, Bool.and(B3, B4), g2)
       +g3 = I.andr(B2, Bool.and(B3, B4), g2)
       +hmr = I.andr(B3, B4, g3)
-      +hP1 = I.H.hP(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      +hPL1 = I.H.hPL(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      +eA = I.H.al(nm, sz, acc, hl)
-      +e512 = I.tr(U32.to_nat((pos + 512 : U32)), Nat.add(512n, Pk.lenn(acc)), Pk.lenn(a1), I.H.e512(acc, pos, lim, D, h2, hP, hPL, hR), I.sy(Pk.lenn(a1), Nat.add(512n, Pk.lenn(acc)), eA))
-      +hm1 = I.HM.lt(m1, (pos + 512 : U32), lim, Pk.lenn(a1), e512, {==})
-      +ih = PRG(p, m1, M.DData{nm, sz, 0, rest}, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.H.hg(W, nm, sz, rest, hs, hmr), {==}, hm1)
-      I.QT.H(M.pf(p, m1, M.DData{nm, sz, 0, rest}, a1, np, lim, W), U32.to_nat(lim), Pk.lenn(acc), Pk.lenn(a1), p, eA, ih)
+      +he = I.HK.e(nm, sz, hk)
+      +hE = I.HK.u(nm, sz, hk)
+      +hP1 = I.HS.hP(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +hPL1 = I.HS.hPL(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +hm1 = I.HS.hm(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +ih = PRG(p, m1, g1, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.HS.hg(ft, W, nm, sz, rest, hs, hmr, hg), I.HS.hh(ft, nm, sz, rest, mx, np, lim), hm1)
+      I.QHS(ft, p, nm, sz, rest, acc, pos, lim, W, D, h2, hP, hPL, hR, he, hE, I.HK.l(nm, sz, hk), {==}, ih)
     case 1n+p, True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size
@@ -140,10 +144,10 @@ def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +hLP = I.GLP(U32.to_nat(lim), U32.to_nat(pos), Pk.lenn(acc), hP, hPL)
       I.C.Z(b, m1, p, ll, acc, pos, lim, W, hLP, {==}, {==}, hm1)
 
-# progress: a batch with more = True ends done, full (fewer than 512
+# progress: a batch with more = True ends done, full (fewer than 10240
 # bytes of room left), or having written 512 f <= 3 (bytes) + 1536
-def PR(+f: Nat, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(True{}, g, pos, lim) == True{} : Bool})
-    -> {Bool.or(M.pf.done(M.pf(f, True{}, g, acc, pos, lim, W)), Bool.or(Nat.is_lt(U32.to_nat(lim), Nat.add(Pk.lenn(M.pf.acc(M.pf(f, True{}, g, acc, pos, lim, W))), 512n)), Nat.is_lt(Nat.add(Nat.mul(f, 512n), Nat.mul(3n, Pk.lenn(acc))), Nat.add(Nat.mul(3n, Pk.lenn(M.pf.acc(M.pf(f, True{}, g, acc, pos, lim, W)))), 1537n)))) == True{} : Bool}:
+def PR(+f: Nat, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(True{}, g, pos, lim) == True{} : Bool})
+    -> {Bool.or(M.pf.done(M.pf(f, True{}, g, acc, pos, lim, W)), Bool.or(Nat.is_lt(U32.to_nat(lim), Nat.add(Pk.lenn(M.pf.acc(M.pf(f, True{}, g, acc, pos, lim, W))), 10240n)), Nat.is_lt(Nat.add(Nat.mul(f, 512n), Nat.mul(3n, Pk.lenn(acc))), Nat.add(Nat.mul(3n, Pk.lenn(M.pf.acc(M.pf(f, True{}, g, acc, pos, lim, W)))), 1537n)))) == True{} : Bool}:
   +R = M.pf(f, True{}, g, acc, pos, lim, W)
   +AR = Pk.lenn(M.pf.acc(R))
-  I.FIN3(M.pf.done(R), Nat.is_lt(U32.to_nat(lim), Nat.add(AR, 512n)), AR, I.pot(g), Pk.lenn(acc), f, I.potle(g), PRG(f, True{}, g, acc, pos, lim, W, D, h2, hP, hPL, hR, hg, hh, {==}))
+  I.FIN3(M.pf.done(R), Nat.is_lt(U32.to_nat(lim), Nat.add(AR, 10240n)), AR, I.pot(g), Pk.lenn(acc), f, I.potle(g), PRG(f, True{}, g, acc, pos, lim, W, D, h2, hP, hPL, hR, hg, hh, {==}))

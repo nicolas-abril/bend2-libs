@@ -35,6 +35,18 @@ def SA(+xs: List<&2, U32>, +acc: List<&2, U32>, +A: M.PfR, +B: M.PfR, +C: M.PfR,
         Equal.sym(M.PfR, pfx(pfx(B, Lk.rev_onto(xs, [])), acc), pfx(B, T.app(Lk.rev_onto(xs, []), acc)), PXX(B, Lk.rev_onto(xs, []), acc)),
         Equal.cong(M.PfR, M.PfR, z => pfx(z, acc), pfx(B, Lk.rev_onto(xs, [])), C, Equal.sym(M.PfR, C, pfx(B, Lk.rev_onto(xs, [])), e2)))))
 
+# a head step, written or not
+def PFA.h(ft: Bool, +nm: String, +sz: U32, +acc: List<&2, U32>, +p: Nat, +mo: Bool, +g: M.GsD, +np: U32, +lim: U32, +W: List<&2, Tar.Wf>,
+    +eA: {M.pf(p, mo, g, M.hacc(ft, nm, sz, acc), np, lim, W) == pfx(M.pf(p, mo, g, [], np, lim, W), M.hacc(ft, nm, sz, acc)) : M.PfR},
+    +eC: {M.pf(p, mo, g, M.hacc(ft, nm, sz, []), np, lim, W) == pfx(M.pf(p, mo, g, [], np, lim, W), M.hacc(ft, nm, sz, [])) : M.PfR})
+    -> {M.pf(p, mo, g, M.hacc(ft, nm, sz, acc), np, lim, W) == pfx(M.pf(p, mo, g, M.hacc(ft, nm, sz, []), np, lim, W), acc) : M.PfR}:
+  match ft:
+    case True{}:
+      +hb = M.hbytes(nm, sz)
+      SA(hb, acc, M.pf(p, mo, g, Lk.rev_onto(hb, acc), np, lim, W), M.pf(p, mo, g, [], np, lim, W), M.pf(p, mo, g, Lk.rev_onto(hb, []), np, lim, W), eA, eC)
+    case False{}:
+      eA
+
 def PFA(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>)
     -> {M.pf(f, more, g, acc, pos, lim, W) == pfx(M.pf(f, more, g, [], pos, lim, W), acc) : M.PfR}:
   match f, more, g:
@@ -79,12 +91,11 @@ def PFA(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
     case 1n+p, True{}, M.DFiles{Nil{}}:
       PFA(p, True{}, M.DZero{1024}, acc, pos, lim, W)
     case 1n+p, True{}, M.DFiles{Con{M.TmD{+nm, +sz}, +rest}}:
-      +hb = M.hbytes(nm, sz)
-      +mo = U32.is_lt((pos + 512 : U32), lim)
-      +np = Lk.posn(M.hbytes(nm, sz), pos)
-      SA(hb, acc, M.pf(p, mo, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, acc), np, lim, W), M.pf(p, mo, M.DData{nm, sz, 0, rest}, [], np, lim, W), M.pf(p, mo, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, []), np, lim, W),
-        PFA(p, mo, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, acc), np, lim, W),
-        PFA(p, mo, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, []), np, lim, W))
+      +ft = M.hfits(nm, pos, lim)
+      +mo = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +np = M.hpos(ft, nm, sz, pos)
+      PFA.h(ft, nm, sz, acc, p, mo, g1, np, lim, W, PFA(p, mo, g1, M.hacc(ft, nm, sz, acc), np, lim, W), PFA(p, mo, g1, M.hacc(ft, nm, sz, []), np, lim, W))
     case 1n+p, True{}, M.DData{+nm, +sz, +aa, +rest}:
       -P = M.PfR
       +take = M.dtake(sz, aa, pos, lim)

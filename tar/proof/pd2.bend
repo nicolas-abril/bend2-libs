@@ -1,9 +1,9 @@
 # tar c's plain batches from the world (pd.bend), part 2: the arithmetic.
 # Big constants (2^19, 16384 512, 2^30, 2^32) are never computed: they
 # are moved to 2^k x form (bign.bend) and compared there, or compared as
-# U32s and bridged (cf.bend). PAY: every payload is at least 2^19 + 512;
+# U32s and bridged (cf.bend). PAY: every payload is at least 2^19 + 10240;
 # PROGA/LEFT: a batch that is not the last consumes dl bytes of the
-# stream, for any dl with dl + 512 <= pay and 3 dl + 1537 <= 16384 512.
+# stream, for any dl with dl + 10240 <= pay and 3 dl + 1537 <= 16384 512.
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/packed.bend as Pk
@@ -73,28 +73,28 @@ def d3(Y: Nat, h: {Nat.is_lt(1n, Y) == True{} : Bool}) -> {Nat.is_lt(3n, Nat.dou
 # Progress, as arithmetic
 # -----------------------
 
-# a batch from A0 bytes to A1, its end L = A0 + PN: full (L < A1 + 512)
+# a batch from A0 bytes to A1, its end L = A0 + PN: full (L < A1 + 10240)
 # or 512 F + 3 A0 < 3 A1 + 1537; either way A1 >= A0 + dl
 def PROGA(c: Bool, +A0: Nat, +A1: Nat, +L: Nat, +PN: Nat, +F: Nat, +dl: Nat, +eL: {L == Nat.add(A0, PN) : Nat},
-    +hd1: {Nat.is_lt(Nat.add(dl, 512n), 1n+PN) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+F) == True{} : Bool},
-    +ec: {Nat.is_lt(L, Nat.add(A1, 512n)) == c : Bool},
-    +h: {Bool.or(Nat.is_lt(L, Nat.add(A1, 512n)), Nat.is_lt(Nat.add(F, Nat.mul(3n, A0)), Nat.add(Nat.mul(3n, A1), 1537n))) == True{} : Bool})
+    +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+PN) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+F) == True{} : Bool},
+    +ec: {Nat.is_lt(L, Nat.add(A1, 10240n)) == c : Bool},
+    +h: {Bool.or(Nat.is_lt(L, Nat.add(A1, 10240n)), Nat.is_lt(Nat.add(F, Nat.mul(3n, A0)), Nat.add(Nat.mul(3n, A1), 1537n))) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(A0, dl), 1n+A1) == True{} : Bool}:
   match c:
     case True{}:
       +X = Nat.add(A0, dl)
-      +a1 = C2.add.le.r(A0, Nat.add(dl, 512n), PN, hd1)
-      +a2 = I.ltL(L, Nat.add(A0, PN), Nat.add(A1, 512n), True{}, eL, ec)
-      +a3 = C2.lelt(Nat.add(A0, Nat.add(dl, 512n)), Nat.add(A0, PN), Nat.add(A1, 512n), a1, a2)
-      +a4 = I.ltL(Nat.add(A0, Nat.add(dl, 512n)), Nat.add(X, 512n), Nat.add(A1, 512n), True{}, Equal.sym(Nat, Nat.add(X, 512n), Nat.add(A0, Nat.add(dl, 512n)), Arr.C4.Nat.add_assoc(A0, dl, 512n)), a3)
-      +a5 = Equal.trans(Bool, Nat.is_lt(X, A1), Nat.is_lt(Nat.add(X, 512n), Nat.add(A1, 512n)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(X, 512n), Nat.add(A1, 512n)), Nat.is_lt(X, A1), rcancel(X, A1, 512n)), a4)
+      +a1 = C2.add.le.r(A0, Nat.add(dl, 10240n), PN, hd1)
+      +a2 = I.ltL(L, Nat.add(A0, PN), Nat.add(A1, 10240n), True{}, eL, ec)
+      +a3 = C2.lelt(Nat.add(A0, Nat.add(dl, 10240n)), Nat.add(A0, PN), Nat.add(A1, 10240n), a1, a2)
+      +a4 = I.ltL(Nat.add(A0, Nat.add(dl, 10240n)), Nat.add(X, 10240n), Nat.add(A1, 10240n), True{}, Equal.sym(Nat, Nat.add(X, 10240n), Nat.add(A0, Nat.add(dl, 10240n)), Arr.C4.Nat.add_assoc(A0, dl, 10240n)), a3)
+      +a5 = Equal.trans(Bool, Nat.is_lt(X, A1), Nat.is_lt(Nat.add(X, 10240n), Nat.add(A1, 10240n)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(X, 10240n), Nat.add(A1, 10240n)), Nat.is_lt(X, A1), rcancel(X, A1, 10240n)), a4)
       C2.lt.le(X, A1, a5)
     case False{}:
       +X = Nat.add(A0, dl)
       +M0 = Nat.mul(3n, A0)
       +Md = Nat.mul(3n, dl)
       +M1 = Nat.mul(3n, A1)
-      +h2 = PL.orf(Nat.is_lt(L, Nat.add(A1, 512n)), Nat.is_lt(Nat.add(F, M0), Nat.add(M1, 1537n)), ec, h)
+      +h2 = PL.orf(Nat.is_lt(L, Nat.add(A1, 10240n)), Nat.is_lt(Nat.add(F, M0), Nat.add(M1, 1537n)), ec, h)
       +b1 = C2.add.le.l(Nat.add(Md, 1537n), F, M0, hd2)
       +b2 = C2.lelt(Nat.add(Nat.add(Md, 1537n), M0), Nat.add(F, M0), Nat.add(M1, 1537n), b1, h2)
       +e1 = Arr.C4.Nat.add_comm(Nat.add(Md, 1537n), M0)
@@ -118,11 +118,11 @@ def LEFT(+G: Nat, +G1: Nat, +A0: Nat, +A1: Nat, +dl: Nat, +est: {Nat.add(G, A0) 
   +s3 = I.ltR(Nat.add(X, A0), 1n+Nat.add(G1, A1), 1n+Nat.add(G, A0), True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(G1, A1), Nat.add(G, A0), Equal.sym(Nat, Nat.add(G, A0), Nat.add(G1, A1), est)), s2)
   Equal.trans(Bool, Nat.is_lt(X, 1n+G), Nat.is_lt(Nat.add(X, A0), Nat.add(1n+G, A0)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(X, A0), Nat.add(1n+G, A0)), Nat.is_lt(X, 1n+G), rcancel(X, 1n+G, A0)), s3)
 
-# The payload is at least 2^19 + 512
-# ----------------------------------
+# The payload is at least 2^19 + 10240
+# ------------------------------------
 
 def p19(+p: U32) -> Bool:
-  U32.is_le((Arr.AR.A.pow(19n) + 512 : U32), p)
+  U32.is_le((Arr.AR.A.pow(19n) + 10240 : U32), p)
 
 def TK(+th: U32, +k: U32, +e: {U32.to_nat(th) == U32.to_nat(k) : Nat}, +hk: {p19(PC.pay(k)) == True{} : Bool}) -> {p19(PC.pay(th)) == True{} : Bool}:
   +ek = Hf.uinj(th, k, e)
@@ -179,19 +179,19 @@ def SP(b: Bool, +th: U32, +hb: {Nat.is_lt(U32.to_nat(th), 16n) == b : Bool}) -> 
 def OK19(+th: U32) -> {p19(PC.pay(th)) == True{} : Bool}:
   SP(Nat.is_lt(U32.to_nat(th), 16n), th, {==})
 
-# 2^19 + 512 <= pay, as Nats
-def PAY(+th: U32) -> {Nat.is_lt(Nat.add(Arr.AR.P2(19n), 512n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}:
-  +X = (Arr.AR.A.pow(19n) + 512 : U32)
+# 2^19 + 10240 <= pay, as Nats
+def PAY(+th: U32) -> {Nat.is_lt(Nat.add(Arr.AR.P2(19n), 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}:
+  +X = (Arr.AR.A.pow(19n) + 10240 : U32)
   +P = PC.pay(th)
   +h1 = Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(P), U32.to_nat(X))), U32.is_le(X, P), True{}, Equal.sym(Bool, U32.is_le(X, P), Bool.not(Nat.is_lt(U32.to_nat(P), U32.to_nat(X))), Arr.BP.U.le(X, P)), OK19(th))
   +h2 = I.notT(Nat.is_lt(U32.to_nat(P), U32.to_nat(X)), h1)
   +h3 = C2.nlt.le(U32.to_nat(X), U32.to_nat(P), h2)
-  +eX = CF.ADD24(Arr.AR.A.pow(19n), 512, Arr.AR.P2(19n), 512n, Arr.AR.pow.val(19n, {==}), {==}, {==}, {==})
-  I.ltL(U32.to_nat(X), Nat.add(Arr.AR.P2(19n), 512n), 1n+U32.to_nat(P), True{}, eX, h3)
+  +eX = CF.ADD24(Arr.AR.A.pow(19n), 10240, Arr.AR.P2(19n), 10240n, Arr.AR.pow.val(19n, {==}), {==}, {==}, {==})
+  I.ltL(U32.to_nat(X), Nat.add(Arr.AR.P2(19n), 10240n), 1n+U32.to_nat(P), True{}, eX, h3)
 
 # 512 <= pay
 def P512(+th: U32) -> {Nat.is_lt(512n, 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}:
-  C2.le.trans(512n, Nat.add(Arr.AR.P2(19n), 512n), U32.to_nat(PC.pay(th)), C2.le.addl(Arr.AR.P2(19n), 512n), PAY(th))
+  C2.le.trans(512n, Nat.add(Arr.AR.P2(19n), 10240n), U32.to_nat(PC.pay(th)), C2.le.trans(512n, 10240n, Nat.add(Arr.AR.P2(19n), 10240n), {==}, C2.le.addl(Arr.AR.P2(19n), 10240n)), PAY(th))
 
 # The constants
 # -------------

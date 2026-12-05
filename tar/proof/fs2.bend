@@ -32,6 +32,17 @@ def pkFR(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
       {==}
 
 # the fill, request by request
+# a head step's sink, written or not
+def FS.h(ft: Bool, +nm: String, +sz: U32, +acc: List<&2, U32>, +pos: U32, +D: Nat, +hd: {Nat.is_lt(D, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hr: {M.hroomf(ft, D, nm, sz, acc) == True{} : Bool})
+    -> {Tar.head_put(ft, nm, sz, Words.Sink{Arr.AR.toArr(Pk.packr(D, acc)), U32.shln(1, D), pos}) == Words.Sink{Arr.AR.toArr(Pk.packr(D, M.hacc(ft, nm, sz, acc))), U32.shln(1, D), M.hpos(ft, nm, sz, pos)} : Words.Sink}:
+  match ft:
+    case True{}:
+      +Q1 = Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(M.hbytes(nm, sz), acc))), Lk.Bd(D))
+      +Q2 = T2.cok(Ustar.entry_head(nm, sz))
+      AW2.ps.ok(D, hd, h2, Ustar.entry_head(nm, sz), acc, pos, hP, T2.bytes.sb(Ustar.entry_head(nm, sz), F1.andr(Q1, Q2, hr)), F1.andl(Q1, Q2, hr))
+    case False{}:
+      {==}
+
 def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +dict: U32, +crc: U32, +total: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat, +hd: {Nat.is_lt(U32.to_nat(dep), 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+U32.to_nat(dep), 32n) == True{} : Bool}, +h: {M.pok(f, more, g, acc, pos, (dict + pay : U32), W, U32.to_nat(dep)) == True{} : Bool})
     -> {FL(vb, ot, hot, f, more, g, acc, pos, gz, level, dep, pay, dict, crc, total, out, W, th, q) == FR(vb, ot, hot, M.pf(f, more, g, acc, pos, (dict + pay : U32), W), gz, level, dep, pay, dict, crc, total, out, W, th, q) : List<&2, U32>}:
   match f, more, g:
@@ -82,24 +93,26 @@ def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
       +lim = (dict + pay : U32)
       +c = CM.cfg(vb, ot, gz, level, dep, pay)
       +cap = Tar.batch_cap(dep)
-      +hb = M.hbytes(nm, sz)
-      +a1 = Lk.rev_onto(hb, acc)
-      +p1 = Lk.posn(hb, pos)
-      +m1 = U32.is_lt((pos + 512 : U32), lim)
+      +ft = M.hfits(nm, pos, lim)
+      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +a1 = M.hacc(ft, nm, sz, acc)
+      +p1 = M.hpos(ft, nm, sz, pos)
       +P1 = M.at0(pos, acc)
-      +P2 = M.hroom(D, nm, sz, acc)
-      +P3 = M.pok(p, m1, M.DData{nm, sz, 0, rest}, a1, p1, lim, W, D)
-      +Q1 = Nat.is_lt(Nat.add(16n, Pk.lenn(a1)), Lk.Bd(D))
-      +Q2 = T2.cok(Ustar.header(nm, sz))
+      +P2 = M.hroomf(ft, D, nm, sz, acc)
+      +P3 = M.pok(p, m1, g1, a1, p1, lim, W, D)
       +hh = F1.andr(P1, Bool.and(P2, P3), h)
-      +hr = F1.andl(P2, P3, hh)
       +hP = Pk.eq.true(U32.to_nat(pos), Pk.lenn(acc), F1.andl(P1, Bool.and(P2, P3), h))
-      +eS = AW2.ps.ok(D, hd, h2, Ustar.header(nm, sz), acc, pos, hP, T2.bytes.sb(Ustar.header(nm, sz), F1.andr(Q1, Q2, hr)), F1.andl(Q1, Q2, hr))
-      +R1 = M.pf(p, m1, M.DData{nm, sz, 0, rest}, a1, p1, lim, W)
+      +eS = FS.h(ft, nm, sz, acc, pos, D, hd, h2, hP, F1.andl(P2, P3, hh))
+      +R1 = M.pf(p, m1, g1, a1, p1, lim, W)
       +K1 = Nat.add(M.pf.k(R1), q)
-      +ih = FS(vb, ot, hot, p, m1, M.DData{nm, sz, 0, rest}, a1, p1, gz, level, dep, pay, dict, crc, total, out, W, th, q, hd, h2, F1.andr(P2, P3, hh))
-      +e = Equal.cong(Words.Sink, List<&2, U32>, z => Tar.wc_go(K1, Tar.wc_turn(Tar.fill_next(Tar.fill_go(p, m1, Ustar.GData{nm, sz, 0, M.tup(rest)}, z, lim), dict, crc, total, c), out, W, th), W, th), Words.put_str(Ustar.header(nm, sz), Words.Sink{Arr.AR.toArr(Pk.packr(D, acc)), cap, pos}), Words.Sink{Arr.AR.toArr(Pk.packr(D, a1)), cap, p1}, eS)
-      Equal.trans(List<&2, U32>, FL(vb, ot, hot, 1n+p, True{}, M.DFiles{Con{M.TmD{nm, sz}, rest}}, acc, pos, gz, level, dep, pay, dict, crc, total, out, W, th, q), FL(vb, ot, hot, p, m1, M.DData{nm, sz, 0, rest}, a1, p1, gz, level, dep, pay, dict, crc, total, out, W, th, q), FR(vb, ot, hot, R1, gz, level, dep, pay, dict, crc, total, out, W, th, q), e, ih)
+      +ih = FS(vb, ot, hot, p, m1, g1, a1, p1, gz, level, dep, pay, dict, crc, total, out, W, th, q, hd, h2, F1.andr(P2, P3, hh))
+      +X1 = Tar.wc_go(K1, Tar.wc_turn(Tar.fill_next(Tar.fill_go(p, m1, Tar.head_src(ft, nm, sz, M.tup(rest)), Words.Sink{Arr.AR.toArr(Pk.packr(D, a1)), cap, p1}, lim), dict, crc, total, c), out, W, th), W, th)
+      +e1 = Equal.cong(Words.Sink, List<&2, U32>, z => Tar.wc_go(K1, Tar.wc_turn(Tar.fill_next(Tar.fill_go(p, m1, Tar.head_src(ft, nm, sz, M.tup(rest)), z, lim), dict, crc, total, c), out, W, th), W, th), Tar.head_put(ft, nm, sz, Words.Sink{Arr.AR.toArr(Pk.packr(D, acc)), cap, pos}), Words.Sink{Arr.AR.toArr(Pk.packr(D, a1)), cap, p1}, eS)
+      +e2 = Equal.cong(Ustar.Gsrc, List<&2, U32>, z => Tar.wc_go(K1, Tar.wc_turn(Tar.fill_next(Tar.fill_go(p, m1, z, Words.Sink{Arr.AR.toArr(Pk.packr(D, a1)), cap, p1}, lim), dict, crc, total, c), out, W, th), W, th), Tar.head_src(ft, nm, sz, M.tup(rest)), M.gup(g1), Equal.sym(Ustar.Gsrc, M.gup(g1), Tar.head_src(ft, nm, sz, M.tup(rest)), M.gup.h(ft, nm, sz, rest)))
+      +F0 = FL(vb, ot, hot, 1n+p, True{}, M.DFiles{Con{M.TmD{nm, sz}, rest}}, acc, pos, gz, level, dep, pay, dict, crc, total, out, W, th, q)
+      +F1x = FL(vb, ot, hot, p, m1, g1, a1, p1, gz, level, dep, pay, dict, crc, total, out, W, th, q)
+      Equal.trans(List<&2, U32>, F0, F1x, FR(vb, ot, hot, R1, gz, level, dep, pay, dict, crc, total, out, W, th, q), Equal.trans(List<&2, U32>, F0, X1, F1x, e1, e2), ih)
     case 1n+p, True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size

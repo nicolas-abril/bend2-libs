@@ -103,7 +103,44 @@ def chunk(+W: List<&2, Tar.Wf>, +n: String, +at: U32, +take: U32) -> List<&2, U3
   List.take(&2, U32, List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), U32.to_nat(take))
 
 def hbytes(+n: String, +s: U32) -> List<&2, U32>:
-  T.str_bytes(Ustar.header(n, s))
+  T.str_bytes(Ustar.entry_head(n, s))
+
+# a member's head: written when it fits before lim (Tar.head_src and
+# head_put), else the stream stays at the member
+def hsrc(fits: Bool, +n: String, +s: U32, rest: List<&2, TmD>) -> GsD:
+  match fits:
+    case True{}:
+      DData{n, s, 0, rest}
+    case False{}:
+      DFiles{Con{TmD{n, s}, rest}}
+
+def hacc(fits: Bool, +n: String, +s: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match fits:
+    case True{}:
+      Lk.rev_onto(hbytes(n, s), acc)
+    case False{}:
+      acc
+
+def hpos(fits: Bool, +n: String, +s: U32, +pos: U32) -> U32:
+  match fits:
+    case True{}:
+      Lk.posn(hbytes(n, s), pos)
+    case False{}:
+      pos
+
+# where the head ends: entry_len past pos
+def hnext(+n: String, +pos: U32) -> U32:
+  (pos + Ustar.entry_len(n) : U32)
+
+def hfits(+n: String, +pos: U32, +lim: U32) -> Bool:
+  U32.is_le(hnext(n, pos), lim)
+
+def gup.h(fits: Bool, +n: String, +s: U32, +rest: List<&2, TmD>) -> {gup(hsrc(fits, n, s, rest)) == Tar.head_src(fits, n, s, tup(rest)) : Ustar.Gsrc}:
+  match fits:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
 
 # The fill
 # --------
@@ -129,7 +166,8 @@ def pf(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W:
     case 1n+p, True{}, DFiles{Con{TmD{name, size}, rest}}:
       +nm = name
       +sz = size
-      pf(p, U32.is_lt((pos + 512 : U32), lim), DData{nm, sz, 0, rest}, Lk.rev_onto(hbytes(nm, sz), acc), Lk.posn(hbytes(nm, sz), pos), lim, W)
+      +ft = hfits(nm, pos, lim)
+      pf(p, Bool.and(ft, U32.is_lt(hnext(nm, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, acc), hpos(ft, nm, sz, pos), lim, W)
     case 1n+p, True{}, DData{name, size, at, rest}:
       +nm = name
       +sz = size
@@ -191,7 +229,15 @@ def room(+D: Nat, +xs: List<&2, U32>, +acc: List<&2, U32>) -> Bool:
 # a header's write: room past it for put_str's growth test, and its
 # characters bytes
 def hroom(+D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
-  Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), T2.cok(Ustar.header(n, s)))
+  Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), T2.cok(Ustar.entry_head(n, s)))
+
+# only a head that is written needs its room
+def hroomf(fits: Bool, +D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
+  match fits:
+    case True{}:
+      hroom(D, n, s, acc)
+    case False{}:
+      True{}
 
 def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat) -> Bool:
   match f, more, g:
@@ -207,7 +253,8 @@ def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W
       +nm = name
       +sz = size
       +ac = acc
-      Bool.and(at0(pos, ac), Bool.and(hroom(D, nm, sz, ac), pok(p, U32.is_lt((pos + 512 : U32), lim), DData{nm, sz, 0, rest}, Lk.rev_onto(hbytes(nm, sz), ac), Lk.posn(hbytes(nm, sz), pos), lim, W, D)))
+      +ft = hfits(nm, pos, lim)
+      Bool.and(at0(pos, ac), Bool.and(hroomf(ft, D, nm, sz, ac), pok(p, Bool.and(ft, U32.is_lt(hnext(nm, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, ac), hpos(ft, nm, sz, pos), lim, W, D)))
     case 1n+p, True{}, DData{name, size, at, rest}:
       +nm = name
       +sz = size

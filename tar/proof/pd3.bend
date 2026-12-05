@@ -55,17 +55,17 @@ def H.PL(+th: U32, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == P
   +Lm = U32.to_nat((pos0 + PC.pay(th) : U32))
   I.ltL(Nat.add(A0, PN), Lm, A0, False{}, Equal.sym(Nat, Lm, Nat.add(A0, PN), H.L(th, acc0, pos0, hP, hA)), C2.le.flip(A0, Nat.add(A0, PN), C2.le.addr(A0, PN)))
 
-# lim + 528 < Bd(D)
+# lim + 10256 < Bd(D)
 def H.R(+th: U32, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == Pk.lenn(acc0) : Nat}, +hA: {Nat.is_lt(Pk.lenn(acc0), 1n+32768n) == True{} : Bool})
-    -> {Nat.is_lt(Nat.add(U32.to_nat((pos0 + PC.pay(th) : U32)), 528n), Lk.Bd(U32.to_nat(PC.dep(th)))) == True{} : Bool}:
+    -> {Nat.is_lt(Nat.add(U32.to_nat((pos0 + PC.pay(th) : U32)), 10256n), Lk.Bd(U32.to_nat(PC.dep(th)))) == True{} : Bool}:
   +A0 = Pk.lenn(acc0)
   +PN = U32.to_nat(PC.pay(th))
   +X = Nat.add(A0, PN)
   +Lm = U32.to_nat((pos0 + PC.pay(th) : U32))
   +D = U32.to_nat(PC.dep(th))
-  +h1 = C2.add.le(X, 528n, Nat.add(32768n, PN), 16384n, C2.add.le.l(A0, 32768n, PN, hA), {==})
-  +h2 = C2.lelt(Nat.add(X, 528n), Nat.add(Nat.add(32768n, PN), 16384n), Lk.Bd(D), h1, CF.room(th))
-  I.ltL(Nat.add(X, 528n), Nat.add(Lm, 528n), Lk.Bd(D), True{}, Equal.cong(Nat, Nat, z => Nat.add(z, 528n), X, Lm, Equal.sym(Nat, Lm, X, H.L(th, acc0, pos0, hP, hA))), h2)
+  +h1 = C2.add.le(X, 10256n, Nat.add(32768n, PN), 16384n, C2.add.le.l(A0, 32768n, PN, hA), {==})
+  +h2 = C2.lelt(Nat.add(X, 10256n), Nat.add(Nat.add(32768n, PN), 16384n), Lk.Bd(D), h1, CF.room(th))
+  I.ltL(Nat.add(X, 10256n), Nat.add(Lm, 10256n), Lk.Bd(D), True{}, Equal.cong(Nat, Nat, z => Nat.add(z, 10256n), X, Lm, Equal.sym(Nat, Lm, X, H.L(th, acc0, pos0, hP, hA))), h2)
 
 def HOK(g: M.GsD, +pos: U32, +lim: U32, +em: {U32.is_le((pos + 512 : U32), lim) == True{} : Bool}) -> {I.hok(True{}, g, pos, lim) == True{} : Bool}:
   match g:
@@ -210,10 +210,10 @@ def B.bf(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0:
   BFM(R, D, hp, hl, B.ba(th, W, g, acc0, pos0, hP, hA, hg, hb0, hbs), hd)
 
 # progress: not done, the stream left is at least dl bytes shorter (for
-# any dl with dl + 512 <= pay and 3 dl + 1537 <= 16384 512; pd2's PAY and
+# any dl with dl + 10240 <= pay and 3 dl + 1537 <= 16384 512; pd2's PAY and
 # K3 give dl = 2^19)
 def B.prog(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == Pk.lenn(acc0) : Nat}, +hA: {Nat.is_lt(Pk.lenn(acc0), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool},
-    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 512n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
+    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
     +hnd: {M.pf.done(M.pf(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W)) == False{} : Bool})
     -> {Nat.is_lt(Nat.add(dl, Pk.lenn(M.gs(W, M.pf.g(M.pf(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W))))), 1n+Pk.lenn(M.gs(W, g))) == True{} : Bool}:
   +lim = (pos0 + PC.pay(th) : U32)
@@ -228,8 +228,8 @@ def B.prog(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos
   +S1 = Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R))
   +F = Nat.mul(16384n, 512n)
   +pr = I3.PR(16384n, g, acc0, pos0, lim, W, D, CF.h2(th), hP, H.PL(th, acc0, pos0, hP, hA), H.R(th, acc0, pos0, hP, hA), hg, H.h(th, g, acc0, pos0, hP, hA))
-  +pr1 = PL.orf(M.pf.done(R), Bool.or(Nat.is_lt(L, Nat.add(A1, 512n)), Nat.is_lt(Nat.add(F, Nat.mul(3n, A0)), Nat.add(Nat.mul(3n, A1), 1537n))), hnd, pr)
-  +ha = A.PROGA(Nat.is_lt(L, Nat.add(A1, 512n)), A0, A1, L, U32.to_nat(PC.pay(th)), F, dl, H.L(th, acc0, pos0, hP, hA), hd1, hd2, {==}, pr1)
+  +pr1 = PL.orf(M.pf.done(R), Bool.or(Nat.is_lt(L, Nat.add(A1, 10240n)), Nat.is_lt(Nat.add(F, Nat.mul(3n, A0)), Nat.add(Nat.mul(3n, A1), 1537n))), hnd, pr)
+  +ha = A.PROGA(Nat.is_lt(L, Nat.add(A1, 10240n)), A0, A1, L, U32.to_nat(PC.pay(th)), F, dl, H.L(th, acc0, pos0, hP, hA), hd1, hd2, {==}, pr1)
   +est = Equal.trans(Nat, Nat.add(G, A0), Pk.lenn(S0), Nat.add(G1, A1), Equal.sym(Nat, Pk.lenn(S0), Nat.add(G, A0), T3.ro.len(M.gs(W, g), acc0)),
     Equal.trans(Nat, Pk.lenn(S0), Pk.lenn(S1), Nat.add(G1, A1), Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), S0, S1, B.st(th, W, g, acc0, pos0, hP, hA, hg)), T3.ro.len(M.gs(W, M.pf.g(R)), M.pf.acc(R))))
   A.LEFT(G, G1, A0, A1, dl, est, ha)
@@ -254,7 +254,7 @@ def P.bf(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +hg: {I.gok(W, g) == True{} 
   B.bf(th, W, g, [], 0, {==}, {==}, hg, {==}, hbs)
 
 def P.prog(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +hg: {I.gok(W, g) == True{} : Bool},
-    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 512n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
+    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
     +hnd: {M.pf.done(PL.pr(g, PC.pay(th), W)) == False{} : Bool})
     -> {Nat.is_lt(Nat.add(dl, Pk.lenn(M.gs(W, M.pf.g(PL.pr(g, PC.pay(th), W))))), 1n+Pk.lenn(M.gs(W, g))) == True{} : Bool}:
   B.prog(th, W, g, [], 0, {==}, {==}, hg, dl, hd1, hd2, hnd)
