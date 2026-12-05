@@ -237,22 +237,33 @@ def pax_record(+name: String) -> String:
   +l = rec_len((slen(name, 0) + 7 : U32))
   dec(l, "") ++ " path=" ++ name ++ "\n"
 
-def pax_if(need: Bool, +name: String) -> String:
+# the first n bytes of s
+def cut(n: Nat, s: String) -> String:
+  match n, s:
+    case 0n, r:
+      SNil{}
+    case 1n+p, SNil{}:
+      SNil{}
+    case 1n+p, SCon{h, t}:
+      SCon{h, cut(p, t)}
+
+# the pax header and its record, padded to 512
+def pax_block(+name: String) -> String:
+  +r = pax_record(name)
+  +n = slen(r, 0)
+  header_t("x", "PaxHeader", n) ++ r ++ sfill(U32.to_nat(padding(n)), 0, "")
+
+def entry_if(need: Bool, +name: String, +size: U32) -> String:
   match need:
     case False{}:
-      ""
+      header(name, size)
     case True{}:
-      +r = pax_record(name)
-      +n = slen(r, 0)
-      header_t("x", "PaxHeader", n) ++ r ++ sfill(U32.to_nat(padding(n)), 0, "")
+      pax_block(name) ++ header(cut(100n, name), size)
 
-# the pax header and its record, padded to 512, or nothing
-def pax(+name: String) -> String:
-  pax_if(needs_pax(name), name)
-
-# what goes before a member's data: its pax header if any, and its header
+# what goes before a member's data: its header, after a pax block when
+# the name needs one (the header then keeps the name's first 100 bytes)
 def entry_head(+name: String, +size: U32) -> String:
-  pax(name) ++ header(name, size)
+  entry_if(needs_pax(name), name, size)
 
 def entry_len_if(need: Bool, +name: String) -> U32:
   match need:
@@ -447,7 +458,7 @@ def hx_name(r: Array<U32> & String, +next: U32, +n: U32) -> Hdr:
 def hx_kind(x: Bool, g: Bool, a: Array<U32>, name: String, +size: U32, +kind: U32, +off: U32, end: Bool, +n: U32) -> Hdr:
   match x, g:
     case True{}, g2:
-      hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, 65536), size, 0)), (off + 512 + size + padding(size) : U32), n)
+      hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, 8192), size, 0)), (off + 512 + size + padding(size) : U32), n)
     case False{}, True{}:
       header_at(a, (off + 512 + size + padding(size) : U32), n)
     case False{}, False{}:
@@ -462,6 +473,6 @@ def hx_go(h: Hdr, +n: U32) -> Hdr:
 # The header at off, pax-aware: a pax extended header ('x') names the
 # member after it (its path= record, when it has one), and a global one
 # ('g') is skipped. The header returned is the member's own, at its own
-# offset. A pax header over 64 KiB is read as having no records.
+# offset. A pax header over 8 KiB is read as having no records.
 def header_at_x(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hx_go(header_at(a, off, n), n)

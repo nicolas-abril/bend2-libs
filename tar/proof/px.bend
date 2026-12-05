@@ -29,7 +29,7 @@ def dg(+c: U32) -> Bool:
   (c >= 48 : U32) && (c <= 57 : U32)
 
 def dga(+r: U32) -> Bool:
-  Bool.and(dg((48 + r : U32)), U32.is_eq(((48 + r : U32) - 48 : U32), r))
+  Bool.and(Bool.and(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r))
 
 def dg.k(R: Nat, +r: U32, +hr: {U32.to_nat(r) == R : Nat}, hR: {Nat.is_lt(R, 10n) == True{} : Bool}) -> {dga(r) == True{} : Bool}:
   match R:
@@ -89,11 +89,15 @@ def dgv(+v: U32) -> {dga((v % 10 : U32)) == True{} : Bool}:
 
 def dg.dig(+v: U32) -> {dg((48 + v % 10 : U32)) == True{} : Bool}:
   +r = (v % 10 : U32)
-  Arr.BP.and.l(dg((48 + r : U32)), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v))
+  Arr.BP.and.r(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32)), Arr.BP.and.l(Bool.and(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v)))
+
+def dg.lt(+v: U32) -> {U32.is_lt((48 + v % 10 : U32), 256) == True{} : Bool}:
+  +r = (v % 10 : U32)
+  Arr.BP.and.l(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32)), Arr.BP.and.l(Bool.and(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v)))
 
 def dg.sub(+v: U32) -> {((48 + v % 10 : U32) - 48 : U32) == (v % 10 : U32) : U32}:
   +r = (v % 10 : U32)
-  T2.ueq(((48 + r : U32) - 48 : U32), r, Arr.BP.and.r(dg((48 + r : U32)), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v)))
+  T2.ueq(((48 + r : U32) - 48 : U32), r, Arr.BP.and.r(Bool.and(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v)))
 
 # every character a decimal digit
 def alld(s: String) -> Bool:
@@ -109,6 +113,13 @@ def alld.w(k: Nat, +v: U32, +tail: String, +h: {alld(tail) == True{} : Bool}) ->
       h
     case 1n+(+p):
       alld.w(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail}, Arr.BP.and.mk(dg((48 + v % 10 : U32)), alld(tail), dg.dig(v), h))
+
+def cok.w(k: Nat, +v: U32, +tail: String, +h: {T2.cok(tail) == True{} : Bool}) -> {T2.cok(Ustar.decw(k, v, tail)) == True{} : Bool}:
+  match k:
+    case 0n:
+      h
+    case 1n+(+p):
+      cok.w(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail}, Arr.BP.and.mk(U32.is_lt((48 + v % 10 : U32), 256), T2.cok(tail), dg.lt(v), h))
 
 def len.w(k: Nat, +v: U32, +tail: String) -> {String.length(Ustar.decw(k, v, tail)) == Nat.add(k, String.length(tail)) : Nat}:
   match k:
