@@ -288,3 +288,9 @@ def B100(+F: String, +size: U32, +rest: List<&2, U32>) -> {at(T.app(T.str_bytes(
 
 def K56(+F: String, +size: U32, +rest: List<&2, U32>) -> {at(T.app(T.str_bytes(T1.HT(F, size)), rest), 56n) == 48 : U32}:
   {==}
+
+def B100t(+c: U32, +F: String, +size: U32, +rest: List<&2, U32>) -> {at(T.app(T.str_bytes(T1.HTt(c, F, size)), rest), 0n) == 48 : U32}:
+  {==}
+
+def K56t(+c: U32, +F: String, +size: U32, +rest: List<&2, U32>) -> {at(T.app(T.str_bytes(T1.HTt(c, F, size)), rest), 56n) == U32.and(c, 255) : U32}:
+  {==}

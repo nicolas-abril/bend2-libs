@@ -235,51 +235,67 @@ def F.len(+s: String, +hl: {Nat.is_lt(String.length(s), 101n) == True{} : Bool})
 def C1() -> String:
   "0000644" ++ "\0" ++ "0000000" ++ "\0" ++ "0000000" ++ "\0"
 
-def C2() -> String:
-  Ustar.octal(11n, 0, "\0") ++ "        " ++ "0" ++ Ustar.field(100, "") ++ "ustar" ++ "\0" ++ "00" ++ Ustar.field(32, "") ++ Ustar.field(32, "") ++ "0000000" ++ "\0" ++ "0000000" ++ "\0" ++ Ustar.field(155, "") ++ Ustar.field(12, "")
+def C2t(+c: U32) -> String:
+  Ustar.octal(11n, 0, "\0") ++ "        " ++ SCon{Chr{c}, SNil{}} ++ Ustar.field(100, "") ++ "ustar" ++ "\0" ++ "00" ++ Ustar.field(32, "") ++ Ustar.field(32, "") ++ "0000000" ++ "\0" ++ "0000000" ++ "\0" ++ Ustar.field(155, "") ++ Ustar.field(12, "")
 
 # the header's bytes 100..511 before the checksum
-def Kt(+size: U32) -> String:
-  String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), C2()))
+def Ktt(+c: U32, +size: U32) -> String:
+  String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), C2t(c)))
 
 # the header's bytes 100..511
-def HT(+F: String, +size: U32) -> String:
-  String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), String.append(Ustar.stake(12n, C2()), String.append(Ustar.octal(6n, Ustar.ssum(String.append(F, Kt(size)), 0), "\0 "), Ustar.sdrop(20n, C2())))))
+def HTt(+c: U32, +F: String, +size: U32) -> String:
+  String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), String.append(Ustar.stake(12n, C2t(c)), String.append(Ustar.octal(6n, Ustar.ssum(String.append(F, Ktt(c, size)), 0), "\0 "), Ustar.sdrop(20n, C2t(c))))))
 
-def stk48(+size: U32, +X: String) -> {Ustar.srev(Ustar.stake_rev(48n, Kt(size), X), SNil{}) == Ustar.srev(X, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))) : String}:
+def stk48.t(+c: U32, +size: U32, +X: String) -> {Ustar.srev(Ustar.stake_rev(48n, Ktt(c, size), X), SNil{}) == Ustar.srev(X, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))) : String}:
   {==}
 
-def sd56(+size: U32) -> {Ustar.sdrop(56n, Kt(size)) == Ustar.sdrop(20n, C2()) : String}:
+def sd56.t(+c: U32, +size: U32) -> {Ustar.sdrop(56n, Ktt(c, size)) == Ustar.sdrop(20n, C2t(c)) : String}:
   {==}
 
-def HG.take(+F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {Ustar.stake(148n, String.append(F, Kt(size))) == String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))) : String}:
-  +K = Kt(size)
+def HG.take.t(+c: U32, +F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {Ustar.stake(148n, String.append(F, Ktt(c, size))) == String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))) : String}:
+  +K = Ktt(c, size)
   +e0 = Equal.cong(Nat, String, z => Ustar.stake_rev(Nat.add(z, 48n), String.append(F, K), SNil{}), 100n, String.length(F), Equal.sym(Nat, String.length(F), 100n, hF))
   +e1 = Equal.trans(String, Ustar.stake_rev(148n, String.append(F, K), SNil{}), Ustar.stake_rev(Nat.add(String.length(F), 48n), String.append(F, K), SNil{}), Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), e0, srt(F, 48n, K, SNil{}))
-  Equal.trans(String, Ustar.srev(Ustar.stake_rev(148n, String.append(F, K), SNil{}), SNil{}), Ustar.srev(Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), SNil{}), String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))),
+  Equal.trans(String, Ustar.srev(Ustar.stake_rev(148n, String.append(F, K), SNil{}), SNil{}), Ustar.srev(Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), SNil{}), String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))),
     Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(148n, String.append(F, K), SNil{}), Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), e1),
-    Equal.trans(String, Ustar.srev(Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), SNil{}), Ustar.srev(Ustar.srev(F, SNil{}), String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))), String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))),
-      stk48(size, Ustar.srev(F, SNil{})), srr(F, SNil{}, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2()))))))
+    Equal.trans(String, Ustar.srev(Ustar.stake_rev(48n, K, Ustar.srev(F, SNil{})), SNil{}), Ustar.srev(Ustar.srev(F, SNil{}), String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))), String.append(F, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))),
+      stk48.t(c, size, Ustar.srev(F, SNil{})), srr(F, SNil{}, String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c)))))))
 
-def HG.drop(+F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {Ustar.sdrop(156n, String.append(F, Kt(size))) == Ustar.sdrop(20n, C2()) : String}:
-  +K = Kt(size)
-  Equal.trans(String, Ustar.sdrop(156n, String.append(F, K)), Ustar.sdrop(Nat.add(String.length(F), 56n), String.append(F, K)), Ustar.sdrop(20n, C2()),
+def HG.drop.t(+c: U32, +F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {Ustar.sdrop(156n, String.append(F, Ktt(c, size))) == Ustar.sdrop(20n, C2t(c)) : String}:
+  +K = Ktt(c, size)
+  Equal.trans(String, Ustar.sdrop(156n, String.append(F, K)), Ustar.sdrop(Nat.add(String.length(F), 56n), String.append(F, K)), Ustar.sdrop(20n, C2t(c)),
     Equal.cong(Nat, String, z => Ustar.sdrop(Nat.add(z, 56n), String.append(F, K)), 100n, String.length(F), Equal.sym(Nat, String.length(F), 100n, hF)),
-    Equal.trans(String, Ustar.sdrop(Nat.add(String.length(F), 56n), String.append(F, K)), Ustar.sdrop(56n, K), Ustar.sdrop(20n, C2()), sdr(F, 56n, K), sd56(size)))
+    Equal.trans(String, Ustar.sdrop(Nat.add(String.length(F), 56n), String.append(F, K)), Ustar.sdrop(56n, K), Ustar.sdrop(20n, C2t(c)), sdr(F, 56n, K), sd56.t(c, size)))
 
 # the header with field F: F, then HT
-def HG(+F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {String.append(Ustar.stake(148n, String.append(F, Kt(size))), String.append(Ustar.octal(6n, Ustar.ssum(String.append(F, Kt(size)), 0), "\0 "), Ustar.sdrop(156n, String.append(F, Kt(size))))) == String.append(F, HT(F, size)) : String}:
-  +K = Kt(size)
-  +A = String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2())))
+def HG.t(+c: U32, +F: String, +size: U32, +hF: {String.length(F) == 100n : Nat}) -> {String.append(Ustar.stake(148n, String.append(F, Ktt(c, size))), String.append(Ustar.octal(6n, Ustar.ssum(String.append(F, Ktt(c, size)), 0), "\0 "), Ustar.sdrop(156n, String.append(F, Ktt(c, size))))) == String.append(F, HTt(c, F, size)) : String}:
+  +K = Ktt(c, size)
+  +A = String.append(C1(), String.append(Ustar.octal(11n, size, "\0"), Ustar.stake(12n, C2t(c))))
   +CK = Ustar.octal(6n, Ustar.ssum(String.append(F, K), 0), "\0 ")
-  Equal.trans(String, String.append(Ustar.stake(148n, String.append(F, K)), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(String.append(F, A), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(F, HT(F, size)),
-    Equal.cong(String, String, z => String.append(z, String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), Ustar.stake(148n, String.append(F, K)), String.append(F, A), HG.take(F, size, hF)),
-    Equal.trans(String, String.append(String.append(F, A), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(String.append(F, A), String.append(CK, Ustar.sdrop(20n, C2()))), String.append(F, HT(F, size)),
-      Equal.cong(String, String, z => String.append(String.append(F, A), String.append(CK, z)), Ustar.sdrop(156n, String.append(F, K)), Ustar.sdrop(20n, C2()), HG.drop(F, size, hF)),
-      sapp.assoc(F, A, String.append(CK, Ustar.sdrop(20n, C2())))))
+  Equal.trans(String, String.append(Ustar.stake(148n, String.append(F, K)), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(String.append(F, A), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(F, HTt(c, F, size)),
+    Equal.cong(String, String, z => String.append(z, String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), Ustar.stake(148n, String.append(F, K)), String.append(F, A), HG.take.t(c, F, size, hF)),
+    Equal.trans(String, String.append(String.append(F, A), String.append(CK, Ustar.sdrop(156n, String.append(F, K)))), String.append(String.append(F, A), String.append(CK, Ustar.sdrop(20n, C2t(c)))), String.append(F, HTt(c, F, size)),
+      Equal.cong(String, String, z => String.append(String.append(F, A), String.append(CK, z)), Ustar.sdrop(156n, String.append(F, K)), Ustar.sdrop(20n, C2t(c)), HG.drop.t(c, F, size, hF)),
+      sapp.assoc(F, A, String.append(CK, Ustar.sdrop(20n, C2t(c))))))
+
+def HEQ.t(+c: U32, +name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header_t(SCon{Chr{c}, SNil{}}, name, size) == String.append(Ustar.field(100, name), HTt(c, Ustar.field(100, name), size)) : String}:
+  HG.t(c, Ustar.field(100, name), size, F.len(name, hl))
+
+def HT.len.t(+c: U32, +F: String, +size: U32) -> {Pk.lenn(T.str_bytes(HTt(c, F, size))) == 412n : Nat}:
+  {==}
+
+# the regular-file header ('0')
+def C2() -> String:
+  C2t(48)
+
+def Kt(+size: U32) -> String:
+  Ktt(48, size)
+
+def HT(+F: String, +size: U32) -> String:
+  HTt(48, F, size)
 
 def HEQ(+name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header(name, size) == String.append(Ustar.field(100, name), HT(Ustar.field(100, name), size)) : String}:
-  HG(Ustar.field(100, name), size, F.len(name, hl))
+  HEQ.t(48, name, size, hl)
 
 def HT.len(+F: String, +size: U32) -> {Pk.lenn(T.str_bytes(HT(F, size))) == 412n : Nat}:
   {==}

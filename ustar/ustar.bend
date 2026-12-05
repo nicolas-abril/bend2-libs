@@ -194,15 +194,13 @@ def header(name: String, +size: U32) -> String:
 # counts the whole record, its own digits included. The member's own
 # header keeps the name cut to 100 bytes.
 
-# the decimal digits of v (fuel n), in front of tail (done: no more)
-def dec(n: Nat, +v: U32, tail: String, done: Bool) -> String:
-  match n, done:
-    case k, True{}:
+# v's last n decimal digits, in front of tail
+def decw(n: Nat, +v: U32, tail: String) -> String:
+  match n:
+    case 0n:
       tail
-    case 0n, False{}:
-      tail
-    case 1n+p, False{}:
-      dec(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail}, U32.is_lt(v, 10))
+    case 1n+p:
+      decw(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail})
 
 def pick_s(c: Bool, a: String, b: String) -> String:
   match c:
@@ -211,8 +209,13 @@ def pick_s(c: Bool, a: String, b: String) -> String:
     case False{}:
       b
 
+# how many decimal digits v has
 def ndigits(+v: U32) -> U32:
-  slen(dec(10n, v, "", False{}), 0)
+  pick(U32.is_lt(v, 10), 1, pick(U32.is_lt(v, 100), 2, pick(U32.is_lt(v, 1000), 3, pick(U32.is_lt(v, 10000), 4, pick(U32.is_lt(v, 100000), 5, pick(U32.is_lt(v, 1000000), 6, pick(U32.is_lt(v, 10000000), 7, pick(U32.is_lt(v, 100000000), 8, pick(U32.is_lt(v, 1000000000), 9, 10)))))))))
+
+# v in decimal
+def dec(+v: U32, tail: String) -> String:
+  decw(U32.to_nat(ndigits(v)), v, tail)
 
 # the record's length: the rest (base bytes) and its own digits
 def rec_len(+base: U32) -> U32:
@@ -232,7 +235,7 @@ def needs_pax(+name: String) -> Bool:
 
 def pax_record(+name: String) -> String:
   +l = rec_len((slen(name, 0) + 7 : U32))
-  dec(10n, l, "", False{}) ++ " path=" ++ name ++ "\n"
+  dec(l, "") ++ " path=" ++ name ++ "\n"
 
 def pax_if(need: Bool, +name: String) -> String:
   match need:
