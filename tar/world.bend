@@ -71,9 +71,9 @@ def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
 
 # What tar c checks before it writes anything (Tar.ck_go); it dies on a
 # world that fails it. size_of is the size tar c is told for a name: the
-# first file of that name, its length saturated at 2^32 - 1 (Tar.lsize).
+# first file of that name, its length (2^32 - 1 past 2^30 bytes, Tar.fsize).
 def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U32:
-  Tar.lsize(Tar.look(ws, n), 0)
+  Tar.fsize(Tar.look(ws, n))
 
 # each name safe (Tar.name_ok), at most 100 bytes (Tar.fits), its file
 # at most 2^30 bytes (Tar.tm_ok), and none of the later names (Tar.unseen)
@@ -108,4 +108,4 @@ def first_ok(xs: List<&2, String>) -> Bool:
 # 2^30 bytes
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
-  Bool.and(first_ok(ns), Bool.and(good(ws, ns), U32.is_le(total(ws, ns), 1073740800)))
+  Bool.and(first_ok(ns), Bool.and(good(ws, ns), Tar.room(total(ws, ns))))

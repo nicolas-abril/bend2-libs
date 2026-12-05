@@ -14,6 +14,7 @@ import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/link.bend as Lk
 import ./cm.bend as CM
 import ./ck.bend as CK
+import ./lg.bend as LG
 import ./dd.bend as DD
 import ./sf.bend as Sf
 import ./gl.bend as GL
@@ -108,50 +109,50 @@ def NE(gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(
 # --------------
 
 def CO.f(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}) -> {Wo.first_ok(Wo.names(W)) == True{} : Bool}:
-  Arr.BP.and.l(Wo.first_ok(Wo.names(W)), Bool.and(Wo.good(W, Wo.names(W)), U32.is_le(Wo.total(W, Wo.names(W)), 1073740800)), h)
+  Arr.BP.and.l(Wo.first_ok(Wo.names(W)), Bool.and(Wo.good(W, Wo.names(W)), Tar.room(Wo.total(W, Wo.names(W)))), h)
 
 def CO.g(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}) -> {Wo.good(W, Wo.names(W)) == True{} : Bool}:
-  Arr.BP.and.l(Wo.good(W, Wo.names(W)), U32.is_le(Wo.total(W, Wo.names(W)), 1073740800), Arr.BP.and.r(Wo.first_ok(Wo.names(W)), Bool.and(Wo.good(W, Wo.names(W)), U32.is_le(Wo.total(W, Wo.names(W)), 1073740800)), h))
+  Arr.BP.and.l(Wo.good(W, Wo.names(W)), Tar.room(Wo.total(W, Wo.names(W))), Arr.BP.and.r(Wo.first_ok(Wo.names(W)), Bool.and(Wo.good(W, Wo.names(W)), Tar.room(Wo.total(W, Wo.names(W)))), h))
 
-def WOK(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool}) -> {Wo.world_ok(W) == True{} : Bool}:
+def WOK(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}) -> {Wo.world_ok(W) == True{} : Bool}:
   +B = R.large(T.archive(Wo.members(W)))
   Sf.amk(Wo.distinct(W), Bool.and(T.members_ok(Wo.members(W)), Bool.and(Wo.no_magic(W), B)), CK.DG(W, W, CO.g(W, h)),
-    Sf.amk(T.members_ok(Wo.members(W)), Bool.and(Wo.no_magic(W), B), mo, Sf.amk(Wo.no_magic(W), B, CK.NMG(W, CO.f(W, h)), big)))
+    Sf.amk(T.members_ok(Wo.members(W)), Bool.and(Wo.no_magic(W), B), mo, Sf.amk(Wo.no_magic(W), B, CK.NMG(W, CO.f(W, h)), LG.LARGE(W, h, mo))))
 
 def HOK(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}) -> {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}:
   Equal.trans(Bool, CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}), Wo.create_ok(W), True{}, CK.BR(W), h)
 
 # the round trip, the check passed
-def TRC(gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool})
+def TRC(gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool})
     -> {Tar.run_extract(Tar.run_create(W, Wo.names(W), gz, level, th), gz) == W : List<&2, Tar.Wf>}:
-  TR(gz, W, level, th, WOK(W, h, mo, big), CK.AF(W), HOK(W, h), CK.SMG(W, Wo.names(W), CO.g(W, h)), CK.NM(W, W, CO.g(W, h)))
+  TR(gz, W, level, th, WOK(W, h, mo), CK.AF(W), HOK(W, h), CK.SMG(W, Wo.names(W), CO.g(W, h)), CK.NM(W, W, CO.g(W, h)))
 
 # tar c dies exactly when its check fails
-def DEAD(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool}, b: Bool, +e: {Wo.create_ok(W) == b : Bool})
+def DEAD(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, b: Bool, +e: {Wo.create_ok(W) == b : Bool})
     -> {Tar.create_died(W, Wo.names(W), gz, level, th) == Bool.not(b) : Bool}:
   match b:
     case True{}:
-      DD.KN(Tar.create_run(W, Wo.names(W), gz, level, th), NE(gz, W, level, th, WOK(W, e, mo, big), CK.AF(W), HOK(W, e), CK.SMG(W, Wo.names(W), CO.g(W, e))))
+      DD.KN(Tar.create_run(W, Wo.names(W), gz, level, th), NE(gz, W, level, th, WOK(W, e, mo), CK.AF(W), HOK(W, e), CK.SMG(W, Wo.names(W), CO.g(W, e))))
     case False{}:
       DD.DIED(W, Wo.names(W), gz, level, th, CK.AF(W), Equal.trans(Bool, CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}), Wo.create_ok(W), False{}, CK.BR(W), e))
 
-def COMP(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool})
+def COMP(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool})
     -> {Tar.create_died(W, Wo.names(W), gz, level, th) == Bool.not(Wo.create_ok(W)) : Bool}:
-  DEAD(gz, W, level, th, mo, big, Wo.create_ok(W), {==})
+  DEAD(gz, W, level, th, mo, Wo.create_ok(W), {==})
 
 # a tar c that did not die: tar x gives the world back
-def SND(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool}, +nd: {Tar.create_died(W, Wo.names(W), gz, level, th) == False{} : Bool}, b: Bool, +e: {Wo.create_ok(W) == b : Bool})
+def SND(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +nd: {Tar.create_died(W, Wo.names(W), gz, level, th) == False{} : Bool}, b: Bool, +e: {Wo.create_ok(W) == b : Bool})
     -> {Tar.run_extract(Tar.run_create(W, Wo.names(W), gz, level, th), gz) == W : List<&2, Tar.Wf>}:
   match b:
     case True{}:
-      TRC(gz, W, level, th, e, mo, big)
+      TRC(gz, W, level, th, e, mo)
     case False{}:
       +d = DD.DIED(W, Wo.names(W), gz, level, th, CK.AF(W), Equal.trans(Bool, CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}), Wo.create_ok(W), False{}, CK.BR(W), e))
       Arr.C1.Bool.clash.tf({Tar.run_extract(Tar.run_create(W, Wo.names(W), gz, level, th), gz) == W : List<&2, Tar.Wf>}, Equal.trans(Bool, True{}, Tar.create_died(W, Wo.names(W), gz, level, th), False{}, Equal.sym(Bool, Tar.create_died(W, Wo.names(W), gz, level, th), True{}, d), nd))
 
-def SOUND(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool}, +nd: {Tar.create_died(W, Wo.names(W), gz, level, th) == False{} : Bool})
+def SOUND(+gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +nd: {Tar.create_died(W, Wo.names(W), gz, level, th) == False{} : Bool})
     -> {Tar.run_extract(Tar.run_create(W, Wo.names(W), gz, level, th), gz) == W : List<&2, Tar.Wf>}:
-  SND(gz, W, level, th, mo, big, nd, Wo.create_ok(W), {==})
+  SND(gz, W, level, th, mo, nd, Wo.create_ok(W), {==})
 
 # tar c dies on a world that fails its check, with no other condition
 def CHECK(+W: List<&2, Tar.Wf>, +gz: Bool, +level: U32, +th: U32, +bad: {Wo.create_ok(W) == False{} : Bool})

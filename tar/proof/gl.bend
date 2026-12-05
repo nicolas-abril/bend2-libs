@@ -23,7 +23,7 @@ def tms(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
       +nm = h
       M.TmD{nm, Tar.llen(Tar.look(W, nm), 0)} <> tms(W, t)
 
-# the manifest of xs as tar c is told it (sizes by Tar.lsize)
+# the manifest of xs as tar c is told it (sizes by Tar.fsize)
 def tmsL(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
   match xs:
     case Nil{}:
@@ -64,30 +64,26 @@ def small(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
       +nm = h
       Bool.and(U32.is_le(CM.sz(W, nm), 1073741824), small(W, t))
 
-# a saturated count stays saturated
-def LMAX(xs: List<&2, U32>) -> {Tar.lsize(xs, 4294967295) == 4294967295 : U32}:
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{h, t}:
-      LMAX(t)
+# a size at most 2^30 is the length, and the file at most 2^30 bytes
+def FSZb(+xs: List<&2, U32>, u: Bool, +e: {Tar.under(xs, 0) == u : Bool}, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.fsize(xs) == Tar.llen(xs, 0) : U32}:
+  match u:
+    case True{}:
+      Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), True{}, e)
+    case False{}:
+      Arr.C1.Bool.clash.ft({Tar.fsize(xs) == Tar.llen(xs, 0) : U32}, Equal.trans(Bool, False{}, U32.is_le(Tar.fsize(xs), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(z, 1073741824), 4294967295, Tar.fsize(xs), Equal.sym(U32, Tar.fsize(xs), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), False{}, e))), h))
 
-# a size at most 2^30 is the length
-def LSZ(xs: List<&2, U32>, +a: U32, b: Bool, +e: {U32.is_eq(a, 4294967295) == b : Bool}, +h: {U32.is_le(Tar.lsize(xs, a), 1073741824) == True{} : Bool}) -> {Tar.lsize(xs, a) == Tar.llen(xs, a) : U32}:
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{x, +t}:
-      match b:
-        case False{}:
-          +ep = Equal.cong(Bool, U32, c => Tar.pick(c, a, (a + 1 : U32)), U32.is_eq(a, 4294967295), False{}, e)
-          +h1 = Equal.trans(Bool, U32.is_le(Tar.lsize(t, (a + 1 : U32)), 1073741824), U32.is_le(Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(Tar.lsize(t, z), 1073741824), (a + 1 : U32), Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32)), Equal.sym(U32, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32)), (a + 1 : U32), ep)), h)
-          Equal.trans(U32, Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), Tar.lsize(t, (a + 1 : U32)), Tar.llen(t, (a + 1 : U32)), Equal.cong(U32, U32, z => Tar.lsize(t, z), Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32)), (a + 1 : U32), ep), LSZ(t, (a + 1 : U32), U32.is_eq((a + 1 : U32), 4294967295), {==}, h1))
-        case True{}:
-          +ea = T2.ueq(a, 4294967295, e)
-          +ep = Equal.trans(U32, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32)), Tar.pick(True{}, a, (a + 1 : U32)), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, a, (a + 1 : U32)), U32.is_eq(a, 4294967295), True{}, e), ea)
-          +ex = Equal.trans(U32, Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), Tar.lsize(t, 4294967295), 4294967295, Equal.cong(U32, U32, z => Tar.lsize(t, z), Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32)), 4294967295, ep), LMAX(t))
-          Arr.C1.Bool.clash.ft({Tar.lsize(Con{x, t}, a) == Tar.llen(Con{x, t}, a) : U32}, Equal.trans(Bool, False{}, U32.is_le(Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(z, 1073741824), 4294967295, Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), Equal.sym(U32, Tar.lsize(t, Tar.pick(U32.is_eq(a, 4294967295), a, (a + 1 : U32))), 4294967295, ex)), h))
+def FSZ(+xs: List<&2, U32>, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.fsize(xs) == Tar.llen(xs, 0) : U32}:
+  FSZb(xs, Tar.under(xs, 0), {==}, h)
+
+def FUNb(+xs: List<&2, U32>, u: Bool, +e: {Tar.under(xs, 0) == u : Bool}, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.under(xs, 0) == True{} : Bool}:
+  match u:
+    case True{}:
+      e
+    case False{}:
+      Arr.C1.Bool.clash.ft({Tar.under(xs, 0) == True{} : Bool}, Equal.trans(Bool, False{}, U32.is_le(Tar.fsize(xs), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(z, 1073741824), 4294967295, Tar.fsize(xs), Equal.sym(U32, Tar.fsize(xs), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), False{}, e))), h))
+
+def FUN(+xs: List<&2, U32>, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.under(xs, 0) == True{} : Bool}:
+  FUNb(xs, Tar.under(xs, 0), {==}, h)
 
 # with every size at most 2^30, the manifest tar c is told is the files'
 def TL(+W: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {small(W, xs) == True{} : Bool}) -> {tmsL(W, xs) == tms(W, xs) : List<&2, M.TmD>}:
@@ -95,7 +91,7 @@ def TL(+W: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {small(W, xs) == True{} :
     case Nil{}:
       {==}
     case Con{+x, +t}:
-      +e = LSZ(Tar.look(W, x), 0, U32.is_eq(0, 4294967295), {==}, Arr.BP.and.l(U32.is_le(CM.sz(W, x), 1073741824), small(W, t), h))
+      +e = FSZ(Tar.look(W, x), Arr.BP.and.l(U32.is_le(CM.sz(W, x), 1073741824), small(W, t), h))
       Equal.trans(List<&2, M.TmD>, Con{M.TmD{x, CM.sz(W, x)}, tmsL(W, t)}, Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, tmsL(W, t)}, Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, tms(W, t)},
         Equal.cong(U32, List<&2, M.TmD>, z => Con{M.TmD{x, z}, tmsL(W, t)}, CM.sz(W, x), Tar.llen(Tar.look(W, x), 0), e),
         Equal.cong(List<&2, M.TmD>, List<&2, M.TmD>, z => Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, z}, tmsL(W, t), tms(W, t), TL(W, t, Arr.BP.and.r(U32.is_le(CM.sz(W, x), 1073741824), small(W, t), h))))

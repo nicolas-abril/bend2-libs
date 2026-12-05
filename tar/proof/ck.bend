@@ -82,13 +82,13 @@ def BR(+W: List<&2, Tar.Wf>) -> {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0,
   +L = GL.tmsL(W, N)
   +e1 = Equal.cong(ML, Bool, z => CM.ckok(z, [], [], 0, True{}), CM.mrev(W, N, []), List.reverse.go(&2, M.TmD, L, []), GL.MR(W, N, []))
   +e2 = REVL(L, [])
-  +e3 = Equal.cong(Bool, Bool, z => CM.ckf(L, Bool.and(z, U32.is_le(totL(L), 1073740800))), okL(L), Wo.good(W, N), OG(W, N))
-  +e4 = Equal.cong(U32, Bool, z => CM.ckf(L, Bool.and(Wo.good(W, N), U32.is_le(z, 1073740800))), totL(L), Wo.total(W, N), TT(W, N))
-  +e5 = CF(W, N, Bool.and(Wo.good(W, N), U32.is_le(Wo.total(W, N), 1073740800)))
+  +e3 = Equal.cong(Bool, Bool, z => CM.ckf(L, Bool.and(z, Tar.room(totL(L)))), okL(L), Wo.good(W, N), OG(W, N))
+  +e4 = Equal.cong(U32, Bool, z => CM.ckf(L, Bool.and(Wo.good(W, N), Tar.room(z))), totL(L), Wo.total(W, N), TT(W, N))
+  +e5 = CF(W, N, Bool.and(Wo.good(W, N), Tar.room(Wo.total(W, N))))
   Equal.trans(Bool, CM.ckok(CM.mrev(W, N, []), [], [], 0, True{}), CM.ckok(List.reverse.go(&2, M.TmD, L, []), [], [], 0, True{}), Wo.create_ok(W), e1,
-    Equal.trans(Bool, CM.ckok(List.reverse.go(&2, M.TmD, L, []), [], [], 0, True{}), CM.ckf(L, Bool.and(okL(L), U32.is_le(totL(L), 1073740800))), Wo.create_ok(W), e2,
-      Equal.trans(Bool, CM.ckf(L, Bool.and(okL(L), U32.is_le(totL(L), 1073740800))), CM.ckf(L, Bool.and(Wo.good(W, N), U32.is_le(totL(L), 1073740800))), Wo.create_ok(W), e3,
-        Equal.trans(Bool, CM.ckf(L, Bool.and(Wo.good(W, N), U32.is_le(totL(L), 1073740800))), CM.ckf(L, Bool.and(Wo.good(W, N), U32.is_le(Wo.total(W, N), 1073740800))), Wo.create_ok(W), e4, e5))))
+    Equal.trans(Bool, CM.ckok(List.reverse.go(&2, M.TmD, L, []), [], [], 0, True{}), CM.ckf(L, Bool.and(okL(L), Tar.room(totL(L)))), Wo.create_ok(W), e2,
+      Equal.trans(Bool, CM.ckf(L, Bool.and(okL(L), Tar.room(totL(L)))), CM.ckf(L, Bool.and(Wo.good(W, N), Tar.room(totL(L)))), Wo.create_ok(W), e3,
+        Equal.trans(Bool, CM.ckf(L, Bool.and(Wo.good(W, N), Tar.room(totL(L)))), CM.ckf(L, Bool.and(Wo.good(W, N), Tar.room(Wo.total(W, N)))), Wo.create_ok(W), e4, e5))))
 
 # What passing it gives
 # ---------------------

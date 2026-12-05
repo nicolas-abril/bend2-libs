@@ -64,12 +64,13 @@ def TGZ(+level: U32, +crc: U32, ms: List<&1, T.Member>, bs: List<&1, List<&2, U3
 # run_extract walks it back (XPW). Gzip'd, run_create writes R.gz_stream of
 # its batches (GZC) and run_extract decodes and walks it (GXW). A run that
 # fails the check dies at any fuel (dd.bend's DIED); one that passes wrote
-# something (NE), so it did not die (KN).
-def Laws.tar_real(world, gz, level, threads, ok, big, alive):
-  Law.SOUND(gz, world, level, threads, ok, big, alive)
+# something (NE), so it did not die (KN). lg.bend: passing the check
+# bounds the archive by 1 GiB (LARGE).
+def Laws.tar_real(world, gz, level, threads, ok, alive):
+  Law.SOUND(gz, world, level, threads, ok, alive)
 
-def Laws.tar_dies(world, gz, level, threads, ok, big):
-  Law.COMP(gz, world, level, threads, ok, big)
+def Laws.tar_dies(world, gz, level, threads, ok):
+  Law.COMP(gz, world, level, threads, ok)
 
 def Laws.tar_check(world, gz, level, threads, bad):
   Law.CHECK(world, gz, level, threads, bad)

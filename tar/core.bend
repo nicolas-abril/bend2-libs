@@ -622,6 +622,12 @@ def member_cost(+size: U32) -> U32:
 def tot_add(+tot: U32, +size: U32) -> U32:
   pick(Bool.or(U32.is_lt(1073741824, tot), U32.is_lt(1073741824, size)), 1073741825, (tot + member_cost(size) : U32))
 
+# room for an archive whose members take tot bytes: with its two zero
+# blocks, at most 2^30 bytes (tot itself at most 2^30 too, so that the sum
+# cannot wrap)
+def room(+tot: U32) -> Bool:
+  Bool.and(U32.is_le(tot, 1073741824), U32.is_le((tot + 1024 : U32), 1073741824))
+
 # the manifest checked (ok), its members put back in order
 type Ck is Type:
   Ck{ok: Bool, members: List<&1, Ustar.Tm>}
@@ -650,7 +656,7 @@ def unseen(+n: String, xs: List<&2, String>) -> Bool:
 def ck_go(acc: List<&1, Ustar.Tm>, ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> Ck:
   match acc:
     case Nil{}:
-      ck_first(ms, Bool.and(ok, U32.is_le(tot, 1073740800)))
+      ck_first(ms, Bool.and(ok, room(tot)))
     case Con{Ustar.Tm{name, size}, t}:
       +nm = name
       +sz = size
@@ -660,7 +666,7 @@ def ck_go(acc: List<&1, Ustar.Tm>, ms: List<&1, Ustar.Tm>, +seen: List<&2, Strin
 def why_go(ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32) -> String:
   match ms:
     case Nil{}:
-      pick_s(U32.is_le(tot, 1073740800), "tar: internal: the manifest checks", "tar: the archive would be larger than 2^30 bytes")
+      pick_s(room(tot), "tar: internal: the manifest checks", "tar: the archive would be larger than 2^30 bytes")
     case Con{Ustar.Tm{name, size}, t}:
       +nm = name
       +sz = size
@@ -950,13 +956,18 @@ def found(ws: List<&2, Wf>, +name: String) -> Bool:
     case Con{Wf{n, b}, t}:
       String.eq(n, name) || found(t, name)
 
-# a file's size as tar is told it: its length, at most 2^32 - 1
-def lsize(xs: List<&2, U32>, +acc: U32) -> U32:
+# whether xs has at most 2^30 bytes (n of them counted so far)
+def under(xs: List<&2, U32>, +n: U32) -> Bool:
   match xs:
     case Nil{}:
-      acc
+      True{}
     case Con{h, t}:
-      lsize(t, pick(U32.is_eq(acc, 4294967295), acc, (acc + 1 : U32)))
+      U32.is_lt(n, 1073741824) && under(t, (n + 1 : U32))
+
+# a file's size as tar is told it: its length, or 2^32 - 1 past 2^30
+# bytes (tar c refuses a file over 2^30 bytes either way)
+def fsize(+xs: List<&2, U32>) -> U32:
+  pick(under(xs, 0), llen(xs, 0), 4294967295)
 
 # the byte at j set to b, in a's packed words
 def wb_set(r: Array<U32> & U32, +q: U32, +sh: U32, +b: U32) -> Array<U32>:
@@ -1007,7 +1018,7 @@ def wc_size(here: Bool, +n: U32, out: List<&2, U32>) -> Wr:
       Wr{AGo{}, out, True{}}
 
 def wc_qsize(+world: List<&2, Wf>, +name: String, out: List<&2, U32>) -> Wr:
-  wc_size(found(world, name), lsize(look(world, name), 0), out)
+  wc_size(found(world, name), fsize(look(world, name)), out)
 
 def wc_answer(q: Req, out: List<&2, U32>, +world: List<&2, Wf>, +threads: U32) -> Wr:
   match q:

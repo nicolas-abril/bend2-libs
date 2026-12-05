@@ -52,12 +52,12 @@ def ENDd(+A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out
 # cut short while asking for a size
 def M0d(+h: String, t: List<&2, String>, acc: List<&1, Ustar.Tm>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +hf: {Tar.found(W, h) == True{} : Bool})
     -> {wd(0n, Tar.wc_turn(Tar.man_next(Con{h, t}, acc, CM.cfg(gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}:
-  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {wd(0n, Tar.Wt{Tar.SMan{h, t, acc, CM.cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.lsize(Tar.look(W, h), 0), out)}, W, th) == True{} : Bool}
+  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {wd(0n, Tar.Wt{Tar.SMan{h, t, acc, CM.cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == True{} : Bool}
   {==}
 
 def MAN1d(+h: String, t: List<&2, String>, acc: List<&1, Ustar.Tm>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, p: Nat, +hf: {Tar.found(W, h) == True{} : Bool})
     -> {wd(1n+p, Tar.wc_turn(Tar.man_next(Con{h, t}, acc, CM.cfg(gz, level, dep, pay)), out, W, th), W, th) == wd(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, CM.sz(W, h)}, acc}, CM.cfg(gz, level, dep, pay)), out, W, th), W, th) : Bool}:
-  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {wd(1n+p, Tar.Wt{Tar.SMan{h, t, acc, CM.cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.lsize(Tar.look(W, h), 0), out)}, W, th) == wd(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, CM.sz(W, h)}, acc}, CM.cfg(gz, level, dep, pay)), out, W, th), W, th) : Bool}
+  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {wd(1n+p, Tar.Wt{Tar.SMan{h, t, acc, CM.cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == wd(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, CM.sz(W, h)}, acc}, CM.cfg(gz, level, dep, pay)), out, W, th), W, th) : Bool}
   {==}
 
 # the manifest's run, failing its check, dies at any fuel F

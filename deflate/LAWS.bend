@@ -41,9 +41,9 @@ law gzip:
 # gzip'd, as bsdtar does); each name is safe (relative, not empty, no ".."
 # component), at most 100 bytes and named once; each file is at most 2^30
 # bytes; and the archive is at most 1 GiB. If the check fails, tar c dies
-# with a message. The world's files are byte strings (T.members_ok: no NUL
-# in a name, every character and data byte below 256), and big says the
-# archive fits 1 GiB, which create_ok checks but the proof still assumes.
+# with a message, having written nothing. The one remaining condition is
+# that the world's files are byte strings (T.members_ok: no NUL in a name,
+# every character and data byte below 256).
 #
 # tar c (cf, or czf at any level and thread count) that did not die, then
 # tar x (xf, xzf), gives the world back ...
@@ -53,7 +53,6 @@ law tar_real:
   for level: U32
   for threads: U32
   for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
-  for big: {R.large(T.archive(Wo.members(world))) == True{} : Bool}
   for alive: {Tar.create_died(world, Wo.names(world), gz, level, threads) == False{} : Bool}
   {Tar.run_extract(Tar.run_create(world, Wo.names(world), gz, level, threads), gz) == world : List<&2, Tar.Wf>}
 
@@ -64,7 +63,6 @@ law tar_dies:
   for level: U32
   for threads: U32
   for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
-  for big: {R.large(T.archive(Wo.members(world))) == True{} : Bool}
   {Tar.create_died(world, Wo.names(world), gz, level, threads) == Bool.not(Wo.create_ok(world)) : Bool}
 
 # ... and when it fails, for any world, with no other condition ...

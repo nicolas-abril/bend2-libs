@@ -27,12 +27,12 @@ def allf(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
 
 # a file's size as tar c is told it
 def sz(+W: List<&2, Tar.Wf>, +h: String) -> U32:
-  Tar.lsize(Tar.look(W, h), 0)
+  Tar.fsize(Tar.look(W, h))
 
 # one name of the manifest: its size request, answered (the file found)
 def MAN1(+h: String, t: List<&2, String>, acc: List<&1, Ustar.Tm>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, p: Nat, +hf: {Tar.found(W, h) == True{} : Bool})
     -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_next(Con{h, t}, acc, cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
-  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {Tar.wc_go(1n+p, Tar.Wt{Tar.SMan{h, t, acc, cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.lsize(Tar.look(W, h), 0), out)}, W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {Tar.wc_go(1n+p, Tar.Wt{Tar.SMan{h, t, acc, cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
   {==}
 
 def S0(names: List<&2, String>, +gz: Bool, +level: U32, +W: List<&2, Tar.Wf>, +th: U32, p: Nat)
@@ -79,7 +79,7 @@ def ckf(B: List<&2, M.TmD>, ok: Bool) -> Bool:
 def ckok(A: List<&2, M.TmD>, B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> Bool:
   match A:
     case Nil{}:
-      ckf(B, Bool.and(ok, U32.is_le(tot, 1073740800)))
+      ckf(B, Bool.and(ok, Tar.room(tot)))
     case Con{M.TmD{n, s}, t}:
       +nm = n
       +z = s
