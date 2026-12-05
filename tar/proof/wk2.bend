@@ -25,6 +25,7 @@ import ../../deflate/proof/stl2.bend as B2
 import ../../deflate/proof/stl3.bend as B3
 import ../../deflate/proof/stl6.bend as B6
 import ../../deflate/proof/tar5.bend as T5
+import ../../deflate/proof/chunks2.bend as C2
 import ../core.bend as Tar
 
 # Bits
@@ -175,6 +176,40 @@ def FB(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Nat, 
   Equal.trans(Bool, Nat.is_lt(U32.to_nat((n / 512 + 1 : U32)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(1n+Qd, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), U32.to_nat((n / 512 + 1 : U32)), 1n+Qd, ef),
     Arr.BP.lt.trans(1n+Qd, Lk.Bd(d), Arr.C4.Nat.up(32n, 1n), lt1, Lk.Bd.lt(d, h2)))
 
+# twice Q is at most Q (2 + k) times
+def dle(Q: Nat, +k: Nat) -> {Nat.is_lt(Nat.double(Q), 1n+Nat.mul(Q, 2n+k)) == True{} : Bool}:
+  match Q:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      C2.le.trans(Nat.double(q), Nat.mul(q, 2n+k), Nat.add(k, Nat.mul(q, 2n+k)), dle(q, k), T2.le.addl(k, Nat.mul(q, 2n+k)))
+
+# twice the walk's fuel is below 2^32 too (a verbose walk takes two turns
+# a member)
+def FBv(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +hN: {Nat.is_lt(1n+N, Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.double(U32.to_nat((n / 512 + 1 : U32))), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +Qd = U32.to_nat((n / 512 : U32))
+  +Rm = U32.to_nat((n % 512 : U32))
+  +M = Nat.mul(Qd, 512n)
+  +U = Arr.C4.Nat.up(32n, 1n)
+  +eN = Equal.trans(Nat, Nat.add(M, Rm), U32.to_nat(n), N, T2.d512.eq(n), hn)
+  +hMN = T2.lt.sub2(M, 1n+N, 1n+Nat.add(M, Rm), Equal.cong(Nat, Nat, z => 1n+z, N, Nat.add(M, Rm), Equal.sym(Nat, Nat.add(M, Rm), N, eN)), T4.le.addr(M, Rm))
+  +hQd = T5.ltB(Qd, M, 1n+N, T5.le.mul(Qd, 511n), hMN)
+  +lt1 = DM.lt.le(1n+Qd, 2n+N, Lk.Bd(d), hQd, hN)
+  +ef = Lk.succ.ok(d, h2, (n / 512 : U32), Qd, {==}, lt1)
+  +hD = C2.le.trans(Nat.double(Qd), M, N, dle(Qd, 510n), hMN)
+  +h2N = T5.ltB(2n+N, Lk.Bd(d), U, hN, Lk.Bd.lt(d, h2))
+  +hT = T5.ltB(2n+Nat.double(Qd), 2n+N, U, hD, h2N)
+  +eD = Equal.trans(Nat, Nat.double(U32.to_nat((n / 512 + 1 : U32))), Nat.double(1n+Qd), 2n+Nat.double(Qd), Equal.cong(Nat, Nat, z => Nat.double(z), U32.to_nat((n / 512 + 1 : U32)), 1n+Qd, ef), {==})
+  Equal.trans(Bool, Nat.is_lt(Nat.double(U32.to_nat((n / 512 + 1 : U32))), U), Nat.is_lt(2n+Nat.double(Qd), U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U), Nat.double(U32.to_nat((n / 512 + 1 : U32))), 2n+Nat.double(Qd), eD), hT)
+
+# the walk's turns, verbose or not, below 2^32
+def FBw(+vb: Bool, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +hN: {Nat.is_lt(1n+N, Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(W1.wf(vb, U32.to_nat((n / 512 + 1 : U32))), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  match vb:
+    case True{}:
+      Equal.trans(Bool, Nat.is_lt(W1.wf(True{}, U32.to_nat((n / 512 + 1 : U32))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.double(U32.to_nat((n / 512 + 1 : U32))), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), W1.wf(True{}, U32.to_nat((n / 512 + 1 : U32))), Nat.double(U32.to_nat((n / 512 + 1 : U32))), {==}), FBv(d, h2, n, N, hn, hN))
+    case False{}:
+      Equal.trans(Bool, Nat.is_lt(W1.wf(False{}, U32.to_nat((n / 512 + 1 : U32))), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(U32.to_nat((n / 512 + 1 : U32)), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), W1.wf(False{}, U32.to_nat((n / 512 + 1 : U32))), U32.to_nat((n / 512 + 1 : U32)), {==}), FB(d, h2, n, N, hn, hN))
+
 # a fuel F = 2^32 covers it
 def FU(+F: Nat, +f: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}, +hf: {Nat.is_lt(f, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.is_lt(f, 1n+F) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(f, 1n+F), Nat.is_lt(f, 1n+Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(f, 1n+z), F, Arr.C4.Nat.up(32n, 1n), hU), Arr.BP.lt.trans(f, Arr.C4.Nat.up(32n, 1n), 1n+Arr.C4.Nat.up(32n, 1n), hf, Lk.lt.self(Arr.C4.Nat.up(32n, 1n))))
@@ -243,16 +278,16 @@ def IROOM(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.
 # -----
 
 # run_extract's body, at any fuel F
-def RXF(F: Nat, +xs: List<&2, U32>) -> List<&2, Tar.Wf>:
+def RXF(+xv: Bool, F: Nat, +xs: List<&2, U32>) -> List<&2, Tar.Wf>:
   +n = Tar.llen(xs, 0)
-  Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, False{}}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+  Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
 
-def RXN(F: Nat, +xs: List<&2, U32>, +n: U32) -> List<&2, Tar.Wf>:
-  Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, False{}}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+def RXN(+xv: Bool, F: Nat, +xs: List<&2, U32>, +n: U32) -> List<&2, Tar.Wf>:
+  Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
 
 # tar x of tar c's archive gives the members back, for a fuel F = 2^32,
 # an archive N bytes long with N + 20 <= Bd(K), and no gzip magic in front
-def XPG(+c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(T.archive(T5.mup(c))), 20n), 1n+Lk.Bd(K)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(F, T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def XPG(+xv: Bool, +c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(T.archive(T5.mup(c))), 20n), 1n+Lk.Bd(K)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.archive(T5.mup(c))
   +n = R.len(xs)
   +N = Pk.lenn(Lk.rev_onto(xs, []))
@@ -266,49 +301,49 @@ def XPG(+c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K, 32n) == Tr
   +hN = T2.lt.sub(1n+Pk.lenn(xs), 1n+N, Lk.Bd(D), Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(xs), N, Equal.sym(Nat, N, Pk.lenn(xs), T3.ro.len0(xs))), T4.ab.s(N, 11n, Lk.Bd(D), room))
   +hn = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(xs), hn0, T3.ro.len0(xs))
   +f = U32.to_nat((n / 512 + 1 : U32))
-  +hF = FU(F, f, hU, FB(D, h2, n, Pk.lenn(xs), hn, hN))
-  +w = W1.WALKR(D, hd, h2, xs, hl, c, f, F, [], [], 0, 0n, n, hn, hN, {==}, {==}, {==}, ok, sn, T5.FUEL0(D, h2, n, Pk.lenn(xs), hn, hN), hF)
-  +e0 = Equal.cong(U32, List<&2, Tar.Wf>, m => RXN(F, xs, m), Tar.llen(xs, 0), n, LL(xs))
-  +e1 = Equal.cong(Array<U32>, List<&2, Tar.Wf>, a => Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, False{}}, Tar.AData{(a, n)}), [])), Tar.wb_go(xs, Array.new(U32, D, 0), 0), Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), Aw.wb.new(D, hd, h2, xs, hl))
-  +e2 = Equal.cong(Array<U32> & Bool, List<&2, Tar.Wf>, r => Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(r, n, False{}, True{}, False{}), [])), Gz.is_gzip(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, [])))), (Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), False{}), ISG(D, hd, xs, hl, hm))
-  Equal.trans(List<&2, Tar.Wf>, RXN(F, xs, Tar.llen(xs, 0)), RXN(F, xs, n), W1.wfs(T5.mup(c)), e0,
-    Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, False{}}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, D, 0), 0), n)}), [])), Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, False{}}, Tar.AData{(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), n)}), [])), W1.wfs(T5.mup(c)), e1,
-      Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(Gz.is_gzip(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, [])))), n, False{}, True{}, False{}), [])), Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek((Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), False{}), n, False{}, True{}, False{}), [])), W1.wfs(T5.mup(c)), e2, w)))
+  +hF = FU(F, W1.wf(xv, f), hU, FBw(xv, D, h2, n, Pk.lenn(xs), hn, hN))
+  +w = W1.WALKRv(xv, D, hd, h2, xs, hl, c, f, F, [], [], 0, 0n, n, hn, hN, {==}, {==}, {==}, ok, sn, T5.FUEL0(D, h2, n, Pk.lenn(xs), hn, hN), hF)
+  +e0 = Equal.cong(U32, List<&2, Tar.Wf>, m => RXN(xv, F, xs, m), Tar.llen(xs, 0), n, LL(xs))
+  +e1 = Equal.cong(Array<U32>, List<&2, Tar.Wf>, a => Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, xv}, Tar.AData{(a, n)}), [])), Tar.wb_go(xs, Array.new(U32, D, 0), 0), Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), Aw.wb.new(D, hd, h2, xs, hl))
+  +e2 = Equal.cong(Array<U32> & Bool, List<&2, Tar.Wf>, r => Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(r, n, False{}, True{}, xv), [])), Gz.is_gzip(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, [])))), (Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), False{}), ISG(D, hd, xs, hl, hm))
+  Equal.trans(List<&2, Tar.Wf>, RXN(xv, F, xs, Tar.llen(xs, 0)), RXN(xv, F, xs, n), W1.wfs(T5.mup(c)), e0,
+    Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, D, 0), 0), n)}), [])), Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{False{}, True{}, xv}, Tar.AData{(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), n)}), [])), W1.wfs(T5.mup(c)), e1,
+      Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(Gz.is_gzip(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, [])))), n, False{}, True{}, xv), [])), Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek((Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), False{}), n, False{}, True{}, xv), [])), W1.wfs(T5.mup(c)), e2, w)))
 
 # the same for a large archive (K the bound's depth), any F = 2^32 - 1
-def XPD(+c: List<&2, T5.Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +big: {R.large(T.archive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(F, T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def XPD(+xv: Bool, +c: List<&2, T5.Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +big: {R.large(T.archive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.archive(T5.mup(c))
   +hM0 = Ta.M1024(K, Pk.lenn(xs), B2.large.bd(K, hK1, hq, hK2, xs, big), h1023)
   +hB = B3.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(K), {==}, hM0)
-  XPG(c, F, K, hK2, hB, ok, sn, hm, hU)
+  XPG(xv, c, F, K, hK2, hB, ok, sn, hm, hU)
 
 # at run_extract's fuel, 2^32
-def XPK(+c: List<&2, T5.Md>, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +big: {R.large(T.archive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}) -> {RXF(Arr.C4.Nat.up(32n, 1n), T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
-  XPD(c, 29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), ok, sn, big, hm, Arr.C4.Nat.up(32n, 1n), {==})
+def XPK(+xv: Bool, +c: List<&2, T5.Md>, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +big: {R.large(T.archive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.archive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.archive(T5.mup(c)), 1n), 139)) == False{} : Bool}) -> {RXF(xv, Arr.C4.Nat.up(32n, 1n), T.archive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+  XPD(xv, c, 29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), ok, sn, big, hm, Arr.C4.Nat.up(32n, 1n), {==})
 
 # The gzip case: the walk from the decoded archive
 # ------------------------------------------------
 
-def GZW(+c: List<&2, T5.Md>, F: Nat, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +hF: {Nat.is_lt(U32.to_nat((R.len(T.archive(T5.mup(c))) / 512 + 1 : U32)), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, False{}), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def GZW(+xv: Bool, +c: List<&2, T5.Md>, F: Nat, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +hF: {Nat.is_lt(W1.wf(xv, U32.to_nat((R.len(T.archive(T5.mup(c))) / 512 + 1 : U32))), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, xv), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.archive(T5.mup(c))
   +n = R.len(xs)
   +hb = Pk.lt.pred(Pk.lenn(xs), Lk.Bd(E), hN)
   +hl = Equal.trans(Bool, Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(E)), Nat.is_lt(Pk.lenn(xs), Lk.Bd(E)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(E)), Pk.lenn(Lk.rev_onto(xs, [])), Pk.lenn(xs), T3.ro.len0(xs)), hb)
   +hn = T2.len.v(xs, E, h2, hb)
-  W1.WALKR(E, he, h2, xs, hl, c, U32.to_nat((n / 512 + 1 : U32)), F, [], [], 0, 0n, n, hn, hN, {==}, {==}, {==}, ok, sn, T5.FUEL0(E, h2, n, Pk.lenn(xs), hn, hN), hF)
+  W1.WALKRv(xv, E, he, h2, xs, hl, c, U32.to_nat((n / 512 + 1 : U32)), F, [], [], 0, 0n, n, hn, hN, {==}, {==}, {==}, ok, sn, T5.FUEL0(E, h2, n, Pk.lenn(xs), hn, hN), hF)
 
 # any F = 2^32 - 1
-def GZF(+c: List<&2, T5.Md>, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, False{}), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def GZF(+xv: Bool, +c: List<&2, T5.Md>, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, xv), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.archive(T5.mup(c))
   +n = R.len(xs)
   +hn = T2.len.v(xs, E, h2, Pk.lt.pred(Pk.lenn(xs), Lk.Bd(E), hN))
-  GZW(c, F, E, he, h2, hN, ok, sn, FU(F, U32.to_nat((n / 512 + 1 : U32)), hU, FB(E, h2, n, Pk.lenn(xs), hn, hN)))
+  GZW(xv, c, F, E, he, h2, hN, ok, sn, FU(F, W1.wf(xv, U32.to_nat((n / 512 + 1 : U32))), hU, FBw(xv, E, h2, n, Pk.lenn(xs), hn, hN)))
 
 # at run_extract's fuel
-def GZU(+c: List<&2, T5.Md>, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}) -> {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, False{}), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
-  GZF(c, E, he, h2, hN, ok, sn, Arr.C4.Nat.up(32n, 1n), {==})
+def GZU(+xv: Bool, +c: List<&2, T5.Md>, +E: Nat, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}) -> {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), True{}, xv), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+  GZF(xv, c, E, he, h2, hN, ok, sn, Arr.C4.Nat.up(32n, 1n), {==})
 
 # the same for any r equal to the decoded pair
-def GZR(-r: Array<U32> & U32, +c: List<&2, T5.Md>, +E: Nat, +hr: {r == (Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))) : Array<U32> & U32}, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}) -> {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start(r, True{}, False{}), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
-  %Equal.sym(Array<U32> & U32, r, (Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), hr) : {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start(_, True{}, False{}), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}
-  GZU(c, E, he, h2, hN, ok, sn)
+def GZR(+xv: Bool, -r: Array<U32> & U32, +c: List<&2, T5.Md>, +E: Nat, +hr: {r == (Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))) : Array<U32> & U32}, +he: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +hN: {Nat.is_lt(1n+Pk.lenn(T.archive(T5.mup(c))), Lk.Bd(E)) == True{} : Bool}, +ok: {T.members_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}) -> {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start(r, True{}, xv), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+  %Equal.sym(Array<U32> & U32, r, (Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(T.archive(T5.mup(c)), []))), R.len(T.archive(T5.mup(c)))), hr) : {Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.walk_start(_, True{}, xv), [])) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}
+  GZU(xv, c, E, he, h2, hN, ok, sn)

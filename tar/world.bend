@@ -216,17 +216,10 @@ def lvl(k: Nat) -> U32:
                                         case 1n+k10:
                                           6
 
-def str_list(xs: List<&2, String>) -> List<String>:
-  match xs:
-    case Nil{}:
-      []
-    case Con{h, t}:
-      h <> str_list(t)
-
 # tar -c[z][v][0-9]f F names
-def c_args(z: Bool, v: Bool, k: Nat, +f: String, ns: List<&2, String>) -> List<String>:
-  "tar" <> String.append("-c", String.append(zs(z), String.append(vs(v), String.append(ds(k), "f")))) <> f <> str_list(ns)
+def c_args(z: Bool, v: Bool, k: Nat, +f: String, ns: List<&2, String>) -> List<&2, String>:
+  "tar" <> String.append("-c", String.append(zs(z), String.append(vs(v), String.append(ds(k), "f")))) <> f <> ns
 
 # tar -x[z][v]f F
-def x_args(z: Bool, v: Bool, +f: String) -> List<String>:
+def x_args(z: Bool, v: Bool, +f: String) -> List<&2, String>:
   "tar" <> String.append("-x", String.append(zs(z), String.append(vs(v), "f"))) <> f <> []
