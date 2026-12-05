@@ -426,8 +426,8 @@ def fill_go(fuel: Nat, more: Bool, src: Ustar.Gsrc, ob: Words.Sink, +limit: U32)
       +nm = name
       +sz = size
       +pp = pos
-      +next = (pp + 512 : U32)
-      fill_go(p, U32.is_lt(next, limit), Ustar.GData{nm, sz, 0, rest}, Words.put_str(Ustar.header(nm, sz), Words.Sink{a, cap, pp}), limit)
+      +next = (pp + Ustar.entry_len(nm) : U32)
+      fill_go(p, U32.is_lt(next, limit), Ustar.GData{nm, sz, 0, rest}, Words.put_str(Ustar.entry_head(nm, sz), Words.Sink{a, cap, pp}), limit)
     case 1n+p, True{}, Ustar.GData{name, size, at, rest}, Words.Sink{a, cap, pos}:
       +nm = name
       +sz = size
@@ -609,18 +609,19 @@ def magic(s: String) -> Bool:
     case _:
       False{}
 
-# a member the archive holds faithfully: a safe name (name_ok) that fits
-# the header's name field, and at most 2^30 bytes
+# a member the archive holds faithfully: a safe name (name_ok) of at most
+# 4096 bytes (a longer name goes in a pax header), and at most 2^30 bytes
 def tm_ok(+name: String, +size: U32) -> Bool:
-  Bool.and(name_ok(name), Bool.and(fits(100n, name), U32.is_le(size, 1073741824)))
+  Bool.and(name_ok(name), Bool.and(fits(4096n, name), U32.is_le(size, 1073741824)))
 
-# the bytes a member takes in the archive (a header, the data, its pad)
-def member_cost(+size: U32) -> U32:
-  (512 + size + Ustar.padding(size) : U32)
+# the bytes a member takes in the archive (its head, the data, its pad)
+def member_cost(+name: String, +size: U32) -> U32:
+  (Ustar.entry_len(name) + size + Ustar.padding(size) : U32)
 
-# the members' bytes so far, saturated at 2^30 + 1, so the count never wraps
-def tot_add(+tot: U32, +size: U32) -> U32:
-  pick(Bool.or(U32.is_lt(1073741824, tot), U32.is_lt(1073741824, size)), 1073741825, (tot + member_cost(size) : U32))
+# the members' bytes so far, saturated at 2^30 + 1, so the count never
+# wraps (a name is at most 4096 bytes here, its head at most 5632)
+def tot_add(+tot: U32, +name: String, +size: U32) -> U32:
+  pick(Bool.or(U32.is_lt(1073741824, tot), U32.is_lt(1073741824, size)), 1073741825, (tot + member_cost(name, size) : U32))
 
 # room for an archive whose members take tot bytes: with its two zero
 # blocks, at most 2^30 bytes (tot itself at most 2^30 too, so that the sum
@@ -632,15 +633,10 @@ def room(+tot: U32) -> Bool:
 type Ck is Type:
   Ck{ok: Bool, members: List<&1, Ustar.Tm>}
 
-# the first name must not start with gzip's magic (tar x would take the
-# archive for gzip'd)
+# the checked manifest (a first name with gzip's magic goes in a pax
+# header, so the archive never starts with it)
 def ck_first(ms: List<&1, Ustar.Tm>, ok: Bool) -> Ck:
-  match ms:
-    case Nil{}:
-      Ck{ok, []}
-    case Con{Ustar.Tm{name, size}, t}:
-      +nm = name
-      Ck{Bool.and(Bool.not(magic(nm)), ok), Ustar.Tm{nm, size} <> t}
+  Ck{ok, ms}
 
 # n is none of xs
 def unseen(+n: String, xs: List<&2, String>) -> Bool:
@@ -660,7 +656,7 @@ def ck_go(acc: List<&1, Ustar.Tm>, ms: List<&1, Ustar.Tm>, +seen: List<&2, Strin
     case Con{Ustar.Tm{name, size}, t}:
       +nm = name
       +sz = size
-      ck_go(t, Ustar.Tm{nm, sz} <> ms, nm <> seen, tot_add(tot, sz), Bool.and(Bool.and(tm_ok(nm, sz), unseen(nm, seen)), ok))
+      ck_go(t, Ustar.Tm{nm, sz} <> ms, nm <> seen, tot_add(tot, nm, sz), Bool.and(Bool.and(tm_ok(nm, sz), unseen(nm, seen)), ok))
 
 # what is wrong with the manifest, for the message tar c dies with
 def why_go(ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32) -> String:
@@ -670,7 +666,7 @@ def why_go(ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32) -> String
     case Con{Ustar.Tm{name, size}, t}:
       +nm = name
       +sz = size
-      pick_s(name_ok(nm), pick_s(fits(100n, nm), pick_s(U32.is_le(sz, 1073741824), pick_s(unseen(nm, seen), why_go(t, nm <> seen, tot_add(tot, sz)), "tar: " ++ nm ++ ": named twice"), "tar: " ++ nm ++ ": file larger than 2^30 bytes"), "tar: " ++ nm ++ ": name longer than 100 bytes"), "tar: " ++ nm ++ ": unsafe name (absolute, empty, or with a .. component)")
+      pick_s(name_ok(nm), pick_s(fits(4096n, nm), pick_s(U32.is_le(sz, 1073741824), pick_s(unseen(nm, seen), why_go(t, nm <> seen, tot_add(tot, nm, sz)), "tar: " ++ nm ++ ": named twice"), "tar: " ++ nm ++ ": file larger than 2^30 bytes"), "tar: " ++ nm ++ ": name longer than 4096 bytes"), "tar: " ++ nm ++ ": unsafe name (absolute, empty, or with a .. component)")
 
 def why(ms: List<&1, Ustar.Tm>) -> String:
   match ms:
@@ -678,7 +674,7 @@ def why(ms: List<&1, Ustar.Tm>) -> String:
       why_go([], [], 0)
     case Con{Ustar.Tm{name, size}, t}:
       +nm = name
-      pick_s(magic(nm), "tar: " ++ nm ++ ": the first name starts with gzip's magic", why_go(Ustar.Tm{nm, size} <> t, [], 0))
+      why_go(Ustar.Tm{nm, size} <> t, [], 0)
 
 def man_go(ok: Bool, ms: List<&1, Ustar.Tm>, +cfg: Cfg) -> Go:
   match ok:
@@ -762,7 +758,7 @@ def walk_next(fuel: Nat, h: Ustar.Hdr, +n: U32, +extract: Bool, +verbose: Bool) 
 def walk_start(r: Array<U32> & U32, +extract: Bool, +verbose: Bool) -> Go:
   (a, n) = r
   +nn = n
-  walk_next(U32.to_nat((nn / 512 + 1 : U32)), Ustar.header_at(a, 0, nn), nn, extract, verbose)
+  walk_next(U32.to_nat((nn / 512 + 1 : U32)), Ustar.header_at_x(a, 0, nn), nn, extract, verbose)
 
 def walk_peek(r: Array<U32> & Bool, +n: U32, gz: Bool, extract: Bool, verbose: Bool) -> Go:
   (a, magic) = r
@@ -775,19 +771,39 @@ def walk_in(r: Array<U32> & U32, gz: Bool, extract: Bool, verbose: Bool) -> Go:
 
 # A plain archive in a file is listed one header at a time: a 512-byte fill
 # at each header's offset, so the payloads are never read.
-def ls_live(end: Bool, p: Nat, +name: String, +size: U32, +off: U32, +path: String, +n: U32) -> Go:
-  match end:
-    case True{}:
-      finish()
-    case False{}:
-      Go{QPrint{name}, SLNext{p, next_off(off, size), path, n}}
+def ls_big(fuel: Nat, +off: U32, +want: U32, +path: String, +n: U32) -> Go:
+  +left = pick(U32.is_lt(off, n), (n - off : U32), 0)
+  +w = pick(U32.is_lt(want, 16384), want, 16384)
+  +take = pick(U32.is_lt(left, w), left, w)
+  Go{QFill{path, off, Array.new(U32, 12n, 0), 0, take}, SLHdr{fuel, off, path, n, take}}
 
-def ls_next(fuel: Nat, h: Ustar.Hdr, +off: U32, +path: String, +n: U32) -> Go:
+# A pax header ('x' or 'g') read in 512 bytes is read again with what
+# follows it (up to 16 KiB), so that the member it names comes with it;
+# hoff is the member's header within the bytes read.
+def ls_live(end: Bool, pax: Bool, p: Nat, +name: String, +size: U32, +off: U32, +hoff: U32, +path: String, +n: U32) -> Go:
+  match end, pax:
+    case True{}, x:
+      finish()
+    case False{}, True{}:
+      ls_big(p, off, (512 + size + Ustar.padding(size) + 512 : U32), path, n)
+    case False{}, False{}:
+      Go{QPrint{name}, SLNext{p, next_off((off + hoff : U32), size), path, n}}
+
+def ls_next(fuel: Nat, h: Ustar.Hdr, +off: U32, +path: String, +n: U32, +big: Bool) -> Go:
   match fuel, h:
     case 0n, k:
       finish()
     case 1n+p, Ustar.Hdr{a, name, size, kind, hoff, end}:
-      ls_live(end, p, name, size, off, path, n)
+      +k = kind
+      ls_live(end, Bool.and(Bool.not(big), Bool.or(U32.is_eq(k, 120), U32.is_eq(k, 103))), p, name, size, off, hoff, path, n)
+
+# a header read: 512 bytes as they are, more (ls_big) pax-aware
+def ls_hdr(big: Bool, fuel: Nat, a: Array<U32>, +off: U32, +path: String, +n: U32, +got: U32) -> Go:
+  match big:
+    case True{}:
+      ls_next(fuel, Ustar.header_at_x(a, 0, got), off, path, n, True{})
+    case False{}:
+      ls_next(fuel, Ustar.header_at(a, 0, got), off, path, n, False{})
 
 def ls_fill(fuel: Nat, +off: U32, +path: String, +n: U32) -> Go:
   +take = pick(U32.is_lt(off, n), pick(U32.is_lt((n - off : U32), 512), (n - off : U32), 512), 0)
@@ -798,7 +814,7 @@ def ls_magic(magic: Bool, a: Array<U32>, +path: String, +n: U32, +got: U32) -> G
     case True{}:
       Go{QRead{path}, SXRead{True{}, False{}, False{}}}
     case False{}:
-      ls_next(U32.to_nat((n / 256 + 4 : U32)), Ustar.header_at(a, 0, got), 0, path, n)
+      ls_next(U32.to_nat((n / 256 + 4 : U32)), Ustar.header_at(a, 0, got), 0, path, n, False{})
 
 def ls_first(r: Array<U32> & Bool, +path: String, +n: U32, +got: U32) -> Go:
   (a, magic) = r
@@ -898,19 +914,19 @@ def step(st: St, ans: Ans) -> Go:
     case SXRead{gz, extract, verbose}, AData{r}:
       walk_in(r, gz, extract, verbose)
     case SWalk{fuel, a, off, size, +n, extract, verbose}, AGo{}:
-      walk_next(fuel, Ustar.header_at(a, next_off(off, size), n), n, extract, verbose)
+      walk_next(fuel, Ustar.header_at_x(a, next_off(off, size), n), n, extract, verbose)
     case SXSay{fuel, a, name, +off, +size, n, extract, verbose}, AGo{}:
       Go{QPut{name, a, (off + 512 : U32), size}, SXPut{fuel, off, size, n, extract, verbose}}
     case SXPut{fuel, off, size, +n, extract, verbose}, AArr{a}:
-      walk_next(fuel, Ustar.header_at(a, next_off(off, size), n), n, extract, verbose)
+      walk_next(fuel, Ustar.header_at_x(a, next_off(off, size), n), n, extract, verbose)
     case SLSize{path}, ANum{n}:
       ls_start(path, n)
     case SLFirst{path, n, got}, AArr{a}:
       ls_first(Gzip.is_gzip(a), path, n, got)
     case SLNext{fuel, off, path, n}, AGo{}:
       ls_fill(fuel, off, path, n)
-    case SLHdr{fuel, off, path, n, got}, AArr{a}:
-      ls_next(fuel, Ustar.header_at(a, 0, got), off, path, n)
+    case SLHdr{fuel, off, path, n, +got}, AArr{a}:
+      ls_hdr(U32.is_lt(512, got), fuel, a, off, path, n, got)
     case SEnd{}, x:
       finish()
     case s, x:

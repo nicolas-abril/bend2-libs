@@ -8,7 +8,6 @@
 import Base
 import ../byte-words/words.bend as Words
 
-
 # Bytes and strings
 # -----------------
 
@@ -176,12 +175,139 @@ def le32(+v: U32) -> String:
 def padding(+n: U32) -> U32:
   ((512 - n % 512) % 512 : U32)
 
-def header(name: String, +size: U32) -> String:
+# a header of type t ("0" a regular file, "x" a pax extended header)
+def header_t(+t: String, name: String, +size: U32) -> String:
   +h = field(100, name) ++ "0000644" ++ "\0" ++ "0000000" ++ "\0" ++ "0000000" ++ "\0"
-    ++ octal(11n, size, "\0") ++ octal(11n, 0, "\0") ++ "        " ++ "0" ++ field(100, "")
+    ++ octal(11n, size, "\0") ++ octal(11n, 0, "\0") ++ "        " ++ t ++ field(100, "")
     ++ "ustar" ++ "\0" ++ "00" ++ field(32, "") ++ field(32, "") ++ "0000000" ++ "\0" ++ "0000000" ++ "\0"
     ++ field(155, "") ++ field(12, "")
   stake(148n, h) ++ octal(6n, ssum(h, 0), "\0 ") ++ sdrop(156n, h)
+
+def header(name: String, +size: U32) -> String:
+  header_t("0", name, size)
+
+# Pax long names
+# --------------
+# A name over 100 bytes, or one that starts with gzip's magic 1f 8b (so an
+# archive never starts with it), goes in a pax extended header (type 'x')
+# just before its member: one record "L path=NAME\n", where L, in decimal,
+# counts the whole record, its own digits included. The member's own
+# header keeps the name cut to 100 bytes.
+
+# the decimal digits of v (fuel n), in front of tail (done: no more)
+def dec(n: Nat, +v: U32, tail: String, done: Bool) -> String:
+  match n, done:
+    case k, True{}:
+      tail
+    case 0n, False{}:
+      tail
+    case 1n+p, False{}:
+      dec(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail}, U32.is_lt(v, 10))
+
+def pick_s(c: Bool, a: String, b: String) -> String:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def ndigits(+v: U32) -> U32:
+  slen(dec(10n, v, "", False{}), 0)
+
+# the record's length: the rest (base bytes) and its own digits
+def rec_len(+base: U32) -> U32:
+  +d = ndigits(base)
+  +l = (base + d : U32)
+  pick(U32.is_eq(ndigits(l), d), l, (l + 1 : U32))
+
+def starts_magic(s: String) -> Bool:
+  match s:
+    case SCon{Chr{a}, SCon{Chr{b}, t}}:
+      U32.is_eq(a, 31) && U32.is_eq(b, 139)
+    case _:
+      False{}
+
+def needs_pax(+name: String) -> Bool:
+  U32.is_lt(100, slen(name, 0)) || starts_magic(name)
+
+def pax_record(+name: String) -> String:
+  +l = rec_len((slen(name, 0) + 7 : U32))
+  dec(10n, l, "", False{}) ++ " path=" ++ name ++ "\n"
+
+def pax_if(need: Bool, +name: String) -> String:
+  match need:
+    case False{}:
+      ""
+    case True{}:
+      +r = pax_record(name)
+      +n = slen(r, 0)
+      header_t("x", "PaxHeader", n) ++ r ++ sfill(U32.to_nat(padding(n)), 0, "")
+
+# the pax header and its record, padded to 512, or nothing
+def pax(+name: String) -> String:
+  pax_if(needs_pax(name), name)
+
+# what goes before a member's data: its pax header if any, and its header
+def entry_head(+name: String, +size: U32) -> String:
+  pax(name) ++ header(name, size)
+
+def entry_len_if(need: Bool, +name: String) -> U32:
+  match need:
+    case False{}:
+      512
+    case True{}:
+      +n = slen(pax_record(name), 0)
+      (1024 + n + padding(n) : U32)
+
+# the bytes head takes
+def entry_len(+name: String) -> U32:
+  entry_len_if(needs_pax(name), name)
+
+def head_digit_dec(s: String) -> Bool:
+  +c = head(s)
+  (c >= 48 : U32) && (c <= 57 : U32)
+
+def unoctal_dec(s: String, +acc: U32, digit: Bool) -> U32:
+  match s, digit:
+    case rest, False{}:
+      acc
+    case SNil{}, True{}:
+      acc
+    case SCon{Chr{c}, t}, True{}:
+      +t2 = t
+      unoctal_dec(t2, (acc * 10 + (c - 48) : U32), head_digit_dec(t2))
+
+def sdrop_digits(s: String, digit: Bool) -> String:
+  match s, digit:
+    case rest, False{}:
+      rest
+    case SNil{}, True{}:
+      ""
+    case SCon{Chr{c}, t}, True{}:
+      +t2 = t
+      sdrop_digits(t2, head_digit_dec(t2))
+
+def starts_path(s: String) -> Bool:
+  String.eq(stake(5n, s), "path=")
+
+# the value: past "path=", without the closing newline
+def path_value(s: String) -> String:
+  +v = sdrop(5n, s)
+  stake(U32.to_nat((slen(v, 0) - 1 : U32)), v)
+
+# A pax record set read back: the value of the last path= record, or "".
+# Each record is "L key=value\n"; a malformed one ends the scan.
+def pax_path(n: Nat, +s: String, +found: String) -> String:
+  match n:
+    case 0n:
+      found
+    case 1n+p:
+      +l = unoctal_dec(s, 0, head_digit_dec(s))
+      +ld = U32.to_nat(l)
+      +rec = stake(ld, s)
+      +rest = sdrop(ld, s)
+      +body = sdrop(1n, sdrop_digits(rec, head_digit_dec(rec)))
+      pick_s(U32.is_eq(l, 0) || U32.is_lt(slen(s, 0), l), found, pax_path(p, rest, pick_s(starts_path(body), path_value(body), found)))
 
 # Create
 # ------
@@ -305,3 +431,34 @@ def hdr_go(a: Array<U32>, +off: U32, past: Bool) -> Hdr:
 
 def header_at(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hdr_go(a, off, U32.is_ge((off + 512 : U32), (n + 1 : U32)))
+
+def hx_rename(+p: String, h: Hdr) -> Hdr:
+  match h:
+    case Hdr{a, name, size, kind, off, end}:
+      Hdr{a, pick_s(String.eq(p, ""), name, p), size, kind, off, end}
+
+def hx_name(r: Array<U32> & String, +next: U32, +n: U32) -> Hdr:
+  (a, s) = r
+  hx_rename(pax_path(64n, s, ""), header_at(a, next, n))
+
+def hx_kind(x: Bool, g: Bool, a: Array<U32>, name: String, +size: U32, +kind: U32, +off: U32, end: Bool, +n: U32) -> Hdr:
+  match x, g:
+    case True{}, g2:
+      hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, 65536), size, 0)), (off + 512 + size + padding(size) : U32), n)
+    case False{}, True{}:
+      header_at(a, (off + 512 + size + padding(size) : U32), n)
+    case False{}, False{}:
+      Hdr{a, name, size, kind, off, end}
+
+def hx_go(h: Hdr, +n: U32) -> Hdr:
+  match h:
+    case Hdr{a, name, size, kind, off, end}:
+      +k = kind
+      hx_kind(U32.is_eq(k, 120), U32.is_eq(k, 103), a, name, size, k, off, end, n)
+
+# The header at off, pax-aware: a pax extended header ('x') names the
+# member after it (its path= record, when it has one), and a global one
+# ('g') is skipped. The header returned is the member's own, at its own
+# offset. A pax header over 64 KiB is read as having no records.
+def header_at_x(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
+  hx_go(header_at(a, off, n), n)

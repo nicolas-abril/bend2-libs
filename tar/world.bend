@@ -75,7 +75,7 @@ def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
 def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U32:
   Tar.fsize(Tar.look(ws, n))
 
-# each name safe (Tar.name_ok), at most 100 bytes (Tar.fits), its file
+# each name safe (Tar.name_ok), at most 4096 bytes (Tar.fits), its file
 # at most 2^30 bytes (Tar.tm_ok), and none of the later names (Tar.unseen)
 def good(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
   match xs:
@@ -85,7 +85,7 @@ def good(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
       +nm = h
       Bool.and(Bool.and(Tar.tm_ok(nm, size_of(ws, nm)), Tar.unseen(nm, t)), good(ws, t))
 
-# the archive's members' bytes (a header, the data, its padding each),
+# the archive's members' bytes (a head, the data, its padding each),
 # summed from the last name, saturated at 2^30 + 1 (Tar.tot_add)
 def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
   match xs:
@@ -93,7 +93,7 @@ def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
       0
     case Con{h, t}:
       +nm = h
-      Tar.tot_add(total(ws, t), size_of(ws, nm))
+      Tar.tot_add(total(ws, t), nm, size_of(ws, nm))
 
 # the first name does not start with gzip's magic 1f 8b
 def first_ok(xs: List<&2, String>) -> Bool:
@@ -103,9 +103,9 @@ def first_ok(xs: List<&2, String>) -> Bool:
     case Con{h, t}:
       Bool.not(Tar.magic(h))
 
-# tar c of the world's names goes ahead: the first name not gzip's magic,
-# every member good, and the archive (members and two zero blocks) at most
+# tar c of the world's names goes ahead: every member good (a long name,
+# or a first name with gzip's magic, goes in a pax header), and the archive (members and two zero blocks) at most
 # 2^30 bytes
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
-  Bool.and(first_ok(ns), Bool.and(good(ws, ns), Tar.room(total(ws, ns))))
+  Bool.and(good(ws, ns), Tar.room(total(ws, ns)))
