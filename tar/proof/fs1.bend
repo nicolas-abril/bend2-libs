@@ -179,6 +179,20 @@ def pkr(+W: List<&2, Tar.Wf>, r: M.PfR) -> {Lk.rev_onto(M.gs(W, M.pf.g(M.pk(r)))
     case M.PfR{g, a, p, d, k}:
       {==}
 
+# a head step keeps the stream, written or not
+def ST.h(ft: Bool, +W: List<&2, Tar.Wf>, +nm: String, +sz: U32, +rest: List<&2, M.TmD>, +acc: List<&2, U32>) -> {Lk.rev_onto(M.gs(W, M.DFiles{Con{M.TmD{nm, sz}, rest}}), acc) == Lk.rev_onto(M.gs(W, M.hsrc(ft, nm, sz, rest)), M.hacc(ft, nm, sz, acc)) : List<&2, U32>}:
+  match ft:
+    case True{}:
+      +hb = M.hbytes(nm, sz)
+      +X = Tar.look(W, nm)
+      +Y = T.app(T.zeros(U32.to_nat(Ustar.padding(sz))), M.ms(W, rest))
+      +a1 = Lk.rev_onto(hb, acc)
+      +e1 = T3.ro.app(hb, T.app(X, Y), acc)
+      +e2 = Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(T.app(z, Y), a1), X, List.drop(&2, U32, X, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, X, 0n), X, drop0(X)))
+      Equal.trans(List<&2, U32>, Lk.rev_onto(T.app(hb, T.app(X, Y)), acc), Lk.rev_onto(T.app(X, Y), a1), Lk.rev_onto(T.app(List.drop(&2, U32, X, 0n), Y), a1), e1, e2)
+    case False{}:
+      {==}
+
 def ST(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h: {M.pok(f, more, g, acc, pos, lim, W, D) == True{} : Bool})
     -> {Lk.rev_onto(M.gs(W, g), acc) == Lk.rev_onto(M.gs(W, M.pf.g(M.pf(f, more, g, acc, pos, lim, W))), M.pf.acc(M.pf(f, more, g, acc, pos, lim, W))) : List<&2, U32>}:
   match f, more, g:
@@ -225,17 +239,14 @@ def ST(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +hb = M.hbytes(nm, sz)
-      +X = Tar.look(W, nm)
-      +Y = T.app(T.zeros(U32.to_nat(Ustar.padding(sz))), M.ms(W, rest))
-      +a1 = Lk.rev_onto(hb, acc)
-      +more1 = U32.is_lt((pos + 512 : U32), lim)
-      +R = M.pf(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W)
-      +ih = ST(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D, andr(M.hroom(D, nm, sz, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D), andr(M.at0(pos, acc), Bool.and(M.hroom(D, nm, sz, acc), M.pok(p, more1, M.DData{nm, sz, 0, rest}, a1, Lk.posn(hb, pos), lim, W, D)), h)))
-      +e1 = T3.ro.app(hb, T.app(X, Y), acc)
-      +e2 = Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(T.app(z, Y), a1), X, List.drop(&2, U32, X, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, X, 0n), X, drop0(X)))
-      Equal.trans(List<&2, U32>, Lk.rev_onto(T.app(hb, T.app(X, Y)), acc), Lk.rev_onto(T.app(X, Y), a1), Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R)), e1,
-        Equal.trans(List<&2, U32>, Lk.rev_onto(T.app(X, Y), a1), Lk.rev_onto(T.app(List.drop(&2, U32, X, 0n), Y), a1), Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R)), e2, ih))
+      +ft = M.hfits(nm, pos, lim)
+      +more1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +a1 = M.hacc(ft, nm, sz, acc)
+      +np = M.hpos(ft, nm, sz, pos)
+      +R = M.pf(p, more1, g1, a1, np, lim, W)
+      +ih = ST(p, more1, g1, a1, np, lim, W, D, andr(M.hroomf(ft, D, nm, sz, acc), M.pok(p, more1, g1, a1, np, lim, W, D), andr(M.at0(pos, acc), Bool.and(M.hroomf(ft, D, nm, sz, acc), M.pok(p, more1, g1, a1, np, lim, W, D)), h)))
+      Equal.trans(List<&2, U32>, Lk.rev_onto(M.gs(W, M.DFiles{Con{M.TmD{nm, sz}, rest}}), acc), Lk.rev_onto(M.gs(W, g1), a1), Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R)), ST.h(ft, W, nm, sz, rest, acc), ih)
     case 1n+p, True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size

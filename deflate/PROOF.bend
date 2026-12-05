@@ -60,7 +60,7 @@ def TGZ(+level: U32, +crc: U32, ms: List<&1, T.Member>, bs: List<&1, List<&2, U3
 
 # The real tar law: tar/proof/law.bend. Passing tar c's check (create_ok)
 # gives every fact the round trip needs (ck.bend: BR, the check is
-# create_ok; DG, NM, SMG, NMG, AF). Plain, run_create writes the world's
+# create_ok; DG, NM, NL, SMG, AF). Plain, run_create writes the world's
 # archive (PLAIN: the manifest, then each batch's fill and append) and
 # run_extract walks it back (XPW). Gzip'd, run_create writes R.gz_stream of
 # its batches (GZC) and run_extract decodes and walks it (GXW). A run that

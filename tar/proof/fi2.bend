@@ -15,7 +15,7 @@ import ./fm.bend as M
 import ./fi.bend as I
 
 # every step's needs
-def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
+def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
     -> {M.pok(f, more, g, acc, pos, lim, W, D) == True{} : Bool}:
   match f, more, g:
     case 0n, True{}, M.DFiles{Nil{}}:
@@ -61,24 +61,28 @@ def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +hb = M.hbytes(nm, sz)
-      +a1 = Lk.rev_onto(hb, acc)
-      +np = Lk.posn(hb, pos)
-      +m1 = U32.is_lt((pos + 512 : U32), lim)
+      +ft = M.hfits(nm, pos, lim)
+      +mx = U32.is_lt(M.hnext(nm, pos), lim)
+      +m1 = Bool.and(ft, mx)
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +a1 = M.hacc(ft, nm, sz, acc)
+      +np = M.hpos(ft, nm, sz, pos)
       +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +B2 = Nat.is_lt(String.length(nm), 101n)
-      +B3 = T2.cok(Ustar.header(nm, sz))
+      +B2 = I.hlok(nm, sz)
+      +B3 = T2.cok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
       +g2 = I.andr(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
-      +hl = I.andl(B2, Bool.and(B3, B4), g2)
+      +hk = I.andl(B2, Bool.and(B3, B4), g2)
       +g3 = I.andr(B2, Bool.and(B3, B4), g2)
+      +he = I.HK.e(nm, sz, hk)
+      +hE = I.HK.u(nm, sz, hk)
       +hc = I.andl(B3, B4, g3)
       +hmr = I.andr(B3, B4, g3)
-      +hP1 = I.H.hP(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      +hPL1 = I.H.hPL(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      +ih = PI(p, m1, M.DData{nm, sz, 0, rest}, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.H.hg(W, nm, sz, rest, hs, hmr), {==})
-      I.PI.H(p, nm, sz, rest, acc, pos, lim, W, D, h2, hP, hPL, hR, hh, hl, hc, ih)
+      +hP1 = I.HS.hP(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +hPL1 = I.HS.hPL(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +ih = PI(p, m1, g1, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.HS.hg(ft, W, nm, sz, rest, hs, hmr, hg), I.HS.hh(ft, nm, sz, rest, mx, np, lim))
+      I.PI.H(p, nm, sz, rest, acc, pos, lim, W, D, hP, I.HS.room(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, hc, {==}), ih)
     case 1n+p, True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size
@@ -129,7 +133,7 @@ def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
       I.andI(Nat.is_eq(U32.to_nat(ll), Nat.add(U32.to_nat(take), U32.to_nat(nl))), M.pok(p, m1, g1, a1, np, lim, W, D), I.Z.split(ll, take, I.Z.tx(ll, pos, lim)), ih)
 
 # the end state keeps the invariants, done exactly at the end
-def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
+def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
     -> {I.J(M.pf(f, more, g, acc, pos, lim, W), lim, W) == True{} : Bool}:
   match f, more, g:
     case 0n, True{}, M.DFiles{Nil{}}:
@@ -175,22 +179,26 @@ def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: 
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +hb = M.hbytes(nm, sz)
-      +a1 = Lk.rev_onto(hb, acc)
-      +np = Lk.posn(hb, pos)
-      +m1 = U32.is_lt((pos + 512 : U32), lim)
+      +ft = M.hfits(nm, pos, lim)
+      +mx = U32.is_lt(M.hnext(nm, pos), lim)
+      +m1 = Bool.and(ft, mx)
+      +g1 = M.hsrc(ft, nm, sz, rest)
+      +a1 = M.hacc(ft, nm, sz, acc)
+      +np = M.hpos(ft, nm, sz, pos)
       +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +B2 = Nat.is_lt(String.length(nm), 101n)
-      +B3 = T2.cok(Ustar.header(nm, sz))
+      +B2 = I.hlok(nm, sz)
+      +B3 = T2.cok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
       +g2 = I.andr(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
-      +hl = I.andl(B2, Bool.and(B3, B4), g2)
+      +hk = I.andl(B2, Bool.and(B3, B4), g2)
       +g3 = I.andr(B2, Bool.and(B3, B4), g2)
+      +he = I.HK.e(nm, sz, hk)
+      +hE = I.HK.u(nm, sz, hk)
       +hmr = I.andr(B3, B4, g3)
-      +hP1 = I.H.hP(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      +hPL1 = I.H.hPL(nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, hh, hl)
-      PO.J(p, m1, M.DData{nm, sz, 0, rest}, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.H.hg(W, nm, sz, rest, hs, hmr), {==})
+      +hP1 = I.HS.hP(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      +hPL1 = I.HS.hPL(ft, nm, sz, acc, pos, lim, D, h2, hP, hPL, hR, he, hE, {==})
+      PO.J(p, m1, g1, a1, np, lim, W, D, h2, hP1, hPL1, hR, I.HS.hg(ft, W, nm, sz, rest, hs, hmr, hg), I.HS.hh(ft, nm, sz, rest, mx, np, lim))
     case 1n+p, True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size
@@ -234,7 +242,7 @@ def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: 
       PO.J(p, m1, g1, a1, np, lim, W, D, h2, I.Z.hP(ll, acc, pos, lim, hP, hPL), I.Z.hPL(ll, acc, pos, lim, hP, hPL), hR, I.Z.gok(b, W, nl), I.Z.hok(b, nl, m1, np, lim))
 
 # the end position is the bytes so far
-def PO.pos(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
+def PO.pos(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
     -> {U32.to_nat(M.pf.pos(M.pf(f, more, g, acc, pos, lim, W))) == Pk.lenn(M.pf.acc(M.pf(f, more, g, acc, pos, lim, W))) : Nat}:
   +R = M.pf(f, more, g, acc, pos, lim, W)
   +a0 = M.at0(M.pf.pos(R), M.pf.acc(R))
@@ -244,7 +252,7 @@ def PO.pos(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim
   Pk.eq.true(U32.to_nat(M.pf.pos(R)), Pk.lenn(M.pf.acc(R)), I.andl(a0, Bool.and(a1, Bool.and(a2, a3)), PO.J(f, more, g, acc, pos, lim, W, D, h2, hP, hPL, hR, hg, hh)))
 
 # the end is within lim
-def PO.le(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
+def PO.le(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
     -> {Nat.is_lt(U32.to_nat(lim), Pk.lenn(M.pf.acc(M.pf(f, more, g, acc, pos, lim, W)))) == False{} : Bool}:
   +R = M.pf(f, more, g, acc, pos, lim, W)
   +a0 = M.at0(M.pf.pos(R), M.pf.acc(R))
@@ -255,7 +263,7 @@ def PO.le(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim:
   I.notT(Nat.is_lt(U32.to_nat(lim), Pk.lenn(M.pf.acc(R))), I.andl(a1, Bool.and(a2, a3), I.andr(a0, Bool.and(a1, Bool.and(a2, a3)), h)))
 
 # the end stream keeps its facts
-def PO.g(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
+def PO.g(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool})
     -> {I.gok(W, M.pf.g(M.pf(f, more, g, acc, pos, lim, W))) == True{} : Bool}:
   +R = M.pf(f, more, g, acc, pos, lim, W)
   +a0 = M.at0(M.pf.pos(R), M.pf.acc(R))
@@ -266,7 +274,7 @@ def PO.g(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: 
   I.andl(a2, a3, I.andr(a1, Bool.and(a2, a3), I.andr(a0, Bool.and(a1, Bool.and(a2, a3)), h)))
 
 # done: the stream ended
-def PO.done(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hd: {M.pf.done(M.pf(f, more, g, acc, pos, lim, W)) == True{} : Bool})
+def PO.done(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hd: {M.pf.done(M.pf(f, more, g, acc, pos, lim, W)) == True{} : Bool})
     -> {M.pf.g(M.pf(f, more, g, acc, pos, lim, W)) == M.DDone{} : M.GsD}:
   +R = M.pf(f, more, g, acc, pos, lim, W)
   +a0 = M.at0(M.pf.pos(R), M.pf.acc(R))
@@ -277,7 +285,7 @@ def PO.done(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +li
   I.dkd(M.pf.done(R), M.pf.g(R), hd, I.andr(a2, a3, I.andr(a1, Bool.and(a2, a3), I.andr(a0, Bool.and(a1, Bool.and(a2, a3)), h))))
 
 # not done: the stream has not ended
-def PO.live(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 528n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hd: {M.pf.done(M.pf(f, more, g, acc, pos, lim, W)) == False{} : Bool})
+def PO.live(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U32, +W: List<&2, Tar.Wf>, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hh: {I.hok(more, g, pos, lim) == True{} : Bool}, +hd: {M.pf.done(M.pf(f, more, g, acc, pos, lim, W)) == False{} : Bool})
     -> {I.isdone(M.pf.g(M.pf(f, more, g, acc, pos, lim, W))) == False{} : Bool}:
   +R = M.pf(f, more, g, acc, pos, lim, W)
   +a0 = M.at0(M.pf.pos(R), M.pf.acc(R))
@@ -334,10 +342,10 @@ def PK(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+(+p), True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +hb = M.hbytes(nm, sz)
-      +m1 = U32.is_lt((pos + 512 : U32), lim)
-      +R = M.pf(p, m1, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, acc), Lk.posn(hb, pos), lim, W)
-      I.ge.trans(1n+p, p, M.pf.k(R), I.ge.succ(p), PK(p, m1, M.DData{nm, sz, 0, rest}, Lk.rev_onto(hb, acc), Lk.posn(hb, pos), lim, W))
+      +ft = M.hfits(nm, pos, lim)
+      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +R = M.pf(p, m1, M.hsrc(ft, nm, sz, rest), M.hacc(ft, nm, sz, acc), M.hpos(ft, nm, sz, pos), lim, W)
+      I.ge.trans(1n+p, p, M.pf.k(R), I.ge.succ(p), PK(p, m1, M.hsrc(ft, nm, sz, rest), M.hacc(ft, nm, sz, acc), M.hpos(ft, nm, sz, pos), lim, W))
     case 1n+(+p), True{}, M.DData{name, size, at, +rest}:
       +nm = name
       +sz = size

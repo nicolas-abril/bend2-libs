@@ -1,9 +1,12 @@
-# Names at the edges of world_ok. tar x detects gzip by the magic 1f 8b,
-# with or without z (as bsdtar does), so a plain archive whose first name
-# starts with those two bytes is taken for gzip and does not extract:
-# world_ok excludes it. An empty name and characters up to 255 round-trip.
-# Prints [magic name plain, magic name gzip'd]: 1 for a round trip, 0
-# otherwise; expected [0, 1]. names.bend has the other edge cases.
+# Names that need a pax header. tar x detects gzip by the magic 1f 8b,
+# with or without z (as bsdtar does), so tar c puts a first name starting
+# with those two bytes in a pax header, and the archive never starts with
+# it. A name over 100 bytes (here 300, with '/'s, and 4096) goes in a pax
+# header too; one over 4096 bytes is refused (tar c dies, writes nothing).
+# Prints [magic plain, magic gzip'd, 300 plain, 300 gzip'd, 4096 plain,
+# 4097 dies]: 1 for each as described; expected [1, 1, 1, 1, 1, 1].
+# names.bend has the other edge cases. Run it compiled (bend -o): the
+# interpreter takes minutes on the 4096-byte names.
 import Base
 import ../core.bend as Tar
 
@@ -51,5 +54,19 @@ def empty() -> List<&2, Tar.Wf>:
 def high() -> List<&2, Tar.Wf>:
   [Tar.Wf{SCon{Chr{255}, SCon{Chr{128}, SCon{Chr{1}, ""}}}, [255, 0, 128]}]
 
+# n copies of "abcdefghi/" in front of tail
+def long(n: Nat, tail: String) -> String:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      "abcdefghi/" ++ long(p, tail)
+
+def lw(+name: String) -> List<&2, Tar.Wf>:
+  [Tar.Wf{"short", [7, 8]}, Tar.Wf{name, [1, 2, 3, 4]}, Tar.Wf{"after", [9]}]
+
+def dies(+w: List<&2, Tar.Wf>) -> U32:
+  b2u(Tar.create_died(w, names(w), False{}, 6, 1))
+
 def main() -> List<&2, U32>:
-  [rt(magic(), False{}), rt(magic(), True{})]
+  [rt(magic(), False{}), rt(magic(), True{}), rt(lw(long(30n, "")), False{}), rt(lw(long(30n, "")), True{}), rt(lw(long(409n, "abcdef")), False{}), dies(lw(long(409n, "abcdefg")))]

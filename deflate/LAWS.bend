@@ -36,14 +36,15 @@ law gzip:
   {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
 
 # tar c / tar x, the real tool (tar/core.bend). Before writing anything,
-# tar c checks the world's names (Wo.create_ok, tar/world.bend): the first
-# name does not start with gzip's magic (tar x reads such an archive as
-# gzip'd, as bsdtar does); each name is safe (relative, not empty, no ".."
-# component), at most 100 bytes and named once; each file is at most 2^30
-# bytes; and the archive is at most 1 GiB. If the check fails, tar c dies
-# with a message, having written nothing. The one remaining condition is
-# that the world's files are byte strings (T.members_ok: no NUL in a name,
-# every character and data byte below 256).
+# tar c checks the world's names (Wo.create_ok, tar/world.bend): each name
+# is safe (relative, not empty, no ".." component), at most 4096 bytes and
+# named once; each file is at most 2^30 bytes; and the archive is at most
+# 1 GiB. A name over 100 bytes, or one that starts with gzip's magic (which
+# tar x would take for a gzip'd archive), goes in a pax 'x' header before
+# its member. If the check fails, tar c dies with a message, having
+# written nothing. The one remaining condition is that the world's files
+# are byte strings (T.xmembers_ok: no NUL in a name, every character and
+# data byte below 256).
 #
 # tar c (cf, or czf at any level and thread count) that did not die, then
 # tar x (xf, xzf), gives the world back ...
@@ -52,7 +53,7 @@ law tar_real:
   for gz: Bool
   for level: U32
   for threads: U32
-  for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
+  for ok: {T.xmembers_ok(Wo.members(world)) == True{} : Bool}
   for alive: {Tar.create_died(world, Wo.names(world), gz, level, threads) == False{} : Bool}
   {Tar.run_extract(Tar.run_create(world, Wo.names(world), gz, level, threads), gz) == world : List<&2, Tar.Wf>}
 
@@ -62,7 +63,7 @@ law tar_dies:
   for gz: Bool
   for level: U32
   for threads: U32
-  for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
+  for ok: {T.xmembers_ok(Wo.members(world)) == True{} : Bool}
   {Tar.create_died(world, Wo.names(world), gz, level, threads) == Bool.not(Wo.create_ok(world)) : Bool}
 
 # ... and when it fails, for any world, with no other condition ...
@@ -115,7 +116,7 @@ law tar_cli:
   for world: List<&2, Tar.Wf>
   for threads: U32
   for f: String
-  for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
+  for ok: {T.xmembers_ok(Wo.members(world)) == True{} : Bool}
   for dash: {String.eq(f, "-") == False{} : Bool}
   for out: {String.eq(f, "/dev/stdout") == False{} : Bool}
   for alive: {Tar.cli_create_died(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads) == False{} : Bool}

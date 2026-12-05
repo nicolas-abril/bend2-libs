@@ -1,6 +1,6 @@
 # tar c's check (Tar.ck_go, as cm's ckok over the manifest) is
-# Wo.create_ok (BR); what passing it gives the round trip (DG, NM, SMG,
-# NMG, AF).
+# Wo.create_ok (BR); what passing it gives the round trip (DG, NM, NL,
+# SMG, AF).
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/tar.bend as T
@@ -28,7 +28,7 @@ def totL(L: List<&2, M.TmD>) -> U32:
     case Nil{}:
       0
     case Con{M.TmD{n, s}, t}:
-      Tar.tot_add(totL(t), s)
+      Tar.tot_add(totL(t), n, s)
 
 def okL(L: List<&2, M.TmD>) -> Bool:
   match L:
@@ -57,7 +57,7 @@ def TT(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> {totL(GL.tmsL(W, xs)) == W
     case Nil{}:
       {==}
     case Con{+h, +t}:
-      Equal.cong(U32, U32, z => Tar.tot_add(z, CM.sz(W, h)), totL(GL.tmsL(W, t)), Wo.total(W, t), TT(W, t))
+      Equal.cong(U32, U32, z => Tar.tot_add(z, h, CM.sz(W, h)), totL(GL.tmsL(W, t)), Wo.total(W, t), TT(W, t))
 
 def OG(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> {okL(GL.tmsL(W, xs)) == Wo.good(W, xs) : Bool}:
   match xs:
@@ -68,7 +68,7 @@ def OG(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> {okL(GL.tmsL(W, xs)) == Wo
       +e2 = Equal.cong(Bool, Bool, z => Bool.and(Bool.and(Tar.tm_ok(h, CM.sz(W, h)), Tar.unseen(h, t)), z), okL(GL.tmsL(W, t)), Wo.good(W, t), OG(W, t))
       Equal.trans(Bool, Bool.and(Bool.and(Tar.tm_ok(h, CM.sz(W, h)), Tar.unseen(h, nmsT(GL.tmsL(W, t)))), okL(GL.tmsL(W, t))), Bool.and(Bool.and(Tar.tm_ok(h, CM.sz(W, h)), Tar.unseen(h, t)), okL(GL.tmsL(W, t))), Bool.and(Bool.and(Tar.tm_ok(h, CM.sz(W, h)), Tar.unseen(h, t)), Wo.good(W, t)), e1, e2)
 
-def CF(+W: List<&2, Tar.Wf>, xs: List<&2, String>, X: Bool) -> {CM.ckf(GL.tmsL(W, xs), X) == Bool.and(Wo.first_ok(xs), X) : Bool}:
+def CF(+W: List<&2, Tar.Wf>, xs: List<&2, String>, X: Bool) -> {CM.ckf(GL.tmsL(W, xs), X) == X : Bool}:
   match xs:
     case Nil{}:
       {==}
@@ -121,8 +121,31 @@ def NM(+W: List<&2, Tar.Wf>, V: List<&2, Tar.Wf>, +h: {Wo.good(W, Wo.names(V)) =
       +a = Bool.and(Tar.tm_ok(n, Wo.size_of(W, n)), Tar.unseen(n, Wo.names(t)))
       +ha = Arr.BP.and.l(a, Wo.good(W, Wo.names(t)), h)
       +ht = Arr.BP.and.l(Tar.tm_ok(n, Wo.size_of(W, n)), Tar.unseen(n, Wo.names(t)), ha)
-      +hn = Arr.BP.and.l(Tar.name_ok(n), Bool.and(Tar.fits(100n, n), U32.is_le(Wo.size_of(W, n), 1073741824)), ht)
+      +hn = Arr.BP.and.l(Tar.name_ok(n), Bool.and(Tar.fits(4096n, n), U32.is_le(Wo.size_of(W, n), 1073741824)), ht)
       Sf.amk(Tar.name_ok(n), W1.nm_ok(Wo.members(t)), hn, NM(W, t, Arr.BP.and.r(a, Wo.good(W, Wo.names(t)), h)))
+
+# a name that fits n bytes has at most n
+def FL(n: Nat, s: String, +h: {Tar.fits(n, s) == True{} : Bool}) -> {Nat.is_lt(String.length(s), 1n+n) == True{} : Bool}:
+  match n, s:
+    case k, SNil{}:
+      {==}
+    case 0n, SCon{c, t}:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(String.length(SCon{c, t}), 1n) == True{} : Bool}, h)
+    case 1n+p, SCon{c, t}:
+      FL(p, t, h)
+
+# every name at most 4096 bytes
+def NL(+W: List<&2, Tar.Wf>, V: List<&2, Tar.Wf>, +h: {Wo.good(W, Wo.names(V)) == True{} : Bool}) -> {Wo.nl_ok(Wo.members(V)) == True{} : Bool}:
+  match V:
+    case Nil{}:
+      {==}
+    case Con{Tar.Wf{+n, +b}, +t}:
+      +a = Bool.and(Tar.tm_ok(n, Wo.size_of(W, n)), Tar.unseen(n, Wo.names(t)))
+      +ha = Arr.BP.and.l(a, Wo.good(W, Wo.names(t)), h)
+      +ht = Arr.BP.and.l(Tar.tm_ok(n, Wo.size_of(W, n)), Tar.unseen(n, Wo.names(t)), ha)
+      +hb = Arr.BP.and.r(Tar.name_ok(n), Bool.and(Tar.fits(4096n, n), U32.is_le(Wo.size_of(W, n), 1073741824)), ht)
+      +hf = Arr.BP.and.l(Tar.fits(4096n, n), U32.is_le(Wo.size_of(W, n), 1073741824), hb)
+      Sf.amk(Nat.is_lt(String.length(n), 4097n), Wo.nl_ok(Wo.members(t)), FL(4096n, n, hf), NL(W, t, Arr.BP.and.r(a, Wo.good(W, Wo.names(t)), h)))
 
 # every file at most 2^30 bytes
 def SMG(+W: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {Wo.good(W, xs) == True{} : Bool}) -> {GL.small(W, xs) == True{} : Bool}:
@@ -133,32 +156,9 @@ def SMG(+W: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {Wo.good(W, xs) == True{
       +a = Bool.and(Tar.tm_ok(x, Wo.size_of(W, x)), Tar.unseen(x, t))
       +ha = Arr.BP.and.l(a, Wo.good(W, t), h)
       +ht = Arr.BP.and.l(Tar.tm_ok(x, Wo.size_of(W, x)), Tar.unseen(x, t), ha)
-      +hb = Arr.BP.and.r(Tar.name_ok(x), Bool.and(Tar.fits(100n, x), U32.is_le(Wo.size_of(W, x), 1073741824)), ht)
-      +hs = Arr.BP.and.r(Tar.fits(100n, x), U32.is_le(Wo.size_of(W, x), 1073741824), hb)
+      +hb = Arr.BP.and.r(Tar.name_ok(x), Bool.and(Tar.fits(4096n, x), U32.is_le(Wo.size_of(W, x), 1073741824)), ht)
+      +hs = Arr.BP.and.r(Tar.fits(4096n, x), U32.is_le(Wo.size_of(W, x), 1073741824), hb)
       Sf.amk(U32.is_le(CM.sz(W, x), 1073741824), GL.small(W, t), hs, SMG(W, t, Arr.BP.and.r(a, Wo.good(W, t), h)))
-
-def UM(s: String) -> {Wo.unmagic(s) == Bool.not(Tar.magic(s)) : Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{c, r}:
-      match c:
-        case Chr{a}:
-          match r:
-            case SNil{}:
-              {==}
-            case SCon{d, q}:
-              match d:
-                case Chr{b}:
-                  {==}
-
-# the first name not gzip's magic
-def NMG(V: List<&2, Tar.Wf>, +h: {Wo.first_ok(Wo.names(V)) == True{} : Bool}) -> {Wo.no_magic(V) == True{} : Bool}:
-  match V:
-    case Nil{}:
-      {==}
-    case Con{Tar.Wf{+n, b}, t}:
-      Equal.trans(Bool, Wo.unmagic(n), Bool.not(Tar.magic(n)), True{}, UM(n), h)
 
 def OR1(a: Bool) -> {Bool.or(a, True{}) == True{} : Bool}:
   match a:

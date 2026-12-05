@@ -1,9 +1,7 @@
-# Names at the edges of world_ok. tar x detects gzip by the magic 1f 8b,
-# with or without z (as bsdtar does), so a plain archive whose first name
-# starts with those two bytes is taken for gzip and does not extract:
-# world_ok excludes it. An empty name and characters up to 255 round-trip.
+# Names at the edges of create_ok: characters up to 255 round-trip.
 # Prints [empty name, high chars]: 1 for a round trip, 0 otherwise;
-# expected [1, 1]. names_magic.bend has the magic name.
+# expected [0, 1]: an empty name is refused (Tar.name_ok). names_magic.bend
+# has the magic and long names.
 import Base
 import ../core.bend as Tar
 

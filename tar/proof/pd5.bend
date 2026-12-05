@@ -57,7 +57,7 @@ def SA(+m: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat,
 
 # n batches, for a stream shorter than n dl
 def PLI(n: Nat, b: Bool, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat, +hC: {1n+16384n == C : Nat},
-    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 512n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
+    +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
     +eb: {M.pf.done(PL.pr(g, PC.pay(th), W)) == b : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hbs: {T.bytes_ok(M.gs(W, g)) == True{} : Bool},
     +hm: {Nat.is_lt(Pk.lenn(M.gs(W, g)), Nat.mul(n, dl)) == True{} : Bool})
     -> {pall(n, g, th, W, C) == True{} : Bool}:

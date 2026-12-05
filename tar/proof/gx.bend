@@ -46,17 +46,18 @@ def ISM(+t: Arr.D.BT) -> {Gz.is_gzip(Arr.AR.toArr(t)) == (Arr.AR.toArr(t), U32.i
 def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
     +hB: {Nat.is_lt(Nat.add(Pk.lenn(Z), 20n), 1n+Lk.Bd(29n)) == True{} : Bool},
     +hG: {Gz.decode(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Z, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Z, []))), Tar.llen(Z, 0)) == (Arr.AR.toArr(Pk.packr(Words.depth_for(((R.len(A) >> 2n) + 3 : U32)), Lk.rev_onto(A, []))), R.len(A)) : Array<U32> & U32},
-    +hA: {A == T.archive(Wo.members(W)) : List<&2, U32>},
-    +mok: {T.members_ok(Wo.members(W)) == True{} : Bool},
-    +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool},
+    +hA: {A == T.xarchive(Wo.members(W)) : List<&2, U32>},
+    +mok: {T.xmembers_ok(Wo.members(W)) == True{} : Bool},
+    +big: {R.large(T.xarchive(Wo.members(W))) == True{} : Bool},
     +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool},
+    +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool},
     +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat})
   -> {RXF.gz(xv, F, Z) == W : List<&2, Tar.Wf>}:
   -L = List<&2, Tar.Wf>
   -M = List<&1, T.Member>
   +n = Tar.llen(Z, 0)
   +D = Words.depth_for(((n >> 2n) + 4 : U32))
-  +XS = T.archive(Wo.members(W))
+  +XS = T.xarchive(Wo.members(W))
   +hd = G2.D4.e(Z, 29n, {==}, hB)
   +h2 = G2.D4.e2(Z, 29n, {==}, hB)
   +hl = G2.D4.lt(Z, 29n, {==}, hB)
@@ -64,11 +65,12 @@ def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
   +MB = U32.is_eq(U32.and(U32.or(Arr.D.bt.get(t, 0), U32.shln(U32.shln(Arr.D.bt.get(t, 1), 24n), 8n)), 65535), 35615)
   +cm = XM.md(W)
   +mu = XM.MU(W)
-  +Y = T.archive(T5.mup(cm))
-  +hAY = Equal.trans(List<&2, U32>, A, XS, Y, hA, Equal.cong(M, List<&2, U32>, z => T.archive(z), Wo.members(W), T5.mup(cm), Equal.sym(M, T5.mup(cm), Wo.members(W), mu)))
-  +okY = Equal.trans(Bool, T.members_ok(T5.mup(cm)), T.members_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => T.members_ok(z), T5.mup(cm), Wo.members(W), mu), mok)
+  +Y = T.xarchive(T5.mup(cm))
+  +hAY = Equal.trans(List<&2, U32>, A, XS, Y, hA, Equal.cong(M, List<&2, U32>, z => T.xarchive(z), Wo.members(W), T5.mup(cm), Equal.sym(M, T5.mup(cm), Wo.members(W), mu)))
+  +okY = Equal.trans(Bool, T.xmembers_ok(T5.mup(cm)), T.xmembers_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => T.xmembers_ok(z), T5.mup(cm), Wo.members(W), mu), mok)
   +snY = Equal.trans(Bool, W1.nm_ok(T5.mup(cm)), W1.nm_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => W1.nm_ok(z), T5.mup(cm), Wo.members(W), mu), sn)
-  +bigY = Equal.trans(Bool, R.large(Y), R.large(XS), True{}, Equal.cong(M, Bool, z => R.large(T.archive(z)), T5.mup(cm), Wo.members(W), mu), big)
+  +nlY = Equal.trans(Bool, Wo.nl_ok(T5.mup(cm)), Wo.nl_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => Wo.nl_ok(z), T5.mup(cm), Wo.members(W), mu), nl)
+  +bigY = Equal.trans(Bool, R.large(Y), R.large(XS), True{}, Equal.cong(M, Bool, z => R.large(T.xarchive(z)), T5.mup(cm), Wo.members(W), mu), big)
   +E = Words.depth_for(((R.len(Y) >> 2n) + 3 : U32))
   +X1 = Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(Z, Array.new(U32, D, 0), 0), n)}), []))
   +X2 = Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(Gz.is_gzip(Arr.AR.toArr(t)), n, True{}, True{}, xv), []))
@@ -81,7 +83,7 @@ def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
   +e2 = Equal.cong(Array<U32> & Bool, L, r => Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(r, n, True{}, True{}, xv), [])), Gz.is_gzip(Arr.AR.toArr(t)), (Arr.AR.toArr(t), MB), ISM(t))
   +e3 = Equal.cong(Array<U32> & U32, L, r => Tar.xt_go(F, Tar.xt_turn(Tar.walk_start(r, True{}, xv), [])), Gz.decode(Arr.AR.toArr(t), n), (Arr.AR.toArr(Pk.packr(Words.depth_for(((R.len(A) >> 2n) + 3 : U32)), Lk.rev_onto(A, []))), R.len(A)), hG)
   +e4 = Equal.cong(List<&2, U32>, L, l => Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(Words.depth_for(((R.len(l) >> 2n) + 3 : U32)), Lk.rev_onto(l, []))), R.len(l)), True{}, xv), [])), A, Y, hAY)
-  +e5 = W2.GZF(xv, cm, E, G3.OUT.e(Y, bigY), G3.OUT.e2(Y, bigY), G3.OUT.room(Y, bigY), okY, snY, F, hU)
+  +e5 = W2.GZF(xv, cm, E, G3.OUT.e(Y, bigY), G3.OUT.e2(Y, bigY), G3.OUT.room(Y, bigY), okY, snY, nlY, F, hU)
   +e6 = Equal.cong(M, L, z => W1.wfs(z), T5.mup(cm), Wo.members(W), mu)
   Equal.trans(L, X1, X2, W, e1,
     Equal.trans(L, X2, X3, W, e2,
@@ -92,21 +94,22 @@ def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
 
 # the batches bs through a Data copy c (stl4's DUP)
 def GXC(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {B4.up(c) == bs : List<&1, List<&2, U32>>}>,
-    +same: {R.all_bytes(bs) == T.archive(Wo.members(W)) : List<&2, U32>},
+    +same: {R.all_bytes(bs) == T.xarchive(Wo.members(W)) : List<&2, U32>},
     +ok: {R.batches_ok(bs) == True{} : Bool},
-    +mok: {T.members_ok(Wo.members(W)) == True{} : Bool},
-    +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool},
-    +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
-  -> {RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, bs, R.len(T.archive(Wo.members(W))))) == W : List<&2, Tar.Wf>}:
+    +mok: {T.xmembers_ok(Wo.members(W)) == True{} : Bool},
+    +big: {R.large(T.xarchive(Wo.members(W))) == True{} : Bool},
+    +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool},
+    +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool})
+  -> {RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, bs, R.len(T.xarchive(Wo.members(W))))) == W : List<&2, Tar.Wf>}:
   match r:
     case (+c, +ec):
       -L = List<&2, Tar.Wf>
       -BL = List<&1, List<&2, U32>>
-      +XS = T.archive(Wo.members(W))
+      +XS = T.xarchive(Wo.members(W))
       +hA = Equal.trans(List<&2, U32>, R.all_bytes(B4.up(c)), R.all_bytes(bs), XS, Equal.cong(BL, List<&2, U32>, l => R.all_bytes(l), B4.up(c), bs, ec), same)
       +okc = B6.OKc(bs, c, ec, ok)
       +bigA = Equal.trans(Bool, R.large(R.all_bytes(B4.up(c))), R.large(XS), True{}, Equal.cong(List<&2, U32>, Bool, l => R.large(l), R.all_bytes(B4.up(c)), XS, hA), big)
-      +g = GXZ(xv, W, R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c)))), R.all_bytes(B4.up(c)), GX2.GZL(level, crc, c, okc, bigA), G4.GZD(level, crc, B4.up(c), okc, bigA), hA, mok, big, sn, Arr.C4.Nat.up(32n, 1n), {==})
+      +g = GXZ(xv, W, R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c)))), R.all_bytes(B4.up(c)), GX2.GZL(level, crc, c, okc, bigA), G4.GZD(level, crc, B4.up(c), okc, bigA), hA, mok, big, sn, nl, Arr.C4.Nat.up(32n, 1n), {==})
       +e1 = Equal.cong(BL, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, l, R.len(XS))), bs, B4.up(c), Equal.sym(BL, B4.up(c), bs, ec))
       +e2 = Equal.cong(List<&2, U32>, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, B4.up(c), R.len(l))), XS, R.all_bytes(B4.up(c)), Equal.sym(List<&2, U32>, R.all_bytes(B4.up(c)), XS, hA))
       Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, bs, R.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, B4.up(c), R.len(XS))), W, e1,
@@ -117,10 +120,11 @@ def GXC(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, -bs: List<&1, L
 # (batches_ok, the members well formed, the archive at most 2^30 bytes),
 # run_extract's body at its fuel, over gz_stream(level, crc, bs, len), is W
 def GXW(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, bs: List<&1, List<&2, U32>>,
-    +same: {R.all_bytes(bs) == T.archive(Wo.members(W)) : List<&2, U32>},
+    +same: {R.all_bytes(bs) == T.xarchive(Wo.members(W)) : List<&2, U32>},
     +ok: {R.batches_ok(bs) == True{} : Bool},
-    +mok: {T.members_ok(Wo.members(W)) == True{} : Bool},
-    +big: {R.large(T.archive(Wo.members(W))) == True{} : Bool},
-    +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
-  -> {RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, bs, R.len(T.archive(Wo.members(W))))) == W : List<&2, Tar.Wf>}:
-  GXC(xv, W, level, crc, bs, B4.DUP(bs), same, ok, mok, big, sn)
+    +mok: {T.xmembers_ok(Wo.members(W)) == True{} : Bool},
+    +big: {R.large(T.xarchive(Wo.members(W))) == True{} : Bool},
+    +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool},
+    +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool})
+  -> {RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, crc, bs, R.len(T.xarchive(Wo.members(W))))) == W : List<&2, Tar.Wf>}:
+  GXC(xv, W, level, crc, bs, B4.DUP(bs), same, ok, mok, big, sn, nl)
