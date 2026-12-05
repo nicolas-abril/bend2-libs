@@ -55,7 +55,7 @@ def XW(+z: Bool, +xv: Bool, +f: String, +A: List<&2, U32>, +W: List<&2, Tar.Wf>,
 
 # Laws.tar_cli
 def CLI(+z: Bool, +cv: Bool, +k: Nat, +xv: Bool, +W: List<&2, Tar.Wf>, +th: U32, +f: String,
-    +mo: {T.members_ok(Wo.members(W)) == True{} : Bool}, +hd: {String.eq(f, "-") == False{} : Bool}, +hs: {String.eq(f, "/dev/stdout") == False{} : Bool},
+    +mo: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +hd: {String.eq(f, "-") == False{} : Bool}, +hs: {String.eq(f, "/dev/stdout") == False{} : Bool},
     +al: {Tar.cli_create_died(W, Wo.c_args(z, cv, k, f, Wo.names(W)), th) == False{} : Bool})
     -> {Tar.cli_extract(Tar.cli_create(W, Wo.c_args(z, cv, k, f, Wo.names(W)), th), Wo.x_args(z, xv, f)) == W : List<&2, Tar.Wf>}:
   +ns = Wo.names(W)

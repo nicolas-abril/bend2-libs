@@ -37,22 +37,14 @@ def distinct(ws: List<&2, Tar.Wf>) -> Bool:
     case Con{Tar.Wf{+n, b}, +t}:
       Bool.and(fresh(n, names(t)), distinct(t))
 
-# a name that does not start with gzip's magic 1f 8b
+# a name that does not start with gzip's magic 1f 8b (tar x reads an
+# archive that does as gzip'd; tar c puts such a name in a pax header)
 def unmagic(s: String) -> Bool:
   match s:
     case SCon{Chr{a}, SCon{Chr{b}, t}}:
       Bool.not(Bool.and(U32.is_eq(a, 31), U32.is_eq(b, 139)))
     case _:
       True{}
-
-# tar x takes an archive that starts with gzip's magic for gzip'd, with or
-# without z (as bsdtar does): the first name must not start with it
-def no_magic(ws: List<&2, Tar.Wf>) -> Bool:
-  match ws:
-    case Nil{}:
-      True{}
-    case Con{Tar.Wf{n, b}, t}:
-      unmagic(n)
 
 # names of at most 4096 bytes (a pax record's limit)
 def nl_ok(ms: List<&1, T.Member>) -> Bool:
@@ -103,17 +95,9 @@ def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
       +nm = h
       Tar.tot_add(total(ws, t), nm, size_of(ws, nm))
 
-# the first name does not start with gzip's magic 1f 8b
-def first_ok(xs: List<&2, String>) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case Con{h, t}:
-      Bool.not(Tar.magic(h))
-
 # tar c of the world's names goes ahead: every member good (a long name,
-# or a first name with gzip's magic, goes in a pax header), and the archive (members and two zero blocks) at most
-# 2^30 bytes
+# or one with gzip's magic, goes in a pax header), and the archive
+# (members and two zero blocks) at most 2^30 bytes
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
   Bool.and(good(ws, ns), Tar.room(total(ws, ns)))
