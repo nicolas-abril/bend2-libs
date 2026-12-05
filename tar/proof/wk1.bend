@@ -19,6 +19,7 @@ import ../../deflate/roundtrip.bend as R
 import ../../ustar/ustar.bend as Ustar
 import ../../byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../world.bend as Wo
 import ../../deflate/proof/chunks2.bend as C2
 import ./wkx.bend as WX
 
@@ -108,14 +109,6 @@ def nm_ok(ms: List<&1, T.Member>) -> Bool:
       True{}
     case Con{T.Member{name, data}, t}:
       Tar.name_ok(name) && nm_ok(t)
-
-# names of at most 4096 bytes (a pax record's limit)
-def nl_ok(ms: List<&1, T.Member>) -> Bool:
-  match ms:
-    case Nil{}:
-      True{}
-    case Con{T.Member{name, data}, t}:
-      Bool.and(Nat.is_lt(String.length(name), 4097n), nl_ok(t))
 
 def not.t(b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
   match b:
@@ -255,7 +248,7 @@ def END(F: Nat, +files: List<&2, Tar.Wf>) -> {Tar.xt_go(F, Tar.Xt{Tar.SEnd{}, Ta
 
 # tar x's walk from the header at off (pre's end) writes the members
 # after files; f is the walk's fuel, F (>= f) the run's
-def WALKR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(f, 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
+def WALKR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(f, 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
   match c:
     case Nil{}:
       match f:
@@ -290,8 +283,8 @@ def WALKR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
               +okt = Arr.BP.and.r(Bool.and(T.nchars_ok(name), T.bytes_ok(data)), T.xmembers_ok(T5.mup(t)), ok)
               +hok = Arr.BP.and.l(Tar.name_ok(name), nm_ok(T5.mup(t)), sn)
               +snt = Arr.BP.and.r(Tar.name_ok(name), nm_ok(T5.mup(t)), sn)
-              +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), nl_ok(T5.mup(t)), nl)
-              +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), nl_ok(T5.mup(t)), nl)
+              +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(T5.mup(t)), nl)
+              +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(T5.mup(t)), nl)
               +hne = WX.HNE(name, hok)
               +pre2 = T.app(pre, HB)
               +Z = T.app(data, T.app(PD, Rt))
@@ -330,7 +323,7 @@ def WALKR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
                   wstep(files, W, wfs(T5.mup(t)))))
 
 # verbose: two turns a member
-def WALKR.T(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(Nat.double(f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
+def WALKR.T(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(Nat.double(f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
   match c:
     case Nil{}:
       match f:
@@ -369,8 +362,8 @@ def WALKR.T(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
                   +okt = Arr.BP.and.r(Bool.and(T.nchars_ok(name), T.bytes_ok(data)), T.xmembers_ok(T5.mup(t)), ok)
                   +hok = Arr.BP.and.l(Tar.name_ok(name), nm_ok(T5.mup(t)), sn)
                   +snt = Arr.BP.and.r(Tar.name_ok(name), nm_ok(T5.mup(t)), sn)
-                  +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), nl_ok(T5.mup(t)), nl)
-                  +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), nl_ok(T5.mup(t)), nl)
+                  +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(T5.mup(t)), nl)
+                  +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(T5.mup(t)), nl)
                   +hne = WX.HNE(name, hok)
                   +pre2 = T.app(pre, HB)
                   +Z = T.app(data, T.app(PD, Rt))
@@ -419,7 +412,7 @@ def wf(+vb: Bool, f: Nat) -> Nat:
       f
 
 # tar x's walk, verbose or not
-def WALKRv(+vb: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(wf(vb, f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, vb), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
+def WALKRv(+vb: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, T5.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == T.app(pre, T.xarchive(T5.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(T5.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(wf(vb, f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, vb), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(T5.mup(c))) : List<&2, Tar.Wf>}:
   match vb:
     case True{}:
       WALKR.T(d, hd, h2, xs, hl, c, f, F, files, pre, off, Q, n, hn, hN, hx, hoff, hQ, ok, sn, nl, hf, hF)

@@ -1,5 +1,6 @@
 # tar x, plain: the world as the walk's metadata (md, MU, WM), and the
-# world's archive does not start with gzip's magic (HMW).
+# world's archive does not start with gzip's magic (HMXW: a magic name
+# goes after a pax block, whose header is named PaxHeader).
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/tar1.bend as T1
@@ -13,6 +14,8 @@ import ../core.bend as Tar
 import ../world.bend as Wo
 import ./wk1.bend as W1
 import ./pl.bend as PL
+import ./hx.bend as HX
+import ./wkx.bend as WX
 
 def md(ws: List<&2, Tar.Wf>) -> List<&2, T5.Md>:
   match ws:
@@ -78,10 +81,43 @@ def HMN(n: String, +b: List<&2, U32>, +R: List<&2, U32>, +hs: {T.str_ok(n, 0) ==
       +e3 = notT(X3, nm)
       Equal.trans(Bool, X0, X1, False{}, e0, Equal.trans(Bool, X1, X2, False{}, e1, Equal.trans(Bool, X2, X3, False{}, e2, e3)))
 
-def HMW(ws: List<&2, Tar.Wf>, +ok: {T.members_ok(Wo.members(ws)) == True{} : Bool}, +nm: {Wo.no_magic(ws) == True{} : Bool}) -> {mg(T.archive(Wo.members(ws))) == False{} : Bool}:
+def ORR(a: Bool, +b: Bool, h: {Bool.or(a, b) == False{} : Bool}) -> {b == False{} : Bool}:
+  match a:
+    case True{}:
+      Arr.C1.Bool.clash.tf({b == False{} : Bool}, h)
+    case False{}:
+      h
+
+# a name that does not start with gzip's magic
+def UMS(n: String, +h: {Ustar.starts_magic(n) == False{} : Bool}) -> {Wo.unmagic(n) == True{} : Bool}:
+  match n:
+    case SNil{}:
+      {==}
+    case SCon{c, SNil{}}:
+      {==}
+    case SCon{Chr{+a}, SCon{Chr{+c}, +s}}:
+      Equal.cong(Bool, Bool, x => Bool.not(x), Ustar.starts_magic(SCon{Chr{a}, SCon{Chr{c}, s}}), False{}, h)
+
+# a member as tar c writes it: a short name's header, or a pax block
+# (named PaxHeader) first
+def HMX.b(b: Bool, +n: String, +d: List<&2, U32>, +R: List<&2, U32>, +hc: {T.nchars_ok(n) == True{} : Bool}, +hb: {Nat.is_lt(String.length(n), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(n) == b : Bool}) -> {mg(T.app(T.xmember_bytes(n, d), R)) == False{} : Bool}:
+  match b:
+    case False{}:
+      +Z = T.app(d, T.zeros(U32.to_nat(Ustar.padding(R.len(d)))))
+      +e = Equal.cong(Bool, Bool, c => mg(T.app(T.app(T.str_bytes(Ustar.entry_if(c, n, R.len(d))), Z), R)), Ustar.needs_pax(n), False{}, hp)
+      Equal.trans(Bool, mg(T.app(T.xmember_bytes(n, d), R)), mg(T.app(T.member_bytes(n, d), R)), False{}, e, HMN(n, d, R, WX.NPS(n, hc, hb, hp), UMS(n, ORR(U32.is_lt(100, Ustar.slen(n, 0)), Ustar.starts_magic(n), hp))))
+    case True{}:
+      +hl = T1.name.len(Ustar.cut(100n, n), HX.CUT100(n, hc))
+      +X = T.app(T.xmember_bytes(n, d), R)
+      +Y = T.app(T.str_bytes(Ustar.field(100, "PaxHeader")), T.app(T.str_bytes(T1.HTt(120, Ustar.field(100, "PaxHeader"), Ustar.slen(Ustar.pax_record(n), 0))), T.app(T.str_bytes(Ustar.pax_record(n)), T.app(T.str_bytes(Ustar.sfill(U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(n), 0))), 0, SNil{})), T.app(T.str_bytes(Ustar.field(100, Ustar.cut(100n, n))), T.app(T.str_bytes(T1.HT(Ustar.field(100, Ustar.cut(100n, n)), R.len(d))), T.app(d, T.app(T.zeros(U32.to_nat(Ustar.padding(R.len(d)))), R))))))))
+      Equal.trans(Bool, mg(X), mg(Y), False{}, Equal.cong(List<&2, U32>, Bool, l => mg(l), X, Y, HX.MB(n, d, R, hp, hl)), {==})
+
+# the archive tar c writes does not start with gzip's magic
+def HMXW(ws: List<&2, Tar.Wf>, +ok: {T.xmembers_ok(Wo.members(ws)) == True{} : Bool}, +nl: {Wo.nl_ok(Wo.members(ws)) == True{} : Bool}) -> {mg(T.xarchive(Wo.members(ws))) == False{} : Bool}:
   match ws:
     case Nil{}:
       {==}
     case Con{Tar.Wf{+n, +b}, +t}:
-      +hs = PL.andl(T.str_ok(n, 0), T.bytes_ok(b), PL.andl(Bool.and(T.str_ok(n, 0), T.bytes_ok(b)), T.members_ok(Wo.members(t)), ok))
-      HMN(n, b, T.archive(Wo.members(t)), hs, nm)
+      +hc = PL.andl(T.nchars_ok(n), T.bytes_ok(b), PL.andl(Bool.and(T.nchars_ok(n), T.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), ok))
+      +hb = PL.andl(Nat.is_lt(String.length(n), 4097n), Wo.nl_ok(Wo.members(t)), nl)
+      HMX.b(Ustar.needs_pax(n), n, b, T.xarchive(Wo.members(t)), hc, hb, {==})

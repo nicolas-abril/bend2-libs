@@ -54,11 +54,19 @@ def no_magic(ws: List<&2, Tar.Wf>) -> Bool:
     case Con{Tar.Wf{n, b}, t}:
       unmagic(n)
 
-# distinct names of at most 100 bytes, no NUL, characters and data bytes
-# below 256 (T.members_ok), the first name not gzip's magic, and the
-# archive at most 2^30 bytes (R.large)
+# names of at most 4096 bytes (a pax record's limit)
+def nl_ok(ms: List<&1, T.Member>) -> Bool:
+  match ms:
+    case Nil{}:
+      True{}
+    case Con{T.Member{name, data}, t}:
+      Bool.and(Nat.is_lt(String.length(name), 4097n), nl_ok(t))
+
+# distinct names of at most 4096 bytes, no NUL, characters and data bytes
+# below 256 (T.xmembers_ok), and the archive tar c writes (a pax block
+# before a long or magic name) at most 2^30 bytes (R.large)
 def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
-  Bool.and(distinct(ws), Bool.and(T.members_ok(members(ws)), Bool.and(no_magic(ws), R.large(T.archive(members(ws))))))
+  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), R.large(T.xarchive(members(ws))))))
 
 # every file's name is one tar x writes as it is: relative, not empty, no
 # ".." component (Tar.name_ok)

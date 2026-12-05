@@ -56,7 +56,7 @@ def PLAINF(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{
     +hn: {PL.pldone(nb, g0(W), pay(th), W) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
     +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
     +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 1n+PL.plt(nb, g0(W), pay(th), W)), F) == True{} : Bool})
-    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), False{}, vb, ot, level), [], W, th), W, th) == T.archive(Wo.members(W)) : List<&2, U32>}:
+    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), False{}, vb, ot, level), [], W, th), W, th) == T.xarchive(Wo.members(W)) : List<&2, U32>}:
   -L = List<&2, U32>
   +ns = Wo.names(W)
   +D = dep(th)
@@ -91,7 +91,7 @@ def PLAINF(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{
   +X6 = List.reverse(&2, U32, PL.plout(nb, g, D, P, W, []))
   +X7 = List.reverse(&2, U32, Lk.rev_onto(M.gs(W, g), []))
   +X8 = M.gs(W, g)
-  +X9 = T.archive(Wo.members(W))
+  +X9 = T.xarchive(Wo.members(W))
   Equal.trans(L, X0, X1, X9, e0, Equal.trans(L, X1, X2, X9, e1, Equal.trans(L, X2, X3, X9, e2, Equal.trans(L, X3, X4, X9, e3,
     Equal.trans(L, X4, X5, X9, e4, Equal.trans(L, X5, X6, X9, e5, Equal.trans(L, X6, X7, X9, e6, Equal.trans(L, X7, X8, X9, e7, e8))))))))
 

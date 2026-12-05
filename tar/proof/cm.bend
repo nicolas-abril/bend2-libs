@@ -103,7 +103,7 @@ def ckf(B: List<&2, M.TmD>, ok: Bool) -> Bool:
     case Nil{}:
       ok
     case Con{M.TmD{n, s}, t}:
-      Bool.and(Bool.not(Tar.magic(n)), ok)
+      ok
 
 def ckok(A: List<&2, M.TmD>, B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> Bool:
   match A:
@@ -112,7 +112,7 @@ def ckok(A: List<&2, M.TmD>, B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: 
     case Con{M.TmD{n, s}, t}:
       +nm = n
       +z = s
-      ckok(t, Con{M.TmD{nm, z}, B}, Con{nm, seen}, Tar.tot_add(tot, z), Bool.and(Bool.and(Tar.tm_ok(nm, z), Tar.unseen(nm, seen)), ok))
+      ckok(t, Con{M.TmD{nm, z}, B}, Con{nm, seen}, Tar.tot_add(tot, nm, z), Bool.and(Bool.and(Tar.tm_ok(nm, z), Tar.unseen(nm, seen)), ok))
 
 def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> {Tar.ck_go(M.tup(A), M.tup(B), seen, tot, ok) == Tar.Ck{ckok(A, B, seen, tot, ok), M.tup(List.reverse.go(&2, M.TmD, A, B))} : Tar.Ck}:
   match A:
@@ -123,7 +123,7 @@ def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: 
         case Con{M.TmD{n, s}, t}:
           {==}
     case Con{M.TmD{+n, +s}, +t}:
-      CKL(t, Con{M.TmD{n, s}, B}, Con{n, seen}, Tar.tot_add(tot, s), Bool.and(Bool.and(Tar.tm_ok(n, s), Tar.unseen(n, seen)), ok))
+      CKL(t, Con{M.TmD{n, s}, B}, Con{n, seen}, Tar.tot_add(tot, n, s), Bool.and(Bool.and(Tar.tm_ok(n, s), Tar.unseen(n, seen)), ok))
 
 # the manifest checked, the output opened, the body begins
 def END(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hok: {ckok(A, [], [], 0, True{}) == True{} : Bool})

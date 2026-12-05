@@ -1,6 +1,6 @@
 # tar create's stream is the model's archive: the manifest of a world's
 # names (mrev, reversed by first_batch) is tms, and with distinct names
-# each look finds the file itself, so ms over it is T.archive (GL).
+# each look finds the file itself, so ms over it is T.xarchive (GL).
 import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/packed.bend as Pk
@@ -176,18 +176,18 @@ def ll.len(xs: List<&2, U32>, +a: U32) -> {Tar.llen(xs, a) == R.len_go(xs, a) : 
       ll.len(t, (a + 1 : U32))
 
 # a member as ms writes it is T's member_bytes
-def MB(+n: String, +b: List<&2, U32>, +rest: List<&2, U32>) -> {mb(n, b, rest) == T.app(T.member_bytes(n, b), rest) : List<&2, U32>}:
+def MB(+n: String, +b: List<&2, U32>, +rest: List<&2, U32>) -> {mb(n, b, rest) == T.app(T.xmember_bytes(n, b), rest) : List<&2, U32>}:
   -L = List<&2, U32>
-  +hb = T.str_bytes(Ustar.header(n, R.len(b)))
+  +hb = T.str_bytes(Ustar.entry_head(n, R.len(b)))
   +z = T.zeros(U32.to_nat(Ustar.padding(R.len(b))))
-  +e1 = Equal.cong(U32, L, k => T.app(T.str_bytes(Ustar.header(n, k)), T.app(b, T.app(T.zeros(U32.to_nat(Ustar.padding(k))), rest))), Tar.llen(b, 0), R.len(b), ll.len(b, 0))
+  +e1 = Equal.cong(U32, L, k => T.app(T.str_bytes(Ustar.entry_head(n, k)), T.app(b, T.app(T.zeros(U32.to_nat(Ustar.padding(k))), rest))), Tar.llen(b, 0), R.len(b), ll.len(b, 0))
   +e2 = Equal.cong(L, L, w => T.app(hb, w), T.app(b, T.app(z, rest)), T.app(T.app(b, z), rest), Equal.sym(L, T.app(T.app(b, z), rest), T.app(b, T.app(z, rest)), T1.app.assoc(b, z, rest)))
   +e3 = Equal.sym(L, T.app(T.app(hb, T.app(b, z)), rest), T.app(hb, T.app(T.app(b, z), rest)), T1.app.assoc(hb, T.app(b, z), rest))
   Equal.trans(L, mb(n, b, rest), T.app(hb, T.app(b, T.app(z, rest))), T.app(T.app(hb, T.app(b, z)), rest), e1,
     Equal.trans(L, T.app(hb, T.app(b, T.app(z, rest))), T.app(hb, T.app(T.app(b, z), rest)), T.app(T.app(hb, T.app(b, z)), rest), e2, e3))
 
 # the stream of a world's manifest is its archive
-def GL(+W: List<&2, Tar.Wf>, +h: {Wo.distinct(W) == True{} : Bool}) -> {M.ms(W, tms(W, Wo.names(W))) == T.archive(Wo.members(W)) : List<&2, U32>}:
+def GL(+W: List<&2, Tar.Wf>, +h: {Wo.distinct(W) == True{} : Bool}) -> {M.ms(W, tms(W, Wo.names(W))) == T.xarchive(Wo.members(W)) : List<&2, U32>}:
   match W:
     case Nil{}:
       {==}
@@ -198,8 +198,8 @@ def GL(+W: List<&2, Tar.Wf>, +h: {Wo.distinct(W) == True{} : Bool}) -> {M.ms(W, 
       +es = SH(n, b, t, Wo.names(t), andl(F, Wo.distinct(t), h))
       +R1 = M.ms(Con{Tar.Wf{n, b}, t}, tms(Con{Tar.Wf{n, b}, t}, Wo.names(t)))
       +R2 = M.ms(t, tms(t, Wo.names(t)))
-      Equal.trans(L, mb(n, Tar.look(Con{Tar.Wf{n, b}, t}, n), R1), mb(n, b, R1), T.app(T.member_bytes(n, b), T.archive(Wo.members(t))),
+      Equal.trans(L, mb(n, Tar.look(Con{Tar.Wf{n, b}, t}, n), R1), mb(n, b, R1), T.app(T.xmember_bytes(n, b), T.xarchive(Wo.members(t))),
         Equal.cong(L, L, z => mb(n, z, R1), Tar.look(Con{Tar.Wf{n, b}, t}, n), b, lk.me(n, b, t)),
-        Equal.trans(L, mb(n, b, R1), mb(n, b, T.archive(Wo.members(t))), T.app(T.member_bytes(n, b), T.archive(Wo.members(t))),
-          Equal.cong(L, L, z => mb(n, b, z), R1, T.archive(Wo.members(t)), Equal.trans(L, R1, R2, T.archive(Wo.members(t)), es, ih)),
-          MB(n, b, T.archive(Wo.members(t)))))
+        Equal.trans(L, mb(n, b, R1), mb(n, b, T.xarchive(Wo.members(t))), T.app(T.xmember_bytes(n, b), T.xarchive(Wo.members(t))),
+          Equal.cong(L, L, z => mb(n, b, z), R1, T.xarchive(Wo.members(t)), Equal.trans(L, R1, R2, T.xarchive(Wo.members(t)), es, ih)),
+          MB(n, b, T.xarchive(Wo.members(t)))))

@@ -259,3 +259,21 @@ def XF(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +p: Nat, +hc: {T
   +h2 = C2.add.le.l(512n, Pk.lenn(MB), lr, h1)
   +hf2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n))), Nat.is_lt(Pk.lenn(T.app(MB, Rt)), Nat.add(512n, Nat.mul(p, 512n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(512n, Nat.mul(p, 512n))), Nat.add(Pk.lenn(MB), lr), Pk.lenn(T.app(MB, Rt)), Equal.sym(Nat, Pk.lenn(T.app(MB, Rt)), Nat.add(Pk.lenn(MB), lr), T1.lenn.app(MB, Rt))), hf)
   T5.lt.addl.inv(512n, lr, Nat.mul(p, 512n), C2.lelt(Nat.add(512n, lr), Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n)), h2, hf2))
+
+# a head is below 10240 bytes (a pax head at most 9726)
+def XEU(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name)), 10240n) == True{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      +r = Ustar.pax_record(name)
+      +nr = Ustar.slen(r, 0)
+      +NR = U32.to_nat(nr)
+      +PD = U32.to_nat(Ustar.padding(nr))
+      +X = Nat.add(Nat.add(1024n, NR), PD)
+      +hr = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(r), 0n), Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), Nat.add(String.length(r), 0n), String.length(r), Arr.C4.Nat.add_zero(String.length(r))), PX.REC.el(name, hb))
+      +hk = Equal.trans(Nat, NR, Nat.add(String.length(r), 0n), String.length(r), PX.SLN(r, 0, 0n, {==}, hr), Arr.C4.Nat.add_zero(String.length(r)))
+      +h8 = Equal.trans(Bool, Nat.is_lt(NR, Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), NR, String.length(r), hk), PX.REC.el(name, hb))
+      +g1 = C2.add.le(1024n, NR, 1024n, 8191n, C2.le.refl(1024n), h8)
+      +g2 = C2.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, HX.PDL(nr))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), 10240n), Nat.is_lt(X, 10240n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 10240n), U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), X, EV(name, hb)), T5.ltB(X, 9726n, 10240n, g2, {==}))
