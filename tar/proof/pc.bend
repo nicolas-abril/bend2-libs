@@ -50,20 +50,20 @@ def pay(+th: U32) -> U32:
 def g0(+W: List<&2, Tar.Wf>) -> M.GsD:
   M.DFiles{GL.tms(W, Wo.names(W))}
 
-def PLAINF(+W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
+def PLAINF(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
     +hd: {Nat.is_lt(U32.to_nat(dep(th)), 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+U32.to_nat(dep(th)), 32n) == True{} : Bool},
     +hk: {PL.plok(nb, g0(W), dep(th), pay(th), W) == True{} : Bool}, +hv: {PL2.plv(nb, g0(W), dep(th), pay(th), W) == True{} : Bool},
     +hn: {PL.pldone(nb, g0(W), pay(th), W) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
     +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
-    +hF: {Nat.is_lt(1n+Nat.add(CM.nlen(Wo.names(W)), 1n+PL.plt(nb, g0(W), pay(th), W)), F) == True{} : Bool})
-    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), False{}, False{}, "out", level), [], W, th), W, th) == T.archive(Wo.members(W)) : List<&2, U32>}:
+    +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 1n+PL.plt(nb, g0(W), pay(th), W)), F) == True{} : Bool})
+    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), False{}, vb, ot, level), [], W, th), W, th) == T.archive(Wo.members(W)) : List<&2, U32>}:
   -L = List<&2, U32>
   +ns = Wo.names(W)
   +D = dep(th)
   +P = pay(th)
-  +c = CM.cfg(False{}, level, D, P)
+  +c = CM.cfg(vb, ot, False{}, level, D, P)
   +g = g0(W)
-  +NL = CM.nlen(ns)
+  +NL = CM.nlv(vb, ns)
   +PT = PL.plt(nb, g, P, W)
   +X = Nat.add(1n, Nat.add(NL, 1n+PT))
   +Q = Nat.sub(F, 1n+X)
@@ -72,18 +72,18 @@ def PLAINF(+W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
   +er = Arr.C4.Nat.add_assoc(NL, 1n+PT, 1n+Q)
   +E1 = Nat.add(X, 1n+Q)
   +E2 = Nat.add(1n, Nat.add(NL, 1n+Nat.add(PT, 1n+Q)))
-  +e0 = Equal.cong(Nat, L, z => Tar.wc_go(z, Tar.wc_turn(Tar.create_start(ns, False{}, False{}, "out", level), [], W, th), W, th), F, E2, Equal.trans(Nat, F, E1, E2, ef, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nat.add(NL, 1n+PT), 1n+Q), Nat.add(NL, 1n+Nat.add(PT, 1n+Q)), er)))
-  +e1 = CM.S0(ns, False{}, level, W, th, Nat.add(NL, 1n+Nat.add(PT, 1n+Q)))
-  +e2 = CM.MAN(ns, [], False{}, level, D, P, [], W, th, 1n+Nat.add(PT, 1n+Q), hf)
-  +e3 = CM.END(A, False{}, level, D, P, [], W, th, Nat.add(PT, 1n+Q), hok)
+  +e0 = Equal.cong(Nat, L, z => Tar.wc_go(z, Tar.wc_turn(Tar.create_start(ns, False{}, vb, ot, level), [], W, th), W, th), F, E2, Equal.trans(Nat, F, E1, E2, ef, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nat.add(NL, 1n+PT), 1n+Q), Nat.add(NL, 1n+Nat.add(PT, 1n+Q)), er)))
+  +e1 = CM.S0(vb, ot, hot, ns, False{}, level, W, th, Nat.add(NL, 1n+Nat.add(PT, 1n+Q)))
+  +e2 = CM.MAN(vb, ot, hot, ns, [], False{}, level, D, P, [], W, th, 1n+Nat.add(PT, 1n+Q), hf)
+  +e3 = CM.END(vb, ot, hot, A, False{}, level, D, P, [], W, th, Nat.add(PT, 1n+Q), hok)
   +em = Equal.cong(List<&2, M.TmD>, List<&1, Ustar.Tm>, z => M.tup(z), List.reverse(&2, M.TmD, A), GL.tms(W, ns), Equal.trans(List<&2, M.TmD>, List.reverse(&2, M.TmD, A), GL.tmsL(W, ns), GL.tms(W, ns), GL.MEM(W, ns), GL.TL(W, ns, hs)))
   +e4 = Equal.cong(List<&1, Ustar.Tm>, L, z => Tar.wc_go(Nat.add(PT, 1n+Q), Tar.wc_turn(Tar.fill_start(Ustar.GFiles{z}, Tar.batch_new(D, Tar.batch_cap(D)), 0, 0, 0, c), [], W, th), W, th), M.tup(List.reverse(&2, M.TmD, A)), M.tup(GL.tms(W, ns)), em)
-  +e5 = PL.PL(nb, M.pf.done(PL.pr(g, P, W)), g, level, D, P, [], W, th, Q, {==}, hd, h2, hk, hn)
+  +e5 = PL.PL(vb, ot, hot, nb, M.pf.done(PL.pr(g, P, W)), g, level, D, P, [], W, th, Q, {==}, hd, h2, hk, hn)
   +e6 = Equal.cong(L, L, z => List.reverse(&2, U32, z), PL.plout(nb, g, D, P, W, []), Lk.rev_onto(M.gs(W, g), []), PL2.PLOUT(nb, M.pf.done(PL.pr(g, P, W)), g, D, P, W, [], {==}, hd, hv, hn))
   +e7 = RV(M.gs(W, g), [])
   +e8 = GL.GL(W, hW)
-  +X0 = Tar.wc_go(F, Tar.wc_turn(Tar.create_start(ns, False{}, False{}, "out", level), [], W, th), W, th)
-  +X1 = Tar.wc_go(E2, Tar.wc_turn(Tar.create_start(ns, False{}, False{}, "out", level), [], W, th), W, th)
+  +X0 = Tar.wc_go(F, Tar.wc_turn(Tar.create_start(ns, False{}, vb, ot, level), [], W, th), W, th)
+  +X1 = Tar.wc_go(E2, Tar.wc_turn(Tar.create_start(ns, False{}, vb, ot, level), [], W, th), W, th)
   +X2 = Tar.wc_go(Nat.add(NL, 1n+Nat.add(PT, 1n+Q)), Tar.wc_turn(Tar.man_next(ns, [], c), [], W, th), W, th)
   +X3 = Tar.wc_go(1n+Nat.add(PT, 1n+Q), Tar.wc_turn(Tar.man_next([], M.tup(A), c), [], W, th), W, th)
   +X4 = Tar.wc_go(Nat.add(PT, 1n+Q), Tar.wc_turn(Tar.fill_start(Ustar.GFiles{M.tup(List.reverse(&2, M.TmD, A))}, Tar.batch_new(D, Tar.batch_cap(D)), 0, 0, 0, c), [], W, th), W, th)

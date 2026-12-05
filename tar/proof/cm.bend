@@ -13,8 +13,8 @@ import ../core.bend as Tar
 import ./fm.bend as M
 
 # a create's settings, verbose off, written to "out"
-def cfg(+gz: Bool, +level: U32, +dep: U32, +pay: U32) -> Tar.Cfg:
-  Tar.Cfg{gz, False{}, "out", level, dep, Tar.batch_cap(dep), pay}
+def cfg(+vb: Bool, +ot: String, +gz: Bool, +level: U32, +dep: U32, +pay: U32) -> Tar.Cfg:
+  Tar.Cfg{gz, vb, ot, level, dep, Tar.batch_cap(dep), pay}
 
 # every name has a file
 def allf(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
@@ -29,14 +29,27 @@ def allf(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
 def sz(+W: List<&2, Tar.Wf>, +h: String) -> U32:
   Tar.fsize(Tar.look(W, h))
 
-# one name of the manifest: its size request, answered (the file found)
-def MAN1(+h: String, t: List<&2, String>, acc: List<&1, Ustar.Tm>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, p: Nat, +hf: {Tar.found(W, h) == True{} : Bool})
-    -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_next(Con{h, t}, acc, cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
-  %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {Tar.wc_go(1n+p, Tar.Wt{Tar.SMan{h, t, acc, cfg(gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
-  {==}
+# a name's turns: its size asked, and its line when verbose
+def mc(vb: Bool, p: Nat) -> Nat:
+  match vb:
+    case True{}:
+      2n+p
+    case False{}:
+      1n+p
 
-def S0(names: List<&2, String>, +gz: Bool, +level: U32, +W: List<&2, Tar.Wf>, +th: U32, p: Nat)
-    -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.create_start(names, gz, False{}, "out", level), [], W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(names, [], cfg(gz, level, Tar.batch_depth(Tar.batch_chunk_budget(th)), (Tar.batch_chunk_budget(th) * 253952 : U32))), [], W, th), W, th) : List<&2, U32>}:
+# one name of the manifest: its size request, answered (the file found)
+def MAN1(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +h: String, t: List<&2, String>, acc: List<&1, Ustar.Tm>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, p: Nat, +hf: {Tar.found(W, h) == True{} : Bool})
+    -> {Tar.wc_go(mc(vb, p), Tar.wc_turn(Tar.man_next(Con{h, t}, acc, cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
+  match vb:
+    case True{}:
+    %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {Tar.wc_go(2n+p, Tar.Wt{Tar.SMan{h, t, acc, cfg(True{}, ot, gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(True{}, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+      {==}
+    case False{}:
+    %Equal.sym(Bool, Tar.found(W, h), True{}, hf) : {Tar.wc_go(1n+p, Tar.Wt{Tar.SMan{h, t, acc, cfg(False{}, ot, gz, level, dep, pay)}, Tar.wc_size(_, Tar.fsize(Tar.look(W, h)), out)}, W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(t, Con{Ustar.Tm{h, sz(W, h)}, acc}, cfg(False{}, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+      {==}
+
+def S0(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, names: List<&2, String>, +gz: Bool, +level: U32, +W: List<&2, Tar.Wf>, +th: U32, p: Nat)
+    -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.create_start(names, gz, vb, ot, level), [], W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next(names, [], cfg(vb, ot, gz, level, Tar.batch_depth(Tar.batch_chunk_budget(th)), (Tar.batch_chunk_budget(th) * 253952 : U32))), [], W, th), W, th) : List<&2, U32>}:
   {==}
 
 def nlen(xs: List<&2, String>) -> Nat:
@@ -45,6 +58,21 @@ def nlen(xs: List<&2, String>) -> Nat:
       0n
     case Con{h, t}:
       1n+nlen(t)
+
+# the manifest's turns
+def nlv(+vb: Bool, xs: List<&2, String>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      mc(vb, nlv(vb, t))
+
+def MCA(+vb: Bool, +x: Nat, +p: Nat) -> {Nat.add(mc(vb, x), p) == mc(vb, Nat.add(x, p)) : Nat}:
+  match vb:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
 
 # the manifest so far, most recent first
 def mrev(+W: List<&2, Tar.Wf>, xs: List<&2, String>, acc: List<&2, M.TmD>) -> List<&2, M.TmD>:
@@ -55,17 +83,18 @@ def mrev(+W: List<&2, Tar.Wf>, xs: List<&2, String>, acc: List<&2, M.TmD>) -> Li
       +nm = h
       mrev(W, t, Con{M.TmD{nm, sz(W, nm)}, acc})
 
-def MAN(+names: List<&2, String>, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hf: {allf(W, names) == True{} : Bool})
-    -> {Tar.wc_go(Nat.add(nlen(names), p), Tar.wc_turn(Tar.man_next(names, M.tup(A), cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next([], M.tup(mrev(W, names, A)), cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
+def MAN(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +names: List<&2, String>, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hf: {allf(W, names) == True{} : Bool})
+    -> {Tar.wc_go(Nat.add(nlv(vb, names), p), Tar.wc_turn(Tar.man_next(names, M.tup(A), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next([], M.tup(mrev(W, names, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
   match names:
     case Nil{}:
       {==}
     case Con{+h, +t}:
-      Equal.trans(List<&2, U32>, Tar.wc_go(Nat.add(nlen(Con{h, t}), p), Tar.wc_turn(Tar.man_next(Con{h, t}, M.tup(A), cfg(gz, level, dep, pay)), out, W, th), W, th),
-        Tar.wc_go(Nat.add(nlen(t), p), Tar.wc_turn(Tar.man_next(t, M.tup(Con{M.TmD{h, sz(W, h)}, A}), cfg(gz, level, dep, pay)), out, W, th), W, th),
-        Tar.wc_go(p, Tar.wc_turn(Tar.man_next([], M.tup(mrev(W, t, Con{M.TmD{h, sz(W, h)}, A})), cfg(gz, level, dep, pay)), out, W, th), W, th),
-        MAN1(h, t, M.tup(A), gz, level, dep, pay, out, W, th, Nat.add(nlen(t), p), Arr.BP.and.l(Tar.found(W, h), allf(W, t), hf)),
-        MAN(t, Con{M.TmD{h, sz(W, h)}, A}, gz, level, dep, pay, out, W, th, p, Arr.BP.and.r(Tar.found(W, h), allf(W, t), hf)))
+      %Equal.sym(Nat, Nat.add(mc(vb, nlv(vb, t)), p), mc(vb, Nat.add(nlv(vb, t), p)), MCA(vb, nlv(vb, t), p)) : {Tar.wc_go(_, Tar.wc_turn(Tar.man_next(Con{h, t}, M.tup(A), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.man_next([], M.tup(mrev(W, Con{h, t}, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+      Equal.trans(List<&2, U32>, Tar.wc_go(mc(vb, Nat.add(nlv(vb, t), p)), Tar.wc_turn(Tar.man_next(Con{h, t}, M.tup(A), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th),
+        Tar.wc_go(Nat.add(nlv(vb, t), p), Tar.wc_turn(Tar.man_next(t, M.tup(Con{M.TmD{h, sz(W, h)}, A}), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th),
+        Tar.wc_go(p, Tar.wc_turn(Tar.man_next([], M.tup(mrev(W, t, Con{M.TmD{h, sz(W, h)}, A})), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th),
+        MAN1(vb, ot, hot, h, t, M.tup(A), gz, level, dep, pay, out, W, th, Nat.add(nlv(vb, t), p), Arr.BP.and.l(Tar.found(W, h), allf(W, t), hf)),
+        MAN(vb, ot, hot, t, Con{M.TmD{h, sz(W, h)}, A}, gz, level, dep, pay, out, W, th, p, Arr.BP.and.r(Tar.found(W, h), allf(W, t), hf)))
 
 # the manifest's check (Tar.ck_go) over a Data copy: acc onto B, seen the
 # names put back so far
@@ -97,10 +126,11 @@ def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: 
       CKL(t, Con{M.TmD{n, s}, B}, Con{n, seen}, Tar.tot_add(tot, s), Bool.and(Bool.and(Tar.tm_ok(n, s), Tar.unseen(n, seen)), ok))
 
 # the manifest checked, the output opened, the body begins
-def END(+A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hok: {ckok(A, [], [], 0, True{}) == True{} : Bool})
-    -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_next([], M.tup(A), cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
-  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], 0, True{}), Tar.Ck{ckok(A, [], [], 0, True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CKL(A, [], [], 0, True{})) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_end(_, cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
-  %Equal.sym(Bool, ckok(A, [], [], 0, True{}), True{}, hok) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+def END(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hok: {ckok(A, [], [], 0, True{}) == True{} : Bool})
+    -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_next([], M.tup(A), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
+  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], 0, True{}), Tar.Ck{ckok(A, [], [], 0, True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CKL(A, [], [], 0, True{})) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_end(_, cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+  %Equal.sym(Bool, ckok(A, [], [], 0, True{}), True{}, hok) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+  %Equal.sym(Bool, String.eq(ot, "/dev/stdout"), False{}, hot) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.begin(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
   {==}
 
 def rgo(x: List<&2, M.TmD>, +y: List<&2, M.TmD>) -> {List.reverse.go(&1, Ustar.Tm, M.tup(x), M.tup(y)) == M.tup(List.reverse.go(&2, M.TmD, x, y)) : List<&1, Ustar.Tm>}:

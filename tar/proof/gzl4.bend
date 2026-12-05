@@ -27,14 +27,14 @@ import ./gzl2.bend as G2
 import ./gzl3.bend as G3
 
 # a batch with another after it, given the run from the next
-def GZS(+m: Nat, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32, +k: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,+B23: Nat, +P24: Nat, +B29: Nat, 
+def GZS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +m: Nat, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32, +k: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,+B23: Nat, +P24: Nat, +B29: Nat, 
     +eb: {M.pf.done(G1.fr(g, H, dc, pay, W)) == False{} : Bool},
     +hd: {Nat.is_lt(U32.to_nat(dep), 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+U32.to_nat(dep), 32n) == True{} : Bool}, +h31: {Nat.is_lt(2n+U32.to_nat(dep), 31n) == True{} : Bool},
     +hD: {Nat.is_lt(12n, U32.to_nat(dep)) == True{} : Bool}, +hd30: {Nat.is_lt(U32.to_nat(dep), 30n) == True{} : Bool},
     +hk: {G2.gzok(2n+m, g, H, dc, k, dep, pay, W, B23, P24, B29) == True{} : Bool},
-    +ih: {G3.ms(M.pf.g(G1.fr(g, H, dc, pay, W)), R.push_bytes(G1.pb(g, dc, pay, W), H), 32768, GB.bcv(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), crc), (total + (M.pf.pos(G1.fr(g, H, dc, pay, W)) - dc : U32) : U32), level, dep, pay, EM.pso(GB.bps(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), level, False{}), out), W, th, Nat.add(G2.gzt(1n+m, M.pf.g(G1.fr(g, H, dc, pay, W)), R.push_bytes(G1.pb(g, dc, pay, W), H), 32768, level, dep, pay, W), q))
+    +ih: {G3.ms(vb, ot, hot, M.pf.g(G1.fr(g, H, dc, pay, W)), R.push_bytes(G1.pb(g, dc, pay, W), H), 32768, GB.bcv(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), crc), (total + (M.pf.pos(G1.fr(g, H, dc, pay, W)) - dc : U32) : U32), level, dep, pay, EM.pso(GB.bps(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), level, False{}), out), W, th, Nat.add(G2.gzt(1n+m, M.pf.g(G1.fr(g, H, dc, pay, W)), R.push_bytes(G1.pb(g, dc, pay, W), H), 32768, level, dep, pay, W), q))
       == G3.mr(1n+m, M.pf.g(G1.fr(g, H, dc, pay, W)), R.push_bytes(G1.pb(g, dc, pay, W), H), 32768, GB.bcv(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), crc), (total + (M.pf.pos(G1.fr(g, H, dc, pay, W)) - dc : U32) : U32), level, dep, pay, EM.pso(GB.bps(dep, M.pf.acc(G1.fr(g, H, dc, pay, W)), dc, M.pf.pos(G1.fr(g, H, dc, pay, W)), level, False{}), out), W) : List<&2, U32>}, +e23: {Lk.Bd(23n) == B23 : Nat}, +e24: {1n+Arr.AR.P2(24n) == P24 : Nat})
-    -> {G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(2n+m, g, H, dc, level, dep, pay, W), q)) == G3.mr(2n+m, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}:
+    -> {G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(2n+m, g, H, dc, level, dep, pay, W), q)) == G3.mr(2n+m, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}:
   -L = List<&2, U32>
   -S = List<&1, Words.Sink>
   +D = U32.to_nat(dep)
@@ -59,26 +59,26 @@ def GZS(+m: Nat, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32,
   +hb = G2.ok.bf(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)
   +c = G1.pb(g1, 32768, pay, W)
   -u = G2.pick_bs(M.pf.done(G1.fr(g1, H1, 32768, pay, W)), G2.bsF(m, M.pf.g(G1.fr(g1, H1, 32768, pay, W)), R.push_bytes(c, H1), 32768, pay, W))
-  +X0 = G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(EM.pn(GB.bps(dep, a, dc, p, level, d)), G2.pick_n(d, Gn))), q))
-  +X1 = G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(PN, Gn)), q))
-  +X2 = G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, Nat.add(Nat.add(PN, Gn), q)))
-  +X3 = G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, Nat.add(PN, Nat.add(Gn, q))))
-  +X4 = F2.FR(r, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(PN, Nat.add(Gn, q)))
-  +X5 = Tar.wc_go(Nat.add(Gn, q), Tar.wc_turn(Tar.fill_start(M.gup(g1), Words.Sink{Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(R.carry(a), []))), Tar.batch_cap(dep), 32768}, 32768, BC, TT, CM.cfg(True{}, level, dep, pay)), O1, W, th), W, th)
-  +X6 = G3.ms(g1, H1, 32768, BC, TT, level, dep, pay, O1, W, th, Nat.add(Gn, q))
+  +X0 = G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(EM.pn(GB.bps(dep, a, dc, p, level, d)), G2.pick_n(d, Gn))), q))
+  +X1 = G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(PN, Gn)), q))
+  +X2 = G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, Nat.add(Nat.add(PN, Gn), q)))
+  +X3 = G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, Nat.add(PN, Nat.add(Gn, q))))
+  +X4 = F2.FR(vb, ot, hot, r, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(PN, Nat.add(Gn, q)))
+  +X5 = Tar.wc_go(Nat.add(Gn, q), Tar.wc_turn(Tar.fill_start(M.gup(g1), Words.Sink{Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(R.carry(a), []))), Tar.batch_cap(dep), 32768}, 32768, BC, TT, CM.cfg(vb, ot, True{}, level, dep, pay)), O1, W, th), W, th)
+  +X6 = G3.ms(vb, ot, hot, g1, H1, 32768, BC, TT, level, dep, pay, O1, W, th, Nat.add(Gn, q))
   +X7 = G3.mr(1n+m, g1, H1, 32768, BC, TT, level, dep, pay, O1, W)
   +X8 = List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Y1, Lk.rev_onto(Pb, out))))
   +X9 = List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Cn.lapp(Pb, Y1), out)))
   +X10 = List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Cn.lapp(F.PC(R.batch_parts(level, R.carry(H), b, False{}), []), Y1), out)))
   +X11 = List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Cn.catb(R.stream_parts(level, Con{b, G2.bsF(1n+m, g1, H1, 32768, pay, W)}, H, []), []), out)))
   +X12 = G3.mr(2n+m, g, H, dc, crc, total, level, dep, pay, out, W)
-  +e1 = Equal.cong(Bool, L, z => G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(EM.pn(GB.bps(dep, a, dc, p, level, z)), G2.pick_n(z, Gn))), q)), d, False{}, eb)
-  +e2 = Equal.cong(Nat, L, z => G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, z), Nat.add(Nat.add(K, Nat.add(PN, Gn)), q), Nat.add(K, Nat.add(Nat.add(PN, Gn), q)), Arr.C4.Nat.add_assoc(K, Nat.add(PN, Gn), q))
-  +e3 = Equal.cong(Nat, L, z => G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, z)), Nat.add(Nat.add(PN, Gn), q), Nat.add(PN, Nat.add(Gn, q)), Arr.C4.Nat.add_assoc(PN, Gn, q))
-  +e4 = F2.FS(16384n, True{}, g, Lk.rev_onto(R.carry(H), []), dc, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(PN, Nat.add(Gn, q)), hd, h2, G2.ok.pk(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, hk))
-  +e5 = G3.BFr(r, level, dep, pay, dc, crc, total, out, W, th, Nat.add(Gn, q), hD, hd30,
+  +e1 = Equal.cong(Bool, L, z => G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(Nat.add(K, Nat.add(EM.pn(GB.bps(dep, a, dc, p, level, z)), G2.pick_n(z, Gn))), q)), d, False{}, eb)
+  +e2 = Equal.cong(Nat, L, z => G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, z), Nat.add(Nat.add(K, Nat.add(PN, Gn)), q), Nat.add(K, Nat.add(Nat.add(PN, Gn), q)), Arr.C4.Nat.add_assoc(K, Nat.add(PN, Gn), q))
+  +e3 = Equal.cong(Nat, L, z => G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(K, z)), Nat.add(Nat.add(PN, Gn), q), Nat.add(PN, Nat.add(Gn, q)), Arr.C4.Nat.add_assoc(PN, Gn, q))
+  +e4 = F2.FS(vb, ot, hot, 16384n, True{}, g, Lk.rev_onto(R.carry(H), []), dc, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(PN, Nat.add(Gn, q)), hd, h2, G2.ok.pk(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, hk))
+  +e5 = G3.BFr(vb, ot, hot, r, level, dep, pay, dc, crc, total, out, W, th, Nat.add(Gn, q), hD, hd30,
     Pk.eq.true(U32.to_nat(p), Pk.lenn(a), G2.bf.c1(r, b, H, dc, k, D, B23, P24, B29, hb)), G2.st.h32(g, H, dc, k, pay, W, D, B23, P24, B29, hb, eb), G2.bf.c2(r, b, H, dc, k, D, B23, P24, B29, hb), G2.bf.c4(r, b, H, dc, k, D, B23, P24, B29, hb), eb)
-  +e6 = Equal.cong(L, L, z => Tar.wc_go(Nat.add(Gn, q), Tar.wc_turn(Tar.fill_start(M.gup(g1), Words.Sink{Arr.AR.toArr(Pk.packr(D, z)), Tar.batch_cap(dep), 32768}, 32768, BC, TT, CM.cfg(True{}, level, dep, pay)), O1, W, th), W, th), Lk.rev_onto(R.carry(a), []), Lk.rev_onto(R.carry(H1), []), G2.st.win(g, H, dc, pay, W))
+  +e6 = Equal.cong(L, L, z => Tar.wc_go(Nat.add(Gn, q), Tar.wc_turn(Tar.fill_start(M.gup(g1), Words.Sink{Arr.AR.toArr(Pk.packr(D, z)), Tar.batch_cap(dep), 32768}, 32768, BC, TT, CM.cfg(vb, ot, True{}, level, dep, pay)), O1, W, th), W, th), Lk.rev_onto(R.carry(a), []), Lk.rev_onto(R.carry(H1), []), G2.st.win(g, H, dc, pay, W))
   +e8 = Equal.cong(L, L, z => List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Y1, z))), O1, Lk.rev_onto(Pb, out), EM.BR(GB.bps(dep, a, dc, p, level, False{}), out))
   +e9 = Equal.cong(L, L, z => List.reverse(&2, U32, Lk.rev_onto(TR, z)), Lk.rev_onto(Y1, Lk.rev_onto(Pb, out)), Lk.rev_onto(Cn.lapp(Pb, Y1), out), Equal.sym(L, Lk.rev_onto(Cn.lapp(Pb, Y1), out), Lk.rev_onto(Y1, Lk.rev_onto(Pb, out)), EM.ro.app(Pb, Y1, out)))
   +ePb = Equal.trans(L, Pb, Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []), []), F.PC(R.batch_parts(level, R.carry(H), b, False{}), []),
@@ -93,21 +93,21 @@ def GZS(+m: Nat, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32,
       Equal.trans(L, X8, X9, X12, e9, Equal.trans(L, X9, X10, X12, e10, Equal.trans(L, X10, X11, X12, e11, e12)))))))))))
 
 # from a batch's start, nb batches to the last
-def GZL(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32, +k: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,+B23: Nat, +P24: Nat, +B29: Nat, 
+def GZL(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32, +k: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,+B23: Nat, +P24: Nat, +B29: Nat, 
     +eb: {M.pf.done(G1.fr(g, H, dc, pay, W)) == B : Bool},
     +hd: {Nat.is_lt(U32.to_nat(dep), 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+U32.to_nat(dep), 32n) == True{} : Bool}, +h31: {Nat.is_lt(2n+U32.to_nat(dep), 31n) == True{} : Bool},
     +hD: {Nat.is_lt(12n, U32.to_nat(dep)) == True{} : Bool}, +hd30: {Nat.is_lt(U32.to_nat(dep), 30n) == True{} : Bool},
     +hk: {G2.gzok(nb, g, H, dc, k, dep, pay, W, B23, P24, B29) == True{} : Bool}, +e23: {Lk.Bd(23n) == B23 : Nat}, +e24: {1n+Arr.AR.P2(24n) == P24 : Nat})
-    -> {G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(nb, g, H, dc, level, dep, pay, W), q)) == G3.mr(nb, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}:
+    -> {G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(nb, g, H, dc, level, dep, pay, W), q)) == G3.mr(nb, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}:
   match nb, B:
     case 0n, b:
-      Arr.C1.Bool.clash.ft({G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(0n, g, H, dc, level, dep, pay, W), q)) == G3.mr(0n, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}, hk)
+      Arr.C1.Bool.clash.ft({G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(0n, g, H, dc, level, dep, pay, W), q)) == G3.mr(0n, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}, hk)
     case 1n, True{}:
-      G3.GZT(0n, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hk, e23, e24)
+      G3.GZT(vb, ot, hot, 0n, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hk, e23, e24)
     case 1n, False{}:
-      Arr.C1.Bool.clash.ft({G3.ms(g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(1n, g, H, dc, level, dep, pay, W), q)) == G3.mr(1n, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}, G2.ok.next(0n, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk))
+      Arr.C1.Bool.clash.ft({G3.ms(vb, ot, hot, g, H, dc, crc, total, level, dep, pay, out, W, th, Nat.add(G2.gzt(1n, g, H, dc, level, dep, pay, W), q)) == G3.mr(1n, g, H, dc, crc, total, level, dep, pay, out, W) : List<&2, U32>}, G2.ok.next(0n, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk))
     case 2n+(+m), True{}:
-      G3.GZT(1n+m, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hk, e23, e24)
+      G3.GZT(vb, ot, hot, 1n+m, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hk, e23, e24)
     case 2n+(+m), False{}:
       +r = G1.fr(g, H, dc, pay, W)
       +g1 = M.pf.g(r)
@@ -115,5 +115,5 @@ def GZL(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +to
       +O1 = EM.pso(GB.bps(dep, M.pf.acc(r), dc, M.pf.pos(r), level, False{}), out)
       +BC = GB.bcv(dep, M.pf.acc(r), dc, M.pf.pos(r), crc)
       +TT = (total + (M.pf.pos(r) - dc : U32) : U32)
-      +ih = GZL(1n+m, M.pf.done(G1.fr(g1, H1, 32768, pay, W)), g1, H1, 32768, BC, TT, (k + 1 : U32), level, dep, pay, O1, W, th, q, B23, P24, B29, {==}, hd, h2, h31, hD, hd30, G2.ok.next(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk), e23, e24)
-      GZS(m, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hD, hd30, hk, ih, e23, e24)
+      +ih = GZL(vb, ot, hot, 1n+m, M.pf.done(G1.fr(g1, H1, 32768, pay, W)), g1, H1, 32768, BC, TT, (k + 1 : U32), level, dep, pay, O1, W, th, q, B23, P24, B29, {==}, hd, h2, h31, hD, hd30, G2.ok.next(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk), e23, e24)
+      GZS(vb, ot, hot, m, g, H, dc, crc, total, k, level, dep, pay, out, W, th, q, B23, P24, B29, eb, hd, h2, h31, hD, hd30, hk, ih, e23, e24)

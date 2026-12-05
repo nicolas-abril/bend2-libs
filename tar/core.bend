@@ -1126,18 +1126,28 @@ def wc_go(fuel: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> List<&2, U32
     case 1n+p, Wt{st, Wr{ans, out, False{}}}:
       wc_go(p, wc_turn(step(st, ans), out, world, threads), world, threads)
 
+# tar c, verbose (vb) or not, into the file out
+def create_run_v(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, vb: Bool, +out: String, +level: U32, +threads: U32) -> Wt:
+  wc_run(depth(), wc_turn(create_start(names, gz, vb, out, level), [], world, threads), world, threads)
+
+def run_create_v(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, vb: Bool, +out: String, +level: U32, +threads: U32) -> List<&2, U32>:
+  wc_out(create_run_v(world, names, gz, vb, out, level, threads))
+
+def create_died_v(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, vb: Bool, +out: String, +level: U32, +threads: U32) -> Bool:
+  wc_died(create_run_v(world, names, gz, vb, out, level, threads))
+
 def create_run(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> Wt:
-  wc_run(depth(), wc_turn(create_start(names, gz, False{}, "out", level), [], world, threads), world, threads)
+  create_run_v(world, names, gz, False{}, "out", level, threads)
 
 # tar c (gz: tar cz at level) of the named files of world, with threads
 # workers (the batch size follows it), as the archive's bytes (none if
 # the run died)
 def run_create(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> List<&2, U32>:
-  wc_out(create_run(world, names, gz, level, threads))
+  run_create_v(world, names, gz, False{}, "out", level, threads)
 
 # whether that run died
 def create_died(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> Bool:
-  wc_died(create_run(world, names, gz, level, threads))
+  create_died_v(world, names, gz, False{}, "out", level, threads)
 
 # an answer, the files written so far (reversed), and whether the run is over
 type Xr is Type:
@@ -1204,6 +1214,14 @@ def extract_run(+bytes: List<&2, U32>, gz: Bool) -> Xt:
   +n = llen(bytes, 0)
   xt_run(depth(), xt_turn(step(SXRead{gz, True{}, False{}}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
 
+# the same, verbose (vb) or not
+def extract_run_v(+bytes: List<&2, U32>, gz: Bool, vb: Bool) -> Xt:
+  +n = llen(bytes, 0)
+  xt_run(depth(), xt_turn(step(SXRead{gz, True{}, vb}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+
+def run_extract_v(+bytes: List<&2, U32>, gz: Bool, vb: Bool) -> List<&2, Wf>:
+  xt_out(extract_run_v(bytes, gz, vb))
+
 # tar x (gz: tar xz; gzip'd input is detected either way) of an archive's
 # bytes: the files it writes, in order, as (name, bytes)
 def run_extract(+bytes: List<&2, U32>, gz: Bool) -> List<&2, Wf>:
@@ -1212,3 +1230,59 @@ def run_extract(+bytes: List<&2, U32>, gz: Bool) -> List<&2, Wf>:
 # whether that run ended (within its 2^32 requests)
 def extract_done(+bytes: List<&2, U32>, gz: Bool) -> Bool:
   xt_done(extract_run(bytes, gz))
+
+# The command line
+# ----------------
+# A run from its args (the program's name first): the machine's first
+# answer is the args (boot's QArgs). tar c writes its archive into the
+# world under the file the args name; tar x reads that file from the world.
+
+# the args as the machine gets them
+def strs(xs: List<&2, String>) -> List<String>:
+  match xs:
+    case Nil{}:
+      []
+    case Con{h, t}:
+      h <> strs(t)
+
+# tar c from args with threads workers
+def cli_create_run(+world: List<&2, Wf>, +args: List<&2, String>, +threads: U32) -> Wt:
+  wc_run(depth(), wc_turn(step(SArgs{}, AArgs{strs(args)}), [], world, threads), world, threads)
+
+def opts_file(p: Opts & List<&2, String>) -> String:
+  (o, ms) = p
+  match o:
+    case Opts{mode, gz, verbose, file, level}:
+      path_out(file)
+
+# the archive file the args name ("/dev/stdout" for "-")
+def cli_file(args: List<&2, String>) -> String:
+  match args:
+    case Con{prog, Con{h, t}}:
+      opts_file(parse(h <> t))
+    case _:
+      "/dev/stdout"
+
+# the world after tar c from args: the archive written (none if the run
+# died) as the file the args name, in front of the files there were
+def cli_create(+world: List<&2, Wf>, +args: List<&2, String>, +threads: U32) -> List<&2, Wf>:
+  Wf{cli_file(args), wc_out(cli_create_run(world, args, threads))} <> world
+
+# whether that run died
+def cli_create_died(+world: List<&2, Wf>, +args: List<&2, String>, +threads: U32) -> Bool:
+  wc_died(cli_create_run(world, args, threads))
+
+# a run's start: the file it reads, looked up in the world (a run that
+# asks for anything else first stops there)
+def xi_first(g: Go, +world: List<&2, Wf>) -> Xt:
+  match g:
+    case Go{QRead{name}, st}:
+      +b = look(world, name)
+      +n = llen(b, 0)
+      xt_run(depth(), xt_turn(step(st, AData{(wb_go(b, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+    case Go{q, st}:
+      Xt{st, Xr{AGo{}, [], True{}}}
+
+# tar x from args, reading the world: the files it writes, in order
+def cli_extract(+world: List<&2, Wf>, args: List<&2, String>) -> List<&2, Wf>:
+  xt_out(xi_first(step(SArgs{}, AArgs{strs(args)}), world))

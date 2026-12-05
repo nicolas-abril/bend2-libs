@@ -46,3 +46,16 @@ def F(+W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
   +hf = I.ltR(2n+Nat.add(NL, 1n+PT), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
   +hg = I.ltL(2n+Nat.add(NL, 1n+PT), 1n+(1n+Nat.add(NL, 1n+PT)), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
   A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+PT), A.ONEx(4294967295, {==}), hg)
+
+# the same, verbose or not
+def Fv(+vb: Bool, +W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
+    -> {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 1n+PL.plt(4096n, PC.g0(W), PC.pay(th), W)), U32.to_nat(4294967295)) == True{} : Bool}:
+  +NL = CM.nlv(vb, Wo.names(W))
+  +PT = PL.plt(4096n, PC.g0(W), PC.pay(th), W)
+  +Y = Arr.AR.P2(1n+29n)
+  +i4 = P5.X.t(4096n, PC.g0(W), th, W, 1n+16384n, ALL(W, th, ok))
+  +h2 = C2.le.trans(PT, Nat.mul(4096n, 1n+16384n), Y, i4, A.K5())
+  +fu = A.FU2(Y, NL, PT, D.NLv(vb, W, ok), h2, A.hY())
+  +hf = I.ltR(2n+Nat.add(NL, 1n+PT), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
+  +hg = I.ltL(2n+Nat.add(NL, 1n+PT), 1n+(1n+Nat.add(NL, 1n+PT)), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
+  A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+PT), A.ONEx(4294967295, {==}), hg)

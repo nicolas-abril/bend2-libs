@@ -82,14 +82,14 @@ def MIRL(l: List<&1, Words.Sink>) -> Sigma<&2, &2, PL, d => {up(d) == l : List<&
 # Machine steps
 # -------------
 
-def PN.d(d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(plen(up(d)), q), Tar.wc_turn(Tar.parts_next(up(d), k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(up(d), out), W, th), W, th) : List<&2, U32>}:
+def PN.d(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(plen(up(d)), q), Tar.wc_turn(Tar.parts_next(up(d), k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(up(d), out), W, th), W, th) : List<&2, U32>}:
   match d:
     case PNil{}:
       {==}
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
-      +c = CM.cfg(True{}, level, dep, pay)
+      +c = CM.cfg(vb, ot, True{}, level, dep, pay)
       +NO = Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
       -X0 = Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0))}, W, th)
       -X1 = Tar.wc_go(Nat.add(plen(up(r)), q), Tar.wc_turn(Tar.parts_next(up(r), k, c), NO, W, th), W, th)
@@ -97,16 +97,16 @@ def PN.d(d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, 
       Equal.trans(L, X0, X1, X2,
         Equal.cong(Tar.Rb, L, z => Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(z)}, W, th),
           Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0), Tar.Rb{Arr.AR.toArr(x), NO}, SK.SK.t(x, cap, pos, out)),
-        PN.d(r, k, level, dep, pay, NO, W, th, q))
+        PN.d(vb, ot, hot, r, k, level, dep, pay, NO, W, th, q))
 
-def EM.d(d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(pn(up(d)), q), Tar.wc_turn(Tar.emit_first(up(d), k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(up(d), out), W, th), W, th) : List<&2, U32>}:
+def EM.d(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(pn(up(d)), q), Tar.wc_turn(Tar.emit_first(up(d), k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(up(d), out), W, th), W, th) : List<&2, U32>}:
   match d:
     case PNil{}:
       {==}
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
-      +c = CM.cfg(True{}, level, dep, pay)
+      +c = CM.cfg(vb, ot, True{}, level, dep, pay)
       +NO = Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
       -X0 = Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0))}, W, th)
       -X1 = Tar.wc_go(Nat.add(plen(up(r)), q), Tar.wc_turn(Tar.parts_next(up(r), k, c), NO, W, th), W, th)
@@ -114,55 +114,55 @@ def EM.d(d: PL, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, 
       Equal.trans(L, X0, X1, X2,
         Equal.cong(Tar.Rb, L, z => Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(z)}, W, th),
           Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0), Tar.Rb{Arr.AR.toArr(x), NO}, SK.SK.t(x, cap, pos, out)),
-        PN.d(r, k, level, dep, pay, NO, W, th, q))
+        PN.d(vb, ot, hot, r, k, level, dep, pay, NO, W, th, q))
 
-def pn.m(-ps: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == ps : List<&1, Words.Sink>}>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(plen(ps), q), Tar.wc_turn(Tar.parts_next(ps, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
+def pn.m(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, -ps: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == ps : List<&1, Words.Sink>}>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(plen(ps), q), Tar.wc_turn(Tar.parts_next(ps, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
   match r:
     case (+d, +e):
-      %e : {Tar.wc_go(Nat.add(plen(_), q), Tar.wc_turn(Tar.parts_next(_, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(_, out), W, th), W, th) : List<&2, U32>}
-      PN.d(d, k, level, dep, pay, out, W, th, q)
+      %e : {Tar.wc_go(Nat.add(plen(_), q), Tar.wc_turn(Tar.parts_next(_, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(_, out), W, th), W, th) : List<&2, U32>}
+      PN.d(vb, ot, hot, d, k, level, dep, pay, out, W, th, q)
 
-def em.m(-ps: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == ps : List<&1, Words.Sink>}>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(pn(ps), q), Tar.wc_turn(Tar.emit_first(ps, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
+def em.m(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, -ps: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == ps : List<&1, Words.Sink>}>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(pn(ps), q), Tar.wc_turn(Tar.emit_first(ps, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
   match r:
     case (+d, +e):
-      %e : {Tar.wc_go(Nat.add(pn(_), q), Tar.wc_turn(Tar.emit_first(_, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(_, out), W, th), W, th) : List<&2, U32>}
-      EM.d(d, k, level, dep, pay, out, W, th, q)
+      %e : {Tar.wc_go(Nat.add(pn(_), q), Tar.wc_turn(Tar.emit_first(_, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(_, out), W, th), W, th) : List<&2, U32>}
+      EM.d(vb, ot, hot, d, k, level, dep, pay, out, W, th, q)
 
 # the parts after the first, each one append
-def PN(ps: List<&1, Words.Sink>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(plen(ps), q), Tar.wc_turn(Tar.parts_next(ps, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
-  pn.m(ps, MIRL(ps), k, level, dep, pay, out, W, th, q)
+def PN(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ps: List<&1, Words.Sink>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(plen(ps), q), Tar.wc_turn(Tar.parts_next(ps, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
+  pn.m(vb, ot, hot, ps, MIRL(ps), k, level, dep, pay, out, W, th, q)
 
 # a gzip batch's parts, from emit_first (none: one empty append, out kept)
-def EM(ps: List<&1, Words.Sink>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(Nat.add(pn(ps), q), Tar.wc_turn(Tar.emit_first(ps, k, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
-  em.m(ps, MIRL(ps), k, level, dep, pay, out, W, th, q)
+def EM(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ps: List<&1, Words.Sink>, k: Tar.After, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(Nat.add(pn(ps), q), Tar.wc_turn(Tar.emit_first(ps, k, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, CM.cfg(vb, ot, True{}, level, dep, pay)), pso(ps, out), W, th), W, th) : List<&2, U32>}:
+  em.m(vb, ot, hot, ps, MIRL(ps), k, level, dep, pay, out, W, th, q)
 
-def trl.g(ob: Words.Sink, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.trailer_go(ob, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(ob, []), out)) : List<&2, U32>}:
+def trl.g(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ob: Words.Sink, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.trailer_go(ob, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(ob, []), out)) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, +cap, +pos}:
       Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(2n+q, Tar.Wt{Tar.SEnd{}, Tar.wr_app(z)}, W, th),
         Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(R.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
 
 # the last batch's parts done: the trailer, then the run stops
-def TRL(+crc: U32, +total: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{crc, total}, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), crc, total), []), out)) : List<&2, U32>}:
-  trl.g(Gz.trailer(Words.sink_new(), crc, total), level, dep, pay, out, W, th, q)
+def TRL(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +crc: U32, +total: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{crc, total}, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), crc, total), []), out)) : List<&2, U32>}:
+  trl.g(vb, ot, hot, Gz.trailer(Words.sink_new(), crc, total), level, dep, pay, out, W, th, q)
 
-def hd.g(ob: Words.Sink, ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.head_go(ob, ms, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(ob, []), out), W, th), W, th) : List<&2, U32>}:
+def hd.g(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ob: Words.Sink, ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.head_go(ob, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(ob, []), out), W, th), W, th) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, +cap, +pos}:
-      Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(1n+q, Tar.Wt{Tar.SHead{ms, CM.cfg(True{}, level, dep, pay)}, Tar.wr_app(z)}, W, th),
+      Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(1n+q, Tar.Wt{Tar.SHead{ms, CM.cfg(vb, ot, True{}, level, dep, pay)}, Tar.wr_app(z)}, W, th),
         Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(R.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
 
 # the gzip header, then the first batch
-def HEAD(ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.begin_body(True{}, ms, CM.cfg(True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(Gz.header(Words.sink_new(), level), []), out), W, th), W, th) : List<&2, U32>}:
-  hd.g(Gz.header(Words.sink_new(), level), ms, level, dep, pay, out, W, th, q)
+def HEAD(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
+    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.begin_body(True{}, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(Gz.header(Words.sink_new(), level), []), out), W, th), W, th) : List<&2, U32>}:
+  hd.g(vb, ot, hot, Gz.header(Words.sink_new(), level), ms, level, dep, pay, out, W, th, q)
 
 # The bridge to the model
 # -----------------------

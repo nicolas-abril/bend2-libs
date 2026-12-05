@@ -100,3 +100,23 @@ law tar_safe:
   for bytes: List<&2, U32>
   for gz: Bool
   {Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}
+
+# The command line: tar -c[z][v][0-9]f F names (z gzip, v verbose, a level
+# digit, the world's names), run from boot's args, writes its archive into
+# the world as the file F; tar -x[z][v]f F, run from its args on that world,
+# writes the world's files back, verbose or not. F is a file of its own (not
+# "-" or the standard output). The conditions are tar_real's: byte strings,
+# and a tar c that did not die (it dies exactly when the check fails).
+law tar_cli:
+  for z: Bool
+  for cv: Bool
+  for k: Nat
+  for xv: Bool
+  for world: List<&2, Tar.Wf>
+  for threads: U32
+  for f: String
+  for ok: {T.members_ok(Wo.members(world)) == True{} : Bool}
+  for dash: {String.eq(f, "-") == False{} : Bool}
+  for out: {String.eq(f, "/dev/stdout") == False{} : Bool}
+  for alive: {Tar.cli_create_died(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads) == False{} : Bool}
+  {Tar.cli_extract(Tar.cli_create(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads), Wo.x_args(z, xv, f)) == world : List<&2, Tar.Wf>}

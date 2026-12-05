@@ -124,18 +124,18 @@ def FINN(nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +n: U32, +hk: {G2
 # The run
 # -------
 
-def GZC(+W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
+def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
     +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
     +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
-    +hF: {Nat.is_lt(1n+Nat.add(CM.nlen(Wo.names(W)), 2n+gztT(nb, W, th, level)), F) == True{} : Bool})
-    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, False{}, "out", level), [], W, th), W, th) == R.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), R.len(T.archive(Wo.members(W)))) : List<&2, U32>}:
+    +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+gztT(nb, W, th, level)), F) == True{} : Bool})
+    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th) == R.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), R.len(T.archive(Wo.members(W)))) : List<&2, U32>}:
   -L = List<&2, U32>
   +ns = Wo.names(W)
   +D = PC.dep(th)
   +P = PC.pay(th)
-  +c = CM.cfg(True{}, level, D, P)
+  +c = CM.cfg(vb, ot, True{}, level, D, P)
   +g = PC.g0(W)
-  +NL = CM.nlen(ns)
+  +NL = CM.nlv(vb, ns)
   +TG = gztT(nb, W, th, level)
   +Q = Nat.sub(F, 2n+Nat.add(NL, 2n+TG))
   +A = CM.mrev(W, ns, [])
@@ -145,25 +145,25 @@ def GZC(+W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
   +ef = PC.FU(1n+Nat.add(NL, 2n+TG), F, hF)
   +er = Arr.C4.Nat.add_assoc(NL, 2n+TG, 1n+Q)
   +E1 = Nat.add(1n+Nat.add(NL, 2n+TG), 1n+Q)
-  +e0 = Equal.cong(Nat, L, z => Tar.wc_go(z, Tar.wc_turn(Tar.create_start(ns, True{}, False{}, "out", level), [], W, th), W, th), F, (1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), Equal.trans(Nat, F, E1, (1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), ef, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nat.add(NL, 2n+TG), 1n+Q), Nat.add(NL, 2n+Nat.add(TG, 1n+Q)), er)))
-  +e1 = CM.S0(ns, True{}, level, W, th, Nat.add(NL, 2n+Nat.add(TG, 1n+Q)))
-  +e2 = CM.MAN(ns, [], True{}, level, D, P, [], W, th, 2n+Nat.add(TG, 1n+Q), hf)
-  +e3 = CM.END(A, True{}, level, D, P, [], W, th, 1n+Nat.add(TG, 1n+Q), hok)
-  +e4 = EM.HEAD(M.tup(List.reverse(&2, M.TmD, A)), level, D, P, [], W, th, Nat.add(TG, 1n+Q))
+  +e0 = Equal.cong(Nat, L, z => Tar.wc_go(z, Tar.wc_turn(Tar.create_start(ns, True{}, vb, ot, level), [], W, th), W, th), F, (1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), Equal.trans(Nat, F, E1, (1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), ef, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nat.add(NL, 2n+TG), 1n+Q), Nat.add(NL, 2n+Nat.add(TG, 1n+Q)), er)))
+  +e1 = CM.S0(vb, ot, hot, ns, True{}, level, W, th, Nat.add(NL, 2n+Nat.add(TG, 1n+Q)))
+  +e2 = CM.MAN(vb, ot, hot, ns, [], True{}, level, D, P, [], W, th, 2n+Nat.add(TG, 1n+Q), hf)
+  +e3 = CM.END(vb, ot, hot, A, True{}, level, D, P, [], W, th, 1n+Nat.add(TG, 1n+Q), hok)
+  +e4 = EM.HEAD(vb, ot, hot, M.tup(List.reverse(&2, M.TmD, A)), level, D, P, [], W, th, Nat.add(TG, 1n+Q))
   +em = Equal.cong(List<&2, M.TmD>, List<&1, Ustar.Tm>, z => M.tup(z), List.reverse(&2, M.TmD, A), GL.tms(W, ns), Equal.trans(List<&2, M.TmD>, List.reverse(&2, M.TmD, A), GL.tmsL(W, ns), GL.tms(W, ns), GL.MEM(W, ns), GL.TL(W, ns, hs)))
   +e5 = Equal.cong(List<&1, Ustar.Tm>, L, z => Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.first_batch(z, c), O0, W, th), W, th), M.tup(List.reverse(&2, M.TmD, A)), M.tup(GL.tms(W, ns)), em)
   +e6 = Equal.cong(Array<U32>, L, z => Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.fill_start(M.gup(g), Words.Sink{z, Tar.batch_cap(D), 0}, 0, 0, 0, c), O0, W, th), W, th), Array.new(U32, U32.to_nat(D), 0), Arr.AR.toArr(Pk.Zt(U32.to_nat(D))), Pk.Zt.new(U32.to_nat(D)))
-  +e7 = G3L.GZL(nb, d0(W, th), g, [], 0, 0, 0, 0, level, D, P, O0, W, th, 1n+Q, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, CF.hd(th), CF.h2(th), CF.d31(th), G1.d12(th), G1.d30(th), hk, {==}, {==})
+  +e7 = G3L.GZL(vb, ot, hot, nb, d0(W, th), g, [], 0, 0, 0, 0, level, D, P, O0, W, th, 1n+Q, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, CF.hd(th), CF.h2(th), CF.d31(th), G1.d12(th), G1.d30(th), hk, {==}, {==})
   +e8 = Equal.cong(U32, L, z => List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), CR, z), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0))), totT(nb, W, th), LA, TOTEQ(W, th, nb, hk, hW))
   +e9 = FINN(nb, W, th, level, LA, hk)
-  +X0 = Tar.wc_go(F, Tar.wc_turn(Tar.create_start(ns, True{}, False{}, "out", level), [], W, th), W, th)
-  +X1 = Tar.wc_go((1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), Tar.wc_turn(Tar.create_start(ns, True{}, False{}, "out", level), [], W, th), W, th)
+  +X0 = Tar.wc_go(F, Tar.wc_turn(Tar.create_start(ns, True{}, vb, ot, level), [], W, th), W, th)
+  +X1 = Tar.wc_go((1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), Tar.wc_turn(Tar.create_start(ns, True{}, vb, ot, level), [], W, th), W, th)
   +X2 = Tar.wc_go(Nat.add(NL, 2n+Nat.add(TG, 1n+Q)), Tar.wc_turn(Tar.man_next(ns, [], c), [], W, th), W, th)
   +X3 = Tar.wc_go(2n+Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.man_next([], M.tup(A), c), [], W, th), W, th)
   +X4 = Tar.wc_go(1n+Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.begin_body(True{}, M.tup(List.reverse(&2, M.TmD, A)), c), [], W, th), W, th)
   +X5 = Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.first_batch(M.tup(List.reverse(&2, M.TmD, A)), c), O0, W, th), W, th)
   +X6 = Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.first_batch(M.tup(GL.tms(W, ns)), c), O0, W, th), W, th)
-  +X7 = G3.ms(g, [], 0, 0, 0, level, D, P, O0, W, th, Nat.add(TG, 1n+Q))
+  +X7 = G3.ms(vb, ot, hot, g, [], 0, 0, 0, level, D, P, O0, W, th, Nat.add(TG, 1n+Q))
   +X8 = G3.mr(nb, g, [], 0, 0, 0, level, D, P, O0, W)
   +X9 = List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), CR, LA), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0)))
   +X10 = R.gz_stream(level, CR, bsT(nb, W, th), LA)

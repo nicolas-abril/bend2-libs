@@ -24,3 +24,8 @@ def k(+W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
 def F(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
     -> {Nat.is_lt(1n+Nat.add(CM.nlen(Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool}:
   P5.F(W, th, level, ok)
+
+# the same, verbose or not
+def Fv(+vb: Bool, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
+    -> {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool}:
+  P5.Fv(vb, W, th, level, ok)

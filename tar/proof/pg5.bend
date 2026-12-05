@@ -157,3 +157,17 @@ def F(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{
   +hg = I.ltL(2n+Nat.add(NL, 1n+(1n+TG)), 1n+(1n+Nat.add(NL, 1n+(1n+TG))), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
   +fs = A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+(1n+TG)), A.ONEx(4294967295, {==}), hg)
   I.ltL(1n+Nat.add(NL, 1n+(1n+TG)), 1n+Nat.add(NL, 2n+TG), U32.to_nat(4294967295), True{}, {==}, fs)
+
+# the same, verbose or not
+def Fv(+vb: Bool, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
+    -> {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool}:
+  +NL = CM.nlv(vb, Wo.names(W))
+  +TG = G6.gztT(4096n, W, th, level)
+  +Y = Arr.AR.P2(1n+29n)
+  +h1 = C2.le.trans(TG, Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), Arr.AR.P2(27n), GTT(W, th, level, ok), K27())
+  +h2 = C2.lelt(TG, Arr.AR.P2(27n), Y, h1, Arr.AR.p2.lt(27n, 1n+29n, {==}))
+  +fu = A.FU2(Y, NL, 1n+TG, D.NLv(vb, W, ok), A.ltS(TG, Y, h2), A.hY())
+  +hf = I.ltR(2n+Nat.add(NL, 1n+(1n+TG)), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
+  +hg = I.ltL(2n+Nat.add(NL, 1n+(1n+TG)), 1n+(1n+Nat.add(NL, 1n+(1n+TG))), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
+  +fs = A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+(1n+TG)), A.ONEx(4294967295, {==}), hg)
+  I.ltL(1n+Nat.add(NL, 1n+(1n+TG)), 1n+Nat.add(NL, 2n+TG), U32.to_nat(4294967295), True{}, {==}, fs)

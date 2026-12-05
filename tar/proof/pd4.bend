@@ -99,6 +99,57 @@ def NLW(W: List<&2, Tar.Wf>, +hm: {T.members_ok(Wo.members(W)) == True{} : Bool}
       +h1 = I.ltR(A, Nat.add(Pk.lenn(MB), A), Pk.lenn(T.app(MB, At)), True{}, Equal.sym(Nat, Pk.lenn(T.app(MB, At)), Nat.add(Pk.lenn(MB), A), T1.lenn.app(MB, At)), h0)
       A.ltS(N, Pk.lenn(T.app(MB, At)), C2.lelt(N, A, Pk.lenn(T.app(MB, At)), NLW(t, hmt), h1))
 
+# the manifest's turns, quiet: fewer than archive bytes
+def NLV.F(W: List<&2, Tar.Wf>, +hm: {T.members_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(False{}, Wo.names(W)), 1n+Pk.lenn(T.archive(Wo.members(W)))) == True{} : Bool}:
+  match W:
+    case Nil{}:
+      {==}
+    case Con{Tar.Wf{+n, +b}, +t}:
+      +S = Bool.and(T.str_ok(n, 0), T.bytes_ok(b))
+      +hs = I.andl(T.str_ok(n, 0), T.bytes_ok(b), I.andl(S, T.members_ok(Wo.members(t)), hm))
+      +hmt = I.andr(S, T.members_ok(Wo.members(t)), hm)
+      +N = CM.nlv(False{}, Wo.names(t))
+      +At = T.archive(Wo.members(t))
+      +A = Pk.lenn(At)
+      +MB = T.member_bytes(n, b)
+      +Z = T.app(b, T.zeros(U32.to_nat(Ustar.padding(R.len(b)))))
+      +hb = T.str_bytes(Ustar.header(n, R.len(b)))
+      +LZ = Pk.lenn(Z)
+      +emb = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Pk.lenn(hb), LZ), Nat.add(512n, LZ), T1.lenn.app(hb, Z), Equal.cong(Nat, Nat, z => Nat.add(z, LZ), Pk.lenn(hb), 512n, I.LHB(n, R.len(b), T1.name.len(n, hs))))
+      +h0 = I.ltR(A, Nat.add(Nat.add(512n, LZ), A), Nat.add(Pk.lenn(MB), A), True{}, Equal.cong(Nat, Nat, z => Nat.add(z, A), Nat.add(512n, LZ), Pk.lenn(MB), Equal.sym(Nat, Pk.lenn(MB), Nat.add(512n, LZ), emb)), C2.le.addl(Nat.add(511n, LZ), A))
+      +h1 = I.ltR(A, Nat.add(Pk.lenn(MB), A), Pk.lenn(T.app(MB, At)), True{}, Equal.sym(Nat, Pk.lenn(T.app(MB, At)), Nat.add(Pk.lenn(MB), A), T1.lenn.app(MB, At)), h0)
+      A.ltS(N, Pk.lenn(T.app(MB, At)), C2.lelt(N, A, Pk.lenn(T.app(MB, At)), NLV.F(t, hmt), h1))
+
+# the manifest's turns, verbose (two a name): fewer than archive bytes
+def NLV.T(W: List<&2, Tar.Wf>, +hm: {T.members_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(True{}, Wo.names(W)), 1n+Pk.lenn(T.archive(Wo.members(W)))) == True{} : Bool}:
+  match W:
+    case Nil{}:
+      {==}
+    case Con{Tar.Wf{+n, +b}, +t}:
+      +S = Bool.and(T.str_ok(n, 0), T.bytes_ok(b))
+      +hs = I.andl(T.str_ok(n, 0), T.bytes_ok(b), I.andl(S, T.members_ok(Wo.members(t)), hm))
+      +hmt = I.andr(S, T.members_ok(Wo.members(t)), hm)
+      +N = CM.nlv(True{}, Wo.names(t))
+      +At = T.archive(Wo.members(t))
+      +A = Pk.lenn(At)
+      +MB = T.member_bytes(n, b)
+      +Z = T.app(b, T.zeros(U32.to_nat(Ustar.padding(R.len(b)))))
+      +hb = T.str_bytes(Ustar.header(n, R.len(b)))
+      +LZ = Pk.lenn(Z)
+      +emb = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Pk.lenn(hb), LZ), Nat.add(512n, LZ), T1.lenn.app(hb, Z), Equal.cong(Nat, Nat, z => Nat.add(z, LZ), Pk.lenn(hb), 512n, I.LHB(n, R.len(b), T1.name.len(n, hs))))
+      +g0 = A.ltS(1n+A, 2n+Nat.add(Nat.add(510n, LZ), A), A.ltS(A, 1n+Nat.add(Nat.add(510n, LZ), A), C2.le.addl(Nat.add(510n, LZ), A)))
+      +L = Pk.lenn(T.app(MB, At))
+      +eL = Equal.trans(Nat, Nat.add(Nat.add(512n, LZ), A), Nat.add(Pk.lenn(MB), A), L, Equal.cong(Nat, Nat, z => Nat.add(z, A), Nat.add(512n, LZ), Pk.lenn(MB), Equal.sym(Nat, Pk.lenn(MB), Nat.add(512n, LZ), emb)), Equal.sym(Nat, L, Nat.add(Pk.lenn(MB), A), T1.lenn.app(MB, At)))
+      +g1 = I.ltR(2n+A, 1n+Nat.add(Nat.add(512n, LZ), A), 1n+L, True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nat.add(512n, LZ), A), L, eL), g0)
+      C2.le.trans(2n+N, 2n+A, L, A.ltS(1n+N, 2n+A, A.ltS(N, 1n+A, NLV.T(t, hmt))), g1)
+
+def NLV(+vb: Bool, W: List<&2, Tar.Wf>, +hm: {T.members_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(vb, Wo.names(W)), 1n+Pk.lenn(T.archive(Wo.members(W)))) == True{} : Bool}:
+  match vb:
+    case True{}:
+      NLV.T(W, hm)
+    case False{}:
+      NLV.F(W, hm)
+
 # The members' facts
 # ------------------
 
@@ -187,3 +238,7 @@ def G0(+W: List<&2, Tar.Wf>, +ok: {Wo.world_ok(W) == True{} : Bool}) -> {Nat.is_
 # at most 2^30 names
 def NL(+W: List<&2, Tar.Wf>, +ok: {Wo.world_ok(W) == True{} : Bool}) -> {Nat.is_lt(CM.nlen(Wo.names(W)), 1n+Arr.AR.P2(1n+29n)) == True{} : Bool}:
   C2.le.trans(CM.nlen(Wo.names(W)), Pk.lenn(T.archive(Wo.members(W))), Arr.AR.P2(1n+29n), NLW(W, mo(W, ok)), LA(W, ok))
+
+# at most 2^30 turns for the names, verbose or not
+def NLv(+vb: Bool, +W: List<&2, Tar.Wf>, +ok: {Wo.world_ok(W) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(vb, Wo.names(W)), 1n+Arr.AR.P2(1n+29n)) == True{} : Bool}:
+  C2.le.trans(CM.nlv(vb, Wo.names(W)), Pk.lenn(T.archive(Wo.members(W))), Arr.AR.P2(1n+29n), NLV(vb, W, mo(W, ok)), LA(W, ok))
