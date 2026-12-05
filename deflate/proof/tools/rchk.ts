@@ -82,7 +82,7 @@ const jobs: lib.Job[] = files.map((f) => async (node: number) => {
     + ` perl -e 'alarm shift; exec @ARGV' ${Number(process.env.RCHK_TIMEOUT ?? 3200)} ${lib.BUN} ${CACHE && extra === "--check-only" ? "bend-cache/cache.ts --bend bend2 --cache $d/traces.json --stats" : "bend2/main.ts"} deflate/${f} ${CACHE && extra === "--check-only" ? "" : extra} > out.txt 2>&1; echo "${MARK} exit $?";`
     + (CACHE ? ` [ -f traces.json ] && echo "${MARK} cache $(gzip -c traces.json | base64 | tr -d '\\n')"; grep "^bend-cache:" out.txt | sed "s/^/  @@/";` : "")
     + (process.env.TIMES === "1" ? ` grep "^@@t*time" out.txt | sort -k2 -rn | head -${process.env.TOP ?? 15} | sed "s/^@@/  @@/"; grep -v "^@@t*time" out.txt > o2.txt; mv o2.txt out.txt;` : "")
-    + ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`;
+    + (process.env.CTX === "1" ? (process.env.TAIL === "1" ? ` tail -c 6000 out.txt;` : ` head -c 30000 out.txt;`) + ` cd /; rm -rf $d` : ` grep -v "^- [A-Za-z0-9_.]* *: " out.txt | head -c 30000; cd /; rm -rf $d`);
   const t0 = Date.now();
   const got = await lib.ssh(node, script, tarball, Number(process.env.RCHK_TIMEOUT ?? 3200) * 1000);
   if (!got.out.includes(MARK + " up")) throw new Error("node", { cause: got.err });

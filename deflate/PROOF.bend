@@ -11,6 +11,8 @@ import ./proof/bln3.bend as Bl3
 import ./proof/tar5.bend as T5
 import ./tar.bend as T
 import ../tar/proof/law.bend as Law
+import ../tar/proof/sf.bend as Sf
+import ../tar/proof/dd.bend as Dd
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -55,11 +57,31 @@ def TG(+level: U32, +crc: U32, -ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2
 def TGZ(+level: U32, +crc: U32, ms: List<&1, T.Member>, bs: List<&1, List<&2, U32>>, +same: {R.all_bytes(bs) == T.archive(ms) : List<&2, U32>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +mok: {T.members_ok(ms) == True{} : Bool}, +big: {R.large(T.archive(ms)) == True{} : Bool}) -> {T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(ms))))) == ms : List<&1, T.Member>}:
   TG(level, crc, ms, T5.MDUP(ms), bs, S4.DUP(bs), same, ok, mok, big)
 
-# The real tar law: tar/proof/law.bend's TR. Plain, run_create writes the
-# world's archive (PLAIN: the manifest, then each batch's fill and append)
-# and run_extract walks it back (XPW). Gzip'd, run_create writes R.gz_stream
-# of its batches (GZC: each batch's fill, CRC, carry and parts) and
-# run_extract decodes and walks it (GXW). Every batch fact follows from
-# world_ok (pd, pg).
-def Laws.tar_real(world, gz, level, threads, ok):
-  Law.TR(gz, world, level, threads, ok)
+# The real tar law: tar/proof/law.bend. Passing tar c's check (create_ok)
+# gives every fact the round trip needs (ck.bend: BR, the check is
+# create_ok; DG, NM, SMG, NMG, AF). Plain, run_create writes the world's
+# archive (PLAIN: the manifest, then each batch's fill and append) and
+# run_extract walks it back (XPW). Gzip'd, run_create writes R.gz_stream of
+# its batches (GZC) and run_extract decodes and walks it (GXW). A run that
+# fails the check dies at any fuel (dd.bend's DIED); one that passes wrote
+# something (NE), so it did not die (KN).
+def Laws.tar_real(world, gz, level, threads, ok, big, alive):
+  Law.SOUND(gz, world, level, threads, ok, big, alive)
+
+def Laws.tar_dies(world, gz, level, threads, ok, big):
+  Law.COMP(gz, world, level, threads, ok, big)
+
+def Laws.tar_check(world, gz, level, threads, bad):
+  Law.CHECK(world, gz, level, threads, bad)
+
+def Laws.tar_dead_empty(world, names, gz, level, threads, dead):
+  Dd.EMPTY(world, names, gz, level, threads, dead)
+
+# Safe extraction: tar/proof/sf.bend. Each request of the walk spends a
+# unit of its fuel (below 2^32), a stopped run stays put, and a file is put
+# only under a cleaned name that passed Tar.unsafe.
+def Laws.tar_total(bytes, gz):
+  Sf.TOTAL(bytes, gz)
+
+def Laws.tar_safe(bytes, gz):
+  Sf.SAFE(bytes, gz)

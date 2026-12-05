@@ -39,6 +39,13 @@ def pick(c: Bool, a: U32, b: U32) -> U32:
     case False{}:
       b
 
+def pick_s(c: Bool, a: String, b: String) -> String:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
 # Words
 # -----
 
@@ -377,6 +384,7 @@ type St is Type:
   SLNext{fuel: Nat, off: U32, path: String, n: U32}
   SLHdr{fuel: Nat, off: U32, path: String, n: U32, got: U32}
   SEnd{}
+  SDie{}
 
 type Go is Type:
   Go{q: Req, st: St}
@@ -384,8 +392,11 @@ type Go is Type:
 def finish() -> Go:
   Go{QDone{}, SEnd{}}
 
+def die(+line: String) -> Go:
+  Go{QDie{line}, SDie{}}
+
 def usage() -> Go:
-  Go{QDie{"usage: tar -{c|x|t}[zv0-9]f FILE [files..]"}, SEnd{}}
+  die("usage: tar -{c|x|t}[zv0-9]f FILE [files..]")
 
 # Create
 # ------
@@ -538,11 +549,148 @@ def begin(stdout: Bool, members: List<&1, Ustar.Tm>, +cfg: Cfg) -> Go:
     case False{}:
       Go{QPut{cfg_out(cfg), Array.new(U32, 2n, 0), 0, 0}, SCreated{members, cfg}}
 
+# The check
+# ---------
+# Before anything is written, the manifest is checked: tar c dies (as for
+# a missing file) on what it cannot archive faithfully. Each name must be
+# safe (name_ok) and fit the header's name field, each size be at most
+# 2^30 and the whole archive at most 2^30 bytes, and the first name must
+# not start with gzip's magic (tar x would take the archive for gzip'd).
+
+# Names on extract: leading '/'s are dropped, and a name that is then
+# empty or has a ".." component is not written (as bsdtar does), so every
+# file written has a relative path inside the current directory.
+
+# s without its leading '/'s; slash says whether s starts with one
+def clean(s: String, slash: Bool) -> String:
+  match s, slash:
+    case SCon{h, t}, True{}:
+      +t2 = t
+      clean(t2, Ustar.head_is(t2, 47))
+    case rest, False{}:
+      rest
+    case SNil{}, True{}:
+      SNil{}
+
+# the scan for a ".." component: 0 at a component's start, 1 after a "."
+# there, 2 after "..", 3 inside any other component, 4 once one was seen
+def dd_step(+st: U32, +c: U32) -> U32:
+  pick(U32.is_eq(st, 4), 4, pick(U32.is_eq(c, 47), pick(U32.is_eq(st, 2), 4, 0), pick(U32.is_eq(c, 46), pick(U32.is_lt(st, 2), (st + 1 : U32), 3), 3)))
+
+def dotdot(s: String, +st: U32) -> Bool:
+  match s:
+    case SNil{}:
+      U32.is_eq(st, 2) || U32.is_eq(st, 4)
+    case SCon{Chr{c}, t}:
+      dotdot(t, dd_step(st, c))
+
+def unsafe(+s: String) -> Bool:
+  String.eq(s, "") || dotdot(s, 0)
+
+# a name tar c takes: relative, not empty, no ".." component
+def name_ok(+s: String) -> Bool:
+  Bool.not(Ustar.head_is(s, 47)) && Bool.not(unsafe(s))
+
+# whether s has at most n bytes
+def fits(n: Nat, s: String) -> Bool:
+  match n, s:
+    case k, SNil{}:
+      True{}
+    case 0n, SCon{h, t}:
+      False{}
+    case 1n+p, SCon{h, t}:
+      fits(p, t)
+
+# whether s starts with gzip's magic 1f 8b
+def magic(s: String) -> Bool:
+  match s:
+    case SCon{Chr{a}, SCon{Chr{b}, t}}:
+      U32.is_eq(a, 31) && U32.is_eq(b, 139)
+    case _:
+      False{}
+
+# a member the archive holds faithfully: a safe name (name_ok) that fits
+# the header's name field, and at most 2^30 bytes
+def tm_ok(+name: String, +size: U32) -> Bool:
+  Bool.and(name_ok(name), Bool.and(fits(100n, name), U32.is_le(size, 1073741824)))
+
+# the bytes a member takes in the archive (a header, the data, its pad)
+def member_cost(+size: U32) -> U32:
+  (512 + size + Ustar.padding(size) : U32)
+
+# the members' bytes so far, saturated at 2^30 + 1, so the count never wraps
+def tot_add(+tot: U32, +size: U32) -> U32:
+  pick(Bool.or(U32.is_lt(1073741824, tot), U32.is_lt(1073741824, size)), 1073741825, (tot + member_cost(size) : U32))
+
+# the manifest checked (ok), its members put back in order
+type Ck is Type:
+  Ck{ok: Bool, members: List<&1, Ustar.Tm>}
+
+# the first name must not start with gzip's magic (tar x would take the
+# archive for gzip'd)
+def ck_first(ms: List<&1, Ustar.Tm>, ok: Bool) -> Ck:
+  match ms:
+    case Nil{}:
+      Ck{ok, []}
+    case Con{Ustar.Tm{name, size}, t}:
+      +nm = name
+      Ck{Bool.and(Bool.not(magic(nm)), ok), Ustar.Tm{nm, size} <> t}
+
+# n is none of xs
+def unseen(+n: String, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, t}:
+      Bool.and(Bool.not(String.eq(n, x)), unseen(n, t))
+
+# acc (the manifest, latest first) reversed onto ms, each member checked
+# (and its name none of the later ones, seen), and the archive (the
+# members and two zero blocks) at most 2^30 bytes
+def ck_go(acc: List<&1, Ustar.Tm>, ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> Ck:
+  match acc:
+    case Nil{}:
+      ck_first(ms, Bool.and(ok, U32.is_le(tot, 1073740800)))
+    case Con{Ustar.Tm{name, size}, t}:
+      +nm = name
+      +sz = size
+      ck_go(t, Ustar.Tm{nm, sz} <> ms, nm <> seen, tot_add(tot, sz), Bool.and(Bool.and(tm_ok(nm, sz), unseen(nm, seen)), ok))
+
+# what is wrong with the manifest, for the message tar c dies with
+def why_go(ms: List<&1, Ustar.Tm>, +seen: List<&2, String>, +tot: U32) -> String:
+  match ms:
+    case Nil{}:
+      pick_s(U32.is_le(tot, 1073740800), "tar: internal: the manifest checks", "tar: the archive would be larger than 2^30 bytes")
+    case Con{Ustar.Tm{name, size}, t}:
+      +nm = name
+      +sz = size
+      pick_s(name_ok(nm), pick_s(fits(100n, nm), pick_s(U32.is_le(sz, 1073741824), pick_s(unseen(nm, seen), why_go(t, nm <> seen, tot_add(tot, sz)), "tar: " ++ nm ++ ": named twice"), "tar: " ++ nm ++ ": file larger than 2^30 bytes"), "tar: " ++ nm ++ ": name longer than 100 bytes"), "tar: " ++ nm ++ ": unsafe name (absolute, empty, or with a .. component)")
+
+def why(ms: List<&1, Ustar.Tm>) -> String:
+  match ms:
+    case Nil{}:
+      why_go([], [], 0)
+    case Con{Ustar.Tm{name, size}, t}:
+      +nm = name
+      pick_s(magic(nm), "tar: " ++ nm ++ ": the first name starts with gzip's magic", why_go(Ustar.Tm{nm, size} <> t, [], 0))
+
+def man_go(ok: Bool, ms: List<&1, Ustar.Tm>, +cfg: Cfg) -> Go:
+  match ok:
+    case True{}:
+      begin(String.eq(cfg_out(cfg), "/dev/stdout"), ms, cfg)
+    case False{}:
+      die(why(ms))
+
+def man_end(c: Ck, +cfg: Cfg) -> Go:
+  match c:
+    case Ck{ok, ms}:
+      man_go(ok, ms, cfg)
+
 # the manifest: each name's size, in order, before any output
 def man_next(names: List<&2, String>, acc: List<&1, Ustar.Tm>, +cfg: Cfg) -> Go:
   match names:
     case Nil{}:
-      begin(String.eq(cfg_out(cfg), "/dev/stdout"), List.reverse(&1, Ustar.Tm, acc), cfg)
+      man_end(ck_go(acc, [], [], 0, True{}), cfg)
     case Con{h, t}:
       +name = h
       Go{QSize{name}, SMan{name, t, acc, cfg}}
@@ -569,23 +717,33 @@ def create_start(names: List<&2, String>, gz: Bool, verbose: Bool, +out: String,
 def next_off(+off: U32, +size: U32) -> U32:
   (off + 512 + size + Ustar.padding(size) : U32)
 
-def walk_emit(extract: Bool, dir: Bool, verbose: Bool, p: Nat, a: Array<U32>, +name: String, +size: U32, +off: U32, +n: U32) -> Go:
-  match extract, dir, verbose:
-    case False{}, d, v:
-      Go{QPrint{name}, SWalk{p, a, off, size, n, False{}, v}}
-    case True{}, True{}, v:
-      Go{QSay{"tar: skipping directory " ++ name ++ " (no mkdir)"}, SWalk{p, a, off, size, n, True{}, v}}
-    case True{}, False{}, True{}:
+def walk_put(bad: Bool, verbose: Bool, p: Nat, a: Array<U32>, +name: String, +raw: String, +size: U32, +off: U32, +n: U32) -> Go:
+  match bad, verbose:
+    case True{}, v:
+      Go{QSay{"tar: skipping unsafe name " ++ raw}, SWalk{p, a, off, size, n, True{}, v}}
+    case False{}, True{}:
       Go{QSay{"x " ++ name}, SXSay{p, a, name, off, size, n, True{}, True{}}}
-    case True{}, False{}, False{}:
+    case False{}, False{}:
       Go{QPut{name, a, (off + 512 : U32), size}, SXPut{p, off, size, n, True{}, False{}}}
+
+# a member: listed, or (extract) written if it is a regular file ('0' or
+# NUL) with a safe name, else skipped with a message
+def walk_emit(extract: Bool, reg: Bool, verbose: Bool, p: Nat, a: Array<U32>, +name: String, +size: U32, +off: U32, +n: U32) -> Go:
+  match extract, reg, verbose:
+    case False{}, r, v:
+      Go{QPrint{name}, SWalk{p, a, off, size, n, False{}, v}}
+    case True{}, False{}, v:
+      Go{QSay{"tar: skipping " ++ name ++ " (not a regular file)"}, SWalk{p, a, off, size, n, True{}, v}}
+    case True{}, True{}, v:
+      +c = clean(name, Ustar.head_is(name, 47))
+      walk_put(unsafe(c), v, p, a, c, name, size, off, n)
 
 def walk_live(end: Bool, p: Nat, a: Array<U32>, +name: String, +size: U32, +kind: U32, +off: U32, +n: U32, +extract: Bool, +verbose: Bool) -> Go:
   match end:
     case True{}:
       finish()
     case False{}:
-      walk_emit(extract, U32.is_eq(kind, 53), verbose, p, a, name, size, off, n)
+      walk_emit(extract, U32.is_eq(kind, 48) || U32.is_eq(kind, 0), verbose, p, a, name, size, off, n)
 
 # each member of the archive (n bytes of a) from the header h on
 def walk_next(fuel: Nat, h: Ustar.Hdr, +n: U32, +extract: Bool, +verbose: Bool) -> Go:
@@ -750,7 +908,7 @@ def step(st: St, ans: Ans) -> Go:
     case SEnd{}, x:
       finish()
     case s, x:
-      Go{QDie{"tar: internal: an answer the machine did not ask for"}, SEnd{}}
+      die("tar: internal: an answer the machine did not ask for")
 
 # A pure world
 # ------------
@@ -783,6 +941,22 @@ def llen(xs: List<&2, U32>, +acc: U32) -> U32:
       acc
     case Con{h, t}:
       llen(t, (acc + 1 : U32))
+
+# whether a file is named name
+def found(ws: List<&2, Wf>, +name: String) -> Bool:
+  match ws:
+    case Nil{}:
+      False{}
+    case Con{Wf{n, b}, t}:
+      String.eq(n, name) || found(t, name)
+
+# a file's size as tar is told it: its length, at most 2^32 - 1
+def lsize(xs: List<&2, U32>, +acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      lsize(t, pick(U32.is_eq(acc, 4294967295), acc, (acc + 1 : U32)))
 
 # the byte at j set to b, in a's packed words
 def wb_set(r: Array<U32> & U32, +q: U32, +sh: U32, +b: U32) -> Array<U32>:
@@ -824,12 +998,23 @@ def wr_app(r: Rb) -> Wr:
     case Rb{a, o}:
       Wr{AArr{a}, o, False{}}
 
+# a size asked for: a missing file ends the run (the real tar dies)
+def wc_size(here: Bool, +n: U32, out: List<&2, U32>) -> Wr:
+  match here:
+    case True{}:
+      Wr{ANum{n}, out, False{}}
+    case False{}:
+      Wr{AGo{}, out, True{}}
+
+def wc_qsize(+world: List<&2, Wf>, +name: String, out: List<&2, U32>) -> Wr:
+  wc_size(found(world, name), lsize(look(world, name), 0), out)
+
 def wc_answer(q: Req, out: List<&2, U32>, +world: List<&2, Wf>, +threads: U32) -> Wr:
   match q:
     case QThreads{}:
       Wr{ANum{threads}, out, False{}}
     case QSize{name}:
-      Wr{ANum{llen(look(world, name), 0)}, out, False{}}
+      wc_qsize(world, name, out)
     case QFill{name, off, a, start, n}:
       Wr{AArr{wb_go(List.take(&2, U32, List.drop(&2, U32, look(world, name), U32.to_nat(off)), U32.to_nat(n)), a, start)}, out, False{}}
     case QAppend{name, a, start, n}:
@@ -860,26 +1045,55 @@ def wc_run(+d: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> Wt:
     case 1n+(+p), Wt{st, Wr{ans, out, False{}}}:
       wc_run(p, wc_run(p, Wt{st, Wr{ans, out, False{}}}, world, threads), world, threads)
 
-# the archive written so far
+# whether a run ended well: stopped at the end (not dead, not cut short)
+def ended(stop: Bool, st: St) -> Bool:
+  match stop, st:
+    case True{}, SEnd{}:
+      True{}
+    case _, _:
+      False{}
+
+# the archive a run wrote: empty unless it ended well
+def wc_keep(ok: Bool, out: List<&2, U32>) -> List<&2, U32>:
+  match ok:
+    case True{}:
+      List.reverse(&2, U32, out)
+    case False{}:
+      []
+
 def wc_out(t: Wt) -> List<&2, U32>:
   match t:
     case Wt{st, Wr{ans, out, stop}}:
-      List.reverse(&2, U32, out)
+      wc_keep(ended(stop, st), out)
+
+# whether a run died (or was cut short)
+def wc_died(t: Wt) -> Bool:
+  match t:
+    case Wt{st, Wr{ans, out, stop}}:
+      Bool.not(ended(stop, st))
 
 # the run one step at a time, for at most fuel steps
 def wc_go(fuel: Nat, t: Wt, +world: List<&2, Wf>, +threads: U32) -> List<&2, U32>:
   match fuel, t:
     case 0n, Wt{st, Wr{ans, out, stop}}:
-      List.reverse(&2, U32, out)
+      wc_keep(ended(stop, st), out)
     case 1n+p, Wt{st, Wr{ans, out, True{}}}:
-      List.reverse(&2, U32, out)
+      wc_keep(ended(True{}, st), out)
     case 1n+p, Wt{st, Wr{ans, out, False{}}}:
       wc_go(p, wc_turn(step(st, ans), out, world, threads), world, threads)
 
+def create_run(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> Wt:
+  wc_run(depth(), wc_turn(create_start(names, gz, False{}, "out", level), [], world, threads), world, threads)
+
 # tar c (gz: tar cz at level) of the named files of world, with threads
-# workers (the batch size follows it), as the archive's bytes
+# workers (the batch size follows it), as the archive's bytes (none if
+# the run died)
 def run_create(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> List<&2, U32>:
-  wc_out(wc_run(depth(), wc_turn(create_start(names, gz, False{}, "out", level), [], world, threads), world, threads))
+  wc_out(create_run(world, names, gz, level, threads))
+
+# whether that run died
+def create_died(+world: List<&2, Wf>, names: List<&2, String>, gz: Bool, +level: U32, +threads: U32) -> Bool:
+  wc_died(create_run(world, names, gz, level, threads))
 
 # an answer, the files written so far (reversed), and whether the run is over
 type Xr is Type:
@@ -937,8 +1151,20 @@ def xt_go(fuel: Nat, t: Xt) -> List<&2, Wf>:
     case 1n+p, Xt{st, Xr{ans, files, False{}}}:
       xt_go(p, xt_turn(step(st, ans), files))
 
+def xt_done(t: Xt) -> Bool:
+  match t:
+    case Xt{st, Xr{ans, files, stop}}:
+      stop
+
+def extract_run(+bytes: List<&2, U32>, gz: Bool) -> Xt:
+  +n = llen(bytes, 0)
+  xt_run(depth(), xt_turn(step(SXRead{gz, True{}, False{}}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+
 # tar x (gz: tar xz; gzip'd input is detected either way) of an archive's
 # bytes: the files it writes, in order, as (name, bytes)
 def run_extract(+bytes: List<&2, U32>, gz: Bool) -> List<&2, Wf>:
-  +n = llen(bytes, 0)
-  xt_out(xt_run(depth(), xt_turn(step(SXRead{gz, True{}, False{}}, AData{(wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), [])))
+  xt_out(extract_run(bytes, gz))
+
+# whether that run ended (within its 2^32 requests)
+def extract_done(+bytes: List<&2, U32>, gz: Bool) -> Bool:
+  xt_done(extract_run(bytes, gz))

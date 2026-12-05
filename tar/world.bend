@@ -59,3 +59,53 @@ def no_magic(ws: List<&2, Tar.Wf>) -> Bool:
 # archive at most 2^30 bytes (R.large)
 def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   Bool.and(distinct(ws), Bool.and(T.members_ok(members(ws)), Bool.and(no_magic(ws), R.large(T.archive(members(ws))))))
+
+# every file's name is one tar x writes as it is: relative, not empty, no
+# ".." component (Tar.name_ok)
+def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
+  match fs:
+    case Nil{}:
+      True{}
+    case Con{Tar.Wf{n, b}, t}:
+      Bool.and(Tar.name_ok(n), safe_all(t))
+
+# What tar c checks before it writes anything (Tar.ck_go); it dies on a
+# world that fails it. size_of is the size tar c is told for a name: the
+# first file of that name, its length saturated at 2^32 - 1 (Tar.lsize).
+def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U32:
+  Tar.lsize(Tar.look(ws, n), 0)
+
+# each name safe (Tar.name_ok), at most 100 bytes (Tar.fits), its file
+# at most 2^30 bytes (Tar.tm_ok), and none of the later names (Tar.unseen)
+def good(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{h, +t}:
+      +nm = h
+      Bool.and(Bool.and(Tar.tm_ok(nm, size_of(ws, nm)), Tar.unseen(nm, t)), good(ws, t))
+
+# the archive's members' bytes (a header, the data, its padding each),
+# summed from the last name, saturated at 2^30 + 1 (Tar.tot_add)
+def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
+  match xs:
+    case Nil{}:
+      0
+    case Con{h, t}:
+      +nm = h
+      Tar.tot_add(total(ws, t), size_of(ws, nm))
+
+# the first name does not start with gzip's magic 1f 8b
+def first_ok(xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      Bool.not(Tar.magic(h))
+
+# tar c of the world's names goes ahead: the first name not gzip's magic,
+# every member good, and the archive (members and two zero blocks) at most
+# 2^30 bytes
+def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
+  +ns = names(ws)
+  Bool.and(first_ok(ns), Bool.and(good(ws, ns), U32.is_le(total(ws, ns), 1073740800)))
