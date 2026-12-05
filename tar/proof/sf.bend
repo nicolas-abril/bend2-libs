@@ -152,7 +152,7 @@ def STEP(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +h: {okl(s
         case False{}:
           match ans:
             case Tar.AGo{}:
-              WN(f, Ustar.header_at(a, Tar.next_off(off, size), n), n, ex, files, p, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h))
+              WN(f, Ustar.header_at_x(a, Tar.next_off(off, size), n), n, ex, files, p, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h))
             case Tar.AArgs{args}:
               (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}}, ({==}, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h)))
             case Tar.AEnv{r}:
@@ -170,7 +170,7 @@ def STEP(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +h: {okl(s
         case False{}:
           match ans:
             case Tar.AArr{a}:
-              WN(f, Ustar.header_at(a, Tar.next_off(off, size), n), n, ex, files, p, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h))
+              WN(f, Ustar.header_at_x(a, Tar.next_off(off, size), n), n, ex, files, p, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h))
             case Tar.AGo{}:
               (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}}, ({==}, Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(f, 1n+p), h)))
             case Tar.AArgs{args}:
@@ -303,7 +303,7 @@ def UB1(+u: U32) -> {Nat.is_lt(U32.to_nat(u), 1n+Arr.C4.Nat.up(32n, 1n)) == True
 def WST(r: Array<U32> & U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_start(r, True{}, False{}), []), P):
   match r:
     case (a, +n):
-      WN(U32.to_nat((n / 512 + 1 : U32)), Ustar.header_at(a, 0, n), n, True{}, [], P, {==}, hP((n / 512 + 1 : U32)))
+      WN(U32.to_nat((n / 512 + 1 : U32)), Ustar.header_at_x(a, 0, n), n, True{}, [], P, {==}, hP((n / 512 + 1 : U32)))
 
 def PEEK(r: Array<U32> & Bool, +n: U32, gz: Bool, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_peek(r, n, gz, True{}, False{}), []), P):
   match r:
