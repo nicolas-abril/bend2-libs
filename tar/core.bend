@@ -1179,3 +1179,51 @@ def run_extract(+bytes: List<&2, U32>, gz: Bool) -> List<&2, Wf>:
 # whether that run ended (within its 2^32 requests)
 def extract_done(+bytes: List<&2, U32>, gz: Bool) -> Bool:
   xt_done(extract_run(bytes, gz))
+
+# The command line
+# ----------------
+# A run from its args (the program's name first): the machine's first
+# answer is the args (boot's QArgs). tar c writes its archive into the
+# world under the file the args name; tar x reads that file from the world.
+
+# tar c from args with threads workers
+def cli_create_run(+world: List<&2, Wf>, args: List<String>, +threads: U32) -> Wt:
+  wc_run(depth(), wc_turn(step(SArgs{}, AArgs{args}), [], world, threads), world, threads)
+
+def opts_file(p: Opts & List<&2, String>) -> String:
+  (o, ms) = p
+  match o:
+    case Opts{mode, gz, verbose, file, level}:
+      path_out(file)
+
+# the archive file the args name ("/dev/stdout" for "-")
+def cli_file(args: List<String>) -> String:
+  match args:
+    case Con{prog, Con{h, t}}:
+      opts_file(parse(args_list(h <> t)))
+    case _:
+      "/dev/stdout"
+
+# the world after tar c from args: the archive written (none if the run
+# died) as the file the args name, in front of the files there were
+def cli_create(+world: List<&2, Wf>, args: List<String>, +threads: U32) -> List<&2, Wf>:
+  Wf{cli_file(args), wc_out(cli_create_run(world, args, threads))} <> world
+
+# whether that run died
+def cli_create_died(+world: List<&2, Wf>, args: List<String>, +threads: U32) -> Bool:
+  wc_died(cli_create_run(world, args, threads))
+
+# a run's start: the file it reads, looked up in the world (a run that
+# asks for anything else first stops there)
+def xi_first(g: Go, +world: List<&2, Wf>) -> Xt:
+  match g:
+    case Go{QRead{name}, st}:
+      +b = look(world, name)
+      +n = llen(b, 0)
+      xt_run(depth(), xt_turn(step(st, AData{(wb_go(b, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0), n)}), []))
+    case Go{q, st}:
+      Xt{st, Xr{AGo{}, [], True{}}}
+
+# tar x from args, reading the world: the files it writes, in order
+def cli_extract(+world: List<&2, Wf>, args: List<String>) -> List<&2, Wf>:
+  xt_out(xi_first(step(SArgs{}, AArgs{args}), world))

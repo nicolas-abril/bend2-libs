@@ -109,3 +109,124 @@ def first_ok(xs: List<&2, String>) -> Bool:
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
   Bool.and(first_ok(ns), Bool.and(good(ws, ns), Tar.room(total(ws, ns))))
+
+# Command lines
+# -------------
+
+# the flag letters: z (gzip), v (verbose)
+def zs(z: Bool) -> String:
+  match z:
+    case True{}:
+      "z"
+    case False{}:
+      ""
+
+def vs(v: Bool) -> String:
+  match v:
+    case True{}:
+      "v"
+    case False{}:
+      ""
+
+# a level digit: k for k < 10, none from 10 on
+def ds(k: Nat) -> String:
+  match k:
+    case 0n:
+      "0"
+    case 1n+k1:
+      match k1:
+        case 0n:
+          "1"
+        case 1n+k2:
+          match k2:
+            case 0n:
+              "2"
+            case 1n+k3:
+              match k3:
+                case 0n:
+                  "3"
+                case 1n+k4:
+                  match k4:
+                    case 0n:
+                      "4"
+                    case 1n+k5:
+                      match k5:
+                        case 0n:
+                          "5"
+                        case 1n+k6:
+                          match k6:
+                            case 0n:
+                              "6"
+                            case 1n+k7:
+                              match k7:
+                                case 0n:
+                                  "7"
+                                case 1n+k8:
+                                  match k8:
+                                    case 0n:
+                                      "8"
+                                    case 1n+k9:
+                                      match k9:
+                                        case 0n:
+                                          "9"
+                                        case 1n+k10:
+                                          ""
+
+# the level it sets: k, else gzip's default 6
+def lvl(k: Nat) -> U32:
+  match k:
+    case 0n:
+      0
+    case 1n+k1:
+      match k1:
+        case 0n:
+          1
+        case 1n+k2:
+          match k2:
+            case 0n:
+              2
+            case 1n+k3:
+              match k3:
+                case 0n:
+                  3
+                case 1n+k4:
+                  match k4:
+                    case 0n:
+                      4
+                    case 1n+k5:
+                      match k5:
+                        case 0n:
+                          5
+                        case 1n+k6:
+                          match k6:
+                            case 0n:
+                              6
+                            case 1n+k7:
+                              match k7:
+                                case 0n:
+                                  7
+                                case 1n+k8:
+                                  match k8:
+                                    case 0n:
+                                      8
+                                    case 1n+k9:
+                                      match k9:
+                                        case 0n:
+                                          9
+                                        case 1n+k10:
+                                          6
+
+def str_list(xs: List<&2, String>) -> List<String>:
+  match xs:
+    case Nil{}:
+      []
+    case Con{h, t}:
+      h <> str_list(t)
+
+# tar -c[z][v][0-9]f F names
+def c_args(z: Bool, v: Bool, k: Nat, +f: String, ns: List<&2, String>) -> List<String>:
+  "tar" <> String.append("-c", String.append(zs(z), String.append(vs(v), String.append(ds(k), "f")))) <> f <> str_list(ns)
+
+# tar -x[z][v]f F
+def x_args(z: Bool, v: Bool, +f: String) -> List<String>:
+  "tar" <> String.append("-x", String.append(zs(z), String.append(vs(v), "f"))) <> f <> []
