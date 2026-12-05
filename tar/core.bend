@@ -412,6 +412,22 @@ type Fs is Type:
   FNeed{fuel: Nat, more: Bool, src: Ustar.Gsrc, name: String, at: U32, a: Array<U32>, start: U32, n: U32, cap: U32, pos: U32}
   FFull{bt: Ustar.Bt}
 
+# A member's head goes in whole when it fits before limit (a pax head may
+# not, though 512 bytes do); else the batch ends before it.
+def head_src(fits: Bool, +nm: String, +sz: U32, rest: List<&1, Ustar.Tm>) -> Ustar.Gsrc:
+  match fits:
+    case True{}:
+      Ustar.GData{nm, sz, 0, rest}
+    case False{}:
+      Ustar.GFiles{Ustar.Tm{nm, sz} <> rest}
+
+def head_put(fits: Bool, +nm: String, +sz: U32, ob: Words.Sink) -> Words.Sink:
+  match fits:
+    case True{}:
+      Words.put_str(Ustar.entry_head(nm, sz), ob)
+    case False{}:
+      ob
+
 def fill_go(fuel: Nat, more: Bool, src: Ustar.Gsrc, ob: Words.Sink, +limit: U32) -> Fs:
   match fuel, more, src, ob:
     case f, m, Ustar.GDone{}, out:
@@ -427,7 +443,8 @@ def fill_go(fuel: Nat, more: Bool, src: Ustar.Gsrc, ob: Words.Sink, +limit: U32)
       +sz = size
       +pp = pos
       +next = (pp + Ustar.entry_len(nm) : U32)
-      fill_go(p, U32.is_lt(next, limit), Ustar.GData{nm, sz, 0, rest}, Words.put_str(Ustar.entry_head(nm, sz), Words.Sink{a, cap, pp}), limit)
+      +fits = U32.is_le(next, limit)
+      fill_go(p, Bool.and(fits, U32.is_lt(next, limit)), head_src(fits, nm, sz, rest), head_put(fits, nm, sz, Words.Sink{a, cap, pp}), limit)
     case 1n+p, True{}, Ustar.GData{name, size, at, rest}, Words.Sink{a, cap, pos}:
       +nm = name
       +sz = size
