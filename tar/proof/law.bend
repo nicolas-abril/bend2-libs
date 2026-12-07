@@ -23,6 +23,7 @@ import ./pc.bend as PC
 import ./gzl2.bend as G2
 import ./gzl6.bend as G6
 import ./gx.bend as GX
+import ./gxk.bend as GK
 import ./pg.bend as PG
 import ../../byte-words/words.bend as Words
 
@@ -60,7 +61,7 @@ def GZX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") =
     Equal.cong(L, Wl, z => Tar.run_extract_v(z, True{}, xv), Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), R.gz_stream(level, cr, G6.bsT(4096n, W, th), N), ec),
     Equal.trans(Wl, Tar.run_extract_v(R.gz_stream(level, cr, G6.bsT(4096n, W, th), N), True{}, xv), GX.RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), R.gz_stream(level, cr, G6.bsT(4096n, W, th), N)), W,
       RXZ(xv, R.gz_stream(level, cr, G6.bsT(4096n, W, th), N)),
-      GX.GXW(xv, W, level, cr, G6.bsT(4096n, W, th), G6.GZA(W, th, 4096n, hk, hW), G6.GZB(W, th, 4096n, hk), PD4.mo(W, ok), PD4.big(W, ok), sn, PD4.nl(W, ok))))
+      GX.GXW(xv, W, level, cr, G6.bsT(4096n, W, th), GK.CRT(W, th, 4096n, hk, hW), G6.GZA(W, th, 4096n, hk, hW), G6.GZB(W, th, 4096n, hk), PD4.mo(W, ok), PD4.big(W, ok), sn, PD4.nl(W, ok))))
 
 # Laws.tar_real: plain or gzip'd
 def TR(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
