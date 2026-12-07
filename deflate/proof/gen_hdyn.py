@@ -820,6 +820,7 @@ def gen_mc():
          "# the unsent ones zero), whatever HCLEN is",
          "def MC(+nc: Nat, +cl: List<&2, Nat>, +h19: {Nat.is_eq(S.lenl(cl), 19n) == True{} : Bool}, +h8: {all8(cl) == True{} : Bool}, +hz: {clz(Nat.sub(19n, nc), nc, cl) == True{} : Bool}, +hn: {Nat.is_lt(nc, 20n) == True{} : Bool}) -> %s:" % G("cl", "nc")]
     cs = ["c%d" % j for j in range(19)]
+    leaves = []
 
     def lst(k, tail, lo=0):
         x = tail
@@ -871,7 +872,11 @@ def gen_mc():
                 cj = "Nat.is_eq(U32.to_nat(0), %s)" % c
                 pj = "Hb.eqb(U32.to_nat(0), %s, Equal.trans(Nat, U32.to_nat(0), 0n, %s, {==}, Equal.sym(Nat, %s, 0n, %s)))" % (c, c, c, ez)
             pf = "Arr.BP.and.mk(%s, K.mirr(5n, %s, %s, %dn), %s, %s)" % (cj, CT, lst(19, "[]", j + 1), j + 1, pj, pf)
-        w.append(ind + "Equal.trans(Bool, K.mirr(5n, %s, %s, 0n), K.mirr(5n, %s, %s, 0n), True{}, Equal.cong(Arr.D.BT, Bool, t => K.mirr(5n, t, %s, 0n), %s, %s, {==}), %s)" % (CT0, L, CT, L, L, CT0, CT, pf))
+        # each K's leaf is its own lemma (one small check each)
+        leaves.append("def MC.k%d(%s, +h8: {all8(%s) == True{} : Bool}, +hz: {clz(Nat.sub(19n, %s), %s, %s) == True{} : Bool}) -> %s:\n  " % (K, ", ".join("+%s: Nat" % c for c in cs), L, Kn, Kn, L, G(L, Kn))
+                      + "Equal.trans(Bool, K.mirr(5n, %s, %s, 0n), K.mirr(5n, %s, %s, 0n), True{}, Equal.cong(Arr.D.BT, Bool, t => K.mirr(5n, t, %s, 0n), %s, %s, {==}), %s)\n" % (CT0, L, CT, L, L, CT0, CT, pf))
+        w.append(ind + "MC.k%d(%s, h8, hz)" % (K, ", ".join(cs)))
+    emit("# MC's leaves, one per HCLEN\n" + "\n".join(leaves))
     emit("\n".join(w) + "\n")
 
 
