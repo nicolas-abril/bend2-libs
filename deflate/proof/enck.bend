@@ -162,17 +162,38 @@ def BGO(go: Bool, +F: Arr.D.BT, +O: Arr.D.BT, +hO: {Arr.AR.perf(4n, O) == True{}
     case False{}:
       BDEC(False{}, F, O, T, hT, nt)
 
+# the steps of bq_due, over variables (rigid)
+def BQD(-fl: Array<U32>, -ob: Array<U32>, +nt: U32, +cov: U32, +left: U32) -> {D.bq_due(fl, ob, nt, cov, left) == D.bq_sn(Array.get(U32, ob, 10), fl, nt, cov, left) : D.Bq}:
+  {==}
+
+def BQS(-fl: Array<U32>, -ob: Array<U32>, +s: U32, +nt: U32, +cov: U32, +left: U32) -> {D.bq_sn((ob, s), fl, nt, cov, left) == D.bq_kc(D.kc_loop(286n, D.Kc{fl, Array.new(U32, 4n, 0)}, 0), ob, s, (nt - s : U32), cov, left, nt) : D.Bq}:
+  {==}
+
+def BQK(-fl: Array<U32>, -t: Array<U32>, -ob: Array<U32>, +no: U32, +nn: U32, +cov: U32, +left: U32, +nt: U32) -> {D.bq_kc(D.Kc{fl, t}, ob, no, nn, cov, left, nt) == D.bq_go(fl, ob, t, no, nn, cov, nt, bgc(cov, left, no)) : D.Bq}:
+  {==}
+
+def MDU(+F: Arr.D.BT, +O: Arr.D.BT, +nt: U32, +cov: U32, +left: U32) -> {mdue(F, O, nt, cov, left) == bgo(bgc(cov, left, Arr.AR.A.at(4n, O, U32.to_nat(10))), O, mkc(286n, F, Pk.Zt(4n), 0), Arr.AR.A.at(4n, O, U32.to_nat(10)), (nt - Arr.AR.A.at(4n, O, U32.to_nat(10)) : U32), cov, nt) : SP}:
+  {==}
+
 def DUEQ(+F: Arr.D.BT, +hF: {Arr.AR.perf(9n, F) == True{} : Bool}, +O: Arr.D.BT, +hO: {Arr.AR.perf(4n, O) == True{} : Bool}, +nt: U32, +cov: U32, +left: U32)
     -> {D.bq_due(Arr.AR.toArr(F), Arr.AR.toArr(O), nt, cov, left) == bqr(F, mdue(F, O, nt, cov, left)) : D.Bq}:
   +sn = Arr.AR.A.at(4n, O, U32.to_nat(10))
   +MK = mkc(286n, F, Pk.Zt(4n), 0)
-  Equal.trans(D.Bq, D.bq_sn(Array.get(U32, Arr.AR.toArr(O), 10), Arr.AR.toArr(F), nt, cov, left), D.bq_sn((Arr.AR.toArr(O), sn), Arr.AR.toArr(F), nt, cov, left), bqr(F, mdue(F, O, nt, cov, left)),
+  Equal.trans(D.Bq, D.bq_due(Arr.AR.toArr(F), Arr.AR.toArr(O), nt, cov, left), D.bq_sn(Array.get(U32, Arr.AR.toArr(O), 10), Arr.AR.toArr(F), nt, cov, left), bqr(F, mdue(F, O, nt, cov, left)),
+    BQD(Arr.AR.toArr(F), Arr.AR.toArr(O), nt, cov, left),
+    Equal.trans(D.Bq, D.bq_sn(Array.get(U32, Arr.AR.toArr(O), 10), Arr.AR.toArr(F), nt, cov, left), D.bq_sn((Arr.AR.toArr(O), sn), Arr.AR.toArr(F), nt, cov, left), bqr(F, mdue(F, O, nt, cov, left)),
     Equal.cong(Array<U32> & U32, D.Bq, r => D.bq_sn(r, Arr.AR.toArr(F), nt, cov, left), Array.get(U32, Arr.AR.toArr(O), 10), (Arr.AR.toArr(O), sn), Arr.AR.get.ok(4n, Arr.AR.toArr(O), O, {==}, hO, {==}, 10, {==})),
+    Equal.trans(D.Bq, D.bq_sn((Arr.AR.toArr(O), sn), Arr.AR.toArr(F), nt, cov, left), D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Array.new(U32, 4n, 0)}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), bqr(F, mdue(F, O, nt, cov, left)),
+    BQS(Arr.AR.toArr(F), Arr.AR.toArr(O), sn, nt, cov, left),
     Equal.trans(D.Bq, D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Array.new(U32, 4n, 0)}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(Pk.Zt(4n))}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), bqr(F, mdue(F, O, nt, cov, left)),
-      Equal.cong(Array<U32>, D.Bq, x => D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), x}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n)),
-      Equal.trans(D.Bq, D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(Pk.Zt(4n))}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.bq_kc(D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(MK)}, Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), bqr(F, mdue(F, O, nt, cov, left)),
-        Equal.cong(D.Kc, D.Bq, k => D.bq_kc(k, Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(Pk.Zt(4n))}, 0), D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(MK)}, KC(286n, F, hF, Pk.Zt(4n), Pk.Zt.perf(4n), 0, kcb286())),
-        BGO(bgc(cov, left, sn), F, O, hO, MK, KCP(286n, F, Pk.Zt(4n), Pk.Zt.perf(4n), 0), sn, (nt - sn : U32), cov, nt))))
+    Equal.cong(Array<U32>, D.Bq, x => D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), x}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), Array.new(U32, 4n, 0), Arr.AR.toArr(Pk.Zt(4n)), Pk.Zt.new(4n)),
+    Equal.trans(D.Bq, D.bq_kc(D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(Pk.Zt(4n))}, 0), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.bq_kc(D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(MK)}, Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), bqr(F, mdue(F, O, nt, cov, left)),
+    Equal.cong(D.Kc, D.Bq, k => D.bq_kc(k, Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.kc_loop(286n, D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(Pk.Zt(4n))}, 0), D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(MK)}, KC(286n, F, hF, Pk.Zt(4n), Pk.Zt.perf(4n), 0, kcb286())),
+    Equal.trans(D.Bq, D.bq_kc(D.Kc{Arr.AR.toArr(F), Arr.AR.toArr(MK)}, Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt), D.bq_go(Arr.AR.toArr(F), Arr.AR.toArr(O), Arr.AR.toArr(MK), sn, (nt - sn : U32), cov, nt, bgc(cov, left, sn)), bqr(F, mdue(F, O, nt, cov, left)),
+    BQK(Arr.AR.toArr(F), Arr.AR.toArr(MK), Arr.AR.toArr(O), sn, (nt - sn : U32), cov, left, nt),
+    Equal.trans(D.Bq, D.bq_go(Arr.AR.toArr(F), Arr.AR.toArr(O), Arr.AR.toArr(MK), sn, (nt - sn : U32), cov, nt, bgc(cov, left, sn)), bqr(F, bgo(bgc(cov, left, sn), O, MK, sn, (nt - sn : U32), cov, nt)), bqr(F, mdue(F, O, nt, cov, left)),
+    BGO(bgc(cov, left, sn), F, O, hO, MK, KCP(286n, F, Pk.Zt(4n), Pk.Zt.perf(4n), 0), sn, (nt - sn : U32), cov, nt),
+    Equal.cong(SP, D.Bq, r => bqr(F, r), bgo(bgc(cov, left, sn), O, MK, sn, (nt - sn : U32), cov, nt), mdue(F, O, nt, cov, left), Equal.sym(SP, mdue(F, O, nt, cov, left), bgo(bgc(cov, left, sn), O, MK, sn, (nt - sn : U32), cov, nt), MDU(F, O, nt, cov, left))))))))))
 
 # ob' stays perfect
 def BDP(end: Bool, +O: Arr.D.BT, +hO: {Arr.AR.perf(4n, O) == True{} : Bool}, +T: Arr.D.BT, +hT: {Arr.AR.perf(4n, T) == True{} : Bool}, +nt: U32) -> {Arr.AR.perf(4n, spob(bdec(end, O, T, nt))) == True{} : Bool}:

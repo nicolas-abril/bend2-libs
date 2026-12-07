@@ -67,13 +67,30 @@ def AWE(+a: Wr.AW) -> Wr.AW:
 def PAD(+a: Wr.AW) -> List<&2, Bool>:
   S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, AWE(a))))))
 
+# ASO by its definition, and stored_bw on a pair (generic)
+def ASO.eq(+S: U32, +cov: U32, +fin: Bool, +rs: List<&2, U32>) -> {SB.aloopS(1n+U32.to_nat((cov / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, S, cov, (cov / 65535 + 1 : U32), fin, rs) == ASO(S, cov, fin, rs) : Wr.AW}:
+  {==}
+
+def SBW(-a: Array<U32>, -bw: D.Bw) -> {D.stored_bw((a, bw)) == bw : D.Bw}:
+  {==}
+
+# eta with AWE, and FIN with AWE (generic, so their instances meet the
+# goals syntactically and the writer state is never unfolded)
+def AWE.eta(+a: Wr.AW) -> {a == AWE(a) : Wr.AW}:
+  L0.aw.eta(a)
+
+def FINE(+a: Wr.AW, +dm: Nat, +hw: {Wr.wi(16n, AWE(a), dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, AWE(a), False{})), [])) == S.app(Wr.view(Wr.aw.h(a), Wr.aw.buf(a), Wr.aw.cnt(a)), PAD(a)) : List<&2, Bool>}:
+  Wr.FIN(16n, Wr.aw.h(a), Wr.aw.C(a), Wr.aw.p(a), Wr.aw.buf(a), Wr.aw.cnt(a), False{}, dm, hw, hdm30, hs)
+
 # The core, generic in the tree depth, the start and the length
 # --------------------------------------------------------------
 ''')
 w(f"# stored_out on the code is the model's writer\ndef C.code({PC}) -> {{{code_bits(ARR, 'S', 'cov', 'fin')} == {model_bits(X)} : {LB}}}:")
 w(f"  +e3 = Equal.cong(D.Bw, {LB}, bw => S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, bw, S, cov, fin))), [])), {BW0}, Wr.real(16n, {A0}, False{{}}), Wr.INIT.ok())")
-w(f"  +e4 = Equal.cong(Array<U32> & D.Bw, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(x)), [])), D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, {X}, False{{}})), SB.OUTG.ok(W, eW, hW0, cov, Dp, h2, hNd, S, SN, hS, hSN, 16n, {A0}, False{{}}, dm, Wr.INIT.wi(dm, hdm16), hdm30, 4n, hs, fin, rs, hd, h31, hl))")
-w(f"  Equal.trans({LB}, {code_bits(ARR, 'S', 'cov', 'fin')}, S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), {model_bits(X)}, e3, e4)")
+w(f"  +e4o = Equal.trans(Array<U32> & D.Bw, D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, SB.aloopS(1n+U32.to_nat((cov / 65535 : U32)), 16n, Wr.AW{{[], 65536, 0, 0, 0}}, 0, S, cov, (cov / 65535 + 1 : U32), fin, rs), False{{}})), ({ARR}, Wr.real(16n, {X}, False{{}})), SB.OUTG.ok(W, eW, hW0, cov, Dp, h2, hNd, S, SN, hS, hSN, 16n, {A0}, False{{}}, dm, Wr.INIT.wi(dm, hdm16), hdm30, 4n, hs, fin, rs, hd, h31, hl), Equal.cong(Wr.AW, Array<U32> & D.Bw, z => ({ARR}, Wr.real(16n, z, False{{}})), SB.aloopS(1n+U32.to_nat((cov / 65535 : U32)), 16n, Wr.AW{{[], 65536, 0, 0, 0}}, 0, S, cov, (cov / 65535 + 1 : U32), fin, rs), {X}, ASO.eq(S, cov, fin, rs)))")
+w(f"  +e4 = Equal.cong(Array<U32> & D.Bw, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(x)), [])), D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, {X}, False{{}})), e4o)")
+w(f"  +e4b = Equal.cong(D.Bw, {LB}, b => S.bbits(R.sink_onto(D.bw_fin(b), [])), D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}}))), Wr.real(16n, {X}, False{{}}), SBW({ARR}, Wr.real(16n, {X}, False{{}})))")
+w(f"  Equal.trans({LB}, {code_bits(ARR, 'S', 'cov', 'fin')}, S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), {model_bits(X)}, e3, Equal.trans({LB}, S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}})))), [])), {model_bits(X)}, e4, e4b))")
 w("")
 w(f"# the writer's view is enc of the blocks\ndef C.view({PC}) -> {{{viewX} == {encF} : {LB}}}:")
 w(f"  Equal.trans({LB}, {viewX}, Wr.aw.view({X}), {encF}, L0.aw.vw({X}),")
@@ -81,9 +98,9 @@ w(f"    Equal.trans({LB}, Wr.aw.view({X}), S.app(Wr.aw.view({A0}), St.enc({F}, S
 w(f"      Equal.cong({LB}, {LB}, V => S.app(V, St.enc({F}, S.blen(V))), Wr.aw.view({A0}), [], Wr.INIT.view())))")
 w("")
 w(f"# the model's writer, finished, is the view then the pad\ndef C.fin({PC}) -> {{{model_bits(X)} == S.app({viewX}, PAD({X})) : {LB}}}:")
-w(f"  +hwX = Equal.trans(Bool, Wr.wi(16n, {E}, dm), Wr.wi(16n, {X}, dm), True{{}}, Equal.cong(Wr.AW, Bool, x => Wr.wi(16n, x, dm), {E}, {X}, Equal.sym(Wr.AW, {X}, {E}, L0.aw.eta({X}))), SB.OUTG.wi({GA}))")
-w(f"  +e5 = Equal.cong(Wr.AW, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, x, False{{}})), [])), {X}, {E}, L0.aw.eta({X}))")
-w(f"  +e6 = Wr.FIN(16n, Wr.aw.h({X}), Wr.aw.C({X}), Wr.aw.p({X}), Wr.aw.buf({X}), Wr.aw.cnt({X}), False{{}}, dm, hwX, hdm30, SB.OUTG.sl({GA}))")
+w(f"  +hwX = Equal.trans(Bool, Wr.wi(16n, {E}, dm), Wr.wi(16n, {X}, dm), True{{}}, Equal.cong(Wr.AW, Bool, x => Wr.wi(16n, x, dm), {E}, {X}, Equal.sym(Wr.AW, {X}, {E}, AWE.eta({X}))), SB.OUTG.wi({GA}))")
+w(f"  +e5 = Equal.cong(Wr.AW, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, x, False{{}})), [])), {X}, {E}, AWE.eta({X}))")
+w(f"  +e6 = FINE({X}, dm, hwX, hdm30, SB.OUTG.sl({GA}))")
 w(f"  Equal.trans({LB}, {model_bits(X)}, {model_bits(E)}, S.app({viewX}, PAD({X})), e5, e6)")
 w("")
 w(f"def pl0(fin: Bool) -> {{Et.pl(fin, S.zeros(Wr.padb(0n))) == True{{}} : Bool}}:\n  match fin:\n    case True{{}}:\n      {{==}}\n    case False{{}}:\n      {{==}}\n")
