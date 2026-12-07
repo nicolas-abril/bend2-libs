@@ -12,7 +12,7 @@ def getdef(src, nm):
 B = "Nat.add(Hcv, 11n)"
 HX = "+Hcv: Nat, +eH: {U32.to_nat(317520) == Hcv : Nat}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hQ: {Sp.p2(15n) == Q : Nat}, +hdm7: {Nat.is_lt(7n+dm, 32n) == True{} : Bool}, "
 def loc(d):
-    d = re.sub(r"(?<![\w.])(ST|LB|bnd|TRL|HBF)\(", r"H3b.\1(", d)
+    d = re.sub(r"(?<![\w.])(ST|LB|bnd|TRL|HBF|LBR|CKL1|CKLS|BND0|BND1|BNDS)\(", r"H3b.\1(", d)
     return d.replace("Nat.add(Lk.Bd(dm), 11n)", B)
 alb = getdef(hb3, "ALB").replace("def ALB(", "def ALBY(")
 alb = alb.replace("+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},\n", "+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, " + HX + "\n", 1)

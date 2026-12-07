@@ -12,12 +12,13 @@ import ./decoder.bend as Dc
 import ./tables.bend as Tb
 import ./entile4.bend as E4
 import ./entile10.bend as E10
+import ./emp0.bend as E0
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 
 # an empty chunk at any configuration
-def Z(+g: U32, +lz: U32, +ni: U32, +c: U32, s: Bool) -> {R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])) == [1, 0, 0, 255, 255] : List<&2, U32>}:
-  {==}
+def Z(+g: U32, +lz: U32, +ni: U32, +c: U32, +s: Bool) -> {R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])) == [1, 0, 0, 255, 255] : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])), E0.EB(True{}), [1, 0, 0, 255, 255], E0.ZC(Array.new(U32, 0n, 0), 0, True{}, g, lz, ni, c, s), E0.EBT())
 
 def DB0.e(+level: U32) -> {R.deflate_bytes(level, []) == R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])) : List<&2, U32>}:
   {==}

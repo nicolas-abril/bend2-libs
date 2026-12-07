@@ -64,6 +64,7 @@ def check(s, name):
 HB5 = src("hb5.bend")
 imports = HB5[HB5.index("import Base"):HB5.index("\n\n", HB5.index("import Base"))]
 imports = imports.replace("import ./dfw4.bend as W4\n", "import ./bdfh.bend as W4\n")
+imports = imports.replace("import ./bignx.bend as Bx\n", "")  # hb5's cHc only
 imports = imports.replace("import ./room18.bend as R18\n", "import ./room18.bend as R18\nimport ./hb5.bend as H5\nimport ./bgeok.bend as Bk\nimport ./broom.bend as Br\nimport ./bln0.bend as B0n\n")
 assert "./hb5.bend as H5" in imports and "./bdfh.bend as W4" in imports
 

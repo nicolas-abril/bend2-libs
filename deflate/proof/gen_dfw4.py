@@ -2,6 +2,7 @@
 # DFPI at its first state, given its room budget (HRK); the bundles of every
 # chunk of a nonempty input (PCKP / PCKXP) and so entile10's PCKX.
 # `python3 proof/gen_dfw4.py proof/dfx.bend proof/dfw4.bend`
+# (on the untransformed dfx.bend; then python3 proof/gen_zt.py, see its header)
 import sys
 src = open(sys.argv[1]).read()
 i = src.index("  H.DFP(", src.index("def WKP(")) + len("  H.DFP(")

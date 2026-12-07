@@ -22,6 +22,8 @@ import ./entile6.bend as E6
 import ./entile8.bend as E8
 import ./dfi2.bend as I2
 import ./sharp0.bend as Sz
+import ./bign.bend as Bn
+import ./bignx.bend as Bx
 import ./dfw4.bend as W4
 import ../roundtrip.bend as R
 import ../deflate.bend as D
@@ -77,8 +79,29 @@ def CHL(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(2539
   C2.sub.le(U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32)), U32.to_nat(253952), h3)
 
 # the closed budget at dm = 18
-def cR18() -> {Nat.is_lt(Nat.add(Nat.add(Nat.add(80n, U32.to_nat(253952)), Nat.add(Nat.add(4252n, Arr.AR.P2(18n)), Nat.double(U32.to_nat(253952)))), Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})))), Lk.Bd(18n)) == True{} : Bool}:
+# (in 2^12 units, by bignx's R18G; the big values are only evaluated
+# against their bounds)
+def c18a() -> {Nat.is_lt(Nat.add(80n, U32.to_nat(253952)), 1n+Arr.C4.Nat.up(12n, 63n)) == True{} : Bool}:
   {==}
+
+def c18b() -> {Nat.is_lt(Nat.add(4252n, Arr.AR.P2(18n)), 1n+Arr.C4.Nat.up(12n, 66n)) == True{} : Bool}:
+  {==}
+
+def c18c() -> {Nat.is_lt(U32.to_nat(253952), 1n+Arr.C4.Nat.up(12n, 62n)) == True{} : Bool}:
+  {==}
+
+def c18d() -> {Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0}))), 1n+Arr.C4.Nat.up(12n, 1n)) == True{} : Bool}:
+  {==}
+
+# 2^12 256 = Bd(18), generically
+def c18B() -> {Arr.C4.Nat.up(12n, Arr.C4.Nat.up(6n, 4n)) == Lk.Bd(18n) : Nat}:
+  Equal.trans(Nat, Arr.C4.Nat.up(12n, Arr.C4.Nat.up(6n, 4n)), Arr.C4.Nat.up(Nat.add(12n, 6n), 4n), Lk.Bd(18n), Bn.upa(12n, 6n, 4n),
+    Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(12n, 6n), 4n), Arr.C4.Nat.up(18n, 4n), Lk.Bd(18n), Equal.cong(Nat, Nat, m => Arr.C4.Nat.up(m, 4n), Nat.add(12n, 6n), 18n, {==}), Equal.sym(Nat, Lk.Bd(18n), Arr.C4.Nat.up(18n, 4n), Bn.Bd4(18n))))
+
+def cR18() -> {Nat.is_lt(Nat.add(Nat.add(Nat.add(80n, U32.to_nat(253952)), Nat.add(Nat.add(4252n, Arr.AR.P2(18n)), Nat.double(U32.to_nat(253952)))), Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})))), Lk.Bd(18n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(Nat.add(80n, U32.to_nat(253952)), Nat.add(Nat.add(4252n, Arr.AR.P2(18n)), Nat.double(U32.to_nat(253952)))), Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})))), Lk.Bd(18n)), Nat.is_lt(Nat.add(Nat.add(Nat.add(80n, U32.to_nat(253952)), Nat.add(Nat.add(4252n, Arr.AR.P2(18n)), Nat.double(U32.to_nat(253952)))), Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})))), Arr.C4.Nat.up(12n, Arr.C4.Nat.up(6n, 4n))), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Nat.add(Nat.add(80n, U32.to_nat(253952)), Nat.add(Nat.add(4252n, Arr.AR.P2(18n)), Nat.double(U32.to_nat(253952)))), Nat.add(16n, Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})))), z), Lk.Bd(18n), Arr.C4.Nat.up(12n, Arr.C4.Nat.up(6n, 4n)), Equal.sym(Nat, Arr.C4.Nat.up(12n, Arr.C4.Nat.up(6n, 4n)), Lk.Bd(18n), c18B())),
+    Bx.R18G(12n, U32.to_nat(253952), Arr.AR.P2(18n), Sk.hn(Wr.aw.h(Wr.AW{[], 65536, 0, 0, 0})), c18a(), c18b(), c18c(), c18d()))
 
 # rc and rm by their definitions (generic, so callers never unfold them)
 def RCF(+F: Nat, +Ex: Nat, +N: Nat, +B: Nat, +X: Nat, +h: {Nat.is_lt(Nat.add(Sz.F20(F), Nat.add(Sz.KR(Ex), Nat.double(Nat.sub(N, B)))), 1n+X) == True{} : Bool}) -> {Nat.is_lt(Sz.rc(F, Ex, N, B), 1n+X) == True{} : Bool}:

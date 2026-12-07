@@ -1,3 +1,5 @@
+# usage: python3 proof/gen_dfx.py proof/entile7.bend proof/dfx.bend, then
+# python3 proof/gen_zt.py on dfx, dfw4 and bdfh (see gen_zt.py for the order)
 import sys,re
 src=open(sys.argv[1]).read().split('\n')
 wk=src[33].strip()

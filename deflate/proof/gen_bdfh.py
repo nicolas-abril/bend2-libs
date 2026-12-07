@@ -3,6 +3,7 @@
 # PCKQ/PCKN.q for a batch) and proof/broom.bend (room18's CHL/HRKG/HRPQ/HRN
 # for a batch, and PCKA: every chunk's DFH at dm = 18 for any nonempty batch).
 # usage: python3 proof/gen_bdfh.py proof/bdfh.bend proof/broom.bend
+# then python3 proof/gen_zt.py on dfx, dfw4 and bdfh (see gen_zt.py for the order)
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 def src(f):

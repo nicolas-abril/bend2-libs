@@ -173,8 +173,92 @@ def chk(+q: Kd, +n: Nat, +k: U32) -> Bool:
     case 1n+(+p):
       Bool.and(okk(q, k), chk(q, p, (k + 1 : U32)))
 
-def chk.len() -> {chk(KL{}, 256n, 3) == True{} : Bool}:
+# k advanced a times, as chk's recursion advances it
+def kadv(+a: Nat, +k: U32) -> U32:
+  match a:
+    case 0n:
+      k
+    case 1n+(+p):
+      kadv(p, (k + 1 : U32))
+
+# a check over a + b values is the check over the first a, then the next b
+def chk.cat(+q: Kd, +a: Nat, +b: Nat, +k: U32, +k2: U32, +hk: {kadv(a, k) == k2 : U32}, +h1: {chk(q, a, k) == True{} : Bool}, +h2: {chk(q, b, k2) == True{} : Bool}) -> {chk(q, Nat.add(a, b), k) == True{} : Bool}:
+  match a:
+    case 0n:
+      Equal.trans(Bool, chk(q, b, k), chk(q, b, k2), True{}, Equal.cong(U32, Bool, z => chk(q, b, z), k, k2, hk), h2)
+    case 1n+(+p):
+      Arr.BP.and.mk(okk(q, k), chk(q, Nat.add(p, b), (k + 1 : U32)), Arr.BP.and.l(okk(q, k), chk(q, p, (k + 1 : U32)), h1), chk.cat(q, p, b, (k + 1 : U32), k2, hk, Arr.BP.and.r(okk(q, k), chk(q, p, (k + 1 : U32)), h1), h2))
+
+# the 256 lengths, 32 at a time (one check of all 256 is one big evaluation)
+def chk.len0() -> {chk(KL{}, 32n, 3) == True{} : Bool}:
   {==}
+
+def chk.len1() -> {chk(KL{}, 32n, 35) == True{} : Bool}:
+  {==}
+
+def chk.len2() -> {chk(KL{}, 32n, 67) == True{} : Bool}:
+  {==}
+
+def chk.len3() -> {chk(KL{}, 32n, 99) == True{} : Bool}:
+  {==}
+
+def chk.len4() -> {chk(KL{}, 32n, 131) == True{} : Bool}:
+  {==}
+
+def chk.len5() -> {chk(KL{}, 32n, 163) == True{} : Bool}:
+  {==}
+
+def chk.len6() -> {chk(KL{}, 32n, 195) == True{} : Bool}:
+  {==}
+
+def chk.len7() -> {chk(KL{}, 32n, 227) == True{} : Bool}:
+  {==}
+
+def kadv.len0() -> {kadv(32n, 3) == 35 : U32}:
+  {==}
+
+def kadv.len1() -> {kadv(32n, 35) == 67 : U32}:
+  {==}
+
+def kadv.len2() -> {kadv(32n, 67) == 99 : U32}:
+  {==}
+
+def kadv.len3() -> {kadv(32n, 99) == 131 : U32}:
+  {==}
+
+def kadv.len4() -> {kadv(32n, 131) == 163 : U32}:
+  {==}
+
+def kadv.len5() -> {kadv(32n, 163) == 195 : U32}:
+  {==}
+
+def kadv.len6() -> {kadv(32n, 195) == 227 : U32}:
+  {==}
+
+# n + 32 as Nat.add, for the pieces
+def add32.m1() -> {Nat.add(32n, 32n) == 64n : Nat}:
+  {==}
+
+def add32.m2() -> {Nat.add(32n, 64n) == 96n : Nat}:
+  {==}
+
+def add32.m3() -> {Nat.add(32n, 96n) == 128n : Nat}:
+  {==}
+
+def add32.m4() -> {Nat.add(32n, 128n) == 160n : Nat}:
+  {==}
+
+def add32.m5() -> {Nat.add(32n, 160n) == 192n : Nat}:
+  {==}
+
+def add32.m6() -> {Nat.add(32n, 192n) == 224n : Nat}:
+  {==}
+
+def add32.m7() -> {Nat.add(32n, 224n) == 256n : Nat}:
+  {==}
+
+def chk.len() -> {chk(KL{}, 256n, 3) == True{} : Bool}:
+  Equal.trans(Bool, chk(KL{}, 256n, 3), chk(KL{}, Nat.add(32n, 224n), 3), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 3), 256n, Nat.add(32n, 224n), Equal.sym(Nat, Nat.add(32n, 224n), 256n, add32.m7())), chk.cat(KL{}, 32n, 224n, 3, 35, kadv.len0(), chk.len0(), Equal.trans(Bool, chk(KL{}, 224n, 35), chk(KL{}, Nat.add(32n, 192n), 35), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 35), 224n, Nat.add(32n, 192n), Equal.sym(Nat, Nat.add(32n, 192n), 224n, add32.m6())), chk.cat(KL{}, 32n, 192n, 35, 67, kadv.len1(), chk.len1(), Equal.trans(Bool, chk(KL{}, 192n, 67), chk(KL{}, Nat.add(32n, 160n), 67), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 67), 192n, Nat.add(32n, 160n), Equal.sym(Nat, Nat.add(32n, 160n), 192n, add32.m5())), chk.cat(KL{}, 32n, 160n, 67, 99, kadv.len2(), chk.len2(), Equal.trans(Bool, chk(KL{}, 160n, 99), chk(KL{}, Nat.add(32n, 128n), 99), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 99), 160n, Nat.add(32n, 128n), Equal.sym(Nat, Nat.add(32n, 128n), 160n, add32.m4())), chk.cat(KL{}, 32n, 128n, 99, 131, kadv.len3(), chk.len3(), Equal.trans(Bool, chk(KL{}, 128n, 131), chk(KL{}, Nat.add(32n, 96n), 131), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 131), 128n, Nat.add(32n, 96n), Equal.sym(Nat, Nat.add(32n, 96n), 128n, add32.m3())), chk.cat(KL{}, 32n, 96n, 131, 163, kadv.len4(), chk.len4(), Equal.trans(Bool, chk(KL{}, 96n, 163), chk(KL{}, Nat.add(32n, 64n), 163), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 163), 96n, Nat.add(32n, 64n), Equal.sym(Nat, Nat.add(32n, 64n), 96n, add32.m2())), chk.cat(KL{}, 32n, 64n, 163, 195, kadv.len5(), chk.len5(), Equal.trans(Bool, chk(KL{}, 64n, 195), chk(KL{}, Nat.add(32n, 32n), 195), True{}, Equal.cong(Nat, Bool, z => chk(KL{}, z, 195), 64n, Nat.add(32n, 32n), Equal.sym(Nat, Nat.add(32n, 32n), 64n, add32.m1())), chk.cat(KL{}, 32n, 32n, 195, 227, kadv.len6(), chk.len6(), chk.len7()))))))))))))))
 
 def chk.f0() -> {chk(KF{0n}, 512n, 0) == True{} : Bool}:
   {==}
