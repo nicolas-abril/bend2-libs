@@ -12,6 +12,7 @@ import ./proof/tar5.bend as T5
 import ./tar.bend as T
 import ../tar/proof/law.bend as Law
 import ../tar/proof/sf.bend as Sf
+import ../tar/proof/xb.bend as Xb
 import ../tar/proof/dd.bend as Dd
 import ../tar/proof/clil.bend as Cl
 
@@ -95,3 +96,12 @@ def Laws.tar_total(bytes, gz):
 
 def Laws.tar_safe(bytes, gz):
   Sf.SAFE(bytes, gz)
+
+# The checks on bad input: tar/proof/xb.bend. Bad gzip input dies before
+# the walk (fast's CRC is pure's on any array: crcf's FAST, from the
+# slicing table checked entry by entry, crct); a bad header dies there.
+def Laws.tar_gz_bad(bytes, gz, bad):
+  Xb.GZBAD(bytes, gz, bad)
+
+def Laws.tar_bad_header(fuel, f, a, name, size, off, n, extract, verbose, files):
+  Xb.BADH(fuel, f, a, name, size, off, n, extract, verbose, files)

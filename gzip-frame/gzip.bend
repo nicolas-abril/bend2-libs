@@ -87,6 +87,28 @@ def gz_sized(r: Array<U32> & U32, +n: U32) -> Array<U32> & U32:
 def decode(a: Array<U32>, +n: U32) -> Array<U32> & U32:
   gz_sized(Words.le32_at(a, (n - 4 : U32)), n)
 
+# decode, keeping the trailer: the decoded bytes and their count, and
+# the trailer's CRC32 and ISIZE, for the caller to check
+type Dc is Type:
+  Dc{a: Array<U32>, n: U32, crc: U32, isize: U32}
+
+def dc_fin(r: Array<U32> & U32, +crc: U32, +isize: U32) -> Dc:
+  (b, m) = r
+  Dc{b, m, crc, isize}
+
+def dc_crc(r: Array<U32> & U32, +isize: U32, +n: U32) -> Dc:
+  (a, crc) = r
+  +c = crc
+  dc_fin(gz_sized((a, isize), n), c, isize)
+
+def dc_size(r: Array<U32> & U32, +n: U32) -> Dc:
+  (a, isize) = r
+  +s = isize
+  dc_crc(Words.le32_at(a, (n - 8 : U32)), s, n)
+
+def decode_checked(a: Array<U32>, +n: U32) -> Dc:
+  dc_size(Words.le32_at(a, (n - 4 : U32)), n)
+
 # the magic 1f 8b
 def gz_magic(r: Array<U32> & U32) -> Array<U32> & Bool:
   (a, w) = r

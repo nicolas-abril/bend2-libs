@@ -5,6 +5,7 @@ import ./roundtrip.bend as R
 import ./tar.bend as T
 import ../tar/core.bend as Tar
 import ../tar/world.bend as Wo
+import ../ustar/ustar.bend as Ustar
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -44,7 +45,8 @@ law gzip:
 # its member. If the check fails, tar c dies with a message, having
 # written nothing. The one remaining condition is that the world's files
 # are byte strings (T.xmembers_ok: no NUL in a name, every character and
-# data byte below 256).
+# data byte below 256). tar x checks every header's checksum and, for
+# gzip'd input, the trailer's CRC32 and ISIZE; tar c's archives pass both.
 #
 # tar c (cf, or czf at any level and thread count) that did not die, then
 # tar x (xf, xzf), gives the world back ...
@@ -101,6 +103,34 @@ law tar_safe:
   for bytes: List<&2, U32>
   for gz: Bool
   {Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}
+
+# tar x checks what it reads. gzip'd input (z, or gzip's magic) is decoded
+# whole and checked against its trailer before anything is written: if the
+# decoded bytes' CRC-32 (Crc32.pure, the textbook CRC, bit by bit) is not
+# the trailer's CRC32, or their count (mod 2^32) is not its ISIZE
+# (Wo.gz_bad), tar x dies having written nothing ...
+law tar_gz_bad:
+  for bytes: List<&2, U32>
+  for gz: Bool
+  for bad: {Wo.gz_bad(bytes, gz) == True{} : Bool}
+  {Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}
+
+# ... and a member whose header checksum fails (Ustar.header_at reads it as
+# kind Ustar.bad_kind(), no type byte being that large) stops the walk at
+# that member, as GNU tar does: the run, at any fuel, ends with the files
+# written before it, and nothing of it or after it.
+law tar_bad_header:
+  for fuel: Nat
+  for f: Nat
+  for a: Array<U32>
+  for name: String
+  for size: U32
+  for off: U32
+  for n: U32
+  for extract: Bool
+  for verbose: Bool
+  for files: List<&2, Tar.Wf>
+  {Tar.xt_go(fuel, Tar.xt_turn(Tar.walk_next(1n+f, Ustar.Hdr{a, name, size, Ustar.bad_kind(), off, False{}}, n, extract, verbose), files)) == List.reverse(&2, Tar.Wf, files) : List<&2, Tar.Wf>}
 
 # The command line: tar -c[z][v][0-9]f F names (z gzip, v verbose, a level
 # digit, the world's names), run from boot's args, writes its archive into

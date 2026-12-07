@@ -10,6 +10,7 @@ import ../../deflate/proof/array.bend as Arr
 import ../../deflate/proof/tar2.bend as T2
 import ../../byte-words/words.bend as Words
 import ../../gzip-frame/gzip.bend as Gzip
+import ../../crc32/crc32.bend as Crc32
 import ../../ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
@@ -124,6 +125,14 @@ def WE(ex: Bool, reg: Bool, +q: Nat, a: Array<U32>, +name: String, +size: U32, +
         case True{}:
           WP(Tar.unsafe(Tar.clean(name, Ustar.head_is(name, 47))), Tar.clean(name, Ustar.head_is(name, 47)), {==}, q, a, name, size, off, n, files, p, hs, hf, CLg(name, Ustar.head_is(name, 47), {==}))
 
+# walk_sum: a header whose checksum fails dies (its files so far safe), else walk_emit
+def WS(bad: Bool, ex: Bool, reg: Bool, +q: Nat, a: Array<U32>, +name: String, +size: U32, +off: U32, +n: U32, +files: List<&2, Tar.Wf>, -p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hf: {Nat.is_lt(q, p) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_sum(bad, ex, reg, False{}, q, a, name, size, off, n), files), p):
+  match bad:
+    case True{}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}}, ({==}, hs))
+    case False{}:
+      WE(ex, reg, q, a, name, size, off, n, files, p, hs, hf)
+
 # walk_next at fuel f <= p: a stop, or a running state of fuel f - 1
 def WN(f: Nat, hd: Ustar.Hdr, +n: U32, +ex: Bool, +files: List<&2, Tar.Wf>, -p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hf: {Nat.is_lt(f, 1n+p) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_next(f, hd, n, ex, False{}), files), p):
   match f:
@@ -136,7 +145,7 @@ def WN(f: Nat, hd: Ustar.Hdr, +n: U32, +ex: Bool, +files: List<&2, Tar.Wf>, -p: 
             case True{}:
               (Tar.Xt{Tar.SEnd{}, Tar.Xr{Tar.AGo{}, files, True{}}}, ({==}, hs))
             case False{}:
-              WE(ex, U32.is_eq(kind, 48) || U32.is_eq(kind, 0), q, a, name, size, off, n, files, p, hs, hf)
+              WS(U32.is_eq(kind, Ustar.bad_kind()), ex, U32.is_eq(kind, 48) || U32.is_eq(kind, 0), q, a, name, size, off, n, files, p, hs, hf)
 
 # a stop: an end, or a death on an answer the walk did not ask for
 def STOP(-st: Tar.St, -ans: Tar.Ans, +files: List<&2, Tar.Wf>, -p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}) -> {ok(Tar.Xt{st, Tar.Xr{ans, files, True{}}}, p) == True{} : Bool}:
@@ -305,10 +314,40 @@ def WST(r: Array<U32> & U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1
     case (a, +n):
       WN(U32.to_nat((n / 512 + 1 : U32)), Ustar.header_at_x(a, 0, n), n, True{}, [], P, {==}, hP((n / 512 + 1 : U32)))
 
+# gzip'd input is checked whole before the walk: a mismatch dies, having
+# written nothing
+def WOK(cok: Bool, lok: Bool, a: Array<U32>, +m: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_ok(cok, lok, a, m, True{}, False{}), []), P):
+  match cok:
+    case False{}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
+    case True{}:
+      match lok:
+        case False{}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
+        case True{}:
+          WST((a, m), P, hP)
+
+def CRC(r: Array<U32> & U32, +m: U32, +crc: U32, +isize: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_crc(r, m, crc, isize, True{}, False{}), []), P):
+  match r:
+    case (a, +c):
+      WOK(U32.is_eq(c, crc), U32.is_eq(m, isize), a, m, P, hP)
+
+def CHK(d: Gzip.Dc, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_check(d, True{}, False{}), []), P):
+  match d:
+    case Gzip.Dc{a, +m, +crc, +isize}:
+      CRC(Crc32.fast(a, 0, m, 0), m, crc, isize, P, hP)
+
+def GZ(z: Bool, a: Array<U32>, +n: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_gz(z, a, n, True{}, False{}), []), P):
+  match z:
+    case True{}:
+      CHK(Gzip.decode_checked(a, n), P, hP)
+    case False{}:
+      WST((a, n), P, hP)
+
 def PEEK(r: Array<U32> & Bool, +n: U32, gz: Bool, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_peek(r, n, gz, True{}, False{}), []), P):
   match r:
     case (a, m):
-      WST(Gzip.decode_if(a, n, gz || m), P, hP)
+      GZ(gz || m, a, n, P, hP)
 
 def STA(r: Array<U32> & U32, gz: Bool, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.step(Tar.SXRead{gz, True{}, False{}}, Tar.AData{r}), []), P):
   match r:
