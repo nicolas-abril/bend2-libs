@@ -4,6 +4,9 @@ import Base
 import ./core.bend as Tar
 import ../deflate/tar.bend as T
 import ../deflate/roundtrip.bend as R
+import ../gzip-frame/gzip.bend as Gzip
+import ../crc32/crc32.bend as Crc32
+import ../byte-words/words.bend as Words
 
 # the files' names, in order: what tar c is given
 def names(ws: List<&2, Tar.Wf>) -> List<&2, String>:
@@ -215,3 +218,33 @@ def c_args(z: Bool, v: Bool, k: Nat, +f: String, ns: List<&2, String>) -> List<&
 # tar -x[z][v]f F
 def x_args(z: Bool, v: Bool, +f: String) -> List<&2, String>:
   "tar" <> String.append("-x", String.append(zs(z), String.append(vs(v), "f"))) <> f <> []
+
+# Bad gzip input: tar x takes its input as gzip'd when asked to (z) or when
+# it starts with gzip's magic, reads it as Tar.run_extract does, and
+# decodes it whole. The input is bad when the decoded bytes disagree with
+# the gzip trailer: their CRC-32 (Crc32.pure, the textbook CRC, bit by bit)
+# is not the trailer's CRC32, or their count (mod 2^32) is not its ISIZE.
+def gz_bad_crc(r: Array<U32> & U32, +m: U32, +crc: U32, +isize: U32) -> Bool:
+  (a, c) = r
+  Bool.not(Bool.and(U32.is_eq(c, crc), U32.is_eq(m, isize)))
+
+def gz_bad_dc(d: Gzip.Dc) -> Bool:
+  match d:
+    case Gzip.Dc{a, m, crc, isize}:
+      +mm = m
+      gz_bad_crc(Crc32.pure(a, 0, mm, 0), mm, crc, isize)
+
+def gz_bad_z(z: Bool, a: Array<U32>, +n: U32) -> Bool:
+  match z:
+    case True{}:
+      gz_bad_dc(Gzip.decode_checked(a, n))
+    case False{}:
+      False{}
+
+def gz_bad_peek(r: Array<U32> & Bool, +n: U32, gz: Bool) -> Bool:
+  (a, magic) = r
+  gz_bad_z(gz || magic, a, n)
+
+def gz_bad(+bytes: List<&2, U32>, gz: Bool) -> Bool:
+  +n = Tar.llen(bytes, 0)
+  gz_bad_peek(Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0)), n, gz)
