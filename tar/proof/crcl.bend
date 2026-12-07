@@ -8,6 +8,7 @@ import Base
 import ../../deflate/proof/array.bend as Arr
 import ../../crc32/crc32.bend as Crc32
 import ./gget.bend as G
+import ./crc.bend as Crc
 
 # Bools
 # -----
@@ -238,16 +239,10 @@ def BITS(n: Nat, +a: U32, +b: U32) -> {Crc32.bits(n, U32.xor(a, b)) == U32.xor(C
 
 # The byte table
 # --------------
-
-# bits(8, i) for i < 256, as a tree: Crc32.tab0 builds it (TAB0)
-def T0() -> Arr.D.BT:
-  Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0},Arr.BTL{1996959894}},Arr.BTN{Arr.BTL{3993919788},Arr.BTL{2567524794}}},Arr.BTN{Arr.BTN{Arr.BTL{124634137},Arr.BTL{1886057615}},Arr.BTN{Arr.BTL{3915621685},Arr.BTL{2657392035}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{249268274},Arr.BTL{2044508324}},Arr.BTN{Arr.BTL{3772115230},Arr.BTL{2547177864}}},Arr.BTN{Arr.BTN{Arr.BTL{162941995},Arr.BTL{2125561021}},Arr.BTN{Arr.BTL{3887607047},Arr.BTL{2428444049}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{498536548},Arr.BTL{1789927666}},Arr.BTN{Arr.BTL{4089016648},Arr.BTL{2227061214}}},Arr.BTN{Arr.BTN{Arr.BTL{450548861},Arr.BTL{1843258603}},Arr.BTN{Arr.BTL{4107580753},Arr.BTL{2211677639}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{325883990},Arr.BTL{1684777152}},Arr.BTN{Arr.BTL{4251122042},Arr.BTL{2321926636}}},Arr.BTN{Arr.BTN{Arr.BTL{335633487},Arr.BTL{1661365465}},Arr.BTN{Arr.BTL{4195302755},Arr.BTL{2366115317}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{997073096},Arr.BTL{1281953886}},Arr.BTN{Arr.BTL{3579855332},Arr.BTL{2724688242}}},Arr.BTN{Arr.BTN{Arr.BTL{1006888145},Arr.BTL{1258607687}},Arr.BTN{Arr.BTL{3524101629},Arr.BTL{2768942443}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{901097722},Arr.BTL{1119000684}},Arr.BTN{Arr.BTL{3686517206},Arr.BTL{2898065728}}},Arr.BTN{Arr.BTN{Arr.BTL{853044451},Arr.BTL{1172266101}},Arr.BTN{Arr.BTL{3705015759},Arr.BTL{2882616665}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{651767980},Arr.BTL{1373503546}},Arr.BTN{Arr.BTL{3369554304},Arr.BTL{3218104598}}},Arr.BTN{Arr.BTN{Arr.BTL{565507253},Arr.BTL{1454621731}},Arr.BTN{Arr.BTL{3485111705},Arr.BTL{3099436303}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{671266974},Arr.BTL{1594198024}},Arr.BTN{Arr.BTL{3322730930},Arr.BTL{2970347812}}},Arr.BTN{Arr.BTN{Arr.BTL{795835527},Arr.BTL{1483230225}},Arr.BTN{Arr.BTL{3244367275},Arr.BTL{3060149565}}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1994146192},Arr.BTL{31158534}},Arr.BTN{Arr.BTL{2563907772},Arr.BTL{4023717930}}},Arr.BTN{Arr.BTN{Arr.BTL{1907459465},Arr.BTL{112637215}},Arr.BTN{Arr.BTL{2680153253},Arr.BTL{3904427059}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2013776290},Arr.BTL{251722036}},Arr.BTN{Arr.BTL{2517215374},Arr.BTL{3775830040}}},Arr.BTN{Arr.BTN{Arr.BTL{2137656763},Arr.BTL{141376813}},Arr.BTN{Arr.BTL{2439277719},Arr.BTL{3865271297}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1802195444},Arr.BTL{476864866}},Arr.BTN{Arr.BTL{2238001368},Arr.BTL{4066508878}}},Arr.BTN{Arr.BTN{Arr.BTL{1812370925},Arr.BTL{453092731}},Arr.BTN{Arr.BTL{2181625025},Arr.BTL{4111451223}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1706088902},Arr.BTL{314042704}},Arr.BTN{Arr.BTL{2344532202},Arr.BTL{4240017532}}},Arr.BTN{Arr.BTN{Arr.BTL{1658658271},Arr.BTL{366619977}},Arr.BTN{Arr.BTL{2362670323},Arr.BTL{4224994405}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1303535960},Arr.BTL{984961486}},Arr.BTN{Arr.BTL{2747007092},Arr.BTL{3569037538}}},Arr.BTN{Arr.BTN{Arr.BTL{1256170817},Arr.BTL{1037604311}},Arr.BTN{Arr.BTL{2765210733},Arr.BTL{3554079995}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1131014506},Arr.BTL{879679996}},Arr.BTN{Arr.BTL{2909243462},Arr.BTL{3663771856}}},Arr.BTN{Arr.BTN{Arr.BTL{1141124467},Arr.BTL{855842277}},Arr.BTN{Arr.BTL{2852801631},Arr.BTL{3708648649}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1342533948},Arr.BTL{654459306}},Arr.BTN{Arr.BTL{3188396048},Arr.BTL{3373015174}}},Arr.BTN{Arr.BTN{Arr.BTL{1466479909},Arr.BTL{544179635}},Arr.BTN{Arr.BTL{3110523913},Arr.BTL{3462522015}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{1591671054},Arr.BTL{702138776}},Arr.BTN{Arr.BTL{2966460450},Arr.BTL{3352799412}}},Arr.BTN{Arr.BTN{Arr.BTL{1504918807},Arr.BTL{783551873}},Arr.BTN{Arr.BTL{3082640443},Arr.BTL{3233442989}}}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3988292384},Arr.BTL{2596254646}},Arr.BTN{Arr.BTL{62317068},Arr.BTL{1957810842}}},Arr.BTN{Arr.BTN{Arr.BTL{3939845945},Arr.BTL{2647816111}},Arr.BTN{Arr.BTL{81470997},Arr.BTL{1943803523}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3814918930},Arr.BTL{2489596804}},Arr.BTN{Arr.BTL{225274430},Arr.BTL{2053790376}}},Arr.BTN{Arr.BTN{Arr.BTL{3826175755},Arr.BTL{2466906013}},Arr.BTN{Arr.BTL{167816743},Arr.BTL{2097651377}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{4027552580},Arr.BTL{2265490386}},Arr.BTN{Arr.BTL{503444072},Arr.BTL{1762050814}}},Arr.BTN{Arr.BTN{Arr.BTL{4150417245},Arr.BTL{2154129355}},Arr.BTN{Arr.BTL{426522225},Arr.BTL{1852507879}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{4275313526},Arr.BTL{2312317920}},Arr.BTN{Arr.BTL{282753626},Arr.BTL{1742555852}}},Arr.BTN{Arr.BTN{Arr.BTL{4189708143},Arr.BTL{2394877945}},Arr.BTN{Arr.BTL{397917763},Arr.BTL{1622183637}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3604390888},Arr.BTL{2714866558}},Arr.BTN{Arr.BTL{953729732},Arr.BTL{1340076626}}},Arr.BTN{Arr.BTN{Arr.BTL{3518719985},Arr.BTL{2797360999}},Arr.BTN{Arr.BTL{1068828381},Arr.BTL{1219638859}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3624741850},Arr.BTL{2936675148}},Arr.BTN{Arr.BTL{906185462},Arr.BTL{1090812512}}},Arr.BTN{Arr.BTN{Arr.BTL{3747672003},Arr.BTL{2825379669}},Arr.BTN{Arr.BTL{829329135},Arr.BTL{1181335161}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3412177804},Arr.BTL{3160834842}},Arr.BTN{Arr.BTL{628085408},Arr.BTL{1382605366}}},Arr.BTN{Arr.BTN{Arr.BTL{3423369109},Arr.BTL{3138078467}},Arr.BTN{Arr.BTL{570562233},Arr.BTL{1426400815}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3317316542},Arr.BTL{2998733608}},Arr.BTN{Arr.BTL{733239954},Arr.BTL{1555261956}}},Arr.BTN{Arr.BTN{Arr.BTL{3268935591},Arr.BTL{3050360625}},Arr.BTN{Arr.BTL{752459403},Arr.BTL{1541320221}}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2607071920},Arr.BTL{3965973030}},Arr.BTN{Arr.BTL{1969922972},Arr.BTL{40735498}}},Arr.BTN{Arr.BTN{Arr.BTL{2617837225},Arr.BTL{3943577151}},Arr.BTN{Arr.BTL{1913087877},Arr.BTL{83908371}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2512341634},Arr.BTL{3803740692}},Arr.BTN{Arr.BTL{2075208622},Arr.BTL{213261112}}},Arr.BTN{Arr.BTN{Arr.BTL{2463272603},Arr.BTL{3855990285}},Arr.BTN{Arr.BTL{2094854071},Arr.BTL{198958881}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2262029012},Arr.BTL{4057260610}},Arr.BTN{Arr.BTL{1759359992},Arr.BTL{534414190}}},Arr.BTN{Arr.BTN{Arr.BTL{2176718541},Arr.BTL{4139329115}},Arr.BTN{Arr.BTL{1873836001},Arr.BTL{414664567}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2282248934},Arr.BTL{4279200368}},Arr.BTN{Arr.BTL{1711684554},Arr.BTL{285281116}}},Arr.BTN{Arr.BTN{Arr.BTL{2405801727},Arr.BTL{4167216745}},Arr.BTN{Arr.BTL{1634467795},Arr.BTL{376229701}}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2685067896},Arr.BTL{3608007406}},Arr.BTN{Arr.BTL{1308918612},Arr.BTL{956543938}}},Arr.BTN{Arr.BTN{Arr.BTL{2808555105},Arr.BTL{3495958263}},Arr.BTN{Arr.BTL{1231636301},Arr.BTL{1047427035}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{2932959818},Arr.BTL{3654703836}},Arr.BTN{Arr.BTL{1088359270},Arr.BTL{936918000}}},Arr.BTN{Arr.BTN{Arr.BTL{2847714899},Arr.BTL{3736837829}},Arr.BTN{Arr.BTL{1202900863},Arr.BTL{817233897}}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3183342108},Arr.BTL{3401237130}},Arr.BTN{Arr.BTL{1404277552},Arr.BTL{615818150}}},Arr.BTN{Arr.BTN{Arr.BTL{3134207493},Arr.BTL{3453421203}},Arr.BTN{Arr.BTL{1423857449},Arr.BTL{601450431}}}},Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{3009837614},Arr.BTL{3294710456}},Arr.BTN{Arr.BTL{1567103746},Arr.BTL{711928724}}},Arr.BTN{Arr.BTN{Arr.BTL{3020668471},Arr.BTL{3272380065}},Arr.BTN{Arr.BTL{1510334235},Arr.BTL{755167117}}}}}}}}}
-
-def TAB0() -> {Crc32.tab0(256n, Array.new(U32, 8n, 0), 0) == Arr.AR.toArr(T0()) : Array<U32>}:
-  {==}
+# Crc.TT's first 256 entries are bits(8, i) (TABL, each computed)
 
 # the table at a byte: 256 cases, each computed
-def TABL(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +b6: Bool, +b7: Bool) -> {Arr.D.bt.get(T0(), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}) == Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}) : U32}:
+def TABL(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +b6: Bool, +b7: Bool) -> {Arr.D.bt.get(Crc.TT(), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}) == Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}) : U32}:
   match b0 b1 b2 b3 b4 b5 b6 b7:
     case True{} True{} True{} True{} True{} True{} True{} True{}:
       {==}
@@ -790,16 +785,16 @@ def HI8(+u: Word(24n)) -> {Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{F
     Equal.cong(U32, U32, z => Crc32.bits(0n, z), Crc32.bit(U32{WCon{False{}, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u)))))))}}), U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, bit.at(Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))), False{})))))))))
 
 # a byte's eight steps: the high part shifted, the low byte's table entry
-def K8.b(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +b6: Bool, +b7: Bool, +u: Word(24n)) -> {Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}) == U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))) : U32}:
-  +eg = Equal.trans(U32, Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Arr.D.bt.get(T0(), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Equal.cong(U32, U32, z => Arr.D.bt.get(T0(), z), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}, LOW8(b0, b1, b2, b3, b4, b5, b6, b7, u)), TABL(b0, b1, b2, b3, b4, b5, b6, b7))
-  Equal.trans(U32, Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}), Crc32.bits(8n, U32.xor(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))),
+def K8.b(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +b6: Bool, +b7: Bool, +u: Word(24n)) -> {Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}) == U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))) : U32}:
+  +eg = Equal.trans(U32, Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Arr.D.bt.get(Crc.TT(), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Equal.cong(U32, U32, z => Arr.D.bt.get(Crc.TT(), z), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}, LOW8(b0, b1, b2, b3, b4, b5, b6, b7, u)), TABL(b0, b1, b2, b3, b4, b5, b6, b7))
+  Equal.trans(U32, Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}), Crc32.bits(8n, U32.xor(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))),
     Equal.cong(U32, U32, z => Crc32.bits(8n, z), U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, U32.xor(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), SPLIT(b0, b1, b2, b3, b4, b5, b6, b7, u)),
-    Equal.trans(U32, Crc32.bits(8n, U32.xor(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))), BITS(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}),
-      Equal.trans(U32, U32.xor(Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))),
+    Equal.trans(U32, Crc32.bits(8n, U32.xor(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))), BITS(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}),
+      Equal.trans(U32, U32.xor(Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), U32.xor(U32.shrn(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 8n), Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255))),
         Equal.cong(U32, U32, z => U32.xor(z, Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}})), Crc32.bits(8n, U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, u}}}}}}}}}), U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, HI8(u)),
-        Equal.cong(U32, U32, z => U32.xor(U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, z), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Equal.sym(U32, Arr.D.bt.get(T0(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), eg)))))
+        Equal.cong(U32, U32, z => U32.xor(U32{Word.shr.pad(31n, Word.shr.pad(30n, Word.shr.pad(29n, Word.shr.pad(28n, Word.shr.pad(27n, Word.shr.pad(26n, Word.shr.pad(25n, Word.shr.pad(24n, u))))))))}, z), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Equal.sym(U32, Arr.D.bt.get(Crc.TT(), U32.and(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, u}}}}}}}}}, 255)), Crc32.bits(8n, U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, Word.zero(24n)}}}}}}}}}), eg)))))
 
-def K8.w(w: Word(32n)) -> {Crc32.bits(8n, U32{w}) == U32.xor(U32.shrn(U32{w}, 8n), Arr.D.bt.get(T0(), U32.and(U32{w}, 255))) : U32}:
+def K8.w(w: Word(32n)) -> {Crc32.bits(8n, U32{w}) == U32.xor(U32.shrn(U32{w}, 8n), Arr.D.bt.get(Crc.TT(), U32.and(U32{w}, 255))) : U32}:
   match w:
     case WCon{b0, w1}:
       match w1:
@@ -818,50 +813,40 @@ def K8.w(w: Word(32n)) -> {Crc32.bits(8n, U32{w}) == U32.xor(U32.shrn(U32{w}, 8n
                                 case WCon{b7, u}:
                                   K8.b(b0, b1, b2, b3, b4, b5, b6, b7, u)
 
-def K8(+x: U32) -> {Crc32.bits(8n, x) == U32.xor(U32.shrn(x, 8n), Arr.D.bt.get(T0(), U32.and(x, 255))) : U32}:
+def K8(+x: U32) -> {Crc32.bits(8n, x) == U32.xor(U32.shrn(x, 8n), Arr.D.bt.get(Crc.TT(), U32.and(x, 255))) : U32}:
   match x:
     case U32{w}:
       K8.w(w)
 
 # The folds
 # ---------
-# pure and the byte table read the same bytes (pB, byte j of the tree's
-# array) and step the register the same: p_go (a bit at a time) and f_go
-# (a lookup a byte) agree step by step (PF, by K8).
+# pure and fast read the same bytes (pB, byte j of the tree's array):
+# pm is pure on the trees, the register and the next position; byte by
+# byte it is fast's byte steps (PF, by K8).
 
 def pB(+a: Arr.D.BT, +j: U32) -> U32:
   U32.and(U32.shrn(Arr.D.bt.get(a, (j >> 2n : U32)), U32.to_nat(((j .&. 3) << 3n : U32))), 255)
 
-def fstep(+c: U32, +b: U32) -> U32:
-  +x = U32.xor(c, b)
-  U32.xor(U32.shrn(x, 8n), Arr.D.bt.get(T0(), U32.and(x, 255)))
+def pm(n: Nat, +a: Arr.D.BT, m: Crc.M2) -> Crc.M2:
+  match n m:
+    case 0n Crc.M2{c, j}:
+      Crc.M2{c, j}
+    case 1n+p Crc.M2{+c, +j}:
+      pm(p, a, Crc.mm(Crc32.byte(c, pB(a, j)), (j + 1 : U32)))
 
-def p_go(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> U32:
-  match n:
-    case 0n:
-      c
-    case 1n+p:
-      p_go(p, a, Crc32.byte(c, pB(a, j)), (j + 1 : U32))
-
-def f_go(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> U32:
-  match n:
-    case 0n:
-      c
-    case 1n+p:
-      f_go(p, a, fstep(c, pB(a, j)), (j + 1 : U32))
-
-def PF(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> {p_go(n, a, c, j) == f_go(n, a, c, j) : U32}:
-  match n:
-    case 0n:
+def PF(n: Nat, +a: Arr.D.BT, m: Crc.M2) -> {pm(n, a, m) == Crc.m_bytes(n, a, Crc.TT(), m) : Crc.M2}:
+  match n m:
+    case 0n Crc.M2{c, j}:
       {==}
-    case 1n+p:
+    case 1n+p Crc.M2{+c, +j}:
       +b = pB(a, j)
-      Equal.trans(U32, p_go(p, a, Crc32.byte(c, b), (j + 1 : U32)), p_go(p, a, fstep(c, b), (j + 1 : U32)), f_go(p, a, fstep(c, b), (j + 1 : U32)),
-        Equal.cong(U32, U32, z => p_go(p, a, z, (j + 1 : U32)), Crc32.byte(c, b), fstep(c, b), K8(U32.xor(c, b))),
-        PF(p, a, fstep(c, b), (j + 1 : U32)))
+      +f = Crc.m_byte(Arr.D.bt.get(a, (j >> 2n : U32)), Crc.TT(), c, j)
+      Equal.trans(Crc.M2, pm(p, a, Crc.mm(Crc32.byte(c, b), (j + 1 : U32))), pm(p, a, Crc.mm(f, (j + 1 : U32))), Crc.m_bytes(p, a, Crc.TT(), Crc.mm(f, (j + 1 : U32))),
+        Equal.cong(U32, Crc.M2, z => pm(p, a, Crc.mm(z, (j + 1 : U32))), Crc32.byte(c, b), f, K8(U32.xor(c, b))),
+        PF(p, a, Crc.mm(f, (j + 1 : U32))))
 
-# pure_go and ft_bytes on a tree's array are p_go and f_go
-def LP(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> {Crc32.pure_go(n, Crc32.St{Arr.AR.toArr(a), c}, j) == Crc32.St{Arr.AR.toArr(a), p_go(n, a, c, j)} : Crc32.St}:
+# pure_go on a tree's array is pm
+def LP(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> {Crc32.pure_go(n, Crc32.St{Arr.AR.toArr(a), c}, j) == Crc32.St{Arr.AR.toArr(a), Crc.m2.c(pm(n, a, Crc.mm(c, j)))} : Crc32.St}:
   match n:
     case 0n:
       {==}
@@ -870,23 +855,6 @@ def LP(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> {Crc32.pure_go(n, Crc32.St{Arr
       +S = ((j .&. 3) << 3n : U32)
       +j1 = (j + 1 : U32)
       +c2 = Crc32.byte(c, pB(a, j))
-      Equal.trans(Crc32.St, Crc32.pure_go(p, Crc32.pure_at(Array.get(U32, Arr.AR.toArr(a), Q), c, S), j1), Crc32.pure_go(p, Crc32.St{Arr.AR.toArr(a), c2}, j1), Crc32.St{Arr.AR.toArr(a), p_go(p, a, c2, j1)},
+      Equal.trans(Crc32.St, Crc32.pure_go(p, Crc32.pure_at(Array.get(U32, Arr.AR.toArr(a), Q), c, S), j1), Crc32.pure_go(p, Crc32.St{Arr.AR.toArr(a), c2}, j1), Crc32.St{Arr.AR.toArr(a), Crc.m2.c(pm(p, a, Crc.mm(c2, j1)))},
         Equal.cong(Array<U32> & U32, Crc32.St, r => Crc32.pure_go(p, Crc32.pure_at(r, c, S), j1), Array.get(U32, Arr.AR.toArr(a), Q), (Arr.AR.toArr(a), Arr.D.bt.get(a, Q)), G.gget(a, Q)),
         LP(p, a, c2, j1))
-
-def LF(n: Nat, +a: Arr.D.BT, +c: U32, +j: U32) -> {Crc32.ft_bytes(n, Crc32.Ft{Arr.AR.toArr(a), Arr.AR.toArr(T0()), c}, j) == Crc32.Ft{Arr.AR.toArr(a), Arr.AR.toArr(T0()), f_go(n, a, c, j)} : Crc32.Ft}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+p:
-      +Q = (j >> 2n : U32)
-      +S = ((j .&. 3) << 3n : U32)
-      +j1 = (j + 1 : U32)
-      +x = U32.xor(c, pB(a, j))
-      +I = U32.and(x, 255)
-      +c2 = fstep(c, pB(a, j))
-      Equal.trans(Crc32.Ft, Crc32.ft_bytes(p, Crc32.ft_byte(Array.get(U32, Arr.AR.toArr(a), Q), Arr.AR.toArr(T0()), c, S), j1), Crc32.ft_bytes(p, Crc32.ft_byte_got(Array.get(U32, Arr.AR.toArr(T0()), I), Arr.AR.toArr(a), x), j1), Crc32.Ft{Arr.AR.toArr(a), Arr.AR.toArr(T0()), f_go(p, a, c2, j1)},
-        Equal.cong(Array<U32> & U32, Crc32.Ft, r => Crc32.ft_bytes(p, Crc32.ft_byte(r, Arr.AR.toArr(T0()), c, S), j1), Array.get(U32, Arr.AR.toArr(a), Q), (Arr.AR.toArr(a), Arr.D.bt.get(a, Q)), G.gget(a, Q)),
-        Equal.trans(Crc32.Ft, Crc32.ft_bytes(p, Crc32.ft_byte_got(Array.get(U32, Arr.AR.toArr(T0()), I), Arr.AR.toArr(a), x), j1), Crc32.ft_bytes(p, Crc32.Ft{Arr.AR.toArr(a), Arr.AR.toArr(T0()), c2}, j1), Crc32.Ft{Arr.AR.toArr(a), Arr.AR.toArr(T0()), f_go(p, a, c2, j1)},
-          Equal.cong(Array<U32> & U32, Crc32.Ft, r => Crc32.ft_bytes(p, Crc32.ft_byte_got(r, Arr.AR.toArr(a), x), j1), Array.get(U32, Arr.AR.toArr(T0()), I), (Arr.AR.toArr(T0()), Arr.D.bt.get(T0(), I)), G.gget(T0(), I)),
-          LF(p, a, c2, j1)))
