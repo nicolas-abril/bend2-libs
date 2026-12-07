@@ -585,6 +585,14 @@ def RSEARCH(ok: Bool, +d: Nat, +Dk: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) ==
           Equal.cong(D.Ch, D.Lz, c => D.ld_found(c, Arr.AR.toArr(th), S.tsr(Dk, S.TS{ks, ob, mk}), i, n, ml, rc, bg, ch, nice), D.ch_gate(Arr.AR.toArr(t), Arr.AR.toArr(tp), i, n, 0, 0, ch, nice, b0, U32.is_lt((i + 3 : U32), n)), C.chr(t, tp, 0, C.ChR{b0, 0, 0, 0, False{}}), e2),
           RFOUND(C.ChR{b0, 0, 0, 0, False{}}, d, Dk, t, h, hd, hDk, th, hth, tp, htp, ks, ob, mk, 0, i, n, ml, rc, bg, ch, nice, hb)))
 
+# ld_rc2 and mrc's due branch unfolded once, over variables (so RRC
+# compares rigidly)
+def LRC2(-ts: D.Ts, +m: U32, -w: Array<U32>, -hd: Array<U32>, -prev: Array<U32>, +i: U32, +n: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32) -> {D.ld_rc2((ts, m), w, hd, prev, i, n, rc, bg, ch, nice) == D.ld_search(D.ins_at(w, hd, prev, i, n), ts, i, n, m, rc, bg, ch, nice) : D.Lz}:
+  {==}
+
+def MRCT(+d: Nat, +Dk: Nat, +t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +s: S.TS, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32) -> {lzr(t, Dk, n, mrc(d, t, th, tp, s, i, n, ml, rc, bg, ch, nice, True{})) == lzr(t, Dk, n, msearch(d, t, th, tp, s, i, n, sml(s, ch), (rc + D.pick(U32.is_lt((n - rc : U32), (i - bg : U32)), (n - rc : U32), (i - bg : U32)) : U32), bg, ch, nice, U32.is_lt((i + 3 : U32), n))) : D.Lz}:
+  {==}
+
 def RRC(due: Bool, +d: Nat, +Dk: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hDk: {Nat.is_lt(Dk, 32n) == True{} : Bool},
     +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool},
     +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +i: U32, +n: U32, +ml: U32, +rc: U32, +bg: U32, +ch: U32, +nice: U32,
@@ -598,7 +606,9 @@ def RRC(due: Bool, +d: Nat, +Dk: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == Tr
       +M2 = sml(S.TS{ks, ob, mk}, ch)
       Equal.trans(D.Lz, D.ld_rc2(D.ts_ml(S.tsr(Dk, S.TS{ks, ob, mk}), ch), Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, rc2, bg, ch, nice), D.ld_rc2((S.tsr(Dk, S.TS{ks, ob, mk}), M2), Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, rc2, bg, ch, nice), lzr(t, Dk, n, mrc(d, t, th, tp, S.TS{ks, ob, mk}, i, n, ml, rc, bg, ch, nice, True{})),
         Equal.cong(D.Ts & U32, D.Lz, r => D.ld_rc2(r, Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, rc2, bg, ch, nice), D.ts_ml(S.tsr(Dk, S.TS{ks, ob, mk}), ch), (S.tsr(Dk, S.TS{ks, ob, mk}), M2), S.TML(Dk, ks, ob, mk, ch)),
-        RSEARCH(U32.is_lt((i + 3 : U32), n), d, Dk, t, h, hd, hDk, th, hth, tp, htp, ks, ob, mk, i, n, M2, rc2, bg, ch, nice, {==}, hb))
+        Equal.trans(D.Lz, D.ld_rc2((S.tsr(Dk, S.TS{ks, ob, mk}), M2), Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, rc2, bg, ch, nice), D.ld_search(D.ins_at(Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n), S.tsr(Dk, S.TS{ks, ob, mk}), i, n, M2, rc2, bg, ch, nice), lzr(t, Dk, n, mrc(d, t, th, tp, S.TS{ks, ob, mk}, i, n, ml, rc, bg, ch, nice, True{})), LRC2(S.tsr(Dk, S.TS{ks, ob, mk}), M2, Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, rc2, bg, ch, nice),
+          Equal.trans(D.Lz, D.ld_search(D.ins_at(Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n), S.tsr(Dk, S.TS{ks, ob, mk}), i, n, M2, rc2, bg, ch, nice), lzr(t, Dk, n, msearch(d, t, th, tp, S.TS{ks, ob, mk}, i, n, M2, rc2, bg, ch, nice, U32.is_lt((i + 3 : U32), n))), lzr(t, Dk, n, mrc(d, t, th, tp, S.TS{ks, ob, mk}, i, n, ml, rc, bg, ch, nice, True{})), RSEARCH(U32.is_lt((i + 3 : U32), n), d, Dk, t, h, hd, hDk, th, hth, tp, htp, ks, ob, mk, i, n, M2, rc2, bg, ch, nice, {==}, hb),
+            Equal.sym(D.Lz, lzr(t, Dk, n, mrc(d, t, th, tp, S.TS{ks, ob, mk}, i, n, ml, rc, bg, ch, nice, True{})), lzr(t, Dk, n, msearch(d, t, th, tp, S.TS{ks, ob, mk}, i, n, M2, rc2, bg, ch, nice, U32.is_lt((i + 3 : U32), n))), MRCT(d, Dk, t, th, tp, S.TS{ks, ob, mk}, i, n, ml, rc, bg, ch, nice)))))
 
 def RFRESH(fresh: Bool, +d: Nat, +Dk: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hDk: {Nat.is_lt(Dk, 32n) == True{} : Bool},
     +th: Arr.D.BT, +hth: {Arr.AR.perf(17n, th) == True{} : Bool}, +tp: Arr.D.BT, +htp: {Arr.AR.perf(15n, tp) == True{} : Bool},
