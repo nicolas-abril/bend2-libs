@@ -447,32 +447,107 @@ def GL(+FL: Arr.D.BT) -> Arr.D.BT:
 def GD(+FD: Arr.D.BT) -> Arr.D.BT:
   TLd(5n, FD, U32.is_lt(nzg(U32.to_nat(30), FD, 0, 0), 2))
 
+# The tables' names below are guarded: each body sits under a match on
+# gd(t), which is stuck while t (the counts) is a variable. So a conversion
+# never evaluates a name on the symbolic counts (the stock checker would
+# re-evaluate the whole chain under it at every unfolding): the name stays a
+# stuck call, compared by its arguments. Each name is unfolded once, by its
+# .eq lemma: .g unfolds .k on a variable guard (one level of evaluation,
+# the names inside stay stuck), .kx is the guard step (both sides stuck).
+def gd(t: Arr.D.BT) -> Unit:
+  match t:
+    case Arr.BTL{x}:
+      Unit{}
+    case Arr.BTN{l, r}:
+      Unit{}
+
+def LLt.k(u: Unit, +FL: Arr.D.BT) -> Arr.D.BT:
+  match u:
+    case Unit{}:
+      HF.OUT(GL(FL), 286, 15)
+
 def LLt(+FL: Arr.D.BT) -> Arr.D.BT:
-  HF.OUT(GL(FL), 286, 15)
+  LLt.k(gd(FL), FL)
+
+def LLt.g(u: Unit, +FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt.k(u, FL) : Arr.D.BT}:
+  match u:
+    case Unit{}:
+      {==}
+
+def LLt.kx(+FL: Arr.D.BT) -> {LLt.k(gd(FL), FL) == LLt(FL) : Arr.D.BT}:
+  {==}
+
+def LLt.eq(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
+  Equal.trans(Arr.D.BT, HF.OUT(GL(FL), 286, 15), LLt.k(gd(FL), FL), LLt(FL), LLt.g(gd(FL), FL), LLt.kx(FL))
+
+def DLt.k(u: Unit, +FD: Arr.D.BT) -> Arr.D.BT:
+  match u:
+    case Unit{}:
+      HF.OUT(GD(FD), 30, 15)
 
 def DLt(+FD: Arr.D.BT) -> Arr.D.BT:
-  HF.OUT(GD(FD), 30, 15)
+  DLt.k(gd(FD), FD)
+
+def DLt.g(u: Unit, +FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == DLt.k(u, FD) : Arr.D.BT}:
+  match u:
+    case Unit{}:
+      {==}
+
+def DLt.kx(+FD: Arr.D.BT) -> {DLt.k(gd(FD), FD) == DLt(FD) : Arr.D.BT}:
+  {==}
+
+def DLt.eq(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == DLt(FD) : Arr.D.BT}:
+  Equal.trans(Arr.D.BT, HF.OUT(GD(FD), 30, 15), DLt.k(gd(FD), FD), DLt(FD), DLt.g(gd(FD), FD), DLt.kx(FD))
+
+def HLv.k(u: Unit, +FL: Arr.D.BT) -> U32:
+  match u:
+    case Unit{}:
+      D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0))
 
 def HLv(+FL: Arr.D.BT) -> U32:
-  D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0))
+  HLv.k(gd(FL), FL)
+
+def HLv.g(u: Unit, +FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == HLv.k(u, FL) : U32}:
+  match u:
+    case Unit{}:
+      {==}
+
+def HLv.kx(+FL: Arr.D.BT) -> {HLv.k(gd(FL), FL) == HLv(FL) : U32}:
+  {==}
+
+def HLv.eq(+FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == HLv(FL) : U32}:
+  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)), HLv.k(gd(FL), FL), HLv(FL), HLv.g(gd(FL), FL), HLv.kx(FL))
+
+def HDv.k(u: Unit, +FD: Arr.D.BT) -> U32:
+  match u:
+    case Unit{}:
+      D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0))
 
 def HDv(+FD: Arr.D.BT) -> U32:
-  D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0))
+  HDv.k(gd(FD), FD)
 
+def HDv.g(u: Unit, +FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == HDv.k(u, FD) : U32}:
+  match u:
+    case Unit{}:
+      {==}
+
+def HDv.kx(+FD: Arr.D.BT) -> {HDv.k(gd(FD), FD) == HDv(FD) : U32}:
+  {==}
+
+def HDv.eq(+FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == HDv(FD) : U32}:
+  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)), HDv.k(gd(FD), FD), HDv(FD), HDv.g(gd(FD), FD), HDv.kx(FD))
+
+# the tables are perfect trees (through .eq, as the names do not unfold)
+def LLt.perf(+FL: Arr.D.BT) -> {Arr.AR.perf(9n, LLt(FL)) == True{} : Bool}:
+  Equal.trans(Bool, Arr.AR.perf(9n, LLt(FL)), Arr.AR.perf(9n, HF.OUT(GL(FL), 286, 15)), True{}, Equal.cong(Arr.D.BT, Bool, g => Arr.AR.perf(9n, g), LLt(FL), HF.OUT(GL(FL), 286, 15), Equal.sym(Arr.D.BT, HF.OUT(GL(FL), 286, 15), LLt(FL), LLt.eq(FL))), HF.HL.perf(GL(FL), 286, 15))
+
+def DLt.perf(+FD: Arr.D.BT) -> {Arr.AR.perf(9n, DLt(FD)) == True{} : Bool}:
+  Equal.trans(Bool, Arr.AR.perf(9n, DLt(FD)), Arr.AR.perf(9n, HF.OUT(GD(FD), 30, 15)), True{}, Equal.cong(Arr.D.BT, Bool, g => Arr.AR.perf(9n, g), DLt(FD), HF.OUT(GD(FD), 30, 15), Equal.sym(Arr.D.BT, HF.OUT(GD(FD), 30, 15), DLt(FD), DLt.eq(FD))), HF.HL.perf(GD(FD), 30, 15))
 
 # each def unfolded once, by name: a conversion that has to unfold one of
 # these evaluates its body on the symbolic counts, so it is done here once
 # and the lemmas below use these equations (every other step is rigid)
 def GL.eq(+FL: Arr.D.BT) -> {TLd(9n, bmpd(9n, FL, 256), U32.is_lt(nzg(U32.to_nat(286), bmpd(9n, FL, 256), 0, 0), 2)) == GL(FL) : Arr.D.BT}:
-  {==}
-
-def LLt.eq(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
-  {==}
-
-def HLv.eq(+FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == HLv(FL) : U32}:
-  {==}
-
-def HDv.eq(+FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == HDv(FD) : U32}:
   {==}
 
 def LIT(+FL: Arr.D.BT, +hF: {Arr.AR.perf(9n, FL) == True{} : Bool}) -> {D.used(D.huff_lens(D.two_live(D.bump(Arr.AR.toArr(FL), 256), 286), 286, 15), 286, 257) == (Arr.AR.toArr(LLt(FL)), HLv(FL)) : Array<U32> & U32}:
@@ -492,11 +567,16 @@ def LIT(+FL: Arr.D.BT, +hF: {Arr.AR.perf(9n, FL) == True{} : Bool}) -> {D.used(D
               Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(LLt(FL)), z), D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)), HLv(FL), HLv.eq(FL))))))))
 
 def DST(+FD: Arr.D.BT, +hF: {Arr.AR.perf(5n, FD) == True{} : Bool}) -> {D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1) == (Arr.AR.toArr(DLt(FD)), HDv(FD)) : Array<U32> & U32}:
+  +hDp = Equal.trans(Bool, Arr.AR.perf(9n, DLt(FD)), Arr.AR.perf(9n, HF.OUT(GD(FD), 30, 15)), True{}, Equal.cong(Arr.D.BT, Bool, g => Arr.AR.perf(9n, g), DLt(FD), HF.OUT(GD(FD), 30, 15), Equal.sym(Arr.D.BT, HF.OUT(GD(FD), 30, 15), DLt(FD), DLt.eq(FD))), HF.HL.perf(GD(FD), 30, 15))
   Equal.trans(Array<U32> & U32, D.used(D.huff_lens(D.two_live(Arr.AR.toArr(FD), 30), 30, 15), 30, 1), D.used(D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), 30, 1), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
     Equal.cong(Array<U32>, Array<U32> & U32, a => D.used(D.huff_lens(a, 30, 15), 30, 1), D.two_live(Arr.AR.toArr(FD), 30), Arr.AR.toArr(GD(FD)), TWOd(5n, FD, hF, {==}, {==}, {==}, 30)),
-    Equal.trans(Array<U32> & U32, D.used(D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), 30, 1), D.used(Arr.AR.toArr(DLt(FD)), 30, 1), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
-      Equal.cong(Array<U32>, Array<U32> & U32, a => D.used(a, 30, 1), D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), Arr.AR.toArr(DLt(FD)), HF.HL(GD(FD), 30, 15, {==})),
-      H.USED(9n, {==}, DLt(FD), HF.HL.perf(GD(FD), 30, 15), 30, 1, {==})))
+    Equal.trans(Array<U32> & U32, D.used(D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), 30, 1), D.used(Arr.AR.toArr(HF.OUT(GD(FD), 30, 15)), 30, 1), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
+      Equal.cong(Array<U32>, Array<U32> & U32, a => D.used(a, 30, 1), D.huff_lens(Arr.AR.toArr(GD(FD)), 30, 15), Arr.AR.toArr(HF.OUT(GD(FD), 30, 15)), HF.HL(GD(FD), 30, 15, {==})),
+      Equal.trans(Array<U32> & U32, D.used(Arr.AR.toArr(HF.OUT(GD(FD), 30, 15)), 30, 1), D.used(Arr.AR.toArr(DLt(FD)), 30, 1), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
+        Equal.cong(Arr.D.BT, Array<U32> & U32, g => D.used(Arr.AR.toArr(g), 30, 1), HF.OUT(GD(FD), 30, 15), DLt(FD), DLt.eq(FD)),
+        Equal.trans(Array<U32> & U32, D.used(Arr.AR.toArr(DLt(FD)), 30, 1), (Arr.AR.toArr(DLt(FD)), D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0))), (Arr.AR.toArr(DLt(FD)), HDv(FD)),
+          H.USED(9n, {==}, DLt(FD), hDp, 30, 1, {==}),
+          Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(DLt(FD)), z), D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)), HDv(FD), HDv.eq(FD))))))
 
 # HLIT and HDIST bounds
 # ---------------------

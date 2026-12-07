@@ -21,15 +21,49 @@ import ../deflate.bend as D
 def W1(+FL: Arr.D.BT) -> List<&2, U32>:
   H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n)
 
+# ALLt, CTK, LCF, HCF are guarded like encdisp's tables (see ED.gd): a
+# conversion never evaluates them on the counts; each unfolds once, by .eq
+def ALLt.k(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> Arr.D.BT:
+  match u:
+    case Unit{}:
+      H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))
+
 def ALLt(+FL: Arr.D.BT, +FD: Arr.D.BT) -> Arr.D.BT:
-  H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), W1(FL), 0n))
+  ALLt.k(ED.gd(FL), FL, FD)
+
+def ALLt.g(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)) == ALLt.k(u, FL, FD) : Arr.D.BT}:
+  match u:
+    case Unit{}:
+      {==}
+
+def ALLt.kx(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {ALLt.k(ED.gd(FL), FL, FD) == ALLt(FL, FD) : Arr.D.BT}:
+  {==}
+
+def ALLt.eq(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)) == ALLt(FL, FD) : Arr.D.BT}:
+  Equal.trans(Arr.D.BT, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLt.k(ED.gd(FL), FL, FD), ALLt(FL, FD), ALLt.g(ED.gd(FL), FL, FD), ALLt.kx(FL, FD))
 
 # re_loop on df_4's lengths: its tokens (newest first) and counts
 def REX(+FL: Arr.D.BT, +FD: Arr.D.BT) -> D.Re:
   D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))
 
+def CTK.k(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> List<&2, D.Tok>:
+  match u:
+    case Unit{}:
+      H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)))
+
 def CTK(+FL: Arr.D.BT, +FD: Arr.D.BT) -> List<&2, D.Tok>:
-  H.retoks(REX(FL, FD))
+  CTK.k(ED.gd(FL), FL, FD)
+
+def CTK.g(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) == CTK.k(u, FL, FD) : List<&2, D.Tok>}:
+  match u:
+    case Unit{}:
+      {==}
+
+def CTK.kx(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {CTK.k(ED.gd(FL), FL, FD) == CTK(FL, FD) : List<&2, D.Tok>}:
+  {==}
+
+def CTK.eq(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) == CTK(FL, FD) : List<&2, D.Tok>}:
+  Equal.trans(List<&2, D.Tok>, H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))), CTK.k(ED.gd(FL), FL, FD), CTK(FL, FD), CTK.g(ED.gd(FL), FL, FD), CTK.kx(FL, FD))
 
 def FEW(+T: List<&2, D.Tok>) -> Bool:
   U32.is_lt(FC.nzm(19n, FC.FT(T), 0, 0), 2)
@@ -67,14 +101,15 @@ def hd.len(+FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.HDv(FD)), 1n+S.lenl(HF.mt(
 # in its own lemma (allt.u, ctk.u, lcf.u, hcf.u: tens of seconds each, as
 # the checker evaluates the tables); every other step matches rigidly.
 def allt.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)) == ALLt(FL, FD) : Arr.D.BT}:
-  {==}
+  ALLt.eq(FL, FD)
 
 def ALLt.allt(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {H.allt(ALLt(FL, FD)) == True{} : Bool}:
   +l1 = HF.mt(HF.VALS(ED.GL(FL), 286, 15))
   +l2 = HF.mt(HF.VALS(ED.GD(FD), 30, 15))
   +m1 = Equal.trans(Bool, K.mirr(9n, ED.LLt(FL), l1, 0n), K.mirr(9n, HF.OUT(ED.GL(FL), 286, 15), l1, 0n), True{}, Equal.cong(Arr.D.BT, Bool, z => K.mirr(9n, z, l1, 0n), ED.LLt(FL), HF.OUT(ED.GL(FL), 286, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GL(FL), 286, 15), ED.LLt(FL), ED.LLt.eq(FL))), ED.HL.mirr(ED.GL(FL), 286, 15, {==}))
+  +m2 = Equal.trans(Bool, K.mirr(9n, ED.DLt(FD), l2, 0n), K.mirr(9n, HF.OUT(ED.GD(FD), 30, 15), l2, 0n), True{}, Equal.cong(Arr.D.BT, Bool, z => K.mirr(9n, z, l2, 0n), ED.DLt(FD), HF.OUT(ED.GD(FD), 30, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GD(FD), 30, 15), ED.DLt(FD), ED.DLt.eq(FD))), ED.HL.mirr(ED.GD(FD), 30, 15, {==}))
   +w1 = spf.allm(U32.to_nat(ED.HLv(FL)), ED.LLt(FL), l1, 0n, [], m1, le15.of(l1, P, HF.HL.valid(ED.GL(FL), 286, 15, P, hP, {==}, {==}, 9n, {==}, {==})), hl.len(FL), {==})
-  +w2 = spf.allm(U32.to_nat(ED.HDv(FD)), ED.DLt(FD), l2, 0n, H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), ED.HL.mirr(ED.GD(FD), 30, 15, {==}), le15.of(l2, P, HF.HL.valid(ED.GD(FD), 30, 15, P, hP, {==}, {==}, 5n, {==}, {==})), hd.len(FD), w1)
+  +w2 = spf.allm(U32.to_nat(ED.HDv(FD)), ED.DLt(FD), l2, 0n, H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), m2, le15.of(l2, P, HF.HL.valid(ED.GD(FD), 30, 15, P, hP, {==}, {==}, 5n, {==}, {==})), hd.len(FD), w1)
   Equal.trans(Bool, H.allt(ALLt(FL, FD)), H.allt(H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), True{}, Equal.cong(Arr.D.BT, Bool, z => H.allt(z), ALLt(FL, FD), H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), Equal.sym(Arr.D.BT, H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n)), ALLt(FL, FD), allt.u(FL, FD))), H.Tr.allt(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n), w2))
 
 def ALLt.perf(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Arr.AR.perf(9n, ALLt(FL, FD)) == True{} : Bool}:
@@ -82,7 +117,7 @@ def ALLt.perf(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Arr.AR.perf(9n, ALLt(FL, FD)) ==
 
 # CTK unfolded once: the tokens of re_loop on ALLt
 def ctk.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {H.retoks(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD))) == CTK(FL, FD) : List<&2, D.Tok>}:
-  {==}
+  CTK.eq(FL, FD)
 
 def tot.q9(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {Nat.is_lt(U32.to_nat(ED.TOT(FL, FD)), 1n+Arr.AR.P2(9n)) == True{} : Bool}:
   %Equal.sym(Nat, U32.to_nat(ED.TOT(FL, FD)), ED.SN(FL, FD), ED.TOT.n(FL, FD)) : {Nat.is_lt(_, 1n+Arr.AR.P2(9n)) == True{} : Bool}
@@ -129,17 +164,49 @@ def CLT(+T: List<&2, D.Tok>) -> {D.used_ord(D.huff_lens(D.two_live(Arr.AR.toArr(
       Equal.cong(Array<U32>, Array<U32> & U32, a => D.used_ord(a, 4), D.huff_lens(Arr.AR.toArr(G), 19, 7), Arr.AR.toArr(LC(T)), HF.HL(G, 19, 7, {==})),
       HC.USEDO(9n, {==}, LC(T), HF.HL.perf(G, 19, 7), {==})))
 
+def LCF.k(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> Arr.D.BT:
+  match u:
+    case Unit{}:
+      LC(CTK(FL, FD))
+
 def LCF(+FL: Arr.D.BT, +FD: Arr.D.BT) -> Arr.D.BT:
-  LC(CTK(FL, FD))
+  LCF.k(ED.gd(FL), FL, FD)
+
+def LCF.g(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> {LC(CTK(FL, FD)) == LCF.k(u, FL, FD) : Arr.D.BT}:
+  match u:
+    case Unit{}:
+      {==}
+
+def LCF.kx(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {LCF.k(ED.gd(FL), FL, FD) == LCF(FL, FD) : Arr.D.BT}:
+  {==}
+
+def LCF.eq(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {LC(CTK(FL, FD)) == LCF(FL, FD) : Arr.D.BT}:
+  Equal.trans(Arr.D.BT, LC(CTK(FL, FD)), LCF.k(ED.gd(FL), FL, FD), LCF(FL, FD), LCF.g(ED.gd(FL), FL, FD), LCF.kx(FL, FD))
+
+def HCF.k(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> U32:
+  match u:
+    case Unit{}:
+      HC.hcl(9n, LCF(FL, FD))
 
 def HCF(+FL: Arr.D.BT, +FD: Arr.D.BT) -> U32:
-  HC.hcl(9n, LCF(FL, FD))
+  HCF.k(ED.gd(FL), FL, FD)
+
+def HCF.g(u: Unit, +FL: Arr.D.BT, +FD: Arr.D.BT) -> {HC.hcl(9n, LCF(FL, FD)) == HCF.k(u, FL, FD) : U32}:
+  match u:
+    case Unit{}:
+      {==}
+
+def HCF.kx(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {HCF.k(ED.gd(FL), FL, FD) == HCF(FL, FD) : U32}:
+  {==}
+
+def HCF.eq(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {HC.hcl(9n, LCF(FL, FD)) == HCF(FL, FD) : U32}:
+  Equal.trans(U32, HC.hcl(9n, LCF(FL, FD)), HCF.k(ED.gd(FL), FL, FD), HCF(FL, FD), HCF.g(ED.gd(FL), FL, FD), HCF.kx(FL, FD))
 
 def lcf.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {LC(CTK(FL, FD)) == LCF(FL, FD) : Arr.D.BT}:
-  {==}
+  LCF.eq(FL, FD)
 
 def hcf.u(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {HC.hcl(9n, LCF(FL, FD)) == HCF(FL, FD) : U32}:
-  {==}
+  HCF.eq(FL, FD)
 
 # LC unfolded on a variable token list (cheap)
 def lc.g(+T: List<&2, D.Tok>) -> {HF.OUT(FC.TLT(FC.FT(T), FEW(T)), 19, 7) == LC(T) : Arr.D.BT}:
@@ -215,8 +282,8 @@ def DFS(+Tt: Arr.D.BT, +nt: U32, +FL: Arr.D.BT, +hFL: {Arr.AR.perf(9n, FL) == Tr
   +e7 = e7.g(D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), REXC(FL, FD, P, hP), lcf.u(FL, FD), hcf.u(FL, FD))
   DFS.g(Arr.AR.toArr(Tt), nt, Arr.AR.toArr(FL), Arr.AR.toArr(FD), Arr.AR.toArr(ED.LLt(FL)), Arr.AR.toArr(ED.DLt(FD)), ED.HLv(FL), ED.HDv(FD), Arr.AR.toArr(H.Tr(9n, H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n))), Arr.AR.toArr(H.Tr(9n, H.spf(U32.to_nat(ED.HDv(FD)), 9n, ED.DLt(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), 0n))), D.re_loop(U32.to_nat(ED.TOT(FL, FD)), D.Re{Arr.AR.toArr(ALLt(FL, FD)), [], Array.new(U32, 5n, 0), 0, True{}}, ED.TOT(FL, FD)), CTK(FL, FD), Arr.AR.toArr(LCF(FL, FD)), HCF(FL, FD), bw, w, start, cov, final, ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), HCF(FL, FD), cov),
     ED.LIT(FL, hFL), ED.DST(FD, hFD),
-    H.ALL1(9n, {==}, ED.LLt(FL), HF.HL.perf(ED.GL(FL), 286, 15), ED.HLv(FL), hl9, hl9),
-    H.ALL2(9n, {==}, ED.DLt(FD), HF.HL.perf(ED.GD(FD), 30, 15), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), ED.HLv(FL), ED.HDv(FD), hk, hd9, hb2),
+    H.ALL1(9n, {==}, ED.LLt(FL), ED.LLt.perf(FL), ED.HLv(FL), hl9, hl9),
+    H.ALL2(9n, {==}, ED.DLt(FD), ED.DLt.perf(FD), H.spf(U32.to_nat(ED.HLv(FL)), 9n, ED.LLt(FL), [], 0n), ED.HLv(FL), ED.HDv(FD), hk, hd9, hb2),
     e5, ctk.u(FL, FD), e7,
     ED.DF6(Tt, nt, ED.LLt(FL), ED.DLt(FD), CTK(FL, FD), LCF(FL, FD), ED.HLv(FL), ED.HDv(FD), HCF(FL, FD), bw, w, start, cov, final))
 
@@ -355,7 +422,9 @@ def a.heob(+FL: Arr.D.BT, +FD: Arr.D.BT, +h256: {U32.is_ne(HF.gT(ED.GL(FL), 256)
 
 def a.htd(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +cd: Nat, +hd16: {Nat.is_lt(16n, cd) == True{} : Bool}) -> {E.tbok(ED.DLt(FD), HF.mt(HF.VALS(ED.GD(FD), 30, 15)), P, cd) == True{} : Bool}:
   +hcd = ED.lt.ll(9n, 16n, cd, {==}, hd16)
-  ED.TB.dst(ED.GD(FD), P, hP, cd, hcd)
+  Equal.trans(Bool, E.tbok(ED.DLt(FD), HF.mt(HF.VALS(ED.GD(FD), 30, 15)), P, cd), E.tbok(HF.OUT(ED.GD(FD), 30, 15), HF.mt(HF.VALS(ED.GD(FD), 30, 15)), P, cd), True{},
+    Equal.cong(Arr.D.BT, Bool, z => E.tbok(z, HF.mt(HF.VALS(ED.GD(FD), 30, 15)), P, cd), ED.DLt(FD), HF.OUT(ED.GD(FD), 30, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GD(FD), 30, 15), ED.DLt(FD), ED.DLt.eq(FD))),
+    ED.TB.dst(ED.GD(FD), P, hP, cd, hcd))
 
 def a.hl30(+FL: Arr.D.BT, +FD: Arr.D.BT) -> {S.lenl(HF.mt(HF.VALS(ED.GD(FD), 30, 15))) == 30n : Nat}:
   HF.HL.len(ED.GD(FD), 30, 15)
