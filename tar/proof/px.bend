@@ -241,12 +241,16 @@ def SLNd(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc:
 def SLN(s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +h: {Nat.is_lt(Nat.add(String.length(s), A), Lk.Bd(11n)) == True{} : Bool}) -> {U32.to_nat(Ustar.slen(s, acc)) == Nat.add(String.length(s), A) : Nat}:
   SLNd(11n, {==}, s, acc, A, ha, h)
 
+# x + 7 below U, 7 as a U32
+def N7(+x: Nat, +U: Nat, +h: {Nat.is_lt(Nat.add(x, 7n), U) == True{} : Bool}) -> {Nat.is_lt(Nat.add(x, U32.to_nat(7)), U) == True{} : Bool}:
+  h
+
 # a name of at most 4096 bytes: the record's rest b = |name| + 7
 def BN(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {U32.to_nat((Ustar.slen(name, 0) + 7 : U32)) == Nat.add(String.length(name), 7n) : Nat}:
   +N = String.length(name)
   +hN = Arr.BP.lt.trans(Nat.add(N, 0n), 4097n, Lk.Bd(11n), Equal.trans(Bool, Nat.is_lt(Nat.add(N, 0n), 4097n), Nat.is_lt(N, 4097n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4097n), Nat.add(N, 0n), N, Arr.C4.Nat.add_zero(N)), hb), {==})
   +es = Equal.trans(Nat, U32.to_nat(Ustar.slen(name, 0)), Nat.add(N, 0n), N, SLN(name, 0, 0n, {==}, hN), Arr.C4.Nat.add_zero(N))
-  +h7 = Arr.BP.lt.trans(Nat.add(U32.to_nat(Ustar.slen(name, 0)), U32.to_nat(7)), Lk.Bd(11n), Arr.C4.Nat.up(32n, 1n), Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(Ustar.slen(name, 0)), 7n), Lk.Bd(11n)), Nat.is_lt(Nat.add(N, 7n), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, 7n), Lk.Bd(11n)), U32.to_nat(Ustar.slen(name, 0)), N, es), Arr.BP.lt.trans(Nat.add(N, 7n), 4104n, Lk.Bd(11n), Equal.trans(Bool, Nat.is_lt(Nat.add(N, 7n), 4104n), Nat.is_lt(Nat.add(7n, N), 4104n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4104n), Nat.add(N, 7n), Nat.add(7n, N), Arr.C4.Nat.add_comm(N, 7n)), hb), {==})), Lk.Bd.lt(11n, {==}))
+  +h7 = Arr.BP.lt.trans(Nat.add(U32.to_nat(Ustar.slen(name, 0)), U32.to_nat(7)), Lk.Bd(11n), Arr.C4.Nat.up(32n, 1n), N7(U32.to_nat(Ustar.slen(name, 0)), Lk.Bd(11n), Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(Ustar.slen(name, 0)), 7n), Lk.Bd(11n)), Nat.is_lt(Nat.add(N, 7n), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, 7n), Lk.Bd(11n)), U32.to_nat(Ustar.slen(name, 0)), N, es), Arr.BP.lt.trans(Nat.add(N, 7n), 4104n, Lk.Bd(11n), Equal.trans(Bool, Nat.is_lt(Nat.add(N, 7n), 4104n), Nat.is_lt(Nat.add(7n, N), 4104n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4104n), Nat.add(N, 7n), Nat.add(7n, N), Arr.C4.Nat.add_comm(N, 7n)), hb), {==}))), Lk.Bd.lt(11n, {==}))
   Equal.trans(Nat, U32.to_nat((Ustar.slen(name, 0) + 7 : U32)), Nat.add(U32.to_nat(Ustar.slen(name, 0)), 7n), Nat.add(N, 7n), Arr.BP.U.add(Ustar.slen(name, 0), 7, h7), Equal.cong(Nat, Nat, z => Nat.add(z, 7n), U32.to_nat(Ustar.slen(name, 0)), N, es))
 
 # k + b without wrapping, for k at most 4 and b below 4104

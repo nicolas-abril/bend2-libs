@@ -77,10 +77,15 @@ def RDS(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
       Equal.cong(Ustar.Hs2, Array<U32> & String, h => Ustar.hs_of(h), Ustar.hs_loop(N, Ustar.Hs2{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}}, j), Ustar.Hs2{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), Ustar.srev(S, SNil{})}, e3),
       Equal.cong(String, Array<U32> & String, s => (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), s), Ustar.srev(Ustar.srev(S, SNil{}), SNil{}), S, T3.srev2(S))))
 
+# not(x) from x == False, over any x: no conversion unfolds x itself
+def NOTF(+x: Bool, +e: {x == False{} : Bool}) -> {Bool.not(x) == True{} : Bool}:
+  %Equal.sym(Bool, x, False{}, e) : {Bool.not(_) == True{} : Bool}
+  {==}
+
 # a record length below Bd(11) is at most 8 KiB
 def LE8(+nr: U32, +h: {Nat.is_lt(U32.to_nat(nr), Lk.Bd(11n)) == True{} : Bool}) -> {U32.is_le(nr, 8192) == True{} : Bool}:
-  +e = Arr.V.Lt.asym(U32.to_nat(nr), U32.to_nat(8192), h)
-  Equal.trans(Bool, U32.is_le(nr, 8192), Bool.not(Nat.is_lt(U32.to_nat(8192), U32.to_nat(nr))), True{}, Arr.BP.U.le(nr, 8192), Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(U32.to_nat(8192), U32.to_nat(nr)), False{}, e))
+  +e = Arr.V.Lt.asym(U32.to_nat(nr), U32.to_nat(8192), PX.lt.le(U32.to_nat(nr), Lk.Bd(11n), U32.to_nat(8192), h, {==}))
+  Equal.trans(Bool, U32.is_le(nr, 8192), Bool.not(Nat.is_lt(U32.to_nat(8192), U32.to_nat(nr))), True{}, Arr.BP.U.le(nr, 8192), NOTF(Nat.is_lt(U32.to_nat(8192), U32.to_nat(nr)), e))
 
 def REC.cok(+name: String, +hc: {T2.cok(name) == True{} : Bool}) -> {T2.cok(Ustar.pax_record(name)) == True{} : Bool}:
   +l = Ustar.rec_len((Ustar.slen(name, 0) + 7 : U32))
