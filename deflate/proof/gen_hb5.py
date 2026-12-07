@@ -120,6 +120,7 @@ import ./dfw1.bend as W1
 import ./dfw3.bend as W3
 import ./dfw4.bend as W4
 import ./sharp0.bend as Sz
+import ./bignx.bend as Bx
 import ./hbk.bend as Hk
 import ./room18.bend as R18
 import ../roundtrip.bend as R
@@ -154,8 +155,23 @@ def FB2(+y: U32, +h: {{Nat.is_lt(Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n)) == 
     C2.add.le.r(640n, Sz.F160(q), U32.to_nat(y), l160))
 
 # the closed per-chunk bound: 640 + 253952 + 9 * 253952 <= d8(317520)
-def cHc() -> {{Nat.is_lt(Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), 1n+Ta.d8({Hc})) == True{{}} : Bool}}:
+# (in 2^7 units, by bignx's HCG: 640 + X = 2^7 1989, X = 2^7 1984,
+# Y = 2^4 19845 and 1989 + 8 1984 + 1984 = 19845; the big values are only
+# evaluated against their bounds)
+def cHa() -> {{Nat.is_lt(Nat.add(640n, {X}), 1n+Arr.C4.Nat.up(7n, 1989n)) == True{{}} : Bool}}:
   {{==}}
+
+def cHx() -> {{Nat.is_lt({X}, 1n+Arr.C4.Nat.up(7n, 1984n)) == True{{}} : Bool}}:
+  {{==}}
+
+def cHy() -> {{Nat.is_lt({Hc}, Arr.C4.Nat.up(4n, 19845n)) == False{{}} : Bool}}:
+  {{==}}
+
+def cHs() -> {{Nat.is_lt(Nat.add(1989n, Nat.add(Ta.d8(1984n), 1984n)), 1n+19845n) == True{{}} : Bool}}:
+  {{==}}
+
+def cHc() -> {{Nat.is_lt(Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), 1n+Ta.d8({Hc})) == True{{}} : Bool}}:
+  Bx.HCG({X}, {Hc}, 1989n, 1984n, 19845n, cHa(), cHx(), cHy(), cHs())
 
 # W by its definition (generic, so callers compare it syntactically)
 def WF(+F: Nat, +L: Nat, +Xb: Nat, +h: {{Nat.is_lt(Nat.add(Sz.F160(F), Nat.add(Ta.d8(L), L)), 1n+Xb) == True{{}} : Bool}}) -> {{Nat.is_lt(Sz.W(F, L), 1n+Xb) == True{{}} : Bool}}:
