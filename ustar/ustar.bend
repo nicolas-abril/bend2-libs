@@ -438,25 +438,27 @@ def hdr_name(r: Array<U32> & String, +off: U32) -> Hdr:
 def bad_kind() -> U32:
   4294967295
 
-# the four bytes of a word, summed
-def wsum(+w: U32) -> U32:
-  ((w .&. 255) + ((w >> 8n) .&. 255) + ((w >> 16n) .&. 255) + (w >> 24n) : U32)
-
 type Hk is Type:
   Hk{a: Array<U32>, sum: U32}
 
-# words 37 and 38 are the checksum field: eight spaces instead
-def hk_at(r: Array<U32> & U32, +sum: U32, +i: U32) -> Hk:
-  (a, w) = r
-  Hk{a, (sum + pick(U32.is_eq(i, 37) || U32.is_eq(i, 38), 128, wsum(w)) : U32)}
+def hk_add(r: Array<U32> & U32, +sum: U32) -> Hk:
+  (a, b) = r
+  Hk{a, (sum + b : U32)}
 
-def hk_loop(n: Nat, st: Hk, +q: U32, +i: U32) -> Hk:
+# n bytes from j added to the sum
+def hk_loop(n: Nat, st: Hk, +j: U32) -> Hk:
   match n, st:
     case 0n, r:
       r
     case 1n+p, Hk{a, sum}:
       +s = sum
-      hk_loop(p, hk_at(Array.get(U32, a, (q + i : U32)), s, i), q, (i + 1 : U32))
+      hk_loop(p, hk_add(Words.byte_at(a, j), s), (j + 1 : U32))
+
+# the field as eight spaces
+def hk_field(st: Hk) -> Hk:
+  match st:
+    case Hk{a, sum}:
+      Hk{a, ssum("        ", sum)}
 
 def hk_of(st: Hk) -> Array<U32> & U32:
   match st:
@@ -484,10 +486,15 @@ def hdr_ok(ok: Bool, a: Array<U32>, +off: U32) -> Hdr:
     case False{}:
       Hdr{a, "", 0, bad_kind(), off, False{}}
 
+# the field agrees with the sum: read as our own field reads (six digits,
+# NUL, space; the sum of 512 bytes fits in six) or as a number
+def sum_ok(+f: String, +sum: U32) -> Bool:
+  +d = skip_sp(f)
+  String.eq(f, octal(6n, sum, "\0 ")) || U32.is_eq(unoctal(d, 0, head_digit(d)), sum)
+
 def hdr_cmp(r: Array<U32> & String, +sum: U32, +off: U32) -> Hdr:
   (a, f) = r
-  +d = skip_sp(f)
-  hdr_ok(U32.is_eq(unoctal(d, 0, head_digit(d)), sum), a, off)
+  hdr_ok(sum_ok(f, sum), a, off)
 
 def hdr_sum(r: Array<U32> & U32, +off: U32) -> Hdr:
   (a, sum) = r
@@ -499,7 +506,7 @@ def hdr_live(r: Array<U32> & Bool, +off: U32) -> Hdr:
     case True{}:
       Hdr{a, "", 0, 0, off, True{}}
     case False{}:
-      hdr_sum(hk_of(hk_loop(128n, Hk{a, 0}, (off >> 2n : U32), 0)), off)
+      hdr_sum(hk_of(hk_loop(356n, hk_field(hk_loop(148n, Hk{a, 0}, off)), (off + 156 : U32))), off)
 
 def hdr_go(a: Array<U32>, +off: U32, past: Bool) -> Hdr:
   match past:
