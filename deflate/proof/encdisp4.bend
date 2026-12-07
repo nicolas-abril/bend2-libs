@@ -54,7 +54,7 @@ def LIT.zd(+FL: Arr.D.BT) -> {LITz(FL) == HF.mt(H.seg(9n, ED.LLt(FL), U32.to_nat
   {==}
 
 def LIT.lt(+FL: Arr.D.BT) -> {ED.LLt(FL) == HF.OUT(ED.GL(FL), 286, 15) : Arr.D.BT}:
-  {==}
+  Equal.sym(Arr.D.BT, HF.OUT(ED.GL(FL), 286, 15), ED.LLt(FL), ED.LLt.eq(FL))
 
 def LIT.split(+FL: Arr.D.BT) -> {HF.mt(HF.VALS(ED.GL(FL), 286, 15)) == BT.lapp(LITs(FL), LITz(FL)) : List<&2, Nat>}:
   +ev = Equal.trans(List<&2, U32>, HF.atl(U32.to_nat(286), 9n, ED.LLt(FL), 0n), HF.atl(U32.to_nat(286), 9n, HF.OUT(ED.GL(FL), 286, 15), 0n), HF.VALS(ED.GL(FL), 286, 15), Equal.cong(Arr.D.BT, List<&2, U32>, t => HF.atl(U32.to_nat(286), 9n, t, 0n), ED.LLt(FL), HF.OUT(ED.GL(FL), 286, 15), LIT.lt(FL)), HF.HL.vals(ED.GL(FL), 286, 15, LIT.hb()))
@@ -66,11 +66,20 @@ def LIT.split(+FL: Arr.D.BT) -> {HF.mt(HF.VALS(ED.GL(FL), 286, 15)) == BT.lapp(L
 def LIT.z(+FL: Arr.D.BT) -> {BT.zl(LITz(FL)) == True{} : Bool}:
   Equal.trans(Bool, BT.zl(LITz(FL)), BT.zl(HF.mt(H.seg(9n, ED.LLt(FL), U32.to_nat(ED.HLv(FL)), Nat.sub(U32.to_nat(286), U32.to_nat(ED.HLv(FL)))))), True{}, Equal.cong(List<&2, Nat>, Bool, q => BT.zl(q), LITz(FL), HF.mt(H.seg(9n, ED.LLt(FL), U32.to_nat(ED.HLv(FL)), Nat.sub(U32.to_nat(286), U32.to_nat(ED.HLv(FL))))), LIT.zd(FL)), BS.SPL.z(9n, ED.LLt(FL), U32.to_nat(ED.HLv(FL)), U32.to_nat(286), LIT.J(FL)))
 
+def DST.hv(+FD: Arr.D.BT) -> {ED.HDv(FD) == D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0)) : U32}:
+  Equal.sym(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0)), ED.HDv(FD), ED.HDv.eq(FD))
+
+def DST.J(+FD: Arr.D.BT) -> {H.J(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30)) == True{} : Bool}:
+  Equal.trans(Bool, H.J(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30)), H.J(9n, ED.DLt(FD), U32.to_nat(D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0))), U32.to_nat(30)), True{}, Equal.cong(U32, Bool, v => H.J(9n, ED.DLt(FD), U32.to_nat(v), U32.to_nat(30)), ED.HDv(FD), D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, ED.DLt(FD), 0, 0)), DST.hv(FD)), H.USEDZ(9n, {==}, ED.DLt(FD), 30, 1, {==}, {==}))
+
+def DST.vals(+FD: Arr.D.BT) -> {HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n) == HF.VALS(ED.GD(FD), 30, 15) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n), HF.atl(U32.to_nat(30), 9n, HF.OUT(ED.GD(FD), 30, 15), 0n), HF.VALS(ED.GD(FD), 30, 15), Equal.cong(Arr.D.BT, List<&2, U32>, t => HF.atl(U32.to_nat(30), 9n, t, 0n), ED.DLt(FD), HF.OUT(ED.GD(FD), 30, 15), Equal.sym(Arr.D.BT, HF.OUT(ED.GD(FD), 30, 15), ED.DLt(FD), ED.DLt.eq(FD))), HF.HL.vals(ED.GD(FD), 30, 15, {==}))
+
 def DST.split(+FD: Arr.D.BT) -> {HF.mt(HF.VALS(ED.GD(FD), 30, 15)) == BT.lapp(DSTs(FD), DSTz(FD)) : List<&2, Nat>}:
-  Equal.trans(List<&2, Nat>, HF.mt(HF.VALS(ED.GD(FD), 30, 15)), HF.mt(HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n)), BT.lapp(DSTs(FD), DSTz(FD)), Equal.cong(List<&2, U32>, List<&2, Nat>, z => HF.mt(z), HF.VALS(ED.GD(FD), 30, 15), HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n), Equal.sym(List<&2, U32>, HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n), HF.VALS(ED.GD(FD), 30, 15), HF.HL.vals(ED.GD(FD), 30, 15, {==}))), BS.SPL(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30), H.USEDZ(9n, {==}, ED.DLt(FD), 30, 1, {==}, {==})))
+  Equal.trans(List<&2, Nat>, HF.mt(HF.VALS(ED.GD(FD), 30, 15)), HF.mt(HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n)), BT.lapp(DSTs(FD), DSTz(FD)), Equal.cong(List<&2, U32>, List<&2, Nat>, z => HF.mt(z), HF.VALS(ED.GD(FD), 30, 15), HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n), Equal.sym(List<&2, U32>, HF.atl(U32.to_nat(30), 9n, ED.DLt(FD), 0n), HF.VALS(ED.GD(FD), 30, 15), DST.vals(FD))), BS.SPL(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30), DST.J(FD)))
 
 def DST.z(+FD: Arr.D.BT) -> {BT.zl(DSTz(FD)) == True{} : Bool}:
-  BS.SPL.z(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30), H.USEDZ(9n, {==}, ED.DLt(FD), 30, 1, {==}, {==}))
+  BS.SPL.z(9n, ED.DLt(FD), U32.to_nat(ED.HDv(FD)), U32.to_nat(30), DST.J(FD))
 
 # a dynamic block on lists A = a ++ z, B = b ++ y (z, y zeros) has the bits
 # of the block on a, b
