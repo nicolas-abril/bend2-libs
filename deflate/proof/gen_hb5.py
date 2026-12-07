@@ -9,7 +9,10 @@ here = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 tmp = tempfile.mkdtemp()
 argv0 = sys.argv
-sys.argv = ["gen_dfw4.py", os.path.join(here, "dfx.bend"), os.path.join(tmp, "w4.bend")]
+# gen_dfw4 reads the untransformed dfx.bend (before gen_zt): regenerate it
+import subprocess
+subprocess.run([sys.executable, os.path.join(here, "gen_dfx.py"), os.path.join(here, "entile7.bend"), os.path.join(tmp, "dfx.bend")], check=True)
+sys.argv = ["gen_dfw4.py", os.path.join(tmp, "dfx.bend"), os.path.join(tmp, "w4.bend")]
 exec(open(os.path.join(here, "gen_dfw4.py")).read(), ns)
 sys.argv = argv0
 V, run, HYV, STV, hz, hdn, hm, hL, P, PA, HS = [ns[k] for k in "V run HYV STV hz hdn hm hL P PA HS".split()]
