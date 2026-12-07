@@ -428,13 +428,78 @@ def hdr_name(r: Array<U32> & String, +off: U32) -> Hdr:
   +s = raw
   hdr_size(bytes_str(a, (off + 124 : U32), 12), cstr(s, "", head_is(s, 0)), off)
 
+# Header checksums
+# ----------------
+# A header's checksum field (bytes 148..155) holds, in octal, the sum of
+# its 512 bytes with the field itself counted as eight spaces. A header
+# whose field disagrees reads as kind bad_kind (no type byte is that
+# large), at its offset, and tar x and tar t stop there.
+
+def bad_kind() -> U32:
+  4294967295
+
+# the four bytes of a word, summed
+def wsum(+w: U32) -> U32:
+  ((w .&. 255) + ((w >> 8n) .&. 255) + ((w >> 16n) .&. 255) + (w >> 24n) : U32)
+
+type Hk is Type:
+  Hk{a: Array<U32>, sum: U32}
+
+# words 37 and 38 are the checksum field: eight spaces instead
+def hk_at(r: Array<U32> & U32, +sum: U32, +i: U32) -> Hk:
+  (a, w) = r
+  Hk{a, (sum + pick(U32.is_eq(i, 37) || U32.is_eq(i, 38), 128, wsum(w)) : U32)}
+
+def hk_loop(n: Nat, st: Hk, +q: U32, +i: U32) -> Hk:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Hk{a, sum}:
+      +s = sum
+      hk_loop(p, hk_at(Array.get(U32, a, (q + i : U32)), s, i), q, (i + 1 : U32))
+
+def hk_of(st: Hk) -> Array<U32> & U32:
+  match st:
+    case Hk{a, sum}:
+      (a, sum)
+
+# an octal field: leading spaces, then digits
+def skip_sp_go(s: String, sp: Bool) -> String:
+  match s, sp:
+    case SCon{h, t}, True{}:
+      +t2 = t
+      skip_sp_go(t2, head_is(t2, 32))
+    case SNil{}, True{}:
+      SNil{}
+    case r, False{}:
+      r
+
+def skip_sp(+s: String) -> String:
+  skip_sp_go(s, head_is(s, 32))
+
+def hdr_ok(ok: Bool, a: Array<U32>, +off: U32) -> Hdr:
+  match ok:
+    case True{}:
+      hdr_name(bytes_str(a, off, 100), off)
+    case False{}:
+      Hdr{a, "", 0, bad_kind(), off, False{}}
+
+def hdr_cmp(r: Array<U32> & String, +sum: U32, +off: U32) -> Hdr:
+  (a, f) = r
+  +d = skip_sp(f)
+  hdr_ok(U32.is_eq(unoctal(d, 0, head_digit(d)), sum), a, off)
+
+def hdr_sum(r: Array<U32> & U32, +off: U32) -> Hdr:
+  (a, sum) = r
+  hdr_cmp(bytes_str(a, (off + 148 : U32), 8), sum, off)
+
 def hdr_live(r: Array<U32> & Bool, +off: U32) -> Hdr:
   (a, zero) = r
   match zero:
     case True{}:
       Hdr{a, "", 0, 0, off, True{}}
     case False{}:
-      hdr_name(bytes_str(a, off, 100), off)
+      hdr_sum(hk_of(hk_loop(128n, Hk{a, 0}, (off >> 2n : U32), 0)), off)
 
 def hdr_go(a: Array<U32>, +off: U32, past: Bool) -> Hdr:
   match past:
