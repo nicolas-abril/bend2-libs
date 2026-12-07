@@ -228,15 +228,18 @@ def UVAL(k: Nat, +v: U32, +hv: {Nat.is_lt(U32.to_nat(v), E10(k)) == True{} : Boo
 # -----------
 
 # slen counts the bytes (below Bd(11))
-def SLN(s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +h: {Nat.is_lt(Nat.add(String.length(s), A), Lk.Bd(11n)) == True{} : Bool}) -> {U32.to_nat(Ustar.slen(s, acc)) == Nat.add(String.length(s), A) : Nat}:
+def SLNd(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +h: {Nat.is_lt(Nat.add(String.length(s), A), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(Ustar.slen(s, acc)) == Nat.add(String.length(s), A) : Nat}:
   match s:
     case SNil{}:
       ha
     case SCon{+c, +t}:
       +es = Arr.C4.Nat.add_succ(String.length(t), A)
-      +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(t), 1n+A), Lk.Bd(11n)), Nat.is_lt(1n+Nat.add(String.length(t), A), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), es), h)
-      +hA = Arr.V.Lt.mono(1n+A, String.length(t), Lk.Bd(11n), Equal.trans(Bool, Nat.is_lt(1n+Nat.add(A, String.length(t)), Lk.Bd(11n)), Nat.is_lt(1n+Nat.add(String.length(t), A), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+z, Lk.Bd(11n)), Nat.add(A, String.length(t)), Nat.add(String.length(t), A), Arr.C4.Nat.add_comm(A, String.length(t))), h))
-      Equal.trans(Nat, U32.to_nat(Ustar.slen(t, (acc + 1 : U32))), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), SLN(t, (acc + 1 : U32), 1n+A, Lk.succ.ok(11n, {==}, acc, A, ha, hA), h1), es)
+      +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(t), 1n+A), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(String.length(t), A), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), es), h)
+      +hA = Arr.V.Lt.mono(1n+A, String.length(t), Lk.Bd(d), Equal.trans(Bool, Nat.is_lt(1n+Nat.add(A, String.length(t)), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(String.length(t), A), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+z, Lk.Bd(d)), Nat.add(A, String.length(t)), Nat.add(String.length(t), A), Arr.C4.Nat.add_comm(A, String.length(t))), h))
+      Equal.trans(Nat, U32.to_nat(Ustar.slen(t, (acc + 1 : U32))), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), SLNd(d, h2, t, (acc + 1 : U32), 1n+A, Lk.succ.ok(d, h2, acc, A, ha, hA), h1), es)
+
+def SLN(s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +h: {Nat.is_lt(Nat.add(String.length(s), A), Lk.Bd(11n)) == True{} : Bool}) -> {U32.to_nat(Ustar.slen(s, acc)) == Nat.add(String.length(s), A) : Nat}:
+  SLNd(11n, {==}, s, acc, A, ha, h)
 
 # a name of at most 4096 bytes: the record's rest b = |name| + 7
 def BN(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {U32.to_nat((Ustar.slen(name, 0) + 7 : U32)) == Nat.add(String.length(name), 7n) : Nat}:
@@ -250,23 +253,23 @@ def BN(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bo
 def SUMB(K: Nat, +B: Nat, +hK: {Nat.is_lt(4n, K) == False{} : Bool}, +hB: {Nat.is_lt(B, 4104n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(K, B), Lk.Bd(11n)) == True{} : Bool}:
   match K:
     case 0n:
-      Arr.BP.lt.trans(B, 4104n, 8192n, hB, {==})
+      Arr.BP.le.lt.trans(Nat.add(0n, B), 4104n, Lk.Bd(11n), Arr.V.Lt.asym(Nat.add(0n, B), 4104n, hB), {==})
     case 1n+(+K1):
       match K1:
         case 0n:
-          Arr.BP.lt.trans(B, 4104n, 8191n, hB, {==})
+          Arr.BP.le.lt.trans(Nat.add(1n, B), 4105n, Lk.Bd(11n), Arr.V.Lt.asym(Nat.add(1n, B), 4105n, hB), {==})
         case 1n+(+K2):
           match K2:
             case 0n:
-              Arr.BP.lt.trans(B, 4104n, 8190n, hB, {==})
+              Arr.BP.le.lt.trans(Nat.add(2n, B), 4106n, Lk.Bd(11n), Arr.V.Lt.asym(Nat.add(2n, B), 4106n, hB), {==})
             case 1n+(+K3):
               match K3:
                 case 0n:
-                  Arr.BP.lt.trans(B, 4104n, 8189n, hB, {==})
+                  Arr.BP.le.lt.trans(Nat.add(3n, B), 4107n, Lk.Bd(11n), Arr.V.Lt.asym(Nat.add(3n, B), 4107n, hB), {==})
                 case 1n+(+K4):
                   match K4:
                     case 0n:
-                      Arr.BP.lt.trans(B, 4104n, 8188n, hB, {==})
+                      Arr.BP.le.lt.trans(Nat.add(4n, B), 4108n, Lk.Bd(11n), Arr.V.Lt.asym(Nat.add(4n, B), 4108n, hB), {==})
                     case 1n+(+K5):
                       Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.add(5n+K5, B), Lk.Bd(11n)) == True{} : Bool}, hK)
 
@@ -484,17 +487,18 @@ def I4(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, +lo: {N
   +e1 = ND4(b, l3, lt.le(U32.to_nat(b), 4104n, U32.to_nat(10000), hb, {==}))
   PD(b, 4, 10000, {==}, {==}, {==}, e1, ND4((b + 4 : U32), LO(b, 4, 1000, {==}, hb, l3), hh), {==}, hh, {==})
 
-# b is n: prop(n), computed
-def XB(+b: U32, +n: U32, +N: Nat, +eN: {U32.to_nat(n) == N : Nat}, +h1: {Nat.is_lt(U32.to_nat(b), 1n+N) == True{} : Bool}, +h2: {Nat.is_lt(U32.to_nat(b), N) == False{} : Bool}, +hp: {prop(n) == True{} : Bool}) -> {prop(b) == True{} : Bool}:
-  +eb = Hf.uinj(b, n, Equal.trans(Nat, U32.to_nat(b), N, U32.to_nat(n), eqn(U32.to_nat(b), N, h1, h2), Equal.sym(Nat, U32.to_nat(n), N, eN)))
+# b is n: prop(n), computed (N <= n < 1 + n <= M, by is_lt facts only)
+def XB(+b: U32, +n: U32, +N: Nat, +M: Nat, +c1: {Nat.is_lt(N, U32.to_nat(n)) == False{} : Bool}, +c2: {Nat.is_lt(1n+U32.to_nat(n), M) == False{} : Bool}, +h1: {Nat.is_lt(U32.to_nat(b), M) == True{} : Bool}, +h2: {Nat.is_lt(U32.to_nat(b), N) == False{} : Bool}, +hp: {prop(n) == True{} : Bool}) -> {prop(b) == True{} : Bool}:
+  +B = U32.to_nat(b)
+  +eb = Hf.uinj(b, n, eqn(B, U32.to_nat(n), lt.le(B, M, 1n+U32.to_nat(n), h1, c2), ge.tr(B, N, U32.to_nat(n), h2, c1)))
   %Equal.sym(U32, b, n, eb) : {prop(_) == True{} : Bool}
   hp
 
-# b is n, or not below 1 + n (k)
-def XS(+b: U32, +n: U32, +N: Nat, +eN: {U32.to_nat(n) == N : Nat}, +hp: {prop(n) == True{} : Bool}, +lo: {Nat.is_lt(U32.to_nat(b), N) == False{} : Bool}, x: Bool, +e: {Nat.is_lt(U32.to_nat(b), 1n+N) == x : Bool}, k: @h: {Nat.is_lt(U32.to_nat(b), 1n+N) == False{} : Bool} -> {prop(b) == True{} : Bool}) -> {prop(b) == True{} : Bool}:
+# b is n, or not below M (k)
+def XS(+b: U32, +n: U32, +N: Nat, +M: Nat, +c1: {Nat.is_lt(N, U32.to_nat(n)) == False{} : Bool}, +c2: {Nat.is_lt(1n+U32.to_nat(n), M) == False{} : Bool}, +hp: {prop(n) == True{} : Bool}, +lo: {Nat.is_lt(U32.to_nat(b), N) == False{} : Bool}, x: Bool, +e: {Nat.is_lt(U32.to_nat(b), M) == x : Bool}, k: @h: {Nat.is_lt(U32.to_nat(b), M) == False{} : Bool} -> {prop(b) == True{} : Bool}) -> {prop(b) == True{} : Bool}:
   match x:
     case True{}:
-      XB(b, n, N, eN, e, lo, hp)
+      XB(b, n, N, M, c1, c2, e, lo, hp)
     case False{}:
       k(e)
 
@@ -504,9 +508,9 @@ def CS3(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, +lo: {
     case True{}:
       I3(b, hb, lo, e)
     case False{}:
-      XS(b, 997, 997n, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 998n), {==}, h1 =>
-        XS(b, 998, 998n, {==}, {==}, h1, Nat.is_lt(U32.to_nat(b), 999n), {==}, h2 =>
-          XS(b, 999, 999n, {==}, {==}, h2, Nat.is_lt(U32.to_nat(b), 1000n), {==}, h3 => I4(b, hb, h3))))
+      XS(b, 997, 997n, 998n, {==}, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 998n), {==}, h1 =>
+        XS(b, 998, 998n, 999n, {==}, {==}, {==}, h1, Nat.is_lt(U32.to_nat(b), 999n), {==}, h2 =>
+          XS(b, 999, 999n, 1000n, {==}, {==}, {==}, h2, Nat.is_lt(U32.to_nat(b), 1000n), {==}, h3 => I4(b, hb, h3))))
 
 # below 100: two digits, or 98, 99
 def CS2(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, +lo: {Nat.is_lt(U32.to_nat(b), 10n) == False{} : Bool}, x: Bool, +e: {Nat.is_lt(U32.to_nat(b), 98n) == x : Bool}) -> {prop(b) == True{} : Bool}:
@@ -514,8 +518,8 @@ def CS2(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, +lo: {
     case True{}:
       I2(b, hb, lo, e)
     case False{}:
-      XS(b, 98, 98n, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 99n), {==}, h1 =>
-        XS(b, 99, 99n, {==}, {==}, h1, Nat.is_lt(U32.to_nat(b), 100n), {==}, h2 => CS3(b, hb, h2, Nat.is_lt(U32.to_nat(b), 997n), {==})))
+      XS(b, 98, 98n, 99n, {==}, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 99n), {==}, h1 =>
+        XS(b, 99, 99n, 100n, {==}, {==}, {==}, h1, Nat.is_lt(U32.to_nat(b), 100n), {==}, h2 => CS3(b, hb, h2, Nat.is_lt(U32.to_nat(b), 997n), {==})))
 
 # below 10: one digit, or 9
 def CS1(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, x: Bool, +e: {Nat.is_lt(U32.to_nat(b), 9n) == x : Bool}) -> {prop(b) == True{} : Bool}:
@@ -523,7 +527,7 @@ def CS1(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}, x: Boo
     case True{}:
       I1(b, hb, e)
     case False{}:
-      XS(b, 9, 9n, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 10n), {==}, h1 => CS2(b, hb, h1, Nat.is_lt(U32.to_nat(b), 98n), {==}))
+      XS(b, 9, 9n, 10n, {==}, {==}, {==}, e, Nat.is_lt(U32.to_nat(b), 10n), {==}, h1 => CS2(b, hb, h1, Nat.is_lt(U32.to_nat(b), 98n), {==}))
 
 def PROP(+b: U32, +hb: {Nat.is_lt(U32.to_nat(b), 4104n) == True{} : Bool}) -> {prop(b) == True{} : Bool}:
   CS1(b, hb, Nat.is_lt(U32.to_nat(b), 9n), {==})
@@ -538,17 +542,17 @@ def PV(K: Nat, +k: U32, +l: U32, +hk: {U32.to_nat(k) == K : Nat}, +h0: {U32.is_l
       match K1:
         case 0n:
           +ek = Hf.uinj(k, 1, hk)
-          UVAL(1n, l, T1.u.lt(l, 10, Equal.trans(Bool, U32.is_lt(l, 10), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 1, k, Equal.sym(U32, k, 1, ek)), hl)))
+          UVAL(1n, l, lt.le(U32.to_nat(l), U32.to_nat(10), E10(1n), T1.u.lt(l, 10, Equal.trans(Bool, U32.is_lt(l, 10), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 1, k, Equal.sym(U32, k, 1, ek)), hl)), {==}))
         case 1n+(+K2):
           match K2:
             case 0n:
               +ek = Hf.uinj(k, 2, hk)
-              UVAL(2n, l, T1.u.lt(l, 100, Equal.trans(Bool, U32.is_lt(l, 100), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 2, k, Equal.sym(U32, k, 2, ek)), hl)))
+              UVAL(2n, l, lt.le(U32.to_nat(l), U32.to_nat(100), E10(2n), T1.u.lt(l, 100, Equal.trans(Bool, U32.is_lt(l, 100), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 2, k, Equal.sym(U32, k, 2, ek)), hl)), {==}))
             case 1n+(+K3):
               match K3:
                 case 0n:
                   +ek = Hf.uinj(k, 3, hk)
-                  UVAL(3n, l, T1.u.lt(l, 1000, Equal.trans(Bool, U32.is_lt(l, 1000), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 3, k, Equal.sym(U32, k, 3, ek)), hl)))
+                  UVAL(3n, l, lt.le(U32.to_nat(l), U32.to_nat(1000), E10(3n), T1.u.lt(l, 1000, Equal.trans(Bool, U32.is_lt(l, 1000), U32.is_lt(l, p10(k)), True{}, Equal.cong(U32, Bool, z => U32.is_lt(l, p10(z)), 3, k, Equal.sym(U32, k, 3, ek)), hl)), {==}))
                 case 1n+(+K4):
                   match K4:
                     case 0n:
