@@ -27,6 +27,7 @@ import ./top0.bend as T0
 import ./b0top.bend as B0
 import ./b0list.bend as Bl
 import ./bempty.bend as Be
+import ./emp0.bend as E0
 import ./bhbrb.bend as Bb
 import ./stl1.bend as F
 import ./stl2.bend as St2
@@ -83,7 +84,7 @@ def BLN0(+d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(P
 # The empty batch at level != 0
 # -----------------------------
 
-def EBL(final: Bool) -> {Nat.is_lt(Pk.lenn(Be.EB(final)), 11n) == True{} : Bool}:
+def EBL(final: Bool) -> {Nat.is_lt(Pk.lenn(E0.EB(final)), 11n) == True{} : Bool}:
   match final:
     case True{}:
       {==}
@@ -92,8 +93,8 @@ def EBL(final: Bool) -> {Nat.is_lt(Pk.lenn(Be.EB(final)), 11n) == True{} : Bool}
 
 def BLE0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +final: Bool, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool})
     -> {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])))), 1n+F.BG([], Cb)) == True{} : Bool}:
-  +e = Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])), Be.EB(final), Be.BG(R.pack(R.cat_bytes(d, [])), R.len(d), level, hl, final))
-  B0n.E10(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, C2.lt.rw(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(Be.EB(final)), 11n, e, EBL(final)), hCb)
+  +e = Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])), E0.EB(final), Be.BG(R.pack(R.cat_bytes(d, [])), R.len(d), level, hl, final))
+  B0n.E10(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, C2.lt.rw(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(E0.EB(final)), 11n, e, EBL(final)), hCb)
 
 # Every level
 # -----------
