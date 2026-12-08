@@ -58,6 +58,21 @@ def pure_fin(st: St) -> Array<U32> & U32:
 def pure(a: Array<U32>, +start: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
   pure_fin(pure_go(U32.to_nat(n), St{a, (prior .^. 4294967295 : U32)}, start))
 
+# The CRC of a byte list
+# ----------------------
+# the register over the bytes of xs (each value's low byte), in order
+def list_go(xs: List<&2, U32>, +c: U32) -> U32:
+  match xs:
+    case Nil{}:
+      c
+    case Con{x, t}:
+      list_go(t, byte(c, U32.and(x, 255)))
+
+# the CRC-32 of xs's bytes, prior being the finished CRC of the bytes
+# before (0 for none): pure over the bytes packed (LAWS.bend's packed)
+def list(+prior: U32, xs: List<&2, U32>) -> U32:
+  U32.xor(list_go(xs, U32.xor(prior, 4294967295)), 4294967295)
+
 # Table driven
 # ------------
 # The slicing-by-8 tables in one 2048-word array: T0 at 0 is the byte

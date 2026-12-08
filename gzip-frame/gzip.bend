@@ -5,6 +5,7 @@
 import Base
 import ../byte-words/words.bend as Words
 import ../deflate/deflate.bend as Deflate
+import ../crc32/crc32.bend as Crc32
 
 def pick(c: Bool, a: U32, b: U32) -> U32:
   match c:
@@ -108,6 +109,50 @@ def dc_size(r: Array<U32> & U32, +n: U32) -> Dc:
 
 def decode_checked(a: Array<U32>, +n: U32) -> Dc:
   dc_size(Words.le32_at(a, (n - 4 : U32)), n)
+
+# decode, verified against the trailer: the decoded bytes and their count
+# when their CRC-32 is the trailer's CRC32 and their count (mod 2^32) its
+# ISIZE; otherwise which check failed (the CRC is checked first)
+type Gv is Type:
+  GzOk{a: Array<U32>, n: U32}
+  GzBadCrc{}
+  GzBadSize{}
+
+def gv_ok(cok: Bool, lok: Bool, a: Array<U32>, +m: U32) -> Gv:
+  match cok, lok:
+    case False{}, l:
+      GzBadCrc{}
+    case True{}, False{}:
+      GzBadSize{}
+    case True{}, True{}:
+      GzOk{a, m}
+
+def gv_crc(r: Array<U32> & U32, +m: U32, +crc: U32, +isize: U32) -> Gv:
+  (a, c) = r
+  +cc = c
+  gv_ok(U32.is_eq(cc, crc), U32.is_eq(m, isize), a, m)
+
+# a decode_checked result checked: the output's CRC-32 (Crc32.fast, the
+# table-driven CRC, equal to the textbook Crc32.pure by gralha-crc32's law
+# fast0) and count against the trailer's
+def verify(d: Dc) -> Gv:
+  match d:
+    case Dc{a, m, crc, isize}:
+      +mm = m
+      gv_crc(Crc32.fast(a, 0, mm, 0), mm, crc, isize)
+
+def decode_verified(a: Array<U32>, +n: U32) -> Gv:
+  verify(decode_checked(a, n))
+
+# whether the check passed
+def passed(g: Gv) -> Bool:
+  match g:
+    case GzOk{a, n}:
+      True{}
+    case GzBadCrc{}:
+      False{}
+    case GzBadSize{}:
+      False{}
 
 # the magic 1f 8b
 def gz_magic(r: Array<U32> & U32) -> Array<U32> & Bool:

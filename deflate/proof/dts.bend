@@ -99,4 +99,4 @@ def DTS(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +eZ = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), L, Pk.lenn(z), hnin, Lk.ro.len0(z))
   +hf = Equal.trans(Bool, Nat.is_lt(Dc.lenF(fs), 2n+U32.to_nat(Lk.posn(z, 0))), Nat.is_lt(Dc.lenF(fs), 2n+Pk.lenn(z)), True{},
     Equal.cong(Nat, Bool, w => Nat.is_lt(Dc.lenF(fs), 2n+w), U32.to_nat(Lk.posn(z, 0)), Pk.lenn(z), eZ), g2)
-  Dp.DECp(d, hd, h2, rs, hl, Lk.posn(z, 0), hnin, n, Words.depth_for(((n >> 2n) + 3 : U32)), {==}, Z.OB.e(n, N, hn, K, hK, hN), Z.OB.e2(n, N, hn, K, hK, hN), Nat.add(L, 16n), hb, pos, Pn, hP, fs, S.app(P, Tz), hT, hv, hw, hne, Z.OB.O(n, N, hn, K, hK, hN), Z.OB.c(n, N, hn, K, hK, hN), hf)
+  Dp.DECp(d, hd, h2, rs, hl, Lk.posn(z, 0), hnin, n, Words.depth_for(((n >> 2n) + 3 : U32)), {==}, Lk.OB.e(n, N, hn, K, hK, hN), Lk.OB.e2(n, N, hn, K, hK, hN), Nat.add(L, 16n), hb, pos, Pn, hP, fs, S.app(P, Tz), hT, hv, hw, hne, Z.OB.O(n, N, hn, K, hK, hN), Z.OB.c(n, N, hn, K, hK, hN), hf)

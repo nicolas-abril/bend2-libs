@@ -156,13 +156,13 @@ def LHB(+name: String, +sz: U32, +hl: {Nat.is_lt(String.length(name), 101n) == T
 # Reads at the list level
 # -----------------------
 
-def SPXh(+xs: List<&2, U32>, +pre: List<&2, U32>, +Z: List<&2, U32>, +hx: {xs == T.app(pre, Z) : List<&2, U32>}, +i: Nat) -> {Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)) == T3.at(Z, i) : U32}:
-  Equal.trans(U32, Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)), Pk.Sp(Lk.rev_onto(T.app(pre, Z), []), Nat.add(Pk.lenn(pre), i)), T3.at(Z, i),
+def SPXh(+xs: List<&2, U32>, +pre: List<&2, U32>, +Z: List<&2, U32>, +hx: {xs == T.app(pre, Z) : List<&2, U32>}, +i: Nat) -> {Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)) == Lk.at(Z, i) : U32}:
+  Equal.trans(U32, Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)), Pk.Sp(Lk.rev_onto(T.app(pre, Z), []), Nat.add(Pk.lenn(pre), i)), Lk.at(Z, i),
     Equal.cong(List<&2, U32>, U32, l => Pk.Sp(Lk.rev_onto(l, []), Nat.add(Pk.lenn(pre), i)), xs, T.app(pre, Z), hx),
     T3.SPX(pre, Z, i))
 
-def BYT(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +Z: List<&2, U32>, +hx: {xs == T.app(pre, Z) : List<&2, U32>}, +i: Nat, +hq: {Nat.is_lt(Pk.q4(Nat.add(Pk.lenn(pre), i)), Arr.AR.P2(d)) == True{} : Bool}) -> {Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(Pk.lenn(pre), i)) == T3.at(Z, i) : U32}:
-  Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(Pk.lenn(pre), i)), Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)), T3.at(Z, i), Pk.Read(d, Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i), hq, hl), SPXh(xs, pre, Z, hx, i))
+def BYT(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +Z: List<&2, U32>, +hx: {xs == T.app(pre, Z) : List<&2, U32>}, +i: Nat, +hq: {Nat.is_lt(Pk.q4(Nat.add(Pk.lenn(pre), i)), Arr.AR.P2(d)) == True{} : Bool}) -> {Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(Pk.lenn(pre), i)) == Lk.at(Z, i) : U32}:
+  Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(Pk.lenn(pre), i)), Pk.Sp(Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i)), Lk.at(Z, i), Pk.Read(d, Lk.rev_onto(xs, []), Nat.add(Pk.lenn(pre), i), hq, hl), SPXh(xs, pre, Z, hx, i))
 
 # The trailer
 # -----------
@@ -176,7 +176,7 @@ def wzr(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +hq4 = T2.lt.sub(Pk.q4(Nat.add(L, j)), Q, Arr.AR.P2(d), Equal.trans(Nat, Pk.q4(Nat.add(L, j)), Pk.q4(k), Q, Equal.cong(Nat, Nat, z => Pk.q4(z), Nat.add(L, j), k, Equal.sym(Nat, k, Nat.add(L, j), pos)), eq4), hq)
   Equal.trans(U32, U32.and(U32.shrn(Arr.AR.A.at(d, Pk.packr(d, Lk.rev_onto(xs, [])), Q), U32.to_nat(U32.shln(Pk.c4(r), 3n))), 255), Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), k), 0, Equal.sym(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), k), U32.and(U32.shrn(Arr.AR.A.at(d, Pk.packr(d, Lk.rev_onto(xs, [])), Q), U32.to_nat(U32.shln(Pk.c4(r), 3n))), 255), T4.mb.eq(d, Pk.packr(d, Lk.rev_onto(xs, [])), k, Q, r, eq4, er4)),
     Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), k), Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, j)), 0, Equal.cong(Nat, U32, z => Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), z), k, Nat.add(L, j), pos),
-      Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, j)), T3.at(T.zeros(K), j), 0, BYT(d, hd, h2, xs, hl, pre, T.zeros(K), hx, j, hq4), T3.at.zeros(K, j))))
+      Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, j)), Lk.at(T.zeros(K), j), 0, BYT(d, hd, h2, xs, hl, pre, T.zeros(K), hx, j, hq4), T3.at.zeros(K, j))))
 
 # a word in the zeros is zero
 def WZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +K: Nat, +hx: {xs == T.app(pre, T.zeros(K)) : List<&2, U32>}, +Q: Nat, +i: Nat, +hQ: {Nat.double(Nat.double(Q)) == Nat.add(Pk.lenn(pre), i) : Nat}, +hq: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}) -> {Arr.AR.A.at(d, Pk.packr(d, Lk.rev_onto(xs, [])), Q) == 0 : U32}:
@@ -279,10 +279,10 @@ def E.kind.t(+c: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {
   +hln = T1.name.len(name, hs)
   +Y = T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)
   +hj = uadd(d, h2, off, 156, L, 156n, hoff, {==}, hb)
-  +e = Equal.trans(U32, Pk.Sp(Lk.rev_onto(xs, []), Nat.add(L, 156n)), T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 156n), U32.and(c, 255), SPXh(xs, pre, T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), hx, 156n),
-    Equal.trans(U32, T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 156n), T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n)), U32.and(c, 255),
-      Equal.cong(Nat, U32, i => T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), i), 156n, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n), Equal.sym(Nat, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n), 156n, Equal.cong(Nat, Nat, z => Nat.add(z, 56n), Pk.lenn(T.str_bytes(Ustar.field(100, name))), 100n, lsbF(name, hln)))),
-      Equal.trans(U32, T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n)), T3.at(Y, 56n), U32.and(c, 255), T3.at.app(T.str_bytes(Ustar.field(100, name)), Y, 56n), T3.K56t(c, Ustar.field(100, name), sz, W))))
+  +e = Equal.trans(U32, Pk.Sp(Lk.rev_onto(xs, []), Nat.add(L, 156n)), Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 156n), U32.and(c, 255), SPXh(xs, pre, T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), hx, 156n),
+    Equal.trans(U32, Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 156n), Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n)), U32.and(c, 255),
+      Equal.cong(Nat, U32, i => Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), i), 156n, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n), Equal.sym(Nat, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n), 156n, Equal.cong(Nat, Nat, z => Nat.add(z, 56n), Pk.lenn(T.str_bytes(Ustar.field(100, name))), 100n, lsbF(name, hln)))),
+      Equal.trans(U32, Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 56n)), Lk.at(Y, 56n), U32.and(c, 255), T3.at.app(T.str_bytes(Ustar.field(100, name)), Y, 56n), T3.K56t(c, Ustar.field(100, name), sz, W))))
   Equal.trans(Array<U32> & U32, UW.byte_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 156 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), Pk.Sp(Lk.rev_onto(xs, []), Nat.add(L, 156n))), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), U32.and(c, 255)), T4.RDU(d, hd, Lk.rev_onto(xs, []), hl, (off + 156 : U32), Nat.add(L, 156n), hj, hb),
     Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), z), Pk.Sp(Lk.rev_onto(xs, []), Nat.add(L, 156n)), U32.and(c, 255), e))
 
@@ -296,10 +296,10 @@ def HW.t(+c: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
   +pos = Equal.trans(Nat, Nat.double(Nat.double(X)), Nat.add(Nat.double(Nat.double(Q)), 100n), Nat.add(L, 100n), T2.DDA(Q, 25n), Equal.cong(Nat, Nat, z => Nat.add(z, 100n), Nat.double(Nat.double(Q)), L, hQ))
   +h48 = Equal.trans(U32, U32.and(U32.shrn(V, 0n), 255), Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.double(Nat.double(X))), 48, Equal.sym(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.double(Nat.double(X))), U32.and(U32.shrn(V, U32.to_nat(U32.shln(Pk.c4(0n), 3n))), 255), T4.mb.eq(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.double(Nat.double(X)), X, 0n, Pk.q4.c0(X), Pk.r4.c0(X))),
     Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.double(Nat.double(X))), Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, 100n)), 48, Equal.cong(Nat, U32, k => Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), k), Nat.double(Nat.double(X)), Nat.add(L, 100n), pos),
-      Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, 100n)), T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 100n), 48, BYT(d, hd, h2, xs, hl, pre, T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), hx, 100n, Pk.q4.lt(Nat.add(L, 100n), Arr.AR.P2(d), hb)),
-        Equal.trans(U32, T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 100n), T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n)), 48,
-          Equal.cong(Nat, U32, i => T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), i), 100n, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n), Equal.sym(Nat, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n), 100n, Equal.cong(Nat, Nat, z => Nat.add(z, 0n), Pk.lenn(T.str_bytes(Ustar.field(100, name))), 100n, lsbF(name, hln)))),
-          Equal.trans(U32, T3.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n)), T3.at(Y, 0n), 48, T3.at.app(T.str_bytes(Ustar.field(100, name)), Y, 0n), T3.B100t(c, Ustar.field(100, name), sz, W))))))
+      Equal.trans(U32, Pk.M.byte(d, Pk.packr(d, Lk.rev_onto(xs, [])), Nat.add(L, 100n)), Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 100n), 48, BYT(d, hd, h2, xs, hl, pre, T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), hx, 100n, Pk.q4.lt(Nat.add(L, 100n), Arr.AR.P2(d), hb)),
+        Equal.trans(U32, Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), 100n), Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n)), 48,
+          Equal.cong(Nat, U32, i => Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), i), 100n, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n), Equal.sym(Nat, Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n), 100n, Equal.cong(Nat, Nat, z => Nat.add(z, 0n), Pk.lenn(T.str_bytes(Ustar.field(100, name))), 100n, lsbF(name, hln)))),
+          Equal.trans(U32, Lk.at(T.app(T.str_bytes(Ustar.field(100, name)), T.app(T.str_bytes(T1.HTt(c, Ustar.field(100, name), sz)), W)), Nat.add(Pk.lenn(T.str_bytes(Ustar.field(100, name))), 0n)), Lk.at(Y, 0n), 48, T3.at.app(T.str_bytes(Ustar.field(100, name)), Y, 0n), T3.B100t(c, Ustar.field(100, name), sz, W))))))
   T4.WNZ(V, h48)
 
 def NAMEF(+name: String, +hs: {T.str_ok(name, 0) == True{} : Bool}) -> {Ustar.cstr(Ustar.field(100, name), SNil{}, Ustar.head_is(Ustar.field(100, name), 0)) == name : String}:
@@ -340,7 +340,7 @@ def sumI(k: Nat, +zs: List<&2, U32>, +i: Nat, +s: U32) -> U32:
     case 0n:
       s
     case 1n+p:
-      sumI(p, zs, 1n+i, (s + T3.at(zs, i) : U32))
+      sumI(p, zs, 1n+i, (s + Lk.at(zs, i) : U32))
 
 def SPE(k: Nat, +pre: List<&2, U32>, +zs: List<&2, U32>, +i: Nat, +s: U32) -> {sumP(k, Lk.rev_onto(T.app(pre, zs), []), Nat.add(Pk.lenn(pre), i), s) == sumI(k, zs, i, s) : U32}:
   match k:
@@ -349,7 +349,7 @@ def SPE(k: Nat, +pre: List<&2, U32>, +zs: List<&2, U32>, +i: Nat, +s: U32) -> {s
     case 1n+(+p):
       +RS = Lk.rev_onto(T.app(pre, zs), [])
       +X = Nat.add(Pk.lenn(pre), i)
-      +v = T3.at(zs, i)
+      +v = Lk.at(zs, i)
       Equal.trans(U32, sumP(p, RS, 1n+X, (s + Pk.Sp(RS, X) : U32)), sumP(p, RS, 1n+X, (s + v : U32)), sumI(p, zs, 1n+i, (s + v : U32)),
         Equal.cong(U32, U32, z => sumP(p, RS, 1n+X, (s + z : U32)), Pk.Sp(RS, X), v, T3.SPX(pre, zs, i)),
         Equal.trans(U32, sumP(p, RS, 1n+X, (s + v : U32)), sumP(p, RS, Nat.add(Pk.lenn(pre), 1n+i), (s + v : U32)), sumI(p, zs, 1n+i, (s + v : U32)),
@@ -363,9 +363,9 @@ def SIA(k: Nat, +X: List<&2, U32>, +Y: List<&2, U32>, +i: Nat, +s: U32) -> {sumI
     case 1n+(+p):
       +Z = T.app(X, Y)
       +X0 = Nat.add(Pk.lenn(X), i)
-      +v = T3.at(Y, i)
-      Equal.trans(U32, sumI(p, Z, 1n+X0, (s + T3.at(Z, X0) : U32)), sumI(p, Z, 1n+X0, (s + v : U32)), sumI(p, Y, 1n+i, (s + v : U32)),
-        Equal.cong(U32, U32, z => sumI(p, Z, 1n+X0, (s + z : U32)), T3.at(Z, X0), v, T3.at.app(X, Y, i)),
+      +v = Lk.at(Y, i)
+      Equal.trans(U32, sumI(p, Z, 1n+X0, (s + Lk.at(Z, X0) : U32)), sumI(p, Z, 1n+X0, (s + v : U32)), sumI(p, Y, 1n+i, (s + v : U32)),
+        Equal.cong(U32, U32, z => sumI(p, Z, 1n+X0, (s + z : U32)), Lk.at(Z, X0), v, T3.at.app(X, Y, i)),
         Equal.trans(U32, sumI(p, Z, 1n+X0, (s + v : U32)), sumI(p, Z, Nat.add(Pk.lenn(X), 1n+i), (s + v : U32)), sumI(p, Y, 1n+i, (s + v : U32)),
           Equal.cong(Nat, U32, z => sumI(p, Z, z, (s + v : U32)), 1n+X0, Nat.add(Pk.lenn(X), 1n+i), Equal.sym(Nat, Nat.add(Pk.lenn(X), 1n+i), 1n+X0, Arr.C4.Nat.add_succ(Pk.lenn(X), i))),
           SIA(p, X, Y, 1n+i, (s + v : U32))))
@@ -401,23 +401,13 @@ def SSA(a: String, +b: String, +acc: U32) -> {Ustar.ssum(String.append(a, b), ac
 def SC2(+c: U32, +x: U32) -> {Ustar.ssum(T1.C2t(c), x) == Ustar.ssum(Ustar.sdrop(20n, T1.C2t(c)), Ustar.ssum("        ", Ustar.ssum(Ustar.stake(12n, T1.C2t(c)), x))) : U32}:
   {==}
 
-def ncmp(n: Nat) -> {Nat.cmp(n, n) == EQ{} : Cmp}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+p:
-      ncmp(p)
-
-def ueqr(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
-  Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), U32.cmp(x, x), EQ{}, Equal.trans(Cmp, U32.cmp(x, x), Nat.cmp(U32.to_nat(x), U32.to_nat(x)), EQ{}, Equal.sym(Cmp, Nat.cmp(U32.to_nat(x), U32.to_nat(x)), U32.cmp(x, x), Arr.BP.U.cmp(x, x)), ncmp(U32.to_nat(x))))
-
 def seq(s: String) -> {String.eq(s, s) == True{} : Bool}:
   match s:
     case SNil{}:
       {==}
     case SCon{Chr{+x}, +t}:
       Equal.trans(Bool, String.eq.go(t, t, U32.is_eq(x, x)), String.eq.go(t, t, True{}), True{},
-        Equal.cong(Bool, Bool, c => String.eq.go(t, t, c), U32.is_eq(x, x), True{}, ueqr(x)), seq(t))
+        Equal.cong(Bool, Bool, c => String.eq.go(t, t, c), U32.is_eq(x, x), True{}, Nt.ueqr(x)), seq(t))
 
 # The checksum steps over variables: A..D stand for the header's pieces
 # (C1, the size field, the first 12 bytes of C2t, the checksum field O, the

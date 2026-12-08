@@ -10,6 +10,8 @@ import ../deflate/proof/bln3.bend as Bl3
 import ./proof/gzl.bend as Gl
 import ./proof/gzk.bend as Gk
 import ../byte-words/lists.bend as BL
+import ./proof/gzv.bend as Gv
+import ./proof/gzn.bend as Gn
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -26,3 +28,21 @@ def Laws.gzip(level, crc, bs, ok, big):
 # decode_checked: proof/gzk's DCK, its three steps rewritten in turn
 def Laws.checked(a, n, b, m, isize, crc, ei, ec, ed):
   Gk.DCK(a, n, b, m, isize, crc, ei, ec, ed)
+
+# verified: proof/gzv's VL (VLc for a Data copy: GZL's room for pack_sized,
+# VAc's check, GZIP.t's bytes)
+def Laws.verified(level, bs, ok, big):
+  Gv.VL(level, bs, S4.DUP(bs), ok, big)
+
+# verified_at: proof/gzv's VA (VAc: DKZ's decode with the trailer, then
+# the CRC by gralha-crc32's fast0 and packed)
+def Laws.verified_at(level, bs, ok, big, d, hd, room):
+  Gv.VA(level, bs, S4.DUP(bs), ok, big, d, hd, room)
+
+# rejected: proof/gzv's RJ
+def Laws.rejected(a, n, b, m, crc, isize, b2, c, ed, ec, bad):
+  Gv.RJ(a, n, b, m, crc, isize, b2, c, ed, ec, bad)
+
+# size: proof/gzn's SZ (GZL for a Data copy)
+def Laws.size(level, crc, bs, ok, big):
+  Gn.SZ(level, crc, bs, S4.DUP(bs), ok, big)

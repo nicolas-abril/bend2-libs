@@ -55,57 +55,15 @@ def add.sub(+P: Nat, +E: Nat, +h: {Nat.is_lt(E, P) == False{} : Bool}) -> {Nat.a
     case 1n+(+p) 1n+(+e):
       Equal.cong(Nat, Nat, k => 1n+k, Nat.add(p, Nat.sub(e, p)), e, add.sub(p, e, h))
 
-# Quarters
-# --------
-
-def q4.l3(+N: Nat) -> {Nat.is_lt(Nat.add(N, 12n), Nat.double(Nat.double(Nat.add(Pk.q4(N), 3n)))) == False{} : Bool}:
-  match N:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n+(+x):
-      q4.l3(x)
-
-# The input: N bytes, N + 20 <= Bd(K), packed at depth_for(N / 4 + 5)
-# --------------------------------------------------------------------
-
 # The output: N bytes, N + 1024 <= Bd(K), at depth_for(N / 4 + 3)
+# (the depth's bounds, OB.v .. OB.e2, are gralha-proof-kit's Lk.OB.*)
 # ----------------------------------------------------------------
-
-def OB.v(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {U32.to_nat(((n >> 2n) + 3 : U32)) == Nat.add(Pk.q4(N), 3n) : Nat}:
-  +U = Arr.C4.Nat.up(32n, 1n)
-  +T3 = U32.to_nat(3)
-  +eq = Equal.trans(Nat, U32.to_nat(U32.shrn(n, 2n)), Pk.q4(U32.to_nat(n)), Pk.q4(N), Pk.idx.q(n), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat(n), N, hn))
-  +h1 = Lk.ge.add2(N, 1024n, Pk.q4(N), T3, Lk.q4.le(N), {==})
-  +hq = Arr.BP.le.lt.trans(Nat.add(Pk.q4(N), T3), Nat.add(N, 1024n), U, h1, Lk.bdu(Nat.add(N, 1024n), K, hK, hN))
-  +h = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(U32.shrn(n, 2n)), T3), U), Nat.is_lt(Nat.add(Pk.q4(N), T3), U), True{},
-    Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, T3), U), U32.to_nat(U32.shrn(n, 2n)), Pk.q4(N), eq), hq)
-  Equal.trans(Nat, U32.to_nat(U32.add(U32.shrn(n, 2n), 3)), Nat.add(U32.to_nat(U32.shrn(n, 2n)), T3), Nat.add(Pk.q4(N), 3n), Arr.BP.U.add(U32.shrn(n, 2n), 3, h),
-    Equal.cong(Nat, Nat, z => Nat.add(z, 3n), U32.to_nat(U32.shrn(n, 2n)), Pk.q4(N), eq))
-
-def OB.G(+N: Nat, +K: Nat, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(K), Nat.add(Pk.q4(N), 3n)) == False{} : Bool}:
-  +a = Lk.ge.trans(Lk.Bd(K), Nat.add(N, 1024n), Nat.add(N, 12n), Arr.BP.lt.succ.flip(Nat.add(N, 1024n), Lk.Bd(K), hN), Lk.ge.add2(N, 1024n, N, 12n, Pk.lt.irrefl(N), {==}))
-  Lk.dd.ge(Arr.AR.P2(K), Nat.add(Pk.q4(N), 3n), Lk.ge.trans(Lk.Bd(K), Nat.add(N, 12n), Nat.double(Nat.double(Nat.add(Pk.q4(N), 3n))), a, q4.l3(N)))
-
-def OB.le(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(K, Words.depth_for(((n >> 2n) + 3 : U32))) == False{} : Bool}:
-  Lk.DFB.le(((n >> 2n) + 3 : U32), Nat.add(Pk.q4(N), 3n), OB.v(n, N, hn, K, hK, hN), K, Nt.lt.addr(2n, K, 32n, hK), OB.G(N, K, hN))
-
-def OB.e(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((n >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  Arr.BP.le.lt.trans(Words.depth_for(((n >> 2n) + 3 : U32)), K, 32n, OB.le(n, N, hn, K, hK, hN), Nt.lt.addr(2n, K, 32n, hK))
-
-def OB.e2(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((n >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  Arr.BP.le.lt.trans(2n+Words.depth_for(((n >> 2n) + 3 : U32)), 2n+K, 32n, OB.le(n, N, hn, K, hK, hN), hK)
 
 def OB.O(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(N, Lk.Bd(Words.depth_for(((n >> 2n) + 3 : U32)))) == True{} : Bool}:
   +need = ((n >> 2n) + 3 : U32)
   +G = Nat.add(Pk.q4(N), 3n)
   +P = Arr.AR.P2(Words.depth_for(need))
-  +g = Lk.DFB.ge(need, G, OB.v(n, N, hn, K, hK, hN), K, Nt.lt.addr(2n, K, 32n, hK), OB.G(N, K, hN))
+  +g = Lk.DFB.ge(need, G, Lk.OB.v(n, N, hn, K, hK, hN), K, Nt.lt.addr(2n, K, 32n, hK), Lk.OB.G(N, K, hN))
   Nt.lt.le(Nat.double(Nat.double(G)), N, Nat.double(Nat.double(P)), Ta.q4.g(N), Nt.ge.lt(Nat.double(Nat.double(P)), Nat.double(Nat.double(G)), Lk.dd.le(P, G, g)))
 
 def OB.c(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(N, 1024n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(N, U32.to_nat((n + 1024 : U32))) == True{} : Bool}:

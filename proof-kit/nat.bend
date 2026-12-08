@@ -346,3 +346,13 @@ def H1023(+e: Nat, +d: Nat, +k: Nat, +he: {3n+k == e : Nat}, +hd: {Nat.add(3n, N
     Equal.trans(Bool, Nat.is_lt(1023n, Nat.double(Nat.double(Nat.double(Nat.double(Arr.AR.P2(Nat.add(e, e))))))), Nat.is_lt(1023n, Nat.double(d3(Y))), True{},
       Equal.cong(Nat, Bool, z => Nat.is_lt(1023n, Nat.double(Nat.double(Nat.double(Nat.double(z))))), Arr.AR.P2(Nat.add(e, e)), Y, Equal.sym(Nat, Y, Arr.AR.P2(Nat.add(e, e)), UPA(e, e, 1n))),
       l1023(Nat.double(d3(Y)), q)))
+
+def ncmp(n: Nat) -> {Nat.cmp(n, n) == EQ{} : Cmp}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      ncmp(p)
+
+def ueqr(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), U32.cmp(x, x), EQ{}, Equal.trans(Cmp, U32.cmp(x, x), Nat.cmp(U32.to_nat(x), U32.to_nat(x)), EQ{}, Equal.sym(Cmp, Nat.cmp(U32.to_nat(x), U32.to_nat(x)), U32.cmp(x, x), Arr.BP.U.cmp(x, x)), ncmp(U32.to_nat(x))))
