@@ -94,3 +94,27 @@ law size:
   for ok: {R.batches_ok(bs) == True{} : Bool}
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
+
+# What the encoder writes. The header (Gz.header on a new Sink): ID1 31,
+# ID2 139, CM 8 (DEFLATE), FLG 0, MTIME 0 (four bytes), XFL (2 at level 9,
+# 4 at level 1, else 0), OS 3 (Unix)
+law header:
+  for level: U32
+  {BL.sink_onto(Gz.header(Words.sink_new(), level), []) == [31, 139, 8, 0, 0, 0, 0, 0, Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 3] : List<&2, U32>}
+
+# The trailer (Gz.trailer on a new Sink): CRC32 then ISIZE, each as its
+# four little-endian bytes
+law trailer:
+  for crc: U32
+  for size: U32
+  {BL.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == [U32.and(crc, 255), U32.and(U32.shrn(crc, 8n), 255), U32.and(U32.shrn(crc, 16n), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(size, 255), U32.and(U32.shrn(size, 8n), 255), U32.and(U32.shrn(size, 16n), 255), U32.and(U32.shrn(size, 24n), 255)] : List<&2, U32>}
+
+# The member (gz_stream, for any batches, CRC and size): the header's
+# bytes, then the batches' DEFLATE stream (gralha-deflate's stream_bytes),
+# then the trailer's bytes
+law member:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}

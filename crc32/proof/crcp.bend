@@ -2,7 +2,8 @@
 # against pure over the list packed into an array: PMA reads the packed
 # bytes in order from any position, EXT is LAWS.bend's packed (from the
 # first byte, any prior) on fast, which crcf's FASTA turns into the fold
-# over the packed tree.
+# over the packed tree, and SEG the same after any bytes (LAWS.bend's
+# segment). APP is LAWS.bend's append (the fold over an append).
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../byte-words/lists.bend as BL
@@ -158,3 +159,57 @@ def EXT(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E
   Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), V4), (Arr.AR.toArr(t), V5),
     Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
     Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), V4, V5, LST(prior, A)))
+
+# EXT after any bytes: fast over the bytes A that follow the bytes acc
+# (held most recent first, as packr takes them), packed at depth E, from
+# the word-aligned position |acc|, n = |A| of them, after prior:
+# list(prior, A)
+def SEG(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E, 32n) == True{} : Bool}, +acc: List<&2, U32>, +A: List<&2, U32>, +hb: {Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(A)), Lk.Bd(E)) == True{} : Bool}, +u: Word(30n), +hs: {U32.to_nat(U32{WCon{False{}, WCon{False{}, u}}}) == Pk.lenn(acc) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(A) : Nat}, +prior: U32)
+    -> {Crc32.fast(Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(A, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == (Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(A, acc))), Crc32.list(prior, A)) : Array<U32> & U32}:
+  -P = Array<U32> & U32
+  +t = Pk.packr(E, Lk.rev_onto(A, acc))
+  +cc = U32.xor(prior, 4294967295)
+  +S = al(u)
+  +Bd = Lk.Bd(E)
+  +hl = Equal.trans(Bool, Nat.is_lt(Pk.lenn(Lk.rev_onto(A, acc)), Bd), Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(A)), Bd), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, Bd), Pk.lenn(Lk.rev_onto(A, acc)), Nat.add(Pk.lenn(acc), Pk.lenn(A)),
+      Equal.trans(Nat, Pk.lenn(Lk.rev_onto(A, acc)), Nat.add(Pk.lenn(A), Pk.lenn(acc)), Nat.add(Pk.lenn(acc), Pk.lenn(A)), Lk.ro.len(A, acc), Arr.C4.Nat.add_comm(Pk.lenn(A), Pk.lenn(acc)))),
+    hb)
+  +pma = PMA(Pk.lenn(A), E, hd, h2, A, acc, cc, S, 0n, Pk.lenn(acc), F.ADD0(Pk.lenn(acc)), hs, hb, hl)
+  +V0 = U32.xor(Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(cc, S))), 4294967295)
+  +V1 = U32.xor(Crc.m2.c(L.pm(Pk.lenn(A), t, Crc.mm(cc, S))), 4294967295)
+  +V2 = U32.xor(cl(cc, sub(A, 0n, Pk.lenn(A))), 4294967295)
+  +V3 = U32.xor(cl(cc, BL.bytes(A)), 4294967295)
+  +V4 = U32.xor(clm(cc, A), 4294967295)
+  +ev = Equal.trans(U32, Crc.CV(t, S, n, prior), V0, V4, F.FASTA(t, u, n, prior),
+    Equal.trans(U32, V0, V1, V4, Equal.cong(Nat, U32, z => U32.xor(Crc.m2.c(L.pm(z, t, Crc.mm(cc, S))), 4294967295), U32.to_nat(n), Pk.lenn(A), hn),
+      Equal.trans(U32, V1, V2, V4, Equal.cong(U32, U32, z => U32.xor(z, 4294967295), Crc.m2.c(L.pm(Pk.lenn(A), t, Crc.mm(cc, S))), cl(cc, sub(A, 0n, Pk.lenn(A))), pma),
+        Equal.trans(U32, V2, V3, V4, Equal.cong(List<&2, U32>, U32, z => U32.xor(cl(cc, z), 4294967295), sub(A, 0n, Pk.lenn(A)), BL.bytes(A), SUBB(A)),
+          Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, BL.bytes(A)), clm(cc, A), CLB(A, cc))))))
+  +V5 = Crc32.list(prior, A)
+  Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), V4), (Arr.AR.toArr(t), V5),
+    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
+    Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), V4, V5, LST(prior, A)))
+
+# The CRC of an append
+# --------------------
+
+# the register over xs then ys is the register over ys from xs's
+def LGA(xs: List<&2, U32>, +ys: List<&2, U32>, +c: U32) -> {Crc32.list_go(List.append(&2, U32, xs, ys), c) == Crc32.list_go(ys, Crc32.list_go(xs, c)) : U32}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      LGA(t, ys, Crc32.byte(c, U32.and(x, 255)))
+
+# the finishing xor undone
+def XX(+x: U32) -> {U32.xor(U32.xor(x, 4294967295), 4294967295) == x : U32}:
+  Equal.trans(U32, U32.xor(U32.xor(x, 4294967295), 4294967295), U32.xor(x, U32.xor(4294967295, 4294967295)), x, L.u.xa(x, 4294967295, 4294967295), L.u.x0(x))
+
+# list over xs then ys is list over ys after xs's CRC
+def APP(+prior: U32, +xs: List<&2, U32>, +ys: List<&2, U32>) -> {Crc32.list(prior, List.append(&2, U32, xs, ys)) == Crc32.list(Crc32.list(prior, xs), ys) : U32}:
+  +cc = U32.xor(prior, 4294967295)
+  +g = Crc32.list_go(xs, cc)
+  Equal.trans(U32, U32.xor(Crc32.list_go(List.append(&2, U32, xs, ys), cc), 4294967295), U32.xor(Crc32.list_go(ys, g), 4294967295), U32.xor(Crc32.list_go(ys, U32.xor(U32.xor(g, 4294967295), 4294967295)), 4294967295),
+    Equal.cong(U32, U32, z => U32.xor(z, 4294967295), Crc32.list_go(List.append(&2, U32, xs, ys), cc), Crc32.list_go(ys, g), LGA(xs, ys, cc)),
+    Equal.cong(U32, U32, z => U32.xor(Crc32.list_go(ys, z), 4294967295), g, U32.xor(U32.xor(g, 4294967295), 4294967295), Equal.sym(U32, U32.xor(U32.xor(g, 4294967295), 4294967295), g, XX(g))))

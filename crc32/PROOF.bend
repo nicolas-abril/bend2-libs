@@ -4,7 +4,8 @@
 # (each entry checked once, by crcw's walk on the index bits) and crca's
 # slicing algebra; every array is such a tree (gralha-proof-kit's TOFS).
 # packed: crcp's EXT, list against fast over the packed bytes (PMA reads
-# them in order) and fast0.
+# them in order) and fast0; segment: crcp's SEG, the same after any bytes;
+# append: crcp's APP; keeps: crc's fast.ok on the array's tree.
 import Base
 import ./LAWS.bend as Laws
 import ./crc32.bend as Crc32
@@ -12,6 +13,7 @@ import ../proof-kit/array.bend as Arr
 import ../proof-kit/gget.bend as G
 import ./proof/crcf.bend as CF
 import ./proof/crcp.bend as Cp
+import ./proof/crc.bend as Crc
 import ../byte-words/lists.bend as BL
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
@@ -58,3 +60,36 @@ def PK(+d: Nat, +hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>
 
 def Laws.packed(d, hd, xs, hb, prior):
   PK(d, hd, xs, hb, prior)
+
+# segment: proof/crcp's SEG on fast, and FA
+def SG(+d: Nat, +hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +acc: List<&2, U32>, +xs: List<&2, U32>, +hb: {Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(xs)), Lk.Bd(d)) == True{} : Bool}, +u: Word(30n), +hs: {U32.to_nat(U32{WCon{False{}, WCon{False{}, u}}}) == Pk.lenn(acc) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +prior: U32)
+    -> {Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}:
+  -P = Array<U32> & U32
+  Equal.trans(P, Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), Crc32.fast(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)),
+    Equal.sym(P, Crc32.fast(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), FA(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), u, n, prior, G.TOFS(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc)))))),
+    Cp.SEG(d, Pk.lt.pred(d, 32n, Pk.lt.pred(1n+d, 32n, hd)), hd, acc, xs, hb, u, hs, n, hn, prior))
+
+def Laws.segment(d, hd, acc, xs, hb, u, hs, n, hn, prior):
+  SG(d, hd, acc, xs, hb, u, hs, n, hn, prior)
+
+def Laws.append(prior, xs, ys):
+  Cp.APP(prior, xs, ys)
+
+# keeps: on the array of a tree, proof/crc's fast.ok
+def KP(-a: Array<U32>, +s: U32, +n: U32, +prior: U32, sa: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>) -> {Crc32.fast(a, s, n, prior) == (a, Pair.snd(Array<U32>, U32, Crc32.fast(a, s, n, prior))) : Array<U32> & U32}:
+  match sa:
+    case (+t, +et):
+      -P = Array<U32> & U32
+      -A = Arr.AR.toArr(t)
+      +ok = Crc.fast.ok(t, s, n, prior)
+      +ea = Equal.cong(Array<U32>, P, x => Crc32.fast(x, s, n, prior), a, A, Equal.sym(Array<U32>, A, a, et))
+      +e1 = Equal.trans(P, Crc32.fast(a, s, n, prior), Crc32.fast(A, s, n, prior), (A, Crc.CV(t, s, n, prior)), ea, ok)
+      +e2 = Equal.cong(P, U32, r => Pair.snd(Array<U32>, U32, r), Crc32.fast(a, s, n, prior), (A, Crc.CV(t, s, n, prior)), e1)
+      Equal.trans(P, Crc32.fast(a, s, n, prior), (A, Crc.CV(t, s, n, prior)), (a, Pair.snd(Array<U32>, U32, Crc32.fast(a, s, n, prior))),
+        e1,
+        Equal.trans(P, (A, Crc.CV(t, s, n, prior)), (a, Crc.CV(t, s, n, prior)), (a, Pair.snd(Array<U32>, U32, Crc32.fast(a, s, n, prior))),
+          Equal.cong(Array<U32>, P, x => (x, Crc.CV(t, s, n, prior)), A, a, et),
+          Equal.cong(U32, P, v => (a, v), Crc.CV(t, s, n, prior), Pair.snd(Array<U32>, U32, Crc32.fast(a, s, n, prior)), Equal.sym(U32, Pair.snd(Array<U32>, U32, Crc32.fast(a, s, n, prior)), Crc.CV(t, s, n, prior), e2))))
+
+def Laws.keeps(a, start, n, prior):
+  KP(a, start, n, prior, G.TOFS(a))

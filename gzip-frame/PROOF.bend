@@ -12,6 +12,7 @@ import ./proof/gzk.bend as Gk
 import ../byte-words/lists.bend as BL
 import ./proof/gzv.bend as Gv
 import ./proof/gzn.bend as Gn
+import ./proof/gzm.bend as Gm
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -46,3 +47,15 @@ def Laws.rejected(a, n, b, m, crc, isize, b2, c, ed, ec, bad):
 # size: proof/gzn's SZ (GZL for a Data copy)
 def Laws.size(level, crc, bs, ok, big):
   Gn.SZ(level, crc, bs, S4.DUP(bs), ok, big)
+
+# header, trailer: proof/gzm's HD and TR (gzh's HDRB and TRLB, read
+# forwards)
+def Laws.header(level):
+  Gm.HD(level)
+
+def Laws.trailer(crc, size):
+  Gm.TR(crc, size)
+
+# member: proof/gzm's MB (gzl's SPR on a Data copy of the batches)
+def Laws.member(level, crc, bs, n):
+  Gm.MB(level, crc, bs, n, S4.DUP(bs))

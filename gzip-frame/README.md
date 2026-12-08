@@ -83,5 +83,21 @@ and the bytes when it did).
 
       {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
 
+- `header`: what the encoder's header writes: ID1 31, ID2 139, CM 8, FLG
+  0, MTIME 0, XFL (2 at level 9, 4 at level 1, else 0), OS 3:
+
+      {BL.sink_onto(Gz.header(Words.sink_new(), level), []) == [31, 139, 8, 0, 0, 0, 0, 0, Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 3] : List<&2, U32>}
+
+- `trailer`: what the encoder's trailer writes: CRC32 then ISIZE, each as
+  its four little-endian bytes:
+
+      {BL.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == [U32.and(crc, 255), U32.and(U32.shrn(crc, 8n), 255), U32.and(U32.shrn(crc, 16n), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(size, 255), U32.and(U32.shrn(size, 8n), 255), U32.and(U32.shrn(size, 16n), 255), U32.and(U32.shrn(size, 24n), 255)] : List<&2, U32>}
+
+- `member`: `gz_stream`, for any batches, CRC and size, is the header's
+  bytes, the batches' DEFLATE stream (`gralha-deflate`'s `stream_bytes`),
+  the trailer's bytes:
+
+      {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}
+
 Check with `bend PROOF.bend` (ALL PROOFS CHECK), or on the cluster from the
 bend2-libs root: `BEND2=<stock bend2> bun tools/rchk.ts gzip-frame/PROOF.bend`.
