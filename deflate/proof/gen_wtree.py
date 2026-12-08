@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Appends to proof/wtree.bend the lemmas WT0..WT3: four byte puts at
-positions n..n+3 (n at byte r of word q) equal the code's word puts.
+"""Writes into proof/wtree.bend the lemmas WT0..WT3: four byte puts at
+positions n..n+3 (n at byte r of word q) equal the code's word puts. They
+replace the part from "# the model's four byte puts" up to the hand-written
+tail ("# ow_split on a mirrored array"); the rest of the file is hand-written.
 
-    python3 proof/gen_wtree.py >> proof/wtree.bend   (after the hand part)
+    python3 proof/gen_wtree.py   (run from deflate/)
 """
 Z = "Word.zero(8n)"
 
@@ -138,4 +140,8 @@ for r in range(4):
 def WT%d(%s) -> {Mw(d, T, n, v) == RW(d, T, q, %dn, v) : Arr.D.BT}:
   %s
 """ % (r, r, hyps, r, body))
-print("".join(out), end="")
+G = "".join(out)
+f = open("proof/wtree.bend").read()
+a = f.rfind("\n", 0, f.index("# the model's four byte puts"))
+b = f.index("\n# ow_split on a mirrored array")
+open("proof/wtree.bend", "w").write(f[:a] + G + f[b:])

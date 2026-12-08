@@ -101,6 +101,7 @@ import ./hdyn.bend as Hy
 import ../deflate.bend as D
 import ../roundtrip.bend as R
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # The state
 # ---------

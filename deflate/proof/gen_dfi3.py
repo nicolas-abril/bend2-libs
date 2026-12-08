@@ -2,6 +2,8 @@
 # without the invariant components, carrying BKL's invariants, the pass's
 # count bound (dfi1) and a running room budget (dfi2).
 # `python3 proof/gen_dfi3.py proof/dfi3.bend proof/dfi5.bend proof/dfi5pbm.txt`
+# then `python3 proof/split_dfi5.py proof/dfi5.bend proof/dfi6.bend` (see there
+# for the split files hand-edited since).
 import sys
 def terms(ks, final, Ex="Ex"):
     FL=f"Z.flt({ks})"; FD=f"Z.fdt({ks})"; ts=f"Z.tsl({ks}, [])"
@@ -85,6 +87,7 @@ import ./dfh.bend as H
 import ./dfi1.bend as I1
 import ./dfi2.bend as I2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # the stored path's allowance per block (bytes): 64 + 2 cov
 def SCf(+ks: List<&2, Lp.TkM>) -> Nat:

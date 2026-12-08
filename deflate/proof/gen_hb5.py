@@ -38,8 +38,9 @@ lkac = lka[lka.index("    -> {")+len("    -> "):lka.index("}:\n")+1]
 # chunk k's lets from LKK
 lkk = getdef(hb2, "LKK")
 lets = [l for l in lkk.split("\n") if l.startswith("  +h = ") or l.startswith("  +hM = ") or l.startswith("  +hend = ")]
-lkkcall = [l for l in lkk.split("\n") if l.startswith("  LK2(")][0]
-args = lkkcall[len("  LK2("):-1]
+# LKK's LK2 call (under C.RK.lt, one more closing paren)
+lkkcall = [l for l in lkk.split("\n") if l.startswith("    LK2(")][0]
+args = lkkcall[len("    LK2("):-2]
 def split(s):
     out, dep, cur = [], 0, ""
     for c in s:
@@ -128,6 +129,8 @@ import ./room18.bend as R18
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 """
 out.append("""# Output bound, part 6 (PROOF-PLAN.md, "Room at 18"): hb at writer depth
 # dm from the chunks' room budgets HRX (no PCKX): per chunk, BKY (hbk.bend)

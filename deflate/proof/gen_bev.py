@@ -42,6 +42,7 @@ import ./entile2.bend as E2
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 """]
 
 ev = get("EV")

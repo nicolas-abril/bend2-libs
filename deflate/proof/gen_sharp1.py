@@ -64,6 +64,7 @@ import ./enloop.bend as El
 import ./dfb.bend as Bk
 import ./sharp0.bend as Sz
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # a sound writer has fewer than 32 pending bits
 def WCN(+d0: Nat, a: Wr.AW, +dm: Nat, +hw: {{Wr.wi(d0, a, dm) == True{{}} : Bool}}) -> {{Nat.is_lt(U32.to_nat(Wr.aw.cnt(a)), 32n) == True{{}} : Bool}}:
@@ -104,6 +105,10 @@ def SCV(+Uq: Nat, +eU: {{Uq == Arr.C4.Nat.up(32n, 1n) : Nat}}, +cov: U32, +h: {{
 
 # Exported: the dynamic block grows the writer's bits by at most GB(C)
 # when stc picks it (DYNV.s's parameters; COST's for the token table)
+# ED.stc against its body, over variables: its instance in SHD then matches rigidly
+def STCV(+Tt: Arr.D.BT, +nt: U32, +Ll: Arr.D.BT, +Dl: Arr.D.BT, +ctoks: List<&2, D.Tok>, +Lc: Arr.D.BT, +hc: U32, +cov: U32) -> {{U32.is_lt((8 * cov + 40 * (cov / 65535 + 1) + 8 : U32), (17 + 3 * hc + ED.crm(ctoks, Lc, 0) + (ED.ctm(U32.to_nat(nt), Tt, Ll, Dl, 0, 0) + HF.gT(Ll, 256) + 0 : U32) : U32)) == ED.stc(Tt, nt, Ll, Dl, ctoks, Lc, hc, cov) : Bool}}:
+  {{==}}
+
 def SHD({DP}, {COSTX}, +cc: Bool, +ec: {{E3.STC(Tt, nt, FL, FD, cov) == cc : Bool}}, +hcc: {{cc == False{{}} : Bool}}, +ady: Wr.AW, +o: Nat, +ws: {{Wr.wi(d0, ady, dm) == True{{}} : Bool}}, +ev: {{Wr.aw.view(ady) == S.app(Wr.aw.view(a), {ENC}) : List<&2, Bool>}}) -> {{Nat.is_lt(Ta.d8({X}), 1n+Nat.add(Ta.d8({H}), Sz.GB({C}))) == True{{}} : Bool}}:
   +bl = S.blen({ENC})
   +cY = U32.to_nat(Wr.aw.cnt(ady))
@@ -120,7 +125,7 @@ def SHD({DP}, {COSTX}, +cc: Bool, +ec: {{E3.STC(Tt, nt, FL, FD, cov) == cc : Boo
     Equal.trans(Nat, S.blen({ENF}), {SUM}, U32.to_nat({DYNU('E.lent(ts)')}), C1.BL.dyn(final, o, {NL}, {ND}, {NC}, {CL}, {RS}, {LIT}, {DST}, ts),
       Equal.sym(Nat, U32.to_nat({DYNU('E.lent(ts)')}), {SUM}, C5.COST(Uq, eU, {HCF}, {NC}, E3L({HCF}, E2.a.hc2(FL, FD)), {CTK}, {LCF}, {CL}, P, cd, E2.a.htc(FL, FD, P, hP, cd, hd16), E2.a.hr(FL, FD, P, hP, hnT), ts, ED.LLt(FL), {LIT}, ED.DLt(FD), {DST}, E2.a.htl(FL, FD, P, hP, cd, hd16), E2.a.htd(FL, FD, P, hP, cd, hd16), E2.a.heob(FL, FD, h256), E2.a.hts(FL, FD, ts, hws, hcs), e, he, Tt, hp, hb, hm, final, o, {NL}, {ND}, hU))))
   +ecn = Equal.cong(Nat, Nat, x => U32.to_nat({DYNU('x')}), U32.to_nat(nt), E.lent(ts), hnt)
-  +hst = Equal.trans(Bool, Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), cc, False{{}}, Equal.trans(Bool, Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), cc, Equal.sym(Bool, U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), ED.ult({SC}, {DYNU('U32.to_nat(nt)')})), ec), hcc)
+  +hst = Equal.trans(Bool, Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), cc, False{{}}, Equal.trans(Bool, Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), cc, Equal.sym(Bool, U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), Nat.is_lt(U32.to_nat({SC}), U32.to_nat({DYNU('U32.to_nat(nt)')})), ED.ult({SC}, {DYNU('U32.to_nat(nt)')})), Equal.trans(Bool, U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), E3.STC(Tt, nt, FL, FD, cov), cc, Equal.trans(Bool, U32.is_lt({SC}, {DYNU('U32.to_nat(nt)')}), ED.stc(Tt, nt, ED.LLt(FL), ED.DLt(FD), E2.CTK(FL, FD), E2.LCF(FL, FD), E2.HCF(FL, FD), cov), E3.STC(Tt, nt, FL, FD, cov), STCV(Tt, nt, ED.LLt(FL), ED.DLt(FD), E2.CTK(FL, FD), E2.LCF(FL, FD), E2.HCF(FL, FD), cov), E3.stc.eq(Tt, nt, FL, FD, cov)), ec)), hcc)
   +lD = Nt.nlt.le(U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({SC}), hst)
   +hQ = Sz.QK(cov, 40n, {{==}})
   +lS = Sz.SBX({C}, {Qn}, {Bd}, hCB, hQ)

@@ -87,6 +87,9 @@ for nm in ["WKB", "WKY", "HHC", "LKM", "CKR", "LKKY", "LKKG"]:
     if nm == "LKM":
         lkm = s
     if nm == "CKR":
+        # CKR's statement is C.RK.lt's: its hypothesis h proves it
+        s = s[:s.index("\n  C.RK.lt(") + 1] + "  h"
+        out[-1] = s + "\n"
         ckr = s
     if nm == "LKKY":
         lkky = s
@@ -110,7 +113,7 @@ X = lkml[lr:le]
 lkml = lkml[:lr] + "Nat.double(" + X + "), 1n+" + R22 + ") == True{} : Bool}:" + lkml[le + len(", Nat.add((U32.to_nat(317520)), 11n)) == True{} : Bool}:"):]
 args, a0, a1 = call_args(lkml, "LKAY(") if "  LKAY(" in lkml else call_args(lkml, "H5.LKAY(")
 assert args[-2] == "U32.to_nat(317520)" and args[-1].startswith("HHC("), args[-2:]
-args2 = args[:-2] + ["Sk.hn(Wr.aw.h(af))", "C2.le.refl(Sk.hn(Wr.aw.h(af)))"]
+args2 = args[:-2] + ["Sk.hn(Wr.aw.h(af))", "Nt.le.refl(Sk.hn(Wr.aw.h(af)))"]
 call = "B0n.TWO(" + X + ", Sk.hn(Wr.aw.h(af)), " + T3L + ", H5.LKAY(" + ", ".join(args2) + "), HHL(k, dict, n, hS, hDN, af, hY))"
 lkml = lkml[:a0] + call + lkml[a1:]
 out.append("# the chunk's Sink from its final writer, by its length\n" + lkml + "\n")

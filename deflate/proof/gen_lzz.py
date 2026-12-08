@@ -57,6 +57,7 @@ import ./lzl.bend as Z
 import ./lzv.bend as V
 import ./tables.bend as Tb
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Arithmetic
 # ----------

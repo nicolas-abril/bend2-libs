@@ -72,6 +72,7 @@ import ./bev.bend as Bv
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 """]
 
 # WK

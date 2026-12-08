@@ -86,15 +86,29 @@ def TSL(ts: List<&2, St.Tk>) -> {{E.tsl(ts) == Ta.d8(E.lent(ts)) : Nat}}:
     case Con{{x, +r}}:
       Equal.cong(Nat, Nat, z => Nat.add(8n, z), E.tsl(r), Ta.d8(E.lent(r)), TSL(r))
 
+# the term bounds in the forms CRN takes (generic, so the conversions
+# between forms never unfold the block's tables)
+def F77(+x: Nat, +h: {{Nat.is_lt(x, 20n) == True{{}} : Bool}}) -> {{Nat.is_lt(Nat.double(Nat.double(x)), 77n) == True{{}} : Bool}}:
+  Lz.dbl.le(Nat.double(x), 38n, Lz.dbl.le(x, 19n, h))
+
+def F4089(+a: Nat, +h: {{Nat.is_lt(a, Arr.AR.P2(9n)) == True{{}} : Bool}}) -> {{Nat.is_lt(Ta.d8(a), 4089n) == True{{}} : Bool}}:
+  Sz.D8U(a, 511n, h)
+
+def F4(+a: Nat, +Ex: Nat, +h: {{Nat.is_lt(a, 1n+Arr.AR.P2(Ex)) == True{{}} : Bool}}) -> {{Nat.is_lt(Ta.d8(a), 1n+Arr.AR.P2(3n+Ex)) == True{{}} : Bool}}:
+  Sz.D8U(a, Arr.AR.P2(Ex), h)
+
+def RTR0(+l: List<&2, D.Tok>) -> {{E.rsl(D.trev(l, [])) == Ta.d8(FC.lent(l)) : Nat}}:
+  Equal.trans(Nat, E.rsl(D.trev(l, [])), Nat.add(Ta.d8(FC.lent(l)), E.rsl([])), Ta.d8(FC.lent(l)), RTR(l, []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent(l))))
+
 # Exported: the block's crude room (DF1's hs with j1 = SCf + 0) from the budget
 def CRS(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +N: Nat, +B: Nat, +Hh: Nat, +Bv: Nat, +Q: Nat, +hQ: {{Sp.p2(15n) == Q : Nat}},
     +hk: {{Nat.is_lt(K.kn(ks), 1n+Arr.AR.P2(Ex)) == True{{}} : Bool}}, +hC: {{Nat.is_lt({C}, 1n+Nat.sub(N, B)) == True{{}} : Bool}},
     +hr: {{Nat.is_lt(Nat.add(Sz.rc(1n+p, Ex, N, B), Hh), Bv) == True{{}} : Bool}})
     -> {{Nat.is_lt(Nat.add(Nat.add({P1('final')}, Nat.add({P2}, Nat.add({R1}, Nat.add({T}, 4n+Nat.add(Nat.add(64n, Nat.double({C})), 0n))))), Hh), Bv) == True{{}} : Bool}}:
   +hc = E2.a.hc2({FL}, {FD})
-  +h2 = Nt.lt.rw({P2}, Nat.double(Nat.double(U32.to_nat({HCF}))), 77n, PSL(U32.to_nat({HCF}), 9n, {LCF}, 0), Lz.dbl.le(Nat.double(U32.to_nat({HCF})), 38n, Lz.dbl.le(U32.to_nat({HCF}), 19n, hc)))
-  +h3 = Nt.lt.rw({R1}, Ta.d8(FC.lent({CTK})), 4089n, Equal.trans(Nat, {R1}, Nat.add(Ta.d8(FC.lent({CTK})), 0n), Ta.d8(FC.lent({CTK})), RTR({CTK}, []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent({CTK})))), Sz.D8U(FC.lent({CTK}), 511n, R.HNT9({FL}, {FD}, Q, hQ)))
-  +h4 = Nt.le.rw({T}, Ta.d8(E.lent({ts})), Arr.AR.P2(3n+Ex), TSL({ts}), Sz.D8U(E.lent({ts}), Arr.AR.P2(Ex), K.HB({ks}, Ex, hk)))
+  +h2 = Nt.lt.rw({P2}, Nat.double(Nat.double(U32.to_nat({HCF}))), 77n, PSL(U32.to_nat({HCF}), 9n, {LCF}, 0), F77(U32.to_nat({HCF}), hc))
+  +h3 = Nt.lt.rw({R1}, Ta.d8(FC.lent({CTK})), 4089n, RTR0({CTK}), F4089(FC.lent({CTK}), R.HNT9({FL}, {FD}, Q, hQ)))
+  +h4 = Nt.le.rw({T}, Ta.d8(E.lent({ts})), Arr.AR.P2(3n+Ex), TSL({ts}), F4(E.lent({ts}), Ex, K.HB({ks}, Ex, hk)))
   Sz.CRN({P1('final')}, {P2}, {R1}, {T}, Ex, {C}, p, N, B, Hh, Bv, {{==}}, h2, h3, h4, hC, hr)
 
 # Exported: df_1's choice grows the writer's bits by at most GB(C): the

@@ -314,7 +314,7 @@ b = get_body(C2s, "kA")
 b = subst(b, [])
 lines = b.split("\n")
 assert lines[0].strip().startswith("+lB24 =")
-lines[0] = "  +lB24 = le.trans(@CB@, @CE@, Arr.AR.P2(24n), G.BLE(@GA@), hE)"
+lines[0] = "  +lB24 = Nt.le.trans(@CB@, @CE@, Arr.AR.P2(24n), G.BLE(@GA@), hE)"
 b = prefix("\n".join(lines), C2N, "C2")
 emit("# Exported: the source words, base / 4 + count <= 2^23\ndef G.kA(@GH@, +LW: " + LW + ") -> {Nat.is_lt(Nat.add(U32.to_nat((C.cb(dict, k) >> 2n : U32)), @NW@), 1n+Arr.AR.P2(23n)) == True{} : Bool}:\n" + b + "\n")
 emit("""# Exported: both copy conditions of the chunk, as okD states them

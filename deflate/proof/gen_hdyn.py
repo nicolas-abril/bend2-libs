@@ -133,6 +133,7 @@ import ./tables.bend as Tb
 import ./header.bend as Hh
 import ./hblock.bend as Hb
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Run-length tokens with their class
 # ----------------------------------

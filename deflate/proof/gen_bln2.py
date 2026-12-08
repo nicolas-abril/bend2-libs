@@ -196,5 +196,5 @@ blnz = ("# Exported: twice a nonempty batch's bytes at level != 0 are at most 3 
 
 out = [head, trl + "\n", alby + "\n", totl, cb, btot, blnz]
 txt = "\n".join(out).rstrip() + "\n"
-txt = txt.replace("import ../deflate.bend as D\n", "import ../deflate.bend as D\nimport ../../byte-words/words.bend as Words\n", 1)
+txt = txt.replace("import ../deflate.bend as D\n", "import ../deflate.bend as D\nimport ../../byte-words/words.bend as Words\nimport ../../byte-words/lists.bend as BL\nimport ../../proof-kit/nat.bend as Nt\n", 1)
 open(sys.argv[1], "w").write(txt)

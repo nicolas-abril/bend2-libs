@@ -50,6 +50,7 @@ import ./dfb.bend as Bk
 import ./enfuel2.bend as F2
 import ./lzr.bend as Lr
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Nat facts
 def DROPL(x: Nat, +y: Nat, +Y: Nat, +Bv: Nat, h: {Nat.is_lt(Nat.add(Nat.add(x, y), Y), Bv) == True{} : Bool}) -> {Nat.is_lt(Nat.add(y, Y), Bv) == True{} : Bool}:
@@ -69,6 +70,14 @@ def ASSOC(x: Nat, +y: Nat, +Y: Nat) -> {Nat.add(Nat.add(x, y), Y) == Nat.add(x, 
 # the room predicate: R + 16 + hn(h x) < Bv
 def rm(+Rr: Nat, +x: Wr.AW, +Bv: Nat) -> Bool:
   Nat.is_lt(Nat.add(Rr, Nat.add(16n, Sk.hn(Wr.aw.h(x)))), Bv)
+
+# the room predicate from its unfolding, for a generic writer (a cheap conversion)
+def rm.of(+Rr: Nat, +x: Wr.AW, +Bv: Nat, +h: {Nat.is_lt(Nat.add(Rr, Nat.add(16n, Sk.hn(Wr.aw.h(x)))), Bv) == True{} : Bool}) -> {rm(Rr, x, Bv) == True{} : Bool}:
+  h
+
+# DROPL at 4, from the successor form
+def DROP4(+y: Nat, +Y: Nat, +Bv: Nat, +h: {Nat.is_lt(Nat.add(4n+y, Y), Bv) == True{} : Bool}) -> {Nat.is_lt(Nat.add(y, Y), Bv) == True{} : Bool}:
+  DROPL(4n, y, Y, Bv, h)
 
 # the stored writer: from (SC + R) + 16 + hn(h a) < Bv and 16 + hn(h aso) <= SC + 16 + hn(h a)
 def STSL(+SC: Nat, +Rr: Nat, +a: Wr.AW, +aso: Wr.AW, +Bv: Nat, +h: {Nat.is_lt(Nat.add(Nat.add(SC, Rr), Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Bv) == True{} : Bool},
@@ -98,9 +107,9 @@ wp = wi_params.replace("+j1: Nat, +hs:", "+SC: Nat, +Rr: Nat, +hs:").replace("4n
 out.append(f"""# Exported: one emitted block keeps the room for the rest (budget Rr)
 def BSL({wp}, +aso: Wr.AW, +hsg: {{Nat.is_lt(Nat.add(16n, Sk.hn(Wr.aw.h(aso))), 1n+Nat.add(SC, Nat.add(16n, Sk.hn(Wr.aw.h(a))))) == True{{}} : Bool}})
     -> {{rm(Rr, {A2}, Lk.Bd(dm)) == True{{}} : Bool}}:
-  +hd = DROPL(4n, Nat.add(SC, Rr), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr)), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr))), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), Nat.add(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr)))), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), hs)))))
+  +hd = DROP4(Nat.add(SC, Rr), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr)), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr))), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), DROPL(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), Nat.add(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(SC, Rr)))), Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), hs)))))
   ADSL({RAWC}, Rr, aso, {adyk}, Lk.Bd(dm),
     STSL(SC, Rr, a, aso, Lk.Bd(dm), hd, hsg),
-    DROPL(SC, Rr, Nat.add(16n, Sk.hn(Wr.aw.h({adyk}))), Lk.Bd(dm), {dc}))
+    rm.of(Rr, {adyk}, Lk.Bd(dm), DROPL(SC, Rr, Nat.add(16n, Sk.hn(Wr.aw.h({adyk}))), Lk.Bd(dm), {dc})))
 """)
 open(sys.argv[2], "w").write("\n".join(out))

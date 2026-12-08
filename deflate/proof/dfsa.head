@@ -10,7 +10,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./wsink.bend as Ws
 import ./ubits.bend as U
@@ -25,6 +25,7 @@ import ./lz77.bend as Lz
 import ./level0.bend as L0
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # the bytes n - 1 .. 0 of t (each masked by Sp)
 def TL(n: Nat, +d: Nat, +t: Arr.D.BT) -> List<&2, U32>:
@@ -52,7 +53,7 @@ def ltne(+j: Nat, +m: Nat, +h1: {Nat.is_lt(j, 1n+m) == True{} : Bool}, +h2: {Nat
     case 0n 1n+(+k):
       {==}
     case 1n+(+i) 0n:
-      Rd.nolt0({Nat.is_lt(1n+i, 0n) == True{} : Bool}, i, h1)
+      Nt.nolt0({Nat.is_lt(1n+i, 0n) == True{} : Bool}, i, h1)
     case 1n+(+i) 1n+(+k):
       ltne(i, k, h1, h2)
 
@@ -67,7 +68,7 @@ def SpC(c: Bool, +m: Nat, +d: Nat, +t: Arr.D.BT, +j: Nat, +hc: {Nat.is_eq(j, m) 
 def SpT(n: Nat, +d: Nat, +t: Arr.D.BT, +j: Nat, +hj: {Nat.is_lt(j, n) == True{} : Bool}) -> {Pk.Sp(TL(n, d, t), j) == Pk.M.byte(d, t, j) : U32}:
   match n:
     case 0n:
-      Rd.nolt0({Pk.Sp(TL(0n, d, t), j) == Pk.M.byte(d, t, j) : U32}, j, hj)
+      Nt.nolt0({Pk.Sp(TL(0n, d, t), j) == Pk.M.byte(d, t, j) : U32}, j, hj)
     case 1n+(+m):
       %Equal.sym(Nat, Pk.lenn(TL(m, d, t)), m, TL.len(m, d, t)) : {Bool.pick(U32, Nat.is_eq(j, _), Pk.M.byte(d, t, m), Pk.Sp(TL(m, d, t), j)) == Pk.M.byte(d, t, j) : U32}
       SpC(Nat.is_eq(j, m), m, d, t, j, {==}, hj, h => SpT(m, d, t, j, h))

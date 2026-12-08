@@ -1,6 +1,7 @@
 import re,sys
 src=open(sys.argv[1]).read().split('\n')
-dynv_sig=src[36]; dynv_body=src[37]
+_i=[k for k, l in enumerate(src) if l.startswith("def DYNV(")][0]
+dynv_sig=src[_i]; dynv_body=src[_i+1]
 # DYNW: same params minus o, result wi
 sig=dynv_sig.replace('def DYNV(','def DYNW(')
 sig=re.sub(r', \+o: Nat\) -> \{.*$', ') -> {Wr.wi(d0, E.adyn(d0, a, final, ED.HLv(FL), ED.HDv(FD), E2.HCF(FL, FD), E2.LCF(FL, FD), HF.mt(HF.VALS(FC.TLT(FC.FT(E2.CTK(FL, FD)), E2.FEW(E2.CTK(FL, FD))), 19, 7)), E2.CTK(FL, FD), ED.LLt(FL), HF.mt(HF.VALS(ED.GL(FL), 286, 15)), ED.DLt(FD), HF.mt(HF.VALS(ED.GD(FD), 30, 15)), ts), dm) == True{} : Bool}:', sig)
@@ -140,4 +141,23 @@ def DFB.ne(+Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +fso: List<&2, St.Fb>,
     -> {{Dc.isnilF({FS}) == False{{}} : Bool}}:
   NNF({RAW}, {STC}, fso, {FDY}, hsn, {{==}})
 """)
-open(sys.argv[2],'w').write('\n'.join(out))
+# DFB.eq goes through TSR (the store's record, field by field), so DF1's
+# instance is compared against an explicit D.Ts{..}
+TSR = """# the store's record, field by field
+def TSR(+Dk: Nat, +ks: List<&2, Lp.TkM>, +ob: Arr.D.BT, +mk: U32) -> {Z.tsr(Dk, Z.TS{ks, ob, mk}) == D.Ts{Arr.AR.toArr(Z.tkt(Dk, ks)), Z.mnt(ks), Arr.AR.toArr(Z.flt(ks)), Arr.AR.toArr(Z.fdt(ks)), Z.mcov(ks), Arr.AR.toArr(ob), mk} : D.Ts}:
+  {==}
+
+"""
+txt = '\n'.join(out)
+txt = txt.replace("\n# One block\n", "\n" + TSR + "# One block\n", 1)
+LHS = "D.df_1(Z.tsr(1n+Ex, Z.TS{ks, ob, mk}), Wr.real(d0, a, False{}), Arr.AR.toArr(t), iend, final)"
+TS = "D.Ts{Arr.AR.toArr(Z.tkt(1n+Ex, ks)), Z.mnt(ks), Arr.AR.toArr(Z.flt(ks)), Arr.AR.toArr(Z.fdt(ks)), Z.mcov(ks), Arr.AR.toArr(ob), mk}"
+L = txt.split("\n")
+k = [i for i, l in enumerate(L) if l.startswith("def DFB.eq(")][0]
+r = [i for i in range(k, len(L)) if L[i].startswith("    -> {" + LHS + " == ")][0]
+rhs = L[r][len("    -> {" + LHS + " == "):L[r].rindex(" : ")]
+assert L[r + 1].startswith("  E3b.DF1(")
+L[r + 1:r + 2] = ["  Equal.trans(Array<U32> & D.Bw, " + LHS + ", D.df_1(" + TS + ", Wr.real(d0, a, False{}), Arr.AR.toArr(t), iend, final), " + rhs + ",",
+    "    Equal.cong(D.Ts, Array<U32> & D.Bw, s => D.df_1(s, Wr.real(d0, a, False{}), Arr.AR.toArr(t), iend, final), Z.tsr(1n+Ex, Z.TS{ks, ob, mk}), " + TS + ", TSR(1n+Ex, ks, ob, mk)),",
+    "    " + L[r + 1].strip() + ")"]
+open(sys.argv[2],'w').write("\n".join(L))

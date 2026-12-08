@@ -216,6 +216,7 @@ import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 """)
 
 for c in range(4):
