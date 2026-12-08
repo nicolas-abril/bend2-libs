@@ -3,7 +3,7 @@
 RFC 1951 DEFLATE, encoder and decoder, over `gralha-byte-words` packed arrays.
 
 ```python
-import gralha-deflate@0.1.0.2/deflate.bend as Deflate
+import gralha-deflate@0.2.0.0/deflate.bend as Deflate
 ```
 
 - `inflate(a, pos, n, out_n)`: decodes the raw stream at byte `pos` of the `n`

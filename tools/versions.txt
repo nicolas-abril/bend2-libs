@@ -1,0 +1,9 @@
+# BendHub version of each package published from its PROOF.bend (or
+# PACKAGE.bend) by publish.sh; tools/stage.py rewrites imports between them
+# to these versions. Bump a package when it or a dependency changes.
+byte-words 0.2.0.0
+proof-kit 0.1.0.0
+crc32 0.2.0.0
+deflate 0.2.0.0
+gzip-frame 0.2.0.0
+ustar 0.2.0.0

@@ -6,7 +6,7 @@ layer the other gralha codecs (`gralha-deflate`, `gralha-gzip-frame`,
 a list cell per byte.
 
 ```python
-import gralha-byte-words@0.1.0.0/words.bend as Words
+import gralha-byte-words@0.2.0.0/words.bend as Words
 ```
 
 - Reading: `byte_at(a, j)` and `le32_at(a, j)` read a byte or a four-byte

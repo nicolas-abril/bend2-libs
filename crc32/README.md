@@ -4,7 +4,7 @@ The IEEE CRC-32 used by gzip, zip and PNG, over bytes packed as
 `gralha-byte-words` lays them out (four to a `U32`, little-endian).
 
 ```python
-import gralha-crc32@0.1.0.0/crc32.bend as Crc32
+import gralha-crc32@0.2.0.0/crc32.bend as Crc32
 ```
 
 `crc32.bend` is plain Bend, with no IO and no foreign code, so proofs may

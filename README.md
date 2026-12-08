@@ -42,17 +42,24 @@ The proven packages (proof-kit, crc32, deflate, gzip-frame, ustar) have a
 `LAWS.bend`, which states each law in full, a `PROOF.bend`, which proves
 them (from the files in `<dir>/proof/`), and a "Laws" section in their
 README; `bend PROOF.bend` prints ALL PROOFS CHECK. They are published with
-`PROOF.bend` as the entry, so the package carries the code, the laws and
-the proofs. A package's proofs import other packages' code and proofs by
-relative path (`../<dir>/...`), never the other way round: proof-kit, then
-crc32 and deflate, then gzip-frame and ustar. `tools/rchk.ts` checks
-files on the cluster, one per node (`bun tools/rchk.ts deflate/PROOF.bend
-../bend2-tar-demo/PROOF.bend`; its header lists the options).
+`PACKAGE.bend` as the entry (proof-kit, which has no effects, with
+`PROOF.bend`): it imports `PROOF.bend` and the file effects in `io.bend`,
+so the package carries the code, the effects, the laws and the proofs
+(`PROOF.bend` itself leaves `io.bend` out, since a proof check rejects
+foreign effects). In this repo a package imports another by relative path
+(`../<dir>/...`), never the other way round: proof-kit, then crc32 and
+deflate, then gzip-frame and ustar. `tools/publish-proved.sh` stages each
+proven package and the tar tool (`tools/stage.py` rewrites those imports
+into `gralha-<dir>@<version>`, from `tools/versions.txt`) and publishes
+them in that order, as `gralha-<dir>` and `gralha-tar`. `tools/rchk.ts`
+checks files on the cluster, one per node (`bun tools/rchk.ts
+deflate/PROOF.bend ../bend2-tar-demo/PROOF.bend`; its header lists the
+options).
 
 `<dir>/tests/` holds each package's checks; they are not published. A
 package's C and JS effect files live in `<dir>/effs/` and are published with
-it. `./publish.sh` publishes and names, in dependency order, every package
-not yet named on the hub; BendHub registers five new names per account a
+it. `./publish.sh` publishes and names, in dependency order, every other
+package not yet named on the hub; BendHub registers five new names per account a
 day, so it may take more than one run.
 
 Licensed under MIT (`LICENSE`, copied into every package).

@@ -4,7 +4,7 @@ POSIX ustar archives over `gralha-byte-words`. Members are regular files only:
 mode 0644, uid and gid 0, mtime 0.
 
 ```python
-import gralha-ustar@0.1.0.0/ustar.bend as Ustar
+import gralha-ustar@0.2.0.0/ustar.bend as Ustar
 ```
 
 `ustar.bend` does no IO (proofs may import it):
