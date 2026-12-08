@@ -639,12 +639,17 @@ def RP(+d: Nat, +t: Arr.D.BT, +k: Nat, +j: Nat, +b: U32, +B: Word(8n), +h: {Arr.
   RP.go(d, t, k, j, b, B, h, hk, hj, hb, hz, Nat.is_eq(q4(j), q4(k)), {==})
 
 # The all-zero array, as Array.new(U32, d, 0) makes it
+# a node over one subtree twice: a conversion that meets Zt(d) on both
+# sides compares d levels, not 2^d leaves (the two halves are one cell)
+def Zt.two(+t: Arr.D.BT) -> Arr.D.BT:
+  Arr.BTN{t, t}
+
 def Zt(+d: Nat) -> Arr.D.BT:
   match d:
     case 0n:
       Arr.BTL{0}
     case 1n+e:
-      Arr.BTN{Zt(e), Zt(e)}
+      Zt.two(Zt(e))
 
 def Zt.new(+d: Nat) -> {Array.new(U32, d, 0) == Arr.AR.toArr(Zt(d)) : Array<U32>}:
   match d:
