@@ -9,7 +9,10 @@ The HTTP pair generalizes the svg demo's server.
 Each directory is one package, imported as
 `import gralha-<dir>@<version>/<entry>.bend as Name`. They need Bend 2.0.37
 or newer; `gralha-http-server` needs a Bend after bendlang/bend#1765, whose
-`TCP.send` hands back unsent bytes. Each package's README covers its API.
+`TCP.send` hands back unsent bytes. The proven packages (proof-kit, crc32,
+deflate, gzip-frame, ustar, and gralha-tar-tool) need a Bend whose Base has
+`Nat.mod.go` (bendlang/bend#2173, 2026-11-18; `bend update`), and their
+full check takes up to about 6 GB of memory. Each package's README covers its API.
 
 | Package | Entry | Depends on | What |
 | --- | --- | --- | --- |
@@ -51,7 +54,7 @@ foreign effects). In this repo a package imports another by relative path
 deflate, then gzip-frame and ustar. `tools/publish-proved.sh` stages each
 proven package and the tar tool (`tools/stage.py` rewrites those imports
 into `gralha-<dir>@<version>`, from `tools/versions.txt`) and publishes
-them in that order, as `gralha-<dir>` and `gralha-tar`. `tools/rchk.ts`
+them in that order, as `gralha-<dir>` and `gralha-tar-tool`. `tools/rchk.ts`
 checks files on the cluster, one per node (`bun tools/rchk.ts
 deflate/PROOF.bend ../bend2-tar-demo/PROOF.bend`; its header lists the
 options).
