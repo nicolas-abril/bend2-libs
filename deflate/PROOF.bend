@@ -14,6 +14,7 @@ import ./deflate.bend as D
 import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
+import ./proof/cs13.bend as C13
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -58,6 +59,13 @@ def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
 
 def Laws.stream_cons(level, b, c, u, h):
   SC(level, b, c, u, h)
+
+# complete: cs13's complete. An Inflate derivation's blocks are a model
+# stream with its stored paddings (cs11, from cs6-cs10's bridges per
+# structure), the derivation's output is bytes (cs12), and the decoder
+# reads any such stream (cs13's DTp, top.bend's DT with any padding).
+def Laws.complete(z, out, tail, v, okz, ok):
+  C13.complete(z, out, tail, v, okz, ok)
 
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():
