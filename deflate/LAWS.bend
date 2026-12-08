@@ -80,6 +80,31 @@ law stream_cons:
   for h: List<&2, U32>
   {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
 
+# The codec against the specification (SPEC.bend)
+# -----------------------------------------------
+
+# The encoder writes DEFLATE: at every level, for every input of at most
+# 16 MiB, what deflate writes is a stream SPEC.bend accepts, decoding to the
+# input, with nothing after it
+law conforms:
+  for level: U32
+  for xs: List<&2, U32>
+  for ok: {BL.small(xs) == True{} : Bool}
+  S.Inflate<R.deflate_bytes(level, xs), BL.bytes(xs), []>
+
+# The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
+# accepts, decoding to out (at most 16 MiB), followed by any tail, inflate
+# given out's length (gzip's ISIZE) gives out. (inflate has no error
+# result, so its answer on bytes that are not a stream is not specified.)
+law complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for tail: List<&2, U32>
+  for v: S.Inflate<z, out, tail>
+  for okz: {BL.small(z) == True{} : Bool}
+  for ok: {BL.small(out) == True{} : Bool}
+  {R.inflate_bytes(z, BL.len(out)) == out : List<&2, U32>}
+
 # The specification (SPEC.bend) against the RFC's own text
 # --------------------------------------------------------
 # SPEC.bend is what the codec is to be proved against; these laws check
