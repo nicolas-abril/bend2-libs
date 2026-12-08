@@ -35,6 +35,31 @@ Depends on: `gralha-byte-words` (its proofs: `gralha-proof-kit`). Tests:
 `tests/roundtrip.bend`, `tests/stream.bend`, `tests/stream_odd.bend` and
 `tests/ident.bend` run the laws' functions on small inputs.
 
+## Specification
+
+`SPEC.bend` is RFC 1951 as a relation: `Inflate<bytes, out, tail>` holds
+when bytes begins with a DEFLATE stream that decodes to out, followed by
+tail. It has no decoder in it: each type is one structure of the format
+(`Bits`, `Sym`, `Lens`, `Codes`, `Block`, `Blocks`), each constructor one
+case the RFC allows, and its fields the pieces of the bit string with the
+equations that fit them together. It is meant to be read beside the RFC;
+its header lists where it decides what the RFC leaves open (no
+over-subscribed codes, incomplete ones allowed; code 16 needs a previous
+length; code 284 is lengths 227-257 only). It is the target for laws that
+the encoder writes streams it accepts and that the decoder agrees with it
+on every input; those laws are not proved yet.
+
+Checks of the specification itself:
+
+- `LAWS.bend`'s `spec_rfc_example`, `spec_fixed_literals`,
+  `spec_fixed_distances` and `spec_fixed_complete`: the canonical codes it
+  builds are RFC 3.2.2's example and 3.2.6's fixed code table.
+- `tests/spec_zlib.bend`, written by `tests/gen_spec_witness.py`: six
+  streams zlib wrote (stored, fixed and dynamic blocks, every repeat code,
+  overlapping and cross-block copies, a stream followed by more bytes),
+  each with its derivation; `bend tests/spec_zlib.bend` checking means the
+  specification accepts them and decodes them to zlib's input.
+
 ## Laws
 
 `roundtrip.bend` states the codec's round trip as pure functions over byte

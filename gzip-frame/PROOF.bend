@@ -59,3 +59,7 @@ def Laws.trailer(crc, size):
 # member: proof/gzm's MB (gzl's SPR on a Data copy of the batches)
 def Laws.member(level, crc, bs, n):
   Gm.MB(level, crc, bs, n, Lk.DUP(bs))
+
+# spec_crc_check: a computation
+def Laws.spec_crc_check():
+  {==}

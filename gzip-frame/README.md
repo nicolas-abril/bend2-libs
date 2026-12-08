@@ -25,6 +25,19 @@ Depends on: `gralha-byte-words`, `gralha-crc32`, `gralha-deflate` (its
 proofs: `gralha-proof-kit`). Tests: `bend tests/check.bend` writes
 `gzip-test.gz` and decodes it back; `gunzip -t gzip-test.gz` confirms it.
 
+## Specification
+
+`SPEC.bend` is RFC 1952 as a relation over gralha-deflate's specification:
+`Member<bytes, out, tail>` is one member (header with its optional
+fields, the compressed data as a DEFLATE `Inflate`, CRC32 and ISIZE), and
+`Gzip<bytes, out>` a whole file, one or more members and nothing after.
+Its CRC-32 is the RFC's sample code. A valid file has its CRCs right (the
+RFC lets a decompressor skip checking them). Checks: `LAWS.bend`'s
+`spec_crc_check` (the standard check value of "123456789" and two table
+entries), and `tests/spec_gzip.bend` (by `tests/gen_spec_witness.py`):
+files from gzip(1), Python's gzip module, one with every optional header
+field, and a two-member file, each with its derivation.
+
 ## Laws
 
 `roundtrip.bend` states the frame's round trip over `gralha-byte-words`'s

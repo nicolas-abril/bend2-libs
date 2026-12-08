@@ -58,3 +58,16 @@ def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
 
 def Laws.stream_cons(level, b, c, u, h):
   SC(level, b, c, u, h)
+
+# The specification's checks against the RFC: each is a computation
+def Laws.spec_rfc_example():
+  {==}
+
+def Laws.spec_fixed_literals():
+  {==}
+
+def Laws.spec_fixed_distances():
+  {==}
+
+def Laws.spec_fixed_complete():
+  {==}

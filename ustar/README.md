@@ -31,6 +31,23 @@ lists and packing); its proofs on `gralha-proof-kit`. Tests: `bend tests/check.b
 two files and lists them both ways; `tests/tar_rt.bend` and
 `tests/tar_bytes.bend` run the model below.
 
+## Specification
+
+`SPEC.bend` is POSIX's ustar and pax interchange formats as a relation:
+`Archive<bytes, es>` holds when bytes is an archive whose entries are es,
+each with its type flag, path (prefix "/" name, or a pax `path` record)
+and data. Its header lists what it covers and decides: magic, version
+and checksum checked, numeric fields as octal digits then spaces or NULs,
+pax `x` records applying to the next entry (`size` records outside it),
+`g` headers skipped, the end as two or more zero blocks. Checks:
+`tests/spec_tar.bend` (by `tests/gen_spec_witness.py`; set `TAR_TOOL` to
+the gralha tar binary to include its output): archives from bsdtar (ustar,
+and pax with a long name), Python's tarfile (a prefix split and a
+directory; a pax global header), and the gralha tar tool, each with its
+derivation and the entries Python reads from it. Check it with
+`BUN_JSC_maxPerThreadStackUsage=16777216` set: the archives are long
+literals.
+
 ## Laws
 
 `tar.bend` models the archive round trip as pure functions over byte

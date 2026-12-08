@@ -10,6 +10,7 @@ import ../crc32/crc32.bend as Crc32
 import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
+import ./SPEC.bend as G
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -118,3 +119,13 @@ law member:
   for bs: List<&1, List<&2, U32>>
   for n: U32
   {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}
+
+# The specification (SPEC.bend) against known values
+# ---------------------------------------------------
+# SPEC.bend is what the code is to be proved against; this law checks its
+# CRC-32 (RFC 1952 section 8's sample code) against the standard check
+# value, the CRC of "123456789", 0xcbf43926, and two entries of the
+# table every CRC-32 implementation shares (1: 0x77073096, 255:
+# 0x2d02ef8d)
+law spec_crc_check:
+  {(G.crc32([49, 50, 51, 52, 53, 54, 55, 56, 57]), G.crc_table(1), G.crc_table(255)) == (3421780262, 1996959894, 755167117) : U32 & U32 & U32}

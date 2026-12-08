@@ -7,6 +7,7 @@ import ./deflate.bend as D
 import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
+import ./SPEC.bend as S
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -78,3 +79,27 @@ law stream_cons:
   for -u: List<&1, List<&2, U32>>
   for h: List<&2, U32>
   {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
+
+# The specification (SPEC.bend) against the RFC's own text
+# --------------------------------------------------------
+# SPEC.bend is what the codec is to be proved against; these laws check
+# it against the examples and tables RFC 1951 itself gives.
+
+# 3.2.2's example: code lengths (3, 3, 3, 3, 3, 2, 4, 4) for A..H give the
+# codes 010, 011, 100, 101, 110, 00, 1110, 1111
+law spec_rfc_example:
+  {[S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 0), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 1), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 2), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 3), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 4), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 5), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 6), S.codeword([3, 3, 3, 3, 3, 2, 4, 4], 7)] == [Some{[False{}, True{}, False{}]}, Some{[False{}, True{}, True{}]}, Some{[True{}, False{}, False{}]}, Some{[True{}, False{}, True{}]}, Some{[True{}, True{}, False{}]}, Some{[False{}, False{}]}, Some{[True{}, True{}, True{}, False{}]}, Some{[True{}, True{}, True{}, True{}]}] : List<&2, Maybe<&2, List<&2, Bool>>>}
+
+# 3.2.6's table of the fixed literal/length code, at the ends of its four
+# ranges: 0-143 are 00110000..10111111, 144-255 are 110010000..111111111,
+# 256-279 are 0000000..0010111, 280-287 are 11000000..11000111
+law spec_fixed_literals:
+  {[S.codeword(S.FIXED_LL(), 0), S.codeword(S.FIXED_LL(), 143), S.codeword(S.FIXED_LL(), 144), S.codeword(S.FIXED_LL(), 255), S.codeword(S.FIXED_LL(), 256), S.codeword(S.FIXED_LL(), 279), S.codeword(S.FIXED_LL(), 280), S.codeword(S.FIXED_LL(), 287)] == [Some{[False{}, False{}, True{}, True{}, False{}, False{}, False{}, False{}]}, Some{[True{}, False{}, True{}, True{}, True{}, True{}, True{}, True{}]}, Some{[True{}, True{}, False{}, False{}, True{}, False{}, False{}, False{}, False{}]}, Some{[True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}]}, Some{[False{}, False{}, False{}, False{}, False{}, False{}, False{}]}, Some{[False{}, False{}, True{}, False{}, True{}, True{}, True{}]}, Some{[True{}, True{}, False{}, False{}, False{}, False{}, False{}, False{}]}, Some{[True{}, True{}, False{}, False{}, False{}, True{}, True{}, True{}]}] : List<&2, Maybe<&2, List<&2, Bool>>>}
+
+# 3.2.6: the fixed distance codes 0-31 are the 5-bit numbers
+law spec_fixed_distances:
+  {[S.codeword(S.FIXED_DL(), 0), S.codeword(S.FIXED_DL(), 31)] == [Some{[False{}, False{}, False{}, False{}, False{}]}, Some{[True{}, True{}, True{}, True{}, True{}]}] : List<&2, Maybe<&2, List<&2, Bool>>>}
+
+# both fixed codes are usable, and complete (Kraft sum exactly 1)
+law spec_fixed_complete:
+  {(S.code_ok(S.FIXED_LL()), S.code_ok(S.FIXED_DL()), S.kraft(S.FIXED_LL()), S.kraft(S.FIXED_DL())) == (True{}, True{}, 32768, 32768) : Bool & Bool & U32 & U32}
