@@ -79,7 +79,7 @@ def BLN0(+d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(P
         Equal.cong(Nat, Nat, z => Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), z), Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [])), U32.to_nat(BL.len(b)), e3))))
   +hX = Nt.le.rwb(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), 1n+Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 1n+Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), Equal.cong(Nat, Nat, z => 1n+z, Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), es), lz)
   +hq = Nt.nlt.le(Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), U32.to_nat(65535)), U32.to_nat(BL.len(b)), T0.QM(U32.to_nat(65535), {==}, BL.len(b)))
-  +a0 = B0n.A0(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), U32.to_nat((BL.len(b) / 65535 : U32)), U32.to_nat(BL.len(b)), U32.to_nat(65535), Cb, hX, hq, {==}, Nt.le.trans(12n, 182n, Cb, {==}, C2.lt.le(182n, Cb, hCb)))
+  +a0 = B0n.A0(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), U32.to_nat((BL.len(b) / 65535 : U32)), U32.to_nat(BL.len(b)), U32.to_nat(65535), Cb, hX, hq, {==}, Nt.le.trans(12n, 182n, Cb, {==}, Nt.lt.le1(182n, Cb, hCb)))
   +eB = Equal.trans(Nat, U32.to_nat(BL.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Bl.eB(d, b, hb24), Lk.ro.len0(b))
   Nt.le.rwb(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))), Nat.add(B0n.t3(U32.to_nat(BL.len(b))), Cb), F.BG(b, Cb), Equal.cong(Nat, Nat, z => Nat.add(B0n.t3(z), Cb), U32.to_nat(BL.len(b)), Pk.lenn(b), eB), a0)
 
@@ -96,7 +96,7 @@ def EBL(final: Bool) -> {Nat.is_lt(Pk.lenn(E0.EB(final)), 11n) == True{} : Bool}
 def BLE0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +final: Bool, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool})
     -> {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])))), 1n+F.BG([], Cb)) == True{} : Bool}:
   +e = Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])), E0.EB(final), Be.BG(BL.pack(R.cat_bytes(d, [])), BL.len(d), level, hl, final))
-  B0n.E10(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, C2.lt.rw(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(E0.EB(final)), 11n, e, EBL(final)), hCb)
+  B0n.E10(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, Nt.lt.rw(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(E0.EB(final)), 11n, e, EBL(final)), hCb)
 
 # Every level
 # -----------
@@ -157,57 +157,57 @@ def c24() -> {Nat.is_lt(Nat.add(32768n, U32.to_nat(15237120)), 1n+Arr.AR.P2(24n)
     Equal.cong(U32, Nat, z => U32.to_nat(z), 15237120, U32.shln(1860, 13n), {==}),
     Equal.trans(Nat, U32.to_nat(U32.shln(1860, 13n)), Hc.U(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Hd.SHLV(13n, 1860, 11n, {==}, {==}), UU(13n, U32.to_nat(1860))))
   +h1 = Nt.nlt.le(32768n, Arr.C4.Nat.up(13n, 4n), {==})
-  +h2 = C2.le.rw(U32.to_nat(15237120), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), e1, Nt.le.refl(Arr.C4.Nat.up(13n, U32.to_nat(1860))))
+  +h2 = Nt.le.rw(U32.to_nat(15237120), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), e1, Nt.le.refl(Arr.C4.Nat.up(13n, U32.to_nat(1860))))
   +h3 = Nt.add.le(32768n, U32.to_nat(15237120), Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860)), h1, h2)
   +h4 = Nt.le.rwb(Nat.add(32768n, U32.to_nat(15237120)), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Equal.sym(Nat, Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.V.Up.add(13n, 4n, U32.to_nat(1860))), h3)
   +eP = Equal.trans(Nat, Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(Nat.add(13n, 11n)), Arr.AR.P2(24n),
     Equal.sym(Nat, Arr.AR.P2(Nat.add(13n, 11n)), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Bn.P2s(13n, 11n)),
     Equal.cong(Nat, Nat, z => Arr.AR.P2(z), Nat.add(13n, 11n), 24n, {==}))
-  +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n))), Nat.is_lt(Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), True{}, Bn.upLt(13n, Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), {==})
+  +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n))), Nat.is_lt(Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), True{}, Nt.upLt(13n, Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), {==})
   Nt.le.trans(Nat.add(32768n, U32.to_nat(15237120)), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.AR.P2(24n), h4,
     Nt.le.rwb(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(24n), eP,
-      C2.lt.le(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), lt)))
+      Nt.lt.le1(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), lt)))
 
 def TL1(+b: List<&2, U32>, +t: List<&2, U32>, +Y: Nat, +h: {Nat.is_lt(Pk.lenn(R.cat_bytes(b, t)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(b), 1n+Y) == True{} : Bool}:
-  Nt.le.trans(Pk.lenn(b), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addr(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
+  Nt.le.trans(Pk.lenn(b), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addr(Pk.lenn(b), Pk.lenn(t)), Nt.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
 
 def TL2(+b: List<&2, U32>, +t: List<&2, U32>, +Y: Nat, +h: {Nat.is_lt(Pk.lenn(R.cat_bytes(b, t)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(t), 1n+Y) == True{} : Bool}:
-  Nt.le.trans(Pk.lenn(t), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addl(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
+  Nt.le.trans(Pk.lenn(t), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addl(Pk.lenn(b), Pk.lenn(t)), Nt.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
 
 # Exported: a batch after any history fits 2^24 with its dictionary
 def HB24(+H: List<&2, U32>, +b: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hbl: {Nat.is_lt(Pk.lenn(b), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}, +ok: {R.batch_ok(b) == True{} : Bool})
     -> {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
   +ro = Lk.ro.len0(b)
-  +hbB = C2.lt.rw(Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Lk.Bd(d), ro, Lz.le.lt(Pk.lenn(b), Arr.AR.P2(1n+d), Lk.Bd(d), hbl, YD(Arr.AR.P2(1n+d), Arr.AR.p2.pos(1n+d))))
+  +hbB = Nt.lt.rw(Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Lk.Bd(d), ro, Nt.le.lt(Pk.lenn(b), Arr.AR.P2(1n+d), Lk.Bd(d), hbl, YD(Arr.AR.P2(1n+d), Arr.AR.p2.pos(1n+d))))
   +en = Equal.trans(Nat, U32.to_nat(BL.len(b)), U32.to_nat(Lk.posn(b, 0)), Pk.lenn(Lk.rev_onto(b, [])), Equal.cong(U32, Nat, z => U32.to_nat(z), BL.len_go(b, 0), Lk.posn(b, 0), T0.lg.posn(b, 0)), Lk.posn.ok(d, h2, b, [], 0, {==}, hbB))
   +hle = Nt.nlt.le(U32.to_nat(BL.len(b)), U32.to_nat(15237120), NOTT(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b))), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b)))), U32.is_le(BL.len(b), 15237120), True{}, Equal.sym(Bool, U32.is_le(BL.len(b), 15237120), Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b)))), Arr.BP.U.le(BL.len(b), 15237120)), ok)))
-  +hb2 = C2.le.rw(Pk.lenn(b), U32.to_nat(BL.len(b)), U32.to_nat(15237120), Equal.sym(Nat, U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.trans(Nat, U32.to_nat(BL.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), en, ro)), hle)
+  +hb2 = Nt.le.rw(Pk.lenn(b), U32.to_nat(BL.len(b)), U32.to_nat(15237120), Equal.sym(Nat, U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.trans(Nat, U32.to_nat(BL.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), en, ro)), hle)
   +es = Equal.trans(Nat, Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Pk.lenn(R.cat_bytes(R.carry(H), b)), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Lk.ro.len0(R.cat_bytes(R.carry(H), b)), St2.LCB(R.carry(H), b))
-  C2.le.rw(Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Arr.AR.P2(24n), es,
+  Nt.le.rw(Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Arr.AR.P2(24n), es,
     Nt.le.trans(Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Nat.add(32768n, U32.to_nat(15237120)), Arr.AR.P2(24n), Nt.add.le(Pk.lenn(R.carry(H)), Pk.lenn(b), 32768n, U32.to_nat(15237120), Be.carry.le(H), hb2), c24()))
 
 # The per-batch list
 # ------------------
 
 # casts between up and its unfolding (BL's argument)
-def UP1(+b: List<&2, U32>) -> {Con{b, []} == S4.up(Con{b, []}) : List<&1, List<&2, U32>>}:
+def UP1(+b: List<&2, U32>) -> {Con{b, []} == Lk.up(Con{b, []}) : List<&1, List<&2, U32>>}:
   {==}
 
-def UP2(+b: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>) -> {Con{b, Con{c, S4.up(u)}} == S4.up(Con{b, Con{c, u}}) : List<&1, List<&2, U32>>}:
+def UP2(+b: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>) -> {Con{b, Con{c, Lk.up(u)}} == Lk.up(Con{b, Con{c, u}}) : List<&1, List<&2, U32>>}:
   {==}
 
-def UP3(+c: List<&2, U32>, +u: List<&2, List<&2, U32>>) -> {S4.up(Con{c, u}) == Con{c, S4.up(u)} : List<&1, List<&2, U32>>}:
+def UP3(+c: List<&2, U32>, +u: List<&2, List<&2, U32>>) -> {Lk.up(Con{c, u}) == Con{c, Lk.up(u)} : List<&1, List<&2, U32>>}:
   {==}
 
-def CU1(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +Q: Nat, +Cb: Nat, x: F.BL(level, [b], H, Q, Cb)) -> F.BL(level, S4.up(Con{b, []}), H, Q, Cb):
+def CU1(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +Q: Nat, +Cb: Nat, x: F.BL(level, [b], H, Q, Cb)) -> F.BL(level, Lk.up(Con{b, []}), H, Q, Cb):
   %UP1(b) : F.BL(level, _, H, Q, Cb)
   x
 
-def CU2(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>, +Q: Nat, +Cb: Nat, x: F.BL(level, Con{b, Con{c, S4.up(u)}}, H, Q, Cb)) -> F.BL(level, S4.up(Con{b, Con{c, u}}), H, Q, Cb):
+def CU2(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>, +Q: Nat, +Cb: Nat, x: F.BL(level, Con{b, Con{c, Lk.up(u)}}, H, Q, Cb)) -> F.BL(level, Lk.up(Con{b, Con{c, u}}), H, Q, Cb):
   %UP2(b, c, u) : F.BL(level, _, H, Q, Cb)
   x
 
-def CU3(+level: U32, +H: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>, +Q: Nat, +Cb: Nat, x: F.BL(level, S4.up(Con{c, u}), H, Q, Cb)) -> F.BL(level, Con{c, S4.up(u)}, H, Q, Cb):
+def CU3(+level: U32, +H: List<&2, U32>, +c: List<&2, U32>, +u: List<&2, List<&2, U32>>, +Q: Nat, +Cb: Nat, x: F.BL(level, Lk.up(Con{c, u}), H, Q, Cb)) -> F.BL(level, Con{c, Lk.up(u)}, H, Q, Cb):
   %UP3(c, u) : F.BL(level, _, H, Q, Cb)
   x
 
@@ -222,8 +222,8 @@ def BL2(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, -u
   ((BRH.all(level, U32.is_eq(level, 0), {==}, H, b, False{}, HB24(H, b, d, h2, TL1(b, t, Arr.AR.P2(1n+d), hT), ok), Q, eQ), BLEN.all(level, U32.is_eq(level, 0), {==}, H, b, False{}, HB24(H, b, d, h2, TL1(b, t, Arr.AR.P2(1n+d), hT), ok), Cb, hCb)), rest)
 
 # stl1's BL for a Data list of batches from history H (k batches before)
-def BLg(cl: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, +k: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +ok: {R.batches_go(S4.up(cl), k) == True{} : Bool},
-    +hT: {Nat.is_lt(Pk.lenn(R.all_bytes(S4.up(cl))), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool}) -> F.BL(level, S4.up(cl), H, Q, Cb):
+def BLg(cl: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, +k: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +ok: {R.batches_go(Lk.up(cl), k) == True{} : Bool},
+    +hT: {Nat.is_lt(Pk.lenn(R.all_bytes(Lk.up(cl))), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool}) -> F.BL(level, Lk.up(cl), H, Q, Cb):
   match cl:
     case Nil{}:
       {==}
@@ -232,13 +232,13 @@ def BLg(cl: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, +k: U32, +d
         case Nil{}:
           CU1(level, H, b, Q, Cb, BL1(level, H, b, d, h2, ok, hT, Q, eQ, Cb, hCb))
         case Con{+c, +u}:
-          CU2(level, H, b, c, u, Q, Cb, BL2(level, H, b, c, S4.up(u), R.all_bytes(S4.up(Con{c, u})), d, h2,
-            St2.ANDL(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok), hT, Q, eQ, Cb, hCb,
+          CU2(level, H, b, c, u, Q, Cb, BL2(level, H, b, c, Lk.up(u), R.all_bytes(Lk.up(Con{c, u})), d, h2,
+            St2.ANDL(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Lk.up(Con{c, u}), (k + 1 : U32))), ok), hT, Q, eQ, Cb, hCb,
             CU3(level, R.push_bytes(b, H), c, u, Q, Cb, BLg(Con{c, u}, level, R.push_bytes(b, H), (k + 1 : U32), d, h2,
-              St2.ANDR(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32)), St2.ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok)),
-              TL2(b, R.all_bytes(S4.up(Con{c, u})), Arr.AR.P2(1n+d), hT), Q, eQ, Cb, hCb))))
+              St2.ANDR(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Lk.up(Con{c, u}), (k + 1 : U32)), St2.ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Lk.up(Con{c, u}), (k + 1 : U32))), ok)),
+              TL2(b, R.all_bytes(Lk.up(Con{c, u})), Arr.AR.P2(1n+d), hT), Q, eQ, Cb, hCb))))
 
 # Exported: stl1's BL for a Data copy c of the batch list (stl4's DUP), from
 # batches_ok and the whole input's bound
-def BLc(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(S4.up(c)) == True{} : Bool}, +big: {BL.large(R.all_bytes(S4.up(c))) == True{} : Bool}) -> F.BL(level, S4.up(c), [], Sp.p2(15n), Lk.Bd(13n)):
-  BLg(c, level, [], 0, 29n, {==}, ok, Lk.large.bd(29n, {==}, {==}, {==}, R.all_bytes(S4.up(c)), big), Sp.p2(15n), {==}, Lk.Bd(13n), B0n.B182e(13n, 7n, {==}))
+def BLc(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(Lk.up(c)) == True{} : Bool}, +big: {BL.large(R.all_bytes(Lk.up(c))) == True{} : Bool}) -> F.BL(level, Lk.up(c), [], Sp.p2(15n), Lk.Bd(13n)):
+  BLg(c, level, [], 0, 29n, {==}, ok, Lk.large.bd(29n, {==}, {==}, {==}, R.all_bytes(Lk.up(c)), big), Sp.p2(15n), {==}, Lk.Bd(13n), B0n.B182e(13n, 7n, {==}))

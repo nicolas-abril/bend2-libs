@@ -110,7 +110,7 @@ import ./lzt.bend as T
 import ./lzp.bend as P
 import ./enstart.bend as Es
 import ./enhist.bend as Eh
-import ./concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ./entile6.bend as E6
 import ./chunks.bend as C
 import ./chunks2.bend as C2
@@ -128,19 +128,19 @@ def G.dF1.m(@DK@, c: Bool, +ec: {Nat.is_lt(@CS@, @W@) == c : Bool}, +ep: {@CD@ =
   match c:
     case True{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(True{}, @cs@, 32768)), @CS@, ep, C2.pk.t(@cs@, 32768))
-      C2.le.rw(@CD@, @CS@, @CS@, e1, Nt.le.refl(@CS@))
+      Nt.le.rw(@CD@, @CS@, @CS@, e1, Nt.le.refl(@CS@))
     case False{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(False{}, @cs@, 32768)), @W@, ep, C2.pk.f(@cs@, 32768))
-      C2.le.rw(@CD@, @W@, @CS@, e1, Nt.nlt.le(@W@, @CS@, ec))
+      Nt.le.rw(@CD@, @W@, @CS@, e1, Nt.nlt.le(@W@, @CS@, ec))
 
 def G.dF2.m(@DK@, c: Bool, +ec: {Nat.is_lt(@CS@, @W@) == c : Bool}, +ep: {@CD@ == U32.to_nat(D.pick(c, @cs@, 32768)) : Nat}) -> """ + LE("@CD@", "@W@") + """:
   match c:
     case True{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(True{}, @cs@, 32768)), @CS@, ep, C2.pk.t(@cs@, 32768))
-      C2.le.rw(@CD@, @CS@, @W@, e1, C2.lt.le(@CS@, @W@, ec))
+      Nt.le.rw(@CD@, @CS@, @W@, e1, Nt.lt.le1(@CS@, @W@, ec))
     case False{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(False{}, @cs@, 32768)), @W@, ep, C2.pk.f(@cs@, 32768))
-      C2.le.rw(@CD@, @W@, @W@, e1, Nt.le.refl(@W@))
+      Nt.le.rw(@CD@, @W@, @W@, e1, Nt.le.refl(@W@))
 
 # Exported: the dictionary is at most the start, and at most 32768
 def G.dF1(@DK@) -> """ + LE("@CD@", "@CS@") + """:
@@ -164,7 +164,7 @@ def G.BX(@DK@) -> {Nat.add(@B@, @R@) == @X@ : Nat}:
 
 def G.kBS(@DK@) -> """ + LE("@CB@", "@CS@") + """:
   +l1 = Nt.le.rwb(@B@, Nat.add(@B@, @R@), @X@, G.BX(dict, k), Nt.le.addr(@B@, @R@))
-  C2.le.rw(@CB@, @B@, @CS@, G.kB(dict, k), Nt.le.trans(@B@, @X@, @CS@, l1, C2.sub.le0(@CS@, @CD@)))
+  Nt.le.rw(@CB@, @B@, @CS@, G.kB(dict, k), Nt.le.trans(@B@, @X@, @CS@, l1, C2.sub.le0(@CS@, @CD@)))
 
 def G.eSt(@DK@) -> {@ST@ == Nat.sub(@CS@, @CB@) : Nat}:
   Arr.BP.U.sub(@cs@, @cb@, Nt.le.flip(@CB@, @CS@, G.kBS(dict, k)))
@@ -239,7 +239,7 @@ def G.eAE(@GH@) -> {Nat.add(@CB@, @NK@) == @CE@ : Nat}:
 # Exported: start <= n in the copy
 def G.SLN(@GH@) -> """ + LE("@ST@", "@NK@") + """:
   +l1 = Nt.le.rwb(@CS@, @CE@, Nat.add(@CB@, @NK@), Equal.sym(Nat, Nat.add(@CB@, @NK@), @CE@, G.eAE(@GA@)), hF3)
-  +l2 = C2.le.rw(Nat.add(@CB@, @ST@), @CS@, Nat.add(@CB@, @NK@), G.eAS(dict, k), l1)
+  +l2 = Nt.le.rw(Nat.add(@CB@, @ST@), @CS@, Nat.add(@CB@, @NK@), G.eAS(dict, k), l1)
   Equal.trans(Bool, Nat.is_lt(@ST@, 1n+@NK@), Nat.is_lt(Nat.add(@CB@, @ST@), 1n+Nat.add(@CB@, @NK@)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(@CB@, @ST@), 1n+Nat.add(@CB@, @NK@)), Nat.is_lt(@ST@, 1n+@NK@), E6.addl.le(@CB@, @ST@, @NK@)), l2)
 
 # Exported: the copied length is at most (32768 + 3) + C
@@ -250,10 +250,10 @@ def G.LXk(@GH@) -> """ + LE("@NK@", "@XB@") + """:
   +l3 = C2.sub.le(@CE@, @CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@), l)
   +h = Nt.add.le(@CD@, @R@, @W@, 3n, G.dF2(dict, k), G.r4.le(@X@))
   +l4 = Nt.le.trans(Nat.sub(@CE@, @CB@), Nat.add(Nat.add(@CD@, @R@), @Cc@), @XB@, l3, Nt.add.le.l(Nat.add(@CD@, @R@), Nat.add(@W@, 3n), @Cc@, h))
-  C2.le.rw(@NK@, Nat.sub(@CE@, @CB@), @XB@, G.eNk(@GA@), l4)
+  Nt.le.rw(@NK@, Nat.sub(@CE@, @CB@), @XB@, G.eNk(@GA@), l4)
 
 def G.HNB(@GH@) -> {Nat.is_lt(Nat.add(@NK@, 3n), Arr.AR.P2(19n)) == True{} : Bool}:
-  C2.lelt(Nat.add(@NK@, 3n), Nat.add(@XB@, 3n), Arr.AR.P2(19n), Nt.add.le.l(@NK@, @XB@, 3n, G.LXk(@GA@)), G.cX19())
+  Nt.lelt(Nat.add(@NK@, 3n), Nat.add(@XB@, 3n), Arr.AR.P2(19n), Nt.add.le.l(@NK@, @XB@, 3n, G.LXk(@GA@)), G.cX19())
 
 def G.HZ(@GH@) -> {Nat.is_lt(1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n)) == True{} : Bool}:
   E6.HZg(@NK@, @XB@, G.LXk(@GA@), G.cX17())
@@ -262,7 +262,7 @@ def G.HX(@GH@) -> {Nat.is_lt(@NK@, Arr.AR.P2(19n)) == True{} : Bool}:
   Arr.V.Lt.mono(@NK@, 3n, Arr.AR.P2(19n), G.HNB(@GA@))
 
 def G.HZ0(@GH@) -> {Nat.is_lt(1n+Pk.q4(@NK@), Arr.AR.P2(17n)) == True{} : Bool}:
-  C2.lelt(1n+Pk.q4(@NK@), 1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n), C2.q4.mono(@NK@, 4n+@NK@, Nt.le.addl(4n, @NK@)), G.HZ(@GA@))
+  Nt.lelt(1n+Pk.q4(@NK@), 1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n), C2.q4.mono(@NK@, 4n+@NK@, Nt.le.addl(4n, @NK@)), G.HZ(@GA@))
 
 def G.DLN(@GH@) -> """ + LE("@CD@", "@NK@") + """:
   Nt.le.trans(@CD@, @ST@, @NK@, G.DLS(dict, k), G.SLN(@GA@))
@@ -274,7 +274,7 @@ def G.EJR(@DK@) -> {U32.to_nat((@st@ - @cd@ : U32)) == @R@ : Nat}:
 
 # Exported: CK2's hb (the dictionary's inserts read inside the copy)
 def G.HB(@GH@) -> {T.ib(@CD@, 17n, (@st@ - @cd@ : U32), @nk@) == True{} : Bool}:
-  T.IB(@CD@, 17n, (@st@ - @cd@ : U32), @nk@, @R@, @NK@, 19n, G.EJR(dict, k), C2.le.rw(Nat.add(@R@, @CD@), @ST@, @NK@, G.eRS(dict, k), G.SLN(@GA@)), {==}, G.HX(@GA@), G.HZ0(@GA@))
+  T.IB(@CD@, 17n, (@st@ - @cd@ : U32), @nk@, @R@, @NK@, 19n, G.EJR(dict, k), Nt.le.rw(Nat.add(@R@, @CD@), @ST@, @NK@, G.eRS(dict, k), G.SLN(@GA@)), {==}, G.HX(@GA@), G.HZ0(@GA@))
 """)
 
 KN = "k, n, hS"
@@ -289,7 +289,7 @@ h = E6[E6.index("\ndef HM(") + 1:]
 hm_head = h[:h.index("\n")]
 hm_type = hm_head[hm_head.index(") -> ") + 5:-1]
 emit("# Exported: CK2's hM (the dictionary's tables)\ndef G.HM(@GH@, +S: Arr.D.BT) -> " + subst(hm_type, []) + """:
-  Es.MTI(@cd@, 17n, C.cpT(@NW@, 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), @st@, @nk@, @R@, 19n, G.EJR(dict, k), C2.le.rw(Nat.add(@R@, @CD@), @ST@, @ST@, G.eRS(dict, k), Nt.le.refl(@ST@)), {==}, C2.lelt(@ST@, @NK@, Arr.AR.P2(19n), G.SLN(@GA@), G.HX(@GA@)))
+  Es.MTI(@cd@, 17n, C.cpT(@NW@, 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), @st@, @nk@, @R@, 19n, G.EJR(dict, k), Nt.le.rw(Nat.add(@R@, @CD@), @ST@, @ST@, G.eRS(dict, k), Nt.le.refl(@ST@)), {==}, Nt.lelt(@ST@, @NK@, Arr.AR.P2(19n), G.SLN(@GA@), G.HX(@GA@)))
 """)
 
 def xb(b):
@@ -345,6 +345,6 @@ b = subst(b, [])
 b = b.replace("C2.CKB(k, n, hS, S0, p, hp)", "G.CKB(dict, k, n, hF1, hF3, hE, S0, p, hp)")
 b = b.replace("PSEG(p, k, n, hS, S0, hp)", "G.PSEG(p, dict, k, n, hF1, hF3, hE, S0, hp)")
 b = prefix(b, ["lt.ss"], "Eh")
-emit("# Exported: the copy's first J bytes, then the input's bytes before the base, are the input's bytes before base + J\ndef G.PSEG(J: Nat, @GH@, +S0: Arr.D.BT, +hJ: {Nat.is_lt(Pk.q4(J), @NW@) == True{} : Bool}) -> {P.pre(23n, S0, Nat.add(@CB@, J)) == Cn.lapp(P.pre(17n, @T0@, J), P.pre(23n, S0, @CB@)) : List<&2, U32>}:\n" + b + "\n")
+emit("# Exported: the copy's first J bytes, then the input's bytes before the base, are the input's bytes before base + J\ndef G.PSEG(J: Nat, @GH@, +S0: Arr.D.BT, +hJ: {Nat.is_lt(Pk.q4(J), @NW@) == True{} : Bool}) -> {P.pre(23n, S0, Nat.add(@CB@, J)) == Lk.lapp(P.pre(17n, @T0@, J), P.pre(23n, S0, @CB@)) : List<&2, U32>}:\n" + b + "\n")
 
 print("\n".join(out).rstrip() + "")

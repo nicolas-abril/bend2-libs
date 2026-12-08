@@ -129,6 +129,7 @@ import ./bchunk.bend as Bc
 import ./btile.bend as Bt
 import ./bdfh.bend as W4
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 """
 out = [head2]
 chl = get(R18, "CHL")

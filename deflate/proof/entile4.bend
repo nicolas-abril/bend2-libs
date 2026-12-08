@@ -11,7 +11,6 @@ import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./lzp.bend as P
-import ./concat.bend as Cn
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./enloop.bend as El
@@ -85,19 +84,19 @@ def DB1(+level: U32, +x0: U32, +xt: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.re
 
 # compress's Sinks as the chunks' runs, concatenated
 def DB2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +rs: List<&2, U32>, +n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool})
-    -> {Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))) == Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.cf_of(level), []), [])) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))) == Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.cf_of(level), []), [])) : List<&2, Bool>}:
   +S = Pk.packr(23n, rs)
   +e1 = C.TOP(23n, S, Pk.packr.perf(23n, rs), {==}, n, level, hl, Arr.AR.P2(17n), {==}, C2.OKT(n, hz, hN, Arr.AR.P2(17n), {==}), C.cnt.pos(n, hz, hN), C.cnt.lt(n, hz))
   +e2 = Equal.trans(List<&1, Words.Sink>, D.parts_list(D.compress(Arr.AR.toArr(S), 0, n, level, True{}), []), C.runs(C.lflat(C.rl(C.cks(23n, S, n)), []), D.cf_of(level), []), C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), e1,
     Equal.cong(List<&1, D.Ck>, List<&1, Words.Sink>, l => C.runs(l, D.cf_of(level), []), C.lflat(C.rl(C.cks(23n, S, n)), []), C.rlk(C2.cksL(23n, S, n)), C2.cks.L(23n, S, n)))
-  Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(S), 0, n, level, True{}), []))), Sp.bbits(BL.sinks_bytes(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []))), Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), [])),
+  Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(S), 0, n, level, True{}), []))), Sp.bbits(BL.sinks_bytes(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []))), Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), [])),
     Equal.cong(List<&1, Words.Sink>, List<&2, Bool>, l => Sp.bbits(BL.sinks_bytes(l)), D.parts_list(D.compress(Arr.AR.toArr(S), 0, n, level, True{}), []), C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), e2),
-    Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), BL.sinks_bytes(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), [])), Cn.catb(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), []), Cn.sb.cat(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []))))
+    Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), BL.sinks_bytes(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), [])), Lk.catb(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []), []), Lk.sb.cat(C.runs(C.rlk(C2.cksL(23n, S, n)), D.cf_of(level), []))))
 
 # Exported: deflate_bytes of a small nonempty input at level != 0, as bits:
 # the chunks' runs concatenated
 def DBC(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool})
-    -> {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) : List<&2, Bool>}:
+    -> {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) : List<&2, Bool>}:
   +rs = Lk.rev_onto(Con{x0, xt}, [])
   +n = Lk.posn(Con{x0, xt}, 0)
   +hb = Lk.small.bd(Con{x0, xt}, ok)
@@ -105,11 +104,11 @@ def DBC(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt
   +hM = Lk.SM(23n, {==}, {==}, {==}, Con{x0, xt}, [], 0, {==}, ok, {==})
   +hM2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(24n)), Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(1n+23n)), True{}, Equal.cong(Nat, Bool, e => Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(e)), 24n, 1n+23n, {==}), hM)
   +hN = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)), Nat.is_lt(Pk.lenn(rs), 1n+Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(24n)), U32.to_nat(n), Pk.lenn(rs), eN), hM2)
-  Equal.trans(List<&2, Bool>, Sp.bbits(R.deflate_bytes(level, Con{x0, xt})), Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))), Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])),
+  Equal.trans(List<&2, Bool>, Sp.bbits(R.deflate_bytes(level, Con{x0, xt})), Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))), Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])),
     DB1(level, x0, xt, hb),
-    Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))), Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.cf_of(level), []), [])), Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])),
+    Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), 0, n, level, True{}), []))), Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.cf_of(level), []), [])), Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])),
       DB2(level, hl, rs, n, nz(x0, xt, n, eN), hN),
-      Equal.cong(D.Cf, List<&2, Bool>, c => Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), c, []), [])), D.cf_of(level), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, cf.eq(level))))
+      Equal.cong(D.Cf, List<&2, Bool>, c => Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, rs), n)), c, []), [])), D.cf_of(level), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, cf.eq(level))))
 
 # RT.gen's stream facts hz, hne, hw, hsem for an input
 def RTH(+level: U32, +xs: List<&2, U32>) -> Data:
@@ -120,10 +119,10 @@ def FRX(+level: U32, +x0: U32, +xt: List<&2, U32>, +Q: Nat) -> Data:
   E2.FR(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0)), 23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), 0n, Pk.lenn(Lk.rev_onto(Con{x0, xt}, [])), cfg(level), cfl(level), cfn(level), cfc(level), cfs(level), Q)
 
 def Z0(+level: U32, +x0: U32, +xt: List<&2, U32>, +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>,
-    +dbc: {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) : List<&2, Bool>},
-    +eb: {Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>})
+    +dbc: {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) : List<&2, Bool>},
+    +eb: {Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>})
     -> {Sp.bbits(R.deflate_bytes(level, Con{x0, xt})) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}:
-  Equal.trans(List<&2, Bool>, Sp.bbits(R.deflate_bytes(level, Con{x0, xt})), Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])), Sp.app(St.enc(fs, 0n), Pd), dbc, eb)
+  Equal.trans(List<&2, Bool>, Sp.bbits(R.deflate_bytes(level, Con{x0, xt})), Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])), Sp.app(St.enc(fs, 0n), Pd), dbc, eb)
 
 def Z1(+fs: List<&2, St.Fb>, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hw: {El.wfc(fs, [], Q, True{}) == True{} : Bool}) -> {Dc.wfg(fs, [], Sp.p2(15n)) == True{} : Bool}:
   Equal.trans(Bool, Dc.wfg(fs, [], Sp.p2(15n)), El.wfc(fs, [], Sp.p2(15n), True{}), True{}, Equal.sym(Bool, El.wfc(fs, [], Sp.p2(15n), True{}), Dc.wfg(fs, [], Sp.p2(15n)), El.wfc.wfg(fs, [], Sp.p2(15n))),
@@ -134,7 +133,7 @@ def Z2(+x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Boo
 
 def ENC.top2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool},
     +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>,
-    +eb: {Sp.bbits(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>},
+    +eb: {Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>},
     +hs: {St.sem(fs, []) == P.pre(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Pk.lenn(Lk.rev_onto(Con{x0, xt}, []))) : List<&2, U32>},
     +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hw: {El.wfc(fs, [], Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}) -> RTH(level, Con{x0, xt}):
   (fs, (Pd, (Z0(level, x0, xt, fs, Pd, DBC(level, hl, x0, xt, ok), eb), (hne, (Z1(fs, Q, eQ, hw), Z2(x0, xt, ok, fs, hs))))))

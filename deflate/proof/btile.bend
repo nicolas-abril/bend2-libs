@@ -15,7 +15,6 @@ import ./lzp.bend as Lp
 import ./lzs.bend as S
 import ./lzl.bend as Z
 import ../../proof-kit/lists.bend as Lk
-import ./concat.bend as Cn
 import ./ubits.bend as U
 import ./tables.bend as Tb
 import ./writer.bend as Wr
@@ -54,10 +53,10 @@ def CPK(+k: U32, +dict: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32
     +w: WK(k, dict, n, count, final, S, lazy, nice, ch, slow, dm, Q))
     -> E2.CP(C.CkD{C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(dict, k) - C.cb(dict, k) : U32), (C.ce(dict, n, k) - C.cb(dict, k) : U32), C.cd(dict, k), (final && U32.is_eq((k + 1 : U32), count))}, 23n, S, A, U32.to_nat(C.ce(dict, n, k)), lx, good, lazy, nice, ch, slow, Q):
   +G = P.pre(23n, S, U32.to_nat(C.cb(dict, k)))
-  +eA = Equal.trans(List<&2, U32>, P.pre(23n, S, A), P.pre(23n, S, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32)))), Cn.lapp(P.pre(17n, C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32))), G),
+  +eA = Equal.trans(List<&2, U32>, P.pre(23n, S, A), P.pre(23n, S, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32)))), Lk.lapp(P.pre(17n, C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32))), G),
     Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, S, z), A, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32))), Equal.trans(Nat, A, U32.to_nat(C.cs(dict, k)), Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32))), hA, Equal.sym(Nat, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32))), U32.to_nat(C.cs(dict, k)), Bk.eAS(dict, k, n, hS, hDN)))),
     Bk.PSEG(U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32)), dict, k, n, hS, hDN, S, Bk.QNW(dict, k, n, hS, hDN, U32.to_nat((C.cs(dict, k) - C.cb(dict, k) : U32)), Bk.SLN(dict, k, n, hS, hDN))))
-  +eE = Equal.trans(List<&2, U32>, P.pre(23n, S, U32.to_nat(C.ce(dict, n, k))), P.pre(23n, S, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)))), Cn.lapp(P.pre(17n, C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32))), G),
+  +eE = Equal.trans(List<&2, U32>, P.pre(23n, S, U32.to_nat(C.ce(dict, n, k))), P.pre(23n, S, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)))), Lk.lapp(P.pre(17n, C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32))), G),
     Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, S, z), U32.to_nat(C.ce(dict, n, k)), Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32))), Equal.sym(Nat, Nat.add(U32.to_nat(C.cb(dict, k)), U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32))), U32.to_nat(C.ce(dict, n, k)), Bk.eAE(dict, k, n, hS, hDN))),
     Bk.PSEG(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), dict, k, n, hS, hDN, S, Bk.QNW(dict, k, n, hS, hDN, U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), Nt.le.refl(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32))))))
   +h = C.cpT.perf(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0), Pk.Zt.perf(17n))

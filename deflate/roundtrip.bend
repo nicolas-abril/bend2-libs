@@ -126,3 +126,11 @@ def batches_ok(bs: List<&1, List<&2, U32>>) -> Bool:
 
 def inflate_stream(+z: List<&2, U32>, +n: U32) -> List<&2, U32>:
   inflate_sink(BL.pack_sized(z), n)
+
+# The number of parts
+def parts_count(l: List<&1, Words.Sink>) -> Nat:
+  match l:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      1n+parts_count(t)

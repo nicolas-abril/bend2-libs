@@ -47,16 +47,35 @@ compressed with the bytes before it as its dictionary, as tar does.
 files in `proof/` (the plan and the layers: `PROOF-PLAN.md`).
 
 - `roundtrip`: inflating what deflate wrote gives the bytes back, at every
-  level, for every input of at most 16 MiB (`R.small`):
+  level, for every input of at most 16 MiB (`BL.small`):
 
-      {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+      {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}
 
 - `stream`: any batch layout (each batch at most 60 chunks, `R.batches_ok`;
-  the whole at most 1 GiB, `R.large`), each batch compressed with the bytes
+  the whole at most 1 GiB, `BL.large`), each batch compressed with the bytes
   before it as the dictionary and only the last final, is read back by one
   inflate over the whole stream:
 
-      {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+      {R.inflate_stream(R.stream_bytes(level, bs), BL.len(R.all_bytes(bs))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}
+
+- `compress_depth`: compress reads only the bytes it is given, not how
+  deeply they are packed: a batch (`rs`, dict + n <= 2^24 bytes, most
+  recent first) packed at depth d1 or d2, each with room for the bytes and
+  16 more, compresses to the same parts at every level:
+
+      {D.compress(Arr.AR.toArr(Pk.packr(d1, rs)), dict, n, level, final) == D.compress(Arr.AR.toArr(Pk.packr(d2, rs)), dict, n, level, final) : D.Parts}
+
+- `compress_parts`: such a batch of at most 15237120 new bytes (60 chunks)
+  compresses to fewer than 64 parts (`R.parts_count`):
+
+      {Nat.is_lt(R.parts_count(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(d, rs)), dict, n, level, final), [])), 64n) == True{} : Bool}
+
+- `stream_cons`: the stream's bytes, batch by batch: b's parts' bytes, then
+  the stream from the next batch on, with b pushed onto the history h
+  (`Lk.catb`, `Lk.lapp`: gralha-proof-kit's bytes of a list of Sinks and
+  append):
+
+      {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
 
 `gralha-gzip-frame` frames the same stream (its law `gzip`), and the tar
 tool's laws build on both. Check with `bend PROOF.bend` (ALL PROOFS CHECK),

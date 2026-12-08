@@ -6,7 +6,7 @@
 # gralha-deflate's concat reads Sinks as bytes; LA turns its lapp into
 # List.append), on a Data copy of the batches (stl4's DUP) as gzl does.
 import Base
-import ../../deflate/proof/concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ../../deflate/roundtrip.bend as R
 import ../roundtrip.bend as GR
 import ../gzip.bend as Gz
@@ -14,7 +14,6 @@ import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
 import ./gzl.bend as Gl
 import ./gzh.bend as Gh
-import ../../deflate/proof/stl4.bend as S4
 
 # Masks
 # -----
@@ -97,40 +96,40 @@ def TR(+crc: U32, +size: U32) -> {BL.sink_onto(Gz.trailer(Words.sink_new(), crc,
 # The member
 # ----------
 
-def LA(xs: List<&2, U32>, +ys: List<&2, U32>) -> {Cn.lapp(xs, ys) == List.append(&2, U32, xs, ys) : List<&2, U32>}:
+def LA(xs: List<&2, U32>, +ys: List<&2, U32>) -> {Lk.lapp(xs, ys) == List.append(&2, U32, xs, ys) : List<&2, U32>}:
   match xs:
     case Nil{}:
       {==}
     case Con{+h, +t}:
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, Cn.lapp(t, ys), List.append(&2, U32, t, ys), LA(t, ys))
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, Lk.lapp(t, ys), List.append(&2, U32, t, ys), LA(t, ys))
 
 # the batches' Sinks in front of rest, for any batches (gzl's SPR for
 # some), on a Data copy c of them (stl4's up(c))
-def SPA(c: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, -rest: List<&1, Words.Sink>, -acc: List<&2, U32>) -> {Cn.catb(R.stream_parts(level, S4.up(c), H, rest), acc) == Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), H, []), []), Cn.catb(rest, acc)) : List<&2, U32>}:
+def SPA(c: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, -rest: List<&1, Words.Sink>, -acc: List<&2, U32>) -> {Lk.catb(R.stream_parts(level, Lk.up(c), H, rest), acc) == Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), H, []), []), Lk.catb(rest, acc)) : List<&2, U32>}:
   match c:
     case Nil{}:
       {==}
     case Con{+b, +t}:
-      Gl.SPR(S4.up(t), b, level, H, rest, acc)
+      Gl.SPR(Lk.up(t), b, level, H, rest, acc)
 
 # the member, for a Data copy c of the batches
-def MBc(+level: U32, +crc: U32, +c: List<&2, List<&2, U32>>, +n: U32) -> {GR.gz_stream(level, crc, S4.up(c), n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, S4.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}:
+def MBc(+level: U32, +crc: U32, +c: List<&2, List<&2, U32>>, +n: U32) -> {GR.gz_stream(level, crc, Lk.up(c), n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, Lk.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}:
   -L = List<&2, U32>
-  Equal.trans(L, BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, S4.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)])}), BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.catb(R.stream_parts(level, S4.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), [])), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, S4.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Cn.sb.cat(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, S4.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)])}),
-    Equal.trans(L, BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.catb(R.stream_parts(level, S4.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), [])), BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, S4.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Equal.cong(L, L, z => BL.sink_onto(Gz.header(Words.sink_new(), level), z), Cn.catb(R.stream_parts(level, S4.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), SPA(c, level, [], [Gz.trailer(Words.sink_new(), crc, n)], [])),
-      Equal.trans(L, BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Cn.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, S4.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Cn.so.split2(Gz.header(Words.sink_new(), level), [], Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
-        Equal.trans(L, Cn.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, S4.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
-          Equal.trans(L, Cn.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
-            LA(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
-            Equal.cong(L, L, z => List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), z), Cn.lapp(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), List.append(&2, U32, Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), LA(Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])))),
-          Equal.cong(L, L, z => List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, z, BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), R.stream_bytes(level, S4.up(c)), Equal.sym(L, R.stream_bytes(level, S4.up(c)), Cn.catb(R.stream_parts(level, S4.up(c), [], []), []), Cn.sb.cat(R.stream_parts(level, S4.up(c), [], []))))))))
+  Equal.trans(L, BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)])}), BL.sink_onto(Gz.header(Words.sink_new(), level), Lk.catb(R.stream_parts(level, Lk.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), [])), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, Lk.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Lk.sb.cat(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)])}),
+    Equal.trans(L, BL.sink_onto(Gz.header(Words.sink_new(), level), Lk.catb(R.stream_parts(level, Lk.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), [])), BL.sink_onto(Gz.header(Words.sink_new(), level), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, Lk.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Equal.cong(L, L, z => BL.sink_onto(Gz.header(Words.sink_new(), level), z), Lk.catb(R.stream_parts(level, Lk.up(c), [], [Gz.trailer(Words.sink_new(), crc, n)]), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), SPA(c, level, [], [Gz.trailer(Words.sink_new(), crc, n)], [])),
+      Equal.trans(L, BL.sink_onto(Gz.header(Words.sink_new(), level), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Lk.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, Lk.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Lk.so.split2(Gz.header(Words.sink_new(), level), [], Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
+        Equal.trans(L, Lk.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, Lk.up(c)), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
+          Equal.trans(L, Lk.lapp(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
+            LA(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
+            Equal.cong(L, L, z => List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), z), Lk.lapp(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), List.append(&2, U32, Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])), LA(Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])))),
+          Equal.cong(L, L, z => List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, z, BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), R.stream_bytes(level, Lk.up(c)), Equal.sym(L, R.stream_bytes(level, Lk.up(c)), Lk.catb(R.stream_parts(level, Lk.up(c), [], []), []), Lk.sb.cat(R.stream_parts(level, Lk.up(c), [], []))))))))
 
-def MB(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +n: U32, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {S4.up(c) == bs : List<&1, List<&2, U32>>}>) -> {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}:
+def MB(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +n: U32, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>) -> {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}:
   match r:
     case (+c, +ec):
       -L = List<&2, U32>
       -LB = List<&1, List<&2, U32>>
-      -U = S4.up(c)
+      -U = Lk.up(c)
       Equal.trans(L, GR.gz_stream(level, crc, bs, n), GR.gz_stream(level, crc, U, n), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),
         Equal.cong(LB, L, x => GR.gz_stream(level, crc, x, n), bs, U, Equal.sym(LB, U, bs, ec)),
         Equal.trans(L, GR.gz_stream(level, crc, U, n), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, U), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))), List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))),

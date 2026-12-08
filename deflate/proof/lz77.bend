@@ -9,6 +9,7 @@ import ./lzb.bend as Lb
 import ../../proof-kit/ctz.bend as Cz
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # Arithmetic glue
 # ---------------
@@ -435,56 +436,8 @@ def MWR(fuel: Nat, +d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Boo
 # Nat glue
 # --------
 
-def clash.ft(-A: Type, h: {False{} == True{} : Bool}) -> A:
-  Arr.C1.Bool.clash.ft(A, h)
-
-def lt0.no(-A: Type, +x: Nat, h: {Nat.is_lt(x, 0n) == True{} : Bool}) -> A:
-  clash.ft(A, Equal.trans(Bool, False{}, Nat.is_lt(x, 0n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Pk.lt0(x)), h))
-
-def lt.succ(+x: Nat, +y: Nat, h: {Nat.is_lt(x, y) == True{} : Bool}) -> {Nat.is_lt(x, 1n+y) == True{} : Bool}:
-  Arr.V.Lt.succ(x, y, h)
-
 def lt.trans(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
   Arr.BP.lt.trans(a, b, c, h1, h2)
-
-# a <= b and b < c
-def le.lt(+a: Nat, +b: Nat, +c: Nat, h1: {Nat.is_lt(a, 1n+b) == True{} : Bool}, h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
-  match a b c:
-    case 0n b 0n:
-      lt0.no({Nat.is_lt(0n, 0n) == True{} : Bool}, b, h2)
-    case 0n b 1n+z:
-      {==}
-    case 1n+x 0n c:
-      lt0.no({Nat.is_lt(1n+x, c) == True{} : Bool}, x, h1)
-    case 1n+x 1n+y 0n:
-      lt0.no({Nat.is_lt(1n+x, 0n) == True{} : Bool}, 1n+y, h2)
-    case 1n+x 1n+y 1n+z:
-      le.lt(x, y, z, h1, h2)
-
-def lt.self(+n: Nat) -> {Nat.is_lt(n, 1n+n) == True{} : Bool}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+m:
-      lt.self(m)
-
-# j <= y + j
-def le.addl(+y: Nat, +j: Nat) -> {Nat.is_lt(j, 1n+Nat.add(y, j)) == True{} : Bool}:
-  match y:
-    case 0n:
-      lt.self(j)
-    case 1n+z:
-      lt.succ(j, 1n+Nat.add(z, j), le.addl(z, j))
-
-# sums keep strict order on the left and order on the right
-def lt.add2(+a: Nat, +b: Nat, +k: Nat, +j: Nat, h1: {Nat.is_lt(a, b) == True{} : Bool}, h2: {Nat.is_lt(k, 1n+j) == True{} : Bool}) -> {Nat.is_lt(Nat.add(a, k), Nat.add(b, j)) == True{} : Bool}:
-  match a b:
-    case a 0n:
-      lt0.no({Nat.is_lt(Nat.add(a, k), Nat.add(0n, j)) == True{} : Bool}, a, h1)
-    case 0n 1n+y:
-      le.lt(k, j, 1n+Nat.add(y, j), h2, le.addl(y, j))
-    case 1n+x 1n+y:
-      lt.add2(x, y, k, j, h1, h2)
 
 
 # a <= a + b
@@ -499,9 +452,9 @@ def le.add(+a: Nat, +b: Nat) -> {Nat.is_lt(a, 1n+Nat.add(a, b)) == True{} : Bool
 def qb.r(+q: Nat, +P: Nat, +r: Nat, hr: {Nat.is_lt(r, 4n) == True{} : Bool}, h: {Nat.is_lt(1n+q, P) == True{} : Bool}) -> {Nat.is_lt(4n+Nat.add(r, Nat.double(Nat.double(q))), Nat.double(Nat.double(P))) == True{} : Bool}:
   match q P:
     case q 0n:
-      lt0.no({Nat.is_lt(4n+Nat.add(r, Nat.double(Nat.double(q))), Nat.double(Nat.double(0n))) == True{} : Bool}, 1n+q, h)
+      Nt.lt0.no({Nat.is_lt(4n+Nat.add(r, Nat.double(Nat.double(q))), Nat.double(Nat.double(0n))) == True{} : Bool}, 1n+q, h)
     case 0n 1n+0n:
-      lt0.no({Nat.is_lt(4n+Nat.add(r, Nat.double(Nat.double(0n))), Nat.double(Nat.double(1n))) == True{} : Bool}, 0n, h)
+      Nt.lt0.no({Nat.is_lt(4n+Nat.add(r, Nat.double(Nat.double(0n))), Nat.double(Nat.double(1n))) == True{} : Bool}, 0n, h)
     case 0n 2n+z:
       match r:
         case 0n:
@@ -513,7 +466,7 @@ def qb.r(+q: Nat, +P: Nat, +r: Nat, hr: {Nat.is_lt(r, 4n) == True{} : Bool}, h: 
         case 3n:
           {==}
         case 4n+x:
-          lt0.no({Nat.is_lt(4n+Nat.add(4n+x, Nat.double(Nat.double(0n))), Nat.double(Nat.double(2n+z))) == True{} : Bool}, x, hr)
+          Nt.lt0.no({Nat.is_lt(4n+Nat.add(4n+x, Nat.double(Nat.double(0n))), Nat.double(Nat.double(2n+z))) == True{} : Bool}, x, hr)
     case 1n+y 1n+z:
       %Equal.sym(Nat, Nat.add(r, 4n+Nat.double(Nat.double(y))), 4n+Nat.add(r, Nat.double(Nat.double(y))), Lb.add4(r, Nat.double(Nat.double(y)))) : {Nat.is_lt(4n+_, Nat.double(Nat.double(1n+z))) == True{} : Bool}
       qb.r(y, z, r, hr, h)
@@ -541,7 +494,7 @@ def u.eq(+a: U32, +b: U32) -> {Nat.is_eq(U32.to_nat(a), U32.to_nat(b)) == U32.is
 
 # 1 + x is not 0
 def sz(-A: Type, +x: Nat, h: {1n+x == 0n : Nat}) -> A:
-  clash.ft(A, Equal.cong(Nat, Bool, n => Nat.is_eq(n, 0n), 1n+x, 0n, h))
+  Nt.clash.ft(A, Equal.cong(Nat, Bool, n => Nat.is_eq(n, 0n), 1n+x, 0n, h))
 
 def dbl0(+x: Nat, h: {Nat.double(x) == 0n : Nat}) -> {x == 0n : Nat}:
   match x:
@@ -637,7 +590,7 @@ def eqpre(+m: Nat, +n: Nat, +d: Nat, +t: Arr.D.BT, +a: Nat, +b: Nat, h: {Nat.is_
     case 0n n:
       {==}
     case 1n+(+x) 0n:
-      lt0.no({eqrun(1n+x, d, t, a, b) == True{} : Bool}, x, h)
+      Nt.lt0.no({eqrun(1n+x, d, t, a, b) == True{} : Bool}, x, h)
     case 1n+(+x) 1n+(+y):
       +w = weq(Lb.Bt(d, t, a), Lb.Bt(d, t, b))
       +hw = Arr.BP.and.l(w, eqrun(y, d, t, 1n+a, 1n+b), e)
@@ -661,13 +614,13 @@ def q4.mono(+x: Nat, +y: Nat, h: {Nat.is_lt(x, 1n+y) == True{} : Bool}) -> {Nat.
     case 4n+(+u):
       match y:
         case 0n:
-          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(0n)) == True{} : Bool}, 3n+u, h)
+          Nt.lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(0n)) == True{} : Bool}, 3n+u, h)
         case 1n:
-          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(1n)) == True{} : Bool}, 2n+u, h)
+          Nt.lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(1n)) == True{} : Bool}, 2n+u, h)
         case 2n:
-          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(2n)) == True{} : Bool}, 1n+u, h)
+          Nt.lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(2n)) == True{} : Bool}, 1n+u, h)
         case 3n:
-          lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(3n)) == True{} : Bool}, u, h)
+          Nt.lt0.no({Nat.is_lt(Pk.q4(4n+u), 1n+Pk.q4(3n)) == True{} : Bool}, u, h)
         case 4n+(+v):
           q4.mono(u, v, h)
 
@@ -677,16 +630,16 @@ def ngt.le(+x: Nat, +y: Nat, h: {Nat.is_gt(x, y) == False{} : Bool}) -> {Nat.is_
     case 0n y:
       {==}
     case 1n+u 0n:
-      clash.ft({Nat.is_lt(1n+u, 1n+0n) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
+      Nt.clash.ft({Nat.is_lt(1n+u, 1n+0n) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
     case 1n+u 1n+v:
       ngt.le(u, v, h)
 
 def gt.lt(+x: Nat, +y: Nat, h: {Nat.is_gt(x, y) == True{} : Bool}) -> {Nat.is_lt(y, x) == True{} : Bool}:
   match x y:
     case 0n 0n:
-      clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
+      Nt.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, h)
     case 0n 1n+v:
-      clash.ft({Nat.is_lt(1n+v, 0n) == True{} : Bool}, h)
+      Nt.clash.ft({Nat.is_lt(1n+v, 0n) == True{} : Bool}, h)
     case 1n+u 0n:
       {==}
     case 1n+u 1n+v:
@@ -696,11 +649,11 @@ def gt.lt(+x: Nat, +y: Nat, h: {Nat.is_gt(x, y) == True{} : Bool}) -> {Nat.is_lt
 def lt.gt.no(-A: Type, +x: Nat, +y: Nat, h1: {Nat.is_lt(x, y) == True{} : Bool}, h2: {Nat.is_gt(x, y) == True{} : Bool}) -> A:
   match x y:
     case 0n 0n:
-      clash.ft(A, h2)
+      Nt.clash.ft(A, h2)
     case 0n 1n+v:
-      clash.ft(A, h2)
+      Nt.clash.ft(A, h2)
     case 1n+u 0n:
-      clash.ft(A, h1)
+      Nt.clash.ft(A, h1)
     case 1n+u 1n+v:
       lt.gt.no(A, u, v, h1, h2)
 
@@ -719,13 +672,13 @@ def uadd(+u: U32, +k: U32, +B: Nat, hb: {Nat.is_lt(Nat.add(U32.to_nat(u), U32.to
 
 # a position below S + M, plus 4, stays below 4 2^d
 def pos.b(+d: Nat, +L: Nat, +M: Nat, +S: Nat, hL: {Nat.is_lt(L, M) == True{} : Bool}, hX: {Nat.is_lt(1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(4n+Nat.add(L, S), Nat.double(Nat.double(Arr.AR.P2(d)))) == True{} : Bool}:
-  +lt1 = lt.add2(L, M, S, S, hL, lt.self(S))
+  +lt1 = Nt.lt.add2(L, M, S, S, hL, Nt.lt.self2(S))
   lt.trans(4n+Nat.add(L, S), 4n+Nat.add(M, S), Nat.double(Nat.double(Arr.AR.P2(d))), lt1, qb(Nat.add(M, S), Arr.AR.P2(d), hX))
 
 # its read stays in the array
 def pos.r(+d: Nat, +L: Nat, +M: Nat, +S: Nat, hL: {Nat.is_lt(L, M) == True{} : Bool}, hX: {Nat.is_lt(1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d)) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.q4(Nat.add(L, S)), Arr.AR.P2(d)) == True{} : Bool}:
-  +lt1 = lt.add2(L, M, S, S, hL, lt.self(S))
-  le.lt(1n+Pk.q4(Nat.add(L, S)), 1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d), q4.mono(Nat.add(L, S), Nat.add(M, S), lt.succ(Nat.add(L, S), Nat.add(M, S), lt1)), hX)
+  +lt1 = Nt.lt.add2(L, M, S, S, hL, Nt.lt.self2(S))
+  Nt.le.lt(1n+Pk.q4(Nat.add(L, S)), 1n+Pk.q4(Nat.add(M, S)), Arr.AR.P2(d), q4.mono(Nat.add(L, S), Nat.add(M, S), Nt.lt.succ(Nat.add(L, S), Nat.add(M, S), lt1)), hX)
 
 # The compare loop is sound
 # -------------------------
@@ -766,8 +719,8 @@ def NI(+d: Nat, +t: Arr.D.BT, +S1: Nat, +S2: Nat, +a: U32, +b: U32, +ml: U32, +x
       +M = U32.to_nat(ml)
       +gg = Equal.trans(Bool, Nat.is_gt(U32.to_nat(len2), M), U32.is_gt(len2, ml), True{}, u.gt(len2, ml), eg)
       +lm = gt.lt(U32.to_nat(len2), M, gg)
-      +lm2 = Equal.trans(Bool, Nat.is_lt(M, 1n+N2), Nat.is_lt(M, 1n+U32.to_nat(len2)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(M, 1n+z), N2, U32.to_nat(len2), Equal.sym(Nat, U32.to_nat(len2), N2, en2)), lt.succ(M, U32.to_nat(len2), lm))
-      Arr.BP.and.mk(eqrun(M, d, t, S1, S2), Nat.is_lt(M, 1n+M), eqpre(M, N2, d, t, S1, S2, lm2, E2), lt.self(M))
+      +lm2 = Equal.trans(Bool, Nat.is_lt(M, 1n+N2), Nat.is_lt(M, 1n+U32.to_nat(len2)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(M, 1n+z), N2, U32.to_nat(len2), Equal.sym(Nat, U32.to_nat(len2), N2, en2)), Nt.lt.succ(M, U32.to_nat(len2), lm))
+      Arr.BP.and.mk(eqrun(M, d, t, S1, S2), Nat.is_lt(M, 1n+M), eqpre(M, N2, d, t, S1, S2, lm2, E2), Nt.lt.self2(M))
     case True{} True{}:
       +M = U32.to_nat(ml)
       +lt2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(len2), M), U32.is_lt(len2, ml), True{}, u.lt(len2, ml), Arr.BP.and.r(U32.is_eq(x, 0), U32.is_lt(len2, ml), em))
@@ -827,7 +780,7 @@ def MWS(fuel: Nat, +d: Nat, +t: Arr.D.BT, +S1: Nat, +S2: Nat, +a: U32, +b: U32, 
       +hT = Arr.BP.and.r(eqrun(L, d, t, S1, S2), T, hi)
       +hL = Arr.BP.and.l(Nat.is_lt(L, M), Bool.and(Nat.is_eq(U32.to_nat(a), Nat.add(L, S1)), Nat.is_eq(U32.to_nat(b), Nat.add(L, S2))), hT)
       Arr.BP.and.mk(eqrun(L, d, t, S1, S2), Bool.and(Nat.is_lt(L, 1n+M), True{}), Arr.BP.and.l(eqrun(L, d, t, S1, S2), T, hi),
-        Arr.BP.and.mk(Nat.is_lt(L, 1n+M), True{}, lt.succ(L, M, hL), {==}))
+        Arr.BP.and.mk(Nat.is_lt(L, 1n+M), True{}, Nt.lt.succ(L, M, hL), {==}))
     case 1n+(+p) True{}:
       +L = U32.to_nat(len)
       +M = U32.to_nat(ml)
@@ -848,9 +801,9 @@ def MWS(fuel: Nat, +d: Nat, +t: Arr.D.BT, +S1: Nat, +S2: Nat, +a: U32, +b: U32, 
       +ek = kstep(d, t, A0, B0)
       +N2 = Nat.add(L, K)
       +DD = Nat.double(Nat.double(Arr.AR.P2(d)))
-      +x1a = lt.add2(L, M, K, 4n, hL, kab.le(d, t, A0, B0))
+      +x1a = Nt.lt.add2(L, M, K, 4n, hL, kab.le(d, t, A0, B0))
       +x1 = Equal.trans(Bool, Nat.is_lt(Nat.add(L, K), 4n+M), Nat.is_lt(Nat.add(L, K), Nat.add(M, 4n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(L, K), z), 4n+M, Nat.add(M, 4n), Equal.sym(Nat, Nat.add(M, 4n), 4n+M, add4z(M))), x1a)
-      +x2 = le.lt(4n+M, 4n+Nat.add(M, S1), DD, le.add(M, S1), qb(Nat.add(M, S1), Arr.AR.P2(d), hX))
+      +x2 = Nt.le.lt(4n+M, 4n+Nat.add(M, S1), DD, le.add(M, S1), qb(Nat.add(M, S1), Arr.AR.P2(d), hX))
       +hbK = lt.trans(Nat.add(L, K), 4n+M, DD, x1, x2)
       +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(L, U32.to_nat(KU)), DD), Nat.is_lt(Nat.add(L, K), DD), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(L, z), DD), U32.to_nat(KU), K, ek), hbK)
       +en2 = Equal.trans(Nat, U32.to_nat(len2), Nat.add(L, U32.to_nat(KU)), N2, uadd(len, KU, DD, hb, Bd.lt(d, h2)), Equal.cong(Nat, Nat, z => Nat.add(L, z), U32.to_nat(KU), K, ek))
@@ -883,20 +836,20 @@ def bcmp.eq(a: Bool, b: Bool, h: {Cmp.is_eq(Bool.cmp(a, b)) == True{} : Bool}) -
     case False{} False{}:
       {==}
     case False{} True{}:
-      clash.ft({False{} == True{} : Bool}, h)
+      Nt.clash.ft({False{} == True{} : Bool}, h)
     case True{} False{}:
-      clash.ft({True{} == False{} : Bool}, h)
+      Nt.clash.ft({True{} == False{} : Bool}, h)
     case True{} True{}:
       {==}
 
 def cmpfin.eq(+a: Bool, +b: Bool, c: Cmp, h: {Cmp.is_eq(Word.cmp.fin(a, b, c)) == True{} : Bool}) -> {Bool.and(Cmp.is_eq(c), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}:
   match c:
     case LT{}:
-      clash.ft({Bool.and(Cmp.is_eq(LT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
+      Nt.clash.ft({Bool.and(Cmp.is_eq(LT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
     case EQ{}:
       h
     case GT{}:
-      clash.ft({Bool.and(Cmp.is_eq(GT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
+      Nt.clash.ft({Bool.and(Cmp.is_eq(GT{}), Cmp.is_eq(Bool.cmp(a, b))) == True{} : Bool}, h)
 
 # words that compare equal are equal
 def wcmp.eq(n: Nat, x: Word(n), y: Word(n), h: {Cmp.is_eq(Word.cmp(n, x, y)) == True{} : Bool}) -> {x == y : Word(n)}:
@@ -951,7 +904,7 @@ def dbl.le(+x: Nat, +y: Nat, h: {Nat.is_lt(x, 1n+y) == True{} : Bool}) -> {Nat.i
     case 0n y:
       {==}
     case 1n+u 0n:
-      lt0.no({Nat.is_lt(Nat.double(1n+u), 1n+Nat.double(0n)) == True{} : Bool}, u, h)
+      Nt.lt0.no({Nat.is_lt(Nat.double(1n+u), 1n+Nat.double(0n)) == True{} : Bool}, u, h)
     case 1n+u 1n+v:
       dbl.le(u, v, h)
 
@@ -965,6 +918,6 @@ def and.le(n: Nat, a: Word(n), b: Word(n)) -> {Nat.is_lt(Word.to_nat(n, Word.and
     case 1n+(+p) WCon{True{}, +s} WCon{False{}, +r}:
       dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r))
     case 1n+(+p) WCon{False{}, +s} WCon{True{}, +r}:
-      lt.succ(Nat.double(Word.to_nat(p, Word.and(p, s, r))), 1n+Nat.double(Word.to_nat(p, r)), dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r)))
+      Nt.lt.succ(Nat.double(Word.to_nat(p, Word.and(p, s, r))), 1n+Nat.double(Word.to_nat(p, r)), dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r)))
     case 1n+(+p) WCon{False{}, +s} WCon{False{}, +r}:
       dbl.le(Word.to_nat(p, Word.and(p, s, r)), Word.to_nat(p, r), and.le(p, s, r))

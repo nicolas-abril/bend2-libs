@@ -76,7 +76,7 @@ def addm(p: Nat, +I: Nat, +J: Nat, h: {T("Nat.is_lt(I, J)")}) -> {T("Nat.is_lt(N
 
 # the measure: N < fuel + I, and the step moves I to J > I
 def mstep(+p: Nat, +N: Nat, +I: Nat, +J: Nat, +hf: {T("Nat.is_lt(N, Nat.add(1n+p, I))")}, +hj: {T("Nat.is_lt(I, J)")}) -> {T("Nat.is_lt(N, Nat.add(p, J))")}:
-  L.le.lt(N, Nat.add(p, I), Nat.add(p, J), hf, addm(p, I, J, hj))
+  Nt.le.lt(N, Nat.add(p, I), Nat.add(p, J), hf, addm(p, I, J, hj))
 
 # Models of lz_loop
 # -----------------

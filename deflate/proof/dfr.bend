@@ -175,7 +175,7 @@ def HNT9(+FL: Arr.D.BT, +FD: Arr.D.BT, +P: Nat, +hP: {S.p2(15n) == P : Nat}) -> 
     Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+N), FC.lent(C), FC.lent(T), Equal.sym(Nat, FC.lent(T), FC.lent(C), eT)),
     Equal.trans(Bool, Nat.is_lt(FC.lent(T), 1n+N), Nat.is_lt(FC.lent(T), 1n+Pk.lenn(H.rld(T, 0))), True{},
       Equal.cong(Nat, Bool, z => Nat.is_lt(FC.lent(T), 1n+z), N, Pk.lenn(H.rld(T, 0)), Equal.sym(Nat, Pk.lenn(H.rld(T, 0)), N, eN)), hr))
-  C2.lelt(FC.lent(C), N, Arr.AR.P2(9n), h1, E2.tot.p9(FL, FD))
+  Nt.lelt(FC.lent(C), N, Arr.AR.P2(9n), h1, E2.tot.p9(FL, FD))
 
 # The lengths the tokens decode to
 # --------------------------------
@@ -186,7 +186,7 @@ def LUMT(xs: List<&2, U32>) -> {Hy.LU(HF.mt(xs)) == xs : List<&2, U32>}:
       {==}
     case Con{+x, +r}:
       Equal.trans(List<&2, U32>, Con{U32.from_nat(U32.to_nat(x)), Hy.LU(HF.mt(r))}, Con{x, Hy.LU(HF.mt(r))}, Con{x, r},
-        Equal.cong(U32, List<&2, U32>, z => Con{z, Hy.LU(HF.mt(r))}, U32.from_nat(U32.to_nat(x)), x, L0l.fn.tn(x)),
+        Equal.cong(U32, List<&2, U32>, z => Con{z, Hy.LU(HF.mt(r))}, U32.from_nat(U32.to_nat(x)), x, Nt.fn.tn(x)),
         Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{x, z}, Hy.LU(HF.mt(r)), r, LUMT(r)))
 
 def eq.refl(x: Nat) -> {Nat.is_eq(x, x) == True{} : Bool}:

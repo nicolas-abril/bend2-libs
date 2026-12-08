@@ -32,6 +32,7 @@ import ./sharp0.bend as Sz
 import ./sharp1.bend as S1
 import ./dfi2.bend as I2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # the room budget's form (generic, so callers compare it syntactically)
 def RMI(+R: Nat, +a: Wr.AW, +Bv: Nat, +h: {Nat.is_lt(Nat.add(R, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Bv) == True{} : Bool}) -> {I2.rm(R, a, Bv) == True{} : Bool}:
@@ -79,9 +80,9 @@ def CRS(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +N: Nat, +B: Nat
     +hr: {Nat.is_lt(Nat.add(Sz.rc(1n+p, Ex, N, B), Hh), Bv) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(Nat.add(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), Nat.add(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.add(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Nat.add(E.tsl(Z.tsl(ks, [])), 4n+Nat.add(Nat.add(64n, Nat.double(U32.to_nat(Z.mcov(ks)))), 0n))))), Hh), Bv) == True{} : Bool}:
   +hc = E2.a.hc2(Z.flt(ks), Z.fdt(ks))
-  +h2 = C2.lt.rw(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.double(Nat.double(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))))), 77n, PSL(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0), F77(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), hc))
-  +h3 = C2.lt.rw(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 4089n, RTR0(E2.CTK(Z.flt(ks), Z.fdt(ks))), F4089(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks))), R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ)))
-  +h4 = C2.le.rw(E.tsl(Z.tsl(ks, [])), Ta.d8(E.lent(Z.tsl(ks, []))), Arr.AR.P2(3n+Ex), TSL(Z.tsl(ks, [])), F4(E.lent(Z.tsl(ks, [])), Ex, K.HB(ks, Ex, hk)))
+  +h2 = Nt.lt.rw(E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), Nat.double(Nat.double(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))))), 77n, PSL(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0), F77(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), hc))
+  +h3 = Nt.lt.rw(E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), Ta.d8(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks)))), 4089n, RTR0(E2.CTK(Z.flt(ks), Z.fdt(ks))), F4089(FC.lent(E2.CTK(Z.flt(ks), Z.fdt(ks))), R.HNT9(Z.flt(ks), Z.fdt(ks), Q, hQ)))
+  +h4 = Nt.le.rw(E.tsl(Z.tsl(ks, [])), Ta.d8(E.lent(Z.tsl(ks, []))), Arr.AR.P2(3n+Ex), TSL(Z.tsl(ks, [])), F4(E.lent(Z.tsl(ks, [])), Ex, K.HB(ks, Ex, hk)))
   Sz.CRN(E.psl(E.hps(final, ED.HLv(Z.flt(ks)), ED.HDv(Z.fdt(ks)), E2.HCF(Z.flt(ks), Z.fdt(ks)))), E.psl(E.pk3(HC.pseg(U32.to_nat(E2.HCF(Z.flt(ks), Z.fdt(ks))), 9n, E2.LCF(Z.flt(ks), Z.fdt(ks)), 0))), E.rsl(D.trev(E2.CTK(Z.flt(ks), Z.fdt(ks)), [])), E.tsl(Z.tsl(ks, [])), Ex, U32.to_nat(Z.mcov(ks)), p, N, B, Hh, Bv, {==}, h2, h3, h4, hC, hr)
 
 # Exported: df_1's choice grows the writer's bits by at most GB(C): the

@@ -66,7 +66,7 @@ def canc(T: Nat, +a: Nat, +b: Nat, h: {Nat.is_lt(Nat.add(T, a), Nat.add(T, b)) =
 def k3(+e: Nat, +Kn: Nat, +h: {Nat.is_lt(Kn, Arr.AR.P2(2n+e)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Kn, 3n), Arr.AR.P2(3n+e)) == True{} : Bool}:
   +a = Nt.add.le.r(Kn, 3n, Arr.AR.P2(2n+e), Arr.V.Lt.succ(3n, Arr.AR.P2(2n+e), lt3(Arr.AR.P2(e), Arr.AR.p2.pos(e))))
   +a2 = Nt.le.rwb(Nat.add(Kn, 3n), Nat.add(Kn, Arr.AR.P2(2n+e)), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.C4.Nat.add_comm(Kn, Arr.AR.P2(2n+e)), a)
-  Lz.le.lt(Nat.add(Kn, 3n), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.AR.P2(3n+e), a2, Tz.add.p2(2n+e, 3n+e, {==}, Kn, h))
+  Nt.le.lt(Nat.add(Kn, 3n), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.AR.P2(3n+e), a2, Tz.add.p2(2n+e, 3n+e, {==}, Kn, h))
 
 # 4 + ku < Bd(e) from the U32 compare ku + 4 < 2^(2+e) and ku < 2^(2+e)
 def K4(+e: Nat, +he: {Nat.is_lt(3n+e, 32n) == True{} : Bool}, +ku: U32, +hKb: {Nat.is_lt(U32.to_nat(ku), Arr.AR.P2(2n+e)) == True{} : Bool}, +hu: {U32.is_lt((ku + 4 : U32), Arr.AR.A.pow(2n+e)) == True{} : Bool}) -> {Nat.is_lt(4n+U32.to_nat(ku), Lk.Bd(e)) == True{} : Bool}:
@@ -132,7 +132,7 @@ def hsg(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +t: Arr.D.BT, +ks
   +Yv = Nat.add(Nat.add(36n, Nat.add(Cn, M)), Hh)
   +hY = Equal.trans(Bool, Nat.is_lt(Yv, Lk.Bd(dm)), Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, 0n))), Hh), Lk.Bd(dm)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, x)), Hh), Lk.Bd(dm)), M, Nat.add(M, 0n), Equal.sym(Nat, Nat.add(M, 0n), M, Arr.C4.Nat.add_zero(M))), hs0)
   +r = SB.OUTG.sl(U32.to_nat(65535), {==}, L0l.c.pos65(), Z.mcov(ks), d, h2, Sd.hNd(ks, B, d, h2, hX), (iend - Z.mcov(ks) : U32), B, Sd.hS(ks, B, d, h2, iend, hI, hX), Sd.hSN(ks, B, d, h2, hX), d0, a, dm, hw, hdm30, Nat.sub(Lk.Bd(dm), 1n+Yv), SLK2(Cn, M, Hh, Lk.Bd(dm), hY), fl, TA.TLd(d, t))
-  Lz.le.lt(Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), Yv, 1n+Nat.add(Qd.SCf(ks), Nat.add(16n, Hh)),
+  Nt.le.lt(Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), Yv, 1n+Nat.add(Qd.SCf(ks), Nat.add(16n, Hh)),
     SGc(Yv, Lk.Bd(dm), hY, Nat.add(16n, Sk.hn(Wr.aw.h(SB.aloopS(1n+U32.to_nat((Z.mcov(ks) / 65535 : U32)), d0, a, 0, (iend - Z.mcov(ks) : U32), Z.mcov(ks), (Z.mcov(ks) / 65535 + 1 : U32), fl, TA.TLd(d, t))))), r),
     SGY(Cn, M, Hh, m20(Z.mcov(ks))))
 
@@ -164,7 +164,7 @@ def HST(+P1: Nat, +P2: Nat, +R1: Nat, +Tt: Nat, +RS: Nat, +Cn: Nat, +M: Nat, +hM
   +c4 = Nt.le.trans(Y0, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))), Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), c3, le.sk(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))))
   +c5 = Nt.le.trans(Y0, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), c4, le.sk(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))))
   +f = Nt.add.le(Y0, Hh, Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh), c5, le.sk(16n, Hh))
-  Lz.le.lt(Nat.add(Y0, Hh), Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh)), Bv, f, h)
+  Nt.le.lt(Nat.add(Y0, Hh), Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh)), Bv, f, h)
 
 # Per-block positions from zinv
 # ----------------------------
@@ -190,4 +190,4 @@ def QI(+z1: Zl.MZ, +n: U32, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +Kz: Nat, +
 
 # Exported: PBS's hX (the block ends inside the tree, N < Bd(d))
 def QX(+z1: Zl.MZ, +n: U32, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +Kz: Nat, +hz1: {Y.zinv(d, t, B, N, Kz, z1) == True{} : Bool}, +hNd: {Nat.is_lt(N, Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Z.kend(B, H.tks(Eb.zs(z1, n))), Lk.Bd(d)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Z.kend(B, H.tks(Eb.zs(z1, n))), Lk.Bd(d)), Nat.is_lt(U32.to_nat(Y.zi(z1)), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Lk.Bd(d)), Z.kend(B, H.tks(Eb.zs(z1, n))), U32.to_nat(Y.zi(z1)), Equal.sym(Nat, U32.to_nat(Y.zi(z1)), Z.kend(B, H.tks(Eb.zs(z1, n))), QI(z1, n, d, t, B, N, Kz, hz1))), Lz.le.lt(U32.to_nat(Y.zi(z1)), N, Lk.Bd(d), ZLN(z1, d, t, B, N, Kz, hz1), hNd))
+  Equal.trans(Bool, Nat.is_lt(Z.kend(B, H.tks(Eb.zs(z1, n))), Lk.Bd(d)), Nat.is_lt(U32.to_nat(Y.zi(z1)), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Lk.Bd(d)), Z.kend(B, H.tks(Eb.zs(z1, n))), U32.to_nat(Y.zi(z1)), Equal.sym(Nat, U32.to_nat(Y.zi(z1)), Z.kend(B, H.tks(Eb.zs(z1, n))), QI(z1, n, d, t, B, N, Kz, hz1))), Nt.le.lt(U32.to_nat(Y.zi(z1)), N, Lk.Bd(d), ZLN(z1, d, t, B, N, Kz, hz1), hNd))

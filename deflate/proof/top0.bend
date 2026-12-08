@@ -22,6 +22,7 @@ import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Small facts
 # -----------
@@ -144,7 +145,7 @@ def okL(+x: U32, +rs: List<&2, U32>, +J: Nat, +hx: {Nat.is_lt(U32.to_nat(x), Arr
   +Lb = St.lenb(L0.sl(U32.to_nat(x), rs, J))
   +X = U32.to_nat(x)
   +e1 = Equal.cong(Nat, Bool, l => Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(l))), l), Lb, X, L0.lenb.sl(X, rs, J))
-  +e2 = Equal.cong(U32, Bool, w => Nat.is_eq(S.val(S.bitsn(16n, w)), X), U32.from_nat(X), x, L0l.fn.tn(x))
+  +e2 = Equal.cong(U32, Bool, w => Nat.is_eq(S.val(S.bitsn(16n, w)), X), U32.from_nat(X), x, Nt.fn.tn(x))
   +e3 = Equal.cong(Nat, Bool, v => Nat.is_eq(v, X), S.val(S.bitsn(16n, x)), X, val16(x, L0l.sh16(x, hx)))
   Equal.trans(Bool, Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(Lb))), Lb), Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(X))), X), True{}, e1,
     Equal.trans(Bool, Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(X))), X), Nat.is_eq(S.val(S.bitsn(16n, x)), X), True{}, e2,

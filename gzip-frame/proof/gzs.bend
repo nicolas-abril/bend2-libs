@@ -147,17 +147,17 @@ def u5() -> {U32.to_nat(5) == 5n : Nat}:
 def P5(+p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +dm: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, 5n+n), Lk.Bd(dm)) == True{} : Bool}) -> {U32.to_nat((p + 5 : U32)) == 5n+n : Nat}:
   +e1 = Equal.trans(Nat, Nat.add(U32.to_nat(p), U32.to_nat(5)), Nat.add(U32.to_nat(p), 5n), 5n+n, Equal.cong(Nat, Nat, z => Nat.add(U32.to_nat(p), z), U32.to_nat(5), 5n, u5()),
     Equal.trans(Nat, Nat.add(U32.to_nat(p), 5n), Nat.add(5n, U32.to_nat(p)), 5n+n, Arr.C4.Nat.add_comm(U32.to_nat(p), 5n), Equal.cong(Nat, Nat, z => 5n+z, U32.to_nat(p), n, hp)))
-  +h5 = Arr.BP.lt.trans(5n+n, Lk.Bd(dm), Arr.C4.Nat.up(32n, 1n), Sk.lt.k(16n, 5n+n, Lk.Bd(dm), hB), Lk.Bd.lt(dm, hdm30))
+  +h5 = Arr.BP.lt.trans(5n+n, Lk.Bd(dm), Arr.C4.Nat.up(32n, 1n), Nt.lt.k(16n, 5n+n, Lk.Bd(dm), hB), Lk.Bd.lt(dm, hdm30))
   +hs = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(p), U32.to_nat(5)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(5n+n, Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(p), U32.to_nat(5)), 5n+n, e1), h5)
   Equal.trans(Nat, U32.to_nat((p + 5 : U32)), Nat.add(U32.to_nat(p), U32.to_nat(5)), 5n+n, Arr.BP.U.add(p, 5, hs), e1)
 
 # the room put_zeros(_, 5) asks for, in words: 4 + q4 (5 + n)
-def N5(+p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +dm: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, 5n+n), Lk.Bd(dm)) == True{} : Bool}) -> {U32.to_nat(Sk.room.N((p + 5 : U32))) == 4n+Pk.q4(5n+n) : Nat}:
+def N5(+p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +dm: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, 5n+n), Lk.Bd(dm)) == True{} : Bool}) -> {U32.to_nat(Nt.room.N((p + 5 : U32))) == 4n+Pk.q4(5n+n) : Nat}:
   +hp5 = P5(p, n, hp, dm, hdm30, hB)
   +S = U32.shrn((p + 5 : U32), 2n)
   +s1 = Equal.trans(Nat, U32.to_nat(S), Pk.q4(U32.to_nat((p + 5 : U32))), Pk.q4(5n+n), Pk.idx.q((p + 5 : U32)), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat((p + 5 : U32)), 5n+n, hp5))
   +s2 = Equal.trans(Nat, Nat.add(U32.to_nat(S), U32.to_nat(4)), Nat.add(Pk.q4(5n+n), 4n), 4n+Pk.q4(5n+n), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(4)), U32.to_nat(S), Pk.q4(5n+n), s1), Arr.C4.Nat.add_comm(Pk.q4(5n+n), 4n))
-  +b1 = Arr.BP.lt.trans(4n+Pk.q4(5n+n), 10n+n, Lk.Bd(dm), Sk.q4.le(5n+n), Sk.lt.k(11n, 10n+n, Lk.Bd(dm), hB))
+  +b1 = Arr.BP.lt.trans(4n+Pk.q4(5n+n), 10n+n, Lk.Bd(dm), Nt.q4.le(5n+n), Nt.lt.k(11n, 10n+n, Lk.Bd(dm), hB))
   +b2 = Arr.BP.lt.trans(4n+Pk.q4(5n+n), Lk.Bd(dm), Arr.C4.Nat.up(32n, 1n), b1, Lk.Bd.lt(dm, hdm30))
   +hb = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(S), U32.to_nat(4)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(4n+Pk.q4(5n+n), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(S), U32.to_nat(4)), 4n+Pk.q4(5n+n), s2), b2)
   Equal.trans(Nat, U32.to_nat((S + 4 : U32)), Nat.add(U32.to_nat(S), U32.to_nat(4)), 4n+Pk.q4(5n+n), Arr.BP.U.add(S, 4, hb), s2)
@@ -166,11 +166,11 @@ def PZ.H1(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +hdm30: {Nat.is
     +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +eS: {S == Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p} : Words.Sink}, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +eL: {Sk.hrs(h) == L : List<&2, U32>})
     -> HOLD(Words.put_zeros(S, 5), d0, dm, Con{0, Con{0, Con{0, Con{0, Con{0, L}}}}}):
   +n = Pk.lenn(L)
-  +hdm32 = Sk.lt.k(2n, dm, 32n, hdm30)
+  +hdm32 = Nt.lt.k(2n, dm, 32n, hdm30)
   +hp = Equal.trans(Nat, U32.to_nat(p), Sk.hn(h), n, Sk.inv.p(d0, h, C, p, dm, hi), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Sk.hrs(h), L, eL))
   +nq = N5(p, n, hp, dm, hdm30, hB)
-  +f = Sk.le.nlt(4n+Pk.q4(5n+n), Arr.AR.P2(dm), Arr.V.Lt.succ(4n+Pk.q4(5n+n), Arr.AR.P2(dm), Pk.q4.lt(Nat.add(16n, 5n+n), Arr.AR.P2(dm), hB)))
-  +hneed = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Sk.room.N((p + 5 : U32)))), Nat.is_lt(Arr.AR.P2(dm), 4n+Pk.q4(5n+n)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.AR.P2(dm), z), U32.to_nat(Sk.room.N((p + 5 : U32))), 4n+Pk.q4(5n+n), nq), f)
+  +f = Nt.le.nlt(4n+Pk.q4(5n+n), Arr.AR.P2(dm), Arr.V.Lt.succ(4n+Pk.q4(5n+n), Arr.AR.P2(dm), Pk.q4.lt(Nat.add(16n, 5n+n), Arr.AR.P2(dm), hB)))
+  +hneed = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Nt.room.N((p + 5 : U32)))), Nat.is_lt(Arr.AR.P2(dm), 4n+Pk.q4(5n+n)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.AR.P2(dm), z), U32.to_nat(Nt.room.N((p + 5 : U32))), 4n+Pk.q4(5n+n), nq), f)
   +H2 = Sk.rmH(d0, h, C, (p + 5 : U32))
   +C2 = Sk.rmC(C, (p + 5 : U32))
   +d2 = Sk.dep(d0, H2)
@@ -185,7 +185,7 @@ def PZ.H1(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +hdm30: {Nat.is
   +eb = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), L, Sk.hrs(H2), Equal.sym(List<&2, U32>, Sk.hrs(H2), L, eb0))
   +hp2 = Equal.trans(Nat, U32.to_nat((p + 5 : U32)), 5n+n, 5n+Sk.hn(H2), P5(p, n, hp, dm, hdm30, hB), Equal.cong(Nat, Nat, z => 5n+z, n, Sk.hn(H2), eb))
   +G = Sk.RM.room(d0, h, C, p, (p + 5 : U32), dm, hi, hdm32, hneed)
-  +G2 = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(d2), 4n+Pk.q4(5n+n)), Nat.is_lt(Arr.AR.P2(d2), U32.to_nat(Sk.room.N((p + 5 : U32)))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.AR.P2(d2), z), 4n+Pk.q4(5n+n), U32.to_nat(Sk.room.N((p + 5 : U32))), Equal.sym(Nat, U32.to_nat(Sk.room.N((p + 5 : U32))), 4n+Pk.q4(5n+n), nq)), G)
+  +G2 = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(d2), 4n+Pk.q4(5n+n)), Nat.is_lt(Arr.AR.P2(d2), U32.to_nat(Nt.room.N((p + 5 : U32)))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.AR.P2(d2), z), 4n+Pk.q4(5n+n), U32.to_nat(Nt.room.N((p + 5 : U32))), Equal.sym(Nat, U32.to_nat(Nt.room.N((p + 5 : U32))), 4n+Pk.q4(5n+n), nq)), G)
   +Q : Nat = 1n+Pk.q4(5n+n)
   +g1 = Sk.gel2(Arr.AR.P2(d2), 3n, Q, G2)
   +hdd = Equal.trans(Bool, Nat.is_lt(Nat.double(Nat.double(Arr.AR.P2(d2))), Nat.double(Nat.double(Q))), Nat.is_lt(Nat.double(Arr.AR.P2(d2)), Nat.double(Q)), False{}, Arr.BP.dbl.lt(Nat.double(Arr.AR.P2(d2)), Nat.double(Q)),

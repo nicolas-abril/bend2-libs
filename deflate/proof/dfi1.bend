@@ -25,6 +25,7 @@ import ./enstart.bend as Es
 import ./enfuel.bend as Fu
 import ./enfuel2.bend as F2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # fewer than M tokens in a store / a chain state / a state
 def sub(+M: Nat, s: S.TS) -> Bool:
@@ -45,7 +46,7 @@ def zub(+M: Nat, z: Z.MZ) -> Bool:
 def SUC(s: S.TS, +M: Nat, +hs: {sub(M, s) == True{} : Bool}) -> {sub(1n+M, s) == True{} : Bool}:
   match s:
     case S.TS{+ks, ob, mk}:
-      L.lt.succ(Fu.kl(ks), M, hs)
+      Nt.lt.succ(Fu.kl(ks), M, hs)
 
 def SL1(s: S.TS, +M: Nat, +b: U32, +hs: {sub(M, s) == True{} : Bool}) -> {sub(1n+M, Z.slit(s, b)) == True{} : Bool}:
   match s:
@@ -76,7 +77,7 @@ def LIT1(s: S.TS, +ku: U32, +heK: {32760 == ku : U32}, +Ek: Nat, +hEk: {Nat.is_l
   match s:
     case S.TS{+ks, +ob, +mk}:
       +Kn = U32.to_nat(ku)
-      +hk = L.le.lt(Fu.kl(ks), Kn, Arr.AR.P2(Ek), hs, hKb)
+      +hk = Nt.le.lt(Fu.kl(ks), Kn, Arr.AR.P2(Ek), hs, hKb)
       +em = Fu.MNTK(ks, Ek, hEk, hk)
       +hu = Equal.trans(Bool, U32.is_lt(S.mnt(ks), ku), U32.is_lt(S.mnt(ks), 32760), True{}, Equal.cong(U32, Bool, x => U32.is_lt(S.mnt(ks), x), ku, 32760, Equal.sym(U32, 32760, ku, heK)), hl)
       +hn = Es.ult.t(S.mnt(ks), ku, hu)

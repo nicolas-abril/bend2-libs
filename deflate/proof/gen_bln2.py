@@ -98,7 +98,7 @@ cb = ("# the closed fact: 2 (Hc + 11) <= 3 C\n"
   "  %eH : {Nat.is_lt(Nat.double(Nat.add(_, 11n)), 1n+B0n.t3(U32.to_nat(253952))) == True{} : Bool}\n"
   "  cB()\n")
 
-T = "Pk.lenn(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), " + CF + ", []), []))"
+T = "Pk.lenn(Lk.catb(C.runs(C.rlk(Bc.cksLd(23n, S, dict, n, final)), " + CF + ", []), []))"
 Pm = "Pm"
 SK = SINK(KL, CNT)
 LL = LEN(KL)
@@ -119,7 +119,7 @@ btot = ("# Exported: a nonempty batch's chunks at level != 0 write T bytes, 2 T 
   "  +lb = TRLd(U32.to_nat(" + CNT + "), Pm, ec, " + KL + ", dict, n, " + CNT + ", final, S, " + GOOD + ", H3b.bnd(Pm, Nat.add(" + SK + ", 0n), " + B + "),\n"
   "    TOTL(Pm, " + KL + ", dict, n, " + CNT + ", final, S, " + GOOD + ", Q, hQ, hD, Hcv, eH, hk, hS, hDN, W4.HTR(U32.to_nat(" + CNT + "), Pm, ec, " + KL + ", dict, n, " + CNT + ", final, S, lazy, nice, ch, slow, 18n, Br.HRN(dict, n, final, hz, hDN, S, lazy, nice, ch, slow))))\n"
   "  +hr = Br.HRKG(" + KL + ", dict, n, " + CNT + ", final, S, lazy, nice, ch, slow, hS, hDN, 18n, R18.cR18())\n"
-  "  +hX = C2.le.rw(Nat.double(Nat.add(" + SK + ", 0n)), Nat.double(" + SK + "), " + R22(KL) + ", Equal.cong(Nat, Nat, z => Nat.double(z), Nat.add(" + SK + ", 0n), " + SK + ", Arr.C4.Nat.add_zero(" + SK + ")),\n"
+  "  +hX = Nt.le.rw(Nat.double(Nat.add(" + SK + ", 0n)), Nat.double(" + SK + "), " + R22(KL) + ", Equal.cong(Nat, Nat, z => Nat.double(z), Nat.add(" + SK + ", 0n), " + SK + ", Arr.C4.Nat.add_zero(" + SK + ")),\n"
   "    B1.LKKL(" + KL + ", dict, n, " + CNT + ", final, S, lazy, nice, ch, slow, 18n, Q, good, hS, hDN, {==}, {==}, hD, hQ, {==}, {==}, H6.cH36(), hr))\n"
   "  +bs = B0n.SUMB(Pm, Nat.add(" + SK + ", 0n), " + B + ", " + CC + ", " + R22(KL) + ", cBv(Hcv, eH), hX)\n"
   "  +h = Nt.le.trans(Nat.double(" + T + "), Nat.double(H3b.bnd(Pm, Nat.add(" + SK + ", 0n), " + B + ")), Nat.add(B0n.t3(" + M + "), " + R22(KL) + "), Lz.dbl.le(" + T + ", H3b.bnd(Pm, Nat.add(" + SK + ", 0n), " + B + "), lb), bs)\n"
@@ -145,7 +145,6 @@ import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
-import ./concat.bend as Cn
 import ./lz77.bend as Lz
 import ./chunks.bend as C
 import ./chunks2.bend as C2
@@ -175,7 +174,7 @@ SS = "Pk.packr(23n, " + RS + ")"
 PL = "D.parts_list(R.batch_parts(level, d, " + b + ", final), [])"
 PC = "D.parts_list(D.compress(Arr.AR.toArr(" + SS + "), BL.len(d), BL.len(" + b + "), level, final), [])"
 CFL = "E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)"
-TL = "Pk.lenn(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))"
+TL = "Pk.lenn(Lk.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))"
 XB = "Pk.lenn(BL.sinks_bytes(" + PL + "))"
 XC = "Pk.lenn(BL.sinks_bytes(" + PC + "))"
 BG = "Nat.add(Nat.add(Pk.lenn(" + b + "), Nat.double(Pk.lenn(" + b + "))), Cb)"
@@ -186,11 +185,11 @@ blnz = ("# Exported: twice a nonempty batch's bytes at level != 0 are at most 3 
   "  +hDN = Bba.hDN(d, x0, xt, hb24)\n"
   "  +e0 = Equal.cong(List<&1, Words.Sink>, Nat, l => Pk.lenn(BL.sinks_bytes(l)), " + PL + ", " + PC + ", Bba.eP(level, d, x0, xt, final, hb24))\n"
   "  +e1 = Equal.trans(Nat, Ta.d8(" + XC + "), Sp.blen(Sp.bbits(BL.sinks_bytes(" + PC + "))), Ta.d8(" + TL + "), Equal.sym(Nat, Sp.blen(Sp.bbits(BL.sinks_bytes(" + PC + "))), Ta.d8(" + XC + "), Ta.blen.bb(BL.sinks_bytes(" + PC + "))),\n"
-  "    Equal.trans(Nat, Sp.blen(Sp.bbits(BL.sinks_bytes(" + PC + "))), Sp.blen(Sp.bbits(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))), Ta.d8(" + TL + "),\n"
-  "      Equal.cong(List<&2, Bool>, Nat, l => Sp.blen(l), Sp.bbits(BL.sinks_bytes(" + PC + ")), Sp.bbits(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), [])), Btp.DB2(level, hl, " + SS + ", Pk.packr.perf(23n, " + RS + "), BL.len(d), BL.len(" + b + "), final, E4.nz(x0, xt, BL.len(" + b + "), eN), hDN)),\n"
-  "      Ta.blen.bb(Cn.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))))\n"
-  "  +l1 = Sz.D8L(" + XC + ", " + TL + ", C2.le.rw(Ta.d8(" + XC + "), Ta.d8(" + TL + "), Ta.d8(" + TL + "), e1, Nt.le.refl(Ta.d8(" + TL + "))))\n"
-  "  +l2 = C2.le.rw(" + XB + ", " + XC + ", " + TL + ", e0, l1)\n"
+  "    Equal.trans(Nat, Sp.blen(Sp.bbits(BL.sinks_bytes(" + PC + "))), Sp.blen(Sp.bbits(Lk.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))), Ta.d8(" + TL + "),\n"
+  "      Equal.cong(List<&2, Bool>, Nat, l => Sp.blen(l), Sp.bbits(BL.sinks_bytes(" + PC + ")), Sp.bbits(Lk.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), [])), Btp.DB2(level, hl, " + SS + ", Pk.packr.perf(23n, " + RS + "), BL.len(d), BL.len(" + b + "), final, E4.nz(x0, xt, BL.len(" + b + "), eN), hDN)),\n"
+  "      Ta.blen.bb(Lk.catb(C.runs(C.rlk(Bc.cksLd(23n, " + SS + ", BL.len(d), BL.len(" + b + "), final)), D.Cf{" + CFL + "}, []), []))))\n"
+  "  +l1 = Sz.D8L(" + XC + ", " + TL + ", Nt.le.rw(Ta.d8(" + XC + "), Ta.d8(" + TL + "), Ta.d8(" + TL + "), e1, Nt.le.refl(Ta.d8(" + TL + "))))\n"
+  "  +l2 = Nt.le.rw(" + XB + ", " + XC + ", " + TL + ", e0, l1)\n"
   "  +ht = BTOT(BL.len(d), BL.len(" + b + "), final, E4.nz(x0, xt, BL.len(" + b + "), eN), hDN, " + SS + ", " + CFL + ", Q, hQ, hD, U32.to_nat(317520), Sz.rfl(U32.to_nat(317520)), Cb, hCb)\n"
   "  +eB = Equal.cong(Nat, Nat, z => Nat.add(B0n.t3(z), Cb), U32.to_nat(BL.len(" + b + ")), Pk.lenn(" + b + "), Equal.trans(Nat, U32.to_nat(BL.len(" + b + ")), Pk.lenn(Lk.rev_onto(" + b + ", [])), Pk.lenn(" + b + "), eN, Lk.ro.len0(" + b + ")))\n"
   "  Nt.le.rwb(Nat.double(" + XB + "), Nat.add(B0n.t3(U32.to_nat(BL.len(" + b + "))), Cb), " + BG + ", eB, Nt.le.trans(Nat.double(" + XB + "), Nat.double(" + TL + "), Nat.add(B0n.t3(U32.to_nat(BL.len(" + b + "))), Cb), Lz.dbl.le(" + XB + ", " + TL + ", l2), ht))\n")

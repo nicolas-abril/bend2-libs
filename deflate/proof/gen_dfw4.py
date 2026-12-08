@@ -94,6 +94,7 @@ import ./dfw1.bend as W1
 import ./dfw3.bend as W3
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 # chunk k's room budget at its first state (DFPI's hr)
 def HRK({P}) -> Data:

@@ -30,6 +30,7 @@ import ./enstart.bend as Es
 import ./enfuel.bend as Fu
 import ./writer.bend as Wr
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Nat arithmetic
 # --------------
@@ -66,9 +67,9 @@ def adds(+a: Nat, k: Nat, +b: Nat) -> {Nat.add(k, Nat.add(a, b)) == Nat.add(a, N
 def addm1(a: Nat, b: Nat, +c: Nat, h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(Nat.add(a, c), 1n+Nat.add(b, c)) == True{} : Bool}:
   match a b:
     case 0n b2:
-      L.le.addl(b2, c)
+      Nt.le.addl2(b2, c)
     case 1n+(+a2) 0n:
-      L.lt0.no({Nat.is_lt(Nat.add(1n+a2, c), 1n+Nat.add(0n, c)) == True{} : Bool}, a2, h)
+      Nt.lt0.no({Nat.is_lt(Nat.add(1n+a2, c), 1n+Nat.add(0n, c)) == True{} : Bool}, a2, h)
     case 1n+a2 1n+b2:
       addm1(a2, b2, c, h)
 
@@ -79,7 +80,7 @@ def ltle(+a: Nat, +b: Nat, +c: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2
   DM.lt.le(a, b, c, h1, h2)
 
 def lele(+a: Nat, +b: Nat, +c: Nat, +h1: {Nat.is_lt(a, 1n+b) == True{} : Bool}, +h2: {Nat.is_lt(b, 1n+c) == True{} : Bool}) -> {Nat.is_lt(a, 1n+c) == True{} : Bool}:
-  L.le.lt(a, b, 1n+c, h1, h2)
+  Nt.le.lt(a, b, 1n+c, h1, h2)
 
 def dda(a: Nat, +b: Nat) -> {Nat.double(Nat.add(a, b)) == Nat.add(Nat.double(a), Nat.double(b)) : Nat}:
   match a:
@@ -100,22 +101,22 @@ def kdbl(k: Nat) -> {Nat.is_lt(k, 1n+Nat.double(k)) == True{} : Bool}:
     case 0n:
       {==}
     case 1n+(+j):
-      L.lt.succ(j, 1n+Nat.double(j), kdbl(j))
+      Nt.lt.succ(j, 1n+Nat.double(j), kdbl(j))
 
 # a <= X and 2 < l give a < X + l
 def ltadd(+a: Nat, +X: Nat, Lv: Nat, +h1: {Nat.is_lt(a, 1n+X) == True{} : Bool}, +h2: {Nat.is_lt(2n, Lv) == True{} : Bool}) -> {Nat.is_lt(a, Nat.add(X, Lv)) == True{} : Bool}:
   match Lv:
     case 0n:
-      L.clash.ft({Nat.is_lt(a, Nat.add(X, 0n)) == True{} : Bool}, h2)
+      Nt.clash.ft({Nat.is_lt(a, Nat.add(X, 0n)) == True{} : Bool}, h2)
     case 1n+(+v):
-      Equal.trans(Bool, Nat.is_lt(a, Nat.add(X, 1n+v)), Nat.is_lt(a, 1n+Nat.add(X, v)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(a, w), Nat.add(X, 1n+v), 1n+Nat.add(X, v), add1(X, v)), L.le.lt(a, X, 1n+Nat.add(X, v), h1, L.le.add(X, v)))
+      Equal.trans(Bool, Nat.is_lt(a, Nat.add(X, 1n+v)), Nat.is_lt(a, 1n+Nat.add(X, v)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(a, w), Nat.add(X, 1n+v), 1n+Nat.add(X, v), add1(X, v)), Nt.le.lt(a, X, 1n+Nat.add(X, v), h1, L.le.add(X, v)))
 
 def mulge(A: Nat, +k: Nat) -> {Nat.is_lt(A, 1n+Nat.mul(A, 1n+k)) == True{} : Bool}:
   match A:
     case 0n:
       {==}
     case 1n+(+B2):
-      lele(B2, Nat.mul(B2, 1n+k), Nat.add(k, Nat.mul(B2, 1n+k)), mulge(B2, k), L.le.addl(k, Nat.mul(B2, 1n+k)))
+      lele(B2, Nat.mul(B2, 1n+k), Nat.add(k, Nat.mul(B2, 1n+k)), mulge(B2, k), Nt.le.addl2(k, Nat.mul(B2, 1n+k)))
 
 # The measure
 # -----------
@@ -146,7 +147,7 @@ def MSE(+Q: Nat, +X: Nat, +k0: Nat, +k1: Nat, +Bv: Nat, +I1: Nat, +h: {Nat.is_lt
   +dB = Nat.double(Bv)
   +a1 = L.dbl.le(Nat.add(k1, Bv), I1, h3)
   +a2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.double(k1), dB), 1n+Nat.double(I1)), Nat.is_lt(Nat.double(Nat.add(k1, Bv)), 1n+Nat.double(I1)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, 1n+Nat.double(I1)), Nat.add(Nat.double(k1), dB), Nat.double(Nat.add(k1, Bv)), Equal.sym(Nat, Nat.double(Nat.add(k1, Bv)), Nat.add(Nat.double(k1), dB), dda(k1, Bv))), a1)
-  +c0 = L.lt.add2(511n, k1, k0, k1, h1, h2)
+  +c0 = Nt.lt.add2(511n, k1, k0, k1, h1, h2)
   +c1 : {Nat.is_lt(512n+k0, 1n+Nat.double(k1)) == True{} : Bool} = Equal.trans(Bool, Nat.is_lt(Nat.add(511n, k0), Nat.double(k1)), Nat.is_lt(Nat.add(511n, k0), Nat.add(k1, k1)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.add(511n, k0), w), Nat.double(k1), Nat.add(k1, k1), ddd(k1)), c0)
   +c2 = addm1(512n+k0, Nat.double(k1), dB, c1)
   +e = lele(Nat.add(512n+k0, dB), Nat.add(Nat.double(k1), dB), Nat.double(I1), c2, a2)
@@ -167,7 +168,7 @@ def NOF(+Nn: Nat, +Bv: Nat, +k: Nat, +h1: {Nat.is_lt(Nat.add(k, Bv), 1n+Nn) == T
 def KLE(ks: List<&2, P.TkM>, +d: Nat, +t: Arr.D.BT, +Bv: Nat, +hv: {S.kv(d, t, Bv, ks) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Fu.kl(ks), Bv), 1n+S.kend(Bv, ks)) == True{} : Bool}:
   match ks:
     case Nil{}:
-      L.lt.self(Bv)
+      Nt.lt.self2(Bv)
     case Con{+k, +r}:
       match k:
         case P.TML{+b}:
@@ -206,7 +207,7 @@ def ZKP(+z: Z.MZ, +d: Nat, +t: Arr.D.BT, +Bv: Nat, +N: Nat, +Kz: Nat, +Db: Nat, 
   +k = Fu.zkl(z)
   +b = lele(Nat.add(k, Bv), U32.to_nat(Y.zi(z)), N, ZKL(z, d, t, Bv, N, Kz, hz), ZIN(z, d, t, Bv, N, Kz, hz))
   +c = lele(k, Nat.add(k, Bv), N, L.le.add(k, Bv), b)
-  L.le.lt(k, N, Arr.AR.P2(Db), c, L.le.lt(N, Nat.add(N, 3n), Arr.AR.P2(Db), L.le.add(N, 3n), hNb))
+  Nt.le.lt(k, N, Arr.AR.P2(Db), c, Nt.le.lt(N, Nat.add(N, 3n), Arr.AR.P2(Db), L.le.add(N, 3n), hNb))
 
 # at a round's start ob[10] is the count, as a Nat
 def ZO(+z: Z.MZ, +d: Nat, +t: Arr.D.BT, +Bv: Nat, +N: Nat, +Kz: Nat, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hNb: {Nat.is_lt(Nat.add(N, 3n), Arr.AR.P2(Db)) == True{} : Bool}, +hz: {Y.zinv(d, t, Bv, N, Kz, z) == True{} : Bool}, +hsc: {Fu.zsc(z) == True{} : Bool})
@@ -332,7 +333,7 @@ def LEC(c: Bool, +m: U32, +A: U32, +o: U32, +M: Nat, +X0: Nat, +hm: {U32.to_nat(
     case False{}:
       +g = Equal.trans(Bool, U32.is_ge((m - o : U32), 512), U32.is_ge((m - A : U32), 512), True{}, Equal.cong(U32, Bool, w => U32.is_ge((m - w : U32), 512), o, A, Equal.sym(U32, A, o, eA)), sd)
       +s5 : {Nat.is_lt(Nat.add(511n, X0), M) == True{} : Bool} = SUB512(m, o, M, X0, hm, ho, hle, g)
-      L.le.lt(511n, Nat.add(511n, X0), M, L.le.add(511n, X0), s5)
+      Nt.le.lt(511n, Nat.add(511n, X0), M, L.le.add(511n, X0), s5)
 
 # Rounds
 # ------
@@ -361,7 +362,7 @@ def LEM(z1: Z.MZ, +X0: Nat, +o: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True
                   +em = Fu.MNTK(ks, Db, hDb, hk1)
                   Arr.BP.and.mk(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks)), LEC(U32.is_ge(S.mnt(ks), 32760), S.mnt(ks), A, o, Fu.kl(ks), X0, em, ho, hle, eA, {==}, sd), hle)
                 case False{}:
-                  L.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
+                  Nt.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
 
 # lazy: a pass whose block goes on added at least 512 tokens, and the
 # check set ob[10] to the count
@@ -393,7 +394,7 @@ def LCO(z1: Z.MZ, +X0: Nat, +o: U32, +n: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n
                   Arr.BP.and.mk(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, False{}, True{}}, n)),
                     SUB512(S.mnt(ks), o, Fu.kl(ks), X0, em, ho, hle, g), MSP(ks, ob, mk, (n - i : U32), hc))
                 case False{}:
-                  L.clash.ft({Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, False{}, False{}}, n))) == True{} : Bool}, hst)
+                  Nt.clash.ft({Bool.and(Nat.is_lt(Nat.add(512n, X0), 1n+Fu.kl(ks)), Fu.zsc(Eb.zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, False{}, False{}}, n))) == True{} : Bool}, hst)
 
 # greedy: a pass that stops before the end holds at least 512 tokens
 def GEM(z1: Z.MZ, +X0: Nat, +o: U32, +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.gpk(X0, o, z1) == True{} : Bool}, +hdn: {Eb.zdone(z1) == False{} : Bool})
@@ -413,7 +414,7 @@ def GEM(z1: Z.MZ, +X0: Nat, +o: U32, +hst: {Y.zstop(z1) == True{} : Bool}, +hpk:
                   +GD = Nat.is_lt(511n, Fu.kl(ks))
                   Arr.BP.and.mk(GD, Nat.is_lt(X0, 1n+Fu.kl(ks)), Arr.BP.and.r(SP, GD, hpk), Arr.BP.and.l(Nat.is_lt(X0, 1n+Fu.kl(ks)), U32.is_eq(A, o), Arr.BP.and.l(SP, GD, hpk)))
                 case False{}:
-                  L.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
+                  Nt.clash.ft({Bool.and(Nat.is_lt(511n, Fu.kl(ks)), Nat.is_lt(X0, 1n+Fu.kl(ks))) == True{} : Bool}, hst)
 
 def REM(slow: Bool, +z1: Z.MZ, +X0: Nat, +o: U32, +Db: Nat, +hDb: {Nat.is_lt(Db, 32n) == True{} : Bool}, +hk1: {Nat.is_lt(Fu.zkl(z1), Arr.AR.P2(Db)) == True{} : Bool}, +ho: {U32.to_nat(o) == X0 : Nat},
     +hst: {Y.zstop(z1) == True{} : Bool}, +hpk: {Fu.xpk(slow, X0, o, z1) == True{} : Bool}, +hdn: {Eb.zdone(z1) == False{} : Bool})
@@ -537,9 +538,9 @@ def FUELD(+x: U32, dv: DM.UD(x, 256), +X: Nat, +es: {U32.to_nat(x) == X : Nat}, 
       +hr = Equal.trans(Bool, Nat.is_lt(r, 256n), Nat.is_lt(r, U32.to_nat(256)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(r, w), 256n, U32.to_nat(256), Equal.sym(Nat, U32.to_nat(256), 256n, e256)), l)
       +m1 : {Nat.is_lt(A, 1n+MA) == True{} : Bool} = mulge(A, 255n)
       +m2 = Equal.trans(Bool, Nat.is_lt(MA, 1n+X), Nat.is_lt(MA, 1n+Nat.add(MA, r)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(MA, 1n+w), X, Nat.add(MA, r), Equal.sym(Nat, Nat.add(MA, r), X, eA)), L.le.add(MA, r))
-      +hXN = Equal.trans(Bool, Nat.is_lt(X, 1n+N), Nat.is_lt(X, 1n+Nat.add(I0, X)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(X, 1n+w), N, Nat.add(I0, X), Equal.sym(Nat, Nat.add(I0, X), N, eN)), L.le.addl(I0, X))
+      +hXN = Equal.trans(Bool, Nat.is_lt(X, 1n+N), Nat.is_lt(X, 1n+Nat.add(I0, X)), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(X, 1n+w), N, Nat.add(I0, X), Equal.sym(Nat, Nat.add(I0, X), N, eN)), Nt.le.addl2(I0, X))
       +hAN = lele(A, X, N, lele(A, MA, X, m1, m2), hXN)
-      +hA3 = L.le.lt(Nat.add(A, 3n), Nat.add(N, 3n), Arr.AR.P2(Db), addm1(A, N, 3n, hAN), hNb)
+      +hA3 = Nt.le.lt(Nat.add(A, 3n), Nat.add(N, 3n), Arr.AR.P2(Db), addm1(A, N, 3n, hAN), hNb)
       +eF = Es.add4(Db, hDb, (x / 256 : U32), A, {==}, hA3)
       +QQ = q(U32.to_nat((x / 256 + 4 : U32)))
       +qX = Equal.trans(Bool, Nat.is_lt(Nat.double(X), q(Nat.add(A, 4n))), Nat.is_lt(Nat.double(Nat.add(MA, r)), q(Nat.add(A, 4n))), True{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Nat.double(w), q(Nat.add(A, 4n))), X, Nat.add(MA, r), Equal.sym(Nat, Nat.add(MA, r), X, eA)), QF(A, r, hr))

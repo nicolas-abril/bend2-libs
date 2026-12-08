@@ -10,7 +10,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./decoder.bend as Dc
 import ./lzp.bend as P
-import ./concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ./chunks.bend as C
 import ./ubits.bend as U
 import ./enloop.bend as El
@@ -33,7 +33,7 @@ def EVf(l: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +Nend: Nat, +fin: 
 
 # the chunks' Sinks as one stream from A to Nend, its pad empty unless fin
 def FRf(l: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +Nend: Nat, +fin: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(Cn.catb(C.runs(C.rlk(l), D.Cf{good, lazy, nice, ch, slow}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(fin, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, P.pre(ds, S0, A)) == P.pre(ds, S0, Nend) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, P.pre(ds, S0, A), Q, fin) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
+  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(Lk.catb(C.runs(C.rlk(l), D.Cf{good, lazy, nice, ch, slow}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(fin, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, P.pre(ds, S0, A)) == P.pre(ds, S0, Nend) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, P.pre(ds, S0, A), Q, fin) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
 
 def FIN1f(c: C.CkD, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat, +eN: {E == Nend : Nat},
     g: E2.GC(c, ds, S0, A, E, fin, good, lazy, nice, ch, slow, Q)) -> FRf([c], ds, S0, A, Nend, fin, good, lazy, nice, ch, slow, Q):
@@ -54,11 +54,11 @@ def FIN1f(c: C.CkD, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin:
 def JOIN2f(+c: C.CkD, +l2: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat,
     +f1: List<&2, St.Fb>, +Pd1: List<&2, Bool>, +eb1: {Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, Pd1) == True{} : Bool},
     +hs1: {St.sem(f1, P.pre(ds, S0, A)) == P.pre(ds, S0, E) : List<&2, U32>}, +hw1: {El.wfc(f1, P.pre(ds, S0, A), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
-    +f2: List<&2, St.Fb>, +Pd2: List<&2, Bool>, +eb2: {Sp.bbits(Cn.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])) == Sp.app(St.enc(f2, 0n), Pd2) : List<&2, Bool>}, +hp2: {Et.pl(fin, Pd2) == True{} : Bool},
+    +f2: List<&2, St.Fb>, +Pd2: List<&2, Bool>, +eb2: {Sp.bbits(Lk.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])) == Sp.app(St.enc(f2, 0n), Pd2) : List<&2, Bool>}, +hp2: {Et.pl(fin, Pd2) == True{} : Bool},
     +hs2: {St.sem(f2, P.pre(ds, S0, E)) == P.pre(ds, S0, Nend) : List<&2, U32>}, +hw2: {El.wfc(f2, P.pre(ds, S0, E), Q, fin) == True{} : Bool}, +hne2: {Dc.isnilF(f2) == False{} : Bool})
     -> FRf(Con{c, l2}, ds, S0, A, Nend, fin, good, lazy, nice, ch, slow, Q):
   +HA = P.pre(ds, S0, A)
-  +zr = Cn.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])
+  +zr = Lk.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])
   +eb = Equal.trans(List<&2, Bool>, Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),
     E2.bb.so(c, good, lazy, nice, ch, slow, zr),
     Equal.trans(List<&2, Bool>, Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.app(St.enc(f2, 0n), Pd2)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),

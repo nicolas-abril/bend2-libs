@@ -45,11 +45,11 @@ def EBL(+o: Nat) -> {Nat.is_lt(Sp.blen(St.encb(False{}, o, St.BS{[]})), 1n+42n) 
   +T = Sp.app(Sp.bitsn(16n, U32.from_nat(St.lenb([]))), Sp.app(Sp.bitsn(16n, U32.xor(U32.from_nat(St.lenb([])), 65535)), Sp.bbits([])))
   +e = Equal.trans(Nat, Sp.blen(Sp.app(Sp.zeros(p), T)), Nat.add(Sp.blen(Sp.zeros(p)), Sp.blen(T)), Nat.add(p, 32n), Ta.blen.app(Sp.zeros(p), T),
     Equal.cong(Nat, Nat, z => Nat.add(z, Sp.blen(T)), Sp.blen(Sp.zeros(p)), p, U.zeros.len(p)))
-  C2.le.rw(Sp.blen(Sp.app(Sp.zeros(p), T)), Nat.add(p, 32n), 39n, e, Nt.add.le.l(p, 7n, 32n, pad.le(Nat.add(o, 3n))))
+  Nt.le.rw(Sp.blen(Sp.app(Sp.zeros(p), T)), Nat.add(p, 32n), 39n, e, Nt.add.le.l(p, 7n, 32n, pad.le(Nat.add(o, 3n))))
 
 # a pad's zeros: at most 8
 def ZL(+c: Nat) -> {Nat.is_lt(Sp.blen(Sp.zeros(Wr.padb(c))), 1n+8n) == True{} : Bool}:
-  C2.le.rw(Sp.blen(Sp.zeros(Wr.padb(c))), Wr.padb(c), 8n, U.zeros.len(Wr.padb(c)), padb.le(c))
+  Nt.le.rw(Sp.blen(Sp.zeros(Wr.padb(c))), Wr.padb(c), 8n, U.zeros.len(Wr.padb(c)), padb.le(c))
 
 def CNT(+d0: Nat, a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Wr.aw.cnt(a)), 1n+31n) == True{} : Bool}:
   match a:
@@ -85,7 +85,7 @@ def BV(+af: Wr.AW, last: Bool, +dm: Nat, +hw: {Wr.wi(16n, af, dm) == True{} : Bo
         Ta.blen.app(Wr.aw.view(af), Zs),
         Equal.cong(Nat, Nat, z => Nat.add(z, Sp.blen(Zs)), Sp.blen(Wr.aw.view(af)), Nat.add(Ta.d8(H), c), Eo.VL(16n, af, dm, hw)))
       +hR = Nt.le.trans(Sp.blen(Zs), 8n, 50n, ZL(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, af)))), {==})
-      C2.le.rw(Sp.blen(Sp.app(Wr.aw.view(af), Zs)), Nat.add(Nat.add(Ta.d8(H), c), Sp.blen(Zs)), Nat.add(Ta.d8(H), 87n), e, TOT(Ta.d8(H), c, Sp.blen(Zs), CNT(16n, af, dm, hw), hR))
+      Nt.le.rw(Sp.blen(Sp.app(Wr.aw.view(af), Zs)), Nat.add(Nat.add(Ta.d8(H), c), Sp.blen(Zs)), Nat.add(Ta.d8(H), 87n), e, TOT(Ta.d8(H), c, Sp.blen(Zs), CNT(16n, af, dm, hw), hR))
     case False{}:
       +H = Sk.hn(Wr.aw.h(af))
       +c = U32.to_nat(Wr.aw.cnt(af))
@@ -108,4 +108,4 @@ def BV(+af: Wr.AW, last: Bool, +dm: Nat, +hw: {Wr.wi(16n, af, dm) == True{} : Bo
             Arr.C4.Nat.add_assoc(o, Sp.blen(Eb), Sp.blen(Zs)),
             Equal.cong(Nat, Nat, z => Nat.add(z, Rr), o, Nat.add(Ta.d8(H), c), Eo.VL(16n, af, dm, hw)))))
       +hR = Nt.add.le(Sp.blen(Eb), Sp.blen(Zs), 42n, 8n, EBL(o), ZL(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.ase(16n, af))))))
-      C2.le.rw(Sp.blen(Sp.app(Wr.aw.view(Wr.ase(16n, af)), Zs)), Nat.add(Nat.add(Ta.d8(H), c), Rr), Nat.add(Ta.d8(H), 87n), e, TOT(Ta.d8(H), c, Rr, CNT(16n, af, dm, hw), hR))
+      Nt.le.rw(Sp.blen(Sp.app(Wr.aw.view(Wr.ase(16n, af)), Zs)), Nat.add(Nat.add(Ta.d8(H), c), Rr), Nat.add(Ta.d8(H), 87n), e, TOT(Ta.d8(H), c, Rr, CNT(16n, af, dm, hw), hR))

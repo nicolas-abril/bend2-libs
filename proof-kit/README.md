@@ -27,6 +27,12 @@ import gralha-proof-kit@0.1.0.0/PROOF.bend as Kit
 - `packed.bend`: packed bytes. Byte position k is byte `r4(k)` of word
   `q4(k)`; `packr(d, rs)` is the depth-d mirror tree holding the bytes `rs`
   (last first), the model the codecs' proofs read and write through.
+- `nat.bend`: order and arithmetic over `Nat` and `U32` (`Nat.is_lt`
+  chains, `U32.to_nat`, words, powers of two), shared by the packages.
+- `lists.bend`: gralha-byte-words' byte lists (`lists.bend`) packed and read
+  back as `packr` (`Bd`, `rev_onto`, `pack.eq`, ...), list lengths, the
+  bytes of a list of Sinks (`catb`, `lapp`, `sb.cat`) and the copy of a
+  list of batches (`DUP`, `up`).
 - `gget.bend`: `Array.get` and `Array.set` on the array of any mirror tree,
   and `TOFS`: every array is the array of a tree.
 

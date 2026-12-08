@@ -58,6 +58,7 @@ import ./sharp0.bend as Sz
 import ./sharp1.bend as S1
 import ./dfi2.bend as I2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # the room budget's form (generic, so callers compare it syntactically)
 def RMI(+R: Nat, +a: Wr.AW, +Bv: Nat, +h: {{Nat.is_lt(Nat.add(R, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Bv) == True{{}} : Bool}}) -> {{I2.rm(R, a, Bv) == True{{}} : Bool}}:
@@ -91,9 +92,9 @@ def CRS(+p: Nat, +Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +N: Nat, +B: Nat
     +hr: {{Nat.is_lt(Nat.add(Sz.rc(1n+p, Ex, N, B), Hh), Bv) == True{{}} : Bool}})
     -> {{Nat.is_lt(Nat.add(Nat.add({P1('final')}, Nat.add({P2}, Nat.add({R1}, Nat.add({T}, 4n+Nat.add(Nat.add(64n, Nat.double({C})), 0n))))), Hh), Bv) == True{{}} : Bool}}:
   +hc = E2.a.hc2({FL}, {FD})
-  +h2 = C2.lt.rw({P2}, Nat.double(Nat.double(U32.to_nat({HCF}))), 77n, PSL(U32.to_nat({HCF}), 9n, {LCF}, 0), Lz.dbl.le(Nat.double(U32.to_nat({HCF})), 38n, Lz.dbl.le(U32.to_nat({HCF}), 19n, hc)))
-  +h3 = C2.lt.rw({R1}, Ta.d8(FC.lent({CTK})), 4089n, Equal.trans(Nat, {R1}, Nat.add(Ta.d8(FC.lent({CTK})), 0n), Ta.d8(FC.lent({CTK})), RTR({CTK}, []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent({CTK})))), Sz.D8U(FC.lent({CTK}), 511n, R.HNT9({FL}, {FD}, Q, hQ)))
-  +h4 = C2.le.rw({T}, Ta.d8(E.lent({ts})), Arr.AR.P2(3n+Ex), TSL({ts}), Sz.D8U(E.lent({ts}), Arr.AR.P2(Ex), K.HB({ks}, Ex, hk)))
+  +h2 = Nt.lt.rw({P2}, Nat.double(Nat.double(U32.to_nat({HCF}))), 77n, PSL(U32.to_nat({HCF}), 9n, {LCF}, 0), Lz.dbl.le(Nat.double(U32.to_nat({HCF})), 38n, Lz.dbl.le(U32.to_nat({HCF}), 19n, hc)))
+  +h3 = Nt.lt.rw({R1}, Ta.d8(FC.lent({CTK})), 4089n, Equal.trans(Nat, {R1}, Nat.add(Ta.d8(FC.lent({CTK})), 0n), Ta.d8(FC.lent({CTK})), RTR({CTK}, []), Arr.C4.Nat.add_zero(Ta.d8(FC.lent({CTK})))), Sz.D8U(FC.lent({CTK}), 511n, R.HNT9({FL}, {FD}, Q, hQ)))
+  +h4 = Nt.le.rw({T}, Ta.d8(E.lent({ts})), Arr.AR.P2(3n+Ex), TSL({ts}), Sz.D8U(E.lent({ts}), Arr.AR.P2(Ex), K.HB({ks}, Ex, hk)))
   Sz.CRN({P1('final')}, {P2}, {R1}, {T}, Ex, {C}, p, N, B, Hh, Bv, {{==}}, h2, h3, h4, hC, hr)
 
 # Exported: df_1's choice grows the writer's bits by at most GB(C): the

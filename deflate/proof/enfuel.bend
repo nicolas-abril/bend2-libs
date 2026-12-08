@@ -22,6 +22,7 @@ import ./enck.bend as K
 import ./enbk.bend as Eb
 import ./enloop.bend as El
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Measures
 # --------
@@ -109,14 +110,14 @@ def ORW(a: Bool, b: Bool, +x: Bool, +h: {Bool.or(a, b) == True{} : Bool}) -> {Bo
     case False{} True{}:
       {==}
     case False{} False{}:
-      L.clash.ft({Bool.or(False{}, Bool.or(False{}, x)) == True{} : Bool}, h)
+      Nt.clash.ft({Bool.or(False{}, Bool.or(False{}, x)) == True{} : Bool}, h)
 
 # one more token
 def SC1(+k: P.TkM, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +X0: Nat, +o: U32, +hs: {spk(X0, o, S.TS{ks, ob, mk}) == True{} : Bool})
     -> {spk(X0, o, S.TS{Con{k, ks}, ob, mk}) == True{} : Bool}:
   +a = Nat.is_lt(X0, 1n+kl(ks))
   +c = U32.is_eq(Arr.AR.A.at(4n, ob, U32.to_nat(10)), o)
-  Arr.BP.and.mk(Nat.is_lt(X0, 2n+kl(ks)), c, L.lt.succ(X0, 1n+kl(ks), Arr.BP.and.l(a, c, hs)), Arr.BP.and.r(a, c, hs))
+  Arr.BP.and.mk(Nat.is_lt(X0, 2n+kl(ks)), c, Nt.lt.succ(X0, 1n+kl(ks), Arr.BP.and.l(a, c, hs)), Arr.BP.and.r(a, c, hs))
 
 def SL(s: S.TS, +X0: Nat, +o: U32, +b: U32, +hs: {spk(X0, o, s) == True{} : Bool}) -> {spk(X0, o, Z.slit(s, b)) == True{} : Bool}:
   match s:
@@ -390,7 +391,7 @@ def XS(slow: Bool, z: Z.MZ, +hsc: {zsc(z) == True{} : Bool}) -> {xpk(slow, zkl(z
             case S.TS{+ks, +ob, +mk}:
               +A = Arr.AR.A.at(4n, ob, U32.to_nat(10))
               Arr.BP.and.mk(Bool.and(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A)), Bool.or(Bool.not(stop), Bool.or(done, Z.sdue(S.TS{ks, ob, mk}))),
-                Arr.BP.and.mk(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A), L.lt.self(kl(ks)), G.ueq.refl(A)),
+                Arr.BP.and.mk(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A), Nt.lt.self2(kl(ks)), G.ueq.refl(A)),
                 ORW(Bool.not(stop), done, Z.sdue(S.TS{ks, ob, mk}), Arr.BP.and.l(Bool.or(Bool.not(stop), done), U32.is_eq(A, S.mnt(ks)), hsc)))
     case False{}:
       match z:
@@ -399,5 +400,5 @@ def XS(slow: Bool, z: Z.MZ, +hsc: {zsc(z) == True{} : Bool}) -> {xpk(slow, zkl(z
             case S.TS{+ks, +ob, +mk}:
               +A = Arr.AR.A.at(4n, ob, U32.to_nat(10))
               Arr.BP.and.mk(Bool.and(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A)), Bool.or(Bool.not(stop), Bool.or(done, Nat.is_lt(511n, kl(ks)))),
-                Arr.BP.and.mk(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A), L.lt.self(kl(ks)), G.ueq.refl(A)),
+                Arr.BP.and.mk(Nat.is_lt(kl(ks), 1n+kl(ks)), U32.is_eq(A, A), Nt.lt.self2(kl(ks)), G.ueq.refl(A)),
                 ORW(Bool.not(stop), done, Nat.is_lt(511n, kl(ks)), Arr.BP.and.l(Bool.or(Bool.not(stop), done), U32.is_eq(A, S.mnt(ks)), hsc)))

@@ -112,10 +112,10 @@ def CP.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       +B = By.byte0(Pk.Sp(TLd(d, t), J))
       +a1 : Wr.AW = Wr.abyte(d0, a, B)
       +X = Lk.Bd(dm)
-      +hB = Sk.lt.k(Nat.add(1n+p, r), Nat.add(16n, Sk.hn(Wr.aw.h(a))), X, hs)
+      +hB = Nt.lt.k(Nat.add(1n+p, r), Nat.add(16n, Sk.hn(Wr.aw.h(a))), X, hs)
       +hb1 = L0.add.s1(p, J, Lk.Bd(d), hb)
-      +hj1 = Lk.succ.ok(d, h2, j, J, hj, Sk.lt.k(p, 1n+J, Lk.Bd(d), hb1))
-      +e1 = rd(d, hd, t, hl, j, J, hj, Sk.lt.k(1n+p, J, Lk.Bd(d), hb))
+      +hj1 = Lk.succ.ok(d, h2, j, J, hj, Nt.lt.k(p, 1n+J, Lk.Bd(d), hb1))
+      +e1 = rd(d, hd, t, hl, j, J, hj, Nt.lt.k(1n+p, J, Lk.Bd(d), hb))
       +e2 = Equal.trans(D.Sb, D.sb_put(Words.byte_at(Arr.AR.toArr(t), j), Wr.real(d0, a, more)), D.Sb{Arr.AR.toArr(t), D.bw_byte(Wr.real(d0, a, more), Sk.bv(B))}, D.Sb{Arr.AR.toArr(t), Wr.real(d0, a1, more)},
         Equal.cong(Array<U32> & U32, D.Sb, x => D.sb_put(x, Wr.real(d0, a, more)), Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), Sk.bv(B)), e1),
         Equal.cong(D.Bw, D.Sb, x => D.Sb{Arr.AR.toArr(t), x}, D.bw_byte(Wr.real(d0, a, more), Sk.bv(B)), Wr.real(d0, a1, more), Wr.BYTEA.ok(d0, a, more, B, dm, hw, hdm30, hB)))
@@ -130,10 +130,10 @@ def WD.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
     case 1n+(+q):
       +v = L0.wv(TLd(d, t), J)
       +X = Lk.Bd(dm)
-      +hB = Sk.lt.k(Nat.add(L0.dd(1n+q), r), Nat.add(16n, Sk.hn(h)), X, hs)
+      +hB = Nt.lt.k(Nat.add(L0.dd(1n+q), r), Nat.add(16n, Sk.hn(h)), X, hs)
       +hg = L0.WD.hg(d0, h, C, p, dm, hi, hdm30, hB, q, hR)
       +hbn = L0.WD.s4(L0.dd(q), J, Lk.Bd(d), hb)
-      +hb4 = Sk.lt.k(L0.dd(q), 4n+J, Lk.Bd(d), hbn)
+      +hb4 = Nt.lt.k(L0.dd(q), 4n+J, Lk.Bd(d), hbn)
       +hj4 = Oc.add4.ok(d, h2, j, J, hj, hb4)
       +el = le.ok(d, hd, h2, t, j, J, hj, hl, hb4)
       +ew = L0.WORD.ok(d0, h, C, p, dm, v, hi, hdm30, hB, hg)
@@ -153,7 +153,7 @@ def FAST.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
   +A = U32.and(len, 4294967292)
   +eL = Sd.lenE(len, L, hL)
   +hbs = Sd.bnd.split(L0.dd(nw), nb, L, J, Lk.Bd(d), eL, hb)
-  +hbw = Sk.lt.k(nb, Nat.add(L0.dd(nw), J), Lk.Bd(d), hbs)
+  +hbw = Nt.lt.k(nb, Nat.add(L0.dd(nw), J), Lk.Bd(d), hbs)
   +eS = L0.SH(len, L, hL, d, h31, L0.lt.al(L, J, Lk.Bd(d), hb))
   +eA = Equal.trans(Nat, Nat.add(U32.to_nat(j), U32.to_nat(A)), Nat.add(J, L0.dd(nw)), Nat.add(L0.dd(nw), J),
     Equal.trans(Nat, Nat.add(U32.to_nat(j), U32.to_nat(A)), Nat.add(J, U32.to_nat(A)), Nat.add(J, L0.dd(nw)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(A)), U32.to_nat(j), J, hj), Equal.cong(Nat, Nat, z => Nat.add(J, z), U32.to_nat(A), L0.dd(nw), eS)),

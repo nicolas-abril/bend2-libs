@@ -82,7 +82,7 @@ def M3(c: Nat) -> {{Nat.mul(3n, c) == C1.m3(c) : Nat}}:
 def E3L(+hc: U32, +h: {{Nat.is_lt(U32.to_nat(hc), 20n) == True{{}} : Bool}}) -> {{U32.to_nat((3 * hc : U32)) == C1.m3(U32.to_nat(hc)) : Nat}}:
   +c = U32.to_nat(hc)
   +b1 = Nt.add.le(c, Nat.add(c, Nat.add(c, 0n)), 19n, Nat.add(19n, Nat.add(19n, 0n)), h, Nt.add.le(c, Nat.add(c, 0n), 19n, Nat.add(19n, 0n), h, Nt.add.le(c, 0n, 19n, 0n, h, {{==}})))
-  +b2 = Lz.le.lt(Nat.mul(U32.to_nat(3), c), 57n, Arr.AR.P2(6n), b1, {{==}})
+  +b2 = Nt.le.lt(Nat.mul(U32.to_nat(3), c), 57n, Arr.AR.P2(6n), b1, {{==}})
   +b3 = Tb.ub(Nat.mul(U32.to_nat(3), c), 6n, 32n, b2, {{==}})
   Equal.trans(Nat, U32.to_nat((3 * hc : U32)), Nat.mul(U32.to_nat(3), c), C1.m3(c), Ch.um(3, hc, b3), M3(c))
 
@@ -94,13 +94,13 @@ def SCV(+Uq: Nat, +eU: {{Uq == Arr.C4.Nat.up(32n, 1n) : Nat}}, +cov: U32, +h: {{
   +h12 = Co2.lt.pre(Nat.add(S1, S2), 8n, Uq, h)
   +h1 = Co2.lt.pre(S1, S2, Uq, h12)
   +h2 = Tb.lt.addl(S1, S2, Uq, h12)
-  +hq = Lz.le.lt(1n+{Qn}, S2, Uq, Sz.MLE(39n, 1n+{Qn}), h2)
-  +eq = Equal.trans(Nat, U32.to_nat(q1), Nat.add({Qn}, U32.to_nat(1)), 1n+{Qn}, Arr.BP.U.add((cov / 65535 : U32), 1, Co2.upc(Uq, eU, Nat.add({Qn}, U32.to_nat(1)), C2.lt.rw(Nat.add({Qn}, U32.to_nat(1)), 1n+{Qn}, Uq, Arr.C4.Nat.add_comm({Qn}, 1n), hq))), Arr.C4.Nat.add_comm({Qn}, 1n))
+  +hq = Nt.le.lt(1n+{Qn}, S2, Uq, Sz.MLE(39n, 1n+{Qn}), h2)
+  +eq = Equal.trans(Nat, U32.to_nat(q1), Nat.add({Qn}, U32.to_nat(1)), 1n+{Qn}, Arr.BP.U.add((cov / 65535 : U32), 1, Co2.upc(Uq, eU, Nat.add({Qn}, U32.to_nat(1)), Nt.lt.rw(Nat.add({Qn}, U32.to_nat(1)), 1n+{Qn}, Uq, Arr.C4.Nat.add_comm({Qn}, 1n), hq))), Arr.C4.Nat.add_comm({Qn}, 1n))
   +e8 = Ch.um(8, cov, Co2.upc(Uq, eU, Nat.mul(U32.to_nat(8), {C}), h1))
-  +e40 = Equal.trans(Nat, U32.to_nat((40 * q1 : U32)), Nat.mul(U32.to_nat(40), U32.to_nat(q1)), S2, Ch.um(40, q1, Co2.upc(Uq, eU, Nat.mul(U32.to_nat(40), U32.to_nat(q1)), C2.lt.rw(Nat.mul(U32.to_nat(40), U32.to_nat(q1)), S2, Uq, Equal.cong(Nat, Nat, z => Nat.mul(40n, z), U32.to_nat(q1), 1n+{Qn}, eq), h2))), Equal.cong(Nat, Nat, z => Nat.mul(40n, z), U32.to_nat(q1), 1n+{Qn}, eq))
+  +e40 = Equal.trans(Nat, U32.to_nat((40 * q1 : U32)), Nat.mul(U32.to_nat(40), U32.to_nat(q1)), S2, Ch.um(40, q1, Co2.upc(Uq, eU, Nat.mul(U32.to_nat(40), U32.to_nat(q1)), Nt.lt.rw(Nat.mul(U32.to_nat(40), U32.to_nat(q1)), S2, Uq, Equal.cong(Nat, Nat, z => Nat.mul(40n, z), U32.to_nat(q1), 1n+{Qn}, eq), h2))), Equal.cong(Nat, Nat, z => Nat.mul(40n, z), U32.to_nat(q1), 1n+{Qn}, eq))
   +e12 = Equal.trans(Nat, Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nat.add(S1, U32.to_nat((40 * q1 : U32))), Nat.add(S1, S2), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat((40 * q1 : U32))), U32.to_nat((8 * cov : U32)), S1, e8), Equal.cong(Nat, Nat, z => Nat.add(S1, z), U32.to_nat((40 * q1 : U32)), S2, e40))
-  +eA = Equal.trans(Nat, U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nat.add(S1, S2), Arr.BP.U.add((8 * cov : U32), (40 * q1 : U32), Co2.upc(Uq, eU, Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), C2.lt.rw(Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nat.add(S1, S2), Uq, e12, h12))), e12)
-  Equal.trans(Nat, U32.to_nat({SC}), Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), {SS}, Arr.BP.U.add((8 * cov + 40 * q1 : U32), 8, Co2.upc(Uq, eU, Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), C2.lt.rw(Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), {SS}, Uq, Equal.cong(Nat, Nat, z => Nat.add(z, 8n), U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(S1, S2), eA), h))), Equal.cong(Nat, Nat, z => Nat.add(z, 8n), U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(S1, S2), eA))
+  +eA = Equal.trans(Nat, U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nat.add(S1, S2), Arr.BP.U.add((8 * cov : U32), (40 * q1 : U32), Co2.upc(Uq, eU, Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nt.lt.rw(Nat.add(U32.to_nat((8 * cov : U32)), U32.to_nat((40 * q1 : U32))), Nat.add(S1, S2), Uq, e12, h12))), e12)
+  Equal.trans(Nat, U32.to_nat({SC}), Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), {SS}, Arr.BP.U.add((8 * cov + 40 * q1 : U32), 8, Co2.upc(Uq, eU, Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), Nt.lt.rw(Nat.add(U32.to_nat((8 * cov + 40 * q1 : U32)), U32.to_nat(8)), {SS}, Uq, Equal.cong(Nat, Nat, z => Nat.add(z, 8n), U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(S1, S2), eA), h))), Equal.cong(Nat, Nat, z => Nat.add(z, 8n), U32.to_nat((8 * cov + 40 * q1 : U32)), Nat.add(S1, S2), eA))
 
 # Exported: the dynamic block grows the writer's bits by at most GB(C)
 # when stc picks it (DYNV.s's parameters; COST's for the token table)
@@ -115,7 +115,7 @@ def SHD({DP}, {COSTX}, +cc: Bool, +ec: {{E3.STC(Tt, nt, FL, FD, cov) == cc : Boo
   +lX = Sz.D8U({X}, {Bd}, Et3.hn.le(d0, ady, dm, ws))
   +lb = Nt.le.rwb(bl, Nat.add(Nat.add(Ta.d8({H}), cn), bl), Nat.add(Ta.d8({X}), cY), Equal.sym(Nat, Nat.add(Ta.d8({X}), cY), Nat.add(Nat.add(Ta.d8({H}), cn), bl), E0), Nt.le.addl(Nat.add(Ta.d8({H}), cn), bl))
   +lU = Nt.le.trans(bl, Nat.add(Ta.d8({X}), cY), {SB}, lb, Sz.BUX(Ta.d8({X}), cY, {Bd}, WCN(d0, ady, dm, ws), lX))
-  +hU = Lz.le.lt(S.blen({ENF}), {SB}, Uq, C2.le.rw(S.blen({ENF}), bl, {SB}, eg, lU), hBU)
+  +hU = Nt.le.lt(S.blen({ENF}), {SB}, Uq, Nt.le.rw(S.blen({ENF}), bl, {SB}, eg, lU), hBU)
   +eC = Equal.trans(Nat, bl, S.blen({ENF}), U32.to_nat({DYNU('E.lent(ts)')}), Equal.sym(Nat, S.blen({ENF}), bl, eg),
     Equal.trans(Nat, S.blen({ENF}), {SUM}, U32.to_nat({DYNU('E.lent(ts)')}), C1.BL.dyn(final, o, {NL}, {ND}, {NC}, {CL}, {RS}, {LIT}, {DST}, ts),
       Equal.sym(Nat, U32.to_nat({DYNU('E.lent(ts)')}), {SUM}, C5.COST(Uq, eU, {HCF}, {NC}, E3L({HCF}, E2.a.hc2(FL, FD)), {CTK}, {LCF}, {CL}, P, cd, E2.a.htc(FL, FD, P, hP, cd, hd16), E2.a.hr(FL, FD, P, hP, hnT), ts, ED.LLt(FL), {LIT}, ED.DLt(FD), {DST}, E2.a.htl(FL, FD, P, hP, cd, hd16), E2.a.htd(FL, FD, P, hP, cd, hd16), E2.a.heob(FL, FD, h256), E2.a.hts(FL, FD, ts, hws, hcs), e, he, Tt, hp, hb, hm, final, o, {NL}, {ND}, hU))))
@@ -124,8 +124,8 @@ def SHD({DP}, {COSTX}, +cc: Bool, +ec: {{E3.STC(Tt, nt, FL, FD, cov) == cc : Boo
   +lD = Nt.nlt.le(U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({SC}), hst)
   +hQ = Sz.QK(cov, 40n, {{==}})
   +lS = Sz.SBX({C}, {Qn}, {Bd}, hCB, hQ)
-  +eS = SCV(Uq, eU, cov, Lz.le.lt({SS}, {SB}, Uq, lS, hBU))
-  +lbS = C2.le.rw(bl, U32.to_nat({DYNU('U32.to_nat(nt)')}), {SS}, Equal.trans(Nat, bl, U32.to_nat({DYNU('E.lent(ts)')}), U32.to_nat({DYNU('U32.to_nat(nt)')}), eC, Equal.sym(Nat, U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({DYNU('E.lent(ts)')}), ecn)), Nt.le.rwb(U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({SC}), {SS}, eS, lD))
+  +eS = SCV(Uq, eU, cov, Nt.le.lt({SS}, {SB}, Uq, lS, hBU))
+  +lbS = Nt.le.rw(bl, U32.to_nat({DYNU('U32.to_nat(nt)')}), {SS}, Equal.trans(Nat, bl, U32.to_nat({DYNU('E.lent(ts)')}), U32.to_nat({DYNU('U32.to_nat(nt)')}), eC, Equal.sym(Nat, U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({DYNU('E.lent(ts)')}), ecn)), Nt.le.rwb(U32.to_nat({DYNU('U32.to_nat(nt)')}), U32.to_nat({SC}), {SS}, eS, lD))
   Sz.DFIN({X}, {H}, cY, cn, bl, {C}, {Qn}, E0, WCN(d0, a, dm, hw), lbS, hQ)
 """
 open(sys.argv[1],'w').write(out)

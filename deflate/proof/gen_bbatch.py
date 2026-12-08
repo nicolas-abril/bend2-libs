@@ -79,10 +79,10 @@ def len.cat(@HDA@) -> {Nat.add(@LD@, @LB@) == @LS@ : Nat}:
   Equal.trans(Nat, Nat.add(@LD@, @LB@), Nat.add(Pk.lenn(@B@), @LD@), @LS@, e2, Equal.sym(Nat, @LS@, Nat.add(Pk.lenn(@B@), @LD@), e1))
 
 def ld.le(@HDA@) -> {Nat.is_lt(@LD@, 1n+@LS@) == True{} : Bool}:
-  C2.le.rw(@LD@, @LD@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LD@, 1n+@LS@), Nat.is_lt(@LD@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LD@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addr(@LD@, @LB@)))
+  Nt.le.rw(@LD@, @LD@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LD@, 1n+@LS@), Nat.is_lt(@LD@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LD@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addr(@LD@, @LB@)))
 
 def lb.le(@HDA@) -> {Nat.is_lt(@LB@, 1n+@LS@) == True{} : Bool}:
-  C2.le.rw(@LB@, @LB@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LB@, 1n+@LS@), Nat.is_lt(@LB@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LB@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addl(@LD@, @LB@)))
+  Nt.le.rw(@LB@, @LB@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LB@, 1n+@LS@), Nat.is_lt(@LB@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LB@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addl(@LD@, @LB@)))
 
 # below 2^24 is below Bd(23)
 def bd23(+L: Nat, +h: {Nat.is_lt(L, 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(L, Lk.Bd(23n)) == True{} : Bool}:
@@ -106,7 +106,7 @@ def eDN(@HDA@, @HB24@) -> {Nat.add(@DD@, @NN@) == @LS@ : Nat}:
     Equal.trans(Nat, Nat.add(@LD@, @NN@), Nat.add(@LD@, @LB@), @LS@, Equal.cong(Nat, Nat, z => Nat.add(@LD@, z), @NN@, @LB@, eN(@DA@, hb24)), len.cat(@DA@)))
 
 def hDN(@HDA@, @HB24@) -> {Nat.is_lt(Nat.add(@DD@, @NN@), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
-  C2.le.rw(Nat.add(@DD@, @NN@), @LS@, Arr.AR.P2(24n), eDN(@DA@, hb24), hb24)
+  Nt.le.rw(Nat.add(@DD@, @NN@), @LS@, Arr.AR.P2(24n), eDN(@DA@, hb24), hb24)
 
 # the input is nonempty, so it is packed at depth 23
 def pd.push(+p: List<&2, U32>, +x: U32, +t: List<&2, U32>) -> {BL.pack_depth(R.push_bytes(p, Con{x, t})) == 23n : Nat}:

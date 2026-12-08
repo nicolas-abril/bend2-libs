@@ -4,10 +4,16 @@ import Base
 import ./LAWS.bend as Laws
 import ./roundtrip.bend as R
 import ./proof/rtw.bend as Rw
-import ./proof/stl4.bend as S4
 import ./proof/stl6.bend as S6
 import ./proof/bln3.bend as Bl3
 import ../byte-words/lists.bend as BL
+import ./proof/cdi3.bend as I3
+import ./proof/cdi4.bend as I4
+import ./proof/stl1.bend as F1
+import ./deflate.bend as D
+import ../proof-kit/array.bend as Arr
+import ../proof-kit/packed.bend as Pk
+import ../proof-kit/lists.bend as Lk
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -19,12 +25,36 @@ def Laws.roundtrip(level, xs, ok):
 # The stream law: proof/stl6's STREAM.c (the law for bs from the law for a
 # Data copy c, up(c) == bs) given the per-batch list for c, bln3's BLc (each
 # batch's stream facts, bhbrb's BRH, and its output bound, stl1's BLEN, at
-# Q = 2^15, Cb = Bd(13)). bs is a List<&1, ..>, used once: stl4's DUP makes
-# the copy. gralha-gzip-frame proves its gzip law the same way.
-def LS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {S4.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {BL.large(R.all_bytes(bs)) == True{} : Bool}) -> {R.inflate_stream(R.stream_bytes(level, bs), BL.len(R.all_bytes(bs))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+# Q = 2^15, Cb = Bd(13)). bs is a List<&1, ..>, used once: Lk.DUP makes
+# the copy (proof-kit lists.bend). gralha-gzip-frame proves its gzip law the same way.
+def LS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {BL.large(R.all_bytes(bs)) == True{} : Bool}) -> {R.inflate_stream(R.stream_bytes(level, bs), BL.len(R.all_bytes(bs))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   match r:
     case (+c, +ec):
       S6.STREAM.c(level, bs, c, ec, ok, big, Bl3.BLc(level, c, S6.OKc(bs, c, ec, ok), S6.BIGc(bs, c, ec, big)))
 
 def Laws.stream(level, bs, ok, big):
-  LS(level, bs, S4.DUP(bs), ok, big)
+  LS(level, bs, Lk.DUP(bs), ok, big)
+
+# compress_depth: cdi3's DBG (the batch at any two depths, level 0's stored
+# writer or the chunks' records, cdi1's blD.eq) at compress's choice
+# U32.is_eq(level, 0)
+def CD(+level: U32, +final: Bool, +rs: List<&2, U32>, +dict: U32, +n: U32, +d1: Nat, +d2: Nat, +hd1: {Nat.is_lt(2n+d1, 31n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d2, 31n) == True{} : Bool}, +hl: {Nat.add(U32.to_nat(dict), U32.to_nat(n)) == Pk.lenn(rs) : Nat}, +hn: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +room1: {Nat.is_lt(Nat.add(Pk.lenn(rs), 16n), Lk.Bd(d1)) == True{} : Bool}, +room2: {Nat.is_lt(Nat.add(Pk.lenn(rs), 16n), Lk.Bd(d2)) == True{} : Bool}) -> {D.compress(Arr.AR.toArr(Pk.packr(d1, rs)), dict, n, level, final) == D.compress(Arr.AR.toArr(Pk.packr(d2, rs)), dict, n, level, final) : D.Parts}:
+  I3.DBG(U32.is_eq(level, 0), rs, dict, n, level, final, d1, d2, hd1, hd2, hl, hn, room1, room2, Arr.AR.P2(17n), {==})
+
+def Laws.compress_depth(level, final, rs, dict, n, d1, d2, hd1, hd2, hl, hn, room1, room2):
+  CD(level, final, rs, dict, n, d1, d2, hd1, hd2, hl, hn, room1, room2)
+
+# compress_parts: cdi4's E2 (one part at level 0; above, one per chunk,
+# at most 60 for n <= 60 * 253952)
+def Laws.compress_parts(level, final, rs, dict, n, d, hd, hl, hn, room, small):
+  I4.E2(rs, dict, n, level, final, d, hd, hl, hn, room, small)
+
+# stream_cons: stl1's EZ, with its bytes of b's parts (PC) as catb of
+# their list (PA)
+def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, U32>>, +h: List<&2, U32>) -> {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []), Lk.lapp(F1.PC(R.batch_parts(level, R.carry(h), b, False{}), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])), Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])),
+    F1.EZ(level, b, c, u, h),
+    Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.lapp(z, Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])), F1.PC(R.batch_parts(level, R.carry(h), b, False{}), []), Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Equal.sym(List<&2, U32>, Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), F1.PC(R.batch_parts(level, R.carry(h), b, False{}), []), F1.PA(R.batch_parts(level, R.carry(h), b, False{}), [], []))))
+
+def Laws.stream_cons(level, b, c, u, h):
+  SC(level, b, c, u, h)

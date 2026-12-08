@@ -59,11 +59,6 @@ def enc.nn(+fs: List<&2, St.Fb>, +o: Nat, +P: List<&2, Bool>, +hne: {Dc.isnilF(f
             case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
               {==}
 
-# the packed input as the model's Sink
-def pack.eq(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}) -> {BL.pack(xs) == Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)} : Words.Sink}:
-  +e1 = Equal.cong(Array<U32>, Words.Sink, a => BL.pack_go(xs, Words.Sink{a, 8388608, 0}), Array.new(U32, BL.pack_depth(xs), 0), Arr.AR.toArr(Pk.Zt(BL.pack_depth(xs))), Pk.Zt.new(BL.pack_depth(xs)))
-  Equal.trans(Words.Sink, BL.pack(xs), BL.pack_go(xs, Words.Sink{Arr.AR.toArr(Pk.Zt(BL.pack_depth(xs))), 8388608, 0}), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)}, e1, Lk.PG(BL.pack_depth(xs), Lk.pd.lt(xs), Lk.pd.lt2(xs), 8388608, xs, [], 0, {==}, Lk.pd.bd(xs, hb)))
-
 def ib(+z: List<&2, U32>, +n: U32) -> {R.inflate_bytes(z, n) == R.inflate_sink(BL.pack(z), n) : List<&2, U32>}:
   {==}
 
@@ -75,7 +70,7 @@ def pdc(+x: U32, +t: List<&2, U32>, +n: U32) -> {R.inf_list(D.inflate(Arr.AR.toA
 
 # inflate_bytes of a nonempty z is inflate on its packed array of depth 23
 def DT.b(+x: U32, +t: List<&2, U32>, +n: U32, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(Con{x, t}, [])), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(Con{x, t}, n) == R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)) : List<&2, U32>}:
-  +e1 = Equal.cong(Words.Sink, List<&2, U32>, s => R.inflate_sink(s, n), BL.pack(Con{x, t}), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, []))), 8388608, Lk.posn(Con{x, t}, 0)}, pack.eq(Con{x, t}, hl))
+  +e1 = Equal.cong(Words.Sink, List<&2, U32>, s => R.inflate_sink(s, n), BL.pack(Con{x, t}), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, []))), 8388608, Lk.posn(Con{x, t}, 0)}, Lk.pack.eq(Con{x, t}, hl))
   Equal.trans(List<&2, U32>, R.inflate_bytes(Con{x, t}, n), R.inflate_sink(BL.pack(Con{x, t}), n), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)), ib(Con{x, t}, n),
     Equal.trans(List<&2, U32>, R.inflate_sink(BL.pack(Con{x, t}), n), R.inflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, []))), 8388608, Lk.posn(Con{x, t}, 0)}, n), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)), e1,
       Equal.trans(List<&2, U32>, R.inflate_sink(Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, []))), 8388608, Lk.posn(Con{x, t}, 0)}, n), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(Con{x, t}, []))), 0, Lk.posn(Con{x, t}, 0), n)), isk(Pk.packr(BL.pack_depth(Con{x, t}), Lk.rev_onto(Con{x, t}, [])), 8388608, Lk.posn(Con{x, t}, 0), n), pdc(x, t, n))))

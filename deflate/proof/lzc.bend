@@ -9,6 +9,7 @@ import ./lzb.bend as Lb
 import ./lz77.bend as L
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 def ule(+x: U32, +m: U32) -> {Nat.is_lt(U32.to_nat(U32.and(x, m)), 1n+U32.to_nat(m)) == True{} : Bool}:
   match x m:
@@ -230,9 +231,9 @@ def sub.le(C: Nat, I: Nat) -> {Nat.is_lt(Nat.sub(I, C), 1n+I) == True{} : Bool}:
     case C 0n:
       {==}
     case 0n 1n+(+i):
-      L.lt.self(1n+i)
+      Nt.lt.self2(1n+i)
     case 1n+(+c) 1n+(+i):
-      L.lt.succ(Nat.sub(i, c), 1n+i, sub.le(c, i))
+      Nt.lt.succ(Nat.sub(i, c), 1n+i, sub.le(c, i))
 
 def subself(I: Nat) -> {Nat.sub(I, I) == 0n : Nat}:
   match I:
@@ -337,8 +338,8 @@ def Vupd(+d: Nat, +t: Arr.D.BT, +i: U32, +c: U32, +first: U32, +maxlen: U32, +I:
   +hY0 = L.pos.r(d, C1, I, ML, hlt, hX)
   +hY = Equal.trans(Bool, Nat.is_lt(1n+Pk.q4(Nat.add(ML, C1)), P), Nat.is_lt(1n+Pk.q4(Nat.add(C1, ML)), P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Pk.q4(z), P), Nat.add(ML, C1), Nat.add(C1, ML), Arr.C4.Nat.add_comm(ML, C1)), hY0)
   +q = L.qb(Nat.add(I, ML), P, hX)
-  +hbI = L.le.lt(Nat.add(I, 4n), 4n+Nat.add(I, ML), B, le.i4(I, ML), q)
-  +hbC = L.le.lt(Nat.add(1n+C1, 3n), 4n+Nat.add(I, ML), B, le.c4(C1, I, ML, hlt), q)
+  +hbI = Nt.le.lt(Nat.add(I, 4n), 4n+Nat.add(I, ML), B, le.i4(I, ML), q)
+  +hbC = Nt.le.lt(Nat.add(1n+C1, 3n), 4n+Nat.add(I, ML), B, le.c4(C1, I, ML, hlt), q)
   +more = U32.is_gt(maxlen, 4)
   +hi = INV0(more, maxlen, {==}, d, t, i, c, I, C1, hI, hc, e4, hm, h2, hbI, hbC)
   +gd = L.MWS(64n, d, t, I, C1, (i + 4 : U32), (c + 3 : U32), 4, more, maxlen, h2, hXc, hY, hi)

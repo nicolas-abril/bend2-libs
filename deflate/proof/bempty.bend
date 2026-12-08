@@ -7,7 +7,6 @@ import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
-import ./concat.bend as Cn
 import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./enloop.bend as El
@@ -86,7 +85,7 @@ def NZE(final: Bool) -> {Dc.isnilF(FS(final)) == False{} : Bool}:
 def cat.nil(+d: List<&2, U32>) -> {R.cat_bytes(d, []) == d : List<&2, U32>}:
   Equal.trans(List<&2, U32>, R.cat_bytes(d, []), Lk.rev_onto(R.push_bytes(d, []), []), d, By.pb.ro(R.push_bytes(d, []), []),
     Equal.trans(List<&2, U32>, Lk.rev_onto(R.push_bytes(d, []), []), Lk.rev_onto(Lk.rev_onto(d, []), []), d, Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(z, []), R.push_bytes(d, []), Lk.rev_onto(d, []), By.pb.ro(d, [])),
-      Equal.trans(List<&2, U32>, Lk.rev_onto(Lk.rev_onto(d, []), []), Cn.lapp(d, []), d, By.ro.ro(d, [], []), Cn.lapp.nil(d))))
+      Equal.trans(List<&2, U32>, Lk.rev_onto(Lk.rev_onto(d, []), []), Lk.lapp(d, []), d, By.ro.ro(d, [], []), Lk.lapp.nil(d))))
 
 # Exported: BATCH for the empty batch at level != 0, any dictionary d, either final flag, any Q
 def BATCH.e(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +final: Bool, +Q: Nat) -> B0.BRB(level, d, [], final, Q):

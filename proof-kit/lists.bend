@@ -760,3 +760,120 @@ def at.ro(zs: List<&2, U32>, +acc: List<&2, U32>, +i: Nat) -> {Pk.Sp(rev_onto(zs
         case 1n+(+p):
           %Equal.sym(Nat, Nat.add(Pk.lenn(acc), 1n+p), 1n+Nat.add(Pk.lenn(acc), p), Arr.C4.Nat.add_succ(Pk.lenn(acc), p)) : {Pk.Sp(rev_onto(t, Con{z, acc}), _) == at(t, p) : U32}
           at.ro(t, Con{z, acc}, p)
+
+# Bd(d) = 2^d 4
+def Bd4(+d: Nat) -> {Bd(d) == Arr.C4.Nat.up(d, 4n) : Nat}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => Nat.double(z), Bd(p), Arr.C4.Nat.up(p, 4n), Bd4(p))
+
+def up32.bd(+dm: Nat, +n: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, n), Bd(dm)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(16n, n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  Arr.BP.lt.trans(Nat.add(16n, n), Bd(dm), Arr.C4.Nat.up(32n, 1n), hB, Bd.ltk(dm, 32n, hdm30))
+
+# the room put_byte asks for fits 2^dm words
+def need1.fit(+p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +dm: Nat, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, n), Bd(dm)) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Nt.room.N((p + 1 : U32)))) == False{} : Bool}:
+  +nq = Nt.need1(p, n, hp, Arr.C4.Nat.up(32n, 1n), {==}, up32.bd(dm, n, hdm30, hB))
+  +f = Nt.le.nlt(4n+Pk.q4(1n+n), Arr.AR.P2(dm), Nt.lt.le2(4n+Pk.q4(1n+n), 6n+Pk.q4(n), 1n+Arr.AR.P2(dm), Nt.q4t(n), Pk.q4.lt(Nat.add(16n, n), Arr.AR.P2(dm), hB)))
+  Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(dm), U32.to_nat(Nt.room.N((p + 1 : U32)))), Nat.is_lt(Arr.AR.P2(dm), 4n+Pk.q4(1n+n)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.AR.P2(dm), z), U32.to_nat(Nt.room.N((p + 1 : U32))), 4n+Pk.q4(1n+n), nq), f)
+
+def lapp(+xs: List<&2, U32>, +ys: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{+h, +t}:
+      Con{h, lapp(t, ys)}
+
+def lapp.assoc(+xs: List<&2, U32>, +ys: List<&2, U32>, +zs: List<&2, U32>) -> {lapp(lapp(xs, ys), zs) == lapp(xs, lapp(ys, zs)) : List<&2, U32>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, lapp(lapp(t, ys), zs), lapp(t, lapp(ys, zs)), lapp.assoc(t, ys, zs))
+
+def lapp.nil(+xs: List<&2, U32>) -> {lapp(xs, []) == xs : List<&2, U32>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, lapp(t, []), t, lapp.nil(t))
+
+# the state's list with acc after it
+def apps(r: Array<U32> & List<&2, U32>, +acc: List<&2, U32>) -> Array<U32> & List<&2, U32>:
+  match r:
+    case (a, l):
+      (a, lapp(l, acc))
+
+# unpack_go never looks at its list: acc rides along at the end
+def UG5(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, +acc: List<&2, U32>, +j: U32) -> {BL.unpack_go(n, BL.unpack_put(r, lapp(l, acc)), j) == apps(BL.unpack_go(n, BL.unpack_put(r, l), j), acc) : Array<U32> & List<&2, U32>}:
+  match n, r:
+    case 0n, (a, +b):
+      {==}
+    case 1n+p, (a, +b):
+      UG5(p, Words.byte_at(a, j), Con{b, l}, acc, (j - 1 : U32))
+
+# the same for the list unpack_go ends with
+def UGL(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, lapp(l, acc)), j)) == lapp(BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, l), j)), acc) : List<&2, U32>}:
+  match n, r:
+    case 0n, (a, +b):
+      {==}
+    case 1n+p, (a, +b):
+      UGL(p, Words.byte_at(a, j), Con{b, l}, acc, (j - 1 : U32))
+
+def UO2(k: Nat, a: Array<U32>, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(k, (a, lapp(l, acc)), j)) == lapp(BL.unpack_list(BL.unpack_go(k, (a, l), j)), acc) : List<&2, U32>}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      UGL(p, Words.byte_at(a, j), l, acc, (j - 1 : U32))
+
+# a Sink's bytes go in front of whatever list it is given
+def so.split2(ob: Words.Sink, +Y: List<&2, U32>, -acc: List<&2, U32>) -> {BL.sink_onto(ob, lapp(Y, acc)) == lapp(BL.sink_onto(ob, Y), acc) : List<&2, U32>}:
+  match ob:
+    case Words.Sink{a, cap, +pos}:
+      UO2(U32.to_nat(pos), a, Y, acc, (pos - 1 : U32))
+
+# the Sinks' bytes one after another, in front of acc
+def catb(l: List<&1, Words.Sink>, +acc: List<&2, U32>) -> List<&2, U32>:
+  match l:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      BL.sink_onto(h, catb(t, acc))
+
+def SO(l: List<&1, Words.Sink>, -r: List<&1, Words.Sink>, +acc: List<&2, U32>) -> {BL.sinks_onto(List.reverse.go(&1, Words.Sink, l, r), acc) == BL.sinks_onto(r, catb(l, acc)) : List<&2, U32>}:
+  match l:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      SO(t, Con{h, r}, acc)
+
+# sinks_bytes is the concatenation
+def sb.cat(l: List<&1, Words.Sink>) -> {BL.sinks_bytes(l) == catb(l, []) : List<&2, U32>}:
+  SO(l, [], [])
+
+def up(c: List<&2, List<&2, U32>>) -> List<&1, List<&2, U32>>:
+  match c:
+    case Nil{}:
+      []
+    case Con{x, r}:
+      Con{x, up(r)}
+
+def DC(+b: List<&2, U32>, -t: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {up(c) == t : List<&1, List<&2, U32>>}>) -> Sigma<&2, &2, List<&2, List<&2, U32>>, c => {up(c) == Con{b, t} : List<&1, List<&2, U32>>}>:
+  match r:
+    case (+c, +e):
+      (Con{b, c}, Equal.cong(List<&1, List<&2, U32>>, List<&1, List<&2, U32>>, l => Con{b, l}, up(c), t, e))
+
+# a Data copy of the batch list
+def DUP(bs: List<&1, List<&2, U32>>) -> Sigma<&2, &2, List<&2, List<&2, U32>>, c => {up(c) == bs : List<&1, List<&2, U32>>}>:
+  match bs:
+    case Nil{}:
+      ([], {==})
+    case Con{+b, t}:
+      DC(b, t, DUP(t))
+
+# the packed input as the model's Sink
+def pack.eq(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(rev_onto(xs, [])), Bd(23n)) == True{} : Bool}) -> {BL.pack(xs) == Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), rev_onto(xs, []))), 8388608, posn(xs, 0)} : Words.Sink}:
+  +e1 = Equal.cong(Array<U32>, Words.Sink, a => BL.pack_go(xs, Words.Sink{a, 8388608, 0}), Array.new(U32, BL.pack_depth(xs), 0), Arr.AR.toArr(Pk.Zt(BL.pack_depth(xs))), Pk.Zt.new(BL.pack_depth(xs)))
+  Equal.trans(Words.Sink, BL.pack(xs), BL.pack_go(xs, Words.Sink{Arr.AR.toArr(Pk.Zt(BL.pack_depth(xs))), 8388608, 0}), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), rev_onto(xs, []))), 8388608, posn(xs, 0)}, e1, PG(BL.pack_depth(xs), pd.lt(xs), pd.lt2(xs), 8388608, xs, [], 0, {==}, pd.bd(xs, hb)))

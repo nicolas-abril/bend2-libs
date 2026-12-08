@@ -30,6 +30,7 @@ import ./dfb.bend as Bk
 import ./enfuel2.bend as F2
 import ./lzr.bend as Lr
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Nat facts
 def DROPL(x: Nat, +y: Nat, +Y: Nat, +Bv: Nat, h: {Nat.is_lt(Nat.add(Nat.add(x, y), Y), Bv) == True{} : Bool}) -> {Nat.is_lt(Nat.add(y, Y), Bv) == True{} : Bool}:
@@ -66,7 +67,7 @@ def STSL(+SC: Nat, +Rr: Nat, +a: Wr.AW, +aso: Wr.AW, +Bv: Nat, +h: {Nat.is_lt(Na
   +e = Equal.trans(Nat, Nat.add(Rr, Nat.add(SC, Y)), Nat.add(SC, Nat.add(Rr, Y)), Nat.add(Nat.add(SC, Rr), Y), F2.adds(SC, Rr, Y), Equal.sym(Nat, Nat.add(Nat.add(SC, Rr), Y), Nat.add(SC, Nat.add(Rr, Y)), ASSOC(SC, Rr, Y)))
   +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(Rr, Nat.add(SC, Y)), Bv), Nat.is_lt(Nat.add(Nat.add(SC, Rr), Y), Bv), True{}, Equal.cong(Nat, Bool, q => Nat.is_lt(q, Bv), Nat.add(Rr, Nat.add(SC, Y)), Nat.add(Nat.add(SC, Rr), Y), e), h)
   +hm = Lr.addl.le(Rr, X, Nat.add(SC, Y), hsg)
-  L.le.lt(Nat.add(Rr, X), Nat.add(Rr, Nat.add(SC, Y)), Bv, hm, h1)
+  Nt.le.lt(Nat.add(Rr, X), Nat.add(Rr, Nat.add(SC, Y)), Bv, hm, h1)
 
 def ADSL(r: Bool, c: Bool, +Rr: Nat, +aso: Wr.AW, +ady: Wr.AW, +Bv: Nat, +h1: {rm(Rr, aso, Bv) == True{} : Bool}, +h2: {rm(Rr, ady, Bv) == True{} : Bool}) -> {rm(Rr, E3.adf(r, c, aso, ady), Bv) == True{} : Bool}:
   match r c:

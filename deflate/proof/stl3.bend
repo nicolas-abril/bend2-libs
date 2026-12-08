@@ -11,7 +11,6 @@ import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./topa.bend as Ta
 import ./decoder.bend as Dc
-import ./concat.bend as Cn
 import ./chunks2.bend as C2
 import ./top0.bend as T0
 import ./entile4.bend as E4

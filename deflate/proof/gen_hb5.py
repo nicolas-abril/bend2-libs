@@ -97,7 +97,6 @@ import ./lzl.bend as Z
 import ./topa.bend as Ta
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
-import ./concat.bend as Cn
 import ./enbk.bend as Eb
 import ./enloop.bend as El
 import ./enchk.bend as Ek
@@ -151,10 +150,10 @@ def FB2(+y: U32, +h: {{Nat.is_lt(Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n)) == 
   +q = U32.to_nat((y / 256 : U32))
   +W = U32.to_nat(256)
   +lW = Nt.nlt.le(Nat.mul(q, W), U32.to_nat(y), L0l.jle(Nat.mul(q, W), U32.to_nat((y % 256 : U32)), U32.to_nat(y), R18.DV256(y)))
-  +lq = Nt.le.trans(q, Nat.mul(q, W), U32.to_nat(y), C2.le.rw(q, Nat.mul(q, 1n), Nat.mul(q, W), Equal.sym(Nat, Nat.mul(q, 1n), q, Equal.trans(Nat, Nat.mul(q, 1n), Nat.mul(1n, q), q, Sz.MC(q, 1n), Arr.C4.Nat.add_zero(q))), Sz.MMG(q, 1n, W, {{==}})), lW)
-  +e4 = Es.add4(19n, {{==}}, (y / 256 : U32), q, {{==}}, Lz.le.lt(Nat.add(q, 3n), Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n), Nt.add.le.l(q, U32.to_nat(y), 3n, lq), h))
-  +l160 = C2.le.rw(Sz.F160(q), Nat.mul(q, 160n), U32.to_nat(y), F160M(q), Nt.le.trans(Nat.mul(q, 160n), Nat.mul(q, W), U32.to_nat(y), Sz.MMG(q, 160n, W, {{==}}), lW))
-  C2.le.rw(Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(4n, q)), Nat.add(640n, U32.to_nat(y)), Equal.trans(Nat, Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(q, 4n)), Sz.F160(Nat.add(4n, q)), Equal.cong(Nat, Nat, z => Sz.F160(z), U32.to_nat((y / 256 + 4 : U32)), Nat.add(q, 4n), e4), Equal.cong(Nat, Nat, z => Sz.F160(z), Nat.add(q, 4n), Nat.add(4n, q), Arr.C4.Nat.add_comm(q, 4n))),
+  +lq = Nt.le.trans(q, Nat.mul(q, W), U32.to_nat(y), Nt.le.rw(q, Nat.mul(q, 1n), Nat.mul(q, W), Equal.sym(Nat, Nat.mul(q, 1n), q, Equal.trans(Nat, Nat.mul(q, 1n), Nat.mul(1n, q), q, Sz.MC(q, 1n), Arr.C4.Nat.add_zero(q))), Sz.MMG(q, 1n, W, {{==}})), lW)
+  +e4 = Es.add4(19n, {{==}}, (y / 256 : U32), q, {{==}}, Nt.le.lt(Nat.add(q, 3n), Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n), Nt.add.le.l(q, U32.to_nat(y), 3n, lq), h))
+  +l160 = Nt.le.rw(Sz.F160(q), Nat.mul(q, 160n), U32.to_nat(y), F160M(q), Nt.le.trans(Nat.mul(q, 160n), Nat.mul(q, W), U32.to_nat(y), Sz.MMG(q, 160n, W, {{==}}), lW))
+  Nt.le.rw(Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(4n, q)), Nat.add(640n, U32.to_nat(y)), Equal.trans(Nat, Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(q, 4n)), Sz.F160(Nat.add(4n, q)), Equal.cong(Nat, Nat, z => Sz.F160(z), U32.to_nat((y / 256 + 4 : U32)), Nat.add(q, 4n), e4), Equal.cong(Nat, Nat, z => Sz.F160(z), Nat.add(q, 4n), Nat.add(4n, q), Arr.C4.Nat.add_comm(q, 4n))),
     Nt.add.le.r(640n, Sz.F160(q), U32.to_nat(y), l160))
 
 # the closed per-chunk bound: 640 + 253952 + 9 * 253952 <= d8(317520)
@@ -214,7 +213,7 @@ def WKY({P}, +Q: Nat, +good: U32, {HS}, {HH}, +hr: W4.HRK({PA})) -> {BRYt}:
 out.append(f"""# the final writer's bytes from its bits bound
 def HHC(+k: U32, +n: U32, {HS}, +af: Wr.AW, +hY: {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(af))), 1n+{Wst}) == True{{}} : Bool}}) -> {{Nat.is_lt(Sk.hn(Wr.aw.h(af)), 1n+{Hc}) == True{{}} : Bool}}:
   Sz.D8L(Sk.hn(Wr.aw.h(af)), {Hc}, Nt.le.trans(Ta.d8(Sk.hn(Wr.aw.h(af))), {Wst}, Ta.d8({Hc}), hY,
-                  WB({F0}, Nat.sub({Nn}, {B0}), Nt.le.rwb(Sz.F160({F0}), Nat.add(640n, {Y}), Nat.add(640n, Nat.sub({Nn}, {B0})), Equal.cong(Nat, Nat, z => Nat.add(640n, z), {Y}, Nat.sub({Nn}, {B0}), {eY}), FB2({Yt}, Lz.le.lt(Nat.add({Y}, 3n), Nat.add({Nn}, 3n), Arr.AR.P2(19n), Nt.add.le.l({Y}, {Nn}, 3n, C2.le.rw({Y}, Nat.sub({Nn}, {B0}), {Nn}, {eY}, C2.sub.le0({Nn}, {B0}))), E6.HNB(k, n, hS)))), R18.CHL(k, n, hS))))
+                  WB({F0}, Nat.sub({Nn}, {B0}), Nt.le.rwb(Sz.F160({F0}), Nat.add(640n, {Y}), Nat.add(640n, Nat.sub({Nn}, {B0})), Equal.cong(Nat, Nat, z => Nat.add(640n, z), {Y}, Nat.sub({Nn}, {B0}), {eY}), FB2({Yt}, Nt.le.lt(Nat.add({Y}, 3n), Nat.add({Nn}, 3n), Arr.AR.P2(19n), Nt.add.le.l({Y}, {Nn}, 3n, Nt.le.rw({Y}, Nat.sub({Nn}, {B0}), {Nn}, {eY}, C2.sub.le0({Nn}, {B0}))), E6.HNB(k, n, hS)))), R18.CHL(k, n, hS))))
 
 # the chunk's Sink from its final writer
 def LKM({P}, +Q: Nat, +good: U32, {HS}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{}} : Bool}}, +h36: {{Nat.is_lt(36n, Lk.Bd(dm)) == True{{}} : Bool}}, r: {BRYt})

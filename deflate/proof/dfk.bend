@@ -211,7 +211,7 @@ def FLC(ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(9n)) == True{
       +Y = U32.to_nat(S.ksym(k))
       +hKr = Tb.lt.pred(kn(r), Lk.Bd(dB), hK)
       +ih = FLC(r, X, hX, d, t, B, hr, dB, h2, hKr)
-      +hb = C2.lelt(1n+cnt(r, X), 1n+kn(r), Lk.Bd(dB), CLE(r, X), hK)
+      +hb = Nt.lelt(1n+cnt(r, X), 1n+kn(r), Lk.Bd(dB), CLE(r, X), hK)
       FLS(Nat.is_eq(X, Y), 9n, S.flt(r), S.FLP(r), X, Y, hX, KSY(k, d, t, I, hk), {==}, cnt(r, X), ih, dB, h2, hb)
 
 # the distance counts likewise
@@ -236,7 +236,7 @@ def FDC(ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(5n)) == True{
       +hk = Arr.BP.and.r(S.kv(d, t, B, r), S.kt(d, t, I, k), hv)
       +hKr = Tb.lt.pred(kn(r), Lk.Bd(dB), hK)
       +ih = FDC(r, X, hX, d, t, B, hD, hr, dB, h2, hKr)
-      +hb = C2.lelt(1n+cntd(r, X), 1n+kn(r), Lk.Bd(dB), CLD(r, X), hK)
+      +hb = Nt.lelt(1n+cntd(r, X), 1n+kn(r), Lk.Bd(dB), CLD(r, X), hK)
       FDS(k, S.fdt(r), S.FDP(r), X, hX, d, t, I, hD, hk, cntd(r, X), ih, dB, h2, hb)
 
 # Through two_live and the end-of-block bump
@@ -258,7 +258,7 @@ def TLP(few: Bool, +d: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(d, F) == True{} : Bo
       +c1 = Nat.is_eq(X, Y1)
       +W1 = Nat.add(b2n(c0), W)
       +e0 = FLS(c0, d, F, hF, X, Y0, hX, h0, {==}, W, eW, dB, h2, Tb.lt.pred(1n+W, Lk.Bd(dB), hb))
-      +hb1 = C2.lelt(1n+W1, 2n+W, Lk.Bd(dB), addb(c0, W, W, Nt.le.refl(W)), hb)
+      +hb1 = Nt.lelt(1n+W1, 2n+W, Lk.Bd(dB), addb(c0, W, W, Nt.le.refl(W)), hb)
       +e1 = FLS(c1, d, F0, hF0, X, Y1, hX, h1, {==}, W1, e0, dB, h2, hb1)
       Equal.trans(Bool, Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X))), Nat.is_lt(0n, Nat.add(b2n(c1), W1)), True{},
         Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X)), Nat.add(b2n(c1), W1), e1),
@@ -285,8 +285,8 @@ def GLP(+ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(9n)) == True
   +hK2 = Tb.lt.pred(2n+kn(ks), Lk.Bd(dB), hK)
   +hK1 = Tb.lt.pred(1n+kn(ks), Lk.Bd(dB), hK2)
   +hK0 = Tb.lt.pred(kn(ks), Lk.Bd(dB), hK1)
-  +e1 = FLS(c, 9n, F, S.FLP(ks), X, Y, hX, {==}, {==}, V, FLC(ks, X, hX, d, t, B, hv, dB, h2, hK0), dB, h2, C2.lelt(1n+V, 1n+kn(ks), Lk.Bd(dB), CLE(ks, X), hK1))
-  +hb = C2.lelt(2n+W, 3n+kn(ks), Lk.Bd(dB), addb(c, V, kn(ks), CLE(ks, X)), hK)
+  +e1 = FLS(c, 9n, F, S.FLP(ks), X, Y, hX, {==}, {==}, V, FLC(ks, X, hX, d, t, B, hv, dB, h2, hK0), dB, h2, Nt.lelt(1n+V, 1n+kn(ks), Lk.Bd(dB), CLE(ks, X), hK1))
+  +hb = Nt.lelt(2n+W, 3n+kn(ks), Lk.Bd(dB), addb(c, V, kn(ks), CLE(ks, X)), hK)
   TLP(U32.is_lt(ED.nzg(U32.to_nat(286), F1, 0, 0), 2), 9n, F1, Arr.AR.perf.put(9n, F, Y, (Arr.AR.A.at(9n, F, Y) + 1 : U32), S.FLP(ks)), X, hX, {==}, {==}, W, e1, dB, h2, hb, hp)
 
 # entry X of GD is positive when the count is
@@ -296,7 +296,7 @@ def GDP(+ks: List<&2, P.TkM>, +X: Nat, +hX: {Nat.is_lt(X, Arr.AR.P2(5n)) == True
   +hK2 = Tb.lt.pred(2n+kn(ks), Lk.Bd(dB), hK)
   +hK1 = Tb.lt.pred(1n+kn(ks), Lk.Bd(dB), hK2)
   +hK0 = Tb.lt.pred(kn(ks), Lk.Bd(dB), hK1)
-  +hb = C2.lelt(2n+cntd(ks, X), 2n+kn(ks), Lk.Bd(dB), CLD(ks, X), hK2)
+  +hb = Nt.lelt(2n+cntd(ks, X), 2n+kn(ks), Lk.Bd(dB), CLD(ks, X), hK2)
   TLP(U32.is_lt(ED.nzg(U32.to_nat(30), S.fdt(ks), 0, 0), 2), 5n, S.fdt(ks), S.FDP(ks), X, hX, {==}, {==}, cntd(ks, X), FDC(ks, X, hX, d, t, B, hD, hv, dB, h2, hK0), dB, h2, hb, hp)
 
 # a positive U32 is not 0
@@ -525,7 +525,7 @@ def MNT(ks: List<&2, P.TkM>, +Ex: Nat, +hE: {Nat.is_lt(2n+Ex, 32n) == True{} : B
       {==}
     case Con{+k, +r}:
       +hr = Tb.lt.pred(kn(r), 1n+Arr.AR.P2(Ex), hk)
-      +hb = C2.lelt(1n+kn(r), Arr.AR.P2(Ex), Lk.Bd(Ex), hk, lq2(Arr.AR.P2(Ex), Arr.AR.p2.pos(Ex)))
+      +hb = Nt.lelt(1n+kn(r), Arr.AR.P2(Ex), Lk.Bd(Ex), hk, lq2(Arr.AR.P2(Ex), Arr.AR.p2.pos(Ex)))
       Lk.succ.ok(Ex, hE, S.mnt(r), kn(r), MNT(r, Ex, hE, hr), hb)
 
 # Exported: DF1's hnt
@@ -566,7 +566,7 @@ def DLE(J: Nat, +L: Nat) -> {Nat.is_lt(Nat.double(J), 1n+Nat.double(Nat.add(J, L
 
 # a < b <= X
 def GT1(+a: Nat, +b: Nat, +X: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2: {Nat.is_lt(X, b) == False{} : Bool}) -> {Nat.is_lt(a, X) == True{} : Bool}:
-  C2.lelt(1n+a, b, 1n+X, h1, Nt.nlt.le(b, X, h2))
+  Nt.lelt(1n+a, b, 1n+X, h1, Nt.nlt.le(b, X, h2))
 
 def ltff(x: Nat) -> {Nat.is_lt(x, x) == False{} : Bool}:
   match x:

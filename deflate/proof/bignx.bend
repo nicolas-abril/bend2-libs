@@ -13,7 +13,7 @@ import ../../proof-kit/nat.bend as Nt
 
 # a <= b gives 2^k a <= 2^k b
 def upLe(+k: Nat, +a: Nat, +b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(Arr.C4.Nat.up(k, a), 1n+Arr.C4.Nat.up(k, b)) == True{} : Bool}:
-  Nt.nlt.le(Arr.C4.Nat.up(k, a), Arr.C4.Nat.up(k, b), Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(k, b), Arr.C4.Nat.up(k, a)), Nat.is_lt(b, a), False{}, Bn.upLt(k, b, a), Nt.le.flip(a, b, h)))
+  Nt.nlt.le(Arr.C4.Nat.up(k, a), Arr.C4.Nat.up(k, b), Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(k, b), Arr.C4.Nat.up(k, a)), Nat.is_lt(b, a), False{}, Nt.upLt(k, b, a), Nt.le.flip(a, b, h)))
 
 # a <= b gives 2 a <= 2 b
 def dblLe(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(Nat.double(a), 1n+Nat.double(b)) == True{} : Bool}:
@@ -76,5 +76,5 @@ def R18G(+k: Nat, +X: Nat, +P: Nat, +H: Nat,
           Equal.cong(Nat, Nat, z => Nat.add(Nat.add(U1, z), U4), Arr.C4.Nat.up(k, Nat.add(66n, Nat.double(62n))), Nat.add(U2, Arr.C4.Nat.up(k, Nat.double(62n))), eC),
           Equal.cong(Nat, Nat, z => Nat.add(Nat.add(U1, Nat.add(U2, z)), U4), Arr.C4.Nat.up(k, Nat.double(62n)), Nat.double(U3), eD)))))
   +le = Nt.le.rwb(S, T, Arr.C4.Nat.up(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n)), e, m0)
-  +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n)), Arr.C4.Nat.up(k, Arr.C4.Nat.up(6n, 4n))), Nat.is_lt(Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n), Arr.C4.Nat.up(6n, 4n)), True{}, Bn.upLt(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n), Arr.C4.Nat.up(6n, 4n)), {==})
-  Lz.le.lt(S, Arr.C4.Nat.up(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n)), Arr.C4.Nat.up(k, Arr.C4.Nat.up(6n, 4n)), le, lt)
+  +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n)), Arr.C4.Nat.up(k, Arr.C4.Nat.up(6n, 4n))), Nat.is_lt(Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n), Arr.C4.Nat.up(6n, 4n)), True{}, Nt.upLt(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n), Arr.C4.Nat.up(6n, 4n)), {==})
+  Nt.le.lt(S, Arr.C4.Nat.up(k, Nat.add(Nat.add(63n, Nat.add(66n, Nat.double(62n))), 1n)), Arr.C4.Nat.up(k, Arr.C4.Nat.up(6n, 4n)), le, lt)

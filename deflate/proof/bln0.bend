@@ -27,9 +27,9 @@ def KC(+L: Nat) -> {Nat.is_lt(Nat.add(Nat.double(L), Nat.add(Nat.double(Ta.d8(L)
   +D = Nat.double(Ta.d8(L))
   +e1 = Equal.cong(Nat, Nat, z => Nat.add(dL, z), Nat.add(D, dL), Nat.add(dL, D), Arr.C4.Nat.add_comm(D, dL))
   +e2 = Equal.sym(Nat, Nat.add(Nat.add(dL, dL), D), Nat.add(dL, Nat.add(dL, D)), Arr.C4.Nat.add_assoc(dL, dL, D))
-  +h = C2.le.rw(Nat.add(dL, dL), Nat.double(dL), Ta.d8(L), Equal.sym(Nat, Nat.double(dL), Nat.add(dL, dL), Arr.V.Dbl.add(dL)), Sz.LE2(Nat.double(dL)))
+  +h = Nt.le.rw(Nat.add(dL, dL), Nat.double(dL), Ta.d8(L), Equal.sym(Nat, Nat.double(dL), Nat.add(dL, dL), Arr.V.Dbl.add(dL)), Sz.LE2(Nat.double(dL)))
   +h2 = Nt.add.le.l(Nat.add(dL, dL), Ta.d8(L), D, h)
-  C2.le.rw(Nat.add(dL, Nat.add(D, dL)), Nat.add(Nat.add(dL, dL), D), Nat.add(Ta.d8(L), D), Equal.trans(Nat, Nat.add(dL, Nat.add(D, dL)), Nat.add(dL, Nat.add(dL, D)), Nat.add(Nat.add(dL, dL), D), e1, e2), h2)
+  Nt.le.rw(Nat.add(dL, Nat.add(D, dL)), Nat.add(Nat.add(dL, dL), D), Nat.add(Ta.d8(L), D), Equal.trans(Nat, Nat.add(dL, Nat.add(D, dL)), Nat.add(dL, Nat.add(dL, D)), Nat.add(Nat.add(dL, dL), D), e1, e2), h2)
 
 # 2 ((640 + L) + (d8 L + L)) <= d8 (160 + 3 L)
 def K(+L: Nat) -> {Nat.is_lt(Nat.double(Nat.add(Nat.add(640n, L), Nat.add(Ta.d8(L), L))), 1n+Ta.d8(Nat.add(160n, t3(L)))) == True{} : Bool}:
@@ -47,7 +47,7 @@ def K(+L: Nat) -> {Nat.is_lt(Nat.double(Nat.add(Nat.add(640n, L), Nat.add(Ta.d8(
   +eR = Equal.trans(Nat, Ta.d8(Nat.add(160n, t3(L))), Nat.add(Ta.d8(160n), Ta.d8(t3(L))), Nat.add(Nat.double(640n), Nat.add(Ta.d8(L), D)), f1, f2)
   +h = Nt.add.le.r(Nat.double(640n), Nat.add(dL, Nat.add(D, dL)), Nat.add(Ta.d8(L), D), KC(L))
   Nt.le.rwb(Nat.double(Nat.add(Nat.add(640n, L), Nat.add(Ta.d8(L), L))), Nat.add(Nat.double(640n), Nat.add(Ta.d8(L), D)), Ta.d8(Nat.add(160n, t3(L))), Equal.sym(Nat, Ta.d8(Nat.add(160n, t3(L))), Nat.add(Nat.double(640n), Nat.add(Ta.d8(L), D)), eR),
-    C2.le.rw(Nat.double(Nat.add(Nat.add(640n, L), Nat.add(Ta.d8(L), L))), Nat.add(Nat.double(640n), Nat.add(dL, Nat.add(D, dL))), Nat.add(Nat.double(640n), Nat.add(Ta.d8(L), D)), eL, h))
+    Nt.le.rw(Nat.double(Nat.add(Nat.add(640n, L), Nat.add(Ta.d8(L), L))), Nat.add(Nat.double(640n), Nat.add(dL, Nat.add(D, dL))), Nat.add(Nat.double(640n), Nat.add(Ta.d8(L), D)), eL, h))
 
 # Exported: d8 H <= W(F, L) and 160 F <= 640 + L give 2 H <= 160 + 3 L
 def HHG(+F: Nat, +L: Nat, +H: Nat, +hF: {Nat.is_lt(Sz.F160(F), 1n+Nat.add(640n, L)) == True{} : Bool}, +hY: {Nat.is_lt(Ta.d8(H), 1n+Sz.W(F, L)) == True{} : Bool}) -> {Nat.is_lt(Nat.double(H), 1n+Nat.add(160n, t3(L))) == True{} : Bool}:
@@ -82,7 +82,7 @@ def SUMB(m: Nat, +X: Nat, +B: Nat, +C: Nat, +R: Nat, +hB: {Nat.is_lt(Nat.double(
     case 0n:
       hX
     case 1n+(+p):
-      +hX3 = C2.le.rw(Nat.double(Nat.add(B, X)), Nat.add(Nat.double(B), Nat.double(X)), Nat.add(t3(C), R), Arr.C4.Nat.double_add(B, X), Nt.add.le(Nat.double(B), Nat.double(X), t3(C), R, hB, hX))
+      +hX3 = Nt.le.rw(Nat.double(Nat.add(B, X)), Nat.add(Nat.double(B), Nat.double(X)), Nat.add(t3(C), R), Arr.C4.Nat.double_add(B, X), Nt.add.le(Nat.double(B), Nat.double(X), t3(C), R, hB, hX))
       Nt.le.rwb(Nat.double(H3b.bnd(p, Nat.add(B, X), B)), Nat.add(t3(Nat.mul(p, C)), Nat.add(t3(C), R)), Nat.add(t3(Nat.mul(1n+p, C)), R), T3S(Nat.mul(p, C), C, R),
         SUMB(p, Nat.add(B, X), B, C, Nat.add(t3(C), R), hB, hX3))
 
@@ -94,7 +94,7 @@ def E182(+Y: Nat) -> {Nat.add(Nat.add(160n, Y), 22n) == Nat.add(Y, 182n) : Nat}:
 # Exported: 2 T <= 3 M + ((160 + 3 L) + 22) with M + L == N gives 2 T <= 3 N + Cb (Cb > 182)
 def FIN(+T: Nat, +M: Nat, +L: Nat, +N: Nat, +Cb: Nat, +eN: {Nat.add(M, L) == N : Nat}, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool},
     +h: {Nat.is_lt(Nat.double(T), 1n+Nat.add(t3(M), Nat.add(Nat.add(160n, t3(L)), 22n))) == True{} : Bool}) -> {Nat.is_lt(Nat.double(T), 1n+Nat.add(t3(N), Cb)) == True{} : Bool}:
-  +h1 = C2.le.rw(Nat.add(Nat.add(160n, t3(L)), 22n), Nat.add(t3(L), 182n), Nat.add(t3(L), Cb), E182(t3(L)), Nt.add.le.r(t3(L), 182n, Cb, C2.lt.le(182n, Cb, hCb)))
+  +h1 = Nt.le.rw(Nat.add(Nat.add(160n, t3(L)), 22n), Nat.add(t3(L), 182n), Nat.add(t3(L), Cb), E182(t3(L)), Nt.add.le.r(t3(L), 182n, Cb, Nt.lt.le1(182n, Cb, hCb)))
   +h2 = Nt.add.le.r(t3(M), Nat.add(Nat.add(160n, t3(L)), 22n), Nat.add(t3(L), Cb), h1)
   +e1 = Equal.trans(Nat, Nat.add(t3(M), Nat.add(t3(L), Cb)), Nat.add(Nat.add(t3(M), t3(L)), Cb), Nat.add(t3(N), Cb), Equal.sym(Nat, Nat.add(Nat.add(t3(M), t3(L)), Cb), Nat.add(t3(M), Nat.add(t3(L), Cb)), Arr.C4.Nat.add_assoc(t3(M), t3(L), Cb)),
     Equal.cong(Nat, Nat, z => Nat.add(z, Cb), Nat.add(t3(M), t3(L)), t3(N), Equal.trans(Nat, Nat.add(t3(M), t3(L)), t3(Nat.add(M, L)), t3(N), Equal.sym(Nat, t3(Nat.add(M, L)), Nat.add(t3(M), t3(L)), T3A(M, L)), Equal.cong(Nat, Nat, z => t3(z), Nat.add(M, L), N, eN))))
@@ -131,7 +131,7 @@ def A0(+X: Nat, +q: Nat, +N: Nat, +W: Nat, +Cb: Nat, +hX: {Nat.is_lt(X, 2n+Nat.a
 
 # Exported: the empty batch, at most 10 bytes
 def E10(+X: Nat, +N: Nat, +Cb: Nat, +hX: {Nat.is_lt(X, 11n) == True{} : Bool}, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool}) -> {Nat.is_lt(Nat.double(X), 1n+Nat.add(t3(N), Cb)) == True{} : Bool}:
-  +h1 = Nt.le.trans(Nat.double(X), 20n, Cb, Lz.dbl.le(X, 10n, hX), Nt.le.trans(20n, 182n, Cb, {==}, C2.lt.le(182n, Cb, hCb)))
+  +h1 = Nt.le.trans(Nat.double(X), 20n, Cb, Lz.dbl.le(X, 10n, hX), Nt.le.trans(20n, 182n, Cb, {==}, Nt.lt.le1(182n, Cb, hCb)))
   Nt.le.trans(Nat.double(X), Cb, Nat.add(t3(N), Cb), h1, Nt.le.addl(t3(N), Cb))
 
 # 182 < Bd(6 + k)

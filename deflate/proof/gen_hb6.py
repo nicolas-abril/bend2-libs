@@ -51,7 +51,6 @@ import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
-import ./concat.bend as Cn
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./entile4.bend as E4

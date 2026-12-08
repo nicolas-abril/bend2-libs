@@ -54,7 +54,6 @@ import ./lzp.bend as Lp
 import ./lzs.bend as S
 import ./lzl.bend as Z
 import ../../proof-kit/lists.bend as Lk
-import ./concat.bend as Cn
 import ./ubits.bend as U
 import ./tables.bend as Tb
 import ./writer.bend as Wr
