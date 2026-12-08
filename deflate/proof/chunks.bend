@@ -6,6 +6,7 @@ import ./array.bend as Arr
 import ./divmod.bend as DM
 import ./packed.bend as Pk
 import ../../byte-words/words.bend as Words
+import ../roundtrip.bend as R
 
 # a chunk tree's chunks, in order, onto acc
 def cflat(t: D.Cq, acc: List<&1, D.Ck>) -> List<&1, D.Ck>:
@@ -209,6 +210,16 @@ def rk(c: CkD) -> D.Ck:
   match c:
     case CkD{t, start, n, d, last}:
       D.Ck{Arr.AR.toArr(t), start, n, d, last}
+
+# ck_run on a chunk as rk makes it is ck_run_at on its fields. Over
+# variables, so the one conversion through ck_run_at's empty tables is
+# here; a bound on the run's bytes moves across it by RK.lt
+def RK.eq(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf) -> {D.ck_run(rk(CkD{T, s, e, d, l}), cf) == D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf) : Words.Sink}:
+  {==}
+
+def RK.lt(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf, -B: Nat, +h: {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B), Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B), True{},
+    Equal.cong(Words.Sink, Bool, x => Nat.is_lt(Pk.lenn(R.sink_onto(x, [])), B), D.ck_run(rk(CkD{T, s, e, d, l}), cf), D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), RK.eq(T, s, e, d, l, cf)), h)
 
 def rq(q: CqD) -> D.Cq:
   match q:
