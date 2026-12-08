@@ -837,8 +837,10 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   `allx(k, NN, l, i)` (Bool: offs[x] = osc(x) + hcnt(l, i, x) for x =
   1..k, the "for every length" invariant as Data), `SY(l) = plS(lenl l, 0,
   l, OF(Cz l), Zt 9, 0)` (the sym table), `WF(l, f, buf)` (the walk's final
-  Wm), `wat`/`wlen` (its at/len fields). FLT() = fix_lens' tree, FDT() =
-  Vt(5n, 5) (Array.new(U32, 5n, 5)).
+  Wm), `wat`/`wlen` (its at/len fields). FLT() = the fixed literal/length
+  lengths' tree (written out by gen_fixtab.py), FDT() = Vt(5n, 5).
+  fixed_tables() itself is written out (gen_fixtab.py); FT is one closed
+  evaluation of its spec side.
   Exported (htab.bend):
     def OFL(+C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}) -> {D.offs_loop(15n, (D.Of{Arr.AR.toArr(C), Arr.AR.toArr(Pk.Zt(4n))}, 0), 1) == D.Of{Arr.AR.toArr(C), Arr.AR.toArr(OF(C))} : D.Of}:
     def OF.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +x: Nat, +hx1: {Nat.is_lt(0n, x) == True{} : Bool}, +hx: {Nat.is_lt(x, 16n) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, OF(K.Cz(l)), x)) == W.osc(l, x) : Nat}:
@@ -851,7 +853,6 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     def WLEN.ok(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(l, P) == True{} : Bool}, +h9: {Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n)) == True{} : Bool}, +s: Nat, +hs: {Nat.is_lt(s, S.lenl(l)) == True{} : Bool}, +K: Nat, +hL: {S.nth(l, s) == 1n+K : Nat}, +buf: U32, +rest: List<&2, Bool>, +hb: {S.bitsn(15n, buf) == S.app(S.hbits(l, s), rest) : List<&2, Bool>}) -> {U32.to_nat(wlen(WF(l, 15n, buf))) == 1n+K : Nat}:
     def DIS(+l: List<&2, Nat>, +s: Nat, +j: Nat, +hsj: {Nat.is_lt(s, j) == True{} : Bool}, +hjl: {Nat.is_lt(j, S.lenl(l)) == True{} : Bool}, +Lm: Nat, +hL: {S.nth(l, s) == 1n+Lm : Nat}, +hm: Nat, +hJ: {S.nth(l, j) == 1n+hm : Nat}, b1: Bool, +e1: {Nat.is_eq(hm, Lm) == b1 : Bool}, b2: Bool, +e2: {Nat.is_lt(hm, Lm) == b2 : Bool}) -> {Nat.is_eq(Nat.add(W.osc(l, 1n+Lm), S.hcnt(l, s, 1n+Lm)), Nat.add(W.osc(l, 1n+hm), S.hcnt(l, j, 1n+hm))) == False{} : Bool}:
   Exported (hfix.bend):
-    def FL.eq() -> {D.fix_lens(288n, Array.new(U32, 9n, 0), 0) == Arr.AR.toArr(FLT()) : Array<U32>}:
     def FL.mirr() -> {K.mirr(9n, FLT(), St.fixlit(), 0n) == True{} : Bool}:
     def FD.mirr() -> {K.mirr(5n, FDT(), St.fixdst(), 0n) == True{} : Bool}:
     def FL.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixlit(), P) == True{} : Bool}:

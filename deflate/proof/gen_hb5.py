@@ -231,7 +231,7 @@ def LKM({P}, +Q: Nat, +good: U32, {HS}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{
 # the chunk's run as compress calls it (generic in the bound)
 def CKR({P}, +good: U32, +Xb: Nat, +h: {instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk, Hc=Hc)).replace(f"Nat.add({Hc}, 11n)", "Xb")[1:-1].join(["{{", "}}"]) if False else "{"+instl(lkac, dict(t=tk, start=startk, n=nk, dd=ddk, last=lastk, Hc=Hc)).replace(f"Nat.add(({Hc}), 11n)", "Xb")[1:-1]+"}"})
     -> {concl[len('    -> '):].replace(f"Nat.add({Hc}, 11n)", "Xb")}:
-  h
+  C.RK.lt({tk}, {startk}, {nk}, {ddk}, {lastk}, D.Cf{{good, lazy, nice, ch, slow}}, Xb, h)
 
 # Exported: chunk k of compress's chunk list holds fewer than Hc + 11 bytes, from its room budget
 def LKKY({P}, +Q: Nat, +good: U32, {HS}, {HH}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{}} : Bool}}, +h36: {{Nat.is_lt(36n, Lk.Bd(dm)) == True{{}} : Bool}}, +hr: W4.HRK({PA}))

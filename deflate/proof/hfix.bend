@@ -1,5 +1,5 @@
-# Huffman layer, the fixed tables: fixed_tables() builds its two tables
-# from RFC 1951's fixed lengths (stream.bend's fixlit / fixdst), both valid.
+# Huffman layer, the fixed tables: fixed_tables() is the two tables of
+# RFC 1951's fixed lengths (stream.bend's fixlit / fixdst), both valid.
 import Base
 import ./spec.bend as S
 import ./array.bend as Arr
@@ -8,7 +8,6 @@ import ./hcnt.bend as K
 import ./henc.bend as E
 import ./htab.bend as T
 import ./stream.bend as St
-import ./packed.bend as Pk
 import ../deflate.bend as D
 
 # The arrays
@@ -22,14 +21,6 @@ def Vt(+d: Nat, +v: U32) -> Arr.D.BT:
     case 1n+e:
       Arr.BTN{Vt(e, v), Vt(e, v)}
 
-def Vt.new(+d: Nat, +v: U32) -> {Array.new(U32, d, v) == Arr.AR.toArr(Vt(d, v)) : Array<U32>}:
-  match d:
-    case 0n:
-      {==}
-    case 1n+p:
-      %Vt.new(p, v) : {ANode{Array.new(U32, p, v), Array.new(U32, p, v)} == ANode{_, _} : Array<U32>}
-      {==}
-
 def Vt.perf(+d: Nat, +v: U32) -> {Arr.AR.perf(d, Vt(d, v)) == True{} : Bool}:
   match d:
     case 0n:
@@ -37,52 +28,16 @@ def Vt.perf(+d: Nat, +v: U32) -> {Arr.AR.perf(d, Vt(d, v)) == True{} : Bool}:
     case 1n+p:
       Arr.BP.and.mk(Arr.AR.perf(p, Vt(p, v)), Arr.AR.perf(p, Vt(p, v)), Vt.perf(p, v), Vt.perf(p, v))
 
-# fix_lens' tree
-def flm(+n: Nat, +L: Arr.D.BT, +i: Nat, +iU: U32) -> Arr.D.BT:
-  match n:
-    case 0n:
-      L
-    case 1n+(+p):
-      flm(p, Arr.AR.A.put(9n, L, i, D.fix_len(iU)), 1n+i, (iU + 1 : U32))
-
-def flm.perf(+n: Nat, +L: Arr.D.BT, +i: Nat, +iU: U32, +hL: {Arr.AR.perf(9n, L) == True{} : Bool}) -> {Arr.AR.perf(9n, flm(n, L, i, iU)) == True{} : Bool}:
-  match n:
-    case 0n:
-      hL
-    case 1n+(+p):
-      flm.perf(p, Arr.AR.A.put(9n, L, i, D.fix_len(iU)), 1n+i, (iU + 1 : U32), Arr.AR.perf.put(9n, L, i, D.fix_len(iU), hL))
-
-def FLR(+n: Nat, +L: Arr.D.BT, +hL: {Arr.AR.perf(9n, L) == True{} : Bool}, +i: Nat, +iU: U32, +hi: {U32.to_nat(iU) == i : Nat}, +hb: {Nat.is_lt(Nat.add(i, n), 1n+Arr.AR.P2(9n)) == True{} : Bool}) -> {D.fix_lens(n, Arr.AR.toArr(L), iU) == Arr.AR.toArr(flm(n, L, i, iU)) : Array<U32>}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+(+p):
-      +hi9 = Arr.V.Lt.mono(i, p, Arr.AR.P2(9n), K.lt.of.add(i, p, Arr.AR.P2(9n), hb))
-      +hiU = Equal.trans(Bool, Nat.is_lt(U32.to_nat(iU), Arr.AR.P2(9n)), Nat.is_lt(i, Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(9n)), U32.to_nat(iU), i, hi), hi9)
-      +v = D.fix_len(iU)
-      +s1 = Arr.AR.set.ok(9n, Arr.AR.toArr(L), L, {==}, hL, {==}, iU, v, hiU)
-      +ec = Equal.cong(Nat, Arr.D.BT, z => Arr.AR.A.put(9n, L, z, v), U32.to_nat(iU), i, hi)
-      +L2 = Arr.AR.A.put(9n, L, i, v)
-      +ih = FLR(p, L2, Arr.AR.perf.put(9n, L, i, v, hL), 1n+i, (iU + 1 : U32), K.inc(9n, {==}, iU, i, hi, hi9), E.add.s(i, p, 1n+Arr.AR.P2(9n), hb))
-      Equal.trans(Array<U32>, D.fix_lens(p, Array.set(U32, Arr.AR.toArr(L), iU, v), (iU + 1 : U32)), D.fix_lens(p, Arr.AR.toArr(Arr.AR.A.put(9n, L, U32.to_nat(iU), v)), (iU + 1 : U32)), Arr.AR.toArr(flm(p, L2, 1n+i, (iU + 1 : U32))),
-        Equal.cong(Array<U32>, Array<U32>, a => D.fix_lens(p, a, (iU + 1 : U32)), Array.set(U32, Arr.AR.toArr(L), iU, v), Arr.AR.toArr(Arr.AR.A.put(9n, L, U32.to_nat(iU), v)), s1),
-        Equal.trans(Array<U32>, D.fix_lens(p, Arr.AR.toArr(Arr.AR.A.put(9n, L, U32.to_nat(iU), v)), (iU + 1 : U32)), D.fix_lens(p, Arr.AR.toArr(L2), (iU + 1 : U32)), Arr.AR.toArr(flm(p, L2, 1n+i, (iU + 1 : U32))),
-          Equal.cong(Arr.D.BT, Array<U32>, x => D.fix_lens(p, Arr.AR.toArr(x), (iU + 1 : U32)), Arr.AR.A.put(9n, L, U32.to_nat(iU), v), L2, ec), ih))
-
-# the literal/length lengths' tree and the distance lengths' tree
+# the fixed literal/length lengths' tree (8 up to 143, 9 to 255, 7 to 279,
+# 8 to 287, 0 after), written out by proof/gen_fixtab.py
 def FLT() -> Arr.D.BT:
-  flm(288n, Pk.Zt(9n), 0n, 0)
+  Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}, Arr.BTN{Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}, Arr.BTN{Arr.BTL{9}, Arr.BTL{9}}}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}, Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}, Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}, Arr.BTN{Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}, Arr.BTN{Arr.BTL{7}, Arr.BTL{7}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}, Arr.BTN{Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}, Arr.BTN{Arr.BTL{8}, Arr.BTL{8}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}, Arr.BTN{Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}, Arr.BTN{Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}, Arr.BTN{Arr.BTL{0}, Arr.BTL{0}}}}}}}}}}
 
 def FDT() -> Arr.D.BT:
   Vt(5n, 5)
 
-def FL.eq() -> {D.fix_lens(288n, Array.new(U32, 9n, 0), 0) == Arr.AR.toArr(FLT()) : Array<U32>}:
-  Equal.trans(Array<U32>, D.fix_lens(288n, Array.new(U32, 9n, 0), 0), D.fix_lens(288n, Arr.AR.toArr(Pk.Zt(9n)), 0), Arr.AR.toArr(FLT()),
-    Equal.cong(Array<U32>, Array<U32>, a => D.fix_lens(288n, a, 0), Array.new(U32, 9n, 0), Arr.AR.toArr(Pk.Zt(9n)), Pk.Zt.new(9n)),
-    FLR(288n, Pk.Zt(9n), Pk.Zt.perf(9n), 0n, 0, {==}, {==}))
-
 def FL.perf() -> {Arr.AR.perf(9n, FLT()) == True{} : Bool}:
-  flm.perf(288n, Pk.Zt(9n), 0n, 0, Pk.Zt.perf(9n))
+  {==}
 
 def FL.mirr() -> {K.mirr(9n, FLT(), St.fixlit(), 0n) == True{} : Bool}:
   {==}
@@ -180,18 +135,9 @@ def FD.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixdst(), P) 
 # fixed_tables()
 # --------------
 
-# fixed_tables unfolded once, on its own (the big tables then meet only
-# rigidly)
-def FT0() -> {D.fixed_tables() == D.Hs{D.huf_build(D.fix_lens(288n, Array.new(U32, 9n, 0), 0), 288), D.huf_build(Array.new(U32, 5n, 5), 30)} : D.Hs}:
-  {==}
-
+# fixed_tables() is written out; it is the two tables huf_build makes from
+# the fixed lengths, here in spec terms (as htab's HB states huf_build's
+# result): the counts and symbols of fixlit / fixdst, and hfast_of over the
+# lengths' trees. One closed evaluation, of the right side.
 def FT() -> {D.fixed_tables() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}} : D.Hs}:
-  +h1 = T.HB(9n, {==}, FLT(), FL.perf(), St.fixlit(), FL.mirr(), {==}, {==}, {==}, 288, {==})
-  +h2 = T.HB(5n, {==}, FDT(), Vt.perf(5n, 5), St.fixdst(), FD.mirr(), {==}, {==}, {==}, 30, {==})
-  Equal.trans(D.Hs, D.fixed_tables(), D.Hs{D.huf_build(D.fix_lens(288n, Array.new(U32, 9n, 0), 0), 288), D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}}, FT0(), Equal.trans(D.Hs, D.Hs{D.huf_build(D.fix_lens(288n, Array.new(U32, 9n, 0), 0), 288), D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.huf_build(Arr.AR.toArr(FLT()), 288), D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}},
-    Equal.cong(Array<U32>, D.Hs, a => D.Hs{D.huf_build(a, 288), D.huf_build(Array.new(U32, 5n, 5), 30)}, D.fix_lens(288n, Array.new(U32, 9n, 0), 0), Arr.AR.toArr(FLT()), FL.eq()),
-    Equal.trans(D.Hs, D.Hs{D.huf_build(Arr.AR.toArr(FLT()), 288), D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}},
-      Equal.cong(D.Huf, D.Hs, x => D.Hs{x, D.huf_build(Array.new(U32, 5n, 5), 30)}, D.huf_build(Arr.AR.toArr(FLT()), 288), D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, h1),
-      Equal.trans(D.Hs, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.huf_build(Array.new(U32, 5n, 5), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.huf_build(Arr.AR.toArr(FDT()), 30)}, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}},
-        Equal.cong(Array<U32>, D.Hs, a => D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.huf_build(a, 30)}, Array.new(U32, 5n, 5), Arr.AR.toArr(FDT()), Vt.new(5n, 5)),
-        Equal.cong(D.Huf, D.Hs, x => D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, x}, D.huf_build(Arr.AR.toArr(FDT()), 30), D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, h2)))))
+  {==}
