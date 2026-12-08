@@ -4,12 +4,12 @@
 # block, plus the writer's < 32 pending bits; 8 (C + 20 q + 20) for a
 # stored one), so its bytes by at most G2(C) = 20 + 2 C.
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./chunks2.bend as C2
 import ./lz77.bend as Lz
 import ./topa.bend as Ta
 import ./l0loop.bend as L0l
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./tables.bend as Tb
 import ./link.bend as Lk
 

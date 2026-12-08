@@ -10,12 +10,12 @@
 import Base
 import ./spec.bend as S
 import ./rbits.bend as RB
-import ./bits.bend as Bits
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./bytes.bend as By
+import ../../proof-kit/bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/bytes.bend as By
 import ./link.bend as Lk
-import ./divmod.bend as Dv
+import ../../proof-kit/divmod.bend as Dv
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
 

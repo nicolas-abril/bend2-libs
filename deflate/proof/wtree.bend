@@ -1,12 +1,12 @@
 # A word write on the packed model: four byte puts collapse into the
 # code's one or two word puts (PROOF-PLAN.md, Writer layer).
 import Base
-import ./bits.bend as Bits
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
-import ./word.bend as Wd
+import ../../proof-kit/word.bend as Wd
 import ../../byte-words/words.bend as Words
 
 # putting twice at k keeps the second

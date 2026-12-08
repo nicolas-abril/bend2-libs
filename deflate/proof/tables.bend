@@ -9,7 +9,7 @@
 # take its result as the hypothesis `hD`: the top proof supplies it once.
 import Base
 import ../deflate.bend as D
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./spec.bend as S
 import ./wbits.bend as W
 

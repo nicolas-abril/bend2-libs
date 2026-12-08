@@ -5,8 +5,8 @@
 # df_1 hands back the input array) and starts a fresh store at i. See
 # PROOF-PLAN.md (Encoder chunks).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzt.bend as T

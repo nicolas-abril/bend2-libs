@@ -2,13 +2,13 @@
 # symbols in canonical order) and huf_build, against spec.bend's codes.
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hmath.bend as H
 import ./hbits.bend as B
 import ./hcnt.bend as K
 import ./henc.bend as E
 import ./hdec.bend as W
-import ./packed.bend as Pk
+import ../../proof-kit/packed.bend as Pk
 import ../deflate.bend as D
 
 # Offsets

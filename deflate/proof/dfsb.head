@@ -5,9 +5,9 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./ubits.bend as U
@@ -16,7 +16,7 @@ import ./stored.bend as Sd
 import ./level0.bend as L0
 import ./l0loop.bend as L0l
 import ./chunks.bend as Ch
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./decoder.bend as Dc
 import ./sbany.bend as SB
 import ./dfsa.bend as TA

@@ -5,11 +5,11 @@
 # most 2^24 bytes has count = 1 + Pm chunks with Pm C < 2^24 < 67 C, so
 # the total is at most 67 (Bd(dm) + 11). See PROOF-PLAN.md (Output bound).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./tables.bend as Tb
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
 import ./concat.bend as Cn
 import ./chunks.bend as C

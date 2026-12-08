@@ -2,7 +2,7 @@
 # covers every live code-length length, and hw_loop sends the lengths in
 # cl_order, three bits each.
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./header.bend as H
 import ../deflate.bend as D
 

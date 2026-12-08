@@ -4,11 +4,11 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hcnt.bend as K
 import ./hufflens.bend as HF
 import ./tables.bend as T
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./encblock.bend as E
 import ./encdisp.bend as ED
 import ./cost1.bend as C1

@@ -1,9 +1,9 @@
 # Reading a Sink of the history model back (PROOF-PLAN.md, Writer layer):
 # its bytes are the history's, in order.
 import Base
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ../roundtrip.bend as R

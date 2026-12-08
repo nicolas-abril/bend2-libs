@@ -6,15 +6,15 @@ import ./roundtrip.bend as R
 import ./proof/rtw.bend as Rw
 import ./proof/stl4.bend as S4
 import ./proof/stl6.bend as S6
-import ./proof/gzl.bend as Gl
+import ../gzip-frame/proof/gzl.bend as Gl
 import ./proof/bln3.bend as Bl3
-import ./proof/tar5.bend as T5
-import ./tar.bend as T
-import ../tar/proof/law.bend as Law
-import ../tar/proof/sf.bend as Sf
-import ../tar/proof/xb.bend as Xb
-import ../tar/proof/dd.bend as Dd
-import ../tar/proof/clil.bend as Cl
+import ../ustar/proof/tar5.bend as T5
+import ../ustar/tar.bend as T
+import ../../bend2-tar-demo/proof/law.bend as Law
+import ../../bend2-tar-demo/proof/sf.bend as Sf
+import ../../bend2-tar-demo/proof/xb.bend as Xb
+import ../../bend2-tar-demo/proof/dd.bend as Dd
+import ../../bend2-tar-demo/proof/clil.bend as Cl
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's

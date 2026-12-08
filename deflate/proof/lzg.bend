@@ -3,9 +3,9 @@
 # proof/lzc.bend; its first state already satisfies the walk's invariant.
 # See PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./divmod.bend as DM
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/divmod.bend as DM
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ../deflate.bend as D

@@ -2,9 +2,9 @@
 # `bend PROOF.bend` prints ALL PROOFS CHECK once all of them hold.
 import Base
 import ./roundtrip.bend as R
-import ./tar.bend as T
-import ../tar/core.bend as Tar
-import ../tar/world.bend as Wo
+import ../ustar/tar.bend as T
+import ../../bend2-tar-demo/core.bend as Tar
+import ../../bend2-tar-demo/world.bend as Wo
 import ../ustar/ustar.bend as Ustar
 
 # Inflating what deflate wrote gives the bytes back, at every level, for

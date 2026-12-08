@@ -38,7 +38,7 @@ out=f"""# Room at 18, part 1 (PROOF-PLAN.md, "Room at 18"): df_1's dynamic block
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./sink.bend as Sk
 import ./link.bend as Lk
 import ./writer.bend as Wr

@@ -3,8 +3,8 @@
 # masks). Generic in the counts; nothing big is instantiated.
 import Base
 import ./spec.bend as S
-import ./bits.bend as Bits
-import ./array.bend as Arr
+import ../../proof-kit/bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
 
 # the first k bits of an n-bit word, zeros past its end
 def bt(+k: Nat, +n: Nat, +w: Word(n)) -> List<&2, Bool>:

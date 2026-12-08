@@ -2,8 +2,8 @@
 # cat_bytes(d, b), the dictionary then the batch. Its packed tree read back:
 # the bytes before len(d) are d's, most recent first.
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./lzp.bend as P
 import ./concat.bend as Cn

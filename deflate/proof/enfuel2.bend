@@ -8,8 +8,8 @@
 # fuel F0 = (N - I0) / 256 + 4 that ck_go gives bk_loop: the model run
 # ends (El.mend) and BKS's hend holds. See PROOF-PLAN.md (Encoder fuel).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzg.bend as G
@@ -21,7 +21,7 @@ import ./lzf.bend as F
 import ./lzz.bend as Y
 import ./lzo.bend as O
 import ./lzr.bend as R
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./tables.bend as Tb
 import ./enck.bend as K
 import ./enbk.bend as Eb

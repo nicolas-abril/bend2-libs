@@ -5,8 +5,8 @@
 # flag final). See PROOF-PLAN.md (Batch).
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./lzt.bend as T
 import ./lzp.bend as Lp
@@ -21,7 +21,7 @@ import ./entile4.bend as Ed4
 import ./entile8.bend as E8
 import ./chunks.bend as C
 import ./chunks2.bend as C2
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./dfi2.bend as I2
 import ./sharp0.bend as Sz
 import ./dfi3.bend as Qd

@@ -5,7 +5,7 @@
 # (Wiring).
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./sink.bend as Sk
 import ./link.bend as Lk
 import ./lz77.bend as Lz
@@ -15,7 +15,7 @@ import ./lzs.bend as Z
 import ./lzl.bend as Zl
 import ./lzz.bend as Y
 import ./writer.bend as Wr
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./chunks2.bend as C2
 import ./lzr.bend as Lr
 import ./l0loop.bend as L0l

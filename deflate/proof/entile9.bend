@@ -2,10 +2,10 @@
 # n != 0 bytes (chunks2's cksL), from the chunks' DFHs. See PROOF-PLAN.md
 # (Encoder chunks, part 5).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./divmod.bend as DM
-import ./arith.bend as Arith
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/divmod.bend as DM
+import ../../proof-kit/arith.bend as Arith
 import ./lz77.bend as L
 import ./lzp.bend as Lp
 import ./link.bend as Lk

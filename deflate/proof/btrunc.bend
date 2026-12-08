@@ -5,7 +5,7 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./encblock.bend as E
 import ../deflate.bend as D
 

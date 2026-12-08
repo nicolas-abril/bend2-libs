@@ -4,10 +4,10 @@
 # `dep(d0, h)`, holding the bytes `hrs(h)` (last first). A word write is
 # four byte events. ReadH reads every byte of the tree back from hrs.
 import Base
-import ./bits.bend as Bits
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ../../byte-words/words.bend as Words
 

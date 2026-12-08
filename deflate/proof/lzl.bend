@@ -3,8 +3,8 @@
 # while a later match is better, then the match. See PROOF-PLAN.md (LZ77
 # layer).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzg.bend as G

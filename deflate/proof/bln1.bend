@@ -8,8 +8,8 @@
 # proof/bln1.bend`.
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
@@ -19,7 +19,7 @@ import ./lzs.bend as S
 import ./lzl.bend as Z
 import ./topa.bend as Ta
 import ./tables.bend as Tb
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./concat.bend as Cn
 import ./enbk.bend as Eb
 import ./enloop.bend as El

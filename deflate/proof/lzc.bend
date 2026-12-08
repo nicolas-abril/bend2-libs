@@ -2,9 +2,9 @@
 # model (reads of the input as V4, of prev as A.at), given that its reads
 # stay in the arrays. See PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./lzb.bend as Lb
 import ./lz77.bend as L
 import ../deflate.bend as D

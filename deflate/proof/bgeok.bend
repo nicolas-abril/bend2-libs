@@ -5,9 +5,9 @@
 # G-hypotheses hold. bgeo's facts
 # for chunk k are wrapped here under entile6's names. See PROOF-PLAN.md (Batch).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./divmod.bend as DM
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/divmod.bend as DM
 import ./lzt.bend as T
 import ./lzp.bend as P
 import ./concat.bend as Cn

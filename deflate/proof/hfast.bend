@@ -2,12 +2,12 @@
 # codes, toward hf_loop / hfast_fill and huf_decode.
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hmath.bend as H
 import ./hcnt.bend as K
 import ./henc.bend as E
 import ./htab.bend as T
-import ./packed.bend as Pk
+import ../../proof-kit/packed.bend as Pk
 import ../deflate.bend as D
 
 # The next codes

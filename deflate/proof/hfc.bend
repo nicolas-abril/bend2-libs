@@ -2,8 +2,8 @@
 # re_loop builds is the symbol frequencies of its run-length tokens, so
 # every symbol it sends is live for huff_lens.
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./header.bend as H
 import ../deflate.bend as D
 

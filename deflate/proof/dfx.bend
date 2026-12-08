@@ -5,8 +5,8 @@
 # `python3 proof/gen_dfx.py proof/entile7.bend proof/dfx.bend` (see PROOF-PLAN.md, DFH).
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./lzt.bend as T
 import ./lzs.bend as S

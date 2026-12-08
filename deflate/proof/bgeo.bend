@@ -8,9 +8,9 @@
 # dict = 0 from k C < n), restated here for any dict from the G-hypotheses
 # CE <= CS + C, CS <= CE, CE <= 2^24. See PROOF-PLAN.md (Batch).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./divmod.bend as DM
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/divmod.bend as DM
 import ./lzt.bend as T
 import ./lzp.bend as P
 import ./enstart.bend as Es

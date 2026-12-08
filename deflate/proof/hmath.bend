@@ -4,7 +4,7 @@
 # Wd(l, L) <= 2^L for every L <= 15.
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 
 def Wd(+l: List<&2, Nat>, +L: Nat) -> Nat:
   match L:

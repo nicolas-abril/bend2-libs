@@ -6,7 +6,7 @@
 # T <= Pm B + x, 2 T <= 3 N + 182 (SUMB, FIN). Level 0: T <= 1 + 5 (q + 1)
 # + N with 65535 q <= N gives 2 T <= 3 N + 12 (A0).
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./chunks2.bend as C2

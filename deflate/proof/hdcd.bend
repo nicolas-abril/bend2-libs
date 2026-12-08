@@ -2,7 +2,7 @@
 # symbol, by the fast table's entry or by the canonical walk.
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hmath.bend as H
 import ./hbits.bend as B
 import ./hcnt.bend as K
@@ -13,7 +13,7 @@ import ./hft.bend as Ft
 import ./rbits.bend as RB
 import ./wbits.bend as Wb
 import ./reader.bend as Rd
-import ./packed.bend as Pk
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./ubits.bend as Ub
 import ../deflate.bend as D

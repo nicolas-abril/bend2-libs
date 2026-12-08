@@ -3,7 +3,7 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hufflens.bend as HF
 import ./tables.bend as T
 import ./encblock.bend as E

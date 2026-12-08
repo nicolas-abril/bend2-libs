@@ -4,8 +4,8 @@
 # tokens and returns a perfect ob' and some Bool. See PROOF-PLAN.md
 # (Encoder chunks).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lzp.bend as P
 import ./lzs.bend as S
 import ../deflate.bend as D

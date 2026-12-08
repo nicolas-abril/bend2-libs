@@ -3,7 +3,7 @@
 # millions of nodes, so {==} on them takes minutes. These lemmas move a
 # fact to 2^k x form generically, so only small numbers are compared.
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./link.bend as Lk
 import ./chunks2.bend as C2
 
