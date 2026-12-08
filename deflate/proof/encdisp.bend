@@ -461,81 +461,77 @@ def gd(t: Arr.D.BT) -> Unit:
     case Arr.BTN{l, r}:
       Unit{}
 
-def LLt.k(u: Unit, +FL: Arr.D.BT) -> Arr.D.BT:
+# OUT.k is HF.OUT under the guard, its arguments variables: OUT.g unfolds
+# it there, where HF.OUT is stuck on the variable n; LLt.g and DLt.g are
+# its instances, rigidly the goal (HF.OUT is never run on the counts)
+def OUT.k(u: Unit, +G: Arr.D.BT, +n: U32, +limit: U32) -> Arr.D.BT:
   match u:
     case Unit{}:
-      HF.OUT(GL(FL), 286, 15)
+      HF.OUT(G, n, limit)
 
-def LLt(+FL: Arr.D.BT) -> Arr.D.BT:
-  LLt.k(gd(FL), FL)
-
-def LLt.g(u: Unit, +FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt.k(u, FL) : Arr.D.BT}:
+def OUT.g(u: Unit, +G: Arr.D.BT, +n: U32, +limit: U32) -> {HF.OUT(G, n, limit) == OUT.k(u, G, n, limit) : Arr.D.BT}:
   match u:
     case Unit{}:
       {==}
 
-def LLt.kx(+FL: Arr.D.BT) -> {LLt.k(gd(FL), FL) == LLt(FL) : Arr.D.BT}:
+def LLt(+FL: Arr.D.BT) -> Arr.D.BT:
+  OUT.k(gd(FL), GL(FL), 286, 15)
+
+def LLt.g(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == OUT.k(gd(FL), GL(FL), 286, 15) : Arr.D.BT}:
+  OUT.g(gd(FL), GL(FL), 286, 15)
+
+def LLt.kx(+FL: Arr.D.BT) -> {OUT.k(gd(FL), GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
   {==}
 
 def LLt.eq(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
-  Equal.trans(Arr.D.BT, HF.OUT(GL(FL), 286, 15), LLt.k(gd(FL), FL), LLt(FL), LLt.g(gd(FL), FL), LLt.kx(FL))
-
-def DLt.k(u: Unit, +FD: Arr.D.BT) -> Arr.D.BT:
-  match u:
-    case Unit{}:
-      HF.OUT(GD(FD), 30, 15)
+  Equal.trans(Arr.D.BT, HF.OUT(GL(FL), 286, 15), OUT.k(gd(FL), GL(FL), 286, 15), LLt(FL), LLt.g(FL), LLt.kx(FL))
 
 def DLt(+FD: Arr.D.BT) -> Arr.D.BT:
-  DLt.k(gd(FD), FD)
+  OUT.k(gd(FD), GD(FD), 30, 15)
 
-def DLt.g(u: Unit, +FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == DLt.k(u, FD) : Arr.D.BT}:
-  match u:
-    case Unit{}:
-      {==}
+def DLt.g(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == OUT.k(gd(FD), GD(FD), 30, 15) : Arr.D.BT}:
+  OUT.g(gd(FD), GD(FD), 30, 15)
 
-def DLt.kx(+FD: Arr.D.BT) -> {DLt.k(gd(FD), FD) == DLt(FD) : Arr.D.BT}:
+def DLt.kx(+FD: Arr.D.BT) -> {OUT.k(gd(FD), GD(FD), 30, 15) == DLt(FD) : Arr.D.BT}:
   {==}
 
 def DLt.eq(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == DLt(FD) : Arr.D.BT}:
-  Equal.trans(Arr.D.BT, HF.OUT(GD(FD), 30, 15), DLt.k(gd(FD), FD), DLt(FD), DLt.g(gd(FD), FD), DLt.kx(FD))
+  Equal.trans(Arr.D.BT, HF.OUT(GD(FD), 30, 15), OUT.k(gd(FD), GD(FD), 30, 15), DLt(FD), DLt.g(FD), DLt.kx(FD))
 
-def HLv.k(u: Unit, +FL: Arr.D.BT) -> U32:
+# LV.k: the header count under the guard, its arguments variables (as OUT.k)
+def LV.k(u: Unit, +T: Arr.D.BT, +n: U32, +m: U32) -> U32:
   match u:
     case Unit{}:
-      D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0))
+      D.pick(U32.is_lt(H.lxm(U32.to_nat(n), 9n, T, 0, 0), m), m, H.lxm(U32.to_nat(n), 9n, T, 0, 0))
 
-def HLv(+FL: Arr.D.BT) -> U32:
-  HLv.k(gd(FL), FL)
-
-def HLv.g(u: Unit, +FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == HLv.k(u, FL) : U32}:
+def LV.g(u: Unit, +T: Arr.D.BT, +n: U32, +m: U32) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(n), 9n, T, 0, 0), m), m, H.lxm(U32.to_nat(n), 9n, T, 0, 0)) == LV.k(u, T, n, m) : U32}:
   match u:
     case Unit{}:
       {==}
 
-def HLv.kx(+FL: Arr.D.BT) -> {HLv.k(gd(FL), FL) == HLv(FL) : U32}:
+def HLv(+FL: Arr.D.BT) -> U32:
+  LV.k(gd(FL), LLt(FL), 286, 257)
+
+def HLv.g(+FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == LV.k(gd(FL), LLt(FL), 286, 257) : U32}:
+  LV.g(gd(FL), LLt(FL), 286, 257)
+
+def HLv.kx(+FL: Arr.D.BT) -> {LV.k(gd(FL), LLt(FL), 286, 257) == HLv(FL) : U32}:
   {==}
 
 def HLv.eq(+FL: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)) == HLv(FL) : U32}:
-  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)), HLv.k(gd(FL), FL), HLv(FL), HLv.g(gd(FL), FL), HLv.kx(FL))
-
-def HDv.k(u: Unit, +FD: Arr.D.BT) -> U32:
-  match u:
-    case Unit{}:
-      D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0))
+  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0), 257), 257, H.lxm(U32.to_nat(286), 9n, LLt(FL), 0, 0)), LV.k(gd(FL), LLt(FL), 286, 257), HLv(FL), HLv.g(FL), HLv.kx(FL))
 
 def HDv(+FD: Arr.D.BT) -> U32:
-  HDv.k(gd(FD), FD)
+  LV.k(gd(FD), DLt(FD), 30, 1)
 
-def HDv.g(u: Unit, +FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == HDv.k(u, FD) : U32}:
-  match u:
-    case Unit{}:
-      {==}
+def HDv.g(+FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == LV.k(gd(FD), DLt(FD), 30, 1) : U32}:
+  LV.g(gd(FD), DLt(FD), 30, 1)
 
-def HDv.kx(+FD: Arr.D.BT) -> {HDv.k(gd(FD), FD) == HDv(FD) : U32}:
+def HDv.kx(+FD: Arr.D.BT) -> {LV.k(gd(FD), DLt(FD), 30, 1) == HDv(FD) : U32}:
   {==}
 
 def HDv.eq(+FD: Arr.D.BT) -> {D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)) == HDv(FD) : U32}:
-  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)), HDv.k(gd(FD), FD), HDv(FD), HDv.g(gd(FD), FD), HDv.kx(FD))
+  Equal.trans(U32, D.pick(U32.is_lt(H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0), 1), 1, H.lxm(U32.to_nat(30), 9n, DLt(FD), 0, 0)), LV.k(gd(FD), DLt(FD), 30, 1), HDv(FD), HDv.g(FD), HDv.kx(FD))
 
 # the tables are perfect trees (through .eq, as the names do not unfold)
 def LLt.perf(+FL: Arr.D.BT) -> {Arr.AR.perf(9n, LLt(FL)) == True{} : Bool}:
