@@ -19,7 +19,7 @@ import ../../deflate/proof/enloop.bend as El
 import ../../deflate/proof/top0.bend as T0
 import ../../deflate/proof/entile4.bend as E4
 import ../../deflate/proof/dsi.bend as Dsi
-import ../../deflate/proof/gzc.bend as Gc
+import ./gzf.bend as Gc
 import ../../deflate/proof/bhist.bend as Bh
 import ../../deflate/proof/stl1.bend as F
 import ../../deflate/proof/stl2.bend as B2
@@ -28,6 +28,7 @@ import ../../deflate/proof/stl4.bend as B4
 import ../../deflate/proof/stl6.bend as B6
 import ./gzh.bend as Gh
 import ../../deflate/roundtrip.bend as R
+import ../roundtrip.bend as GR
 import ../../deflate/deflate.bend as D
 import ../gzip.bend as Gz
 import ../../byte-words/words.bend as Words
@@ -77,7 +78,7 @@ def SPR(t: List<&1, List<&2, U32>>, +b: List<&2, U32>, +level: U32, +H: List<&2,
       SPR2(level, b, c, u, H, rest, acc, SPR(u, c, level, R.push_bytes(b, H), rest, acc))
 
 # gz_stream as its Sinks
-def GZE(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +n: U32) -> {R.gz_stream(level, crc, bs, n) == R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, bs, [], [Gz.trailer(Words.sink_new(), crc, n)])}) : List<&2, U32>}:
+def GZE(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +n: U32) -> {GR.gz_stream(level, crc, bs, n) == R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, bs, [], [Gz.trailer(Words.sink_new(), crc, n)])}) : List<&2, U32>}:
   {==}
 
 # Exported (core): gunzip of the header Sink HD, the batches' Sinks and the
@@ -92,7 +93,7 @@ def GZK(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, HD: Words.S
     +eb: {Sp.bbits(Z) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, +hs: {St.sem(fs, []) == St.onto(R.bytes(T), []) : List<&2, U32>}, +hw: {El.wfc(fs, [], Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
     +hl: {Nat.is_lt(Nat.double(Pk.lenn(Z)), 1n+M) == True{} : Bool},
     +N: Nat, +J: Nat, +eN: {Pk.lenn(R.all_bytes(B4.up(Con{b, t}))) == N : Nat}, +eM2: {F.MB(B4.up(Con{b, t}), Cb) == Nat.add(B2.tri(N), B2.CB(J, Cb)) : Nat}, +hJ: {Nat.is_lt(Nat.add(J, 0n), 1n+1n+Arr.AR.P2(e)) == True{} : Bool})
-    -> {R.gunzip(R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])})) == R.bytes(R.all_bytes(B4.up(Con{b, t}))) : List<&2, U32>}:
+    -> {GR.gunzip(R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])})) == R.bytes(R.all_bytes(B4.up(Con{b, t}))) : List<&2, U32>}:
   +hT0 = B2.large.bd(d, hd1, hq, hd2, R.all_bytes(B4.up(Con{b, t})), big)
   +hN = Equal.trans(Bool, Nat.is_lt(N, 1n+Arr.AR.P2(1n+d)), Nat.is_lt(Pk.lenn(R.all_bytes(B4.up(Con{b, t}))), 1n+Arr.AR.P2(1n+d)), True{}, Equal.cong(Nat, Bool, k => Nat.is_lt(k, 1n+Arr.AR.P2(1n+d)), N, Pk.lenn(R.all_bytes(B4.up(Con{b, t}))), Equal.sym(Nat, Pk.lenn(R.all_bytes(B4.up(Con{b, t}))), N, eN)), hT0)
   +eNT = Equal.trans(Nat, Pk.lenn(T), Pk.lenn(R.all_bytes(B4.up(Con{b, t}))), N, Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), T, R.all_bytes(B4.up(Con{b, t})), Equal.sym(List<&2, U32>, R.all_bytes(B4.up(Con{b, t})), T, eT)), eN)
@@ -130,14 +131,14 @@ def GZK(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, HD: Words.S
         Equal.trans(List<&2, U32>, Cn.lapp(R.sink_onto(HD, []), Cn.lapp(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), Cn.lapp([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], Cn.lapp(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3])),
           Equal.cong(List<&2, U32>, List<&2, U32>, l => Cn.lapp(l, Cn.lapp(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), R.sink_onto(HD, []), [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], eH),
           Equal.sym(List<&2, U32>, R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), Cn.lapp([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], Cn.lapp(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), eCB)))))
-  Equal.trans(List<&2, U32>, R.gunzip(R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])})), R.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3]))), R.bytes(R.all_bytes(B4.up(Con{b, t}))),
-    Equal.cong(List<&2, U32>, List<&2, U32>, l => R.gunzip(l), R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])}), R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), eG),
-    Equal.trans(List<&2, U32>, R.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3]))), Lk.RM(St.sem(fs, []), []), R.bytes(R.all_bytes(B4.up(Con{b, t}))), g,
+  Equal.trans(List<&2, U32>, GR.gunzip(R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])})), GR.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3]))), R.bytes(R.all_bytes(B4.up(Con{b, t}))),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => GR.gunzip(l), R.sinks_bytes(Con{HD, R.stream_parts(level, B4.up(Con{b, t}), [], [TR])}), R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3])), eG),
+    Equal.trans(List<&2, U32>, GR.gunzip(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(Z, [t0, t1, t2, t3, s0, s1, s2, s3]))), Lk.RM(St.sem(fs, []), []), R.bytes(R.all_bytes(B4.up(Con{b, t}))), g,
       Equal.trans(List<&2, U32>, Lk.RM(St.sem(fs, []), []), R.bytes(T), R.bytes(R.all_bytes(B4.up(Con{b, t}))), r1, Equal.cong(List<&2, U32>, List<&2, U32>, l => R.bytes(l), T, R.all_bytes(B4.up(Con{b, t})), Equal.sym(List<&2, U32>, R.all_bytes(B4.up(Con{b, t})), T, eT)))))
 
 def GZ2(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, +crc: U32, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat, +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat,
     +big: {R.large(R.all_bytes(B4.up(Con{b, t}))) == True{} : Bool}, +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
-    sf: F.SF(level, B4.up(Con{b, t}), [], Q, Cb), cn: B2.CNO(B4.up(Con{b, t}), 0n, e, Cb)) -> {R.gunzip(R.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))) == R.bytes(R.all_bytes(B4.up(Con{b, t}))) : List<&2, U32>}:
+    sf: F.SF(level, B4.up(Con{b, t}), [], Q, Cb), cn: B2.CNO(B4.up(Con{b, t}), 0n, e, Cb)) -> {GR.gunzip(GR.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))) == R.bytes(R.all_bytes(B4.up(Con{b, t}))) : List<&2, U32>}:
   match sf:
     case (+fs, sf0):
       match sf0:
@@ -170,18 +171,18 @@ def GZ2(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, +crc: U32, 
                                                               case (+eN, cn2):
                                                                 match cn2:
                                                                   case (+eM2, +hJ):
-                                                                      Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))), R.gunzip(R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, B4.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, R.len(R.all_bytes(B4.up(Con{b, t}))))])})), R.bytes(R.all_bytes(B4.up(Con{b, t}))),
-                                                                        Equal.cong(List<&2, U32>, List<&2, U32>, l => R.gunzip(l), R.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t})))), R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, B4.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, R.len(R.all_bytes(B4.up(Con{b, t}))))])}), GZE(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))),
+                                                                      Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))), GR.gunzip(R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, B4.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, R.len(R.all_bytes(B4.up(Con{b, t}))))])})), R.bytes(R.all_bytes(B4.up(Con{b, t}))),
+                                                                        Equal.cong(List<&2, U32>, List<&2, U32>, l => GR.gunzip(l), GR.gz_stream(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t})))), R.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, B4.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, R.len(R.all_bytes(B4.up(Con{b, t}))))])}), GZE(level, crc, B4.up(Con{b, t}), R.len(R.all_bytes(B4.up(Con{b, t}))))),
                                                                         GZK(level, b, t, Gz.header(Words.sink_new(), level), Gz.trailer(Words.sink_new(), crc, R.len(R.all_bytes(B4.up(Con{b, t})))), U32.and(31, 255), U32.and(139, 255), U32.and(8, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 255), U32.and(3, 255), {==}, U32.and(U32.and(crc, 255), 255), U32.and(U32.and(U32.shrn(crc, 8n), 255), 255), U32.and(U32.and(U32.shrn(crc, 16n), 255), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(U32.and(R.len(R.all_bytes(B4.up(Con{b, t}))), 255), 255), U32.and(U32.and(U32.shrn(R.len(R.all_bytes(B4.up(Con{b, t}))), 8n), 255), 255), U32.and(U32.and(U32.shrn(R.len(R.all_bytes(B4.up(Con{b, t}))), 16n), 255), 255), U32.and(U32.shrn(R.len(R.all_bytes(B4.up(Con{b, t}))), 24n), 255), Gh.HI(R.len(R.all_bytes(B4.up(Con{b, t})))), Gh.HDRB(level), Gh.TRLB(crc, R.len(R.all_bytes(B4.up(Con{b, t})))), Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, fs, Pd, Z, T, M, eZ, eT, eM, eb, hs, hw, hne, hl, N, J, eN, eM2, hJ))
 
 def GZU(+level: U32, +crc: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(B4.up(c)) == True{} : Bool}, +big: {R.large(R.all_bytes(B4.up(c))) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
     +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
     +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
     +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
-    bl: F.BL(level, B4.up(c), [], Q, Cb)) -> {R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))) == R.bytes(R.all_bytes(B4.up(c))) : List<&2, U32>}:
+    bl: F.BL(level, B4.up(c), [], Q, Cb)) -> {GR.gunzip(GR.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))) == R.bytes(R.all_bytes(B4.up(c))) : List<&2, U32>}:
   match c:
     case Nil{}:
-      Arr.C1.Bool.clash.ft({R.gunzip(R.gz_stream(level, crc, B4.up([]), R.len(R.all_bytes(B4.up([]))))) == R.bytes(R.all_bytes(B4.up([]))) : List<&2, U32>}, ok)
+      Arr.C1.Bool.clash.ft({GR.gunzip(GR.gz_stream(level, crc, B4.up([]), R.len(R.all_bytes(B4.up([]))))) == R.bytes(R.all_bytes(B4.up([]))) : List<&2, U32>}, ok)
     case Con{+b, +t}:
       GZ2(level, b, t, crc, Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, F.SFOLD(B4.up(t), b, level, [], Q, Cb, bl), B2.CNT(B4.up(Con{b, t}), 0, 0n, e, he, he2, hqe, Cb, {==}, {==}, ok))
 
@@ -189,15 +190,15 @@ def GZCC(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, 
     +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
     +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
     +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
-    bl: F.BL(level, bs, [], Q, Cb)) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+    bl: F.BL(level, bs, [], Q, Cb)) -> {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   match r:
     case (+c, +ec):
       +ok2 = Equal.trans(Bool, R.batches_ok(B4.up(c)), R.batches_ok(bs), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.batches_ok(l), B4.up(c), bs, ec), ok)
       +big2 = Equal.trans(Bool, R.large(R.all_bytes(B4.up(c))), R.large(R.all_bytes(bs)), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.large(R.all_bytes(l)), B4.up(c), bs, ec), big)
       +res = GZU(level, crc, c, ok2, big2, Q, eQ, Cb, d, hd1, hq, hd2, e, he, he2, hqe, hC, h1023, B4.CAST(level, bs, c, Q, Cb, ec, bl))
-      Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(bs)),
-        Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.gunzip(R.gz_stream(level, crc, l, R.len(R.all_bytes(l)))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
-        Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))
+      Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), GR.gunzip(GR.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(bs)),
+        Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => GR.gunzip(GR.gz_stream(level, crc, l, R.len(R.all_bytes(l)))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
+        Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))
 
 
 # Exported: the gzip law given the per-batch list and the exponents' closed facts
@@ -205,18 +206,18 @@ def GZIP(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok
     +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
     +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +he2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hqe: {R.pow2(13n) == R.pow2(e) : U32},
     +hC: {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Cb), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool},
-    bl: F.BL(level, bs, [], Q, Cb)) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+    bl: F.BL(level, bs, [], Q, Cb)) -> {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   GZCC(level, crc, bs, B4.DUP(bs), ok, big, Q, eQ, Cb, d, hd1, hq, hd2, e, he, he2, hqe, hC, h1023, bl)
 
 # Exported: LAWS.bend's gzip law given the per-batch list (stl1's BL at
 # Q = 2^15, Cb = Bd(13)), as stl6's STREAM.t
-def GZIP.t(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+def GZIP.t(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, bs, [], Sp.p2(15n), Lk.Bd(13n))) -> {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   GZIP(level, crc, bs, ok, big, Sp.p2(15n), {==}, Lk.Bd(13n), 29n, {==}, {==}, {==}, 13n, {==}, {==}, {==}, B6.HC(13n, 29n, 10n, {==}, {==}), B6.H1023(13n, 29n, 10n, {==}, {==}), bl)
 
 # For the final assembly (PROOF.bend's Laws.gzip), as stl6's STREAM.c: the
 # law for bs from the per-batch list of a Data copy c
-def GZIP.c(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, B4.up(c), [], Sp.p2(15n), Lk.Bd(13n))) -> {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
+def GZIP.c(+level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, +c: List<&2, List<&2, U32>>, +ec: {B4.up(c) == bs : List<&1, List<&2, U32>>}, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {R.large(R.all_bytes(bs)) == True{} : Bool}, bl: F.BL(level, B4.up(c), [], Sp.p2(15n), Lk.Bd(13n))) -> {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}:
   +res = GZIP.t(level, crc, B4.up(c), B6.OKc(bs, c, ec, ok), B6.BIGc(bs, c, ec, big), bl)
-  Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(bs)),
-    Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.gunzip(R.gz_stream(level, crc, l, R.len(R.all_bytes(l)))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
-    Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))
+  Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), GR.gunzip(GR.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(bs)),
+    Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => GR.gunzip(GR.gz_stream(level, crc, l, R.len(R.all_bytes(l)))), bs, B4.up(c), Equal.sym(List<&1, List<&2, U32>>, B4.up(c), bs, ec)),
+    Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, B4.up(c), R.len(R.all_bytes(B4.up(c))))), R.bytes(R.all_bytes(B4.up(c))), R.bytes(R.all_bytes(bs)), res, Equal.cong(List<&1, List<&2, U32>>, List<&2, U32>, l => R.bytes(R.all_bytes(l)), B4.up(c), bs, ec)))

@@ -814,24 +814,3 @@ def ARB(c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}) -> {R.byt
         Equal.trans(List<&2, U32>, T.app(R.bytes(Hb), R.bytes(DP)), T.app(Hb, R.bytes(DP)), MB, Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, R.bytes(DP)), R.bytes(Hb), Hb, eHb), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(Hb, l), R.bytes(DP), DP, eDP)))
       Equal.trans(List<&2, U32>, R.bytes(T.app(MB, Rt)), T.app(R.bytes(MB), R.bytes(Rt)), T.app(MB, Rt), T2.bytes.app(MB, Rt),
         Equal.trans(List<&2, U32>, T.app(R.bytes(MB), R.bytes(Rt)), T.app(MB, R.bytes(Rt)), T.app(MB, Rt), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, R.bytes(Rt)), R.bytes(MB), MB, eMB), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(MB, l), R.bytes(Rt), Rt, ARB(t, okt))))
-
-# the tgz law from the gzip law's instance hg
-def TGZu(+level: U32, +crc: U32, +c: List<&2, Md>, -bs: List<&1, List<&2, U32>>, +same: {R.all_bytes(bs) == T.archive(mup(c)) : List<&2, U32>}, +mok: {T.members_ok(mup(c)) == True{} : Bool}, +big: {R.large(T.archive(mup(c))) == True{} : Bool}, +hg: {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}) -> {T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(mup(c)))))) == mup(c) : List<&1, T.Member>}:
-  +XA = T.archive(mup(c))
-  +e1 = Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, bs, R.len(XA))), R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), XA,
-    Equal.cong(List<&2, U32>, List<&2, U32>, l => R.gunzip(R.gz_stream(level, crc, bs, R.len(l))), XA, R.all_bytes(bs), Equal.sym(List<&2, U32>, R.all_bytes(bs), XA, same)),
-    Equal.trans(List<&2, U32>, R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))), R.bytes(R.all_bytes(bs)), XA, hg,
-      Equal.trans(List<&2, U32>, R.bytes(R.all_bytes(bs)), R.bytes(XA), XA, Equal.cong(List<&2, U32>, List<&2, U32>, l => R.bytes(l), R.all_bytes(bs), XA, same), ARB(c, mok))))
-  Equal.trans(List<&1, T.Member>, T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(XA)))), T.unarchive(XA), mup(c),
-    Equal.cong(List<&2, U32>, List<&1, T.Member>, l => T.unarchive(l), R.gunzip(R.gz_stream(level, crc, bs, R.len(XA))), XA, e1),
-    TARu(c, mok, big))
-
-def TGZ(+level: U32, +crc: U32, -ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, Md>, c => {mup(c) == ms : List<&1, T.Member>}>, -bs: List<&1, List<&2, U32>>, +same: {R.all_bytes(bs) == T.archive(ms) : List<&2, U32>}, +mok: {T.members_ok(ms) == True{} : Bool}, +big: {R.large(T.archive(ms)) == True{} : Bool}, +hg: {R.gunzip(R.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}) -> {T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(ms))))) == ms : List<&1, T.Member>}:
-  match r:
-    case (+c, +ec):
-      +same2 = Equal.trans(List<&2, U32>, R.all_bytes(bs), T.archive(ms), T.archive(mup(c)), same, Equal.cong(List<&1, T.Member>, List<&2, U32>, l => T.archive(l), ms, mup(c), Equal.sym(List<&1, T.Member>, mup(c), ms, ec)))
-      +mok2 = Equal.trans(Bool, T.members_ok(mup(c)), T.members_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.members_ok(l), mup(c), ms, ec), mok)
-      +big2 = Equal.trans(Bool, R.large(T.archive(mup(c))), R.large(T.archive(ms)), True{}, Equal.cong(List<&1, T.Member>, Bool, l => R.large(T.archive(l)), mup(c), ms, ec), big)
-      Equal.trans(List<&1, T.Member>, T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(ms))))), T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(mup(c)))))), ms,
-        Equal.sym(List<&1, T.Member>, T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(mup(c)))))), T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(ms))))), Equal.cong(List<&1, T.Member>, List<&1, T.Member>, l => T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(l))))), mup(c), ms, ec)),
-        Equal.trans(List<&1, T.Member>, T.unarchive(R.gunzip(R.gz_stream(level, crc, bs, R.len(T.archive(mup(c)))))), mup(c), ms, TGZu(level, crc, c, bs, same2, mok2, big2, hg), ec))

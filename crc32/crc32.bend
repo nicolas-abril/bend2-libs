@@ -4,7 +4,7 @@
 # definition, a bit at a time (the reflected polynomial 0xEDB88320, the
 # register starting at and finished with 0xFFFFFFFF); fast is the same
 # function by tables, two words at a time (slicing by 8), one fold over the
-# bytes (tar/proof/crcl.bend proves fast == pure). io.bend adds
+# bytes (LAWS.bend: fast == pure, proven in proof/). io.bend adds
 # update_raw, a foreign effect (ARM CRC instructions where the C target
 # has them). prior is the finished CRC of the bytes before start, 0 for
 # none, so a long input is checked in pieces.

@@ -6,7 +6,6 @@
 import Base
 import ../byte-words/words.bend as Words
 import ./deflate.bend as Deflate
-import ../gzip-frame/gzip.bend as Gz
 
 # Bytes
 # -----
@@ -254,16 +253,3 @@ def pack_sized(+xs: List<&2, U32>) -> Words.Sink:
 
 def inflate_stream(+z: List<&2, U32>, +n: U32) -> List<&2, U32>:
   inflate_sink(pack_sized(z), n)
-
-# tar -z: the gzip header, the batched stream, the trailer (CRC, size)
-def gz_stream(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +n: U32) -> List<&2, U32>:
-  sinks_bytes(Con{Gz.header(Words.sink_new(), level), stream_parts(level, bs, [], [Gz.trailer(Words.sink_new(), crc, n)])})
-
-def gz_list(ob: Words.Sink) -> List<&2, U32>:
-  match ob:
-    case Words.Sink{a, cap, pos}:
-      +p = pos
-      inf_list(Gz.decode(a, p))
-
-def gunzip(+z: List<&2, U32>) -> List<&2, U32>:
-  gz_list(pack_sized(z))

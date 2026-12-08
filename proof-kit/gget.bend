@@ -1,5 +1,6 @@
 # Array.get on the array of ANY mirror tree t (perfect or not): the array
-# back, and D.bt.get(t, i), which mirrors Array.get step by step.
+# back, and D.bt.get(t, i), which mirrors Array.get step by step. And every
+# array is the array of a mirror tree (TOFS).
 import Base
 import ./array.bend as Arr
 
@@ -76,3 +77,26 @@ def gset(+t: Arr.D.BT, +i: U32, +v: U32) -> {Array.set(U32, Arr.AR.toArr(t), i, 
   Equal.trans(Array<U32>, Array.set(U32, Arr.AR.toArr(t), i, v), Array.set.fin(U32, Array.swap.go(U32, Arr.AR.toArr(t), n, j, v, z)), Arr.AR.toArr(bset(t, i, v)),
     Equal.cong(Array<U32> & U32, Array<U32>, q => Array.set.fin(U32, Array.swap.at(U32, i, v, q)), Array.size(U32, Arr.AR.toArr(t)), (Arr.AR.toArr(t), n), gsize(t)),
     Equal.cong(Array<U32> & U32, Array<U32>, q => Array.set.fin(U32, q), Array.swap.go(U32, Arr.AR.toArr(t), n, j, v, z), (Arr.AR.toArr(bt.sw(t, n, j, v, z)), Arr.D.bt.get.go(t, n, j, z)), gsw(t, n, j, v, z)))
+
+# Any array is a tree
+# -------------------
+
+# an array is the tree it is built as
+def TN2(+tl: Arr.D.BT, -l: Array<U32>, +el: {Arr.AR.toArr(tl) == l : Array<U32>}, -r: Array<U32>, sr: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == r : Array<U32>}>) -> Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == ANode{l, r} : Array<U32>}>:
+  match sr:
+    case (+tr, +er):
+      (Arr.BTN{tl, tr}, Equal.trans(Array<U32>, ANode{Arr.AR.toArr(tl), Arr.AR.toArr(tr)}, ANode{l, Arr.AR.toArr(tr)}, ANode{l, r},
+        Equal.cong(Array<U32>, Array<U32>, x => ANode{x, Arr.AR.toArr(tr)}, Arr.AR.toArr(tl), l, el),
+        Equal.cong(Array<U32>, Array<U32>, x => ANode{l, x}, Arr.AR.toArr(tr), r, er)))
+
+def TN1(-l: Array<U32>, -r: Array<U32>, sl: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == l : Array<U32>}>, sr: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == r : Array<U32>}>) -> Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == ANode{l, r} : Array<U32>}>:
+  match sl:
+    case (+tl, +el):
+      TN2(tl, l, el, r, sr)
+
+def TOFS(a: Array<U32>) -> Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>:
+  match a:
+    case ALeaf{+x}:
+      (Arr.BTL{x}, {==})
+    case ANode{l, r}:
+      TN1(l, r, TOFS(l), TOFS(r))
