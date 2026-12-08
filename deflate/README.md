@@ -30,5 +30,40 @@ import gralha-deflate@0.1.0.2/deflate.bend as Deflate
 At the same level, the output is the same on every thread count and on both the
 C and JS targets.
 
-Depends on: `gralha-byte-words`. Tests: `bend tests/check.bend` round-trips
-about 300 KB at levels 0, 1, 6 and 9.
+Depends on: `gralha-byte-words` (its proofs: `gralha-proof-kit`). Tests:
+`bend tests/check.bend` round-trips about 300 KB at levels 0, 1, 6 and 9;
+`tests/roundtrip.bend`, `tests/stream.bend`, `tests/stream_odd.bend` and
+`tests/ident.bend` run the laws' functions on small inputs.
+
+## Laws
+
+`roundtrip.bend` states the codec's round trip as pure functions over byte
+lists: `deflate_bytes` packs the bytes into a Sink (as `compress` takes them),
+compresses them in one call and reads the output Sinks back as bytes;
+`inflate_bytes` decodes such bytes given the original length;
+`stream_bytes` and `inflate_stream` do the same for a list of batches, each
+compressed with the bytes before it as its dictionary, as tar does.
+`LAWS.bend` states the laws over them, and `PROOF.bend` proves them from the
+files in `proof/` (the plan and the layers: `PROOF-PLAN.md`).
+
+- `roundtrip`: inflating what deflate wrote gives the bytes back, at every
+  level, for every input of at most 16 MiB (`R.small`):
+
+      {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+
+- `stream`: any batch layout (each batch at most 60 chunks, `R.batches_ok`;
+  the whole at most 1 GiB, `R.large`), each batch compressed with the bytes
+  before it as the dictionary and only the last final, is read back by one
+  inflate over the whole stream:
+
+      {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+
+`gralha-gzip-frame` frames the same stream (its law `gzip`), and the tar
+tool's laws build on both. Check with `bend PROOF.bend` (ALL PROOFS CHECK),
+or on the cluster from the bend2-libs root (one file per node):
+
+    BEND2=<stock bend2> bun tools/rchk.ts deflate/PROOF.bend
+    TRUST=1 TIMES=1 bun tools/rchk.ts deflate/proof/hfix.bend   # one file, imports trusted
+
+Many proof files are generated (`proof/gen_*.py`, each file's header says
+how); the generators reproduce them byte for byte.

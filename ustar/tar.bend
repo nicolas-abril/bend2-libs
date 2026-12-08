@@ -51,7 +51,7 @@ def member_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
   +n = R.len(data)
   app(str_bytes(Ustar.header(name, n)), app(data, zeros(U32.to_nat(Ustar.padding(n)))))
 
-# what the tool (tar/core.bend) writes for a member: its head
+# what the tool (bend2-tar-demo's core.bend) writes for a member: its head
 # (Ustar.entry_head: a pax block first for a long or magic name), the
 # data, the padding
 def xmember_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:

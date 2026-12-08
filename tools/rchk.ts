@@ -10,7 +10,8 @@
 // first lines of the failure, and the wall time.
 //
 // Environment:
-//   LIBS=DIR        the bend2-libs root (default: this file's ..)
+//   LIBS=DIR        the bend2-libs root (default: this file's ..; DEFL=DIR, the
+//                   old deflate directory option, means LIBS=DIR/..)
 //   SIBS=DIR        where sibling repos live (default: LIBS/..); a sibling X
 //                   is SIBS/X
 //   BEND2=DIR       the bend2 checker to ship (default: $J/bend-main/bend2,
@@ -33,7 +34,7 @@ import * as path from "node:path";
 import * as lib from "/Users/macolas/Software/bend2-core/gates/_lib.ts";
 
 const J = process.env.TMPDIR_RCHK ?? "/tmp";
-const LIBS = process.env.LIBS ?? path.join(import.meta.dirname, "..");
+const LIBS = process.env.LIBS ?? (process.env.DEFL ? path.join(process.env.DEFL, "..") : path.join(import.meta.dirname, ".."));
 const SIBS = process.env.SIBS ?? path.join(LIBS, "..");
 const HOMELIB = "/Users/macolas/.bend/lib";
 const HUB_LIBS = (process.env.HUB_LIBS ?? "gralha-byte-words,gralha-crc32").split(",").filter((s) => s);

@@ -24,15 +24,30 @@ or newer; `gralha-http-server` needs a Bend after bendlang/bend#1765, whose
 | `gralha-coverage` | `cover.bend` | text-scan | scan-converted area coverage masks |
 | `gralha-svg-render` | `svg.bend` | all of the above | SVG geometry, styles, painting, filters, rasterization |
 | `gralha-byte-words` | `words.bend` | | bytes packed in `Array<U32>` and their file effects |
-| `gralha-crc32` | `crc32.bend` | | CRC-32 in pure Bend (table driven), and as an effect |
-| `gralha-deflate` | `deflate.bend` | byte-words | DEFLATE encoder (LZ77 + Huffman) and decoder |
-| `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate | gzip header, trailer and members |
-| `gralha-ustar` | `ustar.bend` | byte-words | ustar headers, archive streams and listing |
-| `tar` (not published) | `core.bend` | byte-words, crc32, deflate, gzip-frame, ustar | bsdtar-style tar as a pure step machine, with a pure-world interpreter |
+| `gralha-proof-kit` | `PROOF.bend` | byte-words | generic lemmas (U32, bits, bytes, arrays, packed bytes) for the proofs below |
+| `gralha-crc32` | `crc32.bend` | (proofs: proof-kit) | CRC-32 in pure Bend (table driven), and as an effect; law: fast == pure |
+| `gralha-deflate` | `deflate.bend` | byte-words (proofs: proof-kit) | DEFLATE encoder (LZ77 + Huffman) and decoder; laws: round trip, batched stream |
+| `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate (proofs: proof-kit) | gzip header, trailer and members; laws: gzip round trip, checked trailer |
+| `gralha-ustar` | `ustar.bend` | byte-words (laws, proofs: deflate, proof-kit) | ustar headers, archive streams and listing; laws: archive round trip, checksum check |
 | `gralha-raylib` | `raylib.bend` | | a raylib binding (C only) |
 | `gralha-bendquest` | `kernel.bend` | | BendQuest's proof-carrying rules kernel |
 | `gralha-http-core` | `http.bend` | | HTTP/1.1 request parsing and response serialization, pure |
 | `gralha-http-server` | `server.bend` | http-core | an HTTP/1.1 server loop over Base's TCP |
+
+The bsdtar-style tar built on them, with its end-to-end laws, is
+[bend2-tar-demo](https://github.com/nicolas-abril/bend2-tar-demo); it
+imports these packages from a `bend2-libs` checkout next to it.
+
+The proven packages (proof-kit, crc32, deflate, gzip-frame, ustar) have a
+`LAWS.bend`, which states each law in full, a `PROOF.bend`, which proves
+them (from the files in `<dir>/proof/`), and a "Laws" section in their
+README; `bend PROOF.bend` prints ALL PROOFS CHECK. They are published with
+`PROOF.bend` as the entry, so the package carries the code, the laws and
+the proofs. A package's proofs import other packages' code and proofs by
+relative path (`../<dir>/...`), never the other way round: proof-kit, then
+crc32 and deflate, then gzip-frame and ustar. `tools/rchk.ts` checks
+files on the cluster, one per node (`bun tools/rchk.ts deflate/PROOF.bend
+../bend2-tar-demo/PROOF.bend`; its header lists the options).
 
 `<dir>/tests/` holds each package's checks; they are not published. A
 package's C and JS effect files live in `<dir>/effs/` and are published with

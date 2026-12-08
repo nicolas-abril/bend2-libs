@@ -1,5 +1,17 @@
 # Proving gralha-deflate's round trip
 
+Where the files are now (the split into libraries). This plan was written
+when every proof lived in `deflate/proof` and `tar/proof`; the file names
+below are unchanged, but the generic lemmas (`array`, `arith`, `bits`,
+`bytes`, `ctz`, `divmod`, `word`, `packed`, `gget`) are in
+`../proof-kit`, the CRC proofs (`crc*`) in `../crc32/proof`, the gzip law
+(`gzs`, `gzh`, `gzt`, `gzl`, and `gzc`'s GZC as `gzf`) in
+`../gzip-frame/proof` with `gz_stream`/`gunzip` in
+`../gzip-frame/roundtrip.bend`, the tar model (`tar.bend`, `tar1`..`tar5`,
+`px`, `hx`) in `../ustar`, and the tool's proofs (`tar/proof/*`, the tool
+laws) in the bend2-tar-demo repository. Each library's LAWS.bend states
+its laws.
+
 The law (LAWS.bend): for every level and every byte list of at most 16 MiB,
 
     inflate_bytes(deflate_bytes(level, xs), len(xs)) == bytes(xs)
