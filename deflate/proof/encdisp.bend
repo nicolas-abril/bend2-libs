@@ -464,39 +464,39 @@ def gd(t: Arr.D.BT) -> Unit:
 # OUT.k is HF.OUT under the guard, its arguments variables: OUT.g unfolds
 # it there, where HF.OUT is stuck on the variable n; LLt.g and DLt.g are
 # its instances, rigidly the goal (HF.OUT is never run on the counts)
-def OUT.k(u: Unit, +G: Arr.D.BT, +n: U32, +limit: U32) -> Arr.D.BT:
+def OUT.k(u: Unit, f: @+x: Arr.D.BT -> Arr.D.BT, +F: Arr.D.BT, +n: U32, +limit: U32) -> Arr.D.BT:
   match u:
     case Unit{}:
-      HF.OUT(G, n, limit)
+      HF.OUT(f(F), n, limit)
 
-def OUT.g(u: Unit, +G: Arr.D.BT, +n: U32, +limit: U32) -> {HF.OUT(G, n, limit) == OUT.k(u, G, n, limit) : Arr.D.BT}:
+def OUT.g(u: Unit, f: @+x: Arr.D.BT -> Arr.D.BT, +F: Arr.D.BT, +n: U32, +limit: U32) -> {HF.OUT(f(F), n, limit) == OUT.k(u, f, F, n, limit) : Arr.D.BT}:
   match u:
     case Unit{}:
       {==}
 
 def LLt(+FL: Arr.D.BT) -> Arr.D.BT:
-  OUT.k(gd(FL), GL(FL), 286, 15)
+  OUT.k(gd(FL), GL, FL, 286, 15)
 
-def LLt.g(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == OUT.k(gd(FL), GL(FL), 286, 15) : Arr.D.BT}:
-  OUT.g(gd(FL), GL(FL), 286, 15)
+def LLt.g(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == OUT.k(gd(FL), GL, FL, 286, 15) : Arr.D.BT}:
+  OUT.g(gd(FL), GL, FL, 286, 15)
 
-def LLt.kx(+FL: Arr.D.BT) -> {OUT.k(gd(FL), GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
+def LLt.kx(+FL: Arr.D.BT) -> {OUT.k(gd(FL), GL, FL, 286, 15) == LLt(FL) : Arr.D.BT}:
   {==}
 
 def LLt.eq(+FL: Arr.D.BT) -> {HF.OUT(GL(FL), 286, 15) == LLt(FL) : Arr.D.BT}:
-  Equal.trans(Arr.D.BT, HF.OUT(GL(FL), 286, 15), OUT.k(gd(FL), GL(FL), 286, 15), LLt(FL), LLt.g(FL), LLt.kx(FL))
+  Equal.trans(Arr.D.BT, HF.OUT(GL(FL), 286, 15), OUT.k(gd(FL), GL, FL, 286, 15), LLt(FL), LLt.g(FL), LLt.kx(FL))
 
 def DLt(+FD: Arr.D.BT) -> Arr.D.BT:
-  OUT.k(gd(FD), GD(FD), 30, 15)
+  OUT.k(gd(FD), GD, FD, 30, 15)
 
-def DLt.g(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == OUT.k(gd(FD), GD(FD), 30, 15) : Arr.D.BT}:
-  OUT.g(gd(FD), GD(FD), 30, 15)
+def DLt.g(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == OUT.k(gd(FD), GD, FD, 30, 15) : Arr.D.BT}:
+  OUT.g(gd(FD), GD, FD, 30, 15)
 
-def DLt.kx(+FD: Arr.D.BT) -> {OUT.k(gd(FD), GD(FD), 30, 15) == DLt(FD) : Arr.D.BT}:
+def DLt.kx(+FD: Arr.D.BT) -> {OUT.k(gd(FD), GD, FD, 30, 15) == DLt(FD) : Arr.D.BT}:
   {==}
 
 def DLt.eq(+FD: Arr.D.BT) -> {HF.OUT(GD(FD), 30, 15) == DLt(FD) : Arr.D.BT}:
-  Equal.trans(Arr.D.BT, HF.OUT(GD(FD), 30, 15), OUT.k(gd(FD), GD(FD), 30, 15), DLt(FD), DLt.g(FD), DLt.kx(FD))
+  Equal.trans(Arr.D.BT, HF.OUT(GD(FD), 30, 15), OUT.k(gd(FD), GD, FD, 30, 15), DLt(FD), DLt.g(FD), DLt.kx(FD))
 
 # LV.k: the header count under the guard, its arguments variables (as OUT.k)
 def LV.k(u: Unit, +T: Arr.D.BT, +n: U32, +m: U32) -> U32:
