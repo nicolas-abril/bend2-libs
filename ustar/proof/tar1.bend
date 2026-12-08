@@ -7,41 +7,11 @@ import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../tar.bend as T
 import ../ustar.bend as Ustar
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Byte lists
 # ----------
-
-def lenn.app(a: List<&2, U32>, +b: List<&2, U32>) -> {Pk.lenn(T.app(a, b)) == Nat.add(Pk.lenn(a), Pk.lenn(b)) : Nat}:
-  match a:
-    case Nil{}:
-      {==}
-    case Con{+h, +t}:
-      %lenn.app(t, b) : {1n+Pk.lenn(T.app(t, b)) == 1n+_ : Nat}
-      {==}
-
-def app.assoc(a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>) -> {T.app(T.app(a, b), c) == T.app(a, T.app(b, c)) : List<&2, U32>}:
-  match a:
-    case Nil{}:
-      {==}
-    case Con{+h, +t}:
-      %app.assoc(t, b, c) : {Con{h, T.app(T.app(t, b), c)} == Con{h, _} : List<&2, U32>}
-      {==}
-
-def app.nil(a: List<&2, U32>) -> {T.app(a, []) == a : List<&2, U32>}:
-  match a:
-    case Nil{}:
-      {==}
-    case Con{+h, +t}:
-      %app.nil(t) : {Con{h, T.app(t, [])} == Con{h, _} : List<&2, U32>}
-      {==}
-
-def lenn.zeros(n: Nat) -> {Pk.lenn(T.zeros(n)) == n : Nat}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+(+p):
-      %lenn.zeros(p) : {1n+Pk.lenn(T.zeros(p)) == 1n+_ : Nat}
-      {==}
 
 # Strings
 # -------
@@ -111,22 +81,6 @@ def sfill.len(k: Nat, +c: U32, +s: String) -> {String.length(Ustar.sfill(k, c, s
     case 1n+(+p):
       Equal.trans(Nat, String.length(Ustar.sfill(p, c, SCon{Chr{c}, s})), Nat.add(p, 1n+String.length(s)), 1n+Nat.add(p, String.length(s)), sfill.len(p, c, SCon{Chr{c}, s}), Arr.C4.Nat.add_succ(p, String.length(s)))
 
-def sb.app(a: String, +b: String) -> {T.str_bytes(String.append(a, b)) == T.app(T.str_bytes(a), T.str_bytes(b)) : List<&2, U32>}:
-  match a:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +t}:
-      %sb.app(t, b) : {Con{c, T.str_bytes(String.append(t, b))} == Con{c, _} : List<&2, U32>}
-      {==}
-
-def lenn.sb(s: String) -> {Pk.lenn(T.str_bytes(s)) == String.length(s) : Nat}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +t}:
-      %lenn.sb(t) : {1n+Pk.lenn(T.str_bytes(t)) == 1n+_ : Nat}
-      {==}
-
 # Names
 # -----
 
@@ -147,22 +101,13 @@ def so.t(+k: U32, +c: U32, +t: String, h: {T.str_ok(SCon{Chr{c}, t}, k) == True{
 def u.inc(+k: U32, +K: Nat, +hk: {U32.to_nat(k) == K : Nat}, +hb: {Nat.is_lt(K, 100n) == True{} : Bool}) -> {U32.to_nat((k + 1 : U32)) == 1n+K : Nat}:
   Lk.succ.ok(5n, {==}, k, K, hk, Arr.BP.lt.trans(1n+K, 101n, Lk.Bd(5n), hb, {==}))
 
-def u.lt(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), True{}, Equal.sym(Bool, U32.is_lt(a, b), Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), Arr.AR.u32.lt(a, b)), h)
-
-def u.nlt(+a: U32, +b: U32, +h: {U32.is_lt(a, b) == False{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == False{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), False{}, Equal.sym(Bool, U32.is_lt(a, b), Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), Arr.AR.u32.lt(a, b)), h)
-
-def add.comm(+a: Nat, +b: Nat) -> {Nat.add(a, b) == Nat.add(b, a) : Nat}:
-  Arr.C4.Nat.add_comm(a, b)
-
 # a name str_ok from position K is at most 100 - K bytes
 def sol(s: String, +k: U32, +K: Nat, +hk: {U32.to_nat(k) == K : Nat}, +h: {T.str_ok(s, k) == True{} : Bool}, +hK: {Nat.is_lt(K, 101n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(String.length(s), K), 101n) == True{} : Bool}:
   match s:
     case SNil{}:
       hK
     case SCon{Chr{+c}, +t}:
-      +hk1 = Equal.trans(Bool, Nat.is_lt(K, 100n), Nat.is_lt(U32.to_nat(k), U32.to_nat(100)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), K, U32.to_nat(k), Equal.sym(Nat, U32.to_nat(k), K, hk)), u.lt(k, 100, so.k(k, c, t, h)))
+      +hk1 = Equal.trans(Bool, Nat.is_lt(K, 100n), Nat.is_lt(U32.to_nat(k), U32.to_nat(100)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), K, U32.to_nat(k), Equal.sym(Nat, U32.to_nat(k), K, hk)), Nt.u.lt(k, 100, so.k(k, c, t, h)))
       +ih = sol(t, (k + 1 : U32), 1n+K, u.inc(k, K, hk, hk1), so.t(k, c, t, h), hk1)
       Equal.trans(Bool, Nat.is_lt(1n+Nat.add(String.length(t), K), 101n), Nat.is_lt(Nat.add(String.length(t), 1n+K), 101n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 101n), 1n+Nat.add(String.length(t), K), Nat.add(String.length(t), 1n+K), Equal.sym(Nat, Nat.add(String.length(t), 1n+K), 1n+Nat.add(String.length(t), K), Arr.C4.Nat.add_succ(String.length(t), K))), ih)
 
@@ -175,7 +120,7 @@ def sln(s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +h: {N
     case SNil{}:
       ha
     case SCon{+c, +t}:
-      +h99 = Arr.V.Lt.mono(A, String.length(t), 100n, Equal.trans(Bool, Nat.is_lt(Nat.add(A, String.length(t)), 100n), Nat.is_lt(Nat.add(String.length(t), A), 100n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), Nat.add(A, String.length(t)), Nat.add(String.length(t), A), add.comm(A, String.length(t))), h))
+      +h99 = Arr.V.Lt.mono(A, String.length(t), 100n, Equal.trans(Bool, Nat.is_lt(Nat.add(A, String.length(t)), 100n), Nat.is_lt(Nat.add(String.length(t), A), 100n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), Nat.add(A, String.length(t)), Nat.add(String.length(t), A), Nt.add.comm(A, String.length(t))), h))
       +es = Arr.C4.Nat.add_succ(String.length(t), A)
       +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(t), 1n+A), 101n), Nat.is_lt(1n+Nat.add(String.length(t), A), 101n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 101n), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), es), h)
       Equal.trans(Nat, U32.to_nat(Ustar.slen(t, (acc + 1 : U32))), Nat.add(String.length(t), 1n+A), 1n+Nat.add(String.length(t), A), sln(t, (acc + 1 : U32), 1n+A, u.inc(acc, A, ha, h99), h1), es)
@@ -200,7 +145,7 @@ def pk.c(c: Bool, +len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +hl: {N
       +h = Equal.trans(Bool, Nat.is_lt(U32.to_nat(100), U32.to_nat(len)), Nat.is_lt(100n, L), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(100n, z), U32.to_nat(len), L, hL), nl)
       Equal.trans(Nat, U32.to_nat((100 - len : U32)), Nat.sub(U32.to_nat(100), U32.to_nat(len)), Nat.sub(100n, L), Arr.BP.U.sub(100, len, h), Equal.cong(Nat, Nat, z => Nat.sub(100n, z), U32.to_nat(len), L, hL))
     case False{}:
-      +h2 = Equal.trans(Bool, Nat.is_lt(L, 100n), Nat.is_lt(U32.to_nat(len), U32.to_nat(100)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), L, U32.to_nat(len), Equal.sym(Nat, U32.to_nat(len), L, hL)), u.nlt(len, 100, ec))
+      +h2 = Equal.trans(Bool, Nat.is_lt(L, 100n), Nat.is_lt(U32.to_nat(len), U32.to_nat(100)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 100n), L, U32.to_nat(len), Equal.sym(Nat, U32.to_nat(len), L, hL)), Nt.u.nlt(len, 100, ec))
       +e = lt.eq(L, 100n, hl, h2)
       Equal.cong(Nat, Nat, z => Nat.sub(100n, z), 100n, L, Equal.sym(Nat, L, 100n, e))
 
@@ -281,7 +226,7 @@ def HG.t(+c: U32, +F: String, +size: U32, +hF: {String.length(F) == 100n : Nat})
 def HEQ.t(+c: U32, +name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header_t(SCon{Chr{c}, SNil{}}, name, size) == String.append(Ustar.field(100, name), HTt(c, Ustar.field(100, name), size)) : String}:
   HG.t(c, Ustar.field(100, name), size, F.len(name, hl))
 
-def HT.len.t(+c: U32, +F: String, +size: U32) -> {Pk.lenn(T.str_bytes(HTt(c, F, size))) == 412n : Nat}:
+def HT.len.t(+c: U32, +F: String, +size: U32) -> {Pk.lenn(BL.str_bytes(HTt(c, F, size))) == 412n : Nat}:
   {==}
 
 # the regular-file header ('0')
@@ -297,5 +242,5 @@ def HT(+F: String, +size: U32) -> String:
 def HEQ(+name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header(name, size) == String.append(Ustar.field(100, name), HT(Ustar.field(100, name), size)) : String}:
   HEQ.t(48, name, size, hl)
 
-def HT.len(+F: String, +size: U32) -> {Pk.lenn(T.str_bytes(HT(F, size))) == 412n : Nat}:
+def HT.len(+F: String, +size: U32) -> {Pk.lenn(BL.str_bytes(HT(F, size))) == 412n : Nat}:
   {==}

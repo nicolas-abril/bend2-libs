@@ -19,59 +19,34 @@ import ../byte-words/lists.bend as BL
 type Member is Type:
   Member{name: String, data: List<&2, U32>}
 
-# Bytes
-# -----
-
-def app(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
-  match xs:
-    case Nil{}:
-      ys
-    case Con{h, t}:
-      h <> app(t, ys)
-
-def zeros(n: Nat) -> List<&2, U32>:
-  match n:
-    case 0n:
-      []
-    case 1n+p:
-      0 <> zeros(p)
-
-# a String's character codes
-def str_bytes(s: String) -> List<&2, U32>:
-  match s:
-    case SNil{}:
-      []
-    case SCon{Chr{c}, t}:
-      c <> str_bytes(t)
-
 # Create
 # ------
 
 def member_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
   +n = BL.len(data)
-  app(str_bytes(Ustar.header(name, n)), app(data, zeros(U32.to_nat(Ustar.padding(n)))))
+  BL.app(BL.str_bytes(Ustar.header(name, n)), BL.app(data, BL.zeros(U32.to_nat(Ustar.padding(n)))))
 
 # what the tool (bend2-tar-demo's core.bend) writes for a member: its head
 # (Ustar.entry_head: a pax block first for a long or magic name), the
 # data, the padding
 def xmember_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
   +n = BL.len(data)
-  app(str_bytes(Ustar.entry_head(name, n)), app(data, zeros(U32.to_nat(Ustar.padding(n)))))
+  BL.app(BL.str_bytes(Ustar.entry_head(name, n)), BL.app(data, BL.zeros(U32.to_nat(Ustar.padding(n)))))
 
 def xarchive(ms: List<&1, Member>) -> List<&2, U32>:
   match ms:
     case Nil{}:
-      zeros(1024n)
+      BL.zeros(1024n)
     case Con{Member{name, data}, t}:
-      app(xmember_bytes(name, data), xarchive(t))
+      BL.app(xmember_bytes(name, data), xarchive(t))
 
 # tar c's archive of the members, in order
 def archive(ms: List<&1, Member>) -> List<&2, U32>:
   match ms:
     case Nil{}:
-      zeros(1024n)
+      BL.zeros(1024n)
     case Con{Member{name, data}, t}:
-      app(member_bytes(name, data), archive(t))
+      BL.app(member_bytes(name, data), archive(t))
 
 # Extract
 # -------
@@ -152,19 +127,12 @@ def str_ok(s: String, +k: U32) -> Bool:
       +cc = c
       U32.is_lt(k, 100) && U32.is_lt(0, cc) && U32.is_lt(cc, 256) && str_ok(t, (k + 1 : U32))
 
-def bytes_ok(xs: List<&2, U32>) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case Con{h, t}:
-      U32.is_lt(h, 256) && bytes_ok(t)
-
 def members_ok(ms: List<&1, Member>) -> Bool:
   match ms:
     case Nil{}:
       True{}
     case Con{Member{name, data}, t}:
-      str_ok(name, 0) && bytes_ok(data) && members_ok(t)
+      str_ok(name, 0) && BL.bytes_ok(data) && members_ok(t)
 
 # the tool's members: every name character a byte other than NUL (any
 # length; tar c bounds it), the data all bytes
@@ -181,4 +149,4 @@ def xmembers_ok(ms: List<&1, Member>) -> Bool:
     case Nil{}:
       True{}
     case Con{Member{name, data}, t}:
-      nchars_ok(name) && bytes_ok(data) && xmembers_ok(t)
+      nchars_ok(name) && BL.bytes_ok(data) && xmembers_ok(t)

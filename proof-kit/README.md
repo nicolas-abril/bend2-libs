@@ -31,8 +31,10 @@ import gralha-proof-kit@0.1.0.0/PROOF.bend as Kit
   chains, `U32.to_nat`, words, powers of two), shared by the packages.
 - `lists.bend`: gralha-byte-words' byte lists (`lists.bend`) packed and read
   back as `packr` (`Bd`, `rev_onto`, `pack.eq`, ...), list lengths, the
-  bytes of a list of Sinks (`catb`, `lapp`, `sb.cat`) and the copy of a
-  list of batches (`DUP`, `up`).
+  bytes of a list of Sinks (`catb`, `lapp`, `sb.cat`), the copy of a
+  list of batches (`DUP`, `up`), and appends, zeros and strings as bytes
+  (`app.assoc`, `lenn.app`, `sb.app`, `bytes.sb`; a packed list's bytes
+  read back: `RDB`, `SPX`, `URD`).
 - `gget.bend`: `Array.get` and `Array.set` on the array of any mirror tree,
   and `TOFS`: every array is the array of a tree.
 

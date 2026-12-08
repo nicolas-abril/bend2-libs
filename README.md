@@ -31,7 +31,7 @@ full check takes up to about 6 GB of memory. Each package's README covers its AP
 | `gralha-crc32` | `crc32.bend` | (laws, proofs: byte-words, proof-kit) | CRC-32 in pure Bend (table driven), and as an effect; laws: fast == pure, pure over a packed list |
 | `gralha-deflate` | `deflate.bend` | byte-words (proofs: proof-kit) | DEFLATE encoder (LZ77 + Huffman) and decoder; laws: round trip, batched stream |
 | `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate (proofs: proof-kit) | gzip header, trailer and members; laws: gzip round trip, checked trailer, verified stream, bad input rejected |
-| `gralha-ustar` | `ustar.bend` | byte-words (laws, proofs: deflate, proof-kit) | ustar headers, archive streams and listing; laws: archive round trip, checksum check |
+| `gralha-ustar` | `ustar.bend` | byte-words (proofs: proof-kit) | ustar headers, archive streams and listing; laws: archive round trip, checksum check, a member's head (length, bytes, no gzip magic) and reading it back |
 | `gralha-raylib` | `raylib.bend` | | a raylib binding (C only) |
 | `gralha-bendquest` | `kernel.bend` | | BendQuest's proof-carrying rules kernel |
 | `gralha-http-core` | `http.bend` | | HTTP/1.1 request parsing and response serialization, pure |

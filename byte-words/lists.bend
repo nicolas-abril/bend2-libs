@@ -131,3 +131,42 @@ def large(xs: List<&2, U32>) -> Bool:
 # words a length of 3 mod 4 at a power of two leaves only 13)
 def pack_sized(+xs: List<&2, U32>) -> Words.Sink:
   pack_go(xs, Words.Sink{Array.new(U32, Words.depth_for(((len(xs) >> 2n) + 5 : U32)), 0), U32.shln(1, Words.depth_for(((len(xs) >> 2n) + 5 : U32))), 0})
+
+# Appending, zeros, strings as bytes, and whether every element is a byte
+# (the archive model's byte lists, gralha-ustar's tar.bend)
+def app(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{h, t}:
+      h <> app(t, ys)
+
+def zeros(n: Nat) -> List<&2, U32>:
+  match n:
+    case 0n:
+      []
+    case 1n+p:
+      0 <> zeros(p)
+
+# a String's character codes
+def str_bytes(s: String) -> List<&2, U32>:
+  match s:
+    case SNil{}:
+      []
+    case SCon{Chr{c}, t}:
+      c <> str_bytes(t)
+
+def bytes_ok(xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      U32.is_lt(h, 256) && bytes_ok(t)
+
+# every character below 256
+def chars_ok(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{Chr{c}, t}:
+      Bool.and(U32.is_lt(c, 256), chars_ok(t))

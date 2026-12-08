@@ -16,7 +16,7 @@ def same_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
       False{}
 
 def same_str(x: String, y: String) -> Bool:
-  same_bytes(T.str_bytes(x), T.str_bytes(y))
+  same_bytes(BL.str_bytes(x), BL.str_bytes(y))
 
 def same(xs: List<&1, T.Member>, ys: List<&1, T.Member>) -> Bool:
   match xs, ys:
