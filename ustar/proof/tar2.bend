@@ -4,14 +4,13 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/divmod.bend as DM
-import ../../deflate/proof/hft.bend as Hf
-import ../../deflate/proof/sink.bend as Sk
 import ./tar1.bend as T1
 import ../tar.bend as T
-import ../../deflate/roundtrip.bend as R
 import ../ustar.bend as Ustar
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Small facts
 # -----------
@@ -23,11 +22,11 @@ def u.val(+x: U32) -> {Nat.is_lt(U32.to_nat(x), Arr.C4.Nat.up(32n, 1n)) == True{
 
 def ueq(+a: U32, +b: U32, +h: {U32.is_eq(a, b) == True{} : Bool}) -> {a == b : U32}:
   +h2 = Equal.trans(Bool, Cmp.is_eq(Nat.cmp(U32.to_nat(a), U32.to_nat(b))), Cmp.is_eq(U32.cmp(a, b)), True{}, Equal.cong(Cmp, Bool, c => Cmp.is_eq(c), Nat.cmp(U32.to_nat(a), U32.to_nat(b)), U32.cmp(a, b), Arr.BP.U.cmp(a, b)), h)
-  Hf.uinj(a, b, Pk.eq.true(U32.to_nat(a), U32.to_nat(b), h2))
+  Nt.uinj(a, b, Pk.eq.true(U32.to_nat(a), U32.to_nat(b), h2))
 
 # a byte below 256 is its own low byte
 def M255(+c: U32, +h: {U32.is_lt(c, 256) == True{} : Bool}) -> {U32.and(c, 255) == c : U32}:
-  Hf.uinj(U32.and(c, 255), c, Arr.AR.u32.mask(c, 255, 8n, {==}, T1.u.lt(c, 256, h)))
+  Nt.uinj(U32.and(c, 255), c, Arr.AR.u32.mask(c, 255, 8n, {==}, T1.u.lt(c, 256, h)))
 
 def lt.self.dbl(Y: Nat) -> {Nat.is_lt(Y, 1n+Nat.double(Y)) == True{} : Bool}:
   match Y:
@@ -111,42 +110,42 @@ def dga(+r: U32) -> Bool:
 def dg.k(R: Nat, +r: U32, +hr: {U32.to_nat(r) == R : Nat}, hR: {Nat.is_lt(R, 8n) == True{} : Bool}) -> {dga(r) == True{} : Bool}:
   match R:
     case 0n:
-      %Equal.sym(U32, r, 0, Hf.uinj(r, 0, hr)) : {dga(_) == True{} : Bool}
+      %Equal.sym(U32, r, 0, Nt.uinj(r, 0, hr)) : {dga(_) == True{} : Bool}
       {==}
     case 1n+(+R1):
       match R1:
         case 0n:
-          %Equal.sym(U32, r, 1, Hf.uinj(r, 1, hr)) : {dga(_) == True{} : Bool}
+          %Equal.sym(U32, r, 1, Nt.uinj(r, 1, hr)) : {dga(_) == True{} : Bool}
           {==}
         case 1n+(+R2):
           match R2:
             case 0n:
-              %Equal.sym(U32, r, 2, Hf.uinj(r, 2, hr)) : {dga(_) == True{} : Bool}
+              %Equal.sym(U32, r, 2, Nt.uinj(r, 2, hr)) : {dga(_) == True{} : Bool}
               {==}
             case 1n+(+R3):
               match R3:
                 case 0n:
-                  %Equal.sym(U32, r, 3, Hf.uinj(r, 3, hr)) : {dga(_) == True{} : Bool}
+                  %Equal.sym(U32, r, 3, Nt.uinj(r, 3, hr)) : {dga(_) == True{} : Bool}
                   {==}
                 case 1n+(+R4):
                   match R4:
                     case 0n:
-                      %Equal.sym(U32, r, 4, Hf.uinj(r, 4, hr)) : {dga(_) == True{} : Bool}
+                      %Equal.sym(U32, r, 4, Nt.uinj(r, 4, hr)) : {dga(_) == True{} : Bool}
                       {==}
                     case 1n+(+R5):
                       match R5:
                         case 0n:
-                          %Equal.sym(U32, r, 5, Hf.uinj(r, 5, hr)) : {dga(_) == True{} : Bool}
+                          %Equal.sym(U32, r, 5, Nt.uinj(r, 5, hr)) : {dga(_) == True{} : Bool}
                           {==}
                         case 1n+(+R6):
                           match R6:
                             case 0n:
-                              %Equal.sym(U32, r, 6, Hf.uinj(r, 6, hr)) : {dga(_) == True{} : Bool}
+                              %Equal.sym(U32, r, 6, Nt.uinj(r, 6, hr)) : {dga(_) == True{} : Bool}
                               {==}
                             case 1n+(+R7):
                               match R7:
                                 case 0n:
-                                  %Equal.sym(U32, r, 7, Hf.uinj(r, 7, hr)) : {dga(_) == True{} : Bool}
+                                  %Equal.sym(U32, r, 7, Nt.uinj(r, 7, hr)) : {dga(_) == True{} : Bool}
                                   {==}
                                 case 1n+(+R8):
                                   Arr.C1.Bool.clash.ft({dga(r) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(R8, 0n), True{}, Equal.sym(Bool, Nat.is_lt(R8, 0n), False{}, Arr.V.Lt.no0(R8)), hR))
@@ -287,7 +286,7 @@ def lt.sub(+a: Nat, +b: Nat, +U: Nat, +e: {a == b : Nat}, +h: {Nat.is_lt(b, U) =
 
 def uv.em(+Y: U32, +Qn: Nat, +Rn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn : Nat}, +ed: {Nat.add(Nat.mul(Qn, 8n), Rn) == V : Nat}, +hV: {Nat.is_lt(V, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((Y * 8 : U32)) == Nat.mul(Qn, 8n) : Nat}:
   Equal.trans(Nat, U32.to_nat((Y * 8 : U32)), Nat.mul(U32.to_nat(Y), U32.to_nat(8)), Nat.mul(Qn, 8n),
-    Sk.mulfit(Y, 8, lt.sub(Nat.mul(U32.to_nat(Y), U32.to_nat(8)), Nat.mul(Qn, 8n), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, z => Nat.mul(z, 8n), U32.to_nat(Y), Qn, ih), Arr.V.Lt.mono(Nat.mul(Qn, 8n), Rn, Arr.C4.Nat.up(32n, 1n), lt.sub(Nat.add(Nat.mul(Qn, 8n), Rn), V, Arr.C4.Nat.up(32n, 1n), ed, hV)))),
+    Nt.mulfit(Y, 8, lt.sub(Nat.mul(U32.to_nat(Y), U32.to_nat(8)), Nat.mul(Qn, 8n), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, z => Nat.mul(z, 8n), U32.to_nat(Y), Qn, ih), Arr.V.Lt.mono(Nat.mul(Qn, 8n), Rn, Arr.C4.Nat.up(32n, 1n), lt.sub(Nat.add(Nat.mul(Qn, 8n), Rn), V, Arr.C4.Nat.up(32n, 1n), ed, hV)))),
     Equal.cong(Nat, Nat, z => Nat.mul(z, 8n), U32.to_nat(Y), Qn, ih))
 
 def uv.ea(+Y: U32, +Qn: Nat, +Rn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn : Nat}, +ed: {Nat.add(Nat.mul(Qn, 8n), Rn) == V : Nat}, +hV: {Nat.is_lt(V, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.add(U32.to_nat((Y * 8 : U32)), Rn) == V : Nat}:
@@ -332,7 +331,7 @@ def E8.up(+k: Nat, +K: Nat, +e: {T3(k) == 1n+K : Nat}) -> {E8(k) == Nat.double(A
 # the size field reads back as size
 def UNO(+size: U32) -> {Ustar.unoctal(Ustar.octal(11n, size, "\0"), 0, Ustar.head_digit(Ustar.octal(11n, size, "\0"))) == size : U32}:
   +X = Ustar.octal(11n, size, SNil{})
-  +ev = Hf.uinj(uall(X, 0), size, UVAL(11n, size, lt.sub2(U32.to_nat(size), E8(11n), Nat.double(Arr.C4.Nat.up(32n, 1n)), E8.up(11n, 32n, {==}), lt.dbl(U32.to_nat(size), Arr.C4.Nat.up(32n, 1n), u.val(size)))))
+  +ev = Nt.uinj(uall(X, 0), size, UVAL(11n, size, lt.sub2(U32.to_nat(size), E8(11n), Nat.double(Arr.C4.Nat.up(32n, 1n)), E8.up(11n, 32n, {==}), lt.dbl(U32.to_nat(size), Arr.C4.Nat.up(32n, 1n), u.val(size)))))
   Equal.trans(U32, Ustar.unoctal(Ustar.octal(11n, size, "\0"), 0, Ustar.head_digit(Ustar.octal(11n, size, "\0"))), Ustar.unoctal(String.append(X, "\0"), 0, Ustar.head_digit(String.append(X, "\0"))), size,
     Equal.cong(String, U32, s => Ustar.unoctal(s, 0, Ustar.head_digit(s)), Ustar.octal(11n, size, "\0"), String.append(X, "\0"), OA(11n, size, "\0")),
     Equal.trans(U32, Ustar.unoctal(String.append(X, "\0"), 0, Ustar.head_digit(String.append(X, "\0"))), uall(X, 0), size, UA(X, "\0", 0, alld.oct(11n, size, SNil{}, {==})), ev))
@@ -362,7 +361,7 @@ def pad.c(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hR:
       +Qn = U32.to_nat((n / 512 : U32))
       +M = Nat.mul(Qn, U32.to_nat(512))
       +e = d512.eq(n)
-      +ep = Equal.cong(U32, U32, z => ((512 - z) % 512 : U32), (n % 512 : U32), 0, Hf.uinj((n % 512 : U32), 0, eR))
+      +ep = Equal.cong(U32, U32, z => ((512 - z) % 512 : U32), (n % 512 : U32), 0, Nt.uinj((n % 512 : U32), 0, eR))
       +e1 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(N, 0n), N, Equal.cong(U32, Nat, z => Nat.add(N, U32.to_nat(z)), Ustar.padding(n), 0, ep), Arr.C4.Nat.add_zero(N))
       +e2 = Equal.trans(Nat, Nat.add(M, 0n), Nat.add(M, U32.to_nat((n % 512 : U32))), N, Equal.cong(Nat, Nat, z => Nat.add(M, z), 0n, U32.to_nat((n % 512 : U32)), Equal.sym(Nat, U32.to_nat((n % 512 : U32)), 0n, eR)), e)
       +e3 = Equal.trans(Nat, N, Nat.add(M, 0n), M, Equal.sym(Nat, Nat.add(M, 0n), N, e2), Arr.C4.Nat.add_zero(M))
@@ -401,7 +400,7 @@ def le.addl(A: Nat, +N: Nat) -> {Nat.is_lt(N, 1n+Nat.add(A, N)) == True{} : Bool
       Arr.V.Lt.succ(N, 1n+Nat.add(a, N), le.addl(a, N))
 
 # len counts the bytes, below Bd(d)
-def lg(xs: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(xs), N), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(R.len_go(xs, n)) == Nat.add(Pk.lenn(xs), N) : Nat}:
+def lg(xs: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(xs), N), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(BL.len_go(xs, n)) == Nat.add(Pk.lenn(xs), N) : Nat}:
   match xs:
     case Nil{}:
       hn
@@ -409,43 +408,43 @@ def lg(xs: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
       +es = Arr.C4.Nat.add_succ(Pk.lenn(t), N)
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(t), 1n+N), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(Pk.lenn(t), N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Pk.lenn(t), 1n+N), 1n+Nat.add(Pk.lenn(t), N), es), hb)
       +h1 = DM.lt.le(1n+N, 2n+Nat.add(Pk.lenn(t), N), Lk.Bd(d), le.addl(Pk.lenn(t), N), hb)
-      Equal.trans(Nat, U32.to_nat(R.len_go(t, (n + 1 : U32))), Nat.add(Pk.lenn(t), 1n+N), 1n+Nat.add(Pk.lenn(t), N), lg(t, d, h2, (n + 1 : U32), 1n+N, Lk.succ.ok(d, h2, n, N, hn, h1), hb2), es)
+      Equal.trans(Nat, U32.to_nat(BL.len_go(t, (n + 1 : U32))), Nat.add(Pk.lenn(t), 1n+N), 1n+Nat.add(Pk.lenn(t), N), lg(t, d, h2, (n + 1 : U32), 1n+N, Lk.succ.ok(d, h2, n, N, hn, h1), hb2), es)
 
-def len.v(+xs: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hb: {Nat.is_lt(Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(R.len(xs)) == Pk.lenn(xs) : Nat}:
+def len.v(+xs: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hb: {Nat.is_lt(Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(BL.len(xs)) == Pk.lenn(xs) : Nat}:
   +L = Pk.lenn(xs)
-  Equal.trans(Nat, U32.to_nat(R.len_go(xs, 0)), Nat.add(L, 0n), L, lg(xs, d, h2, 0, 0n, {==}, Equal.trans(Bool, Nat.is_lt(Nat.add(L, 0n), Lk.Bd(d)), Nat.is_lt(L, Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L)), hb)), Arr.C4.Nat.add_zero(L))
+  Equal.trans(Nat, U32.to_nat(BL.len_go(xs, 0)), Nat.add(L, 0n), L, lg(xs, d, h2, 0, 0n, {==}, Equal.trans(Bool, Nat.is_lt(Nat.add(L, 0n), Lk.Bd(d)), Nat.is_lt(L, Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L)), hb)), Arr.C4.Nat.add_zero(L))
 
-def bytes.ok(xs: List<&2, U32>, +h: {T.bytes_ok(xs) == True{} : Bool}) -> {R.bytes(xs) == xs : List<&2, U32>}:
+def bytes.ok(xs: List<&2, U32>, +h: {T.bytes_ok(xs) == True{} : Bool}) -> {BL.bytes(xs) == xs : List<&2, U32>}:
   match xs:
     case Nil{}:
       {==}
     case Con{+x, +t}:
       +e1 = M255(x, Arr.BP.and.l(U32.is_lt(x, 256), T.bytes_ok(t), h))
       +e2 = bytes.ok(t, Arr.BP.and.r(U32.is_lt(x, 256), T.bytes_ok(t), h))
-      Equal.trans(List<&2, U32>, Con{R.byte(x), R.bytes(t)}, Con{x, R.bytes(t)}, Con{x, t}, Equal.cong(U32, List<&2, U32>, z => Con{z, R.bytes(t)}, R.byte(x), x, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{x, z}, R.bytes(t), t, e2))
+      Equal.trans(List<&2, U32>, Con{BL.byte(x), BL.bytes(t)}, Con{x, BL.bytes(t)}, Con{x, t}, Equal.cong(U32, List<&2, U32>, z => Con{z, BL.bytes(t)}, BL.byte(x), x, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{x, z}, BL.bytes(t), t, e2))
 
-def bytes.sb(s: String, +h: {cok(s) == True{} : Bool}) -> {R.bytes(T.str_bytes(s)) == T.str_bytes(s) : List<&2, U32>}:
+def bytes.sb(s: String, +h: {cok(s) == True{} : Bool}) -> {BL.bytes(T.str_bytes(s)) == T.str_bytes(s) : List<&2, U32>}:
   match s:
     case SNil{}:
       {==}
     case SCon{Chr{+c}, +t}:
       +e1 = M255(c, Arr.BP.and.l(U32.is_lt(c, 256), cok(t), h))
       +e2 = bytes.sb(t, Arr.BP.and.r(U32.is_lt(c, 256), cok(t), h))
-      Equal.trans(List<&2, U32>, Con{R.byte(c), R.bytes(T.str_bytes(t))}, Con{c, R.bytes(T.str_bytes(t))}, Con{c, T.str_bytes(t)}, Equal.cong(U32, List<&2, U32>, z => Con{z, R.bytes(T.str_bytes(t))}, R.byte(c), c, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{c, z}, R.bytes(T.str_bytes(t)), T.str_bytes(t), e2))
+      Equal.trans(List<&2, U32>, Con{BL.byte(c), BL.bytes(T.str_bytes(t))}, Con{c, BL.bytes(T.str_bytes(t))}, Con{c, T.str_bytes(t)}, Equal.cong(U32, List<&2, U32>, z => Con{z, BL.bytes(T.str_bytes(t))}, BL.byte(c), c, e1), Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{c, z}, BL.bytes(T.str_bytes(t)), T.str_bytes(t), e2))
 
-def bytes.app(a: List<&2, U32>, +b: List<&2, U32>) -> {R.bytes(T.app(a, b)) == T.app(R.bytes(a), R.bytes(b)) : List<&2, U32>}:
+def bytes.app(a: List<&2, U32>, +b: List<&2, U32>) -> {BL.bytes(T.app(a, b)) == T.app(BL.bytes(a), BL.bytes(b)) : List<&2, U32>}:
   match a:
     case Nil{}:
       {==}
     case Con{+x, +t}:
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{R.byte(x), z}, R.bytes(T.app(t, b)), T.app(R.bytes(t), R.bytes(b)), bytes.app(t, b))
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{BL.byte(x), z}, BL.bytes(T.app(t, b)), T.app(BL.bytes(t), BL.bytes(b)), bytes.app(t, b))
 
-def bytes.zeros(k: Nat) -> {R.bytes(T.zeros(k)) == T.zeros(k) : List<&2, U32>}:
+def bytes.zeros(k: Nat) -> {BL.bytes(T.zeros(k)) == T.zeros(k) : List<&2, U32>}:
   match k:
     case 0n:
       {==}
     case 1n+(+p):
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{0, z}, R.bytes(T.zeros(p)), T.zeros(p), bytes.zeros(p))
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{0, z}, BL.bytes(T.zeros(p)), T.zeros(p), bytes.zeros(p))
 
 # the header's tail is bytes
 def cok.HT(+F: String, +size: U32) -> {cok(T1.HT(F, size)) == True{} : Bool}:

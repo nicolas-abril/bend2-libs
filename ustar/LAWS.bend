@@ -7,9 +7,9 @@
 # unarchive packs the bytes as Words.read packs a file and walks them as
 # Ustar.walk does, with Ustar.header_at.
 import Base
-import ../deflate/roundtrip.bend as R
 import ./tar.bend as T
 import ./ustar.bend as Ustar
+import ../byte-words/lists.bend as BL
 
 # Reading an archive back gives its members, in order, for members whose
 # names are at most 100 bytes with no NUL, every character and data byte
@@ -17,7 +17,7 @@ import ./ustar.bend as Ustar
 law archive:
   for ms: List<&1, T.Member>
   for ok: {T.members_ok(ms) == True{} : Bool}
-  for big: {R.large(T.archive(ms)) == True{} : Bool}
+  for big: {BL.large(T.archive(ms)) == True{} : Bool}
   {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}
 
 # A live header (its 512 bytes end within the n bytes read, and are not all

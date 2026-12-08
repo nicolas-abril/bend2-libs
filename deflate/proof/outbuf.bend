@@ -7,12 +7,13 @@ import ./spec.bend as S
 import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ../../proof-kit/bits.bend as Bits
 import ../../proof-kit/bytes.bend as By
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # A byte
 # ------
@@ -83,7 +84,7 @@ def cl.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       +b = Pk.Sp(os, Nat.sub(Pk.lenn(os), Dd))
       +os2 : List<&2, U32> = Con{b, os}
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+Pk.lenn(os)), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, Pk.lenn(os)), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+Pk.lenn(os)), 1n+Nat.add(p, Pk.lenn(os)), Arr.C4.Nat.add_succ(p, Pk.lenn(os))), hb)
-      +h1 = Rd.lt.addr(p, 1n+Pk.lenn(os), Lk.Bd(d), hb2)
+      +h1 = Nt.lt.addr(p, 1n+Pk.lenn(os), Lk.Bd(d), hb2)
       +h0 = Pk.lt.pred(Pk.lenn(os), Lk.Bd(d), h1)
       +e1 = Equal.cong(Array<U32> & U32, D.Cp, r => D.copy_put(r, pos), Words.byte_at(Arr.AR.toArr(T), (pos - dist : U32)), (Arr.AR.toArr(T), b), back.ok(d, hd, os, pos, dist, Dd, hP, hD, hDl, h0))
       +e2 = Equal.cong(Array<U32>, D.Cp, x => D.Cp{x}, D.inf_put(Arr.AR.toArr(T), pos, b), Arr.AR.toArr(Pk.packr(d, os2)), app.ok(d, hd, os, pos, b, hP, h0, Rd.Sp.hi(os, Nat.sub(Pk.lenn(os), Dd))))
@@ -200,7 +201,7 @@ def dec4(+n: Nat) -> {n == Nat.add(Pk.r4(n), dd(Pk.q4(n))) : Nat}:
 def ge.self(+m: Nat, +X: Nat) -> {Nat.is_lt(Nat.add(m, X), X) == False{} : Bool}:
   match X:
     case 0n:
-      RB.lt0(Nat.add(m, 0n))
+      Nt.lt0(Nat.add(m, 0n))
     case 1n+(+x):
       Equal.trans(Bool, Nat.is_lt(Nat.add(m, 1n+x), 1n+x), Nat.is_lt(1n+Nat.add(m, x), 1n+x), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+x), Nat.add(m, 1n+x), 1n+Nat.add(m, x), Arr.C4.Nat.add_succ(m, x)), ge.self(m, x))
 

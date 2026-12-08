@@ -1,28 +1,24 @@
 # tar laws, part 5: header_at on the packed archive (HDRM for a member's
 # header, HDR0 for the trailer), hdr_step (STEPM), walk_go over the
 # members (WALK), and the laws: TARd (unarchive(archive(ms)) == ms at
-# pack_sized's depth Dsi.DZ, K = 29 as for gzip) and TGZ (through the
+# pack_sized's depth Lk.DZ, K = 29 as for gzip) and TGZ (through the
 # gzip law). Md is a Data copy of a member, so that the members can be
 # used more than once (MDUP, as stl4's DUP for batches).
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/divmod.bend as DM
 import ./tar1.bend as T1
 import ./tar2.bend as T2
 import ./tar3.bend as T3
 import ./tar4.bend as T4
-import ../../deflate/proof/dsi.bend as Dsi
-import ../../deflate/proof/topa.bend as Ta
-import ../../deflate/proof/stl2.bend as B2
-import ../../deflate/proof/stl3.bend as B3
-import ../../deflate/proof/stl6.bend as B6
 import ../tar.bend as T
-import ../../deflate/roundtrip.bend as R
 import ../ustar.bend as Ustar
 import ../../byte-words/words.bend as Words
 import ../../byte-words/words.bend as UW
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Members as Data
 # ---------------
@@ -592,8 +588,8 @@ def rng.k(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
   match K:
     case 0n:
       +ed = Equal.trans(List<&2, U32>, [], T3.URz(T.app(data, post), Pk.lenn(data), []), data, Equal.sym(List<&2, U32>, T3.URz(T.app(data, post), Pk.lenn(data), []), T3.URz(T.app(data, post), 0n, []), Equal.cong(Nat, List<&2, U32>, k => T3.URz(T.app(data, post), k, []), Pk.lenn(data), 0n, hK)), T3.URD(data, post, hbd))
-      Equal.trans(Array<U32> & List<&2, U32>, R.unpack_go(U32.to_nat(sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), R.unpack_go(0n, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
-        Equal.cong(Nat, Array<U32> & List<&2, U32>, k => R.unpack_go(k, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), U32.to_nat(sz), 0n, Equal.trans(Nat, U32.to_nat(sz), Pk.lenn(data), 0n, hsz, hK)),
+      Equal.trans(Array<U32> & List<&2, U32>, BL.unpack_go(U32.to_nat(sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), BL.unpack_go(0n, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
+        Equal.cong(Nat, Array<U32> & List<&2, U32>, k => BL.unpack_go(k, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), U32.to_nat(sz), 0n, Equal.trans(Nat, U32.to_nat(sz), Pk.lenn(data), 0n, hsz, hK)),
         Equal.cong(List<&2, U32>, Array<U32> & List<&2, U32>, l => (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), l), [], data, ed))
     case 1n+(+p):
       +P = Pk.lenn(pre2)
@@ -602,9 +598,9 @@ def rng.k(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
       +hs1 = uadd(d, h2, start, sz, P, 1n+p, hst, e1, hb1)
       +hj = Lk.dec.ok((start + sz : U32), Nat.add(P, p), Equal.trans(Nat, U32.to_nat((start + sz : U32)), Nat.add(P, 1n+p), 1n+Nat.add(P, p), hs1, Arr.C4.Nat.add_succ(P, p)))
       +R0 = Lk.rev_onto(T.app(pre2, T.app(data, post)), [])
-      Equal.trans(Array<U32> & List<&2, U32>, R.unpack_go(U32.to_nat(sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), R.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
-        Equal.cong(Nat, Array<U32> & List<&2, U32>, k => R.unpack_go(k, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), U32.to_nat(sz), 1n+p, e1),
-        Equal.trans(Array<U32> & List<&2, U32>, R.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T3.URp(Lk.rev_onto(xs, []), 1n+p, P, [])), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
+      Equal.trans(Array<U32> & List<&2, U32>, BL.unpack_go(U32.to_nat(sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), BL.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
+        Equal.cong(Nat, Array<U32> & List<&2, U32>, k => BL.unpack_go(k, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), U32.to_nat(sz), 1n+p, e1),
+        Equal.trans(Array<U32> & List<&2, U32>, BL.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []), (start + sz - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T3.URp(Lk.rev_onto(xs, []), 1n+p, P, [])), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data),
           T4.UGR(d, hd, Lk.rev_onto(xs, []), hl, P, p, [], (start + sz - 1 : U32), hj, Pk.lt.pred(Nat.add(P, p), Lk.Bd(d), T4.ab.lt(P, p, Lk.Bd(d), hb1))),
           Equal.cong(List<&2, U32>, Array<U32> & List<&2, U32>, l => (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), l), T3.URp(Lk.rev_onto(xs, []), 1n+p, P, []), data,
             Equal.trans(List<&2, U32>, T3.URp(Lk.rev_onto(xs, []), 1n+p, P, []), T3.URp(R0, 1n+p, P, []), data, Equal.cong(List<&2, U32>, List<&2, U32>, l => T3.URp(Lk.rev_onto(l, []), 1n+p, P, []), xs, T.app(pre2, T.app(data, post)), hx2),
@@ -630,8 +626,8 @@ def PADq(+n: U32) -> {Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_
   padq.h(n, T2.PAD(n))
 
 # the step at a member: its header read, its data read
-def STEPM(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hx: {xs == T.app(pre, T.app(T.member_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hs: {T.str_ok(name, 0) == True{} : Bool}, +hbd: {T.bytes_ok(data) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}, +hsz: {U32.to_nat(R.len(data)) == Pk.lenn(data) : Nat}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), Lk.Bd(d)) == True{} : Bool}) -> {T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n)) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)} : T.Ws}:
-  +sz = R.len(data)
+def STEPM(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hx: {xs == T.app(pre, T.app(T.member_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hs: {T.str_ok(name, 0) == True{} : Bool}, +hbd: {T.bytes_ok(data) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}, +hsz: {U32.to_nat(BL.len(data)) == Pk.lenn(data) : Nat}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), Lk.Bd(d)) == True{} : Bool}) -> {T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n)) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)} : T.Ws}:
+  +sz = BL.len(data)
   +hln = T1.name.len(name, hs)
   +Hb = T.str_bytes(Ustar.header(name, sz))
   +PD = T.zeros(U32.to_nat(Ustar.padding(sz)))
@@ -656,13 +652,13 @@ def STEPM(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
       Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(pre2), z), Pk.lenn(T.app(data, T.app(PD, Rt))), Nat.add(Pk.lenn(data), Pk.lenn(T.app(PD, Rt))), T1.lenn.app(data, T.app(PD, Rt)))),
     Equal.sym(Nat, Nat.add(S, Pk.lenn(T.app(PD, Rt))), Nat.add(Pk.lenn(pre2), Nat.add(Pk.lenn(data), Pk.lenn(T.app(PD, Rt)))), Arr.C4.Nat.add_assoc(Pk.lenn(pre2), Pk.lenn(data), Pk.lenn(T.app(PD, Rt)))))
   +hbr = pref.lt(Pk.lenn(xs), S, Pk.lenn(T.app(PD, Rt)), Lk.Bd(d), eS, hN)
-  %Equal.sym(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, 48, off, False{}}, HDRM(d, hd, h2, xs, hl, pre, name, sz, T.app(DP, Rt), hxH, off, hoff, Q, hQ, n, hn, hN, hs, hM)) : {T.hdr_step(_) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)} : T.Ws}
-  %Equal.sym(Array<U32> & List<&2, U32>, T.range(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 512 : U32), sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data), RNG(d, hd, h2, xs, hl, pre2, data, T.app(PD, Rt), hx2, (off + 512 : U32), hst, sz, hsz, hbd, hbr)) : {T.step_put(_, name, (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)} : T.Ws}
+  %Equal.sym(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, 48, off, False{}}, HDRM(d, hd, h2, xs, hl, pre, name, sz, T.app(DP, Rt), hxH, off, hoff, Q, hQ, n, hn, hN, hs, hM)) : {T.hdr_step(_) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)} : T.Ws}
+  %Equal.sym(Array<U32> & List<&2, U32>, T.range(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 512 : U32), sz), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), data), RNG(d, hd, h2, xs, hl, pre2, data, T.app(PD, Rt), hx2, (off + 512 : U32), hst, sz, hsz, hbd, hbr)) : {T.step_put(_, name, (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)) == T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)} : T.Ws}
   {==}
 
 # the member's bytes: 512, the data, the padding
-def LMB(+name: String, +data: List<&2, U32>, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Pk.lenn(T.member_bytes(name, data)) == Nat.add(512n, Nat.add(Pk.lenn(data), Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(R.len(data))))))) : Nat}:
-  +sz = R.len(data)
+def LMB(+name: String, +data: List<&2, U32>, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Pk.lenn(T.member_bytes(name, data)) == Nat.add(512n, Nat.add(Pk.lenn(data), Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(BL.len(data))))))) : Nat}:
+  +sz = BL.len(data)
   +Hb = T.str_bytes(Ustar.header(name, sz))
   +PD = T.zeros(U32.to_nat(Ustar.padding(sz)))
   Equal.trans(Nat, Pk.lenn(T.app(Hb, T.app(data, PD))), Nat.add(Pk.lenn(Hb), Pk.lenn(T.app(data, PD))), Nat.add(512n, Nat.add(Pk.lenn(data), Pk.lenn(PD))), T1.lenn.app(Hb, T.app(data, PD)),
@@ -688,7 +684,7 @@ def WALK(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
           +X = Pk.lenn(T.archive(mup(Con{Md{name, data}, t})))
           Arr.C1.Bool.clash.ft({T.walk_go(0n, T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n)), n) == mup(Con{Md{name, data}, t}) : List<&1, T.Member>}, Equal.trans(Bool, False{}, Nat.is_lt(X, 0n), True{}, Equal.sym(Bool, Nat.is_lt(X, 0n), False{}, Arr.V.Lt.no0(X)), hf))
         case 1n+(+p):
-          +sz = R.len(data)
+          +sz = BL.len(data)
           +L = Pk.lenn(pre)
           +B = Lk.Bd(d)
           +MB = T.member_bytes(name, data)
@@ -725,7 +721,7 @@ def WALK(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
           +u1 = uadd(d, h2, off, 512, L, 512n, hoff, {==}, hB)
           +u2 = uadd(d, h2, (off + 512 : U32), sz, S1, ld, u1, hsz, hS2)
           +u3 = uadd(d, h2, (off + 512 + sz : U32), Ustar.padding(sz), S2, lp, u2, Equal.sym(Nat, lp, U32.to_nat(Ustar.padding(sz)), T1.lenn.zeros(U32.to_nat(Ustar.padding(sz)))), hS3)
-          +hoff1 = Equal.trans(Nat, U32.to_nat((off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)), S3, Pk.lenn(pre1), u3, e3p)
+          +hoff1 = Equal.trans(Nat, U32.to_nat((off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)), S3, Pk.lenn(pre1), u3, e3p)
           +Xp = Nat.add(U32.to_nat(sz), U32.to_nat(Ustar.padding(sz)))
           +Q1 = Nat.add(Q, Nat.add(128n, Pk.q4(Xp)))
           +eXp = uaeq(sz, Ustar.padding(sz), ld, lp, hsz, Equal.sym(Nat, lp, U32.to_nat(Ustar.padding(sz)), T1.lenn.zeros(U32.to_nat(Ustar.padding(sz)))))
@@ -736,9 +732,9 @@ def WALK(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
                   Equal.sym(Nat, Pk.lenn(pre1), Nat.add(L, Nat.add(512n, Y)), lpre1)))))
           +hf1a = T2.lt.sub(Nat.add(512n, Z5), Pk.lenn(T.app(MB, Rt)), Nat.add(512n, Nat.mul(p, 512n)), Equal.sym(Nat, Pk.lenn(T.app(MB, Rt)), Nat.add(512n, Z5), eM), hf)
           +hf1 = ltB(Pk.lenn(Rt), Z5, Nat.mul(p, 512n), T2.le.addl(Y, Pk.lenn(Rt)), lt.addl.inv(512n, Z5, Nat.mul(p, 512n), hf1a))
-          %Equal.sym(T.Ws, T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n)), T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32)}, STEPM(d, hd, h2, xs, hl, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hs, hbd, hM, hsz, hB)) : {T.walk_go(1n+p, _, n) == mup(Con{Md{name, data}, t}) : List<&1, T.Member>}
-          Equal.cong(List<&1, T.Member>, List<&1, T.Member>, l => Con{T.Member{name, data}, l}, T.walk_go(p, T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32), n)), n), mup(t),
-            WALK(d, hd, h2, xs, hl, t, p, pre1, (off + 512 + R.len(data) + Ustar.padding(R.len(data)) : U32), Q1, n, hn, hN, hx1, hoff1, hQ1, okt, hf1))
+          %Equal.sym(T.Ws, T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n)), T.WStep{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), [T.Member{name, data}], (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32)}, STEPM(d, hd, h2, xs, hl, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hs, hbd, hM, hsz, hB)) : {T.walk_go(1n+p, _, n) == mup(Con{Md{name, data}, t}) : List<&1, T.Member>}
+          Equal.cong(List<&1, T.Member>, List<&1, T.Member>, l => Con{T.Member{name, data}, l}, T.walk_go(p, T.hdr_step(Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32), n)), n), mup(t),
+            WALK(d, hd, h2, xs, hl, t, p, pre1, (off + 512 + BL.len(data) + Ustar.padding(BL.len(data)) : U32), Q1, n, hn, hN, hx1, hoff1, hQ1, okt, hf1))
 
 # The laws
 # --------
@@ -760,40 +756,40 @@ def FUEL0(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +n: U32, +N: Na
 
 # unarchive(archive(ms)) at the depth pack_sized picks, for a K with
 # 2^(1 + K) the large bound
-def TARd(+c: List<&2, Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.members_ok(mup(c)) == True{} : Bool}, +big: {R.large(T.archive(mup(c))) == True{} : Bool}) -> {T.unarchive(T.archive(mup(c))) == mup(c) : List<&1, T.Member>}:
+def TARd(+c: List<&2, Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.members_ok(mup(c)) == True{} : Bool}, +big: {BL.large(T.archive(mup(c))) == True{} : Bool}) -> {T.unarchive(T.archive(mup(c))) == mup(c) : List<&1, T.Member>}:
   +xs = T.archive(mup(c))
-  +hM0 = Ta.M1024(K, Pk.lenn(xs), B2.large.bd(K, hK1, hq, hK2, xs, big), h1023)
-  +hB = B3.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(K), {==}, hM0)
-  +D = Dsi.DZ(xs)
-  +hd = Dsi.DZ.e(xs, K, hK2, hB)
-  +h2 = Dsi.DZ.e2(xs, K, hK2, hB)
-  +room = Dsi.DZ.room(xs, K, hK2, hB)
+  +hM0 = Lk.M1024(K, Pk.lenn(xs), Lk.large.bd(K, hK1, hq, hK2, xs, big), h1023)
+  +hB = Nt.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(K), {==}, hM0)
+  +D = Lk.DZ(xs)
+  +hd = Lk.DZ.e(xs, K, hK2, hB)
+  +h2 = Lk.DZ.e2(xs, K, hK2, hB)
+  +room = Lk.DZ.room(xs, K, hK2, hB)
   +hl = Arr.V.Lt.mono(Pk.lenn(Lk.rev_onto(xs, [])), 16n, Lk.Bd(D), room)
   +hN = T2.lt.sub(1n+Pk.lenn(xs), 1n+Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(D), Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(xs), Pk.lenn(Lk.rev_onto(xs, [])), Equal.sym(Nat, Pk.lenn(Lk.rev_onto(xs, [])), Pk.lenn(xs), T3.ro.len0(xs))), T4.ab.s(Pk.lenn(Lk.rev_onto(xs, [])), 15n, Lk.Bd(D), room))
   +hn = T2.len.v(xs, D, h2, Pk.lt.pred(Pk.lenn(xs), Lk.Bd(D), hN))
-  %Equal.sym(Words.Sink, R.pack_sized(xs), Words.Sink{Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), U32.shln(1, D), Lk.posn(xs, 0)}, Dsi.PS.eq(xs, K, hK2, hB)) : {T.walk_of(_, R.len(xs)) == mup(c) : List<&1, T.Member>}
-  WALK(D, hd, h2, xs, hl, c, U32.to_nat((R.len(xs) / 512 + 1 : U32)), [], 0, 0n, R.len(xs), hn, hN, {==}, {==}, {==}, ok, FUEL0(D, h2, R.len(xs), Pk.lenn(xs), hn, hN))
+  %Equal.sym(Words.Sink, BL.pack_sized(xs), Words.Sink{Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), U32.shln(1, D), Lk.posn(xs, 0)}, Lk.PS.eq(xs, K, hK2, hB)) : {T.walk_of(_, BL.len(xs)) == mup(c) : List<&1, T.Member>}
+  WALK(D, hd, h2, xs, hl, c, U32.to_nat((BL.len(xs) / 512 + 1 : U32)), [], 0, 0n, BL.len(xs), hn, hN, {==}, {==}, {==}, ok, FUEL0(D, h2, BL.len(xs), Pk.lenn(xs), hn, hN))
 
-def TARu(+c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}, +big: {R.large(T.archive(mup(c))) == True{} : Bool}) -> {T.unarchive(T.archive(mup(c))) == mup(c) : List<&1, T.Member>}:
-  TARd(c, 29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), ok, big)
+def TARu(+c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}, +big: {BL.large(T.archive(mup(c))) == True{} : Bool}) -> {T.unarchive(T.archive(mup(c))) == mup(c) : List<&1, T.Member>}:
+  TARd(c, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), ok, big)
 
 # the tar law, on a copy of the members
-def TARc(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, Md>, c => {mup(c) == ms : List<&1, T.Member>}>, +ok: {T.members_ok(ms) == True{} : Bool}, +big: {R.large(T.archive(ms)) == True{} : Bool}) -> {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}:
+def TARc(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, Md>, c => {mup(c) == ms : List<&1, T.Member>}>, +ok: {T.members_ok(ms) == True{} : Bool}, +big: {BL.large(T.archive(ms)) == True{} : Bool}) -> {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}:
   match r:
     case (+c, +ec):
       +ok2 = Equal.trans(Bool, T.members_ok(mup(c)), T.members_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.members_ok(l), mup(c), ms, ec), ok)
-      +big2 = Equal.trans(Bool, R.large(T.archive(mup(c))), R.large(T.archive(ms)), True{}, Equal.cong(List<&1, T.Member>, Bool, l => R.large(T.archive(l)), mup(c), ms, ec), big)
+      +big2 = Equal.trans(Bool, BL.large(T.archive(mup(c))), BL.large(T.archive(ms)), True{}, Equal.cong(List<&1, T.Member>, Bool, l => BL.large(T.archive(l)), mup(c), ms, ec), big)
       Equal.trans(List<&1, T.Member>, T.unarchive(T.archive(ms)), T.unarchive(T.archive(mup(c))), ms,
         Equal.sym(List<&1, T.Member>, T.unarchive(T.archive(mup(c))), T.unarchive(T.archive(ms)), Equal.cong(List<&1, T.Member>, List<&1, T.Member>, l => T.unarchive(T.archive(l)), mup(c), ms, ec)),
         Equal.trans(List<&1, T.Member>, T.unarchive(T.archive(mup(c))), mup(c), ms, TARu(c, ok2, big2), ec))
 
 # the archive is bytes
-def ARB(c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}) -> {R.bytes(T.archive(mup(c))) == T.archive(mup(c)) : List<&2, U32>}:
+def ARB(c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}) -> {BL.bytes(T.archive(mup(c))) == T.archive(mup(c)) : List<&2, U32>}:
   match c:
     case Nil{}:
       T2.bytes.zeros(1024n)
     case Con{Md{+name, +data}, +t}:
-      +sz = R.len(data)
+      +sz = BL.len(data)
       +hs = Arr.BP.and.l(T.str_ok(name, 0), T.bytes_ok(data), Arr.BP.and.l(Bool.and(T.str_ok(name, 0), T.bytes_ok(data)), T.members_ok(mup(t)), ok))
       +hbd = Arr.BP.and.r(T.str_ok(name, 0), T.bytes_ok(data), Arr.BP.and.l(Bool.and(T.str_ok(name, 0), T.bytes_ok(data)), T.members_ok(mup(t)), ok))
       +okt = Arr.BP.and.r(Bool.and(T.str_ok(name, 0), T.bytes_ok(data)), T.members_ok(mup(t)), ok)
@@ -808,9 +804,9 @@ def ARB(c: List<&2, Md>, +ok: {T.members_ok(mup(c)) == True{} : Bool}) -> {R.byt
       +cokF = Equal.trans(Bool, T2.cok(F), T2.cok(String.append(name, Ustar.sfill(T1.fsn(name), 0, SNil{}))), True{}, Equal.cong(String, Bool, s => T2.cok(s), F, String.append(name, Ustar.sfill(T1.fsn(name), 0, SNil{})), T1.FLD(name, hln)), T2.cok.F(name, hs))
       +cokH = Equal.trans(Bool, T2.cok(Hs), T2.cok(String.append(F, T1.HT(F, sz))), True{}, Equal.cong(String, Bool, s => T2.cok(s), Hs, String.append(F, T1.HT(F, sz)), T1.HEQ(name, sz, hln)), T2.cok.app(F, T1.HT(F, sz), cokF, T2.cok.HT(F, sz)))
       +eHb = T2.bytes.sb(Hs, cokH)
-      +eDP = Equal.trans(List<&2, U32>, R.bytes(DP), T.app(R.bytes(data), R.bytes(PD)), DP, T2.bytes.app(data, PD),
-        Equal.trans(List<&2, U32>, T.app(R.bytes(data), R.bytes(PD)), T.app(data, R.bytes(PD)), DP, Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, R.bytes(PD)), R.bytes(data), data, T2.bytes.ok(data, hbd)), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(data, l), R.bytes(PD), PD, T2.bytes.zeros(U32.to_nat(Ustar.padding(sz))))))
-      +eMB = Equal.trans(List<&2, U32>, R.bytes(MB), T.app(R.bytes(Hb), R.bytes(DP)), MB, T2.bytes.app(Hb, DP),
-        Equal.trans(List<&2, U32>, T.app(R.bytes(Hb), R.bytes(DP)), T.app(Hb, R.bytes(DP)), MB, Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, R.bytes(DP)), R.bytes(Hb), Hb, eHb), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(Hb, l), R.bytes(DP), DP, eDP)))
-      Equal.trans(List<&2, U32>, R.bytes(T.app(MB, Rt)), T.app(R.bytes(MB), R.bytes(Rt)), T.app(MB, Rt), T2.bytes.app(MB, Rt),
-        Equal.trans(List<&2, U32>, T.app(R.bytes(MB), R.bytes(Rt)), T.app(MB, R.bytes(Rt)), T.app(MB, Rt), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, R.bytes(Rt)), R.bytes(MB), MB, eMB), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(MB, l), R.bytes(Rt), Rt, ARB(t, okt))))
+      +eDP = Equal.trans(List<&2, U32>, BL.bytes(DP), T.app(BL.bytes(data), BL.bytes(PD)), DP, T2.bytes.app(data, PD),
+        Equal.trans(List<&2, U32>, T.app(BL.bytes(data), BL.bytes(PD)), T.app(data, BL.bytes(PD)), DP, Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, BL.bytes(PD)), BL.bytes(data), data, T2.bytes.ok(data, hbd)), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(data, l), BL.bytes(PD), PD, T2.bytes.zeros(U32.to_nat(Ustar.padding(sz))))))
+      +eMB = Equal.trans(List<&2, U32>, BL.bytes(MB), T.app(BL.bytes(Hb), BL.bytes(DP)), MB, T2.bytes.app(Hb, DP),
+        Equal.trans(List<&2, U32>, T.app(BL.bytes(Hb), BL.bytes(DP)), T.app(Hb, BL.bytes(DP)), MB, Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, BL.bytes(DP)), BL.bytes(Hb), Hb, eHb), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(Hb, l), BL.bytes(DP), DP, eDP)))
+      Equal.trans(List<&2, U32>, BL.bytes(T.app(MB, Rt)), T.app(BL.bytes(MB), BL.bytes(Rt)), T.app(MB, Rt), T2.bytes.app(MB, Rt),
+        Equal.trans(List<&2, U32>, T.app(BL.bytes(MB), BL.bytes(Rt)), T.app(MB, BL.bytes(Rt)), T.app(MB, Rt), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(l, BL.bytes(Rt)), BL.bytes(MB), MB, eMB), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(MB, l), BL.bytes(Rt), Rt, ARB(t, okt))))

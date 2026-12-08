@@ -22,6 +22,7 @@ import ./hdyn.bend as Hy
 import ./bsent.bend as BS
 import ./l0loop.bend as L0l
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Lengths
 # -------
@@ -83,7 +84,7 @@ def LA(n: Nat, +L: Nat, +T: Nat, +hn: {Nat.is_lt(0n, n) == True{} : Bool}, +h: {
     case 0n:
       Arr.C1.Bool.clash.ft({Nat.is_lt(T, Nat.add(0n, L)) == True{} : Bool}, hn)
     case 1n+(+m):
-      C2.le.trans(T, L, Nat.add(m, L), h, C2.le.addl(m, L))
+      Nt.le.trans(T, L, Nat.add(m, L), h, Nt.le.addl(m, L))
 
 # a repeat of N (positive) then R
 def RB(+N: Nat, +v: U32, +R: List<&2, U32>, +T: Nat, +hn: {Nat.is_lt(0n, N) == True{} : Bool}, +h: {Nat.is_lt(T, 1n+Pk.lenn(R)) == True{} : Bool}) -> {Nat.is_lt(1n+T, 1n+Pk.lenn(H.napp(H.rep(N, v), R))) == True{} : Bool}:

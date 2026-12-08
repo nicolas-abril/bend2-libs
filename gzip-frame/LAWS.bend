@@ -5,6 +5,7 @@ import ../byte-words/words.bend as Words
 import ../deflate/roundtrip.bend as R
 import ./roundtrip.bend as GR
 import ./gzip.bend as Gz
+import ../byte-words/lists.bend as BL
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -16,8 +17,8 @@ law gzip:
   for crc: U32
   for bs: List<&1, List<&2, U32>>
   for ok: {R.batches_ok(bs) == True{} : Bool}
-  for big: {R.large(R.all_bytes(bs)) == True{} : Bool}
-  {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  {GR.gunzip(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}
 
 # The integrity check's inputs: decode_checked hands back decode's output
 # together with the trailer's CRC32 (the little-endian word at n - 8) and

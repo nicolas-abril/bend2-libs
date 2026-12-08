@@ -4,8 +4,9 @@
 # fact to 2^k x form generically, so only small numbers are compared.
 import Base
 import ../../proof-kit/array.bend as Arr
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./chunks2.bend as C2
+import ../../proof-kit/nat.bend as Nt
 
 # x <= x
 def lrefl(+x: Nat) -> {Nat.is_lt(x, 1n+x) == True{} : Bool}:
@@ -49,7 +50,7 @@ def MR(a: Nat, +x: Nat, +y: Nat, +h: {Nat.is_lt(x, 1n+y) == True{} : Bool}) -> {
     case 0n:
       {==}
     case 1n+(+p):
-      C2.add.le(x, Nat.mul(p, x), y, Nat.mul(p, y), h, MR(p, x, y, h))
+      Nt.add.le(x, Nat.mul(p, x), y, Nat.mul(p, y), h, MR(p, x, y, h))
 
 # 2^k R + r < 2^k W when r < 2^k and R < W
 def PLT(+k: Nat, +R: Nat, +r: Nat, +W: Nat, +hr: {Nat.is_lt(r, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}, +hW: {Nat.is_lt(W, Nat.add(R, 1n)) == False{} : Bool})
@@ -58,15 +59,15 @@ def PLT(+k: Nat, +R: Nat, +r: Nat, +W: Nat, +hr: {Nat.is_lt(r, Arr.C4.Nat.up(k, 
   +l2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Arr.C4.Nat.up(k, R), r), Arr.C4.Nat.up(k, Nat.add(R, 1n))), Nat.is_lt(Nat.add(Arr.C4.Nat.up(k, R), r), Nat.add(Arr.C4.Nat.up(k, R), Arr.C4.Nat.up(k, 1n))), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(Arr.C4.Nat.up(k, R), r), z), Arr.C4.Nat.up(k, Nat.add(R, 1n)), Nat.add(Arr.C4.Nat.up(k, R), Arr.C4.Nat.up(k, 1n)), Arr.V.Up.add(k, R, 1n)), l1)
   +l3 = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(k, W), Arr.C4.Nat.up(k, Nat.add(R, 1n))), Nat.is_lt(W, Nat.add(R, 1n)), False{}, upLt(k, W, Nat.add(R, 1n)), hW)
-  C2.le.trans(1n+Nat.add(Arr.C4.Nat.up(k, R), r), Arr.C4.Nat.up(k, Nat.add(R, 1n)), Arr.C4.Nat.up(k, W), l2, C2.nlt.le(Arr.C4.Nat.up(k, Nat.add(R, 1n)), Arr.C4.Nat.up(k, W), l3))
+  Nt.le.trans(1n+Nat.add(Arr.C4.Nat.up(k, R), r), Arr.C4.Nat.up(k, Nat.add(R, 1n)), Arr.C4.Nat.up(k, W), l2, Nt.nlt.le(Arr.C4.Nat.up(k, Nat.add(R, 1n)), Arr.C4.Nat.up(k, W), l3))
 
 # 67 (X + 11) + 16 < 2^k W when X <= 2^k c, 67 c = m, 753 < 2^k and m < W
 def FB(+k: Nat, +X: Nat, +c: Nat, +m: Nat, +W: Nat, +hX: {Nat.is_lt(X, 1n+Arr.C4.Nat.up(k, c)) == True{} : Bool}, +hm: {Nat.mul(67n, c) == m : Nat},
     +hr: {Nat.is_lt(753n, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}, +hW: {Nat.is_lt(W, Nat.add(m, 1n)) == False{} : Bool})
     -> {Nat.is_lt(Nat.add(Nat.mul(67n, Nat.add(X, 11n)), 16n), Arr.C4.Nat.up(k, W)) == True{} : Bool}:
-  +b1 = C2.add.le.l(X, Arr.C4.Nat.up(k, c), 11n, hX)
+  +b1 = Nt.add.le.l(X, Arr.C4.Nat.up(k, c), 11n, hX)
   +b2 = MR(67n, Nat.add(X, 11n), Nat.add(Arr.C4.Nat.up(k, c), 11n), b1)
-  +a1 = C2.add.le.l(Nat.mul(67n, Nat.add(X, 11n)), Nat.mul(67n, Nat.add(Arr.C4.Nat.up(k, c), 11n)), 16n, b2)
+  +a1 = Nt.add.le.l(Nat.mul(67n, Nat.add(X, 11n)), Nat.mul(67n, Nat.add(Arr.C4.Nat.up(k, c), 11n)), 16n, b2)
   +e2 = Equal.trans(Nat, Nat.mul(67n, Arr.C4.Nat.up(k, c)), Arr.C4.Nat.up(k, Nat.mul(67n, c)), Arr.C4.Nat.up(k, m), Arr.V.Up.mul(k, 67n, c), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(k, z), Nat.mul(67n, c), m, hm))
   +e1 = Equal.trans(Nat, Nat.mul(67n, Nat.add(Arr.C4.Nat.up(k, c), 11n)), Nat.add(Nat.mul(67n, Arr.C4.Nat.up(k, c)), Nat.mul(67n, 11n)), Nat.add(Arr.C4.Nat.up(k, m), 737n),
     Arr.V.Mul.add.r(67n, Arr.C4.Nat.up(k, c), 11n),
@@ -101,7 +102,7 @@ def FB23(+X: Nat, +c: Nat, +m: Nat, +hX: {Nat.is_lt(X, 1n+Arr.C4.Nat.up(16n, c))
 
 # a < b and b <= c give a < c
 def LTLE(+a: Nat, +b: Nat, +c: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2: {Nat.is_lt(b, 1n+c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
-  C2.le.trans(1n+a, b, c, h1, h2)
+  Nt.le.trans(1n+a, b, c, h1, h2)
 
 # 2^24 < 67 to_nat(253952) (= 67 31 2^13); to_nat(253952) is only
 # compared by is_lt (an evaluation), never by conversion (a deep walk)
@@ -114,5 +115,5 @@ def cP24() -> {Nat.is_lt(Arr.AR.P2(24n), Nat.mul(67n, U32.to_nat(253952))) == Tr
   +s4 = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.C4.Nat.up(13n, 2077n)), Nat.is_lt(Arr.C4.Nat.up(11n, 1n), 2077n), True{}, upLt(13n, Arr.C4.Nat.up(11n, 1n), 2077n), {==})
   +lt = Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(24n), Nat.mul(67n, Arr.C4.Nat.up(13n, 31n))), Nat.is_lt(Arr.AR.P2(24n), Arr.C4.Nat.up(13n, 2077n)), True{}, s2,
     Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(24n), Arr.C4.Nat.up(13n, 2077n)), Nat.is_lt(Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.C4.Nat.up(13n, 2077n)), True{}, s3, s4))
-  +le = C2.nlt.le(Arr.C4.Nat.up(13n, 31n), U32.to_nat(253952), {==})
+  +le = Nt.nlt.le(Arr.C4.Nat.up(13n, 31n), U32.to_nat(253952), {==})
   LTLE(Arr.AR.P2(24n), Nat.mul(67n, Arr.C4.Nat.up(13n, 31n)), Nat.mul(67n, U32.to_nat(253952)), lt, MR(67n, Arr.C4.Nat.up(13n, 31n), U32.to_nat(253952), le))

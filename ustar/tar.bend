@@ -7,14 +7,14 @@
 # zeroed sink), then 1024 zero bytes (GZero{1024}).
 #
 # unarchive is what tar x does (Ustar.walk): the bytes packed as Words.read
-# packs a file (R.pack_sized), then walk_loop's walk with the same fuel and
+# packs a file (BL.pack_sized), then walk_loop's walk with the same fuel and
 # offsets over Ustar.header_at; each member is its name and the bytes
 # tar_write hands Words.write ([off + 512, off + 512 + size)), and a
 # directory entry (kind '5') is skipped as tar_write skips it.
 import Base
 import ../byte-words/words.bend as Words
 import ./ustar.bend as Ustar
-import ../deflate/roundtrip.bend as R
+import ../byte-words/lists.bend as BL
 
 type Member is Type:
   Member{name: String, data: List<&2, U32>}
@@ -48,14 +48,14 @@ def str_bytes(s: String) -> List<&2, U32>:
 # ------
 
 def member_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
-  +n = R.len(data)
+  +n = BL.len(data)
   app(str_bytes(Ustar.header(name, n)), app(data, zeros(U32.to_nat(Ustar.padding(n)))))
 
 # what the tool (bend2-tar-demo's core.bend) writes for a member: its head
 # (Ustar.entry_head: a pax block first for a long or magic name), the
 # data, the padding
 def xmember_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
-  +n = R.len(data)
+  +n = BL.len(data)
   app(str_bytes(Ustar.entry_head(name, n)), app(data, zeros(U32.to_nat(Ustar.padding(n)))))
 
 def xarchive(ms: List<&1, Member>) -> List<&2, U32>:
@@ -76,10 +76,10 @@ def archive(ms: List<&1, Member>) -> List<&2, U32>:
 # Extract
 # -------
 
-# bytes j, j - 1, .. onto acc, n of them (R.unpack_go), so that the bytes
+# bytes j, j - 1, .. onto acc, n of them (BL.unpack_go), so that the bytes
 # [start, start + n) come out in order; the array comes back
 def range(a: Array<U32>, +start: U32, +n: U32) -> Array<U32> & List<&2, U32>:
-  R.unpack_go(U32.to_nat(n), (a, []), (start + n - 1 : U32))
+  BL.unpack_go(U32.to_nat(n), (a, []), (start + n - 1 : U32))
 
 # a header read: the archive has ended, or what tar_emit does with the
 # member (tar_write hands Words.write its bytes, or skips a directory),
@@ -136,7 +136,7 @@ def walk_of(ob: Words.Sink, +n: U32) -> List<&1, Member>:
 
 # tar x's members of an archive held as bytes
 def unarchive(+xs: List<&2, U32>) -> List<&1, Member>:
-  walk_of(R.pack_sized(xs), R.len(xs))
+  walk_of(BL.pack_sized(xs), BL.len(xs))
 
 # The members the laws cover
 # --------------------------

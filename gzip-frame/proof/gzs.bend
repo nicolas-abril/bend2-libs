@@ -8,12 +8,13 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../deflate/proof/sink.bend as Sk
 import ../../deflate/proof/sinkread.bend as Sr
 import ../../deflate/proof/reader.bend as Rd
-import ../../deflate/roundtrip.bend as R
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 def HOLD(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>) -> Data:
   Sigma<&2, &2, List<&2, Sk.SEv>, h => Sigma<&2, &2, U32, C => Sigma<&2, &2, U32, p =>
@@ -65,15 +66,15 @@ def PB.H(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +v: U32, +B: Wor
 
 def READ.H1(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool},
     +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +eS: {S == Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p} : Words.Sink}, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +eL: {Sk.hrs(h) == L : List<&2, U32>})
-    -> {R.sink_onto(S, []) == Lk.RM(L, []) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R.sink_onto(S, []), R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(L, []),
-    Equal.cong(Words.Sink, List<&2, U32>, s => R.sink_onto(s, []), S, Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, eS),
-    Equal.trans(List<&2, U32>, R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(Sk.hrs(h), []), Lk.RM(L, []),
+    -> {BL.sink_onto(S, []) == Lk.RM(L, []) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, BL.sink_onto(S, []), BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(L, []),
+    Equal.cong(Words.Sink, List<&2, U32>, s => BL.sink_onto(s, []), S, Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, eS),
+    Equal.trans(List<&2, U32>, BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(Sk.hrs(h), []), Lk.RM(L, []),
       Sr.sink.read(d0, h, C, p, dm, hi, hdm32),
       Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.RM(l, []), Sk.hrs(h), L, eL)))
 
 # Exported: a Sink holding L reads back as L's bytes in order, masked
-def READ.H(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, hold: HOLD(S, d0, dm, L)) -> {R.sink_onto(S, []) == Lk.RM(L, []) : List<&2, U32>}:
+def READ.H(-S: Words.Sink, +d0: Nat, +dm: Nat, +L: List<&2, U32>, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}, hold: HOLD(S, d0, dm, L)) -> {BL.sink_onto(S, []) == Lk.RM(L, []) : List<&2, U32>}:
   match hold:
     case (+h, g1):
       match g1:
@@ -236,4 +237,4 @@ def B26(+k: Nat) -> {Nat.is_lt(26n, Lk.Bd(3n+k)) == True{} : Bool}:
   +q2 = DM(Nat.double(1n), Nat.double(P), DM(1n, P, Arr.AR.p2.pos(k)))
   +q4 = DM(Nat.double(D2(1n)), Nat.double(D2(P)), DM(D2(1n), D2(P), q2))
   +q5 = DM(D2(D2(1n)), D2(D2(P)), q4)
-  Sk.lt.le(26n, Nat.double(D2(D2(1n))), Lk.Bd(3n+k), {==}, q5)
+  Nt.lt.le2(26n, Nat.double(D2(D2(1n))), Lk.Bd(3n+k), {==}, q5)

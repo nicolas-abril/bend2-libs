@@ -10,7 +10,7 @@ import ./lzc.bend as C
 import ./lzg.bend as G
 import ./lzr.bend as R
 import ./lzt.bend as T
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lzb.bend as Lb
 import ../../proof-kit/bytes.bend as By
 import ./stream.bend as St

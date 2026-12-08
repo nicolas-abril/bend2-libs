@@ -7,7 +7,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./tables.bend as Tb
 import ./top0.bend as T0
@@ -20,6 +20,7 @@ import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 # the chunks' DFHs for n bytes packed in S at a level
 def PCKN(+n: U32, +S: Arr.D.BT, +level: U32, +dm: Nat, +Q: Nat) -> Data:
@@ -34,7 +35,7 @@ def EVN(+l: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +a: Nat, +b: Nat,
   ev
 
 # RT.gen from its stream facts
-def RTU(+level: U32, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, r: E4.RTH(level, xs), +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RTU(+level: U32, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, r: E4.RTH(level, xs), +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match r:
     case (+fs, r1):
       match r1:
@@ -48,7 +49,7 @@ def RTU(+level: U32, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, r:
                       T0.RT.gen(level, xs, ok, fs, Pd, hz, hne, hw, hb, hsem)
 
 # Exported: RT.gen's stream facts at level != 0 for a nonempty input from its chunks' DFHs
-def RTH.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
+def RTH.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
     +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},
     pc: PCKX(level, Con{x0, xt}, dm, Q)) -> E4.RTH(level, Con{x0, xt}):
   +rs = Lk.rev_onto(Con{x0, xt}, [])

@@ -8,7 +8,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./rbits.bend as RB
 import ./decoder.bend as Dc
 import ./topa.bend as Ta

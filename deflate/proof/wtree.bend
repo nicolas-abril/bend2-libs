@@ -8,6 +8,7 @@ import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
 import ../../proof-kit/word.bend as Wd
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # putting twice at k keeps the second
 def put.put(+d: Nat, +t: Arr.D.BT, +k: Nat, +x: U32, +y: U32, c: Bool, +ec: {Nat.is_lt(k, Arr.AR.H(d)) == c : Bool}) -> {Arr.AR.A.put(d, Arr.AR.A.put(d, t, k, x), k, y) == Arr.AR.A.put(d, t, k, y) : Arr.D.BT}:
@@ -158,7 +159,7 @@ def ows.ok(+d: Nat, +T1: Arr.D.BT, +h1: {Arr.AR.perf(d, T1) == True{} : Bool}, +
     case True{}:
       +Y = U32.shrn(v, U32.to_nat((32 - S : U32)))
       +bd = Arr.BP.lt.trans(1n+U32.to_nat(Q), Arr.AR.P2(d), Arr.C4.Nat.up(32n, 1n), hq1, Sk.p2.up(d, 32n, hd))
-      +e1 = Sk.succ.gen(Q, U32.to_nat(Q), {==}, bd)
+      +e1 = Nt.succ.gen(Q, U32.to_nat(Q), {==}, bd)
       +hi1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat((Q + 1 : U32)), Arr.AR.P2(d)), Nat.is_lt(1n+U32.to_nat(Q), Arr.AR.P2(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(d)), U32.to_nat((Q + 1 : U32)), 1n+U32.to_nat(Q), e1), hq1)
       Equal.trans(Array<U32>, Array.set(U32, Arr.AR.toArr(T1), (Q + 1 : U32), Y), Arr.AR.toArr(Arr.AR.A.put(d, T1, U32.to_nat((Q + 1 : U32)), Y)), Arr.AR.toArr(Arr.AR.A.put(d, T1, 1n+U32.to_nat(Q), Y)),
         Arr.AR.set.ok(d, Arr.AR.toArr(T1), T1, {==}, h1, hd, (Q + 1 : U32), Y, hi1),

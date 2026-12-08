@@ -9,7 +9,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./concat.bend as Cn
 import ./chunks2.bend as C2
@@ -21,6 +21,8 @@ import ./bhbrb.bend as Bb
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Parts as bytes
 # --------------
@@ -29,7 +31,7 @@ import ../../byte-words/words.bend as Words
 def PC(p: D.Parts, acc: List<&2, U32>) -> List<&2, U32>:
   match p:
     case D.OLeaf{ob}:
-      R.sink_onto(ob, acc)
+      BL.sink_onto(ob, acc)
     case D.ONode{l, r}:
       PC(l, PC(r, acc))
 
@@ -43,21 +45,21 @@ def PA(p: D.Parts, -rest: List<&1, Words.Sink>, -acc: List<&2, U32>) -> {Cn.catb
         Equal.cong(List<&2, U32>, List<&2, U32>, z => PC(l, z), Cn.catb(D.parts_list(r, rest), acc), PC(r, Cn.catb(rest, acc)), PA(r, rest, acc)))
 
 # concat's so.split2 with the lists erased
-def UGL3(n: Nat, r: Array<U32> & U32, -l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {R.unpack_list(R.unpack_go(n, R.unpack_put(r, Cn.lapp(l, acc)), j)) == Cn.lapp(R.unpack_list(R.unpack_go(n, R.unpack_put(r, l), j)), acc) : List<&2, U32>}:
+def UGL3(n: Nat, r: Array<U32> & U32, -l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, Cn.lapp(l, acc)), j)) == Cn.lapp(BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, l), j)), acc) : List<&2, U32>}:
   match n, r:
     case 0n, (a, b):
       {==}
     case 1n+p, (a, b):
       UGL3(p, Words.byte_at(a, j), Con{b, l}, acc, (j - 1 : U32))
 
-def UO3(k: Nat, a: Array<U32>, -l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {R.unpack_list(R.unpack_go(k, (a, Cn.lapp(l, acc)), j)) == Cn.lapp(R.unpack_list(R.unpack_go(k, (a, l), j)), acc) : List<&2, U32>}:
+def UO3(k: Nat, a: Array<U32>, -l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(k, (a, Cn.lapp(l, acc)), j)) == Cn.lapp(BL.unpack_list(BL.unpack_go(k, (a, l), j)), acc) : List<&2, U32>}:
   match k:
     case 0n:
       {==}
     case 1n+p:
       UGL3(p, Words.byte_at(a, j), l, acc, (j - 1 : U32))
 
-def so.split3(ob: Words.Sink, -Y: List<&2, U32>, -acc: List<&2, U32>) -> {R.sink_onto(ob, Cn.lapp(Y, acc)) == Cn.lapp(R.sink_onto(ob, Y), acc) : List<&2, U32>}:
+def so.split3(ob: Words.Sink, -Y: List<&2, U32>, -acc: List<&2, U32>) -> {BL.sink_onto(ob, Cn.lapp(Y, acc)) == Cn.lapp(BL.sink_onto(ob, Y), acc) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, cap, +pos}:
       UO3(U32.to_nat(pos), a, Y, acc, (pos - 1 : U32))
@@ -73,20 +75,20 @@ def PCS(p: D.Parts, -Y: List<&2, U32>, -z: List<&2, U32>) -> {PC(p, Cn.lapp(Y, z
         PCS(l, PC(r, Y), z))
 
 # a batch's output bytes
-def SBP(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +fin: Bool) -> {R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])) == PC(R.batch_parts(level, R.carry(H), b, fin), []) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), PC(R.batch_parts(level, R.carry(H), b, fin), []),
+def SBP(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +fin: Bool) -> {BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])) == PC(R.batch_parts(level, R.carry(H), b, fin), []) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), PC(R.batch_parts(level, R.carry(H), b, fin), []),
     Cn.sb.cat(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])),
     PA(R.batch_parts(level, R.carry(H), b, fin), [], []))
 
 # Byte lists
 # ----------
 
-def BU(+x: List<&2, U32>, +y: List<&2, U32>) -> {R.bytes(Gc.uapp(x, y)) == Gc.uapp(R.bytes(x), R.bytes(y)) : List<&2, U32>}:
+def BU(+x: List<&2, U32>, +y: List<&2, U32>) -> {BL.bytes(Gc.uapp(x, y)) == Gc.uapp(BL.bytes(x), BL.bytes(y)) : List<&2, U32>}:
   match x:
     case Nil{}:
       {==}
     case Con{+a, +t}:
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{R.byte(a), l}, R.bytes(Gc.uapp(t, y)), Gc.uapp(R.bytes(t), R.bytes(y)), BU(t, y))
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{BL.byte(a), l}, BL.bytes(Gc.uapp(t, y)), Gc.uapp(BL.bytes(t), BL.bytes(y)), BU(t, y))
 
 def OU(+x: List<&2, U32>, +y: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(Gc.uapp(x, y), h) == St.onto(y, St.onto(x, h)) : List<&2, U32>}:
   match x:
@@ -96,15 +98,15 @@ def OU(+x: List<&2, U32>, +y: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(Gc.u
       OU(t, y, Con{a, h})
 
 # cat_bytes(b, t)'s bytes onto h: b's, then t's
-def OCB(+b: List<&2, U32>, +t: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(R.bytes(R.cat_bytes(b, t)), h) == St.onto(R.bytes(t), St.onto(R.bytes(b), h)) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, St.onto(R.bytes(R.cat_bytes(b, t)), h), St.onto(R.bytes(Gc.uapp(b, t)), h), St.onto(R.bytes(t), St.onto(R.bytes(b), h)),
-    Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(R.bytes(l), h), R.cat_bytes(b, t), Gc.uapp(b, t), Gc.cat.app(b, t)),
-    Equal.trans(List<&2, U32>, St.onto(R.bytes(Gc.uapp(b, t)), h), St.onto(Gc.uapp(R.bytes(b), R.bytes(t)), h), St.onto(R.bytes(t), St.onto(R.bytes(b), h)),
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(l, h), R.bytes(Gc.uapp(b, t)), Gc.uapp(R.bytes(b), R.bytes(t)), BU(b, t)),
-      OU(R.bytes(b), R.bytes(t), h)))
+def OCB(+b: List<&2, U32>, +t: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(BL.bytes(R.cat_bytes(b, t)), h) == St.onto(BL.bytes(t), St.onto(BL.bytes(b), h)) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, St.onto(BL.bytes(R.cat_bytes(b, t)), h), St.onto(BL.bytes(Gc.uapp(b, t)), h), St.onto(BL.bytes(t), St.onto(BL.bytes(b), h)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(BL.bytes(l), h), R.cat_bytes(b, t), Gc.uapp(b, t), Gc.cat.app(b, t)),
+    Equal.trans(List<&2, U32>, St.onto(BL.bytes(Gc.uapp(b, t)), h), St.onto(Gc.uapp(BL.bytes(b), BL.bytes(t)), h), St.onto(BL.bytes(t), St.onto(BL.bytes(b), h)),
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(l, h), BL.bytes(Gc.uapp(b, t)), Gc.uapp(BL.bytes(b), BL.bytes(t)), BU(b, t)),
+      OU(BL.bytes(b), BL.bytes(t), h)))
 
 # the history after a batch, as bytes
-def BPB(+b: List<&2, U32>, +H: List<&2, U32>) -> {R.bytes(R.push_bytes(b, H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}:
+def BPB(+b: List<&2, U32>, +H: List<&2, U32>) -> {BL.bytes(R.push_bytes(b, H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}:
   match b:
     case Nil{}:
       {==}
@@ -129,16 +131,16 @@ def BG(+b: List<&2, U32>, +Cb: Nat) -> Nat:
 # first; the dictionary is carry(H)), final iff fin (Q: 2^15, the window)
 def BATCHF(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Q: Nat, +Cb: Nat) -> Data:
   Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd =>
-  Sigma<&2, &2, {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ =>
+  Sigma<&2, &2, {Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ =>
   Sigma<&2, &2, {Et.pl(fin, Pd) == True{} : Bool}, _ =>
-  Sigma<&2, &2, {St.sem(fs, R.bytes(H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}, _ =>
-  Sigma<&2, &2, {El.wfc(fs, R.bytes(H), Q, fin) == True{} : Bool}, _ =>
+  Sigma<&2, &2, {St.sem(fs, BL.bytes(H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}, _ =>
+  Sigma<&2, &2, {El.wfc(fs, BL.bytes(H), Q, fin) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ =>
-  {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}>>>>>>>
+  {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}>>>>>>>
 
 # a batch's output bound (the batch worker's second fact)
 def BLEN(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Cb: Nat) -> Data:
-  {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}
+  {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool}
 
 # per batch: bhbrb's BRH (its stream over the bytes before it) and BLEN, each
 # over the bytes before it, only the last final
@@ -172,42 +174,42 @@ def SF(+level: U32, -bs: List<&1, List<&2, U32>>, +H: List<&2, U32>, +Q: Nat, +C
   Sigma<&2, &2, {R.all_bytes(bs) == T : List<&2, U32>}, _ =>
   Sigma<&2, &2, {MB(bs, Cb) == M : Nat}, _ =>
   Sigma<&2, &2, {Sp.bbits(Z) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ =>
-  Sigma<&2, &2, {St.sem(fs, R.bytes(H)) == St.onto(R.bytes(T), R.bytes(H)) : List<&2, U32>}, _ =>
-  Sigma<&2, &2, {El.wfc(fs, R.bytes(H), Q, True{}) == True{} : Bool}, _ =>
+  Sigma<&2, &2, {St.sem(fs, BL.bytes(H)) == St.onto(BL.bytes(T), BL.bytes(H)) : List<&2, U32>}, _ =>
+  Sigma<&2, &2, {El.wfc(fs, BL.bytes(H), Q, True{}) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ =>
   {Nat.is_lt(Nat.double(Pk.lenn(Z)), 1n+M) == True{} : Bool}>>>>>>>>>>>>
 
 # a batch's facts on catb instead of sinks_bytes (generic in fin: with a
 # literal flag the checker unfolds compress)
 def BB(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>,
-    +hz: {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>})
+    +hz: {Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>})
     -> {Sp.bbits(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}:
-  Equal.trans(List<&2, Bool>, Sp.bbits(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), [])), Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))), Sp.app(St.enc(fs, 0n), Pd),
-    Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])),
-      Equal.sym(List<&2, U32>, R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), Cn.sb.cat(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), hz)
+  Equal.trans(List<&2, Bool>, Sp.bbits(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), [])), Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []))), Sp.app(St.enc(fs, 0n), Pd),
+    Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])),
+      Equal.sym(List<&2, U32>, BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), Cn.sb.cat(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), hz)
 
 def BLN(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Cb: Nat,
-    +hl: {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool})
+    +hl: {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)) == True{} : Bool})
     -> {Nat.is_lt(Nat.double(Pk.lenn(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []))), 1n+BG(b, Cb)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Nat.double(Pk.lenn(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []))), 1n+BG(b, Cb)), Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)), True{},
-    Equal.cong(List<&2, U32>, Bool, l => Nat.is_lt(Nat.double(Pk.lenn(l)), 1n+BG(b, Cb)), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])),
-      Equal.sym(List<&2, U32>, R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), Cn.sb.cat(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), hl)
+  Equal.trans(Bool, Nat.is_lt(Nat.double(Pk.lenn(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []))), 1n+BG(b, Cb)), Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), 1n+BG(b, Cb)), True{},
+    Equal.cong(List<&2, U32>, Bool, l => Nat.is_lt(Nat.double(Pk.lenn(l)), 1n+BG(b, Cb)), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])),
+      Equal.sym(List<&2, U32>, BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), []), []), Cn.sb.cat(D.parts_list(R.batch_parts(level, R.carry(H), b, fin), [])))), hl)
 
-def BO1(+b: List<&2, U32>, +H: List<&2, U32>, +fs: List<&2, St.Fb>, +hs: {St.sem(fs, R.bytes(H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}) -> {St.sem(fs, R.bytes(H)) == St.onto(R.bytes(R.all_bytes([b])), R.bytes(H)) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, St.sem(fs, R.bytes(H)), St.onto(R.bytes(b), R.bytes(H)), St.onto(R.bytes(R.cat_bytes(b, [])), R.bytes(H)), hs,
-    Equal.sym(List<&2, U32>, St.onto(R.bytes(R.cat_bytes(b, [])), R.bytes(H)), St.onto(R.bytes(b), R.bytes(H)), OCB(b, [], R.bytes(H))))
+def BO1(+b: List<&2, U32>, +H: List<&2, U32>, +fs: List<&2, St.Fb>, +hs: {St.sem(fs, BL.bytes(H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}) -> {St.sem(fs, BL.bytes(H)) == St.onto(BL.bytes(R.all_bytes([b])), BL.bytes(H)) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, St.sem(fs, BL.bytes(H)), St.onto(BL.bytes(b), BL.bytes(H)), St.onto(BL.bytes(R.cat_bytes(b, [])), BL.bytes(H)), hs,
+    Equal.sym(List<&2, U32>, St.onto(BL.bytes(R.cat_bytes(b, [])), BL.bytes(H)), St.onto(BL.bytes(b), BL.bytes(H)), OCB(b, [], BL.bytes(H))))
 
 def SP1(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>) -> {R.stream_parts(level, [b], H, []) == D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), []) : List<&1, Words.Sink>}:
   {==}
 
 def LAST1(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat, +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>,
-    +hz: {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>},
-    +hs: {St.sem(fs, R.bytes(H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}, +hw: {El.wfc(fs, R.bytes(H), Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
-    +hl: {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), [])))), 1n+BG(b, Cb)) == True{} : Bool})
+    +hz: {Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), []))) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>},
+    +hs: {St.sem(fs, BL.bytes(H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}, +hw: {El.wfc(fs, BL.bytes(H), Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
+    +hl: {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), [])))), 1n+BG(b, Cb)) == True{} : Bool})
     -> SF(level, [b], H, Q, Cb):
   +eZ = Equal.cong(List<&1, Words.Sink>, List<&2, U32>, l => Cn.catb(l, []), R.stream_parts(level, [b], H, []), D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), []), SP1(level, b, H))
-  +eo = Equal.trans(List<&2, U32>, St.sem(fs, R.bytes(H)), St.onto(R.bytes(b), R.bytes(H)), St.onto(R.bytes(R.cat_bytes(b, [])), R.bytes(H)), hs,
-    Equal.sym(List<&2, U32>, St.onto(R.bytes(R.cat_bytes(b, [])), R.bytes(H)), St.onto(R.bytes(b), R.bytes(H)), OCB(b, [], R.bytes(H))))
+  +eo = Equal.trans(List<&2, U32>, St.sem(fs, BL.bytes(H)), St.onto(BL.bytes(b), BL.bytes(H)), St.onto(BL.bytes(R.cat_bytes(b, [])), BL.bytes(H)), hs,
+    Equal.sym(List<&2, U32>, St.onto(BL.bytes(R.cat_bytes(b, [])), BL.bytes(H)), St.onto(BL.bytes(b), BL.bytes(H)), OCB(b, [], BL.bytes(H))))
   (fs, (Pd, (Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, True{}), []), []), (R.cat_bytes(b, []), (BG(b, Cb), (eZ, ({==}, ({==}, (BB(level, b, H, True{}, fs, Pd, hz), (eo, (hw, (hne, BLN(level, b, H, True{}, Cb, hl)))))))))))))
 
 def LAST(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat, bf: BATCHF(level, b, H, True{}, Q, Cb)) -> SF(level, [b], H, Q, Cb):
@@ -241,13 +243,13 @@ def EZ(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
       PA(R.batch_parts(level, R.carry(H), b, False{}), R.stream_parts(level, Con{c, u}, R.push_bytes(b, H), []), []), PCS(R.batch_parts(level, R.carry(H), b, False{}), [], Cn.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, H), []), []))))
 
 def STEP1(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, U32>>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat,
-    +f1: List<&2, St.Fb>, +P1: List<&2, Bool>, +hz1: {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []))) == Sp.app(St.enc(f1, 0n), P1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, P1) == True{} : Bool},
-    +hs1: {St.sem(f1, R.bytes(H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}, +hw1: {El.wfc(f1, R.bytes(H), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
-    +hl1: {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), [])))), 1n+BG(b, Cb)) == True{} : Bool},
+    +f1: List<&2, St.Fb>, +P1: List<&2, Bool>, +hz1: {Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []))) == Sp.app(St.enc(f1, 0n), P1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, P1) == True{} : Bool},
+    +hs1: {St.sem(f1, BL.bytes(H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}, +hw1: {El.wfc(f1, BL.bytes(H), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
+    +hl1: {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), [])))), 1n+BG(b, Cb)) == True{} : Bool},
     +f2: List<&2, St.Fb>, +P2: List<&2, Bool>, +Z2: List<&2, U32>, +T2: List<&2, U32>, +M2: Nat,
     +eZ2: {Cn.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, H), []), []) == Z2 : List<&2, U32>}, +eT2: {R.all_bytes(Con{c, u}) == T2 : List<&2, U32>}, +eM2: {MB(Con{c, u}, Cb) == M2 : Nat},
     +eb2: {Sp.bbits(Z2) == Sp.app(St.enc(f2, 0n), P2) : List<&2, Bool>},
-    +hs2: {St.sem(f2, R.bytes(R.push_bytes(b, H))) == St.onto(R.bytes(T2), R.bytes(R.push_bytes(b, H))) : List<&2, U32>}, +hw2: {El.wfc(f2, R.bytes(R.push_bytes(b, H)), Q, True{}) == True{} : Bool}, +hne2: {Dc.isnilF(f2) == False{} : Bool},
+    +hs2: {St.sem(f2, BL.bytes(R.push_bytes(b, H))) == St.onto(BL.bytes(T2), BL.bytes(R.push_bytes(b, H))) : List<&2, U32>}, +hw2: {El.wfc(f2, BL.bytes(R.push_bytes(b, H)), Q, True{}) == True{} : Bool}, +hne2: {Dc.isnilF(f2) == False{} : Bool},
     +hl2: {Nat.is_lt(Nat.double(Pk.lenn(Z2)), 1n+M2) == True{} : Bool})
     -> SF(level, Con{b, Con{c, u}}, H, Q, Cb):
   +eZ = Equal.trans(List<&2, U32>, Cn.catb(R.stream_parts(level, Con{b, Con{c, u}}, H, []), []), Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Cn.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, H), []), [])), Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Z2), EZ(level, b, c, u, H),
@@ -263,16 +265,16 @@ def STEP1(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&
     Equal.trans(List<&2, Bool>, Sp.app(Sp.bbits(PC(R.batch_parts(level, R.carry(H), b, False{}), [])), Sp.bbits(Z2)), Sp.app(Sp.bbits(PC(R.batch_parts(level, R.carry(H), b, False{}), [])), Sp.app(St.enc(f2, 0n), P2)), Sp.app(St.enc(El.fapp(f1, f2), 0n), P2),
       Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(Sp.bbits(PC(R.batch_parts(level, R.carry(H), b, False{}), [])), l), Sp.bbits(Z2), Sp.app(St.enc(f2, 0n), P2), eb2),
       Et.JN(f1, f2, P2, PC(R.batch_parts(level, R.carry(H), b, False{}), []), P1, e1, hp1)))
-  +eh = Equal.trans(List<&2, U32>, St.sem(f1, R.bytes(H)), St.onto(R.bytes(b), R.bytes(H)), R.bytes(R.push_bytes(b, H)), hs1, Equal.sym(List<&2, U32>, R.bytes(R.push_bytes(b, H)), St.onto(R.bytes(b), R.bytes(H)), BPB(b, H)))
-  +es = Equal.trans(List<&2, U32>, St.sem(El.fapp(f1, f2), R.bytes(H)), St.sem(f2, St.sem(f1, R.bytes(H))), St.onto(R.bytes(R.cat_bytes(b, T2)), R.bytes(H)),
-    El.sem.fapp(f1, f2, R.bytes(H)),
-    Equal.trans(List<&2, U32>, St.sem(f2, St.sem(f1, R.bytes(H))), St.sem(f2, R.bytes(R.push_bytes(b, H))), St.onto(R.bytes(R.cat_bytes(b, T2)), R.bytes(H)),
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => St.sem(f2, z), St.sem(f1, R.bytes(H)), R.bytes(R.push_bytes(b, H)), eh),
-      Equal.trans(List<&2, U32>, St.sem(f2, R.bytes(R.push_bytes(b, H))), St.onto(R.bytes(T2), R.bytes(R.push_bytes(b, H))), St.onto(R.bytes(R.cat_bytes(b, T2)), R.bytes(H)), hs2,
-        Equal.trans(List<&2, U32>, St.onto(R.bytes(T2), R.bytes(R.push_bytes(b, H))), St.onto(R.bytes(T2), St.onto(R.bytes(b), R.bytes(H))), St.onto(R.bytes(R.cat_bytes(b, T2)), R.bytes(H)),
-          Equal.cong(List<&2, U32>, List<&2, U32>, z => St.onto(R.bytes(T2), z), R.bytes(R.push_bytes(b, H)), St.onto(R.bytes(b), R.bytes(H)), BPB(b, H)),
-          Equal.sym(List<&2, U32>, St.onto(R.bytes(R.cat_bytes(b, T2)), R.bytes(H)), St.onto(R.bytes(T2), St.onto(R.bytes(b), R.bytes(H))), OCB(b, T2, R.bytes(H)))))))
-  +hy = Equal.trans(Bool, El.wfc(f2, St.sem(f1, R.bytes(H)), Q, True{}), El.wfc(f2, R.bytes(R.push_bytes(b, H)), Q, True{}), True{}, Equal.cong(List<&2, U32>, Bool, z => El.wfc(f2, z, Q, True{}), St.sem(f1, R.bytes(H)), R.bytes(R.push_bytes(b, H)), eh), hw2)
+  +eh = Equal.trans(List<&2, U32>, St.sem(f1, BL.bytes(H)), St.onto(BL.bytes(b), BL.bytes(H)), BL.bytes(R.push_bytes(b, H)), hs1, Equal.sym(List<&2, U32>, BL.bytes(R.push_bytes(b, H)), St.onto(BL.bytes(b), BL.bytes(H)), BPB(b, H)))
+  +es = Equal.trans(List<&2, U32>, St.sem(El.fapp(f1, f2), BL.bytes(H)), St.sem(f2, St.sem(f1, BL.bytes(H))), St.onto(BL.bytes(R.cat_bytes(b, T2)), BL.bytes(H)),
+    El.sem.fapp(f1, f2, BL.bytes(H)),
+    Equal.trans(List<&2, U32>, St.sem(f2, St.sem(f1, BL.bytes(H))), St.sem(f2, BL.bytes(R.push_bytes(b, H))), St.onto(BL.bytes(R.cat_bytes(b, T2)), BL.bytes(H)),
+      Equal.cong(List<&2, U32>, List<&2, U32>, z => St.sem(f2, z), St.sem(f1, BL.bytes(H)), BL.bytes(R.push_bytes(b, H)), eh),
+      Equal.trans(List<&2, U32>, St.sem(f2, BL.bytes(R.push_bytes(b, H))), St.onto(BL.bytes(T2), BL.bytes(R.push_bytes(b, H))), St.onto(BL.bytes(R.cat_bytes(b, T2)), BL.bytes(H)), hs2,
+        Equal.trans(List<&2, U32>, St.onto(BL.bytes(T2), BL.bytes(R.push_bytes(b, H))), St.onto(BL.bytes(T2), St.onto(BL.bytes(b), BL.bytes(H))), St.onto(BL.bytes(R.cat_bytes(b, T2)), BL.bytes(H)),
+          Equal.cong(List<&2, U32>, List<&2, U32>, z => St.onto(BL.bytes(T2), z), BL.bytes(R.push_bytes(b, H)), St.onto(BL.bytes(b), BL.bytes(H)), BPB(b, H)),
+          Equal.sym(List<&2, U32>, St.onto(BL.bytes(R.cat_bytes(b, T2)), BL.bytes(H)), St.onto(BL.bytes(T2), St.onto(BL.bytes(b), BL.bytes(H))), OCB(b, T2, BL.bytes(H)))))))
+  +hy = Equal.trans(Bool, El.wfc(f2, St.sem(f1, BL.bytes(H)), Q, True{}), El.wfc(f2, BL.bytes(R.push_bytes(b, H)), Q, True{}), True{}, Equal.cong(List<&2, U32>, Bool, z => El.wfc(f2, z, Q, True{}), St.sem(f1, BL.bytes(H)), BL.bytes(R.push_bytes(b, H)), eh), hw2)
   +h1 = Equal.trans(Bool, Nat.is_lt(Nat.double(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), []))), 1n+BG(b, Cb)), Nat.is_lt(Nat.double(Pk.lenn(Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []), []))), 1n+BG(b, Cb)), True{},
     Equal.cong(List<&2, U32>, Bool, l => Nat.is_lt(Nat.double(Pk.lenn(l)), 1n+BG(b, Cb)), PC(R.batch_parts(level, R.carry(H), b, False{}), []), Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []), []), Equal.sym(List<&2, U32>, Cn.catb(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []), []), PC(R.batch_parts(level, R.carry(H), b, False{}), []), ep)),
     BLN(level, b, H, False{}, Cb, hl1))
@@ -281,13 +283,13 @@ def STEP1(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&
     Arr.C4.Nat.double_add(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), [])), Pk.lenn(Z2)))
   +hl = Equal.trans(Bool, Nat.is_lt(Nat.double(Pk.lenn(Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Z2))), 1n+Nat.add(BG(b, Cb), M2)), Nat.is_lt(Nat.add(Nat.double(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), []))), Nat.double(Pk.lenn(Z2))), 1n+Nat.add(BG(b, Cb), M2)), True{},
     Equal.cong(Nat, Bool, k => Nat.is_lt(k, 1n+Nat.add(BG(b, Cb), M2)), Nat.double(Pk.lenn(Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Z2))), Nat.add(Nat.double(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), []))), Nat.double(Pk.lenn(Z2))), eL),
-    C2.add.le(Nat.double(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), []))), Nat.double(Pk.lenn(Z2)), BG(b, Cb), M2, h1, hl2))
-  (El.fapp(f1, f2), (P2, (Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Z2), (R.cat_bytes(b, T2), (Nat.add(BG(b, Cb), M2), (eZ, (eT, (eM, (eb, (es, (El.wfc.app(f1, f2, R.bytes(H), Q, True{}, hw1, hy, hne2), (El.ne.fapp(f1, f2, hne1), hl))))))))))))
+    Nt.add.le(Nat.double(Pk.lenn(PC(R.batch_parts(level, R.carry(H), b, False{}), []))), Nat.double(Pk.lenn(Z2)), BG(b, Cb), M2, h1, hl2))
+  (El.fapp(f1, f2), (P2, (Cn.lapp(PC(R.batch_parts(level, R.carry(H), b, False{}), []), Z2), (R.cat_bytes(b, T2), (Nat.add(BG(b, Cb), M2), (eZ, (eT, (eM, (eb, (es, (El.wfc.app(f1, f2, BL.bytes(H), Q, True{}, hw1, hy, hne2), (El.ne.fapp(f1, f2, hne1), hl))))))))))))
 
 def STEP2(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, U32>>, +H: List<&2, U32>, +Q: Nat, +Cb: Nat,
-    +f1: List<&2, St.Fb>, +P1: List<&2, Bool>, +hz1: {Sp.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []))) == Sp.app(St.enc(f1, 0n), P1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, P1) == True{} : Bool},
-    +hs1: {St.sem(f1, R.bytes(H)) == St.onto(R.bytes(b), R.bytes(H)) : List<&2, U32>}, +hw1: {El.wfc(f1, R.bytes(H), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
-    +hl1: {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), [])))), 1n+BG(b, Cb)) == True{} : Bool},
+    +f1: List<&2, St.Fb>, +P1: List<&2, Bool>, +hz1: {Sp.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), []))) == Sp.app(St.enc(f1, 0n), P1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, P1) == True{} : Bool},
+    +hs1: {St.sem(f1, BL.bytes(H)) == St.onto(BL.bytes(b), BL.bytes(H)) : List<&2, U32>}, +hw1: {El.wfc(f1, BL.bytes(H), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
+    +hl1: {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(H), b, False{}), [])))), 1n+BG(b, Cb)) == True{} : Bool},
     sf: SF(level, Con{c, u}, R.push_bytes(b, H), Q, Cb)) -> SF(level, Con{b, Con{c, u}}, H, Q, Cb):
   match sf:
     case (+f2, g0):
@@ -347,7 +349,7 @@ def BRF(+level: U32, +b: List<&2, U32>, +H: List<&2, U32>, +fin: Bool, +Q: Nat, 
                     case (+hs, g5):
                       match g5:
                         case (+hw, +hne):
-                          (fs, (Pd, (hz, (hp, (Equal.trans(List<&2, U32>, St.sem(fs, R.bytes(H)), R.bytes(R.push_bytes(b, H)), St.onto(R.bytes(b), R.bytes(H)), hs, BPB(b, H)), (hw, (hne, hl)))))))
+                          (fs, (Pd, (hz, (hp, (Equal.trans(List<&2, U32>, St.sem(fs, BL.bytes(H)), BL.bytes(R.push_bytes(b, H)), St.onto(BL.bytes(b), BL.bytes(H)), hs, BPB(b, H)), (hw, (hne, hl)))))))
 
 # Exported: the batches folded into one stream from history H
 def SFOLD(t: List<&1, List<&2, U32>>, +b: List<&2, U32>, +level: U32, +H: List<&2, U32>, +Q: Nat, +Cb: Nat, bl: BL(level, Con{b, t}, H, Q, Cb)) -> SF(level, Con{b, t}, H, Q, Cb):

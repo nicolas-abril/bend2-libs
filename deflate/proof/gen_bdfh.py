@@ -54,7 +54,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lzt.bend as T
 import ./lzp.bend as Lp
 import ./lzs.bend as S
@@ -110,7 +110,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./tables.bend as Tb

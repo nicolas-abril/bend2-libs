@@ -8,7 +8,7 @@
 # member's header (HDRM), renamed (HDRX).
 import Base
 import ../../proof-kit/array.bend as Arr
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ./tar1.bend as T1
 import ./tar2.bend as T2
@@ -16,10 +16,10 @@ import ./tar3.bend as T3
 import ./tar4.bend as T4
 import ./tar5.bend as T5
 import ../tar.bend as T
-import ../../deflate/roundtrip.bend as R
 import ../ustar.bend as Ustar
-import ../../deflate/proof/chunks2.bend as C2
 import ./px.bend as PX
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Names
 # -----
@@ -143,14 +143,14 @@ def EIT(+name: String, +sz: U32) -> {Ustar.entry_if(True{}, name, sz) == String.
 def EH0(+name: String, +sz: U32) -> {Ustar.entry_head(name, sz) == Ustar.entry_if(Ustar.needs_pax(name), name, sz) : String}:
   {==}
 
-def XMB(+name: String, +data: List<&2, U32>) -> {T.xmember_bytes(name, data) == T.app(T.str_bytes(Ustar.entry_head(name, R.len(data))), T.app(data, T.zeros(U32.to_nat(Ustar.padding(R.len(data)))))) : List<&2, U32>}:
+def XMB(+name: String, +data: List<&2, U32>) -> {T.xmember_bytes(name, data) == T.app(T.str_bytes(Ustar.entry_head(name, BL.len(data))), T.app(data, T.zeros(U32.to_nat(Ustar.padding(BL.len(data)))))) : List<&2, U32>}:
   {==}
 
 def ELT(+name: String) -> {U32.to_nat(Ustar.entry_len_if(True{}, name)) == U32.to_nat((1024 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32)) : Nat}:
   {==}
 
-def MB(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hp: {Ustar.needs_pax(name) == True{} : Bool}, +hl: {Nat.is_lt(String.length(Ustar.cut(100n, name)), 101n) == True{} : Bool}) -> {T.app(T.xmember_bytes(name, data), Rt) == T.app(T.str_bytes(Ustar.field(100, "PaxHeader")), T.app(T.str_bytes(T1.HTt(120, Ustar.field(100, "PaxHeader"), Ustar.slen(Ustar.pax_record(name), 0))), T.app(T.str_bytes(Ustar.pax_record(name)), T.app(T.str_bytes(Ustar.sfill(U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0))), 0, SNil{})), T.app(T.str_bytes(Ustar.field(100, Ustar.cut(100n, name))), T.app(T.str_bytes(T1.HT(Ustar.field(100, Ustar.cut(100n, name)), R.len(data))), T.app(data, T.app(T.zeros(U32.to_nat(Ustar.padding(R.len(data)))), Rt)))))))) : List<&2, U32>}:
-  +sz = R.len(data)
+def MB(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hp: {Ustar.needs_pax(name) == True{} : Bool}, +hl: {Nat.is_lt(String.length(Ustar.cut(100n, name)), 101n) == True{} : Bool}) -> {T.app(T.xmember_bytes(name, data), Rt) == T.app(T.str_bytes(Ustar.field(100, "PaxHeader")), T.app(T.str_bytes(T1.HTt(120, Ustar.field(100, "PaxHeader"), Ustar.slen(Ustar.pax_record(name), 0))), T.app(T.str_bytes(Ustar.pax_record(name)), T.app(T.str_bytes(Ustar.sfill(U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0))), 0, SNil{})), T.app(T.str_bytes(Ustar.field(100, Ustar.cut(100n, name))), T.app(T.str_bytes(T1.HT(Ustar.field(100, Ustar.cut(100n, name)), BL.len(data))), T.app(data, T.app(T.zeros(U32.to_nat(Ustar.padding(BL.len(data)))), Rt)))))))) : List<&2, U32>}:
+  +sz = BL.len(data)
   +r = Ustar.pax_record(name)
   +nr = Ustar.slen(r, 0)
   +F = Ustar.field(100, "PaxHeader")
@@ -183,8 +183,8 @@ def HXN(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
 
 # header_at_x on a pax member: the member's own header, at its own
 # offset, under its whole name
-def HDRX(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hx: {xs == T.app(pre, T.app(T.xmember_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hne: {String.eq(name, SNil{}) == False{} : Bool}, +hp: {Ustar.needs_pax(name) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Nat.add(Nat.add(Nat.add(Pk.lenn(pre), 512n), U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0))), U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)))), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}) -> {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, R.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}:
-  +sz = R.len(data)
+def HDRX(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +hx: {xs == T.app(pre, T.app(T.xmember_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hne: {String.eq(name, SNil{}) == False{} : Bool}, +hp: {Ustar.needs_pax(name) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Nat.add(Nat.add(Nat.add(Pk.lenn(pre), 512n), U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0))), U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)))), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}) -> {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}:
+  +sz = BL.len(data)
   +r = Ustar.pax_record(name)
   +nr = Ustar.slen(Ustar.pax_record(name), 0)
   +F = Ustar.field(100, "PaxHeader")
@@ -296,7 +296,7 @@ def EHL.b(b: Bool, +name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : 
       +a = ORL(U32.is_lt(100, Ustar.slen(name, 0)), Ustar.starts_magic(name), hp)
       +a2 = Equal.trans(Bool, Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), U32.is_lt(100, Ustar.slen(name, 0)), False{}, Equal.sym(Bool, U32.is_lt(100, Ustar.slen(name, 0)), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), Arr.AR.u32.lt(100, Ustar.slen(name, 0))), a)
       +a3 = Equal.trans(Bool, Nat.is_lt(100n, L), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(100n, z), L, U32.to_nat(Ustar.slen(name, 0)), Equal.sym(Nat, U32.to_nat(Ustar.slen(name, 0)), L, NLN(name, hb))), a2)
-      T5.LHB(name, sz, C2.nlt.le(L, 100n, a3))
+      T5.LHB(name, sz, Nt.nlt.le(L, 100n, a3))
     case True{}:
       +r = Ustar.pax_record(name)
       +nr = Ustar.slen(r, 0)
@@ -322,10 +322,10 @@ def EHL.b(b: Bool, +name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : 
       +X = Nat.add(512n, Nat.add(NR, PD))
       +eEH = L2v(String.append(String.append(F, HTx), String.append(r, Pd)), String.append(F2, HT2), X, 512n, eA1, eA2)
       +h8 = Equal.trans(Bool, Nat.is_lt(NR, Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), NR, String.length(r), hk), PX.REC.el(name, hb))
-      +g1 = C2.add.le(1024n, NR, 1024n, 8191n, C2.le.refl(1024n), h8)
-      +g2 = C2.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, PDL(nr))
+      +g1 = Nt.add.le(1024n, NR, 1024n, 8191n, Nt.le.refl(1024n), h8)
+      +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, PDL(nr))
       +b2 = T5.ltB(Nat.add(Nat.add(1024n, NR), PD), 9726n, Lk.Bd(12n), g2, {==})
-      +b1 = T5.ltB(Nat.add(1024n, NR), Nat.add(Nat.add(1024n, NR), PD), Lk.Bd(12n), C2.le.addr(Nat.add(1024n, NR), PD), b2)
+      +b1 = T5.ltB(Nat.add(1024n, NR), Nat.add(Nat.add(1024n, NR), PD), Lk.Bd(12n), Nt.le.addr(Nat.add(1024n, NR), PD), b2)
       +u1 = T5.uadd(12n, {==}, 1024, nr, 1024n, NR, {==}, {==}, b1)
       +u2 = T5.uadd(12n, {==}, (1024 + nr : U32), Ustar.padding(nr), Nat.add(1024n, NR), PD, u1, {==}, b2)
       Equal.trans(Nat, Pk.lenn(T.str_bytes(Ustar.entry_if(True{}, name, sz))), Pk.lenn(T.str_bytes(String.append(String.append(Ustar.header_t("x", "PaxHeader", nr), String.append(r, Pd)), Ustar.header(nm, sz)))), U32.to_nat(Ustar.entry_len_if(True{}, name)),

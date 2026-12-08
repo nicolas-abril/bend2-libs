@@ -11,7 +11,8 @@ import ./topa.bend as Ta
 import ./l0loop.bend as L0l
 import ../../proof-kit/divmod.bend as DM
 import ./tables.bend as Tb
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
+import ../../proof-kit/nat.bend as Nt
 
 # the sharp growth of a block of coverage C: in bits, and in bytes
 def GB(+C: Nat) -> Nat:
@@ -56,18 +57,18 @@ def MMG(Q: Nat, +K: Nat, +W: Nat, +hW: {Nat.is_lt(W, K) == False{} : Bool}) -> {
     case 0n:
       {==}
     case 1n+(+j):
-      C2.add.le(K, Nat.mul(j, K), W, Nat.mul(j, W), C2.nlt.le(K, W, hW), MMG(j, K, W, hW))
+      Nt.add.le(K, Nat.mul(j, K), W, Nat.mul(j, W), Nt.nlt.le(K, W, hW), MMG(j, K, W, hW))
 
 # Q 65535 <= cov for Q = cov / 65535
 def Q65(+cov: U32) -> {Nat.is_lt(Nat.mul(U32.to_nat((cov / 65535 : U32)), U32.to_nat(65535)), 1n+U32.to_nat(cov)) == True{} : Bool}:
   +q = U32.to_nat((cov / 65535 : U32))
   +eD = L0l.OUT.d(cov, DM.div.ok(cov, 65535, L0l.c.pos65(), L0l.c.big65()), U32.to_nat(65535), {==})
-  C2.nlt.le(Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), L0l.jle(Nat.mul(q, U32.to_nat(65535)), U32.to_nat((cov % 65535 : U32)), U32.to_nat(cov), eD))
+  Nt.nlt.le(Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), L0l.jle(Nat.mul(q, U32.to_nat(65535)), U32.to_nat((cov % 65535 : U32)), U32.to_nat(cov), eD))
 
 # Q K <= cov for K <= 65535
 def QK(+cov: U32, +K: Nat, +hK: {Nat.is_lt(U32.to_nat(65535), K) == False{} : Bool}) -> {Nat.is_lt(Nat.mul(U32.to_nat((cov / 65535 : U32)), K), 1n+U32.to_nat(cov)) == True{} : Bool}:
   +q = U32.to_nat((cov / 65535 : U32))
-  C2.le.trans(Nat.mul(q, K), Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), MMG(q, K, U32.to_nat(65535), hK), Q65(cov))
+  Nt.le.trans(Nat.mul(q, K), Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), MMG(q, K, U32.to_nat(65535), hK), Q65(cov))
 
 # 8 C as a product
 def MD8(+C: Nat) -> {Nat.mul(8n, C) == Ta.d8(C) : Nat}:
@@ -93,17 +94,17 @@ def D8E(+a: Nat, +b: Nat) -> {Nat.is_lt(Ta.d8(a), Ta.d8(b)) == Nat.is_lt(a, b) :
 
 # d8 a <= d8 b gives a <= b
 def D8L(+a: Nat, +b: Nat, h: {Nat.is_lt(Ta.d8(a), 1n+Ta.d8(b)) == True{} : Bool}) -> {Nat.is_lt(a, 1n+b) == True{} : Bool}:
-  C2.nlt.le(a, b, Equal.trans(Bool, Nat.is_lt(b, a), Nat.is_lt(Ta.d8(b), Ta.d8(a)), False{}, Equal.sym(Bool, Nat.is_lt(Ta.d8(b), Ta.d8(a)), Nat.is_lt(b, a), D8E(b, a)), C2.le.flip(Ta.d8(a), Ta.d8(b), h)))
+  Nt.nlt.le(a, b, Equal.trans(Bool, Nat.is_lt(b, a), Nat.is_lt(Ta.d8(b), Ta.d8(a)), False{}, Equal.sym(Bool, Nat.is_lt(Ta.d8(b), Ta.d8(a)), Nat.is_lt(b, a), D8E(b, a)), Nt.le.flip(Ta.d8(a), Ta.d8(b), h)))
 
 # a <= b gives d8 a <= d8 b
 def D8U(+a: Nat, +b: Nat, h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(Ta.d8(a), 1n+Ta.d8(b)) == True{} : Bool}:
-  C2.nlt.le(Ta.d8(a), Ta.d8(b), Equal.trans(Bool, Nat.is_lt(Ta.d8(b), Ta.d8(a)), Nat.is_lt(b, a), False{}, D8E(b, a), C2.le.flip(a, b, h)))
+  Nt.nlt.le(Ta.d8(a), Ta.d8(b), Equal.trans(Bool, Nat.is_lt(Ta.d8(b), Ta.d8(a)), Nat.is_lt(b, a), False{}, D8E(b, a), Nt.le.flip(a, b, h)))
 
 def LE2(+x: Nat) -> {Nat.is_lt(x, 1n+Nat.double(x)) == True{} : Bool}:
-  C2.le.rwb(x, Nat.add(x, x), Nat.double(x), Equal.sym(Nat, Nat.double(x), Nat.add(x, x), Arr.V.Dbl.add(x)), C2.le.addr(x, x))
+  Nt.le.rwb(x, Nat.add(x, x), Nat.double(x), Equal.sym(Nat, Nat.double(x), Nat.add(x, x), Arr.V.Dbl.add(x)), Nt.le.addr(x, x))
 
 def LE8(+x: Nat) -> {Nat.is_lt(x, 1n+Ta.d8(x)) == True{} : Bool}:
-  C2.le.trans(x, Nat.double(x), Ta.d8(x), LE2(x), C2.le.trans(Nat.double(x), Nat.double(Nat.double(x)), Ta.d8(x), LE2(Nat.double(x)), LE2(Nat.double(Nat.double(x)))))
+  Nt.le.trans(x, Nat.double(x), Ta.d8(x), LE2(x), Nt.le.trans(Nat.double(x), Nat.double(Nat.double(x)), Ta.d8(x), LE2(Nat.double(x)), LE2(Nat.double(Nat.double(x)))))
 
 # Per-block growth
 # ----------------
@@ -121,10 +122,10 @@ def SST(+X: Nat, +H: Nat, +C: Nat, +Q: Nat, +hQ: {Nat.is_lt(Nat.mul(Q, 160n), 1n
     Equal.cong(Nat, Nat, z => Nat.add(z, Ta.d8(H)), Ta.d8(Y), Nat.add(Ta.d8(C), Nat.mul(Q, 160n)),
       Equal.trans(Nat, Ta.d8(Y), Nat.add(Ta.d8(C), Ta.d8(Nat.mul(Q, 20n))), Nat.add(Ta.d8(C), Nat.mul(Q, 160n)), Ta.d8.add(C, Nat.mul(Q, 20n)),
         Equal.cong(Nat, Nat, z => Nat.add(Ta.d8(C), z), Ta.d8(Nat.mul(Q, 20n)), Nat.mul(Q, 160n), D8Q(Q)))))
-  +h9 = C2.le.rwb(Ta.d8(X), Nat.add(160n, Ta.d8(Nat.add(Y, H))), Nat.add(160n, A1), Equal.cong(Nat, Nat, z => Nat.add(160n, z), Ta.d8(Nat.add(Y, H)), A1, E1), h8)
-  +hle = C2.add.le.l(Nat.add(Ta.d8(C), Nat.mul(Q, 160n)), Z, Ta.d8(H), C2.add.le.r(Ta.d8(C), Nat.mul(Q, 160n), C, hQ))
-  +h10 = C2.le.trans(Ta.d8(X), Nat.add(160n, A1), Nat.add(160n, A2), h9, C2.add.le.r(160n, A1, A2, hle))
-  C2.le.rwb(Ta.d8(X), Nat.add(160n, A2), Nat.add(Ta.d8(H), GB(C)), Arr.C4.Nat.add_comm(Nat.add(160n, Z), Ta.d8(H)), h10)
+  +h9 = Nt.le.rwb(Ta.d8(X), Nat.add(160n, Ta.d8(Nat.add(Y, H))), Nat.add(160n, A1), Equal.cong(Nat, Nat, z => Nat.add(160n, z), Ta.d8(Nat.add(Y, H)), A1, E1), h8)
+  +hle = Nt.add.le.l(Nat.add(Ta.d8(C), Nat.mul(Q, 160n)), Z, Ta.d8(H), Nt.add.le.r(Ta.d8(C), Nat.mul(Q, 160n), C, hQ))
+  +h10 = Nt.le.trans(Ta.d8(X), Nat.add(160n, A1), Nat.add(160n, A2), h9, Nt.add.le.r(160n, A1, A2, hle))
+  Nt.le.rwb(Ta.d8(X), Nat.add(160n, A2), Nat.add(Ta.d8(H), GB(C)), Arr.C4.Nat.add_comm(Nat.add(160n, Z), Ta.d8(H)), h10)
 
 # a dynamic block: the writer's bits d8 X + cA are d8 H + cn + bl with
 # cn < 32 and bl <= 8 C + 40 (1 + Q) + 8, for 40 Q <= C
@@ -136,32 +137,32 @@ def DFIN(+X: Nat, +H: Nat, +cA: Nat, +cn: Nat, +bl: Nat, +C: Nat, +Q: Nat,
     -> {Nat.is_lt(Ta.d8(X), 1n+Nat.add(Ta.d8(H), GB(C))) == True{} : Bool}:
   +Z = Nat.add(Ta.d8(C), C)
   +Bb = Nat.add(Nat.add(Ta.d8(C), Nat.add(40n, C)), 8n)
-  +le8 = C2.le.rw(Nat.mul(8n, C), Ta.d8(C), Ta.d8(C), MD8(C), C2.le.refl(Ta.d8(C)))
-  +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, C), MS(40n, Q), C2.add.le.r(40n, Nat.mul(40n, Q), C, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ)))
-  +hbB = C2.le.trans(bl, Nat.add(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), 8n), Bb, hb, C2.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(C), Nat.add(40n, C)), 8n, C2.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(C), Nat.add(40n, C), le8, le40)))
-  +s1 = C2.le.rw(Ta.d8(X), Ta.d8(X), Nat.add(Nat.add(Ta.d8(H), cn), bl), {==}, C2.le.rwb(Ta.d8(X), Nat.add(Ta.d8(X), cA), Nat.add(Nat.add(Ta.d8(H), cn), bl), e, C2.le.addr(Ta.d8(X), cA)))
-  +s2 = C2.add.le(Nat.add(Ta.d8(H), cn), bl, Nat.add(Ta.d8(H), 31n), Bb, C2.add.le.r(Ta.d8(H), cn, 31n, hc), hbB)
+  +le8 = C2.le.rw(Nat.mul(8n, C), Ta.d8(C), Ta.d8(C), MD8(C), Nt.le.refl(Ta.d8(C)))
+  +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, C), MS(40n, Q), Nt.add.le.r(40n, Nat.mul(40n, Q), C, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ)))
+  +hbB = Nt.le.trans(bl, Nat.add(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), 8n), Bb, hb, Nt.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(C), Nat.add(40n, C)), 8n, Nt.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(C), Nat.add(40n, C), le8, le40)))
+  +s1 = C2.le.rw(Ta.d8(X), Ta.d8(X), Nat.add(Nat.add(Ta.d8(H), cn), bl), {==}, Nt.le.rwb(Ta.d8(X), Nat.add(Ta.d8(X), cA), Nat.add(Nat.add(Ta.d8(H), cn), bl), e, Nt.le.addr(Ta.d8(X), cA)))
+  +s2 = Nt.add.le(Nat.add(Ta.d8(H), cn), bl, Nat.add(Ta.d8(H), 31n), Bb, Nt.add.le.r(Ta.d8(H), cn, 31n, hc), hbB)
   +eB = Equal.trans(Nat, Bb, Nat.add(Nat.add(40n, Z), 8n), Nat.add(48n, Z),
     Equal.cong(Nat, Nat, z => Nat.add(z, 8n), Nat.add(Ta.d8(C), Nat.add(40n, C)), Nat.add(40n, Z), L0l.add.sk(40n, Ta.d8(C), C)),
     Equal.cong(Nat, Nat, z => Nat.add(40n, z), Nat.add(Z, 8n), Nat.add(8n, Z), Arr.C4.Nat.add_comm(Z, 8n)))
-  +s3 = C2.le.rw(Nat.add(31n, Bb), Nat.add(31n, Nat.add(48n, Z)), Nat.add(160n, Z), Equal.cong(Nat, Nat, z => Nat.add(31n, z), Bb, Nat.add(48n, Z), eB), C2.le.addl(81n, Z))
-  +s4 = C2.le.rw(Nat.add(Nat.add(Ta.d8(H), 31n), Bb), Nat.add(Ta.d8(H), Nat.add(31n, Bb)), Nat.add(Ta.d8(H), GB(C)), Arr.C4.Nat.add_assoc(Ta.d8(H), 31n, Bb), C2.add.le.r(Ta.d8(H), Nat.add(31n, Bb), GB(C), s3))
-  C2.le.trans(Ta.d8(X), Nat.add(Nat.add(Ta.d8(H), cn), bl), Nat.add(Ta.d8(H), GB(C)), s1, C2.le.trans(Nat.add(Nat.add(Ta.d8(H), cn), bl), Nat.add(Nat.add(Ta.d8(H), 31n), Bb), Nat.add(Ta.d8(H), GB(C)), s2, s4))
+  +s3 = C2.le.rw(Nat.add(31n, Bb), Nat.add(31n, Nat.add(48n, Z)), Nat.add(160n, Z), Equal.cong(Nat, Nat, z => Nat.add(31n, z), Bb, Nat.add(48n, Z), eB), Nt.le.addl(81n, Z))
+  +s4 = C2.le.rw(Nat.add(Nat.add(Ta.d8(H), 31n), Bb), Nat.add(Ta.d8(H), Nat.add(31n, Bb)), Nat.add(Ta.d8(H), GB(C)), Arr.C4.Nat.add_assoc(Ta.d8(H), 31n, Bb), Nt.add.le.r(Ta.d8(H), Nat.add(31n, Bb), GB(C), s3))
+  Nt.le.trans(Ta.d8(X), Nat.add(Nat.add(Ta.d8(H), cn), bl), Nat.add(Ta.d8(H), GB(C)), s1, Nt.le.trans(Nat.add(Nat.add(Ta.d8(H), cn), bl), Nat.add(Nat.add(Ta.d8(H), 31n), Bb), Nat.add(Ta.d8(H), GB(C)), s2, s4))
 
 # bits to bytes: d8 X <= d8 H + GB(C) gives X <= H + G2(C)
 def SHY(+X: Nat, +H: Nat, +C: Nat, h: {Nat.is_lt(Ta.d8(X), 1n+Nat.add(Ta.d8(H), GB(C))) == True{} : Bool}) -> {Nat.is_lt(X, 1n+Nat.add(H, G2(C))) == True{} : Bool}:
   +D2 = Nat.add(160n, Nat.double(Ta.d8(C)))
   +e1 = Equal.trans(Nat, Ta.d8(Nat.add(H, G2(C))), Nat.add(Ta.d8(H), Ta.d8(G2(C))), Nat.add(Ta.d8(H), D2), Ta.d8.add(H, G2(C)),
     Equal.cong(Nat, Nat, z => Nat.add(Ta.d8(H), Nat.add(160n, z)), Ta.d8(Nat.double(C)), Nat.double(Ta.d8(C)), {==}))
-  +h2 = C2.add.le.r(Ta.d8(H), GB(C), D2, C2.add.le.r(160n, Nat.add(Ta.d8(C), C), Nat.double(Ta.d8(C)),
-    C2.le.rwb(Nat.add(Ta.d8(C), C), Nat.add(Ta.d8(C), Ta.d8(C)), Nat.double(Ta.d8(C)), Equal.sym(Nat, Nat.double(Ta.d8(C)), Nat.add(Ta.d8(C), Ta.d8(C)), Arr.V.Dbl.add(Ta.d8(C))), C2.add.le.r(Ta.d8(C), C, Ta.d8(C), LE8(C)))))
-  +h3 = C2.le.trans(Ta.d8(X), Nat.add(Ta.d8(H), GB(C)), Nat.add(Ta.d8(H), D2), h, h2)
-  D8L(X, Nat.add(H, G2(C)), C2.le.rwb(Ta.d8(X), Nat.add(Ta.d8(H), D2), Ta.d8(Nat.add(H, G2(C))), Equal.sym(Nat, Ta.d8(Nat.add(H, G2(C))), Nat.add(Ta.d8(H), D2), e1), h3))
+  +h2 = Nt.add.le.r(Ta.d8(H), GB(C), D2, Nt.add.le.r(160n, Nat.add(Ta.d8(C), C), Nat.double(Ta.d8(C)),
+    Nt.le.rwb(Nat.add(Ta.d8(C), C), Nat.add(Ta.d8(C), Ta.d8(C)), Nat.double(Ta.d8(C)), Equal.sym(Nat, Nat.double(Ta.d8(C)), Nat.add(Ta.d8(C), Ta.d8(C)), Arr.V.Dbl.add(Ta.d8(C))), Nt.add.le.r(Ta.d8(C), C, Ta.d8(C), LE8(C)))))
+  +h3 = Nt.le.trans(Ta.d8(X), Nat.add(Ta.d8(H), GB(C)), Nat.add(Ta.d8(H), D2), h, h2)
+  D8L(X, Nat.add(H, G2(C)), Nt.le.rwb(Ta.d8(X), Nat.add(Ta.d8(H), D2), Ta.d8(Nat.add(H, G2(C))), Equal.sym(Nat, Ta.d8(Nat.add(H, G2(C))), Nat.add(Ta.d8(H), D2), e1), h3))
 
 # N - B == C + (N - (B + C)) for B + C <= N
 def SUBK(+N: Nat, +B: Nat, +C: Nat, +h: {Nat.is_lt(Nat.add(B, C), 1n+N) == True{} : Bool}) -> {Nat.sub(N, B) == Nat.add(C, Nat.sub(N, Nat.add(B, C))) : Nat}:
   +S = Nat.sub(N, Nat.add(B, C))
-  +eN = Equal.trans(Nat, N, Nat.add(Nat.add(B, C), S), Nat.add(B, Nat.add(C, S)), Equal.sym(Nat, Nat.add(Nat.add(B, C), S), N, Arr.V.Sub.back(N, Nat.add(B, C), C2.le.flip(Nat.add(B, C), N, h))), Arr.C4.Nat.add_assoc(B, C, S))
+  +eN = Equal.trans(Nat, N, Nat.add(Nat.add(B, C), S), Nat.add(B, Nat.add(C, S)), Equal.sym(Nat, Nat.add(Nat.add(B, C), S), N, Arr.V.Sub.back(N, Nat.add(B, C), Nt.le.flip(Nat.add(B, C), N, h))), Arr.C4.Nat.add_assoc(B, C, S))
   Equal.trans(Nat, Nat.sub(N, B), Nat.sub(Nat.add(B, Nat.add(C, S)), B), Nat.add(C, S), Equal.cong(Nat, Nat, z => Nat.sub(z, B), N, Nat.add(B, Nat.add(C, S)), eN), Arr.V.Sub.add(B, Nat.add(C, S)))
 
 # (a + b) + (c + d) == (a + c) + (b + d)
@@ -203,16 +204,16 @@ def CRN(+P1: Nat, +P2: Nat, +R1: Nat, +T: Nat, +Ex: Nat, +C: Nat, +p: Nat, +N: N
   +dC = Nat.double(C)
   +dS = Nat.double(Nat.sub(N, B))
   +j = Nat.add(Nat.add(64n, dC), 0n)
-  +l1 = C2.add.le.l(T, Pq, 4n+j, h4)
-  +l2 = C2.add.le(R1, Nat.add(T, 4n+j), 4088n, Nat.add(Pq, 4n+j), h3, l1)
-  +l3 = C2.add.le(P2, Nat.add(R1, Nat.add(T, 4n+j)), 76n, Nat.add(4088n, Nat.add(Pq, 4n+j)), h2, l2)
-  +l4 = C2.add.le(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j))), 20n, Nat.add(76n, Nat.add(4088n, Nat.add(Pq, 4n+j))), h1, l3)
+  +l1 = Nt.add.le.l(T, Pq, 4n+j, h4)
+  +l2 = Nt.add.le(R1, Nat.add(T, 4n+j), 4088n, Nat.add(Pq, 4n+j), h3, l1)
+  +l3 = Nt.add.le(P2, Nat.add(R1, Nat.add(T, 4n+j)), 76n, Nat.add(4088n, Nat.add(Pq, 4n+j)), h2, l2)
+  +l4 = Nt.add.le(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j))), 20n, Nat.add(76n, Nat.add(4088n, Nat.add(Pq, 4n+j))), h1, l3)
   +e1 = Equal.cong(Nat, Nat, z => Nat.add(4184n, z), Nat.add(Pq, 4n+j), Nat.add(68n, Nat.add(Pq, Nat.add(dC, 0n))), L0l.add.sk(68n, Pq, Nat.add(dC, 0n)))
   +lc = C2.le.rw(Nat.add(dC, 0n), dC, dS, Arr.C4.Nat.add_zero(dC), Lz.dbl.le(C, Nat.sub(N, B), hC))
-  +l5 = C2.le.rw(Nat.add(4184n, Nat.add(Pq, 4n+j)), Nat.add(4252n, Nat.add(Pq, Nat.add(dC, 0n))), Nat.add(KR(Ex), dS), e1, C2.add.le.r(4252n, Nat.add(Pq, Nat.add(dC, 0n)), Nat.add(Pq, dS), C2.add.le.r(Pq, Nat.add(dC, 0n), dS, lc)))
-  +l6 = C2.le.trans(Nat.add(4184n, Nat.add(Pq, 4n+j)), Nat.add(KR(Ex), dS), rc(1n+p, Ex, N, B), l5, C2.le.addl(Nat.add(20n, F20(p)), Nat.add(KR(Ex), dS)))
-  +l7 = C2.le.trans(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Nat.add(4184n, Nat.add(Pq, 4n+j)), rc(1n+p, Ex, N, B), l4, l6)
-  Lz.le.lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Hh), Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, C2.add.le.l(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), rc(1n+p, Ex, N, B), Hh, l7), hr)
+  +l5 = C2.le.rw(Nat.add(4184n, Nat.add(Pq, 4n+j)), Nat.add(4252n, Nat.add(Pq, Nat.add(dC, 0n))), Nat.add(KR(Ex), dS), e1, Nt.add.le.r(4252n, Nat.add(Pq, Nat.add(dC, 0n)), Nat.add(Pq, dS), Nt.add.le.r(Pq, Nat.add(dC, 0n), dS, lc)))
+  +l6 = Nt.le.trans(Nat.add(4184n, Nat.add(Pq, 4n+j)), Nat.add(KR(Ex), dS), rc(1n+p, Ex, N, B), l5, Nt.le.addl(Nat.add(20n, F20(p)), Nat.add(KR(Ex), dS)))
+  +l7 = Nt.le.trans(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Nat.add(4184n, Nat.add(Pq, 4n+j)), rc(1n+p, Ex, N, B), l4, l6)
+  Lz.le.lt(Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), Hh), Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, Nt.add.le.l(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(T, 4n+j)))), rc(1n+p, Ex, N, B), Hh, l7), hr)
 
 # an emitting round: the budget after the block, which ends at B2 = B + C
 # and grows the writer from H to X <= H + G2(C) bytes
@@ -240,8 +241,8 @@ def RCN(+p: Nat, +Ex: Nat, +N: Nat, +B: Nat, +C: Nat, +B2: Nat, +eB: {Nat.add(B,
   +e4 = Equal.trans(Nat, Nat.add(Z, Nat.add(16n, Nat.add(H, G2(C)))), Nat.add(20n, Nat.add(Z, Nat.add(16n, Nat.add(H, dC)))), Nat.add(20n, Nat.add(Nat.add(F, Nat.add(K, Nat.add(dC, D))), Hh)), e3,
     Equal.cong(Nat, Nat, z => Nat.add(20n, z), Nat.add(Z, Nat.add(16n, Nat.add(H, dC))), Nat.add(Nat.add(F, Nat.add(K, Nat.add(dC, D))), Hh), Equal.trans(Nat, Nat.add(Z, Nat.add(16n, Nat.add(H, dC))), Nat.add(dC, Nat.add(Z, Hh)), Nat.add(Nat.add(F, Nat.add(K, Nat.add(dC, D))), Hh), eLH, Equal.sym(Nat, Nat.add(Nat.add(F, Nat.add(K, Nat.add(dC, D))), Hh), Nat.add(dC, Nat.add(Z, Hh)), eRH))))
   +e5 = Equal.trans(Nat, Nat.add(Z, Nat.add(16n, Nat.add(H, G2(C)))), Nat.add(20n, Nat.add(Nat.add(F, Nat.add(K, Nat.add(dC, D))), Hh)), Nat.add(rc(1n+p, Ex, N, B), Hh), e4, Equal.sym(Nat, Nat.add(rc(1n+p, Ex, N, B), Hh), Nat.add(Nat.add(Nat.add(20n, F), Nat.add(K, Nat.add(dC, D))), Hh), e1))
-  +l1 = C2.add.le.r(Z, Nat.add(16n, X), Nat.add(16n, Nat.add(H, G2(C))), C2.add.le.r(16n, X, Nat.add(H, G2(C)), hX))
-  Lz.le.lt(Nat.add(Z, Nat.add(16n, X)), Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, C2.le.rwb(Nat.add(Z, Nat.add(16n, X)), Nat.add(Z, Nat.add(16n, Nat.add(H, G2(C)))), Nat.add(rc(1n+p, Ex, N, B), Hh), e5, l1), hr)
+  +l1 = Nt.add.le.r(Z, Nat.add(16n, X), Nat.add(16n, Nat.add(H, G2(C))), Nt.add.le.r(16n, X, Nat.add(H, G2(C)), hX))
+  Lz.le.lt(Nat.add(Z, Nat.add(16n, X)), Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, Nt.le.rwb(Nat.add(Z, Nat.add(16n, X)), Nat.add(Z, Nat.add(16n, Nat.add(H, G2(C)))), Nat.add(rc(1n+p, Ex, N, B), Hh), e5, l1), hr)
 
 # The written bits (for the output bound)
 # ---------------------------------------
@@ -258,7 +259,7 @@ def W(+f: Nat, +s: Nat) -> Nat:
   Nat.add(F160(f), Nat.add(Ta.d8(s), s))
 
 def HYC(+p: Nat, +s: Nat, +H: Nat, +Y: Nat, +hy: {Nat.is_lt(Nat.add(Ta.d8(H), W(1n+p, s)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Ta.d8(H), W(p, s)), 1n+Y) == True{} : Bool}:
-  C2.le.trans(Nat.add(Ta.d8(H), W(p, s)), Nat.add(Ta.d8(H), W(1n+p, s)), Y, C2.add.le.r(Ta.d8(H), W(p, s), W(1n+p, s), C2.le.addl(160n, W(p, s))), hy)
+  Nt.le.trans(Nat.add(Ta.d8(H), W(p, s)), Nat.add(Ta.d8(H), W(1n+p, s)), Y, Nt.add.le.r(Ta.d8(H), W(p, s), W(1n+p, s), Nt.le.addl(160n, W(p, s))), hy)
 
 def HYN(+p: Nat, +N: Nat, +B: Nat, +C: Nat, +B2: Nat, +eB: {Nat.add(B, C) == B2 : Nat}, +hBN: {Nat.is_lt(B2, 1n+N) == True{} : Bool},
     +H: Nat, +X: Nat, +hX: {Nat.is_lt(Ta.d8(X), 1n+Nat.add(Ta.d8(H), GB(C))) == True{} : Bool}, +Y: Nat,
@@ -274,37 +275,37 @@ def HYN(+p: Nat, +N: Nat, +B: Nat, +C: Nat, +B2: Nat, +eB: {Nat.add(B, C) == B2 
   +eT = Equal.trans(Nat, Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), Nat.add(GB(C), Nat.add(F, w))), Nat.add(Ta.d8(H), Nat.add(160n, Nat.add(F, Nat.add(Z, w)))), Arr.C4.Nat.add_assoc(Ta.d8(H), GB(C), Nat.add(F, w)),
     Equal.cong(Nat, Nat, z => Nat.add(Ta.d8(H), Nat.add(160n, z)), Nat.add(Z, Nat.add(F, w)), Nat.add(F, Nat.add(Z, w)), L0l.add.sk(F, Z, w)))
   +eT2 = Equal.trans(Nat, Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), Nat.add(160n, Nat.add(F, Nat.add(Z, w)))), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), eT, Equal.cong(Nat, Nat, z => Nat.add(Ta.d8(H), z), Nat.add(160n, Nat.add(F, Nat.add(Z, w))), W(1n+p, Nat.sub(N, B)), Equal.sym(Nat, W(1n+p, Nat.sub(N, B)), Nat.add(160n, Nat.add(F, Nat.add(Z, w))), eW)))
-  +l1 = C2.add.le.l(Ta.d8(X), Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w), hX)
-  C2.le.trans(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), Y, C2.le.rwb(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), eT2, l1), hy)
+  +l1 = Nt.add.le.l(Ta.d8(X), Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w), hX)
+  Nt.le.trans(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), Y, Nt.le.rwb(Nat.add(Ta.d8(X), W(p, S2)), Nat.add(Nat.add(Ta.d8(H), GB(C)), Nat.add(F, w)), Nat.add(Ta.d8(H), W(1n+p, Nat.sub(N, B))), eT2, l1), hy)
 
 # x <= (1 + k) x
 def MLE(+k: Nat, +x: Nat) -> {Nat.is_lt(x, 1n+Nat.mul(1n+k, x)) == True{} : Bool}:
-  C2.le.addr(x, Nat.mul(k, x))
+  Nt.le.addr(x, Nat.mul(k, x))
 
 # the room a dynamic block's bits need, against 16 Bd: SB(Bd) = 8 Bd + 40 + Bd + 8
 def SB(+Bd: Nat) -> Nat:
   Nat.add(Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n)
 
 def BUX(+A: Nat, +c: Nat, +Bd: Nat, +hc: {Nat.is_lt(c, 1n+31n) == True{} : Bool}, +hA: {Nat.is_lt(A, 1n+Ta.d8(Bd)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(A, c), 1n+SB(Bd)) == True{} : Bool}:
-  C2.le.trans(Nat.add(A, c), Nat.add(Ta.d8(Bd), 31n), SB(Bd), C2.add.le(A, c, Ta.d8(Bd), 31n, hA, hc),
-    C2.le.trans(Nat.add(Ta.d8(Bd), 31n), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), SB(Bd), C2.add.le.r(Ta.d8(Bd), 31n, Nat.add(40n, Bd), {==}), C2.le.addr(Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n)))
+  Nt.le.trans(Nat.add(A, c), Nat.add(Ta.d8(Bd), 31n), SB(Bd), Nt.add.le(A, c, Ta.d8(Bd), 31n, hA, hc),
+    Nt.le.trans(Nat.add(Ta.d8(Bd), 31n), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), SB(Bd), Nt.add.le.r(Ta.d8(Bd), 31n, Nat.add(40n, Bd), {==}), Nt.le.addr(Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n)))
 
 def SBX(+C: Nat, +Q: Nat, +Bd: Nat, +hC: {Nat.is_lt(C, 1n+Bd) == True{} : Bool}, +hQ: {Nat.is_lt(Nat.mul(Q, 40n), 1n+C) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), 8n), 1n+SB(Bd)) == True{} : Bool}:
   +le8 = C2.le.rw(Nat.mul(8n, C), Ta.d8(C), Ta.d8(Bd), MD8(C), D8U(C, Bd, hC))
-  +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, Bd), MS(40n, Q), C2.add.le.r(40n, Nat.mul(40n, Q), Bd, C2.le.trans(Nat.mul(40n, Q), C, Bd, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ), hC)))
-  C2.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n, C2.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(Bd), Nat.add(40n, Bd), le8, le40))
+  +le40 = C2.le.rw(Nat.mul(40n, 1n+Q), Nat.add(40n, Nat.mul(40n, Q)), Nat.add(40n, Bd), MS(40n, Q), Nt.add.le.r(40n, Nat.mul(40n, Q), Bd, Nt.le.trans(Nat.mul(40n, Q), C, Bd, C2.le.rw(Nat.mul(40n, Q), Nat.mul(Q, 40n), C, MC(40n, Q), hQ), hC)))
+  Nt.add.le.l(Nat.add(Nat.mul(8n, C), Nat.mul(40n, 1n+Q)), Nat.add(Ta.d8(Bd), Nat.add(40n, Bd)), 8n, Nt.add.le(Nat.mul(8n, C), Nat.mul(40n, 1n+Q), Ta.d8(Bd), Nat.add(40n, Bd), le8, le40))
 
 # C <= N - B for B + C <= N
 def CLE(+N: Nat, +B: Nat, +C: Nat, +h: {Nat.is_lt(Nat.add(B, C), 1n+N) == True{} : Bool}) -> {Nat.is_lt(C, 1n+Nat.sub(N, B)) == True{} : Bool}:
-  C2.le.rwb(C, Nat.add(C, Nat.sub(N, Nat.add(B, C))), Nat.sub(N, B), Equal.sym(Nat, Nat.sub(N, B), Nat.add(C, Nat.sub(N, Nat.add(B, C))), SUBK(N, B, C, h)), C2.le.addr(C, Nat.sub(N, Nat.add(B, C))))
+  Nt.le.rwb(C, Nat.add(C, Nat.sub(N, Nat.add(B, C))), Nat.sub(N, B), Equal.sym(Nat, Nat.sub(N, B), Nat.add(C, Nat.sub(N, Nat.add(B, C))), SUBK(N, B, C, h)), Nt.le.addr(C, Nat.sub(N, Nat.add(B, C))))
 
 # a block's coverage is within the budget's bound
 def CBD(+p: Nat, +Ex: Nat, +N: Nat, +B: Nat, +C: Nat, +Hh: Nat, +Bv: Nat, +hC: {Nat.is_lt(C, 1n+Nat.sub(N, B)) == True{} : Bool}, +hr: {Nat.is_lt(Nat.add(rc(1n+p, Ex, N, B), Hh), Bv) == True{} : Bool}) -> {Nat.is_lt(C, 1n+Bv) == True{} : Bool}:
   +S = Nat.sub(N, B)
-  +l1 = C2.le.trans(C, S, Nat.double(S), hC, LE2(S))
-  +l2 = C2.le.trans(C, Nat.double(S), Nat.add(KR(Ex), Nat.double(S)), l1, C2.le.addl(KR(Ex), Nat.double(S)))
-  +l3 = C2.le.trans(C, Nat.add(KR(Ex), Nat.double(S)), rc(1n+p, Ex, N, B), l2, C2.le.addl(Nat.add(20n, F20(p)), Nat.add(KR(Ex), Nat.double(S))))
-  +l4 = C2.le.trans(C, rc(1n+p, Ex, N, B), Nat.add(rc(1n+p, Ex, N, B), Hh), l3, C2.le.addr(rc(1n+p, Ex, N, B), Hh))
+  +l1 = Nt.le.trans(C, S, Nat.double(S), hC, LE2(S))
+  +l2 = Nt.le.trans(C, Nat.double(S), Nat.add(KR(Ex), Nat.double(S)), l1, Nt.le.addl(KR(Ex), Nat.double(S)))
+  +l3 = Nt.le.trans(C, Nat.add(KR(Ex), Nat.double(S)), rc(1n+p, Ex, N, B), l2, Nt.le.addl(Nat.add(20n, F20(p)), Nat.add(KR(Ex), Nat.double(S))))
+  +l4 = Nt.le.trans(C, rc(1n+p, Ex, N, B), Nat.add(rc(1n+p, Ex, N, B), Hh), l3, Nt.le.addr(rc(1n+p, Ex, N, B), Hh))
   C2.lt.le(C, Bv, Lz.le.lt(C, Nat.add(rc(1n+p, Ex, N, B), Hh), Bv, l4, hr))
 
 def rfl(+x: Nat) -> {x == x : Nat}:
@@ -318,10 +319,10 @@ def SBY(+y: Nat) -> {Nat.is_lt(SB(Nat.double(Nat.double(1n+y))), Nat.double(Nat.
   +ez = Equal.trans(Nat, Nat.add(Nat.add(A, Nat.add(44n, B2)), 8n), Nat.add(Nat.add(44n, Nat.add(A, B2)), 8n), Nat.add(52n, Nat.add(A, B2)),
     Equal.cong(Nat, Nat, z => Nat.add(z, 8n), Nat.add(A, Nat.add(44n, B2)), Nat.add(44n, Nat.add(A, B2)), L0l.add.sk(44n, A, B2)),
     Equal.cong(Nat, Nat, z => Nat.add(44n, z), Nat.add(Nat.add(A, B2), 8n), Nat.add(8n, Nat.add(A, B2)), Arr.C4.Nat.add_comm(Nat.add(A, B2), 8n)))
-  +l1 = C2.le.rwb(Nat.add(A, B2), Nat.add(A, A), Nat.double(A), Equal.sym(Nat, Nat.double(A), Nat.add(A, A), Arr.V.Dbl.add(A)), C2.add.le.r(A, B2, A, LE8(B2)))
-  +l2 = C2.le.trans(Nat.add(A, B2), Nat.double(A), W, l1, LE2(Nat.double(A)))
-  +l3 = C2.add.le.r(52n, Nat.add(A, B2), W, l2)
-  +l4 = Lz.le.lt(Nat.add(52n, Nat.add(A, B2)), Nat.add(52n, W), Nat.add(96n, W), l3, C2.le.addl(43n, W))
+  +l1 = Nt.le.rwb(Nat.add(A, B2), Nat.add(A, A), Nat.double(A), Equal.sym(Nat, Nat.double(A), Nat.add(A, A), Arr.V.Dbl.add(A)), Nt.add.le.r(A, B2, A, LE8(B2)))
+  +l2 = Nt.le.trans(Nat.add(A, B2), Nat.double(A), W, l1, LE2(Nat.double(A)))
+  +l3 = Nt.add.le.r(52n, Nat.add(A, B2), W, l2)
+  +l4 = Lz.le.lt(Nat.add(52n, Nat.add(A, B2)), Nat.add(52n, W), Nat.add(96n, W), l3, Nt.le.addl(43n, W))
   C2.lt.rw(Nat.add(Nat.add(A, Nat.add(44n, B2)), 8n), Nat.add(52n, Nat.add(A, B2)), Nat.add(96n, W), ez, l4)
 
 # Exported: a dynamic block's room against 2^32, for 7 + dm < 32

@@ -124,7 +124,7 @@ import ./stream.bend as St
 import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./hcnt.bend as K
 import ./htab.bend as T
@@ -465,7 +465,7 @@ def gen_rll(which):
     w.append("def %s(%s) -> %s:" % (nm, RLP, rl_concl(which, "fuel", "as")))
     w.append("  match fuel as:")
     w.append("    case 0n as:")
-    w.append("      Rd.nolt0(%s, lenA(as), hf)" % rl_concl(which, "0n", "as"))
+    w.append("      Nt.nolt0(%s, lenA(as), hf)" % rl_concl(which, "0n", "as"))
     w.append("    case 1n+(+p) Nil{}:")
     eN = chain("Nat", ["Pk.lenn(ls)", add("Pk.lenn(ls)", "0n"), "Pk.lenn(Hh.rrev(ls, []))", "Pk.lenn(ALL)", "N"], [
         sym("Nat", add("Pk.lenn(ls)", "0n"), "Pk.lenn(ls)", "Arr.C4.Nat.add_zero(Pk.lenn(ls))"),
@@ -511,7 +511,7 @@ def gen_rll(which):
                                      "Hb.ge.add(S.blen(%s), S.blen(%s), 128n, hY)" % (Bx, Y))]
             sya = "%s, %s, r, hi, U32.to_nat(s), hlv, S.app(%s, %s), hY1, hvS" % (TBA, RDA, Bx, Y)
             L += ["+sye = Hb.SY.eq(%s)" % sya, "+syi = Hb.SY.i(%s)" % sya, "+syv = Hb.SY.v(%s)" % sya, "+sys = Hb.SY.s(%s)" % sya,
-                  "+esv = Ft.uinj(%s, s, sys)" % SV]
+                  "+esv = Nt.uinj(%s, s, sys)" % SV]
             TA = "Arr.AR.toArr(Hh.Tr(9n, ls))"
             if cls == "L":
                 L += ["+hc1 = %s" % proj(rw, 0, "hwa"),
@@ -723,11 +723,11 @@ def clr(j: Nat, +rs: List<&2, U32>, +r: Hb.RS) -> Hb.RS:
       clr(p, rs, Hb.rk(rs, 3n, 3n, r))
 """)
 cases("fnk", "+x: Nat, +h: {Nat.is_lt(x, 40n) == True{} : Bool}", 40, "{U32.to_nat(U32.from_nat(x)) == x : Nat}", lambda k: "{==}",
-      "Rd.nolt0({U32.to_nat(U32.from_nat(40n+y)) == 40n+y : Nat}, y, h)")
+      "Nt.nolt0({U32.to_nat(U32.from_nat(40n+y)) == 40n+y : Nat}, y, h)")
 cases("co32", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(x))), Arr.AR.P2(5n)) == True{} : Bool}", lambda k: "{==}",
-      "Rd.nolt0({Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(19n+y))), Arr.AR.P2(5n)) == True{} : Bool}, y, h)")
+      "Nt.nolt0({Nat.is_lt(U32.to_nat(D.cl_order(U32.from_nat(19n+y))), Arr.AR.P2(5n)) == True{} : Bool}, y, h)")
 cases("fs1", "+x: Nat, +h: {Nat.is_lt(x, 19n) == True{} : Bool}", 19, "{(U32.from_nat(x) + 1 : U32) == U32.from_nat(1n+x) : U32}", lambda k: "{==}",
-      "Rd.nolt0({(U32.from_nat(19n+y) + 1 : U32) == U32.from_nat(1n+(19n+y)) : U32}, y, h)")
+      "Nt.nolt0({(U32.from_nat(19n+y) + 1 : U32) == U32.from_nat(1n+(19n+y)) : U32}, y, h)")
 
 CLP = ("j: Nat, +i: Nat, +cl: List<&2, Nat>, +Tt: Arr.D.BT, +hT: {Arr.AR.perf(5n, Tt) == True{} : Bool}, " + RDP + ", " + RSP +
        ", +h8: {all8(cl) == True{} : Bool}, +hij: {Nat.is_lt(Nat.add(j, i), 19n) == False{} : Bool}, +hij2: {Nat.is_lt(Nat.add(j, i), 20n) == True{} : Bool}, "
@@ -805,7 +805,7 @@ emit("""
 def clz.at(k: Nat, +i: Nat, +cl: List<&2, Nat>, +h: {clz(k, i, cl) == True{} : Bool}, +m: Nat, +hm: {Nat.is_lt(m, k) == True{} : Bool}) -> {Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(m, i))))), 0n) == True{} : Bool}:
   match k m:
     case 0n m:
-      Rd.nolt0({Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(m, i))))), 0n) == True{} : Bool}, m, hm)
+      Nt.nolt0({Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(Nat.add(m, i))))), 0n) == True{} : Bool}, m, hm)
     case 1n+(+p) 0n:
       Arr.BP.and.l(Nat.is_eq(S.nth(cl, U32.to_nat(D.cl_order(U32.from_nat(i)))), 0n), clz(p, 1n+i, cl), h)
     case 1n+(+p) 1n+(+q):
@@ -831,7 +831,7 @@ def gen_mc():
     for K in list(range(20)) + ["over"]:
         if K == "over":
             w.append("    case 20n+(+y):")
-            w.append("      Rd.nolt0(%s, y, hn)" % G("cl", "20n+y"))
+            w.append("      Nt.nolt0(%s, y, hn)" % G("cl", "20n+y"))
             continue
         Kn = "%dn" % K
         w.append("    case %s:" % Kn)

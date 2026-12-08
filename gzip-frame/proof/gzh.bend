@@ -6,14 +6,14 @@ import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../deflate/proof/sink.bend as Sk
 import ./gzt.bend as Gt
 import ../../deflate/proof/gzc.bend as Gc
 import ./gzs.bend as Gs
-import ../../deflate/roundtrip.bend as R
 import ../gzip.bend as Gz
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 # the XFL byte is a byte
 def XE(c1: Bool, c2: Bool) -> {Sk.bv(By.byte0(Gz.pick(c1, 2, Gz.pick(c2, 4, 0)))) == Gz.pick(c1, 2, Gz.pick(c2, 4, 0)) : U32}:
@@ -58,10 +58,10 @@ def TRL(-ob: Words.Sink, +crc: U32, +size: U32, +d0: Nat, +dm: Nat, +hdm30: {Nat
 
 # Exported: the header and trailer Sinks tar writes, read back (the model at
 # depth bound dm = 3 + 13, room for 26 bytes by B26)
-def HDRB(+level: U32) -> {R.sink_onto(Gz.header(Words.sink_new(), level), []) == Lk.RM(Con{3, Con{Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), Con{0, Con{0, Con{0, Con{0, Con{0, Con{8, Con{139, Con{31, []}}}}}}}}}}, []) : List<&2, U32>}:
+def HDRB(+level: U32) -> {BL.sink_onto(Gz.header(Words.sink_new(), level), []) == Lk.RM(Con{3, Con{Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), Con{0, Con{0, Con{0, Con{0, Con{0, Con{8, Con{139, Con{31, []}}}}}}}}}}, []) : List<&2, U32>}:
   Gs.READ.H(Gz.header(Words.sink_new(), level), 16n, 3n+13n, Con{3, Con{Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), Con{0, Con{0, Con{0, Con{0, Con{0, Con{8, Con{139, Con{31, []}}}}}}}}}}, {==}, HDR(Words.sink_new(), level, 16n, 3n+13n, {==}, Gs.B26(13n), Gs.NEW.H(3n+13n, {==})))
 
-def TRLB(+crc: U32, +size: U32) -> {R.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == Lk.RM(Con{U32.shrn(size, 24n), Con{U32.and(U32.shrn(size, 16n), 255), Con{U32.and(U32.shrn(size, 8n), 255), Con{U32.and(size, 255), Con{U32.shrn(crc, 24n), Con{U32.and(U32.shrn(crc, 16n), 255), Con{U32.and(U32.shrn(crc, 8n), 255), Con{U32.and(crc, 255), []}}}}}}}}, []) : List<&2, U32>}:
+def TRLB(+crc: U32, +size: U32) -> {BL.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == Lk.RM(Con{U32.shrn(size, 24n), Con{U32.and(U32.shrn(size, 16n), 255), Con{U32.and(U32.shrn(size, 8n), 255), Con{U32.and(size, 255), Con{U32.shrn(crc, 24n), Con{U32.and(U32.shrn(crc, 16n), 255), Con{U32.and(U32.shrn(crc, 8n), 255), Con{U32.and(crc, 255), []}}}}}}}}, []) : List<&2, U32>}:
   Gs.READ.H(Gz.trailer(Words.sink_new(), crc, size), 16n, 3n+13n, Con{U32.shrn(size, 24n), Con{U32.and(U32.shrn(size, 16n), 255), Con{U32.and(U32.shrn(size, 8n), 255), Con{U32.and(size, 255), Con{U32.shrn(crc, 24n), Con{U32.and(U32.shrn(crc, 16n), 255), Con{U32.and(U32.shrn(crc, 8n), 255), Con{U32.and(crc, 255), []}}}}}}}}, {==}, TRL(Words.sink_new(), crc, size, 16n, 3n+13n, {==}, Gs.B26(13n), Gs.NEW.H(3n+13n, {==})))
 
 # Exported: the trailer's last four bytes, as RM reads them, are n

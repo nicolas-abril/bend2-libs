@@ -11,17 +11,17 @@ M = {
     "LD": "Pk.lenn(Lk.rev_onto(d, []))",
     "LB": "Pk.lenn(Lk.rev_onto(Con{x0, xt}, []))",
     "LS": "Pk.lenn(Lk.rev_onto(R.cat_bytes(d, Con{x0, xt}), []))",
-    "DL": "R.len(d)",
-    "NL": "R.len(Con{x0, xt})",
-    "DD": "U32.to_nat(R.len(d))",
-    "NN": "U32.to_nat(R.len(Con{x0, xt}))",
+    "DL": "BL.len(d)",
+    "NL": "BL.len(Con{x0, xt})",
+    "DD": "U32.to_nat(BL.len(d))",
+    "NN": "U32.to_nat(BL.len(Con{x0, xt}))",
     "PB": "D.parts_list(R.batch_parts(level, d, Con{x0, xt}, final), [])",
-    "PC": "D.parts_list(D.compress(Arr.AR.toArr(@S@), R.len(d), R.len(Con{x0, xt}), level, final), [])",
+    "PC": "D.parts_list(D.compress(Arr.AR.toArr(@S@), BL.len(d), BL.len(Con{x0, xt}), level, final), [])",
     "HB24": "+hb24: {Nat.is_lt(@LS@, 1n+Arr.AR.P2(24n)) == True{} : Bool}",
     "HDA": "+d: List<&2, U32>, +x0: U32, +xt: List<&2, U32>",
     "DA": "d, x0, xt",
     "HD": "+hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}",
-    "HIST": "St.onto(R.bytes(d), [])",
+    "HIST": "St.onto(BL.bytes(d), [])",
 }
 def ex(s):
     for _ in range(6):
@@ -41,7 +41,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./tables.bend as Tb
 import ./lzp.bend as P
@@ -58,6 +58,8 @@ import ./bbtop.bend as Bb
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # lengths
 def len.ro(+xs: List<&2, U32>, +acc: List<&2, U32>) -> {Pk.lenn(Lk.rev_onto(xs, acc)) == Nat.add(Pk.lenn(xs), Pk.lenn(acc)) : Nat}:
@@ -77,21 +79,21 @@ def len.cat(@HDA@) -> {Nat.add(@LD@, @LB@) == @LS@ : Nat}:
   Equal.trans(Nat, Nat.add(@LD@, @LB@), Nat.add(Pk.lenn(@B@), @LD@), @LS@, e2, Equal.sym(Nat, @LS@, Nat.add(Pk.lenn(@B@), @LD@), e1))
 
 def ld.le(@HDA@) -> {Nat.is_lt(@LD@, 1n+@LS@) == True{} : Bool}:
-  C2.le.rw(@LD@, @LD@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LD@, 1n+@LS@), Nat.is_lt(@LD@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LD@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), C2.le.addr(@LD@, @LB@)))
+  C2.le.rw(@LD@, @LD@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LD@, 1n+@LS@), Nat.is_lt(@LD@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LD@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addr(@LD@, @LB@)))
 
 def lb.le(@HDA@) -> {Nat.is_lt(@LB@, 1n+@LS@) == True{} : Bool}:
-  C2.le.rw(@LB@, @LB@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LB@, 1n+@LS@), Nat.is_lt(@LB@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LB@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), C2.le.addl(@LD@, @LB@)))
+  C2.le.rw(@LB@, @LB@, @LS@, {==}, Equal.trans(Bool, Nat.is_lt(@LB@, 1n+@LS@), Nat.is_lt(@LB@, 1n+Nat.add(@LD@, @LB@)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(@LB@, 1n+z), @LS@, Nat.add(@LD@, @LB@), Equal.sym(Nat, Nat.add(@LD@, @LB@), @LS@, len.cat(@DA@))), Nt.le.addl(@LD@, @LB@)))
 
 # below 2^24 is below Bd(23)
 def bd23(+L: Nat, +h: {Nat.is_lt(L, 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(L, Lk.Bd(23n)) == True{} : Bool}:
   Lk.lt.bd(23n, L, Equal.trans(Bool, Nat.is_lt(L, 1n+Arr.AR.P2(1n+23n)), Nat.is_lt(L, 1n+Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, e => Nat.is_lt(L, 1n+Arr.AR.P2(e)), 1n+23n, 24n, {==}), h))
 
 def le.bd(+X: Nat, +L: Nat, +hX: {Nat.is_lt(X, 1n+L) == True{} : Bool}, +h: {Nat.is_lt(L, 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(X, Lk.Bd(23n)) == True{} : Bool}:
-  bd23(X, C2.le.trans(X, L, Arr.AR.P2(24n), hX, h))
+  bd23(X, Nt.le.trans(X, L, Arr.AR.P2(24n), hX, h))
 
-# R.len as the length
-def eLen(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}) -> {U32.to_nat(R.len(xs)) == Pk.lenn(Lk.rev_onto(xs, [])) : Nat}:
-  Equal.trans(Nat, U32.to_nat(R.len(xs)), U32.to_nat(Lk.posn(xs, 0)), Pk.lenn(Lk.rev_onto(xs, [])), Equal.cong(U32, Nat, z => U32.to_nat(z), R.len_go(xs, 0), Lk.posn(xs, 0), T0.lg.posn(xs, 0)), Lk.posn.ok(23n, {==}, xs, [], 0, {==}, hb))
+# BL.len as the length
+def eLen(+xs: List<&2, U32>, +hb: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)) == True{} : Bool}) -> {U32.to_nat(BL.len(xs)) == Pk.lenn(Lk.rev_onto(xs, [])) : Nat}:
+  Equal.trans(Nat, U32.to_nat(BL.len(xs)), U32.to_nat(Lk.posn(xs, 0)), Pk.lenn(Lk.rev_onto(xs, [])), Equal.cong(U32, Nat, z => U32.to_nat(z), BL.len_go(xs, 0), Lk.posn(xs, 0), T0.lg.posn(xs, 0)), Lk.posn.ok(23n, {==}, xs, [], 0, {==}, hb))
 
 def eD(@HDA@, @HB24@) -> {@DD@ == @LD@ : Nat}:
   eLen(d, le.bd(@LD@, @LS@, ld.le(@DA@), hb24))
@@ -107,7 +109,7 @@ def hDN(@HDA@, @HB24@) -> {Nat.is_lt(Nat.add(@DD@, @NN@), 1n+Arr.AR.P2(24n)) == 
   C2.le.rw(Nat.add(@DD@, @NN@), @LS@, Arr.AR.P2(24n), eDN(@DA@, hb24), hb24)
 
 # the input is nonempty, so it is packed at depth 23
-def pd.push(+p: List<&2, U32>, +x: U32, +t: List<&2, U32>) -> {R.pack_depth(R.push_bytes(p, Con{x, t})) == 23n : Nat}:
+def pd.push(+p: List<&2, U32>, +x: U32, +t: List<&2, U32>) -> {BL.pack_depth(R.push_bytes(p, Con{x, t})) == 23n : Nat}:
   match p:
     case Nil{}:
       {==}
@@ -117,19 +119,19 @@ def pd.push(+p: List<&2, U32>, +x: U32, +t: List<&2, U32>) -> {R.pack_depth(R.pu
 # batch_parts is compress on the packed input
 def eP(+level: U32, @HDA@, +final: Bool, @HB24@) -> {@PB@ == @PC@ : List<&1, Words.Sink>}:
   +hl = bd23(@LS@, hb24)
-  +e1 = Equal.cong(Words.Sink, List<&1, Words.Sink>, z => D.parts_list(R.batch_go(z, R.len(d), R.len(@B@), level, final), []), R.pack(@CAT@), Words.Sink{Arr.AR.toArr(Pk.packr(R.pack_depth(@CAT@), @RS@)), 8388608, Lk.posn(@CAT@, 0)}, L0l.pack.eq(@CAT@, hl))
-  Equal.trans(List<&1, Words.Sink>, @PB@, D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(R.pack_depth(@CAT@), @RS@)), R.len(d), R.len(@B@), level, final), []), @PC@, e1,
-    Equal.cong(Nat, List<&1, Words.Sink>, e => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(e, @RS@)), R.len(d), R.len(@B@), level, final), []), R.pack_depth(@CAT@), 23n, pd.push(R.push_bytes(d, []), x0, xt)))
+  +e1 = Equal.cong(Words.Sink, List<&1, Words.Sink>, z => D.parts_list(R.batch_go(z, BL.len(d), BL.len(@B@), level, final), []), BL.pack(@CAT@), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(@CAT@), @RS@)), 8388608, Lk.posn(@CAT@, 0)}, L0l.pack.eq(@CAT@, hl))
+  Equal.trans(List<&1, Words.Sink>, @PB@, D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(BL.pack_depth(@CAT@), @RS@)), BL.len(d), BL.len(@B@), level, final), []), @PC@, e1,
+    Equal.cong(Nat, List<&1, Words.Sink>, e => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(e, @RS@)), BL.len(d), BL.len(@B@), level, final), []), BL.pack_depth(@CAT@), 23n, pd.push(R.push_bytes(d, []), x0, xt)))
 
 # the history before and after
 def eH0(@HDA@, @HB24@) -> {P.pre(23n, @S@, @DD@) == @HIST@ : List<&2, U32>}:
   Equal.trans(List<&2, U32>, P.pre(23n, @S@, @DD@), P.pre(23n, @S@, @LD@), @HIST@, Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, @S@, z), @DD@, @LD@, eD(@DA@, hb24)), By.pre.dict(d, @B@, bd23(@LS@, hb24)))
 
-def eH1(@HDA@, @HB24@) -> {P.pre(23n, @S@, Nat.add(@DD@, @NN@)) == St.onto(R.bytes(@CAT@), []) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, P.pre(23n, @S@, Nat.add(@DD@, @NN@)), P.pre(23n, @S@, @LS@), St.onto(R.bytes(@CAT@), []), Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, @S@, z), Nat.add(@DD@, @NN@), @LS@, eDN(@DA@, hb24)), Eh.pre.bytes(23n, @CAT@, bd23(@LS@, hb24)))
+def eH1(@HDA@, @HB24@) -> {P.pre(23n, @S@, Nat.add(@DD@, @NN@)) == St.onto(BL.bytes(@CAT@), []) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, P.pre(23n, @S@, Nat.add(@DD@, @NN@)), P.pre(23n, @S@, @LS@), St.onto(BL.bytes(@CAT@), []), Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, @S@, z), Nat.add(@DD@, @NN@), @LS@, eDN(@DA@, hb24)), Eh.pre.bytes(23n, @CAT@, bd23(@LS@, hb24)))
 
 # Exported: the batch's stream facts
-def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@, R.len(d), R.len(@B@), final, Q)) -> B0.BRB(level, d, @B@, final, Q):
+def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@, BL.len(d), BL.len(@B@), final, Q)) -> B0.BRB(level, d, @B@, final, Q):
   match br:
     case (+fs, r1):
       match r1:
@@ -143,9 +145,9 @@ def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@,
                       match r5:
                         case (+hw, +hne):
                           +e0 = eH0(@DA@, hb24)
-                          +eb2 = Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(@PB@)), Sp.bbits(R.sinks_bytes(@PC@)), Sp.app(St.enc(fs, 0n), Pd), Equal.cong(List<&1, Words.Sink>, List<&2, Bool>, l => Sp.bbits(R.sinks_bytes(l)), @PB@, @PC@, eP(level, @DA@, final, hb24)), eb)
-                          +hs2 = Equal.trans(List<&2, U32>, St.sem(fs, @HIST@), St.sem(fs, P.pre(23n, @S@, @DD@)), St.onto(R.bytes(@CAT@), []), Equal.cong(List<&2, U32>, List<&2, U32>, z => St.sem(fs, z), @HIST@, P.pre(23n, @S@, @DD@), Equal.sym(List<&2, U32>, P.pre(23n, @S@, @DD@), @HIST@, e0)),
-                            Equal.trans(List<&2, U32>, St.sem(fs, P.pre(23n, @S@, @DD@)), P.pre(23n, @S@, Nat.add(@DD@, @NN@)), St.onto(R.bytes(@CAT@), []), hs, eH1(@DA@, hb24)))
+                          +eb2 = Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(@PB@)), Sp.bbits(BL.sinks_bytes(@PC@)), Sp.app(St.enc(fs, 0n), Pd), Equal.cong(List<&1, Words.Sink>, List<&2, Bool>, l => Sp.bbits(BL.sinks_bytes(l)), @PB@, @PC@, eP(level, @DA@, final, hb24)), eb)
+                          +hs2 = Equal.trans(List<&2, U32>, St.sem(fs, @HIST@), St.sem(fs, P.pre(23n, @S@, @DD@)), St.onto(BL.bytes(@CAT@), []), Equal.cong(List<&2, U32>, List<&2, U32>, z => St.sem(fs, z), @HIST@, P.pre(23n, @S@, @DD@), Equal.sym(List<&2, U32>, P.pre(23n, @S@, @DD@), @HIST@, e0)),
+                            Equal.trans(List<&2, U32>, St.sem(fs, P.pre(23n, @S@, @DD@)), P.pre(23n, @S@, Nat.add(@DD@, @NN@)), St.onto(BL.bytes(@CAT@), []), hs, eH1(@DA@, hb24)))
                           +hw2 = Equal.trans(Bool, El.wfc(fs, @HIST@, Q, final), El.wfc(fs, P.pre(23n, @S@, @DD@), Q, final), True{}, Equal.cong(List<&2, U32>, Bool, z => El.wfc(fs, z, Q, final), @HIST@, P.pre(23n, @S@, @DD@), Equal.sym(List<&2, U32>, P.pre(23n, @S@, @DD@), @HIST@, e0)), hw)
                           (fs, (Pd, (eb2, (hp, (hs2, (hw2, hne))))))
 
@@ -153,5 +155,5 @@ def BRT(+level: U32, @HDA@, +final: Bool, +Q: Nat, @HB24@, br: Bb.BR(level, @S@,
 # dictionary d (d ++ b at most 2^24 bytes)
 def BATCH.nz(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, @HDA@, +final: Bool, @HB24@, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, @HD@) -> B0.BRB(level, d, @B@, final, Q):
   BRT(level, @DA@, final, Q, hb24,
-    Bb.BENC(level, hl, @S@, Pk.packr.perf(23n, @RS@), R.len(d), R.len(@B@), final, E4.nz(x0, xt, R.len(@B@), eN(@DA@, hb24)), hDN(@DA@, hb24), Q, eQ, hD))
+    Bb.BENC(level, hl, @S@, Pk.packr.perf(23n, @RS@), BL.len(d), BL.len(@B@), final, E4.nz(x0, xt, BL.len(@B@), eN(@DA@, hb24)), hDN(@DA@, hb24), Q, eQ, hD))
 """).rstrip())

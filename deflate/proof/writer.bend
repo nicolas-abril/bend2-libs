@@ -6,7 +6,7 @@ import ./spec.bend as S
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./wsink.bend as Ws
 import ./ubits.bend as U
@@ -14,6 +14,8 @@ import ./sinkread.bend as Sr
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # the history's bytes as bits, first byte first
 def hb(+h: List<&2, Sk.SEv>) -> List<&2, Bool>:
@@ -400,7 +402,7 @@ def ge8.t(+cnt: U32, +h: {True{} == U32.is_ge(cnt, 8) : Bool}) -> {Nat.is_lt(U32
   Sk.not.get(Nat.is_lt(U32.to_nat(cnt), 8n), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), U32.is_ge(cnt, 8), True{}, Equal.sym(Bool, U32.is_ge(cnt, 8), Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), Sk.uge(cnt, 8)), Equal.sym(Bool, True{}, U32.is_ge(cnt, 8), h)))
 
 def ge8.f(+cnt: U32, +h: {False{} == U32.is_ge(cnt, 8) : Bool}) -> {Nat.is_lt(U32.to_nat(cnt), 8n) == True{} : Bool}:
-  Sk.not.f(Nat.is_lt(U32.to_nat(cnt), 8n), Equal.trans(Bool, False{}, U32.is_ge(cnt, 8), Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), h, Sk.uge(cnt, 8)))
+  Nt.not.f(Nat.is_lt(U32.to_nat(cnt), 8n), Equal.trans(Bool, False{}, U32.is_ge(cnt, 8), Bool.not(Nat.is_lt(U32.to_nat(cnt), U32.to_nat(8))), h, Sk.uge(cnt, 8)))
 
 # the state after one flush step is sound
 def step.wi(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(h)), Lk.Bd(dm)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(cnt), 8n) == False{} : Bool}) -> {wi(d0, fl.step(d0, AW{h, C, p, buf, cnt}), dm) == True{} : Bool}:
@@ -650,9 +652,9 @@ def bbits.hb(+h: List<&2, Sk.SEv>, +acc: List<&2, U32>) -> {S.bbits(Lk.RM(Sk.hrs
       bbits.hb(t, acc)
 
 # a Sink of the model read back, as bits
-def sink.bits(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}) -> {S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])) == hb(h) : List<&2, Bool>}:
-  Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])), S.bbits(Lk.RM(Sk.hrs(h), [])), hb(h),
-    Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.bbits(l), R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(Sk.hrs(h), []), Sr.sink.read(d0, h, C, p, dm, hi, hdm32)),
+def sink.bits(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +dm: Nat, +hi: {Sk.inv(d0, h, C, p, dm) == True{} : Bool}, +hdm32: {Nat.is_lt(dm, 32n) == True{} : Bool}) -> {S.bbits(BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])) == hb(h) : List<&2, Bool>}:
+  Equal.trans(List<&2, Bool>, S.bbits(BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, [])), S.bbits(Lk.RM(Sk.hrs(h), [])), hb(h),
+    Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.bbits(l), BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, h)), C, p}, []), Lk.RM(Sk.hrs(h), []), Sr.sink.read(d0, h, C, p, dm, hi, hdm32)),
     Equal.trans(List<&2, Bool>, S.bbits(Lk.RM(Sk.hrs(h), [])), S.app(hb(h), []), hb(h), bbits.hb(h, []), U.app.nil(hb(h))))
 
 # the flushes leave room: n bytes of slack covered them
@@ -673,21 +675,21 @@ def END.inv(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +dm: Na
       hi
 
 # bw_end of a drained writer, read back
-def ENDA(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(aw.cnt(a)), 8n) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_end(real(d0, a, more)), [])) == S.app(aw.view(a), S.zeros(padb(U32.to_nat(aw.cnt(a))))) : List<&2, Bool>}:
+def ENDA(+d0: Nat, +a: AW, +more: Bool, +dm: Nat, +hw: {wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(16n, Sk.hn(aw.h(a))), Lk.Bd(dm)) == True{} : Bool}, +h8: {Nat.is_lt(U32.to_nat(aw.cnt(a)), 8n) == True{} : Bool}) -> {S.bbits(BL.sink_onto(D.bw_end(real(d0, a, more)), [])) == S.app(aw.view(a), S.zeros(padb(U32.to_nat(aw.cnt(a))))) : List<&2, Bool>}:
   match a:
     case AW{+h, +C, +p, +buf, +cnt}:
       +g = U32.is_gt(cnt, 0)
       +hi = wi.inv(d0, h, C, p, buf, cnt, dm, hw)
       +hdm32 = Sk.lt.k(2n, dm, 32n, hdm30)
-      Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), hb(endh(d0, h, C, p, buf, g)), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))),
-        Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), S.bbits(R.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, [])), hb(endh(d0, h, C, p, buf, g)),
-          Equal.cong(Words.Sink, List<&2, Bool>, s => S.bbits(R.sink_onto(s, [])), D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, END.ok(d0, h, C, p, buf, cnt, more, dm, hi, hdm30, hB, g, {==})),
+      Equal.trans(List<&2, Bool>, S.bbits(BL.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), hb(endh(d0, h, C, p, buf, g)), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(cnt)))),
+        Equal.trans(List<&2, Bool>, S.bbits(BL.sink_onto(D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), [])), S.bbits(BL.sink_onto(Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, [])), hb(endh(d0, h, C, p, buf, g)),
+          Equal.cong(Words.Sink, List<&2, Bool>, s => S.bbits(BL.sink_onto(s, [])), D.bw_end(real(d0, AW{h, C, p, buf, cnt}, more)), Words.Sink{Arr.AR.toArr(Sk.tree(d0, endh(d0, h, C, p, buf, g))), endC(C, p, g), endp(p, g)}, END.ok(d0, h, C, p, buf, cnt, more, dm, hi, hdm30, hB, g, {==})),
           sink.bits(d0, endh(d0, h, C, p, buf, g), endC(C, p, g), endp(p, g), dm, END.inv(d0, h, C, p, buf, dm, hi, hdm30, hB, g), hdm32)),
         END.bits(d0, h, C, p, buf, cnt, g, {==}, h8, wi.z(d0, h, C, p, buf, cnt, dm, hw)))
 
 # bw_fin: the stream's bytes read back are the writer's bits, then zeros to
 # the byte
-def FIN(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_fin(real(d0, AW{h, C, p, buf, cnt}, more)), [])) == S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(drain(d0, AW{h, C, p, buf, cnt})))))) : List<&2, Bool>}:
+def FIN(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, +more: Bool, +dm: Nat, +hw: {wi(d0, AW{h, C, p, buf, cnt}, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(h))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(BL.sink_onto(D.bw_fin(real(d0, AW{h, C, p, buf, cnt}, more)), [])) == S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(drain(d0, AW{h, C, p, buf, cnt})))))) : List<&2, Bool>}:
   +hc32 = wi.cnt(d0, h, C, p, buf, cnt, dm, hw)
   +a : AW = AW{h, C, p, buf, cnt}
   +m : Bool = U32.is_ge(cnt, 8)
@@ -695,9 +697,9 @@ def FIN(+d0: Nat, +h: List<&2, Sk.SEv>, +C: U32, +p: U32, +buf: U32, +cnt: U32, 
   +d1 = DR.ok(d0, h, C, p, buf, cnt, more, dm, wi.inv(d0, h, C, p, buf, cnt, dm, hw), hdm30, hs, hc32)
   +en = ENDA(d0, a2, False{}, dm, FL.wi(4n, d0, h, C, p, buf, cnt, m, {==}, dm, hw, hdm30, hs), hdm30, FL.sl(4n, d0, h, C, p, buf, cnt, m, Lk.Bd(dm), hs), FL.small(4n, d0, h, C, p, buf, cnt, m, {==}, hc32))
   +vw = FL.vw(4n, d0, h, C, p, buf, cnt, m, {==}, dm, hw, hdm30, hs)
-  Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(D.bw_drain(real(d0, a, more))), [])), S.bbits(R.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))),
-    Equal.cong(D.Bw, List<&2, Bool>, s => S.bbits(R.sink_onto(D.bw_end(s), [])), D.bw_drain(real(d0, a, more)), real(d0, a2, False{}), d1),
-    Equal.trans(List<&2, Bool>, S.bbits(R.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(aw.view(a2), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), en,
+  Equal.trans(List<&2, Bool>, S.bbits(BL.sink_onto(D.bw_end(D.bw_drain(real(d0, a, more))), [])), S.bbits(BL.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))),
+    Equal.cong(D.Bw, List<&2, Bool>, s => S.bbits(BL.sink_onto(D.bw_end(s), [])), D.bw_drain(real(d0, a, more)), real(d0, a2, False{}), d1),
+    Equal.trans(List<&2, Bool>, S.bbits(BL.sink_onto(D.bw_end(real(d0, a2, False{})), [])), S.app(aw.view(a2), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), S.app(view(h, buf, cnt), S.zeros(padb(U32.to_nat(aw.cnt(a2))))), en,
       Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, S.zeros(padb(U32.to_nat(aw.cnt(a2))))), aw.view(a2), view(h, buf, cnt), vw)))
 
 # Putting bits
@@ -753,7 +755,7 @@ def ge32(+x: U32, +f: Bool, +ef: {U32.is_ge(x, 32) == f : Bool}) -> {Nat.is_lt(U
     case True{}:
       Sk.not.get(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), U32.is_ge(x, 32), True{}, Equal.sym(Bool, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Sk.uge(x, 32)), ef))
     case False{}:
-      Sk.not.f(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, False{}, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Equal.sym(Bool, U32.is_ge(x, 32), False{}, ef), Sk.uge(x, 32)))
+      Nt.not.f(Nat.is_lt(U32.to_nat(x), 32n), Equal.trans(Bool, False{}, U32.is_ge(x, 32), Bool.not(Nat.is_lt(U32.to_nat(x), U32.to_nat(32))), Equal.sym(Bool, U32.is_ge(x, 32), False{}, ef), Sk.uge(x, 32)))
 
 def le.add2(+c: Nat, +j: Nat, +kk: Nat, +h: {Nat.is_lt(j, kk) == False{} : Bool}) -> {Nat.is_lt(Nat.add(c, j), Nat.add(c, kk)) == False{} : Bool}:
   match c:

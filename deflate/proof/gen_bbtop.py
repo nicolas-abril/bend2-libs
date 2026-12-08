@@ -40,7 +40,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./tables.bend as Tb
 import ./lzp.bend as P
@@ -60,18 +60,19 @@ import ./broom.bend as Br
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 # compress's Sinks as the chunks' runs, concatenated
 def DB2(+level: U32, @HL@, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, @HZ@, @HDN@)
-    -> {Sp.bbits(R.sinks_bytes(@CMP@)) == Sp.bbits(Cn.catb(@RUNSF@, [])) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sinks_bytes(@CMP@)) == Sp.bbits(Cn.catb(@RUNSF@, [])) : List<&2, Bool>}:
   +hN = Bc.hN.d(dict, n, hDN)
   +e1 = Bc.TOP.d(23n, S, hp, {==}, dict, n, final, level, hl, Arr.AR.P2(17n), {==}, Bc.OKT(dict, n, hz, hDN, Arr.AR.P2(17n), {==}), C.cnt.pos(n, hz, hN), C.cnt.lt(n, hz))
   +e2 = Equal.trans(List<&1, Words.Sink>, @CMP@, C.runs(C.lflat(C.rl(Bc.cksd(23n, S, dict, n, final)), []), D.cf_of(level), []), @RUNS@, e1,
     Equal.cong(List<&1, D.Ck>, List<&1, Words.Sink>, l => C.runs(l, D.cf_of(level), []), C.lflat(C.rl(Bc.cksd(23n, S, dict, n, final)), []), C.rlk(@LS@), Bc.cks.Ld(23n, S, dict, n, final)))
-  Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(@CMP@)), Sp.bbits(R.sinks_bytes(@RUNS@)), Sp.bbits(Cn.catb(@RUNSF@, [])),
-    Equal.cong(List<&1, Words.Sink>, List<&2, Bool>, l => Sp.bbits(R.sinks_bytes(l)), @CMP@, @RUNS@, e2),
-    Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(@RUNS@)), Sp.bbits(Cn.catb(@RUNS@, [])), Sp.bbits(Cn.catb(@RUNSF@, [])),
-      Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), R.sinks_bytes(@RUNS@), Cn.catb(@RUNS@, []), Cn.sb.cat(@RUNS@)),
+  Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(@CMP@)), Sp.bbits(BL.sinks_bytes(@RUNS@)), Sp.bbits(Cn.catb(@RUNSF@, [])),
+    Equal.cong(List<&1, Words.Sink>, List<&2, Bool>, l => Sp.bbits(BL.sinks_bytes(l)), @CMP@, @RUNS@, e2),
+    Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(@RUNS@)), Sp.bbits(Cn.catb(@RUNS@, [])), Sp.bbits(Cn.catb(@RUNSF@, [])),
+      Equal.cong(List<&2, U32>, List<&2, Bool>, l => Sp.bbits(l), BL.sinks_bytes(@RUNS@), Cn.catb(@RUNS@, []), Cn.sb.cat(@RUNS@)),
       Equal.cong(D.Cf, List<&2, Bool>, c => Sp.bbits(Cn.catb(C.runs(C.rlk(@LS@), c, []), [])), D.cf_of(level), @CF@, E4.cf.eq(level))))
 
 # the fold of a nonempty chunk list
@@ -89,9 +90,9 @@ def CKNE(+S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, @HZ@, @HDN@) -> {E2.is
 
 # Exported: the batch's stream facts on a packed array S
 def BR(+level: U32, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(R.sinks_bytes(@CMP@)) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, P.pre(23n, S, @DD@)) == P.pre(23n, S, @DN@) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, P.pre(23n, S, @DD@), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
+  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(BL.sinks_bytes(@CMP@)) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, P.pre(23n, S, @DD@)) == P.pre(23n, S, @DN@) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, P.pre(23n, S, @DD@), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
 
-def BRF(+level: U32, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +Q: Nat, +e: {Sp.bbits(R.sinks_bytes(@CMP@)) == Sp.bbits(Cn.catb(@RUNSF@, [])) : List<&2, Bool>},
+def BRF(+level: U32, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +Q: Nat, +e: {Sp.bbits(BL.sinks_bytes(@CMP@)) == Sp.bbits(Cn.catb(@RUNSF@, [])) : List<&2, Bool>},
     fr: Bv.FRf(@LS@, 23n, S, @DD@, @DN@, final, @CFA@, Q)) -> BR(level, S, dict, n, final, Q):
   match fr:
     case (+fs, r1):
@@ -105,7 +106,7 @@ def BRF(+level: U32, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +Q: Nat, +
                     case (+hs, r5):
                       match r5:
                         case (+hw, +hne):
-                          (fs, (Pd, (Equal.trans(List<&2, Bool>, Sp.bbits(R.sinks_bytes(@CMP@)), Sp.bbits(Cn.catb(@RUNSF@, [])), Sp.app(St.enc(fs, 0n), Pd), e, eb), (hp, (hs, (hw, hne))))))
+                          (fs, (Pd, (Equal.trans(List<&2, Bool>, Sp.bbits(BL.sinks_bytes(@CMP@)), Sp.bbits(Cn.catb(@RUNSF@, [])), Sp.app(St.enc(fs, 0n), Pd), e, eb), (hp, (hs, (hw, hne))))))
 
 # Exported: a nonempty batch at level != 0 on a packed array
 def BENC(+level: U32, @HL@, +S: Arr.D.BT, +hp: {Arr.AR.perf(23n, S) == True{} : Bool}, +dict: U32, +n: U32, +final: Bool, @HZ@, @HDN@, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, @HD@) -> BR(level, S, dict, n, final, Q):

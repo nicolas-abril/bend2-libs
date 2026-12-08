@@ -7,7 +7,7 @@ import Base
 import ./spec.bend as S
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../deflate.bend as D
 
 # Arrays of any shape

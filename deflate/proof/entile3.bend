@@ -8,7 +8,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -29,13 +29,14 @@ import ./chunks.bend as C
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 
 def bd.pos(+y: Nat) -> {Nat.is_lt(0n, Lk.Bd(y)) == True{} : Bool}:
-  Lk.lt.s.dbl(0n, Nat.double(Arr.AR.P2(y)), {==}, Lk.lt.s.dbl(0n, Arr.AR.P2(y), {==}, Arr.AR.p2.pos(y)))
+  Nt.lt.s.dbl(0n, Nat.double(Arr.AR.P2(y)), {==}, Nt.lt.s.dbl(0n, Arr.AR.P2(y), {==}, Arr.AR.p2.pos(y)))
 
 def le.dbl(+x: Nat, +B: Nat, +h: {Nat.is_lt(x, 1n+B) == True{} : Bool}, +hp: {Nat.is_lt(0n, B) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Nat.double(B)) == True{} : Bool}:
-  Arr.V.Lt.succ(x, Nat.double(B), Lk.lt.s.dbl(x, B, h, hp))
+  Arr.V.Lt.succ(x, Nat.double(B), Nt.lt.s.dbl(x, B, h, hp))
 
 def bd.add(k: Nat, +a: Nat, +x: Nat, +hx: {Nat.is_lt(x, 1n+Lk.Bd(a)) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Lk.Bd(Nat.add(k, a))) == True{} : Bool}:
   match k:

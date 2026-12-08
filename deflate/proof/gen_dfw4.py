@@ -67,7 +67,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lzt.bend as T
 import ./lzp.bend as Lp
 import ./lzs.bend as S
@@ -157,7 +157,7 @@ def PCKN.q(+n: U32, +hz: {{U32.is_eq(n, 0) == False{{}} : Bool}}, +hN: {{Nat.is_
     PCKQ(Pm, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, Q, {HHA7}, hk, hS, HTR(U32.to_nat({cnt}), Pm, ec, ({cnt} - 1 : U32), n, {cnt}, S, lazy, nice, ch, slow, dm, hr)))
 
 # Exported: entile10's PCKX for a nonempty small input from its chunks' room budgets
-def PCKXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {{R.small(Con{{x0, xt}}) == True{{}} : Bool}}, +dm: Nat, +Q: Nat, {HH7}, hr: HRX(level, Con{{x0, xt}}, dm)) -> E10.PCKX(level, Con{{x0, xt}}, dm, Q):
+def PCKXQ(+level: U32, +x0: U32, +xt: List<&2, U32>, +ok: {{BL.small(Con{{x0, xt}}) == True{{}} : Bool}}, +dm: Nat, +Q: Nat, {HH7}, hr: HRX(level, Con{{x0, xt}}, dm)) -> E10.PCKX(level, Con{{x0, xt}}, dm, Q):
   +rs = Lk.rev_onto(Con{{x0, xt}}, [])
   +n = Lk.posn(Con{{x0, xt}}, 0)
   +hb = Lk.small.bd(Con{{x0, xt}}, ok)

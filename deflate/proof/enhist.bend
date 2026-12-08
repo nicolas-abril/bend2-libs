@@ -11,7 +11,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./hblock.bend as Hb
 import ./hdyn.bend as Hy
@@ -22,6 +22,7 @@ import ./chunks2.bend as C2
 import ./enloop.bend as El
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 # Bool and Nat helpers
 # --------------------
@@ -242,17 +243,17 @@ def pre.UL(k: Nat, +d: Nat, +t: Arr.D.BT, +acc: List<&2, U32>, +h: List<&2, U32>
 
 # Exported: the packed input's bytes before its end are the input's bytes,
 # most recent first
-def pre.bytes(+d: Nat, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}) -> {P.pre(d, Pk.packr(d, Lk.rev_onto(xs, [])), Pk.lenn(Lk.rev_onto(xs, []))) == St.onto(R.bytes(xs), []) : List<&2, U32>}:
+def pre.bytes(+d: Nat, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}) -> {P.pre(d, Pk.packr(d, Lk.rev_onto(xs, [])), Pk.lenn(Lk.rev_onto(xs, []))) == St.onto(BL.bytes(xs), []) : List<&2, U32>}:
   +rs = Lk.rev_onto(xs, [])
   +k = Pk.lenn(Lk.rev_onto(xs, []))
   +T = Pk.packr(d, Lk.rev_onto(xs, []))
   +e1 = Equal.trans(List<&2, U32>, P.pre(d, T, k), Cn.lapp(P.pre(d, T, k), []), St.onto(Lk.UL(d, T, k, []), []), Equal.sym(List<&2, U32>, Cn.lapp(P.pre(d, T, k), []), P.pre(d, T, k), Cn.lapp.nil(P.pre(d, T, k))),
     Equal.sym(List<&2, U32>, St.onto(Lk.UL(d, T, k, []), []), Cn.lapp(P.pre(d, T, k), []), pre.UL(k, d, T, [], [])))
-  +e2 = Equal.trans(List<&2, U32>, Lk.UL(d, T, k, []), Lk.SL(rs, k, []), R.bytes(xs), Lk.US(d, rs, k, [], C2.lt.le(k, Lk.Bd(d), hl), hl),
-    Equal.trans(List<&2, U32>, Lk.SL(rs, k, []), Lk.RM(rs, []), R.bytes(xs), Lk.SR(rs, []),
-      Equal.trans(List<&2, U32>, Lk.RM(rs, []), Lk.bytes_onto(xs, []), R.bytes(xs), Lk.RO(xs, [], []), Lk.bo(xs))))
-  Equal.trans(List<&2, U32>, P.pre(d, T, k), St.onto(Lk.UL(d, T, k, []), []), St.onto(R.bytes(xs), []), e1,
-    Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(l, []), Lk.UL(d, T, k, []), R.bytes(xs), e2))
+  +e2 = Equal.trans(List<&2, U32>, Lk.UL(d, T, k, []), Lk.SL(rs, k, []), BL.bytes(xs), Lk.US(d, rs, k, [], C2.lt.le(k, Lk.Bd(d), hl), hl),
+    Equal.trans(List<&2, U32>, Lk.SL(rs, k, []), Lk.RM(rs, []), BL.bytes(xs), Lk.SR(rs, []),
+      Equal.trans(List<&2, U32>, Lk.RM(rs, []), Lk.bytes_onto(xs, []), BL.bytes(xs), Lk.RO(xs, [], []), Lk.bo(xs))))
+  Equal.trans(List<&2, U32>, P.pre(d, T, k), St.onto(Lk.UL(d, T, k, []), []), St.onto(BL.bytes(xs), []), e1,
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => St.onto(l, []), Lk.UL(d, T, k, []), BL.bytes(xs), e2))
 
 # Exported: chunk k's first J bytes, then the input's bytes before its base,
 # are the input's bytes before base + J (chunks2's CKB per byte)

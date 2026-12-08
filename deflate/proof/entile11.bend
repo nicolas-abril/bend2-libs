@@ -7,7 +7,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./decoder.bend as Dc
 import ./tables.bend as Tb
 import ./entile4.bend as E4
@@ -15,12 +15,13 @@ import ./entile10.bend as E10
 import ./emp0.bend as E0
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 # an empty chunk at any configuration
-def Z(+g: U32, +lz: U32, +ni: U32, +c: U32, +s: Bool) -> {R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])) == [1, 0, 0, 255, 255] : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])), E0.EB(True{}), [1, 0, 0, 255, 255], E0.ZC(Array.new(U32, 0n, 0), 0, True{}, g, lz, ni, c, s), E0.EBT())
+def Z(+g: U32, +lz: U32, +ni: U32, +c: U32, +s: Bool) -> {BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])) == [1, 0, 0, 255, 255] : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{g, lz, ni, c, s}), [])), E0.EB(True{}), [1, 0, 0, 255, 255], E0.ZC(Array.new(U32, 0n, 0), 0, True{}, g, lz, ni, c, s), E0.EBT())
 
-def DB0.e(+level: U32) -> {R.deflate_bytes(level, []) == R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])) : List<&2, U32>}:
+def DB0.e(+level: U32) -> {R.deflate_bytes(level, []) == BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])) : List<&2, U32>}:
   {==}
 
 # deflate_batch_go's compressing branch, over variables
@@ -29,12 +30,12 @@ def DBG(w: Array<U32>, +dict: U32, +n: U32, +level: U32, final: Bool) -> {D.defl
 
 # Exported: no bytes at level != 0 give the final empty stored block
 def DB0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> {R.deflate_bytes(level, []) == [1, 0, 0, 255, 255] : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R.deflate_bytes(level, []), R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), [1, 0, 0, 255, 255], DB0.e(level),
-    Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), [1, 0, 0, 255, 255],
-      Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, False{}), [])), R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), Equal.cong(Bool, List<&2, U32>, b => R.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, b), [])), U32.is_eq(level, 0), False{}, hl),
-        Equal.cong(D.Parts, List<&2, U32>, t => R.sinks_bytes(D.parts_list(t, [])), D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, False{}), D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), DBG(Array.new(U32, 0n, 0), 0, 0, level, True{}))),
-      Equal.trans(List<&2, U32>, R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}), [])), [1, 0, 0, 255, 255],
-        Equal.cong(D.Cf, List<&2, U32>, cf => R.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), cf), [])), D.cf_of(level), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, E4.cf.eq(level)),
+  Equal.trans(List<&2, U32>, R.deflate_bytes(level, []), BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), [1, 0, 0, 255, 255], DB0.e(level),
+    Equal.trans(List<&2, U32>, BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), [1, 0, 0, 255, 255],
+      Equal.trans(List<&2, U32>, BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, U32.is_eq(level, 0)), [])), BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, False{}), [])), BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), Equal.cong(Bool, List<&2, U32>, b => BL.sinks_bytes(D.parts_list(D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, b), [])), U32.is_eq(level, 0), False{}, hl),
+        Equal.cong(D.Parts, List<&2, U32>, t => BL.sinks_bytes(D.parts_list(t, [])), D.deflate_batch_go(Array.new(U32, 0n, 0), 0, 0, level, True{}, False{}), D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), DBG(Array.new(U32, 0n, 0), 0, 0, level, True{}))),
+      Equal.trans(List<&2, U32>, BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.cf_of(level)), [])), BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}), [])), [1, 0, 0, 255, 255],
+        Equal.cong(D.Cf, List<&2, U32>, cf => BL.sinks_bytes(D.parts_list(D.par_tree(D.batch_chunks(Array.new(U32, 0n, 0), 0, 0, True{}), cf), [])), D.cf_of(level), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, E4.cf.eq(level)),
         Z(E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)))))
 
 def SB0.bits() -> {Sp.bbits([1, 0, 0, 255, 255]) == Sp.app(St.enc([St.Fb{True{}, St.BS{[]}}], 0n), []) : List<&2, Bool>}:
@@ -59,10 +60,10 @@ def HB0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> {Nat.is_lt
 
 # Exported: the law at level != 0, from the chunks' DFHs (at writer depth
 # bound dm) and the output bound hb (RT.gen's; holds for no bytes by HB0)
-def LAW.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
+def LAW.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
     +dm: Nat, +hdm: {Nat.is_lt(dm, 16n) == False{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool}, +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool},
     pc: E10.PCKX(level, xs, dm, Q), +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool})
-    -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+    -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match xs:
     case Nil{}:
       E10.RTU(level, [], ok, RTH0(level, hl), hb)

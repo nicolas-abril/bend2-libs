@@ -6,7 +6,7 @@ import ./spec.bend as S
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./rbits.bend as RB
 import ./decoder.bend as Dc
@@ -17,6 +17,8 @@ import ./dsz.bend as Z
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # bytes whose bits are Q, a stream, then anything number at least the
 # stream's blocks
@@ -29,8 +31,8 @@ def hf.q(+z: List<&2, U32>, +fs: List<&2, St.Fb>, +Q: List<&2, Bool>, +P: List<&
   +e = Equal.trans(Nat, Ta.d8(Pk.lenn(z)), S.blen(S.bbits(z)), Nat.add(B, S.blen(Y)), Equal.sym(Nat, S.blen(S.bbits(z)), Ta.d8(Pk.lenn(z)), Ta.blen.bb(z)),
     Equal.trans(Nat, S.blen(S.bbits(z)), S.blen(S.app(Q, Y)), Nat.add(B, S.blen(Y)), Equal.cong(List<&2, Bool>, Nat, l => S.blen(l), S.bbits(z), S.app(Q, Y), hz), Ta.blen.app(Q, Y)))
   +eY = Equal.trans(Nat, S.blen(Y), Nat.add(A, X), Nat.add(X, A), Ta.blen.app(St.enc(fs, 0n), P), Arr.C4.Nat.add_comm(A, X))
-  +gY = Equal.trans(Bool, Nat.is_lt(S.blen(Y), F), Nat.is_lt(Nat.add(X, A), F), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, F), S.blen(Y), Nat.add(X, A), eY), Ta.ge.addl(X, A, F, Dt.encF.ge(fs, 0n)))
-  +g = Ta.ge.addl(B, S.blen(Y), F, gY)
+  +gY = Equal.trans(Bool, Nat.is_lt(S.blen(Y), F), Nat.is_lt(Nat.add(X, A), F), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, F), S.blen(Y), Nat.add(X, A), eY), Lk.ge.addl(X, A, F, Dt.encF.ge(fs, 0n)))
+  +g = Lk.ge.addl(B, S.blen(Y), F, gY)
   Ta.d8.ge(Pk.lenn(z), Dc.lenF(fs), Equal.trans(Bool, Nat.is_lt(Ta.d8(Pk.lenn(z)), F), Nat.is_lt(Nat.add(B, S.blen(Y)), F), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, F), Ta.d8(Pk.lenn(z)), Nat.add(B, S.blen(Y)), e), g))
 
 # ... and at least the prefix's bytes
@@ -39,13 +41,13 @@ def pn.le(+z: List<&2, U32>, +Q: List<&2, Bool>, +Y: List<&2, Bool>, +hz: {S.bbi
   +e = Equal.trans(Nat, Ta.d8(Pk.lenn(z)), S.blen(S.bbits(z)), Nat.add(S.blen(Y), B), Equal.sym(Nat, S.blen(S.bbits(z)), Ta.d8(Pk.lenn(z)), Ta.blen.bb(z)),
     Equal.trans(Nat, S.blen(S.bbits(z)), S.blen(S.app(Q, Y)), Nat.add(S.blen(Y), B), Equal.cong(List<&2, Bool>, Nat, l => S.blen(l), S.bbits(z), S.app(Q, Y), hz),
       Equal.trans(Nat, S.blen(S.app(Q, Y)), Nat.add(B, S.blen(Y)), Nat.add(S.blen(Y), B), Ta.blen.app(Q, Y), Arr.C4.Nat.add_comm(B, S.blen(Y)))))
-  +g = Ta.ge.addl(S.blen(Y), B, Ta.d8(Pn), Equal.trans(Bool, Nat.is_lt(B, Ta.d8(Pn)), Nat.is_lt(Ta.d8(Pn), Ta.d8(Pn)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Ta.d8(Pn)), B, Ta.d8(Pn), hQ), Pk.lt.irrefl(Ta.d8(Pn))))
+  +g = Lk.ge.addl(S.blen(Y), B, Ta.d8(Pn), Equal.trans(Bool, Nat.is_lt(B, Ta.d8(Pn)), Nat.is_lt(Ta.d8(Pn), Ta.d8(Pn)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Ta.d8(Pn)), B, Ta.d8(Pn), hQ), Pk.lt.irrefl(Ta.d8(Pn))))
   Ta.d8.ge(Pk.lenn(z), Pn, Equal.trans(Bool, Nat.is_lt(Ta.d8(Pk.lenn(z)), Ta.d8(Pn)), Nat.is_lt(Nat.add(S.blen(Y), B), Ta.d8(Pn)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Ta.d8(Pn)), Ta.d8(Pk.lenn(z)), Nat.add(S.blen(Y), B), e), g))
 
 # L + 16 >= Pn when L >= Pn
 def e16.ge(+L: Nat, +Pn: Nat, +h: {Nat.is_lt(L, Pn) == False{} : Bool}) -> {Nat.is_lt(Nat.add(L, 16n), Pn) == False{} : Bool}:
-  +a = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 16n), L), Nat.is_lt(Nat.add(16n, L), L), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, L), Nat.add(L, 16n), Nat.add(16n, L), Arr.C4.Nat.add_comm(L, 16n)), Ta.ge.addl(16n, L, L, Pk.lt.irrefl(L)))
-  Ta.ge.trans(Nat.add(L, 16n), L, Pn, a, h)
+  +a = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 16n), L), Nat.is_lt(Nat.add(16n, L), L), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, L), Nat.add(L, 16n), Nat.add(16n, L), Arr.C4.Nat.add_comm(L, 16n)), Lk.ge.addl(16n, L, L, Pk.lt.irrefl(L)))
+  Lk.ge.trans(Nat.add(L, 16n), L, Pn, a, h)
 
 # the reader's view from byte Pn: z's bits past the prefix Q (Pn bytes),
 # then 16 zero bytes
@@ -56,14 +58,14 @@ def VS(+d: Nat, +z: List<&2, U32>, +Pn: Nat, +Q: List<&2, Bool>, +hQ: {S.blen(Q)
   +Tz = S.bbits(Rd.seg(16n, rs, Nat.add(L, 0n)))
   +M = Nat.sub(E, Pn)
   +hv = Equal.trans(List<&2, Bool>, S.bbits(Rd.seg(E, rs, 0n)), S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(Q, S.app(Y, Tz)), Ta.sg.split(L, 16n, rs, 0n),
-    Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(S.bbits(R.bytes(z)), Tz), S.app(Q, S.app(Y, Tz)),
-      Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.app(S.bbits(l), Tz), Rd.seg(L, rs, 0n), R.bytes(z), Ta.seg.bytes(z)),
-      Equal.trans(List<&2, Bool>, S.app(S.bbits(R.bytes(z)), Tz), S.app(S.bbits(z), Tz), S.app(Q, S.app(Y, Tz)),
-        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(R.bytes(z)), S.bbits(z), Ta.bb.bytes(z)),
+    Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(S.bbits(BL.bytes(z)), Tz), S.app(Q, S.app(Y, Tz)),
+      Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.app(S.bbits(l), Tz), Rd.seg(L, rs, 0n), BL.bytes(z), Ta.seg.bytes(z)),
+      Equal.trans(List<&2, Bool>, S.app(S.bbits(BL.bytes(z)), Tz), S.app(S.bbits(z), Tz), S.app(Q, S.app(Y, Tz)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(BL.bytes(z)), S.bbits(z), Ta.bb.bytes(z)),
         Equal.trans(List<&2, Bool>, S.app(S.bbits(z), Tz), S.app(S.app(Q, Y), Tz), S.app(Q, S.app(Y, Tz)),
           Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(z), S.app(Q, Y), hz),
           RB.app.assoc(Q, Y, Tz)))))
-  +hpz = Equal.trans(Bool, Nat.is_lt(L, Pn), Nat.is_lt(Pk.lenn(z), Pn), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Pn), L, Pk.lenn(z), Ta.ro.len0(z)), pn.le(z, Q, Y, hz, Pn, hQ))
+  +hpz = Equal.trans(Bool, Nat.is_lt(L, Pn), Nat.is_lt(Pk.lenn(z), Pn), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Pn), L, Pk.lenn(z), Lk.ro.len0(z)), pn.le(z, Q, Y, hz, Pn, hQ))
   +eE = Z.add.sub(Pn, E, e16.ge(L, Pn, hpz))
   +h2 = Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(Pn, rs, 0n)), S.bbits(Rd.seg(M, rs, Nat.add(Pn, 0n)))), S.bbits(Rd.seg(Nat.add(Pn, M), rs, 0n)), S.app(Q, S.app(Y, Tz)),
     Equal.sym(List<&2, Bool>, S.bbits(Rd.seg(Nat.add(Pn, M), rs, 0n)), S.app(S.bbits(Rd.seg(Pn, rs, 0n)), S.bbits(Rd.seg(M, rs, Nat.add(Pn, 0n)))), Ta.sg.split(Pn, M, rs, 0n)),
@@ -91,10 +93,10 @@ def DTS(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +hv = Equal.trans(List<&2, Bool>, S.bbits(Rd.seg(Nat.sub(Nat.add(L, 16n), Pn), rs, Pn)), S.app(S.app(St.enc(fs, 0n), P), Tz), S.app(St.enc(fs, 0n), S.app(P, Tz)), hv0, RB.app.assoc(St.enc(fs, 0n), P, Tz))
   +hT = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(P, Tz)), 128n), Nat.is_lt(Nat.add(S.blen(P), S.blen(Tz)), 128n), False{},
     Equal.cong(Nat, Bool, w => Nat.is_lt(w, 128n), S.blen(S.app(P, Tz)), Nat.add(S.blen(P), S.blen(Tz)), Ta.blen.app(P, Tz)),
-    Ta.ge.addl(S.blen(P), S.blen(Tz), 128n, {==}))
-  +g1 = Rd.ge.lt(Pk.lenn(z), Dc.lenF(fs), hf.q(z, fs, Q, P, hz))
+    Lk.ge.addl(S.blen(P), S.blen(Tz), 128n, {==}))
+  +g1 = Nt.ge.lt(Pk.lenn(z), Dc.lenF(fs), hf.q(z, fs, Q, P, hz))
   +g2 = Arr.V.Lt.succ(Dc.lenF(fs), 1n+Pk.lenn(z), g1)
-  +eZ = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), L, Pk.lenn(z), hnin, Ta.ro.len0(z))
+  +eZ = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), L, Pk.lenn(z), hnin, Lk.ro.len0(z))
   +hf = Equal.trans(Bool, Nat.is_lt(Dc.lenF(fs), 2n+U32.to_nat(Lk.posn(z, 0))), Nat.is_lt(Dc.lenF(fs), 2n+Pk.lenn(z)), True{},
     Equal.cong(Nat, Bool, w => Nat.is_lt(Dc.lenF(fs), 2n+w), U32.to_nat(Lk.posn(z, 0)), Pk.lenn(z), eZ), g2)
   Dp.DECp(d, hd, h2, rs, hl, Lk.posn(z, 0), hnin, n, Words.depth_for(((n >> 2n) + 3 : U32)), {==}, Z.OB.e(n, N, hn, K, hK, hN), Z.OB.e2(n, N, hn, K, hK, hN), Nat.add(L, 16n), hb, pos, Pn, hP, fs, S.app(P, Tz), hT, hv, hw, hne, Z.OB.O(n, N, hn, K, hK, hN), Z.OB.c(n, N, hn, K, hK, hN), hf)

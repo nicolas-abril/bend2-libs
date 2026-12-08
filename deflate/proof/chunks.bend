@@ -7,6 +7,8 @@ import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/packed.bend as Pk
 import ../../byte-words/words.bend as Words
 import ../roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # a chunk tree's chunks, in order, onto acc
 def cflat(t: D.Cq, acc: List<&1, D.Ck>) -> List<&1, D.Ck>:
@@ -217,9 +219,9 @@ def rk(c: CkD) -> D.Ck:
 def RK.eq(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf) -> {D.ck_run(rk(CkD{T, s, e, d, l}), cf) == D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf) : Words.Sink}:
   {==}
 
-def RK.lt(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf, -B: Nat, +h: {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B), Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B), True{},
-    Equal.cong(Words.Sink, Bool, x => Nat.is_lt(Pk.lenn(R.sink_onto(x, [])), B), D.ck_run(rk(CkD{T, s, e, d, l}), cf), D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), RK.eq(T, s, e, d, l, cf)), h)
+def RK.lt(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf, -B: Nat, +h: {Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B), Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B), True{},
+    Equal.cong(Words.Sink, Bool, x => Nat.is_lt(Pk.lenn(BL.sink_onto(x, [])), B), D.ck_run(rk(CkD{T, s, e, d, l}), cf), D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), RK.eq(T, s, e, d, l, cf)), h)
 
 def rq(q: CqD) -> D.Cq:
   match q:
@@ -561,13 +563,6 @@ def lt.ne(+p: Nat, +n: Nat, h: {Nat.is_lt(p, n) == True{} : Bool}) -> {Nat.is_eq
     case 1n+i 1n+m:
       lt.ne(i, m, h)
 
-def lt.self(n: Nat) -> {Nat.is_lt(n, 1n+n) == True{} : Bool}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+m:
-      lt.self(m)
-
 # positions below the copy's start keep their words
 def CA0(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.perf(dd, Dt) == True{} : Bool}, +i: Nat, +j: Nat, +m: Nat, +hm: {Nat.is_lt(m, j) == True{} : Bool}, +hj: {Nat.is_lt(Nat.add(j, n), 1n+Arr.AR.P2(dd)) == True{} : Bool}) -> {Arr.AR.A.at(dd, cpT(n, ds, S, dd, Dt, i, j), m) == Arr.AR.A.at(dd, Dt, m) : U32}:
   match n:
@@ -596,7 +591,7 @@ def CA(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.per
       %Equal.sym(Nat, Nat.add(j, 0n), j, ej) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), _) == Arr.AR.A.at(ds, S, Nat.add(i, 0n)) : U32}
       %Equal.sym(Nat, Nat.add(i, 0n), i, ei) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), j) == Arr.AR.A.at(ds, S, _) : U32}
       Equal.trans(U32, Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), j), Arr.AR.A.at(dd, D2, j), v,
-        CA0(p, ds, S, dd, D2, Arr.AR.perf.put(dd, Dt, j, v, hD), 1n+i, 1n+j, j, lt.self(j), hj2),
+        CA0(p, ds, S, dd, D2, Arr.AR.perf.put(dd, Dt, j, v, hD), 1n+i, 1n+j, j, Nt.lt.self(j), hj2),
         Arr.AR.at.put.same(dd, Dt, j, v, hD))
     case 1n+(+p) 1n+(+q):
       +v = Arr.AR.A.at(ds, S, i)

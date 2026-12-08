@@ -10,6 +10,7 @@ import ./henc.bend as E
 import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/packed.bend as Pk
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Offsets: how many live symbols have a shorter code
 # ---------------------------------------------------
@@ -238,13 +239,6 @@ def lsb.split(p: Nat, +m: Nat, +X: Nat) -> {B.lsb(Nat.add(p, m), X) == S.app(B.l
           lsb.split(q, m, B.half(X)),
           Equal.cong(Nat, List<&2, Bool>, z => S.app(B.lsb(q, B.half(X)), B.lsb(m, z)), hj(q, B.half(X)), hj(1n+q, X), hj.half(q, X))))
 
-def prd(+z: Nat) -> Nat:
-  match z:
-    case 0n:
-      0n
-    case 1n+(+k):
-      k
-
 def hdb(+l: List<&2, Bool>) -> Bool:
   match l:
     case Nil{}:
@@ -269,7 +263,7 @@ def ai2(+xs: List<&2, Bool>, +ys: List<&2, Bool>, +as: List<&2, Bool>, +bs: List
     case Con{+x, +xt} Nil{}:
       Arr.C1.Bool.clash.ft({as == bs : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 1n+S.blen(xt), 0n, hl))
     case Con{+x, +xt} Con{+y, +yt}:
-      ai2(xt, yt, as, bs, Equal.cong(Nat, Nat, z => prd(z), 1n+S.blen(xt), 1n+S.blen(yt), hl), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => tlb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e))
+      ai2(xt, yt, as, bs, Equal.cong(Nat, Nat, z => Nt.prd(z), 1n+S.blen(xt), 1n+S.blen(yt), hl), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => tlb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e))
 
 def blen.lsb(p: Nat, +X: Nat) -> {S.blen(B.lsb(p, X)) == p : Nat}:
   match p:

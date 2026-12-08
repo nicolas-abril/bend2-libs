@@ -7,17 +7,17 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/bytes.bend as By
 import ./tar1.bend as T1
 import ./tar2.bend as T2
 import ./tar3.bend as T3
 import ../tar.bend as T
-import ../../deflate/roundtrip.bend as R
 import ../ustar.bend as Ustar
 import ../../byte-words/words.bend as Words
 import ../../byte-words/words.bend as UW
+import ../../byte-words/lists.bend as BL
 
 # Small facts
 # -----------
@@ -76,16 +76,16 @@ def HSL(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
         HSL(d, hd, h2, rs, hl, p, 1n+P, c, (j + 1 : U32), Lk.succ.ok(d, h2, j, P, hj, ab.s(P, p, B, hb)), ab.lt(P, p, B, hb)))
 
 # unpack_go reads 1 + p bytes down from P + p
-def UGR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +P: Nat, p: Nat, +acc: List<&2, U32>, +j: U32, +hj: {U32.to_nat(j) == Nat.add(P, p) : Nat}, +hb: {Nat.is_lt(Nat.add(P, p), Lk.Bd(d)) == True{} : Bool}) -> {R.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, rs)), acc), j) == (Arr.AR.toArr(Pk.packr(d, rs)), T3.URp(rs, 1n+p, P, acc)) : Array<U32> & List<&2, U32>}:
+def UGR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +P: Nat, p: Nat, +acc: List<&2, U32>, +j: U32, +hj: {U32.to_nat(j) == Nat.add(P, p) : Nat}, +hb: {Nat.is_lt(Nat.add(P, p), Lk.Bd(d)) == True{} : Bool}) -> {BL.unpack_go(1n+p, (Arr.AR.toArr(Pk.packr(d, rs)), acc), j) == (Arr.AR.toArr(Pk.packr(d, rs)), T3.URp(rs, 1n+p, P, acc)) : Array<U32> & List<&2, U32>}:
   match p:
     case 0n:
-      Equal.cong(Array<U32> & U32, Array<U32> & List<&2, U32>, r => R.unpack_put(r, acc), Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), (Arr.AR.toArr(Pk.packr(d, rs)), Pk.Sp(rs, Nat.add(P, 0n))), RDB(d, hd, rs, hl, j, Nat.add(P, 0n), hj, hb))
+      Equal.cong(Array<U32> & U32, Array<U32> & List<&2, U32>, r => BL.unpack_put(r, acc), Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), (Arr.AR.toArr(Pk.packr(d, rs)), Pk.Sp(rs, Nat.add(P, 0n))), RDB(d, hd, rs, hl, j, Nat.add(P, 0n), hj, hb))
     case 1n+(+q):
       +X = Nat.add(P, 1n+q)
       +c : List<&2, U32> = Con{Pk.Sp(rs, X), acc}
       +hj2 = Equal.trans(Nat, U32.to_nat(j), X, 1n+Nat.add(P, q), hj, Arr.C4.Nat.add_succ(P, q))
-      Equal.trans(Array<U32> & List<&2, U32>, R.unpack_go(1n+q, R.unpack_put(Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), acc), (j - 1 : U32)), R.unpack_go(1n+q, (Arr.AR.toArr(Pk.packr(d, rs)), c), (j - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, rs)), T3.URp(rs, 1n+q, P, c)),
-        Equal.cong(Array<U32> & U32, Array<U32> & List<&2, U32>, r => R.unpack_go(1n+q, R.unpack_put(r, acc), (j - 1 : U32)), Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), (Arr.AR.toArr(Pk.packr(d, rs)), Pk.Sp(rs, X)), RDB(d, hd, rs, hl, j, X, hj, hb)),
+      Equal.trans(Array<U32> & List<&2, U32>, BL.unpack_go(1n+q, BL.unpack_put(Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), acc), (j - 1 : U32)), BL.unpack_go(1n+q, (Arr.AR.toArr(Pk.packr(d, rs)), c), (j - 1 : U32)), (Arr.AR.toArr(Pk.packr(d, rs)), T3.URp(rs, 1n+q, P, c)),
+        Equal.cong(Array<U32> & U32, Array<U32> & List<&2, U32>, r => BL.unpack_go(1n+q, BL.unpack_put(r, acc), (j - 1 : U32)), Words.byte_at(Arr.AR.toArr(Pk.packr(d, rs)), j), (Arr.AR.toArr(Pk.packr(d, rs)), Pk.Sp(rs, X)), RDB(d, hd, rs, hl, j, X, hj, hb)),
         UGR(d, hd, rs, hl, P, q, c, (j - 1 : U32), Lk.dec.ok(j, Nat.add(P, q), hj2), Pk.lt.pred(Nat.add(P, q), Lk.Bd(d), ab.lt(P, q, Lk.Bd(d), hb))))
 
 # Words

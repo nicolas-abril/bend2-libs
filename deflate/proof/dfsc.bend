@@ -10,7 +10,7 @@ import ./spec.bend as S
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -30,6 +30,7 @@ import ./enloop.bend as El
 import ./dfsa.bend as TA
 import ./dfsb.bend as TB
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Arithmetic
 # ----------
@@ -95,7 +96,7 @@ def ONTO(n: Nat, +d: Nat, +t: Arr.D.BT, +J: Nat, +hb: {Nat.is_lt(Nat.add(J, n), 
     case 1n+(+p):
       +es = Arr.C4.Nat.add_succ(J, p)
       +hb1 = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(J, p), Lk.Bd(d)), Nat.is_lt(Nat.add(J, 1n+p), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), 1n+Nat.add(J, p), Nat.add(J, 1n+p), Equal.sym(Nat, Nat.add(J, 1n+p), 1n+Nat.add(J, p), es)), hb)
-      +hJ = Rd.lt.addr(1n+p, J, Lk.Bd(d), Equal.trans(Bool, Nat.is_lt(Nat.add(1n+p, J), Lk.Bd(d)), Nat.is_lt(Nat.add(J, 1n+p), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(1n+p, J), Nat.add(J, 1n+p), Arr.C4.Nat.add_comm(1n+p, J)), hb))
+      +hJ = Nt.lt.addr(1n+p, J, Lk.Bd(d), Equal.trans(Bool, Nat.is_lt(Nat.add(1n+p, J), Lk.Bd(d)), Nat.is_lt(Nat.add(J, 1n+p), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(1n+p, J), Nat.add(J, 1n+p), Arr.C4.Nat.add_comm(1n+p, J)), hb))
       +e1 = Equal.cong(U32, List<&2, U32>, x => Con{x, Lp.pre(d, t, J)}, Pk.Sp(TA.TLd(d, t), J), Pk.M.byte(d, t, J), TA.SpT(Lk.Bd(d), d, t, J, hJ))
       Equal.trans(List<&2, U32>, St.onto(L0.sl(p, TA.TLd(d, t), 1n+J), Con{Pk.Sp(TA.TLd(d, t), J), Lp.pre(d, t, J)}), St.onto(L0.sl(p, TA.TLd(d, t), 1n+J), Lp.pre(d, t, 1n+J)), Lp.pre(d, t, Nat.add(J, 1n+p)),
         Equal.cong(List<&2, U32>, List<&2, U32>, x => St.onto(L0.sl(p, TA.TLd(d, t), 1n+J), x), Con{Pk.Sp(TA.TLd(d, t), J), Lp.pre(d, t, J)}, Lp.pre(d, t, 1n+J), e1),
@@ -150,6 +151,6 @@ def WFG(+cov: U32, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hNd: 
   +W = U32.to_nat(65535)
   +Q = U32.to_nat((cov / 65535 : U32))
   +hc = L0l.OUT.cnt1(W, {==}, L0l.c.pos65(), cov, d, h2, hNd)
-  +hMQ = Ta.ge.trans(U32.to_nat(cov), Nat.mul(Q, W), Q, T0.QM(W, {==}, cov), L0l.mle(Q, W, L0l.c.pos65()))
+  +hMQ = Lk.ge.trans(U32.to_nat(cov), Nat.mul(Q, W), Q, T0.QM(W, {==}, cov), L0l.mle(Q, W, L0l.c.pos65()))
   +hQB = Arr.BP.le.lt.trans(Q, U32.to_nat(cov), Lk.Bd(d), hMQ, hNd)
   WFS(Q, 0, 0n, {==}, Q, {==}, Lk.Bd(d), Lk.Bd.lt(d, h2), hQB, (cov / 65535 + 1 : U32), hc, S0, cov, fl, rs, W, {==}, h, Qh)

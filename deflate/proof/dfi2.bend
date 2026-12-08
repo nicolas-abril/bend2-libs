@@ -11,7 +11,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as L
 import ./writer.bend as Wr
 import ./tables.bend as Tb

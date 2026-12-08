@@ -20,6 +20,7 @@ import ./entile2.bend as E2
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 # the chunks from position A, each ending where the next starts, the last
 # one's last flag fin and the others' False, ending at Nend
@@ -51,25 +52,25 @@ def FIN1f(c: C.CkD, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin:
                           (fc, (Pd, (eb, (hp, (Equal.trans(List<&2, U32>, St.sem(fc, P.pre(ds, S0, A)), P.pre(ds, S0, E), P.pre(ds, S0, Nend), hs, Equal.cong(Nat, List<&2, U32>, z => P.pre(ds, S0, z), E, Nend, eN)), (hw, hne))))))
 
 def JOIN2f(+c: C.CkD, +l2: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat,
-    +f1: List<&2, St.Fb>, +Pd1: List<&2, Bool>, +eb1: {Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, Pd1) == True{} : Bool},
+    +f1: List<&2, St.Fb>, +Pd1: List<&2, Bool>, +eb1: {Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, Pd1) == True{} : Bool},
     +hs1: {St.sem(f1, P.pre(ds, S0, A)) == P.pre(ds, S0, E) : List<&2, U32>}, +hw1: {El.wfc(f1, P.pre(ds, S0, A), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
     +f2: List<&2, St.Fb>, +Pd2: List<&2, Bool>, +eb2: {Sp.bbits(Cn.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])) == Sp.app(St.enc(f2, 0n), Pd2) : List<&2, Bool>}, +hp2: {Et.pl(fin, Pd2) == True{} : Bool},
     +hs2: {St.sem(f2, P.pre(ds, S0, E)) == P.pre(ds, S0, Nend) : List<&2, U32>}, +hw2: {El.wfc(f2, P.pre(ds, S0, E), Q, fin) == True{} : Bool}, +hne2: {Dc.isnilF(f2) == False{} : Bool})
     -> FRf(Con{c, l2}, ds, S0, A, Nend, fin, good, lazy, nice, ch, slow, Q):
   +HA = P.pre(ds, S0, A)
   +zr = Cn.catb(C.runs(C.rlk(l2), D.Cf{good, lazy, nice, ch, slow}, []), [])
-  +eb = Equal.trans(List<&2, Bool>, Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Sp.app(Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),
+  +eb = Equal.trans(List<&2, Bool>, Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),
     E2.bb.so(c, good, lazy, nice, ch, slow, zr),
-    Equal.trans(List<&2, Bool>, Sp.app(Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.app(St.enc(f2, 0n), Pd2)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),
-      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), l), Sp.bbits(zr), Sp.app(St.enc(f2, 0n), Pd2), eb2),
-      Et.JN(f1, f2, Pd2, R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), Pd1, eb1, hp1)))
+    Equal.trans(List<&2, Bool>, Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.bbits(zr)), Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Sp.app(St.enc(f2, 0n), Pd2)), Sp.app(St.enc(El.fapp(f1, f2), 0n), Pd2),
+      Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), l), Sp.bbits(zr), Sp.app(St.enc(f2, 0n), Pd2), eb2),
+      Et.JN(f1, f2, Pd2, BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), Pd1, eb1, hp1)))
   +es = Equal.trans(List<&2, U32>, St.sem(El.fapp(f1, f2), HA), St.sem(f2, St.sem(f1, HA)), P.pre(ds, S0, Nend), El.sem.fapp(f1, f2, HA),
     Equal.trans(List<&2, U32>, St.sem(f2, St.sem(f1, HA)), St.sem(f2, P.pre(ds, S0, E)), P.pre(ds, S0, Nend), Equal.cong(List<&2, U32>, List<&2, U32>, z => St.sem(f2, z), St.sem(f1, HA), P.pre(ds, S0, E), hs1), hs2))
   +hy = Equal.trans(Bool, El.wfc(f2, St.sem(f1, HA), Q, fin), El.wfc(f2, P.pre(ds, S0, E), Q, fin), True{}, Equal.cong(List<&2, U32>, Bool, z => El.wfc(f2, z, Q, fin), St.sem(f1, HA), P.pre(ds, S0, E), hs1), hw2)
   (El.fapp(f1, f2), (Pd2, (eb, (hp2, (es, (El.wfc.app(f1, f2, HA, Q, fin, hw1, hy, hne2), El.ne.fapp(f1, f2, hne1)))))))
 
 def JOIN1f(+c: C.CkD, +l2: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +E: Nat, +Nend: Nat, +fin: Bool, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat,
-    +f1: List<&2, St.Fb>, +Pd1: List<&2, Bool>, +eb1: {Sp.bbits(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, Pd1) == True{} : Bool},
+    +f1: List<&2, St.Fb>, +Pd1: List<&2, Bool>, +eb1: {Sp.bbits(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])) == Sp.app(St.enc(f1, 0n), Pd1) : List<&2, Bool>}, +hp1: {Et.pl(False{}, Pd1) == True{} : Bool},
     +hs1: {St.sem(f1, P.pre(ds, S0, A)) == P.pre(ds, S0, E) : List<&2, U32>}, +hw1: {El.wfc(f1, P.pre(ds, S0, A), Q, False{}) == True{} : Bool}, +hne1: {Dc.isnilF(f1) == False{} : Bool},
     f: FRf(l2, ds, S0, E, Nend, fin, good, lazy, nice, ch, slow, Q)) -> FRf(Con{c, l2}, ds, S0, A, Nend, fin, good, lazy, nice, ch, slow, Q):
   match f:

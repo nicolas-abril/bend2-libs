@@ -13,7 +13,7 @@ import ./lzt.bend as T
 import ./lzr.bend as R
 import ./tables.bend as Tb
 import ./stream.bend as St
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
 

@@ -8,7 +8,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ./topa.bend as Ta
 import ./concat.bend as Cn
@@ -22,6 +22,8 @@ import ./hb3.bend as H3b
 import ./bign.bend as Bg
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 def cH1() -> {Nat.is_lt(Arr.AR.P2(24n), Nat.mul(67n, U32.to_nat(253952))) == True{} : Bool}:
   Bg.cP24()
@@ -35,7 +37,7 @@ def cH36() -> {Nat.is_lt(36n, Lk.Bd(16n)) == True{} : Bool}:
   {==}
 
 # Exported: hb for a nonempty input at level != 0, from its chunks' DFHs at dm = 16
-def HB.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat,
+def HB.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat,
     +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E10.PCKX(level, Con{x0, xt}, 16n, Q))
     -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), 16n), Lk.Bd(23n)) == True{} : Bool}:
   +rs = Lk.rev_onto(Con{x0, xt}, [])
@@ -53,12 +55,12 @@ def HB.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +x
       Ta.blen.bb(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), []))))
   +g = Equal.trans(Bool, Nat.is_lt(Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), []))), Ta.d8(Pk.lenn(R.deflate_bytes(level, Con{x0, xt})))), Nat.is_lt(Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), []))), Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])))), False{},
     Equal.cong(Nat, Bool, x => Nat.is_lt(Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), []))), x), Ta.d8(Pk.lenn(R.deflate_bytes(level, Con{x0, xt}))), Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), []))), e1), E6.ltirr(Ta.d8(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])))))
-  +hle = C2.nlt.le(Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Ta.d8.ge(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), g))
-  +hle2 = C2.le.rw(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Ta.ro.len0(R.deflate_bytes(level, Con{x0, xt})), hle)
-  C2.lelt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), 16n), Nat.add(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), 16n), Lk.Bd(23n), C2.add.le.l(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), 16n, hle2), hT)
+  +hle = Nt.nlt.le(Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Ta.d8.ge(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), g))
+  +hle2 = C2.le.rw(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), Pk.lenn(R.deflate_bytes(level, Con{x0, xt})), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), Lk.ro.len0(R.deflate_bytes(level, Con{x0, xt})), hle)
+  C2.lelt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), 16n), Nat.add(Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), 16n), Lk.Bd(23n), Nt.add.le.l(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, Con{x0, xt}), [])), Pk.lenn(Cn.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level)}, []), [])), 16n, hle2), hT)
 
 # Exported: LAW.gt0's hb at level != 0 for any small input, from its chunks' DFHs at dm = 16
-def HB.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +Q: Nat,
+def HB.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, +Q: Nat,
     +hD: {Tb.chk(Tb.KD{}, U32.to_nat(32768), 1) == True{} : Bool}, pc: E10.PCKX(level, xs, 16n, Q))
     -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}:
   match xs:

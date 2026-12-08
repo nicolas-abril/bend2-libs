@@ -12,7 +12,7 @@ import ./lzt.bend as T
 import ./lzp.bend as P
 import ./lzs.bend as S
 import ./lzl.bend as Z
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./concat.bend as Cn
 import ./ubits.bend as U
 import ./tables.bend as Tb
@@ -28,6 +28,7 @@ import ./entile6.bend as E6
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # chunk k's DFH (df_1 on each of its blocks, writer depth bound dm)
 def WK(+k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +dm: Nat, +Q: Nat) -> Data:
@@ -52,7 +53,7 @@ def CPK(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(2539
     Eh.PSEG(U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32)), k, n, hS, S, E6.QNW(k, n, hS, U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32)), E6.SLN(k, n, hS))))
   +eE = Equal.trans(List<&2, U32>, P.pre(23n, S, U32.to_nat(C.ce(0, n, k))), P.pre(23n, S, Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)))), Cn.lapp(P.pre(17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32))), G),
     Equal.cong(Nat, List<&2, U32>, z => P.pre(23n, S, z), U32.to_nat(C.ce(0, n, k)), Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32))), Equal.sym(Nat, Nat.add(U32.to_nat(C.cb(0, k)), U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32))), U32.to_nat(C.ce(0, n, k)), E6.eAE(k, n, hS))),
-    Eh.PSEG(U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), k, n, hS, S, E6.QNW(k, n, hS, U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), C2.le.refl(U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32))))))
+    Eh.PSEG(U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), k, n, hS, S, E6.QNW(k, n, hS, U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), Nt.le.refl(U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32))))))
   +h = C.cpT.perf(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0), Pk.Zt.perf(17n))
   +hM = E6.HM(k, n, hS, S)
   +hend = Fu2.HEND(slow, 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.ce(0, n, k) - C.cb(0, k) : U32), lazy, nice, ch, U32.to_nat((C.ce(0, n, k) - C.cb(0, k) : U32)), El.kc(slow), 19n, h, {==}, {==}, {==}, {==}, E6.HNB(k, n, hS), E6.HZ(k, n, hS), Es.KEC(slow), hD, (C.cs(0, k) - C.cb(0, k) : U32), T.iloop(U32.to_nat(C.cd(0, k)), 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), Pk.Zt(17n), Pk.Zt(15n), ((C.cs(0, k) - C.cb(0, k) : U32) - C.cd(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32)), E6.SLN(k, n, hS), Arr.BP.and.l(T.tle2(U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32)), T.iloop(U32.to_nat(C.cd(0, k)), 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), Pk.Zt(17n), Pk.Zt(15n), ((C.cs(0, k) - C.cb(0, k) : U32) - C.cd(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32))), P.mperf(T.iloop(U32.to_nat(C.cd(0, k)), 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), Pk.Zt(17n), Pk.Zt(15n), ((C.cs(0, k) - C.cb(0, k) : U32) - C.cd(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32))), hM), Arr.BP.and.r(T.tle2(U32.to_nat((C.cs(0, k) - C.cb(0, k) : U32)), T.iloop(U32.to_nat(C.cd(0, k)), 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), Pk.Zt(17n), Pk.Zt(15n), ((C.cs(0, k) - C.cb(0, k) : U32) - C.cd(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32))), P.mperf(T.iloop(U32.to_nat(C.cd(0, k)), 17n, C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), Pk.Zt(17n), Pk.Zt(15n), ((C.cs(0, k) - C.cb(0, k) : U32) - C.cd(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32))), hM))

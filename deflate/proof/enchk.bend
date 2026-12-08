@@ -7,7 +7,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./lzt.bend as T
@@ -16,6 +16,7 @@ import ./lzl.bend as Z
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 # the writer ck_fin ends: the final one, or after the empty stored block
 def cka(+d0: Nat, +a: Wr.AW, last: Bool) -> Wr.AW:
@@ -27,7 +28,7 @@ def cka(+d0: Nat, +a: Wr.AW, last: Bool) -> Wr.AW:
 
 # bw_fin on any abstract writer
 def FINA(+d0: Nat, a: Wr.AW, +more: Bool, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool})
-    -> {Sp.bbits(R.sink_onto(D.bw_fin(Wr.real(d0, a, more)), [])) == Sp.app(Wr.aw.view(a), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, a)))))) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sink_onto(D.bw_fin(Wr.real(d0, a, more)), [])) == Sp.app(Wr.aw.view(a), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, a)))))) : List<&2, Bool>}:
   match a:
     case Wr.AW{+h, +C, +p, +buf, +cnt}:
       Wr.FIN(d0, h, C, p, buf, cnt, more, dm, hw, hdm30, hs)
@@ -45,14 +46,14 @@ def CKW(last: Bool, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == Tru
 # empty stored block)
 def CKF(last: Bool, +d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool},
     +hs1: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(cka(d0, a, last))))), Lk.Bd(dm)) == True{} : Bool}, +hs2: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool})
-    -> {Sp.bbits(R.sink_onto(D.ck_fin(Wr.real(d0, a, False{}), last), [])) == Sp.app(Wr.aw.view(cka(d0, a, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, cka(d0, a, last))))))) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sink_onto(D.ck_fin(Wr.real(d0, a, False{}), last), [])) == Sp.app(Wr.aw.view(cka(d0, a, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, cka(d0, a, last))))))) : List<&2, Bool>}:
   match last:
     case True{}:
       FINA(d0, a, False{}, dm, hw, hdm30, hs1)
     case False{}:
       +A2 = Wr.ase(d0, a)
-      Equal.trans(List<&2, Bool>, Sp.bbits(R.sink_onto(D.bw_fin(D.stored_empty(Wr.real(d0, a, False{}))), [])), Sp.bbits(R.sink_onto(D.bw_fin(Wr.real(d0, A2, False{})), [])), Sp.app(Wr.aw.view(A2), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, A2)))))),
-        Equal.cong(D.Bw, List<&2, Bool>, x => Sp.bbits(R.sink_onto(D.bw_fin(x), [])), D.stored_empty(Wr.real(d0, a, False{})), Wr.real(d0, A2, False{}), Wr.SE.ok(d0, a, False{}, dm, hw, hdm30, hs2)),
+      Equal.trans(List<&2, Bool>, Sp.bbits(BL.sink_onto(D.bw_fin(D.stored_empty(Wr.real(d0, a, False{}))), [])), Sp.bbits(BL.sink_onto(D.bw_fin(Wr.real(d0, A2, False{})), [])), Sp.app(Wr.aw.view(A2), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(d0, A2)))))),
+        Equal.cong(D.Bw, List<&2, Bool>, x => Sp.bbits(BL.sink_onto(D.bw_fin(x), [])), D.stored_empty(Wr.real(d0, a, False{})), Wr.real(d0, A2, False{}), Wr.SE.ok(d0, a, False{}, dm, hw, hdm30, hs2)),
         FINA(d0, A2, False{}, dm, Wr.SE.wi(d0, a, dm, hw, hdm30, hs2), hdm30, hs1))
 
 # Exported: ck_go is bk_loop from the model's first state (fresh store at
@@ -76,10 +77,10 @@ def CKS(+t: Arr.D.BT, +th: Arr.D.BT, +tp: Arr.D.BT, +i0: U32, +n: U32, +cf: D.Cf
     +ebw: {D.bk_bw(D.bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), D.Bk{Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32))) == Wr.real(16n, af, False{}) : D.Bw},
     +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool},
     +hs1: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(cka(16n, af, last))))), Lk.Bd(dm)) == True{} : Bool}, +hs2: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(af))), Lk.Bd(dm)) == True{} : Bool})
-    -> {Sp.bbits(R.sink_onto(D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), [])) == Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sink_onto(D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), [])) == Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))) : List<&2, Bool>}:
   +F0 = U32.to_nat(((n - i0) / 256 + 4 : U32))
-  Equal.trans(List<&2, Bool>, Sp.bbits(R.sink_onto(D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), [])), Sp.bbits(R.sink_onto(D.ck_fin(Wr.real(16n, af, False{}), last), [])), Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))),
-    Equal.cong(Words.Sink, List<&2, Bool>, x => Sp.bbits(R.sink_onto(x, [])), D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), D.ck_fin(Wr.real(16n, af, False{}), last),
+  Equal.trans(List<&2, Bool>, Sp.bbits(BL.sink_onto(D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), [])), Sp.bbits(BL.sink_onto(D.ck_fin(Wr.real(16n, af, False{}), last), [])), Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))),
+    Equal.cong(Words.Sink, List<&2, Bool>, x => Sp.bbits(BL.sink_onto(x, [])), D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), D.ck_fin(Wr.real(16n, af, False{}), last),
       Equal.trans(Words.Sink, D.ck_go(D.In{Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp)}, i0, n, cf, last), D.ck_end(D.bk_loop(F0, D.Bk{Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32)), last), D.ck_fin(Wr.real(16n, af, False{}), last),
         CKG(t, th, tp, i0, n, cf, last, Dk, eDk),
         Equal.cong(D.Bw, Words.Sink, x => D.ck_fin(x, last), D.bk_bw(D.bk_loop(F0, D.Bk{Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32))), Wr.real(16n, af, False{}), ebw))),
@@ -110,7 +111,7 @@ def CKSM(M: T.MT, +t: Arr.D.BT, +i0: U32, +n: U32, +cf: D.Cf, +last: Bool, +Dk: 
     +ebw: {D.bk_bw(D.bk_loop(U32.to_nat(((n - i0) / 256 + 4 : U32)), D.Bk{Z.lzr(t, Dk, n, Z.MZ{M, S.TS{[], Pk.Zt(4n), D.ts_mk(D.cf_slow(cf))}, i0, 0, 0, 0, U32.is_ge(i0, n), U32.is_ge(i0, n)}), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), False{}}, cf, last, (n - i0 + 4 : U32))) == Wr.real(16n, af, False{}) : D.Bw},
     +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool},
     +hs1: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(cka(16n, af, last))))), Lk.Bd(dm)) == True{} : Bool}, +hs2: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(af))), Lk.Bd(dm)) == True{} : Bool})
-    -> {Sp.bbits(R.sink_onto(D.ck_go(T.mtr(t, M), i0, n, cf, last), [])) == Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))) : List<&2, Bool>}:
+    -> {Sp.bbits(BL.sink_onto(D.ck_go(T.mtr(t, M), i0, n, cf, last), [])) == Sp.app(Wr.aw.view(cka(16n, af, last)), Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, cka(16n, af, last))))))) : List<&2, Bool>}:
   match M:
     case T.MT{+th, +tp}:
       CKS(t, th, tp, i0, n, cf, last, Dk, eDk, af, dm, ebw, hw, hdm30, hs1, hs2)

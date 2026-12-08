@@ -7,7 +7,7 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
@@ -20,6 +20,8 @@ import ./entile9.bend as E9
 import ./hb2.bend as H2b
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 def lenn.lapp(+xs: List<&2, U32>, +ys: List<&2, U32>) -> {Pk.lenn(Cn.lapp(xs, ys)) == Nat.add(Pk.lenn(xs), Pk.lenn(ys)) : Nat}:
   match xs:
@@ -34,13 +36,13 @@ def LB(+l: List<&2, C.CkD>, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow:
 
 # a chunk of at most B bytes then the rest
 def ST(+c: C.CkD, +acc: List<&2, C.CkD>, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +B: Nat, +X: Nat,
-    +h1: {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), 1n+B) == True{} : Bool}, +h2: LB(acc, good, lazy, nice, ch, slow, X)) -> LB(Con{c, acc}, good, lazy, nice, ch, slow, Nat.add(B, X)):
+    +h1: {Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), 1n+B) == True{} : Bool}, +h2: LB(acc, good, lazy, nice, ch, slow, X)) -> LB(Con{c, acc}, good, lazy, nice, ch, slow, Nat.add(B, X)):
   +zr = Cn.catb(C.runs(C.rlk(acc), D.Cf{good, lazy, nice, ch, slow}, []), [])
-  +e = Equal.trans(Nat, Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Pk.lenn(Cn.lapp(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr)), Nat.add(Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr)),
-    Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr), Cn.lapp(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr), Cn.so.split2(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [], zr)),
-    lenn.lapp(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr))
-  C2.le.rw(Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Nat.add(Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr)), Nat.add(B, X), e,
-    C2.add.le(Pk.lenn(R.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr), B, X, h1, h2))
+  +e = Equal.trans(Nat, Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Pk.lenn(Cn.lapp(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr)), Nat.add(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr)),
+    Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr), Cn.lapp(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr), Cn.so.split2(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [], zr)),
+    lenn.lapp(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), []), zr))
+  C2.le.rw(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), zr)), Nat.add(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr)), Nat.add(B, X), e,
+    Nt.add.le(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(c), D.Cf{good, lazy, nice, ch, slow}), [])), Pk.lenn(zr), B, X, h1, h2))
 
 # m chunks of at most B bytes after X bytes
 def bnd(m: Nat, +X: Nat, +B: Nat) -> Nat:
@@ -94,13 +96,13 @@ def ALB(p: Nat, +acc: List<&2, C.CkD>, +k: U32, +n: U32, +count: U32, +S: Arr.D.
     case 0n:
       match pc:
         case (+w, +pr):
-          LBR(Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, C2.ckL(1n, acc, k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, Nat.add(Nat.add(Lk.Bd(dm), 11n), X), bnd(1n, X, Nat.add(Lk.Bd(dm), 11n)), Equal.sym(List<&2, C.CkD>, C2.ckL(1n, acc, k, count, 0, n, True{}, 23n, S), Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, CKL1(acc, k, count, 0, n, True{}, 23n, S)), Equal.sym(Nat, bnd(1n, X, Nat.add(Lk.Bd(dm), 11n)), Nat.add(Nat.add(Lk.Bd(dm), 11n), X), BND1(X, Nat.add(Lk.Bd(dm), 11n))), ST(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc, good, lazy, nice, ch, slow, Nat.add(Lk.Bd(dm), 11n), X, Arr.V.Lt.succ(Pk.lenn(R.sink_onto(D.ck_run(C.rk(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}), D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n), H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)), hacc))
+          LBR(Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, C2.ckL(1n, acc, k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, Nat.add(Nat.add(Lk.Bd(dm), 11n), X), bnd(1n, X, Nat.add(Lk.Bd(dm), 11n)), Equal.sym(List<&2, C.CkD>, C2.ckL(1n, acc, k, count, 0, n, True{}, 23n, S), Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, CKL1(acc, k, count, 0, n, True{}, 23n, S)), Equal.sym(Nat, bnd(1n, X, Nat.add(Lk.Bd(dm), 11n)), Nat.add(Nat.add(Lk.Bd(dm), 11n), X), BND1(X, Nat.add(Lk.Bd(dm), 11n))), ST(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc, good, lazy, nice, ch, slow, Nat.add(Lk.Bd(dm), 11n), X, Arr.V.Lt.succ(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}), D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n), H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)), hacc))
     case 1n+(+q):
       match pc:
         case (+w, +pr):
           +hk2 = C2.dec1(k, q, hk)
           LBR(C2.ckL(1n+q, Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, (k - 1 : U32), count, 0, n, True{}, 23n, S), C2.ckL(2n+q, acc, k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, bnd(1n+q, Nat.add(Nat.add(Lk.Bd(dm), 11n), X), Nat.add(Lk.Bd(dm), 11n)), bnd(2n+q, X, Nat.add(Lk.Bd(dm), 11n)), Equal.sym(List<&2, C.CkD>, C2.ckL(2n+q, acc, k, count, 0, n, True{}, 23n, S), C2.ckL(1n+q, Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, (k - 1 : U32), count, 0, n, True{}, 23n, S), CKLS(1n+q, acc, k, count, 0, n, True{}, 23n, S)), Equal.sym(Nat, bnd(2n+q, X, Nat.add(Lk.Bd(dm), 11n)), bnd(1n+q, Nat.add(Nat.add(Lk.Bd(dm), 11n), X), Nat.add(Lk.Bd(dm), 11n)), BNDS(1n+q, X, Nat.add(Lk.Bd(dm), 11n))), ALB(q, Con{C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc}, (k - 1 : U32), n, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, Nat.add(Nat.add(Lk.Bd(dm), 11n), X), hk2, E8.HS1(k, n, q, hk, hS),
-            ST(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc, good, lazy, nice, ch, slow, Nat.add(Lk.Bd(dm), 11n), X, Arr.V.Lt.succ(Pk.lenn(R.sink_onto(D.ck_run(C.rk(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}), D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n), H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)), hacc), pr))
+            ST(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}, acc, good, lazy, nice, ch, slow, Nat.add(Lk.Bd(dm), 11n), X, Arr.V.Lt.succ(Pk.lenn(BL.sink_onto(D.ck_run(C.rk(C.CkD{C.cpT(U32.to_nat((((C.ce(0, n, k) - C.cb(0, k) + 3) >> 2n) + 3 : U32)), 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(0, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(0, k) - C.cb(0, k) : U32), (C.ce(0, n, k) - C.cb(0, k) : U32), C.cd(0, k), (True{} && U32.is_eq((k + 1 : U32), count))}), D.Cf{good, lazy, nice, ch, slow}), [])), Nat.add(Lk.Bd(dm), 11n), H2b.LKK(k, n, hS, count, S, good, lazy, nice, ch, slow, Q, dm, hdm, hdm4, h36, hD, w)), hacc), pr))
 
 # Arithmetic of the total
 # ----------------------
@@ -132,7 +134,7 @@ def mul.le1(a: Nat, b: Nat, +c: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) 
     case 1n+(+x) 0n:
       Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.mul(1n+x, c), 1n+Nat.mul(0n, c)) == True{} : Bool}, Equal.trans(Bool, True{}, Nat.is_lt(x, 0n), False{}, Equal.sym(Bool, Nat.is_lt(x, 0n), True{}, h), E8.lt0(x)))
     case 1n+(+x) 1n+(+y):
-      C2.add.le.r(c, Nat.mul(x, c), Nat.mul(y, c), mul.le1(x, y, c, h))
+      Nt.add.le.r(c, Nat.mul(x, c), Nat.mul(y, c), mul.le1(x, y, c, h))
 
 # Exported (generic): 1 + Pm chunks of at most B bytes, Pm C < N <= P < 67 C
 def HBF(+Pm: Nat, +N: Nat, +Cc: Nat, +P: Nat, +B: Nat, +X: Nat, +hS: {Nat.is_lt(Nat.mul(Pm, Cc), N) == True{} : Bool}, +hN: {Nat.is_lt(N, 1n+P) == True{} : Bool},
@@ -143,8 +145,8 @@ def HBF(+Pm: Nat, +N: Nat, +Cc: Nat, +P: Nat, +B: Nat, +X: Nat, +hS: {Nat.is_lt(
   +hp = MLT(Pm, 67n, Cc, h2)
   +hm = mul.le1(1n+Pm, 67n, B, hp)
   +eb = Equal.trans(Nat, bnd(1n+Pm, 0n, B), Nat.add(Nat.mul(1n+Pm, B), 0n), Nat.mul(1n+Pm, B), BND(1n+Pm, 0n, B), Arr.C4.Nat.add_zero(Nat.mul(1n+Pm, B)))
-  +hL3 = C2.le.trans(L, Nat.mul(1n+Pm, B), Nat.mul(67n, B), C2.le.rwb(L, bnd(1n+Pm, 0n, B), Nat.mul(1n+Pm, B), eb, hL), hm)
-  C2.lelt(Nat.add(L, 16n), Nat.add(Nat.mul(67n, B), 16n), X, C2.add.le.l(L, Nat.mul(67n, B), 16n, hL3), hc2)
+  +hL3 = Nt.le.trans(L, Nat.mul(1n+Pm, B), Nat.mul(67n, B), Nt.le.rwb(L, bnd(1n+Pm, 0n, B), Nat.mul(1n+Pm, B), eb, hL), hm)
+  C2.lelt(Nat.add(L, 16n), Nat.add(Nat.mul(67n, B), 16n), X, Nt.add.le.l(L, Nat.mul(67n, B), 16n, hL3), hc2)
 
 def TRL(+m: Nat, +Pm: Nat, +e: {m == 1n+Pm : Nat}, +k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Y: Nat,
     r: LB(C2.ckL(1n+Pm, [], k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, Y)) -> LB(C2.ckL(m, [], k, count, 0, n, True{}, 23n, S), good, lazy, nice, ch, slow, Y):

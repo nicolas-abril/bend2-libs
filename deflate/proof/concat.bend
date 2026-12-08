@@ -5,6 +5,7 @@
 import Base
 import ../roundtrip.bend as R
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 def lapp(+xs: List<&2, U32>, +ys: List<&2, U32>) -> List<&2, U32>:
   match xs:
@@ -34,7 +35,7 @@ def apps(r: Array<U32> & List<&2, U32>, +acc: List<&2, U32>) -> Array<U32> & Lis
       (a, lapp(l, acc))
 
 # unpack_go never looks at its list: acc rides along at the end
-def UG5(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, +acc: List<&2, U32>, +j: U32) -> {R.unpack_go(n, R.unpack_put(r, lapp(l, acc)), j) == apps(R.unpack_go(n, R.unpack_put(r, l), j), acc) : Array<U32> & List<&2, U32>}:
+def UG5(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, +acc: List<&2, U32>, +j: U32) -> {BL.unpack_go(n, BL.unpack_put(r, lapp(l, acc)), j) == apps(BL.unpack_go(n, BL.unpack_put(r, l), j), acc) : Array<U32> & List<&2, U32>}:
   match n, r:
     case 0n, (a, +b):
       {==}
@@ -42,14 +43,14 @@ def UG5(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, +acc: List<&2, U32>, +j:
       UG5(p, Words.byte_at(a, j), Con{b, l}, acc, (j - 1 : U32))
 
 # the same for the list unpack_go ends with
-def UGL(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {R.unpack_list(R.unpack_go(n, R.unpack_put(r, lapp(l, acc)), j)) == lapp(R.unpack_list(R.unpack_go(n, R.unpack_put(r, l), j)), acc) : List<&2, U32>}:
+def UGL(n: Nat, r: Array<U32> & U32, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, lapp(l, acc)), j)) == lapp(BL.unpack_list(BL.unpack_go(n, BL.unpack_put(r, l), j)), acc) : List<&2, U32>}:
   match n, r:
     case 0n, (a, +b):
       {==}
     case 1n+p, (a, +b):
       UGL(p, Words.byte_at(a, j), Con{b, l}, acc, (j - 1 : U32))
 
-def UO2(k: Nat, a: Array<U32>, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {R.unpack_list(R.unpack_go(k, (a, lapp(l, acc)), j)) == lapp(R.unpack_list(R.unpack_go(k, (a, l), j)), acc) : List<&2, U32>}:
+def UO2(k: Nat, a: Array<U32>, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) -> {BL.unpack_list(BL.unpack_go(k, (a, lapp(l, acc)), j)) == lapp(BL.unpack_list(BL.unpack_go(k, (a, l), j)), acc) : List<&2, U32>}:
   match k:
     case 0n:
       {==}
@@ -57,7 +58,7 @@ def UO2(k: Nat, a: Array<U32>, +l: List<&2, U32>, -acc: List<&2, U32>, +j: U32) 
       UGL(p, Words.byte_at(a, j), l, acc, (j - 1 : U32))
 
 # a Sink's bytes go in front of whatever list it is given
-def so.split2(ob: Words.Sink, +Y: List<&2, U32>, -acc: List<&2, U32>) -> {R.sink_onto(ob, lapp(Y, acc)) == lapp(R.sink_onto(ob, Y), acc) : List<&2, U32>}:
+def so.split2(ob: Words.Sink, +Y: List<&2, U32>, -acc: List<&2, U32>) -> {BL.sink_onto(ob, lapp(Y, acc)) == lapp(BL.sink_onto(ob, Y), acc) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, cap, +pos}:
       UO2(U32.to_nat(pos), a, Y, acc, (pos - 1 : U32))
@@ -68,9 +69,9 @@ def catb(l: List<&1, Words.Sink>, +acc: List<&2, U32>) -> List<&2, U32>:
     case Nil{}:
       acc
     case Con{h, t}:
-      R.sink_onto(h, catb(t, acc))
+      BL.sink_onto(h, catb(t, acc))
 
-def SO(l: List<&1, Words.Sink>, -r: List<&1, Words.Sink>, +acc: List<&2, U32>) -> {R.sinks_onto(List.reverse.go(&1, Words.Sink, l, r), acc) == R.sinks_onto(r, catb(l, acc)) : List<&2, U32>}:
+def SO(l: List<&1, Words.Sink>, -r: List<&1, Words.Sink>, +acc: List<&2, U32>) -> {BL.sinks_onto(List.reverse.go(&1, Words.Sink, l, r), acc) == BL.sinks_onto(r, catb(l, acc)) : List<&2, U32>}:
   match l:
     case Nil{}:
       {==}
@@ -78,5 +79,5 @@ def SO(l: List<&1, Words.Sink>, -r: List<&1, Words.Sink>, +acc: List<&2, U32>) -
       SO(t, Con{h, r}, acc)
 
 # sinks_bytes is the concatenation
-def sb.cat(l: List<&1, Words.Sink>) -> {R.sinks_bytes(l) == catb(l, []) : List<&2, U32>}:
+def sb.cat(l: List<&1, Words.Sink>) -> {BL.sinks_bytes(l) == catb(l, []) : List<&2, U32>}:
   SO(l, [], [])

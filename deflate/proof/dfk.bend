@@ -6,7 +6,7 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzp.bend as P
@@ -20,6 +20,7 @@ import ./encdisp.bend as ED
 import ./encdisp2.bend as E2
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Counts
 # ------
@@ -257,7 +258,7 @@ def TLP(few: Bool, +d: Nat, +F: Arr.D.BT, +hF: {Arr.AR.perf(d, F) == True{} : Bo
       +c1 = Nat.is_eq(X, Y1)
       +W1 = Nat.add(b2n(c0), W)
       +e0 = FLS(c0, d, F, hF, X, Y0, hX, h0, {==}, W, eW, dB, h2, Tb.lt.pred(1n+W, Lk.Bd(dB), hb))
-      +hb1 = C2.lelt(1n+W1, 2n+W, Lk.Bd(dB), addb(c0, W, W, C2.le.refl(W)), hb)
+      +hb1 = C2.lelt(1n+W1, 2n+W, Lk.Bd(dB), addb(c0, W, W, Nt.le.refl(W)), hb)
       +e1 = FLS(c1, d, F0, hF0, X, Y1, hX, h1, {==}, W1, e0, dB, h2, hb1)
       Equal.trans(Bool, Nat.is_lt(0n, U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X))), Nat.is_lt(0n, Nat.add(b2n(c1), W1)), True{},
         Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), U32.to_nat(Arr.AR.A.at(d, Arr.AR.A.put(d, F0, Y1, (Arr.AR.A.at(d, F0, Y1) + 1 : U32)), X)), Nat.add(b2n(c1), W1), e1),
@@ -565,7 +566,7 @@ def DLE(J: Nat, +L: Nat) -> {Nat.is_lt(Nat.double(J), 1n+Nat.double(Nat.add(J, L
 
 # a < b <= X
 def GT1(+a: Nat, +b: Nat, +X: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2: {Nat.is_lt(X, b) == False{} : Bool}) -> {Nat.is_lt(a, X) == True{} : Bool}:
-  C2.lelt(1n+a, b, 1n+X, h1, C2.nlt.le(b, X, h2))
+  C2.lelt(1n+a, b, 1n+X, h1, Nt.nlt.le(b, X, h2))
 
 def ltff(x: Nat) -> {Nat.is_lt(x, x) == False{} : Bool}:
   match x:
@@ -601,7 +602,7 @@ def TKMP(ts: List<&2, St.Tk>, +dk: Nat, +T: Arr.D.BT, +hT: {Arr.AR.perf(dk, T) =
       +T2 = Arr.AR.A.put(dk, T, X, v)
       +hlo2 = Equal.trans(Bool, Nat.is_lt(X, Nat.double(1n+Nat.add(J, L))), Nat.is_lt(X, Nat.double(Nat.add(J, 1n+L))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(X, Nat.double(z)), 1n+Nat.add(J, L), Nat.add(J, 1n+L), Equal.sym(Nat, Nat.add(J, 1n+L), 1n+Nat.add(J, L), Arr.C4.Nat.add_succ(J, L))), hlo)
       +h1 = GT1(1n+Nat.double(J), 2n+dA, X, DLE(J, L), hlo2)
-      +h0 = L.lt.trans(Nat.double(J), 1n+Nat.double(J), X, C2.le.refl(Nat.double(J)), h1)
+      +h0 = L.lt.trans(Nat.double(J), 1n+Nat.double(J), X, Nt.le.refl(Nat.double(J)), h1)
       +b0 = L.lt.trans(Nat.double(J), X, Arr.AR.P2(dk), h0, hX)
       +b1 = L.lt.trans(1n+Nat.double(J), X, Arr.AR.P2(dk), h1, hX)
       +o0 = Arr.AR.at.put.other(dk, T, X, Nat.double(J), v, hT, hX, b0, Lk.lt.ne(Nat.double(J), X, h0))
@@ -651,20 +652,20 @@ def TKM(ks: List<&2, P.TkM>, +Ex: Nat, +hE31: {Nat.is_lt(Ex, 31n) == True{} : Bo
       +T1 = Arr.AR.A.put(1n+Ex, T0, X1, S.kw0(k))
       +T2 = Arr.AR.A.put(1n+Ex, T1, X2, S.kw1(k))
       +hP = dbl.lt(m, Arr.AR.P2(Ex), hk)
-      +hX1 = Equal.trans(Bool, Nat.is_lt(X1, Arr.AR.P2(1n+Ex)), Nat.is_lt(Nat.double(m), Arr.AR.P2(1n+Ex)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+Ex)), X1, Nat.double(m), e1), L.lt.trans(Nat.double(m), 1n+Nat.double(m), Arr.AR.P2(1n+Ex), C2.le.refl(Nat.double(m)), hP))
+      +hX1 = Equal.trans(Bool, Nat.is_lt(X1, Arr.AR.P2(1n+Ex)), Nat.is_lt(Nat.double(m), Arr.AR.P2(1n+Ex)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+Ex)), X1, Nat.double(m), e1), L.lt.trans(Nat.double(m), 1n+Nat.double(m), Arr.AR.P2(1n+Ex), Nt.le.refl(Nat.double(m)), hP))
       +hX2 = Equal.trans(Bool, Nat.is_lt(X2, Arr.AR.P2(1n+Ex)), Nat.is_lt(1n+Nat.double(m), Arr.AR.P2(1n+Ex)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+Ex)), X2, 1n+Nat.double(m), e2), hP)
       +L0 = E.lent(S.tsl(r, []))
       +eL = LT0(r)
       +lo1 = Equal.trans(Bool, Nat.is_lt(X1, Nat.double(L0)), Nat.is_lt(Nat.double(m), Nat.double(L0)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.double(L0)), X1, Nat.double(m), e1),
         Equal.trans(Bool, Nat.is_lt(Nat.double(m), Nat.double(L0)), Nat.is_lt(Nat.double(m), Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.double(m), Nat.double(z)), L0, m, eL), ltff(Nat.double(m))))
       +lo2 = Equal.trans(Bool, Nat.is_lt(X2, Nat.double(L0)), Nat.is_lt(1n+Nat.double(m), Nat.double(L0)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.double(L0)), X2, 1n+Nat.double(m), e2),
-        Equal.trans(Bool, Nat.is_lt(1n+Nat.double(m), Nat.double(L0)), Nat.is_lt(1n+Nat.double(m), Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Nat.double(m), Nat.double(z)), L0, m, eL), Arr.V.Lt.asym(Nat.double(m), 1n+Nat.double(m), C2.le.refl(Nat.double(m)))))
+        Equal.trans(Bool, Nat.is_lt(1n+Nat.double(m), Nat.double(L0)), Nat.is_lt(1n+Nat.double(m), Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n+Nat.double(m), Nat.double(z)), L0, m, eL), Arr.V.Lt.asym(Nat.double(m), 1n+Nat.double(m), Nt.le.refl(Nat.double(m)))))
       +hT0 = S.TKP(1n+Ex, r)
       +hT1 = Arr.AR.perf.put(1n+Ex, T0, X1, S.kw0(k), hT0)
       +ih = TKM(r, Ex, hE31, hE2, hr)
       +hx = TKMP(S.tsl(r, []), 1n+Ex, T1, hT1, 0n, X2, S.kw1(k), hX2, lo2, TKMP(S.tsl(r, []), 1n+Ex, T0, hT0, 0n, X1, S.kw0(k), hX1, lo1, ih))
       +ne12 = Equal.trans(Bool, Nat.is_eq(X1, X2), Nat.is_eq(Nat.double(m), X2), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, X2), X1, Nat.double(m), e1),
-        Equal.trans(Bool, Nat.is_eq(Nat.double(m), X2), Nat.is_eq(Nat.double(m), 1n+Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(Nat.double(m), z), X2, 1n+Nat.double(m), e2), Lk.lt.ne(Nat.double(m), 1n+Nat.double(m), C2.le.refl(Nat.double(m)))))
+        Equal.trans(Bool, Nat.is_eq(Nat.double(m), X2), Nat.is_eq(Nat.double(m), 1n+Nat.double(m)), False{}, Equal.cong(Nat, Bool, z => Nat.is_eq(Nat.double(m), z), X2, 1n+Nat.double(m), e2), Lk.lt.ne(Nat.double(m), 1n+Nat.double(m), Nt.le.refl(Nat.double(m)))))
       +iL1 = Equal.trans(Nat, Nat.double(L0), Nat.double(m), X1, Equal.cong(Nat, Nat, z => Nat.double(z), L0, m, eL), Equal.sym(Nat, X1, Nat.double(m), e1))
       +iL2 = Equal.trans(Nat, 1n+Nat.double(L0), 1n+Nat.double(m), X2, Equal.cong(Nat, Nat, z => 1n+Nat.double(z), L0, m, eL), Equal.sym(Nat, X2, 1n+Nat.double(m), e2))
       +q0 = Equal.trans(U32, Arr.AR.A.at(1n+Ex, T2, Nat.double(L0)), Arr.AR.A.at(1n+Ex, T2, X1), E.tw0(S.tok(k)), Equal.cong(Nat, U32, z => Arr.AR.A.at(1n+Ex, T2, z), Nat.double(L0), X1, iL1),

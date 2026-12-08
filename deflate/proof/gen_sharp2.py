@@ -35,7 +35,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ./sink.bend as Sk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./writer.bend as Wr
 import ./tables.bend as Tb
 import ./hufflens.bend as HF

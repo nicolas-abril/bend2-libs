@@ -115,6 +115,7 @@ import ./entile6.bend as E6
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # The dictionary and the base
 # ---------------------------
@@ -127,10 +128,10 @@ def G.dF1.m(@DK@, c: Bool, +ec: {Nat.is_lt(@CS@, @W@) == c : Bool}, +ep: {@CD@ =
   match c:
     case True{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(True{}, @cs@, 32768)), @CS@, ep, C2.pk.t(@cs@, 32768))
-      C2.le.rw(@CD@, @CS@, @CS@, e1, C2.le.refl(@CS@))
+      C2.le.rw(@CD@, @CS@, @CS@, e1, Nt.le.refl(@CS@))
     case False{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(False{}, @cs@, 32768)), @W@, ep, C2.pk.f(@cs@, 32768))
-      C2.le.rw(@CD@, @W@, @CS@, e1, C2.nlt.le(@W@, @CS@, ec))
+      C2.le.rw(@CD@, @W@, @CS@, e1, Nt.nlt.le(@W@, @CS@, ec))
 
 def G.dF2.m(@DK@, c: Bool, +ec: {Nat.is_lt(@CS@, @W@) == c : Bool}, +ep: {@CD@ == U32.to_nat(D.pick(c, @cs@, 32768)) : Nat}) -> """ + LE("@CD@", "@W@") + """:
   match c:
@@ -139,7 +140,7 @@ def G.dF2.m(@DK@, c: Bool, +ec: {Nat.is_lt(@CS@, @W@) == c : Bool}, +ep: {@CD@ =
       C2.le.rw(@CD@, @CS@, @W@, e1, C2.lt.le(@CS@, @W@, ec))
     case False{}:
       +e1 = Equal.trans(Nat, @CD@, U32.to_nat(D.pick(False{}, @cs@, 32768)), @W@, ep, C2.pk.f(@cs@, 32768))
-      C2.le.rw(@CD@, @W@, @W@, e1, C2.le.refl(@W@))
+      C2.le.rw(@CD@, @W@, @W@, e1, Nt.le.refl(@W@))
 
 # Exported: the dictionary is at most the start, and at most 32768
 def G.dF1(@DK@) -> """ + LE("@CD@", "@CS@") + """:
@@ -153,7 +154,7 @@ def G.bcb(@DK@) -> {@CB@ == U32.to_nat(@SH@) : Nat}:
 
 # Exported: the base is CS - CD rounded down to a multiple of 4
 def G.kB(@DK@) -> {@CB@ == @B@ : Nat}:
-  +eX = Arr.BP.U.sub(@cs@, @cd@, C2.le.flip(@CD@, @CS@, G.dF1(dict, k)))
+  +eX = Arr.BP.U.sub(@cs@, @cd@, Nt.le.flip(@CD@, @CS@, G.dF1(dict, k)))
   Equal.trans(Nat, @CB@, U32.to_nat(@SH@), @B@, G.bcb(dict, k),
     Equal.trans(Nat, U32.to_nat(@SH@), Nat.double(Nat.double(Pk.q4(U32.to_nat(U32.sub(@cs@, @cd@))))), @B@, C2.sl4(U32.sub(@cs@, @cd@)),
       Equal.cong(Nat, Nat, z => Nat.double(Nat.double(Pk.q4(z))), U32.to_nat(U32.sub(@cs@, @cd@)), @X@, eX)))
@@ -162,11 +163,11 @@ def G.BX(@DK@) -> {Nat.add(@B@, @R@) == @X@ : Nat}:
   Equal.sym(Nat, @X@, Nat.add(@B@, @R@), C2.dv4(@X@))
 
 def G.kBS(@DK@) -> """ + LE("@CB@", "@CS@") + """:
-  +l1 = C2.le.rwb(@B@, Nat.add(@B@, @R@), @X@, G.BX(dict, k), C2.le.addr(@B@, @R@))
-  C2.le.rw(@CB@, @B@, @CS@, G.kB(dict, k), C2.le.trans(@B@, @X@, @CS@, l1, C2.sub.le0(@CS@, @CD@)))
+  +l1 = Nt.le.rwb(@B@, Nat.add(@B@, @R@), @X@, G.BX(dict, k), Nt.le.addr(@B@, @R@))
+  C2.le.rw(@CB@, @B@, @CS@, G.kB(dict, k), Nt.le.trans(@B@, @X@, @CS@, l1, C2.sub.le0(@CS@, @CD@)))
 
 def G.eSt(@DK@) -> {@ST@ == Nat.sub(@CS@, @CB@) : Nat}:
-  Arr.BP.U.sub(@cs@, @cb@, C2.le.flip(@CB@, @CS@, G.kBS(dict, k)))
+  Arr.BP.U.sub(@cs@, @cb@, Nt.le.flip(@CB@, @CS@, G.kBS(dict, k)))
 
 def G.swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
   Equal.trans(Nat, Nat.add(a, Nat.add(b, c)), Nat.add(Nat.add(a, b), c), Nat.add(b, Nat.add(a, c)), Equal.sym(Nat, Nat.add(Nat.add(a, b), c), Nat.add(a, Nat.add(b, c)), Arr.C4.Nat.add_assoc(a, b, c)),
@@ -174,7 +175,7 @@ def G.swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b
 
 # Exported: the chunk's start in its copy is its dictionary's length plus R
 def G.eSR(@DK@) -> {@ST@ == Nat.add(@CD@, @R@) : Nat}:
-  +eCS = Equal.trans(Nat, @CS@, Nat.add(@CD@, @X@), Nat.add(@CD@, Nat.add(@B@, @R@)), Equal.sym(Nat, Nat.add(@CD@, @X@), @CS@, DM.add_sub(@CD@, @CS@, C2.le.flip(@CD@, @CS@, G.dF1(dict, k)))),
+  +eCS = Equal.trans(Nat, @CS@, Nat.add(@CD@, @X@), Nat.add(@CD@, Nat.add(@B@, @R@)), Equal.sym(Nat, Nat.add(@CD@, @X@), @CS@, DM.add_sub(@CD@, @CS@, Nt.le.flip(@CD@, @CS@, G.dF1(dict, k)))),
     Equal.cong(Nat, Nat, z => Nat.add(@CD@, z), @X@, Nat.add(@B@, @R@), Equal.sym(Nat, Nat.add(@B@, @R@), @X@, G.BX(dict, k))))
   +eCS2 = Equal.trans(Nat, @CS@, Nat.add(@CD@, Nat.add(@B@, @R@)), Nat.add(@B@, Nat.add(@CD@, @R@)), eCS, G.swap(@CD@, @B@, @R@))
   Equal.trans(Nat, @ST@, Nat.sub(@CS@, @CB@), Nat.add(@CD@, @R@), G.eSt(dict, k),
@@ -187,11 +188,11 @@ def G.eRS(@DK@) -> {Nat.add(@R@, @CD@) == @ST@ : Nat}:
 
 # Exported: the dictionary fits before the start in the copy
 def G.DLS(@DK@) -> """ + LE("@CD@", "@ST@") + """:
-  C2.le.rwb(@CD@, Nat.add(@CD@, @R@), @ST@, Equal.sym(Nat, @ST@, Nat.add(@CD@, @R@), G.eSR(dict, k)), C2.le.addr(@CD@, @R@))
+  Nt.le.rwb(@CD@, Nat.add(@CD@, @R@), @ST@, Equal.sym(Nat, @ST@, Nat.add(@CD@, @R@), G.eSR(dict, k)), Nt.le.addr(@CD@, @R@))
 
 # Exported: base + start is the start
 def G.eAS(@DK@) -> {Nat.add(@CB@, @ST@) == @CS@ : Nat}:
-  Equal.trans(Nat, Nat.add(@CB@, @ST@), Nat.add(@CB@, Nat.sub(@CS@, @CB@)), @CS@, Equal.cong(Nat, Nat, z => Nat.add(@CB@, z), @ST@, Nat.sub(@CS@, @CB@), G.eSt(dict, k)), DM.add_sub(@CB@, @CS@, C2.le.flip(@CB@, @CS@, G.kBS(dict, k))))
+  Equal.trans(Nat, Nat.add(@CB@, @ST@), Nat.add(@CB@, Nat.sub(@CS@, @CB@)), @CS@, Equal.cong(Nat, Nat, z => Nat.add(@CB@, z), @ST@, Nat.sub(@CS@, @CB@), G.eSt(dict, k)), DM.add_sub(@CB@, @CS@, Nt.le.flip(@CB@, @CS@, G.kBS(dict, k))))
 
 def G.r4.le(x: Nat) -> {Nat.is_lt(Pk.r4(x), 4n) == True{} : Bool}:
   match x:
@@ -226,18 +227,18 @@ def G.cX17() -> {Nat.is_lt(1n+Pk.q4(4n+@XB@), Arr.AR.P2(17n)) == True{} : Bool}:
 # -------
 
 def G.BLE(@GH@) -> """ + LE("@CB@", "@CE@") + """:
-  C2.le.trans(@CB@, @CS@, @CE@, G.kBS(dict, k), hF3)
+  Nt.le.trans(@CB@, @CS@, @CE@, G.kBS(dict, k), hF3)
 
 def G.eNk(@GH@) -> {@NK@ == Nat.sub(@CE@, @CB@) : Nat}:
-  Arr.BP.U.sub(@ce@, @cb@, C2.le.flip(@CB@, @CE@, G.BLE(@GA@)))
+  Arr.BP.U.sub(@ce@, @cb@, Nt.le.flip(@CB@, @CE@, G.BLE(@GA@)))
 
 # Exported: base + the copy's n is the end
 def G.eAE(@GH@) -> {Nat.add(@CB@, @NK@) == @CE@ : Nat}:
-  Equal.trans(Nat, Nat.add(@CB@, @NK@), Nat.add(@CB@, Nat.sub(@CE@, @CB@)), @CE@, Equal.cong(Nat, Nat, z => Nat.add(@CB@, z), @NK@, Nat.sub(@CE@, @CB@), G.eNk(@GA@)), DM.add_sub(@CB@, @CE@, C2.le.flip(@CB@, @CE@, G.BLE(@GA@))))
+  Equal.trans(Nat, Nat.add(@CB@, @NK@), Nat.add(@CB@, Nat.sub(@CE@, @CB@)), @CE@, Equal.cong(Nat, Nat, z => Nat.add(@CB@, z), @NK@, Nat.sub(@CE@, @CB@), G.eNk(@GA@)), DM.add_sub(@CB@, @CE@, Nt.le.flip(@CB@, @CE@, G.BLE(@GA@))))
 
 # Exported: start <= n in the copy
 def G.SLN(@GH@) -> """ + LE("@ST@", "@NK@") + """:
-  +l1 = C2.le.rwb(@CS@, @CE@, Nat.add(@CB@, @NK@), Equal.sym(Nat, Nat.add(@CB@, @NK@), @CE@, G.eAE(@GA@)), hF3)
+  +l1 = Nt.le.rwb(@CS@, @CE@, Nat.add(@CB@, @NK@), Equal.sym(Nat, Nat.add(@CB@, @NK@), @CE@, G.eAE(@GA@)), hF3)
   +l2 = C2.le.rw(Nat.add(@CB@, @ST@), @CS@, Nat.add(@CB@, @NK@), G.eAS(dict, k), l1)
   Equal.trans(Bool, Nat.is_lt(@ST@, 1n+@NK@), Nat.is_lt(Nat.add(@CB@, @ST@), 1n+Nat.add(@CB@, @NK@)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(@CB@, @ST@), 1n+Nat.add(@CB@, @NK@)), Nat.is_lt(@ST@, 1n+@NK@), E6.addl.le(@CB@, @ST@, @NK@)), l2)
 
@@ -245,14 +246,14 @@ def G.SLN(@GH@) -> """ + LE("@ST@", "@NK@") + """:
 def G.LXk(@GH@) -> """ + LE("@NK@", "@XB@") + """:
   +eCS = Equal.trans(Nat, Nat.add(@CB@, Nat.add(@CD@, @R@)), Nat.add(@CB@, @ST@), @CS@, Equal.cong(Nat, Nat, z => Nat.add(@CB@, z), Nat.add(@CD@, @R@), @ST@, Equal.sym(Nat, @ST@, Nat.add(@CD@, @R@), G.eSR(dict, k))), G.eAS(dict, k))
   +eq1 = Equal.trans(Nat, Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Nat.add(Nat.add(@CB@, Nat.add(@CD@, @R@)), @Cc@), Nat.add(@CS@, @Cc@), Equal.sym(Nat, Nat.add(Nat.add(@CB@, Nat.add(@CD@, @R@)), @Cc@), Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Arr.C4.Nat.add_assoc(@CB@, Nat.add(@CD@, @R@), @Cc@)), Equal.cong(Nat, Nat, z => Nat.add(z, @Cc@), Nat.add(@CB@, Nat.add(@CD@, @R@)), @CS@, eCS))
-  +l = C2.le.rwb(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Equal.sym(Nat, Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Nat.add(@CS@, @Cc@), eq1), hF1)
+  +l = Nt.le.rwb(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Equal.sym(Nat, Nat.add(@CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@)), Nat.add(@CS@, @Cc@), eq1), hF1)
   +l3 = C2.sub.le(@CE@, @CB@, Nat.add(Nat.add(@CD@, @R@), @Cc@), l)
-  +h = C2.add.le(@CD@, @R@, @W@, 3n, G.dF2(dict, k), G.r4.le(@X@))
-  +l4 = C2.le.trans(Nat.sub(@CE@, @CB@), Nat.add(Nat.add(@CD@, @R@), @Cc@), @XB@, l3, C2.add.le.l(Nat.add(@CD@, @R@), Nat.add(@W@, 3n), @Cc@, h))
+  +h = Nt.add.le(@CD@, @R@, @W@, 3n, G.dF2(dict, k), G.r4.le(@X@))
+  +l4 = Nt.le.trans(Nat.sub(@CE@, @CB@), Nat.add(Nat.add(@CD@, @R@), @Cc@), @XB@, l3, Nt.add.le.l(Nat.add(@CD@, @R@), Nat.add(@W@, 3n), @Cc@, h))
   C2.le.rw(@NK@, Nat.sub(@CE@, @CB@), @XB@, G.eNk(@GA@), l4)
 
 def G.HNB(@GH@) -> {Nat.is_lt(Nat.add(@NK@, 3n), Arr.AR.P2(19n)) == True{} : Bool}:
-  C2.lelt(Nat.add(@NK@, 3n), Nat.add(@XB@, 3n), Arr.AR.P2(19n), C2.add.le.l(@NK@, @XB@, 3n, G.LXk(@GA@)), G.cX19())
+  C2.lelt(Nat.add(@NK@, 3n), Nat.add(@XB@, 3n), Arr.AR.P2(19n), Nt.add.le.l(@NK@, @XB@, 3n, G.LXk(@GA@)), G.cX19())
 
 def G.HZ(@GH@) -> {Nat.is_lt(1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n)) == True{} : Bool}:
   E6.HZg(@NK@, @XB@, G.LXk(@GA@), G.cX17())
@@ -261,14 +262,14 @@ def G.HX(@GH@) -> {Nat.is_lt(@NK@, Arr.AR.P2(19n)) == True{} : Bool}:
   Arr.V.Lt.mono(@NK@, 3n, Arr.AR.P2(19n), G.HNB(@GA@))
 
 def G.HZ0(@GH@) -> {Nat.is_lt(1n+Pk.q4(@NK@), Arr.AR.P2(17n)) == True{} : Bool}:
-  C2.lelt(1n+Pk.q4(@NK@), 1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n), C2.q4.mono(@NK@, 4n+@NK@, C2.le.addl(4n, @NK@)), G.HZ(@GA@))
+  C2.lelt(1n+Pk.q4(@NK@), 1n+Pk.q4(4n+@NK@), Arr.AR.P2(17n), C2.q4.mono(@NK@, 4n+@NK@, Nt.le.addl(4n, @NK@)), G.HZ(@GA@))
 
 def G.DLN(@GH@) -> """ + LE("@CD@", "@NK@") + """:
-  C2.le.trans(@CD@, @ST@, @NK@, G.DLS(dict, k), G.SLN(@GA@))
+  Nt.le.trans(@CD@, @ST@, @NK@, G.DLS(dict, k), G.SLN(@GA@))
 
 # Exported: the dictionary's inserts start at R in the copy
 def G.EJR(@DK@) -> {U32.to_nat((@st@ - @cd@ : U32)) == @R@ : Nat}:
-  Equal.trans(Nat, U32.to_nat((@st@ - @cd@ : U32)), Nat.sub(@ST@, @CD@), @R@, Arr.BP.U.sub(@st@, @cd@, C2.le.flip(@CD@, @ST@, G.DLS(dict, k))),
+  Equal.trans(Nat, U32.to_nat((@st@ - @cd@ : U32)), Nat.sub(@ST@, @CD@), @R@, Arr.BP.U.sub(@st@, @cd@, Nt.le.flip(@CD@, @ST@, G.DLS(dict, k))),
     Equal.trans(Nat, Nat.sub(@ST@, @CD@), Nat.sub(Nat.add(@CD@, @R@), @CD@), @R@, Equal.cong(Nat, Nat, z => Nat.sub(z, @CD@), @ST@, Nat.add(@CD@, @R@), G.eSR(dict, k)), Arr.V.Sub.add(@CD@, @R@)))
 
 # Exported: CK2's hb (the dictionary's inserts read inside the copy)
@@ -288,7 +289,7 @@ h = E6[E6.index("\ndef HM(") + 1:]
 hm_head = h[:h.index("\n")]
 hm_type = hm_head[hm_head.index(") -> ") + 5:-1]
 emit("# Exported: CK2's hM (the dictionary's tables)\ndef G.HM(@GH@, +S: Arr.D.BT) -> " + subst(hm_type, []) + """:
-  Es.MTI(@cd@, 17n, C.cpT(@NW@, 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), @st@, @nk@, @R@, 19n, G.EJR(dict, k), C2.le.rw(Nat.add(@R@, @CD@), @ST@, @ST@, G.eRS(dict, k), C2.le.refl(@ST@)), {==}, C2.lelt(@ST@, @NK@, Arr.AR.P2(19n), G.SLN(@GA@), G.HX(@GA@)))
+  Es.MTI(@cd@, 17n, C.cpT(@NW@, 23n, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), @st@, @nk@, @R@, 19n, G.EJR(dict, k), C2.le.rw(Nat.add(@R@, @CD@), @ST@, @ST@, G.eRS(dict, k), Nt.le.refl(@ST@)), {==}, C2.lelt(@ST@, @NK@, Arr.AR.P2(19n), G.SLN(@GA@), G.HX(@GA@)))
 """)
 
 def xb(b):

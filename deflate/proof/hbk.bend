@@ -11,7 +11,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as Lz
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -50,6 +50,7 @@ import ./dfi5w.bend as Q5w
 import ./dfi5s.bend as Q5s
 import ./dfi5r.bend as Q5r
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # bk_loop's final writer with its bits bound Y
 def BRY(+fuel: Nat, +fin: Bool, +slow: Bool, +lf: U32, +d: Nat, +Ex: Nat, +t: Arr.D.BT, +n: U32, +lazy: U32, +nice: U32, +ch: U32, +good: U32, +last: Bool, +d0: Nat, +dm: Nat, +z: Zl.MZ, +a: Wr.AW, +Y: Nat) -> Data:
@@ -67,7 +68,7 @@ def BKJ(+f1: Nat, +i1: Bool, +z1: Zl.MZ, +a1: Wr.AW, +f2: Nat, +i2: Bool, +z2: Z
 
 # the bits bound drops the budget
 def HYE(+H: Nat, +Wv: Nat, +Y: Nat, +hy: {Nat.is_lt(Nat.add(Ta.d8(H), Wv), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Ta.d8(H), 1n+Y) == True{} : Bool}:
-  C2.le.trans(Ta.d8(H), Nat.add(Ta.d8(H), Wv), Y, C2.le.addr(Ta.d8(H), Wv), hy)
+  Nt.le.trans(Ta.d8(H), Nat.add(Ta.d8(H), Wv), Y, Nt.le.addr(Ta.d8(H), Wv), hy)
 
 # HS1's header bound with hsum unfolded, as DFB.eq and SHK state it
 # (a bare hsum fails the rigid compare and unfolds the whole header)

@@ -14,7 +14,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./writer.bend as Wr
 import ./chunks2.bend as C2
 import ./topa.bend as Ta
@@ -41,6 +41,8 @@ import ./bign.bend as Bn
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Level 0
 # -------
@@ -60,26 +62,26 @@ def ov.fslS(m: Nat, +k: U32, +S: U32, +cov: U32, +count: U32, +final: Bool, +rs:
       Equal.cong(Nat, Nat, z => 5n+z, Ta.ov(SB.fslS(p, (k + 1 : U32), S, cov, count, final, rs)), Ta.f5(p), ov.fslS(p, (k + 1 : U32), S, cov, count, final, rs))
 # Exported: twice a batch's bytes at level 0 are at most 3 N + Cb
 def BLN0(+d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool})
-    -> {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))), 1n+F.BG(b, Cb)) == True{} : Bool}:
-  +hs = allS.fslS(1n+U32.to_nat((R.len(b) / 65535 : U32)), 0, R.len(d), R.len(b), (R.len(b) / 65535 + 1 : U32), final, Lk.rev_onto(R.cat_bytes(d, b), []))
-  +g = Ta.ST.len(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])), B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), B0.PAD(B0.ASO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), B0.b.bits(d, b, hb24, final), hs, T0.zp.le(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, B0.AWE(B0.ASO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))))))))
-  +lz = C2.nlt.le(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), 1n+Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), g)
-  +e1 = Ta.sbl.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [], hs)
-  +o1 = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []), St.onto(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), []), SB.OUTG.sem(U32.to_nat(65535), {==}, L0l.c.pos65(), R.len(b), R.pack_depth(R.cat_bytes(d, b)), Lk.pd.lt2(R.cat_bytes(d, b)), B0.b.hNd(d, b, hb24), R.len(d), Pk.lenn(Lk.rev_onto(d, [])), Bl.eD(d, b, hb24), B0.b.hSN(d, b, hb24), final, Lk.rev_onto(R.cat_bytes(d, b), []), []))
-  +e3 = Equal.trans(Nat, Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [])), Pk.lenn(St.onto(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), [])), U32.to_nat(R.len(b)), o1,
-    Equal.trans(Nat, Pk.lenn(St.onto(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), [])), Nat.add(St.lenb(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), 0n), U32.to_nat(R.len(b)), Ta.onto.len(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), []),
-      Equal.trans(Nat, Nat.add(St.lenb(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), 0n), St.lenb(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), U32.to_nat(R.len(b)), Arr.C4.Nat.add_zero(St.lenb(L0.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))))), L0.lenb.sl(U32.to_nat(R.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))))))
-  +e2 = ov.fslS(1n+U32.to_nat((R.len(b) / 65535 : U32)), 0, R.len(d), R.len(b), (R.len(b) / 65535 + 1 : U32), final, Lk.rev_onto(R.cat_bytes(d, b), []))
-  +es = Equal.trans(Nat, Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Nat.add(Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), U32.to_nat(R.len(b))), Equal.sym(Nat, Nat.add(Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Arr.C4.Nat.add_zero(Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))))),
-    Equal.trans(Nat, Nat.add(Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Nat.add(Ta.ov(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), U32.to_nat(R.len(b))), e1,
-      Equal.trans(Nat, Nat.add(Ta.ov(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), U32.to_nat(R.len(b))),
-        Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Ta.ov(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), e2),
-        Equal.cong(Nat, Nat, z => Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), z), Pk.lenn(St.sem(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [])), U32.to_nat(R.len(b)), e3))))
-  +hX = C2.le.rwb(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), 1n+Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 1n+Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), U32.to_nat(R.len(b))), Equal.cong(Nat, Nat, z => 1n+z, Ta.sbl(B0.FSO(R.len(d), R.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Nat.add(Ta.f5(1n+U32.to_nat((R.len(b) / 65535 : U32))), U32.to_nat(R.len(b))), es), lz)
-  +hq = C2.nlt.le(Nat.mul(U32.to_nat((R.len(b) / 65535 : U32)), U32.to_nat(65535)), U32.to_nat(R.len(b)), T0.QM(U32.to_nat(65535), {==}, R.len(b)))
-  +a0 = B0n.A0(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), U32.to_nat((R.len(b) / 65535 : U32)), U32.to_nat(R.len(b)), U32.to_nat(65535), Cb, hX, hq, {==}, C2.le.trans(12n, 182n, Cb, {==}, C2.lt.le(182n, Cb, hCb)))
-  +eB = Equal.trans(Nat, U32.to_nat(R.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Bl.eB(d, b, hb24), Ta.ro.len0(b))
-  C2.le.rwb(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))), Nat.add(B0n.t3(U32.to_nat(R.len(b))), Cb), F.BG(b, Cb), Equal.cong(Nat, Nat, z => Nat.add(B0n.t3(z), Cb), U32.to_nat(R.len(b)), Pk.lenn(b), eB), a0)
+    -> {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))), 1n+F.BG(b, Cb)) == True{} : Bool}:
+  +hs = allS.fslS(1n+U32.to_nat((BL.len(b) / 65535 : U32)), 0, BL.len(d), BL.len(b), (BL.len(b) / 65535 + 1 : U32), final, Lk.rev_onto(R.cat_bytes(d, b), []))
+  +g = Ta.ST.len(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])), B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), B0.PAD(B0.ASO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), B0.b.bits(d, b, hb24, final), hs, T0.zp.le(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, B0.AWE(B0.ASO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))))))))
+  +lz = Nt.nlt.le(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), 1n+Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), g)
+  +e1 = Ta.sbl.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [], hs)
+  +o1 = Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []), St.onto(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), []), SB.OUTG.sem(U32.to_nat(65535), {==}, L0l.c.pos65(), BL.len(b), BL.pack_depth(R.cat_bytes(d, b)), Lk.pd.lt2(R.cat_bytes(d, b)), B0.b.hNd(d, b, hb24), BL.len(d), Pk.lenn(Lk.rev_onto(d, [])), Bl.eD(d, b, hb24), B0.b.hSN(d, b, hb24), final, Lk.rev_onto(R.cat_bytes(d, b), []), []))
+  +e3 = Equal.trans(Nat, Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [])), Pk.lenn(St.onto(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), [])), U32.to_nat(BL.len(b)), o1,
+    Equal.trans(Nat, Pk.lenn(St.onto(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), [])), Nat.add(St.lenb(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), 0n), U32.to_nat(BL.len(b)), Ta.onto.len(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))), []),
+      Equal.trans(Nat, Nat.add(St.lenb(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), 0n), St.lenb(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, [])))), U32.to_nat(BL.len(b)), Arr.C4.Nat.add_zero(St.lenb(L0.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))))), L0.lenb.sl(U32.to_nat(BL.len(b)), Lk.rev_onto(R.cat_bytes(d, b), []), Pk.lenn(Lk.rev_onto(d, []))))))
+  +e2 = ov.fslS(1n+U32.to_nat((BL.len(b) / 65535 : U32)), 0, BL.len(d), BL.len(b), (BL.len(b) / 65535 + 1 : U32), final, Lk.rev_onto(R.cat_bytes(d, b), []))
+  +es = Equal.trans(Nat, Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Nat.add(Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), Equal.sym(Nat, Nat.add(Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Arr.C4.Nat.add_zero(Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))))),
+    Equal.trans(Nat, Nat.add(Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 0n), Nat.add(Ta.ov(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), e1,
+      Equal.trans(Nat, Nat.add(Ta.ov(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))),
+        Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), []))), Ta.ov(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), e2),
+        Equal.cong(Nat, Nat, z => Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), z), Pk.lenn(St.sem(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), [])), [])), U32.to_nat(BL.len(b)), e3))))
+  +hX = Nt.le.rwb(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), 1n+Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), 1n+Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), Equal.cong(Nat, Nat, z => 1n+z, Ta.sbl(B0.FSO(BL.len(d), BL.len(b), final, Lk.rev_onto(R.cat_bytes(d, b), []))), Nat.add(Ta.f5(1n+U32.to_nat((BL.len(b) / 65535 : U32))), U32.to_nat(BL.len(b))), es), lz)
+  +hq = Nt.nlt.le(Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), U32.to_nat(65535)), U32.to_nat(BL.len(b)), T0.QM(U32.to_nat(65535), {==}, BL.len(b)))
+  +a0 = B0n.A0(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), []))), U32.to_nat((BL.len(b) / 65535 : U32)), U32.to_nat(BL.len(b)), U32.to_nat(65535), Cb, hX, hq, {==}, Nt.le.trans(12n, 182n, Cb, {==}, C2.lt.le(182n, Cb, hCb)))
+  +eB = Equal.trans(Nat, U32.to_nat(BL.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Bl.eB(d, b, hb24), Lk.ro.len0(b))
+  Nt.le.rwb(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))), Nat.add(B0n.t3(U32.to_nat(BL.len(b))), Cb), F.BG(b, Cb), Equal.cong(Nat, Nat, z => Nat.add(B0n.t3(z), Cb), U32.to_nat(BL.len(b)), Pk.lenn(b), eB), a0)
 
 # The empty batch at level != 0
 # -----------------------------
@@ -92,9 +94,9 @@ def EBL(final: Bool) -> {Nat.is_lt(Pk.lenn(E0.EB(final)), 11n) == True{} : Bool}
       {==}
 
 def BLE0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +d: List<&2, U32>, +final: Bool, +Cb: Nat, +hCb: {Nat.is_lt(182n, Cb) == True{} : Bool})
-    -> {Nat.is_lt(Nat.double(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])))), 1n+F.BG([], Cb)) == True{} : Bool}:
-  +e = Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])), E0.EB(final), Be.BG(R.pack(R.cat_bytes(d, [])), R.len(d), level, hl, final))
-  B0n.E10(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, C2.lt.rw(Pk.lenn(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(E0.EB(final)), 11n, e, EBL(final)), hCb)
+    -> {Nat.is_lt(Nat.double(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])))), 1n+F.BG([], Cb)) == True{} : Bool}:
+  +e = Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), [])), E0.EB(final), Be.BG(BL.pack(R.cat_bytes(d, [])), BL.len(d), level, hl, final))
+  B0n.E10(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn([]), Cb, C2.lt.rw(Pk.lenn(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, [], final), []))), Pk.lenn(E0.EB(final)), 11n, e, EBL(final)), hCb)
 
 # Every level
 # -----------
@@ -154,35 +156,35 @@ def c24() -> {Nat.is_lt(Nat.add(32768n, U32.to_nat(15237120)), 1n+Arr.AR.P2(24n)
   +e1 = Equal.trans(Nat, U32.to_nat(15237120), U32.to_nat(U32.shln(1860, 13n)), Arr.C4.Nat.up(13n, U32.to_nat(1860)),
     Equal.cong(U32, Nat, z => U32.to_nat(z), 15237120, U32.shln(1860, 13n), {==}),
     Equal.trans(Nat, U32.to_nat(U32.shln(1860, 13n)), Hc.U(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Hd.SHLV(13n, 1860, 11n, {==}, {==}), UU(13n, U32.to_nat(1860))))
-  +h1 = C2.nlt.le(32768n, Arr.C4.Nat.up(13n, 4n), {==})
-  +h2 = C2.le.rw(U32.to_nat(15237120), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), e1, C2.le.refl(Arr.C4.Nat.up(13n, U32.to_nat(1860))))
-  +h3 = C2.add.le(32768n, U32.to_nat(15237120), Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860)), h1, h2)
-  +h4 = C2.le.rwb(Nat.add(32768n, U32.to_nat(15237120)), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Equal.sym(Nat, Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.V.Up.add(13n, 4n, U32.to_nat(1860))), h3)
+  +h1 = Nt.nlt.le(32768n, Arr.C4.Nat.up(13n, 4n), {==})
+  +h2 = C2.le.rw(U32.to_nat(15237120), Arr.C4.Nat.up(13n, U32.to_nat(1860)), Arr.C4.Nat.up(13n, U32.to_nat(1860)), e1, Nt.le.refl(Arr.C4.Nat.up(13n, U32.to_nat(1860))))
+  +h3 = Nt.add.le(32768n, U32.to_nat(15237120), Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860)), h1, h2)
+  +h4 = Nt.le.rwb(Nat.add(32768n, U32.to_nat(15237120)), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Equal.sym(Nat, Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Nat.add(Arr.C4.Nat.up(13n, 4n), Arr.C4.Nat.up(13n, U32.to_nat(1860))), Arr.V.Up.add(13n, 4n, U32.to_nat(1860))), h3)
   +eP = Equal.trans(Nat, Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(Nat.add(13n, 11n)), Arr.AR.P2(24n),
     Equal.sym(Nat, Arr.AR.P2(Nat.add(13n, 11n)), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Bn.P2s(13n, 11n)),
     Equal.cong(Nat, Nat, z => Arr.AR.P2(z), Nat.add(13n, 11n), 24n, {==}))
   +lt = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n))), Nat.is_lt(Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), True{}, Bn.upLt(13n, Nat.add(4n, U32.to_nat(1860)), Arr.C4.Nat.up(11n, 1n)), {==})
-  C2.le.trans(Nat.add(32768n, U32.to_nat(15237120)), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.AR.P2(24n), h4,
-    C2.le.rwb(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(24n), eP,
+  Nt.le.trans(Nat.add(32768n, U32.to_nat(15237120)), Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.AR.P2(24n), h4,
+    Nt.le.rwb(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), Arr.AR.P2(24n), eP,
       C2.lt.le(Arr.C4.Nat.up(13n, Nat.add(4n, U32.to_nat(1860))), Arr.C4.Nat.up(13n, Arr.C4.Nat.up(11n, 1n)), lt)))
 
 def TL1(+b: List<&2, U32>, +t: List<&2, U32>, +Y: Nat, +h: {Nat.is_lt(Pk.lenn(R.cat_bytes(b, t)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(b), 1n+Y) == True{} : Bool}:
-  C2.le.trans(Pk.lenn(b), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, C2.le.addr(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
+  Nt.le.trans(Pk.lenn(b), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addr(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
 
 def TL2(+b: List<&2, U32>, +t: List<&2, U32>, +Y: Nat, +h: {Nat.is_lt(Pk.lenn(R.cat_bytes(b, t)), 1n+Y) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(t), 1n+Y) == True{} : Bool}:
-  C2.le.trans(Pk.lenn(t), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, C2.le.addl(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
+  Nt.le.trans(Pk.lenn(t), Nat.add(Pk.lenn(b), Pk.lenn(t)), Y, Nt.le.addl(Pk.lenn(b), Pk.lenn(t)), C2.le.rw(Nat.add(Pk.lenn(b), Pk.lenn(t)), Pk.lenn(R.cat_bytes(b, t)), Y, Equal.sym(Nat, Pk.lenn(R.cat_bytes(b, t)), Nat.add(Pk.lenn(b), Pk.lenn(t)), St2.LCB(b, t)), h))
 
 # Exported: a batch after any history fits 2^24 with its dictionary
 def HB24(+H: List<&2, U32>, +b: List<&2, U32>, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hbl: {Nat.is_lt(Pk.lenn(b), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}, +ok: {R.batch_ok(b) == True{} : Bool})
     -> {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
-  +ro = Ta.ro.len0(b)
+  +ro = Lk.ro.len0(b)
   +hbB = C2.lt.rw(Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), Lk.Bd(d), ro, Lz.le.lt(Pk.lenn(b), Arr.AR.P2(1n+d), Lk.Bd(d), hbl, YD(Arr.AR.P2(1n+d), Arr.AR.p2.pos(1n+d))))
-  +en = Equal.trans(Nat, U32.to_nat(R.len(b)), U32.to_nat(Lk.posn(b, 0)), Pk.lenn(Lk.rev_onto(b, [])), Equal.cong(U32, Nat, z => U32.to_nat(z), R.len_go(b, 0), Lk.posn(b, 0), T0.lg.posn(b, 0)), Lk.posn.ok(d, h2, b, [], 0, {==}, hbB))
-  +hle = C2.nlt.le(U32.to_nat(R.len(b)), U32.to_nat(15237120), NOTT(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(R.len(b))), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(R.len(b)))), U32.is_le(R.len(b), 15237120), True{}, Equal.sym(Bool, U32.is_le(R.len(b), 15237120), Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(R.len(b)))), Arr.BP.U.le(R.len(b), 15237120)), ok)))
-  +hb2 = C2.le.rw(Pk.lenn(b), U32.to_nat(R.len(b)), U32.to_nat(15237120), Equal.sym(Nat, U32.to_nat(R.len(b)), Pk.lenn(b), Equal.trans(Nat, U32.to_nat(R.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), en, ro)), hle)
-  +es = Equal.trans(Nat, Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Pk.lenn(R.cat_bytes(R.carry(H), b)), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Ta.ro.len0(R.cat_bytes(R.carry(H), b)), St2.LCB(R.carry(H), b))
+  +en = Equal.trans(Nat, U32.to_nat(BL.len(b)), U32.to_nat(Lk.posn(b, 0)), Pk.lenn(Lk.rev_onto(b, [])), Equal.cong(U32, Nat, z => U32.to_nat(z), BL.len_go(b, 0), Lk.posn(b, 0), T0.lg.posn(b, 0)), Lk.posn.ok(d, h2, b, [], 0, {==}, hbB))
+  +hle = Nt.nlt.le(U32.to_nat(BL.len(b)), U32.to_nat(15237120), NOTT(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b))), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b)))), U32.is_le(BL.len(b), 15237120), True{}, Equal.sym(Bool, U32.is_le(BL.len(b), 15237120), Bool.not(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(BL.len(b)))), Arr.BP.U.le(BL.len(b), 15237120)), ok)))
+  +hb2 = C2.le.rw(Pk.lenn(b), U32.to_nat(BL.len(b)), U32.to_nat(15237120), Equal.sym(Nat, U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.trans(Nat, U32.to_nat(BL.len(b)), Pk.lenn(Lk.rev_onto(b, [])), Pk.lenn(b), en, ro)), hle)
+  +es = Equal.trans(Nat, Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Pk.lenn(R.cat_bytes(R.carry(H), b)), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Lk.ro.len0(R.cat_bytes(R.carry(H), b)), St2.LCB(R.carry(H), b))
   C2.le.rw(Pk.lenn(Lk.rev_onto(R.cat_bytes(R.carry(H), b), [])), Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Arr.AR.P2(24n), es,
-    C2.le.trans(Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Nat.add(32768n, U32.to_nat(15237120)), Arr.AR.P2(24n), C2.add.le(Pk.lenn(R.carry(H)), Pk.lenn(b), 32768n, U32.to_nat(15237120), Be.carry.le(H), hb2), c24()))
+    Nt.le.trans(Nat.add(Pk.lenn(R.carry(H)), Pk.lenn(b)), Nat.add(32768n, U32.to_nat(15237120)), Arr.AR.P2(24n), Nt.add.le(Pk.lenn(R.carry(H)), Pk.lenn(b), 32768n, U32.to_nat(15237120), Be.carry.le(H), hb2), c24()))
 
 # The per-batch list
 # ------------------
@@ -231,12 +233,12 @@ def BLg(cl: List<&2, List<&2, U32>>, +level: U32, +H: List<&2, U32>, +k: U32, +d
           CU1(level, H, b, Q, Cb, BL1(level, H, b, d, h2, ok, hT, Q, eQ, Cb, hCb))
         case Con{+c, +u}:
           CU2(level, H, b, c, u, Q, Cb, BL2(level, H, b, c, S4.up(u), R.all_bytes(S4.up(Con{c, u})), d, h2,
-            St2.ANDL(R.batch_ok(b), Bool.and(U32.is_lt(k, R.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok), hT, Q, eQ, Cb, hCb,
+            St2.ANDL(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok), hT, Q, eQ, Cb, hCb,
             CU3(level, R.push_bytes(b, H), c, u, Q, Cb, BLg(Con{c, u}, level, R.push_bytes(b, H), (k + 1 : U32), d, h2,
-              St2.ANDR(U32.is_lt(k, R.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32)), St2.ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, R.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok)),
+              St2.ANDR(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32)), St2.ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(S4.up(Con{c, u}), (k + 1 : U32))), ok)),
               TL2(b, R.all_bytes(S4.up(Con{c, u})), Arr.AR.P2(1n+d), hT), Q, eQ, Cb, hCb))))
 
 # Exported: stl1's BL for a Data copy c of the batch list (stl4's DUP), from
 # batches_ok and the whole input's bound
-def BLc(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(S4.up(c)) == True{} : Bool}, +big: {R.large(R.all_bytes(S4.up(c))) == True{} : Bool}) -> F.BL(level, S4.up(c), [], Sp.p2(15n), Lk.Bd(13n)):
-  BLg(c, level, [], 0, 29n, {==}, ok, St2.large.bd(29n, {==}, {==}, {==}, R.all_bytes(S4.up(c)), big), Sp.p2(15n), {==}, Lk.Bd(13n), B0n.B182e(13n, 7n, {==}))
+def BLc(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(S4.up(c)) == True{} : Bool}, +big: {BL.large(R.all_bytes(S4.up(c))) == True{} : Bool}) -> F.BL(level, S4.up(c), [], Sp.p2(15n), Lk.Bd(13n)):
+  BLg(c, level, [], 0, 29n, {==}, ok, Lk.large.bd(29n, {==}, {==}, {==}, R.all_bytes(S4.up(c)), big), Sp.p2(15n), {==}, Lk.Bd(13n), B0n.B182e(13n, 7n, {==}))

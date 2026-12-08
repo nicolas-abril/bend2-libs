@@ -66,6 +66,7 @@ import ./bgeo.bend as Gm
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 def bcs(+dict: U32, +k: U32) -> {@CS@ == U32.to_nat((dict + k * 253952 : U32)) : Nat}:
   {==}
@@ -107,8 +108,8 @@ def eL(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@CS@, @SNK@) : Nat}
 
 # a chunk before the last: CS + C <= D + N
 def mid.le(@KH0@, """ + EC % "False{}" + """) -> """ + LE("Nat.add(@CS@, @Cc@)", "Nat.add(@D@, @N@)") + """:
-  +l1 = C2.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
-  +l2 = C2.add.le.r(@D@, Nat.add(@kC@, @Cc@), @N@, l1)
+  +l1 = Nt.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
+  +l2 = Nt.add.le.r(@D@, Nat.add(@kC@, @Cc@), @N@, l1)
   +e1 = Equal.trans(Nat, Nat.add(@CS@, @Cc@), Nat.add(Nat.add(@D@, @kC@), @Cc@), Nat.add(@D@, Nat.add(@kC@, @Cc@)), Equal.cong(Nat, Nat, z => Nat.add(z, @Cc@), @CS@, Nat.add(@D@, @kC@), es(@KA0@)), Arr.C4.Nat.add_assoc(@D@, @kC@, @Cc@))
   C2.le.rw(Nat.add(@CS@, @Cc@), Nat.add(@D@, Nat.add(@kC@, @Cc@)), Nat.add(@D@, @N@), e1, l2)
 
@@ -123,16 +124,16 @@ def eM(@KH0@, """ + EC % "False{}" + """) -> {@CE@ == Nat.add(@CS@, @Cc@) : Nat}
 def F1.c(@KH0@, """ + ECc + """) -> """ + LE("@CE@", "Nat.add(@CS@, @Cc@)") + """:
   match c:
     case True{}:
-      C2.le.rw(@CE@, Nat.add(@CS@, @SNK@), Nat.add(@CS@, @Cc@), eL(@KA0@, ec), C2.add.le.r(@CS@, @SNK@, @Cc@, C2.lt.le(@SNK@, @Cc@, ec)))
+      C2.le.rw(@CE@, Nat.add(@CS@, @SNK@), Nat.add(@CS@, @Cc@), eL(@KA0@, ec), Nt.add.le.r(@CS@, @SNK@, @Cc@, C2.lt.le(@SNK@, @Cc@, ec)))
     case False{}:
-      C2.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CS@, @Cc@), eM(@KA0@, ec), C2.le.refl(Nat.add(@CS@, @Cc@)))
+      C2.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CS@, @Cc@), eM(@KA0@, ec), Nt.le.refl(Nat.add(@CS@, @Cc@)))
 
 def F3.c(@KH0@, """ + ECc + """) -> """ + LE("@CS@", "@CE@") + """:
   match c:
     case True{}:
-      C2.le.rwr(@CE@, Nat.add(@CS@, @SNK@), @CS@, eL(@KA0@, ec), C2.le.addr(@CS@, @SNK@))
+      C2.le.rwr(@CE@, Nat.add(@CS@, @SNK@), @CS@, eL(@KA0@, ec), Nt.le.addr(@CS@, @SNK@))
     case False{}:
-      C2.le.rwr(@CE@, Nat.add(@CS@, @Cc@), @CS@, eM(@KA0@, ec), C2.le.addr(@CS@, @Cc@))
+      C2.le.rwr(@CE@, Nat.add(@CS@, @Cc@), @CS@, eM(@KA0@, ec), Nt.le.addr(@CS@, @Cc@))
 
 def eLN(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@D@, @N@) : Nat}:
   Equal.trans(Nat, @CE@, Nat.add(@CS@, @SNK@), Nat.add(@D@, @N@), eL(@KA0@, ec),
@@ -141,7 +142,7 @@ def eLN(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@D@, @N@) : Nat}:
 def F2.c(@KH0@, """ + ECc + """) -> """ + LE("@CE@", "Nat.add(@D@, @N@)") + """:
   match c:
     case True{}:
-      C2.le.rw(@CE@, Nat.add(@D@, @N@), Nat.add(@D@, @N@), eLN(@KA0@, ec), C2.le.refl(Nat.add(@D@, @N@)))
+      C2.le.rw(@CE@, Nat.add(@D@, @N@), Nat.add(@D@, @N@), eLN(@KA0@, ec), Nt.le.refl(Nat.add(@D@, @N@)))
     case False{}:
       C2.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), eM(@KA0@, ec), mid.le(@KA0@, ec))
 
@@ -157,7 +158,7 @@ def F2(@KH0@) -> """ + LE("@CE@", "Nat.add(@D@, @N@)") + """:
   F2.c(@KA0@, Nat.is_lt(@SNK@, @Cc@), C2.refl.b(Nat.is_lt(@SNK@, @Cc@)))
 
 def E24(@KH0@) -> """ + LE("@CE@", "Arr.AR.P2(24n)") + """:
-  C2.le.trans(@CE@, Nat.add(@D@, @N@), Arr.AR.P2(24n), F2(@KA0@), hDN)
+  Nt.le.trans(@CE@, Nat.add(@D@, @N@), Arr.AR.P2(24n), F2(@KA0@), hDN)
 
 # The tiling
 # ----------
@@ -196,7 +197,7 @@ def ELc(@KH0@, """ + ECc + """, +hle: """ + LE("@N@", "Nat.add(@kC@, @Cc@)") + "
     case True{}:
       eLN(@KA0@, ec)
     case False{}:
-      +l1 = C2.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
+      +l1 = Nt.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
       +eN = E8.antisym(Nat.add(@kC@, @Cc@), @N@, l1, hle)
       Equal.trans(Nat, @CE@, Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), eM(@KA0@, ec),
         Equal.trans(Nat, Nat.add(@CS@, @Cc@), Nat.add(Nat.add(@D@, @kC@), @Cc@), Nat.add(@D@, @N@), Equal.cong(Nat, Nat, z => Nat.add(z, @Cc@), @CS@, Nat.add(@D@, @kC@), es(@KA0@)),

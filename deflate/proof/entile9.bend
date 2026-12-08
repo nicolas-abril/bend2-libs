@@ -8,7 +8,7 @@ import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/arith.bend as Arith
 import ./lz77.bend as L
 import ./lzp.bend as Lp
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ./entile2.bend as E2
 import ./entile7.bend as E7
@@ -16,6 +16,7 @@ import ./entile8.bend as E8
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # the last chunk ends by n: n <= count C
 def NLE(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +Pm: Nat, +eq: {U32.to_nat(((n + 253951) / 253952 : U32)) == 1n+Pm : Nat}, d: DM.UD((n + 253951 : U32), 253952)) -> {Nat.is_lt(U32.to_nat(n), 1n+Nat.add(Nat.mul(Pm, U32.to_nat(253952)), U32.to_nat(253952))) == True{} : Bool}:
@@ -27,7 +28,7 @@ def NLE(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : B
       +e2 = Equal.trans(Nat, Nat.add(Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), R), Nat.add(Nat.mul(1n+Pm, U32.to_nat(253952)), R), Nat.add(U32.to_nat(n), U32.to_nat(253951)), Equal.cong(Nat, Nat, z => Nat.add(z, R), Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), Nat.mul(1n+Pm, U32.to_nat(253952)), Equal.sym(Nat, Nat.mul(1n+Pm, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), C2.mul.s(Pm, U32.to_nat(253952)))), e1)
       +hR = Equal.trans(Bool, Nat.is_lt(R, 1n+U32.to_nat(253951)), Nat.is_lt(R, U32.to_nat(253952)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(R, z), 1n+U32.to_nat(253951), U32.to_nat(253952), Equal.sym(Nat, U32.to_nat(253952), 1n+U32.to_nat(253951), C.c.k1())), r)
       +g = E8.GEQ(U32.to_nat(n), Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), R, U32.to_nat(253951), e2, hR)
-      C2.le.rwb(U32.to_nat(n), Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), Nat.add(Nat.mul(Pm, U32.to_nat(253952)), U32.to_nat(253952)), Arr.C4.Nat.add_comm(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), g)
+      Nt.le.rwb(U32.to_nat(n), Nat.add(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), Nat.add(Nat.mul(Pm, U32.to_nat(253952)), U32.to_nat(253952)), Arr.C4.Nat.add_comm(U32.to_nat(253952), Nat.mul(Pm, U32.to_nat(253952))), g)
 
 def TRP(+m: Nat, +Pm: Nat, +e: {m == 1n+Pm : Nat}, +k: U32, +n: U32, +count: U32, +S: Arr.D.BT, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +dm: Nat, +Q: Nat, pc: E7.PCK(m, k, n, count, S, lazy, nice, ch, slow, dm, Q)) -> E7.PCK(1n+Pm, k, n, count, S, lazy, nice, ch, slow, dm, Q):
   %e : E7.PCK(_, k, n, count, S, lazy, nice, ch, slow, dm, Q)
@@ -50,7 +51,7 @@ def EVT(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.t
   +K0 = U32.to_nat((D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32))
   +hS = C2.mlt.rw(K0, Pm, U32.to_nat(253952), U32.to_nat(n), hk, C2.OKT.d(n, hN, Pm, sp, DM.div.ok((n + 253951 : U32), 253952, C.c.pos(), C.c.big())))
   +hkc = Equal.trans(Bool, Nat.is_lt(K0, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), Nat.is_lt(Pm, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), K0, Pm, hk),
-    Equal.trans(Bool, Nat.is_lt(Pm, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), Nat.is_lt(Pm, 1n+Pm), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pm, z), U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), 1n+Pm, ec), C.lt.self(Pm)))
+    Equal.trans(Bool, Nat.is_lt(Pm, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), Nat.is_lt(Pm, 1n+Pm), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pm, z), U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), 1n+Pm, ec), Nt.lt.self(Pm)))
   +hacc = Equal.trans(Bool, U32.is_eq(((D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32) + 1 : U32), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), U32.is_eq(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), True{}, Equal.cong(U32, Bool, z => U32.is_eq(z, D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), ((D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)) - 1 : U32) + 1 : U32), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), Arith.sub_add(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), 1)),
     Equal.trans(Bool, U32.is_eq(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), Nat.is_eq(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), True{}, Equal.sym(Bool, Nat.is_eq(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), U32.is_eq(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))), L.u.eq(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)), D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))), Lp.eqn.refl(U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))))))
   +hle = Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), 1n+Nat.add(Nat.mul(K0, U32.to_nat(253952)), U32.to_nat(253952))), Nat.is_lt(U32.to_nat(n), 1n+Nat.add(Nat.mul(Pm, U32.to_nat(253952)), U32.to_nat(253952))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(n), 1n+Nat.add(Nat.mul(z, U32.to_nat(253952)), U32.to_nat(253952))), K0, Pm, hk), NLE(n, hN, Pm, sp, DM.div.ok((n + 253951 : U32), 253952, C.c.pos(), C.c.big())))

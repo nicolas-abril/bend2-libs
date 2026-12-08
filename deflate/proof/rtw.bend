@@ -9,7 +9,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as Lz
 import ./tables_all.bend as Ta
 import ./top0.bend as T0
@@ -19,9 +19,10 @@ import ./dfw4.bend as W4
 import ./room18.bend as R18
 import ./hb6.bend as H6
 import ../roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
 
 # Exported: the law at level != 0 from the chunks' room budgets at dm = 18
-def RT.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +hr: H6.HRZ(level, xs)) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RT.gt0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, +hr: H6.HRZ(level, xs)) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match xs:
     case Nil{}:
       E10.RTU(level, [], ok, E11.RTH0(level, hl), E11.HB0(level, hl))
@@ -38,7 +39,7 @@ def HRL(+level: U32, c: Bool, xs: List<&2, U32>) -> Data:
       H6.HRZ(level, xs)
 
 # Exported: the law, split on level == 0, from the room budgets
-def RT.lv(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, hr: HRL(level, c, xs)) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RT.lv(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, hr: HRL(level, c, xs)) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match c:
     case True{}:
       T0.L0LAW.l(level, Lz.ueq(level, 0, ec), xs, ok)
@@ -46,7 +47,7 @@ def RT.lv(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: List
       RT.gt0(level, ec, xs, ok, hr)
 
 # the budgets the level != 0 case needs: none for no bytes
-def HRN(+level: U32, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> H6.HRZ(level, xs):
+def HRN(+level: U32, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> H6.HRZ(level, xs):
   match xs:
     case Nil{}:
       {==}
@@ -54,7 +55,7 @@ def HRN(+level: U32, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> 
       R18.HRXQ(level, x0, xt, ok)
 
 # Exported: the room budgets, which hold for every small input (Room at 18)
-def HR(+level: U32, c: Bool, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> HRL(level, c, xs):
+def HR(+level: U32, c: Bool, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> HRL(level, c, xs):
   match c:
     case True{}:
       {==}
@@ -62,14 +63,14 @@ def HR(+level: U32, c: Bool, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bo
       HRN(level, xs, ok)
 
 # the law at level != 0, its room budgets proven here
-def RT.gt1(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RT.gt1(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match xs:
     case Nil{}:
       E10.RTU(level, [], ok, E11.RTH0(level, hl), E11.HB0(level, hl))
     case Con{+x0, +xt}:
       RT.gt0(level, hl, Con{x0, xt}, ok, R18.HRXQ(level, x0, xt, ok))
 
-def RT.lv1(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RT.lv1(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match c:
     case True{}:
       T0.L0LAW.l(level, Lz.ueq(level, 0, ec), xs, ok)
@@ -77,5 +78,5 @@ def RT.lv1(+level: U32, c: Bool, +ec: {U32.is_eq(level, 0) == c : Bool}, xs: Lis
       RT.gt1(level, ec, xs, ok)
 
 # Exported: the law (PROOF.bend's roundtrip)
-def RTP(+level: U32, xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RTP(+level: U32, xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   RT.lv1(level, U32.is_eq(level, 0), {==}, xs, ok)

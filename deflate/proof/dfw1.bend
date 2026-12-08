@@ -7,7 +7,7 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ./sink.bend as Sk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as Lz
 import ./lzt.bend as Tz
 import ./lzp.bend as Lp
@@ -29,6 +29,7 @@ import ./dfh.bend as H
 import ./dfi3.bend as Qd
 import ./dfi4.bend as Df4
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Nat facts
 # ---------
@@ -49,7 +50,7 @@ def lt3(P: Nat, h: {Nat.is_lt(0n, P) == True{} : Bool}) -> {Nat.is_lt(3n, Nat.do
 def le.sk(k: Nat, +x: Nat) -> {Nat.is_lt(x, 1n+Nat.add(k, x)) == True{} : Bool}:
   match k:
     case 0n:
-      C2.le.refl(x)
+      Nt.le.refl(x)
     case 1n+(+q):
       Arr.V.Lt.succ(x, 1n+Nat.add(q, x), le.sk(q, x))
 
@@ -63,8 +64,8 @@ def canc(T: Nat, +a: Nat, +b: Nat, h: {Nat.is_lt(Nat.add(T, a), Nat.add(T, b)) =
 
 # Kn < 2^(2+e) gives Kn + 3 < 2^(3+e)
 def k3(+e: Nat, +Kn: Nat, +h: {Nat.is_lt(Kn, Arr.AR.P2(2n+e)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Kn, 3n), Arr.AR.P2(3n+e)) == True{} : Bool}:
-  +a = C2.add.le.r(Kn, 3n, Arr.AR.P2(2n+e), Arr.V.Lt.succ(3n, Arr.AR.P2(2n+e), lt3(Arr.AR.P2(e), Arr.AR.p2.pos(e))))
-  +a2 = C2.le.rwb(Nat.add(Kn, 3n), Nat.add(Kn, Arr.AR.P2(2n+e)), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.C4.Nat.add_comm(Kn, Arr.AR.P2(2n+e)), a)
+  +a = Nt.add.le.r(Kn, 3n, Arr.AR.P2(2n+e), Arr.V.Lt.succ(3n, Arr.AR.P2(2n+e), lt3(Arr.AR.P2(e), Arr.AR.p2.pos(e))))
+  +a2 = Nt.le.rwb(Nat.add(Kn, 3n), Nat.add(Kn, Arr.AR.P2(2n+e)), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.C4.Nat.add_comm(Kn, Arr.AR.P2(2n+e)), a)
   Lz.le.lt(Nat.add(Kn, 3n), Nat.add(Arr.AR.P2(2n+e), Kn), Arr.AR.P2(3n+e), a2, Tz.add.p2(2n+e, 3n+e, {==}, Kn, h))
 
 # 4 + ku < Bd(e) from the U32 compare ku + 4 < 2^(2+e) and ku < 2^(2+e)
@@ -91,7 +92,7 @@ def HK4(slow: Bool, +ku: U32, +heK: El.KE(slow, ku)) -> {Nat.is_lt(4n+U32.to_nat
 def m20(+cov: U32) -> {Nat.is_lt(Nat.mul(U32.to_nat((cov / 65535 : U32)), 20n), 1n+U32.to_nat(cov)) == True{} : Bool}:
   +q = U32.to_nat((cov / 65535 : U32))
   +eD = L0l.OUT.d(cov, DM.div.ok(cov, 65535, L0l.c.pos65(), L0l.c.big65()), U32.to_nat(65535), {==})
-  C2.le.trans(Nat.mul(q, 20n), Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), Sk.nlt.le(Nat.mul(q, 20n), Nat.mul(q, U32.to_nat(65535)), L0l.mulmono(q, U32.to_nat(65535), {==})), Sk.nlt.le(Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), L0l.jle(Nat.mul(q, U32.to_nat(65535)), U32.to_nat((cov % 65535 : U32)), U32.to_nat(cov), eD)))
+  Nt.le.trans(Nat.mul(q, 20n), Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), Sk.nlt.le(Nat.mul(q, 20n), Nat.mul(q, U32.to_nat(65535)), L0l.mulmono(q, U32.to_nat(65535), {==})), Sk.nlt.le(Nat.mul(q, U32.to_nat(65535)), U32.to_nat(cov), L0l.jle(Nat.mul(q, U32.to_nat(65535)), U32.to_nat((cov % 65535 : U32)), U32.to_nat(cov), eD)))
 
 # the stored room's shape with slack Tq is Tq + its shape without
 def shp(+Cn: Nat, +M: Nat, +Tq: Nat, +Hh: Nat) -> {Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, Tq))), Hh) == Nat.add(Tq, Nat.add(Nat.add(36n, Nat.add(Cn, M)), Hh)) : Nat}:
@@ -104,7 +105,7 @@ def SLK2(+Cn: Nat, +M: Nat, +Hh: Nat, +Bv: Nat, +hY: {Nat.is_lt(Nat.add(Nat.add(
   +Yv = Nat.add(Nat.add(36n, Nat.add(Cn, M)), Hh)
   +Tq = Nat.sub(Bv, 1n+Yv)
   +eB = Lr.addsub(1n+Yv, Bv, hY)
-  +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(Yv, Tq), Bv), Nat.is_lt(Nat.add(Yv, Tq), 1n+Nat.add(Yv, Tq)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Yv, Tq), x), Bv, 1n+Nat.add(Yv, Tq), Equal.sym(Nat, Nat.add(1n+Yv, Tq), Bv, eB)), C2.le.refl(Nat.add(Yv, Tq)))
+  +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(Yv, Tq), Bv), Nat.is_lt(Nat.add(Yv, Tq), 1n+Nat.add(Yv, Tq)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Yv, Tq), x), Bv, 1n+Nat.add(Yv, Tq), Equal.sym(Nat, Nat.add(1n+Yv, Tq), Bv, eB)), Nt.le.refl(Nat.add(Yv, Tq)))
   +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Tq, Yv), Bv), Nat.is_lt(Nat.add(Yv, Tq), Bv), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Bv), Nat.add(Tq, Yv), Nat.add(Yv, Tq), Arr.C4.Nat.add_comm(Tq, Yv)), h1)
   Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, Tq))), Hh), Bv), Nat.is_lt(Nat.add(Tq, Yv), Bv), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Bv), Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, Tq))), Hh), Nat.add(Tq, Yv), shp(Cn, M, Tq, Hh)), h2)
 
@@ -116,9 +117,9 @@ def SGc(+Yv: Nat, +Bv: Nat, +hY: {Nat.is_lt(Yv, Bv) == True{} : Bool}, +X: Nat, 
 
 # 36 + (C + M) + H <= (64 + 2 C) + (16 + H) for M <= C
 def SGY(+Cn: Nat, +M: Nat, +Hh: Nat, +hM: {Nat.is_lt(M, 1n+Cn) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, M)), Hh), 1n+Nat.add(Nat.add(64n, Nat.double(Cn)), Nat.add(16n, Hh))) == True{} : Bool}:
-  +b1 = C2.le.rwb(Nat.add(Cn, M), Nat.add(Cn, Cn), Nat.double(Cn), Equal.sym(Nat, Nat.double(Cn), Nat.add(Cn, Cn), Arr.V.Dbl.add(Cn)), C2.add.le.r(Cn, M, Cn, hM))
-  +b2 = C2.add.le(36n, Nat.add(Cn, M), 64n, Nat.double(Cn), {==}, b1)
-  C2.add.le(Nat.add(36n, Nat.add(Cn, M)), Hh, Nat.add(64n, Nat.double(Cn)), Nat.add(16n, Hh), b2, le.sk(16n, Hh))
+  +b1 = Nt.le.rwb(Nat.add(Cn, M), Nat.add(Cn, Cn), Nat.double(Cn), Equal.sym(Nat, Nat.double(Cn), Nat.add(Cn, Cn), Arr.V.Dbl.add(Cn)), Nt.add.le.r(Cn, M, Cn, hM))
+  +b2 = Nt.add.le(36n, Nat.add(Cn, M), 64n, Nat.double(Cn), {==}, b1)
+  Nt.add.le(Nat.add(36n, Nat.add(Cn, M)), Hh, Nat.add(64n, Nat.double(Cn)), Nat.add(16n, Hh), b2, le.sk(16n, Hh))
 
 # Exported: QB's hsg for the stored writer on the chunk tree (dfsd's
 # BLK / WR parameters, the stored room hs0 at T = 0)
@@ -155,14 +156,14 @@ def HST(+P1: Nat, +P2: Nat, +R1: Nat, +Tt: Nat, +RS: Nat, +Cn: Nat, +M: Nat, +hM
     -> {Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(Cn, Nat.add(M, 0n))), Hh), Bv) == True{} : Bool}:
   +Y0 = Nat.add(36n, Nat.add(Cn, Nat.add(M, 0n)))
   +hM0 = Equal.trans(Bool, Nat.is_lt(Nat.add(M, 0n), 1n+Cn), Nat.is_lt(M, 1n+Cn), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Cn), Nat.add(M, 0n), M, Arr.C4.Nat.add_zero(M)), hM)
-  +b1 = C2.le.rwb(Nat.add(Cn, Nat.add(M, 0n)), Nat.add(Cn, Cn), Nat.double(Cn), Equal.sym(Nat, Nat.double(Cn), Nat.add(Cn, Cn), Arr.V.Dbl.add(Cn)), C2.add.le.r(Cn, Nat.add(M, 0n), Cn, hM0))
-  +b2 = C2.add.le(36n, Nat.add(Cn, Nat.add(M, 0n)), 68n, Nat.double(Cn), {==}, b1)
-  +c1 = C2.le.trans(Y0, Nat.add(68n, Nat.double(Cn)), (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)), b2, Lz.le.add(Nat.add(68n, Nat.double(Cn)), RS))
-  +c2 = C2.le.trans(Y0, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)), Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))), c1, le.sk(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))
-  +c3 = C2.le.trans(Y0, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))), Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))), c2, le.sk(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))
-  +c4 = C2.le.trans(Y0, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))), Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), c3, le.sk(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))))
-  +c5 = C2.le.trans(Y0, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), c4, le.sk(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))))
-  +f = C2.add.le(Y0, Hh, Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh), c5, le.sk(16n, Hh))
+  +b1 = Nt.le.rwb(Nat.add(Cn, Nat.add(M, 0n)), Nat.add(Cn, Cn), Nat.double(Cn), Equal.sym(Nat, Nat.double(Cn), Nat.add(Cn, Cn), Arr.V.Dbl.add(Cn)), Nt.add.le.r(Cn, Nat.add(M, 0n), Cn, hM0))
+  +b2 = Nt.add.le(36n, Nat.add(Cn, Nat.add(M, 0n)), 68n, Nat.double(Cn), {==}, b1)
+  +c1 = Nt.le.trans(Y0, Nat.add(68n, Nat.double(Cn)), (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)), b2, Lz.le.add(Nat.add(68n, Nat.double(Cn)), RS))
+  +c2 = Nt.le.trans(Y0, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)), Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))), c1, le.sk(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))
+  +c3 = Nt.le.trans(Y0, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))), Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))), c2, le.sk(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))
+  +c4 = Nt.le.trans(Y0, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))), Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), c3, le.sk(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))))
+  +c5 = Nt.le.trans(Y0, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS))))), Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), c4, le.sk(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))))
+  +f = Nt.add.le(Y0, Hh, Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh), c5, le.sk(16n, Hh))
   Lz.le.lt(Nat.add(Y0, Hh), Nat.add(Nat.add(P1, Nat.add(P2, Nat.add(R1, Nat.add(Tt, (4n+Nat.add(Nat.add(64n, Nat.double(Cn)), RS)))))), Nat.add(16n, Hh)), Bv, f, h)
 
 # Per-block positions from zinv

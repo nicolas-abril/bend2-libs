@@ -53,6 +53,7 @@ import ../../proof-kit/packed.bend as Pk
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./bgeok.bend as Bk
+import ../../proof-kit/nat.bend as Nt
 """]
 
 # cks with dict / final
@@ -111,7 +112,7 @@ out.append("# chunks k, k - 1, .., 0 of a batch: every copy in bounds\n" + head 
 
 out.append("""# n <= 2^24 from dict + n <= 2^24
 def hN.d(+dict: U32, +n: U32, """ + HDN + """) -> {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
-  C2.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), C2.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
+  Nt.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), Nt.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
 """)
 
 head, body = get_def(C2s, "OKT")

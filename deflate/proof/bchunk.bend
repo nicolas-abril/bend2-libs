@@ -13,6 +13,7 @@ import ../../proof-kit/packed.bend as Pk
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./bgeok.bend as Bk
+import ../../proof-kit/nat.bend as Nt
 
 # compress's chunk tree for a batch, as records
 def cksd(+ds: Nat, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool) -> List<&2, C.CqD>:
@@ -49,14 +50,14 @@ def OKI(p: Nat, +k: U32, +dict: U32, +n: U32, +hDN: {Nat.is_lt(Nat.add(U32.to_na
     case 1n+(+q):
       +hk2 = C2.dec1(k, q, hk)
       +h1 = C2.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
-      +h2 = C2.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), C2.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
+      +h2 = C2.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), Nt.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
       +hS2 = C2.mlt.rw(U32.to_nat((k - 1 : U32)), q, U32.to_nat(253952), U32.to_nat(n), hk2, h2)
       Equal.trans(Bool, C.okD(1n+(1n+q), k, dict, n, 23n, Q), Bool.and(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(1n+q, (k - 1 : U32), dict, n, 23n, Q)), True{}, okD.s(1n+q, k, dict, n, 23n, Q),
         Arr.BP.and.mk(Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(23n)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32))), 1n+Q)), C.okD(1n+q, (k - 1 : U32), dict, n, 23n, Q), Bk.CHK(dict, k, n, hS, hDN, Q, eQ), OKI(q, (k - 1 : U32), dict, n, hDN, Q, eQ, hk2, hS2)))
 
 # n <= 2^24 from dict + n <= 2^24
 def hN.d(+dict: U32, +n: U32, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
-  C2.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), C2.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
+  Nt.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), Nt.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
 
 # Exported: a nonempty batch's chunks (dict + n <= 2^24, dict a multiple
 # of 4): every copy in bounds
