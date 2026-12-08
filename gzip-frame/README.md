@@ -3,7 +3,7 @@
 The RFC 1952 gzip container around `gralha-deflate`.
 
 ```python
-import gralha-gzip-frame@0.2.0.0/gzip.bend as Gzip
+import gralha-gzip-frame@0.3.0.0/gzip.bend as Gzip
 ```
 
 - `is_gzip(a)`: whether a packed array starts with the 1f 8b magic.
@@ -27,8 +27,8 @@ proofs: `gralha-proof-kit`). Tests: `bend tests/check.bend` writes
 
 ## Laws
 
-`roundtrip.bend` states the frame's round trip over `gralha-deflate`'s
-byte lists (`R`): `gz_stream(level, crc, bs, n)` is the gzip header, the
+`roundtrip.bend` states the frame's round trip over `gralha-byte-words`'s
+byte lists (`BL`) and `gralha-deflate`'s batches (`R`): `gz_stream(level, crc, bs, n)` is the gzip header, the
 batched DEFLATE stream of `bs` and the trailer (CRC, size n), and
 `gunzip(z)` packs the bytes as `Words.read` packs a file and decodes them;
 `gunzip_verified(z)` decodes and verifies them (whether the check passed,
@@ -37,10 +37,10 @@ and the bytes when it did).
 `proof/` (gralha-deflate's `PROOF-PLAN.md`, "Gzip law"):
 
 - `gzip`: the stream of any batch layout `gralha-deflate`'s law `stream`
-  covers (`R.batches_ok`, `R.large`), in its gzip frame, with any CRC (it is
+  covers (`R.batches_ok`, `BL.large`), in its gzip frame, with any CRC (it is
   not read back), decodes to the batches' bytes:
 
-      {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+      {GR.gunzip(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}
 
 - `checked`: for any input, `decode_checked` hands back `decode`'s output
   together with the trailer's CRC32 (the little-endian word at n - 8) and

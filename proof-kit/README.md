@@ -8,7 +8,7 @@ bytes, Base's `Array<U32>`, and bytes packed four to a word as
 `gralha-byte-words` packs them.
 
 ```python
-import gralha-proof-kit@0.1.0.0/PROOF.bend as Kit
+import gralha-proof-kit@0.2.0.0/PROOF.bend as Kit
 ```
 
 - `array.bend`: arrays against a `Nat`-indexed model (`AR`: mirror trees of
@@ -50,4 +50,5 @@ On the cluster, from the bend2-libs root:
 
     BEND2=<stock bend2> bun tools/rchk.ts proof-kit/PROOF.bend
 
-Depends on: `gralha-byte-words` (`packed.bend`'s Sink lemmas).
+Depends on: `gralha-byte-words` (`packed.bend`'s Sink lemmas, `lists.bend`'s
+byte lists).

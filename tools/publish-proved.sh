@@ -12,14 +12,14 @@
 # machine has 4 GB, so it collects early. BEND needs a Base with Nat.mod.go
 # (bendlang/bend#2173); a bend2 checkout works as BEND="bun <bend2>/main.ts".
 #   tools/publish-proved.sh              uses `bend` from PATH
-#   TAR_VERSION=0.1.0.0 STAGE=/tmp/stage tools/publish-proved.sh
+#   TAR_VERSION=0.2.0.0 STAGE=/tmp/stage tools/publish-proved.sh
 set -eu
 cd "$(dirname "$0")/.."
 BEND=${BEND:-bend}
 HUB=${BEND_HUB:-https://hub.bend-lang.com}
 STAGE=${STAGE:-$(mktemp -d)}
 TAR=${TAR:-../bend2-tar-demo}
-TAR_VERSION=${TAR_VERSION:-0.1.0.0}
+TAR_VERSION=${TAR_VERSION:-0.2.0.0}
 HEAVY=${HEAVY:-$HOME/Software/bend-benchmarks/tools/heavy.sh 900 6000 --}
 export BUN_JSC_maxPerThreadStackUsage=${BUN_JSC_maxPerThreadStackUsage:-16777216}
 export BUN_JSC_forceRAMSize=${BUN_JSC_forceRAMSize:-4000000000}

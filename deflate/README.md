@@ -3,7 +3,7 @@
 RFC 1951 DEFLATE, encoder and decoder, over `gralha-byte-words` packed arrays.
 
 ```python
-import gralha-deflate@0.2.0.0/deflate.bend as Deflate
+import gralha-deflate@0.3.0.0/deflate.bend as Deflate
 ```
 
 - `inflate(a, pos, n, out_n)`: decodes the raw stream at byte `pos` of the `n`
@@ -38,7 +38,7 @@ Depends on: `gralha-byte-words` (its proofs: `gralha-proof-kit`). Tests:
 ## Laws
 
 `roundtrip.bend` states the codec's round trip as pure functions over byte
-lists: `deflate_bytes` packs the bytes into a Sink (as `compress` takes them),
+lists (`gralha-byte-words`'s `BL`): `deflate_bytes` packs the bytes into a Sink (as `compress` takes them),
 compresses them in one call and reads the output Sinks back as bytes;
 `inflate_bytes` decodes such bytes given the original length;
 `stream_bytes` and `inflate_stream` do the same for a list of batches, each
@@ -85,4 +85,6 @@ or on the cluster from the bend2-libs root (one file per node):
     TRUST=1 TIMES=1 bun tools/rchk.ts deflate/proof/hfix.bend   # one file, imports trusted
 
 Many proof files are generated (`proof/gen_*.py`, each file's header says
-how); the generators reproduce them byte for byte.
+how); the generators reproduce them byte for byte, except
+`dfi5r`, `dfi5w`, `dfi5s`, `dfi5c` and `dfi5p`, hand-edited after
+`proof/split_dfi5.py` (see its header).

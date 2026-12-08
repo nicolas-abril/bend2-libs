@@ -4,7 +4,7 @@ POSIX ustar archives over `gralha-byte-words`. Members are regular files only:
 mode 0644, uid and gid 0, mtime 0.
 
 ```python
-import gralha-ustar@0.2.0.0/ustar.bend as Ustar
+import gralha-ustar@0.3.0.0/ustar.bend as Ustar
 ```
 
 `ustar.bend` does no IO (proofs may import it):
@@ -73,20 +73,33 @@ name over 100 bytes or one starting with gzip's magic):
 - `record_len`: the name's pax record is under 8 KiB, so `header_at_x`
   reads it whole: `{Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}`
 - `padding`, `padded`: `padding(n)` is below 512, and `n + padding(n)` is
-  a whole number of words.
+  a whole number of words:
+  `{Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}`,
+  `{Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}`.
 
 Reading back: a member as tar c writes it (`T.xmember_bytes(name, data)`)
-anywhere in a byte list `xs`, after bytes `pre` at a word boundary, with
-`xs` packed at a depth with room for it (as `BL.pack_sized` packs it) and
-read with its count `n`:
+anywhere in a byte list `xs = BL.app(pre, BL.app(T.xmember_bytes(name, data), rest))`,
+after bytes `pre` at a word boundary (`off = |pre| = 4q`), with `xs`
+packed at a depth `d` with room for it (`1 + |xs| < Lk.Bd(d)`, as
+`BL.pack_sized` packs it) and read with its count `n = |xs|`, for a name
+as above (`T.nchars_ok`, at most 4096 bytes):
 
-- `read_header` (no pax block): `header_at_x` reads, at `off = |pre|`,
-  `Ustar.Hdr{a, name, BL.len(data), 48, off, False{}}`;
-- `read_pax` (a pax block): it reads the member's own header past the
-  block, under the record's whole name, at
-  `off + 512 + slen(pax_record(name), 0) + padding(..)`;
-- `read_end`: the trailer (1024 zero bytes) at the end of `xs` reads as the
-  archive's end: `Ustar.Hdr{a, "", 0, 0, off, True{}}`;
+- `read_header` (no pax block, `Ustar.needs_pax(name) == False{}`):
+
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, off, False{}} : Ustar.Hdr}
+
+- `read_pax` (a pax block, `Ustar.needs_pax(name) == True{}`): it reads
+  the member's own header past the block, under the record's whole name:
+
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
+
+- `read_end`: the trailer at the end (`xs = BL.app(pre, BL.zeros(1024n))`,
+  same packing) reads as the archive's end:
+
+      {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+
+Also:
+
 - `archive_bytes`: an archive of `members_ok` members is bytes:
   `{BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}`.
 
