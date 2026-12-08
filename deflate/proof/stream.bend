@@ -198,6 +198,85 @@ def enc(+fs: List<&2, Fb>, +o: Nat) -> List<&2, Bool>:
         case Fb{+fin, +b}:
           S.app(encb(fin, o, b), enc(r, Nat.add(o, S.blen(encb(fin, o, b)))))
 
+# Any padding
+# -----------
+# enc writes a stored block's padding as zeros; a stream may hold any bits
+# there (RFC 1951 3.2.4, SPEC.bend's Stored). encp is enc with the padding
+# bits of each block taken from ps (one entry per block, used by stored
+# blocks only); padsok says each stored block's entry is as long as pad.
+# The offsets are enc's, so encp(fs, zps(fs, o), o) is enc(fs, o).
+
+def hdP(+ps: List<&2, List<&2, Bool>>) -> List<&2, Bool>:
+  match ps:
+    case Nil{}:
+      []
+    case Con{+p, +q}:
+      p
+
+def tlP(+ps: List<&2, List<&2, Bool>>) -> List<&2, List<&2, Bool>>:
+  match ps:
+    case Nil{}:
+      []
+    case Con{+p, +q}:
+      q
+
+# a block's bits with padding p (a stored block's; the others have none)
+def encbp(+fin: Bool, +o: Nat, +b: Blk, +p: List<&2, Bool>) -> List<&2, Bool>:
+  match b:
+    case BS{+bs}:
+      +n = lenb(bs)
+      S.app([fin, False{}, False{}], S.app(p, S.app(S.bitsn(16n, U32.from_nat(n)), S.app(S.bitsn(16n, U32.xor(U32.from_nat(n), 65535)), S.bbits(bs)))))
+    case BF{+ts}:
+      encb(fin, o, BF{ts})
+    case BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      encb(fin, o, BD{nl, nd, nc, cl, rle, lit, dst, ts})
+
+def encp(+fs: List<&2, Fb>, +ps: List<&2, List<&2, Bool>>, +o: Nat) -> List<&2, Bool>:
+  match fs:
+    case Nil{}:
+      []
+    case Con{+f, +r}:
+      match f:
+        case Fb{+fin, +b}:
+          S.app(encbp(fin, o, b, hdP(ps)), encp(r, tlP(ps), Nat.add(o, S.blen(encb(fin, o, b)))))
+
+def pok(+b: Blk, +o: Nat, +p: List<&2, Bool>) -> Bool:
+  match b:
+    case BS{+bs}:
+      Nat.is_eq(S.blen(p), pad(Nat.add(o, 3n)))
+    case BF{+ts}:
+      True{}
+    case BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      True{}
+
+def padsok(+fs: List<&2, Fb>, +ps: List<&2, List<&2, Bool>>, +o: Nat) -> Bool:
+  match fs:
+    case Nil{}:
+      True{}
+    case Con{+f, +r}:
+      match f:
+        case Fb{+fin, +b}:
+          Bool.and(pok(b, o, hdP(ps)), padsok(r, tlP(ps), Nat.add(o, S.blen(encb(fin, o, b)))))
+
+# enc's paddings
+def zpb(+o: Nat, +b: Blk) -> List<&2, Bool>:
+  match b:
+    case BS{+bs}:
+      S.zeros(pad(Nat.add(o, 3n)))
+    case BF{+ts}:
+      []
+    case BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      []
+
+def zps(+fs: List<&2, Fb>, +o: Nat) -> List<&2, List<&2, Bool>>:
+  match fs:
+    case Nil{}:
+      []
+    case Con{+f, +r}:
+      match f:
+        case Fb{+fin, +b}:
+          Con{zpb(o, b), zps(r, Nat.add(o, S.blen(encb(fin, o, b))))}
+
 # "A" under the fixed codes is the bytes 73 04 00 (zlib's raw deflate)
 def ex.fixed() -> {S.app(enc([Fb{True{}, BF{[TL{65}]}}], 0n), S.zeros(6n)) == S.bbits([115, 4, 0]) : List<&2, Bool>}:
   {==}

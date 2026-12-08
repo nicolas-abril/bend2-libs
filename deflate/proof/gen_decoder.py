@@ -490,10 +490,11 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
            "+hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, "
            "+hE: {Nat.is_lt(Nat.add(12n, P), 1n+E) == True{} : Bool}, +o: Nat, +ho: {r8(Nat.add(o, C)) == 0n : Nat}")
     HYPS = HYP + (", +fin: Bool, +bs: List<&2, U32>, +rest: List<&2, Bool>, "
-                  "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.encb(fin, o, St.BS{bs}), rest) : List<&2, Bool>}, "
+                  "+pb: List<&2, Bool>, +hpb: {S.blen(pb) == St.pad(Nat.add(o, 3n)) : Nat}, "
+                  "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.encbp(fin, o, St.BS{bs}, pb), rest) : List<&2, Bool>}, "
                   "+hby: {b8(bs) == bs : List<&2, U32>}, +hL: {S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))) == St.lenb(bs) : Nat}, "
                   "+hO: {Nat.is_lt(Pk.lenn(St.onto(bs, os)), Lk.Bd(e)) == True{} : Bool}")
-    ARGS = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, last, hP, hC, hz, hC33, hat, hE, o, ho, fin, bs, rest, hv, hby, hL, hO"
+    ARGS = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, last, hP, hC, hz, hC33, hat, hE, o, ho, fin, bs, rest, pb, hpb, hv, hby, hL, hO"
     globals().update(dict(R=R, OUT=OUT, O3=O3, p3=p3, b3=b3, c3=c3, P3=P3, C3=C3, A6=A6, O1=O1, O2=O2, LN=LN, P1=P1, P2=P2, L=L,
                           POSX=POSX, ATX=ATX, S0=S0, HYP=HYP, HYPS=HYPS, ARGS=ARGS))
 
@@ -538,7 +539,7 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
     fL = "U32.from_nat(%s)" % L
     Z2 = "S.app(S.bitsn(16n, U32.xor(%s, 65535)), S.bbits(bs))" % fL
     Z1 = "S.app(S.bitsn(16n, %s), %s)" % (fL, Z2)
-    Ap = "S.app(S.zeros(%s), %s)" % (pz, Z1)
+    Ap = "S.app(pb, %s)" % Z1
     VW3 = "Rd.VW(rs, E, %s, %s, %s)" % (P3, C3, b3)
     FFF = "[fin, False{}, False{}]"
     B3 = "S.bitsn(3n, Rd.mbuf(%s))" % O3
@@ -546,19 +547,19 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
     Y2 = "S.app(S.bitsn(16n, Rd.mbuf(%s)), %s)" % (O2, SG)
     Y1 = "S.app(S.bitsn(16n, Rd.mbuf(%s)), %s)" % (O1, Y2)
     let("hvA", "Rd.rb.view(rs, E, pos, buf, cnt, 3n, P, C, hz, {==}, e4P)")
-    let("e0", trans(LB, "S.app(St.encb(fin, o, St.BS{bs}), rest)", "Rd.VW(rs, E, P, C, buf)", "S.app(%s, %s)" % (B3, VW3),
-                    sym(LB, "Rd.VW(rs, E, P, C, buf)", "S.app(St.encb(fin, o, St.BS{bs}), rest)", "hv"), "hvA"))
+    let("e0", trans(LB, "S.app(St.encbp(fin, o, St.BS{bs}, pb), rest)", "Rd.VW(rs, E, P, C, buf)", "S.app(%s, %s)" % (B3, VW3),
+                    sym(LB, "Rd.VW(rs, E, P, C, buf)", "S.app(St.encbp(fin, o, St.BS{bs}, pb), rest)", "hv"), "hvA"))
     let("h3", "RB.cancel.l(%s, S.app(%s, rest), %s, %s, {==}, e0)" % (FFF, Ap, B3, VW3))
     let("hA", "RB.cancel.r(%s, S.app(%s, rest), %s, %s, {==}, e0)" % (FFF, Ap, B3, VW3))
     let("stv", "So.st.view(%s, %s, %s, E, %s, %s, hC3, hz3, h33, hE1, hE2)" % (p3, b3, c3, P3, C3))
     # st.view takes rs first
     lets[-1] = "  +stv = So.st.view(rs, %s, %s, %s, E, %s, %s, hC3, hz3, h33, hE1, hE2)" % (p3, b3, c3, P3, C3)
     let("e3", trans(LB, "S.app(%s, rest)" % Ap, VW3, "S.app(S.bitsn(%s, %s), %s)" % (r, b3, Y1), "hA", "stv"))
-    let("e4", trans(LB, "S.app(S.zeros(%s), S.app(%s, rest))" % (pz, Z1), "S.app(%s, rest)" % Ap, "S.app(S.bitsn(%s, %s), %s)" % (r, b3, Y1),
-                    sym(LB, "S.app(%s, rest)" % Ap, "S.app(S.zeros(%s), S.app(%s, rest))" % (pz, Z1), "RB.app.assoc(S.zeros(%s), %s, rest)" % (pz, Z1)), "e3"))
-    let("hlen", chain("Nat", ["S.blen(S.zeros(%s))" % pz, pz, r, "S.blen(S.bitsn(%s, %s))" % (r, b3)], [
-        "RB.zeros.len(%s)" % pz, "hpad", sym("Nat", "S.blen(S.bitsn(%s, %s))" % (r, b3), r, "RB.bits.len(%s, %s)" % (r, b3))]))
-    let("e5", "RB.cancel.r(S.zeros(%s), S.app(%s, rest), S.bitsn(%s, %s), %s, hlen, e4)" % (pz, Z1, r, b3, Y1))
+    let("e4", trans(LB, "S.app(pb, S.app(%s, rest))" % Z1, "S.app(%s, rest)" % Ap, "S.app(S.bitsn(%s, %s), %s)" % (r, b3, Y1),
+                    sym(LB, "S.app(%s, rest)" % Ap, "S.app(pb, S.app(%s, rest))" % Z1, "RB.app.assoc(pb, %s, rest)" % Z1), "e3"))
+    let("hlen", chain("Nat", ["S.blen(pb)", pz, r, "S.blen(S.bitsn(%s, %s))" % (r, b3)], [
+        "hpb", "hpad", sym("Nat", "S.blen(S.bitsn(%s, %s))" % (r, b3), r, "RB.bits.len(%s, %s)" % (r, b3))]))
+    let("e5", "RB.cancel.r(pb, S.app(%s, rest), S.bitsn(%s, %s), %s, hlen, e4)" % (Z1, r, b3, Y1))
     b16L = "S.bitsn(16n, %s)" % fL
     b16o1 = "S.bitsn(16n, Rd.mbuf(%s))" % O1
     let("e6", "RB.cancel.l(%s, S.app(%s, rest), %s, %s, {==}, e5)" % (b16L, Z2, b16o1, Y2))
@@ -1037,7 +1038,8 @@ def part_e():
            "+hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, "
            "+hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, "
            "+o: Nat, +ho: {r8(Nat.add(o, C)) == 0n : Nat}, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, "
-           "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.enc(fs, o), T) : List<&2, Bool>}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hw: {wfg(fs, os, Q) == True{} : Bool}, "
+           "+ps: List<&2, List<&2, Bool>>, +hps: {St.padsok(fs, ps, o) == True{} : Bool}, "
+           "+hv: {Rd.VW(rs, E, P, C, buf) == S.app(St.encp(fs, ps, o), T) : List<&2, Bool>}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hw: {wfg(fs, os, Q) == True{} : Bool}, "
            "+hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, os)), Lk.Bd(e)) == True{} : Bool}, "
            "+hc: {Nat.is_lt(Pk.lenn(St.sem(fs, os)), %s) == True{} : Bool}" % FU8)
 
@@ -1116,10 +1118,17 @@ def part_e():
                     l = lambda nm, v: ls.append(i2 + "+%s = %s" % (nm, v))
                     l("hwb", "wf.l(%s, %s, %s, os, Q, hw)" % (FIN, B, R))
                     l("oN", "Nat.add(o, S.blen(%s))" % ENCB)
-                    l("rest", "S.app(St.enc(%s, oN), T)" % R)
-                    l("hv2", chain(LB, [VWs, "S.app(St.enc(%s, o), T)" % FS, "S.app(S.app(%s, St.enc(%s, oN)), T)" % (ENCB, R), "S.app(%s, rest)" % ENCB],
-                                   ["hv", cong(LB, LB, "z => S.app(z, T)", "St.enc(%s, o)" % FS, "S.app(%s, St.enc(%s, oN))" % (ENCB, R), "en.c(%s, %s, %s, o)" % (FIN, B, R)),
-                                    "RB.app.assoc(%s, St.enc(%s, oN), T)" % (ENCB, R)]))
+                    ENCBP = "St.encbp(%s, o, %s, St.hdP(ps))" % (FIN, B)
+                    ENCR = "St.encp(%s, St.tlP(ps), oN)" % R
+                    l("rest", "S.app(%s, T)" % ENCR)
+                    HVT = [VWs, "S.app(St.encp(%s, ps, o), T)" % FS, "S.app(S.app(%s, %s), T)" % (ENCBP, ENCR), "S.app(%s, rest)" % ENCBP]
+                    HVP = ["hv", cong(LB, LB, "z => S.app(z, T)", "St.encp(%s, ps, o)" % FS, "S.app(%s, %s)" % (ENCBP, ENCR), "enp.c(%s, %s, %s, ps, o)" % (FIN, B, R)),
+                           "RB.app.assoc(%s, %s, T)" % (ENCBP, ENCR)]
+                    if BK != "BS":
+                        HVT.append("S.app(%s, rest)" % ENCB)
+                        HVP.append("{==}")
+                    l("hv2", chain(LB, HVT, HVP))
+                    l("hpsr", "Arr.BP.and.r(St.pok(%s, o, St.hdP(ps)), St.padsok(%s, St.tlP(ps), oN), hps)" % (B, R))
                     l("hOb", "le.lt(Pk.lenn(%s), Pk.lenn(St.sem(%s, %s)), Lk.Bd(e), sem.ge(%s, %s), hO)" % (H2, R, H2, R, H2))
                     if kind == "mid":
                         l("hwr", "Arr.BP.and.r(beq(False{}, isnilF(Con{g, t})), wfg(Con{g, t}, %s, Q), wf.r(%s, %s, %s, os, Q, hw))" % (H2, FIN, B, R))
@@ -1127,14 +1136,15 @@ def part_e():
                         VL = "S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs))))"
                         l("hby", "bok.b8(bs, Arr.BP.and.l(bok(bs), Nat.is_eq(%s, %s), hwb))" % (VL, L))
                         l("hL", "Pk.eq.true(%s, %s, Arr.BP.and.r(bok(bs), Nat.is_eq(%s, %s), hwb))" % (VL, L, VL, L))
-                        l("hE", "VB(rs, E, P, C, buf, St.enc(%s, o), T, hv, hT, hC33)" % FS)
-                        STA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, False{}, hP, hC, hz, hC33, hat, hE, o, ho, %s, bs, rest, hv2, hby, hL, hOb" % FIN
+                        l("hE", "VB(rs, E, P, C, buf, St.encp(%s, ps, o), T, hv, hT, hC33)" % FS)
+                        l("hpb", "Pk.eq.true(S.blen(St.hdP(ps)), St.pad(Nat.add(o, 3n)), Arr.BP.and.l(St.pok(%s, o, St.hdP(ps)), St.padsok(%s, St.tlP(ps), oN), hps))" % (B, R))
+                        STA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, pos, buf, cnt, P, C, os, at, False{}, hP, hC, hz, hC33, hat, hE, o, ho, %s, bs, rest, St.hdP(ps), hpb, hv2, hby, hL, hOb" % FIN
                         NX = "nxS(rs, %s, %s, bs)" % (S0F, FIN)
                         NXF = "%s, 0, 0, Nat.add(%s, %s), 0n, St.onto(bs, os), %s" % (POSX, L, P2, ATX)
                         EQ = "ST(%s)" % STA
                         EQD = None
                         AT_ = "STI.at(%s)" % STA
-                        INV = "%s, STI.P(%s), {==}, {==}, {==}, STI.at(%s), oN, STI.o(%s), T, hT, STI.v(%s)" % (NXF, STA, STA, STA, STA)
+                        INV = "%s, STI.P(%s), {==}, {==}, {==}, STI.at(%s), oN, STI.o(%s), T, hT, St.tlP(ps), hpsr, STI.v(%s)" % (NXF, STA, STA, STA, STA)
                     else:
                         RS0 = "Hb.RS{pos, buf, cnt, P, C}"
                         RF = "rF(rs, %s, ts)" % S0F if BK == "BF" else "rD(rs, %s, nc, cl, rle, lit, dst, ts)" % S0F
@@ -1145,9 +1155,9 @@ def part_e():
                         if BK == "BD":
                             l("hwd", "Arr.BP.and.l(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, os), hwb)")
                             l("hwt", "Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, os), hwb)")
-                        l("hRr", trans("Bool", "Nat.is_lt(S.blen(rest), 128n)", "Nat.is_lt(Nat.add(S.blen(St.enc(%s, oN)), S.blen(T)), 128n)" % R, "False{}",
-                                       cong("Nat", "Bool", "z => Nat.is_lt(z, 128n)", "S.blen(rest)", "Nat.add(S.blen(St.enc(%s, oN)), S.blen(T))" % R, "RB.app.len(St.enc(%s, oN), T)" % R),
-                                       "ge.add(S.blen(St.enc(%s, oN)), S.blen(T), 128n, hT)" % R))
+                        l("hRr", trans("Bool", "Nat.is_lt(S.blen(rest), 128n)", "Nat.is_lt(Nat.add(S.blen(St.encp(%s, St.tlP(ps), oN)), S.blen(T)), 128n)" % R, "False{}",
+                                       cong("Nat", "Bool", "z => Nat.is_lt(z, 128n)", "S.blen(rest)", "Nat.add(S.blen(St.encp(%s, St.tlP(ps), oN)), S.blen(T))" % R, "RB.app.len(St.encp(%s, St.tlP(ps), oN), T)" % R),
+                                       "ge.add(S.blen(St.encp(%s, St.tlP(ps), oN)), S.blen(T), 128n, hT)" % R))
                         TS = "Pk.lenn(St.tsem(ts, os))"
                         SM = "Pk.lenn(St.sem(%s, St.tsem(ts, os)))" % R
                         l("hfu", "Arr.V.Lt.mono(Hb.lent(ts), Pk.lenn(os), %s, le.lt(Nat.add(Hb.lent(ts), Pk.lenn(os)), %s, %s, Hb.tc.le(ts, %s, %s, os, %s), le.lt(%s, %s, %s, sem.ge(%s, St.tsem(ts, os)), hc)))" % (FU8, TS, FU8, LL, DD_, HWT, TS, SM, FU8, R))
@@ -1182,7 +1192,7 @@ def part_e():
                                      cong("Hb.RS", "D.Inf", "z => %s" % INFT("z"), TSR, RF, sym("Hb.RS", RF, TSR, RFE)),
                                      sym("D.Inf", RL(DSN_), INFT(RF), "rl.r(d, rs, n, e, cap, %s, St.tsem(ts, os), Hb.tsa(ts, at), %s)" % (RF, FIN))])
                         AT_ = "%s.a(%s)" % (LM, FBA)
-                        INV = "%s, Hb.ri.P(%s, fi), Hb.ri.C(%s, fi), Hb.ri.z(%s, fi), Hb.ri.c33(%s, fi), %s.a(%s), oN, hon, T, hT, fv" % (NXF, RF, RF, RF, RF, LM, FBA)
+                        INV = "%s, Hb.ri.P(%s, fi), Hb.ri.C(%s, fi), Hb.ri.z(%s, fi), Hb.ri.c33(%s, fi), %s.a(%s), oN, hon, T, hT, St.tlP(ps), hpsr, fv" % (NXF, RF, RF, RF, RF, LM, FBA)
                     # every step is an instance of a lemma over variables
                     # (bl.step, rn.*, nx.*, dat.e, dos.e): no conversion
                     # compares an expanded state against nx*(..) / run(..)
@@ -1353,6 +1363,51 @@ def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt:
     gen("at")
 
 
+emit('''
+# Any padding (stream.bend's encp)
+# --------------------------------
+
+def enp.c(+fin: Bool, +b: St.Blk, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +o: Nat) -> {St.encp(Con{St.Fb{fin, b}, r}, ps, o) == S.app(St.encbp(fin, o, b, St.hdP(ps)), St.encp(r, St.tlP(ps), Nat.add(o, S.blen(St.encb(fin, o, b))))) : List<&2, Bool>}:
+  {==}
+
+# enc is encp with zero padding
+def enc.zps(+fs: List<&2, St.Fb>, +o: Nat) -> {St.enc(fs, o) == St.encp(fs, St.zps(fs, o), o) : List<&2, Bool>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+f, +r}:
+      match f:
+        case St.Fb{+fin, +b}:
+          match b:
+            case St.BS{+bs}:
+              Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(St.encb(fin, o, St.BS{bs}), z), St.enc(r, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))), St.encp(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))), Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))), enc.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))))
+            case St.BF{+ts}:
+              Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(St.encb(fin, o, St.BF{ts}), z), St.enc(r, Nat.add(o, S.blen(St.encb(fin, o, St.BF{ts})))), St.encp(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BF{ts})))), Nat.add(o, S.blen(St.encb(fin, o, St.BF{ts})))), enc.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BF{ts})))))
+            case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+              Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}), z), St.enc(r, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})))), St.encp(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})))), Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})))), enc.zps(r, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})))))
+
+def pok.z(+b: St.Blk, +o: Nat) -> {St.pok(b, o, St.zpb(o, b)) == True{} : Bool}:
+  match b:
+    case St.BS{+bs}:
+      Equal.trans(Bool, Nat.is_eq(S.blen(S.zeros(St.pad(Nat.add(o, 3n)))), St.pad(Nat.add(o, 3n))), Nat.is_eq(St.pad(Nat.add(o, 3n)), St.pad(Nat.add(o, 3n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, St.pad(Nat.add(o, 3n))), S.blen(S.zeros(St.pad(Nat.add(o, 3n)))), St.pad(Nat.add(o, 3n)), RB.zeros.len(St.pad(Nat.add(o, 3n)))), Pk.eq.refl(St.pad(Nat.add(o, 3n))))
+    case St.BF{+ts}:
+      {==}
+    case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      {==}
+
+# enc's zero paddings are as long as pad
+def zps.ok(+fs: List<&2, St.Fb>, +o: Nat) -> {St.padsok(fs, St.zps(fs, o), o) == True{} : Bool}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+f, +r}:
+      match f:
+        case St.Fb{+fin, +b}:
+          Equal.trans(Bool, Bool.and(St.pok(b, o, St.zpb(o, b)), St.padsok(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, b)))), Nat.add(o, S.blen(St.encb(fin, o, b))))), Bool.and(True{}, St.padsok(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, b)))), Nat.add(o, S.blen(St.encb(fin, o, b))))), True{},
+            Equal.cong(Bool, Bool, z => Bool.and(z, St.padsok(r, St.zps(r, Nat.add(o, S.blen(St.encb(fin, o, b)))), Nat.add(o, S.blen(St.encb(fin, o, b))))), St.pok(b, o, St.zpb(o, b)), True{}, pok.z(b, o)),
+            zps.ok(r, Nat.add(o, S.blen(St.encb(fin, o, b)))))
+''')
+
 part_e()
 
 
@@ -1387,15 +1442,15 @@ def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt
           "+hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, "
           "+outn: U32, +e: Nat, +heq: {%s == e : Nat}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, "
           "+E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +fs: List<&2, St.Fb>, +T: List<&2, Bool>, "
-          "+hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +hv: {S.bbits(Rd.seg(E, rs, 0n)) == S.app(St.enc(fs, 0n), T) : List<&2, Bool>}, "
+          "+hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +ps: List<&2, List<&2, Bool>>, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +hv: {S.bbits(Rd.seg(E, rs, 0n)) == S.app(St.encp(fs, ps, 0n), T) : List<&2, Bool>}, "
           "+hw: {wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hne: {isnilF(fs) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), Lk.Bd(e)) == True{} : Bool}, "
           "+hc: {Nat.is_lt(Pk.lenn(St.sem(fs, [])), U32.to_nat((outn + 1024 : U32))) == True{} : Bool}, "
           "+hf: {Nat.is_lt(lenF(fs), 1n+%s) == True{} : Bool}") % (DF, F)
     lets = []
     l = lambda nm, v: lets.append("  +%s = %s" % (nm, v))
-    l("hv0", trans(LB, "Rd.VW(rs, E, 0n, 0n, 0)", "S.bbits(Rd.seg(E, rs, 0n))", "S.app(St.enc(fs, 0n), T)",
+    l("hv0", trans(LB, "Rd.VW(rs, E, 0n, 0n, 0)", "S.bbits(Rd.seg(E, rs, 0n))", "S.app(St.encp(fs, ps, 0n), T)",
                    cong("Nat", LB, "z => S.bbits(Rd.seg(z, rs, 0n))", "Nat.sub(E, 0n)", "E", "Lk.sub0(E)"), "hv"))
-    BA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, outn, E, hEd, 0, 0, 0, 0n, 0n, [], 0, {==}, {==}, {==}, {==}, {==}, 0n, {==}, T, hT, hv0, S.p2(15n), rflN(S.p2(15n)), hw, hne, hO, hc"
+    BA = "d, hd, h2, rs, hl, n, hn, e, he, h2e, outn, E, hEd, 0, 0, 0, 0n, 0n, [], 0, {==}, {==}, {==}, {==}, {==}, 0n, {==}, T, hT, ps, hps, hv0, S.p2(15n), rflN(S.p2(15n)), hw, hne, hO, hc"
     l("hos", "run.os(fs, rs, 0, 0, 0, 0n, 0n, [], 0, False{}, S.p2(15n), hw)")
     l("hlo", trans("Bool", lt("Pk.lenn(%s)" % OS, "Lk.Bd(e)"), lt("Pk.lenn(St.sem(fs, []))", "Lk.Bd(e)"), T,
                    cong(LU, "Bool", "z => Nat.is_lt(Pk.lenn(z), Lk.Bd(e))", OS, "St.sem(fs, [])", "hos"), "hO"))
@@ -1423,14 +1478,23 @@ def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt
         "Lk.SR(%s, [])" % OS,
         cong(LU, LU, "z => Lk.RM(z, [])", OS, "St.sem(fs, [])", "hos")])
     emit('''# inflate on a packed input whose bytes from 0 (up to E, zeros past its
-# end) hold enc(fs, 0) and then at least 128 bits, for a well-formed fs of
-# blocks (at most n + 1 of them) whose bytes fit the
-# output (and its capacity outn plus the codes' slack): the bytes it reads
-# back are the stream's, in order (RM: reversed and masked to bytes)
-def DEC(%s) -> {%s == %s : List<&2, U32>}:
+# end) hold encp(fs, ps, 0) (stored blocks padded with any bits) and then
+# at least 128 bits, for a well-formed fs of blocks (at most n + 1 of
+# them) whose bytes fit the output (and its capacity outn plus the codes'
+# slack): the bytes it reads back are the stream's, in order (RM: reversed
+# and masked to bytes)
+def DEC.p(%s) -> {%s == %s : List<&2, U32>}:
 %s
   %s
 ''' % (HY, XI, X8, pruned(lets, body), body))
+    HY0 = HY.replace("+ps: List<&2, List<&2, Bool>>, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, ", "").replace("St.encp(fs, ps, 0n)", "St.enc(fs, 0n)")
+    ZP = "St.encp(fs, St.zps(fs, 0n), 0n)"
+    HV = trans(LB, "S.bbits(Rd.seg(E, rs, 0n))", "S.app(St.enc(fs, 0n), T)", "S.app(%s, T)" % ZP, "hv",
+               cong(LB, LB, "z => S.app(z, T)", "St.enc(fs, 0n)", ZP, "enc.zps(fs, 0n)"))
+    emit('''# ... enc(fs, 0): the padding zeros
+def DEC(%s) -> {%s == %s : List<&2, U32>}:
+  DEC.p(d, hd, h2, rs, hl, n, hn, outn, e, heq, he, h2e, E, hEd, fs, T, hT, St.zps(fs, 0n), zps.ok(fs, 0n), %s, hw, hne, hO, hc, hf)
+''' % (HY0, XI, X8, HV))
 
 
 part_f()
