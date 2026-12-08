@@ -2,9 +2,9 @@
 # go out run-length coded (RFC 1951 3.2.7); decoding the run-length tokens
 # by the RFC's rule gives the lengths back.
 import Base
-import ./array.bend as Arr
-import ./arith.bend as Arith
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/arith.bend as Arith
+import ../../proof-kit/packed.bend as Pk
 import ../deflate.bend as D
 
 # Lists of lengths

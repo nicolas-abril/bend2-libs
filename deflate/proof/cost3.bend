@@ -4,7 +4,7 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hcnt.bend as K
 import ./hufflens.bend as HF
 import ./henc.bend as HE

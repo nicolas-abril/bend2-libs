@@ -1,12 +1,12 @@
 # L6: LZ77. The matcher's tokens decode to the chunk they cover. See
 # PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
-import ./bytes.bend as By
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bytes.bend as By
+import ../../proof-kit/packed.bend as Pk
 import ./lzw.bend as Lw
 import ./lzb.bend as Lb
-import ./ctz.bend as Cz
+import ../../proof-kit/ctz.bend as Cz
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
 

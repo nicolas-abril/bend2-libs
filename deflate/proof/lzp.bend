@@ -3,8 +3,8 @@
 # token is valid and the tables stay below the new position. See
 # PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lz77.bend as L
 import ./lzc.bend as C
 import ./lzg.bend as G
@@ -12,7 +12,7 @@ import ./lzr.bend as R
 import ./lzt.bend as T
 import ./link.bend as Lk
 import ./lzb.bend as Lb
-import ./bytes.bend as By
+import ../../proof-kit/bytes.bend as By
 import ./stream.bend as St
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words

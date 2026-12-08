@@ -5,8 +5,8 @@
 # bytes), and list facts (prefix cancellation, R.len as posn).
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./reader.bend as Rd
 import ./topa.bend as Ta

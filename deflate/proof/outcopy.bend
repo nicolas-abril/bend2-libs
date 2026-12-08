@@ -4,9 +4,9 @@
 import Base
 import ./spec.bend as S
 import ./rbits.bend as RB
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./bytes.bend as By
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/bytes.bend as By
 import ./link.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob

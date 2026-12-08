@@ -50,8 +50,8 @@ w('''# L7, encoder chunks, part 3: bk_loop on the model run. The run follows
 import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./ubits.bend as U
 import ./writer.bend as Wr
 import ./decoder.bend as Dc

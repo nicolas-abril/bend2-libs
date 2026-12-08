@@ -8,8 +8,8 @@
 import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
 import ./link.bend as Lk
 import ./lz77.bend as L

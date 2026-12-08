@@ -31,13 +31,13 @@ w('''# Batch Y, part (b): level 0 with a dictionary (PROOF-PLAN.md, "Batch Y";
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./chunks2.bend as C2
 import ./enloop.bend as El
 import ./entile.bend as Et

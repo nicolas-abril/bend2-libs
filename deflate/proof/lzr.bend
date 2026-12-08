@@ -2,8 +2,8 @@
 # walk's invariant (proof/lzc.bend's cinv) and a bound on the positions, so
 # R.loop and RG apply. See PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./lzb.bend as Lb
 import ./lz77.bend as L
 import ./lzc.bend as C

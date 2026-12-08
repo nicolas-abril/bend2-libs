@@ -6,7 +6,7 @@
 import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./concat.bend as Cn
 import ./link.bend as Lk
 import ./decoder.bend as Dc
@@ -19,7 +19,7 @@ import ./chunks2.bend as C2
 import ./bbytes.bend as By
 import ./b0top.bend as B0
 import ./bbatch.bend as Bb
-import ./packed.bend as Pk
+import ../../proof-kit/packed.bend as Pk
 import ./tables.bend as Tb
 import ../roundtrip.bend as R
 import ../deflate.bend as D

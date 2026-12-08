@@ -2,9 +2,9 @@
 # and the facts the composition needs. See PROOF-PLAN.md (Chunks layer).
 import Base
 import ../deflate.bend as D
-import ./array.bend as Arr
-import ./divmod.bend as DM
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/divmod.bend as DM
+import ../../proof-kit/packed.bend as Pk
 import ./chunks.bend as C
 
 # Order, with LE(a, b) written {Nat.is_lt(a, 1n+b) == True{} : Bool}

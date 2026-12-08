@@ -2,9 +2,9 @@
 # PROOF-PLAN.md.
 import Base
 import ../deflate.bend as D
-import ./array.bend as Arr
-import ./divmod.bend as DM
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/divmod.bend as DM
+import ../../proof-kit/packed.bend as Pk
 import ../../byte-words/words.bend as Words
 import ../roundtrip.bend as R
 

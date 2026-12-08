@@ -3,7 +3,7 @@
 # big values, so only small Nats are compared; the big values meet their
 # 2^k bounds by is_lt evaluations alone, never by conversion.
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./chunks2.bend as C2
 import ./bign.bend as Bn
 import ./topa.bend as Ta

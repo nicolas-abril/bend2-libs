@@ -3,7 +3,7 @@
 # empty counts. It is done once, in DS0, over variables for everything
 # else; the rest of the pass is symbolic (the tables stay unevaluated).
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./writer.bend as Wr

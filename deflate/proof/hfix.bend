@@ -2,7 +2,7 @@
 # RFC 1951's fixed lengths (stream.bend's fixlit / fixdst), both valid.
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hmath.bend as H
 import ./hcnt.bend as K
 import ./henc.bend as E

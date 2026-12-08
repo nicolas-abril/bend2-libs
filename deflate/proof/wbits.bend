@@ -3,8 +3,8 @@
 # bottom bit (padding a zero on top), and S.bitsn(k, v) is the first k
 # bits padded with zeros. Used by the Tables layer (proof/tables.bend).
 import Base
-import ./bits.bend as Bits
-import ./array.bend as Arr
+import ../../proof-kit/bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
 import ./spec.bend as S
 
 def wl(+n: Nat, +w: Word(n)) -> List<&2, Bool>:

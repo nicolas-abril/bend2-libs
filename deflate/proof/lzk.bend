@@ -2,7 +2,7 @@
 # previous one ends, decode the chunk from the first block's start to the
 # last one's end. See PROOF-PLAN.md (LZ77 layer).
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./lzp.bend as P
 import ./lzs.bend as S
 import ./tables.bend as Tb

@@ -1,10 +1,10 @@
 # A U32 as its 32 bits, least significant first: bitsn is a take of them,
 # and or, shln and shrn are list operations (PROOF-PLAN.md, Writer layer).
 import Base
-import ./bits.bend as Bits
+import ../../proof-kit/bits.bend as Bits
 import ./spec.bend as S
-import ./array.bend as Arr
-import ./packed.bend as Lt0
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Lt0
 
 def wbits(+n: Nat, +w: Word(n)) -> List<&2, Bool>:
   match n w:

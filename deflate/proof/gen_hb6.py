@@ -45,11 +45,11 @@ out = f"""# Output bound, part 7 (PROOF-PLAN.md, "Room at 18"): the total over t
 # `python3 proof/gen_hb6.py proof/hb6.bend`.
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./tables.bend as Tb
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
 import ./concat.bend as Cn
 import ./chunks.bend as C

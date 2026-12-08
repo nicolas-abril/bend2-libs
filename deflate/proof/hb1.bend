@@ -6,7 +6,7 @@
 import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./link.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr

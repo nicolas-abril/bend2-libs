@@ -5,9 +5,9 @@
 # (enfuel2's HEND). The per-chunk DFH (df_1 per block) stays an argument
 # (WK). See PROOF-PLAN.md (Encoder chunks, part 5).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
-import ./divmod.bend as DM
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/divmod.bend as DM
 import ./lzt.bend as T
 import ./lzp.bend as P
 import ./lzs.bend as S

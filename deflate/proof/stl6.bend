@@ -5,7 +5,7 @@
 # stream law with every closed hypothesis discharged.
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./link.bend as Lk
 import ./chunks2.bend as C2
 import ./stl1.bend as F

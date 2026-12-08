@@ -3,8 +3,8 @@
 # hrev reverse a code so the LSB-first writer sends it MSB first).
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
-import ./bits.bend as Bits
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/bits.bend as Bits
 import ./hmath.bend as H
 import ../deflate.bend as D
 

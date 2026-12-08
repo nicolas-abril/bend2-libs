@@ -2,8 +2,8 @@
 # lemmas for stl4's two closed bounds (still to do, see the end).
 import Base
 import ./spec.bend as Sp
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./chunks2.bend as C2
 import ./stl1.bend as F

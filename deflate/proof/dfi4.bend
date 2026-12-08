@@ -2,7 +2,7 @@
 # (ku = El.kc(slow), Ex = Es.kE(slow)): to_nat(ku) < 2^Ex and Ex < 32.
 # See PROOF-PLAN.md (DFP invariants).
 import Base
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./enloop.bend as El
 import ./enstart.bend as Es
 

@@ -6,8 +6,8 @@
 import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./decoder.bend as Dc
 import ./lzp.bend as P
 import ./concat.bend as Cn

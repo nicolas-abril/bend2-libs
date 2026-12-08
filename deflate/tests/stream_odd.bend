@@ -3,6 +3,7 @@
 # zeros, a small alphabet, runs), at every level; prints ok per size.
 import Base
 import ../roundtrip.bend as R
+import ../../gzip-frame/roundtrip.bend as GR
 
 def lcg(+s: U32) -> U32:
   (s * 1103515245 + 12345 : U32)
@@ -54,7 +55,7 @@ def batches(l: List<&2, U32>, +kind: U32, +seed: U32) -> List<&1, List<&2, U32>>
 
 def one(+level: U32, +kind: U32, +ll: List<&2, U32>) -> Bool:
   +all = R.all_bytes(batches(ll, kind, (level * 13 + kind : U32)))
-  eq(R.inflate_stream(R.stream_bytes(level, batches(ll, kind, (level * 13 + kind : U32))), R.len(all)), all) && eq(R.gunzip(R.gz_stream(level, 12345, batches(ll, kind, (level * 13 + kind : U32)), R.len(all))), all)
+  eq(R.inflate_stream(R.stream_bytes(level, batches(ll, kind, (level * 13 + kind : U32))), R.len(all)), all) && eq(GR.gunzip(GR.gz_stream(level, 12345, batches(ll, kind, (level * 13 + kind : U32)), R.len(all))), all)
 
 def say(+name: String, ok: Bool) -> IO(Unit):
   match ok:

@@ -4,8 +4,8 @@
 # frequencies by definition), the token words hold the tokens (tkm), the
 # count is the list's length. See PROOF-PLAN.md (DFH).
 import Base
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./lz77.bend as L
 import ./lzc.bend as C

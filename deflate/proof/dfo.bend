@@ -3,7 +3,7 @@
 # code lengths past HCLEN are zero). See PROOF-PLAN.md (DFH).
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./tables.bend as Tb
 import ./header.bend as H
 import ./hufflens.bend as HF

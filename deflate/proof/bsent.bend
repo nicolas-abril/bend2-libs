@@ -5,10 +5,10 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./header.bend as H
 import ./hufflens.bend as HF
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./btrunc.bend as BT
 import ./encblock.bend as E
 import ./hdyn.bend as Hy

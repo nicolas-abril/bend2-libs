@@ -4,14 +4,14 @@
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
-import ./array.bend as Arr
-import ./packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
 import ./link.bend as Lk
 import ./reader.bend as Rd
 import ./rbits.bend as RB
 import ./outbuf.bend as Ob
 import ./chunks.bend as Ch
-import ./divmod.bend as DM
+import ../../proof-kit/divmod.bend as DM
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
 import ./level0.bend as L0

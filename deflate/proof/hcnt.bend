@@ -2,10 +2,10 @@
 # counts it (shared by the encoder's tb_of and the decoder's huf_build).
 import Base
 import ./spec.bend as S
-import ./array.bend as Arr
+import ../../proof-kit/array.bend as Arr
 import ./hmath.bend as H
 import ../deflate.bend as D
-import ./packed.bend as Pk
+import ../../proof-kit/packed.bend as Pk
 
 # Helpers
 # -------
