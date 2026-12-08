@@ -7,13 +7,14 @@ import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/bytes.bend as By
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./outword.bend as Ow
 import ./outcopy.bend as Oc
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # k input bytes from I appended to the output list
 def scp(k: Nat, +os: List<&2, U32>, +rs: List<&2, U32>, +I: Nat) -> List<&2, U32>:
@@ -64,8 +65,8 @@ def sw.ok(m: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       +os2 = scp(4n, os, rs, I)
       +hbi2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+I), Lk.Bd(d)), Nat.is_lt(4n+Nat.add(Ob.dd(p), I), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Ob.dd(p), 4n+I), 4n+Nat.add(Ob.dd(p), I), Oc.add4s(Ob.dd(p), I)), hbi)
       +hbo2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+Pk.lenn(os)), Lk.Bd(e)), Nat.is_lt(4n+Nat.add(Ob.dd(p), Pk.lenn(os)), Lk.Bd(e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(e)), Nat.add(Ob.dd(p), 4n+Pk.lenn(os)), 4n+Nat.add(Ob.dd(p), Pk.lenn(os)), Oc.add4s(Ob.dd(p), Pk.lenn(os))), hbo)
-      +hI4 = Rd.lt.addr(Ob.dd(p), 4n+I, Lk.Bd(d), hbi2)
-      +ho4 = Rd.lt.addr(Ob.dd(p), 4n+Pk.lenn(os), Lk.Bd(e), hbo2)
+      +hI4 = Nt.lt.addr(Ob.dd(p), 4n+I, Lk.Bd(d), hbi2)
+      +ho4 = Nt.lt.addr(Ob.dd(p), 4n+Pk.lenn(os), Lk.Bd(e), hbo2)
       +V = By.b4(By.byte0(Pk.Sp(rs, I)), By.byte0(Pk.Sp(rs, 1n+I)), By.byte0(Pk.Sp(rs, 2n+I)), By.byte0(Pk.Sp(rs, 3n+I)))
       +W4 : List<&2, U32> = Con{By.b4(By.byte0(Pk.Sp(rs, 3n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, 2n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, 1n+I)), Z, Z, Z), Con{By.b4(By.byte0(Pk.Sp(rs, I)), Z, Z, Z), os}}}}
       +el = Ow.le.ok(d, hd, h2, rs, ip, I, hI, hl, hI4)
@@ -96,8 +97,8 @@ def sc.ok(k: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       +os2 : List<&2, U32> = Con{b, os}
       +hbi2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+I), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, I), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+I), 1n+Nat.add(p, I), Arr.C4.Nat.add_succ(p, I)), hbi)
       +hbo2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+Pk.lenn(os)), Lk.Bd(e)), Nat.is_lt(1n+Nat.add(p, Pk.lenn(os)), Lk.Bd(e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(e)), Nat.add(p, 1n+Pk.lenn(os)), 1n+Nat.add(p, Pk.lenn(os)), Arr.C4.Nat.add_succ(p, Pk.lenn(os))), hbo)
-      +hI1 = Rd.lt.addr(p, 1n+I, Lk.Bd(d), hbi2)
-      +ho1 = Rd.lt.addr(p, 1n+Pk.lenn(os), Lk.Bd(e), hbo2)
+      +hI1 = Nt.lt.addr(p, 1n+I, Lk.Bd(d), hbi2)
+      +ho1 = Nt.lt.addr(p, 1n+Pk.lenn(os), Lk.Bd(e), hbo2)
       +T = Pk.packr(d, rs)
       +eb = Equal.trans(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(T), ip), (Arr.AR.toArr(T), Pk.M.byte(d, T, I)), (Arr.AR.toArr(T), b), Lk.bt(d, hd, T, Pk.packr.perf(d, rs), ip, I, hI, Pk.lt.pred(I, Lk.Bd(d), hI1)),
         Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(T), z), Pk.M.byte(d, T, I), b, Pk.Read(d, rs, I, Pk.q4.lt(I, Arr.AR.P2(d), Pk.lt.pred(I, Lk.Bd(d), hI1)), hl)))
@@ -115,7 +116,7 @@ def posw.nat(m: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: 
       hP
     case 1n+(+j):
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(j), 4n+P), Lk.Bd(d)), Nat.is_lt(4n+Nat.add(Ob.dd(j), P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Ob.dd(j), 4n+P), 4n+Nat.add(Ob.dd(j), P), Oc.add4s(Ob.dd(j), P)), hb)
-      Equal.trans(Nat, U32.to_nat(posw(j, (p + 4 : U32))), Nat.add(Ob.dd(j), 4n+P), 4n+Nat.add(Ob.dd(j), P), posw.nat(j, d, h2, (p + 4 : U32), 4n+P, Oc.add4.ok(d, h2, p, P, hP, Rd.lt.addr(Ob.dd(j), 4n+P, Lk.Bd(d), hb2)), hb2), Oc.add4s(Ob.dd(j), P))
+      Equal.trans(Nat, U32.to_nat(posw(j, (p + 4 : U32))), Nat.add(Ob.dd(j), 4n+P), 4n+Nat.add(Ob.dd(j), P), posw.nat(j, d, h2, (p + 4 : U32), 4n+P, Oc.add4.ok(d, h2, p, P, hP, Nt.lt.addr(Ob.dd(j), 4n+P, Lk.Bd(d), hb2)), hb2), Oc.add4s(Ob.dd(j), P))
 
 def posc.nat(k: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: U32, +P: Nat, +hP: {U32.to_nat(p) == P : Nat}, +hb: {Nat.is_lt(Nat.add(k, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(posc(k, p)) == Nat.add(k, P) : Nat}:
   match k:
@@ -123,7 +124,7 @@ def posc.nat(k: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: 
       hP
     case 1n+(+j):
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(j, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(j, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(j, 1n+P), 1n+Nat.add(j, P), Arr.C4.Nat.add_succ(j, P)), hb)
-      Equal.trans(Nat, U32.to_nat(posc(j, (p + 1 : U32))), Nat.add(j, 1n+P), 1n+Nat.add(j, P), posc.nat(j, d, h2, (p + 1 : U32), 1n+P, Lk.succ.ok(d, h2, p, P, hP, Rd.lt.addr(j, 1n+P, Lk.Bd(d), hb2)), hb2), Arr.C4.Nat.add_succ(j, P))
+      Equal.trans(Nat, U32.to_nat(posc(j, (p + 1 : U32))), Nat.add(j, 1n+P), 1n+Nat.add(j, P), posc.nat(j, d, h2, (p + 1 : U32), 1n+P, Lk.succ.ok(d, h2, p, P, hP, Nt.lt.addr(j, 1n+P, Lk.Bd(d), hb2)), hb2), Arr.C4.Nat.add_succ(j, P))
 
 # len = 4 (len >> 2) + (len & 3)
 def lenE(+len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}) -> {Nat.add(Ob.dd(U32.to_nat(U32.shrn(len, 2n))), U32.to_nat(U32.and(len, 3))) == L : Nat}:
@@ -147,8 +148,8 @@ def tail.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
   +E = lenE(len, L, hL)
   +bi = bnd.split(Ob.dd(nw), k, L, I, Lk.Bd(d), E, hbi)
   +bo = bnd.split(Ob.dd(nw), k, L, Pk.lenn(os), Lk.Bd(e), E, hbo)
-  +hbw = Rd.lt.addr(k, Nat.add(Ob.dd(nw), I), Lk.Bd(d), bi)
-  +hbwo = Rd.lt.addr(k, Nat.add(Ob.dd(nw), Pk.lenn(os)), Lk.Bd(e), bo)
+  +hbw = Nt.lt.addr(k, Nat.add(Ob.dd(nw), I), Lk.Bd(d), bi)
+  +hbwo = Nt.lt.addr(k, Nat.add(Ob.dd(nw), Pk.lenn(os)), Lk.Bd(e), bo)
   +os1 = scp(Ob.dd(nw), os, rs, I)
   +ln1 = lenn.scp(Ob.dd(nw), os, rs, I)
   +hat1 = Equal.trans(Nat, U32.to_nat(posw(nw, at)), Nat.add(Ob.dd(nw), Pk.lenn(os)), Pk.lenn(os1), posw.nat(nw, e, h2e, at, Pk.lenn(os), hat, hbwo), Equal.sym(Nat, Pk.lenn(os1), Nat.add(Ob.dd(nw), Pk.lenn(os)), ln1))
@@ -326,6 +327,6 @@ def st.end(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +len: U32, +L:
   +k = U32.to_nat(U32.and(len, 3))
   +E = lenE(len, L, hL)
   +bi = bnd.split(Ob.dd(nw), k, L, P, Lk.Bd(d), E, hb)
-  +hbw = Rd.lt.addr(k, Nat.add(Ob.dd(nw), P), Lk.Bd(d), bi)
+  +hbw = Nt.lt.addr(k, Nat.add(Ob.dd(nw), P), Lk.Bd(d), bi)
   Equal.trans(Nat, U32.to_nat(posc(k, posw(nw, p))), Nat.add(k, Nat.add(Ob.dd(nw), P)), Nat.add(L, P), posc.nat(k, d, h2, posw(nw, p), Nat.add(Ob.dd(nw), P), posw.nat(nw, d, h2, p, P, hP, hbw), bi),
     Equal.trans(Nat, Nat.add(k, Nat.add(Ob.dd(nw), P)), Nat.add(Nat.add(Ob.dd(nw), k), P), Nat.add(L, P), Equal.sym(Nat, Nat.add(Nat.add(Ob.dd(nw), k), P), Nat.add(k, Nat.add(Ob.dd(nw), P)), Oc.add.swap(Ob.dd(nw), k, P)), Equal.cong(Nat, Nat, z => Nat.add(z, P), Nat.add(Ob.dd(nw), k), L, E)))

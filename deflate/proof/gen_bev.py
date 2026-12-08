@@ -32,7 +32,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./decoder.bend as Dc
 import ./lzp.bend as P
-import ./concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ./chunks.bend as C
 import ./ubits.bend as U
 import ./enloop.bend as El
@@ -42,6 +42,7 @@ import ./entile2.bend as E2
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 """]
 
 ev = get("EV")

@@ -2,6 +2,8 @@
 # without the invariant components, carrying BKL's invariants, the pass's
 # count bound (dfi1) and a running room budget (dfi2).
 # `python3 proof/gen_dfi3.py proof/dfi3.bend proof/dfi5.bend proof/dfi5pbm.txt`
+# then `python3 proof/split_dfi5.py proof/dfi5.bend proof/dfi6.bend` (see there
+# for the split files hand-edited since).
 import sys
 def terms(ks, final, Ex="Ex"):
     FL=f"Z.flt({ks})"; FD=f"Z.fdt({ks})"; ts=f"Z.tsl({ks}, [])"
@@ -58,7 +60,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./lz77.bend as Lz
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -85,6 +87,7 @@ import ./dfh.bend as H
 import ./dfi1.bend as I1
 import ./dfi2.bend as I2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # the stored path's allowance per block (bytes): 64 + 2 cov
 def SCf(+ks: List<&2, Lp.TkM>) -> Nat:
@@ -131,11 +134,11 @@ def HVB(+z1: Zl.MZ, +n: U32, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +Kz: Nat, 
 
 # Exported: the count bounds from the pass's bound kl < 2 + Kn
 def HKB(+z1: Zl.MZ, +n: U32, +Kn: Nat, +Ex: Nat, +hu: {I1.zub(2n+Kn, z1) == True{} : Bool}, +hKb: {Nat.is_lt(Kn, Arr.AR.P2(Ex)) == True{} : Bool}) -> {Nat.is_lt(K.kn(H.tks(Eb.zs(z1, n))), 1n+Arr.AR.P2(Ex)) == True{} : Bool}:
-  +h1 = Lz.le.lt(Fu.zkl(z1), 1n+Kn, 1n+Arr.AR.P2(Ex), ZUB(z1, 2n+Kn, hu), hKb)
+  +h1 = Nt.le.lt(Fu.zkl(z1), 1n+Kn, 1n+Arr.AR.P2(Ex), ZUB(z1, 2n+Kn, hu), hKb)
   Equal.trans(Bool, Nat.is_lt(K.kn(H.tks(Eb.zs(z1, n))), 1n+Arr.AR.P2(Ex)), Nat.is_lt(Fu.zkl(z1), 1n+Arr.AR.P2(Ex)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Arr.AR.P2(Ex)), K.kn(H.tks(Eb.zs(z1, n))), Fu.zkl(z1), KNZ(z1, n)), h1)
 
 def HKK(+z1: Zl.MZ, +n: U32, +Kn: Nat, +dB: Nat, +hu: {I1.zub(2n+Kn, z1) == True{} : Bool}, +hK4: {Nat.is_lt(4n+Kn, Lk.Bd(dB)) == True{} : Bool}) -> {Nat.is_lt(3n+K.kn(H.tks(Eb.zs(z1, n))), Lk.Bd(dB)) == True{} : Bool}:
-  +h1 = Lz.le.lt(3n+Fu.zkl(z1), 4n+Kn, Lk.Bd(dB), ZUB(z1, 2n+Kn, hu), hK4)
+  +h1 = Nt.le.lt(3n+Fu.zkl(z1), 4n+Kn, Lk.Bd(dB), ZUB(z1, 2n+Kn, hu), hK4)
   Equal.trans(Bool, Nat.is_lt(3n+K.kn(H.tks(Eb.zs(z1, n))), Lk.Bd(dB)), Nat.is_lt(3n+Fu.zkl(z1), Lk.Bd(dB)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(3n+x, Lk.Bd(dB)), K.kn(H.tks(Eb.zs(z1, n))), Fu.zkl(z1), KNZ(z1, n)), h1)
 
 # hs with budget j is hs with budget 0 plus j
@@ -210,7 +213,7 @@ Cn=f"U32.to_nat(Z.mcov({ks}))"
 hX=f"W1.QX({z1}, n, d, t, B, N, {Kk}, hz1, hNd)"
 eB=f"Equal.trans(Nat, Nat.add(B, {Cn}), Z.kend(B, {ks}), {Bn}, Sc.KC({ks}, B, d, h2d, {hX}), Equal.sym(Nat, {Bn}, Z.kend(B, {ks}), W1.QI({z1}, n, d, t, B, N, {Kk}, hz1)))"
 hBN=f"W1.ZLN({z1}, d, t, B, N, {Kk}, hz1)"
-hC=f"Sz.CLE(N, B, {Cn}, C2.le.rw(Nat.add(B, {Cn}), {Bn}, N, {eB}, {hBN}))"
+hC=f"Sz.CLE(N, B, {Cn}, Nt.le.rw(Nat.add(B, {Cn}), {Bn}, N, {eB}, {hBN}))"
 HR1=f"S2.CRS(p, Ex, {ks}, {F}, N, B, {Hh}, Lk.Bd(dm), Q, hQ, HKB({z1}, n, U32.to_nat(ku), Ex, hu1, hKb), {hC}, hr)"
 hs0=f"HS0(Nat.add({SCk}, 0n), {T['P1']}, {T['P2']}, {T['R1']}, {T['T']}, {Hh}, Lk.Bd(dm), {HR1})"
 qp=lambda nm: f"QB.{nm}({QA}, qb)"

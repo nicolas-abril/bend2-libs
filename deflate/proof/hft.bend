@@ -12,6 +12,7 @@ import ./htab.bend as T
 import ./hfast.bend as HF
 import ../../proof-kit/packed.bend as Pk
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Low bits of Nats
 # ----------------
@@ -129,7 +130,7 @@ def ai1(+xs: List<&2, Bool>, +ys: List<&2, Bool>, +as: List<&2, Bool>, +bs: List
       Arr.C1.Bool.clash.ft({Con{x, xt} == [] : List<&2, Bool>}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 1n+S.blen(xt), 0n, hl))
     case Con{+x, +xt} Con{+y, +yt}:
       +eh = Equal.cong(List<&2, Bool>, Bool, z => W.hdb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e)
-      +et = ai1(xt, yt, as, bs, Equal.cong(Nat, Nat, z => W.prd(z), 1n+S.blen(xt), 1n+S.blen(yt), hl), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => W.tlb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e))
+      +et = ai1(xt, yt, as, bs, Equal.cong(Nat, Nat, z => Nt.prd(z), 1n+S.blen(xt), 1n+S.blen(yt), hl), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => W.tlb(z), Con{x, S.app(xt, as)}, Con{y, S.app(yt, bs)}, e))
       Equal.trans(List<&2, Bool>, Con{x, xt}, Con{y, xt}, Con{y, yt}, Equal.cong(Bool, List<&2, Bool>, z => Con{z, xt}, x, y, eh), Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{y, z}, xt, yt, et))
 
 # equal low L + k bits: equal low L bits
@@ -702,7 +703,7 @@ def canc(+a: Nat, +x: Nat, +y: Nat, +e: {Nat.add(a, x) == Nat.add(a, y) : Nat}) 
     case 0n:
       e
     case 1n+(+p):
-      canc(p, x, y, Equal.cong(Nat, Nat, z => W.prd(z), 1n+Nat.add(p, x), 1n+Nat.add(p, y), e))
+      canc(p, x, y, Equal.cong(Nat, Nat, z => Nt.prd(z), 1n+Nat.add(p, x), 1n+Nat.add(p, y), e))
 
 # a shorter code a < K cannot be read too
 def pf.lt(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i) == 1n+a : Nat}, +hil: {Nat.is_lt(i, S.lenl(l)) == True{} : Bool}, +hsK: {S.nth(l, s) == 1n+K : Nat}, +X: Nat, +hX: {W.rv(1n+K, X) == S.hcode(l, s) : Nat}, +e: {W.rv(1n+a, X) == S.hcode(l, i) : Nat}, +hlt: {Nat.is_lt(a, K) == True{} : Bool}) -> {True{} == False{} : Bool}:
@@ -764,36 +765,6 @@ def PF(+l: List<&2, Nat>, +i: Nat, +s: Nat, +a: Nat, +K: Nat, +hia: {S.nth(l, i)
 
 # U32s are their values
 # ---------------------
-
-def clash0(-A: Type, +k: Nat, e: {0n == 1n+k : Nat}) -> A:
-  Arr.C1.Bool.clash.tf(A, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 0n, 1n+k, e))
-
-def dbl.odd(+t: Nat, +x: Nat, e: {Nat.double(t) == 1n+Nat.double(x) : Nat}) -> Empty:
-  match t x:
-    case 0n x:
-      clash0(Empty, Nat.double(x), e)
-    case 1n+i 0n:
-      clash0(Empty, Nat.double(i), Equal.sym(Nat, 1n+Nat.double(i), 0n, Equal.cong(Nat, Nat, z => W.prd(z), 2n+Nat.double(i), 1n, e)))
-    case 1n+(+i) 1n+(+j):
-      dbl.odd(i, j, Equal.cong(Nat, Nat, z => W.prd(W.prd(z)), 2n+Nat.double(i), 3n+Nat.double(j), e))
-
-def winj(+n: Nat, +a: Word(n), +b: Word(n), +e: {Word.to_nat(n, a) == Word.to_nat(n, b) : Nat}) -> {a == b : Word(n)}:
-  match n a b:
-    case 0n WNil{} WNil{}:
-      {==}
-    case 1n+(+p) WCon{False{}, +s} WCon{False{}, +t}:
-      Equal.cong(Word(p), Word(1n+p), w => WCon{False{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), e)))
-    case 1n+(+p) WCon{True{}, +s} WCon{True{}, +t}:
-      Equal.cong(Word(p), Word(1n+p), w => WCon{True{}, w}, s, t, winj(p, s, t, Arr.AR.dbl.inj(Word.to_nat(p, s), Word.to_nat(p, t), Equal.cong(Nat, Nat, z => W.prd(z), 1n+Nat.double(Word.to_nat(p, s)), 1n+Nat.double(Word.to_nat(p, t)), e))))
-    case 1n+(+p) WCon{False{}, +s} WCon{True{}, +t}:
-      Empty.absurd({WCon{False{}, s} == WCon{True{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, s), Word.to_nat(p, t), e))
-    case 1n+(+p) WCon{True{}, +s} WCon{False{}, +t}:
-      Empty.absurd({WCon{True{}, s} == WCon{False{}, t} : Word(1n+p)}, dbl.odd(Word.to_nat(p, t), Word.to_nat(p, s), Equal.sym(Nat, 1n+Nat.double(Word.to_nat(p, s)), Nat.double(Word.to_nat(p, t)), e)))
-
-def uinj(+a: U32, +b: U32, +e: {U32.to_nat(a) == U32.to_nat(b) : Nat}) -> {a == b : U32}:
-  match a b:
-    case U32{+x} U32{+y}:
-      Equal.cong(Word(32n), U32, w => U32{w}, x, y, winj(32n, x, y, e))
 
 # The entry at one index
 # ----------------------
@@ -877,7 +848,7 @@ def enl.b(b: Bool, +l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv:
       +ri = Equal.trans(Nat, W.rv(h, X), W.rv(S.nth(l, s), X), S.hcode(l, i), Equal.cong(Nat, Nat, z => W.rv(S.nth(l, z), X), i, s, e), Equal.trans(Nat, W.rv(S.nth(l, s), X), S.hcode(l, s), S.hcode(l, i), rs, Equal.cong(Nat, Nat, z => S.hcode(l, z), s, i, Equal.sym(Nat, i, s, e))))
       +m1 = T.toEq(W.rv(h, X), S.hcode(l, i), ri)
       +m2 = Equal.trans(U32, vi, fv(Arr.AR.A.at(dl, Lt, s), iU), V, Equal.cong(Nat, U32, z => fv(Arr.AR.A.at(dl, Lt, z), iU), i, s, e),
-        Equal.cong(U32, U32, u => fv(Arr.AR.A.at(dl, Lt, s), u), iU, sU, uinj(iU, sU, Equal.trans(Nat, U32.to_nat(iU), i, U32.to_nat(sU), hi, Equal.trans(Nat, i, s, U32.to_nat(sU), e, Equal.sym(Nat, U32.to_nat(sU), s, hsU))))))
+        Equal.cong(U32, U32, u => fv(Arr.AR.A.at(dl, Lt, s), u), iU, sU, Nt.uinj(iU, sU, Equal.trans(Nat, U32.to_nat(iU), i, U32.to_nat(sU), hi, Equal.trans(Nat, i, s, U32.to_nat(sU), e, Equal.sym(Nat, U32.to_nat(sU), s, hsU))))))
       +l1 = Equal.trans(Bool, Nat.is_lt(s, 1n+i), Nat.is_lt(s, 1n+s), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(s, 1n+z), i, s, e), H.lt.self0(s))
       +l2 = Equal.trans(Bool, lv9(1n+K), lv9(S.nth(l, s)), True{}, Equal.cong(Nat, Bool, z => lv9(z), 1n+K, S.nth(l, s), Equal.sym(Nat, S.nth(l, s), 1n+K, hsK)),
         Equal.trans(Bool, lv9(S.nth(l, s)), lv9(h), True{}, Equal.cong(Nat, Bool, z => lv9(S.nth(l, z)), s, i, Equal.sym(Nat, i, s, e)), hlv))

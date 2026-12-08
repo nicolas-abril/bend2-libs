@@ -6,36 +6,18 @@
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./topa.bend as Ta
 import ./chunks2.bend as C2
 import ./gzc.bend as Gc
 import ./stl1.bend as F
 import ../roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # The bytes
 # ---------
-
-# large_go counts the bytes below 2^(1 + d) (link's SM for large)
-def SML(+d: Nat, +he: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +acc: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(acc) : Nat}, +h: {R.large_go(xs, n) == True{} : Bool}, +ha: {Nat.is_lt(Pk.lenn(acc), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, acc)), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}:
-  match xs:
-    case Nil{}:
-      ha
-    case Con{+x, +t}:
-      +hl0 = Arr.BP.and.l(U32.is_lt(n, R.pow2(30n)), R.large_go(t, (n + 1 : U32)), h)
-      +hr = Arr.BP.and.r(U32.is_lt(n, R.pow2(30n)), R.large_go(t, (n + 1 : U32)), h)
-      +hl = Equal.trans(Bool, U32.is_lt(n, R.pow2(1n+d)), U32.is_lt(n, R.pow2(30n)), True{}, Equal.cong(U32, Bool, w => U32.is_lt(n, w), R.pow2(1n+d), R.pow2(30n), Equal.sym(U32, R.pow2(30n), R.pow2(1n+d), hq)), hl0)
-      +b = Lk.below(1n+d, he, n, hl)
-      +lt = Equal.trans(Bool, Nat.is_lt(Pk.lenn(acc), Arr.AR.P2(1n+d)), Nat.is_lt(U32.to_nat(n), Arr.AR.P2(1n+d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(1n+d)), Pk.lenn(acc), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(n), Pk.lenn(acc), hn)), b)
-      +hn1 = Lk.succ.ok(d, h2, n, Pk.lenn(acc), hn, Lk.lt.bd(d, 1n+Pk.lenn(acc), lt))
-      SML(d, he, hq, h2, t, Con{x, acc}, (n + 1 : U32), hn1, hr, lt)
-
-# large(xs): at most 2^(1 + d) bytes
-def large.bd(+d: Nat, +he: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +ok: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(xs), 1n+Arr.AR.P2(1n+d)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Pk.lenn(xs), 1n+Arr.AR.P2(1n+d)), Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), 1n+Arr.AR.P2(1n+d)), True{},
-    Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Arr.AR.P2(1n+d)), Pk.lenn(xs), Pk.lenn(Lk.rev_onto(xs, [])), Equal.sym(Nat, Pk.lenn(Lk.rev_onto(xs, [])), Pk.lenn(xs), Ta.ro.len0(xs))),
-    SML(d, he, hq, h2, xs, [], 0, {==}, ok, {==}))
 
 # cat_bytes is append, with the tail erased
 def PBR(+xs: List<&2, U32>, -h: List<&2, U32>) -> {R.push_bytes(xs, h) == Lk.rev_onto(xs, h) : List<&2, U32>}:
@@ -121,8 +103,8 @@ def CNT2(+b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, U32>>, +K: 
 
 # k + 1 is K + 1 below 2^e
 def ksucc(+e: Nat, +h2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +hk: {Nat.is_lt(K, Arr.AR.P2(e)) == True{} : Bool}) -> {U32.to_nat((k + 1 : U32)) == 1n+K : Nat}:
-  +a1 = Lk.lt.s.dbl(1n+K, Arr.AR.P2(e), hk, Arr.AR.p2.pos(e))
-  +a2 = Lk.lt.s.dbl(1n+K, Arr.AR.P2(1n+e), Pk.lt.pred(K, Arr.AR.P2(1n+e), a1), Arr.AR.p2.pos(1n+e))
+  +a1 = Nt.lt.s.dbl(1n+K, Arr.AR.P2(e), hk, Arr.AR.p2.pos(e))
+  +a2 = Nt.lt.s.dbl(1n+K, Arr.AR.P2(1n+e), Pk.lt.pred(K, Arr.AR.P2(1n+e), a1), Arr.AR.p2.pos(1n+e))
   Lk.succ.ok(e, h2, k, K, hK, a2)
 
 # a conjunction's parts (q erased)
@@ -141,7 +123,7 @@ def ANDR(p: Bool, -q: Bool, h: {Bool.and(p, q) == True{} : Bool}) -> {q == True{
       Arr.C1.Bool.clash.ft({q == True{} : Bool}, h)
 
 # batches_go(bs, k): bs's bytes, count and bound, k = K batches before
-def CNT(bs: List<&1, List<&2, U32>>, +k: U32, +K: Nat, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hq: {R.pow2(13n) == R.pow2(e) : U32}, +Cb: Nat,
+def CNT(bs: List<&1, List<&2, U32>>, +k: U32, +K: Nat, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hq: {BL.pow2(13n) == BL.pow2(e) : U32}, +Cb: Nat,
     +hK: {U32.to_nat(k) == K : Nat}, +hKY: {Nat.is_lt(K, 1n+Arr.AR.P2(e)) == True{} : Bool}, +h: {R.batches_go(bs, k) == True{} : Bool}) -> CNO(bs, K, e, Cb):
   match bs:
     case Nil{}:
@@ -149,10 +131,10 @@ def CNT(bs: List<&1, List<&2, U32>>, +k: U32, +K: Nat, +e: Nat, +he: {Nat.is_lt(
     case Con{+b, Nil{}}:
       CNT1(b, K, e, Cb, hKY)
     case Con{+b, Con{+c, u}}:
-      +hr = ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, R.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32))), h)
-      +hk0 = ANDL(U32.is_lt(k, R.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32)), hr)
-      +hr2 = ANDR(U32.is_lt(k, R.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32)), hr)
-      +hk1 = Equal.trans(Bool, U32.is_lt(k, R.pow2(e)), U32.is_lt(k, R.pow2(13n)), True{}, Equal.cong(U32, Bool, w => U32.is_lt(k, w), R.pow2(e), R.pow2(13n), Equal.sym(U32, R.pow2(13n), R.pow2(e), hq)), hk0)
+      +hr = ANDR(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32))), h)
+      +hk0 = ANDL(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32)), hr)
+      +hr2 = ANDR(U32.is_lt(k, BL.pow2(13n)), R.batches_go(Con{c, u}, (k + 1 : U32)), hr)
+      +hk1 = Equal.trans(Bool, U32.is_lt(k, BL.pow2(e)), U32.is_lt(k, BL.pow2(13n)), True{}, Equal.cong(U32, Bool, w => U32.is_lt(k, w), BL.pow2(e), BL.pow2(13n), Equal.sym(U32, BL.pow2(13n), BL.pow2(e), hq)), hk0)
       +hk2 = Equal.trans(Bool, Nat.is_lt(K, Arr.AR.P2(e)), Nat.is_lt(U32.to_nat(k), Arr.AR.P2(e)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(e)), K, U32.to_nat(k), Equal.sym(Nat, U32.to_nat(k), K, hK)), Lk.below(e, he, k, hk1))
       CNT2(b, c, u, K, e, Cb, CNT(Con{c, u}, (k + 1 : U32), 1n+K, e, he, h2, hq, Cb, ksucc(e, h2, k, K, hK, hk2), hk2, hr2))
 

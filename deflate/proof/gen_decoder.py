@@ -92,7 +92,7 @@ import ./stream.bend as St
 import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./stored.bend as So
@@ -101,6 +101,7 @@ import ./hdyn.bend as Hy
 import ../deflate.bend as D
 import ../roundtrip.bend as R
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # The state
 # ---------
@@ -149,13 +150,13 @@ def tlU(+l: List<&2, U32>) -> List<&2, U32>:
 def le.lt(+a: Nat, +b: Nat, +B: Nat, +h1: {Nat.is_lt(a, 1n+b) == True{} : Bool}, +h2: {Nat.is_lt(b, B) == True{} : Bool}) -> {Nat.is_lt(a, B) == True{} : Bool}:
   match a b B:
     case 0n b 0n:
-      Rd.nolt0({Nat.is_lt(0n, 0n) == True{} : Bool}, b, h2)
+      Nt.nolt0({Nat.is_lt(0n, 0n) == True{} : Bool}, b, h2)
     case 0n b 1n+(+c):
       {==}
     case 1n+(+x) 0n B:
-      Rd.nolt0({Nat.is_lt(1n+x, B) == True{} : Bool}, x, h1)
+      Nt.nolt0({Nat.is_lt(1n+x, B) == True{} : Bool}, x, h1)
     case 1n+(+x) 1n+(+y) 0n:
-      Rd.nolt0({Nat.is_lt(1n+x, 0n) == True{} : Bool}, 1n+y, h2)
+      Nt.nolt0({Nat.is_lt(1n+x, 0n) == True{} : Bool}, 1n+y, h2)
     case 1n+(+x) 1n+(+y) 1n+(+c):
       le.lt(x, y, c, h1, h2)
 
@@ -163,11 +164,11 @@ def le.lt(+a: Nat, +b: Nat, +B: Nat, +h1: {Nat.is_lt(a, 1n+b) == True{} : Bool},
 def le.sub(+Q: Nat, +E: Nat, +L: Nat, +h1: {Nat.is_lt(Nat.sub(E, Q), L) == False{} : Bool}, +h2: {Nat.is_lt(Q, 1n+E) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Q, L), 1n+E) == True{} : Bool}:
   match Q E:
     case 0n 0n:
-      Rd.ge.lt(0n, L, h1)
+      Nt.ge.lt(0n, L, h1)
     case 0n 1n+(+x):
-      Rd.ge.lt(1n+x, L, h1)
+      Nt.ge.lt(1n+x, L, h1)
     case 1n+(+q) 0n:
-      Rd.nolt0({Nat.is_lt(Nat.add(1n+q, L), 1n) == True{} : Bool}, q, h2)
+      Nt.nolt0({Nat.is_lt(Nat.add(1n+q, L), 1n) == True{} : Bool}, q, h2)
     case 1n+(+q) 1n+(+x):
       le.sub(q, x, L, h1, h2)
 
@@ -267,7 +268,7 @@ LEG = "{Nat.is_lt(m, St.lenb(bs)) == False{} : Bool}"
 emit('''def sg.le(+bs: List<&2, U32>, +m: Nat, +rs: List<&2, U32>, +Q: Nat, +rest: List<&2, Bool>, +h: %s) -> %s:
   match bs m:
     case Nil{} m:
-      RB.lt0(m)
+      Nt.lt0(m)
     case Con{+b, +t} 0n:
       %s
     case Con{+b, +t} 1n+(+k):
@@ -367,13 +368,13 @@ for s in range(8):
             emit("    case %dn:\n      {==}" % r)
         else:
             emit("    case %dn:\n      nz({St.pad(%dn) == %dn : Nat}, %dn, h)" % (r, s, r, v - 1))
-    emit("    case 8n+(+j):\n      Rd.nolt0({St.pad(%dn) == 8n+j : Nat}, j, hr)\n" % s)
+    emit("    case 8n+(+j):\n      Nt.nolt0({St.pad(%dn) == 8n+j : Nat}, j, hr)\n" % s)
 
 emit('''def pr(+s: Nat, +r: Nat, +hs: {Nat.is_lt(s, 8n) == True{} : Bool}, +hr: {Nat.is_lt(r, 8n) == True{} : Bool}, +h: {r8(Nat.add(s, r)) == 0n : Nat}) -> {St.pad(s) == r : Nat}:
   match s:''')
 for s in range(8):
     emit("    case %dn:\n      pr%d(r, hr, h)" % (s, s))
-emit("    case 8n+(+j):\n      Rd.nolt0({St.pad(8n+j) == r : Nat}, j, hs)\n")
+emit("    case 8n+(+j):\n      Nt.nolt0({St.pad(8n+j) == r : Nat}, j, hs)\n")
 
 q = "U32.to_nat(U32.div(c3, 8))"
 r = "U32.to_nat(U32.mod(c3, 8))"
@@ -894,14 +895,14 @@ def L12(+C: Nat, +m: Nat, +hC: {Nat.is_lt(C, 33n) == True{} : Bool}, +h: {Nat.is
         M = "Nat.mul(%dn, 8n)" % k
         emit("    case %dn:\n      Arr.C1.Bool.clash.ft({Nat.is_lt(%dn, 12n) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(Nat.add(C, %s), 128n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(C, %s), 128n), False{}, h), Arr.BP.lt.trans(Nat.add(C, %s), Nat.add(33n, %s), 128n, Rd.add.lt(C, %s, 33n, hC), {==})))" % (k, k, M, M, M, M, M))
     emit('''    case 12n+(+x):
-      RB.lt0(x)
+      Nt.lt0(x)
 
 def sg12(+E: Nat, +P: Nat, +k: Nat, +h: {Nat.is_lt(Nat.sub(E, P), 1n+k) == False{} : Bool}) -> {Nat.is_lt(Nat.add(1n+k, P), 1n+E) == True{} : Bool}:
   match E P:
     case 0n P:
       Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(1n+k, P), 1n) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
     case 1n+(+x) 0n:
-      Equal.trans(Bool, Nat.is_lt(Nat.add(k, 0n), 1n+x), Nat.is_lt(k, 1n+x), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+x), Nat.add(k, 0n), k, Arr.C4.Nat.add_zero(k)), Rd.ge.lt(x, k, h))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(k, 0n), 1n+x), Nat.is_lt(k, 1n+x), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+x), Nat.add(k, 0n), k, Arr.C4.Nat.add_zero(k)), Nt.ge.lt(x, k, h))
     case 1n+(+x) 1n+(+q):
       Equal.trans(Bool, Nat.is_lt(Nat.add(k, 1n+q), 1n+x), Nat.is_lt(1n+Nat.add(k, q), 1n+x), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+x), Nat.add(k, 1n+q), 1n+Nat.add(k, q), Arr.C4.Nat.add_succ(k, q)), sg12(x, q, k, h))
 ''')
@@ -1062,7 +1063,7 @@ def part_e():
             w("    case 0n Nil{}:")
             w("      Arr.C1.Bool.clash.ft(%s, Equal.sym(Bool, True{}, False{}, hne))" % C("0n", "[]"))
             w("    case 0n Con{+f, +r}:")
-            w("      Rd.nolt0(%s, lenF(r), hf)" % C("0n", "Con{f, r}"))
+            w("      Nt.nolt0(%s, lenF(r), hf)" % C("0n", "Con{f, r}"))
             w("    case 1n+(+p) Nil{}:")
             w("      Arr.C1.Bool.clash.ft(%s, Equal.sym(Bool, True{}, False{}, hne))" % C("1n+p", "[]"))
             w("    case 1n+(+p) Con{+f, +r}:")
@@ -1378,7 +1379,7 @@ def lt.s(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt
     case 0n b:
       {==}
     case 1n+(+x) 0n:
-      Rd.nolt0({Nat.is_lt(1n+x, 1n) == True{} : Bool}, 1n+x, h)
+      Nt.nolt0({Nat.is_lt(1n+x, 1n) == True{} : Bool}, 1n+x, h)
     case 1n+(+x) 1n+(+y):
       lt.s(x, y, h)
 ''')

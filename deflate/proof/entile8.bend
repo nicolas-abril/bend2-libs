@@ -9,7 +9,7 @@ import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/arith.bend as Arith
 import ./lz77.bend as L
 import ./lzp.bend as P
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./ubits.bend as U
 import ./tables.bend as Tb
 import ./entile2.bend as E2
@@ -17,6 +17,7 @@ import ./entile7.bend as E7
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Nat
 # ---
@@ -29,7 +30,7 @@ def lt0(a: Nat) -> {Nat.is_lt(a, 0n) == False{} : Bool}:
       {==}
 
 def subge0(+N: Nat, +c: Nat, +h: {Nat.is_lt(c, 1n+N) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, 0n), c) == False{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Nat.sub(N, 0n), c), Nat.is_lt(N, c), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, c), Nat.sub(N, 0n), N, DM.sub0(N)), C2.le.flip(c, N, h))
+  Equal.trans(Bool, Nat.is_lt(Nat.sub(N, 0n), c), Nat.is_lt(N, c), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, c), Nat.sub(N, 0n), N, DM.sub0(N)), Nt.le.flip(c, N, h))
 
 # X + c <= N: N - X is not below c
 def subge(X: Nat, +c: Nat, N: Nat, +h: {Nat.is_lt(Nat.add(X, c), 1n+N) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, X), c) == False{} : Bool}:
@@ -72,16 +73,16 @@ def GEQ(N: Nat, X: Nat, +R: Nat, +c: Nat, +e: {Nat.add(X, R) == Nat.add(N, c) : 
 
 # chunk k - 1 starts below n too
 def HS1(+k: U32, +n: U32, +q: Nat, +hk: {U32.to_nat(k) == 1n+q : Nat}, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}) -> {Nat.is_lt(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}:
-  +h1 = C2.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
-  +h2 = C2.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), C2.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
+  +h1 = Nt.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
+  +h2 = Nt.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), Nt.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
   C2.mlt.rw(U32.to_nat((k - 1 : U32)), q, U32.to_nat(253952), U32.to_nat(n), C2.dec1(k, q, hk), h2)
 
 # chunk k - 1 ends where chunk k starts (k C)
 def HA1(+k: U32, +n: U32, +q: Nat, +hk: {U32.to_nat(k) == 1n+q : Nat}, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n)) == True{} : Bool}) -> {U32.to_nat(C.ce(0, n, (k - 1 : U32))) == Nat.mul(U32.to_nat(k), U32.to_nat(253952)) : Nat}:
   +hk2 = C2.dec1(k, q, hk)
-  +h1 = C2.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
+  +h1 = Nt.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
   +a1 = Equal.trans(Nat, Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(Nat.mul(q, U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(z, U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat((k - 1 : U32)), q, hk2), Arr.C4.Nat.add_comm(Nat.mul(q, U32.to_nat(253952)), U32.to_nat(253952)))
-  +h3 = C2.lt.le(Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat(n), C2.lt.rw(Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), a1, h1))
+  +h3 = Nt.lt.le1(Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat(n), Nt.lt.rw(Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), a1, h1))
   +ec = subge(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952), U32.to_nat(n), h3)
   Equal.trans(Nat, U32.to_nat(C.ce(0, n, (k - 1 : U32))), Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), C2.eM((k - 1 : U32), n, HS1(k, n, q, hk, hS), ec),
     Equal.trans(Nat, Nat.add(Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(U32.to_nat(k), U32.to_nat(253952)), a1,
@@ -101,8 +102,8 @@ def ELc(+k: U32, +n: U32, +hS: {Nat.is_lt(Nat.mul(U32.to_nat(k), U32.to_nat(2539
     case True{}:
       C2.eL(k, n, hS, ec)
     case False{}:
-      +l1 = C2.add.le.r(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), C2.nlt.le(U32.to_nat(253952), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), ec))
-      +l2 = C2.le.rwb(Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), U32.to_nat(n), DM.add_sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), C2.le.flip(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), C2.lt.le(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), hS))), l1)
+      +l1 = Nt.add.le.r(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), Nt.nlt.le(U32.to_nat(253952), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952))), ec))
+      +l2 = Nt.le.rwb(Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), Nat.sub(U32.to_nat(n), Nat.mul(U32.to_nat(k), U32.to_nat(253952)))), U32.to_nat(n), DM.add_sub(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), Nt.le.flip(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), Nt.lt.le1(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(n), hS))), l1)
       Equal.trans(Nat, U32.to_nat(C.ce(0, n, k)), Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat(n), C2.eM(k, n, hS, ec), antisym(Nat.add(Nat.mul(U32.to_nat(k), U32.to_nat(253952)), U32.to_nat(253952)), U32.to_nat(n), l2, hle))
 
 # The list

@@ -6,7 +6,7 @@ import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/stream.bend as St
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ../../deflate/proof/decoder.bend as Dc
 import ../../deflate/proof/gzc.bend as Gc
 import ./gzt.bend as Gt

@@ -37,7 +37,7 @@ pre2 = LF(pre).replace("      +", "  +")
 out = []
 hdr = open(os.path.join(here, "dfi5.bend")).read()
 imports = hdr[hdr.index("import Base"):hdr.index("\n\n", hdr.index("import Base"))] + "\n"
-imports = imports.replace("import ../deflate.bend as D", "import ./topa.bend as Ta\nimport ./dfi5.bend as Q5\nimport ./dfi5r.bend as Q5r\nimport ../deflate.bend as D")
+imports = imports.replace("import ../deflate.bend as D", "import ./topa.bend as Ta\nimport ./dfi5.bend as Q5\nimport ./dfi5r.bend as Q5r\nimport ../deflate.bend as D\nimport ../../proof-kit/nat.bend as Nt")
 out.append("""# Output bound, part 5 (PROOF-PLAN.md, "Room at 18"): bk_loop's final
 # writer from DFQ and DFPI's invariants with the written-bits budget
 # hy: d8 hn(a) + W(fuel, N - B) <= Y. BKY follows BKL (enloop) round by
@@ -62,7 +62,7 @@ def BKJ(+f1: Nat, +i1: Bool, +z1: Zl.MZ, +a1: Wr.AW, +f2: Nat, +i2: Bool, +z2: Z
 
 # the bits bound drops the budget
 def HYE(+H: Nat, +Wv: Nat, +Y: Nat, +hy: {{Nat.is_lt(Nat.add(Ta.d8(H), Wv), 1n+Y) == True{{}} : Bool}}) -> {{Nat.is_lt(Ta.d8(H), 1n+Y) == True{{}} : Bool}}:
-  C2.le.trans(Ta.d8(H), Nat.add(Ta.d8(H), Wv), Y, C2.le.addr(Ta.d8(H), Wv), hy)
+  Nt.le.trans(Ta.d8(H), Nat.add(Ta.d8(H), Wv), Y, Nt.le.addr(Ta.d8(H), Wv), hy)
 
 # HS1's header bound with hsum unfolded, as DFB.eq and SHK state it
 # (a bare hsum fails the rigid compare and unfolds the whole header)

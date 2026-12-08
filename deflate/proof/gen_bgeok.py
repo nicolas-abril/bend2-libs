@@ -60,12 +60,13 @@ import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/divmod.bend as DM
 import ./lzt.bend as T
 import ./lzp.bend as P
-import ./concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ./entile8.bend as E8
 import ./bgeo.bend as Gm
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 def bcs(+dict: U32, +k: U32) -> {@CS@ == U32.to_nat((dict + k * 253952 : U32)) : Nat}:
   {==}
@@ -75,7 +76,7 @@ def bce(+dict: U32, +n: U32, +k: U32) -> {@CE@ == U32.to_nat((@cs@ + D.pick(U32.
 
 # D + N stays below 2^32
 def N32(+dict: U32, +n: U32, @HDN@) -> {Nat.is_lt(Nat.add(@D@, @N@), @UP@) == True{} : Bool}:
-  C2.lelt(Nat.add(@D@, @N@), Arr.AR.P2(24n), @UP@, hDN, C.p2up(24n, 32n, {==}))
+  Nt.lelt(Nat.add(@D@, @N@), Arr.AR.P2(24n), @UP@, hDN, Nt.p2up(24n, 32n, {==}))
 
 # (D + k C) + (N - k C) is D + N
 def sumN(@KH0@) -> {Nat.add(Nat.add(@D@, @kC@), @SNK@) == Nat.add(@D@, @N@) : Nat}:
@@ -107,15 +108,15 @@ def eL(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@CS@, @SNK@) : Nat}
 
 # a chunk before the last: CS + C <= D + N
 def mid.le(@KH0@, """ + EC % "False{}" + """) -> """ + LE("Nat.add(@CS@, @Cc@)", "Nat.add(@D@, @N@)") + """:
-  +l1 = C2.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
-  +l2 = C2.add.le.r(@D@, Nat.add(@kC@, @Cc@), @N@, l1)
+  +l1 = Nt.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
+  +l2 = Nt.add.le.r(@D@, Nat.add(@kC@, @Cc@), @N@, l1)
   +e1 = Equal.trans(Nat, Nat.add(@CS@, @Cc@), Nat.add(Nat.add(@D@, @kC@), @Cc@), Nat.add(@D@, Nat.add(@kC@, @Cc@)), Equal.cong(Nat, Nat, z => Nat.add(z, @Cc@), @CS@, Nat.add(@D@, @kC@), es(@KA0@)), Arr.C4.Nat.add_assoc(@D@, @kC@, @Cc@))
-  C2.le.rw(Nat.add(@CS@, @Cc@), Nat.add(@D@, Nat.add(@kC@, @Cc@)), Nat.add(@D@, @N@), e1, l2)
+  Nt.le.rw(Nat.add(@CS@, @Cc@), Nat.add(@D@, Nat.add(@kC@, @Cc@)), Nat.add(@D@, @N@), e1, l2)
 
 # a chunk before the last ends at CS + C
 def eM(@KH0@, """ + EC % "False{}" + """) -> {@CE@ == Nat.add(@CS@, @Cc@) : Nat}:
   +eqc = Equal.trans(Bool, U32.is_lt(@cl@, 253952), Nat.is_lt(@SNK@, @Cc@), False{}, C.ch.cond(k, n, hS), ec)
-  +hb = C2.lelt(Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), @UP@, mid.le(@KA0@, ec), N32(dict, n, hDN))
+  +hb = Nt.lelt(Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), @UP@, mid.le(@KA0@, ec), N32(dict, n, hDN))
   Equal.trans(Nat, @CE@, U32.to_nat((@cs@ + D.pick(U32.is_lt(@cl@, 253952), @cl@, 253952) : U32)), Nat.add(@CS@, @Cc@), bce(dict, n, k), Equal.trans(Nat, U32.to_nat((@cs@ + D.pick(U32.is_lt(@cl@, 253952), @cl@, 253952) : U32)), U32.to_nat((@cs@ + 253952 : U32)), Nat.add(@CS@, @Cc@),
     Equal.cong(Bool, Nat, b => U32.to_nat((@cs@ + D.pick(b, @cl@, 253952) : U32)), U32.is_lt(@cl@, 253952), False{}, eqc),
     Arr.BP.U.add(@cs@, 253952, hb)))
@@ -123,16 +124,16 @@ def eM(@KH0@, """ + EC % "False{}" + """) -> {@CE@ == Nat.add(@CS@, @Cc@) : Nat}
 def F1.c(@KH0@, """ + ECc + """) -> """ + LE("@CE@", "Nat.add(@CS@, @Cc@)") + """:
   match c:
     case True{}:
-      C2.le.rw(@CE@, Nat.add(@CS@, @SNK@), Nat.add(@CS@, @Cc@), eL(@KA0@, ec), C2.add.le.r(@CS@, @SNK@, @Cc@, C2.lt.le(@SNK@, @Cc@, ec)))
+      Nt.le.rw(@CE@, Nat.add(@CS@, @SNK@), Nat.add(@CS@, @Cc@), eL(@KA0@, ec), Nt.add.le.r(@CS@, @SNK@, @Cc@, Nt.lt.le1(@SNK@, @Cc@, ec)))
     case False{}:
-      C2.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CS@, @Cc@), eM(@KA0@, ec), C2.le.refl(Nat.add(@CS@, @Cc@)))
+      Nt.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@CS@, @Cc@), eM(@KA0@, ec), Nt.le.refl(Nat.add(@CS@, @Cc@)))
 
 def F3.c(@KH0@, """ + ECc + """) -> """ + LE("@CS@", "@CE@") + """:
   match c:
     case True{}:
-      C2.le.rwr(@CE@, Nat.add(@CS@, @SNK@), @CS@, eL(@KA0@, ec), C2.le.addr(@CS@, @SNK@))
+      Nt.le.rwr(@CE@, Nat.add(@CS@, @SNK@), @CS@, eL(@KA0@, ec), Nt.le.addr(@CS@, @SNK@))
     case False{}:
-      C2.le.rwr(@CE@, Nat.add(@CS@, @Cc@), @CS@, eM(@KA0@, ec), C2.le.addr(@CS@, @Cc@))
+      Nt.le.rwr(@CE@, Nat.add(@CS@, @Cc@), @CS@, eM(@KA0@, ec), Nt.le.addr(@CS@, @Cc@))
 
 def eLN(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@D@, @N@) : Nat}:
   Equal.trans(Nat, @CE@, Nat.add(@CS@, @SNK@), Nat.add(@D@, @N@), eL(@KA0@, ec),
@@ -141,9 +142,9 @@ def eLN(@KH0@, """ + EC % "True{}" + """) -> {@CE@ == Nat.add(@D@, @N@) : Nat}:
 def F2.c(@KH0@, """ + ECc + """) -> """ + LE("@CE@", "Nat.add(@D@, @N@)") + """:
   match c:
     case True{}:
-      C2.le.rw(@CE@, Nat.add(@D@, @N@), Nat.add(@D@, @N@), eLN(@KA0@, ec), C2.le.refl(Nat.add(@D@, @N@)))
+      Nt.le.rw(@CE@, Nat.add(@D@, @N@), Nat.add(@D@, @N@), eLN(@KA0@, ec), Nt.le.refl(Nat.add(@D@, @N@)))
     case False{}:
-      C2.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), eM(@KA0@, ec), mid.le(@KA0@, ec))
+      Nt.le.rw(@CE@, Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), eM(@KA0@, ec), mid.le(@KA0@, ec))
 
 # Exported: bgeo's G-hypotheses for chunk k
 def F1(@KH0@) -> """ + LE("@CE@", "Nat.add(@CS@, @Cc@)") + """:
@@ -157,7 +158,7 @@ def F2(@KH0@) -> """ + LE("@CE@", "Nat.add(@D@, @N@)") + """:
   F2.c(@KA0@, Nat.is_lt(@SNK@, @Cc@), C2.refl.b(Nat.is_lt(@SNK@, @Cc@)))
 
 def E24(@KH0@) -> """ + LE("@CE@", "Arr.AR.P2(24n)") + """:
-  C2.le.trans(@CE@, Nat.add(@D@, @N@), Arr.AR.P2(24n), F2(@KA0@), hDN)
+  Nt.le.trans(@CE@, Nat.add(@D@, @N@), Arr.AR.P2(24n), F2(@KA0@), hDN)
 
 # The tiling
 # ----------
@@ -176,12 +177,12 @@ k1C = "Nat.mul(U32.to_nat((k - 1 : U32)), U32.to_nat(253952))"
 emit("""# Exported: chunk k - 1 ends where chunk k starts
 def HA1(+dict: U32, +k: U32, +n: U32, +q: Nat, +hk: {U32.to_nat(k) == 1n+q : Nat}, @HS@, @HDN@) -> {""" + CEk1 + """ == @CS@ : Nat}:
   +hk2 = C2.dec1(k, q, hk)
-  +h1 = C2.lt.rw(Nat.add(@Cc@, Nat.mul(q, @Cc@)), Nat.mul(1n+q, @Cc@), @N@, Equal.sym(Nat, Nat.mul(1n+q, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), C2.mul.s(q, @Cc@)), C2.mlt.rw(1n+q, U32.to_nat(k), @Cc@, @N@, Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
+  +h1 = Nt.lt.rw(Nat.add(@Cc@, Nat.mul(q, @Cc@)), Nat.mul(1n+q, @Cc@), @N@, Equal.sym(Nat, Nat.mul(1n+q, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), C2.mul.s(q, @Cc@)), C2.mlt.rw(1n+q, U32.to_nat(k), @Cc@, @N@, Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
   +a1 = Equal.trans(Nat, Nat.add(""" + k1C + """, @Cc@), Nat.add(Nat.mul(q, @Cc@), @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(z, @Cc@), @Cc@), U32.to_nat((k - 1 : U32)), q, hk2), Arr.C4.Nat.add_comm(Nat.mul(q, @Cc@), @Cc@))
   +a2 = Equal.trans(Nat, Nat.add(""" + k1C + """, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), @kC@, a1,
     Equal.trans(Nat, Nat.add(@Cc@, Nat.mul(q, @Cc@)), Nat.mul(1n+q, @Cc@), @kC@, Equal.sym(Nat, Nat.mul(1n+q, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), C2.mul.s(q, @Cc@)),
       Equal.cong(Nat, Nat, z => Nat.mul(z, @Cc@), 1n+q, U32.to_nat(k), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk))))
-  +h3 = C2.lt.le(Nat.add(""" + k1C + """, @Cc@), @N@, C2.lt.rw(Nat.add(""" + k1C + """, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), @N@, a1, h1))
+  +h3 = Nt.lt.le1(Nat.add(""" + k1C + """, @Cc@), @N@, Nt.lt.rw(Nat.add(""" + k1C + """, @Cc@), Nat.add(@Cc@, Nat.mul(q, @Cc@)), @N@, a1, h1))
   +ec = E8.subge(""" + k1C + """, @Cc@, @N@, h3)
   +hS1 = E8.HS1(k, n, q, hk, hS)
   Equal.trans(Nat, """ + CEk1 + """, Nat.add(""" + CSk1 + """, @Cc@), @CS@, eM(dict, """ + K1 + """, n, hS1, hDN, ec),
@@ -196,7 +197,7 @@ def ELc(@KH0@, """ + ECc + """, +hle: """ + LE("@N@", "Nat.add(@kC@, @Cc@)") + "
     case True{}:
       eLN(@KA0@, ec)
     case False{}:
-      +l1 = C2.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
+      +l1 = Nt.nlt.le(Nat.add(@kC@, @Cc@), @N@, C.le.sum(@kC@, @Cc@, @N@, hS, ec))
       +eN = E8.antisym(Nat.add(@kC@, @Cc@), @N@, l1, hle)
       Equal.trans(Nat, @CE@, Nat.add(@CS@, @Cc@), Nat.add(@D@, @N@), eM(@KA0@, ec),
         Equal.trans(Nat, Nat.add(@CS@, @Cc@), Nat.add(Nat.add(@D@, @kC@), @Cc@), Nat.add(@D@, @N@), Equal.cong(Nat, Nat, z => Nat.add(z, @Cc@), @CS@, Nat.add(@D@, @kC@), es(@KA0@)),

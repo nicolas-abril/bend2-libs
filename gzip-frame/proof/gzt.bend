@@ -8,19 +8,17 @@ import ../../deflate/proof/stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ../../deflate/proof/link.bend as Lk
-import ../../deflate/proof/reader.bend as Rd
+import ../../proof-kit/lists.bend as Lk
 import ../../deflate/proof/outword.bend as Ow
 import ../../deflate/proof/decoder.bend as Dc
 import ../../deflate/proof/topa.bend as Ta
-import ../../deflate/proof/dsz.bend as Z
 import ../../deflate/proof/dts.bend as Ds
-import ../../deflate/proof/dsi.bend as Si
 import ../../deflate/roundtrip.bend as R
 import ../roundtrip.bend as GR
 import ../../deflate/deflate.bend as D
 import ../gzip.bend as Gz
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
 
 # Reading a reversed byte list
 # ----------------------------
@@ -131,23 +129,23 @@ def GD(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d,
       Equal.trans(List<&2, U32>, R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), By.b4(By.byte0(Pk.Sp(Lk.rev_onto(z, []), Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 1n+Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 2n+Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 3n+Pk.lenn(r)))))), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), n)), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), n)),
         Equal.cong(U32, List<&2, U32>, v => R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), v)), By.b4(By.byte0(Pk.Sp(Lk.rev_onto(z, []), Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 1n+Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 2n+Pk.lenn(r))), By.byte0(Pk.Sp(Lk.rev_onto(z, []), 3n+Pk.lenn(r)))), n, isz(Lk.rev_onto(z, []), s0, s1, s2, s3, r, hr, n, hI)), {==})))
 
-def gz.s(+z: List<&2, U32>) -> {GR.gunzip(z) == GR.gz_list(R.pack_sized(z)) : List<&2, U32>}:
+def gz.s(+z: List<&2, U32>) -> {GR.gunzip(z) == GR.gz_list(BL.pack_sized(z)) : List<&2, U32>}:
   {==}
 
 def gz.l(+t: Arr.D.BT, +c: U32, +p: U32) -> {GR.gz_list(Words.Sink{Arr.AR.toArr(t), c, p}) == R.inf_list(Gz.decode(Arr.AR.toArr(t), p)) : List<&2, U32>}:
   {==}
 
-def gz.c(+z: List<&2, U32>, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(Ki)) == True{} : Bool}) -> {GR.gz_list(R.pack_sized(z)) == GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Si.DZ(z)), Lk.posn(z, 0)}) : List<&2, U32>}:
-  Equal.cong(Words.Sink, List<&2, U32>, s => GR.gz_list(s), R.pack_sized(z), Words.Sink{Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Si.DZ(z)), Lk.posn(z, 0)}, Si.PS.eq(z, Ki, hKi, hB))
+def gz.c(+z: List<&2, U32>, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(Ki)) == True{} : Bool}) -> {GR.gz_list(BL.pack_sized(z)) == GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Lk.DZ(z)), Lk.posn(z, 0)}) : List<&2, U32>}:
+  Equal.cong(Words.Sink, List<&2, U32>, s => GR.gz_list(s), BL.pack_sized(z), Words.Sink{Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Lk.DZ(z)), Lk.posn(z, 0)}, Lk.PS.eq(z, Ki, hKi, hB))
 
 # gunzip of bytes z: z's bits are Q (the 10-byte header's bits), a
 # well-formed stream fs, then anything (P: the padding and the trailer);
 # byte 3 (FLG) is 0; z ends with s0 s1 s2 s3, whose le32 is n, the
 # stream's output length; z + 20 <= Bd(Ki) bytes, n + 1024 <= Bd(Ko)
 def GZT(+z: List<&2, U32>, +Q: List<&2, Bool>, +hQ: {S.blen(Q) == Ta.d8(10n) : Nat}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(z) == S.app(Q, S.app(St.enc(fs, 0n), P)) : List<&2, Bool>}, +hF: {Pk.Sp(Lk.rev_onto(z, []), 3n) == 0 : U32}, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +r: List<&2, U32>, +hr: {Lk.rev_onto(z, []) == Con{s3, Con{s2, Con{s1, Con{s0, r}}}} : List<&2, U32>}, +n: U32, +hI: {By.b4(By.byte0(s0), By.byte0(s1), By.byte0(s2), By.byte0(s3)) == n : U32}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +Ki: Nat, +hKi: {Nat.is_lt(2n+Ki, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(Ki)) == True{} : Bool}, +hn: {U32.to_nat(n) == Pk.lenn(St.sem(fs, [])) : Nat}, +Ko: Nat, +hKo: {Nat.is_lt(2n+Ko, 32n) == True{} : Bool}, +hN: {Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Lk.Bd(Ko)) == True{} : Bool}) -> {GR.gunzip(z) == Lk.RM(St.sem(fs, []), []) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, GR.gunzip(z), GR.gz_list(R.pack_sized(z)), Lk.RM(St.sem(fs, []), []), gz.s(z),
-    Equal.trans(List<&2, U32>, GR.gz_list(R.pack_sized(z)), GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Si.DZ(z)), Lk.posn(z, 0)}), Lk.RM(St.sem(fs, []), []), gz.c(z, Ki, hKi, hB),
-      Equal.trans(List<&2, U32>, GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Si.DZ(z)), Lk.posn(z, 0)}), R.inf_list(Gz.decode(Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), Lk.posn(z, 0))), Lk.RM(St.sem(fs, []), []), gz.l(Pk.packr(Si.DZ(z), Lk.rev_onto(z, [])), U32.shln(1, Si.DZ(z)), Lk.posn(z, 0)),
-        Equal.trans(List<&2, U32>, R.inf_list(Gz.decode(Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), Lk.posn(z, 0))), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(Si.DZ(z), Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), n)), Lk.RM(St.sem(fs, []), []),
-          GD(Si.DZ(z), Si.DZ.e(z, Ki, hKi, hB), Si.DZ.e2(z, Ki, hKi, hB), z, s0, s1, s2, s3, r, hr, Si.DZ.room(z, Ki, hKi, hB), hF, n, hI),
-          Ds.DTS(Si.DZ(z), Si.DZ.e(z, Ki, hKi, hB), Si.DZ.e2(z, Ki, hKi, hB), z, 10, 10n, {==}, Q, hQ, fs, P, hz, hne, hw, Si.DZ.room(z, Ki, hKi, hB), n, hn, Ko, hKo, hN)))))
+  Equal.trans(List<&2, U32>, GR.gunzip(z), GR.gz_list(BL.pack_sized(z)), Lk.RM(St.sem(fs, []), []), gz.s(z),
+    Equal.trans(List<&2, U32>, GR.gz_list(BL.pack_sized(z)), GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Lk.DZ(z)), Lk.posn(z, 0)}), Lk.RM(St.sem(fs, []), []), gz.c(z, Ki, hKi, hB),
+      Equal.trans(List<&2, U32>, GR.gz_list(Words.Sink{Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), U32.shln(1, Lk.DZ(z)), Lk.posn(z, 0)}), R.inf_list(Gz.decode(Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), Lk.posn(z, 0))), Lk.RM(St.sem(fs, []), []), gz.l(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, [])), U32.shln(1, Lk.DZ(z)), Lk.posn(z, 0)),
+        Equal.trans(List<&2, U32>, R.inf_list(Gz.decode(Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), Lk.posn(z, 0))), R.inf_list(D.inflate(Arr.AR.toArr(Pk.packr(Lk.DZ(z), Lk.rev_onto(z, []))), 10, Lk.posn(z, 0), n)), Lk.RM(St.sem(fs, []), []),
+          GD(Lk.DZ(z), Lk.DZ.e(z, Ki, hKi, hB), Lk.DZ.e2(z, Ki, hKi, hB), z, s0, s1, s2, s3, r, hr, Lk.DZ.room(z, Ki, hKi, hB), hF, n, hI),
+          Ds.DTS(Lk.DZ(z), Lk.DZ.e(z, Ki, hKi, hB), Lk.DZ.e2(z, Ki, hKi, hB), z, 10, 10n, {==}, Q, hQ, fs, P, hz, hne, hw, Lk.DZ.room(z, Ki, hKi, hB), n, hn, Ko, hKo, hN)))))

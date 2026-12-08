@@ -10,7 +10,7 @@ import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./wsink.bend as Ws
 import ./ubits.bend as U
@@ -25,6 +25,7 @@ import ./lz77.bend as Lz
 import ./level0.bend as L0
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # the bytes n - 1 .. 0 of t (each masked by Sp)
 def TL(n: Nat, +d: Nat, +t: Arr.D.BT) -> List<&2, U32>:
@@ -52,7 +53,7 @@ def ltne(+j: Nat, +m: Nat, +h1: {Nat.is_lt(j, 1n+m) == True{} : Bool}, +h2: {Nat
     case 0n 1n+(+k):
       {==}
     case 1n+(+i) 0n:
-      Rd.nolt0({Nat.is_lt(1n+i, 0n) == True{} : Bool}, i, h1)
+      Nt.nolt0({Nat.is_lt(1n+i, 0n) == True{} : Bool}, i, h1)
     case 1n+(+i) 1n+(+k):
       ltne(i, k, h1, h2)
 
@@ -67,7 +68,7 @@ def SpC(c: Bool, +m: Nat, +d: Nat, +t: Arr.D.BT, +j: Nat, +hc: {Nat.is_eq(j, m) 
 def SpT(n: Nat, +d: Nat, +t: Arr.D.BT, +j: Nat, +hj: {Nat.is_lt(j, n) == True{} : Bool}) -> {Pk.Sp(TL(n, d, t), j) == Pk.M.byte(d, t, j) : U32}:
   match n:
     case 0n:
-      Rd.nolt0({Pk.Sp(TL(0n, d, t), j) == Pk.M.byte(d, t, j) : U32}, j, hj)
+      Nt.nolt0({Pk.Sp(TL(0n, d, t), j) == Pk.M.byte(d, t, j) : U32}, j, hj)
     case 1n+(+m):
       %Equal.sym(Nat, Pk.lenn(TL(m, d, t)), m, TL.len(m, d, t)) : {Bool.pick(U32, Nat.is_eq(j, _), Pk.M.byte(d, t, m), Pk.Sp(TL(m, d, t), j)) == Pk.M.byte(d, t, j) : U32}
       SpC(Nat.is_eq(j, m), m, d, t, j, {==}, hj, h => SpT(m, d, t, j, h))
@@ -111,10 +112,10 @@ def CP.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
       +B = By.byte0(Pk.Sp(TLd(d, t), J))
       +a1 : Wr.AW = Wr.abyte(d0, a, B)
       +X = Lk.Bd(dm)
-      +hB = Sk.lt.k(Nat.add(1n+p, r), Nat.add(16n, Sk.hn(Wr.aw.h(a))), X, hs)
+      +hB = Nt.lt.k(Nat.add(1n+p, r), Nat.add(16n, Sk.hn(Wr.aw.h(a))), X, hs)
       +hb1 = L0.add.s1(p, J, Lk.Bd(d), hb)
-      +hj1 = Lk.succ.ok(d, h2, j, J, hj, Sk.lt.k(p, 1n+J, Lk.Bd(d), hb1))
-      +e1 = rd(d, hd, t, hl, j, J, hj, Sk.lt.k(1n+p, J, Lk.Bd(d), hb))
+      +hj1 = Lk.succ.ok(d, h2, j, J, hj, Nt.lt.k(p, 1n+J, Lk.Bd(d), hb1))
+      +e1 = rd(d, hd, t, hl, j, J, hj, Nt.lt.k(1n+p, J, Lk.Bd(d), hb))
       +e2 = Equal.trans(D.Sb, D.sb_put(Words.byte_at(Arr.AR.toArr(t), j), Wr.real(d0, a, more)), D.Sb{Arr.AR.toArr(t), D.bw_byte(Wr.real(d0, a, more), Sk.bv(B))}, D.Sb{Arr.AR.toArr(t), Wr.real(d0, a1, more)},
         Equal.cong(Array<U32> & U32, D.Sb, x => D.sb_put(x, Wr.real(d0, a, more)), Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), Sk.bv(B)), e1),
         Equal.cong(D.Bw, D.Sb, x => D.Sb{Arr.AR.toArr(t), x}, D.bw_byte(Wr.real(d0, a, more), Sk.bv(B)), Wr.real(d0, a1, more), Wr.BYTEA.ok(d0, a, more, B, dm, hw, hdm30, hB)))
@@ -129,10 +130,10 @@ def WD.ok(n: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.
     case 1n+(+q):
       +v = L0.wv(TLd(d, t), J)
       +X = Lk.Bd(dm)
-      +hB = Sk.lt.k(Nat.add(L0.dd(1n+q), r), Nat.add(16n, Sk.hn(h)), X, hs)
+      +hB = Nt.lt.k(Nat.add(L0.dd(1n+q), r), Nat.add(16n, Sk.hn(h)), X, hs)
       +hg = L0.WD.hg(d0, h, C, p, dm, hi, hdm30, hB, q, hR)
       +hbn = L0.WD.s4(L0.dd(q), J, Lk.Bd(d), hb)
-      +hb4 = Sk.lt.k(L0.dd(q), 4n+J, Lk.Bd(d), hbn)
+      +hb4 = Nt.lt.k(L0.dd(q), 4n+J, Lk.Bd(d), hbn)
       +hj4 = Oc.add4.ok(d, h2, j, J, hj, hb4)
       +el = le.ok(d, hd, h2, t, j, J, hj, hl, hb4)
       +ew = L0.WORD.ok(d0, h, C, p, dm, v, hi, hdm30, hB, hg)
@@ -152,7 +153,7 @@ def FAST.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
   +A = U32.and(len, 4294967292)
   +eL = Sd.lenE(len, L, hL)
   +hbs = Sd.bnd.split(L0.dd(nw), nb, L, J, Lk.Bd(d), eL, hb)
-  +hbw = Sk.lt.k(nb, Nat.add(L0.dd(nw), J), Lk.Bd(d), hbs)
+  +hbw = Nt.lt.k(nb, Nat.add(L0.dd(nw), J), Lk.Bd(d), hbs)
   +eS = L0.SH(len, L, hL, d, h31, L0.lt.al(L, J, Lk.Bd(d), hb))
   +eA = Equal.trans(Nat, Nat.add(U32.to_nat(j), U32.to_nat(A)), Nat.add(J, L0.dd(nw)), Nat.add(L0.dd(nw), J),
     Equal.trans(Nat, Nat.add(U32.to_nat(j), U32.to_nat(A)), Nat.add(J, U32.to_nat(A)), Nat.add(J, L0.dd(nw)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(A)), U32.to_nat(j), J, hj), Equal.cong(Nat, Nat, z => Nat.add(J, z), U32.to_nat(A), L0.dd(nw), eS)),

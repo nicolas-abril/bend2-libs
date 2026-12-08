@@ -3,12 +3,15 @@
 # dfi5w NW, dfi5s HS1, dfi5c HC1, dfi5p PBM + PBQ; the whole file overflowed
 # the checker's machine stack although each def passes alone):
 # `python3 proof/split_dfi5.py proof/dfi5.bend proof/dfi6.bend`
+# Reproduces dfi5.bend and dfi6.bend byte for byte. dfi5r/w/s/c/p.bend were
+# hand-edited after the split (NR into dfi5r1..r6 by a script that is lost;
+# HSN/RMX, R1.HSK/HCK in dfi5w/s/c/p): for them this split is historical.
 import sys, re, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from q5split import FILES, requal
 s=open(sys.argv[1]).read()
 i=s.index('def CZ('); m=s.index('# Exported: DFP for')
-hdr=s[:i]; helpers=s[i:m]; dfpi=s[m:]
+hdr=s[:i].replace("import ../../proof-kit/nat.bend as Nt\n", ""); helpers=s[i:m]; dfpi=s[m:]
 names=re.findall(r"^def ([\w.]+)\(", helpers, re.M)
 for n in sorted(names, key=len, reverse=True):
     dfpi=re.sub(r"(?<![\w.])"+re.escape(n)+r"\(", "Q5."+n+"(", dfpi)

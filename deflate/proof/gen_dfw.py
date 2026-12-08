@@ -33,7 +33,7 @@ Cn = f"U32.to_nat(Z.mcov({ks}))"
 M = f"Nat.mul(U32.to_nat((Z.mcov({ks}) / 65535 : U32)), 20n)"
 hdr = open(os.path.join(here, "dfi5.bend")).read()
 imports = hdr[hdr.index("import Base"):hdr.index("\n\n", hdr.index("import Base"))] + "\n"
-imports = imports.replace("import ../deflate.bend as D", "import ./sbany.bend as SB\nimport ./dfsa.bend as TA\nimport ./dfsd.bend as Sd\nimport ./dfi5.bend as Q5\nimport ../deflate.bend as D")
+imports = imports.replace("import ../../proof-kit/nat.bend as Nt\n", "").replace("import ../deflate.bend as D", "import ./sbany.bend as SB\nimport ./dfsa.bend as TA\nimport ./dfsd.bend as Sd\nimport ./dfi5.bend as Q5\nimport ../deflate.bend as D")
 out = ["""# Chunk wiring, part 2: one emitting round's stored-path bundle QB
 # (dfi3.bend) on the chunk tree, from dfsd's components and dfw1's hsg,
 # hI, hX and stored room, and the next writer's view length (hO); each a

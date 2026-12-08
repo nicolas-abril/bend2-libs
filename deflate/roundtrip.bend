@@ -2,122 +2,13 @@
 # LAWS.bend: deflate_bytes packs the bytes into a Sink (four to a word, with
 # spare zero words after, as compress requires), compresses them in one call
 # and reads the concatenated output Sinks back as bytes; inflate_bytes
-# decodes such bytes given the original length (gzip's ISIZE).
+# decodes such bytes given the original length (gzip's ISIZE). The byte
+# lists themselves (bytes, len, pack, unpack, pack_sized, small, large, ...)
+# are gralha-byte-words' lists.bend (BL).
 import Base
 import ../byte-words/words.bend as Words
 import ./deflate.bend as Deflate
-
-# Bytes
-# -----
-
-# a value's low byte, as a Sink stores it
-def byte(+x: U32) -> U32:
-  (x .&. 255 : U32)
-
-def bytes(xs: List<&2, U32>) -> List<&2, U32>:
-  match xs:
-    case Nil{}:
-      []
-    case Con{h, t}:
-      byte(h) <> bytes(t)
-
-def len_go(xs: List<&2, U32>, +n: U32) -> U32:
-  match xs:
-    case Nil{}:
-      n
-    case Con{h, t}:
-      len_go(t, (n + 1 : U32))
-
-# the length of xs (mod 2^32)
-def len(xs: List<&2, U32>) -> U32:
-  len_go(xs, 0)
-
-# 2^d, doubling 1 d times
-def pow2(d: Nat) -> U32:
-  match d:
-    case 0n:
-      1
-    case 1n+e:
-      U32.shl(pow2(e))
-
-def small_go(xs: List<&2, U32>, +n: U32) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case Con{h, t}:
-      U32.is_lt(n, pow2(24n)) && small_go(t, (n + 1 : U32))
-
-# the inputs the law covers: at most 16 MiB (2^24 bytes), so that every count
-# the codec keeps (positions, block counts, its loop fuel) stays far below
-# its bound; counted in U32 and stopped at the bound, so it never wraps
-def small(xs: List<&2, U32>) -> Bool:
-  small_go(xs, 0)
-
-# Packing
-# -------
-
-def pack_go(xs: List<&2, U32>, ob: Words.Sink) -> Words.Sink:
-  match xs:
-    case Nil{}:
-      ob
-    case Con{h, t}:
-      pack_go(t, Words.ob_byte_at(ob, byte(h)))
-
-# the depth of the array pack fills: 2^23 words, room for every input the
-# law covers (under 2^24 bytes) and three spare words. It is computed from
-# the input rather than a constant so that a proof unfolding pack on a
-# symbolic list does not build the 2^23-word array.
-def pack_depth(xs: List<&2, U32>) -> Nat:
-  match xs:
-    case Nil{}:
-      0n
-    case Con{h, t}:
-      23n
-
-# the bytes packed four to a word into a zeroed array
-def pack(+xs: List<&2, U32>) -> Words.Sink:
-  pack_go(xs, Words.Sink{Array.new(U32, pack_depth(xs), 0), 8388608, 0})
-
-def unpack_put(r: Array<U32> & U32, acc: List<&2, U32>) -> Array<U32> & List<&2, U32>:
-  (a, b) = r
-  (a, b <> acc)
-
-# bytes j, j - 1, .. onto acc, n of them
-def unpack_go(n: Nat, st: Array<U32> & List<&2, U32>, +j: U32) -> Array<U32> & List<&2, U32>:
-  match n, st:
-    case 0n, r:
-      r
-    case 1n+p, (a, acc):
-      unpack_go(p, unpack_put(Words.byte_at(a, j), acc), (j - 1 : U32))
-
-def unpack_list(r: Array<U32> & List<&2, U32>) -> List<&2, U32>:
-  (a, l) = r
-  l
-
-# the first n bytes of a, in front of acc
-def unpack_onto(a: Array<U32>, +n: U32, acc: List<&2, U32>) -> List<&2, U32>:
-  unpack_list(unpack_go(U32.to_nat(n), (a, acc), (n - 1 : U32)))
-
-# the first n bytes of a
-def unpack(a: Array<U32>, +n: U32) -> List<&2, U32>:
-  unpack_onto(a, n, [])
-
-def sink_onto(ob: Words.Sink, acc: List<&2, U32>) -> List<&2, U32>:
-  match ob:
-    case Words.Sink{a, cap, pos}:
-      unpack_onto(a, pos, acc)
-
-# the Sinks' bytes, last Sink first, in front of acc
-def sinks_onto(l: List<&1, Words.Sink>, acc: List<&2, U32>) -> List<&2, U32>:
-  match l:
-    case Nil{}:
-      acc
-    case Con{h, t}:
-      sinks_onto(t, sink_onto(h, acc))
-
-# the Sinks' bytes, one after another
-def sinks_bytes(l: List<&1, Words.Sink>) -> List<&2, U32>:
-  sinks_onto(List.reverse(&1, Words.Sink, l), [])
+import ../byte-words/lists.bend as BL
 
 # The round trip
 # --------------
@@ -129,12 +20,12 @@ def deflate_sink(ob: Words.Sink, +level: U32) -> Deflate.Parts:
 
 # the DEFLATE stream of xs's bytes at a level
 def deflate_bytes(+level: U32, xs: List<&2, U32>) -> List<&2, U32>:
-  sinks_bytes(Deflate.parts_list(deflate_sink(pack(xs), level), []))
+  BL.sinks_bytes(Deflate.parts_list(deflate_sink(BL.pack(xs), level), []))
 
 def inf_list(r: Array<U32> & U32) -> List<&2, U32>:
   (a, k) = r
   +kk = k
-  unpack(a, kk)
+  BL.unpack(a, kk)
 
 def inflate_sink(ob: Words.Sink, +n: U32) -> List<&2, U32>:
   match ob:
@@ -144,7 +35,7 @@ def inflate_sink(ob: Words.Sink, +n: U32) -> List<&2, U32>:
 
 # the n bytes a DEFLATE stream decodes to
 def inflate_bytes(z: List<&2, U32>, +n: U32) -> List<&2, U32>:
-  inflate_sink(pack(z), n)
+  inflate_sink(BL.pack(z), n)
 
 # The batched stream tar writes
 # -----------------------------
@@ -188,7 +79,7 @@ def batch_go(ob: Words.Sink, +dn: U32, +bn: U32, +level: U32, final: Bool) -> De
       Deflate.compress(a, dn, bn, level, final)
 
 def batch_parts(+level: U32, +d: List<&2, U32>, +b: List<&2, U32>, final: Bool) -> Deflate.Parts:
-  batch_go(pack(cat_bytes(d, b)), len(d), len(b), level, final)
+  batch_go(BL.pack(cat_bytes(d, b)), BL.len(d), BL.len(b), level, final)
 
 # the batches' parts in order onto rest; h: every byte before, most recent first
 def stream_parts(+level: U32, bs: List<&1, List<&2, U32>>, +h: List<&2, U32>, rest: List<&1, Words.Sink>) -> List<&1, Words.Sink>:
@@ -202,7 +93,7 @@ def stream_parts(+level: U32, bs: List<&1, List<&2, U32>>, +h: List<&2, U32>, re
 
 # the batched DEFLATE stream of the batches' bytes
 def stream_bytes(+level: U32, bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
-  sinks_bytes(stream_parts(level, bs, [], []))
+  BL.sinks_bytes(stream_parts(level, bs, [], []))
 
 def all_bytes(bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
   match bs:
@@ -217,7 +108,7 @@ def all_bytes(bs: List<&1, List<&2, U32>>) -> List<&2, U32>:
 # allows 1024), and the whole at most 2^30 bytes (packed arrays of the
 # input and the stream stay well inside U32)
 def batch_ok(b: List<&2, U32>) -> Bool:
-  U32.is_le(len(b), 15237120)
+  U32.is_le(BL.len(b), 15237120)
 
 # k: the batches before bs
 def batches_go(bs: List<&1, List<&2, U32>>, +k: U32) -> Bool:
@@ -227,29 +118,19 @@ def batches_go(bs: List<&1, List<&2, U32>>, +k: U32) -> Bool:
     case Con{b, Nil{}}:
       batch_ok(b)
     case Con{b, Con{c, u}}:
-      Bool.and(batch_ok(b), Bool.and(U32.is_lt(k, pow2(13n)), batches_go(Con{c, u}, (k + 1 : U32))))
+      Bool.and(batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), batches_go(Con{c, u}, (k + 1 : U32))))
 
 def batches_ok(bs: List<&1, List<&2, U32>>) -> Bool:
   batches_go(bs, 0)
 
-def large_go(xs: List<&2, U32>, +n: U32) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case Con{h, t}:
-      U32.is_lt(n, pow2(30n)) && large_go(t, (n + 1 : U32))
-
-def large(xs: List<&2, U32>) -> Bool:
-  large_go(xs, 0)
-
-
-# The reading side: a stream's bytes packed into an array sized for them
-# (as Words.read sizes a file), then inflated, or gzip-decoded. Five spare
-# words: at least 17 bytes of zeros past the stream for every length (the
-# decoder's proof reads 16 bytes of zeros past the input; with four spare
-# words a length of 3 mod 4 at a power of two leaves only 13)
-def pack_sized(+xs: List<&2, U32>) -> Words.Sink:
-  pack_go(xs, Words.Sink{Array.new(U32, Words.depth_for(((len(xs) >> 2n) + 5 : U32)), 0), U32.shln(1, Words.depth_for(((len(xs) >> 2n) + 5 : U32))), 0})
 
 def inflate_stream(+z: List<&2, U32>, +n: U32) -> List<&2, U32>:
-  inflate_sink(pack_sized(z), n)
+  inflate_sink(BL.pack_sized(z), n)
+
+# The number of parts
+def parts_count(l: List<&1, Words.Sink>) -> Nat:
+  match l:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      1n+parts_count(t)

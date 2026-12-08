@@ -8,7 +8,7 @@ import Base
 import ./spec.bend as S
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./ubits.bend as U
 import ./writer.bend as Wr
@@ -21,6 +21,7 @@ import ./stream.bend as St
 import ./tables.bend as T
 import ./hclen.bend as HC
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Small facts
 # -----------
@@ -445,7 +446,7 @@ def dc.c2(+c: U32, +h: {U32.is_lt(c, 30) == True{} : Bool}) -> {U32.is_lt(D.dist
 def ex2(+x: U32, +E: U32, +hE: {Nat.is_lt(U32.to_nat(E), 32n) == True{} : Bool}, +h: {U32.is_lt(x, U32.shln(1, U32.to_nat(E))) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(x), S.p2(U32.to_nat(E))) == True{} : Bool}:
   +n = U32.to_nat(E)
   +h1 = T.hi.lt(x, U32.shln(1, n), h)
-  +e1 = Equal.cong(U32, Nat, z => U32.to_nat(z), U32.shln(1, n), Arr.AR.A.pow(n), Sk.shln1(n))
+  +e1 = Equal.cong(U32, Nat, z => U32.to_nat(z), U32.shln(1, n), Arr.AR.A.pow(n), Nt.shln1(n))
   +e2 = Arr.AR.pow.val(n, hE)
   +e3 = Equal.sym(Nat, S.p2(n), Arr.AR.P2(n), B.p2.P2(n))
   +e = Equal.trans(Nat, U32.to_nat(U32.shln(1, n)), U32.to_nat(Arr.AR.A.pow(n)), S.p2(n), e1, Equal.trans(Nat, U32.to_nat(Arr.AR.A.pow(n)), Arr.AR.P2(n), S.p2(n), e2, e3))

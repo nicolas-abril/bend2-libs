@@ -8,7 +8,7 @@ bytes, Base's `Array<U32>`, and bytes packed four to a word as
 `gralha-byte-words` packs them.
 
 ```python
-import gralha-proof-kit@0.1.0.0/PROOF.bend as Kit
+import gralha-proof-kit@0.2.0.0/PROOF.bend as Kit
 ```
 
 - `array.bend`: arrays against a `Nat`-indexed model (`AR`: mirror trees of
@@ -27,6 +27,14 @@ import gralha-proof-kit@0.1.0.0/PROOF.bend as Kit
 - `packed.bend`: packed bytes. Byte position k is byte `r4(k)` of word
   `q4(k)`; `packr(d, rs)` is the depth-d mirror tree holding the bytes `rs`
   (last first), the model the codecs' proofs read and write through.
+- `nat.bend`: order and arithmetic over `Nat` and `U32` (`Nat.is_lt`
+  chains, `U32.to_nat`, words, powers of two), shared by the packages.
+- `lists.bend`: gralha-byte-words' byte lists (`lists.bend`) packed and read
+  back as `packr` (`Bd`, `rev_onto`, `pack.eq`, ...), list lengths, the
+  bytes of a list of Sinks (`catb`, `lapp`, `sb.cat`), the copy of a
+  list of batches (`DUP`, `up`), and appends, zeros and strings as bytes
+  (`app.assoc`, `lenn.app`, `sb.app`, `bytes.sb`; a packed list's bytes
+  read back: `RDB`, `SPX`, `URD`).
 - `gget.bend`: `Array.get` and `Array.set` on the array of any mirror tree,
   and `TOFS`: every array is the array of a tree.
 
@@ -42,4 +50,5 @@ On the cluster, from the bend2-libs root:
 
     BEND2=<stock bend2> bun tools/rchk.ts proof-kit/PROOF.bend
 
-Depends on: `gralha-byte-words` (`packed.bend`'s Sink lemmas).
+Depends on: `gralha-byte-words` (`packed.bend`'s Sink lemmas, `lists.bend`'s
+byte lists).

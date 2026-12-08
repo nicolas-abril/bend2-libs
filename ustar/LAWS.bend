@@ -7,9 +7,12 @@
 # unarchive packs the bytes as Words.read packs a file and walks them as
 # Ustar.walk does, with Ustar.header_at.
 import Base
-import ../deflate/roundtrip.bend as R
 import ./tar.bend as T
 import ./ustar.bend as Ustar
+import ../byte-words/lists.bend as BL
+import ../proof-kit/array.bend as Arr
+import ../proof-kit/packed.bend as Pk
+import ../proof-kit/lists.bend as Lk
 
 # Reading an archive back gives its members, in order, for members whose
 # names are at most 100 bytes with no NUL, every character and data byte
@@ -17,7 +20,7 @@ import ./ustar.bend as Ustar
 law archive:
   for ms: List<&1, T.Member>
   for ok: {T.members_ok(ms) == True{} : Bool}
-  for big: {R.large(T.archive(ms)) == True{} : Bool}
+  for big: {BL.large(T.archive(ms)) == True{} : Bool}
   {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}
 
 # A live header (its 512 bytes end within the n bytes read, and are not all
@@ -39,3 +42,136 @@ law bad_sum:
   for ef: {Ustar.bytes_str(arr, (off + 148 : U32), 8) == (arr, f) : Array<U32> & String}
   for bad: {Ustar.sum_ok(f, sum) == False{} : Bool}
   {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, "", 0, Ustar.bad_kind(), off, False{}} : Ustar.Hdr}
+
+# The archive is bytes: every value of an archive of members_ok members
+# is below 256 (BL.bytes, which keeps each value's low byte, leaves it as
+# it is).
+law archive_bytes:
+  for ms: List<&1, T.Member>
+  for ok: {T.members_ok(ms) == True{} : Bool}
+  {BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}
+
+# A member's head
+# ---------------
+# Ustar.entry_head(name, size) is what goes before a member's data: its
+# header, after a pax block (a pax 'x' header and its record, padded to
+# 512) when the name is over 100 bytes or starts with gzip's magic. The
+# laws below hold for any size and any name whose characters are bytes
+# other than NUL (T.nchars_ok) and of at most 4096 bytes.
+
+# Padding takes a size up to a multiple of 512: it is below 512 ...
+law padding:
+  for n: U32
+  {Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}
+
+# ... and a size with its padding is a whole number of words (4 bytes)
+law padded:
+  for n: U32
+  {Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}
+
+# A name's pax record is under 8 KiB (Lk.Bd(11n) = 8192), so header_at_x,
+# which reads a pax record of up to 8192 bytes, reads it whole.
+law record_len:
+  for name: String
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  {Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}
+
+# The head is entry_len(name) bytes ...
+law head_len:
+  for name: String
+  for size: U32
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  {String.length(Ustar.entry_head(name, size)) == U32.to_nat(Ustar.entry_len(name)) : Nat}
+
+# ... every one of them a byte (below 256) ...
+law head_bytes:
+  for name: String
+  for size: U32
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  {BL.chars_ok(Ustar.entry_head(name, size)) == True{} : Bool}
+
+# ... and it does not start with gzip's magic (31, 139), so an archive
+# never does.
+law head_magic:
+  for name: String
+  for size: U32
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  {Ustar.starts_magic(Ustar.entry_head(name, size)) == False{} : Bool}
+
+# Reading a member back
+# ---------------------
+# A member as tar c writes it (T.xmember_bytes: its head, its data, its
+# padding) anywhere in a byte list xs, after the bytes pre, at a word
+# boundary (|pre| = 4q), with xs packed at a depth d with room for it
+# (as BL.pack_sized and Words.read pack it), read with its byte count n.
+
+# A member with no pax block: header_at_x reads its header there, with
+# the member's name and size.
+law read_header:
+  for d: Nat
+  for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for xs: List<&2, U32>
+  for pre: List<&2, U32>
+  for name: String
+  for data: List<&2, U32>
+  for rest: List<&2, U32>
+  for hx: {xs == BL.app(pre, BL.app(T.xmember_bytes(name, data), rest)) : List<&2, U32>}
+  for off: U32
+  for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
+  for q: Nat
+  for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
+  for n: U32
+  for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
+  for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  for hp: {Ustar.needs_pax(name) == False{} : Bool}
+  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, off, False{}} : Ustar.Hdr}
+
+# A member with a pax block: header_at_x reads past the block, with the
+# whole name from its record, the member's size, and the offset of the
+# member's own header (the block's 512-byte header, record and padding
+# after off).
+law read_pax:
+  for d: Nat
+  for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for xs: List<&2, U32>
+  for pre: List<&2, U32>
+  for name: String
+  for data: List<&2, U32>
+  for rest: List<&2, U32>
+  for hx: {xs == BL.app(pre, BL.app(T.xmember_bytes(name, data), rest)) : List<&2, U32>}
+  for off: U32
+  for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
+  for q: Nat
+  for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
+  for n: U32
+  for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
+  for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  for hp: {Ustar.needs_pax(name) == True{} : Bool}
+  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
+
+# The trailer (1024 zero bytes) at the end of xs, the same way: header_at
+# reads the archive's end there.
+law read_end:
+  for d: Nat
+  for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for xs: List<&2, U32>
+  for pre: List<&2, U32>
+  for hx: {xs == BL.app(pre, BL.zeros(1024n)) : List<&2, U32>}
+  for off: U32
+  for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
+  for q: Nat
+  for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
+  for n: U32
+  for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
+  for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
+  {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}

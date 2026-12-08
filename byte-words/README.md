@@ -6,7 +6,7 @@ layer the other gralha codecs (`gralha-deflate`, `gralha-gzip-frame`,
 a list cell per byte.
 
 ```python
-import gralha-byte-words@0.2.0.0/words.bend as Words
+import gralha-byte-words@0.3.0.0/words.bend as Words
 ```
 
 - Reading: `byte_at(a, j)` and `le32_at(a, j)` read a byte or a four-byte
@@ -20,6 +20,13 @@ import gralha-byte-words@0.2.0.0/words.bend as Words
   is), `copy_range`, `file_read_at`, `sink_write`, `open_out`, and
   `file_size` (Base's `File.size`). Each `_raw` effect answers its `Result`; its plain twin
   exits the program with the error instead.
+
+- Byte lists (`lists.bend`, pure code, the model the proven packages state
+  their laws over): bytes as `List<&2, U32>`, their length in `U32`
+  (`len`), packing four to a word into a `Sink` and reading back as `read`
+  packs a file (`pack`, `pack_sized`, `unpack`), appending (`app`), zeros,
+  a string's characters as bytes (`str_bytes`), and whether every value is
+  a byte (`bytes_ok`, `chars_ok`).
 
 A packed array from `read` holds three spare zero words past its bytes, so a
 four-byte window never reads past the end.

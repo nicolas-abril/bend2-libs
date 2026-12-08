@@ -6,7 +6,7 @@ import Base
 import ./spec.bend as S
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./lz77.bend as L
 import ./lzc.bend as C
@@ -23,6 +23,7 @@ import ./encdisp2.bend as E2
 import ./chunks2.bend as C2
 import ./dfk.bend as K
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 def z1(X: Nat, +h: {Nat.is_lt(X, 1n) == True{} : Bool}) -> {Nat.is_eq(X, 0n) == True{} : Bool}:
   match X:
@@ -121,7 +122,7 @@ def TSW1(k: P.TkM, +acc: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>
       +hl2 = Arr.BP.and.r(V1, V2, q4)
       +H0 = P.pre(d, t, I)
       +hh = Equal.trans(Bool, Nat.is_lt(Pk.lenn(H0), U32.to_nat(dd)), Nat.is_lt(I, U32.to_nat(dd)), False{},
-        Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(dd)), Pk.lenn(H0), I, lenn.pre(d, t, I)), C2.le.flip(U32.to_nat(dd), I, kv2(l, dd, d, t, I, hk)))
+        Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(dd)), Pk.lenn(H0), I, lenn.pre(d, t, I)), Nt.le.flip(U32.to_nat(dd), I, kv2(l, dd, d, t, I, hk)))
       +h0 = K.kv0(l, dd, d, t, I, hk)
       +hd2 = K.kv1(l, dd, d, t, I, hk)
       +e1 = Z.TLEN(l, K.kv3(l, dd, d, t, I, hk), K.kv8(l, dd, d, t, I, hk))

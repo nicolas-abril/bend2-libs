@@ -16,6 +16,7 @@ import ./lzz.bend as Y
 import ./lzf.bend as F
 import ./tables.bend as Tb
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # Arithmetic
 # ----------
@@ -36,7 +37,7 @@ def addm(p: Nat, +I: Nat, +J: Nat, h: {Nat.is_lt(I, J) == True{} : Bool}) -> {Na
 
 # the measure: N < fuel + I, and the step moves I to J > I
 def mstep(+p: Nat, +N: Nat, +I: Nat, +J: Nat, +hf: {Nat.is_lt(N, Nat.add(1n+p, I)) == True{} : Bool}, +hj: {Nat.is_lt(I, J) == True{} : Bool}) -> {Nat.is_lt(N, Nat.add(p, J)) == True{} : Bool}:
-  L.le.lt(N, Nat.add(p, I), Nat.add(p, J), hf, addm(p, I, J, hj))
+  Nt.le.lt(N, Nat.add(p, I), Nat.add(p, J), hf, addm(p, I, J, hj))
 
 # Models of lz_loop
 # -----------------

@@ -3,6 +3,7 @@
 # zeros, a small alphabet, runs), at every level; prints ok per size.
 import Base
 import ../roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
 
 def lcg(+s: U32) -> U32:
   (s * 1103515245 + 12345 : U32)
@@ -42,10 +43,10 @@ def eq_go(xs: List<&2, U32>, ys: List<&2, U32>, ok: Bool) -> Bool:
 def eq(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
   eq_go(xs, ys, True{})
 
-# the bytes are bytes already, so R.bytes would give them back unchanged
+# the bytes are bytes already, so BL.bytes would give them back unchanged
 def one(+level: U32, +kind: U32, +n: U32) -> Bool:
   +xs = gen(U32.to_nat(n), kind, (n - 1 : U32), (n * 7 + kind : U32), [])
-  eq(R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)), xs)
+  eq(R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)), xs)
 
 def levels(n: Nat, +level: U32, +kind: U32, +size: U32) -> Bool:
   match n:

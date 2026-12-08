@@ -7,12 +7,13 @@ import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/bytes.bend as By
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ./outword.bend as Ow
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # Lists
 # -----
@@ -34,7 +35,7 @@ def sub.s1(+Dd: Nat, +n: Nat, +h: {Nat.is_lt(n, Dd) == False{} : Bool}) -> {Nat.
 def sub.lt2(+Dd: Nat, +n: Nat, +k: Nat, +hk: {Nat.is_lt(k, Dd) == True{} : Bool}, +hD: {Nat.is_lt(n, Dd) == False{} : Bool}) -> {Nat.is_lt(Nat.add(k, Nat.sub(n, Dd)), n) == True{} : Bool}:
   match Dd n k:
     case 0n n k:
-      Rd.nolt0({Nat.is_lt(Nat.add(k, Nat.sub(n, 0n)), n) == True{} : Bool}, k, hk)
+      Nt.nolt0({Nat.is_lt(Nat.add(k, Nat.sub(n, 0n)), n) == True{} : Bool}, k, hk)
     case 1n+(+e) 0n k:
       Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.add(k, Nat.sub(0n, 1n+e)), 0n) == True{} : Bool}, hD)
     case 1n+(+e) 1n+(+m) 0n:
@@ -61,9 +62,9 @@ def cpy4(+os: List<&2, U32>, +Dd: Nat, +h4: {Nat.is_lt(Dd, 4n) == False{} : Bool
   +L3 : List<&2, U32> = Con{Pk.Sp(os, 2n+J), L2}
   +L4 : List<&2, U32> = Con{Pk.Sp(os, 3n+J), L3}
   +hDl1 = Ob.le.succ(n, Dd, hD)
-  +k2 = Rd.lt.le(4n, 2n, Dd, {==}, Rd.ge.lt(Dd, 4n, h4))
-  +k3 = Rd.lt.le(4n, 3n, Dd, {==}, Rd.ge.lt(Dd, 4n, h4))
-  +j1 = sub.lt2(Dd, n, 1n, Rd.lt.le(4n, 1n, Dd, {==}, Rd.ge.lt(Dd, 4n, h4)), hD)
+  +k2 = Nt.lt.le(4n, 2n, Dd, {==}, Nt.ge.lt(Dd, 4n, h4))
+  +k3 = Nt.lt.le(4n, 3n, Dd, {==}, Nt.ge.lt(Dd, 4n, h4))
+  +j1 = sub.lt2(Dd, n, 1n, Nt.lt.le(4n, 1n, Dd, {==}, Nt.ge.lt(Dd, 4n, h4)), hD)
   +j2 = sub.lt2(Dd, n, 2n, k2, hD)
   +j3 = sub.lt2(Dd, n, 3n, k3, hD)
   +s1 = Equal.trans(U32, Pk.Sp(L1, Nat.sub(1n+n, Dd)), Pk.Sp(L1, 1n+J), Pk.Sp(os, 1n+J), Equal.cong(Nat, U32, z => Pk.Sp(L1, z), Nat.sub(1n+n, Dd), 1n+J, sub.s1(Dd, n, hD)), SpS(Pk.Sp(os, J), os, 1n+J, j1))
@@ -136,10 +137,10 @@ def cw.ok(nw: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat
       +T = Pk.packr(d, os)
       +os2 = Ob.cpy(4n, os, Dd)
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Ob.dd(p), 4n+n), Lk.Bd(d)), Nat.is_lt(4n+Nat.add(Ob.dd(p), n), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(Ob.dd(p), 4n+n), 4n+Nat.add(Ob.dd(p), n), add4s(Ob.dd(p), n)), hb)
-      +h4n = Rd.lt.addr(Ob.dd(p), 4n+n, Lk.Bd(d), hb2)
-      +hl = Rd.lt.addr(4n, n, Lk.Bd(d), h4n)
+      +h4n = Nt.lt.addr(Ob.dd(p), 4n+n, Lk.Bd(d), hb2)
+      +hl = Nt.lt.addr(4n, n, Lk.Bd(d), h4n)
       +hj = Rd.tk.cnt(pos, dist, n, Dd, hP, hD, hDl)
-      +hJ4 = Arr.BP.lt.trans(Nat.add(4n, J), 1n+n, Lk.Bd(d), sub.lt2(Dd, n, 3n, Rd.lt.le(4n, 3n, Dd, {==}, Rd.ge.lt(Dd, 4n, h4)), hDl), Rd.lt.addr(3n, 1n+n, Lk.Bd(d), h4n))
+      +hJ4 = Arr.BP.lt.trans(Nat.add(4n, J), 1n+n, Lk.Bd(d), sub.lt2(Dd, n, 3n, Nt.lt.le(4n, 3n, Dd, {==}, Nt.ge.lt(Dd, 4n, h4)), hDl), Nt.lt.addr(3n, 1n+n, Lk.Bd(d), h4n))
       +V = By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))
       +Z = Word.zero(8n)
       +el = Equal.cong(Array<U32> & U32, D.Cp, r => D.copy_word(r, pos), Words.le32_at(Arr.AR.toArr(T), (pos - dist : U32)), (Arr.AR.toArr(T), V), Ow.le.ok(d, hd, h2, os, (pos - dist : U32), J, hj, hl, hJ4))
@@ -221,7 +222,7 @@ def c4.nat(+r: Nat, +h: {Nat.is_lt(r, 4n) == True{} : Bool}) -> {U32.to_nat(Pk.c
     case 3n:
       {==}
     case 4n+(+x):
-      Rd.nolt0({U32.to_nat(Pk.c4(4n+x)) == 4n+x : Nat}, x, h)
+      Nt.nolt0({U32.to_nat(Pk.c4(4n+x)) == 4n+x : Nat}, x, h)
 
 def ge.add(a: Nat, +n: Nat, +Dd: Nat, +h: {Nat.is_lt(n, Dd) == False{} : Bool}) -> {Nat.is_lt(Nat.add(a, n), Dd) == False{} : Bool}:
   match a:
@@ -246,7 +247,7 @@ def cwide.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt
     Equal.trans(Nat, Nat.add(Ob.dd(Pk.q4(L)), Pk.r4(L)), Nat.add(Pk.r4(L), Ob.dd(Pk.q4(L))), L, Arr.C4.Nat.add_comm(Ob.dd(Pk.q4(L)), Pk.r4(L)), Equal.sym(Nat, L, Nat.add(Pk.r4(L), Ob.dd(Pk.q4(L))), Ob.dec4(L))))
   +hbk = Equal.trans(Bool, Nat.is_lt(Nat.add(k, Nat.add(Ob.dd(nw), n)), Lk.Bd(d)), Nat.is_lt(Nat.add(L, n), Lk.Bd(d)), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(k, Nat.add(Ob.dd(nw), n)), Nat.add(L, n), Equal.trans(Nat, Nat.add(k, Nat.add(Ob.dd(nw), n)), Nat.add(Nat.add(Ob.dd(nw), k), n), Nat.add(L, n), Equal.sym(Nat, Nat.add(Nat.add(Ob.dd(nw), k), n), Nat.add(k, Nat.add(Ob.dd(nw), n)), add.swap(Ob.dd(nw), k, n)), Equal.cong(Nat, Nat, z => Nat.add(z, n), Nat.add(Ob.dd(nw), k), L, E))), hb)
-  +hbw = Rd.lt.addr(k, Nat.add(Ob.dd(nw), n), Lk.Bd(d), hbk)
+  +hbw = Nt.lt.addr(k, Nat.add(Ob.dd(nw), n), Lk.Bd(d), hbk)
   +os1 = cpyw(nw, os, Dd)
   +ln1 = Equal.trans(Nat, Pk.lenn(os1), Pk.lenn(Ob.cpy(Ob.dd(nw), os, Dd)), Nat.add(Ob.dd(nw), n), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), os1, Ob.cpy(Ob.dd(nw), os, Dd), cpyw.eq(nw, os, Dd)), lenn.cpy(Ob.dd(nw), os, Dd))
   +pw = (pos + U32.and(len, 4294967292) : U32)

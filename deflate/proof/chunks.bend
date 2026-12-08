@@ -7,6 +7,8 @@ import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/packed.bend as Pk
 import ../../byte-words/words.bend as Words
 import ../roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # a chunk tree's chunks, in order, onto acc
 def cflat(t: D.Cq, acc: List<&1, D.Ck>) -> List<&1, D.Ck>:
@@ -217,9 +219,9 @@ def rk(c: CkD) -> D.Ck:
 def RK.eq(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf) -> {D.ck_run(rk(CkD{T, s, e, d, l}), cf) == D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf) : Words.Sink}:
   {==}
 
-def RK.lt(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf, -B: Nat, +h: {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B), Nat.is_lt(Pk.lenn(R.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B), True{},
-    Equal.cong(Words.Sink, Bool, x => Nat.is_lt(Pk.lenn(R.sink_onto(x, [])), B), D.ck_run(rk(CkD{T, s, e, d, l}), cf), D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), RK.eq(T, s, e, d, l, cf)), h)
+def RK.lt(-T: Arr.D.BT, +s: U32, +e: U32, +d: U32, -l: Bool, -cf: D.Cf, -B: Nat, +h: {Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run(rk(CkD{T, s, e, d, l}), cf), [])), B), Nat.is_lt(Pk.lenn(BL.sink_onto(D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), [])), B), True{},
+    Equal.cong(Words.Sink, Bool, x => Nat.is_lt(Pk.lenn(BL.sink_onto(x, [])), B), D.ck_run(rk(CkD{T, s, e, d, l}), cf), D.ck_run_at(Arr.AR.toArr(T), s, e, d, l, cf), RK.eq(T, s, e, d, l, cf)), h)
 
 def rq(q: CqD) -> D.Cq:
   match q:
@@ -473,9 +475,6 @@ def parts.ok(+l: List<&2, CqD>, +count: U32, +cf: D.Cf, +hc: {U32.to_nat(count) 
 # Copies between arrays
 # ---------------------
 
-def p2up(+e: Nat, +k: Nat, h: {Nat.is_lt(e, k) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(e), Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
-  Arr.AR.p2.lt(e, k, h)
-
 def lt.flip1(I: Nat, P: Nat, h: {Nat.is_lt(I, P) == True{} : Bool}) -> {Nat.is_lt(P, 1n+I) == False{} : Bool}:
   match I P:
     case I 0n:
@@ -531,8 +530,8 @@ def CP(n: Nat, +ds: Nat, +S: Arr.D.BT, +hS: {Arr.AR.perf(ds, S) == True{} : Bool
       +hj1 = lt.of.add(J, p, Arr.AR.P2(dd), hj)
       +v = Arr.AR.A.at(ds, S, I)
       +D2 = Arr.AR.A.put(dd, Dt, J, v)
-      +ei = inc.ok(si, Arr.AR.P2(ds), p2up(ds, 32n, hds), hi1)
-      +ej = inc.ok(di, Arr.AR.P2(dd), p2up(dd, 32n, hdd), hj1)
+      +ei = inc.ok(si, Arr.AR.P2(ds), Nt.p2up(ds, 32n, hds), hi1)
+      +ej = inc.ok(di, Arr.AR.P2(dd), Nt.p2up(dd, 32n, hdd), hj1)
       +hi2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((si + 1 : U32)), p), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(I, 1n+p), 1n+Arr.AR.P2(ds)), True{},
         Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat((si + 1 : U32)), p), 1n+Arr.AR.P2(ds)), Nat.is_lt(1n+Nat.add(I, p), 1n+Arr.AR.P2(ds)), Nat.is_lt(Nat.add(I, 1n+p), 1n+Arr.AR.P2(ds)),
           Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, p), 1n+Arr.AR.P2(ds)), U32.to_nat((si + 1 : U32)), 1n+I, ei),
@@ -560,13 +559,6 @@ def lt.ne(+p: Nat, +n: Nat, h: {Nat.is_lt(p, n) == True{} : Bool}) -> {Nat.is_eq
       {==}
     case 1n+i 1n+m:
       lt.ne(i, m, h)
-
-def lt.self(n: Nat) -> {Nat.is_lt(n, 1n+n) == True{} : Bool}:
-  match n:
-    case 0n:
-      {==}
-    case 1n+m:
-      lt.self(m)
 
 # positions below the copy's start keep their words
 def CA0(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.perf(dd, Dt) == True{} : Bool}, +i: Nat, +j: Nat, +m: Nat, +hm: {Nat.is_lt(m, j) == True{} : Bool}, +hj: {Nat.is_lt(Nat.add(j, n), 1n+Arr.AR.P2(dd)) == True{} : Bool}) -> {Arr.AR.A.at(dd, cpT(n, ds, S, dd, Dt, i, j), m) == Arr.AR.A.at(dd, Dt, m) : U32}:
@@ -596,7 +588,7 @@ def CA(n: Nat, +ds: Nat, +S: Arr.D.BT, +dd: Nat, +Dt: Arr.D.BT, +hD: {Arr.AR.per
       %Equal.sym(Nat, Nat.add(j, 0n), j, ej) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), _) == Arr.AR.A.at(ds, S, Nat.add(i, 0n)) : U32}
       %Equal.sym(Nat, Nat.add(i, 0n), i, ei) : {Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), j) == Arr.AR.A.at(ds, S, _) : U32}
       Equal.trans(U32, Arr.AR.A.at(dd, cpT(p, ds, S, dd, D2, 1n+i, 1n+j), j), Arr.AR.A.at(dd, D2, j), v,
-        CA0(p, ds, S, dd, D2, Arr.AR.perf.put(dd, Dt, j, v, hD), 1n+i, 1n+j, j, lt.self(j), hj2),
+        CA0(p, ds, S, dd, D2, Arr.AR.perf.put(dd, Dt, j, v, hD), 1n+i, 1n+j, j, Nt.lt.self(j), hj2),
         Arr.AR.at.put.same(dd, Dt, j, v, hD))
     case 1n+(+p) 1n+(+q):
       +v = Arr.AR.A.at(ds, S, i)
@@ -934,29 +926,11 @@ def k1.lt(+e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +hu: {U32.is_lt(25
   Equal.trans(Bool, Nat.is_lt(U32.to_nat(253951), Arr.AR.P2(e)), Nat.is_lt(U32.to_nat(253951), U32.to_nat(Arr.AR.A.pow(e))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(253951), z), Arr.AR.P2(e), U32.to_nat(Arr.AR.A.pow(e)), Equal.sym(Nat, U32.to_nat(Arr.AR.A.pow(e)), Arr.AR.P2(e), Arr.AR.pow.val(e, he))), h)
 
 def c.k1() -> {U32.to_nat(253952) == 1n+U32.to_nat(253951) : Nat}:
-  Equal.trans(Nat, U32.to_nat(253952), U32.to_nat((253951 + 1 : U32)), 1n+U32.to_nat(253951), Equal.cong(U32, Nat, z => U32.to_nat(z), 253952, (253951 + 1 : U32), {==}), inc.ok(253951, Arr.AR.P2(31n), p2up(31n, 32n, {==}), k1.lt(31n, {==}, {==})))
-
-# N <= P, K < P: N + K < 2P
-def le.addr(N: Nat, +P: Nat, +K: Nat, h: {Nat.is_lt(N, 1n+P) == True{} : Bool}) -> {Nat.is_lt(Nat.add(P, K), Nat.add(N, K)) == False{} : Bool}:
-  match N P:
-    case 0n +P:
-      Equal.trans(Bool, Nat.is_lt(Nat.add(P, K), K), Nat.is_lt(Nat.add(K, P), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), Nat.add(P, K), Nat.add(K, P), Arr.C4.Nat.add_comm(P, K)), DM.nlt_add(K, P))
-    case 1n+x 0n:
-      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.add(0n, K), Nat.add(1n+x, K)) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(x, 0n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Arr.V.Lt.no0(x)), h))
-    case 1n+x 1n+y:
-      le.addr(x, y, K, h)
-
-def addlt(+N: Nat, +K: Nat, +P: Nat, h1: {Nat.is_lt(N, 1n+P) == True{} : Bool}, h2: {Nat.is_lt(K, P) == True{} : Bool}) -> {Nat.is_lt(Nat.add(N, K), Nat.double(P)) == True{} : Bool}:
-  +h3 = Equal.trans(Bool, Nat.is_lt(Nat.add(P, K), Nat.double(P)), Nat.is_lt(K, P), True{},
-    Equal.trans(Bool, Nat.is_lt(Nat.add(P, K), Nat.double(P)), Nat.is_lt(Nat.add(P, K), Nat.add(P, P)), Nat.is_lt(K, P), Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(P, K), z), Nat.double(P), Nat.add(P, P), Arr.V.Dbl.add(P)), Arr.V.Lt.sh(P, K, P)), h2)
-  Arr.BP.le.lt.trans(Nat.add(N, K), Nat.add(P, K), Nat.double(P), le.addr(N, P, K, h1), h3)
-
-def dbl.p2(+e: Nat, +X: Nat, h: {Nat.is_lt(X, Nat.double(Arr.AR.P2(e))) == True{} : Bool}) -> {Nat.is_lt(X, Arr.AR.P2(1n+e)) == True{} : Bool}:
-  h
+  Equal.trans(Nat, U32.to_nat(253952), U32.to_nat((253951 + 1 : U32)), 1n+U32.to_nat(253951), Equal.cong(U32, Nat, z => U32.to_nat(z), 253952, (253951 + 1 : U32), {==}), inc.ok(253951, Arr.AR.P2(31n), Nt.p2up(31n, 32n, {==}), k1.lt(31n, {==}, {==})))
 
 # n <= 2^24: n + 253951 does not wrap
 def n.sum(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U32.to_nat(n), U32.to_nat(253951)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
-  Arr.BP.lt.trans(Nat.add(U32.to_nat(n), U32.to_nat(253951)), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), dbl.p2(24n, Nat.add(U32.to_nat(n), U32.to_nat(253951)), addlt(U32.to_nat(n), U32.to_nat(253951), Arr.AR.P2(24n), hN, k1.lt(24n, {==}, {==}))), p2up(1n+24n, 32n, {==}))
+  Arr.BP.lt.trans(Nat.add(U32.to_nat(n), U32.to_nat(253951)), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), Nt.dbl.p2(24n, Nat.add(U32.to_nat(n), U32.to_nat(253951)), Nt.addlt(U32.to_nat(n), U32.to_nat(253951), Arr.AR.P2(24n), hN, k1.lt(24n, {==}, {==}))), Nt.p2up(1n+24n, 32n, {==}))
 
 # the count for n > 0: 1 <= count < 2^31
 def cnt.pos(+n: U32, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(0n, U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32)))) == True{} : Bool}:

@@ -5,6 +5,7 @@ import Base
 import ./spec.bend as S
 import ../../proof-kit/bits.bend as Bits
 import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/nat.bend as Nt
 
 # the first k bits of an n-bit word, zeros past its end
 def bt(+k: Nat, +n: Nat, +w: Word(n)) -> List<&2, Bool>:
@@ -55,13 +56,6 @@ def G(+k: Nat, +w: Word(32n)) -> {S.bitsn(k, U32{w}) == bt(k, 32n, w) : List<&2,
 
 # List helpers
 # ------------
-
-def lt0(+x: Nat) -> {Nat.is_lt(x, 0n) == False{} : Bool}:
-  match x:
-    case 0n:
-      {==}
-    case 1n+(+y):
-      {==}
 
 # elementwise or / and of two bit lists (of the same length)
 def zor(+xs: List<&2, Bool>, +ys: List<&2, Bool>) -> List<&2, Bool>:
@@ -122,7 +116,7 @@ def bt.put(+p: Nat, +m: Nat, +c: Bool, +t: Word(m), +h: {Nat.is_lt(p, 1n+m) == T
     case 1n+(+q):
       match m t:
         case 0n WNil{}:
-          Arr.C1.Bool.clash.ft({bt(1n+q, 0n, Word.shl.put(0n, c, WNil{})) == bt(1n+q, 1n, WCon{c, WNil{}}) : List<&2, Bool>}, Equal.trans(Bool, False{}, Nat.is_lt(q, 0n), True{}, Equal.sym(Bool, Nat.is_lt(q, 0n), False{}, lt0(q)), h))
+          Arr.C1.Bool.clash.ft({bt(1n+q, 0n, Word.shl.put(0n, c, WNil{})) == bt(1n+q, 1n, WCon{c, WNil{}}) : List<&2, Bool>}, Equal.trans(Bool, False{}, Nat.is_lt(q, 0n), True{}, Equal.sym(Bool, Nat.is_lt(q, 0n), False{}, Nt.lt0(q)), h))
         case 1n+(+k) WCon{+b, +s}:
           Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Con{c, l}, bt(q, k, Word.shl.put(k, b, s)), bt(q, 1n+k, WCon{b, s}), bt.put(q, k, b, s, h))
 

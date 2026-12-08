@@ -3428,7 +3428,7 @@ proof/stored.bend:
   induction like SFOLD with PA/PCS), GZE (gz_stream as its Sinks, {==}),
   GZK (STR3 with gzc's GZC at Ki = Ko = d and FIN's +38 in place of IST;
   HD and TR are linear Sink parameters: sinks_bytes(Con{HD, ..}) by
-  concat's SO with r = [HD] erased, then so.split3(HD, ..)), GZ2/GZU/GZCC/
+  proof-kit lists' SO with r = [HD] erased, then so.split3(HD, ..)), GZ2/GZU/GZCC/
   GZIP as STR2/STRU/STRC/STREAM.
   Exported (exact):
     def HC(+e: Nat, +d: Nat, +k: Nat, +he: {3n+k == e : Nat}, +hd: {Nat.add(3n, Nat.add(e, e)) == d : Nat}) -> {Nat.is_lt(Nat.add(B2.CB(1n+Arr.AR.P2(e), Lk.Bd(e)), 76n), 1n+Nat.double(Arr.AR.P2(d))) == True{} : Bool}

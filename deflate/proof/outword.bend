@@ -7,11 +7,12 @@ import ./rbits.bend as RB
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/bytes.bend as By
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./outbuf.bend as Ob
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # offset 0
 def iw0(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +v0: Word(8n), +v1: Word(8n), +v2: Word(8n), +v3: Word(8n), +Q: Nat, +hn: {Pk.lenn(os) == 0n+Ob.dd(Q) : Nat}, +hQ: {U32.to_nat(U32.shrn(pos, 2n)) == Q : Nat}, +hS: {U32.shln(U32.and(pos, 3), 3n) == 0 : U32}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hQ0: {Nat.is_lt(Q, Arr.AR.P2(d)) == True{} : Bool}, +hQ1: {Nat.is_lt(1n+Q, Arr.AR.P2(d)) == True{} : Bool}, +h1B: {Nat.is_lt(1n+Q, Lk.Bd(d)) == True{} : Bool}) -> {D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}:
@@ -47,7 +48,7 @@ def iw3(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
 def lt.dbl(+x: Nat, +P: Nat, +h: {Nat.is_lt(x, P) == True{} : Bool}) -> {Nat.is_lt(x, Nat.double(P)) == True{} : Bool}:
   match x P:
     case x 0n:
-      Rd.nolt0({Nat.is_lt(x, Nat.double(0n)) == True{} : Bool}, x, h)
+      Nt.nolt0({Nat.is_lt(x, Nat.double(0n)) == True{} : Bool}, x, h)
     case 0n 1n+(+p):
       {==}
     case 1n+(+y) 1n+(+p):
@@ -64,14 +65,14 @@ def iw.go(+c: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat
     case 3n:
       iw3(d, hd, h2, os, pos, v0, v1, v2, v3, Q, hn, hQ, hS, hl, hQ0, hQ1, h1B)
     case 4n+(+x):
-      Arr.C1.Bool.clash.ft({D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}, Equal.trans(Bool, False{}, Nat.is_lt(4n+x, 4n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, RB.lt0(x)), Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(Pk.lenn(os)), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(Pk.lenn(os)), Equal.sym(Nat, Pk.r4(Pk.lenn(os)), 4n+x, hc)), Pk.r4.lt(Pk.lenn(os)))))
+      Arr.C1.Bool.clash.ft({D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}, Equal.trans(Bool, False{}, Nat.is_lt(4n+x, 4n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Nt.lt0(x)), Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(Pk.lenn(os)), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(Pk.lenn(os)), Equal.sym(Nat, Pk.r4(Pk.lenn(os)), 4n+x, hc)), Pk.r4.lt(Pk.lenn(os)))))
 
 # inf_word at the end of the packed output appends the word's four bytes
 def iw.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +v0: Word(8n), +v1: Word(8n), +v2: Word(8n), +v3: Word(8n), +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hb: {Nat.is_lt(Nat.add(4n, Pk.lenn(os)), Lk.Bd(d)) == True{} : Bool}) -> {D.inf_word(Arr.AR.toArr(Pk.packr(d, os)), pos, By.b4(v0, v1, v2, v3)) == Arr.AR.toArr(Pk.packr(d, Con{By.b4(v3, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v2, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v1, Word.zero(8n), Word.zero(8n), Word.zero(8n)), Con{By.b4(v0, Word.zero(8n), Word.zero(8n), Word.zero(8n)), os}}}})) : Array<U32>}:
   +n = Pk.lenn(os)
   +Q = Pk.q4(n)
   +c = Pk.r4(n)
-  +hl = Rd.lt.addr(4n, n, Lk.Bd(d), hb)
+  +hl = Nt.lt.addr(4n, n, Lk.Bd(d), hb)
   +hQ0 = Pk.q4.lt(n, Arr.AR.P2(d), hl)
   +hQ1 = Pk.q4.lt(4n+n, Arr.AR.P2(d), hb)
   +h1B = lt.dbl(1n+Q, Nat.double(Arr.AR.P2(d)), lt.dbl(1n+Q, Arr.AR.P2(d), hQ1))
@@ -111,13 +112,13 @@ def le.go(+c: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat
     case 3n:
       le3(d, hd, h2, os, j, J, Q, hJ, hQ, hS, hl, hQ0, hQ1, h1B)
     case 4n+(+x):
-      Arr.C1.Bool.clash.ft({Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))) : Array<U32> & U32}, Equal.trans(Bool, False{}, Nat.is_lt(4n+x, 4n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, RB.lt0(x)), Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(J), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(J), Equal.sym(Nat, Pk.r4(J), 4n+x, hc)), Pk.r4.lt(J))))
+      Arr.C1.Bool.clash.ft({Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))) : Array<U32> & U32}, Equal.trans(Bool, False{}, Nat.is_lt(4n+x, 4n), True{}, Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Nt.lt0(x)), Equal.trans(Bool, Nat.is_lt(4n+x, 4n), Nat.is_lt(Pk.r4(J), 4n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 4n), 4n+x, Pk.r4(J), Equal.sym(Nat, Pk.r4(J), 4n+x, hc)), Pk.r4.lt(J))))
 
 # the four bytes from j of a packed list, low first
 def le.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +os: List<&2, U32>, +j: U32, +J: Nat, +hj: {U32.to_nat(j) == J : Nat}, +hl: {Nat.is_lt(Pk.lenn(os), Lk.Bd(d)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, J), Lk.Bd(d)) == True{} : Bool}) -> {Words.le32_at(Arr.AR.toArr(Pk.packr(d, os)), j) == (Arr.AR.toArr(Pk.packr(d, os)), By.b4(By.byte0(Pk.Sp(os, J)), By.byte0(Pk.Sp(os, 1n+J)), By.byte0(Pk.Sp(os, 2n+J)), By.byte0(Pk.Sp(os, 3n+J)))) : Array<U32> & U32}:
   +Q = Pk.q4(J)
   +c = Pk.r4(J)
-  +hJl = Rd.lt.addr(4n, J, Lk.Bd(d), hb)
+  +hJl = Nt.lt.addr(4n, J, Lk.Bd(d), hb)
   +hQ0 = Pk.q4.lt(J, Arr.AR.P2(d), hJl)
   +hQ1 = Pk.q4.lt(4n+J, Arr.AR.P2(d), hb)
   +h1B = lt.dbl(1n+Q, Nat.double(Arr.AR.P2(d)), lt.dbl(1n+Q, Arr.AR.P2(d), hQ1))

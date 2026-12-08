@@ -4,7 +4,7 @@ POSIX ustar archives over `gralha-byte-words`. Members are regular files only:
 mode 0644, uid and gid 0, mtime 0.
 
 ```python
-import gralha-ustar@0.2.0.0/ustar.bend as Ustar
+import gralha-ustar@0.3.0.0/ustar.bend as Ustar
 ```
 
 `ustar.bend` does no IO (proofs may import it):
@@ -26,9 +26,8 @@ import gralha-ustar@0.2.0.0/ustar.bend as Ustar
 - `list_file(file, a, got, path, n)`: lists an archive from an open file,
   reading only its headers.
 
-Depends on: `gralha-byte-words`; its laws' model and proofs on
-`gralha-deflate` (`roundtrip.bend`'s byte lists and packing, and lemmas of
-its proofs) and `gralha-proof-kit`. Tests: `bend tests/check.bend` archives
+Depends on: `gralha-byte-words` (its laws' model uses `lists.bend`'s byte
+lists and packing); its proofs on `gralha-proof-kit`. Tests: `bend tests/check.bend` archives
 two files and lists them both ways; `tests/tar_rt.bend` and
 `tests/tar_bytes.bend` run the model below.
 
@@ -60,9 +59,54 @@ states the laws, and `PROOF.bend` proves them from the files in `proof/`:
       for bad: {Ustar.sum_ok(f, sum) == False{} : Bool}
       {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, "", 0, Ustar.bad_kind(), off, False{}} : Ustar.Hdr}
 
+The laws a reader of archives needs, member by member (the tar tool,
+bend2-tar-demo, proves its own reader from them). For any size and any name
+whose characters are bytes other than NUL (`T.nchars_ok`) and of at most
+4096 bytes, `entry_head(name, size)` (the header, after a pax block for a
+name over 100 bytes or one starting with gzip's magic):
+
+- `head_len`: is `entry_len(name)` bytes:
+  `{String.length(Ustar.entry_head(name, size)) == U32.to_nat(Ustar.entry_len(name)) : Nat}`
+- `head_bytes`: is bytes: `{BL.chars_ok(Ustar.entry_head(name, size)) == True{} : Bool}`
+- `head_magic`: does not start with gzip's magic, so an archive never does:
+  `{Ustar.starts_magic(Ustar.entry_head(name, size)) == False{} : Bool}`
+- `record_len`: the name's pax record is under 8 KiB, so `header_at_x`
+  reads it whole: `{Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}`
+- `padding`, `padded`: `padding(n)` is below 512, and `n + padding(n)` is
+  a whole number of words:
+  `{Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}`,
+  `{Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}`.
+
+Reading back: a member as tar c writes it (`T.xmember_bytes(name, data)`)
+anywhere in a byte list `xs = BL.app(pre, BL.app(T.xmember_bytes(name, data), rest))`,
+after bytes `pre` at a word boundary (`off = |pre| = 4q`), with `xs`
+packed at a depth `d` with room for it (`1 + |xs| < Lk.Bd(d)`, as
+`BL.pack_sized` packs it) and read with its count `n = |xs|`, for a name
+as above (`T.nchars_ok`, at most 4096 bytes):
+
+- `read_header` (no pax block, `Ustar.needs_pax(name) == False{}`):
+
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, off, False{}} : Ustar.Hdr}
+
+- `read_pax` (a pax block, `Ustar.needs_pax(name) == True{}`): it reads
+  the member's own header past the block, under the record's whole name:
+
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
+
+- `read_end`: the trailer at the end (`xs = BL.app(pre, BL.zeros(1024n))`,
+  same packing) reads as the archive's end:
+
+      {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+
+Also:
+
+- `archive_bytes`: an archive of `members_ok` members is bytes:
+  `{BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}`.
+
 `proof/tar1`..`tar5` read each member's header (checksum included) and data
 and the trailer back from the packed archive; `proof/px` and `proof/hx` do
-the same for the pax-named members of `xarchive` (the tar tool uses them);
-`proof/hck` is the checksum check. Check with `bend PROOF.bend` (ALL PROOFS
+the same for the pax-named members of `xarchive`; `proof/head` states them
+as the laws above; `proof/hck` is the checksum check. Generic list and Nat
+lemmas are gralha-proof-kit's. Check with `bend PROOF.bend` (ALL PROOFS
 CHECK), or on the cluster from the bend2-libs root:
 `BEND2=<stock bend2> bun tools/rchk.ts ustar/PROOF.bend`.

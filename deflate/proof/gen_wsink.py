@@ -20,11 +20,12 @@ import ../../proof-kit/bits.bend as Bits
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./wtree.bend as Wt
 import ../../proof-kit/word.bend as Wd
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 # k + n is not below n
 def geq(+k: Nat, +n: Nat) -> {Nat.is_lt(Nat.add(k, n), n) == False{} : Bool}:

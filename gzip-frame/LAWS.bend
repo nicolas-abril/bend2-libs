@@ -5,6 +5,11 @@ import ../byte-words/words.bend as Words
 import ../deflate/roundtrip.bend as R
 import ./roundtrip.bend as GR
 import ./gzip.bend as Gz
+import ../byte-words/lists.bend as BL
+import ../crc32/crc32.bend as Crc32
+import ../proof-kit/array.bend as Arr
+import ../proof-kit/packed.bend as Pk
+import ../proof-kit/lists.bend as Lk
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -16,8 +21,8 @@ law gzip:
   for crc: U32
   for bs: List<&1, List<&2, U32>>
   for ok: {R.batches_ok(bs) == True{} : Bool}
-  for big: {R.large(R.all_bytes(bs)) == True{} : Bool}
-  {GR.gunzip(GR.gz_stream(level, crc, bs, R.len(R.all_bytes(bs)))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  {GR.gunzip(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}
 
 # The integrity check's inputs: decode_checked hands back decode's output
 # together with the trailer's CRC32 (the little-endian word at n - 8) and
@@ -35,3 +40,81 @@ law checked:
   for ec: {Words.le32_at(a, (n - 8 : U32)) == (a, crc) : Array<U32> & U32}
   for ed: {Gz.decode(a, n) == (b, m) : Array<U32> & U32}
   {Gz.decode_checked(a, n) == Gz.Dc{b, m, crc, isize} : Gz.Dc}
+
+# tar x -z, verified: the stream of law gzip whose trailer carries the
+# CRC-32 of its bytes (Crc32.list, the CRC gralha-crc32's law packed
+# computes) passes decode_verified's check, with the bytes: the list form
+# (gunzip_verified, over pack_sized as gunzip)
+law verified:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for ok: {R.batches_ok(bs) == True{} : Bool}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  {GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))) == (True{}, BL.bytes(R.all_bytes(bs))) : Bool & List<&2, U32>}
+
+# ... and the array form: the stream packed at any depth d with room for
+# it and 8 bytes past it (2 + d < 32; as a reader packs a file, e.g. the
+# tar tool's depth_for(n / 4 + 4) for the stream's n bytes), read with its
+# byte count, decodes and verifies to GzOk of the bytes packed at the
+# decoder's output depth, and their count
+law verified_at:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for ok: {R.batches_ok(bs) == True{} : Bool}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  for d: Nat
+  for hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for room: {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))), 8n), Lk.Bd(d)) == True{} : Bool}
+  {Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))))) == Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))} : Gz.Gv}
+
+# Bad input is rejected: on any input whose decode (decode_checked: the
+# output b, m and the trailer's CRC32 crc and ISIZE isize) disagrees with
+# its trailer, the output's CRC-32 c (Crc32.pure, the textbook CRC) not
+# being crc or its count m not being isize, the check fails
+law rejected:
+  for a: Array<U32>
+  for n: U32
+  for b: Array<U32>
+  for m: U32
+  for crc: U32
+  for isize: U32
+  for b2: Array<U32>
+  for c: U32
+  for ed: {Gz.decode_checked(a, n) == Gz.Dc{b, m, crc, isize} : Gz.Dc}
+  for ec: {Crc32.pure(b, 0, m, 0) == (b2, c) : Array<U32> & U32}
+  for bad: {Bool.and(U32.is_eq(c, crc), U32.is_eq(m, isize)) == False{} : Bool}
+  {Gz.passed(Gz.decode_verified(a, n)) == False{} : Bool}
+
+# The stream's size: law gzip's stream and 20 bytes fit in Lk.Bd(29n) =
+# 2^31 bytes (so pack_sized, and Words.read, have room for it)
+law size:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for ok: {R.batches_ok(bs) == True{} : Bool}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
+
+# What the encoder writes. The header (Gz.header on a new Sink): ID1 31,
+# ID2 139, CM 8 (DEFLATE), FLG 0, MTIME 0 (four bytes), XFL (2 at level 9,
+# 4 at level 1, else 0), OS 3 (Unix)
+law header:
+  for level: U32
+  {BL.sink_onto(Gz.header(Words.sink_new(), level), []) == [31, 139, 8, 0, 0, 0, 0, 0, Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 3] : List<&2, U32>}
+
+# The trailer (Gz.trailer on a new Sink): CRC32 then ISIZE, each as its
+# four little-endian bytes
+law trailer:
+  for crc: U32
+  for size: U32
+  {BL.sink_onto(Gz.trailer(Words.sink_new(), crc, size), []) == [U32.and(crc, 255), U32.and(U32.shrn(crc, 8n), 255), U32.and(U32.shrn(crc, 16n), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(size, 255), U32.and(U32.shrn(size, 8n), 255), U32.and(U32.shrn(size, 16n), 255), U32.and(U32.shrn(size, 24n), 255)] : List<&2, U32>}
+
+# The member (gz_stream, for any batches, CRC and size): the header's
+# bytes, then the batches' DEFLATE stream (gralha-deflate's stream_bytes),
+# then the trailer's bytes
+law member:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}

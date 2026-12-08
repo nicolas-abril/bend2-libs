@@ -53,8 +53,7 @@ import ./lzp.bend as P
 import ./lzp.bend as Lp
 import ./lzs.bend as S
 import ./lzl.bend as Z
-import ./link.bend as Lk
-import ./concat.bend as Cn
+import ../../proof-kit/lists.bend as Lk
 import ./ubits.bend as U
 import ./tables.bend as Tb
 import ./writer.bend as Wr
@@ -73,6 +72,7 @@ import ./bev.bend as Bv
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 """]
 
 # WK

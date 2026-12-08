@@ -32,14 +32,15 @@ lka = lka.replace("+hw: {Wr.wi(16n, af, dm) == True{} : Bool})\n", "+hw: {Wr.wi(
 assert "+Hc: Nat" in lka
 lka = lka.replace("[])), Nat.add(Lk.Bd(dm), 11n)) == True{} : Bool}:", "[])), Nat.add(Hc, 11n)) == True{} : Bool}:", 1)
 lka = lka.replace("Nat.add(H, 11n), Nat.add(Lk.Bd(dm), 11n), H1b.d8.lt(", "Nat.add(H, 11n), Nat.add(Hc, 11n), H1b.d8.lt(")
-lka = lka.replace("C2.add.le.l(H, Lk.Bd(dm), 11n, E3.hn.le(16n, af, dm, hw))", "C2.add.le.l(H, Hc, 11n, hH)")
+lka = lka.replace("Nt.add.le.l(H, Lk.Bd(dm), 11n, E3.hn.le(16n, af, dm, hw))", "Nt.add.le.l(H, Hc, 11n, hH)")
 assert "hn.le" not in lka and "Lk.Bd(dm), 11n" not in lka
 lkac = lka[lka.index("    -> {")+len("    -> "):lka.index("}:\n")+1]
 # chunk k's lets from LKK
 lkk = getdef(hb2, "LKK")
 lets = [l for l in lkk.split("\n") if l.startswith("  +h = ") or l.startswith("  +hM = ") or l.startswith("  +hend = ")]
-lkkcall = [l for l in lkk.split("\n") if l.startswith("  LK2(")][0]
-args = lkkcall[len("  LK2("):-1]
+# LKK's LK2 call (under C.RK.lt, one more closing paren)
+lkkcall = [l for l in lkk.split("\n") if l.startswith("    LK2(")][0]
+args = lkkcall[len("    LK2("):-2]
 def split(s):
     out, dep, cur = [], 0, ""
     for c in s:
@@ -87,7 +88,7 @@ imp = """import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./lzt.bend as T
@@ -97,7 +98,6 @@ import ./lzl.bend as Z
 import ./topa.bend as Ta
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
-import ./concat.bend as Cn
 import ./enbk.bend as Eb
 import ./enloop.bend as El
 import ./enchk.bend as Ek
@@ -129,6 +129,8 @@ import ./room18.bend as R18
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 """
 out.append("""# Output bound, part 6 (PROOF-PLAN.md, "Room at 18"): hb at writer depth
 # dm from the chunks' room budgets HRX (no PCKX): per chunk, BKY (hbk.bend)
@@ -150,12 +152,12 @@ def F160M(q: Nat) -> {{Sz.F160(q) == Nat.mul(q, 160n) : Nat}}:
 def FB2(+y: U32, +h: {{Nat.is_lt(Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n)) == True{{}} : Bool}}) -> {{Nat.is_lt(Sz.F160(U32.to_nat((y / 256 + 4 : U32))), 1n+Nat.add(640n, U32.to_nat(y))) == True{{}} : Bool}}:
   +q = U32.to_nat((y / 256 : U32))
   +W = U32.to_nat(256)
-  +lW = C2.nlt.le(Nat.mul(q, W), U32.to_nat(y), L0l.jle(Nat.mul(q, W), U32.to_nat((y % 256 : U32)), U32.to_nat(y), R18.DV256(y)))
-  +lq = C2.le.trans(q, Nat.mul(q, W), U32.to_nat(y), C2.le.rw(q, Nat.mul(q, 1n), Nat.mul(q, W), Equal.sym(Nat, Nat.mul(q, 1n), q, Equal.trans(Nat, Nat.mul(q, 1n), Nat.mul(1n, q), q, Sz.MC(q, 1n), Arr.C4.Nat.add_zero(q))), Sz.MMG(q, 1n, W, {{==}})), lW)
-  +e4 = Es.add4(19n, {{==}}, (y / 256 : U32), q, {{==}}, Lz.le.lt(Nat.add(q, 3n), Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n), C2.add.le.l(q, U32.to_nat(y), 3n, lq), h))
-  +l160 = C2.le.rw(Sz.F160(q), Nat.mul(q, 160n), U32.to_nat(y), F160M(q), C2.le.trans(Nat.mul(q, 160n), Nat.mul(q, W), U32.to_nat(y), Sz.MMG(q, 160n, W, {{==}}), lW))
-  C2.le.rw(Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(4n, q)), Nat.add(640n, U32.to_nat(y)), Equal.trans(Nat, Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(q, 4n)), Sz.F160(Nat.add(4n, q)), Equal.cong(Nat, Nat, z => Sz.F160(z), U32.to_nat((y / 256 + 4 : U32)), Nat.add(q, 4n), e4), Equal.cong(Nat, Nat, z => Sz.F160(z), Nat.add(q, 4n), Nat.add(4n, q), Arr.C4.Nat.add_comm(q, 4n))),
-    C2.add.le.r(640n, Sz.F160(q), U32.to_nat(y), l160))
+  +lW = Nt.nlt.le(Nat.mul(q, W), U32.to_nat(y), L0l.jle(Nat.mul(q, W), U32.to_nat((y % 256 : U32)), U32.to_nat(y), R18.DV256(y)))
+  +lq = Nt.le.trans(q, Nat.mul(q, W), U32.to_nat(y), Nt.le.rw(q, Nat.mul(q, 1n), Nat.mul(q, W), Equal.sym(Nat, Nat.mul(q, 1n), q, Equal.trans(Nat, Nat.mul(q, 1n), Nat.mul(1n, q), q, Sz.MC(q, 1n), Arr.C4.Nat.add_zero(q))), Sz.MMG(q, 1n, W, {{==}})), lW)
+  +e4 = Es.add4(19n, {{==}}, (y / 256 : U32), q, {{==}}, Nt.le.lt(Nat.add(q, 3n), Nat.add(U32.to_nat(y), 3n), Arr.AR.P2(19n), Nt.add.le.l(q, U32.to_nat(y), 3n, lq), h))
+  +l160 = Nt.le.rw(Sz.F160(q), Nat.mul(q, 160n), U32.to_nat(y), F160M(q), Nt.le.trans(Nat.mul(q, 160n), Nat.mul(q, W), U32.to_nat(y), Sz.MMG(q, 160n, W, {{==}}), lW))
+  Nt.le.rw(Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(4n, q)), Nat.add(640n, U32.to_nat(y)), Equal.trans(Nat, Sz.F160(U32.to_nat((y / 256 + 4 : U32))), Sz.F160(Nat.add(q, 4n)), Sz.F160(Nat.add(4n, q)), Equal.cong(Nat, Nat, z => Sz.F160(z), U32.to_nat((y / 256 + 4 : U32)), Nat.add(q, 4n), e4), Equal.cong(Nat, Nat, z => Sz.F160(z), Nat.add(q, 4n), Nat.add(4n, q), Arr.C4.Nat.add_comm(q, 4n))),
+    Nt.add.le.r(640n, Sz.F160(q), U32.to_nat(y), l160))
 
 # the closed per-chunk bound: 640 + 253952 + 9 * 253952 <= d8(317520)
 # (in 2^7 units, by bignx's HCG: 640 + X = 2^7 1989, X = 2^7 1984,
@@ -182,15 +184,15 @@ def WF(+F: Nat, +L: Nat, +Xb: Nat, +h: {{Nat.is_lt(Nat.add(Sz.F160(F), Nat.add(T
 
 # W's value from the fuel and length bounds
 def WB(+F: Nat, +L: Nat, +hF: {{Nat.is_lt(Sz.F160(F), 1n+Nat.add(640n, L)) == True{{}} : Bool}}, +hL: {{Nat.is_lt(L, 1n+{X}) == True{{}} : Bool}}) -> {{Nat.is_lt(Sz.W(F, L), 1n+Ta.d8({Hc})) == True{{}} : Bool}}:
-  C2.le.trans(Sz.W(F, L), Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), Ta.d8({Hc}), WF(F, L, Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), C2.add.le(Sz.F160(F), Nat.add(Ta.d8(L), L), Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X}), C2.le.trans(Sz.F160(F), Nat.add(640n, L), Nat.add(640n, {X}), hF, C2.add.le.r(640n, L, {X}, hL)), C2.add.le(Ta.d8(L), L, Ta.d8({X}), {X}, Sz.D8U(L, {X}, hL), hL))), cHc())
+  Nt.le.trans(Sz.W(F, L), Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), Ta.d8({Hc}), WF(F, L, Nat.add(Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X})), Nt.add.le(Sz.F160(F), Nat.add(Ta.d8(L), L), Nat.add(640n, {X}), Nat.add(Ta.d8({X}), {X}), Nt.le.trans(Sz.F160(F), Nat.add(640n, L), Nat.add(640n, {X}), hF, Nt.add.le.r(640n, L, {X}, hL)), Nt.add.le(Ta.d8(L), L, Ta.d8({X}), {X}, Sz.D8U(L, {X}, hL), hL))), cHc())
 """)
 Y = f"U32.to_nat(((C.ce(0, n, k) - C.cb(0, k) : U32) - (C.cs(0, k) - C.cb(0, k) : U32) : U32))"
 Yt = "((C.ce(0, n, k) - C.cb(0, k) : U32) - (C.cs(0, k) - C.cb(0, k) : U32) : U32)"
-eY = f"Arr.BP.U.sub((C.ce(0, n, k) - C.cb(0, k) : U32), (C.cs(0, k) - C.cb(0, k) : U32), C2.le.flip({B0}, {Nn}, E6.SLN(k, n, hS)))"
+eY = f"Arr.BP.U.sub((C.ce(0, n, k) - C.cb(0, k) : U32), (C.cs(0, k) - C.cb(0, k) : U32), Nt.le.flip({B0}, {Nn}, E6.SLN(k, n, hS)))"
 hlets = "\n".join(lets)
 out.append(f"""# the bits budget at a chunk's start (generic, so callers compare it syntactically)
 def HY0(+Wv: Nat) -> {{Nat.is_lt(Nat.add(Ta.d8(Sk.hn(Wr.aw.h(Wr.AW{{[], 65536, 0, 0, 0}}))), Wv), 1n+Wv) == True{{}} : Bool}}:
-  C2.le.refl(Wv)
+  Nt.le.refl(Wv)
 
 # chunk k's final writer, given its run's mend and DFQ
 def WKB({P}, +Q: Nat, +good: U32, {HS}, {HH}, +hr: W4.HRK({PA}), +hend: {HENDT}) -> {BRYt}:
@@ -213,8 +215,8 @@ def WKY({P}, +Q: Nat, +good: U32, {HS}, {HH}, +hr: W4.HRK({PA})) -> {BRYt}:
 """)
 out.append(f"""# the final writer's bytes from its bits bound
 def HHC(+k: U32, +n: U32, {HS}, +af: Wr.AW, +hY: {{Nat.is_lt(Ta.d8(Sk.hn(Wr.aw.h(af))), 1n+{Wst}) == True{{}} : Bool}}) -> {{Nat.is_lt(Sk.hn(Wr.aw.h(af)), 1n+{Hc}) == True{{}} : Bool}}:
-  Sz.D8L(Sk.hn(Wr.aw.h(af)), {Hc}, C2.le.trans(Ta.d8(Sk.hn(Wr.aw.h(af))), {Wst}, Ta.d8({Hc}), hY,
-                  WB({F0}, Nat.sub({Nn}, {B0}), C2.le.rwb(Sz.F160({F0}), Nat.add(640n, {Y}), Nat.add(640n, Nat.sub({Nn}, {B0})), Equal.cong(Nat, Nat, z => Nat.add(640n, z), {Y}, Nat.sub({Nn}, {B0}), {eY}), FB2({Yt}, Lz.le.lt(Nat.add({Y}, 3n), Nat.add({Nn}, 3n), Arr.AR.P2(19n), C2.add.le.l({Y}, {Nn}, 3n, C2.le.rw({Y}, Nat.sub({Nn}, {B0}), {Nn}, {eY}, C2.sub.le0({Nn}, {B0}))), E6.HNB(k, n, hS)))), R18.CHL(k, n, hS))))
+  Sz.D8L(Sk.hn(Wr.aw.h(af)), {Hc}, Nt.le.trans(Ta.d8(Sk.hn(Wr.aw.h(af))), {Wst}, Ta.d8({Hc}), hY,
+                  WB({F0}, Nat.sub({Nn}, {B0}), Nt.le.rwb(Sz.F160({F0}), Nat.add(640n, {Y}), Nat.add(640n, Nat.sub({Nn}, {B0})), Equal.cong(Nat, Nat, z => Nat.add(640n, z), {Y}, Nat.sub({Nn}, {B0}), {eY}), FB2({Yt}, Nt.le.lt(Nat.add({Y}, 3n), Nat.add({Nn}, 3n), Arr.AR.P2(19n), Nt.add.le.l({Y}, {Nn}, 3n, Nt.le.rw({Y}, Nat.sub({Nn}, {B0}), {Nn}, {eY}, C2.sub.le0({Nn}, {B0}))), E6.HNB(k, n, hS)))), R18.CHL(k, n, hS))))
 
 # the chunk's Sink from its final writer
 def LKM({P}, +Q: Nat, +good: U32, {HS}, +hdm4: {{Nat.is_lt(4n+dm, 32n) == True{{}} : Bool}}, +h36: {{Nat.is_lt(36n, Lk.Bd(dm)) == True{{}} : Bool}}, r: {BRYt})

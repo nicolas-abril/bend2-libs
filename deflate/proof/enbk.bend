@@ -18,6 +18,7 @@ import ./lzz.bend as Y
 import ./lzo.bend as O
 import ./enck.bend as K
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # done tracks the end
 # -------------------
@@ -218,7 +219,7 @@ def SEGC(z: Z.MZ, +t: Arr.D.BT, +Dk: Nat, +n: U32, +last: Bool, +mk: U32, -bw: D
             case S.TS{+ks, +ob, +mk2}:
               match done:
                 case True{}:
-                  L.clash.ft({D.bk_seg(Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk2}, i, ml, rc, bg, True{}, stop}), bw, last, mk) == D.Bk{Z.lzr(t, Dk, n, zcont(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk2}, i, ml, rc, bg, True{}, stop}, n)), bw, False{}} : D.Bk}, Equal.sym(Bool, True{}, False{}, hc))
+                  Nt.clash.ft({D.bk_seg(Z.lzr(t, Dk, n, Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk2}, i, ml, rc, bg, True{}, stop}), bw, last, mk) == D.Bk{Z.lzr(t, Dk, n, zcont(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk2}, i, ml, rc, bg, True{}, stop}, n)), bw, False{}} : D.Bk}, Equal.sym(Bool, True{}, False{}, hc))
                 case False{}:
                   +R = K.msplit(ks, ob, mk2, (n - i : U32))
                   Equal.trans(D.Bk, D.bk_cont(D.ts_split(S.tsr(Dk, S.TS{ks, ob, mk2}), (n - i : U32)), Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, ml, rc, bg, False{}, bw, last, mk), D.bk_cont(K.spr(Dk, ks, mk2, R), Arr.AR.toArr(t), Arr.AR.toArr(th), Arr.AR.toArr(tp), i, n, ml, rc, bg, False{}, bw, last, mk), D.Bk{Z.lzr(t, Dk, n, zcont(Z.MZ{T.MT{th, tp}, S.TS{ks, ob, mk2}, i, ml, rc, bg, False{}, stop}, n)), bw, False{}},
@@ -260,7 +261,7 @@ def SEGE(z: Z.MZ, +t: Arr.D.BT, +Dk: Nat, +n: U32, +last: Bool, +mk: U32, +eDk: 
 def notT(b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
   match b:
     case True{}:
-      L.clash.ft({True{} == False{} : Bool}, h)
+      Nt.clash.ft({True{} == False{} : Bool}, h)
     case False{}:
       {==}
 
@@ -273,7 +274,7 @@ def ltN(+a: U32, +b: U32, +N: Nat, +hN: {U32.to_nat(b) == N : Nat}, +h: {U32.is_
 def SPC(cap: Bool, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +left: U32, +h: {K.spst(K.mcap(cap, ks, ob, left)) == False{} : Bool}) -> {cap == False{} : Bool}:
   match cap:
     case True{}:
-      L.clash.ft({True{} == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
+      Nt.clash.ft({True{} == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
     case False{}:
       {==}
 
@@ -282,7 +283,7 @@ def SPG(split: Bool, +ks: List<&2, P.TkM>, +ob: Arr.D.BT, +left: U32, +h: {K.sps
     case True{}:
       SPC(U32.is_ge(S.mnt(ks), 32760), ks, ob, left, h)
     case False{}:
-      L.clash.ft({U32.is_ge(S.mnt(ks), 32760) == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
+      Nt.clash.ft({U32.is_ge(S.mnt(ks), 32760) == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
 
 def SPS(+ks: List<&2, P.TkM>, +ob: Arr.D.BT, +mk: U32, +left: U32, +h: {K.spst(K.msplit(ks, ob, mk, left)) == False{} : Bool}) -> {U32.is_ge(S.mnt(ks), 32760) == False{} : Bool}:
   SPG(U32.is_eq(mk, 4294967295), ks, ob, left, h)
@@ -316,7 +317,7 @@ def CINV(z: Z.MZ, +d: Nat, +t: Arr.D.BT, +B: Nat, +N: Nat, +K: Nat, +n: U32, +hN
         case S.TS{+ks, +ob, +mk}:
           match done:
             case True{}:
-              L.clash.ft({Y.zinv(d, t, B, N, K, zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, True{}, stop}, n)) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, hc))
+              Nt.clash.ft({Y.zinv(d, t, B, N, K, zcont(Z.MZ{tb, S.TS{ks, ob, mk}, i, ml, rc, bg, True{}, stop}, n)) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, hc))
             case False{}:
               +I = U32.to_nat(i)
               +a = Nat.is_eq(I, S.kend(B, ks))

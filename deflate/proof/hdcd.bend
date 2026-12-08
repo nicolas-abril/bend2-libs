@@ -14,9 +14,10 @@ import ./rbits.bend as RB
 import ./wbits.bend as Wb
 import ./reader.bend as Rd
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./ubits.bend as Ub
 import ../deflate.bend as D
+import ../../proof-kit/nat.bend as Nt
 
 # The entry's fields
 # ------------------
@@ -67,9 +68,9 @@ def m16() -> {65535 == Rd.mask(16n) : U32}:
 # (l << 16 | s) >> 16 is l
 def FV.len(+lU: U32, +sU: U32, +hl: {Nat.is_lt(U32.to_nat(lU), S.p2(4n)) == True{} : Bool}, +hs: {Nat.is_lt(U32.to_nat(sU), S.p2(9n)) == True{} : Bool}) -> {U32.shrn(Ft.fv(lU, sU), 16n) == lU : U32}:
   +a = U32.shln(lU, 16n)
-  +e2 = Ft.uinj(U32.shrn(a, 16n), lU, Equal.trans(Nat, U32.to_nat(U32.shrn(a, 16n)), W.hj(16n, U32.to_nat(a)), U32.to_nat(lU), W.shrn.hj(a, 16n),
+  +e2 = Nt.uinj(U32.shrn(a, 16n), lU, Equal.trans(Nat, U32.to_nat(U32.shrn(a, 16n)), W.hj(16n, U32.to_nat(a)), U32.to_nat(lU), W.shrn.hj(a, 16n),
     Equal.trans(Nat, W.hj(16n, U32.to_nat(a)), W.hj(16n, W.U(16n, U32.to_nat(lU))), U32.to_nat(lU), Equal.cong(Nat, Nat, z => W.hj(16n, z), U32.to_nat(a), W.U(16n, U32.to_nat(lU)), SHLV(16n, lU, 4n, hl, {==})), HJU(16n, U32.to_nat(lU)))))
-  +e3 = Ft.uinj(U32.shrn(sU, 16n), 0, Equal.trans(Nat, U32.to_nat(U32.shrn(sU, 16n)), W.hj(16n, U32.to_nat(sU)), 0n, W.shrn.hj(sU, 16n), HJZ(16n, U32.to_nat(sU), 9n, hs, {==})))
+  +e3 = Nt.uinj(U32.shrn(sU, 16n), 0, Equal.trans(Nat, U32.to_nat(U32.shrn(sU, 16n)), W.hj(16n, U32.to_nat(sU)), 0n, W.shrn.hj(sU, 16n), HJZ(16n, U32.to_nat(sU), 9n, hs, {==})))
   Equal.trans(U32, U32.shrn(U32.or(a, sU), 16n), U32.or(U32.shrn(a, 16n), U32.shrn(sU, 16n)), lU, Wb.shrn.or(a, sU, 16n),
     Equal.trans(U32, U32.or(U32.shrn(a, 16n), U32.shrn(sU, 16n)), U32.or(lU, 0), lU,
       Equal.trans(U32, U32.or(U32.shrn(a, 16n), U32.shrn(sU, 16n)), U32.or(lU, U32.shrn(sU, 16n)), U32.or(lU, 0), Equal.cong(U32, U32, u => U32.or(u, U32.shrn(sU, 16n)), U32.shrn(a, 16n), lU, e2), Equal.cong(U32, U32, u => U32.or(lU, u), U32.shrn(sU, 16n), 0, e3)),
@@ -81,11 +82,11 @@ def FV.sym(+lU: U32, +sU: U32, +hs: {Nat.is_lt(U32.to_nat(sU), S.p2(9n)) == True
   +M = Rd.mask(16n)
   +z1 = Equal.trans(Nat, U32.to_nat(U32.and(a, M)), S.val(S.bitsn(16n, a)), 0n, Rd.tk.val(16n, a, {==}),
     Equal.trans(Nat, S.val(S.bitsn(16n, a)), S.val(S.app(S.zeros(16n), S.bitsn(0n, lU))), 0n, Equal.cong(List<&2, Bool>, Nat, z => S.val(z), S.bitsn(16n, a), S.app(S.zeros(16n), S.bitsn(0n, lU)), RB.shln.bits(16n, 0n, lU, {==})), {==}))
-  +e2 = Ft.uinj(U32.and(a, M), 0, z1)
+  +e2 = Nt.uinj(U32.and(a, M), 0, z1)
   +s16 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(sU), S.p2(16n)), Nat.is_lt(U32.to_nat(sU), Arr.AR.P2(16n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(sU), z), S.p2(16n), Arr.AR.P2(16n), B.p2.P2(16n)), B.toP2(U32.to_nat(sU), 9n, 16n, hs, {==}))
   +s1 = Equal.trans(Nat, U32.to_nat(U32.and(sU, M)), S.val(S.bitsn(16n, sU)), U32.to_nat(sU), Rd.tk.val(16n, sU, {==}),
     Equal.trans(Nat, S.val(S.bitsn(16n, sU)), S.val(B.lsb(16n, U32.to_nat(sU))), U32.to_nat(sU), Equal.cong(List<&2, Bool>, Nat, z => S.val(z), S.bitsn(16n, sU), B.lsb(16n, U32.to_nat(sU)), B.bitsn.lsb(16n, sU)), Ft.VL(16n, U32.to_nat(sU), s16)))
-  +e3 = Ft.uinj(U32.and(sU, M), sU, s1)
+  +e3 = Nt.uinj(U32.and(sU, M), sU, s1)
   Equal.trans(U32, U32.and(U32.or(a, sU), 65535), U32.and(U32.or(a, sU), M), sU, Equal.cong(U32, U32, m => U32.and(U32.or(a, sU), m), 65535, M, m16()),
     Equal.trans(U32, U32.and(U32.or(a, sU), M), U32.or(U32.and(a, M), U32.and(sU, M)), sU, Wb.and.or(a, sU, M),
       Equal.trans(U32, U32.or(U32.and(a, M), U32.and(sU, M)), U32.or(0, sU), sU,
@@ -98,7 +99,7 @@ def fvne(hN: Nat, +v: U32, +K: Nat, +ev: {U32.to_nat(v) == hN : Nat}, +hl: {U32.
     case 0n:
       +z = Equal.trans(Nat, 0n, W.hj(16n, 0n), 1n+K, Equal.sym(Nat, W.hj(16n, 0n), 0n, hj0(16n)),
         Equal.trans(Nat, W.hj(16n, 0n), W.hj(16n, U32.to_nat(v)), 1n+K, Equal.cong(Nat, Nat, z => W.hj(16n, z), 0n, U32.to_nat(v), Equal.sym(Nat, U32.to_nat(v), 0n, ev)), Equal.trans(Nat, W.hj(16n, U32.to_nat(v)), U32.to_nat(U32.shrn(v, 16n)), 1n+K, Equal.sym(Nat, U32.to_nat(U32.shrn(v, 16n)), W.hj(16n, U32.to_nat(v)), W.shrn.hj(v, 16n)), hl)))
-      Ft.clash0({U32.is_ne(v, 0) == True{} : Bool}, K, z)
+      Nt.clash0({U32.is_ne(v, 0) == True{} : Bool}, K, z)
     case 1n+(+m):
       Equal.trans(Bool, U32.is_ne(v, 0), Bool.not(Cmp.is_eq(Nat.cmp(1n+m, 0n))), True{}, E.une(v, 1n+m, ev), {==})
 
@@ -181,7 +182,7 @@ def hdf.b(c: Bool, +dl: Nat, +hd: {Nat.is_lt(dl, 32n) == True{} : Bool}, +Lt: Ar
       +E = Arr.AR.A.at(9n, Ft.FTt(l, dl, Lt), U32.to_nat(U32.and(buf, 511)))
       +hlU = Equal.trans(Nat, U32.to_nat(Arr.AR.A.at(dl, Lt, s)), S.nth(l, s), 1n+K, K.mirr.at(dl, Lt, l, hm, s, hs), hL)
       +hw = T.HW(l, P, hP, hv, h9, s, hs, K, hL, buf, rest, hb, a, pos, n, cnt, Arr.AR.toArr(Ft.FTt(l, dl, Lt)))
-      +wl = Ft.uinj(T.wlen(T.WF(l, 15n, buf)), Arr.AR.A.at(dl, Lt, s), Equal.trans(Nat, U32.to_nat(T.wlen(T.WF(l, 15n, buf))), 1n+K, U32.to_nat(Arr.AR.A.at(dl, Lt, s)), T.WLEN.ok(l, P, hP, hv, h9, s, hs, K, hL, buf, rest, hb), Equal.sym(Nat, U32.to_nat(Arr.AR.A.at(dl, Lt, s)), 1n+K, hlU)))
+      +wl = Nt.uinj(T.wlen(T.WF(l, 15n, buf)), Arr.AR.A.at(dl, Lt, s), Equal.trans(Nat, U32.to_nat(T.wlen(T.WF(l, 15n, buf))), 1n+K, U32.to_nat(Arr.AR.A.at(dl, Lt, s)), T.WLEN.ok(l, P, hP, hv, h9, s, hs, K, hL, buf, rest, hb), Equal.sym(Nat, U32.to_nat(Arr.AR.A.at(dl, Lt, s)), 1n+K, hlU)))
       Equal.trans(D.Hd, D.huf_fast_run(Arr.AR.toArr(Ft.FTt(l, dl, Lt)), D.Br{a, pos, n, buf, cnt}, Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), E, U32.is_ne(E, 0)), D.huf_fast_run(Arr.AR.toArr(Ft.FTt(l, dl, Lt)), D.Br{a, pos, n, buf, cnt}, Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), 0, False{}), D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - Arr.AR.A.at(dl, Lt, s) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))},
         Equal.cong(U32, D.Hd, u => D.huf_fast_run(Arr.AR.toArr(Ft.FTt(l, dl, Lt)), D.Br{a, pos, n, buf, cnt}, Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), u, U32.is_ne(u, 0)), E, 0, ec),
         Equal.trans(D.Hd, D.huf_walk(D.Br{a, pos, n, buf, cnt}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}), D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - T.wlen(T.WF(l, 15n, buf)) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))}, D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - Arr.AR.A.at(dl, Lt, s) : U32)}, D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), Arr.AR.toArr(Ft.FTt(l, dl, Lt))}, Arr.AR.A.at(9n, T.SY(l), Nat.add(W.osc(l, 1n+K), S.hcnt(l, s, 1n+K)))}, hw,

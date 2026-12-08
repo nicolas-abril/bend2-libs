@@ -7,7 +7,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ./sink.bend as Sk
 import ./ubits.bend as U
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./writer.bend as Wr
 import ./hcnt.bend as K
 import ./hufflens.bend as HF

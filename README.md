@@ -26,12 +26,12 @@ full check takes up to about 6 GB of memory. Each package's README covers its AP
 | `gralha-truetype` | `font.bend` | text-scan, bytes | TrueType reader and font book |
 | `gralha-coverage` | `cover.bend` | text-scan | scan-converted area coverage masks |
 | `gralha-svg-render` | `svg.bend` | all of the above | SVG geometry, styles, painting, filters, rasterization |
-| `gralha-byte-words` | `words.bend` | | bytes packed in `Array<U32>` and their file effects |
-| `gralha-proof-kit` | `PROOF.bend` | byte-words | generic lemmas (U32, bits, bytes, arrays, packed bytes) for the proofs below |
-| `gralha-crc32` | `crc32.bend` | (proofs: proof-kit) | CRC-32 in pure Bend (table driven), and as an effect; law: fast == pure |
-| `gralha-deflate` | `deflate.bend` | byte-words (proofs: proof-kit) | DEFLATE encoder (LZ77 + Huffman) and decoder; laws: round trip, batched stream |
-| `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate (proofs: proof-kit) | gzip header, trailer and members; laws: gzip round trip, checked trailer |
-| `gralha-ustar` | `ustar.bend` | byte-words (laws, proofs: deflate, proof-kit) | ustar headers, archive streams and listing; laws: archive round trip, checksum check |
+| `gralha-byte-words` | `words.bend` | | bytes packed in `Array<U32>`, byte lists (`lists.bend`) and their file effects |
+| `gralha-proof-kit` | `PROOF.bend` | byte-words | generic lemmas (U32 and Nat, bits, bytes, arrays, packed bytes, byte lists) for the proofs below |
+| `gralha-crc32` | `crc32.bend` | (laws, proofs: byte-words, proof-kit) | CRC-32 in pure Bend (table driven), and as an effect; laws: fast == pure, pure over a packed list or a segment of one is the list fold, the fold over an append, fast keeps its array |
+| `gralha-deflate` | `deflate.bend` | byte-words (proofs: proof-kit) | DEFLATE encoder (LZ77 + Huffman) and decoder; laws: round trip, batched stream, the stream batch by batch, compress independent of the packing depth, parts per batch |
+| `gralha-gzip-frame` | `gzip.bend` | byte-words, crc32, deflate (proofs: proof-kit) | gzip header, trailer and members; laws: gzip round trip, checked trailer, verified stream (as lists and as packed arrays), bad input rejected, stream size, header, trailer, member layout |
+| `gralha-ustar` | `ustar.bend` | byte-words (proofs: proof-kit) | ustar headers, archive streams and listing; laws: archive round trip, checksum check, a member's head (length, bytes, no gzip magic) and reading it back |
 | `gralha-raylib` | `raylib.bend` | | a raylib binding (C only) |
 | `gralha-bendquest` | `kernel.bend` | | BendQuest's proof-carrying rules kernel |
 | `gralha-http-core` | `http.bend` | | HTTP/1.1 request parsing and response serialization, pure |
@@ -50,8 +50,8 @@ README; `bend PROOF.bend` prints ALL PROOFS CHECK. They are published with
 so the package carries the code, the effects, the laws and the proofs
 (`PROOF.bend` itself leaves `io.bend` out, since a proof check rejects
 foreign effects). In this repo a package imports another by relative path
-(`../<dir>/...`), never the other way round: proof-kit, then crc32 and
-deflate, then gzip-frame and ustar. `tools/publish-proved.sh` stages each
+(`../<dir>/...`), never the other way round: byte-words, proof-kit, then
+crc32, deflate and ustar, then gzip-frame (ustar does not depend on deflate). `tools/publish-proved.sh` stages each
 proven package and the tar tool (`tools/stage.py` rewrites those imports
 into `gralha-<dir>@<version>`, from `tools/versions.txt`) and publishes
 them in that order, as `gralha-<dir>` and `gralha-tar-tool`. `tools/rchk.ts`

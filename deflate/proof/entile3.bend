@@ -8,7 +8,7 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -29,13 +29,14 @@ import ./chunks.bend as C
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../proof-kit/nat.bend as Nt
 
 
 def bd.pos(+y: Nat) -> {Nat.is_lt(0n, Lk.Bd(y)) == True{} : Bool}:
-  Lk.lt.s.dbl(0n, Nat.double(Arr.AR.P2(y)), {==}, Lk.lt.s.dbl(0n, Arr.AR.P2(y), {==}, Arr.AR.p2.pos(y)))
+  Nt.lt.s.dbl(0n, Nat.double(Arr.AR.P2(y)), {==}, Nt.lt.s.dbl(0n, Arr.AR.P2(y), {==}, Arr.AR.p2.pos(y)))
 
 def le.dbl(+x: Nat, +B: Nat, +h: {Nat.is_lt(x, 1n+B) == True{} : Bool}, +hp: {Nat.is_lt(0n, B) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Nat.double(B)) == True{} : Bool}:
-  Arr.V.Lt.succ(x, Nat.double(B), Lk.lt.s.dbl(x, B, h, hp))
+  Arr.V.Lt.succ(x, Nat.double(B), Nt.lt.s.dbl(x, B, h, hp))
 
 def bd.add(k: Nat, +a: Nat, +x: Nat, +hx: {Nat.is_lt(x, 1n+Lk.Bd(a)) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Lk.Bd(Nat.add(k, a))) == True{} : Bool}:
   match k:
@@ -71,7 +72,7 @@ def wi.s(+d0: Nat, a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool})
 def lt.k(+X: Nat, +k: Nat, +B: Nat, +hX: {Nat.is_lt(X, 1n+B) == True{} : Bool}, +hk: {Nat.is_lt(k, B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(k, X), Nat.double(B)) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(Nat.add(k, X), Nat.double(B)), Nat.is_lt(Nat.add(X, k), Nat.double(B)), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.double(B)), Nat.add(k, X), Nat.add(X, k), Arr.C4.Nat.add_comm(k, X)),
-    C.addlt(X, k, B, hX, hk))
+    Nt.addlt(X, k, B, hX, hk))
 
 # Exported: room for the end at depth bound 2 + dm
 def ROOM(+af: Wr.AW, last: Bool, +dm: Nat, +hw: {Wr.wi(16n, af, dm) == True{} : Bool}, +hdm4: {Nat.is_lt(4n+dm, 32n) == True{} : Bool}, +h36: {Nat.is_lt(36n, Lk.Bd(dm)) == True{} : Bool})

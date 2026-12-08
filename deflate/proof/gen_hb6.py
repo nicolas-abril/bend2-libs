@@ -47,11 +47,10 @@ import Base
 import ./spec.bend as Sp
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./tables.bend as Tb
 import ../../proof-kit/divmod.bend as DM
 import ./topa.bend as Ta
-import ./concat.bend as Cn
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./entile4.bend as E4
@@ -59,16 +58,19 @@ import ./entile6.bend as E6
 import ./entile8.bend as E8
 import ./entile11.bend as E11
 import ./hb3.bend as H3b
+import ./bign.bend as Bg
 import ./hb4.bend as H4b
 import ./dfw4.bend as W4
 import ./hb5.bend as H5
 import ./sharp0.bend as Sz
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # the closed facts at dm = 18
 def cH2() -> {{Nat.is_lt(Nat.add(Nat.mul(67n, Nat.add(U32.to_nat(317520), 11n)), 16n), Lk.Bd(23n)) == True{{}} : Bool}}:
-  {{==}}
+  Bg.FB23(U32.to_nat(317520), 5n, 335n, {{==}}, {{==}}, {{==}})
 
 def cH36() -> {{Nat.is_lt(36n, Lk.Bd(18n)) == True{{}} : Bool}}:
   {{==}}

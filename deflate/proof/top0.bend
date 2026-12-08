@@ -6,7 +6,7 @@ import ./spec.bend as S
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./reader.bend as Rd
 import ./rbits.bend as RB
 import ./outbuf.bend as Ob
@@ -21,6 +21,8 @@ import ./top.bend as Tp
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # Small facts
 # -----------
@@ -43,7 +45,7 @@ def sub.le(+a: Nat, +b: Nat) -> {Nat.is_lt(a, Nat.sub(a, b)) == False{} : Bool}:
     case 1n+(+x) 0n:
       Pk.lt.irrefl(x)
     case 1n+(+x) 1n+(+y):
-      Ta.ge.s(x, Nat.sub(x, y), sub.le(x, y))
+      Lk.ge.s(x, Nat.sub(x, y), sub.le(x, y))
 
 def padb.le(+c: Nat) -> {Nat.is_lt(8n, Wr.padb(c)) == False{} : Bool}:
   match c:
@@ -55,7 +57,7 @@ def padb.le(+c: Nat) -> {Nat.is_lt(8n, Wr.padb(c)) == False{} : Bool}:
 def zp.le(+c: Nat) -> {Nat.is_lt(8n, S.blen(S.zeros(Wr.padb(c)))) == False{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(8n, S.blen(S.zeros(Wr.padb(c)))), Nat.is_lt(8n, Wr.padb(c)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(8n, z), S.blen(S.zeros(Wr.padb(c))), Wr.padb(c), RB.zeros.len(Wr.padb(c))), padb.le(c))
 
-def lg.posn(+xs: List<&2, U32>, +p: U32) -> {R.len_go(xs, p) == Lk.posn(xs, p) : U32}:
+def lg.posn(+xs: List<&2, U32>, +p: U32) -> {BL.len_go(xs, p) == Lk.posn(xs, p) : U32}:
   match xs:
     case Nil{}:
       {==}
@@ -69,28 +71,28 @@ def onto.ro(+bs: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(bs, h) == Lk.rev_
     case Con{+b, +t}:
       onto.ro(t, Con{b, h})
 
-def bytes.idem(+xs: List<&2, U32>) -> {R.bytes(R.bytes(xs)) == R.bytes(xs) : List<&2, U32>}:
+def bytes.idem(+xs: List<&2, U32>) -> {BL.bytes(BL.bytes(xs)) == BL.bytes(xs) : List<&2, U32>}:
   match xs:
     case Nil{}:
       {==}
     case Con{+x, +t}:
-      Equal.trans(List<&2, U32>, Con{U32.and(U32.and(x, 255), 255), R.bytes(R.bytes(t))}, Con{U32.and(x, 255), R.bytes(R.bytes(t))}, Con{U32.and(x, 255), R.bytes(t)},
-        Equal.cong(U32, List<&2, U32>, w => Con{w, R.bytes(R.bytes(t))}, U32.and(U32.and(x, 255), 255), U32.and(x, 255), Ob.and255(U32.and(x, 255), Rd.mask.hi(x))),
-        Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{U32.and(x, 255), l}, R.bytes(R.bytes(t)), R.bytes(t), bytes.idem(t)))
+      Equal.trans(List<&2, U32>, Con{U32.and(U32.and(x, 255), 255), BL.bytes(BL.bytes(t))}, Con{U32.and(x, 255), BL.bytes(BL.bytes(t))}, Con{U32.and(x, 255), BL.bytes(t)},
+        Equal.cong(U32, List<&2, U32>, w => Con{w, BL.bytes(BL.bytes(t))}, U32.and(U32.and(x, 255), 255), U32.and(x, 255), Ob.and255(U32.and(x, 255), Rd.mask.hi(x))),
+        Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{U32.and(x, 255), l}, BL.bytes(BL.bytes(t)), BL.bytes(t), bytes.idem(t)))
 
-def bytes.len(+xs: List<&2, U32>) -> {Pk.lenn(R.bytes(xs)) == Pk.lenn(xs) : Nat}:
+def bytes.len(+xs: List<&2, U32>) -> {Pk.lenn(BL.bytes(xs)) == Pk.lenn(xs) : Nat}:
   match xs:
     case Nil{}:
       {==}
     case Con{+x, +t}:
-      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(R.bytes(t)), Pk.lenn(t), bytes.len(t))
+      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(BL.bytes(t)), Pk.lenn(t), bytes.len(t))
 
 # the bytes of onto(bytes(xs), []) in order are bytes(xs)
-def rm.bytes(+xs: List<&2, U32>) -> {Lk.RM(St.onto(R.bytes(xs), []), []) == R.bytes(xs) : List<&2, U32>}:
-  +B = R.bytes(xs)
-  Equal.trans(List<&2, U32>, Lk.RM(St.onto(B, []), []), Lk.RM(Lk.rev_onto(B, []), []), R.bytes(xs), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.RM(l, []), St.onto(B, []), Lk.rev_onto(B, []), onto.ro(B, [])),
-    Equal.trans(List<&2, U32>, Lk.RM(Lk.rev_onto(B, []), []), Lk.bytes_onto(B, []), R.bytes(xs), Lk.RO(B, [], []),
-      Equal.trans(List<&2, U32>, Lk.bytes_onto(B, []), R.bytes(B), R.bytes(xs), Lk.bo(B), bytes.idem(xs))))
+def rm.bytes(+xs: List<&2, U32>) -> {Lk.RM(St.onto(BL.bytes(xs), []), []) == BL.bytes(xs) : List<&2, U32>}:
+  +B = BL.bytes(xs)
+  Equal.trans(List<&2, U32>, Lk.RM(St.onto(B, []), []), Lk.RM(Lk.rev_onto(B, []), []), BL.bytes(xs), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.RM(l, []), St.onto(B, []), Lk.rev_onto(B, []), onto.ro(B, [])),
+    Equal.trans(List<&2, U32>, Lk.RM(Lk.rev_onto(B, []), []), Lk.bytes_onto(B, []), BL.bytes(xs), Lk.RO(B, [], []),
+      Equal.trans(List<&2, U32>, Lk.bytes_onto(B, []), BL.bytes(B), BL.bytes(xs), Lk.bo(B), bytes.idem(xs))))
 
 # The round trip from an encoder's stream facts
 # ---------------------------------------------
@@ -98,24 +100,24 @@ def rm.bytes(+xs: List<&2, U32>) -> {Lk.RM(St.onto(R.bytes(xs), []), []) == R.by
 # nonempty stream fs (then anything), its bytes and 16 more fit the packed
 # input, and fs decodes to xs's bytes, the round trip holds.
 
-def RT.gen(+level: U32, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(R.deflate_bytes(level, xs)) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(R.bytes(xs), []) : List<&2, U32>}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def RT.gen(+level: U32, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, +fs: List<&2, St.Fb>, +P: List<&2, Bool>, +hz: {S.bbits(R.deflate_bytes(level, xs)) == S.app(St.enc(fs, 0n), P) : List<&2, Bool>}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hw: {Dc.wfg(fs, [], S.p2(15n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(BL.bytes(xs), []) : List<&2, U32>}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   +RS = Lk.rev_onto(xs, [])
   +M = Pk.lenn(RS)
   +hM = Lk.SM(23n, {==}, {==}, {==}, xs, [], 0, {==}, ok, {==})
-  +eS = Equal.trans(Nat, Pk.lenn(St.sem(fs, [])), Pk.lenn(St.onto(R.bytes(xs), [])), M, Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), St.sem(fs, []), St.onto(R.bytes(xs), []), hsem),
-    Equal.trans(Nat, Pk.lenn(St.onto(R.bytes(xs), [])), Nat.add(St.lenb(R.bytes(xs)), 0n), M, Ta.onto.len(R.bytes(xs), []),
-      Equal.trans(Nat, Nat.add(St.lenb(R.bytes(xs)), 0n), St.lenb(R.bytes(xs)), M, Arr.C4.Nat.add_zero(St.lenb(R.bytes(xs))),
-        Equal.trans(Nat, St.lenb(R.bytes(xs)), Pk.lenn(R.bytes(xs)), M, Ta.lenb.lenn(R.bytes(xs)),
-          Equal.trans(Nat, Pk.lenn(R.bytes(xs)), Pk.lenn(xs), M, bytes.len(xs), Equal.sym(Nat, M, Pk.lenn(xs), Ta.ro.len0(xs)))))))
-  +hn = Equal.trans(Nat, U32.to_nat(R.len(xs)), M, Pk.lenn(St.sem(fs, [])),
-    Equal.trans(Nat, U32.to_nat(R.len(xs)), U32.to_nat(Lk.posn(xs, 0)), M, Equal.cong(U32, Nat, w => U32.to_nat(w), R.len(xs), Lk.posn(xs, 0), lg.posn(xs, 0)), Lk.posn.ok(23n, {==}, xs, [], 0, {==}, Lk.small.bd(xs, ok))),
+  +eS = Equal.trans(Nat, Pk.lenn(St.sem(fs, [])), Pk.lenn(St.onto(BL.bytes(xs), [])), M, Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), St.sem(fs, []), St.onto(BL.bytes(xs), []), hsem),
+    Equal.trans(Nat, Pk.lenn(St.onto(BL.bytes(xs), [])), Nat.add(St.lenb(BL.bytes(xs)), 0n), M, Ta.onto.len(BL.bytes(xs), []),
+      Equal.trans(Nat, Nat.add(St.lenb(BL.bytes(xs)), 0n), St.lenb(BL.bytes(xs)), M, Arr.C4.Nat.add_zero(St.lenb(BL.bytes(xs))),
+        Equal.trans(Nat, St.lenb(BL.bytes(xs)), Pk.lenn(BL.bytes(xs)), M, Ta.lenb.lenn(BL.bytes(xs)),
+          Equal.trans(Nat, Pk.lenn(BL.bytes(xs)), Pk.lenn(xs), M, bytes.len(xs), Equal.sym(Nat, M, Pk.lenn(xs), Lk.ro.len0(xs)))))))
+  +hn = Equal.trans(Nat, U32.to_nat(BL.len(xs)), M, Pk.lenn(St.sem(fs, [])),
+    Equal.trans(Nat, U32.to_nat(BL.len(xs)), U32.to_nat(Lk.posn(xs, 0)), M, Equal.cong(U32, Nat, w => U32.to_nat(w), BL.len(xs), Lk.posn(xs, 0), lg.posn(xs, 0)), Lk.posn.ok(23n, {==}, xs, [], 0, {==}, Lk.small.bd(xs, ok))),
     Equal.sym(Nat, Pk.lenn(St.sem(fs, [])), M, eS))
-  +hN0 = Ta.M1024(23n, M, hM, {==})
+  +hN0 = Lk.M1024(23n, M, hM, {==})
   +hN = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(St.sem(fs, [])), 1024n), 1n+Arr.AR.P2(1n+1n+23n)), Nat.is_lt(Nat.add(M, 1024n), 1n+Arr.AR.P2(1n+1n+23n)), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, 1024n), 1n+Arr.AR.P2(1n+1n+23n)), Pk.lenn(St.sem(fs, [])), M, eS), hN0)
-  +dt = Tp.DT(R.deflate_bytes(level, xs), fs, P, hz, hne, hw, hb, R.len(xs), hn, 1n+1n+23n, {==}, hN)
-  Equal.trans(List<&2, U32>, R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)), Lk.RM(St.sem(fs, []), []), R.bytes(xs), dt,
-    Equal.trans(List<&2, U32>, Lk.RM(St.sem(fs, []), []), Lk.RM(St.onto(R.bytes(xs), []), []), R.bytes(xs), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.RM(l, []), St.sem(fs, []), St.onto(R.bytes(xs), []), hsem), rm.bytes(xs)))
+  +dt = Tp.DT(R.deflate_bytes(level, xs), fs, P, hz, hne, hw, hb, BL.len(xs), hn, 1n+1n+23n, {==}, hN)
+  Equal.trans(List<&2, U32>, R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)), Lk.RM(St.sem(fs, []), []), BL.bytes(xs), dt,
+    Equal.trans(List<&2, U32>, Lk.RM(St.sem(fs, []), []), Lk.RM(St.onto(BL.bytes(xs), []), []), BL.bytes(xs), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.RM(l, []), St.sem(fs, []), St.onto(BL.bytes(xs), []), hsem), rm.bytes(xs)))
 
 # Level 0's blocks are well formed
 # --------------------------------
@@ -143,7 +145,7 @@ def okL(+x: U32, +rs: List<&2, U32>, +J: Nat, +hx: {Nat.is_lt(U32.to_nat(x), Arr
   +Lb = St.lenb(L0.sl(U32.to_nat(x), rs, J))
   +X = U32.to_nat(x)
   +e1 = Equal.cong(Nat, Bool, l => Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(l))), l), Lb, X, L0.lenb.sl(X, rs, J))
-  +e2 = Equal.cong(U32, Bool, w => Nat.is_eq(S.val(S.bitsn(16n, w)), X), U32.from_nat(X), x, L0l.fn.tn(x))
+  +e2 = Equal.cong(U32, Bool, w => Nat.is_eq(S.val(S.bitsn(16n, w)), X), U32.from_nat(X), x, Nt.fn.tn(x))
   +e3 = Equal.cong(Nat, Bool, v => Nat.is_eq(v, X), S.val(S.bitsn(16n, x)), X, val16(x, L0l.sh16(x, hx)))
   Equal.trans(Bool, Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(Lb))), Lb), Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(X))), X), True{}, e1,
     Equal.trans(Bool, Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(X))), X), Nat.is_eq(S.val(S.bitsn(16n, x)), X), True{}, e2,
@@ -222,17 +224,17 @@ def QM(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +cov: U32) -> {Nat.is_lt(U3
   Equal.trans(Bool, Nat.is_lt(U32.to_nat(cov), Mq), Nat.is_lt(Nat.add(Mq, r), Mq), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Mq), U32.to_nat(cov), Nat.add(Mq, r), Equal.sym(Nat, Nat.add(Mq, r), U32.to_nat(cov), eD)), Arr.V.Ge.add(Mq, r))
 
 # level 0's stream is well formed
-def WF0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Dc.wfg(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], S.p2(15n)) == True{} : Bool}:
+def WF0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW0: {Nat.is_lt(0n, W) == True{} : Bool}, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {Dc.wfg(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], S.p2(15n)) == True{} : Bool}:
   +cov = Lk.posn(xs, 0)
   +Q = U32.to_nat((cov / 65535 : U32))
   +eN = Lk.posn.ok(23n, {==}, xs, [], 0, {==}, Lk.small.bd(xs, ok))
   +hNd = Equal.trans(Bool, Nat.is_lt(U32.to_nat(cov), Lk.Bd(23n)), Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(23n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(23n)), U32.to_nat(cov), Pk.lenn(Lk.rev_onto(xs, [])), eN), Lk.small.bd(xs, ok))
   +hc = L0l.OUT.cnt1(W, eW, hW0, cov, 23n, {==}, hNd)
-  +hMQ = Ta.ge.trans(U32.to_nat(cov), Nat.mul(Q, W), Q, QM(W, eW, cov), L0l.mle(Q, W, hW0))
+  +hMQ = Lk.ge.trans(U32.to_nat(cov), Nat.mul(Q, W), Q, QM(W, eW, cov), L0l.mle(Q, W, hW0))
   +hQB = Arr.BP.le.lt.trans(Q, U32.to_nat(cov), Lk.Bd(23n), hMQ, hNd)
   WF(Q, 0, 0n, {==}, Q, {==}, Lk.Bd(23n), Lk.Bd.lt(23n, {==}), hQB, (cov / 65535 + 1 : U32), hc, cov, Lk.rev_onto(xs, []), W, eW, [], S.p2(15n))
 
-def WF0(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Dc.wfg(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], S.p2(15n)) == True{} : Bool}:
+def WF0(+xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {Dc.wfg(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], S.p2(15n)) == True{} : Bool}:
   WF0.g(U32.to_nat(65535), {==}, L0l.c.pos65(), xs, ok)
 
 # The round trip at level 0
@@ -253,7 +255,7 @@ def ov.fsl(m: Nat, +k: U32, +cov: U32, +count: U32, +final: Bool, +rs: List<&2, 
       Equal.cong(Nat, Nat, z => 5n+z, Ta.ov(L0l.fsl(p, (k + 1 : U32), cov, count, final, rs)), Ta.f5(p), ov.fsl(p, (k + 1 : U32), cov, count, final, rs))
 
 # the stored stream's bytes: 5 per block and the input's
-def sbl0(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Ta.sbl(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))) == Nat.add(Ta.f5(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32))), U32.to_nat(Lk.posn(xs, 0))) : Nat}:
+def sbl0(+xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {Ta.sbl(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))) == Nat.add(Ta.f5(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32))), U32.to_nat(Lk.posn(xs, 0))) : Nat}:
   +M = U32.to_nat(Lk.posn(xs, 0))
   +hs = allS.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))
   +e1 = Ta.sbl.sem(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [], hs)
@@ -267,14 +269,14 @@ def sbl0(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Ta.sbl(L0l
         Equal.cong(Nat, Nat, z => Nat.add(Ta.f5(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32))), z), Pk.lenn(St.sem(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), [])), M, eL))))
 
 # deflate_bytes(0, xs) and 16 more bytes fit the packed input
-def HB0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW28: {Nat.is_lt(W, 28n) == False{} : Bool}, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(0, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}:
+def HB0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW28: {Nat.is_lt(W, 28n) == False{} : Bool}, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(0, xs), [])), 16n), Lk.Bd(23n)) == True{} : Bool}:
   +Z = R.deflate_bytes(0, xs)
   +M = U32.to_nat(Lk.posn(xs, 0))
   +F = Ta.f5(U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)))
   +hs = allS.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))
   +g = Ta.ST.len(Z, L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))}))))), L0l.TOP(xs, ok), hs, zp.le(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))})))))
   +eS = sbl0(xs, ok)
-  +eZ = Ta.ro.len0(Z)
+  +eZ = Lk.ro.len0(Z)
   +h1 = Equal.trans(Bool, Nat.is_lt(6n+Nat.add(F, M), Pk.lenn(Lk.rev_onto(Z, []))), Nat.is_lt(1n+Ta.sbl(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Pk.lenn(Z)), False{},
     Equal.trans(Bool, Nat.is_lt(6n+Nat.add(F, M), Pk.lenn(Lk.rev_onto(Z, []))), Nat.is_lt(6n+Nat.add(F, M), Pk.lenn(Z)), Nat.is_lt(1n+Ta.sbl(L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Pk.lenn(Z)),
       Equal.cong(Nat, Bool, w => Nat.is_lt(6n+Nat.add(F, M), w), Pk.lenn(Lk.rev_onto(Z, [])), Pk.lenn(Z), eZ),
@@ -287,10 +289,10 @@ def HB0.g(+W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +hW28: {Nat.is_lt(W, 28n
   Ta.GBd(23n, Pk.lenn(Lk.rev_onto(Z, [])), F, M, h1, h2, h3)
 
 # The law at level 0
-def L0LAW(+xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(0, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
+def L0LAW(+xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(0, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
   RT.gen(0, xs, ok, L0l.fsl(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])), S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, Wr.AW{Wr.aw.h(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.C(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.p(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.buf(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, []))), Wr.aw.cnt(L0l.aloop(1n+U32.to_nat((Lk.posn(xs, 0) / 65535 : U32)), 16n, Wr.AW{[], 65536, 0, 0, 0}, 0, Lk.posn(xs, 0), (Lk.posn(xs, 0) / 65535 + 1 : U32), True{}, Lk.rev_onto(xs, [])))}))))), L0l.TOP(xs, ok), {==}, WF0(xs, ok), HB0.g(U32.to_nat(65535), {==}, {==}, xs, ok), L0l.TOP.sem.bytes(xs, ok))
 
 # ... at any level equal to 0
-def L0LAW.l(+level: U32, +hl: {level == 0 : U32}, +xs: List<&2, U32>, +ok: {R.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)), R.inflate_bytes(R.deflate_bytes(0, xs), R.len(xs)), R.bytes(xs),
-    Equal.cong(U32, List<&2, U32>, v => R.inflate_bytes(R.deflate_bytes(v, xs), R.len(xs)), level, 0, hl), L0LAW(xs, ok))
+def L0LAW.l(+level: U32, +hl: {level == 0 : U32}, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}) -> {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)), R.inflate_bytes(R.deflate_bytes(0, xs), BL.len(xs)), BL.bytes(xs),
+    Equal.cong(U32, List<&2, U32>, v => R.inflate_bytes(R.deflate_bytes(v, xs), BL.len(xs)), level, 0, hl), L0LAW(xs, ok))

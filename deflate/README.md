@@ -3,7 +3,7 @@
 RFC 1951 DEFLATE, encoder and decoder, over `gralha-byte-words` packed arrays.
 
 ```python
-import gralha-deflate@0.2.0.0/deflate.bend as Deflate
+import gralha-deflate@0.3.0.0/deflate.bend as Deflate
 ```
 
 - `inflate(a, pos, n, out_n)`: decodes the raw stream at byte `pos` of the `n`
@@ -38,7 +38,7 @@ Depends on: `gralha-byte-words` (its proofs: `gralha-proof-kit`). Tests:
 ## Laws
 
 `roundtrip.bend` states the codec's round trip as pure functions over byte
-lists: `deflate_bytes` packs the bytes into a Sink (as `compress` takes them),
+lists (`gralha-byte-words`'s `BL`): `deflate_bytes` packs the bytes into a Sink (as `compress` takes them),
 compresses them in one call and reads the output Sinks back as bytes;
 `inflate_bytes` decodes such bytes given the original length;
 `stream_bytes` and `inflate_stream` do the same for a list of batches, each
@@ -47,16 +47,35 @@ compressed with the bytes before it as its dictionary, as tar does.
 files in `proof/` (the plan and the layers: `PROOF-PLAN.md`).
 
 - `roundtrip`: inflating what deflate wrote gives the bytes back, at every
-  level, for every input of at most 16 MiB (`R.small`):
+  level, for every input of at most 16 MiB (`BL.small`):
 
-      {R.inflate_bytes(R.deflate_bytes(level, xs), R.len(xs)) == R.bytes(xs) : List<&2, U32>}
+      {R.inflate_bytes(R.deflate_bytes(level, xs), BL.len(xs)) == BL.bytes(xs) : List<&2, U32>}
 
 - `stream`: any batch layout (each batch at most 60 chunks, `R.batches_ok`;
-  the whole at most 1 GiB, `R.large`), each batch compressed with the bytes
+  the whole at most 1 GiB, `BL.large`), each batch compressed with the bytes
   before it as the dictionary and only the last final, is read back by one
   inflate over the whole stream:
 
-      {R.inflate_stream(R.stream_bytes(level, bs), R.len(R.all_bytes(bs))) == R.bytes(R.all_bytes(bs)) : List<&2, U32>}
+      {R.inflate_stream(R.stream_bytes(level, bs), BL.len(R.all_bytes(bs))) == BL.bytes(R.all_bytes(bs)) : List<&2, U32>}
+
+- `compress_depth`: compress reads only the bytes it is given, not how
+  deeply they are packed: a batch (`rs`, dict + n <= 2^24 bytes, most
+  recent first) packed at depth d1 or d2, each with room for the bytes and
+  16 more, compresses to the same parts at every level:
+
+      {D.compress(Arr.AR.toArr(Pk.packr(d1, rs)), dict, n, level, final) == D.compress(Arr.AR.toArr(Pk.packr(d2, rs)), dict, n, level, final) : D.Parts}
+
+- `compress_parts`: such a batch of at most 15237120 new bytes (60 chunks)
+  compresses to fewer than 64 parts (`R.parts_count`):
+
+      {Nat.is_lt(R.parts_count(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(d, rs)), dict, n, level, final), [])), 64n) == True{} : Bool}
+
+- `stream_cons`: the stream's bytes, batch by batch: b's parts' bytes, then
+  the stream from the next batch on, with b pushed onto the history h
+  (`Lk.catb`, `Lk.lapp`: gralha-proof-kit's bytes of a list of Sinks and
+  append):
+
+      {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
 
 `gralha-gzip-frame` frames the same stream (its law `gzip`), and the tar
 tool's laws build on both. Check with `bend PROOF.bend` (ALL PROOFS CHECK),
@@ -66,4 +85,6 @@ or on the cluster from the bend2-libs root (one file per node):
     TRUST=1 TIMES=1 bun tools/rchk.ts deflate/proof/hfix.bend   # one file, imports trusted
 
 Many proof files are generated (`proof/gen_*.py`, each file's header says
-how); the generators reproduce them byte for byte.
+how); the generators reproduce them byte for byte, except
+`dfi5r`, `dfi5w`, `dfi5s`, `dfi5c` and `dfi5p`, hand-edited after
+`proof/split_dfi5.py` (see its header).

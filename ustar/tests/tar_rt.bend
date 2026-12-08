@@ -2,7 +2,7 @@
 # member read back and whether the round trip gives the members back
 import Base
 import ../tar.bend as T
-import ../../deflate/roundtrip.bend as R
+import ../../byte-words/lists.bend as BL
 
 def same_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
   match xs, ys:
@@ -16,7 +16,7 @@ def same_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
       False{}
 
 def same_str(x: String, y: String) -> Bool:
-  same_bytes(T.str_bytes(x), T.str_bytes(y))
+  same_bytes(BL.str_bytes(x), BL.str_bytes(y))
 
 def same(xs: List<&1, T.Member>, ys: List<&1, T.Member>) -> Bool:
   match xs, ys:
@@ -42,4 +42,4 @@ def ms() -> List<&1, T.Member>:
 def main() -> Bool:
   +a = T.archive(ms())
   u = T.unarchive(a)
-  T.members_ok(ms()) && U32.is_eq(R.len(a), 4096) && same(u, ms())
+  T.members_ok(ms()) && U32.is_eq(BL.len(a), 4096) && same(u, ms())

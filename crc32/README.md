@@ -4,7 +4,7 @@ The IEEE CRC-32 used by gzip, zip and PNG, over bytes packed as
 `gralha-byte-words` lays them out (four to a `U32`, little-endian).
 
 ```python
-import gralha-crc32@0.2.0.0/crc32.bend as Crc32
+import gralha-crc32@0.3.0.0/crc32.bend as Crc32
 ```
 
 `crc32.bend` is plain Bend, with no IO and no foreign code, so proofs may
@@ -14,6 +14,8 @@ import it:
   tables in one array, a word at a time, the unaligned ends a byte at a time).
 - `pure(a, start, n, prior)`: the same function a bit at a time; slow, but the
   simplest statement of it.
+- `list(prior, xs)`: the CRC of a byte list (each value's low byte, in
+  order), for proofs: `pure` over the bytes packed (law `packed`).
 
 `io.bend` holds the foreign effect:
 
@@ -24,7 +26,8 @@ import it:
 `prior` is the finished CRC of the bytes before `start` (0 for none), so a long
 input can be checked in pieces.
 
-Depends on: Base only (its proofs: `gralha-proof-kit`). Tests:
+Depends on: Base only (its laws and proofs: `gralha-proof-kit`,
+`gralha-byte-words`). Tests:
 `bend tests/check.bend` checks all three against the `"123456789"` check
 value, 0xCBF43926.
 
@@ -43,13 +46,43 @@ value, 0xCBF43926.
 
       {Crc32.fast(a, 0, n, prior) == Crc32.pure(a, 0, n, prior) : Array<U32> & U32}
 
+- `packed`: over a byte list `xs` packed into an array (`Pk.packr` of the
+  list reversed, at any depth `d` with room for it: 2 + d < 32,
+  |xs| < 2^(d+2) bytes), from the first byte, for `n = BL.len(xs)` and any
+  prior CRC, `pure` is `list`:
+
+      for hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+      for hb: {Nat.is_lt(Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
+      {Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), 0, BL.len(xs), prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), Crc32.list(prior, xs)) : Array<U32> & U32}
+
+- `segment`: the same from inside the array: with `xs` packed after the
+  bytes `acc` (held most recent first, as `Pk.packr` takes them), `pure`
+  from `xs`'s first byte (at |acc|, word-aligned), `n = |xs|` of them, is
+  `list(prior, xs)`:
+
+      for hb: {Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(xs)), Lk.Bd(d)) == True{} : Bool}
+      for hs: {U32.to_nat(U32{WCon{False{}, WCon{False{}, u}}}) == Pk.lenn(acc) : Nat}
+      for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
+      {Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}
+
+- `append`: a long input in pieces: the CRC of `xs` then `ys` is the CRC
+  of `ys` with `xs`'s CRC as the prior:
+
+      {Crc32.list(prior, List.append(&2, U32, xs, ys)) == Crc32.list(Crc32.list(prior, xs), ys) : U32}
+
+- `keeps`: `fast` gives back the array it reads, unchanged:
+
+      {Crc32.fast(a, start, n, prior) == (a, Pair.snd(Array<U32>, U32, Crc32.fast(a, start, n, prior))) : Array<U32> & U32}
+
 The proof: `crc.bend` runs `fast` on mirror trees (`CV`); `crcl.bend` is
 the CRC's algebra (the bit step is linear over GF(2); eight bit steps are
 one table lookup); `crcw.bend`, `crct.bend` and `crct2.bend` check each
 table entry once, by walking the index bits (`crcw.bend` is generated:
 `python3 crc32/proof/gen_crcw.py crc32/proof/crcw.bend`); `crca.bend` is the
 slicing algebra; `crcf.bend`'s `FAST` puts them together; every array is a
-tree (`gralha-proof-kit`'s `TOFS`).
+tree (`gralha-proof-kit`'s `TOFS`). `crcp.bend` is `packed`: `fast` over the
+packed bytes reads them in order (`PMA`), the fold `list` (`EXT`, and
+`SEG` after any bytes for `segment`), and `append` (`APP`).
 
 Check with `bend PROOF.bend` (ALL PROOFS CHECK), or on the cluster from the
 bend2-libs root: `BEND2=<stock bend2> bun tools/rchk.ts crc32/PROOF.bend`.

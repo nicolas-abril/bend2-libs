@@ -11,3 +11,5 @@ import ./divmod.bend as DM
 import ./word.bend as Wd
 import ./packed.bend as Pk
 import ./gget.bend as G
+import ./nat.bend as Nt
+import ./lists.bend as Lk

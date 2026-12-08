@@ -10,9 +10,9 @@ BW0 = "D.Bw{Words.sink_new(), 0, 0, False{}}"
 LB = "List<&2, Bool>"
 LU = "List<&2, U32>"
 def code_bits(arr, s, c, f):
-    return f"S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({arr}, {BW0}, {s}, {c}, {f}))), []))"
+    return f"S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({arr}, {BW0}, {s}, {c}, {f}))), []))"
 def model_bits(x):
-    return f"S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, {x}, False{{}})), []))"
+    return f"S.bbits(BL.sink_onto(D.bw_fin(Wr.real(16n, {x}, False{{}})), []))"
 PADX = f"S.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, {E})))))"
 viewX = f"Wr.view(Wr.aw.h({X}), Wr.aw.buf({X}), Wr.aw.cnt({X}))"
 encF = f"St.enc({F}, 0n)"
@@ -33,7 +33,7 @@ import ./spec.bend as S
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc
@@ -50,6 +50,8 @@ import ./b0list.bend as Bl
 import ../roundtrip.bend as R
 import ../deflate.bend as D
 import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+import ../../proof-kit/nat.bend as Nt
 
 # The stored blocks and the writer after them, from the empty writer
 # ------------------------------------------------------------------
@@ -79,18 +81,18 @@ def SBW(-a: Array<U32>, -bw: D.Bw) -> {D.stored_bw((a, bw)) == bw : D.Bw}:
 def AWE.eta(+a: Wr.AW) -> {a == AWE(a) : Wr.AW}:
   L0.aw.eta(a)
 
-def FINE(+a: Wr.AW, +dm: Nat, +hw: {Wr.wi(16n, AWE(a), dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, AWE(a), False{})), [])) == S.app(Wr.view(Wr.aw.h(a), Wr.aw.buf(a), Wr.aw.cnt(a)), PAD(a)) : List<&2, Bool>}:
+def FINE(+a: Wr.AW, +dm: Nat, +hw: {Wr.wi(16n, AWE(a), dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(4n, Nat.add(16n, Sk.hn(Wr.aw.h(a)))), Lk.Bd(dm)) == True{} : Bool}) -> {S.bbits(BL.sink_onto(D.bw_fin(Wr.real(16n, AWE(a), False{})), [])) == S.app(Wr.view(Wr.aw.h(a), Wr.aw.buf(a), Wr.aw.cnt(a)), PAD(a)) : List<&2, Bool>}:
   Wr.FIN(16n, Wr.aw.h(a), Wr.aw.C(a), Wr.aw.p(a), Wr.aw.buf(a), Wr.aw.cnt(a), False{}, dm, hw, hdm30, hs)
 
 # The core, generic in the tree depth, the start and the length
 # --------------------------------------------------------------
 ''')
 w(f"# stored_out on the code is the model's writer\ndef C.code({PC}) -> {{{code_bits(ARR, 'S', 'cov', 'fin')} == {model_bits(X)} : {LB}}}:")
-w(f"  +e3 = Equal.cong(D.Bw, {LB}, bw => S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, bw, S, cov, fin))), [])), {BW0}, Wr.real(16n, {A0}, False{{}}), Wr.INIT.ok())")
+w(f"  +e3 = Equal.cong(D.Bw, {LB}, bw => S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, bw, S, cov, fin))), [])), {BW0}, Wr.real(16n, {A0}, False{{}}), Wr.INIT.ok())")
 w(f"  +e4o = Equal.trans(Array<U32> & D.Bw, D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, SB.aloopS(1n+U32.to_nat((cov / 65535 : U32)), 16n, Wr.AW{{[], 65536, 0, 0, 0}}, 0, S, cov, (cov / 65535 + 1 : U32), fin, rs), False{{}})), ({ARR}, Wr.real(16n, {X}, False{{}})), SB.OUTG.ok(W, eW, hW0, cov, Dp, h2, hNd, S, SN, hS, hSN, 16n, {A0}, False{{}}, dm, Wr.INIT.wi(dm, hdm16), hdm30, 4n, hs, fin, rs, hd, h31, hl), Equal.cong(Wr.AW, Array<U32> & D.Bw, z => ({ARR}, Wr.real(16n, z, False{{}})), SB.aloopS(1n+U32.to_nat((cov / 65535 : U32)), 16n, Wr.AW{{[], 65536, 0, 0, 0}}, 0, S, cov, (cov / 65535 + 1 : U32), fin, rs), {X}, ASO.eq(S, cov, fin, rs)))")
-w(f"  +e4 = Equal.cong(Array<U32> & D.Bw, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(x)), [])), D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, {X}, False{{}})), e4o)")
-w(f"  +e4b = Equal.cong(D.Bw, {LB}, b => S.bbits(R.sink_onto(D.bw_fin(b), [])), D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}}))), Wr.real(16n, {X}, False{{}}), SBW({ARR}, Wr.real(16n, {X}, False{{}})))")
-w(f"  Equal.trans({LB}, {code_bits(ARR, 'S', 'cov', 'fin')}, S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), {model_bits(X)}, e3, Equal.trans({LB}, S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), S.bbits(R.sink_onto(D.bw_fin(D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}})))), [])), {model_bits(X)}, e4, e4b))")
+w(f"  +e4 = Equal.cong(Array<U32> & D.Bw, {LB}, x => S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(x)), [])), D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin), ({ARR}, Wr.real(16n, {X}, False{{}})), e4o)")
+w(f"  +e4b = Equal.cong(D.Bw, {LB}, b => S.bbits(BL.sink_onto(D.bw_fin(b), [])), D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}}))), Wr.real(16n, {X}, False{{}}), SBW({ARR}, Wr.real(16n, {X}, False{{}})))")
+w(f"  Equal.trans({LB}, {code_bits(ARR, 'S', 'cov', 'fin')}, S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), {model_bits(X)}, e3, Equal.trans({LB}, S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(D.stored_out({ARR}, Wr.real(16n, {A0}, False{{}}), S, cov, fin))), [])), S.bbits(BL.sink_onto(D.bw_fin(D.stored_bw(({ARR}, Wr.real(16n, {X}, False{{}})))), [])), {model_bits(X)}, e4, e4b))")
 w("")
 w(f"# the writer's view is enc of the blocks\ndef C.view({PC}) -> {{{viewX} == {encF} : {LB}}}:")
 w(f"  Equal.trans({LB}, {viewX}, Wr.aw.view({X}), {encF}, L0.aw.vw({X}),")
@@ -99,7 +101,7 @@ w(f"      Equal.cong({LB}, {LB}, V => S.app(V, St.enc({F}, S.blen(V))), Wr.aw.vi
 w("")
 w(f"# the model's writer, finished, is the view then the pad\ndef C.fin({PC}) -> {{{model_bits(X)} == S.app({viewX}, PAD({X})) : {LB}}}:")
 w(f"  +hwX = Equal.trans(Bool, Wr.wi(16n, {E}, dm), Wr.wi(16n, {X}, dm), True{{}}, Equal.cong(Wr.AW, Bool, x => Wr.wi(16n, x, dm), {E}, {X}, Equal.sym(Wr.AW, {X}, {E}, AWE.eta({X}))), SB.OUTG.wi({GA}))")
-w(f"  +e5 = Equal.cong(Wr.AW, {LB}, x => S.bbits(R.sink_onto(D.bw_fin(Wr.real(16n, x, False{{}})), [])), {X}, {E}, AWE.eta({X}))")
+w(f"  +e5 = Equal.cong(Wr.AW, {LB}, x => S.bbits(BL.sink_onto(D.bw_fin(Wr.real(16n, x, False{{}})), [])), {X}, {E}, AWE.eta({X}))")
 w(f"  +e6 = FINE({X}, dm, hwX, hdm30, SB.OUTG.sl({GA}))")
 w(f"  Equal.trans({LB}, {model_bits(X)}, {model_bits(E)}, S.app({viewX}, PAD({X})), e5, e6)")
 w("")
@@ -118,58 +120,58 @@ w("")
 PB = "+d: List<&2, U32>, +b: List<&2, U32>, +hb24: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), 1n+Arr.AR.P2(24n)) == True{} : Bool}"
 XS = "R.cat_bytes(d, b)"
 RS = f"Lk.rev_onto({XS}, [])"
-DP = f"R.pack_depth({XS})"
+DP = f"BL.pack_depth({XS})"
 LD = "Pk.lenn(Lk.rev_onto(d, []))"
 LBn = "Pk.lenn(Lk.rev_onto(b, []))"
 NS = f"Pk.lenn({RS})"
 HB = f"Bl.bd23({NS}, hb24)"
 HL = f"Lk.pd.bd({XS}, {HB})"
-NB = "U32.to_nat(R.len(b))"
+NB = "U32.to_nat(BL.len(b))"
 W65 = "U32.to_nat(65535)"
-SL_ = f"{{Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(R.len(b)), Nat.add(Nat.mul(U32.to_nat((R.len(b) / 65535 : U32)), 20n), 4n))), Sk.hn(Wr.aw.h({A0}))), Lk.Bd(1n+23n)) == True{{}} : Bool}}"
-CA = f"{W65}, {{==}}, L0l.c.pos65(), {DP}, Lk.pd.lt({XS}), Lk.pd.lt2({XS}), L0l.pd.lt31({XS}), {RS}, {HL}, R.len(d), {LD}, Bl.eD(d, b, hb24), R.len(b), b.hNd(d, b, hb24), b.hSN(d, b, hb24), final, 1n+23n, {{==}}, {{==}}, b.hs({W65}, {{==}}, {{==}}, d, b, hb24)"
-Xb = f"ASO(R.len(d), R.len(b), final, {RS})"
-Fb = f"FSO(R.len(d), R.len(b), final, {RS})"
-H0 = "St.onto(R.bytes(d), [])"
+SL_ = f"{{Nat.is_lt(Nat.add(Nat.add(36n, Nat.add(U32.to_nat(BL.len(b)), Nat.add(Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), 20n), 4n))), Sk.hn(Wr.aw.h({A0}))), Lk.Bd(1n+23n)) == True{{}} : Bool}}"
+CA = f"{W65}, {{==}}, L0l.c.pos65(), {DP}, Lk.pd.lt({XS}), Lk.pd.lt2({XS}), L0l.pd.lt31({XS}), {RS}, {HL}, BL.len(d), {LD}, Bl.eD(d, b, hb24), BL.len(b), b.hNd(d, b, hb24), b.hSN(d, b, hb24), final, 1n+23n, {{==}}, {{==}}, b.hs({W65}, {{==}}, {{==}}, d, b, hb24)"
+Xb = f"ASO(BL.len(d), BL.len(b), final, {RS})"
+Fb = f"FSO(BL.len(d), BL.len(b), final, {RS})"
+H0 = "St.onto(BL.bytes(d), [])"
 w('''# The batch
 # ---------
 
 # Exported (as bbatch.bend's, branch proof/batch): a batch's stream facts
 def BRB(+level: U32, +d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {S.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, d, b, final), []))) == S.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, St.onto(R.bytes(d), [])) == St.onto(R.bytes(R.cat_bytes(d, b)), []) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, St.onto(R.bytes(d), []), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
+  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {S.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, d, b, final), []))) == S.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, St.onto(BL.bytes(d), [])) == St.onto(BL.bytes(R.cat_bytes(d, b)), []) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, St.onto(BL.bytes(d), []), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
 ''')
 w(f"# b's length below the tree's bound\ndef b.hNd({PB}) -> {{Nat.is_lt({NB}, Lk.Bd({DP})) == True{{}} : Bool}}:")
-w(f"  L0l.lt.rw({NB}, {LBn}, Bl.eB(d, b, hb24), Lk.Bd({DP}), Arr.BP.le.lt.trans({LBn}, {NS}, Lk.Bd({DP}), Sk.le.nlt({LBn}, {NS}, Bl.lb.le(d, b)), {HL}))")
+w(f"  L0l.lt.rw({NB}, {LBn}, Bl.eB(d, b, hb24), Lk.Bd({DP}), Arr.BP.le.lt.trans({LBn}, {NS}, Lk.Bd({DP}), Nt.le.nlt({LBn}, {NS}, Bl.lb.le(d, b)), {HL}))")
 w("")
 w(f"def b.hSN({PB}) -> {{Nat.is_lt(Nat.add({LD}, {NB}), Lk.Bd({DP})) == True{{}} : Bool}}:")
 w(f"  L0l.lt.rw(Nat.add({LD}, {NB}), {NS}, Equal.trans(Nat, Nat.add({LD}, {NB}), Nat.add({LD}, {LBn}), {NS}, Equal.cong(Nat, Nat, z => Nat.add({LD}, z), {NB}, {LBn}, Bl.eB(d, b, hb24)), Bl.len.cat(d, b)), Lk.Bd({DP}), {HL})")
 w("")
 w(f"# the writer's slack at depth 24 (l0loop's TOP.hs for len(b))\ndef b.hs(+W: Nat, +eW: {{U32.to_nat(65535) == W : Nat}}, +hW20: {{Nat.is_lt(W, 20n) == False{{}} : Bool}}, {PB}) -> {SL_}:")
-w(f"  +hN0 = C2.le.rw({NB}, {LBn}, Arr.AR.P2(24n), Bl.eB(d, b, hb24), C2.le.trans({LBn}, {NS}, Arr.AR.P2(24n), Bl.lb.le(d, b), hb24))")
+w(f"  +hN0 = Nt.le.rw({NB}, {LBn}, Arr.AR.P2(24n), Bl.eB(d, b, hb24), Nt.le.trans({LBn}, {NS}, Arr.AR.P2(24n), Bl.lb.le(d, b), hb24))")
 w(f"  +hN = Equal.trans(Bool, Nat.is_lt({NB}, 1n+Arr.AR.P2(1n+23n)), Nat.is_lt({NB}, 1n+Arr.AR.P2(24n)), True{{}}, Equal.cong(Nat, Bool, e => Nat.is_lt({NB}, 1n+Arr.AR.P2(e)), 1n+23n, 24n, {{==}}), hN0)")
-w(f"  +eDv = L0l.OUT.d(R.len(b), DM.div.ok(R.len(b), 65535, L0l.c.pos65(), L0l.c.big65()), W, eW)")
-w(f"  +hM = L0l.jle(Nat.mul(U32.to_nat((R.len(b) / 65535 : U32)), W), U32.to_nat((R.len(b) % 65535 : U32)), {NB}, eDv)")
-w(f"  L0l.SLK.bd(23n, {{==}}, {NB}, hN, Nat.mul(U32.to_nat((R.len(b) / 65535 : U32)), W), hM, Nat.mul(U32.to_nat((R.len(b) / 65535 : U32)), 20n), L0l.mulmono(U32.to_nat((R.len(b) / 65535 : U32)), W, hW20), Sk.hn(Wr.aw.h({A0})), {{==}})")
+w(f"  +eDv = L0l.OUT.d(BL.len(b), DM.div.ok(BL.len(b), 65535, L0l.c.pos65(), L0l.c.big65()), W, eW)")
+w(f"  +hM = L0l.jle(Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), W), U32.to_nat((BL.len(b) % 65535 : U32)), {NB}, eDv)")
+w(f"  L0l.SLK.bd(23n, {{==}}, {NB}, hN, Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), W), hM, Nat.mul(U32.to_nat((BL.len(b) / 65535 : U32)), 20n), L0l.mulmono(U32.to_nat((BL.len(b) / 65535 : U32)), W, hW20), Sk.hn(Wr.aw.h({A0})), {{==}})")
 w("")
-w(f"# batch_parts at level 0 is one leaf\ndef LB0(+T: Arr.D.BT, +P: U32, +dn: U32, +bn: U32, +fin: Bool) -> {{S.bbits(R.sinks_bytes(D.parts_list(R.batch_go(Words.Sink{{Arr.AR.toArr(T), 8388608, P}}, dn, bn, 0, fin), []))) == {code_bits('Arr.AR.toArr(T)', 'dn', 'bn', 'fin')} : {LB}}}:\n  {{==}}\n")
-CB = code_bits(f"Arr.AR.toArr(Pk.packr({DP}, {RS}))", "R.len(d)", "R.len(b)", "final")
-TOPB = f"S.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))"
-MID0 = f"S.bbits(R.sinks_bytes(D.parts_list(R.batch_go(Words.Sink{{Arr.AR.toArr(Pk.packr({DP}, {RS})), 8388608, Lk.posn({XS}, 0)}}, R.len(d), R.len(b), 0, final), [])))"
+w(f"# batch_parts at level 0 is one leaf\ndef LB0(+T: Arr.D.BT, +P: U32, +dn: U32, +bn: U32, +fin: Bool) -> {{S.bbits(BL.sinks_bytes(D.parts_list(R.batch_go(Words.Sink{{Arr.AR.toArr(T), 8388608, P}}, dn, bn, 0, fin), []))) == {code_bits('Arr.AR.toArr(T)', 'dn', 'bn', 'fin')} : {LB}}}:\n  {{==}}\n")
+CB = code_bits(f"Arr.AR.toArr(Pk.packr({DP}, {RS}))", "BL.len(d)", "BL.len(b)", "final")
+TOPB = f"S.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(0, d, b, final), [])))"
+MID0 = f"S.bbits(BL.sinks_bytes(D.parts_list(R.batch_go(Words.Sink{{Arr.AR.toArr(Pk.packr({DP}, {RS})), 8388608, Lk.posn({XS}, 0)}}, BL.len(d), BL.len(b), 0, final), [])))"
 RES = f"S.app(St.enc({Fb}, 0n), PAD({Xb}))"
 w(f"# Exported: the bits of batch_parts at level 0\ndef b.bits({PB}, +final: Bool) -> {{{TOPB} == {RES} : {LB}}}:")
-w(f"  +e0 = Equal.cong(Words.Sink, {LB}, z => S.bbits(R.sinks_bytes(D.parts_list(R.batch_go(z, R.len(d), R.len(b), 0, final), []))), R.pack({XS}), Words.Sink{{Arr.AR.toArr(Pk.packr({DP}, {RS})), 8388608, Lk.posn({XS}, 0)}}, L0l.pack.eq({XS}, {HB}))")
+w(f"  +e0 = Equal.cong(Words.Sink, {LB}, z => S.bbits(BL.sinks_bytes(D.parts_list(R.batch_go(z, BL.len(d), BL.len(b), 0, final), []))), BL.pack({XS}), Words.Sink{{Arr.AR.toArr(Pk.packr({DP}, {RS})), 8388608, Lk.posn({XS}, 0)}}, L0l.pack.eq({XS}, {HB}))")
 w(f"  Equal.trans({LB}, {TOPB}, {MID0}, {RES}, e0,")
-w(f"    Equal.trans({LB}, {MID0}, {CB}, {RES}, LB0(Pk.packr({DP}, {RS}), Lk.posn({XS}, 0), R.len(d), R.len(b), final), C.bits({CA})))")
+w(f"    Equal.trans({LB}, {MID0}, {CB}, {RES}, LB0(Pk.packr({DP}, {RS}), Lk.posn({XS}, 0), BL.len(d), BL.len(b), final), C.bits({CA})))")
 w("")
 w(f"# Exported: the pad is empty\ndef b.pad({PB}, +final: Bool) -> {{Et.pl(final, PAD({Xb})) == True{{}} : Bool}}:\n  C.pad({CA})\n")
-w(f"# Exported: the blocks decode, after d's bytes, to the bytes of d ++ b\ndef b.sem({PB}, +final: Bool) -> {{St.sem({Fb}, {H0}) == St.onto(R.bytes({XS}), []) : {LU}}}:")
-w(f"  Equal.trans({LU}, St.sem({Fb}, {H0}), St.onto(L0.sl({NB}, {RS}, {LD}), {H0}), St.onto(R.bytes({XS}), []),")
-w(f"    SB.OUTG.sem({W65}, {{==}}, L0l.c.pos65(), R.len(b), {DP}, Lk.pd.lt2({XS}), b.hNd(d, b, hb24), R.len(d), {LD}, Bl.eD(d, b, hb24), b.hSN(d, b, hb24), final, {RS}, {H0}),")
-w(f"    Equal.trans({LU}, St.onto(L0.sl({NB}, {RS}, {LD}), {H0}), St.onto(L0.sl({LBn}, {RS}, {LD}), {H0}), St.onto(R.bytes({XS}), []),")
+w(f"# Exported: the blocks decode, after d's bytes, to the bytes of d ++ b\ndef b.sem({PB}, +final: Bool) -> {{St.sem({Fb}, {H0}) == St.onto(BL.bytes({XS}), []) : {LU}}}:")
+w(f"  Equal.trans({LU}, St.sem({Fb}, {H0}), St.onto(L0.sl({NB}, {RS}, {LD}), {H0}), St.onto(BL.bytes({XS}), []),")
+w(f"    SB.OUTG.sem({W65}, {{==}}, L0l.c.pos65(), BL.len(b), {DP}, Lk.pd.lt2({XS}), b.hNd(d, b, hb24), BL.len(d), {LD}, Bl.eD(d, b, hb24), b.hSN(d, b, hb24), final, {RS}, {H0}),")
+w(f"    Equal.trans({LU}, St.onto(L0.sl({NB}, {RS}, {LD}), {H0}), St.onto(L0.sl({LBn}, {RS}, {LD}), {H0}), St.onto(BL.bytes({XS}), []),")
 w(f"      Equal.cong(Nat, {LU}, z => St.onto(L0.sl(z, {RS}, {LD}), {H0}), {NB}, {LBn}, Bl.eB(d, b, hb24)), Bl.SEMD(d, b)))")
 w("")
 w(f"# Exported: well formed over d's bytes, final flag final, any Q\ndef b.wfc({PB}, +final: Bool, +Q: Nat) -> {{El.wfc({Fb}, {H0}, Q, final) == True{{}} : Bool}}:")
-w(f"  Fc.WFG(R.len(b), {DP}, Lk.pd.lt2({XS}), b.hNd(d, b, hb24), R.len(d), final, {RS}, {H0}, Q)")
+w(f"  Fc.WFG(BL.len(b), {DP}, Lk.pd.lt2({XS}), b.hNd(d, b, hb24), BL.len(d), final, {RS}, {H0}, Q)")
 w("")
 w(f"# Exported: BATCH at level 0, for any dictionary d and batch b (empty\n# included) with d ++ b at most 2^24 bytes, either final flag, any Q\ndef BATCH.z(+d: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +hb24: {{Nat.is_lt(Pk.lenn(Lk.rev_onto(R.cat_bytes(d, b), [])), 1n+Arr.AR.P2(24n)) == True{{}} : Bool}}, +Q: Nat) -> BRB(0, d, b, final, Q):")
 w(f"  ({Fb}, (PAD({Xb}), (b.bits(d, b, hb24, final), (b.pad(d, b, hb24, final), (b.sem(d, b, hb24, final), (b.wfc(d, b, hb24, final, Q), {{==}}))))))")

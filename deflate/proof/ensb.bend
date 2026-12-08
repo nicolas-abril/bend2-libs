@@ -9,7 +9,7 @@ import Base
 import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./ubits.bend as U
 import ./writer.bend as Wr
@@ -17,6 +17,7 @@ import ./level0.bend as Lv
 import ./lzz.bend as Y
 import ./decoder.bend as Dc
 import ./enloop.bend as El
+import ../../proof-kit/nat.bend as Nt
 
 # Padding
 # -------
@@ -75,7 +76,7 @@ def VL(+d0: Nat, a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}) -
 # the header bits 0, 00: se2's bits
 def SE2V(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool})
     -> {Wr.aw.view(Wr.se2(d0, a)) == Sp.app(Sp.app(Wr.aw.view(a), Sp.bitsn(1n, 0)), Sp.bitsn(2n, 0)) : List<&2, Bool>}:
-  +w1 = Wr.PUTA.wi(d0, a, 0, 1, dm, hw, {==}, {==}, hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), hs))
+  +w1 = Wr.PUTA.wi(d0, a, 0, 1, dm, hw, {==}, {==}, hdm30, Nt.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm), hs))
   Equal.trans(List<&2, Bool>, Wr.aw.view(Wr.apA(d0, Wr.se1(d0, a), 0, 2)), Sp.app(Wr.aw.view(Wr.se1(d0, a)), Sp.bitsn(2n, 0)), Sp.app(Sp.app(Wr.aw.view(a), Sp.bitsn(1n, 0)), Sp.bitsn(2n, 0)),
     Wr.PUTA.view(d0, Wr.se1(d0, a), 0, 2, dm, w1, {==}),
     Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(l, Sp.bitsn(2n, 0)), Wr.aw.view(Wr.se1(d0, a)), Sp.app(Wr.aw.view(a), Sp.bitsn(1n, 0)), Wr.PUTA.view(d0, a, 0, 1, dm, hw, {==})))
@@ -84,8 +85,8 @@ def SE2W(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}
     -> {Wr.wi(d0, Wr.se2(d0, a), dm) == True{} : Bool}:
   +B = Lk.Bd(dm)
   +s1 = Wr.PUTA.slS(d0, a, 0, 1, 32n, B, hs)
-  +w1 = Wr.PUTA.wi(d0, a, 0, 1, dm, hw, {==}, {==}, hdm30, Sk.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, hs))
-  Wr.PUTA.wi(d0, Wr.se1(d0, a), 0, 2, dm, w1, {==}, {==}, hdm30, Sk.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(Wr.se1(d0, a)))), B, s1))
+  +w1 = Wr.PUTA.wi(d0, a, 0, 1, dm, hw, {==}, {==}, hdm30, Nt.lt.k(20n, Nat.add(16n, Sk.hn(Wr.aw.h(a))), B, hs))
+  Wr.PUTA.wi(d0, Wr.se1(d0, a), 0, 2, dm, w1, {==}, {==}, hdm30, Nt.lt.k(16n, Nat.add(16n, Sk.hn(Wr.aw.h(Wr.se1(d0, a)))), B, s1))
 
 # Exported: the pad after the header is the spec's pad from o + 3
 def PADE(+d0: Nat, +a: Wr.AW, +dm: Nat, +hw: {Wr.wi(d0, a, dm) == True{} : Bool}, +hdm30: {Nat.is_lt(2n+dm, 32n) == True{} : Bool}, +hs: {Nat.is_lt(Nat.add(36n, Sk.hn(Wr.aw.h(a))), Lk.Bd(dm)) == True{} : Bool})

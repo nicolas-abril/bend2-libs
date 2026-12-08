@@ -11,14 +11,15 @@ import ./enloop.bend as El
 import ./entile.bend as Et
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./bhist.bend as Bh
 import ./b0top.bend as B0
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 def BRH(+level: U32, +h: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +Q: Nat) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {S.bbits(R.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(h), b, final), []))) == S.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, R.bytes(h)) == R.bytes(R.push_bytes(b, h)) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, R.bytes(h), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
+  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {S.bbits(BL.sinks_bytes(D.parts_list(R.batch_parts(level, R.carry(h), b, final), []))) == S.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Et.pl(final, Pd) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, BL.bytes(h)) == BL.bytes(R.push_bytes(b, h)) : List<&2, U32>}, _ => Sigma<&2, &2, {El.wfc(fs, BL.bytes(h), Q, final) == True{} : Bool}, _ => {Dc.isnilF(fs) == False{} : Bool}>>>>>>
 
 # Exported: BRB with the dictionary carry(H), over all of H
 def LIFT.brb(+level: U32, +h: List<&2, U32>, +b: List<&2, U32>, +final: Bool, +Q: Nat, br: B0.BRB(level, R.carry(h), b, final, Q)) -> BRH(level, h, b, final, Q):

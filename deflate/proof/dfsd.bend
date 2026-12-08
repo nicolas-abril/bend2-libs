@@ -8,7 +8,7 @@ import Base
 import ./spec.bend as S
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./sink.bend as Sk
 import ./writer.bend as Wr
 import ./decoder.bend as Dc

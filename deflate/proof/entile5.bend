@@ -6,13 +6,14 @@ import ./spec.bend as Sp
 import ./stream.bend as St
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
-import ./link.bend as Lk
+import ../../proof-kit/lists.bend as Lk
 import ./chunks.bend as C
 import ./chunks2.bend as C2
 import ./entile2.bend as E2
 import ./entile4.bend as E4
 import ../roundtrip.bend as R
 import ../deflate.bend as D
+import ../../byte-words/lists.bend as BL
 
 # a nonempty chunk list folds
 def FOLDL(l: List<&2, C.CkD>, +ds: Nat, +S0: Arr.D.BT, +A: Nat, +Nend: Nat, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +Q: Nat,
@@ -38,7 +39,7 @@ def ckL.ne1(m: Nat, +k: U32, +count: U32, +dict: U32, +n: U32, +final: Bool, +ds
       ckL.ne(p, [C.CkD{C.cpT(U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)), ds, S, 17n, Pk.Zt(17n), U32.to_nat((C.cb(dict, k) >> 2n : U32)), U32.to_nat(0)), (C.cs(dict, k) - C.cb(dict, k) : U32), (C.ce(dict, n, k) - C.cb(dict, k) : U32), C.cd(dict, k), final && U32.is_eq((k + 1 : U32), count)}], (k - 1 : U32), count, dict, n, final, ds, S, {==})
 
 # a small nonempty input has chunks
-def CKNE(+x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +S: Arr.D.BT) -> {E2.isnilK(C2.cksL(23n, S, Lk.posn(Con{x0, xt}, 0))) == False{} : Bool}:
+def CKNE(+x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +S: Arr.D.BT) -> {E2.isnilK(C2.cksL(23n, S, Lk.posn(Con{x0, xt}, 0))) == False{} : Bool}:
   +rs = Lk.rev_onto(Con{x0, xt}, [])
   +n = Lk.posn(Con{x0, xt}, 0)
   +hb = Lk.small.bd(Con{x0, xt}, ok)
@@ -53,7 +54,7 @@ def CKNE(+x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bo
 # tree, its dictionary and bytes as segments of the input, positions
 # 0 = start of the first, each end the next start, the last's end N, only
 # the last chunk last)
-def ENC.gen(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {R.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
+def ENC.gen(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},
     ev: E2.EV(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0)), 23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), 0n, Pk.lenn(Lk.rev_onto(Con{x0, xt}, [])), E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q))
     -> E4.RTH(level, Con{x0, xt}):
   E4.ENC.top(level, hl, x0, xt, ok, Q, eQ, FOLDL(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0)), 23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), 0n, Pk.lenn(Lk.rev_onto(Con{x0, xt}, [])), E4.cfg(level), E4.cfl(level), E4.cfn(level), E4.cfc(level), E4.cfs(level), Q, ev, CKNE(x0, xt, ok, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])))))
