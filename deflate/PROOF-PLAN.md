@@ -445,32 +445,34 @@ To do, in order (each a file of its own):
    byte (decoder.bend's BL.end), the driver's fuel (<= 2^15 + 2 windows
    of >= 32510 new bytes, <= |z| fills).
 
-Gap found before step 5 (2026-12-09, session 4): the block lemmas
-(hblock, hdyn, decoder's ST/BL, wcodes, wslice, wdyn) take a view end E
-with `hEd: E < Bd(d)` and at least 128 bits of view past the part they
-read (|R| >= 128, from which RM/VB get P + 12 <= E). An input window of
-2^d words holds at most cin - 16 = Bd(d) - 16 bytes (wdrive's dw_fill
-room, run's first window; inputs_ok's whole-input case has n + 16 <=
-Bd(d), the same). When the stream ends at z's last byte (an empty tail,
-which window_complete allows) and the last window is filled to exactly
-cin - 16 bytes (left == room, or n == cin - 16 whole), the view past the
-final end of block is the pad bits and at most 15 zero bytes: 120 + pad
-bits, not 128. The code is right there (the reader reads zeros past n,
-bf_step's live = pos < n, and moves pos at most 4 bytes on), but the
-lemmas cannot be applied. (gzip-frame's source_* are not hit: a member's
-8-byte trailer follows its stream.) Two ways out:
-(a) internal: weaken hEd to E <= Bd(d) (`Nat.is_lt(E, 1n+Lk.Bd(d))`) in
-    gen_hblock/gen_hdyn/gen_decoder's parameter strings, decp, wcodes,
-    wslice, wdyn; RM.b goes through 1 + (4 + P) <= 12 + P <= Bd; decoder's
-    b12/b4P/hb1 likewise (4 + P3 <= 8 + P < 12 + P); the tight spots are
-    the stored block's hb2 (4 + P1 <= 12 + P) and hbiL/hbi (L + P2 <= E),
-    which need more slack (e.g. a stronger hE, 13 + P <= E from |X| > 0
-    in VB, and the 16 bytes past the stored bytes from |rest| >= 128);
-    the roots cs13/top pass Dc.lt.s(.., hb). No statement changes.
-(b) behaviour: fill to cin - 17 (and inputs_ok's n + 17), so E = n + 16
-    < Bd(d) always: changes wdrive.bend (its fill and Wd.inputs_ok, the
-    definition window_complete's hypothesis names; gzip-frame's drive
-    need not change) (needs approval).
+Gap found before step 5 (2026-12-09, session 4), resolved by (b): the
+block lemmas take a view end `E < Bd(d)` and >= 128 bits of view past what
+they read. With input windows filled to cin - 16 = Bd(d) - 16 bytes, a
+stream ending at z's last byte (empty tail) in a full last window left
+only its pad bits and 15 zero bytes (120 bits) past it. wdrive.bend now
+fills to cin - 17 and Wd.inputs_ok's whole case asks n + 17 <= 2^(d+2)
+(7fa8eec, approved), so E = n + 16 < Bd(d) always has the 128 bits.
+gzip-frame's reader needs no such change: each member's stream is
+followed by its 8-byte trailer in the input, so past the stream's end
+there are >= 64 trailer bits plus the window's zero bytes.
+
+Step 5's design (wmodel.bend, begun): a model place Mp says where the
+decoder is in the stream: MH{o, fs, ps} before a header (fs the blocks
+left, ps their paddings, o the bit offset), MU{l1, l2, ts, fin, o, fs,
+ps} inside a Huffman block (tokens ts left, then its end of block),
+MS{bs, fin, o, fs, ps} inside a stored block (bytes bs left). menc(m) is
+the bits left, msem(m, H) the output after the history H, mwf(m, H, Q)
+the well-formedness (Dc.wfg for the blocks after). Each slice lemma of
+step 4 is one model step (MU.enc/sem/wf for k tokens, MU.end.* for the
+block's end, MF.* fixed header, MS.* stored header and end, MD.* dynamic
+header). The run invariant to state next: the reader Hb.BR(d, win(z,
+inb, n), n, r) with the whole input's view at inb + P being menc(m) then
+the stream's tail bits (VWS/PFX give the window's view for a slice that
+fits its budget, E = n mid-stream, n + 16 at eof), the output window
+packr(18, tk(pos, H)) with base + pos = |H|, pos >= min(|H|, 2^15) (wloc's
+tswl.shrink), msem(m, H) == onto(out, []), mwf(m, H, Q), and the phase
+matching m (PHead/PEnd for MH by last, PHuf{tables of l1, l2} with tbv
+for MU, PSto{|bs|} with an empty aligned reader for MS).
 
 ## Bounds (L8): why every fuel suffices
 
