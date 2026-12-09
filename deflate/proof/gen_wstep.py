@@ -32,7 +32,7 @@ CPL = [
 CP = ", ".join(f"+{a}: {t}" for a, t in CPL)
 CA = ", ".join(a for a, t in CPL)
 # the arguments of the result types
-TY = "z, I, N, n, d, eof, e, Q, T, F, G"
+TY = "z, I, N, n, d, eof, e, Q, T, F, G, lim"
 
 SUF = "r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2"
 SUP = ("+r: Hb.RS, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, "
@@ -72,10 +72,11 @@ def GIP(m, r):
         "+hs: {Wm.msem(%s, %s) == F : List<&2, U32>}" % (m, H),
         "+pk: {mpk(%s) == True{} : Bool}" % m,
         "+al: {Dc.r8(Nat.add(mend(%s), S.blen(T))) == 0n : Nat}" % m,
+        "+hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}",
     ])
 
 
-GIA = "hi, hP, hV, hat, hg, hw, hs, pk, al"
+GIA = "hi, hP, hV, hat, hg, hw, hs, pk, al, hO"
 GIV = "(hi, (hP, (hV, (hat, (hg, (hw, hs))))))"
 
 
@@ -153,6 +154,7 @@ import ./header.bend as Hh
 import ./hdec.bend as Hdc
 import ./wout.bend as Wo
 import ./wvb.bend as Wv
+import ./hufflens.bend as Hl
 import ../wdrive.bend as Wd
 import ../deflate.bend as D
 import ../window.bend as W
@@ -160,6 +162,7 @@ import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/divmod.bend as DM
 
 # Snapshots
 # ---------
@@ -273,24 +276,83 @@ def done(+k: Sk, +s: Sp) -> Bool:
     case KI{}:
       True{}
 
-# Exported: a slice's outcome from s: the state it gives (lhs), INV, prog
-def SR(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +s: Sp, +x: Rr) -> Data:
-  match x:
-    case Rr{+os2, +pos2, +s2, +k}:
-      Sigma<&2, &2, {lhs == wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k) : W.Wz}, _ =>
-      Sigma<&2, &2, INV(z, I, N, eof, T, Q, F, G, os2, pos2, s2), _ =>
-      {prog(k, s2, S.blen(Wm.menc(smod(s2))), S.blen(Wm.menc(smod(s)))) == True{} : Bool}>>
+# a full window has less than a symbol's room left (258 bytes) below lim
+def kfull(+k: Sk, +pos: U32, +lim: U32) -> Bool:
+  match k:
+    case KL{}:
+      True{}
+    case KF{}:
+      Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n))
+    case KI{}:
+      True{}
 
-# Exported: a run's outcome: the state it gives (lhs), INV, stopped
-def RQ(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +x: Rr) -> Data:
+# Exported: the output window's facts after a slice or a run: at most lim
+# bytes, and almost lim when full
+def OW(+os: List<&2, U32>, +pos: U32, +k: Sk, +lim: U32) -> Data:
+  Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, _ =>
+  {kfull(k, pos, lim) == True{} : Bool}>
+
+# Exported: a slice's outcome from s: the state it gives (lhs), INV, prog,
+# the output window's facts
+def SR(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +lim: U32, +s: Sp, +x: Rr) -> Data:
   match x:
     case Rr{+os2, +pos2, +s2, +k}:
       Sigma<&2, &2, {lhs == wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k) : W.Wz}, _ =>
       Sigma<&2, &2, INV(z, I, N, eof, T, Q, F, G, os2, pos2, s2), _ =>
-      {done(k, s2) == True{} : Bool}>>
+      Sigma<&2, &2, {prog(k, s2, S.blen(Wm.menc(smod(s2))), S.blen(Wm.menc(smod(s)))) == True{} : Bool}, _ =>
+      OW(os2, pos2, k, lim)>>>
+
+# Exported: a run's outcome: the state it gives (lhs), INV, stopped, the
+# output window's facts
+def RQ(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +lim: U32, +x: Rr) -> Data:
+  match x:
+    case Rr{+os2, +pos2, +s2, +k}:
+      Sigma<&2, &2, {lhs == wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k) : W.Wz}, _ =>
+      Sigma<&2, &2, INV(z, I, N, eof, T, Q, F, G, os2, pos2, s2), _ =>
+      Sigma<&2, &2, {done(k, s2) == True{} : Bool}, _ =>
+      OW(os2, pos2, k, lim)>>>
 
 # Small facts
 # -----------
+
+# L - P below 258 puts L below P + 258 (P <= L)
+def SUBL(+P: Nat, +L: Nat, +hLP: {Nat.is_lt(L, P) == False{} : Bool}, +h: {Nat.is_lt(Nat.sub(L, P), 258n) == True{} : Bool}) -> {Nat.is_lt(L, Nat.add(P, 258n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(L, Nat.add(P, 258n)), Nat.is_lt(Nat.add(P, Nat.sub(L, P)), Nat.add(P, 258n)), True{},
+    Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(P, 258n)), L, Nat.add(P, Nat.sub(L, P)), Equal.sym(Nat, Nat.add(P, Nat.sub(L, P)), L, Hl.add_sub(P, L, hLP))),
+    Nt.lt.addl(P, Nat.sub(L, P), 258n, h))
+
+def KR0.go(c: Bool, +pos: U32, +lim: U32, +e: {U32.is_lt(pos, lim) == c : Bool}, +h: {U32.is_eq(U32.div(D.pick(c, (lim - pos : U32), 0), 258), 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{} : Bool}:
+  match c:
+    case False{}:
+      +P = U32.to_nat(pos)
+      +L = U32.to_nat(lim)
+      +h1 = Nt.nlt.le(L, P, Nt.u.nlt(pos, lim, e))
+      +h2 = Equal.trans(Bool, Nat.is_lt(P, Nat.add(P, 258n)), Nat.is_lt(P, 1n+Nat.add(P, 257n)), True{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(P, x), Nat.add(P, 258n), 1n+Nat.add(P, 257n), Arr.C4.Nat.add_succ(P, 257n)), Nt.le.addr(P, 257n))
+      Nt.le.lt(L, P, Nat.add(P, 258n), h1, h2)
+    case True{}:
+      +P = U32.to_nat(pos)
+      +L = U32.to_nat(lim)
+      +A = (lim - pos : U32)
+      +hLP = Arr.V.Lt.asym(P, L, Nt.u.lt(pos, lim, e))
+      +eR = Arr.BP.U.sub(lim, pos, hLP)
+      +ed = Nt.ueq(U32.div(A, 258), 0, h)
+      +Mn = U32.to_nat(U32.mod(A, 258))
+      +e2 = Equal.trans(Nat, Mn, Nat.add(Nat.mul(U32.to_nat(U32.div(A, 258)), U32.to_nat(258)), Mn), Nat.sub(L, P),
+        Equal.cong(U32, Nat, x => Nat.add(Nat.mul(U32.to_nat(x), U32.to_nat(258)), Mn), 0, U32.div(A, 258), Equal.sym(U32, U32.div(A, 258), 0, ed)),
+        Equal.trans(Nat, Nat.add(Nat.mul(U32.to_nat(U32.div(A, 258)), U32.to_nat(258)), Mn), U32.to_nat(A), Nat.sub(L, P), Nt.ud.eq(A, 258, DM.div.ok(A, 258, {==}, {==})), eR))
+      +h1 = Equal.trans(Bool, Nat.is_lt(Nat.sub(L, P), 258n), Nat.is_lt(Mn, U32.to_nat(258)), True{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(x, 258n), Nat.sub(L, P), Mn, Equal.sym(Nat, Mn, Nat.sub(L, P), e2)), Nt.ud.lt(A, 258, DM.div.ok(A, 258, {==}, {==})))
+      SUBL(P, L, hLP, h1)
+
+# Exported: no symbol's room (kr = 0) leaves less than 258 bytes below lim
+def KR0(+pos: U32, +lim: U32, +h: {U32.is_eq(Wh.kr(pos, lim), 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{} : Bool}:
+  KR0.go(U32.is_lt(pos, lim), pos, lim, {==}, h)
+
+# Exported: no room at all, likewise
+def RO0(+pos: U32, +lim: U32, +h: {U32.is_eq(W.room(pos, lim), 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{} : Bool}:
+  KR0(pos, lim, Equal.trans(Bool, U32.is_eq(Wh.kr(pos, lim), 0), U32.is_eq(U32.div(0, 258), 0), True{},
+    Equal.cong(U32, Bool, x => U32.is_eq(U32.div(x, 258), 0), W.room(pos, lim), 0, Nt.ueq(W.room(pos, lim), 0, h)), {==}))
 
 # wc_run's tests moved along equations (over a variable hs: tables built
 # inside a lambda overflow the checker)
@@ -572,20 +634,20 @@ w(f"""# The Huffman phase
 # -----------------
 
 def STEP.UK({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}},
-    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, hres: {whuf_ret("HSK")}) -> {STY("os", "pos", SUv)}:
+    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(Wb.ttk({K}, ts), os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSK")}) -> {STY("os", "pos", SUv)}:
   match hres:
     case (+eq, +gi):
       (Rr{{St.tsem(Wb.ttk({K}, ts), os), Hb.tsa(Wb.ttk({K}, ts), pos), SU{{Wc.tsrl(Wb.ttk({K}, ts), {WIN}, l1, l2, r), l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, KL{{}}}},
-       (eq, ((gi, (pk, (al, (ht1, ht2)))), pr)))
+       (eq, ((gi, (pk, (al, (ht1, ht2)))), (pr, (ob, {{==}})))))
 
 def STEP.UE({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)},
-    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, hres: {whuf_ret("HSE")}) -> {STY("os", "pos", SUv)}:
+    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(ts, os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSE")}) -> {STY("os", "pos", SUv)}:
   match hres:
     case (+eq, +q):
       match q:
         case (+hfin, +gi):
           (Rr{{St.tsem(ts, os), Hb.tsa(ts, pos), SH{{Hb.tsr(ts, {WIN}, l1, l2, r), o, fs, ps, fin}}, KL{{}}}},
-           (eq, ((gi, (pk, (al, hfin))), pr)))
+           (eq, ((gi, (pk, (al, hfin))), (pr, (ob, {{==}})))))
 
 def STEP.U1(c1: Bool, c2: Bool, c3: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SUP},
     +e1: {{U32.is_eq({KR}, 0) == c1 : Bool}}, +e2: {{U32.is_eq({KK}, 0) == c2 : Bool}}, +e3: {{Nat.is_lt(Hb.lent(ts), {K}) == c3 : Bool}},
@@ -593,30 +655,30 @@ def STEP.U1(c1: Bool, c2: Bool, c3: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {
     -> {STY("os", "pos", SUv)}:
   match c1:
     case True{{}}:
-      (Rr{{os, pos, {SUv}, KF{{}}}}, (WC1(U32.is_eq({KR}, 0), True{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin), ({INVV("(ht1, ht2)")}, {{==}})))
+      (Rr{{os, pos, {SUv}, KF{{}}}}, (WC1(U32.is_eq({KR}, 0), True{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin), ({INVV("(ht1, ht2)")}, ({{==}}, (hO, KR0(pos, lim, e1))))))
     case False{{}}:
       match c2:
         case True{{}}:
           +q1 = WC1(U32.is_eq({KR}, 0), False{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin)
           +q2 = WC2(False{{}}, U32.is_eq({KK}, 0), True{{}}, e2, {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin)
-          (Rr{{os, pos, {SUv}, KI{{}}}}, (Equal.trans(W.Wz, {wc(f"U32.is_eq({KR}, 0)", f"U32.is_eq({KK}, 0)")}, {wc("False{}", f"U32.is_eq({KK}, 0)")}, {wc("False{}", "True{}")}, q1, q2), ({INVV("(ht1, ht2)")}, {{==}})))
+          (Rr{{os, pos, {SUv}, KI{{}}}}, (Equal.trans(W.Wz, {wc(f"U32.is_eq({KR}, 0)", f"U32.is_eq({KK}, 0)")}, {wc("False{}", f"U32.is_eq({KK}, 0)")}, {wc("False{}", "True{}")}, q1, q2), ({INVV("(ht1, ht2)")}, ({{==}}, (hO, {{==}})))))
         case False{{}}:
           match c3:
             case False{{}}:
               +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
               +pr = LTX(Wc.enctl(l1, l2, Wb.ttk({K}, ts)), Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), Wm.MU.enc({K}, l1, l2, ts, fin, o, fs, ps),
                 ENC1({K}, ts, l1, l2, {H}, Ws.nz({KK}, e2), e3, hwt))
-              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, pr, Wh.HSK({HSKA}))
+              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, pr, Wh.HSK.ob({HSKA}), Wh.HSK({HSKA}))
             case True{{}}:
               +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
               +pr = LTX(St.encts(l1, l2, ts), Wm.menc(Wm.MH{{o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), {{==}}, ENCS(ts, l1, l2, {H}, hwt))
-              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE({HSKA}))
+              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE.ob({HSKA}), Wh.HSE({HSKA}))
 
-def STEP.U({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, hI: {INVT("os", "pos", SUv)}) -> {STY("os", "pos", SUv)}:
+def STEP.U({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, hI: {INVT("os", "pos", SUv)}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
 """)
-w(unpack("hI", "  ", lambda i: f"{i}match px:\n{i}  case (+ht1, +ht2):\n{i}    STEP.UG({CA}, os, pos, {SUF}, g, pk, al, ht1, ht2)\n"))
+w(unpack("hI", "  ", lambda i: f"{i}match px:\n{i}  case (+ht1, +ht2):\n{i}    STEP.UG({CA}, os, pos, {SUF}, g, pk, al, ht1, ht2, hO)\n"))
 w(f"""
-def STEP.UG({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, +g: {GIT(MUv, "r")}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
+def STEP.UG({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, +g: {GIT(MUv, "r")}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
 """)
 w(ungi("  ", lambda i: f"{i}STEP.U1(U32.is_eq({KR}, 0), U32.is_eq({KK}, 0), Nat.is_lt(Hb.lent(ts), {K}), {CA}, os, pos, {SUF}, {{==}}, {{==}}, {{==}}, {GIA}, ht1, ht2)\n"))
 
@@ -646,37 +708,37 @@ def STEP.S3({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, +ec: {{U32.is_eq({L2}, 0
     +eq: {{{SLHS("os", "pos", SSv)} == W.wh_go(U32.is_eq({L2}, 0), {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin) : W.Wz}},
     +pk: {{St.padsok(fs, ps, o) == True{{}} : Bool}}, +al: {{Dc.r8(Nat.add(Nat.add(o, S.blen(St.encp(fs, ps, o))), S.blen(T))) == 0n : Nat}},
     +pr2: {{Nat.is_lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}))) == True{{}} : Bool}},
-    hres: Sigma<&2, &2, {GIT("Wm.MH{o, fs, ps}", RS2, OS2, POS2)}, _ => {{Dc.beq(fin, Dc.isnilF(fs)) == True{{}} : Bool}}>) -> {STY("os", "pos", SSv)}:
+    +ob: {{Nat.is_lt(Pk.lenn({OS2}), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: Sigma<&2, &2, {GIT("Wm.MH{o, fs, ps}", RS2, OS2, POS2)}, _ => {{Dc.beq(fin, Dc.isnilF(fs)) == True{{}} : Bool}}>) -> {STY("os", "pos", SSv)}:
   match hres:
     case (+gi2, +hb):
       (Rr{{{OS2}, {POS2}, SH{{{RS2}, o, fs, ps, fin}}, KL{{}}}},
        (Equal.trans(W.Wz, {SLHS("os", "pos", SSv)}, W.wh_go(U32.is_eq({L2}, 0), {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), W.wh_go(True{{}}, {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), eq,
          Equal.cong(Bool, W.Wz, x => W.wh_go(x, {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), U32.is_eq({L2}, 0), True{{}}, ec)),
-        ((gi2, (pk, (al, hb))), pr2)))
+        ((gi2, (pk, (al, hb))), (pr2, (ob, {{==}})))))
 
 def STEP.S2(c: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SSP}, +ec: {{U32.is_eq({L2}, 0) == c : Bool}},
     +eq: {{{SLHS("os", "pos", SSv)} == W.wh_go(U32.is_eq({L2}, 0), {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin) : W.Wz}},
     +hL: {{U32.to_nat({L2}) == St.lenb(Wo.dp({M}, bs)) : Nat}}, +gi: {GIT(f"Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}}", RS2, OS2, POS2)},
     +pk: {{St.padsok(fs, ps, o) == True{{}} : Bool}}, +al: {{Dc.r8(Nat.add(Nat.add(o, S.blen(St.encp(fs, ps, o))), S.blen(T))) == 0n : Nat}},
-    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}))) == True{{}} : Bool}})
+    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn({OS2}), 1n+U32.to_nat(lim)) == True{{}} : Bool}})
     -> {STY("os", "pos", SSv)}:
   match c:
     case False{{}}:
       (Rr{{{OS2}, {POS2}, SS{{So.posc(U32.to_nat(U32.and({SM}, 3)), So.posw(U32.to_nat(U32.shrn({SM}, 2n)), p)), Nat.add(P, {M}), Wo.dp({M}, bs), fin, o, fs, ps, {L2}}}, KL{{}}}},
        (Equal.trans(W.Wz, {SLHS("os", "pos", SSv)}, W.wh_go(U32.is_eq({L2}, 0), {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), W.wh_go(False{{}}, {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), eq,
          Equal.cong(Bool, W.Wz, x => W.wh_go(x, {f"Hb.BR(d, {WIN}, n, {RS2})"}, {OUT(OS2)}, {POS2}, {L2}, fin), U32.is_eq({L2}, 0), False{{}}, ec)),
-        ((gi, (pk, (al, hL))), pr)))
+        ((gi, (pk, (al, hL))), (pr, (ob, {{==}})))))
     case True{{}}:
       +pr2 = Nt.le.lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}})), LEA(S.bbits(Wo.dp({M}, bs)), St.encp(fs, ps, o)), pr)
-      STEP.S3({CA}, os, pos, {SSF}, ec, eq, pk, al, pr2, GIE(z, I, N, eof, T, Q, F, {RS2}, {OS2}, G, {POS2}, Wo.dp({M}, bs), fin, o, fs, ps, Z0({L2}, St.lenb(Wo.dp({M}, bs)), hL, ec), gi))
+      STEP.S3({CA}, os, pos, {SSF}, ec, eq, pk, al, pr2, ob, GIE(z, I, N, eof, T, Q, F, {RS2}, {OS2}, G, {POS2}, Wo.dp({M}, bs), fin, o, fs, ps, Z0({L2}, St.lenb(Wo.dp({M}, bs)), hL, ec), gi))
 
 def STEP.SD({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, {PKAL("Wm.MS{bs, fin, o, fs, ps}")},
-    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}))) == True{{}} : Bool}}, hres: {whuf_ret("HSD")}) -> {STY("os", "pos", SSv)}:
+    +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}})), S.blen(Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn({OS2}), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSD")}) -> {STY("os", "pos", SSv)}:
   match hres:
     case (+eq, +q):
       match q:
         case (+hL, +gi):
-          STEP.S2(U32.is_eq({L2}, 0), {CA}, os, pos, {SSF}, {{==}}, eq, hL, gi, pk, al, pr)
+          STEP.S2(U32.is_eq({L2}, 0), {CA}, os, pos, {SSF}, {{==}}, eq, hL, gi, pk, al, pr, ob)
 
 def STEP.S1(c1: Bool, c2: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SSP},
     +e1: {{U32.is_eq({ROOM}, 0) == c1 : Bool}}, +e2: {{U32.is_eq({SM}, 0) == c2 : Bool}},
@@ -684,25 +746,25 @@ def STEP.S1(c1: Bool, c2: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SSP},
     -> {STY("os", "pos", SSv)}:
   match c1:
     case True{{}}:
-      (Rr{{os, pos, {SSv}, KF{{}}}}, (Equal.cong(Bool, W.Wz, c => {ws("c", f"U32.is_eq({SM}, 0)")}, U32.is_eq({ROOM}, 0), True{{}}, e1), ({INVV("hleft")}, {{==}})))
+      (Rr{{os, pos, {SSv}, KF{{}}}}, (Equal.cong(Bool, W.Wz, c => {ws("c", f"U32.is_eq({SM}, 0)")}, U32.is_eq({ROOM}, 0), True{{}}, e1), ({INVV("hleft")}, ({{==}}, (hO, RO0(pos, lim, e1))))))
     case False{{}}:
       match c2:
         case True{{}}:
           +q1 = Equal.cong(Bool, W.Wz, c => {ws("c", f"U32.is_eq({SM}, 0)")}, U32.is_eq({ROOM}, 0), False{{}}, e1)
           +q2 = Equal.cong(Bool, W.Wz, c => {ws("False{}", "c")}, U32.is_eq({SM}, 0), True{{}}, e2)
-          (Rr{{os, pos, {SSv}, KI{{}}}}, (Equal.trans(W.Wz, {ws(f"U32.is_eq({ROOM}, 0)", f"U32.is_eq({SM}, 0)")}, {ws("False{}", f"U32.is_eq({SM}, 0)")}, {ws("False{}", "True{}")}, q1, q2), ({INVV("hleft")}, {{==}})))
+          (Rr{{os, pos, {SSv}, KI{{}}}}, (Equal.trans(W.Wz, {ws(f"U32.is_eq({ROOM}, 0)", f"U32.is_eq({SM}, 0)")}, {ws("False{}", f"U32.is_eq({SM}, 0)")}, {ws("False{}", "True{}")}, q1, q2), ({INVV("hleft")}, ({{==}}, (hO, {{==}})))))
         case False{{}}:
           +hM = Nt.le.rwb({M}, U32.to_nat(left), St.lenb(bs), hleft,
             Nt.le.trans({M}, U32.to_nat(W.min(left, {ROOM})), U32.to_nat(left), Ws.min.l(W.min(left, {ROOM}), Wh.sa(eof, p, n)), Ws.min.l(left, {ROOM})))
           +pr = LTX(S.bbits(Wo.tk({M}, bs)), Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}}), Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}), Wm.MS.D.enc({M}, bs, fin, o, fs, ps),
             ENCB({M}, bs, Ws.nz({SM}, e2), hM))
-          STEP.SD({CA}, os, pos, {SSF}, pk, al, pr, Wh.HSD({HSDA}))
+          STEP.SD({CA}, os, pos, {SSF}, pk, al, pr, Wh.HSD.ob({HSDA}), Wh.HSD({HSDA}))
 
-def STEP.S({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, hI: {INVT("os", "pos", SSv)}) -> {STY("os", "pos", SSv)}:
+def STEP.S({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, hI: {INVT("os", "pos", SSv)}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SSv)}:
 """)
-w(unpack("hI", "  ", lambda i: f"{i}STEP.SG({CA}, os, pos, {SSF}, g, pk, al, px)\n"))
+w(unpack("hI", "  ", lambda i: f"{i}STEP.SG({CA}, os, pos, {SSF}, g, pk, al, px, hO)\n"))
 w(f"""
-def STEP.SG({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, +g: {GIT("Wm.MS{bs, fin, o, fs, ps}", RSp)}, {PKAL("Wm.MS{bs, fin, o, fs, ps}")}, +px: {{U32.to_nat(left) == St.lenb(bs) : Nat}}) -> {STY("os", "pos", SSv)}:
+def STEP.SG({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, +g: {GIT("Wm.MS{bs, fin, o, fs, ps}", RSp)}, {PKAL("Wm.MS{bs, fin, o, fs, ps}")}, +px: {{U32.to_nat(left) == St.lenb(bs) : Nat}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SSv)}:
 """)
 w(ungi("  ", lambda i: f"{i}STEP.S1(U32.is_eq({ROOM}, 0), U32.is_eq({SM}, 0), {CA}, os, pos, {SSF}, {{==}}, {{==}}, {GIA}, px)\n"))
 
@@ -756,7 +818,7 @@ w(f"""# The header phase
 def STEP.HFK({hdr(BFt, "+ts: List<&2, St.Tk>, ")}, +pr: {{Nat.is_lt(S.blen(Wm.menc({MUlf})), S.blen(Wm.menc({MHC(BFt)}))) == True{{}} : Bool}}, hres: {whuf_ret("HFX")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   match hres:
     case (+eq, +gi):
-      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, hF2)))), pr)))
+      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, hF2)))), (pr, (hO, {{==}})))))
 
 def STEP.HF({hdr(BFt, "+ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   +eX1 = Wm.MF.enc(fin, ts, o, rr, ps)
@@ -792,7 +854,7 @@ w(f"""def STEP.HDK({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, 
         case (+ht9, +q2):
           match q2:
             case (+ht5, +gi):
-              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, ht5)))), pr)))
+              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, ht5)))), (pr, (hO, {{==}})))))
 
 def STEP.HD({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BDt}}}, rr}}", "False{}"))}:
   +l6 = LEA({a6}, {MUE})
@@ -830,7 +892,7 @@ w(f"""def STEP.HS3({hdr(BSt, "+bs: List<&2, U32>, ").replace(", +hi:", ", +ec: {
     case (+gi2, +hb):
       (Rr{{os, pos, SH{{{RSo}, {o2(BSt)}, rr, St.tlP(ps), fin}}, KL{{}}}},
        (Equal.trans(W.Wz, {SLHS("os", "pos", SHL)}, {whg(f"U32.is_eq({SL}, 0)")}, {whg("True{}")}, eq, Equal.cong(Bool, W.Wz, x => {whg("x")}, U32.is_eq({SL}, 0), True{{}}, ec)),
-        ((gi2, ({pk2(BSt)}, ({al2(BSt)}, hb))), pr2)))
+        ((gi2, ({pk2(BSt)}, ({al2(BSt)}, hb))), (pr2, (hO, {{==}})))))
 
 def STEP.HS2(c: Bool, {hdr(BSt, "+bs: List<&2, U32>, ").replace(", +hi:", ", +ec: {U32.is_eq(" + SL + ", 0) == c : Bool}, +hi:")},
     +eq: {{{SLHS("os", "pos", SHL)} == {whg(f"U32.is_eq({SL}, 0)")} : W.Wz}}, +hSL: {{U32.to_nat({SL}) == St.lenb(bs) : Nat}}, +gi: {GIT(MSb, RSo)},
@@ -839,7 +901,7 @@ def STEP.HS2(c: Bool, {hdr(BSt, "+bs: List<&2, U32>, ").replace(", +hi:", ", +ec
     case False{{}}:
       (Rr{{os, pos, SS{{Rd.mpos({O2}), Rd.mP({O2}), bs, fin, {o2(BSt)}, rr, St.tlP(ps), {SL}}}, KL{{}}}},
        (Equal.trans(W.Wz, {SLHS("os", "pos", SHL)}, {whg(f"U32.is_eq({SL}, 0)")}, {whg("False{}")}, eq, Equal.cong(Bool, W.Wz, x => {whg("x")}, U32.is_eq({SL}, 0), False{{}}, ec)),
-        ((gi, ({pk2(BSt)}, ({al2(BSt)}, hSL))), pr)))
+        ((gi, ({pk2(BSt)}, ({al2(BSt)}, hSL))), (pr, (hO, {{==}})))))
     case True{{}}:
       +pr2 = Nt.le.lt(S.blen(Wm.menc({MHn})), S.blen(Wm.menc({MSb})), S.blen(Wm.menc({MHC(BSt)})), LEA(S.bbits(bs), St.encp(rr, St.tlP(ps), {o2(BSt)})), pr)
       STEP.HS3({CA}, os, pos, r, o, fin, bs, rr, ps, hok, ec, {GIA}, eq, pr2, GIE(z, I, N, eof, T, Q, F, {RSo}, os, G, pos, bs, fin, {o2(BSt)}, rr, St.tlP(ps), Z0({SL}, St.lenb(bs), hSL, ec), gi))
@@ -877,7 +939,7 @@ SHC = SHv("Con{St.Fb{fin, b}, rr}", "False{}")
 w(f"""def STEP.H2(c: Bool, {CP}, +os: List<&2, U32>, +pos: U32, +r: Hb.RS, +o: Nat, +fin: Bool, +b: St.Blk, +rr: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +ec: {{{OK} == c : Bool}}, {GIP(f"Wm.MH{{o, {FSC}, ps}}", "r")}) -> {STY("os", "pos", SHC)}:
   match c:
     case False{{}}:
-      (Rr{{os, pos, {SHC}, KI{{}}}}, (Equal.cong(Bool, W.Wz, x => W.sl_head(x, {BRr}, {OUT('os')}, pos), {OK}, False{{}}, ec), ({INVV("{==}")}, {{==}})))
+      (Rr{{os, pos, {SHC}, KI{{}}}}, (Equal.cong(Bool, W.Wz, x => W.sl_head(x, {BRr}, {OUT('os')}, pos), {OK}, False{{}}, ec), ({INVV("{==}")}, ({{==}}, (hO, {{==}})))))
     case True{{}}:
       match b:
         case St.BS{{+bs}}:
@@ -892,7 +954,7 @@ def STEP.H1({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, {GIP("Wm.MH{o, fs, ps}",
     case Nil{{}}:
       match last:
         case True{{}}:
-          (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, (Wh.HPE(d, {WIN}, n, r, eof, {OUT('os')}, pos, lim), ({INVV("{==}")}, {{==}})))
+          (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, (Wh.HPE(d, {WIN}, n, r, eof, {OUT('os')}, pos, lim), ({INVV("{==}")}, ({{==}}, (hO, {{==}})))))
         case False{{}}:
           Nt.clash.ft({STY("os", "pos", SHv("[]", "False{}"))}, px)
     case Con{{+f, +rr}}:
@@ -904,26 +966,26 @@ def STEP.H1({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, {GIP("Wm.MH{o, fs, ps}",
             case False{{}}:
               STEP.H2({OK}, {CA}, os, pos, r, o, fin, b, rr, ps, {{==}}, {GIA})
 
-def STEP.H({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, hI: {INVT("os", "pos", f"SH{{{SHF}}}")}) -> {STY("os", "pos", f"SH{{{SHF}}}")}:
+def STEP.H({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, hI: {INVT("os", "pos", f"SH{{{SHF}}}")}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", f"SH{{{SHF}}}")}:
 """)
-w(unpack("hI", "  ", lambda i: f"{i}STEP.HG({CA}, os, pos, {SHF}, g, pk, al, px)\n"))
+w(unpack("hI", "  ", lambda i: f"{i}STEP.HG({CA}, os, pos, {SHF}, g, pk, al, px, hO)\n"))
 w(f"""
-def STEP.HG({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, +g: {GIT("Wm.MH{o, fs, ps}", "r")}, {PKAL("Wm.MH{o, fs, ps}")}, +px: {{Dc.beq(last, Dc.isnilF(fs)) == True{{}} : Bool}}) -> {STY("os", "pos", f"SH{{{SHF}}}")}:
+def STEP.HG({CP}, +os: List<&2, U32>, +pos: U32, {SHP}, +g: {GIT("Wm.MH{o, fs, ps}", "r")}, {PKAL("Wm.MH{o, fs, ps}")}, +px: {{Dc.beq(last, Dc.isnilF(fs)) == True{{}} : Bool}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", f"SH{{{SHF}}}")}:
 """)
 w(ungi("  ", lambda i: f"{i}STEP.H1({CA}, os, pos, {SHF}, {GIA}, px)\n"))
 
 # ---------------------------------------------------------------- STEP, RUN
 w(f"""# Exported: one slice from any snapshot
-def STEP({CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, hI: {INVT("os", "pos", "s")}) -> {STY("os", "pos", "s")}:
+def STEP({CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, hI: {INVT("os", "pos", "s")}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", "s")}:
   match s:
     case {PATS["SH"]}:
-      STEP.H({CA}, os, pos, {SHF}, hI)
+      STEP.H({CA}, os, pos, {SHF}, hI, hO)
     case {PATS["SU"]}:
-      STEP.U({CA}, os, pos, {SUF}, hI)
+      STEP.U({CA}, os, pos, {SUF}, hI, hO)
     case {PATS["SS"]}:
-      STEP.S({CA}, os, pos, {SSF}, hI)
+      STEP.S({CA}, os, pos, {SSF}, hI, hO)
     case {PATS["SE"]}:
-      (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, ({{==}}, (hI, {{==}})))
+      (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, ({{==}}, (hI, ({{==}}, (hO, {{==}})))))
 
 # The run
 # -------
@@ -951,14 +1013,14 @@ def RSE(p: Nat, +d: Nat, +rs: List<&2, U32>, +n: U32, +e: Nat, +os: List<&2, U32
       {{==}}
 
 # a run's outcome moved along an equation of its starting states
-def RQT1(A: W.Wz, B: W.Wz, +eAB: {{A == B : W.Wz}}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +y: Rr, ry: RQ(B, {TY}, y)) -> Sigma<&2, &2, Rr, x => RQ(A, {TY}, x)>:
+def RQT1(A: W.Wz, B: W.Wz, +eAB: {{A == B : W.Wz}}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +lim: U32, +y: Rr, ry: RQ(B, {TY}, y)) -> Sigma<&2, &2, Rr, x => RQ(A, {TY}, x)>:
   match y:
     case Rr{{+os2, +pos2, +s2, +k}}:
       match ry:
         case (+eB, +rest):
           (Rr{{os2, pos2, s2, k}}, (Equal.trans(W.Wz, A, B, wz(d, {WIN}, n, e, os2, pos2, s2, k), eAB, eB), rest))
 
-def RQT(A: W.Wz, B: W.Wz, +eAB: {{A == B : W.Wz}}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, st: Sigma<&2, &2, Rr, x => RQ(B, {TY}, x)>) -> Sigma<&2, &2, Rr, x => RQ(A, {TY}, x)>:
+def RQT(A: W.Wz, B: W.Wz, +eAB: {{A == B : W.Wz}}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +lim: U32, st: Sigma<&2, &2, Rr, x => RQ(B, {TY}, x)>) -> Sigma<&2, &2, Rr, x => RQ(A, {TY}, x)>:
   match st:
     case (+y, +ry):
       RQT1(A, B, eAB, {TY}, y, ry)
@@ -996,13 +1058,14 @@ def rleaf(fuel, kname, k, ind):
     if k in ("KF", "KI") or kname == "SE":
         stop = {"KF": f"RSF({fuel}, d, {WIN}, n, e, os1, pos1, {S1}, lim, eof)", "KI": f"RSI({fuel}, d, {WIN}, n, e, os1, pos1, {S1}, lim, eof)",
                 "KL": f"RSE({fuel}, d, {WIN}, n, e, os1, pos1, r, o, ps, lim, eof)"}[k]
-        return f"{ind}(Rr{{os1, pos1, {S1}, {k}{{}}}}, (Equal.trans(W.Wz, {LHS}, {MID}, {W1}, {cong}, {stop}), (inv1, {{==}})))\n"
+        return f"{ind}(Rr{{os1, pos1, {S1}, {k}{{}}}}, (Equal.trans(W.Wz, {LHS}, {MID}, {W1}, {cong}, {stop}), (inv1, ({{==}}, ow1))))\n"
     meas = (f"MEAS(z, I, N, eof, hE, hzI, T, srd(s), smod(s), INV.P(z, I, N, eof, T, Q, F, os, G, pos, s, hI), INV.V(z, I, N, eof, T, Q, F, os, G, pos, s, hI), "
             f"srd({S1}), smod({S1}), INV.P(z, I, N, eof, T, Q, F, os1, G, pos1, {S1}, inv1), INV.V(z, I, N, eof, T, Q, F, os1, G, pos1, {S1}, inv1), pr1)")
     if fuel == "0n":
         return f"{ind}Nt.lt0.no({RUNXT('0n', 'os', 'pos', 's')}, {RV(S1)}, Nt.lt.le({RV('s')}, {RV(S1)}, 0n, {meas}, hf))\n"
-    return (f"{ind}RQT({LHS}, {MID}, {cong}, {TY},\n"
-            f"{ind}  R(fp, {CA}, os1, pos1, {S1}, inv1, Nt.lt.le({RV('s')}, {RV(S1)}, 1n+fp, {meas}, hf), STEP({CA}, os1, pos1, {S1}, inv1)))\n")
+    return (f"{ind}match ow1:\n{ind}  case (+ob1, +kb1):\n"
+            f"{ind}    RQT({LHS}, {MID}, {cong}, {TY},\n"
+            f"{ind}      R(fp, {CA}, os1, pos1, {S1}, inv1, ob1, Nt.lt.le({RV('s')}, {RV(S1)}, 1n+fp, {meas}, hf), STEP({CA}, os1, pos1, {S1}, inv1, ob1)))\n")
 
 
 def rbody(fuel, ind):
@@ -1018,41 +1081,42 @@ def rbody(fuel, ind):
         for k in ["KL", "KF", "KI"]:
             t += f"{i3}  case {k}{{}}:\n"
             i4 = i3 + "    "
-            t += f"{i4}match hx:\n{i4}  case (+eq1, +q):\n{i4}    match q:\n{i4}      case (+inv1, +pr1):\n"
-            t += rleaf(fuel, kname, k, i4 + "        ")
+            t += f"{i4}match hx:\n{i4}  case (+eq1, +q):\n{i4}    match q:\n{i4}      case (+inv1, +q2):\n"
+            t += f"{i4}        match q2:\n{i4}          case (+pr1, +ow1):\n"
+            t += rleaf(fuel, kname, k, i4 + "            ")
     return t
 
 
 w(f"""# the run after a slice st from s, on by itself (with the next slice)
 # until it stops
-def R(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}, +hf: {{Nat.is_lt({RV("s")}, 1n+fuel) == True{{}} : Bool}}, st: {STY("os", "pos", "s")}) -> {RUNXT("fuel", "os", "pos", "s")}:
+def R(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hf: {{Nat.is_lt({RV("s")}, 1n+fuel) == True{{}} : Bool}}, st: {STY("os", "pos", "s")}) -> {RUNXT("fuel", "os", "pos", "s")}:
   match fuel:
     case 0n:
 {rbody("0n", "      ")}    case 1n+(+fp):
 {rbody("1n+fp", "      ")}
 # Exported: W.run with more fuel than the window view's bits stops (at
 # the end, the window full, or the input short) with the invariant
-def RUN(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}, +hf: {{Nat.is_lt({RV("s")}, fuel) == True{{}} : Bool}}) -> {RUNT("fuel", "os", "pos", "s")}:
+def RUN(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hf: {{Nat.is_lt({RV("s")}, fuel) == True{{}} : Bool}}) -> {RUNT("fuel", "os", "pos", "s")}:
   match fuel:
     case 0n:
       Nt.lt0.no({RUNT("0n", "os", "pos", "s")}, {RV("s")}, hf)
     case 1n+(+fp):
       match s:
         case {PATS["SE"]}:
-          (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, ({{==}}, (hI, {{==}})))
+          (Rr{{os, pos, SE{{r, o, ps}}, KL{{}}}}, ({{==}}, (hI, ({{==}}, (hO, {{==}})))))
         case {PATS["SH"]}:
-          R(fp, {CA}, os, pos, SH{{{SHF}}}, hI, hf, STEP({CA}, os, pos, SH{{{SHF}}}, hI))
+          R(fp, {CA}, os, pos, SH{{{SHF}}}, hI, hO, hf, STEP({CA}, os, pos, SH{{{SHF}}}, hI, hO))
         case {PATS["SU"]}:
-          R(fp, {CA}, os, pos, {SUv}, hI, hf, STEP({CA}, os, pos, {SUv}, hI))
+          R(fp, {CA}, os, pos, {SUv}, hI, hO, hf, STEP({CA}, os, pos, {SUv}, hI, hO))
         case {PATS["SS"]}:
-          R(fp, {CA}, os, pos, {SSv}, hI, hf, STEP({CA}, os, pos, {SSv}, hI))
+          R(fp, {CA}, os, pos, {SSv}, hI, hO, hf, STEP({CA}, os, pos, {SSv}, hI, hO))
 """)
 
 
 w(f"""
 # Exported: a drive's run (wdrive's wfuel) stops with the invariant
-def RUNW({CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}) -> {RUNT("Wd.wfuel(n, lim)", "os", "pos", "s")}:
-  RUN(Wd.wfuel(n, lim), {CA}, os, pos, s, hI, Wv.VB(z, I, N, eof, n, hn, lim, srd(s), INV.R(z, I, N, eof, T, Q, F, os, G, pos, s, hI)))
+def RUNW({CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {RUNT("Wd.wfuel(n, lim)", "os", "pos", "s")}:
+  RUN(Wd.wfuel(n, lim), {CA}, os, pos, s, hI, hO, Wv.VB(z, I, N, eof, n, hn, lim, srd(s), INV.R(z, I, N, eof, T, Q, F, os, G, pos, s, hI)))
 """)
 
 
