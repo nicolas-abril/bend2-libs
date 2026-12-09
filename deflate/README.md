@@ -45,9 +45,24 @@ case the RFC allows, and its fields the pieces of the bit string with the
 equations that fit them together. It is meant to be read beside the RFC;
 its header lists where it decides what the RFC leaves open (no
 over-subscribed codes, incomplete ones allowed; code 16 needs a previous
-length; code 284 is lengths 227-257 only). It is the target for laws that
-the encoder writes streams it accepts and that the decoder agrees with it
-on every input; those laws are not proved yet.
+length; code 284 is lengths 227-257 only). Two laws in `LAWS.bend` hold
+the code to it:
+
+- `complete` (proved): the real decoder reads every stream SPEC.bend
+  accepts. For any derivation `Inflate<z, out, tail>` with z and out small
+  (at most 16 MiB), `inflate_bytes(z, len(out)) == out`, whatever the
+  stream holds: any stored padding bits, incomplete or one-code codes,
+  HLIT up to 29, repeat code 16 running from the literal/length lengths
+  into the distance lengths, copies reaching 32 KiB back or across blocks,
+  and any bytes after the stream. `tests/` also runs the real inflate on
+  such edge streams (with their derivations).
+- `conforms` (not proved yet): the encoder's output, at every level, is a
+  stream SPEC.bend accepts, decoding to the input. The round trip proves
+  the decoder gets the input back from it, but not yet that each block is
+  one SPEC.bend allows (for instance that HLIT stays at most 29: the
+  decoder's model admits 30 and 31).
+
+PROOF-PLAN.md's "SPEC.bend and the model" says how `complete` is proved.
 
 Checks of the specification itself:
 
