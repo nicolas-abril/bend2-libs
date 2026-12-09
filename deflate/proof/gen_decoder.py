@@ -337,13 +337,20 @@ emit('''def r8.pk(c: Bool, +o: Nat, +a: Nat, +C: Nat, +h: {r8(Nat.add(o, a)) == 
 def r8.c8(+o: Nat, +C: Nat) -> {r8(Nat.add(o, Nat.add(C, 8n))) == r8(Nat.add(o, C)) : Nat}:
   Equal.trans(Nat, r8(Nat.add(o, Nat.add(C, 8n))), r8(Nat.add(Nat.add(o, C), 8n)), r8(Nat.add(o, C)), Equal.cong(Nat, Nat, z => r8(z), Nat.add(o, Nat.add(C, 8n)), Nat.add(Nat.add(o, C), 8n), Equal.sym(Nat, Nat.add(Nat.add(o, C), 8n), Nat.add(o, Nat.add(C, 8n)), Arr.C4.Nat.add_assoc(o, C, 8n))), r8.p8(Nat.add(o, C)))
 
-# the refill adds whole bytes
+# the refill adds whole bytes: the exact loop (clx) and the wide one (cl)
+def r8.clx(fuel: Nat, +o: Nat, +K: Nat, +C: Nat) -> {r8(Nat.add(o, Rd.clx(fuel, K, C))) == r8(Nat.add(o, C)) : Nat}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      r8.pk(Nat.is_lt(C, K), o, Rd.clx(p, K, Nat.add(C, 8n)), C, Equal.trans(Nat, r8(Nat.add(o, Rd.clx(p, K, Nat.add(C, 8n)))), r8(Nat.add(o, Nat.add(C, 8n))), r8(Nat.add(o, C)), r8.clx(p, o, K, Nat.add(C, 8n)), r8.c8(o, C)))
+
 def r8.cl(fuel: Nat, +o: Nat, +K: Nat, +C: Nat) -> {r8(Nat.add(o, Rd.cl(fuel, K, C))) == r8(Nat.add(o, C)) : Nat}:
   match fuel:
     case 0n:
       {==}
     case 1n+(+p):
-      r8.pk(Nat.is_lt(C, K), o, Rd.cl(p, K, Nat.add(C, 8n)), C, Equal.trans(Nat, r8(Nat.add(o, Rd.cl(p, K, Nat.add(C, 8n)))), r8(Nat.add(o, Nat.add(C, 8n))), r8(Nat.add(o, C)), r8.cl(p, o, K, Nat.add(C, 8n)), r8.c8(o, C)))
+      r8.pk(Nat.is_lt(C, K), o, Rd.clx(p, 25n, Nat.add(C, 8n)), C, Equal.trans(Nat, r8(Nat.add(o, Rd.clx(p, 25n, Nat.add(C, 8n)))), r8(Nat.add(o, Nat.add(C, 8n))), r8(Nat.add(o, C)), r8.clx(p, o, 25n, Nat.add(C, 8n)), r8.c8(o, C)))
 
 # pad depends on the offset mod 8
 def pg(+x: Nat, +q: Nat) -> {Nat.mod.go(Nat.divmod.go(Nat.add(x, 7n), 7n, q, 0n)) == Nat.mod.go(Nat.divmod.go(Nat.add(r8(x), 7n), 7n, 0n, 0n)) : Nat}:
@@ -511,11 +518,11 @@ def nxS(+rs: List<&2, U32>, +s: DS, +fin: Bool, +bs: List<&2, U32>) -> DS:
     let("h4P3", "le.lt(Nat.add(4n, %s), Nat.add(8n, P), 1n+Nat.add(12n, P), adv3, Rd.add.lt0(P, 4n))" % P3)
     let("hE1", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), 1n+E, h4P3, hE)" % P3)
     let("hb1", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), Lk.Bd(d), h4P3, b12)" % P3)
-    let("adv1", "Rd.rb.adv(rs, %s, U32.shrn(%s, U32.to_nat(U32.mod(%s, 8))), (%s - U32.mod(%s, 8) : U32), 16n, %s, So.mC1(%s, %s))" % (p3, b3, c3, c3, c3, P3, c3, C3))
+    let("adv1", "Rd.rbx.adv(rs, %s, U32.shrn(%s, U32.to_nat(U32.mod(%s, 8))), (%s - U32.mod(%s, 8) : U32), 16n, %s, So.mC1(%s, %s))" % (p3, b3, c3, c3, c3, P3, c3, C3))
     let("h4P1", "le.lt(Nat.add(4n, %s), Nat.add(8n, %s), 1n+Nat.add(12n, P), adv1, adv3)" % (P1, P3))
     let("hE2", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), 1n+E, h4P1, hE)" % P1)
     let("hb2", "le.lt(Nat.add(4n, %s), Nat.add(12n, P), Lk.Bd(d), h4P1, b12)" % P1)
-    let("adv2", "Rd.rb.adv(rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n))" % (O1, O1, O1, P1, O1))
+    let("adv2", "Rd.rbx.adv(rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n))" % (O1, O1, O1, P1, O1))
     let("hP2E", "le.lt(%s, Nat.add(4n, %s), 1n+E, adv2, hE2)" % (P2, P1))
     # reader after the header bits
     let("hP3", "Rd.rb.pos(d, h2, rs, pos, buf, cnt, 3n, P, C, hP, hC, hC33, {==}, b4P)")
@@ -636,10 +643,10 @@ def part_c():
     bA = "U32.shrn(%s, %s)" % (b3, r)
     let("hm1", "Rd.sub.lt(%s, %s, 33n, h33)" % (C3, r))
     let("hcA", "Rd.al.cnt(%s, %s, hC3)" % (c3, C3))
-    let("hP1", "Rd.rb.pos(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
-    let("hC1", "Rd.rb.cnt(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
-    let("h331", "Rd.rb.c33(rs, %s, %s, %s, 16n, %s, %s, hm1, {==})" % (p3, bA, cA, P3, mC1))
-    let("hP2", "Rd.rb.pos(d, h2, rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n), hP1, hC1, h331, {==}, hb2)" % (O1, O1, O1, P1, O1))
+    let("hP1", "Rd.rbx.pos(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
+    let("hC1", "Rd.rbx.cnt(d, h2, rs, %s, %s, %s, 16n, %s, %s, hP3, hcA, hm1, {==}, hb1)" % (p3, bA, cA, P3, mC1))
+    let("h331", "Rd.rbx.c33(rs, %s, %s, %s, 16n, %s, %s, hm1, {==})" % (p3, bA, cA, P3, mC1))
+    let("hP2", "Rd.rbx.pos(d, h2, rs, Rd.mpos(%s), U32.shrn(Rd.mbuf(%s), 16n), (Rd.mcnt(%s) - U32.from_nat(16n) : U32), 16n, %s, Nat.sub(Rd.mC(%s), 16n), hP1, hC1, h331, {==}, hb2)" % (O1, O1, O1, P1, O1))
     allets = lets + extra
     emit('''
 # Lengths

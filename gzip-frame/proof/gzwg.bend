@@ -184,6 +184,11 @@ def Q.bf_br(st: D.Bf) -> QT(D.Br, bA, D.bf_br(st), fA(st)):
 def Q.br_ready(br: D.Br, +kk: U32) -> QT(D.Br, bA, D.br_ready(br, kk), bA(br)):
   match br:
     case D.Br{a, +pos, +n, +buf, +cnt}:
+      SQ(D.Bf, D.Br, fA, bA, s => D.bf_br(s), D.bf_loop(4n, D.Bf{a, pos, n, buf, cnt, U32.is_lt(cnt, kk)}, 25), a, Q.bf_loop(4n, D.Bf{a, pos, n, buf, cnt, U32.is_lt(cnt, kk)}, 25), s => Q.bf_br(s))
+
+def Q.br_readyx(br: D.Br, +kk: U32) -> QT(D.Br, bA, D.br_readyx(br, kk), bA(br)):
+  match br:
+    case D.Br{a, +pos, +n, +buf, +cnt}:
       SQ(D.Bf, D.Br, fA, bA, s => D.bf_br(s), D.bf_loop(4n, D.Bf{a, pos, n, buf, cnt, U32.is_lt(cnt, kk)}, kk), a, Q.bf_loop(4n, D.Bf{a, pos, n, buf, cnt, U32.is_lt(cnt, kk)}, kk), s => Q.bf_br(s))
 
 def Q.br_take(+k: Nat, +kk: U32, br: D.Br) -> QT(D.Br & U32, pA, D.br_take(k, kk, br), bA(br)):
@@ -193,6 +198,9 @@ def Q.br_take(+k: Nat, +kk: U32, br: D.Br) -> QT(D.Br & U32, pA, D.br_take(k, kk
 
 def Q.br_bits(+k: Nat, br: D.Br) -> QT(D.Br & U32, pA, D.br_bits(k, br), bA(br)):
   SQ(D.Br, D.Br & U32, bA, pA, s => D.br_take(k, U32.from_nat(k), s), D.br_ready(br, U32.from_nat(k)), bA(br), Q.br_ready(br, U32.from_nat(k)), s => Q.br_take(k, U32.from_nat(k), s))
+
+def Q.br_bitsx(+k: Nat, br: D.Br) -> QT(D.Br & U32, pA, D.br_bitsx(k, br), bA(br)):
+  SQ(D.Br, D.Br & U32, bA, pA, s => D.br_take(k, U32.from_nat(k), s), D.br_readyx(br, U32.from_nat(k)), bA(br), Q.br_readyx(br, U32.from_nat(k)), s => Q.br_take(k, U32.from_nat(k), s))
 
 def Q.br_align(br: D.Br) -> QT(D.Br, bA, D.br_align(br), bA(br)):
   match br:
@@ -290,12 +298,12 @@ def Q.nlen(r: D.Br & U32, +cap: U32, +pos: U32, +len: U32, +last: Bool) -> QT(Ge
 def Q.len(r: D.Br & U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.len(r, cap, pos, last), pA(r)):
   match r:
     case (br, +len):
-      SQ(D.Br & U32, Ge.Ie, pA, iA, s => Ge.s.nlen(s, cap, pos, len, last), D.br_bits(16n, br), bA(br), Q.br_bits(16n, br), s => Q.nlen(s, cap, pos, len, last))
+      SQ(D.Br & U32, Ge.Ie, pA, iA, s => Ge.s.nlen(s, cap, pos, len, last), D.br_bitsx(16n, br), bA(br), Q.br_bitsx(16n, br), s => Q.nlen(s, cap, pos, len, last))
 
 def Q.stored(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.stored(st), iA(st)):
   match st:
     case Ge.Ie{br, +cap, +pos, +last}:
-      SQ(D.Br, Ge.Ie, bA, iA, s => Ge.s.len(D.br_bits(16n, s), cap, pos, last), D.br_align(br), bA(br), Q.br_align(br), s => SQ(D.Br & U32, Ge.Ie, pA, iA, t => Ge.s.len(t, cap, pos, last), D.br_bits(16n, s), bA(s), Q.br_bits(16n, s), t => Q.len(t, cap, pos, last)))
+      SQ(D.Br, Ge.Ie, bA, iA, s => Ge.s.len(D.br_bitsx(16n, s), cap, pos, last), D.br_align(br), bA(br), Q.br_align(br), s => SQ(D.Br & U32, Ge.Ie, pA, iA, t => Ge.s.len(t, cap, pos, last), D.br_bitsx(16n, s), bA(s), Q.br_bitsx(16n, s), t => Q.len(t, cap, pos, last)))
 
 # Huffman blocks
 # --------------

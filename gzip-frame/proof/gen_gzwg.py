@@ -155,9 +155,15 @@ w(x('''def Q.br_ready(br: D.Br, +kk: U32) -> QT(D.Br, bA, D.br_ready(br, kk), bA
   match br:
     case D.Br{a, +pos, +n, +buf, +cnt}:
       %s
+''' % sq('D.Bf', 'D.Br', 'fA', 'bA', 's => D.bf_br(s)', 'D.bf_loop(4n, %s, 25)' % BF0, 'a', 'Q.bf_loop(4n, %s, 25)' % BF0, 's => Q.bf_br(s)')))
+w(x('''def Q.br_readyx(br: D.Br, +kk: U32) -> QT(D.Br, bA, D.br_readyx(br, kk), bA(br)):
+  match br:
+    case D.Br{a, +pos, +n, +buf, +cnt}:
+      %s
 ''' % sq('D.Bf', 'D.Br', 'fA', 'bA', 's => D.bf_br(s)', 'D.bf_loop(4n, %s, kk)' % BF0, 'a', 'Q.bf_loop(4n, %s, kk)' % BF0, 's => Q.bf_br(s)')))
 w(pure('Q.br_take', '+k: Nat, +kk: U32, br: D.Br', '%BU', 'pA', 'D.br_take(k, kk, br)', 'bA(br)', 'br', 'D.Br{a, +pos, +n, +buf, +cnt}', 'D.br_take(k, kk, D.Br{a, pos, n, buf, cnt})'))
 w(x('def Q.br_bits(+k: Nat, br: D.Br) -> QT(%%BU, pA, D.br_bits(k, br), bA(br)):\n  %s\n' % sq('D.Br', '%BU', 'bA', 'pA', 's => D.br_take(k, U32.from_nat(k), s)', 'D.br_ready(br, U32.from_nat(k))', 'bA(br)', 'Q.br_ready(br, U32.from_nat(k))', 's => Q.br_take(k, U32.from_nat(k), s)')))
+w(x('def Q.br_bitsx(+k: Nat, br: D.Br) -> QT(%%BU, pA, D.br_bitsx(k, br), bA(br)):\n  %s\n' % sq('D.Br', '%BU', 'bA', 'pA', 's => D.br_take(k, U32.from_nat(k), s)', 'D.br_readyx(br, U32.from_nat(k))', 'bA(br)', 'Q.br_readyx(br, U32.from_nat(k))', 's => Q.br_take(k, U32.from_nat(k), s)')))
 w(pure('Q.br_align', 'br: D.Br', 'D.Br', 'bA', 'D.br_align(br)', 'bA(br)', 'br', 'D.Br{a, +pos, +n, +buf, +cnt}', 'D.br_align(D.Br{a, pos, n, buf, cnt})'))
 
 w('# Huffman decoding\n# ----------------\n')
@@ -231,13 +237,13 @@ w(x('''def Q.len(r: %%BU, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge
   match r:
     case (br, +len):
       %s
-''' % sq('%BU', 'Ge.Ie', 'pA', 'iA', 's => Ge.s.nlen(s, cap, pos, len, last)', 'D.br_bits(16n, br)', 'bA(br)', 'Q.br_bits(16n, br)', 's => Q.nlen(s, cap, pos, len, last)')))
+''' % sq('%BU', 'Ge.Ie', 'pA', 'iA', 's => Ge.s.nlen(s, cap, pos, len, last)', 'D.br_bitsx(16n, br)', 'bA(br)', 'Q.br_bitsx(16n, br)', 's => Q.nlen(s, cap, pos, len, last)')))
 w(x('''def Q.stored(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.stored(st), iA(st)):
   match st:
     case Ge.Ie{br, +cap, +pos, +last}:
       %s
-''' % sq('D.Br', 'Ge.Ie', 'bA', 'iA', 's => Ge.s.len(D.br_bits(16n, s), cap, pos, last)', 'D.br_align(br)', 'bA(br)', 'Q.br_align(br)',
-         's => ' + sq('%BU', 'Ge.Ie', 'pA', 'iA', 't => Ge.s.len(t, cap, pos, last)', 'D.br_bits(16n, s)', 'bA(s)', 'Q.br_bits(16n, s)', 't => Q.len(t, cap, pos, last)'))))
+''' % sq('D.Br', 'Ge.Ie', 'bA', 'iA', 's => Ge.s.len(D.br_bitsx(16n, s), cap, pos, last)', 'D.br_align(br)', 'bA(br)', 'Q.br_align(br)',
+         's => ' + sq('%BU', 'Ge.Ie', 'pA', 'iA', 't => Ge.s.len(t, cap, pos, last)', 'D.br_bitsx(16n, s)', 'bA(s)', 'Q.br_bitsx(16n, s)', 't => Q.len(t, cap, pos, last)'))))
 
 w('# Huffman blocks\n# --------------\n')
 w(pure('Q.dist_fin', 'r: %BU, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +len: U32, +last: Bool', 'Ge.Ce', 'cA', 'Ge.s.dist_fin(r, lit, dst, cap, pos, len, last)', 'pA(r)', 'r', '(br, +extra)', 'Ge.s.dist_fin((br, extra), lit, dst, cap, pos, len, last)'))
