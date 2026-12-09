@@ -63,6 +63,19 @@ the code to it:
   HLIT at most 29 (the encoder writes at most 286 literal/length lengths),
   no repeat code 16 first in the code lengths, no length code 284 with
   extra bits 31, and a final pad under a byte.
+- `complete_large` (proved): `complete` as tar x reads it, for z and out
+  up to 1 GiB and any bytes after the stream: `inflate_stream(z,
+  len(out)) == out`, z packed by `BL.pack_sized` (an array sized to it).
+  It is stated over `inflate_stream`, not `inflate_bytes`: that one packs
+  into a fixed 2^25-byte array, which wraps past 32 MiB. The decoder's
+  proof is generic in the packing depth and the start byte, and the bound
+  2^30 enters as d = 29 with its few closed facts as parameters.
+- `conforms_stream` (proved): tar -z's batched stream (any batch layout
+  `R.batches_ok` allows, each batch compressed with the bytes before it
+  as its dictionary and only the last final, at most 1 GiB) is a stream
+  SPEC.bend accepts, decoding to all the bytes, with nothing after it.
+  The proof is law `stream`'s fold over the batches, which now also
+  carries the last pad (under 8 bits) and that the output is bytes.
 
 PROOF-PLAN.md's "SPEC.bend and the model" says how both are proved.
 

@@ -103,8 +103,10 @@ law conforms_stream:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
 
-# The decoder reads DEFLATE up to 1 GiB, as tar x needs: complete (below)
-# for bytes and outputs of at most 1 GiB
+# The decoder reads DEFLATE up to 1 GiB, as tar x reads it: complete
+# (below) for bytes and outputs of at most 1 GiB, with the bytes packed as
+# a reader packs a file (inflate_stream: BL.pack_sized, an array sized to
+# the bytes; inflate_bytes' fixed 2^25-byte array would wrap past 32 MiB)
 law complete_large:
   for z: List<&2, U32>
   for out: List<&2, U32>
@@ -112,7 +114,7 @@ law complete_large:
   for v: S.Inflate<z, out, tail>
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
-  {R.inflate_bytes(z, BL.len(out)) == out : List<&2, U32>}
+  {R.inflate_stream(z, BL.len(out)) == out : List<&2, U32>}
 
 # The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
 # accepts, decoding to out (at most 16 MiB), followed by any tail, inflate

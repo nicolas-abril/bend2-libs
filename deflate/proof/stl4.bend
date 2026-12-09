@@ -86,16 +86,18 @@ def STR2(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, +Q: Nat, +
                                           match sf9:
                                             case (+hw, sf10):
                                               match sf10:
-                                                case (+hne, +hl):
-                                                    match cn:
-                                                      case (+N, cn0):
-                                                        match cn0:
-                                                          case (+J, cn1):
-                                                            match cn1:
-                                                              case (+eN, cn2):
-                                                                match cn2:
-                                                                  case (+eM2, +hJ):
-                                                                      STR3(level, b, t, Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, fs, Pd, Z, T, M, eZ, eT, eM, eb, hs, hw, hne, hl, N, J, eN, eM2, hJ)
+                                                case (+hne, sfp):
+                                                  match sfp:
+                                                    case (+hl, +hpl):
+                                                        match cn:
+                                                          case (+N, cn0):
+                                                            match cn0:
+                                                              case (+J, cn1):
+                                                                match cn1:
+                                                                  case (+eN, cn2):
+                                                                    match cn2:
+                                                                      case (+eM2, +hJ):
+                                                                          STR3(level, b, t, Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, fs, Pd, Z, T, M, eZ, eT, eM, eb, hs, hw, hne, hl, N, J, eN, eM2, hJ)
 
 # the law on a Data copy c
 def STRU(+level: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(Lk.up(c)) == True{} : Bool}, +big: {BL.large(R.all_bytes(Lk.up(c))) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
