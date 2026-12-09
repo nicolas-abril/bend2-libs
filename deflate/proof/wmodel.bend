@@ -16,6 +16,8 @@ import ./hblock.bend as Hb
 import ./wcodes.bend as Wc
 import ./wbud.bend as Wb
 import ./decoder.bend as Dc
+import ./hdyn.bend as Hy
+import ./wassoc.bend as Wa
 import ../../proof-kit/array.bend as Arr
 
 type Mp is Data:
@@ -122,3 +124,53 @@ def MF.wf(+fin: Bool, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: L
   +wr = Dc.wf.r(fin, St.BF{ts}, r, h, Q, w)
   Arr.BP.and.mk(Hb.tsw(ts, St.fixlit(), St.fixdst(), h), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.tsem(ts, h), Q)),
     Dc.ok.F(ts, h, Q, Dc.wf.l(fin, St.BF{ts}, r, h, Q, w)), wr)
+
+# Stored blocks
+# -------------
+
+# Exported: a stored block's header read (its 3 bits, the padding, LEN,
+# NLEN), the model is inside it with its bytes left
+def MS.enc(+fin: Bool, +bs: List<&2, U32>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>) -> {menc(MH{o, Con{St.Fb{fin, St.BS{bs}}, r}, ps}) == S.app([fin, False{}, False{}], S.app(St.hdP(ps), S.app(S.bitsn(16n, U32.from_nat(St.lenb(bs))), S.app(S.bitsn(16n, U32.xor(U32.from_nat(St.lenb(bs)), 65535)), menc(MS{bs, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs}))), r, St.tlP(ps)}))))) : List<&2, Bool>}:
+  Wa.as5([fin, False{}, False{}], St.hdP(ps), S.bitsn(16n, U32.from_nat(St.lenb(bs))), S.bitsn(16n, U32.xor(U32.from_nat(St.lenb(bs)), 65535)), S.bbits(bs), St.encp(r, St.tlP(ps), Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))))
+
+def MS.sem(+fin: Bool, +bs: List<&2, U32>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>) -> {msem(MH{o, Con{St.Fb{fin, St.BS{bs}}, r}, ps}, h) == msem(MS{bs, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs}))), r, St.tlP(ps)}, h) : List<&2, U32>}:
+  {==}
+
+def MS.wf(+fin: Bool, +bs: List<&2, U32>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BS{bs}}, r}, ps}, h, Q) == True{} : Bool}) -> {mwf(MS{bs, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs}))), r, St.tlP(ps)}, h, Q) == True{} : Bool}:
+  +L = Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))), St.lenb(bs))
+  Arr.BP.and.mk(Dc.bok(bs), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.onto(bs, h), Q)),
+    Arr.BP.and.l(Dc.bok(bs), L, Dc.wf.l(fin, St.BS{bs}, r, h, Q, w)), Dc.wf.r(fin, St.BS{bs}, r, h, Q, w))
+
+# Exported: LEN holds the block's length (16 bits)
+def MS.len(+fin: Bool, +bs: List<&2, U32>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BS{bs}}, r}, ps}, h, Q) == True{} : Bool}) -> {Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))), St.lenb(bs)) == True{} : Bool}:
+  Arr.BP.and.r(Dc.bok(bs), Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))), St.lenb(bs)), Dc.wf.l(fin, St.BS{bs}, r, h, Q, w))
+
+# Exported: a stored block's end (no bytes left): before the next header
+def MS.end.enc(+fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>) -> {menc(MS{[], fin, o, fs, ps}) == menc(MH{o, fs, ps}) : List<&2, Bool>}:
+  {==}
+
+def MS.end.sem(+fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>) -> {msem(MS{[], fin, o, fs, ps}, h) == msem(MH{o, fs, ps}, h) : List<&2, U32>}:
+  {==}
+
+def MS.end.wf(+fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MS{[], fin, o, fs, ps}, h, Q) == True{} : Bool}) -> {mwf(MH{o, fs, ps}, h, Q) == True{} : Bool}:
+  Arr.BP.and.r(Dc.beq(fin, Dc.isnilF(fs)), Dc.wfg(fs, h, Q), Arr.BP.and.r(Dc.bok([]), Bool.and(Dc.beq(fin, Dc.isnilF(fs)), Dc.wfg(fs, h, Q)), w))
+
+# Dynamic-code blocks
+# -------------------
+
+# Exported: a dynamic block's header read (3 bits, HLIT, HDIST, HCLEN, the
+# code-length lengths, the run-length tokens), the model is inside it
+# under its codes lit, dst
+def MD.enc(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>) -> {menc(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}) == S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), S.app(St.encr(cl, rle), menc(MU{lit, dst, ts, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}))), r, St.tlP(ps)}))))))) : List<&2, Bool>}:
+  Wa.as7([fin, False{}, True{}], S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), St.enccl(nc, 0n, cl), St.encr(cl, rle), St.encts(lit, dst, ts), St.encp(r, St.tlP(ps), Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts})))))
+
+def MD.sem(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>) -> {msem(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h) == msem(MU{lit, dst, ts, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}))), r, St.tlP(ps)}, h) : List<&2, U32>}:
+  {==}
+
+# Exported: its header is well formed (hdyn's dbw)
+def MD.dbw(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q) == True{} : Bool}:
+  Arr.BP.and.l(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), Dc.wf.l(fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, r, h, Q, w))
+
+def MD.wf(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {mwf(MU{lit, dst, ts, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}))), r, St.tlP(ps)}, h, Q) == True{} : Bool}:
+  Arr.BP.and.mk(Hb.tsw(ts, lit, dst, h), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.tsem(ts, h), Q)),
+    Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), Dc.wf.l(fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, r, h, Q, w)), Dc.wf.r(fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, r, h, Q, w))
