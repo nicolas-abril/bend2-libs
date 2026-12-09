@@ -70,6 +70,15 @@ def MR(d='d', z='z', e='e', os='os', o='o', tl='tl', w='w', at='at', n='n', chk=
     return 'MR(%s)' % ', '.join([d, z, e, os, o, tl, w, at, n, chk])
 
 
+def MFR(cv='cv', sv='sv'):
+    return 'MFR(d, z, e, os, o, tl, w, at, n, %s, %s)' % (cv, sv)
+
+
+tg = ['U32.and(cv, 255)', 'U32.and(U32.shrn(cv, 8n), 255)', 'U32.and(U32.shrn(cv, 16n), 255)', 'U32.shrn(cv, 24n)']
+sg = ['U32.and(sv, 255)', 'U32.and(U32.shrn(sv, 8n), 255)', 'U32.and(U32.shrn(sv, 16n), 255)', 'U32.shrn(sv, 24n)']
+R8g = cons(tg + sg, 'tl')
+
+
 out = []
 w = out.append
 
@@ -130,6 +139,13 @@ import ../../byte-words/lists.bend as BL
 def MR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, +at: U32, +n: U32, +chk: Bool) -> Data:
   Sigma<&2, &2, %(L)s, W2 => Sigma<&2, &2, U32, w2 => Sigma<&2, &2, U32, at2 => Sigma<&2, &2, {z == BL.app(W2, tl) : %(L)s}, _ => Sigma<&2, &2, {U32.to_nat(w2) == Pk.lenn(W2) : Nat}, _ => Sigma<&2, &2, {U32.to_nat(at2) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.wk_at(False{}, %(AZ)s, %(OA)s, w, at, n, chk) == Gz.Wgo{%(AZ)s, %(OR)s, w2, at2} : Gz.Wk}>>>>>>
 
+# Exported: a member's facts, whatever its trailer's values cv and sv:
+# its output is bytes; the magic and the header (ending at q) at w; the
+# bytes PRE up to the deflate data's end en (z == PRE ++ the trailer's 8
+# bytes ++ tl); the inflate over os ends at en with the count k
+def MFR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, +at: U32, +n: U32, +cv: U32, +sv: U32) -> Data:
+  Sigma<&2, &2, {Sp.is_bytes(o) == True{} : Bool}, _ => Sigma<&2, &2, U32, q => Sigma<&2, &2, {Gz.magic_at(%(AZ)s, w) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, {Gz.gz_body_at(%(AZ)s, w, n) == (%(AZ)s, q) : Array<U32> & U32}, _ => Sigma<&2, &2, %(L)s, PRE => Sigma<&2, &2, U32, en => Sigma<&2, &2, {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, _ => Sigma<&2, &2, {z == BL.app(PRE, %(R8g)s) : %(L)s}, _ => Sigma<&2, &2, U32, k => Sigma<&2, &2, {U32.to_nat(k) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(OA)s, at)) == Gz.Fin{%(AZ)s, %(OR)s, k, en} : Gz.Fin}>>>>>>>>>>
+
 # Lists
 # -----
 
@@ -156,7 +172,7 @@ def LE4(+v: U32) -> {By.b4(By.byte0(U32.and(U32.and(v, 255), 255)), By.byte0(U32
 # the view's tail Tz holds 8 bytes
 def BTZ(+rs: %(L)s, +P: Nat) -> {S.blen(S.bbits(Rd.seg(8n, rs, P))) == 64n : Nat}:
   %(BTZ)s
-''' % dict(L=L, RO=RO, AZ=AZ, OA=OA, OR=OR,
+''' % dict(L=L, RO=RO, AZ=AZ, OA=OA, OR=OR, R8g=R8g,
            SEMO=chain(L, 'St.sem(fs, os)', [
                ('Lk.lapp(St.sem(fs, []), os)', 'W1.sem.app(fs, [], os, Q, hw0)'),
                ('Lk.lapp(Lk.rev_onto(o, []), os)', cong(L, L, 'l => Lk.lapp(l, os)', 'St.sem(fs, [])', 'Lk.rev_onto(o, [])', 'Equal.trans(%s, St.sem(fs, []), St.onto(o, []), Lk.rev_onto(o, []), hs, T0.onto.ro(o, []))' % L)),
@@ -345,19 +361,29 @@ V['hpre'] = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA)
     ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_body(r, %s, at, n, chk)' % OA, 'Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n)' % AZ, '(%s, q)' % AZ, 'eB')),
     ('Gz.wk_fin(Gz.Fin{%s, %s, %s, %s}, at, chk)' % (AZ, SEMA, K, EN), 'W5.BODY(%s, hfl, hcl, chk)' % GA),
     ('Gz.wk_fin(Gz.Fin{%s, %s, %s, %s}, at, chk)' % (AZ, OR, K, EN), cong(L, 'Gz.Wk', 'l => Gz.wk_fin(Gz.Fin{%s, Arr.AR.toArr(Pk.packr(e, l)), %s, %s}, at, chk)' % (AZ, K, EN), SEM, RO, 'eS'))])
-ORDER = ['hzH', 'hrest', 'hzT', 'hzP', 'hzb', 'hv', 'eTV', 'hT', 'hTl', 'hpd', 'hE', 'hEd', 'hl', 'hn2', 'hfl', 'eS', 'hO', 'h30s', 'hcp', 'hk', 'hpre']
+V['hfin'] = chain('Gz.Fin', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), [
+    ('Gz.Fin{%s, %s, %s, %s}' % (AZ, SEMA, K, EN), 'W5.FB(%s, hfl, hcl)' % GA),
+    ('Gz.Fin{%s, %s, %s, %s}' % (AZ, OR, K, EN), cong(L, 'Gz.Fin', 'l => Gz.Fin{%s, Arr.AR.toArr(Pk.packr(e, l)), %s, %s}' % (AZ, K, EN), SEM, RO, 'eS'))])
+ORDER = ['hzH', 'hrest', 'hzT', 'hzP', 'hzb', 'hv', 'eTV', 'hT', 'hTl', 'hpd', 'hE', 'hEd', 'hl', 'hn2', 'hfl', 'eS', 'hO', 'h30s', 'hcp', 'hk', 'hfin']
 lets = '\n'.join('          +%s = %s' % (k, V[k]) for k in ORDER)
-fin = 'MS.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, %s, %s, W5.KEND(%s, %s, %s, %s, hpd, hE, hTl), hzP, %s, hk, hpre)' % (PRE, EN, GA, LP, KK, BP, K)
-w('''# the header walked (GB's g, ending at q), the deflate data over os, the
-# trailer (MS.t)
-def MS.x(%s, g: %s) -> %s:
+hm = 'W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %s, hzR)' % ZS
+fin = '(hob, (q, (%s, (eB, (%s, (%s, (W5.KEND(%s, %s, %s, %s, hpd, hE, hTl), (hzP, (%s, (hk, hfin))))))))))' % (hm, PRE, EN, GA, LP, KK, BP, K)
+
+
+def gen(s):
+    return s.replace(CR, 'cv').replace(SZ, 'sv')
+
+
+w(gen('''# the header walked (GB's g, ending at q), the deflate data over os: the
+# member's facts
+def MF.x(%s, g: %s) -> %s:
   match g:
     case (+q, r1):
       match r1:
         case (+eB, +tq):
 %s
           %s
-''' % (XP, G_RS, MR(), lets, fin))
+''' % (XP.replace(', +o: ', ', +cv: U32, +sv: U32, +o: ', 1), G_RS, MFR(), lets, fin)))
 
 # MS.r: the model stream; GB
 RP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, +flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: %s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: %s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, '
@@ -367,7 +393,7 @@ RPA = '%s, o, tl, %s, hob, Y, hzY, flg, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hn
 hzR = chain(L, 'z', [('BL.app(W, Y)', 'hzY'), ('BL.app(W, %s)' % RZ, cong(L, L, 'l => BL.app(W, l)', 'Y', RZ, 'Equal.trans(%s, Y, List.append(&2, U32, %s, List.append(&2, U32, c16, rest)), %s, hb, Gh4.HZ(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest))' % (L, HDR, RZ)))])
 w('''# the Inflate's model stream (fs over [], its output o); the header walked
 # (gch5 GB)
-def MS.r(%s, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +hti: {after == List.drop(&2, U32, rest, ni) : %s}, r: C11.BsTy(0n, Q, [], Sp.bits_of(%s), o, pad)) -> %s:
+def MF.r(%s, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +hti: {after == List.drop(&2, U32, rest, ni) : %s}, r: C11.BsTy(0n, Q, [], Sp.bits_of(%s), o, pad)) -> %s:
   match r:
     case (+fs, r1):
       match r1:
@@ -385,14 +411,14 @@ def MS.r(%s, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n)
                           +hX = Gh4.IAR(%s, X, hby)
                           +hfb = Arr.BP.and.l(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, osb]), Gh4.IAL(%s, X, hby))
                           +hNC = Gh4.IAR(ex, List.append(&2, U32, nm, cm), hX)
-                          MS.x(%s, H5.GB(w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, %s, h16))
-''' % (RP, LB, L, TK, MR(), hzR, P0, P0, XA, HDR))
+                          MF.x(%s, H5.GB(w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, %s, h16))
+''' % (RP, LB, L, TK, MFR(CR, SZ), hzR, P0, P0, XA.replace(', o, ', ', %s, %s, o, ' % (CR, SZ), 1), HDR))
 
 # MS.i: the Inflate's blocks as a model stream (cs11), its bytes (cs12)
 RPi = RP.replace(', +hob: {Sp.is_bytes(o) == True{} : Bool}', '')
 RPAi = RPA.replace(', hob', '')
 w('''# the Inflate's blocks: a model stream (cs11) whose output is o, bytes (cs12)
-def MS.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
+def MF.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
   match inf:
     case Sp.Inflate{+ni, +hbi, +pad, +bl, +hp, +hti}:
       +Tk = %s
@@ -401,8 +427,8 @@ def MS.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
         Equal.trans(Nat, Dc.r8(S.blen(S.bbits(Tk))), Dc.r8(Ta.d8(Pk.lenn(Tk))), 0n, Equal.cong(Nat, Nat, x => Dc.r8(x), S.blen(S.bbits(Tk)), Ta.d8(Pk.lenn(Tk)), Ta.blen.bb(Tk)), C13.r8.d8(Pk.lenn(Tk))))
       +r = C11.blocks.ct(1n+C11.bsz([], bits, o, pad, bl), 0n, Q, hQ, [], bits, o, pad, hal, bl, Nt.lt.self(C11.bsz([], bits, o, pad, bl)))
       +hob = C12.blocks.ib(1n+C11.bsz([], bits, o, pad, bl), [], bits, o, pad, bl, Nt.lt.self(C11.bsz([], bits, o, pad, bl)), {==})
-      MS.r(%s, ni, pad, hp, hti, r)
-''' % (RPi, MR(), TK, LB, RPA))
+      MF.r(%s, ni, pad, hp, hti, r)
+''' % (RPi, MFR(CR, SZ), TK, LB, RPA))
 
 # MS.m: MTIME is four bytes
 RPm = RPi.replace('+m0: U32, +m1: U32, +m2: U32, +m3: U32', '+hf: {U32.is_lt(flg, 32) == True{} : Bool}, +mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}' % L).replace('[m0, m1, m2, m3]', 'mtime')
@@ -410,11 +436,11 @@ RPAm = RPAi.replace('m0, m1, m2, m3', 'hf, mtime, hm')
 
 
 def clash(lst):
-    return 'Nt.clash.ft(%s, Equal.cong(Nat, Bool, k => Nat.is_eq(k, 4n), List.length(&2, U32, %s), 4n, hm))' % (MR(), lst)
+    return 'Nt.clash.ft(%s, Equal.cong(Nat, Bool, k => Nat.is_eq(k, 4n), List.length(&2, U32, %s), 4n, hm))' % (MFR(CR, SZ), lst)
 
 
 w('''# MTIME, of length 4, is four bytes
-def MS.m(%(RPm)s, +inf: Sp.Inflate<rest, o, after>) -> %(MR)s:
+def MF.m(%(RPm)s, +inf: Sp.Inflate<rest, o, after>) -> %(MR)s:
   match mtime:
     case Nil{}:
       %(c0)s
@@ -433,16 +459,50 @@ def MS.m(%(RPm)s, +inf: Sp.Inflate<rest, o, after>) -> %(MR)s:
                 case Con{+m3, +t4}:
                   match t4:
                     case Nil{}:
-                      MS.i(%(IA)s, inf)
+                      MF.i(%(IA)s, inf)
                     case Con{+x4, +t5}:
                       %(c5)s
-''' % dict(RPm=RPm, MR=MR(), c0=clash('[]'), c1=clash('[m0]'), c2=clash('[m0, m1]'), c3=clash('[m0, m1, m2]'), c5=clash('Con{m0, Con{m1, Con{m2, Con{m3, Con{x4, t5}}}}}'), IA=RPAi))
+''' % dict(RPm=RPm, MR=MFR(CR, SZ), c0=clash('[]'), c1=clash('[m0]'), c2=clash('[m0, m1]'), c3=clash('[m0, m1, m2]'), c5=clash('Con{m0, Con{m1, Con{m2, Con{m3, Con{x4, t5}}}}}'), IA=RPAi))
 
-w('''# Exported: the member step
-def MS(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
+w('''# Exported: a member's facts
+def MF(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
   match v:
     case G.Member{+flg, +hf, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +c16, +h16, +rest, +hb, +after, +inf, +ht}:
-      MS.m(%s, inf)
-''' % (HD, L, L, OB, L, L, MR(), RPAm))
+      MF.m(%s, inf)
+''' % (HD, L, L, OB, L, L, MFR(CR, SZ), RPAm))
+
+hpre = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
+    ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gz.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'hm')),
+    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_body(r, %s, at, n, chk)' % OA, 'Gz.gz_body_at(%s, w, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.wk_fin(Gz.fin(Gz.gz_inf(%s, q, n, %s, at)), at, chk)' % (AZ, OA), 'W5.WB(%s, q, %s, at, n, chk)' % (AZ, OA)),
+    ('Gz.wk_fin(Gz.Fin{%s, %s, k, en}, at, chk)' % (AZ, OR), cong('Gz.Fin', 'Gz.Wk', 'f => Gz.wk_fin(f, at, chk)', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), 'Gz.Fin{%s, %s, k, en}' % (AZ, OR), 'hfin'))])
+w('''# the member's facts, then the trailer (MS.t)
+def MS.y(%s, +o: %s, +tl: %s, %s, r: %s) -> %s:
+  match r:
+    case (+hob, r0):
+      match r0:
+        case (+q, r1):
+          match r1:
+            case (+hm, r2):
+              match r2:
+                case (+hq, r3):
+                  match r3:
+                    case (+PRE, r4):
+                      match r4:
+                        case (+en, r5):
+                          match r5:
+                            case (+hen, r6):
+                              match r6:
+                                case (+hzP, r7):
+                                  match r7:
+                                    case (+k, r8):
+                                      match r8:
+                                        case (+hk, +hfin):
+                                          MS.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, PRE, en, hen, hzP, k, hk, %s)
+
+# Exported: the member step
+def MS(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
+  MS.y(%s, o, tl, %s, MF(%s, o, tl, %s, Y, hzY, v))
+''' % (HD, L, L, OB, MFR(CR, SZ), MR(), hpre, HD, L, L, OB, L, L, MR(), HDA, OBA, HDA, OBA))
 
 sys.stdout.write('\n'.join(out))
