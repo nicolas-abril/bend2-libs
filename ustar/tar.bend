@@ -113,6 +113,28 @@ def walk_of(ob: Words.Sink, +n: U32) -> List<&1, Member>:
 def unarchive(+xs: List<&2, U32>) -> List<&1, Member>:
   walk_of(BL.pack_sized(xs), BL.len(xs))
 
+# The same walk, pax-aware, as the gralha tar tool reads: each header
+# through Ustar.header_at_x (a pax x header names the member after it, a
+# g header is skipped)
+def xwalk_go(fuel: Nat, st: Ws, +n: U32) -> List<&1, Member>:
+  match fuel, st:
+    case f, WEnd{}:
+      []
+    case 0n, WStep{a, out, next}:
+      []
+    case 1n+p, WStep{a, out, next}:
+      +nx = next
+      mcat(out, xwalk_go(p, hdr_step(Ustar.header_at_x(a, nx, n)), n))
+
+def xwalk_of(ob: Words.Sink, +n: U32) -> List<&1, Member>:
+  match ob:
+    case Words.Sink{a, cap, pos}:
+      xwalk_go(U32.to_nat((n / 512 + 1 : U32)), hdr_step(Ustar.header_at_x(a, 0, n)), n)
+
+# tar x's members of an archive held as bytes, pax-aware
+def xunarchive(+xs: List<&2, U32>) -> List<&1, Member>:
+  xwalk_of(BL.pack_sized(xs), BL.len(xs))
+
 # The members the laws cover
 # --------------------------
 # names of at most 100 bytes (the ustar name field; no prefix field is

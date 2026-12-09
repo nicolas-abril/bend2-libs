@@ -92,6 +92,28 @@ law conforms:
   for ok: {BL.small(xs) == True{} : Bool}
   S.Inflate<R.deflate_bytes(level, xs), BL.bytes(xs), []>
 
+# ... and so does tar -z's batched stream: any batch layout (each batch at
+# most 60 chunks, the whole at most 1 GiB), each batch compressed with the
+# bytes before it as the dictionary and only the last final, is a stream
+# SPEC.bend accepts, decoding to all the bytes, with nothing after it
+law conforms_stream:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for ok: {R.batches_ok(bs) == True{} : Bool}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
+
+# The decoder reads DEFLATE up to 1 GiB, as tar x needs: complete (below)
+# for bytes and outputs of at most 1 GiB
+law complete_large:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for tail: List<&2, U32>
+  for v: S.Inflate<z, out, tail>
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  {R.inflate_bytes(z, BL.len(out)) == out : List<&2, U32>}
+
 # The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
 # accepts, decoding to out (at most 16 MiB), followed by any tail, inflate
 # given out's length (gzip's ISIZE) gives out. (inflate has no error

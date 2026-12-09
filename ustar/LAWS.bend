@@ -13,6 +13,7 @@ import ../byte-words/lists.bend as BL
 import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
+import ./SPEC.bend as U
 
 # Reading an archive back gives its members, in order, for members whose
 # names are at most 100 bytes with no NUL, every character and data byte
@@ -175,3 +176,56 @@ law read_end:
   for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
   {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+
+# The code against the specification (SPEC.bend)
+# ----------------------------------------------
+
+# a member as the specification's entry: a regular file (type flag '0')
+def ent_of(m: T.Member) -> U.Ent:
+  match m:
+    case T.Member{name, data}:
+      U.Ent{48, BL.str_bytes(name), data}
+
+def ents(ms: List<&1, T.Member>) -> List<&2, U.Ent>:
+  match ms:
+    case Nil{}:
+      []
+    case Con{m, t}:
+      ent_of(m) <> ents(t)
+
+def file_if(dir: Bool, path: List<&2, U32>, data: List<&2, U32>, rest: List<&2, U.Ent>) -> List<&2, U.Ent>:
+  match dir:
+    case True{}:
+      rest
+    case False{}:
+      U.Ent{48, path, data} <> rest
+
+# what tar x makes of an archive's entries: every entry but a directory
+# (type flag '5', skipped: there is no mkdir), in order, as a regular file
+# with the entry's path and data; links, devices and FIFOs included
+def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
+  match es:
+    case Nil{}:
+      []
+    case Con{U.Ent{+kind, path, data}, t}:
+      file_if(U32.is_eq(kind, 53), path, data, files(t))
+
+# tar c writes ustar: the archive the tool writes (xarchive: a pax header
+# first for a long or magic name) of members with names of bytes other
+# than NUL and data of bytes, at most 1 GiB, is an archive SPEC.bend
+# accepts, whose entries are the members, in order, as regular files
+law conforms:
+  for ms: List<&1, T.Member>
+  for ok: {T.xmembers_ok(ms) == True{} : Bool}
+  for big: {BL.large(T.xarchive(ms)) == True{} : Bool}
+  U.Archive<T.xarchive(ms), ents(ms)>
+
+# tar x reads ustar: for any archive SPEC.bend accepts (ustar or pax, any
+# writer) of at most 1 GiB, the pax-aware walk the tool runs gives its
+# entries but directories, in order, each with its path and data
+law complete:
+  for xs: List<&2, U32>
+  for es: List<&2, U.Ent>
+  for v: U.Archive<xs, es>
+  for big: {BL.large(xs) == True{} : Bool}
+  {ents(T.xunarchive(xs)) == files(es) : List<&2, U.Ent>}

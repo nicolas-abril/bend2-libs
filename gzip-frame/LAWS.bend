@@ -120,6 +120,33 @@ law member:
   for n: U32
   {GR.gz_stream(level, crc, bs, n) == List.append(&2, U32, BL.sink_onto(Gz.header(Words.sink_new(), level), []), List.append(&2, U32, R.stream_bytes(level, bs), BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []))) : List<&2, U32>}
 
+# The code against the specification (SPEC.bend)
+# ----------------------------------------------
+
+# tar -z writes gzip: the stream of law verified (any batch layout, each
+# batch at most 60 chunks, the whole at most 1 GiB; its trailer carries
+# the CRC-32 of the bytes) is a gzip file SPEC.bend accepts, one member,
+# decompressing to the bytes
+law conforms:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for ok: {R.batches_ok(bs) == True{} : Bool}
+  for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
+  G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), BL.bytes(R.all_bytes(bs))>
+
+# tar x -z reads gzip: any one-member gzip file SPEC.bend accepts (any
+# writer, any optional header fields), of at most 1 GiB decompressing to
+# at most 1 GiB, passes the decoder's check with its bytes. (The decoder
+# takes ISIZE and CRC32 from the file's last 8 bytes, so a file of two or
+# more members is not read; that is outside this law.)
+law complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Member<z, out, []>
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}
+
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
 # SPEC.bend is what the code is to be proved against; this law checks its
