@@ -1227,7 +1227,7 @@ def part_e():
                     if which == "end":
                         if kind == "last":
                             iv = split_top(INV)
-                            ih = "(%s, (%s, %s))" % (iv[7], iv[8], iv[18])
+                            ih = "(%s, (%s, (%s, %s)))" % (iv[7], iv[8], iv[10], iv[18])
                         else:
                             ih = "BL.end(Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, Q, hQ, hwr, {==}, hO, hc)" % INV
                         body = "%%bk : RE(rs, E, T, _)\n%s%s" % (i2, ih)
@@ -1377,11 +1377,12 @@ def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt:
     emit("# and the position written is the history's length")
     gen("at")
     emit("""
-# and the reader ends where the view is T, what follows the blocks
+# and the reader ends where the view is T, what follows the blocks, with
+# at most 32 bits in its buffer
 def RE(+rs: List<&2, U32>, +E: Nat, +T: List<&2, Bool>, +s: DS) -> Data:
   match s:
     case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
-      Sigma<&2, &2, {U32.to_nat(pos) == P : Nat}, _ => Sigma<&2, &2, {U32.to_nat(cnt) == C : Nat}, _ => {Rd.VW(rs, E, P, C, buf) == T : List<&2, Bool>}>>
+      Sigma<&2, &2, {U32.to_nat(pos) == P : Nat}, _ => Sigma<&2, &2, {U32.to_nat(cnt) == C : Nat}, _ => Sigma<&2, &2, {Nat.is_lt(C, 33n) == True{} : Bool}, _ => {Rd.VW(rs, E, P, C, buf) == T : List<&2, Bool>}>>>
 """)
     gen("end")
 
