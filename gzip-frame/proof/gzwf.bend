@@ -1,0 +1,82 @@
+# Multi-member gzip, part 15: no member where one must start (PROOF-PLAN.md
+# in gralha-deflate, "Multi-member gzip"). Bytes t at w that do not begin
+# with ID1 ID2 (SPEC.bend's ids_ok false; fewer than two bytes read as
+# zeros past the end) fail magic_at (MAGF): its 16-bit word 35615 would
+# make t's first bytes 31 and 139 (bytes, so their own values). So no
+# bytes, or members then such bytes, are GzBadData: at 0 (decode_verified's
+# magic) or where dm's first pass reaches them (gzwe's walk over Members).
+import Base
+import ../../deflate/SPEC.bend as Sp
+import ../SPEC.bend as G
+import ../gzip.bend as Gz
+import ./gch1.bend as H1
+import ./gch2.bend as H2
+import ./gch4.bend as Gh4
+import ./gzt.bend as Gt
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/lists.bend as Lk
+import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/bytes.bend as By
+import ../../byte-words/words.bend as Words
+import ../../byte-words/lists.bend as BL
+
+# a word's low byte, as a word
+def A255(+x: U32) -> {U32.and(x, 255) == By.b4(By.byte0(x), Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  Equal.trans(U32, U32.and(x, 255), U32.and(By.b4(By.byte0(x), By.byte1(x), By.byte2(x), By.byte3(x)), 255), By.b4(By.byte0(x), Word.zero(8n), Word.zero(8n), Word.zero(8n)),
+    Equal.cong(U32, U32, u => U32.and(u, 255), x, By.b4(By.byte0(x), By.byte1(x), By.byte2(x), By.byte3(x)), By.split(x)),
+    By.get0(By.byte0(x), By.byte1(x), By.byte2(x), By.byte3(x)))
+
+# a byte x whose (masked) low byte is c is c
+def BYV(+x: U32, +hx: {U32.is_lt(x, 256) == True{} : Bool}, +c: Word(8n), +h: {By.byte0(U32.and(x, 255)) == c : Word(8n)}) -> {x == By.b4(c, Word.zero(8n), Word.zero(8n), Word.zero(8n)) : U32}:
+  Equal.trans(U32, x, U32.and(x, 255), By.b4(c, Word.zero(8n), Word.zero(8n), Word.zero(8n)),
+    Equal.sym(U32, U32.and(x, 255), x, Nt.M255(x, hx)),
+    Equal.trans(U32, U32.and(x, 255), By.b4(By.byte0(x), Word.zero(8n), Word.zero(8n), Word.zero(8n)), By.b4(c, Word.zero(8n), Word.zero(8n), Word.zero(8n)),
+      A255(x),
+      Equal.cong(Word(8n), U32, b => By.b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)), By.byte0(x), c,
+        Equal.trans(Word(8n), By.byte0(x), By.byte0(U32.and(x, 255)), c, Equal.sym(Word(8n), By.byte0(U32.and(x, 255)), By.byte0(x), Gt.b0m(x)), h))))
+
+# the magic's two bytes of t, if its word is 35615, are ID1 ID2
+def MB.t(-A: Type, +t: List<&2, U32>, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hid: {G.ids_ok(t) == False{} : Bool}, +hv: {By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)) == 35615 : U32}) -> A:
+  match t:
+    case Nil{}:
+      Nt.clash.ft(A, Equal.sym(Bool, U32.is_eq(By.b4(By.byte0(0), By.byte0(0), Word.zero(8n), Word.zero(8n)), 0), U32.is_eq(35615, 0), Equal.cong(U32, Bool, u => U32.is_eq(u, 0), By.b4(By.byte0(0), By.byte0(0), Word.zero(8n), Word.zero(8n)), 35615, hv)))
+    case Con{+x, +r}:
+      match r:
+        case Nil{}:
+          +V = By.b4(By.byte0(U32.and(x, 255)), By.byte0(0), Word.zero(8n), Word.zero(8n))
+          +e1 = Equal.trans(Word(8n), By.byte0(0), By.byte1(V), By.byte1(35615), Equal.sym(Word(8n), By.byte1(V), By.byte0(0), By.byte1_b4(By.byte0(U32.and(x, 255)), By.byte0(0), Word.zero(8n), Word.zero(8n))), Equal.cong(U32, Word(8n), u => By.byte1(u), V, 35615, hv))
+          Nt.clash.ft(A, Equal.sym(Bool, U32.is_eq(By.b4(By.byte0(0), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 0), U32.is_eq(By.b4(By.byte1(35615), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 0), Equal.cong(Word(8n), Bool, b => U32.is_eq(By.b4(b, Word.zero(8n), Word.zero(8n), Word.zero(8n)), 0), By.byte0(0), By.byte1(35615), e1)))
+        case Con{+y, +s}:
+          +V = By.b4(By.byte0(U32.and(x, 255)), By.byte0(U32.and(y, 255)), Word.zero(8n), Word.zero(8n))
+          +hx = Arr.BP.and.l(U32.is_lt(x, 256), Sp.is_bytes(Con{y, s}), hb)
+          +hy = Arr.BP.and.l(U32.is_lt(y, 256), Sp.is_bytes(s), Arr.BP.and.r(U32.is_lt(x, 256), Sp.is_bytes(Con{y, s}), hb))
+          +e0 = Equal.trans(Word(8n), By.byte0(U32.and(x, 255)), By.byte0(V), By.byte0(35615), Equal.sym(Word(8n), By.byte0(V), By.byte0(U32.and(x, 255)), By.byte0_b4(By.byte0(U32.and(x, 255)), By.byte0(U32.and(y, 255)), Word.zero(8n), Word.zero(8n))), Equal.cong(U32, Word(8n), u => By.byte0(u), V, 35615, hv))
+          +e1 = Equal.trans(Word(8n), By.byte0(U32.and(y, 255)), By.byte1(V), By.byte1(35615), Equal.sym(Word(8n), By.byte1(V), By.byte0(U32.and(y, 255)), By.byte1_b4(By.byte0(U32.and(x, 255)), By.byte0(U32.and(y, 255)), Word.zero(8n), Word.zero(8n))), Equal.cong(U32, Word(8n), u => By.byte1(u), V, 35615, hv))
+          +ex = BYV(x, hx, By.byte0(35615), e0)
+          +ey = BYV(y, hy, By.byte1(35615), e1)
+          +ok = Equal.trans(Bool, Bool.and(U32.is_eq(x, 31), U32.is_eq(y, 139)), U32.is_eq(y, 139), True{},
+            Equal.cong(U32, Bool, u => Bool.and(U32.is_eq(u, 31), U32.is_eq(y, 139)), x, By.b4(By.byte0(35615), Word.zero(8n), Word.zero(8n), Word.zero(8n)), ex),
+            Equal.cong(U32, Bool, u => U32.is_eq(u, 139), y, By.b4(By.byte1(35615), Word.zero(8n), Word.zero(8n), Word.zero(8n)), ey))
+          Nt.clash.ft(A, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(x, 31), U32.is_eq(y, 139)), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(x, 31), U32.is_eq(y, 139)), False{}, hid), ok))
+
+def MB.go(b: Bool, +t: List<&2, U32>, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hid: {G.ids_ok(t) == False{} : Bool}, +he: {U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615) == b : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      MB.t({True{} == False{} : Bool}, t, hb, hid, Nt.ueq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615, he))
+
+# Exported: t at w, bytes not beginning with ID1 ID2, fails the magic
+def MAGF(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +t: List<&2, U32>, +hz: {z == BL.app(W, t) : List<&2, U32>}, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hid: {G.ids_ok(t) == False{} : Bool}) -> {Gz.magic_at(H2.AZ(d, z), w) == (H2.AZ(d, z), False{}) : Array<U32> & Bool}:
+  +B4 = By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), By.byte0(Lk.at(t, 2n)), By.byte0(Lk.at(t, 3n)))
+  +V = By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n))
+  +e1 = Equal.cong(Array<U32> & U32, Array<U32> & Bool, r => Gz.gz_magic(r), Words.le32_at(H2.AZ(d, z), w), (H2.AZ(d, z), B4), H2.LE(d, hd, h2, z, hL, W, t, hz, w, hw))
+  +e2 = Equal.cong(U32, Array<U32> & Bool, u => (H2.AZ(d, z), U32.is_eq(u, 35615)), U32.and(B4, 65535), V, H1.AND16(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), By.byte0(Lk.at(t, 2n)), By.byte0(Lk.at(t, 3n))))
+  +e3 = Equal.cong(Bool, Array<U32> & Bool, b => (H2.AZ(d, z), b), U32.is_eq(V, 35615), False{}, MB.go(U32.is_eq(V, 35615), t, hb, hid, {==}))
+  Equal.trans(Array<U32> & Bool, Gz.magic_at(H2.AZ(d, z), w), Gz.gz_magic((H2.AZ(d, z), B4)), (H2.AZ(d, z), False{}), e1,
+    Equal.trans(Array<U32> & Bool, Gz.gz_magic((H2.AZ(d, z), B4)), (H2.AZ(d, z), U32.is_eq(V, 35615)), (H2.AZ(d, z), False{}), e2, e3))
+
+# the bytes after W, of bytes z
+def IBR(+z: List<&2, U32>, +W: List<&2, U32>, +t: List<&2, U32>, +hz: {z == BL.app(W, t) : List<&2, U32>}, +isb: {Sp.is_bytes(z) == True{} : Bool}) -> {Sp.is_bytes(t) == True{} : Bool}:
+  Gh4.IAR(W, t, Equal.trans(Bool, Sp.is_bytes(List.append(&2, U32, W, t)), Sp.is_bytes(z), True{}, Equal.cong(List<&2, U32>, Bool, l => Sp.is_bytes(l), List.append(&2, U32, W, t), z, Equal.trans(List<&2, U32>, List.append(&2, U32, W, t), BL.app(W, t), z, Gh4.LA(W, t), Equal.sym(List<&2, U32>, z, BL.app(W, t), hz))), isb))
