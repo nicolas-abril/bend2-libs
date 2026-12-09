@@ -771,7 +771,7 @@ def bok(+bs: List<&2, U32>) -> Bool:
     case Con{+b, +t}:
       Bool.and(U32.is_eq(U32.and(b, 255), b), bok(t))
 
-def okb(+b: St.Blk, +h: List<&2, U32>, +Q: Nat) -> Bool:
+def okc(+b: St.Blk, +h: List<&2, U32>, +Q: Nat) -> Bool:
   match b:
     case St.BS{+bs}:
       Bool.and(bok(bs), Nat.is_eq(S.val(S.bitsn(16n, U32.from_nat(St.lenb(bs)))), St.lenb(bs)))
@@ -779,6 +779,10 @@ def okb(+b: St.Blk, +h: List<&2, U32>, +Q: Nat) -> Bool:
       Hb.tsw(ts, St.fixlit(), St.fixdst(), h)
     case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
       Bool.and(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h))
+
+# what the decoder reads (okc) and what SPEC.bend asks beyond it (St.bx)
+def okb(+b: St.Blk, +h: List<&2, U32>, +Q: Nat) -> Bool:
+  Bool.and(okc(b, h, Q), St.bx(b))
 
 def isnilF(+fs: List<&2, St.Fb>) -> Bool:
   match fs:
@@ -1300,8 +1304,8 @@ def dos.e(%s, +last: Bool) -> {dos(DS{pos, buf, cnt, P, C, os, at, last}) == os 
 
 # the well-formedness and the encoding of a block list, split over a block
 # variable (no fixed-code tables met)
-def wf.l(+fin: Bool, +b: St.Blk, +r: List<&2, St.Fb>, +h: List<&2, U32>, +Q: Nat, +w: {wfg(Con{St.Fb{fin, b}, r}, h, Q) == True{} : Bool}) -> {okb(b, h, Q) == True{} : Bool}:
-  Arr.BP.and.l(okb(b, h, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h), Q)), w)
+def wf.l(+fin: Bool, +b: St.Blk, +r: List<&2, St.Fb>, +h: List<&2, U32>, +Q: Nat, +w: {wfg(Con{St.Fb{fin, b}, r}, h, Q) == True{} : Bool}) -> {okc(b, h, Q) == True{} : Bool}:
+  Arr.BP.and.l(okc(b, h, Q), St.bx(b), Arr.BP.and.l(okb(b, h, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h), Q)), w))
 
 def wf.r(+fin: Bool, +b: St.Blk, +r: List<&2, St.Fb>, +h: List<&2, U32>, +Q: Nat, +w: {wfg(Con{St.Fb{fin, b}, r}, h, Q) == True{} : Bool}) -> {Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h), Q)) == True{} : Bool}:
   Arr.BP.and.r(okb(b, h, Q), Bool.and(beq(fin, isnilF(r)), wfg(r, St.bsem(b, h), Q)), w)
@@ -1314,7 +1318,7 @@ def en.c(+fin: Bool, +b: St.Blk, +r: List<&2, St.Fb>, +o: Nat) -> {St.enc(Con{St
 
 # the one place the fixed-code tables are unfolded: each conversion through
 # them (comparing St.fixlit() with itself evaluates both) happens once here
-def ok.F(+ts: List<&2, St.Tk>, +h: List<&2, U32>, +Q: Nat, +w: {okb(St.BF{ts}, h, Q) == True{} : Bool}) -> {Hb.tsw(ts, St.fixlit(), St.fixdst(), h) == True{} : Bool}:
+def ok.F(+ts: List<&2, St.Tk>, +h: List<&2, U32>, +Q: Nat, +w: {okc(St.BF{ts}, h, Q) == True{} : Bool}) -> {Hb.tsw(ts, St.fixlit(), St.fixdst(), h) == True{} : Bool}:
   w
 
 def rF.e(+rs: List<&2, U32>, %s, +ts: List<&2, St.Tk>) -> {rF(rs, %s, ts) == %s : Hb.RS}:

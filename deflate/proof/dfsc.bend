@@ -129,7 +129,7 @@ def BLKS(+k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +Qn: Nat, +Bb: Nat, 
   +hkB = Equal.trans(Bool, Nat.is_lt(U32.to_nat(k), Bb), Nat.is_lt(K, Bb), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Bb), U32.to_nat(k), K, hK), Arr.BP.le.lt.trans(K, Qn, Bb, hKQ, hQB))
   +hk1 = Equal.trans(Nat, U32.to_nat((k + 1 : U32)), 1n+U32.to_nat(k), 1n+K, Ch.inc.ok(k, Bb, hB, hkB), Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(k), K, hK))
   +hbe = FINS(fl, k, K, hk1, count, Qn, hc, r, hbq)
-  T0.and.tt(Bool.and(Dc.bok(bs), LEN), Bool.and(Dc.beq(L0l.bfin(k, count, fl), Bool.and(fl, Dc.isnilF(r))), El.wfc(r, St.onto(bs, h), Qh, fl)), hok,
+  T0.and.tt(Bool.and(Bool.and(Dc.bok(bs), LEN), True{}), Bool.and(Dc.beq(L0l.bfin(k, count, fl), Bool.and(fl, Dc.isnilF(r))), El.wfc(r, St.onto(bs, h), Qh, fl)), T0.and.tt(Bool.and(Dc.bok(bs), LEN), True{}, hok, {==}),
     T0.and.tt(Dc.beq(L0l.bfin(k, count, fl), Bool.and(fl, Dc.isnilF(r))), El.wfc(r, St.onto(bs, h), Qh, fl), hbe, hr))
 
 def WFS(p: Nat, +k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +Qn: Nat, +hpq: {Nat.add(K, p) == Qn : Nat}, +Bb: Nat, +hB: {Nat.is_lt(Bb, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hQB: {Nat.is_lt(Qn, Bb) == True{} : Bool}, +count: U32, +hc: {U32.to_nat(count) == 1n+Qn : Nat}, +S0: U32, +cov: U32, +fl: Bool, +rs: List<&2, U32>, +W: Nat, +eW: {U32.to_nat(65535) == W : Nat}, +h: List<&2, U32>, +Qh: Nat) -> {El.wfc(SB.fslS(1n+p, k, S0, cov, count, fl, rs), h, Qh, fl) == True{} : Bool}:

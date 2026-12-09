@@ -198,7 +198,7 @@ def BLKW(+k: U32, +K: Nat, +hK: {U32.to_nat(k) == K : Nat}, +Qn: Nat, +B: Nat, +
   +hk1 = Equal.trans(Nat, U32.to_nat((k + 1 : U32)), 1n+U32.to_nat(k), 1n+K, Ch.inc.ok(k, B, hB, hkB), Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(k), K, hK))
   +ef = fin.eq(k, K, hk1, count, Qn, hc)
   +hbe = Equal.trans(Bool, Dc.beq(L0l.bfin(k, count, True{}), Dc.isnilF(r)), Dc.beq(Nat.is_eq(K, Qn), Dc.isnilF(r)), True{}, Equal.cong(Bool, Bool, c => Dc.beq(c, Dc.isnilF(r)), L0l.bfin(k, count, True{}), Nat.is_eq(K, Qn), ef), hbq)
-  and.tt(Bool.and(Dc.bok(bs), LEN), Bool.and(Dc.beq(L0l.bfin(k, count, True{}), Dc.isnilF(r)), Dc.wfg(r, St.onto(bs, h), Qh)), hok,
+  and.tt(Bool.and(Bool.and(Dc.bok(bs), LEN), True{}), Bool.and(Dc.beq(L0l.bfin(k, count, True{}), Dc.isnilF(r)), Dc.wfg(r, St.onto(bs, h), Qh)), and.tt(Bool.and(Dc.bok(bs), LEN), True{}, hok, {==}),
     and.tt(Dc.beq(L0l.bfin(k, count, True{}), Dc.isnilF(r)), Dc.wfg(r, St.onto(bs, h), Qh), hbe, hr))
 
 # blocks k .. k + p of the loop, K + p = Q, count = Q + 1

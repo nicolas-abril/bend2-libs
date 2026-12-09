@@ -176,7 +176,7 @@ def onto.ext(bs: List<&2, U32>, +h: List<&2, U32>, +g: List<&2, U32>) -> {St.ont
     case Con{+b, +t}:
       onto.ext(t, Con{b, h}, g)
 
-def okb.mono(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okb(b, h, Q) == True{} : Bool}) -> {Dc.okb(b, Lk.lapp(h, g), Q) == True{} : Bool}:
+def okc.mono(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okc(b, h, Q) == True{} : Bool}) -> {Dc.okc(b, Lk.lapp(h, g), Q) == True{} : Bool}:
   match b:
     case St.BS{+bs}:
       hk
@@ -186,7 +186,10 @@ def okb.mono(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.
       and.tt(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, Lk.lapp(h, g)), Arr.BP.and.l(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), hk),
         tsw.mono(ts, lit, dst, h, g, Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), hk)))
 
-def bsem.ext(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okb(b, h, Q) == True{} : Bool}) -> {St.bsem(b, Lk.lapp(h, g)) == Lk.lapp(St.bsem(b, h), g) : List<&2, U32>}:
+def okb.mono(+b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okb(b, h, Q) == True{} : Bool}) -> {Dc.okb(b, Lk.lapp(h, g), Q) == True{} : Bool}:
+  and.tt(Dc.okc(b, Lk.lapp(h, g), Q), St.bx(b), okc.mono(b, h, g, Q, Arr.BP.and.l(Dc.okc(b, h, Q), St.bx(b), hk)), Arr.BP.and.r(Dc.okc(b, h, Q), St.bx(b), hk))
+
+def bsem.extc(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okc(b, h, Q) == True{} : Bool}) -> {St.bsem(b, Lk.lapp(h, g)) == Lk.lapp(St.bsem(b, h), g) : List<&2, U32>}:
   match b:
     case St.BS{+bs}:
       onto.ext(bs, h, g)
@@ -194,6 +197,9 @@ def bsem.ext(b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.
       tsw.ext(ts, St.fixlit(), St.fixdst(), h, g, hk)
     case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
       tsw.ext(ts, lit, dst, h, g, Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), hk))
+
+def bsem.ext(+b: St.Blk, +h: List<&2, U32>, +g: List<&2, U32>, +Q: Nat, +hk: {Dc.okb(b, h, Q) == True{} : Bool}) -> {St.bsem(b, Lk.lapp(h, g)) == Lk.lapp(St.bsem(b, h), g) : List<&2, U32>}:
+  bsem.extc(b, h, g, Q, Arr.BP.and.l(Dc.okc(b, h, Q), St.bx(b), hk))
 
 # Exported: well-formed blocks over a longer history give the same bytes,
 # the older after them

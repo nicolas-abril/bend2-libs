@@ -145,8 +145,9 @@ def stored.bt(+fin: Bool, +o: Nat, +P: Nat, +out: List<&2, U32>, +bits: List<&2,
   +pk = Equal.trans(Bool, Nat.is_eq(PL, St.pad(Nat.add(o, 3n))), Nat.is_eq(PL, PL), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(PL, z), St.pad(Nat.add(o, 3n)), PL, epd), Pk.eq.refl(PL))
   +ev = Equal.trans(Nat, S.val(A), S.val(S.bitsn(16n, len)), n, Equal.cong(U32, Nat, u => S.val(S.bitsn(16n, u)), U32.from_nat(n), len, eF),
     Equal.trans(Nat, S.val(S.bitsn(16n, len)), U32.to_nat(len), n, bits.val(16n, b2, len, b3, {==}, l), Equal.sym(Nat, n, U32.to_nat(len), eN)))
-  +ok = Arr.BP.and.mk(Dc.bok(ys), Nat.is_eq(S.val(A), n), bok.of(ys, hyb), Equal.trans(Bool, Nat.is_eq(S.val(A), n), Nat.is_eq(n, n), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, n), S.val(A), n, ev), Pk.eq.refl(n)))
+  +ok0 = Arr.BP.and.mk(Dc.bok(ys), Nat.is_eq(S.val(A), n), bok.of(ys, hyb), Equal.trans(Bool, Nat.is_eq(S.val(A), n), Nat.is_eq(n, n), True{}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, n), S.val(A), n, ev), Pk.eq.refl(n)))
   +sm = Equal.sym(List<&2, U32>, St.onto(out2, []), St.onto(ys, St.onto(out, [])), Equal.trans(List<&2, U32>, St.onto(out2, []), St.onto(List.append(&2, U32, out, ys), []), St.onto(ys, St.onto(out, [])), Equal.cong(List<&2, U32>, List<&2, U32>, z => St.onto(z, []), out2, List.append(&2, U32, out, ys), ho), C5.onto.app(out, ys, [])))
+  +ok = Arr.BP.and.mk(Dc.okc(St.BS{ys}, St.onto(out, []), P), True{}, ok0, {==})
   (St.BS{ys}, (pad, (bp, (pk, (ok, sm)))))
 
 # Fixed blocks
@@ -158,12 +159,14 @@ def fixed.go(+fin: Bool, +o: Nat, +P: Nat, +out: List<&2, U32>, +bits: List<&2, 
       match r1:
         case (+hb, r2):
           match r2:
-            case (+hw, +hs):
-              +E = St.encts(St.fixlit(), St.fixdst(), ts)
-              +e0 = Equal.trans(List<&2, Bool>, bits, S.app(S.bitsn(2n, 1), b1), Con{True{}, Con{False{}, S.app(E, rest)}}, C1.B.eq(2n, bits, 1, b1, {==}, t),
-                Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{True{}, Con{False{}, z}}, b1, S.app(E, rest), hb))
-              +bp = Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{fin, z}, bits, Con{True{}, Con{False{}, S.app(E, rest)}}, e0)
-              (St.BF{ts}, ([], (bp, ({==}, (hw, Equal.sym(List<&2, U32>, St.onto(out2, []), St.tsem(ts, St.onto(out, [])), hs))))))
+            case (+hw, r3):
+              match r3:
+                case (+hs, +hz):
+                  +E = St.encts(St.fixlit(), St.fixdst(), ts)
+                  +e0 = Equal.trans(List<&2, Bool>, bits, S.app(S.bitsn(2n, 1), b1), Con{True{}, Con{False{}, S.app(E, rest)}}, C1.B.eq(2n, bits, 1, b1, {==}, t),
+                    Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{True{}, Con{False{}, z}}, b1, S.app(E, rest), hb))
+                  +bp = Equal.cong(List<&2, Bool>, List<&2, Bool>, z => Con{fin, z}, bits, Con{True{}, Con{False{}, S.app(E, rest)}}, e0)
+                  (St.BF{ts}, ([], (bp, ({==}, (Arr.BP.and.mk(Dc.okc(St.BF{ts}, St.onto(out, []), P), St.tsx(ts), hw, hz), Equal.sym(List<&2, U32>, St.onto(out2, []), St.tsem(ts, St.onto(out, [])), hs))))))
 
 def fixed.bt(+fin: Bool, +o: Nat, +P: Nat, +eP: {S.p2(15n) == P : Nat}, +out: List<&2, U32>, +bits: List<&2, Bool>, +out2: List<&2, U32>, +rest: List<&2, Bool>,
     +b1: List<&2, Bool>, +t: Sp.Bits<2n, bits, 1, b1>, +k: Sp.Codes<Sp.FIXED_LL(), Sp.FIXED_DL(), out, b1, out2, rest>) -> BTy(fin, o, P, out, bits, out2, rest):

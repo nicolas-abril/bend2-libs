@@ -277,6 +277,46 @@ def zps(+fs: List<&2, Fb>, +o: Nat) -> List<&2, List<&2, Bool>>:
         case Fb{+fin, +b}:
           Con{zpb(o, b), zps(r, Nat.add(o, S.blen(encb(fin, o, b))))}
 
+# What SPEC.bend asks beyond the decoder
+# --------------------------------------
+# The decoder reads a little more than RFC 1951 allows; SPEC.bend follows
+# the RFC. A block's extra conditions (bx, part of decoder.bend's okb): no
+# length code 284 with extra bits 31 (length 258 is code 285), at most 286
+# literal/length lengths (HLIT <= 29), and the run-length tokens not
+# opening with repeat code 16 (there is no previous length yet).
+
+def tkx(+t: Tk) -> Bool:
+  match t:
+    case TL{+b}:
+      True{}
+    case TC{+lc, +lx, +dc, +dx}:
+      Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31)))
+
+def tsx(+ts: List<&2, Tk>) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{+t, +q}:
+      Bool.and(tkx(t), tsx(q))
+
+def r16(+rle: List<&2, Rt>) -> Bool:
+  match rle:
+    case Nil{}:
+      True{}
+    case Con{+t, +q}:
+      match t:
+        case Rt{+s, +x}:
+          Bool.not(U32.is_eq(s, 16))
+
+def bx(+b: Blk) -> Bool:
+  match b:
+    case BS{+bs}:
+      True{}
+    case BF{+ts}:
+      tsx(ts)
+    case BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
+      Bool.and(Nat.is_lt(nl, 287n), Bool.and(r16(rle), tsx(ts)))
+
 # "A" under the fixed codes is the bytes 73 04 00 (zlib's raw deflate)
 def ex.fixed() -> {S.app(enc([Fb{True{}, BF{[TL{65}]}}], 0n), S.zeros(6n)) == S.bbits([115, 4, 0]) : List<&2, Bool>}:
   {==}

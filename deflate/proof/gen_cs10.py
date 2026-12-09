@@ -169,7 +169,7 @@ w('''# encb of a dynamic block, unfolded once
 def encbp.bd(+fin: Bool, +o: Nat, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>) -> {S.app([fin, False{}, True{}], S.app(%s, S.app(%s, S.app(%s, S.app(%s, S.app(%s, %s)))))) == St.encbp(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, []) : %s}:
   {==}
 
-def okb.bd(+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +h: %s, +P: Nat) -> {Dc.okb(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, P) == Bool.and(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, P), Hb.tsw(ts, lit, dst, h)) : Bool}:
+def okb.bd(+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +h: %s, +P: Nat) -> {Dc.okb(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, P) == Bool.and(Bool.and(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, P), Hb.tsw(ts, lit, dst, h)), Bool.and(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)))) : Bool}:
   {==}
 
 # app(A1, app(A2, ... app(A6, R))) regrouped
@@ -247,9 +247,9 @@ P3 = P2 + ",\n    +hb4: {b4 == S.app(C8.fcat(cs), b5) : %s}, +h8: {C8.lt8s(cs) =
 A3_ = A2_ + ", hb4, h8, h3c, h20c"
 P4 = P3 + ",\n    +ecl: {St.enccl(%s, 0n, %s) == C8.fcat(cs) : %s}, +hclz: {Hy.clz(Nat.sub(19n, %s), %s, %s) == True{} : Bool}, +h19: {Nat.is_eq(S.lenl(%s), 19n) == True{} : Bool}, +hvcl: {S.hvalid(%s, P) == True{} : Bool}" % (K, CL, LB, K, K, CL, CL, CL)
 A4_ = A3_ + ", ecl, hclz, h19, hvcl"
-P5 = P4 + (",\n    +rle: List<&2, St.Rt>, +hb5: {b5 == S.app(St.encr(%s, rle), b6) : %s}, +hw: {Hy.rwL(%s, Hy.ann(rle)) == True{} : Bool}, +hrl: {Hh.rld(Hy.rtks(rle), 0) == ls : %s}"
+P5 = P4 + (",\n    +rle: List<&2, St.Rt>, +hb5: {b5 == S.app(St.encr(%s, rle), b6) : %s}, +hw: {Hy.rwL(%s, Hy.ann(rle)) == True{} : Bool}, +hrl: {Hh.rld(Hy.rtks(rle), 0) == ls : %s}, +hr16: {St.r16(rle) == True{} : Bool}"
            ",\n    +elT: {List.length(&2, U32, %s) == %s : Nat}, +elD: {List.length(&2, U32, %s) == %s : Nat}, +hv1: {S.hvalid(%s, P) == True{} : Bool}, +hv2: {S.hvalid(%s, P) == True{} : Bool}") % (CL, LB, CL, LU, TK, NL, DR, ND, LIT, DST)
-A5_ = A4_ + ", rle, hb5, hw, hrl, elT, elD, hv1, hv2"
+A5_ = A4_ + ", rle, hb5, hw, hrl, hr16, elT, elD, hv1, hv2"
 
 X1 = "S.bitsn(5n, U32.from_nat(Nat.sub(%s, 257n)))" % NL
 X2 = "S.bitsn(5n, U32.from_nat(Nat.sub(%s, 1n)))" % ND
@@ -325,8 +325,10 @@ b("+lu = " + trans("Bool", "Hy.lueq(Hh.rld(Hy.rtks(rle), 0), %s)" % NAP, "Hy.lue
 DBW = "Hy.dbw(%s, %s, %s, %s, rle, %s, %s, P)" % (NL, ND, K, CL, LIT, DST)
 TSW = "Hb.tsw(ts, %s, %s, %s)" % (LIT, DST, H)
 b("+dw = " + ands(DBW_T))
-b("+ok = " + trans("Bool", "Dc.okb(%s, %s, P)" % (BLK, H), "Bool.and(%s, %s)" % (DBW, TSW), T, "okb.bd(%s, %s, %s, %s, rle, %s, %s, ts, %s, P)" % (NL, ND, K, CL, LIT, DST, H),
-                   "Arr.BP.and.mk(%s, %s, dw, hw6)" % (DBW, TSW)))
+BX = "Bool.and(Nat.is_lt(%s, 287n), Bool.and(St.r16(rle), St.tsx(ts)))" % NL
+b("+h287 = " + trans("Bool", "Nat.is_lt(%s, 287n)" % NL, "Nat.is_lt(Nat.add(257n, %s), 287n)" % xh, T, cong("Nat", "Bool", "z => Nat.is_lt(z, 287n)", NL, "Nat.add(257n, %s)" % xh, "e1"), "h30"))
+b("+ok = " + trans("Bool", "Dc.okb(%s, %s, P)" % (BLK, H), "Bool.and(Bool.and(%s, %s), %s)" % (DBW, TSW, BX), T, "okb.bd(%s, %s, %s, %s, rle, %s, %s, ts, %s, P)" % (NL, ND, K, CL, LIT, DST, H),
+                   "Arr.BP.and.mk(Bool.and(%s, %s), %s, Arr.BP.and.mk(%s, %s, dw, hw6), Arr.BP.and.mk(Nat.is_lt(%s, 287n), Bool.and(St.r16(rle), St.tsx(ts)), h287, Arr.BP.and.mk(St.r16(rle), St.tsx(ts), hr16, hz)))" % (DBW, TSW, BX, DBW, TSW, NL)))
 b("(%s, ([], (bp, ({==}, (ok, %s)))))" % (BLK, sym(LU, "St.onto(out2, [])", "St.tsem(ts, %s)" % H, "hs")))
 
 w('''def dyn.z(%s,
@@ -336,27 +338,31 @@ w('''def dyn.z(%s,
       match r1:
         case (+hb6, r2):
           match r2:
-            case (+hw6, +hs):
+            case (+hw6, r3):
+              match r3:
+                case (+hs, +hz):
 ''' % (P5, LIT, DST, BTY))
-w("".join("              " + l.replace("\n", "\n              ") + "\n" for l in body))
+w("".join("                  " + l.replace("\n", "\n                  ") + "\n" for l in body))
 w("\n")
 
 w('''def dyn.d(%s,
-    +r: C7.LT(%s, ls, 0, b5, b6)) -> %s:
+    +r: C7.LT(%s, ls, 0, None{}, b5, b6)) -> %s:
   match r:
     case (+rle, r1):
       match r1:
         case (+hb5, r2):
           match r2:
-            case (+hw, +hrl):
-              +elT = len.take(ls, %s, %s, eL)
-              +elD = len.drop(ls, %s, %s, eL)
-              +hn1 = %s
-              +hn2 = %s
-              +hv1 = C2.cok(%s, P, eP, hn1, hl)
-              +hv2 = C2.cok(%s, P, eP, hn2, hd)
-              +F = C6.csz(%s, %s, out, b6, out2, rest, k)
-              dyn.z(%s, rle, hb5, hw, hrl, elT, elD, hv1, hv2, C6.codes.ct(1n+F, %s, %s, %s, %s, {==}, C4.dv.refl(30n, %s, 0n), P, eP, hv1, hn1, hv2, hn2, out, b6, out2, rest, k, Nt.lt.self(F)))
+            case (+hw, r3):
+              match r3:
+                case (+hrl, +hr16):
+                  +elT = len.take(ls, %s, %s, eL)
+                  +elD = len.drop(ls, %s, %s, eL)
+                  +hn1 = %s
+                  +hn2 = %s
+                  +hv1 = C2.cok(%s, P, eP, hn1, hl)
+                  +hv2 = C2.cok(%s, P, eP, hn2, hd)
+                  +F = C6.csz(%s, %s, out, b6, out2, rest, k)
+                  dyn.z(%s, rle, hb5, hw, hrl, hr16, elT, elD, hv1, hv2, C6.codes.ct(1n+F, %s, %s, %s, %s, {==}, C4.dv.refl(30n, %s, 0n), P, eP, hv1, hn1, hv2, hn2, out, b6, out2, rest, k, Nt.lt.self(F)))
 
 ''' % (P4, CL, BTY, NL, ND, NL, ND,
        trans("Bool", "Nat.is_lt(512n, S.lenl(%s))" % LIT, "Nat.is_lt(512n, Nat.add(257n, %s))" % xh, "False{}",

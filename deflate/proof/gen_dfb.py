@@ -61,6 +61,7 @@ import ./dfk.bend as K
 import ./dfr.bend as R
 import ./dfo.bend as O
 import ./dft.bend as T
+import ./spx.bend as Sx
 import ../deflate.bend as D
 
 # the dynamic block's writer is sound
@@ -130,7 +131,7 @@ def DFB.sem(+Ex: Nat, +ks: List<&2, Lp.TkM>, +final: Bool, +fso: List<&2, St.Fb>
     -> {{St.sem({FS}, h) == St.tsem({ts}, h) : List<&2, U32>}}:
   E4.DF1.sem.s({FL}, {FD}, final, {ts}, fso, h, hss, {RAW}, {STC})
 """)
-OKD=f"Ok.OKD({FL}, {FD}, P, hP, 17n, {{==}}, O.HCLZ({FL}, {FD}), O.HRW({FL}, {FD}, P, hP), R.HLD({FL}, {FD}, P, hP), {ts}, {H}, T.HTW(ks, d, t, B, hD, hv, dB, h2, hK))"
+OKD=f"Ok.OKD({FL}, {FD}, P, hP, 17n, {{==}}, O.HCLZ({FL}, {FD}), O.HRW({FL}, {FD}, P, hP), R.HLD({FL}, {FD}, P, hP), {ts}, {H}, T.HTW(ks, d, t, B, hD, hv, dB, h2, hK), Sx.TSX(ks, d, t, B, hv))"
 out.append(f"""# Exported: it is well formed after the bytes before B
 def DFB.wf({TOK}, +final: Bool, +fso: List<&2, St.Fb>, +hswf: {{El.wfc(fso, {H}, P, final) == True{{}} : Bool}})
     -> {{El.wfc({FS}, {H}, P, final) == True{{}} : Bool}}:
