@@ -14,6 +14,7 @@ import ./proof/gzn.bend as Gn
 import ./proof/gzm.bend as Gm
 import ../proof-kit/lists.bend as Lk
 import ./proof/gcf2.bend as Gc2
+import ./proof/gch4.bend as Gh4
 import ./SPEC.bend as G
 import ../crc32/crc32.bend as Crc32
 import ../deflate/proof/spec.bend as Sm
@@ -77,6 +78,14 @@ def LGC(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, Lis
 
 def Laws.conforms(level, bs, ok, big):
   LGC(level, bs, Lk.DUP(bs), ok, big)
+
+# complete: proof/gch4's CM (the Member's MTIME split; its Inflate a model
+# stream with any stored padding, cs11/cs12; the header walked by gch3's
+# GB over pack_sized's array; the deflate data decoded from where the
+# header ends, DTSq; the trailer read by gzv's TLI/TLC and checked, the
+# CRC by gralha-crc32's laws), at d = 29 (2^30 bytes)
+def Laws.complete(z, out, v, okz, ok):
+  Gh4.CM(z, out, okz, ok, v, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}))
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():
