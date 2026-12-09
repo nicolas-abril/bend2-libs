@@ -94,7 +94,7 @@ def tar_term(data):
             steps.append(("x" if kind == 120 else "g", blk, path, size, h, body, pad, rest, kvs, rt))
             if kind == 120:
                 ps = [v for k, v in kvs if k == b"path"]
-                ov = ("pax", ps[-1] if ps else None)
+                ov = ("pax", ps[-1] if ps and ps[-1] else None)
         else:
             p = path if ov is None or ov[1] is None else ov[1]
             steps.append(("entry", blk, kind, path, size, h, body, pad, rest, p))

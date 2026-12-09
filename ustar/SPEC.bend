@@ -17,7 +17,8 @@
 #   (any bytes); the type flag is kept as it is (0 or NUL: a regular file);
 # - typeflag x (a pax extended header): its records are "len key=value\n",
 #   len counting the whole record; the last path record, if any, is the
-#   next entry's path; at most one x before an entry, and an entry must
+#   next entry's path (an empty value deletes it: the header's name
+#   stands); at most one x before an entry, and an entry must
 #   follow it; other keys are ignored, so a pax size record (for data over
 #   8 GiB) is outside this specification;
 # - typeflag g (pax global records) is skipped;
@@ -218,6 +219,27 @@ def last_path(kvs: List<&2, Kv>) -> Maybe<&2, List<&2, U32>>:
     case Kv{k, +v} <> t:
       last_path.if(v, last_path(t), bytes_eq(k, [112, 97, 116, 104]))
 
+def nonempty.if(+v: List<&2, U32>, empty: Bool) -> Maybe<&2, List<&2, U32>>:
+  match empty:
+    case True{}:
+      None{}
+    case False{}:
+      Some{v}
+
+def nonempty(m: Maybe<&2, List<&2, U32>>) -> Maybe<&2, List<&2, U32>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+v}:
+      nonempty.if(v, List.is_empty(&2, U32, v))
+
+# the path the records give the next entry: the last "path" record's
+# value; a record with an empty value deletes it (POSIX: "If the value
+# field is zero length, it shall delete any header block field ... of the
+# same name"), so the header's own name stands
+def pax_path(kvs: List<&2, Kv>) -> Maybe<&2, List<&2, U32>>:
+  nonempty(last_path(kvs))
+
 # Archives
 # --------
 
@@ -250,7 +272,7 @@ type Tar<-ov: Ov, -bytes: List<&2, U32>, -es: List<&2, Ent>> is Data:
   Entry{blk: List<&2, U32>, kind: U32, path: List<&2, U32>, size: Nat, h: Header<blk, kind, path, size>, hk: {Bool.or(U32.is_eq(kind, 120), U32.is_eq(kind, 103)) == False{} : Bool}, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, es1: List<&2, Ent>, r: Tar<NoPax{}, rest, es1>, he: {es == Ent{kind, pick_path(ov, path), data} <> es1 : List<&2, Ent>}}
   # a pax x header: its records' last path is the next entry's (what
   # follows must be an entry: End, PaxX and PaxG all need NoPax)
-  PaxX{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 120, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, r: Tar<PaxPath{last_path(kvs)}, rest, es>}
+  PaxX{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 120, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, r: Tar<PaxPath{pax_path(kvs)}, rest, es>}
   # a pax g header: skipped
   PaxG{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 103, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, r: Tar<NoPax{}, rest, es>}
 
