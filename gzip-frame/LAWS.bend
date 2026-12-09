@@ -183,6 +183,32 @@ law source_complete:
   for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
   {Dr.ok(out, Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
 
+# ... and stops at damage: bytes z that SPEC.bend calls damaged (as law
+# rejected: no bytes; members, perhaps none, then bytes that cannot begin a
+# member; or members then one whose CRC32 or ISIZE is not its data's, then
+# anything), z and what its members up to the damage decompress to at most
+# 1 GiB, z bytes, driven as source_complete's, end in a bad status
+# (Dr.bad: RBadCrc, RBadSize or RBadData). The windows shown before it are
+# not claimed to be anything.
+law source_rejected:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for isb: {Sp.is_bytes(z) == True{} : Bool}
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for ss: List<&2, U32>
+  for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
+  for d: Nat
+  for cin: U32
+  for din: Nat
+  for inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}
+  for P: Nat
+  for hp: {Arr.AR.P2(20n) == P : Nat}
+  for fuel: Nat
+  for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
+  {Dr.bad(Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
+
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
 # SPEC.bend is what the code is to be proved against; this law checks its
