@@ -149,11 +149,51 @@ def pytar(fmt, spec, dirs=(), pax_headers=None):
             ti = tarfile.TarInfo(n)
             ti.type = tarfile.DIRTYPE
             t.addfile(ti)
-        for n, body in spec:
+        for m in spec:
+            n, body = m[0], m[1]
             ti = tarfile.TarInfo(n)
             ti.size = len(body)
+            if len(m) > 2:
+                ti.pax_headers = m[2]
             t.addfile(ti, io.BytesIO(body))
     return b.getvalue()
+
+
+# Hand-made blocks, for what the writers above do not make: a header
+# (with a prefix), a pax header of records, an entry
+def hand_header(name, size, kind, prefix=b""):
+    h = bytearray(512)
+    h[0:len(name)] = name
+    h[100:124] = b"0000644\0" + b"0000000\0" + b"0000000\0"
+    h[124:136] = b"%011o\0" % size
+    h[136:148] = b"00000000000\0"
+    h[148:156] = b"        "
+    h[156] = kind
+    h[257:265] = b"ustar\0" + b"00"
+    h[345:345 + len(prefix)] = prefix
+    h[148:156] = b"%06o\0 " % sum(h)
+    return bytes(h)
+
+
+def padded(b):
+    return b + bytes((-len(b)) % 512)
+
+
+def record(k, v):
+    body = b" " + k + b"=" + v + b"\n"
+    n = len(body) + 1
+    while len(str(n)) + len(body) != n:
+        n += 1
+    return str(n).encode() + body
+
+
+def hand_entry(name, body, prefix=b""):
+    return hand_header(name, len(body), ord("0"), prefix) + padded(body)
+
+
+def hand_pax(kind, recs):
+    data = b"".join(record(k, v) for k, v in recs)
+    return hand_header(b"PaxHeader", len(data), kind) + padded(data)
 
 
 def tool(spec):
@@ -171,6 +211,11 @@ CASES = [
     ("bsdtar, pax, a long name", lambda: bsdtar("pax", [(LONG, b"long\n")])),
     ("tarfile, ustar, a prefix and a directory", lambda: pytar(tarfile.USTAR_FORMAT, [(DEEP, b"deep")], dirs=["p" * 60])),
     ("tarfile, pax, a global header and a long name", lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"x" * 600)], pax_headers={"comment": "hi"})),
+    ("bsdtar, ustar, a prefix", lambda: bsdtar("ustar", [(DEEP, b"deep\n")])),
+    ("tarfile, pax, an x header over 8 KiB", lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"big", {"comment": "c" * 9000})])),
+    ("tarfile, pax, 100 records", lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"many", {"k%03d" % i: "v" for i in range(100)})])),
+    ("hand-made: two g headers, then x", lambda: hand_pax(ord("g"), [(b"comment", b"1")]) + hand_pax(ord("g"), [(b"comment", b"2")]) + hand_pax(ord("x"), [(b"path", b"gg.txt")]) + hand_entry(b"cut", b"GG") + bytes(1024)),
+    ("hand-made: a prefix", lambda: hand_entry(b"n.txt", b"PRE", prefix=b"pre/fix") + bytes(1024)),
 ]
 if os.path.exists(TOOL):
     CASES.append(("the gralha tar tool", lambda: tool([("a.txt", b"alpha\n"), ("c.bin", bytes(range(256)) * 3)])))

@@ -423,10 +423,20 @@ def hdr_size(r: Array<U32> & String, name: String, +off: U32) -> Hdr:
   +d = digits
   hdr_kind(Words.byte_at(a, (off + 156 : U32)), name, unoctal(d, 0, head_digit(d)), off)
 
+# the path: prefix "/" name, or name when the prefix field (bytes
+# 345..499) is empty
+def hdr_path(+name: String, +pre: String) -> String:
+  pick_s(String.eq(pre, ""), name, pre ++ SCon{Chr{47}, name})
+
+def hdr_pre(r: Array<U32> & String, +name: String, +off: U32) -> Hdr:
+  (a, raw) = r
+  +p = raw
+  hdr_size(bytes_str(a, (off + 124 : U32), 12), hdr_path(name, cstr(p, "", head_is(p, 0))), off)
+
 def hdr_name(r: Array<U32> & String, +off: U32) -> Hdr:
   (a, raw) = r
   +s = raw
-  hdr_size(bytes_str(a, (off + 124 : U32), 12), cstr(s, "", head_is(s, 0)), off)
+  hdr_pre(bytes_str(a, (off + 345 : U32), 155), cstr(s, "", head_is(s, 0)), off)
 
 # Header checksums
 # ----------------
@@ -523,28 +533,45 @@ def hx_rename(+p: String, h: Hdr) -> Hdr:
     case Hdr{a, name, size, kind, off, end}:
       Hdr{a, pick_s(String.eq(p, ""), name, p), size, kind, off, end}
 
+# the records (every one: each is at least one byte, so |s| steps do)
 def hx_name(r: Array<U32> & String, +next: U32, +n: U32) -> Hdr:
-  (a, s) = r
-  hx_rename(pax_path(64n, s, ""), header_at(a, next, n))
+  (a, raw) = r
+  +s = raw
+  hx_rename(pax_path(String.length(s), s, ""), header_at(a, next, n))
 
-def hx_kind(x: Bool, g: Bool, a: Array<U32>, name: String, +size: U32, +kind: U32, +off: U32, end: Bool, +n: U32) -> Hdr:
-  match x, g:
-    case True{}, g2:
-      hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, 8192), size, 0)), (off + 512 + size + padding(size) : U32), n)
-    case False{}, True{}:
-      header_at(a, (off + 512 + size + padding(size) : U32), n)
-    case False{}, False{}:
-      Hdr{a, name, size, kind, off, end}
+# a header with its kind's tests: x (a pax extended header), g (global)
+type Hx is Type:
+  Hx{x: Bool, g: Bool, a: Array<U32>, name: String, size: U32, kind: U32, off: U32, end: Bool}
 
-def hx_go(h: Hdr, +n: U32) -> Hdr:
+def hx_class(h: Hdr) -> Hx:
   match h:
     case Hdr{a, name, size, kind, off, end}:
       +k = kind
-      hx_kind(U32.is_eq(k, 120), U32.is_eq(k, 103), a, name, size, k, off, end, n)
+      Hx{U32.is_eq(k, 120), U32.is_eq(k, 103), a, name, size, k, off, end}
+
+# x: the records name the header after it; g: skipped, and what follows
+# read the same way (a fuel step each); else the header as it is
+def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
+  match fuel, c:
+    case 0n, Hx{x, g, a, name, size, kind, off, end}:
+      Hdr{a, name, size, kind, off, end}
+    case 1n+p, Hx{x, g, a, name, +size, kind, +off, end}:
+      match x, g:
+        case True{}, g2:
+          hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, n), size, 0)), (off + 512 + size + padding(size) : U32), n)
+        case False{}, True{}:
+          hx_kind(p, hx_class(header_at(a, (off + 512 + size + padding(size) : U32), n)), n)
+        case False{}, False{}:
+          Hdr{a, name, size, kind, off, end}
+
+# fuel for every g header the archive can hold, and the x after them
+def hx_go(h: Hdr, +n: U32) -> Hdr:
+  hx_kind(1n+U32.to_nat((n / 512 : U32)), hx_class(h), n)
 
 # The header at off, pax-aware: a pax extended header ('x') names the
-# member after it (its path= record, when it has one), and a global one
-# ('g') is skipped. The header returned is the member's own, at its own
-# offset. A pax header over 8 KiB is read as having no records.
+# member after it (its last path= record, when it has one that is not
+# empty), and a global one ('g') is skipped, with what follows it read the
+# same way. The header returned is the member's own, at its own offset.
+# A pax header's records are read when its size is within the archive's.
 def header_at_x(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hx_go(header_at(a, off, n), n)
