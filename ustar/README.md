@@ -40,11 +40,14 @@ and data. Its header lists what it covers and decides: magic, version
 and checksum checked, numeric fields as octal digits then spaces or NULs,
 pax `x` records applying to the next entry (`size` records outside it),
 `g` headers skipped, the end as two or more zero blocks. Checks:
-`tests/spec_tar.bend` (by `tests/gen_spec_witness.py`; set `TAR_TOOL` to
-the gralha tar binary to include its output): archives from bsdtar (ustar,
-and pax with a long name), Python's tarfile (a prefix split and a
-directory; a pax global header), and the gralha tar tool, each with its
-derivation and the entries Python reads from it. Check it with
+`tests/spec_tar.bend`, `spec_tar2.bend` and `spec_tar3.bend` (by
+`tests/gen_spec_witness.py`; set `TAR_TOOL` to the gralha tar binary to
+include its output): archives from bsdtar (ustar, and pax with a long
+name), Python's tarfile (a prefix split and a directory; a pax global
+header; 100 pax records), hand-made ones (g headers before an x header; a
+prefix) and the gralha tar tool, each with its derivation and the entries
+Python reads from it. A pax x header over 8 KiB is checked by the
+generator only: its 9140-byte size overflows the stock checker. Check it with
 `BUN_JSC_maxPerThreadStackUsage=16777216` set: the archives are long
 literals.
 
