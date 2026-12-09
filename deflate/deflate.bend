@@ -62,11 +62,13 @@ def bf_br(st: Bf) -> Br:
     case Bf{a, pos, n, buf, cnt, need}:
       Br{a, pos, n, buf, cnt}
 
+# at least kk bits (kk <= 25): when fewer wait, whole bytes on to 25 bits,
+# so most reads after it find their bits already in the buffer
 def br_ready(br: Br, +kk: U32) -> Br:
   match br:
     case Br{a, pos, n, buf, cnt}:
       +c = cnt
-      bf_br(bf_loop(4n, Bf{a, pos, n, buf, c, U32.is_lt(c, kk)}, kk))
+      bf_br(bf_loop(4n, Bf{a, pos, n, buf, c, U32.is_lt(c, kk)}, 25))
 
 def br_take(+k: Nat, +kk: U32, br: Br) -> Br & U32:
   match br:
@@ -78,6 +80,18 @@ def br_take(+k: Nat, +kk: U32, br: Br) -> Br & U32:
 def br_bits(+k: Nat, br: Br) -> Br & U32:
   +kk = U32.from_nat(k)
   br_take(k, kk, br_ready(br, kk))
+
+# exactly the bytes kk bits need: the stored block's LEN and NLEN, after
+# which its bytes are read from pos with nothing left in the buffer
+def br_readyx(br: Br, +kk: U32) -> Br:
+  match br:
+    case Br{a, pos, n, buf, cnt}:
+      +c = cnt
+      bf_br(bf_loop(4n, Bf{a, pos, n, buf, c, U32.is_lt(c, kk)}, kk))
+
+def br_bitsx(+k: Nat, br: Br) -> Br & U32:
+  +kk = U32.from_nat(k)
+  br_take(k, kk, br_readyx(br, kk))
 
 # drop the bits of a partial byte
 def br_align(br: Br) -> Br:
@@ -448,12 +462,12 @@ def stored_nlen(r: Br & U32, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, l
 def stored_len(r: Br & U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Inf:
   (br, len) = r
   +l = len
-  stored_nlen(br_bits(16n, br), out, cap, pos, l, last)
+  stored_nlen(br_bitsx(16n, br), out, cap, pos, l, last)
 
 def stored_block(st: Inf) -> Inf:
   match st:
     case Inf{br, out, cap, pos, last}:
-      stored_len(br_bits(16n, br_align(br)), out, cap, pos, last)
+      stored_len(br_bitsx(16n, br_align(br)), out, cap, pos, last)
 
 # Huffman block
 # -------------

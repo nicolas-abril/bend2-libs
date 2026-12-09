@@ -171,12 +171,20 @@ def cnt8(+cnt: U32, +C: Nat, +hC: {U32.to_nat(cnt) == C : Nat}, +h: {Nat.is_lt(C
 type MB is Data:
   MB{pos: U32, buf: U32, cnt: U32, P: Nat, C: Nat}
 
+def mlx(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> MB:
+  match fuel:
+    case 0n:
+      MB{pos, buf, cnt, P, C}
+    case 1n+(+p):
+      Bool.pick(MB, Nat.is_lt(C, K), mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n)), MB{pos, buf, cnt, P, C})
+# br_ready: when fewer than kk (K) bits wait, whole bytes on to 25 bits
+# (the exact loop mlx run on with 25), at most four
 def mloop(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat) -> MB:
   match fuel:
     case 0n:
       MB{pos, buf, cnt, P, C}
     case 1n+(+p):
-      Bool.pick(MB, Nat.is_lt(C, K), mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n)), MB{pos, buf, cnt, P, C})
+      Bool.pick(MB, Nat.is_lt(C, K), mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n)), MB{pos, buf, cnt, P, C})
 
 def MBr(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> D.Br:
   match st:
@@ -184,18 +192,18 @@ def MBr(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> D.Br:
       D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}
 
 # the code's loop is the model's
-def rd.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {D.bf_br(D.bf_loop(fuel, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, c}, kk)) == MBr(d, rs, n, mloop(fuel, rs, K, pos, buf, cnt, P, C)) : D.Br}:
+def rdx.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {D.bf_br(D.bf_loop(fuel, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, c}, kk)) == MBr(d, rs, n, mlx(fuel, rs, K, pos, buf, cnt, P, C)) : D.Br}:
   match fuel c:
     case 0n c:
       {==}
     case 1n+(+p) False{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A2), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), False{}, hc))
     case 1n+(+p) True{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
       +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hb)
       +h1P = Nt.lt.addr(p, 1n+P, Lk.Bd(d), hb2)
       +hP0 = Pk.lt.pred(P, Lk.Bd(d), h1P)
@@ -206,10 +214,38 @@ def rd.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {N
       +st = Equal.trans(D.Bf, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), U32.to_nat(cnt))), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)},
         step.ok(d, hd, rs, hl, pos, n, buf, cnt, kk, P, hP, hP0, hn),
         Equal.cong(Nat, D.Bf, z => D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), z)), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, U32.to_nat(cnt), C, hC))
-      +ih = rd.ok(p, d, hd, h2, rs, hl, n, hn, (pos + 1 : U32), B1, (cnt + 8 : U32), kk, 1n+P, Nat.add(C, 8n), K, hP1, hC8, hK, hK26, hb2, U32.is_lt((cnt + 8 : U32), kk), hc2)
+      +ih = rdx.ok(p, d, hd, h2, rs, hl, n, hn, (pos + 1 : U32), B1, (cnt + 8 : U32), kk, 1n+P, Nat.add(C, 8n), K, hP1, hC8, hK, hK26, hb2, U32.is_lt((cnt + 8 : U32), kk), hc2)
       Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), kk)), MBr(d, rs, n, A1), MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)),
         Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), kk)), D.bf_br(D.bf_loop(p, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, kk)), MBr(d, rs, n, A1),
           Equal.cong(D.Bf, D.Br, r => D.bf_br(D.bf_loop(p, r, kk)), D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, kk, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), kk)}, st), ih),
+        Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A1), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), True{}, hc)))
+# the code's wide loop is the model's
+def rd.ok(fuel: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {D.bf_br(D.bf_loop(fuel, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, c}, 25)) == MBr(d, rs, n, mloop(fuel, rs, K, pos, buf, cnt, P, C)) : D.Br}:
+  match fuel c:
+    case 0n c:
+      {==}
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A2), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), False{}, hc))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hb)
+      +h1P = Nt.lt.addr(p, 1n+P, Lk.Bd(d), hb2)
+      +hP0 = Pk.lt.pred(P, Lk.Bd(d), h1P)
+      +hP1 = Lk.succ.ok(d, h2, pos, P, hP, h1P)
+      +hC25 = Nt.lt.le(K, C, 25n, hc, hK26)
+      +hC8 = cnt8(cnt, C, hC, Arr.BP.lt.trans(C, 25n, 33n, hC25, {==}))
+      +hc2 = Equal.sym(Bool, U32.is_lt((cnt + 8 : U32), 25), Nat.is_lt(Nat.add(C, 8n), 25n), lt.pos((cnt + 8 : U32), 25, Nat.add(C, 8n), 25n, hC8, {==}))
+      +st = Equal.trans(D.Bf, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, 25, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), U32.to_nat(cnt))), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), 25)}, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), 25)},
+        step.ok(d, hd, rs, hl, pos, n, buf, cnt, 25, P, hP, hP0, hn),
+        Equal.cong(Nat, D.Bf, z => D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, U32.or(buf, U32.shln(Pk.Sp(rs, P), z)), (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), 25)}, U32.to_nat(cnt), C, hC))
+      +ih = rdx.ok(p, d, hd, h2, rs, hl, n, hn, (pos + 1 : U32), B1, (cnt + 8 : U32), 25, 1n+P, Nat.add(C, 8n), 25n, hP1, hC8, {==}, {==}, hb2, U32.is_lt((cnt + 8 : U32), 25), hc2)
+      Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, 25, U32.is_lt(pos, n)), 25)), MBr(d, rs, n, A1), MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)),
+        Equal.trans(D.Br, D.bf_br(D.bf_loop(p, D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, 25, U32.is_lt(pos, n)), 25)), D.bf_br(D.bf_loop(p, D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), 25)}, 25)), MBr(d, rs, n, A1),
+          Equal.cong(D.Bf, D.Br, r => D.bf_br(D.bf_loop(p, r, 25)), D.bf_step(Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt, 25, U32.is_lt(pos, n)), D.Bf{Arr.AR.toArr(Pk.packr(d, rs)), (pos + 1 : U32), n, B1, (cnt + 8 : U32), U32.is_lt((cnt + 8 : U32), 25)}, st), ih),
         Equal.sym(D.Br, MBr(d, rs, n, Bool.pick(MB, Nat.is_lt(C, K), A1, A2)), MBr(d, rs, n, A1), Equal.cong(Bool, D.Br, z => MBr(d, rs, n, Bool.pick(MB, z, A1, A2)), Nat.is_lt(C, K), True{}, hc)))
 
 # The model keeps the view
@@ -255,25 +291,45 @@ def m2.pick(+rs: List<&2, U32>, +E: Nat, +c: Bool, +x: Bool, +A1: MB, +A2: MB, +
    Equal.trans(U32, HZs(Bool.pick(MB, c, A1, A2)), HZs(Bool.pick(MB, x, A1, A2)), 0, Equal.cong(Bool, U32, y => HZs(Bool.pick(MB, y, A1, A2)), c, x, hc), z))
 
 # the loop's view is the view it started with, and buf keeps no bits past C
-def mview(fuel: Nat, +rs: List<&2, U32>, +E: Nat, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hE: {Nat.is_lt(Nat.add(fuel, P), 1n+E) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {VWs(rs, E, mloop(fuel, rs, K, pos, buf, cnt, P, C)) == VW(rs, E, P, C, buf) : List<&2, Bool>} & {HZs(mloop(fuel, rs, K, pos, buf, cnt, P, C)) == 0 : U32}:
+def mviewx(fuel: Nat, +rs: List<&2, U32>, +E: Nat, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hE: {Nat.is_lt(Nat.add(fuel, P), 1n+E) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {VWs(rs, E, mlx(fuel, rs, K, pos, buf, cnt, P, C)) == VW(rs, E, P, C, buf) : List<&2, Bool>} & {HZs(mlx(fuel, rs, K, pos, buf, cnt, P, C)) == 0 : U32}:
   match fuel c:
     case 0n c:
       ({==}, hz)
     case 1n+(+p) False{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       m2.pick(rs, E, Nat.is_lt(C, K), False{}, A1, A2, hc, VW(rs, E, P, C, buf), ({==}, hz))
     case 1n+(+p) True{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
       +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       +hC25 = Nt.lt.le(K, C, 25n, hc, hK26)
       +e = add.sub8(C, 24n, hC25)
       +hE2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), 1n+E), Nat.is_lt(1n+Nat.add(p, P), 1n+E), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+E), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hE)
       +hPE = Nt.lt.addr(p, P, E, hE)
       +hz1 = RB.rf.hz(C, Nat.sub(24n, C), buf, Pk.Sp(rs, P), hz, Sp.hi(rs, P), e)
       m2.pick(rs, E, Nat.is_lt(C, K), True{}, A1, A2, hc, VW(rs, E, P, C, buf),
-        m2.t(rs, E, P, C, buf, A1, hz, e, hPE, mview(p, rs, E, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hz1, hE2, Nat.is_lt(Nat.add(C, 8n), K), {==})))
+        m2.t(rs, E, P, C, buf, A1, hz, e, hPE, mviewx(p, rs, E, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hz1, hE2, Nat.is_lt(Nat.add(C, 8n), K), {==})))
+# the wide loop's view is the view it started with
+def mview(fuel: Nat, +rs: List<&2, U32>, +E: Nat, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hE: {Nat.is_lt(Nat.add(fuel, P), 1n+E) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {VWs(rs, E, mloop(fuel, rs, K, pos, buf, cnt, P, C)) == VW(rs, E, P, C, buf) : List<&2, Bool>} & {HZs(mloop(fuel, rs, K, pos, buf, cnt, P, C)) == 0 : U32}:
+  match fuel c:
+    case 0n c:
+      ({==}, hz)
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      m2.pick(rs, E, Nat.is_lt(C, K), False{}, A1, A2, hc, VW(rs, E, P, C, buf), ({==}, hz))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +hC25 = Nt.lt.le(K, C, 25n, hc, hK26)
+      +e = add.sub8(C, 24n, hC25)
+      +hE2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), 1n+E), Nat.is_lt(1n+Nat.add(p, P), 1n+E), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+E), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hE)
+      +hPE = Nt.lt.addr(p, P, E, hE)
+      +hz1 = RB.rf.hz(C, Nat.sub(24n, C), buf, Pk.Sp(rs, P), hz, Sp.hi(rs, P), e)
+      m2.pick(rs, E, Nat.is_lt(C, K), True{}, A1, A2, hc, VW(rs, E, P, C, buf),
+        m2.t(rs, E, P, C, buf, A1, hz, e, hPE, mviewx(p, rs, E, 25n, {==}, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hz1, hE2, Nat.is_lt(Nat.add(C, 8n), 25n), {==})))
 
 def mpos(+st: MB) -> U32:
   match st:
@@ -295,30 +351,51 @@ def mC.pick(+c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, +G: Nat,
   Equal.trans(Nat, mC(Bool.pick(MB, c, A1, A2)), mC(Bool.pick(MB, x, A1, A2)), G, Equal.cong(Bool, Nat, y => mC(Bool.pick(MB, y, A1, A2)), c, x, hc), h)
 
 # the loop's count, on Nats
+def clx(fuel: Nat, +K: Nat, +C: Nat) -> Nat:
+  match fuel:
+    case 0n:
+      C
+    case 1n+(+p):
+      Bool.pick(Nat, Nat.is_lt(C, K), clx(p, K, Nat.add(C, 8n)), C)
+# the wide loop's count, on Nats
 def cl(fuel: Nat, +K: Nat, +C: Nat) -> Nat:
   match fuel:
     case 0n:
       C
     case 1n+(+p):
-      Bool.pick(Nat, Nat.is_lt(C, K), cl(p, K, Nat.add(C, 8n)), C)
+      Bool.pick(Nat, Nat.is_lt(C, K), clx(p, 25n, Nat.add(C, 8n)), C)
 
 def cl.pick(+c: Bool, +x: Bool, +a: Nat, +b: Nat, +hc: {c == x : Bool}) -> {Bool.pick(Nat, c, a, b) == Bool.pick(Nat, x, a, b) : Nat}:
   Equal.cong(Bool, Nat, y => Bool.pick(Nat, y, a, b), c, x, hc)
 
+def mC.clx(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {mC(mlx(fuel, rs, K, pos, buf, cnt, P, C)) == clx(fuel, K, C) : Nat}:
+  match fuel c:
+    case 0n c:
+      {==}
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      mC.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, clx(1n+p, K, C), Equal.sym(Nat, clx(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, K, Nat.add(C, 8n)), C, hc)))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      mC.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, clx(1n+p, K, C),
+        Equal.trans(Nat, mC(A1), clx(p, K, Nat.add(C, 8n)), clx(1n+p, K, C), mC.clx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), K), {==}),
+          Equal.sym(Nat, clx(1n+p, K, C), clx(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, K, Nat.add(C, 8n)), C, hc))))
 def mC.cl(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {mC(mloop(fuel, rs, K, pos, buf, cnt, P, C)) == cl(fuel, K, C) : Nat}:
   match fuel c:
     case 0n c:
       {==}
     case 1n+(+p) False{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
-      mC.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, cl(1n+p, K, C), Equal.sym(Nat, cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, cl(p, K, Nat.add(C, 8n)), C, hc)))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      mC.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, cl(1n+p, K, C), Equal.sym(Nat, cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, 25n, Nat.add(C, 8n)), C, hc)))
     case 1n+(+p) True{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       mC.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, cl(1n+p, K, C),
-        Equal.trans(Nat, mC(A1), cl(p, K, Nat.add(C, 8n)), cl(1n+p, K, C), mC.cl(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), K), {==}),
-          Equal.sym(Nat, cl(1n+p, K, C), cl(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, cl(p, K, Nat.add(C, 8n)), C, hc))))
+        Equal.trans(Nat, mC(A1), clx(p, 25n, Nat.add(C, 8n)), cl(1n+p, K, C), mC.clx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), 25n), {==}),
+          Equal.sym(Nat, cl(1n+p, K, C), clx(p, 25n, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, 25n, Nat.add(C, 8n)), C, hc))))
 
 def e8(+f: Nat) -> Nat:
   match f:
@@ -328,28 +405,60 @@ def e8(+f: Nat) -> Nat:
       Nat.add(8n, e8(p))
 
 # enough fuel: the count reaches K
-def cl.ge(fuel: Nat, +K: Nat, +C: Nat, +h: {Nat.is_lt(Nat.add(C, e8(fuel)), K) == False{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(cl(fuel, K, C), K) == False{} : Bool}:
+def cl.gex(fuel: Nat, +K: Nat, +C: Nat, +h: {Nat.is_lt(Nat.add(C, e8(fuel)), K) == False{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(clx(fuel, K, C), K) == False{} : Bool}:
   match fuel c:
     case 0n c:
       Equal.trans(Bool, Nat.is_lt(C, K), Nat.is_lt(Nat.add(C, 0n), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), C, Nat.add(C, 0n), Equal.sym(Nat, Nat.add(C, 0n), C, Arr.C4.Nat.add_zero(C))), h)
     case 1n+(+p) False{}:
-      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), K), Nat.is_lt(C, K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, cl(p, K, Nat.add(C, 8n)), C, hc)), hc)
+      Equal.trans(Bool, Nat.is_lt(clx(1n+p, K, C), K), Nat.is_lt(C, K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), clx(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, K, Nat.add(C, 8n)), C, hc)), hc)
     case 1n+(+p) True{}:
       +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(C, 8n), e8(p)), K), Nat.is_lt(Nat.add(C, e8(1n+p)), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), Nat.add(Nat.add(C, 8n), e8(p)), Nat.add(C, Nat.add(8n, e8(p))), Arr.C4.Nat.add_assoc(C, 8n, e8(p))), h)
-      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), K), Nat.is_lt(cl(p, K, Nat.add(C, 8n)), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), cl(1n+p, K, C), cl(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, cl(p, K, Nat.add(C, 8n)), C, hc)),
-        cl.ge(p, K, Nat.add(C, 8n), h2, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+      Equal.trans(Bool, Nat.is_lt(clx(1n+p, K, C), K), Nat.is_lt(clx(p, K, Nat.add(C, 8n)), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), clx(1n+p, K, C), clx(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, K, Nat.add(C, 8n)), C, hc)),
+        cl.gex(p, K, Nat.add(C, 8n), h2, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+# 25 or more bits are K or more, for K <= 25
+def ge.k(+x: Nat, +K: Nat, +hx: {Nat.is_lt(x, 25n) == False{} : Bool}, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(x, K) == c : Bool}) -> {Nat.is_lt(x, K) == False{} : Bool}:
+  match c:
+    case False{}:
+      hc
+    case True{}:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(x, K) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(x, 25n), True{}, Equal.sym(Bool, Nat.is_lt(x, 25n), False{}, hx), Nt.lt.le(K, x, 25n, hc, hK)))
 
+# enough fuel: the wide count reaches K
+def cl.ge(fuel: Nat, +K: Nat, +C: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +h: {Nat.is_lt(Nat.add(C, e8(fuel)), 25n) == False{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(cl(fuel, K, C), K) == False{} : Bool}:
+  match fuel c:
+    case 0n c:
+      +h0 = Equal.trans(Bool, Nat.is_lt(C, 25n), Nat.is_lt(Nat.add(C, 0n), 25n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 25n), C, Nat.add(C, 0n), Equal.sym(Nat, Nat.add(C, 0n), C, Arr.C4.Nat.add_zero(C))), h)
+      ge.k(C, K, h0, hK26, Nat.is_lt(C, K), {==})
+    case 1n+(+p) False{}:
+      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), K), Nat.is_lt(C, K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, 25n, Nat.add(C, 8n)), C, hc)), hc)
+    case 1n+(+p) True{}:
+      +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(C, 8n), e8(p)), 25n), Nat.is_lt(Nat.add(C, e8(1n+p)), 25n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 25n), Nat.add(Nat.add(C, 8n), e8(p)), Nat.add(C, Nat.add(8n, e8(p))), Arr.C4.Nat.add_assoc(C, 8n, e8(p))), h)
+      +g25 = cl.gex(p, 25n, Nat.add(C, 8n), h2, Nat.is_lt(Nat.add(C, 8n), 25n), {==})
+      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), K), Nat.is_lt(clx(p, 25n, Nat.add(C, 8n)), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), cl(1n+p, K, C), clx(p, 25n, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, 25n, Nat.add(C, 8n)), C, hc)),
+        ge.k(clx(p, 25n, Nat.add(C, 8n)), K, g25, hK26, Nat.is_lt(clx(p, 25n, Nat.add(C, 8n)), K), {==}))
+
+# and stays within 32 bits
+def cl.ltx(fuel: Nat, +K: Nat, +C: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +h: {Nat.is_lt(C, 33n) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(clx(fuel, K, C), 33n) == True{} : Bool}:
+  match fuel c:
+    case 0n c:
+      h
+    case 1n+(+p) False{}:
+      Equal.trans(Bool, Nat.is_lt(clx(1n+p, K, C), 33n), Nat.is_lt(C, 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), clx(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, K, Nat.add(C, 8n)), C, hc)), h)
+    case 1n+(+p) True{}:
+      +h8 = add.lt(C, 8n, 25n, Nt.lt.le(K, C, 25n, hc, hK26))
+      Equal.trans(Bool, Nat.is_lt(clx(1n+p, K, C), 33n), Nat.is_lt(clx(p, K, Nat.add(C, 8n)), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), clx(1n+p, K, C), clx(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, K, Nat.add(C, 8n)), C, hc)),
+        cl.ltx(p, K, Nat.add(C, 8n), hK26, h8, Nat.is_lt(Nat.add(C, 8n), K), {==}))
 # and stays within 32 bits
 def cl.lt(fuel: Nat, +K: Nat, +C: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +h: {Nat.is_lt(C, 33n) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(cl(fuel, K, C), 33n) == True{} : Bool}:
   match fuel c:
     case 0n c:
       h
     case 1n+(+p) False{}:
-      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), 33n), Nat.is_lt(C, 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, cl(p, K, Nat.add(C, 8n)), C, hc)), h)
+      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), 33n), Nat.is_lt(C, 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), cl(1n+p, K, C), C, cl.pick(Nat.is_lt(C, K), False{}, clx(p, 25n, Nat.add(C, 8n)), C, hc)), h)
     case 1n+(+p) True{}:
       +h8 = add.lt(C, 8n, 25n, Nt.lt.le(K, C, 25n, hc, hK26))
-      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), 33n), Nat.is_lt(cl(p, K, Nat.add(C, 8n)), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), cl(1n+p, K, C), cl(p, K, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, cl(p, K, Nat.add(C, 8n)), C, hc)),
-        cl.lt(p, K, Nat.add(C, 8n), hK26, h8, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+      Equal.trans(Bool, Nat.is_lt(cl(1n+p, K, C), 33n), Nat.is_lt(clx(p, 25n, Nat.add(C, 8n)), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), cl(1n+p, K, C), clx(p, 25n, Nat.add(C, 8n)), cl.pick(Nat.is_lt(C, K), True{}, clx(p, 25n, Nat.add(C, 8n)), C, hc)),
+        cl.ltx(p, 25n, Nat.add(C, 8n), {==}, h8, Nat.is_lt(Nat.add(C, 8n), 25n), {==}))
 
 def fd.p1(+c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, +a: {U32.to_nat(mpos(Bool.pick(MB, x, A1, A2))) == mP(Bool.pick(MB, x, A1, A2)) : Nat}) -> {U32.to_nat(mpos(Bool.pick(MB, c, A1, A2))) == mP(Bool.pick(MB, c, A1, A2)) : Nat}:
   %Equal.sym(Bool, c, x, hc) : {U32.to_nat(mpos(Bool.pick(MB, _, A1, A2))) == mP(Bool.pick(MB, _, A1, A2)) : Nat}
@@ -364,30 +473,55 @@ def fd.pick(+c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, pr: {U32
   (fd.p1(c, x, A1, A2, hc, a), fd.p2(c, x, A1, A2, hc, b))
 
 # the loop's U32 fields count what its Nats say
+def mfdx(fuel: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {U32.to_nat(mpos(mlx(fuel, rs, K, pos, buf, cnt, P, C))) == mP(mlx(fuel, rs, K, pos, buf, cnt, P, C)) : Nat} & {U32.to_nat(mcnt(mlx(fuel, rs, K, pos, buf, cnt, P, C))) == mC(mlx(fuel, rs, K, pos, buf, cnt, P, C)) : Nat}:
+  match fuel c:
+    case 0n c:
+      (hP, hC)
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      fd.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, (hP, hC))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hb)
+      +h1P = Nt.lt.addr(p, 1n+P, Lk.Bd(d), hb2)
+      +hP1 = Lk.succ.ok(d, h2, pos, P, hP, h1P)
+      +h8 = add.lt(C, 8n, 25n, Nt.lt.le(K, C, 25n, hc, hK26))
+      +hC8 = cnt8(cnt, C, hC, hC33)
+      fd.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, mfdx(p, d, h2, rs, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hP1, hC8, h8, hb2, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+# the wide loop's U32 fields count what its Nats say
 def mfd(fuel: Nat, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +K: Nat, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(fuel, P), Lk.Bd(d)) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {U32.to_nat(mpos(mloop(fuel, rs, K, pos, buf, cnt, P, C))) == mP(mloop(fuel, rs, K, pos, buf, cnt, P, C)) : Nat} & {U32.to_nat(mcnt(mloop(fuel, rs, K, pos, buf, cnt, P, C))) == mC(mloop(fuel, rs, K, pos, buf, cnt, P, C)) : Nat}:
   match fuel c:
     case 0n c:
       (hP, hC)
     case 1n+(+p) False{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       fd.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, (hP, hC))
     case 1n+(+p) True{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
       +B1 : U32 = U32.or(buf, U32.shln(Pk.Sp(rs, P), C))
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       +hb2 = Equal.trans(Bool, Nat.is_lt(Nat.add(p, 1n+P), Lk.Bd(d)), Nat.is_lt(1n+Nat.add(p, P), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P)), hb)
       +h1P = Nt.lt.addr(p, 1n+P, Lk.Bd(d), hb2)
       +hP1 = Lk.succ.ok(d, h2, pos, P, hP, h1P)
       +h8 = add.lt(C, 8n, 25n, Nt.lt.le(K, C, 25n, hc, hK26))
       +hC8 = cnt8(cnt, C, hC, hC33)
-      fd.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, mfd(p, d, h2, rs, K, hK26, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hP1, hC8, h8, hb2, Nat.is_lt(Nat.add(C, 8n), K), {==}))
+      fd.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, mfdx(p, d, h2, rs, 25n, {==}, (pos + 1 : U32), B1, (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), hP1, hC8, h8, hb2, Nat.is_lt(Nat.add(C, 8n), 25n), {==}))
 
 # br_ready
 # --------
 
 def ready.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk) == MBr(d, rs, n, mloop(4n, rs, K, pos, buf, cnt, P, C)) : D.Br}:
-  rd.ok(4n, d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, K, hP, hC, hK, hK26, hb, U32.is_lt(cnt, kk), Equal.sym(Bool, U32.is_lt(cnt, kk), Nat.is_lt(C, K), lt.pos(cnt, kk, C, K, hC, hK)))
+  rd.ok(4n, d, hd, h2, rs, hl, n, hn, pos, buf, cnt, P, C, K, hP, hC, hK26, hb, U32.is_lt(cnt, kk), Equal.sym(Bool, U32.is_lt(cnt, kk), Nat.is_lt(C, K), lt.pos(cnt, kk, C, K, hC, hK)))
+
+# br_ready
+# --------
+
+def readyx.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +kk: U32, +P: Nat, +C: Nat, +K: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hK: {U32.to_nat(kk) == K : Nat}, +hK26: {Nat.is_lt(K, 26n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_readyx(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk) == MBr(d, rs, n, mlx(4n, rs, K, pos, buf, cnt, P, C)) : D.Br}:
+  rdx.ok(4n, d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, K, hP, hC, hK, hK26, hb, U32.is_lt(cnt, kk), Equal.sym(Bool, U32.is_lt(cnt, kk), Nat.is_lt(C, K), lt.pos(cnt, kk, C, K, hC, hK)))
 
 def MBr.flat(+d: Nat, +rs: List<&2, U32>, +n: U32, +st: MB) -> {MBr(d, rs, n, st) == D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(st), n, mbuf(st), mcnt(st)} : D.Br}:
   match st:
@@ -542,6 +676,15 @@ def bits.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(
     ready.ok(d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, k, hP, hC, fn.ok(k, hk), hK26, hb), MBr.flat(d, rs, n, o))
   Equal.cong(D.Br, D.Br & U32, r => D.br_take(k, kk, r), D.br_ready(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(o), n, mbuf(o), mcnt(o)}, e1)
 
+# br_bits on a reader: the model's refill, then the take
+def bitsx.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {D.br_bitsx(k, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}) == (D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(mlx(4n, rs, k, pos, buf, cnt, P, C)), n, U32.shrn(mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), k), (mcnt(mlx(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)}, U32.and(mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) : D.Br & U32}:
+  +o = mlx(4n, rs, k, pos, buf, cnt, P, C)
+  +kk = U32.from_nat(k)
+  +hK26 = Arr.BP.lt.trans(k, 17n, 26n, hk, {==})
+  +e1 = Equal.trans(D.Br, D.br_readyx(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk), MBr(d, rs, n, o), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(o), n, mbuf(o), mcnt(o)},
+    readyx.ok(d, hd, h2, rs, hl, n, hn, pos, buf, cnt, kk, P, C, k, hP, hC, fn.ok(k, hk), hK26, hb), MBr.flat(d, rs, n, o))
+  Equal.cong(D.Br, D.Br & U32, r => D.br_take(k, kk, r), D.br_readyx(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt}, kk), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), mpos(o), n, mbuf(o), mcnt(o)}, e1)
+
 # After br_bits
 # -------------
 # The state after reading k bits from (pos, buf, cnt) at (P, C), with
@@ -585,17 +728,31 @@ def sub.lt(+a: Nat, +b: Nat, +B: Nat, +h: {Nat.is_lt(a, B) == True{} : Bool}) ->
 
 # after four refills at least k (< 17) bits wait
 def ready.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k) == False{} : Bool}:
-  +e32 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), k), Nat.is_lt(Nat.add(32n, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), k, Arr.BP.lt.trans(k, 17n, 1n+Nat.add(32n, C), hk, {==})))
+  +e25 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), 25n), Nat.is_lt(Nat.add(32n, C), 25n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 25n), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), 25n, {==}))
   Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.is_lt(cl(4n, k, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), cl(4n, k, C), mC.cl(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
-    cl.ge(4n, k, C, e32, Nat.is_lt(C, k), {==}))
+    cl.ge(4n, k, C, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), e25, Nat.is_lt(C, k), {==}))
+
+# after four refills at least k (< 17) bits wait
+def readyx.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k) == False{} : Bool}:
+  +e32 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), k), Nat.is_lt(Nat.add(32n, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), k, Arr.BP.lt.trans(k, 17n, 1n+Nat.add(32n, C), hk, {==})))
+  Equal.trans(Bool, Nat.is_lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.is_lt(clx(4n, k, C), k), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, k), mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), clx(4n, k, C), mC.clx(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
+    cl.gex(4n, k, C, e32, Nat.is_lt(C, k), {==}))
 
 def ready.lt(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), 33n) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), 33n), Nat.is_lt(cl(4n, k, C), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), cl(4n, k, C), mC.cl(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
     cl.lt(4n, k, C, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), hC33, Nat.is_lt(C, k), {==}))
 
+def readyx.lt(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), 33n) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), 33n), Nat.is_lt(clx(4n, k, C), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), clx(4n, k, C), mC.clx(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})),
+    cl.ltx(4n, k, C, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), hC33, Nat.is_lt(C, k), {==}))
+
 # the k <= C' bits needed are there
 def ready.hk(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(k, 1n+mC(mloop(4n, rs, k, pos, buf, cnt, P, C))) == True{} : Bool}:
   Nt.ge.lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k, ready.ge(rs, pos, buf, cnt, k, P, C, hk))
+
+# the k <= C' bits needed are there
+def readyx.hk(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(k, 1n+mC(mlx(4n, rs, k, pos, buf, cnt, P, C))) == True{} : Bool}:
+  Nt.ge.lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k, readyx.ge(rs, pos, buf, cnt, k, P, C, hk))
 
 def HZs.flat(+st: MB) -> {HZs(st) == U32.shrn(mbuf(st), mC(st)) : U32}:
   match st:
@@ -618,18 +775,33 @@ def mP.pick(+c: Bool, +x: Bool, +A1: MB, +A2: MB, +hc: {c == x : Bool}, +B: Nat,
   Equal.trans(Bool, Nat.is_lt(mP(Bool.pick(MB, c, A1, A2)), B), Nat.is_lt(mP(Bool.pick(MB, x, A1, A2)), B), True{}, Equal.cong(Bool, Bool, y => Nat.is_lt(mP(Bool.pick(MB, y, A1, A2)), B), c, x, hc), h)
 
 # the loop reads at most fuel bytes
+def mP.lex(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(mP(mlx(fuel, rs, K, pos, buf, cnt, P, C)), 1n+Nat.add(fuel, P)) == True{} : Bool}:
+  match fuel c:
+    case 0n c:
+      Lk.lt.self(P)
+    case 1n+(+p) False{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      mP.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, 1n+Nat.add(1n+p, P), le.add(1n+p, P))
+    case 1n+(+p) True{}:
+      +A2 : MB = MB{pos, buf, cnt, P, C}
+      +A1 : MB = mlx(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +ih = mP.lex(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), K), {==})
+      mP.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, 1n+Nat.add(1n+p, P),
+        Equal.trans(Bool, Nat.is_lt(mP(A1), 1n+Nat.add(1n+p, P)), Nat.is_lt(mP(A1), 1n+Nat.add(p, 1n+P)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(mP(A1), 1n+z), Nat.add(1n+p, P), Nat.add(p, 1n+P), Equal.sym(Nat, Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P))), ih))
+# the wide loop reads at most fuel bytes
 def mP.le(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U32, +P: Nat, +C: Nat, c: Bool, +hc: {Nat.is_lt(C, K) == c : Bool}) -> {Nat.is_lt(mP(mloop(fuel, rs, K, pos, buf, cnt, P, C)), 1n+Nat.add(fuel, P)) == True{} : Bool}:
   match fuel c:
     case 0n c:
       Lk.lt.self(P)
     case 1n+(+p) False{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
       mP.pick(Nat.is_lt(C, K), False{}, A1, A2, hc, 1n+Nat.add(1n+p, P), le.add(1n+p, P))
     case 1n+(+p) True{}:
       +A2 : MB = MB{pos, buf, cnt, P, C}
-      +A1 : MB = mloop(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
-      +ih = mP.le(p, rs, K, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), K), {==})
+      +A1 : MB = mlx(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n))
+      +ih = mP.lex(p, rs, 25n, (pos + 1 : U32), U32.or(buf, U32.shln(Pk.Sp(rs, P), C)), (cnt + 8 : U32), 1n+P, Nat.add(C, 8n), Nat.is_lt(Nat.add(C, 8n), 25n), {==})
       mP.pick(Nat.is_lt(C, K), True{}, A1, A2, hc, 1n+Nat.add(1n+p, P),
         Equal.trans(Bool, Nat.is_lt(mP(A1), 1n+Nat.add(1n+p, P)), Nat.is_lt(mP(A1), 1n+Nat.add(p, 1n+P)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(mP(A1), 1n+z), Nat.add(1n+p, P), Nat.add(p, 1n+P), Equal.sym(Nat, Nat.add(p, 1n+P), 1n+Nat.add(p, P), Arr.C4.Nat.add_succ(p, P))), ih))
 
@@ -642,17 +814,38 @@ def mP.le(fuel: Nat, +rs: List<&2, U32>, +K: Nat, +pos: U32, +buf: U32, +cnt: U3
 def rb.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mloop(4n, rs, k, pos, buf, cnt, P, C))) == mP(mloop(4n, rs, k, pos, buf, cnt, P, C)) : Nat}:
   fd1(mloop(4n, rs, k, pos, buf, cnt, P, C), mfd(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==}))
 
+# Exported: the state after br_bits(k) (see bits.ok for the equation)
+# ---------------------------------------------------------------------
+# Hypotheses throughout: hP: to_nat(pos) == P, hC: to_nat(cnt) == C,
+# hz: buf >> C == 0, hC33: C < 33, hk: k < 17, hb: 4 + P < Bd(d)
+# (reads stay in the array), hE: 4 + P <= E (reads stay in the view).
+
+def rbx.pos(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(mpos(mlx(4n, rs, k, pos, buf, cnt, P, C))) == mP(mlx(4n, rs, k, pos, buf, cnt, P, C)) : Nat}:
+  fd1(mlx(4n, rs, k, pos, buf, cnt, P, C), mfdx(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==}))
+
 def rb.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((mcnt(mloop(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)) == Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k) : Nat}:
   +o = mloop(4n, rs, k, pos, buf, cnt, P, C)
   tk.cnt(mcnt(o), U32.from_nat(k), mC(o), k, fd2(o, mfd(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==})), fn.ok(k, hk), ready.ge(rs, pos, buf, cnt, k, P, C, hk))
+
+def rbx.cnt(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((mcnt(mlx(4n, rs, k, pos, buf, cnt, P, C)) - U32.from_nat(k) : U32)) == Nat.sub(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k) : Nat}:
+  +o = mlx(4n, rs, k, pos, buf, cnt, P, C)
+  tk.cnt(mcnt(o), U32.from_nat(k), mC(o), k, fd2(o, mfdx(4n, d, h2, rs, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hP, hC, hC33, hb, Nat.is_lt(C, k), {==})), fn.ok(k, hk), readyx.ge(rs, pos, buf, cnt, k, P, C, hk))
 
 def rb.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k)) == 0 : U32}:
   +o = mloop(4n, rs, k, pos, buf, cnt, P, C)
   +z = Equal.trans(U32, U32.shrn(mbuf(o), mC(o)), HZs(o), 0, Equal.sym(U32, HZs(o), U32.shrn(mbuf(o), mC(o)), HZs.flat(o)), pv2(rs, E, o, VW(rs, E, P, C, buf), mview(4n, rs, E, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, k), {==})))
   tk.hz(mC(o), k, mbuf(o), ready.hk(rs, pos, buf, cnt, k, P, C, hk), z)
 
+def rbx.hz(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {U32.shrn(U32.shrn(mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), k), Nat.sub(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k)) == 0 : U32}:
+  +o = mlx(4n, rs, k, pos, buf, cnt, P, C)
+  +z = Equal.trans(U32, U32.shrn(mbuf(o), mC(o)), HZs(o), 0, Equal.sym(U32, HZs(o), U32.shrn(mbuf(o), mC(o)), HZs.flat(o)), pv2(rs, E, o, VW(rs, E, P, C, buf), mviewx(4n, rs, E, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, k), {==})))
+  tk.hz(mC(o), k, mbuf(o), readyx.hk(rs, pos, buf, cnt, k, P, C, hk), z)
+
 def rb.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), 33n) == True{} : Bool}:
   sub.lt(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k, 33n, ready.lt(rs, pos, buf, cnt, k, P, C, hk, hC33))
+
+def rbx.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k), 33n) == True{} : Bool}:
+  sub.lt(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k, 33n, readyx.lt(rs, pos, buf, cnt, k, P, C, hk, hC33))
 
 # the view: the k bits read, then the view left
 def rb.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C))), VW(rs, E, mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), Nat.sub(mC(mloop(4n, rs, k, pos, buf, cnt, P, C)), k), U32.shrn(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), k))) : List<&2, Bool>}:
@@ -662,13 +855,29 @@ def rb.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Na
     Equal.sym(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VW(rs, E, P, C, buf), Equal.trans(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VWs(rs, E, o), VW(rs, E, P, C, buf), Equal.sym(List<&2, Bool>, VWs(rs, E, o), VW(rs, E, mP(o), mC(o), mbuf(o)), VWs.flat(rs, E, o)), v)),
     tk.view(rs, E, mP(o), mC(o), k, mbuf(o), ready.hk(rs, pos, buf, cnt, k, P, C, hk)))
 
+# the view: the k bits read, then the view left
+def rbx.view(+rs: List<&2, U32>, +E: Nat, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hz: {U32.shrn(buf, C) == 0 : U32}, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}, +hE: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}) -> {VW(rs, E, P, C, buf) == S.app(S.bitsn(k, mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C))), VW(rs, E, mP(mlx(4n, rs, k, pos, buf, cnt, P, C)), Nat.sub(mC(mlx(4n, rs, k, pos, buf, cnt, P, C)), k), U32.shrn(mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), k))) : List<&2, Bool>}:
+  +o = mlx(4n, rs, k, pos, buf, cnt, P, C)
+  +v = pv1(rs, E, o, VW(rs, E, P, C, buf), mviewx(4n, rs, E, k, Arr.BP.lt.trans(k, 17n, 26n, hk, {==}), pos, buf, cnt, P, C, hz, hE, Nat.is_lt(C, k), {==}))
+  Equal.trans(List<&2, Bool>, VW(rs, E, P, C, buf), VW(rs, E, mP(o), mC(o), mbuf(o)), S.app(S.bitsn(k, mbuf(o)), VW(rs, E, mP(o), Nat.sub(mC(o), k), U32.shrn(mbuf(o), k))),
+    Equal.sym(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VW(rs, E, P, C, buf), Equal.trans(List<&2, Bool>, VW(rs, E, mP(o), mC(o), mbuf(o)), VWs(rs, E, o), VW(rs, E, P, C, buf), Equal.sym(List<&2, Bool>, VWs(rs, E, o), VW(rs, E, mP(o), mC(o), mbuf(o)), VWs.flat(rs, E, o)), v)),
+    tk.view(rs, E, mP(o), mC(o), k, mbuf(o), readyx.hk(rs, pos, buf, cnt, k, P, C, hk)))
+
 # the value read is the value of those k bits
 def rb.val(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {U32.to_nat(U32.and(mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) == S.val(S.bitsn(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)))) : Nat}:
   tk.val(k, mbuf(mloop(4n, rs, k, pos, buf, cnt, P, C)), hk)
 
+# the value read is the value of those k bits
+def rbx.val(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat, +hk: {Nat.is_lt(k, 17n) == True{} : Bool}) -> {U32.to_nat(U32.and(mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), mask(k))) == S.val(S.bitsn(k, mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)))) : Nat}:
+  tk.val(k, mbuf(mlx(4n, rs, k, pos, buf, cnt, P, C)), hk)
+
 # the byte position moves at most four
 def rb.adv(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat) -> {Nat.is_lt(mP(mloop(4n, rs, k, pos, buf, cnt, P, C)), 1n+Nat.add(4n, P)) == True{} : Bool}:
   mP.le(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})
+
+# the byte position moves at most four
+def rbx.adv(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +k: Nat, +P: Nat, +C: Nat) -> {Nat.is_lt(mP(mlx(4n, rs, k, pos, buf, cnt, P, C)), 1n+Nat.add(4n, P)) == True{} : Bool}:
+  mP.lex(4n, rs, k, pos, buf, cnt, P, C, Nat.is_lt(C, k), {==})
 
 # br_align
 # --------
@@ -729,9 +938,9 @@ def al.view(+rs: List<&2, U32>, +E: Nat, +P: Nat, +cnt: U32, +buf: U32, +C: Nat,
 # o = mloop(4n, rs, K, pos, buf, cnt, P, C); MBr.flat spells out its fields.
 
 def rr.ge(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), K) == False{} : Bool}:
-  +e32 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), K), Nat.is_lt(Nat.add(32n, C), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), K, Arr.BP.lt.trans(K, 26n, 1n+Nat.add(32n, C), hK, {==})))
+  +e25 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, 32n), 25n), Nat.is_lt(Nat.add(32n, C), 25n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 25n), Nat.add(C, 32n), Nat.add(32n, C), Arr.C4.Nat.add_comm(C, 32n)), nlt(Nat.add(32n, C), 25n, {==}))
   Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), K), Nat.is_lt(cl(4n, K, C), K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), cl(4n, K, C), mC.cl(4n, rs, K, pos, buf, cnt, P, C, Nat.is_lt(C, K), {==})),
-    cl.ge(4n, K, C, e32, Nat.is_lt(C, K), {==}))
+    cl.ge(4n, K, C, hK, e25, Nat.is_lt(C, K), {==}))
 
 def rr.c33(+rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt: U32, +K: Nat, +P: Nat, +C: Nat, +hK: {Nat.is_lt(K, 26n) == True{} : Bool}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}) -> {Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), 33n) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), 33n), Nat.is_lt(cl(4n, K, C), 33n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 33n), mC(mloop(4n, rs, K, pos, buf, cnt, P, C)), cl(4n, K, C), mC.cl(4n, rs, K, pos, buf, cnt, P, C, Nat.is_lt(C, K), {==})),

@@ -132,22 +132,22 @@ def Q.nlen(r: D.Br & U32, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last
 def s.len(r: D.Br & U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (br, len) = r
   +l = len
-  s.nlen(D.br_bits(16n, br), cap, pos, l, last)
+  s.nlen(D.br_bitsx(16n, br), cap, pos, l, last)
 
 def Q.len(r: D.Br & U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Sigma<&1, &1, D.Inf, v => {v == D.stored_len(r, out, cap, pos, last) : D.Inf} & {E(v) == s.len(r, cap, pos, last) : Ie}>:
   match r:
     case (br, +l):
-      Q.nlen(D.br_bits(16n, br), out, cap, pos, l, last)
+      Q.nlen(D.br_bitsx(16n, br), out, cap, pos, l, last)
 
 def s.stored(st: Ie) -> Ie:
   match st:
     case Ie{br, cap, pos, last}:
-      s.len(D.br_bits(16n, D.br_align(br)), cap, pos, last)
+      s.len(D.br_bitsx(16n, D.br_align(br)), cap, pos, last)
 
 def Q.stored(st: D.Inf) -> Sigma<&1, &1, D.Inf, v => {v == D.stored_block(st) : D.Inf} & {E(v) == s.stored(E(st)) : Ie}>:
   match st:
     case D.Inf{br, out, +cap, +pos, last}:
-      Q.len(D.br_bits(16n, D.br_align(br)), out, cap, pos, last)
+      Q.len(D.br_bitsx(16n, D.br_align(br)), out, cap, pos, last)
 
 # Huffman blocks
 # --------------
