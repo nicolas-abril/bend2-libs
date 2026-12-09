@@ -474,6 +474,21 @@ tswl.shrink), msem(m, H) == onto(out, []), mwf(m, H, Q), and the phase
 matching m (PHead/PEnd for MH by last, PHuf{tables of l1, l2} with tbv
 for MU, PSto{|bs|} with an empty aligned reader for MS).
 
+wmodel.bend now also has the stored data step (`MS.D.*`: n bytes read,
+the model on with the rest) and the end (`fin.nil`, `MH.end.*`).
+proof/wrun.bend (begun) fixes the view: the whole input is viewed from
+inb + P to Ez = |z| + 16, and the invariant is VW(input, Ez, inb + P, C,
+buf) == menc(m) ++ T with one tail T for the whole stream (the final
+pad, the bytes after the stream, 16 zero bytes), so at PEnd |T| gives the
+end byte. `WX` relates it to the window's view (to n mid-stream, by
+wview's `VWS`; to n + 16 at the input's end, by `VWE`, where the bytes
+past both are zero), `VT.a/b/c` move a slice's bits enc from one to the
+other (a reader whose window view is what follows enc has the input view
+menc(m') ++ T), `FIT.e`/`FIT.h` show the slice fits (at the input's end
+always; mid-stream from the budget, `BUD`, and 48 bits a symbol), and
+`PIN` keeps the reader inside the window. Next: one step lemma per slice
+kind over these, then W.run by fuel and the drive.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
