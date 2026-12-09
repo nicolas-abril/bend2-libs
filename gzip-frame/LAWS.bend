@@ -68,23 +68,25 @@ law verified_at:
   for room: {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))), 8n), Lk.Bd(d)) == True{} : Bool}
   {Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))))) == Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))} : Gz.Gv}
 
-# Bad input is rejected: on any input whose decode (decode_checked: the
-# output b, m and the trailer's CRC32 crc and ISIZE isize) disagrees with
-# its trailer, the output's CRC-32 c (Crc32.pure, the textbook CRC) not
-# being crc or its count m not being isize, the check fails
+# Bad input is rejected: bytes z that SPEC.bend calls damaged (no bytes;
+# members, perhaps none, then bytes that cannot begin a member; or members
+# then one whose CRC32 or ISIZE is not its data's, then anything), z and
+# what its members up to the damage decompress to at most 1 GiB, packed at
+# any depth d with room for it and 8 bytes past it (as verified_at), fail
+# decode_verified's check. (Restated for multi-member gzip: a file of
+# several members is decoded member by member, each checked against its
+# own trailer, so the one-member decode disagreeing with the file's last
+# 8 bytes no longer means damage.)
 law rejected:
-  for a: Array<U32>
-  for n: U32
-  for b: Array<U32>
-  for m: U32
-  for crc: U32
-  for isize: U32
-  for b2: Array<U32>
-  for c: U32
-  for ed: {Gz.decode_checked(a, n) == Gz.Dc{b, m, crc, isize} : Gz.Dc}
-  for ec: {Crc32.pure(b, 0, m, 0) == (b2, c) : Array<U32> & U32}
-  for bad: {Bool.and(U32.is_eq(c, crc), U32.is_eq(m, isize)) == False{} : Bool}
-  {Gz.passed(Gz.decode_verified(a, n)) == False{} : Bool}
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for d: Nat
+  for hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for room: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}
+  {Gz.passed(Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), BL.len(z))) == False{} : Bool}
 
 # The stream's size: law gzip's stream and 20 bytes fit in Lk.Bd(29n) =
 # 2^31 bytes (so pack_sized, and Words.read, have room for it)
