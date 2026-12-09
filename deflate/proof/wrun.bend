@@ -236,3 +236,25 @@ def FIT.h(+rs: List<&2, U32>, +N: Nat, +P: Nat, +C: Nat, +buf: U32, +enc: List<&
     Nt.le.rwb(Nat.mul(SP, 8n), Nat.add(Nat.mul(SP, 8n), C), Nat.add(C, Nat.mul(SP, 8n)), Arr.C4.Nat.add_comm(Nat.mul(SP, 8n), C), Nt.le.addr(Nat.mul(SP, 8n), C)))
   +l6 = Nt.le.rwb(X, Nat.add(C, Nat.mul(SP, 8n)), S.blen(Rd.VW(rs, N, P, C, buf)), Equal.sym(Nat, S.blen(Rd.VW(rs, N, P, C, buf)), Nat.add(C, Nat.mul(SP, 8n)), Dc.vw.len(rs, N, P, C, buf)), l5)
   Nt.le.nlt(X, S.blen(Rd.VW(rs, N, P, C, buf)), l6)
+
+# The reader stays in the window
+# ------------------------------
+
+def sub12(N: Nat, P: Nat, +h: {Nat.is_lt(Nat.sub(N, P), 12n) == False{} : Bool}) -> {Nat.is_lt(N, P) == False{} : Bool}:
+  match N P:
+    case 0n 0n:
+      {==}
+    case 0n 1n+(+q):
+      Arr.C1.Bool.clash.tf({Nat.is_lt(0n, 1n+q) == False{} : Bool}, h)
+    case 1n+(+a) 0n:
+      {==}
+    case 1n+(+a) 1n+(+b):
+      sub12(a, b, h)
+
+# Exported: a view to N with 128 bits or more (C <= 32 of them in the
+# buffer) has its reader within N: so after a slice whose window view is
+# R, |R| >= 128, the reader is still in the window
+def PIN(+rs: List<&2, U32>, +N: Nat, +P: Nat, +C: Nat, +buf: U32, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +h: {Nat.is_lt(S.blen(Rd.VW(rs, N, P, C, buf)), 128n) == False{} : Bool}) -> {Nat.is_lt(N, P) == False{} : Bool}:
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(C, Nat.mul(Nat.sub(N, P), 8n)), 128n), Nat.is_lt(S.blen(Rd.VW(rs, N, P, C, buf)), 128n), False{},
+    Equal.cong(Nat, Bool, x => Nat.is_lt(x, 128n), Nat.add(C, Nat.mul(Nat.sub(N, P), 8n)), S.blen(Rd.VW(rs, N, P, C, buf)), Equal.sym(Nat, S.blen(Rd.VW(rs, N, P, C, buf)), Nat.add(C, Nat.mul(Nat.sub(N, P), 8n)), Dc.vw.len(rs, N, P, C, buf))), h)
+  sub12(N, P, Dc.L12(C, Nat.sub(N, P), hC33, h2))
