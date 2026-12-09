@@ -162,18 +162,20 @@ def GZ2(+level: U32, +b: List<&2, U32>, +t: List<&2, List<&2, U32>>, +crc: U32, 
                                           match sf9:
                                             case (+hw, sf10):
                                               match sf10:
-                                                case (+hne, +hl):
-                                                    match cn:
-                                                      case (+N, cn0):
-                                                        match cn0:
-                                                          case (+J, cn1):
-                                                            match cn1:
-                                                              case (+eN, cn2):
-                                                                match cn2:
-                                                                  case (+eM2, +hJ):
-                                                                      Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t}))))), GR.gunzip(BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t}))))])})), BL.bytes(R.all_bytes(Lk.up(Con{b, t}))),
-                                                                        Equal.cong(List<&2, U32>, List<&2, U32>, l => GR.gunzip(l), GR.gz_stream(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t})))), BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t}))))])}), GZE(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t}))))),
-                                                                        GZK(level, b, t, Gz.header(Words.sink_new(), level), Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t})))), U32.and(31, 255), U32.and(139, 255), U32.and(8, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 255), U32.and(3, 255), {==}, U32.and(U32.and(crc, 255), 255), U32.and(U32.and(U32.shrn(crc, 8n), 255), 255), U32.and(U32.and(U32.shrn(crc, 16n), 255), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(U32.and(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 255), 255), U32.and(U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 8n), 255), 255), U32.and(U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 16n), 255), 255), U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 24n), 255), Gh.HI(BL.len(R.all_bytes(Lk.up(Con{b, t})))), Gh.HDRB(level), Gh.TRLB(crc, BL.len(R.all_bytes(Lk.up(Con{b, t})))), Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, fs, Pd, Z, T, M, eZ, eT, eM, eb, hs, hw, hne, hl, N, J, eN, eM2, hJ))
+                                                case (+hne, sfp):
+                                                  match sfp:
+                                                    case (+hl, +hpl):
+                                                        match cn:
+                                                          case (+N, cn0):
+                                                            match cn0:
+                                                              case (+J, cn1):
+                                                                match cn1:
+                                                                  case (+eN, cn2):
+                                                                    match cn2:
+                                                                      case (+eM2, +hJ):
+                                                                          Equal.trans(List<&2, U32>, GR.gunzip(GR.gz_stream(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t}))))), GR.gunzip(BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t}))))])})), BL.bytes(R.all_bytes(Lk.up(Con{b, t}))),
+                                                                            Equal.cong(List<&2, U32>, List<&2, U32>, l => GR.gunzip(l), GR.gz_stream(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t})))), BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), R.stream_parts(level, Lk.up(Con{b, t}), [], [Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t}))))])}), GZE(level, crc, Lk.up(Con{b, t}), BL.len(R.all_bytes(Lk.up(Con{b, t}))))),
+                                                                            GZK(level, b, t, Gz.header(Words.sink_new(), level), Gz.trailer(Words.sink_new(), crc, BL.len(R.all_bytes(Lk.up(Con{b, t})))), U32.and(31, 255), U32.and(139, 255), U32.and(8, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(0, 255), U32.and(Gz.pick(U32.is_eq(level, 9), 2, Gz.pick(U32.is_eq(level, 1), 4, 0)), 255), U32.and(3, 255), {==}, U32.and(U32.and(crc, 255), 255), U32.and(U32.and(U32.shrn(crc, 8n), 255), 255), U32.and(U32.and(U32.shrn(crc, 16n), 255), 255), U32.and(U32.shrn(crc, 24n), 255), U32.and(U32.and(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 255), 255), U32.and(U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 8n), 255), 255), U32.and(U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 16n), 255), 255), U32.and(U32.shrn(BL.len(R.all_bytes(Lk.up(Con{b, t}))), 24n), 255), Gh.HI(BL.len(R.all_bytes(Lk.up(Con{b, t})))), Gh.HDRB(level), Gh.TRLB(crc, BL.len(R.all_bytes(Lk.up(Con{b, t})))), Q, eQ, Cb, d, hd1, hq, hd2, e, big, hC, h1023, fs, Pd, Z, T, M, eZ, eT, eM, eb, hs, hw, hne, hl, N, J, eN, eM2, hJ))
 
 def GZU(+level: U32, +crc: U32, +c: List<&2, List<&2, U32>>, +ok: {R.batches_ok(Lk.up(c)) == True{} : Bool}, +big: {BL.large(R.all_bytes(Lk.up(c))) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +Cb: Nat,
     +d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},

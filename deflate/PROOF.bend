@@ -16,6 +16,10 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./proof/cs13.bend as C13
 import ./proof/cr8.bend as Cr8
+import ./proof/cr9.bend as Cr9
+import ./proof/cs14.bend as C14
+import ./proof/spec.bend as Sm
+import ./SPEC.bend as S
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -70,12 +74,32 @@ def Laws.stream_cons(level, b, c, u, h):
 def Laws.conforms(level, xs, ok):
   Cr8.CF(level, xs, ok)
 
+# conforms_stream: cr9's CS.c (stl1's SFOLD joins the batches' streams,
+# each over the bytes before it, into one model stream with the last
+# batch's pad under a byte; cr7's infl reads it as SPEC.bend's derivation;
+# the bytes are bytes, read back from Sinks), given bln3's per-batch list
+# for a Data copy c of bs, as in the stream law
+def LCS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {BL.large(R.all_bytes(bs)) == True{} : Bool}) -> S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>:
+  match r:
+    case (+c, +ec):
+      Cr9.CS.c(level, bs, c, ec, ok, Sm.p2(15n), {==}, Lk.Bd(13n), Bl3.BLc(level, c, S6.OKc(bs, c, ec, ok), S6.BIGc(bs, c, ec, big)))
+
+def Laws.conforms_stream(level, bs, ok, big):
+  LCS(level, bs, Lk.DUP(bs), ok, big)
+
 # complete: cs13's complete. An Inflate derivation's blocks are a model
 # stream with its stored paddings (cs11, from cs6-cs10's bridges per
 # structure), the derivation's output is bytes (cs12), and the decoder
 # reads any such stream (cs13's DTp, top.bend's DT with any padding).
 def Laws.complete(z, out, tail, v, okz, ok):
   C13.complete(z, out, tail, v, okz, ok)
+
+# complete_large: cs14's complete_large. As complete, over inflate_stream
+# (pack_sized): dts's decoder from any start byte at any depth, now with any
+# stored padding (cs14's DTSp, decp's DECp.p), at pack_sized's depth
+# (ISTp), with the 1 GiB bounds of the stream law (d = 29).
+def Laws.complete_large(z, out, tail, v, okz, ok):
+  C14.complete_large(z, out, tail, v, okz, ok)
 
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():
