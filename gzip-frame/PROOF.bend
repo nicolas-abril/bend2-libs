@@ -112,8 +112,12 @@ def Laws.verified_at(level, bs, ok, big, d, hd, room):
 # complete: gzwd's CMP (gunzip_verified on any Gzip: pack_sized's array,
 # gzwc's UT for decode_verified, the packed output read back as its bytes),
 # with cs14's room for pack_sized from BL.large(z)
-def Laws.complete(z, out, v, okz, ok):
+# (the law's variables are used once each: CL takes them as Data)
+def CL(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +okz: {BL.large(z) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}) -> {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}:
   Wd.CMP(z, out, Cs.large.hB(z, okz, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==})), ok, v)
+
+def Laws.complete(z, out, v, okz, ok):
+  CL(z, out, v, okz, ok)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():
