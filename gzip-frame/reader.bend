@@ -372,3 +372,156 @@ def grow_in(r: Rd, d: Nat) -> Rd:
   match r:
     case Rd{z, crc, cnt, total, from, at, eof, st}:
       Rd{W.grow_in(z, d), crc, cnt, total, from, at, eof, st}
+
+# A source
+# --------
+# The reader over a file, read window by window, as a request machine: the
+# caller looks at the output window (GWin, then gs_next), fills the input
+# window from the file (GFill, then gs_fed), lets the reader go on (GYield,
+# its fuel spent: gs_go), or meets damage (GBad). Output windows are 2^18
+# words, decoded below byte out_lim(); the input window of cin bytes (2^din
+# words) holds the file's bytes from byte inb on, at most cin - 16 of them,
+# and doubles when a gzip header does not fit it.
+
+def out_lim() -> U32:
+  1048560
+
+# the input: the file's byte at the input window's start, the file's size,
+# the input window's bytes and depth
+type Gi is Data:
+  Gi{inb: U32, size: U32, cin: U32, din: Nat}
+
+def gi_inb(+g: Gi) -> U32:
+  match g:
+    case Gi{inb, size, cin, din}:
+      inb
+
+def gi_size(+g: Gi) -> U32:
+  match g:
+    case Gi{inb, size, cin, din}:
+      size
+
+def gi_cin(+g: Gi) -> U32:
+  match g:
+    case Gi{inb, size, cin, din}:
+      cin
+
+def gi_din(+g: Gi) -> Nat:
+  match g:
+    case Gi{inb, size, cin, din}:
+      din
+
+# the input window's start moved on by s bytes
+def gi_moved(+g: Gi, +s: U32) -> Gi:
+  match g:
+    case Gi{inb, size, cin, din}:
+      Gi{(inb + s : U32), size, cin, din}
+
+def gi_grow(+g: Gi) -> Gi:
+  match g:
+    case Gi{inb, size, cin, din}:
+      Gi{inb, size, (cin + cin : U32), Nat.add(din, 1n)}
+
+# the input window doubled when full
+def gi_grown(full: Bool, +g: Gi) -> Gi:
+  match full:
+    case True{}:
+      gi_grow(g)
+    case False{}:
+      g
+
+# the reader (its output or input window taken out while the caller holds
+# it) and its input
+type Gs is Type:
+  Gs{r: Rd, g: Gi}
+
+# what the source asks: look at the output window's n bytes (eof: every
+# member read and checked; hand a back to gs_next), fill k bytes of the
+# file from byte off into a from byte start (hand a back to gs_fed), go on
+# (gs_go), or stop: damage
+type Gq is Type:
+  GWin{a: Array<U32>, n: U32, eof: Bool, s: Gs}
+  GFill{a: Array<U32>, off: U32, start: U32, k: U32, s: Gs}
+  GYield{s: Gs}
+  GBad{st: Rs}
+
+def gs_fill(t: Array<U32> & U32 & U32 & Rd, +g: Gi) -> Gq:
+  (a, n, p, r) = t
+  +nn = n
+  +left = (gi_size(g) - gi_inb(g) - nn : U32)
+  +room = (gi_cin(g) - 16 - nn : U32)
+  GFill{a, (gi_inb(g) + nn : U32), nn, pick(U32.is_lt(left, room), left, room), Gs{r, g}}
+
+def grow_if(full: Bool, r: Rd, d: Nat) -> Rd:
+  match full:
+    case True{}:
+      grow_in(r, d)
+    case False{}:
+      r
+
+def gs_feed1(t: Array<U32> & U32 & U32 & Rd, +g: Gi) -> Gq:
+  (a, n, p, r) = t
+  +nn = n
+  +full = U32.is_le((gi_cin(g) - 16 : U32), nn)
+  gs_fill(take_in(grow_if(full, fed(a, nn, False{}, r), Nat.add(gi_din(g), 1n))), gi_grown(full, g))
+
+# more input: the input window slid to the reader's word (its start moves
+# on), doubled if still full, then filled on
+def gs_feed(c: Rd & U32, +g: Gi) -> Gq:
+  (r, s) = c
+  +ss = s
+  gs_feed1(take_in(r), gi_moved(g, ss))
+
+def gs_win(t: Array<U32> & U32 & Rd, eof: Bool, +g: Gi) -> Gq:
+  (a, pos, r) = t
+  GWin{a, pos, eof, Gs{r, g}}
+
+# the request for where the reader stopped
+def gs_after(r: Rd, +g: Gi) -> Gq:
+  match r:
+    case Rd{z, crc, cnt, total, from, at, eof, st}:
+      match st:
+        case RFull{}:
+          gs_win(take(Rd{z, crc, cnt, total, from, at, eof, RFull{}}), False{}, g)
+        case RDone{}:
+          gs_win(take(Rd{z, crc, cnt, total, from, at, eof, RDone{}}), True{}, g)
+        case RGo{}:
+          GYield{Gs{Rd{z, crc, cnt, total, from, at, eof, RGo{}}, g}}
+        case RIn{}:
+          gs_feed(compact_in(Rd{z, crc, cnt, total, from, at, eof, RIn{}}), g)
+        case RBadCrc{}:
+          GBad{RBadCrc{}}
+        case RBadSize{}:
+          GBad{RBadSize{}}
+        case RBadData{}:
+          GBad{RBadData{}}
+
+# the source over a file of size bytes whose first k are in a (all of
+# them, or cin - 16), an input window of 2^din words (cin bytes)
+def gs_start(a: Array<U32>, +k: U32, +size: U32, +cin: U32, din: Nat) -> Gq:
+  gs_after(more(start(a, k, U32.is_eq(k, size), 18n), out_lim()), Gi{0, size, cin, din})
+
+# the bytes to drop from an output window of n bytes, asked to drop s: at
+# most s, its last 32 KiB (the history) kept, a multiple of 4
+def drop_for(+n: U32, +s: U32) -> U32:
+  +h = pick(U32.is_lt(32768, n), (n - 32768 : U32), 0)
+  (pick(U32.is_lt(s, h), s, h) .&. 4294967292 : U32)
+
+# the output window a handed back, its first d bytes (from drop_for)
+# dropped, and the reader on
+def gs_next(a: Array<U32>, s: Gs, +d: U32) -> Gq:
+  match s:
+    case Gs{r, g}:
+      gs_after(more(slide(put(a, r), d), out_lim()), g)
+
+# the input window a handed back, filled with k bytes from byte start
+def gs_fed(a: Array<U32>, +start: U32, +k: U32, s: Gs) -> Gq:
+  match s:
+    case Gs{r, +g}:
+      gs_after(more(fed(a, (start + k : U32), U32.is_eq((gi_inb(g) + start + k : U32), gi_size(g)), r), out_lim()), g)
+
+# the reader on after a yield
+def gs_go(s: Gs) -> Gq:
+  match s:
+    case Gs{r, g}:
+      gs_after(more(r, out_lim()), g)
