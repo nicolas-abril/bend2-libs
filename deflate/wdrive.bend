@@ -110,7 +110,10 @@ def dw_end(g: Gb, br: D.Br, +inb: U32, +base: U32, acc: List<&2, Wv>) -> Ds:
 
 # more input: the input window slid to the reader's word (its start moves
 # on by s), then filled on from the file with as many bytes as fit
-# (cin - 16 in all) or are left
+# (cin - 17 in all) or are left. Why 17 and not 16: the proof's block
+# lemmas need 128 bits of view past the bits they read, within the
+# window's cin bytes; at cin - 16 a stream ending at z's last byte would
+# leave only its pad bits and 15 zero bytes (120 bits) past its end
 def dw_fill(br: D.Br, out: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +inb: U32, +z: List<&2, U32>, +cin: U32, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
   match br:
     case D.Br{a, bp, n, buf, bc}:
@@ -120,7 +123,7 @@ def dw_fill(br: D.Br, out: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +inb: U3
       +n1 = (nn - s : U32)
       +i1 = (inb + s : U32)
       +left = (BL.len(z) - i1 - n1 : U32)
-      +room = (cin - 16 - n1 : U32)
+      +room = (cin - 17 - n1 : U32)
       +k = pick(U32.is_lt(left, room), left, room)
       DQ{W.Wz{D.Br{put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat((i1 + n1 : U32))), U32.to_nat(k)), W.shift(a, s, nn), n1), (b - s : U32), (n1 + k : U32), buf, bc}, out, pos, ph, last}, i1, U32.is_eq((i1 + n1 + k : U32), BL.len(z)), ss, base, acc}
 
@@ -171,21 +174,22 @@ def drive(fuel: Nat, ds: Ds, +zs: List<&2, U32>, +cin: U32) -> Dv:
 
 # The drive of the raw DEFLATE stream at the start of z, with fuel runs,
 # asking to drop ss's bytes from each output window in turn: its first
-# input window is z's first k bytes, k at most cin - 16 (all of z when
-# cin - 16 wraps: cin = 0 is the whole input in memory), in an array of
-# 2^d words
+# input window is z's first k bytes, k at most cin - 17 (all of z when
+# cin - 17 wraps: cin = 0 is the whole input in memory; 17 as dw_fill's),
+# in an array of 2^d words
 def run(fuel: Nat, +z: List<&2, U32>, ss: List<&2, U32>, d: Nat, +cin: U32) -> Dv:
   +n = BL.len(z)
-  +k = pick(U32.is_lt(n, (cin - 16 : U32)), n, (cin - 16 : U32))
+  +k = pick(U32.is_lt(n, (cin - 17 : U32)), n, (cin - 17 : U32))
   drive(fuel, DQ{W.start(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), 0, k, 18n), 0, U32.is_eq(k, n), ss, 0, []}, z, cin)
 
 # whether the input a drive starts from is one it takes: the whole input
-# in the first window (it fits cin - 16 as U32, so cin = 0 always does),
-# an array of 2^d words with 16 bytes to spare; or input windows of
+# in the first window (it fits cin - 17 as U32, so cin = 0 always does),
+# an array of 2^d words with 17 bytes to spare (as dw_fill's: 128 bits of
+# view past the stream's end); or input windows of
 # cin = 2^(d + 2) bytes, 2^12 to 2^29
 def inputs_ok(+z: List<&2, U32>, +d: Nat, +cin: U32) -> Bool:
   +n = BL.len(z)
-  Bool.and(U32.is_lt(n, (cin - 16 : U32)), Bool.and(Nat.is_lt(d, 29n), U32.is_le((n + 16 : U32), U32.shln(4, d)))) || Bool.and(Nat.is_lt(9n, d), Bool.and(Nat.is_lt(d, 28n), U32.is_eq(cin, U32.shln(4, d))))
+  Bool.and(U32.is_lt(n, (cin - 17 : U32)), Bool.and(Nat.is_lt(d, 29n), U32.is_le((n + 17 : U32), U32.shln(4, d)))) || Bool.and(Nat.is_lt(9n, d), Bool.and(Nat.is_lt(d, 28n), U32.is_eq(cin, U32.shln(4, d))))
 
 # every request at least m
 def all_ge(ss: List<&2, U32>, +m: U32) -> Bool:

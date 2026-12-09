@@ -47,7 +47,7 @@ def reps(n: Nat, +x: U32) -> List<&2, U32>:
 
 def go(+z: List<&2, U32>, +out: List<&2, U32>, +e: U32) -> IO(Unit):
   +fuel = Nat.add(Nat.mul(4n, U32.to_nat(BL.len(z))), 1048576n)
-  +dw = Words.depth_for(((BL.len(z) >> 2n) + 4 : U32))
+  +dw = Words.depth_for(((BL.len(z) >> 2n) + 5 : U32))
   do IO<Unit>:
     Unit <- IO.print("inputs_ok: " ++ U32.show(b2u(Wd.inputs_ok(z, 18n, 1048576))) ++ " " ++ U32.show(b2u(Wd.inputs_ok(z, 10n, 4096))) ++ " " ++ U32.show(b2u(Wd.inputs_ok(z, dw, 0))))
     Unit <- IO.print(show("file, drop all", out, e, Wd.run(fuel, z, [], 18n, 1048576)))
