@@ -3,11 +3,17 @@
 # only sets the phase to the fixed tables' Huffman body.
 import Base
 import ./spec.bend as S
+import ./stream.bend as St
 import ./hblock.bend as Hb
+import ./wcodes.bend as Wc
+import ./hufflens.bend as Hl
 import ../deflate.bend as D
 import ../window.bend as W
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/divmod.bend as DM
 
 # Exported: a header slice over a fixed block's 3 bits leaves the reader
 # past them, in the fixed tables' Huffman phase
@@ -21,3 +27,130 @@ def WFX(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   Equal.trans(W.Wz, W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos), W.wh_head((Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), out, pos), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_tables()}, fin}, e1,
     Equal.trans(W.Wz, W.wh_run(U32.is_eq(U32.shrn(X, 1n), 0), U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(False{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_tables()}, fin}, e2,
       Equal.trans(W.Wz, W.wh_run(False{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(False{}, True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_tables()}, fin}, e3, e4)))
+
+# Huffman slices
+# --------------
+
+# Exported: k symbols of a Huffman block, k = |us| for tokens us without
+# the end of block (wcodes' CP.eq): the reader past them, their bytes on
+# the history, still in the block
+def WCK(+us: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(Wc.enctl(l1, l2, us), R) : List<&2, Bool>}, +hw: {Wc.tswl(us, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(us, os)), Lk.Bd(e)) == True{} : Bool}, +k: U32, +hk: {U32.to_nat(k) == Hb.lent(us) : Nat}) -> {W.wc_run(False{}, False{}, k, Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), at, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, last) == W.Wz{Hb.BR(d, rs, n, Wc.tsrl(us, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(us, os))), Hb.tsa(us, at), W.PHuf{D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}}, last} : W.Wz}:
+  Equal.trans(W.Wz, W.wc_of(D.codes(U32.to_nat(k), D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), k, at, last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}})), W.wc_of(D.codes(Hb.lent(us), D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), k, at, last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}})), W.Wz{Hb.BR(d, rs, n, Wc.tsrl(us, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(us, os))), Hb.tsa(us, at), W.PHuf{D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}}, last},
+    Equal.cong(Nat, W.Wz, z => W.wc_of(D.codes(z, D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), k, at, last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}})), U32.to_nat(k), Hb.lent(us), hk),
+    Equal.cong(D.Cd, W.Wz, c => W.wc_of(c), D.codes(Hb.lent(us), D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), k, at, last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}}), D.Cd{D.Inf{Hb.BR(d, rs, n, Wc.tsrl(us, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(us, os))), k, Hb.tsa(us, at), last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}},
+      Wc.CP.eq(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, k, last, R, hR, hv, hw, hO)))
+
+# Exported: k symbols, k past the block's tokens ts (hblock's CL.eq): the
+# reader past them and the end of block, their bytes on the history, the
+# block done
+def WCE(+ts: List<&2, St.Tk>, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +at: U32, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +last: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(St.encts(l1, l2, ts), R) : List<&2, Bool>}, +hw: {Hb.tsw(ts, l1, l2, os) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(St.tsem(ts, os)), Lk.Bd(e)) == True{} : Bool}, +k: U32, +hk: {Nat.is_lt(Hb.lent(ts), U32.to_nat(k)) == True{} : Bool}) -> {W.wc_run(False{}, False{}, k, Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), at, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, last) == W.Wz{Hb.BR(d, rs, n, Hb.tsr(ts, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), Hb.tsa(ts, at), W.PHead{}, last} : W.Wz}:
+  Equal.cong(D.Cd, W.Wz, c => W.wc_of(c), D.codes(U32.to_nat(k), D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), k, at, last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, False{}}), D.Cd{D.Inf{Hb.BR(d, rs, n, Hb.tsr(ts, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), k, Hb.tsa(ts, at), last}, D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}, True{}},
+    Hb.CL.eq(U32.to_nat(k), ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, e, he, h2e, os, at, hat, k, last, R, hR, hv, hw, hO, hk))
+
+# A Huffman slice's size
+# ----------------------
+
+def mul.lec(a: Nat, b: Nat, +c: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(Nat.mul(a, c), 1n+Nat.mul(b, c)) == True{} : Bool}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+(+p) 0n:
+      Nt.nolt0({Nat.is_lt(Nat.mul(1n+p, c), 1n+Nat.mul(0n, c)) == True{} : Bool}, p, h)
+    case 1n+(+p) 1n+(+q):
+      Nt.add.le.r(c, Nat.mul(p, c), Nat.mul(q, c), mul.lec(p, q, c, h))
+
+def min.l.go(c: Bool, +a: U32, +b: U32, +e: {U32.is_lt(a, b) == c : Bool}) -> {Nat.is_lt(U32.to_nat(D.pick(c, a, b)), 1n+U32.to_nat(a)) == True{} : Bool}:
+  match c:
+    case True{}:
+      Nt.le.refl(U32.to_nat(a))
+    case False{}:
+      Nt.nlt.le(U32.to_nat(b), U32.to_nat(a), Nt.u.nlt(a, b, e))
+
+def min.r.go(c: Bool, +a: U32, +b: U32, +e: {U32.is_lt(a, b) == c : Bool}) -> {Nat.is_lt(U32.to_nat(D.pick(c, a, b)), 1n+U32.to_nat(b)) == True{} : Bool}:
+  match c:
+    case True{}:
+      Nt.lt.le1(U32.to_nat(a), U32.to_nat(b), Nt.u.lt(a, b, e))
+    case False{}:
+      Nt.le.refl(U32.to_nat(b))
+
+# Exported: min(a, b) is at most a and at most b
+def min.l(+a: U32, +b: U32) -> {Nat.is_lt(U32.to_nat(W.min(a, b)), 1n+U32.to_nat(a)) == True{} : Bool}:
+  min.l.go(U32.is_lt(a, b), a, b, {==})
+
+def min.r(+a: U32, +b: U32) -> {Nat.is_lt(U32.to_nat(W.min(a, b)), 1n+U32.to_nat(b)) == True{} : Bool}:
+  min.r.go(U32.is_lt(a, b), a, b, {==})
+
+# a nonzero word is positive
+def nz.go(x: Nat, +k: U32, +e: {U32.to_nat(k) == x : Nat}, +h: {U32.is_eq(k, 0) == False{} : Bool}) -> {Nat.is_lt(0n, x) == True{} : Bool}:
+  match x:
+    case 0n:
+      +ek = Nt.uinj(k, 0, Equal.trans(Nat, U32.to_nat(k), 0n, U32.to_nat(0), e, {==}))
+      Nt.clash.ft({Nat.is_lt(0n, 0n) == True{} : Bool}, Equal.trans(Bool, False{}, U32.is_eq(k, 0), True{}, Equal.sym(Bool, U32.is_eq(k, 0), False{}, h), Equal.cong(U32, Bool, z => U32.is_eq(z, 0), k, 0, ek)))
+    case 1n+(+p):
+      {==}
+
+def nz(+k: U32, +h: {U32.is_eq(k, 0) == False{} : Bool}) -> {Nat.is_lt(0n, U32.to_nat(k)) == True{} : Bool}:
+  nz.go(U32.to_nat(k), k, {==}, h)
+
+def pos.le0(-A: Type, K: Nat, +h0: {Nat.is_lt(0n, K) == True{} : Bool}, +hk: {Nat.is_lt(K, 1n) == True{} : Bool}) -> A:
+  match K:
+    case 0n:
+      Nt.clash.ft(A, h0)
+    case 1n+(+p):
+      Nt.nolt0(A, p, hk)
+
+def room.go(c: Bool, +pos: U32, +lim: U32, +e: {U32.is_lt(pos, lim) == c : Bool}, +k: U32, +hk: {Nat.is_lt(U32.to_nat(k), 1n+U32.to_nat(U32.div(D.pick(c, (lim - pos : U32), 0), 258))) == True{} : Bool}, +hkr: {U32.is_eq(U32.div(D.pick(c, (lim - pos : U32), 0), 258), 0) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 258n), U32.to_nat(pos)), 1n+U32.to_nat(lim)) == True{} : Bool}:
+  match c:
+    case False{}:
+      Nt.clash.ft({Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 258n), U32.to_nat(pos)), 1n+U32.to_nat(lim)) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, hkr))
+    case True{}:
+      +P = U32.to_nat(pos)
+      +L = U32.to_nat(lim)
+      +K = U32.to_nat(k)
+      +hLP = Arr.V.Lt.asym(P, L, Nt.u.lt(pos, lim, e))
+      +eR = Arr.BP.U.sub(lim, pos, hLP)
+      +Kr = U32.to_nat(U32.div((lim - pos : U32), 258))
+      +Mr = U32.to_nat(U32.mod((lim - pos : U32), 258))
+      +eq = Equal.trans(Nat, Nat.add(Nat.mul(Kr, 258n), Mr), U32.to_nat((lim - pos : U32)), Nat.sub(L, P), Nt.ud.eq((lim - pos : U32), 258, DM.div.ok((lim - pos : U32), 258, {==}, {==})), eR)
+      +m1 = Nt.le.rwb(Nat.mul(Kr, 258n), Nat.add(Nat.mul(Kr, 258n), Mr), Nat.sub(L, P), eq, Nt.le.addr(Nat.mul(Kr, 258n), Mr))
+      +m2 = Nt.le.trans(Nat.mul(K, 258n), Nat.mul(Kr, 258n), Nat.sub(L, P), mul.lec(K, Kr, 258n, hk), m1)
+      +m3 = Nt.add.le.l(Nat.mul(K, 258n), Nat.sub(L, P), P, m2)
+      +e4 = Equal.trans(Nat, Nat.add(Nat.sub(L, P), P), Nat.add(P, Nat.sub(L, P)), L, Arr.C4.Nat.add_comm(Nat.sub(L, P), P), Hl.add_sub(P, L, hLP))
+      Nt.le.rwb(Nat.add(Nat.mul(K, 258n), P), Nat.add(Nat.sub(L, P), P), L, e4, m3)
+
+# Exported: k symbols of at most 258 bytes each fit below lim, for k at
+# most the slice's kr = room(pos, lim) / 258, kr nonzero
+def SLo(+pos: U32, +lim: U32, +k: U32, +hk: {Nat.is_lt(U32.to_nat(k), 1n+U32.to_nat((W.room(pos, lim) / 258 : U32))) == True{} : Bool}, +hkr: {U32.is_eq((W.room(pos, lim) / 258 : U32), 0) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 258n), U32.to_nat(pos)), 1n+U32.to_nat(lim)) == True{} : Bool}:
+  room.go(U32.is_lt(pos, lim), pos, lim, {==}, k, hk, hkr)
+
+def bud.go(c: Bool, +b: U32, +e: {U32.is_lt(16, b) == c : Bool}, +k: U32, +hk: {Nat.is_lt(U32.to_nat(k), 1n+U32.to_nat(D.pick(c, ((b - 16 : U32) / 6 : U32), 0))) == True{} : Bool}, +h0: {Nat.is_lt(0n, U32.to_nat(k)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 6n), 16n), 1n+U32.to_nat(b)) == True{} : Bool}:
+  match c:
+    case False{}:
+      pos.le0({Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 6n), 16n), 1n+U32.to_nat(b)) == True{} : Bool}, U32.to_nat(k), h0, hk)
+    case True{}:
+      +B = U32.to_nat(b)
+      +K = U32.to_nat(k)
+      +hB = Arr.V.Lt.asym(16n, B, Nt.u.lt(16, b, e))
+      +eR = Arr.BP.U.sub(b, 16, hB)
+      +Ki = U32.to_nat(((b - 16 : U32) / 6 : U32))
+      +Mi = U32.to_nat(((b - 16 : U32) % 6 : U32))
+      +eq = Equal.trans(Nat, Nat.add(Nat.mul(Ki, 6n), Mi), U32.to_nat((b - 16 : U32)), Nat.sub(B, 16n), Nt.ud.eq((b - 16 : U32), 6, DM.div.ok((b - 16 : U32), 6, {==}, {==})), eR)
+      +m1 = Nt.le.rwb(Nat.mul(Ki, 6n), Nat.add(Nat.mul(Ki, 6n), Mi), Nat.sub(B, 16n), eq, Nt.le.addr(Nat.mul(Ki, 6n), Mi))
+      +m2 = Nt.le.trans(Nat.mul(K, 6n), Nat.mul(Ki, 6n), Nat.sub(B, 16n), mul.lec(K, Ki, 6n, hk), m1)
+      +m3 = Nt.add.le.l(Nat.mul(K, 6n), Nat.sub(B, 16n), 16n, m2)
+      +e4 = Equal.trans(Nat, Nat.add(Nat.sub(B, 16n), 16n), Nat.add(16n, Nat.sub(B, 16n)), B, Arr.C4.Nat.add_comm(Nat.sub(B, 16n), 16n), Hl.add_sub(16n, B, hB))
+      Nt.le.rwb(Nat.add(Nat.mul(K, 6n), 16n), Nat.add(Nat.sub(B, 16n), 16n), B, e4, m3)
+
+# Exported: k symbols of at most 6 bytes each (48 bits) and 16 bytes to
+# spare fit in the budget b, for nonzero k at most the slice's ki
+def SLi(+b: U32, +k: U32, +hk: {Nat.is_lt(U32.to_nat(k), 1n+U32.to_nat(D.pick(U32.is_lt(16, b), ((b - 16 : U32) / 6 : U32), 0))) == True{} : Bool}, +h0: {U32.is_eq(k, 0) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.mul(U32.to_nat(k), 6n), 16n), 1n+U32.to_nat(b)) == True{} : Bool}:
+  bud.go(U32.is_lt(16, b), b, {==}, k, hk, nz(k, h0))
+
+# Exported: a Huffman slice with room for symbols runs them (wc_run's
+# symbols case) on k = min(kr, ki)
+def SLH(-br: D.Br, +bud: U32, -out: Array<U32>, +pos: U32, -hs: D.Hs, +last: Bool, +lim: U32, +hkr: {U32.is_eq((W.room(pos, lim) / 258 : U32), 0) == False{} : Bool}, +hk: {U32.is_eq(W.min((W.room(pos, lim) / 258 : U32), D.pick(U32.is_lt(16, bud), ((bud - 16 : U32) / 6 : U32), 0)), 0) == False{} : Bool}) -> {W.sl_huf((br, bud), out, pos, hs, last, lim) == W.wc_run(False{}, False{}, W.min((W.room(pos, lim) / 258 : U32), D.pick(U32.is_lt(16, bud), ((bud - 16 : U32) / 6 : U32), 0)), br, out, pos, hs, last) : W.Wz}:
+  +kr = (W.room(pos, lim) / 258 : U32)
+  +kk = W.min((W.room(pos, lim) / 258 : U32), D.pick(U32.is_lt(16, bud), ((bud - 16 : U32) / 6 : U32), 0))
+  Equal.trans(W.Wz, W.wc_run(U32.is_eq(kr, 0), U32.is_eq(kk, 0), kk, br, out, pos, hs, last), W.wc_run(False{}, U32.is_eq(kk, 0), kk, br, out, pos, hs, last), W.wc_run(False{}, False{}, kk, br, out, pos, hs, last),
+    Equal.cong(Bool, W.Wz, c => W.wc_run(c, U32.is_eq(kk, 0), kk, br, out, pos, hs, last), U32.is_eq(kr, 0), False{}, hkr),
+    Equal.cong(Bool, W.Wz, c => W.wc_run(False{}, c, kk, br, out, pos, hs, last), U32.is_eq(kk, 0), False{}, hk))
