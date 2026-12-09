@@ -132,6 +132,7 @@ F2 = "U32.to_nat((%s + 1 : U32))" % ns["TOT"]
 LA = "lenA(ann(rle))"
 EXTRA += [
     ("WDH.c", "{Nat.is_lt(nc, 20n) == True{} : Bool}", "w6"),
+    ("WDH.a8", "{all8(cl) == True{} : Bool}", "w8"),
     ("WDH.n", "{Nat.is_lt(%s, Nat.add(289n, 33n)) == True{} : Bool}" % LA,
      "Nt.le.lt(%s, Nat.add(nl, nd), Nat.add(289n, 33n), Equal.trans(Bool, Nat.is_lt(%s, 1n+Nat.add(nl, nd)), Nat.is_lt(%s, %s), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(%s, z), 1n+Nat.add(nl, nd), %s, Equal.sym(Nat, %s, 1n+Nat.add(nl, nd), eF)), hfA), hlt)"
      % (LA, LA, LA, F2, LA, F2, F2)),
