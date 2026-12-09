@@ -71,7 +71,6 @@ if os.environ.get("WDK"):
     wterms, wproofs, NAME = wterms[:k + 1], wproofs[:k], "WDT"
 body = chain("W.Wz", wterms, wproofs)
 concl = eqT(wterms[0], wterms[-1], "W.Wz")
-lets = pruned(L, body)
 
 
 # the parameters the rest needs
@@ -93,27 +92,42 @@ def split_params(p):
 
 params = split_params(DBP)
 pname = lambda p: p.split(":", 1)[0].strip().lstrip("+-")
-need = set(re.findall(r"[A-Za-z0-9_.]+", concl + lets + body))
-keep = [False] * len(params)
-for i in range(len(params) - 1, -1, -1):
-    if pname(params[i]) in need:
-        keep[i] = True
-        need |= set(re.findall(r"[A-Za-z0-9_.]+", params[i].split(":", 1)[1]))
-P = ", ".join(p for p, k in zip(params, keep) if k)
-
-text = "def %s(%s) -> %s:\n%s\n  %s\n" % (NAME, P, concl, lets, body)
 # hdyn's names, qualified
 hd = open(os.path.join(HERE, "hdyn.bend")).read()
 defs = sorted(set(re.findall(r"^def ([A-Za-z0-9_.]+)\(", hd, re.M)), key=len, reverse=True)
 types = set(re.findall(r"^type ([A-Za-z0-9_]+)", hd, re.M)) | set(re.findall(r"^  ([A-Z][A-Za-z0-9_]*)\{", hd, re.M))
-local = set(pname(p) for p, k in zip(params, keep) if k) | set(l.split("=", 1)[0].strip().lstrip("+") for l in lets.split("\n") if l.strip())
-for nm in defs:
-    if nm in local:
-        continue
-    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\()" % re.escape(nm), "Hd." + nm, text)
-for nm in sorted(types, key=len, reverse=True):
-    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_.(])" % re.escape(nm), "Hd." + nm, text)
-    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\{)" % re.escape(nm), "Hd." + nm, text)
+
+
+def gen(NAME, concl, body):
+    lets = pruned(L, body)
+    need = set(re.findall(r"[A-Za-z0-9_.]+", concl + lets + body))
+    keep = [False] * len(params)
+    for i in range(len(params) - 1, -1, -1):
+        if pname(params[i]) in need:
+            keep[i] = True
+            need |= set(re.findall(r"[A-Za-z0-9_.]+", params[i].split(":", 1)[1]))
+    P = ", ".join(p for p, k in zip(params, keep) if k)
+    text = "def %s(%s) -> %s:\n%s\n  %s\n" % (NAME, P, concl, lets, body)
+    local = set(pname(p) for p, k in zip(params, keep) if k) | set(l.split("=", 1)[0].strip().lstrip("+") for l in lets.split("\n") if l.strip())
+    for nm in defs:
+        if nm in local:
+            continue
+        text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\()" % re.escape(nm), "Hd." + nm, text)
+    for nm in sorted(types, key=len, reverse=True):
+        text = re.sub(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_.(])" % re.escape(nm), "Hd." + nm, text)
+        text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\{)" % re.escape(nm), "Hd." + nm, text)
+    return text
+
+
+text = gen(NAME, concl, body)
+# the reader after the header, and the tables (for the slices after it)
+EXTRA = [
+    ("WDH.i", "{Hb.rinv(%s) == True{} : Bool}" % r6, "rli"),
+    ("WDH.v", "{Hb.rview(rs, E, %s) == rest : %s}" % (r6, LB), "rlv"),
+    ("WDH.tl", "{Hb.tbv(9n, %s, lit, %s, Q) == True{} : Bool}" % (T9, NL), "htL"),
+    ("WDH.td", "{Hb.tbv(5n, %s, dst, %s, Q) == True{} : Bool}" % (T5, ND), "htD"),
+]
+extra = "" if os.environ.get("WDK") else "".join("\n" + gen(nm, c, b) for nm, c, b in EXTRA)
 
 print("""# The windowed inflater's dynamic-Huffman header slice (window.bend's
 # sl_head, wh_run, wd_hlit .. wd_dist: the header and the tables, not the
@@ -150,4 +164,4 @@ def run.wdy(+fin: Bool, -br: D.Br, -out: Array<U32>, +pos: U32) -> {W.wh_run(U32
 # Exported: a header slice over a well-formed dynamic-Huffman block's
 # header (hdyn's dbw; the view is the header's bits, then rest) leaves the reader past the run-length tokens (r6, as
 # DB.eq's) in the Huffman phase with the block's two tables""")
-print(text, end="")
+print(text + extra, end="")
