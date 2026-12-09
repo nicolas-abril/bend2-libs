@@ -1052,12 +1052,14 @@ def part_e():
     TSRD = "Hb.tsr(ts, rs, lit, dst, Hy.rlR(Hy.ann(rle), rs, cl, Hy.clr(nc, rs, Hb.rk(rs, 4n, 4n, Hb.rk(rs, 5n, 5n, Hb.rk(rs, 5n, 5n, Hb.rk(rs, 3n, 3n, %s)))))))" % RS0_
 
     def concl(which, fuel, fs):
+        if which == "end":
+            return "RE(rs, E, T, run(%s, rs, %s))" % (fs, S0F)
         if which == "eq":
             return "{D.blocks(%s, %s) == %s : D.Inf}" % (fuel, RL(S0F), RL("run(%s, rs, %s)" % (fs, S0F)))
         return "{U32.to_nat(dat(run(%s, rs, %s))) == Pk.lenn(dos(run(%s, rs, %s))) : Nat}" % (fs, S0F, fs, S0F)
 
     def gen(which):
-        name = "BL" if which == "eq" else "BL.at"
+        name = {"eq": "BL", "at": "BL.at", "end": "BL.end"}[which]
         fuelp = "fuel: Nat, " if which == "eq" else ""
         hf = ", +hf: {Nat.is_lt(lenF(fs), 1n+fuel) == True{} : Bool}" if which == "eq" else ""
         C = lambda fuel, fs: concl(which, fuel, fs)
@@ -1222,7 +1224,14 @@ def part_e():
                         eX = chain("DS", [X, "run(Con{g, t}, rs, %s)" % NX, Y],
                                    [RUNS, cong("DS", "DS", "z => run(Con{g, t}, rs, z)", NX, DSN, ETA)])
                     back = sym("DS", X, Y, "eX")
-                    if which == "eq":
+                    if which == "end":
+                        if kind == "last":
+                            iv = split_top(INV)
+                            ih = "(%s, (%s, %s))" % (iv[7], iv[8], iv[18])
+                        else:
+                            ih = "BL.end(Con{g, t}, d, hd, h2, rs, hl, n, hn, e, he, h2e, cap, E, hEd, %s, Q, hQ, hwr, {==}, hO, hc)" % INV
+                        body = "%%bk : RE(rs, E, T, _)\n%s%s" % (i2, ih)
+                    elif which == "eq":
                         if EQD is None:
                             EQD = trans("D.Inf", "D.block(%s)" % RL(S0F), RL(NX), RL(DSN), EQ, cong("DS", "D.Inf", "z => %s" % RL("z"), NX, DSN, ETA))
                         t = ["D.blocks(1n+p, %s)" % RL(S0F), "D.blocks(p, D.block(%s))" % RL(S0F), "D.blocks(p, %s)" % RL(DSN)]
@@ -1251,6 +1260,8 @@ def part_e():
                                   cong("DS", "Nat", "z => Pk.lenn(dos(z))", Y, X, back)]
                         body = chain("Nat", t, ps)
                     l("eX", eX)
+                    if which == "end":
+                        l("bk", back)
                     need = pruned(ls, body)
                     if need:
                         lines.append(need)
@@ -1365,6 +1376,14 @@ def run.os(+fs: List<&2, St.Fb>, +rs: List<&2, U32>, +pos: U32, +buf: U32, +cnt:
     gen("eq")
     emit("# and the position written is the history's length")
     gen("at")
+    emit("""
+# and the reader ends where the view is T, what follows the blocks
+def RE(+rs: List<&2, U32>, +E: Nat, +T: List<&2, Bool>, +s: DS) -> Data:
+  match s:
+    case DS{+pos, +buf, +cnt, +P, +C, +os, +at, +last}:
+      Sigma<&2, &2, {U32.to_nat(pos) == P : Nat}, _ => Sigma<&2, &2, {U32.to_nat(cnt) == C : Nat}, _ => {Rd.VW(rs, E, P, C, buf) == T : List<&2, Bool>}>>
+""")
+    gen("end")
 
 
 emit('''
