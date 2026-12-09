@@ -246,9 +246,21 @@ def UT.o(%(HP)s, %(HDM)s, r: %(MFR)s) -> {Gz.decode_verified(%(AZ)s, n) == %(GOK
                (GOK, 'UT.os(U32.is_le(%s, 1073741824), %s)' % (SZ, OA))])))
 
 # ------------------------------------------------------------------ Many
-x2 = trl('o1', 'rest')
-MP = '%s, %s, +o1: %s, +rest: %s, +o2: %s, +k2: G.Gzip<rest, o2>, %s' % (HP, HDM, L, L, L, MFP % dict(o='o1', AZ=AZ, PR=PR, L=L, R8=x2['R8'], A0=A0, EO=EO))
-MA = '%s, hdm, o1, rest, o2, k2, %s' % (HA, MFA)
+# Generic in the array depth e, the answer g (dm's), the first member's
+# trailer values cv, sv and what follows it (rest, with bytes): gzwe's
+# rejected law uses it for damaged files.
+def trlg(tl):
+    t = ['U32.and(cv, 255)', 'U32.and(U32.shrn(cv, 8n), 255)', 'U32.and(U32.shrn(cv, 16n), 255)', 'U32.shrn(cv, 24n)']
+    u = ['U32.and(sv, 255)', 'U32.and(U32.shrn(sv, 8n), 255)', 'U32.and(U32.shrn(sv, 16n), 255)', 'U32.shrn(sv, 24n)']
+    return dict(R8=cons(t + u, tl))
+x2 = trlg('rest')
+AE = 'Arr.AR.toArr(Pk.packr(e, []))'
+HPG = ('+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: %(L)s, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, '
+       '+n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}, +e: Nat, -g: Gz.Gv, +hdm: {Gz.dm(%(AZ)s, n) == g : Gz.Gv}') % dict(L=L, AZ=AZ)
+HAG = 'd, hd, h2, z, hL, n, hn, e, g, hdm'
+MP = '%s, +o1: %s, +rest: %s, +h0r: {Nat.is_lt(0n, Pk.lenn(rest)) == True{} : Bool}, +cv: U32, +sv: U32, %s' % (HPG, L, L, MFP % dict(o='o1', AZ=AZ, PR=PR, L=L, R8=x2['R8'], A0=AE, EO='e'))
+MA = '%s, o1, rest, h0r, cv, sv, %s' % (HAG, MFA)
+MFRG = 'W8.MFR(d, z, e, [], o1, rest, 0, 0, n, cv, sv)'
 J = 'Nat.add(Pk.lenn(PRE), Nat.add(4n, Pk.lenn(rest)))'
 LZ = 'Nat.add(Pk.lenn(PRE), Nat.add(8n, Pk.lenn(rest)))'
 eLZ = chain('Nat', 'Pk.lenn(z)', [('Pk.lenn(BL.app(PRE, %s))' % x2['R8'], cong(L, 'Nat', 'l => Pk.lenn(l)', 'z', 'BL.app(PRE, %s)' % x2['R8'], 'hzP')), (LZ, 'Lk.lenn.app(PRE, %s)' % x2['R8'])])
@@ -262,10 +274,10 @@ hb4 = chain('Bool', 'Nat.is_lt(Nat.add(4n, %s), Lk.Bd(d))' % J, [
 XS = 'By.b4(By.byte0(Pk.Sp(%s, %s)), By.byte0(Pk.Sp(%s, 1n+%s)), By.byte0(Pk.Sp(%s, 2n+%s)), By.byte0(Pk.Sp(%s, 3n+%s)))' % (RS, J, RS, J, RS, J, RS, J)
 hG = 'Ow.le.ok(d, hd, h2, %s, %s, %s, Fs.SUBB(n, 4, %s, %s), H2.RL(d, z, hL), %s)' % (RS, N4, J, J, hx4m, hb4)
 FXS = FX % (AZ, NEW(XS))
-O1A = 'Arr.AR.toArr(Pk.packr(%s, Lk.rev_onto(o1, [])))' % EO
+O1A = 'Arr.AR.toArr(Pk.packr(e, Lk.rev_onto(o1, [])))'
 eE = chain('Ga.FinE', 'Ga.Ef(%s)' % FXS, [
-    ('Ga.Ef(%s)' % (FX % (AZ, A0)), 'Ga.FEN(d, z, q, n, %s, %s, 0)' % (XS, EO)),
-    ('Ga.FinE{%s, k, en}' % AZ, cong('Gz.Fin', 'Ga.FinE', 'f => Ga.Ef(f)', FX % (AZ, A0), 'Gz.Fin{%s, %s, k, en}' % (AZ, O1A), 'hfin'))])
+    ('Ga.Ef(%s)' % (FX % (AZ, AE)), 'Ga.FEN(d, z, q, n, %s, e, 0)' % XS),
+    ('Ga.FinE{%s, k, en}' % AZ, cong('Gz.Fin', 'Ga.FinE', 'f => Ga.Ef(f)', FX % (AZ, AE), 'Gz.Fin{%s, %s, k, en}' % (AZ, O1A), 'hfin'))])
 # en == n - 8 is impossible: rest has bytes
 hx8m = chain('Nat', 'U32.to_nat(n)', [('Pk.lenn(z)', 'hn'), (LZ, eLZ), ('Nat.add(Nat.add(Pk.lenn(PRE), Pk.lenn(rest)), U32.to_nat(8))', 'ADDR(8n, Pk.lenn(PRE), Pk.lenn(rest))')])
 eGrow = chain('Nat', 'Pk.lenn(PRE)', [
@@ -276,32 +288,34 @@ dsm_true = chain('Gz.Gv', 'Gz.dv_body(Gz.gz_body_at(%s, 0, n), n, %s)' % (AZ, XS
     ('Gz.dv_body((%s, q), n, %s)' % (AZ, XS), cong(PR, 'Gz.Gv', 'r => Gz.dv_body(r, n, %s)' % XS, 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
     ('DV2(Ga.Ef(%s), Fo(%s), n, %s)' % (FXS, FXS, XS), 'DF(%s, n, %s)' % (FXS, XS)),
     ('DV2(Ga.FinE{%s, k, en}, Fo(%s), n, %s)' % (AZ, FXS, XS), cong('Ga.FinE', 'Gz.Gv', 'f => DV2(f, Fo(%s), n, %s)' % (FXS, XS), 'Ga.Ef(%s)' % FXS, 'Ga.FinE{%s, k, en}' % AZ, eE)),
-    (GOK, 'UT.mo(U32.is_eq(en, %s), %s, {==})' % (N8, MA))])
+    ('g', 'UT.mo(U32.is_eq(en, %s), %s, {==})' % (N8, MA))])
 w('''# Several members
 # ----------------
 
 # after the fast path's inflate: the first member ends before n - 8, so dm
-def UT.mo(b2: Bool, %(MP)s, +hb2: {U32.is_eq(en, %(N8)s) == b2 : Bool}) -> {Gz.dv_one(b2, %(AZ)s, Fo(%(FXS)s), k, n, %(XS)s) == %(GOK)s : Gz.Gv}:
+def UT.mo(b2: Bool, %(MP)s, +hb2: {U32.is_eq(en, %(N8)s) == b2 : Bool}) -> {Gz.dv_one(b2, %(AZ)s, Fo(%(FXS)s), k, n, %(XS)s) == g : Gz.Gv}:
   match b2:
     case False{}:
       hdm
     case True{}:
-      NOGROW({Gz.dv_one(True{}, %(AZ)s, Fo(%(FXS)s), k, n, %(XS)s) == %(GOK)s : Gz.Gv}, Pk.lenn(PRE), Pk.lenn(rest), GZP(rest, o2, k2), %(eGrow)s)
+      NOGROW({Gz.dv_one(True{}, %(AZ)s, Fo(%(FXS)s), k, n, %(XS)s) == g : Gz.Gv}, Pk.lenn(PRE), Pk.lenn(rest), h0r, %(eGrow)s)
 
-def UT.ms(b: Bool, %(MP)s) -> {Gz.dv_sized(b, %(AZ)s, n, %(XS)s) == %(GOK)s : Gz.Gv}:
+def UT.ms(b: Bool, %(MP)s) -> {Gz.dv_sized(b, %(AZ)s, n, %(XS)s) == g : Gz.Gv}:
   match b:
     case False{}:
       hdm
     case True{}:
       %(dsm)s
 
-def UT.m(%(HP)s, %(HDM)s, +o1: %(L)s, +rest: %(L)s, +o2: %(L)s, +k2: G.Gzip<rest, o2>, r: %(MFR)s) -> {Gz.decode_verified(%(AZ)s, n) == %(GOK)s : Gz.Gv}:
+# Exported: a first member at 0 (its facts r, for any array depth e and
+# trailer values) with bytes after it: decode_verified is dm
+def UT.m(%(HPG)s, +o1: %(L)s, +rest: %(L)s, +h0r: {Nat.is_lt(0n, Pk.lenn(rest)) == True{} : Bool}, +cv: U32, +sv: U32, r: %(MFR)s) -> {Gz.decode_verified(%(AZ)s, n) == g : Gz.Gv}:
 %(match)s
-''' % dict(N8=N8, MP=MP, AZ=AZ, FXS=FXS, XS=XS, GOK=GOK, eGrow=eGrow, dsm=dsm_true, HP=HP, HDM=HDM, L=L, MFR=mfr('o1', 'rest'),
+''' % dict(N8=N8, MP=MP, AZ=AZ, FXS=FXS, XS=XS, eGrow=eGrow, dsm=dsm_true, HPG=HPG, L=L, MFR=MFRG,
            match=MATCH % chain('Gz.Gv', 'Gz.decode_verified(%s, n)' % AZ, [
                ('Gz.dv_magic((%s, True{}), n)' % AZ, cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_magic(r, n)', 'Gz.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
                ('Gz.dv_size((%s, %s), n)' % (AZ, XS), cong(PR, 'Gz.Gv', 'r => Gz.dv_size(r, n)', 'Words.le32_at(%s, %s)' % (AZ, N4), '(%s, %s)' % (AZ, XS), hG)),
-               (GOK, 'UT.ms(U32.is_le(%s, 1073741824), %s)' % (XS, MA))])))
+               ('g', 'UT.ms(U32.is_le(%s, 1073741824), %s)' % (XS, MA))])))
 
 
 # bounds on o1 from out == o1 ++ o2 (gzw9's eH / bnd, Hf := rev_onto(out, []))
@@ -328,10 +342,10 @@ def UT.s(%(HP)s, %(HDM)s, v: G.Gzip<z, out>) -> {Gz.decode_verified(%(AZ)s, n) =
       UT.o(%(HA)s, hdm, %(mf1)s)
     case G.Many{+o1, +rest, +m, +o2, +k2, +ho}:
       +eH = %(eH)s
-      UT.m(%(HA)s, hdm, o1, rest, o2, k2, %(mf2)s)
+      UT.m(d, hd, h2, z, hL, n, hn, %(EO)s, %(GOK)s, hdm, o1, rest, GZP(rest, o2, k2), %(CR1)s, %(SZ1)s, %(mf2)s)
 
 def UT(%(HP)s, +v: G.Gzip<z, out>) -> {Gz.decode_verified(%(AZ)s, n) == %(GOK)s : Gz.Gv}:
   UT.s(%(HA)s, Wb.DMG(%(HA)s, v), v)
 ''' % dict(HP=HP, HDM=HDM, AZ=AZ, GOK=GOK, HA=HA, mf1=mf('out', '[]', 'hbe', 'h30', 'm'), eH=eHc(),
-           mf2=mf('o1', 'rest', bnd('Lk.Bd(%s)' % EO, 'hbe'), bnd(B30, 'h30'), 'm')))
+           EO=EO, CR1=trl('o1', 'rest')['CR'], SZ1=trl('o1', 'rest')['SZ'], mf2=mf('o1', 'rest', bnd('Lk.Bd(%s)' % EO, 'hbe'), bnd(B30, 'h30'), 'm')))
 sys.stdout.write('\n'.join(out))
