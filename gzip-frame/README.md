@@ -38,6 +38,23 @@ entries), and `tests/spec_gzip.bend` (by `tests/gen_spec_witness.py`):
 files from gzip(1), Python's gzip module, one with every optional header
 field, and a two-member file, each with its derivation.
 
+Two laws in `LAWS.bend` hold the code to it (proved):
+
+- `conforms`: tar -z's stream (the stream of law `verified`, any batch
+  layout, at most 1 GiB, its trailer the bytes' CRC-32) is a `Gzip` file
+  of one member with FLG 0 and no optional fields, decompressing to the
+  bytes.
+- `complete`: the decoder reads every one-member file `SPEC.bend` accepts,
+  with z and out at most 1 GiB: `gunzip_verified(z) == (True{}, out)`.
+  That covers any FLG SPEC.bend allows and each optional field (FEXTRA,
+  with any XLEN and zero bytes inside, FNAME and FCOMMENT up to their 0,
+  also empty, FHCRC's two bytes), any MTIME, XFL and OS, and any
+  stored padding in the deflate data. The decoder takes CRC32 and ISIZE
+  from the file's last 8 bytes, so files of two or more members are
+  outside this law. `tests/opt_fields.bend` (by `tests/gen_opt_fields.py`)
+  runs the real decoder on files with each optional field; it was run
+  before the proof and every one decoded and passed the check.
+
 ## Laws
 
 `roundtrip.bend` states the frame's round trip over `gralha-byte-words`'s
