@@ -486,8 +486,24 @@ past both are zero), `VT.a/b/c` move a slice's bits enc from one to the
 other (a reader whose window view is what follows enc has the input view
 menc(m') ++ T), `FIT.e`/`FIT.h` show the slice fits (at the input's end
 always; mid-stream from the budget, `BUD`, and 48 bits a symbol), and
-`PIN` keeps the reader inside the window. Next: one step lemma per slice
-kind over these, then W.run by fuel and the drive.
+`PIN` keeps the reader inside the window.
+
+proof/whuf.bend has one step lemma per slice kind over these. `GI` is
+the invariant's part common to every phase (rinv; the reader within the
+window mid-stream; the view; the output position; the history kept
+whole until it has 2^15 bytes; mwf; msem). `HSK` (k symbols of a
+Huffman block), `HSE` (its end of block: PHead and MH), `HPE` (past
+the final block: PEnd), `HFX` (a fixed header; the tables FL, FD and
+code lengths lf, ld are variables given equal to the fixed ones:
+closed fixed tables in a proof term overflow the checker), `HST` (a
+stored header: needs o + C a whole number of bytes and the padding's
+length, which the phase invariant is to carry), `HSD` (k stored bytes)
+and `HDY` (a dynamic header through wdyn's `WDH`, whose reader and
+tables wdyn now exports as `WDH.i/v/tl/td`; the header is at most 17 +
+3 * 19 + 321 * 14 bits, so a header slice with 1024 bytes of budget
+always fits). Each returns the slice's result and GI for the model
+after it. Next: the phase invariant (GI, the phase's model and
+tables, last, padsok and the alignment), W.run by fuel and the drive.
 
 ## Bounds (L8): why every fuel suffices
 
