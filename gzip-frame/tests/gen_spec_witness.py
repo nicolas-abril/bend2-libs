@@ -2,7 +2,8 @@
 # gen_spec_witness.py OUT.bend -- writes, for a few gzip files made by
 # gzip(1), Python's gzip module and by hand (every optional header field,
 # two members), a Bend proof that SPEC.bend's relation accepts each and
-# decodes it to what was compressed. The compressed data's derivations
+# decodes it to what was compressed. Several are multi-member: their
+# derivations are G.Many. The compressed data's derivations
 # come from gralha-deflate's tests/gen_spec_witness.py.
 import gzip
 import importlib.util
@@ -96,7 +97,28 @@ def gzip_tool(text):
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "x.txt")
         open(p, "wb").write(text)
+        # gzip(1) stores the file's MTIME: a fixed one, so this file is
+        # reproduced byte for byte
+        os.utime(p, (1796757532, 1796757532))
         return subprocess.run(["gzip", "-c", "-9", p], check=True, capture_output=True).stdout
+
+
+def tool(argv, text):
+    return subprocess.run(argv, input=text, check=True, capture_output=True).stdout
+
+
+def bgzip_like(text, size):
+    # as bgzip (BGZF) writes: members of at most size input bytes, each
+    # with an FEXTRA subfield BC (the member's size less 1), then an empty
+    # member as the end-of-file marker
+    out = b""
+    for i in list(range(0, len(text), size)) + [len(text)]:
+        part = text[i:i + size]
+        z = dw.raw(part, 6)
+        bsize = 10 + 2 + 6 + len(z) + 8 - 1
+        ex = struct.pack("<HBBHH", 6, 66, 67, 2, bsize)
+        out += bytes([31, 139, 8, 4, 0, 0, 0, 0, 0, 255]) + ex + z + struct.pack("<II", zlib.crc32(part), len(part))
+    return out
 
 
 def by_hand(text):
@@ -113,6 +135,9 @@ CASES = [
     ("Python's gzip module, no optional fields", b"abcabcabc", gzip.compress(b"abcabcabc", mtime=0)),
     ("by hand: FHCRC, FEXTRA, FNAME and FCOMMENT", b"xyz", by_hand(b"xyz")),
     ("two members", b"ab" + b"cd", gzip.compress(b"ab", mtime=0) + gzip.compress(b"cd", mtime=0)),
+    ("cat of two gzip -n outputs", b"one\n" + b"two two\n", tool(["gzip", "-n", "-c"], b"one\n") + tool(["gzip", "-n", "-c"], b"two two\n")),
+    ("pigz -n, then gzip -n appended", b"pigz pigz pigz\n" + b"tail\n", tool(["pigz", "-n", "-c"], b"pigz pigz pigz\n") + tool(["gzip", "-n", "-c"], b"tail\n")),
+    ("bgzip-like: BC subfields, 8-byte members, an empty last member", b"block by block, bgzf", bgzip_like(b"block by block, bgzf", 8)),
 ]
 
 

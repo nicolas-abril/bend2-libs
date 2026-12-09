@@ -361,10 +361,20 @@ def dv_body(r: Array<U32> & U32, +n: U32, +isize: U32) -> Gv:
   +qq = q
   dv_fin(fin(gz_inf(a, qq, n, Array.new(U32, Words.depth_for(((isize >> 2n) + 3 : U32)), 0), 0)), n, isize)
 
+# an ISIZE past 2^30 is no output this decoder accepts (the walk refuses
+# it): the walk then, not an array of that size (bytes after the last
+# member, read as its ISIZE, could ask for 4 GiB)
+def dv_sized(ok: Bool, a: Array<U32>, +n: U32, +isize: U32) -> Gv:
+  match ok:
+    case True{}:
+      dv_body(gz_body_at(a, 0, n), n, isize)
+    case False{}:
+      dm(a, n)
+
 def dv_size(r: Array<U32> & U32, +n: U32) -> Gv:
   (a, isize) = r
   +s = isize
-  dv_body(gz_body_at(a, 0, n), n, s)
+  dv_sized(U32.is_le(s, 1073741824), a, n, s)
 
 def dv_magic(r: Array<U32> & Bool, +n: U32) -> Gv:
   (a, ok) = r
