@@ -56,13 +56,15 @@ the code to it:
   into the distance lengths, copies reaching 32 KiB back or across blocks,
   and any bytes after the stream. `tests/` also runs the real inflate on
   such edge streams (with their derivations).
-- `conforms` (not proved yet): the encoder's output, at every level, is a
-  stream SPEC.bend accepts, decoding to the input. The round trip proves
-  the decoder gets the input back from it, but not yet that each block is
-  one SPEC.bend allows (for instance that HLIT stays at most 29: the
-  decoder's model admits 30 and 31).
+- `conforms` (proved): the encoder's output, at every level, is a stream
+  SPEC.bend accepts, decoding to the input, with nothing after it: for xs
+  small, `Inflate<deflate_bytes(level, xs), bytes(xs), []>`. Each block is
+  one SPEC.bend allows, including what the decoder alone would not check:
+  HLIT at most 29 (the encoder writes at most 286 literal/length lengths),
+  no repeat code 16 first in the code lengths, no length code 284 with
+  extra bits 31, and a final pad under a byte.
 
-PROOF-PLAN.md's "SPEC.bend and the model" says how `complete` is proved.
+PROOF-PLAN.md's "SPEC.bend and the model" says how both are proved.
 
 Checks of the specification itself:
 
