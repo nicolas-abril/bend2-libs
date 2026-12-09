@@ -9,7 +9,6 @@ import ../deflate/proof/bln3.bend as Bl3
 import ./proof/gzl.bend as Gl
 import ./proof/gzk.bend as Gk
 import ../byte-words/lists.bend as BL
-import ./proof/gzv.bend as Gv
 import ./proof/gzn.bend as Gn
 import ./proof/gzm.bend as Gm
 import ../proof-kit/lists.bend as Lk
@@ -20,6 +19,7 @@ import ../crc32/crc32.bend as Crc32
 import ../deflate/proof/spec.bend as Sm
 import ../proof-kit/nat.bend as Nt
 import ./proof/gzwd.bend as Wd
+import ./proof/gzwk.bend as Wk
 import ../deflate/proof/cs14.bend as Cs
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/array.bend as Arr
@@ -42,9 +42,10 @@ def Laws.gzip(level, crc, bs, ok, big):
 def Laws.checked(a, n, b, m, isize, crc, ei, ec, ed):
   Gk.DCK(a, n, b, m, isize, crc, ei, ec, ed)
 
-# rejected: proof/gzv's RJ
-def Laws.rejected(a, n, b, m, crc, isize, b2, c, ed, ec, bad):
-  Gv.RJ(a, n, b, m, crc, isize, b2, c, ed, ec, bad)
+# rejected: proof/gzwk's RJ (dm fails on damaged bytes, and
+# decode_verified's fast path is dm or the bad member's own check)
+def Laws.rejected(z, out, v, isb, okz, ok, d, hd, room):
+  Wk.RJ(z, out, v, isb, okz, ok, d, hd, room)
 
 # size: proof/gzn's SZ (GZL for a Data copy)
 def Laws.size(level, crc, bs, ok, big):
