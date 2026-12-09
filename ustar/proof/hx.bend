@@ -290,11 +290,7 @@ def EHL.b(b: Bool, +name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : 
     -> {Pk.lenn(BL.str_bytes(Ustar.entry_if(b, name, sz))) == U32.to_nat(Ustar.entry_len_if(b, name)) : Nat}:
   match b:
     case False{}:
-      +L = String.length(name)
-      +a = Nt.ORL(U32.is_lt(100, Ustar.slen(name, 0)), Ustar.starts_magic(name), hp)
-      +a2 = Equal.trans(Bool, Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), U32.is_lt(100, Ustar.slen(name, 0)), False{}, Equal.sym(Bool, U32.is_lt(100, Ustar.slen(name, 0)), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), Arr.AR.u32.lt(100, Ustar.slen(name, 0))), a)
-      +a3 = Equal.trans(Bool, Nat.is_lt(100n, L), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(100n, z), L, U32.to_nat(Ustar.slen(name, 0)), Equal.sym(Nat, U32.to_nat(Ustar.slen(name, 0)), L, NLN(name, hb))), a2)
-      T5.LHB(name, sz, Nt.nlt.le(L, 100n, a3))
+      T5.LHB(name, sz, T1.NPLc(name, hp))
     case True{}:
       +r = Ustar.pax_record(name)
       +nr = Ustar.slen(r, 0)

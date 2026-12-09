@@ -88,9 +88,20 @@ def sfill(n: Nat, +c: U32, s: String) -> String:
     case 1n+p:
       sfill(p, c, SCon{Chr{c}, s})
 
+# s's byte count, counted up to k at most: a count that cannot wrap (slen
+# wraps at 2^32 bytes), for the tests that decide a header's layout
+def scap(k: Nat, s: String, +acc: U32) -> U32:
+  match k, s:
+    case 0n, r:
+      acc
+    case 1n+p, SNil{}:
+      acc
+    case 1n+p, SCon{h, t}:
+      scap(p, t, (acc + 1 : U32))
+
 # s cut or NUL-padded to exactly n bytes
 def field(+n: U32, +s: String) -> String:
-  +len = slen(s, 0)
+  +len = scap(U32.to_nat(n), s, 0)
   stake(U32.to_nat(n), s) ++ sfill(U32.to_nat((n - pick(U32.is_lt(len, n), len, n) : U32)), 0, "")
 
 # the head byte, 0 on empty
@@ -231,8 +242,11 @@ def starts_magic(s: String) -> Bool:
       False{}
 
 def needs_pax(+name: String) -> Bool:
-  U32.is_lt(100, slen(name, 0)) || starts_magic(name)
+  U32.is_lt(100, scap(101n, name, 0)) || starts_magic(name)
 
+# (slen may wrap here, for a name of 4 GiB or more; the record then holds
+# the whole name, so the archive passes the 1 GiB (BL.large) the laws
+# cover, and their proofs rely on that)
 def pax_record(+name: String) -> String:
   +l = rec_len((slen(name, 0) + 7 : U32))
   dec(l, "") ++ " path=" ++ name ++ "\n"
@@ -433,10 +447,22 @@ def hdr_pre(r: Array<U32> & String, +name: String, +off: U32) -> Hdr:
   +p = raw
   hdr_size(bytes_str(a, (off + 124 : U32), 12), hdr_path(name, cstr(p, "", head_is(p, 0))), off)
 
+# an empty prefix field (its first byte NUL) is not read: the name stands
+def hdr_pre0(z: Bool, a: Array<U32>, +name: String, +off: U32) -> Hdr:
+  match z:
+    case True{}:
+      hdr_size(bytes_str(a, (off + 124 : U32), 12), name, off)
+    case False{}:
+      hdr_pre(bytes_str(a, (off + 345 : U32), 155), name, off)
+
+def hdr_pfx(r: Array<U32> & U32, +name: String, +off: U32) -> Hdr:
+  (a, b) = r
+  hdr_pre0(U32.is_eq(b, 0), a, name, off)
+
 def hdr_name(r: Array<U32> & String, +off: U32) -> Hdr:
   (a, raw) = r
   +s = raw
-  hdr_pre(bytes_str(a, (off + 345 : U32), 155), cstr(s, "", head_is(s, 0)), off)
+  hdr_pfx(Words.byte_at(a, (off + 345 : U32)), cstr(s, "", head_is(s, 0)), off)
 
 # Header checksums
 # ----------------

@@ -28,11 +28,7 @@ def CUTID(m: Nat, s: String, +h: {Nat.is_lt(String.length(s), 1n+m) == True{} : 
 
 # a name with no pax block has at most 100 bytes
 def NPL(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(name) == False{} : Bool}) -> {Nat.is_lt(String.length(name), 101n) == True{} : Bool}:
-  +L = String.length(name)
-  +a = Nt.ORL(U32.is_lt(100, Ustar.slen(name, 0)), Ustar.starts_magic(name), hp)
-  +a2 = Equal.trans(Bool, Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), U32.is_lt(100, Ustar.slen(name, 0)), False{}, Equal.sym(Bool, U32.is_lt(100, Ustar.slen(name, 0)), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), Arr.AR.u32.lt(100, Ustar.slen(name, 0))), a)
-  +a3 = Equal.trans(Bool, Nat.is_lt(100n, L), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(100n, z), L, U32.to_nat(Ustar.slen(name, 0)), Equal.sym(Nat, U32.to_nat(Ustar.slen(name, 0)), L, HX.NLN(name, hb))), a2)
-  Nt.nlt.le(L, 100n, a3)
+  T1.NPLc(name, hp)
 
 def NPS(+name: String, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(name) == False{} : Bool}) -> {T.str_ok(name, 0) == True{} : Bool}:
   Equal.trans(Bool, T.str_ok(name, 0), T.str_ok(Ustar.cut(100n, name), 0), True{}, Equal.cong(String, Bool, s => T.str_ok(s, 0), name, Ustar.cut(100n, name), Equal.sym(String, Ustar.cut(100n, name), name, CUTID(100n, name, NPL(name, hb, hp)))), HX.CUT100(name, hc))
@@ -100,7 +96,7 @@ def HMG(+name: String, +sz: U32, +hs: {T.str_ok(name, 0) == True{} : Bool}, +hm:
 def EMG.b(b: Bool, +name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(name) == b : Bool}) -> {Ustar.starts_magic(Ustar.entry_if(b, name, sz)) == False{} : Bool}:
   match b:
     case False{}:
-      HMG(name, sz, NPS(name, hc, hb, hp), Nt.ORR(U32.is_lt(100, Ustar.slen(name, 0)), Ustar.starts_magic(name), hp))
+      HMG(name, sz, NPS(name, hc, hb, hp), Nt.ORR(U32.is_lt(100, Ustar.scap(101n, name, 0)), Ustar.starts_magic(name), hp))
     case True{}:
       +r = Ustar.pax_record(name)
       +nr = Ustar.slen(r, 0)
