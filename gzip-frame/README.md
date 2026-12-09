@@ -126,8 +126,8 @@ and the bytes when it did).
   Restated for multi-member files (it was: the one-member decode
   disagreeing with the file's last 8 bytes, which a valid file of several
   members does); a one-member file with a bad CRC32 or ISIZE is still a
-  case (`BadCheck` with no members before it and nothing after). NOT YET
-  RE-PROVED (see PROOF-PLAN.md):
+  case (`BadCheck` with no members before it and nothing after). Proved
+  in proof/gzwe..gzwk (gzwk's `RJ`; see PROOF-PLAN.md):
 
       for v: G.Damaged<z, out>
       {Gz.passed(Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), BL.len(z))) == False{} : Bool}

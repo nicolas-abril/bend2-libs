@@ -340,54 +340,36 @@ that is not its data's, then anything), at any depth d with 8 bytes of
 room, as verified_at. The tar demo's `tar_gz_bad` is restated the same
 way (world.bend's `gz_in`: the gzip flag or the magic).
 
-Proved so far (each checks; gzip-frame/proof/ and deflate/proof/):
+Both laws are proved (gzip-frame/PROOF.bend: `complete` by gzwd, `rejected`
+by gzwk's `RJ`; no TODO, no axiom; the tar demo's `tar_gz_bad` uses
+`rejected`). The proof, in gzip-frame/proof/ (each file says what it is;
+the generated ones have a gen_*.py that reproduces them byte for byte):
 
-- gze.bend: erasure. `E` drops the output array from an Inf; every
-  function of the block loop that takes the array has an array-free copy
-  (`s.*`), and `EB(n, st): E(D.blocks(n, st)) == s.blocks(n, E(st))`.
-  Two runs that differ only in their arrays end with the same reader,
-  count and BFINAL: pass 1's one-word array and the fast path's
-  ISIZE-sized array give the ends and sizes of the real (pass 2) run.
-  Written with `Q.f` (one run, both facts, as a Sigma<&1, ..>) and the
-  combinators SEQ / MAPC / EB2: a match cannot scrutinize a local
-  binder, nor an application.
-- decoder.bend `BL.end` (gen_decoder.py part_e's third variant, `RE`):
-  after the blocks, run's state has `to_nat(pos) == P`, `to_nat(cnt) ==
-  C` and `Rd.VW(rs, E, P, C, buf) == T`, the view after the stream. With
-  `vw.len` this gives the byte end: `C + 8(E - P) = |pad| + 8(E - B)`,
-  `|pad| < 8`, so `P - (C >> 3) = B`.
-- gch2/gch3: the header walk needs 8 bytes of room (was 16; gch4 weakens
-  its 16), so the 8-byte room of verified_at / rejected serves it.
-- gch5.bend (gen_gch3.py at): GB at any offset w past bytes W (|W| = w):
-  `gz_body_from(byte_at(A, w + 3), w, n)` ends after the header and CRC16.
-- gzw1.bend: `wfg.mono`, `sem.app`: a member's blocks (wfg over []) stay
-  well formed over the earlier output and put theirs in front of it.
-
-Left (in order):
-
-1. Member lemma (from gch4's CM chain, generalized): a `Member<R, o, R'>`
-   at offset w in z, history os (to_nat(at) == |os|), array depth e with
-   room: gz_inf ends at the trailer's byte (BL, BL.end, the end
-   arithmetic above; Dc.BL's view hv from Ds.VS at the offset; E = |z| +
-   8), its array is `packr(e, rev(o) ++ os)` (BL.at, run.os, sem.app),
-   its count at + |o|; then wk_fin / wk_trl / wk_fits / wk_chk to
-   `Wgo{A, out', w', at'}` (ISIZE by gch2's LE at the trailer; the CRC by
-   crc32's `segment` over the array's bytes at .. at + |o|).
-2. Pass 1 by induction over `Gzip` (and `Members`): erasure moves each
-   step from the one-word array to the real one; fuel: each member has at
-   least 18 bytes, so 1 + n steps suffice.
-3. Pass 2 by the same induction with the exact array; `dm_two` gives
-   `GzOk{packr(depth_for((T >> 2) + 3), rev(out)), T}`.
-4. Fast path: `One` ends at n - 8 (member lemma, os = []); `Many`: the
-   first member ends before n - 8 (erasure from the real run), so `dm`.
-5. `complete` (Lk.DZ depth, as CM) from 3 and 4; `rejected` per case:
-   NoBytes (no magic at 0), Stray (pass 1 reaches t: no magic; the fast
-   path's end is not n - 8, or its ISIZE is past 2^30), BadCheck (pass 1
-   refuses a bad ISIZE, pass 2 a bad CRC32; one member and nothing after:
-   the fast path's check).
-6. `verified` / `verified_at` re-proved from the One case (statements
-   unchanged; decode_verified changed under them).
-7. The tar demo's proof/xb.bend for the restated `tar_gz_bad`.
+- gze.bend: erasure. `E` drops the output array from an Inf; the block
+  loop has array-free copies (`s.*`), `EB(n, st): E(D.blocks(n, st)) ==
+  s.blocks(n, E(st))`, so runs that differ only in their arrays end alike.
+- decoder.bend `BL.end`, gch2..gch5: where a member's deflate stream ends,
+  the header walk with 8 bytes of room, the body at any offset.
+- gzw1..gzw8: the member step. A `Member<Y, o, tl>` at byte w of z, over
+  the output so far os at depth e with room: the walk inflates it into
+  `packr(e, rev(o) ++ os)`, reads ISIZE and CRC32 at its trailer and goes
+  on at the next member (gzw8 MF / MS).
+- gzw9..gzwd: a whole `Gzip` (`complete`): pass 1 is independent of its
+  array (gzwa), dm (gzwb), the fast path (gzwc: one member checks its
+  trailer; several: the first ends before n - 8, so dm), gzwd the law.
+- gzwe..gzwk: `rejected`. gzwe walks `Members` (members, perhaps none,
+  then a tail); gzwf: no magic where a member must start (NoBytes, Stray:
+  WbadData); gzwg: the walk hands its input array back unchanged (array
+  preservation, the Q pattern over every pass-1 function; no decoder
+  change needed); gzwh: past a bad member pass 1 fails or ends at a count
+  T >= what came before, T <= 2^30; gzwi: BadCheck's bad member as a
+  member step with the wrong trailer (BMF, BMB); gzwj: dm fails on a
+  BadCheck (pass 1: GzBadSize, or pass 2 into an array of depth for T:
+  GzBadCrc); gzwk: decode_verified's fast path is dm when a member has
+  bytes after it (gzwc UT.m), and for the bad member alone its own
+  trailer's check fails whatever array the last ISIZE sized (gzwa FEN
+  gives its end and count; a wrong ISIZE fails without looking at the
+  CRC).
 
 ## Bounds (L8): why every fuel suffices
 
