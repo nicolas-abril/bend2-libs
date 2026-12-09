@@ -371,6 +371,47 @@ the generated ones have a gen_*.py that reproduces them byte for byte):
   gives its end and count; a wrong ISIZE fails without looking at the
   CRC).
 
+## Streaming (window.bend; laws window_complete, gzip-frame's source_*)
+
+The statement: LAWS.bend's `window_complete` over wdrive.bend's driver
+(input windows filled from the list as gzip-frame's drive.bend fills
+them, no growing: a raw stream's header needs 1024 bytes and a window has
+at least 4080; output windows of 2^18 words, drops clamped by drop_for).
+tests/wdrive_test.bend runs it against zlib (dynamic, fixed and stored
+streams, an 8-byte tail, 1 MiB and 4 KiB input windows, whole input).
+
+Proved so far:
+- proof/wcodes.bend (generated from hblock's CL.*): `CP.eq` a slice of a
+  Huffman block, D.codes(lent(ts), ..) over tokens ts without the end of
+  block, reads exactly ts and is not done (with `CP.i`, `CP.v`, `CP.a`);
+  a slice that reaches the end of block is CL.eq itself (fuel k past
+  lent(ts)).
+- gralha-crc32's `fast_any`/`segment_any` (crcu.bend): the gzip reader's
+  CRC runs from any byte of its output window.
+
+To do, in order (each a file of its own):
+1. Distances: tdist(dc, dx) <= 2^15 for dc < 30, dx < 2^extra (through
+   U32: base + 2^extra - 1 <= 32768 checked for the 30 codes as cs4's
+   dall, to_nat of the add, AR.pow.val; no closed unary 2^15), then
+   `tsw.shrink`: tsw(ts, l1, l2, lapp(h, g)) and Q <= |h| (or g = [])
+   give tsw(ts, l1, l2, h); enhist's tsw.ext gives tsem(ts, lapp(h, g)) ==
+   lapp(tsem(ts, h), g) back. So a window keeping the last 32 KiB (or all
+   of the output) decodes as the whole history does.
+2. The output window: W.shift(packr(18, os), s, pos) == packr(18,
+   take(|os| - s, os)) (s a multiple of 4, s <= pos), so W.slide keeps
+   the model (os_w a prefix, most recent first, of the full history).
+3. The input window: the window's view (Rd.VW over its bytes) is a prefix
+   of the whole input's view; a slice whose bits fit (k*48 + 128 for k
+   symbols, 1024 bytes for a header, a stored block's bytes) reads the
+   same bits; put_bytes/W.shift on the input keep the window = z's bytes
+   from inb (the packed model, as gzip-frame's gch2 reads over z).
+4. Slices: wh_*/wd_* (header only) against decoder.bend's ST (stored),
+   hblock's FB (fixed), hdyn (dynamic) up to the tables; ws_* against
+   stored.bend; sl_huf by wcodes/CL.eq; a run's fuel lim + 8n + 4096.
+5. The driver: windows are slices of out (wins_ok), PEnd at the end
+   byte (decoder.bend's BL.end), the driver's fuel (<= 2^15 + 2 windows
+   of >= 32510 new bytes, <= |z| fills).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
