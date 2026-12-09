@@ -15,6 +15,7 @@ import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./proof/cs13.bend as C13
+import ./proof/cr8.bend as Cr8
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -59,6 +60,15 @@ def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
 
 def Laws.stream_cons(level, b, c, u, h):
   SC(level, b, c, u, h)
+
+# conforms: cr8's CF. The encoder's stream as the roundtrip has it (top0's
+# blocks at level 0, the chunks' RTH at level != 0, now with the last pad
+# under a byte) read as SPEC.bend's derivation by cr7's infl (blocks, cr7;
+# dynamic, cr6; stored and fixed, cr5; code-length fields, cr4; codes,
+# lengths and codewords, cr1-cr3); the output is bytes, as every byte is
+# read back from a Sink masked to 8 bits.
+def Laws.conforms(level, xs, ok):
+  Cr8.CF(level, xs, ok)
 
 # complete: cs13's complete. An Inflate derivation's blocks are a model
 # stream with its stored paddings (cs11, from cs6-cs10's bridges per
