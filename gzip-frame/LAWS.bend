@@ -12,6 +12,7 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as G
 import ../deflate/SPEC.bend as Sp
+import ./drive.bend as Dr
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -152,6 +153,35 @@ law complete:
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}
+
+# tar x -z, streaming: the one-pass reader's source (reader.bend's gs_*:
+# the input read window by window, the output decoded into a window the
+# caller looks at and hands back) reads any gzip file SPEC.bend accepts, of
+# at most 1 GiB decompressing to at most 1 GiB, to its end, every member
+# checked, for a caller that asks each time to drop at least 32 KiB of the
+# output window (any such requests ss; the source keeps the last 32 KiB of
+# history, Rr.drop_for): each window it shows holds the output's bytes from
+# its base on, and the last ends where the output ends (Dr.ok). The input
+# is the whole file in one array, or windows of 2^(din + 2) bytes
+# (Dr.inputs_ok); the fuel is at least 4 steps a byte of input and 2^20
+# more (P).
+law source_complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for ss: List<&2, U32>
+  for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
+  for d: Nat
+  for cin: U32
+  for din: Nat
+  for inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}
+  for P: Nat
+  for hp: {Arr.AR.P2(20n) == P : Nat}
+  for fuel: Nat
+  for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
+  {Dr.ok(out, Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
 
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
