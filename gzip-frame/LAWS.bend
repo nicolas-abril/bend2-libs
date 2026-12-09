@@ -134,15 +134,15 @@ law conforms:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), BL.bytes(R.all_bytes(bs))>
 
-# tar x -z reads gzip: any one-member gzip file SPEC.bend accepts (any
-# writer, any optional header fields), of at most 1 GiB decompressing to
-# at most 1 GiB, passes the decoder's check with its bytes. (The decoder
-# takes ISIZE and CRC32 from the file's last 8 bytes, so a file of two or
-# more members is not read; that is outside this law.)
+# tar x -z reads gzip: any gzip file SPEC.bend accepts (one member or
+# several end to end, as RFC 1952 allows and gzip, pigz, bsdtar and GNU tar
+# read; any writer, any optional header fields), of at most 1 GiB
+# decompressing to at most 1 GiB, passes the decoder's checks (each
+# member's CRC32 and ISIZE) with all the members' bytes, in order
 law complete:
   for z: List<&2, U32>
   for out: List<&2, U32>
-  for v: G.Member<z, out, []>
+  for v: G.Gzip<z, out>
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}
