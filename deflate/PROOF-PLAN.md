@@ -3714,6 +3714,17 @@ proof/stored.bend:
   proof/ (16 reruns after a node without bun, all passing; slowest hbk
   1410 s, encdisp2 963 s, encdisp4 609 s). The full gate without TRUST has
   not been run.
+- 2026-12-09, wide refill (speed): br_ready now reads whole bytes on to 25
+  bits when fewer than kk wait (Silesia tar -tzf 935 -> 881 ms). The stored
+  block's LEN/NLEN keep the exact refill (D.br_readyx/br_bitsx), so its bytes
+  still start at pos with an empty buffer. reader.bend keeps the exact model
+  under x names (mlx, clx, rdx.ok, mviewx, mC.clx, cl.gex, cl.ltx, mfdx,
+  mP.lex, readyx.*, bitsx.ok, rbx.*); `mloop`/`cl` are now one step at K then
+  mlx/clx at 25n, their lemmas non-recursive over the x ones (rd.ok drops
+  kk/hK; cl.ge assumes C+e8(fuel) >= 25 and K < 26). Statements elsewhere
+  mention `Rd.mloop(4n, rs, K, ...)` unchanged, so hdcd/hblock/hdyn/header
+  checked as they were; stored.bend and the stored lines of gen_decoder.py,
+  gze and gen_gzwg.py moved to the x names.
 
 ## Checking speed
 
