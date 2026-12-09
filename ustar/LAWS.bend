@@ -178,6 +178,47 @@ law read_end:
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
   {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
 
+# Reading a head in a window
+# --------------------------
+# tar x reads headers in a window: any array whose first n bytes
+# (BL.unpack(arr, n)) hold a member's head but not necessarily its data,
+# whatever its bytes past n.
+
+# A member's head (Ustar.entry_head: a pax block when the name needs one,
+# then its header) anywhere in the first n bytes of any array, after pre,
+# at a word boundary: header_at_x reads the member's header, its name and
+# size, whatever follows in the array.
+law read_head:
+  for arr: Array<U32>
+  for n: U32
+  for pre: List<&2, U32>
+  for name: String
+  for size: U32
+  for rest: List<&2, U32>
+  for hx: {BL.unpack(arr, n) == BL.app(pre, BL.app(BL.str_bytes(Ustar.entry_head(name, size)), rest)) : List<&2, U32>}
+  for big: {BL.large(BL.unpack(arr, n)) == True{} : Bool}
+  for off: U32
+  for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
+  for q: Nat
+  for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
+  for hc: {T.nchars_ok(name) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
+  {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, name, size, 48, (off + Ustar.entry_len(name) - 512 : U32), False{}} : Ustar.Hdr}
+
+# A zero block there: the archive's end
+law read_end_at:
+  for arr: Array<U32>
+  for n: U32
+  for pre: List<&2, U32>
+  for rest: List<&2, U32>
+  for hx: {BL.unpack(arr, n) == BL.app(pre, BL.app(BL.zeros(512n), rest)) : List<&2, U32>}
+  for big: {BL.large(BL.unpack(arr, n)) == True{} : Bool}
+  for off: U32
+  for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
+  for q: Nat
+  for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
+  {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+
 # The code against the specification (SPEC.bend)
 # ----------------------------------------------
 
