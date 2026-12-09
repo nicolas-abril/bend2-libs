@@ -388,6 +388,21 @@ Proved so far:
   lent(ts)).
 - gralha-crc32's `fast_any`/`segment_any` (crcu.bend): the gzip reader's
   CRC runs from any byte of its output window.
+- Step 1, proof/wloc.bend: `tdist.le` (a distance code's distance is at
+  most 2^15, through a U32 check of the 30 codes), `tsw.shrink` /
+  `tswl.shrink` (tokens fitting a history h ++ g fit h once |h| >= 2^15),
+  `tswl.ext` (and decode over h ++ g as over h, then g).
+- Step 2, proof/wout.bend: `SHIFT`, W.shift(toArr(packr(d, os)), s, pos)
+  == toArr(packr(d, tk(|os| - s, os))) for s = 4Q <= pos = |os| (models
+  of mv_loop and zero_loop, tree equality leaf by leaf through sink's pre).
+- Step 3, proof/wmask.bend (gen_wmask.py), proof/wput.bend,
+  proof/wview.bend: put_byte's mask (`MK`), put_bytes packs after a packed
+  list (`PBS`, `PB0`), the window win(z, I, n) is kept by a slide (`SL1`)
+  and a fill (`FILL`); its bytes are the input's (`SPW`), the input's
+  view is the window's then the bytes past it (`VWS`), and a view with
+  room to spare reads a slice's bits within the window (`PFX`, `PFX.r`,
+  `PFX.len`).
+- Step 4 begun, proof/wslice.bend: a fixed block's header slice (`WFX`).
 
 To do, in order (each a file of its own):
 1. Distances: tdist(dc, dx) <= 2^15 for dc < 30, dx < 2^extra (through
