@@ -149,6 +149,40 @@ def pk.c(c: Bool, +len: U32, +L: Nat, +hL: {U32.to_nat(len) == L : Nat}, +hl: {N
       +e = lt.eq(L, 100n, hl, h2)
       Equal.cong(Nat, Nat, z => Nat.sub(100n, z), 100n, L, Equal.sym(Nat, L, 100n, e))
 
+# scap counts like slen for a string of at most k bytes
+def SCAP(k: Nat, s: String, +acc: U32, +h: {Nat.is_lt(String.length(s), 1n+k) == True{} : Bool}) -> {Ustar.scap(k, s, acc) == Ustar.slen(s, acc) : U32}:
+  match k, s:
+    case 0n, SNil{}:
+      {==}
+    case 0n, SCon{c, t}:
+      Arr.C1.Bool.clash.ft({Ustar.scap(0n, SCon{c, t}, acc) == Ustar.slen(SCon{c, t}, acc) : U32}, Equal.trans(Bool, False{}, Nat.is_lt(String.length(t), 0n), True{}, Equal.sym(Bool, Nat.is_lt(String.length(t), 0n), False{}, Arr.V.Lt.no0(String.length(t))), h))
+    case 1n+p, SNil{}:
+      {==}
+    case 1n+p, SCon{c, t}:
+      SCAP(p, t, (acc + 1 : U32), h)
+
+# scap(k, s) (from A) below k + A: s has fewer than k bytes
+def SCLT(k: Nat, s: String, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +hb: {Nat.is_lt(Nat.add(k, A), 102n) == True{} : Bool}, +h: {Nat.is_lt(U32.to_nat(Ustar.scap(k, s, acc)), Nat.add(k, A)) == True{} : Bool}) -> {Nat.is_lt(String.length(s), k) == True{} : Bool}:
+  match k, s:
+    case 0n, r:
+      +e = Equal.trans(Bool, False{}, Nat.is_lt(A, A), True{}, Equal.sym(Bool, Nat.is_lt(A, A), False{}, Nt.le.flip(A, A, Nt.le.refl(A))), Equal.trans(Bool, Nat.is_lt(A, A), Nat.is_lt(U32.to_nat(acc), A), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, A), A, U32.to_nat(acc), Equal.sym(Nat, U32.to_nat(acc), A, ha)), h))
+      Arr.C1.Bool.clash.ft({Nat.is_lt(String.length(r), 0n) == True{} : Bool}, e)
+    case 1n+p, SNil{}:
+      {==}
+    case 1n+(+p), SCon{c, +t}:
+      +hu = Nt.le.lt(1n+A, Nat.add(1n+p, A), Arr.C4.Nat.up(32n, 1n), Nt.le.addl(p, A), Arr.BP.lt.trans(Nat.add(1n+p, A), 102n, Arr.C4.Nat.up(32n, 1n), hb, {==}))
+      +ha1 = Nt.succ.gen(acc, A, ha, hu)
+      +hb1 = Nt.lt.sub(Nat.add(p, 1n+A), 1n+Nat.add(p, A), 102n, Arr.C4.Nat.add_succ(p, A), hb)
+      +h1 = Nt.lt.sub2(U32.to_nat(Ustar.scap(p, t, (acc + 1 : U32))), Nat.add(p, 1n+A), 1n+Nat.add(p, A), Arr.C4.Nat.add_succ(p, A), h)
+      SCLT(p, t, (acc + 1 : U32), 1n+A, ha1, hb1, h1)
+
+# a name with no pax block has at most 100 bytes
+def NPLc(+name: String, +hp: {Ustar.needs_pax(name) == False{} : Bool}) -> {Nat.is_lt(String.length(name), 101n) == True{} : Bool}:
+  +c = Ustar.scap(101n, name, 0)
+  +a = Nt.ORL(U32.is_lt(100, c), Ustar.starts_magic(name), hp)
+  +a2 = Equal.trans(Bool, Nat.is_lt(100n, U32.to_nat(c)), U32.is_lt(100, c), False{}, Equal.sym(Bool, U32.is_lt(100, c), Nat.is_lt(100n, U32.to_nat(c)), Arr.AR.u32.lt(100, c)), a)
+  SCLT(101n, name, 0, 0n, {==}, {==}, Nt.nlt.le(U32.to_nat(c), 100n, a2))
+
 def fsn(+s: String) -> Nat:
   Nat.sub(100n, String.length(s))
 
@@ -159,9 +193,10 @@ def FLD(+s: String, +hl: {Nat.is_lt(String.length(s), 101n) == True{} : Bool}) -
   +ek = pk.c(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), L, hL, hl, {==})
   +et = Equal.trans(String, Ustar.stake(100n, s), Ustar.srev(Ustar.srev(s, SNil{}), SNil{}), s, Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(100n, s, SNil{}), Ustar.srev(s, SNil{}), sts(s, 100n, SNil{}, hl)),
     Equal.trans(String, Ustar.srev(Ustar.srev(s, SNil{}), SNil{}), String.append(s, SNil{}), s, srr(s, SNil{}, SNil{}), sapp.nil(s)))
-  Equal.trans(String, String.append(Ustar.stake(100n, s), Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), String.append(s, Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), String.append(s, Ustar.sfill(fsn(s), 0, SNil{})),
+  +ec = Equal.cong(U32, String, z => String.append(Ustar.stake(100n, s), Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(z, 100), z, 100) : U32)), 0, SNil{})), Ustar.scap(U32.to_nat(100), s, 0), Ustar.slen(s, 0), SCAP(U32.to_nat(100), s, 0, hl))
+  Equal.trans(String, Ustar.field(100, s), String.append(Ustar.stake(100n, s), Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), String.append(s, Ustar.sfill(fsn(s), 0, SNil{})), ec, Equal.trans(String, String.append(Ustar.stake(100n, s), Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), String.append(s, Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), String.append(s, Ustar.sfill(fsn(s), 0, SNil{})),
     Equal.cong(String, String, z => String.append(z, Ustar.sfill(U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), 0, SNil{})), Ustar.stake(100n, s), s, et),
-    Equal.cong(Nat, String, z => String.append(s, Ustar.sfill(z, 0, SNil{})), U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), fsn(s), ek))
+    Equal.cong(Nat, String, z => String.append(s, Ustar.sfill(z, 0, SNil{})), U32.to_nat((100 - Ustar.pick(U32.is_lt(Ustar.slen(s, 0), 100), Ustar.slen(s, 0), 100) : U32)), fsn(s), ek)))
 
 def FLD.len(+s: String, +hl: {Nat.is_lt(String.length(s), 101n) == True{} : Bool}) -> {String.length(String.append(s, Ustar.sfill(fsn(s), 0, SNil{}))) == 100n : Nat}:
   +L = String.length(s)

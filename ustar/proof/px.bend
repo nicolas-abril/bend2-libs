@@ -715,8 +715,16 @@ def PP(+p: Nat, +s: String, +found: String, +L: U32, +eL: {Ustar.unoctal_dec(s, 
   %Equal.sym(String, Ustar.sdrop(1n, Ustar.sdrop_digits(Ustar.stake(U32.to_nat(L), s), Ustar.head_digit_dec(Ustar.stake(U32.to_nat(L), s)))), Bd, eb) : {Ustar.pax_path(p, SNil{}, Ustar.pick_s(Ustar.starts_path(_), Ustar.path_value(_), found)) == Ustar.pax_path(p, SNil{}, Ustar.pick_s(Ustar.starts_path(Bd), Ustar.path_value(Bd), found)) : String}
   {==}
 
+# pax_path on nothing left: what it found
+def PNIL(P: Nat, +f: String, +g: String, +e: {f == g : String}) -> {Ustar.pax_path(P, SNil{}, f) == g : String}:
+  match P:
+    case 0n:
+      e
+    case 1n+q:
+      e
+
 # pax_path reads the record back as the name
-def REC.path(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Ustar.pax_path(64n, Ustar.pax_record(name), SNil{}) == name : String}:
+def REC.path(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Ustar.pax_path(String.length(Ustar.pax_record(name)), Ustar.pax_record(name), SNil{}) == name : String}:
   +s = Ustar.pax_record(name)
   +L = Ustar.rec_len((Ustar.slen(name, 0) + 7 : U32))
   +K = U32.to_nat(Ustar.ndigits(L))
@@ -732,4 +740,7 @@ def REC.path(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{
   +er = Equal.trans(String, Ustar.sdrop(U32.to_nat(L), s), Ustar.sdrop(String.length(s), s), SNil{}, Equal.cong(Nat, String, z => Ustar.sdrop(z, s), U32.to_nat(L), String.length(s), Equal.sym(Nat, String.length(s), U32.to_nat(L), eLs)), SDK(s))
   +est = Equal.trans(String, Ustar.stake(U32.to_nat(L), s), Ustar.stake(String.length(s), s), s, Equal.cong(Nat, String, z => Ustar.stake(z, s), U32.to_nat(L), String.length(s), Equal.sym(Nat, String.length(s), U32.to_nat(L), eLs)), STK(s))
   +eb = Equal.trans(String, Ustar.sdrop(1n, Ustar.sdrop_digits(Ustar.stake(U32.to_nat(L), s), Ustar.head_digit_dec(Ustar.stake(U32.to_nat(L), s)))), Ustar.sdrop(1n, Ustar.sdrop_digits(s, Ustar.head_digit_dec(s))), Bd, Equal.cong(String, String, z => Ustar.sdrop(1n, Ustar.sdrop_digits(z, Ustar.head_digit_dec(z))), Ustar.stake(U32.to_nat(L), s), s, est), Equal.cong(String, String, z => Ustar.sdrop(1n, z), Ustar.sdrop_digits(String.append(X, Y), Ustar.head_digit_dec(String.append(X, Y))), Y, SDD(X, Y, alld.w(K, L, SNil{}, {==}))))
-  Equal.trans(String, Ustar.pax_path(64n, s, SNil{}), Ustar.pax_path(63n, SNil{}, Ustar.pick_s(Ustar.starts_path(Bd), Ustar.path_value(Bd), SNil{})), name, PP(63n, s, SNil{}, L, REC.l(name, hb), e0, e1, er, Bd, eb), Equal.cong(String, String, z => Ustar.pax_path(63n, SNil{}, Ustar.pick_s(Ustar.starts_path(Bd), z, SNil{})), Ustar.path_value(Bd), name, PVAL(name, hb)))
+  +P = {5n+Nat.add(String.length(String.append(name, "\n")), String.length(X)) : Nat}
+  +eLen = Equal.trans(Nat, String.length(s), Nat.add(String.length(X), 6n+String.length(String.append(name, "\n"))), 1n+P, eY7, Arr.C4.Nat.add_comm(String.length(X), 6n+String.length(String.append(name, "\n"))))
+  Equal.trans(String, Ustar.pax_path(String.length(s), s, SNil{}), Ustar.pax_path(1n+P, s, SNil{}), name, Equal.cong(Nat, String, z => Ustar.pax_path(z, s, SNil{}), String.length(s), 1n+P, eLen),
+    Equal.trans(String, Ustar.pax_path(1n+P, s, SNil{}), Ustar.pax_path(P, SNil{}, Ustar.pick_s(Ustar.starts_path(Bd), Ustar.path_value(Bd), SNil{})), name, PP(P, s, SNil{}, L, REC.l(name, hb), e0, e1, er, Bd, eb), PNIL(P, Ustar.pick_s(Ustar.starts_path(Bd), Ustar.path_value(Bd), SNil{}), name, Equal.cong(String, String, z => Ustar.pick_s(Ustar.starts_path(Bd), z, SNil{}), Ustar.path_value(Bd), name, PVAL(name, hb)))))

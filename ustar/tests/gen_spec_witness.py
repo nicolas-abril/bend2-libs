@@ -3,7 +3,10 @@
 # bsdtar, Python's tarfile and (when built; TAR_TOOL names its binary) the
 # gralha tar tool, a Bend
 # proof that SPEC.bend's relation accepts each, with the entries Python
-# reads from it: each entry's type flag, path and data.
+# reads from it: each entry's type flag, path and data. The archives go in
+# three files, OUT.bend, OUT2.bend and OUT3.bend (one file of all of them
+# overflows the stock checker's stack); the pax x header over 8 KiB is checked here
+# only (its 9140-byte size overflows the checker on its own).
 import io
 import os
 import subprocess
@@ -134,10 +137,15 @@ def files(d, spec):
         open(p, "wb").write(body)
 
 
+# the files described to bsdtar by an mtree manifest (owner 0, mode 0644,
+# time 0), so that no time or owner of the disk files gets in: the output
+# is the same on every run
 def bsdtar(fmt, spec):
     with tempfile.TemporaryDirectory() as d:
         files(d, spec)
-        r = subprocess.run(["tar", "--format", fmt, "-b", "2", "-cf", "-"] + [n for n, _ in spec], cwd=d, check=True, capture_output=True)
+        m = "#mtree\n" + "".join("%s type=file mode=0644 uid=0 gid=0 time=0 contents=%s\n" % (n, n) for n, _ in spec)
+        open(os.path.join(d, "in.mtree"), "w").write(m)
+        r = subprocess.run(["tar", "--format", fmt, "-b", "2", "-cf", "-", "@in.mtree"], cwd=d, check=True, capture_output=True)
         return r.stdout
 
 
@@ -149,11 +157,51 @@ def pytar(fmt, spec, dirs=(), pax_headers=None):
             ti = tarfile.TarInfo(n)
             ti.type = tarfile.DIRTYPE
             t.addfile(ti)
-        for n, body in spec:
+        for m in spec:
+            n, body = m[0], m[1]
             ti = tarfile.TarInfo(n)
             ti.size = len(body)
+            if len(m) > 2:
+                ti.pax_headers = m[2]
             t.addfile(ti, io.BytesIO(body))
     return b.getvalue()
+
+
+# Hand-made blocks, for what the writers above do not make: a header
+# (with a prefix), a pax header of records, an entry
+def hand_header(name, size, kind, prefix=b""):
+    h = bytearray(512)
+    h[0:len(name)] = name
+    h[100:124] = b"0000644\0" + b"0000000\0" + b"0000000\0"
+    h[124:136] = b"%011o\0" % size
+    h[136:148] = b"00000000000\0"
+    h[148:156] = b"        "
+    h[156] = kind
+    h[257:265] = b"ustar\0" + b"00"
+    h[345:345 + len(prefix)] = prefix
+    h[148:156] = b"%06o\0 " % sum(h)
+    return bytes(h)
+
+
+def padded(b):
+    return b + bytes((-len(b)) % 512)
+
+
+def record(k, v):
+    body = b" " + k + b"=" + v + b"\n"
+    n = len(body) + 1
+    while len(str(n)) + len(body) != n:
+        n += 1
+    return str(n).encode() + body
+
+
+def hand_entry(name, body, prefix=b""):
+    return hand_header(name, len(body), ord("0"), prefix) + padded(body)
+
+
+def hand_pax(kind, recs):
+    data = b"".join(record(k, v) for k, v in recs)
+    return hand_header(b"PaxHeader", len(data), kind) + padded(data)
 
 
 def tool(spec):
@@ -167,33 +215,44 @@ LONG = "d/" + "n" * 110 + ".txt"
 DEEP = "p" * 60 + "/" + "q" * 60 + "/f.txt"
 
 CASES = [
-    ("bsdtar, ustar", lambda: bsdtar("ustar", [("a.txt", b"alpha\n"), ("b.txt", b"")])),
-    ("bsdtar, pax, a long name", lambda: bsdtar("pax", [(LONG, b"long\n")])),
-    ("tarfile, ustar, a prefix and a directory", lambda: pytar(tarfile.USTAR_FORMAT, [(DEEP, b"deep")], dirs=["p" * 60])),
-    ("tarfile, pax, a global header and a long name", lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"x" * 600)], pax_headers={"comment": "hi"})),
+    ("bsdtar, ustar", 1, lambda: bsdtar("ustar", [("a.txt", b"alpha\n"), ("b.txt", b"")])),
+    ("bsdtar, pax, a long name", 1, lambda: bsdtar("pax", [(LONG, b"long\n")])),
+    ("tarfile, ustar, a prefix and a directory", 1, lambda: pytar(tarfile.USTAR_FORMAT, [(DEEP, b"deep")], dirs=["p" * 60])),
+    ("tarfile, pax, a global header and a long name", 1, lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"x" * 600)], pax_headers={"comment": "hi"})),
+    ("bsdtar, ustar, a prefix", 1, lambda: bsdtar("ustar", [(DEEP, b"deep\n")])),
+    ("tarfile, pax, an x header over 8 KiB", 0, lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"big", {"comment": "c" * 9000})])),
+    ("tarfile, pax, 100 records", 2, lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"many", {"k%03d" % i: "v" for i in range(100)})])),
+    ("hand-made: two g headers, then x", 3, lambda: hand_pax(ord("g"), [(b"comment", b"1")]) + hand_pax(ord("g"), [(b"comment", b"2")]) + hand_pax(ord("x"), [(b"path", b"gg.txt")]) + hand_entry(b"cut", b"GG") + bytes(1024)),
+    ("hand-made: a prefix", 2, lambda: hand_entry(b"n.txt", b"PRE", prefix=b"pre/fix") + bytes(1024)),
 ]
 if os.path.exists(TOOL):
-    CASES.append(("the gralha tar tool", lambda: tool([("a.txt", b"alpha\n"), ("c.bin", bytes(range(256)) * 3)])))
+    CASES.append(("the gralha tar tool", 3, lambda: tool([("a.txt", b"alpha\n"), ("c.bin", bytes(range(256)) * 3)])))
 
 
 def main():
     out = sys.argv[1]
-    with open(out, "w") as f:
+    outs = {1: out, 2: out[:-len(".bend")] + "2.bend", 3: out[:-len(".bend")] + "3.bend"}
+    files = {g: open(o, "w") for g, o in outs.items()}
+    for f in files.values():
         f.write("# Generated by gen_spec_witness.py: archives, accepted by SPEC.bend.\n")
         f.write("import Base\nimport ../SPEC.bend as U\n\n")
-        for k, (what, make) in enumerate(CASES):
-            data = make()
-            term, es = tar_term(data)
-            want = python_entries(data)
-            got = [(p.decode(), d) for kind, p, d in es]
-            assert [(n.rstrip("/"), d) for n, d in got] == want, (what, got, want)
-            f.write("# %d: %s (%d bytes)\n" % (k, what, len(data)))
-            f.write("def A%d() -> List<&2, U32>:\n  %s\n\n" % (k, ulist(data)))
-            f.write("def E%d() -> List<&2, U.Ent>:\n  %s\n\n" % (k, entlist(es)))
-            f.write("def T%d() -> U.Archive<A%d(), E%d()>:\n  U.Archive{{==}, %s}\n\n" % (k, k, k, term))
-            print(k, what, len(data), "bytes,", len(es), "entries")
-    print("wrote", out, len(CASES), "archives")
-
+    for k, (what, group, make) in enumerate(CASES):
+        data = make()
+        term, es = tar_term(data)
+        want = python_entries(data)
+        got = [(p.decode(), d) for kind, p, d in es]
+        assert [(n.rstrip("/"), d) for n, d in got] == want, (what, got, want)
+        print(k, what, len(data), "bytes,", len(es), "entries", "(here only)" if group == 0 else "")
+        if group == 0:
+            continue
+        f = files[group]
+        f.write("# %d: %s (%d bytes)\n" % (k, what, len(data)))
+        f.write("def A%d() -> List<&2, U32>:\n  %s\n\n" % (k, ulist(data)))
+        f.write("def E%d() -> List<&2, U.Ent>:\n  %s\n\n" % (k, entlist(es)))
+        f.write("def T%d() -> U.Archive<A%d(), E%d()>:\n  U.Archive{{==}, %s}\n\n" % (k, k, k, term))
+    for f in files.values():
+        f.close()
+    print("wrote", ", ".join(outs.values()), len(CASES), "archives")
 
 if __name__ == "__main__":
     main()
