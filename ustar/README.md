@@ -163,6 +163,22 @@ as above (`T.nchars_ok`, at most 4096 bytes):
 
       {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
 
+Reading in a window (tar x reads headers in a window that holds a
+member's head but not its data): any array `arr` whose first `n` bytes
+are `BL.unpack(arr, n)`, of at most 1 GiB (`BL.large`), whatever its bytes
+past `n`, the head after bytes `pre` at a word boundary (`off = |pre| = 4q`):
+
+- `read_head`: a member's head, `BL.unpack(arr, n) == BL.app(pre, BL.app(BL.str_bytes(Ustar.entry_head(name, size)), rest))`,
+  for a name as above and any `size`: `header_at_x` reads the member's
+  header (past its pax block, if it has one), its name and size:
+
+      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, name, size, 48, (off + Ustar.entry_len(name) - 512 : U32), False{}} : Ustar.Hdr}
+
+- `read_end_at`: a zero block there, `BL.unpack(arr, n) == BL.app(pre, BL.app(BL.zeros(512n), rest))`,
+  reads as the archive's end:
+
+      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+
 Also:
 
 - `archive_bytes`: an archive of `members_ok` members is bytes:
@@ -171,7 +187,9 @@ Also:
 `proof/tar1`..`tar5` read each member's header (checksum included) and data
 and the trailer back from the packed archive; `proof/px` and `proof/hx` do
 the same for the pax-named members of `xarchive`; `proof/head` states them
-as the laws above; `proof/hck` is the checksum check. Generic list and Nat
+as the laws above; `proof/hck` is the checksum check; `proof/wb` and
+`proof/wh` do the same reads in a window (any array is `toArr` of a Data
+tree, whose bytes `unpack` lists). Generic list and Nat
 lemmas are gralha-proof-kit's. Check with `bend PROOF.bend` (ALL PROOFS
 CHECK), or on the cluster from the bend2-libs root:
 `BEND2=<stock bend2> bun tools/rchk.ts ustar/PROOF.bend`.

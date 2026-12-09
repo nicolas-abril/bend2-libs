@@ -2,7 +2,8 @@
 # ("Tar"): tar1..tar5 read each header and member back from the packed
 # archive; px and hx do the same for pax-named members (the tool's
 # archive), and head states what a reader needs of a member's head and
-# of reading a member back; hck is the checksum check.
+# of reading a member back; hck is the checksum check. wb and wh read a
+# member's head the same way in a window (any array, stale past n).
 import Base
 import ./LAWS.bend as Laws
 import ./proof/tar5.bend as T5
@@ -10,6 +11,7 @@ import ./proof/hck.bend as Hck
 import ./proof/head.bend as Hd
 import ./proof/cf3.bend as C3
 import ./proof/ux5.bend as X5
+import ./proof/wh.bend as Wh
 import ./tar.bend as T
 import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
@@ -55,6 +57,15 @@ def Laws.read_pax(d, hd, h2, xs, pre, name, data, rest, hx, off, hoff, q, hq, n,
 
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
   Hd.RDE(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room)
+
+# Reading a head in a window: proof/wh's READ_HEAD and READ_END, the
+# reads above over any array whose first n bytes are the head's
+# (proof/wb: an array is toArr of a Data tree, whose bytes unpack lists)
+def Laws.read_head(arr, n, pre, name, size, rest, hx, big, off, hoff, q, hq, hc, hb):
+  Wh.READ_HEAD(arr, n, pre, name, size, rest, hx, big, off, hoff, q, hq, hc, hb)
+
+def Laws.read_end_at(arr, n, pre, rest, hx, big, off, hoff, q, hq):
+  Wh.READ_END(arr, n, pre, rest, hx, big, off, hoff, q, hq)
 
 # tar c writes ustar: proof/cf3's CONFu (each member an Entry, after a
 # PaxX for a long or magic name; the trailer an End) on a Data copy of
