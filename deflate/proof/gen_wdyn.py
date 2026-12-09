@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Generates proof/wdyn.bend: the windowed inflater's dynamic-header slice
+(window.bend's sl_head .. wh_run .. wd_hlit .. wd_dist, which stops at the
+tables) against stream.bend's BD, from gen_hdyn.py's DB.eq chain: the same
+lets and steps with inflate's dyn_* mapped to window.bend's wd_*.
+
+    python3 proof/gen_wdyn.py > proof/wdyn.bend
+"""
+
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+src = open(os.path.join(HERE, "gen_hdyn.py")).read()
+src = src[:src.rindex("\ngen_db()")]
+hook = '    import os\n    if os.environ.get("DBK"):'
+assert hook in src
+src = src.replace(hook, "    CAP.update(L=L, terms=terms, proofs=proofs, HS9=HS9, hb9=hb9, hb5=hb5)\n    return\n" + hook)
+ns = {"CAP": {}, "__name__": "gen_hdyn"}
+exec(compile(src, "gen_hdyn.py", "exec"), ns)
+# the header only: the view is the header's bits, then rest (at least 128
+# bits); the block's symbols are no piece of it
+PS = ns["PS"]
+PS6 = PS[:6]
+PS[6] = "[]"
+ns["Rk"] = [ns["flat"](PS[k:], "rest") for k in range(8)]
+HV = "S.app(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}), rest)"
+assert HV in ns["DBP"]
+ns["DBP"] = ns["DBP"].replace(HV, ns["flat"](PS6, "rest"))
+ns["gen_db"]()
+C = ns["CAP"]
+cong, chain, eqT, lam, pruned = ns["cong"], ns["chain"], ns["eqT"], ns["lam"], ns["pruned"]
+OUTA, r1, r6, T9, T5, NL, ND, DBP = (ns[k] for k in ["OUTA", "r1", "r6", "T9", "T5", "NL", "ND", "DBP"])
+L, terms, proofs = C["L"], C["terms"], C["proofs"]
+LB = "List<&2, Bool>"
+Rk = ns["Rk"]
+HV0 = "  +hv0 = " + chain(LB, ["Hb.rview(rs, E, r)", Rk[0], "S.app(S.bitsn(3n, hdx(fin)), %s)" % Rk[1]], [
+    "hv", cong(LB, LB, lam("S.app(z, %s)" % Rk[1]), PS[0], "S.bitsn(3n, hdx(fin))", ns["sym"](LB, "S.bitsn(3n, hdx(fin))", PS[0], "hdx.bits(fin)"))])
+L = [HV0 if x.startswith("  +hv0 = ") else x for x in L]
+
+
+def tr(s):
+    return s.replace("D.dyn_", "W.wd_").replace(", cap, at, fin)", ", at, fin)").replace(", D.Inf, ", ", W.Wz, ")
+
+
+BR1 = "Hb.BR(d, rs, n, %s)" % r1
+BR6 = "Hb.BR(d, rs, n, %s)" % r6
+HF9 = "Hb.HF(%s, lit, %s)" % (T9, NL)
+END = lambda a9, a5: "W.Wz{%s, %s, at, W.PHuf{D.Hs{%s, %s}}, fin}" % (BR6, OUTA, a9, a5)
+wterms = [
+    "W.sl_head(True{}, Hb.BR(d, rs, n, r), %s, at)" % OUTA,
+    "W.wh_head(D.br_bits(3n, Hb.BR(d, rs, n, r)), %s, at)" % OUTA,
+    "W.wh_head((%s, hdx(fin)), %s, at)" % (BR1, OUTA),
+    "W.wh_run(U32.is_eq(U32.shrn(hdx(fin), 1n), 0), U32.is_eq(U32.shrn(hdx(fin), 1n), 1), %s, %s, at, U32.is_eq(U32.and(hdx(fin), 1), 1))" % (BR1, OUTA),
+] + [tr(t) for t in terms[5:20]] + [END(C["hb9"], C["hb5"]), END(HF9, C["hb5"]), "W.Wz{%s, %s, at, W.PHuf{%s}, fin}" % (BR6, OUTA, C["HS9"])]
+wproofs = [
+    "{==}",
+    cong("D.Br & U32", "W.Wz", lam("W.wh_head(z, %s, at)" % OUTA), "D.br_bits(3n, Hb.BR(d, rs, n, r))", "(%s, hdx(fin))" % BR1, "bte0"),
+    "{==}",
+    "run.wdy(fin, %s, %s, at)" % (BR1, OUTA),
+] + [tr(p) for p in proofs[5:19]] + [
+    "{==}",
+    cong("D.Huf", "W.Wz", lam(END("z", C["hb5"])), C["hb9"], HF9, "hbL"),
+    cong("D.Huf", "W.Wz", lam(END(HF9, "z")), C["hb5"], "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
+]
+assert wterms[4] == "W.wd_hlit(D.br_bits(5n, %s), %s, at, fin)" % (BR1, OUTA), wterms[4]
+body = chain("W.Wz", wterms, wproofs)
+concl = eqT(wterms[0], wterms[-1], "W.Wz")
+lets = pruned(L, body)
+
+
+# the parameters the rest needs
+def split_params(p):
+    res, depth, cur = [], 0, ""
+    for ch in p:
+        if ch in "({<":
+            depth += 1
+        elif ch in ")}>":
+            depth -= 1
+        if ch == "," and depth == 0:
+            res.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    res.append(cur.strip())
+    return res
+
+
+params = split_params(DBP)
+pname = lambda p: p.split(":", 1)[0].strip().lstrip("+-")
+need = set(re.findall(r"[A-Za-z0-9_.]+", concl + lets + body))
+keep = [False] * len(params)
+for i in range(len(params) - 1, -1, -1):
+    if pname(params[i]) in need:
+        keep[i] = True
+        need |= set(re.findall(r"[A-Za-z0-9_.]+", params[i].split(":", 1)[1]))
+P = ", ".join(p for p, k in zip(params, keep) if k)
+
+text = "def WDH(%s) -> %s:\n%s\n  %s\n" % (P, concl, lets, body)
+# hdyn's names, qualified
+hd = open(os.path.join(HERE, "hdyn.bend")).read()
+defs = sorted(set(re.findall(r"^def ([A-Za-z0-9_.]+)\(", hd, re.M)), key=len, reverse=True)
+types = set(re.findall(r"^type ([A-Za-z0-9_]+)", hd, re.M)) | set(re.findall(r"^  ([A-Z][A-Za-z0-9_]*)\{", hd, re.M))
+local = set(pname(p) for p, k in zip(params, keep) if k) | set(l.split("=", 1)[0].strip().lstrip("+") for l in lets.split("\n") if l.strip())
+for nm in defs:
+    if nm in local:
+        continue
+    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\()" % re.escape(nm), "Hd." + nm, text)
+for nm in sorted(types, key=len, reverse=True):
+    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_.(])" % re.escape(nm), "Hd." + nm, text)
+    text = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\{)" % re.escape(nm), "Hd." + nm, text)
+
+print("""# The windowed inflater's dynamic-Huffman header slice (window.bend's
+# sl_head, wh_run, wd_hlit .. wd_dist: the header and the tables, not the
+# symbols) against stream.bend's BD: hdyn's DB.eq up to the tables, with
+# inflate's dyn_* replaced by window.bend's wd_*. Generated by
+# proof/gen_wdyn.py from gen_hdyn.py.
+import Base
+import ./spec.bend as S
+import ./stream.bend as St
+import ./rbits.bend as RB
+import ../../proof-kit/array.bend as Arr
+import ../../proof-kit/packed.bend as Pk
+import ../../proof-kit/lists.bend as Lk
+import ./reader.bend as Rd
+import ./hcnt.bend as K
+import ./htab.bend as T
+import ./hft.bend as Ft
+import ./tables.bend as Tb
+import ./header.bend as Hh
+import ./hblock.bend as Hb
+import ./hdyn.bend as Hd
+import ../deflate.bend as D
+import ../window.bend as W
+import ../../proof-kit/nat.bend as Nt
+
+# BTYPE 10 goes on to the dynamic header, with BFINAL as last
+def run.wdy(+fin: Bool, -br: D.Br, -out: Array<U32>, +pos: U32) -> {W.wh_run(U32.is_eq(U32.shrn(Hd.hdx(fin), 1n), 0), U32.is_eq(U32.shrn(Hd.hdx(fin), 1n), 1), br, out, pos, U32.is_eq(U32.and(Hd.hdx(fin), 1), 1)) == W.wd_hlit(D.br_bits(5n, br), out, pos, fin) : W.Wz}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# Exported: a header slice over a well-formed dynamic-Huffman block's
+# header (hdyn's dbw; the view is the header's bits, then rest) leaves the reader past the run-length tokens (r6, as
+# DB.eq's) in the Huffman phase with the block's two tables""")
+print(text, end="")

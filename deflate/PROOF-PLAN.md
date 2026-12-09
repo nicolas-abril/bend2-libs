@@ -402,7 +402,19 @@ Proved so far:
   view is the window's then the bytes past it (`VWS`), and a view with
   room to spare reads a slice's bits within the window (`PFX`, `PFX.r`,
   `PFX.len`).
-- Step 4 begun, proof/wslice.bend: a fixed block's header slice (`WFX`).
+- Step 4, the slices. proof/wbud.bend: budgets, `enctl.le` (k tokens'
+  bits are at most 48k: code lengths <= 15, extra bits <= 5 and 13),
+  `tsem.le` (their bytes at most 258k; `tlen.le`, a check of the 29
+  length codes), and splits of a block's tokens at any k (`ttk`/`tdp`:
+  `encts.sp`, `tsem.sp`, `tsr.sp`, `tsa.sp`, `tsw.tk`, `tsw.dp`).
+  proof/wslice.bend: header slices of a fixed block (`WFX`) and of a
+  stored one (`WSH`, its 3 bits; `WST`, align/LEN/NLEN as stored.bend's
+  st.ok), stored data (`WSD`, m bytes by tail.ok), Huffman symbols (`WCK`
+  within the block by wcodes' CP.eq, `WCE` past its end by CL.eq), and
+  sl_huf's choice of k (`SLH`, with `SLo`: 258k + pos <= lim, `SLi`: 6k +
+  16 <= the input budget). proof/wdyn.bend (gen_wdyn.py, from
+  gen_hdyn.py's DB.eq chain): the dynamic header slice (`WDH`), up to the
+  two tables.
 
 To do, in order (each a file of its own):
 1. Distances: tdist(dc, dx) <= 2^15 for dc < 30, dx < 2^extra (through
