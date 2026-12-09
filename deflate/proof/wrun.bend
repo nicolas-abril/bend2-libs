@@ -13,6 +13,8 @@ import ./reader.bend as Rd
 import ./wput.bend as Wp
 import ./wview.bend as Wv
 import ./decoder.bend as Dc
+import ./wslice.bend as Ws
+import ../deflate.bend as D
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
@@ -187,3 +189,50 @@ def FIT.e(+Wh: List<&2, Bool>, +V: List<&2, Bool>, +enc: List<&2, Bool>, +M: Lis
   Equal.trans(Bool, Nat.is_lt(S.blen(V), Nat.add(a, 128n)), Nat.is_lt(Nat.add(a, Nat.add(b, c)), Nat.add(a, 128n)), False{},
     Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(a, 128n)), S.blen(V), Nat.add(a, Nat.add(b, c)), eL),
     Equal.trans(Bool, Nat.is_lt(Nat.add(a, Nat.add(b, c)), Nat.add(a, 128n)), Nat.is_lt(Nat.add(b, c), 128n), False{}, ltI(a, Nat.add(b, c), 128n), Dc.ge.add(b, c, 128n, hT)))
+
+# Mid-stream budgets
+# ------------------
+
+def m68(K: Nat) -> {Nat.mul(Nat.mul(K, 6n), 8n) == Nat.mul(K, 48n) : Nat}:
+  match K:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.trans(Nat, Nat.mul(Nat.add(6n, Nat.mul(p, 6n)), 8n), Nat.add(Nat.mul(6n, 8n), Nat.mul(Nat.mul(p, 6n), 8n)), Nat.add(48n, Nat.mul(p, 48n)),
+        Arr.V.Mul.add.l(6n, Nat.mul(p, 6n), 8n),
+        Equal.cong(Nat, Nat, x => Nat.add(Nat.mul(6n, 8n), x), Nat.mul(Nat.mul(p, 6n), 8n), Nat.mul(p, 48n), m68(p)))
+
+def e128(+K: Nat) -> {Nat.mul(Nat.add(Nat.mul(K, 6n), 16n), 8n) == Nat.add(Nat.mul(K, 48n), 128n) : Nat}:
+  Equal.trans(Nat, Nat.mul(Nat.add(Nat.mul(K, 6n), 16n), 8n), Nat.add(Nat.mul(Nat.mul(K, 6n), 8n), Nat.mul(16n, 8n)), Nat.add(Nat.mul(K, 48n), 128n),
+    Arr.V.Mul.add.l(Nat.mul(K, 6n), 16n, 8n),
+    Equal.cong(Nat, Nat, x => Nat.add(x, Nat.mul(16n, 8n)), Nat.mul(Nat.mul(K, 6n), 8n), Nat.mul(K, 48n), m68(K)))
+
+def BUD.go(c: Bool, +p: U32, +n: U32, +e: {U32.is_lt(p, n) == c : Bool}) -> {Nat.is_lt(U32.to_nat(D.pick(c, (n - p : U32), 0)), 1n+Nat.sub(U32.to_nat(n), U32.to_nat(p))) == True{} : Bool}:
+  match c:
+    case True{}:
+      +S0 = Nat.sub(U32.to_nat(n), U32.to_nat(p))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((n - p : U32)), 1n+S0), Nat.is_lt(S0, 1n+S0), True{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+S0), U32.to_nat((n - p : U32)), S0, Arr.BP.U.sub(n, p, Arr.V.Lt.asym(U32.to_nat(p), U32.to_nat(n), Nt.u.lt(p, n, e)))),
+        Nt.le.refl(S0))
+    case False{}:
+      {==}
+
+# Exported: mid-stream, a slice's budget (avail's: the window's bytes past
+# the reader) is at most n - P
+def BUD(+p: U32, +n: U32) -> {Nat.is_lt(U32.to_nat(D.pick(U32.is_lt(p, n), (n - p : U32), 0)), 1n+Nat.sub(U32.to_nat(n), U32.to_nat(p))) == True{} : Bool}:
+  BUD.go(U32.is_lt(p, n), p, n, {==})
+
+# Exported: mid-stream, K symbols of at most 48 bits each (enc) within a
+# budget B >= 6K + 16 of the window's N - P bytes past the reader fit its
+# view with 128 bits to spare
+def FIT.h(+rs: List<&2, U32>, +N: Nat, +P: Nat, +C: Nat, +buf: U32, +enc: List<&2, Bool>, +K: Nat, +B: Nat, +hE: {Nat.is_lt(S.blen(enc), 1n+Nat.mul(K, 48n)) == True{} : Bool}, +hb: {Nat.is_lt(Nat.add(Nat.mul(K, 6n), 16n), 1n+B) == True{} : Bool}, +hB: {Nat.is_lt(B, 1n+Nat.sub(N, P)) == True{} : Bool}) -> {Nat.is_lt(S.blen(Rd.VW(rs, N, P, C, buf)), Nat.add(S.blen(enc), 128n)) == False{} : Bool}:
+  +SP = Nat.sub(N, P)
+  +X = Nat.add(S.blen(enc), 128n)
+  +l1 = Nt.add.le.l(S.blen(enc), Nat.mul(K, 48n), 128n, hE)
+  +l2 = Nt.le.rwb(X, Nat.add(Nat.mul(K, 48n), 128n), Nat.mul(Nat.add(Nat.mul(K, 6n), 16n), 8n), Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(K, 6n), 16n), 8n), Nat.add(Nat.mul(K, 48n), 128n), e128(K)), l1)
+  +l3 = Nt.le.trans(X, Nat.mul(Nat.add(Nat.mul(K, 6n), 16n), 8n), Nat.mul(B, 8n), l2, Ws.mul.lec(Nat.add(Nat.mul(K, 6n), 16n), B, 8n, hb))
+  +l4 = Nt.le.trans(X, Nat.mul(B, 8n), Nat.mul(SP, 8n), l3, Ws.mul.lec(B, SP, 8n, hB))
+  +l5 = Nt.le.trans(X, Nat.mul(SP, 8n), Nat.add(C, Nat.mul(SP, 8n)), l4,
+    Nt.le.rwb(Nat.mul(SP, 8n), Nat.add(Nat.mul(SP, 8n), C), Nat.add(C, Nat.mul(SP, 8n)), Arr.C4.Nat.add_comm(Nat.mul(SP, 8n), C), Nt.le.addr(Nat.mul(SP, 8n), C)))
+  +l6 = Nt.le.rwb(X, Nat.add(C, Nat.mul(SP, 8n)), S.blen(Rd.VW(rs, N, P, C, buf)), Equal.sym(Nat, S.blen(Rd.VW(rs, N, P, C, buf)), Nat.add(C, Nat.mul(SP, 8n)), Dc.vw.len(rs, N, P, C, buf)), l5)
+  Nt.le.nlt(X, S.blen(Rd.VW(rs, N, P, C, buf)), l6)
