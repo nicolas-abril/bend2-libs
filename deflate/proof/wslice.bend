@@ -204,3 +204,36 @@ def WST(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
 def WSD(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +os: List<&2, U32>, +ip: U32, +at: U32, +last: Bool, +m: U32, +M: Nat, +I: Nat, +hM: {U32.to_nat(m) == M : Nat}, +hI: {U32.to_nat(ip) == I : Nat}, +hat: {U32.to_nat(at) == Pk.lenn(os) : Nat}, +hbi: {Nat.is_lt(Nat.add(M, I), Lk.Bd(d)) == True{} : Bool}, +hbo: {Nat.is_lt(Nat.add(M, Pk.lenn(os)), Lk.Bd(e)) == True{} : Bool}, +left: U32) -> {W.ws_run(False{}, False{}, m, left, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), ip, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), at, last) == W.wh_go(U32.is_eq((left - m : U32), 0), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), So.posc(U32.to_nat(U32.and(m, 3)), So.posw(U32.to_nat(U32.shrn(m, 2n)), ip)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, So.scp(M, os, rs, I))), So.posc(U32.to_nat(U32.and(m, 3)), So.posw(U32.to_nat(U32.shrn(m, 2n)), at)), (left - m : U32), last) : W.Wz}:
   Equal.cong(D.Inf, W.Wz, x => W.ws_of(x, (left - m : U32)), D.stored_tail(D.stored_words(U32.to_nat(U32.shrn(m, 2n)), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), ip, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), 0, at, last}), m), D.Inf{D.Br{Arr.AR.toArr(Pk.packr(d, rs)), So.posc(U32.to_nat(U32.and(m, 3)), So.posw(U32.to_nat(U32.shrn(m, 2n)), ip)), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, So.scp(M, os, rs, I))), 0, So.posc(U32.to_nat(U32.and(m, 3)), So.posw(U32.to_nat(U32.shrn(m, 2n)), at)), last},
     So.tail.ok(d, hd, h2, rs, hl, e, he, h2e, os, n, ip, at, 0, last, m, M, I, hM, hI, hat, hbi, hbo))
+
+# a stored block's 3 header bits as a number
+def sb.lt(+fin: Bool) -> {Nat.is_lt(U32.to_nat(D.b2u(fin)), S.p2(3n)) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def sb.f0(+fin: Bool) -> {U32.is_eq(U32.shrn(D.b2u(fin), 1n), 0) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def sb.f2(+fin: Bool) -> {U32.is_eq(U32.and(D.b2u(fin), 1), 1) == fin : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# Exported: a header slice over a stored block's 3 bits goes on to its
+# header (WST), with BFINAL as last
+def WSH(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +fin: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(S.bitsn(3n, D.b2u(fin)), R) : List<&2, Bool>}, -out: Array<U32>, +pos: U32) -> {W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos) == W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)))), out, pos, fin) : W.Wz}:
+  +X = D.b2u(fin)
+  +bte = Hb.BT.eq(d, hd, h2, rs, hl, n, hn, E, hEd, r, hi, 3n, {==}, X, sb.lt(fin), R, hR, hv)
+  +e1 = Equal.cong(D.Br & U32, W.Wz, y => W.wh_head(y, out, pos), D.br_bits(3n, Hb.BR(d, rs, n, r)), (Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), bte)
+  +e2 = Equal.cong(Bool, W.Wz, b => W.wh_run(b, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), U32.is_eq(U32.shrn(X, 1n), 0), True{}, sb.f0(fin))
+  +e3 = Equal.cong(Bool, W.Wz, b => W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, b), U32.is_eq(U32.and(X, 1), 1), fin, sb.f2(fin))
+  Equal.trans(W.Wz, W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos), W.wh_head((Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), out, pos), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), e1,
+    Equal.trans(W.Wz, W.wh_run(U32.is_eq(U32.shrn(X, 1n), 0), U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), e2, e3))
