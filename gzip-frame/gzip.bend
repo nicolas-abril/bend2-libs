@@ -2,6 +2,8 @@
 # is_gzip checks the magic, decode inflates a whole member (sized by its
 # ISIZE trailer), header and trailer frame a stream that is written in
 # pieces, and write compresses a whole packed buffer into an open file.
+# decode_verified reads a whole file of one or more members, each checked
+# against its own CRC32 and ISIZE.
 import Base
 import ../byte-words/words.bend as Words
 import ../deflate/deflate.bend as Deflate
