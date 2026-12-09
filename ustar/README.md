@@ -69,7 +69,15 @@ Two laws tie the code to it, both for archives of at most 1 GiB
 - `complete`: for any `Archive<xs, es>`, from any writer, tar x's
   pax-aware walk (`T.xunarchive`, with `header_at_x`) gives its entries
   but directories (`files(es)`), in order, each with its path and data.
-  Stated; not yet proved.
+  Proved (`proof/ux1`..`ux5`), by induction on the archive's derivation:
+  any header `SPEC` accepts reads back through `header_at` with its path,
+  size and type flag (`ux3`: the checksum as `SPEC`'s sum, octal fields,
+  the prefix read only when its first byte is not NUL); a pax `x`
+  header's records read as `SPEC`'s last non-empty `path` (`ux2`);
+  `hx_kind` leaves an entry, skips a `g` and names the entry after an `x`
+  (`ux4`); two or more zero blocks read as the end; the walk's fuels
+  (`n / 512 + 1` for the walk and for `hx_kind`) exceed the blocks left
+  (`ux5`).
 
 The reader follows POSIX where it matters for these: the prefix field
 (read only when its first byte is not NUL), pax records of any size

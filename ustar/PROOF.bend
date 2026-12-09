@@ -9,6 +9,7 @@ import ./proof/tar5.bend as T5
 import ./proof/hck.bend as Hck
 import ./proof/head.bend as Hd
 import ./proof/cf3.bend as C3
+import ./proof/ux5.bend as X5
 import ./tar.bend as T
 import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
@@ -77,3 +78,11 @@ def CONF.m(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.m
 
 def Laws.conforms(ms, ok, big):
   CONF.m(ms, T5.MDUP(ms), ok, big)
+
+# tar x reads ustar: proof/ux5's CMPu, by induction on the archive's Tar
+# derivation (WX): each header SPEC accepts reads back through header_at
+# (proof/ux3's HDR), hx_kind leaves an entry, skips a g header and names
+# the entry after an x header by its records (proof/ux2's PXN), and two
+# or more zero blocks read as the end (proof/ux4)
+def Laws.complete(xs, es, v, big):
+  X5.CMPu(xs, es, v, big)
