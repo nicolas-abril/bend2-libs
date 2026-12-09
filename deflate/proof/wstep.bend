@@ -29,6 +29,8 @@ import ./hdyn.bend as Hd
 import ./header.bend as Hh
 import ./hdec.bend as Hdc
 import ./wout.bend as Wo
+import ./wvb.bend as Wv
+import ../wdrive.bend as Wd
 import ../deflate.bend as D
 import ../window.bend as W
 import ../../proof-kit/lists.bend as Lk
@@ -411,6 +413,13 @@ def Z0(+x: U32, +L: Nat, +hL: {U32.to_nat(x) == L : Nat}, +h: {U32.is_eq(x, 0) =
   Equal.trans(Nat, L, U32.to_nat(x), 0n, Equal.sym(Nat, U32.to_nat(x), L, hL), Equal.cong(U32, Nat, y => U32.to_nat(y), x, 0, Hh.ueq(x, 0, h)))
 
 # the invariant's facts
+def INV.R(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +s: Sp, hI: INV(z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Hb.rinv(srd(s)) == True{} : Bool}:
+  match hI:
+    case (+g, +q):
+      match g:
+        case (+hi, +g1):
+          hi
+
 def INV.P(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +s: Sp, hI: INV(z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(srd(s)))) == False{} : Bool}:
   match hI:
     case (+g, +q):
@@ -978,3 +987,7 @@ def RUN(fuel: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: 
           R(fp, z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, os, pos, SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, hI, hf, STEP(z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, os, pos, SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, hI))
         case SS{+p, +P, +bs, +fin, +o, +fs, +ps, +left}:
           R(fp, z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, os, pos, SS{p, P, bs, fin, o, fs, ps, left}, hI, hf, STEP(z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, os, pos, SS{p, P, bs, fin, o, fs, ps, left}, hI))
+
+# Exported: a drive's run (wdrive's wfuel) stops with the invariant
+def RUNW(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hEd: {Nat.is_lt(Wr.ew(eof, N), Lk.Bd(d)) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}, +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: INV(z, I, N, eof, T, Q, F, G, os, pos, s)) -> Sigma<&2, &2, Rr, y => RQ(W.run(Wd.wfuel(n, lim), wz(d, Wp.win(z, I, N), n, e, os, pos, s, KL{}), lim, eof), z, I, N, n, d, eof, e, Q, T, F, G, y)>:
+  RUN(Wd.wfuel(n, lim), z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, os, pos, s, hI, Wv.VB(z, I, N, eof, n, hn, lim, srd(s), INV.R(z, I, N, eof, T, Q, F, os, G, pos, s, hI)))

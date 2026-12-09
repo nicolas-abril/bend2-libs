@@ -152,6 +152,8 @@ import ./hdyn.bend as Hd
 import ./header.bend as Hh
 import ./hdec.bend as Hdc
 import ./wout.bend as Wo
+import ./wvb.bend as Wv
+import ../wdrive.bend as Wd
 import ../deflate.bend as D
 import ../window.bend as W
 import ../../proof-kit/lists.bend as Lk
@@ -499,6 +501,13 @@ def Z0(+x: U32, +L: Nat, +hL: {{U32.to_nat(x) == L : Nat}}, +h: {{U32.is_eq(x, 0
   Equal.trans(Nat, L, U32.to_nat(x), 0n, Equal.sym(Nat, U32.to_nat(x), L, hL), Equal.cong(U32, Nat, y => U32.to_nat(y), x, 0, Hh.ueq(x, 0, h)))
 
 # the invariant's facts
+def INV.R({GITY.replace("+rd: Hb.RS, ", "")}, +s: Sp, hI: {INVT("os", "pos", "s")}) -> {{Hb.rinv(srd(s)) == True{{}} : Bool}}:
+  match hI:
+    case (+g, +q):
+      match g:
+        case (+hi, +g1):
+          hi
+
 def INV.P({GITY.replace("+rd: Hb.RS, ", "")}, +s: Sp, hI: {INVT("os", "pos", "s")}) -> {{Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(srd(s)))) == False{{}} : Bool}}:
   match hI:
     case (+g, +q):
@@ -1037,6 +1046,13 @@ def RUN(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os",
           R(fp, {CA}, os, pos, {SUv}, hI, hf, STEP({CA}, os, pos, {SUv}, hI))
         case {PATS["SS"]}:
           R(fp, {CA}, os, pos, {SSv}, hI, hf, STEP({CA}, os, pos, {SSv}, hI))
+""")
+
+
+w(f"""
+# Exported: a drive's run (wdrive's wfuel) stops with the invariant
+def RUNW({CP}, +os: List<&2, U32>, +pos: U32, +s: Sp, +hI: {INVT("os", "pos", "s")}) -> {RUNT("Wd.wfuel(n, lim)", "os", "pos", "s")}:
+  RUN(Wd.wfuel(n, lim), {CA}, os, pos, s, hI, Wv.VB(z, I, N, eof, n, hn, lim, srd(s), INV.R(z, I, N, eof, T, Q, F, os, G, pos, s, hI)))
 """)
 
 
