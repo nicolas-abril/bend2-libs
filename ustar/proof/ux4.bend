@@ -1,6 +1,6 @@
 # complete, part 4: the pax-aware walk. hx_kind on each kind of header
 # (HXE: an entry stands; HXG: a g header is skipped; HXX: an x header
-# names the next), and what a step adds to the entries (STO).
+# names the next), and the end for any K >= 512 zeros (HDR0g, END).
 import Base
 import ../SPEC.bend as U
 import ../tar.bend as T
@@ -13,28 +13,6 @@ import ../../proof-kit/nat.bend as Nt
 import ./tar4.bend as T4
 import ./tar5.bend as T5
 import ./ux1.bend as X1
-
-# the laws' ents and files (PROOF.bend shows them the same)
-def ents(ms: List<&1, T.Member>) -> List<&2, U.Ent>:
-  match ms:
-    case Nil{}:
-      []
-    case Con{T.Member{name, data}, t}:
-      U.Ent{48, BL.str_bytes(name), data} <> ents(t)
-
-def file_if(dir: Bool, path: List<&2, U32>, data: List<&2, U32>, rest: List<&2, U.Ent>) -> List<&2, U.Ent>:
-  match dir:
-    case True{}:
-      rest
-    case False{}:
-      U.Ent{48, path, data} <> rest
-
-def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
-  match es:
-    case Nil{}:
-      []
-    case Con{U.Ent{+kind, path, data}, t}:
-      file_if(U32.is_eq(kind, 53), path, data, files(t))
 
 def HXE.g(g: Nat, -a: Array<U32>, +nm: String, +sz: U32, +kind: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(g, Ustar.Hx{False{}, False{}, a, nm, sz, kind, off, False{}}, n) == Ustar.Hdr{a, nm, sz, kind, off, False{}} : Ustar.Hdr}:
   match g:
