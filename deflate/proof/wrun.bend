@@ -12,6 +12,7 @@ import ./rbits.bend as RB
 import ./reader.bend as Rd
 import ./wput.bend as Wp
 import ./wview.bend as Wv
+import ./decoder.bend as Dc
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
@@ -127,3 +128,62 @@ def VT.c(+Wh: List<&2, Bool>, +V: List<&2, Bool>, +Y: List<&2, Bool>, +enc: List
   Equal.trans(List<&2, Bool>, S.app(R2, Y), S.app(R, Y), S.app(M, T),
     Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, Y), R2, R, hR2),
     Equal.sym(List<&2, Bool>, S.app(M, T), S.app(R, Y), Wv.PFX.r(enc, V, Y, S.app(M, T), VT.e(Wh, V, Y, enc, M, T, e1, e2), le.w(S.blen(V), S.blen(enc), 128n, h))))
+
+# The window's view by phase of the input
+# ---------------------------------------
+
+# the window's view end: n mid-stream, n + 16 at the input's end
+def ew(eof: Bool, +N: Nat) -> Nat:
+  match eof:
+    case True{}:
+      Nat.add(N, 16n)
+    case False{}:
+      N
+
+# the input's bits past the window's view
+def wy(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat) -> List<&2, Bool>:
+  match eof:
+    case True{}:
+      []
+    case False{}:
+      S.bbits(Rd.seg(Nat.sub(Nat.add(Pk.lenn(z), 16n), Nat.add(I, N)), Lk.rev_onto(z, []), Nat.add(I, N)))
+
+def ge.addr(L: Nat, +X: Nat, +k: Nat, +h: {Nat.is_lt(L, X) == False{} : Bool}) -> {Nat.is_lt(Nat.add(L, k), X) == False{} : Bool}:
+  match L X:
+    case 0n 0n:
+      Nt.lt0(k)
+    case 0n 1n+(+q):
+      Arr.C1.Bool.clash.tf({Nat.is_lt(Nat.add(0n, k), 1n+q) == False{} : Bool}, h)
+    case 1n+(+p) 0n:
+      Nt.lt0(Nat.add(1n+p, k))
+    case 1n+(+p) 1n+(+q):
+      ge.addr(p, q, k, h)
+
+# Exported: the input's view from I + P is the window's view from P (to
+# ew), then wy. Mid-stream the reader is within the window (P <= n); at
+# the input's end (I + n == |z|) anywhere.
+def WX(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +P: Nat, +C: Nat, +buf: U32, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, P)) == False{} : Bool}) -> {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, P), C, buf) == S.app(Rd.VW(Wp.win(z, I, N), ew(eof, N), P, C, buf), wy(eof, z, I, N)) : List<&2, Bool>}:
+  match eof:
+    case True{}:
+      +V = Rd.VW(Wp.win(z, I, N), Nat.add(N, 16n), P, C, buf)
+      Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, P), C, buf), V, S.app(V, []),
+        VWE(z, I, N, Pk.eq.true(Nat.add(I, N), Pk.lenn(z), he), 16n, P, C, buf), Equal.sym(List<&2, Bool>, S.app(V, []), V, RB.app.nil(V)))
+    case False{}:
+      Wv.VWS(z, Nat.add(Pk.lenn(z), 16n), I, N, P, C, buf, hP, ge.addr(Pk.lenn(z), Nat.add(I, N), 16n, hzI))
+
+# Exported: at the input's end every slice fits: the window's view V is
+# all the input's view, the model's bits enc, M, then T of 128 or more
+def FIT.e(+Wh: List<&2, Bool>, +V: List<&2, Bool>, +enc: List<&2, Bool>, +M: List<&2, Bool>, +T: List<&2, Bool>, +e1: {Wh == S.app(V, []) : List<&2, Bool>}, +e2: {Wh == S.app(S.app(enc, M), T) : List<&2, Bool>}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}) -> {Nat.is_lt(S.blen(V), Nat.add(S.blen(enc), 128n)) == False{} : Bool}:
+  +a = S.blen(enc)
+  +b = S.blen(M)
+  +c = S.blen(T)
+  +eW = Equal.trans(List<&2, Bool>, V, S.app(V, []), S.app(enc, S.app(M, T)), Equal.sym(List<&2, Bool>, S.app(V, []), V, RB.app.nil(V)),
+    Equal.trans(List<&2, Bool>, S.app(V, []), Wh, S.app(enc, S.app(M, T)), Equal.sym(List<&2, Bool>, Wh, S.app(V, []), e1),
+      Equal.trans(List<&2, Bool>, Wh, S.app(S.app(enc, M), T), S.app(enc, S.app(M, T)), e2, RB.app.assoc(enc, M, T))))
+  +eL = Equal.trans(Nat, S.blen(V), S.blen(S.app(enc, S.app(M, T))), Nat.add(a, Nat.add(b, c)),
+    Equal.cong(List<&2, Bool>, Nat, x => S.blen(x), V, S.app(enc, S.app(M, T)), eW),
+    Equal.trans(Nat, S.blen(S.app(enc, S.app(M, T))), Nat.add(a, S.blen(S.app(M, T))), Nat.add(a, Nat.add(b, c)), RB.app.len(enc, S.app(M, T)),
+      Equal.cong(Nat, Nat, x => Nat.add(a, x), S.blen(S.app(M, T)), Nat.add(b, c), RB.app.len(M, T))))
+  Equal.trans(Bool, Nat.is_lt(S.blen(V), Nat.add(a, 128n)), Nat.is_lt(Nat.add(a, Nat.add(b, c)), Nat.add(a, 128n)), False{},
+    Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(a, 128n)), S.blen(V), Nat.add(a, Nat.add(b, c)), eL),
+    Equal.trans(Bool, Nat.is_lt(Nat.add(a, Nat.add(b, c)), Nat.add(a, 128n)), Nat.is_lt(Nat.add(b, c), 128n), False{}, ltI(a, Nat.add(b, c), 128n), Dc.ge.add(b, c, 128n, hT)))
