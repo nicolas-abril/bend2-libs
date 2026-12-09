@@ -119,7 +119,7 @@ def PADL(+n: U32) -> {Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : 
 def PADW(+n: U32) -> {Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}:
   T5.PADq(n)
 
-# a pax record is under 8 KiB (header_at_x reads one of up to 8192 bytes)
+# a name of at most 4096 bytes has a pax record under 8 KiB (Bd(11))
 def RLEN(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}:
   +r = Ustar.pax_record(name)
   +NR = U32.to_nat(Ustar.slen(r, 0))

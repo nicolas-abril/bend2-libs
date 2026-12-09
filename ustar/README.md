@@ -33,21 +33,58 @@ two files and lists them both ways; `tests/tar_rt.bend` and
 
 ## Specification
 
-`SPEC.bend` is POSIX's ustar and pax interchange formats as a relation:
-`Archive<bytes, es>` holds when bytes is an archive whose entries are es,
-each with its type flag, path (prefix "/" name, or a pax `path` record)
-and data. Its header lists what it covers and decides: magic, version
-and checksum checked, numeric fields as octal digits then spaces or NULs,
-pax `x` records applying to the next entry (`size` records outside it),
-`g` headers skipped, the end as two or more zero blocks. Checks:
-`tests/spec_tar.bend`, `spec_tar2.bend` and `spec_tar3.bend` (by
-`tests/gen_spec_witness.py`; set `TAR_TOOL` to the gralha tar binary to
-include its output): archives from bsdtar (ustar, and pax with a long
-name), Python's tarfile (a prefix split and a directory; a pax global
-header; 100 pax records), hand-made ones (g headers before an x header; a
-prefix) and the gralha tar tool, each with its derivation and the entries
-Python reads from it. A pax x header over 8 KiB is checked by the
-generator only: its 9140-byte size overflows the stock checker. Check it with
+`SPEC.bend` is POSIX's ustar and pax interchange formats as a relation,
+written to be read beside the standard and with no reader in it:
+`Archive<bytes, es>` holds when `bytes`, every one a byte, is an archive
+whose entries are `es`, each with its type flag, path and data. What it
+decides (its header has the details):
+
+- a header has the magic `ustar\0`, the version `00` and a right checksum
+  (its 8 bytes counted as spaces); fields other than name, size,
+  checksum, type flag, magic, version and prefix are not read;
+- a numeric field is octal digits (at least one), then one or more
+  spaces or NULs; a name or prefix field ends at its first NUL; the path
+  is prefix `/` name, or name when the prefix is empty;
+- an entry's data is size bytes, then padding (any bytes) to a multiple
+  of 512; the type flag is kept as it is;
+- a pax `x` header's records are `len key=value\n`, `len` counting the
+  whole record; the last `path` record names the next entry (an empty
+  value deletes it: the header's own name stands); exactly one entry
+  follows an `x`; other keys are ignored, so a pax `size` record (data
+  over 8 GiB) is outside it;
+- a pax `g` header is skipped;
+- the archive ends with two or more zero blocks, and nothing after them.
+
+Two laws tie the code to it, both for archives of at most 1 GiB
+(`BL.large`):
+
+- `conforms`: what tar c writes (`T.xarchive`: a pax block first for a
+  name over 100 bytes or one starting with gzip's magic) of members whose
+  names are bytes other than NUL, of any length, and whose data is bytes
+  (`T.xmembers_ok`) is an `Archive` of the members, in order, as regular
+  files (`ents(ms)`). Proved (`proof/cf1`..`cf3`). The tests that pick
+  the header layout (`needs_pax`, `field`'s padding) count a name's bytes
+  without wrapping (`scap`); the pax record's own length may wrap only
+  for a name of 4 GiB or more, which is past the 1 GiB the law covers.
+- `complete`: for any `Archive<xs, es>`, from any writer, tar x's
+  pax-aware walk (`T.xunarchive`, with `header_at_x`) gives its entries
+  but directories (`files(es)`), in order, each with its path and data.
+  Stated; not yet proved.
+
+The reader follows POSIX where it matters for these: the prefix field
+(read only when its first byte is not NUL), pax records of any size
+within the archive, the last `path` record winning, an empty one
+deleting it, `g` headers skipped wherever they are.
+
+Witnesses: `tests/spec_tar.bend`, `spec_tar2.bend` and `spec_tar3.bend`
+(by `tests/gen_spec_witness.py`, which reproduces them byte for byte; set
+`TAR_TOOL` to the gralha tar binary to include its output) hold archives
+from bsdtar (ustar, and pax with a long name), Python's tarfile (a prefix
+split and a directory; a pax global header; 100 pax records), hand-made
+ones (`g` headers before an `x`; a prefix) and the gralha tar tool, each
+with its derivation and the entries Python reads from it. One more case,
+a pax `x` header of 9140 bytes, is checked by the generator only: its
+derivation overflows the stock checker's stack. Check the witnesses with
 `BUN_JSC_maxPerThreadStackUsage=16777216` set: the archives are long
 literals.
 
@@ -90,8 +127,8 @@ name over 100 bytes or one starting with gzip's magic):
 - `head_bytes`: is bytes: `{BL.chars_ok(Ustar.entry_head(name, size)) == True{} : Bool}`
 - `head_magic`: does not start with gzip's magic, so an archive never does:
   `{Ustar.starts_magic(Ustar.entry_head(name, size)) == False{} : Bool}`
-- `record_len`: the name's pax record is under 8 KiB, so `header_at_x`
-  reads it whole: `{Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}`
+- `record_len`: the name's pax record is under 8 KiB (a bound on
+  `entry_len`; `header_at_x` reads a record of any size): `{Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}`
 - `padding`, `padded`: `padding(n)` is below 512, and `n + padding(n)` is
   a whole number of words:
   `{Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}`,

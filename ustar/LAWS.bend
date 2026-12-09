@@ -70,8 +70,9 @@ law padded:
   for n: U32
   {Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}
 
-# A name's pax record is under 8 KiB (Lk.Bd(11n) = 8192), so header_at_x,
-# which reads a pax record of up to 8192 bytes, reads it whole.
+# A name of at most 4096 bytes has a pax record under 8 KiB (Lk.Bd(11n) =
+# 8192): a bound on entry_len for the tar tool's own proofs. (header_at_x
+# reads a record of any size within the archive.)
 law record_len:
   for name: String
   for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
