@@ -18,6 +18,7 @@ import ./wbud.bend as Wb
 import ./decoder.bend as Dc
 import ./hdyn.bend as Hy
 import ./wassoc.bend as Wa
+import ./wout.bend as Wo
 import ../../proof-kit/array.bend as Arr
 
 type Mp is Data:
@@ -174,3 +175,108 @@ def MD.dbw(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: L
 def MD.wf(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {mwf(MU{lit, dst, ts, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}))), r, St.tlP(ps)}, h, Q) == True{} : Bool}:
   Arr.BP.and.mk(Hb.tsw(ts, lit, dst, h), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.tsem(ts, h), Q)),
     Arr.BP.and.r(Hy.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, h), Dc.wf.l(fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, r, h, Q, w)), Dc.wf.r(fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, r, h, Q, w))
+
+# Stored data
+# -----------
+
+# a stored block's bytes split at n: bits, bytes onto a history, bytes
+def bb.sp(n: Nat, +bs: List<&2, U32>) -> {S.bbits(bs) == S.app(S.bbits(Wo.tk(n, bs)), S.bbits(Wo.dp(n, bs))) : List<&2, Bool>}:
+  match n bs:
+    case 0n bs:
+      {==}
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+x, +t}:
+      Equal.trans(List<&2, Bool>, S.app(S.bitsn(8n, x), S.bbits(t)), S.app(S.bitsn(8n, x), S.app(S.bbits(Wo.tk(p, t)), S.bbits(Wo.dp(p, t)))), S.app(S.app(S.bitsn(8n, x), S.bbits(Wo.tk(p, t))), S.bbits(Wo.dp(p, t))),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, y => S.app(S.bitsn(8n, x), y), S.bbits(t), S.app(S.bbits(Wo.tk(p, t)), S.bbits(Wo.dp(p, t))), bb.sp(p, t)),
+        Equal.sym(List<&2, Bool>, S.app(S.app(S.bitsn(8n, x), S.bbits(Wo.tk(p, t))), S.bbits(Wo.dp(p, t))), S.app(S.bitsn(8n, x), S.app(S.bbits(Wo.tk(p, t)), S.bbits(Wo.dp(p, t)))), RB.app.assoc(S.bitsn(8n, x), S.bbits(Wo.tk(p, t)), S.bbits(Wo.dp(p, t)))))
+
+def on.sp(n: Nat, +bs: List<&2, U32>, +h: List<&2, U32>) -> {St.onto(bs, h) == St.onto(Wo.dp(n, bs), St.onto(Wo.tk(n, bs), h)) : List<&2, U32>}:
+  match n bs:
+    case 0n bs:
+      {==}
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+x, +t}:
+      on.sp(p, t, Con{x, h})
+
+def bok.dp(n: Nat, +bs: List<&2, U32>, +w: {Dc.bok(bs) == True{} : Bool}) -> {Dc.bok(Wo.dp(n, bs)) == True{} : Bool}:
+  match n bs:
+    case 0n bs:
+      w
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+x, +t}:
+      bok.dp(p, t, Arr.BP.and.r(U32.is_eq(U32.and(x, 255), x), Dc.bok(t), w))
+
+def bok.tk(n: Nat, +bs: List<&2, U32>, +w: {Dc.bok(bs) == True{} : Bool}) -> {Dc.bok(Wo.tk(n, bs)) == True{} : Bool}:
+  match n bs:
+    case 0n bs:
+      {==}
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+x, +t}:
+      Arr.BP.and.mk(U32.is_eq(U32.and(x, 255), x), Dc.bok(Wo.tk(p, t)), Arr.BP.and.l(U32.is_eq(U32.and(x, 255), x), Dc.bok(t), w), bok.tk(p, t, Arr.BP.and.r(U32.is_eq(U32.and(x, 255), x), Dc.bok(t), w)))
+
+# Exported: the first n of bs are n bytes when bs has n or more
+def tkb.len(n: Nat, +bs: List<&2, U32>, +h: {Nat.is_lt(St.lenb(bs), n) == False{} : Bool}) -> {St.lenb(Wo.tk(n, bs)) == n : Nat}:
+  match n bs:
+    case 0n bs:
+      {==}
+    case 1n+(+p) Nil{}:
+      Arr.C1.Bool.clash.tf({St.lenb(Wo.tk(1n+p, [])) == 1n+p : Nat}, h)
+    case 1n+(+p) Con{+x, +t}:
+      Equal.cong(Nat, Nat, z => 1n+z, St.lenb(Wo.tk(p, t)), p, tkb.len(p, t, h))
+
+# Exported: n bytes of a stored block read (their bits), the model goes on
+# with the rest
+def MS.D.enc(+n: Nat, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>) -> {menc(MS{bs, fin, o, fs, ps}) == S.app(S.bbits(Wo.tk(n, bs)), menc(MS{Wo.dp(n, bs), fin, o, fs, ps})) : List<&2, Bool>}:
+  +A = S.bbits(Wo.tk(n, bs))
+  +B = S.bbits(Wo.dp(n, bs))
+  +X = St.encp(fs, ps, o)
+  Equal.trans(List<&2, Bool>, S.app(S.bbits(bs), X), S.app(S.app(A, B), X), S.app(A, S.app(B, X)),
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, X), S.bbits(bs), S.app(A, B), bb.sp(n, bs)),
+    RB.app.assoc(A, B, X))
+
+def MS.D.sem(+n: Nat, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>) -> {msem(MS{bs, fin, o, fs, ps}, h) == msem(MS{Wo.dp(n, bs), fin, o, fs, ps}, St.onto(Wo.tk(n, bs), h)) : List<&2, U32>}:
+  Equal.cong(List<&2, U32>, List<&2, U32>, x => St.sem(fs, x), St.onto(bs, h), St.onto(Wo.dp(n, bs), St.onto(Wo.tk(n, bs), h)), on.sp(n, bs, h))
+
+def MS.D.wf(+n: Nat, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MS{bs, fin, o, fs, ps}, h, Q) == True{} : Bool}) -> {mwf(MS{Wo.dp(n, bs), fin, o, fs, ps}, St.onto(Wo.tk(n, bs), h), Q) == True{} : Bool}:
+  +B = Dc.beq(fin, Dc.isnilF(fs))
+  +H2 = St.onto(Wo.dp(n, bs), St.onto(Wo.tk(n, bs), h))
+  +w1 = Arr.BP.and.l(Dc.bok(bs), Bool.and(B, Dc.wfg(fs, St.onto(bs, h), Q)), w)
+  +w2 = Arr.BP.and.r(Dc.bok(bs), Bool.and(B, Dc.wfg(fs, St.onto(bs, h), Q)), w)
+  +wb = Arr.BP.and.l(B, Dc.wfg(fs, St.onto(bs, h), Q), w2)
+  +wg = Arr.BP.and.r(B, Dc.wfg(fs, St.onto(bs, h), Q), w2)
+  +wg2 = Equal.trans(Bool, Dc.wfg(fs, H2, Q), Dc.wfg(fs, St.onto(bs, h), Q), True{},
+    Equal.cong(List<&2, U32>, Bool, x => Dc.wfg(fs, x, Q), H2, St.onto(bs, h), Equal.sym(List<&2, U32>, St.onto(bs, h), H2, on.sp(n, bs, h))), wg)
+  Arr.BP.and.mk(Dc.bok(Wo.dp(n, bs)), Bool.and(B, Dc.wfg(fs, H2, Q)), bok.dp(n, bs, w1),
+    Arr.BP.and.mk(B, Dc.wfg(fs, H2, Q), wb, wg2))
+
+# Exported: the n bytes read are bytes (for decoder.bend's sg.scp)
+def MS.D.b8(+n: Nat, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MS{bs, fin, o, fs, ps}, h, Q) == True{} : Bool}) -> {Dc.b8(Wo.tk(n, bs)) == Wo.tk(n, bs) : List<&2, U32>}:
+  Dc.bok.b8(Wo.tk(n, bs), bok.tk(n, bs, Arr.BP.and.l(Dc.bok(bs), Bool.and(Dc.beq(fin, Dc.isnilF(fs)), Dc.wfg(fs, St.onto(bs, h), Q)), w)))
+
+# Exported: BFINAL says whether blocks follow (stored)
+def MS.fin(+bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MS{bs, fin, o, fs, ps}, h, Q) == True{} : Bool}) -> {Dc.beq(fin, Dc.isnilF(fs)) == True{} : Bool}:
+  +B = Dc.beq(fin, Dc.isnilF(fs))
+  Arr.BP.and.l(B, Dc.wfg(fs, St.onto(bs, h), Q), Arr.BP.and.r(Dc.bok(bs), Bool.and(B, Dc.wfg(fs, St.onto(bs, h), Q)), w))
+
+# The end
+# -------
+
+# Exported: past the final block no blocks are left
+def fin.nil(+fs: List<&2, St.Fb>, +w: {Dc.beq(True{}, Dc.isnilF(fs)) == True{} : Bool}) -> {fs == [] : List<&2, St.Fb>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+f, +r}:
+      Arr.C1.Bool.clash.ft({Con{f, r} == [] : List<&2, St.Fb>}, w)
+
+# Exported: before a header with no blocks left: no bits, the history is
+# the output
+def MH.end.enc(+o: Nat, +ps: List<&2, List<&2, Bool>>) -> {menc(MH{o, [], ps}) == [] : List<&2, Bool>}:
+  {==}
+
+def MH.end.sem(+o: Nat, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>) -> {msem(MH{o, [], ps}, h) == h : List<&2, U32>}:
+  {==}
