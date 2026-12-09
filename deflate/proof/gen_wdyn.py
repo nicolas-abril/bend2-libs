@@ -52,18 +52,23 @@ wterms = [
     "W.wh_head(D.br_bits(3n, Hb.BR(d, rs, n, r)), %s, at)" % OUTA,
     "W.wh_head((%s, hdx(fin)), %s, at)" % (BR1, OUTA),
     "W.wh_run(U32.is_eq(U32.shrn(hdx(fin), 1n), 0), U32.is_eq(U32.shrn(hdx(fin), 1n), 1), %s, %s, at, U32.is_eq(U32.and(hdx(fin), 1), 1))" % (BR1, OUTA),
-] + [tr(t) for t in terms[5:20]] + [END(C["hb9"], C["hb5"]), END(HF9, C["hb5"]), "W.Wz{%s, %s, at, W.PHuf{%s}, fin}" % (BR6, OUTA, C["HS9"])]
+] + [tr(t) for t in terms[5:21]] + [END(C["hb9"], C["hb5"]), END(HF9, C["hb5"]), "W.Wz{%s, %s, at, W.PHuf{%s}, fin}" % (BR6, OUTA, C["HS9"])]
 wproofs = [
     "{==}",
     cong("D.Br & U32", "W.Wz", lam("W.wh_head(z, %s, at)" % OUTA), "D.br_bits(3n, Hb.BR(d, rs, n, r))", "(%s, hdx(fin))" % BR1, "bte0"),
     "{==}",
     "run.wdy(fin, %s, %s, at)" % (BR1, OUTA),
-] + [tr(p) for p in proofs[5:19]] + [
+] + [tr(p) for p in proofs[5:20]] + [
     "{==}",
     cong("D.Huf", "W.Wz", lam(END("z", C["hb5"])), C["hb9"], HF9, "hbL"),
     cong("D.Huf", "W.Wz", lam(END(HF9, "z")), C["hb5"], "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
 ]
 assert wterms[4] == "W.wd_hlit(D.br_bits(5n, %s), %s, at, fin)" % (BR1, OUTA), wterms[4]
+# WDK=k (bisecting): the chain cut at term k, as gen_hdyn's DBK=k
+NAME = "WDH"
+if os.environ.get("WDK"):
+    k = int(os.environ["WDK"])
+    wterms, wproofs, NAME = wterms[:k + 1], wproofs[:k], "WDT"
 body = chain("W.Wz", wterms, wproofs)
 concl = eqT(wterms[0], wterms[-1], "W.Wz")
 lets = pruned(L, body)
@@ -96,7 +101,7 @@ for i in range(len(params) - 1, -1, -1):
         need |= set(re.findall(r"[A-Za-z0-9_.]+", params[i].split(":", 1)[1]))
 P = ", ".join(p for p, k in zip(params, keep) if k)
 
-text = "def WDH(%s) -> %s:\n%s\n  %s\n" % (P, concl, lets, body)
+text = "def %s(%s) -> %s:\n%s\n  %s\n" % (NAME, P, concl, lets, body)
 # hdyn's names, qualified
 hd = open(os.path.join(HERE, "hdyn.bend")).read()
 defs = sorted(set(re.findall(r"^def ([A-Za-z0-9_.]+)\(", hd, re.M)), key=len, reverse=True)
