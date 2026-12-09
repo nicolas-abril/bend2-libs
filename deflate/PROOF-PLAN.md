@@ -414,7 +414,13 @@ Proved so far:
   sl_huf's choice of k (`SLH`, with `SLo`: 258k + pos <= lim, `SLi`: 6k +
   16 <= the input budget). proof/wdyn.bend (gen_wdyn.py, from
   gen_hdyn.py's DB.eq chain): the dynamic header slice (`WDH`), up to the
-  two tables.
+  two tables (TRUST 4 s). Hazard met there: a `{==}` step whose two sides
+  differ by a loop over a symbolic array (D.split_lens over Tr(9, ..) and
+  a closed Array.new(U32, 5n, 0), against its result) does not fail, it
+  runs on (two runs killed at 400 s and 1500 s, no verdict); the chain
+  must go through the lemma (Hh.SPLIT), as hdyn's does. Found by cutting
+  the chain (gen_wdyn's WDK=k, as gen_hdyn's DBK): cuts up to term 12
+  check in 3 s, the cut holding that step runs on.
 
 To do, in order (each a file of its own):
 1. Distances: tdist(dc, dx) <= 2^15 for dc < 30, dx < 2^extra (through
@@ -438,6 +444,33 @@ To do, in order (each a file of its own):
 5. The driver: windows are slices of out (wins_ok), PEnd at the end
    byte (decoder.bend's BL.end), the driver's fuel (<= 2^15 + 2 windows
    of >= 32510 new bytes, <= |z| fills).
+
+Gap found before step 5 (2026-12-09, session 4): the block lemmas
+(hblock, hdyn, decoder's ST/BL, wcodes, wslice, wdyn) take a view end E
+with `hEd: E < Bd(d)` and at least 128 bits of view past the part they
+read (|R| >= 128, from which RM/VB get P + 12 <= E). An input window of
+2^d words holds at most cin - 16 = Bd(d) - 16 bytes (wdrive's dw_fill
+room, run's first window; inputs_ok's whole-input case has n + 16 <=
+Bd(d), the same). When the stream ends at z's last byte (an empty tail,
+which window_complete allows) and the last window is filled to exactly
+cin - 16 bytes (left == room, or n == cin - 16 whole), the view past the
+final end of block is the pad bits and at most 15 zero bytes: 120 + pad
+bits, not 128. The code is right there (the reader reads zeros past n,
+bf_step's live = pos < n, and moves pos at most 4 bytes on), but the
+lemmas cannot be applied. (gzip-frame's source_* are not hit: a member's
+8-byte trailer follows its stream.) Two ways out:
+(a) internal: weaken hEd to E <= Bd(d) (`Nat.is_lt(E, 1n+Lk.Bd(d))`) in
+    gen_hblock/gen_hdyn/gen_decoder's parameter strings, decp, wcodes,
+    wslice, wdyn; RM.b goes through 1 + (4 + P) <= 12 + P <= Bd; decoder's
+    b12/b4P/hb1 likewise (4 + P3 <= 8 + P < 12 + P); the tight spots are
+    the stored block's hb2 (4 + P1 <= 12 + P) and hbiL/hbi (L + P2 <= E),
+    which need more slack (e.g. a stronger hE, 13 + P <= E from |X| > 0
+    in VB, and the 16 bytes past the stored bytes from |rest| >= 128);
+    the roots cs13/top pass Dc.lt.s(.., hb). No statement changes.
+(b) behaviour: fill to cin - 17 (and inputs_ok's n + 17), so E = n + 16
+    < Bd(d) always: changes wdrive.bend (its fill and Wd.inputs_ok, the
+    definition window_complete's hypothesis names; gzip-frame's drive
+    need not change) (needs approval).
 
 ## Bounds (L8): why every fuel suffices
 
