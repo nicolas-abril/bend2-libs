@@ -56,6 +56,33 @@ law segment:
   for prior: U32
   {Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}
 
+# fast is pure from any start, an unaligned one too (a gzip member's
+# bytes may start anywhere in an output window: fast takes the bytes up to
+# the next word boundary one at a time)
+law fast_any:
+  for a: Array<U32>
+  for start: U32
+  for n: U32
+  for prior: U32
+  {Crc32.fast(a, start, n, prior) == Crc32.pure(a, start, n, prior) : Array<U32> & U32}
+
+# ... and so segment holds from any start: with the bytes xs packed after
+# the bytes acc (as in segment, at any depth d with room for all of them),
+# fast from xs's first byte (at |acc|, any byte), n = |xs| of them, after
+# any prior CRC, is list(prior, xs), the array unchanged
+law segment_any:
+  for d: Nat
+  for hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
+  for acc: List<&2, U32>
+  for xs: List<&2, U32>
+  for hb: {Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(xs)), Lk.Bd(d)) == True{} : Bool}
+  for start: U32
+  for hs: {U32.to_nat(start) == Pk.lenn(acc) : Nat}
+  for n: U32
+  for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
+  for prior: U32
+  {Crc32.fast(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), start, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}
+
 # A long input in pieces: the CRC of xs then ys is the CRC of ys with xs's
 # CRC as the prior
 law append:
