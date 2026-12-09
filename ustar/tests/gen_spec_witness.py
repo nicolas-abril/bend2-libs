@@ -137,10 +137,15 @@ def files(d, spec):
         open(p, "wb").write(body)
 
 
+# the files described to bsdtar by an mtree manifest (owner 0, mode 0644,
+# time 0), so that no time or owner of the disk files gets in: the output
+# is the same on every run
 def bsdtar(fmt, spec):
     with tempfile.TemporaryDirectory() as d:
         files(d, spec)
-        r = subprocess.run(["tar", "--format", fmt, "-b", "2", "-cf", "-"] + [n for n, _ in spec], cwd=d, check=True, capture_output=True)
+        m = "#mtree\n" + "".join("%s type=file mode=0644 uid=0 gid=0 time=0 contents=%s\n" % (n, n) for n, _ in spec)
+        open(os.path.join(d, "in.mtree"), "w").write(m)
+        r = subprocess.run(["tar", "--format", fmt, "-b", "2", "-cf", "-", "@in.mtree"], cwd=d, check=True, capture_output=True)
         return r.stdout
 
 
