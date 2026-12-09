@@ -314,6 +314,63 @@ Hazards met (stock checker):
 - A name from a module not imported (DECq's `Wr.uinj` copied) overflows
   the JS stack in `term_snf` instead of reporting the name.
 
+## Multi-member gzip (gzip-frame, laws complete and rejected)
+
+The decoder (gzip-frame/gzip.bend). `decode_verified` reads files of any
+number of members. Fast path: the first member's deflate data inflated
+(gz_inf: D.blocks with fuel 1 + n and cap 2^32 - 1025, so a block's
+symbol fuel cap + 1024 bounds any member) into an array sized by the
+file's last ISIZE; when that stream ends 8 bytes before the input does
+(fin: the reader's byte less the whole bytes in its bit buffer) the file
+is that one member and is checked as before. Otherwise, or when the last
+ISIZE is past 2^30, `dm`: a walk (Wk, fuel 1 + n) over the members,
+twice. Pass 1 inflates each member into a one-word array (indices wrap)
+for its end and size, and checks its ISIZE and the running total against
+2^30; pass 2 inflates every member at its offset into one array of the
+total and checks each CRC32 (Crc32.fast over that member's bytes of the
+array). Any other state is a refusal: GzBadData (no magic where a member
+should start, a total past 2^30), GzBadSize, GzBadCrc.
+
+The statements. `complete` (any `G.Gzip<z, out>`, z and out at most 1 GiB:
+`gunzip_verified(z) == (True{}, out)`) is the coordinator's. `rejected`
+is restated over SPEC.bend's new `Damaged<z, out>` (NoBytes; Stray:
+`Members<z, out, t>` then t non-empty, not starting 31 139; BadCheck:
+members, then a member whose trailer is replaced by a CRC32/ISIZE pair
+that is not its data's, then anything), at any depth d with 8 bytes of
+room, as verified_at. The tar demo's `tar_gz_bad` is restated the same
+way (world.bend's `gz_in`: the gzip flag or the magic).
+
+Both laws are proved (gzip-frame/PROOF.bend: `complete` by gzwd, `rejected`
+by gzwk's `RJ`; no TODO, no axiom; the tar demo's `tar_gz_bad` uses
+`rejected`). The proof, in gzip-frame/proof/ (each file says what it is;
+the generated ones have a gen_*.py that reproduces them byte for byte):
+
+- gze.bend: erasure. `E` drops the output array from an Inf; the block
+  loop has array-free copies (`s.*`), `EB(n, st): E(D.blocks(n, st)) ==
+  s.blocks(n, E(st))`, so runs that differ only in their arrays end alike.
+- decoder.bend `BL.end`, gch2..gch5: where a member's deflate stream ends,
+  the header walk with 8 bytes of room, the body at any offset.
+- gzw1..gzw8: the member step. A `Member<Y, o, tl>` at byte w of z, over
+  the output so far os at depth e with room: the walk inflates it into
+  `packr(e, rev(o) ++ os)`, reads ISIZE and CRC32 at its trailer and goes
+  on at the next member (gzw8 MF / MS).
+- gzw9..gzwd: a whole `Gzip` (`complete`): pass 1 is independent of its
+  array (gzwa), dm (gzwb), the fast path (gzwc: one member checks its
+  trailer; several: the first ends before n - 8, so dm), gzwd the law.
+- gzwe..gzwk: `rejected`. gzwe walks `Members` (members, perhaps none,
+  then a tail); gzwf: no magic where a member must start (NoBytes, Stray:
+  WbadData); gzwg: the walk hands its input array back unchanged (array
+  preservation, the Q pattern over every pass-1 function; no decoder
+  change needed); gzwh: past a bad member pass 1 fails or ends at a count
+  T >= what came before, T <= 2^30; gzwi: BadCheck's bad member as a
+  member step with the wrong trailer (BMF, BMB); gzwj: dm fails on a
+  BadCheck (pass 1: GzBadSize, or pass 2 into an array of depth for T:
+  GzBadCrc); gzwk: decode_verified's fast path is dm when a member has
+  bytes after it (gzwc UT.m), and for the bad member alone its own
+  trailer's check fails whatever array the last ISIZE sized (gzwa FEN
+  gives its end and count; a wrong ISIZE fails without looking at the
+  CRC).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

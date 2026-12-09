@@ -2,6 +2,8 @@
 # is_gzip checks the magic, decode inflates a whole member (sized by its
 # ISIZE trailer), header and trailer frame a stream that is written in
 # pieces, and write compresses a whole packed buffer into an open file.
+# decode_verified reads a whole file of one or more members, each checked
+# against its own CRC32 and ISIZE.
 import Base
 import ../byte-words/words.bend as Words
 import ../deflate/deflate.bend as Deflate
@@ -110,13 +112,15 @@ def dc_size(r: Array<U32> & U32, +n: U32) -> Dc:
 def decode_checked(a: Array<U32>, +n: U32) -> Dc:
   dc_size(Words.le32_at(a, (n - 4 : U32)), n)
 
-# decode, verified against the trailer: the decoded bytes and their count
-# when their CRC-32 is the trailer's CRC32 and their count (mod 2^32) its
-# ISIZE; otherwise which check failed (the CRC is checked first)
+# decode, verified: the decoded bytes of every member and their count,
+# when each member's CRC-32 is its trailer's CRC32 and its count (mod 2^32)
+# its ISIZE; otherwise which check failed (a member's CRC is checked
+# before its size), or GzBadData: no gzip member where one must start
 type Gv is Type:
   GzOk{a: Array<U32>, n: U32}
   GzBadCrc{}
   GzBadSize{}
+  GzBadData{}
 
 def gv_ok(cok: Bool, lok: Bool, a: Array<U32>, +m: U32) -> Gv:
   match cok, lok:
@@ -141,8 +145,6 @@ def verify(d: Dc) -> Gv:
       +mm = m
       gv_crc(Crc32.fast(a, 0, mm, 0), mm, crc, isize)
 
-def decode_verified(a: Array<U32>, +n: U32) -> Gv:
-  verify(decode_checked(a, n))
 
 # whether the check passed
 def passed(g: Gv) -> Bool:
@@ -153,6 +155,8 @@ def passed(g: Gv) -> Bool:
       False{}
     case GzBadSize{}:
       False{}
+    case GzBadData{}:
+      False{}
 
 # the magic 1f 8b
 def gz_magic(r: Array<U32> & U32) -> Array<U32> & Bool:
@@ -161,6 +165,230 @@ def gz_magic(r: Array<U32> & U32) -> Array<U32> & Bool:
 
 def is_gzip(a: Array<U32>) -> Array<U32> & Bool:
   gz_magic(Words.le32_at(a, 0))
+
+# Members
+# -------
+# A gzip file is one or more members end to end (RFC 1952 2.2), read as
+# gzip, pigz, bsdtar and GNU tar read them: every member's bytes, in order.
+
+# the magic 1f 8b at byte p
+def magic_at(a: Array<U32>, +p: U32) -> Array<U32> & Bool:
+  gz_magic(Words.le32_at(a, p))
+
+# the deflate stream's offset, for the member at byte p
+def gz_body_from(r: Array<U32> & U32, +p: U32, +n: U32) -> Array<U32> & U32:
+  (a, flg) = r
+  +f = flg
+  skip_n(skip_nul(skip_nul(skip_extra((a, (p + 10 : U32)), U32.is_ne((f .&. 4 : U32), 0)), n, U32.is_ne((f .&. 8 : U32), 0)), n, U32.is_ne((f .&. 16 : U32), 0)), 2, U32.is_ne((f .&. 2 : U32), 0))
+
+def gz_body_at(a: Array<U32>, +p: U32, +n: U32) -> Array<U32> & U32:
+  gz_body_from(Words.byte_at(a, (p + 3 : U32)), p, n)
+
+# the deflate stream at byte pos of the n bytes of a, inflated into out
+# from its byte at; the fuel bounds a block's symbols by cap + 1024 =
+# 2^32 - 1, past any member's
+def gz_inf(a: Array<U32>, +pos: U32, +n: U32, out: Array<U32>, +at: U32) -> Deflate.Inf:
+  Deflate.blocks(1n+U32.to_nat(n), Deflate.Inf{Deflate.Br{a, pos, n, 0, 0}, out, 4294966271, at, False{}})
+
+# an inflate's end: the input, the output and its count, and the byte
+# where the deflate stream ended (the reader's byte, less the whole bytes
+# its bit buffer holds)
+type Fin is Type:
+  Fin{a: Array<U32>, out: Array<U32>, at: U32, end: U32}
+
+def fin_br(br: Deflate.Br, out: Array<U32>, +at: U32) -> Fin:
+  match br:
+    case Deflate.Br{a, pos, n, buf, cnt}:
+      +p = pos
+      +c = cnt
+      Fin{a, out, at, (p - (c >> 3n) : U32)}
+
+def fin(st: Deflate.Inf) -> Fin:
+  match st:
+    case Deflate.Inf{br, out, cap, at, last}:
+      +t = at
+      fin_br(br, out, t)
+
+# Member by member: a walk over the members from byte 0, each inflated
+# from its deflate data into out at the count so far, its ISIZE checked
+# against its size, the sizes' sum against 2^30, and (chk) its CRC32
+# against its bytes; the walk ends where the input does. It runs twice:
+# first into a one-word array, which changes neither where a stream ends
+# nor how much it writes, for the total; then into one array of that
+# size, every member at its offset, checking the CRCs.
+type Wk is Type:
+  Wgo{a: Array<U32>, out: Array<U32>, pos: U32, at: U32}
+  Wend{a: Array<U32>, out: Array<U32>, at: U32}
+  WbadCrc{}
+  WbadSize{}
+  WbadData{}
+
+def wk_crc_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +e: U32, +t: U32) -> Wk:
+  match ok:
+    case True{}:
+      Wgo{a, out, (e + 8 : U32), t}
+    case False{}:
+      WbadCrc{}
+
+def wk_crc(r: Array<U32> & U32, r2: Array<U32> & U32, +e: U32, +t: U32) -> Wk:
+  (a, crc) = r
+  (out, c) = r2
+  +cc = c
+  +cr = crc
+  wk_crc_ok(U32.is_eq(cc, cr), a, out, e, t)
+
+def wk_chk(chk: Bool, a: Array<U32>, out: Array<U32>, +at: U32, +m: U32, +e: U32, +t: U32) -> Wk:
+  match chk:
+    case False{}:
+      Wgo{a, out, (e + 8 : U32), t}
+    case True{}:
+      wk_crc(Words.le32_at(a, e), Crc32.fast(out, at, m, 0), e, t)
+
+def wk_fits(sz: Bool, fits: Bool, chk: Bool, a: Array<U32>, out: Array<U32>, +at: U32, +m: U32, +e: U32, +t: U32) -> Wk:
+  match sz, fits:
+    case False{}, k:
+      WbadSize{}
+    case True{}, False{}:
+      WbadData{}
+    case True{}, True{}:
+      wk_chk(chk, a, out, at, m, e, t)
+
+def wk_trl(r: Array<U32> & U32, out: Array<U32>, +at: U32, +m: U32, +e: U32, chk: Bool) -> Wk:
+  (a, isize) = r
+  +s = isize
+  +t = (at + m : U32)
+  wk_fits(U32.is_eq(s, m), U32.is_le(m, 1073741824) && U32.is_le(t, 1073741824), chk, a, out, at, m, e, t)
+
+def wk_fin(fi: Fin, +at: U32, chk: Bool) -> Wk:
+  match fi:
+    case Fin{a, out, k, e}:
+      +kk = k
+      +ee = e
+      wk_trl(Words.le32_at(a, (ee + 4 : U32)), out, at, (kk - at : U32), ee, chk)
+
+def wk_body(r: Array<U32> & U32, out: Array<U32>, +at: U32, +n: U32, chk: Bool) -> Wk:
+  (a, q) = r
+  +qq = q
+  wk_fin(fin(gz_inf(a, qq, n, out, at)), at, chk)
+
+def wk_magic(r: Array<U32> & Bool, out: Array<U32>, +pos: U32, +at: U32, +n: U32, chk: Bool) -> Wk:
+  (a, ok) = r
+  match ok:
+    case True{}:
+      wk_body(gz_body_at(a, pos, n), out, at, n, chk)
+    case False{}:
+      WbadData{}
+
+def wk_at(done: Bool, a: Array<U32>, out: Array<U32>, +pos: U32, +at: U32, +n: U32, chk: Bool) -> Wk:
+  match done:
+    case True{}:
+      Wend{a, out, at}
+    case False{}:
+      wk_magic(magic_at(a, pos), out, pos, at, n, chk)
+
+def walk(fuel: Nat, st: Wk, +n: U32, +chk: Bool) -> Wk:
+  match fuel:
+    case 0n:
+      st
+    case 1n+f:
+      match st:
+        case Wgo{a, out, pos, at}:
+          +p = pos
+          +t = at
+          walk(f, wk_at(U32.is_eq(p, n), a, out, p, t, n, chk), n, chk)
+        case Wend{a, out, at}:
+          Wend{a, out, at}
+        case WbadCrc{}:
+          WbadCrc{}
+        case WbadSize{}:
+          WbadSize{}
+        case WbadData{}:
+          WbadData{}
+
+def dm_two(st: Wk) -> Gv:
+  match st:
+    case Wgo{a, out, pos, at}:
+      GzBadData{}
+    case Wend{a, out, at}:
+      GzOk{out, at}
+    case WbadCrc{}:
+      GzBadCrc{}
+    case WbadSize{}:
+      GzBadSize{}
+    case WbadData{}:
+      GzBadData{}
+
+def dm_one(st: Wk, +n: U32) -> Gv:
+  match st:
+    case Wgo{a, out, pos, at}:
+      GzBadData{}
+    case Wend{a, out, at}:
+      +t = at
+      dm_two(walk(1n+U32.to_nat(n), Wgo{a, Array.new(U32, Words.depth_for(((t >> 2n) + 3 : U32)), 0), 0, 0}, n, True{}))
+    case WbadCrc{}:
+      GzBadCrc{}
+    case WbadSize{}:
+      GzBadSize{}
+    case WbadData{}:
+      GzBadData{}
+
+def dm(a: Array<U32>, +n: U32) -> Gv:
+  dm_one(walk(1n+U32.to_nat(n), Wgo{a, Array.new(U32, 0n, 0), 0, 0}, n, False{}), n)
+
+# One member: the deflate data inflated into an array sized by the last
+# ISIZE; the stream ending 8 bytes before the end, the file is that one
+# member, checked against its trailer. Otherwise member by member (dm).
+
+def dv_check(r: Array<U32> & U32, out: Array<U32>, +m: U32, +isize: U32) -> Gv:
+  (a, crc) = r
+  +c = crc
+  gv_crc(Crc32.fast(out, 0, m, 0), m, c, isize)
+
+def dv_one(one: Bool, a: Array<U32>, out: Array<U32>, +m: U32, +n: U32, +isize: U32) -> Gv:
+  match one:
+    case True{}:
+      dv_check(Words.le32_at(a, (n - 8 : U32)), out, m, isize)
+    case False{}:
+      dm(a, n)
+
+def dv_fin(f: Fin, +n: U32, +isize: U32) -> Gv:
+  match f:
+    case Fin{a, out, m, e}:
+      +mm = m
+      +ee = e
+      dv_one(U32.is_eq(ee, (n - 8 : U32)), a, out, mm, n, isize)
+
+def dv_body(r: Array<U32> & U32, +n: U32, +isize: U32) -> Gv:
+  (a, q) = r
+  +qq = q
+  dv_fin(fin(gz_inf(a, qq, n, Array.new(U32, Words.depth_for(((isize >> 2n) + 3 : U32)), 0), 0)), n, isize)
+
+# an ISIZE past 2^30 is no output this decoder accepts (the walk refuses
+# it): the walk then, not an array of that size (bytes after the last
+# member, read as its ISIZE, could ask for 4 GiB)
+def dv_sized(ok: Bool, a: Array<U32>, +n: U32, +isize: U32) -> Gv:
+  match ok:
+    case True{}:
+      dv_body(gz_body_at(a, 0, n), n, isize)
+    case False{}:
+      dm(a, n)
+
+def dv_size(r: Array<U32> & U32, +n: U32) -> Gv:
+  (a, isize) = r
+  +s = isize
+  dv_sized(U32.is_le(s, 1073741824), a, n, s)
+
+def dv_magic(r: Array<U32> & Bool, +n: U32) -> Gv:
+  (a, ok) = r
+  match ok:
+    case True{}:
+      dv_size(Words.le32_at(a, (n - 4 : U32)), n)
+    case False{}:
+      GzBadData{}
+
+def decode_verified(a: Array<U32>, +n: U32) -> Gv:
+  dv_magic(magic_at(a, 0), n)
+
 
 def decode_if(a: Array<U32>, +n: U32, gz: Bool) -> Array<U32> & U32:
   match gz:

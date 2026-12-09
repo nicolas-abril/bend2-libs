@@ -17,13 +17,26 @@ import gralha-gzip-frame@0.3.0.0/gzip.bend as Gzip
 
 - `decode_checked(a, n)`: `decode`, with the trailer's CRC32 and ISIZE
   handed back (`Dc{a, n, crc, isize}`) for the caller to check.
-- `decode_verified(a, n)`: `decode_checked`, checked: `GzOk{a, n}` when the
-  output's CRC-32 (`Crc32.fast`) and count match the trailer's, else
-  `GzBadCrc{}` (checked first) or `GzBadSize{}`. `passed(g)` says which.
+- `decode_verified(a, n)`: a whole gzip file of one or more members
+  (`cat a.gz b.gz`, pigz, bgzip), each checked against its own trailer:
+  `GzOk{a, n}`, the members' output one after the other, when every
+  member's CRC-32 (`Crc32.fast`) and count match its CRC32 and ISIZE and
+  the members end where the input does; else `GzBadCrc{}`, `GzBadSize{}`
+  or `GzBadData{}` (no member, or bytes after the last that do not begin
+  one, as gzip(1) refuses them; outputs past 2^30 bytes). `passed(g)` says
+  which. A one-member file takes one pass (its stream ending 8 bytes
+  before the input does, the output sized by its ISIZE); otherwise a walk
+  inflates each member into a one-word array for the members' ends and
+  sizes (the stream's reader does not depend on the output), then once
+  more into one array of the total, checking the CRCs.
 
 Depends on: `gralha-byte-words`, `gralha-crc32`, `gralha-deflate` (its
 proofs: `gralha-proof-kit`). Tests: `bend tests/check.bend` writes
-`gzip-test.gz` and decodes it back; `gunzip -t gzip-test.gz` confirms it.
+`gzip-test.gz` and decodes it back; `gunzip -t gzip-test.gz` confirms it. `tests/multi.bend` (by `tests/gen_multi.py`; `bend tests/multi.bend -o
+multi && ./multi`) runs `decode_verified` on multi-member files from real
+tools (cat of `gzip -n` outputs, pigz, a bgzip-like file with an empty
+last member) and on damaged ones (a member's CRC32 or ISIZE changed,
+bytes after the last member, no bytes).
 
 ## Specification
 
@@ -36,7 +49,12 @@ RFC lets a decompressor skip checking them). Checks: `LAWS.bend`'s
 `spec_crc_check` (the standard check value of "123456789" and two table
 entries), and `tests/spec_gzip.bend` (by `tests/gen_spec_witness.py`):
 files from gzip(1), Python's gzip module, one with every optional header
-field, and a two-member file, each with its derivation.
+field, and multi-member files (two Python members, a cat of two `gzip -n`
+outputs, pigz then gzip, a bgzip-like file with BC subfields and an empty
+last member), each with its derivation (`G.Many` for several members).
+`SPEC.bend` also says what a reader must refuse: `Damaged<bytes, out>`
+(no bytes; members then bytes that cannot begin one; members then one
+whose CRC32 or ISIZE is not its data's).
 
 Two laws in `LAWS.bend` hold the code to it (proved):
 
@@ -49,9 +67,10 @@ Two laws in `LAWS.bend` hold the code to it (proved):
   That covers any FLG SPEC.bend allows and each optional field (FEXTRA,
   with any XLEN and zero bytes inside, FNAME and FCOMMENT up to their 0,
   also empty, FHCRC's two bytes), any MTIME, XFL and OS, and any
-  stored padding in the deflate data. The decoder takes CRC32 and ISIZE
-  from the file's last 8 bytes, so files of two or more members are
-  outside this law. `tests/opt_fields.bend` (by `tests/gen_opt_fields.py`)
+  stored padding in the deflate data. It is stated for
+  any `Gzip` file, `One` member or `Many`. NOT YET RE-PROVED for the
+  multi-member decoder (see "Multi-member gzip" in gralha-deflate's
+  PROOF-PLAN.md for what is proved and what is left). `tests/opt_fields.bend` (by `tests/gen_opt_fields.py`)
   runs the real decoder on files with each optional field; it was run
   before the proof and every one decoded and passed the check.
 
@@ -99,14 +118,19 @@ and the bytes when it did).
 
   (`Z` written out in `LAWS.bend`: the stream of `verified`).
 
-- `rejected`: on any input whose decode disagrees with its trailer (the
-  output's CRC-32 `c`, by `Crc32.pure`, is not the trailer's CRC32 or its
-  count is not ISIZE), the check fails (the tar tool's `tar_gz_bad`):
+- `rejected`: bytes `SPEC.bend` calls damaged (`G.Damaged<z, out>`: no
+  bytes; members, perhaps none, then bytes that cannot begin a member;
+  members then one whose CRC32 or ISIZE is not its data's), z and the
+  output up to the damage at most 1 GiB, packed at any depth with room
+  for 8 more bytes, fail the check (the tar tool's `tar_gz_bad`).
+  Restated for multi-member files (it was: the one-member decode
+  disagreeing with the file's last 8 bytes, which a valid file of several
+  members does); a one-member file with a bad CRC32 or ISIZE is still a
+  case (`BadCheck` with no members before it and nothing after). Proved
+  in proof/gzwe..gzwk (gzwk's `RJ`; see PROOF-PLAN.md):
 
-      for ed: {Gz.decode_checked(a, n) == Gz.Dc{b, m, crc, isize} : Gz.Dc}
-      for ec: {Crc32.pure(b, 0, m, 0) == (b2, c) : Array<U32> & U32}
-      for bad: {Bool.and(U32.is_eq(c, crc), U32.is_eq(m, isize)) == False{} : Bool}
-      {Gz.passed(Gz.decode_verified(a, n)) == False{} : Bool}
+      for v: G.Damaged<z, out>
+      {Gz.passed(Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), BL.len(z))) == False{} : Bool}
 
 - `size`: law `gzip`'s stream and 20 bytes fit in 2^31 bytes
   (`Lk.Bd(29n)`), so `pack_sized` and `Words.read` have room for it:

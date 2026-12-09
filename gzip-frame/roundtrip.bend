@@ -31,6 +31,8 @@ def gv_list(g: Gz.Gv) -> Bool & List<&2, U32>:
       (False{}, [])
     case Gz.GzBadSize{}:
       (False{}, [])
+    case Gz.GzBadData{}:
+      (False{}, [])
 
 def gzv_list(ob: Words.Sink) -> Bool & List<&2, U32>:
   match ob:

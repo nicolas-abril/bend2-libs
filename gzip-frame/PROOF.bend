@@ -9,7 +9,6 @@ import ../deflate/proof/bln3.bend as Bl3
 import ./proof/gzl.bend as Gl
 import ./proof/gzk.bend as Gk
 import ../byte-words/lists.bend as BL
-import ./proof/gzv.bend as Gv
 import ./proof/gzn.bend as Gn
 import ./proof/gzm.bend as Gm
 import ../proof-kit/lists.bend as Lk
@@ -19,6 +18,13 @@ import ./SPEC.bend as G
 import ../crc32/crc32.bend as Crc32
 import ../deflate/proof/spec.bend as Sm
 import ../proof-kit/nat.bend as Nt
+import ./proof/gzwd.bend as Wd
+import ./proof/gzwk.bend as Wk
+import ../deflate/proof/cs14.bend as Cs
+import ../proof-kit/packed.bend as Pk
+import ../proof-kit/array.bend as Arr
+import ./gzip.bend as Gz
+import ../byte-words/words.bend as Words
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -36,19 +42,10 @@ def Laws.gzip(level, crc, bs, ok, big):
 def Laws.checked(a, n, b, m, isize, crc, ei, ec, ed):
   Gk.DCK(a, n, b, m, isize, crc, ei, ec, ed)
 
-# verified: proof/gzv's VL (VLc for a Data copy: GZL's room for pack_sized,
-# VAc's check, GZIP.t's bytes)
-def Laws.verified(level, bs, ok, big):
-  Gv.VL(level, bs, Lk.DUP(bs), ok, big)
-
-# verified_at: proof/gzv's VA (VAc: DKZ's decode with the trailer, then
-# the CRC by gralha-crc32's fast0 and packed)
-def Laws.verified_at(level, bs, ok, big, d, hd, room):
-  Gv.VA(level, bs, Lk.DUP(bs), ok, big, d, hd, room)
-
-# rejected: proof/gzv's RJ
-def Laws.rejected(a, n, b, m, crc, isize, b2, c, ed, ec, bad):
-  Gv.RJ(a, n, b, m, crc, isize, b2, c, ed, ec, bad)
+# rejected: proof/gzwk's RJ (dm fails on damaged bytes, and
+# decode_verified's fast path is dm or the bad member's own check)
+def Laws.rejected(z, out, v, isb, okz, ok, d, hd, room):
+  Wk.RJ(z, out, v, isb, okz, ok, d, hd, room)
 
 # size: proof/gzn's SZ (GZL for a Data copy)
 def Laws.size(level, crc, bs, ok, big):
@@ -79,13 +76,49 @@ def LGC(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, Lis
 def Laws.conforms(level, bs, ok, big):
   LGC(level, bs, Lk.DUP(bs), ok, big)
 
-# complete: proof/gch4's CM (the Member's MTIME split; its Inflate a model
-# stream with any stored padding, cs11/cs12; the header walked by gch3's
-# GB over pack_sized's array; the deflate data decoded from where the
-# header ends, DTSq; the trailer read by gzv's TLI/TLC and checked, the
-# CRC by gralha-crc32's laws), at d = 29 (2^30 bytes)
+# verified: gzwd's CMP (gunzip_verified on any Gzip) on the Gzip of law
+# conforms (LGC) for a Data copy c, with GZL's room for pack_sized
+def VL(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {BL.large(R.all_bytes(bs)) == True{} : Bool}) -> {GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))) == (True{}, BL.bytes(R.all_bytes(bs))) : Bool & List<&2, U32>}:
+  match r:
+    case (+c, +ec):
+      +okc = S6.OKc(bs, c, ec, ok)
+      +bigc = S6.BIGc(bs, c, ec, big)
+      +okb = Equal.trans(Bool, BL.large(BL.bytes(R.all_bytes(Lk.up(c)))), BL.large(R.all_bytes(Lk.up(c))), True{}, Wd.LGB(R.all_bytes(Lk.up(c)), 0), bigc)
+      Equal.trans(Bool & List<&2, U32>, GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))), GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c))))), (True{}, BL.bytes(R.all_bytes(bs))),
+        Equal.cong(List<&1, List<&2, U32>>, Bool & List<&2, U32>, l => GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(l)), l, BL.len(R.all_bytes(l)))), bs, Lk.up(c), Equal.sym(List<&1, List<&2, U32>>, Lk.up(c), bs, ec)),
+        Equal.trans(Bool & List<&2, U32>, GR.gunzip_verified(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c))))), (True{}, BL.bytes(R.all_bytes(Lk.up(c)))), (True{}, BL.bytes(R.all_bytes(bs))),
+          Wd.CMP(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))), BL.bytes(R.all_bytes(Lk.up(c))), Gn.GZL(level, Crc32.list(0, R.all_bytes(Lk.up(c))), c, okc, bigc), okb, LGC(level, Lk.up(c), (c, {==}), okc, bigc)),
+          Equal.cong(List<&1, List<&2, U32>>, Bool & List<&2, U32>, l => (True{}, BL.bytes(R.all_bytes(l))), Lk.up(c), bs, ec)))
+
+def Laws.verified(level, bs, ok, big):
+  VL(level, bs, Lk.DUP(bs), ok, big)
+
+# verified_at: gzwd's VAT (decode_verified on any Gzip of bytes(xs)) on
+# law conforms' Gzip (LGC) for a Data copy c
+def VA(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>, +ok: {R.batches_ok(bs) == True{} : Bool}, +big: {BL.large(R.all_bytes(bs)) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +room: {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))), 8n), Lk.Bd(d)) == True{} : Bool}) -> {Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))))) == Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))} : Gz.Gv}:
+  match r:
+    case (+c, +ec):
+      +okc = S6.OKc(bs, c, ec, ok)
+      +bigc = S6.BIGc(bs, c, ec, big)
+      +hmc = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c))))), 8n), Lk.Bd(d)), Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs)))), 8n), Lk.Bd(d)), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, Crc32.list(0, R.all_bytes(l)), l, BL.len(R.all_bytes(l)))), 8n), Lk.Bd(d)), Lk.up(c), bs, ec), room)
+      Equal.trans(Gz.Gv, Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))))), Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))))), Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))},
+        Equal.cong(List<&1, List<&2, U32>>, Gz.Gv, l => Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(l)), l, BL.len(R.all_bytes(l))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(l)), l, BL.len(R.all_bytes(l))))), bs, Lk.up(c), Equal.sym(List<&1, List<&2, U32>>, Lk.up(c), bs, ec)),
+        Equal.trans(Gz.Gv, Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))))), Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(Lk.up(c))) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(Lk.up(c)), []))), BL.len(R.all_bytes(Lk.up(c)))}, Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))},
+          Wd.VAT(d, hd, GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c)))), hmc, R.all_bytes(Lk.up(c)), bigc, LGC(level, Lk.up(c), (c, {==}), okc, bigc)),
+          Equal.cong(List<&1, List<&2, U32>>, Gz.Gv, l => Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(l)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(l), []))), BL.len(R.all_bytes(l))}, Lk.up(c), bs, ec)))
+
+def Laws.verified_at(level, bs, ok, big, d, hd, room):
+  VA(level, bs, Lk.DUP(bs), ok, big, d, hd, room)
+
+# complete: gzwd's CMP (gunzip_verified on any Gzip: pack_sized's array,
+# gzwc's UT for decode_verified, the packed output read back as its bytes),
+# with cs14's room for pack_sized from BL.large(z)
+# (the law's variables are used once each: CL takes them as Data)
+def CL(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +okz: {BL.large(z) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}) -> {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}:
+  Wd.CMP(z, out, Cs.large.hB(z, okz, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==})), ok, v)
+
 def Laws.complete(z, out, v, okz, ok):
-  Gh4.CM(z, out, okz, ok, v, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}))
+  CL(z, out, v, okz, ok)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():

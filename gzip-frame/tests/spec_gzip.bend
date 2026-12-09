@@ -946,3 +946,1713 @@ def BODY3() -> List<&2, U32>:
 def F3() -> G.Gzip<FILE3(), BODY3()>:
   G.Many{MO30(), MT30(), M30(), [99, 100], G.One{M31()}, {==}}
 
+# 4: cat of two gzip -n outputs (52 bytes)
+def B40_48() -> List<&2, Bool>:
+  []
+
+def B40_47() -> List<&2, Bool>:
+  False{} <> B40_48()
+
+def B40_46() -> List<&2, Bool>:
+  False{} <> B40_47()
+
+def B40_45() -> List<&2, Bool>:
+  False{} <> B40_46()
+
+def B40_44() -> List<&2, Bool>:
+  False{} <> B40_45()
+
+def B40_43() -> List<&2, Bool>:
+  False{} <> B40_44()
+
+def B40_42() -> List<&2, Bool>:
+  False{} <> B40_43()
+
+def B40_41() -> List<&2, Bool>:
+  False{} <> B40_42()
+
+def B40_40() -> List<&2, Bool>:
+  False{} <> B40_41()
+
+def B40_39() -> List<&2, Bool>:
+  False{} <> B40_40()
+
+def B40_38() -> List<&2, Bool>:
+  False{} <> B40_39()
+
+def B40_37() -> List<&2, Bool>:
+  False{} <> B40_38()
+
+def B40_36() -> List<&2, Bool>:
+  False{} <> B40_37()
+
+def B40_35() -> List<&2, Bool>:
+  False{} <> B40_36()
+
+def B40_34() -> List<&2, Bool>:
+  False{} <> B40_35()
+
+def B40_33() -> List<&2, Bool>:
+  True{} <> B40_34()
+
+def B40_32() -> List<&2, Bool>:
+  False{} <> B40_33()
+
+def B40_31() -> List<&2, Bool>:
+  True{} <> B40_32()
+
+def B40_30() -> List<&2, Bool>:
+  True{} <> B40_31()
+
+def B40_29() -> List<&2, Bool>:
+  True{} <> B40_30()
+
+def B40_28() -> List<&2, Bool>:
+  False{} <> B40_29()
+
+def B40_27() -> List<&2, Bool>:
+  False{} <> B40_28()
+
+def B40_26() -> List<&2, Bool>:
+  True{} <> B40_27()
+
+def B40_25() -> List<&2, Bool>:
+  False{} <> B40_26()
+
+def B40_24() -> List<&2, Bool>:
+  True{} <> B40_25()
+
+def B40_23() -> List<&2, Bool>:
+  False{} <> B40_24()
+
+def B40_22() -> List<&2, Bool>:
+  True{} <> B40_23()
+
+def B40_21() -> List<&2, Bool>:
+  False{} <> B40_22()
+
+def B40_20() -> List<&2, Bool>:
+  False{} <> B40_21()
+
+def B40_19() -> List<&2, Bool>:
+  True{} <> B40_20()
+
+def B40_18() -> List<&2, Bool>:
+  False{} <> B40_19()
+
+def B40_17() -> List<&2, Bool>:
+  True{} <> B40_18()
+
+def B40_16() -> List<&2, Bool>:
+  True{} <> B40_17()
+
+def B40_15() -> List<&2, Bool>:
+  True{} <> B40_16()
+
+def B40_14() -> List<&2, Bool>:
+  True{} <> B40_15()
+
+def B40_13() -> List<&2, Bool>:
+  False{} <> B40_14()
+
+def B40_12() -> List<&2, Bool>:
+  False{} <> B40_13()
+
+def B40_11() -> List<&2, Bool>:
+  True{} <> B40_12()
+
+def B40_10() -> List<&2, Bool>:
+  True{} <> B40_11()
+
+def B40_9() -> List<&2, Bool>:
+  True{} <> B40_10()
+
+def B40_8() -> List<&2, Bool>:
+  True{} <> B40_9()
+
+def B40_7() -> List<&2, Bool>:
+  True{} <> B40_8()
+
+def B40_6() -> List<&2, Bool>:
+  True{} <> B40_7()
+
+def B40_5() -> List<&2, Bool>:
+  False{} <> B40_6()
+
+def B40_4() -> List<&2, Bool>:
+  False{} <> B40_5()
+
+def B40_3() -> List<&2, Bool>:
+  True{} <> B40_4()
+
+def B40_2() -> List<&2, Bool>:
+  False{} <> B40_3()
+
+def B40_1() -> List<&2, Bool>:
+  True{} <> B40_2()
+
+def B40_0() -> List<&2, Bool>:
+  True{} <> B40_1()
+
+def BYTES40() -> List<&2, U32>:
+  [203, 207, 75, 229, 2, 0, 159, 168, 23, 248, 4, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def OUT40() -> List<&2, U32>:
+  [111, 110, 101, 10]
+
+def TAIL40() -> List<&2, U32>:
+  [159, 168, 23, 248, 4, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def W40() -> D.Inflate<BYTES40(), OUT40(), TAIL40()>:
+  D.Inflate{6n, {==}, B40_42(), D.Last{B40_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B40_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{111, B40_11(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{110, B40_19(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{101, B40_27(), D.Sym{[True{}, False{}, False{}, True{}, False{}, True{}, False{}, True{}], {==}, {==}}, {==}, D.Lit{10, B40_35(), D.Sym{[False{}, False{}, True{}, True{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}, {==}, {==}}
+
+def MB40() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 203, 207, 75, 229, 2, 0, 159, 168, 23, 248, 4, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def MO40() -> List<&2, U32>:
+  [111, 110, 101, 10]
+
+def MT40() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def M40() -> G.Member<MB40(), MO40(), MT40()>:
+  G.Member{0, {==}, [0, 0, 0, 0], {==}, 0, 3, [], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES40(), {==}, TAIL40(), W40(), {==}}
+
+def B41_80() -> List<&2, Bool>:
+  []
+
+def B41_79() -> List<&2, Bool>:
+  False{} <> B41_80()
+
+def B41_78() -> List<&2, Bool>:
+  False{} <> B41_79()
+
+def B41_77() -> List<&2, Bool>:
+  False{} <> B41_78()
+
+def B41_76() -> List<&2, Bool>:
+  False{} <> B41_77()
+
+def B41_75() -> List<&2, Bool>:
+  False{} <> B41_76()
+
+def B41_74() -> List<&2, Bool>:
+  False{} <> B41_75()
+
+def B41_73() -> List<&2, Bool>:
+  False{} <> B41_74()
+
+def B41_72() -> List<&2, Bool>:
+  False{} <> B41_73()
+
+def B41_71() -> List<&2, Bool>:
+  False{} <> B41_72()
+
+def B41_70() -> List<&2, Bool>:
+  False{} <> B41_71()
+
+def B41_69() -> List<&2, Bool>:
+  False{} <> B41_70()
+
+def B41_68() -> List<&2, Bool>:
+  False{} <> B41_69()
+
+def B41_67() -> List<&2, Bool>:
+  False{} <> B41_68()
+
+def B41_66() -> List<&2, Bool>:
+  False{} <> B41_67()
+
+def B41_65() -> List<&2, Bool>:
+  True{} <> B41_66()
+
+def B41_64() -> List<&2, Bool>:
+  False{} <> B41_65()
+
+def B41_63() -> List<&2, Bool>:
+  True{} <> B41_64()
+
+def B41_62() -> List<&2, Bool>:
+  True{} <> B41_63()
+
+def B41_61() -> List<&2, Bool>:
+  True{} <> B41_62()
+
+def B41_60() -> List<&2, Bool>:
+  False{} <> B41_61()
+
+def B41_59() -> List<&2, Bool>:
+  False{} <> B41_60()
+
+def B41_58() -> List<&2, Bool>:
+  True{} <> B41_59()
+
+def B41_57() -> List<&2, Bool>:
+  True{} <> B41_58()
+
+def B41_56() -> List<&2, Bool>:
+  True{} <> B41_57()
+
+def B41_55() -> List<&2, Bool>:
+  True{} <> B41_56()
+
+def B41_54() -> List<&2, Bool>:
+  True{} <> B41_55()
+
+def B41_53() -> List<&2, Bool>:
+  False{} <> B41_54()
+
+def B41_52() -> List<&2, Bool>:
+  False{} <> B41_53()
+
+def B41_51() -> List<&2, Bool>:
+  True{} <> B41_52()
+
+def B41_50() -> List<&2, Bool>:
+  True{} <> B41_51()
+
+def B41_49() -> List<&2, Bool>:
+  True{} <> B41_50()
+
+def B41_48() -> List<&2, Bool>:
+  True{} <> B41_49()
+
+def B41_47() -> List<&2, Bool>:
+  False{} <> B41_48()
+
+def B41_46() -> List<&2, Bool>:
+  False{} <> B41_47()
+
+def B41_45() -> List<&2, Bool>:
+  True{} <> B41_46()
+
+def B41_44() -> List<&2, Bool>:
+  False{} <> B41_45()
+
+def B41_43() -> List<&2, Bool>:
+  True{} <> B41_44()
+
+def B41_42() -> List<&2, Bool>:
+  False{} <> B41_43()
+
+def B41_41() -> List<&2, Bool>:
+  False{} <> B41_42()
+
+def B41_40() -> List<&2, Bool>:
+  True{} <> B41_41()
+
+def B41_39() -> List<&2, Bool>:
+  False{} <> B41_40()
+
+def B41_38() -> List<&2, Bool>:
+  False{} <> B41_39()
+
+def B41_37() -> List<&2, Bool>:
+  True{} <> B41_38()
+
+def B41_36() -> List<&2, Bool>:
+  False{} <> B41_37()
+
+def B41_35() -> List<&2, Bool>:
+  True{} <> B41_36()
+
+def B41_34() -> List<&2, Bool>:
+  False{} <> B41_35()
+
+def B41_33() -> List<&2, Bool>:
+  False{} <> B41_34()
+
+def B41_32() -> List<&2, Bool>:
+  False{} <> B41_33()
+
+def B41_31() -> List<&2, Bool>:
+  False{} <> B41_32()
+
+def B41_30() -> List<&2, Bool>:
+  True{} <> B41_31()
+
+def B41_29() -> List<&2, Bool>:
+  False{} <> B41_30()
+
+def B41_28() -> List<&2, Bool>:
+  True{} <> B41_29()
+
+def B41_27() -> List<&2, Bool>:
+  False{} <> B41_28()
+
+def B41_26() -> List<&2, Bool>:
+  True{} <> B41_27()
+
+def B41_25() -> List<&2, Bool>:
+  True{} <> B41_26()
+
+def B41_24() -> List<&2, Bool>:
+  True{} <> B41_25()
+
+def B41_23() -> List<&2, Bool>:
+  True{} <> B41_24()
+
+def B41_22() -> List<&2, Bool>:
+  True{} <> B41_23()
+
+def B41_21() -> List<&2, Bool>:
+  False{} <> B41_22()
+
+def B41_20() -> List<&2, Bool>:
+  False{} <> B41_21()
+
+def B41_19() -> List<&2, Bool>:
+  True{} <> B41_20()
+
+def B41_18() -> List<&2, Bool>:
+  True{} <> B41_19()
+
+def B41_17() -> List<&2, Bool>:
+  True{} <> B41_18()
+
+def B41_16() -> List<&2, Bool>:
+  True{} <> B41_17()
+
+def B41_15() -> List<&2, Bool>:
+  False{} <> B41_16()
+
+def B41_14() -> List<&2, Bool>:
+  False{} <> B41_15()
+
+def B41_13() -> List<&2, Bool>:
+  True{} <> B41_14()
+
+def B41_12() -> List<&2, Bool>:
+  False{} <> B41_13()
+
+def B41_11() -> List<&2, Bool>:
+  True{} <> B41_12()
+
+def B41_10() -> List<&2, Bool>:
+  False{} <> B41_11()
+
+def B41_9() -> List<&2, Bool>:
+  False{} <> B41_10()
+
+def B41_8() -> List<&2, Bool>:
+  True{} <> B41_9()
+
+def B41_7() -> List<&2, Bool>:
+  False{} <> B41_8()
+
+def B41_6() -> List<&2, Bool>:
+  False{} <> B41_7()
+
+def B41_5() -> List<&2, Bool>:
+  True{} <> B41_6()
+
+def B41_4() -> List<&2, Bool>:
+  False{} <> B41_5()
+
+def B41_3() -> List<&2, Bool>:
+  True{} <> B41_4()
+
+def B41_2() -> List<&2, Bool>:
+  False{} <> B41_3()
+
+def B41_1() -> List<&2, Bool>:
+  True{} <> B41_2()
+
+def B41_0() -> List<&2, Bool>:
+  True{} <> B41_1()
+
+def BYTES41() -> List<&2, U32>:
+  [43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def OUT41() -> List<&2, U32>:
+  [116, 119, 111, 32, 116, 119, 111, 10]
+
+def TAIL41() -> List<&2, U32>:
+  [69, 235, 199, 235, 8, 0, 0, 0]
+
+def W41() -> D.Inflate<BYTES41(), OUT41(), TAIL41()>:
+  D.Inflate{10n, {==}, B41_74(), D.Last{B41_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B41_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{116, B41_11(), D.Sym{[True{}, False{}, True{}, False{}, False{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{119, B41_19(), D.Sym{[True{}, False{}, True{}, False{}, False{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{111, B41_27(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{32, B41_35(), D.Sym{[False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{116, B41_43(), D.Sym{[True{}, False{}, True{}, False{}, False{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{119, B41_51(), D.Sym{[True{}, False{}, True{}, False{}, False{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{111, B41_59(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{10, B41_67(), D.Sym{[False{}, False{}, True{}, True{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}}}}}, {==}, {==}}
+
+def MB41() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def MO41() -> List<&2, U32>:
+  [116, 119, 111, 32, 116, 119, 111, 10]
+
+def MT41() -> List<&2, U32>:
+  []
+
+def M41() -> G.Member<MB41(), MO41(), MT41()>:
+  G.Member{0, {==}, [0, 0, 0, 0], {==}, 0, 3, [], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES41(), {==}, TAIL41(), W41(), {==}}
+
+def FILE4() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 203, 207, 75, 229, 2, 0, 159, 168, 23, 248, 4, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 41, 207, 87, 40, 41, 207, 231, 2, 0, 69, 235, 199, 235, 8, 0, 0, 0]
+
+def BODY4() -> List<&2, U32>:
+  [111, 110, 101, 10, 116, 119, 111, 32, 116, 119, 111, 10]
+
+def F4() -> G.Gzip<FILE4(), BODY4()>:
+  G.Many{MO40(), MT40(), M40(), [116, 119, 111, 32, 116, 119, 111, 10], G.One{M41()}, {==}}
+
+# 5: pigz -n, then gzip -n appended (53 bytes)
+def B50_80() -> List<&2, Bool>:
+  []
+
+def B50_79() -> List<&2, Bool>:
+  False{} <> B50_80()
+
+def B50_78() -> List<&2, Bool>:
+  False{} <> B50_79()
+
+def B50_77() -> List<&2, Bool>:
+  False{} <> B50_78()
+
+def B50_76() -> List<&2, Bool>:
+  False{} <> B50_77()
+
+def B50_75() -> List<&2, Bool>:
+  False{} <> B50_76()
+
+def B50_74() -> List<&2, Bool>:
+  False{} <> B50_75()
+
+def B50_73() -> List<&2, Bool>:
+  False{} <> B50_74()
+
+def B50_72() -> List<&2, Bool>:
+  False{} <> B50_73()
+
+def B50_71() -> List<&2, Bool>:
+  False{} <> B50_72()
+
+def B50_70() -> List<&2, Bool>:
+  True{} <> B50_71()
+
+def B50_69() -> List<&2, Bool>:
+  False{} <> B50_70()
+
+def B50_68() -> List<&2, Bool>:
+  True{} <> B50_69()
+
+def B50_67() -> List<&2, Bool>:
+  True{} <> B50_68()
+
+def B50_66() -> List<&2, Bool>:
+  True{} <> B50_67()
+
+def B50_65() -> List<&2, Bool>:
+  False{} <> B50_66()
+
+def B50_64() -> List<&2, Bool>:
+  False{} <> B50_65()
+
+def B50_63() -> List<&2, Bool>:
+  False{} <> B50_64()
+
+def B50_62() -> List<&2, Bool>:
+  False{} <> B50_63()
+
+def B50_61() -> List<&2, Bool>:
+  False{} <> B50_62()
+
+def B50_60() -> List<&2, Bool>:
+  True{} <> B50_61()
+
+def B50_59() -> List<&2, Bool>:
+  False{} <> B50_60()
+
+def B50_58() -> List<&2, Bool>:
+  False{} <> B50_59()
+
+def B50_57() -> List<&2, Bool>:
+  False{} <> B50_58()
+
+def B50_56() -> List<&2, Bool>:
+  True{} <> B50_57()
+
+def B50_55() -> List<&2, Bool>:
+  True{} <> B50_56()
+
+def B50_54() -> List<&2, Bool>:
+  False{} <> B50_55()
+
+def B50_53() -> List<&2, Bool>:
+  False{} <> B50_54()
+
+def B50_52() -> List<&2, Bool>:
+  False{} <> B50_53()
+
+def B50_51() -> List<&2, Bool>:
+  False{} <> B50_52()
+
+def B50_50() -> List<&2, Bool>:
+  False{} <> B50_51()
+
+def B50_49() -> List<&2, Bool>:
+  False{} <> B50_50()
+
+def B50_48() -> List<&2, Bool>:
+  False{} <> B50_49()
+
+def B50_47() -> List<&2, Bool>:
+  False{} <> B50_48()
+
+def B50_46() -> List<&2, Bool>:
+  False{} <> B50_47()
+
+def B50_45() -> List<&2, Bool>:
+  True{} <> B50_46()
+
+def B50_44() -> List<&2, Bool>:
+  False{} <> B50_45()
+
+def B50_43() -> List<&2, Bool>:
+  True{} <> B50_44()
+
+def B50_42() -> List<&2, Bool>:
+  False{} <> B50_43()
+
+def B50_41() -> List<&2, Bool>:
+  False{} <> B50_42()
+
+def B50_40() -> List<&2, Bool>:
+  False{} <> B50_41()
+
+def B50_39() -> List<&2, Bool>:
+  False{} <> B50_40()
+
+def B50_38() -> List<&2, Bool>:
+  True{} <> B50_39()
+
+def B50_37() -> List<&2, Bool>:
+  False{} <> B50_38()
+
+def B50_36() -> List<&2, Bool>:
+  True{} <> B50_37()
+
+def B50_35() -> List<&2, Bool>:
+  False{} <> B50_36()
+
+def B50_34() -> List<&2, Bool>:
+  False{} <> B50_35()
+
+def B50_33() -> List<&2, Bool>:
+  True{} <> B50_34()
+
+def B50_32() -> List<&2, Bool>:
+  False{} <> B50_33()
+
+def B50_31() -> List<&2, Bool>:
+  True{} <> B50_32()
+
+def B50_30() -> List<&2, Bool>:
+  False{} <> B50_31()
+
+def B50_29() -> List<&2, Bool>:
+  True{} <> B50_30()
+
+def B50_28() -> List<&2, Bool>:
+  False{} <> B50_29()
+
+def B50_27() -> List<&2, Bool>:
+  True{} <> B50_28()
+
+def B50_26() -> List<&2, Bool>:
+  True{} <> B50_27()
+
+def B50_25() -> List<&2, Bool>:
+  True{} <> B50_26()
+
+def B50_24() -> List<&2, Bool>:
+  True{} <> B50_25()
+
+def B50_23() -> List<&2, Bool>:
+  False{} <> B50_24()
+
+def B50_22() -> List<&2, Bool>:
+  True{} <> B50_23()
+
+def B50_21() -> List<&2, Bool>:
+  False{} <> B50_22()
+
+def B50_20() -> List<&2, Bool>:
+  False{} <> B50_21()
+
+def B50_19() -> List<&2, Bool>:
+  True{} <> B50_20()
+
+def B50_18() -> List<&2, Bool>:
+  True{} <> B50_19()
+
+def B50_17() -> List<&2, Bool>:
+  False{} <> B50_18()
+
+def B50_16() -> List<&2, Bool>:
+  False{} <> B50_17()
+
+def B50_15() -> List<&2, Bool>:
+  True{} <> B50_16()
+
+def B50_14() -> List<&2, Bool>:
+  True{} <> B50_15()
+
+def B50_13() -> List<&2, Bool>:
+  False{} <> B50_14()
+
+def B50_12() -> List<&2, Bool>:
+  False{} <> B50_13()
+
+def B50_11() -> List<&2, Bool>:
+  True{} <> B50_12()
+
+def B50_10() -> List<&2, Bool>:
+  False{} <> B50_11()
+
+def B50_9() -> List<&2, Bool>:
+  False{} <> B50_10()
+
+def B50_8() -> List<&2, Bool>:
+  False{} <> B50_9()
+
+def B50_7() -> List<&2, Bool>:
+  False{} <> B50_8()
+
+def B50_6() -> List<&2, Bool>:
+  False{} <> B50_7()
+
+def B50_5() -> List<&2, Bool>:
+  True{} <> B50_6()
+
+def B50_4() -> List<&2, Bool>:
+  False{} <> B50_5()
+
+def B50_3() -> List<&2, Bool>:
+  True{} <> B50_4()
+
+def B50_2() -> List<&2, Bool>:
+  False{} <> B50_3()
+
+def B50_1() -> List<&2, Bool>:
+  True{} <> B50_2()
+
+def B50_0() -> List<&2, Bool>:
+  True{} <> B50_1()
+
+def BYTES50() -> List<&2, U32>:
+  [43, 200, 76, 175, 82, 40, 128, 17, 92, 0, 113, 255, 23, 156, 15, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def OUT50() -> List<&2, U32>:
+  [112, 105, 103, 122, 32, 112, 105, 103, 122, 32, 112, 105, 103, 122, 10]
+
+def TAIL50() -> List<&2, U32>:
+  [113, 255, 23, 156, 15, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def W50() -> D.Inflate<BYTES50(), OUT50(), TAIL50()>:
+  D.Inflate{10n, {==}, B50_79(), D.Last{B50_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B50_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{112, B50_11(), D.Sym{[True{}, False{}, True{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{105, B50_19(), D.Sym{[True{}, False{}, False{}, True{}, True{}, False{}, False{}, True{}], {==}, {==}}, {==}, D.Lit{103, B50_27(), D.Sym{[True{}, False{}, False{}, True{}, False{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{122, B50_35(), D.Sym{[True{}, False{}, True{}, False{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{32, B50_43(), D.Sym{[False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{112, B50_51(), D.Sym{[True{}, False{}, True{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Ref{262, B50_58(), D.Sym{[False{}, False{}, False{}, False{}, True{}, True{}, False{}], {==}, {==}}, 0, B50_58(), D.Bits{[], {==}, {==}, {==}}, {==}, 4, B50_63(), D.Sym{[False{}, False{}, True{}, False{}, False{}], {==}, {==}}, {==}, 0, B50_64(), D.Bits{[False{}], {==}, {==}, {==}}, {==}, D.Lit{10, B50_72(), D.Sym{[False{}, False{}, True{}, True{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}}}}}, {==}, {==}}
+
+def MB50() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 200, 76, 175, 82, 40, 128, 17, 92, 0, 113, 255, 23, 156, 15, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def MO50() -> List<&2, U32>:
+  [112, 105, 103, 122, 32, 112, 105, 103, 122, 32, 112, 105, 103, 122, 10]
+
+def MT50() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def M50() -> G.Member<MB50(), MO50(), MT50()>:
+  G.Member{0, {==}, [0, 0, 0, 0], {==}, 0, 3, [], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES50(), {==}, TAIL50(), W50(), {==}}
+
+def B51_56() -> List<&2, Bool>:
+  []
+
+def B51_55() -> List<&2, Bool>:
+  False{} <> B51_56()
+
+def B51_54() -> List<&2, Bool>:
+  False{} <> B51_55()
+
+def B51_53() -> List<&2, Bool>:
+  False{} <> B51_54()
+
+def B51_52() -> List<&2, Bool>:
+  False{} <> B51_53()
+
+def B51_51() -> List<&2, Bool>:
+  False{} <> B51_52()
+
+def B51_50() -> List<&2, Bool>:
+  False{} <> B51_51()
+
+def B51_49() -> List<&2, Bool>:
+  False{} <> B51_50()
+
+def B51_48() -> List<&2, Bool>:
+  False{} <> B51_49()
+
+def B51_47() -> List<&2, Bool>:
+  False{} <> B51_48()
+
+def B51_46() -> List<&2, Bool>:
+  False{} <> B51_47()
+
+def B51_45() -> List<&2, Bool>:
+  False{} <> B51_46()
+
+def B51_44() -> List<&2, Bool>:
+  False{} <> B51_45()
+
+def B51_43() -> List<&2, Bool>:
+  False{} <> B51_44()
+
+def B51_42() -> List<&2, Bool>:
+  False{} <> B51_43()
+
+def B51_41() -> List<&2, Bool>:
+  True{} <> B51_42()
+
+def B51_40() -> List<&2, Bool>:
+  False{} <> B51_41()
+
+def B51_39() -> List<&2, Bool>:
+  True{} <> B51_40()
+
+def B51_38() -> List<&2, Bool>:
+  True{} <> B51_39()
+
+def B51_37() -> List<&2, Bool>:
+  True{} <> B51_38()
+
+def B51_36() -> List<&2, Bool>:
+  False{} <> B51_37()
+
+def B51_35() -> List<&2, Bool>:
+  False{} <> B51_36()
+
+def B51_34() -> List<&2, Bool>:
+  False{} <> B51_35()
+
+def B51_33() -> List<&2, Bool>:
+  False{} <> B51_34()
+
+def B51_32() -> List<&2, Bool>:
+  True{} <> B51_33()
+
+def B51_31() -> List<&2, Bool>:
+  True{} <> B51_32()
+
+def B51_30() -> List<&2, Bool>:
+  True{} <> B51_31()
+
+def B51_29() -> List<&2, Bool>:
+  False{} <> B51_30()
+
+def B51_28() -> List<&2, Bool>:
+  False{} <> B51_29()
+
+def B51_27() -> List<&2, Bool>:
+  True{} <> B51_28()
+
+def B51_26() -> List<&2, Bool>:
+  True{} <> B51_27()
+
+def B51_25() -> List<&2, Bool>:
+  False{} <> B51_26()
+
+def B51_24() -> List<&2, Bool>:
+  False{} <> B51_25()
+
+def B51_23() -> List<&2, Bool>:
+  True{} <> B51_24()
+
+def B51_22() -> List<&2, Bool>:
+  True{} <> B51_23()
+
+def B51_21() -> List<&2, Bool>:
+  False{} <> B51_22()
+
+def B51_20() -> List<&2, Bool>:
+  False{} <> B51_21()
+
+def B51_19() -> List<&2, Bool>:
+  True{} <> B51_20()
+
+def B51_18() -> List<&2, Bool>:
+  True{} <> B51_19()
+
+def B51_17() -> List<&2, Bool>:
+  False{} <> B51_18()
+
+def B51_16() -> List<&2, Bool>:
+  False{} <> B51_17()
+
+def B51_15() -> List<&2, Bool>:
+  False{} <> B51_16()
+
+def B51_14() -> List<&2, Bool>:
+  True{} <> B51_15()
+
+def B51_13() -> List<&2, Bool>:
+  False{} <> B51_14()
+
+def B51_12() -> List<&2, Bool>:
+  False{} <> B51_13()
+
+def B51_11() -> List<&2, Bool>:
+  True{} <> B51_12()
+
+def B51_10() -> List<&2, Bool>:
+  False{} <> B51_11()
+
+def B51_9() -> List<&2, Bool>:
+  False{} <> B51_10()
+
+def B51_8() -> List<&2, Bool>:
+  True{} <> B51_9()
+
+def B51_7() -> List<&2, Bool>:
+  False{} <> B51_8()
+
+def B51_6() -> List<&2, Bool>:
+  False{} <> B51_7()
+
+def B51_5() -> List<&2, Bool>:
+  True{} <> B51_6()
+
+def B51_4() -> List<&2, Bool>:
+  False{} <> B51_5()
+
+def B51_3() -> List<&2, Bool>:
+  True{} <> B51_4()
+
+def B51_2() -> List<&2, Bool>:
+  False{} <> B51_3()
+
+def B51_1() -> List<&2, Bool>:
+  True{} <> B51_2()
+
+def B51_0() -> List<&2, Bool>:
+  True{} <> B51_1()
+
+def BYTES51() -> List<&2, U32>:
+  [43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def OUT51() -> List<&2, U32>:
+  [116, 97, 105, 108, 10]
+
+def TAIL51() -> List<&2, U32>:
+  [110, 28, 113, 39, 5, 0, 0, 0]
+
+def W51() -> D.Inflate<BYTES51(), OUT51(), TAIL51()>:
+  D.Inflate{7n, {==}, B51_50(), D.Last{B51_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B51_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{116, B51_11(), D.Sym{[True{}, False{}, True{}, False{}, False{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{97, B51_19(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, False{}, True{}], {==}, {==}}, {==}, D.Lit{105, B51_27(), D.Sym{[True{}, False{}, False{}, True{}, True{}, False{}, False{}, True{}], {==}, {==}}, {==}, D.Lit{108, B51_35(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{10, B51_43(), D.Sym{[False{}, False{}, True{}, True{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}}, {==}, {==}}
+
+def MB51() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def MO51() -> List<&2, U32>:
+  [116, 97, 105, 108, 10]
+
+def MT51() -> List<&2, U32>:
+  []
+
+def M51() -> G.Member<MB51(), MO51(), MT51()>:
+  G.Member{0, {==}, [0, 0, 0, 0], {==}, 0, 3, [], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES51(), {==}, TAIL51(), W51(), {==}}
+
+def FILE5() -> List<&2, U32>:
+  [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 200, 76, 175, 82, 40, 128, 17, 92, 0, 113, 255, 23, 156, 15, 0, 0, 0, 31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 43, 73, 204, 204, 225, 2, 0, 110, 28, 113, 39, 5, 0, 0, 0]
+
+def BODY5() -> List<&2, U32>:
+  [112, 105, 103, 122, 32, 112, 105, 103, 122, 32, 112, 105, 103, 122, 10, 116, 97, 105, 108, 10]
+
+def F5() -> G.Gzip<FILE5(), BODY5()>:
+  G.Many{MO50(), MT50(), M50(), [116, 97, 105, 108, 10], G.One{M51()}, {==}}
+
+# 6: bgzip-like: BC subfields, 8-byte members, an empty last member (132 bytes)
+def B60_80() -> List<&2, Bool>:
+  []
+
+def B60_79() -> List<&2, Bool>:
+  False{} <> B60_80()
+
+def B60_78() -> List<&2, Bool>:
+  False{} <> B60_79()
+
+def B60_77() -> List<&2, Bool>:
+  False{} <> B60_78()
+
+def B60_76() -> List<&2, Bool>:
+  False{} <> B60_77()
+
+def B60_75() -> List<&2, Bool>:
+  False{} <> B60_76()
+
+def B60_74() -> List<&2, Bool>:
+  False{} <> B60_75()
+
+def B60_73() -> List<&2, Bool>:
+  False{} <> B60_74()
+
+def B60_72() -> List<&2, Bool>:
+  False{} <> B60_73()
+
+def B60_71() -> List<&2, Bool>:
+  False{} <> B60_72()
+
+def B60_70() -> List<&2, Bool>:
+  False{} <> B60_71()
+
+def B60_69() -> List<&2, Bool>:
+  False{} <> B60_70()
+
+def B60_68() -> List<&2, Bool>:
+  False{} <> B60_69()
+
+def B60_67() -> List<&2, Bool>:
+  False{} <> B60_68()
+
+def B60_66() -> List<&2, Bool>:
+  True{} <> B60_67()
+
+def B60_65() -> List<&2, Bool>:
+  False{} <> B60_66()
+
+def B60_64() -> List<&2, Bool>:
+  False{} <> B60_65()
+
+def B60_63() -> List<&2, Bool>:
+  True{} <> B60_64()
+
+def B60_62() -> List<&2, Bool>:
+  False{} <> B60_63()
+
+def B60_61() -> List<&2, Bool>:
+  True{} <> B60_62()
+
+def B60_60() -> List<&2, Bool>:
+  False{} <> B60_61()
+
+def B60_59() -> List<&2, Bool>:
+  True{} <> B60_60()
+
+def B60_58() -> List<&2, Bool>:
+  False{} <> B60_59()
+
+def B60_57() -> List<&2, Bool>:
+  True{} <> B60_58()
+
+def B60_56() -> List<&2, Bool>:
+  False{} <> B60_57()
+
+def B60_55() -> List<&2, Bool>:
+  False{} <> B60_56()
+
+def B60_54() -> List<&2, Bool>:
+  True{} <> B60_55()
+
+def B60_53() -> List<&2, Bool>:
+  False{} <> B60_54()
+
+def B60_52() -> List<&2, Bool>:
+  False{} <> B60_53()
+
+def B60_51() -> List<&2, Bool>:
+  True{} <> B60_52()
+
+def B60_50() -> List<&2, Bool>:
+  False{} <> B60_51()
+
+def B60_49() -> List<&2, Bool>:
+  False{} <> B60_50()
+
+def B60_48() -> List<&2, Bool>:
+  False{} <> B60_49()
+
+def B60_47() -> List<&2, Bool>:
+  False{} <> B60_48()
+
+def B60_46() -> List<&2, Bool>:
+  True{} <> B60_47()
+
+def B60_45() -> List<&2, Bool>:
+  False{} <> B60_46()
+
+def B60_44() -> List<&2, Bool>:
+  True{} <> B60_45()
+
+def B60_43() -> List<&2, Bool>:
+  False{} <> B60_44()
+
+def B60_42() -> List<&2, Bool>:
+  True{} <> B60_43()
+
+def B60_41() -> List<&2, Bool>:
+  True{} <> B60_42()
+
+def B60_40() -> List<&2, Bool>:
+  False{} <> B60_41()
+
+def B60_39() -> List<&2, Bool>:
+  True{} <> B60_40()
+
+def B60_38() -> List<&2, Bool>:
+  True{} <> B60_39()
+
+def B60_37() -> List<&2, Bool>:
+  False{} <> B60_38()
+
+def B60_36() -> List<&2, Bool>:
+  False{} <> B60_37()
+
+def B60_35() -> List<&2, Bool>:
+  True{} <> B60_36()
+
+def B60_34() -> List<&2, Bool>:
+  True{} <> B60_35()
+
+def B60_33() -> List<&2, Bool>:
+  True{} <> B60_34()
+
+def B60_32() -> List<&2, Bool>:
+  False{} <> B60_33()
+
+def B60_31() -> List<&2, Bool>:
+  False{} <> B60_32()
+
+def B60_30() -> List<&2, Bool>:
+  True{} <> B60_31()
+
+def B60_29() -> List<&2, Bool>:
+  False{} <> B60_30()
+
+def B60_28() -> List<&2, Bool>:
+  False{} <> B60_29()
+
+def B60_27() -> List<&2, Bool>:
+  True{} <> B60_28()
+
+def B60_26() -> List<&2, Bool>:
+  True{} <> B60_27()
+
+def B60_25() -> List<&2, Bool>:
+  True{} <> B60_26()
+
+def B60_24() -> List<&2, Bool>:
+  True{} <> B60_25()
+
+def B60_23() -> List<&2, Bool>:
+  True{} <> B60_24()
+
+def B60_22() -> List<&2, Bool>:
+  True{} <> B60_23()
+
+def B60_21() -> List<&2, Bool>:
+  False{} <> B60_22()
+
+def B60_20() -> List<&2, Bool>:
+  False{} <> B60_21()
+
+def B60_19() -> List<&2, Bool>:
+  True{} <> B60_20()
+
+def B60_18() -> List<&2, Bool>:
+  False{} <> B60_19()
+
+def B60_17() -> List<&2, Bool>:
+  False{} <> B60_18()
+
+def B60_16() -> List<&2, Bool>:
+  True{} <> B60_17()
+
+def B60_15() -> List<&2, Bool>:
+  True{} <> B60_16()
+
+def B60_14() -> List<&2, Bool>:
+  True{} <> B60_15()
+
+def B60_13() -> List<&2, Bool>:
+  False{} <> B60_14()
+
+def B60_12() -> List<&2, Bool>:
+  False{} <> B60_13()
+
+def B60_11() -> List<&2, Bool>:
+  True{} <> B60_12()
+
+def B60_10() -> List<&2, Bool>:
+  False{} <> B60_11()
+
+def B60_9() -> List<&2, Bool>:
+  True{} <> B60_10()
+
+def B60_8() -> List<&2, Bool>:
+  False{} <> B60_9()
+
+def B60_7() -> List<&2, Bool>:
+  False{} <> B60_8()
+
+def B60_6() -> List<&2, Bool>:
+  True{} <> B60_7()
+
+def B60_5() -> List<&2, Bool>:
+  False{} <> B60_6()
+
+def B60_4() -> List<&2, Bool>:
+  False{} <> B60_5()
+
+def B60_3() -> List<&2, Bool>:
+  True{} <> B60_4()
+
+def B60_2() -> List<&2, Bool>:
+  False{} <> B60_3()
+
+def B60_1() -> List<&2, Bool>:
+  True{} <> B60_2()
+
+def B60_0() -> List<&2, Bool>:
+  True{} <> B60_1()
+
+def BYTES60() -> List<&2, U32>:
+  [75, 202, 201, 79, 206, 86, 72, 170, 4, 0, 115, 24, 178, 54, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def OUT60() -> List<&2, U32>:
+  [98, 108, 111, 99, 107, 32, 98, 121]
+
+def TAIL60() -> List<&2, U32>:
+  [115, 24, 178, 54, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def W60() -> D.Inflate<BYTES60(), OUT60(), TAIL60()>:
+  D.Inflate{10n, {==}, B60_74(), D.Last{B60_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B60_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{98, B60_11(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{108, B60_19(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{111, B60_27(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{99, B60_35(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{107, B60_43(), D.Sym{[True{}, False{}, False{}, True{}, True{}, False{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{32, B60_51(), D.Sym{[False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{98, B60_59(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{121, B60_67(), D.Sym{[True{}, False{}, True{}, False{}, True{}, False{}, False{}, True{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}}}}}, {==}, {==}}
+
+def MB60() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 75, 202, 201, 79, 206, 86, 72, 170, 4, 0, 115, 24, 178, 54, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def MO60() -> List<&2, U32>:
+  [98, 108, 111, 99, 107, 32, 98, 121]
+
+def MT60() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def M60() -> G.Member<MB60(), MO60(), MT60()>:
+  G.Member{4, {==}, [0, 0, 0, 0], {==}, 0, 255, [6, 0, 66, 67, 2, 0, 35, 0], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES60(), {==}, TAIL60(), W60(), {==}}
+
+def B61_80() -> List<&2, Bool>:
+  []
+
+def B61_79() -> List<&2, Bool>:
+  False{} <> B61_80()
+
+def B61_78() -> List<&2, Bool>:
+  False{} <> B61_79()
+
+def B61_77() -> List<&2, Bool>:
+  False{} <> B61_78()
+
+def B61_76() -> List<&2, Bool>:
+  False{} <> B61_77()
+
+def B61_75() -> List<&2, Bool>:
+  False{} <> B61_76()
+
+def B61_74() -> List<&2, Bool>:
+  False{} <> B61_75()
+
+def B61_73() -> List<&2, Bool>:
+  False{} <> B61_74()
+
+def B61_72() -> List<&2, Bool>:
+  False{} <> B61_73()
+
+def B61_71() -> List<&2, Bool>:
+  False{} <> B61_72()
+
+def B61_70() -> List<&2, Bool>:
+  False{} <> B61_71()
+
+def B61_69() -> List<&2, Bool>:
+  False{} <> B61_70()
+
+def B61_68() -> List<&2, Bool>:
+  False{} <> B61_69()
+
+def B61_67() -> List<&2, Bool>:
+  False{} <> B61_68()
+
+def B61_66() -> List<&2, Bool>:
+  False{} <> B61_67()
+
+def B61_65() -> List<&2, Bool>:
+  False{} <> B61_66()
+
+def B61_64() -> List<&2, Bool>:
+  False{} <> B61_65()
+
+def B61_63() -> List<&2, Bool>:
+  False{} <> B61_64()
+
+def B61_62() -> List<&2, Bool>:
+  True{} <> B61_63()
+
+def B61_61() -> List<&2, Bool>:
+  False{} <> B61_62()
+
+def B61_60() -> List<&2, Bool>:
+  True{} <> B61_61()
+
+def B61_59() -> List<&2, Bool>:
+  False{} <> B61_60()
+
+def B61_58() -> List<&2, Bool>:
+  False{} <> B61_59()
+
+def B61_57() -> List<&2, Bool>:
+  False{} <> B61_58()
+
+def B61_56() -> List<&2, Bool>:
+  True{} <> B61_57()
+
+def B61_55() -> List<&2, Bool>:
+  True{} <> B61_56()
+
+def B61_54() -> List<&2, Bool>:
+  True{} <> B61_55()
+
+def B61_53() -> List<&2, Bool>:
+  False{} <> B61_54()
+
+def B61_52() -> List<&2, Bool>:
+  True{} <> B61_53()
+
+def B61_51() -> List<&2, Bool>:
+  False{} <> B61_52()
+
+def B61_50() -> List<&2, Bool>:
+  True{} <> B61_51()
+
+def B61_49() -> List<&2, Bool>:
+  True{} <> B61_50()
+
+def B61_48() -> List<&2, Bool>:
+  False{} <> B61_49()
+
+def B61_47() -> List<&2, Bool>:
+  True{} <> B61_48()
+
+def B61_46() -> List<&2, Bool>:
+  True{} <> B61_47()
+
+def B61_45() -> List<&2, Bool>:
+  False{} <> B61_46()
+
+def B61_44() -> List<&2, Bool>:
+  False{} <> B61_45()
+
+def B61_43() -> List<&2, Bool>:
+  True{} <> B61_44()
+
+def B61_42() -> List<&2, Bool>:
+  True{} <> B61_43()
+
+def B61_41() -> List<&2, Bool>:
+  True{} <> B61_42()
+
+def B61_40() -> List<&2, Bool>:
+  False{} <> B61_41()
+
+def B61_39() -> List<&2, Bool>:
+  False{} <> B61_40()
+
+def B61_38() -> List<&2, Bool>:
+  True{} <> B61_39()
+
+def B61_37() -> List<&2, Bool>:
+  False{} <> B61_38()
+
+def B61_36() -> List<&2, Bool>:
+  False{} <> B61_37()
+
+def B61_35() -> List<&2, Bool>:
+  True{} <> B61_36()
+
+def B61_34() -> List<&2, Bool>:
+  True{} <> B61_35()
+
+def B61_33() -> List<&2, Bool>:
+  True{} <> B61_34()
+
+def B61_32() -> List<&2, Bool>:
+  True{} <> B61_33()
+
+def B61_31() -> List<&2, Bool>:
+  True{} <> B61_32()
+
+def B61_30() -> List<&2, Bool>:
+  True{} <> B61_31()
+
+def B61_29() -> List<&2, Bool>:
+  False{} <> B61_30()
+
+def B61_28() -> List<&2, Bool>:
+  False{} <> B61_29()
+
+def B61_27() -> List<&2, Bool>:
+  True{} <> B61_28()
+
+def B61_26() -> List<&2, Bool>:
+  False{} <> B61_27()
+
+def B61_25() -> List<&2, Bool>:
+  False{} <> B61_26()
+
+def B61_24() -> List<&2, Bool>:
+  True{} <> B61_25()
+
+def B61_23() -> List<&2, Bool>:
+  True{} <> B61_24()
+
+def B61_22() -> List<&2, Bool>:
+  True{} <> B61_23()
+
+def B61_21() -> List<&2, Bool>:
+  False{} <> B61_22()
+
+def B61_20() -> List<&2, Bool>:
+  False{} <> B61_21()
+
+def B61_19() -> List<&2, Bool>:
+  True{} <> B61_20()
+
+def B61_18() -> List<&2, Bool>:
+  False{} <> B61_19()
+
+def B61_17() -> List<&2, Bool>:
+  True{} <> B61_18()
+
+def B61_16() -> List<&2, Bool>:
+  False{} <> B61_17()
+
+def B61_15() -> List<&2, Bool>:
+  False{} <> B61_16()
+
+def B61_14() -> List<&2, Bool>:
+  True{} <> B61_15()
+
+def B61_13() -> List<&2, Bool>:
+  False{} <> B61_14()
+
+def B61_12() -> List<&2, Bool>:
+  False{} <> B61_13()
+
+def B61_11() -> List<&2, Bool>:
+  True{} <> B61_12()
+
+def B61_10() -> List<&2, Bool>:
+  False{} <> B61_11()
+
+def B61_9() -> List<&2, Bool>:
+  False{} <> B61_10()
+
+def B61_8() -> List<&2, Bool>:
+  False{} <> B61_9()
+
+def B61_7() -> List<&2, Bool>:
+  False{} <> B61_8()
+
+def B61_6() -> List<&2, Bool>:
+  True{} <> B61_7()
+
+def B61_5() -> List<&2, Bool>:
+  False{} <> B61_6()
+
+def B61_4() -> List<&2, Bool>:
+  True{} <> B61_5()
+
+def B61_3() -> List<&2, Bool>:
+  False{} <> B61_4()
+
+def B61_2() -> List<&2, Bool>:
+  False{} <> B61_3()
+
+def B61_1() -> List<&2, Bool>:
+  True{} <> B61_2()
+
+def B61_0() -> List<&2, Bool>:
+  True{} <> B61_1()
+
+def BYTES61() -> List<&2, U32>:
+  [83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def OUT61() -> List<&2, U32>:
+  [32, 98, 108, 111, 99, 107, 44, 32]
+
+def TAIL61() -> List<&2, U32>:
+  [4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def W61() -> D.Inflate<BYTES61(), OUT61(), TAIL61()>:
+  D.Inflate{10n, {==}, B61_74(), D.Last{B61_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B61_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{32, B61_11(), D.Sym{[False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{98, B61_19(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{108, B61_27(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{111, B61_35(), D.Sym{[True{}, False{}, False{}, True{}, True{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{99, B61_43(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{107, B61_51(), D.Sym{[True{}, False{}, False{}, True{}, True{}, False{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{44, B61_59(), D.Sym{[False{}, True{}, False{}, True{}, True{}, True{}, False{}, False{}], {==}, {==}}, {==}, D.Lit{32, B61_67(), D.Sym{[False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}}}}}, {==}, {==}}
+
+def MB61() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def MO61() -> List<&2, U32>:
+  [32, 98, 108, 111, 99, 107, 44, 32]
+
+def MT61() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def M61() -> G.Member<MB61(), MO61(), MT61()>:
+  G.Member{4, {==}, [0, 0, 0, 0], {==}, 0, 255, [6, 0, 66, 67, 2, 0, 35, 0], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES61(), {==}, TAIL61(), W61(), {==}}
+
+def B62_48() -> List<&2, Bool>:
+  []
+
+def B62_47() -> List<&2, Bool>:
+  False{} <> B62_48()
+
+def B62_46() -> List<&2, Bool>:
+  False{} <> B62_47()
+
+def B62_45() -> List<&2, Bool>:
+  False{} <> B62_46()
+
+def B62_44() -> List<&2, Bool>:
+  False{} <> B62_45()
+
+def B62_43() -> List<&2, Bool>:
+  False{} <> B62_44()
+
+def B62_42() -> List<&2, Bool>:
+  False{} <> B62_43()
+
+def B62_41() -> List<&2, Bool>:
+  False{} <> B62_42()
+
+def B62_40() -> List<&2, Bool>:
+  False{} <> B62_41()
+
+def B62_39() -> List<&2, Bool>:
+  False{} <> B62_40()
+
+def B62_38() -> List<&2, Bool>:
+  False{} <> B62_39()
+
+def B62_37() -> List<&2, Bool>:
+  False{} <> B62_38()
+
+def B62_36() -> List<&2, Bool>:
+  False{} <> B62_37()
+
+def B62_35() -> List<&2, Bool>:
+  False{} <> B62_36()
+
+def B62_34() -> List<&2, Bool>:
+  False{} <> B62_35()
+
+def B62_33() -> List<&2, Bool>:
+  True{} <> B62_34()
+
+def B62_32() -> List<&2, Bool>:
+  True{} <> B62_33()
+
+def B62_31() -> List<&2, Bool>:
+  False{} <> B62_32()
+
+def B62_30() -> List<&2, Bool>:
+  True{} <> B62_31()
+
+def B62_29() -> List<&2, Bool>:
+  False{} <> B62_30()
+
+def B62_28() -> List<&2, Bool>:
+  False{} <> B62_29()
+
+def B62_27() -> List<&2, Bool>:
+  True{} <> B62_28()
+
+def B62_26() -> List<&2, Bool>:
+  False{} <> B62_27()
+
+def B62_25() -> List<&2, Bool>:
+  True{} <> B62_26()
+
+def B62_24() -> List<&2, Bool>:
+  False{} <> B62_25()
+
+def B62_23() -> List<&2, Bool>:
+  True{} <> B62_24()
+
+def B62_22() -> List<&2, Bool>:
+  False{} <> B62_23()
+
+def B62_21() -> List<&2, Bool>:
+  True{} <> B62_22()
+
+def B62_20() -> List<&2, Bool>:
+  False{} <> B62_21()
+
+def B62_19() -> List<&2, Bool>:
+  True{} <> B62_20()
+
+def B62_18() -> List<&2, Bool>:
+  True{} <> B62_19()
+
+def B62_17() -> List<&2, Bool>:
+  True{} <> B62_18()
+
+def B62_16() -> List<&2, Bool>:
+  True{} <> B62_17()
+
+def B62_15() -> List<&2, Bool>:
+  False{} <> B62_16()
+
+def B62_14() -> List<&2, Bool>:
+  True{} <> B62_15()
+
+def B62_13() -> List<&2, Bool>:
+  False{} <> B62_14()
+
+def B62_12() -> List<&2, Bool>:
+  False{} <> B62_13()
+
+def B62_11() -> List<&2, Bool>:
+  True{} <> B62_12()
+
+def B62_10() -> List<&2, Bool>:
+  False{} <> B62_11()
+
+def B62_9() -> List<&2, Bool>:
+  True{} <> B62_10()
+
+def B62_8() -> List<&2, Bool>:
+  False{} <> B62_9()
+
+def B62_7() -> List<&2, Bool>:
+  False{} <> B62_8()
+
+def B62_6() -> List<&2, Bool>:
+  True{} <> B62_7()
+
+def B62_5() -> List<&2, Bool>:
+  False{} <> B62_6()
+
+def B62_4() -> List<&2, Bool>:
+  False{} <> B62_5()
+
+def B62_3() -> List<&2, Bool>:
+  True{} <> B62_4()
+
+def B62_2() -> List<&2, Bool>:
+  False{} <> B62_3()
+
+def B62_1() -> List<&2, Bool>:
+  True{} <> B62_2()
+
+def B62_0() -> List<&2, Bool>:
+  True{} <> B62_1()
+
+def BYTES62() -> List<&2, U32>:
+  [75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def OUT62() -> List<&2, U32>:
+  [98, 103, 122, 102]
+
+def TAIL62() -> List<&2, U32>:
+  [32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def W62() -> D.Inflate<BYTES62(), OUT62(), TAIL62()>:
+  D.Inflate{6n, {==}, B62_42(), D.Last{B62_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B62_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Lit{98, B62_11(), D.Sym{[True{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{103, B62_19(), D.Sym{[True{}, False{}, False{}, True{}, False{}, True{}, True{}, True{}], {==}, {==}}, {==}, D.Lit{122, B62_27(), D.Sym{[True{}, False{}, True{}, False{}, True{}, False{}, True{}, False{}], {==}, {==}}, {==}, D.Lit{102, B62_35(), D.Sym{[True{}, False{}, False{}, True{}, False{}, True{}, True{}, False{}], {==}, {==}}, {==}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}}}}}, {==}, {==}}
+
+def MB62() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def MO62() -> List<&2, U32>:
+  [98, 103, 122, 102]
+
+def MT62() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def M62() -> G.Member<MB62(), MO62(), MT62()>:
+  G.Member{4, {==}, [0, 0, 0, 0], {==}, 0, 255, [6, 0, 66, 67, 2, 0, 31, 0], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES62(), {==}, TAIL62(), W62(), {==}}
+
+def B63_16() -> List<&2, Bool>:
+  []
+
+def B63_15() -> List<&2, Bool>:
+  False{} <> B63_16()
+
+def B63_14() -> List<&2, Bool>:
+  False{} <> B63_15()
+
+def B63_13() -> List<&2, Bool>:
+  False{} <> B63_14()
+
+def B63_12() -> List<&2, Bool>:
+  False{} <> B63_13()
+
+def B63_11() -> List<&2, Bool>:
+  False{} <> B63_12()
+
+def B63_10() -> List<&2, Bool>:
+  False{} <> B63_11()
+
+def B63_9() -> List<&2, Bool>:
+  False{} <> B63_10()
+
+def B63_8() -> List<&2, Bool>:
+  False{} <> B63_9()
+
+def B63_7() -> List<&2, Bool>:
+  False{} <> B63_8()
+
+def B63_6() -> List<&2, Bool>:
+  False{} <> B63_7()
+
+def B63_5() -> List<&2, Bool>:
+  False{} <> B63_6()
+
+def B63_4() -> List<&2, Bool>:
+  False{} <> B63_5()
+
+def B63_3() -> List<&2, Bool>:
+  False{} <> B63_4()
+
+def B63_2() -> List<&2, Bool>:
+  False{} <> B63_3()
+
+def B63_1() -> List<&2, Bool>:
+  True{} <> B63_2()
+
+def B63_0() -> List<&2, Bool>:
+  True{} <> B63_1()
+
+def BYTES63() -> List<&2, U32>:
+  [3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def OUT63() -> List<&2, U32>:
+  []
+
+def TAIL63() -> List<&2, U32>:
+  [0, 0, 0, 0, 0, 0, 0, 0]
+
+def W63() -> D.Inflate<BYTES63(), OUT63(), TAIL63()>:
+  D.Inflate{2n, {==}, B63_10(), D.Last{B63_1(), D.Bits{[True{}], {==}, {==}, {==}}, D.Fixed{B63_3(), D.Bits{[True{}, False{}], {==}, {==}, {==}}, D.Stop{D.Sym{[False{}, False{}, False{}, False{}, False{}, False{}, False{}], {==}, {==}}, {==}}}}, {==}, {==}}
+
+def MB63() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def MO63() -> List<&2, U32>:
+  []
+
+def MT63() -> List<&2, U32>:
+  []
+
+def M63() -> G.Member<MB63(), MO63(), MT63()>:
+  G.Member{4, {==}, [0, 0, 0, 0], {==}, 0, 255, [6, 0, 66, 67, 2, 0, 27, 0], {==}, [], {==}, [], {==}, {==}, [], {==}, BYTES63(), {==}, TAIL63(), W63(), {==}}
+
+def FILE6() -> List<&2, U32>:
+  [31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 75, 202, 201, 79, 206, 86, 72, 170, 4, 0, 115, 24, 178, 54, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 35, 0, 83, 72, 202, 201, 79, 206, 214, 81, 0, 0, 4, 248, 103, 139, 8, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 31, 0, 75, 74, 175, 74, 3, 0, 32, 104, 242, 140, 4, 0, 0, 0, 31, 139, 8, 4, 0, 0, 0, 0, 0, 255, 6, 0, 66, 67, 2, 0, 27, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def BODY6() -> List<&2, U32>:
+  [98, 108, 111, 99, 107, 32, 98, 121, 32, 98, 108, 111, 99, 107, 44, 32, 98, 103, 122, 102]
+
+def F6() -> G.Gzip<FILE6(), BODY6()>:
+  G.Many{MO60(), MT60(), M60(), [32, 98, 108, 111, 99, 107, 44, 32, 98, 103, 122, 102], G.Many{MO61(), MT61(), M61(), [98, 103, 122, 102], G.Many{MO62(), MT62(), M62(), [], G.One{M63()}, {==}}, {==}}, {==}}
+
