@@ -390,8 +390,11 @@ RP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +Y: %s,
       '+hby: {Sp.is_bytes(%s) == True{} : Bool}, +c16: %s, +h16: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}, +rest: %s, +hb: {Y == List.append(&2, U32, %s, List.append(&2, U32, c16, rest)) : %s}, +after: %s, +ht: {after == %s : %s}') % (
     HD, L, L, OB, L, L, L, L, L, HDR, L, HDR, L, HDR, L, L, APPX, L)
 RPA = '%s, o, tl, %s, hob, Y, hzY, flg, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht' % (HDA, OBA)
+# MF.r, MF.i, MF.m take any trailer values cv, sv (BadCheck's bad member)
+RP = RP.replace(', +o: ', ', +cv: U32, +sv: U32, +o: ', 1)
+RPA = RPA.replace(', o, tl, ', ', cv, sv, o, tl, ', 1)
 hzR = chain(L, 'z', [('BL.app(W, Y)', 'hzY'), ('BL.app(W, %s)' % RZ, cong(L, L, 'l => BL.app(W, l)', 'Y', RZ, 'Equal.trans(%s, Y, List.append(&2, U32, %s, List.append(&2, U32, c16, rest)), %s, hb, Gh4.HZ(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest))' % (L, HDR, RZ)))])
-w('''# the Inflate's model stream (fs over [], its output o); the header walked
+w(gen('''# the Inflate's model stream (fs over [], its output o); the header walked
 # (gch5 GB)
 def MF.r(%s, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +hti: {after == List.drop(&2, U32, rest, ni) : %s}, r: C11.BsTy(0n, Q, [], Sp.bits_of(%s), o, pad)) -> %s:
   match r:
@@ -412,12 +415,12 @@ def MF.r(%s, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n)
                           +hfb = Arr.BP.and.l(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, osb]), Gh4.IAL(%s, X, hby))
                           +hNC = Gh4.IAR(ex, List.append(&2, U32, nm, cm), hX)
                           MF.x(%s, H5.GB(w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, %s, h16))
-''' % (RP, LB, L, TK, MFR(CR, SZ), hzR, P0, P0, XA.replace(', o, ', ', %s, %s, o, ' % (CR, SZ), 1), HDR))
+''' % (RP, LB, L, TK, MFR(CR, SZ), hzR, P0, P0, XA.replace(', o, ', ', %s, %s, o, ' % (CR, SZ), 1), HDR)))
 
 # MS.i: the Inflate's blocks as a model stream (cs11), its bytes (cs12)
 RPi = RP.replace(', +hob: {Sp.is_bytes(o) == True{} : Bool}', '')
 RPAi = RPA.replace(', hob', '')
-w('''# the Inflate's blocks: a model stream (cs11) whose output is o, bytes (cs12)
+w(gen('''# the Inflate's blocks: a model stream (cs11) whose output is o, bytes (cs12)
 def MF.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
   match inf:
     case Sp.Inflate{+ni, +hbi, +pad, +bl, +hp, +hti}:
@@ -428,7 +431,7 @@ def MF.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
       +r = C11.blocks.ct(1n+C11.bsz([], bits, o, pad, bl), 0n, Q, hQ, [], bits, o, pad, hal, bl, Nt.lt.self(C11.bsz([], bits, o, pad, bl)))
       +hob = C12.blocks.ib(1n+C11.bsz([], bits, o, pad, bl), [], bits, o, pad, bl, Nt.lt.self(C11.bsz([], bits, o, pad, bl)), {==})
       MF.r(%s, ni, pad, hp, hti, r)
-''' % (RPi, MFR(CR, SZ), TK, LB, RPA))
+''' % (RPi, MFR(CR, SZ), TK, LB, RPA)))
 
 # MS.m: MTIME is four bytes
 RPm = RPi.replace('+m0: U32, +m1: U32, +m2: U32, +m3: U32', '+hf: {U32.is_lt(flg, 32) == True{} : Bool}, +mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}' % L).replace('[m0, m1, m2, m3]', 'mtime')
@@ -439,7 +442,7 @@ def clash(lst):
     return 'Nt.clash.ft(%s, Equal.cong(Nat, Bool, k => Nat.is_eq(k, 4n), List.length(&2, U32, %s), 4n, hm))' % (MFR(CR, SZ), lst)
 
 
-w('''# MTIME, of length 4, is four bytes
+w(gen('''# MTIME, of length 4, is four bytes
 def MF.m(%(RPm)s, +inf: Sp.Inflate<rest, o, after>) -> %(MR)s:
   match mtime:
     case Nil{}:
@@ -462,14 +465,14 @@ def MF.m(%(RPm)s, +inf: Sp.Inflate<rest, o, after>) -> %(MR)s:
                       MF.i(%(IA)s, inf)
                     case Con{+x4, +t5}:
                       %(c5)s
-''' % dict(RPm=RPm, MR=MFR(CR, SZ), c0=clash('[]'), c1=clash('[m0]'), c2=clash('[m0, m1]'), c3=clash('[m0, m1, m2]'), c5=clash('Con{m0, Con{m1, Con{m2, Con{m3, Con{x4, t5}}}}}'), IA=RPAi))
+''' % dict(RPm=RPm, MR=MFR(CR, SZ), c0=clash('[]'), c1=clash('[m0]'), c2=clash('[m0, m1]'), c3=clash('[m0, m1, m2]'), c5=clash('Con{m0, Con{m1, Con{m2, Con{m3, Con{x4, t5}}}}}'), IA=RPAi)))
 
 w('''# Exported: a member's facts
 def MF(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
   match v:
     case G.Member{+flg, +hf, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +c16, +h16, +rest, +hb, +after, +inf, +ht}:
       MF.m(%s, inf)
-''' % (HD, L, L, OB, L, L, MFR(CR, SZ), RPAm))
+''' % (HD, L, L, OB, L, L, MFR(CR, SZ), RPAm.replace(', cv, sv, o, tl, ', ', %s, %s, o, tl, ' % (CR, SZ), 1)))
 
 hpre = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
     ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gz.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'hm')),
@@ -504,5 +507,74 @@ def MS.y(%s, +o: %s, +tl: %s, %s, r: %s) -> %s:
 def MS(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
   MS.y(%s, o, tl, %s, MF(%s, o, tl, %s, Y, hzY, v))
 ''' % (HD, L, L, OB, MFR(CR, SZ), MR(), hpre, HD, L, L, OB, L, L, MR(), HDA, OBA, HDA, OBA))
+
+
+# ---------------------------------------------------------------------------
+# MB: a member whose trailer holds any values cv, sv (SPEC.bend BadCheck's
+# bad member): the step reads ISIZE sv and checks it against the count; if
+# it passes, chk False goes on, chk True reads CRC32 cv against the CRC of
+# the member's output
+TPg = gen(TP).replace('+PRE: ', '+cv: U32, +sv: U32, +PRE: ', 1)
+TPAg = TPA.replace('PRE, ', 'cv, sv, PRE, ', 1)
+MBR_T = ('Sigma<&2, &2, U32, en => Sigma<&2, &2, U32, m => Sigma<&2, &2, {%(SZ)s == m : U32}, _ => Sigma<&2, &2, {U32.is_le((at + m : U32), 1073741824) == True{} : Bool}, _ => '
+         'Sigma<&2, &2, {U32.to_nat((at + m : U32)) == Pk.lenn(%(RO)s) : Nat}, _ => Sigma<&2, &2, {Words.le32_at(%(AZ)s, en) == (%(AZ)s, cv) : %(PR)s}, _ => '
+         'Sigma<&2, &2, {Crc32.fast(%(OR)s, at, m, 0) == (%(OR)s, %(CR)s) : %(PR)s}, _ => {Gz.wk_at(False{}, %(AZ)s, %(OA)s, w, at, n, chk) == Gz.wk_fits(U32.is_eq(sv, m), True{}, chk, %(AZ)s, %(OR)s, at, m, en, (at + m : U32)) : Gz.Wk}>>>>>>>') % dict(SZ=SZ, RO=RO, AZ=AZ, PR=PR, OR=OR, CR=CR, OA=OA)
+w('''# Exported: the bad member's step: the stream's end en, the count m (o's
+# length), the count after it at most 2^30, CRC32 cv at en and the CRC of
+# o, and the walk's step to the ISIZE check
+def MBR(+d: Nat, +z: %s, +e: Nat, +os: %s, +o: %s, +w: U32, +at: U32, +n: U32, +chk: Bool, +cv: U32, +sv: U32) -> Data:
+  %s
+''' % (L, L, L, MBR_T))
+mbp = [('hzI', True), ('hkm', False), ('hat2', False), ('hI', True), ('hc', True), ('hf', False), ('hx', False)]
+pd = dict((nm, (ty, pf)) for nm, ty, pf in pieces)
+mpieces = []
+for nm, g in mbp:
+    ty, pf = pd[nm]
+    if g:
+        ty, pf = gen(ty), gen(pf)
+    mpieces.append((nm, ty, pf))
+mpieces.insert(5, ('hM', '{%s == %s : U32}' % (SZ, M), eSZ))
+for nm, ty, pf in mpieces:
+    body = pf
+    for nm2, _, _ in mpieces:
+        if nm2 == nm:
+            break
+        body = body.replace(nm2 + ',', 'MB.%s(%s),' % (nm2, TPAg)).replace(nm2 + ')', 'MB.%s(%s))' % (nm2, TPAg))
+    w('def MB.%s(%s) -> %s:\n  %s\n' % (nm, TPg, ty, body))
+FTRL = 'Gz.wk_trl((%s, sv), %s, at, %s, en, chk)' % (AZ, OR, M)
+eqb = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
+    ('Gz.wk_fin(%s, at, chk)' % FIN, 'hpre'),
+    (FTRL, cong(PR, 'Gz.Wk', 'r => Gz.wk_trl(r, %s, at, %s, en, chk)' % (OR, M), 'Words.le32_at(%s, %s)' % (AZ, A4), '(%s, sv)' % AZ, 'hI')),
+    ('Gz.wk_fits(U32.is_eq(sv, %s), True{}, chk, %s, %s, at, %s, en, %s)' % (M, AZ, OR, M, AT2), cong('Bool', 'Gz.Wk', 'b => Gz.wk_fits(U32.is_eq(sv, %s), b, chk, %s, %s, at, %s, en, %s)' % (M, AZ, OR, M, AT2), 'Bool.and(U32.is_le(%s, 1073741824), U32.is_le(%s, 1073741824))' % (M, AT2), 'True{}', 'hf'))])
+h30m = 'Arr.BP.and.r(U32.is_le(%s, 1073741824), U32.is_le(%s, 1073741824), hf)' % (M, AT2)
+fin2 = '(en, (%s, (hM, (%s, (%s, (hc, (hx, %s)))))))' % (M, h30m, hat2r, eqb)
+for nm2, _, _ in mpieces:
+    fin2 = fin2.replace(nm2 + ',', 'MB.%s(%s),' % (nm2, TPAg)).replace(nm2 + ')', 'MB.%s(%s))' % (nm2, TPAg))
+MBRc = 'MBR(d, z, e, os, o, w, at, n, chk, cv, sv)'
+w('# the bad member\'s trailer\ndef MB.t(%s) -> %s:\n  %s\n' % (TPg, MBRc, fin2))
+w(gen('''# Exported: a member's facts (any trailer values), then its trailer (MB.t)
+def MB.y(%s, +cv: U32, +sv: U32, +o: %s, +tl: %s, %s, r: %s) -> %s:
+  match r:
+    case (+hob, r0):
+      match r0:
+        case (+q, r1):
+          match r1:
+            case (+hm, r2):
+              match r2:
+                case (+hq, r3):
+                  match r3:
+                    case (+PRE, r4):
+                      match r4:
+                        case (+en, r5):
+                          match r5:
+                            case (+hen, r6):
+                              match r6:
+                                case (+hzP, r7):
+                                  match r7:
+                                    case (+k, r8):
+                                      match r8:
+                                        case (+hk, +hfin):
+                                          MB.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, cv, sv, PRE, en, hen, hzP, k, hk, %s)
+''' % (HD, L, L, OB, MFR(CR, SZ), MBRc, hpre)))
 
 sys.stdout.write('\n'.join(out))
