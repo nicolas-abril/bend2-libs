@@ -11,6 +11,7 @@ import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as G
+import ../deflate/SPEC.bend as Sp
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -76,11 +77,14 @@ law verified_at:
 # decode_verified's check. (Restated for multi-member gzip: a file of
 # several members is decoded member by member, each checked against its
 # own trailer, so the one-member decode disagreeing with the file's last
-# 8 bytes no longer means damage.)
+# 8 bytes no longer means damage.) z is bytes, as a file's are: the decoder
+# reads each element's low byte, so an element past 255 (287 where ID1's 31
+# should be) reads as a byte SPEC.bend's ids_ok did not compare.
 law rejected:
   for z: List<&2, U32>
   for out: List<&2, U32>
   for v: G.Damaged<z, out>
+  for isb: {Sp.is_bytes(z) == True{} : Bool}
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   for d: Nat
