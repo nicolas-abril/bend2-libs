@@ -51,7 +51,7 @@ def SB0.hb() -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto([1, 0, 0, 255, 255], []))
 def RTH0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> E4.RTH(level, []):
   +e = DB0(level, hl)
   +hz = Equal.trans(List<&2, Bool>, Sp.bbits(R.deflate_bytes(level, [])), Sp.bbits([1, 0, 0, 255, 255]), Sp.app(St.enc([St.Fb{True{}, St.BS{[]}}], 0n), []), Equal.cong(List<&2, U32>, List<&2, Bool>, z => Sp.bbits(z), R.deflate_bytes(level, []), [1, 0, 0, 255, 255], e), SB0.bits())
-  ([St.Fb{True{}, St.BS{[]}}], ([], (hz, ({==}, (SB0.wf(Sp.p2(15n)), {==})))))
+  ([St.Fb{True{}, St.BS{[]}}], ([], (hz, ({==}, (SB0.wf(Sp.p2(15n)), ({==}, {==}))))))
 
 # Exported: RT.gen's hb for no bytes at level != 0
 def HB0(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(R.deflate_bytes(level, []), [])), 16n), Lk.Bd(23n)) == True{} : Bool}:

@@ -45,8 +45,10 @@ def RTU(+level: U32, +xs: List<&2, U32>, +ok: {BL.small(xs) == True{} : Bool}, r
               match r3:
                 case (+hne, r4):
                   match r4:
-                    case (+hw, +hsem):
-                      T0.RT.gen(level, xs, ok, fs, Pd, hz, hne, hw, hb, hsem)
+                    case (+hw, r5):
+                      match r5:
+                        case (+hsem, +hp):
+                          T0.RT.gen(level, xs, ok, fs, Pd, hz, hne, hw, hb, hsem)
 
 # Exported: RT.gen's stream facts at level != 0 for a nonempty input from its chunks' DFHs
 def RTH.c(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat},

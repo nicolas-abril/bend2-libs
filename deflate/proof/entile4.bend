@@ -112,7 +112,7 @@ def DBC(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt
 
 # RT.gen's stream facts hz, hne, hw, hsem for an input
 def RTH(+level: U32, +xs: List<&2, U32>) -> Data:
-  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(R.deflate_bytes(level, xs)) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ => Sigma<&2, &2, {Dc.wfg(fs, [], Sp.p2(15n)) == True{} : Bool}, _ => {St.sem(fs, []) == St.onto(BL.bytes(xs), []) : List<&2, U32>}>>>>>
+  Sigma<&2, &2, List<&2, St.Fb>, fs => Sigma<&2, &2, List<&2, Bool>, Pd => Sigma<&2, &2, {Sp.bbits(R.deflate_bytes(level, xs)) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>}, _ => Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ => Sigma<&2, &2, {Dc.wfg(fs, [], Sp.p2(15n)) == True{} : Bool}, _ => Sigma<&2, &2, {St.sem(fs, []) == St.onto(BL.bytes(xs), []) : List<&2, U32>}, _ => {Nat.is_lt(Sp.blen(Pd), 8n) == True{} : Bool}>>>>>>
 
 # the chunks folded over the input's tree, the input's history
 def FRX(+level: U32, +x0: U32, +xt: List<&2, U32>, +Q: Nat) -> Data:
@@ -135,8 +135,8 @@ def ENC.top2(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32
     +fs: List<&2, St.Fb>, +Pd: List<&2, Bool>,
     +eb: {Sp.bbits(Lk.catb(C.runs(C.rlk(C2.cksL(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Lk.posn(Con{x0, xt}, 0))), D.Cf{cfg(level), cfl(level), cfn(level), cfc(level), cfs(level)}, []), [])) == Sp.app(St.enc(fs, 0n), Pd) : List<&2, Bool>},
     +hs: {St.sem(fs, []) == P.pre(23n, Pk.packr(23n, Lk.rev_onto(Con{x0, xt}, [])), Pk.lenn(Lk.rev_onto(Con{x0, xt}, []))) : List<&2, U32>},
-    +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hw: {El.wfc(fs, [], Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}) -> RTH(level, Con{x0, xt}):
-  (fs, (Pd, (Z0(level, x0, xt, fs, Pd, DBC(level, hl, x0, xt, ok), eb), (hne, (Z1(fs, Q, eQ, hw), Z2(x0, xt, ok, fs, hs))))))
+    +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, +hw: {El.wfc(fs, [], Q, True{}) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hp: {Nat.is_lt(Sp.blen(Pd), 8n) == True{} : Bool}) -> RTH(level, Con{x0, xt}):
+  (fs, (Pd, (Z0(level, x0, xt, fs, Pd, DBC(level, hl, x0, xt, ok), eb), (hne, (Z1(fs, Q, eQ, hw), (Z2(x0, xt, ok, fs, hs), hp))))))
 
 # Exported: RT.gen's hz, hne, hw, hsem at level != 0 from the chunks' fold
 def ENC.top(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32, +xt: List<&2, U32>, +ok: {BL.small(Con{x0, xt}) == True{} : Bool}, +Q: Nat, +eQ: {Sp.p2(15n) == Q : Nat}, fr: FRX(level, x0, xt, Q)) -> RTH(level, Con{x0, xt}):
@@ -149,5 +149,7 @@ def ENC.top(+level: U32, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +x0: U32,
               match r3:
                 case (+hs, r4):
                   match r4:
-                    case (+hw, +hne):
-                      ENC.top2(level, hl, x0, xt, ok, fs, Pd, eb, hs, Q, eQ, hw, hne)
+                    case (+hw, r5):
+                      match r5:
+                        case (+hne, +hp):
+                          ENC.top2(level, hl, x0, xt, ok, fs, Pd, eb, hs, Q, eQ, hw, hne, hp)

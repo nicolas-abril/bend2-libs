@@ -38,13 +38,53 @@ def isnilB(+bs: List<&2, Bool>) -> Bool:
     case Con{+b, +r}:
       False{}
 
-# the padding: none after a chunk that is not the last
+# the padding: none after a chunk that is not the last, under a byte after the last
 def pl(last: Bool, +Pd: List<&2, Bool>) -> Bool:
   match last:
     case True{}:
-      True{}
+      Nat.is_lt(Sp.blen(Pd), 8n)
     case False{}:
       isnilB(Pd)
+
+# the last pad is under a byte: zeros(padb c) has padb(c) < 8 bits
+def zp.lt8(+c: Nat) -> {Nat.is_lt(Sp.blen(Sp.zeros(Wr.padb(c))), 8n) == True{} : Bool}:
+  match c:
+    case 0n:
+      {==}
+    case 1n+(+x0):
+      match x0:
+        case 0n:
+          {==}
+        case 1n+(+x1):
+          match x1:
+            case 0n:
+              {==}
+            case 1n+(+x2):
+              match x2:
+                case 0n:
+                  {==}
+                case 1n+(+x3):
+                  match x3:
+                    case 0n:
+                      {==}
+                    case 1n+(+x4):
+                      match x4:
+                        case 0n:
+                          {==}
+                        case 1n+(+x5):
+                          match x5:
+                            case 0n:
+                              {==}
+                            case 1n+(+x6):
+                              match x6:
+                                case 0n:
+                                  {==}
+                                case 1n+(+x7):
+                                  match x7:
+                                    case 0n:
+                                      {==}
+                                    case 1n+(+x8):
+                                      {==}
 
 # a chunk's blocks: fs, then the empty stored block unless last
 def ckf(+fs: List<&2, St.Fb>, last: Bool) -> List<&2, St.Fb>:
@@ -96,7 +136,7 @@ def CKL(+t: Arr.D.BT, +d: Nat, +start: U32, +n: U32, +dd: U32, +good: U32, +lazy
     -> CKO(t, d, start, n, dd, True{}, good, lazy, nice, ch, slow, N, Q):
   +Pd = Sp.zeros(Wr.padb(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, af)))))
   (fs, (Pd, (Equal.trans(List<&2, Bool>, Sp.bbits(BL.sink_onto(D.ck_run_at(Arr.AR.toArr(t), start, n, dd, True{}, D.Cf{good, lazy, nice, ch, slow}), [])), Sp.app(Wr.aw.view(af), Pd), Sp.app(St.enc(fs, 0n), Pd), ev,
-    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(l, Pd), Wr.aw.view(af), St.enc(fs, 0n), hv)), ({==}, (hsem, (hwf, hne))))))
+    Equal.cong(List<&2, Bool>, List<&2, Bool>, l => Sp.app(l, Pd), Wr.aw.view(af), St.enc(fs, 0n), hv)), (zp.lt8(U32.to_nat(Wr.aw.cnt(Wr.drain(16n, af)))), (hsem, (hwf, hne))))))
 
 # a middle chunk: then the empty stored block, no pad
 def CKM(+t: Arr.D.BT, +d: Nat, +start: U32, +n: U32, +dd: U32, +good: U32, +lazy: U32, +nice: U32, +ch: U32, +slow: Bool, +N: Nat, +Q: Nat, +dm: Nat, +af: Wr.AW, +fs: List<&2, St.Fb>,
