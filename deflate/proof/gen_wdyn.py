@@ -127,6 +127,15 @@ EXTRA = [
     ("WDH.tl", "{Hb.tbv(9n, %s, lit, %s, Q) == True{} : Bool}" % (T9, NL), "htL"),
     ("WDH.td", "{Hb.tbv(5n, %s, dst, %s, Q) == True{} : Bool}" % (T5, ND), "htD"),
 ]
+# the header's size: ncl < 20, at most 321 run-length tokens
+F2 = "U32.to_nat((%s + 1 : U32))" % ns["TOT"]
+LA = "lenA(ann(rle))"
+EXTRA += [
+    ("WDH.c", "{Nat.is_lt(nc, 20n) == True{} : Bool}", "w6"),
+    ("WDH.n", "{Nat.is_lt(%s, Nat.add(289n, 33n)) == True{} : Bool}" % LA,
+     "Nt.le.lt(%s, Nat.add(nl, nd), Nat.add(289n, 33n), Equal.trans(Bool, Nat.is_lt(%s, 1n+Nat.add(nl, nd)), Nat.is_lt(%s, %s), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(%s, z), 1n+Nat.add(nl, nd), %s, Equal.sym(Nat, %s, 1n+Nat.add(nl, nd), eF)), hfA), hlt)"
+     % (LA, LA, LA, F2, LA, F2, F2)),
+]
 extra = "" if os.environ.get("WDK") else "".join("\n" + gen(nm, c, b) for nm, c, b in EXTRA)
 
 print("""# The windowed inflater's dynamic-Huffman header slice (window.bend's
