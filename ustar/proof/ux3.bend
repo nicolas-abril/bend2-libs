@@ -277,3 +277,112 @@ def HG(-arr: Array<U32>, +off: U32, +n: U32, +nmF: String, +nm: String, +Pth: St
   %Equal.sym(U32, Ustar.unoctal(Z, 0, Ustar.head_digit(Z)), sz, eU) : {Ustar.hdr_kind(UW.byte_at(arr, (off + 156 : U32)), Pth, _, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Array<U32> & U32, UW.byte_at(arr, (off + 156 : U32)), (arr, kind), eK) : {Ustar.hdr_kind(_, Pth, sz, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   {==}
+
+# A header SPEC accepts
+# ---------------------
+
+def hdl(l: List<&2, U32>) -> U32:
+  match l:
+    case Nil{}:
+      0
+    case Con{h, t}:
+      h
+
+# byte O of the block heads its fields at O
+def FHD(+blk: List<&2, U32>, +O: Nat, +K: Nat, +h: {Nat.is_lt(O, Pk.lenn(blk)) == True{} : Bool}) -> {hdl(U.field(blk, O, 1n+K)) == U.at(blk, O) : U32}:
+  Equal.cong(List<&2, U32>, U32, l => hdl(List.take(&2, U32, l, 1n+K)), List.drop(&2, U32, blk, O), Con{U.at(blk, O), List.drop(&2, U32, blk, 1n+O)}, X1.DRP(blk, O, h))
+
+def CKO.k1(+blk: List<&2, U32>, +c: U32, +cs: List<&2, U32>, +t: U32, +u: List<&2, U32>, +hf: {U.field(blk, 148n, 8n) == List.append(&2, U32, Con{c, cs}, Con{t, u}) : List<&2, U32>}, +hd: {U.odigits(Con{c, cs}) == True{} : Bool}, +ht: {Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)) == True{} : Bool}, +S: U32, +hS: {U.oct32(Con{c, cs}) == S : U32}, +h148: {Nat.is_lt(148n, Pk.lenn(blk)) == True{} : Bool}) -> {Ustar.sum_ok(X1.bs(U.field(blk, 148n, 8n)), S) == True{} : Bool}:
+  +F = U.field(blk, 148n, 8n)
+  +ok = Equal.trans(Bool, Ustar.sum_ok(X1.bs(F), S), Ustar.sum_ok(X1.bs(List.append(&2, U32, Con{c, cs}, Con{t, u})), S), True{}, Equal.cong(List<&2, U32>, Bool, l => Ustar.sum_ok(X1.bs(l), S), F, List.append(&2, U32, Con{c, cs}, Con{t, u}), hf), X1.SOK2(c, cs, t, u, S, hd, X1.TRH(t, X1.bs(u), ht), hS))
+  +ec = Equal.trans(U32, U.at(blk, 148n), hdl(F), c, Equal.sym(U32, hdl(F), U.at(blk, 148n), FHD(blk, 148n, 7n, h148)), Equal.cong(List<&2, U32>, U32, l => hdl(l), F, List.append(&2, U32, Con{c, cs}, Con{t, u}), hf))
+  +nz = Equal.trans(Bool, U32.is_eq(U.at(blk, 148n), 0), U32.is_eq(c, 0), False{}, Equal.cong(U32, Bool, x => U32.is_eq(x, 0), U.at(blk, 148n), c, ec), X1.OD0(c, Arr.BP.and.l(U.is_odigit(c), U.odigits(cs), hd)))
+  ok
+
+def CKO.k2(+blk: List<&2, U32>, +c: U32, +cs: List<&2, U32>, +t: U32, +u: List<&2, U32>, +hf: {U.field(blk, 148n, 8n) == List.append(&2, U32, Con{c, cs}, Con{t, u}) : List<&2, U32>}, +hd: {U.odigits(Con{c, cs}) == True{} : Bool}, +ht: {Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)) == True{} : Bool}, +S: U32, +hS: {U.oct32(Con{c, cs}) == S : U32}, +h148: {Nat.is_lt(148n, Pk.lenn(blk)) == True{} : Bool}) -> {U32.is_eq(U.at(blk, 148n), 0) == False{} : Bool}:
+  +F = U.field(blk, 148n, 8n)
+  +ok = Equal.trans(Bool, Ustar.sum_ok(X1.bs(F), S), Ustar.sum_ok(X1.bs(List.append(&2, U32, Con{c, cs}, Con{t, u})), S), True{}, Equal.cong(List<&2, U32>, Bool, l => Ustar.sum_ok(X1.bs(l), S), F, List.append(&2, U32, Con{c, cs}, Con{t, u}), hf), X1.SOK2(c, cs, t, u, S, hd, X1.TRH(t, X1.bs(u), ht), hS))
+  +ec = Equal.trans(U32, U.at(blk, 148n), hdl(F), c, Equal.sym(U32, hdl(F), U.at(blk, 148n), FHD(blk, 148n, 7n, h148)), Equal.cong(List<&2, U32>, U32, l => hdl(l), F, List.append(&2, U32, Con{c, cs}, Con{t, u}), hf))
+  +nz = Equal.trans(Bool, U32.is_eq(U.at(blk, 148n), 0), U32.is_eq(c, 0), False{}, Equal.cong(U32, Bool, x => U32.is_eq(x, 0), U.at(blk, 148n), c, ec), X1.OD0(c, Arr.BP.and.l(U.is_odigit(c), U.odigits(cs), hd)))
+  nz
+
+# the checksum field agrees with S, and its first byte is not 0
+def CKO1(+blk: List<&2, U32>, cd: List<&2, U32>, o: U.Octal<U.field(blk, 148n, 8n), cd>, +S: U32, +hS: {U.oct32(cd) == S : U32}, +h148: {Nat.is_lt(148n, Pk.lenn(blk)) == True{} : Bool}) -> {Ustar.sum_ok(X1.bs(U.field(blk, 148n, 8n)), S) == True{} : Bool}:
+  match cd o:
+    case Nil{} U.Octal{+ts, +hf, +hd, +ht}:
+      Arr.C1.Bool.clash.ft({Ustar.sum_ok(X1.bs(U.field(blk, 148n, 8n)), S) == True{} : Bool}, hd)
+    case Con{+c, +cs} U.Octal{+ts, +hf, +hd, +ht}:
+      match ts:
+        case Nil{}:
+          Arr.C1.Bool.clash.ft({Ustar.sum_ok(X1.bs(U.field(blk, 148n, 8n)), S) == True{} : Bool}, ht)
+        case Con{+t, +u}:
+          CKO.k1(blk, c, cs, t, u, hf, Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{c, cs})), U.odigits(Con{c, cs}), hd), Arr.BP.and.l(Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)), U.terms(u), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{t, u})), U.terms(Con{t, u}), ht)), S, hS, h148)
+
+# the checksum field agrees with S, and its first byte is not 0
+def CKO2(+blk: List<&2, U32>, cd: List<&2, U32>, o: U.Octal<U.field(blk, 148n, 8n), cd>, +S: U32, +hS: {U.oct32(cd) == S : U32}, +h148: {Nat.is_lt(148n, Pk.lenn(blk)) == True{} : Bool}) -> {U32.is_eq(U.at(blk, 148n), 0) == False{} : Bool}:
+  match cd o:
+    case Nil{} U.Octal{+ts, +hf, +hd, +ht}:
+      Arr.C1.Bool.clash.ft({U32.is_eq(U.at(blk, 148n), 0) == False{} : Bool}, hd)
+    case Con{+c, +cs} U.Octal{+ts, +hf, +hd, +ht}:
+      match ts:
+        case Nil{}:
+          Arr.C1.Bool.clash.ft({U32.is_eq(U.at(blk, 148n), 0) == False{} : Bool}, ht)
+        case Con{+t, +u}:
+          CKO.k2(blk, c, cs, t, u, hf, Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{c, cs})), U.odigits(Con{c, cs}), hd), Arr.BP.and.l(Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)), U.terms(u), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{t, u})), U.terms(Con{t, u}), ht)), S, hS, h148)
+
+# the size field reads as sz
+def SZV.k(+blk: List<&2, U32>, +sd: List<&2, U32>, +t: U32, +u: List<&2, U32>, +hf: {U.field(blk, 124n, 12n) == List.append(&2, U32, sd, Con{t, u}) : List<&2, U32>}, +hd: {U.odigits(sd) == True{} : Bool}, +ht: {Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)) == True{} : Bool}, +size: Nat, +hs: {U.octn(sd) == size : Nat}, +sz: U32, +hsz: {U32.to_nat(sz) == size : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size, Lk.Bd(D)) == True{} : Bool}) -> {Ustar.unoctal(X1.bs(U.field(blk, 124n, 12n)), 0, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))) == sz : U32}:
+  +Fz = List.append(&2, U32, sd, Con{t, u})
+  +ev = X1.OV(sd, 0, 0n, {==}, D, h2, Nt.lt.sub(U.octn.go(sd, 0n), size, Lk.Bd(D), hs, hsb))
+  +e32 = Nt.uinj(U.oct32(sd), sz, Equal.trans(Nat, U32.to_nat(U.oct32(sd)), size, U32.to_nat(sz), Equal.trans(Nat, U32.to_nat(U.oct32(sd)), U.octn(sd), size, ev, hs), Equal.sym(Nat, U32.to_nat(sz), size, hsz)))
+  Equal.trans(U32, Ustar.unoctal(X1.bs(U.field(blk, 124n, 12n)), 0, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))), Ustar.unoctal(X1.bs(Fz), 0, Ustar.head_digit(X1.bs(Fz))), sz, Equal.cong(List<&2, U32>, U32, l => Ustar.unoctal(X1.bs(l), 0, Ustar.head_digit(X1.bs(l))), U.field(blk, 124n, 12n), Fz, hf),
+    Equal.trans(U32, Ustar.unoctal(X1.bs(Fz), 0, Ustar.head_digit(X1.bs(Fz))), U.oct32(sd), sz, X1.UNO(sd, t, u, 0, hd, X1.TRH(t, X1.bs(u), ht)), e32))
+
+def SZV(+blk: List<&2, U32>, +sd: List<&2, U32>, o: U.Octal<U.field(blk, 124n, 12n), sd>, +size: Nat, +hs: {U.octn(sd) == size : Nat}, +sz: U32, +hsz: {U32.to_nat(sz) == size : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size, Lk.Bd(D)) == True{} : Bool}) -> {Ustar.unoctal(X1.bs(U.field(blk, 124n, 12n)), 0, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))) == sz : U32}:
+  match o:
+    case U.Octal{+ts, +hf, +hd, +ht}:
+      match ts:
+        case Nil{}:
+          Arr.C1.Bool.clash.ft({Ustar.unoctal(X1.bs(U.field(blk, 124n, 12n)), 0, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))) == sz : U32}, ht)
+        case Con{+t, +u}:
+          SZV.k(blk, sd, t, u, hf, Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, sd)), U.odigits(sd), hd), Arr.BP.and.l(Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)), U.terms(u), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{t, u})), U.terms(Con{t, u}), ht)), size, hs, sz, hsz, D, h2, hsb)
+
+def BND(+d: Nat, +L: Nat, +k: Nat, +hk: {Nat.is_lt(k, 512n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(L, 512n), Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(L, k), Lk.Bd(d)) == True{} : Bool}:
+  Arr.BP.lt.trans(Nat.add(L, k), Nat.add(L, 512n), Lk.Bd(d), Nt.lt.addl(L, k, 512n, hk), hB)
+
+def BND2(+d: Nat, +L: Nat, +O: Nat, +K: Nat, +hk: {Nat.is_lt(Nat.add(O, K), 512n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(L, 512n), Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(L, O), K), Lk.Bd(d)) == True{} : Bool}:
+  Nt.lt.sub(Nat.add(Nat.add(L, O), K), Nat.add(L, Nat.add(O, K)), Lk.Bd(d), Arr.C4.Nat.add_assoc(L, O, K), BND(d, L, Nat.add(O, K), hk, hB))
+
+def LB0(+blk: List<&2, U32>, +hlen: {Pk.lenn(blk) == 512n : Nat}, +x: Nat, +hx: {Nat.is_lt(x, 512n) == True{} : Bool}) -> {Nat.is_lt(x, Pk.lenn(blk)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(x, Pk.lenn(blk)), Nat.is_lt(x, 512n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, z), Pk.lenn(blk), 512n, hlen), hx)
+
+def LB1(+blk: List<&2, U32>, +hlen: {Pk.lenn(blk) == 512n : Nat}, +x: Nat, +hx: {Nat.is_lt(x, 513n) == True{} : Bool}) -> {Nat.is_lt(x, 1n+Pk.lenn(blk)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(x, 1n+Pk.lenn(blk)), Nat.is_lt(x, 513n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, 1n+z), Pk.lenn(blk), 512n, hlen), hx)
+
+# header_at on a header SPEC accepts: its path, size and kind
+def HDR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +W: List<&2, U32>, +hx: {xs == BL.app(pre, BL.app(blk, W)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}, +hbk: {U.is_bytes(blk) == True{} : Bool}, +kind: U32, +path: List<&2, U32>, +size: Nat, h: U.Header<blk, kind, path, size>, +sz: U32, +hsz: {U32.to_nat(sz) == size : Nat}, +D: Nat, +h2D: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size, Lk.Bd(D)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}) -> {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), X1.bs(path), sz, kind, off, False{}} : Ustar.Hdr}:
+  match h:
+    case U.Header{+hl0, +hm, +hv, +sd, +szo, +hs, +cd, +cko, +hc, +hk, +hp}:
+      +L = Pk.lenn(pre)
+      +rs = Lk.rev_onto(xs, [])
+      +hB = Nt.ltB(Nat.add(L, 512n), Pk.lenn(xs), Lk.Bd(d), hM, Pk.lt.pred(Pk.lenn(xs), Lk.Bd(d), hN))
+      +hlen = Equal.trans(Nat, Pk.lenn(blk), List.length(&2, U32, blk), 512n, Equal.sym(Nat, List.length(&2, U32, blk), Pk.lenn(blk), SL.LEN(blk)), hl0)
+      +eS = CKS(blk, hbk, Lb, Equal.trans(Nat, Pk.lenn(blk), 512n, Lb, hlen, hLb), Dc, h2c, hQc)
+      +hS = Equal.trans(U32, U.oct32(cd), U.checksum(blk), usum(List.drop(&2, U32, blk, 156n), Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0))), hc, Equal.sym(U32, usum(List.drop(&2, U32, blk, 156n), Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0))), U.checksum(blk), eS))
+      +hge = T5.geb(d, h2, off, n, L, Pk.lenn(xs), hoff, hn, hN, hM)
+      +hz1 = T4.HZL(d, hd, h2, rs, 128n, True{}, (off >> 2n : U32), Q, T5.qoff(off, L, Q, hoff, hQ), T5.hzb(d, L, Q, hQ, hB))
+      +e148 = HK1(d, hd, h2, xs, hl, pre, blk, W, hx, off, hoff, hbk, LB1(blk, hlen, 148n, {==}), BND(d, L, 148n, {==}, hB))
+      +e356 = HK2(d, hd, h2, xs, hl, pre, blk, W, hx, off, hoff, hbk, hlen, Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0)), Nt.lt.sub(Nat.add(Nat.add(L, 156n), 356n), Nat.add(L, 512n), Lk.Bd(d), Arr.C4.Nat.add_assoc(L, 156n, 356n), hB))
+      +eCK = FRD(d, hd, h2, xs, hl, pre, blk, W, hx, hbk, 148n, 8n, LB1(blk, hlen, 156n, {==}), (off + 148 : U32), Lk.uadd(d, h2, off, 148, L, 148n, hoff, {==}, BND(d, L, 148n, {==}, hB)), 8, {==}, BND2(d, L, 148n, 8n, {==}, hB))
+      +eN = FRD(d, hd, h2, xs, hl, pre, blk, W, hx, hbk, 0n, 100n, LB1(blk, hlen, 100n, {==}), off, Equal.trans(Nat, U32.to_nat(off), L, Nat.add(L, 0n), hoff, Equal.sym(Nat, Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L))), 100, {==}, BND2(d, L, 0n, 100n, {==}, hB))
+      +eP = BYTE(d, hd, xs, hl, pre, blk, W, hx, hbk, 345n, LB0(blk, hlen, 345n, {==}), (off + 345 : U32), Lk.uadd(d, h2, off, 345, L, 345n, hoff, {==}, BND(d, L, 345n, {==}, hB)), BND(d, L, 345n, {==}, hB))
+      +ePre = FRD(d, hd, h2, xs, hl, pre, blk, W, hx, hbk, 345n, 155n, LB1(blk, hlen, 500n, {==}), (off + 345 : U32), Lk.uadd(d, h2, off, 345, L, 345n, hoff, {==}, BND(d, L, 345n, {==}, hB)), 155, {==}, BND2(d, L, 345n, 155n, {==}, hB))
+      +ePF = PFX(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, blk, X1.bs(U.cstr(U.field(blk, 0n, 100n))), {==}, eP, ePre, LB0(blk, hlen, 345n, {==}))
+      +eSZ = FRD(d, hd, h2, xs, hl, pre, blk, W, hx, hbk, 124n, 12n, LB1(blk, hlen, 136n, {==}), (off + 124 : U32), Lk.uadd(d, h2, off, 124, L, 124n, hoff, {==}, BND(d, L, 124n, {==}, hB)), 12, {==}, BND2(d, L, 124n, 12n, {==}, hB))
+      +eU = SZV(blk, sd, szo, size, hs, sz, hsz, D, h2D, hsb)
+      +eK = Equal.trans(Array<U32> & U32, UW.byte_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (off + 156 : U32)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), U.at(blk, 156n)), (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), kind), BYTE(d, hd, xs, hl, pre, blk, W, hx, hbk, 156n, LB0(blk, hlen, 156n, {==}), (off + 156 : U32), Lk.uadd(d, h2, off, 156, L, 156n, hoff, {==}, BND(d, L, 156n, {==}, hB)), BND(d, L, 156n, {==}, hB)), Equal.cong(U32, Array<U32> & U32, v => (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), v), U.at(blk, 156n), kind, hk))
+      +ep = Equal.cong(List<&2, U32>, Ustar.Hdr, p => Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), X1.bs(p), sz, kind, off, False{}}, U.path_of(blk), path, hp)
+      +eOK = CKO1(blk, cd, cko, usum(List.drop(&2, U32, blk, 156n), Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0))), hS, LB0(blk, hlen, 148n, {==}))
+      +nz = CKO2(blk, cd, cko, usum(List.drop(&2, U32, blk, 156n), Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0))), hS, LB0(blk, hlen, 148n, {==}))
+      +hz2 = T4.HZ.f(d, Pk.packr(d, rs), 128n, True{}, Q, 37n, {==}, HWg(d, hd, h2, xs, hl, pre, BL.app(blk, W), hx, Q, hQ, BND(d, L, 148n, {==}, hB), U.at(blk, 148n), X1.ATB(blk, W, 148n, hbk, LB0(blk, hlen, 148n, {==})), nz))
+      Equal.trans(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), X1.bs(U.path_of(blk)), sz, kind, off, False{}}, Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), X1.bs(path), sz, kind, off, False{}}, HG(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n, X1.bs(U.field(blk, 0n, 100n)), X1.bs(U.cstr(U.field(blk, 0n, 100n))), X1.bs(U.path_of(blk)), sz, kind, T4.HZm(d, Pk.packr(d, rs), 128n, True{}, Q), usum(List.take(&2, U32, blk, 148n), 0), usum(List.drop(&2, U32, blk, 156n), Ustar.ssum("        ", usum(List.take(&2, U32, blk, 148n), 0))), X1.bs(U.field(blk, 148n, 8n)), X1.bs(U.field(blk, 124n, 12n)), hge, hz1, hz2, e148, e356, eCK, eOK, eN, X1.CS0(U.field(blk, 0n, 100n)), ePF, eSZ, eU, eK), ep)

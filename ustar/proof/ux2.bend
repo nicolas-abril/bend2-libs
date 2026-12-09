@@ -459,9 +459,9 @@ def FIN(m: Maybe<&2, List<&2, U32>>, +nm: String) -> {BL.str_bytes(Ustar.pick_s(
           X1.SBB(Con{h, t})
 
 # hx_rename's name from a pax x header's records is SPEC's pick_path
-def PXN(+data: List<&2, U32>, +kvs: List<&2, U.Kv>, +r: U.Recs<data, kvs>, +nm: String, +hb: {Nat.is_lt(List.length(&2, U32, data), Lk.Bd(29n)) == True{} : Bool}) -> {BL.str_bytes(Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), nm, Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""))) == U.pick_path(U.PaxPath{U.pax_path(kvs)}, BL.str_bytes(nm)) : List<&2, U32>}:
+def PXN(+data: List<&2, U32>, +kvs: List<&2, U.Kv>, +r: U.Recs<data, kvs>, +nm: String, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hb: {Nat.is_lt(List.length(&2, U32, data), Lk.Bd(D)) == True{} : Bool}) -> {BL.str_bytes(Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), nm, Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""))) == U.pick_path(U.PaxPath{U.pax_path(kvs)}, BL.str_bytes(nm)) : List<&2, U32>}:
   +n = List.length(&2, U32, data)
   +hp = Equal.trans(Bool, Nat.is_lt(n, 1n+String.length(X1.bs(data))), Nat.is_lt(n, 1n+n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(n, 1n+z), String.length(X1.bs(data)), n, BSL2(data)), Nt.lt.self(n))
-  +e = Equal.trans(String, Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), LPf(kvs, ""), mdef(U.last_path(kvs), ""), PAXR0(data, kvs, r, String.length(X1.bs(data)), "", 29n, {==}, hb, hp), LPL(kvs, ""))
+  +e = Equal.trans(String, Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), LPf(kvs, ""), mdef(U.last_path(kvs), ""), PAXR0(data, kvs, r, String.length(X1.bs(data)), "", D, h2, hb, hp), LPL(kvs, ""))
   %Equal.sym(String, Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), mdef(U.last_path(kvs), ""), e) : {BL.str_bytes(Ustar.pick_s(String.eq(_, ""), nm, _)) == U.pick_path(U.PaxPath{U.pax_path(kvs)}, BL.str_bytes(nm)) : List<&2, U32>}
   FIN(U.last_path(kvs), nm)
