@@ -350,7 +350,7 @@ def CM.r(%(RP)s, r: C11.BsTy(0n, S.p2(15n), [], Sp.bits_of(List.take(&2, U32, re
                           +hfb = Arr.BP.and.l(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, os]), IAL(%(P0)s, X, hby))
                           +hNC = IAR(ex, List.append(&2, U32, nm, cm), hX)
                           +hzR = Equal.trans(%(L)s, z, List.append(&2, U32, %(HDR)s, List.append(&2, U32, c16, rest)), %(RZ)s, hb, HZ(flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest))
-                          CM.x(%(XA)s, H3.GB(Lk.DZ(z), Lk.DZ.e(z, d, hd2, hB), h2z, z, hL, %(p)s, hn, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzR, hfb, IAL(ex, List.append(&2, U32, nm, cm), hX), IAL(nm, cm, hNC), IAR(nm, cm, hNC), hx, hnm, hcm, %(HDR)s, h16))
+                          CM.x(%(XA)s, H3.GB(Lk.DZ(z), Lk.DZ.e(z, d, hd2, hB), h2z, z, Arr.BP.lt.trans(Nat.add(Pk.lenn(z), 8n), Nat.add(Pk.lenn(z), 16n), Lk.Bd(Lk.DZ(z)), Nt.lt.addl(Pk.lenn(z), 8n, 16n, {==}), hL), %(p)s, hn, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzR, hfb, IAL(ex, List.append(&2, U32, nm, cm), hX), IAL(nm, cm, hNC), IAR(nm, cm, hNC), hx, hnm, hcm, %(HDR)s, h16))
 ''' % V)
 
 # CM.i: the Inflate's blocks as a model stream (C11), its output bytes (C12)

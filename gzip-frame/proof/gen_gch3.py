@@ -1,5 +1,5 @@
 # Generates gch3.bend: python3 gen_gch3.py > gch3.bend
-C = '+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 16n), Lk.Bd(d)) == True{} : Bool}'
+C = '+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}'
 N = '+n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}'
 A = 'H2.AZ(d, z)'
 D = {1: 'U32.is_ne(U32.and(flg, 2), 0)', 2: 'U32.is_ne(U32.and(flg, 4), 0)', 3: 'U32.is_ne(U32.and(flg, 8), 0)', 4: 'U32.is_ne(U32.and(flg, 16), 0)'}
