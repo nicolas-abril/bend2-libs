@@ -131,14 +131,30 @@ def gst(st: Rr.Rs) -> Bool:
       False{}
 
 # What a stop says about the reader (Wz): the output window full (RFull:
-# within 258 bytes of lim), more input wanted (RIn: not at the input's end,
-# the reader's byte within 1024 of the window's end, its bit count below
-# 33), the input read (RDone: at the input's end, the reader at the
-# window's end). The drive needs them to slide and fill (gsf, gsg)
+# the decoder stopped for room, phase PFull, within 258 bytes of lim), more
+# input wanted (RIn: not at the input's end, the reader's byte within 1024
+# of the window's end, its bit count below 33), the input read (RDone: at
+# the input's end, the reader at the window's end). The drive needs them to
+# slide and fill (gsf, gsg)
+def isfull(ph: Wn.Ph) -> Bool:
+  match ph:
+    case Wn.PHead{}:
+      False{}
+    case Wn.PHuf{hs}:
+      False{}
+    case Wn.PSto{left}:
+      False{}
+    case Wn.PEnd{}:
+      False{}
+    case Wn.PFull{q}:
+      True{}
+    case Wn.PIn{q}:
+      False{}
+
 def wfull(+lim: U32, zz: Wn.Wz) -> Bool:
   match zz:
     case Wn.Wz{br, out, +pos, ph, last}:
-      Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n))
+      Bool.and(isfull(ph), Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)))
 
 def wnear(+N: Nat, zz: Wn.Wz) -> Bool:
   match zz:
