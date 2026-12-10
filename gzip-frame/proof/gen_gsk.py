@@ -315,13 +315,97 @@ def HSG.f2({CX}, {RX}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}, s: H2.RS({
                         f"Equal.cong(Bool, Rr.Rd, b => {HOK('b', 'q', 'False{}')}, U32.is_le(w, q), True{{}}, ok2)"])}, ehq))
 """)
 
-# a call to a def further down overflows the checker's stack: each HSG.x2
-# goes before its caller HSG.x
+RINF = RIN("False{}")
+QN = "U32.to_nat(q)"
+Q10 = "(q + 1024 : U32)"
+
+
+def reind(t, k=4):
+    return "".join((" " * k + l if l.strip() else l) for l in t.splitlines(True))
+
+
+# q at or past the window's end n (Z <= q) and below Qt + 512: q + 1024
+# does not wrap and is past n (lZ: Z < q + 1024 given)
+FITIN = f"""          +b1 = Nt.lt.add2({QN}, Nat.add(Qt, 512n), 1024n, 1024n, hlt, Nt.le.refl(1024n))
+          +b2 = Nt.lt.sub2(Nat.add({QN}, 1024n), Nat.add(Qt, 1536n), Nat.add(Nat.add(Qt, 512n), 1024n), Equal.sym(Nat, Nat.add(Nat.add(Qt, 512n), 1024n), Nat.add(Qt, 1536n), Arr.C4.Nat.add_assoc(Qt, 512n, 1024n)), b1)
+          +hq10 = Gh.UA(q, 1024, {QN}, 1024n, {{==}}, {{==}}, Arr.BP.lt.trans(Nat.add({QN}, 1024n), Nat.add(Qt, 1536n), {U}, b2, hU))
+          +ok1 = ULE({Q10}, n, Nat.add({QN}, 1024n), {Z}, hq10, hn, True{{}}, lZ)
+"""
+
+# the chain from st_hdr to RIn, the header's end q found (eq) and past the
+# window's end by its 1024 bytes (ok1)
+INCHAIN = chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(False{{}}, U32.is_le(w, q))", 'q', 'False{}'), RINF],
+                ['{==}',
+                 f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', f'Bool.and(b, U32.is_le(w, {W4}))', 'False{}')}, U32.is_le({W4}, n), True{{}}, hr1)",
+                 f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', 'b', 'False{}')}, U32.is_le(w, {W4}), True{{}}, hwle)",
+                 f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                 f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                 '{==}',
+                 f"Equal.cong(Bool, Rr.Rd, b => {HOK('Bool.and(b, U32.is_le(w, q))', 'q', 'False{}')}, U32.is_le({Q10}, n), False{{}}, ok1)",
+                 '{==}'])
+RINT = f"{{{T0('False{}')} == {RINF} : Rr.Rd}}"
+H4T = lt(Z, f"Nat.add({WL}, 4n)", "False{}")
+HCT = lt(Z, "Qt", "True{}")
+GQT = lt(Z, "Qt", "False{}")
+HFT = lt(Z, "Nat.add(Qt, 1024n)", "True{}")
+
+w(f"""
+# The reader asks for input
+# -------------------------
+# Exported: before the input's end, st_hdr at w stays at w and asks for
+# more input (RIn) when fewer than 4 bytes are in the window from w (HSI.r,
+# any array), when the window ends inside the header (HSI.c, from gsc's
+# HWC), or when the header is whole but fewer than 1024 bytes follow it
+# (HSI.w)
+
+def HSI.r(-a: Array<U32>, +w: U32, +n: U32, +Wl: Nat, +Z: Nat, +hw: {{U32.to_nat(w) == Wl : Nat}}, +hn: {{U32.to_nat(n) == Z : Nat}}, +h: {lt("Z", "Nat.add(Wl, 4n)", "True{}")}, +hU: {lt("Nat.add(Wl, 4n)", U, "True{}")}, {RX}) -> {{Rr.st_hdr(Rr.at_byte(a, w, n, out, pos), total, False{{}}, at, ok) == Rr.Rd{{Rr.at_byte(a, w, n, out, pos), 0, 0, total, pos, at, False{{}}, Rr.RIn{{}}}} : Rr.Rd}}:
+  +hw4 = Gh.UA(w, 4, Wl, 4n, hw, {{==}}, hU)
+  +hr0 = ULE({W4}, n, Nat.add(Wl, 4n), Z, hw4, hn, True{{}}, h)
+  Equal.trans(Rr.Rd, Rr.st_hdr(Rr.at_byte(a, w, n, out, pos), total, False{{}}, at, ok), Rr.hd_at(False{{}}, Bool.and(U32.is_le({W4}, n), U32.is_le(w, {W4})), a, out, w, pos, n, total, False{{}}, at, ok), Rr.Rd{{Rr.at_byte(a, w, n, out, pos), 0, 0, total, pos, at, False{{}}, Rr.RIn{{}}}}, {{==}},
+    Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(False{{}}, Bool.and(b, U32.is_le(w, {W4})), a, out, w, pos, n, total, False{{}}, at, ok), U32.is_le({W4}, n), False{{}}, hr0))
+
+def HSI.c({CX}, {RX}, +h4: {H4T}, +hcut: {HCT}) -> {RINT}:
+  HSI.c2({CA}, {RA}, h4, hcut, Gc.HWC(d, hd, h2, z, hL15, n, hn, Qt, QU(Qt, 512n, {{==}}, hU), w, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzf, h4, hQ, hcut, hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16))
+
+def HSI.c2({CX}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Qt)) -> {RINT}:
+  match s:
+    case (+q, r):
+      match r:
+        case (+eq, r2):
+          match r2:
+            case (+hge, +hlt):
+              +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
+{reind(WLETS)}              +hr1 = ULE({W4}, n, Nat.add({WL}, 4n), {Z}, hw4, hn, False{{}}, h4)
+              +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+              +lZ = Nt.le.lt({Z}, {QN}, Nat.add({QN}, 1024n), Nt.nlt.le({Z}, {QN}, hge), LTK({QN}, 1023n))
+{reind(FITIN)}              {INCHAIN}
+
+def HSI.w({CX}, {RX}, +gQ: {GQT}, +hf: {HFT}) -> {RINT}:
+  +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
+  +g4 = Gc.RR({Z}, Qt, {ln(P4)}, False{{}}, Equal.sym(Nat, {ln(P4)}, Qt, hQ), gQ)
+  HSI.w2({CA}, {RA}, gQ, hf, H5.GB({GBA}))
+
+def HSI.w2({CX}, {RX}, +gQ: {GQT}, +hf: {HFT}, s: H2.RS({A}, {GBODY}, {ln(P4)})) -> {RINT}:
+  match s:
+    case (+q, r):
+      match r:
+        case (+eq, +hq):
+          +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
+{WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+          +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
+          +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
+          +ok1 = ULE({Q10}, n, Nat.add(Qt, 1024n), {Z}, hq10, hn, True{{}}, hf)
+          {INCHAIN}
+""")
+
+# a call to a def further down overflows the checker's stack: each X2
+# goes before its caller X
 import re
 txt = "".join(out)
-for x in ["t", "f"]:
-    a = txt.index(f"def HSG.{x}(")
-    b = txt.index(f"def HSG.{x}2(")
+for x in ["HSG.t", "HSG.f", "HSI.c", "HSI.w"]:
+    a = txt.index(f"def {x}(")
+    b = txt.index(f"def {x}2(")
     m = re.search(r"^def ", txt[b + 1:], re.M)
     e = b + 1 + m.start() if m else len(txt)
     blk = txt[b:e].rstrip("\n") + "\n\n"
