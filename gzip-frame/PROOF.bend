@@ -25,6 +25,7 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/array.bend as Arr
 import ./gzip.bend as Gz
 import ../byte-words/words.bend as Words
+import ./proof/gexp.bend as Gx
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -50,6 +51,21 @@ def Laws.rejected(z, out, v, isb, okz, ok, d, hd, room):
 # size: proof/gzn's SZ (GZL for a Data copy)
 def Laws.size(level, crc, bs, ok, big):
   Gn.SZ(level, crc, bs, Lk.DUP(bs), ok, big)
+
+# member_size: proof/gexp's MS (law member's three parts, gzm's MBc, HD
+# and TR: 10 + |stream| + 8 bytes)
+def Laws.member_size(level, crc, bs, n):
+  Gx.MS(level, crc, bs, n, Lk.DUP(bs))
+
+# size_any: proof/gexp's SA (gralha-deflate's stream_size, ssz's SZc, and
+# member_size's 18 bytes)
+def Laws.size_any(level, crc, bs, n, fit):
+  Gx.SA(level, crc, bs, n, Lk.DUP(bs), fit)
+
+# size_u64: proof/gexp's SU (size_any, then FIT over variables: 4 N < 2^64
+# and 256 J < 2^64 give 3 N + 183 J + 36 < 2^65)
+def Laws.size_u64(level, crc, bs, n, fit, hn, hj):
+  Gx.SU(level, crc, bs, n, Lk.DUP(bs), fit, hn, hj)
 
 # header, trailer: proof/gzm's HD and TR (gzh's HDRB and TRLB, read
 # forwards)

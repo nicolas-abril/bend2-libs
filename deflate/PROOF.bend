@@ -21,6 +21,7 @@ import ./proof/cs14.bend as C14
 import ./proof/wtop3.bend as Wt3
 import ./proof/spec.bend as Sm
 import ./SPEC.bend as S
+import ./proof/ssz.bend as Sz
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -65,6 +66,12 @@ def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
 
 def Laws.stream_cons(level, b, c, u, h):
   SC(level, b, c, u, h)
+
+# stream_size: ssz's SS (per batch bln3's BLEN.all at Cb = 183, room from
+# batches_fit; stl1's EZ splits the stream at each batch; the bounds sum to
+# 3 bytes and 183 a batch), through a Data copy of the batches
+def Laws.stream_size(level, bs, fit):
+  Sz.SS(level, bs, Lk.DUP(bs), fit)
 
 # conforms: cr8's CF. The encoder's stream as the roundtrip has it (top0's
 # blocks at level 0, the chunks' RTH at level != 0, now with the last pad
