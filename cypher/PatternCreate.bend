@@ -363,7 +363,7 @@ def create_add_node(
       match db:
         case R.cypher_database{nodes, relationships}:
           cypher_create_work{
-            R.cypher_database{List.append(&2, A.CypherNodeValue, nodes, [node]), relationships},
+            R.cypher_database{node <> nodes, relationships},
             create_bind_node(pattern, node, env),
             next_node_id,
             next_relationship_id,
@@ -381,7 +381,7 @@ def create_add_relationship(
       match db:
         case R.cypher_database{nodes, relationships}:
           cypher_create_work{
-            R.cypher_database{nodes, List.append(&2, A.CypherRelationshipValue, relationships, [relationship])},
+            R.cypher_database{nodes, relationship <> relationships},
             create_bind_relationship(pattern, relationship, env),
             next_node_id,
             next_relationship_id,
@@ -981,7 +981,25 @@ def create_go(
 
 # --- Public API ---------------------------------------------------------------
 
-def create_pattern(
+# The database with its node and relationship lists reversed. Creation works
+# on a reversed database, so a created entity is prepended (O(1), sharing the
+# rest) instead of appended (copying the whole list per entity).
+def reverse_database(+db: R.CypherDatabase) -> R.CypherDatabase:
+  match db:
+    case R.cypher_database{nodes, relationships}:
+      R.cypher_database{List.reverse(&2, A.CypherNodeValue, nodes), List.reverse(&2, A.CypherRelationshipValue, relationships)}
+
+def reverse_create_state(+result: R.CypherEval<CypherCreateState>) -> R.CypherEval<CypherCreateState>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{cypher_create_state{db, env, next_id}}:
+      R.eval_ok{cypher_create_state{reverse_database(db), env, next_id}}
+
+# Creates a pattern in a reversed database (see reverse_database), giving a
+# reversed database; the entities created appear in creation order once it is
+# reversed back.
+def create_pattern_reversed(
   pattern: A.CypherPattern,
   db: R.CypherDatabase,
   env: List<&2, R.CypherBinding>,
@@ -993,6 +1011,16 @@ def create_pattern(
     case A.cypher_pattern{parts}:
       +work : CypherCreateWork = cypher_create_work{db, env, next_id, next_id, None{}, Nil{}}
       create_go(fuel, params, create_tasks_mode{[create_parts_task{parts}], work})
+
+def create_pattern(
+  pattern: A.CypherPattern,
+  db: R.CypherDatabase,
+  env: List<&2, R.CypherBinding>,
+  params: List<&2, R.CypherBinding>,
+  fuel: Nat,
+  +next_id: U32
+) -> R.CypherEval<CypherCreateState>:
+  reverse_create_state(create_pattern_reversed(pattern, reverse_database(db), env, params, fuel, next_id))
 
 # --- Closed conformance fixtures and laws -------------------------------------
 
