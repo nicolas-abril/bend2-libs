@@ -18,6 +18,7 @@ import ./proof/cs13.bend as C13
 import ./proof/cr8.bend as Cr8
 import ./proof/cr9.bend as Cr9
 import ./proof/cs14.bend as C14
+import ./proof/wtop3.bend as Wt3
 import ./proof/spec.bend as Sm
 import ./SPEC.bend as S
 
@@ -100,6 +101,14 @@ def Laws.complete(z, out, tail, v, okz, ok):
 # (ISTp), with the 1 GiB bounds of the stream law (d = 29).
 def Laws.complete_large(z, out, tail, v, okz, ok):
   C14.complete_large(z, out, tail, v, okz, ok)
+
+# window_complete: wtop3's WC. The drive's invariant (wdv's DI: a live
+# snapshot of the model on z's window, the windows shown so far out's
+# bytes, the fuel measure falling) holds at run's first state (wtop2's
+# CORE: inputs_ok's two modes, wtop.bend) and each run keeps it (wdv's
+# DSTEP), so the drive ends ok (DRV).
+def Laws.window_complete(z, out, tail, v, okz, ok, ss, big, d, cin, inp, P, hp, fuel, hf):
+  Wt3.WC(z, out, tail, v, okz, ok, ss, big, d, cin, inp, P, hp, fuel, hf)
 
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():
