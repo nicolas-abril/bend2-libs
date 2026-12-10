@@ -13,6 +13,8 @@ import ../../deflate/proof/stream.bend as St
 import ../../deflate/proof/reader.bend as Rd
 import ../../deflate/proof/hblock.bend as Hb
 import ../../deflate/proof/wstep.bend as Ws
+import ../../deflate/proof/wmodel.bend as Wm
+import ./gsx.bend as Gx
 import ../../deflate/proof/wput.bend as Wp
 import ../../deflate/proof/topa.bend as Ta
 import ../../deflate/proof/decoder.bend as Dc
@@ -62,3 +64,30 @@ def MTL(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +pad: List<&2, Bool>, +
   Ge.ENDW8(z, I, r, Ws.INV.R(8n, z, I, N, eof, Gb.TM(pad, A, z), Q, F, os, G, pos, Ws.SE{r, o, ps}, inv), Gb.TM(pad, A, z),
     Ws.INV.V(8n, z, I, N, eof, Gb.TM(pad, A, z), Q, F, os, G, pos, Ws.SE{r, o, ps}, inv),
     B, Nat.add(Pk.lenn(A), 8n), S.blen(pad), hpd, EB(z, B, A, hA, hBz), TL(pad, A, z), hT, hIB)
+
+# INV's last field: the model's output over the history is F
+def INV.S(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +h: Ws.INV(xb, z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Wm.msem(Ws.smod(s), Lk.lapp(os, G)) == F : List<&2, U32>}:
+  match h:
+    case (+g, +q):
+      match g:
+        case (+a0, +g0):
+          match g0:
+            case (+a1, +g1):
+              match g1:
+                case (+a2, +g2):
+                  match g2:
+                    case (+a3, +g3):
+                      match g3:
+                        case (+a4, +g4):
+                          match g4:
+                            case (+a5, +g5):
+                              g5
+
+# Exported: at the member's end (SE) the output so far D over the history
+# H0 is the member's output om (F == onto(om, H0))
+def MO(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +r: Hb.RS, +o: Nat, +ps: List<&2, List<&2, Bool>>,
+    +inv: Ws.INV(8n, z, I, N, eof, T, Q, F, G, os, pos, Ws.SE{r, o, ps}), +D: List<&2, U32>, +H0: List<&2, U32>, +om: List<&2, U32>, +hF: {F == St.onto(om, H0) : List<&2, U32>}, +hD: {Lk.lapp(os, G) == St.onto(D, H0) : List<&2, U32>})
+    -> {D == om : List<&2, U32>}:
+  +eS = INV.S(8n, z, I, N, eof, T, Q, F, G, os, pos, Ws.SE{r, o, ps}, inv)
+  +e = Equal.trans(List<&2, U32>, St.onto(D, H0), Lk.lapp(os, G), St.onto(om, H0), Equal.sym(List<&2, U32>, Lk.lapp(os, G), St.onto(D, H0), hD), Equal.trans(List<&2, U32>, Lk.lapp(os, G), F, St.onto(om, H0), eS, hF))
+  Gx.ONTC(D, om, H0, e)
