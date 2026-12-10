@@ -85,6 +85,7 @@ import ./gzwf.bend as Gwf
 import ./gzwi.bend as Gwi
 import ./gsv.bend as Gv
 import ./gzw9.bend as W9
+import ../../deflate/proof/hft.bend as Hf
 import ./gs4.bend as R4
 import ./gs8.bend as G8
 import ../../deflate/proof/spec.bend as S
@@ -344,8 +345,8 @@ def bck(ctxname,p,r,A,more):
 def BC{ctxname}.k(+n0: Nat, +c: U32, +s: U32, {p.replace("ch: "+BCT,BCF)})
     -> {r}:
   match k:
-    case G.Nomore{{+hb, +ho1}}:
-      ?TODO
+    case G.Nomore{{+bhb, +bho1}}:
+      BB{ctxname}(n0, c, s, {A.replace(", ch", ", body, o2, tail, Gn.MXT("+YGL+", o2, tail, Q, hQ, good), "+HYR+", bad, "+HO3+", bhn")})
     case G.More{{+o1a, +resta, mm, +o2a, +k2, +hoa}}:
       {HG}
       {more}
@@ -359,6 +360,144 @@ def BC{ctxname}(+n0: Nat, +c: U32, +s: U32, {p})
 '''
 moreF=f"SH.mf({KB}, d, hd, h2, z, I, N, n, hn, hzI, hW, hE, e, lim, Q, G, out, hNU, hK, first, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, o1a, resta, {OA2}, {HOUT}, {GZB}, m, hm, total, Y, hYz, h4, hg, Gn.MXT(Y, o1a, resta, Q, hQ, mm))"
 moreT=f"SH.mt({KB}, d, hd, h2, z, I, N, n, hn, hzI, hW, hE, e, lim, Q, G, out, hNU, first, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, o1a, resta, {OA2}, {HOUT}, {GZB}, m, hm, total, Y, hYz, hg, Gn.MXT(Y, o1a, resta, Q, hQ, mm))"
+YGL="List.append(&2, U32, body, List.append(&2, U32, G.le32(G.crc32(o2)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o2))), tail)))"
+YRL="List.append(&2, U32, body, List.append(&2, U32, G.le32(c), List.append(&2, U32, G.le32(s), tail)))"
+HYR="Equal.trans("+L+", Y, rest, "+YRL+", bhb, hr)"
+EOR=("Equal.trans("+L+", orest, List.append(&2, U32, o1, o2), List.append(&2, U32, o2, []), bho, Equal.trans("+L+", List.append(&2, U32, o1, o2), o2, List.append(&2, U32, o2, []), "
+     "Equal.cong("+L+", "+L+", l => List.append(&2, U32, l, o2), o1, [], bho1), Equal.sym("+L+", List.append(&2, U32, o2, []), o2, ANL(o2))))")
+HO3="HO2(out, done, orest, o2, [], hout0, "+EOR+")"
+def BA(x,y): return "BL.app("+x+", "+y+")"
+def TR(a,b_,c,e1,e2): return "Equal.trans("+L+", "+a+", "+b_+", "+c+", "+e1+", "+e2+")"
+def CG(lam,a,b_,e): return "Equal.cong("+L+", "+L+", "+lam+", "+a+", "+b_+", "+e+")"
+def SY_(a,b_,e): return "Equal.sym("+L+", "+a+", "+b_+", "+e+")"
+X3=BA("cm","c16"); X2=BA("nm",X3); X1=BA("ex",X2)
+R3=BA("cm",BA("c16","R")); R2=BA("nm",R3); R1=BA("ex",R2)
+i3="Lk.app.assoc(cm, c16, R)"
+i2=TR(BA(X2,"R"),BA("nm",BA(X3,"R")),R2,"Lk.app.assoc(nm, "+X3+", R)",CG("l => BL.app(nm, l)",BA(X3,"R"),R3,i3))
+i1=TR(BA(X1,"R"),BA("ex",BA(X2,"R")),R1,"Lk.app.assoc(ex, "+X2+", R)",CG("l => BL.app(ex, l)",BA(X2,"R"),R2,i2))
+i0=TR(BA(BA("P0",X1),"R"),BA("P0",BA(X1,"R")),BA("P0",R1),"Lk.app.assoc(P0, "+X1+", R)",CG("l => BL.app(P0, l)",BA(X1,"R"),R1,i1))
+out.append(f"""
+# Lists
+# -----
+
+def ANL(xs: {L}) -> {{List.append(&2, U32, xs, []) == xs : {L}}}:
+  match xs:
+    case Nil{{}}:
+      {{==}}
+    case Con{{+h, +r}}:
+      Equal.cong({L}, {L}, l => Con{{h, l}}, List.append(&2, U32, r, []), r, ANL(r))
+
+def TKL(X: {L}, +Y: {L}) -> {{List.take(&2, U32, BL.app(X, Y), Pk.lenn(X)) == X : {L}}}:
+  match X:
+    case Nil{{}}:
+      Gh.TK0(Y)
+    case Con{{+x, +t}}:
+      Equal.cong({L}, {L}, l => Con{{x, l}}, List.take(&2, U32, BL.app(t, Y), Pk.lenn(t)), t, TKL(t, Y))
+
+# right cancellation, lengths given
+def RCN(+a: {L}, +b: {L}, +S: {L}, +h: {{BL.app(a, S) == BL.app(b, S) : {L}}}, +hl: {{Pk.lenn(a) == Pk.lenn(b) : Nat}}) -> {{a == b : {L}}}:
+  {TR("a","List.take(&2, U32, BL.app(a, S), Pk.lenn(a))","b",SY_("List.take(&2, U32, BL.app(a, S), Pk.lenn(a))","a","TKL(a, S)"),
+     TR("List.take(&2, U32, BL.app(a, S), Pk.lenn(a))","List.take(&2, U32, BL.app(b, S), Pk.lenn(a))","b",CG("l => List.take(&2, U32, l, Pk.lenn(a))","BL.app(a, S)","BL.app(b, S)","h"),
+       TR("List.take(&2, U32, BL.app(b, S), Pk.lenn(a))","List.take(&2, U32, BL.app(b, S), Pk.lenn(b))","b","Equal.cong(Nat, "+L+", k => List.take(&2, U32, BL.app(b, S), k), Pk.lenn(a), Pk.lenn(b), hl)","TKL(b, S)")))}
+
+# a drop that is a trailer and more: the take is full
+def TKN(l: {L}, k: Nat, +a: U32, +b: U32, +t: {L}, +h: {{List.drop(&2, U32, l, k) == BL.app(Gj.T8(a, b), t) : {L}}}) -> {{Pk.lenn(List.take(&2, U32, l, k)) == k : Nat}}:
+  match l k:
+    case Nil{{}} 0n:
+      {{==}}
+    case Nil{{}} 1n+(+j):
+      Arr.C1.Bool.clash.ft({{Pk.lenn(List.take(&2, U32, Nil{{}}, 1n+j)) == 1n+j : Nat}}, Equal.sym(Bool, True{{}}, False{{}}, Equal.cong({L}, Bool, v => List.is_empty(&2, U32, v), [], BL.app(Gj.T8(a, b), t), h)))
+    case Con{{+x, +r}} 0n:
+      {{==}}
+    case Con{{+x, +r}} 1n+(+j):
+      Equal.cong(Nat, Nat, v => 1n+v, Pk.lenn(List.take(&2, U32, r, j)), j, TKN(r, j, a, b, t, h))
+
+# a header's parts then R
+def HR(+P0: {L}, +ex: {L}, +nm: {L}, +cm: {L}, +c16: {L}, +R: {L}) -> {{{BA(BA("P0",X1),"R")} == {BA("P0",R1)} : {L}}}:
+  {i0}
+
+# le32 c ++ le32 s ++ t after body, as T8
+def TOB(+body: {L}, +a: U32, +b: U32, +t: {L}) -> {{List.append(&2, U32, body, List.append(&2, U32, G.le32(a), List.append(&2, U32, G.le32(b), t))) == BL.app(body, BL.app(Gj.T8(a, b), t)) : {L}}}:
+  {TR("List.append(&2, U32, body, List.append(&2, U32, G.le32(a), List.append(&2, U32, G.le32(b), t)))","List.append(&2, U32, body, BL.app(Gj.T8(a, b), t))","BL.app(body, BL.app(Gj.T8(a, b), t))",
+     CG("l => List.append(&2, U32, body, l)","List.append(&2, U32, G.le32(a), List.append(&2, U32, G.le32(b), t))","BL.app(Gj.T8(a, b), t)","Gj.TA(a, b, t)"),"Gh4.LA(body, BL.app(Gj.T8(a, b), t))")}
+
+def PKC(b: Bool, +x: U32, +y: U32, +hb: {{b == True{{}} : Bool}}) -> {{Rr.pick(b, x, y) == x : U32}}:
+  match b:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      Arr.C1.Bool.clash.ft({{Rr.pick(False{{}}, x, y) == x : U32}}, hb)
+
+def NXT(b: Bool, +n0: Nat, +c: U32, +s: U32, +o: {L}, +tl: {L}, +o2: {L}, +hb: {{b == True{{}} : Bool}}, x: {{Bool.and(U32.is_eq(c, G.crc32(o)), U32.is_eq(s, U32.from_nat(List.length(&2, U32, o)))) == False{{}} : Bool}}) -> R4.NXB(b, n0, c, s, o, tl, o2):
+  match b:
+    case True{{}}:
+      x
+    case False{{}}:
+      Arr.C1.Bool.clash.ft(R4.NXB(False{{}}, n0, c, s, o, tl, o2), hb)
+""")
+# BB: the bad member itself
+BBP=("+body: "+L+", +o2: "+L+", +tail: "+L+", mx: Gn.MX<"+YGL+", o2, tail, Q>, +hYr: {Y == "+YRL+" : "+L+"}, "
+     "+bad: {Bool.and(U32.is_eq(c, G.crc32(o2)), U32.is_eq(s, U32.from_nat(List.length(&2, U32, o2)))) == False{} : Bool}, "
+     "+ho3: {out == List.append(&2, U32, done, List.append(&2, U32, o2, [])) : "+L+"}, +bhn: {Pk.lenn(tail) == n0 : Nat}")
+P0="[31, 139, 8, qflg, qm0, qm1, qm2, qm3, qxfl, qosb]"
+HD="Gn.HDB(qflg, qm0, qm1, qm2, qm3, qxfl, qosb, qex, qnm, qcm, qc16)"
+T8g="Gj.T8(G.crc32(o2), U32.from_nat(List.length(&2, U32, o2)))"
+Sg=BA(T8g,"tail"); Sr=BA("Gj.T8(c, s)","tail")
+tk="List.take(&2, U32, qrest, nd)"
+A_=BA(HD,tk); RR=BA(tk,Sr)
+def HRe(R): return BA(P0,BA("qex",BA("qnm",BA("qcm",BA("qc16",R)))))
+KBn="R4.KBad{n0, c, s}"
+TC="R4.tc("+KBn+", tail, o2)"; TS="R4.ts("+KBn+", tail, o2)"
+eg="TOB(body, G.crc32(o2), U32.from_nat(List.length(&2, U32, o2)), tail)"
+eYg=TR(BA("body",Sg),YGL,BA(HD,"qrest"),SY_(YGL,BA("body",Sg),eg),TR(YGL,HRe("qrest"),BA(HD,"qrest"),"qhY",SY_(BA(HD,"qrest"),HRe("qrest"),"HR("+P0+", qex, qnm, qcm, qc16, qrest)")))
+er1=TR("qrest",BA(tk,"List.drop(&2, U32, qrest, nd)"),BA(tk,Sg),SY_(BA(tk,"List.drop(&2, U32, qrest, nd)"),"qrest","Gh4.TD(qrest, nd)"),CG("l => BL.app("+tk+", l)","List.drop(&2, U32, qrest, nd)",Sg,"qhtl"))
+eR=TR(BA(HD,"qrest"),BA(HD,BA(tk,Sg)),BA(A_,Sg),CG("l => BL.app("+HD+", l)","qrest",BA(tk,Sg),er1),SY_(BA(A_,Sg),BA(HD,BA(tk,Sg)),"Lk.app.assoc("+HD+", "+tk+", "+Sg+")"))
+NT="Nat"
+def TRN(a,b_,c,e1,e2): return "Equal.trans(Nat, "+a+", "+b_+", "+c+", "+e1+", "+e2+")"
+LB="Pk.lenn(body)"; LA_="Pk.lenn("+A_+")"; LS="Pk.lenn("+Sg+")"
+l1=TRN("Nat.add("+LB+", "+LS+")","Pk.lenn("+BA("body",Sg)+")","Nat.add("+LA_+", "+LS+")","Equal.sym(Nat, Pk.lenn("+BA("body",Sg)+"), Nat.add("+LB+", "+LS+"), Lk.lenn.app(body, "+Sg+"))",
+  TRN("Pk.lenn("+BA("body",Sg)+")","Pk.lenn("+BA(A_,Sg)+")","Nat.add("+LA_+", "+LS+")","Equal.cong("+L+", Nat, l => Pk.lenn(l), "+BA("body",Sg)+", "+BA(A_,Sg)+", E)","Lk.lenn.app("+A_+", "+Sg+")"))
+l2=TRN("Nat.add("+LS+", "+LB+")","Nat.add("+LB+", "+LS+")","Nat.add("+LS+", "+LA_+")","Arr.C4.Nat.add_comm("+LS+", "+LB+")",
+  TRN("Nat.add("+LB+", "+LS+")","Nat.add("+LA_+", "+LS+")","Nat.add("+LS+", "+LA_+")","l1","Arr.C4.Nat.add_comm("+LA_+", "+LS+")"))
+eY=TR("Y",YRL,BA(HD,RR),"hYr",TR(YRL,BA("body",Sr),BA(HD,RR),"TOB(body, c, s, tail)",TR(BA("body",Sr),BA(A_,Sr),BA(HD,RR),CG("l => BL.app(l, "+Sr+")","body",A_,"eB"),"Lk.app.assoc("+HD+", "+tk+", "+Sr+")")))
+hY2=TR("List.drop(&2, U32, z, Nat.add(I, P))","Y",HRe(RR),"hYz",TR("Y",BA(HD,RR),HRe(RR),"eY","HR("+P0+", qex, qnm, qcm, qc16, "+RR+")"))
+ht=TR("List.take(&2, U32, "+RR+", nd)","List.take(&2, U32, "+RR+", Pk.lenn("+tk+"))",tk,"Equal.cong(Nat, "+L+", k => List.take(&2, U32, "+RR+", k), nd, Pk.lenn("+tk+"), Equal.sym(Nat, Pk.lenn("+tk+"), nd, hk))","TKL("+tk+", "+Sr+")")
+hz0r="Equal.trans(List<&2, Bool>, Sp.bits_of(List.take(&2, U32, "+RR+", nd)), Sp.bits_of("+tk+"), S.app(St.encp(qfs, qps, 0n), qpad), Equal.cong("+L+", List<&2, Bool>, l => Sp.bits_of(l), List.take(&2, U32, "+RR+", nd), "+tk+", ht), qhz0)"
+hdr=TR("List.drop(&2, U32, "+RR+", nd)","List.drop(&2, U32, "+RR+", Pk.lenn("+tk+"))",Sr,"Equal.cong(Nat, "+L+", k => List.drop(&2, U32, "+RR+", k), nd, Pk.lenn("+tk+"), Equal.sym(Nat, Pk.lenn("+tk+"), nd, hk))","Gn.DA("+tk+", "+Sr+")")
+hq="Equal.trans(Bool, Nat.is_eq(Pk.lenn(tail), n0), Nat.is_eq(Pk.lenn(tail), Pk.lenn(tail)), True{}, Equal.cong(Nat, Bool, v => Nat.is_eq(Pk.lenn(tail), v), n0, Pk.lenn(tail), Equal.sym(Nat, Pk.lenn(tail), n0, bhn)), Gb.EQR(Pk.lenn(tail)))"
+TCT=BA("Gj.T8("+TC+", "+TS+")","tail")
+eT=TR(TCT,BA("Gj.T8(c, "+TS+")","tail"),Sr,"Equal.cong(U32, "+L+", x => BL.app(Gj.T8(x, "+TS+"), tail), "+TC+", c, PKC(Nat.is_eq(Pk.lenn(tail), n0), c, G.crc32(o2), hq))",
+  "Equal.cong(U32, "+L+", y => BL.app(Gj.T8(c, y), tail), "+TS+", s, PKC(Nat.is_eq(Pk.lenn(tail), n0), s, U32.from_nat(List.length(&2, U32, o2)), hq))")
+htc=TR("List.drop(&2, U32, "+RR+", nd)",Sr,TCT,"hdr",SY_(TCT,Sr,eT))
+gz="NXT(Nat.is_eq(Pk.lenn(tail), n0), n0, c, s, o2, tail, [], hq, bad)"
+MXP="Gn.MX{+qflg, +qm0, +qm1, +qm2, +qm3, +qxfl, +qosb, +qex, +qnm, +qcm, +qc16, +qrest, +qhY, +qhfb, +qhbx, +qhbn, +qhbc, +qhx, +qhnm, +qhcm, +qh16, +nd, +qpad, +qhpd, +qfs, +qps, +qhz0, +qhps, +qhwf, +qhne, +qhsem, +qhob, +qhtl, +qhbm, +qhb16}"
+QF="qflg, qm0, qm1, qm2, qm3, qxfl, qosb, qex, qnm, qcm, qc16, "+RR+", hY2, qhfb, qhbx, qhbn, qhbc, qhx, qhnm, qhcm, qh16, nd, qpad, qhpd, qfs, qps, hz0r, qhps, qhwf, qhne, qhsem, qhob, htc, qhbm, qhb16"
+callF="SH.q("+KBn+", d, hd, h2, z, I, N, n, hn, hzI, hW, hE, e, lim, Q, G, out, hNU, hK, first, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, o2, tail, [], ho3, gz, m, hm, total, "+QF+", h4, Nat.is_lt(N, Nat.add(P, Pk.lenn("+HD+"))), {==})"
+callT="G8.SH.t("+KBn+", d, hd, h2, z, I, N, n, hn, hzI, hW, hE, e, lim, Q, G, out, hNU, first, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, o2, tail, [], ho3, gz, m, hm, total, "+QF+")"
+def bb(nmx,pc,r,call):
+    return f"""
+# the bad member itself: the good twin's facts on the real bytes
+def BB{nmx}(+n0: Nat, +c: U32, +s: U32, {pc.replace("ch: "+BCT,BBP)})
+    -> {r}:
+  match mx:
+    case {MXP}:
+      +E = {TR(BA("body",Sg),BA(HD,"qrest"),BA(A_,Sg),eYg,eR)}
+      +l1 = {l1}
+      +hl = Hf.canc({LS}, {LB}, {LA_}, {l2})
+      +eB = RCN(body, {A_}, {Sg}, E, hl)
+      +eY = {eY}
+      +hY2 = {hY2}
+      +hk = TKN(qrest, nd, G.crc32(o2), U32.from_nat(List.length(&2, U32, o2)), tail, qhtl)
+      +ht = {ht}
+      +hz0r = {hz0r}
+      +hdr = {hdr}
+      +hq = {hq}
+      +htc = {htc}
+      +gz = {gz}
+      {call}
+"""
+out.append(bb("F",pFb,rFb,callF))
+out.append(bb("T",pTb,rTb,callT))
 out.append("\n# KBad: members then the bad member\n# ---------------------------------\n")
 out.append(bck("F",pFb,rFb,AF,moreF))
 out.append(bck("T",pTb,rTb,AT,moreT))
