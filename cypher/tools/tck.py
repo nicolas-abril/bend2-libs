@@ -105,17 +105,6 @@ EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
     ("clauses/set/Set1.feature", 109): "checker normalization limit on comprehension law (devs/issues/cypher-comprehension-law-check-normalization.md)",
-    **{
-        (path, line): "nested pattern expressions are unsupported"
-        for path, lines in {
-            "expressions/pattern/Pattern1.feature": [356, 372, 387],
-            "clauses/match-where/MatchWhere4.feature": [51],
-            "clauses/with-where/WithWhere4.feature": [52],
-            "expressions/list/List6.feature": [114, 132, 151],
-            "expressions/pattern/Pattern2.feature": [129, 146],
-        }.items()
-        for line in lines
-    },
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
     ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",

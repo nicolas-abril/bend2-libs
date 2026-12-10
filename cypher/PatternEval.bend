@@ -180,17 +180,18 @@ def labels_match(
         labels_match(rest, actual)
       )
 
+# [:A|B] matches a relationship of type A or B; no types match any
 def kinds_match(
-  required: List<&2, String>,
+  +required: List<&2, String>,
   +relationship: A.CypherRelationshipValue
 ) -> Bool:
   match required:
     case Nil{}:
       True{}
-    case kind <> rest:
+    case _ <> _:
       match relationship:
         case A.cypher_relationship_value{_, actual_kind, _, _, _}:
-          Bool.and(String.eq(kind, actual_kind), kinds_match(rest, relationship))
+          R.runtime_list_member(String, String.eq, actual_kind, required)
 
 def properties_match(
   +value: A.CypherValue,
