@@ -20,6 +20,14 @@ def up(k: Nat, v: Nat) -> Nat:
     case 1n+p:
       Nat.double(up(p, v))
 
+# a bit as a Nat
+def bit(b: Bool) -> Nat:
+  match b:
+    case False{}:
+      0n
+    case True{}:
+      1n
+
 # the number a U64 stands for: hi * 2^32 + lo
 def to_nat(x: U64) -> Nat:
   match x:
@@ -34,6 +42,14 @@ def zero() -> U64:
 
 def from_u32(v: U32) -> U64:
   U64{0, v}
+
+# n mod 2^64 (the high word is the quotient by 2^32, mod 2^32)
+def from_qr(p: Nat & Nat) -> U64:
+  (q, r) = p
+  U64{U32.from_nat(q), U32.from_nat(r)}
+
+def from_nat(n: Nat) -> U64:
+  from_qr(Nat.divmod(n, up(32n, 1n)))
 
 def high(x: U64) -> U32:
   match x:

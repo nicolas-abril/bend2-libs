@@ -46,6 +46,9 @@ def checks() -> List<&2, Bool>:
   , Bool.not(U64.is_u32(big))
   , U32.is_eq(U64.clamp(big, 1048576), 1048576)
   , U32.is_eq(U64.clamp(U64.from_u32(1000), 1048576), 1000)
+  , hl(U64.from_nat(U64.up(32n, 1n)), 1, 0)
+  , hl(U64.from_nat(Nat.add(U64.up(32n, 65535n), Nat.mul(65535n, 65537n))), 65535, 4294967295)
+  , hl(U64.from_nat(12345n), 0, 12345)
   , U32.is_eq(U64.clamp(four, 4294967295), 4294967295)
   ]
 
