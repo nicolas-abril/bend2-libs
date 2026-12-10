@@ -7,6 +7,7 @@ import ../u64.bend as U64
 import ./nat.bend as Nx
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/packed.bend as Pk
 
 def uval(+x: U32) -> {Nat.is_lt(U32.to_nat(x), U64.up(32n, 1n)) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(U32.to_nat(x), U64.up(32n, 1n)), Nat.is_lt(U32.to_nat(x), Arr.C4.Nat.up(32n, 1n)), True{},
@@ -147,3 +148,34 @@ def ALGSUB(+k: Nat, +xh: Nat, +xl: Nat, +yh: Nat, +yl: Nat, +lo: Nat, +bl: Nat, 
                   Equal.cong(Nat, Nat, z => Nat.add(z, xl), U64.up(k, Nat.add(xh, U64.up(k, Nat.add(j1, j2)))), Nat.add(U64.up(k, xh), U64.up(k, U64.up(k, Nat.add(j1, j2)))), Nx.upadd(k, xh, U64.up(k, Nat.add(j1, j2)))),
                   Nx.swap3(U64.up(k, xh), U64.up(k, U64.up(k, Nat.add(j1, j2))), xl)))))))))
 
+
+# to_nat(from_nat(m)) = m below 2^32 (as deflate's cr5 tn.fn, over U64.up;
+# the bound U is 2^32 kept opaque)
+def dbl.lt(+a: Nat, +b: Nat, +h: {Nat.is_lt(Nat.double(a), Nat.double(b)) == True{} : Bool}) -> {Nat.is_lt(a, b) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(a, b), Nat.is_lt(Nat.double(a), Nat.double(b)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(a), Nat.double(b)), Nat.is_lt(a, b), Arr.BP.dbl.lt(a, b)), h)
+
+def winc(+n: Nat, +w: Word(n), +U: Nat, +eU: {U64.up(n, 1n) == U : Nat}, +h: {Nat.is_lt(1n+Word.to_nat(n, w), U) == True{} : Bool}) -> {Word.to_nat(n, Word.inc(n, w)) == 1n+Word.to_nat(n, w) : Nat}:
+  match n w:
+    case 0n WNil{}:
+      Arr.C1.Bool.clash.ft({Word.to_nat(0n, Word.inc(0n, WNil{})) == 1n+Word.to_nat(0n, WNil{}) : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(1n, U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(1n, z), 1n, U, eU), h))
+    case 1n+(+p) WCon{+b, +t}:
+      match b:
+        case False{}:
+          {==}
+        case True{}:
+          +h1 = Equal.trans(Bool, Nat.is_lt(Nat.double(1n+Word.to_nat(p, t)), Nat.double(U64.up(p, 1n))), Nat.is_lt(2n+Nat.double(Word.to_nat(p, t)), U), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(2n+Nat.double(Word.to_nat(p, t)), z), Nat.double(U64.up(p, 1n)), U, eU), h)
+          Equal.cong(Nat, Nat, z => Nat.double(z), Word.to_nat(p, Word.inc(p, t)), 1n+Word.to_nat(p, t), winc(p, t, U64.up(p, 1n), {==}, dbl.lt(1n+Word.to_nat(p, t), U64.up(p, 1n), h1)))
+
+def uinc(+x: U32, +U: Nat, +eU: {U64.up(32n, 1n) == U : Nat}, +h: {Nat.is_lt(1n+U32.to_nat(x), U) == True{} : Bool}) -> {U32.to_nat(U32.inc(x)) == 1n+U32.to_nat(x) : Nat}:
+  match x:
+    case U32{+w}:
+      winc(32n, w, U, eU, h)
+
+def TNFN(m: Nat, +U: Nat, +eU: {U64.up(32n, 1n) == U : Nat}, +h: {Nat.is_lt(m, U) == True{} : Bool}) -> {U32.to_nat(U32.from_nat(m)) == m : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      +ih = TNFN(k, U, eU, Pk.lt.pred(k, U, h))
+      +e1 = Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(U32.from_nat(k)), k, ih)
+      Equal.trans(Nat, U32.to_nat(U32.inc(U32.from_nat(k))), 1n+U32.to_nat(U32.from_nat(k)), 1n+k, uinc(U32.from_nat(k), U, eU, Nt.lt.rw(1n+U32.to_nat(U32.from_nat(k)), 1n+k, U, e1, h)), e1)
