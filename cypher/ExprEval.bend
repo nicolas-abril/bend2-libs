@@ -2485,6 +2485,8 @@ def apply_function_kind(
           function_aggregate(name, distinct, args)
         case function_size{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), type_error("sized value", value), size => R.eval_ok{A.cypher_integer{size}})
             case _:

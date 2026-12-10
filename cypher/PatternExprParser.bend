@@ -83,7 +83,7 @@ def parse_pattern_map_go(
           P.parse_bind(
             String,
             A.CypherExpr,
-            P.parse_identifier(state),
+            P.parse_schema_name(state),
             key => +next_state =>
               parse_pattern_map_go(
                 next_fuel,
@@ -204,22 +204,33 @@ def parse_labels_go(
           P.parse_bind(
             String,
             List<&2, String>,
-            P.parse_identifier(state),
+            P.parse_schema_name(state),
             label => +next_state =>
               parse_labels_go(
                 next_fuel,
                 next_state,
                 label <> acc,
                 False{},
-                P.token_has_symbol(P.peek_token(next_state), T.symbol_colon{})
+                Bool.or(
+                  P.token_has_symbol(P.peek_token(next_state), T.symbol_colon{}),
+                  P.token_has_symbol(P.peek_token(next_state), T.symbol_pipe{})
+                )
               )
           )
         case False{}:
           match colon:
             case True{}:
+              # after ':' or '|' (a ':' after a '|' too: [:T|:U] is [:T|U])
+              +next_state = P.advance_state(state)
+              +after = Bool.pick(
+                P.CypherParseState,
+                Bool.and(P.token_has_symbol(P.peek_token(state), T.symbol_pipe{}), P.token_has_symbol(P.peek_token(next_state), T.symbol_colon{})),
+                P.advance_state(next_state),
+                next_state
+              )
               parse_labels_go(
                 next_fuel,
-                P.advance_state(state),
+                after,
                 acc,
                 True{},
                 False{}

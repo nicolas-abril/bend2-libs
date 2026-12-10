@@ -1208,10 +1208,12 @@ law parses_non_reserved_keyword_label:
 def parses_non_reserved_keyword_label():
   {==}
 
-law rejects_reserved_keyword_label:
-  {parsed_value(A.CypherQuery, parse_query_text("CREATE (:Match)")) == None{} : Maybe<&2, A.CypherQuery>}
+# A label is a schema name, which may be a reserved word (openCypher 9's
+# SchemaName; the TCK uses [:CONTAINS], [:IN] and {null: ...}).
+law accepts_reserved_keyword_label:
+  {Maybe.is_some(&2, A.CypherQuery, parsed_value(A.CypherQuery, parse_query_text("CREATE (:Match)"))) == True{} : Bool}
 
-def rejects_reserved_keyword_label():
+def accepts_reserved_keyword_label():
   {==}
 
 law rejects_mixed_union_modes:

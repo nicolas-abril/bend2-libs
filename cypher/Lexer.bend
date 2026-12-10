@@ -608,15 +608,30 @@ def scan_number(cursor: CypherCursor) -> CypherLexNext:
             CypherLexNext,
             Bool.and(Char.is_eq(head, '0'), radix_mark(tail)),
             scan_radix_go(tail, [head], U32.add(offset, 1), offset),
-            scan_number_go(
-              tail,
-              number_int{},
-              next_number_char(tail),
-              after_is_digit(tail),
-              after_is_sign(tail),
-              [head],
-              U32.add(offset, 1),
-              offset
+            Bool.pick(
+              CypherLexNext,
+              Char.is_eq(head, '.'),
+              # .5 reads as 0.5: the fraction starts at once
+              scan_number_go(
+                tail,
+                number_frac{},
+                next_number_char(tail),
+                after_is_digit(tail),
+                after_is_sign(tail),
+                ['.', '0'],
+                U32.add(offset, 1),
+                offset
+              ),
+              scan_number_go(
+                tail,
+                number_int{},
+                next_number_char(tail),
+                after_is_digit(tail),
+                after_is_sign(tail),
+                [head],
+                U32.add(offset, 1),
+                offset
+              )
             )
           )
 
@@ -1097,7 +1112,11 @@ def scan_token(cursor: CypherCursor) -> CypherLexNext:
             CypherLexNext,
             starts_bytes_literal(rest),
             scan_bytes(cursor),
-            scan_token_class(classify_char(head), cursor)
+            # a '.' before a digit starts a float (.5, .1e-5)
+            scan_token_class(
+              Bool.pick(CypherCharClass, Bool.and(Char.is_eq(head, '.'), after_is_digit(rest)), char_digit{}, classify_char(head)),
+              cursor
+            )
           )
 
 # --- Lexer driver ------------------------------------------------------------

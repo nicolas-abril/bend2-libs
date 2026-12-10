@@ -441,6 +441,18 @@ def parse_identifier_result(
 def parse_identifier(+state: CypherParseState) -> CypherParse<String>:
   parse_identifier_result(token_identifier(peek_token(state)), state)
 
+# A schema name (label, relationship type, property or map key) may be any
+# keyword, reserved ones included: {null: 1}, [:CONTAINS], n.`END` or n.count.
+def token_schema_name(+token: T.CypherToken) -> Maybe<&2, String>:
+  match token:
+    case T.cypher_token{T.token_keyword{_}, text, _}:
+      Some{text}
+    case _:
+      token_identifier(token)
+
+def parse_schema_name(+state: CypherParseState) -> CypherParse<String>:
+  parse_identifier_result(token_schema_name(peek_token(state)), state)
+
 # --- Literal atoms -----------------------------------------------------------
 
 def integer_atom_result(
