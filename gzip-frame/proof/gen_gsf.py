@@ -57,13 +57,15 @@ P("""# The streaming reader's input feed (law source_complete / source_rejected;
 # The reader asks for input (RIn) with the input window holding z's N bytes
 # from I, packed at depth din (cin = 2^(din + 2) bytes, N + 16 <= cin), its
 # reader at byte P <= N, not at the input's end. gs_after slides the window
-# to the reader's word (S = P & ~3: wout's SHIFT), doubles it when it is
+# to the word of the reader's first unused byte U = P - bc/8 (S = U & ~3:
+# wout's SHIFT; the bit buffer's bytes stay in), doubles it when it is
 # still full (cin - 16 <= N - S: wgrow's GA), and asks to fill K bytes (as
 # many as are left or fit below cin - 16); dstep puts them (wput's PBS,
 # FILL) and hands the window back. FEED.n (no grow) / FEED.g (grown): the
 # drive's next state is the reader on z's N - S + K bytes from I + S (its
-# reader at P - S, the same input byte), eof when they reach z's end. G.*:
-# K's bounds (at least 1, within z, within the window's c2 - 16 bytes).
+# reader at P - S, the same input byte: RPU, EVU, P2U), eof when they reach
+# z's end. G.*: K's bounds (at least 1, within z, within the window's
+# c2 - 16 bytes), stated for any slide source b at most N (the feed uses U).
 import Base
 import ../reader.bend as Rr
 import ../drive.bend as Dr
@@ -318,13 +320,30 @@ def GRW(+din: Nat, +hd2: {{Nat.is_lt(2n+din, 32n) == True{{}} : Bool}}, {HA}, +h
     Wg.GA(din, hd2, {WS}, {FN}, hj, hl2))
 """)
 
+# From here on the slide is by the reader's first unused byte u = b - bc/8
+# (reader.bend's compact_in): the G.*, SHW, FILLA, GRW lemmas above take
+# it (as their b, with U its value and U <= N); the reader stays at b.
+UB = "(b - (bc >> 3n) : U32)"
+S = f"Wf.bS({UB})"
+NS = f"Nat.sub(N, {S})"
+IS = f"Nat.add(I, {S})"
+ISNS = f"Nat.add({IS}, {NS})"
+FI = f"Wf.fi1(inb, {UB})"
+FN = f"Wf.fn1(n, {UB})"
+AU = f"z, I, N, hzI, hE, hz64, hL, inb, hi, n, hn, {UB}, U, hu, hUN"
+AAU = f"z, I, N, hzI, hz64, inb, hi, n, hn, {UB}, U, hu, hUN"
+# the reader's first unused byte: U <= P
+HU = ("+U: Nat, +hu: {U32.to_nat((b - (bc >> 3n) : U32)) == U : Nat}, "
+      "+hUP: {Nat.is_lt(P, U) == False{} : Bool}")
+HUN = "  +hUN = Nt.le.nlt(U, N, Nt.le.trans(U, P, N, Nt.nlt.le(U, P, hUP), Nt.nlt.le(P, N, hP)))\n"
+
 HSD = "+buf: U32, +bc: U32, out: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +ss: List<&2, U32>, +base: U32, +acc: List<&2, Dr.Wv>, +lim: U32"
 HSDE = HSD.replace("at: Rr.At,", "at: Rr.At, +eof: Bool,")
 FULL = f"U32.is_le((cin - 16 : U32), {FN})"
-GKc = "gk(z, inb, n, b, cin)"
-GKg = "gk(z, inb, n, b, (cin + cin : U32))"
-Kc = "gK(z, inb, n, b, cin)"
-Kg = "gK(z, inb, n, b, (cin + cin : U32))"
+GKc = f"gk(z, inb, n, {UB}, cin)"
+GKg = f"gk(z, inb, n, {UB}, (cin + cin : U32))"
+Kc = f"gK(z, inb, n, {UB}, cin)"
+Kg = f"gK(z, inb, n, {UB}, (cin + cin : U32))"
 TQ = f"U32.to_nat((({FN} + 3) >> 2n : U32))"
 W0 = WIN("din", "I", "N")
 WSd = WIN("din", IS, NS)
@@ -344,7 +363,7 @@ def rxc(c):
 PUTc = lambda a: f"Dr.put_bytes({XS(Kc)}, {a}, {FN})"
 PUTg = lambda a: f"Dr.put_bytes({XS(Kg)}, {a}, {FN})"
 CPg = lambda a: f"W.mv_arr(W.cp_loop({TQ}, W.Cw{{{a}, Array.new(U32, Nat.add(din, 1n), 0)}}, 0))"
-SH0 = f"W.shift({W0}, Wf.fsw(b), n)"
+SH0 = f"W.shift({W0}, Wf.fsw({UB}), n)"
 CINg = "(cin + cin : U32)"
 DINg = "Nat.add(din, 1n)"
 
@@ -355,18 +374,18 @@ P(f"""# The unfolding
 # of n1 + k bytes from i1 (fi1), its reader moved back by fsw(b), at the
 # input's end or not, and on
 def fout(arr: Array<U32>, +k: U32, +cin2: U32, din2: Nat, +z: List<&2, U32>, +inb: U32, +n: U32, +b: U32, {HSD}) -> Dr.Ds:
-  Dr.DQ{{Rr.gs_after(Rr.more(Rr.Rd{{W.Wz{{D.Br{{arr, (b - Wf.fsw(b) : U32), ({FN} + k : U32), buf, bc}}, out, pos, ph, last}}, crc, cnt, total, from, at, U32.is_eq(({FI} + {FN} + k : U32), BL.len(z)), Rr.RIn{{}}}}, lim), Rr.Gi{{{FI}, BL.len(z), cin2, din2}}), ss, base, acc}}
+  Dr.DQ{{Rr.gs_after(Rr.more(Rr.Rd{{W.Wz{{D.Br{{arr, (b - Wf.fsw({UB}) : U32), ({FN} + k : U32), buf, bc}}, out, pos, ph, last}}, crc, cnt, total, from, at, U32.is_eq(({FI} + {FN} + k : U32), BL.len(z)), Rr.RIn{{}}}}, lim), Rr.Gi{{{FI}, BL.len(z), cin2, din2}}), ss, base, acc}}
 
 # gs_feed1 past its test, full or not
 def mid(+c: Bool, A: Array<U32>, +z: List<&2, U32>, +inb: U32, +n: U32, +b: U32, +cin: U32, +din: Nat, {HSDE}) -> Dr.Ds:
-  Dr.dstep(lim, Rr.gs_fill(Rr.take_in(Rr.grow_if(c, Rr.fed(W.shift(A, Wf.fsw(b), n), {FN}, False{{}}, Rr.Rd{{W.Wz{{D.Br{{Array.new(U32, 0n, 0), (b - Wf.fsw(b) : U32), {FN}, buf, bc}}, out, pos, ph, last}}, crc, cnt, total, from, at, eof, Rr.RIn{{}}}}), Nat.add(din, 1n))), Rr.gi_grown(c, Rr.Gi{{{FI}, BL.len(z), cin, din}})), z, ss, base, acc)
+  Dr.dstep(lim, Rr.gs_fill(Rr.take_in(Rr.grow_if(c, Rr.fed(W.shift(A, Wf.fsw({UB}), n), {FN}, False{{}}, Rr.Rd{{W.Wz{{D.Br{{Array.new(U32, 0n, 0), (b - Wf.fsw({UB}) : U32), {FN}, buf, bc}}, out, pos, ph, last}}, crc, cnt, total, from, at, eof, Rr.RIn{{}}}}), Nat.add(din, 1n))), Rr.gi_grown(c, Rr.Gi{{{FI}, BL.len(z), cin, din}})), z, ss, base, acc)
 
 def rx(c: Bool, A: Array<U32>, +z: List<&2, U32>, +inb: U32, +n: U32, +b: U32, +cin: U32, +din: Nat, {HSD}) -> Dr.Ds:
   match c:
     case True{{}}:
-      fout(Dr.put_bytes({XS("U32.to_nat(" + GKg + ")")}, W.mv_arr(W.cp_loop({TQ}, W.Cw{{W.shift(A, Wf.fsw(b), n), Array.new(U32, Nat.add(din, 1n), 0)}}, 0)), {FN}), {GKg}, (cin + cin : U32), Nat.add(din, 1n), z, inb, n, b, {AS0})
+      fout(Dr.put_bytes({XS("U32.to_nat(" + GKg + ")")}, W.mv_arr(W.cp_loop({TQ}, W.Cw{{W.shift(A, Wf.fsw({UB}), n), Array.new(U32, Nat.add(din, 1n), 0)}}, 0)), {FN}), {GKg}, (cin + cin : U32), Nat.add(din, 1n), z, inb, n, b, {AS0})
     case False{{}}:
-      fout(Dr.put_bytes({XS("U32.to_nat(" + GKc + ")")}, W.shift(A, Wf.fsw(b), n), {FN}), {GKc}, cin, din, z, inb, n, b, {AS0})
+      fout(Dr.put_bytes({XS("U32.to_nat(" + GKc + ")")}, W.shift(A, Wf.fsw({UB}), n), {FN}), {GKc}, cin, din, z, inb, n, b, {AS0})
 
 def FD.go(c: Bool, -A: Array<U32>, +z: List<&2, U32>, +inb: U32, +n: U32, +b: U32, +cin: U32, +din: Nat, {HS}) -> {{mid(c, A, z, inb, n, b, cin, din, {AS}) == rx(c, A, z, inb, n, b, cin, din, {AS0}) : Dr.Ds}}:
   match c:
@@ -384,34 +403,55 @@ def FD(-A: Array<U32>, +z: List<&2, U32>, +inb: U32, +n: U32, +b: U32, +cin: U32
 # --------
 
 # Exported: the window not full after the slide: filled with K bytes
-def FEED.n(+din: Nat, +hd: {{Nat.is_lt(din, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_lt(2n+din, 32n) == True{{}} : Bool}}, {H0}, {HW.replace("+din: Nat, ", "")}, +hf: {{{FULL} == False{{}} : Bool}}, {HS}) -> {{{LHS(W0)} == {fo(WKc, GKc, "cin", "din")} : Dr.Ds}}:
-  +hl = Wf.RWL(Nat.add(N, 3n), Nat.add(3n, N), Lk.Bd(din), True{{}}, Arr.C4.Nat.add_comm(N, 3n), Nt.lt.k(12n, Nat.add(3n, N), Lk.Bd(din), hW))
-  +hR = FN.R({A0}, din, cin, hcB, hW, hf)
-  +hK = Nt.lt.k(15n, Nat.add({NS}, {Kc}), Lk.Bd(din), G.C2({A0}, cin, Lk.Bd(din), hcB, hR))
-  +hzK = G.zI2({A0}, cin, Lk.Bd(din), hcB, hR)
+def FEED.n(+din: Nat, +hd: {{Nat.is_lt(din, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_lt(2n+din, 32n) == True{{}} : Bool}}, {H0}, {HW.replace("+din: Nat, ", "")}, {HS}, {HU}, +hf: {{{FULL} == False{{}} : Bool}}) -> {{{LHS(W0)} == {fo(WKc, GKc, "cin", "din")} : Dr.Ds}}:
+{HUN}  +hl = Wf.RWL(Nat.add(N, 3n), Nat.add(3n, N), Lk.Bd(din), True{{}}, Arr.C4.Nat.add_comm(N, 3n), Nt.lt.k(12n, Nat.add(3n, N), Lk.Bd(din), hW))
+  +hR = FN.R({AU}, din, cin, hcB, hW, hf)
+  +hK = Nt.lt.k(15n, Nat.add({NS}, {Kc}), Lk.Bd(din), G.C2({AU}, cin, Lk.Bd(din), hcB, hR))
+  +hzK = G.zI2({AU}, cin, Lk.Bd(din), hcB, hR)
   +e1 = FD({W0}, z, inb, n, b, cin, din, {AS})
   +e2 = Equal.cong(Bool, Dr.Ds, c => rx(c, {W0}, z, inb, n, b, cin, din, {AS0}), {FULL}, False{{}}, hf)
-  +e3 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTc("a"), GKc, "cin", "din")}, {SH0}, {WSd}, SHW(din, hd2, {AA}, hl))
-  +e4 = Equal.cong(Array<U32>, Dr.Ds, a => {fo("a", GKc, "cin", "din")}, {PUTc(WSd)}, {WKc}, FILLA(din, hd, hd2, {AA}, {Kc}, hK, hzK))
+  +e3 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTc("a"), GKc, "cin", "din")}, {SH0}, {WSd}, SHW(din, hd2, {AAU}, hl))
+  +e4 = Equal.cong(Array<U32>, Dr.Ds, a => {fo("a", GKc, "cin", "din")}, {PUTc(WSd)}, {WKc}, FILLA(din, hd, hd2, {AAU}, {Kc}, hK, hzK))
   Equal.trans(Dr.Ds, {LHS(W0)}, {rxc(FULL)}, {fo(WKc, GKc, "cin", "din")}, e1,
     Equal.trans(Dr.Ds, {rxc(FULL)}, {rxc("False{}")}, {fo(WKc, GKc, "cin", "din")}, e2,
       Equal.trans(Dr.Ds, {fo(PUTc(SH0), GKc, "cin", "din")}, {fo(PUTc(WSd), GKc, "cin", "din")}, {fo(WKc, GKc, "cin", "din")}, e3, e4)))
 
 # Exported: the window still full after the slide: grown, then filled
-def FEED.g(+din: Nat, +hd2: {{Nat.is_lt(2n+din, 32n) == True{{}} : Bool}}, +hd3: {{Nat.is_lt(3n+din, 32n) == True{{}} : Bool}}, {H0}, {HW.replace("+din: Nat, ", "")}, +hf: {{{FULL} == True{{}} : Bool}}, {HS}) -> {{{LHS(W0)} == {fo(WKg, GKg, CINg, DINg)} : Dr.Ds}}:
-  +hl = Wf.RWL(Nat.add(N, 3n), Nat.add(3n, N), Lk.Bd(din), True{{}}, Arr.C4.Nat.add_comm(N, 3n), Nt.lt.k(12n, Nat.add(3n, N), Lk.Bd(din), hW))
+def FEED.g(+din: Nat, +hd2: {{Nat.is_lt(2n+din, 32n) == True{{}} : Bool}}, +hd3: {{Nat.is_lt(3n+din, 32n) == True{{}} : Bool}}, {H0}, {HW.replace("+din: Nat, ", "")}, {HS}, {HU}, +hf: {{{FULL} == True{{}} : Bool}}) -> {{{LHS(W0)} == {fo(WKg, GKg, CINg, DINg)} : Dr.Ds}}:
+{HUN}  +hl = Wf.RWL(Nat.add(N, 3n), Nat.add(3n, N), Lk.Bd(din), True{{}}, Arr.C4.Nat.add_comm(N, 3n), Nt.lt.k(12n, Nat.add(3n, N), Lk.Bd(din), hW))
   +hc2 = FG.c(din, hd3, cin, hcB)
-  +hR = FG.R(N, b, din, cin, hcB, hW)
-  +hK = Nt.lt.k(15n, Nat.add({NS}, {Kg}), Lk.Bd(1n+din), G.C2({A0}, {CINg}, Lk.Bd(1n+din), hc2, hR))
-  +hzK = G.zI2({A0}, {CINg}, Lk.Bd(1n+din), hc2, hR)
+  +hR = FG.R(N, {UB}, din, cin, hcB, hW)
+  +hK = Nt.lt.k(15n, Nat.add({NS}, {Kg}), Lk.Bd(1n+din), G.C2({AU}, {CINg}, Lk.Bd(1n+din), hc2, hR))
+  +hzK = G.zI2({AU}, {CINg}, Lk.Bd(1n+din), hc2, hR)
   +e1 = FD({W0}, z, inb, n, b, cin, din, {AS})
   +e2 = Equal.cong(Bool, Dr.Ds, c => rx(c, {W0}, z, inb, n, b, cin, din, {AS0}), {FULL}, True{{}}, hf)
-  +e3 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTg(CPg("a")), GKg, CINg, DINg)}, {SH0}, {WSd}, SHW(din, hd2, {AA}, hl))
-  +e4 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTg("a"), GKg, CINg, DINg)}, {CPg(WSd)}, {WSg}, GRW(din, hd2, {AA}, hl))
-  +e5 = Equal.cong(Array<U32>, Dr.Ds, a => {fo("a", GKg, CINg, DINg)}, {PUTg(WSg)}, {WKg}, FILLA(1n+din, Nt.lt.k(2n, 1n+din, 32n, hd3), hd3, {AA}, {Kg}, hK, hzK))
+  +e3 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTg(CPg("a")), GKg, CINg, DINg)}, {SH0}, {WSd}, SHW(din, hd2, {AAU}, hl))
+  +e4 = Equal.cong(Array<U32>, Dr.Ds, a => {fo(PUTg("a"), GKg, CINg, DINg)}, {CPg(WSd)}, {WSg}, GRW(din, hd2, {AAU}, hl))
+  +e5 = Equal.cong(Array<U32>, Dr.Ds, a => {fo("a", GKg, CINg, DINg)}, {PUTg(WSg)}, {WKg}, FILLA(1n+din, Nt.lt.k(2n, 1n+din, 32n, hd3), hd3, {AAU}, {Kg}, hK, hzK))
   Equal.trans(Dr.Ds, {LHS(W0)}, {rxc(FULL)}, {fo(WKg, GKg, CINg, DINg)}, e1,
     Equal.trans(Dr.Ds, {rxc(FULL)}, {rxc("True{}")}, {fo(WKg, GKg, CINg, DINg)}, e2,
       Equal.trans(Dr.Ds, {fo(PUTg(CPg(SH0)), GKg, CINg, DINg)}, {fo(PUTg(CPg(WSd)), GKg, CINg, DINg)}, {fo(WKg, GKg, CINg, DINg)}, e3,
         Equal.trans(Dr.Ds, {fo(PUTg(CPg(WSd)), GKg, CINg, DINg)}, {fo(PUTg(WSg), GKg, CINg, DINg)}, {fo(WKg, GKg, CINg, DINg)}, e4, e5))))
+""")
+HR = ("+b: U32, +P: Nat, +hb: {U32.to_nat(b) == P : Nat}, +bc: U32, " + HU)
+AR = "b, P, hb, bc, U, hu, hUP"
+P(f"""# The reader after the slide
+# --------------------------
+
+# the slide S is at most the reader's first unused byte U, so at most P
+def SU.le({HR}) -> {{Nat.is_lt(P, {S}) == False{{}} : Bool}}:
+  Nt.le.nlt({S}, P, Nt.le.trans({S}, U, P, Wf.F.SP({UB}, U, hu), Nt.nlt.le(U, P, hUP)))
+
+# Exported: the reader's byte after the slide is P - S
+def RPU({HR}) -> {{U32.to_nat((b - Wf.fsw({UB}) : U32)) == Nat.sub(P, {S}) : Nat}}:
+  Wf.USUB(b, Wf.fsw({UB}), P, {S}, hb, {{==}}, SU.le({AR}))
+
+# Exported: the same input byte: (I + S) + (P - S) == I + P
+def EVU(+I: Nat, {HR}) -> {{Nat.add(Nat.add(I, {S}), Nat.sub(P, {S})) == Nat.add(I, P) : Nat}}:
+  Wf.E1(I, {S}, P, SU.le({AR}))
+
+# Exported: the moved reader within the new window of N - S + K bytes
+def P2U(+N: Nat, {HR}, +hP: {{Nat.is_lt(N, P) == False{{}} : Bool}}, +K: Nat) -> {{Nat.is_lt(Nat.add({NS}, K), Nat.sub(P, {S})) == False{{}} : Bool}}:
+  Nt.le.nlt(Nat.sub(P, {S}), Nat.add({NS}, K), Nt.le.trans(Nat.sub(P, {S}), {NS}, Nat.add({NS}, K), Nt.nlt.le(Nat.sub(P, {S}), {NS}, Wf.SUBM(P, N, {S}, hP)), Nt.le.addr({NS}, K)))
 """)
 open("/dev/stdout", "w").write("\n".join(out))
