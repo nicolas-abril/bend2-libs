@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Tokens.bend as T
 
 # Complete openCypher abstract syntax.
 #
@@ -146,6 +147,8 @@ type CypherExpr is Data:
     where_expr: CypherExpr,
   }
   expr_exists{pattern: CypherPattern}
+  # EXISTS { ... }: the tokens between the braces, parsed and run as a query when evaluated
+  expr_exists_subquery{tokens: List<&2, T.CypherToken>}
   expr_pattern_comprehension{
     variable: String,
     pattern: CypherPattern,

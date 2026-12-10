@@ -566,6 +566,101 @@ def pattern_expression_tokens(tokens: List<&2, T.CypherToken>) -> Bool:
     case _:
       False{}
 
+# --- EXISTS { subquery } ------------------------------------------------------
+# The expression parser cannot parse clauses (QueryParser imports it), so it
+# keeps the tokens between the braces; QueryEval parses and runs them.
+
+type CypherBraced is Data:
+  cypher_braced{inner: List<&2, T.CypherToken>, consumed: Nat}
+
+def exists_brace_start(state: P.CypherParseState) -> Bool:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      match tokens:
+        case T.cypher_token{T.token_keyword{T.keyword_exists{}}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
+          True{}
+        case _:
+          False{}
+
+# the tokens up to the '}' that closes depth 1, and how many tokens that took
+def capture_braced(
+  tokens: List<&2, T.CypherToken>,
+  depth: Nat,
+  +acc: List<&2, T.CypherToken>,
+  +count: Nat
+) -> Maybe<&2, CypherBraced>:
+  match tokens:
+    case Nil{}:
+      None{}
+    case +token <> rest:
+      match token:
+        case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
+          capture_braced(rest, Nat.add(depth, 1n), token <> acc, Nat.add(count, 1n))
+        case T.cypher_token{T.token_symbol{T.symbol_rbrace{}}, _, _}:
+          match depth:
+            case 1n:
+              Some{cypher_braced{List.reverse(&2, T.CypherToken, acc), Nat.add(count, 1n)}}
+            case _:
+              capture_braced(rest, Nat.sub(depth, 1n), token <> acc, Nat.add(count, 1n))
+        case _:
+          capture_braced(rest, depth, token <> acc, Nat.add(count, 1n))
+
+# a subquery may only read (an update inside EXISTS is InvalidClauseComposition)
+def token_is_update(token: T.CypherToken) -> Bool:
+  match token:
+    case T.cypher_token{T.token_keyword{T.keyword_create{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_delete{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_detach{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_merge{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_remove{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_set{}}, _, _}:
+      True{}
+    case _:
+      False{}
+
+def tokens_have_update(tokens: List<&2, T.CypherToken>) -> Bool:
+  match tokens:
+    case Nil{}:
+      False{}
+    case token <> rest:
+      Bool.or(token_is_update(token), tokens_have_update(rest))
+
+def advance_n(n: Nat, +state: P.CypherParseState) -> P.CypherParseState:
+  match n:
+    case 0n:
+      state
+    case 1n+rest:
+      advance_n(rest, P.advance_state(state))
+
+def parse_exists_subquery.result(
+  captured: Maybe<&2, CypherBraced>,
+  +after_open: P.CypherParseState
+) -> P.CypherParse<A.CypherExpr>:
+  match captured:
+    case None{}:
+      P.parse_error{"expected '}'", P.current_offset(after_open)}
+    case Some{cypher_braced{+inner, consumed}}:
+      Bool.pick(
+        P.CypherParse<A.CypherExpr>,
+        tokens_have_update(inner),
+        P.parse_error{"InvalidClauseComposition: an EXISTS subquery cannot update", P.current_offset(after_open)},
+        P.parse_ok{A.expr_exists_subquery{inner}, advance_n(consumed, after_open)}
+      )
+
+def parse_exists_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  match after_open:
+    case P.cypher_parse_state{tokens, _, _}:
+      parse_exists_subquery.result(capture_braced(tokens, 1n, Nil{}, 0n), after_open)
+
+# state is at EXISTS, followed by '{'
+def parse_exists_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  parse_exists_subquery.go(P.advance_state(P.advance_state(state)))
+
 def pattern_expression_start(state: P.CypherParseState) -> Bool:
   match state:
     case P.cypher_parse_state{tokens, _, _}:
@@ -776,7 +871,12 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_atom_after{PX.parse_exists_expr(state, next_fuel), minimum},
+                Bool.pick(
+                  CypherExprMode,
+                  exists_brace_start(state),
+                  expr_atom_after{parse_exists_subquery(state), minimum},
+                  expr_atom_after{PX.parse_exists_expr(state, next_fuel), minimum}
+                ),
                 token,
                 op,
                 accepted

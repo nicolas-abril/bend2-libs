@@ -122,9 +122,6 @@ def unsupported_scenario_reason(
     control_query: str | None,
     setup: list[str],
 ) -> str | None:
-    payloads = [query, control_query, *setup]
-    if any(has_unsupported_projection(payload) for payload in payloads if payload):
-        return "existential subqueries are unsupported"
     if "Should provide accessors for duration" in scenario.name:
         return "duration total accessors with large nanosecond values are under investigation"
     if "Should multiply or divide durations by numbers" in scenario.name:

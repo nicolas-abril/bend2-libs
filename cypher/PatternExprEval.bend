@@ -3,6 +3,7 @@ import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./PatternEval.bend as PE
+import ./Tokens.bend as T
 
 # Evaluation of EXISTS, pattern expressions, and pattern comprehensions.
 
@@ -303,6 +304,8 @@ def expr_is_pattern(e: A.CypherExpr) -> Bool:
       True{}
     case A.expr_pattern_comprehension{_, _, _, _}:
       True{}
+    case A.expr_exists_subquery{_}:
+      True{}
     case _:
       False{}
 
@@ -440,7 +443,9 @@ def subst_keep(value: A.CypherValue) -> Bool:
     case _:
       False{}
 
+# hook(db, params, tokens, env): runs EXISTS { tokens } in the row (QueryEval supplies it)
 def subst_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
   +fuel: Nat,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
@@ -463,11 +468,11 @@ def subst_go(
                 E.eval_fold(
                   List<&2, A.CypherExpr>,
                   R.CypherEval<List<&2, A.CypherExpr>>,
-                  subst_go(next_fuel, db, params, subst_expr{e, env}),
+                  subst_go(~hook, next_fuel, db, params, subst_expr{e, env}),
                   error => R.eval_error{error},
-                  done => subst_go(next_fuel, db, params, subst_args{rest, env, first_expr(done) <> acc})
+                  done => subst_go(~hook, next_fuel, db, params, subst_args{rest, env, first_expr(done) <> acc})
                 ),
-                subst_go(next_fuel, db, params, subst_args{rest, env, e <> acc})
+                subst_go(~hook, next_fuel, db, params, subst_args{rest, env, e <> acc})
               )
         case subst_elems{+variable, items, +where_expr, +projection, +env, +acc}:
           match items:
@@ -478,11 +483,11 @@ def subst_go(
               +keep = E.eval_fold(
                 List<&2, A.CypherExpr>,
                 R.CypherEval<A.CypherValue>,
-                subst_go(next_fuel, db, params, subst_args{[where_or_true(where_expr)], item_env, Nil{}}),
+                subst_go(~hook, next_fuel, db, params, subst_args{[where_or_true(where_expr)], item_env, Nil{}}),
                 error => R.eval_error{error},
                 done => E.eval(first_expr(done), db, item_env, params, next_fuel)
               )
-              subst_go(next_fuel, db, params, subst_elem_after{keep, variable, item, rest, where_expr, projection, env, acc})
+              subst_go(~hook, next_fuel, db, params, subst_elem_after{keep, variable, item, rest, where_expr, projection, env, acc})
         case subst_elem_after{keep, +variable, +item, +items, +where_expr, +projection, +env, +acc}:
           match keep:
             case R.eval_error{error}:
@@ -495,17 +500,17 @@ def subst_go(
                 E.eval_fold(
                   List<&2, A.CypherExpr>,
                   R.CypherEval<List<&2, A.CypherExpr>>,
-                  subst_go(next_fuel, db, params, subst_args{[projection], item_env, Nil{}}),
+                  subst_go(~hook, next_fuel, db, params, subst_args{[projection], item_env, Nil{}}),
                   error => R.eval_error{error},
                   done => E.eval_fold(
                     A.CypherValue,
                     R.CypherEval<List<&2, A.CypherExpr>>,
                     E.eval(first_expr(done), db, item_env, params, next_fuel),
                     error => R.eval_error{error},
-                    value => subst_go(next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, value <> acc})
+                    value => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, value <> acc})
                   )
                 ),
-                subst_go(next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, acc})
+                subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, acc})
               )
         case subst_expr{+e, +env}:
           match e:
@@ -515,23 +520,25 @@ def subst_go(
               E.eval_fold(A.CypherValue, R.CypherEval<List<&2, A.CypherExpr>>, eval_pattern_expression(e, db, env, params, next_fuel), error => R.eval_error{error}, value => R.eval_ok{[A.expr_literal{value}]})
             case A.expr_pattern_comprehension{_, _, _, _}:
               E.eval_fold(A.CypherValue, R.CypherEval<List<&2, A.CypherExpr>>, eval_pattern_expression(e, db, env, params, next_fuel), error => R.eval_error{error}, value => R.eval_ok{[A.expr_literal{value}]})
+            case A.expr_exists_subquery{tokens}:
+              E.eval_fold(A.CypherValue, R.CypherEval<List<&2, A.CypherExpr>>, hook(db, params, tokens, env), error => R.eval_error{error}, value => R.eval_ok{[A.expr_literal{value}]})
             case A.expr_unary{op, arg}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{[arg], env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_unary{op, first_expr(done)}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[arg], env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_unary{op, first_expr(done)}]})
             case A.expr_binary{op, left, right}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{[left, right], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_binary{op, first_expr(done), second_expr(done)}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[left, right], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_binary{op, first_expr(done), second_expr(done)}]})
             case A.expr_property{base, name}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{[base], env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_property{first_expr(done), name}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[base], env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_property{first_expr(done), name}]})
             case A.expr_index{base, index}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{[base, index], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_index{first_expr(done), second_expr(done)}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[base, index], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_index{first_expr(done), second_expr(done)}]})
             case A.expr_function{name, args, distinct}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{args, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_function{name, done, distinct}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{args, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_function{name, done, distinct}]})
             case A.expr_list{items}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(next_fuel, db, params, subst_args{items, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_list{done}]})
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{items, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_list{done}]})
             case A.expr_list_comprehension{variable, list, where_expr, projection}:
               E.eval_fold(
                 List<&2, A.CypherExpr>,
                 R.CypherEval<List<&2, A.CypherExpr>>,
-                subst_go(next_fuel, db, params, subst_args{[list], env, Nil{}}),
+                subst_go(~hook, next_fuel, db, params, subst_args{[list], env, Nil{}}),
                 error => R.eval_error{error},
                 done => E.eval_fold(
                   A.CypherValue,
@@ -543,7 +550,7 @@ def subst_go(
                     R.CypherEval<List<&2, A.CypherExpr>>,
                     subst_list_value(list_value),
                     error => R.eval_error{error},
-                    items => subst_go(next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, Nil{}})
+                    items => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, Nil{}})
                   )
                 )
               )
@@ -553,7 +560,7 @@ def subst_go(
               E.eval_fold(
                 List<&2, A.CypherExpr>,
                 R.CypherEval<List<&2, A.CypherExpr>>,
-                subst_go(next_fuel, db, params, subst_args{[list], env, Nil{}}),
+                subst_go(~hook, next_fuel, db, params, subst_args{[list], env, Nil{}}),
                 error => R.eval_error{error},
                 done => E.eval_fold(
                   A.CypherValue,
@@ -568,7 +575,7 @@ def subst_go(
                     items => E.eval_fold(
                       List<&2, A.CypherExpr>,
                       R.CypherEval<List<&2, A.CypherExpr>>,
-                      subst_go(next_fuel, db, params, subst_elems{variable, items, None{}, where_expr, env, Nil{}}),
+                      subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, None{}, where_expr, env, Nil{}}),
                       error => R.eval_error{error},
                       values => R.eval_ok{[A.expr_quantifier{kind, variable, first_expr(values), A.expr_variable{variable}}]}
                     )
@@ -579,7 +586,8 @@ def subst_go(
               R.eval_ok{[e]}
 
 # Evaluate an expression that may hold patterns anywhere inside it.
-def eval_expression(
+def eval_expression_with(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
   +expr: A.CypherExpr,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
@@ -592,12 +600,25 @@ def eval_expression(
     E.eval_fold(
       List<&2, A.CypherExpr>,
       R.CypherEval<A.CypherValue>,
-      subst_go(1073741824n, db, params, subst_expr{expr, env}),
+      subst_go(~hook, 1073741824n, db, params, subst_expr{expr, env}),
       error => R.eval_error{error},
       done => eval_pattern_expression(first_expr(done), db, env, params, fuel)
     ),
     eval_pattern_expression(expr, db, env, params, fuel)
   )
+
+# where no query runner is at hand (a projection), EXISTS { ... } is unsupported
+def no_subquery_hook(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
+  R.eval_error{R.runtime_unsupported_pattern{}}
+
+def eval_expression(
+  +expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  eval_expression_with(~no_subquery_hook, expr, db, env, params, fuel)
 
 # --- Laws --------------------------------------------------------------------
 
