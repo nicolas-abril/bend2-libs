@@ -3434,10 +3434,14 @@ def error_is_unbound(error: R.CypherRuntimeError) -> Bool:
     case _:
       False{}
 
+# Empty: no bindings, or the marker row a global aggregation over zero rows
+# runs on (ProjectionEval.no_rows_marker).
 def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
   match env:
     case Nil{}:
       True{}
+    case [R.cypher_binding{name, _}]:
+      String.eq(name, " no input rows")
     case _:
       False{}
 
