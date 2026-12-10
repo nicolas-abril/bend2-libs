@@ -510,10 +510,24 @@ proof/wstep.bend (gen_wstep.py) runs W.run by fuel over the slices
 (OW: lim < pos + 258) or with the input short; proof/weof.bend shows the
 last only before the input's end and with fewer than 1024 bytes past the
 reader (We.kin), so a fill always adds input. proof/wget.bend reads an
-output window's bytes as dw_after does (GB). Open: unfolding Wd.dstep
-under the stock checker (its run's fuel wfuel(n, out_lim()) holds a closed
-big Nat that conversion expands); then the drive's step, invariant and
-fuel, and window_complete.
+output window's bytes as dw_after does (GB). dstep takes lim as a
+parameter (run passes out_lim()), so the proofs never expand the closed
+1048560 in wfuel.
+
+window_complete is proved (no TODO). proof/wdv.bend (gen_wdv.py): the
+drive's invariant DI (a live snapshot of the model on z's window from I,
+of N bytes, INV, the windows shown aok, base the history's length, the
+requests at least 32768, and the fuel measure qm(Q, |z| - (I + N)) +
+(|F| - |G|) under qm(Q, f)); DSTEP keeps it over one run (DKL the end,
+DKF the output window full, DKI the input short, in window mode MF), DRV
+ends the drive ok. proof/wlim.bend: out_lim()'s bounds (LIM, LIM3, LIMQ)
+and the fuel's room (QBIG), through U32 comparisons and symbolic
+exponents. proof/wtop.bend: inputs_ok's two modes as facts on the first
+window's size k; proof/wtop2.bend CORE: run's first state has DI (the
+start snapshot, MH{0, fs, ps}, the view z's bits then the pad, the
+tail's bytes and 16 zero bytes, the fuel from fuel >= 4 |z| + 2^20 and
+|out| <= 2^30); proof/wtop3.bend WC: the law, from the stream's
+derivation as cs14's complete_large.
 
 ## Bounds (L8): why every fuel suffices
 
