@@ -139,6 +139,15 @@ law size_u64:
   for hj: {Nat.is_lt(Bt.batch_count(bs), U64.up(56n, 1n)) == True{} : Bool}
   {Nat.is_lt(Pk.lenn(GR.gz_stream(level, crc, bs, n)), U64.up(64n, 1n)) == True{} : Bool}
 
+# How far a gzip file can expand: the members' output is at most 2^15
+# bytes per byte of the file (each DEFLATE symbol, a bit or more, adds at
+# most 258 bytes; gralha-deflate's wratio), for any SPEC-valid file
+law output_bound:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  {Nat.is_lt(Pk.lenn(out), 1n+Nat.mul(Pk.lenn(z), U64.up(15n, 1n))) == True{} : Bool}
+
 # What the encoder writes. The header (Gz.header on a new Sink): ID1 31,
 # ID2 139, CM 8 (DEFLATE), FLG 0, MTIME 0 (four bytes), XFL (2 at level 9,
 # 4 at level 1, else 0), OS 3 (Unix)
