@@ -745,6 +745,16 @@ def show_temporal(v: A.CypherValue) -> Maybe<&2, String>:
     case _:
       None{}
 
+def text_or_empty(m: Maybe<&2, String>) -> String:
+  match m:
+    case Some{t}:
+      t
+    case None{}:
+      ""
+
+def show_temporal_text(v: A.CypherValue) -> String:
+  text_or_empty(show_temporal(v))
+
 # --- Time zones -------------------------------------------------------------------
 #
 # A named zone's rules for one year: its standard and daylight offsets and the
@@ -2101,6 +2111,686 @@ def dur_text_opt(m: Maybe<&2, List<&2, A.CypherMapEntry>>) -> TResult:
 def duration_of_text(text: String) -> TResult:
   dur_text_opt(parse_duration(text))
 
+# --- Arithmetic ---------------------------------------------------------------------
+
+def clock_plus(+c: A.CypherClock, s: A.CypherI64, n: U32) -> A.CypherClock:
+  mo_clock(mo_add_nanos(mo_add_secs(mo{i64_zero(), clock_sod(c), clock_nano(c)}, s), n))
+
+def mo_plus(m: Mo, s: A.CypherI64, n: U32) -> Mo:
+  mo_add_nanos(mo_add_secs(m, s), n)
+
+def ldt_of_mo(+m: Mo) -> A.CypherValue:
+  A.cypher_local_datetime{mo_date(m), mo_clock(m)}
+
+def dt_of_mo(+m: Mo, off: U32, zone: String) -> A.CypherValue:
+  A.cypher_datetime{mo_date(m), mo_clock(m), off, zone}
+
+def dt_plus_instant(v: A.CypherValue, s: A.CypherI64, n: U32) -> TResult:
+  match v:
+    case A.cypher_datetime{+d, c, o, +z}:
+      dt_at_utc(mo_plus(dt_utc(d, c, o), s, n), zs_named{z}, date_year(d))
+    case _:
+      t_ok{v}
+
+def dt_plus(+date: A.CypherDate, +clock: A.CypherClock, +off: U32, +zone: String, +s: A.CypherI64, +n: U32) -> TResult:
+  Bool.pick(TResult, String.is_empty(zone),
+    t_ok{dt_of_mo(mo_plus(mo_of(date, clock), s, n), off, zone)},
+    t_bind(mk_datetime(date, clock, zs_named{zone}), v => dt_plus_instant(v, s, n)))
+
+def date_plus(d: A.CypherDate, m: A.CypherI64, days: A.CypherI64) -> A.CypherDate:
+  date_add_days(date_add_months(d, m), days)
+
+# Neo4j's DurationValue.addTo: months, then days, then seconds and nanoseconds
+# (a date takes the seconds as whole days: dd)
+def plus_value(v: A.CypherValue, +m: A.CypherI64, +d: A.CypherI64, dd: A.CypherI64, +s: A.CypherI64, +n: U32) -> TResult:
+  match v:
+    case A.cypher_date{x}:
+      t_ok{A.cypher_date{date_plus(x, m, i64_add(d, dd))}}
+    case A.cypher_local_time{c}:
+      t_ok{A.cypher_local_time{clock_plus(c, s, n)}}
+    case A.cypher_time{c, o}:
+      t_ok{A.cypher_time{clock_plus(c, s, n), o}}
+    case A.cypher_local_datetime{x, c}:
+      t_ok{ldt_of_mo(mo_plus(mo_of(date_plus(x, m, d), c), s, n))}
+    case A.cypher_datetime{x, c, o, z}:
+      dt_plus(date_plus(x, m, d), c, o, z, s, n)
+    case _:
+      t_none{}
+
+def plus_comps(v: A.CypherValue, c: A.CypherDuration, dd: A.CypherI64) -> TResult:
+  match c:
+    case A.cypher_dur{m, d, s, n}:
+      plus_value(v, m, d, dd, s, n)
+
+def add_dur(v: A.CypherValue, dur: A.CypherDuration, negate: Bool) -> TResult:
+  match dur:
+    case A.cypher_dur{+m, +d, +s, +n}:
+      match negate:
+        case True{}:
+          plus_comps(v, dur_neg(A.cypher_dur{m, d, s, n}), i64_neg(i64_tquot(s, 86400)))
+        case False{}:
+          plus_comps(v, A.cypher_dur{m, d, s, n}, i64_tquot(s, 86400))
+
+def dur_times(a: A.CypherDuration, +k: A.CypherValue) -> TResult:
+  match k:
+    case A.cypher_float{x}:
+      t_ok{A.cypher_duration{dur_scale(a, x, False{})}}
+    case A.cypher_integer{_}:
+      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
+    case A.cypher_negative_integer{_}:
+      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
+    case A.cypher_wide_integer{_, _, _}:
+      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
+    case _:
+      t_none{}
+
+def is_number(v: A.CypherValue) -> Bool:
+  match v:
+    case A.cypher_float{_}:
+      True{}
+    case A.cypher_integer{_}:
+      True{}
+    case A.cypher_negative_integer{_}:
+      True{}
+    case A.cypher_wide_integer{_, _, _}:
+      True{}
+    case _:
+      False{}
+
+# l + r for temporal operands (t_none: not a temporal operation)
+def temporal_add(+l: A.CypherValue, +r: A.CypherValue) -> TResult:
+  match l r:
+    case A.cypher_duration{a} A.cypher_duration{b}:
+      t_ok{A.cypher_duration{dur_add(a, b)}}
+    case A.cypher_duration{a} _:
+      add_dur(r, a, False{})
+    case _ A.cypher_duration{b}:
+      add_dur(l, b, False{})
+    case _ _:
+      t_none{}
+
+def temporal_sub(+l: A.CypherValue, +r: A.CypherValue) -> TResult:
+  match l r:
+    case A.cypher_duration{a} A.cypher_duration{b}:
+      t_ok{A.cypher_duration{dur_add(a, dur_neg(b))}}
+    case _ A.cypher_duration{b}:
+      add_dur(l, b, True{})
+    case _ _:
+      t_none{}
+
+def temporal_mul(+l: A.CypherValue, +r: A.CypherValue) -> TResult:
+  match l r:
+    case A.cypher_duration{a} _:
+      dur_times(a, r)
+    case _ A.cypher_duration{b}:
+      dur_times(b, l)
+    case _ _:
+      t_none{}
+
+def temporal_div(+l: A.CypherValue, +r: A.CypherValue) -> TResult:
+  match l:
+    case A.cypher_duration{a}:
+      Bool.pick(TResult, is_number(r), t_ok{A.cypher_duration{dur_scale(a, f64_of(r), True{})}}, t_none{})
+    case _:
+      t_none{}
+
+# --- Durations between values ---------------------------------------------------------
+
+# a value as a point: whether it has a date, its date (else 1970-01-01), time and zone
+type Pt is Data:
+  pt{has_date: Bool, date: A.CypherDate, clock: A.CypherClock, src: Src}
+
+def pt_of(v: A.CypherValue) -> Maybe<&2, Pt>:
+  match v:
+    case A.cypher_date{d}:
+      Some{pt{True{}, d, clock_midnight(), src_none{}}}
+    case A.cypher_local_time{c}:
+      Some{pt{False{}, jan1(1970), c, src_none{}}}
+    case A.cypher_time{c, o}:
+      Some{pt{False{}, jan1(1970), c, src_zone{o, ""}}}
+    case A.cypher_local_datetime{d, c}:
+      Some{pt{True{}, d, c, src_none{}}}
+    case A.cypher_datetime{d, c, o, z}:
+      Some{pt{True{}, d, c, src_zone{o, z}}}
+    case _:
+      None{}
+
+def pt_has(p: Pt) -> Bool:
+  match p:
+    case pt{h, _, _, _}:
+      h
+
+def pt_date(p: Pt) -> A.CypherDate:
+  match p:
+    case pt{_, d, _, _}:
+      d
+
+def pt_src(p: Pt) -> Src:
+  match p:
+    case pt{_, _, _, s}:
+      s
+
+def pt_with_date(p: Pt, other: A.CypherDate) -> Pt:
+  match p:
+    case pt{h, d, c, s}:
+      match h:
+        case True{}:
+          pt{True{}, d, c, s}
+        case False{}:
+          pt{False{}, other, c, s}
+
+def resolved_offset(r: Resolved) -> U32:
+  match r:
+    case resolved{o, _}:
+      o
+
+def named_offset(zy: Maybe<&2, ZoneYear>, +l: Mo) -> U32:
+  match zy:
+    case Some{z}:
+      resolved_offset(zone_resolve(z, l))
+    case None{}:
+      0
+
+# a zone given to a local point: its offset there
+def adopt(other: Src, +d: A.CypherDate, +c: A.CypherClock) -> Src:
+  match other:
+    case src_none{}:
+      src_none{}
+    case src_zone{o, +n}:
+      Bool.pick(Src, String.is_empty(n), src_zone{o, n}, src_zone{named_offset(zone_year_of(n, date_year(d)), mo_of(d, c)), n})
+
+def pt_with_src(p: Pt, other: Src) -> Pt:
+  match p:
+    case pt{h, +d, +c, s}:
+      match s:
+        case src_none{}:
+          pt{h, d, c, adopt(other, d, c)}
+        case src_zone{o, n}:
+          pt{h, d, c, src_zone{o, n}}
+
+def src_offset(s: Src) -> U32:
+  match s:
+    case src_none{}:
+      0
+    case src_zone{o, _}:
+      o
+
+def pt_utc(p: Pt) -> Mo:
+  match p:
+    case pt{_, d, c, s}:
+      dt_utc(d, c, src_offset(s))
+
+# b - a in seconds and nanoseconds
+def mo_diff(a: Mo, b: Mo) -> A.CypherDuration:
+  match a b:
+    case mo{ad, as, an} mo{bd, bs, bn}:
+      dur_norm(i64_zero(), i64_zero(), i64_add(i64_mul_u32(i64_sub(bd, ad), 86400), i64_sub(i64_u32(bs), i64_u32(as))), i64_sub(i64_u32(bn), i64_u32(an)))
+
+def clock_cmp(+a: A.CypherClock, +b: A.CypherClock) -> Cmp:
+  i64_cmp_go(U32.cmp(clock_sod(a), clock_sod(b)), clock_nano(a), clock_nano(b))
+
+# Java's LocalDateTime.until: the end date moved a day when its time is not yet reached
+def end_date_go(dc: Cmp, tc: Cmp, +bd: A.CypherDate) -> A.CypherDate:
+  match dc:
+    case GT{}:
+      Bool.pick(A.CypherDate, Cmp.is_lt(tc), date_add_days(bd, i64_neg(i64_u32(1))), bd)
+    case LT{}:
+      Bool.pick(A.CypherDate, Cmp.is_gt(tc), date_add_days(bd, i64_u32(1)), bd)
+    case EQ{}:
+      bd
+    
+
+def end_date(+ad: A.CypherDate, +ac: A.CypherClock, +bd: A.CypherDate, +bc: A.CypherClock) -> A.CypherDate:
+  end_date_go(date_cmp(bd, ad), clock_cmp(bc, ac), bd)
+
+def packed_month(d: A.CypherDate) -> A.CypherI64:
+  match d:
+    case A.cypher_ymd{y, m, x}:
+      i64_add(i64_mul_u32(i64_add(i64_mul_u32(i64_i32(y), 12), i64_u32(U32.sub(m, 1))), 32), i64_u32(x))
+
+def months_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> A.CypherI64:
+  i64_tquot(i64_sub(packed_month(end_date(ad, ac, bd, bc)), packed_month(ad)), 32)
+
+def days_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> A.CypherI64:
+  i64_sub(date_epoch(end_date(ad, ac, bd, bc)), date_epoch(ad))
+
+def zy_offset_named(zy: Maybe<&2, ZoneYear>, +u: Mo) -> U32:
+  match zy:
+    case Some{z}:
+      zy_offset_at(z, u)
+    case None{}:
+      0
+
+def pt_offset_at(s: Src, +u: Mo, +year: U32) -> U32:
+  match s:
+    case src_none{}:
+      0
+    case src_zone{o, +n}:
+      Bool.pick(U32, String.is_empty(n), o, zy_offset_named(zone_year_of(n, year), u))
+
+def pt_resolve(s: Src, +d: A.CypherDate, +c: A.CypherClock) -> U32:
+  match s:
+    case src_none{}:
+      0
+    case src_zone{o, +n}:
+      Bool.pick(U32, String.is_empty(n), o, named_offset(zone_year_of(n, date_year(d)), mo_of(d, c)))
+
+def between_dates_go(which: U32, +ad: A.CypherDate, +ac: A.CypherClock, +s: Src, +ub: Mo, +bd: A.CypherDate, +bc: A.CypherClock) -> A.CypherDuration:
+  match which:
+    case 1:
+      A.cypher_dur{months_until(ad, ac, bd, bc), i64_zero(), i64_zero(), 0}
+    case 2:
+      A.cypher_dur{i64_zero(), days_until(ad, ac, bd, bc), i64_zero(), 0}
+    case _:
+      +months = months_until(ad, ac, bd, bc)
+      +a1 = date_add_months(ad, months)
+      +days = days_until(a1, ac, bd, bc)
+      +a2 = date_add_days(a1, days)
+      dur_add(A.cypher_dur{months, days, i64_zero(), 0}, mo_diff(dt_utc(a2, ac, pt_resolve(s, a2, ac)), ub))
+
+# b in a's zone (local moment), then months, days and the rest (Neo4j's durationBetween)
+def between_dates(a: Pt, +ub: Mo, which: U32) -> A.CypherDuration:
+  match a:
+    case pt{_, +ad, +ac, +s}:
+      +bl = mo_shift(ub, pt_offset_at(s, ub, date_year(ad)))
+      between_dates_go(which, ad, ac, s, ub, mo_date(bl), mo_clock(bl))
+
+def between_pts(+both: Bool, +a: Pt, +b: Pt, +which: U32) -> A.CypherDuration:
+  Bool.pick(A.CypherDuration, Bool.or(U32.is_eq(which, 3), Bool.not(both)),
+    Bool.pick(A.CypherDuration, Bool.and(Bool.not(U32.is_eq(which, 3)), Bool.or(U32.is_eq(which, 1), U32.is_eq(which, 2))), dur_zero(), mo_diff(pt_utc(a), pt_utc(b))),
+    between_dates(a, pt_utc(b), which))
+
+def between_go(+a: Pt, +b: Pt, which: U32) -> A.CypherDuration:
+  +a1 = pt_with_date(a, pt_date(b))
+  +b1 = pt_with_date(b, pt_date(a))
+  between_pts(Bool.and(pt_has(a), pt_has(b)), pt_with_src(a1, pt_src(b1)), pt_with_src(b1, pt_src(a1)), which)
+
+def between_opt(a: Maybe<&2, Pt>, b: Maybe<&2, Pt>, which: U32) -> TResult:
+  match a b:
+    case Some{x} Some{y}:
+      t_ok{A.cypher_duration{between_go(x, y, which)}}
+    case _ _:
+      t_err{"expected temporal values"}
+
+# duration.between (0), inMonths (1), inDays (2), inSeconds (3)
+def temporal_between(which: U32, l: A.CypherValue, r: A.CypherValue) -> TResult:
+  between_opt(pt_of(l), pt_of(r), which)
+
+# --- Truncation --------------------------------------------------------------------------
+
+def floor_year(+y: U32, +k: U32) -> U32:
+  i64_lo(i64_mul_u32(q64_q(i64_floordiv(i64_i32(y), k)), k))
+
+def trunc_week(+d: A.CypherDate) -> A.CypherDate:
+  +z = date_epoch(d)
+  civil_from_days(i64_sub(z, i64_u32(U32.sub(epoch_dow(z), 1))))
+
+def week_year_start(w: WeekInfo) -> A.CypherDate:
+  match w:
+    case week_info{y, _, _}:
+      date_of_week(y, 1, 1)
+
+def trunc_date(+unit: String, d: A.CypherDate) -> Maybe<&2, A.CypherDate>:
+  match d:
+    case A.cypher_ymd{+y, +m, +x}:
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "millennium"), Some{jan1(floor_year(y, 1000))},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "century"), Some{jan1(floor_year(y, 100))},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "decade"), Some{jan1(floor_year(y, 10))},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "year"), Some{jan1(y)},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "weekYear"), Some{week_year_start(date_week_info(A.cypher_ymd{y, m, x}))},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "quarter"), Some{A.cypher_ymd{y, quarter_start(quarter_of(m)), 1}},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "month"), Some{A.cypher_ymd{y, m, 1}},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "week"), Some{trunc_week(A.cypher_ymd{y, m, x})},
+      Bool.pick(Maybe<&2, A.CypherDate>, String.eq(unit, "day"), Some{A.cypher_ymd{y, m, x}}, None{})))))))))
+
+def trunc_clock(+unit: String, c: A.CypherClock) -> Maybe<&2, A.CypherClock>:
+  match c:
+    case A.cypher_hms{+h, +m, +s, +n}:
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "hour"), Some{A.cypher_hms{h, 0, 0, 0}},
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "minute"), Some{A.cypher_hms{h, m, 0, 0}},
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "second"), Some{A.cypher_hms{h, m, s, 0}},
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "millisecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, umod(n, 1000000))}},
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "microsecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, umod(n, 1000))}}, None{})))))
+
+def is_date_unit(+unit: String) -> Bool:
+  Bool.or(String.eq(unit, "millennium"), Bool.or(String.eq(unit, "century"), Bool.or(String.eq(unit, "decade"),
+  Bool.or(String.eq(unit, "year"), Bool.or(String.eq(unit, "weekYear"), Bool.or(String.eq(unit, "quarter"),
+  Bool.or(String.eq(unit, "month"), Bool.or(String.eq(unit, "week"), String.eq(unit, "day")))))))))
+
+def trunc_date_opt(+unit: String, m: Maybe<&2, A.CypherDate>) -> Maybe<&2, A.CypherDate>:
+  match m:
+    case Some{d}:
+      trunc_date(unit, d)
+    case None{}:
+      None{}
+
+def trunc_clock_opt(+unit: String, m: Maybe<&2, A.CypherClock>) -> Maybe<&2, A.CypherClock>:
+  match m:
+    case Some{c}:
+      trunc_clock(unit, c)
+    case None{}:
+      None{}
+
+def truncate_go(date_unit: Bool, kind: TKind, +unit: String, +v: A.CypherValue, +e: List<&2, A.CypherMapEntry>) -> TResult:
+  match date_unit:
+    case True{}:
+      build(kind, e, trunc_date_opt(unit, v_date(v)), Some{clock_midnight()}, v_src(v), False{})
+    case False{}:
+      build(kind, e, v_date(v), trunc_clock_opt(unit, v_clock(v)), v_src(v), False{})
+
+# kind.truncate(unit, v, fields): v cut to the unit, then the fields set
+# (a timezone field replaces the zone)
+def temporal_truncate(kind: TKind, +unit: String, v: A.CypherValue, e: List<&2, A.CypherMapEntry>) -> TResult:
+  truncate_go(is_date_unit(unit), kind, unit, v, e)
+
+# --- Fields --------------------------------------------------------------------------------
+
+def int_value(n: U32) -> A.CypherValue:
+  A.cypher_integer{n}
+
+def date_prop(+d: A.CypherDate, +key: String) -> Maybe<&2, A.CypherValue>:
+  +wi = date_week_info(d)
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "year"), Some{i64_value(i64_i32(date_year(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarter"), Some{int_value(quarter_of(date_month(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "month"), Some{int_value(date_month(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "week"), Some{int_value(or_def(bw_week(Some{wi}), 0))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weekYear"), Some{i64_value(i64_i32(or_def(bw_year(Some{wi}), 0)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "day"), Some{int_value(date_day(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "ordinalDay"), Some{int_value(date_ordinal(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(String.eq(key, "weekDay"), String.eq(key, "dayOfWeek")), Some{int_value(epoch_dow(date_epoch(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "dayOfQuarter"), Some{int_value(date_day_of_quarter(d))}, None{})))))))))
+
+def clock_prop(c: A.CypherClock, +key: String) -> Maybe<&2, A.CypherValue>:
+  match c:
+    case A.cypher_hms{h, m, s, +n}:
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hour"), Some{int_value(h)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minute"), Some{int_value(m)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "second"), Some{int_value(s)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecond"), Some{int_value(udiv(n, 1000000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecond"), Some{int_value(udiv(n, 1000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecond"), Some{int_value(n)}, None{}))))))
+
+def i32_value(+x: U32) -> A.CypherValue:
+  i64_value(i64_i32(x))
+
+def i32_tquot(+x: U32, d: U32) -> U32:
+  i64_lo(i64_tquot(i64_i32(x), d))
+
+def zone_prop(+o: U32, +z: String, +key: String) -> Maybe<&2, A.CypherValue>:
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "timezone"), Some{A.cypher_string{Bool.pick(String, String.is_empty(z), show_offset(o), z)}},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offset"), Some{A.cypher_string{show_offset(o)}},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offsetMinutes"), Some{i32_value(i32_tquot(o, 60))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offsetSeconds"), Some{i32_value(o)}, None{}))))
+
+def epoch_secs(+u: Mo) -> A.CypherI64:
+  match u:
+    case mo{d, s, _}:
+      i64_add(i64_mul_u32(d, 86400), i64_u32(s))
+
+def epoch_prop(+d: A.CypherDate, +c: A.CypherClock, +o: U32, +key: String) -> Maybe<&2, A.CypherValue>:
+  +secs = epoch_secs(dt_utc(d, c, o))
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochSeconds"), Some{i64_value(secs)},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochMillis"), Some{i64_value(i64_add(i64_mul_u32(secs, 1000), i64_u32(udiv(clock_nano(c), 1000000))))}, None{}))
+
+def or_value(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match a:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      b
+
+def dur_prop(d: A.CypherDuration, +key: String) -> Maybe<&2, A.CypherValue>:
+  match d:
+    case A.cypher_dur{+m, +dd, +s, +n}:
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "years"), Some{i64_value(i64_tquot(m, 12))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarters"), Some{i64_value(i64_tquot(m, 3))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "months"), Some{i64_value(m)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weeks"), Some{i64_value(i64_tquot(dd, 7))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "days"), Some{i64_value(dd)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hours"), Some{i64_value(i64_tquot(s, 3600))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutes"), Some{i64_value(i64_tquot(s, 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "seconds"), Some{i64_value(s)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "milliseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000), i64_u32(udiv(n, 1000000))))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000000), i64_u32(udiv(n, 1000))))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanoseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000000000), i64_u32(n)))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quartersOfYear"), Some{i64_value(i64_trem(i64_tquot(m, 3), 4))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfQuarter"), Some{i64_value(i64_trem(m, 3))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfYear"), Some{i64_value(i64_trem(m, 12))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "daysOfWeek"), Some{i64_value(i64_trem(dd, 7))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutesOfHour"), Some{i64_value(i64_trem(i64_tquot(s, 60), 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "secondsOfMinute"), Some{i64_value(i64_trem(s, 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecondsOfSecond"), Some{int_value(udiv(n, 1000000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecondsOfSecond"), Some{int_value(udiv(n, 1000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecondsOfSecond"), Some{int_value(n)}, None{}))))))))))))))))))))
+
+# v.key for a temporal value (None: no such field)
+def temporal_property(v: A.CypherValue, +key: String) -> Maybe<&2, A.CypherValue>:
+  match v:
+    case A.cypher_date{d}:
+      date_prop(d, key)
+    case A.cypher_local_time{c}:
+      clock_prop(c, key)
+    case A.cypher_time{c, o}:
+      or_value(clock_prop(c, key), zone_prop(o, "", key))
+    case A.cypher_local_datetime{+d, c}:
+      or_value(date_prop(d, key), clock_prop(c, key))
+    case A.cypher_datetime{+d, +c, +o, z}:
+      or_value(date_prop(d, key), or_value(clock_prop(c, key), or_value(zone_prop(o, z, key), epoch_prop(d, c, o, key))))
+    case A.cypher_duration{d}:
+      dur_prop(d, key)
+    case _:
+      None{}
+
+# --- Order and equality ---------------------------------------------------------------
+
+def then_cmp(c: Cmp, d: Cmp) -> Cmp:
+  match c:
+    case EQ{}:
+      d
+    case LT{}:
+      LT{}
+    case GT{}:
+      GT{}
+
+def time_key(c: A.CypherClock, o: U32) -> U32:
+  U32.sub(clock_sod(c), o)
+
+def dur_cmp(a: A.CypherDuration, b: A.CypherDuration) -> Cmp:
+  match a b:
+    case A.cypher_dur{am, ad, as, an} A.cypher_dur{bm, bd, bs, bn}:
+      then_cmp(i64_cmp(am, bm), then_cmp(i64_cmp(ad, bd), then_cmp(i64_cmp(as, bs), U32.cmp(an, bn))))
+
+# chronological order within one temporal type (None: not comparable);
+# durations only when with_durations (ORDER BY)
+def temporal_order(with_durations: Bool, l: A.CypherValue, r: A.CypherValue) -> Maybe<&2, Cmp>:
+  match l r:
+    case A.cypher_date{a} A.cypher_date{b}:
+      Some{date_cmp(a, b)}
+    case A.cypher_local_time{a} A.cypher_local_time{b}:
+      Some{clock_cmp(a, b)}
+    case A.cypher_time{+a, ao} A.cypher_time{+b, bo}:
+      Some{then_cmp(i32_cmp(time_key(a, ao), time_key(b, bo)), U32.cmp(clock_nano(a), clock_nano(b)))}
+    case A.cypher_local_datetime{ad, ac} A.cypher_local_datetime{bd, bc}:
+      Some{then_cmp(date_cmp(ad, bd), clock_cmp(ac, bc))}
+    case A.cypher_datetime{ad, ac, ao, _} A.cypher_datetime{bd, bc, bo, _}:
+      Some{mo_cmp(dt_utc(ad, ac, ao), dt_utc(bd, bc, bo))}
+    case A.cypher_duration{a} A.cypher_duration{b}:
+      Bool.pick(Maybe<&2, Cmp>, with_durations, Some{dur_cmp(a, b)}, None{})
+    case _ _:
+      None{}
+
+def ymd_eq(a: A.CypherDate, b: A.CypherDate) -> Bool:
+  match a b:
+    case A.cypher_ymd{ay, am, ad} A.cypher_ymd{by, bm, bd}:
+      Bool.and(U32.is_eq(ay, by), Bool.and(U32.is_eq(am, bm), U32.is_eq(ad, bd)))
+
+def hms_eq(a: A.CypherClock, b: A.CypherClock) -> Bool:
+  match a b:
+    case A.cypher_hms{ah, am, as, an} A.cypher_hms{bh, bm, bs, bn}:
+      Bool.and(Bool.and(U32.is_eq(ah, bh), U32.is_eq(am, bm)), Bool.and(U32.is_eq(as, bs), U32.is_eq(an, bn)))
+
+def dur_eq(a: A.CypherDuration, b: A.CypherDuration) -> Bool:
+  Cmp.is_eq(dur_cmp(a, b))
+
+# equality of temporal values (Neo4j: the same fields, zone included)
+def temporal_eq(l: A.CypherValue, r: A.CypherValue) -> Bool:
+  match l r:
+    case A.cypher_date{a} A.cypher_date{b}:
+      ymd_eq(a, b)
+    case A.cypher_local_time{a} A.cypher_local_time{b}:
+      hms_eq(a, b)
+    case A.cypher_time{a, ao} A.cypher_time{b, bo}:
+      Bool.and(hms_eq(a, b), U32.is_eq(ao, bo))
+    case A.cypher_local_datetime{ad, ac} A.cypher_local_datetime{bd, bc}:
+      Bool.and(ymd_eq(ad, bd), hms_eq(ac, bc))
+    case A.cypher_datetime{ad, ac, ao, az} A.cypher_datetime{bd, bc, bo, bz}:
+      Bool.and(Bool.and(ymd_eq(ad, bd), hms_eq(ac, bc)), Bool.and(U32.is_eq(ao, bo), String.eq(az, bz)))
+    case A.cypher_duration{a} A.cypher_duration{b}:
+      dur_eq(a, b)
+    case _ _:
+      False{}
+
+# --- Functions ---------------------------------------------------------------------------
+
+def kind_of_name(+name: String) -> Maybe<&2, TKind>:
+  Bool.pick(Maybe<&2, TKind>, String.eq(name, "date"), Some{k_date{}},
+  Bool.pick(Maybe<&2, TKind>, String.eq(name, "localtime"), Some{k_localtime{}},
+  Bool.pick(Maybe<&2, TKind>, String.eq(name, "time"), Some{k_time{}},
+  Bool.pick(Maybe<&2, TKind>, String.eq(name, "localdatetime"), Some{k_localdatetime{}},
+  Bool.pick(Maybe<&2, TKind>, String.eq(name, "datetime"), Some{k_datetime{}}, None{})))))
+
+def construct_kind(kind: TKind, +args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case Nil{}:
+      t_ok{now_value(kind)}
+    case [A.cypher_null{}]:
+      t_ok{A.cypher_null{}}
+    case [A.cypher_string{text}]:
+      from_text(kind, text)
+    case [A.cypher_map{entries}]:
+      from_map(kind, entries)
+    case [v]:
+      from_other(kind, v)
+    case _:
+      t_err{"expected one argument"}
+
+def construct_duration(+args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case [A.cypher_null{}]:
+      t_ok{A.cypher_null{}}
+    case [A.cypher_string{text}]:
+      duration_of_text(text)
+    case [A.cypher_map{entries}]:
+      t_ok{A.cypher_duration{dur_of_entries(entries)}}
+    case [A.cypher_duration{d}]:
+      t_ok{A.cypher_duration{d}}
+    case _:
+      t_err{"expected a string or a map"}
+
+def construct_opt(m: Maybe<&2, TKind>, +args: List<&2, A.CypherValue>) -> TResult:
+  match m:
+    case Some{k}:
+      construct_kind(k, args)
+    case None{}:
+      t_none{}
+
+# date(..), localtime(..), time(..), localdatetime(..), datetime(..), duration(..)
+# (name in lower case; t_none: not a temporal function)
+def temporal_construct(+name: String, +args: List<&2, A.CypherValue>) -> TResult:
+  Bool.pick(TResult, String.eq(name, "duration"), construct_duration(args), construct_opt(kind_of_name(name), args))
+
+def before_dot(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{+c, t}:
+      Bool.pick(String, U32.is_eq(Char.to_u32(c), 46), SNil{}, SCon{c, before_dot(t)})
+
+def after_dot(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{+c, +t}:
+      Bool.pick(String, U32.is_eq(Char.to_u32(c), 46), t, after_dot(t))
+
+def any_null(args: List<&2, A.CypherValue>) -> Bool:
+  match args:
+    case Nil{}:
+      False{}
+    case A.cypher_null{} <> _:
+      True{}
+    case _ <> rest:
+      any_null(rest)
+
+def between_args(which: U32, +args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case [a, b]:
+      temporal_between(which, a, b)
+    case _:
+      t_err{"expected two arguments"}
+
+def truncate_args(kind: TKind, +args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case [A.cypher_string{unit}, v]:
+      temporal_truncate(kind, unit, v, Nil{})
+    case [A.cypher_string{unit}, v, A.cypher_map{e}]:
+      temporal_truncate(kind, unit, v, e)
+    case _:
+      t_err{"expected a unit, a temporal value and a map"}
+
+def clock_args(kind: TKind, +args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case Nil{}:
+      t_ok{now_value(kind)}
+    case [A.cypher_string{tz}]:
+      build(kind, [A.cypher_map_entry{"timezone", A.cypher_string{tz}}], Some{jan1(1970)}, Some{clock_midnight()}, src_zone{0, ""}, True{})
+    case _:
+      t_err{"expected a time zone"}
+
+def epoch_value(+secs: A.CypherI64, nanos: U32) -> A.CypherValue:
+  dt_of_mo(mo_add_nanos(mo_add_secs(mo{i64_zero(), 0, 0}, secs), nanos), 0, "")
+
+def epoch_millis(v: Q64) -> A.CypherValue:
+  match v:
+    case q64{q, r}:
+      epoch_value(q, U32.mul(r, 1000000))
+
+def fromepoch_args(millis: Bool, +args: List<&2, A.CypherValue>) -> TResult:
+  match millis:
+    case True{}:
+      match args:
+        case [ms]:
+          t_ok{epoch_millis(i64_floordiv(int64_of(ms), 1000))}
+        case _:
+          t_err{"expected milliseconds"}
+    case False{}:
+      match args:
+        case [s, n]:
+          t_ok{epoch_value(int64_of(s), i64_lo(int64_of(n)))}
+        case _:
+          t_err{"expected seconds and nanoseconds"}
+
+def ns_kind(+prefix: String, +suffix: String, +args: List<&2, A.CypherValue>, m: Maybe<&2, TKind>) -> TResult:
+  match m:
+    case Some{+kind}:
+      Bool.pick(TResult, String.eq(suffix, "truncate"), truncate_args(kind, args),
+      Bool.pick(TResult, Bool.or(String.eq(suffix, "transaction"), Bool.or(String.eq(suffix, "statement"), String.eq(suffix, "realtime"))), clock_args(kind, args),
+      Bool.pick(TResult, Bool.and(String.eq(prefix, "datetime"), String.eq(suffix, "fromepoch")), fromepoch_args(False{}, args),
+      Bool.pick(TResult, Bool.and(String.eq(prefix, "datetime"), String.eq(suffix, "fromepochmillis")), fromepoch_args(True{}, args), t_none{}))))
+    case None{}:
+      Bool.pick(TResult, String.eq(prefix, "duration"),
+        Bool.pick(TResult, String.eq(suffix, "between"), between_args(0, args),
+        Bool.pick(TResult, String.eq(suffix, "inmonths"), between_args(1, args),
+        Bool.pick(TResult, String.eq(suffix, "indays"), between_args(2, args),
+        Bool.pick(TResult, String.eq(suffix, "inseconds"), between_args(3, args), t_none{})))),
+        t_none{})
+
+# date.truncate, duration.between, datetime.fromepoch, ... (name in lower case,
+# except truncate units; t_none: not one of them); a null argument gives null
+def temporal_namespace(+name: String, +args: List<&2, A.CypherValue>) -> TResult:
+  +prefix = before_dot(name)
+  Bool.pick(TResult, any_null(args), t_ok{A.cypher_null{}}, ns_kind(prefix, after_dot(name), args, kind_of_name(prefix)))
+
 # --- Laws ------------------------------------------------------------------------
 
 law calendar_roundtrip:
@@ -2119,3 +2809,14 @@ law calendar_back:
 
 def calendar_back():
   {==}
+
+def literal_of(r: TResult) -> A.CypherValue:
+  match r:
+    case t_ok{v}:
+      v
+    case _:
+      A.cypher_null{}
+
+# a temporal literal (DATE '...'): null when the text is not one
+def temporal_literal(+name: String, +text: String) -> A.CypherValue:
+  literal_of(temporal_construct(name, [A.cypher_string{text}]))

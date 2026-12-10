@@ -3,6 +3,7 @@ import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Show.bend as S
 import ./Integer.bend as I
+import ./Temporal.bend as T
 
 # Deterministic total ordering for openCypher values.
 
@@ -48,13 +49,13 @@ def value_rank(value: A.CypherValue) -> U32:
       4
     case A.cypher_point{_}:
       5
-    case A.cypher_datetime{_}:
+    case A.cypher_datetime{_, _, _, _}:
       6
-    case A.cypher_local_datetime{_}:
+    case A.cypher_local_datetime{_, _}:
       7
     case A.cypher_date{_}:
       8
-    case A.cypher_time{_}:
+    case A.cypher_time{_, _}:
       9
     case A.cypher_local_time{_}:
       10
@@ -129,6 +130,7 @@ type CypherRankedValue is Data:
   ranked_list{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
   ranked_map{left: List<&2, A.CypherMapEntry>, right: List<&2, A.CypherMapEntry>}
   ranked_show{left: A.CypherValue, right: A.CypherValue}
+  ranked_cmp{order: Cmp}
 
 def map_entries_are_le(
   left: A.CypherMapEntry,
@@ -142,6 +144,17 @@ def sort_map_entries(
   entries: List<&2, A.CypherMapEntry>
 ) -> List<&2, A.CypherMapEntry>:
   List.sort(~A.CypherMapEntry, ~map_entries_are_le, entries)
+
+def temporal_cmp_opt(m: Maybe<&2, Cmp>) -> Cmp:
+  match m:
+    case Some{c}:
+      c
+    case None{}:
+      EQ{}
+
+# chronological, within one temporal type
+def temporal_cmp(left: A.CypherValue, right: A.CypherValue) -> Cmp:
+  temporal_cmp_opt(T.temporal_order(True{}, left, right))
 
 def classify_ranked(
   +left: A.CypherValue,
@@ -189,18 +202,18 @@ def classify_ranked(
       ranked_text{a, b}
     case A.cypher_bytes{a} A.cypher_bytes{b}:
       ranked_list{byte_values(a), byte_values(b)}
-    case A.cypher_date{a} A.cypher_date{b}:
-      ranked_text{a, b}
-    case A.cypher_time{a} A.cypher_time{b}:
-      ranked_text{a, b}
-    case A.cypher_local_time{a} A.cypher_local_time{b}:
-      ranked_text{a, b}
-    case A.cypher_local_datetime{a} A.cypher_local_datetime{b}:
-      ranked_text{a, b}
-    case A.cypher_datetime{a} A.cypher_datetime{b}:
-      ranked_text{a, b}
-    case A.cypher_duration{a} A.cypher_duration{b}:
-      ranked_text{a, b}
+    case A.cypher_date{_} A.cypher_date{_}:
+      ranked_cmp{temporal_cmp(left, right)}
+    case A.cypher_time{_, _} A.cypher_time{_, _}:
+      ranked_cmp{temporal_cmp(left, right)}
+    case A.cypher_local_time{_} A.cypher_local_time{_}:
+      ranked_cmp{temporal_cmp(left, right)}
+    case A.cypher_local_datetime{_, _} A.cypher_local_datetime{_, _}:
+      ranked_cmp{temporal_cmp(left, right)}
+    case A.cypher_datetime{_, _, _, _} A.cypher_datetime{_, _, _, _}:
+      ranked_cmp{temporal_cmp(left, right)}
+    case A.cypher_duration{_} A.cypher_duration{_}:
+      ranked_cmp{temporal_cmp(left, right)}
     case A.cypher_point{a} A.cypher_point{b}:
       ranked_text{a, b}
     case A.cypher_list{a} A.cypher_list{b}:
@@ -288,6 +301,8 @@ def compare_go(
               )
             case ranked_show{a, b}:
               String.order(S.show_value(a), S.show_value(b))
+            case ranked_cmp{order}:
+              order
 
         case compare_lists_mode{left_items, right_items}:
           match left_items right_items:

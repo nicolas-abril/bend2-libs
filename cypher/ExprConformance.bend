@@ -176,7 +176,7 @@ law conformance_temporal_literal:
     R.empty_database(),
     Nil{},
     Nil{}
-  ) == R.eval_ok{A.cypher_date{"2026-11-28"}} : R.CypherEval<A.CypherValue>}
+  ) == R.eval_ok{A.cypher_date{A.cypher_ymd{2026, 11, 28}}} : R.CypherEval<A.CypherValue>}
 
 def conformance_temporal_literal():
   {==}

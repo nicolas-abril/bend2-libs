@@ -2,6 +2,7 @@ import Base
 import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Integer.bend as I
+import ./Temporal.bend as T
 
 # Deterministic openCypher value formatting for conformance reports.
 
@@ -66,18 +67,18 @@ def show_go(
             case A.cypher_bytes{+bytes}:
               +values = byte_values_go(bytes, Nil{})
               show_go(next_fuel, current, show_list_mode{values, True{}, "["})
-            case A.cypher_date{text}:
-              "DATE " ++ show_string(text)
-            case A.cypher_time{text}:
-              "TIME " ++ show_string(text)
-            case A.cypher_local_time{text}:
-              "LOCALTIME " ++ show_string(text)
-            case A.cypher_local_datetime{text}:
-              "LOCALDATETIME " ++ show_string(text)
-            case A.cypher_datetime{text}:
-              "DATETIME " ++ show_string(text)
-            case A.cypher_duration{text}:
-              "DURATION " ++ show_string(text)
+            case A.cypher_date{_}:
+              "DATE " ++ show_string(T.show_temporal_text(current))
+            case A.cypher_time{_, _}:
+              "TIME " ++ show_string(T.show_temporal_text(current))
+            case A.cypher_local_time{_}:
+              "LOCALTIME " ++ show_string(T.show_temporal_text(current))
+            case A.cypher_local_datetime{_, _}:
+              "LOCALDATETIME " ++ show_string(T.show_temporal_text(current))
+            case A.cypher_datetime{_, _, _, _}:
+              "DATETIME " ++ show_string(T.show_temporal_text(current))
+            case A.cypher_duration{_}:
+              "DURATION " ++ show_string(T.show_temporal_text(current))
             case A.cypher_point{text}:
               "POINT " ++ show_string(text)
             case A.cypher_list{+values}:
@@ -142,7 +143,7 @@ def shows_nested_values():
   {==}
 
 law shows_temporal_value:
-  {show_value(A.cypher_date{"2026-11-27"}) == "DATE '2026-11-27'" : String}
+  {show_value(A.cypher_date{A.cypher_ymd{2026, 11, 27}}) == "DATE '2026-11-27'" : String}
 
 def shows_temporal_value():
   {==}
