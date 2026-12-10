@@ -105,17 +105,6 @@ EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
     ("clauses/set/Set1.feature", 109): "checker normalization limit on comprehension law (devs/issues/cypher-comprehension-law-check-normalization.md)",
-    **{
-        (path, line): "nested pattern expressions are unsupported"
-        for path, lines in {
-            "expressions/pattern/Pattern1.feature": [356, 372, 387],
-            "clauses/match-where/MatchWhere4.feature": [51],
-            "clauses/with-where/WithWhere4.feature": [52],
-            "expressions/list/List6.feature": [114, 132, 151],
-            "expressions/pattern/Pattern2.feature": [129, 146],
-        }.items()
-        for line in lines
-    },
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
     ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",
@@ -651,6 +640,24 @@ def unquote_string(text: str) -> str:
     return out
 
 
+CYPHER_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\\": "\\", "'": "'", '"': '"'}
+
+
+def cypher_unescape(text: str) -> str:
+    """The value of a Cypher string literal's body: \\n is a newline, \\' a quote, \\uXXXX a code point."""
+    out, i = [], 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and i + 1 < len(text):
+            d = text[i + 1]
+            if d in CYPHER_ESCAPES:
+                out.append(CYPHER_ESCAPES[d]); i += 2; continue
+            if d in "uU" and re.fullmatch(r"[0-9a-fA-F]{4}", text[i + 2:i + 6]):
+                out.append(chr(int(text[i + 2:i + 6], 16))); i += 6; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
 def bend_string(text: str) -> str:
     escaped = (
         text.replace("\\", "\\\\")
@@ -790,7 +797,7 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
                 return f"A.cypher_local_time{{{bend_string(inner)}}}"
             if re.fullmatch(r"-?P(?:-?\d+Y)?(?:-?\d+M)?(?:-?\d+W)?(?:-?\d+D)?(?:T(?:-?\d+H)?(?:-?\d+M)?(?:-?\d+(?:\.\d+)?S)?)?", inner) and inner not in ("P","PT","-P","-PT"):
                 return f"A.cypher_duration{{{bend_string(inner)}}}"
-        return f"A.cypher_string{{{bend_string(inner)}}}"
+        return f"A.cypher_string{{{bend_string(cypher_unescape(inner))}}}"
     if value.startswith("<") and value.endswith(">"):
         return path_value_expr(value)
     if value.startswith("{") and value.endswith("}"):

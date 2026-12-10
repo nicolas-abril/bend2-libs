@@ -223,7 +223,7 @@ def filter_where_go(
               E.eval_fold(
                 A.CypherValue,
                 R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-                PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, next_fuel),
+                PX.eval_expression(PX.predicate_patterns(expr), db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
                   Bool.pick(

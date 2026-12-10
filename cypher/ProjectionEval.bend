@@ -344,13 +344,61 @@ def projection_eval_single_row(
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<A.CypherValue>:
-  PX.eval_pattern_expression(expr, db, env, params, fuel)
+  PX.eval_expression(expr, db, env, params, fuel)
 
 def projection_percentile_name(+name: String) -> Bool:
   E.is_percentile_aggregate(String.to_lower(name))
 
 def projection_percentile_arity(+name: String) -> U32:
   Bool.pick(U32, projection_percentile_name(name), 2, 1)
+
+# An aggregate whose argument holds a pattern (count([p = (n)-->() | p])):
+# the argument is evaluated row by row here (ExprEval cannot match patterns)
+# and the aggregate reads it from a hidden binding.
+def projection_argument_name() -> String:
+  "$aggregate_argument"
+
+def projection_bind_argument_go(
+  +argument: A.CypherExpr,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+    case +row <> rest:
+      E.eval_fold(
+        A.CypherValue,
+        R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+        PX.eval_expression(argument, db, row, params, fuel),
+        error => R.eval_error{error},
+        value => projection_bind_argument_go(argument, rest, db, params, fuel, (R.binding(projection_argument_name(), value) <> row) <> acc)
+      )
+
+def projection_eval_aggregate_one(
+  +name: String,
+  +distinct: Bool,
+  +argument: A.CypherExpr,
+  +source_rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(
+    R.CypherEval<A.CypherValue>,
+    PX.has_pattern(argument),
+    E.eval_fold(
+      List<&2, List<&2, R.CypherBinding>>,
+      R.CypherEval<A.CypherValue>,
+      projection_bind_argument_go(argument, source_rows, db, params, fuel, Nil{}),
+      error => R.eval_error{error},
+      bound => E.eval_aggregate(name, distinct, Some{A.expr_variable{projection_argument_name()}}, bound, db, params, fuel)
+    ),
+    E.eval_aggregate(name, distinct, Some{argument}, source_rows, db, params, fuel)
+  )
 
 def projection_eval_aggregate_call(
   +name: String,
@@ -375,7 +423,7 @@ def projection_eval_aggregate_call(
         R.CypherEval<A.CypherValue>,
         projection_percentile_name(name),
         R.eval_error{R.runtime_function_arity{name, 2, 1}},
-        E.eval_aggregate(name, distinct, Some{argument}, source_rows, db, params, fuel)
+        projection_eval_aggregate_one(name, distinct, argument, source_rows, db, params, fuel)
       )
     case [argument, percentile_expr]:
       Bool.pick(
@@ -559,7 +607,7 @@ def projection_where_check(
     case None{}:
       R.eval_ok{True{}}
     case Some{expr}:
-      projection_where_check_result(PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, fuel))
+      projection_where_check_result(PX.eval_expression(PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_where_pass(
   +where_expr: Maybe<&2, A.CypherExpr>,
@@ -572,7 +620,7 @@ def projection_where_pass(
     case None{}:
       True{}
     case Some{expr}:
-      projection_where_pass_result(PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, fuel))
+      projection_where_pass_result(PX.eval_expression(PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_eval_item(
   +aggregate: Bool,
@@ -1043,7 +1091,7 @@ def projection_go(
             case Nil{}:
               projection_go(next_fuel, db, params, projection_build_start{projection, List.reverse(&2, List<&2, R.CypherBinding>, acc)})
             case env <> rest:
-              projection_go(next_fuel, db, params, projection_filter_after{projection, PX.eval_pattern_expression(PX.predicate_patterns(where_expr), db, env, params, next_fuel), where_expr, env, rest, acc})
+              projection_go(next_fuel, db, params, projection_filter_after{projection, PX.eval_expression(PX.predicate_patterns(where_expr), db, env, params, next_fuel), where_expr, env, rest, acc})
 
         case projection_filter_after{projection, result, where_expr, env, remaining, acc}:
           match result:
