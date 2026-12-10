@@ -842,6 +842,8 @@ def tck_error_category(error: R.CypherRuntimeError) -> String:
       "SemanticError"
     case R.runtime_star_projection{}:
       "SyntaxError"
+    case R.runtime_semantic_error{category, _}:
+      category
 
 def tck_error_is(error: R.CypherRuntimeError, category: String) -> Bool:
   String.eq(tck_error_category(error), category)

@@ -1098,8 +1098,6 @@ def apply_index_integer(
   match base:
     case A.cypher_list{_}:
       index_result(base, index)
-    case A.cypher_string{_}:
-      index_result(base, index)
     case A.cypher_bytes{_}:
       index_result(base, index)
     case _:
@@ -2594,6 +2592,28 @@ def to_lower_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case _:
       type_error("string", value)
 
+# Entities deleted earlier in the query are marked by an id prefixed by
+# "deleted:" (see BasicUpdateEval.mark_deleted_state).
+def entity_deleted(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_node{A.cypher_node_value{id, _, _}}:
+      String.starts_with(id, "deleted:")
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
+      String.starts_with(id, "deleted:")
+    case _:
+      False{}
+
+def deleted_entity_access() -> R.CypherEval<A.CypherValue>:
+  R.eval_error{R.runtime_semantic_error{"EntityNotFound", "DeletedEntityAccess"}}
+
+def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(
+    R.CypherEval<A.CypherValue>,
+    entity_deleted(value),
+    deleted_entity_access(),
+    maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+  )
+
 def apply_function_kind(
   +kind: CypherFunctionKind,
   +original_name: String,
@@ -2669,8 +2689,13 @@ def apply_function_kind(
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_labels{}:
           match args:
-            case [A.cypher_node{A.cypher_node_value{_, labels, _}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+            case [A.cypher_node{A.cypher_node_value{id, labels, _}}]:
+              Bool.pick(
+                R.CypherEval<A.CypherValue>,
+                String.starts_with(id, "deleted:"),
+                deleted_entity_access(),
+                R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+              )
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
@@ -3299,7 +3324,7 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+              property_value(value, name)
 
         case eval_label_after{result, label}:
           match result:
@@ -3543,10 +3568,14 @@ def error_is_unbound(error: R.CypherRuntimeError) -> Bool:
     case _:
       False{}
 
+# Empty: no bindings, or the marker row a global aggregation over zero rows
+# runs on (ProjectionEval.no_rows_marker).
 def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
   match env:
     case Nil{}:
       True{}
+    case [R.cypher_binding{name, _}]:
+      String.eq(name, " no input rows")
     case _:
       False{}
 
@@ -4201,10 +4230,11 @@ law missing_map_property_is_null:
 def missing_map_property_is_null():
   {==}
 
-law string_index_is_total:
-  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_ok{A.cypher_string{"b"}} : R.CypherEval<A.CypherValue>}
+# Strings are not indexable (openCypher: a TypeError).
+law string_index_is_type_error:
+  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_error{R.runtime_type_error{"list, string, or bytes", "string"}} : R.CypherEval<A.CypherValue>}
 
-def string_index_is_total():
+def string_index_is_type_error():
   {==}
 
 law null_xor_true_is_null:
@@ -4618,4 +4648,3 @@ law wide_numeric_conversions:
 
 def wide_numeric_conversions():
   {==}
-

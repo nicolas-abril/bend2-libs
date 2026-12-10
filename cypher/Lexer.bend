@@ -695,36 +695,104 @@ def unescape_char(+c: Char) -> Char:
     )
   )
 
+def hex_char_is_digit(+c: Char) -> Bool:
+  +code = Char.to_u32(c)
+  Bool.or(
+    Bool.and(U32.is_ge(code, 48), U32.is_le(code, 57)),
+    Bool.or(
+      Bool.and(U32.is_ge(code, 65), U32.is_le(code, 70)),
+      Bool.and(U32.is_ge(code, 97), U32.is_le(code, 102))
+    )
+  )
+
+def hex_char_value(+c: Char) -> U32:
+  +code = Char.to_u32(c)
+  Bool.pick(
+    U32,
+    U32.is_le(code, 57),
+    U32.sub(code, 48),
+    Bool.pick(U32, U32.is_le(code, 70), U32.sub(code, 55), U32.sub(code, 87))
+  )
+
+# The value of the first `count` characters of a text as hex digits.
+def hex_prefix_value(+count: Nat, text: String, +acc: U32) -> Maybe<&2, U32>:
+  match count:
+    case 0n:
+      Some{acc}
+    case 1n+more:
+      match text:
+        case SNil{}:
+          None{}
+        case SCon{+head, tail}:
+          Bool.pick(
+            Maybe<&2, U32>,
+            hex_char_is_digit(head),
+            hex_prefix_value(more, tail, U32.add(U32.mul(acc, 16), hex_char_value(head))),
+            None{}
+          )
+
+def unicode_escape_char(+found: Maybe<&2, U32>) -> Char:
+  match found:
+    case None{}:
+      'u'
+    case Some{code}:
+      Char.from_u32(code)
+
+# `skip`: characters of a `\uXXXX` escape still to pass over.
 def scan_string_go(
   rest: String,
+  +skip: Nat,
   +quote: Char,
   escaped: Bool,
   char_kind: CypherStringChar,
   +acc: List<&2, Char>,
   +offset: U32,
-  start: U32
+  +start: U32
 ) -> CypherTextScan:
-  match rest escaped char_kind:
-    case SNil{} _ _:
+  match rest skip escaped char_kind:
+    case SNil{} _ _ _:
       text_fail{"unterminated string", start}
-    case SCon{head, +tail} True{} _:
-      scan_string_go(
-        tail,
-        quote,
-        False{},
-        next_string_char(tail, quote),
-        unescape_char(head) <> acc,
-        U32.add(offset, 1),
-        start
+    case SCon{_, +tail} 1n+more _ _:
+      scan_string_go(tail, more, quote, False{}, next_string_char(tail, quote), acc, U32.add(offset, 1), start)
+    case SCon{+head, +tail} 0n True{} _:
+      Bool.pick(
+        CypherTextScan,
+        Char.is_eq(head, 'u'),
+        Bool.pick(
+          CypherTextScan,
+          Maybe.is_some(&2, U32, hex_prefix_value(4n, tail, 0)),
+          scan_string_go(
+            tail,
+            4n,
+            quote,
+            False{},
+            next_string_char(tail, quote),
+            unicode_escape_char(hex_prefix_value(4n, tail, 0)) <> acc,
+            U32.add(offset, 1),
+            start
+          ),
+          text_fail{"invalid unicode literal", start}
+        ),
+        scan_string_go(
+          tail,
+          0n,
+          quote,
+          False{},
+          next_string_char(tail, quote),
+          unescape_char(head) <> acc,
+          U32.add(offset, 1),
+          start
+        )
       )
-    case SCon{_, +tail} False{} string_char_quote{}:
+    case SCon{_, +tail} 0n False{} string_char_quote{}:
       text_ok{
         String.from_list(List.reverse(&2, Char, acc)),
         cypher_cursor{tail, U32.add(offset, 1)},
       }
-    case SCon{head, +tail} False{} string_char_escape{}:
+    case SCon{head, +tail} 0n False{} string_char_escape{}:
       scan_string_go(
         tail,
+        0n,
         quote,
         True{},
         next_string_char(tail, quote),
@@ -732,9 +800,10 @@ def scan_string_go(
         U32.add(offset, 1),
         start
       )
-    case SCon{head, +tail} False{} string_char_other{}:
+    case SCon{head, +tail} 0n False{} string_char_other{}:
       scan_string_go(
         tail,
+        0n,
         quote,
         False{},
         next_string_char(tail, quote),
@@ -778,6 +847,7 @@ def scan_string(cursor: CypherCursor) -> CypherLexNext:
           string_scan_result(
             scan_string_go(
               tail,
+              0n,
               quote,
               False{},
               next_string_char(tail, quote),

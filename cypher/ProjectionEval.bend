@@ -277,6 +277,12 @@ def projection_agg_go(
               projection_agg_go(next_fuel, projection_agg_expr{operand})
             case A.expr_map{items}:
               projection_agg_go(next_fuel, projection_agg_map{items})
+            case A.expr_list{items}:
+              projection_agg_go(next_fuel, projection_agg_args{items})
+            case A.expr_property{base, _}:
+              projection_agg_go(next_fuel, projection_agg_expr{base})
+            case A.expr_index{base, index}:
+              Bool.or(projection_agg_go(next_fuel, projection_agg_expr{base}), projection_agg_go(next_fuel, projection_agg_expr{index}))
             case _:
               False{}
         case projection_agg_args{args}:
@@ -383,6 +389,113 @@ def projection_eval_aggregate_call(
     case _ <> _:
       R.eval_error{R.runtime_function_arity{name, projection_percentile_arity(name), R.runtime_list_length(A.CypherExpr, args)}}
 
+def projection_literal_of(+result: R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherExpr>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{value}:
+      R.eval_ok{A.expr_literal{value}}
+
+def projection_expr_list_items(+expr: A.CypherExpr) -> List<&2, A.CypherExpr>:
+  match expr:
+    case A.expr_list{items}: items
+    case _: Nil{}
+
+def projection_expr_map_items(+expr: A.CypherExpr) -> List<&2, A.CypherMapEntryExpr>:
+  match expr:
+    case A.expr_map{items}: items
+    case _: Nil{}
+
+def projection_expr_fold(
+  +result: R.CypherEval<A.CypherExpr>,
+  next: A.CypherExpr -> R.CypherEval<A.CypherExpr>
+) -> R.CypherEval<A.CypherExpr>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{expr}:
+      next(expr)
+
+# Replaces every aggregation inside an expression by its value over the
+# group's rows, leaving an expression evaluated on the group's representative row.
+def projection_aggregates_substituted(
+  +fuel: Nat,
+  +expr: A.CypherExpr,
+  +env: List<&2, R.CypherBinding>,
+  +source_rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<A.CypherExpr>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+f:
+      match expr:
+        case A.expr_count_star{}:
+          projection_literal_of(E.eval_aggregate("count", False{}, None{}, source_rows, db, params, f))
+        case A.expr_function{+name, args, +distinct}:
+          Bool.pick(
+            R.CypherEval<A.CypherExpr>,
+            E.is_aggregate(String.to_lower(name)),
+            projection_literal_of(projection_eval_aggregate_call(name, args, distinct, env, source_rows, db, params, f)),
+            projection_expr_fold(
+              projection_aggregates_substituted(f, A.expr_list{args}, env, source_rows, db, params),
+              items => R.eval_ok{A.expr_function{name, projection_expr_list_items(items), distinct}}
+            )
+          )
+        case A.expr_binary{op, left, right}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, left, env, source_rows, db, params),
+            +l => projection_expr_fold(
+              projection_aggregates_substituted(f, right, env, source_rows, db, params),
+              r => R.eval_ok{A.expr_binary{op, l, r}}
+            )
+          )
+        case A.expr_unary{op, operand}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, operand, env, source_rows, db, params),
+            v => R.eval_ok{A.expr_unary{op, v}}
+          )
+        case A.expr_property{base, name}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, base, env, source_rows, db, params),
+            b => R.eval_ok{A.expr_property{b, name}}
+          )
+        case A.expr_index{base, index}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, base, env, source_rows, db, params),
+            +b => projection_expr_fold(
+              projection_aggregates_substituted(f, index, env, source_rows, db, params),
+              i => R.eval_ok{A.expr_index{b, i}}
+            )
+          )
+        case A.expr_list{items}:
+          match items:
+            case Nil{}:
+              R.eval_ok{A.expr_list{Nil{}}}
+            case head <> rest:
+              projection_expr_fold(
+                projection_aggregates_substituted(f, head, env, source_rows, db, params),
+                +h => projection_expr_fold(
+                  projection_aggregates_substituted(f, A.expr_list{rest}, env, source_rows, db, params),
+                  t => R.eval_ok{A.expr_list{h <> projection_expr_list_items(t)}}
+                )
+              )
+        case A.expr_map{items}:
+          match items:
+            case Nil{}:
+              R.eval_ok{A.expr_map{Nil{}}}
+            case A.cypher_map_entry_expr{+key, value} <> rest:
+              projection_expr_fold(
+                projection_aggregates_substituted(f, value, env, source_rows, db, params),
+                +v => projection_expr_fold(
+                  projection_aggregates_substituted(f, A.expr_map{rest}, env, source_rows, db, params),
+                  t => R.eval_ok{A.expr_map{A.cypher_map_entry_expr{key, v} <> projection_expr_map_items(t)}}
+                )
+              )
+        case _:
+          R.eval_ok{expr}
+
 def projection_eval_aggregate_expr(
   +expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
@@ -391,49 +504,13 @@ def projection_eval_aggregate_expr(
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<A.CypherValue>:
-  match expr:
-    case A.expr_count_star{}:
-      E.eval_aggregate("count", False{}, None{}, source_rows, db, params, fuel)
-    case A.expr_function{name, args, distinct}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        E.is_aggregate(String.to_lower(name)),
-        projection_eval_aggregate_call(name, args, distinct, env, source_rows, db, params, fuel),
-        projection_eval_single_row(expr, env, db, params, fuel)
-      )
-    case A.expr_binary{op, left, right}:
-      match fuel:
-        case 0n:
-          R.eval_error{R.runtime_fuel_exhausted{}}
-        case 1n+next_fuel:
-          E.eval_fold(
-            A.CypherValue,
-            R.CypherEval<A.CypherValue>,
-            projection_eval_aggregate_expr(left, env, source_rows, db, params, next_fuel),
-            error => R.eval_error{error},
-            +lv =>
-              E.eval_fold(
-                A.CypherValue,
-                R.CypherEval<A.CypherValue>,
-                projection_eval_aggregate_expr(right, env, source_rows, db, params, next_fuel),
-                error => R.eval_error{error},
-                +rv => E.apply_binary(op, lv, rv)
-              )
-          )
-    case A.expr_unary{op, operand}:
-      match fuel:
-        case 0n:
-          R.eval_error{R.runtime_fuel_exhausted{}}
-        case 1n+next_fuel:
-          E.eval_fold(
-            A.CypherValue,
-            R.CypherEval<A.CypherValue>,
-            projection_eval_aggregate_expr(operand, env, source_rows, db, params, next_fuel),
-            error => R.eval_error{error},
-            +v => E.apply_unary(op, v)
-          )
-    case _:
-      projection_eval_single_row(expr, env, db, params, fuel)
+  E.eval_fold(
+    A.CypherExpr,
+    R.CypherEval<A.CypherValue>,
+    projection_aggregates_substituted(fuel, expr, env, source_rows, db, params),
+    error => R.eval_error{error},
+    substituted => projection_eval_single_row(substituted, env, db, params, fuel)
+  )
 
 def projection_where_pass_result(+result: R.CypherEval<A.CypherValue>) -> Bool:
   match result:
@@ -547,6 +624,12 @@ def projection_count_value(+value: A.CypherValue) -> R.CypherEval<U32>:
   match value:
     case A.cypher_integer{count}:
       R.eval_ok{count}
+    case A.cypher_negative_integer{_}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
+    case A.cypher_wide_integer{True{}, _, _}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
+    case A.cypher_float{_}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidArgumentType"}}
     case _:
       R.eval_error{R.runtime_type_error{"integer", R.value_type(value)}}
 
@@ -728,13 +811,27 @@ def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
       True{}
     case _:
       False{}
+
+# A global aggregation over zero input rows runs on one marker row (a binding
+# no query can name): its aggregations see no rows. An empty row is a real
+# row (e.g. from `MATCH ()`).
+def no_rows_marker() -> String:
+  " no input rows"
+
+def env_is_no_rows(env: List<&2, R.CypherBinding>) -> Bool:
+  match env:
+    case [R.cypher_binding{name, _}]:
+      String.eq(name, no_rows_marker())
+    case _:
+      False{}
+
 def aggregate_source_rows(
   +env: List<&2, R.CypherBinding>,
   +source_rows: List<&2, List<&2, R.CypherBinding>>
 ) -> List<&2, List<&2, R.CypherBinding>>:
   Bool.pick(
     List<&2, List<&2, R.CypherBinding>>,
-    env_is_empty(env),
+    env_is_no_rows(env),
     Nil{},
     source_rows
   )
@@ -746,6 +843,7 @@ def binding_has_name(
   match binding:
     case R.cypher_binding{binding_name, _}:
       String.eq(name, binding_name)
+
 def env_has_name_go(
   +name: String,
   env: List<&2, R.CypherBinding>
@@ -869,7 +967,7 @@ def aggregate_projection_rows_for(
       Bool.pick(
         List<&2, List<&2, R.CypherBinding>>,
         has_aggregate,
-        [Nil{}],
+        [[R.binding(no_rows_marker(), A.cypher_null{})]],
         Nil{}
       )
     case _:
@@ -894,8 +992,6 @@ def aggregate_projection_rows(
       aggregate_projection_rows_for(projection_is_global_aggregate(items), input_rows)
     case _:
       input_rows
-
-
 
 def projection_where_is_none(+where_expr: Maybe<&2, A.CypherExpr>) -> Bool:
   match where_expr:
