@@ -224,3 +224,74 @@ def SNZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
       RSX(H2.AZ(d, z), Gz.skip_nul((H2.AZ(d, z), p), n, True{}), Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z),
         Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{H2.AZ(d, z), p, x}, n)), U32.is_lt(p, n), True{}, hc),
         SKC(d, hd, h2, z, hL, n, hn, U32.to_nat(n), pre, Con{b, t}, hz, p, hp, hf, hnz, hb, {==}))
+
+# Lists
+# -----
+
+# take past a prefix (ustar's sl.bend TKA)
+def TKA(X: List<&2, U32>, +Y: List<&2, U32>, +j: Nat) -> {List.take(&2, U32, BL.app(X, Y), Nat.add(Pk.lenn(X), j)) == BL.app(X, List.take(&2, U32, Y, j)) : List<&2, U32>}:
+  match X:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %TKA(t, Y, j) : {Con{h, List.take(&2, U32, BL.app(t, Y), Nat.add(Pk.lenn(t), j))} == Con{h, _} : List<&2, U32>}
+      {==}
+
+def TK0(Y: List<&2, U32>) -> {List.take(&2, U32, Y, 0n) == [] : List<&2, U32>}:
+  match Y:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      {==}
+
+# take within the first part
+def TKB(X: List<&2, U32>, +Y: List<&2, U32>, k: Nat, +h: {Nat.is_lt(Pk.lenn(X), k) == False{} : Bool}) -> {List.take(&2, U32, BL.app(X, Y), k) == List.take(&2, U32, X, k) : List<&2, U32>}:
+  match X k:
+    case Nil{} 0n:
+      TK0(Y)
+    case Nil{} 1n+j:
+      Nt.clash.ft({List.take(&2, U32, BL.app(Nil{}, Y), 1n+j) == List.take(&2, U32, Nil{}, 1n+j) : List<&2, U32>}, Equal.sym(Bool, True{}, False{}, h))
+    case Con{+x, +t} 0n:
+      {==}
+    case Con{+x, +t} 1n+j:
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{x, l}, List.take(&2, U32, BL.app(t, Y), j), List.take(&2, U32, t, j), TKB(t, Y, j, h))
+
+# the window cut inside the field X after PX: PX, then X's first k bytes
+def CUT(+PX: List<&2, U32>, +X: List<&2, U32>, +post: List<&2, U32>, +k: Nat, +hk: {Nat.is_lt(Pk.lenn(X), k) == False{} : Bool}) -> {List.take(&2, U32, BL.app(PX, BL.app(X, post)), Nat.add(Pk.lenn(PX), k)) == BL.app(PX, List.take(&2, U32, X, k)) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, List.take(&2, U32, BL.app(PX, BL.app(X, post)), Nat.add(Pk.lenn(PX), k)), BL.app(PX, List.take(&2, U32, BL.app(X, post), k)), BL.app(PX, List.take(&2, U32, X, k)),
+    TKA(PX, BL.app(X, post), k), Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(PX, l), List.take(&2, U32, BL.app(X, post), k), List.take(&2, U32, X, k), TKB(X, post, k, hk)))
+
+# the window past the field X after PX: PX, X, then post's first k bytes
+def FULL(+PX: List<&2, U32>, +X: List<&2, U32>, +post: List<&2, U32>, +k: Nat) -> {List.take(&2, U32, BL.app(PX, BL.app(X, post)), Nat.add(Pk.lenn(PX), Nat.add(Pk.lenn(X), k))) == BL.app(PX, BL.app(X, List.take(&2, U32, post, k))) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, List.take(&2, U32, BL.app(PX, BL.app(X, post)), Nat.add(Pk.lenn(PX), Nat.add(Pk.lenn(X), k))), BL.app(PX, List.take(&2, U32, BL.app(X, post), Nat.add(Pk.lenn(X), k))), BL.app(PX, BL.app(X, List.take(&2, U32, post, k))),
+    TKA(PX, BL.app(X, post), Nat.add(Pk.lenn(X), k)), Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(PX, l), List.take(&2, U32, BL.app(X, post), Nat.add(Pk.lenn(X), k)), BL.app(X, List.take(&2, U32, post, k)), TKA(X, post, k)))
+
+# a NUL field's first k bytes, k below its NUL's place L, are not 0
+def NZT(xs: List<&2, U32>, k: Nat, L: Nat, +h: {G.all_nonzero(List.take(&2, U32, xs, L)) == True{} : Bool}, +hk: {Nat.is_lt(L, k) == False{} : Bool}) -> {G.all_nonzero(List.take(&2, U32, xs, k)) == True{} : Bool}:
+  match xs k:
+    case Nil{} k:
+      {==}
+    case Con{+x, +t} 0n:
+      {==}
+    case Con{+x, +t} 1n+j:
+      match L:
+        case 0n:
+          Nt.clash.ft({G.all_nonzero(List.take(&2, U32, Con{x, t}, 1n+j)) == True{} : Bool}, Equal.sym(Bool, True{}, False{}, hk))
+        case 1n+(+M):
+          +h0 = Arr.BP.and.l(U32.is_ne(x, 0), G.all_nonzero(List.take(&2, U32, t, M)), h)
+          +h1 = Arr.BP.and.r(U32.is_ne(x, 0), G.all_nonzero(List.take(&2, U32, t, M)), h)
+          Equal.trans(Bool, Bool.and(U32.is_ne(x, 0), G.all_nonzero(List.take(&2, U32, t, j))), Bool.and(True{}, G.all_nonzero(List.take(&2, U32, t, j))), True{},
+            Equal.cong(Bool, Bool, b => Bool.and(b, G.all_nonzero(List.take(&2, U32, t, j))), U32.is_ne(x, 0), True{}, h0), NZT(t, j, M, h1, hk))
+
+# a take of bytes is bytes
+def BYT(xs: List<&2, U32>, k: Nat, +h: {Sp.is_bytes(xs) == True{} : Bool}) -> {Sp.is_bytes(List.take(&2, U32, xs, k)) == True{} : Bool}:
+  match xs k:
+    case Nil{} k:
+      {==}
+    case Con{+x, +t} 0n:
+      {==}
+    case Con{+x, +t} 1n+j:
+      +h0 = Arr.BP.and.l(U32.is_lt(x, 256), Sp.is_bytes(t), h)
+      +h1 = Arr.BP.and.r(U32.is_lt(x, 256), Sp.is_bytes(t), h)
+      Equal.trans(Bool, Bool.and(U32.is_lt(x, 256), Sp.is_bytes(List.take(&2, U32, t, j))), Bool.and(True{}, Sp.is_bytes(List.take(&2, U32, t, j))), True{},
+        Equal.cong(Bool, Bool, b => Bool.and(b, Sp.is_bytes(List.take(&2, U32, t, j))), U32.is_lt(x, 256), True{}, h0), BYT(t, j, h1))

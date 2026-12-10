@@ -142,4 +142,55 @@ def CE2({CPD}, {CPP}, +P0: List<&2, U32>, +x0: U32, +x1: U32, +ds: List<&2, U32>
   {HQT(WALK('p0', 'True{}'), q2e, T1, 'hq1', 'e', 'lo', LTA(T1, '2n'))}
 """)
 
+# CN: FNAME cut by the window's end (the extra field read whole, to q1)
+out.append(f"""
+def CN.go({CPD}, +p0: U32, +fe: Bool, +q1: U32, +e1: {{Gz.skip_extra(({A}, p0), fe) == ({A}, q1) : {AU}}}, +hq: {{Nat.is_lt(Qt, Pk.lenn(z)) == False{{}} : Bool}}, +fc: Bool, +fh: Bool, +s2: H2.RS({A}, Gz.skip_nul(({A}, q1), n, True{{}}), Pk.lenn(z))) -> Gh.HQ({A}, {WALK('p0', 'fe', fn='True{}')}, Pk.lenn(z), Qt):
+  match s2:
+    case (+q2, +r2):
+      match r2:
+        case (+e2, +hq2):
+          +lo = Pk.lt.irrefl(Pk.lenn(z))
+          +e = Equal.trans({AU}, {WALK('p0', 'fe', fn='True{}')}, Gz.skip_n(Gz.skip_nul(Gz.skip_nul(({A}, q1), n, True{{}}), n, fc), 2, fh), ({A}, (q2 + Gz.pick(fh, 2, 0) : U32)),
+            Equal.cong({AU}, {AU}, r => Gz.skip_n(Gz.skip_nul(Gz.skip_nul(r, n, True{{}}), n, fc), 2, fh), Gz.skip_extra(({A}, p0), fe), ({A}, q1), e1),
+            Equal.trans({AU}, Gz.skip_n(Gz.skip_nul(Gz.skip_nul(({A}, q1), n, True{{}}), n, fc), 2, fh), Gz.skip_n(Gz.skip_nul(({A}, q2), n, fc), 2, fh), ({A}, (q2 + Gz.pick(fh, 2, 0) : U32)),
+              Equal.cong({AU}, {AU}, r => Gz.skip_n(Gz.skip_nul(r, n, fc), 2, fh), Gz.skip_nul(({A}, q1), n, True{{}}), ({A}, q2), e2),
+              Gh.TL1({A}, q2, n, fc, fh, Gh.GEU(q2, n, Pk.lenn(z), Pk.lenn(z), hq2, hn, lo))))
+          {HQT(WALK('p0', 'fe', fn='True{}'), 'q2', 'Pk.lenn(z)', 'hq2', 'e', 'lo', LTA('Pk.lenn(z)', '2n'))}
+
+# the window ends inside FNAME (its bytes xs from q1 on, none 0)
+def CN({CPD}, +p0: U32, +fe: Bool, +q1: U32, +e1: {{Gz.skip_extra(({A}, p0), fe) == ({A}, q1) : {AU}}}, +P1: List<&2, U32>, +xs: List<&2, U32>, +hz: {{z == BL.app(P1, xs) : List<&2, U32>}}, +hq1: {{U32.to_nat(q1) == Pk.lenn(P1) : Nat}}, +hnz: {{G.all_nonzero(xs) == True{{}} : Bool}}, +hb: {{Sp.is_bytes(xs) == True{{}} : Bool}}, +hq: {{Nat.is_lt(Qt, Pk.lenn(z)) == False{{}} : Bool}}, +fc: Bool, +fh: Bool) -> Gh.HQ({A}, {WALK('p0', 'fe', fn='True{}')}, Pk.lenn(z), Qt):
+  CN.go(d, hd, h2, z, hL, n, hn, Qt, hU, p0, fe, q1, e1, hq, fc, fh, Gh.SNZ(d, hd, h2, z, hL, n, hn, P1, xs, hz, q1, hq1, hnz, hb))
+""")
+
+# CC: FCOMMENT cut by the window's end (extra and FNAME read whole, to q2)
+R1 = f"Gz.skip_nul(Gz.skip_extra(({A}, p0), fe), n, fn)"
+out.append(f"""
+def CC.go({CPD}, +p0: U32, +fe: Bool, +fn: Bool, +q2: U32, +e2: {{{R1} == ({A}, q2) : {AU}}}, +hq: {{Nat.is_lt(Qt, Pk.lenn(z)) == False{{}} : Bool}}, +fh: Bool, +s3: H2.RS({A}, Gz.skip_nul(({A}, q2), n, True{{}}), Pk.lenn(z))) -> Gh.HQ({A}, {WALK('p0', 'fe', fc='True{}')}, Pk.lenn(z), Qt):
+  match s3:
+    case (+q3, +r3):
+      match r3:
+        case (+e3, +hq3):
+          +e = Equal.trans({AU}, {WALK('p0', 'fe', fc='True{}')}, Gz.skip_n(Gz.skip_nul(({A}, q2), n, True{{}}), 2, fh), ({A}, (q3 + Gz.pick(fh, 2, 0) : U32)),
+            Equal.cong({AU}, {AU}, r => Gz.skip_n(Gz.skip_nul(r, n, True{{}}), 2, fh), {R1}, ({A}, q2), e2),
+            Equal.cong({AU}, {AU}, r => Gz.skip_n(r, 2, fh), Gz.skip_nul(({A}, q2), n, True{{}}), ({A}, q3), e3))
+          {HQT(WALK('p0', 'fe', fc='True{}'), 'q3', 'Pk.lenn(z)', 'hq3', 'e', 'Pk.lt.irrefl(Pk.lenn(z))', LTA('Pk.lenn(z)', '2n'))}
+
+# the window ends inside FCOMMENT (its bytes xs from q2 on, none 0)
+def CC({CPD}, +p0: U32, +fe: Bool, +fn: Bool, +q2: U32, +e2: {{{R1} == ({A}, q2) : {AU}}}, +P2: List<&2, U32>, +xs: List<&2, U32>, +hz: {{z == BL.app(P2, xs) : List<&2, U32>}}, +hq2: {{U32.to_nat(q2) == Pk.lenn(P2) : Nat}}, +hnz: {{G.all_nonzero(xs) == True{{}} : Bool}}, +hb: {{Sp.is_bytes(xs) == True{{}} : Bool}}, +hq: {{Nat.is_lt(Qt, Pk.lenn(z)) == False{{}} : Bool}}, +fh: Bool) -> Gh.HQ({A}, {WALK('p0', 'fe', fc='True{}')}, Pk.lenn(z), Qt):
+  CC.go(d, hd, h2, z, hL, n, hn, Qt, hU, p0, fe, fn, q2, e2, hq, fh, Gh.SNZ(d, hd, h2, z, hL, n, hn, P2, xs, hz, q2, hq2, hnz, hb))
+""")
+
+# CH: the CRC16 cut by the window's end (everything before it read, to q3)
+R2 = f"Gz.skip_nul(Gz.skip_nul(Gz.skip_extra(({A}, p0), fe), n, fn), n, fc)"
+out.append(f"""
+# the window ends inside the CRC16 (after T3, the fields before it): the
+# walk ends at T3 + 2, the header's end
+def CH({CPD}, +p0: U32, +fe: Bool, +fn: Bool, +fc: Bool, +q3: U32, +T3: Nat, +e3: {{{R2} == ({A}, q3) : {AU}}}, +hq3: {{U32.to_nat(q3) == T3 : Nat}}, +hN: {{Nat.is_lt(Pk.lenn(z), Nat.add(T3, 2n)) == True{{}} : Bool}}, +hq: {{Nat.is_lt(Qt, Nat.add(T3, 2n)) == False{{}} : Bool}}) -> Gh.HQ({A}, {WALK('p0', 'fe', fh='True{}')}, Pk.lenn(z), Qt):
+  +hi0 = Equal.trans(Bool, Nat.is_lt(Nat.add(T3, 2n), Nat.add(Qt, 512n)), Nat.is_lt(Nat.add(Nat.add(T3, 2n), 0n), Nat.add(Qt, 512n)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Qt, 512n)), Nat.add(T3, 2n), Nat.add(Nat.add(T3, 2n), 0n), Equal.sym(Nat, Nat.add(Nat.add(T3, 2n), 0n), Nat.add(T3, 2n), Arr.C4.Nat.add_zero(Nat.add(T3, 2n)))), {LTA('Nat.add(T3, 2n)', '0n')})
+  +ek = Gh.SKN(q3, T3, hq3, True{{}}, Arr.BP.lt.trans(Nat.add(T3, 2n), Nat.add(Qt, 512n), {U}, hi0, hU))
+  ((q3 + Gz.pick(True{{}}, 2, 0) : U32), (Equal.cong({AU}, {AU}, r => Gz.skip_n(r, 2, True{{}}), {R2}, ({A}, q3), e3),
+    (Equal.trans(Bool, Nat.is_lt(U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Pk.lenn(z)), Nat.is_lt(Nat.add(T3, 2n), Pk.lenn(z)), False{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Pk.lenn(z)), U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(T3, 2n), ek), Nt.le.nlt(Pk.lenn(z), Nat.add(T3, 2n), Nt.lt.le1(Pk.lenn(z), Nat.add(T3, 2n), hN))),
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(Qt, 512n)), Nat.is_lt(Nat.add(T3, 2n), Nat.add(Qt, 512n)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Qt, 512n)), U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(T3, 2n), ek), hi0))))
+""")
+
 sys.stdout.write("".join(out))
