@@ -177,15 +177,20 @@ entry points.
 
 The repository currently has 616 implementation laws, including 25 end-to-end
 parse/evaluate/render laws. The completed evaluator, parser, runtime, ordering,
-lexer, and signed-integer layers pass the Bend checker; the remaining modified
-modules are queued for `--check-only` on the shared heavy-check lock.
+lexer, and signed-integer layers pass the Bend checker, as do all other
+modules (`bend <module> --check-only`).
 
 This is **not** a proof of all possible openCypher inputs and it is not
 official Cypher TCK certification. The laws prove the implemented behavior on
 concrete fixtures plus focused algebraic properties. Known boundaries include:
 
-- pattern expressions are evaluated at projection/WHERE level; nesting them
-  inside arbitrary scalar expressions still reaches `runtime_unsupported_pattern`
+- pattern expressions, `EXISTS (...)` and pattern comprehensions may appear
+  anywhere in a WHERE, a projection item or an aggregate argument (inside
+  comprehensions and quantifiers too); `EXISTS { subquery }` is evaluated in a
+  MATCH's WHERE, nested up to four deep, and reports
+  `runtime_unsupported_pattern` elsewhere (in a WITH/RETURN item)
+- floats are IEEE binary64 implemented in Bend (`Float64.bend`), so float
+  laws reduce in the checker
 - `Api.bend` exposes deterministic built-in procedures, not arbitrary custom
   procedure registries
 - the runtime is immutable and in-memory; there is no persistence, locking, or
@@ -194,8 +199,9 @@ concrete fixtures plus focused algebraic properties. Known boundaries include:
   tz-database rules only for the zones the TCK uses (Europe/Stockholm and
   Berlin, Europe/London, America/New_York, Pacific/Honolulu, Australia/Eucla,
   UTC) and the years around them; the statement clock is fixed at
-  1970-01-01T00:00Z; negative slice steps are rejected; `rand()` is
-  deterministically fixed at `0.0`
+  1970-01-01T00:00Z; negative slice steps are rejected; `rand()` is a
+  deterministic function of the row (a hash of its bindings, in [0.25, 1)),
+  so laws stay checkable
 - parser/error behavior outside the conformance corpus is not exhaustively
   proven
 
@@ -208,9 +214,11 @@ deferred BNF areas. Verify the 255 vendored files with
 `python3 cypher/tools/spec_check.py check`.
 
 `cypher/tools/tck.py` generates kernel-checked Bend laws directly from
-official scenarios. A full corpus scan currently generates 3,866 proof
-scenarios and reports 31 explicit skips: documented nested pattern,
-existential-subquery, procedure, validation and fuel limitations. Reading and updating clauses interleave
+official scenarios. A full corpus scan generates all 3,897 scenarios with no
+skips, and every one passes: each scenario was checked as its own file with
+`bend <file> --check-only` (Bend 2.0.40). Expected-error scenarios pass only
+when the query fails with the expected error category (compile-time errors
+come from `Semantic.bend`, which runs before evaluation). Reading and updating clauses interleave
 freely, with `WITH` required between an updating clause and a following
 reading clause.
 
