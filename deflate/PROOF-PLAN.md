@@ -551,11 +551,29 @@ the header's bytes, then rest; Qt the header's end), the walk lands at
 q with |z| <= q < Qt + 512 when |z| < Qt. gsk.bend (gen_gsk.py): the
 header step, st_hdr at w goes RGo/AMem into the member's deflate data at
 q, to_nat(q) == Qt, when the window ends the input (HSG.t, Qt <= |z|)
-or holds the header plus 1024 bytes (HSG.f). Next: HSI (st_hdr asks for
-input, RIn, when neither: no room for 4 bytes, or HWC's cut, or the
-header whole but q + 1024 > n), grow_in, the trailer and CRC over
-windows, the reader's invariant over Dr.Ds (modelled on wdv's DI),
-induction over members and fuel, then the two laws.
+or holds the header plus 1024 bytes (HSG.f); HSI.r / HSI.c / HSI.w:
+before the input's end it asks for input (RIn, unmoved) when fewer than
+4 bytes follow w, when the window ends inside the header (HWC), or when
+the header is whole but fewer than 1024 bytes follow it.
+proof/wgrow.bend: GROW, W.grow_in of a window holding rs packed at depth
+d holds rs packed at depth 1 + d (CPL the copy loop into the first half
+through sink's pre; PZ/PL pre's leaves; PREK a packed list's first
+q4(|rs| + 3) words are all of it; PK2 packing at 1 + d is packing at d,
+then zeros). gzip-frame/proof/gst.bend: the trailer step (STR.ok on at
+e + 8 at AHdr; STR.bs RBadSize; STR.bc RBadCrc; STR.in RIn).
+gzip-frame/proof/gsm.bend: MN, mem_new over an output window holding
+rev_onto(xs, acc) CRCs xs from the prior CRC (crcu's SEGX) and counts
+|xs|. Next: the input feed (gs_feed: compact_in by wout's SHIFT, fed,
+grow_if by GROW, gs_fill, then dstep's put_bytes by wput), the reader's
+invariant over Dr.Ds (modelled on wdv's DI, xb = 8, with a fuel measure
+that counts grows), induction over members and fuel, then the two laws.
+
+Checker hazards met here (besides those above): erased (-) parameters
+may not appear in a def's body; `match k` on a parameter a hypothesis
+mentions, nested under another match, fails with an empty error (rewrite
+with Equal.cong on the Bool instead), and so does `match c` after `+x`
+lets (put the lets in the cases); an unbound name in a generated call
+overflows the stack in term_higher without naming it.
 
 End of input (decided: B, proof only). wstep's CP needs ew(eof, N) <
 Bd(d); the gzip reader fills to cin - 16, so N + 16 == Bd(d) is
