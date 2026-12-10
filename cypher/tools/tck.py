@@ -865,7 +865,8 @@ def generate_law(parsed: ParsedScenario, index: int) -> str:
     is_temporal6 = "Temporal6" in parsed.scenario.feature
     type_temporal = not is_temporal6
     if parsed.expected_error is not None:
-        checks.append("True{}")
+        # the query was expected to fail: running to a result is a failure
+        checks.append("False{}")
     else:
         checks.append(result_check_expr("result", parsed.expectation, type_temporal_strings=type_temporal))
 
