@@ -505,6 +505,16 @@ always fits). Each returns the slice's result and GI for the model
 after it. Next: the phase invariant (GI, the phase's model and
 tables, last, padsok and the alignment), W.run by fuel and the drive.
 
+proof/wstep.bend (gen_wstep.py) runs W.run by fuel over the slices
+(RUN/RUNW): a run stops at the stream's end, with the output window full
+(OW: lim < pos + 258) or with the input short; proof/weof.bend shows the
+last only before the input's end and with fewer than 1024 bytes past the
+reader (We.kin), so a fill always adds input. proof/wget.bend reads an
+output window's bytes as dw_after does (GB). Open: unfolding Wd.dstep
+under the stock checker (its run's fuel wfuel(n, out_lim()) holds a closed
+big Nat that conversion expands); then the drive's step, invariant and
+fuel, and window_complete.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
