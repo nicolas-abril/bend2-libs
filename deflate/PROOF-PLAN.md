@@ -115,6 +115,13 @@ cannot copy, so L2 is equational rather than predicate-based:
   into P[a], so the equation often needs `Equal.sym`.
 - U32 literals are cheap to compare (32 bits): state limits as U32 terms
   (`pow2(24n)`) and reach Nats through `AR.pow.val`.
+- Stack overflows met in gzip-frame/proof/gsk.bend (not type errors, so
+  bisect): a call to a def defined further down the file; a non-erased
+  parameter of a reader type (`+at: Rr.At`, `+ok: Rr.Rs`: make it `-`);
+  a `match eof` whose return type is a Sigma over `st_hdr(.., eof, ..)`,
+  even with undefined cases (give one def per value instead); a local fact
+  named like a parameter (`q1`). Bisect with copies that keep the first j
+  lets and return `{z == z}` by `{==}`.
 
 ## Effects (to do before the final gate)
 
@@ -538,18 +545,25 @@ inflate over the whole input (the reader runs W.run: wstep's RUNW).
 gzip-frame/proof/gsh.bend + gsw.bend (gen_gsw.py): the header walk cut
 by the window's end (C0, CE1/CE2/DE in the extra field, CN/CC in
 FNAME/FCOMMENT, CH in the CRC16) lands at q with |z| <= q < Qt + 512,
-so the header does not fit and the reader asks for input. Next: the
-dispatcher HWC from GB's layout, then grow_in, the trailer over
-windows, the reader's invariant over Dr.Ds (modelled on wdv's DI).
+so the header does not fit and the reader asks for input.
+gzip-frame/proof/gsc.bend (gen_gsc.py): HWC, from GB's layout (z is W,
+the header's bytes, then rest; Qt the header's end), the walk lands at
+q with |z| <= q < Qt + 512 when |z| < Qt. gsk.bend (gen_gsk.py): the
+header step, st_hdr at w goes RGo/AMem into the member's deflate data at
+q, to_nat(q) == Qt, when the window ends the input (HSG.t, Qt <= |z|)
+or holds the header plus 1024 bytes (HSG.f). Next: HSI (st_hdr asks for
+input, RIn, when neither: no room for 4 bytes, or HWC's cut, or the
+header whole but q + 1024 > n), grow_in, the trailer and CRC over
+windows, the reader's invariant over Dr.Ds (modelled on wdv's DI),
+induction over members and fuel, then the two laws.
 
-Open decision (eof): wstep's CP needs ew(eof, N) < Bd(d), ew(True, N) =
-N + 16. wdrive fills to cin - 17, but the gzip reader fills to cin - 16
-(gs_fill room cin - 16 - n; inputs_ok whole mode n + 16 <= 4 << d), so
-N + 16 == Bd(d) is reachable at eof. (A) code: fill to cin - 17 as
-wdrive (7fa8eec), whole mode n + 17 (the tar side adapts); (B) proof
-only: make ew's 16 a parameter x through wrun, whuf, weof, wvb and
-gen_wstep.py (x = 8 suffices for gzip: the trailer follows the stream),
-with wdv/wtop* at x = 16.
+End of input (decided: B, proof only). wstep's CP needs ew(eof, N) <
+Bd(d); the gzip reader fills to cin - 16, so N + 16 == Bd(d) is
+reachable at eof. ew's extra bytes are a parameter xb (with xb <= 16)
+through wrun, whuf, weof, wvb and wstep (deflate/proof/xparam.py adds it
+to the generic defs and passes 16n in wdi, wfill, wtop, wdv); wdv/wtop*
+use xb = 16 (window_complete unchanged), the gzip reader xb = 8 (the
+trailer follows the stream).
 
 ## Bounds (L8): why every fuel suffices
 
