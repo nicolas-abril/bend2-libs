@@ -26,6 +26,7 @@ import ../proof-kit/array.bend as Arr
 import ./gzip.bend as Gz
 import ../byte-words/words.bend as Words
 import ./proof/gdt.bend as Gt
+import ./proof/gdu.bend as Gu
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -129,6 +130,13 @@ def Laws.complete(z, out, v, okz, ok):
 # ok (gdr's DRV).
 def Laws.source_complete(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
   Gt.SC(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
+
+# source_rejected: proof/gdu's SR. The same invariants, with gs4's run mode
+# named by the damage (NoBytes: KNo; Stray: KDm; BadCheck: KBad, the bad
+# member by its tail's length): at the damage the reader stops in a bad
+# status (gb1's boundary steps, gs5's bad trailer) and gd1's fin is Dr.bad.
+def Laws.source_rejected(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
+  Gu.SR(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():

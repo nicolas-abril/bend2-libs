@@ -83,7 +83,7 @@ def HQ0(+z: List<&2, U32>, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +
   Equal.cong(Rr.Rd, Rr.Gq, r => Rr.gs_after(r, Rr.Gi{U64.zero(), zn, cin}), Rr.more(Rr.start(Dr.put_bytes(List.take(&2, U32, z, N), Array.new(U32, d, 0), 0), k, eof0, 18n), lim), Rr.go(K8, Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, 0n, N)), 0, k, Arr.AR.toArr(Pk.packr(18n, [])), 0), 0, 0, 0, 0, Rr.AFirst{}, eof0, Rr.RGo{}}, lim), eM)
 
 # Exported: the drive from run's first request ends ok
-def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +ss: List<&2, U32>, +d: Nat, +cin: U32, +k: U32, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +w: Bool,
+def CORE(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(KM, True{}, z, out), +hbo: {Sp.is_bytes(out) == True{} : Bool}, +ss: List<&2, U32>, +d: Nat, +cin: U32, +k: U32, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +w: Bool,
     +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool},
     +big: {Dr.all_ge(ss, 32768) == True{} : Bool},
     +hd29: {Nat.is_lt(d, 29n) == True{} : Bool},
@@ -93,8 +93,9 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>,
     +lim: U32, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)) == True{} : Bool}, +Q: Nat, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat},
     +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool},
+    +hqo: {Nat.is_lt(Pk.lenn(out), 1n+Wc.qm(Q, Pk.lenn(z))) == True{} : Bool}, 
     +P: Nat, +hp20: {Arr.AR.P2(20n) == P : Nat}, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool})
-    -> {Dr.ok(out, Dr.drive(fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, lim)) == True{} : Bool}:
+    -> {Gq.fin(KM, out, Dr.drive(fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, lim)) == True{} : Bool}:
   +N = U32.to_nat(k)
   +L = Pk.lenn(z)
   +LO = Pk.lenn(out)
@@ -110,7 +111,7 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>,
   +qP = Wc.qm(Q, P)
   +qL = Wc.qm(Q, L)
   +f1 = Wc.QMM(Q, S0, L, Hb1.sub.le(L, Nat.add(0n, N)))
-  +f2 = Gz.GRAT(1n+L, z, out, Q, hQ, Nt.lt.self(L), v)
+  +f2 = hqo
   +f3 = Nt.le.trans(Nat.add(qS, LO), Nat.add(qL, LO), Nat.add(qL, qL), Nt.add.le.l(qS, qL, LO, f1), Nt.add.le.r(qL, LO, qL, f2))
   +hLL = Nt.add.le.r(L, L, Nat.mul(3n, L), Nt.le.addr(L, Nat.mul(2n, L)))
   +f4 = Nt.le.rwb(Nat.add(qS, LO), Nat.add(qL, qL), Wc.qm(Q, Nat.add(L, L)), Equal.sym(Nat, Wc.qm(Q, Nat.add(L, L)), Nat.add(qL, qL), Wl.QADD(Q, L, L)), f3)
@@ -121,8 +122,8 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>,
   +f7 = Wf.RWR(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Nat.add(qM, qP), True{}, Wl.QADD(Q, M4, P), f6)
   +hfuel = Nt.LTLE(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Wc.qm(Q, fuel), f7, Wc.QMM(Q, Nat.add(M4, P), fuel, Wt.LEL(Nat.add(M4, P), fuel, hf)))
   +hfm = Wf.RWL(Nat.add(qS, Nat.sub(LO, 0n)), Nat.add(qS, LO), Wc.qm(Q, fuel), True{}, Equal.cong(Nat, Nat, y => Nat.add(qS, y), Nat.sub(LO, 0n), LO, Gd.SUB0(LO)), hfuel)
-  Gr.DRV(R4.KOk{}, fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, N), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, out, zn, hzn, W, hW, hz, cin, d, hd, h2, 18n, lim, Q, w, Gw.GZB(1n+L, z, out, Nt.lt.self(L), v), ho, {==}, {==}, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, BK(d, hd29),
+  Gr.DRV(KM, fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, N), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, out, zn, hzn, W, hW, hz, cin, d, hd, h2, 18n, lim, Q, w, hbo, ho, {==}, {==}, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, BK(d, hd29),
     (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), ([],
       (HQ0(z, d, hd, h2, k, hNB, zn, cin, lim),
-      (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (v, {==})))))))))))))))))),
+      (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))),
       (M38(N), ({==}, ({==}, (hkz, (hE, (hN, (mw, ({==}, ({==}, (big, hfm))))))))))))))))))))))
