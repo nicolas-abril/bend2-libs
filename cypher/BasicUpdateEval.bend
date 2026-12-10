@@ -1061,7 +1061,7 @@ law delete_removes_node:
     cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
       [[R.binding("a", A.cypher_node{A.cypher_node_value{
-        "a",
+        "deleted:a",
         ["Person"],
         [A.cypher_map_entry{"age", A.cypher_integer{20}}],
       }})]],
@@ -1113,7 +1113,7 @@ law delete_single_row_removes_relationship:
   ) == R.eval_ok{
     cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
-      [[R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})]],
+      [[R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})]],
     }
   } : R.CypherEval<CypherUpdateState>}
 
@@ -1142,9 +1142,9 @@ law delete_removes_every_matched_row:
     cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}})],
+        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r0", "R", "x", "y", Nil{}}})],
+        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})],
+        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}})],
       ],
     }
   } : R.CypherEval<CypherUpdateState>}
@@ -1179,8 +1179,8 @@ law delete_two_rows_remove_both:
     cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}})],
+        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})],
+        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}})],
       ],
     }
   } : R.CypherEval<CypherUpdateState>}

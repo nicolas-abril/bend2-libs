@@ -855,7 +855,7 @@ law update_delete_delegates_to_basic_update:
     ue_existing_state()
   ) == R.eval_ok{ue_state(
     R.empty_database(),
-    [[R.binding("a", A.cypher_node{ue_existing_node()})]],
+    [[R.binding("a", A.cypher_node{A.cypher_node_value{"deleted:a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{20}}]}})]],
     9
   )} : R.CypherEval<CypherUpdateState>}
 

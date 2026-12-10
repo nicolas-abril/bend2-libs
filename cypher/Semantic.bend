@@ -959,7 +959,7 @@ def sx_default(+scope: List<&2, SVar>, +pred: Bool, +agg: SAgg, +expr: A.CypherE
 # --- Clauses -------------------------------------------------------------------
 
 type SCtx is Data:
-  sctx{params: List<&2, String>, procedures: List<&2, PE.CypherProcedure>}
+  sctx{params: List<&2, String>, procedures: List<&2, PE.CypherProcedure>, standalone: Bool}
 
 def rbind(A: Data, B: Data, +result: R.CypherEval<A>, next: A -> R.CypherEval<B>) -> R.CypherEval<B>:
   match result:
@@ -1350,7 +1350,20 @@ def negated_count_check(+value: A.CypherValue) -> R.CypherEval<SType>:
     case A.cypher_wide_integer{_, _, _}: sem_fail(serr("NegativeIntegerArgument"))
     case _: sem_fail(serr("InvalidArgumentType"))
 
-def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
+def exprs_have_variable(+fuel: Nat, work: List<&2, A.CypherExpr>) -> Bool:
+  match fuel:
+    case 0n:
+      False{}
+    case 1n+next:
+      match work:
+        case Nil{}:
+          False{}
+        case A.expr_variable{_} <> _:
+          True{}
+        case +expr <> rest:
+          exprs_have_variable(next, List.append(&2, A.CypherExpr, expr_children(expr), rest))
+
+def count_expr_value_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   match expr:
     case Some{A.expr_literal{value}}:
       count_value_check(value)
@@ -1358,6 +1371,14 @@ def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
       negated_count_check(value)
     case _:
       sem_ok(st_any{})
+
+def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
+  Bool.pick(
+    R.CypherEval<SType>,
+    exprs_have_variable(1024n, maybe_list(expr)),
+    sem_fail(serr("NonConstantExpression")),
+    count_expr_value_check(expr)
+  )
 
 def sproj_after(
   +scope: List<&2, SVar>,
@@ -1418,7 +1439,7 @@ def sproj(+scope: List<&2, SVar>, +projection: A.CypherProjection, +is_with: Boo
       +aggregating = items_have_aggregate(items)
       Bool.pick(
         R.CypherEval<List<&2, SVar>>,
-        Bool.and(star, List.is_empty(&2, SVar, scope)),
+        Bool.and(Bool.and(star, Bool.not(is_with)), List.is_empty(&2, SVar, scope)),
         scope_fail(serr("NoVariablesInScope")),
         rbind(
           List<&2, SVar>,
@@ -1594,10 +1615,20 @@ def sc_call_found(
 
 def sc_call(+ctx: SCtx, +scope: List<&2, SVar>, +call: A.CypherProcedureCall) -> R.CypherEval<List<&2, SVar>>:
   match ctx:
-    case sctx{params, procedures}:
+    case sctx{params, procedures, standalone}:
       match call:
-        case A.cypher_procedure_call{_, _, args, yields, where_expr}:
-          sc_call_found(PE.procedure_find(call, procedures), params, scope, args, yields, where_expr)
+        case A.cypher_procedure_call{_, _, +args, +yields, where_expr}:
+          Bool.pick(
+            R.CypherEval<List<&2, SVar>>,
+            Bool.or(standalone, Bool.not(args_implicit(args))),
+            Bool.pick(
+              R.CypherEval<List<&2, SVar>>,
+              Bool.or(standalone, Bool.not(yields_star(yields))),
+              sc_call_found(PE.procedure_find(call, procedures), params, scope, args, yields, where_expr),
+              scope_fail(serr("UnexpectedSyntax"))
+            ),
+            scope_fail(serr("InvalidArgumentPassingMode"))
+          )
 
 # --- Queries -------------------------------------------------------------------
 
@@ -1737,16 +1768,23 @@ def binding_names(params: List<&2, R.CypherBinding>) -> List<&2, String>:
     case R.cypher_binding{name, _} <> rest:
       name <> binding_names(rest)
 
+def query_is_standalone_call(+query: A.CypherQuery) -> Bool:
+  match query:
+    case A.query_single{[A.clause_reading{A.clause_call{_}}], None{}}:
+      True{}
+    case _:
+      False{}
+
 # The entry point: Ok when the query passes the analysis, else its error.
 def check_query(
-  query: A.CypherQuery,
+  +query: A.CypherQuery,
   params: List<&2, R.CypherBinding>,
   procedures: List<&2, PE.CypherProcedure>
 ) -> R.CypherEval<Bool>:
   rbind(
     Maybe<&2, List<&2, String>>,
     Bool,
-    sq_query(sctx{binding_names(params), procedures}, query),
+    sq_query(sctx{binding_names(params), procedures, query_is_standalone_call(query)}, query),
     columns => R.eval_ok{True{}}
   )
 
