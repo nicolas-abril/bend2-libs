@@ -10,6 +10,12 @@ import gralha-ustar@0.3.0.0/ustar.bend as Ustar
 `ustar.bend` does no IO (proofs may import it):
 
 - `header(name, size)`: a member's 512-byte header, checksum included.
+  Sizes are `U64` (`../u64/u64.bend`, two U32s): any member size below
+  2^64. Below 8 GiB the size field is 11 octal digits and a NUL, as
+  before; from 8 GiB a pax `x` block carries a `size=` record and the
+  field is written as bsdtar writes it (12 octal digits below 64 GiB,
+  base-256 above). Reading, the field's octal digits go into a Nat (no
+  wrap) and a pax `size=` record overrides it.
 - `Tm`, `Gsrc`, `Bt`: the archive as a source of bounded batches (members,
   then data, padding and the trailer's zeros).
 - `header_at(a, off, n)`: the parsed header at an offset of an archive held in
@@ -29,7 +35,11 @@ import gralha-ustar@0.3.0.0/ustar.bend as Ustar
 Depends on: `gralha-byte-words` (its laws' model uses `lists.bend`'s byte
 lists and packing); its proofs on `gralha-proof-kit`. Tests: `bend tests/check.bend` archives
 two files and lists them both ways; `tests/tar_rt.bend` and
-`tests/tar_bytes.bend` run the model below.
+`tests/tar_bytes.bend` run the model below; `tests/big.bend` checks
+sizes of 8 GiB and more (digits, size field, pax size record, read back);
+`tests/big_io.sh SCRATCH` archives sparse 5, 9 and 70 GiB files with
+`tests/big_io.bend` and byte-compares the size field and pax size record
+with bsdtar's.
 
 ## Specification
 
@@ -50,30 +60,33 @@ decides (its header has the details):
 - a pax `x` header's records are `len key=value\n`, `len` counting the
   whole record; the last `path` record names the next entry (an empty
   value deletes it: the header's own name stands); exactly one entry
-  follows an `x`; other keys are ignored, so a pax `size` record (data
-  over 8 GiB) is outside it;
+  follows an `x`; the last `size` record (decimal digits; an empty one
+  deletes it) gives the next entry's size, and then that entry's size
+  field is not read; other keys are ignored;
 - a pax `g` header is skipped;
 - the archive ends with two or more zero blocks, and nothing after them.
 
-Two laws tie the code to it, both for archives of at most 1 GiB
-(`BL.large`):
+Two laws tie the code to it:
 
 - `conforms`: what tar c writes (`T.xarchive`: a pax block first for a
-  name over 100 bytes or one starting with gzip's magic) of members whose
-  names are bytes other than NUL, of any length, and whose data is bytes
-  (`T.xmembers_ok`) is an `Archive` of the members, in order, as regular
-  files (`ents(ms)`). Proved (`proof/cf1`..`cf3`). The tests that pick
-  the header layout (`needs_pax`, `field`'s padding) count a name's bytes
-  without wrapping (`scap`); the pax record's own length may wrap only
-  for a name of 4 GiB or more, which is past the 1 GiB the law covers.
-- `complete`: for any `Archive<xs, es>`, from any writer, tar x's
+  name over 100 bytes or one starting with gzip's magic, or a size of 8
+  GiB or more) of members whose names are bytes other than NUL and whose
+  data is bytes (`T.xmembers_ok`), each name under 1 GiB and each data
+  under 2^64 bytes (`T.xsizes_ok`), is an `Archive` of the members, in
+  order, as regular files (`ents(ms)`). Proved (`proof/cf1`..`cf3`). The
+  tests that pick the header layout (`needs_pax`, `field`'s padding)
+  count a name's bytes without wrapping (`scap`); the pax record's own
+  length may wrap only for a name of 4 GiB or more.
+- `complete`: for any `Archive<xs, es>` of at most 1 GiB (the walk holds
+  the whole archive in one array), from any writer, tar x's
   pax-aware walk (`T.xunarchive`, with `header_at_x`) gives its entries
   but directories (`files(es)`), in order, each with its path and data.
   Proved (`proof/ux1`..`ux5`), by induction on the archive's derivation:
   any header `SPEC` accepts reads back through `header_at` with its path,
   size and type flag (`ux3`: the checksum as `SPEC`'s sum, octal fields,
   the prefix read only when its first byte is not NUL); a pax `x`
-  header's records read as `SPEC`'s last non-empty `path` (`ux2`);
+  header's records read as `SPEC`'s last non-empty `path` and `size`
+  (`ux2`, `ux2s`; the size's digits through `undec`, `dec`);
   `hx_kind` leaves an entry, skips a `g` and names the entry after an `x`
   (`ux4`); two or more zero blocks read as the end; the walk's fuels
   (`n / 512 + 1` for the walk and for `hx_kind`) exceed the blocks left
@@ -89,7 +102,8 @@ Witnesses: `tests/spec_tar.bend`, `spec_tar2.bend` and `spec_tar3.bend`
 `TAR_TOOL` to the gralha tar binary to include its output) hold archives
 from bsdtar (ustar, and pax with a long name), Python's tarfile (a prefix
 split and a directory; a pax global header; 100 pax records), hand-made
-ones (`g` headers before an `x`; a prefix) and the gralha tar tool, each
+ones (`g` headers before an `x`; a prefix; a pax `size` record over the
+size field) and the gralha tar tool, each
 with its derivation and the entries Python reads from it. One more case,
 a pax `x` header of 9140 bytes, is checked by the generator only: its
 derivation overflows the stock checker's stack. Check the witnesses with
@@ -122,25 +136,31 @@ states the laws, and `PROOF.bend` proves them from the files in `proof/`:
       for e356: {Ustar.hk_loop(356n, Ustar.Hk{arr, Ustar.ssum("        ", s148)}, (off + 156 : U32)) == Ustar.Hk{arr, sum} : Ustar.Hk}
       for ef: {Ustar.bytes_str(arr, (off + 148 : U32), 8) == (arr, f) : Array<U32> & String}
       for bad: {Ustar.sum_ok(f, sum) == False{} : Bool}
-      {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, "", 0, Ustar.bad_kind(), off, False{}} : Ustar.Hdr}
+      {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, "", U64.zero(), Ustar.bad_kind(), off, False{}} : Ustar.Hdr}
 
 The laws a reader of archives needs, member by member (the tar tool,
 bend2-tar-demo, proves its own reader from them). For any size and any name
 whose characters are bytes other than NUL (`T.nchars_ok`) and of at most
-4096 bytes, `entry_head(name, size)` (the header, after a pax block for a
-name over 100 bytes or one starting with gzip's magic):
+4096 bytes, and any `size: U64.U64`, `entry_head(name, size)` (the
+header, after a pax block for a name over 100 bytes or one starting with
+gzip's magic, or a size of 8 GiB or more):
 
-- `head_len`: is `entry_len(name)` bytes:
-  `{String.length(Ustar.entry_head(name, size)) == U32.to_nat(Ustar.entry_len(name)) : Nat}`
+- `head_len`: is `entry_len(name, size)` bytes:
+  `{String.length(Ustar.entry_head(name, size)) == U32.to_nat(Ustar.entry_len(name, size)) : Nat}`
 - `head_bytes`: is bytes: `{BL.chars_ok(Ustar.entry_head(name, size)) == True{} : Bool}`
 - `head_magic`: does not start with gzip's magic, so an archive never does:
   `{Ustar.starts_magic(Ustar.entry_head(name, size)) == False{} : Bool}`
 - `record_len`: the name's pax record is under 8 KiB (a bound on
   `entry_len`; `header_at_x` reads a record of any size): `{Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}`
-- `padding`, `padded`: `padding(n)` is below 512, and `n + padding(n)` is
-  a whole number of words:
+- `padding`, `padded`: for `n: U64.U64`, `padding(n)` is below 512, and
+  `n + padding(n)` is a whole number of words:
   `{Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}`,
-  `{Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}`.
+  `{Nat.double(Nat.double(Pk.q4(Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}`.
+- the size's digits: `divmod`, `divr` (`divq`/`divr` divide a U64 by a
+  U32 below 2^31), `dec64`, `dec64_digits`, `dec64_back` (`dec64(v)` is
+  `v`'s decimal digits, and `undec` reads them back with no overflow),
+  `size_len` (`size_field(v)` is 12 bytes) and `size_small` (below 8 GiB
+  the reader's octal reads `size_field(v)` back as `v`).
 
 Reading back: a member as tar c writes it (`T.xmember_bytes(name, data)`)
 anywhere in a byte list `xs = BL.app(pre, BL.app(T.xmember_bytes(name, data), rest))`,
@@ -149,19 +169,21 @@ packed at a depth `d` with room for it (`1 + |xs| < Lk.Bd(d)`, as
 `BL.pack_sized` packs it) and read with its count `n = |xs|`, for a name
 as above (`T.nchars_ok`, at most 4096 bytes):
 
-- `read_header` (no pax block, `Ustar.needs_pax(name) == False{}`):
+- `read_header` (no pax block, `Ustar.needs_pax(name) == False{}`; the
+  whole list fits in an array, so the size is below 2^31 and has no size
+  record):
 
-      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, off, False{}} : Ustar.Hdr}
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, T.size_of(data), 48, off, False{}} : Ustar.Hdr}
 
 - `read_pax` (a pax block, `Ustar.needs_pax(name) == True{}`): it reads
   the member's own header past the block, under the record's whole name:
 
-      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
+      {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, T.size_of(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.pad32(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
 
 - `read_end`: the trailer at the end (`xs = BL.app(pre, BL.zeros(1024n))`,
   same packing) reads as the archive's end:
 
-      {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+      {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}
 
 Reading in a window (tar x reads headers in a window that holds a
 member's head but not its data): any array `arr` whose first `n` bytes
@@ -169,15 +191,16 @@ are `BL.unpack(arr, n)`, of at most 1 GiB (`BL.large`), whatever its bytes
 past `n`, the head after bytes `pre` at a word boundary (`off = |pre| = 4q`):
 
 - `read_head`: a member's head, `BL.unpack(arr, n) == BL.app(pre, BL.app(BL.str_bytes(Ustar.entry_head(name, size)), rest))`,
-  for a name as above and any `size`: `header_at_x` reads the member's
-  header (past its pax block, if it has one), its name and size:
+  for a name as above and any `size: U64.U64`: `header_at_x` reads the
+  member's header (past its pax block, if it has one: a path record, a
+  size record, or both), its name and size:
 
-      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, name, size, 48, (off + Ustar.entry_len(name) - 512 : U32), False{}} : Ustar.Hdr}
+      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, name, size, 48, (off + Ustar.entry_len(name, size) - 512 : U32), False{}} : Ustar.Hdr}
 
 - `read_end_at`: a zero block there, `BL.unpack(arr, n) == BL.app(pre, BL.app(BL.zeros(512n), rest))`,
   reads as the archive's end:
 
-      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+      {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}
 
 Also:
 
@@ -187,7 +210,9 @@ Also:
 `proof/tar1`..`tar5` read each member's header (checksum included) and data
 and the trailer back from the packed archive; `proof/px` and `proof/hx` do
 the same for the pax-named members of `xarchive`; `proof/head` states them
-as the laws above; `proof/hck` is the checksum check; `proof/wb` and
+as the laws above (`proof/hs`: a header with any 12-byte size field;
+`proof/rx`: a pax block's path and size records read back; `proof/dig`:
+the size's digits); `proof/hck` is the checksum check; `proof/wb` and
 `proof/wh` do the same reads in a window (any array is `toArr` of a Data
 tree, whose bytes `unpack` lists). Generic list and Nat
 lemmas are gralha-proof-kit's. Check with `bend PROOF.bend` (ALL PROOFS
