@@ -13,6 +13,7 @@ import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as G
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
+import ../u64/u64.bend as U64
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -157,7 +158,9 @@ law complete:
 # tar x -z, streaming: the one-pass reader's source (reader.bend's gs_*:
 # the input read window by window, the output decoded into a window the
 # caller looks at and hands back) reads any gzip file SPEC.bend accepts, of
-# at most 1 GiB decompressing to at most 1 GiB, to its end, every member
+# any size below 2^64 decompressing to any size below 2^64 (the source
+# keeps absolute offsets as U64s; a member's count is checked against
+# ISIZE mod 2^32, as RFC 1952 defines it), to its end, every member
 # checked, for a caller that asks each time to drop at least 32 KiB of the
 # output window (any such requests ss; the source keeps the last 32 KiB of
 # history, Rr.drop_for): each window it shows holds the output's bytes from
@@ -169,8 +172,8 @@ law source_complete:
   for z: List<&2, U32>
   for out: List<&2, U32>
   for v: G.Gzip<z, out>
-  for okz: {BL.large(z) == True{} : Bool}
-  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
   for ss: List<&2, U32>
   for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
   for d: Nat
@@ -186,8 +189,8 @@ law source_complete:
 # ... and stops at damage: bytes z that SPEC.bend calls damaged (as law
 # rejected: no bytes; members, perhaps none, then bytes that cannot begin a
 # member; or members then one whose CRC32 or ISIZE is not its data's, then
-# anything), z and what its members up to the damage decompress to at most
-# 1 GiB, z bytes, driven as source_complete's, end in a bad status
+# anything), z and what its members up to the damage decompress to below
+# 2^64 bytes, z bytes, driven as source_complete's, end in a bad status
 # (Dr.bad: RBadCrc, RBadSize or RBadData). The windows shown before it are
 # not claimed to be anything.
 law source_rejected:
@@ -195,8 +198,8 @@ law source_rejected:
   for out: List<&2, U32>
   for v: G.Damaged<z, out>
   for isb: {Sp.is_bytes(z) == True{} : Bool}
-  for okz: {BL.large(z) == True{} : Bool}
-  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
   for ss: List<&2, U32>
   for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
   for d: Nat
