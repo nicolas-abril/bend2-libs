@@ -68,41 +68,45 @@ type Ds is Type:
   DQ{q: Rr.Gq, ss: List<&2, U32>, base: U32, acc: List<&2, Wv>}
   DEnd{acc: List<&2, Wv>, st: Rr.Rs}
 
-def dw_next(r: U32 & List<&2, U32>, a: Array<U32>, +n: U32, s: Rr.Gs, +base: U32, acc: List<&2, Wv>) -> Ds:
+def dw_next(r: U32 & List<&2, U32>, a: Array<U32>, +n: U32, s: Rr.Gs, +base: U32, acc: List<&2, Wv>, +lim: U32) -> Ds:
   (want, ss) = r
   +d = Rr.drop_for(n, want)
-  DQ{Rr.gs_next(a, s, d), ss, (base + d : U32), acc}
+  DQ{Rr.gs_next_l(a, s, d, lim), ss, (base + d : U32), acc}
 
-def dw_win(g: Gb, +n: U32, eof: Bool, s: Rr.Gs, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
+def dw_win(g: Gb, +n: U32, eof: Bool, s: Rr.Gs, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>, +lim: U32) -> Ds:
   match g, eof:
     case Gb{a, bs}, True{}:
       DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, Rr.RDone{}}
     case Gb{a, bs}, False{}:
-      dw_next(ask(ss), a, n, s, base, Wv{base, List.reverse(&2, U32, bs)} <> acc)
+      dw_next(ask(ss), a, n, s, base, Wv{base, List.reverse(&2, U32, bs)} <> acc, lim)
 
-# one request answered from the file z
-def dstep(q: Rr.Gq, +z: List<&2, U32>, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
+# one request answered from the file z, the output window decoded below
+# byte lim (run passes Rr.out_lim()). lim is a parameter, not out_lim()
+# here, for the proofs (as wdrive's dstep): the stock checker cannot reduce
+# a run whose fuel holds the closed 1048560 (its conversion expands the
+# closed big Nat one successor at a time and overflows)
+def dstep(+lim: U32, q: Rr.Gq, +z: List<&2, U32>, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
   match q:
     case Rr.GWin{a, n, eof, s}:
       +nn = n
-      dw_win(get_bytes(U32.to_nat(nn), Gb{a, []}, 0), nn, eof, s, ss, base, acc)
+      dw_win(get_bytes(U32.to_nat(nn), Gb{a, []}, 0), nn, eof, s, ss, base, acc, lim)
     case Rr.GFill{a, off, start, k, s}:
       +st = start
       +kk = k
-      DQ{Rr.gs_fed(put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(kk)), a, st), st, kk, s), ss, base, acc}
+      DQ{Rr.gs_fed_l(put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(kk)), a, st), st, kk, s, lim), ss, base, acc}
     case Rr.GYield{s}:
-      DQ{Rr.gs_go(s), ss, base, acc}
+      DQ{Rr.gs_go_l(s, lim), ss, base, acc}
     case Rr.GBad{st}:
       DEnd{acc, st}
 
-def drive(fuel: Nat, ds: Ds, +z: List<&2, U32>) -> Dv:
+def drive(fuel: Nat, ds: Ds, +z: List<&2, U32>, +lim: U32) -> Dv:
   match fuel, ds:
     case k, DEnd{acc, st}:
       Dv{List.reverse(&2, Wv, acc), st}
     case 0n, DQ{q, ss, base, acc}:
       Dv{List.reverse(&2, Wv, acc), Rr.RGo{}}
     case 1n+p, DQ{q, ss, base, acc}:
-      drive(p, dstep(q, z, ss, base, acc), z)
+      drive(p, dstep(lim, q, z, ss, base, acc), z, lim)
 
 # The drive of the file z, with fuel steps, asking to drop ss's bytes from
 # each window in turn: its first window is its first k bytes, k at most
@@ -112,7 +116,7 @@ def drive(fuel: Nat, ds: Ds, +z: List<&2, U32>) -> Dv:
 def run(fuel: Nat, +z: List<&2, U32>, ss: List<&2, U32>, d: Nat, +cin: U32, din: Nat) -> Dv:
   +n = BL.len(z)
   +k = pick(U32.is_lt(n, (cin - 16 : U32)), n, (cin - 16 : U32))
-  drive(fuel, DQ{Rr.gs_start(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, n, cin, din), ss, 0, []}, z)
+  drive(fuel, DQ{Rr.gs_start_l(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, n, cin, din, Rr.out_lim()), ss, 0, []}, z, Rr.out_lim())
 
 # whether the input a drive starts from is one the source takes: the whole
 # file in the first window (it fits cin - 16 as U32, so cin = 0, the whole

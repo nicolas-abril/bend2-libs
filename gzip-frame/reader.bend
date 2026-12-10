@@ -497,9 +497,17 @@ def gs_after(r: Rd, +g: Gi) -> Gq:
           GBad{RBadData{}}
 
 # the source over a file of size bytes whose first k are in a (all of
-# them, or cin - 16), an input window of 2^din words (cin bytes)
+# them, or cin - 16), an input window of 2^din words (cin bytes). Each of
+# gs_start, gs_next, gs_fed, gs_go is its _l form given out_lim(): the _l
+# forms take the output window's limit as a parameter so the proofs keep
+# it abstract, as wdrive's dstep does (the stock checker cannot reduce a
+# run whose fuel holds the closed 1048560: its conversion expands the
+# closed big Nat one successor at a time and overflows)
+def gs_start_l(a: Array<U32>, +k: U32, +size: U32, +cin: U32, din: Nat, +lim: U32) -> Gq:
+  gs_after(more(start(a, k, U32.is_eq(k, size), 18n), lim), Gi{0, size, cin, din})
+
 def gs_start(a: Array<U32>, +k: U32, +size: U32, +cin: U32, din: Nat) -> Gq:
-  gs_after(more(start(a, k, U32.is_eq(k, size), 18n), out_lim()), Gi{0, size, cin, din})
+  gs_start_l(a, k, size, cin, din, out_lim())
 
 # the bytes to drop from an output window of n bytes, asked to drop s: at
 # most s, its last 32 KiB (the history) kept, a multiple of 4
@@ -509,19 +517,28 @@ def drop_for(+n: U32, +s: U32) -> U32:
 
 # the output window a handed back, its first d bytes (from drop_for)
 # dropped, and the reader on
-def gs_next(a: Array<U32>, s: Gs, +d: U32) -> Gq:
+def gs_next_l(a: Array<U32>, s: Gs, +d: U32, +lim: U32) -> Gq:
   match s:
     case Gs{r, g}:
-      gs_after(more(slide(put(a, r), d), out_lim()), g)
+      gs_after(more(slide(put(a, r), d), lim), g)
+
+def gs_next(a: Array<U32>, s: Gs, +d: U32) -> Gq:
+  gs_next_l(a, s, d, out_lim())
 
 # the input window a handed back, filled with k bytes from byte start
-def gs_fed(a: Array<U32>, +start: U32, +k: U32, s: Gs) -> Gq:
+def gs_fed_l(a: Array<U32>, +start: U32, +k: U32, s: Gs, +lim: U32) -> Gq:
   match s:
     case Gs{r, +g}:
-      gs_after(more(fed(a, (start + k : U32), U32.is_eq((gi_inb(g) + start + k : U32), gi_size(g)), r), out_lim()), g)
+      gs_after(more(fed(a, (start + k : U32), U32.is_eq((gi_inb(g) + start + k : U32), gi_size(g)), r), lim), g)
+
+def gs_fed(a: Array<U32>, +start: U32, +k: U32, s: Gs) -> Gq:
+  gs_fed_l(a, start, k, s, out_lim())
 
 # the reader on after a yield
-def gs_go(s: Gs) -> Gq:
+def gs_go_l(s: Gs, +lim: U32) -> Gq:
   match s:
     case Gs{r, g}:
-      gs_after(more(r, out_lim()), g)
+      gs_after(more(r, lim), g)
+
+def gs_go(s: Gs) -> Gq:
+  gs_go_l(s, out_lim())
