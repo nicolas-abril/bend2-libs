@@ -12,6 +12,7 @@ import ./proof/head.bend as Hd
 import ./proof/cf3.bend as C3
 import ./proof/ux5.bend as X5
 import ./proof/wh.bend as Wh
+import ./proof/dig.bend as DGT
 import ./tar.bend as T
 import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
@@ -77,18 +78,18 @@ def CONF.e(c: List<&2, T5.Md>) -> {Laws.ents(T5.mup(c)) == C3.ents(T5.mup(c)) : 
     case Con{T5.Md{+name, +data}, +t}:
       Equal.cong(List<&2, U.Ent>, List<&2, U.Ent>, l => U.Ent{48, BL.str_bytes(name), data} <> l, Laws.ents(T5.mup(t)), C3.ents(T5.mup(t)), CONF.e(t))
 
-def CONF.m(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.mup(c) == ms : List<&1, T.Member>}>, +ok: {T.xmembers_ok(ms) == True{} : Bool}, +big: {BL.large(T.xarchive(ms)) == True{} : Bool}) -> U.Archive<T.xarchive(ms), Laws.ents(ms)>:
+def CONF.m(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.mup(c) == ms : List<&1, T.Member>}>, +ok: {T.xmembers_ok(ms) == True{} : Bool}, +fit: {T.xsizes_ok(ms) == True{} : Bool}) -> U.Archive<T.xarchive(ms), Laws.ents(ms)>:
   match r:
     case (+c, +ec):
       +ok2 = Equal.trans(Bool, T.xmembers_ok(T5.mup(c)), T.xmembers_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.xmembers_ok(l), T5.mup(c), ms, ec), ok)
-      +big2 = Equal.trans(Bool, BL.large(T.xarchive(T5.mup(c))), BL.large(T.xarchive(ms)), True{}, Equal.cong(List<&1, T.Member>, Bool, l => BL.large(T.xarchive(l)), T5.mup(c), ms, ec), big)
+      +fit2 = Equal.trans(Bool, T.xsizes_ok(T5.mup(c)), T.xsizes_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.xsizes_ok(l), T5.mup(c), ms, ec), fit)
       %ec : U.Archive<T.xarchive(_), Laws.ents(ms)>
       %ec : U.Archive<T.xarchive(T5.mup(c)), Laws.ents(_)>
       %Equal.sym(List<&2, U.Ent>, Laws.ents(T5.mup(c)), C3.ents(T5.mup(c)), CONF.e(c)) : U.Archive<T.xarchive(T5.mup(c)), _>
-      C3.CONFu(c, ok2, big2)
+      C3.CONFu(c, ok2, fit2)
 
-def Laws.conforms(ms, ok, big):
-  CONF.m(ms, T5.MDUP(ms), ok, big)
+def Laws.conforms(ms, ok, fit):
+  CONF.m(ms, T5.MDUP(ms), ok, fit)
 
 # tar x reads ustar: proof/ux5's CMPu, by induction on the archive's Tar
 # derivation (WX): each header SPEC accepts reads back through header_at
@@ -97,3 +98,25 @@ def Laws.conforms(ms, ok, big):
 # or more zero blocks read as the end (proof/ux4)
 def Laws.complete(xs, es, v, big):
   X5.CMPu(xs, es, v, big)
+
+# the digit helpers: proof/dig's L* lemmas
+def Laws.divmod(x, d, h0, h1):
+  DGT.Ldivmod(x, d, h0, h1)
+
+def Laws.divr(x, d, h0, h1):
+  DGT.Ldivr(x, d, h0, h1)
+
+def Laws.size_len(v):
+  DGT.Lsize_len(v)
+
+def Laws.size_small(v, h):
+  DGT.Lsize_small(v, h)
+
+def Laws.dec64(v):
+  DGT.Ldec64(v)
+
+def Laws.dec64_digits(v):
+  DGT.Ldec64_digits(v)
+
+def Laws.dec64_back(v):
+  DGT.Ldec64_back(v)
