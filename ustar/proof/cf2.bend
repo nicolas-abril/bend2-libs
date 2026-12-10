@@ -10,6 +10,9 @@ import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./tar2.bend as T2
+import ./dig.bend as DGT
+import ../../u64/u64.bend as U64
+import ../../u64/proof/nat.bend as Nx
 
 # Nat.mod by 512
 # --------------
@@ -91,6 +94,50 @@ def PADN(+n: U32) -> {U32.to_nat(Ustar.pad32(n)) == U.pad512(U32.to_nat(n)) : Na
   +Rr = U32.to_nat((n % 512 : U32))
   +hM = Equal.trans(Nat, Nat.mod(N, 512n), Nat.mod(Nat.add(Nat.mul(Qn, 512n), Rr), 512n), Rr, Equal.cong(Nat, Nat, z => Nat.mod(z, 512n), N, Nat.add(Nat.mul(Qn, 512n), Rr), Equal.sym(Nat, Nat.add(Nat.mul(Qn, 512n), Rr), N, Nt.d512.eq(n))), MODU(Qn, Rr, Nt.d512.lt(n)))
   PADc(Rr, n, {==}, hM)
+
+# a U64 size's padding: 2^32 is a whole number of 512s, so the low word's
+# padding is pad512 of the whole size
+# ------------------------------------
+
+# X·512 more: X more in the quotient
+def CYCk(X: Nat, +Y: Nat, +D: Nat) -> {Nat.divmod.go(Nat.add(U64.up(9n, X), Y), 511n, D, 0n) == Nat.divmod.go(Y, 511n, Nat.add(X, D), 0n) : Nat & Nat}:
+  match X:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +U = U64.up(9n, p)
+      Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(9n, 1n+p), Y), 511n, D, 0n), Nat.divmod.go(Nat.add(Nat.add(512n, U), Y), 511n, D, 0n), Nat.divmod.go(Y, 511n, 1n+Nat.add(p, D), 0n),
+        Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(Nat.add(z, Y), 511n, D, 0n), U64.up(9n, 1n+p), Nat.add(512n, U), Nx.up1(9n, p)),
+        Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(Nat.add(512n, U), Y), 511n, D, 0n), Nat.divmod.go(Nat.add(512n, Nat.add(U, Y)), 511n, D, 0n), Nat.divmod.go(Y, 511n, 1n+Nat.add(p, D), 0n),
+          Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(z, 511n, D, 0n), Nat.add(Nat.add(512n, U), Y), Nat.add(512n, Nat.add(U, Y)), Arr.C4.Nat.add_assoc(512n, U, Y)),
+          Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(512n, Nat.add(U, Y)), 511n, D, 0n), Nat.divmod.go(Nat.add(U, Y), 511n, 1n+D, 0n), Nat.divmod.go(Y, 511n, 1n+Nat.add(p, D), 0n), CYC(Nat.add(U, Y), D),
+            Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U, Y), 511n, 1n+D, 0n), Nat.divmod.go(Y, 511n, Nat.add(p, 1n+D), 0n), Nat.divmod.go(Y, 511n, 1n+Nat.add(p, D), 0n), CYCk(p, Y, 1n+D),
+              Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(Y, 511n, z, 0n), Nat.add(p, 1n+D), 1n+Nat.add(p, D), Arr.C4.Nat.add_succ(p, D))))))
+
+# H·2^32 + L leaves what L leaves
+def MOD32(+H: Nat, +L: Nat) -> {Nat.mod(Nat.add(U64.up(32n, H), L), 512n) == Nat.mod(L, 512n) : Nat}:
+  +U = U64.up(23n, H)
+  +q = Nat.div(L, 512n)
+  +r = Nat.mod(L, 512n)
+  +eL = DGT.DMg(512n, L, {==})
+  +hr = DGT.DMr(512n, L, {==})
+  +D = Nat.add(U, 0n)
+  Equal.trans(Nat, Nat.mod.go(Nat.divmod.go(Nat.add(U64.up(32n, H), L), 511n, 0n, 0n)), Nat.mod.go(Nat.divmod.go(Nat.add(U64.up(9n, U), L), 511n, 0n, 0n)), r,
+    Equal.cong(Nat, Nat, z => Nat.mod.go(Nat.divmod.go(Nat.add(z, L), 511n, 0n, 0n)), U64.up(32n, H), U64.up(9n, U), Equal.sym(Nat, U64.up(9n, U), U64.up(32n, H), Nx.upa(9n, 23n, H))),
+    Equal.trans(Nat, Nat.mod.go(Nat.divmod.go(Nat.add(U64.up(9n, U), L), 511n, 0n, 0n)), Nat.mod.go(Nat.divmod.go(L, 511n, D, 0n)), r,
+      Equal.cong(Nat & Nat, Nat, p => Nat.mod.go(p), Nat.divmod.go(Nat.add(U64.up(9n, U), L), 511n, 0n, 0n), Nat.divmod.go(L, 511n, D, 0n), CYCk(U, L, 0n)),
+      Equal.trans(Nat, Nat.mod.go(Nat.divmod.go(L, 511n, D, 0n)), Nat.mod.go(Nat.divmod.go(Nat.add(Nat.mul(q, 512n), r), 511n, D, 0n)), r,
+        Equal.cong(Nat, Nat, z => Nat.mod.go(Nat.divmod.go(z, 511n, D, 0n)), L, Nat.add(Nat.mul(q, 512n), r), Equal.sym(Nat, Nat.add(Nat.mul(q, 512n), r), L, eL)),
+        Equal.cong(Nat & Nat, Nat, p => Nat.mod.go(p), Nat.divmod.go(Nat.add(Nat.mul(q, 512n), r), 511n, D, 0n), (Nat.add(q, D), r), MODQ(q, r, D, hr)))))
+
+# the tool's padding of a U64 size is SPEC's pad512 of its value
+def PAD64(+size: U64.U64) -> {U32.to_nat(Ustar.padding(size)) == U.pad512(U64.to_nat(size)) : Nat}:
+  match size:
+    case U64.U64{+hi, +lo}:
+      +H = U32.to_nat(hi)
+      +L = U32.to_nat(lo)
+      Equal.trans(Nat, U32.to_nat(Ustar.pad32(lo)), U.pad512(L), U.pad512(Nat.add(U64.up(32n, H), L)), PADN(lo),
+        Equal.cong(Nat, Nat, z => Nat.mod(Nat.sub(512n, z), 512n), Nat.mod(L, 512n), Nat.mod(Nat.add(U64.up(32n, H), L), 512n), Equal.sym(Nat, Nat.mod(Nat.add(U64.up(32n, H), L), 512n), Nat.mod(L, 512n), MOD32(H, L))))
 
 # Bytes
 # -----
