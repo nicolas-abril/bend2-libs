@@ -375,12 +375,9 @@ def unary_minimum(op: A.CypherUnaryOp) -> U32:
     case _:
       8
 
+# every binary operator is left-associative, ^ included (2 ^ 3 ^ 2 is (2 ^ 3) ^ 2)
 def binary_right_minimum(+op: A.CypherBinaryOp) -> U32:
-  match op:
-    case A.binary_pow{}:
-      P.binary_precedence(op)
-    case _:
-      U32.add(P.binary_precedence(op), 1)
+  U32.add(P.binary_precedence(op), 1)
 
 type CypherBinaryHead is Data:
   cypher_binary_head{op: A.CypherBinaryOp, state: P.CypherParseState}
@@ -2867,20 +2864,21 @@ law not_binds_below_comparison:
 def not_binds_below_comparison():
   {==}
 
-law exponentiation_is_right_associative:
+# ^ is left-associative in Cypher (the TCK's Precedence2: 4 ^ (3 + 2) ^ 3 = 4 ^ 15)
+law exponentiation_is_left_associative:
   {parsed_extended_value(parse_extended_expression_text("a ^ b ^ c")) == Some{
     A.expr_binary{
       A.binary_pow{},
-      A.expr_variable{"a"},
       A.expr_binary{
         A.binary_pow{},
+        A.expr_variable{"a"},
         A.expr_variable{"b"},
-        A.expr_variable{"c"},
       },
+      A.expr_variable{"c"},
     }
   } : Maybe<&2, A.CypherExpr>}
 
-def exponentiation_is_right_associative():
+def exponentiation_is_left_associative():
   {==}
 
 law parses_whereless_list_comprehension:

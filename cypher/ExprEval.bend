@@ -930,8 +930,21 @@ def pow_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       R.eval_ok{A.cypher_null{}}
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
+    # ^ always gives a float (2 ^ 3 is 8.0)
     case _ _:
-      numeric_fallback(A.binary_pow{}, left, right)
+      maybe_fold(
+        FL.F64,
+        R.CypherEval<A.CypherValue>,
+        number_as_float(left),
+        type_error("number", left),
+        left_number => maybe_fold(
+          FL.F64,
+          R.CypherEval<A.CypherValue>,
+          number_as_float(right),
+          type_error("number", right),
+          right_number => R.eval_ok{A.cypher_float{FL.pow(left_number, right_number)}}
+        )
+      )
 
 def apply_arithmetic(
   +op: A.CypherBinaryOp,
@@ -1280,11 +1293,44 @@ def true_count_values_go(
     case value <> _:
       R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
 
-def none_values(values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(U32, R.CypherEval<A.CypherValue>, true_count_values_go(values, 0), error => R.eval_error{error}, count => R.eval_ok{A.cypher_bool{U32.is_eq(count, 0)}})
+def values_have_null(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_null{} <> _:
+      True{}
+    case _ <> rest:
+      values_have_null(rest)
 
-def single_values(values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(U32, R.CypherEval<A.CypherValue>, true_count_values_go(values, 0), error => R.eval_error{error}, count => R.eval_ok{A.cypher_bool{U32.is_eq(count, 1)}})
+# Three-valued: a null predicate result may be true or false, so it decides
+# the answer only when the known results do not.
+def none_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  eval_fold(
+    U32,
+    R.CypherEval<A.CypherValue>,
+    true_count_values_go(values, 0),
+    error => R.eval_error{error},
+    count => Bool.pick(
+      R.CypherEval<A.CypherValue>,
+      U32.is_ne(count, 0),
+      R.eval_ok{A.cypher_bool{False{}}},
+      Bool.pick(R.CypherEval<A.CypherValue>, values_have_null(values), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_bool{True{}}})
+    )
+  )
+
+def single_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  eval_fold(
+    U32,
+    R.CypherEval<A.CypherValue>,
+    true_count_values_go(values, 0),
+    error => R.eval_error{error},
+    +count => Bool.pick(
+      R.CypherEval<A.CypherValue>,
+      U32.is_gt(count, 1),
+      R.eval_ok{A.cypher_bool{False{}}},
+      Bool.pick(R.CypherEval<A.CypherValue>, values_have_null(values), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_bool{U32.is_eq(count, 1)}})
+    )
+  )
 
 # --- DISTINCT and aggregates -------------------------------------------------
 
@@ -3765,7 +3811,7 @@ def arithmetic_precedence_mul_before_add():
   {==}
 
 law arithmetic_precedence_pow_before_mul:
-  {check(binary(A.binary_mul{}, int_expr(2), binary(A.binary_pow{}, int_expr(3), int_expr(2)))) == R.eval_ok{integer(18)} : R.CypherEval<A.CypherValue>}
+  {check(binary(A.binary_mul{}, int_expr(2), binary(A.binary_pow{}, int_expr(3), int_expr(2)))) == R.eval_ok{A.cypher_float{FL.F64{1077018624, 0}}} : R.CypherEval<A.CypherValue>}
 
 def arithmetic_precedence_pow_before_mul():
   {==}
@@ -4285,10 +4331,11 @@ law quantifier_any:
 def quantifier_any():
   {==}
 
-law quantifier_none_ignores_null:
-  {check(A.expr_quantifier{A.quantifier_none{}, "x", A.expr_list{[int_expr(1), int_expr(2)]}, lit(A.cypher_null{})}) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
+# a null predicate result may be true, so none(...) is unknown (the TCK's Quantifier1)
+law quantifier_none_null_is_unknown:
+  {check(A.expr_quantifier{A.quantifier_none{}, "x", A.expr_list{[int_expr(1), int_expr(2)]}, lit(A.cypher_null{})}) == R.eval_ok{A.cypher_null{}} : R.CypherEval<A.CypherValue>}
 
-def quantifier_none_ignores_null():
+def quantifier_none_null_is_unknown():
   {==}
 
 law quantifier_single_counts_true:

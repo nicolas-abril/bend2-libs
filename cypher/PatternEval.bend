@@ -445,7 +445,7 @@ type CypherMatchMode is Data:
   match_fixed_segments_after{result: R.CypherEval<List<&2, CypherMatchState>>, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
   match_varlen_mode{relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
   match_varlen_endpoint_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_edges_after{result: R.CypherEval<List<&2, CypherMatchState>>, endpoint: Maybe<&2, CypherMatchState>}
+  match_varlen_edges_after{result: R.CypherEval<List<&2, CypherMatchState>>, endpoint: R.CypherEval<List<&2, CypherMatchState>>}
   match_varlen_edges_mode{relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
   match_varlen_edge_after{result: R.CypherEval<List<&2, CypherMatchState>>, relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
   match_varlen_steps_mode{steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
@@ -851,7 +851,7 @@ def match_go(
               R.eval_error{error}
             case R.eval_ok{None{}}:
               match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})
-            case R.eval_ok{Some{matched_env}}:
+            case R.eval_ok{Some{+matched_env}}:
               match_go(
                 next_fuel,
                 db,
@@ -859,7 +859,8 @@ def match_go(
                 params,
                 match_varlen_edges_after{
                   as_states(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})),
-                  Some{walk_state(walk, matched_env)},
+                  # the walk may stop here: the pattern goes on with the segments after it
+                  as_states(match_go(next_fuel, db, matched_env, params, match_segments_mode{segments, walk_state(walk, matched_env)})),
                 }
               )
 
@@ -869,10 +870,10 @@ def match_go(
               R.eval_error{error}
             case R.eval_ok{extensions}:
               match endpoint:
-                case None{}:
-                  R.eval_ok{match_output_states{extensions}}
-                case Some{state}:
-                  R.eval_ok{match_output_states{state <> extensions}}
+                case R.eval_error{error}:
+                  R.eval_error{error}
+                case R.eval_ok{states}:
+                  R.eval_ok{match_output_states{List.append(&2, CypherMatchState, states, extensions)}}
 
         case match_varlen_edges_mode{relationships, pattern, node, segments, walk, range, acc}:
           match relationships:
