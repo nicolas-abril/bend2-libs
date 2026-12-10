@@ -95,10 +95,19 @@ CXL = [
 ]
 CX = ", ".join(f"+{a}: {t}" for a, t in CXL)
 CA = ", ".join(a for a, t in CXL)
+# without hU (the helpers that do not need it)
+CXLn = [(a, t) for a, t in CXL if a != "hU"]
+CXn = ", ".join(f"+{a}: {t}" for a, t in CXLn)
+CAn = ", ".join(a for a, t in CXLn)
+# the cut case: hK, a bound on the window, in place of hU (the header's end
+# Qt may be past 2^32)
+CXLc = [(("hK", lt(f"Nat.add({Z}, 131072n)", U, "True{}")) if a == "hU" else (a, t)) for a, t in CXL]
+CXc = ", ".join(f"+{a}: {t}" for a, t in CXLc)
+CAc = ", ".join(a for a, t in CXLc)
 RX = "-out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs"
 RA = "out, pos, total, at, ok"
-GBA = ("w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, {RT}, ZFULL({CA}, g4), "
-       "hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16").replace("{RT}", RT).replace("{CA}", CA)
+GBA = ("w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, {RT}, ZFULL({CAn}, g4), "
+       "hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16").replace("{RT}", RT).replace("{CAn}", CAn)
 
 out = []
 w = out.append
@@ -191,7 +200,7 @@ def QU(+Qt: Nat, +K: Nat, +hK: {{Nat.is_lt(K, 1537n) == True{{}} : Bool}}, +hU: 
   Nt.le.lt(Nat.add(Qt, K), Nat.add(Qt, 1536n), {U}, Nt.add.le.r(Qt, K, 1536n, hK), hU)
 
 # the window from w: the magic, CM and FLG, then the rest
-def ZW4({CX}, +h4: {lt(Z, f"Nat.add({WL}, 4n)", "False{}")}) -> {{z == {ZA4} : {L}}}:
+def ZW4({CXn}, +h4: {lt(Z, f"Nat.add({WL}, 4n)", "False{}")}) -> {{z == {ZA4} : {L}}}:
   +k = {K4}
   +eZ = Equal.trans(Nat, Nat.add({WL}, Nat.add(4n, k)), Nat.add(Nat.add({WL}, 4n), k), {Z}, Equal.sym(Nat, Nat.add(Nat.add({WL}, 4n), k), Nat.add({WL}, Nat.add(4n, k)), Arr.C4.Nat.add_assoc({WL}, 4n, k)), DM.add_sub(Nat.add({WL}, 4n), {Z}, h4))
   Equal.trans({L}, z, List.take(&2, U32, {ZF}, {Z}), {ZA4}, hzf,
@@ -200,7 +209,7 @@ def ZW4({CX}, +h4: {lt(Z, f"Nat.add({WL}, 4n)", "False{}")}) -> {{z == {ZA4} : {
       Gh.TKA(W, BL.app({F10}, {R0}), Nat.add(4n, k))))
 
 # the whole header in the window: z is W, the header, then some of the rest
-def ZFULL({CX}, +g4: {lt(Z, ln(P4), "False{}")}) -> {{z == {ZR} : {L}}}:
+def ZFULL({CXn}, +g4: {lt(Z, ln(P4), "False{}")}) -> {{z == {ZR} : {L}}}:
   +hz0 = Equal.trans({L}, z, List.take(&2, U32, {ZF}, {Z}), List.take(&2, U32, BL.app({P0}, {R0}), {Z}), hzf, Equal.cong({L}, {L}, l => List.take(&2, U32, l, {Z}), {ZF}, BL.app({P0}, {R0}), Equal.sym({L}, BL.app({P0}, {R0}), {ZF}, Lk.app.assoc(W, {F10}, {R0}))))
   +hz3 = Gh.RE(z, {P2}, cm, {R3}, Gh.RE(z, {P1}, nm, {R2}, Gh.RE(z, {P0}, ex, {R1}, hz0)))
   +e4 = Gh.WFULL(z, {P3}, c16, rest, hz3, g4)
@@ -212,24 +221,24 @@ def ZFULL({CX}, +g4: {lt(Z, ln(P4), "False{}")}) -> {{z == {ZR} : {L}}}:
          ["e4", f"Lk.app.assoc({P2}, cm, Y4)", f"Lk.app.assoc({P1}, nm, Y3)", f"Lk.app.assoc({P0}, ex, Y2)", f"Lk.app.assoc(W, {F10}, Y1)"])}
 
 # the lengths: W, then 10 bytes, within the header
-def LW({CX}) -> {lt("Qt", WL, "False{}")}:
+def LW({CXn}) -> {lt("Qt", WL, "False{}")}:
   +q4 = Equal.trans(Bool, Nat.is_lt(Qt, {ln(P4)}), Nat.is_lt(Qt, Qt), False{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(Qt, x), {ln(P4)}, Qt, hQ), Pk.lt.irrefl(Qt))
   Gc.PLE(W, {F10}, Qt, Gc.PLE({P0}, ex, Qt, Gc.PLE({P1}, nm, Qt, Gc.PLE({P2}, cm, Qt, Gc.PLE({P3}, c16, Qt, q4)))))
 
-def LW10({CX}) -> {lt(f"Nat.add({WL}, 10n)", "Qt", "False{}")}:
+def LW10({CXn}) -> {lt(f"Nat.add({WL}, 10n)", "Qt", "False{}")}:
   +q4 = Equal.trans(Bool, Nat.is_lt(Qt, {ln(P4)}), Nat.is_lt(Qt, Qt), False{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(Qt, x), {ln(P4)}, Qt, hQ), Pk.lt.irrefl(Qt))
   +q0 = Gc.PLE({P0}, ex, Qt, Gc.PLE({P1}, nm, Qt, Gc.PLE({P2}, cm, Qt, Gc.PLE({P3}, c16, Qt, q4))))
   Gc.RL({ln(P0)}, Nat.add({WL}, 10n), Qt, False{{}}, Lk.lenn.app(W, {F10}), Nt.nlt.le(Qt, {ln(P0)}, q0))
 """)
 
-out[-1] = out[-1].replace(f"""def LW10({CX}) -> {lt(f"Nat.add({WL}, 10n)", "Qt", "False{}")}:""",
-                          f"""def LW10({CX}) -> {lt("Qt", f"Nat.add({WL}, 10n)", "False{}")}:""")
+out[-1] = out[-1].replace(f"""def LW10({CXn}) -> {lt(f"Nat.add({WL}, 10n)", "Qt", "False{}")}:""",
+                          f"""def LW10({CXn}) -> {lt("Qt", f"Nat.add({WL}, 10n)", "False{}")}:""")
 out[-1] = out[-1].replace(f"""  Gc.RL({ln(P0)}, Nat.add({WL}, 10n), Qt, False{{}}, Lk.lenn.app(W, {F10}), Nt.nlt.le(Qt, {ln(P0)}, q0))""",
                           f"""  Gc.RR(Qt, {ln(P0)}, Nat.add({WL}, 10n), False{{}}, Lk.lenn.app(W, {F10}), q0)""")
 
 # shared lets: bounds on w
-WLETS = f"""          +qW10 = LW10({CA})
-          +hw4 = Gh.UA(w, 4, {WL}, 4n, hw, {{==}}, Arr.BP.lt.trans(Nat.add({WL}, 4n), Nat.add(Qt, 1536n), {U}, Gh.LTA({WL}, Qt, 4n, 1536n, LW({CA}), {{==}}), hU))
+WLETS = f"""          +qW10 = LW10({CAn})
+          +hw4 = Gh.UA(w, 4, {WL}, 4n, hw, {{==}}, Arr.BP.lt.trans(Nat.add({WL}, 4n), Nat.add(Qt, 1536n), {U}, Gh.LTA({WL}, Qt, 4n, 1536n, LW({CAn}), {{==}}), hU))
           +hwle = ULE(w, {W4}, {WL}, Nat.add({WL}, 4n), hw, hw4, False{{}}, Nt.nlt.le(Nat.add({WL}, 4n), {WL}, Nt.le.nlt({WL}, Nat.add({WL}, 4n), Nt.le.addr({WL}, 4n))))
 """
 # hwle: is_lt(|W|+4, |W|) == False: from |W| <= |W| + 4 ... careful: ULE wants h: is_lt(B, A) == v with B = |W|+4, A = |W|
@@ -274,7 +283,7 @@ def HSG.t2({CX}, {RX}, +gQ: {lt(Z, "Qt", "False{}")}, s: H2.RS({A}, {GBODY}, {ln
           +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
           +g4 = Gc.RR({Z}, Qt, {ln(P4)}, False{{}}, Equal.sym(Nat, {ln(P4)}, Qt, hQ), gQ)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
           +hne = NEQ(w, n, {WL}, {Z}, hw, hn, Nt.lt.le(Nat.add({WL}, 4n), {WL}, {Z}, LTK({WL}, 3n), l4))
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           (q, ({chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), RGO('q', 'True{}')],
@@ -300,7 +309,7 @@ def HSG.f2({CX}, {RX}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}, s: H2.RS({
           +gQ = Nt.le.nlt(Qt, {Z}, Nt.le.trans(Qt, Nat.add(Qt, 1024n), {Z}, Nt.le.addr(Qt, 1024n), Nt.nlt.le(Nat.add(Qt, 1024n), {Z}, hf)))
           +g4 = Gc.RR({Z}, Qt, {ln(P4)}, False{{}}, Equal.sym(Nat, {ln(P4)}, Qt, hQ), gQ)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE((q + 1024 : U32), n, Nat.add(Qt, 1024n), {Z}, hq10, hn, False{{}}, hf)
@@ -334,6 +343,13 @@ FITIN = f"""          +b1 = Nt.lt.add2({QN}, Nat.add(Qt, 512n), 1024n, 1024n, hl
           +ok1 = ULE({Q10}, n, Nat.add({QN}, 1024n), {Z}, hq10, hn, True{{}}, lZ)
 """
 
+WLETSC = f"""          +hw4 = Gh.UA(w, 4, {WL}, 4n, hw, {{==}}, Gc.ZK0(Nat.add({WL}, 4n), {Z}, Nt.nlt.le(Nat.add({WL}, 4n), {Z}, h4), hK))
+          +hwle = ULE(w, {W4}, {WL}, Nat.add({WL}, 4n), hw, hw4, False{{}}, Nt.le.nlt({WL}, Nat.add({WL}, 4n), Nt.le.addr({WL}, 4n)))
+"""
+FITINC = f"""          +hq10 = Gh.UA(q, 1024, {QN}, 1024n, {{==}}, {{==}}, Gc.QK({QN}, {Z}, hlt, hK))
+          +ok1 = ULE({Q10}, n, Nat.add({QN}, 1024n), {Z}, hq10, hn, True{{}}, lZ)
+"""
+
 # the chain from st_hdr to RIn, the header's end q found (eq) and past the
 # window's end by its 1024 bytes (ok1)
 INCHAIN = chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(False{{}}, U32.is_le(w, q))", 'q', 'False{}'), RINF],
@@ -358,7 +374,8 @@ w(f"""
 # more input (RIn) when fewer than 4 bytes are in the window from w (HSI.r,
 # any array); it starts the header scanner at w (Rr.hd_scan) when the
 # window ends inside the header (HSI.c, from gsc's HWC) or when the header
-# is whole but fewer than 1024 bytes follow it (HSI.w)
+# is whole but fewer than 1024 bytes follow it (HSI.w). HSI.c takes hK,
+# |z| + 2^17 < 2^32, in place of hU: the header's end Qt may be past 2^32
 
 def HSI.r(-a: Array<U32>, +w: U32, +n: U32, +Wl: Nat, +Z: Nat, +hw: {{U32.to_nat(w) == Wl : Nat}}, +hn: {{U32.to_nat(n) == Z : Nat}}, +h: {lt("Z", "Nat.add(Wl, 4n)", "True{}")}, +hU: {lt("Nat.add(Wl, 4n)", U, "True{}")}, {RX}) -> {{Rr.st_hdr(Rr.at_byte(a, w, n, out, pos), total, False{{}}, at, ok) == Rr.Rd{{Rr.at_byte(a, w, n, out, pos), 0, 0, total, pos, at, False{{}}, Rr.RIn{{}}}} : Rr.Rd}}:
   +hw4 = Gh.UA(w, 4, Wl, 4n, hw, {{==}}, hU)
@@ -366,10 +383,10 @@ def HSI.r(-a: Array<U32>, +w: U32, +n: U32, +Wl: Nat, +Z: Nat, +hw: {{U32.to_nat
   Equal.trans(Rr.Rd, Rr.st_hdr(Rr.at_byte(a, w, n, out, pos), total, False{{}}, at, ok), Rr.hd_at(False{{}}, Bool.and(U32.is_le({W4}, n), U32.is_le(w, {W4})), a, out, w, pos, n, total, False{{}}, at, ok), Rr.Rd{{Rr.at_byte(a, w, n, out, pos), 0, 0, total, pos, at, False{{}}, Rr.RIn{{}}}}, {{==}},
     Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(False{{}}, Bool.and(b, U32.is_le(w, {W4})), a, out, w, pos, n, total, False{{}}, at, ok), U32.is_le({W4}, n), False{{}}, hr0))
 
-def HSI.c({CX}, {RX}, +h4: {H4T}, +hcut: {HCT}) -> {RINT}:
-  HSI.c2({CA}, {RA}, h4, hcut, Gc.HWC(d, hd, h2, z, hL15, n, hn, Qt, QU(Qt, 512n, {{==}}, hU), w, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzf, h4, hQ, hcut, hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16))
+def HSI.c({CXc}, {RX}, +h4: {H4T}, +hcut: {HCT}) -> {RINT}:
+  HSI.c2({CAc}, {RA}, h4, hcut, Gc.HWC(d, hd, h2, z, hL15, n, hn, Qt, hK, w, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzf, h4, hQ, hcut, hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16))
 
-def HSI.c2({CX}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Qt)) -> {RINT}:
+def HSI.c2({CXc}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Nat.add({Z}, 65600n))) -> {RINT}:
   match s:
     case (+q, r):
       match r:
@@ -377,10 +394,10 @@ def HSI.c2({CX}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Qt)
           match r2:
             case (+hge, +hlt):
               +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
-{reind(WLETS)}              +hr1 = ULE({W4}, n, Nat.add({WL}, 4n), {Z}, hw4, hn, False{{}}, h4)
-              +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+{reind(WLETSC)}              +hr1 = ULE({W4}, n, Nat.add({WL}, 4n), {Z}, hw4, hn, False{{}}, h4)
+              +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
               +lZ = Nt.le.lt({Z}, {QN}, Nat.add({QN}, 1024n), Nt.nlt.le({Z}, {QN}, hge), LTK({QN}, 1023n))
-{reind(FITIN)}              {INCHAIN}
+{reind(FITINC)}              {INCHAIN}
 
 def HSI.w({CX}, {RX}, +gQ: {GQT}, +hf: {HFT}) -> {RINT}:
   +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
@@ -394,7 +411,7 @@ def HSI.w2({CX}, {RX}, +gQ: {GQT}, +hf: {HFT}, s: H2.RS({A}, {GBODY}, {ln(P4)}))
         case (+eq, +hq):
           +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CA}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE({Q10}, n, Nat.add(Qt, 1024n), {Z}, hq10, hn, True{{}}, hf)
