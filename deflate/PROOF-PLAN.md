@@ -529,6 +529,28 @@ tail's bytes and 16 zero bytes, the fuel from fuel >= 4 |z| + 2^20 and
 |out| <= 2^30); proof/wtop3.bend WC: the law, from the stream's
 derivation as cs14's complete_large.
 
+gzip-frame's source_complete / source_rejected (in progress). Reusable
+over a window (they take any list or array): gch5 GB (the header walk,
+whole header in the window), gzw7 MAG / gzwf MAGF (magic), gch2 RD/LE,
+gzw6 CHK/TRL (trailer), crc32 segment_any (CRC over a range of a packed
+array), gzw1 wfg.mono / sem.app, gzwe, gzwi. Not reusable: gzw5/gzw8's
+inflate over the whole input (the reader runs W.run: wstep's RUNW).
+gzip-frame/proof/gsh.bend + gsw.bend (gen_gsw.py): the header walk cut
+by the window's end (C0, CE1/CE2/DE in the extra field, CN/CC in
+FNAME/FCOMMENT, CH in the CRC16) lands at q with |z| <= q < Qt + 512,
+so the header does not fit and the reader asks for input. Next: the
+dispatcher HWC from GB's layout, then grow_in, the trailer over
+windows, the reader's invariant over Dr.Ds (modelled on wdv's DI).
+
+Open decision (eof): wstep's CP needs ew(eof, N) < Bd(d), ew(True, N) =
+N + 16. wdrive fills to cin - 17, but the gzip reader fills to cin - 16
+(gs_fill room cin - 16 - n; inputs_ok whole mode n + 16 <= 4 << d), so
+N + 16 == Bd(d) is reachable at eof. (A) code: fill to cin - 17 as
+wdrive (7fa8eec), whole mode n + 17 (the tar side adapts); (B) proof
+only: make ew's 16 a parameter x through wrun, whuf, weof, wvb and
+gen_wstep.py (x = 8 suffices for gzip: the trailer follows the stream),
+with wdv/wtop* at x = 16.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
