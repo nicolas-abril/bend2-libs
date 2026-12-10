@@ -700,13 +700,27 @@ def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
       True{}
     case _:
       False{}
+
+# A global aggregation over zero input rows runs on one marker row (a binding
+# no query can name): its aggregations see no rows. An empty row is a real
+# row (e.g. from `MATCH ()`).
+def no_rows_marker() -> String:
+  " no input rows"
+
+def env_is_no_rows(env: List<&2, R.CypherBinding>) -> Bool:
+  match env:
+    case [R.cypher_binding{name, _}]:
+      String.eq(name, no_rows_marker())
+    case _:
+      False{}
+
 def aggregate_source_rows(
   +env: List<&2, R.CypherBinding>,
   +source_rows: List<&2, List<&2, R.CypherBinding>>
 ) -> List<&2, List<&2, R.CypherBinding>>:
   Bool.pick(
     List<&2, List<&2, R.CypherBinding>>,
-    env_is_empty(env),
+    env_is_no_rows(env),
     Nil{},
     source_rows
   )
@@ -718,6 +732,7 @@ def binding_has_name(
   match binding:
     case R.cypher_binding{binding_name, _}:
       String.eq(name, binding_name)
+
 def env_has_name_go(
   +name: String,
   env: List<&2, R.CypherBinding>
@@ -841,7 +856,7 @@ def aggregate_projection_rows_for(
       Bool.pick(
         List<&2, List<&2, R.CypherBinding>>,
         has_aggregate,
-        [Nil{}],
+        [[R.binding(no_rows_marker(), A.cypher_null{})]],
         Nil{}
       )
     case _:
@@ -866,8 +881,6 @@ def aggregate_projection_rows(
       aggregate_projection_rows_for(projection_is_global_aggregate(items), input_rows)
     case _:
       input_rows
-
-
 
 def projection_where_is_none(+where_expr: Maybe<&2, A.CypherExpr>) -> Bool:
   match where_expr:
