@@ -617,11 +617,17 @@ files: 12 of ~1500 valid files end RBadSize): compact_in slides the
 input window by bp & ~3, which can drop whole bytes still in the bit
 buffer (br_ready loads to 25+ bits); when a member's stream ends inside
 them, mem_end's bp - bc/8 wraps and st_trl reads the trailer outside the
-window. Fix proposed, awaiting approval: slide by (bp - bc/8) & ~3
-(tested on a scratch copy: the 12 files decode). Still to write: the
-end of the data into the trailer (gsa AM's KL at z's byte I + P'), the
-reader invariant through go's steps, the drive invariant with
-gsf/gsg/gso, source_complete, source_rejected.
+window. Fixed (approved, b029227): compact_in slides by (bp - bc/8) & ~3
+(the 12 files decode; fuzz seeds 1..3000 pass; tar x unchanged on
+Silesia). gsf restated for that slide (u = bp - bc/8 with U <= P; RPU,
+EVU, P2U the reader at P - S). gzip-frame/proof/gse.bend: ENDW8, at the
+stream's end with the window from I <= B (B the trailer byte) the
+reader's window byte rpos - rcnt/8 is B - I; UAB, mid-stream the first
+unused byte is at most B (a slide keeps I <= B). Still to write (after
+the 64-bit size change): the reader invariant through go's steps (AMem
+keeps I <= B and "not eof -> window full", so at a KI stop C/8 <= 4 <=
+P), the drive invariant with gsf/gsg/gso, source_complete,
+source_rejected.
 
 Checker hazards met here (besides those above): erased (-) parameters
 may not appear in a def's body; `match k` on a parameter a hypothesis
