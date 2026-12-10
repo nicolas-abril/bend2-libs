@@ -638,7 +638,13 @@ unused byte is at most B (a slide keeps I <= B). Still to write (after
 the 64-bit size change): the reader invariant through go's steps (AMem
 keeps I <= B and "not eof -> window full", so at a KI stop C/8 <= 4 <=
 P), the drive invariant with gsf/gsg/gso, source_complete,
-source_rejected.
+source_rejected. Since then: gs4's reader invariant RI, gs0's GOI (go
+keeps RI until a stop), gd1's drive invariant GQ, gd2..gd9 (each request
+keeps GQ: DSTEP), gdr (DRV, the fuel induction), gds (run's first request
+has GQ; the fuel bounds |out| by gdz: wratio summed over the members),
+gdt (inputs_ok's two modes): source_complete is proved (gdt's SC).
+source_rejected: gdy bounds a damaged input's output; the rest (RI with a
+mode flag: the members to come may end in damage) is still to write.
 
 Checker hazards met here (besides those above): erased (-) parameters
 may not appear in a def's body; `match k` on a parameter a hypothesis
