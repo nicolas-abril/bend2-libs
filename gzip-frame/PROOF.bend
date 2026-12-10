@@ -26,7 +26,9 @@ import ../proof-kit/array.bend as Arr
 import ./gzip.bend as Gz
 import ../byte-words/words.bend as Words
 import ./proof/gexp.bend as Gx
-import ./proof/gcu.bend as Gu
+import ./proof/gcu.bend as Gcu
+import ./proof/gdt.bend as Gt
+import ./proof/gdu.bend as Gu
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -97,7 +99,7 @@ def Laws.conforms(level, bs, ok, big):
 # gralha-deflate's conforms_stream_u64 (cfu's CU), its ISIZE the count
 # modulo 2^32 (U32.from_nat, SPEC's own: HTU), for a Data copy of bs
 def Laws.conforms_u64(level, bs, fit, ne):
-  Gu.GU(level, bs, Lk.DUP(bs), fit, ne)
+  Gcu.GU(level, bs, Lk.DUP(bs), fit, ne)
 
 # verified: gzwd's CMP (gunzip_verified on any Gzip) on the Gzip of law
 # conforms (LGC) for a Data copy c, with GZL's room for pack_sized
@@ -142,6 +144,22 @@ def CL(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +okz: {BL.lar
 
 def Laws.complete(z, out, v, okz, ok):
   CL(z, out, v, okz, ok)
+
+# source_complete: proof/gdt's SC. The drive's invariant (gd1's GQ: a live
+# reader with gs4's RI between requests, the windows shown so far out's
+# bytes, the fuel measure falling) holds at run's first request (gds's
+# CORE: inputs_ok's two modes, gdt.bend; the fuel bounds out by z, gdz)
+# and each request keeps it (gd9's DSTEP over gs0's GOI), so the drive ends
+# ok (gdr's DRV).
+def Laws.source_complete(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
+  Gt.SC(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
+
+# source_rejected: proof/gdu's SR. The same invariants, with gs4's run mode
+# named by the damage (NoBytes: KNo; Stray: KDm; BadCheck: KBad, the bad
+# member by its tail's length): at the damage the reader stops in a bad
+# status (gb1's boundary steps, gs5's bad trailer) and gd1's fin is Dr.bad.
+def Laws.source_rejected(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
+  Gu.SR(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():
