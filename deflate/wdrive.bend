@@ -153,24 +153,28 @@ def dw_after(y: W.Wz, +inb: U32, eof: Bool, +z: List<&2, U32>, +cin: U32, ss: Li
         case W.PSto{left}:
           DEnd{acc, False{}, 0}
 
-# one run of the decoder over the window it has
-def dstep(z: W.Wz, +inb: U32, eof: Bool, +zs: List<&2, U32>, +cin: U32, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
+# one run of the decoder over the window it has, the output window
+# decoded below byte lim (run passes out_lim()). lim is a parameter, not
+# out_lim() here, for the proofs: the stock checker cannot reduce dstep
+# with the closed 1048560 in wfuel's fuel (its conversion expands the
+# closed big Nat one successor at a time and overflows)
+def dstep(+lim: U32, z: W.Wz, +inb: U32, eof: Bool, +zs: List<&2, U32>, +cin: U32, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       match br:
         case D.Br{a, bp, n, buf, bc}:
           +nn = n
           +e = eof
-          dw_after(W.run(wfuel(nn, out_lim()), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, out_lim(), e), inb, e, zs, cin, ss, base, acc)
+          dw_after(W.run(wfuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, e), inb, e, zs, cin, ss, base, acc)
 
-def drive(fuel: Nat, ds: Ds, +zs: List<&2, U32>, +cin: U32) -> Dv:
+def drive(fuel: Nat, ds: Ds, +zs: List<&2, U32>, +cin: U32, +lim: U32) -> Dv:
   match fuel, ds:
     case k, DEnd{acc, done, at}:
       Dv{List.reverse(&2, Wv, acc), done, at}
     case 0n, DQ{z, inb, eof, ss, base, acc}:
       Dv{List.reverse(&2, Wv, acc), False{}, 0}
     case 1n+p, DQ{z, inb, eof, ss, base, acc}:
-      drive(p, dstep(z, inb, eof, zs, cin, ss, base, acc), zs, cin)
+      drive(p, dstep(lim, z, inb, eof, zs, cin, ss, base, acc), zs, cin, lim)
 
 # The drive of the raw DEFLATE stream at the start of z, with fuel runs,
 # asking to drop ss's bytes from each output window in turn: its first
@@ -180,7 +184,7 @@ def drive(fuel: Nat, ds: Ds, +zs: List<&2, U32>, +cin: U32) -> Dv:
 def run(fuel: Nat, +z: List<&2, U32>, ss: List<&2, U32>, d: Nat, +cin: U32) -> Dv:
   +n = BL.len(z)
   +k = pick(U32.is_lt(n, (cin - 17 : U32)), n, (cin - 17 : U32))
-  drive(fuel, DQ{W.start(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), 0, k, 18n), 0, U32.is_eq(k, n), ss, 0, []}, z, cin)
+  drive(fuel, DQ{W.start(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), 0, k, 18n), 0, U32.is_eq(k, n), ss, 0, []}, z, cin, out_lim())
 
 # whether the input a drive starts from is one it takes: the whole input
 # in the first window (it fits cin - 17 as U32, so cin = 0 always does),
