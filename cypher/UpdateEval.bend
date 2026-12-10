@@ -336,7 +336,7 @@ def update_go(
                 case A.clause_create{pattern}:
                   match state:
                     case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_create_rows_mode{pattern, rows, db, next_id, Nil{}, rest})
+                      update_go(next_fuel, params, update_create_rows_mode{pattern, rows, C.reverse_database(db), next_id, Nil{}, rest})
 
                 case A.clause_merge{pattern, actions}:
                   match state:
@@ -375,14 +375,15 @@ def update_go(
                     case cypher_update_state{db, rows, next_id}:
                       update_go(next_fuel, params, update_foreach_rows_mode{variable, list, updates, rows, db, next_id, Nil{}, rest})
 
+        # the database stays reversed while the clause runs (C.create_pattern_reversed)
         case update_create_rows_mode{pattern, rows, db, next_id, acc, rest}:
           match rows:
             case Nil{}:
-              +state : CypherUpdateState = cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}
+              +state : CypherUpdateState = cypher_update_state{C.reverse_database(db), List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}
               update_go(next_fuel, params, update_clauses_mode{rest, state})
             case env <> remaining:
               update_go(next_fuel, params, update_create_row_after{
-                C.create_pattern(pattern, db, env, params, next_fuel, next_id),
+                C.create_pattern_reversed(pattern, db, env, params, next_fuel, next_id),
                 pattern,
                 remaining,
                 acc,

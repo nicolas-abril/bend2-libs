@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Tokens.bend as T
 
 # Complete openCypher abstract syntax.
 #
@@ -167,6 +168,8 @@ type CypherExpr is Data:
     where_expr: CypherExpr,
   }
   expr_exists{pattern: CypherPattern}
+  # EXISTS { ... }: the tokens between the braces, parsed and run as a query when evaluated
+  expr_exists_subquery{tokens: List<&2, T.CypherToken>}
   expr_pattern_comprehension{
     variable: String,
     pattern: CypherPattern,
@@ -236,10 +239,12 @@ type CypherPattern is Data:
 
 # --- Projection and ordering -------------------------------------------------
 
+# `text`: the item's source text (an unaliased item's column name), "" if unknown.
 type CypherReturnItem is Data:
   cypher_return_item{
     expression: CypherExpr,
     alias: Maybe<&2, String>,
+    text: String,
   }
 
 type CypherSortOrder is Data:
@@ -431,8 +436,7 @@ def sample_return_projection() -> CypherProjection:
     [
       cypher_return_item{
         sample_variable(),
-        Some{"a"},
-      },
+        Some{"a"}, ""},
     ],
     None{},
     [

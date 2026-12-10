@@ -28,8 +28,6 @@ def strip_cypher_strings(text: str) -> str:
 EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
-    ("clauses/set/Set1.feature", 109): "checker normalization limit on comprehension law (devs/issues/cypher-comprehension-law-check-normalization.md)",
-    ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
 }
 
 
@@ -44,9 +42,6 @@ def unsupported_scenario_reason(
     control_query: str | None,
     setup: list[str],
 ) -> str | None:
-    payloads = [query, control_query, *setup]
-    if any(has_unsupported_projection(payload) for payload in payloads if payload):
-        return "existential subqueries are unsupported"
     relative = scenario.path.relative_to(FEATURES)
     return UNSUPPORTED_TCK_LINES.get((str(relative), scenario.line))
 
@@ -110,7 +105,25 @@ def split_table_row(line: str) -> list[str]:
     body = line.strip()
     if not (body.startswith("|") and body.endswith("|")):
         return []
-    return [cell.strip() for cell in body[1:-1].split("|")]
+    # Gherkin cell escapes: \| is a bar, \\ a backslash, \n a newline
+    cells: list[str] = []
+    cell = ""
+    i = 1
+    while i < len(body) - 1:
+        c = body[i]
+        if c == "\\" and i + 1 < len(body) - 1 and body[i + 1] in "|\\n":
+            nxt = body[i + 1]
+            cell += {"|": "|", "\\": "\\", "n": "\n"}[nxt]
+            i += 2
+            continue
+        if c == "|":
+            cells.append(cell.strip())
+            cell = ""
+        else:
+            cell += c
+        i += 1
+    cells.append(cell.strip())
+    return cells
 
 
 def parse_feature(path: Path) -> list[Scenario]:
@@ -483,6 +496,24 @@ def unquote_string(text: str) -> str:
     return text[1:-1].replace("''", "'")
 
 
+CYPHER_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\\": "\\", "'": "'", '"': '"'}
+
+
+def cypher_unescape(text: str) -> str:
+    """The value of a Cypher string literal's body: \\n is a newline, \\' a quote, \\uXXXX a code point."""
+    out, i = [], 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and i + 1 < len(text):
+            d = text[i + 1]
+            if d in CYPHER_ESCAPES:
+                out.append(CYPHER_ESCAPES[d]); i += 2; continue
+            if d in "uU" and re.fullmatch(r"[0-9a-fA-F]{4}", text[i + 2:i + 6]):
+                out.append(chr(int(text[i + 2:i + 6], 16))); i += 6; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
 def bend_string(text: str) -> str:
     escaped = (
         text.replace("\\", "\\\\")
@@ -699,7 +730,7 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
             temporal = temporal_value_expr(inner)
             if temporal is not None:
                 return temporal
-        return f"A.cypher_string{{{bend_string(inner)}}}"
+        return f"A.cypher_string{{{bend_string(cypher_unescape(inner))}}}"
     if value.startswith("<") and value.endswith(">"):
         return path_value_expr(value)
     if value.startswith("{") and value.endswith("}"):

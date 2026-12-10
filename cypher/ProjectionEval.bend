@@ -51,6 +51,9 @@ def projection_values_eq(
 ) -> Bool:
   R.runtime_list_eq(A.CypherValue, P.values_are_eq, left, right)
 
+# A group's rows are kept newest first while grouping (prepending shares the
+# rest; appending copied the whole list per row) and reversed when the group
+# is projected.
 def projection_group_add(
   +groups: List<&2, CypherProjectionGroup>,
   +key: List<&2, A.CypherValue>,
@@ -65,7 +68,7 @@ def projection_group_add(
           Bool.pick(
             List<&2, CypherProjectionGroup>,
             projection_values_eq(key, group_key),
-            cypher_projection_group{group_key, List.append(&2, List<&2, R.CypherBinding>, source_rows, [env])} <> rest,
+            cypher_projection_group{group_key, env <> source_rows} <> rest,
             group <> projection_group_add(rest, key, env)
           )
 
@@ -231,10 +234,10 @@ def projection_expr_name(+expr: A.CypherExpr) -> String:
 
 def projection_item_name(item: A.CypherReturnItem) -> String:
   match item:
-    case A.cypher_return_item{expression, Some{alias}}:
+    case A.cypher_return_item{expression, Some{alias}, _}:
       alias
-    case A.cypher_return_item{expression, None{}}:
-      projection_expr_name(expression)
+    case A.cypher_return_item{expression, None{}, +text}:
+      Bool.pick(String, String.eq(text, ""), projection_expr_name(expression), text)
 
 def projection_columns(+items: List<&2, A.CypherReturnItem>) -> List<&2, String>:
   R.runtime_list_map(A.CypherReturnItem, String, projection_item_name, items)
@@ -279,6 +282,10 @@ def projection_agg_go(
               projection_agg_go(next_fuel, projection_agg_map{items})
             case A.expr_list{items}:
               projection_agg_go(next_fuel, projection_agg_args{items})
+            case A.expr_list_comprehension{_, list, _, _}:
+              projection_agg_go(next_fuel, projection_agg_expr{list})
+            case A.expr_quantifier{_, _, list, _}:
+              projection_agg_go(next_fuel, projection_agg_expr{list})
             case A.expr_property{base, _}:
               projection_agg_go(next_fuel, projection_agg_expr{base})
             case A.expr_index{base, index}:
@@ -305,7 +312,7 @@ def projection_items_have_aggregate(+items: List<&2, A.CypherReturnItem>) -> Boo
   match items:
     case Nil{}:
       False{}
-    case A.cypher_return_item{expression, _} <> rest:
+    case A.cypher_return_item{expression, _, _} <> rest:
       Bool.pick(Bool, projection_is_aggregate_expr(expression), True{}, projection_items_have_aggregate(rest))
 
 def projection_order_has_aggregate(+order: List<&2, A.CypherSortItem>) -> Bool:
@@ -319,7 +326,7 @@ def projection_grouping_is_empty(+items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
     case Nil{}:
       True{}
-    case A.cypher_return_item{expression, _} <> rest:
+    case A.cypher_return_item{expression, _, _} <> rest:
       Bool.pick(Bool, projection_is_aggregate_expr(expression), projection_grouping_is_empty(rest), False{})
 
 def projection_single_row_result(
@@ -529,6 +536,16 @@ def projection_aggregates_substituted(
                   t => R.eval_ok{A.expr_list{h <> projection_expr_list_items(t)}}
                 )
               )
+        case A.expr_list_comprehension{variable, list, where_expr, projection}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, list, env, source_rows, db, params),
+            l => R.eval_ok{A.expr_list_comprehension{variable, l, where_expr, projection}}
+          )
+        case A.expr_quantifier{kind, variable, list, where_expr}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, list, env, source_rows, db, params),
+            l => R.eval_ok{A.expr_quantifier{kind, variable, l, where_expr}}
+          )
         case A.expr_map{items}:
           match items:
             case Nil{}:
@@ -922,7 +939,7 @@ def star_items_go(
     case Nil{}:
       List.reverse(&2, A.CypherReturnItem, acc)
     case name <> rest:
-      star_items_go(rest, A.cypher_return_item{A.expr_variable{name}, None{}} <> acc)
+      star_items_go(rest, A.cypher_return_item{A.expr_variable{name}, None{}, ""} <> acc)
 
 def star_items_from_env(env: List<&2, R.CypherBinding>) -> List<&2, A.CypherReturnItem>:
   star_items_go(star_names_go(env), Nil{})
@@ -931,7 +948,7 @@ def projection_has_star(+items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
     case Nil{}:
       False{}
-    case A.cypher_return_item{A.expr_star{}, _} <> _:
+    case A.cypher_return_item{A.expr_star{}, _, _} <> _:
       True{}
     case _ <> rest:
       projection_has_star(rest)
@@ -1120,7 +1137,7 @@ def projection_go(
           match items:
             case Nil{}:
               projection_go(next_fuel, db, params, projection_group_row_after{projection, List.reverse(&2, A.CypherValue, acc), env, remaining, groups})
-            case A.cypher_return_item{expression, _} <> item_rest:
+            case A.cypher_return_item{expression, _, _} <> item_rest:
               Bool.pick(
                 R.CypherEval<CypherProjectionResult>,
                 projection_is_aggregate_expr(expression),
@@ -1154,7 +1171,8 @@ def projection_go(
                       projection_go(next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
                     case group <> rest:
                       match group:
-                        case cypher_projection_group{_, source_rows}:
+                        case cypher_projection_group{_, newest_first}:
+                          +source_rows = List.reverse(&2, List<&2, R.CypherBinding>, newest_first)
                           projection_go(next_fuel, db, params, projection_values{cypher_projection_build{projection, True{}, distinct, Nil{}, rest, acc}, projection_representative_env(source_rows), source_rows, projection_items(projection), Nil{}})
 
         case projection_values{build, env, source_rows, items, acc}:
@@ -1176,7 +1194,7 @@ def projection_go(
                       +next_acc = Bool.pick(List<&2, CypherProjectedRow>, Bool.and(where_pass, distinct_keep), row <> projection_build_acc(build), projection_build_acc(build))
                       projection_go(next_fuel, db, params, projection_build{projection_build_next(build, next_acc)})
                   )
-                case A.cypher_return_item{expression, _} <> rest:
+                case A.cypher_return_item{expression, _, _} <> rest:
                   projection_go(next_fuel, db, params, projection_value_after{projection_eval_item(aggregate, expression, env, aggregate_source_rows(env, source_rows), db, params, next_fuel), build, env, source_rows, rest, acc})
 
         case projection_value_after{result, build, env, source_rows, items, acc}:
@@ -1353,7 +1371,7 @@ def projection_item(
   +expression: A.CypherExpr,
   +alias: Maybe<&2, String>
 ) -> A.CypherReturnItem:
-  A.cypher_return_item{expression, alias}
+  A.cypher_return_item{expression, alias, ""}
 
 def projection_sort(
   +expression: A.CypherExpr,
