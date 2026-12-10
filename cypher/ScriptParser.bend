@@ -12,9 +12,8 @@ import ./QueryParser.bend as Q
 # accepted. Transaction statements accept the optional TRANSACTION suffix.
 
 def state_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(List.length(&2, T.CypherToken, tokens), 1n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def skip_transaction_suffix(
   +state: P.CypherParseState

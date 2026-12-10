@@ -29,7 +29,7 @@ def predicate_results_name() -> String:
   "$predicates"
 
 def default_fuel() -> Nat:
-  1024n
+  1073741824n
 
 type CypherSliceBound is Data:
   slice_bound_omitted{}
@@ -2113,7 +2113,7 @@ def range_value_step(
         eval_fold(
           List<&2, A.CypherValue>,
           R.CypherEval<A.CypherValue>,
-          range_values_go(4096n, start, end, step, Nil{}),
+          range_values_go(1073741824n, start, end, step, Nil{}),
           error => R.eval_error{error},
           values => R.eval_ok{A.cypher_list{values}}
         )

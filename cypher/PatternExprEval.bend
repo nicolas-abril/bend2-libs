@@ -101,7 +101,7 @@ def path_value_from_chain(
 ) -> A.CypherValue:
   match chain:
     case Some{value}:
-      A.cypher_path{path_go(4096n, path_name_mode{chain_names(value), env, Nil{}})}
+      A.cypher_path{path_go(1073741824n, path_name_mode{chain_names(value), env, Nil{}})}
     case None{}:
       A.cypher_path{Nil{}}
 
