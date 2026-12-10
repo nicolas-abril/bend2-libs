@@ -512,27 +512,24 @@ def cmp_zip(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>, +tail: Lis
         case y <> yr:
           cmp_pair{x, y} <> cmp_zip(xr, yr, tail)
 
-def cmp_scalar.order(order: Maybe<&2, R.CypherOrder>) -> CypherCmp3:
-  match order:
-    case None{}:
-      cmp3_null{}
-    case Some{o}:
-      cmp3_order{o}
-
-def cmp_scalar(+left: A.CypherValue, +right: A.CypherValue) -> CypherCmp3:
-  Bool.pick(
-    CypherCmp3,
-    Bool.or(value_is_nan(left), value_is_nan(right)),
-    cmp3_false{},
-    cmp_scalar.order(R.compare_values(left, right))
-  )
-
 def cmp3_is_eq(+c: CypherCmp3) -> Bool:
   match c:
     case cmp3_order{R.order_eq{}}:
       True{}
     case _:
       False{}
+
+# values of different kinds do not compare (null); NaN against a number makes
+# every ordering false (NaN > 'a' is null, NaN > 1 is false)
+def cmp_scalar.order(order: Maybe<&2, R.CypherOrder>, nan: Bool) -> CypherCmp3:
+  match order:
+    case None{}:
+      cmp3_null{}
+    case Some{o}:
+      Bool.pick(CypherCmp3, nan, cmp3_false{}, cmp3_order{o})
+
+def cmp_scalar(+left: A.CypherValue, +right: A.CypherValue) -> CypherCmp3:
+  cmp_scalar.order(R.compare_values(left, right), Bool.or(value_is_nan(left), value_is_nan(right)))
 
 def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
   match fuel:
