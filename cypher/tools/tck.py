@@ -611,33 +611,10 @@ def split_top_level(text: str, delimiter: str = ",") -> list[str]:
     return parts
 
 
-CYPHER_ESCAPES = {"'": "'", '"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}
-
-
 def unquote_string(text: str) -> str:
     if len(text) < 2 or text[0] != "'" or text[-1] != "'":
         raise ValueError("not a quoted string")
-    body = text[1:-1]
-    out = ""
-    i = 0
-    while i < len(body):
-        c = body[i]
-        if c == "\\" and i + 1 < len(body):
-            nxt = body[i + 1]
-            if nxt == "u" and re.fullmatch(r"[0-9a-fA-F]{4}", body[i + 2:i + 6] or ""):
-                out += chr(int(body[i + 2:i + 6], 16))
-                i += 6
-                continue
-            out += CYPHER_ESCAPES.get(nxt, "\\" + nxt)
-            i += 2
-            continue
-        if c == "'" and body[i + 1:i + 2] == "'":
-            out += "'"
-            i += 2
-            continue
-        out += c
-        i += 1
-    return out
+    return text[1:-1].replace("''", "'")
 
 
 CYPHER_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\\": "\\", "'": "'", '"': '"'}
