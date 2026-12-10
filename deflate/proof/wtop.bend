@@ -21,6 +21,8 @@ import ./wrun.bend as Wr
 import ./wstep.bend as Ws
 import ./wdrv.bend as Wdr
 import ./wfill.bend as Wf
+import ./wu64.bend as Wu
+import ../../u64/u64.bend as U64
 import ./wend.bend as Wn
 import ./wacc.bend as Wc
 import ./wdv.bend as Wv
@@ -247,3 +249,59 @@ def KBZ(c: Bool, +z: List<&2, U32>, +cin: U32, +hc: {U32.is_lt(BL.len(z), (cin -
       Wf.RWR(Pk.lenn(z), U32.to_nat(BL.len(z)), Pk.lenn(z), False{}, hL, LTI(Pk.lenn(z)))
     case False{}:
       Wf.RWL(Pk.lenn(z), U32.to_nat(BL.len(z)), U32.to_nat((cin - 17 : U32)), False{}, Equal.sym(Nat, U32.to_nat(BL.len(z)), Pk.lenn(z), hL), Equal.trans(Bool, Nat.is_lt(U32.to_nat(BL.len(z)), U32.to_nat((cin - 17 : U32))), U32.is_lt(BL.len(z), (cin - 17 : U32)), False{}, ULT(BL.len(z), (cin - 17 : U32)), hc))
+
+# The first input window over U64 sizes: k = clamp(n, cin - 17), n = |z|
+# -----------------------------------------------------------------------
+
+def KN(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}) -> {U32.to_nat(U64.clamp(zn, (cin - 17 : U32))) == Nat.min(L, U32.to_nat((cin - 17 : U32))) : Nat}:
+  Wu.CLAMP(zn, (cin - 17 : U32), L, hzn)
+
+# Exported: k <= |z|
+def KZ(+z: List<&2, U32>, +zn: U64.U64, +cin: U32, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}) -> {Nat.is_lt(Pk.lenn(z), U32.to_nat(U64.clamp(zn, (cin - 17 : U32)))) == False{} : Bool}:
+  +L = Pk.lenn(z)
+  +Rn = U32.to_nat((cin - 17 : U32))
+  Wf.RWR(L, U32.to_nat(U64.clamp(zn, (cin - 17 : U32))), Nat.min(L, Rn), False{}, KN(zn, cin, L, hzn), Nt.le.nlt(Nat.min(L, Rn), L, Wu.MINA(L, Rn)))
+
+# Exported: windows of Cn = cin bytes: 17 + k <= Cn
+def K17W(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +Cn: Nat, +hC: {U32.to_nat(cin) == Cn : Nat}, +h1045: {Nat.is_lt(1045n, 1n+Cn) == True{} : Bool}) -> {Nat.is_lt(Nat.add(17n, U32.to_nat(U64.clamp(zn, (cin - 17 : U32)))), 1n+Cn) == True{} : Bool}:
+  +Rn = U32.to_nat((cin - 17 : U32))
+  +N = U32.to_nat(U64.clamp(zn, (cin - 17 : U32)))
+  +hN = Wf.RWL(N, Nat.min(L, Rn), 1n+Rn, True{}, KN(zn, cin, L, hzn), Wu.MINB(L, Rn))
+  +e = Equal.trans(Nat, Nat.add(17n, Rn), Nat.add(17n, Nat.sub(Cn, 17n)), Cn, Equal.cong(Nat, Nat, x => Nat.add(17n, x), Rn, Nat.sub(Cn, 17n), BM17(cin, Cn, hC, h1045)), BS17(Cn, h1045))
+  Nt.le.rwb(Nat.add(17n, N), Nat.add(17n, Rn), Cn, e, Nt.add.le.r(17n, N, Rn, hN))
+
+# the whole input: |z| < cin - 17
+def WLT(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +hl: {U64.lt(zn, U64.from_u32((cin - 17 : U32))) == True{} : Bool}) -> {Nat.is_lt(L, U32.to_nat((cin - 17 : U32))) == True{} : Bool}:
+  +R = (cin - 17 : U32)
+  Equal.trans(Bool, Nat.is_lt(L, U32.to_nat(R)), U64.lt(zn, U64.from_u32(R)), True{}, Equal.sym(Bool, U64.lt(zn, U64.from_u32(R)), Nat.is_lt(L, U32.to_nat(R)), Wu.LT(zn, U64.from_u32(R), L, U32.to_nat(R), hzn, Wu.FROM32(R))), hl)
+
+# k = |z|
+def WN(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +hl: {U64.lt(zn, U64.from_u32((cin - 17 : U32))) == True{} : Bool}) -> {U32.to_nat(U64.clamp(zn, (cin - 17 : U32))) == L : Nat}:
+  Equal.trans(Nat, U32.to_nat(U64.clamp(zn, (cin - 17 : U32))), Nat.min(L, U32.to_nat((cin - 17 : U32))), L, KN(zn, cin, L, hzn), Wu.MINL(L, U32.to_nat((cin - 17 : U32)), WLT(zn, cin, L, hzn, hl)))
+
+# Exported: the whole input: the first window holds all of it
+def WEOF(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +hl: {U64.lt(zn, U64.from_u32((cin - 17 : U32))) == True{} : Bool}) -> {U64.eq(U64.from_u32(U64.clamp(zn, (cin - 17 : U32))), zn) == True{} : Bool}:
+  +k = U64.clamp(zn, (cin - 17 : U32))
+  Equal.trans(Bool, U64.eq(U64.from_u32(k), zn), Nat.is_eq(U32.to_nat(k), L), True{}, Wu.EQ(U64.from_u32(k), zn, U32.to_nat(k), L, Wu.FROM32(k), hzn), Wc.NEQ(U32.to_nat(k), L, L, WN(zn, cin, L, hzn, hl), {==}))
+
+# Exported: the whole input: 17 + k <= Bd(d)
+def A17W(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +hl: {U64.lt(zn, U64.from_u32((cin - 17 : U32))) == True{} : Bool}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool},
+    +h3: {U64.le(U64.add_u32(zn, 17), U64.from_u32(U32.shln(4, d))) == True{} : Bool}) -> {Nat.is_lt(Nat.add(17n, U32.to_nat(U64.clamp(zn, (cin - 17 : U32)))), 1n+Lk.Bd(d)) == True{} : Bool}:
+  +X = Nat.add(L, U32.to_nat(17))
+  +hY = Equal.trans(Nat, U64.to_nat(U64.from_u32(U32.shln(4, d))), U32.to_nat(U32.shln(4, d)), Lk.Bd(d), Wu.FROM32(U32.shln(4, d)), TN4(d, h2))
+  +hle = Equal.trans(Bool, Nat.is_le(X, Lk.Bd(d)), U64.le(U64.add_u32(zn, 17), U64.from_u32(U32.shln(4, d))), True{},
+    Equal.sym(Bool, U64.le(U64.add_u32(zn, 17), U64.from_u32(U32.shln(4, d))), Nat.is_le(X, Lk.Bd(d)), Wu.LE(U64.add_u32(zn, 17), U64.from_u32(U32.shln(4, d)), X, Lk.Bd(d), Wu.ADDS(zn, 17, L, hzn, (cin - 17 : U32), WLT(zn, cin, L, hzn, hl)), hY)), h3)
+  +hu = Wf.RWL(Nat.add(17n, L), Nat.add(L, 17n), 1n+Lk.Bd(d), True{}, Arr.C4.Nat.add_comm(17n, L), LEL(Nat.add(L, 17n), Lk.Bd(d), hle))
+  Wf.RWL(Nat.add(17n, U32.to_nat(U64.clamp(zn, (cin - 17 : U32)))), Nat.add(17n, L), 1n+Lk.Bd(d), True{}, Equal.cong(Nat, Nat, x => Nat.add(17n, x), U32.to_nat(U64.clamp(zn, (cin - 17 : U32))), L, WN(zn, cin, L, hzn, hl)), hu)
+
+def UPS(+k: Nat) -> {Arr.C4.Nat.up(1n+k, 1n) == Nat.double(Arr.C4.Nat.up(k, 1n)) : Nat}:
+  {==}
+
+# Exported: Bd(d) + 64 < 2^32 for d < 29 (Bd(d) < 2^31)
+def B64(+d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Lk.Bd(d), 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +X = Lk.Bd(d)
+  +Y = Arr.C4.Nat.up(31n, 1n)
+  +hX = Lk.Bd.ltk(d, 31n, hd29)
+  +h64 = Nt.le.trans(64n, Arr.C4.Nat.up(6n, 1n), Y, {==}, Wf.RWR(Arr.C4.Nat.up(6n, 1n), 1n+Y, 1n+Arr.C4.Nat.up(6n, Arr.C4.Nat.up(25n, 1n)), True{}, Equal.cong(Nat, Nat, y => 1n+y, Y, Arr.C4.Nat.up(6n, Arr.C4.Nat.up(25n, 1n)), Equal.trans(Nat, Y, Arr.C4.Nat.up(Nat.add(6n, 25n), 1n), Arr.C4.Nat.up(6n, Arr.C4.Nat.up(25n, 1n)), Equal.cong(Nat, Nat, k => Arr.C4.Nat.up(k, 1n), 31n, Nat.add(6n, 25n), {==}), Equal.sym(Nat, Arr.C4.Nat.up(6n, Arr.C4.Nat.up(25n, 1n)), Arr.C4.Nat.up(Nat.add(6n, 25n), 1n), Nt.upa(6n, 25n, 1n)))), UPLE(6n, 1n, Arr.C4.Nat.up(25n, 1n), UP1(25n))))
+  +s1 = Nt.lelt(Nat.add(X, 64n), Nat.add(X, Y), Nat.add(Y, Y), Nt.add.le.r(X, 64n, Y, h64), Wf.RWL(Nat.add(X, Y), Nat.add(Y, X), Nat.add(Y, Y), True{}, Arr.C4.Nat.add_comm(X, Y), Nt.lt.addl(Y, X, Y, hX)))
+  Wf.RWR(Nat.add(X, 64n), Arr.C4.Nat.up(32n, 1n), Nat.add(Y, Y), True{}, Equal.trans(Nat, Arr.C4.Nat.up(32n, 1n), Nat.double(Y), Nat.add(Y, Y), UPS(31n), Nt.dbl.add(Y)), s1)

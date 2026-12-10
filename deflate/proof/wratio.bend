@@ -243,3 +243,11 @@ def RAT(+z: List<&2, U32>, +out: List<&2, U32>, +n0: Nat, +pad: List<&2, Bool>, 
   +hKQ = Wf.RWR(2064n, 1n+Q, 1n+S.p2(15n), True{}, Equal.cong(Nat, Nat, v => 1n+v, Q, S.p2(15n), Equal.sym(Nat, S.p2(15n), Q, hQ)), {==})
   +b3 = Nt.le.trans(Wc.qm(2064n, Pk.lenn(tk)), Wc.qm(Q, Pk.lenn(tk)), Wc.qm(Q, L), QK(2064n, Q, hKQ, Pk.lenn(tk)), Wc.QMM(Q, Pk.lenn(tk), L, hL))
   Nt.le.trans(Pk.lenn(St.onto(out, [])), Wc.qm(258n, BE), Wc.qm(Q, L), a2, Nt.le.trans(Wc.qm(258n, BE), Wc.qm(2064n, Pk.lenn(tk)), Wc.qm(Q, L), b2, b3))
+
+# Exported: Q and P above 0: qm(Q, P) above 0
+def QPOS(+Q: Nat, P: Nat, +hQ: {Nat.is_lt(0n, Q) == True{} : Bool}, +hP: {Nat.is_lt(0n, P) == True{} : Bool}) -> {Nat.is_lt(0n, Wc.qm(Q, P)) == True{} : Bool}:
+  match P:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(0n, Wc.qm(Q, 0n)) == True{} : Bool}, hP)
+    case 1n+(+p):
+      Nt.lt.le(Q, 0n, Nat.add(Q, Wc.qm(Q, p)), hQ, Nt.le.addr(Q, Wc.qm(Q, p)))

@@ -7,6 +7,8 @@
 import Base
 import ../../u64/u64.bend as U64
 import ../../u64/PROOF.bend as UP
+import ../../u64/proof/nat.bend as Nx
+import ../../u64/proof/word.bend as Wx
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
@@ -28,6 +30,17 @@ def ADD32(+x: U64.U64, +v: U32, +X: Nat, +hx: {U64.to_nat(x) == X : Nat}, +W: Na
   +h1 = RWL(Nat.add(U64.to_nat(x), U32.to_nat(v)), Nat.add(X, U32.to_nat(v)), W, True{}, Equal.cong(Nat, Nat, a => Nat.add(a, U32.to_nat(v)), U64.to_nat(x), X, hx), h)
   Equal.trans(Nat, U64.to_nat(U64.add_u32(x, v)), Nat.add(U64.to_nat(x), U32.to_nat(v)), Nat.add(X, U32.to_nat(v)), UP.ADDU32FIT(x, v, LTW(Nat.add(U64.to_nat(x), U32.to_nat(v)), W, hW, h1)),
     Equal.cong(Nat, Nat, a => Nat.add(a, U32.to_nat(v)), U64.to_nat(x), X, hx))
+
+# Exported: x below a U32 c: x + v does not wrap (2^32 + v < 2^64)
+def ADDS(+x: U64.U64, +v: U32, +X: Nat, +hx: {U64.to_nat(x) == X : Nat}, +c: U32, +h: {Nat.is_lt(X, U32.to_nat(c)) == True{} : Bool})
+    -> {U64.to_nat(U64.add_u32(x, v)) == Nat.add(X, U32.to_nat(v)) : Nat}:
+  +T = U64.up(32n, 1n)
+  +V = U32.to_nat(v)
+  +hXT = Nt.lelt(X, U32.to_nat(c), T, Nt.lt.succ(X, U32.to_nat(c), h), Wx.uval(c))
+  +s1 = Nt.add.le.l(X, T, V, Nt.lt.succ(X, T, hXT))
+  +s2 = Nx.LT2(32n, 1n, V, T, Wx.uval(v), Wx.uval(1))
+  +s3 = Nt.lelt(Nat.add(X, V), Nat.add(T, V), U64.up(32n, T), s1, s2)
+  ADD32(x, v, X, hx, U64.up(64n, 1n), {==}, RWR(Nat.add(X, V), U64.up(64n, 1n), U64.up(32n, T), True{}, Equal.sym(Nat, U64.up(32n, T), U64.up(64n, 1n), Nx.e64(1n)), s3))
 
 # Exported: x - v with v at most x
 def SUB32(+x: U64.U64, +v: U32, +X: Nat, +hx: {U64.to_nat(x) == X : Nat}, +h: {Nat.is_lt(X, U32.to_nat(v)) == False{} : Bool})
@@ -118,3 +131,13 @@ def LENL(xs: List<&2, U32>) -> {List.length(&2, U32, xs) == Pk.lenn(xs) : Nat}:
       {==}
     case Con{+h, +t}:
       Equal.cong(Nat, Nat, v => 1n+v, List.length(&2, U32, t), Pk.lenn(t), LENL(t))
+
+# the smaller of a < b is a
+def MINL(a: Nat, b: Nat, h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.min(a, b) == a : Nat}:
+  match a b:
+    case 0n y:
+      {==}
+    case 1n+x 0n:
+      Arr.C1.Bool.clash.ft({Nat.min(1n+x, 0n) == 1n+x : Nat}, h)
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, k => 1n+k, Nat.min(x, y), x, MINL(x, y, h))
