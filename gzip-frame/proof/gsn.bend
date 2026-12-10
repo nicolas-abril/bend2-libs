@@ -26,9 +26,49 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/nat.bend as Nt
+import ../../deflate/proof/cr8.bend as Cr8
+
+# two bytes equal to bytes a and b are bytes
+def BE(+c16: List<&2, U32>, +a: U32, +b: U32, +ha: {U32.is_lt(a, 256) == True{} : Bool}, +hb: {U32.is_lt(b, 256) == True{} : Bool}, +h: {G.bytes_eq(c16, [a, b]) == True{} : Bool}) -> {Sp.is_bytes(c16) == True{} : Bool}:
+  match c16:
+    case Nil{}:
+      Nt.clash.ft({True{} == True{} : Bool}, h)
+    case Con{+c0, +t}:
+      match t:
+        case Nil{}:
+          Nt.clash.ft({Bool.and(U32.is_lt(c0, 256), True{}) == True{} : Bool}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(c0, a), False{}), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(c0, a), False{}), False{}, Nt.andF(U32.is_eq(c0, a))), h))
+        case Con{+c1, +t2}:
+          match t2:
+            case Nil{}:
+              +E1 = Bool.and(U32.is_eq(c1, b), True{})
+              +e0 = Nt.ueq(c0, a, Arr.BP.and.l(U32.is_eq(c0, a), E1, h))
+              +e1 = Nt.ueq(c1, b, Arr.BP.and.l(U32.is_eq(c1, b), True{}, Arr.BP.and.r(U32.is_eq(c0, a), E1, h)))
+              Equal.trans(Bool, Bool.and(U32.is_lt(c0, 256), Bool.and(U32.is_lt(c1, 256), True{})), Bool.and(U32.is_lt(a, 256), Bool.and(U32.is_lt(c1, 256), True{})), True{},
+                Equal.cong(U32, Bool, u => Bool.and(U32.is_lt(u, 256), Bool.and(U32.is_lt(c1, 256), True{})), c0, a, e0),
+                Equal.trans(Bool, Bool.and(U32.is_lt(a, 256), Bool.and(U32.is_lt(c1, 256), True{})), Bool.and(U32.is_lt(a, 256), Bool.and(U32.is_lt(b, 256), True{})), True{},
+                  Equal.cong(U32, Bool, u => Bool.and(U32.is_lt(a, 256), Bool.and(U32.is_lt(u, 256), True{})), c1, b, e1),
+                  Equal.trans(Bool, Bool.and(U32.is_lt(a, 256), Bool.and(U32.is_lt(b, 256), True{})), Bool.and(True{}, Bool.and(U32.is_lt(b, 256), True{})), True{},
+                    Equal.cong(Bool, Bool, v => Bool.and(v, Bool.and(U32.is_lt(b, 256), True{})), U32.is_lt(a, 256), True{}, ha),
+                    Equal.cong(Bool, Bool, v => Bool.and(v, True{}), U32.is_lt(b, 256), True{}, hb))))
+            case Con{+c2, +t3}:
+              Nt.clash.ft({Sp.is_bytes(Con{c0, Con{c1, Con{c2, t3}}}) == True{} : Bool}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), True{},
+                Equal.sym(Bool, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), False{}, Equal.trans(Bool, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), Bool.and(U32.is_eq(c0, a), False{}), False{}, Equal.cong(Bool, Bool, x => Bool.and(U32.is_eq(c0, a), x), Bool.and(U32.is_eq(c1, b), False{}), False{}, Nt.andF(U32.is_eq(c1, b))), Nt.andF(U32.is_eq(c0, a)))), h))
+
+# Exported: the CRC16 SPEC.bend's hcrc_ok allows is bytes
+def C16B(b: Bool, +hdr: List<&2, U32>, +c16: List<&2, U32>, +h: {G.hcrc_ok.if(hdr, c16, b) == True{} : Bool}) -> {Sp.is_bytes(c16) == True{} : Bool}:
+  match b:
+    case False{}:
+      match c16:
+        case Nil{}:
+          {==}
+        case Con{+x, +t}:
+          Nt.clash.ft({Sp.is_bytes(Con{x, t}) == True{} : Bool}, h)
+    case True{}:
+      +v = (G.crc32(hdr) .&. 65535 : U32)
+      BE(c16, (v .&. 255 : U32), ((v >> 8n : U32) .&. 255 : U32), Cr8.mask.lt(v), Cr8.mask.lt((v >> 8n : U32)), h)
 
 type MX<-Y: List<&2, U32>, -o: List<&2, U32>, -tl: List<&2, U32>, -Q: Nat> is Data:
-  MX{flg: U32, m0: U32, m1: U32, m2: U32, m3: U32, xfl: U32, osb: U32, ex: List<&2, U32>, nm: List<&2, U32>, cm: List<&2, U32>, c16: List<&2, U32>, rest: List<&2, U32>, hY: {Y == BL.app([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, BL.app(c16, rest))))) : List<&2, U32>}, hfb: {U32.is_lt(flg, 256) == True{} : Bool}, hbx: {Sp.is_bytes(ex) == True{} : Bool}, hbn: {Sp.is_bytes(nm) == True{} : Bool}, hbc: {Sp.is_bytes(cm) == True{} : Bool}, hx: {G.extra_ok(flg, ex) == True{} : Bool}, hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, n0: Nat, pad: List<&2, Bool>, hpd: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, fs: List<&2, St.Fb>, ps: List<&2, List<&2, Bool>>, hz0: {Sp.bits_of(List.take(&2, U32, rest, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, hne: {Dc.isnilF(fs) == False{} : Bool}, hsem: {St.sem(fs, St.onto([], [])) == St.onto(o, []) : List<&2, U32>}, hob: {Sp.is_bytes(o) == True{} : Bool}, htl: {List.drop(&2, U32, rest, n0) == BL.app(Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))), tl) : List<&2, U32>}}
+  MX{flg: U32, m0: U32, m1: U32, m2: U32, m3: U32, xfl: U32, osb: U32, ex: List<&2, U32>, nm: List<&2, U32>, cm: List<&2, U32>, c16: List<&2, U32>, rest: List<&2, U32>, hY: {Y == BL.app([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, BL.app(c16, rest))))) : List<&2, U32>}, hfb: {U32.is_lt(flg, 256) == True{} : Bool}, hbx: {Sp.is_bytes(ex) == True{} : Bool}, hbn: {Sp.is_bytes(nm) == True{} : Bool}, hbc: {Sp.is_bytes(cm) == True{} : Bool}, hx: {G.extra_ok(flg, ex) == True{} : Bool}, hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, n0: Nat, pad: List<&2, Bool>, hpd: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, fs: List<&2, St.Fb>, ps: List<&2, List<&2, Bool>>, hz0: {Sp.bits_of(List.take(&2, U32, rest, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, hne: {Dc.isnilF(fs) == False{} : Bool}, hsem: {St.sem(fs, St.onto([], [])) == St.onto(o, []) : List<&2, U32>}, hob: {Sp.is_bytes(o) == True{} : Bool}, htl: {List.drop(&2, U32, rest, n0) == BL.app(Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))), tl) : List<&2, U32>}, hbm: {Sp.is_bytes([m0, m1, m2, m3, xfl, osb]) == True{} : Bool}, hb16: {Sp.is_bytes(c16) == True{} : Bool}}
 
 # the model's facts (cs11's BsTy) destructured
 def MXR(+Y: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: List<&2, U32>, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: List<&2, U32>, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, +c16: List<&2, U32>, +h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, +rest: List<&2, U32>, +hb: {Y == List.append(&2, U32, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), List.append(&2, U32, c16, rest)) : List<&2, U32>}, +after: List<&2, U32>, +ht: {after == List.append(&2, U32, G.le32(G.crc32(o)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o))), tl)) : List<&2, U32>}, +ni: Nat, +pad: List<&2, Bool>, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +hti: {after == List.drop(&2, U32, rest, ni) : List<&2, U32>}, +hob: {Sp.is_bytes(o) == True{} : Bool}, r: C11.BsTy(0n, Q, [], Sp.bits_of(List.take(&2, U32, rest, ni)), o, pad)) -> MX<Y, o, tl, Q>:
@@ -50,7 +90,7 @@ def MXR(+Y: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +Q: Nat, +hQ: 
                           +hNC = Gh4.IAR(ex, List.append(&2, U32, nm, cm), hX)
                           +hY = Equal.trans(List<&2, U32>, Y, List.append(&2, U32, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), List.append(&2, U32, c16, rest)), BL.app([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, BL.app(c16, rest))))), hb, Gh4.HZ(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest))
                           +htl = Equal.trans(List<&2, U32>, List.drop(&2, U32, rest, ni), after, BL.app(Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))), tl), Equal.sym(List<&2, U32>, after, List.drop(&2, U32, rest, ni), hti), Equal.trans(List<&2, U32>, after, List.append(&2, U32, G.le32(G.crc32(o)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o))), tl)), BL.app(Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))), tl), ht, Gj.TA(G.crc32(o), U32.from_nat(List.length(&2, U32, o)), tl)))
-                          MX{flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, h16, ni, pad, hp, fs, ps, hz0, hps, hwf, hne, hsem, hob, htl}
+                          MX{flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, h16, ni, pad, hp, fs, ps, hz0, hps, hwf, hne, hsem, hob, htl, Arr.BP.and.r(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, osb]), Gh4.IAL([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], X, hby)), C16B(G.flag(flg, 1n), G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16, h16)}
 
 # the Inflate's blocks: the model (cs11's blocks.ct) and o's bytes (cs12)
 def MXI(+Y: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: List<&2, U32>, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: List<&2, U32>, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, +c16: List<&2, U32>, +h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, +rest: List<&2, U32>, +hb: {Y == List.append(&2, U32, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), List.append(&2, U32, c16, rest)) : List<&2, U32>}, +after: List<&2, U32>, +ht: {after == List.append(&2, U32, G.le32(G.crc32(o)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o))), tl)) : List<&2, U32>}, inf: Sp.Inflate<rest, o, after>) -> MX<Y, o, tl, Q>:
