@@ -592,13 +592,20 @@ far, total the output's. The fuel measure: Q (|z| - (I + N)) + Q PH +
 drops >= 2^15 bytes), a yield the second (go ran n + 8 >= 1 RGo steps,
 each a phase step), and more never raises it; initially it is below
 Q (4 |z| + 2^20) as each member has >= 18 bytes and |out| <= 2^30.
-Open: the AMem step's CRC needs the run's new bytes: the window after
-the run, os2, is rev_onto(xs, os) (then gsm's MN). From INV before and
-after, os ++ G and os2 ++ G are suffixes of the same F, so this needs
-|os2| >= |os|, which wstep's RQ does not record: add to gen_wstep's
-slice results (SR) and RQ that the model's output left does not grow
-(each slice lemma has the model step explicitly), or prove W.run never
-lowers pos.
+Done (approved): wstep's slice results (SR) and RQ take the old window
+os and end with SFX(os2, os), the window only grows within a run (the
+suffix lemmas moved from wdi into gen_wstep, plus sfx.trans; wdv's DSK
+adapted; window_complete unchanged). gzip-frame/proof/gsa.bend
+(gen_gsa.py): AM, the AMem step: st_mem over Ws.wz(.., KL) with INV(8n)
+runs to a stop (mres: KL the trailer at rpos - rcnt / 8, ATrl; KF RFull;
+KI RIn) with os2 = Y ++ os, the CRC on over rev Y, cnt/total + |Y|, and
+INV, done, OW for the new state. gsb.bend: MS, a member's start
+snapshot SH{RS{q, 0, 0, Qt, 0}, 0, fs, ps, False} at the header's end has
+INV(8n, z, I, N, eof, TM(pad, after, z), Q, F, G, os, pos) from the
+member's derivation (MT: the tail has >= 128 bits). Still to write: the
+reader invariant through go's steps (gsa AM, gst STR.*, gsk HSG/HSI then
+gsb MS), the drive invariant with gsf/gsg/gso, source_complete,
+source_rejected.
 
 Checker hazards met here (besides those above): erased (-) parameters
 may not appear in a def's body; `match k` on a parameter a hypothesis
