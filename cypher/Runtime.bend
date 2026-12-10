@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Order.bend as O
 import ./Integer.bend as I
@@ -69,17 +70,17 @@ def runtime_u32_pred(+value: U32) -> U32:
 def runtime_u32_compare(+left: U32, +right: U32) -> CypherOrder:
   Bool.pick(CypherOrder, U32.is_lt(left, right), order_lt{}, Bool.pick(CypherOrder, U32.is_eq(left, right), order_eq{}, order_gt{}))
 
-def runtime_float_is_nan(+value: F32) -> Bool:
-  Bool.not(F32.is_eq(value, value))
+def runtime_float_is_nan(+value: FL.F64) -> Bool:
+  Bool.not(FL.eq(value, value))
 
-def runtime_float_eq(+left: F32, +right: F32) -> Bool:
-  Bool.or(Bool.and(runtime_float_is_nan(left), runtime_float_is_nan(right)), F32.is_eq(left, right))
+def runtime_float_eq(+left: FL.F64, +right: FL.F64) -> Bool:
+  Bool.or(Bool.and(runtime_float_is_nan(left), runtime_float_is_nan(right)), FL.eq(left, right))
 
 def runtime_float_compare_nan(
   left_nan: Bool,
   +right_nan: Bool,
-  +left: F32,
-  +right: F32
+  +left: FL.F64,
+  +right: FL.F64
 ) -> Maybe<&2, CypherOrder>:
   match left_nan:
     case True{}:
@@ -89,9 +90,9 @@ def runtime_float_compare_nan(
         case True{}:
           Some{order_lt{}}
         case False{}:
-          Some{Bool.pick(CypherOrder, F32.is_lt(left, right), order_lt{}, Bool.pick(CypherOrder, F32.is_eq(left, right), order_eq{}, order_gt{}))}
+          Some{Bool.pick(CypherOrder, FL.lt(left, right), order_lt{}, Bool.pick(CypherOrder, FL.eq(left, right), order_eq{}, order_gt{}))}
 
-def runtime_float_compare(+left: F32, +right: F32) -> Maybe<&2, CypherOrder>:
+def runtime_float_compare(+left: FL.F64, +right: FL.F64) -> Maybe<&2, CypherOrder>:
   runtime_float_compare_nan(runtime_float_is_nan(left), runtime_float_is_nan(right), left, right)
 
 def runtime_string_compare(+left: String, +right: String) -> CypherOrder:
@@ -751,7 +752,7 @@ def value_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
     case _ _:
       False{}
 
-def integer_to_float(value: A.CypherValue) -> F32:
+def integer_to_float(value: A.CypherValue) -> FL.F64:
   I.integer_to_float(value)
 
 def integer_comparison_order(+comparison: I.CypherIntegerOrder) -> CypherOrder:
@@ -768,17 +769,17 @@ def compare_values_non_integer(+left: A.CypherValue, +right: A.CypherValue) -> M
     case A.cypher_integer{_} A.cypher_negative_integer{_}:
       Some{order_gt{}}
     case A.cypher_negative_integer{left_value} A.cypher_float{right_value}:
-      runtime_float_compare(F32.sub(0.0, U32.to_f32(left_value)), right_value)
+      runtime_float_compare(FL.sub(FL.F64{0, 0}, FL.from_u32(left_value)), right_value)
     case A.cypher_float{left_value} A.cypher_negative_integer{right_value}:
-      runtime_float_compare(left_value, F32.sub(0.0, U32.to_f32(right_value)))
+      runtime_float_compare(left_value, FL.sub(FL.F64{0, 0}, FL.from_u32(right_value)))
     case A.cypher_wide_integer{_, _, _} A.cypher_float{right_value}:
       runtime_float_compare(I.integer_to_float(left), right_value)
     case A.cypher_float{left_value} A.cypher_wide_integer{_, _, _}:
       runtime_float_compare(left_value, I.integer_to_float(right))
     case A.cypher_integer{left_value} A.cypher_float{right_value}:
-      runtime_float_compare(U32.to_f32(left_value), right_value)
+      runtime_float_compare(FL.from_u32(left_value), right_value)
     case A.cypher_float{left_value} A.cypher_integer{right_value}:
-      runtime_float_compare(left_value, U32.to_f32(right_value))
+      runtime_float_compare(left_value, FL.from_u32(right_value))
     case A.cypher_float{left_value} A.cypher_float{right_value}:
       runtime_float_compare(left_value, right_value)
     case A.cypher_string{left_value} A.cypher_string{right_value}:
@@ -821,7 +822,7 @@ def scalar_string(+value: A.CypherValue) -> Maybe<&2, String>:
     case A.cypher_wide_integer{_, _, _}:
       Some{I.integer_show(value)}
     case A.cypher_float{number}:
-      Some{F32.show(number)}
+      Some{FL.show(number)}
     case A.cypher_string{text}:
       Some{text}
     case A.cypher_date{text}:

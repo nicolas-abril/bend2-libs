@@ -35,8 +35,9 @@ class TckGeneratorTests(unittest.TestCase):
     def test_signed_and_special_numeric_values(self):
         self.assertEqual(tck.value_expr("-42"), "A.cypher_negative_integer{42}")
         self.assertEqual(tck.value_expr("-0"), "A.cypher_integer{0}")
-        with self.assertRaisesRegex(ValueError, "unsupported TCK value"):
-            tck.value_expr("NaN")
+        self.assertEqual(tck.value_expr("NaN"), "A.cypher_float{FL.nan()}")
+        self.assertEqual(tck.value_expr("1.5"), "A.cypher_float{FL.F64{1073217536, 0}}")
+        self.assertEqual(tck.value_expr("-0.5"), "A.cypher_float{FL.F64{3219128320, 0}}")
         self.assertEqual(
             tck.value_expr("4294967296"),
             "A.cypher_wide_integer{False{}, 1, 0}",
@@ -67,11 +68,11 @@ class TckGeneratorTests(unittest.TestCase):
         self.assertIn('Tck.tck_error_is(error, "TypeError")', tck.generate_law(parsed, 0))
 
     def test_unsupported_temporal_calls_are_skipped(self):
-        path = tck.FEATURES / "expressions/temporal/Temporal2.feature"
+        # string forms are supported; a temporal value built from a map is not (yet)
+        path = tck.FEATURES / "expressions/temporal/Temporal1.feature"
         expanded = tck.expand_scenarios(tck.parse_feature(path))
-        parsed, reason = tck.parse_scenario(expanded[0])
-        self.assertIsNone(parsed)
-        self.assertEqual(reason, "temporal call semantics are unsupported")
+        results = [tck.parse_scenario(scenario) for scenario in expanded]
+        self.assertTrue(any(parsed is None and reason == "temporal call semantics are unsupported" for parsed, reason in results))
 
     def test_star_projection_is_generated(self):
         path = tck.FEATURES / "clauses/return/Return7.feature"

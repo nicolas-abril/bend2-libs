@@ -733,22 +733,15 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
             return f"A.cypher_negative_integer{{{magnitude}}}"
         return f"A.cypher_integer{{{magnitude}}}"
     if value == "NaN":
-        raise ValueError(f"unsupported TCK value: {value}")
-    if re.fullmatch(r"[+-]?(?:\d+\.\d*|\d*\.\d+)(?:[eE][+-]?\d+)?", value):
-        # Bend's float literal is digits.digits, unsigned: an exponent or a
-        # bare leading/trailing dot is written out, a sign as 0.0 - x
-        from decimal import Decimal
-        number = Decimal(value)
-        digits = format(abs(number), "f")
-        if "." not in digits:
-            digits += ".0"
-        if digits.startswith("."):
-            digits = "0" + digits
-        if digits.endswith("."):
-            digits += "0"
-        if number < 0:
-            return f"A.cypher_float{{F32.sub(0.0, {digits})}}"
-        return f"A.cypher_float{{{digits}}}"
+        return "A.cypher_float{FL.nan()}"
+    if re.fullmatch(r"[+-]?(?:\d+\.\d*|\d*\.\d+|\d+)(?:[eE][+-]?\d+)?", value) and re.search(r"[.eE]", value):
+        # an exact double, as the runtime's correctly rounded reader gives it
+        import struct
+        number = float(value)
+        if number != number or number in (float("inf"), float("-inf")):
+            raise ValueError(f"unsupported TCK value: {value}")
+        bits = struct.unpack(">Q", struct.pack(">d", number))[0]
+        return f"A.cypher_float{{FL.F64{{{bits >> 32}, {bits & 0xFFFFFFFF}}}}}"
     if value.startswith("'") and value.endswith("'"):
         inner = unquote_string(value)
         # TCK represents temporal values as quoted strings in expected tables
@@ -961,6 +954,7 @@ def generate(scenarios: list[ParsedScenario], output: Path) -> None:
 
 import Base
 import ./Ast.bend as A
+import ./Float64.bend as FL
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./Api.bend as Api

@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
@@ -136,7 +137,7 @@ def projection_literal_name(+value: A.CypherValue) -> String:
     case A.cypher_wide_integer{_, _, _}:
       I.integer_show(value)
     case A.cypher_float{number}:
-      F32.show(number)
+      FL.show(number)
     case A.cypher_string{text}:
       text
     case _:
@@ -1292,7 +1293,7 @@ law projection_avg_aggregate:
   {projection_law_check(
     projection_plain([projection_item(projection_aggregate("avg", projection_var("x")), Some{"mean"})]),
     [projection_number_row(1), projection_number_row(2), projection_number_row(6)]
-  ) == R.eval_ok{[[A.cypher_float{F32.div(F32.add(F32.add(F32.add(0.0, U32.to_f32(1)), U32.to_f32(2)), U32.to_f32(6)), U32.to_f32(3))}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_float{FL.div(FL.add(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(1)), FL.from_u32(2)), FL.from_u32(6)), FL.from_u32(3))}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_avg_aggregate():
   {==}

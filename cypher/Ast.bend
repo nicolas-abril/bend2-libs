@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 
 # Complete openCypher abstract syntax.
 #
@@ -42,7 +43,7 @@ type CypherValue is Data:
   cypher_integer{value: U32}
   cypher_negative_integer{magnitude: U32}
   cypher_wide_integer{negative: Bool, high: U32, low: U32}
-  cypher_float{value: F32}
+  cypher_float{value: FL.F64}
   cypher_string{value: String}
   cypher_bytes{value: List<&2, U32>}
   cypher_date{value: String}

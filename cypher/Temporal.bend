@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 
 type DateParts is Data:
@@ -465,12 +466,12 @@ def value_as_u32(+v: A.CypherValue) -> Maybe<&2, U32>:
     case _:
       None{}
 
-def value_as_f32(+v: A.CypherValue) -> Maybe<&2, F32>:
+def value_as_f32(+v: A.CypherValue) -> Maybe<&2, FL.F64>:
   match v:
     case A.cypher_integer{n}:
-      Some{U32.to_f32(n)}
+      Some{FL.from_u32(n)}
     case A.cypher_negative_integer{n}:
-      Some{F32.sub(0.0, U32.to_f32(n))}
+      Some{FL.sub(FL.F64{0, 0}, FL.from_u32(n))}
     case A.cypher_float{n}:
       Some{n}
     case _:
@@ -495,18 +496,18 @@ def map_get_string(+entries: List<&2, A.CypherMapEntry>, +key: String) -> Maybe<
         map_get_string(rest, key)
       )
 
-def or_f32(+opt: Maybe<&2, F32>, +fallback: F32) -> F32:
+def or_f32(+opt: Maybe<&2, FL.F64>, +fallback: FL.F64) -> FL.F64:
   match opt:
     case None{}: fallback
     case Some{v}: v
 
-def map_get_f32(+entries: List<&2, A.CypherMapEntry>, +key: String) -> Maybe<&2, F32>:
+def map_get_f32(+entries: List<&2, A.CypherMapEntry>, +key: String) -> Maybe<&2, FL.F64>:
   match entries:
     case Nil{}:
       None{}
     case A.cypher_map_entry{k, v} <> rest:
       Bool.pick(
-        Maybe<&2, F32>,
+        Maybe<&2, FL.F64>,
         String.eq(k, key),
         value_as_f32(v),
         map_get_f32(rest, key)
@@ -1762,11 +1763,11 @@ def duration_parse(+text: String) -> Maybe<&2, DurationParts>:
 
 # --- Duration from map -------------------------------------------------------
 
-def dur_f32_floor_u32(+x: F32) -> U32:
-  F32.to_u32(x)
+def dur_f32_floor_u32(+x: FL.F64) -> U32:
+  FL.to_u32(x)
 
-def dur_f32_frac(+x: F32) -> F32:
-  F32.sub(x, U32.to_f32(F32.to_u32(x)))
+def dur_f32_frac(+x: FL.F64) -> FL.F64:
+  FL.sub(x, FL.from_u32(FL.to_u32(x)))
 
 def dur_sign_i32(+neg: Bool, +v: U32) -> A.CypherValue:
   Bool.pick(A.CypherValue, U32.is_eq(v, 0),
@@ -1852,27 +1853,27 @@ def duration_from_map_parts_int(+entries: List<&2, A.CypherMapEntry>) -> Maybe<&
   duration_from_map_norm(False{}, total_months, total_days, total_secs, total_nanos)
 
 def duration_from_map_parts_f32(+entries: List<&2, A.CypherMapEntry>) -> Maybe<&2, String>:
-  +years = or_f32(map_get_f32(entries, "years"), 0.0)
-  +months = or_f32(map_get_f32(entries, "months"), 0.0)
-  +weeks = or_f32(map_get_f32(entries, "weeks"), 0.0)
-  +days = or_f32(map_get_f32(entries, "days"), 0.0)
-  +hours = or_f32(map_get_f32(entries, "hours"), 0.0)
-  +mins = or_f32(map_get_f32(entries, "minutes"), 0.0)
-  +secs = or_f32(map_get_f32(entries, "seconds"), 0.0)
-  +millis = or_f32(map_get_f32(entries, "milliseconds"), 0.0)
-  +micros = or_f32(map_get_f32(entries, "microseconds"), 0.0)
-  +nanos = or_f32(map_get_f32(entries, "nanoseconds"), 0.0)
-  +total_months_f = F32.add(F32.mul(years, 12.0), months)
+  +years = or_f32(map_get_f32(entries, "years"), FL.F64{0, 0})
+  +months = or_f32(map_get_f32(entries, "months"), FL.F64{0, 0})
+  +weeks = or_f32(map_get_f32(entries, "weeks"), FL.F64{0, 0})
+  +days = or_f32(map_get_f32(entries, "days"), FL.F64{0, 0})
+  +hours = or_f32(map_get_f32(entries, "hours"), FL.F64{0, 0})
+  +mins = or_f32(map_get_f32(entries, "minutes"), FL.F64{0, 0})
+  +secs = or_f32(map_get_f32(entries, "seconds"), FL.F64{0, 0})
+  +millis = or_f32(map_get_f32(entries, "milliseconds"), FL.F64{0, 0})
+  +micros = or_f32(map_get_f32(entries, "microseconds"), FL.F64{0, 0})
+  +nanos = or_f32(map_get_f32(entries, "nanoseconds"), FL.F64{0, 0})
+  +total_months_f = FL.add(FL.mul(years, FL.F64{1076363264, 0}), months)
   +whole_months = dur_f32_floor_u32(total_months_f)
   +frac_months = dur_f32_frac(total_months_f)
-  +total_days_f = F32.add(F32.add(F32.mul(weeks, 7.0), days), F32.mul(frac_months, 30.436875))
+  +total_days_f = FL.add(FL.add(FL.mul(weeks, FL.F64{1075576832, 0}), days), FL.mul(frac_months, FL.F64{1077833687, 171798692}))
   +whole_days = dur_f32_floor_u32(total_days_f)
   +frac_days = dur_f32_frac(total_days_f)
-  +total_secs_f = F32.add(F32.add(F32.add(F32.mul(hours, 3600.0), F32.mul(mins, 60.0)), secs), F32.mul(frac_days, 86400.0))
+  +total_secs_f = FL.add(FL.add(FL.add(FL.mul(hours, FL.F64{1085022208, 0}), FL.mul(mins, FL.F64{1078853632, 0})), secs), FL.mul(frac_days, FL.F64{1089804288, 0}))
   +whole_secs = dur_f32_floor_u32(total_secs_f)
   +frac_secs = dur_f32_frac(total_secs_f)
-  +total_nanos_f = F32.add(F32.add(F32.add(F32.mul(millis, 1000000.0), F32.mul(micros, 1000.0)), nanos), F32.mul(frac_secs, 1000000000.0))
-  +whole_nanos = F32.to_u32(F32.add(total_nanos_f, 0.5))
+  +total_nanos_f = FL.add(FL.add(FL.add(FL.mul(millis, FL.F64{1093567616, 0}), FL.mul(micros, FL.F64{1083129856, 0})), nanos), FL.mul(frac_secs, FL.F64{1104006501, 0}))
+  +whole_nanos = FL.to_u32(FL.add(total_nanos_f, FL.F64{1071644672, 0}))
   duration_from_map_norm(False{}, whole_months, whole_days, whole_secs, whole_nanos)
 
 def duration_from_map_parts(+entries: List<&2, A.CypherMapEntry>) -> Maybe<&2, String>:
@@ -2477,36 +2478,36 @@ def duration_mul_float_apply(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32,
   +se2 = U32.add(U32.mul(se, p), carry)
   duration_div_mag_exact(neg, U32.mul(mo, p), U32.mul(da, p), se2, ns2, q)
 
-def duration_mul_float_ratio_go(+fuel: Nat, +neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32, +q: U32, +p_r: F32, +ok: Bool) -> Maybe<&2, String>:
+def duration_mul_float_ratio_go(+fuel: Nat, +neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64, +q: U32, +p_r: FL.F64, +ok: Bool) -> Maybe<&2, String>:
   match fuel:
     case 0n:
       None{}
     case 1n+p:
       match ok:
         case True{}:
-          duration_mul_float_apply(neg, mo, da, se, ns, F32.to_u32(p_r), q)
+          duration_mul_float_apply(neg, mo, da, se, ns, FL.to_u32(p_r), q)
         case False{}:
           +q2 = U32.add(q, 1)
-          +p_f2 = F32.mul(f, U32.to_f32(q2))
-          +p_r2 = F32.round(p_f2)
-          duration_mul_float_ratio_go(p, neg, mo, da, se, ns, f, q2, p_r2, F32.is_lt(F32.abs(F32.sub(p_f2, p_r2)), 0.0001))
+          +p_f2 = FL.mul(f, FL.from_u32(q2))
+          +p_r2 = FL.round(p_f2)
+          duration_mul_float_ratio_go(p, neg, mo, da, se, ns, f, q2, p_r2, FL.lt(FL.abs(FL.sub(p_f2, p_r2)), FL.F64{1058682594, 3944497965}))
 
-def duration_mul_float_ratio(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32, +q: U32) -> Maybe<&2, String>:
-  +p_f = F32.mul(f, U32.to_f32(q))
-  +p_r = F32.round(p_f)
-  duration_mul_float_ratio_go(1001n, neg, mo, da, se, ns, f, q, p_r, F32.is_lt(F32.abs(F32.sub(p_f, p_r)), 0.0001))
+def duration_mul_float_ratio(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64, +q: U32) -> Maybe<&2, String>:
+  +p_f = FL.mul(f, FL.from_u32(q))
+  +p_r = FL.round(p_f)
+  duration_mul_float_ratio_go(1001n, neg, mo, da, se, ns, f, q, p_r, FL.lt(FL.abs(FL.sub(p_f, p_r)), FL.F64{1058682594, 3944497965}))
 
-def duration_mul_float_f32_pick(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32, +neg_f: Bool) -> Maybe<&2, String>:
+def duration_mul_float_f32_pick(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64, +neg_f: Bool) -> Maybe<&2, String>:
   match neg_f:
     case True{}:
-      duration_mul_float_ratio(Bool.not(neg), mo, da, se, ns, F32.neg(f), 1)
+      duration_mul_float_ratio(Bool.not(neg), mo, da, se, ns, FL.neg(f), 1)
     case False{}:
       duration_mul_float_ratio(neg, mo, da, se, ns, f, 1)
 
-def duration_mul_float_f32(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32) -> Maybe<&2, String>:
-  duration_mul_float_f32_pick(neg, mo, da, se, ns, f, F32.is_lt(f, 0.0))
+def duration_mul_float_f32(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64) -> Maybe<&2, String>:
+  duration_mul_float_f32_pick(neg, mo, da, se, ns, f, FL.lt(f, FL.F64{0, 0}))
 
-def duration_mul_float(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32) -> Maybe<&2, String>:
+def duration_mul_float(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64) -> Maybe<&2, String>:
   duration_mul_float_f32(neg, mo, da, se, ns, f)
 
 def duration_mul_num(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +n: A.CypherValue) -> Maybe<&2, String>:
@@ -2539,15 +2540,15 @@ def duration_div_mag(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +mag: U
     None{},
     duration_div_mag_ok(Bool.pick(Bool, nneg, Bool.not(neg), neg), mo, da, se, ns, mag))
 
-def duration_div_float_pick(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32, +is_zero: Bool) -> Maybe<&2, String>:
+def duration_div_float_pick(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64, +is_zero: Bool) -> Maybe<&2, String>:
   match is_zero:
     case True{}:
       None{}
     case False{}:
-      duration_mul_float(neg, mo, da, se, ns, F32.div(1.0, f))
+      duration_mul_float(neg, mo, da, se, ns, FL.div(FL.F64{1072693248, 0}, f))
 
-def duration_div_float(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: F32) -> Maybe<&2, String>:
-  duration_div_float_pick(neg, mo, da, se, ns, f, F32.is_eq(f, 0.0))
+def duration_div_float(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +f: FL.F64) -> Maybe<&2, String>:
+  duration_div_float_pick(neg, mo, da, se, ns, f, FL.eq(f, FL.F64{0, 0}))
 
 def duration_div_num(+neg: Bool, +mo: U32, +da: U32, +se: U32, +ns: U32, +n: A.CypherValue) -> Maybe<&2, String>:
   match n:

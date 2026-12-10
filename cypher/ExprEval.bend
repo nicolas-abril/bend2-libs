@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Integer.bend as I
@@ -189,7 +190,7 @@ def apply_minus_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case A.cypher_wide_integer{_, _, _}:
       checked_wide(I.integer_negate(value))
     case A.cypher_float{number}:
-      R.eval_ok{A.cypher_float{F32.sub(0.0, number)}}
+      R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, number)}}
     case _:
       type_error("number", value)
 
@@ -355,31 +356,31 @@ def integer_pow(+base: U32, +exponent: U32) -> Maybe<&2, U32>:
 
 def apply_float_arithmetic(
   +op: A.CypherBinaryOp,
-  +left: F32,
-  +right: F32
+  +left: FL.F64,
+  +right: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   match op:
     case A.binary_add{}:
-      R.eval_ok{A.cypher_float{F32.add(left, right)}}
+      R.eval_ok{A.cypher_float{FL.add(left, right)}}
     case A.binary_sub{}:
-      R.eval_ok{A.cypher_float{F32.sub(left, right)}}
+      R.eval_ok{A.cypher_float{FL.sub(left, right)}}
     case A.binary_mul{}:
-      R.eval_ok{A.cypher_float{F32.mul(left, right)}}
+      R.eval_ok{A.cypher_float{FL.mul(left, right)}}
     case A.binary_div{}:
-      R.eval_ok{A.cypher_float{F32.div(left, right)}}
+      R.eval_ok{A.cypher_float{FL.div(left, right)}}
     case A.binary_mod{}:
-      R.eval_ok{A.cypher_float{F32.sub(left, F32.mul(F32.div(left, right), right))}}
+      R.eval_ok{A.cypher_float{FL.sub(left, FL.mul(FL.div(left, right), right))}}
     case A.binary_pow{}:
-      R.eval_ok{A.cypher_float{F32.pow(left, right)}}
+      R.eval_ok{A.cypher_float{FL.pow(left, right)}}
     case _:
       R.eval_error{R.runtime_type_error{"arithmetic operator", "operator"}}
 
-def number_as_float(+value: A.CypherValue) -> Maybe<&2, F32>:
+def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
   match value:
     case A.cypher_integer{number}:
-      Some{U32.to_f32(number)}
+      Some{FL.from_u32(number)}
     case A.cypher_negative_integer{magnitude}:
-      Some{F32.sub(0.0, U32.to_f32(magnitude))}
+      Some{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}
     case A.cypher_wide_integer{_, _, _}:
       Some{I.integer_to_float(value)}
     case A.cypher_float{number}:
@@ -649,12 +650,12 @@ def numeric_fallback(
     R.CypherEval<A.CypherValue>,
     Bool.or(is_float_value(left), is_float_value(right)),
     maybe_fold(
-      F32,
+      FL.F64,
       R.CypherEval<A.CypherValue>,
       number_as_float(left),
       type_error("number", left),
       left_number => maybe_fold(
-        F32,
+        FL.F64,
         R.CypherEval<A.CypherValue>,
         number_as_float(right),
         type_error("number", right),
@@ -1437,7 +1438,7 @@ def is_aggregate(+name: String) -> Bool:
 def sum_values_go(
   +values: List<&2, A.CypherValue>,
   +integer_acc: A.CypherValue,
-  +float_acc: F32,
+  +float_acc: FL.F64,
   +saw_float: Bool,
   +saw_value: Bool
 ) -> R.CypherEval<A.CypherValue>:
@@ -1460,7 +1461,7 @@ def sum_values_go(
         R.CypherEval<A.CypherValue>,
         add_values(integer_acc, A.cypher_integer{number}),
         error => R.eval_error{error},
-        next_acc => sum_values_go(rest, next_acc, F32.add(float_acc, U32.to_f32(number)), saw_float, True{})
+        next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.from_u32(number)), saw_float, True{})
       )
     case A.cypher_negative_integer{magnitude} <> rest:
       eval_fold(
@@ -1468,7 +1469,7 @@ def sum_values_go(
         R.CypherEval<A.CypherValue>,
         add_values(integer_acc, A.cypher_negative_integer{magnitude}),
         error => R.eval_error{error},
-        next_acc => sum_values_go(rest, next_acc, F32.add(float_acc, F32.sub(0.0, U32.to_f32(magnitude))), saw_float, True{})
+        next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))), saw_float, True{})
       )
     case A.cypher_wide_integer{negative, high, low} <> rest:
       +number : A.CypherValue = A.cypher_wide_integer{negative, high, low}
@@ -1477,32 +1478,32 @@ def sum_values_go(
         R.CypherEval<A.CypherValue>,
         add_values(integer_acc, number),
         error => R.eval_error{error},
-        next_acc => sum_values_go(rest, next_acc, F32.add(float_acc, I.integer_to_float(number)), saw_float, True{})
+        next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, I.integer_to_float(number)), saw_float, True{})
       )
     case A.cypher_float{number} <> rest:
-      sum_values_go(rest, integer_acc, F32.add(float_acc, number), True{}, True{})
+      sum_values_go(rest, integer_acc, FL.add(float_acc, number), True{}, True{})
     case value <> _:
       R.eval_error{R.runtime_invalid_aggregate{"sum"}}
 
 def average_values_go(
   +values: List<&2, A.CypherValue>,
-  +acc: F32,
+  +acc: FL.F64,
   +count: U32
 ) -> R.CypherEval<A.CypherValue>:
   match values:
     case Nil{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, U32.is_eq(count, 0), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_float{F32.div(acc, U32.to_f32(count))}})
+      Bool.pick(R.CypherEval<A.CypherValue>, U32.is_eq(count, 0), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_float{FL.div(acc, FL.from_u32(count))}})
     case A.cypher_null{} <> rest:
       average_values_go(rest, acc, count)
     case A.cypher_integer{number} <> rest:
-      average_values_go(rest, F32.add(acc, U32.to_f32(number)), U32.add(count, 1))
+      average_values_go(rest, FL.add(acc, FL.from_u32(number)), U32.add(count, 1))
     case A.cypher_negative_integer{magnitude} <> rest:
-      average_values_go(rest, F32.add(acc, F32.sub(0.0, U32.to_f32(magnitude))), U32.add(count, 1))
+      average_values_go(rest, FL.add(acc, FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))), U32.add(count, 1))
     case A.cypher_wide_integer{negative, high, low} <> rest:
       +number : A.CypherValue = A.cypher_wide_integer{negative, high, low}
-      average_values_go(rest, F32.add(acc, I.integer_to_float(number)), U32.add(count, 1))
+      average_values_go(rest, FL.add(acc, I.integer_to_float(number)), U32.add(count, 1))
     case A.cypher_float{number} <> rest:
-      average_values_go(rest, F32.add(acc, number), U32.add(count, 1))
+      average_values_go(rest, FL.add(acc, number), U32.add(count, 1))
     case _ <> _:
       R.eval_error{R.runtime_invalid_aggregate{"avg"}}
 
@@ -1584,9 +1585,9 @@ def aggregate_selected_kind(
     case function_collect{}:
       R.eval_ok{A.cypher_list{non_null_values_go(selected, Nil{})}}
     case function_sum{}:
-      sum_values_go(selected, A.cypher_integer{0}, 0.0, False{}, False{})
+      sum_values_go(selected, A.cypher_integer{0}, FL.F64{0, 0}, False{}, False{})
     case function_avg{}:
-      average_values_go(selected, 0.0, 0)
+      average_values_go(selected, FL.F64{0, 0}, 0)
     case function_min{}:
       extremum_values_go(name, selected, None{})
     case function_max{}:
@@ -1609,42 +1610,27 @@ def aggregate_values(
 ) -> R.CypherEval<A.CypherValue>:
   aggregate_kind(function_kind(name), name, distinct, values)
 
-def float_abs(+value: F32) -> F32:
-  Bool.pick(F32, F32.is_lt(value, 0.0), F32.sub(0.0, value), value)
+def float_abs(+value: FL.F64) -> FL.F64:
+  FL.abs(value)
 
-def float_is_finite(+value: F32) -> Bool:
-  Bool.and(
-    F32.is_lt(value, 3.4028234663852886e38),
-    F32.is_gt(value, F32.sub(0.0, 3.4028234663852886e38))
-  )
+def float_is_finite(+value: FL.F64) -> Bool:
+  FL.is_finite(value)
 
-def float_sqrt(+value: F32) -> F32:
-  F32.pow(value, 0.5)
+def float_sqrt(+value: FL.F64) -> FL.F64:
+  FL.sqrt(value)
 
-def float_truncate(+value: F32) -> F32:
-  +magnitude = float_abs(value)
-  Bool.pick(
-    F32,
-    F32.is_lt(magnitude, 4294967296.0),
-    Bool.pick(
-      F32,
-      F32.is_lt(value, 0.0),
-      F32.sub(0.0, U32.to_f32(F32.to_u32(magnitude))),
-      U32.to_f32(F32.to_u32(magnitude))
-    ),
-    value
-  )
+def float_truncate(+value: FL.F64) -> FL.F64:
+  FL.trunc(value)
 
-def float_ceiling(+value: F32) -> F32:
-  +truncated = float_truncate(value)
-  Bool.pick(F32, F32.is_gt(value, truncated), F32.add(truncated, 1.0), truncated)
+def float_ceiling(+value: FL.F64) -> FL.F64:
+  FL.ceil(value)
 
-def float_floor(+value: F32) -> F32:
-  +truncated = float_truncate(value)
-  Bool.pick(F32, F32.is_lt(value, truncated), F32.sub(truncated, 1.0), truncated)
+def float_floor(+value: FL.F64) -> FL.F64:
+  FL.floor(value)
 
-def float_round(+value: F32) -> F32:
-  Bool.pick(F32, F32.is_lt(value, 0.0), float_ceiling(F32.sub(value, 0.5)), float_floor(F32.add(value, 0.5)))
+# halves away from zero
+def float_round(+value: FL.F64) -> FL.F64:
+  FL.round(value)
 
 def is_numeric_value(+value: A.CypherValue) -> Bool:
   match value:
@@ -1694,28 +1680,28 @@ def percentile_disc_at(
 
 def percentile_disc(
   +values: List<&2, A.CypherValue>,
-  +percentile: F32
+  +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +count = R.runtime_list_length(A.CypherValue, values)
-  +position = F32.mul(percentile, F32.sub(U32.to_f32(count), 1.0))
-  +index = F32.to_u32(position)
+  +position = FL.mul(percentile, FL.sub(FL.from_u32(count), FL.F64{1072693248, 0}))
+  +index = FL.to_u32(position)
   percentile_disc_at(values, index)
 
-def number_as_float_value(value: A.CypherValue) -> F32:
-  maybe_fold(F32, F32, number_as_float(value), 0.0, number => number)
+def number_as_float_value(value: A.CypherValue) -> FL.F64:
+  maybe_fold(FL.F64, FL.F64, number_as_float(value), FL.F64{0, 0}, number => number)
 
 def percentile_cont_values(
   left: Maybe<&2, A.CypherValue>,
   right: Maybe<&2, A.CypherValue>,
-  +truncated: F32,
-  +position: F32
+  +truncated: FL.F64,
+  +position: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   match left right:
     case Some{+left_value} Some{+right_value}:
-      +fraction = F32.sub(position, truncated)
-      +interpolated = F32.add(
+      +fraction = FL.sub(position, truncated)
+      +interpolated = FL.add(
         number_as_float_value(left_value),
-        F32.mul(fraction, F32.sub(number_as_float_value(right_value), number_as_float_value(left_value)))
+        FL.mul(fraction, FL.sub(number_as_float_value(right_value), number_as_float_value(left_value)))
       )
       R.eval_ok{A.cypher_float{interpolated}}
     case _ _:
@@ -1723,15 +1709,15 @@ def percentile_cont_values(
 
 def percentile_cont(
   +values: List<&2, A.CypherValue>,
-  +percentile: F32
+  +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +count = R.runtime_list_length(A.CypherValue, values)
-  +position = F32.mul(percentile, F32.sub(U32.to_f32(count), 1.0))
-  +lower = F32.to_u32(position)
-  +truncated = U32.to_f32(lower)
+  +position = FL.mul(percentile, FL.sub(FL.from_u32(count), FL.F64{1072693248, 0}))
+  +lower = FL.to_u32(position)
+  +truncated = FL.from_u32(lower)
   +upper = Bool.pick(
     U32,
-    F32.is_gt(position, truncated),
+    FL.gt(position, truncated),
     U32.add(lower, 1),
     lower
   )
@@ -1744,7 +1730,7 @@ def percentile_cont(
 
 def percentile_cont_sorted(
   +values: List<&2, A.CypherValue>,
-  +percentile: F32
+  +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +count = R.runtime_list_length(A.CypherValue, values)
   Bool.pick(
@@ -1756,7 +1742,7 @@ def percentile_cont_sorted(
 
 def percentile_disc_sorted(
   +values: List<&2, A.CypherValue>,
-  +percentile: F32
+  +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +count = R.runtime_list_length(A.CypherValue, values)
   Bool.pick(
@@ -1770,7 +1756,7 @@ def eval_percentile_values(
   +name: String,
   +distinct: Bool,
   +values: List<&2, A.CypherValue>,
-  +percentile: F32
+  +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +selected = select_distinct(distinct, values)
   eval_fold(
@@ -1788,18 +1774,27 @@ def eval_percentile_values(
 
 # --- Conversions and deterministic scalar functions -------------------------
 
-def parse_float_text(+text: String) -> Maybe<&2, F32>:
-  F32.read(String.trim(text))
+def parse_float_text(+text: String) -> Maybe<&2, FL.F64>:
+  FL.read(String.trim(text))
 
-def float_to_integer(+magnitude: F32, negative: Bool) -> R.CypherEval<A.CypherValue>:
-  +high = F32.to_u32(F32.div(magnitude, 4294967296.0))
-  +low = F32.to_u32(F32.sub(magnitude, F32.mul(U32.to_f32(high), 4294967296.0)))
+def float_to_integer.parts(negative: Bool, w: FL.W64) -> R.CypherEval<A.CypherValue>:
+  FL.W64{high, low} = w
   checked_wide(I.from_parts_checked(I.parts(negative, high, low)))
 
-def to_integer_float(+number: F32) -> R.CypherEval<A.CypherValue>:
+def float_to_integer.m(m: Maybe<&2, FL.W64>, negative: Bool) -> R.CypherEval<A.CypherValue>:
+  match m:
+    case None{}:
+      R.eval_error{R.runtime_integer_overflow{}}
+    case Some{w}:
+      float_to_integer.parts(negative, w)
+
+def float_to_integer(+magnitude: FL.F64, negative: Bool) -> R.CypherEval<A.CypherValue>:
+  float_to_integer.m(FL.to_w64(magnitude), negative)
+
+def to_integer_float(+number: FL.F64) -> R.CypherEval<A.CypherValue>:
   +magnitude = float_abs(number)
-  +negative = F32.is_lt(number, 0.0)
-  +in_range = Bool.pick(Bool, negative, F32.is_le(magnitude, 9223372036854775808.0), F32.is_lt(magnitude, 9223372036854775808.0))
+  +negative = FL.lt(number, FL.F64{0, 0})
+  +in_range = Bool.pick(Bool, negative, FL.le(magnitude, FL.F64{1138753536, 0}), FL.lt(magnitude, FL.F64{1138753536, 0}))
   Bool.pick(
     R.CypherEval<A.CypherValue>,
     Bool.and(float_is_finite(number), in_range),
@@ -1809,7 +1804,7 @@ def to_integer_float(+number: F32) -> R.CypherEval<A.CypherValue>:
 
 def to_integer_string_fallback(+text: String) -> R.CypherEval<A.CypherValue>:
   maybe_fold(
-    F32,
+    FL.F64,
     R.CypherEval<A.CypherValue>,
     parse_float_text(text),
     R.eval_ok{A.cypher_null{}},
@@ -1846,18 +1841,18 @@ def to_float_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case A.cypher_float{_}:
       R.eval_ok{value}
     case A.cypher_integer{number}:
-      R.eval_ok{A.cypher_float{U32.to_f32(number)}}
+      R.eval_ok{A.cypher_float{FL.from_u32(number)}}
     case A.cypher_negative_integer{magnitude}:
-      R.eval_ok{A.cypher_float{F32.sub(0.0, U32.to_f32(magnitude))}}
+      R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}}
     case A.cypher_wide_integer{_, _, _}:
       R.eval_ok{A.cypher_float{I.integer_to_float(value)}}
     case A.cypher_string{text}:
       maybe_fold(
-        F32,
+        FL.F64,
         R.CypherEval<A.CypherValue>,
         parse_float_text(text),
         R.eval_ok{A.cypher_null{}},
-        +number => Bool.pick(R.CypherEval<A.CypherValue>, F32.is_eq(number, number), R.eval_ok{A.cypher_float{number}}, type_error("finite decimal string", value))
+        +number => Bool.pick(R.CypherEval<A.CypherValue>, FL.eq(number, number), R.eval_ok{A.cypher_float{number}}, type_error("finite decimal string", value))
       )
     case _:
       type_error("number or string", value)
@@ -2191,9 +2186,9 @@ def sign_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case A.cypher_float{number}:
       Bool.pick(
         R.CypherEval<A.CypherValue>,
-        F32.is_lt(number, 0.0),
+        FL.lt(number, FL.F64{0, 0}),
         R.eval_ok{A.cypher_negative_integer{1}},
-        Bool.pick(R.CypherEval<A.CypherValue>, F32.is_gt(number, 0.0), R.eval_ok{A.cypher_integer{1}}, R.eval_ok{A.cypher_integer{0}})
+        Bool.pick(R.CypherEval<A.CypherValue>, FL.gt(number, FL.F64{0, 0}), R.eval_ok{A.cypher_integer{1}}, R.eval_ok{A.cypher_integer{0}})
       )
     case _:
       maybe_fold(
@@ -2242,13 +2237,13 @@ def reverse_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
 
 def float_math_value(
   +value: A.CypherValue,
-  math: F32 -> F32
+  math: FL.F64 -> FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   match value:
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case _:
-      maybe_fold(F32, R.CypherEval<A.CypherValue>, number_as_float(value), type_error("number", value), number => R.eval_ok{A.cypher_float{math(number)}})
+      maybe_fold(FL.F64, R.CypherEval<A.CypherValue>, number_as_float(value), type_error("number", value), number => R.eval_ok{A.cypher_float{math(number)}})
 
 def list_has_null(+values: List<&2, A.CypherValue>) -> Bool:
   match values:
@@ -2614,7 +2609,7 @@ def apply_function_kind(
         case function_rand{}:
           match args:
             case Nil{}:
-              R.eval_ok{A.cypher_float{0.0}}
+              R.eval_ok{A.cypher_float{FL.F64{0, 0}}}
             case _:
               arity_error(original_name, 0, R.runtime_list_length(A.CypherValue, args))
         case function_sqrt{}:
@@ -3401,7 +3396,7 @@ def eval_percentile_rows(
   +name: String,
   +distinct: Bool,
   +argument: Maybe<&2, A.CypherExpr>,
-  +percentile: F32,
+  +percentile: FL.F64,
   +source_rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
@@ -3435,13 +3430,13 @@ def eval_percentile(
     case _:
       +normalized = String.to_lower(name)
       maybe_fold(
-        F32,
+        FL.F64,
         R.CypherEval<A.CypherValue>,
         number_as_float(percentile_value),
         argument_error(name, "percentile must be numeric"),
         +percentile => Bool.pick(
           R.CypherEval<A.CypherValue>,
-          Bool.and(F32.is_ge(percentile, 0.0), Bool.not(F32.is_gt(percentile, 1.0))),
+          Bool.and(FL.ge(percentile, FL.F64{0, 0}), Bool.not(FL.gt(percentile, FL.F64{1072693248, 0}))),
           eval_percentile_rows(normalized, distinct, argument, percentile, source_rows, db, params, fuel),
           argument_error(name, "percentile must be between zero and one")
         )
@@ -3568,7 +3563,7 @@ def integer_modulo():
   {==}
 
 law mixed_numeric_add:
-  {check(binary(A.binary_add{}, int_expr(2), lit(A.cypher_float{0.5}))) == R.eval_ok{A.cypher_float{F32.add(U32.to_f32(2), 0.5)}} : R.CypherEval<A.CypherValue>}
+  {check(binary(A.binary_add{}, int_expr(2), lit(A.cypher_float{FL.F64{1071644672, 0}}))) == R.eval_ok{A.cypher_float{FL.add(FL.from_u32(2), FL.F64{1071644672, 0})}} : R.CypherEval<A.CypherValue>}
 
 def mixed_numeric_add():
   {==}
@@ -3587,23 +3582,23 @@ def division_by_zero_is_error():
 
 law percentile_disc_selects_index:
   {percentile_disc_at(
-    [A.cypher_float{10.0}, A.cypher_float{20.0}],
+    [A.cypher_float{FL.F64{1076101120, 0}}, A.cypher_float{FL.F64{1077149696, 0}}],
     1
-  ) == R.eval_ok{A.cypher_float{20.0}} : R.CypherEval<A.CypherValue>}
+  ) == R.eval_ok{A.cypher_float{FL.F64{1077149696, 0}}} : R.CypherEval<A.CypherValue>}
 
 def percentile_disc_selects_index():
   {==}
 
 law percentile_cont_interpolates_sorted_values:
   {percentile_cont_values(
-    Some{A.cypher_float{10.0}},
-    Some{A.cypher_float{20.0}},
-    10.0,
-    15.0
+    Some{A.cypher_float{FL.F64{1076101120, 0}}},
+    Some{A.cypher_float{FL.F64{1077149696, 0}}},
+    FL.F64{1076101120, 0},
+    FL.F64{1076756480, 0}
   ) == R.eval_ok{A.cypher_float{
-    F32.add(
-      10.0,
-      F32.mul(F32.sub(15.0, 10.0), F32.sub(20.0, 10.0))
+    FL.add(
+      FL.F64{1076101120, 0},
+      FL.mul(FL.sub(FL.F64{1076756480, 0}, FL.F64{1076101120, 0}), FL.sub(FL.F64{1077149696, 0}, FL.F64{1076101120, 0}))
     )
   }} : R.CypherEval<A.CypherValue>}
 
@@ -3785,13 +3780,13 @@ def keys_function():
   {==}
 
 law integer_to_float_conversion:
-  {check(call("toFloat", [int_expr(3)])) == R.eval_ok{A.cypher_float{U32.to_f32(3)}} : R.CypherEval<A.CypherValue>}
+  {check(call("toFloat", [int_expr(3)])) == R.eval_ok{A.cypher_float{FL.from_u32(3)}} : R.CypherEval<A.CypherValue>}
 
 def integer_to_float_conversion():
   {==}
 
 law float_string_parser_is_deterministic:
-  {parse_float_text("-1.25") == F32.read("-1.25") : Maybe<&2, F32>}
+  {parse_float_text("-1.25") == FL.read("-1.25") : Maybe<&2, FL.F64>}
 
 def float_string_parser_is_deterministic():
   {==}
@@ -3974,7 +3969,7 @@ def unary_plus_preserves_integer():
   {==}
 
 law unary_minus_float_is_deterministic:
-  {check(A.expr_unary{A.unary_minus{}, lit(A.cypher_float{1.5})}) == R.eval_ok{A.cypher_float{F32.sub(0.0, 1.5)}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_unary{A.unary_minus{}, lit(A.cypher_float{FL.F64{1073217536, 0}})}) == R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, FL.F64{1073217536, 0})}} : R.CypherEval<A.CypherValue>}
 
 def unary_minus_float_is_deterministic():
   {==}
@@ -4178,7 +4173,7 @@ def aggregate_sum():
   {==}
 
 law aggregate_avg:
-  {aggregate_values("avg", False{}, [integer(2), integer(4)]) == R.eval_ok{A.cypher_float{F32.div(F32.add(F32.add(0.0, U32.to_f32(2)), U32.to_f32(4)), U32.to_f32(2))}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("avg", False{}, [integer(2), integer(4)]) == R.eval_ok{A.cypher_float{FL.div(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(2)), FL.from_u32(4)), FL.from_u32(2))}} : R.CypherEval<A.CypherValue>}
 
 def aggregate_avg():
   {==}
@@ -4289,13 +4284,13 @@ def signed_modulo_follows_dividend():
 
 law negative_integer_mixed_float_arithmetic:
   {[
-    sub_values(A.cypher_negative_integer{2}, A.cypher_float{0.5}),
-    mul_values(A.cypher_float{2.0}, A.cypher_negative_integer{3}),
-    div_values(A.cypher_negative_integer{3}, A.cypher_float{2.0}),
+    sub_values(A.cypher_negative_integer{2}, A.cypher_float{FL.F64{1071644672, 0}}),
+    mul_values(A.cypher_float{FL.F64{1073741824, 0}}, A.cypher_negative_integer{3}),
+    div_values(A.cypher_negative_integer{3}, A.cypher_float{FL.F64{1073741824, 0}}),
   ] == [
-    R.eval_ok{A.cypher_float{F32.sub(F32.sub(0.0, U32.to_f32(2)), 0.5)}},
-    R.eval_ok{A.cypher_float{F32.mul(2.0, F32.sub(0.0, U32.to_f32(3)))}},
-    R.eval_ok{A.cypher_float{F32.div(F32.sub(0.0, U32.to_f32(3)), 2.0)}},
+    R.eval_ok{A.cypher_float{FL.sub(FL.sub(FL.F64{0, 0}, FL.from_u32(2)), FL.F64{1071644672, 0})}},
+    R.eval_ok{A.cypher_float{FL.mul(FL.F64{1073741824, 0}, FL.sub(FL.F64{0, 0}, FL.from_u32(3)))}},
+    R.eval_ok{A.cypher_float{FL.div(FL.sub(FL.F64{0, 0}, FL.from_u32(3)), FL.F64{1073741824, 0})}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def negative_integer_mixed_float_arithmetic():
@@ -4308,7 +4303,7 @@ law signed_aggregates:
     aggregate_values("min", False{}, [integer(1), A.cypher_negative_integer{4}]),
   ] == [
     R.eval_ok{A.cypher_negative_integer{1}},
-    R.eval_ok{A.cypher_float{F32.div(F32.add(F32.add(0.0, U32.to_f32(2)), F32.sub(0.0, U32.to_f32(4))), U32.to_f32(2))}},
+    R.eval_ok{A.cypher_float{FL.div(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(2)), FL.sub(FL.F64{0, 0}, FL.from_u32(4))), FL.from_u32(2))}},
     R.eval_ok{A.cypher_negative_integer{4}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -4321,7 +4316,7 @@ law signed_numeric_conversions:
     to_float_value(A.cypher_negative_integer{3}),
   ] == [
     R.eval_ok{A.cypher_negative_integer{42}},
-    R.eval_ok{A.cypher_float{F32.sub(0.0, U32.to_f32(3))}},
+    R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, FL.from_u32(3))}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def signed_numeric_conversions():
@@ -4404,7 +4399,7 @@ def boolean_and_string_functions():
   {==}
 
 law deterministic_rand:
-  {check(call("rand", Nil{})) == R.eval_ok{A.cypher_float{0.0}} : R.CypherEval<A.CypherValue>}
+  {check(call("rand", Nil{})) == R.eval_ok{A.cypher_float{FL.F64{0, 0}}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_rand():
   {==}
@@ -4421,7 +4416,7 @@ law wide_numeric_conversions:
     to_float_value(A.cypher_wide_integer{False{}, 1, 0}),
   ] == [
     R.eval_ok{A.cypher_wide_integer{False{}, 2147483647, 4294967295}},
-    R.eval_ok{A.cypher_float{F32.add(F32.mul(U32.to_f32(1), 4294967300.0), U32.to_f32(0))}},
+    R.eval_ok{A.cypher_float{FL.F64{1106247680, 0}}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def wide_numeric_conversions():

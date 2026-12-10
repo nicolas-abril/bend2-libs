@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Tokens.bend as T
 import ./Lexer.bend as L
@@ -237,12 +238,17 @@ def peek_next_token(state: P.CypherParseState) -> T.CypherToken:
           P.eof_token(fallback_offset)
 
 def float_atom_result(
-  result: Maybe<&2, F32>,
+  result: Maybe<&2, FL.F64>,
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherExpr>:
   match result:
-    case Some{value}:
-      P.parse_ok{A.expr_literal{A.cypher_float{value}}, P.advance_state(state)}
+    case Some{+value}:
+      Bool.pick(
+        P.CypherParse<A.CypherExpr>,
+        FL.is_inf(value),
+        P.parse_error{"FloatingPointOverflow", P.current_offset(state)},
+        P.parse_ok{A.expr_literal{A.cypher_float{value}}, P.advance_state(state)}
+      )
     case None{}:
       P.parse_error{"invalid float literal", P.current_offset(state)}
 
@@ -347,7 +353,7 @@ def extended_token_atom(
 ) -> P.CypherParse<A.CypherExpr>:
   match token:
     case T.cypher_token{T.token_float{text}, _, _}:
-      float_atom_result(F32.read(text), state)
+      float_atom_result(FL.read(text), state)
     case T.cypher_token{T.token_keyword{T.keyword_all{}}, _, _}:
       P.parse_ok{A.expr_variable{"all"}, P.advance_state(state)}
     case T.cypher_token{T.token_keyword{+keyword}, _, _}:
@@ -2578,14 +2584,14 @@ def parses_parenthesized_expression():
 
 law float_atom_builds_float_literal:
   {float_atom_result(
-    Some{1.5},
+    Some{FL.F64{1073217536, 0}},
     P.cypher_parse_state{
       [T.cypher_token{T.token_eof{}, "", 3}],
       0,
       3,
     }
   ) == P.parse_ok{
-    A.expr_literal{A.cypher_float{1.5}},
+    A.expr_literal{A.cypher_float{FL.F64{1073217536, 0}}},
     P.cypher_parse_state{
       Nil{},
       1,

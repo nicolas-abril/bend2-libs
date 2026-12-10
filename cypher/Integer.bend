@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 
 # Checked signed 64-bit integer primitives.
@@ -235,17 +236,16 @@ def integer_compare(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, Cyph
     a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, CypherIntegerOrder>, to_parts(right), None{}, b => Some{parts_compare(a, b)})
   )
 
-def integer_to_float(value: A.CypherValue) -> F32:
+def integer_to_float(value: A.CypherValue) -> FL.F64:
   match value:
     case A.cypher_integer{number}:
-      U32.to_f32(number)
+      FL.from_u32(number)
     case A.cypher_negative_integer{magnitude}:
-      F32.sub(0.0, U32.to_f32(magnitude))
+      FL.from_w64(True{}, FL.W64{0, magnitude})
     case A.cypher_wide_integer{negative, high, low}:
-      +magnitude = F32.add(F32.mul(U32.to_f32(high), 4294967296.0), U32.to_f32(low))
-      Bool.pick(F32, negative, F32.sub(0.0, magnitude), magnitude)
+      FL.from_w64(negative, FL.W64{high, low})
     case _:
-      0.0
+      FL.F64{0, 0}
 
 def checked_add_u32(+left: U32, +right: U32) -> Maybe<&2, U32>:
   +sum = U32.add(left, right)

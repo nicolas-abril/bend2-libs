@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Show.bend as S
 import ./Integer.bend as I
@@ -83,8 +84,8 @@ def u32_compare(+left: U32, +right: U32) -> Cmp:
 def f32_compare_nan(
   left_nan: Bool,
   +right_nan: Bool,
-  +left: F32,
-  +right: F32
+  +left: FL.F64,
+  +right: FL.F64
 ) -> Cmp:
   match left_nan:
     case True{}:
@@ -94,12 +95,12 @@ def f32_compare_nan(
         case True{}:
           LT{}
         case False{}:
-          Bool.pick(Cmp, F32.is_lt(left, right), LT{}, Bool.pick(Cmp, F32.is_gt(left, right), GT{}, EQ{}))
+          Bool.pick(Cmp, FL.lt(left, right), LT{}, Bool.pick(Cmp, FL.gt(left, right), GT{}, EQ{}))
 
-def float_is_nan(+value: F32) -> Bool:
-  Bool.not(F32.is_eq(value, value))
+def float_is_nan(+value: FL.F64) -> Bool:
+  Bool.not(FL.eq(value, value))
 
-def f32_compare(+left: F32, +right: F32) -> Cmp:
+def f32_compare(+left: FL.F64, +right: FL.F64) -> Cmp:
   f32_compare_nan(float_is_nan(left), float_is_nan(right), left, right)
 
 def bool_compare(left: Bool, right: Bool) -> Cmp:
@@ -119,7 +120,7 @@ type CypherRankedValue is Data:
   ranked_negative_positive{magnitude: U32}
   ranked_positive_negative{magnitude: U32}
   ranked_any_integer{left: A.CypherValue, right: A.CypherValue}
-  ranked_float{left: F32, right: F32}
+  ranked_float{left: FL.F64, right: FL.F64}
   ranked_text{left: String, right: String}
   ranked_list{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
   ranked_map{left: List<&2, A.CypherMapEntry>, right: List<&2, A.CypherMapEntry>}

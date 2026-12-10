@@ -1,4 +1,5 @@
 import Base
+import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Integer.bend as I
 
@@ -59,7 +60,7 @@ def show_go(
             case A.cypher_wide_integer{_, _, _}:
               I.integer_show(current)
             case A.cypher_float{number}:
-              F32.show(number)
+              FL.show(number)
             case A.cypher_string{text}:
               show_string(text)
             case A.cypher_bytes{+bytes}:
