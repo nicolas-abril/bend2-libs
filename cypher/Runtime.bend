@@ -49,6 +49,7 @@ type CypherRuntimeError is Data:
   runtime_star_projection{}
   runtime_invalid_aggregate{name: String}
   runtime_incomparable_values{left: String, right: String}
+  runtime_semantic_error{category: String, detail: String}
 
 type CypherEval<A: Data> is Data:
   eval_ok{value: A}
