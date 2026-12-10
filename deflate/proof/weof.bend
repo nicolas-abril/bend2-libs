@@ -241,21 +241,123 @@ def BSNZ(bs: List<&2, U32>, +left: U32, +hleft: {U32.to_nat(left) == St.lenb(bs)
     case Con{+b, +t}:
       {==}
 
+# Short input before the end
+# ---------------------------
+
+# Exported: the input runs short only before its end, less than 1024
+# bytes past the reader
+def kin(+eof: Bool, +N: Nat, +P: Nat) -> Bool:
+  Bool.and(Bool.not(eof), Nat.is_lt(Nat.sub(N, P), 1024n))
+
+def SUB0(N: Nat, P: Nat, +h: {Nat.is_lt(P, N) == False{} : Bool}) -> {Nat.sub(N, P) == 0n : Nat}:
+  match N P:
+    case 0n 0n:
+      {==}
+    case 0n 1n+(+q):
+      {==}
+    case 1n+(+a) 0n:
+      Arr.C1.Bool.clash.tf({Nat.sub(1n+a, 0n) == 0n : Nat}, h)
+    case 1n+(+a) 1n+(+q):
+      SUB0(a, q, h)
+
+# a - P below K puts a below P + K
+def SLT(a: Nat, P: Nat, +K: Nat, +h: {Nat.is_lt(Nat.sub(a, P), K) == True{} : Bool}) -> {Nat.is_lt(a, Nat.add(P, K)) == True{} : Bool}:
+  match a P:
+    case 0n 0n:
+      h
+    case 0n 1n+(+q):
+      {==}
+    case 1n+(+b) 0n:
+      h
+    case 1n+(+b) 1n+(+q):
+      SLT(b, q, K, h)
+
+def LOW.go(c: Bool, +p: U32, +n: U32, +P: Nat, +N: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +e: {U32.is_lt(p, n) == c : Bool},
+    +h: {Nat.is_lt(U32.to_nat(D.pick(c, (n - p : U32), 0)), 1024n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}:
+  match c:
+    case True{}:
+      +eNP = Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Nat.is_lt(P, U32.to_nat(n)), Nat.is_lt(P, N),
+      Equal.cong(Nat, Bool, x => Nat.is_lt(x, U32.to_nat(n)), U32.to_nat(p), P, hp), Equal.cong(Nat, Bool, y => Nat.is_lt(P, y), U32.to_nat(n), N, hn))
+      +ec = Equal.trans(Bool, Nat.is_lt(P, N), U32.is_lt(p, n), c, Equal.trans(Bool, Nat.is_lt(P, N), Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), U32.is_lt(p, n), Equal.sym(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Nat.is_lt(P, N), eNP), Equal.sym(Bool, U32.is_lt(p, n), Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Arr.AR.u32.lt(p, n))), e)
+      +hnp = Arr.V.Lt.asym(U32.to_nat(p), U32.to_nat(n), Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Nat.is_lt(P, N), True{}, eNP, ec))
+      +es = Equal.trans(Nat, U32.to_nat((n - p : U32)), Nat.sub(U32.to_nat(n), U32.to_nat(p)), Nat.sub(N, P), Arr.BP.U.sub(n, p, hnp),
+        Equal.trans(Nat, Nat.sub(U32.to_nat(n), U32.to_nat(p)), Nat.sub(N, U32.to_nat(p)), Nat.sub(N, P), Equal.cong(Nat, Nat, x => Nat.sub(x, U32.to_nat(p)), U32.to_nat(n), N, hn), Equal.cong(Nat, Nat, y => Nat.sub(N, y), U32.to_nat(p), P, hp)))
+      Equal.trans(Bool, Nat.is_lt(Nat.sub(N, P), 1024n), Nat.is_lt(U32.to_nat((n - p : U32)), 1024n), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1024n), Nat.sub(N, P), U32.to_nat((n - p : U32)), Equal.sym(Nat, U32.to_nat((n - p : U32)), Nat.sub(N, P), es)), h)
+    case False{}:
+      +eNP = Equal.trans(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Nat.is_lt(P, U32.to_nat(n)), Nat.is_lt(P, N),
+      Equal.cong(Nat, Bool, x => Nat.is_lt(x, U32.to_nat(n)), U32.to_nat(p), P, hp), Equal.cong(Nat, Bool, y => Nat.is_lt(P, y), U32.to_nat(n), N, hn))
+      +ec = Equal.trans(Bool, Nat.is_lt(P, N), U32.is_lt(p, n), c, Equal.trans(Bool, Nat.is_lt(P, N), Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), U32.is_lt(p, n), Equal.sym(Bool, Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Nat.is_lt(P, N), eNP), Equal.sym(Bool, U32.is_lt(p, n), Nat.is_lt(U32.to_nat(p), U32.to_nat(n)), Arr.AR.u32.lt(p, n))), e)
+      Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1024n), Nat.sub(N, P), 0n, SUB0(N, P, ec))
+
+# fewer than 1024 bytes past the reader: N - P below 1024
+def LOW(+p: U32, +n: U32, +P: Nat, +N: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +h: {Nat.is_lt(U32.to_nat(xv(p, n)), 1024n) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}:
+  LOW.go(U32.is_lt(p, n), p, n, P, N, hp, hn, {==}, h)
+
+def MINZ.go(c: Bool, +a: U32, +b: U32, +e: {U32.is_lt(a, b) == c : Bool}, +ha: {U32.is_eq(a, 0) == False{} : Bool}, +h: {U32.is_eq(D.pick(c, a, b), 0) == True{} : Bool}) -> {U32.is_eq(b, 0) == True{} : Bool}:
+  match c:
+    case True{}:
+      Nt.clash.ft({U32.is_eq(b, 0) == True{} : Bool}, Equal.trans(Bool, False{}, U32.is_eq(a, 0), True{}, Equal.sym(Bool, U32.is_eq(a, 0), False{}, ha), h))
+    case False{}:
+      h
+
+# the smaller of a nonzero word and b zero: b zero
+def MINZ(+a: U32, +b: U32, +ha: {U32.is_eq(a, 0) == False{} : Bool}, +h: {U32.is_eq(W.min(a, b), 0) == True{} : Bool}) -> {U32.is_eq(b, 0) == True{} : Bool}:
+  MINZ.go(U32.is_lt(a, b), a, b, {==}, ha, h)
+
+# a zero word is below 1024
+def ZLT(+X: U32, +h: {U32.is_eq(X, 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(X), 1024n) == True{} : Bool}:
+  Equal.cong(U32, Bool, w => Nat.is_lt(U32.to_nat(w), 1024n), X, 0, Nt.ueq(X, 0, h))
+
+def KIZ.go(c: Bool, +X: U32, +e: {U32.is_lt(16, X) == c : Bool}, +h: {U32.is_eq(D.pick(c, U32.div((X - 16 : U32), 6), 0), 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(X), 1024n) == True{} : Bool}:
+  match c:
+    case False{}:
+      +el = Equal.trans(Bool, Nat.is_lt(16n, U32.to_nat(X)), U32.is_lt(16, X), c, Equal.sym(Bool, U32.is_lt(16, X), Nat.is_lt(U32.to_nat(16), U32.to_nat(X)), Arr.AR.u32.lt(16, X)), e)
+      Arr.BP.lt.trans(U32.to_nat(X), 17n, 1024n, Nt.nlt.le(U32.to_nat(X), 16n, el), {==})
+    case True{}:
+      +el = Equal.trans(Bool, Nat.is_lt(16n, U32.to_nat(X)), U32.is_lt(16, X), c, Equal.sym(Bool, U32.is_lt(16, X), Nat.is_lt(U32.to_nat(16), U32.to_nat(X)), Arr.AR.u32.lt(16, X)), e)
+      +c6 = (X - 16 : U32)
+      +ed = Nt.ueq(U32.div(c6, 6), 0, h)
+      +Mn = U32.to_nat(U32.mod(c6, 6))
+      +e2 = Equal.trans(Nat, Mn, Nat.add(Nat.mul(U32.to_nat(U32.div(c6, 6)), U32.to_nat(6)), Mn), U32.to_nat(c6),
+        Equal.cong(U32, Nat, x => Nat.add(Nat.mul(U32.to_nat(x), U32.to_nat(6)), Mn), 0, U32.div(c6, 6), Equal.sym(U32, U32.div(c6, 6), 0, ed)),
+        Nt.ud.eq(c6, 6, DM.div.ok(c6, 6, {==}, {==})))
+      +h6 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(c6), 6n), Nat.is_lt(Mn, U32.to_nat(6)), True{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(x, 6n), U32.to_nat(c6), Mn, Equal.sym(Nat, Mn, U32.to_nat(c6), e2)), Nt.ud.lt(c6, 6, DM.div.ok(c6, 6, {==}, {==})))
+      +h16 = Arr.V.Lt.asym(16n, U32.to_nat(X), el)
+      +es = Arr.BP.U.sub(X, 16, h16)
+      +h7 = Equal.trans(Bool, Nat.is_lt(Nat.sub(U32.to_nat(X), 16n), 6n), Nat.is_lt(U32.to_nat(c6), 6n), True{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(x, 6n), Nat.sub(U32.to_nat(X), 16n), U32.to_nat(c6), Equal.sym(Nat, U32.to_nat(c6), Nat.sub(U32.to_nat(X), U32.to_nat(16)), es)), h6)
+      Arr.BP.lt.trans(U32.to_nat(X), 22n, 1024n, SLT(U32.to_nat(X), 16n, 6n, h7), {==})
+
+# no symbol's room in a budget: below 1024
+def KIZ(+X: U32, +h: {U32.is_eq(Wh.ki(X), 0) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(X), 1024n) == True{} : Bool}:
+  KIZ.go(U32.is_lt(16, X), X, {==}, h)
+
+def NOTF(b: Bool, +h: {Bool.not(b) == False{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Arr.C1.Bool.clash.tf({False{} == True{} : Bool}, h)
+
 # The PIn stops
 # -------------
 
-# Exported: a header slice stops short of input only before the input's end
+# Exported: a header slice stops short of input only before the input's
+# end, and with less than 1024 bytes past the reader
 def NEH(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool},
     +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hN64: {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +r: Hb.RS, +M: List<&2, Bool>, +hi: {Hb.rinv(r) == True{} : Bool}, +hV: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(M, T) : List<&2, Bool>},
-    +ec: {U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)) == False{} : Bool}) -> {Bool.not(eof) == True{} : Bool}:
+    +ec: {U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)) == False{} : Bool}) -> {kin(eof, N, Hb.rP(r)) == True{} : Bool}:
   match eof:
     case False{}:
-      {==}
+      +X = xv(Hb.rpos(r), n)
+      +h1 = Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(X), U32.to_nat(1024))), U32.is_le(1024, X), False{}, Equal.sym(Bool, U32.is_le(1024, X), Bool.not(Nat.is_lt(U32.to_nat(X), U32.to_nat(1024))), Arr.BP.U.le(1024, X)), ec)
+      LOW(Hb.rpos(r), n, Hb.rP(r), N, Hb.ri.P(r, hi), hn, NOTF(Nat.is_lt(U32.to_nat(X), U32.to_nat(1024)), h1))
     case True{}:
       +h4 = EPH(z, I, N, hE, hzI, T, hT, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), Hb.ri.c33(r, hi), M, hV)
       +eb = TB(Hb.rpos(r), n, Hb.rP(r), N, Hb.ri.P(r, hi), hn, hN64, h4)
-      Arr.C1.Bool.clash.tf({Bool.not(True{}) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_le(1, Wh.bud(True{}, Hb.rpos(r), n)), False{},
+      Arr.C1.Bool.clash.tf({kin(True{}, N, Hb.rP(r)) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_le(1, Wh.bud(True{}, Hb.rpos(r), n)), False{},
         Equal.sym(Bool, U32.is_le(1, Wh.bud(True{}, Hb.rpos(r), n)), True{}, LE64(Wh.bud(True{}, Hb.rpos(r), n), U32.to_nat(xv(Hb.rpos(r), n)), eb)), ec))
 
 # Exported: a Huffman slice with room stops short of input only before
@@ -263,15 +365,15 @@ def NEH(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_na
 def NEU(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool},
     +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hN64: {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +T: List<&2, Bool>, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +r: Hb.RS, +M: List<&2, Bool>, +hi: {Hb.rinv(r) == True{} : Bool}, +hV: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(M, T) : List<&2, Bool>},
-    +pos: U32, +lim: U32, +e1: {U32.is_eq(Wh.kr(pos, lim), 0) == False{} : Bool}, +e2: {U32.is_eq(Wh.kk(eof, r, n, pos, lim), 0) == True{} : Bool}) -> {Bool.not(eof) == True{} : Bool}:
+    +pos: U32, +lim: U32, +e1: {U32.is_eq(Wh.kr(pos, lim), 0) == False{} : Bool}, +e2: {U32.is_eq(Wh.kk(eof, r, n, pos, lim), 0) == True{} : Bool}) -> {kin(eof, N, Hb.rP(r)) == True{} : Bool}:
   match eof:
     case False{}:
-      {==}
+      LOW(Hb.rpos(r), n, Hb.rP(r), N, Hb.ri.P(r, hi), hn, KIZ(xv(Hb.rpos(r), n), MINZ(Wh.kr(pos, lim), Wh.ki(xv(Hb.rpos(r), n)), e1, e2)))
     case True{}:
       +h4 = EPH(z, I, N, hE, hzI, T, hT, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), Hb.ri.c33(r, hi), M, hV)
       +eb = TB(Hb.rpos(r), n, Hb.rP(r), N, Hb.ri.P(r, hi), hn, hN64, h4)
       +b = Wh.bud(True{}, Hb.rpos(r), n)
-      Arr.C1.Bool.clash.tf({Bool.not(True{}) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_eq(Wh.kk(True{}, r, n, pos, lim), 0), False{},
+      Arr.C1.Bool.clash.tf({kin(True{}, N, Hb.rP(r)) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_eq(Wh.kk(True{}, r, n, pos, lim), 0), False{},
         Equal.sym(Bool, U32.is_eq(Wh.kk(True{}, r, n, pos, lim), 0), True{}, e2), MIN0(Wh.kr(pos, lim), Wh.ki(b), e1, KI64(b, U32.to_nat(xv(Hb.rpos(r), n)), eb))))
 
 # Exported: a stored slice with room stops short of input only before the
@@ -281,10 +383,11 @@ def NES(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_na
     +p: U32, +P: Nat, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +left: U32,
     +hi: {Hb.rinv(Hb.RS{p, 0, 0, P, 0n}) == True{} : Bool}, +hV: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, Hb.rP(Hb.RS{p, 0, 0, P, 0n})), Hb.rC(Hb.RS{p, 0, 0, P, 0n}), Hb.rbuf(Hb.RS{p, 0, 0, P, 0n})) == S.app(Wm.menc(Wm.MS{bs, fin, o, fs, ps}), T) : List<&2, Bool>},
     +hleft: {U32.to_nat(left) == St.lenb(bs) : Nat}, +hl0: {U32.is_eq(left, 0) == False{} : Bool},
-    +pos: U32, +lim: U32, +e1: {U32.is_eq(W.room(pos, lim), 0) == False{} : Bool}, +e2: {U32.is_eq(Wh.sm(eof, p, n, left, pos, lim), 0) == True{} : Bool}) -> {Bool.not(eof) == True{} : Bool}:
+    +pos: U32, +lim: U32, +e1: {U32.is_eq(W.room(pos, lim), 0) == False{} : Bool}, +e2: {U32.is_eq(Wh.sm(eof, p, n, left, pos, lim), 0) == True{} : Bool}) -> {kin(eof, N, P) == True{} : Bool}:
   match eof:
     case False{}:
-      {==}
+      +m1 = MIN0(left, W.room(pos, lim), hl0, e1)
+      LOW(p, n, P, N, Hb.ri.P(Hb.RS{p, 0, 0, P, 0n}, hi), hn, ZLT(xv(p, n), MINZ(W.min(left, W.room(pos, lim)), xv(p, n), m1, e2)))
     case True{}:
       +hp = Hb.ri.P(Hb.RS{p, 0, 0, P, 0n}, hi)
       +hPN = EPS(z, I, N, hE, hzI, T, hT, P, S.bbits(bs), St.encp(fs, ps, o), BSNZ(bs, left, hleft, hl0), hV)
@@ -293,5 +396,5 @@ def NES(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_na
       +b = Wh.bud(True{}, p, n)
       +m1 = MIN0(left, W.room(pos, lim), hl0, e1)
       +m2 = MIN0(W.min(left, W.room(pos, lim)), Wh.sa(True{}, p, n), m1, SA64(b, U32.to_nat(xv(p, n)), eb, XPOS(p, n, P, N, hp, hn, hPN)))
-      Arr.C1.Bool.clash.tf({Bool.not(True{}) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_eq(Wh.sm(True{}, p, n, left, pos, lim), 0), False{},
+      Arr.C1.Bool.clash.tf({kin(True{}, N, P) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_eq(Wh.sm(True{}, p, n, left, pos, lim), 0), False{},
         Equal.sym(Bool, U32.is_eq(Wh.sm(True{}, p, n, left, pos, lim), 0), True{}, e2), m2))

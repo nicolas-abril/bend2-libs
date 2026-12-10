@@ -193,22 +193,23 @@ def done(+k: Sk, +s: Sp) -> Bool:
       True{}
 
 # a full window has less than a symbol's room left (258 bytes) below lim;
-# the input runs short only before its end
-def kfull(+k: Sk, +eof: Bool, +pos: U32, +lim: U32) -> Bool:
+# the input runs short only before its end, with less than 1024 bytes
+# past the reader (We.kin)
+def kfull(+k: Sk, +eof: Bool, +pos: U32, +lim: U32, +N: Nat, +P: Nat) -> Bool:
   match k:
     case KL{}:
       True{}
     case KF{}:
       Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n))
     case KI{}:
-      Bool.not(eof)
+      We.kin(eof, N, P)
 
 # Exported: the output window's facts after a slice or a run: at most lim
 # bytes, and almost lim when full; and a stop short of input is not at the
 # input's end
-def OW(+os: List<&2, U32>, +pos: U32, +k: Sk, +eof: Bool, +lim: U32) -> Data:
+def OW(+os: List<&2, U32>, +pos: U32, +k: Sk, +eof: Bool, +lim: U32, +N: Nat, +P: Nat) -> Data:
   Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, _ =>
-  {kfull(k, eof, pos, lim) == True{} : Bool}>
+  {kfull(k, eof, pos, lim, N, P) == True{} : Bool}>
 
 # Exported: a slice's outcome from s: the state it gives (lhs), INV, prog,
 # the output window's facts
@@ -218,7 +219,7 @@ def SR(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
       Sigma<&2, &2, {lhs == wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k) : W.Wz}, _ =>
       Sigma<&2, &2, INV(z, I, N, eof, T, Q, F, G, os2, pos2, s2), _ =>
       Sigma<&2, &2, {prog(k, s2, S.blen(Wm.menc(smod(s2))), S.blen(Wm.menc(smod(s)))) == True{} : Bool}, _ =>
-      OW(os2, pos2, k, eof, lim)>>>
+      OW(os2, pos2, k, eof, lim, N, Hb.rP(srd(s2)))>>>
 
 # Exported: a run's outcome: the state it gives (lhs), INV, stopped, the
 # output window's facts
@@ -228,7 +229,7 @@ def RQ(lhs: W.Wz, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
       Sigma<&2, &2, {lhs == wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k) : W.Wz}, _ =>
       Sigma<&2, &2, INV(z, I, N, eof, T, Q, F, G, os2, pos2, s2), _ =>
       Sigma<&2, &2, {done(k, s2) == True{} : Bool}, _ =>
-      OW(os2, pos2, k, eof, lim)>>>
+      OW(os2, pos2, k, eof, lim, N, Hb.rP(srd(s2)))>>>
 
 # Small facts
 # -----------
