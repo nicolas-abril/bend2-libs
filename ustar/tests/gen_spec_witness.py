@@ -35,13 +35,17 @@ def cstr(f):
     return f[:f.index(0)] if 0 in f else f
 
 
-def header_term(blk):
-    sd, st = octal_split(blk[124:136])
+def header_term(blk, own=True):
+    """Header<blk, ...> (own: its size field gives the size), else HeaderP."""
     cd, ct = octal_split(blk[148:156])
     assert int(cd, 8) == sum(blk[:148]) + 256 + sum(blk[156:]), "checksum"
     assert blk[257:263] == b"ustar\0" and blk[263:265] == b"00"
     name, prefix = cstr(blk[0:100]), cstr(blk[345:500])
     path = prefix + b"/" + name if prefix else name
+    if not own:
+        term = "U.HeaderP{{==}, {==}, {==}, %s, U.Octal{%s, {==}, {==}, {==}}, {==}, {==}, {==}}" % (ulist(cd), ulist(ct))
+        return term, blk[156], path, None
+    sd, st = octal_split(blk[124:136])
     term = "U.Header{{==}, {==}, {==}, %s, U.Octal{%s, {==}, {==}, {==}}, {==}, %s, U.Octal{%s, {==}, {==}, {==}}, {==}, {==}, {==}}" % (
         ulist(sd), ulist(st), ulist(cd), ulist(ct))
     return term, blk[156], path, int(sd, 8)
@@ -86,7 +90,10 @@ def tar_term(data):
             assert ov is None
             steps.append(("end", len(rest) // 512))
             break
-        h, kind, path, size = header_term(blk)
+        over = ov is not None and ov[2] is not None
+        h, kind, path, size = header_term(blk, not over)
+        if over:
+            size = ov[2]
         body = data[i + 512:i + 512 + size]
         npad = (-size) % 512
         pad = data[i + 512 + size:i + 512 + size + npad]
@@ -97,10 +104,11 @@ def tar_term(data):
             steps.append(("x" if kind == 120 else "g", blk, path, size, h, body, pad, rest, kvs, rt))
             if kind == 120:
                 ps = [v for k, v in kvs if k == b"path"]
-                ov = ("pax", ps[-1] if ps and ps[-1] else None)
+                zs = [v for k, v in kvs if k == b"size"]
+                ov = ("pax", ps[-1] if ps and ps[-1] else None, int(zs[-1]) if zs and zs[-1] else None)
         else:
             p = path if ov is None or ov[1] is None else ov[1]
-            steps.append(("entry", blk, kind, path, size, h, body, pad, rest, p))
+            steps.append(("entry", blk, kind, path, size, ("U.Over{{==}, %s}" if over else "U.Own{{==}, %s}") % h, body, pad, rest, p))
             ov = None
         i += 512 + size + npad
     es = [(s[2], s[9], s[6]) for s in steps if s[0] == "entry"]
@@ -116,8 +124,8 @@ def tar_term(data):
         else:
             tag, blk, path, size, h, body, pad, rest, kvs, rt = s
             name = "PaxX" if tag == "x" else "PaxG"
-            term = "U.%s{{==}, %s, %s, %dn, %s, %s, %s, %s, {==}, {==}, {==}, %s, %s, %s}" % (
-                name, ulist(blk), ulist(path), size, h, ulist(body), ulist(pad), ulist(rest), kvlist(kvs), rt, term)
+            term = "U.%s{{==}, %s, %s, %dn, %s, %s, %s, %s, {==}, {==}, {==}, %s, %s, %s%s}" % (
+                name, ulist(blk), ulist(path), size, h, ulist(body), ulist(pad), ulist(rest), kvlist(kvs), rt, "{==}, " if tag == "x" else "", term)
     return term, es
 
 
@@ -224,6 +232,7 @@ CASES = [
     ("tarfile, pax, 100 records", 2, lambda: pytar(tarfile.PAX_FORMAT, [(LONG, b"many", {"k%03d" % i: "v" for i in range(100)})])),
     ("hand-made: two g headers, then x", 3, lambda: hand_pax(ord("g"), [(b"comment", b"1")]) + hand_pax(ord("g"), [(b"comment", b"2")]) + hand_pax(ord("x"), [(b"path", b"gg.txt")]) + hand_entry(b"cut", b"GG") + bytes(1024)),
     ("hand-made: a prefix", 2, lambda: hand_entry(b"n.txt", b"PRE", prefix=b"pre/fix") + bytes(1024)),
+    ("hand-made: a pax size record over the size field", 2, lambda: hand_pax(ord("x"), [(b"size", b"3")]) + hand_header(b"sz.txt", 0, ord("0")) + padded(b"abc") + bytes(1024)),
 ]
 if os.path.exists(TOOL):
     CASES.append(("the gralha tar tool", 3, lambda: tool([("a.txt", b"alpha\n"), ("c.bin", bytes(range(256)) * 3)])))
