@@ -602,10 +602,17 @@ KI RIn) with os2 = Y ++ os, the CRC on over rev Y, cnt/total + |Y|, and
 INV, done, OW for the new state. gsb.bend: MS, a member's start
 snapshot SH{RS{q, 0, 0, Qt, 0}, 0, fs, ps, False} at the header's end has
 INV(8n, z, I, N, eof, TM(pad, after, z), Q, F, G, os, pos) from the
-member's derivation (MT: the tail has >= 128 bits). Still to write: the
-reader invariant through go's steps (gsa AM, gst STR.*, gsk HSG/HSI then
-gsb MS), the drive invariant with gsf/gsg/gso, source_complete,
-source_rejected.
+member's derivation (MT: the tail has >= 128 bits). The file model: the
+input window is ZW(z, I, N) = take(drop(z, I), N) (gsj.bend), the member
+or trailer at the window's byte P. gsj.bend: the trailer step over the
+file (TS.ok/bs/bc/in, from drop(z, I + P) == T8(c, s) ++ tl). gsl.bend
+(gen_gsl.py): the header step over the file (HL.t/f into the data at
+Qt, HL.r/c/w RIn). gsn.bend (gen_gsn.py): MX, a Member's facts flat (the
+header's bytes, gsb MS's model pieces, the trailer after n0 bytes), HL,
+DRS. Still to write: the member-start glue (MX + HL.t/f + gsb MS), the
+end of the data into the trailer (gsa AM's KL at z's byte I + P'), the
+reader invariant through go's steps, the drive invariant with
+gsf/gsg/gso, source_complete, source_rejected.
 
 Checker hazards met here (besides those above): erased (-) parameters
 may not appear in a def's body; `match k` on a parameter a hypothesis
