@@ -4,7 +4,7 @@
 # last window shown (GD), a yield (GY), damage (GBc, GBs, GBd).
 #   python3 gen_gsg.py > gsg.bend
 OUT = "Arr.AR.toArr(Pk.packr(e, os))"
-HR = "-br: D.Br, -ph: W.Ph, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof: Bool, +g: Rr.Gi, +z: List<&2, U32>, +ss: List<&2, U32>, +base: U32, +acc: List<&2, Dr.Wv>, +lim: U32"
+HR = "-br: D.Br, -ph: W.Ph, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof: Bool, +g: Rr.Gi, +z: List<&2, U32>, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +lim: U32"
 
 
 def RD(st, out=OUT, pos="pos", frm="from"):
@@ -25,7 +25,7 @@ A0 = "Con{Dr.Wv{base, List.reverse(&2, U32, Wg.MM(os))}, acc}"
 
 
 def NEXT(arr, y):
-    return f"Dr.DQ{{Rr.gs_after(Rr.more({RD('RFull', out=arr, pos=f'(pos - {y} : U32)', frm=f'(from - {DW} : U32)')}, lim), g), ss2, (base + {DW} : U32), {A1}}}"
+    return f"Dr.DQ{{Rr.gs_after(Rr.more({RD('RFull', out=arr, pos=f'(pos - {y} : U32)', frm=f'(from - {DW} : U32)')}, lim), g), ss2, U64.add_u32(base, {DW}), {A1}}}"
 
 
 out = []
@@ -54,6 +54,7 @@ import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
+import ../../u64/u64.bend as U64
 
 # drop_for
 # --------
@@ -151,7 +152,7 @@ def GD(+e: Nat, +hd: {{Nat.is_lt(e, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_lt(
     Equal.cong(List<&2, U32>, Dr.Ds, l => Dr.DEnd{{Con{{Dr.Wv{{base, l}}, acc}}, Rr.RDone{{}}}}, List.reverse(&2, U32, Wg.MM(os)), Lk.rev_onto(Wg.MM(os), []), Wg.REV(Wg.MM(os), [])))
 """)
 
-HY = "-y: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof: Bool, +g: Rr.Gi, +z: List<&2, U32>, +ss: List<&2, U32>, +base: U32, +acc: List<&2, Dr.Wv>, +lim: U32"
+HY = "-y: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof: Bool, +g: Rr.Gi, +z: List<&2, U32>, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +lim: U32"
 
 
 def RY(st):

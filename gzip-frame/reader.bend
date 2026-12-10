@@ -4,7 +4,8 @@
 # CRC'd and counted as they are decoded and, at its end, checked against
 # its trailer (ISIZE, then the CRC32, as gzip.bend's member walk checks
 # them); then the input ends, or the next member starts where the trailer
-# ends. Anything else is damage, and so is output past 2^30 bytes.
+# ends. Anything else is damage. A member's output may be of any size: its
+# count is checked mod 2^32 against ISIZE, as RFC 1952 defines ISIZE.
 #
 # The input comes in a window too: the decoder's reader array holds bytes
 # [0, n) of it, eof saying whether they reach the input's end. When the
@@ -17,6 +18,7 @@ import ../deflate/deflate.bend as D
 import ../deflate/window.bend as W
 import ../crc32/crc32.bend as Crc32
 import ./gzip.bend as Gz
+import ../u64/u64.bend as U64
 
 # what the reader says: decode on (RGo), the output window is full (RFull:
 # take its bytes, slide, go on), more input wanted (RIn), every member read
@@ -30,19 +32,37 @@ type Rs is Type:
   RBadSize{}
   RBadData{}
 
+# a member's header read a byte at a time (the header scanner, below): the
+# field being read and what is left of it. HFix: the fixed 10 bytes (left
+# of them); HXlo, HXhi: XLEN's two bytes (lo: its low byte); HExt: the
+# extra field's bytes (left of them); HName, HCom: FNAME and FCOMMENT, up
+# to their NUL; HCrc: the CRC16's bytes (left of them); HEnd: all read
+type Hp is Data:
+  HFix{left: U32}
+  HXlo{}
+  HXhi{lo: U32}
+  HExt{left: U32}
+  HName{}
+  HCom{}
+  HCrc{left: U32}
+  HEnd{}
+
 # where the reader stands: in a member's deflate data (AMem), at its
-# trailer (ATrl), or where a member may start (AHdr; AFirst: the first,
-# which must be there); at ATrl, AHdr and AFirst the
-# decoder's reader is at that byte with an empty bit buffer
+# trailer (ATrl), where a member may start (AHdr; AFirst: the first,
+# which must be there), or in a member's header that is being scanned
+# (AScan: its flags byte and the scanner's phase); at ATrl, AHdr, AFirst
+# and AScan the decoder's reader is at that byte with an empty bit buffer
 type At is Type:
   AMem{}
   ATrl{}
   AHdr{}
   AFirst{}
+  AScan{flg: U32, hp: Hp}
 
-# the decoder, the member's CRC and count so far, the output's total, the
-# window byte up to which the CRC has run, where the reader stands, whether
-# the input window reaches the input's end, and the status
+# the decoder, the member's CRC and count so far (mod 2^32), the output's
+# total (mod 2^32; not checked), the window byte up to which the CRC has
+# run, where the reader stands, whether the input window reaches the
+# input's end, and the status
 type Rd is Type:
   Rd{z: W.Wz, crc: U32, cnt: U32, total: U32, from: U32, at: At, eof: Bool, st: Rs}
 
@@ -68,14 +88,22 @@ def at_byte(a: Array<U32>, +p: U32, +n: U32, out: Array<U32>, +pos: U32) -> W.Wz
 # A member's start
 # ----------------
 
+# a member's header that the fast path cannot take (it runs past the
+# window, or less than 1024 bytes follow it there): scanned from its first
+# byte p, its flags byte at p + 3
+def hd_scan(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool) -> Rd:
+  (a, flg) = r
+  Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, AScan{flg, HFix{10}}, eof, RGo{}}
+
 # the header's end q (Gz.gz_body_at) within the window with 1024 bytes
-# after it (the first block's header), or the input's end in the window
+# after it (the first block's header), or the input's end in the window:
+# the member's deflate data; else the header scanner
 def hd_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
   match ok:
     case True{}:
       Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{}, eof, RGo{}}
     case False{}:
-      Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, RIn{}}
+      hd_scan(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof)
 
 def hd_fits(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
   (a, q) = r
@@ -101,6 +129,145 @@ def hd_at(end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: 
       hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, at)
     case False{}, False{}:
       Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, RIn{}}
+
+# The header scanner
+# ------------------
+# A header the window does not hold whole (RFC 1952 bounds neither FNAME
+# nor FCOMMENT) is read a byte at a time (hs_byte) as far as the window
+# goes; then more input is asked for (the window slides past the bytes
+# read) and the scan goes on. When it ends, the deflate data starts at the
+# next byte.
+
+def hs_if(c: Bool, a: Hp, b: Hp) -> Hp:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# the first field the flags have from FHCRC on (hs_crc), from FCOMMENT on
+# (hs_com), from FNAME on (hs_name), from FEXTRA on (hs_xlen); none: HEnd
+def hs_crc(+flg: U32) -> Hp:
+  hs_if(U32.is_ne((flg .&. 2 : U32), 0), HCrc{2}, HEnd{})
+
+def hs_com(+flg: U32) -> Hp:
+  hs_if(U32.is_ne((flg .&. 16 : U32), 0), HCom{}, hs_crc(flg))
+
+def hs_name(+flg: U32) -> Hp:
+  hs_if(U32.is_ne((flg .&. 8 : U32), 0), HName{}, hs_com(flg))
+
+def hs_xlen(+flg: U32) -> Hp:
+  hs_if(U32.is_ne((flg .&. 4 : U32), 0), HXlo{}, hs_name(flg))
+
+# the last of a field's k bytes read (k = 1): the next field; else k - 1
+# of them left
+def hs_count(+k: U32, next: Hp, more: Hp) -> Hp:
+  hs_if(U32.is_eq(k, 1), next, more)
+
+# the scanner's phase after the header's next byte b
+def hs_byte(+flg: U32, hp: Hp, +b: U32) -> Hp:
+  match hp:
+    case HFix{left}:
+      +l = left
+      hs_count(l, hs_xlen(flg), HFix{(l - 1 : U32)})
+    case HXlo{}:
+      HXhi{b}
+    case HXhi{lo}:
+      +x = (lo + 256 * b : U32)
+      hs_if(U32.is_eq(x, 0), hs_name(flg), HExt{x})
+    case HExt{left}:
+      +l = left
+      hs_count(l, hs_name(flg), HExt{(l - 1 : U32)})
+    case HName{}:
+      hs_if(U32.is_ne(b, 0), HName{}, hs_com(flg))
+    case HCom{}:
+      hs_if(U32.is_ne(b, 0), HCom{}, hs_crc(flg))
+    case HCrc{left}:
+      +l = left
+      hs_count(l, HEnd{}, HCrc{(l - 1 : U32)})
+    case HEnd{}:
+      HEnd{}
+
+# whether the header goes on (not HEnd)
+def hs_open(+hp: Hp) -> Bool:
+  match hp:
+    case HFix{left}:
+      True{}
+    case HXlo{}:
+      True{}
+    case HXhi{lo}:
+      True{}
+    case HExt{left}:
+      True{}
+    case HName{}:
+      True{}
+    case HCom{}:
+      True{}
+    case HCrc{left}:
+      True{}
+    case HEnd{}:
+      False{}
+
+# where a scan stands: the window's array, the next byte to read, the
+# phase, and whether to go on (the window has that byte, below n, and the
+# header goes on)
+type Hz is Type:
+  Hz{a: Array<U32>, pos: U32, hp: Hp, go: Bool}
+
+# the header's byte b at pos read
+def hs_at(r: Array<U32> & U32, +pos: U32, +n: U32, +flg: U32, +hp: Hp) -> Hz:
+  (a, b) = r
+  +h2 = hs_byte(flg, hp, b)
+  Hz{a, (pos + 1 : U32), h2, U32.is_lt((pos + 1 : U32), n) && hs_open(h2)}
+
+# the header's bytes, while the window has them and the header goes on
+def hs_loop(fuel: Nat, st: Hz, +n: U32, +flg: U32) -> Hz:
+  match fuel, st:
+    case 0n, r:
+      r
+    case 1n+k, Hz{a, pos, hp, go}:
+      match go:
+        case False{}:
+          Hz{a, pos, hp, False{}}
+        case True{}:
+          +pp = pos
+          +h = hp
+          hs_loop(k, hs_at(Words.byte_at(a, pp), pp, n, flg, h), n, flg)
+
+# the scan ended at the header's end q: the deflate data (as hd_ok: with
+# 1024 bytes after q in the window, or at the input's end), else more
+# input
+def sc_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
+  match ok:
+    case True{}:
+      Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{}, eof, RGo{}}
+    case False{}:
+      Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, HEnd{}}, eof, RIn{}}
+
+# where the scan stopped: at the header's end (sc_ok), or at the window's
+# end: more input, or damage at the input's end (the header is cut short)
+def sc_at(open: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +hp: Hp, +total: U32, +eof: Bool) -> Rd:
+  match open:
+    case False{}:
+      sc_ok(eof || U32.is_le((q + 1024 : U32), n) && U32.is_le(q, (q + 1024 : U32)), a, out, q, pos, n, flg, total, eof)
+    case True{}:
+      Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, hp}, eof, rin(eof)}
+
+def sc_end(h: Hz, out: Array<U32>, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
+  match h:
+    case Hz{a, q, hp, go}:
+      +qq = q
+      +h1 = hp
+      sc_at(hs_open(h1), a, out, qq, pos, n, flg, h1, total, eof)
+
+def st_scan(z: W.Wz, +flg: U32, +hp: Hp, +total: U32, +eof: Bool) -> Rd:
+  match z:
+    case W.Wz{br, out, pos, ph, last}:
+      match br:
+        case D.Br{a, bp, n, buf, bc}:
+          +p = bp
+          +nn = n
+          sc_end(hs_loop(U32.to_nat((nn - p : U32)), Hz{a, p, hp, U32.is_lt(p, nn) && hs_open(hp)}, nn, flg), out, pos, nn, flg, total, eof)
 
 # A member's end
 # --------------
@@ -168,24 +335,18 @@ def mem_ph(ph: W.Ph, br: D.Br, out: Array<U32>, +pos: U32, last: Bool, +crc: U32
     case W.PSto{left}:
       Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
 
-# the new bytes [from, pos) CRC'd and counted; past 2^30 bytes in all,
-# damage
-def mem_fits(ok: Bool, r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
-  match ok:
-    case True{}:
-      (out, crc) = r
-      mem_ph(ph, br, out, pos, last, crc, cnt, total, eof)
-    case False{}:
-      (out, crc) = r
-      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+# the new bytes [from, pos) CRC'd and counted (the count and the total
+# mod 2^32: a member's output may be of any size)
+def mem_crc(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
+  (out, crc) = r
+  mem_ph(ph, br, out, pos, last, crc, cnt, total, eof)
 
 def mem_new(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool) -> Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       +p = pos
       +k = (p - from : U32)
-      +t = (total + k : U32)
-      mem_fits(U32.is_le(t, 1073741824) && U32.is_le(k, 1073741824), Crc32.fast(out, from, k, crc), br, ph, p, last, (cnt + k : U32), t, eof)
+      mem_crc(Crc32.fast(out, from, k, crc), br, ph, p, last, (cnt + k : U32), (total + k : U32), eof)
 
 # the decoder's fuel for one run: every slice writes a byte, reads a bit,
 # or ends
@@ -229,6 +390,8 @@ def step(at: At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U
       st_hdr(z, total, eof, AHdr{}, RDone{})
     case AFirst{}:
       st_hdr(z, total, eof, AFirst{}, RBadData{})
+    case AScan{flg, hp}:
+      st_scan(z, flg, hp, total, eof)
 
 # steps until the output window is full, more input is wanted, the input
 # is read, or damage
@@ -373,69 +536,45 @@ def compact_in(r: Rd) -> Rd & U32:
               +s = ((b - (bc >> 3n) : U32) .&. 4294967292 : U32)
               (Rd{W.slide_in(W.Wz{D.Br{a, b, n, buf, bc}, out, pos, ph, last}, s), crc, cnt, total, from, at, eof, st}, s)
 
-# the input window moved into a fresh array of 2^d words (a gzip header
-# longer than the window: the caller grows it)
-def grow_in(r: Rd, d: Nat) -> Rd:
-  match r:
-    case Rd{z, crc, cnt, total, from, at, eof, st}:
-      Rd{W.grow_in(z, d), crc, cnt, total, from, at, eof, st}
-
 # A source
 # --------
 # The reader over a file, read window by window, as a request machine: the
 # caller looks at the output window (GWin, then gs_next), fills the input
 # window from the file (GFill, then gs_fed), lets the reader go on (GYield,
 # its fuel spent: gs_go), or meets damage (GBad). Output windows are 2^18
-# words, decoded below byte out_lim(); the input window of cin bytes (2^din
-# words) holds the file's bytes from byte inb on, at most cin - 16 of them,
-# and doubles when a gzip header does not fit it.
+# words, decoded below byte out_lim(); the input window of cin bytes holds
+# the file's bytes from byte inb on, at most cin - 16 of them (a header
+# longer than that is scanned as it comes). File offsets and sizes are
+# U64s (any size below 2^64); offsets within a window are U32s.
 
 def out_lim() -> U32:
   1048560
 
 # the input: the file's byte at the input window's start, the file's size,
-# the input window's bytes and depth
+# the input window's bytes
 type Gi is Data:
-  Gi{inb: U32, size: U32, cin: U32, din: Nat}
+  Gi{inb: U64.U64, size: U64.U64, cin: U32}
 
-def gi_inb(+g: Gi) -> U32:
+def gi_inb(+g: Gi) -> U64.U64:
   match g:
-    case Gi{inb, size, cin, din}:
+    case Gi{inb, size, cin}:
       inb
 
-def gi_size(+g: Gi) -> U32:
+def gi_size(+g: Gi) -> U64.U64:
   match g:
-    case Gi{inb, size, cin, din}:
+    case Gi{inb, size, cin}:
       size
 
 def gi_cin(+g: Gi) -> U32:
   match g:
-    case Gi{inb, size, cin, din}:
+    case Gi{inb, size, cin}:
       cin
-
-def gi_din(+g: Gi) -> Nat:
-  match g:
-    case Gi{inb, size, cin, din}:
-      din
 
 # the input window's start moved on by s bytes
 def gi_moved(+g: Gi, +s: U32) -> Gi:
   match g:
-    case Gi{inb, size, cin, din}:
-      Gi{(inb + s : U32), size, cin, din}
-
-def gi_grow(+g: Gi) -> Gi:
-  match g:
-    case Gi{inb, size, cin, din}:
-      Gi{inb, size, (cin + cin : U32), Nat.add(din, 1n)}
-
-# the input window doubled when full
-def gi_grown(full: Bool, +g: Gi) -> Gi:
-  match full:
-    case True{}:
-      gi_grow(g)
-    case False{}:
-      g
+    case Gi{inb, size, cin}:
+      Gi{U64.add_u32(inb, s), size, cin}
 
 # the reader (its output or input window taken out while the caller holds
 # it) and its input
@@ -448,36 +587,26 @@ type Gs is Type:
 # (gs_go), or stop: damage
 type Gq is Type:
   GWin{a: Array<U32>, n: U32, eof: Bool, s: Gs}
-  GFill{a: Array<U32>, off: U32, start: U32, k: U32, s: Gs}
+  GFill{a: Array<U32>, off: U64.U64, start: U32, k: U32, s: Gs}
   GYield{s: Gs}
   GBad{st: Rs}
 
+# the window's n bytes filled on from the file: from its end off = inb + n
+# in the file, as many bytes as are left after off or fit (cin - 16 in
+# all)
 def gs_fill(t: Array<U32> & U32 & U32 & Rd, +g: Gi) -> Gq:
   (a, n, p, r) = t
   +nn = n
-  +left = (gi_size(g) - gi_inb(g) - nn : U32)
+  +off = U64.add_u32(gi_inb(g), nn)
   +room = (gi_cin(g) - 16 - nn : U32)
-  GFill{a, (gi_inb(g) + nn : U32), nn, pick(U32.is_lt(left, room), left, room), Gs{r, g}}
-
-def grow_if(full: Bool, r: Rd, d: Nat) -> Rd:
-  match full:
-    case True{}:
-      grow_in(r, d)
-    case False{}:
-      r
-
-def gs_feed1(t: Array<U32> & U32 & U32 & Rd, +g: Gi) -> Gq:
-  (a, n, p, r) = t
-  +nn = n
-  +full = U32.is_le((gi_cin(g) - 16 : U32), nn)
-  gs_fill(take_in(grow_if(full, fed(a, nn, False{}, r), Nat.add(gi_din(g), 1n))), gi_grown(full, g))
+  GFill{a, off, nn, U64.clamp(U64.sub_sat(gi_size(g), off), room), Gs{r, g}}
 
 # more input: the input window slid to the reader's word (its start moves
-# on), doubled if still full, then filled on
+# on), then filled on
 def gs_feed(c: Rd & U32, +g: Gi) -> Gq:
   (r, s) = c
   +ss = s
-  gs_feed1(take_in(r), gi_moved(g, ss))
+  gs_fill(take_in(r), gi_moved(g, ss))
 
 def gs_win(t: Array<U32> & U32 & Rd, eof: Bool, +g: Gi) -> Gq:
   (a, pos, r) = t
@@ -504,17 +633,17 @@ def gs_after(r: Rd, +g: Gi) -> Gq:
           GBad{RBadData{}}
 
 # the source over a file of size bytes whose first k are in a (all of
-# them, or cin - 16), an input window of 2^din words (cin bytes). Each of
+# them, or cin - 16), an input window of cin bytes. Each of
 # gs_start, gs_next, gs_fed, gs_go is its _l form given out_lim(): the _l
 # forms take the output window's limit as a parameter so the proofs keep
 # it abstract, as wdrive's dstep does (the stock checker cannot reduce a
 # run whose fuel holds the closed 1048560: its conversion expands the
 # closed big Nat one successor at a time and overflows)
-def gs_start_l(a: Array<U32>, +k: U32, +size: U32, +cin: U32, din: Nat, +lim: U32) -> Gq:
-  gs_after(more(start(a, k, U32.is_eq(k, size), 18n), lim), Gi{0, size, cin, din})
+def gs_start_l(a: Array<U32>, +k: U32, +size: U64.U64, +cin: U32, +lim: U32) -> Gq:
+  gs_after(more(start(a, k, U64.eq(U64.from_u32(k), size), 18n), lim), Gi{U64.zero(), size, cin})
 
-def gs_start(a: Array<U32>, +k: U32, +size: U32, +cin: U32, din: Nat) -> Gq:
-  gs_start_l(a, k, size, cin, din, out_lim())
+def gs_start(a: Array<U32>, +k: U32, +size: U64.U64, +cin: U32) -> Gq:
+  gs_start_l(a, k, size, cin, out_lim())
 
 # the bytes to drop from an output window of n bytes, asked to drop s: at
 # most s, its last 32 KiB (the history) kept, a multiple of 4
@@ -536,7 +665,7 @@ def gs_next(a: Array<U32>, s: Gs, +d: U32) -> Gq:
 def gs_fed_l(a: Array<U32>, +start: U32, +k: U32, s: Gs, +lim: U32) -> Gq:
   match s:
     case Gs{r, +g}:
-      gs_after(more(fed(a, (start + k : U32), U32.is_eq((gi_inb(g) + start + k : U32), gi_size(g)), r), lim), g)
+      gs_after(more(fed(a, (start + k : U32), U64.eq(U64.add_u32(U64.add_u32(gi_inb(g), start), k), gi_size(g)), r), lim), g)
 
 def gs_fed(a: Array<U32>, +start: U32, +k: U32, s: Gs) -> Gq:
   gs_fed_l(a, start, k, s, out_lim())

@@ -4,14 +4,17 @@
 # as a list with its offset in the output (its base), is handed back
 # dropping what the caller asks for next (a list of requests, clamped by
 # Rr.drop_for), until the last window, damage, or the fuel runs out.
+# Absolute input and output offsets and sizes are U64s (any size below
+# 2^64); offsets within a window stay U32s.
 import Base
 import ../byte-words/words.bend as Words
 import ../byte-words/lists.bend as BL
 import ./reader.bend as Rr
+import ../u64/u64.bend as U64
 
 # a window: its offset in the output and its bytes
 type Wv is Data:
-  Wv{base: U32, bytes: List<&2, U32>}
+  Wv{base: U64.U64, bytes: List<&2, U32>}
 
 # what a drive saw: the windows, in order, and where it stopped (RDone:
 # the last window reached the input's end, every member checked; RGo: the
@@ -65,15 +68,15 @@ def ask(ss: List<&2, U32>) -> U32 & List<&2, U32>:
 # a drive between requests: the source's request, the drop requests left,
 # the next window's base, the windows so far (latest first); or stopped
 type Ds is Type:
-  DQ{q: Rr.Gq, ss: List<&2, U32>, base: U32, acc: List<&2, Wv>}
+  DQ{q: Rr.Gq, ss: List<&2, U32>, base: U64.U64, acc: List<&2, Wv>}
   DEnd{acc: List<&2, Wv>, st: Rr.Rs}
 
-def dw_next(r: U32 & List<&2, U32>, a: Array<U32>, +n: U32, s: Rr.Gs, +base: U32, acc: List<&2, Wv>, +lim: U32) -> Ds:
+def dw_next(r: U32 & List<&2, U32>, a: Array<U32>, +n: U32, s: Rr.Gs, +base: U64.U64, acc: List<&2, Wv>, +lim: U32) -> Ds:
   (want, ss) = r
   +d = Rr.drop_for(n, want)
-  DQ{Rr.gs_next_l(a, s, d, lim), ss, (base + d : U32), acc}
+  DQ{Rr.gs_next_l(a, s, d, lim), ss, U64.add_u32(base, d), acc}
 
-def dw_win(g: Gb, +n: U32, eof: Bool, s: Rr.Gs, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>, +lim: U32) -> Ds:
+def dw_win(g: Gb, +n: U32, eof: Bool, s: Rr.Gs, ss: List<&2, U32>, +base: U64.U64, acc: List<&2, Wv>, +lim: U32) -> Ds:
   match g, eof:
     case Gb{a, bs}, True{}:
       DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, Rr.RDone{}}
@@ -85,7 +88,7 @@ def dw_win(g: Gb, +n: U32, eof: Bool, s: Rr.Gs, ss: List<&2, U32>, +base: U32, a
 # here, for the proofs (as wdrive's dstep): the stock checker cannot reduce
 # a run whose fuel holds the closed 1048560 (its conversion expands the
 # closed big Nat one successor at a time and overflows)
-def dstep(+lim: U32, q: Rr.Gq, +z: List<&2, U32>, ss: List<&2, U32>, +base: U32, acc: List<&2, Wv>) -> Ds:
+def dstep(+lim: U32, q: Rr.Gq, +z: List<&2, U32>, ss: List<&2, U32>, +base: U64.U64, acc: List<&2, Wv>) -> Ds:
   match q:
     case Rr.GWin{a, n, eof, s}:
       +nn = n
@@ -93,7 +96,7 @@ def dstep(+lim: U32, q: Rr.Gq, +z: List<&2, U32>, ss: List<&2, U32>, +base: U32,
     case Rr.GFill{a, off, start, k, s}:
       +st = start
       +kk = k
-      DQ{Rr.gs_fed_l(put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(kk)), a, st), st, kk, s, lim), ss, base, acc}
+      DQ{Rr.gs_fed_l(put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(kk)), a, st), st, kk, s, lim), ss, base, acc}
     case Rr.GYield{s}:
       DQ{Rr.gs_go_l(s, lim), ss, base, acc}
     case Rr.GBad{st}:
@@ -111,21 +114,23 @@ def drive(fuel: Nat, ds: Ds, +z: List<&2, U32>, +lim: U32) -> Dv:
 # The drive of the file z, with fuel steps, asking to drop ss's bytes from
 # each window in turn: its first window is its first k bytes, k at most
 # cin - 16 (all of z when cin - 16 wraps: cin = 0 is the whole input in
-# memory), filled into an array of 2^d words; the input window then holds
-# cin bytes (2^din words)
+# memory), filled into an array of 2^d words, which is the input window
+# from then on (din, its depth as inputs_ok checks it, is d: the window
+# does not grow; a header longer than it is scanned as it comes). z's
+# length is a U64 (n: |z| mod 2^64)
 def run(fuel: Nat, +z: List<&2, U32>, ss: List<&2, U32>, d: Nat, +cin: U32, din: Nat) -> Dv:
-  +n = BL.len(z)
-  +k = pick(U32.is_lt(n, (cin - 16 : U32)), n, (cin - 16 : U32))
-  drive(fuel, DQ{Rr.gs_start_l(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, n, cin, din, Rr.out_lim()), ss, 0, []}, z, Rr.out_lim())
+  +n = U64.from_nat(List.length(&2, U32, z))
+  +k = U64.clamp(n, (cin - 16 : U32))
+  drive(fuel, DQ{Rr.gs_start_l(put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, n, cin, Rr.out_lim()), ss, U64.zero(), []}, z, Rr.out_lim())
 
 # whether the input a drive starts from is one the source takes: the whole
-# file in the first window (it fits cin - 16 as U32, so cin = 0, the whole
-# input in memory, always does), an array of 2^d words with 16 bytes to
-# spare; or input windows of cin = 2^(din + 2) bytes, 2^12 to 2^29, the
-# first of them that same array (d = din)
+# file in the first window (it fits cin - 16, so cin = 0, the whole input
+# in memory, always does), an array of 2^d words with 16 bytes to spare;
+# or input windows of cin = 2^(din + 2) bytes, 2^12 to 2^29, the first of
+# them that same array (d = din). z's length is a U64 (|z| mod 2^64)
 def inputs_ok(+z: List<&2, U32>, +d: Nat, +cin: U32, +din: Nat) -> Bool:
-  +n = BL.len(z)
-  Bool.and(U32.is_lt(n, (cin - 16 : U32)), Bool.and(Nat.is_lt(d, 29n), U32.is_le((n + 16 : U32), U32.shln(4, d)))) || Bool.and(Nat.is_eq(d, din), Bool.and(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)))))
+  +n = U64.from_nat(List.length(&2, U32, z))
+  Bool.and(U64.lt(n, U64.from_u32((cin - 16 : U32))), Bool.and(Nat.is_lt(d, 29n), U64.le(U64.add_u32(n, 16), U64.from_u32(U32.shln(4, d))))) || Bool.and(Nat.is_eq(d, din), Bool.and(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)))))
 
 # every request at least m
 def all_ge(ss: List<&2, U32>, +m: U32) -> Bool:
@@ -149,7 +154,7 @@ def win_ok(+out: List<&2, U32>, w: Wv) -> Bool:
   match w:
     case Wv{base, bytes}:
       +bs = bytes
-      leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs))))
+      leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs))))
 
 # every window holds out's bytes from its base on, and the last one ends
 # where out ends
@@ -160,7 +165,7 @@ def wins_ok(ws: List<&2, Wv>, +out: List<&2, U32>) -> Bool:
     case Con{Wv{base, bytes}, Nil{}}:
       +b = base
       +bs = bytes
-      win_ok(out, Wv{b, bs}) && U32.is_eq((b + BL.len(bs) : U32), BL.len(out))
+      win_ok(out, Wv{b, bs}) && Nat.is_eq(Nat.add(U64.to_nat(b), U32.to_nat(BL.len(bs))), List.length(&2, U32, out))
     case Con{w, t}:
       win_ok(out, w) && wins_ok(t, out)
 

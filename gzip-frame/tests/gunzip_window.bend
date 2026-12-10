@@ -54,23 +54,10 @@ def feed2(t: Array<U32> & U32 & U32 & Rr.Rd, +taken: U32, +base: U32, +path: Str
   +kk = pick(U32.is_lt(left, roomi), left, roomi)
   IO.bind(Array<U32>, Unit, WIO.fill_at(path, (base + nn : U32), a, nn, kk), a2 => k((Rr.more(Rr.fed(a2, (nn + kk : U32), U32.is_eq((base + nn + kk : U32), size), r), lim), Ts{taken, base, cin})))
 
-def grow(full: Bool, r: Rr.Rd) -> Rr.Rd:
-  match full:
-    case True{}:
-      Rr.grow_in(r, 22n)
-    case False{}:
-      r
-
-def feed1(t: Array<U32> & U32 & U32 & Rr.Rd, +taken: U32, +base: U32, +path: String, +size: U32, +lim: U32, +cin: U32, k: Rr.Rd & Ts -> IO(Unit)) -> IO(Unit):
-  (a, n, p, r) = t
-  +nn = n
-  +full = U32.is_le((cin - 16 : U32), nn)
-  feed2(Rr.take_in(grow(full, Rr.fed(a, nn, False{}, r))), taken, base, path, size, lim, pick(full, 16777216, cin), k)
-
 def feed(c: Rr.Rd & U32, +taken: U32, +base: U32, +path: String, +size: U32, +lim: U32, +cin: U32, k: Rr.Rd & Ts -> IO(Unit)) -> IO(Unit):
   (r, s) = c
   +ss = s
-  feed1(Rr.take_in(r), taken, (base + ss : U32), path, size, lim, cin, k)
+  feed2(Rr.take_in(r), taken, (base + ss : U32), path, size, lim, cin, k)
 
 def out_slide(r: Rr.Rd, +taken: U32, +base: U32, +lim: U32, +cin: U32) -> Rr.Rd & Ts:
   +keep = pick(U32.is_lt(32768, taken), (taken - 32768 : U32), 0)
