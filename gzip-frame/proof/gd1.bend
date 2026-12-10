@@ -108,7 +108,7 @@ def GQT(-a: Dr.Ds, -b: Dr.Ds, +eab: {a == b : Dr.Ds}, +f: Nat, +z: List<&2, U32>
 
 # Exported: RIn at a byte p: not at the input's end, p within 1024 bytes
 # of the window's end
-def SNX(eof: Bool, +N: Nat, +lim: U32, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hs: {R4.sok(Rr.RIn{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool})
+def SNX(+eof: Bool, +N: Nat, +lim: U32, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hs: {R4.sok(Rr.RIn{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool})
     -> Sigma<&2, &2, {eof == False{} : Bool}, _ => {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}>:
   match eof:
     case True{}:
