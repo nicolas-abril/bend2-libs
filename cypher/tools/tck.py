@@ -104,8 +104,6 @@ def has_unsupported_temporal(text: str) -> bool:
 EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
-    ("clauses/set/Set1.feature", 109): "checker normalization limit on comprehension law (devs/issues/cypher-comprehension-law-check-normalization.md)",
-    ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
     ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",
 }

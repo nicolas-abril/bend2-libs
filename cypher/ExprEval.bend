@@ -3166,6 +3166,54 @@ def apply_function(
     )
   )
 
+# --- rand() -------------------------------------------------------------------
+# A law must be checkable, so rand() is a deterministic function of the row:
+# a cheap hash of its bindings, turned into a float in [0.25, 1) (20 bits of
+# mantissa, one bit choosing the binade). Rows, and the elements a
+# comprehension walks, get different values. It costs a few word operations
+# per call (the checker pays ~0.7 ms each).
+
+def rand_value_code(value: A.CypherValue) -> U32:
+  match value:
+    case A.cypher_integer{n}:
+      U32.add(U32.mul(n, 2), 1)
+    case A.cypher_negative_integer{n}:
+      U32.add(U32.mul(n, 3), 7)
+    case A.cypher_float{FL.F64{hi, lo}}:
+      U32.xor(hi, lo)
+    case A.cypher_string{_}:
+      11
+    case A.cypher_bool{True{}}:
+      13
+    case A.cypher_bool{False{}}:
+      17
+    case A.cypher_null{}:
+      19
+    case A.cypher_list{_}:
+      23
+    case A.cypher_map{_}:
+      29
+    case _:
+      41
+
+def rand_hash(env: List<&2, R.CypherBinding>, +h: U32) -> U32:
+  match env:
+    case Nil{}:
+      h
+    case R.cypher_binding{_, value} <> rest:
+      rand_hash(rest, U32.add(U32.mul(h, 1000003), U32.add(rand_value_code(value), 1)))
+
+def rand_float(h: U32) -> FL.F64:
+  +g = U32.mul(h, 2654435761)
+  FL.F64{U32.or(U32.and(g, 1048575), Bool.pick(U32, U32.is_ge(g, 2147483648), 1071644672, 1070596096)), 0}
+
+def is_rand_call(name: String, args: List<&2, A.CypherValue>) -> Bool:
+  match args:
+    case Nil{}:
+      String.eq(String.to_lower(name), "rand")
+    case _:
+      False{}
+
 # --- Fuel-first evaluator ----------------------------------------------------
 
 type CypherEvalMode is Data:
@@ -3606,12 +3654,17 @@ def eval_go(
             case R.eval_ok{value}:
               eval_go(next_fuel, db, env, params, eval_args_items{name, distinct, items, value <> acc})
 
-        case eval_function_after{result, name, distinct}:
+        case eval_function_after{result, +name, distinct}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
-            case R.eval_ok{args}:
-              apply_function(name, distinct, args, db)
+            case R.eval_ok{+args}:
+              Bool.pick(
+                R.CypherEval<A.CypherValue>,
+                is_rand_call(name, args),
+                R.eval_ok{A.cypher_float{rand_float(rand_hash(env, 0))}},
+                apply_function(name, distinct, args, db)
+              )
 
         case eval_case_input_after{result, branches, fallback}:
           match result:
@@ -4777,8 +4830,9 @@ law boolean_and_string_functions:
 def boolean_and_string_functions():
   {==}
 
+# rand() is a function of the row: an empty row gives 0.25
 law deterministic_rand:
-  {check(call("rand", Nil{})) == R.eval_ok{A.cypher_float{FL.F64{0, 0}}} : R.CypherEval<A.CypherValue>}
+  {check(call("rand", Nil{})) == R.eval_ok{A.cypher_float{FL.F64{1070596096, 0}}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_rand():
   {==}
