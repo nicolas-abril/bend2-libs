@@ -558,6 +558,37 @@ def procedure_effective_args(
     eval_args_go(fuel, expressions, db, env, params, Nil{})
   )
 
+# Each output row of an in-query call extends the input row it came from.
+def extend_rows(
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +env: List<&2, R.CypherBinding>
+) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case row <> rest:
+      List.append(&2, R.CypherBinding, row, env) <> extend_rows(rest, env)
+
+def procedure_columns(+procedure: CypherProcedure) -> List<&2, String>:
+  match procedure:
+    case cypher_procedure{_, _, _, columns}:
+      columns
+
+# A procedure without outputs (void) passes each input row through once.
+def void_outputs(
+  +columns: List<&2, String>,
+  +outputs: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match columns:
+    case Nil{}:
+      match outputs:
+        case R.eval_error{error}:
+          R.eval_error{error}
+        case R.eval_ok{_}:
+          R.eval_ok{[Nil{}]}
+    case _:
+      outputs
+
 def eval_found_procedure(
   call: A.CypherProcedureCall,
   +procedure: CypherProcedure,
@@ -579,7 +610,7 @@ def eval_found_procedure(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            run_procedure_values(kind, procedure, db, values, custom_run),
+            void_outputs(procedure_columns(procedure), run_procedure_values(kind, procedure, db, values, custom_run)),
             error => R.eval_error{error},
             outputs =>
               E.eval_fold(
@@ -609,7 +640,7 @@ def eval_procedure_rows_go(
       match rows:
         case Nil{}:
           R.eval_ok{acc}
-        case env <> rest:
+        case +env <> rest:
           R.runtime_maybe_fold(
             CypherProcedure,
             R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
@@ -632,7 +663,7 @@ def eval_procedure_rows_go(
                   db,
                   params,
                   procedures,
-                  List.append(&2, List<&2, R.CypherBinding>, acc, filtered)
+                  List.append(&2, List<&2, R.CypherBinding>, acc, extend_rows(filtered, env))
                 )
               )
           )

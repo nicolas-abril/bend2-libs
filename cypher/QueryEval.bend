@@ -646,6 +646,59 @@ def finish_query_projection(
     case None{}:
       empty_query_result_from_state(state)
 
+def yield_columns(items: List<&2, A.CypherYieldItem>) -> List<&2, String>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_yield_item{name, None{}} <> rest:
+      name <> yield_columns(rest)
+    case A.cypher_yield_item{_, Some{alias}} <> rest:
+      alias <> yield_columns(rest)
+
+def columns_projection(columns: List<&2, String>) -> Maybe<&2, A.CypherProjection>:
+  match columns:
+    case Nil{}:
+      None{}
+    case _:
+      Some{A.cypher_projection{
+        False{},
+        R.runtime_list_map(String, A.CypherReturnItem, name => A.cypher_return_item{A.expr_variable{name}, None{}}, columns),
+        None{},
+        Nil{},
+        None{},
+        None{},
+      }}
+
+def call_columns(+yields: List<&2, A.CypherYieldItem>, +found: Maybe<&2, PR.CypherProcedure>) -> List<&2, String>:
+  Bool.pick(
+    List<&2, String>,
+    PR.yields_all(yields),
+    R.runtime_maybe_fold(PR.CypherProcedure, List<&2, String>, found, Nil{}, procedure => PR.procedure_columns(procedure)),
+    yield_columns(yields)
+  )
+
+def call_projection(+call: A.CypherProcedureCall, +procedures: List<&2, PR.CypherProcedure>) -> Maybe<&2, A.CypherProjection>:
+  match call:
+    case A.cypher_procedure_call{_, _, _, yields, _}:
+      columns_projection(call_columns(yields, PR.procedure_find(call, procedures)))
+
+# A standalone CALL (the query's only clause, without RETURN) returns its
+# yielded columns, or all the procedure's outputs.
+def query_projection(
+  +projection: Maybe<&2, A.CypherProjection>,
+  +clauses: List<&2, A.CypherQueryClause>,
+  +procedures: List<&2, PR.CypherProcedure>
+) -> Maybe<&2, A.CypherProjection>:
+  match projection:
+    case Some{_}:
+      projection
+    case None{}:
+      match clauses:
+        case [A.clause_reading{A.clause_call{call}}]:
+          call_projection(call, procedures)
+        case _:
+          None{}
+
 def eval_single_query(
   +fuel: Nat,
   query: A.CypherQuery,
@@ -664,7 +717,7 @@ def eval_single_query(
         error => R.eval_error{error},
         final_state => finish_query_projection(
           fuel,
-          projection,
+          query_projection(projection, clauses, procedures),
           final_state,
           params,
           query_scope_names(clauses)
