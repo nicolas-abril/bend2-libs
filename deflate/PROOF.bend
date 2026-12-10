@@ -106,9 +106,10 @@ def Laws.complete_large(z, out, tail, v, okz, ok):
 # snapshot of the model on z's window, the windows shown so far out's
 # bytes, the fuel measure falling) holds at run's first state (wtop2's
 # CORE: inputs_ok's two modes, wtop.bend) and each run keeps it (wdv's
-# DSTEP), so the drive ends ok (DRV).
-def Laws.window_complete(z, out, tail, v, okz, ok, ss, big, d, cin, inp, P, hp, fuel, hf):
-  Wt3.WC(z, out, tail, v, okz, ok, ss, big, d, cin, inp, P, hp, fuel, hf)
+# DSTEP), so the drive ends ok (DRV). Offsets in z and out are U64s (wu64);
+# the fuel bounds out by z (wratio: at most 2064 bytes per input byte).
+def Laws.window_complete(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf):
+  Wt3.WC(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf)
 
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():
