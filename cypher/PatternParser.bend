@@ -81,8 +81,15 @@ def parse_labels_go(
         case Some{_}:
           match colon:
             case True{}:
+              # after ':' or '|' (and a ':' after a '|': [:T|:U] is also [:T|U])
               +next_state = P.advance_state(state)
-              parse_labels_go(next_fuel, next_state, acc, None{}, False{})
+              +after = Bool.pick(
+                P.CypherParseState,
+                Bool.and(P.token_has_symbol(P.peek_token(state), T.symbol_pipe{}), P.token_has_symbol(P.peek_token(next_state), T.symbol_colon{})),
+                P.advance_state(next_state),
+                next_state
+              )
+              parse_labels_go(next_fuel, after, acc, None{}, False{})
             case False{}:
               P.parse_ok{List.reverse(&2, String, acc), state}
 
@@ -225,13 +232,9 @@ def range_max_with_minimum(
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherRange>:
   match minimum:
-    case Some{low}:
-      Bool.pick(
-        P.CypherParse<A.CypherRange>,
-        U32.is_lt(value, low),
-        P.parse_error{"invalid relationship range", P.current_offset(state)},
-        P.parse_ok{A.range_bounds{minimum, Some{value}}, P.advance_state(state)}
-      )
+    case Some{_}:
+      # a maximum below the minimum is legal and matches nothing (*2..1)
+      P.parse_ok{A.range_bounds{minimum, Some{value}}, P.advance_state(state)}
     case None{}:
       P.parse_ok{A.range_bounds{minimum, Some{value}}, P.advance_state(state)}
 
@@ -545,7 +548,13 @@ def parse_relationship_pattern_token(
         P.CypherParse<A.CypherRelationshipPattern>,
         arrow_has_bracket(token, peek_next_token(state)),
         parse_bracket_relationship_pattern(state),
-        parse_bare_relationship(A.direction_left{}, state)
+        Bool.pick(
+          P.CypherParse<A.CypherRelationshipPattern>,
+          P.token_has_symbol(peek_next_token(state), T.symbol_gt{}),
+          # <--> (lexed as <-- and >): either direction
+          parse_bare_relationship(A.direction_both{}, P.advance_state(state)),
+          parse_bare_relationship(A.direction_left{}, state)
+        )
       )
     case T.cypher_token{T.token_symbol{T.symbol_dash_dash{}}, _, _}:
       Bool.pick(
@@ -1161,10 +1170,11 @@ law parses_undirected_bare_relationship:
 def parses_undirected_bare_relationship():
   {==}
 
-law rejects_reversed_relationship_range:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+# a range whose maximum is below its minimum is legal; it matches nothing
+law accepts_reversed_relationship_range:
+  {Maybe.is_some(&2, A.CypherReadingClause, parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)-[*3..1]->(b)"
-  )) == None{} : Maybe<&2, A.CypherReadingClause>}
+  ))) == True{} : Bool}
 
-def rejects_reversed_relationship_range():
+def accepts_reversed_relationship_range():
   {==}

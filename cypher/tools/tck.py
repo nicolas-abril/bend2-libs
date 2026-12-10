@@ -330,7 +330,7 @@ def parse_feature(path: Path) -> list[Scenario]:
 
 
 def substitute(text: str, values: dict[str, str]) -> str:
-    return re.sub(r"<([^>]+)>", lambda match: values.get(match.group(1), match.group(0)), text)
+    return re.sub(r"<([A-Za-z_][A-Za-z0-9_ ]*)>", lambda match: values.get(match.group(1), match.group(0)), text)
 
 
 def expand_scenarios(scenarios: list[Scenario]) -> list[Scenario]:
