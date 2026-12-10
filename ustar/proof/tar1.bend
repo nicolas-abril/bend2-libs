@@ -9,6 +9,7 @@ import ../tar.bend as T
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/nat.bend as Nt
+import ../../u64/u64.bend as U64
 
 # Byte lists
 # ----------
@@ -258,7 +259,7 @@ def HG.t(+c: U32, +F: String, +size: U32, +hF: {String.length(F) == 100n : Nat})
       Equal.cong(String, String, z => String.append(String.append(F, A), String.append(CK, z)), Ustar.sdrop(156n, String.append(F, K)), Ustar.sdrop(20n, C2t(c)), HG.drop.t(c, F, size, hF)),
       sapp.assoc(F, A, String.append(CK, Ustar.sdrop(20n, C2t(c))))))
 
-def HEQ.t(+c: U32, +name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header_t(SCon{Chr{c}, SNil{}}, name, size) == String.append(Ustar.field(100, name), HTt(c, Ustar.field(100, name), size)) : String}:
+def HEQ.t(+c: U32, +name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header_t(SCon{Chr{c}, SNil{}}, name, U64.from_u32(size)) == String.append(Ustar.field(100, name), HTt(c, Ustar.field(100, name), size)) : String}:
   HG.t(c, Ustar.field(100, name), size, F.len(name, hl))
 
 def HT.len.t(+c: U32, +F: String, +size: U32) -> {Pk.lenn(BL.str_bytes(HTt(c, F, size))) == 412n : Nat}:
@@ -274,7 +275,7 @@ def Kt(+size: U32) -> String:
 def HT(+F: String, +size: U32) -> String:
   HTt(48, F, size)
 
-def HEQ(+name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header(name, size) == String.append(Ustar.field(100, name), HT(Ustar.field(100, name), size)) : String}:
+def HEQ(+name: String, +size: U32, +hl: {Nat.is_lt(String.length(name), 101n) == True{} : Bool}) -> {Ustar.header(name, U64.from_u32(size)) == String.append(Ustar.field(100, name), HT(Ustar.field(100, name), size)) : String}:
   HEQ.t(48, name, size, hl)
 
 def HT.len(+F: String, +size: U32) -> {Pk.lenn(BL.str_bytes(HT(F, size))) == 412n : Nat}:

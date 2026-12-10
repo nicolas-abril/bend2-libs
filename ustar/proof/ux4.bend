@@ -5,6 +5,7 @@ import Base
 import ../SPEC.bend as U
 import ../tar.bend as T
 import ../ustar.bend as Ustar
+import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
@@ -35,11 +36,11 @@ def HXE(+g: Nat, -a: Array<U32>, +nm: String, +sz: U32, +kind: U32, +off: U32, +
   HXE.k(g, a, nm, sz, kind, off, n, U32.is_eq(kind, 120), {==}, U32.is_eq(kind, 103), {==}, h)
 
 # a g header: skipped, a fuel step
-def HXG(+p: Nat, -a: Array<U32>, +nm: String, +sz: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 103, off, False{}}), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, (off + 512 + sz + Ustar.padding(sz) : U32), n)), n) : Ustar.Hdr}:
+def HXG(+p: Nat, -a: Array<U32>, +nm: String, +sz: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 103, off, False{}}), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, (off + 512 + sz + Ustar.pad32(sz) : U32), n)), n) : Ustar.Hdr}:
   {==}
 
 # an x header: its records name the header after it
-def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U32.is_le(sz, n), sz, 0)), (off + 512 + sz + Ustar.padding(sz) : U32), n) : Ustar.Hdr}:
+def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U32.is_le(sz, n), sz, 0)), (off + 512 + sz + Ustar.pad32(sz) : U32), n) : Ustar.Hdr}:
   {==}
 
 
@@ -47,7 +48,7 @@ def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U32, +off: U32, +n: U32) -> {
 # -------
 
 # K >= 512 zeros at off read as the end (tar5's HDR0 for any K)
-def HDR0g(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(512n, 1n+K) == True{} : Bool}, +hx: {xs == BL.app(pre, BL.zeros(K)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}) -> {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}:
+def HDR0g(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(512n, 1n+K) == True{} : Bool}, +hx: {xs == BL.app(pre, BL.zeros(K)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}) -> {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}:
   +L = Pk.lenn(pre)
   +e = Equal.trans(Nat, 1n+Pk.lenn(xs), 1n+Nat.add(L, K), Nat.add(L, 1n+K),
     Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(xs), Nat.add(L, K), Equal.trans(Nat, Pk.lenn(xs), Nat.add(L, Pk.lenn(BL.zeros(K))), Nat.add(L, K), Lk.lenx(xs, pre, BL.zeros(K), hx), Equal.cong(Nat, Nat, z => Nat.add(L, z), Pk.lenn(BL.zeros(K)), K, Lk.lenn.zeros(K)))),
@@ -55,13 +56,13 @@ def HDR0g(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
   +hM = Nt.lt.sub2(Nat.add(L, 512n), 1n+Pk.lenn(xs), Nat.add(L, 1n+K), e, Nt.lt.addl(L, 512n, 1n+K, hK))
   +hB = Nt.ltB(Nat.add(L, 512n), Pk.lenn(xs), Lk.Bd(d), hM, Pk.lt.pred(Pk.lenn(xs), Lk.Bd(d), hN))
   +hQ0 = Equal.trans(Nat, Nat.double(Nat.double(Q)), L, Nat.add(L, 0n), hQ, Equal.sym(Nat, Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L)))
-  %Equal.sym(Bool, U32.is_ge((off + 512 : U32), (n + 1 : U32)), False{}, T5.geb(d, h2, off, n, L, Pk.lenn(xs), hoff, hn, hN, hM)) : {Ustar.hdr_go(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, _) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
-  %Equal.sym(Ustar.Hz, Ustar.hz_loop(128n, Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), True{}}, (off >> 2n : U32)), Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T4.HZm(d, Pk.packr(d, Lk.rev_onto(xs, [])), 128n, True{}, Q)}, T4.HZL(d, hd, h2, Lk.rev_onto(xs, []), 128n, True{}, (off >> 2n : U32), Q, T5.qoff(off, L, Q, hoff, hQ), T5.hzb(d, L, Q, hQ, hB))) : {Ustar.hdr_live(Ustar.hz_of(_), off) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
-  %Equal.sym(Bool, T4.HZm(d, Pk.packr(d, Lk.rev_onto(xs, [])), 128n, True{}, Q), True{}, T5.HZ.t(d, hd, h2, xs, hl, pre, K, hx, 128n, Q, 0n, hQ0, T5.hzb(d, L, Q, hQ, hB))) : {Ustar.hdr_live(Ustar.hz_of(Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), _}), off) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}} : Ustar.Hdr}
+  %Equal.sym(Bool, U32.is_ge((off + 512 : U32), (n + 1 : U32)), False{}, T5.geb(d, h2, off, n, L, Pk.lenn(xs), hoff, hn, hN, hM)) : {Ustar.hdr_go(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, _) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}
+  %Equal.sym(Ustar.Hz, Ustar.hz_loop(128n, Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), True{}}, (off >> 2n : U32)), Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T4.HZm(d, Pk.packr(d, Lk.rev_onto(xs, [])), 128n, True{}, Q)}, T4.HZL(d, hd, h2, Lk.rev_onto(xs, []), 128n, True{}, (off >> 2n : U32), Q, T5.qoff(off, L, Q, hoff, hQ), T5.hzb(d, L, Q, hQ, hB))) : {Ustar.hdr_live(Ustar.hz_of(_), off) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}
+  %Equal.sym(Bool, T4.HZm(d, Pk.packr(d, Lk.rev_onto(xs, [])), 128n, True{}, Q), True{}, T5.HZ.t(d, hd, h2, xs, hl, pre, K, hx, 128n, Q, 0n, hQ0, T5.hzb(d, L, Q, hQ, hB))) : {Ustar.hdr_live(Ustar.hz_of(Ustar.Hz{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), _}), off) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, U64.zero(), 0, off, True{}} : Ustar.Hdr}
   {==}
 
 # the end through hx_kind and hdr_step: no entries
-def END(+g: Nat, -a: Array<U32>, +off: U32, +n: U32) -> {T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.Hdr{a, SNil{}, 0, 0, off, True{}}), n)) == T.WEnd{} : T.Ws}:
+def END(+g: Nat, -a: Array<U32>, +off: U32, +n: U32) -> {T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.Hdr{a, SNil{}, U64.zero(), 0, off, True{}}), n)) == T.WEnd{} : T.Ws}:
   match g:
     case 0n:
       {==}

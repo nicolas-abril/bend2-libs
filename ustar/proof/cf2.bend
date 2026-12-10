@@ -65,11 +65,11 @@ def MODU(+q: Nat, +r: Nat, +hr: {Nat.is_lt(r, 512n) == True{} : Bool}) -> {Nat.m
 # padding
 # -------
 
-def PADc(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hM: {Nat.mod(U32.to_nat(n), 512n) == Rr : Nat}) -> {U32.to_nat(Ustar.padding(n)) == U.pad512(U32.to_nat(n)) : Nat}:
+def PADc(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hM: {Nat.mod(U32.to_nat(n), 512n) == Rr : Nat}) -> {U32.to_nat(Ustar.pad32(n)) == U.pad512(U32.to_nat(n)) : Nat}:
   match Rr:
     case 0n:
       +ep = Equal.cong(U32, U32, z => ((512 - z) % 512 : U32), (n % 512 : U32), 0, Nt.uinj((n % 512 : U32), 0, eR))
-      Equal.trans(Nat, U32.to_nat(Ustar.padding(n)), U32.to_nat(((512 - 0) % 512 : U32)), U.pad512(U32.to_nat(n)), Equal.cong(U32, Nat, z => U32.to_nat(z), Ustar.padding(n), ((512 - 0) % 512 : U32), ep),
+      Equal.trans(Nat, U32.to_nat(Ustar.pad32(n)), U32.to_nat(((512 - 0) % 512 : U32)), U.pad512(U32.to_nat(n)), Equal.cong(U32, Nat, z => U32.to_nat(z), Ustar.pad32(n), ((512 - 0) % 512 : U32), ep),
         Equal.cong(Nat, Nat, z => Nat.mod(Nat.sub(512n, z), 512n), 0n, Nat.mod(U32.to_nat(n), 512n), Equal.sym(Nat, Nat.mod(U32.to_nat(n), 512n), 0n, hM)))
     case 1n+(+R1):
       +r = (n % 512 : U32)
@@ -79,13 +79,13 @@ def PADc(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hM: 
       +h512 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(512), U32.to_nat(r)), Nat.is_lt(U32.to_nat(512), 1n+R1), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(512), z), U32.to_nat(r), 1n+R1, eR), nl)
       +et = Equal.trans(Nat, U32.to_nat((512 - r : U32)), Nat.sub(U32.to_nat(512), U32.to_nat(r)), S, Arr.BP.U.sub(512, r, h512), Equal.cong(Nat, Nat, z => Nat.sub(U32.to_nat(512), z), U32.to_nat(r), 1n+R1, eR))
       +ht = Equal.trans(Bool, Nat.is_lt(U32.to_nat((512 - r : U32)), U32.to_nat(512)), Nat.is_lt(S, U32.to_nat(512)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(512)), U32.to_nat((512 - r : U32)), S, et), T2.sub.lt512(R1))
-      +ep = Equal.trans(Nat, U32.to_nat(Ustar.padding(n)), U32.to_nat((512 - r : U32)), S, T2.mod512.small((512 - r : U32), ht), et)
-      Equal.trans(Nat, U32.to_nat(Ustar.padding(n)), S, U.pad512(U32.to_nat(n)), ep,
+      +ep = Equal.trans(Nat, U32.to_nat(Ustar.pad32(n)), U32.to_nat((512 - r : U32)), S, T2.mod512.small((512 - r : U32), ht), et)
+      Equal.trans(Nat, U32.to_nat(Ustar.pad32(n)), S, U.pad512(U32.to_nat(n)), ep,
         Equal.trans(Nat, S, Nat.mod(S, 512n), U.pad512(U32.to_nat(n)), Equal.sym(Nat, Nat.mod(S, 512n), S, MODU(0n, S, T2.sub.lt512(R1))),
           Equal.cong(Nat, Nat, z => Nat.mod(Nat.sub(512n, z), 512n), 1n+R1, Nat.mod(U32.to_nat(n), 512n), Equal.sym(Nat, Nat.mod(U32.to_nat(n), 512n), 1n+R1, hM))))
 
 # the tool's padding is SPEC's pad512
-def PADN(+n: U32) -> {U32.to_nat(Ustar.padding(n)) == U.pad512(U32.to_nat(n)) : Nat}:
+def PADN(+n: U32) -> {U32.to_nat(Ustar.pad32(n)) == U.pad512(U32.to_nat(n)) : Nat}:
   +N = U32.to_nat(n)
   +Qn = U32.to_nat((n / 512 : U32))
   +Rr = U32.to_nat((n % 512 : U32))
