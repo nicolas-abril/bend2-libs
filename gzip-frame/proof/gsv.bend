@@ -22,6 +22,7 @@ import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
+import ../../deflate/proof/wfill.bend as Wf
 
 # The model
 # ---------
@@ -311,3 +312,80 @@ def HKG.h(X: List<&2, U32>, +R: List<&2, U32>, +flg: U32, +h: Rr.Hp, +o: Bool, +
       +hk1 = Equal.trans(Rr.Hp & List<&2, U32>, Gs.hk(Con{x, BL.app(t, R)}, flg, h, True{}), Gs.hk(Con{x, BL.app(t, R)}, flg, h, o), (Rr.HEnd{}, R),
         Equal.cong(Bool, Rr.Hp & List<&2, U32>, v => Gs.hk(Con{x, BL.app(t, R)}, flg, h, v), True{}, o, Equal.sym(Bool, o, True{}, ho)), hk)
       HKG.h(t, R, flg, hb1, Rr.hs_open(hb1), hk1)
+
+# st_scan over the window
+# ----------------------
+
+def SUB0(+b: Nat) -> {Nat.sub(b, 0n) == b : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      {==}
+
+def SUBADD(h: Nat, +b: Nat) -> {Nat.sub(Nat.add(h, b), h) == b : Nat}:
+  match h:
+    case 0n:
+      SUB0(b)
+    case 1n+(+p):
+      SUBADD(p, b)
+
+# Exported: st_scan with the reader at p, after W, in the window zw = W ++
+# Y packed at depth d: the scan of Y (HSL, with fuel |Y|)
+def SC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(zw) : Nat}, +W: List<&2, U32>, +Y: List<&2, U32>, +hz: {zw == BL.app(W, Y) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(W) : Nat}, -out: Array<U32>, +pos: U32, +flg: U32, +h: Rr.Hp, +total: U32, +eof: Bool) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, total, eof) == Rr.sc_end(hzw(H2.AZ(d, zw), hzq(Y, flg, h, Rr.hs_open(h), p)), out, pos, n, flg, total, eof) : Rr.Rd}:
+  +LW = Pk.lenn(W)
+  +LY = Pk.lenn(Y)
+  +eL = Equal.trans(Nat, Pk.lenn(zw), Pk.lenn(BL.app(W, Y)), Nat.add(LW, LY), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), zw, BL.app(W, Y), hz), Lk.lenn.app(W, Y))
+  +hge = Wf.RWL(Pk.lenn(zw), Nat.add(LW, LY), LW, False{}, eL, Nt.le.nlt(LW, Nat.add(LW, LY), Nt.le.addr(LW, LY)))
+  +eS = Equal.trans(Nat, U32.to_nat((n - p : U32)), Nat.sub(Pk.lenn(zw), LW), LY, Wf.USUB(n, p, Pk.lenn(zw), LW, hn, hp, hge),
+    Equal.trans(Nat, Nat.sub(Pk.lenn(zw), LW), Nat.sub(Nat.add(LW, LY), LW), LY, Equal.cong(Nat, Nat, v => Nat.sub(v, LW), Pk.lenn(zw), Nat.add(LW, LY), eL), SUBADD(LW, LY)))
+  +hf = Nt.le.rwb(LY, LY, U32.to_nat((n - p : U32)), Equal.sym(Nat, U32.to_nat((n - p : U32)), LY, eS), Nt.le.refl(LY))
+  Equal.cong(Rr.Hz, Rr.Rd, s => Rr.sc_end(s, out, pos, n, flg, total, eof), Rr.hs_loop(U32.to_nat((n - p : U32)), Rr.Hz{H2.AZ(d, zw), p, h, Bool.and(U32.is_lt(p, n), Rr.hs_open(h))}, n, flg), hzw(H2.AZ(d, zw), hzq(Y, flg, h, Rr.hs_open(h), p)),
+    HSL(U32.to_nat((n - p : U32)), d, hd, h2, zw, hL, n, hn, W, Y, hz, p, hp, hf, flg, h, Rr.hs_open(h)))
+
+# Exported: the rest X of a header (from the phase h: the scan goes on
+# through X and ends in HEnd) whole in the window after W, then anything:
+# the scan ends at X's end (sc_at with the header closed: the deflate data
+# if 1024 bytes follow or at the input's end, else more input)
+def SC.w(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(zw) : Nat}, +W: List<&2, U32>, +X: List<&2, U32>, +R: List<&2, U32>, +hz: {zw == BL.app(W, BL.app(X, R)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(W) : Nat}, -out: Array<U32>, +pos: U32, +flg: U32, +h: Rr.Hp, +total: U32, +eof: Bool, +hg: {gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, total, eof) == Rr.sc_at(False{}, H2.AZ(d, zw), out, Lk.posn(X, p), pos, n, flg, Rr.HEnd{}, total, eof) : Rr.Rd}:
+  Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), hzq(BL.app(X, R), flg, h, Rr.hs_open(h), p)), out, pos, n, flg, total, eof), Rr.sc_at(False{}, H2.AZ(d, zw), out, Lk.posn(X, p), pos, n, flg, Rr.HEnd{}, total, eof),
+    SC(d, hd, h2, zw, hL, n, hn, W, BL.app(X, R), hz, p, hp, out, pos, flg, h, total, eof),
+    Equal.cong(U32 & Rr.Hp, Rr.Rd, r => Rr.sc_end(hzw(H2.AZ(d, zw), r), out, pos, n, flg, total, eof), hzq(BL.app(X, R), flg, h, Rr.hs_open(h), p), (Lk.posn(X, p), Rr.HEnd{}), ZW(X, R, flg, h, p, hg, hb, he)))
+
+# Exported: the window ends inside the header: the scan goes on through
+# Y, the window's bytes after W, and stops at the window's end in Y's
+# phase (sc_at: while that is open, more input, the phase kept)
+def SC.c(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(zw) : Nat}, +W: List<&2, U32>, +Y: List<&2, U32>, +hz: {zw == BL.app(W, Y) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(W) : Nat}, -out: Array<U32>, +pos: U32, +flg: U32, +h: Rr.Hp, +total: U32, +eof: Bool, +hg: {gor(Y, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(Y) == True{} : Bool}) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, total, eof) == Rr.sc_at(Rr.hs_open(hkh(Y, flg, h)), H2.AZ(d, zw), out, Lk.posn(Y, p), pos, n, flg, hkh(Y, flg, h), total, eof) : Rr.Rd}:
+  Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), hzq(Y, flg, h, Rr.hs_open(h), p)), out, pos, n, flg, total, eof), Rr.sc_at(Rr.hs_open(hkh(Y, flg, h)), H2.AZ(d, zw), out, Lk.posn(Y, p), pos, n, flg, hkh(Y, flg, h), total, eof),
+    SC(d, hd, h2, zw, hL, n, hn, W, Y, hz, p, hp, out, pos, flg, h, total, eof),
+    Equal.cong(U32 & Rr.Hp, Rr.Rd, r => Rr.sc_end(hzw(H2.AZ(d, zw), r), out, pos, n, flg, total, eof), hzq(Y, flg, h, Rr.hs_open(h), p), (Lk.posn(Y, p), hkh(Y, flg, h)), ZA0(Y, flg, h, Rr.hs_open(h), p, hg, hb)))
+
+# A header cut by the window: what the scan keeps
+# -----------------------------------------------
+
+# Exported: the rest Y ++ X2 of a header, cut after Y: the scan goes on
+# through Y ...
+def CK.g(+Y: List<&2, U32>, +X2: List<&2, U32>, +flg: U32, +h: Rr.Hp, +hg: {gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)) == True{} : Bool}) -> {gor(Y, flg, h, Rr.hs_open(h)) == True{} : Bool}:
+  Arr.BP.and.l(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, hkh(Y, flg, h), gof(Y, flg, h, Rr.hs_open(h))),
+    Equal.trans(Bool, Bool.and(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, hkh(Y, flg, h), gof(Y, flg, h, Rr.hs_open(h)))), gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)), True{},
+      Equal.sym(Bool, gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)), Bool.and(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, hkh(Y, flg, h), gof(Y, flg, h, Rr.hs_open(h)))), GORA(Y, X2, flg, h, Rr.hs_open(h))), hg))
+
+# ... and on through X2 from Y's phase ...
+def CK.r(+Y: List<&2, U32>, +X2: List<&2, U32>, +flg: U32, +h: Rr.Hp, +hg: {gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)) == True{} : Bool}) -> {gor(X2, flg, hkh(Y, flg, h), Rr.hs_open(hkh(Y, flg, h))) == True{} : Bool}:
+  +h1 = hkh(Y, flg, h)
+  +g1 = gof(Y, flg, h, Rr.hs_open(h))
+  +e = Arr.BP.and.r(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, h1, g1),
+    Equal.trans(Bool, Bool.and(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, h1, g1)), gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)), True{},
+      Equal.sym(Bool, gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)), Bool.and(gor(Y, flg, h, Rr.hs_open(h)), gor(X2, flg, h1, g1)), GORA(Y, X2, flg, h, Rr.hs_open(h))), hg))
+  Equal.trans(Bool, gor(X2, flg, h1, Rr.hs_open(h1)), gor(X2, flg, h1, g1), True{},
+    Equal.cong(Bool, Bool, v => gor(X2, flg, h1, v), Rr.hs_open(h1), g1, Equal.sym(Bool, g1, Rr.hs_open(h1), GOF(Y, flg, h))), e)
+
+# ... so Y's phase is open (X2 has a byte to read) ...
+def CK.o(+Y: List<&2, U32>, +x: U32, +X3: List<&2, U32>, +flg: U32, +h: Rr.Hp, +hg: {gor(BL.app(Y, Con{x, X3}), flg, h, Rr.hs_open(h)) == True{} : Bool}) -> {Rr.hs_open(hkh(Y, flg, h)) == True{} : Bool}:
+  +h1 = hkh(Y, flg, h)
+  +hb1 = Rr.hs_byte(flg, h1, x)
+  Arr.BP.and.l(Rr.hs_open(h1), gor(X3, flg, hb1, Rr.hs_open(hb1)), CK.r(Y, Con{x, X3}, flg, h, hg))
+
+# ... and X2 ends the header
+def CK.h(+Y: List<&2, U32>, +X2: List<&2, U32>, +flg: U32, +h: Rr.Hp, +he: {hkh(BL.app(Y, X2), flg, h) == Rr.HEnd{} : Rr.Hp}) -> {hkh(X2, flg, hkh(Y, flg, h)) == Rr.HEnd{} : Rr.Hp}:
+  Equal.trans(Rr.Hp, hkh(X2, flg, hkh(Y, flg, h)), hkh(BL.app(Y, X2), flg, h), Rr.HEnd{}, Equal.sym(Rr.Hp, hkh(BL.app(Y, X2), flg, h), hkh(X2, flg, hkh(Y, flg, h)), HKHA(Y, X2, flg, h)), he)
