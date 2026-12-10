@@ -2278,16 +2278,25 @@ def list_has_null(+values: List<&2, A.CypherValue>) -> Bool:
 def range_argument_error_list() -> R.CypherEval<List<&2, A.CypherValue>>:
   R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}}
 
+# When the fuel runs out: the values so far if the range was capped (stop_ok), else an error.
+def range_values_stop(stop_ok: Bool, acc: List<&2, A.CypherValue>) -> R.CypherEval<List<&2, A.CypherValue>>:
+  match stop_ok:
+    case True{}:
+      R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
+    case False{}:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+
 def range_values_go(
   +fuel: Nat,
   +current: A.CypherValue,
   +end: A.CypherValue,
   +step: A.CypherValue,
-  +acc: List<&2, A.CypherValue>
+  +acc: List<&2, A.CypherValue>,
+  stop_ok: Bool
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
   match fuel:
     case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
+      range_values_stop(stop_ok, acc)
     case 1n+next_fuel:
       maybe_fold(
         I.CypherIntegerOrder,
@@ -2310,7 +2319,7 @@ def range_values_go(
                 R.CypherEval<List<&2, A.CypherValue>>,
                 checked_wide(I.integer_add(current, step)),
                 error => R.eval_error{error},
-                next => range_values_go(next_fuel, next, end, step, current <> acc)
+                next => range_values_go(next_fuel, next, end, step, current <> acc, stop_ok)
               ),
               R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
             )
@@ -2320,7 +2329,9 @@ def range_values_go(
 def range_value_step(
   +start: A.CypherValue,
   +end: A.CypherValue,
-  +step: A.CypherValue
+  +step: A.CypherValue,
+  fuel: Nat,
+  stop_ok: Bool
 ) -> R.CypherEval<A.CypherValue>:
   Bool.pick(
     R.CypherEval<A.CypherValue>,
@@ -2336,7 +2347,7 @@ def range_value_step(
         eval_fold(
           List<&2, A.CypherValue>,
           R.CypherEval<A.CypherValue>,
-          range_values_go(1073741824n, start, end, step, Nil{}),
+          range_values_go(fuel, start, end, step, Nil{}, stop_ok),
           error => R.eval_error{error},
           values => R.eval_ok{A.cypher_list{values}}
         )
@@ -2348,11 +2359,24 @@ def range_value_step(
 def range_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case [start, end]:
-      range_value_step(start, end, A.cypher_integer{1})
+      range_value_step(start, end, A.cypher_integer{1}, 1073741824n, False{})
     case [start, end, step]:
-      range_value_step(start, end, step)
+      range_value_step(start, end, step, 1073741824n, False{})
     case _:
       arity_error("range", 2, R.runtime_list_length(A.CypherValue, args))
+
+# range(...) cut to its first `cap` values (for an UNWIND whose rows past `cap` are never read)
+def range_value_capped(+args: List<&2, A.CypherValue>, cap: Nat) -> R.CypherEval<A.CypherValue>:
+  match args:
+    case [start, end]:
+      range_value_step(start, end, A.cypher_integer{1}, cap, True{})
+    case [start, end, step]:
+      range_value_step(start, end, step, cap, True{})
+    case _:
+      arity_error("range", 2, R.runtime_list_length(A.CypherValue, args))
+
+def is_range_name(name: String) -> Bool:
+  String.eq(String.to_lower(name), "range")
 
 def split_separator(text: String, separator: String) -> R.CypherEval<A.CypherValue>:
   match separator:

@@ -117,7 +117,6 @@ UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
         for line in lines
     },
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
-    ("expressions/aggregation/Aggregation3.feature", 51): "evaluation fuel is insufficient",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
     ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",
 }
