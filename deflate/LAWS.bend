@@ -10,6 +10,7 @@ import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as S
 import ./wdrive.bend as Wd
 import ../u64/u64.bend as U64
+import ./batches.bend as Bt
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -81,6 +82,22 @@ law stream_cons:
   for -u: List<&1, List<&2, U32>>
   for h: List<&2, U32>
   {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
+
+# The stream's size, for inputs of any size
+# -----------------------------------------
+# How far the encoder can expand its input: the batched stream of any
+# batches that fit (batches.bend's batches_fit: each at most 60 chunks, its
+# U32 count exact; any number of batches, any total size), at every level,
+# each batch compressed with the bytes before it as the dictionary and only
+# the last final, is at most 3/2 of the bytes and 91.5 bytes a batch more:
+# 2 |stream| <= 3 |bytes| + 183 batches. (Level 0 writes stored blocks, 5
+# bytes per 65535; above, a block falls back to stored when coding would
+# not pay.)
+law stream_size:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  {Nat.is_lt(Nat.double(Pk.lenn(R.stream_bytes(level, bs))), 1n+Nat.add(Nat.mul(3n, Pk.lenn(R.all_bytes(bs))), Nat.mul(Bt.batch_count(bs), 183n))) == True{} : Bool}
 
 # The codec against the specification (SPEC.bend)
 # -----------------------------------------------

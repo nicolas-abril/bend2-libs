@@ -14,6 +14,7 @@ import ./SPEC.bend as G
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ../u64/u64.bend as U64
+import ../deflate/batches.bend as Bt
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -103,6 +104,40 @@ law size:
   for ok: {R.batches_ok(bs) == True{} : Bool}
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
+
+# The member's size, for any batches, CRC and size: the DEFLATE stream and
+# 18 bytes (the 10-byte header and the 8-byte trailer)
+law member_size:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  {Pk.lenn(GR.gz_stream(level, crc, bs, n)) == Nat.add(Pk.lenn(R.stream_bytes(level, bs)), 18n) : Nat}
+
+# How far tar -z can expand its input, for inputs of any size: with every
+# batch fitting (gralha-deflate's batches.bend, batches_fit: at most 60 chunks, its U32
+# count exact; any number of batches), the member is at most 3/2 of the
+# bytes, 91.5 bytes a batch and 18 bytes more (gralha-deflate's
+# stream_size): 2 |member| <= 3 |bytes| + 183 batches + 36
+law size_any:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  {Nat.is_lt(Nat.double(Pk.lenn(GR.gz_stream(level, crc, bs, n))), 1n+Nat.add(Nat.add(Nat.mul(3n, Pk.lenn(R.all_bytes(bs))), Nat.mul(Bt.batch_count(bs), 183n)), 36n)) == True{} : Bool}
+
+# ... so an archive below 2^62 bytes, in fewer than 2^56 batches that fit,
+# makes a member below 2^64 bytes (the bound source_complete reads)
+law size_u64:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for hn: {Nat.is_lt(Pk.lenn(R.all_bytes(bs)), U64.up(62n, 1n)) == True{} : Bool}
+  for hj: {Nat.is_lt(Bt.batch_count(bs), U64.up(56n, 1n)) == True{} : Bool}
+  {Nat.is_lt(Pk.lenn(GR.gz_stream(level, crc, bs, n)), U64.up(64n, 1n)) == True{} : Bool}
 
 # What the encoder writes. The header (Gz.header on a new Sink): ID1 31,
 # ID2 139, CM 8 (DEFLATE), FLG 0, MTIME 0 (four bytes), XFL (2 at level 9,
