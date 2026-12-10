@@ -735,7 +735,20 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
     if value == "NaN":
         raise ValueError(f"unsupported TCK value: {value}")
     if re.fullmatch(r"[+-]?(?:\d+\.\d*|\d*\.\d+)(?:[eE][+-]?\d+)?", value):
-        return f"A.cypher_float{{{value}}}"
+        # Bend's float literal is digits.digits, unsigned: an exponent or a
+        # bare leading/trailing dot is written out, a sign as 0.0 - x
+        from decimal import Decimal
+        number = Decimal(value)
+        digits = format(abs(number), "f")
+        if "." not in digits:
+            digits += ".0"
+        if digits.startswith("."):
+            digits = "0" + digits
+        if digits.endswith("."):
+            digits += "0"
+        if number < 0:
+            return f"A.cypher_float{{F32.sub(0.0, {digits})}}"
+        return f"A.cypher_float{{{digits}}}"
     if value.startswith("'") and value.endswith("'"):
         inner = unquote_string(value)
         # TCK represents temporal values as quoted strings in expected tables
