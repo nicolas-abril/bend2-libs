@@ -42,6 +42,34 @@ def ents(ms: List<&1, T.Member>) -> List<&2, U.Ent>:
     case Con{T.Member{name, data}, t}:
       U.Ent{48, BL.str_bytes(name), data} <> ents(t)
 
+# n < 2^k from T.below(k, n): halving keeps n = 2 * div + mod, mod < 2
+def L1(+Ub: Nat, +qa: Nat, +ra: Nat, +hq: {Nat.is_lt(qa, Ub) == True{} : Bool}, +hr: {Nat.is_lt(ra, 2n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.mul(qa, 2n), ra), Nat.double(Ub)) == True{} : Bool}:
+  match Ub qa ra:
+    case 0n qa ra:
+      Nt.nolt0({Nat.is_lt(Nat.add(Nat.mul(qa, 2n), ra), Nat.double(0n)) == True{} : Bool}, qa, hq)
+    case 1n+(+u) 0n 0n:
+      {==}
+    case 1n+(+u) 0n 1n+(+r1):
+      match r1:
+        case 0n:
+          {==}
+        case 1n+(+r2):
+          Nt.nolt0({Nat.is_lt(Nat.add(Nat.mul(0n, 2n), 2n+r2), Nat.double(1n+u)) == True{} : Bool}, r2, hr)
+    case 1n+(+u) 1n+(+q1) ra:
+      L1(u, q1, ra, hq, hr)
+
+def BELOW(k: Nat, +n: Nat, +h: {T.below(k, n) == True{} : Bool}) -> {Nat.is_lt(n, U64.up(k, 1n)) == True{} : Bool}:
+  match k:
+    case 0n:
+      match n:
+        case 0n:
+          {==}
+        case 1n+(+m):
+          Nt.clash.ft({Nat.is_lt(1n+m, U64.up(0n, 1n)) == True{} : Bool}, h)
+    case 1n+(+p):
+      %DGT.DMg(2n, n, {==}) : {Nat.is_lt(_, Nat.double(U64.up(p, 1n))) == True{} : Bool}
+      L1(U64.up(p, 1n), Nat.div(n, 2n), Nat.mod(n, 2n), BELOW(p, Nat.div(n, 2n), h), DGT.DMr(2n, n, {==}))
+
 # Lengths
 # -------
 
@@ -397,7 +425,7 @@ def TAR(c: List<&2, T5.Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Boo
       +ok1 = Arr.BP.and.l(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(T5.mup(t)), ok)
       +hn = Arr.BP.and.l(T.nchars_ok(name), BL.bytes_ok(data), ok1)
       +okt = Arr.BP.and.r(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(T5.mup(t)), ok)
-      STEP(Ustar.needs_pax(name), Ustar.big_size(T.size_of(data)), name, data, T.xarchive(T5.mup(t)), ents(T5.mup(t)), TAR(t, K, hK1, hq, hK2, h1023, okt, Arr.BP.and.r(Bool.and(BL.large(BL.str_bytes(name)), Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n))), T.xsizes_ok(T5.mup(t)), fit)), {==}, {==}, hn, Arr.BP.and.r(BL.large(BL.str_bytes(name)), Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n)), Arr.BP.and.l(Bool.and(BL.large(BL.str_bytes(name)), Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n))), T.xsizes_ok(T5.mup(t)), fit)), K, hK2, NBD.d(name, K, hK1, hq, hK2, h1023, Arr.BP.and.l(BL.large(BL.str_bytes(name)), Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n)), Arr.BP.and.l(Bool.and(BL.large(BL.str_bytes(name)), Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n))), T.xsizes_ok(T5.mup(t)), fit))))
+      STEP(Ustar.needs_pax(name), Ustar.big_size(T.size_of(data)), name, data, T.xarchive(T5.mup(t)), ents(T5.mup(t)), TAR(t, K, hK1, hq, hK2, h1023, okt, Arr.BP.and.r(Bool.and(BL.large(BL.str_bytes(name)), T.below(64n, List.length(&2, U32, data))), T.xsizes_ok(T5.mup(t)), fit)), {==}, {==}, hn, BELOW(64n, List.length(&2, U32, data), Arr.BP.and.r(BL.large(BL.str_bytes(name)), T.below(64n, List.length(&2, U32, data)), Arr.BP.and.l(Bool.and(BL.large(BL.str_bytes(name)), T.below(64n, List.length(&2, U32, data))), T.xsizes_ok(T5.mup(t)), fit))), K, hK2, NBD.d(name, K, hK1, hq, hK2, h1023, Arr.BP.and.l(BL.large(BL.str_bytes(name)), T.below(64n, List.length(&2, U32, data)), Arr.BP.and.l(Bool.and(BL.large(BL.str_bytes(name)), T.below(64n, List.length(&2, U32, data))), T.xsizes_ok(T5.mup(t)), fit))))
 
 # The bytes
 # ---------

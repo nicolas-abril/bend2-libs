@@ -180,12 +180,20 @@ def xmembers_ok(ms: List<&1, Member>) -> Bool:
     case Con{Member{name, data}, t}:
       nchars_ok(name) && BL.bytes_ok(data) && xmembers_ok(t)
 
+# n < 2^k, halving k times (no closed power to unfold)
+def below(k: Nat, n: Nat) -> Bool:
+  match k:
+    case 0n:
+      Nat.is_eq(n, 0n)
+    case 1n+p:
+      below(p, Nat.div(n, 2n))
+
 # the sizes conforms covers: every name under 1 GiB (its pax record's
 # length is a U32), every member's data under 2^64 bytes (its size is a
-# U64)
+# U64; below(64n, n) is n < 2^64)
 def xsizes_ok(ms: List<&1, Member>) -> Bool:
   match ms:
     case Nil{}:
       True{}
     case Con{Member{name, data}, t}:
-      BL.large(BL.str_bytes(name)) && Nat.is_lt(List.length(&2, U32, data), U64.up(64n, 1n)) && xsizes_ok(t)
+      BL.large(BL.str_bytes(name)) && below(64n, List.length(&2, U32, data)) && xsizes_ok(t)
