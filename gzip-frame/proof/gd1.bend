@@ -80,15 +80,27 @@ def mk(+x: RX, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat) -
     case XM{+os, +pos, +s, +crc, +cnt, +total, +from, +eof}:
       Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), crc, cnt, total, from, Rr.AMem{}, eof, Rr.RGo{}}
 
+# what the drive ends with, by the run's mode: read out (KOk), damage
+def fin(+KM: R4.Km, +out: List<&2, U32>, v: Dr.Dv) -> Bool:
+  match KM:
+    case R4.KOk{}:
+      Dr.ok(out, v)
+    case R4.KNo{}:
+      Dr.bad(v)
+    case R4.KDm{}:
+      Dr.bad(v)
+    case R4.KBad{+n0, +c, +s}:
+      Dr.bad(v)
+
 # Exported: the drive's invariant with f steps of fuel
-def GQ(ds: Dr.Ds, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +cin: U32, +d: Nat, +e: Nat, +lim: U32, +Q: Nat, +w: Bool) -> Data:
+def GQ(+KM: R4.Km, ds: Dr.Ds, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +cin: U32, +d: Nat, +e: Nat, +lim: U32, +Q: Nat, +w: Bool) -> Data:
   match ds:
     case Dr.DEnd{+acc, st}:
-      {Dr.ok(out, Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}) == True{} : Bool}
+      {fin(KM, out, Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}) == True{} : Bool}
     case Dr.DQ{q, +ss, +base, +acc}:
       Sigma<&2, &2, Nat, k => Sigma<&2, &2, RX, x => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Nat, I => Sigma<&2, &2, Nat, N => Sigma<&2, &2, U32, n => Sigma<&2, &2, Bool, eof => Sigma<&2, &2, U64.U64, inb => Sigma<&2, &2, List<&2, U32>, G =>
       Sigma<&2, &2, {q == Rr.gs_after(Rr.go(k, mk(x, d, z, I, N, n, e), lim), Rr.Gi{inb, zn, cin}) : Rr.Gq}, _ =>
-      Sigma<&2, &2, R4.RI(mk(x, d, z, I, N, n, e), d, z, I, N, n, eof, e, lim, Q, G, out, m), _ =>
+      Sigma<&2, &2, R4.RI(KM, mk(x, d, z, I, N, n, e), d, z, I, N, n, eof, e, lim, Q, G, out, m), _ =>
       Sigma<&2, &2, {Nat.is_lt(m, k) == True{} : Bool}, _ =>
       Sigma<&2, &2, {U32.to_nat(n) == N : Nat}, _ =>
       Sigma<&2, &2, {U64.to_nat(inb) == I : Nat}, _ =>
@@ -102,13 +114,13 @@ def GQ(ds: Dr.Ds, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64,
       {Nat.is_lt(Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G))), Wc.qm(Q, f)) == True{} : Bool}>>>>>>>>>>>>>>>>>>>>>
 
 # Exported: moved along an equation of drive states
-def GQT(-a: Dr.Ds, -b: Dr.Ds, +eab: {a == b : Dr.Ds}, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +cin: U32, +d: Nat, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, h: GQ(a, f, z, out, zn, cin, d, e, lim, Q, w)) -> GQ(b, f, z, out, zn, cin, d, e, lim, Q, w):
-  %eab : GQ(_, f, z, out, zn, cin, d, e, lim, Q, w)
+def GQT(+KM: R4.Km, -a: Dr.Ds, -b: Dr.Ds, +eab: {a == b : Dr.Ds}, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +cin: U32, +d: Nat, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, h: GQ(KM, a, f, z, out, zn, cin, d, e, lim, Q, w)) -> GQ(KM, b, f, z, out, zn, cin, d, e, lim, Q, w):
+  %eab : GQ(KM, _, f, z, out, zn, cin, d, e, lim, Q, w)
   h
 
 # Exported: RIn at a byte p: not at the input's end, p within 1024 bytes
 # of the window's end
-def SNX(+eof: Bool, +N: Nat, +lim: U32, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hs: {R4.sok(Rr.RIn{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool})
+def SNX(+KM: R4.Km, +eof: Bool, +N: Nat, +lim: U32, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hs: {R4.sok(KM, Rr.RIn{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool})
     -> Sigma<&2, &2, {eof == False{} : Bool}, _ => {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}>:
   match eof:
     case True{}:

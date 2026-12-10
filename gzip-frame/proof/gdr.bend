@@ -15,6 +15,7 @@ import ../../deflate/proof/outbuf.bend as Ob
 import ../../deflate/proof/wacc.bend as Wc
 import ../../deflate/proof/stream.bend as St
 import ../../u64/u64.bend as U64
+import ./gs4.bend as R4
 import ./gd1.bend as Gq
 import ./gd9.bend as Gs
 import ../../proof-kit/lists.bend as Lk
@@ -23,8 +24,8 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 
 # no fuel left at a DQ state: absurd
-def DQ0(+z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, -q: Rr.Gq, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +h: Gq.GQ(Dr.DQ{q, ss, base, acc}, 0n, z, out, zn, cin, d, e, lim, Q, w))
-    -> {Dr.ok(out, Dr.drive(0n, Dr.DQ{q, ss, base, acc}, z, lim)) == True{} : Bool}:
+def DQ0(+KM: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, -q: Rr.Gq, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +h: Gq.GQ(KM, Dr.DQ{q, ss, base, acc}, 0n, z, out, zn, cin, d, e, lim, Q, w))
+    -> {Gq.fin(KM, out, Dr.drive(0n, Dr.DQ{q, ss, base, acc}, z, lim)) == True{} : Bool}:
   match h:
     case (+k, q0):
       match q0:
@@ -67,21 +68,21 @@ def DQ0(+z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(
                                                                                 case (+hacc, q19):
                                                                                   match q19:
                                                                                     case (+hss, +hf):
-                                                                                      Nt.nolt0({Dr.ok(out, Dr.drive(0n, Dr.DQ{q, ss, base, acc}, z, lim)) == True{} : Bool}, Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G))), hf)
+                                                                                      Nt.nolt0({Gq.fin(KM, out, Dr.drive(0n, Dr.DQ{q, ss, base, acc}, z, lim)) == True{} : Bool}, Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G))), hf)
 
 # Exported: the drive reads out
-def DRV(f: Nat, ds: Dr.Ds, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat}, +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, +hBK: {Nat.is_lt(Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +h: Gq.GQ(ds, f, z, out, zn, cin, d, e, lim, Q, w))
-    -> {Dr.ok(out, Dr.drive(f, ds, z, lim)) == True{} : Bool}:
+def DRV(+KM: R4.Km, f: Nat, ds: Dr.Ds, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat}, +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, +hBK: {Nat.is_lt(Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +h: Gq.GQ(KM, ds, f, z, out, zn, cin, d, e, lim, Q, w))
+    -> {Gq.fin(KM, out, Dr.drive(f, ds, z, lim)) == True{} : Bool}:
   match f:
     case 0n:
       match ds:
         case Dr.DEnd{+acc, st}:
           h
         case Dr.DQ{q, +ss, +base, +acc}:
-          DQ0(z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, q, ss, base, acc, h)
+          DQ0(KM, z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, q, ss, base, acc, h)
     case 1n+(+p):
       match ds:
         case Dr.DEnd{+acc, st}:
           h
         case Dr.DQ{q, +ss, +base, +acc}:
-          DRV(p, Dr.dstep(lim, q, z, ss, base, acc), z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hBK, Gs.DSTEP(z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, p, hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hBK, q, ss, base, acc, h))
+          DRV(KM, p, Dr.dstep(lim, q, z, ss, base, acc), z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hBK, Gs.DSTEP(KM, z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, p, hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hBK, q, ss, base, acc, h))

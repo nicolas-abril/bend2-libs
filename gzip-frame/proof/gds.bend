@@ -121,7 +121,7 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>,
   +f7 = Wf.RWR(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Nat.add(qM, qP), True{}, Wl.QADD(Q, M4, P), f6)
   +hfuel = Nt.LTLE(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Wc.qm(Q, fuel), f7, Wc.QMM(Q, Nat.add(M4, P), fuel, Wt.LEL(Nat.add(M4, P), fuel, hf)))
   +hfm = Wf.RWL(Nat.add(qS, Nat.sub(LO, 0n)), Nat.add(qS, LO), Wc.qm(Q, fuel), True{}, Equal.cong(Nat, Nat, y => Nat.add(qS, y), Nat.sub(LO, 0n), LO, Gd.SUB0(LO)), hfuel)
-  Gr.DRV(fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, N), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, out, zn, hzn, W, hW, hz, cin, d, hd, h2, 18n, lim, Q, w, Gw.GZB(1n+L, z, out, Nt.lt.self(L), v), ho, {==}, {==}, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, BK(d, hd29),
+  Gr.DRV(R4.KOk{}, fuel, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, N), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, z, out, zn, hzn, W, hW, hz, cin, d, hd, h2, 18n, lim, Q, w, Gw.GZB(1n+L, z, out, Nt.lt.self(L), v), ho, {==}, {==}, hlim3, hlimQ, hQ, Q4, hQ4, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, BK(d, hd29),
     (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), ([],
       (HQ0(z, d, hd, h2, k, hNB, zn, cin, lim),
       (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (v, {==})))))))))))))))))),
