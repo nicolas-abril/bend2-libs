@@ -115,6 +115,13 @@ cannot copy, so L2 is equational rather than predicate-based:
   into P[a], so the equation often needs `Equal.sym`.
 - U32 literals are cheap to compare (32 bits): state limits as U32 terms
   (`pow2(24n)`) and reach Nats through `AR.pow.val`.
+- Stack overflows met in gzip-frame/proof/gsk.bend (not type errors, so
+  bisect): a call to a def defined further down the file; a non-erased
+  parameter of a reader type (`+at: Rr.At`, `+ok: Rr.Rs`: make it `-`);
+  a `match eof` whose return type is a Sigma over `st_hdr(.., eof, ..)`,
+  even with undefined cases (give one def per value instead); a local fact
+  named like a parameter (`q1`). Bisect with copies that keep the first j
+  lets and return `{z == z}` by `{==}`.
 
 ## Effects (to do before the final gate)
 
@@ -370,6 +377,283 @@ the generated ones have a gen_*.py that reproduces them byte for byte):
   trailer's check fails whatever array the last ISIZE sized (gzwa FEN
   gives its end and count; a wrong ISIZE fails without looking at the
   CRC).
+
+## Streaming (window.bend; laws window_complete, gzip-frame's source_*)
+
+The statement: LAWS.bend's `window_complete` over wdrive.bend's driver
+(input windows filled from the list as gzip-frame's drive.bend fills
+them, no growing: a raw stream's header needs 1024 bytes and a window has
+at least 4080; output windows of 2^18 words, drops clamped by drop_for).
+tests/wdrive_test.bend runs it against zlib (dynamic, fixed and stored
+streams, an 8-byte tail, 1 MiB and 4 KiB input windows, whole input).
+
+Proved so far:
+- proof/wcodes.bend (generated from hblock's CL.*): `CP.eq` a slice of a
+  Huffman block, D.codes(lent(ts), ..) over tokens ts without the end of
+  block, reads exactly ts and is not done (with `CP.i`, `CP.v`, `CP.a`);
+  a slice that reaches the end of block is CL.eq itself (fuel k past
+  lent(ts)).
+- gralha-crc32's `fast_any`/`segment_any` (crcu.bend): the gzip reader's
+  CRC runs from any byte of its output window.
+- Step 1, proof/wloc.bend: `tdist.le` (a distance code's distance is at
+  most 2^15, through a U32 check of the 30 codes), `tsw.shrink` /
+  `tswl.shrink` (tokens fitting a history h ++ g fit h once |h| >= 2^15),
+  `tswl.ext` (and decode over h ++ g as over h, then g).
+- Step 2, proof/wout.bend: `SHIFT`, W.shift(toArr(packr(d, os)), s, pos)
+  == toArr(packr(d, tk(|os| - s, os))) for s = 4Q <= pos = |os| (models
+  of mv_loop and zero_loop, tree equality leaf by leaf through sink's pre).
+- Step 3, proof/wmask.bend (gen_wmask.py), proof/wput.bend,
+  proof/wview.bend: put_byte's mask (`MK`), put_bytes packs after a packed
+  list (`PBS`, `PB0`), the window win(z, I, n) is kept by a slide (`SL1`)
+  and a fill (`FILL`); its bytes are the input's (`SPW`), the input's
+  view is the window's then the bytes past it (`VWS`), and a view with
+  room to spare reads a slice's bits within the window (`PFX`, `PFX.r`,
+  `PFX.len`).
+- Step 4, the slices. proof/wbud.bend: budgets, `enctl.le` (k tokens'
+  bits are at most 48k: code lengths <= 15, extra bits <= 5 and 13),
+  `tsem.le` (their bytes at most 258k; `tlen.le`, a check of the 29
+  length codes), and splits of a block's tokens at any k (`ttk`/`tdp`:
+  `encts.sp`, `tsem.sp`, `tsr.sp`, `tsa.sp`, `tsw.tk`, `tsw.dp`).
+  proof/wslice.bend: header slices of a fixed block (`WFX`) and of a
+  stored one (`WSH`, its 3 bits; `WST`, align/LEN/NLEN as stored.bend's
+  st.ok), stored data (`WSD`, m bytes by tail.ok), Huffman symbols (`WCK`
+  within the block by wcodes' CP.eq, `WCE` past its end by CL.eq), and
+  sl_huf's choice of k (`SLH`, with `SLo`: 258k + pos <= lim, `SLi`: 6k +
+  16 <= the input budget). proof/wdyn.bend (gen_wdyn.py, from
+  gen_hdyn.py's DB.eq chain): the dynamic header slice (`WDH`), up to the
+  two tables (TRUST 4 s). Hazard met there: a `{==}` step whose two sides
+  differ by a loop over a symbolic array (D.split_lens over Tr(9, ..) and
+  a closed Array.new(U32, 5n, 0), against its result) does not fail, it
+  runs on (two runs killed at 400 s and 1500 s, no verdict); the chain
+  must go through the lemma (Hh.SPLIT), as hdyn's does. Found by cutting
+  the chain (gen_wdyn's WDK=k, as gen_hdyn's DBK): cuts up to term 12
+  check in 3 s, the cut holding that step runs on.
+
+To do, in order (each a file of its own):
+1. Distances: tdist(dc, dx) <= 2^15 for dc < 30, dx < 2^extra (through
+   U32: base + 2^extra - 1 <= 32768 checked for the 30 codes as cs4's
+   dall, to_nat of the add, AR.pow.val; no closed unary 2^15), then
+   `tsw.shrink`: tsw(ts, l1, l2, lapp(h, g)) and Q <= |h| (or g = [])
+   give tsw(ts, l1, l2, h); enhist's tsw.ext gives tsem(ts, lapp(h, g)) ==
+   lapp(tsem(ts, h), g) back. So a window keeping the last 32 KiB (or all
+   of the output) decodes as the whole history does.
+2. The output window: W.shift(packr(18, os), s, pos) == packr(18,
+   take(|os| - s, os)) (s a multiple of 4, s <= pos), so W.slide keeps
+   the model (os_w a prefix, most recent first, of the full history).
+3. The input window: the window's view (Rd.VW over its bytes) is a prefix
+   of the whole input's view; a slice whose bits fit (k*48 + 128 for k
+   symbols, 1024 bytes for a header, a stored block's bytes) reads the
+   same bits; put_bytes/W.shift on the input keep the window = z's bytes
+   from inb (the packed model, as gzip-frame's gch2 reads over z).
+4. Slices: wh_*/wd_* (header only) against decoder.bend's ST (stored),
+   hblock's FB (fixed), hdyn (dynamic) up to the tables; ws_* against
+   stored.bend; sl_huf by wcodes/CL.eq; a run's fuel lim + 8n + 4096.
+5. The driver: windows are slices of out (wins_ok), PEnd at the end
+   byte (decoder.bend's BL.end), the driver's fuel (<= 2^15 + 2 windows
+   of >= 32510 new bytes, <= |z| fills).
+
+Gap found before step 5 (2026-12-09, session 4), resolved by (b): the
+block lemmas take a view end `E < Bd(d)` and >= 128 bits of view past what
+they read. With input windows filled to cin - 16 = Bd(d) - 16 bytes, a
+stream ending at z's last byte (empty tail) in a full last window left
+only its pad bits and 15 zero bytes (120 bits) past it. wdrive.bend now
+fills to cin - 17 and Wd.inputs_ok's whole case asks n + 17 <= 2^(d+2)
+(7fa8eec, approved), so E = n + 16 < Bd(d) always has the 128 bits.
+gzip-frame's reader needs no such change: each member's stream is
+followed by its 8-byte trailer in the input, so past the stream's end
+there are >= 64 trailer bits plus the window's zero bytes.
+
+Step 5's design (wmodel.bend, begun): a model place Mp says where the
+decoder is in the stream: MH{o, fs, ps} before a header (fs the blocks
+left, ps their paddings, o the bit offset), MU{l1, l2, ts, fin, o, fs,
+ps} inside a Huffman block (tokens ts left, then its end of block),
+MS{bs, fin, o, fs, ps} inside a stored block (bytes bs left). menc(m) is
+the bits left, msem(m, H) the output after the history H, mwf(m, H, Q)
+the well-formedness (Dc.wfg for the blocks after). Each slice lemma of
+step 4 is one model step (MU.enc/sem/wf for k tokens, MU.end.* for the
+block's end, MF.* fixed header, MS.* stored header and end, MD.* dynamic
+header). The run invariant to state next: the reader Hb.BR(d, win(z,
+inb, n), n, r) with the whole input's view at inb + P being menc(m) then
+the stream's tail bits (VWS/PFX give the window's view for a slice that
+fits its budget, E = n mid-stream, n + 16 at eof), the output window
+packr(18, tk(pos, H)) with base + pos = |H|, pos >= min(|H|, 2^15) (wloc's
+tswl.shrink), msem(m, H) == onto(out, []), mwf(m, H, Q), and the phase
+matching m (PHead/PEnd for MH by last, PHuf{tables of l1, l2} with tbv
+for MU, PSto{|bs|} with an empty aligned reader for MS).
+
+wmodel.bend now also has the stored data step (`MS.D.*`: n bytes read,
+the model on with the rest) and the end (`fin.nil`, `MH.end.*`).
+proof/wrun.bend (begun) fixes the view: the whole input is viewed from
+inb + P to Ez = |z| + 16, and the invariant is VW(input, Ez, inb + P, C,
+buf) == menc(m) ++ T with one tail T for the whole stream (the final
+pad, the bytes after the stream, 16 zero bytes), so at PEnd |T| gives the
+end byte. `WX` relates it to the window's view (to n mid-stream, by
+wview's `VWS`; to n + 16 at the input's end, by `VWE`, where the bytes
+past both are zero), `VT.a/b/c` move a slice's bits enc from one to the
+other (a reader whose window view is what follows enc has the input view
+menc(m') ++ T), `FIT.e`/`FIT.h` show the slice fits (at the input's end
+always; mid-stream from the budget, `BUD`, and 48 bits a symbol), and
+`PIN` keeps the reader inside the window.
+
+proof/whuf.bend has one step lemma per slice kind over these. `GI` is
+the invariant's part common to every phase (rinv; the reader within the
+window mid-stream; the view; the output position; the history kept
+whole until it has 2^15 bytes; mwf; msem). `HSK` (k symbols of a
+Huffman block), `HSE` (its end of block: PHead and MH), `HPE` (past
+the final block: PEnd), `HFX` (a fixed header; the tables FL, FD and
+code lengths lf, ld are variables given equal to the fixed ones:
+closed fixed tables in a proof term overflow the checker), `HST` (a
+stored header: needs o + C a whole number of bytes and the padding's
+length, which the phase invariant is to carry), `HSD` (k stored bytes)
+and `HDY` (a dynamic header through wdyn's `WDH`, whose reader and
+tables wdyn now exports as `WDH.i/v/tl/td`; the header is at most 17 +
+3 * 19 + 321 * 14 bits, so a header slice with 1024 bytes of budget
+always fits). Each returns the slice's result and GI for the model
+after it. Next: the phase invariant (GI, the phase's model and
+tables, last, padsok and the alignment), W.run by fuel and the drive.
+
+proof/wstep.bend (gen_wstep.py) runs W.run by fuel over the slices
+(RUN/RUNW): a run stops at the stream's end, with the output window full
+(OW: lim < pos + 258) or with the input short; proof/weof.bend shows the
+last only before the input's end and with fewer than 1024 bytes past the
+reader (We.kin), so a fill always adds input. proof/wget.bend reads an
+output window's bytes as dw_after does (GB). dstep takes lim as a
+parameter (run passes out_lim()), so the proofs never expand the closed
+1048560 in wfuel.
+
+window_complete is proved (no TODO). proof/wdv.bend (gen_wdv.py): the
+drive's invariant DI (a live snapshot of the model on z's window from I,
+of N bytes, INV, the windows shown aok, base the history's length, the
+requests at least 32768, and the fuel measure qm(Q, |z| - (I + N)) +
+(|F| - |G|) under qm(Q, f)); DSTEP keeps it over one run (DKL the end,
+DKF the output window full, DKI the input short, in window mode MF), DRV
+ends the drive ok. proof/wlim.bend: out_lim()'s bounds (LIM, LIM3, LIMQ)
+and the fuel's room (QADD; QBIG no longer used), through U32 comparisons and symbolic
+exponents. proof/wtop.bend: inputs_ok's two modes as facts on the first
+window's size k; proof/wtop2.bend CORE: run's first state has DI (the
+start snapshot, MH{0, fs, ps}, the view z's bits then the pad, the
+tail's bytes and 16 zero bytes, the fuel from fuel >= 4 |z| + 2^20 and
+wratio's |out| <= 2064 |z| <= Q |z|); proof/wtop3.bend WC: the law, from
+the stream's derivation as cs14's complete_large.
+
+64-bit sizes (2026-12-10): the driver keeps absolute offsets (inb, base,
+the end byte, |z| as zn) as U64s, window-relative values as U32s; the law
+asks |z| < 2^64 and |out| < 2^64 (U64 window bases; out can be about
+2064 |z|) over Nat with 2^64 = U64.up(64n, 1n) symbolic (W, hW in wdv),
+and states the end byte over Nat (|z| - |tail|). proof/wu64.bend: the
+U64 facts in Nat terms (ADD32/ADDS no wrap, SUB32, CLAMP = min, EQ/LT/LE).
+wend's ENDW: the end byte is end_at (inb - (q - rpos) or inb + (rpos - q),
+q = rcnt / 8): after a slide the reader's buffer can hold bytes from
+before the window. proof/wratio.bend: tokens are a bit or more (live
+codes) and at most 258 bytes, stored bytes 8 bits: |out| <= 258 per bit.
+
+gzip-frame's source_complete / source_rejected (in progress). Reusable
+over a window (they take any list or array): gch5 GB (the header walk,
+whole header in the window), gzw7 MAG / gzwf MAGF (magic), gch2 RD/LE,
+gzw6 CHK/TRL (trailer), crc32 segment_any (CRC over a range of a packed
+array), gzw1 wfg.mono / sem.app, gzwe, gzwi. Not reusable: gzw5/gzw8's
+inflate over the whole input (the reader runs W.run: wstep's RUNW).
+gzip-frame/proof/gsh.bend + gsw.bend (gen_gsw.py): the header walk cut
+by the window's end (C0, CE1/CE2/DE in the extra field, CN/CC in
+FNAME/FCOMMENT, CH in the CRC16) lands at q with |z| <= q < Qt + 512,
+so the header does not fit and the reader asks for input.
+gzip-frame/proof/gsc.bend (gen_gsc.py): HWC, from GB's layout (z is W,
+the header's bytes, then rest; Qt the header's end), the walk lands at
+q with |z| <= q < Qt + 512 when |z| < Qt. gsk.bend (gen_gsk.py): the
+header step, st_hdr at w goes RGo/AMem into the member's deflate data at
+q, to_nat(q) == Qt, when the window ends the input (HSG.t, Qt <= |z|)
+or holds the header plus 1024 bytes (HSG.f); HSI.r / HSI.c / HSI.w:
+before the input's end it asks for input (RIn, unmoved) when fewer than
+4 bytes follow w, when the window ends inside the header (HWC), or when
+the header is whole but fewer than 1024 bytes follow it.
+proof/wgrow.bend: GROW, W.grow_in of a window holding rs packed at depth
+d holds rs packed at depth 1 + d (CPL the copy loop into the first half
+through sink's pre; PZ/PL pre's leaves; PREK a packed list's first
+q4(|rs| + 3) words are all of it; PK2 packing at 1 + d is packing at d,
+then zeros). gzip-frame/proof/gst.bend: the trailer step (STR.ok on at
+e + 8 at AHdr; STR.bs RBadSize; STR.bc RBadCrc; STR.in RIn).
+gzip-frame/proof/gsm.bend: MN, mem_new over an output window holding
+rev_onto(xs, acc) CRCs xs from the prior CRC (crcu's SEGX) and counts
+|xs|.
+gzip-frame/proof/gsf.bend (gen_gsf.py): the input feed. With the reader
+asking for input (RIn) over z's N bytes from I packed at depth din (cin =
+2^(din + 2), N + 16 <= cin, the reader at P <= N, not at z's end),
+gs_after then dstep give the reader on z's N - S + K bytes from I + S
+(S = P & ~3, the reader at P - S), eof iff they reach z's end: FEED.n
+(the slid window not full: depth din) and FEED.g (still full: grown to
+din + 1, cin doubled); G.* bound K (K >= 1, within z, N - S + K + 16 <=
+the new cin). gsg.bend (gen_gsg.py): the other requests: GW (RFull: the
+window os shown as os reversed, masked, drop_for(pos, want) of it slid
+out, the reader on), GD (RDone: the last window, the drive ends), GY (a
+yield), GBc/GBs/GBd (damage ends the drive). gso.bend (gen_gso.py): more
+resumes and runs go for n + 8 steps (MR.*), go steps on RGo (GO.s) and
+stops otherwise (GO.*).
+
+The drive's invariant (to write, gzip-frame/proof/gsd*.bend): every drive
+state between requests is DQ{gs_after(more(R, lim), g), ss, base, acc}
+(gs_start_l, gs_next_l, gs_fed_l and gs_go_l all have that form) or DEnd.
+R is the reader at a member boundary (at_byte, AHdr/AFirst/ATrl, empty
+bit buffer) or in a member's data (AMem, wstep's live snapshot Ws.wz over
+win(z, I, N) with Ws.INV at xb = 8, the member's model over the history
+of the earlier members' output), with from = pos = |os| (every reader
+state the drive sees has from = pos), crc and cnt the member's bytes so
+far, total the output's. The fuel measure: Q (|z| - (I + N)) + Q PH +
+(|out| - |G|), PH = 3 (members left) + a rank of at (AHdr/AFirst 3, AMem
+2, ATrl 1): a fill lowers the first term, a shown window the last (it
+drops >= 2^15 bytes), a yield the second (go ran n + 8 >= 1 RGo steps,
+each a phase step), and more never raises it; initially it is below
+Q (4 |z| + 2^20) as each member has >= 18 bytes and |out| <= 2^30.
+Done (approved): wstep's slice results (SR) and RQ take the old window
+os and end with SFX(os2, os), the window only grows within a run (the
+suffix lemmas moved from wdi into gen_wstep, plus sfx.trans; wdv's DSK
+adapted; window_complete unchanged). gzip-frame/proof/gsa.bend
+(gen_gsa.py): AM, the AMem step: st_mem over Ws.wz(.., KL) with INV(8n)
+runs to a stop (mres: KL the trailer at rpos - rcnt / 8, ATrl; KF RFull;
+KI RIn) with os2 = Y ++ os, the CRC on over rev Y, cnt/total + |Y|, and
+INV, done, OW for the new state. gsb.bend: MS, a member's start
+snapshot SH{RS{q, 0, 0, Qt, 0}, 0, fs, ps, False} at the header's end has
+INV(8n, z, I, N, eof, TM(pad, after, z), Q, F, G, os, pos) from the
+member's derivation (MT: the tail has >= 128 bits). The file model: the
+input window is ZW(z, I, N) = take(drop(z, I), N) (gsj.bend), the member
+or trailer at the window's byte P. gsj.bend: the trailer step over the
+file (TS.ok/bs/bc/in, from drop(z, I + P) == T8(c, s) ++ tl). gsl.bend
+(gen_gsl.py): the header step over the file (HL.t/f into the data at
+Qt, HL.r/c/w RIn). gsn.bend (gen_gsn.py): MX, a Member's facts flat (the
+header's bytes, gsb MS's model pieces, the trailer after n0 bytes), HL,
+DRS. gsp.bend: MP.t / MP.f, the member-start glue (MX's fields + HL.t/f
++ gsb MS: st_hdr at a member's byte P gives the snapshot at Qt = P +
+|HDB| with INV; window bounds only, N + 1536 < 2^32). Blocked (found by
+fuzzing tests/drive_test.bend with 4 KiB input windows on multi-member
+files: 12 of ~1500 valid files end RBadSize): compact_in slides the
+input window by bp & ~3, which can drop whole bytes still in the bit
+buffer (br_ready loads to 25+ bits); when a member's stream ends inside
+them, mem_end's bp - bc/8 wraps and st_trl reads the trailer outside the
+window. Fixed (approved, b029227): compact_in slides by (bp - bc/8) & ~3
+(the 12 files decode; fuzz seeds 1..3000 pass; tar x unchanged on
+Silesia). gsf restated for that slide (u = bp - bc/8 with U <= P; RPU,
+EVU, P2U the reader at P - S). gzip-frame/proof/gse.bend: ENDW8, at the
+stream's end with the window from I <= B (B the trailer byte) the
+reader's window byte rpos - rcnt/8 is B - I; UAB, mid-stream the first
+unused byte is at most B (a slide keeps I <= B). Still to write (after
+the 64-bit size change): the reader invariant through go's steps (AMem
+keeps I <= B and "not eof -> window full", so at a KI stop C/8 <= 4 <=
+P), the drive invariant with gsf/gsg/gso, source_complete,
+source_rejected.
+
+Checker hazards met here (besides those above): erased (-) parameters
+may not appear in a def's body; `match k` on a parameter a hypothesis
+mentions, nested under another match, fails with an empty error (rewrite
+with Equal.cong on the Bool instead), and so does `match c` after `+x`
+lets (put the lets in the cases); an unbound name in a generated call
+overflows the stack in term_higher without naming it.
+
+End of input (decided: B, proof only). wstep's CP needs ew(eof, N) <
+Bd(d); the gzip reader fills to cin - 16, so N + 16 == Bd(d) is
+reachable at eof. ew's extra bytes are a parameter xb (with xb <= 16)
+through wrun, whuf, weof, wvb and wstep (deflate/proof/xparam.py adds it
+to the generic defs and passes 16n in wdi, wfill, wtop, wdv); wdv/wtop*
+use xb = 16 (window_complete unchanged), the gzip reader xb = 8 (the
+trailer follows the stream).
 
 ## Bounds (L8): why every fuel suffices
 

@@ -9,6 +9,7 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as S
 import ./wdrive.bend as Wd
+import ../u64/u64.bend as U64
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -119,12 +120,13 @@ law complete_large:
 
 # The decoder through a sliding window (window.bend), as tar x streams it:
 # on bytes z that begin with any stream SPEC.bend accepts, decoding to out,
-# followed by any tail (z and out at most 1 GiB), the windowed inflater
-# driven over z (wdrive.bend: the input whole in one array, or in windows
-# of 2^(d + 2) bytes filled from z, Wd.inputs_ok; a caller that asks each
-# time to drop at least 32 KiB of the output window, any such requests ss;
-# the last 32 KiB are kept as the history) reads the stream to its end,
-# stopping at the byte where the tail starts, and each window it shows
+# followed by any tail (z and out of any size below 2^64: the driver keeps
+# absolute offsets as U64s), the windowed inflater driven over z
+# (wdrive.bend: the input whole in one array, or in windows of 2^(d + 2)
+# bytes filled from z, Wd.inputs_ok; a caller that asks each time to drop
+# at least 32 KiB of the output window, any such requests ss; the last
+# 32 KiB are kept as the history) reads the stream to its end, stopping at
+# the byte where the tail starts (|z| - |tail|), and each window it shows
 # holds out's bytes from its base on, the last ending where out ends
 # (Wd.ok). The fuel: at least 4 runs a byte of input and 2^20 more (P).
 law window_complete:
@@ -132,8 +134,8 @@ law window_complete:
   for out: List<&2, U32>
   for tail: List<&2, U32>
   for v: S.Inflate<z, out, tail>
-  for okz: {BL.large(z) == True{} : Bool}
-  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
   for ss: List<&2, U32>
   for big: {Wd.all_ge(ss, 32768) == True{} : Bool}
   for d: Nat
@@ -143,7 +145,7 @@ law window_complete:
   for hp: {Arr.AR.P2(20n) == P : Nat}
   for fuel: Nat
   for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
-  {Wd.ok(out, (BL.len(z) - BL.len(tail) : U32), Wd.run(fuel, z, ss, d, cin)) == True{} : Bool}
+  {Wd.ok(out, Nat.sub(Pk.lenn(z), Pk.lenn(tail)), Wd.run(fuel, z, ss, d, cin)) == True{} : Bool}
 
 # The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
 # accepts, decoding to out (at most 16 MiB), followed by any tail, inflate

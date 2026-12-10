@@ -11,6 +11,7 @@ import ../../byte-words/io.bend as WIO
 import ../../byte-words/lists.bend as BL
 import ../../byte-words/words.bend as Words
 import ../wdrive.bend as Wd
+import ../../u64/u64.bend as U64
 
 def b2u(b: Bool) -> U32:
   match b:
@@ -30,13 +31,13 @@ def wlen(ws: List<&2, Wd.Wv>, +n: U32) -> U32:
     case Con{w, t}:
       wlen(t, (n + 1 : U32))
 
-def show(+name: String, +out: List<&2, U32>, +e: U32, v: Wd.Dv) -> String:
+def show(+name: String, +out: List<&2, U32>, +e: Nat, v: Wd.Dv) -> String:
   match v:
     case Wd.Dv{wins, done, at}:
       +ws = wins
       +a = at
       +dn = done
-      name ++ ": done " ++ U32.show(b2u(dn)) ++ ", at " ++ U32.show(a) ++ ", windows " ++ U32.show(wlen(ws, 0)) ++ ", ok " ++ U32.show(b2u(Wd.ok(out, e, Wd.Dv{ws, dn, a})))
+      name ++ ": done " ++ U32.show(b2u(dn)) ++ ", at " ++ U32.show(U64.high(a)) ++ ":" ++ U32.show(U64.low(a)) ++ ", windows " ++ U32.show(wlen(ws, 0)) ++ ", ok " ++ U32.show(b2u(Wd.ok(out, e, Wd.Dv{ws, dn, a})))
 
 def reps(n: Nat, +x: U32) -> List<&2, U32>:
   match n:
@@ -45,9 +46,9 @@ def reps(n: Nat, +x: U32) -> List<&2, U32>:
     case 1n+p:
       x <> reps(p, x)
 
-def go(+z: List<&2, U32>, +out: List<&2, U32>, +e: U32) -> IO(Unit):
+def go(+z: List<&2, U32>, +out: List<&2, U32>, +e: Nat) -> IO(Unit):
   +fuel = Nat.add(Nat.mul(4n, U32.to_nat(BL.len(z))), 1048576n)
-  +dw = Words.depth_for(((BL.len(z) >> 2n) + 4 : U32))
+  +dw = Words.depth_for(((BL.len(z) >> 2n) + 5 : U32))
   do IO<Unit>:
     Unit <- IO.print("inputs_ok: " ++ U32.show(b2u(Wd.inputs_ok(z, 18n, 1048576))) ++ " " ++ U32.show(b2u(Wd.inputs_ok(z, 10n, 4096))) ++ " " ++ U32.show(b2u(Wd.inputs_ok(z, dw, 0))))
     Unit <- IO.print(show("file, drop all", out, e, Wd.run(fuel, z, [], 18n, 1048576)))
@@ -56,7 +57,7 @@ def go(+z: List<&2, U32>, +out: List<&2, U32>, +e: U32) -> IO(Unit):
     IO.print(show("whole", out, e, Wd.run(fuel, z, [], dw, 0)))
 
 def go2(+z: List<&2, U32>, +out: List<&2, U32>) -> IO(Unit):
-  go(z, out, (BL.len(z) - 8 : U32))
+  go(z, out, Nat.sub(List.length(&2, U32, z), 8n))
 
 def main_args(args: List<String>) -> IO(Unit):
   match args:
