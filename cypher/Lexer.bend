@@ -576,22 +576,48 @@ def scan_number_go(
     case SCon{_, _} number_exp_digits{} _:
       finish_number(mode, acc, rest, offset, start)
 
+# a hexadecimal or octal integer (0x1F, 0o17): its letters and digits, for
+# Integer.parse_integer_text to read (or reject)
+def scan_radix_go(rest: String, +acc: List<&2, Char>, +offset: U32, +start: U32) -> CypherLexNext:
+  match rest:
+    case SNil{}:
+      finish_number(number_int{}, acc, SNil{}, offset, start)
+    case SCon{+c, +t}:
+      Bool.pick(
+        CypherLexNext,
+        Bool.or(Char.is_digit(c), Char.is_alpha(c)),
+        scan_radix_go(t, c <> acc, U32.add(offset, 1), start),
+        finish_number(number_int{}, acc, SCon{c, t}, offset, start)
+      )
+
+def radix_mark(text: String) -> Bool:
+  match text:
+    case SNil{}:
+      False{}
+    case SCon{+c, _}:
+      Bool.or(Bool.or(Char.is_eq(c, 'x'), Char.is_eq(c, 'X')), Bool.or(Char.is_eq(c, 'o'), Char.is_eq(c, 'O')))
+
 def scan_number(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
     case cypher_cursor{rest, +offset}:
       match rest:
         case SNil{}:
           lex_fail{"expected number", offset}
-        case SCon{head, +tail}:
-          scan_number_go(
-            tail,
-            number_int{},
-            next_number_char(tail),
-            after_is_digit(tail),
-            after_is_sign(tail),
-            [head],
-            U32.add(offset, 1),
-            offset
+        case SCon{+head, +tail}:
+          Bool.pick(
+            CypherLexNext,
+            Bool.and(Char.is_eq(head, '0'), radix_mark(tail)),
+            scan_radix_go(tail, [head], U32.add(offset, 1), offset),
+            scan_number_go(
+              tail,
+              number_int{},
+              next_number_char(tail),
+              after_is_digit(tail),
+              after_is_sign(tail),
+              [head],
+              U32.add(offset, 1),
+              offset
+            )
           )
 
 # --- String scanning ---------------------------------------------------------
@@ -1184,4 +1210,14 @@ law lexes_byte_array_literal:
   } : CypherLexResult}
 
 def lexes_byte_array_literal():
+  {==}
+
+law lexes_radix_integers:
+  {lex("0x1F 0o17") == lex_ok{[
+    T.cypher_token{T.token_integer{"0x1F"}, "0x1F", 0},
+    T.cypher_token{T.token_integer{"0o17"}, "0o17", 5},
+    T.cypher_token{T.token_eof{}, "", 9},
+  ]} : CypherLexResult}
+
+def lexes_radix_integers():
   {==}

@@ -4,6 +4,7 @@ import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Integer.bend as I
 import ./Temporal.bend as T
+import ./Order.bend as O
 
 # Pure, total openCypher expression evaluation.
 #
@@ -322,7 +323,8 @@ def apply_comparison(
         R.CypherOrder,
         R.CypherEval<A.CypherValue>,
         R.compare_values(left, right),
-        R.eval_error{R.runtime_incomparable_values{R.value_type(left), R.value_type(right)}},
+        # values of different kinds do not compare: null
+        R.eval_ok{A.cypher_null{}},
         order => comparison_order(op, order)
       )
 
@@ -709,6 +711,11 @@ def add_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       R.eval_ok{A.cypher_list{List.append(&2, A.CypherValue, left_items, right_items)}}
     case A.cypher_bytes{left_items} A.cypher_bytes{right_items}:
       R.eval_ok{A.cypher_bytes{List.append(&2, U32, left_items, right_items)}}
+    # a list and an element: appended, or prepended
+    case A.cypher_list{left_items} _:
+      R.eval_ok{A.cypher_list{List.append(&2, A.CypherValue, left_items, [right])}}
+    case _ A.cypher_list{right_items}:
+      R.eval_ok{A.cypher_list{left <> right_items}}
     case _ _:
       add_temporal_values(left, right)
 
@@ -819,8 +826,9 @@ def starts_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A
       R.eval_ok{A.cypher_null{}}
     case A.cypher_string{text} A.cypher_string{part}:
       R.eval_ok{A.cypher_bool{String.starts_with(text, part)}}
+    # not strings: null (as for any operand of the wrong type)
     case _ _:
-      type_error("string operands", left)
+      R.eval_ok{A.cypher_null{}}
 
 def ends_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
@@ -830,8 +838,9 @@ def ends_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.C
       R.eval_ok{A.cypher_null{}}
     case A.cypher_string{text} A.cypher_string{part}:
       R.eval_ok{A.cypher_bool{String.ends_with(text, part)}}
+    # not strings: null (as for any operand of the wrong type)
     case _ _:
-      type_error("string operands", left)
+      R.eval_ok{A.cypher_null{}}
 
 def contains_any(
   +items: List<&2, A.CypherValue>,
@@ -853,8 +862,9 @@ def contains_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval
       R.eval_ok{A.cypher_bool{String.contains(text, part)}}
     case A.cypher_list{items} A.cypher_list{needles}:
       R.eval_ok{A.cypher_bool{contains_any(items, needles)}}
+    # not strings: null (as for any operand of the wrong type)
     case _ _:
-      type_error("string or list operands", left)
+      R.eval_ok{A.cypher_null{}}
 
 def apply_string_predicate(
   +op: A.CypherBinaryOp,
@@ -1507,6 +1517,20 @@ def average_values_go(
     case _ <> _:
       R.eval_error{R.runtime_invalid_aggregate{"avg"}}
 
+def cmp_is_lt(c: Cmp) -> Bool:
+  match c:
+    case LT{}:
+      True{}
+    case _:
+      False{}
+
+def cmp_is_gt(c: Cmp) -> Bool:
+  match c:
+    case GT{}:
+      True{}
+    case _:
+      False{}
+
 def extremum_values_go(
   +name: String,
   +values: List<&2, A.CypherValue>,
@@ -1521,23 +1545,18 @@ def extremum_values_go(
           R.eval_ok{A.cypher_null{}}
     case A.cypher_null{} <> rest:
       extremum_values_go(name, rest, current)
-    case value <> rest:
+    case +value <> rest:
       match current:
         case None{}:
           extremum_values_go(name, rest, Some{value})
-        case Some{best}:
-          maybe_fold(
-            R.CypherOrder,
+        case Some{+best}:
+          # by Cypher's orderability (min over [1, 'a', [1, 2]] is [1, 2])
+          +order = O.compare_values(value, best)
+          Bool.pick(
             R.CypherEval<A.CypherValue>,
-            R.compare_values(value, best),
-            R.eval_error{R.runtime_incomparable_values{R.value_type(value), R.value_type(best)}},
-            order => ord_fold(
-              R.CypherEval<A.CypherValue>,
-              order,
-              _ => Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "min"), extremum_values_go(name, rest, Some{value}), extremum_values_go(name, rest, current)),
-              _ => extremum_values_go(name, rest, current),
-              _ => Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "max"), extremum_values_go(name, rest, Some{value}), extremum_values_go(name, rest, current))
-            )
+            Bool.or(Bool.and(String.eq(name, "min"), cmp_is_lt(order)), Bool.and(String.eq(name, "max"), cmp_is_gt(order))),
+            extremum_values_go(name, rest, Some{value}),
+            extremum_values_go(name, rest, Some{best})
           )
 
 def select_distinct(
@@ -2105,6 +2124,10 @@ def function_properties(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{A.cypher_map{properties}}
     case A.cypher_relationship{A.cypher_relationship_value{_, _, _, _, properties}}:
       R.eval_ok{A.cypher_map{properties}}
+    case A.cypher_map{_}:
+      R.eval_ok{value}
+    case A.cypher_null{}:
+      R.eval_ok{A.cypher_null{}}
     case _:
       type_error("node or relationship", value)
 
@@ -2502,6 +2525,8 @@ def apply_function_kind(
               R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
             case [A.cypher_relationship{A.cypher_relationship_value{_, _, _, _, properties}}]:
               R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("map, node, or relationship", value)
             case _:
@@ -2515,6 +2540,8 @@ def apply_function_kind(
                 deleted_entity_access(),
                 R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
               )
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("node", value)
             case _:
@@ -2523,6 +2550,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_relationship{A.cypher_relationship_value{_, kind, _, _, _}}]:
               R.eval_ok{A.cypher_string{kind}}
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("relationship", value)
             case _:
@@ -2543,6 +2572,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_relationship{A.cypher_relationship_value{_, _, start, _, _}}]:
               endpoint(db, start)
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("relationship", value)
             case _:
@@ -2551,6 +2582,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_relationship{A.cypher_relationship_value{_, _, _, end, _}}]:
               endpoint(db, end)
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("relationship", value)
             case _:
@@ -2603,6 +2636,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_list{values}]:
               all_values(values)
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("list of predicate results", value)
             case _:
@@ -2611,6 +2646,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_list{values}]:
               none_values(values)
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("list of predicate results", value)
             case _:
@@ -2619,6 +2656,8 @@ def apply_function_kind(
           match args:
             case [A.cypher_list{values}]:
               single_values(values)
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               type_error("list of predicate results", value)
             case _:

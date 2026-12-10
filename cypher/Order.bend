@@ -30,48 +30,52 @@ def byte_values_go(
 def byte_values(bytes: List<&2, U32>) -> List<&2, A.CypherValue>:
   byte_values_go(bytes, Nil{})
 
+# Cypher's orderability (the global sort order, ascending): map < node <
+# relationship < list < path < point < datetime < local datetime < date <
+# time < local time < duration < string < bytes < boolean < number < null
+# (NaN, the greatest number, is placed among the numbers by f32_compare_nan)
 def value_rank(value: A.CypherValue) -> U32:
   match value:
-    case A.cypher_null{}:
+    case A.cypher_map{_}:
       0
-    case A.cypher_bool{_}:
+    case A.cypher_node{_}:
       1
-    case A.cypher_integer{_}:
+    case A.cypher_relationship{_}:
       2
-    case A.cypher_negative_integer{_}:
-      2
-    case A.cypher_wide_integer{_, _, _}:
-      2
-    case A.cypher_float{_}:
+    case A.cypher_list{_}:
       3
-    case A.cypher_string{_}:
+    case A.cypher_path{_}:
       4
-    case A.cypher_bytes{_}:
+    case A.cypher_point{_}:
       5
-    case A.cypher_date{_}:
-      6
-    case A.cypher_time{_}:
-      7
-    case A.cypher_local_time{_}:
-      8
-    case A.cypher_local_datetime{_}:
-      9
     case A.cypher_datetime{_}:
+      6
+    case A.cypher_local_datetime{_}:
+      7
+    case A.cypher_date{_}:
+      8
+    case A.cypher_time{_}:
+      9
+    case A.cypher_local_time{_}:
       10
     case A.cypher_duration{_}:
       11
-    case A.cypher_point{_}:
+    case A.cypher_string{_}:
       12
-    case A.cypher_list{_}:
+    case A.cypher_bytes{_}:
       13
-    case A.cypher_map{_}:
+    case A.cypher_bool{_}:
       14
-    case A.cypher_node{_}:
+    case A.cypher_integer{_}:
       15
-    case A.cypher_relationship{_}:
+    case A.cypher_negative_integer{_}:
+      15
+    case A.cypher_wide_integer{_, _, _}:
+      15
+    case A.cypher_float{_}:
+      15
+    case A.cypher_null{}:
       16
-    case A.cypher_path{_}:
-      17
 
 def u32_compare(+left: U32, +right: U32) -> Cmp:
   Bool.pick(
@@ -168,6 +172,19 @@ def classify_ranked(
       ranked_positive_negative{b}
     case A.cypher_float{a} A.cypher_float{b}:
       ranked_float{a, b}
+    # an integer and a float: compared as numbers
+    case A.cypher_float{a} A.cypher_integer{_}:
+      ranked_float{a, I.integer_to_float(right)}
+    case A.cypher_float{a} A.cypher_negative_integer{_}:
+      ranked_float{a, I.integer_to_float(right)}
+    case A.cypher_float{a} A.cypher_wide_integer{_, _, _}:
+      ranked_float{a, I.integer_to_float(right)}
+    case A.cypher_integer{_} A.cypher_float{b}:
+      ranked_float{I.integer_to_float(left), b}
+    case A.cypher_negative_integer{_} A.cypher_float{b}:
+      ranked_float{I.integer_to_float(left), b}
+    case A.cypher_wide_integer{_, _, _} A.cypher_float{b}:
+      ranked_float{I.integer_to_float(left), b}
     case A.cypher_string{a} A.cypher_string{b}:
       ranked_text{a, b}
     case A.cypher_bytes{a} A.cypher_bytes{b}:
@@ -357,10 +374,10 @@ law sorts_values_deterministically:
     A.cypher_integer{1},
     A.cypher_integer{2},
   ]) == [
-    A.cypher_null{},
     A.cypher_integer{1},
     A.cypher_integer{2},
     A.cypher_integer{3},
+    A.cypher_null{},
   ] : List<&2, A.CypherValue>}
 
 def sorts_values_deterministically():

@@ -321,8 +321,11 @@ def unwind_value_rows(
   match value:
     case A.cypher_list{items}:
       R.eval_ok{bind_unwind_items(variable, items, env)}
+    # null unwinds to no rows; any other single value to one row
+    case A.cypher_null{}:
+      R.eval_ok{Nil{}}
     case _:
-      R.eval_error{R.runtime_type_error{"list", R.value_type(value)}}
+      R.eval_ok{bind_unwind_items(variable, [value], env)}
 
 def unwind_rows_go(
   +fuel: Nat,

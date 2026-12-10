@@ -42,8 +42,8 @@ def classify_list_item_start(
 
 type CypherExprMode is Data:
   expr_mode{minimum: U32}
-  expr_unary_mode{op: A.CypherUnaryOp}
-  expr_unary_after{result: P.CypherParse<CypherExprParseValue>, op: A.CypherUnaryOp}
+  expr_unary_mode{op: A.CypherUnaryOp, minimum: U32}
+  expr_unary_after{result: P.CypherParse<CypherExprParseValue>, op: A.CypherUnaryOp, minimum: U32}
   expr_primary_mode{minimum: U32}
   expr_case_start_mode{minimum: U32}
   expr_case_input_after{result: P.CypherParse<CypherExprParseValue>, minimum: U32}
@@ -160,13 +160,14 @@ type CypherExprMode is Data:
     kind: A.CypherQuantifierKind,
     minimum: U32,
   }
-  expr_binary_mode{left: A.CypherExpr, minimum: U32}
-  expr_binary_head_after{head: CypherBinaryHead, left: A.CypherExpr, minimum: U32}
+  expr_binary_mode{left: A.CypherExpr, minimum: U32, chain: Bool}
+  expr_binary_head_after{head: CypherBinaryHead, left: A.CypherExpr, minimum: U32, chain: Bool}
   expr_binary_right_after{
     result: P.CypherParse<CypherExprParseValue>,
     left: A.CypherExpr,
     minimum: U32,
     operator: A.CypherBinaryOp,
+    chain: Bool,
   }
   expr_list_mode{acc: List<&2, A.CypherExpr>}
   expr_list_item_start{
@@ -289,20 +290,6 @@ def temporal_keyword_value(
     case _:
       A.cypher_null{}
 
-def parse_temporal_string_token(
-  token: T.CypherToken,
-  keyword: T.CypherKeyword,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherExpr>:
-  match token:
-    case T.cypher_token{T.token_string{value}, _, _}:
-      P.parse_ok{
-        A.expr_literal{temporal_keyword_value(keyword, value)},
-        P.advance_state(state),
-      }
-    case _:
-      P.parse_error{"expected string after temporal keyword", P.current_offset(state)}
-
 def temporal_keyword_name(keyword: T.CypherKeyword) -> String:
   match keyword:
     case T.keyword_date{}:
@@ -319,6 +306,21 @@ def temporal_keyword_name(keyword: T.CypherKeyword) -> String:
       "duration"
     case _:
       "date"
+
+def parse_temporal_string_token(
+  token: T.CypherToken,
+  keyword: T.CypherKeyword,
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherExpr>:
+  match token:
+    case T.cypher_token{T.token_string{value}, _, _}:
+      P.parse_ok{
+        A.expr_literal{temporal_keyword_value(keyword, value)},
+        P.advance_state(state),
+      }
+    case _:
+      # not a literal: the keyword is a name (WITH a.date AS date ... ORDER BY date)
+      P.parse_ok{A.expr_variable{temporal_keyword_name(keyword)}, state}
 
 def temporal_call_form(
   keyword: T.CypherKeyword,
@@ -548,6 +550,53 @@ def expr_value(
 
 # --- Unified recursive parser ------------------------------------------------
 
+# n:A:B tests both labels on n: n:A AND n:B
+def label_chain_base(e: A.CypherExpr) -> Maybe<&2, A.CypherExpr>:
+  match e:
+    case A.expr_label_test{base, _}:
+      Some{base}
+    case A.expr_binary{A.binary_and{}, _, right}:
+      label_chain_base(right)
+    case _:
+      None{}
+
+def add_label_test.go(chain: Maybe<&2, A.CypherExpr>, +expr: A.CypherExpr, +label: String) -> A.CypherExpr:
+  match chain:
+    case Some{base}:
+      A.expr_binary{A.binary_and{}, expr, A.expr_label_test{base, label}}
+    case None{}:
+      A.expr_label_test{expr, label}
+
+def add_label_test(+expr: A.CypherExpr, +label: String) -> A.CypherExpr:
+  add_label_test.go(label_chain_base(expr), expr, label)
+
+def is_comparison_op(op: A.CypherBinaryOp) -> Bool:
+  match op:
+    case A.binary_eq{}:
+      True{}
+    case A.binary_neq{}:
+      True{}
+    case A.binary_lt{}:
+      True{}
+    case A.binary_le{}:
+      True{}
+    case A.binary_gt{}:
+      True{}
+    case A.binary_ge{}:
+      True{}
+    case _:
+      False{}
+
+# the right operand of the last comparison of a chain (a < b AND b < c: c)
+def last_comparison_rhs(e: A.CypherExpr) -> A.CypherExpr:
+  match e:
+    case A.expr_binary{A.binary_and{}, _, right}:
+      last_comparison_rhs(right)
+    case A.expr_binary{_, _, right}:
+      right
+    case _:
+      e
+
 def parse_expr_go(
   +fuel: Nat,
   +state: P.CypherParseState,
@@ -570,7 +619,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 next_state,
-                expr_unary_mode{A.unary_not{}},
+                expr_unary_mode{A.unary_not{}, minimum},
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, minimum)
@@ -582,7 +631,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 next_state,
-                expr_unary_mode{A.unary_plus{}},
+                expr_unary_mode{A.unary_plus{}, minimum},
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, minimum)
@@ -618,7 +667,7 @@ def parse_expr_go(
                 parse_expr_go(
                   next_fuel,
                   next_state,
-                  expr_unary_mode{A.unary_minus{}},
+                  expr_unary_mode{A.unary_minus{}, minimum},
                   next_token,
                   next_op,
                   P.binary_accepted(next_op, minimum)
@@ -634,7 +683,7 @@ def parse_expr_go(
                 accepted
               )
 
-        case expr_unary_mode{+operator}:
+        case expr_unary_mode{+operator, +minimum}:
           parse_expr_go(
             next_fuel,
             state,
@@ -648,19 +697,27 @@ def parse_expr_go(
                 accepted
               ),
               operator,
+              minimum,
             },
             token,
             op,
             accepted
           )
 
-        case expr_unary_after{result, operator}:
+        case expr_unary_after{result, operator, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{arg}, +next_state}:
-              P.parse_ok{
-                expr_parse_value{A.expr_unary{operator, arg}},
+              # -x is an operand: the operators after it apply to it (-1 * 2)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
                 next_state,
-              }
+                expr_binary_mode{A.expr_unary{operator, arg}, minimum, False{}},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, minimum)
+              )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
             case _:
@@ -1320,7 +1377,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_binary_mode{expr, minimum},
+                expr_binary_mode{expr, minimum, False{}},
                 token,
                 op,
                 P.binary_accepted(op, minimum)
@@ -1603,7 +1660,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 next_state,
-                expr_postfix_mode{A.expr_label_test{expr, label}, minimum},
+                expr_postfix_mode{add_label_test(expr, label), minimum},
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, minimum)
@@ -1791,7 +1848,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"internal function call parser error", P.current_offset(state)}
 
-        case expr_binary_mode{left, minimum}:
+        case expr_binary_mode{left, minimum, chain}:
           match op accepted:
             case None{} _:
               P.parse_ok{expr_parse_value{left}, state}
@@ -1805,13 +1862,14 @@ def parse_expr_go(
                   binary_head(operator, P.advance_state(state)),
                   left,
                   minimum,
+                  chain,
                 },
                 token,
                 op,
                 accepted
               )
 
-        case expr_binary_head_after{head, left, minimum}:
+        case expr_binary_head_after{head, left, minimum, chain}:
           match head:
             case cypher_binary_head{+operator, +next_state}:
               +right_minimum = binary_right_minimum(operator)
@@ -1832,22 +1890,30 @@ def parse_expr_go(
                   left,
                   minimum,
                   operator,
+                  chain,
                 },
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, right_minimum)
               )
 
-        case expr_binary_right_after{result, left, +minimum, operator}:
+        case expr_binary_right_after{result, +left, +minimum, +operator, chain}:
           match result:
-            case P.parse_ok{expr_parse_value{right}, +next_state}:
-              +combined : A.CypherExpr = A.expr_binary{operator, left, right}
+            case P.parse_ok{expr_parse_value{+right}, +next_state}:
+              # a < b < c is a < b AND b < c (comparisons chain; a parenthesized
+              # comparison arrives as an atom, its chain flag False)
+              +combined : A.CypherExpr = Bool.pick(
+                A.CypherExpr,
+                Bool.and(chain, is_comparison_op(operator)),
+                A.expr_binary{A.binary_and{}, left, A.expr_binary{operator, last_comparison_rhs(left), right}},
+                A.expr_binary{operator, left, right}
+              )
               +next_token = P.peek_token(next_state)
               +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
-                expr_binary_mode{combined, minimum},
+                expr_binary_mode{combined, minimum, is_comparison_op(operator)},
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, minimum)
@@ -2196,8 +2262,14 @@ def parse_expr_go(
                 next_op,
                 P.binary_accepted(next_op, 1)
               )
+            case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
+              # [x IN list WHERE p]: no projection, the elements themselves
+              P.parse_ok{
+                expr_parse_value{A.expr_list_comprehension{variable, list, where_expr, A.expr_variable{variable}}},
+                P.advance_state(state),
+              }
             case _:
-              P.parse_error{"expected '|'", P.current_offset(state)}
+              P.parse_error{"expected '|' or ']'", P.current_offset(state)}
 
         case expr_comprehension_projection_after{result, +variable, +list, +where_expr}:
           match result:
