@@ -139,12 +139,12 @@ def LENS(+F: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +Y0: List<&2,
     Equal.trans(Nat, Pk.lenn(Lk.lapp(Y0, Lk.lapp(os, G))), Nat.add(Pk.lenn(Y0), Pk.lenn(Lk.lapp(os, G))), Nat.add(Pk.lenn(Y0), Nat.add(Pk.lenn(os), Pk.lenn(G))), LL(Y0, Lk.lapp(os, G)),
       Equal.cong(Nat, Nat, x => Nat.add(Pk.lenn(Y0), x), Pk.lenn(Lk.lapp(os, G)), Nat.add(Pk.lenn(os), Pk.lenn(G)), LL(os, G))))
 
-def KFY(+F: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +Y: Nat, +hY: {Nat.add(Pk.lenn(G), Y) == Pk.lenn(F) : Nat}, sf: Wi.SFX(F, Lk.lapp(os, G))) -> {Nat.is_lt(Pk.lenn(os), 1n+Y) == True{} : Bool}:
+def KFY(+F: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +Y: Nat, +hY: {Nat.add(Pk.lenn(G), Y) == Pk.lenn(F) : Nat}, sf: Ws.SFX(F, Lk.lapp(os, G))) -> {Nat.is_lt(Pk.lenn(os), 1n+Y) == True{} : Bool}:
   match sf:
     case (+Y0, +eY):
       Wc.OSY(Pk.lenn(G), Y, Pk.lenn(Y0), Pk.lenn(os), Equal.trans(Nat, Nat.add(Pk.lenn(G), Y), Pk.lenn(F), Nat.add(Pk.lenn(Y0), Nat.add(Pk.lenn(os), Pk.lenn(G))), hY, LENS(F, os, G, Y0, eY)))
 
-def KFW(+out: List<&2, U32>, +F: List<&2, U32>, +hF: {St.onto(out, []) == F : List<&2, U32>}, +hob: {Sp.is_bytes(out) == True{} : Bool}, +os: List<&2, U32>, +G: List<&2, U32>, sf: Wi.SFX(F, Lk.lapp(os, G)), +base: U32, +hb: {U32.to_nat(base) == Pk.lenn(G) : Nat}, +hos: {Nat.is_lt(Pk.lenn(os), %s) == True{} : Bool})
+def KFW(+out: List<&2, U32>, +F: List<&2, U32>, +hF: {St.onto(out, []) == F : List<&2, U32>}, +hob: {Sp.is_bytes(out) == True{} : Bool}, +os: List<&2, U32>, +G: List<&2, U32>, sf: Ws.SFX(F, Lk.lapp(os, G)), +base: U32, +hb: {U32.to_nat(base) == Pk.lenn(G) : Nat}, +hos: {Nat.is_lt(Pk.lenn(os), %s) == True{} : Bool})
     -> {Wd.win_ok(out, Wd.Wv{base, Lk.rev_onto(Wg.MM(os), [])}) == True{} : Bool}:
   match sf:
     case (+Y0, +eY):
@@ -414,7 +414,7 @@ L('DIT(%s, %s, Equal.sym(Wd.Ds, %s, %s, Wf.DSI(%s, d, hd, h2, hCB, e, os2, pos2,
 w('')
 
 # DSK: after a run
-RQT = 'Sigma<&2, &2, Ws.Rr, y => Ws.RQ(%s, z, I, N, n, d, eof, e, Q, T, F, G, lim, y)>' % RUNX
+RQT = 'Sigma<&2, &2, Ws.Rr, y => Ws.RQ(%s, z, I, N, n, d, eof, e, Q, T, F, G, lim, os, y)>' % RUNX
 w('# a run stopped: at the end, full or short')
 w('def DSK(+p: Nat, ' + CPD + ', ' + STD + ', +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, st: ' + RQT + ')')
 w('    -> DI(' + AFTER(RUNX) + ', p, ' + SCA + '):')
@@ -431,13 +431,15 @@ for (kc, dk, extra) in [('KL', 'DKL', 'hdn'), ('KF', 'DKF', 'hkf, Wc.ASK(ss, hss
     w(' ' * ind + '    match r1:')
     w(' ' * ind + '      case (+inv2, +r2):')
     w(' ' * ind + '        match r2:')
-    w(' ' * ind + '          case (+hdn, +ow):')
-    w(' ' * ind + '            match ow:')
-    w(' ' * ind + '              case (+hO2, +hkf):')
+    w(' ' * ind + '          case (+hdn, +r3):')
+    w(' ' * ind + '            match r3:')
+    w(' ' * ind + '              case (+ow, +ex):')
+    w(' ' * ind + '                match ow:')
+    w(' ' * ind + '                  case (+hO2, +hkf):')
     Ak = AFTER(WZ('os2', 'pos2', 's2', kc))
     Ar = AFTER(RUNX)
     cong = 'Equal.cong(W.Wz, Wd.Ds, x => %s, %s, %s, eB)' % (AFTER('x'), RUNX, WZ('os2', 'pos2', 's2', kc))
-    w(' ' * ind + '                DIT(%s, %s, Equal.sym(Wd.Ds, %s, %s, %s), p, %s, %s(%s, s2, inv2, hO2, %s))' % (Ak, Ar, Ar, Ak, cong, SCA, dk, DKA, extra))
+    w(' ' * ind + '                    DIT(%s, %s, Equal.sym(Wd.Ds, %s, %s, %s), p, %s, %s(%s, s2, inv2, hO2, %s))' % (Ak, Ar, Ar, Ak, cong, SCA, dk, DKA, extra))
 w('')
 
 # DSTEP, DNZ, DRV

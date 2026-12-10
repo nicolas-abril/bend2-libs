@@ -1,8 +1,8 @@
 # Step 5 of PROOF-PLAN.md's "Streaming", the drive's invariant: the
 # history the decoder has (os ++ G) is a suffix of the whole output F
-# (SFX: the model only puts bytes in front); a full output window shown
-# holds out's bytes from its base (WOK); dropping its oldest bytes moves
-# them from os to G and keeps INV (OSL).
+# (wstep's SFX: the model only puts bytes in front); a full output window
+# shown holds out's bytes from its base (WOK); dropping its oldest bytes
+# moves them from os to G and keeps INV (OSL).
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
@@ -26,54 +26,16 @@ import ../../proof-kit/nat.bend as Nt
 # Suffixes
 # --------
 
-def SFX(+L: List<&2, U32>, +H: List<&2, U32>) -> Data:
-  Sigma<&2, &2, List<&2, U32>, Y => {L == Lk.lapp(Y, H) : List<&2, U32>}>
-
-def sfx.cons(+b: U32, +L: List<&2, U32>, +H: List<&2, U32>, +s: SFX(L, H)) -> SFX(Con{b, L}, H):
-  match s:
-    case (+Y, +e):
-      (Con{b, Y}, Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{b, l}, L, Lk.lapp(Y, H), e))
-
-def sfx.rw(+L: List<&2, U32>, +L2: List<&2, U32>, +H: List<&2, U32>, +e: {L == L2 : List<&2, U32>}, +s: SFX(L, H)) -> SFX(L2, H):
-  match s:
-    case (+Y, +eY):
-      (Y, Equal.trans(List<&2, U32>, L2, L, Lk.lapp(Y, H), Equal.sym(List<&2, U32>, L, L2, e), eY))
-
-def rep.sfx(n: Nat, +d: Nat, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h, H)) -> SFX(St.rep(n, d, h), H):
-  match n:
-    case 0n:
-      s
-    case 1n+(+p):
-      rep.sfx(p, d, Con{St.back(h, d), h}, H, sfx.cons(St.back(h, d), h, H, s))
-
-def tsem.sfx(ts: List<&2, St.Tk>, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h, H)) -> SFX(St.tsem(ts, h), H):
-  match ts:
-    case Nil{}:
-      s
-    case Con{+t, +r}:
-      match t:
-        case St.TL{+b}:
-          tsem.sfx(r, Con{b, h}, H, sfx.cons(b, h, H, s))
-        case St.TC{+lc, +lx, +dc, +dx}:
-          tsem.sfx(r, St.rep(St.tlen(lc, lx), St.tdist(dc, dx), h), H, rep.sfx(St.tlen(lc, lx), St.tdist(dc, dx), h, H, s))
-
-def onto.sfx(bs: List<&2, U32>, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h, H)) -> SFX(St.onto(bs, h), H):
-  match bs:
-    case Nil{}:
-      s
-    case Con{+b, +t}:
-      onto.sfx(t, Con{b, h}, H, sfx.cons(b, h, H, s))
-
-def bsem.sfx(+b: St.Blk, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h, H)) -> SFX(St.bsem(b, h), H):
+def bsem.sfx(+b: St.Blk, +h: List<&2, U32>, +H: List<&2, U32>, +s: Ws.SFX(h, H)) -> Ws.SFX(St.bsem(b, h), H):
   match b:
     case St.BS{+bs}:
-      onto.sfx(bs, h, H, s)
+      Ws.onto.sfx(bs, h, H, s)
     case St.BF{+ts}:
-      tsem.sfx(ts, h, H, s)
+      Ws.tsem.sfx(ts, h, H, s)
     case St.BD{+nl, +nd, +nc, +cl, +rle, +lit, +dst, +ts}:
-      tsem.sfx(ts, h, H, s)
+      Ws.tsem.sfx(ts, h, H, s)
 
-def sem.sfx(fs: List<&2, St.Fb>, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h, H)) -> SFX(St.sem(fs, h), H):
+def sem.sfx(fs: List<&2, St.Fb>, +h: List<&2, U32>, +H: List<&2, U32>, +s: Ws.SFX(h, H)) -> Ws.SFX(St.sem(fs, h), H):
   match fs:
     case Nil{}:
       s
@@ -82,18 +44,18 @@ def sem.sfx(fs: List<&2, St.Fb>, +h: List<&2, U32>, +H: List<&2, U32>, +s: SFX(h
         case St.Fb{+fin, +b}:
           sem.sfx(r, St.bsem(b, h), H, bsem.sfx(b, h, H, s))
 
-def msem.sfx(+m: Wm.Mp, +H: List<&2, U32>) -> SFX(Wm.msem(m, H), H):
+def msem.sfx(+m: Wm.Mp, +H: List<&2, U32>) -> Ws.SFX(Wm.msem(m, H), H):
   match m:
     case Wm.MH{+o, +fs, +ps}:
       sem.sfx(fs, H, H, ([], {==}))
     case Wm.MU{+l1, +l2, +ts, +fin, +o, +fs, +ps}:
-      sem.sfx(fs, St.tsem(ts, H), H, tsem.sfx(ts, H, H, ([], {==})))
+      sem.sfx(fs, St.tsem(ts, H), H, Ws.tsem.sfx(ts, H, H, ([], {==})))
     case Wm.MS{+bs, +fin, +o, +fs, +ps}:
-      sem.sfx(fs, St.onto(bs, H), H, onto.sfx(bs, H, H, ([], {==})))
+      sem.sfx(fs, St.onto(bs, H), H, Ws.onto.sfx(bs, H, H, ([], {==})))
 
 # Exported: the whole output F has the history as a suffix
-def FSFX(+F: List<&2, U32>, +m: Wm.Mp, +H: List<&2, U32>, +e: {Wm.msem(m, H) == F : List<&2, U32>}) -> SFX(F, H):
-  sfx.rw(Wm.msem(m, H), F, H, e, msem.sfx(m, H))
+def FSFX(+F: List<&2, U32>, +m: Wm.Mp, +H: List<&2, U32>, +e: {Wm.msem(m, H) == F : List<&2, U32>}) -> Ws.SFX(F, H):
+  Ws.sfx.rw(Wm.msem(m, H), F, H, e, msem.sfx(m, H))
 
 # The output window slid
 # ----------------------
