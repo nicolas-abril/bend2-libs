@@ -173,3 +173,75 @@ def SQ.c(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), flg, h, total, eof), Rr.sc_at(Rr.hs_open(h1), H2.AZ(d, Gj.ZW(z, I, N)), out, q, pos, n, flg, h1, total, eof), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), q, n, out, pos), 0, 0, total, pos, Rr.AScan{flg, h1}, eof, Rr.rin(eof)},
     Gv.SC.c(d, hd, h2, Gj.ZW(z, I, N), hL, n, Gl.HN(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN), WP, Y, hz, p, Gl.HW(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN), out, pos, flg, h, total, eof, Gv.CK.g(Y, X2, flg, h, hg2), Gv.IBL(Y, X2, hb2)),
     Equal.cong(Bool, Rr.Rd, c => Rr.sc_at(c, H2.AZ(d, Gj.ZW(z, I, N)), out, q, pos, n, flg, h1, total, eof), Rr.hs_open(h1), True{}, hop))
+
+# What is left of the header after a cut
+# --------------------------------------
+
+# the window's part of X is shorter than X
+def KXL(+P: Nat, +N: Nat, +X: List<&2, U32>, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +hcut: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, P), Pk.lenn(X)) == True{} : Bool}:
+  Nt.lt.addl.inv(P, Nat.sub(N, P), Pk.lenn(X), Wf.RWL(Nat.add(P, Nat.sub(N, P)), N, Nat.add(P, Pk.lenn(X)), True{}, DM.add_sub(P, N, hPN), hcut))
+
+# X as its first K bytes then the rest
+def XS(+X: List<&2, U32>, +K: Nat) -> {X == BL.app(List.take(&2, U32, X, K), List.drop(&2, U32, X, K)) : List<&2, U32>}:
+  Equal.sym(List<&2, U32>, BL.app(List.take(&2, U32, X, K), List.drop(&2, U32, X, K)), X, Gh4.TD(X, K))
+
+# Exported: past the window, z goes on with X's bytes past the cut, then R
+def SQ.k1(+z: List<&2, U32>, +I: Nat, +N: Nat, +P: Nat, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hcut: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == True{} : Bool}) -> {List.drop(&2, U32, z, Nat.add(I, N)) == BL.app(List.drop(&2, U32, X, Nat.sub(N, P)), R) : List<&2, U32>}:
+  +K = Nat.sub(N, P)
+  +Y = List.take(&2, U32, X, K)
+  +X2 = List.drop(&2, U32, X, K)
+  +eK = DM.add_sub(P, N, hPN)
+  +hXK = Nt.le.nlt(K, Pk.lenn(X), Nt.lt.le1(K, Pk.lenn(X), KXL(P, N, X, hPN, hcut)))
+  +eIN = Equal.trans(Nat, Nat.add(I, N), Nat.add(I, Nat.add(P, K)), Nat.add(Nat.add(I, P), K), Equal.cong(Nat, Nat, v => Nat.add(I, v), N, Nat.add(P, K), Equal.sym(Nat, Nat.add(P, K), N, eK)), Equal.sym(Nat, Nat.add(Nat.add(I, P), K), Nat.add(I, Nat.add(P, K)), Arr.C4.Nat.add_assoc(I, P, K)))
+  +e1 = Equal.trans(List<&2, U32>, List.drop(&2, U32, z, Nat.add(I, N)), List.drop(&2, U32, z, Nat.add(Nat.add(I, P), K)), List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, P)), K),
+    Equal.cong(Nat, List<&2, U32>, v => List.drop(&2, U32, z, v), Nat.add(I, N), Nat.add(Nat.add(I, P), K), eIN), Equal.sym(List<&2, U32>, List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, P)), K), List.drop(&2, U32, z, Nat.add(Nat.add(I, P), K)), Wp.ddrop(z, Nat.add(I, P), K)))
+  +e2 = Equal.trans(List<&2, U32>, List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, P)), K), List.drop(&2, U32, BL.app(X, R), K), List.drop(&2, U32, BL.app(BL.app(Y, X2), R), K),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, l, K), List.drop(&2, U32, z, Nat.add(I, P)), BL.app(X, R), hY),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, BL.app(l, R), K), X, BL.app(Y, X2), XS(X, K)))
+  +e3 = Equal.trans(List<&2, U32>, List.drop(&2, U32, BL.app(BL.app(Y, X2), R), K), List.drop(&2, U32, BL.app(Y, BL.app(X2, R)), K), List.drop(&2, U32, BL.app(Y, BL.app(X2, R)), Pk.lenn(Y)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, l, K), BL.app(BL.app(Y, X2), R), BL.app(Y, BL.app(X2, R)), Lk.app.assoc(Y, X2, R)),
+    Equal.cong(Nat, List<&2, U32>, k => List.drop(&2, U32, BL.app(Y, BL.app(X2, R)), k), K, Pk.lenn(Y), Equal.sym(Nat, Pk.lenn(Y), K, Wp.tlen(X, K, hXK))))
+  Equal.trans(List<&2, U32>, List.drop(&2, U32, z, Nat.add(I, N)), List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, P)), K), BL.app(X2, R), e1,
+    Equal.trans(List<&2, U32>, List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, P)), K), List.drop(&2, U32, BL.app(BL.app(Y, X2), R), K), BL.app(X2, R), e2,
+      Equal.trans(List<&2, U32>, List.drop(&2, U32, BL.app(BL.app(Y, X2), R), K), List.drop(&2, U32, BL.app(Y, BL.app(X2, R)), Pk.lenn(Y)), BL.app(X2, R), e3, DA(Y, BL.app(X2, R)))))
+
+# Exported: the scan goes on through X's bytes past the cut, from the
+# phase at the cut ...
+def SQ.k2(+X: List<&2, U32>, +K: Nat, +flg: U32, +h: Rr.Hp, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}) -> {Gv.gor(List.drop(&2, U32, X, K), flg, Gv.hkh(List.take(&2, U32, X, K), flg, h), Rr.hs_open(Gv.hkh(List.take(&2, U32, X, K), flg, h))) == True{} : Bool}:
+  +Y = List.take(&2, U32, X, K)
+  +X2 = List.drop(&2, U32, X, K)
+  Gv.CK.r(Y, X2, flg, h, Equal.trans(Bool, Gv.gor(BL.app(Y, X2), flg, h, Rr.hs_open(h)), Gv.gor(X, flg, h, Rr.hs_open(h)), True{}, Equal.cong(List<&2, U32>, Bool, l => Gv.gor(l, flg, h, Rr.hs_open(h)), BL.app(Y, X2), X, Gh4.TD(X, K)), hg))
+
+# ... and end the header ...
+def SQ.k3(+X: List<&2, U32>, +K: Nat, +flg: U32, +h: Rr.Hp, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}) -> {Gv.hkh(List.drop(&2, U32, X, K), flg, Gv.hkh(List.take(&2, U32, X, K), flg, h)) == Rr.HEnd{} : Rr.Hp}:
+  +Y = List.take(&2, U32, X, K)
+  +X2 = List.drop(&2, U32, X, K)
+  Gv.CK.h(Y, X2, flg, h, Equal.trans(Rr.Hp, Gv.hkh(BL.app(Y, X2), flg, h), Gv.hkh(X, flg, h), Rr.HEnd{}, Equal.cong(List<&2, U32>, Rr.Hp, l => Gv.hkh(l, flg, h), BL.app(Y, X2), X, Gh4.TD(X, K)), he))
+
+# ... and are bytes
+def SQ.k4(+X: List<&2, U32>, +K: Nat, +hb: {Sp.is_bytes(X) == True{} : Bool}) -> {Sp.is_bytes(List.drop(&2, U32, X, K)) == True{} : Bool}:
+  +Y = List.take(&2, U32, X, K)
+  +X2 = List.drop(&2, U32, X, K)
+  Gv.IBR(Y, X2, Equal.trans(Bool, Sp.is_bytes(BL.app(Y, X2)), Sp.is_bytes(X), True{}, Equal.cong(List<&2, U32>, Bool, l => Sp.is_bytes(l), BL.app(Y, X2), X, Gh4.TD(X, K)), hb))
+
+# Exported: the scan stopped at the window's end, N
+def SQ.k5(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +X: List<&2, U32>, +hcut: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == True{} : Bool}) -> {U32.to_nat(Lk.posn(List.take(&2, U32, X, Nat.sub(N, P)), p)) == N : Nat}:
+  +K = Nat.sub(N, P)
+  +Y = List.take(&2, U32, X, K)
+  +hXK = Nt.le.nlt(K, Pk.lenn(X), Nt.lt.le1(K, Pk.lenn(X), KXL(P, N, X, hPN, hcut)))
+  +eY = Wp.tlen(X, K, hXK)
+  Equal.trans(Nat, U32.to_nat(Lk.posn(Y, p)), Nat.add(P, Pk.lenn(Y)), N, QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, Y, Nt.le.nlt(Nat.add(P, Pk.lenn(Y)), N, Nt.le.rw(Nat.add(P, Pk.lenn(Y)), N, N, Equal.trans(Nat, Nat.add(P, Pk.lenn(Y)), Nat.add(P, K), N, Equal.cong(Nat, Nat, v => Nat.add(P, v), Pk.lenn(Y), K, eY), DM.add_sub(P, N, hPN)), Nt.le.refl(N)))),
+    Equal.trans(Nat, Nat.add(P, Pk.lenn(Y)), Nat.add(P, K), N, Equal.cong(Nat, Nat, v => Nat.add(P, v), Pk.lenn(Y), K, eY), DM.add_sub(P, N, hPN)))
+
+# Exported: the window does not reach the input's end at a cut
+def SQ.e(+z: List<&2, U32>, +I: Nat, +N: Nat, +P: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hcut: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == True{} : Bool}) -> {Nat.is_lt(Nat.add(I, N), Pk.lenn(z)) == True{} : Bool}:
+  +K = Nat.sub(N, P)
+  +IP = Nat.add(I, P)
+  +D = Nat.sub(Pk.lenn(z), IP)
+  +hzP = Nt.le.nlt(IP, Pk.lenn(z), Nt.le.trans(IP, Nat.add(I, N), Pk.lenn(z), Nt.add.le.r(I, P, N, Nt.nlt.le(P, N, hPN)), Nt.nlt.le(Nat.add(I, N), Pk.lenn(z), hzI)))
+  +eD = Equal.trans(Nat, D, Pk.lenn(List.drop(&2, U32, z, IP)), Nat.add(Pk.lenn(X), Pk.lenn(R)), Equal.sym(Nat, Pk.lenn(List.drop(&2, U32, z, IP)), D, Wp.dlen(z, IP)),
+    Equal.trans(Nat, Pk.lenn(List.drop(&2, U32, z, IP)), Pk.lenn(BL.app(X, R)), Nat.add(Pk.lenn(X), Pk.lenn(R)), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), List.drop(&2, U32, z, IP), BL.app(X, R), hY), Lk.lenn.app(X, R)))
+  +hKD = Nt.lt.le(Pk.lenn(X), K, D, KXL(P, N, X, hPN, hcut), Nt.le.rwb(Pk.lenn(X), Nat.add(Pk.lenn(X), Pk.lenn(R)), D, Equal.sym(Nat, D, Nat.add(Pk.lenn(X), Pk.lenn(R)), eD), Nt.le.addr(Pk.lenn(X), Pk.lenn(R))))
+  +eK = DM.add_sub(P, N, hPN)
+  +eIN = Equal.trans(Nat, Nat.add(I, N), Nat.add(I, Nat.add(P, K)), Nat.add(IP, K), Equal.cong(Nat, Nat, v => Nat.add(I, v), N, Nat.add(P, K), Equal.sym(Nat, Nat.add(P, K), N, eK)), Equal.sym(Nat, Nat.add(IP, K), Nat.add(I, Nat.add(P, K)), Arr.C4.Nat.add_assoc(I, P, K)))
+  Wf.RWL(Nat.add(I, N), Nat.add(IP, K), Pk.lenn(z), True{}, eIN, Wf.RWR(Nat.add(IP, K), Pk.lenn(z), Nat.add(IP, D), True{}, Equal.sym(Nat, Nat.add(IP, D), Pk.lenn(z), DM.add_sub(IP, Pk.lenn(z), hzP)), Nt.lt.addl(IP, K, D, hKD)))
