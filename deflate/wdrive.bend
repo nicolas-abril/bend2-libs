@@ -105,10 +105,23 @@ def dw_full(g: Gb, br: D.Br, +pos: U32, ph: W.Ph, last: Bool, +inb: U64.U64, eof
     case Gb{out, bs}:
       dw_next(W.resume(W.Wz{br, out, pos, ph, last}), ask(ss), inb, eof, base, Wv{base, List.reverse(&2, U32, bs)} <> acc)
 
+# the input byte after the stream: the window's start plus the reader's
+# byte bp, less the q whole bytes still in its bit buffer (q may pass bp:
+# a slide moves the window's start to the reader's word, past bytes the
+# buffer holds)
+def end_at(c: Bool, +inb: U64.U64, +bp: U32, +q: U32) -> U64.U64:
+  match c:
+    case True{}:
+      U64.sub_u32(inb, (q - bp : U32))
+    case False{}:
+      U64.add_u32(inb, (bp - q : U32))
+
 def dw_end(g: Gb, br: D.Br, +inb: U64.U64, +base: U64.U64, acc: List<&2, Wv>) -> Ds:
   match g, br:
     case Gb{out, bs}, D.Br{a, bp, n, buf, bc}:
-      DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, True{}, U64.add_u32(inb, (bp - (bc >> 3n) : U32))}
+      +b = bp
+      +q = (bc >> 3n : U32)
+      DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, True{}, end_at(U32.is_lt(b, q), inb, b, q)}
 
 # more input: the input window slid to the reader's word (its start moves
 # on by s), then filled on from the file with as many bytes as fit
