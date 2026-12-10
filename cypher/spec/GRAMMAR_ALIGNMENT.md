@@ -1,0 +1,42 @@
+# Grammar alignment register
+
+This register maps the pinned official BNF to the Bend parser. It is a living
+compatibility document, not a claim of complete grammar equivalence.
+
+| Official BNF area | Bend implementation | Status |
+|---|---|---|
+| `program`, `statement block`, `statement` | `ScriptParser.bend` | Partial: query and transaction statements |
+| `match statement`, `optional match statement` | `PatternParser.bend` | Implemented |
+| pipe-separated relationship types | `PatternParser.bend` | Implemented |
+| label predicates | `ExtendedParser.bend`, `ExprEval.bend` | Implemented |
+| `unwind statement` | `QueryParser.bend` | Implemented |
+| `with statement`, `return statement` | `QueryParser.bend` | Implemented, including `*` projections |
+| reading/update clause interleaving | `QueryParser.bend`, `QueryEval.bend` | Implemented; `WITH` required between update and reading |
+| `order by`, `offset`, `limit` | `QueryParser.bend` | Implemented |
+| `create statement` | `UpdateParser.bend` | Implemented |
+| `merge statement`, `merge action` | `UpdateParser.bend` | Implemented |
+| `set statement`, `remove statement` | `UpdateParser.bend` | Partial: property/variable/labels; map `+=` deferred |
+| `delete statement` | `UpdateParser.bend` | Implemented |
+| `call procedure statement`, `yield clause` | `ProcedureParser.bend` | Implemented |
+| `graph pattern`, `path pattern list` | `PatternParser.bend`, `PatternExprParser.bend` | Implemented for fixed/bounded variable-length patterns |
+| shortest/grouped path search prefixes | — | Deferred |
+| pattern predicates and properties | `PatternParser.bend` | Implemented |
+| literals and basic expressions | `Parser.bend`, `ExtendedParser.bend` | Broad subset |
+| list/map comprehensions | `ExtendedParser.bend` | Implemented |
+| `CASE` | `ExtendedParser.bend` | Implemented |
+| temporal literals and string calls | `ExtendedParser.bend`, `ExprEval.bend` | Implemented |
+| temporal maps, components, namespaced functions, arithmetic | — | Deferred |
+| quantifiers | `ExtendedParser.bend` | Implemented |
+| `reduce` | — | Deferred |
+| full scalar function catalogue | `ExprEval.bend` | Partial |
+| procedure specifications | — | Deferred |
+| schema/index/constraint statements | — | Deferred |
+| `LOAD CSV`, administration | — | Deferred |
+
+## Alignment procedure
+
+1. Diff the pinned BNF after each upstream update.
+2. Add a parser law for every newly implemented production.
+3. Add official TCK scenarios for accepted syntax.
+4. Record deferred productions explicitly instead of accepting them loosely.
+5. Reject unsupported syntax with positioned errors.

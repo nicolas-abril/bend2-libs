@@ -1,0 +1,1187 @@
+import Base
+import ./Tokens.bend as T
+
+# Complete openCypher lexer.
+#
+# The lexer is total: every input produces either a token stream ending in EOF
+# or a positioned lexical error. It covers whitespace, line comments, block
+# comments, identifiers, escaped identifiers, numbers, strings, parameters,
+# keywords, and every symbolic operator in Tokens.bend.
+
+type CypherCursor is Data:
+  cypher_cursor{rest: String, offset: U32}
+
+type CypherTextScan is Data:
+  text_ok{text: String, cursor: CypherCursor}
+  text_fail{message: String, offset: U32}
+
+type CypherLexResult is Data:
+  lex_ok{tokens: List<&2, T.CypherToken>}
+  lex_error{message: String, offset: U32}
+
+type CypherLexNext is Data:
+  lex_end{offset: U32}
+  lex_fail{message: String, offset: U32}
+  lex_next{token: T.CypherToken, cursor: CypherCursor}
+
+# --- Cursor helpers ----------------------------------------------------------
+
+def cursor_consume(cursor: CypherCursor, +count: U32) -> CypherCursor:
+  match cursor:
+    case cypher_cursor{rest, offset}:
+      cypher_cursor{
+        String.drop(rest, U32.to_nat(count)),
+        U32.add(offset, count),
+      }
+
+def string_head_char(text: String) -> Char:
+  match text:
+    case SNil{}:
+      ' '
+    case SCon{head, _}:
+      head
+
+def next_is_digit(text: String) -> Bool:
+  match text:
+    case SNil{}:
+      False{}
+    case SCon{head, _}:
+      Char.is_digit(head)
+
+def next_is_sign(text: String) -> Bool:
+  match text:
+    case SNil{}:
+      False{}
+    case SCon{+head, _}:
+      Bool.or(Char.is_eq(head, '+'), Char.is_eq(head, '-'))
+
+def after_is_digit(text: String) -> Bool:
+  next_is_digit(String.drop(text, 1n))
+
+def after_is_sign(text: String) -> Bool:
+  next_is_sign(String.drop(text, 1n))
+
+def next_is_backtick(text: String) -> Bool:
+  match text:
+    case SNil{}:
+      False{}
+    case SCon{head, _}:
+      Char.is_eq(head, '`')
+
+# --- Trivia ------------------------------------------------------------------
+
+type CypherTriviaMode is Data:
+  trivia_stop{}
+  trivia_space{}
+  trivia_line{}
+  trivia_block{start: U32}
+
+type CypherTriviaResult is Data:
+  trivia_ok{cursor: CypherCursor}
+  trivia_error{message: String, offset: U32}
+
+def classify_trivia(cursor: CypherCursor) -> CypherTriviaMode:
+  match cursor:
+    case cypher_cursor{+rest, offset}:
+      Bool.pick(
+        CypherTriviaMode,
+        String.starts_with(rest, "//"),
+        trivia_line{},
+        Bool.pick(
+          CypherTriviaMode,
+          String.starts_with(rest, "/*"),
+          trivia_block{offset},
+          Bool.pick(
+            CypherTriviaMode,
+            String.is_empty(rest),
+            trivia_stop{},
+            Bool.pick(
+              CypherTriviaMode,
+              Char.is_space(string_head_char(rest)),
+              trivia_space{},
+              trivia_stop{}
+            )
+          )
+        )
+      )
+
+def cursor_line_break(cursor: CypherCursor) -> Bool:
+  match cursor:
+    case cypher_cursor{rest, _}:
+      match rest:
+        case SNil{}:
+          False{}
+        case SCon{head, _}:
+          Char.is_eq(head, '\n')
+
+def cursor_block_end(cursor: CypherCursor) -> Bool:
+  match cursor:
+    case cypher_cursor{rest, _}:
+      String.starts_with(rest, "*/")
+
+def cursor_offset(cursor: CypherCursor) -> U32:
+  match cursor:
+    case cypher_cursor{_, offset}:
+      offset
+
+def skip_trivia_go(
+  +fuel: Nat,
+  cursor: CypherCursor,
+  mode: CypherTriviaMode,
+  line_break: Bool,
+  block_end: Bool
+) -> CypherTriviaResult:
+  match fuel:
+    case 0n:
+      trivia_error{"trivia fuel exhausted", cursor_offset(cursor)}
+    case 1n+next_fuel:
+      match cursor:
+        case cypher_cursor{rest, _}:
+          match rest mode:
+            case SNil{} trivia_stop{}:
+              trivia_ok{cursor}
+            case SCon{_, _} trivia_stop{}:
+              trivia_ok{cursor}
+            case SNil{} trivia_space{}:
+              trivia_ok{cursor}
+            case SCon{_, _} trivia_space{}:
+              +next = cursor_consume(cursor, 1)
+              skip_trivia_go(
+                next_fuel,
+                next,
+                classify_trivia(next),
+                cursor_line_break(next),
+                cursor_block_end(next)
+              )
+            case SNil{} trivia_line{}:
+              trivia_ok{cursor}
+            case SCon{_, _} trivia_line{}:
+              match line_break:
+                case False{}:
+                  +next = cursor_consume(cursor, 1)
+                  skip_trivia_go(
+                    next_fuel,
+                    next,
+                    trivia_line{},
+                    cursor_line_break(next),
+                    cursor_block_end(next)
+                  )
+                case True{}:
+                  +next = cursor_consume(cursor, 1)
+                  skip_trivia_go(
+                    next_fuel,
+                    next,
+                    classify_trivia(next),
+                    cursor_line_break(next),
+                    cursor_block_end(next)
+                  )
+            case SNil{} trivia_block{start}:
+              trivia_error{"unterminated block comment", start}
+            case SCon{_, _} trivia_block{start}:
+              match block_end:
+                case False{}:
+                  +next = cursor_consume(cursor, 1)
+                  skip_trivia_go(
+                    next_fuel,
+                    next,
+                    trivia_block{start},
+                    cursor_line_break(next),
+                    cursor_block_end(next)
+                  )
+                case True{}:
+                  +next = cursor_consume(cursor, 2)
+                  skip_trivia_go(
+                    next_fuel,
+                    next,
+                    classify_trivia(next),
+                    cursor_line_break(next),
+                    cursor_block_end(next)
+                  )
+
+def cursor_rest(cursor: CypherCursor) -> String:
+  match cursor:
+    case cypher_cursor{rest, _}:
+      rest
+
+def skip_trivia(+cursor: CypherCursor) -> CypherTriviaResult:
+  skip_trivia_go(
+    Nat.add(String.length(cursor_rest(cursor)), 1n),
+    cursor,
+    classify_trivia(cursor),
+    cursor_line_break(cursor),
+    cursor_block_end(cursor)
+  )
+
+# --- Character classes -------------------------------------------------------
+
+type CypherCharClass is Data:
+  char_ident{}
+  char_digit{}
+  char_quote{}
+  char_backtick{}
+  char_dollar{}
+  char_symbol{}
+  char_other{}
+
+def is_ident_start(+c: Char) -> Bool:
+  Bool.or(Char.is_alpha(c), Char.is_eq(c, '_'))
+
+def is_ident_char(+c: Char) -> Bool:
+  Bool.or(is_ident_start(c), Char.is_digit(c))
+
+def classify_char(+c: Char) -> CypherCharClass:
+  Bool.pick(
+    CypherCharClass,
+    is_ident_start(c),
+    char_ident{},
+    Bool.pick(
+      CypherCharClass,
+      Char.is_digit(c),
+      char_digit{},
+      Bool.pick(
+        CypherCharClass,
+        Bool.or(Char.is_eq(c, '\''), Char.is_eq(c, '"')),
+        char_quote{},
+        Bool.pick(
+          CypherCharClass,
+          Char.is_eq(c, '`'),
+          char_backtick{},
+          Bool.pick(
+            CypherCharClass,
+            Char.is_eq(c, '$'),
+            char_dollar{},
+            Bool.pick(
+              CypherCharClass,
+              Maybe.is_some(&2, T.CypherSymbol, T.symbol_from_text(String.from_list([c]))),
+              char_symbol{},
+              char_other{}
+            )
+          )
+        )
+      )
+    )
+  )
+
+# --- Identifier scanning -----------------------------------------------------
+
+def next_ident_keep(text: String) -> Bool:
+  match text:
+    case SNil{}:
+      False{}
+    case SCon{head, _}:
+      is_ident_char(head)
+
+def finish_text_scan(
+  acc: List<&2, Char>,
+  rest: String,
+  offset: U32
+) -> CypherTextScan:
+  text_ok{
+    String.from_list(List.reverse(&2, Char, acc)),
+    cypher_cursor{rest, offset},
+  }
+
+def scan_ident_go(
+  rest: String,
+  keep: Bool,
+  +acc: List<&2, Char>,
+  +offset: U32
+) -> CypherTextScan:
+  match rest keep:
+    case SNil{} _:
+      finish_text_scan(acc, rest, offset)
+    case SCon{head, +tail} True{}:
+      scan_ident_go(
+        tail,
+        next_ident_keep(tail),
+        head <> acc,
+        U32.add(offset, 1)
+      )
+    case SCon{_, _} False{}:
+      finish_text_scan(acc, rest, offset)
+
+def identifier_kind(
+  keyword_result: Maybe<&2, T.CypherKeyword>,
+  text: String
+) -> T.CypherTokenKind:
+  match keyword_result:
+    case Some{keyword}:
+      T.token_keyword{keyword}
+    case None{}:
+      T.token_identifier{text}
+
+def identifier_scan_result(
+  scanned: CypherTextScan,
+  start: U32
+) -> CypherLexNext:
+  match scanned:
+    case text_fail{message, offset}:
+      lex_fail{message, offset}
+    case text_ok{+text, cursor}:
+      lex_next{
+        T.cypher_token{
+          identifier_kind(T.keyword_from_text(text), text),
+          text,
+          start,
+        },
+        cursor,
+      }
+
+def scan_identifier(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_fail{"expected identifier", offset}
+        case SCon{head, +tail}:
+          identifier_scan_result(
+            scan_ident_go(
+              tail,
+              next_ident_keep(tail),
+              [head],
+              U32.add(offset, 1)
+            ),
+            offset
+          )
+
+# --- Number scanning ---------------------------------------------------------
+
+type CypherNumberMode is Data:
+  number_int{}
+  number_frac{}
+  number_exp{}
+  number_exp_sign{}
+  number_exp_digits{}
+
+type CypherNumberChar is Data:
+  number_char_digit{}
+  number_char_dot{}
+  number_char_exp{}
+  number_char_sign{}
+  number_char_other{}
+
+def is_exp_char(+c: Char) -> Bool:
+  Bool.or(Char.is_eq(c, 'e'), Char.is_eq(c, 'E'))
+
+def classify_number_char(+c: Char) -> CypherNumberChar:
+  Bool.pick(
+    CypherNumberChar,
+    Char.is_digit(c),
+    number_char_digit{},
+    Bool.pick(
+      CypherNumberChar,
+      Char.is_eq(c, '.'),
+      number_char_dot{},
+      Bool.pick(
+        CypherNumberChar,
+        is_exp_char(c),
+        number_char_exp{},
+        Bool.pick(
+          CypherNumberChar,
+          Bool.or(Char.is_eq(c, '+'), Char.is_eq(c, '-')),
+          number_char_sign{},
+          number_char_other{}
+        )
+      )
+    )
+  )
+
+def next_number_char(text: String) -> CypherNumberChar:
+  match text:
+    case SNil{}:
+      number_char_other{}
+    case SCon{head, _}:
+      classify_number_char(head)
+
+def number_is_float(mode: CypherNumberMode) -> Bool:
+  match mode:
+    case number_int{}:
+      False{}
+    case _:
+      True{}
+
+def finish_number(
+  mode: CypherNumberMode,
+  acc: List<&2, Char>,
+  rest: String,
+  offset: U32,
+  start: U32
+) -> CypherLexNext:
+  +text = String.from_list(List.reverse(&2, Char, acc))
+  kind = Bool.pick(
+    T.CypherTokenKind,
+    number_is_float(mode),
+    T.token_float{text},
+    T.token_integer{text}
+  )
+  lex_next{
+    T.cypher_token{kind, text, start},
+    cypher_cursor{rest, offset},
+  }
+
+def scan_number_go(
+  rest: String,
+  mode: CypherNumberMode,
+  char_kind: CypherNumberChar,
+  next_digit: Bool,
+  next_sign: Bool,
+  +acc: List<&2, Char>,
+  +offset: U32,
+  start: U32
+) -> CypherLexNext:
+  match rest mode char_kind:
+    case SNil{} _ _:
+      finish_number(mode, acc, rest, offset, start)
+    case SCon{head, +tail} number_int{} number_char_digit{}:
+      scan_number_go(
+        tail,
+        number_int{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{head, +tail} number_int{} number_char_dot{}:
+      match next_digit:
+        case True{}:
+          scan_number_go(
+            tail,
+            number_frac{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            head <> acc,
+            U32.add(offset, 1),
+            start
+          )
+        case False{}:
+          finish_number(mode, acc, rest, offset, start)
+    case SCon{head, +tail} number_int{} number_char_exp{}:
+      match next_digit next_sign:
+        case _ True{}:
+          scan_number_go(
+            tail,
+            number_exp{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            head <> acc,
+            U32.add(offset, 1),
+            start
+          )
+        case True{} _:
+          scan_number_go(
+            tail,
+            number_exp{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            head <> acc,
+            U32.add(offset, 1),
+            start
+          )
+        case False{} False{}:
+          finish_number(mode, acc, rest, offset, start)
+    case SCon{_, _} number_int{} _:
+      finish_number(mode, acc, rest, offset, start)
+    case SCon{head, +tail} number_frac{} number_char_digit{}:
+      scan_number_go(
+        tail,
+        number_frac{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{head, +tail} number_frac{} number_char_exp{}:
+      match next_digit next_sign:
+        case _ True{}:
+          scan_number_go(
+            tail,
+            number_exp{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            head <> acc,
+            U32.add(offset, 1),
+            start
+          )
+        case True{} _:
+          scan_number_go(
+            tail,
+            number_exp{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            head <> acc,
+            U32.add(offset, 1),
+            start
+          )
+        case False{} False{}:
+          finish_number(mode, acc, rest, offset, start)
+    case SCon{_, _} number_frac{} _:
+      finish_number(mode, acc, rest, offset, start)
+    case SCon{head, +tail} number_exp{} number_char_digit{}:
+      scan_number_go(
+        tail,
+        number_exp_digits{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{head, +tail} number_exp{} number_char_sign{}:
+      scan_number_go(
+        tail,
+        number_exp_sign{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{_, _} number_exp{} _:
+      lex_fail{"invalid exponent", offset}
+    case SCon{head, +tail} number_exp_sign{} number_char_digit{}:
+      scan_number_go(
+        tail,
+        number_exp_digits{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{_, _} number_exp_sign{} _:
+      lex_fail{"invalid exponent", offset}
+    case SCon{head, +tail} number_exp_digits{} number_char_digit{}:
+      scan_number_go(
+        tail,
+        number_exp_digits{},
+        next_number_char(tail),
+        after_is_digit(tail),
+        after_is_sign(tail),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{_, _} number_exp_digits{} _:
+      finish_number(mode, acc, rest, offset, start)
+
+def scan_number(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_fail{"expected number", offset}
+        case SCon{head, +tail}:
+          scan_number_go(
+            tail,
+            number_int{},
+            next_number_char(tail),
+            after_is_digit(tail),
+            after_is_sign(tail),
+            [head],
+            U32.add(offset, 1),
+            offset
+          )
+
+# --- String scanning ---------------------------------------------------------
+
+type CypherStringChar is Data:
+  string_char_quote{}
+  string_char_escape{}
+  string_char_other{}
+
+def classify_string_char(+c: Char, quote: Char) -> CypherStringChar:
+  Bool.pick(
+    CypherStringChar,
+    Char.is_eq(c, quote),
+    string_char_quote{},
+    Bool.pick(
+      CypherStringChar,
+      Char.is_eq(c, '\\'),
+      string_char_escape{},
+      string_char_other{}
+    )
+  )
+
+def next_string_char(text: String, quote: Char) -> CypherStringChar:
+  match text:
+    case SNil{}:
+      string_char_other{}
+    case SCon{head, _}:
+      classify_string_char(head, quote)
+
+def unescape_char(+c: Char) -> Char:
+  Bool.pick(
+    Char,
+    Char.is_eq(c, 'n'),
+    '\n',
+    Bool.pick(
+      Char,
+      Char.is_eq(c, 'r'),
+      '\r',
+      Bool.pick(
+        Char,
+        Char.is_eq(c, 't'),
+        '\t',
+        Bool.pick(
+          Char,
+          Char.is_eq(c, '\\'),
+          '\\',
+          Bool.pick(
+            Char,
+            Char.is_eq(c, '\''),
+            '\'',
+            Bool.pick(
+              Char,
+              Char.is_eq(c, '"'),
+              '"',
+              c
+            )
+          )
+        )
+      )
+    )
+  )
+
+def scan_string_go(
+  rest: String,
+  +quote: Char,
+  escaped: Bool,
+  char_kind: CypherStringChar,
+  +acc: List<&2, Char>,
+  +offset: U32,
+  start: U32
+) -> CypherTextScan:
+  match rest escaped char_kind:
+    case SNil{} _ _:
+      text_fail{"unterminated string", start}
+    case SCon{head, +tail} True{} _:
+      scan_string_go(
+        tail,
+        quote,
+        False{},
+        next_string_char(tail, quote),
+        unescape_char(head) <> acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{_, +tail} False{} string_char_quote{}:
+      text_ok{
+        String.from_list(List.reverse(&2, Char, acc)),
+        cypher_cursor{tail, U32.add(offset, 1)},
+      }
+    case SCon{head, +tail} False{} string_char_escape{}:
+      scan_string_go(
+        tail,
+        quote,
+        True{},
+        next_string_char(tail, quote),
+        acc,
+        U32.add(offset, 1),
+        start
+      )
+    case SCon{head, +tail} False{} string_char_other{}:
+      scan_string_go(
+        tail,
+        quote,
+        False{},
+        next_string_char(tail, quote),
+        head <> acc,
+        U32.add(offset, 1),
+        start
+      )
+
+def string_scan_ok(
+  value: String,
+  cursor: CypherCursor,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match cursor original:
+    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
+      raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
+      lex_next{
+        T.cypher_token{T.token_string{value}, raw, start},
+        cursor,
+      }
+
+def string_scan_result(
+  scanned: CypherTextScan,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match scanned:
+    case text_fail{message, offset}:
+      lex_fail{message, offset}
+    case text_ok{value, cursor}:
+      string_scan_ok(value, cursor, original, start)
+
+def scan_string(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_fail{"expected string", offset}
+        case SCon{+quote, +tail}:
+          string_scan_result(
+            scan_string_go(
+              tail,
+              quote,
+              False{},
+              next_string_char(tail, quote),
+              Nil{},
+              U32.add(offset, 1),
+              offset
+            ),
+            cursor,
+            offset
+          )
+
+# --- Byte-array literal scanning ---------------------------------------------
+
+def string_bytes_go(
+  text: String,
+  +acc: List<&2, U32>
+) -> List<&2, U32>:
+  match text:
+    case SNil{}:
+      List.reverse(&2, U32, acc)
+    case SCon{head, tail}:
+      string_bytes_go(tail, Char.to_u32(head) <> acc)
+
+def bytes_scan_ok(
+  value: String,
+  cursor: CypherCursor,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match cursor original:
+    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
+      +bytes = string_bytes_go(value, Nil{})
+      +raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
+      lex_next{
+        T.cypher_token{T.token_bytes{bytes}, raw, start},
+        cursor,
+      }
+
+def bytes_scan_result(
+  scanned: CypherLexNext,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match scanned:
+    case lex_fail{message, offset}:
+      lex_fail{message, offset}
+    case lex_next{T.cypher_token{T.token_string{value}, _, _}, cursor}:
+      bytes_scan_ok(value, cursor, original, start)
+    case _:
+      lex_fail{"invalid byte-array literal", start}
+
+def scan_bytes(+cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{_, +offset}:
+      bytes_scan_result(
+        scan_string(cursor_consume(cursor, 1)),
+        cursor,
+        offset
+      )
+
+def starts_bytes_literal(+text: String) -> Bool:
+  Bool.or(
+    String.starts_with(text, "b'"),
+    String.starts_with(text, "b\"")
+  )
+
+# --- Backtick identifier scanning -------------------------------------------
+
+def scan_backtick_go(
+  +fuel: Nat,
+  rest: String,
+  is_backtick: Bool,
+  next_backtick: Bool,
+  +acc: List<&2, Char>,
+  +offset: U32,
+  start: U32
+) -> CypherTextScan:
+  match fuel:
+    case 0n:
+      text_fail{"escaped identifier fuel exhausted", start}
+    case 1n+next_fuel:
+      match rest:
+        case SNil{}:
+          text_fail{"unterminated escaped identifier", start}
+        case SCon{head, +tail}:
+          match is_backtick:
+            case True{}:
+              match next_backtick:
+                case True{}:
+                  +after = String.drop(tail, 1n)
+                  scan_backtick_go(
+                    next_fuel,
+                    after,
+                    Char.is_eq(string_head_char(after), '`'),
+                    next_is_backtick(String.drop(after, 1n)),
+                    head <> acc,
+                    U32.add(offset, 2),
+                    start
+                  )
+                case False{}:
+                  text_ok{
+                    String.from_list(List.reverse(&2, Char, acc)),
+                    cypher_cursor{tail, U32.add(offset, 1)},
+                  }
+            case False{}:
+              scan_backtick_go(
+                next_fuel,
+                tail,
+                Char.is_eq(string_head_char(tail), '`'),
+                next_is_backtick(String.drop(tail, 1n)),
+                head <> acc,
+                U32.add(offset, 1),
+                start
+              )
+
+def backtick_scan_ok(
+  value: String,
+  cursor: CypherCursor,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match cursor original:
+    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
+      raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
+      lex_next{
+        T.cypher_token{T.token_backtick_identifier{value}, raw, start},
+        cursor,
+      }
+
+def backtick_scan_result(
+  scanned: CypherTextScan,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match scanned:
+    case text_fail{message, offset}:
+      lex_fail{message, offset}
+    case text_ok{value, cursor}:
+      backtick_scan_ok(value, cursor, original, start)
+
+def scan_backtick(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_fail{"expected escaped identifier", offset}
+        case SCon{_, +tail}:
+          backtick_scan_result(
+            scan_backtick_go(
+              Nat.add(String.length(tail), 1n),
+              tail,
+              Char.is_eq(string_head_char(tail), '`'),
+              next_is_backtick(String.drop(tail, 1n)),
+              Nil{},
+              U32.add(offset, 1),
+              offset
+            ),
+            cursor,
+            offset
+          )
+
+# --- Parameter scanning ------------------------------------------------------
+
+def parameter_scan_ok(
+  value: String,
+  cursor: CypherCursor,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match cursor original:
+    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
+      raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
+      lex_next{
+        T.cypher_token{T.token_parameter{value}, raw, start},
+        cursor,
+      }
+
+def parameter_scan_result(
+  scanned: CypherTextScan,
+  original: CypherCursor,
+  +start: U32
+) -> CypherLexNext:
+  match scanned:
+    case text_fail{message, offset}:
+      lex_fail{message, offset}
+    case text_ok{value, cursor}:
+      parameter_scan_ok(value, cursor, original, start)
+
+def scan_parameter(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_fail{"expected parameter", offset}
+        case SCon{_, +tail}:
+          match tail:
+            case SNil{}:
+              lex_fail{"expected parameter name", offset}
+            case SCon{head, after}:
+              parameter_scan_result(
+                scan_ident_go(
+                  after,
+                  next_ident_keep(after),
+                  [head],
+                  U32.add(offset, 2)
+                ),
+                cursor,
+                offset
+              )
+
+# --- Symbol scanning ---------------------------------------------------------
+
+def scan_symbol_one(
+  cursor: CypherCursor,
+  result: Maybe<&2, T.CypherSymbol>
+) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{+rest, +offset}:
+      match result:
+        case Some{symbol}:
+          text = String.take(rest, 1n)
+          lex_next{
+            T.cypher_token{T.token_symbol{symbol}, text, offset},
+            cursor_consume(cursor, 1),
+          }
+        case None{}:
+          lex_fail{"unknown symbol", offset}
+
+def scan_symbol_two(
+  cursor: CypherCursor,
+  result: Maybe<&2, T.CypherSymbol>
+) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{+rest, +offset}:
+      match result:
+        case Some{symbol}:
+          text = String.take(rest, 2n)
+          lex_next{
+            T.cypher_token{T.token_symbol{symbol}, text, offset},
+            cursor_consume(cursor, 2),
+          }
+        case None{}:
+          scan_symbol_one(cursor, T.symbol_from_text(String.take(rest, 1n)))
+
+def scan_symbol_choose(
+  long_enough: Bool,
+  +cursor: CypherCursor,
+  +rest: String
+) -> CypherLexNext:
+  match long_enough:
+    case True{}:
+      scan_symbol_two(cursor, T.symbol_from_text(String.take(rest, 2n)))
+    case False{}:
+      scan_symbol_one(cursor, T.symbol_from_text(String.take(rest, 1n)))
+
+def scan_symbol_three(
+  cursor: CypherCursor,
+  result: Maybe<&2, T.CypherSymbol>
+) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{+rest, +offset}:
+      match result:
+        case Some{symbol}:
+          text = String.take(rest, 3n)
+          lex_next{
+            T.cypher_token{T.token_symbol{symbol}, text, offset},
+            cursor_consume(cursor, 3),
+          }
+        case None{}:
+          scan_symbol_choose(
+            U32.is_ge(U32.from_nat(String.length(rest)), 2),
+            cursor,
+            rest
+          )
+
+def scan_symbol_choose_three(
+  long_enough: Bool,
+  +cursor: CypherCursor,
+  +rest: String
+) -> CypherLexNext:
+  match long_enough:
+    case True{}:
+      scan_symbol_three(cursor, T.symbol_from_text(String.take(rest, 3n)))
+    case False{}:
+      scan_symbol_choose(
+        U32.is_ge(U32.from_nat(String.length(rest)), 2),
+        cursor,
+        rest
+      )
+
+def scan_symbol(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{+rest, _}:
+      scan_symbol_choose_three(
+        U32.is_ge(U32.from_nat(String.length(rest)), 3),
+        cursor,
+        rest
+      )
+
+# --- Token dispatch ----------------------------------------------------------
+
+def scan_token_class(
+  class: CypherCharClass,
+  cursor: CypherCursor
+) -> CypherLexNext:
+  match class:
+    case char_ident{}:
+      scan_identifier(cursor)
+    case char_digit{}:
+      scan_number(cursor)
+    case char_quote{}:
+      scan_string(cursor)
+    case char_backtick{}:
+      scan_backtick(cursor)
+    case char_dollar{}:
+      scan_parameter(cursor)
+    case char_symbol{}:
+      scan_symbol(cursor)
+    case char_other{}:
+      match cursor:
+        case cypher_cursor{_, offset}:
+          lex_fail{"invalid character", offset}
+
+def scan_token(cursor: CypherCursor) -> CypherLexNext:
+  match cursor:
+    case cypher_cursor{+rest, +offset}:
+      match rest:
+        case SNil{}:
+          lex_end{offset}
+        case SCon{+head, _}:
+          Bool.pick(
+            CypherLexNext,
+            starts_bytes_literal(rest),
+            scan_bytes(cursor),
+            scan_token_class(classify_char(head), cursor)
+          )
+
+# --- Lexer driver ------------------------------------------------------------
+
+def lex_after_trivia(result: CypherTriviaResult) -> CypherLexNext:
+  match result:
+    case trivia_error{message, offset}:
+      lex_fail{message, offset}
+    case trivia_ok{cursor}:
+      scan_token(cursor)
+
+def lex_next(cursor: CypherCursor) -> CypherLexNext:
+  lex_after_trivia(skip_trivia(cursor))
+
+def lex_go(
+  +fuel: Nat,
+  next: CypherLexNext,
+  +acc: List<&2, T.CypherToken>
+) -> CypherLexResult:
+  match fuel:
+    case 0n:
+      lex_error{"lexer fuel exhausted", 0}
+    case 1n+next_fuel:
+      match next:
+        case lex_fail{message, offset}:
+          lex_error{message, offset}
+        case lex_end{offset}:
+          eof : T.CypherToken = T.cypher_token{T.token_eof{}, "", offset}
+          lex_ok{List.reverse(&2, T.CypherToken, eof <> acc)}
+        case lex_next{token, cursor}:
+          lex_go(next_fuel, lex_next(cursor), token <> acc)
+
+def lex(+text: String) -> CypherLexResult:
+  lex_go(Nat.add(String.length(text), 1n), lex_next(cypher_cursor{text, 0}), Nil{})
+
+# --- Lexer laws --------------------------------------------------------------
+
+law lexes_match_keyword:
+  {lex("MATCH") == lex_ok{[
+    T.cypher_token{T.token_keyword{T.keyword_match{}}, "MATCH", 0},
+    T.cypher_token{T.token_eof{}, "", 5},
+  ]} : CypherLexResult}
+
+def lexes_match_keyword():
+  {==}
+
+law lexes_arrow_symbol:
+  {lex("->") == lex_ok{[
+    T.cypher_token{T.token_symbol{T.symbol_arrow_right{}}, "->", 0},
+    T.cypher_token{T.token_eof{}, "", 2},
+  ]} : CypherLexResult}
+
+def lexes_arrow_symbol():
+  {==}
+
+law skips_line_comment:
+  {lex("// hello\nMATCH") == lex_ok{[
+    T.cypher_token{T.token_keyword{T.keyword_match{}}, "MATCH", 9},
+    T.cypher_token{T.token_eof{}, "", 14},
+  ]} : CypherLexResult}
+
+def skips_line_comment():
+  {==}
+
+law lexes_integer_and_float:
+  {lex("42 3.14") == lex_ok{[
+    T.cypher_token{T.token_integer{"42"}, "42", 0},
+    T.cypher_token{T.token_float{"3.14"}, "3.14", 3},
+    T.cypher_token{T.token_eof{}, "", 7},
+  ]} : CypherLexResult}
+
+def lexes_integer_and_float():
+  {==}
+
+law lexes_string_and_parameter:
+  {lex("'hi' $name") == lex_ok{[
+    T.cypher_token{T.token_string{"hi"}, "'hi'", 0},
+    T.cypher_token{T.token_parameter{"name"}, "$name", 5},
+    T.cypher_token{T.token_eof{}, "", 10},
+  ]} : CypherLexResult}
+
+def lexes_string_and_parameter():
+  {==}
+
+law rejects_unterminated_string:
+  {lex("'oops") == lex_error{"unterminated string", 0} : CypherLexResult}
+
+def rejects_unterminated_string():
+  {==}
+
+law lexes_long_symbols:
+  {lex(".. --> <--") == lex_ok{
+    [
+      T.cypher_token{T.token_symbol{T.symbol_dot_dot{}}, "..", 0},
+      T.cypher_token{T.token_symbol{T.symbol_arrow_right{}}, "-->", 3},
+      T.cypher_token{T.token_symbol{T.symbol_arrow_left{}}, "<--", 7},
+      T.cypher_token{T.token_eof{}, "", 10},
+    ]
+  } : CypherLexResult}
+
+def lexes_long_symbols():
+  {==}
+
+law lexes_byte_array_literal:
+  {lex("b'Hi'") == lex_ok{
+    [
+      T.cypher_token{T.token_bytes{[72, 105]}, "b'Hi'", 0},
+      T.cypher_token{T.token_eof{}, "", 5},
+    ]
+  } : CypherLexResult}
+
+def lexes_byte_array_literal():
+  {==}

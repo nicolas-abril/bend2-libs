@@ -1,0 +1,24 @@
+{
+  "upstreamCommit": "677cbafabb8c3c5eed458fd3b1ec0daec8d67d23",
+  "productionCount": 377,
+  "areas": [
+    {"name": "match", "status": "implemented"},
+    {"name": "optional match", "status": "implemented"},
+    {"name": "unwind", "status": "implemented"},
+    {"name": "with", "status": "implemented"},
+    {"name": "return", "status": "implemented"},
+    {"name": "order by / skip / limit", "status": "implemented"},
+    {"name": "create", "status": "implemented"},
+    {"name": "merge", "status": "implemented"},
+    {"name": "set", "status": "partial"},
+    {"name": "remove", "status": "implemented"},
+    {"name": "delete", "status": "implemented"},
+    {"name": "call / yield", "status": "implemented"},
+    {"name": "graph patterns", "status": "implemented"},
+    {"name": "shortest path search", "status": "deferred"},
+    {"name": "reduce", "status": "deferred"},
+    {"name": "full scalar functions", "status": "partial"},
+    {"name": "schema statements", "status": "deferred"},
+    {"name": "load csv / administration", "status": "deferred"}
+  ]
+}

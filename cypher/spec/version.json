@@ -1,0 +1,17 @@
+{
+  "upstream": {
+    "project": "openCypher",
+    "repository": "https://github.com/opencypher/openCypher",
+    "commit": "677cbafabb8c3c5eed458fd3b1ec0daec8d67d23",
+    "referenceLine": "openCypher 9 / 2024.2",
+    "grammarProductions": 377,
+    "tckFeatureFiles": 220
+  },
+  "local": {
+    "implementationLaws": 616,
+    "endToEndLaws": 25,
+    "generatedTckScenarios": 3531,
+    "skippedTckScenarios": 366,
+    "officialCertification": false
+  }
+}
