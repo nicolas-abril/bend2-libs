@@ -1152,7 +1152,7 @@ def delete_check(+scope: List<&2, SVar>, exprs: List<&2, A.CypherExpr>) -> R.Cyp
 
 def item_is_star(+item: A.CypherReturnItem) -> Bool:
   match item:
-    case A.cypher_return_item{A.expr_star{}, _}: True{}
+    case A.cypher_return_item{A.expr_star{}, _, _}: True{}
     case _: False{}
 
 def items_have_star(items: List<&2, A.CypherReturnItem>) -> Bool:
@@ -1162,7 +1162,7 @@ def items_have_star(items: List<&2, A.CypherReturnItem>) -> Bool:
 
 def item_expr(+item: A.CypherReturnItem) -> A.CypherExpr:
   match item:
-    case A.cypher_return_item{expression, _}: expression
+    case A.cypher_return_item{expression, _, _}: expression
 
 def item_column(+item: A.CypherReturnItem) -> String:
   PRJ.projection_item_name(item)
@@ -1227,9 +1227,9 @@ def item_explicit_names(items: List<&2, A.CypherReturnItem>) -> List<&2, String>
   match items:
     case Nil{}:
       Nil{}
-    case A.cypher_return_item{_, Some{alias}} <> rest:
+    case A.cypher_return_item{_, Some{alias}, _} <> rest:
       alias <> item_explicit_names(rest)
-    case A.cypher_return_item{A.expr_variable{name}, None{}} <> rest:
+    case A.cypher_return_item{A.expr_variable{name}, None{}, _} <> rest:
       name <> item_explicit_names(rest)
     case _ <> rest:
       item_explicit_names(rest)
@@ -1238,11 +1238,11 @@ def items_unaliased(items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
     case Nil{}:
       False{}
-    case A.cypher_return_item{_, Some{_}} <> rest:
+    case A.cypher_return_item{_, Some{_}, _} <> rest:
       items_unaliased(rest)
-    case A.cypher_return_item{A.expr_variable{_}, None{}} <> rest:
+    case A.cypher_return_item{A.expr_variable{_}, None{}, _} <> rest:
       items_unaliased(rest)
-    case A.cypher_return_item{A.expr_star{}, None{}} <> rest:
+    case A.cypher_return_item{A.expr_star{}, None{}, _} <> rest:
       items_unaliased(rest)
     case _ <> rest:
       True{}

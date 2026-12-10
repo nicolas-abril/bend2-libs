@@ -234,7 +234,25 @@ def split_table_row(line: str) -> list[str]:
     body = line.strip()
     if not (body.startswith("|") and body.endswith("|")):
         return []
-    return [cell.strip() for cell in body[1:-1].split("|")]
+    # Gherkin cell escapes: \| is a bar, \\ a backslash, \n a newline
+    cells: list[str] = []
+    cell = ""
+    i = 1
+    while i < len(body) - 1:
+        c = body[i]
+        if c == "\\" and i + 1 < len(body) - 1 and body[i + 1] in "|\\n":
+            nxt = body[i + 1]
+            cell += {"|": "|", "\\": "\\", "n": "\n"}[nxt]
+            i += 2
+            continue
+        if c == "|":
+            cells.append(cell.strip())
+            cell = ""
+        else:
+            cell += c
+        i += 1
+    cells.append(cell.strip())
+    return cells
 
 
 def parse_feature(path: Path) -> list[Scenario]:
@@ -604,10 +622,33 @@ def split_top_level(text: str, delimiter: str = ",") -> list[str]:
     return parts
 
 
+CYPHER_ESCAPES = {"'": "'", '"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}
+
+
 def unquote_string(text: str) -> str:
     if len(text) < 2 or text[0] != "'" or text[-1] != "'":
         raise ValueError("not a quoted string")
-    return text[1:-1].replace("''", "'")
+    body = text[1:-1]
+    out = ""
+    i = 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\" and i + 1 < len(body):
+            nxt = body[i + 1]
+            if nxt == "u" and re.fullmatch(r"[0-9a-fA-F]{4}", body[i + 2:i + 6] or ""):
+                out += chr(int(body[i + 2:i + 6], 16))
+                i += 6
+                continue
+            out += CYPHER_ESCAPES.get(nxt, "\\" + nxt)
+            i += 2
+            continue
+        if c == "'" and body[i + 1:i + 2] == "'":
+            out += "'"
+            i += 2
+            continue
+        out += c
+        i += 1
+    return out
 
 
 def bend_string(text: str) -> str:

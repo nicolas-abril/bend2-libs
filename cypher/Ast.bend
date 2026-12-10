@@ -215,10 +215,12 @@ type CypherPattern is Data:
 
 # --- Projection and ordering -------------------------------------------------
 
+# `text`: the item's source text (an unaliased item's column name), "" if unknown.
 type CypherReturnItem is Data:
   cypher_return_item{
     expression: CypherExpr,
     alias: Maybe<&2, String>,
+    text: String,
   }
 
 type CypherSortOrder is Data:
@@ -410,8 +412,7 @@ def sample_return_projection() -> CypherProjection:
     [
       cypher_return_item{
         sample_variable(),
-        Some{"a"},
-      },
+        Some{"a"}, ""},
     ],
     None{},
     [

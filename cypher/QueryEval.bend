@@ -370,7 +370,7 @@ def items_pass_through(items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
     case Nil{}:
       True{}
-    case A.cypher_return_item{A.expr_variable{_}, _} <> rest:
+    case A.cypher_return_item{A.expr_variable{_}, _, _} <> rest:
       items_pass_through(rest)
     case _:
       False{}
@@ -791,7 +791,7 @@ def columns_projection(columns: List<&2, String>) -> Maybe<&2, A.CypherProjectio
     case _:
       Some{A.cypher_projection{
         False{},
-        R.runtime_list_map(String, A.CypherReturnItem, name => A.cypher_return_item{A.expr_variable{name}, None{}}, columns),
+        R.runtime_list_map(String, A.CypherReturnItem, name => A.cypher_return_item{A.expr_variable{name}, None{}, ""}, columns),
         None{},
         Nil{},
         None{},
@@ -1004,7 +1004,7 @@ law empty_match_returns_no_rows:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"a"}, None{}}],
+          [A.cypher_return_item{A.expr_variable{"a"}, None{}, ""}],
           None{},
           Nil{},
           None{},
@@ -1038,7 +1038,7 @@ law unwind_and_return_preserves_values:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"x"}, None{}}],
+          [A.cypher_return_item{A.expr_variable{"x"}, None{}, ""}],
           None{},
           Nil{},
           None{},
@@ -1099,7 +1099,7 @@ law update_then_with_sees_updated_binding:
           A.clause_with{
             A.cypher_projection{
               False{},
-              [A.cypher_return_item{A.expr_variable{"y"}, None{}}],
+              [A.cypher_return_item{A.expr_variable{"y"}, None{}, ""}],
               None{},
               Nil{},
               None{},
@@ -1111,7 +1111,7 @@ law update_then_with_sees_updated_binding:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"y"}, None{}}],
+          [A.cypher_return_item{A.expr_variable{"y"}, None{}, ""}],
           None{},
           Nil{},
           None{},

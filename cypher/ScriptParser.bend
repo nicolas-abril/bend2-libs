@@ -198,7 +198,7 @@ law parses_transaction_script:
             Some{
               A.cypher_projection{
                 False{},
-                [A.cypher_return_item{A.expr_variable{"a"}, None{}}],
+                [A.cypher_return_item{A.expr_variable{"a"}, None{}, "a"}],
                 None{},
                 Nil{},
                 None{},
@@ -228,7 +228,7 @@ law parses_rollback_script:
             Some{
               A.cypher_projection{
                 False{},
-                [A.cypher_return_item{A.expr_literal{A.cypher_integer{1}}, None{}}],
+                [A.cypher_return_item{A.expr_literal{A.cypher_integer{1}}, None{}, "1"}],
                 None{},
                 Nil{},
                 None{},
