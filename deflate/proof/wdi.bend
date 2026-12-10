@@ -106,8 +106,8 @@ def GOKF(+os: List<&2, U32>, G: List<&2, U32>, +Q: Nat, +h: {Nat.is_lt(Pk.lenn(o
       h
 
 def OSG(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
-    +g: Wh.GI(z, I, N, eof, T, Q, F, m, r, os, G, pos), +os2: List<&2, U32>, +G2: List<&2, U32>, +pos2: U32, +eH: {Lk.lapp(os2, G2) == Lk.lapp(os, G) : List<&2, U32>},
-    +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hk: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool}) -> Wh.GI(z, I, N, eof, T, Q, F, m, r, os2, G2, pos2):
+    +g: Wh.GI(16n, z, I, N, eof, T, Q, F, m, r, os, G, pos), +os2: List<&2, U32>, +G2: List<&2, U32>, +pos2: U32, +eH: {Lk.lapp(os2, G2) == Lk.lapp(os, G) : List<&2, U32>},
+    +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hk: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool}) -> Wh.GI(16n, z, I, N, eof, T, Q, F, m, r, os2, G2, pos2):
   match g:
     case (+hi, +g1):
       match g1:
@@ -126,8 +126,8 @@ def OSG(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q:
 # Exported: the output window's oldest bytes moved to the history G keep
 # INV, given its newest k bytes, at least Q, stay
 def OSL(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp,
-    +hI: Ws.INV(z, I, N, eof, T, Q, F, G, os, pos, s), +k: Nat, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(Wo.tk(k, os)) : Nat}, +hk: {Nat.is_lt(Pk.lenn(Wo.tk(k, os)), Q) == False{} : Bool})
-    -> Ws.INV(z, I, N, eof, T, Q, F, Lk.lapp(Wo.dp(k, os), G), Wo.tk(k, os), pos2, s):
+    +hI: Ws.INV(16n, z, I, N, eof, T, Q, F, G, os, pos, s), +k: Nat, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(Wo.tk(k, os)) : Nat}, +hk: {Nat.is_lt(Pk.lenn(Wo.tk(k, os)), Q) == False{} : Bool})
+    -> Ws.INV(16n, z, I, N, eof, T, Q, F, Lk.lapp(Wo.dp(k, os), G), Wo.tk(k, os), pos2, s):
   match hI:
     case (+g, +q):
       +eH = Equal.trans(List<&2, U32>, Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(os, G),

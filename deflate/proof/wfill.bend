@@ -360,7 +360,7 @@ def F.sum(+z: List<&2, U32>, +I: Nat, +N: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.
     Equal.cong(Nat, Nat, v => Nat.add(v, bK(z, inb, n, b, cin)), Nat.add(Nat.add(I, bS(b)), Nat.sub(N, bS(b))), Nat.add(I, N), E1(I, bS(b), N, F.SN(b, P, N, hb, hP))))
 
 # Exported: the view's end within the array, eof or not
-def F.Ed(eof2: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == False{} : Bool}, +hz64: {Nat.is_lt(Nat.add(Pk.lenn(z), 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hL: {U32.to_nat(BL.len(z)) == Pk.lenn(z) : Nat}, +inb: U32, +hi: {U32.to_nat(inb) == I : Nat}, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +cin: U32, +Cn: Nat, +hc: {U32.to_nat(cin) == Cn : Nat}, +hC: {Nat.is_lt(Nat.add(17n, N), 1n+Cn) == True{} : Bool}, +hCk: {Nat.is_lt(1045n, 1n+Cn) == True{} : Bool}, +b: U32, +P: Nat, +hb: {U32.to_nat(b) == P : Nat}, +hP: {Nat.is_lt(N, P) == False{} : Bool}, +hK: {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}, +d: Nat, +hCB: {Nat.is_lt(Cn, 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(eof2, Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin))), Lk.Bd(d)) == True{} : Bool}:
+def F.Ed(eof2: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == False{} : Bool}, +hz64: {Nat.is_lt(Nat.add(Pk.lenn(z), 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hL: {U32.to_nat(BL.len(z)) == Pk.lenn(z) : Nat}, +inb: U32, +hi: {U32.to_nat(inb) == I : Nat}, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +cin: U32, +Cn: Nat, +hc: {U32.to_nat(cin) == Cn : Nat}, +hC: {Nat.is_lt(Nat.add(17n, N), 1n+Cn) == True{} : Bool}, +hCk: {Nat.is_lt(1045n, 1n+Cn) == True{} : Bool}, +b: U32, +P: Nat, +hb: {U32.to_nat(b) == P : Nat}, +hP: {Nat.is_lt(N, P) == False{} : Bool}, +hK: {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}, +d: Nat, +hCB: {Nat.is_lt(Cn, 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(16n, eof2, Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin))), Lk.Bd(d)) == True{} : Bool}:
   match eof2:
     case True{}:
       RWL(Nat.add(Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin)), 16n), Nat.add(16n, Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin))), Lk.Bd(d), True{}, Arr.C4.Nat.add_comm(Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin)), 16n), Nt.LTLE(Nat.add(16n, Nat.add(Nat.sub(N, bS(b)), bK(z, inb, n, b, cin))), Cn, Lk.Bd(d), F.C2(z, I, N, hzI, hE, hz64, hL, inb, hi, n, hn, cin, Cn, hc, hC, hCk, b, P, hb, hP, hK), hCB))
@@ -457,8 +457,8 @@ def RINV(+r: Hb.RS, +sw: U32, +Sx: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hs:
 
 # GI after a fill: the reader moved back by Sx, the window from I2 = I + Sx
 def GIF(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +sw: U32, +Sx: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
-    +g: Wh.GI(z, I, N, False{}, T, Q, F, m, r, os, G, pos), +hs: {U32.to_nat((Hb.rpos(r) - sw : U32)) == Nat.sub(Hb.rP(r), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(r), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(r), Sx)) == Nat.add(I, Hb.rP(r)) : Nat})
-    -> Wh.GI(z, I2, N2, eof2, T, Q, F, m, rsh(r, sw, Sx), os, G, pos):
+    +g: Wh.GI(16n, z, I, N, False{}, T, Q, F, m, r, os, G, pos), +hs: {U32.to_nat((Hb.rpos(r) - sw : U32)) == Nat.sub(Hb.rP(r), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(r), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(r), Sx)) == Nat.add(I, Hb.rP(r)) : Nat})
+    -> Wh.GI(16n, z, I2, N2, eof2, T, Q, F, m, rsh(r, sw, Sx), os, G, pos):
   match g:
     case (+hi, +g1):
       match g1:
@@ -470,8 +470,8 @@ def GIF(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T
 
 # Exported: INV after a fill, at any eof
 def INV.F(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +sw: U32, +Sx: Nat, +s: Ws.Sp,
-    +hI: Ws.INV(z, I, N, False{}, T, Q, F, G, os, pos, s), +hs: {U32.to_nat((Hb.rpos(Ws.srd(s)) - sw : U32)) == Nat.sub(Hb.rP(Ws.srd(s)), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == Nat.add(I, Hb.rP(Ws.srd(s))) : Nat})
-    -> Ws.INV(z, I2, N2, eof2, T, Q, F, G, os, pos, ssh(s, sw, Sx)):
+    +hI: Ws.INV(16n, z, I, N, False{}, T, Q, F, G, os, pos, s), +hs: {U32.to_nat((Hb.rpos(Ws.srd(s)) - sw : U32)) == Nat.sub(Hb.rP(Ws.srd(s)), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == Nat.add(I, Hb.rP(Ws.srd(s))) : Nat})
+    -> Ws.INV(16n, z, I2, N2, eof2, T, Q, F, G, os, pos, ssh(s, sw, Sx)):
   match s:
     case Ws.SH{+r, +o, +fs, +ps, +last}:
       match hI:

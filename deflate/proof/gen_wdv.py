@@ -2,6 +2,8 @@
 # "Streaming"): the parameter lists are long and shared, so they are
 # macros here.
 #   python3 gen_wdv.py > wdv.bend
+# (xparam.py's consumer pass gives wstep's lemmas their view bytes xb = 16)
+import xparam
 
 UP = 'Arr.C4.Nat.up(32n, 1n)'
 
@@ -478,4 +480,4 @@ w('''  match f:
           h
         case Wd.DQ{zz, +inb, +eof, +ss, +base, +acc}:
           DRV(p, Wd.dstep(lim, zz, inb, eof, z, cin, ss, base, acc), %s, DSTEP(p, zz, inb, eof, ss, base, acc, %s, h))''' % (SCA, CPA, CPA))
-print('\n'.join(out))
+print(xparam.consumer('\n'.join(out)))

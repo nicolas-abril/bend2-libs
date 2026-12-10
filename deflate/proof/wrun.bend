@@ -1,9 +1,11 @@
 # Step 5 of PROOF-PLAN.md's "Streaming": W.run over one input window. The
 # whole input z (rev_onto(z, []), byte j its j-th) is viewed from the
-# window's start inb plus the reader's byte P, to Ez = |z| + 16 (zeros past
-# z); the window win(z, inb, n) is viewed to n mid-stream, to n + 16 at the
-# input's end (eof: inb + n == |z|). A slice reads bits enc of the model's
-# bits left (wmodel's menc) within the window's view with 128 to spare;
+# window's start inb plus the reader's byte P, to Ez = |z| + xb (zeros past
+# z); the window win(z, inb, n) is viewed to n mid-stream, to n + xb at the
+# input's end (eof: inb + n == |z|). xb is 16 for wdrive's raw streams and
+# 8 for gzip-frame's members (xparam.py threads it through the files). A
+# slice reads bits enc of the model's bits left (wmodel's menc) within the
+# window's view with 128 to spare;
 # the whole input's view after it is the model's bits after them, then the
 # same tail T.
 import Base
@@ -134,21 +136,30 @@ def VT.c(+Wh: List<&2, Bool>, +V: List<&2, Bool>, +Y: List<&2, Bool>, +enc: List
 # The window's view by phase of the input
 # ---------------------------------------
 
-# the window's view end: n mid-stream, n + 16 at the input's end
-def ew(eof: Bool, +N: Nat) -> Nat:
+# the window's view end: n mid-stream, n + xb at the input's end (xb = 16
+# for wdrive's raw streams, 8 for a gzip member: its trailer follows)
+def ew(+xb: Nat, eof: Bool, +N: Nat) -> Nat:
   match eof:
     case True{}:
-      Nat.add(N, 16n)
+      Nat.add(N, xb)
     case False{}:
       N
 
+# Exported: xb <= 16 puts N + xb at most N + 16
+def XLE(N: Nat, +xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}) -> {Nat.is_lt(Nat.add(N, xb), 1n+Nat.add(N, 16n)) == True{} : Bool}:
+  match N:
+    case 0n:
+      Nt.nlt.le(xb, 16n, hxb)
+    case 1n+(+p):
+      XLE(p, xb, hxb)
+
 # the input's bits past the window's view
-def wy(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat) -> List<&2, Bool>:
+def wy(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat) -> List<&2, Bool>:
   match eof:
     case True{}:
       []
     case False{}:
-      S.bbits(Rd.seg(Nat.sub(Nat.add(Pk.lenn(z), 16n), Nat.add(I, N)), Lk.rev_onto(z, []), Nat.add(I, N)))
+      S.bbits(Rd.seg(Nat.sub(Nat.add(Pk.lenn(z), xb), Nat.add(I, N)), Lk.rev_onto(z, []), Nat.add(I, N)))
 
 def ge.addr(L: Nat, +X: Nat, +k: Nat, +h: {Nat.is_lt(L, X) == False{} : Bool}) -> {Nat.is_lt(Nat.add(L, k), X) == False{} : Bool}:
   match L X:
@@ -164,14 +175,14 @@ def ge.addr(L: Nat, +X: Nat, +k: Nat, +h: {Nat.is_lt(L, X) == False{} : Bool}) -
 # Exported: the input's view from I + P is the window's view from P (to
 # ew), then wy. Mid-stream the reader is within the window (P <= n); at
 # the input's end (I + n == |z|) anywhere.
-def WX(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +P: Nat, +C: Nat, +buf: U32, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, P)) == False{} : Bool}) -> {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, P), C, buf) == S.app(Rd.VW(Wp.win(z, I, N), ew(eof, N), P, C, buf), wy(eof, z, I, N)) : List<&2, Bool>}:
+def WX(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +P: Nat, +C: Nat, +buf: U32, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, P)) == False{} : Bool}) -> {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, P), C, buf) == S.app(Rd.VW(Wp.win(z, I, N), ew(xb, eof, N), P, C, buf), wy(xb, eof, z, I, N)) : List<&2, Bool>}:
   match eof:
     case True{}:
-      +V = Rd.VW(Wp.win(z, I, N), Nat.add(N, 16n), P, C, buf)
-      Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, P), C, buf), V, S.app(V, []),
-        VWE(z, I, N, Pk.eq.true(Nat.add(I, N), Pk.lenn(z), he), 16n, P, C, buf), Equal.sym(List<&2, Bool>, S.app(V, []), V, RB.app.nil(V)))
+      +V = Rd.VW(Wp.win(z, I, N), Nat.add(N, xb), P, C, buf)
+      Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, P), C, buf), V, S.app(V, []),
+        VWE(z, I, N, Pk.eq.true(Nat.add(I, N), Pk.lenn(z), he), xb, P, C, buf), Equal.sym(List<&2, Bool>, S.app(V, []), V, RB.app.nil(V)))
     case False{}:
-      Wv.VWS(z, Nat.add(Pk.lenn(z), 16n), I, N, P, C, buf, hP, ge.addr(Pk.lenn(z), Nat.add(I, N), 16n, hzI))
+      Wv.VWS(z, Nat.add(Pk.lenn(z), xb), I, N, P, C, buf, hP, ge.addr(Pk.lenn(z), Nat.add(I, N), xb, hzI))
 
 # Exported: at the input's end every slice fits: the window's view V is
 # all the input's view, the model's bits enc, M, then T of 128 or more

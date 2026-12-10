@@ -181,7 +181,7 @@ def LT29b(+d: Nat, +h: {Nat.is_lt(d, 29n) == True{} : Bool}) -> {Nat.is_lt(2n+d,
   Nt.lt.succ(d, 29n, h)
 
 # ew(eof, N) < B when 17 + N <= B
-def EWL(e: Bool, +N: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(17n, N), 1n+B) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(e, N), B) == True{} : Bool}:
+def EWL(e: Bool, +N: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(17n, N), 1n+B) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(16n, e, N), B) == True{} : Bool}:
   match e:
     case True{}:
       Wf.RWL(Nat.add(N, 16n), Nat.add(16n, N), B, True{}, Arr.C4.Nat.add_comm(N, 16n), h)

@@ -1,12 +1,15 @@
 # Generates wstep.bend: W.run against the model, slice by slice (the phase
 # invariant INV and the step lemma STEP), then by fuel (RUN).
 #   python3 gen_wstep.py > wstep.bend
+# The view's extra bytes xb (and hxb: xb <= 16) are added as parameters
+# by xparam.py's generic pass.
 import sys
+import xparam
 
 WIN = "Wp.win(z, I, N)"
 EW = "Wr.ew(eof, N)"
 ZR = "Lk.rev_onto(z, [])"
-EZ = "Nat.add(Pk.lenn(z), 16n)"
+EZ = "Nat.add(Pk.lenn(z), xb)"
 H = "Lk.lapp(os, G)"
 
 
@@ -1168,4 +1171,4 @@ def callee_first(text):
     return "\n".join(lines[:head_end]) + "\n" + "\n".join(body[n].rstrip("\n") + "\n" for n in order)
 
 
-sys.stdout.write(callee_first("".join(out)))
+sys.stdout.write(xparam.generic(callee_first("".join(out))))

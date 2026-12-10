@@ -13,12 +13,12 @@ import ./wrun.bend as Wr
 import ../wdrive.bend as Wd
 import ../../proof-kit/nat.bend as Nt
 
-# the view's end is at most N + 16
-def EWL(+eof: Bool, +N: Nat) -> {Nat.is_lt(Wr.ew(eof, N), 1n+Nat.add(16n, N)) == True{} : Bool}:
+# the view's end is at most N + 16 (xb <= 16)
+def EWL(+xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +eof: Bool, +N: Nat) -> {Nat.is_lt(Wr.ew(xb, eof, N), 1n+Nat.add(16n, N)) == True{} : Bool}:
   match eof:
     case True{}:
-      Equal.trans(Bool, Nat.is_lt(Nat.add(N, 16n), 1n+Nat.add(16n, N)), Nat.is_lt(Nat.add(16n, N), 1n+Nat.add(16n, N)), True{},
-        Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Nat.add(16n, N)), Nat.add(N, 16n), Nat.add(16n, N), Nt.add.comm(N, 16n)), Nt.le.refl(Nat.add(16n, N)))
+      Equal.trans(Bool, Nat.is_lt(Nat.add(N, xb), 1n+Nat.add(16n, N)), Nat.is_lt(Nat.add(N, xb), 1n+Nat.add(N, 16n)), True{},
+        Equal.cong(Nat, Bool, y => Nat.is_lt(Nat.add(N, xb), 1n+y), Nat.add(16n, N), Nat.add(N, 16n), Nt.add.comm(16n, N)), Wr.XLE(N, xb, hxb))
     case False{}:
       Nt.le.addl(16n, N)
 
@@ -37,15 +37,15 @@ def LTK(+x: Nat) -> {Nat.is_lt(Nat.add(32n, Nat.add(128n, x)), Nat.add(x, 4096n)
     Equal.cong(Nat, Bool, y => Nat.is_lt(Nat.add(32n, Nat.add(128n, x)), y), Nat.add(x, 4096n), Nat.add(4096n, x), e1), Nt.le.addl(3935n, x))
 
 # Exported: a run's fuel is more than the bits of the window's view
-def VB(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +lim: U32, +r: Hb.RS, +hr: {Hb.rinv(r) == True{} : Bool})
-    -> {Nat.is_lt(S.blen(Hb.rview(Wp.win(z, I, N), Wr.ew(eof, N), r)), Wd.wfuel(n, lim)) == True{} : Bool}:
-  +E = Wr.ew(eof, N)
+def VB(+xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +lim: U32, +r: Hb.RS, +hr: {Hb.rinv(r) == True{} : Bool})
+    -> {Nat.is_lt(S.blen(Hb.rview(Wp.win(z, I, N), Wr.ew(xb, eof, N), r)), Wd.wfuel(n, lim)) == True{} : Bool}:
+  +E = Wr.ew(xb, eof, N)
   +P = Hb.rP(r)
   +C = Hb.rC(r)
   +X = Nat.add(C, Ta.d8(Nat.sub(E, P)))
   +e1 = Equal.trans(Nat, S.blen(Hb.rview(Wp.win(z, I, N), E, r)), Nat.add(C, Nat.mul(Nat.sub(E, P), 8n)), X,
     Hb.vw.len(Wp.win(z, I, N), E, P, C, Hb.rbuf(r)), Equal.cong(Nat, Nat, y => Nat.add(C, y), Nat.mul(Nat.sub(E, P), 8n), Ta.d8(Nat.sub(E, P)), M8(Nat.sub(E, P))))
-  +h1 = Nt.le.trans(Nat.sub(E, P), E, Nat.add(16n, N), Hb1.sub.le(E, P), EWL(eof, N))
+  +h1 = Nt.le.trans(Nat.sub(E, P), E, Nat.add(16n, N), Hb1.sub.le(E, P), EWL(xb, hxb, eof, N))
   +h2 = Nt.add.le(C, Ta.d8(Nat.sub(E, P)), 32n, Nat.add(128n, Ta.d8(N)), Hb.ri.c33(r, hr), D8L(Nat.sub(E, P), Nat.add(16n, N), h1))
   +h3 = Nt.LTLE(X, 1n+Nat.add(32n, Nat.add(128n, Ta.d8(N))), Nat.add(Ta.d8(N), 4096n), h2, LTK(Ta.d8(N)))
   +W = Nat.add(Nat.mul(8n, U32.to_nat(n)), 4096n)
