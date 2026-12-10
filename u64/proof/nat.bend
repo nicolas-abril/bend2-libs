@@ -438,3 +438,21 @@ def SUBc(+k: Nat, +S: Nat, +X: Nat, +Y: Nat, +c: Bool, +hc: {Nat.add(S, Y) == Na
       Equal.cong(Nat, Nat, z => Nat.sub(z, Y), Nat.add(S, Y), Nat.add(Y, S), Arr.C4.Nat.add_comm(S, Y)),
       Arr.V.Sub.add(Y, S)))
   Equal.sym(Nat, Nat.sub(X, Y), S, es)
+
+# reflexivity for a closed term (a {==} would compare it by evaluation)
+def rflN(+n: Nat) -> {n == n : Nat}:
+  {==}
+
+def pos0(+k: Nat) -> {Nat.is_lt(0n, U64.up(k, 1n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(0n, U64.up(k, 1n)), Nat.is_lt(U64.up(k, 0n), U64.up(k, 1n)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(z, U64.up(k, 1n)), 0n, U64.up(k, 0n), Equal.sym(Nat, U64.up(k, 0n), 0n, up0(k))),
+    uplt(k, 0n, 1n))
+
+# up(k, H) + L is below 2^k exactly when H = 0
+def ISUk(+k: Nat, +H: Nat, +L: Nat, +hr: {Nat.is_lt(L, U64.up(k, 1n)) == True{} : Bool}) -> {Cmp.is_eq(Nat.cmp(H, 0n)) == Nat.is_lt(Nat.add(U64.up(k, H), L), U64.up(k, 1n)) : Bool}:
+  +lx = LEX(k, H, 1n, L, 0n, hr, pos0(k))
+  Equal.trans(Bool, Cmp.is_eq(Nat.cmp(H, 0n)), Cmp.is_lt(U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n))), Nat.is_lt(Nat.add(U64.up(k, H), L), U64.up(k, 1n)),
+    Equal.sym(Bool, Cmp.is_lt(U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n))), Cmp.is_eq(Nat.cmp(H, 0n)), ISU(H, L)),
+    Equal.trans(Bool, Cmp.is_lt(U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n))), Cmp.is_lt(Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n))), Nat.is_lt(Nat.add(U64.up(k, H), L), U64.up(k, 1n)),
+      Equal.cong(Cmp, Bool, z => Cmp.is_lt(z), U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n)), Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n)), Equal.sym(Cmp, Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n)), U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n)), lx)),
+      Equal.cong(Nat, Bool, z => Cmp.is_lt(Nat.cmp(Nat.add(U64.up(k, H), L), z)), Nat.add(U64.up(k, 1n), 0n), U64.up(k, 1n), Arr.C4.Nat.add_zero(U64.up(k, 1n)))))
