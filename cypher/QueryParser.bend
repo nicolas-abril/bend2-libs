@@ -57,6 +57,7 @@ def parse_alias(
 def parse_return_item_alias(
   as_keyword: Bool,
   expression: A.CypherExpr,
+  +text: String,
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherReturnItem>:
   match as_keyword:
@@ -67,10 +68,10 @@ def parse_return_item_alias(
         A.CypherReturnItem,
         parse_alias(P.token_identifier(P.peek_token(after_as)), after_as),
         alias => +next_state =>
-          P.parse_ok{A.cypher_return_item{expression, alias}, next_state}
+          P.parse_ok{A.cypher_return_item{expression, alias, text}, next_state}
       )
     case False{}:
-      P.parse_ok{A.cypher_return_item{expression, None{}}, state}
+      P.parse_ok{A.cypher_return_item{expression, None{}, text}, state}
 
 def parse_return_item(
   +state: P.CypherParseState
@@ -84,6 +85,7 @@ def parse_return_item(
       parse_return_item_alias(
         as_keyword,
         expression,
+        P.consumed_text(state, after_expression),
         after_expression
       )
   )
@@ -129,7 +131,7 @@ def parse_star_return_item(
   match star:
     case True{}:
       P.parse_ok{
-        [A.cypher_return_item{A.expr_star{}, None{}}],
+        [A.cypher_return_item{A.expr_star{}, None{}, ""}],
         P.advance_state(state),
       }
     case False{}:
@@ -824,8 +826,8 @@ law parses_match_return:
         A.cypher_projection{
           False{},
           [
-            A.cypher_return_item{A.expr_variable{"a"}, None{}},
-            A.cypher_return_item{A.expr_variable{"b"}, None{}},
+            A.cypher_return_item{A.expr_variable{"a"}, None{}, "a"},
+            A.cypher_return_item{A.expr_variable{"b"}, None{}, "b"},
           ],
           None{},
           Nil{},
@@ -848,7 +850,7 @@ law parses_star_projection:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_star{}, None{}}],
+          [A.cypher_return_item{A.expr_star{}, None{}, ""}],
           None{},
           Nil{},
           None{},
@@ -882,7 +884,7 @@ law parses_unwind_with_return:
           A.clause_with{
             A.cypher_projection{
               False{},
-              [A.cypher_return_item{A.expr_variable{"n"}, None{}}],
+              [A.cypher_return_item{A.expr_variable{"n"}, None{}, "n"}],
               Some{
                 A.expr_binary{
                   A.binary_gt{},
@@ -900,7 +902,7 @@ law parses_unwind_with_return:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"n"}, Some{"value"}}],
+          [A.cypher_return_item{A.expr_variable{"n"}, Some{"value"}, "n"}],
           None{},
           Nil{},
           None{},
@@ -939,7 +941,7 @@ law parses_union_all:
           Some{
             A.cypher_projection{
               False{},
-              [A.cypher_return_item{A.expr_variable{"a"}, None{}}],
+              [A.cypher_return_item{A.expr_variable{"a"}, None{}, "a"}],
               None{},
               Nil{},
               None{},
@@ -967,7 +969,7 @@ law parses_union_all:
           Some{
             A.cypher_projection{
               False{},
-              [A.cypher_return_item{A.expr_variable{"b"}, None{}}],
+              [A.cypher_return_item{A.expr_variable{"b"}, None{}, "b"}],
               None{},
               Nil{},
               None{},
@@ -1004,7 +1006,7 @@ law parses_call_query:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"name"}, None{}}],
+          [A.cypher_return_item{A.expr_variable{"name"}, None{}, "name"}],
           None{},
           Nil{},
           None{},
@@ -1051,7 +1053,7 @@ law parses_match_set_return:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_property{A.expr_variable{"a"}, "age"}, None{}}],
+          [A.cypher_return_item{A.expr_property{A.expr_variable{"a"}, "age"}, None{}, "a.age"}],
           None{},
           Nil{},
           None{},
@@ -1153,7 +1155,7 @@ law parses_interleaved_update_with:
           A.clause_with{
             A.cypher_projection{
               False{},
-              [A.cypher_return_item{A.expr_variable{"x"}, None{}}],
+              [A.cypher_return_item{A.expr_variable{"x"}, None{}, "x"}],
               None{},
               Nil{},
               None{},
@@ -1165,7 +1167,7 @@ law parses_interleaved_update_with:
       Some{
         A.cypher_projection{
           False{},
-          [A.cypher_return_item{A.expr_variable{"x"}, None{}}],
+          [A.cypher_return_item{A.expr_variable{"x"}, None{}, "x"}],
           None{},
           Nil{},
           None{},

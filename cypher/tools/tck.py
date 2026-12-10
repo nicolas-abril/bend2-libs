@@ -218,7 +218,25 @@ def split_table_row(line: str) -> list[str]:
     body = line.strip()
     if not (body.startswith("|") and body.endswith("|")):
         return []
-    return [cell.strip() for cell in body[1:-1].split("|")]
+    # Gherkin cell escapes: \| is a bar, \\ a backslash, \n a newline
+    cells: list[str] = []
+    cell = ""
+    i = 1
+    while i < len(body) - 1:
+        c = body[i]
+        if c == "\\" and i + 1 < len(body) - 1 and body[i + 1] in "|\\n":
+            nxt = body[i + 1]
+            cell += {"|": "|", "\\": "\\", "n": "\n"}[nxt]
+            i += 2
+            continue
+        if c == "|":
+            cells.append(cell.strip())
+            cell = ""
+        else:
+            cell += c
+        i += 1
+    cells.append(cell.strip())
+    return cells
 
 
 def parse_feature(path: Path) -> list[Scenario]:

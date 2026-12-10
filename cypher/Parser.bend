@@ -52,6 +52,35 @@ def token_offset(token: T.CypherToken) -> U32:
 def current_offset(state: CypherParseState) -> U32:
   token_offset(peek_token(state))
 
+# --- Source text ---------------------------------------------------------------
+
+def spaces(+count: Nat) -> String:
+  match count:
+    case 0n:
+      ""
+    case 1n+more:
+      " " ++ spaces(more)
+
+# The source text of the first `count` tokens, the gaps between them as spaces.
+def tokens_text(tokens: List<&2, T.CypherToken>, +count: Nat, +previous_end: U32, +first: Bool) -> String:
+  match tokens:
+    case Nil{}:
+      ""
+    case T.cypher_token{_, +text, +offset} <> rest:
+      match count:
+        case 0n:
+          ""
+        case 1n+more:
+          Bool.pick(String, first, "", spaces(U32.to_nat(U32.sub(offset, previous_end))))
+            ++ text
+            ++ tokens_text(rest, more, U32.add(offset, U32.from_nat(String.length(text))), False{})
+
+# The source text consumed between two parse states.
+def consumed_text(before: CypherParseState, after: CypherParseState) -> String:
+  match before after:
+    case cypher_parse_state{tokens, start, _} cypher_parse_state{_, end, _}:
+      tokens_text(tokens, U32.to_nat(U32.sub(end, start)), 0, True{})
+
 # --- Sequencing --------------------------------------------------------------
 
 def parse_bind(
