@@ -6,6 +6,7 @@ import ../../byte-words/words.bend as W
 import ../../byte-words/io.bend as Words
 import ../ustar.bend as Ustar
 import ../io.bend as UstarIO
+import ../../u64/u64.bend as U64
 
 def put(+path: String, s: String) -> IO(Unit):
   do IO<Unit>:
@@ -30,7 +31,7 @@ def from_file(+path: String) -> IO(Unit):
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(Nat.show(String.length(Ustar.header("a.txt", 3))))
+    IO.print(Nat.show(String.length(Ustar.header("a.txt", U64.from_u32(3)))))
     Unit <- put("ustar-a.txt", "abc")
     Unit <- put("ustar-b.txt", "a longer second member\n")
     Unit <- UstarIO.create_stream(["ustar-a.txt", "ustar-b.txt"], False{}, "ustar-test.tar", True{})
