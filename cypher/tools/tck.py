@@ -599,6 +599,24 @@ def unquote_string(text: str) -> str:
     return text[1:-1].replace("''", "'")
 
 
+CYPHER_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\\": "\\", "'": "'", '"': '"'}
+
+
+def cypher_unescape(text: str) -> str:
+    """The value of a Cypher string literal's body: \\n is a newline, \\' a quote, \\uXXXX a code point."""
+    out, i = [], 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and i + 1 < len(text):
+            d = text[i + 1]
+            if d in CYPHER_ESCAPES:
+                out.append(CYPHER_ESCAPES[d]); i += 2; continue
+            if d in "uU" and re.fullmatch(r"[0-9a-fA-F]{4}", text[i + 2:i + 6]):
+                out.append(chr(int(text[i + 2:i + 6], 16))); i += 6; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
 def bend_string(text: str) -> str:
     escaped = (
         text.replace("\\", "\\\\")
@@ -738,7 +756,7 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
                 return f"A.cypher_local_time{{{bend_string(inner)}}}"
             if re.fullmatch(r"-?P(?:-?\d+Y)?(?:-?\d+M)?(?:-?\d+W)?(?:-?\d+D)?(?:T(?:-?\d+H)?(?:-?\d+M)?(?:-?\d+(?:\.\d+)?S)?)?", inner) and inner not in ("P","PT","-P","-PT"):
                 return f"A.cypher_duration{{{bend_string(inner)}}}"
-        return f"A.cypher_string{{{bend_string(inner)}}}"
+        return f"A.cypher_string{{{bend_string(cypher_unescape(inner))}}}"
     if value.startswith("<") and value.endswith(">"):
         return path_value_expr(value)
     if value.startswith("{") and value.endswith("}"):

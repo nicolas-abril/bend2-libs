@@ -339,6 +339,42 @@ def eq_maps(
     None{}
   )
 
+def is_float_value(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_float{_}:
+      True{}
+    case _:
+      False{}
+
+def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
+  match value:
+    case A.cypher_integer{number}:
+      Some{FL.from_u32(number)}
+    case A.cypher_negative_integer{magnitude}:
+      Some{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}
+    case A.cypher_wide_integer{_, _, _}:
+      Some{I.integer_to_float(value)}
+    case A.cypher_float{number}:
+      Some{number}
+    case _:
+      None{}
+
+def scalar_eq.float(left: Maybe<&2, FL.F64>, right: Maybe<&2, FL.F64>) -> Bool:
+  match left right:
+    case Some{x} Some{y}:
+      FL.eq(x, y)
+    case _ _:
+      False{}
+
+# numbers compare by value across integers and floats (1 = 1.0; NaN equals nothing)
+def scalar_eq(+left: A.CypherValue, +right: A.CypherValue) -> Bool:
+  Bool.pick(
+    Bool,
+    Bool.or(is_float_value(left), is_float_value(right)),
+    scalar_eq.float(number_as_float(left), number_as_float(right)),
+    R.value_eq(left, right)
+  )
+
 def eq_join(
   more: Maybe<&2, List<&2, CypherEqPair>>,
   rest: List<&2, CypherEqPair>
@@ -374,7 +410,7 @@ def ternary_eq_go(+fuel: Nat, pending: Maybe<&2, List<&2, CypherEqPair>>, +saw_n
                 case A.cypher_map{xs} A.cypher_map{ys}:
                   ternary_eq_go(next_fuel, eq_join(eq_maps(xs, ys), rest), saw_null)
                 case _ _:
-                  Bool.pick(Maybe<&2, Bool>, R.value_eq(left, right), ternary_eq_go(next_fuel, Some{rest}, saw_null), Some{False{}})
+                  Bool.pick(Maybe<&2, Bool>, scalar_eq(left, right), ternary_eq_go(next_fuel, Some{rest}, saw_null), Some{False{}})
 
 def ternary_eq(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, Bool>:
   ternary_eq_go(1073741824n, Some{[cypher_eq_pair{left, right}]}, False{})
@@ -444,6 +480,94 @@ def comparison_order(
     case _:
       R.eval_error{R.runtime_type_error{"comparison operator", "operator"}}
 
+# --- Ordering comparison (<, <=, >, >=) ---------------------------------------
+# Lists compare element by element, then by length; the first pair that is
+# not equal decides. A null in that position (or values of different kinds)
+# makes the result null, and NaN makes every ordering false.
+
+type CypherCmp3 is Data:
+  cmp3_order{order: R.CypherOrder}
+  cmp3_null{}
+  cmp3_false{}
+
+type CypherCmpTask is Data:
+  cmp_pair{left: A.CypherValue, right: A.CypherValue}
+  cmp_lengths{order: R.CypherOrder}
+
+def value_is_nan(value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_float{x}:
+      FL.is_nan(x)
+    case _:
+      False{}
+
+def cmp_zip(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>, +tail: List<&2, CypherCmpTask>) -> List<&2, CypherCmpTask>:
+  match xs:
+    case Nil{}:
+      tail
+    case x <> xr:
+      match ys:
+        case Nil{}:
+          tail
+        case y <> yr:
+          cmp_pair{x, y} <> cmp_zip(xr, yr, tail)
+
+def cmp_scalar.order(order: Maybe<&2, R.CypherOrder>) -> CypherCmp3:
+  match order:
+    case None{}:
+      cmp3_null{}
+    case Some{o}:
+      cmp3_order{o}
+
+def cmp_scalar(+left: A.CypherValue, +right: A.CypherValue) -> CypherCmp3:
+  Bool.pick(
+    CypherCmp3,
+    Bool.or(value_is_nan(left), value_is_nan(right)),
+    cmp3_false{},
+    cmp_scalar.order(R.compare_values(left, right))
+  )
+
+def cmp3_is_eq(+c: CypherCmp3) -> Bool:
+  match c:
+    case cmp3_order{R.order_eq{}}:
+      True{}
+    case _:
+      False{}
+
+def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
+  match fuel:
+    case 0n:
+      cmp3_null{}
+    case 1n+next_fuel:
+      match tasks:
+        case Nil{}:
+          cmp3_order{R.order_eq{}}
+        case cmp_lengths{+order} <> rest:
+          Bool.pick(CypherCmp3, R.runtime_order_is_eq(order), compare3_go(next_fuel, rest), cmp3_order{order})
+        case cmp_pair{+left, +right} <> rest:
+          match left right:
+            case A.cypher_null{} _:
+              cmp3_null{}
+            case _ A.cypher_null{}:
+              cmp3_null{}
+            case A.cypher_list{xs} A.cypher_list{ys}:
+              compare3_go(next_fuel, cmp_zip(xs, ys, cmp_lengths{R.runtime_u32_compare(R.runtime_list_length(A.CypherValue, xs), R.runtime_list_length(A.CypherValue, ys))} <> rest))
+            case _ _:
+              +c = cmp_scalar(left, right)
+              Bool.pick(CypherCmp3, cmp3_is_eq(c), compare3_go(next_fuel, rest), c)
+
+def compare3(left: A.CypherValue, right: A.CypherValue) -> CypherCmp3:
+  compare3_go(1073741824n, [cmp_pair{left, right}])
+
+def apply_comparison3(+op: A.CypherBinaryOp, c: CypherCmp3) -> R.CypherEval<A.CypherValue>:
+  match c:
+    case cmp3_null{}:
+      R.eval_ok{A.cypher_null{}}
+    case cmp3_false{}:
+      R.eval_ok{A.cypher_bool{False{}}}
+    case cmp3_order{order}:
+      comparison_order(op, order)
+
 def apply_comparison(
   +op: A.CypherBinaryOp,
   +left: A.CypherValue,
@@ -455,14 +579,7 @@ def apply_comparison(
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case _ _:
-      maybe_fold(
-        R.CypherOrder,
-        R.CypherEval<A.CypherValue>,
-        R.compare_values(left, right),
-        # values of different kinds do not compare: null
-        R.eval_ok{A.cypher_null{}},
-        order => comparison_order(op, order)
-      )
+      apply_comparison3(op, compare3(left, right))
 
 def integer_pow_go(
   +fuel: Nat,
@@ -512,26 +629,6 @@ def apply_float_arithmetic(
       R.eval_ok{A.cypher_float{FL.pow(left, right)}}
     case _:
       R.eval_error{R.runtime_type_error{"arithmetic operator", "operator"}}
-
-def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
-  match value:
-    case A.cypher_integer{number}:
-      Some{FL.from_u32(number)}
-    case A.cypher_negative_integer{magnitude}:
-      Some{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}
-    case A.cypher_wide_integer{_, _, _}:
-      Some{I.integer_to_float(value)}
-    case A.cypher_float{number}:
-      Some{number}
-    case _:
-      None{}
-
-def is_float_value(+value: A.CypherValue) -> Bool:
-  match value:
-    case A.cypher_float{_}:
-      True{}
-    case _:
-      False{}
 
 def make_integer(+negative: Bool, +magnitude: U32) -> A.CypherValue:
   Bool.pick(
@@ -1009,9 +1106,7 @@ def contains_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval
       R.eval_ok{A.cypher_null{}}
     case A.cypher_string{text} A.cypher_string{part}:
       R.eval_ok{A.cypher_bool{String.contains(text, part)}}
-    case A.cypher_list{items} A.cypher_list{needles}:
-      R.eval_ok{A.cypher_bool{contains_any(items, needles)}}
-    # not strings: null (as for any operand of the wrong type)
+    # not strings (lists included): null
     case _ _:
       R.eval_ok{A.cypher_null{}}
 
@@ -2792,12 +2887,16 @@ def apply_function_kind(
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_nodes{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               eval_fold(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, path_items(value), error => R.eval_error{error}, items => R.eval_ok{A.cypher_list{R.path_nodes(items)}})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_relationships{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               eval_fold(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, path_items(value), error => R.eval_error{error}, items => R.eval_ok{A.cypher_list{R.path_relationships(items)}})
             case _:
@@ -3118,6 +3217,9 @@ def apply_label_test(
       R.eval_ok{A.cypher_null{}}
     case A.cypher_node{A.cypher_node_value{_, labels, _}}:
       R.eval_ok{A.cypher_bool{List.contains(~String, ~String.eq, labels, label)}}
+    # on a relationship, r:T tests its type
+    case A.cypher_relationship{A.cypher_relationship_value{_, kind, _, _, _}}:
+      R.eval_ok{A.cypher_bool{String.eq(kind, label)}}
     case _:
       type_error("node", base)
 

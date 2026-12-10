@@ -368,12 +368,14 @@ def extended_token_atom(
     case _:
       P.token_atom(token, state)
 
+# NOT applies to a comparison (NOT a = b); a sign binds tighter than any binary
+# operator, ^ included (-3 ^ 2 is (-3) ^ 2 = 9.0)
 def unary_minimum(op: A.CypherUnaryOp) -> U32:
   match op:
     case A.unary_not{}:
       4
     case _:
-      8
+      9
 
 # every binary operator is left-associative, ^ included (2 ^ 3 ^ 2 is (2 ^ 3) ^ 2)
 def binary_right_minimum(+op: A.CypherBinaryOp) -> U32:
