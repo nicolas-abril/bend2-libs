@@ -387,6 +387,34 @@ def part_environments(
     case Some{name}:
       named_environments(name, states)
 
+# Relationship uniqueness: one match of a pattern part uses each relationship
+# at most once ((n)-->(k)<--(n) cannot walk the same edge back).
+def path_relationship_ids(values: List<&2, A.CypherValue>, +acc: List<&2, String>) -> List<&2, String>:
+  match values:
+    case Nil{}:
+      acc
+    case A.cypher_relationship{relationship} <> rest:
+      path_relationship_ids(rest, relationship_id(relationship) <> acc)
+    case _ <> rest:
+      path_relationship_ids(rest, acc)
+
+def ids_distinct(ids: List<&2, String>) -> Bool:
+  match ids:
+    case Nil{}:
+      True{}
+    case +id <> +rest:
+      Bool.and(Bool.not(R.runtime_list_member(String, String.eq, id, rest)), ids_distinct(rest))
+
+def unique_relationship_states(states: List<&2, CypherMatchState>, +acc: List<&2, CypherMatchState>) -> List<&2, CypherMatchState>:
+  match states:
+    case Nil{}:
+      List.reverse(&2, CypherMatchState, acc)
+    case +state <> rest:
+      unique_relationship_states(
+        rest,
+        Bool.pick(List<&2, CypherMatchState>, ids_distinct(path_relationship_ids(match_state_path(state), Nil{})), state <> acc, acc)
+      )
+
 type CypherMatchOutput is Data:
   match_output_rows{rows: List<&2, List<&2, R.CypherBinding>>}
   match_output_states{states: List<&2, CypherMatchState>}
@@ -542,7 +570,7 @@ def match_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{states}:
-              R.eval_ok{match_output_rows{part_environments(variable, states)}}
+              R.eval_ok{match_output_rows{part_environments(variable, unique_relationship_states(states, Nil{}))}}
 
         case match_chain_mode{chain, env}:
           match chain:
@@ -1374,7 +1402,10 @@ law repeated_relationship_variable_requires_consistency:
 def repeated_relationship_variable_requires_consistency():
   {==}
 
-law repeated_relationship_variable_accepts_same_self_loop:
+# Relationship uniqueness: one match never uses a relationship twice, so a
+# relationship variable repeated in one pattern matches nothing (the TCK makes
+# it a compile-time RelationshipUniquenessViolation, Match3 [29]).
+law repeated_relationship_variable_never_matches:
   {fixture_match(
     fixture_pattern([fixture_anonymous(fixture_chain(
       start_node(),
@@ -1384,9 +1415,9 @@ law repeated_relationship_variable_accepts_same_self_loop:
       ]
     ))]),
     self_loop_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_relationship{fixture_relationship("loop", "KNOWS", "a", "a", Nil{})})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
-def repeated_relationship_variable_accepts_same_self_loop():
+def repeated_relationship_variable_never_matches():
   {==}
 
 law incoming_environment_is_a_consistency_constraint:

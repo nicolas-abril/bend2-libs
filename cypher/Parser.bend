@@ -695,6 +695,8 @@ def binary_op_from_token(token: T.CypherToken) -> Maybe<&2, A.CypherBinaryOp>:
     case _:
       None{}
 
+# openCypher 9: OR < XOR < AND < comparison < IN / STARTS WITH / ENDS WITH /
+# CONTAINS / IS [NOT] NULL < + - < * / % < ^ (so a = b IS NULL is a = (b IS NULL))
 def binary_precedence(op: A.CypherBinaryOp) -> U32:
   match op:
     case A.binary_or{}:
@@ -716,29 +718,29 @@ def binary_precedence(op: A.CypherBinaryOp) -> U32:
     case A.binary_ge{}:
       4
     case A.binary_in{}:
-      4
+      5
     case A.binary_starts_with{}:
-      4
+      5
     case A.binary_ends_with{}:
-      4
+      5
     case A.binary_contains{}:
-      4
+      5
     case A.binary_is_null{}:
-      4
+      5
     case A.binary_is_not_null{}:
-      4
+      5
     case A.binary_add{}:
-      5
+      6
     case A.binary_sub{}:
-      5
+      6
     case A.binary_mul{}:
-      6
-    case A.binary_div{}:
-      6
-    case A.binary_mod{}:
-      6
-    case A.binary_pow{}:
       7
+    case A.binary_div{}:
+      7
+    case A.binary_mod{}:
+      7
+    case A.binary_pow{}:
+      8
     case _:
       0
 

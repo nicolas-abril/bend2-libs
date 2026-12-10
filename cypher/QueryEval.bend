@@ -168,46 +168,6 @@ def null_pattern_bindings(
 ) -> List<&2, R.CypherBinding>:
   null_names_go(pattern_names(pattern), env)
 
-def match_pattern_rows_go(
-  +fuel: Nat,
-  +pattern: A.CypherPattern,
-  rows: List<&2, List<&2, R.CypherBinding>>,
-  +optional: Bool,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
-) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match rows:
-        case Nil{}:
-          R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
-        case +env <> +rest:
-          E.eval_fold(
-            List<&2, List<&2, R.CypherBinding>>,
-            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            PE.match_pattern(pattern, db, env, params, next_fuel),
-            error => R.eval_error{error},
-            +outputs =>
-              +selected = Bool.pick(
-                List<&2, List<&2, R.CypherBinding>>,
-                optional,
-                optional_outputs(outputs, [null_pattern_bindings(pattern, env)]),
-                outputs
-              )
-              match_pattern_rows_go(
-                next_fuel,
-                pattern,
-                rest,
-                optional,
-                db,
-                params,
-                List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
-              )
-          )
-
 def predicate_is_true(value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_bool{True{}}:
@@ -263,7 +223,7 @@ def filter_where_go(
               E.eval_fold(
                 A.CypherValue,
                 R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-                PX.eval_pattern_expression(expr, db, env, params, next_fuel),
+                PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
                   Bool.pick(
@@ -293,6 +253,57 @@ def filter_where_rows_go(
   +acc: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   filter_where_go(fuel, where_rows_mode{where_expr, rows, acc}, db, params)
+
+# MATCH with its WHERE, row by row: an OPTIONAL MATCH whose matches the WHERE
+# removes still yields its row, with the pattern's new variables null.
+def match_rows_where_go(
+  +fuel: Nat,
+  +pattern: A.CypherPattern,
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +optional: Bool,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match rows:
+        case Nil{}:
+          R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+        case +env <> +rest:
+          E.eval_fold(
+            List<&2, List<&2, R.CypherBinding>>,
+            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+            PE.match_pattern(pattern, db, env, params, next_fuel),
+            error => R.eval_error{error},
+            outputs =>
+              E.eval_fold(
+                List<&2, List<&2, R.CypherBinding>>,
+                R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                filter_where_rows_go(next_fuel, where_expr, outputs, db, params, Nil{}),
+                error => R.eval_error{error},
+                +filtered =>
+                  +selected = Bool.pick(
+                    List<&2, List<&2, R.CypherBinding>>,
+                    optional,
+                    optional_outputs(filtered, [null_pattern_bindings(pattern, env)]),
+                    filtered
+                  )
+                  match_rows_where_go(
+                    next_fuel,
+                    pattern,
+                    where_expr,
+                    rest,
+                    optional,
+                    db,
+                    params,
+                    List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
+                  )
+              )
+          )
 
 def bind_unwind_items_go(
   +variable: String,
@@ -506,16 +517,9 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            match_pattern_rows_go(fuel, pattern, rows, optional, db, params, Nil{}),
+            match_rows_where_go(fuel, pattern, where_expr, rows, optional, db, params, Nil{}),
             error => R.eval_error{error},
-            matched =>
-              E.eval_fold(
-                List<&2, List<&2, R.CypherBinding>>,
-                R.CypherEval<CypherQueryState>,
-                filter_where_rows_go(fuel, where_expr, matched, db, params, Nil{}),
-                error => R.eval_error{error},
-                filtered => R.eval_ok{cypher_query_state{db, filtered}}
-              )
+            matched => R.eval_ok{cypher_query_state{db, matched}}
           )
     case A.clause_unwind{expression, variable}:
       match state:

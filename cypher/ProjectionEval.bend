@@ -444,6 +444,32 @@ def projection_where_pass_result(+result: R.CypherEval<A.CypherValue>) -> Bool:
     case _:
       False{}
 
+# The WHERE of a WITH, on a projected row: true keeps it, false and null drop
+# it, any other value or an error fails the query.
+def projection_where_check_result(+result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Bool>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{b}}:
+      R.eval_ok{b}
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{False{}}
+    case R.eval_ok{value}:
+      R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
+
+def projection_where_check(
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  +env: List<&2, R.CypherBinding>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<Bool>:
+  match where_expr:
+    case None{}:
+      R.eval_ok{True{}}
+    case Some{expr}:
+      projection_where_check_result(PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, fuel))
+
 def projection_where_pass(
   +where_expr: Maybe<&2, A.CypherExpr>,
   +env: List<&2, R.CypherBinding>,
@@ -455,7 +481,7 @@ def projection_where_pass(
     case None{}:
       True{}
     case Some{expr}:
-      projection_where_pass_result(PX.eval_pattern_expression(expr, db, env, params, fuel))
+      projection_where_pass_result(PX.eval_pattern_expression(PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_eval_item(
   +aggregate: Bool,
@@ -898,25 +924,16 @@ def projection_go(
       match mode:
         case projection_start{projection, input_rows}:
           match projection:
-            case A.cypher_projection{_, items, where_expr, _, _, _}:
-              Bool.pick(
-                R.CypherEval<CypherProjectionResult>,
-                projection_items_have_aggregate(items),
-                projection_go(next_fuel, db, params, projection_build_start{projection, input_rows}),
-                Bool.pick(
-                  R.CypherEval<CypherProjectionResult>,
-                  projection_where_is_none(where_expr),
-                  projection_go(next_fuel, db, params, projection_build_start{projection, input_rows}),
-                  projection_go(next_fuel, db, params, projection_filter{projection, where_expr_unwrap(where_expr), input_rows, Nil{}})
-                )
-              )
+            # the WHERE is applied after projection (it may name the new aliases), in projection_values
+            case A.cypher_projection{_, _, _, _, _, _}:
+              projection_go(next_fuel, db, params, projection_build_start{projection, input_rows})
 
         case projection_filter{projection, where_expr, remaining, acc}:
           match remaining:
             case Nil{}:
               projection_go(next_fuel, db, params, projection_build_start{projection, List.reverse(&2, List<&2, R.CypherBinding>, acc)})
             case env <> rest:
-              projection_go(next_fuel, db, params, projection_filter_after{projection, PX.eval_pattern_expression(where_expr, db, env, params, next_fuel), where_expr, env, rest, acc})
+              projection_go(next_fuel, db, params, projection_filter_after{projection, PX.eval_pattern_expression(PX.predicate_patterns(where_expr), db, env, params, next_fuel), where_expr, env, rest, acc})
 
         case projection_filter_after{projection, result, where_expr, env, remaining, acc}:
           match result:
@@ -1004,12 +1021,17 @@ def projection_go(
                   +values = List.reverse(&2, A.CypherValue, acc)
                   +row_env = projection_env(projection_items(projection), values)
                   +row: CypherProjectedRow = cypher_projected_row{row_env, source_rows, values}
-                  +where_pass = projection_where_pass(projection_where_expr(projection), row_env, db, params, next_fuel)
                   +distinct_keep = Bool.or(Bool.not(projection_distinct(projection)), Bool.not(projection_row_seen(row, projection_build_acc(build))))
-                  +keep = Bool.and(where_pass, distinct_keep)
-                  +next_acc = Bool.pick(List<&2, CypherProjectedRow>, keep, row <> projection_build_acc(build), projection_build_acc(build))
-                  +next_build = projection_build_next(build, next_acc)
-                  projection_go(next_fuel, db, params, projection_build{next_build})
+                  # projected names first, then the input row's (WITH a.x AS y WHERE a.z > 1)
+                  E.eval_fold(
+                    Bool,
+                    R.CypherEval<CypherProjectionResult>,
+                    projection_where_check(projection_where_expr(projection), List.append(&2, R.CypherBinding, row_env, env), db, params, next_fuel),
+                    error => R.eval_error{error},
+                    where_pass =>
+                      +next_acc = Bool.pick(List<&2, CypherProjectedRow>, Bool.and(where_pass, distinct_keep), row <> projection_build_acc(build), projection_build_acc(build))
+                      projection_go(next_fuel, db, params, projection_build{projection_build_next(build, next_acc)})
+                  )
                 case A.cypher_return_item{expression, _} <> rest:
                   projection_go(next_fuel, db, params, projection_value_after{projection_eval_item(aggregate, expression, env, aggregate_source_rows(env, source_rows), db, params, next_fuel), build, env, source_rows, rest, acc})
 

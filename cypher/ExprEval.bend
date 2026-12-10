@@ -279,6 +279,142 @@ def apply_logic(
     case _:
       R.eval_error{R.runtime_non_boolean{"invalid boolean operator"}}
 
+# --- Three-valued equality --------------------------------------------------
+# Lists and maps compare element by element: a definite difference (a
+# different length, key set or element) is false, otherwise any null inside
+# makes the answer null ([null] = [1] is null, [1, null] = [2, null] false).
+
+type CypherEqPair is Data:
+  cypher_eq_pair{left: A.CypherValue, right: A.CypherValue}
+
+def eq_zip(xs: List<&2, A.CypherValue>, +ys: List<&2, A.CypherValue>, +acc: List<&2, CypherEqPair>) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match xs:
+    case Nil{}:
+      match ys:
+        case Nil{}:
+          Some{acc}
+        case _ <> _:
+          None{}
+    case x <> xr:
+      match ys:
+        case Nil{}:
+          None{}
+        case y <> yr:
+          eq_zip(xr, yr, cypher_eq_pair{x, y} <> acc)
+
+def eq_map_pairs.found(
+  found: Maybe<&2, A.CypherValue>,
+  value: A.CypherValue,
+  acc: Maybe<&2, List<&2, CypherEqPair>>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match found:
+    case None{}:
+      None{}
+    case Some{other}:
+      match acc:
+        case None{}:
+          None{}
+        case Some{pairs}:
+          Some{cypher_eq_pair{value, other} <> pairs}
+
+def eq_map_pairs(
+  left: List<&2, A.CypherMapEntry>,
+  +right: List<&2, A.CypherMapEntry>,
+  acc: Maybe<&2, List<&2, CypherEqPair>>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match left:
+    case Nil{}:
+      acc
+    case A.cypher_map_entry{+key, value} <> rest:
+      eq_map_pairs(rest, right, eq_map_pairs.found(R.map_get(key, right), value, acc))
+
+def eq_maps(
+  +left: List<&2, A.CypherMapEntry>,
+  +right: List<&2, A.CypherMapEntry>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  Bool.pick(
+    Maybe<&2, List<&2, CypherEqPair>>,
+    U32.is_eq(R.runtime_list_length(A.CypherMapEntry, left), R.runtime_list_length(A.CypherMapEntry, right)),
+    eq_map_pairs(left, right, Some{Nil{}}),
+    None{}
+  )
+
+def eq_join(
+  more: Maybe<&2, List<&2, CypherEqPair>>,
+  rest: List<&2, CypherEqPair>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match more:
+    case None{}:
+      None{}
+    case Some{pairs}:
+      Some{List.append(&2, CypherEqPair, pairs, rest)}
+
+# The pairs still to compare (None: a list or map pair differed in shape, so
+# the answer is false). Result: None for unknown (null), Some{b} for b.
+def ternary_eq_go(+fuel: Nat, pending: Maybe<&2, List<&2, CypherEqPair>>, +saw_null: Bool) -> Maybe<&2, Bool>:
+  match fuel:
+    case 0n:
+      None{}
+    case 1n+next_fuel:
+      match pending:
+        case None{}:
+          Some{False{}}
+        case Some{pairs}:
+          match pairs:
+            case Nil{}:
+              Bool.pick(Maybe<&2, Bool>, saw_null, None{}, Some{True{}})
+            case cypher_eq_pair{+left, +right} <> +rest:
+              match left right:
+                case A.cypher_null{} _:
+                  ternary_eq_go(next_fuel, Some{rest}, True{})
+                case _ A.cypher_null{}:
+                  ternary_eq_go(next_fuel, Some{rest}, True{})
+                case A.cypher_list{xs} A.cypher_list{ys}:
+                  ternary_eq_go(next_fuel, eq_zip(xs, ys, rest), saw_null)
+                case A.cypher_map{xs} A.cypher_map{ys}:
+                  ternary_eq_go(next_fuel, eq_join(eq_maps(xs, ys), rest), saw_null)
+                case _ _:
+                  Bool.pick(Maybe<&2, Bool>, R.value_eq(left, right), ternary_eq_go(next_fuel, Some{rest}, saw_null), Some{False{}})
+
+def ternary_eq(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, Bool>:
+  ternary_eq_go(1073741824n, Some{[cypher_eq_pair{left, right}]}, False{})
+
+def ternary_value(+negate: Bool, result: Maybe<&2, Bool>) -> A.CypherValue:
+  match result:
+    case None{}:
+      A.cypher_null{}
+    case Some{+b}:
+      A.cypher_bool{Bool.pick(Bool, negate, Bool.not(b), b)}
+
+def ternary_is_true(result: Maybe<&2, Bool>) -> Bool:
+  match result:
+    case Some{b}:
+      b
+    case None{}:
+      False{}
+
+def ternary_is_unknown(result: Maybe<&2, Bool>) -> Bool:
+  match result:
+    case Some{_}:
+      False{}
+    case None{}:
+      True{}
+
+# x IN list: true if some element equals x, else null if some comparison was
+# unknown, else false (null IN [] is false)
+def membership_go(+needle: A.CypherValue, items: List<&2, A.CypherValue>, +saw_null: Bool) -> A.CypherValue:
+  match items:
+    case Nil{}:
+      Bool.pick(A.CypherValue, saw_null, A.cypher_null{}, A.cypher_bool{False{}})
+    case item <> rest:
+      +result = ternary_eq(needle, item)
+      Bool.pick(
+        A.CypherValue,
+        ternary_is_true(result),
+        A.cypher_bool{True{}},
+        membership_go(needle, rest, Bool.or(saw_null, ternary_is_unknown(result)))
+      )
+
 def apply_equality(
   +negate: Bool,
   +left: A.CypherValue,
@@ -290,7 +426,7 @@ def apply_equality(
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case _ _:
-      Bool.pick(R.CypherEval<A.CypherValue>, negate, R.eval_ok{A.cypher_bool{Bool.not(R.value_eq(left, right))}}, R.eval_ok{A.cypher_bool{R.value_eq(left, right)}})
+      R.eval_ok{ternary_value(negate, ternary_eq(left, right))}
 
 def comparison_order(
   +op: A.CypherBinaryOp,
@@ -889,11 +1025,7 @@ def apply_membership(
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_list{items}:
-      match left:
-        case A.cypher_null{}:
-          R.eval_ok{A.cypher_null{}}
-        case _:
-          R.eval_ok{A.cypher_bool{R.runtime_list_member(A.CypherValue, R.value_eq, left, items)}}
+      R.eval_ok{membership_go(left, items, False{})}
     case A.cypher_map{entries}:
       match left:
         case A.cypher_null{}:

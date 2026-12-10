@@ -373,7 +373,7 @@ def unary_minimum(op: A.CypherUnaryOp) -> U32:
     case A.unary_not{}:
       4
     case _:
-      7
+      8
 
 def binary_right_minimum(+op: A.CypherBinaryOp) -> U32:
   match op:
@@ -2575,10 +2575,10 @@ def parse_update_property_expression(
   expr_value(parse_expr_go(
     fuel,
     state,
-    expr_mode{8},
+    expr_mode{9},
     token,
     op,
-    P.binary_accepted(op, 8)
+    P.binary_accepted(op, 9)
   ))
 
 def parse_extended_expression_text(+text: String) -> P.CypherParse<A.CypherExpr>:

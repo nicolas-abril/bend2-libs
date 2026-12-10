@@ -248,6 +248,23 @@ def eval_pattern_paths_go(
     case env <> rest:
       eval_pattern_paths_go(pattern, rest, path_value(pattern, env) <> acc)
 
+# A pattern in a boolean position (a WHERE, or under AND / OR / XOR / NOT there)
+# is an existence test: WHERE (n)-->() keeps n when some path matches.
+def predicate_patterns(e: A.CypherExpr) -> A.CypherExpr:
+  match e:
+    case A.expr_pattern{pattern}:
+      A.expr_exists{pattern}
+    case A.expr_binary{A.binary_and{}, left, right}:
+      A.expr_binary{A.binary_and{}, predicate_patterns(left), predicate_patterns(right)}
+    case A.expr_binary{A.binary_or{}, left, right}:
+      A.expr_binary{A.binary_or{}, predicate_patterns(left), predicate_patterns(right)}
+    case A.expr_binary{A.binary_xor{}, left, right}:
+      A.expr_binary{A.binary_xor{}, predicate_patterns(left), predicate_patterns(right)}
+    case A.expr_unary{A.unary_not{}, arg}:
+      A.expr_unary{A.unary_not{}, predicate_patterns(arg)}
+    case _:
+      e
+
 def eval_pattern_expression(
   expr: A.CypherExpr,
   +db: R.CypherDatabase,
