@@ -195,7 +195,7 @@ def parse_update_target_go(
           P.parse_bind(
             String,
             A.CypherExpr,
-            P.parse_identifier(next_state),
+            P.parse_schema_name(next_state),
             name => +after_name =>
               +next_token = P.peek_token(after_name)
               parse_update_target_go(

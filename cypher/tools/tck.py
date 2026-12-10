@@ -29,27 +29,7 @@ EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
     ("clauses/set/Set1.feature", 109): "checker normalization limit on comprehension law (devs/issues/cypher-comprehension-law-check-normalization.md)",
-    **{
-        (path, line): "nested pattern expressions are unsupported"
-        for path, lines in {
-            "expressions/pattern/Pattern1.feature": [356, 372, 387],
-            "clauses/match-where/MatchWhere4.feature": [51],
-            "clauses/with-where/WithWhere4.feature": [52],
-            "expressions/list/List6.feature": [114, 132, 151],
-            "expressions/pattern/Pattern2.feature": [129, 146],
-        }.items()
-        for line in lines
-    },
-    ("clauses/call/Call2.feature", 72): "procedure implicit arguments are unsupported",
-    ("clauses/call/Call2.feature", 95): "procedure implicit arguments are unsupported",
-    ("clauses/call/Call3.feature", 95): "procedure argument coercion is unsupported",
-    ("clauses/call/Call3.feature", 109): "procedure argument coercion is unsupported",
-    ("clauses/call/Call1.feature", 194): "unknown procedures are unsupported",
-    ("clauses/call/Call1.feature", 202): "unknown procedures are unsupported",
-    ("clauses/delete/Delete5.feature", 179): "compile-time delete validation is unsupported",
-    ("expressions/list/List6.feature", 85): "compile-time size validation is unsupported",
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
-    ("expressions/aggregation/Aggregation3.feature", 51): "evaluation fuel is insufficient",
 }
 
 

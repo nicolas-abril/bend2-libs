@@ -441,6 +441,18 @@ def parse_identifier_result(
 def parse_identifier(+state: CypherParseState) -> CypherParse<String>:
   parse_identifier_result(token_identifier(peek_token(state)), state)
 
+# A schema name (label, relationship type, property or map key) may be any
+# keyword, reserved ones included: {null: 1}, [:CONTAINS], n.`END` or n.count.
+def token_schema_name(+token: T.CypherToken) -> Maybe<&2, String>:
+  match token:
+    case T.cypher_token{T.token_keyword{_}, text, _}:
+      Some{text}
+    case _:
+      token_identifier(token)
+
+def parse_schema_name(+state: CypherParseState) -> CypherParse<String>:
+  parse_identifier_result(token_schema_name(peek_token(state)), state)
+
 # --- Literal atoms -----------------------------------------------------------
 
 def integer_atom_result(
@@ -683,6 +695,8 @@ def binary_op_from_token(token: T.CypherToken) -> Maybe<&2, A.CypherBinaryOp>:
     case _:
       None{}
 
+# openCypher 9: OR < XOR < AND < comparison < IN / STARTS WITH / ENDS WITH /
+# CONTAINS / IS [NOT] NULL < + - < * / % < ^ (so a = b IS NULL is a = (b IS NULL))
 def binary_precedence(op: A.CypherBinaryOp) -> U32:
   match op:
     case A.binary_or{}:
@@ -704,29 +718,29 @@ def binary_precedence(op: A.CypherBinaryOp) -> U32:
     case A.binary_ge{}:
       4
     case A.binary_in{}:
-      4
+      5
     case A.binary_starts_with{}:
-      4
+      5
     case A.binary_ends_with{}:
-      4
+      5
     case A.binary_contains{}:
-      4
+      5
     case A.binary_is_null{}:
-      4
+      5
     case A.binary_is_not_null{}:
-      4
+      5
     case A.binary_add{}:
-      5
+      6
     case A.binary_sub{}:
-      5
+      6
     case A.binary_mul{}:
-      6
-    case A.binary_div{}:
-      6
-    case A.binary_mod{}:
-      6
-    case A.binary_pow{}:
       7
+    case A.binary_div{}:
+      7
+    case A.binary_mod{}:
+      7
+    case A.binary_pow{}:
+      8
     case _:
       0
 

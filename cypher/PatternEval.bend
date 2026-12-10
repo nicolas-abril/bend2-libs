@@ -180,17 +180,18 @@ def labels_match(
         labels_match(rest, actual)
       )
 
+# [:A|B] matches a relationship of type A or B; no types match any
 def kinds_match(
-  required: List<&2, String>,
+  +required: List<&2, String>,
   +relationship: A.CypherRelationshipValue
 ) -> Bool:
   match required:
     case Nil{}:
       True{}
-    case kind <> rest:
+    case _ <> _:
       match relationship:
         case A.cypher_relationship_value{_, actual_kind, _, _, _}:
-          Bool.and(String.eq(kind, actual_kind), kinds_match(rest, relationship))
+          R.runtime_list_member(String, String.eq, actual_kind, required)
 
 def properties_match(
   +value: A.CypherValue,
@@ -387,6 +388,34 @@ def part_environments(
     case Some{name}:
       named_environments(name, states)
 
+# Relationship uniqueness: one match of a pattern part uses each relationship
+# at most once ((n)-->(k)<--(n) cannot walk the same edge back).
+def path_relationship_ids(values: List<&2, A.CypherValue>, +acc: List<&2, String>) -> List<&2, String>:
+  match values:
+    case Nil{}:
+      acc
+    case A.cypher_relationship{relationship} <> rest:
+      path_relationship_ids(rest, relationship_id(relationship) <> acc)
+    case _ <> rest:
+      path_relationship_ids(rest, acc)
+
+def ids_distinct(ids: List<&2, String>) -> Bool:
+  match ids:
+    case Nil{}:
+      True{}
+    case +id <> +rest:
+      Bool.and(Bool.not(R.runtime_list_member(String, String.eq, id, rest)), ids_distinct(rest))
+
+def unique_relationship_states(states: List<&2, CypherMatchState>, +acc: List<&2, CypherMatchState>) -> List<&2, CypherMatchState>:
+  match states:
+    case Nil{}:
+      List.reverse(&2, CypherMatchState, acc)
+    case +state <> rest:
+      unique_relationship_states(
+        rest,
+        Bool.pick(List<&2, CypherMatchState>, ids_distinct(path_relationship_ids(match_state_path(state), Nil{})), state <> acc, acc)
+      )
+
 type CypherMatchOutput is Data:
   match_output_rows{rows: List<&2, List<&2, R.CypherBinding>>}
   match_output_states{states: List<&2, CypherMatchState>}
@@ -417,7 +446,7 @@ type CypherMatchMode is Data:
   match_fixed_segments_after{result: R.CypherEval<List<&2, CypherMatchState>>, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
   match_varlen_mode{relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
   match_varlen_endpoint_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_edges_after{result: R.CypherEval<List<&2, CypherMatchState>>, endpoint: Maybe<&2, CypherMatchState>}
+  match_varlen_edges_after{result: R.CypherEval<List<&2, CypherMatchState>>, endpoint: R.CypherEval<List<&2, CypherMatchState>>}
   match_varlen_edges_mode{relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
   match_varlen_edge_after{result: R.CypherEval<List<&2, CypherMatchState>>, relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
   match_varlen_steps_mode{steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
@@ -542,7 +571,7 @@ def match_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{states}:
-              R.eval_ok{match_output_rows{part_environments(variable, states)}}
+              R.eval_ok{match_output_rows{part_environments(variable, unique_relationship_states(states, Nil{}))}}
 
         case match_chain_mode{chain, env}:
           match chain:
@@ -823,7 +852,7 @@ def match_go(
               R.eval_error{error}
             case R.eval_ok{None{}}:
               match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})
-            case R.eval_ok{Some{matched_env}}:
+            case R.eval_ok{Some{+matched_env}}:
               match_go(
                 next_fuel,
                 db,
@@ -831,7 +860,8 @@ def match_go(
                 params,
                 match_varlen_edges_after{
                   as_states(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})),
-                  Some{walk_state(walk, matched_env)},
+                  # the walk may stop here: the pattern goes on with the segments after it
+                  as_states(match_go(next_fuel, db, matched_env, params, match_segments_mode{segments, walk_state(walk, matched_env)})),
                 }
               )
 
@@ -841,10 +871,10 @@ def match_go(
               R.eval_error{error}
             case R.eval_ok{extensions}:
               match endpoint:
-                case None{}:
-                  R.eval_ok{match_output_states{extensions}}
-                case Some{state}:
-                  R.eval_ok{match_output_states{state <> extensions}}
+                case R.eval_error{error}:
+                  R.eval_error{error}
+                case R.eval_ok{states}:
+                  R.eval_ok{match_output_states{List.append(&2, CypherMatchState, states, extensions)}}
 
         case match_varlen_edges_mode{relationships, pattern, node, segments, walk, range, acc}:
           match relationships:
@@ -1374,7 +1404,10 @@ law repeated_relationship_variable_requires_consistency:
 def repeated_relationship_variable_requires_consistency():
   {==}
 
-law repeated_relationship_variable_accepts_same_self_loop:
+# Relationship uniqueness: one match never uses a relationship twice, so a
+# relationship variable repeated in one pattern matches nothing (the TCK makes
+# it a compile-time RelationshipUniquenessViolation, Match3 [29]).
+law repeated_relationship_variable_never_matches:
   {fixture_match(
     fixture_pattern([fixture_anonymous(fixture_chain(
       start_node(),
@@ -1384,9 +1417,9 @@ law repeated_relationship_variable_accepts_same_self_loop:
       ]
     ))]),
     self_loop_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_relationship{fixture_relationship("loop", "KNOWS", "a", "a", Nil{})})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
-def repeated_relationship_variable_accepts_same_self_loop():
+def repeated_relationship_variable_never_matches():
   {==}
 
 law incoming_environment_is_a_consistency_constraint:

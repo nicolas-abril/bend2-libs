@@ -279,6 +279,142 @@ def apply_logic(
     case _:
       R.eval_error{R.runtime_non_boolean{"invalid boolean operator"}}
 
+# --- Three-valued equality --------------------------------------------------
+# Lists and maps compare element by element: a definite difference (a
+# different length, key set or element) is false, otherwise any null inside
+# makes the answer null ([null] = [1] is null, [1, null] = [2, null] false).
+
+type CypherEqPair is Data:
+  cypher_eq_pair{left: A.CypherValue, right: A.CypherValue}
+
+def eq_zip(xs: List<&2, A.CypherValue>, +ys: List<&2, A.CypherValue>, +acc: List<&2, CypherEqPair>) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match xs:
+    case Nil{}:
+      match ys:
+        case Nil{}:
+          Some{acc}
+        case _ <> _:
+          None{}
+    case x <> xr:
+      match ys:
+        case Nil{}:
+          None{}
+        case y <> yr:
+          eq_zip(xr, yr, cypher_eq_pair{x, y} <> acc)
+
+def eq_map_pairs.found(
+  found: Maybe<&2, A.CypherValue>,
+  value: A.CypherValue,
+  acc: Maybe<&2, List<&2, CypherEqPair>>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match found:
+    case None{}:
+      None{}
+    case Some{other}:
+      match acc:
+        case None{}:
+          None{}
+        case Some{pairs}:
+          Some{cypher_eq_pair{value, other} <> pairs}
+
+def eq_map_pairs(
+  left: List<&2, A.CypherMapEntry>,
+  +right: List<&2, A.CypherMapEntry>,
+  acc: Maybe<&2, List<&2, CypherEqPair>>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match left:
+    case Nil{}:
+      acc
+    case A.cypher_map_entry{+key, value} <> rest:
+      eq_map_pairs(rest, right, eq_map_pairs.found(R.map_get(key, right), value, acc))
+
+def eq_maps(
+  +left: List<&2, A.CypherMapEntry>,
+  +right: List<&2, A.CypherMapEntry>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  Bool.pick(
+    Maybe<&2, List<&2, CypherEqPair>>,
+    U32.is_eq(R.runtime_list_length(A.CypherMapEntry, left), R.runtime_list_length(A.CypherMapEntry, right)),
+    eq_map_pairs(left, right, Some{Nil{}}),
+    None{}
+  )
+
+def eq_join(
+  more: Maybe<&2, List<&2, CypherEqPair>>,
+  rest: List<&2, CypherEqPair>
+) -> Maybe<&2, List<&2, CypherEqPair>>:
+  match more:
+    case None{}:
+      None{}
+    case Some{pairs}:
+      Some{List.append(&2, CypherEqPair, pairs, rest)}
+
+# The pairs still to compare (None: a list or map pair differed in shape, so
+# the answer is false). Result: None for unknown (null), Some{b} for b.
+def ternary_eq_go(+fuel: Nat, pending: Maybe<&2, List<&2, CypherEqPair>>, +saw_null: Bool) -> Maybe<&2, Bool>:
+  match fuel:
+    case 0n:
+      None{}
+    case 1n+next_fuel:
+      match pending:
+        case None{}:
+          Some{False{}}
+        case Some{pairs}:
+          match pairs:
+            case Nil{}:
+              Bool.pick(Maybe<&2, Bool>, saw_null, None{}, Some{True{}})
+            case cypher_eq_pair{+left, +right} <> +rest:
+              match left right:
+                case A.cypher_null{} _:
+                  ternary_eq_go(next_fuel, Some{rest}, True{})
+                case _ A.cypher_null{}:
+                  ternary_eq_go(next_fuel, Some{rest}, True{})
+                case A.cypher_list{xs} A.cypher_list{ys}:
+                  ternary_eq_go(next_fuel, eq_zip(xs, ys, rest), saw_null)
+                case A.cypher_map{xs} A.cypher_map{ys}:
+                  ternary_eq_go(next_fuel, eq_join(eq_maps(xs, ys), rest), saw_null)
+                case _ _:
+                  Bool.pick(Maybe<&2, Bool>, R.value_eq(left, right), ternary_eq_go(next_fuel, Some{rest}, saw_null), Some{False{}})
+
+def ternary_eq(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, Bool>:
+  ternary_eq_go(1073741824n, Some{[cypher_eq_pair{left, right}]}, False{})
+
+def ternary_value(+negate: Bool, result: Maybe<&2, Bool>) -> A.CypherValue:
+  match result:
+    case None{}:
+      A.cypher_null{}
+    case Some{+b}:
+      A.cypher_bool{Bool.pick(Bool, negate, Bool.not(b), b)}
+
+def ternary_is_true(result: Maybe<&2, Bool>) -> Bool:
+  match result:
+    case Some{b}:
+      b
+    case None{}:
+      False{}
+
+def ternary_is_unknown(result: Maybe<&2, Bool>) -> Bool:
+  match result:
+    case Some{_}:
+      False{}
+    case None{}:
+      True{}
+
+# x IN list: true if some element equals x, else null if some comparison was
+# unknown, else false (null IN [] is false)
+def membership_go(+needle: A.CypherValue, items: List<&2, A.CypherValue>, +saw_null: Bool) -> A.CypherValue:
+  match items:
+    case Nil{}:
+      Bool.pick(A.CypherValue, saw_null, A.cypher_null{}, A.cypher_bool{False{}})
+    case item <> rest:
+      +result = ternary_eq(needle, item)
+      Bool.pick(
+        A.CypherValue,
+        ternary_is_true(result),
+        A.cypher_bool{True{}},
+        membership_go(needle, rest, Bool.or(saw_null, ternary_is_unknown(result)))
+      )
+
 def apply_equality(
   +negate: Bool,
   +left: A.CypherValue,
@@ -290,7 +426,7 @@ def apply_equality(
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case _ _:
-      Bool.pick(R.CypherEval<A.CypherValue>, negate, R.eval_ok{A.cypher_bool{Bool.not(R.value_eq(left, right))}}, R.eval_ok{A.cypher_bool{R.value_eq(left, right)}})
+      R.eval_ok{ternary_value(negate, ternary_eq(left, right))}
 
 def comparison_order(
   +op: A.CypherBinaryOp,
@@ -755,8 +891,21 @@ def pow_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       R.eval_ok{A.cypher_null{}}
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
+    # ^ always gives a float (2 ^ 3 is 8.0)
     case _ _:
-      numeric_fallback(A.binary_pow{}, left, right)
+      maybe_fold(
+        FL.F64,
+        R.CypherEval<A.CypherValue>,
+        number_as_float(left),
+        type_error("number", left),
+        left_number => maybe_fold(
+          FL.F64,
+          R.CypherEval<A.CypherValue>,
+          number_as_float(right),
+          type_error("number", right),
+          right_number => R.eval_ok{A.cypher_float{FL.pow(left_number, right_number)}}
+        )
+      )
 
 def apply_arithmetic(
   +op: A.CypherBinaryOp,
@@ -850,11 +999,7 @@ def apply_membership(
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_list{items}:
-      match left:
-        case A.cypher_null{}:
-          R.eval_ok{A.cypher_null{}}
-        case _:
-          R.eval_ok{A.cypher_bool{R.runtime_list_member(A.CypherValue, R.value_eq, left, items)}}
+      R.eval_ok{membership_go(left, items, False{})}
     case A.cypher_map{entries}:
       match left:
         case A.cypher_null{}:
@@ -926,8 +1071,6 @@ def apply_index_integer(
 ) -> R.CypherEval<A.CypherValue>:
   match base:
     case A.cypher_list{_}:
-      index_result(base, index)
-    case A.cypher_string{_}:
       index_result(base, index)
     case A.cypher_bytes{_}:
       index_result(base, index)
@@ -1111,11 +1254,44 @@ def true_count_values_go(
     case value <> _:
       R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
 
-def none_values(values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(U32, R.CypherEval<A.CypherValue>, true_count_values_go(values, 0), error => R.eval_error{error}, count => R.eval_ok{A.cypher_bool{U32.is_eq(count, 0)}})
+def values_have_null(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_null{} <> _:
+      True{}
+    case _ <> rest:
+      values_have_null(rest)
 
-def single_values(values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(U32, R.CypherEval<A.CypherValue>, true_count_values_go(values, 0), error => R.eval_error{error}, count => R.eval_ok{A.cypher_bool{U32.is_eq(count, 1)}})
+# Three-valued: a null predicate result may be true or false, so it decides
+# the answer only when the known results do not.
+def none_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  eval_fold(
+    U32,
+    R.CypherEval<A.CypherValue>,
+    true_count_values_go(values, 0),
+    error => R.eval_error{error},
+    count => Bool.pick(
+      R.CypherEval<A.CypherValue>,
+      U32.is_ne(count, 0),
+      R.eval_ok{A.cypher_bool{False{}}},
+      Bool.pick(R.CypherEval<A.CypherValue>, values_have_null(values), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_bool{True{}}})
+    )
+  )
+
+def single_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  eval_fold(
+    U32,
+    R.CypherEval<A.CypherValue>,
+    true_count_values_go(values, 0),
+    error => R.eval_error{error},
+    +count => Bool.pick(
+      R.CypherEval<A.CypherValue>,
+      U32.is_gt(count, 1),
+      R.eval_ok{A.cypher_bool{False{}}},
+      Bool.pick(R.CypherEval<A.CypherValue>, values_have_null(values), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_bool{U32.is_eq(count, 1)}})
+    )
+  )
 
 # --- DISTINCT and aggregates -------------------------------------------------
 
@@ -2055,16 +2231,25 @@ def list_has_null(+values: List<&2, A.CypherValue>) -> Bool:
 def range_argument_error_list() -> R.CypherEval<List<&2, A.CypherValue>>:
   R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}}
 
+# When the fuel runs out: the values so far if the range was capped (stop_ok), else an error.
+def range_values_stop(stop_ok: Bool, acc: List<&2, A.CypherValue>) -> R.CypherEval<List<&2, A.CypherValue>>:
+  match stop_ok:
+    case True{}:
+      R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
+    case False{}:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+
 def range_values_go(
   +fuel: Nat,
   +current: A.CypherValue,
   +end: A.CypherValue,
   +step: A.CypherValue,
-  +acc: List<&2, A.CypherValue>
+  +acc: List<&2, A.CypherValue>,
+  stop_ok: Bool
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
   match fuel:
     case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
+      range_values_stop(stop_ok, acc)
     case 1n+next_fuel:
       maybe_fold(
         I.CypherIntegerOrder,
@@ -2087,7 +2272,7 @@ def range_values_go(
                 R.CypherEval<List<&2, A.CypherValue>>,
                 checked_wide(I.integer_add(current, step)),
                 error => R.eval_error{error},
-                next => range_values_go(next_fuel, next, end, step, current <> acc)
+                next => range_values_go(next_fuel, next, end, step, current <> acc, stop_ok)
               ),
               R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
             )
@@ -2097,7 +2282,9 @@ def range_values_go(
 def range_value_step(
   +start: A.CypherValue,
   +end: A.CypherValue,
-  +step: A.CypherValue
+  +step: A.CypherValue,
+  fuel: Nat,
+  stop_ok: Bool
 ) -> R.CypherEval<A.CypherValue>:
   Bool.pick(
     R.CypherEval<A.CypherValue>,
@@ -2113,7 +2300,7 @@ def range_value_step(
         eval_fold(
           List<&2, A.CypherValue>,
           R.CypherEval<A.CypherValue>,
-          range_values_go(1073741824n, start, end, step, Nil{}),
+          range_values_go(fuel, start, end, step, Nil{}, stop_ok),
           error => R.eval_error{error},
           values => R.eval_ok{A.cypher_list{values}}
         )
@@ -2125,11 +2312,24 @@ def range_value_step(
 def range_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case [start, end]:
-      range_value_step(start, end, A.cypher_integer{1})
+      range_value_step(start, end, A.cypher_integer{1}, 1073741824n, False{})
     case [start, end, step]:
-      range_value_step(start, end, step)
+      range_value_step(start, end, step, 1073741824n, False{})
     case _:
       arity_error("range", 2, R.runtime_list_length(A.CypherValue, args))
+
+# range(...) cut to its first `cap` values (for an UNWIND whose rows past `cap` are never read)
+def range_value_capped(+args: List<&2, A.CypherValue>, cap: Nat) -> R.CypherEval<A.CypherValue>:
+  match args:
+    case [start, end]:
+      range_value_step(start, end, A.cypher_integer{1}, cap, True{})
+    case [start, end, step]:
+      range_value_step(start, end, step, cap, True{})
+    case _:
+      arity_error("range", 2, R.runtime_list_length(A.CypherValue, args))
+
+def is_range_name(name: String) -> Bool:
+  String.eq(String.to_lower(name), "range")
 
 def split_separator(text: String, separator: String) -> R.CypherEval<A.CypherValue>:
   match separator:
@@ -2213,6 +2413,28 @@ def to_lower_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case _:
       type_error("string", value)
 
+# Entities deleted earlier in the query are marked by an id prefixed by
+# "deleted:" (see BasicUpdateEval.mark_deleted_state).
+def entity_deleted(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_node{A.cypher_node_value{id, _, _}}:
+      String.starts_with(id, "deleted:")
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
+      String.starts_with(id, "deleted:")
+    case _:
+      False{}
+
+def deleted_entity_access() -> R.CypherEval<A.CypherValue>:
+  R.eval_error{R.runtime_semantic_error{"EntityNotFound", "DeletedEntityAccess"}}
+
+def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(
+    R.CypherEval<A.CypherValue>,
+    entity_deleted(value),
+    deleted_entity_access(),
+    maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+  )
+
 def apply_function_kind(
   +kind: CypherFunctionKind,
   +original_name: String,
@@ -2236,6 +2458,8 @@ def apply_function_kind(
           function_aggregate(name, distinct, args)
         case function_size{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), type_error("sized value", value), size => R.eval_ok{A.cypher_integer{size}})
             case _:
@@ -2286,8 +2510,13 @@ def apply_function_kind(
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_labels{}:
           match args:
-            case [A.cypher_node{A.cypher_node_value{_, labels, _}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+            case [A.cypher_node{A.cypher_node_value{id, labels, _}}]:
+              Bool.pick(
+                R.CypherEval<A.CypherValue>,
+                String.starts_with(id, "deleted:"),
+                deleted_entity_access(),
+                R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+              )
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
@@ -2807,7 +3036,7 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+              property_value(value, name)
 
         case eval_label_after{result, label}:
           match result:
@@ -3051,10 +3280,14 @@ def error_is_unbound(error: R.CypherRuntimeError) -> Bool:
     case _:
       False{}
 
+# Empty: no bindings, or the marker row a global aggregation over zero rows
+# runs on (ProjectionEval.no_rows_marker).
 def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
   match env:
     case Nil{}:
       True{}
+    case [R.cypher_binding{name, _}]:
+      String.eq(name, " no input rows")
     case _:
       False{}
 
@@ -3244,7 +3477,7 @@ def arithmetic_precedence_mul_before_add():
   {==}
 
 law arithmetic_precedence_pow_before_mul:
-  {check(binary(A.binary_mul{}, int_expr(2), binary(A.binary_pow{}, int_expr(3), int_expr(2)))) == R.eval_ok{integer(18)} : R.CypherEval<A.CypherValue>}
+  {check(binary(A.binary_mul{}, int_expr(2), binary(A.binary_pow{}, int_expr(3), int_expr(2)))) == R.eval_ok{A.cypher_float{FL.F64{1077018624, 0}}} : R.CypherEval<A.CypherValue>}
 
 def arithmetic_precedence_pow_before_mul():
   {==}
@@ -3709,10 +3942,11 @@ law missing_map_property_is_null:
 def missing_map_property_is_null():
   {==}
 
-law string_index_is_total:
-  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_ok{A.cypher_string{"b"}} : R.CypherEval<A.CypherValue>}
+# Strings are not indexable (openCypher: a TypeError).
+law string_index_is_type_error:
+  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_error{R.runtime_type_error{"list, string, or bytes", "string"}} : R.CypherEval<A.CypherValue>}
 
-def string_index_is_total():
+def string_index_is_type_error():
   {==}
 
 law null_xor_true_is_null:
@@ -3763,10 +3997,11 @@ law quantifier_any:
 def quantifier_any():
   {==}
 
-law quantifier_none_ignores_null:
-  {check(A.expr_quantifier{A.quantifier_none{}, "x", A.expr_list{[int_expr(1), int_expr(2)]}, lit(A.cypher_null{})}) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
+# a null predicate result may be true, so none(...) is unknown (the TCK's Quantifier1)
+law quantifier_none_null_is_unknown:
+  {check(A.expr_quantifier{A.quantifier_none{}, "x", A.expr_list{[int_expr(1), int_expr(2)]}, lit(A.cypher_null{})}) == R.eval_ok{A.cypher_null{}} : R.CypherEval<A.CypherValue>}
 
-def quantifier_none_ignores_null():
+def quantifier_none_null_is_unknown():
   {==}
 
 law quantifier_single_counts_true:
@@ -4126,4 +4361,3 @@ law wide_numeric_conversions:
 
 def wide_numeric_conversions():
   {==}
-

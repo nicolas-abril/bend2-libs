@@ -168,46 +168,6 @@ def null_pattern_bindings(
 ) -> List<&2, R.CypherBinding>:
   null_names_go(pattern_names(pattern), env)
 
-def match_pattern_rows_go(
-  +fuel: Nat,
-  +pattern: A.CypherPattern,
-  rows: List<&2, List<&2, R.CypherBinding>>,
-  +optional: Bool,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
-) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match rows:
-        case Nil{}:
-          R.eval_ok{acc}
-        case +env <> +rest:
-          E.eval_fold(
-            List<&2, List<&2, R.CypherBinding>>,
-            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            PE.match_pattern(pattern, db, env, params, next_fuel),
-            error => R.eval_error{error},
-            +outputs =>
-              +selected = Bool.pick(
-                List<&2, List<&2, R.CypherBinding>>,
-                optional,
-                optional_outputs(outputs, [null_pattern_bindings(pattern, env)]),
-                outputs
-              )
-              match_pattern_rows_go(
-                next_fuel,
-                pattern,
-                rest,
-                optional,
-                db,
-                params,
-                List.append(&2, List<&2, R.CypherBinding>, acc, selected)
-              )
-          )
-
 def predicate_is_true(value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_bool{True{}}:
@@ -263,7 +223,7 @@ def filter_where_go(
               E.eval_fold(
                 A.CypherValue,
                 R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-                PX.eval_pattern_expression(expr, db, env, params, next_fuel),
+                PX.eval_expression(PX.predicate_patterns(expr), db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
                   Bool.pick(
@@ -293,6 +253,57 @@ def filter_where_rows_go(
   +acc: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   filter_where_go(fuel, where_rows_mode{where_expr, rows, acc}, db, params)
+
+# MATCH with its WHERE, row by row: an OPTIONAL MATCH whose matches the WHERE
+# removes still yields its row, with the pattern's new variables null.
+def match_rows_where_go(
+  +fuel: Nat,
+  +pattern: A.CypherPattern,
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +optional: Bool,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match rows:
+        case Nil{}:
+          R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+        case +env <> +rest:
+          E.eval_fold(
+            List<&2, List<&2, R.CypherBinding>>,
+            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+            PE.match_pattern(pattern, db, env, params, next_fuel),
+            error => R.eval_error{error},
+            outputs =>
+              E.eval_fold(
+                List<&2, List<&2, R.CypherBinding>>,
+                R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                filter_where_rows_go(next_fuel, where_expr, outputs, db, params, Nil{}),
+                error => R.eval_error{error},
+                +filtered =>
+                  +selected = Bool.pick(
+                    List<&2, List<&2, R.CypherBinding>>,
+                    optional,
+                    optional_outputs(filtered, [null_pattern_bindings(pattern, env)]),
+                    filtered
+                  )
+                  match_rows_where_go(
+                    next_fuel,
+                    pattern,
+                    where_expr,
+                    rest,
+                    optional,
+                    db,
+                    params,
+                    List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
+                  )
+              )
+          )
 
 def bind_unwind_items_go(
   +variable: String,
@@ -327,6 +338,128 @@ def unwind_value_rows(
     case _:
       R.eval_ok{bind_unwind_items(variable, [value], env)}
 
+# --- Row caps: an UNWIND followed by a pass-through WITH ... LIMIT n -----------
+# Such a WITH (no DISTINCT, WHERE, ORDER BY or aggregation: every item a variable,
+# SKIP and LIMIT integer literals) reads only the first SKIP + LIMIT rows, so the
+# UNWIND makes only those (a range(...) is generated only that far).
+
+def literal_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
+  match e:
+    case None{}:
+      Some{0n}
+    case Some{A.expr_literal{A.cypher_integer{n}}}:
+      Some{U32.to_nat(n)}
+    case _:
+      None{}
+
+def limit_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
+  match e:
+    case Some{A.expr_literal{A.cypher_integer{n}}}:
+      Some{U32.to_nat(n)}
+    case _:
+      None{}
+
+def add_counts(a: Maybe<&2, Nat>, b: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match a b:
+    case Some{x} Some{y}:
+      Some{Nat.add(x, y)}
+    case _ _:
+      None{}
+
+def items_pass_through(items: List<&2, A.CypherReturnItem>) -> Bool:
+  match items:
+    case Nil{}:
+      True{}
+    case A.cypher_return_item{A.expr_variable{_}, _} <> rest:
+      items_pass_through(rest)
+    case _:
+      False{}
+
+def projection_row_cap(projection: A.CypherProjection) -> Maybe<&2, Nat>:
+  match projection:
+    case A.cypher_projection{False{}, items, None{}, Nil{}, skip, limit}:
+      Bool.pick(Maybe<&2, Nat>, items_pass_through(items), add_counts(literal_count(skip), limit_count(limit)), None{})
+    case _:
+      None{}
+
+def unwind_cap(clauses: List<&2, A.CypherQueryClause>) -> Maybe<&2, Nat>:
+  match clauses:
+    case A.clause_reading{A.clause_with{projection}} <> _:
+      projection_row_cap(projection)
+    case _:
+      None{}
+
+def take_cap(cap: Maybe<&2, Nat>, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match cap:
+    case None{}:
+      rows
+    case Some{n}:
+      List.take(&2, List<&2, R.CypherBinding>, rows, n)
+
+def range_capped_list(+values: A.CypherValue, cap: Nat) -> R.CypherEval<A.CypherValue>:
+  match values:
+    case A.cypher_list{items}:
+      E.range_value_capped(items, cap)
+    case _:
+      R.eval_error{R.runtime_type_error{"list", R.value_type(values)}}
+
+# a match, not Bool.pick: only the chosen branch is evaluated (an uncapped range never is)
+def unwind_value_capped.go(
+  is_range: Bool,
+  +expression: A.CypherExpr,
+  cap: Nat,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  match is_range:
+    case True{}:
+      match expression:
+        case A.expr_function{_, args, _}:
+          E.eval_fold(
+            A.CypherValue,
+            R.CypherEval<A.CypherValue>,
+            E.eval(A.expr_list{args}, db, env, params, fuel),
+            error => R.eval_error{error},
+            values => range_capped_list(values, cap)
+          )
+        case _:
+          E.eval(expression, db, env, params, fuel)
+    case False{}:
+      E.eval(expression, db, env, params, fuel)
+
+def unwind_is_range(expression: A.CypherExpr) -> Bool:
+  match expression:
+    case A.expr_function{name, _, distinct}:
+      Bool.and(E.is_range_name(name), Bool.not(distinct))
+    case _:
+      False{}
+
+def unwind_value_capped(
+  +expression: A.CypherExpr,
+  cap: Nat,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  unwind_value_capped.go(unwind_is_range(expression), expression, cap, db, env, params, fuel)
+
+def unwind_value(
+  +expression: A.CypherExpr,
+  cap: Maybe<&2, Nat>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  match cap:
+    case None{}:
+      E.eval(expression, db, env, params, fuel)
+    case Some{n}:
+      unwind_value_capped(expression, n, db, env, params, fuel)
+
 def unwind_rows_go(
   +fuel: Nat,
   +expression: A.CypherExpr,
@@ -334,7 +467,8 @@ def unwind_rows_go(
   rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
+  +acc: List<&2, List<&2, R.CypherBinding>>,
+  +cap: Maybe<&2, Nat>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match fuel:
     case 0n:
@@ -342,12 +476,12 @@ def unwind_rows_go(
     case 1n+next_fuel:
       match rows:
         case Nil{}:
-          R.eval_ok{acc}
+          R.eval_ok{take_cap(cap, List.reverse(&2, List<&2, R.CypherBinding>, acc))}
         case +env <> +rest:
           E.eval_fold(
             A.CypherValue,
             R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            E.eval(expression, db, env, params, next_fuel),
+            unwind_value(expression, cap, db, env, params, next_fuel),
             error => R.eval_error{error},
             value =>
               E.eval_fold(
@@ -362,7 +496,8 @@ def unwind_rows_go(
                   rest,
                   db,
                   params,
-                  List.append(&2, List<&2, R.CypherBinding>, acc, unwound)
+                  List.reverse.go(&2, List<&2, R.CypherBinding>, unwound, acc),
+                  cap
                 )
               )
           )
@@ -370,6 +505,7 @@ def unwind_rows_go(
 def eval_reading_clause(
   +fuel: Nat,
   clause: A.CypherReadingClause,
+  cap: Maybe<&2, Nat>,
   +state: CypherQueryState,
   +params: List<&2, R.CypherBinding>,
   +procedures: List<&2, PR.CypherProcedure>
@@ -381,16 +517,9 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            match_pattern_rows_go(fuel, pattern, rows, optional, db, params, Nil{}),
+            match_rows_where_go(fuel, pattern, where_expr, rows, optional, db, params, Nil{}),
             error => R.eval_error{error},
-            matched =>
-              E.eval_fold(
-                List<&2, List<&2, R.CypherBinding>>,
-                R.CypherEval<CypherQueryState>,
-                filter_where_rows_go(fuel, where_expr, matched, db, params, Nil{}),
-                error => R.eval_error{error},
-                filtered => R.eval_ok{cypher_query_state{db, filtered}}
-              )
+            matched => R.eval_ok{cypher_query_state{db, matched}}
           )
     case A.clause_unwind{expression, variable}:
       match state:
@@ -398,7 +527,7 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            unwind_rows_go(fuel, expression, variable, rows, db, params, Nil{}),
+            unwind_rows_go(fuel, expression, variable, rows, db, params, Nil{}, cap),
             error => R.eval_error{error},
             unwound => R.eval_ok{cypher_query_state{db, unwound}}
           )
@@ -460,11 +589,11 @@ def eval_query_clauses_go(
       match clauses:
         case Nil{}:
           R.eval_ok{state}
-        case A.clause_reading{reading} <> rest:
+        case A.clause_reading{reading} <> +rest:
           E.eval_fold(
             CypherQueryState,
             R.CypherEval<CypherQueryState>,
-            eval_reading_clause(next_fuel, reading, state, params, procedures),
+            eval_reading_clause(next_fuel, reading, unwind_cap(rest), state, params, procedures),
             error => R.eval_error{error},
             next_state => eval_query_clauses_go(next_fuel, rest, next_state, next_id, params, procedures)
           )
@@ -646,6 +775,59 @@ def finish_query_projection(
     case None{}:
       empty_query_result_from_state(state)
 
+def yield_columns(items: List<&2, A.CypherYieldItem>) -> List<&2, String>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_yield_item{name, None{}} <> rest:
+      name <> yield_columns(rest)
+    case A.cypher_yield_item{_, Some{alias}} <> rest:
+      alias <> yield_columns(rest)
+
+def columns_projection(columns: List<&2, String>) -> Maybe<&2, A.CypherProjection>:
+  match columns:
+    case Nil{}:
+      None{}
+    case _:
+      Some{A.cypher_projection{
+        False{},
+        R.runtime_list_map(String, A.CypherReturnItem, name => A.cypher_return_item{A.expr_variable{name}, None{}}, columns),
+        None{},
+        Nil{},
+        None{},
+        None{},
+      }}
+
+def call_columns(+yields: List<&2, A.CypherYieldItem>, +found: Maybe<&2, PR.CypherProcedure>) -> List<&2, String>:
+  Bool.pick(
+    List<&2, String>,
+    PR.yields_all(yields),
+    R.runtime_maybe_fold(PR.CypherProcedure, List<&2, String>, found, Nil{}, procedure => PR.procedure_columns(procedure)),
+    yield_columns(yields)
+  )
+
+def call_projection(+call: A.CypherProcedureCall, +procedures: List<&2, PR.CypherProcedure>) -> Maybe<&2, A.CypherProjection>:
+  match call:
+    case A.cypher_procedure_call{_, _, _, yields, _}:
+      columns_projection(call_columns(yields, PR.procedure_find(call, procedures)))
+
+# A standalone CALL (the query's only clause, without RETURN) returns its
+# yielded columns, or all the procedure's outputs.
+def query_projection(
+  +projection: Maybe<&2, A.CypherProjection>,
+  +clauses: List<&2, A.CypherQueryClause>,
+  +procedures: List<&2, PR.CypherProcedure>
+) -> Maybe<&2, A.CypherProjection>:
+  match projection:
+    case Some{_}:
+      projection
+    case None{}:
+      match clauses:
+        case [A.clause_reading{A.clause_call{call}}]:
+          call_projection(call, procedures)
+        case _:
+          None{}
+
 def eval_single_query(
   +fuel: Nat,
   query: A.CypherQuery,
@@ -664,7 +846,7 @@ def eval_single_query(
         error => R.eval_error{error},
         final_state => finish_query_projection(
           fuel,
-          projection,
+          query_projection(projection, clauses, procedures),
           final_state,
           params,
           query_scope_names(clauses)

@@ -374,14 +374,11 @@ def unary_minimum(op: A.CypherUnaryOp) -> U32:
     case A.unary_not{}:
       4
     case _:
-      7
+      8
 
+# every binary operator is left-associative, ^ included (2 ^ 3 ^ 2 is (2 ^ 3) ^ 2)
 def binary_right_minimum(+op: A.CypherBinaryOp) -> U32:
-  match op:
-    case A.binary_pow{}:
-      P.binary_precedence(op)
-    case _:
-      U32.add(P.binary_precedence(op), 1)
+  U32.add(P.binary_precedence(op), 1)
 
 type CypherBinaryHead is Data:
   cypher_binary_head{op: A.CypherBinaryOp, state: P.CypherParseState}
@@ -526,10 +523,45 @@ def pattern_after_paren(
     case None{}:
       False{}
 
+# The inside of a node pattern: [name] {:label} [{...} | $param] ')'. A
+# parenthesized expression like (4 ^ 3) - 1 is not one, so it stays arithmetic.
+def node_pattern_close(tokens: List<&2, T.CypherToken>) -> Bool:
+  match tokens:
+    case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _} <> _:
+      True{}
+    case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
+      True{}
+    case T.cypher_token{T.token_parameter{_}, _, _} <> _:
+      True{}
+    case _:
+      False{}
+
+def node_pattern_labels(+tokens: List<&2, T.CypherToken>) -> Bool:
+  match tokens:
+    case T.cypher_token{T.token_symbol{T.symbol_colon{}}, _, _} <> rest:
+      match rest:
+        case _ <> after_label:
+          node_pattern_labels(after_label)
+        case Nil{}:
+          False{}
+    case _:
+      node_pattern_close(tokens)
+
+def node_pattern_inner(+tokens: List<&2, T.CypherToken>) -> Bool:
+  match tokens:
+    case T.cypher_token{T.token_identifier{_}, _, _} <> rest:
+      node_pattern_labels(rest)
+    case T.cypher_token{T.token_backtick_identifier{_}, _, _} <> rest:
+      node_pattern_labels(rest)
+    case T.cypher_token{T.token_keyword{_}, _, _} <> rest:
+      node_pattern_labels(rest)
+    case _:
+      node_pattern_labels(tokens)
+
 def pattern_expression_tokens(tokens: List<&2, T.CypherToken>) -> Bool:
   match tokens:
-    case T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _} <> rest:
-      pattern_after_paren(after_matching_paren_go(rest, 1n))
+    case T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _} <> +rest:
+      Bool.and(node_pattern_inner(rest), pattern_after_paren(after_matching_paren_go(rest, 1n)))
     case _:
       False{}
 
@@ -537,6 +569,19 @@ def pattern_expression_start(state: P.CypherParseState) -> Bool:
   match state:
     case P.cypher_parse_state{tokens, _, _}:
       pattern_expression_tokens(tokens)
+
+# name = (pattern ...: a named path, as in [p = (n)-->() | p]
+def named_pattern_tokens(tokens: List<&2, T.CypherToken>) -> Bool:
+  match tokens:
+    case T.cypher_token{T.token_identifier{_}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_eq{}}, _, _} <> rest:
+      pattern_expression_tokens(rest)
+    case _:
+      False{}
+
+def named_pattern_start(state: P.CypherParseState) -> Bool:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      named_pattern_tokens(tokens)
 
 def expr_value(
   result: P.CypherParse<CypherExprParseValue>
@@ -1122,7 +1167,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_map_key_after{P.parse_identifier(state), acc},
+                expr_map_key_after{P.parse_schema_name(state), acc},
                 token,
                 op,
                 accepted
@@ -1350,7 +1395,7 @@ def parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_property_after{
-                  P.parse_identifier(next_state),
+                  P.parse_schema_name(next_state),
                   expr,
                   minimum,
                 },
@@ -1366,7 +1411,7 @@ def parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_label_after{
-                  P.parse_identifier(next_state),
+                  P.parse_schema_name(next_state),
                   expr,
                   minimum,
                 },
@@ -1937,7 +1982,7 @@ def parse_expr_go(
                 state,
                 expr_list_item_start{
                   classify_list_item_start(
-                    pattern_expression_start(state),
+                    Bool.or(pattern_expression_start(state), named_pattern_start(state)),
                     comprehension_variable(token, peek_next_token(state))
                   ),
                   acc,
@@ -2528,10 +2573,10 @@ def parse_update_property_expression(
   expr_value(parse_expr_go(
     fuel,
     state,
-    expr_mode{8},
+    expr_mode{9},
     token,
     op,
-    P.binary_accepted(op, 8)
+    P.binary_accepted(op, 9)
   ))
 
 def parse_extended_expression_text(+text: String) -> P.CypherParse<A.CypherExpr>:
@@ -2820,20 +2865,21 @@ law not_binds_below_comparison:
 def not_binds_below_comparison():
   {==}
 
-law exponentiation_is_right_associative:
+# ^ is left-associative in Cypher (the TCK's Precedence2: 4 ^ (3 + 2) ^ 3 = 4 ^ 15)
+law exponentiation_is_left_associative:
   {parsed_extended_value(parse_extended_expression_text("a ^ b ^ c")) == Some{
     A.expr_binary{
       A.binary_pow{},
-      A.expr_variable{"a"},
       A.expr_binary{
         A.binary_pow{},
+        A.expr_variable{"a"},
         A.expr_variable{"b"},
-        A.expr_variable{"c"},
       },
+      A.expr_variable{"c"},
     }
   } : Maybe<&2, A.CypherExpr>}
 
-def exponentiation_is_right_associative():
+def exponentiation_is_left_associative():
   {==}
 
 law parses_whereless_list_comprehension:

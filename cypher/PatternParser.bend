@@ -65,7 +65,7 @@ def parse_labels_go(
           P.parse_bind(
             String,
             List<&2, String>,
-            P.parse_identifier(state),
+            P.parse_schema_name(state),
             +label => +next_state =>
               parse_labels_go(
                 next_fuel,
