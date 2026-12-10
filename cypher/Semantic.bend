@@ -778,7 +778,7 @@ def fn_type(+name: String, +arg: SType) -> R.CypherEval<SType>:
     case "head": sem_ok(st_elem(arg))
     case "last": sem_ok(st_elem(arg))
     case "count": sem_ok(st_int{})
-    case "size": sem_ok(st_int{})
+    case "size": checked_type(tag_in(arg, [2, 3, 4, 7, 8, 9, 10]), st_int{})
     case "id": sem_ok(st_int{})
     case "tostring": sem_ok(st_string{})
     case "tointeger": sem_ok(st_int{})
@@ -1774,3 +1774,67 @@ def verdict_parsed(
 
 def verdict(+text: String) -> String:
   verdict_parsed(QP.parse_query_text(text), Nil{}, Nil{})
+
+# --- Laws ----------------------------------------------------------------------
+
+law kinds_conflict_across_clauses:
+  {[
+    verdict("MATCH ()-[r]-() MATCH (r) RETURN r"),
+    verdict("MATCH p = (p)-[]-() RETURN p"),
+    verdict("WITH true AS n MATCH (n) RETURN n"),
+    verdict("MATCH (a)-[r]->()-[r]->(a) RETURN r"),
+    verdict("MATCH (a) CREATE (a)"),
+    verdict("MATCH (a)-[r]->(b) CREATE (a)-[:T]->(b)")
+  ] == [
+    "SyntaxError:VariableTypeConflict",
+    "SyntaxError:VariableAlreadyBound",
+    "SyntaxError:VariableTypeConflict",
+    "SyntaxError:RelationshipUniquenessViolation",
+    "SyntaxError:VariableAlreadyBound",
+    "ok"
+  ] : List<&2, String>}
+
+def kinds_conflict_across_clauses():
+  {==}
+
+law expressions_are_typed:
+  {[
+    verdict("RETURN 123 AND true"),
+    verdict("WITH 1 AS x RETURN x.num"),
+    verdict("RETURN none(x IN ['a'] WHERE x % 2 = 0) AS r"),
+    verdict("MATCH (n) RETURN foo(n)"),
+    verdict("MATCH (n) WHERE (n)-[r]->(a) RETURN n"),
+    verdict("MATCH (n) WHERE (n)-->() RETURN n")
+  ] == [
+    "SyntaxError:InvalidArgumentType",
+    "TypeError:InvalidArgumentType",
+    "SyntaxError:InvalidArgumentType",
+    "SyntaxError:UnknownFunction",
+    "SyntaxError:UndefinedVariable",
+    "ok"
+  ] : List<&2, String>}
+
+def expressions_are_typed():
+  {==}
+
+law projections_are_checked:
+  {[
+    verdict("MATCH (me)--(you) RETURN me.age + you.age, me.age + you.age + count(*)"),
+    verdict("MATCH (me)--(you) RETURN me.age AS age, count(you.age) AS c ORDER BY me.age + count(you.age)"),
+    verdict("MATCH (n) WITH n.a AS foo ORDER BY max(n.b) RETURN foo"),
+    verdict("MATCH (a) RETURN DISTINCT a.name ORDER BY a.age"),
+    verdict("MATCH (a) WITH a, count(*) RETURN a"),
+    verdict("RETURN 1 AS a UNION RETURN 2 AS b"),
+    verdict("MATCH (n) RETURN n SKIP -1")
+  ] == [
+    "SyntaxError:AmbiguousAggregationExpression",
+    "ok",
+    "SyntaxError:InvalidAggregation",
+    "SyntaxError:UndefinedVariable",
+    "SyntaxError:NoExpressionAlias",
+    "SyntaxError:DifferentColumnsInUnion",
+    "SyntaxError:NegativeIntegerArgument"
+  ] : List<&2, String>}
+
+def projections_are_checked():
+  {==}
