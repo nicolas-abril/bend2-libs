@@ -22,6 +22,7 @@ import ./proof/wtop3.bend as Wt3
 import ./proof/spec.bend as Sm
 import ./SPEC.bend as S
 import ./proof/ssz.bend as Sz
+import ./proof/cfu.bend as Cu
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -94,6 +95,13 @@ def LCS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, Lis
 
 def Laws.conforms_stream(level, bs, ok, big):
   LCS(level, bs, Lk.DUP(bs), ok, big)
+
+# conforms_stream_u64: cfu's CSU. As conforms_stream, with the per-batch
+# list built from batches_fit (each batch's exact count and batch_ok give
+# its 2^24 room with the dictionary: ssz's HBF) instead of bln3's BLc, so
+# no batch count or total bound; at least one batch for cr9's CS.go
+def Laws.conforms_stream_u64(level, bs, fit, ne):
+  Cu.CSU(level, bs, Lk.DUP(bs), fit, ne)
 
 # complete: cs13's complete. An Inflate derivation's blocks are a model
 # stream with its stored paddings (cs11, from cs6-cs10's bridges per

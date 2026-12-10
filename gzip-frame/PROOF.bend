@@ -26,6 +26,7 @@ import ../proof-kit/array.bend as Arr
 import ./gzip.bend as Gz
 import ../byte-words/words.bend as Words
 import ./proof/gexp.bend as Gx
+import ./proof/gcu.bend as Gu
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -91,6 +92,12 @@ def LGC(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, Lis
 
 def Laws.conforms(level, bs, ok, big):
   LGC(level, bs, Lk.DUP(bs), ok, big)
+
+# conforms_u64: proof/gcu's GU. gcf2's member, its compressed data
+# gralha-deflate's conforms_stream_u64 (cfu's CU), its ISIZE the count
+# modulo 2^32 (U32.from_nat, SPEC's own: HTU), for a Data copy of bs
+def Laws.conforms_u64(level, bs, fit, ne):
+  Gu.GU(level, bs, Lk.DUP(bs), fit, ne)
 
 # verified: gzwd's CMP (gunzip_verified on any Gzip) on the Gzip of law
 # conforms (LGC) for a Data copy c, with GZL's room for pack_sized
