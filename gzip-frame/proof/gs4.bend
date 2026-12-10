@@ -15,8 +15,8 @@
 #   ++ G == D over done), the CRC register and count D's;
 # - RT (ATrl): at window byte P, the trailer of o then tl, the CRC register
 #   and count o's, os ++ G == o over done.
-# m is the go measure: (N - P) + 3 at a boundary, (N - P) + 2 in the
-# scanner, (N - (B - I)) + 1 in a member's data, N - P at its trailer: each
+# m is the go measure: 3 + (N - P) at a boundary, 2 + (N - P) in the
+# scanner, 1 + (N - (B - I)) in a member's data, N - P at its trailer: each
 # go step that stays live takes it down.
 import Base
 import ../../deflate/SPEC.bend as Sp
@@ -78,7 +78,7 @@ def RH(-zz: Wn.Wz, +from: U32, +first: Bool, +d: Nat, +z: List<&2, U32>, +I: Nat
   Sigma<&2, &2, {out == List.append(&2, U32, done, orest) : List<&2, U32>}, _ =>
   Sigma<&2, &2, {List.drop(&2, U32, z, Nat.add(I, P)) == Y : List<&2, U32>}, _ =>
   Sigma<&2, &2, CH(first, Y, orest), _ =>
-  {m == Nat.add(Nat.sub(N, P), 3n) : Nat}>>>>>>>>>>>>>>>>
+  {m == Nat.add(3n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>
 
 # AScan{flg, h}
 def RS(-zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
@@ -97,7 +97,7 @@ def RS(-zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +d: Nat, +z: List<&2, U32>,
   Sigma<&2, &2, {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, _ =>
   Sigma<&2, &2, MD<R, o, tl, Q>, _ =>
   Sigma<&2, &2, Gz0<tl, o2>, _ =>
-  {m == Nat.add(Nat.sub(N, P), 2n) : Nat}>>>>>>>>>>>>>>>>>>>>>>>
+  {m == Nat.add(2n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>>>>>>>>
 
 # the status a run's stop gives
 def ks(+k: Ws.Sk) -> Rr.Rs:
@@ -149,7 +149,7 @@ def RM(-zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +d:
   Sigma<&2, &2, {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, _ =>
   Sigma<&2, &2, {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, _ =>
   Sigma<&2, &2, Gz0<tl, o2>, _ =>
-  {m == Nat.add(Nat.sub(N, Nat.sub(B, I)), 1n) : Nat}>>>>>>>>>>>>>>>>>>>>>>>>>>>
+  {m == Nat.add(1n, Nat.sub(N, Nat.sub(B, I))) : Nat}>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 # ATrl
 def RT(-zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
@@ -191,3 +191,24 @@ def RI(r: Rr.Rd, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bo
       Sigma<&2, &2, {eof2 == eof : Bool}, _ =>
       Sigma<&2, &2, {gst(st) == True{} : Bool}, _ =>
       RA(at, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)>>
+
+# a live step takes the measure down
+def mok(st: Rr.Rs, +m2: Nat, +m: Nat) -> Bool:
+  match st:
+    case Rr.RGo{}:
+      Nat.is_lt(m2, m)
+    case _:
+      True{}
+
+# Exported: what a step gives: the invariant, the measure down if live
+def SR(r: Rr.Rd, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
+  match r:
+    case Rr.Rd{zz, +crc, +cnt, +total, +from, at, +eof2, st}:
+      Sigma<&2, &2, Nat, m2 =>
+      Sigma<&2, &2, RI(Rr.Rd{zz, crc, cnt, total, from, at, eof2, st}, d, z, I, N, n, eof, e, lim, Q, G, out, m2), _ =>
+      {mok(st, m2, m) == True{} : Bool}>>
+
+# moved along an equation of readers
+def SRT(-a: Rr.Rd, -b: Rr.Rd, +eab: {a == b : Rr.Rd}, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, h: SR(a, d, z, I, N, n, eof, e, lim, Q, G, out, m)) -> SR(b, d, z, I, N, n, eof, e, lim, Q, G, out, m):
+  %eab : SR(_, d, z, I, N, n, eof, e, lim, Q, G, out, m)
+  h
