@@ -137,6 +137,13 @@ and the bytes when it did).
 
       {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
 
+- `output_bound`: a `SPEC.bend`-valid file (`G.Gzip<z, out>`, any number
+  of members) decompresses to at most 2^15 bytes per byte of the file
+  (each DEFLATE symbol, a bit or more, adds at most 258 bytes; proof/gdo
+  from gdz's GRAT):
+
+      {Nat.is_lt(Pk.lenn(out), 1n+Nat.mul(Pk.lenn(z), U64.up(15n, 1n))) == True{} : Bool}
+
 - `header`: what the encoder's header writes: ID1 31, ID2 139, CM 8, FLG
   0, MTIME 0, XFL (2 at level 9, 4 at level 1, else 0), OS 3:
 

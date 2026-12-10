@@ -29,6 +29,7 @@ import ./proof/gexp.bend as Gx
 import ./proof/gcu.bend as Gcu
 import ./proof/gdt.bend as Gt
 import ./proof/gdu.bend as Gu
+import ./proof/gdo.bend as Gob
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -144,6 +145,10 @@ def CL(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +okz: {BL.lar
 
 def Laws.complete(z, out, v, okz, ok):
   CL(z, out, v, okz, ok)
+
+# output_bound: proof/gdo's OB (gdz's GRAT, qm(2^15, |z|), as a product)
+def Laws.output_bound(z, out, v):
+  Gob.OB(z, out, v)
 
 # source_complete: proof/gdt's SC. The drive's invariant (gd1's GQ: a live
 # reader with gs4's RI between requests, the windows shown so far out's
