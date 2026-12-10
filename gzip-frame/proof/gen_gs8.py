@@ -54,7 +54,8 @@ out=f'''# The reader's steps at a member boundary, with the invariant (law
 # for a member (gsn's MX facts) whose header is in the window: at the
 # input's end (SH.t) or with 1024 bytes after it (SH.f) into its deflate
 # data, RM (gsp's MP.t / MP.f, gs6's MRM); the header in the window but
-# fewer than 1024 bytes after it (SH.w, gs2's HSC.w), or a step that
+# fewer than 1024 bytes after it (SH.w, gs2's HSC.w) or the window ending
+# inside it (SH.c, gs2's HSC.c), or a step that
 # starts the scanner at P (SRS), RS with X = HDB.
 import Base
 import ../../deflate/SPEC.bend as Sp
@@ -215,6 +216,14 @@ def SH.w({cps("False{}")}, {hNUp}, {Bs}, {MXs}, +gQ: {{Nat.is_lt(N, {QT}) == Fal
   SRS({cpl("False{}")}, {Ba}, {MXa}, {S0("False{}")},
     Gs2.HSC.w(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, {QT}, Gp.QU(N, {QT}, gQ, hNU), flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY,
       Gp.QTP(z, I, N, P, hzI, hPN, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16), hfb, hbx, hbn, hbc, hx, hnm, hcm, {HDR}, h16, {OA}, pos, total, atf(first), okf(first), gQ, hf, h4))
+
+# Exported: the window ends inside the header, before the input's end: the
+# scanner (gs2's HSC.c; hK: N + 2^17 < 2^32, the header may be longer)
+def SH.c({cps("False{}")}, +hK: {{Nat.is_lt(Nat.add(N, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{{}} : Bool}}, {Bs}, {MXs}, +hcut: {{Nat.is_lt(N, {QT}) == True{{}} : Bool}}, +h4: {{Nat.is_lt(N, Nat.add(P, 4n)) == False{{}} : Bool}})
+    -> {SRo(S0("False{}"),"False{}")}:
+  SRS({cpl("False{}")}, {Ba}, {MXa}, {S0("False{}")},
+    Gs2.HSC.c(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, {QT}, hK, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY,
+      Gp.QTP(z, I, N, P, hzI, hPN, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16), hfb, hbx, hbn, hbc, hx, hnm, hcm, {HDR}, h16, {OA}, pos, total, atf(first), okf(first), h4, hcut))
 
 # gsp's MQ into gs6's MRM
 def MRH({cps("eof")}, {Bs}, +Qt: Nat, +rest: {L}, +hr: {{List.drop(&2, U32, z, Nat.add(I, Qt)) == rest : {L}}}, +n0: Nat, +pad: List<&2, Bool>, +hpd: {{Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{{}} : Bool}}, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
