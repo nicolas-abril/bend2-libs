@@ -4,9 +4,11 @@
 # reads the header at an offset of an archive held in memory. This file
 # does no IO: io.bend adds the file effects (manifest, fill,
 # create_stream, walk, list_file). Regular files only: mode 0644, uid and
-# gid 0, mtime 0.
+# gid 0, mtime 0. A member's size is a U64 (gralha-u64): any size below
+# 2^64, with a pax size record past the ustar field's 8 GiB.
 import Base
 import ../byte-words/words.bend as Words
+import ../u64/u64.bend as U64
 
 # Bytes and strings
 # -----------------
@@ -183,27 +185,110 @@ def le32(+v: U32) -> String:
 # Every entry starts at a multiple of 512, so a member's words go into
 # the archive aligned.
 
-def padding(+n: U32) -> U32:
+# the padding after n bytes (a U32 count)
+def pad32(+n: U32) -> U32:
   ((512 - n % 512) % 512 : U32)
 
+# the padding after a member of size n: 512 divides 2^32, so the low word
+# decides
+def padding(+n: U64.U64) -> U32:
+  pad32(U64.low(n))
+
+# Sizes
+# -----
+# A size field is 12 bytes. bsdtar's pax format writes, and so does this
+# file: below 8 GiB (2^33) 11 octal digits and a NUL; below 64 GiB (2^36)
+# 12 octal digits and no terminator; past that base-256 (byte 0x80, then
+# the size in 11 bytes, most significant first). From 8 GiB on, a pax
+# record "size=" (decimal) gives the size too, and readers read that.
+
+# x / d and x % d, for d from 1 to 2^16: the high word divided by d, then
+# its remainder and the low word, one Nat below d * 2^32 (so below 2^48: a
+# Nat at run time), divided by d
+def divt(+hi: U32, +lo: U32, +d: U32) -> Nat:
+  Nat.add(U64.up(32n, U32.to_nat((hi % d : U32))), U32.to_nat(lo))
+
+def divq(x: U64.U64, +d: U32) -> U64.U64:
+  match x:
+    case U64.U64{+hi, +lo}:
+      U64.U64{(hi / d : U32), U32.from_nat(Nat.div(divt(hi, lo, d), U32.to_nat(d)))}
+
+def divr(x: U64.U64, +d: U32) -> U32:
+  match x:
+    case U64.U64{+hi, +lo}:
+      U32.from_nat(Nat.mod(divt(hi, lo, d), U32.to_nat(d)))
+
+# k digits of v in base b (8 or 10), least significant first, in front of
+# tail
+def digs(k: Nat, +v: U64.U64, +b: U32, tail: String) -> String:
+  match k:
+    case 0n:
+      tail
+    case 1n+p:
+      digs(p, divq(v, b), b, SCon{Chr{(48 + divr(v, b) : U32)}, tail})
+
+# v in decimal, in front of tail, a digit a step until the quotient is 0
+# (stop; 64 steps reach it: each at least halves v, below 2^64)
+def decs(fuel: Nat, stop: Bool, +v: U64.U64, tail: String) -> String:
+  match fuel, stop:
+    case f, True{}:
+      tail
+    case 0n, False{}:
+      tail
+    case 1n+p, False{}:
+      +q = divq(v, 10)
+      decs(p, U64.is_zero(q), q, SCon{Chr{(48 + divr(v, 10) : U32)}, tail})
+
+def dec64(+v: U64.U64) -> String:
+  decs(64n, False{}, v, "")
+
+# a word's four bytes, most significant first, in front of tail
+def be32(+v: U32, tail: String) -> String:
+  SCon{Chr{(v / 16777216 % 256 : U32)}, SCon{Chr{(v / 65536 % 256 : U32)}, SCon{Chr{(v / 256 % 256 : U32)}, SCon{Chr{(v % 256 : U32)}, tail}}}}
+
+# below 2^32 the 11 digits are U32's octal; then below 2^33 the U64's;
+# then 12 digits; then base-256
+def size_if(w: Bool, small: Bool, mid: Bool, +size: U64.U64) -> String:
+  match w, small, mid:
+    case True{}, s, m:
+      octal(11n, U64.low(size), "\0")
+    case False{}, True{}, m:
+      digs(11n, size, 8, "\0")
+    case False{}, False{}, True{}:
+      digs(12n, size, 8, "")
+    case False{}, False{}, False{}:
+      SCon{Chr{128}, SCon{Chr{0}, SCon{Chr{0}, SCon{Chr{0}, be32(U64.high(size), be32(U64.low(size), ""))}}}}
+
+# the size field (12 bytes)
+def size_field(+size: U64.U64) -> String:
+  +h = U64.high(size)
+  size_if(U32.is_zero(h), U32.is_lt(h, 2), U32.is_lt(h, 16), size)
+
+# a size the ustar field cannot hold (8 GiB or more): it goes in a pax
+# record
+def big_size(+size: U64.U64) -> Bool:
+  Bool.not(U32.is_lt(U64.high(size), 2))
+
 # a header of type t ("0" a regular file, "x" a pax extended header)
-def header_t(+t: String, name: String, +size: U32) -> String:
+def header_t(+t: String, name: String, +size: U64.U64) -> String:
   +h = field(100, name) ++ "0000644" ++ "\0" ++ "0000000" ++ "\0" ++ "0000000" ++ "\0"
-    ++ octal(11n, size, "\0") ++ octal(11n, 0, "\0") ++ "        " ++ t ++ field(100, "")
+    ++ size_field(size) ++ octal(11n, 0, "\0") ++ "        " ++ t ++ field(100, "")
     ++ "ustar" ++ "\0" ++ "00" ++ field(32, "") ++ field(32, "") ++ "0000000" ++ "\0" ++ "0000000" ++ "\0"
     ++ field(155, "") ++ field(12, "")
   stake(148n, h) ++ octal(6n, ssum(h, 0), "\0 ") ++ sdrop(156n, h)
 
-def header(name: String, +size: U32) -> String:
+def header(name: String, +size: U64.U64) -> String:
   header_t("0", name, size)
 
-# Pax long names
-# --------------
+# Pax records
+# -----------
 # A name over 100 bytes, or one that starts with gzip's magic 1f 8b (so an
 # archive never starts with it), goes in a pax extended header (type 'x')
-# just before its member: one record "L path=NAME\n", where L, in decimal,
+# just before its member: a record "L path=NAME\n", where L, in decimal,
 # counts the whole record, its own digits included. The member's own
-# header keeps the name cut to 100 bytes.
+# header keeps the name cut to 100 bytes. A size of 8 GiB or more goes
+# there too, in a record "L size=SIZE\n" (after the path's, as bsdtar
+# orders them).
 
 # v's last n decimal digits, in front of tail
 def decw(n: Nat, +v: U32, tail: String) -> String:
@@ -251,6 +336,31 @@ def pax_record(+name: String) -> String:
   +l = rec_len((slen(name, 0) + 7 : U32))
   dec(l, "") ++ " path=" ++ name ++ "\n"
 
+# the size's record
+def size_record(+size: U64.U64) -> String:
+  +d = dec64(size)
+  +l = rec_len((slen(d, 0) + 7 : U32))
+  dec(l, "") ++ " size=" ++ d ++ "\n"
+
+# the records of a member's pax block: np, the name needs one; nb, the size
+def pax_recs_if(np: Bool, nb: Bool, +name: String, +size: U64.U64) -> String:
+  match np, nb:
+    case True{}, False{}:
+      pax_record(name)
+    case True{}, True{}:
+      pax_record(name) ++ size_record(size)
+    case False{}, True{}:
+      size_record(size)
+    case False{}, False{}:
+      ""
+
+def pax_recs(+name: String, +size: U64.U64) -> String:
+  pax_recs_if(needs_pax(name), big_size(size), name, size)
+
+# whether a member has a pax block: for its name, or its size
+def needs_x(+name: String, +size: U64.U64) -> Bool:
+  needs_pax(name) || big_size(size)
+
 # the first n bytes of s
 def cut(n: Nat, s: String) -> String:
   match n, s:
@@ -261,35 +371,36 @@ def cut(n: Nat, s: String) -> String:
     case 1n+p, SCon{h, t}:
       SCon{h, cut(p, t)}
 
-# the pax header and its record, padded to 512
-def pax_block(+name: String) -> String:
-  +r = pax_record(name)
+# the pax header and its records, padded to 512
+def pax_block(+name: String, +size: U64.U64) -> String:
+  +r = pax_recs(name, size)
   +n = slen(r, 0)
-  header_t("x", "PaxHeader", n) ++ r ++ sfill(U32.to_nat(padding(n)), 0, "")
+  header_t("x", "PaxHeader", U64.from_u32(n)) ++ r ++ sfill(U32.to_nat(pad32(n)), 0, "")
 
-def entry_if(need: Bool, +name: String, +size: U32) -> String:
+def entry_if(need: Bool, +name: String, +size: U64.U64) -> String:
   match need:
     case False{}:
       header(name, size)
     case True{}:
-      pax_block(name) ++ header(cut(100n, name), size)
+      pax_block(name, size) ++ header(cut(100n, name), size)
 
 # what goes before a member's data: its header, after a pax block when
-# the name needs one (the header then keeps the name's first 100 bytes)
-def entry_head(+name: String, +size: U32) -> String:
-  entry_if(needs_pax(name), name, size)
+# the name or the size needs one (the header then keeps the name's first
+# 100 bytes)
+def entry_head(+name: String, +size: U64.U64) -> String:
+  entry_if(needs_x(name, size), name, size)
 
-def entry_len_if(need: Bool, +name: String) -> U32:
+def entry_len_if(need: Bool, +name: String, +size: U64.U64) -> U32:
   match need:
     case False{}:
       512
     case True{}:
-      +n = slen(pax_record(name), 0)
-      (1024 + n + padding(n) : U32)
+      +n = slen(pax_recs(name, size), 0)
+      (1024 + n + pad32(n) : U32)
 
 # the bytes head takes
-def entry_len(+name: String) -> U32:
-  entry_len_if(needs_pax(name), name)
+def entry_len(+name: String, +size: U64.U64) -> U32:
+  entry_len_if(needs_x(name, size), name, size)
 
 def head_digit_dec(s: String) -> Bool:
   +c = head(s)
@@ -337,6 +448,41 @@ def pax_path(n: Nat, +s: String, +found: String) -> String:
       +body = sdrop(1n, sdrop_digits(rec, head_digit_dec(rec)))
       pick_s(U32.is_eq(l, 0) || U32.is_lt(slen(s, 0), l), found, pax_path(p, rest, pick_s(starts_path(body), path_value(body), found)))
 
+def starts_size(s: String) -> Bool:
+  String.eq(stake(5n, s), "size=")
+
+# the same for size= records: the last one's value, or ""
+def pax_size(n: Nat, +s: String, +found: String) -> String:
+  match n:
+    case 0n:
+      found
+    case 1n+p:
+      +l = unoctal_dec(s, 0, head_digit_dec(s))
+      +ld = U32.to_nat(l)
+      +rec = stake(ld, s)
+      +rest = sdrop(ld, s)
+      +body = sdrop(1n, sdrop_digits(rec, head_digit_dec(rec)))
+      pick_s(U32.is_eq(l, 0) || U32.is_lt(slen(s, 0), l), found, pax_size(p, rest, pick_s(starts_size(body), path_value(body), found)))
+
+# a size= value's leading digits, in decimal, as a U64 (mod 2^64), and
+# whether it passed 2^64 (ov): 10 acc + d as 2 acc, 4 acc, 8 acc, 10 acc,
+# then + d, with the carries
+def undec(s: String, +acc: U64.U64, +ov: Bool, digit: Bool) -> U64.U64 & Bool:
+  match s, digit:
+    case rest, False{}:
+      (acc, ov)
+    case SNil{}, True{}:
+      (acc, ov)
+    case SCon{Chr{c}, t}, True{}:
+      +t2 = t
+      +x2 = U64.add(acc, acc)
+      +x4 = U64.add(x2, x2)
+      +x8 = U64.add(x4, x4)
+      +x10 = U64.add(x8, x2)
+      +d = U64.from_u32((c - 48 : U32))
+      +o2 = ov || U64.carry(acc, acc) || U64.carry(x2, x2) || U64.carry(x4, x4) || U64.carry(x8, x2) || U64.carry(x10, d)
+      undec(t2, U64.add(x10, d), o2, head_digit_dec(t2))
+
 # Create
 # ------
 
@@ -344,11 +490,11 @@ def pax_path(n: Nat, +s: String, +found: String) -> String:
 # then the logical tar stream is produced into fixed batches without
 # constructing a whole archive: Gsrc says where the stream stands.
 type Tm is Type:
-  Tm{name: String, size: U32}
+  Tm{name: String, size: U64.U64}
 
 type Gsrc is Type:
   GFiles{members: List<&1, Tm>}
-  GData{name: String, size: U32, at: U32, rest: List<&1, Tm>}
+  GData{name: String, size: U64.U64, at: U64.U64, rest: List<&1, Tm>}
   GPad{rest: List<&1, Tm>, left: U32}
   GZero{left: U32}
   GDone{}
@@ -356,7 +502,7 @@ type Gsrc is Type:
 type Bt is Type:
   Bt{src: Gsrc, ob: Words.Sink, done: Bool}
 
-def gs_data_next(+name: String, +size: U32, +at: U32, rest: List<&1, Tm>, done: Bool) -> Gsrc:
+def gs_data_next(+name: String, +size: U64.U64, +at: U64.U64, rest: List<&1, Tm>, done: Bool) -> Gsrc:
   match done:
     case True{}:
       GPad{rest, padding(size)}
@@ -383,7 +529,7 @@ def gs_zero_next(+left: U32, done: Bool) -> Gsrc:
 # ended (a zero block, or nothing left)
 
 type Hdr is Type:
-  Hdr{a: Array<U32>, name: String, size: U32, kind: U32, off: U32, end: Bool}
+  Hdr{a: Array<U32>, name: String, size: U64.U64, kind: U32, off: U32, end: Bool}
 
 # the bytes [off, off+n) as a string, reversed onto acc
 type Hs2 is Type:
@@ -428,14 +574,26 @@ def hz_of(st: Hz) -> Array<U32> & Bool:
     case Hz{a, zero}:
       (a, zero)
 
-def hdr_kind(r: Array<U32> & U32, name: String, +size: U32, +off: U32) -> Hdr:
+def hdr_kind(r: Array<U32> & U32, name: String, +size: U64.U64, +off: U32) -> Hdr:
   (a, kind) = r
   Hdr{a, name, size, kind, off, False{}}
+
+# a size field's octal digits as a Nat (12 bytes: at most 12 digits,
+# below 2^36, a Nat at run time)
+def unoctn(s: String, +acc: Nat, digit: Bool) -> Nat:
+  match s, digit:
+    case rest, False{}:
+      acc
+    case SNil{}, True{}:
+      acc
+    case SCon{Chr{c}, t}, True{}:
+      +t2 = t
+      unoctn(t2, Nat.add(Nat.mul(acc, 8n), U32.to_nat((c - 48 : U32))), head_digit(t2))
 
 def hdr_size(r: Array<U32> & String, name: String, +off: U32) -> Hdr:
   (a, digits) = r
   +d = digits
-  hdr_kind(Words.byte_at(a, (off + 156 : U32)), name, unoctal(d, 0, head_digit(d)), off)
+  hdr_kind(Words.byte_at(a, (off + 156 : U32)), name, U64.from_nat(unoctn(d, 0n, head_digit(d))), off)
 
 # the path: prefix "/" name, or name when the prefix field (bytes
 # 345..499) is empty
@@ -520,7 +678,7 @@ def hdr_ok(ok: Bool, a: Array<U32>, +off: U32) -> Hdr:
     case True{}:
       hdr_name(bytes_str(a, off, 100), off)
     case False{}:
-      Hdr{a, "", 0, bad_kind(), off, False{}}
+      Hdr{a, "", U64.zero(), bad_kind(), off, False{}}
 
 # the field agrees with the sum: read as our own field reads (six digits,
 # NUL, space; the sum of 512 bytes fits in six) or as a number
@@ -540,14 +698,14 @@ def hdr_live(r: Array<U32> & Bool, +off: U32) -> Hdr:
   (a, zero) = r
   match zero:
     case True{}:
-      Hdr{a, "", 0, 0, off, True{}}
+      Hdr{a, "", U64.zero(), 0, off, True{}}
     case False{}:
       hdr_sum(hk_of(hk_loop(356n, hk_field(hk_loop(148n, Hk{a, 0}, off)), (off + 156 : U32))), off)
 
 def hdr_go(a: Array<U32>, +off: U32, past: Bool) -> Hdr:
   match past:
     case True{}:
-      Hdr{a, "", 0, 0, off, True{}}
+      Hdr{a, "", U64.zero(), 0, off, True{}}
     case False{}:
       hdr_live(hz_of(hz_loop(128n, Hz{a, True{}}, (off >> 2n : U32))), off)
 
@@ -559,15 +717,36 @@ def hx_rename(+p: String, h: Hdr) -> Hdr:
     case Hdr{a, name, size, kind, off, end}:
       Hdr{a, pick_s(String.eq(p, ""), name, p), size, kind, off, end}
 
+# a size= record's value as read (undec): the size, unless it passed 2^64
+# (ov): then the header is a bad one (bad_kind), so tar stops
+def hx_resize(v: U64.U64 & Bool, h: Hdr) -> Hdr:
+  (z, ov) = v
+  match ov, h:
+    case False{}, Hdr{a, name, size, kind, off, end}:
+      Hdr{a, name, z, kind, off, end}
+    case True{}, Hdr{a, name, size, kind, off, end}:
+      Hdr{a, "", U64.zero(), bad_kind(), off, False{}}
+
+# the last size= record's value z, "" when none (or an empty one)
+def hx_size_if(empty: Bool, +z: String, h: Hdr) -> Hdr:
+  match empty:
+    case True{}:
+      h
+    case False{}:
+      hx_resize(undec(z, U64.zero(), False{}, head_digit_dec(z)), h)
+
+def hx_size(+z: String, h: Hdr) -> Hdr:
+  hx_size_if(String.eq(z, ""), z, h)
+
 # the records (every one: each is at least one byte, so |s| steps do)
 def hx_name(r: Array<U32> & String, +next: U32, +n: U32) -> Hdr:
   (a, raw) = r
   +s = raw
-  hx_rename(pax_path(String.length(s), s, ""), header_at(a, next, n))
+  hx_size(pax_size(String.length(s), s, ""), hx_rename(pax_path(String.length(s), s, ""), header_at(a, next, n)))
 
 # a header with its kind's tests: x (a pax extended header), g (global)
 type Hx is Type:
-  Hx{x: Bool, g: Bool, a: Array<U32>, name: String, size: U32, kind: U32, off: U32, end: Bool}
+  Hx{x: Bool, g: Bool, a: Array<U32>, name: String, size: U64.U64, kind: U32, off: U32, end: Bool}
 
 def hx_class(h: Hdr) -> Hx:
   match h:
@@ -575,8 +754,14 @@ def hx_class(h: Hdr) -> Hx:
       +k = kind
       Hx{U32.is_eq(k, 120), U32.is_eq(k, 103), a, name, size, k, off, end}
 
+# the next header's offset, past s bytes of data at off
+def hx_next(+off: U32, +s: U32) -> U32:
+  (off + 512 + s + pad32(s) : U32)
+
 # x: the records name the header after it; g: skipped, and what follows
-# read the same way (a fuel step each); else the header as it is
+# read the same way (a fuel step each); else the header as it is. Their
+# data's size in the window, s: the size when it fits (the next header is
+# after it), else the window's (the next is past the end)
 def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
   match fuel, c:
     case 0n, Hx{x, g, a, name, size, kind, off, end}:
@@ -584,9 +769,9 @@ def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
     case 1n+p, Hx{x, g, a, name, +size, kind, +off, end}:
       match x, g:
         case True{}, g2:
-          hx_name(bytes_str(a, (off + 512 : U32), pick(U32.is_le(size, n), size, 0)), (off + 512 + size + padding(size) : U32), n)
+          hx_name(bytes_str(a, (off + 512 : U32), pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0)), hx_next(off, U64.clamp(size, n)), n)
         case False{}, True{}:
-          hx_kind(p, hx_class(header_at(a, (off + 512 + size + padding(size) : U32), n)), n)
+          hx_kind(p, hx_class(header_at(a, hx_next(off, U64.clamp(size, n)), n)), n)
         case False{}, False{}:
           Hdr{a, name, size, kind, off, end}
 
@@ -597,7 +782,8 @@ def hx_go(h: Hdr, +n: U32) -> Hdr:
 # The header at off, pax-aware: a pax extended header ('x') names the
 # member after it (its last path= record, when it has one that is not
 # empty), and a global one ('g') is skipped, with what follows it read the
-# same way. The header returned is the member's own, at its own offset.
-# A pax header's records are read when its size is within the archive's.
+# same way. The header returned is the member's own, at its own offset,
+# its size from a pax size= record when there is one. A pax header's
+# records are read when its size is within the archive's.
 def header_at_x(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hx_go(header_at(a, off, n), n)

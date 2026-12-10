@@ -298,7 +298,7 @@ def sub.lt(a: Nat, +b: Nat) -> {Nat.is_lt(Nat.sub(a, b), 1n+a) == True{} : Bool}
 def sub.lt512(+b: Nat) -> {Nat.is_lt(Nat.sub(U32.to_nat(512), 1n+b), U32.to_nat(512)) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(Nat.sub(U32.to_nat(512), 1n+b), U32.to_nat(512)), Nat.is_lt(Nat.sub(1n+U32.to_nat(511), 1n+b), 1n+U32.to_nat(511)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.sub(z, 1n+b), z), U32.to_nat(512), 1n+U32.to_nat(511), {==}), sub.lt(U32.to_nat(511), b))
 
-def pad.c(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hR: {Nat.is_lt(Rr, U32.to_nat(512)) == True{} : Bool}) -> Sigma<&2, &2, Nat, z => {Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) == ddN(z) : Nat}>:
+def pad.c(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hR: {Nat.is_lt(Rr, U32.to_nat(512)) == True{} : Bool}) -> Sigma<&2, &2, Nat, z => {Nat.add(U32.to_nat(n), U32.to_nat(Ustar.pad32(n))) == ddN(z) : Nat}>:
   match Rr:
     case 0n:
       +N = U32.to_nat(n)
@@ -306,10 +306,10 @@ def pad.c(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hR:
       +M = Nat.mul(Qn, U32.to_nat(512))
       +e = Nt.d512.eq(n)
       +ep = Equal.cong(U32, U32, z => ((512 - z) % 512 : U32), (n % 512 : U32), 0, Nt.uinj((n % 512 : U32), 0, eR))
-      +e1 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(N, 0n), N, Equal.cong(U32, Nat, z => Nat.add(N, U32.to_nat(z)), Ustar.padding(n), 0, ep), Arr.C4.Nat.add_zero(N))
+      +e1 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), Nat.add(N, 0n), N, Equal.cong(U32, Nat, z => Nat.add(N, U32.to_nat(z)), Ustar.pad32(n), 0, ep), Arr.C4.Nat.add_zero(N))
       +e2 = Equal.trans(Nat, Nat.add(M, 0n), Nat.add(M, U32.to_nat((n % 512 : U32))), N, Equal.cong(Nat, Nat, z => Nat.add(M, z), 0n, U32.to_nat((n % 512 : U32)), Equal.sym(Nat, U32.to_nat((n % 512 : U32)), 0n, eR)), e)
       +e3 = Equal.trans(Nat, N, Nat.add(M, 0n), M, Equal.sym(Nat, Nat.add(M, 0n), N, e2), Arr.C4.Nat.add_zero(M))
-      (Nat.mul(Qn, 128n), Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), N, ddN(Nat.mul(Qn, 128n)), e1, Equal.trans(Nat, N, M, ddN(Nat.mul(Qn, 128n)), e3, MULDD(Qn, 128n))))
+      (Nat.mul(Qn, 128n), Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), N, ddN(Nat.mul(Qn, 128n)), e1, Equal.trans(Nat, N, M, ddN(Nat.mul(Qn, 128n)), e3, MULDD(Qn, 128n))))
     case 1n+(+R1):
       +N = U32.to_nat(n)
       +Qn = U32.to_nat((n / 512 : U32))
@@ -320,17 +320,17 @@ def pad.c(Rr: Nat, +n: U32, +eR: {U32.to_nat((n % 512 : U32)) == Rr : Nat}, +hR:
       +h512 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(512), U32.to_nat(r)), Nat.is_lt(U32.to_nat(512), 1n+R1), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(512), z), U32.to_nat(r), 1n+R1, eR), nl)
       +et = Equal.trans(Nat, U32.to_nat((512 - r : U32)), Nat.sub(U32.to_nat(512), U32.to_nat(r)), Nat.sub(U32.to_nat(512), 1n+R1), Arr.BP.U.sub(512, r, h512), Equal.cong(Nat, Nat, z => Nat.sub(U32.to_nat(512), z), U32.to_nat(r), 1n+R1, eR))
       +ht = Equal.trans(Bool, Nat.is_lt(U32.to_nat((512 - r : U32)), U32.to_nat(512)), Nat.is_lt(Nat.sub(U32.to_nat(512), 1n+R1), U32.to_nat(512)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(512)), U32.to_nat((512 - r : U32)), Nat.sub(U32.to_nat(512), 1n+R1), et), sub.lt512(R1))
-      +ep = Equal.trans(Nat, U32.to_nat(Ustar.padding(n)), U32.to_nat((512 - r : U32)), Nat.sub(U32.to_nat(512), 1n+R1), mod512.small((512 - r : U32), ht), et)
+      +ep = Equal.trans(Nat, U32.to_nat(Ustar.pad32(n)), U32.to_nat((512 - r : U32)), Nat.sub(U32.to_nat(512), 1n+R1), mod512.small((512 - r : U32), ht), et)
       +eN = Equal.trans(Nat, N, Nat.add(M, U32.to_nat(r)), Nat.add(M, 1n+R1), Equal.sym(Nat, Nat.add(M, U32.to_nat(r)), N, e), Equal.cong(Nat, Nat, z => Nat.add(M, z), U32.to_nat(r), 1n+R1, eR))
-      +s1 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(Nat.add(M, 1n+R1), Nat.sub(U32.to_nat(512), 1n+R1)), Nat.add(M, Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1))),
-        Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(Nat.add(M, 1n+R1), U32.to_nat(Ustar.padding(n))), Nat.add(Nat.add(M, 1n+R1), Nat.sub(U32.to_nat(512), 1n+R1)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(Ustar.padding(n))), N, Nat.add(M, 1n+R1), eN), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(M, 1n+R1), z), U32.to_nat(Ustar.padding(n)), Nat.sub(U32.to_nat(512), 1n+R1), ep)),
+      +s1 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), Nat.add(Nat.add(M, 1n+R1), Nat.sub(U32.to_nat(512), 1n+R1)), Nat.add(M, Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1))),
+        Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), Nat.add(Nat.add(M, 1n+R1), U32.to_nat(Ustar.pad32(n))), Nat.add(Nat.add(M, 1n+R1), Nat.sub(U32.to_nat(512), 1n+R1)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(Ustar.pad32(n))), N, Nat.add(M, 1n+R1), eN), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(M, 1n+R1), z), U32.to_nat(Ustar.pad32(n)), Nat.sub(U32.to_nat(512), 1n+R1), ep)),
         Arr.C4.Nat.add_assoc(M, 1n+R1, Nat.sub(U32.to_nat(512), 1n+R1)))
-      +s2 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(M, Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1))), Nat.add(M, U32.to_nat(512)), s1, Equal.cong(Nat, Nat, z => Nat.add(M, z), Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1)), U32.to_nat(512), Arr.V.Sub.back(U32.to_nat(512), 1n+R1, nl)))
+      +s2 = Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), Nat.add(M, Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1))), Nat.add(M, U32.to_nat(512)), s1, Equal.cong(Nat, Nat, z => Nat.add(M, z), Nat.add(1n+R1, Nat.sub(U32.to_nat(512), 1n+R1)), U32.to_nat(512), Arr.V.Sub.back(U32.to_nat(512), 1n+R1, nl)))
       +s3 = Equal.trans(Nat, Nat.add(M, U32.to_nat(512)), Nat.add(ddN(Nat.mul(Qn, 128n)), ddN(128n)), ddN(Nat.add(Nat.mul(Qn, 128n), 128n)), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(512)), M, ddN(Nat.mul(Qn, 128n)), MULDD(Qn, 128n)), Equal.sym(Nat, ddN(Nat.add(Nat.mul(Qn, 128n), 128n)), Nat.add(ddN(Nat.mul(Qn, 128n)), ddN(128n)), Nt.DDA(Nat.mul(Qn, 128n), 128n)))
-      (Nat.add(Nat.mul(Qn, 128n), 128n), Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.padding(n))), Nat.add(M, U32.to_nat(512)), ddN(Nat.add(Nat.mul(Qn, 128n), 128n)), s2, s3))
+      (Nat.add(Nat.mul(Qn, 128n), 128n), Equal.trans(Nat, Nat.add(N, U32.to_nat(Ustar.pad32(n))), Nat.add(M, U32.to_nat(512)), ddN(Nat.add(Nat.mul(Qn, 128n), 128n)), s2, s3))
 
 # a size plus its padding is a multiple of 4
-def PAD(+n: U32) -> Sigma<&2, &2, Nat, z => {Nat.add(U32.to_nat(n), U32.to_nat(Ustar.padding(n))) == ddN(z) : Nat}>:
+def PAD(+n: U32) -> Sigma<&2, &2, Nat, z => {Nat.add(U32.to_nat(n), U32.to_nat(Ustar.pad32(n))) == ddN(z) : Nat}>:
   pad.c(U32.to_nat((n % 512 : U32)), n, {==}, Nt.d512.lt(n))
 
 # Lengths and bytes
