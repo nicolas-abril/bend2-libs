@@ -238,8 +238,20 @@ def EMG(+name: String, +size: U64.U64, +hc: {T.nchars_ok(name) == True{} : Bool}
 def PADL(+n: U64.U64) -> {Nat.is_lt(U32.to_nat(Ustar.padding(n)), 512n) == True{} : Bool}:
   HX.PDL(U64.low(n))
 
-def PADW(+n: U32) -> {Nat.double(Nat.double(Pk.q4(Nat.add(U32.to_nat(n), U32.to_nat(Ustar.pad32(n)))))) == Nat.add(U32.to_nat(n), U32.to_nat(Ustar.pad32(n))) : Nat}:
-  T5.PADq(n)
+def PADW(+n: U64.U64) -> {Nat.double(Nat.double(Pk.q4(Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}:
+  match n:
+    case U64.U64{+hi, +lo}:
+      +H = U32.to_nat(hi)
+      +L = U32.to_nat(lo)
+      +P = U32.to_nat(Ustar.pad32(lo))
+      +S0 = Nat.add(L, P)
+      +S = Nat.add(Nat.add(U64.up(32n, H), L), P)
+      +R = Nat.add(U64.up(30n, H), Pk.q4(S0))
+      +DR = Nat.double(Nat.double(R))
+      +eS = Equal.trans(Nat, S, Nat.add(U64.up(32n, H), S0), DR, Arr.C4.Nat.add_assoc(U64.up(32n, H), L, P),
+        Equal.trans(Nat, Nat.add(U64.up(32n, H), S0), Nat.add(U64.up(32n, H), Nat.double(Nat.double(Pk.q4(S0)))), DR, Equal.cong(Nat, Nat, z => Nat.add(U64.up(32n, H), z), S0, Nat.double(Nat.double(Pk.q4(S0))), Equal.sym(Nat, Nat.double(Nat.double(Pk.q4(S0))), S0, T5.PADq(lo))),
+          Equal.sym(Nat, DR, Nat.add(U64.up(32n, H), Nat.double(Nat.double(Pk.q4(S0)))), Nt.DDA(U64.up(30n, H), Pk.q4(S0)))))
+      Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(S))), DR, S, Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(S))), Nat.double(Nat.double(Pk.q4(DR))), DR, Equal.cong(Nat, Nat, z => Nat.double(Nat.double(Pk.q4(z))), S, DR, eS), Equal.cong(Nat, Nat, z => Nat.double(Nat.double(z)), Pk.q4(DR), R, Pk.q4.c0(R))), Equal.sym(Nat, S, DR, eS))
 
 # a name of at most 4096 bytes has a pax record under 8 KiB (Bd(11))
 def RLEN(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}:
