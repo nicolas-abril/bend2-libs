@@ -287,3 +287,154 @@ def MOD1(M: Nat, +r: Nat, +h: {Nat.is_lt(r, M) == True{} : Bool}) -> {Nat.mod(Na
         Equal.trans(Nat, Nat.mod.go(Nat.divmod.go(r, Nat.add(m, 0n), 1n, 0n)), Nat.mod.go(Nat.divmod.go(r, m, 1n, 0n)), r,
           Equal.cong(Nat, Nat, z => Nat.mod.go(Nat.divmod.go(r, z, 1n, 0n)), Nat.add(m, 0n), m, Arr.C4.Nat.add_zero(m)),
           MODd(m, r, 1n, h)))
+
+# Bounds, min, sub, the laws' case splits
+# ---------------------------------------
+
+# up(k, h) + l < up(k, W) when l < 2^k and h < W
+def LT2(+k: Nat, +h: Nat, +l: Nat, +W: Nat, +hl: {Nat.is_lt(l, U64.up(k, 1n)) == True{} : Bool}, +hh: {Nat.is_lt(h, W) == True{} : Bool}) -> {Nat.is_lt(Nat.add(U64.up(k, h), l), U64.up(k, W)) == True{} : Bool}:
+  +m1 = Nt.lt.addl(U64.up(k, h), l, U64.up(k, 1n), hl)
+  +m2 = Equal.trans(Bool, Nat.is_lt(Nat.add(U64.up(k, h), l), U64.up(k, Nat.add(h, 1n))), Nat.is_lt(Nat.add(U64.up(k, h), l), Nat.add(U64.up(k, h), U64.up(k, 1n))), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(U64.up(k, h), l), z), U64.up(k, Nat.add(h, 1n)), Nat.add(U64.up(k, h), U64.up(k, 1n)), upadd(k, h, 1n)), m1)
+  +m3 = Nt.lt.rw(Nat.add(h, 1n), 1n+h, 1n+W, Arr.BP.add.one(h), hh)
+  +m4 = Nt.le.flip(Nat.add(h, 1n), W, m3)
+  +m5 = Equal.trans(Bool, Nat.is_lt(U64.up(k, W), U64.up(k, Nat.add(h, 1n))), Nat.is_lt(W, Nat.add(h, 1n)), False{}, uplt(k, W, Nat.add(h, 1n)), m4)
+  +m6 = Nt.nlt.le(U64.up(k, Nat.add(h, 1n)), U64.up(k, W), m5)
+  Nt.lt.le(U64.up(k, Nat.add(h, 1n)), Nat.add(U64.up(k, h), l), U64.up(k, W), m2, m6)
+
+def lexE1(c: Cmp, -d: Cmp, h: {U64.lex(c, d) == EQ{} : Cmp}) -> {c == EQ{} : Cmp}:
+  match c:
+    case LT{}:
+      Arr.C1.Bool.clash.ft({LT{} == EQ{} : Cmp}, Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), LT{}, EQ{}, h))
+    case EQ{}:
+      {==}
+    case GT{}:
+      Arr.C1.Bool.clash.ft({GT{} == EQ{} : Cmp}, Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), GT{}, EQ{}, h))
+
+def lexE2(c: Cmp, +d: Cmp, h: {U64.lex(c, d) == EQ{} : Cmp}) -> {d == EQ{} : Cmp}:
+  match c:
+    case LT{}:
+      Arr.C1.Bool.clash.ft({d == EQ{} : Cmp}, Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), LT{}, EQ{}, h))
+    case EQ{}:
+      h
+    case GT{}:
+      Arr.C1.Bool.clash.ft({d == EQ{} : Cmp}, Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), GT{}, EQ{}, h))
+
+def LEXEQ(c: Cmp, +d: Cmp) -> {Cmp.is_eq(U64.lex(c, d)) == Bool.and(Cmp.is_eq(c), Cmp.is_eq(d)) : Bool}:
+  match c:
+    case LT{}:
+      {==}
+    case EQ{}:
+      {==}
+    case GT{}:
+      {==}
+
+def ISU2(L: Nat) -> {Cmp.is_lt(U64.lex(Nat.cmp(1n, 1n), Nat.cmp(L, 0n))) == Cmp.is_eq(Nat.cmp(1n, 0n)) : Bool}:
+  match L:
+    case 0n:
+      {==}
+    case 1n+q:
+      {==}
+
+def ISU1(p: Nat, +L: Nat) -> {Cmp.is_lt(U64.lex(Nat.cmp(1n+p, 1n), Nat.cmp(L, 0n))) == Cmp.is_eq(Nat.cmp(1n+p, 0n)) : Bool}:
+  match p:
+    case 0n:
+      ISU2(L)
+    case 1n+q:
+      {==}
+
+# up(k, H) + L < up(k, 1) + 0 (2^k) exactly when H = 0
+def ISU(H: Nat, +L: Nat) -> {Cmp.is_lt(U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n))) == Cmp.is_eq(Nat.cmp(H, 0n)) : Bool}:
+  match H:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      ISU1(p, L)
+
+def NMIN1(a: Nat, b: Nat, h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.min(a, b) == a : Nat}:
+  match a b:
+    case 0n y:
+      {==}
+    case 1n+x 0n:
+      Arr.C1.Bool.clash.ft({Nat.min(1n+x, 0n) == 1n+x : Nat}, h)
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.min(x, y), x, NMIN1(x, y, h))
+
+def NMIN2(a: Nat, b: Nat, h: {Nat.is_lt(a, b) == False{} : Bool}) -> {Nat.min(a, b) == b : Nat}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+y:
+      Arr.C1.Bool.clash.tf({Nat.min(0n, 1n+y) == 1n+y : Nat}, h)
+    case 1n+x 0n:
+      {==}
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.min(x, y), y, NMIN2(x, y, h))
+
+def NSUB0(a: Nat, b: Nat, h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.sub(a, b) == 0n : Nat}:
+  match a b:
+    case 0n y:
+      {==}
+    case 1n+x 0n:
+      Arr.C1.Bool.clash.ft({Nat.sub(1n+x, 0n) == 0n : Nat}, h)
+    case 1n+x 1n+y:
+      NSUB0(x, y, h)
+
+# S + up(k, bit c) = T, S < 2^k: c says T reaches 2^k
+def CRc(+k: Nat, +S: Nat, +T: Nat, c: Bool, +hc: {Nat.add(S, U64.up(k, U64.bit(c))) == T : Nat}, +hs: {Nat.is_lt(S, U64.up(k, 1n)) == True{} : Bool}) -> {c == Bool.not(Nat.is_lt(T, U64.up(k, 1n))) : Bool}:
+  match c:
+    case False{}:
+      +eST = Equal.trans(Nat, S, Nat.add(S, 0n), T,
+        Equal.sym(Nat, Nat.add(S, 0n), S, Arr.C4.Nat.add_zero(S)),
+        Equal.trans(Nat, Nat.add(S, 0n), Nat.add(S, U64.up(k, 0n)), T,
+          Equal.cong(Nat, Nat, z => Nat.add(S, z), 0n, U64.up(k, 0n), Equal.sym(Nat, U64.up(k, 0n), 0n, up0(k))), hc))
+      +il = Equal.trans(Bool, Nat.is_lt(T, U64.up(k, 1n)), Nat.is_lt(S, U64.up(k, 1n)), True{},
+        Equal.cong(Nat, Bool, z => Nat.is_lt(z, U64.up(k, 1n)), T, S, Equal.sym(Nat, S, T, eST)), hs)
+      Equal.sym(Bool, Bool.not(Nat.is_lt(T, U64.up(k, 1n))), False{}, Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(T, U64.up(k, 1n)), True{}, il))
+    case True{}:
+      +il = Equal.trans(Bool, Nat.is_lt(T, U64.up(k, 1n)), Nat.is_lt(Nat.add(S, U64.up(k, 1n)), U64.up(k, 1n)), False{},
+        Equal.cong(Nat, Bool, z => Nat.is_lt(z, U64.up(k, 1n)), T, Nat.add(S, U64.up(k, 1n)), Equal.sym(Nat, Nat.add(S, U64.up(k, 1n)), T, hc)),
+        Equal.trans(Bool, Nat.is_lt(Nat.add(S, U64.up(k, 1n)), U64.up(k, 1n)), Nat.is_lt(Nat.add(U64.up(k, 1n), S), U64.up(k, 1n)), False{},
+          Equal.cong(Nat, Bool, z => Nat.is_lt(z, U64.up(k, 1n)), Nat.add(S, U64.up(k, 1n)), Nat.add(U64.up(k, 1n), S), Arr.C4.Nat.add_comm(S, U64.up(k, 1n))),
+          Arr.V.Ge.add(U64.up(k, 1n), S)))
+      Equal.sym(Bool, Bool.not(Nat.is_lt(T, U64.up(k, 1n))), True{}, Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(T, U64.up(k, 1n)), False{}, il))
+
+# ... and S is T mod 2^k
+def AMc(+k: Nat, +S: Nat, +T: Nat, c: Bool, +hc: {Nat.add(S, U64.up(k, U64.bit(c))) == T : Nat}, +hs: {Nat.is_lt(S, U64.up(k, 1n)) == True{} : Bool}) -> {S == Nat.mod(T, U64.up(k, 1n)) : Nat}:
+  match c:
+    case False{}:
+      +eST = Equal.trans(Nat, S, Nat.add(S, 0n), T,
+        Equal.sym(Nat, Nat.add(S, 0n), S, Arr.C4.Nat.add_zero(S)),
+        Equal.trans(Nat, Nat.add(S, 0n), Nat.add(S, U64.up(k, 0n)), T,
+          Equal.cong(Nat, Nat, z => Nat.add(S, z), 0n, U64.up(k, 0n), Equal.sym(Nat, U64.up(k, 0n), 0n, up0(k))), hc))
+      Equal.trans(Nat, S, Nat.mod(S, U64.up(k, 1n)), Nat.mod(T, U64.up(k, 1n)),
+        Equal.sym(Nat, Nat.mod(S, U64.up(k, 1n)), S, MOD0(U64.up(k, 1n), S, hs)),
+        Equal.cong(Nat, Nat, z => Nat.mod(z, U64.up(k, 1n)), S, T, eST))
+    case True{}:
+      +e = Equal.trans(Nat, T, Nat.add(S, U64.up(k, 1n)), Nat.add(U64.up(k, 1n), S),
+        Equal.sym(Nat, Nat.add(S, U64.up(k, 1n)), T, hc), Arr.C4.Nat.add_comm(S, U64.up(k, 1n)))
+      Equal.trans(Nat, S, Nat.mod(Nat.add(U64.up(k, 1n), S), U64.up(k, 1n)), Nat.mod(T, U64.up(k, 1n)),
+        Equal.sym(Nat, Nat.mod(Nat.add(U64.up(k, 1n), S), U64.up(k, 1n)), S, MOD1(U64.up(k, 1n), S, hs)),
+        Equal.cong(Nat, Nat, z => Nat.mod(z, U64.up(k, 1n)), Nat.add(U64.up(k, 1n), S), T, Equal.sym(Nat, T, Nat.add(U64.up(k, 1n), S), e)))
+
+# no carry: S is T
+def NCc(+k: Nat, +S: Nat, +T: Nat, +c: Bool, +hc: {Nat.add(S, U64.up(k, U64.bit(c))) == T : Nat}, +h: {c == False{} : Bool}) -> {S == T : Nat}:
+  +hc2 = Equal.trans(Nat, Nat.add(S, U64.up(k, U64.bit(False{}))), Nat.add(S, U64.up(k, U64.bit(c))), T,
+    Equal.cong(Bool, Nat, z => Nat.add(S, U64.up(k, U64.bit(z))), False{}, c, Equal.sym(Bool, c, False{}, h)), hc)
+  Equal.trans(Nat, S, Nat.add(S, 0n), T,
+    Equal.sym(Nat, Nat.add(S, 0n), S, Arr.C4.Nat.add_zero(S)),
+    Equal.trans(Nat, Nat.add(S, 0n), Nat.add(S, U64.up(k, 0n)), T,
+      Equal.cong(Nat, Nat, z => Nat.add(S, z), 0n, U64.up(k, 0n), Equal.sym(Nat, U64.up(k, 0n), 0n, up0(k))), hc2))
+
+# no borrow: S is X - Y
+def SUBc(+k: Nat, +S: Nat, +X: Nat, +Y: Nat, +c: Bool, +hc: {Nat.add(S, Y) == Nat.add(X, U64.up(k, U64.bit(c))) : Nat}, +h: {c == False{} : Bool}) -> {S == Nat.sub(X, Y) : Nat}:
+  +hc2 = Equal.trans(Nat, Nat.add(S, Y), Nat.add(X, U64.up(k, U64.bit(c))), Nat.add(X, U64.up(k, U64.bit(False{}))), hc,
+    Equal.cong(Bool, Nat, z => Nat.add(X, U64.up(k, U64.bit(z))), c, False{}, h))
+  +eX = Equal.trans(Nat, Nat.add(S, Y), Nat.add(X, U64.up(k, 0n)), X, hc2,
+    Equal.trans(Nat, Nat.add(X, U64.up(k, 0n)), Nat.add(X, 0n), X, Equal.cong(Nat, Nat, z => Nat.add(X, z), U64.up(k, 0n), 0n, up0(k)), Arr.C4.Nat.add_zero(X)))
+  +es = Equal.trans(Nat, Nat.sub(X, Y), Nat.sub(Nat.add(S, Y), Y), S,
+    Equal.cong(Nat, Nat, z => Nat.sub(z, Y), X, Nat.add(S, Y), Equal.sym(Nat, Nat.add(S, Y), X, eX)),
+    Equal.trans(Nat, Nat.sub(Nat.add(S, Y), Y), Nat.sub(Nat.add(Y, S), Y), S,
+      Equal.cong(Nat, Nat, z => Nat.sub(z, Y), Nat.add(S, Y), Nat.add(Y, S), Arr.C4.Nat.add_comm(S, Y)),
+      Arr.V.Sub.add(Y, S)))
+  Equal.sym(Nat, Nat.sub(X, Y), S, es)
