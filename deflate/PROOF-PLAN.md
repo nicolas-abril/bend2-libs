@@ -563,10 +563,42 @@ then zeros). gzip-frame/proof/gst.bend: the trailer step (STR.ok on at
 e + 8 at AHdr; STR.bs RBadSize; STR.bc RBadCrc; STR.in RIn).
 gzip-frame/proof/gsm.bend: MN, mem_new over an output window holding
 rev_onto(xs, acc) CRCs xs from the prior CRC (crcu's SEGX) and counts
-|xs|. Next: the input feed (gs_feed: compact_in by wout's SHIFT, fed,
-grow_if by GROW, gs_fill, then dstep's put_bytes by wput), the reader's
-invariant over Dr.Ds (modelled on wdv's DI, xb = 8, with a fuel measure
-that counts grows), induction over members and fuel, then the two laws.
+|xs|.
+gzip-frame/proof/gsf.bend (gen_gsf.py): the input feed. With the reader
+asking for input (RIn) over z's N bytes from I packed at depth din (cin =
+2^(din + 2), N + 16 <= cin, the reader at P <= N, not at z's end),
+gs_after then dstep give the reader on z's N - S + K bytes from I + S
+(S = P & ~3, the reader at P - S), eof iff they reach z's end: FEED.n
+(the slid window not full: depth din) and FEED.g (still full: grown to
+din + 1, cin doubled); G.* bound K (K >= 1, within z, N - S + K + 16 <=
+the new cin). gsg.bend (gen_gsg.py): the other requests: GW (RFull: the
+window os shown as os reversed, masked, drop_for(pos, want) of it slid
+out, the reader on), GD (RDone: the last window, the drive ends), GY (a
+yield), GBc/GBs/GBd (damage ends the drive). gso.bend (gen_gso.py): more
+resumes and runs go for n + 8 steps (MR.*), go steps on RGo (GO.s) and
+stops otherwise (GO.*).
+
+The drive's invariant (to write, gzip-frame/proof/gsd*.bend): every drive
+state between requests is DQ{gs_after(more(R, lim), g), ss, base, acc}
+(gs_start_l, gs_next_l, gs_fed_l and gs_go_l all have that form) or DEnd.
+R is the reader at a member boundary (at_byte, AHdr/AFirst/ATrl, empty
+bit buffer) or in a member's data (AMem, wstep's live snapshot Ws.wz over
+win(z, I, N) with Ws.INV at xb = 8, the member's model over the history
+of the earlier members' output), with from = pos = |os| (every reader
+state the drive sees has from = pos), crc and cnt the member's bytes so
+far, total the output's. The fuel measure: Q (|z| - (I + N)) + Q PH +
+(|out| - |G|), PH = 3 (members left) + a rank of at (AHdr/AFirst 3, AMem
+2, ATrl 1): a fill lowers the first term, a shown window the last (it
+drops >= 2^15 bytes), a yield the second (go ran n + 8 >= 1 RGo steps,
+each a phase step), and more never raises it; initially it is below
+Q (4 |z| + 2^20) as each member has >= 18 bytes and |out| <= 2^30.
+Open: the AMem step's CRC needs the run's new bytes: the window after
+the run, os2, is rev_onto(xs, os) (then gsm's MN). From INV before and
+after, os ++ G and os2 ++ G are suffixes of the same F, so this needs
+|os2| >= |os|, which wstep's RQ does not record: add to gen_wstep's
+slice results (SR) and RQ that the model's output left does not grow
+(each slice lemma has the model step explicitly), or prove W.run never
+lowers pos.
 
 Checker hazards met here (besides those above): erased (-) parameters
 may not appear in a def's body; `match k` on a parameter a hypothesis
