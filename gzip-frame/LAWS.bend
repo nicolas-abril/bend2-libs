@@ -177,6 +177,20 @@ law conforms:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), BL.bytes(R.all_bytes(bs))>
 
+# ... for inputs of any size: any batches that fit (gralha-deflate's
+# batches.bend batches_fit: each at most 60 chunks, its U32 count exact),
+# at least one, any number of them and any total size, with the bytes'
+# CRC-32 and their count modulo 2^32 (ISIZE, as RFC 1952 has it) in the
+# trailer, make a gzip file SPEC.bend accepts, one member, decompressing to
+# the bytes. (SPEC.bend has no size bound; size_u64 bounds the file below
+# 2^64 bytes for inputs below 2^62 bytes in fewer than 2^56 batches.)
+law conforms_u64:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for ne: {Nat.is_lt(0n, Bt.batch_count(bs)) == True{} : Bool}
+  G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, U32.from_nat(Pk.lenn(R.all_bytes(bs)))), BL.bytes(R.all_bytes(bs))>
+
 # tar x -z reads gzip: any gzip file SPEC.bend accepts (one member or
 # several end to end, as RFC 1952 allows and gzip, pigz, bsdtar and GNU tar
 # read; any writer, any optional header fields), of at most 1 GiB

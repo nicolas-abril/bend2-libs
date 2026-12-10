@@ -122,6 +122,19 @@ law conforms_stream:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
 
+# ... for inputs of any size: any batches that fit (batches.bend's
+# batches_fit: each at most 60 chunks, its U32 count exact), at least one
+# (no batch writes no stream), any number of them and any total size, give
+# a stream SPEC.bend accepts, decoding to all the bytes, with nothing after
+# it. (SPEC.bend has no size bound; LAWS.bend's stream_size bounds the
+# stream's length.)
+law conforms_stream_u64:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for ne: {Nat.is_lt(0n, Bt.batch_count(bs)) == True{} : Bool}
+  S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
+
 # The decoder reads DEFLATE up to 1 GiB, as tar x reads it: complete
 # (below) for bytes and outputs of at most 1 GiB, with the bytes packed as
 # a reader packs a file (inflate_stream: BL.pack_sized, an array sized to
