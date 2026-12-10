@@ -609,7 +609,16 @@ file (TS.ok/bs/bc/in, from drop(z, I + P) == T8(c, s) ++ tl). gsl.bend
 (gen_gsl.py): the header step over the file (HL.t/f into the data at
 Qt, HL.r/c/w RIn). gsn.bend (gen_gsn.py): MX, a Member's facts flat (the
 header's bytes, gsb MS's model pieces, the trailer after n0 bytes), HL,
-DRS. Still to write: the member-start glue (MX + HL.t/f + gsb MS), the
+DRS. gsp.bend: MP.t / MP.f, the member-start glue (MX's fields + HL.t/f
++ gsb MS: st_hdr at a member's byte P gives the snapshot at Qt = P +
+|HDB| with INV; window bounds only, N + 1536 < 2^32). Blocked (found by
+fuzzing tests/drive_test.bend with 4 KiB input windows on multi-member
+files: 12 of ~1500 valid files end RBadSize): compact_in slides the
+input window by bp & ~3, which can drop whole bytes still in the bit
+buffer (br_ready loads to 25+ bits); when a member's stream ends inside
+them, mem_end's bp - bc/8 wraps and st_trl reads the trailer outside the
+window. Fix proposed, awaiting approval: slide by (bp - bc/8) & ~3
+(tested on a scratch copy: the 12 files decode). Still to write: the
 end of the data into the trailer (gsa AM's KL at z's byte I + P'), the
 reader invariant through go's steps, the drive invariant with
 gsf/gsg/gso, source_complete, source_rejected.
