@@ -51,6 +51,9 @@ def projection_values_eq(
 ) -> Bool:
   R.runtime_list_eq(A.CypherValue, P.values_are_eq, left, right)
 
+# A group's rows are kept newest first while grouping (prepending shares the
+# rest; appending copied the whole list per row) and reversed when the group
+# is projected.
 def projection_group_add(
   +groups: List<&2, CypherProjectionGroup>,
   +key: List<&2, A.CypherValue>,
@@ -65,7 +68,7 @@ def projection_group_add(
           Bool.pick(
             List<&2, CypherProjectionGroup>,
             projection_values_eq(key, group_key),
-            cypher_projection_group{group_key, List.append(&2, List<&2, R.CypherBinding>, source_rows, [env])} <> rest,
+            cypher_projection_group{group_key, env <> source_rows} <> rest,
             group <> projection_group_add(rest, key, env)
           )
 
@@ -1168,7 +1171,8 @@ def projection_go(
                       projection_go(next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
                     case group <> rest:
                       match group:
-                        case cypher_projection_group{_, source_rows}:
+                        case cypher_projection_group{_, newest_first}:
+                          +source_rows = List.reverse(&2, List<&2, R.CypherBinding>, newest_first)
                           projection_go(next_fuel, db, params, projection_values{cypher_projection_build{projection, True{}, distinct, Nil{}, rest, acc}, projection_representative_env(source_rows), source_rows, projection_items(projection), Nil{}})
 
         case projection_values{build, env, source_rows, items, acc}:
