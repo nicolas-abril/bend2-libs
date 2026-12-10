@@ -456,3 +456,11 @@ def ISUk(+k: Nat, +H: Nat, +L: Nat, +hr: {Nat.is_lt(L, U64.up(k, 1n)) == True{} 
     Equal.trans(Bool, Cmp.is_lt(U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n))), Cmp.is_lt(Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n))), Nat.is_lt(Nat.add(U64.up(k, H), L), U64.up(k, 1n)),
       Equal.cong(Cmp, Bool, z => Cmp.is_lt(z), U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n)), Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n)), Equal.sym(Cmp, Nat.cmp(Nat.add(U64.up(k, H), L), Nat.add(U64.up(k, 1n), 0n)), U64.lex(Nat.cmp(H, 1n), Nat.cmp(L, 0n)), lx)),
       Equal.cong(Nat, Bool, z => Cmp.is_lt(Nat.cmp(Nat.add(U64.up(k, H), L), z)), Nat.add(U64.up(k, 1n), 0n), U64.up(k, 1n), Arr.C4.Nat.add_zero(U64.up(k, 1n)))))
+
+# not True (generic, so a closed bound inside b is never evaluated)
+def NOTT(+b: Bool, +h: {b == True{} : Bool}) -> {Bool.not(b) == False{} : Bool}:
+  Equal.cong(Bool, Bool, z => Bool.not(z), b, True{}, h)
+
+# c = not b and b = True give c = False
+def NOTF(+c: Bool, +b: Bool, +e: {c == Bool.not(b) : Bool}, +h: {b == True{} : Bool}) -> {c == False{} : Bool}:
+  Equal.trans(Bool, c, Bool.not(b), False{}, e, NOTT(b, h))

@@ -154,3 +154,114 @@ def Laws.clamp(x, room):
   match x:
     case U64.U64{+h, +l}:
       CLz(h, l, room, U32.is_zero(h), {==})
+
+# Addition
+# --------
+
+def ADDC(x: U64.U64, y: U64.U64) -> {Nat.add(U64.to_nat(U64.add(x, y)), U64.up(64n, U64.bit(U64.carry(x, y)))) == Nat.add(U64.to_nat(x), U64.to_nat(y)) : Nat}:
+  match x y:
+    case U64.U64{+xh, +xl} U64.U64{+yh, +yl}:
+      +e2 = Equal.trans(Nat, Nat.add(U32.to_nat(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl)))), U64.up(32n, U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))))), Nat.add(U32.to_nat(U32.add(xh, yh)), U32.to_nat(Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl)))), Nat.add(U32.to_nat(U32.add(xh, yh)), U64.bit(U32.is_lt(U32.add(xl, yl), xl))),
+        Wx.A32(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))),
+        Equal.cong(Nat, Nat, z => Nat.add(U32.to_nat(U32.add(xh, yh)), z), U32.to_nat(Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U64.bit(U32.is_lt(U32.add(xl, yl), xl)), Wx.tob(U32.is_lt(U32.add(xl, yl), xl))))
+      +alg = Wx.ALGADD(32n, U32.to_nat(xh), U32.to_nat(xl), U32.to_nat(yh), U32.to_nat(yl), U32.to_nat(U32.add(xl, yl)), U64.bit(U32.is_lt(U32.add(xl, yl), xl)), U32.to_nat(U32.add(xh, yh)), U64.bit(U32.is_lt(U32.add(xh, yh), xh)), U32.to_nat(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl)))), U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), Wx.A32(xl, yl), Wx.A32(xh, yh), e2)
+      +E = Equal.trans(Nat, Nat.add(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))))), Nat.add(Nat.add(U64.up(32n, U32.to_nat(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))))), U32.to_nat(U32.add(xl, yl))), U64.up(32n, U64.up(32n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))))), Nat.add(U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl})),
+        Equal.cong(Nat, Nat, z => Nat.add(Nat.add(U64.up(32n, U32.to_nat(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))))), U32.to_nat(U32.add(xl, yl))), z), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))), U64.up(32n, U64.up(32n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))))), Equal.sym(Nat, U64.up(32n, U64.up(32n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))), Nx.e64(Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))))),
+        alg)
+      +g = Nx.G(64n, U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl}), U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))), VAL(U64.U64{xh, xl}), VAL(U64.U64{yh, yl}), E)
+      +eb = Equal.trans(Nat, U64.up(64n, U64.bit(U64.carry(U64.U64{xh, xl}, U64.U64{yh, yl}))), U64.up(64n, U64.bit(Nat.is_lt(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.to_nat(U64.U64{xh, xl})))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))),
+        Equal.cong(Bool, Nat, z => U64.up(64n, U64.bit(z)), U64.carry(U64.U64{xh, xl}, U64.U64{yh, yl}), Nat.is_lt(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.to_nat(U64.U64{xh, xl})), LT(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl}), U64.U64{xh, xl})),
+        Equal.cong(Nat, Nat, z => U64.up(64n, z), U64.bit(Nat.is_lt(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.to_nat(U64.U64{xh, xl}))), Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))), g))
+      Equal.trans(Nat, Nat.add(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.up(64n, U64.bit(U64.carry(U64.U64{xh, xl}, U64.U64{yh, yl})))), Nat.add(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh))))), Nat.add(U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl})),
+        Equal.cong(Nat, Nat, z => Nat.add(U64.to_nat(U64.add(U64.U64{xh, xl}, U64.U64{yh, yl})), z), U64.up(64n, U64.bit(U64.carry(U64.U64{xh, xl}, U64.U64{yh, yl}))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(U32.add(U32.add(xh, yh), Bool.to_u32(U32.is_lt(U32.add(xl, yl), xl))), U32.add(xh, yh))), U64.bit(U32.is_lt(U32.add(xh, yh), xh)))), eb),
+        E)
+
+def Laws.add_carry(x, y):
+  ADDC(x, y)
+
+def CARRY(+x: U64.U64, +y: U64.U64) -> {U64.carry(x, y) == Bool.not(Nat.is_lt(Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.up(64n, 1n))) : Bool}:
+  Nx.CRc(64n, U64.to_nat(U64.add(x, y)), Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.carry(x, y), ADDC(x, y), VAL(U64.add(x, y)))
+
+def Laws.carry(x, y):
+  CARRY(x, y)
+
+def Laws.add_mod(x, y):
+  Nx.AMc(64n, U64.to_nat(U64.add(x, y)), Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.carry(x, y), ADDC(x, y), VAL(U64.add(x, y)))
+
+def ADDNC(+x: U64.U64, +y: U64.U64, +h: {U64.carry(x, y) == False{} : Bool}) -> {U64.to_nat(U64.add(x, y)) == Nat.add(U64.to_nat(x), U64.to_nat(y)) : Nat}:
+  Nx.NCc(64n, U64.to_nat(U64.add(x, y)), Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.carry(x, y), ADDC(x, y), h)
+
+def Laws.add_nc(x, y, h):
+  ADDNC(x, y, h)
+
+def ADDFIT(+x: U64.U64, +y: U64.U64, +h: {Nat.is_lt(Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.up(64n, 1n)) == True{} : Bool}) -> {U64.to_nat(U64.add(x, y)) == Nat.add(U64.to_nat(x), U64.to_nat(y)) : Nat}:
+  ADDNC(x, y, Nx.NOTF(U64.carry(x, y), Nat.is_lt(Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.up(64n, 1n)), CARRY(x, y), h))
+
+def Laws.add_fit(x, y, h):
+  ADDFIT(x, y, h)
+
+def ADDU32(x: U64.U64, +v: U32) -> {U64.add_u32(x, v) == U64.add(x, U64.from_u32(v)) : U64.U64}:
+  match x:
+    case U64.U64{+xh, +xl}:
+      Equal.cong(U32, U64.U64, z => U64.U64{U32.add(z, Bool.to_u32(U32.is_lt(U32.add(xl, v), xl))), U32.add(xl, v)}, xh, U32.add(xh, 0), Equal.sym(U32, U32.add(xh, 0), xh, Wx.add0(xh)))
+
+def Laws.add_u32(x, v):
+  ADDU32(x, v)
+
+def Laws.add_u32_fit(x, v, h):
+  Equal.trans(Nat, U64.to_nat(U64.add_u32(x, v)), U64.to_nat(U64.add(x, U64.from_u32(v))), Nat.add(U64.to_nat(x), U32.to_nat(v)),
+    Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.add_u32(x, v), U64.add(x, U64.from_u32(v)), ADDU32(x, v)),
+    ADDFIT(x, U64.from_u32(v), h))
+
+# Subtraction
+# -----------
+
+def SUBB(x: U64.U64, y: U64.U64) -> {Nat.add(U64.to_nat(U64.sub(x, y)), U64.to_nat(y)) == Nat.add(U64.to_nat(x), U64.up(64n, U64.bit(U64.lt(x, y)))) : Nat}:
+  match x y:
+    case U64.U64{+xh, +xl} U64.U64{+yh, +yl}:
+      +e2 = Equal.trans(Nat, Nat.add(U32.to_nat(U32.sub(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))), U64.bit(U32.is_lt(xl, yl))), Nat.add(U32.to_nat(U32.sub(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))), U32.to_nat(Bool.to_u32(U32.is_lt(xl, yl)))), Nat.add(U32.to_nat(U32.sub(xh, yh)), U64.up(32n, U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))),
+        Equal.cong(Nat, Nat, z => Nat.add(U32.to_nat(U32.sub(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))), z), U64.bit(U32.is_lt(xl, yl)), U32.to_nat(Bool.to_u32(U32.is_lt(xl, yl))), Equal.sym(Nat, U32.to_nat(Bool.to_u32(U32.is_lt(xl, yl))), U64.bit(U32.is_lt(xl, yl)), Wx.tob(U32.is_lt(xl, yl)))),
+        Wx.S32(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))
+      +alg = Wx.ALGSUB(32n, U32.to_nat(xh), U32.to_nat(xl), U32.to_nat(yh), U32.to_nat(yl), U32.to_nat(U32.sub(xl, yl)), U64.bit(U32.is_lt(xl, yl)), U32.to_nat(U32.sub(xh, yh)), U64.bit(U32.is_lt(xh, yh)), U32.to_nat(U32.sub(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))), Wx.S32(xl, yl), Wx.S32(xh, yh), e2)
+      +E = Equal.trans(Nat, Nat.add(U64.to_nat(U64.sub(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.to_nat(U64.U64{yh, yl})), Nat.add(Nat.add(U64.up(32n, U32.to_nat(xh)), U32.to_nat(xl)), U64.up(32n, U64.up(32n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))))), Nat.add(U64.to_nat(U64.U64{xh, xl}), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))))),
+        alg,
+        Equal.cong(Nat, Nat, z => Nat.add(Nat.add(U64.up(32n, U32.to_nat(xh)), U32.to_nat(xl)), z), U64.up(32n, U64.up(32n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))), Nx.e64(Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))))))
+      +sb = Nx.SB(64n, U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl}), U64.to_nat(U64.sub(U64.U64{xh, xl}, U64.U64{yh, yl})), Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))), VAL(U64.U64{yh, yl}), VAL(U64.sub(U64.U64{xh, xl}, U64.U64{yh, yl})), E)
+      +eb = Equal.trans(Nat, U64.up(64n, U64.bit(U64.lt(U64.U64{xh, xl}, U64.U64{yh, yl}))), U64.up(64n, U64.bit(Nat.is_lt(U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl})))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))),
+        Equal.cong(Bool, Nat, z => U64.up(64n, U64.bit(z)), U64.lt(U64.U64{xh, xl}, U64.U64{yh, yl}), Nat.is_lt(U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl})), LT(U64.U64{xh, xl}, U64.U64{yh, yl})),
+        Equal.cong(Nat, Nat, z => U64.up(64n, z), U64.bit(Nat.is_lt(U64.to_nat(U64.U64{xh, xl}), U64.to_nat(U64.U64{yh, yl}))), Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))), sb))
+      Equal.trans(Nat, Nat.add(U64.to_nat(U64.sub(U64.U64{xh, xl}, U64.U64{yh, yl})), U64.to_nat(U64.U64{yh, yl})), Nat.add(U64.to_nat(U64.U64{xh, xl}), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl))))))), Nat.add(U64.to_nat(U64.U64{xh, xl}), U64.up(64n, U64.bit(U64.lt(U64.U64{xh, xl}, U64.U64{yh, yl})))),
+        E,
+        Equal.cong(Nat, Nat, z => Nat.add(U64.to_nat(U64.U64{xh, xl}), z), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))), U64.up(64n, U64.bit(U64.lt(U64.U64{xh, xl}, U64.U64{yh, yl}))), Equal.sym(Nat, U64.up(64n, U64.bit(U64.lt(U64.U64{xh, xl}, U64.U64{yh, yl}))), U64.up(64n, Nat.add(U64.bit(U32.is_lt(xh, yh)), U64.bit(U32.is_lt(U32.sub(xh, yh), Bool.to_u32(U32.is_lt(xl, yl)))))), eb)))
+
+def Laws.sub_borrow(x, y):
+  SUBB(x, y)
+
+def SUB(+x: U64.U64, +y: U64.U64, +h: {Nat.is_lt(U64.to_nat(x), U64.to_nat(y)) == False{} : Bool}) -> {U64.to_nat(U64.sub(x, y)) == Nat.sub(U64.to_nat(x), U64.to_nat(y)) : Nat}:
+  Nx.SUBc(64n, U64.to_nat(U64.sub(x, y)), U64.to_nat(x), U64.to_nat(y), U64.lt(x, y), SUBB(x, y), Equal.trans(Bool, U64.lt(x, y), Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), False{}, LT(x, y), h))
+
+def Laws.sub(x, y, h):
+  SUB(x, y, h)
+
+def SSc(+x: U64.U64, +y: U64.U64, c: Bool, +hc: {U64.lt(x, y) == c : Bool}) -> {U64.to_nat(Bool.pick(U64.U64, c, U64.zero(), U64.sub(x, y))) == Nat.sub(U64.to_nat(x), U64.to_nat(y)) : Nat}:
+  match c:
+    case True{}:
+      Equal.sym(Nat, Nat.sub(U64.to_nat(x), U64.to_nat(y)), 0n, Nx.NSUB0(U64.to_nat(x), U64.to_nat(y), Equal.trans(Bool, Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), U64.lt(x, y), True{}, Equal.sym(Bool, U64.lt(x, y), Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), LT(x, y)), hc)))
+    case False{}:
+      SUB(x, y, Equal.trans(Bool, Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), U64.lt(x, y), False{}, Equal.sym(Bool, U64.lt(x, y), Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), LT(x, y)), hc))
+
+def Laws.sub_sat(x, y):
+  SSc(x, y, U64.lt(x, y), {==})
+
+def SUBU32(x: U64.U64, +v: U32) -> {U64.sub_u32(x, v) == U64.sub(x, U64.from_u32(v)) : U64.U64}:
+  match x:
+    case U64.U64{+xh, +xl}:
+      Equal.cong(U32, U64.U64, z => U64.U64{U32.sub(z, Bool.to_u32(U32.is_lt(xl, v))), U32.sub(xl, v)}, xh, U32.sub(xh, 0), Equal.sym(U32, U32.sub(xh, 0), xh, Wx.sub0(xh)))
+
+def Laws.sub_u32(x, v):
+  SUBU32(x, v)
+
+def Laws.sub_u32_le(x, v, h):
+  Equal.trans(Nat, U64.to_nat(U64.sub_u32(x, v)), U64.to_nat(U64.sub(x, U64.from_u32(v))), Nat.sub(U64.to_nat(x), U32.to_nat(v)),
+    Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.sub_u32(x, v), U64.sub(x, U64.from_u32(v)), SUBU32(x, v)),
+    SUB(x, U64.from_u32(v), h))
