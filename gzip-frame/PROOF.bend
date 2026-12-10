@@ -25,6 +25,7 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/array.bend as Arr
 import ./gzip.bend as Gz
 import ../byte-words/words.bend as Words
+import ./proof/gdt.bend as Gt
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -119,6 +120,15 @@ def CL(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +okz: {BL.lar
 
 def Laws.complete(z, out, v, okz, ok):
   CL(z, out, v, okz, ok)
+
+# source_complete: proof/gdt's SC. The drive's invariant (gd1's GQ: a live
+# reader with gs4's RI between requests, the windows shown so far out's
+# bytes, the fuel measure falling) holds at run's first request (gds's
+# CORE: inputs_ok's two modes, gdt.bend; the fuel bounds out by z, gdz)
+# and each request keeps it (gd9's DSTEP over gs0's GOI), so the drive ends
+# ok (gdr's DRV).
+def Laws.source_complete(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
+  Gt.SC(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():
