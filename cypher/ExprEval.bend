@@ -966,8 +966,6 @@ def apply_index_integer(
   match base:
     case A.cypher_list{_}:
       index_result(base, index)
-    case A.cypher_string{_}:
-      index_result(base, index)
     case A.cypher_bytes{_}:
       index_result(base, index)
     case _:
@@ -4070,10 +4068,11 @@ law missing_map_property_is_null:
 def missing_map_property_is_null():
   {==}
 
-law string_index_is_total:
-  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_ok{A.cypher_string{"b"}} : R.CypherEval<A.CypherValue>}
+# Strings are not indexable (openCypher: a TypeError).
+law string_index_is_type_error:
+  {check(A.expr_index{lit(A.cypher_string{"abc"}), int_expr(1)}) == R.eval_error{R.runtime_type_error{"list, string, or bytes", "string"}} : R.CypherEval<A.CypherValue>}
 
-def string_index_is_total():
+def string_index_is_type_error():
   {==}
 
 law null_xor_true_is_null:
