@@ -14,6 +14,9 @@ import ./cs2.bend as C2
 import ./dsz.bend as Z
 import ./wasc.bend as Wa
 import ./wfill.bend as Wf
+import ./wu64.bend as Wu
+import ../wdrive.bend as Wd
+import ../../u64/u64.bend as U64
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
@@ -186,22 +189,72 @@ def DEND.go(+rs: List<&2, U32>, +E: Nat, +T: List<&2, Bool>, +pos: U32, +buf: U3
         Equal.cong(Nat, Nat, x => Nat.sub(x, h3), P, Nat.add(B, h3), Equal.sym(Nat, Nat.add(B, h3), P, eB))),
       SUBADD(h3, B)))
 
+# The end byte's two cases over Nat, from B + q = I + p (p the reader's
+# byte in the window, q = rcnt / 8 the bytes still in its buffer)
+def SWAP(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
+  Equal.trans(Nat, Nat.add(a, Nat.add(b, c)), Nat.add(Nat.add(a, b), c), Nat.add(b, Nat.add(a, c)), Equal.sym(Nat, Nat.add(Nat.add(a, b), c), Nat.add(a, Nat.add(b, c)), Arr.C4.Nat.add_assoc(a, b, c)),
+    Equal.trans(Nat, Nat.add(Nat.add(a, b), c), Nat.add(Nat.add(b, a), c), Nat.add(b, Nat.add(a, c)), Equal.cong(Nat, Nat, x => Nat.add(x, c), Nat.add(a, b), Nat.add(b, a), Arr.C4.Nat.add_comm(a, b)), Arr.C4.Nat.add_assoc(b, a, c)))
+
+# q <= p: the end is I + (p - q)
+def ENA(+I: Nat, +p: Nat, +q: Nat, +B: Nat, +e: {Nat.add(B, q) == Nat.add(I, p) : Nat}, +h: {Nat.is_lt(p, q) == False{} : Bool}) -> {Nat.add(I, Nat.sub(p, q)) == B : Nat}:
+  +d = Nat.sub(p, q)
+  +eq = Z.add.sub(q, p, h)
+  +e1 = Equal.trans(Nat, Nat.add(q, B), Nat.add(B, q), Nat.add(q, Nat.add(I, d)), Arr.C4.Nat.add_comm(q, B),
+    Equal.trans(Nat, Nat.add(B, q), Nat.add(I, p), Nat.add(q, Nat.add(I, d)), e,
+      Equal.trans(Nat, Nat.add(I, p), Nat.add(I, Nat.add(q, d)), Nat.add(q, Nat.add(I, d)), Equal.cong(Nat, Nat, x => Nat.add(I, x), p, Nat.add(q, d), Equal.sym(Nat, Nat.add(q, d), p, eq)), SWAP(I, q, d))))
+  Equal.sym(Nat, B, Nat.add(I, d), CANL(q, B, Nat.add(I, d), e1))
+
+# p < q: B + (q - p) = I
+def ENS(+I: Nat, +p: Nat, +q: Nat, +B: Nat, +e: {Nat.add(B, q) == Nat.add(I, p) : Nat}, +h: {Nat.is_lt(p, q) == True{} : Bool}) -> {Nat.add(B, Nat.sub(q, p)) == I : Nat}:
+  +d = Nat.sub(q, p)
+  +eq = Z.add.sub(p, q, Nt.le.flip(p, q, Nt.lt.succ(p, q, h)))
+  +e1 = Equal.trans(Nat, Nat.add(p, Nat.add(B, d)), Nat.add(B, Nat.add(p, d)), Nat.add(p, I), Equal.sym(Nat, Nat.add(B, Nat.add(p, d)), Nat.add(p, Nat.add(B, d)), SWAP(B, p, d)),
+    Equal.trans(Nat, Nat.add(B, Nat.add(p, d)), Nat.add(B, q), Nat.add(p, I), Equal.cong(Nat, Nat, x => Nat.add(B, x), Nat.add(p, d), q, eq),
+      Equal.trans(Nat, Nat.add(B, q), Nat.add(I, p), Nat.add(p, I), e, Arr.C4.Nat.add_comm(I, p))))
+  CANL(p, Nat.add(B, d), I, e1)
+
+# the end byte by the reader's case
+def ENDC(+inb: U64.U64, +I: Nat, +hi: {U64.to_nat(inb) == I : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +a: U32, +b: U32, +p: Nat, +q: Nat, +ha: {U32.to_nat(a) == p : Nat}, +hb: {U32.to_nat(b) == q : Nat},
+    +B: Nat, +eB: {Nat.add(B, q) == Nat.add(I, p) : Nat}, +hBW: {Nat.is_lt(B, W) == True{} : Bool}, c: Bool, +hc: {Nat.is_lt(p, q) == c : Bool}) -> {U64.to_nat(Wd.end_at(c, inb, a, b)) == B : Nat}:
+  match c:
+    case True{}:
+      +eS = ENS(I, p, q, B, eB, hc)
+      +hv = Wf.USUB(b, a, q, p, hb, ha, Nt.le.flip(p, q, Nt.lt.succ(p, q, hc)))
+      +hge = Wf.RWL(I, Nat.add(B, Nat.sub(q, p)), Nat.sub(q, p), False{}, Equal.sym(Nat, Nat.add(B, Nat.sub(q, p)), I, eS), Lk.ge.addl(B, Nat.sub(q, p), Nat.sub(q, p), Pk.lt.irrefl(Nat.sub(q, p))))
+      Equal.trans(Nat, U64.to_nat(U64.sub_u32(inb, (b - a : U32))), Nat.sub(I, U32.to_nat((b - a : U32))), B, Wu.SUB32(inb, (b - a : U32), I, hi, Wf.RWR(I, U32.to_nat((b - a : U32)), Nat.sub(q, p), False{}, hv, hge)),
+        Equal.trans(Nat, Nat.sub(I, U32.to_nat((b - a : U32))), Nat.sub(I, Nat.sub(q, p)), B, Equal.cong(Nat, Nat, x => Nat.sub(I, x), U32.to_nat((b - a : U32)), Nat.sub(q, p), hv),
+          Equal.trans(Nat, Nat.sub(I, Nat.sub(q, p)), Nat.sub(Nat.add(B, Nat.sub(q, p)), Nat.sub(q, p)), B, Equal.cong(Nat, Nat, x => Nat.sub(x, Nat.sub(q, p)), I, Nat.add(B, Nat.sub(q, p)), Equal.sym(Nat, Nat.add(B, Nat.sub(q, p)), I, eS)), SUBADD(Nat.sub(q, p), B))))
+    case False{}:
+      +eA = ENA(I, p, q, B, eB, hc)
+      +hv = Wf.USUB(a, b, p, q, ha, hb, hc)
+      +eX = Equal.trans(Nat, Nat.add(I, U32.to_nat((a - b : U32))), Nat.add(I, Nat.sub(p, q)), B, Equal.cong(Nat, Nat, x => Nat.add(I, x), U32.to_nat((a - b : U32)), Nat.sub(p, q), hv), eA)
+      Equal.trans(Nat, U64.to_nat(U64.add_u32(inb, (a - b : U32))), Nat.add(I, U32.to_nat((a - b : U32))), B, Wu.ADD32(inb, (a - b : U32), I, hi, W, hW, Wf.RWL(Nat.add(I, U32.to_nat((a - b : U32))), B, W, True{}, eX, hBW)), eX)
+
 # Exported: the drive's end byte. At SE the model has no blocks left, so
 # the whole input's view from the reader (absolute byte I + rP, I = inb the
 # window's start) is T: pd < 8 pad bits and K whole bytes, E = |z| + 16 =
-# B + K; then inb + (rpos - rcnt / 8) is B
-def ENDW(+z: List<&2, U32>, +I: Nat, +inb: U32, +hi: {U32.to_nat(inb) == I : Nat}, +hz64: {Nat.is_lt(Nat.add(Pk.lenn(z), 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +r: Hb.RS, +hr: {Hb.rinv(r) == True{} : Bool}, +T: List<&2, Bool>,
-    +hv: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == T : List<&2, Bool>}, +B: Nat, +K: Nat, +pd: Nat, +hpd: {Nat.is_lt(pd, 8n) == True{} : Bool}, +hE: {Nat.add(B, K) == Nat.add(Pk.lenn(z), 16n) : Nat}, +hTl: {S.blen(T) == Nat.add(pd, Nat.mul(K, 8n)) : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool})
-    -> {U32.to_nat((inb + (Hb.rpos(r) - (Hb.rcnt(r) >> 3n)) : U32)) == B : Nat}:
+# B + K; so B + rcnt / 8 = I + rpos and end_at (inb - (q - rpos) or inb +
+# (rpos - q), q = rcnt / 8: the buffer can hold bytes slid out of the
+# window) is B, for B below W = 2^64
+def ENDW(+z: List<&2, U32>, +I: Nat, +inb: U64.U64, +hi: {U64.to_nat(inb) == I : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +r: Hb.RS, +hr: {Hb.rinv(r) == True{} : Bool}, +T: List<&2, Bool>,
+    +hv: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == T : List<&2, Bool>}, +B: Nat, +K: Nat, +pd: Nat, +hpd: {Nat.is_lt(pd, 8n) == True{} : Bool}, +hE: {Nat.add(B, K) == Nat.add(Pk.lenn(z), 16n) : Nat}, +hTl: {S.blen(T) == Nat.add(pd, Nat.mul(K, 8n)) : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +hBW: {Nat.is_lt(B, W) == True{} : Bool})
+    -> {U64.to_nat(Wd.end_at(U32.is_lt(Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32)), inb, Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32))) == B : Nat}:
   +E = Nat.add(Pk.lenn(z), 16n)
+  +rs = Lk.rev_onto(z, [])
   +X = Nat.add(I, Hb.rP(r))
+  +C = Hb.rC(r)
+  +q = C2.halfk(3n, C)
+  +qu = U32.shrn(Hb.rcnt(r), 3n)
   +hC33 = Hb.ri.c33(r, hr)
-  +hPE = Dc.VB(Lk.rev_onto(z, []), E, X, Hb.rC(r), Hb.rbuf(r), [], T, hv, hT, hC33)
-  +a2 = Nt.le.trans(X, Nat.add(12n, X), E, Nt.le.addl(12n, X), hPE)
-  +a4 = Nt.le.trans(X, E, Nat.add(Pk.lenn(z), 64n), a2, Nt.add.le.r(Pk.lenn(z), 16n, 64n, {==}))
-  +hX = Nt.lelt(X, Nat.add(Pk.lenn(z), 64n), Arr.C4.Nat.up(32n, 1n), a4, hz64)
-  +hPu = Wf.UADD(inb, Hb.rpos(r), I, Hb.rP(r), hi, Hb.ri.P(r, hr), hX)
-  +q = U32.shrn(Hb.rcnt(r), 3n)
-  Equal.trans(Nat, U32.to_nat((inb + (Hb.rpos(r) - q : U32) : U32)), U32.to_nat(((inb + Hb.rpos(r) : U32) - q : U32)), B,
-    Equal.cong(U32, Nat, u => U32.to_nat(u), (inb + (Hb.rpos(r) - q : U32) : U32), ((inb + Hb.rpos(r) : U32) - q : U32), Wa.UASC(inb, Hb.rpos(r), q)),
-    DEND.go(Lk.rev_onto(z, []), E, T, (inb + Hb.rpos(r) : U32), Hb.rbuf(r), Hb.rcnt(r), X, Hb.rC(r), hPu, Hb.ri.C(r, hr), hC33, hv, B, K, pd, hpd, hE, hTl, hT))
+  +hPE = Dc.VB(rs, E, X, C, Hb.rbuf(r), [], T, hv, hT, hC33)
+  +hlen = Equal.trans(Nat, Nat.add(C, Nat.mul(Nat.sub(E, X), 8n)), S.blen(Rd.VW(rs, E, X, C, Hb.rbuf(r))), Nat.add(pd, Nat.mul(K, 8n)), Equal.sym(Nat, S.blen(Rd.VW(rs, E, X, C, Hb.rbuf(r))), Nat.add(C, Nat.mul(Nat.sub(E, X), 8n)), Dc.vw.len(rs, E, X, C, Hb.rbuf(r))),
+    Equal.trans(Nat, S.blen(Rd.VW(rs, E, X, C, Hb.rbuf(r))), S.blen(T), Nat.add(pd, Nat.mul(K, 8n)), Equal.cong(List<&2, Bool>, Nat, l => S.blen(l), Rd.VW(rs, E, X, C, Hb.rbuf(r)), T, hv), hTl))
+  +eB = ENDA(X, C, E, B, K, pd, hpd, hPE, hE, hlen)
+  +e8 = Equal.trans(Nat, U32.to_nat(qu), C2.halfk(3n, U32.to_nat(Hb.rcnt(r))), q, C2.shrn.nat(Hb.rcnt(r), 3n), Equal.cong(Nat, Nat, x => C2.halfk(3n, x), U32.to_nat(Hb.rcnt(r)), C, Hb.ri.C(r, hr)))
+  +hP = Hb.ri.P(r, hr)
+  +hc = Equal.trans(Bool, Nat.is_lt(Hb.rP(r), q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), U32.is_lt(Hb.rpos(r), qu),
+    Equal.trans(Bool, Nat.is_lt(Hb.rP(r), q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), Equal.cong(Nat, Bool, x => Nat.is_lt(x, q), Hb.rP(r), U32.to_nat(Hb.rpos(r)), Equal.sym(Nat, U32.to_nat(Hb.rpos(r)), Hb.rP(r), hP)),
+      Equal.cong(Nat, Bool, x => Nat.is_lt(U32.to_nat(Hb.rpos(r)), x), q, U32.to_nat(qu), Equal.sym(Nat, U32.to_nat(qu), q, e8))),
+    Equal.sym(Bool, U32.is_lt(Hb.rpos(r), qu), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), Arr.AR.u32.lt(Hb.rpos(r), qu)))
+  ENDC(inb, I, hi, W, hW, Hb.rpos(r), qu, Hb.rP(r), q, hP, e8, B, eB, hBW, U32.is_lt(Hb.rpos(r), qu), hc)

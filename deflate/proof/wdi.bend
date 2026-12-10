@@ -17,6 +17,7 @@ import ./wget.bend as Wg
 import ./wfill.bend as Wf
 import ../SPEC.bend as Sp
 import ../wdrive.bend as Wd
+import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -204,7 +205,7 @@ def LEN(xs: List<&2, U32>, +a: U32, +A: Nat, +ha: {U32.to_nat(a) == A : Nat}, +U
 # Exported: a window shown holds out's bytes from its base: the history
 # os ++ G a suffix of F (out reversed), base = |G|
 def WOK(+out: List<&2, U32>, +F: List<&2, U32>, +hF: {St.onto(out, []) == F : List<&2, U32>}, +hob: {Sp.is_bytes(out) == True{} : Bool}, +os: List<&2, U32>, +G: List<&2, U32>, +Y: List<&2, U32>,
-    +eY: {F == Lk.lapp(Y, Lk.lapp(os, G)) : List<&2, U32>}, +base: U32, +hb: {U32.to_nat(base) == Pk.lenn(G) : Nat}, +hos: {Nat.is_lt(Pk.lenn(os), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool})
+    +eY: {F == Lk.lapp(Y, Lk.lapp(os, G)) : List<&2, U32>}, +base: U64.U64, +hb: {U64.to_nat(base) == Pk.lenn(G) : Nat}, +hos: {Nat.is_lt(Pk.lenn(os), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool})
     -> {Wd.win_ok(out, Wd.Wv{base, Lk.rev_onto(Wg.MM(os), [])}) == True{} : Bool}:
   +rG = Lk.rev_onto(G, [])
   +rO = Lk.rev_onto(os, [])
@@ -217,25 +218,25 @@ def WOK(+out: List<&2, U32>, +F: List<&2, U32>, +hF: {St.onto(out, []) == F : Li
   +e4 = Equal.trans(List<&2, U32>, Lk.rev_onto(G, Lk.rev_onto(os, rY)), Lk.lapp(rG, Lk.rev_onto(os, rY)), Lk.lapp(rG, Lk.lapp(rO, rY)), ROL(G, [], Lk.rev_onto(os, rY)),
     Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(rG, l), Lk.rev_onto(os, rY), Lk.lapp(rO, rY), ROL(os, [], rY)))
   +eo = Equal.trans(List<&2, U32>, out, Lk.rev_onto(St.onto(out, []), []), Lk.lapp(rG, Lk.lapp(rO, rY)), e1, Equal.trans(List<&2, U32>, Lk.rev_onto(St.onto(out, []), []), Lk.rev_onto(Lk.lapp(Y, Lk.lapp(os, G)), []), Lk.lapp(rG, Lk.lapp(rO, rY)), e2, Equal.trans(List<&2, U32>, Lk.rev_onto(Lk.lapp(Y, Lk.lapp(os, G)), []), Lk.rev_onto(G, Lk.rev_onto(os, rY)), Lk.lapp(rG, Lk.lapp(rO, rY)), e3, e4)))
-  +eB = Equal.trans(Nat, U32.to_nat(base), Pk.lenn(G), Pk.lenn(rG), hb, Equal.sym(Nat, Pk.lenn(rG), Pk.lenn(G), Lk.ro.len0(G)))
-  +eD = Equal.trans(List<&2, U32>, List.drop(&2, U32, out, U32.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), Pk.lenn(rG)), Lk.lapp(rO, rY),
-    Equal.trans(List<&2, U32>, List.drop(&2, U32, out, U32.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), U32.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), Pk.lenn(rG)),
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, l, U32.to_nat(base)), out, Lk.lapp(rG, Lk.lapp(rO, rY)), eo),
-      Equal.cong(Nat, List<&2, U32>, k => List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), k), U32.to_nat(base), Pk.lenn(rG), eB)),
+  +eB = Equal.trans(Nat, U64.to_nat(base), Pk.lenn(G), Pk.lenn(rG), hb, Equal.sym(Nat, Pk.lenn(rG), Pk.lenn(G), Lk.ro.len0(G)))
+  +eD = Equal.trans(List<&2, U32>, List.drop(&2, U32, out, U64.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), Pk.lenn(rG)), Lk.lapp(rO, rY),
+    Equal.trans(List<&2, U32>, List.drop(&2, U32, out, U64.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), U64.to_nat(base)), List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), Pk.lenn(rG)),
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, l, U64.to_nat(base)), out, Lk.lapp(rG, Lk.lapp(rO, rY)), eo),
+      Equal.cong(Nat, List<&2, U32>, k => List.drop(&2, U32, Lk.lapp(rG, Lk.lapp(rO, rY)), k), U64.to_nat(base), Pk.lenn(rG), eB)),
     DRA(rG, Lk.lapp(rO, rY)))
   +bs = Lk.rev_onto(Wg.MM(os), [])
   +eM = MMR(os, [])
   +eLn = Equal.trans(Nat, Pk.lenn(bs), Pk.lenn(Wg.MM(os)), Pk.lenn(rO), Lk.ro.len0(Wg.MM(os)), Equal.trans(Nat, Pk.lenn(Wg.MM(os)), Pk.lenn(os), Pk.lenn(rO), MML(os), Equal.sym(Nat, Pk.lenn(rO), Pk.lenn(os), Lk.ro.len0(os))))
   +eL = Equal.trans(Nat, U32.to_nat(BL.len(bs)), Nat.add(Pk.lenn(bs), 0n), Pk.lenn(rO), LEN(bs, 0, 0n, {==}, Arr.C4.Nat.up(32n, 1n), {==}, Wf.RWL(Nat.add(Pk.lenn(bs), 0n), Pk.lenn(os), Arr.C4.Nat.up(32n, 1n), True{}, Equal.trans(Nat, Nat.add(Pk.lenn(bs), 0n), Pk.lenn(rO), Pk.lenn(os), Equal.trans(Nat, Nat.add(Pk.lenn(bs), 0n), Pk.lenn(bs), Pk.lenn(rO), Arr.C4.Nat.add_zero(Pk.lenn(bs)), eLn), Lk.ro.len0(os)), hos)),
     Equal.trans(Nat, Nat.add(Pk.lenn(bs), 0n), Pk.lenn(bs), Pk.lenn(rO), Arr.C4.Nat.add_zero(Pk.lenn(bs)), eLn))
-  +eT = Equal.trans(List<&2, U32>, List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), Pk.lenn(rO)), rO,
-    Equal.trans(List<&2, U32>, List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), Pk.lenn(rO)),
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => List.take(&2, U32, l, U32.to_nat(BL.len(bs))), List.drop(&2, U32, out, U32.to_nat(base)), Lk.lapp(rO, rY), eD),
+  +eT = Equal.trans(List<&2, U32>, List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), Pk.lenn(rO)), rO,
+    Equal.trans(List<&2, U32>, List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), U32.to_nat(BL.len(bs))), List.take(&2, U32, Lk.lapp(rO, rY), Pk.lenn(rO)),
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => List.take(&2, U32, l, U32.to_nat(BL.len(bs))), List.drop(&2, U32, out, U64.to_nat(base)), Lk.lapp(rO, rY), eD),
       Equal.cong(Nat, List<&2, U32>, k => List.take(&2, U32, Lk.lapp(rO, rY), k), U32.to_nat(BL.len(bs)), Pk.lenn(rO), eL)),
     TKA(rO, rY))
   +hby = BY.l(rO, rY, BY.r(rG, Lk.lapp(rO, rY), Equal.trans(Bool, Sp.is_bytes(Lk.lapp(rG, Lk.lapp(rO, rY))), Sp.is_bytes(out), True{}, Equal.cong(List<&2, U32>, Bool, l => Sp.is_bytes(l), Lk.lapp(rG, Lk.lapp(rO, rY)), out, Equal.sym(List<&2, U32>, out, Lk.lapp(rG, Lk.lapp(rO, rY)), eo)), hob)))
-  Equal.trans(Bool, Wd.leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs)))), Wd.leq(Wg.MM(rO), rO), True{},
-    Equal.trans(Bool, Wd.leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs)))), Wd.leq(bs, rO), Wd.leq(Wg.MM(rO), rO),
-      Equal.cong(List<&2, U32>, Bool, l => Wd.leq(bs, l), List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(base)), U32.to_nat(BL.len(bs))), rO, eT),
+  Equal.trans(Bool, Wd.leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs)))), Wd.leq(Wg.MM(rO), rO), True{},
+    Equal.trans(Bool, Wd.leq(bs, List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs)))), Wd.leq(bs, rO), Wd.leq(Wg.MM(rO), rO),
+      Equal.cong(List<&2, U32>, Bool, l => Wd.leq(bs, l), List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(base)), U32.to_nat(BL.len(bs))), rO, eT),
       Equal.cong(List<&2, U32>, Bool, l => Wd.leq(l, rO), bs, Wg.MM(rO), eM)),
     LEQ(rO, hby))

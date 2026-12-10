@@ -16,6 +16,7 @@ import ./wdi.bend as Wi
 import ./wfill.bend as Wf
 import ./wend.bend as Wn
 import ../wdrive.bend as Wd
+import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -90,8 +91,14 @@ def WR(acc: List<&2, Wd.Wv>, +out: List<&2, U32>, +y: Wd.Wv, +ys: List<&2, Wd.Wv
 
 # Exported: the last window shown ends out, the ones before are aok: the
 # drive's windows, in order, are wins_ok
-def WINS(+acc: List<&2, Wd.Wv>, +out: List<&2, U32>, +b: U32, +bs: List<&2, U32>, +hw: {Wd.win_ok(out, Wd.Wv{b, bs}) == True{} : Bool}, +he: {U32.is_eq((b + BL.len(bs) : U32), BL.len(out)) == True{} : Bool}, +ha: {aok(acc, out) == True{} : Bool}) -> {Wd.wins_ok(List.reverse(&2, Wd.Wv, Con{Wd.Wv{b, bs}, acc}), out) == True{} : Bool}:
-  WR(acc, out, Wd.Wv{b, bs}, [], ANDT(Wd.win_ok(out, Wd.Wv{b, bs}), U32.is_eq((b + BL.len(bs) : U32), BL.len(out)), hw, he), ha)
+def WINS(+acc: List<&2, Wd.Wv>, +out: List<&2, U32>, +b: U64.U64, +bs: List<&2, U32>, +hw: {Wd.win_ok(out, Wd.Wv{b, bs}) == True{} : Bool}, +he: {Nat.is_eq(Nat.add(U64.to_nat(b), U32.to_nat(BL.len(bs))), List.length(&2, U32, out)) == True{} : Bool}, +ha: {aok(acc, out) == True{} : Bool}) -> {Wd.wins_ok(List.reverse(&2, Wd.Wv, Con{Wd.Wv{b, bs}, acc}), out) == True{} : Bool}:
+  WR(acc, out, Wd.Wv{b, bs}, [], ANDT(Wd.win_ok(out, Wd.Wv{b, bs}), Nat.is_eq(Nat.add(U64.to_nat(b), U32.to_nat(BL.len(bs))), List.length(&2, U32, out)), hw, he), ha)
+
+# Exported: two Nats equal to X are is_eq
+def NEQ(+a: Nat, +b: Nat, +X: Nat, +ha: {a == X : Nat}, +hb: {b == X : Nat}) -> {Nat.is_eq(a, b) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_eq(a, b), Nat.is_eq(X, X), True{},
+    Equal.trans(Bool, Nat.is_eq(a, b), Nat.is_eq(X, b), Nat.is_eq(X, X), Equal.cong(Nat, Bool, v => Nat.is_eq(v, b), a, X, ha), Equal.cong(Nat, Bool, v => Nat.is_eq(X, v), b, X, hb)),
+    NEQR(X))
 
 # Exported: a window's bytes, as shown, count its bytes
 def WLEN(+os: List<&2, U32>, +hos: {Nat.is_lt(Pk.lenn(os), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat(BL.len(Lk.rev_onto(Wg.MM(os), []))) == Pk.lenn(os) : Nat}:
