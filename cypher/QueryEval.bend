@@ -183,7 +183,7 @@ def match_pattern_rows_go(
     case 1n+next_fuel:
       match rows:
         case Nil{}:
-          R.eval_ok{acc}
+          R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
         case +env <> +rest:
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
@@ -204,7 +204,7 @@ def match_pattern_rows_go(
                 optional,
                 db,
                 params,
-                List.append(&2, List<&2, R.CypherBinding>, acc, selected)
+                List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
               )
           )
 
@@ -327,6 +327,128 @@ def unwind_value_rows(
     case _:
       R.eval_ok{bind_unwind_items(variable, [value], env)}
 
+# --- Row caps: an UNWIND followed by a pass-through WITH ... LIMIT n -----------
+# Such a WITH (no DISTINCT, WHERE, ORDER BY or aggregation: every item a variable,
+# SKIP and LIMIT integer literals) reads only the first SKIP + LIMIT rows, so the
+# UNWIND makes only those (a range(...) is generated only that far).
+
+def literal_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
+  match e:
+    case None{}:
+      Some{0n}
+    case Some{A.expr_literal{A.cypher_integer{n}}}:
+      Some{U32.to_nat(n)}
+    case _:
+      None{}
+
+def limit_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
+  match e:
+    case Some{A.expr_literal{A.cypher_integer{n}}}:
+      Some{U32.to_nat(n)}
+    case _:
+      None{}
+
+def add_counts(a: Maybe<&2, Nat>, b: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match a b:
+    case Some{x} Some{y}:
+      Some{Nat.add(x, y)}
+    case _ _:
+      None{}
+
+def items_pass_through(items: List<&2, A.CypherReturnItem>) -> Bool:
+  match items:
+    case Nil{}:
+      True{}
+    case A.cypher_return_item{A.expr_variable{_}, _} <> rest:
+      items_pass_through(rest)
+    case _:
+      False{}
+
+def projection_row_cap(projection: A.CypherProjection) -> Maybe<&2, Nat>:
+  match projection:
+    case A.cypher_projection{False{}, items, None{}, Nil{}, skip, limit}:
+      Bool.pick(Maybe<&2, Nat>, items_pass_through(items), add_counts(literal_count(skip), limit_count(limit)), None{})
+    case _:
+      None{}
+
+def unwind_cap(clauses: List<&2, A.CypherQueryClause>) -> Maybe<&2, Nat>:
+  match clauses:
+    case A.clause_reading{A.clause_with{projection}} <> _:
+      projection_row_cap(projection)
+    case _:
+      None{}
+
+def take_cap(cap: Maybe<&2, Nat>, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match cap:
+    case None{}:
+      rows
+    case Some{n}:
+      List.take(&2, List<&2, R.CypherBinding>, rows, n)
+
+def range_capped_list(+values: A.CypherValue, cap: Nat) -> R.CypherEval<A.CypherValue>:
+  match values:
+    case A.cypher_list{items}:
+      E.range_value_capped(items, cap)
+    case _:
+      R.eval_error{R.runtime_type_error{"list", R.value_type(values)}}
+
+# a match, not Bool.pick: only the chosen branch is evaluated (an uncapped range never is)
+def unwind_value_capped.go(
+  is_range: Bool,
+  +expression: A.CypherExpr,
+  cap: Nat,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  match is_range:
+    case True{}:
+      match expression:
+        case A.expr_function{_, args, _}:
+          E.eval_fold(
+            A.CypherValue,
+            R.CypherEval<A.CypherValue>,
+            E.eval(A.expr_list{args}, db, env, params, fuel),
+            error => R.eval_error{error},
+            values => range_capped_list(values, cap)
+          )
+        case _:
+          E.eval(expression, db, env, params, fuel)
+    case False{}:
+      E.eval(expression, db, env, params, fuel)
+
+def unwind_is_range(expression: A.CypherExpr) -> Bool:
+  match expression:
+    case A.expr_function{name, _, distinct}:
+      Bool.and(E.is_range_name(name), Bool.not(distinct))
+    case _:
+      False{}
+
+def unwind_value_capped(
+  +expression: A.CypherExpr,
+  cap: Nat,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  unwind_value_capped.go(unwind_is_range(expression), expression, cap, db, env, params, fuel)
+
+def unwind_value(
+  +expression: A.CypherExpr,
+  cap: Maybe<&2, Nat>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  match cap:
+    case None{}:
+      E.eval(expression, db, env, params, fuel)
+    case Some{n}:
+      unwind_value_capped(expression, n, db, env, params, fuel)
+
 def unwind_rows_go(
   +fuel: Nat,
   +expression: A.CypherExpr,
@@ -334,7 +456,8 @@ def unwind_rows_go(
   rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
+  +acc: List<&2, List<&2, R.CypherBinding>>,
+  +cap: Maybe<&2, Nat>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match fuel:
     case 0n:
@@ -342,12 +465,12 @@ def unwind_rows_go(
     case 1n+next_fuel:
       match rows:
         case Nil{}:
-          R.eval_ok{acc}
+          R.eval_ok{take_cap(cap, List.reverse(&2, List<&2, R.CypherBinding>, acc))}
         case +env <> +rest:
           E.eval_fold(
             A.CypherValue,
             R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            E.eval(expression, db, env, params, next_fuel),
+            unwind_value(expression, cap, db, env, params, next_fuel),
             error => R.eval_error{error},
             value =>
               E.eval_fold(
@@ -362,7 +485,8 @@ def unwind_rows_go(
                   rest,
                   db,
                   params,
-                  List.append(&2, List<&2, R.CypherBinding>, acc, unwound)
+                  List.reverse.go(&2, List<&2, R.CypherBinding>, unwound, acc),
+                  cap
                 )
               )
           )
@@ -370,6 +494,7 @@ def unwind_rows_go(
 def eval_reading_clause(
   +fuel: Nat,
   clause: A.CypherReadingClause,
+  cap: Maybe<&2, Nat>,
   +state: CypherQueryState,
   +params: List<&2, R.CypherBinding>,
   +procedures: List<&2, PR.CypherProcedure>
@@ -398,7 +523,7 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            unwind_rows_go(fuel, expression, variable, rows, db, params, Nil{}),
+            unwind_rows_go(fuel, expression, variable, rows, db, params, Nil{}, cap),
             error => R.eval_error{error},
             unwound => R.eval_ok{cypher_query_state{db, unwound}}
           )
@@ -460,11 +585,11 @@ def eval_query_clauses_go(
       match clauses:
         case Nil{}:
           R.eval_ok{state}
-        case A.clause_reading{reading} <> rest:
+        case A.clause_reading{reading} <> +rest:
           E.eval_fold(
             CypherQueryState,
             R.CypherEval<CypherQueryState>,
-            eval_reading_clause(next_fuel, reading, state, params, procedures),
+            eval_reading_clause(next_fuel, reading, unwind_cap(rest), state, params, procedures),
             error => R.eval_error{error},
             next_state => eval_query_clauses_go(next_fuel, rest, next_state, next_id, params, procedures)
           )

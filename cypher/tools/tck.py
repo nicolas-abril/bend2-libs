@@ -125,7 +125,6 @@ UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
     ("clauses/delete/Delete5.feature", 179): "compile-time delete validation is unsupported",
     ("expressions/list/List6.feature", 85): "compile-time size validation is unsupported",
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
-    ("expressions/aggregation/Aggregation3.feature", 51): "evaluation fuel is insufficient",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
     ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",
 }

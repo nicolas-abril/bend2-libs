@@ -541,6 +541,91 @@ def projection_order(+projection: A.CypherProjection) -> List<&2, A.CypherSortIt
     case A.cypher_projection{_, _, _, order, _, _}:
       order
 
+# --- CypherProjectionOrderedRowDER BY: a stable bottom-up merge sort (O(n log n); equal keys keep their input order) ---
+
+def projection_merge_rows(
+  +fuel: Nat,
+  +order: List<&2, A.CypherSortItem>,
+  +xs: List<&2, CypherProjectionOrderedRow>,
+  +ys: List<&2, CypherProjectionOrderedRow>,
+  +acc: List<&2, CypherProjectionOrderedRow>
+) -> List<&2, CypherProjectionOrderedRow>:
+  match fuel:
+    case 0n:
+      List.reverse.go(&2, CypherProjectionOrderedRow, acc, List.append(&2, CypherProjectionOrderedRow, xs, ys))
+    case 1n+next_fuel:
+      match xs:
+        case Nil{}:
+          List.reverse.go(&2, CypherProjectionOrderedRow, acc, ys)
+        case +x <> +xr:
+          match ys:
+            case Nil{}:
+              List.reverse.go(&2, CypherProjectionOrderedRow, acc, x <> xr)
+            case +y <> +yr:
+              # the right row goes first only when strictly smaller: stable
+              Bool.pick(
+                List<&2, CypherProjectionOrderedRow>,
+                Cmp.is_lt(projection_compare_ordered_rows(order, y, x)),
+                projection_merge_rows(next_fuel, order, x <> xr, yr, y <> acc),
+                projection_merge_rows(next_fuel, order, xr, y <> yr, x <> acc)
+              )
+
+def projection_merge_pass(
+  +fuel: Nat,
+  +order: List<&2, A.CypherSortItem>,
+  runs: List<&2, List<&2, CypherProjectionOrderedRow>>,
+  +acc: List<&2, List<&2, CypherProjectionOrderedRow>>
+) -> List<&2, List<&2, CypherProjectionOrderedRow>>:
+  match fuel:
+    case 0n:
+      List.reverse.go(&2, List<&2, CypherProjectionOrderedRow>, acc, runs)
+    case 1n+next_fuel:
+      match runs:
+        case Nil{}:
+          List.reverse(&2, List<&2, CypherProjectionOrderedRow>, acc)
+        case a <> rest:
+          match rest:
+            case Nil{}:
+              List.reverse(&2, List<&2, CypherProjectionOrderedRow>, a <> acc)
+            case b <> rest2:
+              projection_merge_pass(next_fuel, order, rest2, projection_merge_rows(1073741824n, order, a, b, Nil{}) <> acc)
+
+def projection_runs_concat(runs: List<&2, List<&2, CypherProjectionOrderedRow>>) -> List<&2, CypherProjectionOrderedRow>:
+  match runs:
+    case Nil{}:
+      Nil{}
+    case run <> rest:
+      List.append(&2, CypherProjectionOrderedRow, run, projection_runs_concat(rest))
+
+def projection_sort_runs(
+  +fuel: Nat,
+  +order: List<&2, A.CypherSortItem>,
+  +runs: List<&2, List<&2, CypherProjectionOrderedRow>>
+) -> List<&2, CypherProjectionOrderedRow>:
+  match fuel:
+    case 0n:
+      projection_runs_concat(runs)
+    case 1n+next_fuel:
+      match runs:
+        case Nil{}:
+          Nil{}
+        case +first <> +rest:
+          match rest:
+            case Nil{}:
+              first
+            case _ <> _:
+              projection_sort_runs(next_fuel, order, projection_merge_pass(1073741824n, order, first <> rest, Nil{}))
+
+def projection_sort_ordered(
+  +order: List<&2, A.CypherSortItem>,
+  +rows: List<&2, CypherProjectionOrderedRow>
+) -> List<&2, CypherProjectionOrderedRow>:
+  match order:
+    case Nil{}:
+      rows
+    case _ <> _:
+      projection_sort_runs(1073741824n, order, R.runtime_list_map(CypherProjectionOrderedRow, List<&2, CypherProjectionOrderedRow>, row => [row], rows))
+
 def projection_skip(+projection: A.CypherProjection) -> Maybe<&2, A.CypherExpr>:
   match projection:
     case A.cypher_projection{_, _, _, _, skip, _}:
@@ -935,10 +1020,11 @@ def projection_go(
             case R.eval_ok{value}:
               projection_go(next_fuel, db, params, projection_values{build, env, source_rows, items, value <> acc})
 
-        case projection_order_rows{projection, rows, acc}:
+        case projection_order_rows{+projection, rows, acc}:
           match rows:
             case Nil{}:
-              projection_go(next_fuel, db, params, projection_sort_rows{projection, List.reverse(&2, CypherProjectionOrderedRow, acc), Nil{}})
+              +sorted = projection_sort_ordered(projection_order(projection), List.reverse(&2, CypherProjectionOrderedRow, acc))
+              projection_go(next_fuel, db, params, projection_skip{projection, projection_skip(projection), projection_limit(projection), projection_plain_rows(sorted)})
             case row <> rest:
               projection_go(next_fuel, db, params, projection_order_items{projection, row, rest, projection_order_env(row), projection_order(projection), Nil{}, acc})
 
