@@ -30,6 +30,12 @@ def fill_at64_raw(path: String, +off_hi: U32, +off_lo: U32, a: Array<U32>, +star
   import "./effs/words_fill_at64.c"
   import "./effs/words_fill_at64.js"
 
+# up to n bytes of the standard input, in order, into a from byte start:
+# the count read (below n only at the input's end)
+def fill_in_raw(a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32> & Result<&1, &1, U32 & String, U32>):
+  import "./effs/words_fill_in.c"
+  import "./effs/words_fill_in.js"
+
 # a file's byte count as (hi, lo), worth hi * 2^32 + lo (fstat)
 def size64_raw(path: String) -> IO(Result<&1, &1, U32 & String, U32 & U32>):
   import "./effs/words_size64.c"
@@ -112,6 +118,25 @@ def fill_at64(+path: String, +off_hi: U32, +off_lo: U32, a: Array<U32>, +start: 
   do IO<Array<U32>>:
     r : Array<U32> & Result<&1, &1, U32 & String, Unit> <- fill_at64_raw(path, off_hi, off_lo, a, start, n)
     wr_done(path, r)
+
+def in_got(r: Array<U32> & Result<&1, &1, U32 & String, U32>) -> IO(Array<U32> & U32):
+  (a, w) = r
+  match w:
+    case Done{n}:
+      IO.pure(Array<U32> & U32, (a, n))
+    case Fail{e}:
+      do IO<Array<U32> & U32>:
+        Unit <- fail("/dev/stdin", e)
+        return (a, 0)
+
+# up to n bytes of the standard input, in order (each call goes on where
+# the last stopped), into a from byte start; the words come back with the
+# count read, below n only at the input's end (a pipe is read until n
+# bytes come or it ends)
+def fill_in(a: Array<U32>, +start: U32, +n: U32) -> IO(Array<U32> & U32):
+  do IO<Array<U32> & U32>:
+    r : Array<U32> & Result<&1, &1, U32 & String, U32> <- fill_in_raw(a, start, n)
+    in_got(r)
 
 def size64_got(what: String, r: Result<&1, &1, U32 & String, U32 & U32>) -> IO(U32 & U32):
   match r:
