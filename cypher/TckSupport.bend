@@ -86,6 +86,7 @@ def tck_expected_relationship_eq(
 type CypherTckEqMode is Data:
   tck_eq_values{left: A.CypherValue, right: A.CypherValue}
   tck_eq_lists{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
+  tck_eq_maps{left: List<&2, A.CypherMapEntry>, right: List<&2, A.CypherMapEntry>}
 
 def tck_equal_go(
   +fuel: Nat,
@@ -106,6 +107,11 @@ def tck_equal_go(
               tck_expected_relationship_eq(expected, actual)
             case A.cypher_path{a} A.cypher_path{b}:
               tck_equal_go(next_fuel, tck_eq_lists{a, b})
+            case A.cypher_map{+a} A.cypher_map{+b}:
+              Bool.and(
+                U32.is_eq(R.runtime_list_length(A.CypherMapEntry, a), R.runtime_list_length(A.CypherMapEntry, b)),
+                tck_equal_go(next_fuel, tck_eq_maps{a, b})
+              )
             case _ _:
               R.value_eq(left, right)
         case tck_eq_lists{left, right}:
@@ -119,6 +125,22 @@ def tck_equal_go(
               )
             case _ _:
               False{}
+        # maps: every expected entry is in the actual map, with an equal value
+        case tck_eq_maps{left, +right}:
+          match left:
+            case Nil{}:
+              True{}
+            case A.cypher_map_entry{+key, value} <> rest:
+              Bool.and(
+                R.runtime_maybe_fold(
+                  A.CypherValue,
+                  Bool,
+                  R.map_get(key, right),
+                  False{},
+                  actual => tck_equal_go(next_fuel, tck_eq_values{value, actual})
+                ),
+                tck_equal_go(next_fuel, tck_eq_maps{rest, right})
+              )
 
 def tck_values_equal(
   left: List<&2, A.CypherValue>,
