@@ -528,13 +528,24 @@ requests at least 32768, and the fuel measure qm(Q, |z| - (I + N)) +
 (|F| - |G|) under qm(Q, f)); DSTEP keeps it over one run (DKL the end,
 DKF the output window full, DKI the input short, in window mode MF), DRV
 ends the drive ok. proof/wlim.bend: out_lim()'s bounds (LIM, LIM3, LIMQ)
-and the fuel's room (QBIG), through U32 comparisons and symbolic
+and the fuel's room (QADD; QBIG no longer used), through U32 comparisons and symbolic
 exponents. proof/wtop.bend: inputs_ok's two modes as facts on the first
 window's size k; proof/wtop2.bend CORE: run's first state has DI (the
 start snapshot, MH{0, fs, ps}, the view z's bits then the pad, the
 tail's bytes and 16 zero bytes, the fuel from fuel >= 4 |z| + 2^20 and
-|out| <= 2^30); proof/wtop3.bend WC: the law, from the stream's
-derivation as cs14's complete_large.
+wratio's |out| <= 2064 |z| <= Q |z|); proof/wtop3.bend WC: the law, from
+the stream's derivation as cs14's complete_large.
+
+64-bit sizes (2026-12-10): the driver keeps absolute offsets (inb, base,
+the end byte, |z| as zn) as U64s, window-relative values as U32s; the law
+asks |z| < 2^64 and |out| < 2^64 (U64 window bases; out can be about
+2064 |z|) over Nat with 2^64 = U64.up(64n, 1n) symbolic (W, hW in wdv),
+and states the end byte over Nat (|z| - |tail|). proof/wu64.bend: the
+U64 facts in Nat terms (ADD32/ADDS no wrap, SUB32, CLAMP = min, EQ/LT/LE).
+wend's ENDW: the end byte is end_at (inb - (q - rpos) or inb + (rpos - q),
+q = rcnt / 8): after a slide the reader's buffer can hold bytes from
+before the window. proof/wratio.bend: tokens are a bit or more (live
+codes) and at most 258 bytes, stored bytes 8 bits: |out| <= 258 per bit.
 
 gzip-frame's source_complete / source_rejected (in progress). Reusable
 over a window (they take any list or array): gch5 GB (the header walk,
