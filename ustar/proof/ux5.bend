@@ -17,13 +17,21 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./sl.bend as SL
 import ./cf2.bend as CF2
-import ./cf3.bend as CF3
 import ./tar5.bend as T5
 import ./hx.bend as HX
 import ./ux1.bend as X1
 import ./ux2.bend as X2
 import ./ux3.bend as X3
 import ./ux4.bend as X4
+import ./ux2s.bend as X2s
+import ./sz.bend as SZ
+import ./dec.bend as DC
+import ../../u64/PROOF.bend as UP
+import ../../u64/proof/nat.bend as Nx
+
+def LA3(+a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +d: List<&2, U32>) -> {List.append(&2, U32, a, List.append(&2, U32, b, List.append(&2, U32, c, d))) == BL.app(a, BL.app(b, BL.app(c, d))) : List<&2, U32>}:
+  +e2 = Equal.trans(List<&2, U32>, List.append(&2, U32, b, List.append(&2, U32, c, d)), List.append(&2, U32, b, BL.app(c, d)), BL.app(b, BL.app(c, d)), Equal.cong(List<&2, U32>, List<&2, U32>, l => List.append(&2, U32, b, l), List.append(&2, U32, c, d), BL.app(c, d), SL.LA(c, d)), SL.LA(b, BL.app(c, d)))
+  Equal.trans(List<&2, U32>, List.append(&2, U32, a, List.append(&2, U32, b, List.append(&2, U32, c, d))), List.append(&2, U32, a, BL.app(b, BL.app(c, d))), BL.app(a, BL.app(b, BL.app(c, d))), Equal.cong(List<&2, U32>, List<&2, U32>, l => List.append(&2, U32, a, l), List.append(&2, U32, b, List.append(&2, U32, c, d)), BL.app(b, BL.app(c, d)), e2), SL.LA(a, BL.app(b, BL.app(c, d))))
 
 # the packed archive
 def AA(d: Nat, xs: List<&2, U32>) -> Array<U32>:
@@ -126,6 +134,17 @@ def L.le(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +h3 = Nt.lt.sub(Nat.add(Pk.lenn(P2), Pk.lenn(data)), Pk.lenn(P3), 1n+Pk.lenn(xs), Equal.sym(Nat, Pk.lenn(P3), Nat.add(Pk.lenn(P2), Pk.lenn(data)), Lk.lenn.app(P2, data)), PLE(xs, P3, BL.app(pad, rest), x3))
   HX.ULE(BL.len(data), n, Pk.lenn(data), Pk.lenn(xs), L.vd(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), hn, Nt.le.trans(Pk.lenn(data), Nat.add(Pk.lenn(P2), Pk.lenn(data)), Pk.lenn(xs), Nt.le.addl(Pk.lenn(P2), Pk.lenn(data)), h3))
 
+# a <= b from their values
+def NLE(+a: U32, +b: U32, +A: Nat, +B: Nat, +ha: {U32.to_nat(a) == A : Nat}, +hb: {U32.to_nat(b) == B : Nat}, +h: {Nat.is_lt(A, 1n+B) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), 1n+U32.to_nat(b)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), 1n+U32.to_nat(b)), Nat.is_lt(A, 1n+B), True{}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), 1n+U32.to_nat(b)), Nat.is_lt(A, 1n+U32.to_nat(b)), Nat.is_lt(A, 1n+B), Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+U32.to_nat(b)), U32.to_nat(a), A, ha), Equal.cong(Nat, Bool, z => Nat.is_lt(A, 1n+z), U32.to_nat(b), B, hb)), h)
+
+def L.leN(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +eX: {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}, +lb: {Pk.lenn(blk) == 512n : Nat}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +size: Nat, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}) -> {Nat.is_lt(U32.to_nat(BL.len(data)), 1n+U32.to_nat(n)) == True{} : Bool}:
+  +P2 = BL.app(pre, blk)
+  +P3 = BL.app(P2, data)
+  +x3 = SH(xs, P2, data, BL.app(pad, rest), SH(xs, pre, blk, BL.app(data, BL.app(pad, rest)), eX))
+  +h3 = Nt.lt.sub(Nat.add(Pk.lenn(P2), Pk.lenn(data)), Pk.lenn(P3), 1n+Pk.lenn(xs), Equal.sym(Nat, Pk.lenn(P3), Nat.add(Pk.lenn(P2), Pk.lenn(data)), Lk.lenn.app(P2, data)), PLE(xs, P3, BL.app(pad, rest), x3))
+  NLE(BL.len(data), n, Pk.lenn(data), Pk.lenn(xs), L.vd(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), hn, Nt.le.trans(Pk.lenn(data), Nat.add(Pk.lenn(P2), Pk.lenn(data)), Pk.lenn(xs), Nt.le.addl(Pk.lenn(P2), Pk.lenn(data)), h3))
+
 # The next header
 # ---------------
 # after the member: xs is pre1 (pre, blk, data, pad), then rest
@@ -195,20 +214,90 @@ def HL(+blk: List<&2, U32>, +kind: U32, +path: List<&2, U32>, +size: Nat, h: U.H
     case U.Header{+hl0, +hm, +hv, +sd, +szo, +hs, +cd, +cko, +hc, +hk, +hp}:
       Equal.trans(Nat, Pk.lenn(blk), List.length(&2, U32, blk), 512n, Equal.sym(Nat, List.length(&2, U32, blk), Pk.lenn(blk), SL.LEN(blk)), hl0)
 
+def HLP(+blk: List<&2, U32>, +kind: U32, +path: List<&2, U32>, h: U.HeaderP<blk, kind, path>) -> {Pk.lenn(blk) == 512n : Nat}:
+  match h:
+    case U.HeaderP{+hl0, +hm, +hv, +cd, +cko, +hc, +hk, +hp}:
+      Equal.trans(Nat, Pk.lenn(blk), List.length(&2, U32, blk), 512n, Equal.sym(Nat, List.length(&2, U32, blk), Pk.lenn(blk), SL.LEN(blk)), hl0)
+
 # header_at on the member's header
-def HDRL(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hG: {Nat.is_lt(Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +eX: {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}, +lb: {Pk.lenn(blk) == 512n : Nat}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +size: Nat, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}, +hR: {U.is_bytes(BL.app(blk, BL.app(data, BL.app(pad, rest)))) == True{} : Bool}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +kind: U32, +path: List<&2, U32>, +h: U.Header<blk, kind, path, size>) -> {Ustar.header_at(AA(d, xs), off, n) == Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), kind, off, False{}} : Ustar.Hdr}:
+def HDRL(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hG: {Nat.is_lt(Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +eX: {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}, +lb: {Pk.lenn(blk) == 512n : Nat}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +size: Nat, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}, +hR: {U.is_bytes(BL.app(blk, BL.app(data, BL.app(pad, rest)))) == True{} : Bool}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +kind: U32, +path: List<&2, U32>, +h: U.Header<blk, kind, path, size>) -> {Ustar.header_at(AA(d, xs), off, n) == Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}} : Ustar.Hdr}:
   X3.HDR(d, hd, h2, xs, hl, pre, blk, BL.app(data, BL.app(pad, rest)), eX, off, hoff, Q, hQ, n, hn, hN, L.M(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), X1.IB.l(blk, BL.app(data, BL.app(pad, rest)), hR), kind, path, size, h, BL.len(data), L.sz(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), d, h2, L.hsb(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), Lb, hLb, Dc, h2c, hQc)
+
+# ... on a HeaderP's: the size its field reads as (a pax size record
+# overrides it)
+def HDRLP(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hG: {Nat.is_lt(Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +eX: {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}, +lb: {Pk.lenn(blk) == 512n : Nat}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +size: Nat, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}, +hR: {U.is_bytes(BL.app(blk, BL.app(data, BL.app(pad, rest)))) == True{} : Bool}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +kind: U32, +path: List<&2, U32>, +h: U.HeaderP<blk, kind, path>) -> {Ustar.header_at(AA(d, xs), off, n) == Ustar.Hdr{AA(d, xs), X1.bs(path), X3.zs(blk), kind, off, False{}} : Ustar.Hdr}:
+  X3.HDRP(d, hd, h2, xs, hl, pre, blk, BL.app(data, BL.app(pad, rest)), eX, off, hoff, Q, hQ, n, hn, hN, L.M(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), X1.IB.l(blk, BL.app(data, BL.app(pad, rest)), hR), kind, path, h, Lb, hLb, Dc, h2c, hQc)
 
 # a pax x header before anything but an entry: its Ov clashes
 def isP(o: U.Ov) -> Bool:
   match o:
     case U.NoPax{}:
       False{}
-    case U.PaxPath{m}:
+    case U.Pax{m, z}:
       True{}
 
-def OVC(-A: Type, +m: Maybe<&2, List<&2, U32>>, e: {U.PaxPath{m} == U.NoPax{} : U.Ov}) -> A:
-  Arr.C1.Bool.clash.tf(A, Equal.cong(U.Ov, Bool, o => isP(o), U.PaxPath{m}, U.NoPax{}, e))
+def OVC(-A: Type, +m: Maybe<&2, List<&2, U32>>, +z: Maybe<&2, Nat>, e: {U.Pax{m, z} == U.NoPax{} : U.Ov}) -> A:
+  Arr.C1.Bool.clash.tf(A, Equal.cong(U.Ov, Bool, o => isP(o), U.Pax{m, z}, U.NoPax{}, e))
+
+# None is not Some
+def isS(o: Maybe<&2, Nat>) -> Bool:
+  match o:
+    case None{}:
+      False{}
+    case Some{x}:
+      True{}
+
+def MAYC(-A: Type, +x: Nat, e: {None{} == Some{x} : Maybe<&2, Nat>}) -> A:
+  Arr.C1.Bool.clash.ft(A, Equal.cong(Maybe<&2, Nat>, Bool, o => isS(o), None{}, Some{x}, e))
+
+def mget(o: Maybe<&2, Nat>) -> Nat:
+  match o:
+    case None{}:
+      0n
+    case Some{x}:
+      x
+
+# no size record (or an empty one): the reader's size string is ""
+def MDN(m: Maybe<&2, List<&2, U32>>, +e: {U.size_val(U.nonempty(m)) == None{} : Maybe<&2, Nat>}) -> {X2.mdef(m, "") == "" : String}:
+  match m:
+    case None{}:
+      {==}
+    case Some{v}:
+      match v:
+        case Nil{}:
+          {==}
+        case Con{+c, +t}:
+          Arr.C1.Bool.clash.tf({X2.mdef(Some{Con{c, t}}, "") == "" : String}, Equal.cong(Maybe<&2, Nat>, Bool, o => isS(o), Some{U.decn(Con{c, t})}, None{}, e))
+
+# x below 2^32: below W (2^64, a variable)
+# x below 2^k: below W = 2^(k + k) (k symbolic: no closed power is met)
+def LTkW(+k: Nat, +x: Nat, +h: {Nat.is_lt(x, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}, +W: Nat, +hW: {U64.up(k, U64.up(k, 1n)) == W : Nat}) -> {Nat.is_lt(x, W) == True{} : Bool}:
+  DC.RWR(x, W, U64.up(k, U64.up(k, 1n)), True{}, Equal.sym(Nat, U64.up(k, U64.up(k, 1n)), W, hW), Nt.lt.sub(x, Nat.add(U64.up(k, 0n), x), U64.up(k, U64.up(k, 1n)), Equal.cong(Nat, Nat, z => Nat.add(z, x), 0n, U64.up(k, 0n), Equal.sym(Nat, U64.up(k, 0n), 0n, Nx.up0(k))), Nx.LT2(k, 0n, x, U64.up(k, 1n), Equal.trans(Bool, Nat.is_lt(x, U64.up(k, 1n)), Nat.is_lt(x, Arr.C4.Nat.up(k, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(x, z), U64.up(k, 1n), Arr.C4.Nat.up(k, 1n), Nx.upE(k, 1n)), h), Nx.pos0(k))))
+
+def LT32W(+x: Nat, +h: {Nat.is_lt(x, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}) -> {Nat.is_lt(x, W) == True{} : Bool}:
+  LTkW(32n, x, h, W, Equal.trans(Nat, U64.up(32n, U64.up(32n, 1n)), U64.up(64n, 1n), W, Nx.e64(1n), hW))
+
+# a size record (decimal digits, the last one's value size2, below 2^32):
+# the reader's size is size2
+# the Con case, the digits' undec given (eU)
+def OVSc(+c: U32, +t: List<&2, U32>, +size2: Nat, +ho: {U.size_val(U.nonempty(Some{Con{c, t}})) == Some{size2} : Maybe<&2, Nat>}, +L2: U32, +eL: {U32.to_nat(L2) == size2 : Nat}, -a: Array<U32>, +nm: String, +Z: U64.U64, +k: U32, +o: U32, +eU: {Ustar.undec(X1.bs(Con{c, t}), U64.zero(), False{}, Ustar.head_digit_dec(X1.bs(Con{c, t}))) == (U64.from_nat(U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n)), False{}) : U64.U64 & Bool}) -> {Ustar.hx_size(X2.mdef(Some{Con{c, t}}, ""), Ustar.Hdr{a, nm, Z, k, o, False{}}) == Ustar.Hdr{a, nm, U64.from_u32(L2), k, o, False{}} : Ustar.Hdr}:
+  +ev = Equal.cong(Maybe<&2, Nat>, Nat, q => mget(q), Some{U.decn(Con{c, t})}, Some{size2}, ho)
+  +eB = Equal.cong(List<&2, U32>, Nat, l => U.decn.go(l, 0n), BL.str_bytes(X1.bs(Con{c, t})), Con{c, t}, X1.SBB(Con{c, t}))
+  +eN = Equal.trans(Nat, U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n), size2, U64.to_nat(U64.from_u32(L2)), Equal.trans(Nat, U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n), U.decn(Con{c, t}), size2, eB, ev), Equal.sym(Nat, U64.to_nat(U64.from_u32(L2)), size2, eL))
+  +eF = Equal.trans(U64.U64, U64.from_nat(U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n)), U64.from_nat(U64.to_nat(U64.from_u32(L2))), U64.from_u32(L2), Equal.cong(Nat, U64.U64, z => U64.from_nat(z), U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n), U64.to_nat(U64.from_u32(L2)), eN), UP.FROMTO(U64.from_u32(L2)))
+  %Equal.sym(U64.U64 & Bool, Ustar.undec(X1.bs(Con{c, t}), U64.zero(), False{}, Ustar.head_digit_dec(X1.bs(Con{c, t}))), (U64.from_nat(U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n)), False{}), eU) : {Ustar.hx_resize(_, Ustar.Hdr{a, nm, Z, k, o, False{}}) == Ustar.Hdr{a, nm, U64.from_u32(L2), k, o, False{}} : Ustar.Hdr}
+  Equal.cong(U64.U64, Ustar.Hdr, z => Ustar.Hdr{a, nm, z, k, o, False{}}, U64.from_nat(U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n)), U64.from_u32(L2), eF)
+
+def OVS(m: Maybe<&2, List<&2, U32>>, +size2: Nat, +ho: {U.size_val(U.nonempty(m)) == Some{size2} : Maybe<&2, Nat>}, +hz: {U.size_ok.go(U.nonempty(m)) == True{} : Bool}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size2, Lk.Bd(D)) == True{} : Bool}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +L2: U32, +eL: {U32.to_nat(L2) == size2 : Nat}, -a: Array<U32>, +nm: String, +Z: U64.U64, +k: U32, +o: U32) -> {Ustar.hx_size(X2.mdef(m, ""), Ustar.Hdr{a, nm, Z, k, o, False{}}) == Ustar.Hdr{a, nm, U64.from_u32(L2), k, o, False{}} : Ustar.Hdr}:
+  match m:
+    case None{}:
+      MAYC({Ustar.hx_size(X2.mdef(None{}, ""), Ustar.Hdr{a, nm, Z, k, o, False{}}) == Ustar.Hdr{a, nm, U64.from_u32(L2), k, o, False{}} : Ustar.Hdr}, size2, ho)
+    case Some{v}:
+      match v:
+        case Nil{}:
+          MAYC({Ustar.hx_size(X2.mdef(Some{[]}, ""), Ustar.Hdr{a, nm, Z, k, o, False{}}) == Ustar.Hdr{a, nm, U64.from_u32(L2), k, o, False{}} : Ustar.Hdr}, size2, ho)
+        case Con{+c, +t}:
+          OVSc(c, t, size2, ho, L2, eL, a, nm, Z, k, o, DC.UDS(X1.bs(Con{c, t}), U64.zero(), 0n, {==}, X2.ALD(Con{c, t}, hz), W, hW, Nt.lt.sub(U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n), size2, W, Equal.trans(Nat, U.decn.go(BL.str_bytes(X1.bs(Con{c, t})), 0n), U.decn(Con{c, t}), size2, Equal.cong(List<&2, U32>, Nat, l => U.decn.go(l, 0n), BL.str_bytes(X1.bs(Con{c, t})), Con{c, t}, X1.SBB(Con{c, t})), Equal.cong(Maybe<&2, Nat>, Nat, q => mget(q), Some{U.decn(Con{c, t})}, Some{size2}, ho)), LT32W(size2, Arr.BP.lt.trans(size2, Lk.Bd(D), Arr.C4.Nat.up(32n, 1n), hsb, Lk.Bd.lt(D, h2)), W, hW))))
 
 # The end
 # -------
@@ -259,7 +348,7 @@ def ESTEP.k(+p: Nat, -A: Array<U32>, +NM: String, +sz: U32, +off: U32, +n: U32, 
 
 # a member in SPEC's form (List.append) as BL.app
 def C.eR(+R: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}) -> {R == BL.app(blk, BL.app(data, BL.app(pad, rest))) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R, List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))), BL.app(blk, BL.app(data, BL.app(pad, rest))), hb, CF3.LA3(blk, data, pad, rest))
+  Equal.trans(List<&2, U32>, R, List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))), BL.app(blk, BL.app(data, BL.app(pad, rest))), hb, LA3(blk, data, pad, rest))
 
 def C.eX(+xs: List<&2, U32>, +pre: List<&2, U32>, +R: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, +hx: {xs == BL.app(pre, R) : List<&2, U32>}) -> {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}:
   Equal.trans(List<&2, U32>, xs, BL.app(pre, R), BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))), hx, Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(pre, l), R, BL.app(blk, BL.app(data, BL.app(pad, rest))), C.eR(R, blk, data, pad, rest, hb)))
@@ -282,9 +371,9 @@ def WE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d,
   +hR2 = C.hR(R, blk, data, pad, rest, hb, hR)
   +lb = HL(blk, kind, path, size, h)
   +eH = HDRL(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2, Q, hQ, kind, path, h)
-  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), kind, off, False{}}, eH) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
-  %Equal.sym(Ustar.Hdr, Ustar.hx_kind(g, Ustar.hx_class(Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), kind, off, False{}}), n), Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), kind, off, False{}}, X4.HXE(g, AA(d, xs), X1.bs(path), BL.len(data), kind, off, n, hk)) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(_), n)) == Laws.files(es) : List<&2, U.Ent>}
-  %Equal.sym(List<&2, U.Ent>, es, U.Ent{kind, U.pick_path(U.NoPax{}, path), data} <> es1, he) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), kind, off, False{}}), n)) == Laws.files(_) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}}, eH) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.hx_kind(g, Ustar.hx_class(Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}}), n), Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}}, X4.HXE(g, AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, n, hk)) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(_), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(List<&2, U.Ent>, es, U.Ent{kind, U.pick_path(U.NoPax{}, path), data} <> es1, he) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}}), n)) == Laws.files(_) : List<&2, U.Ent>}
   ESTEP.k(p, AA(d, xs), X1.bs(path), BL.len(data), off, n, path, X1.SBB(path), data, L.rng(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2), es1, IH, U32.is_eq(kind, 53))
 
 # A pax g header: skipped (hx_kind's fuel step); IH is the walk from the
@@ -294,12 +383,13 @@ def WPG(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +hR2 = C.hR(R, blk, data, pad, rest, hb, hR)
   +lb = HL(blk, 103, path, size, h)
   +eH = HDRL(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2, Q, hQ, 103, path, h)
-  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), 103, off, False{}}, eH) : {Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), 103, off, False{}}, eH) : {Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(U32, U64.clamp(U64.from_u32(BL.len(data)), n), BL.len(data), SZ.MINU(BL.len(data), n, L.leN(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP))) : {Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(q, Ustar.hx_class(Ustar.header_at(AA(d, xs), Ustar.hx_next(off, _), n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
   IH
 
 # A pax x header, then its entry: the records read as the entry's path;
 # IH is the walk after the entry
-def WPXE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hG: {Nat.is_lt(Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}, +pre: List<&2, U32>, +R: List<&2, U32>, +es: List<&2, U.Ent>, +blk: List<&2, U32>, +path: List<&2, U32>, +size: Nat, +h: U.Header<blk, 120, path, size>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}, +kvs: List<&2, U.Kv>, +rs: U.Recs<data, kvs>, +hx: {xs == BL.app(pre, R) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +hR: {U.is_bytes(R) == True{} : Bool}, +p: Nat, +q: Nat, +blk2: List<&2, U32>, +kind2: U32, +path2: List<&2, U32>, +size2: Nat, +h2e: U.Header<blk2, kind2, path2, size2>, +data2: List<&2, U32>, +pad2: List<&2, U32>, +rest2: List<&2, U32>, +hb2: {rest == List.append(&2, U32, blk2, List.append(&2, U32, data2, List.append(&2, U32, pad2, rest2))) : List<&2, U32>}, +eD2: {List.length(&2, U32, data2) == size2 : Nat}, +eP2: {List.length(&2, U32, pad2) == U.pad512(size2) : Nat}, +es1: List<&2, U.Ent>, +he2: {es == U.Ent{kind2, U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), data2} <> es1 : List<&2, U.Ent>}, +IH: {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), ((off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32) + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>}) -> {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}:
+def WPXE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hG: {Nat.is_lt(Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n)) == True{} : Bool}, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}, +pre: List<&2, U32>, +R: List<&2, U32>, +es: List<&2, U.Ent>, +blk: List<&2, U32>, +path: List<&2, U32>, +size: Nat, +h: U.Header<blk, 120, path, size>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, +eD: {List.length(&2, U32, data) == size : Nat}, +eP: {List.length(&2, U32, pad) == U.pad512(size) : Nat}, +kvs: List<&2, U.Kv>, +rs: U.Recs<data, kvs>, +hx: {xs == BL.app(pre, R) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +hR: {U.is_bytes(R) == True{} : Bool}, +p: Nat, +q: Nat, +blk2: List<&2, U32>, +kind2: U32, +path2: List<&2, U32>, +size2: Nat, +lb2: {Pk.lenn(blk2) == 512n : Nat}, +Z2: U64.U64, +data2: List<&2, U32>, +pad2: List<&2, U32>, +rest2: List<&2, U32>, +hb2: {rest == List.append(&2, U32, blk2, List.append(&2, U32, data2, List.append(&2, U32, pad2, rest2))) : List<&2, U32>}, +eD2: {List.length(&2, U32, data2) == size2 : Nat}, +eP2: {List.length(&2, U32, pad2) == U.pad512(size2) : Nat}, +es1: List<&2, U.Ent>, +he2: {es == U.Ent{kind2, U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), data2} <> es1 : List<&2, U.Ent>}, +eH2: {Ustar.header_at(AA(d, xs), (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), n) == Ustar.Hdr{AA(d, xs), X1.bs(path2), Z2, kind2, (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), False{}} : Ustar.Hdr}, +eZ: {Ustar.hx_size(Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), Z2, kind2, (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), False{}}) == Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), U64.from_u32(BL.len(data2)), kind2, (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), False{}} : Ustar.Hdr}, +IH: {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), ((off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32) + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>}) -> {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}:
   +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
   +hR2 = C.hR(R, blk, data, pad, rest, hb, hR)
   +lb = HL(blk, 120, path, size, h)
@@ -307,20 +397,20 @@ def WPXE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
   +eX3 = C.eX(xs, P1, rest, blk2, data2, pad2, rest2, hb2, hx1)
   +hR3 = C.hR(rest, blk2, data2, pad2, rest2, hb2, N.ib(blk, data, pad, rest, hR2))
-  +lb2 = HL(blk2, kind2, path2, size2, h2e)
   +nx = (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32)
   +Q1 = Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data)))))))
   +hoff1 = N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP)
   +hQ1 = N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ)
   +eH = HDRL(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2, Q, hQ, 120, path, h)
-  +eH2 = HDRL(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, hR3, Q1, hQ1, kind2, path2, h2e)
   +hbl = Nt.lt.sub(List.length(&2, U32, data), Pk.lenn(data), Lk.Bd(d), SL.LEN(data), L.sb(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP))
   +eNM = Equal.trans(List<&2, U32>, BL.str_bytes(Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""))), U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, BL.str_bytes(X1.bs(path2))), U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), X2.PXN(data, kvs, rs, X1.bs(path2), d, h2, hbl), Equal.cong(List<&2, U32>, List<&2, U32>, l => U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, l), BL.str_bytes(X1.bs(path2)), path2, X1.SBB(path2)))
-  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), BL.len(data), 120, off, False{}}, eH) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), off, n), Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), 120, off, False{}}, eH) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(1n+q, Ustar.hx_class(_), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(U32, U64.clamp(U64.from_u32(BL.len(data)), n), BL.len(data), SZ.MINU(BL.len(data), n, L.leN(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP))) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_name(Ustar.bytes_str(AA(d, xs), (off + 512 : U32), Ustar.pick(U64.le(U64.from_u32(BL.len(data)), U64.from_u32(n)), _, 0)), Ustar.hx_next(off, _), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
   %Equal.sym(Bool, U32.is_le(BL.len(data), n), True{}, L.le(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP)) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_name(Ustar.bytes_str(AA(d, xs), (off + 512 : U32), Ustar.pick(_, BL.len(data), 0)), nx, n)), n)) == Laws.files(es) : List<&2, U.Ent>}
   %Equal.sym(Array<U32> & String, Ustar.bytes_str(AA(d, xs), (off + 512 : U32), BL.len(data)), (AA(d, xs), X1.bs(data)), L.rds(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2)) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_name(_, nx, n)), n)) == Laws.files(es) : List<&2, U.Ent>}
-  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), nx, n), Ustar.Hdr{AA(d, xs), X1.bs(path2), BL.len(data2), kind2, nx, False{}}, eH2) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_rename(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), _)), n)) == Laws.files(es) : List<&2, U.Ent>}
-  %Equal.sym(List<&2, U.Ent>, es, U.Ent{kind2, U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), data2} <> es1, he2) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_rename(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), Ustar.Hdr{AA(d, xs), X1.bs(path2), BL.len(data2), kind2, nx, False{}})), n)) == Laws.files(_) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.header_at(AA(d, xs), nx, n), Ustar.Hdr{AA(d, xs), X1.bs(path2), Z2, kind2, nx, False{}}, eH2) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_size(Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), Ustar.hx_rename(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), _))), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(Ustar.Hdr, Ustar.hx_size(Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), Z2, kind2, nx, False{}}), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), U64.from_u32(BL.len(data2)), kind2, nx, False{}}, eZ) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(_), n)) == Laws.files(es) : List<&2, U.Ent>}
+  %Equal.sym(List<&2, U.Ent>, es, U.Ent{kind2, U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), data2} <> es1, he2) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), U64.from_u32(BL.len(data2)), kind2, nx, False{}}), n)) == Laws.files(_) : List<&2, U.Ent>}
   ESTEP.k(p, AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), BL.len(data2), nx, n, U.pick_path(U.Pax{U.pax_path(kvs), U.pax_size(kvs)}, path2), eNM, data2, L.rng(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, hR3), es1, IH, U32.is_eq(kind2, 53))
 
 # a fuel with a bound below it is a successor
@@ -344,48 +434,84 @@ def WX(fu: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is
       Nt.lt0.no({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, Pk.lenn(R), hu)
     case 1n+(+u) U.End{+hv, +k, +hk, +hb, +he}:
       WEND(d, hd, h2, xs, hl, n, hn, hN, pre, R, es, k, hk, hb, he, hx, off, hoff, Q, hQ, f, g)
-    case 1n+(+u) U.Entry{+blk, +kind, +path, +size, +h, +hk, +data, +pad, +rest, +hb, +eD, +eP, +es1, +r, +he}:
-      match f:
-        case 0n:
-          Nt.lt0.no({Laws.ents(T.xwalk_go(0n, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, Pk.lenn(R), hf)
-        case 1n+(+p):
-          +lb = HL(blk, kind, path, size, h)
-          +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
-          +P1 = BL.app(pre, BL.app(blk, BL.app(data, pad)))
-          +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
-          +IH : {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>} = WX(u, d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P1, rest, es1, r, hx1, (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data))))))), N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ), N.ib(blk, data, pad, rest, C.hR(R, blk, data, pad, rest, hb, hR)), C.f(R, blk, data, pad, rest, hb, lb, u, hu), p, C.f(R, blk, data, pad, rest, hb, lb, p, hf), 1n+U32.to_nat((n / 512 : U32)), Nt.ltB(Pk.lenn(rest), Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n), SLE(xs, P1, rest, hx1), hG))
-          WE(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, R, es, blk, kind, path, size, h, hk, data, pad, rest, hb, eD, eP, es1, he, hx, off, hoff, Q, hQ, hR, p, g, IH)
-    case 1n+(+u) U.PaxX{+hv, +blk, +path, +size, +h, +data, +pad, +rest, +hb, +eD, +eP, +kvs, +rs, +r}:
+    case 1n+(+u) U.Entry{+blk, +kind, +path, +size, +eh, +hk, +data, +pad, +rest, +hb, +eD, +eP, +es1, +r, +he}:
+      match eh:
+        case U.Over{+ho, +h}:
+          MAYC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, size, ho)
+        case U.Own{+ho, +h}:
+            match f:
+              case 0n:
+                Nt.lt0.no({Laws.ents(T.xwalk_go(0n, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, Pk.lenn(R), hf)
+              case 1n+(+p):
+                +lb = HL(blk, kind, path, size, h)
+                +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
+                +P1 = BL.app(pre, BL.app(blk, BL.app(data, pad)))
+                +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
+                +IH : {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>} = WX(u, d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P1, rest, es1, r, hx1, (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32), N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP), Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data))))))), N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ), N.ib(blk, data, pad, rest, C.hR(R, blk, data, pad, rest, hb, hR)), C.f(R, blk, data, pad, rest, hb, lb, u, hu), p, C.f(R, blk, data, pad, rest, hb, lb, p, hf), 1n+U32.to_nat((n / 512 : U32)), Nt.ltB(Pk.lenn(rest), Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n), SLE(xs, P1, rest, hx1), hG))
+                WE(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, R, es, blk, kind, path, size, h, hk, data, pad, rest, hb, eD, eP, es1, he, hx, off, hoff, Q, hQ, hR, p, g, IH)
+    case 1n+(+u) U.PaxX{+hv, +blk, +path, +size, +h, +data, +pad, +rest, +hb, +eD, +eP, +kvs, +rs, +hz, +r}:
       match r:
         case U.End{+hv2, +k2, +hk2, +hb2, +he2}:
-          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), hv2)
-        case U.Entry{+blk2, +kind2, +path2, +size2, +h2e, +hk2, +data2, +pad2, +rest2, +hb2, +eD2, +eP2, +es1, +r2, +he2}:
-          +ef = SUC(f, Pk.lenn(R), hf)
-          +eg = SUC(g, Pk.lenn(R), hg)
-          +p = X2.pr(f)
-          +q = X2.pr(g)
-          +hf1 = Nt.lt.sub2(Pk.lenn(R), Nat.mul(1n+p, 512n), Nat.mul(f, 512n), Equal.cong(Nat, Nat, z => Nat.mul(z, 512n), 1n+p, f, Equal.sym(Nat, f, 1n+p, ef)), hf)
-          +lb = HL(blk, 120, path, size, h)
-          +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
-          +P1 = BL.app(pre, BL.app(blk, BL.app(data, pad)))
-          +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
-          +lb2 = HL(blk2, kind2, path2, size2, h2e)
-          +eX3 = C.eX(xs, P1, rest, blk2, data2, pad2, rest2, hb2, hx1)
-          +nx = (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32)
-          +Q1 = Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data)))))))
-          +hoff1 = N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP)
-          +hQ1 = N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ)
-          +P2 = BL.app(P1, BL.app(blk2, BL.app(data2, pad2)))
-          +hx2 = N.x(xs, P1, blk2, data2, pad2, rest2, eX3)
-          +hR3 = C.hR(rest, blk2, data2, pad2, rest2, hb2, N.ib(blk, data, pad, rest, C.hR(R, blk, data, pad, rest, hb, hR)))
-          +IH : {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), ((off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32) + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>} = WX(u, d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P2, rest2, es1, r2, hx2, (nx + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), N.off(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2), Nat.add(Q1, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data2)), U32.to_nat(Ustar.pad32(BL.len(data2))))))), N.q(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, Q1, hQ1), N.ib(blk2, data2, pad2, rest2, hR3), C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(u, 512n), C.f(R, blk, data, pad, rest, hb, lb, u, hu)), p, C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(p, 512n), C.f(R, blk, data, pad, rest, hb, lb, p, hf1)), 1n+U32.to_nat((n / 512 : U32)), Nt.ltB(Pk.lenn(rest2), Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n), SLE(xs, P2, rest2, hx2), hG))
-          %Equal.sym(Nat, f, 1n+p, ef) : {Laws.ents(T.xwalk_go(_, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
-          %Equal.sym(Nat, g, 1n+q, eg) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(_, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
-          WPXE(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, R, es, blk, path, size, h, data, pad, rest, hb, eD, eP, kvs, rs, hx, off, hoff, Q, hQ, hR, p, q, blk2, kind2, path2, size2, h2e, data2, pad2, rest2, hb2, eD2, eP2, es1, he2, IH)
-        case U.PaxX{+hv2, +blk2, +path2, +size2, +h2e, +data2, +pad2, +rest2, +hb2, +eD2, +eP2, +kvs2, +rs2, +r2}:
-          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), hv2)
+          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), U.pax_size(kvs), hv2)
+        case U.Entry{+blk2, +kind2, +path2, +size2, +eh2, +hk2, +data2, +pad2, +rest2, +hb2, +eD2, +eP2, +es1, +r2, +he2}:
+          match eh2:
+            case U.Own{+ho, +hh}:
+              +ef = SUC(f, Pk.lenn(R), hf)
+              +eg = SUC(g, Pk.lenn(R), hg)
+              +p = X2.pr(f)
+              +q = X2.pr(g)
+              +hf1 = Nt.lt.sub2(Pk.lenn(R), Nat.mul(1n+p, 512n), Nat.mul(f, 512n), Equal.cong(Nat, Nat, z => Nat.mul(z, 512n), 1n+p, f, Equal.sym(Nat, f, 1n+p, ef)), hf)
+              +lb = HL(blk, 120, path, size, h)
+              +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
+              +P1 = BL.app(pre, BL.app(blk, BL.app(data, pad)))
+              +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
+              +eX3 = C.eX(xs, P1, rest, blk2, data2, pad2, rest2, hb2, hx1)
+              +nx = (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32)
+              +Q1 = Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data)))))))
+              +hoff1 = N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP)
+              +hQ1 = N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ)
+              +P2 = BL.app(P1, BL.app(blk2, BL.app(data2, pad2)))
+              +hx2 = N.x(xs, P1, blk2, data2, pad2, rest2, eX3)
+              +hR3 = C.hR(rest, blk2, data2, pad2, rest2, hb2, N.ib(blk, data, pad, rest, C.hR(R, blk, data, pad, rest, hb, hR)))
+              +lb2 = HL(blk2, kind2, path2, size2, hh)
+              +IH : {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), ((off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32) + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>} = WX(u, d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P2, rest2, es1, r2, hx2, (nx + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), N.off(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2), Nat.add(Q1, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data2)), U32.to_nat(Ustar.pad32(BL.len(data2))))))), N.q(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, Q1, hQ1), N.ib(blk2, data2, pad2, rest2, hR3), C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(u, 512n), C.f(R, blk, data, pad, rest, hb, lb, u, hu)), p, C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(p, 512n), C.f(R, blk, data, pad, rest, hb, lb, p, hf1)), 1n+U32.to_nat((n / 512 : U32)), Nt.ltB(Pk.lenn(rest2), Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n), SLE(xs, P2, rest2, hx2), hG))
+              %Equal.sym(Nat, f, 1n+p, ef) : {Laws.ents(T.xwalk_go(_, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+              %Equal.sym(Nat, g, 1n+q, eg) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(_, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+              +eH2 = HDRL(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, hR3, Q1, hQ1, kind2, path2, hh)
+              +hbl = Nt.lt.sub(List.length(&2, U32, data), Pk.lenn(data), Lk.Bd(d), SL.LEN(data), L.sb(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP))
+              +ePS = Equal.trans(String, Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), X2.mdef(U.last_size(kvs), ""), "", X2s.PXS(data, kvs, rs, d, h2, hbl), MDN(U.last_size(kvs), ho))
+              +eZ = Equal.cong(String, Ustar.Hdr, z => Ustar.hx_size(z, Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), U64.from_u32(BL.len(data2)), kind2, nx, False{}}), Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), "", ePS)
+              WPXE(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, R, es, blk, path, size, h, data, pad, rest, hb, eD, eP, kvs, rs, hx, off, hoff, Q, hQ, hR, p, q, blk2, kind2, path2, size2, lb2, U64.from_u32(BL.len(data2)), data2, pad2, rest2, hb2, eD2, eP2, es1, he2, eH2, eZ, IH)
+            case U.Over{+ho, +hh}:
+              +ef = SUC(f, Pk.lenn(R), hf)
+              +eg = SUC(g, Pk.lenn(R), hg)
+              +p = X2.pr(f)
+              +q = X2.pr(g)
+              +hf1 = Nt.lt.sub2(Pk.lenn(R), Nat.mul(1n+p, 512n), Nat.mul(f, 512n), Equal.cong(Nat, Nat, z => Nat.mul(z, 512n), 1n+p, f, Equal.sym(Nat, f, 1n+p, ef)), hf)
+              +lb = HL(blk, 120, path, size, h)
+              +eX = C.eX(xs, pre, R, blk, data, pad, rest, hb, hx)
+              +P1 = BL.app(pre, BL.app(blk, BL.app(data, pad)))
+              +hx1 = N.x(xs, pre, blk, data, pad, rest, eX)
+              +eX3 = C.eX(xs, P1, rest, blk2, data2, pad2, rest2, hb2, hx1)
+              +nx = (off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32)
+              +Q1 = Nat.add(Q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data)), U32.to_nat(Ustar.pad32(BL.len(data)))))))
+              +hoff1 = N.off(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP)
+              +hQ1 = N.q(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, Q, hQ)
+              +P2 = BL.app(P1, BL.app(blk2, BL.app(data2, pad2)))
+              +hx2 = N.x(xs, P1, blk2, data2, pad2, rest2, eX3)
+              +hR3 = C.hR(rest, blk2, data2, pad2, rest2, hb2, N.ib(blk, data, pad, rest, C.hR(R, blk, data, pad, rest, hb, hR)))
+              +lb2 = HLP(blk2, kind2, path2, hh)
+              +IH : {Laws.ents(T.xwalk_go(p, T.hdr_step(Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(Ustar.header_at(AA(d, xs), ((off + 512 + BL.len(data) + Ustar.pad32(BL.len(data)) : U32) + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), n)), n)), n)) == Laws.files(es1) : List<&2, U.Ent>} = WX(u, d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P2, rest2, es1, r2, hx2, (nx + 512 + BL.len(data2) + Ustar.pad32(BL.len(data2)) : U32), N.off(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2), Nat.add(Q1, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(data2)), U32.to_nat(Ustar.pad32(BL.len(data2))))))), N.q(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, Q1, hQ1), N.ib(blk2, data2, pad2, rest2, hR3), C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(u, 512n), C.f(R, blk, data, pad, rest, hb, lb, u, hu)), p, C.l(rest, blk2, data2, pad2, rest2, hb2, lb2, Nat.mul(p, 512n), C.f(R, blk, data, pad, rest, hb, lb, p, hf1)), 1n+U32.to_nat((n / 512 : U32)), Nt.ltB(Pk.lenn(rest2), Pk.lenn(xs), Nat.mul(1n+U32.to_nat((n / 512 : U32)), 512n), SLE(xs, P2, rest2, hx2), hG))
+              %Equal.sym(Nat, f, 1n+p, ef) : {Laws.ents(T.xwalk_go(_, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+              %Equal.sym(Nat, g, 1n+q, eg) : {Laws.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.hx_kind(_, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}
+              +eH2 = HDRLP(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2, hR3, Q1, hQ1, kind2, path2, hh)
+              +hbl = Nt.lt.sub(List.length(&2, U32, data), Pk.lenn(data), Lk.Bd(d), SL.LEN(data), L.sb(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP))
+              +eZ = Equal.trans(Ustar.Hdr, Ustar.hx_size(Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), X3.zs(blk2), kind2, nx, False{}}), Ustar.hx_size(X2.mdef(U.last_size(kvs), ""), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), X3.zs(blk2), kind2, nx, False{}}), Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), U64.from_u32(BL.len(data2)), kind2, nx, False{}}, Equal.cong(String, Ustar.Hdr, z => Ustar.hx_size(z, Ustar.Hdr{AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), X3.zs(blk2), kind2, nx, False{}}), Ustar.pax_size(String.length(X1.bs(data)), X1.bs(data), ""), X2.mdef(U.last_size(kvs), ""), X2s.PXS(data, kvs, rs, d, h2, hbl)), OVS(U.last_size(kvs), size2, ho, hz, d, h2, Nt.lt.sub(size2, Pk.lenn(data2), Lk.Bd(d), Equal.trans(Nat, size2, List.length(&2, U32, data2), Pk.lenn(data2), Equal.sym(Nat, List.length(&2, U32, data2), size2, eD2), SL.LEN(data2)), L.sb(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2)), U64.up(64n, 1n), {==}, BL.len(data2), L.sz(d, hd, h2, xs, hl, n, hn, hN, P1, blk2, data2, pad2, rest2, eX3, lb2, nx, hoff1, size2, eD2, eP2), AA(d, xs), Ustar.pick_s(String.eq(Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), ""), ""), X1.bs(path2), Ustar.pax_path(String.length(X1.bs(data)), X1.bs(data), "")), X3.zs(blk2), kind2, nx))
+              WPXE(d, hd, h2, xs, hl, n, hn, hN, hG, Lb, hLb, Dc, h2c, hQc, pre, R, es, blk, path, size, h, data, pad, rest, hb, eD, eP, kvs, rs, hx, off, hoff, Q, hQ, hR, p, q, blk2, kind2, path2, size2, lb2, X3.zs(blk2), data2, pad2, rest2, hb2, eD2, eP2, es1, he2, eH2, eZ, IH)
+        case U.PaxX{+hv2, +blk2, +path2, +size2, +h2e, +data2, +pad2, +rest2, +hb2, +eD2, +eP2, +kvs2, +rs2, +hz2, +r2}:
+          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), U.pax_size(kvs), hv2)
         case U.PaxG{+hv2, +blk2, +path2, +size2, +h2e, +data2, +pad2, +rest2, +hb2, +eD2, +eP2, +kvs2, +rs2, +r2}:
-          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), hv2)
+          OVC({Laws.ents(T.xwalk_go(f, T.hdr_step(Ustar.hx_kind(g, Ustar.hx_class(Ustar.header_at(AA(d, xs), off, n)), n)), n)) == Laws.files(es) : List<&2, U.Ent>}, U.pax_path(kvs), U.pax_size(kvs), hv2)
     case 1n+(+u) U.PaxG{+hv, +blk, +path, +size, +h, +data, +pad, +rest, +hb, +eD, +eP, +kvs, +rs, +r}:
       match g:
         case 0n:
