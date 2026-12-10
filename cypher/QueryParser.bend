@@ -31,17 +31,16 @@ def parsed_value(
       None{}
 
 def state_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(List.length(&2, T.CypherToken, tokens), 1n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def expression_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(Nat.mul(List.length(&2, T.CypherToken, tokens), 64n), 512n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def update_fuel(state: P.CypherParseState) -> Nat:
-  Nat.add(Nat.mul(state_fuel(state), 32n), 64n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 # --- Return items ------------------------------------------------------------
 

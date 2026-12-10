@@ -845,7 +845,7 @@ def parse_expression_lex(
       parse_bind(
         A.CypherExpr,
         A.CypherExpr,
-        parse_expression(state, 256n),
+        parse_expression(state, 1073741824n),
         expr => next_state => parse_expression_end(expr, next_state)
       )
 

@@ -94,14 +94,12 @@ def parse_labels_go(
               P.parse_ok{List.reverse(&2, String, acc), state}
 
 def labels_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(List.length(&2, T.CypherToken, tokens), 1n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def expression_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(Nat.mul(List.length(&2, T.CypherToken, tokens), 64n), 512n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def parse_labels_colon(
   colon: Bool,

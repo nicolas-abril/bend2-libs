@@ -14,9 +14,8 @@ import ./ExtendedParser.bend as E
 # --- Fuel --------------------------------------------------------------------
 
 def procedure_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      Nat.add(List.length(&2, T.CypherToken, tokens), 512n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 # --- Arguments ---------------------------------------------------------------
 
