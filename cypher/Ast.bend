@@ -37,6 +37,27 @@ type CypherRelationshipValue is Data:
     properties: List<&2, CypherMapEntry>,
   }
 
+# --- Temporal values ----------------------------------------------------------
+#
+# Structured, canonical: two equal values have the same fields. Signed numbers
+# are two's complement: a year and a zone offset (in seconds) in one U32, a
+# duration's months, days and seconds in a CypherI64 (high word, low word).
+
+type CypherI64 is Data:
+  cypher_i64{hi: U32, lo: U32}
+
+# a proleptic Gregorian date (year signed)
+type CypherDate is Data:
+  cypher_ymd{year: U32, month: U32, day: U32}
+
+# a time of day: nano is the nanosecond of the second
+type CypherClock is Data:
+  cypher_hms{hour: U32, minute: U32, second: U32, nano: U32}
+
+# months, days and seconds signed; nanos from 0 to 999999999 (added to seconds)
+type CypherDuration is Data:
+  cypher_dur{months: CypherI64, days: CypherI64, seconds: CypherI64, nanos: U32}
+
 type CypherValue is Data:
   cypher_null{}
   cypher_bool{value: Bool}
@@ -46,12 +67,12 @@ type CypherValue is Data:
   cypher_float{value: FL.F64}
   cypher_string{value: String}
   cypher_bytes{value: List<&2, U32>}
-  cypher_date{value: String}
-  cypher_time{value: String}
-  cypher_local_time{value: String}
-  cypher_local_datetime{value: String}
-  cypher_datetime{value: String}
-  cypher_duration{value: String}
+  cypher_date{date: CypherDate}
+  cypher_time{clock: CypherClock, offset: U32}
+  cypher_local_time{clock: CypherClock}
+  cypher_local_datetime{date: CypherDate, clock: CypherClock}
+  cypher_datetime{date: CypherDate, clock: CypherClock, offset: U32, zone: String}
+  cypher_duration{duration: CypherDuration}
   cypher_point{value: String}
   cypher_list{value: List<&2, CypherValue>}
   cypher_map{value: List<&2, CypherMapEntry>}
