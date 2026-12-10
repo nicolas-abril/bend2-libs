@@ -110,15 +110,25 @@ def procedure_output_env_go(
       +output_name = R.runtime_maybe_fold(String, String, alias, name, output => output)
       procedure_output_env_go(rest, procedure_env, R.env_set(output_name, value, acc))
 
-def procedure_output_env(
-  yields: List<&2, A.CypherYieldItem>,
-  procedure_env: List<&2, R.CypherBinding>
-) -> List<&2, R.CypherBinding>:
+def yields_all(+yields: List<&2, A.CypherYieldItem>) -> Bool:
   match yields:
     case Nil{}:
-      procedure_env
+      True{}
+    case [A.cypher_yield_item{name, _}]:
+      String.eq(name, "*")
     case _:
-      procedure_output_env_go(yields, procedure_env, Nil{})
+      False{}
+
+def procedure_output_env(
+  +yields: List<&2, A.CypherYieldItem>,
+  +procedure_env: List<&2, R.CypherBinding>
+) -> List<&2, R.CypherBinding>:
+  Bool.pick(
+    List<&2, R.CypherBinding>,
+    yields_all(yields),
+    procedure_env,
+    procedure_output_env_go(yields, procedure_env, Nil{})
+  )
 
 def procedure_output_passes(value: A.CypherValue) -> Bool:
   match value:
@@ -278,7 +288,7 @@ def procedure_type_base(+type_name: String) -> String:
   Bool.pick(
     String,
     String.ends_with(type_name, "?"),
-    String.drop(type_name, Nat.sub(String.length(type_name), 1n)),
+    String.take(type_name, Nat.sub(String.length(type_name), 1n)),
     type_name
   )
 
@@ -323,6 +333,26 @@ def procedure_args_match_types_go(
       )
     case _ _:
       False{}
+
+# An INTEGER argument for a FLOAT parameter is converted to a float.
+def coerce_argument(+type_name: String, +value: A.CypherValue) -> A.CypherValue:
+  match value:
+    case A.cypher_integer{_}:
+      Bool.pick(A.CypherValue, String.eq(procedure_type_base(type_name), "FLOAT"), A.cypher_float{R.integer_to_float(value)}, value)
+    case A.cypher_negative_integer{_}:
+      Bool.pick(A.CypherValue, String.eq(procedure_type_base(type_name), "FLOAT"), A.cypher_float{R.integer_to_float(value)}, value)
+    case _:
+      value
+
+def coerce_arguments_go(
+  types: List<&2, String>,
+  +args: List<&2, A.CypherValue>
+) -> List<&2, A.CypherValue>:
+  match types args:
+    case type_name <> rest_types value <> rest_args:
+      coerce_argument(type_name, value) <> coerce_arguments_go(rest_types, rest_args)
+    case _ _:
+      args
 
 def table_row_matches_go(
   +row: List<&2, A.CypherMapEntry>,
@@ -398,7 +428,7 @@ def run_table_procedure(
         Bool.pick(
           R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
           procedure_args_match_types_go(input_types, args),
-          R.eval_ok{run_table_rows_go(rows, input_names, output_names, args, Nil{})},
+          R.eval_ok{run_table_rows_go(rows, input_names, output_names, coerce_arguments_go(input_types, args), Nil{})},
           R.eval_error{R.runtime_type_error{"procedure argument", "value"}}
         ),
         R.eval_error{R.runtime_function_arity{"procedure", expected, actual}}
@@ -493,19 +523,40 @@ def env_procedure_args_go(
         value => env_procedure_args_go(rest, env, params, value <> acc)
       )
 
+def arguments_are_implicit(+expressions: List<&2, A.CypherExpr>) -> Bool:
+  match expressions:
+    case [A.expr_star{}]:
+      True{}
+    case _:
+      False{}
+
+# Implicit arguments (`CALL ns.proc` without parentheses) are the variables or
+# parameters named like the procedure's inputs.
+def implicit_procedure_args(
+  kind: CypherProcedureKind,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, A.CypherValue>>:
+  match kind:
+    case procedure_kind_table{input_names, _, _, _, _}:
+      env_procedure_args_go(input_names, env, params, Nil{})
+    case _:
+      R.eval_ok{Nil{}}
+
 def procedure_effective_args(
   kind: CypherProcedureKind,
-  expressions: List<&2, A.CypherExpr>,
+  +expressions: List<&2, A.CypherExpr>,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
-  match kind expressions:
-    case procedure_kind_table{input_names, _, _, _, _} Nil{}:
-      env_procedure_args_go(input_names, env, params, Nil{})
-    case _ _:
-      eval_args_go(fuel, expressions, db, env, params, Nil{})
+  Bool.pick(
+    R.CypherEval<List<&2, A.CypherValue>>,
+    arguments_are_implicit(expressions),
+    implicit_procedure_args(kind, env, params),
+    eval_args_go(fuel, expressions, db, env, params, Nil{})
+  )
 
 def eval_found_procedure(
   call: A.CypherProcedureCall,

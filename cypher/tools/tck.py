@@ -116,14 +116,6 @@ UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
         }.items()
         for line in lines
     },
-    ("clauses/call/Call2.feature", 72): "procedure implicit arguments are unsupported",
-    ("clauses/call/Call2.feature", 95): "procedure implicit arguments are unsupported",
-    ("clauses/call/Call3.feature", 95): "procedure argument coercion is unsupported",
-    ("clauses/call/Call3.feature", 109): "procedure argument coercion is unsupported",
-    ("clauses/call/Call1.feature", 194): "unknown procedures are unsupported",
-    ("clauses/call/Call1.feature", 202): "unknown procedures are unsupported",
-    ("clauses/delete/Delete5.feature", 179): "compile-time delete validation is unsupported",
-    ("expressions/list/List6.feature", 85): "compile-time size validation is unsupported",
     ("expressions/quantifier/Quantifier10.feature", 56): "deterministic rand invariant is unsupported",
     ("expressions/aggregation/Aggregation3.feature", 51): "evaluation fuel is insufficient",
     ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",

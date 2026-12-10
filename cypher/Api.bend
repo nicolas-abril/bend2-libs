@@ -9,6 +9,7 @@ import ./ProcedureEval.bend as PE
 import ./ProjectionEval.bend as PRJ
 import ./ScriptParser.bend as SP
 import ./ScriptEval.bend as SE
+import ./Semantic.bend as SEM
 
 # Public parse/eval entry points for openCypher queries and transaction scripts.
 
@@ -24,14 +25,20 @@ def parse_script(text: String) -> P.CypherParse<A.CypherScript>:
 def run_query_parse_with_procedures(
   result: P.CypherParse<A.CypherQuery>,
   db: R.CypherDatabase,
-  params: List<&2, R.CypherBinding>,
-  procedures: List<&2, PE.CypherProcedure>
+  +params: List<&2, R.CypherBinding>,
+  +procedures: List<&2, PE.CypherProcedure>
 ) -> R.CypherEval<QE.CypherQueryResult>:
   match result:
     case P.parse_error{message, offset}:
       R.eval_error{R.runtime_parse_error{message, offset}}
-    case P.parse_ok{query, _}:
-      QE.eval_query_default(query, db, params, procedures)
+    case P.parse_ok{+query, _}:
+      E.eval_fold(
+        Bool,
+        R.CypherEval<QE.CypherQueryResult>,
+        SEM.check_query(query, params, procedures),
+        error => R.eval_error{error},
+        ok => QE.eval_query_default(query, db, params, procedures)
+      )
 
 def run_query_parse(
   result: P.CypherParse<A.CypherQuery>,

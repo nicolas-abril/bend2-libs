@@ -2415,6 +2415,28 @@ def to_lower_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case _:
       type_error("string", value)
 
+# Entities deleted earlier in the query are marked by an id prefixed by
+# "deleted:" (see BasicUpdateEval.mark_deleted_state).
+def entity_deleted(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_node{A.cypher_node_value{id, _, _}}:
+      String.starts_with(id, "deleted:")
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
+      String.starts_with(id, "deleted:")
+    case _:
+      False{}
+
+def deleted_entity_access() -> R.CypherEval<A.CypherValue>:
+  R.eval_error{R.runtime_semantic_error{"EntityNotFound", "DeletedEntityAccess"}}
+
+def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(
+    R.CypherEval<A.CypherValue>,
+    entity_deleted(value),
+    deleted_entity_access(),
+    maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+  )
+
 def apply_function_kind(
   +kind: CypherFunctionKind,
   +original_name: String,
@@ -2486,8 +2508,13 @@ def apply_function_kind(
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_labels{}:
           match args:
-            case [A.cypher_node{A.cypher_node_value{_, labels, _}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+            case [A.cypher_node{A.cypher_node_value{id, labels, _}}]:
+              Bool.pick(
+                R.CypherEval<A.CypherValue>,
+                String.starts_with(id, "deleted:"),
+                deleted_entity_access(),
+                R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, labels)}}
+              )
             case [value]:
               type_error("node", value)
             case _:
@@ -3102,7 +3129,7 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
+              property_value(value, name)
 
         case eval_label_after{result, label}:
           match result:
@@ -4421,4 +4448,3 @@ law wide_numeric_conversions:
 
 def wide_numeric_conversions():
   {==}
-

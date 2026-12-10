@@ -151,6 +151,82 @@ type CypherUpdateMode is Data:
     rest: List<&2, A.CypherUpdatingClause>,
   }
 
+# --- MERGE property maps ------------------------------------------------------
+
+def merge_maybe_list(+value: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match value:
+    case None{}:
+      Nil{}
+    case Some{expr}:
+      [expr]
+
+def merge_segments_props(segments: List<&2, A.CypherRelationshipSegment>) -> List<&2, A.CypherExpr>:
+  match segments:
+    case Nil{}:
+      Nil{}
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{_, _, _, _, rel_props, _}, A.cypher_node_pattern{_, _, node_props, _}} <> rest:
+      List.append(&2, A.CypherExpr, merge_maybe_list(rel_props), List.append(&2, A.CypherExpr, merge_maybe_list(node_props), merge_segments_props(rest)))
+
+def merge_parts_props(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherExpr>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{_, _, props, _}, segments}} <> rest:
+      List.append(&2, A.CypherExpr, merge_maybe_list(props), List.append(&2, A.CypherExpr, merge_segments_props(segments), merge_parts_props(rest)))
+    case A.pattern_part_named{_, A.cypher_pattern_chain{A.cypher_node_pattern{_, _, props, _}, segments}} <> rest:
+      List.append(&2, A.CypherExpr, merge_maybe_list(props), List.append(&2, A.CypherExpr, merge_segments_props(segments), merge_parts_props(rest)))
+
+def merge_pattern_props(+pattern: A.CypherPattern) -> List<&2, A.CypherExpr>:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      merge_parts_props(parts)
+
+def merge_entries_have_null(entries: List<&2, A.CypherMapEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case A.cypher_map_entry{_, A.cypher_null{}} <> _:
+      True{}
+    case _ <> rest:
+      merge_entries_have_null(rest)
+
+def merge_maps_have_null(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_map{entries} <> rest:
+      Bool.or(merge_entries_have_null(entries), merge_maps_have_null(rest))
+    case _ <> rest:
+      merge_maps_have_null(rest)
+
+def merge_props_have_null(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_list{values}:
+      merge_maps_have_null(values)
+    case _:
+      False{}
+
+# MERGE cannot match or create a property whose value is null.
+def merge_match_pattern(
+  +pattern: A.CypherPattern,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  E.eval_fold(
+    A.CypherValue,
+    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+    E.eval(A.expr_list{merge_pattern_props(pattern)}, db, env, params, fuel),
+    error => R.eval_error{error},
+    value => Bool.pick(
+      R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+      merge_props_have_null(value),
+      R.eval_error{R.runtime_semantic_error{"SemanticError", "MergeReadOwnWrites"}},
+      P.match_pattern(pattern, db, env, params, fuel)
+    )
+  )
+
 # --- Total state and scope helpers -------------------------------------------
 
 def list_is_empty(
@@ -327,7 +403,7 @@ def update_go(
               update_go(next_fuel, params, update_clauses_mode{rest, state})
             case env <> remaining:
               update_go(next_fuel, params, update_merge_match_after{
-                P.match_pattern(pattern, db, env, params, next_fuel),
+                merge_match_pattern(pattern, db, env, params, next_fuel),
                 pattern,
                 env,
                 actions,

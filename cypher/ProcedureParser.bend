@@ -76,16 +76,33 @@ def parse_procedure_arguments_start(
     case _:
       parse_procedure_arguments_go(fuel, state, Nil{}, None{}, False{})
 
+# Without parentheses (`CALL ns.proc`) the arguments are implicit: the
+# parameters named like the procedure's inputs, marked by a lone `*`.
+def parse_procedure_arguments_open(
+  has_paren: Bool,
+  +fuel: Nat,
+  +state: P.CypherParseState
+) -> P.CypherParse<List<&2, A.CypherExpr>>:
+  match has_paren:
+    case True{}:
+      P.parse_bind(
+        Unit,
+        List<&2, A.CypherExpr>,
+        P.expect_symbol(state, T.symbol_lparen{}),
+        _ => +after_open =>
+          parse_procedure_arguments_start(P.peek_token(after_open), fuel, after_open)
+      )
+    case False{}:
+      P.parse_ok{[A.expr_star{}], state}
+
 def parse_procedure_arguments(
   +fuel: Nat,
   +state: P.CypherParseState
 ) -> P.CypherParse<List<&2, A.CypherExpr>>:
-  P.parse_bind(
-    Unit,
-    List<&2, A.CypherExpr>,
-    P.expect_symbol(state, T.symbol_lparen{}),
-    _ => +after_open =>
-      parse_procedure_arguments_start(P.peek_token(after_open), fuel, after_open)
+  parse_procedure_arguments_open(
+    P.token_has_symbol(P.peek_token(state), T.symbol_lparen{}),
+    fuel,
+    state
   )
 
 # --- YIELD -------------------------------------------------------------------
@@ -162,11 +179,23 @@ def parse_yield_items_go(
             case False{}:
               parse_yield_items_finish(acc, state)
 
+# `YIELD *` yields every output: a single item named `*`.
+def parse_yield_items_star(
+  star: Bool,
+  +fuel: Nat,
+  +state: P.CypherParseState
+) -> P.CypherParse<List<&2, A.CypherYieldItem>>:
+  match star:
+    case True{}:
+      P.parse_ok{[A.cypher_yield_item{"*", None{}}], P.advance_state(state)}
+    case False{}:
+      parse_yield_items_go(fuel, state, Nil{}, None{}, False{})
+
 def parse_yield_items(
   +fuel: Nat,
   +state: P.CypherParseState
 ) -> P.CypherParse<List<&2, A.CypherYieldItem>>:
-  parse_yield_items_go(fuel, state, Nil{}, None{}, False{})
+  parse_yield_items_star(P.token_has_symbol(P.peek_token(state), T.symbol_star{}), fuel, state)
 
 def parse_procedure_is_yield(
   yield_keyword: Bool,
@@ -590,10 +619,20 @@ law rejects_exhausted_argument_fuel:
 def rejects_exhausted_argument_fuel():
   {==}
 
-law rejects_call_without_arguments:
-  {parse_call_text("CALL ping") == P.parse_error{"expected symbol", 9} : P.CypherParse<A.CypherReadingClause>}
+law parses_call_without_parentheses:
+  {parsed_value(A.CypherReadingClause, parse_call_text("CALL test.ping YIELD *")) == Some{
+    A.clause_call{
+      A.cypher_procedure_call{
+        Some{"test"},
+        "ping",
+        [A.expr_star{}],
+        [A.cypher_yield_item{"*", None{}}],
+        None{},
+      }
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
 
-def rejects_call_without_arguments():
+def parses_call_without_parentheses():
   {==}
 
 law rejects_malformed_qualified_name:

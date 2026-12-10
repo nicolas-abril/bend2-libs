@@ -521,6 +521,12 @@ def projection_count_value(+value: A.CypherValue) -> R.CypherEval<U32>:
   match value:
     case A.cypher_integer{count}:
       R.eval_ok{count}
+    case A.cypher_negative_integer{_}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
+    case A.cypher_wide_integer{True{}, _, _}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
+    case A.cypher_float{_}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidArgumentType"}}
     case _:
       R.eval_error{R.runtime_type_error{"integer", R.value_type(value)}}
 

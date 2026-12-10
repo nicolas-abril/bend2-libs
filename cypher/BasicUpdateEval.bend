@@ -190,6 +190,28 @@ def refresh_target_env(
   refresh_target_env_result(expression_variable(target), ref, db, env)
 
 # SET property = null removes the property; any other value stores it.
+def property_scalar_invalid(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_map{_}: True{}
+    case A.cypher_list{_}: True{}
+    case A.cypher_node{_}: True{}
+    case A.cypher_relationship{_}: True{}
+    case A.cypher_path{_}: True{}
+    case _: False{}
+
+def property_items_invalid(items: List<&2, A.CypherValue>) -> Bool:
+  match items:
+    case Nil{}:
+      False{}
+    case item <> rest:
+      Bool.or(property_scalar_invalid(item), property_items_invalid(rest))
+
+# A property value is a scalar or a list of scalars.
+def property_value_invalid(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_list{items}: property_items_invalid(items)
+    case _: property_scalar_invalid(value)
+
 def set_property_value_row(
   +base: A.CypherExpr,
   +name: String,
@@ -206,9 +228,14 @@ def set_property_value_row(
   +stored_state: R.CypherEval<CypherUpdateRowState> = R.eval_ok{cypher_update_row_state{stored, stored_env}}
   Bool.pick(
     R.CypherEval<CypherUpdateRowState>,
-    String.eq(R.value_type(value), "null"),
-    removed_state,
-    stored_state
+    property_value_invalid(value),
+    R.eval_error{R.runtime_semantic_error{"TypeError", "InvalidPropertyType"}},
+    Bool.pick(
+      R.CypherEval<CypherUpdateRowState>,
+      String.eq(R.value_type(value), "null"),
+      removed_state,
+      stored_state
+    )
   )
 
 def apply_set_property_row(
@@ -884,6 +911,48 @@ def delete_rows_go(
             next_db => delete_rows_go(next_fuel, expressions, rest, detach, next_db, params, env <> acc)
           )
 
+# After DELETE, the rows' bindings to deleted entities are marked (their id
+# prefixed by "deleted:"), so reading their properties or labels fails.
+def mark_deleted_value(+db: R.CypherDatabase, +value: A.CypherValue) -> A.CypherValue:
+  match value:
+    case A.cypher_node{A.cypher_node_value{+id, labels, properties}}:
+      Bool.pick(
+        A.CypherValue,
+        Maybe.is_some(&2, A.CypherNodeValue, R.node_get_by_id(id, db)),
+        A.cypher_node{A.cypher_node_value{id, labels, properties}},
+        A.cypher_node{A.cypher_node_value{"deleted:" ++ id, labels, properties}}
+      )
+    case A.cypher_relationship{A.cypher_relationship_value{+id, kind, start, end, properties}}:
+      Bool.pick(
+        A.CypherValue,
+        Maybe.is_some(&2, A.CypherRelationshipValue, R.relationship_get_by_id(id, db)),
+        A.cypher_relationship{A.cypher_relationship_value{id, kind, start, end, properties}},
+        A.cypher_relationship{A.cypher_relationship_value{"deleted:" ++ id, kind, start, end, properties}}
+      )
+    case _:
+      value
+
+def mark_deleted_env(+db: R.CypherDatabase, env: List<&2, R.CypherBinding>) -> List<&2, R.CypherBinding>:
+  match env:
+    case Nil{}:
+      Nil{}
+    case R.cypher_binding{name, value} <> rest:
+      R.cypher_binding{name, mark_deleted_value(db, value)} <> mark_deleted_env(db, rest)
+
+def mark_deleted_rows(+db: R.CypherDatabase, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case env <> rest:
+      mark_deleted_env(db, env) <> mark_deleted_rows(db, rest)
+
+def mark_deleted_state(+state: CypherUpdateState) -> CypherUpdateState:
+  match state:
+    case cypher_update_state{+db, rows}:
+      cypher_update_state{db, mark_deleted_rows(db, rows)}
+
+# --- Laws --------------------------------------------------------------------
+
 def apply_delete_clause(
   detach: Bool,
   expressions: List<&2, A.CypherExpr>,
@@ -893,9 +962,13 @@ def apply_delete_clause(
 ) -> R.CypherEval<CypherUpdateState>:
   match state:
     case cypher_update_state{db, rows}:
-      delete_rows_go(fuel, expressions, rows, detach, db, params, Nil{})
-
-# --- Laws --------------------------------------------------------------------
+      E.eval_fold(
+        CypherUpdateState,
+        R.CypherEval<CypherUpdateState>,
+        delete_rows_go(fuel, expressions, rows, detach, db, params, Nil{}),
+        error => R.eval_error{error},
+        state => R.eval_ok{mark_deleted_state(state)}
+      )
 
 def sample_update_state() -> CypherUpdateState:
   cypher_update_state{
