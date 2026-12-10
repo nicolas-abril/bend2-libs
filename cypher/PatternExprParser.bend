@@ -1198,7 +1198,7 @@ def parse_pattern_expr_text(+text: String) -> P.CypherParse<A.CypherPattern>:
       P.parse_bind(
         A.CypherPattern,
         A.CypherPattern,
-        parse_pattern_expr(next_state, 128n),
+        parse_pattern_expr(next_state, 1073741824n),
         pattern => +after_pattern =>
           parse_pattern_expr_end_token(P.peek_token(after_pattern), pattern, after_pattern)
       )
@@ -1213,7 +1213,7 @@ def parse_exists_expr_text(+text: String) -> P.CypherParse<A.CypherExpr>:
       P.parse_bind(
         A.CypherExpr,
         A.CypherExpr,
-        parse_exists_expr(next_state, 128n),
+        parse_exists_expr(next_state, 1073741824n),
         expr => +after_expr =>
           parse_exists_expr_end_token(P.peek_token(after_expr), expr, after_expr)
       )
@@ -1230,7 +1230,7 @@ def parse_pattern_comprehension_expr_text(
       P.parse_bind(
         A.CypherExpr,
         A.CypherExpr,
-        parse_pattern_comprehension_expr(next_state, 128n),
+        parse_pattern_comprehension_expr(next_state, 1073741824n),
         expr => +after_expr =>
           parse_pattern_comprehension_end_token(
             P.peek_token(after_expr),

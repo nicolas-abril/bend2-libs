@@ -119,10 +119,8 @@ def parsed_value(
       None{}
 
 def update_fuel(state: P.CypherParseState) -> Nat:
-  match state:
-    case P.cypher_parse_state{tokens, _, _}:
-      +count = List.length(&2, T.CypherToken, tokens)
-      Nat.add(Nat.mul(count, 32n), 64n)
+  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
+  1073741824n
 
 def make_merge_action(
   kind: CypherMergeActionKind,

@@ -21,7 +21,7 @@ type CypherQueryResult is Data:
   }
 
 def default_query_fuel() -> Nat:
-  4096n
+  1073741824n
 
 def projected_row_env(row: PRJ.CypherProjectedRow) -> List<&2, R.CypherBinding>:
   match row:

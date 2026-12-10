@@ -2512,7 +2512,7 @@ def parse_extended_expression_lex(
       P.parse_bind(
         A.CypherExpr,
         A.CypherExpr,
-        parse_extended_expression(state, 512n),
+        parse_extended_expression(state, 1073741824n),
         expr => +next_state => parse_extended_end(expr, next_state)
       )
 

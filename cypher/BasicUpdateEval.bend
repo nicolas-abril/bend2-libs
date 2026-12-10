@@ -816,7 +816,7 @@ def delete_value_row(
     case A.cypher_null{}:
       R.eval_ok{db}
     case A.cypher_path{values}:
-      delete_path_go(4096n, values, detach, db)
+      delete_path_go(1073741824n, values, detach, db)
     case _:
       E.eval_fold(
         CypherEntityRef,
