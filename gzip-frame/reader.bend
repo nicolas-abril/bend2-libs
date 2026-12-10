@@ -353,17 +353,24 @@ def fed(a: Array<U32>, +n: U32, end: Bool, r: Rd) -> Rd:
             case D.Br{a0, bp, n0, buf, bc}:
               Rd{W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, ph, last}, crc, cnt, total, from, at, end, st}
 
-# the input window slid to the reader's byte (rounded down to a word):
-# the reader, and the bytes dropped
+# the input window slid to the first byte the reader has not used
+# (rounded down to a word): the reader, and the bytes dropped. That byte
+# is bp - bc/8, not bp: deflate's reader loads bytes ahead into its bit
+# buffer (25+ bits), so bc/8 whole bytes before bp may still be unread.
+# Sliding by bp & ~3 (as before) could drop them from the window; when
+# the member's stream then ended inside them, mem_end's trailer byte
+# bp - bc/8 wrapped below 0 and st_trl read the trailer outside the
+# window (zeros): a valid file was rejected with RBadSize (found by
+# fuzzing multi-member files with 4 KiB input windows)
 def compact_in(r: Rd) -> Rd & U32:
   match r:
     case Rd{z, crc, cnt, total, from, at, eof, st}:
       match z:
         case W.Wz{br, out, pos, ph, last}:
           match br:
-            case D.Br{a, bp, n, buf, bc}:
+            case D.Br{a, bp, n, buf, +bc}:
               +b = bp
-              +s = (b .&. 4294967292 : U32)
+              +s = ((b - (bc >> 3n) : U32) .&. 4294967292 : U32)
               (Rd{W.slide_in(W.Wz{D.Br{a, b, n, buf, bc}, out, pos, ph, last}, s), crc, cnt, total, from, at, eof, st}, s)
 
 # the input window moved into a fresh array of 2^d words (a gzip header
