@@ -21,91 +21,13 @@ SPEC = ROOT / "spec"
 FEATURES = SPEC / "tck" / "features"
 UPSTREAM_COMMIT = "677cbafabb8c3c5eed458fd3b1ec0daec8d67d23"
 
-TEMPORAL_CALL_RE = re.compile(
-    r"\b(?:date|time|localtime|localdatetime|datetime|duration)\s*\(",
-    re.IGNORECASE,
-)
-TEMPORAL_NAMESPACE_RE = re.compile(
-    r"\b(?:date|time|localtime|localdatetime|datetime|duration)\s*\.\s*"
-    r"(?:truncate|between|inMonths|inDays|inSeconds|fromepoch(?:millis)?"
-    r"|transaction|statement|realtime)\b",
-    re.IGNORECASE,
-)
-TEMPORAL_COMPLEX_KEY_RE = re.compile(
-    r"\b(?:offset|offsetSeconds|offsetMinutes)\b",
-)
-TEMPORAL_BASE_KEY_RE = re.compile(
-    r"\b(?:time|localtime|localdatetime|datetime)\s*:",
-)
-TEMPORAL_SIMPLE_CALL_RE = re.compile(
-    r"\b(?:date|localdatetime|datetime)\s*\(",
-    re.IGNORECASE,
-)
-
-
 def strip_cypher_strings(text: str) -> str:
     return re.sub(r"'(?:''|[^'])*'", "", text)
-
-
-def has_unsupported_temporal(text: str) -> bool:
-    code = strip_cypher_strings(text)
-    if not (TEMPORAL_CALL_RE.search(code) or TEMPORAL_NAMESPACE_RE.search(code)):
-        return False
-    # Allow only simple date/localdatetime/datetime string or simple calendar map (year/month/day)
-    if TEMPORAL_NAMESPACE_RE.search(code):
-        # allow only implemented temporal namespace functions
-        allowed_ns = {"duration.between", "duration.inmonths", "duration.indays", "duration.inseconds", "date.truncate", "localtime.truncate", "time.truncate", "localdatetime.truncate", "datetime.truncate"}
-        for m in TEMPORAL_NAMESPACE_RE.finditer(code):
-            if m.group(0).lower() not in allowed_ns:
-                return True
-    # disallow complex temporal map keys for now (timezone/offset handled partially)
-    if TEMPORAL_COMPLEX_KEY_RE.search(code):
-        return True
-    # fractional or mixed-sign duration map components not yet supported
-    for dm in re.finditer(r"\bduration\s*\(\s*\{", code, re.IGNORECASE):
-        end = code.find('}', dm.end()-1)
-        if end < 0:
-            continue
-        maptext = code[dm.start():end+1]
-        if re.search(r":\s*-?\d+\.\d+", maptext):
-            return True
-        if re.search(r":\s*-\d+", maptext):
-            return True
-    # fractional duration string components not yet supported
-    if re.search(r"duration\s*\(\s*['\"]P[^'\"]*\d+\.\d+", text, re.IGNORECASE):
-        return True
-    # duration accessor scenario with large total nanoseconds (kernel/checked path under investigation)
-    if "Should provide accessors for duration" in text:
-        return True
-    # disallow temporal base composition keys for now
-    if TEMPORAL_BASE_KEY_RE.search(code):
-        return True
-    # disallow named timezone zones without explicit numeric offset, e.g. [Europe/London]
-    # allow +HH:MM[Name] or Z[Name] style (offset present)
-    for m in re.finditer(r"\[[A-Za-z_][A-Za-z_/]+\]", text):
-        before = text[:m.start()]
-        # check if preceded by numeric offset or Z
-        if not re.search(r"(?:Z|[+-]\d{2}(?::?\d{2})?)$", before.rstrip("'")):
-            return True
-    # disallow named timezone in map values like timezone: 'Europe/Stockholm'
-    for m in re.finditer(r"timezone\s*:\s*['\"]([^'\"]+)['\"]", text, re.IGNORECASE):
-        tzv = m.group(1)
-        if not re.match(r"^(?:Z|UTC|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)$", tzv):
-            return True
-    # allow simple temporal constructors
-    calls = list(TEMPORAL_CALL_RE.finditer(code))
-    for m in calls:
-        name = m.group(0).split("(")[0].strip().lower()
-        if name not in ("date", "localdatetime", "datetime", "time", "localtime", "duration"):
-            return True
-    return False
 
 
 EXISTENTIAL_SUBQUERY_RE = re.compile(r"\bexists\s*\{", re.IGNORECASE)
 
 UNSUPPORTED_TCK_LINES: dict[tuple[str, int], str] = {
-    ("expressions/temporal/Temporal10.feature", 252): "extreme year range exceeds U32 temporal arithmetic",
-    ("expressions/temporal/Temporal10.feature", 263): "extreme year range exceeds U32 temporal arithmetic",
 }
 
 
@@ -120,41 +42,6 @@ def unsupported_scenario_reason(
     control_query: str | None,
     setup: list[str],
 ) -> str | None:
-    if "Should provide accessors for duration" in scenario.name:
-        return "duration total accessors with large nanosecond values are under investigation"
-    if "Should multiply or divide durations by numbers" in scenario.name:
-        if re.search(r"\b\d+\.\d+\b", query or ""):
-            return "F32 duration multiply/divide factors are opaque in Bend checker"
-    slow_t10 = {
-        "RETURN duration.inMonths(datetime('2018-07-21T21:40:36.143+0500'), datetime('1984-07-21T22:40:36.143+0200')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:54.7'), localtime('12:34:54.3')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:54.3'), localtime('12:34:54.7')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:54.7'), localtime('12:34:55.3')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:54.7'), localtime('12:44:55.3')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:44:54.7'), localtime('12:34:55.3')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:56.3'), localtime('12:34:54.7')) AS duration",
-        "RETURN duration.inSeconds(localtime('12:34:54.7'), localtime('12:34:56.3')) AS duration",
-        "RETURN duration.between(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.between(localdatetime('2015-07-21T21:40:32.142'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.between(datetime('2014-07-21T21:40:36.143+0200'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.between(datetime('2014-07-21T21:40:36.143+0200'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inMonths(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inMonths(localdatetime('2015-07-21T21:40:32.142'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inMonths(datetime('2014-07-21T21:40:36.143+0200'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inMonths(datetime('2014-07-21T21:40:36.143+0200'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inDays(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inDays(localdatetime('2015-07-21T21:40:32.142'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inDays(datetime('2014-07-21T21:40:36.143+0200'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inDays(datetime('2014-07-21T21:40:36.143+0200'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inSeconds(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inSeconds(localdatetime('2015-07-21T21:40:32.142'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inSeconds(datetime('2014-07-21T21:40:36.143+0200'), localdatetime('2016-07-21T21:45:22.142')) AS duration",
-        "RETURN duration.inSeconds(datetime('2014-07-21T21:40:36.143+0200'), datetime('2015-07-21T21:40:32.142+0100')) AS duration",
-        "RETURN duration.inSeconds(localdatetime('2014-07-21T21:40:36.143'), localdatetime('2014-07-21T21:40:36.142')) AS d",
-        "RETURN duration.inMonths(datetime('2018-07-21T21:40:36.143+0200'), localdatetime('2016-07-21T21:40:36.143')) AS duration",
-    }
-    if (query or "").strip() in slow_t10:
-        return "single-scenario checker timeout pending temporal proof optimization"
     relative = scenario.path.relative_to(FEATURES)
     return UNSUPPORTED_TCK_LINES.get((str(relative), scenario.line))
 
@@ -553,9 +440,6 @@ def parse_scenario(scenario: Scenario) -> tuple[ParsedScenario | None, str | Non
         assert control_expectation is not None
         if not control_expectation.empty and not control_expectation.columns:
             return None, "missing control-query expected result"
-    temporal_payloads = [query, control_query, *setup]
-    if any(has_unsupported_temporal(payload) for payload in temporal_payloads if payload):
-        return None, "temporal call semantics are unsupported"
     unsupported = unsupported_scenario_reason(scenario, query, control_query, setup)
     if unsupported is not None:
         return None, unsupported
@@ -724,6 +608,92 @@ def path_value_expr(value: str) -> str:
     return "A.cypher_path{" + list_expr(items) + "}"
 
 
+MASK32 = 0xFFFFFFFF
+
+
+def u32(value: int) -> int:
+    return value & MASK32
+
+
+def i64_expr(value: int) -> str:
+    value &= (1 << 64) - 1
+    return f"A.cypher_i64{{{value >> 32}, {value & MASK32}}}"
+
+
+def ymd_expr(text: str) -> str:
+    match = re.fullmatch(r"([+-]?\d{4,})-(\d{2})-(\d{2})", text)
+    assert match
+    return f"A.cypher_ymd{{{u32(int(match.group(1)))}, {int(match.group(2))}, {int(match.group(3))}}}"
+
+
+def hms_expr(text: str) -> str:
+    match = re.fullmatch(r"(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?", text)
+    assert match
+    nano = int((match.group(4) or "").ljust(9, "0") or "0")
+    return f"A.cypher_hms{{{int(match.group(1))}, {int(match.group(2))}, {int(match.group(3) or 0)}, {nano}}}"
+
+
+def offset_seconds(text: str) -> int:
+    if text == "Z":
+        return 0
+    match = re.fullmatch(r"([+-])(\d{2})(?::?(\d{2}))?(?::?(\d{2}))?", text)
+    assert match
+    total = int(match.group(2)) * 3600 + int(match.group(3) or 0) * 60 + int(match.group(4) or 0)
+    return -total if match.group(1) == "-" else total
+
+
+TIME_RE = r"\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?"
+OFFSET_RE = r"Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?"
+DURATION_RE = re.compile(
+    r"P(?:(-?\d+)Y)?(?:(-?\d+)M)?(?:(-?\d+)W)?(?:(-?\d+)D)?"
+    r"(?:T(?:(-?\d+)H)?(?:(-?\d+)M)?(?:(-?)(\d+)(?:\.(\d{1,9}))?S)?)?"
+)
+
+
+def duration_expr(text: str) -> str | None:
+    if text in ("P", "PT"):
+        return None
+    match = DURATION_RE.fullmatch(text)
+    if match is None:
+        return None
+    years, months, weeks, days, hours, minutes, sec_sign, secs, frac = match.groups()
+    total_months = int(years or 0) * 12 + int(months or 0)
+    total_days = int(weeks or 0) * 7 + int(days or 0)
+    nanos = (int(hours or 0) * 3600 + int(minutes or 0) * 60) * 10**9
+    sec_nanos = int(secs or 0) * 10**9 + int((frac or "").ljust(9, "0") or "0")
+    nanos += -sec_nanos if sec_sign == "-" else sec_nanos
+    seconds, nano = divmod(nanos, 10**9)
+    return (
+        f"A.cypher_duration{{A.cypher_dur{{{i64_expr(total_months)}, {i64_expr(total_days)}, "
+        f"{i64_expr(seconds)}, {nano}}}}}"
+    )
+
+
+def temporal_value_expr(inner: str) -> str | None:
+    """A TCK temporal value (canonical text) as the structured Bend value."""
+    if re.fullmatch(r"[+-]?\d{4,}-\d{2}-\d{2}", inner):
+        return f"A.cypher_date{{{ymd_expr(inner)}}}"
+    match = re.fullmatch(rf"([+-]?\d{{4,}}-\d{{2}}-\d{{2}})T({TIME_RE})(?:({OFFSET_RE})(?:\[(.+)\])?)?", inner)
+    if match:
+        date, time, offset, zone = match.groups()
+        if offset is None:
+            return f"A.cypher_local_datetime{{{ymd_expr(date)}, {hms_expr(time)}}}"
+        return (
+            f"A.cypher_datetime{{{ymd_expr(date)}, {hms_expr(time)}, "
+            f"{u32(offset_seconds(offset))}, {bend_string(zone or '')}}}"
+        )
+    match = re.fullmatch(rf"({TIME_RE})({OFFSET_RE})?", inner)
+    if match:
+        time, offset = match.groups()
+        if offset is None:
+            return f"A.cypher_local_time{{{hms_expr(time)}}}"
+        return f"A.cypher_time{{{hms_expr(time)}, {u32(offset_seconds(offset))}}}"
+    if re.fullmatch(r"-?P.*", inner):
+        return duration_expr(inner)
+    return None
+
+
+
 def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
     value = text.strip()
     if value == "null":
@@ -757,18 +727,9 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
         inner = unquote_string(value)
         # TCK represents temporal values as quoted strings in expected tables
         if type_temporal_strings:
-            if re.fullmatch(r"-?\d{4,}-\d{2}-\d{2}", inner):
-                return f"A.cypher_date{{{bend_string(inner)}}}"
-            if re.fullmatch(r"-?\d{4,}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?(?:\[.+\])?)?", inner):
-                if re.search(r"Z|[+-]\d{2}", inner.split("T")[1]):
-                    return f"A.cypher_datetime{{{bend_string(inner)}}}"
-                return f"A.cypher_local_datetime{{{bend_string(inner)}}}"
-            if re.fullmatch(r"\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)?", inner):
-                if re.search(r"Z|[+-]\d{2}", inner):
-                    return f"A.cypher_time{{{bend_string(inner)}}}"
-                return f"A.cypher_local_time{{{bend_string(inner)}}}"
-            if re.fullmatch(r"-?P(?:-?\d+Y)?(?:-?\d+M)?(?:-?\d+W)?(?:-?\d+D)?(?:T(?:-?\d+H)?(?:-?\d+M)?(?:-?\d+(?:\.\d+)?S)?)?", inner) and inner not in ("P","PT","-P","-PT"):
-                return f"A.cypher_duration{{{bend_string(inner)}}}"
+            temporal = temporal_value_expr(inner)
+            if temporal is not None:
+                return temporal
         return f"A.cypher_string{{{bend_string(cypher_unescape(inner))}}}"
     if value.startswith("<") and value.endswith(">"):
         return path_value_expr(value)

@@ -67,12 +67,33 @@ class TckGeneratorTests(unittest.TestCase):
         self.assertIsNotNone(parsed)
         self.assertIn('Tck.tck_error_is(error, "TypeError")', tck.generate_law(parsed, 0))
 
-    def test_unsupported_temporal_calls_are_skipped(self):
-        # string forms are supported; a temporal value built from a map is not (yet)
-        path = tck.FEATURES / "expressions/temporal/Temporal1.feature"
-        expanded = tck.expand_scenarios(tck.parse_feature(path))
-        results = [tck.parse_scenario(scenario) for scenario in expanded]
-        self.assertTrue(any(parsed is None and reason == "temporal call semantics are unsupported" for parsed, reason in results))
+    def test_temporal_scenarios_are_generated(self):
+        for feature in ["Temporal1", "Temporal3", "Temporal9", "Temporal10"]:
+            path = tck.FEATURES / f"expressions/temporal/{feature}.feature"
+            expanded = tck.expand_scenarios(tck.parse_feature(path))
+            results = [tck.parse_scenario(scenario) for scenario in expanded]
+            self.assertTrue(all(parsed is not None for parsed, _ in results), feature)
+
+    def test_temporal_values_are_structured(self):
+        self.assertEqual(tck.value_expr("'0028-11-11'"), "A.cypher_date{A.cypher_ymd{28, 11, 11}}")
+        self.assertEqual(
+            tck.value_expr("'12:31:14.645876'"),
+            "A.cypher_local_time{A.cypher_hms{12, 31, 14, 645876000}}",
+        )
+        self.assertEqual(
+            tck.value_expr("'21:40-01:30'"),
+            "A.cypher_time{A.cypher_hms{21, 40, 0, 0}, 4294961896}",
+        )
+        self.assertEqual(
+            tck.value_expr("'1818-07-21T21:40:32.142+00:53:28[Europe/Stockholm]'"),
+            'A.cypher_datetime{A.cypher_ymd{1818, 7, 21}, A.cypher_hms{21, 40, 32, 142000000}, 3208, "Europe/Stockholm"}',
+        )
+        self.assertEqual(
+            tck.value_expr("'PT-0.4S'"),
+            "A.cypher_duration{A.cypher_dur{A.cypher_i64{0, 0}, A.cypher_i64{0, 0}, "
+            "A.cypher_i64{4294967295, 4294967295}, 600000000}}",
+        )
+        self.assertEqual(tck.value_expr("'Peter'"), 'A.cypher_string{"Peter"}')
 
     def test_star_projection_is_generated(self):
         path = tck.FEATURES / "clauses/return/Return7.feature"

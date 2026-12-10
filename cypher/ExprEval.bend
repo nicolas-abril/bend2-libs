@@ -897,37 +897,22 @@ def numeric_fallback(
     apply_integer_arithmetic(op, left, right)
   )
 
-def temporal_add_result(opt: Maybe<&2, String>, wrap: String -> A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{"temporal arithmetic", "invalid temporal operation"}}
-    case Some{text}: R.eval_ok{wrap(text)}
+def temporal_or(
+  r: T.TResult,
+  +op: A.CypherBinaryOp,
+  +left: A.CypherValue,
+  +right: A.CypherValue
+) -> R.CypherEval<A.CypherValue>:
+  match r:
+    case T.t_ok{v}:
+      R.eval_ok{v}
+    case T.t_err{m}:
+      R.eval_error{R.runtime_argument_error{"temporal arithmetic", m}}
+    case T.t_none{}:
+      numeric_fallback(op, left, right)
 
 def add_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_date{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_date_text(lt, rt, False{}), text => A.cypher_date{text})
-    case A.cypher_duration{lt} A.cypher_date{rt}:
-      temporal_add_result(T.add_duration_to_date_text(rt, lt, False{}), text => A.cypher_date{text})
-    case A.cypher_local_time{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_local_time_text(lt, rt, False{}), text => A.cypher_local_time{text})
-    case A.cypher_duration{lt} A.cypher_local_time{rt}:
-      temporal_add_result(T.add_duration_to_local_time_text(rt, lt, False{}), text => A.cypher_local_time{text})
-    case A.cypher_time{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_time_text(lt, rt, False{}), text => A.cypher_time{text})
-    case A.cypher_duration{lt} A.cypher_time{rt}:
-      temporal_add_result(T.add_duration_to_time_text(rt, lt, False{}), text => A.cypher_time{text})
-    case A.cypher_local_datetime{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_localdatetime_text(lt, rt, False{}), text => A.cypher_local_datetime{text})
-    case A.cypher_duration{lt} A.cypher_local_datetime{rt}:
-      temporal_add_result(T.add_duration_to_localdatetime_text(rt, lt, False{}), text => A.cypher_local_datetime{text})
-    case A.cypher_datetime{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_datetime_text(lt, rt, False{}), text => A.cypher_datetime{text})
-    case A.cypher_duration{lt} A.cypher_datetime{rt}:
-      temporal_add_result(T.add_duration_to_datetime_text(rt, lt, False{}), text => A.cypher_datetime{text})
-    case A.cypher_duration{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_durations_text(lt, rt, False{}), text => A.cypher_duration{text})
-    case _ _:
-      numeric_fallback(A.binary_add{}, left, right)
+  temporal_or(T.temporal_add(left, right), A.binary_add{}, left, right)
 
 def add_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
@@ -950,21 +935,7 @@ def add_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       add_temporal_values(left, right)
 
 def sub_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_date{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_date_text(lt, rt, True{}), text => A.cypher_date{text})
-    case A.cypher_local_time{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_local_time_text(lt, rt, True{}), text => A.cypher_local_time{text})
-    case A.cypher_time{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_time_text(lt, rt, True{}), text => A.cypher_time{text})
-    case A.cypher_local_datetime{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_localdatetime_text(lt, rt, True{}), text => A.cypher_local_datetime{text})
-    case A.cypher_datetime{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_duration_to_datetime_text(lt, rt, True{}), text => A.cypher_datetime{text})
-    case A.cypher_duration{lt} A.cypher_duration{rt}:
-      temporal_add_result(T.add_durations_text(lt, rt, True{}), text => A.cypher_duration{text})
-    case _ _:
-      numeric_fallback(A.binary_sub{}, left, right)
+  temporal_or(T.temporal_sub(left, right), A.binary_sub{}, left, right)
 
 def sub_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
@@ -976,13 +947,7 @@ def sub_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       sub_temporal_values(left, right)
 
 def mul_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_duration{lt} _:
-      temporal_add_result(T.duration_mul_text(lt, right), text => A.cypher_duration{text})
-    case _ A.cypher_duration{rt}:
-      temporal_add_result(T.duration_mul_text(rt, left), text => A.cypher_duration{text})
-    case _ _:
-      numeric_fallback(A.binary_mul{}, left, right)
+  temporal_or(T.temporal_mul(left, right), A.binary_mul{}, left, right)
 
 def mul_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
@@ -994,11 +959,7 @@ def mul_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       mul_temporal_values(left, right)
 
 def div_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_duration{lt} _:
-      temporal_add_result(T.duration_div_text(lt, right), text => A.cypher_duration{text})
-    case _ _:
-      numeric_fallback(A.binary_div{}, left, right)
+  temporal_or(T.temporal_div(left, right), A.binary_div{}, left, right)
 
 def div_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
@@ -2160,214 +2121,28 @@ def coalesce_values(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValu
     case value <> _:
       R.eval_ok{value}
 
-def temporal_duration_named_opt(+opt: Maybe<&2, T.DurationParts>) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{"duration", "invalid duration string"}}
-    case Some{p}: R.eval_ok{A.cypher_duration{T.duration_format(p)}}
-
-def temporal_duration_named(+text: String) -> R.CypherEval<A.CypherValue>:
-  temporal_duration_named_opt(T.duration_parse(text))
-
-def temporal_named_kind(
-  +kind: CypherFunctionKind,
-  +name: String,
-  +text: String
-) -> R.CypherEval<A.CypherValue>:
-  match kind:
-    case function_date{}:
-      R.eval_ok{A.cypher_date{T.normalize_date_string(text)}}
-    case function_time{}:
-      R.eval_ok{A.cypher_time{T.normalize_time_string(text)}}
-    case function_local_datetime{}:
-      R.eval_ok{A.cypher_local_datetime{T.normalize_datetime_string(text)}}
-    case function_datetime{}:
-      R.eval_ok{A.cypher_datetime{T.normalize_datetime_string(text)}}
-    case function_timestamp{}:
-      R.eval_ok{A.cypher_datetime{T.normalize_datetime_string(text)}}
-    case function_local_time{}:
-      R.eval_ok{A.cypher_local_time{T.normalize_time_string(text)}}
-    case function_duration{}:
-      temporal_duration_named(text)
-    case _:
+def temporal_eval(+name: String, r: T.TResult) -> R.CypherEval<A.CypherValue>:
+  match r:
+    case T.t_ok{v}:
+      R.eval_ok{v}
+    case T.t_err{m}:
+      R.eval_error{R.runtime_argument_error{name, m}}
+    case T.t_none{}:
       R.eval_error{R.runtime_unknown_function{name}}
 
-def temporal_named(+name: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  temporal_named_kind(function_kind(name), name, text)
-
-def temporal_date_opt(+kind_name: String, +opt: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{kind_name, "invalid temporal map"}}
-    case Some{ds}: R.eval_ok{A.cypher_date{ds}}
-
-def temporal_localdatetime_opt(+kind_name: String, +opt: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{kind_name, "invalid temporal map"}}
-    case Some{ts}: R.eval_ok{A.cypher_local_datetime{ts}}
-
-def temporal_datetime_opt(+kind_name: String, +opt: Maybe<&2, String>, +tz: String) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{kind_name, "invalid temporal map"}}
-    case Some{ts}: R.eval_ok{A.cypher_datetime{String.append(ts, tz)}}
-
-def temporal_duration_opt(+kind_name: String, +opt: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match opt:
-    case None{}: R.eval_error{R.runtime_argument_error{kind_name, "invalid temporal map"}}
-    case Some{ds}: R.eval_ok{A.cypher_duration{ds}}
-
-def temporal_from_map_result(+kind_name: String, +entries: List<&2, A.CypherMapEntry>) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "date"),
-    temporal_date_opt(kind_name, T.date_from_map_entries(entries)),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "localdatetime"),
-    temporal_localdatetime_opt(kind_name, T.datetime_from_map_entries(entries)),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "datetime"),
-    temporal_datetime_opt(kind_name, T.datetime_from_map_entries(entries), T.tz_suffix_from_map(entries)),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "localtime"),
-    R.eval_ok{A.cypher_local_time{T.time_from_map_entries(entries)}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "time"),
-    R.eval_ok{A.cypher_time{String.append(T.time_from_map_entries(entries), T.tz_suffix_from_map(entries))}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(kind_name, "duration"),
-    temporal_duration_opt(kind_name, T.duration_from_map_entries(entries)),
-    R.eval_error{R.runtime_argument_error{kind_name, "invalid temporal map"}}))))))
-
-def temporal_date_part_go(+text: String, +acc: String) -> String:
-  match text:
-    case SNil{}:
-      acc
-    case SCon{c, tail}:
-      Bool.pick(String, U32.is_eq(Char.to_u32(c), Char.to_u32('T')),
-        acc,
-        temporal_date_part_go(tail, String.append(acc, String.from_list([c]))))
-
-def temporal_date_part(+text: String) -> String:
-  temporal_date_part_go(text, "")
-
-def temporal_time_part_go(+text: String, +seen_t: Bool) -> String:
-  match text:
-    case SNil{}:
-      ""
-    case SCon{c, tail}:
-      Bool.pick(String, seen_t,
-        SCon{c, tail},
-        Bool.pick(String, U32.is_eq(Char.to_u32(c), Char.to_u32('T')),
-          temporal_time_part_go(tail, True{}),
-          temporal_time_part_go(tail, False{})))
-
-def temporal_time_part(+text: String) -> String:
-  temporal_time_part_go(text, False{})
-
-def temporal_to_localdatetime(+source_kind: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "localdatetime"),
-    R.eval_ok{A.cypher_local_datetime{text}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "datetime"),
-    R.eval_ok{A.cypher_local_datetime{temporal_date_part(text) ++ "T" ++ T.strip_time_tz(temporal_time_part(text))}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "date"),
-    R.eval_ok{A.cypher_local_datetime{T.normalize_date_string(text) ++ "T00:00"}},
-    R.eval_error{R.runtime_argument_error{"localdatetime", "invalid temporal conversion"}})))
-
-def temporal_to_datetime(+source_kind: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "datetime"),
-    R.eval_ok{A.cypher_datetime{text}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "localdatetime"),
-    R.eval_ok{A.cypher_datetime{text ++ "Z"}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "date"),
-    R.eval_ok{A.cypher_datetime{T.normalize_date_string(text) ++ "T00:00Z"}},
-    R.eval_error{R.runtime_argument_error{"datetime", "invalid temporal conversion"}})))
-
-def temporal_to_localtime(+source_kind: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "localtime"),
-    R.eval_ok{A.cypher_local_time{text}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "time"),
-    R.eval_ok{A.cypher_local_time{T.strip_time_tz(text)}},
-  Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(String.eq(source_kind, "localdatetime"), String.eq(source_kind, "datetime")),
-    R.eval_ok{A.cypher_local_time{T.strip_time_tz(temporal_time_part(text))}},
-    R.eval_error{R.runtime_argument_error{"localtime", "invalid temporal conversion"}})))
-
-def temporal_to_time(+source_kind: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "time"),
-    R.eval_ok{A.cypher_time{text}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "localtime"),
-    R.eval_ok{A.cypher_time{text ++ "Z"}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "localdatetime"),
-    R.eval_ok{A.cypher_time{temporal_time_part(text) ++ "Z"}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "datetime"),
-    R.eval_ok{A.cypher_time{temporal_time_part(text)}},
-    R.eval_error{R.runtime_argument_error{"time", "invalid temporal conversion"}}))))
-
-def temporal_from_temporal(+target: String, +source_kind: String, +text: String) -> R.CypherEval<A.CypherValue>:
-  +tgt = String.to_lower(target)
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "date"),
-    R.eval_ok{A.cypher_date{T.normalize_date_string(temporal_date_part(text))}},
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "localdatetime"),
-    temporal_to_localdatetime(source_kind, text),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "datetime"),
-    temporal_to_datetime(source_kind, text),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "localtime"),
-    temporal_to_localtime(source_kind, text),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "time"),
-    temporal_to_time(source_kind, text),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(tgt, "duration"),
-    Bool.pick(R.CypherEval<A.CypherValue>, String.eq(source_kind, "duration"),
-      temporal_duration_named(text),
-      R.eval_error{R.runtime_argument_error{target, "invalid temporal conversion"}}),
-    R.eval_error{R.runtime_argument_error{target, "invalid temporal conversion"}}))))))
-
-def temporal_constructor(
-  +name: String,
-  +default: String,
-  +args: List<&2, A.CypherValue>
-) -> R.CypherEval<A.CypherValue>:
+# timestamp(): the statement clock's epoch milliseconds
+def timestamp_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case Nil{}:
-      temporal_named(name, default)
-    case [A.cypher_null{}]:
-      R.eval_ok{A.cypher_null{}}
-    case [A.cypher_string{text}]:
-      temporal_named(name, text)
-    case [A.cypher_map{entries}]:
-      temporal_from_map_result(String.to_lower(name), entries)
-    case [A.cypher_date{text}]:
-      temporal_from_temporal(name, "date", text)
-    case [A.cypher_local_datetime{text}]:
-      temporal_from_temporal(name, "localdatetime", text)
-    case [A.cypher_datetime{text}]:
-      temporal_from_temporal(name, "datetime", text)
-    case [A.cypher_local_time{text}]:
-      temporal_from_temporal(name, "localtime", text)
-    case [A.cypher_time{text}]:
-      temporal_from_temporal(name, "time", text)
-    case [value]:
-      type_error("string, map, or null", value)
+      R.eval_ok{A.cypher_integer{0}}
     case _:
-      arity_error(name, 1, R.runtime_list_length(A.CypherValue, args))
-
-def temporal_kind(
-  +kind: CypherFunctionKind,
-  +name: String,
-  +args: List<&2, A.CypherValue>
-) -> R.CypherEval<A.CypherValue>:
-  match kind:
-    case function_date{}:
-      temporal_constructor("date", "1970-01-01", args)
-    case function_time{}:
-      temporal_constructor("time", "00:00:00Z", args)
-    case function_datetime{}:
-      temporal_constructor("datetime", "1970-01-01T00:00:00Z", args)
-    case function_timestamp{}:
-      temporal_constructor("timestamp", "1970-01-01T00:00:00Z", args)
-    case function_local_datetime{}:
-      temporal_constructor("localdatetime", "1970-01-01T00:00:00", args)
-    case function_local_time{}:
-      temporal_constructor("localtime", "00:00:00", args)
-    case function_duration{}:
-      temporal_constructor("duration", "PT0S", args)
-    case _:
-      R.eval_error{R.runtime_unknown_function{name}}
+      arity_error("timestamp", 0, R.runtime_list_length(A.CypherValue, args))
 
 def temporal_value(
   +name: String,
   +args: List<&2, A.CypherValue>
 ) -> R.CypherEval<A.CypherValue>:
-  temporal_kind(function_kind(name), name, args)
+  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "timestamp"), timestamp_value(args), temporal_eval(name, T.temporal_construct(name, args)))
 
 # --- Scalar and graph functions ---------------------------------------------
 
@@ -3016,120 +2791,11 @@ def apply_any_function(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherV
     case _:
       arity_error("any", 1, R.runtime_list_length(A.CypherValue, args))
 
-def temporal_namespace_error(+name: String) -> R.CypherEval<A.CypherValue>:
-  R.eval_error{R.runtime_argument_error{name, "unsupported temporal namespace operation"}}
-
-def duration_between_result(r: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match r:
-    case Some{text}:
-      R.eval_ok{A.cypher_duration{text}}
-    case None{}:
-      R.eval_error{R.runtime_argument_error{"duration.between", "unsupported temporal operands"}}
-
-def duration_between_values(+a: A.CypherValue, +b: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match a b:
-    case A.cypher_null{} _: R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}: R.eval_ok{A.cypher_null{}}
-    case a2 b2: duration_between_result(T.duration_between(a2, b2))
-
-def apply_duration_between_ns(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  match args:
-    case [a, b]: duration_between_values(a, b)
-    case _: arity_error("duration.between", 2, R.runtime_list_length(A.CypherValue, args))
-
-def duration_inmonths_result(r: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match r:
-    case Some{text}:
-      R.eval_ok{A.cypher_duration{text}}
-    case None{}:
-      R.eval_error{R.runtime_argument_error{"duration.inMonths", "unsupported temporal operands"}}
-
-def duration_inmonths_values(+a: A.CypherValue, +b: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match a b:
-    case A.cypher_null{} _: R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}: R.eval_ok{A.cypher_null{}}
-    case a2 b2: duration_inmonths_result(T.duration_in_months(a2, b2))
-
-def apply_duration_inmonths_ns(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  match args:
-    case [a, b]: duration_inmonths_values(a, b)
-    case _: arity_error("duration.inMonths", 2, R.runtime_list_length(A.CypherValue, args))
-
-def duration_indays_result(r: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match r:
-    case Some{text}:
-      R.eval_ok{A.cypher_duration{text}}
-    case None{}:
-      R.eval_error{R.runtime_argument_error{"duration.inDays", "unsupported temporal operands"}}
-
-def duration_indays_values(+a: A.CypherValue, +b: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match a b:
-    case A.cypher_null{} _: R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}: R.eval_ok{A.cypher_null{}}
-    case a2 b2: duration_indays_result(T.duration_in_days(a2, b2))
-
-def apply_duration_indays_ns(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  match args:
-    case [a, b]: duration_indays_values(a, b)
-    case _: arity_error("duration.inDays", 2, R.runtime_list_length(A.CypherValue, args))
-
-def duration_inseconds_result(r: Maybe<&2, String>) -> R.CypherEval<A.CypherValue>:
-  match r:
-    case Some{text}:
-      R.eval_ok{A.cypher_duration{text}}
-    case None{}:
-      R.eval_error{R.runtime_argument_error{"duration.inSeconds", "unsupported temporal operands"}}
-
-def duration_inseconds_values(+a: A.CypherValue, +b: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match a b:
-    case A.cypher_null{} _: R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}: R.eval_ok{A.cypher_null{}}
-    case a2 b2: duration_inseconds_result(T.duration_in_seconds(a2, b2))
-
-def apply_duration_inseconds_ns(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  match args:
-    case [a, b]: duration_inseconds_values(a, b)
-    case _: arity_error("duration.inSeconds", 2, R.runtime_list_length(A.CypherValue, args))
-
-def truncate_date_value(+unit: String, +other: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match other:
-    case A.cypher_date{d}:
-      temporal_add_result(T.date_truncate(unit, d), text => A.cypher_date{text})
-    case A.cypher_local_datetime{d}:
-      temporal_add_result(T.date_truncate(unit, temporal_date_part(d)), text => A.cypher_date{text})
-    case A.cypher_datetime{d}:
-      temporal_add_result(T.date_truncate(unit, temporal_date_part(d)), text => A.cypher_date{text})
-    case _:
-      R.eval_error{R.runtime_argument_error{"date.truncate", "unsupported temporal operand"}}
-
-def apply_truncate_ns(+ns_name: String, +args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  match args:
-    case [A.cypher_string{unit}, other]:
-      Bool.pick(R.CypherEval<A.CypherValue>, String.eq(ns_name, "date.truncate"),
-        truncate_date_value(unit, other),
-        temporal_namespace_error(ns_name))
-    case [A.cypher_string{unit}, other, A.cypher_map{_}]:
-      Bool.pick(R.CypherEval<A.CypherValue>, String.eq(ns_name, "date.truncate"),
-        truncate_date_value(unit, other),
-        temporal_namespace_error(ns_name))
-    case _:
-      temporal_namespace_error(ns_name)
-
 def apply_temporal_namespace_function(
   +name: String,
   +args: List<&2, A.CypherValue>
 ) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "duration.between"),
-    apply_duration_between_ns(args),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "duration.inmonths"),
-    apply_duration_inmonths_ns(args),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "duration.indays"),
-    apply_duration_indays_ns(args),
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "duration.inseconds"),
-    apply_duration_inseconds_ns(args),
-  Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(String.eq(name, "date.truncate"), Bool.or(String.eq(name, "localtime.truncate"), Bool.or(String.eq(name, "time.truncate"), Bool.or(String.eq(name, "localdatetime.truncate"), String.eq(name, "datetime.truncate"))))),
-    apply_truncate_ns(name, args),
-    temporal_namespace_error(name))))))
+  temporal_eval(name, T.temporal_namespace(name, args))
 
 def is_temporal_namespace(+name: String) -> Bool:
   Bool.or(String.starts_with(name, "date."),
@@ -4231,7 +3897,7 @@ def coalesce_skips_null():
   {==}
 
 law deterministic_temporal_constructor:
-  {check(call("date", Nil{})) == R.eval_ok{A.cypher_date{"1970-01-01"}} : R.CypherEval<A.CypherValue>}
+  {check(call("date", Nil{})) == R.eval_ok{A.cypher_date{A.cypher_ymd{1970, 1, 1}}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_temporal_constructor():
   {==}
@@ -4241,8 +3907,8 @@ law temporal_call_constructors:
     check(call("localtime", [lit(A.cypher_string{"12:31:14.123456789"})])),
     check(call("duration", [lit(A.cypher_string{"P14DT16H12M70.000000001S"})])),
   ] == [
-    R.eval_ok{A.cypher_local_time{"12:31:14.123456789"}},
-    R.eval_ok{A.cypher_duration{"P14DT16H13M10.000000001S"}},
+    R.eval_ok{A.cypher_local_time{A.cypher_hms{12, 31, 14, 123456789}}},
+    R.eval_ok{A.cypher_duration{A.cypher_dur{A.cypher_i64{0, 0}, A.cypher_i64{0, 14}, A.cypher_i64{0, 58390}, 1}}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def temporal_call_constructors():
@@ -4536,19 +4202,19 @@ def boolean_to_string():
   {==}
 
 law deterministic_timestamp:
-  {check(call("timestamp", Nil{})) == R.eval_ok{A.cypher_datetime{"1970-01-01T00:00:00Z"}} : R.CypherEval<A.CypherValue>}
+  {check(call("timestamp", Nil{})) == R.eval_ok{A.cypher_integer{0}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_timestamp():
   {==}
 
 law deterministic_time:
-  {check(call("time", Nil{})) == R.eval_ok{A.cypher_time{"00:00:00Z"}} : R.CypherEval<A.CypherValue>}
+  {check(call("time", Nil{})) == R.eval_ok{A.cypher_time{A.cypher_hms{0, 0, 0, 0}, 0}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_time():
   {==}
 
 law deterministic_datetime:
-  {check(call("datetime", Nil{})) == R.eval_ok{A.cypher_datetime{"1970-01-01T00:00:00Z"}} : R.CypherEval<A.CypherValue>}
+  {check(call("datetime", Nil{})) == R.eval_ok{A.cypher_datetime{A.cypher_ymd{1970, 1, 1}, A.cypher_hms{0, 0, 0, 0}, 0, ""}} : R.CypherEval<A.CypherValue>}
 
 def deterministic_datetime():
   {==}

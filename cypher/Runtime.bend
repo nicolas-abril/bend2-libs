@@ -438,7 +438,7 @@ def property_get(
     case A.cypher_relationship{relationship}:
       relationship_property_get(relationship, key)
     case _:
-      T.temporal_property_get(base, key)
+      T.temporal_property(base, key)
 
 def runtime_string_get(+text: String, +index: U32) -> Maybe<&2, Char>:
   match text:
@@ -679,13 +679,13 @@ def value_type(+value: A.CypherValue) -> String:
       "bytes"
     case A.cypher_date{_}:
       "date"
-    case A.cypher_time{_}:
+    case A.cypher_time{_, _}:
       "time"
     case A.cypher_local_time{_}:
       "local time"
-    case A.cypher_local_datetime{_}:
+    case A.cypher_local_datetime{_, _}:
       "local datetime"
-    case A.cypher_datetime{_}:
+    case A.cypher_datetime{_, _, _, _}:
       "datetime"
     case A.cypher_duration{_}:
       "duration"
@@ -722,18 +722,18 @@ def value_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
       String.eq(left_value, right_value)
     case A.cypher_bytes{left_value} A.cypher_bytes{right_value}:
       runtime_list_eq(U32, U32.is_eq, left_value, right_value)
-    case A.cypher_date{left_value} A.cypher_date{right_value}:
-      String.eq(left_value, right_value)
-    case A.cypher_time{left_value} A.cypher_time{right_value}:
-      String.eq(T.time_utc_key(left_value), T.time_utc_key(right_value))
-    case A.cypher_local_time{left_value} A.cypher_local_time{right_value}:
-      String.eq(left_value, right_value)
-    case A.cypher_local_datetime{left_value} A.cypher_local_datetime{right_value}:
-      String.eq(left_value, right_value)
-    case A.cypher_datetime{left_value} A.cypher_datetime{right_value}:
-      String.eq(T.datetime_utc_key(left_value), T.datetime_utc_key(right_value))
-    case A.cypher_duration{left_value} A.cypher_duration{right_value}:
-      T.duration_eq(left_value, right_value)
+    case A.cypher_date{_} A.cypher_date{_}:
+      T.temporal_eq(left, right)
+    case A.cypher_time{_, _} A.cypher_time{_, _}:
+      T.temporal_eq(left, right)
+    case A.cypher_local_time{_} A.cypher_local_time{_}:
+      T.temporal_eq(left, right)
+    case A.cypher_local_datetime{_, _} A.cypher_local_datetime{_, _}:
+      T.temporal_eq(left, right)
+    case A.cypher_datetime{_, _, _, _} A.cypher_datetime{_, _, _, _}:
+      T.temporal_eq(left, right)
+    case A.cypher_duration{_} A.cypher_duration{_}:
+      T.temporal_eq(left, right)
     case A.cypher_point{left_value} A.cypher_point{right_value}:
       String.eq(left_value, right_value)
     case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
@@ -758,6 +758,17 @@ def integer_to_float(value: A.CypherValue) -> FL.F64:
 
 def integer_comparison_order(+comparison: I.CypherIntegerOrder) -> CypherOrder:
   Bool.pick(CypherOrder, I.integer_order_is_lt(comparison), order_lt{}, Bool.pick(CypherOrder, I.integer_order_is_gt(comparison), order_gt{}, order_eq{}))
+
+def runtime_temporal_order(order: Maybe<&2, Cmp>) -> Maybe<&2, CypherOrder>:
+  match order:
+    case Some{LT{}}:
+      Some{order_lt{}}
+    case Some{EQ{}}:
+      Some{order_eq{}}
+    case Some{GT{}}:
+      Some{order_gt{}}
+    case None{}:
+      None{}
 
 def compare_values_non_integer(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, CypherOrder>:
   match left right:
@@ -787,16 +798,16 @@ def compare_values_non_integer(+left: A.CypherValue, +right: A.CypherValue) -> M
       Some{runtime_string_compare(left_value, right_value)}
     case A.cypher_bytes{left_value} A.cypher_bytes{right_value}:
       Some{runtime_u32_list_compare(left_value, right_value)}
-    case A.cypher_date{left_value} A.cypher_date{right_value}:
-      Some{runtime_string_compare(left_value, right_value)}
-    case A.cypher_time{left_value} A.cypher_time{right_value}:
-      Some{runtime_string_compare(T.time_utc_key(left_value), T.time_utc_key(right_value))}
-    case A.cypher_local_time{left_value} A.cypher_local_time{right_value}:
-      Some{runtime_string_compare(left_value, right_value)}
-    case A.cypher_local_datetime{left_value} A.cypher_local_datetime{right_value}:
-      Some{runtime_string_compare(left_value, right_value)}
-    case A.cypher_datetime{left_value} A.cypher_datetime{right_value}:
-      Some{runtime_string_compare(T.datetime_utc_key(left_value), T.datetime_utc_key(right_value))}
+    case A.cypher_date{_} A.cypher_date{_}:
+      runtime_temporal_order(T.temporal_order(False{}, left, right))
+    case A.cypher_time{_, _} A.cypher_time{_, _}:
+      runtime_temporal_order(T.temporal_order(False{}, left, right))
+    case A.cypher_local_time{_} A.cypher_local_time{_}:
+      runtime_temporal_order(T.temporal_order(False{}, left, right))
+    case A.cypher_local_datetime{_, _} A.cypher_local_datetime{_, _}:
+      runtime_temporal_order(T.temporal_order(False{}, left, right))
+    case A.cypher_datetime{_, _, _, _} A.cypher_datetime{_, _, _, _}:
+      runtime_temporal_order(T.temporal_order(False{}, left, right))
     case A.cypher_bool{left_value} A.cypher_bool{right_value}:
       Some{Bool.pick(CypherOrder, runtime_bool_eq(left_value, right_value), order_eq{}, Bool.pick(CypherOrder, left_value, order_gt{}, order_lt{}))}
     case _ _:
@@ -826,18 +837,18 @@ def scalar_string(+value: A.CypherValue) -> Maybe<&2, String>:
       Some{FL.show(number)}
     case A.cypher_string{text}:
       Some{text}
-    case A.cypher_date{text}:
-      Some{text}
-    case A.cypher_time{text}:
-      Some{text}
-    case A.cypher_local_time{text}:
-      Some{text}
-    case A.cypher_local_datetime{text}:
-      Some{text}
-    case A.cypher_datetime{text}:
-      Some{text}
-    case A.cypher_duration{text}:
-      Some{text}
+    case A.cypher_date{_}:
+      T.show_temporal(value)
+    case A.cypher_time{_, _}:
+      T.show_temporal(value)
+    case A.cypher_local_time{_}:
+      T.show_temporal(value)
+    case A.cypher_local_datetime{_, _}:
+      T.show_temporal(value)
+    case A.cypher_datetime{_, _, _, _}:
+      T.show_temporal(value)
+    case A.cypher_duration{_}:
+      T.show_temporal(value)
     case A.cypher_point{text}:
       Some{text}
     case _:

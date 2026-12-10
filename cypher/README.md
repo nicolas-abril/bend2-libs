@@ -190,9 +190,12 @@ concrete fixtures plus focused algebraic properties. Known boundaries include:
   procedure registries
 - the runtime is immutable and in-memory; there is no persistence, locking, or
   concurrent transaction manager
-- structured temporal maps, components, namespaced functions, arithmetic, and
-  timezone normalization remain deferred; negative slice steps are rejected;
-  `rand()` is deterministically fixed at `0.0`
+- temporal values are structured (`Temporal.bend`); named time zones carry the
+  tz-database rules only for the zones the TCK uses (Europe/Stockholm and
+  Berlin, Europe/London, America/New_York, Pacific/Honolulu, Australia/Eucla,
+  UTC) and the years around them; the statement clock is fixed at
+  1970-01-01T00:00Z; negative slice steps are rejected; `rand()` is
+  deterministically fixed at `0.0`
 - parser/error behavior outside the conformance corpus is not exhaustively
   proven
 
@@ -205,11 +208,9 @@ deferred BNF areas. Verify the 255 vendored files with
 `python3 cypher/tools/spec_check.py check`.
 
 `cypher/tools/tck.py` generates kernel-checked Bend laws directly from
-official scenarios. A full corpus scan currently generates 3,531 proof
-scenarios and reports 366 explicit skips. The largest remaining group is
-temporal call semantics still unsupported by the runtime (299);
-the remainder are documented nested pattern, existential-subquery, procedure,
-validation, fuel, float, and range limitations. Reading and updating clauses interleave
+official scenarios. A full corpus scan currently generates 3,866 proof
+scenarios and reports 31 explicit skips: documented nested pattern,
+existential-subquery, procedure, validation and fuel limitations. Reading and updating clauses interleave
 freely, with `WITH` required between an updating clause and a following
 reading clause.
 

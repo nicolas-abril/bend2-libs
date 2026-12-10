@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Temporal.bend as TM
 import ./Ast.bend as A
 import ./Tokens.bend as T
 import ./Lexer.bend as L
@@ -272,21 +273,21 @@ def is_temporal_keyword(keyword: T.CypherKeyword) -> Bool:
 
 def temporal_keyword_value(
   keyword: T.CypherKeyword,
-  value: String
+  +value: String
 ) -> A.CypherValue:
   match keyword:
     case T.keyword_date{}:
-      A.cypher_date{value}
+      TM.temporal_literal("date", value)
     case T.keyword_time{}:
-      A.cypher_time{value}
+      TM.temporal_literal("time", value)
     case T.keyword_localtime{}:
-      A.cypher_local_time{value}
+      TM.temporal_literal("localtime", value)
     case T.keyword_localdatetime{}:
-      A.cypher_local_datetime{value}
+      TM.temporal_literal("localdatetime", value)
     case T.keyword_datetime{}:
-      A.cypher_datetime{value}
+      TM.temporal_literal("datetime", value)
     case T.keyword_duration{}:
-      A.cypher_duration{value}
+      TM.temporal_literal("duration", value)
     case _:
       A.cypher_null{}
 
@@ -3006,7 +3007,7 @@ law parses_temporal_literal:
   {parsed_extended_value(parse_extended_expression_text(
     "DATE '2026-11-27'"
   )) == Some{
-    A.expr_literal{A.cypher_date{"2026-11-27"}}
+    A.expr_literal{A.cypher_date{A.cypher_ymd{2026, 11, 27}}}
   } : Maybe<&2, A.CypherExpr>}
 
 def parses_temporal_literal():
@@ -3040,7 +3041,7 @@ law parses_local_datetime_literal:
   {parsed_extended_value(parse_extended_expression_text(
     "LOCALDATETIME '2026-11-27T09:00:00'"
   )) == Some{
-    A.expr_literal{A.cypher_local_datetime{"2026-11-27T09:00:00"}}
+    A.expr_literal{A.cypher_local_datetime{A.cypher_ymd{2026, 11, 27}, A.cypher_hms{9, 0, 0, 0}}}
   } : Maybe<&2, A.CypherExpr>}
 
 def parses_local_datetime_literal():
