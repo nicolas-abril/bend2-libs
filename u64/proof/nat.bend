@@ -468,46 +468,6 @@ def NOTF(+c: Bool, +b: Bool, +e: {c == Bool.not(b) : Bool}, +h: {b == True{} : B
 # Quotient and remainder by 2^k
 # ----------------------------
 
-# L below 1 + m: go leaves it as the remainder
-def DK0(+m: Nat, +L: Nat, +d: Nat, +h: {Nat.is_lt(L, 1n+m) == True{} : Bool}) -> {Nat.divmod.go(L, m, d, 0n) == (d, L) : Nat & Nat}:
-  +eb = Arr.V.Sub.back(m, L, Nt.le.flip(L, m, h))
-  Equal.trans(Nat & Nat, Nat.divmod.go(L, m, d, 0n), Nat.divmod.go(L, Nat.add(L, Nat.sub(m, L)), d, 0n), (d, L),
-    Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(L, z, d, 0n), m, Nat.add(L, Nat.sub(m, L)), Equal.sym(Nat, Nat.add(L, Nat.sub(m, L)), m, eb)),
-    Equal.trans(Nat & Nat, Nat.divmod.go(L, Nat.add(L, Nat.sub(m, L)), d, 0n), (d, Nat.add(L, 0n)), (d, L),
-      DK(L, Nat.sub(m, L), d, 0n),
-      Equal.cong(Nat, Nat & Nat, z => (d, z), Nat.add(L, 0n), L, Arr.C4.Nat.add_zero(L))))
-
-# up(k, H) + L, L below 2^k = 1 + m: quotient H (plus d), remainder L
-def DQg(+k: Nat, +m: Nat, +eM: {U64.up(k, 1n) == 1n+m : Nat}, H: Nat, +L: Nat, +d: Nat, +hL: {Nat.is_lt(L, 1n+m) == True{} : Bool}) -> {Nat.divmod.go(Nat.add(U64.up(k, H), L), m, d, 0n) == (Nat.add(H, d), L) : Nat & Nat}:
-  match H:
-    case 0n:
-      Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(k, 0n), L), m, d, 0n), Nat.divmod.go(L, m, d, 0n), (d, L),
-        Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(Nat.add(z, L), m, d, 0n), U64.up(k, 0n), 0n, up0(k)),
-        DK0(m, L, d, hL))
-    case 1n+(+p):
-      +ea = Equal.trans(Nat, Nat.add(U64.up(k, 1n+p), L), Nat.add(U64.up(k, 1n), Nat.add(U64.up(k, p), L)), Nat.add(1n+m, Nat.add(U64.up(k, p), L)),
-        upr(k, p, L),
-        Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(U64.up(k, p), L)), U64.up(k, 1n), 1n+m, eM))
-      Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(k, 1n+p), L), m, d, 0n), Nat.divmod.go(1n+Nat.add(m, Nat.add(U64.up(k, p), L)), m, d, 0n), (1n+Nat.add(p, d), L),
-        Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(z, m, d, 0n), Nat.add(U64.up(k, 1n+p), L), Nat.add(1n+m, Nat.add(U64.up(k, p), L)), ea),
-        Equal.trans(Nat & Nat, Nat.divmod.go(1n+Nat.add(m, Nat.add(U64.up(k, p), L)), m, d, 0n), Nat.divmod.go(Nat.add(U64.up(k, p), L), Nat.add(m, 0n), 1n+d, 0n), (1n+Nat.add(p, d), L),
-          DW(m, Nat.add(U64.up(k, p), L), d, 0n),
-          Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(k, p), L), Nat.add(m, 0n), 1n+d, 0n), Nat.divmod.go(Nat.add(U64.up(k, p), L), m, 1n+d, 0n), (1n+Nat.add(p, d), L),
-            Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(Nat.add(U64.up(k, p), L), z, 1n+d, 0n), Nat.add(m, 0n), m, Arr.C4.Nat.add_zero(m)),
-            Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(k, p), L), m, 1n+d, 0n), (Nat.add(p, 1n+d), L), (1n+Nat.add(p, d), L),
-              DQg(k, m, eM, p, L, 1n+d, hL),
-              Equal.cong(Nat, Nat & Nat, z => (z, L), Nat.add(p, 1n+d), 1n+Nat.add(p, d), Arr.C4.Nat.add_succ(p, d))))))
-
-# divmod(up(k, H) + L, M) = (H, L) for M = 2^k, L < M
-def DQ(+k: Nat, M: Nat, +eM: {U64.up(k, 1n) == M : Nat}, +H: Nat, +L: Nat, +hL: {Nat.is_lt(L, M) == True{} : Bool}) -> {Nat.divmod(Nat.add(U64.up(k, H), L), M) == (H, L) : Nat & Nat}:
-  match M:
-    case 0n:
-      Nt.nolt0({Nat.divmod(Nat.add(U64.up(k, H), L), 0n) == (H, L) : Nat & Nat}, L, hL)
-    case 1n+(+m):
-      Equal.trans(Nat & Nat, Nat.divmod.go(Nat.add(U64.up(k, H), L), m, 0n, 0n), (Nat.add(H, 0n), L), (H, L),
-        DQg(k, m, eM, H, L, 0n, hL),
-        Equal.cong(Nat, Nat & Nat, z => (z, L), Nat.add(H, 0n), H, Arr.C4.Nat.add_zero(H)))
-
 # go's invariant (r + 1 + mm = 1 + m, the divisor): up(k, quotient) +
 # remainder = up(k, d) + r + n
 def GO(+k: Nat, +m: Nat, +eM: {U64.up(k, 1n) == 1n+m : Nat}, n: Nat, mm: Nat, +d: Nat, +r: Nat, +inv: {Nat.add(r, 1n+mm) == 1n+m : Nat}) -> {Nat.add(U64.up(k, Nat.div.go(Nat.divmod.go(n, mm, d, r))), Nat.mod.go(Nat.divmod.go(n, mm, d, r))) == Nat.add(Nat.add(U64.up(k, d), r), n) : Nat}:
@@ -551,3 +511,43 @@ def GOB(+m: Nat, n: Nat, mm: Nat, +d: Nat, +r: Nat, +inv: {Nat.add(r, 1n+mm) == 
       GOB(m, p, r, 1n+d, 0n, Equal.trans(Nat, 1n+r, Nat.add(r, 1n), 1n+m, Equal.sym(Nat, Nat.add(r, 1n), 1n+r, Arr.BP.add.one(r)), inv))
     case 1n+(+p) 1n+(+q):
       GOB(m, p, q, d, 1n+r, Equal.trans(Nat, 1n+Nat.add(r, 1n+q), Nat.add(r, 1n+(1n+q)), 1n+m, Equal.sym(Nat, Nat.add(r, 1n+(1n+q)), 1n+Nat.add(r, 1n+q), Arr.C4.Nat.add_succ(r, 1n+q)), inv))
+
+# n = 2 (n / 2) + n mod 2, and n mod 2 < 2
+def HALF(+n: Nat) -> {Nat.add(Nat.double(Nat.div(n, 2n)), Nat.mod(n, 2n)) == n : Nat}:
+  GO(1n, 1n, {==}, n, 1n, 0n, 0n, {==})
+
+def MOD2(+n: Nat) -> {Nat.is_lt(Nat.mod(n, 2n), U64.up(1n, 1n)) == True{} : Bool}:
+  GOB(1n, n, 1n, 0n, 0n, {==})
+
+# n = 2^k (n >> k) + n mod 2^k
+def DEC(k: Nat, +n: Nat) -> {Nat.add(U64.up(k, U64.shr(k, n)), U64.rem(k, n)) == n : Nat}:
+  match k:
+    case 0n:
+      Arr.C4.Nat.add_zero(n)
+    case 1n+(+p):
+      +h = Nat.div(n, 2n)
+      +b = Nat.mod(n, 2n)
+      +A = Nat.double(U64.up(p, U64.shr(p, h)))
+      +D = Nat.double(U64.rem(p, h))
+      Equal.trans(Nat, Nat.add(A, Nat.add(b, D)), Nat.add(Nat.add(A, b), D), n,
+        Equal.sym(Nat, Nat.add(Nat.add(A, b), D), Nat.add(A, Nat.add(b, D)), Arr.C4.Nat.add_assoc(A, b, D)),
+        Equal.trans(Nat, Nat.add(Nat.add(A, b), D), Nat.add(Nat.add(A, D), b), n,
+          swap3(A, b, D),
+          Equal.trans(Nat, Nat.add(Nat.add(A, D), b), Nat.add(Nat.double(Nat.add(U64.up(p, U64.shr(p, h)), U64.rem(p, h))), b), n,
+            Equal.cong(Nat, Nat, z => Nat.add(z, b), Nat.add(A, D), Nat.double(Nat.add(U64.up(p, U64.shr(p, h)), U64.rem(p, h))),
+              Equal.sym(Nat, U64.up(1n, Nat.add(U64.up(p, U64.shr(p, h)), U64.rem(p, h))), Nat.add(U64.up(1n, U64.up(p, U64.shr(p, h))), U64.up(1n, U64.rem(p, h))), upadd(1n, U64.up(p, U64.shr(p, h)), U64.rem(p, h)))),
+            Equal.trans(Nat, Nat.add(Nat.double(Nat.add(U64.up(p, U64.shr(p, h)), U64.rem(p, h))), b), Nat.add(Nat.double(h), b), n,
+              Equal.cong(Nat, Nat, z => Nat.add(Nat.double(z), b), Nat.add(U64.up(p, U64.shr(p, h)), U64.rem(p, h)), h, DEC(p, h)),
+              HALF(n)))))
+
+# n mod 2^k < 2^k
+def REMB(k: Nat, +n: Nat) -> {Nat.is_lt(U64.rem(k, n), U64.up(k, 1n)) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +h = Nat.div(n, 2n)
+      +b = Nat.mod(n, 2n)
+      Nt.lt.rw(Nat.add(b, Nat.double(U64.rem(p, h))), Nat.add(U64.up(1n, U64.rem(p, h)), b), U64.up(1n, U64.up(p, 1n)),
+        Arr.C4.Nat.add_comm(b, Nat.double(U64.rem(p, h))),
+        LT2(1n, U64.rem(p, h), b, U64.up(p, 1n), MOD2(n), REMB(p, h)))

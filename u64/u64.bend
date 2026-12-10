@@ -43,13 +43,27 @@ def zero() -> U64:
 def from_u32(v: U32) -> U64:
   U64{0, v}
 
-# n mod 2^64 (the high word is the quotient by 2^32, mod 2^32)
-def from_qr(p: Nat & Nat) -> U64:
-  (q, r) = p
-  U64{U32.from_nat(q), U32.from_nat(r)}
+# n >> k: k halvings. (A closed 2^32 divisor would do in one step, but the
+# checker counts a closed Nat in unary when it compares two copies, so the
+# code never names one.)
+def shr(k: Nat, n: Nat) -> Nat:
+  match k:
+    case 0n:
+      n
+    case 1n+p:
+      shr(p, Nat.div(n, 2n))
 
-def from_nat(n: Nat) -> U64:
-  from_qr(Nat.divmod(n, up(32n, 1n)))
+# n mod 2^k, a bit at a time
+def rem(k: Nat, +n: Nat) -> Nat:
+  match k:
+    case 0n:
+      0n
+    case 1n+p:
+      Nat.add(Nat.mod(n, 2n), Nat.double(rem(p, Nat.div(n, 2n))))
+
+# n mod 2^64: the high word is n >> 32 (mod 2^32), the low n mod 2^32
+def from_nat(+n: Nat) -> U64:
+  U64{U32.from_nat(shr(32n, n)), U32.from_nat(rem(32n, n))}
 
 def high(x: U64) -> U32:
   match x:

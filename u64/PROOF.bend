@@ -64,10 +64,10 @@ def LT(+x: U64.U64, +y: U64.U64) -> {U64.lt(x, y) == Nat.is_lt(U64.to_nat(x), U6
 def Laws.lt(x, y):
   LT(x, y)
 
-def Laws.le(x, y):
+def LE(+x: U64.U64, +y: U64.U64) -> {U64.le(x, y) == Nat.is_le(U64.to_nat(x), U64.to_nat(y)) : Bool}:
   Equal.cong(Cmp, Bool, z => Cmp.is_le(z), U64.cmp(x, y), Nat.cmp(U64.to_nat(x), U64.to_nat(y)), CMP(x, y))
 
-def Laws.eq(x, y):
+def EQ(+x: U64.U64, +y: U64.U64) -> {U64.eq(x, y) == Nat.is_eq(U64.to_nat(x), U64.to_nat(y)) : Bool}:
   Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), U64.cmp(x, y), Nat.cmp(U64.to_nat(x), U64.to_nat(y)), CMP(x, y))
 
 def Laws.is_zero(x):
@@ -185,7 +185,7 @@ def CARRY(+x: U64.U64, +y: U64.U64) -> {U64.carry(x, y) == Bool.not(Nat.is_lt(Na
 def Laws.carry(x, y):
   CARRY(x, y)
 
-def Laws.add_mod(x, y):
+def ADDMOD(+x: U64.U64, +y: U64.U64) -> {U64.to_nat(U64.add(x, y)) == Nat.mod(Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.up(64n, 1n)) : Nat}:
   Nx.AMc(64n, U64.to_nat(U64.add(x, y)), Nat.add(U64.to_nat(x), U64.to_nat(y)), U64.carry(x, y), ADDC(x, y), VAL(U64.add(x, y)))
 
 def ADDNC(+x: U64.U64, +y: U64.U64, +h: {U64.carry(x, y) == False{} : Bool}) -> {U64.to_nat(U64.add(x, y)) == Nat.add(U64.to_nat(x), U64.to_nat(y)) : Nat}:
@@ -208,10 +208,10 @@ def ADDU32(x: U64.U64, +v: U32) -> {U64.add_u32(x, v) == U64.add(x, U64.from_u32
 def Laws.add_u32(x, v):
   ADDU32(x, v)
 
-def Laws.add_u32_fit(x, v, h):
+def ADDU32FIT(+x: U64.U64, +v: U32, +h: {Nat.is_lt(Nat.add(U64.to_nat(x), U32.to_nat(v)), U64.up(64n, 1n)) == True{} : Bool}) -> {U64.to_nat(U64.add_u32(x, v)) == Nat.add(U64.to_nat(x), U32.to_nat(v)) : Nat}:
   Equal.trans(Nat, U64.to_nat(U64.add_u32(x, v)), U64.to_nat(U64.add(x, U64.from_u32(v))), Nat.add(U64.to_nat(x), U32.to_nat(v)),
     Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.add_u32(x, v), U64.add(x, U64.from_u32(v)), ADDU32(x, v)),
-    ADDFIT(x, U64.from_u32(v), h))
+    ADDFIT(x, U64.from_u32(v), Nt.lt.rw(Nat.add(U64.to_nat(x), U64.to_nat(U64.from_u32(v))), Nat.add(U64.to_nat(x), U32.to_nat(v)), U64.up(64n, 1n), {==}, h)))
 
 # Subtraction
 # -----------
@@ -250,7 +250,7 @@ def SSc(+x: U64.U64, +y: U64.U64, c: Bool, +hc: {U64.lt(x, y) == c : Bool}) -> {
     case False{}:
       SUB(x, y, Equal.trans(Bool, Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), U64.lt(x, y), False{}, Equal.sym(Bool, U64.lt(x, y), Nat.is_lt(U64.to_nat(x), U64.to_nat(y)), LT(x, y)), hc))
 
-def Laws.sub_sat(x, y):
+def SUBSAT(+x: U64.U64, +y: U64.U64) -> {U64.to_nat(U64.sub_sat(x, y)) == Nat.sub(U64.to_nat(x), U64.to_nat(y)) : Nat}:
   SSc(x, y, U64.lt(x, y), {==})
 
 def SUBU32(x: U64.U64, +v: U32) -> {U64.sub_u32(x, v) == U64.sub(x, U64.from_u32(v)) : U64.U64}:
@@ -261,7 +261,7 @@ def SUBU32(x: U64.U64, +v: U32) -> {U64.sub_u32(x, v) == U64.sub(x, U64.from_u32
 def Laws.sub_u32(x, v):
   SUBU32(x, v)
 
-def Laws.sub_u32_le(x, v, h):
+def SUBU32LE(+x: U64.U64, +v: U32, +h: {Nat.is_lt(U64.to_nat(x), U32.to_nat(v)) == False{} : Bool}) -> {U64.to_nat(U64.sub_u32(x, v)) == Nat.sub(U64.to_nat(x), U32.to_nat(v)) : Nat}:
   Equal.trans(Nat, U64.to_nat(U64.sub_u32(x, v)), U64.to_nat(U64.sub(x, U64.from_u32(v))), Nat.sub(U64.to_nat(x), U32.to_nat(v)),
     Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.sub_u32(x, v), U64.sub(x, U64.from_u32(v)), SUBU32(x, v)),
     SUB(x, U64.from_u32(v), h))
@@ -269,42 +269,56 @@ def Laws.sub_u32_le(x, v, h):
 # from_nat
 # --------
 
-def FT(x: U64.U64, +M: Nat, +eM: {U64.up(32n, 1n) == M : Nat}, +hM: {Nat.is_lt(U32.to_nat(U64.low(x)), M) == True{} : Bool}) -> {U64.from_qr(Nat.divmod(U64.to_nat(x), M)) == x : U64.U64}:
-  match x:
-    case U64.U64{+h, +l}:
-      Equal.trans(U64.U64, U64.from_qr(Nat.divmod(Nat.add(U64.up(32n, U32.to_nat(h)), U32.to_nat(l)), M)), U64.from_qr((U32.to_nat(h), U32.to_nat(l))), U64.U64{h, l},
-        Equal.cong(Nat & Nat, U64.U64, p => U64.from_qr(p), Nat.divmod(Nat.add(U64.up(32n, U32.to_nat(h)), U32.to_nat(l)), M), (U32.to_nat(h), U32.to_nat(l)), Nx.DQ(32n, M, eM, U32.to_nat(h), U32.to_nat(l), hM)),
-        Equal.trans(U64.U64, U64.U64{U32.from_nat(U32.to_nat(h)), U32.from_nat(U32.to_nat(l))}, U64.U64{h, U32.from_nat(U32.to_nat(l))}, U64.U64{h, l},
-          Equal.cong(U32, U64.U64, z => U64.U64{z, U32.from_nat(U32.to_nat(l))}, U32.from_nat(U32.to_nat(h)), h, Nt.fn.tn(h)),
-          Equal.cong(U32, U64.U64, z => U64.U64{h, z}, U32.from_nat(U32.to_nat(l)), l, Nt.fn.tn(l))))
+# from_nat unfolds to its two words (the one step that looks inside it)
+def UNF(+n: Nat) -> {U64.from_nat(n) == U64.U64{U32.from_nat(U64.shr(32n, n)), U32.from_nat(U64.rem(32n, n))} : U64.U64}:
+  {==}
+
+def TOE(+h: U32, +l: U32) -> {U64.to_nat(U64.U64{h, l}) == Nat.add(U64.up(32n, U32.to_nat(h)), U32.to_nat(l)) : Nat}:
+  {==}
+
+def FROMNAT(+n: Nat, +h: {Nat.is_lt(n, U64.up(64n, 1n)) == True{} : Bool}) -> {U64.to_nat(U64.from_nat(n)) == n : Nat}:
+  +q = U64.shr(32n, n)
+  +r = U64.rem(32n, n)
+  +dec = Nx.DEC(32n, n)
+  +l2 = Nt.le.rwb(U64.up(32n, q), Nat.add(U64.up(32n, q), r), n, dec, Nt.le.addr(U64.up(32n, q), r))
+  +l3 = Nt.le.lt(U64.up(32n, q), n, U64.up(32n, U64.up(32n, 1n)), l2, Nt.lt.sub2(n, U64.up(32n, U64.up(32n, 1n)), U64.up(64n, 1n), Nx.e64(1n), h))
+  +qlt = Equal.trans(Bool, Nat.is_lt(q, U64.up(32n, 1n)), Nat.is_lt(U64.up(32n, q), U64.up(32n, U64.up(32n, 1n))), True{}, Equal.sym(Bool, Nat.is_lt(U64.up(32n, q), U64.up(32n, U64.up(32n, 1n))), Nat.is_lt(q, U64.up(32n, 1n)), Nx.uplt(32n, q, U64.up(32n, 1n))), l3)
+  Equal.trans(Nat, U64.to_nat(U64.from_nat(n)), U64.to_nat(U64.U64{U32.from_nat(q), U32.from_nat(r)}), n,
+    Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.from_nat(n), U64.U64{U32.from_nat(q), U32.from_nat(r)}, UNF(n)),
+    Equal.trans(Nat, U64.to_nat(U64.U64{U32.from_nat(q), U32.from_nat(r)}), Nat.add(U64.up(32n, U32.to_nat(U32.from_nat(q))), U32.to_nat(U32.from_nat(r))), n,
+      TOE(U32.from_nat(q), U32.from_nat(r)),
+      Equal.trans(Nat, Nat.add(U64.up(32n, U32.to_nat(U32.from_nat(q))), U32.to_nat(U32.from_nat(r))), Nat.add(U64.up(32n, q), U32.to_nat(U32.from_nat(r))), n,
+        Equal.cong(Nat, Nat, z => Nat.add(U64.up(32n, z), U32.to_nat(U32.from_nat(r))), U32.to_nat(U32.from_nat(q)), q, Wx.TNFN(q, U64.up(32n, 1n), Nx.rflN(U64.up(32n, 1n)), qlt)),
+        Equal.trans(Nat, Nat.add(U64.up(32n, q), U32.to_nat(U32.from_nat(r))), Nat.add(U64.up(32n, q), r), n,
+          Equal.cong(Nat, Nat, z => Nat.add(U64.up(32n, q), z), U32.to_nat(U32.from_nat(r)), r, Wx.TNFN(r, U64.up(32n, 1n), Nx.rflN(U64.up(32n, 1n)), Nx.REMB(32n, n))),
+          dec))))
+
+# from_to: from_nat(to_nat x) and x have one value, so are one
+def FROMTO(+x: U64.U64) -> {U64.from_nat(U64.to_nat(x)) == x : U64.U64}:
+  INJ(U64.from_nat(U64.to_nat(x)), x, FROMNAT(U64.to_nat(x), VAL(x)))
+
+# The laws whose variables a proof uses more than once go through a def
+# with + (duplicable) parameters; a law's own variables are linear.
+def Laws.le(x, y):
+  LE(x, y)
+
+def Laws.eq(x, y):
+  EQ(x, y)
+
+def Laws.add_mod(x, y):
+  ADDMOD(x, y)
+
+def Laws.add_u32_fit(x, v, h):
+  ADDU32FIT(x, v, h)
+
+def Laws.sub_sat(x, y):
+  SUBSAT(x, y)
+
+def Laws.sub_u32_le(x, v, h):
+  SUBU32LE(x, v, h)
 
 def Laws.from_to(x):
-  FT(x, U64.up(32n, 1n), Nx.rflN(U64.up(32n, 1n)), Wx.uval(U64.low(x)))
-
-def PE(p: Nat & Nat) -> {U64.from_qr(p) == U64.U64{U32.from_nat(Nat.div.go(p)), U32.from_nat(Nat.mod.go(p))} : U64.U64}:
-  match p:
-    case (a, b):
-      {==}
-
-def FN(+n: Nat, M: Nat, +eM: {U64.up(32n, 1n) == M : Nat}, +hB: {Nat.is_lt(n, U64.up(32n, M)) == True{} : Bool}) -> {U64.to_nat(U64.from_qr(Nat.divmod(n, M))) == n : Nat}:
-  match M:
-    case 0n:
-      Nt.nolt0({U64.to_nat(U64.from_qr(Nat.divmod(n, 0n))) == n : Nat}, n, Equal.trans(Bool, Nat.is_lt(n, 0n), Nat.is_lt(n, U64.up(32n, 0n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(n, z), 0n, U64.up(32n, 0n), Equal.sym(Nat, U64.up(32n, 0n), 0n, Nx.up0(32n))), hB))
-    case 1n+(+m):
-      +dec = Equal.trans(Nat, Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.add(Nat.add(U64.up(32n, 0n), 0n), n), n,
-        Nx.GO(32n, m, eM, n, m, 0n, 0n, {==}),
-        Equal.cong(Nat, Nat, z => Nat.add(Nat.add(z, 0n), n), U64.up(32n, 0n), 0n, Nx.up0(32n)))
-      +rlt = Nx.GOB(m, n, m, 0n, 0n, {==})
-      +l2 = Nt.le.rwb(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))), n, dec, Nt.le.addr(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))))
-      +l3 = Nt.le.lt(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), n, U64.up(32n, 1n+m), l2, hB)
-      +qlt = Equal.trans(Bool, Nat.is_lt(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)), 1n+m), Nat.is_lt(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U64.up(32n, 1n+m)), True{}, Equal.sym(Bool, Nat.is_lt(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U64.up(32n, 1n+m)), Nat.is_lt(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)), 1n+m), Nx.uplt(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)), 1n+m)), l3)
-      Equal.trans(Nat, U64.to_nat(U64.from_qr(Nat.divmod.go(n, m, 0n, 0n))), U64.to_nat(U64.U64{U32.from_nat(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n)))}), n,
-        Equal.cong(U64.U64, Nat, z => U64.to_nat(z), U64.from_qr(Nat.divmod.go(n, m, 0n, 0n)), U64.U64{U32.from_nat(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n)))}, PE(Nat.divmod.go(n, m, 0n, 0n))),
-        Equal.trans(Nat, Nat.add(U64.up(32n, U32.to_nat(U32.from_nat(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))))), U32.to_nat(U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))))), Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U32.to_nat(U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))))), n,
-          Equal.cong(Nat, Nat, z => Nat.add(U64.up(32n, z), U32.to_nat(U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))))), U32.to_nat(U32.from_nat(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)))), Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)), Wx.TNFN(Nat.div.go(Nat.divmod.go(n, m, 0n, 0n)), 1n+m, eM, qlt)),
-          Equal.trans(Nat, Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), U32.to_nat(U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))))), Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n))), n,
-            Equal.cong(Nat, Nat, z => Nat.add(U64.up(32n, Nat.div.go(Nat.divmod.go(n, m, 0n, 0n))), z), U32.to_nat(U32.from_nat(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n)))), Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n)), Wx.TNFN(Nat.mod.go(Nat.divmod.go(n, m, 0n, 0n)), 1n+m, eM, rlt)),
-            dec)))
+  FROMTO(x)
 
 def Laws.from_nat(n, h):
-  FN(n, U64.up(32n, 1n), Nx.rflN(U64.up(32n, 1n)), Nt.lt.sub2(n, U64.up(32n, U64.up(32n, 1n)), U64.up(64n, 1n), Nx.e64(1n), h))
+  FROMNAT(n, h)
