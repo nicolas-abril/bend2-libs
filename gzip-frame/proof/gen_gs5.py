@@ -83,8 +83,9 @@ def STT.ok({CPs}, {TPs}, +total: U32, +h8: {{Nat.is_lt(N, Nat.add(P, 8n)) == Fal
 def STT.in({CPs}, {TPs}, +total: U32, +h8: {{Nat.is_lt(N, Nat.add(P, 8n)) == True{{}} : Bool}})
     -> {SRo(S0)}:
   +E = Gs3.STR.in(d, h2, z, I, N, n, hn, hzI, hW, eof, hE, P, p, hp, hPN, G.crc32(o), {cn}, tl, hY, {OA}, pos, crc, cnt, total, pos, lim, h8)
+  +sk = R4.SNA(eof, Gs3.TEF(z, I, N, eof, hzI, hE, P, hPN, G.crc32(o), {cn}, tl, hY, h8), {AZ}, p, n, {OA}, pos, lim, N, P, hp, Nt.lt.le2(Nat.sub(N, P), 8n, 1024n, R4.SUBK(P, N, 8n, {{==}}, h8), {{==}}))
   R4.SRT({Ri}, {S0}, Equal.sym(Rr.Rd, {S0}, {Ri}, E), {RIa}, m,
-    (m, (({{==}}, ({{==}}, (P, (p, (os, (pos, (done, (o, (tl, (o2, ({{==}}, ({{==}}, (hp, (hPN, (ow, (hD, (hc, (hk, (hY, (hob, (hout, (gz, hm)))))))))))))))))))))), {{==}})))
+    (m, (({{==}}, (sk, (P, (p, (os, (pos, (done, (o, (tl, (o2, ({{==}}, ({{==}}, (hp, (hPN, (ow, (hD, (hc, (hk, (hY, (hob, (hout, (gz, hm)))))))))))))))))))))), {{==}})))
 
 # by whether the 8 bytes are in the window
 def STT.b({CPs}, {TPs}, +total: U32, b: Bool, +h8: {{Nat.is_lt(N, Nat.add(P, 8n)) == b : Bool}})

@@ -172,15 +172,17 @@ def SH.e({cps("eof")}, +P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +Y: {L
   +ep = Equal.trans(Nat, U32.to_nat(p), P, U32.to_nat(n), hp, Equal.trans(Nat, P, N, U32.to_nat(n), ePN, Equal.sym(Nat, U32.to_nat(n), N, hn)))
   +hpn = Equal.trans(Bool, U32.is_eq(p, n), U32.is_eq(n, n), True{{}}, Equal.cong(U32, Bool, x => U32.is_eq(x, n), p, n, Nt.uinj(p, n, ep)), Nt.ueqr(n))
   +E = HDE({AZ}, p, n, {OA}, pos, total, eof, hef, hpn, Rr.AHdr{{}}, Rr.RDone{{}})
+  +sk = R4.SND(eof, hef, {AZ}, p, n, {OA}, pos, lim, N, P, hp, Equal.trans(Bool, Nat.is_eq(P, N), Nat.is_eq(P, P), True{{}}, Equal.cong(Nat, Bool, v => Nat.is_eq(P, v), N, P, Equal.sym(Nat, P, N, ePN)), Gb.EQR(P)))
   R4.SRT({RnE}, {S0e}, Equal.sym(Rr.Rd, {S0e}, {RnE}, E), {ria("eof")}, m,
-    {tup(["m", tup([EQ, EQ, RHt("Y","orest","hout0","R4.GEnd{hb, ho}")]), EQ])})
+    {tup(["m", tup([EQ, "sk", RHt("Y","orest","hout0","R4.GEnd{hb, ho}")]), EQ])})
 '''
 def shr(fv, at, ok):
     Sx=S0("False{}",at,ok)
     Rn=f"Rr.Rd{{{Ap}, 0, 0, total, pos, {at}, False{{}}, Rr.RIn{{}}}}"
     return (f"      +E = Gl.HL.r(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, {AZ}, h4, {OA}, pos, total, {at}, {ok})\n"
+            f"      +sk = R4.SNA(False{{}}, {{==}}, {AZ}, p, n, {OA}, pos, lim, N, P, hp, Nt.lt.le2(Nat.sub(N, P), 4n, 1024n, R4.SUBK(P, N, 4n, {{==}}, h4), {{==}}))\n"
             f"      R4.SRT({Rn}, {Sx}, Equal.sym(Rr.Rd, {Sx}, {Rn}, E), {ria('False{}')}, m,\n"
-            f"        {tup(['m', tup([EQ, EQ, RHt('Y','orest','hout0','ch')]), EQ])})\n")
+            f"        {tup(['m', tup([EQ, 'sk', RHt('Y','orest','hout0','ch')]), EQ])})\n")
 out+=f'''
 # Exported: fewer than 4 bytes in the window, before the input's end: more
 # input, RH unchanged

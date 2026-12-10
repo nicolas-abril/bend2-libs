@@ -35,6 +35,9 @@ import ../../deflate/proof/decoder.bend as Dc
 import ../../deflate/proof/whuf.bend as Wh
 import ../../deflate/proof/wput.bend as Wp
 import ../../deflate/proof/wstep.bend as Ws
+import ../../deflate/deflate.bend as D
+import ../../deflate/proof/hblock.bend as Hb
+import ../../deflate/proof/weof.bend as We
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
@@ -127,6 +130,101 @@ def gst(st: Rr.Rs) -> Bool:
     case Rr.RBadData{}:
       False{}
 
+# What a stop says about the reader (Wz): the output window full (RFull:
+# within 258 bytes of lim), more input wanted (RIn: not at the input's end,
+# the reader's byte within 1024 of the window's end, its bit count below
+# 33), the input read (RDone: at the input's end, the reader at the
+# window's end). The drive needs them to slide and fill (gsf, gsg)
+def wfull(+lim: U32, zz: Wn.Wz) -> Bool:
+  match zz:
+    case Wn.Wz{br, out, +pos, ph, last}:
+      Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n))
+
+def wnear(+N: Nat, zz: Wn.Wz) -> Bool:
+  match zz:
+    case Wn.Wz{br, out, pos, ph, last}:
+      match br:
+        case D.Br{a, +b, n, buf, +bc}:
+          Bool.and(Nat.is_lt(U32.to_nat(bc), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat(b)), 1024n))
+
+def wend(+N: Nat, zz: Wn.Wz) -> Bool:
+  match zz:
+    case Wn.Wz{br, out, pos, ph, last}:
+      match br:
+        case D.Br{a, +b, n, buf, bc}:
+          Nat.is_eq(U32.to_nat(b), N)
+
+# Exported: a status the invariant allows, with its stop's facts
+def sok(st: Rr.Rs, +eof: Bool, +N: Nat, +lim: U32, zz: Wn.Wz) -> Bool:
+  match st:
+    case Rr.RGo{}:
+      True{}
+    case Rr.RFull{}:
+      wfull(lim, zz)
+    case Rr.RIn{}:
+      Bool.and(Bool.not(eof), wnear(N, zz))
+    case Rr.RDone{}:
+      Bool.and(eof, wend(N, zz))
+    case Rr.RBadCrc{}:
+      False{}
+    case Rr.RBadSize{}:
+      False{}
+    case Rr.RBadData{}:
+      False{}
+
+# a - b < c from a < b + c
+def SUBK(+b: Nat, +a: Nat, +c: Nat, +hc: {Nat.is_lt(0n, c) == True{} : Bool}, +h: {Nat.is_lt(a, Nat.add(b, c)) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(a, b), c) == True{} : Bool}:
+  match b a:
+    case 0n 0n:
+      h
+    case 0n 1n+(+x):
+      h
+    case 1n+(+y) 0n:
+      hc
+    case 1n+(+y) 1n+(+x):
+      SUBK(y, x, c, hc, h)
+
+# Exported: N - N is small
+def SUBN(N: Nat) -> {Nat.is_lt(Nat.sub(N, N), 1024n) == True{} : Bool}:
+  match N:
+    case 0n:
+      {==}
+    case 1n+k:
+      SUBN(k)
+
+# Exported: RIn at a byte p (the reader's bit buffer empty) within 1024
+# bytes of the window's end, before the input's end
+def SNA(+eof: Bool, +hef: {eof == False{} : Bool}, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +lim: U32, +N: Nat, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +h: {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}) -> {sok(Rr.RIn{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool}:
+  %Equal.sym(Bool, eof, False{}, hef) : {sok(Rr.RIn{}, _, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool}
+  %Equal.sym(Nat, U32.to_nat(p), P, hp) : {Nat.is_lt(Nat.sub(N, _), 1024n) == True{} : Bool}
+  h
+
+# Exported: RDone at a byte p at the window's end, at the input's end
+def SND(+eof: Bool, +hef: {eof == True{} : Bool}, -A: Array<U32>, +p: U32, +n: U32, -OA: Array<U32>, +pos: U32, +lim: U32, +N: Nat, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +h: {Nat.is_eq(P, N) == True{} : Bool}) -> {sok(Rr.RDone{}, eof, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool}:
+  %Equal.sym(Bool, eof, True{}, hef) : {sok(Rr.RDone{}, _, N, lim, Rr.at_byte(A, p, n, OA, pos)) == True{} : Bool}
+  %Equal.sym(Nat, U32.to_nat(p), P, hp) : {Nat.is_eq(_, N) == True{} : Bool}
+  h
+
+# Exported: INV's reader is well formed
+def IRI(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +h: Ws.INV(xb, z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Hb.rinv(Ws.srd(s)) == True{} : Bool}:
+  match h:
+    case (+g, +q):
+      match g:
+        case (+x, +y):
+          x
+
+# Exported: RIn in a member's data (wstep's KI stop: kin), the reader's
+# facts from rinv
+def SKI(+eof: Bool, +N: Nat, +r: Hb.RS, +hri: {Hb.rinv(r) == True{} : Bool}, +kf: {We.kin(eof, N, Hb.rP(r)) == True{} : Bool}) -> {Bool.and(Bool.not(eof), Bool.and(Nat.is_lt(U32.to_nat(Hb.rcnt(r)), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat(Hb.rpos(r))), 1024n))) == True{} : Bool}:
+  match eof:
+    case True{}:
+      Arr.C1.Bool.clash.ft({Bool.and(Bool.not(True{}), Bool.and(Nat.is_lt(U32.to_nat(Hb.rcnt(r)), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat(Hb.rpos(r))), 1024n))) == True{} : Bool}, kf)
+    case False{}:
+      %Equal.sym(Nat, U32.to_nat(Hb.rcnt(r)), Hb.rC(r), Hb.ri.C(r, hri)) : {Bool.and(Bool.not(False{}), Bool.and(Nat.is_lt(_, 33n), Nat.is_lt(Nat.sub(N, U32.to_nat(Hb.rpos(r))), 1024n))) == True{} : Bool}
+      %Equal.sym(Nat, U32.to_nat(Hb.rpos(r)), Hb.rP(r), Hb.ri.P(r, hri)) : {Bool.and(Bool.not(False{}), Bool.and(Nat.is_lt(Hb.rC(r), 33n), Nat.is_lt(Nat.sub(N, _), 1024n))) == True{} : Bool}
+      %Equal.sym(Bool, Nat.is_lt(Hb.rC(r), 33n), True{}, Hb.ri.c33(r, hri)) : {Bool.and(Bool.not(False{}), Bool.and(_, Nat.is_lt(Nat.sub(N, Hb.rP(r)), 1024n))) == True{} : Bool}
+      kf
+
 # AMem (the snapshot's stop k: KL live, KF the window full, KI the input
 # short)
 def RM(-zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
@@ -189,7 +287,7 @@ def RI(r: Rr.Rd, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bo
   match r:
     case Rr.Rd{zz, +crc, +cnt, +total, +from, at, +eof2, st}:
       Sigma<&2, &2, {eof2 == eof : Bool}, _ =>
-      Sigma<&2, &2, {gst(st) == True{} : Bool}, _ =>
+      Sigma<&2, &2, {sok(st, eof, N, lim, zz) == True{} : Bool}, _ =>
       RA(at, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)>>
 
 # a live step takes the measure down

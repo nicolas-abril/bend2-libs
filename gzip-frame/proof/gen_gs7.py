@@ -185,7 +185,7 @@ out+=f'''
 def MFI({CPs}, {RMs}, +k2: Ws.Sk, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +Y: {L},
     +est: {{Rr.st_mem({WZ('os','pos','s','Ws.KL{}')}, {CD}, {KD}, total, pos, lim, eof) == {RnF} : Rr.Rd}},
     +inv2: {INVo('os2','pos2','s2')}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, +hk: {{U32.to_nat((pos2 - pos : U32)) == Pk.lenn(Y) : Nat}},
-    +hgs: {{R4.gst(R4.ks(k2)) == True{{}} : Bool}}, +hmk: {{R4.mok(R4.ks(k2), m, m) == True{{}} : Bool}})
+    +hgs: {{R4.sok(R4.ks(k2), eof, N, lim, {WZ('os2','pos2','s2','k2')}) == True{{}} : Bool}}, +hmk: {{R4.mok(R4.ks(k2), m, m) == True{{}} : Bool}})
     -> {SRo(S0)}:
   R4.SRT({RnF}, {S0}, Equal.sym(Rr.Rd, {S0}, {RnF}, est), {RIa}, m,
     {tup(["m", tup([EQ, "hgs", tup(["os2", "pos2", "s2", "done", DY, "o", "tl", "o2", "pad", "B", "k2", EQ, EQ, EQ,
@@ -213,8 +213,8 @@ def AMK({CPs}, {RMs}, +k2: Ws.Sk, +s2: Ws.Sp, +os2: {L}, +pos2: U32, +Y: {L}, aq
 amk+=aqd("          ", lambda i: f"{i}MK({CPa}, {RMa}, os2, pos2, r, oN, ps, Y, est, inv2, hO2, eY, hk)\n")
 for c in ["Ws.SH{+r, +oN, +fs, +ps, +last}","Ws.SU{+r, +l1, +l2, +ts, +fin, +oN, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}","Ws.SS{+p, +P, +bs, +fin, +oN, +fs, +ps, +left}"]:
     amk+=f"        case {c}:\n"+dnonly("          ")
-for kk in ["Ws.KF{}","Ws.KI{}"]:
-    amk+=f"    case {kk}:\n"+aqd("      ", lambda i: f"{i}MFI({CPa}, {RMa}, {kk}, os2, pos2, s2, Y, est, inv2, hO2, eY, hk, {EQ}, {EQ})\n")
+for kk,sk in [("Ws.KF{}","kf"),("Ws.KI{}",f"R4.SKI(eof, N, Ws.srd(s2), R4.IRI(8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2), kf)")]:
+    amk+=f"    case {kk}:\n"+aqd("      ", lambda i: f"{i}MFI({CPa}, {RMa}, {kk}, os2, pos2, s2, Y, est, inv2, hO2, eY, hk, {sk}, {EQ})\n")
 out+=amk
 out+=f'''
 # AM's outcome taken apart

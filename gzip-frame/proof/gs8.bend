@@ -120,8 +120,9 @@ def SH.e(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +ep = Equal.trans(Nat, U32.to_nat(p), P, U32.to_nat(n), hp, Equal.trans(Nat, P, N, U32.to_nat(n), ePN, Equal.sym(Nat, U32.to_nat(n), N, hn)))
   +hpn = Equal.trans(Bool, U32.is_eq(p, n), U32.is_eq(n, n), True{}, Equal.cong(U32, Bool, x => U32.is_eq(x, n), p, n, Nt.uinj(p, n, ep)), Nt.ueqr(n))
   +E = HDE(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos, total, eof, hef, hpn, Rr.AHdr{}, Rr.RDone{})
+  +sk = R4.SND(eof, hef, H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos, lim, N, P, hp, Equal.trans(Bool, Nat.is_eq(P, N), Nat.is_eq(P, P), True{}, Equal.cong(Nat, Bool, v => Nat.is_eq(P, v), N, P, Equal.sym(Nat, P, N, ePN)), Gb.EQR(P)))
   R4.SRT(Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RDone{}}, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, Rr.AHdr{}, Rr.RDone{}), Equal.sym(Rr.Rd, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, Rr.AHdr{}, Rr.RDone{}), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RDone{}}, E), d, z, I, N, n, eof, e, lim, Q, G, out, m,
-    (m, (({==}, ({==}, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (R4.GEnd{hb, ho}, hm)))))))))))))))))), {==})))
+    (m, (({==}, (sk, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (R4.GEnd{hb, ho}, hm)))))))))))))))))), {==})))
 
 # Exported: fewer than 4 bytes in the window, before the input's end: more
 # input, RH unchanged
@@ -132,12 +133,14 @@ def SH.r(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   match first:
     case True{}:
       +E = Gl.HL.r(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, H2.AZ(d, Gj.ZW(z, I, N)), h4, Arr.AR.toArr(Pk.packr(e, os)), pos, total, Rr.AFirst{}, Rr.RBadData{})
+      +sk = R4.SNA(False{}, {==}, H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos, lim, N, P, hp, Nt.lt.le2(Nat.sub(N, P), 4n, 1024n, R4.SUBK(P, N, 4n, {==}, h4), {==}))
       R4.SRT(Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AFirst{}, False{}, Rr.RIn{}}, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, False{}, Rr.AFirst{}, Rr.RBadData{}), Equal.sym(Rr.Rd, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, False{}, Rr.AFirst{}, Rr.RBadData{}), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AFirst{}, False{}, Rr.RIn{}}, E), d, z, I, N, n, False{}, e, lim, Q, G, out, m,
-        (m, (({==}, ({==}, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (ch, hm)))))))))))))))))), {==})))
+        (m, (({==}, (sk, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (ch, hm)))))))))))))))))), {==})))
     case False{}:
       +E = Gl.HL.r(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, H2.AZ(d, Gj.ZW(z, I, N)), h4, Arr.AR.toArr(Pk.packr(e, os)), pos, total, Rr.AHdr{}, Rr.RDone{})
+      +sk = R4.SNA(False{}, {==}, H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos, lim, N, P, hp, Nt.lt.le2(Nat.sub(N, P), 4n, 1024n, R4.SUBK(P, N, 4n, {==}, h4), {==}))
       R4.SRT(Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, False{}, Rr.RIn{}}, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, False{}, Rr.AHdr{}, Rr.RDone{}), Equal.sym(Rr.Rd, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, False{}, Rr.AHdr{}, Rr.RDone{}), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, False{}, Rr.RIn{}}, E), d, z, I, N, n, False{}, e, lim, Q, G, out, m,
-        (m, (({==}, ({==}, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (ch, hm)))))))))))))))))), {==})))
+        (m, (({==}, (sk, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (ch, hm)))))))))))))))))), {==})))
 
 # A member
 # --------

@@ -219,8 +219,9 @@ out+=f'''
 def SC.r({cps("False{}")}, {hNUp}, {sps(True)}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, +hr: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == True{{}} : Bool}})
     -> {SRo(S0("False{}"),"False{}")}:
   +E = Gq.SQ.r(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, {OA}, pos, total, hX, hr)
+  +sk = R4.SNA(False{{}}, {{==}}, {AZ}, Lk.posn(X, p), n, {OA}, pos, lim, N, {QT}, Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX), R4.SUBK({QT}, N, 1024n, {{==}}, hr))
   R4.SRT({RnR}, {S0("False{}")}, Equal.sym(Rr.Rd, {S0("False{}")}, {RnR}, E), {ria("False{}")}, m,
-    {tup([m2r, tup([EQ, EQ, tup([QT, "Lk.posn(X, p)", "os", "pos", "done", "[]", "R", "o", "tl", "o2", EQ, EQ,
+    {tup([m2r, tup([EQ, "sk", tup([QT, "Lk.posn(X, p)", "os", "pos", "done", "[]", "R", "o", "tl", "o2", EQ, EQ,
       f"Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX)", "hX", OWt, "hD0", "hout", "Gs1.RSX(z, I, P, X, R, hY)", EQ, EQ, EQ, "md", "gz", EQ])]), EQ])})
 '''
 K="Nat.sub(N, P)"
@@ -237,7 +238,7 @@ def SC.k({cps("eof")}, {sps(True)}, +hcut: {{Nat.is_lt(N, {QT}) == True{{}} : Bo
     -> {SRo(S0("eof"),"eof")}:
   +E = Gq.SQ.c(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, {OA}, pos, total, eof, hcut)
   +ef = Equal.trans(Bool, eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), False{{}}, Equal.sym(Bool, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), eof, hE), Lk.lt.ne(Nat.add(I, N), Pk.lenn(z), Gq.SQ.e(z, I, N, P, hzI, hPN, X, R, hY, hcut)))
-  +gs = Equal.cong(Bool, Bool, b => R4.gst(Rr.rin(b)), eof, False{{}}, ef)
+  +gs = Equal.trans(Bool, R4.sok(Rr.rin(eof), eof, N, lim, {Ap('Lk.posn('+Yk+', p)')}), R4.sok(Rr.RIn{{}}, False{{}}, N, lim, {Ap('Lk.posn('+Yk+', p)')}), True{{}}, Equal.cong(Bool, Bool, b => R4.sok(Rr.rin(b), b, N, lim, {Ap('Lk.posn('+Yk+', p)')}), eof, False{{}}, ef), R4.SNA(False{{}}, {{==}}, {AZ}, Lk.posn({Yk}, p), n, {OA}, pos, lim, N, N, Gq.SQ.k5(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hcut), R4.SUBN(N)))
   +mk = Equal.cong(Bool, Bool, b => R4.mok(Rr.rin(b), {m2k}, m), eof, False{{}}, ef)
   R4.SRT({RnK}, {S0("eof")}, Equal.sym(Rr.Rd, {S0("eof")}, {RnK}, E), {ria("eof")}, m,
     {tup([m2k, tup([EQ, "gs", tup(["N", "Lk.posn("+Yk+", p)", "os", "pos", "done", X2, "R", "o", "tl", "o2", EQ, EQ,
