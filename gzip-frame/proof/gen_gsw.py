@@ -61,6 +61,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/bytes.bend as By
 import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
@@ -191,6 +192,50 @@ def CH({CPD}, +p0: U32, +fe: Bool, +fn: Bool, +fc: Bool, +q3: U32, +T3: Nat, +e3
   ((q3 + Gz.pick(True{{}}, 2, 0) : U32), (Equal.cong({AU}, {AU}, r => Gz.skip_n(r, 2, True{{}}), {R2}, ({A}, q3), e3),
     (Equal.trans(Bool, Nat.is_lt(U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Pk.lenn(z)), Nat.is_lt(Nat.add(T3, 2n), Pk.lenn(z)), False{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Pk.lenn(z)), U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(T3, 2n), ek), Nt.le.nlt(Pk.lenn(z), Nat.add(T3, 2n), Nt.lt.le1(Pk.lenn(z), Nat.add(T3, 2n), hN))),
       Equal.trans(Bool, Nat.is_lt(U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(Qt, 512n)), Nat.is_lt(Nat.add(T3, 2n), Nat.add(Qt, 512n)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Qt, 512n)), U32.to_nat((q3 + Gz.pick(True{{}}, 2, 0) : U32)), Nat.add(T3, 2n), ek), hi0))))
+""")
+
+# DE: the window ends inside the extra field (generic over the prefix P0
+# and what follows the field, R1)
+EXC = "Con{x0, Con{x1, data}}"
+TZ = lambda X: f"List.take(&2, U32, {X}, Pk.lenn(z))"
+DEP = (f"{CPD}, +p0: U32, +P0: List<&2, U32>, +hp0: {{U32.to_nat(p0) == Pk.lenn(P0) : Nat}}, +R1: List<&2, U32>")
+DEA = "d, hd, h2, z, hL, n, hn, Qt, hU, p0, P0, hp0, R1"
+T1d = "Nat.add(Nat.add(Pk.lenn(P0), 2n), Pk.lenn(data))"
+out.append(f"""
+def DE.k({DEP}, +x0: U32, +x1: U32, +data: List<&2, U32>, +hz: {{z == {TZ(f'BL.app(P0, BL.app({EXC}, R1))')} : List<&2, U32>}}, +e0: {{Nat.is_lt(Pk.lenn(P0), Pk.lenn(z)) == True{{}} : Bool}}, +e1: {{Nat.is_lt(Pk.lenn(z), Nat.add(Pk.lenn(P0), Pk.lenn({EXC}))) == True{{}} : Bool}}, +hq: {{Nat.is_lt(Qt, Nat.add(Pk.lenn(P0), Pk.lenn({EXC}))) == False{{}} : Bool}}, +hgo: {{G.extra_ok.go({EXC}) == True{{}} : Bool}}, +hbx: {{Sp.is_bytes({EXC}) == True{{}} : Bool}}, +fn: Bool, +fc: Bool, +fh: Bool, b: Bool, +eb: {{Nat.is_lt(Nat.add(Pk.lenn(P0), 1n), Pk.lenn(z)) == b : Bool}}) -> Gh.HQ({A}, {WALK('p0', 'True{}')}, Pk.lenn(z), Qt):
+  match b:
+    case False{{}}:
+      +ez = Gh.EQ1(Pk.lenn(P0), Pk.lenn(z), e0, eb)
+      +hz1 = Equal.trans(List<&2, U32>, z, {TZ(f'BL.app(P0, BL.app({EXC}, R1))')}, BL.app(P0, [x0]), hz,
+        Equal.trans(List<&2, U32>, {TZ(f'BL.app(P0, BL.app({EXC}, R1))')}, List.take(&2, U32, BL.app(P0, BL.app({EXC}, R1)), Nat.add(Pk.lenn(P0), 1n)), BL.app(P0, [x0]),
+          Equal.cong(Nat, List<&2, U32>, k => List.take(&2, U32, BL.app(P0, BL.app({EXC}, R1)), k), Pk.lenn(z), Nat.add(Pk.lenn(P0), 1n), ez),
+          Gh.TKA(P0, BL.app({EXC}, R1), 1n)))
+      CE1(d, hd, h2, z, hL, n, hn, Qt, hU, p0, Pk.lenn(P0), hp0, P0, x0, hz1, {{==}}, Lk.ge.trans(Qt, Nat.add(Pk.lenn(P0), Pk.lenn({EXC})), Pk.lenn(P0), hq, Gh.GER(Pk.lenn(P0), Pk.lenn({EXC}), Pk.lenn(P0), Pk.lt.irrefl(Pk.lenn(P0)))), fn, fc, fh)
+    case True{{}}:
+      +j = Nat.sub(Pk.lenn(z), Nat.add(Pk.lenn(P0), 2n))
+      +ez = Equal.trans(Nat, Pk.lenn(z), Nat.add(Nat.add(Pk.lenn(P0), 2n), j), Nat.add(Pk.lenn(P0), Nat.add(2n, j)), Equal.sym(Nat, Nat.add(Nat.add(Pk.lenn(P0), 2n), j), Pk.lenn(z), DM.add_sub(Nat.add(Pk.lenn(P0), 2n), Pk.lenn(z), Gh.GE2(Pk.lenn(P0), Pk.lenn(z), eb))), Arr.C4.Nat.add_assoc(Pk.lenn(P0), 2n, j))
+      +ds = List.take(&2, U32, BL.app(data, R1), j)
+      +hz2 = Equal.trans(List<&2, U32>, z, {TZ(f'BL.app(P0, BL.app({EXC}, R1))')}, BL.app(P0, Con{{x0, Con{{x1, ds}}}}), hz,
+        Equal.trans(List<&2, U32>, {TZ(f'BL.app(P0, BL.app({EXC}, R1))')}, List.take(&2, U32, BL.app(P0, BL.app({EXC}, R1)), Nat.add(Pk.lenn(P0), Nat.add(2n, j))), BL.app(P0, Con{{x0, Con{{x1, ds}}}}),
+          Equal.cong(Nat, List<&2, U32>, k => List.take(&2, U32, BL.app(P0, BL.app({EXC}, R1)), k), Pk.lenn(z), Nat.add(Pk.lenn(P0), Nat.add(2n, j)), ez),
+          Gh.TKA(P0, BL.app({EXC}, R1), Nat.add(2n, j))))
+      +eT = Equal.sym(Nat, {T1d}, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data)), Arr.C4.Nat.add_assoc(Pk.lenn(P0), 2n, Pk.lenn(data)))
+      +hN = Equal.trans(Bool, Nat.is_lt(Pk.lenn(z), {T1d}), Nat.is_lt(Pk.lenn(z), Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data))), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(Pk.lenn(z), x), {T1d}, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data)), Equal.sym(Nat, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data)), {T1d}, eT)), e1)
+      +hq2 = Equal.trans(Bool, Nat.is_lt(Qt, {T1d}), Nat.is_lt(Qt, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data))), False{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(Qt, x), {T1d}, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data)), Equal.sym(Nat, Nat.add(Pk.lenn(P0), 2n+Pk.lenn(data)), {T1d}, eT)), hq)
+      +hb0 = Arr.BP.and.l(U32.is_lt(x0, 256), Sp.is_bytes(Con{{x1, data}}), hbx)
+      +hb1 = Arr.BP.and.l(U32.is_lt(x1, 256), Sp.is_bytes(data), Arr.BP.and.r(U32.is_lt(x0, 256), Sp.is_bytes(Con{{x1, data}}), hbx))
+      CE2(d, hd, h2, z, hL, n, hn, Qt, hU, p0, Pk.lenn(P0), hp0, P0, x0, x1, ds, data, hz2, {{==}}, hgo, hb0, hb1, hN, hq2, fn, fc, fh)
+
+def DE.m({DEP}, +ex: List<&2, U32>, +hz: {{z == {TZ('BL.app(P0, BL.app(ex, R1))')} : List<&2, U32>}}, +e0: {{Nat.is_lt(Pk.lenn(P0), Pk.lenn(z)) == True{{}} : Bool}}, +e1: {{Nat.is_lt(Pk.lenn(z), Nat.add(Pk.lenn(P0), Pk.lenn(ex))) == True{{}} : Bool}}, +hq: {{Nat.is_lt(Qt, Nat.add(Pk.lenn(P0), Pk.lenn(ex))) == False{{}} : Bool}}, +hgo: {{G.extra_ok.go(ex) == True{{}} : Bool}}, +hbx: {{Sp.is_bytes(ex) == True{{}} : Bool}}, +fn: Bool, +fc: Bool, +fh: Bool) -> Gh.HQ({A}, {WALK('p0', 'True{}')}, Pk.lenn(z), Qt):
+  match ex:
+    case Nil{{}}:
+      Nt.clash.ft(Gh.HQ({A}, {WALK('p0', 'True{}')}, Pk.lenn(z), Qt), hgo)
+    case Con{{+x0, +mm}}:
+      match mm:
+        case Nil{{}}:
+          Nt.clash.ft(Gh.HQ({A}, {WALK('p0', 'True{}')}, Pk.lenn(z), Qt), hgo)
+        case Con{{+x1, +data}}:
+          DE.k({DEA}, x0, x1, data, hz, e0, e1, hq, hgo, hbx, fn, fc, fh, Nat.is_lt(Nat.add(Pk.lenn(P0), 1n), Pk.lenn(z)), {{==}})
 """)
 
 sys.stdout.write("".join(out))

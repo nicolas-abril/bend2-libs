@@ -21,6 +21,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/nat.bend as Nt
+import ../../proof-kit/divmod.bend as DM
 import ../../proof-kit/bytes.bend as By
 import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
@@ -295,3 +296,143 @@ def BYT(xs: List<&2, U32>, k: Nat, +h: {Sp.is_bytes(xs) == True{} : Bool}) -> {S
       +h1 = Arr.BP.and.r(U32.is_lt(x, 256), Sp.is_bytes(t), h)
       Equal.trans(Bool, Bool.and(U32.is_lt(x, 256), Sp.is_bytes(List.take(&2, U32, t, j))), Bool.and(True{}, Sp.is_bytes(List.take(&2, U32, t, j))), True{},
         Equal.cong(Bool, Bool, b => Bool.and(b, Sp.is_bytes(List.take(&2, U32, t, j))), U32.is_lt(x, 256), True{}, h0), BYT(t, j, h1))
+
+# Dispatcher helpers
+# ------------------
+
+# an HQ moved along an equation of the reads
+def HQX(-a: Array<U32>, -r1: Array<U32> & U32, -r2: Array<U32> & U32, +N: Nat, +Qt: Nat, +e: {r1 == r2 : Array<U32> & U32}, +s: HQ(a, r2, N, Qt)) -> HQ(a, r1, N, Qt):
+  match s:
+    case (+q, +r):
+      match r:
+        case (+eq, +rr):
+          (q, (Equal.trans(Array<U32> & U32, r1, r2, (a, q), e, eq), rr))
+
+# a field that is not empty is one FLG says is there
+def ON.e(b: Bool, +xs: List<&2, U32>, +h: {G.extra_ok.if(xs, b) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      match xs:
+        case Nil{}:
+          Nt.clash.ft({False{} == True{} : Bool}, hne)
+        case Con{+x, +t}:
+          Nt.clash.ft({False{} == True{} : Bool}, h)
+
+def ON.z(b: Bool, +xs: List<&2, U32>, +h: {G.zstr_ok.if(xs, b) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      match xs:
+        case Nil{}:
+          Nt.clash.ft({False{} == True{} : Bool}, hne)
+        case Con{+x, +t}:
+          Nt.clash.ft({False{} == True{} : Bool}, h)
+
+def ON.h(b: Bool, +hdr: List<&2, U32>, +xs: List<&2, U32>, +h: {G.hcrc_ok.if(hdr, xs, b) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      match xs:
+        case Nil{}:
+          Nt.clash.ft({False{} == True{} : Bool}, hne)
+        case Con{+x, +t}:
+          Nt.clash.ft({False{} == True{} : Bool}, h)
+
+# FHCRC's field equal to two bytes has two
+def C16(+c16: List<&2, U32>, +a: U32, +b: U32, +h: {G.bytes_eq(c16, [a, b]) == True{} : Bool}) -> {Pk.lenn(c16) == 2n : Nat}:
+  match c16:
+    case Nil{}:
+      Nt.clash.ft({0n == 2n : Nat}, h)
+    case Con{+c0, +t}:
+      match t:
+        case Nil{}:
+          Nt.clash.ft({1n == 2n : Nat}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(c0, a), False{}), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(c0, a), False{}), False{}, Nt.andF(U32.is_eq(c0, a))), h))
+        case Con{+c1, +t2}:
+          match t2:
+            case Nil{}:
+              {==}
+            case Con{+c2, +t3}:
+              Nt.clash.ft({3n+Pk.lenn(t3) == 2n : Nat}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), True{},
+                Equal.sym(Bool, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), False{}, Equal.trans(Bool, Bool.and(U32.is_eq(c0, a), Bool.and(U32.is_eq(c1, b), False{})), Bool.and(U32.is_eq(c0, a), False{}), False{}, Equal.cong(Bool, Bool, x => Bool.and(U32.is_eq(c0, a), x), Bool.and(U32.is_eq(c1, b), False{}), False{}, Nt.andF(U32.is_eq(c1, b))), Nt.andF(U32.is_eq(c0, a)))), h))
+
+# a prefix is no longer than the list
+def GEA(+X: List<&2, U32>, +Y: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(BL.app(X, Y)), Pk.lenn(X)) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(BL.app(X, Y)), Pk.lenn(X)), Nat.is_lt(Nat.add(Pk.lenn(X), Pk.lenn(Y)), Pk.lenn(X)), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Pk.lenn(X)), Pk.lenn(BL.app(X, Y)), Nat.add(Pk.lenn(X), Pk.lenn(Y)), Lk.lenn.app(X, Y)), GER(Pk.lenn(X), Pk.lenn(Y), Pk.lenn(X), Pk.lt.irrefl(Pk.lenn(X))))
+
+# a < z < a + b: b is not 0
+def NE0(+a: Nat, +z: Nat, +b: Nat, +h1: {Nat.is_lt(a, z) == True{} : Bool}, +h2: {Nat.is_lt(z, Nat.add(a, b)) == True{} : Bool}) -> {Nat.is_lt(0n, b) == True{} : Bool}:
+  match b:
+    case 0n:
+      +h3 = Equal.trans(Bool, Nat.is_lt(z, a), Nat.is_lt(z, Nat.add(a, 0n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(z, x), a, Nat.add(a, 0n), Equal.sym(Nat, Nat.add(a, 0n), a, Arr.C4.Nat.add_zero(a))), h2)
+      Nt.clash.ft({False{} == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a, z), True{}, Equal.sym(Bool, Nat.is_lt(a, z), False{}, Nt.le.nlt(z, a, Nt.lt.le1(z, a, h3))), h1))
+    case 1n+c:
+      {==}
+
+# k < M: M - 1 is not below k
+def SUB1(+k: Nat, +M: Nat, +h: {Nat.is_lt(k, M) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(M, 1n), k) == False{} : Bool}:
+  match M:
+    case 0n:
+      Nt.lt0.no({Nat.is_lt(Nat.sub(0n, 1n), k) == False{} : Bool}, k, h)
+    case 1n+(+m):
+      Equal.trans(Bool, Nat.is_lt(Nat.sub(m, 0n), k), Nat.is_lt(m, k), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, k), Nat.sub(m, 0n), m, Lk.sub0(m)), Nt.le.nlt(k, m, h))
+
+# room: |z| + 15 < B gives |z| + 8 < B, and |W| + 4 <= |z| gives |W| + 14 < B
+def L15(+Z: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(Z, 15n), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Z, 8n), B) == True{} : Bool}:
+  Arr.BP.lt.trans(Nat.add(Z, 8n), Nat.add(Z, 15n), B, Nt.lt.addl(Z, 8n, 15n, {==}), h)
+
+def W14(+Wl: Nat, +Z: Nat, +B: Nat, +h4: {Nat.is_lt(Z, Nat.add(Wl, 4n)) == False{} : Bool}, +h: {Nat.is_lt(Nat.add(Z, 15n), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Wl, 14n), B) == True{} : Bool}:
+  +a = Nt.add.le.l(Nat.add(Wl, 4n), Z, 10n, Nt.nlt.le(Nat.add(Wl, 4n), Z, h4))
+  +b = Nt.le.rw(Nat.add(Wl, 14n), Nat.add(Nat.add(Wl, 4n), 10n), Nat.add(Z, 10n), Equal.sym(Nat, Nat.add(Nat.add(Wl, 4n), 10n), Nat.add(Wl, 14n), Arr.C4.Nat.add_assoc(Wl, 4n, 10n)), a)
+  Nt.le.lt(Nat.add(Wl, 14n), Nat.add(Z, 10n), B, b, Arr.BP.lt.trans(Nat.add(Z, 10n), Nat.add(Z, 15n), B, Nt.lt.addl(Z, 10n, 15n, {==}), h))
+
+# k < M: M is not 0
+def POS(+k: Nat, +M: Nat, +h: {Nat.is_lt(k, M) == True{} : Bool}) -> {Nat.is_lt(0n, M) == True{} : Bool}:
+  match M:
+    case 0n:
+      Nt.lt0.no({Nat.is_lt(0n, 0n) == True{} : Bool}, k, h)
+    case 1n+m:
+      {==}
+
+# a < z, z <= a + 1: z is a + 1
+def EQ1(+a: Nat, +z: Nat, +h1: {Nat.is_lt(a, z) == True{} : Bool}, +h2: {Nat.is_lt(Nat.add(a, 1n), z) == False{} : Bool}) -> {z == Nat.add(a, 1n) : Nat}:
+  +e = Equal.trans(Nat, Nat.add(a, 1n), 1n+Nat.add(a, 0n), 1n+a, Arr.C4.Nat.add_succ(a, 0n), Equal.cong(Nat, Nat, x => 1n+x, Nat.add(a, 0n), a, Arr.C4.Nat.add_zero(a)))
+  +g = Equal.trans(Bool, Nat.is_lt(1n+a, z), Nat.is_lt(Nat.add(a, 1n), z), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, z), 1n+a, Nat.add(a, 1n), Equal.sym(Nat, Nat.add(a, 1n), 1n+a, e)), h2)
+  Equal.trans(Nat, z, 1n+a, Nat.add(a, 1n), Nt.antisym(z, 1n+a, Nt.le.nlt(1n+a, z, h1), g), Equal.sym(Nat, Nat.add(a, 1n), 1n+a, e))
+
+# a + 1 < z: a + 2 <= z
+def GE2(+a: Nat, +z: Nat, +h: {Nat.is_lt(Nat.add(a, 1n), z) == True{} : Bool}) -> {Nat.is_lt(z, Nat.add(a, 2n)) == False{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(z, Nat.add(a, 2n)), Nat.is_lt(z, 1n+Nat.add(a, 1n)), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(z, x), Nat.add(a, 2n), 1n+Nat.add(a, 1n), Arr.C4.Nat.add_succ(a, 1n)), Nt.le.nlt(1n+Nat.add(a, 1n), z, h))
+
+# Window shapes: z the first |z| bytes of PX ++ X ++ post
+def RE(+z: List<&2, U32>, +P: List<&2, U32>, +X: List<&2, U32>, +post: List<&2, U32>, +hz: {z == List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)) : List<&2, U32>}) -> {z == List.take(&2, U32, BL.app(BL.app(P, X), post), Pk.lenn(z)) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, z, List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)), List.take(&2, U32, BL.app(BL.app(P, X), post), Pk.lenn(z)), hz, Equal.cong(List<&2, U32>, List<&2, U32>, l => List.take(&2, U32, l, Pk.lenn(z)), BL.app(P, BL.app(X, post)), BL.app(BL.app(P, X), post), Equal.sym(List<&2, U32>, BL.app(BL.app(P, X), post), BL.app(P, BL.app(X, post)), Lk.app.assoc(P, X, post))))
+
+# the field X wholly in the window
+def WFULL(+z: List<&2, U32>, +P: List<&2, U32>, +X: List<&2, U32>, +post: List<&2, U32>, +hz: {z == List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)) : List<&2, U32>}, +g: {Nat.is_lt(Pk.lenn(z), Pk.lenn(BL.app(P, X))) == False{} : Bool}) -> {z == BL.app(P, BL.app(X, List.take(&2, U32, post, Nat.sub(Pk.lenn(z), Pk.lenn(BL.app(P, X)))))) : List<&2, U32>}:
+  +k = Nat.sub(Pk.lenn(z), Pk.lenn(BL.app(P, X)))
+  +ek = Equal.trans(Nat, Pk.lenn(z), Nat.add(Pk.lenn(BL.app(P, X)), k), Nat.add(Pk.lenn(P), Nat.add(Pk.lenn(X), k)), Equal.sym(Nat, Nat.add(Pk.lenn(BL.app(P, X)), k), Pk.lenn(z), DM.add_sub(Pk.lenn(BL.app(P, X)), Pk.lenn(z), g)),
+    Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(P, X)), k), Nat.add(Nat.add(Pk.lenn(P), Pk.lenn(X)), k), Nat.add(Pk.lenn(P), Nat.add(Pk.lenn(X), k)), Equal.cong(Nat, Nat, x => Nat.add(x, k), Pk.lenn(BL.app(P, X)), Nat.add(Pk.lenn(P), Pk.lenn(X)), Lk.lenn.app(P, X)), Arr.C4.Nat.add_assoc(Pk.lenn(P), Pk.lenn(X), k)))
+  Equal.trans(List<&2, U32>, z, List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)), BL.app(P, BL.app(X, List.take(&2, U32, post, k))), hz,
+    Equal.trans(List<&2, U32>, List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)), List.take(&2, U32, BL.app(P, BL.app(X, post)), Nat.add(Pk.lenn(P), Nat.add(Pk.lenn(X), k))), BL.app(P, BL.app(X, List.take(&2, U32, post, k))),
+      Equal.cong(Nat, List<&2, U32>, j => List.take(&2, U32, BL.app(P, BL.app(X, post)), j), Pk.lenn(z), Nat.add(Pk.lenn(P), Nat.add(Pk.lenn(X), k)), ek), FULL(P, X, post, k)))
+
+# the window ends inside the field X: its first k bytes, k below |X|
+def WK(+z: List<&2, U32>, +P: List<&2, U32>, +X: List<&2, U32>, +g: {Nat.is_lt(Pk.lenn(z), Pk.lenn(P)) == False{} : Bool}, +e: {Nat.is_lt(Pk.lenn(z), Pk.lenn(BL.app(P, X))) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(Pk.lenn(z), Pk.lenn(P)), Pk.lenn(X)) == True{} : Bool}:
+  +k = Nat.sub(Pk.lenn(z), Pk.lenn(P))
+  +ek = DM.add_sub(Pk.lenn(P), Pk.lenn(z), g)
+  Nt.lt.addl.inv(Pk.lenn(P), k, Pk.lenn(X), Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(P), k), Nat.add(Pk.lenn(P), Pk.lenn(X))), Nat.is_lt(Pk.lenn(z), Pk.lenn(BL.app(P, X))), True{},
+    Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(P), k), Nat.add(Pk.lenn(P), Pk.lenn(X))), Nat.is_lt(Pk.lenn(z), Nat.add(Pk.lenn(P), Pk.lenn(X))), Nat.is_lt(Pk.lenn(z), Pk.lenn(BL.app(P, X))),
+      Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Pk.lenn(P), Pk.lenn(X))), Nat.add(Pk.lenn(P), k), Pk.lenn(z), ek),
+      Equal.cong(Nat, Bool, x => Nat.is_lt(Pk.lenn(z), x), Nat.add(Pk.lenn(P), Pk.lenn(X)), Pk.lenn(BL.app(P, X)), Equal.sym(Nat, Pk.lenn(BL.app(P, X)), Nat.add(Pk.lenn(P), Pk.lenn(X)), Lk.lenn.app(P, X)))), e))
+
+def WCUT(+z: List<&2, U32>, +P: List<&2, U32>, +X: List<&2, U32>, +post: List<&2, U32>, +hz: {z == List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)) : List<&2, U32>}, +g: {Nat.is_lt(Pk.lenn(z), Pk.lenn(P)) == False{} : Bool}, +e: {Nat.is_lt(Pk.lenn(z), Pk.lenn(BL.app(P, X))) == True{} : Bool}) -> {z == BL.app(P, List.take(&2, U32, X, Nat.sub(Pk.lenn(z), Pk.lenn(P)))) : List<&2, U32>}:
+  +k = Nat.sub(Pk.lenn(z), Pk.lenn(P))
+  +hkt = WK(z, P, X, g, e)
+  Equal.trans(List<&2, U32>, z, List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)), BL.app(P, List.take(&2, U32, X, k)), hz,
+    Equal.trans(List<&2, U32>, List.take(&2, U32, BL.app(P, BL.app(X, post)), Pk.lenn(z)), List.take(&2, U32, BL.app(P, BL.app(X, post)), Nat.add(Pk.lenn(P), k)), BL.app(P, List.take(&2, U32, X, k)),
+      Equal.cong(Nat, List<&2, U32>, j => List.take(&2, U32, BL.app(P, BL.app(X, post)), j), Pk.lenn(z), Nat.add(Pk.lenn(P), k), Equal.sym(Nat, Nat.add(Pk.lenn(P), k), Pk.lenn(z), DM.add_sub(Pk.lenn(P), Pk.lenn(z), g))),
+      CUT(P, X, post, k, Nt.le.nlt(k, Pk.lenn(X), Nt.lt.le1(k, Pk.lenn(X), hkt)))))
