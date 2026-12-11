@@ -22,7 +22,7 @@ MEMH = ("+Qt: Nat, +hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, "
         "+hY: {List.drop(&2, U32, z, Nat.add(I, P)) == %s : %s}, +hQ: {Pk.lenn(%s) == Qt : Nat}, "
         "+hfb: {U32.is_lt(flg, 32) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, "
         "+hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, "
-        "+hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, +h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs") % (U, L, L, L, L, L, Y, L, P4)
+        "+hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, +h16: {H2.C2(c16, G.flag(flg, 1n)) == True{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs") % (U, L, L, L, L, L, Y, L, P4)
 # HZF needs no bound; HL.c takes hK, a bound on the window, in place of hU
 # (the header's end Qt may be past 2^32)
 MEMH0 = MEMH.replace("+hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, " % U, "")
@@ -33,9 +33,20 @@ MAC = MA.replace("Qt, hU, ", "Qt, hK, ")
 HARGS = "flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest"
 HFACTS = "hfb, hbx, hbn, hbc, hx, hnm, hcm, hby, h16, out, pos, total, at, ok"
 
+HDRS = "G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)"
+HOKT = "+hok: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}" % HDRS
+BADT = ("+hs: {G.flag(flg, 1n) == True{} : Bool}, +hb0: {U32.is_lt(c0, 256) == True{} : Bool}, +hb1: {U32.is_lt(c1, 256) == True{} : Bool}, "
+        "+hbad: {G.hcrc_ok(flg, %s, [c0, c1]) == False{} : Bool}" % HDRS)
+MEMHB = MEMH.replace("+c16: %s" % L, "+c0: U32, +c1: U32").replace("c16", "[c0, c1]")
+BAD = lambda eof: (f"{{Rr.st_hdr(Rr.at_byte({AZ}, p, n, out, pos), total, {eof}, at, ok) == "
+                   f"Rr.Rd{{Rr.at_byte({AZ}, p, n, out, pos), 0, 0, total, pos, at, {eof}, Rr.RBadData{{}}}} : Rr.Rd}}")
+
 def WIN(hu="hU", ma="MA"):
     return f"d, hd, h2, {ZW}, HL15({FA}), n, HN({FA}), Qt, {hu}, p, {WP}, HW({FA}), {HARGS}, HZF({FA}, {MA0}), hQ, {HFACTS}"
 
+
+# the bad CRC16's window: c16 is [c0, c1] (HSB takes c0, c1 apart)
+BWIN = WIN().replace("c16", "[c0, c1]").replace(", cm, [c0, c1], rest, HZF(", ", cm, c0, c1, rest, HZF(", 1)
 
 # hK over the window's length
 HKZ = f"Wf.RWL(Nat.add(Pk.lenn({ZW}), 131072n), Nat.add(N, 131072n), {U}, True{{}}, Equal.cong(Nat, Nat, v => Nat.add(v, 131072n), Pk.lenn({ZW}), N, Gj.ZWL(z, I, N, hzI)), hK)"
@@ -113,13 +124,21 @@ def ZN1({FILE}, +c: Bool, +Qt: Nat, +h: {{Nat.is_lt(N, Nat.add(Qt, 1024n)) == c 
 
 # Exported: at the input's end (the header in the window), into the deflate
 # data at Qt
-def HL.t({FILE}, {MEMH}, +gQ: {{Nat.is_lt(N, Qt) == False{{}} : Bool}}) -> {GO("True{}")}:
-  Gk.HSG.t({WIN()}, ZN({FA}, Qt, False{{}}, gQ))
+def HL.t({FILE}, {MEMH}, {HOKT}, +gQ: {{Nat.is_lt(N, Qt) == False{{}} : Bool}}) -> {GO("True{}")}:
+  Gk.HSG.t({WIN()}, hok, ZN({FA}, Qt, False{{}}, gQ))
 
 # Exported: before the input's end, the header and 1024 bytes in the window:
 # into the deflate data at Qt
-def HL.f({FILE}, {MEMH}, +hf: {{Nat.is_lt(N, Nat.add(Qt, 1024n)) == False{{}} : Bool}}) -> {GO("False{}")}:
-  Gk.HSG.f({WIN()}, ZN1({FA}, False{{}}, Qt, hf))
+def HL.f({FILE}, {MEMH}, {HOKT}, +hf: {{Nat.is_lt(N, Nat.add(Qt, 1024n)) == False{{}} : Bool}}) -> {GO("False{}")}:
+  Gk.HSG.f({WIN()}, hok, ZN1({FA}, False{{}}, Qt, hf))
+
+# Exported: the bad CRC16 (gsk's HSB; c16 is [c0, c1]): at the input's
+# end, or before it with 1024 bytes after the header, RBadData
+def HL.bt({FILE}, {MEMHB}, {BADT}, +gQ: {{Nat.is_lt(N, Qt) == False{{}} : Bool}}) -> {BAD("True{}")}:
+  Gk.HSB.t({BWIN}, hs, hb0, hb1, hbad, ZN({FA}, Qt, False{{}}, gQ))
+
+def HL.bf({FILE}, {MEMHB}, {BADT}, +hf: {{Nat.is_lt(N, Nat.add(Qt, 1024n)) == False{{}} : Bool}}) -> {BAD("False{}")}:
+  Gk.HSB.f({BWIN}, hs, hb0, hb1, hbad, ZN1({FA}, False{{}}, Qt, hf))
 
 # Exported: before the input's end, fewer than 4 bytes from P: RIn
 def HL.r({FILE}, -a: Array<U32>, +h: {{Nat.is_lt(N, Nat.add(P, 4n)) == True{{}} : Bool}}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs) -> {{Rr.st_hdr(Rr.at_byte(a, p, n, out, pos), total, False{{}}, at, ok) == Rr.Rd{{Rr.at_byte(a, p, n, out, pos), 0, 0, total, pos, at, False{{}}, Rr.RIn{{}}}} : Rr.Rd}}:

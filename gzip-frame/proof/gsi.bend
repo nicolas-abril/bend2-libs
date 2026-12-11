@@ -72,3 +72,27 @@ def HDI.b(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U3
     Equal.cong(Bool, Bool, v => Bool.and(v, Sp.is_bytes([m0, m1, m2, m3, xfl, osb])), U32.is_lt(flg, 256), True{}, hfb), hbm)
   IBA([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, c16))), h10,
     IBA(ex, BL.app(nm, BL.app(cm, c16)), hbx, IBA(nm, BL.app(cm, c16), hbn, IBA(cm, c16, hbc, hb16))))
+
+# The bad CRC16 (law source_rejected's BadHcrc): HDI.g / HDI.h for a header
+# whose CRC16 is two bytes c0 c1, FHCRC set (gss's HDRB)
+def HKB(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +nm: List<&2, U32>, +cm: List<&2, U32>, +c0: U32, +c1: U32,
+    +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool})
+    -> {Gs.hk(BL.app(Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1]), []), flg, Rr.HFix{10}, True{}) == (Rr.HEnd{}, []) : Rr.Hp & List<&2, U32>}:
+  +H = Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1])
+  +C = List.append(&2, U32, [31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], List.append(&2, U32, ex, List.append(&2, U32, nm, List.append(&2, U32, cm, List.append(&2, U32, [c0, c1], [])))))
+  +e = Equal.trans(List<&2, U32>, BL.app(H, []), H, C, Lk.app.nil(H), Equal.sym(List<&2, U32>, C, H, LAP(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1])))
+  Equal.trans(Rr.Hp & List<&2, U32>, Gs.hk(BL.app(H, []), flg, Rr.HFix{10}, True{}), Gs.hk(C, flg, Rr.HFix{10}, True{}), (Rr.HEnd{}, []),
+    Equal.cong(List<&2, U32>, Rr.Hp & List<&2, U32>, l => Gs.hk(l, flg, Rr.HFix{10}, True{}), BL.app(H, []), C, e),
+    Gs.HDRB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c0, c1, [], hx, hnm, hcm, hs))
+
+# Exported
+def HDI.gb(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +nm: List<&2, U32>, +cm: List<&2, U32>, +c0: U32, +c1: U32,
+    +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool})
+    -> {Gv.gor(Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1]), flg, Rr.HFix{10}, Rr.hs_open(Rr.HFix{10})) == True{} : Bool}:
+  Gv.HKG.g(Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1]), [], flg, Rr.HFix{10}, True{}, HKB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c0, c1, hx, hnm, hcm, hs))
+
+# Exported
+def HDI.hb(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +nm: List<&2, U32>, +cm: List<&2, U32>, +c0: U32, +c1: U32,
+    +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool})
+    -> {Gv.hkh(Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1]), flg, Rr.HFix{10}) == Rr.HEnd{} : Rr.Hp}:
+  Gv.HKG.h(Gn.HDB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1]), [], flg, Rr.HFix{10}, True{}, HKB(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c0, c1, hx, hnm, hcm, hs))
