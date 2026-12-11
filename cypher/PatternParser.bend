@@ -647,6 +647,69 @@ def named_pattern_start(
     case _ _:
       False{}
 
+# --- shortestPath(...) / allShortestPaths(...) ----------------------------------
+
+# Some{all} when the state is at shortestPath( (all: False) or allShortestPaths( (all: True)
+def shortest_kind(+name: String) -> Maybe<&2, Bool>:
+  +lower = String.to_lower(name)
+  Bool.pick(
+    Maybe<&2, Bool>,
+    String.eq(lower, "shortestpath"),
+    Some{False{}},
+    Bool.pick(Maybe<&2, Bool>, String.eq(lower, "allshortestpaths"), Some{True{}}, None{})
+  )
+
+def shortest_start(state: P.CypherParseState) -> Maybe<&2, Bool>:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      match tokens:
+        case T.cypher_token{T.token_identifier{name}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _} <> _:
+          shortest_kind(name)
+        case _:
+          None{}
+
+def parse_shortest_chain(
+  +variable: Maybe<&2, String>,
+  +all: Bool,
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherPatternPart>:
+  P.parse_bind(
+    A.CypherPatternChain,
+    A.CypherPatternPart,
+    parse_pattern_chain(P.advance_state(P.advance_state(state))),
+    chain => +after_chain =>
+      P.parse_bind(
+        Unit,
+        A.CypherPatternPart,
+        P.expect_symbol(after_chain, T.symbol_rparen{}),
+        _ => +next_state => P.parse_ok{A.pattern_part_shortest{variable, all, chain}, next_state}
+      )
+  )
+
+def chain_part(variable: Maybe<&2, String>, chain: A.CypherPatternChain) -> A.CypherPatternPart:
+  match variable:
+    case None{}:
+      A.pattern_part_anonymous{chain}
+    case Some{name}:
+      A.pattern_part_named{name, chain}
+
+# the chain of a part, named or not, plain or inside shortestPath(...)
+def parse_part_chain(
+  +variable: Maybe<&2, String>,
+  kind: Maybe<&2, Bool>,
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherPatternPart>:
+  match kind:
+    case Some{all}:
+      parse_shortest_chain(variable, all, state)
+    case None{}:
+      P.parse_map(
+        A.CypherPatternChain,
+        A.CypherPatternPart,
+        parse_pattern_chain(state),
+        chain => chain_part(variable, chain)
+      )
+
 def parse_named_pattern_part(
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherPatternPart>:
@@ -659,26 +722,14 @@ def parse_named_pattern_part(
         Unit,
         A.CypherPatternPart,
         P.expect_symbol(after_variable, T.symbol_eq{}),
-        _ => +after_equal =>
-          P.parse_bind(
-            A.CypherPatternChain,
-            A.CypherPatternPart,
-            parse_pattern_chain(after_equal),
-            chain => +next_state =>
-              P.parse_ok{A.pattern_part_named{variable, chain}, next_state}
-          )
+        _ => +after_equal => parse_part_chain(Some{variable}, shortest_start(after_equal), after_equal)
       )
   )
 
 def parse_anonymous_pattern_part(
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherPatternPart>:
-  P.parse_map(
-    A.CypherPatternChain,
-    A.CypherPatternPart,
-    parse_pattern_chain(state),
-    chain => A.pattern_part_anonymous{chain}
-  )
+  parse_part_chain(None{}, shortest_start(state), state)
 
 def parse_pattern_part_start(
   named: Bool,
@@ -785,10 +836,14 @@ def parse_match_where(
     state
   )
 
+def match_clause_of(+mandatory: Bool, +optional: Bool, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> A.CypherReadingClause:
+  Bool.pick(A.CypherReadingClause, mandatory, A.clause_mandatory_match{pattern, where_expr}, A.clause_match{optional, pattern, where_expr})
+
 def parse_match_clause(
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherReadingClause>:
-  +optional = P.token_has_keyword(P.peek_token(state), T.keyword_optional{})
+  +mandatory = P.token_is_word(P.peek_token(state), "mandatory")
+  +optional = Bool.or(mandatory, P.token_has_keyword(P.peek_token(state), T.keyword_optional{}))
   P.parse_bind(
     Unit,
     A.CypherReadingClause,
@@ -805,7 +860,7 @@ def parse_match_clause(
             parse_match_where(after_pattern),
             where_expr => +after_where =>
               P.parse_ok{
-                A.clause_match{optional, pattern, where_expr},
+                match_clause_of(mandatory, Bool.and(optional, Bool.not(mandatory)), pattern, where_expr),
                 after_where,
               }
           )

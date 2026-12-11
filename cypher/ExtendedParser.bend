@@ -559,7 +559,7 @@ def pattern_after_paren(
     case None{}:
       False{}
 
-# The inside of a node pattern: [name] {:label} [{...} | $param] ')'. A
+# The inside of a node pattern: [name] {:label} [{...} | $param | WHERE ...] ')'. A
 # parenthesized expression like (4 ^ 3) - 1 is not one, so it stays arithmetic.
 def node_pattern_close(tokens: List<&2, T.CypherToken>) -> Bool:
   match tokens:
@@ -568,6 +568,9 @@ def node_pattern_close(tokens: List<&2, T.CypherToken>) -> Bool:
     case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
       True{}
     case T.cypher_token{T.token_parameter{_}, _, _} <> _:
+      True{}
+    # (n:L WHERE ...): a node pattern's own predicate
+    case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _} <> _:
       True{}
     case _:
       False{}
@@ -600,6 +603,162 @@ def pattern_expression_tokens(tokens: List<&2, T.CypherToken>) -> Bool:
       Bool.and(node_pattern_inner(rest), pattern_after_paren(after_matching_paren_go(rest, 1n)))
     case _:
       False{}
+
+# --- Map projection: var{.key, key: expr, x, .*} -------------------------------
+# Rewritten, token by token, into a map literal the expression parser already
+# reads: .key -> key: var.key, x -> x: x, .* -> `$star`: true (a key no query
+# can write). The literal becomes $mapProjection(var, literal), which adds the
+# entity's or map's own entries when `$star` is there.
+
+def mp_sym(symbol: T.CypherSymbol, offset: U32) -> T.CypherToken:
+  T.cypher_token{T.token_symbol{symbol}, "", offset}
+
+def mp_kind_is(+token: T.CypherToken, +which: U32) -> Bool:
+  # 0 opener ({ [ (), 1 closer (} ] )), 2 comma, 3 dot, 4 star, 5 lbrace, 6 identifier
+  match token:
+    case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
+      Bool.or(U32.is_eq(which, 0), U32.is_eq(which, 5))
+    case T.cypher_token{T.token_symbol{T.symbol_lbracket{}}, _, _}:
+      U32.is_eq(which, 0)
+    case T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
+      U32.is_eq(which, 0)
+    case T.cypher_token{T.token_symbol{T.symbol_rbrace{}}, _, _}:
+      U32.is_eq(which, 1)
+    case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
+      U32.is_eq(which, 1)
+    case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
+      U32.is_eq(which, 1)
+    case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
+      U32.is_eq(which, 2)
+    case T.cypher_token{T.token_symbol{T.symbol_dot{}}, _, _}:
+      U32.is_eq(which, 3)
+    case T.cypher_token{T.token_symbol{T.symbol_star{}}, _, _}:
+      U32.is_eq(which, 4)
+    case T.cypher_token{T.token_identifier{_}, _, _}:
+      U32.is_eq(which, 6)
+    case T.cypher_token{T.token_backtick_identifier{_}, _, _}:
+      U32.is_eq(which, 6)
+    case _:
+      False{}
+
+def mp_token_offset(token: T.CypherToken) -> U32:
+  match token:
+    case T.cypher_token{_, _, offset}:
+      offset
+
+def mp_head_is(tokens: List<&2, T.CypherToken>, which: U32) -> Bool:
+  match tokens:
+    case Nil{}:
+      False{}
+    case token <> _:
+      mp_kind_is(token, which)
+
+def mp_item_end(+tokens: List<&2, T.CypherToken>) -> Bool:
+  Bool.or(mp_head_is(tokens, 2), mp_head_is(tokens, 1))
+
+type CypherMapProjStep is Data:
+  mp_step{
+    emit: List<&2, T.CypherToken>,
+    rest: List<&2, T.CypherToken>,
+    depth: Nat,
+    item_start: Bool,
+    done: Bool,
+  }
+
+def mp_is_one(depth: Nat) -> Bool:
+  match depth:
+    case 1n:
+      True{}
+    case _:
+      False{}
+
+def mp_is_zero(depth: Nat) -> Bool:
+  match depth:
+    case 0n:
+      True{}
+    case _:
+      False{}
+
+# one token outside an item rewrite: bracket depth, item starts, the end
+def mp_plain(+token: T.CypherToken, +rest: List<&2, T.CypherToken>, +depth: Nat) -> CypherMapProjStep:
+  Bool.pick(
+    CypherMapProjStep,
+    mp_kind_is(token, 0),
+    mp_step{[token], rest, Nat.add(depth, 1n), Bool.and(mp_is_zero(depth), mp_kind_is(token, 5)), False{}},
+    Bool.pick(
+      CypherMapProjStep,
+      mp_kind_is(token, 1),
+      mp_step{[token], rest, Nat.sub(depth, 1n), False{}, mp_is_one(depth)},
+      mp_step{[token], rest, depth, Bool.and(mp_kind_is(token, 2), mp_is_one(depth)), False{}}
+    )
+  )
+
+def mp_dot_item(+var: String, +dot: T.CypherToken, +rest: List<&2, T.CypherToken>, +depth: Nat) -> CypherMapProjStep:
+  match rest:
+    case +name <> after:
+      Bool.pick(
+        CypherMapProjStep,
+        mp_kind_is(name, 4),
+        mp_step{[T.cypher_token{T.token_backtick_identifier{"$star"}, "`$star`", mp_token_offset(dot)}, mp_sym(T.symbol_colon{}, mp_token_offset(dot)), T.cypher_token{T.token_keyword{T.keyword_true{}}, "true", mp_token_offset(dot)}], after, depth, False{}, False{}},
+        mp_step{[name, mp_sym(T.symbol_colon{}, mp_token_offset(dot)), T.cypher_token{T.token_identifier{var}, var, mp_token_offset(dot)}, dot, name], after, depth, False{}, False{}}
+      )
+    case Nil{}:
+      mp_plain(dot, rest, depth)
+
+def mp_rewrite_step(
+  +var: String,
+  +token: T.CypherToken,
+  +rest: List<&2, T.CypherToken>,
+  +depth: Nat,
+  +item_start: Bool
+) -> CypherMapProjStep:
+  Bool.pick(
+    CypherMapProjStep,
+    Bool.and(item_start, mp_is_one(depth)),
+    Bool.pick(
+      CypherMapProjStep,
+      mp_kind_is(token, 3),
+      mp_dot_item(var, token, rest, depth),
+      Bool.pick(
+        CypherMapProjStep,
+        Bool.and(mp_kind_is(token, 6), mp_item_end(rest)),
+        mp_step{[token, mp_sym(T.symbol_colon{}, mp_token_offset(token)), token], rest, depth, False{}, False{}},
+        mp_plain(token, rest, depth)
+      )
+    ),
+    mp_plain(token, rest, depth)
+  )
+
+def mp_rewrite_go(
+  +fuel: Nat,
+  +var: String,
+  step: CypherMapProjStep,
+  +acc: List<&2, T.CypherToken>
+) -> List<&2, T.CypherToken>:
+  match fuel:
+    case 0n:
+      List.reverse(&2, T.CypherToken, acc)
+    case 1n+next_fuel:
+      match step:
+        case mp_step{emit, rest, +depth, item_start, done}:
+          match rest:
+            case Nil{}:
+              List.reverse(&2, T.CypherToken, List.reverse.go(&2, T.CypherToken, emit, acc))
+            case +token <> +after:
+              match done:
+                case True{}:
+                  List.reverse.go(&2, T.CypherToken, List.reverse.go(&2, T.CypherToken, emit, acc), token <> after)
+                case False{}:
+                  mp_rewrite_go(next_fuel, var, mp_rewrite_step(var, token, after, depth, item_start), List.reverse.go(&2, T.CypherToken, emit, acc))
+
+# the tokens from '{' on, with the projection's items rewritten
+def mp_rewrite(+var: String, tokens: List<&2, T.CypherToken>) -> List<&2, T.CypherToken>:
+  mp_rewrite_go(1073741824n, var, mp_step{Nil{}, tokens, 0n, False{}, False{}}, Nil{})
+
+def mp_state(+var: String, +state: P.CypherParseState) -> P.CypherParseState:
+  match state:
+    case P.cypher_parse_state{tokens, index, fallback}:
+      P.cypher_parse_state{mp_rewrite(var, tokens), index, fallback}
 
 # --- EXISTS { subquery } ------------------------------------------------------
 # The expression parser cannot parse clauses (QueryParser imports it), so it
@@ -695,6 +854,40 @@ def parse_exists_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A
 # state is at EXISTS, followed by '{'
 def parse_exists_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
   parse_exists_subquery.go(P.advance_state(P.advance_state(state)))
+
+# COUNT { ... }: like EXISTS { ... }, the number of rows instead
+def count_brace_start(state: P.CypherParseState) -> Bool:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      match tokens:
+        case T.cypher_token{T.token_identifier{name}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
+          String.eq(String.to_lower(name), "count")
+        case _:
+          False{}
+
+def parse_count_subquery.result(
+  captured: Maybe<&2, CypherBraced>,
+  +after_open: P.CypherParseState
+) -> P.CypherParse<A.CypherExpr>:
+  match captured:
+    case None{}:
+      P.parse_error{"expected '}'", P.current_offset(after_open)}
+    case Some{cypher_braced{+inner, consumed}}:
+      Bool.pick(
+        P.CypherParse<A.CypherExpr>,
+        tokens_have_update(inner),
+        P.parse_error{"InvalidClauseComposition: a COUNT subquery cannot update", P.current_offset(after_open)},
+        P.parse_ok{A.expr_count_subquery{inner}, advance_n(consumed, after_open)}
+      )
+
+def parse_count_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  match after_open:
+    case P.cypher_parse_state{tokens, _, _}:
+      parse_count_subquery.result(capture_braced(tokens, 1n, Nil{}, 0n), after_open)
+
+# state is at COUNT, followed by '{'
+def parse_count_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  parse_count_subquery.go(P.advance_state(P.advance_state(state)))
 
 def pattern_expression_start(state: P.CypherParseState) -> Bool:
   match state:
@@ -1011,7 +1204,12 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_atom_after{extended_token_atom(token, state), minimum},
+                Bool.pick(
+                  CypherExprMode,
+                  count_brace_start(state),
+                  expr_atom_after{parse_count_subquery(state), minimum},
+                  expr_atom_after{extended_token_atom(token, state), minimum}
+                ),
                 token,
                 op,
                 accepted
@@ -1456,6 +1654,26 @@ def parse_expr_go(
 
         case expr_postfix_mode{+expr, +minimum}:
           match expr token:
+            case A.expr_variable{+name} T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
+              +rstate = mp_state(name, state)
+              +rtoken = P.peek_token(rstate)
+              +rop = P.binary_op_from_token(rtoken)
+              parse_expr_go(
+                next_fuel,
+                state,
+                expr_atom_after{
+                  P.parse_map(
+                    A.CypherExpr,
+                    A.CypherExpr,
+                    expr_value(parse_expr_go(next_fuel, rstate, expr_mode{9}, rtoken, rop, P.binary_accepted(rop, 9))),
+                    literal => A.expr_function{"$mapProjection", [A.expr_variable{name}, literal], False{}}
+                  ),
+                  minimum,
+                },
+                token,
+                op,
+                accepted
+              )
             case A.expr_variable{+name} T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)

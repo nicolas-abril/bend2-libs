@@ -2770,6 +2770,52 @@ def fromepoch_args(millis: Bool, +args: List<&2, A.CypherValue>) -> TResult:
         case _:
           t_err{"expected seconds and nanoseconds"}
 
+def epoch_map_millis(m: Maybe<&2, A.CypherValue>) -> TResult:
+  match m:
+    case Some{ms}:
+      t_ok{epoch_millis(i64_floordiv(int64_of(ms), 1000))}
+    case None{}:
+      t_err{"expected epochMillis"}
+
+def epoch_map_seconds(s: Maybe<&2, A.CypherValue>, n: Maybe<&2, A.CypherValue>) -> TResult:
+  match s:
+    case Some{secs}:
+      match n:
+        case Some{nanos}:
+          t_ok{epoch_value(int64_of(secs), i64_lo(int64_of(nanos)))}
+        case None{}:
+          t_ok{epoch_value(int64_of(secs), 0)}
+    case None{}:
+      t_err{"expected epochSeconds"}
+
+# datetime({epochMillis: n}) and datetime({epochSeconds: s, nanosecond: n}) (Neo4j):
+# the UTC instant that many milliseconds or seconds after 1970-01-01T00:00Z
+def epoch_map_value(+e: List<&2, A.CypherMapEntry>) -> TResult:
+  Bool.pick(
+    TResult,
+    has_key("epochMillis", e),
+    epoch_map_millis(map_get("epochMillis", e)),
+    epoch_map_seconds(map_get("epochSeconds", e), map_get("nanosecond", e))
+  )
+
+def is_epoch_datetime(+name: String, +args: List<&2, A.CypherValue>) -> Bool:
+  match args:
+    case [A.cypher_map{+e}]:
+      Bool.and(String.eq(name, "datetime"), Bool.or(has_key("epochMillis", e), has_key("epochSeconds", e)))
+    case _:
+      False{}
+
+def epoch_args_value(+args: List<&2, A.CypherValue>) -> TResult:
+  match args:
+    case [A.cypher_map{e}]:
+      epoch_map_value(e)
+    case _:
+      t_err{"expected a map"}
+
+# temporal_construct, plus datetime from an epoch map
+def temporal_construct_full(+name: String, +args: List<&2, A.CypherValue>) -> TResult:
+  Bool.pick(TResult, is_epoch_datetime(name, args), epoch_args_value(args), temporal_construct(name, args))
+
 def ns_kind(+prefix: String, +suffix: String, +args: List<&2, A.CypherValue>, m: Maybe<&2, TKind>) -> TResult:
   match m:
     case Some{+kind}:

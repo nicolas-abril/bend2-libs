@@ -705,6 +705,9 @@ def create_go(
                       create_go(next_fuel, params, create_tasks_mode{create_chain_task{chain} <> create_part_end_task{None{}} <> rest, work})
                     case A.pattern_part_named{variable, chain}:
                       create_go(next_fuel, params, create_tasks_mode{create_chain_task{chain} <> create_part_end_task{Some{variable}} <> rest, work})
+                    # shortestPath(...) cannot be created
+                    case A.pattern_part_shortest{_, _, _}:
+                      R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidSyntax"}}
 
                 case create_part_end_task{variable}:
                   match variable:
