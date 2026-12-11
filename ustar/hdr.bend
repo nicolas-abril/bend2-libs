@@ -350,3 +350,10 @@ def head_if(none: Bool, +m: Mh, +r: String) -> String:
 def head(+m: Mh) -> String:
   +r = recs(m)
   head_if(U32.is_eq(slen(r), 0), m, r)
+
+# the head's length: the header, after the 'x' header, the records and
+# their padding when there are records (not in the tool's hdr.bend: the
+# laws' measure of head)
+def head_len(+m: Mh) -> U32:
+  +r = slen(recs(m))
+  pick(U32.is_eq(r, 0), 512, (1024 + r + Ustar.pad32(r) : U32))
