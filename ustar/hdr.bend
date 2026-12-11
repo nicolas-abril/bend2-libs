@@ -16,7 +16,7 @@
 # the size >= 2^33; once there is one, it also carries mtime when that has
 # nanoseconds (or is out of range). Its name is dirname/PaxHeader/basename.
 #
-# Copied unchanged from bend2-tar-demo's hdr.bend (branch meta, 697eda0),
+# Copied unchanged from bend2-tar-demo's hdr.bend (branch meta, 7d3f0fe),
 # without its UTF-8 and sorting helpers, which stay in the tool.
 import Base
 import ./ustar.bend as Ustar
@@ -313,11 +313,34 @@ def block(+sp: Sp, +mode: String, +uid: String, +gid: String, +size: String, +mt
 def zdev() -> String:
   "000000 \0"
 
+# whether a header's name field would start with gzip's magic (31, 139):
+# then the archive would read as gzip'd to a reader that detects it
+def gz_head(+sp: Sp) -> Bool:
+  match sp:
+    case Sp{fits, prefix, name}:
+      +n = name
+      Ustar.head_is(n, 31) && Ustar.head_is(Ustar.sdrop(1n, n), 139)
+
+# the 'x' header's name split: bsdtar's, unless its name field starts with
+# gzip's magic (a first component starting with bytes 31, 139); then
+# "./" and the name (a constant past 98 bytes) - our only departure from
+# bsdtar's bytes
+def x_split_if(bad: Bool, +sp: Sp, +pn: String) -> Sp:
+  match bad:
+    case False{}:
+      sp
+    case True{}:
+      split(pick_s(U32.is_le(slen(pn), 98), "./" ++ pn, "./PaxHeader/gzip-magic"))
+
+def x_split(+pn: String) -> Sp:
+  +sp = split(pn)
+  x_split_if(gz_head(sp), sp, pn)
+
 # the 'x' header for records r of a member
 def x_block(+m: Mh, +r: String) -> String:
   match m:
     case Mh{+path, +kind, +mode, +uid, +gid, +size, +mtime, +ns, +uname, +gname, +link, +maj, +min}:
-      block(split(pax_name(path)), f_id_strict((mode .&. 511 : U32)), f_id_strict(pick(U32.is_lt(uid, 262144), uid, 262143)), f_id_strict(pick(U32.is_lt(gid, 262144), gid, 262143)), Ustar.digs(11n, U64.from_u32(slen(r)), 8, " "), f_mtime_strict(mtime), 120, "", uname, gname, zdev(), zdev())
+      block(x_split(pax_name(path)), f_id_strict((mode .&. 511 : U32)), f_id_strict(pick(U32.is_lt(uid, 262144), uid, 262143)), f_id_strict(pick(U32.is_lt(gid, 262144), gid, 262143)), Ustar.digs(11n, U64.from_u32(slen(r)), 8, " "), f_mtime_strict(mtime), 120, "", uname, gname, zdev(), zdev())
 
 def m_name(pp: Bool, +path: String) -> String:
   match pp:
