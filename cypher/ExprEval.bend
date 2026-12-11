@@ -5,6 +5,7 @@ import ./Runtime.bend as R
 import ./Integer.bend as I
 import ./Temporal.bend as T
 import ./Order.bend as O
+import ./ExtraFunctions.bend as XF
 
 # Pure, total openCypher expression evaluation.
 #
@@ -1445,6 +1446,10 @@ type CypherFunctionKind is Data:
   function_local_datetime{}
   function_local_time{}
   function_duration{}
+  function_stdev{}
+  function_stdevp{}
+  # pi, sin, ..., left, trim, ..., isEmpty: see ExtraFunctions.bend
+  function_extra{}
 
 def function_kind_extra(+name: String) -> CypherFunctionKind:
   match name:
@@ -1482,8 +1487,12 @@ def function_kind_extra(+name: String) -> CypherFunctionKind:
       function_local_time{}
     case "duration":
       function_duration{}
+    case "stdev":
+      function_stdev{}
+    case "stdevp":
+      function_stdevp{}
     case _:
-      function_unknown{name}
+      Bool.pick(CypherFunctionKind, XF.is_extra(name), function_extra{}, function_unknown{name})
 
 def function_kind(+name: String) -> CypherFunctionKind:
   Bool.pick(
@@ -1641,6 +1650,9 @@ def function_kind(+name: String) -> CypherFunctionKind:
 def is_percentile_aggregate(+name: String) -> Bool:
   Bool.or(String.eq(name, "percentilecont"), String.eq(name, "percentiledisc"))
 
+def is_stdev_aggregate(+name: String) -> Bool:
+  Bool.or(String.eq(name, "stdev"), String.eq(name, "stdevp"))
+
 def is_aggregate(+name: String) -> Bool:
   Bool.pick(
     Bool,
@@ -1666,7 +1678,7 @@ def is_aggregate(+name: String) -> Bool:
               Bool,
               String.eq(name, "collect"),
               True{},
-              is_percentile_aggregate(name)
+              Bool.or(is_percentile_aggregate(name), is_stdev_aggregate(name))
             )
           )
         )
@@ -1840,6 +1852,10 @@ def aggregate_selected_kind(
       extremum_values_go(name, selected, None{})
     case function_max{}:
       extremum_values_go(name, selected, None{})
+    case function_stdev{}:
+      XF.stdev_values(selected, False{})
+    case function_stdevp{}:
+      XF.stdev_values(selected, True{})
     case _:
       R.eval_error{R.runtime_invalid_aggregate{name}}
 
@@ -2548,6 +2564,12 @@ def apply_function_kind(
           function_aggregate(name, distinct, args)
         case function_collect{}:
           function_aggregate(name, distinct, args)
+        case function_stdev{}:
+          function_aggregate(name, distinct, args)
+        case function_stdevp{}:
+          function_aggregate(name, distinct, args)
+        case function_extra{}:
+          XF.apply_extra(original_name, name, args)
         case function_size{}:
           match args:
             case [A.cypher_null{}]:
@@ -2907,6 +2929,10 @@ type CypherEvalMode is Data:
   eval_comprehension_items{variable: String, items: List<&2, A.CypherValue>, where_expr: Maybe<&2, A.CypherExpr>, projection: A.CypherExpr, acc: List<&2, A.CypherValue>}
   eval_comprehension_where_after{result: R.CypherEval<A.CypherValue>, variable: String, item: A.CypherValue, items: List<&2, A.CypherValue>, where_expr: Maybe<&2, A.CypherExpr>, projection: A.CypherExpr, acc: List<&2, A.CypherValue>}
   eval_comprehension_projection_after{result: R.CypherEval<A.CypherValue>, variable: String, items: List<&2, A.CypherValue>, where_expr: Maybe<&2, A.CypherExpr>, projection: A.CypherExpr, acc: List<&2, A.CypherValue>}
+  eval_reduce_init_after{result: R.CypherEval<A.CypherValue>, accumulator: String, variable: String, list: A.CypherExpr, expression: A.CypherExpr}
+  eval_reduce_list_after{result: R.CypherEval<A.CypherValue>, accumulator: String, value: A.CypherValue, variable: String, expression: A.CypherExpr}
+  eval_reduce_items{accumulator: String, value: A.CypherValue, variable: String, items: List<&2, A.CypherValue>, expression: A.CypherExpr}
+  eval_reduce_step_after{result: R.CypherEval<A.CypherValue>, accumulator: String, variable: String, items: List<&2, A.CypherValue>, expression: A.CypherExpr}
 
 def quantifier_function_name(+kind: A.CypherQuantifierKind) -> String:
   match kind:
@@ -3092,6 +3118,8 @@ def eval_go(
               eval_go(next_fuel, db, env, params, eval_comprehension_list_after{eval_go(next_fuel, db, env, params, eval_expr_mode{list}), variable, where_expr, projection})
             case A.expr_pattern{_}:
               R.eval_error{R.runtime_unsupported_pattern{}}
+            case A.expr_reduce{accumulator, init, variable, list, expression}:
+              eval_go(next_fuel, db, env, params, eval_reduce_init_after{eval_go(next_fuel, db, env, params, eval_expr_mode{init}), accumulator, variable, list, expression})
             case A.expr_quantifier{kind, variable, list, where_expr}:
               eval_go(
                 next_fuel,
@@ -3408,6 +3436,40 @@ def eval_go(
               R.eval_error{error}
             case R.eval_ok{value}:
               eval_go(next_fuel, db, env, params, eval_comprehension_items{variable, items, where_expr, projection, value <> acc})
+
+        # reduce(accumulator = init, variable IN list | expression): null for a null list
+        case eval_reduce_init_after{result, accumulator, variable, list, expression}:
+          match result:
+            case R.eval_error{error}:
+              R.eval_error{error}
+            case R.eval_ok{value}:
+              eval_go(next_fuel, db, env, params, eval_reduce_list_after{eval_go(next_fuel, db, env, params, eval_expr_mode{list}), accumulator, value, variable, expression})
+
+        case eval_reduce_list_after{result, accumulator, value, variable, expression}:
+          match result:
+            case R.eval_error{error}:
+              R.eval_error{error}
+            case R.eval_ok{A.cypher_list{items}}:
+              eval_go(next_fuel, db, env, params, eval_reduce_items{accumulator, value, variable, items, expression})
+            case R.eval_ok{A.cypher_null{}}:
+              R.eval_ok{A.cypher_null{}}
+            case R.eval_ok{other}:
+              type_error("list", other)
+
+        case eval_reduce_items{+accumulator, value, +variable, items, +expression}:
+          match items:
+            case Nil{}:
+              R.eval_ok{value}
+            case item <> rest:
+              +step_env = R.env_set(variable, item, R.env_set(accumulator, value, env))
+              eval_go(next_fuel, db, env, params, eval_reduce_step_after{eval_go(next_fuel, db, step_env, params, eval_expr_mode{expression}), accumulator, variable, rest, expression})
+
+        case eval_reduce_step_after{result, accumulator, variable, items, expression}:
+          match result:
+            case R.eval_error{error}:
+              R.eval_error{error}
+            case R.eval_ok{value}:
+              eval_go(next_fuel, db, env, params, eval_reduce_items{accumulator, value, variable, items, expression})
 
 # --- Public evaluation entry points -----------------------------------------
 
@@ -4516,4 +4578,37 @@ law wide_numeric_conversions:
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def wide_numeric_conversions():
+  {==}
+
+# the functions of ExtraFunctions.bend through the dispatch (names in any case)
+law extra_functions_dispatch:
+  {[
+    check(call("toUpper", [lit(A.cypher_string{"abc"})])),
+    check(call("ISEMPTY", [A.expr_list{Nil{}}])),
+    check(call("pi", Nil{})),
+    aggregate_values("stdev", False{}, [integer(2), integer(4)]),
+    aggregate_values("stdevp", True{}, [integer(2), integer(2), integer(4)]),
+  ] == [
+    R.eval_ok{A.cypher_string{"ABC"}},
+    R.eval_ok{A.cypher_bool{True{}}},
+    R.eval_ok{A.cypher_float{FL.F64{1074340347, 1413754136}}},
+    R.eval_ok{A.cypher_float{FL.F64{1073127582, 1719614413}}},
+    R.eval_ok{A.cypher_float{FL.F64{1072693248, 0}}},
+  ] : List<&2, R.CypherEval<A.CypherValue>>}
+
+def extra_functions_dispatch():
+  {==}
+
+law reduce_folds_the_list:
+  {[
+    check(A.expr_reduce{"s", int_expr(0), "x", A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, binary(A.binary_add{}, A.expr_variable{"s"}, A.expr_variable{"x"})}),
+    check(A.expr_reduce{"s", int_expr(7), "x", A.expr_list{Nil{}}, A.expr_variable{"x"}}),
+    check(A.expr_reduce{"s", int_expr(0), "x", lit(A.cypher_null{}), A.expr_variable{"x"}}),
+  ] == [
+    R.eval_ok{integer(6)},
+    R.eval_ok{integer(7)},
+    R.eval_ok{A.cypher_null{}},
+  ] : List<&2, R.CypherEval<A.CypherValue>>}
+
+def reduce_folds_the_list():
   {==}

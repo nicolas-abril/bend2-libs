@@ -286,6 +286,8 @@ def projection_agg_go(
               projection_agg_go(next_fuel, projection_agg_expr{list})
             case A.expr_quantifier{_, _, list, _}:
               projection_agg_go(next_fuel, projection_agg_expr{list})
+            case A.expr_reduce{_, init, _, list, _}:
+              projection_agg_go(next_fuel, projection_agg_args{[init, list]})
             case A.expr_property{base, _}:
               projection_agg_go(next_fuel, projection_agg_expr{base})
             case A.expr_index{base, index}:
@@ -545,6 +547,14 @@ def projection_aggregates_substituted(
           projection_expr_fold(
             projection_aggregates_substituted(f, list, env, source_rows, db, params),
             l => R.eval_ok{A.expr_quantifier{kind, variable, l, where_expr}}
+          )
+        case A.expr_reduce{accumulator, init, variable, list, expression}:
+          projection_expr_fold(
+            projection_aggregates_substituted(f, init, env, source_rows, db, params),
+            +i => projection_expr_fold(
+              projection_aggregates_substituted(f, list, env, source_rows, db, params),
+              l => R.eval_ok{A.expr_reduce{accumulator, i, variable, l, expression}}
+            )
           )
         case A.expr_map{items}:
           match items:

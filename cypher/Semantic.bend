@@ -437,6 +437,7 @@ def expr_children(+expr: A.CypherExpr) -> List<&2, A.CypherExpr>:
       list <> projection <> maybe_list(where_expr)
     case A.expr_pattern{pattern}: pattern_exprs(pattern)
     case A.expr_quantifier{_, _, list, where_expr}: [list, where_expr]
+    case A.expr_reduce{_, init, _, list, expression}: [init, list, expression]
     case A.expr_exists{pattern}: pattern_exprs(pattern)
     case A.expr_pattern_comprehension{_, pattern, where_expr, projection}:
       projection <> List.append(&2, A.CypherExpr, maybe_list(where_expr), pattern_exprs(pattern))
@@ -493,6 +494,7 @@ def expr_opaque(+expr: A.CypherExpr) -> Bool:
   match expr:
     case A.expr_list_comprehension{_, _, _, _}: True{}
     case A.expr_quantifier{_, _, _, _}: True{}
+    case A.expr_reduce{_, _, _, _, _}: True{}
     case A.expr_pattern{_}: True{}
     case A.expr_exists{_}: True{}
     case A.expr_pattern_comprehension{_, _, _, _}: True{}
@@ -791,6 +793,7 @@ def fn_type(+name: String, +arg: SType) -> R.CypherEval<SType>:
     case "split": sem_ok(st_list{st_string{}})
     case "tolower": sem_ok(st_string{})
     case "toupper": sem_ok(st_string{})
+    case "isempty": checked_type(tag_in(arg, [2, 3, 4, 8, 9, 10]), st_bool{})
     case _: sem_ok(st_any{})
 
 def agg_gate(+agg: SAgg, +result: R.CypherEval<SType>) -> R.CypherEval<SType>:
@@ -937,6 +940,14 @@ def sx(
           )
         case A.expr_count_star{}:
           agg_gate(agg, sem_ok(st_int{}))
+        case A.expr_reduce{+accumulator, init, +variable, list, expression}:
+          sbind(
+            sx(f, scope, False{}, agg, init),
+            ti => sbind(
+              sx(f, scope, False{}, agg, list),
+              tl => sx(f, svar{accumulator, st_any{}} <> svar{variable, st_elem(tl)} <> scope, False{}, agg_local(agg), expression)
+            )
+          )
         case A.expr_quantifier{_, +variable, list, where_expr}:
           sbind(
             sx(f, scope, False{}, agg, list),

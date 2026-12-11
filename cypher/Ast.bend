@@ -176,6 +176,14 @@ type CypherExpr is Data:
     where_expr: Maybe<&2, CypherExpr>,
     projection: CypherExpr,
   }
+  # reduce(accumulator = init, variable IN list | expression)
+  expr_reduce{
+    accumulator: String,
+    init: CypherExpr,
+    variable: String,
+    list: CypherExpr,
+    expression: CypherExpr,
+  }
 
 # Map literals use expressions rather than runtime values.
 type CypherMapEntryExpr is Data:
