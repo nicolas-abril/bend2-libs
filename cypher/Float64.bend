@@ -1367,58 +1367,96 @@ def scale2(+x: F64, +k: U32) -> F64:
   # x * 2^k in two steps, so a subnormal or a huge result still rounds once
   mul(mul(x, two_pow(s_half2(k))), two_pow(U32.sub(k, s_half2(k))))
 
-def exp.series(n: Nat, +r: F64, +term: F64, +acc: F64, +i: F64) -> F64:
-  match n:
-    case 0n:
-      acc
-    case 1n+p:
-      exp.series(p, r, div(mul(term, r), i), add(acc, div(mul(term, r), i)), add(i, one()))
-
 # a small integral F64 as a signed U32
 def to_i32(+k: F64) -> U32:
   Bool.pick(U32, is_neg(k), U32.sub(0, to_u32(neg(k))), to_u32(k))
 
-def exp.fin(+r: F64, +k: F64) -> F64:
-  scale2(exp.series(24n, r, one(), one(), one()), to_i32(k))
+def from_i32(+k: U32) -> F64:
+  Bool.pick(F64, s_lt(k, 0), from_w64(True{}, W64{0, U32.sub(0, k)}), from_w64(False{}, W64{0, k}))
 
-def exp.go(+x: F64, +k: F64) -> F64:
-  exp.fin(sub(sub(x, mul(k, ln2_hi())), mul(k, ln2_lo())), k)
+def hi_word(x: F64) -> U32:
+  F64{h, _} = x
+  h
+
+def two() -> F64:
+  F64{1073741824, 0}
+
+# exp and ln are fdlibm's (e_exp.c, e_log.c) step for step on the words of
+# the double: within 1 ulp.
+
+# y 2^k (y in [1/2, 2]): the exponent field moved, or two scalings near underflow
+def exp.scale(+y: F64, +k: U32) -> F64:
+  F64{+h, +l} = y
+  Bool.pick(F64, s_lt(k, U32.sub(0, 1021)), scale2(F64{h, l}, k), F64{U32.add(h, U32.shln(k, 20n)), l})
+
+# x = hi - lo reduced to |x| <= ln2/2; exp(x) by a rational approximation, times 2^k
+def exp.k(+x: F64, +k: U32, +r_hi: F64, +r_lo: F64) -> F64:
+  +t = mul(x, x)
+  +c = sub(x, mul(t, add(F64{1069897045, 1431655742}, mul(t, add(F64{3211182444, 381599123}, mul(t, add(F64{1058100842, 2938494508}, mul(t, add(F64{3199974721, 3318901745}, mul(t, F64{1046886249, 1925096656}))))))))))
+  Bool.pick(
+    F64,
+    U32.is_zero(k),
+    sub(one(), sub(div(mul(x, c), sub(c, two())), x)),
+    exp.scale(sub(one(), sub(sub(r_lo, div(mul(x, c), sub(two(), c))), r_hi)), k)
+  )
+
+# x - k ln2 as hi - lo (k ln2_hi is exact)
+def exp.red(+x: F64, +k: U32) -> F64:
+  +t = from_i32(k)
+  +r_hi = sub(x, mul(t, ln2_hi()))
+  +r_lo = mul(t, ln2_lo())
+  exp.k(sub(r_hi, r_lo), k, r_hi, r_lo)
+
+def exp.go(+x: F64) -> F64:
+  +ax = U32.and(hi_word(x), 2147483647)
+  Bool.pick(F64, U32.is_lt(ax, 1043333120), add(one(), x),
+    Bool.pick(F64, U32.is_gt(ax, 1071001154),
+      exp.red(x, to_i32(trunc(add(mul(F64{1073157447, 1697350398}, x), Bool.pick(F64, is_neg(x), neg(half()), half()))))),
+      exp.k(x, 0, zero(False{}), zero(False{}))))
 
 def exp(+x: F64) -> F64:
   Bool.pick(F64, is_nan(x), nan(),
     Bool.pick(F64, lt(F64{1082535490, 4277811695}, x), inf(False{}),
-      Bool.pick(F64, lt(x, F64{3230091536, 3576508497}), zero(False{}), exp.go(x, round(div(x, F64{1072049730, 4277811695}))))))
+      Bool.pick(F64, lt(x, F64{3230091536, 3576508497}), zero(False{}), exp.go(x))))
 
-def ln.series(n: Nat, +s2: F64, +term: F64, +acc: F64, +i: F64) -> F64:
-  match n:
-    case 0n:
-      acc
-    case 1n+p:
-      ln.series(p, s2, mul(term, s2), add(acc, div(mul(term, s2), i)), add(i, F64{1073741824, 0}))
+# |f| < 2^-20
+def ln.small(+dk: F64, +f: F64) -> F64:
+  +r = mul(mul(f, f), sub(half(), mul(F64{1070945621, 1431655765}, f)))
+  sub(mul(dk, ln2_hi()), sub(sub(r, mul(dk, ln2_lo())), f))
 
-def from_i32(+k: U32) -> F64:
-  Bool.pick(F64, s_lt(k, 0), from_w64(True{}, W64{0, U32.sub(0, k)}), from_w64(False{}, W64{0, k}))
+def ln.hfsq(+dk: F64, +f: F64, +s: F64, +r: F64, +hfsq: F64) -> F64:
+  sub(mul(dk, ln2_hi()), sub(sub(hfsq, add(mul(s, add(hfsq, r)), mul(dk, ln2_lo()))), f))
 
-def ln.fin2(+k: U32, +s: F64) -> F64:
-  add(add(mul(from_i32(k), ln2_hi()), mul(from_i32(k), ln2_lo())), mul(F64{1073741824, 0}, ln.series(30n, mul(s, s), s, s, F64{1074266112, 0})))
+# s = f/(2 + f); log(1 + f) = 2 atanh(s) by a polynomial in s^2
+def ln.main(+dk: F64, +hx: U32, +f: F64, +s: F64) -> F64:
+  +z = mul(s, s)
+  +w = mul(z, z)
+  +t1 = mul(w, add(F64{1071225241, 2576873988}, mul(w, add(F64{1070363077, 495876271}, mul(w, F64{1069783561, 3497576095})))))
+  +t2 = mul(z, add(F64{1071994197, 1431655827}, mul(w, add(F64{1070745892, 2485293913}, mul(w, add(F64{1070024292, 2529887198}, mul(w, F64{1069740306, 3745403460})))))))
+  +r = add(t2, t1)
+  Bool.pick(
+    F64,
+    s_lt(0, U32.or(U32.sub(hx, 398458), U32.sub(440401, hx))),
+    ln.hfsq(dk, f, s, r, mul(mul(half(), f), f)),
+    sub(mul(dk, ln2_hi()), sub(sub(mul(s, sub(f, r)), mul(dk, ln2_lo())), f))
+  )
 
-def ln.fin(+k: U32, +m: F64) -> F64:
-  ln.fin2(k, div(sub(m, one()), add(m, one())))
+def ln.poly(+k: U32, +hx: U32, +f: F64) -> F64:
+  +dk = from_i32(k)
+  Bool.pick(F64, U32.is_lt(U32.and(U32.add(2, hx), 1048575), 3), ln.small(dk, f), ln.main(dk, hx, f, div(f, add(two(), f))))
 
-def ln.m(+k: U32, +m: F64) -> F64:
-  +big = lt(F64{1073127582, 1719614413}, m)
-  ln.fin(Bool.pick(U32, big, U32.add(k, 1), k), Bool.pick(F64, big, mul(m, half()), m))
-
-# x = m * 2^k with m in [sqrt(1/2), sqrt(2)); ln x = k ln 2 + 2 atanh(s),
-# s = (m - 1)/(m + 1)
-def ln.parts(p: Parts) -> F64:
-  Parts{_, e, sig} = p
-  ln.m(U32.sub(e, 1023), round_pack(False{}, 1023, sig))
+# x = 2^k m, m in [sqrt(2)/2, sqrt(2)): log x = k ln2 + log(1 + f), f = m - 1
+def ln.norm(+k: U32, x: F64) -> F64:
+  F64{+h, l} = x
+  +hx = U32.and(h, 1048575)
+  +i = U32.and(U32.add(hx, 614244), 1048576)
+  ln.poly(U32.add(U32.add(k, U32.sub(U32.shrn(h, 20n), 1023)), U32.shrn(i, 20n)), hx, sub(F64{U32.or(hx, U32.xor(i, 1072693248)), l}, one()))
 
 def ln(+x: F64) -> F64:
   Bool.pick(F64, Bool.or(is_nan(x), Bool.and(is_neg(x), Bool.not(is_zero(x)))), nan(),
     Bool.pick(F64, is_zero(x), inf(True{}),
-      Bool.pick(F64, is_inf(x), x, ln.parts(normalize(unpack(x))))))
+      Bool.pick(F64, is_inf(x), x,
+        Bool.pick(F64, U32.is_lt(hi_word(x), 1048576), ln.norm(U32.sub(0, 54), mul(x, F64{1129316352, 0})), ln.norm(0, x)))))
 
 # x^n for a natural n by squaring
 def pow.nat(fuel: Nat, +x: F64, +n: U32, +acc: F64) -> F64:
