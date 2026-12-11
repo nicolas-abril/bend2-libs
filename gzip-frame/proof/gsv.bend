@@ -345,8 +345,8 @@ def SC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d,
 
 # Exported: the rest X of a header (from the phase h: the scan goes on
 # through X and ends in HEnd) whole in the window after W, then anything:
-# the scan ends at X's end (sc_at with the header closed: the deflate data
-# if 1024 bytes follow or at the input's end, else more input)
+# the scan ends at X's end in HEnd (sc_end there: the header's CRC16
+# checked by sc_hc, then the deflate data or more input)
 def SC.w(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(zw) : Nat}, +W: List<&2, U32>, +X: List<&2, U32>, +R: List<&2, U32>, +hz: {zw == BL.app(W, BL.app(X, R)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(W) : Nat}, -out: Array<U32>, +pos: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +hg: {gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, crc, cnt, total, eof) == Rr.sc_end(hzw(H2.AZ(d, zw), (Lk.posn(X, p), Rr.HEnd{})), out, p, h, crc, cnt, pos, n, flg, total, eof) : Rr.Rd}:
   Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, crc, cnt, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), hzq(BL.app(X, R), flg, h, Rr.hs_open(h), p)), out, p, h, crc, cnt, pos, n, flg, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), (Lk.posn(X, p), Rr.HEnd{})), out, p, h, crc, cnt, pos, n, flg, total, eof),
     SC(d, hd, h2, zw, hL, n, hn, W, BL.app(X, R), hz, p, hp, out, pos, flg, h, crc, cnt, total, eof),
@@ -354,7 +354,8 @@ def SC.w(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
 
 # Exported: the window ends inside the header: the scan goes on through
 # Y, the window's bytes after W, and stops at the window's end in Y's
-# phase (sc_at: while that is open, more input, the phase kept)
+# phase (sc_end there: while that is open, more input, the phase, CRC and
+# CRC16 check kept)
 def SC.c(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(zw) : Nat}, +W: List<&2, U32>, +Y: List<&2, U32>, +hz: {zw == BL.app(W, Y) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(W) : Nat}, -out: Array<U32>, +pos: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +hg: {gor(Y, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(Y) == True{} : Bool}) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, crc, cnt, total, eof) == Rr.sc_end(hzw(H2.AZ(d, zw), (Lk.posn(Y, p), hkh(Y, flg, h))), out, p, h, crc, cnt, pos, n, flg, total, eof) : Rr.Rd}:
   Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(H2.AZ(d, zw), p, n, out, pos), flg, h, crc, cnt, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), hzq(Y, flg, h, Rr.hs_open(h), p)), out, p, h, crc, cnt, pos, n, flg, total, eof), Rr.sc_end(hzw(H2.AZ(d, zw), (Lk.posn(Y, p), hkh(Y, flg, h))), out, p, h, crc, cnt, pos, n, flg, total, eof),
     SC(d, hd, h2, zw, hL, n, hn, W, Y, hz, p, hp, out, pos, flg, h, crc, cnt, total, eof),
