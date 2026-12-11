@@ -20,6 +20,7 @@ import ./proof/br7.bend as R7
 import ./proof/bs_head.bend as BH
 import ./proof/bh2.bend as BH2
 import ./proof/bh5.bend as BH5
+import ./proof/bh7.bend as BH7
 import ./proof/bm4.bend as M4
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
@@ -55,6 +56,11 @@ def Laws.head_len(h, N, eN, ok):
 # lists through SPEC's bsd_head)
 def Laws.head_bytes(h, N, eN, ok):
   BH5.HBYTES(h, N, eN, ok)
+
+# the head does not start with gzip's magic: proof/bh7's HMAGIC (bh6: the
+# 'x' header's split, or an ASCII path's)
+def Laws.head_magic(h, N, eN, ok):
+  BH7.HMAGIC(h, N, eN, ok)
 
 # the archive is bytes: proof/bm4's ARBS (every member's head by
 # head_bytes, its data by mh_okn; bm1's ARB)
