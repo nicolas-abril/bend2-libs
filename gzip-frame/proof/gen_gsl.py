@@ -22,16 +22,16 @@ MEMH = ("+Qt: Nat, +hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, "
         "+hY: {List.drop(&2, U32, z, Nat.add(I, P)) == %s : %s}, +hQ: {Pk.lenn(%s) == Qt : Nat}, "
         "+hfb: {U32.is_lt(flg, 32) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, "
         "+hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, "
-        "+hdr: %s, +h16: {G.hcrc_ok(flg, hdr, c16) == True{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs") % (U, L, L, L, L, L, Y, L, P4, L)
+        "+hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, +h16: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), c16) == True{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs") % (U, L, L, L, L, L, Y, L, P4)
 # HZF needs no bound; HL.c takes hK, a bound on the window, in place of hU
 # (the header's end Qt may be past 2^32)
 MEMH0 = MEMH.replace("+hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, " % U, "")
 MEMHC = MEMH.replace("+hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, " % U, "+hK: {Nat.is_lt(Nat.add(N, 131072n), %s) == True{} : Bool}, " % U)
-MA = "Qt, hU, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hQ, hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16, out, pos, total, at, ok"
+MA = "Qt, hU, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hQ, hfb, hbx, hbn, hbc, hx, hnm, hcm, hby, h16, out, pos, total, at, ok"
 MA0 = MA.replace("Qt, hU, ", "Qt, ")
 MAC = MA.replace("Qt, hU, ", "Qt, hK, ")
 HARGS = "flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest"
-HFACTS = "hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16, out, pos, total, at, ok"
+HFACTS = "hfb, hbx, hbn, hbc, hx, hnm, hcm, hby, h16, out, pos, total, at, ok"
 
 def WIN(hu="hU", ma="MA"):
     return f"d, hd, h2, {ZW}, HL15({FA}), n, HN({FA}), Qt, {hu}, p, {WP}, HW({FA}), {HARGS}, HZF({FA}, {MA0}), hQ, {HFACTS}"
