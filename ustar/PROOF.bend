@@ -22,10 +22,11 @@ import ./proof/bh2.bend as BH2
 import ./proof/bh5.bend as BH5
 import ./proof/bh7.bend as BH7
 import ./proof/bm4.bend as M4
+import ./proof/bh16.bend as RH
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
 # proved here: archive, archive_bytes, head_len, head_bytes,
-# head_magic, head_spec, read_header, read_pax, read_head, conforms. The
+# head_magic, head_spec, read_header, read_pax, conforms. The
 # old statements' proofs (name-only members, T.NMember; tar5's TARc,
 # head's ARBc RLEN HLEN ECOK EMG RDH RDX, wh's READ_HEAD, cf3's CONFu)
 # still check below as lemmas, imported here.
@@ -75,6 +76,13 @@ def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
 # toArr of a Data tree, whose bytes unpack lists)
 def Laws.read_end_at(arr, n, pre, rest, hx, big, off, hoff, q, hq):
   Wh.READ_END(arr, n, pre, rest, hx, big, off, hoff, q, hq)
+
+# A member's head in a window: proof/bh16's RDHD, its core RHC at a depth
+# with room; bs_head's HEADN makes the head SPEC's bsd_head: the main
+# block alone (bh12's RHA) or an x block, records, padding and the main
+# block (bh15's RHB, which reads the records' path and size)
+def Laws.read_head(arr, n, pre, h, rest, hx, big, off, hoff, q, hq, N, eN, ok):
+  RH.RDHD(arr, n, pre, h, rest, hx, big, off, hoff, q, hq, N, eN, ok)
 
 # tar x reads ustar: proof/ux5's CMPu, by induction on the archive's Tar
 # derivation (WX): each header SPEC accepts reads back through header_at
