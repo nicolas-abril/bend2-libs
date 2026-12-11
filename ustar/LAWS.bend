@@ -256,35 +256,17 @@ law read_end_at:
 # The code against the specification (SPEC.bend)
 # ----------------------------------------------
 
-# a member as the specification's entry: a regular file (type flag '0')
-def ent_of(m: T.NMember) -> U.Ent:
-  match m:
-    case T.NMember{name, data}:
-      U.Ent{48, BL.str_bytes(name), data}
-
+# the old name-only members as the specification's entries (tar.bend's
+# ents: each a regular file, type flag '0')
 def ents(ms: List<&1, T.NMember>) -> List<&2, U.Ent>:
-  match ms:
-    case Nil{}:
-      []
-    case Con{m, t}:
-      ent_of(m) <> ents(t)
+  T.ents(ms)
 
-def file_if(dir: Bool, path: List<&2, U32>, data: List<&2, U32>, rest: List<&2, U.Ent>) -> List<&2, U.Ent>:
-  match dir:
-    case True{}:
-      rest
-    case False{}:
-      U.Ent{48, path, data} <> rest
-
-# what tar x makes of an archive's entries: every entry but a directory
-# (type flag '5', skipped: there is no mkdir), in order, as a regular file
-# with the entry's path and data; links, devices and FIFOs included
+# what tar x makes of an archive's entries (tar.bend's files): every entry
+# but a directory (type flag '5', skipped: there is no mkdir), in order, as
+# a regular file with the entry's path and data; links, devices and FIFOs
+# included
 def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
-  match es:
-    case Nil{}:
-      []
-    case Con{U.Ent{+kind, path, data}, t}:
-      file_if(U32.is_eq(kind, 53), path, data, files(t))
+  T.files(es)
 
 # tar c writes ustar and pax: the archive tar c writes (T.tarball) of
 # members T.mh_ok accepts is an archive SPEC.bend's MArchive accepts, whose

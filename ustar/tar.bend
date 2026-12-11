@@ -353,3 +353,36 @@ def names(ms: List<&1, Member>) -> List<&1, NMember>:
     case Con{Member{h, data}, t}:
       +hh = h
       names_if(U32.is_eq(mh_kind(hh), 53), mh_path(hh), data, names(t))
+
+# The old name-only model against the specification (LAWS.bend's complete)
+# ------------------------------------------------------------------------
+
+# a member as the specification's entry: a regular file (type flag '0')
+def ent_of(m: NMember) -> U.Ent:
+  match m:
+    case NMember{name, data}:
+      U.Ent{48, BL.str_bytes(name), data}
+
+def ents(ms: List<&1, NMember>) -> List<&2, U.Ent>:
+  match ms:
+    case Nil{}:
+      []
+    case Con{m, t}:
+      ent_of(m) <> ents(t)
+
+def file_if(dir: Bool, path: List<&2, U32>, data: List<&2, U32>, rest: List<&2, U.Ent>) -> List<&2, U.Ent>:
+  match dir:
+    case True{}:
+      rest
+    case False{}:
+      U.Ent{48, path, data} <> rest
+
+# what tar x makes of an archive's entries: every entry but a directory
+# (type flag '5', skipped: there is no mkdir), in order, as a regular file
+# with the entry's path and data; links, devices and FIFOs included
+def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
+  match es:
+    case Nil{}:
+      []
+    case Con{U.Ent{+kind, path, data}, t}:
+      file_if(U32.is_eq(kind, 53), path, data, files(t))
