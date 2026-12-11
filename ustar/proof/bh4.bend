@@ -9,9 +9,6 @@ import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ./bh3.bend as H3
 
-def LEN(+S: List<&2, U32>) -> Nat:
-  List.length(&2, U32, S)
-
 # both parts of a split are byte lists
 def SPB(sp: U.Split) -> Bool:
   match sp:

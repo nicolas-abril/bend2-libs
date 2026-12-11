@@ -1,21 +1,15 @@
-# Proofs of LAWS.bend. The layers are in gralha-deflate's PROOF-PLAN.md
-# ("Tar"): tar1..tar5 read each header and member back from the packed
-# archive; px and hx do the same for pax-named members (the tool's
-# archive), and head states what a reader needs of a member's head and
-# of reading a member back; hck is the checksum check. wb and wh read a
-# member's head the same way in a window (any array, stale past n).
+# Proofs of LAWS.bend. Headers in proof/bs*, bh*, records in br*, members
+# and the archive in bm*, the spec's grammar (conforms) in bc*; complete
+# (any archive SPEC accepts, read by tar x) in ux*; hok: h_okn's facts.
+# The older layers (tar1..tar5, px, hx, head, wb, wh, sz, sl, dig) keep
+# only what these use (the old name-only proofs are gone).
 import Base
 import ./LAWS.bend as Laws
-import ./proof/tar5.bend as T5
 import ./proof/hck.bend as Hck
 import ./proof/head.bend as Hd
-import ./proof/cf3.bend as C3
 import ./proof/ux5.bend as X5
 import ./proof/wh.bend as Wh
 import ./proof/dig.bend as DGT
-import ./tar.bend as T
-import ./SPEC.bend as U
-import ../byte-words/lists.bend as BL
 import ./proof/br7.bend as R7
 import ./proof/bs_head.bend as BH
 import ./proof/bh2.bend as BH2
@@ -27,12 +21,8 @@ import ./proof/bm5.bend as M5
 import ./proof/bm6.bend as M6
 import ./proof/bc11.bend as BC
 
-# Every law is restated over the metadata model (T.Member{h: Hd.Mh,
-# data}) and proved: headers in proof/bs*, bh*, records in br*, members
-# and the archive in bm*, the spec's grammar (conforms) in bc*. The
-# old statements' proofs (name-only members, T.NMember; tar5's TARc,
-# head's ARBc RLEN HLEN ECOK EMG RDH RDX, wh's READ_HEAD, cf3's CONFu)
-# still check below as lemmas, imported here.
+# Every law is stated over the metadata model (T.Member: hdr.bend's Mh, data)
+# and proved below.
 def Laws.bad_sum(arr, off, n, s148, sum, f, live, nz, e148, e356, ef, bad):
   Hck.BADS(arr, off, n, s148, sum, f, live, nz, e148, e356, ef, bad)
 

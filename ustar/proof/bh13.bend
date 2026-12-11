@@ -3,7 +3,6 @@
 # a U32's U64 has its value; OFR: a U32's value fits 11 octal digits.
 import Base
 import ../SPEC.bend as U
-import ../ustar.bend as Ustar
 import ../../u64/u64.bend as U64
 import ./bs2.bend as B2
 

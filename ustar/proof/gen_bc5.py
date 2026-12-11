@@ -42,10 +42,8 @@ w('''# conforms, part 5: the fields of SPEC's bsd_block. Its H (BH: name,
 import Base
 import ../SPEC.bend as U
 import ../../proof-kit/array.bend as Arr
-import ../../proof-kit/nat.bend as Nt
 import ./sl.bend as SL
 import ./bh1.bend as H1
-import ./bc2.bend as C2
 import ./bc4.bend as C4
 
 # a field of X ++ Y at L + i is Y's; at 0, of X's length, X

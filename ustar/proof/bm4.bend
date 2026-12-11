@@ -7,14 +7,10 @@ import Base
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
-import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
-import ../../proof-kit/nat.bend as Nt
-import ./tar5.bend as T5
-import ./sz.bend as SZ
 import ./bm1.bend as M1
 import ./bm2.bend as M2
 import ./bh5.bend as BH5

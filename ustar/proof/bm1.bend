@@ -8,7 +8,6 @@ import Base
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
-import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/lists.bend as Lk
@@ -48,13 +47,6 @@ def MH.h(+N: Nat, +h: Hd.Mh, +data: List<&2, U32>, +ok: {T.mh_okn(N, h, data) ==
   +k2 = Arr.BP.and.l(A2, T.below(64n, List.length(&2, U32, data)), ok)
   +k1 = Arr.BP.and.l(A1, BL.bytes_ok(data), k2)
   Arr.BP.and.l(T.h_okn(N, h), T.data_ok(T.mh_kind(h), data), k1)
-
-def MH.d(+N: Nat, +h: Hd.Mh, +data: List<&2, U32>, +ok: {T.mh_okn(N, h, data) == True{} : Bool}) -> {T.data_ok(T.mh_kind(h), data) == True{} : Bool}:
-  +A1 = Bool.and(T.h_okn(N, h), T.data_ok(T.mh_kind(h), data))
-  +A2 = Bool.and(A1, BL.bytes_ok(data))
-  +k2 = Arr.BP.and.l(A2, T.below(64n, List.length(&2, U32, data)), ok)
-  +k1 = Arr.BP.and.l(A1, BL.bytes_ok(data), k2)
-  Arr.BP.and.r(T.h_okn(N, h), T.data_ok(T.mh_kind(h), data), k1)
 
 def MH.b(+N: Nat, +h: Hd.Mh, +data: List<&2, U32>, +ok: {T.mh_okn(N, h, data) == True{} : Bool}) -> {BL.bytes_ok(data) == True{} : Bool}:
   +A1 = Bool.and(T.h_okn(N, h), T.data_ok(T.mh_kind(h), data))

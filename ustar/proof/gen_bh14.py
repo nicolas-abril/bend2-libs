@@ -27,10 +27,6 @@ import ../../proof-kit/nat.bend as Nt
 import ./ux1.bend as X1
 import ./ux2.bend as X2
 import ./ux4.bend as X4
-import ./sl.bend as SL
-import ./cf2.bend as CF2
-import ./hx.bend as HX
-import ./tar5.bend as T5
 import ./sz.bend as SZ
 import ./wb.bend as WB
 import ./wh.bend as Wh

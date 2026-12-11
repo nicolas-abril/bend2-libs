@@ -14,7 +14,6 @@ import ../../proof-kit/nat.bend as Nt
 import ./bs2.bend as B2
 import ./bs3.bend as B3
 import ./bs4.bend as B4
-import ./bs5.bend as B5
 import ./bs6.bend as B6
 import ./bs7.bend as B7
 import ./bs8.bend as B8

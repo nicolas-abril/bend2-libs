@@ -7,7 +7,6 @@
 import Base
 import ./hok.bend as HK
 import ../SPEC.bend as U
-import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
 import ../../u64/u64.bend as U64

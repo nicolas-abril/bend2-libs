@@ -10,7 +10,6 @@ import ../hdr.bend as Hd
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
-import ./bs5.bend as B5
 import ./bs7.bend as B7
 import ./bs8.bend as B8
 import ./bs9.bend as B9

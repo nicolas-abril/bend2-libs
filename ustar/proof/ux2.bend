@@ -9,11 +9,9 @@ import Base
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
-import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
-import ./sl.bend as SL
 import ./tar1.bend as T1
 import ./px.bend as PX
 import ./dg.bend as DG

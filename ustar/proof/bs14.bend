@@ -4,9 +4,7 @@
 # chain of congs over BLK).
 import Base
 import ../SPEC.bend as U
-import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
-import ../tar.bend as T
 import ../../u64/u64.bend as U64
 import ../../u64/proof/nat.bend as Nx
 import ../../byte-words/lists.bend as BL
@@ -14,17 +12,8 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./cf2.bend as C2
 import ./bs2.bend as B2
-import ./bs3.bend as B3
-import ./bs4.bend as B4
 import ./bs6.bend as B6
 import ./bs7.bend as B7
-import ./bs8.bend as B8
-import ./bs10.bend as B10
-import ./bs12.bend as B12
-import ./bs13.bend as B13
-
-def LEN(+S: List<&2, U32>) -> Nat:
-  List.length(&2, U32, S)
 
 # the low j bits of a word
 # ------------------------

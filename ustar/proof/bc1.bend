@@ -139,15 +139,6 @@ def QLTq(q: Nat, +c: Nat, +r: Nat, +v: Nat, +hv: {Nat.add(Nat.mul(q, 2n+c), r) =
       %hv : {Nat.is_lt(1n+p, _) == True{} : Bool}
       Nt.le.trans(p, Nat.add(M, r), Nat.add(Nat.add(c, M), r), LEQ(p, 1n+c, r), Nt.add.le.l(M, Nat.add(c, M), r, Nt.le.addl(c, M)))
 
-def QLTm(+v: Nat, +c: Nat, d: QR<v, 1n+c>, +hv0: {Nat.is_eq(v, 0n) == False{} : Bool}) -> {Nat.is_lt(Nat.div(v, 2n+c), v) == True{} : Bool}:
-  match d:
-    case QR{+q, +r, +hr, +hv}:
-      %Equal.sym(Nat, Nat.div(v, 2n+c), q, DVQ(v, 1n+c, q, r, hr, hv)) : {Nat.is_lt(_, v) == True{} : Bool}
-      QLTq(q, c, r, v, hv, hv0)
-
-def QLT(+v: Nat, +c: Nat, +hv0: {Nat.is_eq(v, 0n) == False{} : Bool}) -> {Nat.is_lt(Nat.div(v, 2n+c), v) == True{} : Bool}:
-  QLTm(v, c, QRv(v, 1n+c), hv0)
-
 # Digits
 # ------
 

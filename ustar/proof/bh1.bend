@@ -219,11 +219,6 @@ def MBL(b: U.BHead) -> {LEN(U.bsd_mblock(b)) == 512n : Nat}:
       +dv = U.is_dev(kind)
       BLKL(U.split(U.bpick(U.path_pax(path), U.entry_name(path, List.length(&2, U32, path), False{}), path)), U.f_id(mode), U.f_id(uid), U.f_id(gid), U.f_size(size), U.f_mtime(neg, sec), kind, U.bpick(Nat.is_lt(100n, List.length(&2, U32, link)), U.LONGLINK(U32.is_eq(kind, 49)), link), uname, gname, U.bpick(dv, U.f_id(maj), U.ZDEV()), U.bpick(dv, U.f_id(min), U.ZDEV()), FIDL(mode), FIDL(uid), FIDL(gid), FSZL(size), FMTL(neg, sec), BPZ(dv, maj), BPZ(dv, min))
 
-# the head: one block, or the 'x' block, the records, their padding and
-# the member's block
-def HDL0(+b: U.BHead, +R: List<&2, U32>) -> {LEN(U.bsd_head.if(True{}, b, R)) == 512n : Nat}:
-  MBL(b)
-
 def HDL(+b: U.BHead, +R: List<&2, U32>) -> {LEN(U.bsd_head.if(False{}, b, R)) == Nat.add(512n, Nat.add(LEN(R), Nat.add(U.pad512(LEN(R)), 512n))) : Nat}:
   +P = U.pad512(LEN(R))
   +PD = List.replicate(U32, P, 0)

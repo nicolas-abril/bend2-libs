@@ -73,7 +73,7 @@ Two laws tie the code to it:
   GiB or more) of members whose names are bytes other than NUL and whose
   data is bytes (`T.xmembers_ok`), each name under 1 GiB and each data
   under 2^64 bytes (`T.xsizes_ok`), is an `Archive` of the members, in
-  order, as regular files (`ents(ms)`). Proved (`proof/cf1`..`cf3`). The
+  order, as regular files (`ents(ms)`). Proved (`proof/bc1`..`bc11`). The
   tests that pick the header layout (`needs_pax`, `field`'s padding)
   count a name's bytes without wrapping (`scap`); the pax record's own
   length may wrap only for a name of 4 GiB or more.
@@ -207,14 +207,14 @@ Also:
 - `archive_bytes`: an archive of `members_ok` members is bytes:
   `{BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}`.
 
-`proof/tar1`..`tar5` read each member's header (checksum included) and data
-and the trailer back from the packed archive; `proof/px` and `proof/hx` do
-the same for the pax-named members of `xarchive`; `proof/head` states them
-as the laws above (`proof/hs`: a header with any 12-byte size field;
-`proof/rx`: a pax block's path and size records read back; `proof/dig`:
-the size's digits); `proof/hck` is the checksum check; `proof/wb` and
-`proof/wh` do the same reads in a window (any array is `toArr` of a Data
-tree, whose bytes `unpack` lists). Generic list and Nat
+The proofs: `proof/bs*` and `proof/bh*` (headers: bsdtar's bytes, lengths,
+reads in a window), `proof/br*` (pax records), `proof/bm*` (members and
+the archive), `proof/bc*` (`conforms`), `proof/ux*` (`complete`),
+`proof/hok` (`h_okn`'s facts); `proof/tar1`..`tar5`, `px`, `hx`, `head`,
+`sz`, `sl`, `dig`, `rc`, `rx` keep the older layers' lemmas these use
+(reads on the packed archive, digits, record lengths); `proof/hck` is the
+checksum check; `proof/wb` and `proof/wh` read in a window (any array is
+`toArr` of a Data tree, whose bytes `unpack` lists). Generic list and Nat
 lemmas are gralha-proof-kit's. Check with `bend PROOF.bend` (ALL PROOFS
 CHECK), or on the cluster from the bend2-libs root:
 `BEND2=<stock bend2> bun tools/rchk.ts ustar/PROOF.bend`.

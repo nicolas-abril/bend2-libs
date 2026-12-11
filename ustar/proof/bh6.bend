@@ -8,17 +8,10 @@
 # name's second byte is not 139 (AT1).
 import Base
 import ../SPEC.bend as U
-import ../hdr.bend as Hd
 import ../ustar.bend as Ustar
-import ../tar.bend as T
-import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
-import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
-import ../../proof-kit/lists.bend as Lk
 import ./bs7.bend as B7
-import ./bs_head.bend as BH
-import ./bh1.bend as H1
 
 # a byte list starting with 31, 139
 def SM1(+a: U32, t: List<&2, U32>) -> Bool:
@@ -114,9 +107,6 @@ def XNG(+pn: List<&2, U32>) -> {U.gz_head(U.x_split(pn)) == False{} : Bool}:
 
 # ASCII names
 # -----------
-
-def NA(+xs: List<&2, U32>) -> Bool:
-  Bool.not(U.nonascii(xs))
 
 def NAC(+a: U32, +t: List<&2, U32>, +h: {Bool.not(U.nonascii(a <> t)) == True{} : Bool}) -> {Bool.not(U.nonascii(t)) == True{} : Bool}:
   +hf = Nt.not.t(U.nonascii(a <> t), Equal.sym(Bool, Bool.not(U.nonascii(a <> t)), True{}, h))

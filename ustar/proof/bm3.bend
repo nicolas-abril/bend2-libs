@@ -8,7 +8,6 @@ import Base
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
-import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
@@ -23,7 +22,6 @@ import ./bs7.bend as B7
 import ./bs8.bend as B8
 import ./bs9.bend as B9
 import ./br8.bend as R8
-import ./bm2.bend as M2
 
 # head_len as a Nat
 # -----------------
@@ -133,24 +131,3 @@ def HBL(+H: Hd.Mh, +eL: {String.length(Hd.head(H)) == U32.to_nat(Hd.head_len(H))
   +S = BL.str_bytes(Hd.head(H))
   Equal.trans(Nat, U32.to_nat(Hd.head_len(H)), String.length(Hd.head(H)), Pk.lenn(S), Equal.sym(Nat, String.length(Hd.head(H)), U32.to_nat(Hd.head_len(H)), eL),
     Equal.trans(Nat, String.length(Hd.head(H)), List.length(&2, U32, S), Pk.lenn(S), Equal.sym(Nat, List.length(&2, U32, S), String.length(Hd.head(H)), B5.SNL(Hd.head(H))), SL.LEN(S)))
-
-# e1 from read_head, e2..e4 from head_len, for a member whose head ends
-# within Bd(d) bytes
-def RD1(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +n: U32, +pre: List<&2, U32>, +off: U32, +h: Hd.Mh, +data: List<&2, U32>,
-    +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(pre), Pk.lenn(M2.HB(h, data))), Lk.Bd(d)) == True{} : Bool},
-    +N: Nat, +eN: {1n+Lk.Bd(14n) == N : Nat}, +ok: {T.h_okn(N, T.sized(h, data)) == True{} : Bool},
-    +eL: {String.length(Hd.head(T.sized(h, data))) == U32.to_nat(Hd.head_len(T.sized(h, data))) : Nat},
-    +e1: {Ustar.header_at_x(M2.PA(d, xs), off, n) == Ustar.Hdr{M2.PA(d, xs), T.mh_path(h), T.size_of(data), T.mh_kind(h), (off + Hd.head_len(T.sized(h, data)) - 512 : U32), False{}} : Ustar.Hdr})
-    -> M2.P2({Ustar.header_at_x(M2.PA(d, xs), off, n) == Ustar.Hdr{M2.PA(d, xs), T.mh_path(h), T.size_of(data), T.mh_kind(h), (off + Hd.head_len(T.sized(h, data)) - 512 : U32), False{}} : Ustar.Hdr}, M2.P2({U32.to_nat(((off + Hd.head_len(T.sized(h, data)) - 512 : U32) + 512 : U32)) == Nat.add(Pk.lenn(pre), Pk.lenn(M2.HB(h, data))) : Nat}, M2.P2({Nat.double(Nat.double(Pk.q4(Pk.lenn(M2.HB(h, data))))) == Pk.lenn(M2.HB(h, data)) : Nat}, {Nat.add(512n, Nat.sub(Pk.lenn(M2.HB(h, data)), 512n)) == Pk.lenn(M2.HB(h, data)) : Nat}))):
-  +H = T.sized(h, data)
-  +K = Pk.lenn(M2.HB(h, data))
-  +c = U32.is_eq(Ustar.slen(Hd.recs(H), 0), 0)
-  +m = Ustar.slen(Hd.recs(H), 0)
-  +eK = HBL(H, eL)
-  +eQ = Equal.trans(Nat, K, U32.to_nat(Hd.head_len(H)), HLn(c, m), Equal.sym(Nat, U32.to_nat(Hd.head_len(H)), K, eK), HL.h(H, N, eN, ok))
-  +e3 = Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(K))), Nat.double(Nat.double(Pk.q4(HLn(c, m)))), K, Equal.cong(Nat, Nat, z => Nat.double(Nat.double(Pk.q4(z))), K, HLn(c, m), eQ),
-    Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(HLn(c, m)))), HLn(c, m), K, HL4(c, m), Equal.sym(Nat, K, HLn(c, m), eQ)))
-  +e4 = Equal.trans(Nat, Nat.add(512n, Nat.sub(K, 512n)), Nat.add(512n, Nat.sub(HLn(c, m), 512n)), K, Equal.cong(Nat, Nat, z => Nat.add(512n, Nat.sub(z, 512n)), K, HLn(c, m), eQ),
-    Equal.trans(Nat, Nat.add(512n, Nat.sub(HLn(c, m), 512n)), HLn(c, m), K, HL5(c, m), Equal.sym(Nat, K, HLn(c, m), eQ)))
-  +e2 = OFS(d, h2, off, Hd.head_len(H), Pk.lenn(pre), K, hoff, eK, e4, hB)
-  (e1, (e2, (e3, e4)))

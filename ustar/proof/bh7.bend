@@ -10,7 +10,6 @@ import ../ustar.bend as Ustar
 import ../tar.bend as T
 import ../../u64/u64.bend as U64
 import ../../byte-words/lists.bend as BL
-import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ../../proof-kit/lists.bend as Lk
 import ./bs_head.bend as BH

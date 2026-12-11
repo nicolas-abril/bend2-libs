@@ -9,13 +9,11 @@ import ../hdr.bend as Hd
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
-import ./bs5.bend as B5
 import ./bs7.bend as B7
 import ./bs8.bend as B8
 import ./bs9.bend as B9
 import ./bs10.bend as B10
 import ./bs11.bend as B11
-import ./bs12.bend as B12
 
 def LEN(+S: List<&2, U32>) -> Nat:
   List.length(&2, U32, S)

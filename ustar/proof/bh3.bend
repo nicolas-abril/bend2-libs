@@ -15,9 +15,6 @@ import ./bs7.bend as B7
 import ./bs9.bend as B9
 import ./bs10.bend as B10
 
-def OK(+xs: List<&2, U32>) -> Bool:
-  BL.bytes_ok(xs)
-
 # one byte in front
 def CONS(+b: U32, +t: List<&2, U32>, +hb: {U32.is_lt(b, 256) == True{} : Bool}, +ht: {BL.bytes_ok(t) == True{} : Bool}) -> {BL.bytes_ok(b <> t) == True{} : Bool}:
   Arr.BP.and.mk(U32.is_lt(b, 256), BL.bytes_ok(t), hb, ht)

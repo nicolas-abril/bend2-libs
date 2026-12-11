@@ -11,7 +11,6 @@ import ../../byte-words/lists.bend as BL
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/array.bend as Arr
-import ../../proof-kit/nat.bend as Nt
 import ./ux1.bend as X1
 import ./ux3.bend as X3
 import ./wb.bend as WB

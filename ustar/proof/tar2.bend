@@ -1,12 +1,11 @@
-# tar laws, part 2: U32 arithmetic. A byte below 256 is its own mask; an
-# octal digit 48 + v % 8 (DG); unoctal reads octal(11n, size, "\0") back
-# as size (UNO); a member's size plus its padding is a multiple of 4 (PAD).
+# tar laws, part 2: U32 and Nat arithmetic. Doubling and octal digits
+# (dig, dg, alld, uall), unoctal of a digit run (UVAL), 8^k (E8), a size
+# plus its padding is a multiple of 4 (PAD), bytes of appends and zeros.
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/divmod.bend as DM
 import ./tar1.bend as T1
-import ../tar.bend as T
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/nat.bend as Nt
@@ -118,10 +117,6 @@ def dg.k(R: Nat, +r: U32, +hr: {U32.to_nat(r) == R : Nat}, hR: {Nat.is_lt(R, 8n)
 def dg(+v: U32) -> {dga((v % 8 : U32)) == True{} : Bool}:
   dg.k(U32.to_nat((v % 8 : U32)), (v % 8 : U32), {==}, d8.lt(v))
 
-def dg.lt(+v: U32) -> {U32.is_lt((48 + v % 8 : U32), 256) == True{} : Bool}:
-  +r = (v % 8 : U32)
-  Arr.BP.and.l(U32.is_lt((48 + r : U32), 256), dig((48 + r : U32)), Arr.BP.and.l(Bool.and(U32.is_lt((48 + r : U32), 256), dig((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dg(v)))
-
 def dg.dig(+v: U32) -> {dig((48 + v % 8 : U32)) == True{} : Bool}:
   +r = (v % 8 : U32)
   Arr.BP.and.r(U32.is_lt((48 + r : U32), 256), dig((48 + r : U32)), Arr.BP.and.l(Bool.and(U32.is_lt((48 + r : U32), 256), dig((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dg(v)))
@@ -141,37 +136,12 @@ def alld(s: String) -> Bool:
     case SCon{Chr{c}, t}:
       Bool.and(dig(c), alld(t))
 
-def cok.oct(k: Nat, +v: U32, +tail: String, +h: {BL.chars_ok(tail) == True{} : Bool}) -> {BL.chars_ok(Ustar.octal(k, v, tail)) == True{} : Bool}:
-  match k:
-    case 0n:
-      h
-    case 1n+(+p):
-      cok.oct(p, (v / 8 : U32), SCon{Chr{(48 + v % 8 : U32)}, tail}, Arr.BP.and.mk(U32.is_lt((48 + v % 8 : U32), 256), BL.chars_ok(tail), dg.lt(v), h))
-
 def alld.oct(k: Nat, +v: U32, +tail: String, +h: {alld(tail) == True{} : Bool}) -> {alld(Ustar.octal(k, v, tail)) == True{} : Bool}:
   match k:
     case 0n:
       h
     case 1n+(+p):
       alld.oct(p, (v / 8 : U32), SCon{Chr{(48 + v % 8 : U32)}, tail}, Arr.BP.and.mk(dig((48 + v % 8 : U32)), alld(tail), dg.dig(v), h))
-
-def cok.sfill(k: Nat, +s: String, +h: {BL.chars_ok(s) == True{} : Bool}) -> {BL.chars_ok(Ustar.sfill(k, 0, s)) == True{} : Bool}:
-  match k:
-    case 0n:
-      h
-    case 1n+(+p):
-      cok.sfill(p, SCon{Chr{0}, s}, h)
-
-def cok.name(s: String, +k: U32, +h: {T.str_ok(s, k) == True{} : Bool}) -> {BL.chars_ok(s) == True{} : Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +t}:
-      Arr.BP.and.mk(U32.is_lt(c, 256), BL.chars_ok(t), T1.so.b(k, c, t, h), cok.name(t, (k + 1 : U32), T1.so.t(k, c, t, h)))
-
-# the name field's characters are bytes
-def cok.F(+s: String, +h: {T.str_ok(s, 0) == True{} : Bool}) -> {BL.chars_ok(String.append(s, Ustar.sfill(T1.fsn(s), 0, SNil{}))) == True{} : Bool}:
-  Lk.chars_ok.app(s, Ustar.sfill(T1.fsn(s), 0, SNil{}), cok.name(s, 0, h), cok.sfill(T1.fsn(s), SNil{}, {==}))
 
 # Reading the size back
 # ---------------------
@@ -204,17 +174,6 @@ def uall.app(a: String, +b: String, +acc: U32) -> {uall(String.append(a, b), acc
       {==}
     case SCon{Chr{+c}, +t}:
       uall.app(t, b, (acc * 8 + (c - 48) : U32))
-
-# unoctal through a run of digits
-def UA(X: String, +Y: String, +acc: U32, +h: {alld(X) == True{} : Bool}) -> {Ustar.unoctal(String.append(X, Y), acc, Ustar.head_digit(String.append(X, Y))) == Ustar.unoctal(Y, uall(X, acc), Ustar.head_digit(Y)) : U32}:
-  match X:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, +t}:
-      +h1 = Arr.BP.and.l(dig(c), alld(t), h)
-      +h2 = Arr.BP.and.r(dig(c), alld(t), h)
-      %Equal.sym(Bool, dig(c), True{}, h1) : {Ustar.unoctal(SCon{Chr{c}, String.append(t, Y)}, acc, _) == Ustar.unoctal(Y, uall(t, (acc * 8 + (c - 48) : U32)), Ustar.head_digit(Y)) : U32}
-      UA(t, Y, (acc * 8 + (c - 48) : U32), h2)
 
 def T3(k: Nat) -> Nat:
   match k:
@@ -271,14 +230,6 @@ def up.s(+k: Nat, +v: Nat) -> {Arr.C4.Nat.up(1n+k, v) == Nat.double(Arr.C4.Nat.u
 
 def E8.up(+k: Nat, +K: Nat, +e: {T3(k) == 1n+K : Nat}) -> {E8(k) == Nat.double(Arr.C4.Nat.up(K, 1n)) : Nat}:
   Equal.trans(Nat, E8(k), Arr.C4.Nat.up(1n+K, 1n), Nat.double(Arr.C4.Nat.up(K, 1n)), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), T3(k), 1n+K, e), up.s(K, 1n))
-
-# the size field reads back as size
-def UNO(+size: U32) -> {Ustar.unoctal(Ustar.octal(11n, size, "\0"), 0, Ustar.head_digit(Ustar.octal(11n, size, "\0"))) == size : U32}:
-  +X = Ustar.octal(11n, size, SNil{})
-  +ev = Nt.uinj(uall(X, 0), size, UVAL(11n, size, Nt.lt.sub2(U32.to_nat(size), E8(11n), Nat.double(Arr.C4.Nat.up(32n, 1n)), E8.up(11n, 32n, {==}), lt.dbl(U32.to_nat(size), Arr.C4.Nat.up(32n, 1n), Nt.u.val(size)))))
-  Equal.trans(U32, Ustar.unoctal(Ustar.octal(11n, size, "\0"), 0, Ustar.head_digit(Ustar.octal(11n, size, "\0"))), Ustar.unoctal(String.append(X, "\0"), 0, Ustar.head_digit(String.append(X, "\0"))), size,
-    Equal.cong(String, U32, s => Ustar.unoctal(s, 0, Ustar.head_digit(s)), Ustar.octal(11n, size, "\0"), String.append(X, "\0"), OA(11n, size, "\0")),
-    Equal.trans(U32, Ustar.unoctal(String.append(X, "\0"), 0, Ustar.head_digit(String.append(X, "\0"))), uall(X, 0), size, UA(X, "\0", 0, alld.oct(11n, size, SNil{}, {==})), ev))
 
 # The padding
 # -----------
@@ -358,12 +309,3 @@ def bytes.zeros(k: Nat) -> {BL.bytes(BL.zeros(k)) == BL.zeros(k) : List<&2, U32>
       {==}
     case 1n+(+p):
       Equal.cong(List<&2, U32>, List<&2, U32>, z => Con{0, z}, BL.bytes(BL.zeros(p)), BL.zeros(p), bytes.zeros(p))
-
-# the header's tail is bytes
-def cok.HT(+F: String, +size: U32) -> {BL.chars_ok(T1.HT(F, size)) == True{} : Bool}:
-  +O = Ustar.octal(11n, size, "\0")
-  +CK = Ustar.octal(6n, Ustar.ssum(String.append(F, T1.Kt(size)), 0), "\0 ")
-  +h5 = Lk.chars_ok.app(CK, Ustar.sdrop(20n, T1.C2()), cok.oct(6n, Ustar.ssum(String.append(F, T1.Kt(size)), 0), "\0 ", {==}), {==})
-  +h4 = Lk.chars_ok.app(Ustar.stake(12n, T1.C2()), String.append(CK, Ustar.sdrop(20n, T1.C2())), {==}, h5)
-  +h3 = Lk.chars_ok.app(O, String.append(Ustar.stake(12n, T1.C2()), String.append(CK, Ustar.sdrop(20n, T1.C2()))), cok.oct(11n, size, "\0", {==}), h4)
-  Lk.chars_ok.app(T1.C1(), String.append(O, String.append(Ustar.stake(12n, T1.C2()), String.append(CK, Ustar.sdrop(20n, T1.C2())))), {==}, h3)
