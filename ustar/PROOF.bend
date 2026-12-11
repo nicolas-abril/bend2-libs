@@ -18,6 +18,7 @@ import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
 import ./proof/br7.bend as R7
 import ./proof/bs_head.bend as BH
+import ./proof/bh2.bend as BH2
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
 # proved here: archive, archive_bytes, head_len, head_bytes,
@@ -43,6 +44,10 @@ def Laws.record_len(key, val, hk, N, eN, hb):
 # 'x' and member blocks, proof/bs*; the bounds from h_okn)
 def Laws.head_spec(h, N, eN, ok):
   BH.HEADN(h, N, eN, ok)
+
+# the head is head_len bytes: proof/bh2's HLEN (bh1: every block 512 bytes)
+def Laws.head_len(h, N, eN, ok):
+  BH2.HLEN(h, N, eN, ok)
 
 # Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
