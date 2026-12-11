@@ -31,4 +31,8 @@ import gralha-byte-words@0.3.0.1/words.bend as Words
 A packed array from `read` holds three spare zero words past its bytes, so a
 four-byte window never reads past the end.
 
-Depends on: Base only. Tests: `bend tests/check.bend` prints `ok`.
+Depends on: Base only. Tests: `bend tests/check.bend` prints `ok`;
+`tests/read.sh PROG`, PROG `tests/read.bend` built (C, or `node read.js`), reads
+files of awkward sizes and a pipe with `read` and prints `ok`. `read` reads a file
+straight into its array (sized from fstat; a pipe's doubles as it fills), with no
+copy of the file beside it.

@@ -1,6 +1,7 @@
 # A Sink written to a file reads back byte for byte; prints ok on success.
 import Base
 import ../words.bend as Words
+import ../io.bend as WIO
 
 def text(n: Nat, acc: String) -> String:
   match n:
@@ -37,9 +38,9 @@ def back(r: Array<U32> & U32, +size: U32) -> IO(Unit):
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    file : File <- Words.open_out("words-test.bin")
-    done : File <- Words.sink_write("words-test.bin", file, Words.put_le32(Words.put_str(text(101n, ""), Words.sink_new()), 3735928559))
+    file : File <- WIO.open_out("words-test.bin")
+    done : File <- WIO.sink_write("words-test.bin", file, Words.put_le32(Words.put_str(text(101n, ""), Words.sink_new()), 3735928559))
     Unit <- File.close(done)
-    size : U32 <- Words.file_size("words-test.bin")
-    r : Array<U32> & U32 <- Words.read("words-test.bin")
+    size : U32 <- WIO.file_size("words-test.bin")
+    r : Array<U32> & U32 <- WIO.read("words-test.bin")
     back(r, size)

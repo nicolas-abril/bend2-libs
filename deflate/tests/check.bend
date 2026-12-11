@@ -4,6 +4,8 @@ import Base
 import ../../byte-words/words.bend as Words
 import gralha-crc32@0.1.0.0/crc32.bend as Crc32
 import ../deflate.bend as Deflate
+import ../../byte-words/io.bend as WIO
+import ../io.bend as DIO
 
 def text(n: Nat, +k: U32, acc: String) -> String:
   match n:
@@ -48,10 +50,10 @@ def compressed(r: Array<U32> & U32, +n: U32, +level: U32) -> IO(Unit):
   (a, crc) = r
   +c = crc
   do IO<Unit>:
-    file : File <- Words.open_out(path())
-    done : File <- Deflate.write(Deflate.compress(a, 0, n, level, True{}), path(), file)
+    file : File <- WIO.open_out(path())
+    done : File <- DIO.write(Deflate.compress(a, 0, n, level, True{}), path(), file)
     Unit <- File.close(done)
-    got : Array<U32> & U32 <- Words.read(path())
+    got : Array<U32> & U32 <- WIO.read(path())
     back(got, n, c, level)
 
 def round(r: Array<U32> & U32, +level: U32) -> IO(Unit):
