@@ -470,6 +470,8 @@ def expr_children(e: A.CypherExpr) -> List<&2, A.CypherExpr>:
       list <> List.append(&2, A.CypherExpr, maybe_expr_list(where_expr), [projection])
     case A.expr_quantifier{_, _, list, where_expr}:
       [list, where_expr]
+    case A.expr_reduce{_, init, _, list, expression}:
+      [init, list, expression]
     case _:
       Nil{}
 
@@ -782,6 +784,9 @@ def subst_go(
               )
             case A.expr_list{items}:
               E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{items, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_list{done}]})
+            # the initial value and the list (patterns in the expression itself are not supported)
+            case A.expr_reduce{accumulator, init, variable, list, expression}:
+              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[init, list], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_reduce{accumulator, first_expr(done), variable, second_expr(done), expression}]})
             case A.expr_list_comprehension{variable, list, where_expr, projection}:
               E.eval_fold(
                 List<&2, A.CypherExpr>,

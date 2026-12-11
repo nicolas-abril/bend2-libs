@@ -225,6 +225,37 @@ type CypherExprMode is Data:
   expr_count_star_close_mode{}
   expr_args_item_after{result: P.CypherParse<CypherExprParseValue>, acc: List<&2, A.CypherExpr>, distinct: Bool}
   expr_args_after_mode{arg: A.CypherExpr, acc: List<&2, A.CypherExpr>, distinct: Bool}
+  # reduce(accumulator = init, variable IN list | body)
+  expr_reduce_acc_after{result: P.CypherParse<String>, minimum: U32}
+  expr_reduce_eq_mode{accumulator: String, minimum: U32}
+  expr_reduce_init_after{result: P.CypherParse<CypherExprParseValue>, accumulator: String, minimum: U32}
+  expr_reduce_comma_mode{accumulator: String, init: A.CypherExpr, minimum: U32}
+  expr_reduce_var_after{result: P.CypherParse<String>, accumulator: String, init: A.CypherExpr, minimum: U32}
+  expr_reduce_in_mode{accumulator: String, init: A.CypherExpr, variable: String, minimum: U32}
+  expr_reduce_list_after{
+    result: P.CypherParse<CypherExprParseValue>,
+    accumulator: String,
+    init: A.CypherExpr,
+    variable: String,
+    minimum: U32,
+  }
+  expr_reduce_pipe_mode{accumulator: String, init: A.CypherExpr, variable: String, list: A.CypherExpr, minimum: U32}
+  expr_reduce_body_after{
+    result: P.CypherParse<CypherExprParseValue>,
+    accumulator: String,
+    init: A.CypherExpr,
+    variable: String,
+    list: A.CypherExpr,
+    minimum: U32,
+  }
+  expr_reduce_close_mode{
+    accumulator: String,
+    init: A.CypherExpr,
+    variable: String,
+    list: A.CypherExpr,
+    body: A.CypherExpr,
+    minimum: U32,
+  }
 
 def peek_next_token(state: P.CypherParseState) -> T.CypherToken:
   match state:
@@ -440,6 +471,9 @@ def comprehension_variable(
       Some{text}
     case _ _:
       None{}
+
+def is_reduce_name(+name: String) -> Bool:
+  String.eq(String.to_lower(name), "reduce")
 
 def is_quantifier_name(+name: String) -> Bool:
   +lower = String.to_lower(name)
@@ -1649,24 +1683,29 @@ def parse_expr_go(
                 next_state,
                 Bool.pick(
                   CypherExprMode,
-                  is_quantifier_name(name),
-                  expr_quantifier_variable_after{
-                    P.parse_identifier(next_state),
-                    quantifier_kind(name),
-                    minimum,
-                  },
-                  expr_args_after{
-                    parse_expr_go(
-                      next_fuel,
-                      next_state,
-                      expr_args_mode{Nil{}, False{}},
-                      next_token,
-                      next_op,
-                      P.binary_accepted(next_op, 1)
-                    ),
-                    name,
-                    minimum,
-                  }
+                  is_reduce_name(name),
+                  expr_reduce_acc_after{P.parse_identifier(next_state), minimum},
+                  Bool.pick(
+                    CypherExprMode,
+                    is_quantifier_name(name),
+                    expr_quantifier_variable_after{
+                      P.parse_identifier(next_state),
+                      quantifier_kind(name),
+                      minimum,
+                    },
+                    expr_args_after{
+                      parse_expr_go(
+                        next_fuel,
+                        next_state,
+                        expr_args_mode{Nil{}, False{}},
+                        next_token,
+                        next_op,
+                        P.binary_accepted(next_op, 1)
+                      ),
+                      name,
+                      minimum,
+                    }
+                  )
                 ),
                 next_token,
                 next_op,
@@ -2581,8 +2620,14 @@ def parse_expr_go(
                 next_op,
                 P.binary_accepted(next_op, 1)
               )
+            case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
+              # [x IN list]: the elements themselves
+              P.parse_ok{
+                expr_parse_value{A.expr_list_comprehension{variable, list, None{}, A.expr_variable{variable}}},
+                P.advance_state(state),
+              }
             case _:
-              P.parse_error{"expected WHERE or '|'", P.current_offset(state)}
+              P.parse_error{"expected WHERE, '|' or ']'", P.current_offset(state)}
 
         case expr_comprehension_where_after{result, +variable, +list}:
           match result:
@@ -2830,6 +2875,219 @@ def parse_expr_go(
               }
             case _:
               P.parse_error{"expected ',' or ')'", P.current_offset(state)}
+
+        case expr_reduce_acc_after{result, +minimum}:
+          match result:
+            case P.parse_ok{accumulator, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_eq_mode{accumulator, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal reduce accumulator parser error", P.current_offset(state)}
+
+        case expr_reduce_eq_mode{+accumulator, +minimum}:
+          match token:
+            case T.cypher_token{T.token_symbol{T.symbol_eq{}}, _, _}:
+              +next_state = P.advance_state(state)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_init_after{
+                  parse_expr_go(
+                    next_fuel,
+                    next_state,
+                    expr_mode{1},
+                    next_token,
+                    next_op,
+                    P.binary_accepted(next_op, 1)
+                  ),
+                  accumulator,
+                  minimum,
+                },
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case _:
+              P.parse_error{"expected '=' in reduce", P.current_offset(state)}
+
+        case expr_reduce_init_after{result, +accumulator, +minimum}:
+          match result:
+            case P.parse_ok{expr_parse_value{init}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_comma_mode{accumulator, init, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal reduce initial value parser error", P.current_offset(state)}
+
+        case expr_reduce_comma_mode{+accumulator, +init, +minimum}:
+          match token:
+            case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
+              +next_state = P.advance_state(state)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_var_after{P.parse_identifier(next_state), accumulator, init, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case _:
+              P.parse_error{"expected ',' in reduce", P.current_offset(state)}
+
+        case expr_reduce_var_after{result, +accumulator, +init, +minimum}:
+          match result:
+            case P.parse_ok{variable, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_in_mode{accumulator, init, variable, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal reduce variable parser error", P.current_offset(state)}
+
+        case expr_reduce_in_mode{+accumulator, +init, +variable, +minimum}:
+          match token:
+            case T.cypher_token{T.token_keyword{T.keyword_in{}}, _, _}:
+              +next_state = P.advance_state(state)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_list_after{
+                  parse_expr_go(
+                    next_fuel,
+                    next_state,
+                    expr_mode{1},
+                    next_token,
+                    next_op,
+                    P.binary_accepted(next_op, 1)
+                  ),
+                  accumulator,
+                  init,
+                  variable,
+                  minimum,
+                },
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case _:
+              P.parse_error{"expected IN in reduce", P.current_offset(state)}
+
+        case expr_reduce_list_after{result, +accumulator, +init, +variable, +minimum}:
+          match result:
+            case P.parse_ok{expr_parse_value{list}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_pipe_mode{accumulator, init, variable, list, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal reduce list parser error", P.current_offset(state)}
+
+        case expr_reduce_pipe_mode{+accumulator, +init, +variable, +list, +minimum}:
+          match token:
+            case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
+              +next_state = P.advance_state(state)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_body_after{
+                  parse_expr_go(
+                    next_fuel,
+                    next_state,
+                    expr_mode{1},
+                    next_token,
+                    next_op,
+                    P.binary_accepted(next_op, 1)
+                  ),
+                  accumulator,
+                  init,
+                  variable,
+                  list,
+                  minimum,
+                },
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case _:
+              P.parse_error{"expected '|' in reduce", P.current_offset(state)}
+
+        case expr_reduce_body_after{result, +accumulator, +init, +variable, +list, +minimum}:
+          match result:
+            case P.parse_ok{expr_parse_value{body}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_reduce_close_mode{accumulator, init, variable, list, body, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal reduce expression parser error", P.current_offset(state)}
+
+        case expr_reduce_close_mode{+accumulator, +init, +variable, +list, body, +minimum}:
+          match token:
+            case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
+              +next_state = P.advance_state(state)
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_postfix_mode{A.expr_reduce{accumulator, init, variable, list, body}, minimum},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, minimum)
+              )
+            case _:
+              P.parse_error{"expected ')' after reduce", P.current_offset(state)}
 
 # --- Public entry points -----------------------------------------------------
 
