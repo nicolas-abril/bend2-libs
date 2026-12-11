@@ -605,7 +605,12 @@ def property_type(+t: SType) -> R.CypherEval<SType>:
     case st_float{}: sem_fail(terr("InvalidArgumentType"))
     case st_string{}: sem_fail(terr("InvalidArgumentType"))
     case st_list{_}: sem_fail(terr("InvalidArgumentType"))
-    case _: sem_ok(st_value{})
+    # a stored property (or a component of one) is never a node or relationship;
+    # a map entry, or a key of a value not known statically, can be one
+    case st_node{}: sem_ok(st_value{})
+    case st_rel{}: sem_ok(st_value{})
+    case st_value{}: sem_ok(st_value{})
+    case _: sem_ok(st_any{})
 
 def index_type(+t: SType) -> R.CypherEval<SType>:
   match t:
@@ -1468,7 +1473,59 @@ def negated_count_check(+value: A.CypherValue) -> R.CypherEval<SType>:
     case A.cypher_wide_integer{_, _, _}: sem_fail(serr("NegativeIntegerArgument"))
     case _: sem_fail(serr("InvalidArgumentType"))
 
-def exprs_have_variable(+fuel: Nat, work: List<&2, A.CypherExpr>) -> Bool:
+# SKIP and LIMIT take constant expressions: no variable of the query and
+# nothing that reads the graph. The names reduce, list comprehensions and
+# quantifiers bind are local, so reduce(s = 0, x IN [1, 2] | s + x) is
+# constant and size(()-->()) is not.
+type NcItem is Data:
+  nc_item{bound: List<&2, String>, expr: A.CypherExpr}
+
+def nc_bound_has(+name: String, names: List<&2, String>) -> Bool:
+  match names:
+    case Nil{}:
+      False{}
+    case +other <> rest:
+      Bool.pick(Bool, String.eq(name, other), True{}, nc_bound_has(name, rest))
+
+def nc_items(+bound: List<&2, String>, exprs: List<&2, A.CypherExpr>) -> List<&2, NcItem>:
+  match exprs:
+    case Nil{}:
+      Nil{}
+    case expr <> rest:
+      nc_item{bound, expr} <> nc_items(bound, rest)
+
+# the sub-expressions of expr, each with the names bound where it sits
+def nc_children(+bound: List<&2, String>, +expr: A.CypherExpr) -> List<&2, NcItem>:
+  match expr:
+    case A.expr_list_comprehension{variable, list, where_expr, projection}:
+      nc_item{bound, list} <> nc_items(variable <> bound, projection <> maybe_list(where_expr))
+    case A.expr_quantifier{_, variable, list, where_expr}:
+      [nc_item{bound, list}, nc_item{variable <> bound, where_expr}]
+    case A.expr_reduce{accumulator, init, variable, list, expression}:
+      [nc_item{bound, init}, nc_item{bound, list}, nc_item{accumulator <> variable <> bound, expression}]
+    case _:
+      nc_items(bound, expr_children(expr))
+
+# expr itself makes the expression non-constant: a variable not bound inside
+# it, or a part that reads the graph
+def nc_direct(+bound: List<&2, String>, +expr: A.CypherExpr) -> Bool:
+  match expr:
+    case A.expr_variable{name}:
+      Bool.not(nc_bound_has(name, bound))
+    case A.expr_pattern{_}:
+      True{}
+    case A.expr_exists{_}:
+      True{}
+    case A.expr_exists_subquery{_}:
+      True{}
+    case A.expr_count_subquery{_}:
+      True{}
+    case A.expr_pattern_comprehension{_, _, _, _}:
+      True{}
+    case _:
+      False{}
+
+def exprs_non_constant(+fuel: Nat, work: List<&2, NcItem>) -> Bool:
   match fuel:
     case 0n:
       False{}
@@ -1476,10 +1533,13 @@ def exprs_have_variable(+fuel: Nat, work: List<&2, A.CypherExpr>) -> Bool:
       match work:
         case Nil{}:
           False{}
-        case A.expr_variable{_} <> _:
-          True{}
-        case +expr <> rest:
-          exprs_have_variable(next, List.append(&2, A.CypherExpr, expr_children(expr), rest))
+        case nc_item{+bound, +expr} <> rest:
+          Bool.pick(
+            Bool,
+            nc_direct(bound, expr),
+            True{},
+            exprs_non_constant(next, List.append(&2, NcItem, nc_children(bound, expr), rest))
+          )
 
 def count_expr_value_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   match expr:
@@ -1493,7 +1553,7 @@ def count_expr_value_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType
 def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   Bool.pick(
     R.CypherEval<SType>,
-    exprs_have_variable(1024n, maybe_list(expr)),
+    exprs_non_constant(1024n, nc_items(Nil{}, maybe_list(expr))),
     sem_fail(serr("NonConstantExpression")),
     count_expr_value_check(expr)
   )
@@ -2134,6 +2194,28 @@ law kinds_conflict_across_clauses:
   ] : List<&2, String>}
 
 def kinds_conflict_across_clauses():
+  {==}
+
+# SKIP/LIMIT: the names of reduce and comprehensions are local, the graph is
+# not constant. A property of a node is never a node; a map entry can be one.
+law constants_and_stored_values:
+  {[
+    verdict("MATCH (p) RETURN p LIMIT reduce(s = 0, x IN [0, 2] | s + x)"),
+    verdict("MATCH (p) RETURN p SKIP size([x IN [1, 2] WHERE x > 1])"),
+    verdict("MATCH (p) RETURN p LIMIT size(()-->())"),
+    verdict("MATCH (p) RETURN p LIMIT reduce(s = 0, x IN [0, 2] | s + p.k)"),
+    verdict("MATCH (a) WITH {k: a} AS map WITH map.k AS nd MATCH (b)<--(nd) RETURN b"),
+    verdict("MATCH (a) WITH a.prop AS prop MATCH (b)<--(prop) RETURN b")
+  ] == [
+    "ok",
+    "ok",
+    "SyntaxError:NonConstantExpression",
+    "SyntaxError:NonConstantExpression",
+    "ok",
+    "SyntaxError:VariableTypeConflict"
+  ] : List<&2, String>}
+
+def constants_and_stored_values():
   {==}
 
 law expressions_are_typed:
