@@ -494,6 +494,10 @@ def as_environment(result: R.CypherEval<CypherMatchOutput>) -> R.CypherEval<Mayb
 
 # --- Matcher -----------------------------------------------------------------
 
+# the hidden binding of an anonymous shortestPath(...) part's path
+def shortest_path_name() -> String:
+  " shortest path"
+
 def db_nodes(db: R.CypherDatabase) -> List<&2, A.CypherNodeValue>:
   match db:
     case R.cypher_database{nodes, _}:
@@ -565,6 +569,11 @@ def match_go(
             case A.pattern_part_named{variable, chain}:
               +result = as_states(match_go(next_fuel, db, env, params, match_chain_mode{chain, env}))
               match_go(next_fuel, db, env, params, match_part_after{result, Some{variable}})
+            # every path matches here, bound to its variable (or shortest_path_name());
+            # the caller keeps the shortest ones, after its WHERE
+            case A.pattern_part_shortest{variable, _, chain}:
+              +result = as_states(match_go(next_fuel, db, env, params, match_chain_mode{chain, env}))
+              match_go(next_fuel, db, env, params, match_part_after{result, Some{R.runtime_maybe_fold(String, String, variable, shortest_path_name(), name => name)}})
 
         case match_part_after{result, variable}:
           match result:
@@ -1094,6 +1103,158 @@ def match_pattern(
   fuel: Nat
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   as_rows(match_go(fuel, db, env, params, match_pattern_mode{pattern}))
+
+# --- shortestPath(...) / allShortestPaths(...) ------------------------------------
+# A shortestPath part matches every path above; keep_shortest then keeps, among
+# the rows that agree on everything but the path (and the part's relationship
+# variables) and on the path's two ends, those of least length: all of them for
+# allShortestPaths, the first one for shortestPath (rows come in match order,
+# so the choice is deterministic). Callers apply it after their WHERE, so the
+# WHERE selects among all paths and the shortest of those that pass are kept.
+
+type CypherShortestSpec is Data:
+  shortest_spec{name: String, all: Bool, hidden: Bool, excluded: List<&2, String>}
+
+def segments_relationship_names(segments: List<&2, A.CypherRelationshipSegment>) -> List<&2, String>:
+  match segments:
+    case Nil{}:
+      Nil{}
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{_, Some{name}, _, _, _, _}, _} <> rest:
+      name <> segments_relationship_names(rest)
+    case _ <> rest:
+      segments_relationship_names(rest)
+
+def chain_relationship_names(chain: A.CypherPatternChain) -> List<&2, String>:
+  match chain:
+    case A.cypher_pattern_chain{_, segments}:
+      segments_relationship_names(segments)
+
+def shortest_spec_of(variable: Maybe<&2, String>, +all: Bool, chain: A.CypherPatternChain) -> CypherShortestSpec:
+  match variable:
+    case None{}:
+      shortest_spec{shortest_path_name(), all, True{}, shortest_path_name() <> chain_relationship_names(chain)}
+    case Some{+name}:
+      shortest_spec{name, all, False{}, name <> chain_relationship_names(chain)}
+
+def parts_shortest_specs(parts: List<&2, A.CypherPatternPart>) -> List<&2, CypherShortestSpec>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case A.pattern_part_shortest{variable, all, chain} <> rest:
+      shortest_spec_of(variable, all, chain) <> parts_shortest_specs(rest)
+    case _ <> rest:
+      parts_shortest_specs(rest)
+
+def pattern_shortest_specs(pattern: A.CypherPattern) -> List<&2, CypherShortestSpec>:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      parts_shortest_specs(parts)
+
+def specs_nonempty(specs: List<&2, CypherShortestSpec>) -> Bool:
+  match specs:
+    case Nil{}:
+      False{}
+    case _:
+      True{}
+
+def pattern_has_shortest(pattern: A.CypherPattern) -> Bool:
+  specs_nonempty(pattern_shortest_specs(pattern))
+
+def path_items_size(found: Maybe<&2, A.CypherValue>) -> Nat:
+  match found:
+    case Some{A.cypher_path{items}}:
+      List.length(&2, A.CypherValue, items)
+    case _:
+      0n
+
+def maybe_value_eq(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Bool:
+  match a b:
+    case Some{x} Some{y}:
+      R.value_eq(x, y)
+    case None{} None{}:
+      True{}
+    case _ _:
+      False{}
+
+def path_ends_eq(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Bool:
+  match a b:
+    case Some{A.cypher_path{+xs}} Some{A.cypher_path{+ys}}:
+      Bool.and(
+        maybe_value_eq(List.head(&2, A.CypherValue, xs), List.head(&2, A.CypherValue, ys)),
+        maybe_value_eq(List.last(&2, A.CypherValue, xs), List.last(&2, A.CypherValue, ys))
+      )
+    case _ _:
+      False{}
+
+def bindings_agree(+excluded: List<&2, String>, a: List<&2, R.CypherBinding>, +b: List<&2, R.CypherBinding>) -> Bool:
+  match a:
+    case Nil{}:
+      True{}
+    case R.cypher_binding{+name, value} <> rest:
+      Bool.and(
+        Bool.or(R.runtime_list_member(String, String.eq, name, excluded), maybe_value_eq(Some{value}, R.env_get(name, b))),
+        bindings_agree(excluded, rest, b)
+      )
+
+def shortest_same_group(+name: String, +excluded: List<&2, String>, +a: List<&2, R.CypherBinding>, +b: List<&2, R.CypherBinding>) -> Bool:
+  Bool.and(bindings_agree(excluded, a, b), path_ends_eq(R.env_get(name, a), R.env_get(name, b)))
+
+# some row of the same group is shorter (or, with tie, as short)
+def shortest_beaten(+name: String, +excluded: List<&2, String>, +size: Nat, +tie: Bool, +row: List<&2, R.CypherBinding>, others: List<&2, List<&2, R.CypherBinding>>) -> Bool:
+  match others:
+    case Nil{}:
+      False{}
+    case +other <> rest:
+      +other_size = path_items_size(R.env_get(name, other))
+      Bool.or(
+        Bool.and(Bool.or(Nat.is_lt(other_size, size), Bool.and(tie, Nat.is_eq(other_size, size))), shortest_same_group(name, excluded, row, other)),
+        shortest_beaten(name, excluded, size, tie, row, rest)
+      )
+
+def keep_shortest_go(
+  +name: String,
+  +all: Bool,
+  +excluded: List<&2, String>,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +all_rows: List<&2, List<&2, R.CypherBinding>>,
+  +earlier: List<&2, List<&2, R.CypherBinding>>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      List.reverse(&2, List<&2, R.CypherBinding>, acc)
+    case +row <> rest:
+      +size = path_items_size(R.env_get(name, row))
+      +keep = Bool.and(
+        Bool.not(shortest_beaten(name, excluded, size, False{}, row, all_rows)),
+        Bool.or(all, Bool.not(shortest_beaten(name, excluded, size, True{}, row, earlier)))
+      )
+      keep_shortest_go(name, all, excluded, rest, all_rows, row <> earlier, Bool.pick(List<&2, List<&2, R.CypherBinding>>, keep, row <> acc, acc))
+
+def drop_binding(+name: String, env: List<&2, R.CypherBinding>) -> List<&2, R.CypherBinding>:
+  match env:
+    case Nil{}:
+      Nil{}
+    case R.cypher_binding{+key, value} <> +rest:
+      Bool.pick(List<&2, R.CypherBinding>, String.eq(name, key), drop_binding(name, rest), R.cypher_binding{key, value} <> drop_binding(name, rest))
+
+def drop_hidden_path(hidden: Bool, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match hidden:
+    case True{}:
+      R.runtime_list_map(List<&2, R.CypherBinding>, List<&2, R.CypherBinding>, row => drop_binding(shortest_path_name(), row), rows)
+    case False{}:
+      rows
+
+def keep_shortest_specs(specs: List<&2, CypherShortestSpec>, +rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match specs:
+    case Nil{}:
+      rows
+    case shortest_spec{name, all, hidden, excluded} <> rest:
+      keep_shortest_specs(rest, drop_hidden_path(hidden, keep_shortest_go(name, all, excluded, rows, rows, Nil{}, Nil{})))
+
+# rows of a pattern match (after the caller's WHERE): only the shortest paths of its shortestPath parts
+def keep_shortest(pattern: A.CypherPattern, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  keep_shortest_specs(pattern_shortest_specs(pattern), rows)
 
 # --- Closed conformance fixtures and laws -----------------------------------
 
@@ -1712,4 +1873,31 @@ law dangling_relationship_endpoint_is_an_error:
   ) == R.eval_error{R.runtime_missing_graph_entity{"node", "missing"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def dangling_relationship_endpoint_is_an_error():
+  {==}
+
+def shortest_law_node(id: String) -> A.CypherValue:
+  A.cypher_node{A.cypher_node_value{id, Nil{}, Nil{}}}
+
+def shortest_law_rel(id: String, start: String, end: String) -> A.CypherValue:
+  A.cypher_relationship{A.cypher_relationship_value{id, "R", start, end, Nil{}}}
+
+def shortest_law_rows() -> List<&2, List<&2, R.CypherBinding>>:
+  [
+    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r1", "a", "b"), shortest_law_node("b"), shortest_law_rel("r2", "b", "c"), shortest_law_node("c")]})],
+    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r3", "a", "c"), shortest_law_node("c")]})],
+    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r4", "a", "c"), shortest_law_node("c")]})],
+    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r5", "a", "d"), shortest_law_node("d"), shortest_law_rel("r6", "d", "b"), shortest_law_node("b")]})]
+  ]
+
+def shortest_law_pattern(all: Bool) -> A.CypherPattern:
+  A.cypher_pattern{[A.pattern_part_shortest{Some{"p"}, all, A.cypher_pattern_chain{A.cypher_node_pattern{None{}, Nil{}, None{}, None{}}, Nil{}}}]}
+
+# per pair of ends: the first least path (shortestPath) or every least path (allShortestPaths)
+law keep_shortest_per_ends:
+  {[
+    List.length(&2, List<&2, R.CypherBinding>, keep_shortest(shortest_law_pattern(False{}), shortest_law_rows())),
+    List.length(&2, List<&2, R.CypherBinding>, keep_shortest(shortest_law_pattern(True{}), shortest_law_rows()))
+  ] == [2n, 3n] : List<&2, Nat>}
+
+def keep_shortest_per_ends():
   {==}

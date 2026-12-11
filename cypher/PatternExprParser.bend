@@ -1034,6 +1034,8 @@ def pattern_start_node(pattern: A.CypherPattern) -> A.CypherNodePattern:
               pattern_chain_start(chain)
             case A.pattern_part_named{_, chain}:
               pattern_chain_start(chain)
+            case A.pattern_part_shortest{_, _, chain}:
+              pattern_chain_start(chain)
 
 def pattern_node_variable(node: A.CypherNodePattern) -> String:
   match node:

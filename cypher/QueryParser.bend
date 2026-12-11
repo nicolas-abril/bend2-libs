@@ -406,6 +406,37 @@ type CypherReadingStart is Data:
   reading_call{}
   reading_stop{}
 
+# --- CALL { subquery } -----------------------------------------------------------
+# The tokens between the braces are kept; QueryEval parses and runs them per row.
+
+def call_brace_start(state: P.CypherParseState) -> Bool:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      match tokens:
+        case T.cypher_token{T.token_keyword{T.keyword_call{}}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
+          True{}
+        case _:
+          False{}
+
+def parse_call_subquery.result(
+  captured: Maybe<&2, E.CypherBraced>,
+  +after_open: P.CypherParseState
+) -> P.CypherParse<A.CypherReadingClause>:
+  match captured:
+    case None{}:
+      P.parse_error{"expected '}'", P.current_offset(after_open)}
+    case Some{E.cypher_braced{inner, consumed}}:
+      P.parse_ok{A.clause_subquery{inner}, E.advance_n(consumed, after_open)}
+
+def parse_call_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A.CypherReadingClause>:
+  match after_open:
+    case P.cypher_parse_state{tokens, _, _}:
+      parse_call_subquery.result(E.capture_braced(tokens, 1n, Nil{}, 0n), after_open)
+
+# state is at CALL, followed by '{'
+def parse_call_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherReadingClause>:
+  parse_call_subquery.go(P.advance_state(P.advance_state(state)))
+
 def parse_reading_start(
   kind: CypherReadingStart,
   +state: P.CypherParseState
@@ -418,7 +449,7 @@ def parse_reading_start(
     case reading_with{}:
       parse_with_clause(state)
     case reading_call{}:
-      PR.parse_call_clause(state)
+      Bool.pick(P.CypherParse<A.CypherReadingClause>, call_brace_start(state), parse_call_subquery(state), PR.parse_call_clause(state))
     case reading_stop{}:
       P.parse_error{"expected reading clause", P.current_offset(state)}
 
@@ -579,6 +610,8 @@ def parse_query_optional_return(
 def clause_is_call(clause: A.CypherQueryClause) -> Bool:
   match clause:
     case A.clause_reading{A.clause_call{_}}:
+      True{}
+    case A.clause_reading{A.clause_subquery{_}}:
       True{}
     case _:
       False{}

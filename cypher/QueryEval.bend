@@ -10,6 +10,7 @@ import ./UpdateEval.bend as UE
 import ./Tokens.bend as T
 import ./Parser.bend as P
 import ./QueryParser.bend as QP
+import ./ExtendedParser.bend as XP
 
 # Read/update query evaluation over immutable rows and graph state.
 
@@ -122,6 +123,8 @@ def part_names(part: A.CypherPatternPart) -> List<&2, String>:
       chain_names(chain)
     case A.pattern_part_named{variable, chain}:
       variable <> chain_names(chain)
+    case A.pattern_part_shortest{variable, _, chain}:
+      List.append(&2, String, R.runtime_maybe_fold(String, List<&2, String>, variable, Nil{}, name => [name]), chain_names(chain))
 
 def pattern_names_go(
   parts: List<&2, A.CypherPatternPart>,
@@ -192,7 +195,7 @@ type CypherWhereMode is Data:
   }
 
 def filter_where_go(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   mode: CypherWhereMode,
   +db: R.CypherDatabase,
@@ -249,7 +252,7 @@ def filter_where_go(
               )
 
 def filter_where_rows_go(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   where_expr: Maybe<&2, A.CypherExpr>,
   rows: List<&2, List<&2, R.CypherBinding>>,
@@ -269,7 +272,7 @@ def rows_is_empty_q(rows: List<&2, List<&2, R.CypherBinding>>) -> Bool:
       False{}
 
 def match_rows_where_go(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   +pattern: A.CypherPattern,
   +where_expr: Maybe<&2, A.CypherExpr>,
@@ -299,7 +302,8 @@ def match_rows_where_go(
                 R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
                 filter_where_rows_go(~hook, next_fuel, where_expr, outputs, db, params, Nil{}),
                 error => R.eval_error{error},
-                +filtered =>
+                kept =>
+                  +filtered = PE.keep_shortest(pattern, kept)
                   +selected = Bool.pick(
                     List<&2, List<&2, R.CypherBinding>>,
                     optional,
@@ -468,6 +472,7 @@ def unwind_value_capped(
   unwind_value_capped.go(unwind_is_range(expression), expression, cap, db, env, params, fuel)
 
 def unwind_value(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +expression: A.CypherExpr,
   cap: Maybe<&2, Nat>,
   +db: R.CypherDatabase,
@@ -477,11 +482,12 @@ def unwind_value(
 ) -> R.CypherEval<A.CypherValue>:
   match cap:
     case None{}:
-      E.eval(expression, db, env, params, fuel)
+      PX.eval_expression_with(~hook, expression, db, env, params, fuel)
     case Some{n}:
       unwind_value_capped(expression, n, db, env, params, fuel)
 
 def unwind_rows_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   +expression: A.CypherExpr,
   +variable: String,
@@ -502,7 +508,7 @@ def unwind_rows_go(
           E.eval_fold(
             A.CypherValue,
             R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            unwind_value(expression, cap, db, env, params, next_fuel),
+            unwind_value(~hook, expression, cap, db, env, params, next_fuel),
             error => R.eval_error{error},
             value =>
               E.eval_fold(
@@ -510,7 +516,7 @@ def unwind_rows_go(
                 R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
                 unwind_value_rows(variable, value, env),
                 error => R.eval_error{error},
-                unwound => unwind_rows_go(
+                unwound => unwind_rows_go(~hook,
                   next_fuel,
                   expression,
                   variable,
@@ -524,7 +530,7 @@ def unwind_rows_go(
           )
 
 def eval_reading_clause(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   clause: A.CypherReadingClause,
   cap: Maybe<&2, Nat>,
@@ -559,7 +565,7 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            unwind_rows_go(fuel, expression, variable, rows, db, params, Nil{}, cap),
+            unwind_rows_go(~hook, fuel, expression, variable, rows, db, params, Nil{}, cap),
             error => R.eval_error{error},
             unwound => R.eval_ok{cypher_query_state{db, unwound}}
           )
@@ -569,7 +575,7 @@ def eval_reading_clause(
           E.eval_fold(
             PRJ.CypherProjectionResult,
             R.CypherEval<CypherQueryState>,
-            PRJ.evaluate_projection(projection, rows, db, params, fuel),
+            PRJ.evaluate_projection_hook(~hook, projection, rows, db, params, fuel),
             error => R.eval_error{error},
             result => R.eval_ok{
               cypher_query_state{db, R.runtime_list_map(
@@ -590,6 +596,9 @@ def eval_reading_clause(
             error => R.eval_error{error},
             called => R.eval_ok{cypher_query_state{db, called}}
           )
+    # run by eval_query_clauses_go
+    case A.clause_subquery{_}:
+      R.eval_error{R.runtime_unsupported_expression{}}
 
 def query_state_to_update_state(state: CypherQueryState, next_id: U32) -> UE.CypherUpdateState:
   match state:
@@ -606,57 +615,10 @@ def update_state_next_id(state: UE.CypherUpdateState) -> U32:
     case UE.cypher_update_state{_, _, next_id}:
       next_id
 
-def eval_query_clauses_go(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
-  +fuel: Nat,
-  clauses: List<&2, A.CypherQueryClause>,
-  +state: CypherQueryState,
-  +next_id: U32,
-  +params: List<&2, R.CypherBinding>,
-  +procedures: List<&2, PR.CypherProcedure>
-) -> R.CypherEval<CypherQueryState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match clauses:
-        case Nil{}:
-          R.eval_ok{state}
-        case A.clause_reading{reading} <> +rest:
-          E.eval_fold(
-            CypherQueryState,
-            R.CypherEval<CypherQueryState>,
-            eval_reading_clause(~hook, next_fuel, reading, unwind_cap(rest), state, params, procedures),
-            error => R.eval_error{error},
-            next_state => eval_query_clauses_go(~hook, next_fuel, rest, next_state, next_id, params, procedures)
-          )
-        case A.clause_updating{updating} <> rest:
-          E.eval_fold(
-            UE.CypherUpdateState,
-            R.CypherEval<CypherQueryState>,
-            UE.apply_updating_clauses(
-              [updating],
-              query_state_to_update_state(state, next_id),
-              params,
-              next_fuel
-            ),
-            error => R.eval_error{error},
-            +update_state =>
-              eval_query_clauses_go(~hook,
-                next_fuel,
-                rest,
-                update_state_to_query_state(update_state),
-                update_state_next_id(update_state),
-                params,
-                procedures
-              )
-          )
-
-# --- EXISTS { subquery } ------------------------------------------------------
-# The expression parser keeps the tokens between the braces; here they are
-# parsed (a bare pattern with an optional WHERE reads as MATCH ...) and run
-# with the outer row's bindings: true when some row comes out. A subquery
-# may not update (InvalidClauseComposition).
+# --- Subqueries: CALL { }, EXISTS { }, COUNT { } ----------------------------------
+# The parsers keep the tokens between the braces; here they are parsed into a
+# query (EXISTS / COUNT: a bare pattern with an optional WHERE reads as MATCH
+# ..., and the RETURN may be left out) and run by the hooks below.
 
 def exists_tokens(+tokens: List<&2, T.CypherToken>) -> List<&2, T.CypherToken>:
   match tokens:
@@ -665,77 +627,317 @@ def exists_tokens(+tokens: List<&2, T.CypherToken>) -> List<&2, T.CypherToken>:
     case _:
       tokens
 
-def exists_clauses_update(clauses: List<&2, A.CypherQueryClause>) -> Bool:
-  match clauses:
-    case Nil{}:
-      False{}
-    case A.clause_updating{_} <> _:
-      True{}
-    case _ <> rest:
-      exists_clauses_update(rest)
+def subquery_parse_state(tokens: List<&2, T.CypherToken>) -> P.CypherParseState:
+  P.cypher_parse_state{tokens, 0, 0}
 
-def exists_rows_value(state: CypherQueryState) -> A.CypherValue:
-  match state:
-    case cypher_query_state{_, rows}:
-      match rows:
-        case Nil{}:
-          A.cypher_bool{False{}}
-        case _ <> _:
-          A.cypher_bool{True{}}
+def parse_subquery.end(token: T.CypherToken, +query: A.CypherQuery, +state: P.CypherParseState) -> R.CypherEval<A.CypherQuery>:
+  match token:
+    case T.cypher_token{T.token_eof{}, _, _}:
+      R.eval_ok{query}
+    case _:
+      R.eval_error{R.runtime_parse_error{"unexpected token in subquery", P.current_offset(state)}}
 
-def run_exists.clauses(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
-  parsed: P.CypherParse<List<&2, A.CypherQueryClause>>,
-  +fuel: Nat,
-  +db: R.CypherDatabase,
-  +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +procedures: List<&2, PR.CypherProcedure>
-) -> R.CypherEval<A.CypherValue>:
+# without RETURN: the clauses alone
+def parse_subquery.clauses(parsed: P.CypherParse<List<&2, A.CypherQueryClause>>) -> R.CypherEval<A.CypherQuery>:
   match parsed:
     case P.parse_error{message, offset}:
       R.eval_error{R.runtime_parse_error{message, offset}}
-    case P.parse_ok{+clauses, _}:
+    case P.parse_ok{clauses, +next_state}:
+      parse_subquery.end(P.peek_token(next_state), A.query_single{clauses, None{}}, next_state)
+
+def parse_subquery.full(parsed: P.CypherParse<A.CypherQuery>, +tokens: List<&2, T.CypherToken>) -> R.CypherEval<A.CypherQuery>:
+  match parsed:
+    case P.parse_ok{query, +next_state}:
+      parse_subquery.end(P.peek_token(next_state), query, next_state)
+    case P.parse_error{_, _}:
+      parse_subquery.clauses(QP.parse_query_clauses(subquery_parse_state(tokens)))
+
+def parse_subquery_tokens(+tokens: List<&2, T.CypherToken>) -> R.CypherEval<A.CypherQuery>:
+  parse_subquery.full(QP.parse_query(subquery_parse_state(tokens)), tokens)
+
+# The state after a clause sequence, with the next fresh entity id.
+type CypherClausesOut is Data:
+  clauses_out{state: CypherQueryState, next_id: U32}
+
+def clauses_out_state(out: CypherClausesOut) -> CypherQueryState:
+  match out:
+    case clauses_out{state, _}:
+      state
+
+def clauses_out_next_id(out: CypherClausesOut) -> U32:
+  match out:
+    case clauses_out{_, next_id}:
+      next_id
+
+def subquery_result_db(result: PX.CypherSubqueryResult) -> R.CypherDatabase:
+  match result:
+    case PX.subquery_result{db, _, _}:
+      db
+
+def subquery_result_next_id(result: PX.CypherSubqueryResult) -> U32:
+  match result:
+    case PX.subquery_result{_, next_id, _}:
+      next_id
+
+def bind_all(bindings: List<&2, R.CypherBinding>, +env: List<&2, R.CypherBinding>) -> List<&2, R.CypherBinding>:
+  match bindings:
+    case Nil{}:
+      env
+    case R.cypher_binding{name, value} <> rest:
+      bind_all(rest, R.env_set(name, value, env))
+
+# each row a subquery yielded, joined to the input row (newest first onto acc)
+def join_subquery_rows(
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +env: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      acc
+    case row <> rest:
+      join_subquery_rows(rest, env, bind_all(row, env) <> acc)
+
+# After an updating subquery the rows' nodes and relationships are read again
+# from the database (a value holds its entity's properties and labels).
+def refresh_entity_value(+value: A.CypherValue, +db: R.CypherDatabase) -> A.CypherValue:
+  match value:
+    case A.cypher_node{A.cypher_node_value{id, _, _}}:
+      R.runtime_maybe_fold(A.CypherNodeValue, A.CypherValue, R.node_get_by_id(id, db), value, node => A.cypher_node{node})
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
+      R.runtime_maybe_fold(A.CypherRelationshipValue, A.CypherValue, R.relationship_get_by_id(id, db), value, rel => A.cypher_relationship{rel})
+    case _:
+      value
+
+def refresh_env(env: List<&2, R.CypherBinding>, +db: R.CypherDatabase) -> List<&2, R.CypherBinding>:
+  match env:
+    case Nil{}:
+      Nil{}
+    case R.cypher_binding{name, value} <> rest:
+      R.cypher_binding{name, refresh_entity_value(value, db)} <> refresh_env(rest, db)
+
+def refresh_rows(rows: List<&2, List<&2, R.CypherBinding>>, +db: R.CypherDatabase) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case row <> rest:
+      refresh_env(row, db) <> refresh_rows(rest, db)
+
+def refresh_rows_if(updates: Bool, +rows: List<&2, List<&2, R.CypherBinding>>, +db: R.CypherDatabase) -> List<&2, List<&2, R.CypherBinding>>:
+  match updates:
+    case True{}:
+      refresh_rows(rows, db)
+    case False{}:
+      rows
+
+def refresh_env_if(updates: Bool, +env: List<&2, R.CypherBinding>, +db: R.CypherDatabase) -> List<&2, R.CypherBinding>:
+  match updates:
+    case True{}:
+      refresh_env(env, db)
+    case False{}:
+      env
+
+# CALL { ... } row by row: each input row runs the subquery (seeing the updates
+# of the rows before it) and is joined to the rows it yields
+def call_subquery_rows(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  +query: A.CypherQuery,
+  +updates: Bool,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherClausesOut>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match rows:
+        case Nil{}:
+          R.eval_ok{clauses_out{cypher_query_state{db, refresh_rows_if(updates, List.reverse(&2, List<&2, R.CypherBinding>, acc), db)}, next_id}}
+        case row <> rest:
+          +env = refresh_env_if(updates, row, db)
+          E.eval_fold(
+            PX.CypherSubqueryResult,
+            R.CypherEval<CypherClausesOut>,
+            hook(db, params, PX.subquery_call{query, next_id}, env),
+            error => R.eval_error{error},
+            +result => call_subquery_rows(~hook, next_fuel, query, updates, rest, subquery_result_db(result), subquery_result_next_id(result), params, join_subquery_rows(PX.subquery_result_rows(result), env, acc))
+          )
+
+# --- Updates whose expressions hold patterns or subqueries ---------------------------
+# UpdateEval evaluates with ExprEval, which cannot match patterns or run
+# subqueries. A SET whose values (or a FOREACH whose list) hold them runs row by row: in each row (read
+# again from the database the rows before it changed) those values are first
+# rewritten into the literals they evaluate to, then the SET applies to that row.
+
+def set_items_values(items: List<&2, A.CypherSetItem>) -> List<&2, A.CypherExpr>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.set_property{_, value} <> rest:
+      value <> set_items_values(rest)
+    case A.set_variable{_, value} <> rest:
+      value <> set_items_values(rest)
+    case A.set_label_update{_, _, value} <> rest:
+      value <> set_items_values(rest)
+    case A.set_map_append{_, value} <> rest:
+      value <> set_items_values(rest)
+    case _ <> rest:
+      set_items_values(rest)
+
+def set_items_with(items: List<&2, A.CypherSetItem>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherSetItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.set_property{target, _} <> rest:
+      A.set_property{target, PX.first_expr(values)} <> set_items_with(rest, List.drop(&2, A.CypherExpr, values, 1n))
+    case A.set_variable{variable, _} <> rest:
+      A.set_variable{variable, PX.first_expr(values)} <> set_items_with(rest, List.drop(&2, A.CypherExpr, values, 1n))
+    case A.set_label_update{variable, operation, _} <> rest:
+      A.set_label_update{variable, operation, PX.first_expr(values)} <> set_items_with(rest, List.drop(&2, A.CypherExpr, values, 1n))
+    case A.set_map_append{variable, _} <> rest:
+      A.set_map_append{variable, PX.first_expr(values)} <> set_items_with(rest, List.drop(&2, A.CypherExpr, values, 1n))
+    case item <> rest:
+      item <> set_items_with(rest, values)
+
+def update_exprs(updating: A.CypherUpdatingClause) -> List<&2, A.CypherExpr>:
+  match updating:
+    case A.clause_set{items}:
+      set_items_values(items)
+    case A.clause_foreach{_, list, _}:
+      [list]
+    case _:
+      Nil{}
+
+def update_with_exprs(updating: A.CypherUpdatingClause, +values: List<&2, A.CypherExpr>) -> A.CypherUpdatingClause:
+  match updating:
+    case A.clause_set{items}:
+      A.clause_set{set_items_with(items, values)}
+    case A.clause_foreach{variable, _, updates}:
+      A.clause_foreach{variable, PX.first_expr(values), updates}
+    case _:
+      updating
+
+def update_has_pattern(updating: A.CypherUpdatingClause) -> Bool:
+  PX.has_pattern(A.expr_list{update_exprs(updating)})
+
+def update_state_db(state: UE.CypherUpdateState) -> R.CypherDatabase:
+  match state:
+    case UE.cypher_update_state{db, _, _}:
+      db
+
+def update_state_rows(state: UE.CypherUpdateState) -> List<&2, List<&2, R.CypherBinding>>:
+  match state:
+    case UE.cypher_update_state{_, rows, _}:
+      rows
+
+def update_rows_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  +updating: A.CypherUpdatingClause,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherClausesOut>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match rows:
+        case Nil{}:
+          R.eval_ok{clauses_out{cypher_query_state{db, refresh_rows(List.reverse(&2, List<&2, R.CypherBinding>, acc), db)}, next_id}}
+        case row <> rest:
+          +env = refresh_env(row, db)
+          E.eval_fold(
+            List<&2, A.CypherExpr>,
+            R.CypherEval<CypherClausesOut>,
+            PX.subst_go(~hook, next_fuel, db, params, PX.subst_args{update_exprs(updating), env, Nil{}}),
+            error => R.eval_error{error},
+            values => E.eval_fold(
+              UE.CypherUpdateState,
+              R.CypherEval<CypherClausesOut>,
+              UE.apply_updating_clauses([update_with_exprs(updating, values)], UE.cypher_update_state{db, [env], next_id}, params, next_fuel),
+              error => R.eval_error{error},
+              +state => update_rows_go(~hook, next_fuel, updating, rest, update_state_db(state), update_state_next_id(state), params, List.reverse.go(&2, List<&2, R.CypherBinding>, update_state_rows(state), acc))
+            )
+          )
+
+def apply_update(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  +updating: A.CypherUpdatingClause,
+  +state: CypherQueryState,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<CypherClausesOut>:
+  match state:
+    case cypher_query_state{+db, +rows}:
       Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        exists_clauses_update(clauses),
-        R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}},
+        R.CypherEval<CypherClausesOut>,
+        update_has_pattern(updating),
+        update_rows_go(~hook, fuel, updating, rows, db, next_id, params, Nil{}),
         E.eval_fold(
-          CypherQueryState,
-          R.CypherEval<A.CypherValue>,
-          eval_query_clauses_go(~hook, fuel, clauses, cypher_query_state{db, [env]}, R.database_fresh_id(db), params, procedures),
+          UE.CypherUpdateState,
+          R.CypherEval<CypherClausesOut>,
+          UE.apply_updating_clauses([updating], UE.cypher_update_state{db, rows, next_id}, params, fuel),
           error => R.eval_error{error},
-          state => R.eval_ok{exists_rows_value(state)}
+          +update_state => R.eval_ok{clauses_out{update_state_to_query_state(update_state), update_state_next_id(update_state)}}
         )
       )
 
-# The runners: exists_hook_k runs a subquery whose own subqueries use
-# exists_hook_(k-1), so EXISTS nests up to 4 deep (a template argument must be
-# a closed name, so the depth is unrolled).
-def exists_hook_0(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
-  R.eval_error{R.runtime_unsupported_pattern{}}
-
-def exists_hook_1(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
-  run_exists.clauses(~exists_hook_0, QP.parse_query_clauses(P.cypher_parse_state{exists_tokens(tokens), 0, 0}), 1073741824n, db, env, params, PR.builtin_procedures())
-
-def exists_hook_2(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
-  run_exists.clauses(~exists_hook_1, QP.parse_query_clauses(P.cypher_parse_state{exists_tokens(tokens), 0, 0}), 1073741824n, db, env, params, PR.builtin_procedures())
-
-def exists_hook_3(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
-  run_exists.clauses(~exists_hook_2, QP.parse_query_clauses(P.cypher_parse_state{exists_tokens(tokens), 0, 0}), 1073741824n, db, env, params, PR.builtin_procedures())
-
-def exists_hook_4(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, tokens: List<&2, T.CypherToken>, env: List<&2, R.CypherBinding>) -> R.CypherEval<A.CypherValue>:
-  run_exists.clauses(~exists_hook_3, QP.parse_query_clauses(P.cypher_parse_state{exists_tokens(tokens), 0, 0}), 1073741824n, db, env, params, PR.builtin_procedures())
-
-def eval_query_clauses(
+def eval_query_clauses_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
   clauses: List<&2, A.CypherQueryClause>,
-  state: CypherQueryState,
-  next_id: U32,
-  params: List<&2, R.CypherBinding>,
-  procedures: List<&2, PR.CypherProcedure>,
-  fuel: Nat
-) -> R.CypherEval<CypherQueryState>:
-  eval_query_clauses_go(~exists_hook_4, fuel, clauses, state, next_id, params, procedures)
+  +state: CypherQueryState,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +procedures: List<&2, PR.CypherProcedure>
+) -> R.CypherEval<CypherClausesOut>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match clauses:
+        case Nil{}:
+          R.eval_ok{clauses_out{state, next_id}}
+        case A.clause_reading{A.clause_subquery{+tokens}} <> rest:
+          match state:
+            case cypher_query_state{db, rows}:
+              E.eval_fold(
+                A.CypherQuery,
+                R.CypherEval<CypherClausesOut>,
+                parse_subquery_tokens(tokens),
+                error => R.eval_error{error},
+                query => E.eval_fold(
+                  CypherClausesOut,
+                  R.CypherEval<CypherClausesOut>,
+                  call_subquery_rows(~hook, next_fuel, query, XP.tokens_have_update(tokens), rows, db, next_id, params, Nil{}),
+                  error => R.eval_error{error},
+                  +out => eval_query_clauses_go(~hook, next_fuel, rest, clauses_out_state(out), clauses_out_next_id(out), params, procedures)
+                )
+              )
+        case A.clause_reading{reading} <> +rest:
+          E.eval_fold(
+            CypherQueryState,
+            R.CypherEval<CypherClausesOut>,
+            eval_reading_clause(~hook, next_fuel, reading, unwind_cap(rest), state, params, procedures),
+            error => R.eval_error{error},
+            next_state => eval_query_clauses_go(~hook, next_fuel, rest, next_state, next_id, params, procedures)
+          )
+        case A.clause_updating{updating} <> rest:
+          E.eval_fold(
+            CypherClausesOut,
+            R.CypherEval<CypherClausesOut>,
+            apply_update(~hook, next_fuel, updating, state, next_id, params),
+            error => R.eval_error{error},
+            +out => eval_query_clauses_go(~hook, next_fuel, rest, clauses_out_state(out), clauses_out_next_id(out), params, procedures)
+          )
 
 def empty_query_result_from_state(state: CypherQueryState) -> R.CypherEval<CypherQueryResult>:
   match state:
@@ -780,6 +982,8 @@ def part_scope_names(parts: List<&2, A.CypherPatternPart>) -> List<&2, String>:
       List.append(&2, String, chain_scope_names(chain), part_scope_names(rest))
     case A.pattern_part_named{variable, chain} <> rest:
       List.append(&2, String, variable <> chain_scope_names(chain), part_scope_names(rest))
+    case A.pattern_part_shortest{variable, _, chain} <> rest:
+      List.append(&2, String, List.append(&2, String, R.runtime_maybe_fold(String, List<&2, String>, variable, Nil{}, name => [name]), chain_scope_names(chain)), part_scope_names(rest))
 
 def pattern_scope_names(+pattern: A.CypherPattern) -> List<&2, String>:
   match pattern:
@@ -796,6 +1000,16 @@ def yield_scope_names(items: List<&2, A.CypherYieldItem>) -> List<&2, String>:
           name <> yield_scope_names(rest)
         case Some{yielded}:
           yielded <> yield_scope_names(rest)
+
+# the columns a CALL subquery returns (its first branch's)
+def subquery_scope_names(parsed: R.CypherEval<A.CypherQuery>) -> List<&2, String>:
+  match parsed:
+    case R.eval_ok{A.query_single{_, Some{A.cypher_projection{_, items, _, _, _, _}}}}:
+      PRJ.projection_columns(items)
+    case R.eval_ok{A.query_union{A.query_single{_, Some{A.cypher_projection{_, items, _, _, _, _}}} <> _, _}}:
+      PRJ.projection_columns(items)
+    case _:
+      Nil{}
 
 def clause_scope_names(clause: A.CypherQueryClause) -> List<&2, String>:
   match clause:
@@ -815,6 +1029,8 @@ def clause_scope_names(clause: A.CypherQueryClause) -> List<&2, String>:
           match call:
             case A.cypher_procedure_call{_, _, _, yield_items, _}:
               yield_scope_names(yield_items)
+        case A.clause_subquery{tokens}:
+          subquery_scope_names(parse_subquery_tokens(tokens))
     case A.clause_updating{updating}:
       match updating:
         case A.clause_create{pattern}:
@@ -865,6 +1081,7 @@ def query_scope_names(clauses: List<&2, A.CypherQueryClause>) -> List<&2, String
   query_scope_go(clauses, Nil{})
 
 def finish_query_projection(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   projection: Maybe<&2, A.CypherProjection>,
   +state: CypherQueryState,
@@ -878,7 +1095,7 @@ def finish_query_projection(
           E.eval_fold(
             PRJ.CypherProjectionResult,
             R.CypherEval<CypherQueryResult>,
-            PRJ.evaluate_projection_with_scope(selected, rows, db, params, fuel, scope),
+            PRJ.evaluate_projection_with_scope_hook(~hook, selected, rows, db, params, fuel, scope),
             error => R.eval_error{error},
             +result => R.eval_ok{cypher_query_result{db, projection_result_columns(result), projection_result_rows(result)}}
           )
@@ -938,6 +1155,211 @@ def query_projection(
         case _:
           None{}
 
+# --- Running a subquery -----------------------------------------------------------
+# A branch starts from the outer row when it is correlated (EXISTS / COUNT see
+# the outer variables; a CALL subquery imports them with a leading WITH), else
+# from one empty row. A CALL subquery without RETURN (a unit subquery) yields
+# one empty row, so each input row passes through once; EXISTS / COUNT without
+# RETURN count the rows of their clauses. UNION branches run in sequence (each
+# sees the updates of the ones before) and UNION removes duplicate rows.
+
+def clauses_start_with_with(clauses: List<&2, A.CypherQueryClause>) -> Bool:
+  match clauses:
+    case A.clause_reading{A.clause_with{_}} <> _:
+      True{}
+    case _:
+      False{}
+
+def projected_rows_envs(rows: List<&2, PRJ.CypherProjectedRow>) -> List<&2, List<&2, R.CypherBinding>>:
+  R.runtime_list_map(PRJ.CypherProjectedRow, List<&2, R.CypherBinding>, projected_row_env, rows)
+
+def binding_value_eq(+value: A.CypherValue, found: Maybe<&2, A.CypherValue>) -> Bool:
+  match found:
+    case None{}:
+      False{}
+    case Some{other}:
+      R.value_eq(value, other)
+
+def binding_in(binding: R.CypherBinding, row: List<&2, R.CypherBinding>) -> Bool:
+  match binding:
+    case R.cypher_binding{name, value}:
+      binding_value_eq(value, R.env_get(name, row))
+
+def bindings_in(bindings: List<&2, R.CypherBinding>, +row: List<&2, R.CypherBinding>) -> Bool:
+  match bindings:
+    case Nil{}:
+      True{}
+    case binding <> rest:
+      Bool.and(binding_in(binding, row), bindings_in(rest, row))
+
+def row_member(+row: List<&2, R.CypherBinding>, rows: List<&2, List<&2, R.CypherBinding>>) -> Bool:
+  match rows:
+    case Nil{}:
+      False{}
+    case existing <> rest:
+      Bool.or(bindings_in(row, existing), row_member(row, rest))
+
+def dedup_rows_go(rows: List<&2, List<&2, R.CypherBinding>>, +acc: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match rows:
+    case Nil{}:
+      List.reverse(&2, List<&2, R.CypherBinding>, acc)
+    case +row <> rest:
+      dedup_rows_go(rest, Bool.pick(List<&2, List<&2, R.CypherBinding>>, row_member(row, acc), acc, row <> acc))
+
+def subquery_finish(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  out: CypherClausesOut,
+  projection: Maybe<&2, A.CypherProjection>,
+  +unit_row: Bool,
+  +scope: List<&2, String>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match out:
+    case clauses_out{cypher_query_state{+db, rows}, next_id}:
+      match projection:
+        case None{}:
+          R.eval_ok{PX.subquery_result{db, next_id, Bool.pick(List<&2, List<&2, R.CypherBinding>>, unit_row, [Nil{}], rows)}}
+        case Some{selected}:
+          E.eval_fold(
+            PRJ.CypherProjectionResult,
+            R.CypherEval<PX.CypherSubqueryResult>,
+            PRJ.evaluate_projection_with_scope_hook(~hook, selected, rows, db, params, fuel, scope),
+            error => R.eval_error{error},
+            result => R.eval_ok{PX.subquery_result{db, next_id, projected_rows_envs(projection_result_rows(result))}}
+          )
+
+def subquery_branch(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  branch: A.CypherQuery,
+  +correlated: Bool,
+  +unit_row: Bool,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +env: List<&2, R.CypherBinding>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match branch:
+    case A.query_single{+clauses, projection}:
+      +initial = Bool.pick(List<&2, List<&2, R.CypherBinding>>, Bool.or(correlated, clauses_start_with_with(clauses)), [env], [Nil{}])
+      E.eval_fold(
+        CypherClausesOut,
+        R.CypherEval<PX.CypherSubqueryResult>,
+        eval_query_clauses_go(~hook, fuel, clauses, cypher_query_state{db, initial}, next_id, params, PR.builtin_procedures()),
+        error => R.eval_error{error},
+        out => subquery_finish(~hook, fuel, out, projection, unit_row, query_scope_names(clauses), params)
+      )
+    case A.query_union{_, _}:
+      R.eval_error{R.runtime_unsupported_expression{}}
+
+def subquery_branches(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +fuel: Nat,
+  branches: List<&2, A.CypherQuery>,
+  +correlated: Bool,
+  +unit_row: Bool,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +env: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match branches:
+        case Nil{}:
+          R.eval_ok{PX.subquery_result{db, next_id, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
+        case branch <> rest:
+          E.eval_fold(
+            PX.CypherSubqueryResult,
+            R.CypherEval<PX.CypherSubqueryResult>,
+            subquery_branch(~hook, next_fuel, branch, correlated, unit_row, db, next_id, params, env),
+            error => R.eval_error{error},
+            +result => subquery_branches(~hook, next_fuel, rest, correlated, unit_row, subquery_result_db(result), subquery_result_next_id(result), params, env, List.reverse.go(&2, List<&2, R.CypherBinding>, PX.subquery_result_rows(result), acc))
+          )
+
+def subquery_dedup(+all: Bool, +result: PX.CypherSubqueryResult) -> PX.CypherSubqueryResult:
+  match result:
+    case PX.subquery_result{db, next_id, rows}:
+      PX.subquery_result{db, next_id, Bool.pick(List<&2, List<&2, R.CypherBinding>>, all, rows, dedup_rows_go(rows, Nil{}))}
+
+def run_subquery_query(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  query: A.CypherQuery,
+  +correlated: Bool,
+  +unit_row: Bool,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +env: List<&2, R.CypherBinding>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match query:
+    case A.query_single{_, _}:
+      subquery_branch(~hook, default_query_fuel(), query, correlated, unit_row, db, next_id, params, env)
+    case A.query_union{branches, +all}:
+      E.eval_fold(
+        PX.CypherSubqueryResult,
+        R.CypherEval<PX.CypherSubqueryResult>,
+        subquery_branches(~hook, default_query_fuel(), branches, correlated, unit_row, db, next_id, params, env, Nil{}),
+        error => R.eval_error{error},
+        result => R.eval_ok{subquery_dedup(all, result)}
+      )
+
+def run_subquery_parsed(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  parsed: R.CypherEval<A.CypherQuery>,
+  +correlated: Bool,
+  +unit_row: Bool,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +env: List<&2, R.CypherBinding>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match parsed:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{query}:
+      run_subquery_query(~hook, query, correlated, unit_row, db, next_id, params, env)
+
+def run_subquery(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  request: PX.CypherSubquery,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +env: List<&2, R.CypherBinding>
+) -> R.CypherEval<PX.CypherSubqueryResult>:
+  match request:
+    case PX.subquery_exists{tokens}:
+      run_subquery_parsed(~hook, parse_subquery_tokens(exists_tokens(tokens)), True{}, False{}, db, R.database_fresh_id(db), params, env)
+    case PX.subquery_count{tokens}:
+      run_subquery_parsed(~hook, parse_subquery_tokens(exists_tokens(tokens)), True{}, False{}, db, R.database_fresh_id(db), params, env)
+    case PX.subquery_call{query, next_id}:
+      run_subquery_query(~hook, query, False{}, True{}, db, next_id, params, env)
+
+# The runners: subquery_hook_k runs a subquery whose own subqueries use
+# subquery_hook_(k-1), so subqueries nest up to 5 deep (a template argument must
+# be a closed name, so the depth is unrolled).
+def subquery_hook_0(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  R.eval_error{R.runtime_unsupported_pattern{}}
+
+def subquery_hook_1(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  run_subquery(~subquery_hook_0, request, db, params, env)
+
+def subquery_hook_2(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  run_subquery(~subquery_hook_1, request, db, params, env)
+
+def subquery_hook_3(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  run_subquery(~subquery_hook_2, request, db, params, env)
+
+def subquery_hook_4(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  run_subquery(~subquery_hook_3, request, db, params, env)
+
+def subquery_hook_5(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: PX.CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<PX.CypherSubqueryResult>:
+  run_subquery(~subquery_hook_4, request, db, params, env)
+
 def eval_single_query(
   +fuel: Nat,
   query: A.CypherQuery,
@@ -950,14 +1372,15 @@ def eval_single_query(
       +initial : CypherQueryState = cypher_query_state{db, [Nil{}]}
       +fresh_id = R.database_fresh_id(db)
       E.eval_fold(
-        CypherQueryState,
+        CypherClausesOut,
         R.CypherEval<CypherQueryResult>,
-        eval_query_clauses_go(~exists_hook_4, fuel, clauses, initial, fresh_id, params, procedures),
+        eval_query_clauses_go(~subquery_hook_5, fuel, clauses, initial, fresh_id, params, procedures),
         error => R.eval_error{error},
-        final_state => finish_query_projection(
+        out => finish_query_projection(
+          ~subquery_hook_5,
           fuel,
           query_projection(projection, clauses, procedures),
-          final_state,
+          clauses_out_state(out),
           params,
           query_scope_names(clauses)
         )
@@ -1304,4 +1727,87 @@ law create_ids_never_collide_with_database:
   } : R.CypherEval<CypherQueryResult>}
 
 def create_ids_never_collide_with_database():
+  {==}
+
+# --- Subquery and shortestPath laws (queries as text) ------------------------------
+
+def law_rows(result: CypherQueryResult) -> List<&2, List<&2, A.CypherValue>>:
+  R.runtime_list_map(PRJ.CypherProjectedRow, List<&2, A.CypherValue>, projected_row_values, query_result_rows(result))
+
+def law_run_parsed(parsed: P.CypherParse<A.CypherQuery>) -> R.CypherEval<List<&2, List<&2, A.CypherValue>>>:
+  match parsed:
+    case P.parse_error{message, offset}:
+      R.eval_error{R.runtime_parse_error{message, offset}}
+    case P.parse_ok{query, _}:
+      E.eval_fold(
+        CypherQueryResult,
+        R.CypherEval<List<&2, List<&2, A.CypherValue>>>,
+        eval_query_default(query, R.empty_database(), Nil{}, PR.builtin_procedures()),
+        error => R.eval_error{error},
+        result => R.eval_ok{law_rows(result)}
+      )
+
+# the rows of a query run on the empty graph
+def law_run(text: String) -> R.CypherEval<List<&2, List<&2, A.CypherValue>>>:
+  law_run_parsed(QP.parse_query_text(text))
+
+def law_int(n: U32) -> A.CypherValue:
+  A.cypher_integer{n}
+
+law call_subquery_joins_rows:
+  {[
+    law_run("CALL { UNWIND [1, 2] AS x RETURN x } RETURN x"),
+    law_run("UNWIND [1, 2] AS i CALL { WITH i RETURN i * 10 AS j } RETURN i, j"),
+    law_run("UNWIND [1, 2] AS i CALL { UNWIND [7, 8] AS j RETURN j } RETURN i, j"),
+    law_run("CALL { RETURN 1 AS x UNION RETURN 1 AS x } RETURN x"),
+    law_run("CALL { RETURN 1 AS x, 2 AS y UNION ALL RETURN 3 AS y, 4 AS x } RETURN x, y")
+  ] == [
+    R.eval_ok{[[law_int(1)], [law_int(2)]]},
+    R.eval_ok{[[law_int(1), law_int(10)], [law_int(2), law_int(20)]]},
+    R.eval_ok{[[law_int(1), law_int(7)], [law_int(1), law_int(8)], [law_int(2), law_int(7)], [law_int(2), law_int(8)]]},
+    R.eval_ok{[[law_int(1)]]},
+    R.eval_ok{[[law_int(1), law_int(2)], [law_int(4), law_int(3)]]}
+  ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
+
+def call_subquery_joins_rows():
+  {==}
+
+# a unit subquery (no RETURN) runs once per row for its updates; the rows pass through
+law unit_subquery_runs_per_row:
+  {law_run("UNWIND [1, 2, 3] AS i CALL { CREATE (:N) } WITH count(*) AS rows MATCH (n:N) RETURN rows, count(n) AS nodes")
+    == R.eval_ok{[[law_int(3), law_int(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+
+def unit_subquery_runs_per_row():
+  {==}
+
+# EXISTS { } and COUNT { } in projections and in SET
+law subqueries_in_expressions:
+  {[
+    law_run("RETURN COUNT { UNWIND [1, 2, 3] AS x RETURN x } AS c, EXISTS { UNWIND [] AS x RETURN x } AS e"),
+    law_run("UNWIND [1, 2] AS i RETURN i ORDER BY COUNT { UNWIND range(1, i) AS x RETURN x } DESC"),
+    law_run("CREATE (n:N) SET n.c = COUNT { MATCH (m:N) RETURN m } RETURN n.c AS c"),
+    law_run("CREATE (n:N)-[:R]->(:M) FOREACH (m IN [(n)-->(x) | x] | SET m.seen = true) WITH 1 AS one MATCH (m:M) RETURN m.seen AS s")
+  ] == [
+    R.eval_ok{[[law_int(3), A.cypher_bool{False{}}]]},
+    R.eval_ok{[[law_int(2)], [law_int(1)]]},
+    R.eval_ok{[[law_int(1)]]},
+    R.eval_ok{[[A.cypher_bool{True{}}]]}
+  ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
+
+def subqueries_in_expressions():
+  {==}
+
+# shortestPath keeps, per pair of ends, the least path among those passing the WHERE
+law shortest_path_after_where:
+  {[
+    law_run("CREATE (a:A)-[:R]->(:B)-[:R]->(c:C), (a)-[:R]->(c) WITH a MATCH p = shortestPath((a)-[*]->(:C)) RETURN length(p) AS l"),
+    law_run("CREATE (a:A)-[:R]->(:B)-[:R]->(c:C), (a)-[:R]->(c) WITH a MATCH p = shortestPath((a)-[*]->(:C)) WHERE length(p) > 1 RETURN length(p) AS l"),
+    law_run("CREATE (a:A)-[:R]->(:B)-[:R]->(c:C), (a)-[:R]->(:D)-[:R]->(c) WITH a MATCH p = allShortestPaths((a)-[*]->(:C)) RETURN length(p) AS l")
+  ] == [
+    R.eval_ok{[[law_int(1)]]},
+    R.eval_ok{[[law_int(2)]]},
+    R.eval_ok{[[law_int(2)], [law_int(2)]]}
+  ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
+
+def shortest_path_after_where():
   {==}

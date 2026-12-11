@@ -349,13 +349,14 @@ def projection_single_row_result(
       R.eval_error{R.runtime_fuel_exhausted{}}
 
 def projection_eval_single_row(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<A.CypherValue>:
-  PX.eval_expression(expr, db, env, params, fuel)
+  PX.eval_expression_with(~hook, expr, db, env, params, fuel)
 
 def projection_percentile_name(+name: String) -> Bool:
   E.is_percentile_aggregate(String.to_lower(name))
@@ -370,6 +371,7 @@ def projection_argument_name() -> String:
   "$aggregate_argument"
 
 def projection_bind_argument_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +argument: A.CypherExpr,
   rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
@@ -384,12 +386,13 @@ def projection_bind_argument_go(
       E.eval_fold(
         A.CypherValue,
         R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-        PX.eval_expression(argument, db, row, params, fuel),
+        PX.eval_expression_with(~hook, argument, db, row, params, fuel),
         error => R.eval_error{error},
-        value => projection_bind_argument_go(argument, rest, db, params, fuel, (R.binding(projection_argument_name(), value) <> row) <> acc)
+        value => projection_bind_argument_go(~hook, argument, rest, db, params, fuel, (R.binding(projection_argument_name(), value) <> row) <> acc)
       )
 
 def projection_eval_aggregate_one(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +name: String,
   +distinct: Bool,
   +argument: A.CypherExpr,
@@ -404,7 +407,7 @@ def projection_eval_aggregate_one(
     E.eval_fold(
       List<&2, List<&2, R.CypherBinding>>,
       R.CypherEval<A.CypherValue>,
-      projection_bind_argument_go(argument, source_rows, db, params, fuel, Nil{}),
+      projection_bind_argument_go(~hook, argument, source_rows, db, params, fuel, Nil{}),
       error => R.eval_error{error},
       bound => E.eval_aggregate(name, distinct, Some{A.expr_variable{projection_argument_name()}}, bound, db, params, fuel)
     ),
@@ -412,6 +415,7 @@ def projection_eval_aggregate_one(
   )
 
 def projection_eval_aggregate_call(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +name: String,
   +args: List<&2, A.CypherExpr>,
   +distinct: Bool,
@@ -434,7 +438,7 @@ def projection_eval_aggregate_call(
         R.CypherEval<A.CypherValue>,
         projection_percentile_name(name),
         R.eval_error{R.runtime_function_arity{name, 2, 1}},
-        projection_eval_aggregate_one(name, distinct, argument, source_rows, db, params, fuel)
+        projection_eval_aggregate_one(~hook, name, distinct, argument, source_rows, db, params, fuel)
       )
     case [argument, percentile_expr]:
       Bool.pick(
@@ -482,6 +486,7 @@ def projection_expr_fold(
 # Replaces every aggregation inside an expression by its value over the
 # group's rows, leaving an expression evaluated on the group's representative row.
 def projection_aggregates_substituted(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   +expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
@@ -500,35 +505,35 @@ def projection_aggregates_substituted(
           Bool.pick(
             R.CypherEval<A.CypherExpr>,
             E.is_aggregate(String.to_lower(name)),
-            projection_literal_of(projection_eval_aggregate_call(name, args, distinct, env, source_rows, db, params, f)),
+            projection_literal_of(projection_eval_aggregate_call(~hook, name, args, distinct, env, source_rows, db, params, f)),
             projection_expr_fold(
-              projection_aggregates_substituted(f, A.expr_list{args}, env, source_rows, db, params),
+              projection_aggregates_substituted(~hook, f, A.expr_list{args}, env, source_rows, db, params),
               items => R.eval_ok{A.expr_function{name, projection_expr_list_items(items), distinct}}
             )
           )
         case A.expr_binary{op, left, right}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, left, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, left, env, source_rows, db, params),
             +l => projection_expr_fold(
-              projection_aggregates_substituted(f, right, env, source_rows, db, params),
+              projection_aggregates_substituted(~hook, f, right, env, source_rows, db, params),
               r => R.eval_ok{A.expr_binary{op, l, r}}
             )
           )
         case A.expr_unary{op, operand}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, operand, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, operand, env, source_rows, db, params),
             v => R.eval_ok{A.expr_unary{op, v}}
           )
         case A.expr_property{base, name}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, base, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, base, env, source_rows, db, params),
             b => R.eval_ok{A.expr_property{b, name}}
           )
         case A.expr_index{base, index}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, base, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, base, env, source_rows, db, params),
             +b => projection_expr_fold(
-              projection_aggregates_substituted(f, index, env, source_rows, db, params),
+              projection_aggregates_substituted(~hook, f, index, env, source_rows, db, params),
               i => R.eval_ok{A.expr_index{b, i}}
             )
           )
@@ -538,20 +543,20 @@ def projection_aggregates_substituted(
               R.eval_ok{A.expr_list{Nil{}}}
             case head <> rest:
               projection_expr_fold(
-                projection_aggregates_substituted(f, head, env, source_rows, db, params),
+                projection_aggregates_substituted(~hook, f, head, env, source_rows, db, params),
                 +h => projection_expr_fold(
-                  projection_aggregates_substituted(f, A.expr_list{rest}, env, source_rows, db, params),
+                  projection_aggregates_substituted(~hook, f, A.expr_list{rest}, env, source_rows, db, params),
                   t => R.eval_ok{A.expr_list{h <> projection_expr_list_items(t)}}
                 )
               )
         case A.expr_list_comprehension{variable, list, where_expr, projection}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, list, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, list, env, source_rows, db, params),
             l => R.eval_ok{A.expr_list_comprehension{variable, l, where_expr, projection}}
           )
         case A.expr_quantifier{kind, variable, list, where_expr}:
           projection_expr_fold(
-            projection_aggregates_substituted(f, list, env, source_rows, db, params),
+            projection_aggregates_substituted(~hook, f, list, env, source_rows, db, params),
             l => R.eval_ok{A.expr_quantifier{kind, variable, l, where_expr}}
           )
         case A.expr_map{items}:
@@ -560,9 +565,9 @@ def projection_aggregates_substituted(
               R.eval_ok{A.expr_map{Nil{}}}
             case A.cypher_map_entry_expr{+key, value} <> rest:
               projection_expr_fold(
-                projection_aggregates_substituted(f, value, env, source_rows, db, params),
+                projection_aggregates_substituted(~hook, f, value, env, source_rows, db, params),
                 +v => projection_expr_fold(
-                  projection_aggregates_substituted(f, A.expr_map{rest}, env, source_rows, db, params),
+                  projection_aggregates_substituted(~hook, f, A.expr_map{rest}, env, source_rows, db, params),
                   t => R.eval_ok{A.expr_map{A.cypher_map_entry_expr{key, v} <> projection_expr_map_items(t)}}
                 )
               )
@@ -570,6 +575,7 @@ def projection_aggregates_substituted(
           R.eval_ok{expr}
 
 def projection_eval_aggregate_expr(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
   +source_rows: List<&2, List<&2, R.CypherBinding>>,
@@ -580,9 +586,9 @@ def projection_eval_aggregate_expr(
   E.eval_fold(
     A.CypherExpr,
     R.CypherEval<A.CypherValue>,
-    projection_aggregates_substituted(fuel, expr, env, source_rows, db, params),
+    projection_aggregates_substituted(~hook, fuel, expr, env, source_rows, db, params),
     error => R.eval_error{error},
-    substituted => projection_eval_single_row(substituted, env, db, params, fuel)
+    substituted => projection_eval_single_row(~hook, substituted, env, db, params, fuel)
   )
 
 def projection_where_pass_result(+result: R.CypherEval<A.CypherValue>) -> Bool:
@@ -608,6 +614,7 @@ def projection_where_check_result(+result: R.CypherEval<A.CypherValue>) -> R.Cyp
       R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
 
 def projection_where_check(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +where_expr: Maybe<&2, A.CypherExpr>,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
@@ -618,9 +625,10 @@ def projection_where_check(
     case None{}:
       R.eval_ok{True{}}
     case Some{expr}:
-      projection_where_check_result(PX.eval_expression(PX.predicate_patterns(expr), db, env, params, fuel))
+      projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_where_pass(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +where_expr: Maybe<&2, A.CypherExpr>,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
@@ -631,9 +639,10 @@ def projection_where_pass(
     case None{}:
       True{}
     case Some{expr}:
-      projection_where_pass_result(PX.eval_expression(PX.predicate_patterns(expr), db, env, params, fuel))
+      projection_where_pass_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_eval_item(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +aggregate: Bool,
   +expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
@@ -644,9 +653,9 @@ def projection_eval_item(
 ) -> R.CypherEval<A.CypherValue>:
   match aggregate:
     case False{}:
-      projection_eval_single_row(expr, env, db, params, fuel)
+      projection_eval_single_row(~hook, expr, env, db, params, fuel)
     case True{}:
-      projection_eval_aggregate_expr(expr, env, source_rows, db, params, fuel)
+      projection_eval_aggregate_expr(~hook, expr, env, source_rows, db, params, fuel)
 
 def projection_order_env(+row: CypherProjectedRow) -> List<&2, R.CypherBinding>:
   match row:
@@ -1110,6 +1119,7 @@ def where_expr_unwrap(+where_expr: Maybe<&2, A.CypherExpr>) -> A.CypherExpr:
       expr
 
 def projection_go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
@@ -1124,25 +1134,25 @@ def projection_go(
           match projection:
             # the WHERE is applied after projection (it may name the new aliases), in projection_values
             case A.cypher_projection{_, _, _, _, _, _}:
-              projection_go(next_fuel, db, params, projection_build_start{projection, input_rows})
+              projection_go(~hook, next_fuel, db, params, projection_build_start{projection, input_rows})
 
         case projection_filter{projection, where_expr, remaining, acc}:
           match remaining:
             case Nil{}:
-              projection_go(next_fuel, db, params, projection_build_start{projection, List.reverse(&2, List<&2, R.CypherBinding>, acc)})
+              projection_go(~hook, next_fuel, db, params, projection_build_start{projection, List.reverse(&2, List<&2, R.CypherBinding>, acc)})
             case env <> rest:
-              projection_go(next_fuel, db, params, projection_filter_after{projection, PX.eval_expression(PX.predicate_patterns(where_expr), db, env, params, next_fuel), where_expr, env, rest, acc})
+              projection_go(~hook, next_fuel, db, params, projection_filter_after{projection, PX.eval_expression_with(~hook, PX.predicate_patterns(where_expr), db, env, params, next_fuel), where_expr, env, rest, acc})
 
         case projection_filter_after{projection, result, where_expr, env, remaining, acc}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{A.cypher_bool{True{}}}:
-              projection_go(next_fuel, db, params, projection_filter{projection, where_expr, remaining, env <> acc})
+              projection_go(~hook, next_fuel, db, params, projection_filter{projection, where_expr, remaining, env <> acc})
             case R.eval_ok{A.cypher_bool{False{}}}:
-              projection_go(next_fuel, db, params, projection_filter{projection, where_expr, remaining, acc})
+              projection_go(~hook, next_fuel, db, params, projection_filter{projection, where_expr, remaining, acc})
             case R.eval_ok{A.cypher_null{}}:
-              projection_go(next_fuel, db, params, projection_filter{projection, where_expr, remaining, acc})
+              projection_go(~hook, next_fuel, db, params, projection_filter{projection, where_expr, remaining, acc})
             case R.eval_ok{value}:
               R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
 
@@ -1153,8 +1163,8 @@ def projection_go(
               Bool.pick(
                 R.CypherEval<CypherProjectionResult>,
                 aggregate,
-                projection_go(next_fuel, db, params, projection_group{projection, distinct, projection_group_key_items(items), rows, Nil{}}),
-                projection_go(next_fuel, db, params, projection_build{cypher_projection_build{projection, False{}, distinct, rows, Nil{}, Nil{}}})
+                projection_go(~hook, next_fuel, db, params, projection_group{projection, distinct, projection_group_key_items(items), rows, Nil{}}),
+                projection_go(~hook, next_fuel, db, params, projection_build{cypher_projection_build{projection, False{}, distinct, rows, Nil{}, Nil{}}})
               )
 
         case projection_group{projection, distinct, items, remaining, groups}:
@@ -1166,20 +1176,20 @@ def projection_go(
                 [cypher_projection_group{Nil{}, Nil{}}],
                 groups
               )
-              projection_go(next_fuel, db, params, projection_build{cypher_projection_build{projection, True{}, distinct, Nil{}, next_groups, Nil{}}})
+              projection_go(~hook, next_fuel, db, params, projection_build{cypher_projection_build{projection, True{}, distinct, Nil{}, next_groups, Nil{}}})
             case env <> rest:
-              projection_go(next_fuel, db, params, projection_group_key{projection, env, rest, groups, items, Nil{}})
+              projection_go(~hook, next_fuel, db, params, projection_group_key{projection, env, rest, groups, items, Nil{}})
 
         case projection_group_key{projection, env, remaining, groups, items, acc}:
           match items:
             case Nil{}:
-              projection_go(next_fuel, db, params, projection_group_row_after{projection, List.reverse(&2, A.CypherValue, acc), env, remaining, groups})
+              projection_go(~hook, next_fuel, db, params, projection_group_row_after{projection, List.reverse(&2, A.CypherValue, acc), env, remaining, groups})
             case A.cypher_return_item{expression, _, _} <> item_rest:
               Bool.pick(
                 R.CypherEval<CypherProjectionResult>,
                 projection_is_aggregate_expr(expression),
-                projection_go(next_fuel, db, params, projection_group_key{projection, env, remaining, groups, item_rest, acc}),
-                projection_go(next_fuel, db, params, projection_group_key_after{projection_eval_single_row(expression, env, db, params, next_fuel), projection, env, remaining, groups, item_rest, acc})
+                projection_go(~hook, next_fuel, db, params, projection_group_key{projection, env, remaining, groups, item_rest, acc}),
+                projection_go(~hook, next_fuel, db, params, projection_group_key_after{projection_eval_single_row(~hook, expression, env, db, params, next_fuel), projection, env, remaining, groups, item_rest, acc})
               )
 
         case projection_group_key_after{result, projection, env, remaining, groups, items, acc}:
@@ -1187,10 +1197,10 @@ def projection_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              projection_go(next_fuel, db, params, projection_group_key{projection, env, remaining, groups, items, value <> acc})
+              projection_go(~hook, next_fuel, db, params, projection_group_key{projection, env, remaining, groups, items, value <> acc})
 
         case projection_group_row_after{projection, key, env, remaining, groups}:
-          projection_go(next_fuel, db, params, projection_group{projection, projection_distinct(projection), projection_group_key_items(projection_items(projection)), remaining, projection_group_add(groups, key, env)})
+          projection_go(~hook, next_fuel, db, params, projection_group{projection, projection_distinct(projection), projection_group_key_items(projection_items(projection)), remaining, projection_group_add(groups, key, env)})
 
         case projection_build{build}:
           match build:
@@ -1199,18 +1209,18 @@ def projection_go(
                 case False{}:
                   match remaining_rows:
                     case Nil{}:
-                      projection_go(next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
+                      projection_go(~hook, next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
                     case env <> rest:
-                      projection_go(next_fuel, db, params, projection_values{cypher_projection_build{projection, False{}, distinct, rest, Nil{}, acc}, env, [env], projection_items(projection), Nil{}})
+                      projection_go(~hook, next_fuel, db, params, projection_values{cypher_projection_build{projection, False{}, distinct, rest, Nil{}, acc}, env, [env], projection_items(projection), Nil{}})
                 case True{}:
                   match remaining_groups:
                     case Nil{}:
-                      projection_go(next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
+                      projection_go(~hook, next_fuel, db, params, projection_order_rows{projection, List.reverse(&2, CypherProjectedRow, acc), Nil{}})
                     case group <> rest:
                       match group:
                         case cypher_projection_group{_, newest_first}:
                           +source_rows = List.reverse(&2, List<&2, R.CypherBinding>, newest_first)
-                          projection_go(next_fuel, db, params, projection_values{cypher_projection_build{projection, True{}, distinct, Nil{}, rest, acc}, projection_representative_env(source_rows), source_rows, projection_items(projection), Nil{}})
+                          projection_go(~hook, next_fuel, db, params, projection_values{cypher_projection_build{projection, True{}, distinct, Nil{}, rest, acc}, projection_representative_env(source_rows), source_rows, projection_items(projection), Nil{}})
 
         case projection_values{build, env, source_rows, items, acc}:
           match build:
@@ -1225,145 +1235,146 @@ def projection_go(
                   E.eval_fold(
                     Bool,
                     R.CypherEval<CypherProjectionResult>,
-                    projection_where_check(projection_where_expr(projection), List.append(&2, R.CypherBinding, row_env, env), db, params, next_fuel),
+                    projection_where_check(~hook, projection_where_expr(projection), List.append(&2, R.CypherBinding, row_env, env), db, params, next_fuel),
                     error => R.eval_error{error},
                     where_pass =>
                       +next_acc = Bool.pick(List<&2, CypherProjectedRow>, Bool.and(where_pass, distinct_keep), row <> projection_build_acc(build), projection_build_acc(build))
-                      projection_go(next_fuel, db, params, projection_build{projection_build_next(build, next_acc)})
+                      projection_go(~hook, next_fuel, db, params, projection_build{projection_build_next(build, next_acc)})
                   )
                 case A.cypher_return_item{expression, _, _} <> rest:
-                  projection_go(next_fuel, db, params, projection_value_after{projection_eval_item(aggregate, expression, env, aggregate_source_rows(env, source_rows), db, params, next_fuel), build, env, source_rows, rest, acc})
+                  projection_go(~hook, next_fuel, db, params, projection_value_after{projection_eval_item(~hook, aggregate, expression, env, aggregate_source_rows(env, source_rows), db, params, next_fuel), build, env, source_rows, rest, acc})
 
         case projection_value_after{result, build, env, source_rows, items, acc}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              projection_go(next_fuel, db, params, projection_values{build, env, source_rows, items, value <> acc})
+              projection_go(~hook, next_fuel, db, params, projection_values{build, env, source_rows, items, value <> acc})
 
         case projection_order_rows{+projection, rows, acc}:
           match rows:
             case Nil{}:
               +sorted = projection_sort_ordered(projection_order(projection), List.reverse(&2, CypherProjectionOrderedRow, acc))
-              projection_go(next_fuel, db, params, projection_skip{projection, projection_skip(projection), projection_limit(projection), projection_plain_rows(sorted)})
+              projection_go(~hook, next_fuel, db, params, projection_skip{projection, projection_skip(projection), projection_limit(projection), projection_plain_rows(sorted)})
             case row <> rest:
-              projection_go(next_fuel, db, params, projection_order_items{projection, row, rest, projection_order_env(row), projection_order(projection), Nil{}, acc})
+              projection_go(~hook, next_fuel, db, params, projection_order_items{projection, row, rest, projection_order_env(row), projection_order(projection), Nil{}, acc})
 
         case projection_order_items{projection, row, remaining, order_env, items, acc, rows_acc}:
           match items:
             case Nil{}:
-              projection_go(next_fuel, db, params, projection_order_row_after{projection, row, remaining, rows_acc, List.reverse(&2, A.CypherValue, acc)})
+              projection_go(~hook, next_fuel, db, params, projection_order_row_after{projection, row, remaining, rows_acc, List.reverse(&2, A.CypherValue, acc)})
             case A.cypher_sort_item{expression, _} <> item_rest:
-              projection_go(next_fuel, db, params, projection_order_value_after{projection_eval_item(True{}, expression, order_env, projection_row_source_rows(row), db, params, next_fuel), projection, row, remaining, order_env, item_rest, acc, rows_acc})
+              projection_go(~hook, next_fuel, db, params, projection_order_value_after{projection_eval_item(~hook, True{}, expression, order_env, projection_row_source_rows(row), db, params, next_fuel), projection, row, remaining, order_env, item_rest, acc, rows_acc})
 
         case projection_order_value_after{result, projection, row, remaining, order_env, items, acc, rows_acc}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              projection_go(next_fuel, db, params, projection_order_items{projection, row, remaining, order_env, items, value <> acc, rows_acc})
+              projection_go(~hook, next_fuel, db, params, projection_order_items{projection, row, remaining, order_env, items, value <> acc, rows_acc})
 
         case projection_order_row_after{projection, row, remaining, acc, order_values}:
-          projection_go(next_fuel, db, params, projection_order_rows{projection, remaining, cypher_projection_ordered_row{row, order_values} <> acc})
+          projection_go(~hook, next_fuel, db, params, projection_order_rows{projection, remaining, cypher_projection_ordered_row{row, order_values} <> acc})
 
         case projection_sort_rows{projection, remaining, sorted}:
           match remaining:
             case Nil{}:
-              projection_go(next_fuel, db, params, projection_skip{projection, projection_skip(projection), projection_limit(projection), projection_plain_rows(sorted)})
+              projection_go(~hook, next_fuel, db, params, projection_skip{projection, projection_skip(projection), projection_limit(projection), projection_plain_rows(sorted)})
             case row <> rest:
-              projection_go(next_fuel, db, params, projection_insert_row{projection, row, rest, sorted, Nil{}})
+              projection_go(~hook, next_fuel, db, params, projection_insert_row{projection, row, rest, sorted, Nil{}})
 
         case projection_insert_row{projection, row, pending, remaining, before_acc}:
           match remaining:
             case Nil{}:
               +inserted = List.append(&2, CypherProjectionOrderedRow, List.reverse(&2, CypherProjectionOrderedRow, before_acc), [row])
-              projection_go(next_fuel, db, params, projection_sort_rows{projection, pending, inserted})
+              projection_go(~hook, next_fuel, db, params, projection_sort_rows{projection, pending, inserted})
             case head <> rest:
               +comparison = projection_compare_ordered_rows(projection_order(projection), row, head)
               Bool.pick(
                 R.CypherEval<CypherProjectionResult>,
                 Cmp.is_lt(comparison),
-                projection_go(next_fuel, db, params, projection_sort_rows{projection, pending, List.append(&2, CypherProjectionOrderedRow, List.reverse(&2, CypherProjectionOrderedRow, before_acc), row <> remaining)}),
-                projection_go(next_fuel, db, params, projection_insert_row{projection, row, pending, rest, head <> before_acc})
+                projection_go(~hook, next_fuel, db, params, projection_sort_rows{projection, pending, List.append(&2, CypherProjectionOrderedRow, List.reverse(&2, CypherProjectionOrderedRow, before_acc), row <> remaining)}),
+                projection_go(~hook, next_fuel, db, params, projection_insert_row{projection, row, pending, rest, head <> before_acc})
               )
 
         case projection_skip{projection, skip_expr, limit_expr, rows}:
           match skip_expr:
             case None{}:
-              projection_go(next_fuel, db, params, projection_limit{projection, limit_expr, rows, 0})
+              projection_go(~hook, next_fuel, db, params, projection_limit{projection, limit_expr, rows, 0})
             case Some{expr}:
-              projection_go(next_fuel, db, params, projection_skip_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), limit_expr, rows, 0})
+              projection_go(~hook, next_fuel, db, params, projection_skip_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), limit_expr, rows, 0})
 
         case projection_skip_after{projection, result, limit_expr, rows, skip}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              projection_go(next_fuel, db, params, projection_skip_count{projection, projection_count_value(value), limit_expr, rows})
+              projection_go(~hook, next_fuel, db, params, projection_skip_count{projection, projection_count_value(value), limit_expr, rows})
 
         case projection_skip_count{projection, result, limit_expr, rows}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{count}:
-              projection_go(next_fuel, db, params, projection_limit{projection, limit_expr, rows, count})
+              projection_go(~hook, next_fuel, db, params, projection_limit{projection, limit_expr, rows, count})
 
         case projection_limit{projection, limit_expr, rows, skip}:
           match limit_expr:
             case None{}:
-              projection_go(next_fuel, db, params, projection_page{projection, skip, None{}, rows})
+              projection_go(~hook, next_fuel, db, params, projection_page{projection, skip, None{}, rows})
             case Some{expr}:
-              projection_go(next_fuel, db, params, projection_limit_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), rows, skip})
+              projection_go(~hook, next_fuel, db, params, projection_limit_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), rows, skip})
 
         case projection_limit_after{projection, result, rows, skip}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              projection_go(next_fuel, db, params, projection_limit_count{projection, projection_count_value(value), rows, skip})
+              projection_go(~hook, next_fuel, db, params, projection_limit_count{projection, projection_count_value(value), rows, skip})
 
         case projection_limit_count{projection, result, rows, skip}:
           match result:
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{count}:
-              projection_go(next_fuel, db, params, projection_page{projection, skip, Some{count}, rows})
+              projection_go(~hook, next_fuel, db, params, projection_page{projection, skip, Some{count}, rows})
 
         case projection_page{projection, skip, limit, rows}:
-          projection_go(next_fuel, db, params, projection_drop{projection, skip, limit, rows})
+          projection_go(~hook, next_fuel, db, params, projection_drop{projection, skip, limit, rows})
 
         case projection_drop{projection, count, limit, rows}:
           match count:
             case 0:
               match limit:
                 case None{}:
-                  projection_go(next_fuel, db, params, projection_finish{projection, rows})
+                  projection_go(~hook, next_fuel, db, params, projection_finish{projection, rows})
                 case Some{take_count}:
-                  projection_go(next_fuel, db, params, projection_take{projection, take_count, rows, Nil{}})
+                  projection_go(~hook, next_fuel, db, params, projection_take{projection, take_count, rows, Nil{}})
             case _:
               match rows:
                 case Nil{}:
-                  projection_go(next_fuel, db, params, projection_finish{projection, rows})
+                  projection_go(~hook, next_fuel, db, params, projection_finish{projection, rows})
                 case _ <> rest:
-                  projection_go(next_fuel, db, params, projection_drop{projection, R.runtime_u32_pred(count), limit, rest})
+                  projection_go(~hook, next_fuel, db, params, projection_drop{projection, R.runtime_u32_pred(count), limit, rest})
 
         case projection_take{projection, count, rows, acc}:
           match count:
             case 0:
-              projection_go(next_fuel, db, params, projection_finish{projection, List.reverse(&2, CypherProjectedRow, acc)})
+              projection_go(~hook, next_fuel, db, params, projection_finish{projection, List.reverse(&2, CypherProjectedRow, acc)})
             case _:
               match rows:
                 case Nil{}:
-                  projection_go(next_fuel, db, params, projection_finish{projection, List.reverse(&2, CypherProjectedRow, acc)})
+                  projection_go(~hook, next_fuel, db, params, projection_finish{projection, List.reverse(&2, CypherProjectedRow, acc)})
                 case row <> rest:
-                  projection_go(next_fuel, db, params, projection_take{projection, R.runtime_u32_pred(count), rest, row <> acc})
+                  projection_go(~hook, next_fuel, db, params, projection_take{projection, R.runtime_u32_pred(count), rest, row <> acc})
 
         case projection_finish{projection, rows}:
           match projection:
             case A.cypher_projection{_, items, _, _, _, _}:
               R.eval_ok{cypher_projection_result{projection_columns(items), rows}}
 
-def evaluate_projection_with_scope(
+def evaluate_projection_with_scope_hook(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   projection: A.CypherProjection,
   +input_rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
@@ -1373,7 +1384,27 @@ def evaluate_projection_with_scope(
 ) -> R.CypherEval<CypherProjectionResult>:
   +expanded = expand_projection_star_with_scope(projection, input_rows, scope)
   +rows = aggregate_projection_rows(expanded, input_rows)
-  projection_go(fuel, db, params, projection_start{expanded, rows})
+  projection_go(~hook, fuel, db, params, projection_start{expanded, rows})
+
+def evaluate_projection_hook(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  projection: A.CypherProjection,
+  input_rows: List<&2, List<&2, R.CypherBinding>>,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>,
+  fuel: Nat
+) -> R.CypherEval<CypherProjectionResult>:
+  evaluate_projection_with_scope_hook(~hook, projection, input_rows, db, params, fuel, Nil{})
+
+def evaluate_projection_with_scope(
+  projection: A.CypherProjection,
+  input_rows: List<&2, List<&2, R.CypherBinding>>,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>,
+  fuel: Nat,
+  scope: List<&2, String>
+) -> R.CypherEval<CypherProjectionResult>:
+  evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, scope)
 
 def evaluate_projection(
   projection: A.CypherProjection,
@@ -1382,7 +1413,7 @@ def evaluate_projection(
   params: List<&2, R.CypherBinding>,
   fuel: Nat
 ) -> R.CypherEval<CypherProjectionResult>:
-  evaluate_projection_with_scope(projection, input_rows, db, params, fuel, Nil{})
+  evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, Nil{})
 
 # --- Projection laws ---------------------------------------------------------
 

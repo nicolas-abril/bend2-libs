@@ -135,8 +135,9 @@ MATCH, UNWIND, WITH, CALL, RETURN, CREATE, MERGE, SET, REMOVE, DELETE, FOREACH,
 and UNION. `PatternCreate.bend` and `UpdateEval.bend` implement deterministic
 pattern instantiation and the complete updating-clause state machine.
 
-`PatternExprEval.bend` evaluates EXISTS, pattern expressions, and pattern
-comprehensions. `ProcedureEval.bend` implements procedure dispatch, YIELD,
+`PatternExprEval.bend` evaluates EXISTS, pattern expressions, pattern
+comprehensions and `shortestPath(...)` expressions, and the values of `EXISTS { }`
+/ `COUNT { }` subqueries from the rows QueryEval's hook returns. `ProcedureEval.bend` implements procedure dispatch, YIELD,
 WHERE, and deterministic `db.labels` / `db.relationshipTypes` /
 `db.propertyKeys` built-ins. `GraphUpdate.bend` and `BasicUpdateEval.bend`
 implement immutable property, label, and entity updates. `ScriptEval.bend`
@@ -185,10 +186,16 @@ official Cypher TCK certification. The laws prove the implemented behavior on
 concrete fixtures plus focused algebraic properties. Known boundaries include:
 
 - pattern expressions, `EXISTS (...)` and pattern comprehensions may appear
-  anywhere in a WHERE, a projection item or an aggregate argument (inside
-  comprehensions and quantifiers too); `EXISTS { subquery }` is evaluated in a
-  MATCH's WHERE, nested up to four deep, and reports
-  `runtime_unsupported_pattern` elsewhere (in a WITH/RETURN item)
+  anywhere in a WHERE, a projection item, an aggregate argument, an UNWIND
+  list or a SET value (inside comprehensions, quantifiers, CASE, maps and
+  other pattern comprehensions too); `EXISTS { }`, `COUNT { }` and
+  `CALL { }` subqueries (Neo4j 4 syntax: correlated by a leading WITH, unit
+  subqueries without RETURN, UNION inside) run through a hook chain that
+  nests them up to five deep (`QueryEval.subquery_hook_1..5`); `CALL { } IN
+  TRANSACTIONS` is not supported
+- `shortestPath(...)` / `allShortestPaths(...)` match every path and keep,
+  per pair of ends, the least ones that pass the MATCH's WHERE; among equally
+  short paths `shortestPath` keeps the first in match order
 - floats are IEEE binary64 implemented in Bend (`Float64.bend`), so float
   laws reduce in the checker
 - `Api.bend` exposes deterministic built-in procedures, not arbitrary custom
