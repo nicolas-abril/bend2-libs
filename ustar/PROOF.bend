@@ -27,9 +27,9 @@ import ./proof/bm5.bend as M5
 import ./proof/bm6.bend as M6
 import ./proof/bc11.bend as BC
 
-# Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
-# proved here: archive, archive_bytes, head_len, head_bytes,
-# head_magic, head_spec, conforms. The
+# Every law is restated over the metadata model (T.Member{h: Hd.Mh,
+# data}) and proved: headers in proof/bs*, bh*, records in br*, members
+# and the archive in bm*, the spec's grammar (conforms) in bc*. The
 # old statements' proofs (name-only members, T.NMember; tar5's TARc,
 # head's ARBc RLEN HLEN ECOK EMG RDH RDX, wh's READ_HEAD, cf3's CONFu)
 # still check below as lemmas, imported here.
