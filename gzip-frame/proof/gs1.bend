@@ -18,6 +18,8 @@ import ./gsj.bend as Gj
 import ./gsn.bend as Gn
 import ./gsb.bend as Gb
 import ./gsp.bend as Gp
+import ./ghs.bend as Gs
+import ./ghw.bend as Gw
 import ./gsq.bend as Gq
 import ./gsv.bend as Gv
 import ../../deflate/proof/spec.bend as S
@@ -44,17 +46,17 @@ def RSX(+z: List<&2, U32>, +I: Nat, +P: Nat, +X: List<&2, U32>, +R: List<&2, U32
     Equal.trans(List<&2, U32>, List.drop(&2, U32, Y, H), List.drop(&2, U32, BL.app(X, R), H), R, Equal.cong(List<&2, U32>, List<&2, U32>, l => List.drop(&2, U32, l, H), Y, BL.app(X, R), hY), Gn.DA(X, R)))
 
 # Exported: gsp's MQ with st_scan for st_hdr
-def MQS(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bool, +e: Nat, +os: List<&2, U32>, +pos: U32, +total: U32, +flg: U32, +h: Rr.Hp, +Qt: Nat, +rest: List<&2, U32>, +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>) -> Data:
+def MQS(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bool, +e: Nat, +os: List<&2, U32>, +pos: U32, +total: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +Qt: Nat, +rest: List<&2, U32>, +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>) -> Data:
   Sigma<&2, &2, U32, q =>
-  Sigma<&2, &2, {Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), flg, h, total, eof) == Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, Gp.SHM(q, Qt, fs, ps), Ws.KL{}), 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ =>
+  Sigma<&2, &2, {Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), flg, h, crc, cnt, total, eof) == Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, Gp.SHM(q, Qt, fs, ps), Ws.KL{}), 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ =>
   Sigma<&2, &2, {U32.to_nat(q) == Qt : Nat}, _ =>
   Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, rest, n0), z), Q, F, G, os, pos, Gp.SHM(q, Qt, fs, ps))>>>
 
 # gsp's MPK for st_scan
 def MPS(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bool, +Qt: Nat, +gQ: {Nat.is_lt(N, Qt) == False{} : Bool}, +hPz: {Nat.is_lt(Pk.lenn(z), Nat.add(I, Qt)) == False{} : Bool}, +rest: List<&2, U32>, +hr: {List.drop(&2, U32, z, Nat.add(I, Qt)) == rest : List<&2, U32>}, +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, rest, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +Q: Nat, +hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
-    +e: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +total: U32, +flg: U32, +h: Rr.Hp,
-    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), flg, h, total, eof) == Rr.Rd{Wn.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, Wn.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>)
-    -> MQS(d, z, I, N, n, p, eof, e, os, pos, total, flg, h, Qt, rest, n0, pad, fs, ps, Q, F, G):
+    +e: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +total: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32,
+    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), flg, h, crc, cnt, total, eof) == Rr.Rd{Wn.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, Wn.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>)
+    -> MQS(d, z, I, N, n, p, eof, e, os, pos, total, flg, h, crc, cnt, Qt, rest, n0, pad, fs, ps, Q, F, G):
   match r:
     case (+q, r1):
       match r1:
@@ -63,24 +65,24 @@ def MPS(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bo
 
 # Exported: at the input's end, the header's rest in the window
 def MS.t(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool},
-    +flg: U32, +h: Rr.Hp, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp},
+    +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, +hvh: {Gs.hv(flg, h) == True{} : Bool}, +hok: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool},
     +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, R, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +Q: Nat, +hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
     +e: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +total: U32,
     +hX: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == False{} : Bool})
-    -> MQS(d, z, I, N, n, p, True{}, e, os, pos, total, flg, h, Nat.add(P, Pk.lenn(X)), R, n0, pad, fs, ps, Q, F, G):
+    -> MQS(d, z, I, N, n, p, True{}, e, os, pos, total, flg, h, crc, cnt, Nat.add(P, Pk.lenn(X)), R, n0, pad, fs, ps, Q, F, G):
   +Qt = Nat.add(P, Pk.lenn(X))
-  MPS(d, z, I, N, n, p, True{}, Qt, hX, Gp.QZ(z, I, N, Qt, hzI, hX), R, RSX(z, I, P, X, R, hY), n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, F, hsF, total, flg, h,
-    (Lk.posn(X, p), (Gq.SQ.t(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, Arr.AR.toArr(Pk.packr(e, os)), pos, total, hX), Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX))))
+  MPS(d, z, I, N, n, p, True{}, Qt, hX, Gp.QZ(z, I, N, Qt, hzI, hX), R, RSX(z, I, P, X, R, hY), n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, F, hsF, total, flg, h, crc, cnt,
+    (Lk.posn(X, p), (Gq.SQ.t(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hok, Arr.AR.toArr(Pk.packr(e, os)), pos, total, hX), Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX))))
 
 # Exported: before the input's end, the header's rest and 1024 bytes after
 # it in the window
 def MS.f(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool},
-    +flg: U32, +h: Rr.Hp, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp},
+    +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, +hvh: {Gs.hv(flg, h) == True{} : Bool}, +hok: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool},
     +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, R, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +Q: Nat, +hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
     +e: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +total: U32,
     +hf: {Nat.is_lt(N, Nat.add(Nat.add(P, Pk.lenn(X)), 1024n)) == False{} : Bool})
-    -> MQS(d, z, I, N, n, p, False{}, e, os, pos, total, flg, h, Nat.add(P, Pk.lenn(X)), R, n0, pad, fs, ps, Q, F, G):
+    -> MQS(d, z, I, N, n, p, False{}, e, os, pos, total, flg, h, crc, cnt, Nat.add(P, Pk.lenn(X)), R, n0, pad, fs, ps, Q, F, G):
   +Qt = Nat.add(P, Pk.lenn(X))
   +gQ = Gp.QF(N, Qt, hf)
-  MPS(d, z, I, N, n, p, False{}, Qt, gQ, Gp.QZ(z, I, N, Qt, hzI, gQ), R, RSX(z, I, P, X, R, hY), n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, F, hsF, total, flg, h,
-    (Lk.posn(X, p), (Gq.SQ.f(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, Arr.AR.toArr(Pk.packr(e, os)), pos, total, hf), Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, gQ))))
+  MPS(d, z, I, N, n, p, False{}, Qt, gQ, Gp.QZ(z, I, N, Qt, hzI, gQ), R, RSX(z, I, P, X, R, hY), n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, F, hsF, total, flg, h, crc, cnt,
+    (Lk.posn(X, p), (Gq.SQ.f(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hok, Arr.AR.toArr(Pk.packr(e, os)), pos, total, hf), Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, gQ))))

@@ -9,7 +9,9 @@
 #   Gz0), out == done ++ orest, the output so far done (os ++ G == done);
 # - RS (AScan{flg, h}): the header's rest X then R, the member's data and
 #   on (MD<R, o, tl, Q>: gsn's MX's data facts), out == done ++ (o ++ o2),
-#   tl's members Gz0<tl, o2>, nothing of o out yet;
+#   tl's members Gz0<tl, o2>, nothing of o out yet; h a valid phase and
+#   the header CRC16's check, carried from crc and cnt over X (ghs's hcs),
+#   flags nothing;
 # - RM (AMem): wstep's snapshot s with INV over the tail TM(pad, z from B,
 #   z) (B the trailer's absolute byte), the member's output so far D (os
 #   ++ G == D over done), the CRC register and count D's;
@@ -28,6 +30,8 @@ import ./gsj.bend as Gj
 import ./gsn.bend as Gn
 import ./gsb.bend as Gb
 import ./gsv.bend as Gv
+import ./ghs.bend as Gs
+import ./ghw.bend as Gw
 import ./gzwf.bend as Wf
 import ../../crc32/crc32.bend as Crc32
 import ../../deflate/proof/spec.bend as S
@@ -232,7 +236,7 @@ def RH(+K: Km, -zz: Wn.Wz, +from: U32, +first: Bool, +d: Nat, +z: List<&2, U32>,
   {m == Nat.add(3n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>
 
 # AScan{flg, h}
-def RS(+K: Km, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
+def RS(+K: Km, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
   Sigma<&2, &2, Nat, P => Sigma<&2, &2, U32, p => Sigma<&2, &2, List<&2, U32>, os => Sigma<&2, &2, U32, pos => Sigma<&2, &2, List<&2, U32>, done =>
   Sigma<&2, &2, List<&2, U32>, X => Sigma<&2, &2, List<&2, U32>, R => Sigma<&2, &2, List<&2, U32>, o => Sigma<&2, &2, List<&2, U32>, tl => Sigma<&2, &2, List<&2, U32>, o2 =>
   Sigma<&2, &2, {zz == Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos) : Wn.Wz}, _ =>
@@ -246,9 +250,11 @@ def RS(+K: Km, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +d: Nat, +z: List<&
   Sigma<&2, &2, {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Sp.is_bytes(X) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, _ =>
+  Sigma<&2, &2, {Gs.hv(flg, h) == True{} : Bool}, _ =>
+  Sigma<&2, &2, {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool}, _ =>
   Sigma<&2, &2, MD<K, R, o, tl, Q>, _ =>
   Sigma<&2, &2, NX(K, o, tl, o2), _ =>
-  {m == Nat.add(2n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>>>>>>>>
+  {m == Nat.add(2n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>>>>>>>>>>
 
 # the status a run's stop gives
 def ks(+k: Ws.Sk) -> Rr.Rs:
@@ -463,7 +469,7 @@ def RA(+K: Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bo
     case Rr.AFirst{}:
       RH(K, zz, from, True{}, d, z, I, N, n, e, lim, Q, G, out, m)
     case Rr.AScan{+flg, +hp}:
-      RS(K, zz, from, flg, hp, d, z, I, N, n, e, lim, Q, G, out, m)
+      RS(K, zz, from, flg, hp, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
 
 # Exported: the reader's invariant in the window (any status but damage;
 # go steps while it is RGo)
