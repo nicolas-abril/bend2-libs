@@ -8,6 +8,9 @@ import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as S
+import ./wdrive.bend as Wd
+import ../u64/u64.bend as U64
+import ./batches.bend as Bt
 
 # Inflating what deflate wrote gives the bytes back, at every level, for
 # every input of at most 16 MiB.
@@ -80,6 +83,22 @@ law stream_cons:
   for h: List<&2, U32>
   {Lk.catb(R.stream_parts(level, Con{b, Con{c, u}}, h, []), []) == Lk.lapp(Lk.catb(D.parts_list(R.batch_parts(level, R.carry(h), b, False{}), []), []), Lk.catb(R.stream_parts(level, Con{c, u}, R.push_bytes(b, h), []), [])) : List<&2, U32>}
 
+# The stream's size, for inputs of any size
+# -----------------------------------------
+# How far the encoder can expand its input: the batched stream of any
+# batches that fit (batches.bend's batches_fit: each at most 60 chunks, its
+# U32 count exact; any number of batches, any total size), at every level,
+# each batch compressed with the bytes before it as the dictionary and only
+# the last final, is at most 3/2 of the bytes and 91.5 bytes a batch more:
+# 2 |stream| <= 3 |bytes| + 183 batches. (Level 0 writes stored blocks, 5
+# bytes per 65535; above, a block falls back to stored when coding would
+# not pay.)
+law stream_size:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  {Nat.is_lt(Nat.double(Pk.lenn(R.stream_bytes(level, bs))), 1n+Nat.add(Nat.mul(3n, Pk.lenn(R.all_bytes(bs))), Nat.mul(Bt.batch_count(bs), 183n))) == True{} : Bool}
+
 # The codec against the specification (SPEC.bend)
 # -----------------------------------------------
 
@@ -103,6 +122,19 @@ law conforms_stream:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
 
+# ... for inputs of any size: any batches that fit (batches.bend's
+# batches_fit: each at most 60 chunks, its U32 count exact), at least one
+# (no batch writes no stream), any number of them and any total size, give
+# a stream SPEC.bend accepts, decoding to all the bytes, with nothing after
+# it. (SPEC.bend has no size bound; LAWS.bend's stream_size bounds the
+# stream's length.)
+law conforms_stream_u64:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for ne: {Nat.is_lt(0n, Bt.batch_count(bs)) == True{} : Bool}
+  S.Inflate<R.stream_bytes(level, bs), BL.bytes(R.all_bytes(bs)), []>
+
 # The decoder reads DEFLATE up to 1 GiB, as tar x reads it: complete
 # (below) for bytes and outputs of at most 1 GiB, with the bytes packed as
 # a reader packs a file (inflate_stream: BL.pack_sized, an array sized to
@@ -115,6 +147,35 @@ law complete_large:
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   {R.inflate_stream(z, BL.len(out)) == out : List<&2, U32>}
+
+# The decoder through a sliding window (window.bend), as tar x streams it:
+# on bytes z that begin with any stream SPEC.bend accepts, decoding to out,
+# followed by any tail (z and out of any size below 2^64: the driver keeps
+# absolute offsets as U64s), the windowed inflater driven over z
+# (wdrive.bend: the input whole in one array, or in windows of 2^(d + 2)
+# bytes filled from z, Wd.inputs_ok; a caller that asks each time to drop
+# at least 32 KiB of the output window, any such requests ss; the last
+# 32 KiB are kept as the history) reads the stream to its end, stopping at
+# the byte where the tail starts (|z| - |tail|), and each window it shows
+# holds out's bytes from its base on, the last ending where out ends
+# (Wd.ok). The fuel: at least 4 runs a byte of input and 2^20 more (P).
+law window_complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for tail: List<&2, U32>
+  for v: S.Inflate<z, out, tail>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for ss: List<&2, U32>
+  for big: {Wd.all_ge(ss, 32768) == True{} : Bool}
+  for d: Nat
+  for cin: U32
+  for inp: {Wd.inputs_ok(z, d, cin) == True{} : Bool}
+  for P: Nat
+  for hp: {Arr.AR.P2(20n) == P : Nat}
+  for fuel: Nat
+  for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
+  {Wd.ok(out, Nat.sub(Pk.lenn(z), Pk.lenn(tail)), Wd.run(fuel, z, ss, d, cin)) == True{} : Bool}
 
 # The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
 # accepts, decoding to out (at most 16 MiB), followed by any tail, inflate

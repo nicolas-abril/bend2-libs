@@ -65,6 +65,15 @@ value, 0xCBF43926.
       for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
       {Crc32.pure(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}
 
+- `fast_any`, `segment_any`: `fast` is `pure` from any start, an
+  unaligned one too, and so `segment` holds from any start (stated on
+  `fast`, with `hs: {U32.to_nat(start) == Pk.lenn(acc) : Nat}`); the
+  streaming gzip reader CRCs each run's bytes from wherever they start in
+  its output window:
+
+      {Crc32.fast(a, start, n, prior) == Crc32.pure(a, start, n, prior) : Array<U32> & U32}
+      {Crc32.fast(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), start, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}
+
 - `append`: a long input in pieces: the CRC of `xs` then `ys` is the CRC
   of `ys` with `xs`'s CRC as the prior:
 
@@ -82,7 +91,11 @@ table entry once, by walking the index bits (`crcw.bend` is generated:
 slicing algebra; `crcf.bend`'s `FAST` puts them together; every array is a
 tree (`gralha-proof-kit`'s `TOFS`). `crcp.bend` is `packed`: `fast` over the
 packed bytes reads them in order (`PMA`), the fold `list` (`EXT`, and
-`SEG` after any bytes for `segment`), and `append` (`APP`).
+`SEG` after any bytes for `segment`), and `append` (`APP`). `crcu.bend`
+(generated: `python3 gen_crcu.py crcu.bend` in `crc32/proof`) is
+`fast_any`: from an unaligned start `fast` takes the 1 to 3 bytes to the
+word boundary one at a time (`crcf.bend`'s byte steps), then runs as from
+the boundary (`FBT2`); `SEGX` is `SEG` from any start.
 
 Check with `bend PROOF.bend` (ALL PROOFS CHECK), or on the cluster from the
 bend2-libs root: `BEND2=<stock bend2> bun tools/rchk.ts crc32/PROOF.bend`.

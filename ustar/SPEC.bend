@@ -17,10 +17,12 @@
 #   (any bytes); the type flag is kept as it is (0 or NUL: a regular file);
 # - typeflag x (a pax extended header): its records are "len key=value\n",
 #   len counting the whole record; the last path record, if any, is the
-#   next entry's path (an empty value deletes it: the header's name
-#   stands); at most one x before an entry, and an entry must
-#   follow it; other keys are ignored, so a pax size record (for data over
-#   8 GiB) is outside this specification;
+#   next entry's path, and the last size record, if any, its size, in
+#   decimal digits (an empty value deletes either: the header's own field
+#   stands); the entry's header's size field is then not read (bsdtar
+#   writes 12 octal digits there from 8 GiB, base-256 from 64 GiB); at most
+#   one x before an entry, and an entry must follow it; other keys are
+#   ignored. A size is any Nat: the archives are of any size;
 # - typeflag g (pax global records) is skipped;
 # - the archive ends with two or more zero blocks, and nothing else.
 import Base
@@ -174,9 +176,14 @@ def path_of(+blk: List<&2, U32>) -> List<&2, U32>:
   path_of.if(cstr(field(blk, 0n, 100n)), p, List.is_empty(&2, U32, p))
 
 # `Header<blk, kind, path, size>`: blk is a ustar header block of type
-# flag kind (byte 156), for path, whose data is size bytes
+# flag kind (byte 156), for path, whose data is size bytes (its size field)
 type Header<-blk: List<&2, U32>, -kind: U32, -path: List<&2, U32>, -size: Nat> is Data:
   Header{hl: {List.length(&2, U32, blk) == 512n : Nat}, hm: {bytes_eq(field(blk, 257n, 6n), MAGIC()) == True{} : Bool}, hv: {bytes_eq(field(blk, 263n, 2n), VERSION()) == True{} : Bool}, sd: List<&2, U32>, sz: Octal<field(blk, 124n, 12n), sd>, hs: {octn(sd) == size : Nat}, cd: List<&2, U32>, ck: Octal<field(blk, 148n, 8n), cd>, hc: {oct32(cd) == checksum(blk) : U32}, hk: {at(blk, 156n) == kind : U32}, hp: {path_of(blk) == path : List<&2, U32>}}
+
+# `HeaderP<blk, kind, path>`: blk is a header block as Header says, but
+# for its size field, which is not read (a pax size record gives the size)
+type HeaderP<-blk: List<&2, U32>, -kind: U32, -path: List<&2, U32>> is Data:
+  HeaderP{hl: {List.length(&2, U32, blk) == 512n : Nat}, hm: {bytes_eq(field(blk, 257n, 6n), MAGIC()) == True{} : Bool}, hv: {bytes_eq(field(blk, 263n, 2n), VERSION()) == True{} : Bool}, cd: List<&2, U32>, ck: Octal<field(blk, 148n, 8n), cd>, hc: {oct32(cd) == checksum(blk) : U32}, hk: {at(blk, 156n) == kind : U32}, hp: {path_of(blk) == path : List<&2, U32>}}
 
 # pax records
 # -----------
@@ -240,6 +247,37 @@ def nonempty(m: Maybe<&2, List<&2, U32>>) -> Maybe<&2, List<&2, U32>>:
 def pax_path(kvs: List<&2, Kv>) -> Maybe<&2, List<&2, U32>>:
   nonempty(last_path(kvs))
 
+# the value of the last "size" record
+def last_size(kvs: List<&2, Kv>) -> Maybe<&2, List<&2, U32>>:
+  match kvs:
+    case Nil{}:
+      None{}
+    case Kv{k, +v} <> t:
+      last_path.if(v, last_size(t), bytes_eq(k, [115, 105, 122, 101]))
+
+def size_val(m: Maybe<&2, List<&2, U32>>) -> Maybe<&2, Nat>:
+  match m:
+    case None{}:
+      None{}
+    case Some{v}:
+      Some{decn(v)}
+
+# the size the records give the next entry: the last "size" record's
+# value, in decimal (an empty one deletes it, as for the path)
+def pax_size(kvs: List<&2, Kv>) -> Maybe<&2, Nat>:
+  size_val(nonempty(last_size(kvs)))
+
+# a size record's value (if any, not empty) is decimal digits
+def size_ok.go(m: Maybe<&2, List<&2, U32>>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{v}:
+      ddigits(v)
+
+def size_ok(kvs: List<&2, Kv>) -> Bool:
+  size_ok.go(nonempty(last_size(kvs)))
+
 # Archives
 # --------
 
@@ -247,17 +285,31 @@ def pax_path(kvs: List<&2, Kv>) -> Maybe<&2, List<&2, U32>>:
 type Ent is Data:
   Ent{kind: U32, path: List<&2, U32>, data: List<&2, U32>}
 
-# what a pax x header before an entry says about it
+# what a pax x header before an entry says about it: its path and size
 type Ov is Data:
   NoPax{}
-  PaxPath{path: Maybe<&2, List<&2, U32>>}
+  Pax{path: Maybe<&2, List<&2, U32>>, size: Maybe<&2, Nat>}
 
 def pick_path(ov: Ov, p: List<&2, U32>) -> List<&2, U32>:
   match ov:
     case NoPax{}:
       p
-    case PaxPath{m}:
+    case Pax{m, z}:
       Maybe.default(&2, List<&2, U32>, m, p)
+
+def ov_size(ov: Ov) -> Maybe<&2, Nat>:
+  match ov:
+    case NoPax{}:
+      None{}
+    case Pax{m, z}:
+      z
+
+# `EHdr<ov, blk, kind, path, size>`: an entry's header block: its own
+# size field gives the size (Own), or a pax size record before it does
+# (Over: then the size field is not read)
+type EHdr<-ov: Ov, -blk: List<&2, U32>, -kind: U32, -path: List<&2, U32>, -size: Nat> is Data:
+  Own{ho: {ov_size(ov) == None{} : Maybe<&2, Nat>}, h: Header<blk, kind, path, size>}
+  Over{ho: {ov_size(ov) == Some{size} : Maybe<&2, Nat>}, h: HeaderP<blk, kind, path>}
 
 # the padding after size bytes of data: up to a multiple of 512
 def pad512(+size: Nat) -> Nat:
@@ -269,10 +321,10 @@ type Tar<-ov: Ov, -bytes: List<&2, U32>, -es: List<&2, Ent>> is Data:
   # two or more zero blocks, then nothing
   End{hv: {ov == NoPax{} : Ov}, k: Nat, hk: {Nat.is_le(2n, k) == True{} : Bool}, hb: {bytes == List.replicate(U32, Nat.mul(512n, k), 0) : List<&2, U32>}, he: {es == [] : List<&2, Ent>}}
   # an entry: its header, its data, its padding; any type flag but x and g
-  Entry{blk: List<&2, U32>, kind: U32, path: List<&2, U32>, size: Nat, h: Header<blk, kind, path, size>, hk: {Bool.or(U32.is_eq(kind, 120), U32.is_eq(kind, 103)) == False{} : Bool}, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, es1: List<&2, Ent>, r: Tar<NoPax{}, rest, es1>, he: {es == Ent{kind, pick_path(ov, path), data} <> es1 : List<&2, Ent>}}
-  # a pax x header: its records' last path is the next entry's (what
-  # follows must be an entry: End, PaxX and PaxG all need NoPax)
-  PaxX{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 120, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, r: Tar<PaxPath{pax_path(kvs)}, rest, es>}
+  Entry{blk: List<&2, U32>, kind: U32, path: List<&2, U32>, size: Nat, h: EHdr<ov, blk, kind, path, size>, hk: {Bool.or(U32.is_eq(kind, 120), U32.is_eq(kind, 103)) == False{} : Bool}, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, es1: List<&2, Ent>, r: Tar<NoPax{}, rest, es1>, he: {es == Ent{kind, pick_path(ov, path), data} <> es1 : List<&2, Ent>}}
+  # a pax x header: its records' last path and size are the next entry's
+  # (what follows must be an entry: End, PaxX and PaxG all need NoPax)
+  PaxX{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 120, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, hz: {size_ok(kvs) == True{} : Bool}, r: Tar<Pax{pax_path(kvs), pax_size(kvs)}, rest, es>}
   # a pax g header: skipped
   PaxG{hv: {ov == NoPax{} : Ov}, blk: List<&2, U32>, path: List<&2, U32>, size: Nat, h: Header<blk, 103, path, size>, data: List<&2, U32>, pad: List<&2, U32>, rest: List<&2, U32>, hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, hd: {List.length(&2, U32, data) == size : Nat}, hp: {List.length(&2, U32, pad) == pad512(size) : Nat}, kvs: List<&2, Kv>, rs: Recs<data, kvs>, r: Tar<NoPax{}, rest, es>}
 

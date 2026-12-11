@@ -18,8 +18,11 @@ import ./proof/cs13.bend as C13
 import ./proof/cr8.bend as Cr8
 import ./proof/cr9.bend as Cr9
 import ./proof/cs14.bend as C14
+import ./proof/wtop3.bend as Wt3
 import ./proof/spec.bend as Sm
 import ./SPEC.bend as S
+import ./proof/ssz.bend as Sz
+import ./proof/cfu.bend as Cu
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -65,6 +68,12 @@ def SC(+level: U32, +b: List<&2, U32>, +c: List<&2, U32>, -u: List<&1, List<&2, 
 def Laws.stream_cons(level, b, c, u, h):
   SC(level, b, c, u, h)
 
+# stream_size: ssz's SS (per batch bln3's BLEN.all at Cb = 183, room from
+# batches_fit; stl1's EZ splits the stream at each batch; the bounds sum to
+# 3 bytes and 183 a batch), through a Data copy of the batches
+def Laws.stream_size(level, bs, fit):
+  Sz.SS(level, bs, Lk.DUP(bs), fit)
+
 # conforms: cr8's CF. The encoder's stream as the roundtrip has it (top0's
 # blocks at level 0, the chunks' RTH at level != 0, now with the last pad
 # under a byte) read as SPEC.bend's derivation by cr7's infl (blocks, cr7;
@@ -87,6 +96,13 @@ def LCS(+level: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, Lis
 def Laws.conforms_stream(level, bs, ok, big):
   LCS(level, bs, Lk.DUP(bs), ok, big)
 
+# conforms_stream_u64: cfu's CSU. As conforms_stream, with the per-batch
+# list built from batches_fit (each batch's exact count and batch_ok give
+# its 2^24 room with the dictionary: ssz's HBF) instead of bln3's BLc, so
+# no batch count or total bound; at least one batch for cr9's CS.go
+def Laws.conforms_stream_u64(level, bs, fit, ne):
+  Cu.CSU(level, bs, Lk.DUP(bs), fit, ne)
+
 # complete: cs13's complete. An Inflate derivation's blocks are a model
 # stream with its stored paddings (cs11, from cs6-cs10's bridges per
 # structure), the derivation's output is bytes (cs12), and the decoder
@@ -100,6 +116,15 @@ def Laws.complete(z, out, tail, v, okz, ok):
 # (ISTp), with the 1 GiB bounds of the stream law (d = 29).
 def Laws.complete_large(z, out, tail, v, okz, ok):
   C14.complete_large(z, out, tail, v, okz, ok)
+
+# window_complete: wtop3's WC. The drive's invariant (wdv's DI: a live
+# snapshot of the model on z's window, the windows shown so far out's
+# bytes, the fuel measure falling) holds at run's first state (wtop2's
+# CORE: inputs_ok's two modes, wtop.bend) and each run keeps it (wdv's
+# DSTEP), so the drive ends ok (DRV). Offsets in z and out are U64s (wu64);
+# the fuel bounds out by z (wratio: at most 2064 bytes per input byte).
+def Laws.window_complete(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf):
+  Wt3.WC(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf)
 
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():

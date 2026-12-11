@@ -4,17 +4,20 @@
 # archive is what tar c writes (Ustar.fill, Ustar.create_stream): for each
 # member its header (Ustar.header), its bytes (what Words.fill_at copies in
 # from the file), NUL padding up to 512 (Ustar.padding: fill skips over a
-# zeroed sink), then 1024 zero bytes (GZero{1024}).
+# zeroed sink), then 1024 zero bytes (GZero{1024}). xarchive is the tool's,
+# with any member size below 2^64 (a U64, size_of).
 #
 # unarchive is what tar x does (Ustar.walk): the bytes packed as Words.read
 # packs a file (BL.pack_sized), then walk_loop's walk with the same fuel and
 # offsets over Ustar.header_at; each member is its name and the bytes
 # tar_write hands Words.write ([off + 512, off + 512 + size)), and a
-# directory entry (kind '5') is skipped as tar_write skips it.
+# directory entry (kind '5') is skipped as tar_write skips it. The whole
+# archive is in one array, its offsets U32s: a member's size is its low word.
 import Base
 import ../byte-words/words.bend as Words
 import ./ustar.bend as Ustar
 import ../byte-words/lists.bend as BL
+import ../u64/u64.bend as U64
 
 type Member is Type:
   Member{name: String, data: List<&2, U32>}
@@ -24,13 +27,17 @@ type Member is Type:
 
 def member_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
   +n = BL.len(data)
-  BL.app(BL.str_bytes(Ustar.header(name, n)), BL.app(data, BL.zeros(U32.to_nat(Ustar.padding(n)))))
+  BL.app(BL.str_bytes(Ustar.header(name, U64.from_u32(n))), BL.app(data, BL.zeros(U32.to_nat(Ustar.pad32(n)))))
+
+# a member's size: its data's length (mod 2^64)
+def size_of(data: List<&2, U32>) -> U64.U64:
+  U64.from_nat(List.length(&2, U32, data))
 
 # what the tool (bend2-tar-demo's core.bend) writes for a member: its head
-# (Ustar.entry_head: a pax block first for a long or magic name), the
-# data, the padding
+# (Ustar.entry_head: a pax block first for a long or magic name, or a size
+# of 8 GiB or more), the data, the padding
 def xmember_bytes(+name: String, +data: List<&2, U32>) -> List<&2, U32>:
-  +n = BL.len(data)
+  +n = size_of(data)
   BL.app(BL.str_bytes(Ustar.entry_head(name, n)), BL.app(data, BL.zeros(U32.to_nat(Ustar.padding(n)))))
 
 def xarchive(ms: List<&1, Member>) -> List<&2, U32>:
@@ -81,9 +88,9 @@ def hdr_step(h: Ustar.Hdr) -> Ws:
         case True{}:
           WEnd{}
         case False{}:
-          +sz = size
+          +sz = U64.low(size)
           +o = off
-          step(a, name, o, sz, (o + 512 + sz + Ustar.padding(sz) : U32), U32.is_eq(kind, 53))
+          step(a, name, o, sz, (o + 512 + sz + Ustar.pad32(sz) : U32), U32.is_eq(kind, 53))
 
 def mcat(xs: List<&1, Member>, ys: List<&1, Member>) -> List<&1, Member>:
   match xs:
@@ -172,3 +179,21 @@ def xmembers_ok(ms: List<&1, Member>) -> Bool:
       True{}
     case Con{Member{name, data}, t}:
       nchars_ok(name) && BL.bytes_ok(data) && xmembers_ok(t)
+
+# n < 2^k, halving k times (no closed power to unfold)
+def below(k: Nat, n: Nat) -> Bool:
+  match k:
+    case 0n:
+      Nat.is_eq(n, 0n)
+    case 1n+p:
+      below(p, Nat.div(n, 2n))
+
+# the sizes conforms covers: every name under 1 GiB (its pax record's
+# length is a U32), every member's data under 2^64 bytes (its size is a
+# U64; below(64n, n) is n < 2^64)
+def xsizes_ok(ms: List<&1, Member>) -> Bool:
+  match ms:
+    case Nil{}:
+      True{}
+    case Con{Member{name, data}, t}:
+      BL.large(BL.str_bytes(name)) && below(64n, List.length(&2, U32, data)) && xsizes_ok(t)

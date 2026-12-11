@@ -12,6 +12,9 @@ import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as G
 import ../deflate/SPEC.bend as Sp
+import ./drive.bend as Dr
+import ../u64/u64.bend as U64
+import ../deflate/batches.bend as Bt
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -102,6 +105,49 @@ law size:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   {Nat.is_lt(Nat.add(Pk.lenn(GR.gz_stream(level, crc, bs, BL.len(R.all_bytes(bs)))), 20n), 1n+Lk.Bd(29n)) == True{} : Bool}
 
+# The member's size, for any batches, CRC and size: the DEFLATE stream and
+# 18 bytes (the 10-byte header and the 8-byte trailer)
+law member_size:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  {Pk.lenn(GR.gz_stream(level, crc, bs, n)) == Nat.add(Pk.lenn(R.stream_bytes(level, bs)), 18n) : Nat}
+
+# How far tar -z can expand its input, for inputs of any size: with every
+# batch fitting (gralha-deflate's batches.bend, batches_fit: at most 60 chunks, its U32
+# count exact; any number of batches), the member is at most 3/2 of the
+# bytes, 91.5 bytes a batch and 18 bytes more (gralha-deflate's
+# stream_size): 2 |member| <= 3 |bytes| + 183 batches + 36
+law size_any:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  {Nat.is_lt(Nat.double(Pk.lenn(GR.gz_stream(level, crc, bs, n))), 1n+Nat.add(Nat.add(Nat.mul(3n, Pk.lenn(R.all_bytes(bs))), Nat.mul(Bt.batch_count(bs), 183n)), 36n)) == True{} : Bool}
+
+# ... so an archive below 2^62 bytes, in fewer than 2^56 batches that fit,
+# makes a member below 2^64 bytes (the bound source_complete reads)
+law size_u64:
+  for level: U32
+  for crc: U32
+  for bs: List<&1, List<&2, U32>>
+  for n: U32
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for hn: {Nat.is_lt(Pk.lenn(R.all_bytes(bs)), U64.up(62n, 1n)) == True{} : Bool}
+  for hj: {Nat.is_lt(Bt.batch_count(bs), U64.up(56n, 1n)) == True{} : Bool}
+  {Nat.is_lt(Pk.lenn(GR.gz_stream(level, crc, bs, n)), U64.up(64n, 1n)) == True{} : Bool}
+
+# How far a gzip file can expand: the members' output is at most 2^15
+# bytes per byte of the file (each DEFLATE symbol, a bit or more, adds at
+# most 258 bytes; gralha-deflate's wratio), for any SPEC-valid file
+law output_bound:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  {Nat.is_lt(Pk.lenn(out), 1n+Nat.mul(Pk.lenn(z), U64.up(15n, 1n))) == True{} : Bool}
+
 # What the encoder writes. The header (Gz.header on a new Sink): ID1 31,
 # ID2 139, CM 8 (DEFLATE), FLG 0, MTIME 0 (four bytes), XFL (2 at level 9,
 # 4 at level 1, else 0), OS 3 (Unix)
@@ -140,6 +186,20 @@ law conforms:
   for big: {BL.large(R.all_bytes(bs)) == True{} : Bool}
   G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), BL.bytes(R.all_bytes(bs))>
 
+# ... for inputs of any size: any batches that fit (gralha-deflate's
+# batches.bend batches_fit: each at most 60 chunks, its U32 count exact),
+# at least one, any number of them and any total size, with the bytes'
+# CRC-32 and their count modulo 2^32 (ISIZE, as RFC 1952 has it) in the
+# trailer, make a gzip file SPEC.bend accepts, one member, decompressing to
+# the bytes. (SPEC.bend has no size bound; size_u64 bounds the file below
+# 2^64 bytes for inputs below 2^62 bytes in fewer than 2^56 batches.)
+law conforms_u64:
+  for level: U32
+  for bs: List<&1, List<&2, U32>>
+  for fit: {Bt.batches_fit(bs) == True{} : Bool}
+  for ne: {Nat.is_lt(0n, Bt.batch_count(bs)) == True{} : Bool}
+  G.Gzip<GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, U32.from_nat(Pk.lenn(R.all_bytes(bs)))), BL.bytes(R.all_bytes(bs))>
+
 # tar x -z reads gzip: any gzip file SPEC.bend accepts (one member or
 # several end to end, as RFC 1952 allows and gzip, pigz, bsdtar and GNU tar
 # read; any writer, any optional header fields), of at most 1 GiB
@@ -152,6 +212,63 @@ law complete:
   for okz: {BL.large(z) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   {GR.gunzip_verified(z) == (True{}, out) : Bool & List<&2, U32>}
+
+# tar x -z, streaming: the one-pass reader's source (reader.bend's gs_*:
+# the input read window by window, the output decoded into a window the
+# caller looks at and hands back) reads any gzip file SPEC.bend accepts, of
+# any size below 2^64 decompressing to any size below 2^64 (the source
+# keeps absolute offsets as U64s; a member's count is checked against
+# ISIZE mod 2^32, as RFC 1952 defines it), to its end, every member
+# checked, for a caller that asks each time to drop at least 32 KiB of the
+# output window (any such requests ss; the source keeps the last 32 KiB of
+# history, Rr.drop_for): each window it shows holds the output's bytes from
+# its base on, and the last ends where the output ends (Dr.ok). The input
+# is the whole file in one array, or windows of 2^(din + 2) bytes
+# (Dr.inputs_ok); the fuel is at least 4 steps a byte of input and 2^20
+# more (P).
+law source_complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for ss: List<&2, U32>
+  for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
+  for d: Nat
+  for cin: U32
+  for din: Nat
+  for inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}
+  for P: Nat
+  for hp: {Arr.AR.P2(20n) == P : Nat}
+  for fuel: Nat
+  for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
+  {Dr.ok(out, Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
+
+# ... and stops at damage: bytes z that SPEC.bend calls damaged (as law
+# rejected: no bytes; members, perhaps none, then bytes that cannot begin a
+# member; or members then one whose CRC32 or ISIZE is not its data's, then
+# anything), z and what its members up to the damage decompress to below
+# 2^64 bytes, z bytes, driven as source_complete's, end in a bad status
+# (Dr.bad: RBadCrc, RBadSize or RBadData). The windows shown before it are
+# not claimed to be anything.
+law source_rejected:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for isb: {Sp.is_bytes(z) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for ss: List<&2, U32>
+  for big: {Dr.all_ge(ss, 32768) == True{} : Bool}
+  for d: Nat
+  for cin: U32
+  for din: Nat
+  for inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}
+  for P: Nat
+  for hp: {Arr.AR.P2(20n) == P : Nat}
+  for fuel: Nat
+  for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
+  {Dr.bad(Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
 
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------

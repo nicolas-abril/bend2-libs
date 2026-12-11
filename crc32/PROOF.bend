@@ -14,6 +14,7 @@ import ../proof-kit/gget.bend as G
 import ./proof/crcf.bend as CF
 import ./proof/crcp.bend as Cp
 import ./proof/crc.bend as Crc
+import ./proof/crcu.bend as Cu
 import ../byte-words/lists.bend as BL
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/lists.bend as Lk
@@ -93,3 +94,26 @@ def KP(-a: Array<U32>, +s: U32, +n: U32, +prior: U32, sa: Sigma<&2, &2, Arr.D.BT
 
 def Laws.keeps(a, start, n, prior):
   KP(a, start, n, prior, G.TOFS(a))
+
+# fast_any: crcu's FASTS (from any start: the bytes to the word boundary,
+# then crcf's FBT2) on the array's tree
+def FY(-a: Array<U32>, +s: U32, +n: U32, +prior: U32, sa: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>) -> {Crc32.fast(a, s, n, prior) == Crc32.pure(a, s, n, prior) : Array<U32> & U32}:
+  match sa:
+    case (+t, +et):
+      -P = Array<U32> & U32
+      Equal.trans(P, Crc32.fast(a, s, n, prior), Crc32.fast(Arr.AR.toArr(t), s, n, prior), Crc32.pure(a, s, n, prior),
+        Equal.cong(Array<U32>, P, x => Crc32.fast(x, s, n, prior), a, Arr.AR.toArr(t), Equal.sym(Array<U32>, Arr.AR.toArr(t), a, et)),
+        Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), s, n, prior), Crc32.pure(Arr.AR.toArr(t), s, n, prior), Crc32.pure(a, s, n, prior),
+          Cu.FASTS(t, s, n, prior),
+          Equal.cong(Array<U32>, P, x => Crc32.pure(x, s, n, prior), Arr.AR.toArr(t), a, et)))
+
+def Laws.fast_any(a, start, n, prior):
+  FY(a, start, n, prior, G.TOFS(a))
+
+# segment_any: crcu's SEGX (crcp's SEG from any start)
+def SGX(+d: Nat, +hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +acc: List<&2, U32>, +xs: List<&2, U32>, +hb: {Nat.is_lt(Nat.add(Pk.lenn(acc), Pk.lenn(xs)), Lk.Bd(d)) == True{} : Bool}, +s: U32, +hs: {U32.to_nat(s) == Pk.lenn(acc) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +prior: U32)
+    -> {Crc32.fast(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), s, n, prior) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, acc))), Crc32.list(prior, xs)) : Array<U32> & U32}:
+  Cu.SEGX(d, Pk.lt.pred(d, 32n, Pk.lt.pred(1n+d, 32n, hd)), hd, acc, xs, hb, s, hs, n, hn, prior)
+
+def Laws.segment_any(d, hd, acc, xs, hb, start, hs, n, hn, prior):
+  SGX(d, hd, acc, xs, hb, start, hs, n, hn, prior)
