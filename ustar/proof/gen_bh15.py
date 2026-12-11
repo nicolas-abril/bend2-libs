@@ -60,6 +60,7 @@ import ./bh11.bend as H11
 import ./bh12.bend as H12
 import ./bh13.bend as H13
 import ./bh14.bend as H14
+import ./ux5.bend as X5
 
 def RPL(k: Nat) -> {{List.length(&2, U32, List.replicate(U32, k, 0)) == k : Nat}}:
   match k:
@@ -114,9 +115,9 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +EN = U.entry_name(P, List.length(&2, U32, P), False{{}})
   +LKF = U.bpick(Nat.is_lt(100n, List.length(&2, U32, lk)), U.LONGLINK(U32.is_eq(kind, 49)), lk)
   +HB = BL.str_bytes(Hd.head(m))
-  +eM = Equal.trans(List<&2, U32>, HB, U.bsd_head.if(List.is_empty(&2, U32, R), b, R), H, BH.HEADN(m, N, eN, ok), Equal.trans(List<&2, U32>, U.bsd_head.if(List.is_empty(&2, U32, R), b, R), U.bsd_head.if(False{{}}, b, R), H, Equal.cong(Bool, List<&2, U32>, z => U.bsd_head.if(z, b, R), List.is_empty(&2, U32, R), False{{}}, he), H14.LA3(XB, R, PAD, MB)))
+  +eM = Equal.trans(List<&2, U32>, HB, U.bsd_head.if(List.is_empty(&2, U32, R), b, R), H, BH.HEADN(m, N, eN, ok), Equal.trans(List<&2, U32>, U.bsd_head.if(List.is_empty(&2, U32, R), b, R), U.bsd_head.if(False{{}}, b, R), H, Equal.cong(Bool, List<&2, U32>, z => U.bsd_head.if(z, b, R), List.is_empty(&2, U32, R), False{{}}, he), X5.LA3(XB, R, PAD, MB)))
   +hxH = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(HB, rest)), BL.app(pre, BL.app(H, rest)), hx, Equal.cong(List<&2, U32>, List<&2, U32>, z => BL.app(pre, BL.app(z, rest)), HB, H, eM))
-  +eX = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(H, rest)), BL.app(pre, BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest))))), hxH, Equal.cong(List<&2, U32>, List<&2, U32>, z => BL.app(pre, z), BL.app(H, rest), BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest)))), Equal.sym(List<&2, U32>, BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest)))), BL.app(H, rest), H14.AS4(XB, R, PAD, MB, rest))))
+  +eX = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(H, rest)), BL.app(pre, BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest))))), hxH, Equal.cong(List<&2, U32>, List<&2, U32>, z => BL.app(pre, z), BL.app(H, rest), BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest)))), Equal.sym(List<&2, U32>, BL.app(XB, BL.app(R, BL.app(PAD, BL.app(MB, rest)))), BL.app(H, rest), X5.AS4(XB, R, PAD, MB, rest))))
   +hby = Equal.trans(Bool, BL.bytes_ok(H), BL.bytes_ok(HB), True{{}}, Equal.cong(List<&2, U32>, Bool, z => BL.bytes_ok(z), H, HB, Equal.sym(List<&2, U32>, HB, H, eM)), Equal.trans(Bool, BL.bytes_ok(HB), BL.chars_ok(Hd.head(m)), True{{}}, Equal.sym(Bool, BL.chars_ok(Hd.head(m)), BL.bytes_ok(HB), H5.CB(Hd.head(m))), H5.HBYTES(m, N, eN, ok)))
   +hbH = Equal.trans(Bool, U.is_bytes(H), BL.bytes_ok(H), True{{}}, H10.IBB(H), hby)
   +hbXB = X1.IB.l(XB, BL.app(R, BL.app(PAD, MB)), hbH)
@@ -126,8 +127,8 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +lbX = Equal.trans(Nat, Pk.lenn(XB), List.length(&2, U32, XB), 512n, Equal.sym(Nat, List.length(&2, U32, XB), Pk.lenn(XB), SL.LEN(XB)), H1.XBL(b, R))
   +lbM = Equal.trans(Nat, Pk.lenn(MB), List.length(&2, U32, MB), 512n, Equal.sym(Nat, List.length(&2, U32, MB), Pk.lenn(MB), SL.LEN(MB)), H1.MBL(b))
   +eP = RPL(U.pad512(List.length(&2, U32, R)))
-  +hbd = H14.L.hsb({L5})
-  +hsb = H14.L.sb({L5})
+  +hbd = X5.L.hsb({L5})
+  +hsb = X5.L.sb({L5})
   # the x header
   +W1 = BL.app(R, BL.app(PAD, BL.app(MB, rest)))
   +hM1 = H12.BPAST(pre, XB, W1, xs, eX, H1.XBL(b, R))
@@ -137,10 +138,10 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +eH1 = Equal.trans(Ustar.Hdr, Ustar.header_at({A}, off, n), Ustar.Hdr{{{A}, X1.bs(U.path_of(XB)), X3.zs(XB), 120, off, False{{}}}}, Ustar.Hdr{{{A}, X1.bs(U.path_of(XB)), U64.from_u32(BL.len(R)), 120, off, False{{}}}}, e1a, Equal.cong(U64.U64, Ustar.Hdr, z => Ustar.Hdr{{{A}, X1.bs(U.path_of(XB)), z, 120, off, False{{}}}}, X3.zs(XB), U64.from_u32(BL.len(R)), ezX))
   # the main block, past the records
   +P1 = BL.app(pre, BL.app(XB, BL.app(R, PAD)))
-  +hx1 = H14.N.x(xs, pre, XB, R, PAD, BL.app(MB, rest), eX)
-  +hoff1 = H14.N.off({L5})
+  +hx1 = X5.N.x(xs, pre, XB, R, PAD, BL.app(MB, rest), eX)
+  +hoff1 = X5.N.off({L5})
   +Q1 = Nat.add(q, Nat.add(128n, Pk.q4(Nat.add(U32.to_nat(BL.len(R)), U32.to_nat(Ustar.pad32(BL.len(R)))))))
-  +hQ1 = H14.N.q({L5}, q, hq)
+  +hQ1 = X5.N.q({L5}, q, hq)
   +hM2 = H12.BPAST(P1, MB, rest, xs, hx1, H1.MBL(b))
   +eH2 = H11.MRS(d, hd, h2, xs, t, ht, hw, P1, {MSP}, {MF}, {ML}, rest, hx1, {nx}, hoff1, Q1, hQ1, n, hn, hM2, hbMB)
   +e1 = H14.PXH({wa}, XB, R, PAD, MB, rest, eX, lbX, eP, hbR, off, hoff, n, hn, X1.bs(U.path_of(XB)), eH1, X1.bs(U.path_of(MB)), X3.zs(MB), kind, eH2)
@@ -161,7 +162,7 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +hz = H9.NZS(path, Arr.BP.and.l(T.nchars_ok(path), Nat.is_lt(String.length(path), N), sp))
   # the records
   +kvs = C2.bsd_kvs(b)
-  +hB11 = R11(List.length(&2, U32, R), Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Pk.lenn(pre), Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), List.length(&2, U32, R)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(R)), Pk.lenn(BL.app(pre, XB)), Nat.add(Pk.lenn(pre), 512n), H14.L.l2(pre, XB, lbX)), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(Pk.lenn(pre), 512n), z), Pk.lenn(R), List.length(&2, U32, R), Equal.sym(Nat, List.length(&2, U32, R), Pk.lenn(R), SL.LEN(R)))), Lk.Bd(d), H14.L.b3({L5}))
+  +hB11 = R11(List.length(&2, U32, R), Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Pk.lenn(pre), Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), List.length(&2, U32, R)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(R)), Pk.lenn(BL.app(pre, XB)), Nat.add(Pk.lenn(pre), 512n), X5.L.l2(pre, XB, lbX)), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(Pk.lenn(pre), 512n), z), Pk.lenn(R), List.length(&2, U32, R), Equal.sym(Nat, List.length(&2, U32, R), Pk.lenn(R), SL.LEN(R)))), Lk.Bd(d), X5.L.b3({L5}))
   +BM = BL.str_bytes(X1.bs(U.path_of(MB)))
   +eLP = Equal.trans(Maybe<&2, List<&2, U32>>, U.last_path(kvs), U.last_key(kvs, U.KPATH()), C3.KM(U.path_pax(P), P), H13.LKP(kvs), C3.LK_PATH({bha}))
   +eN1 = Equal.trans(List<&2, U32>, BL.str_bytes({NM}), U.pick_path(U.Pax{{U.pax_path(kvs), U.pax_size(kvs)}}, BM), U.pick_path(U.Pax{{U.nonempty(C3.KM(U.path_pax(P), P)), U.pax_size(kvs)}}, BM), X2.PXN(R, kvs, C2.RECSB(b, d, h2, Equal.trans(Bool, Nat.is_lt(Nat.add(List.length(&2, U32, R), 11n), Lk.Bd(d)), Nat.is_lt(Nat.add(List.length(&2, U32, R), 11n), Lk.Bd(d)), True{{}}, {{==}}, hB11)), X1.bs(U.path_of(MB)), d, h2, hbd), Equal.cong(Maybe<&2, List<&2, U32>>, List<&2, U32>, z => U.pick_path(U.Pax{{U.nonempty(z), U.pax_size(kvs)}}, BM), U.last_path(kvs), C3.KM(U.path_pax(P), P), eLP))
@@ -176,8 +177,8 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
     Equal.trans(Nat, String.length(Hd.head(m)), List.length(&2, U32, HB), LH, Equal.sym(Nat, List.length(&2, U32, HB), String.length(Hd.head(m)), B5.SNL(Hd.head(m))),
       Equal.trans(Nat, List.length(&2, U32, HB), List.length(&2, U32, H), LH, Equal.cong(List<&2, U32>, Nat, z => List.length(&2, U32, z), HB, H, eM), SL.LEN(H))))
   +ePH = Equal.trans(Nat, Nat.add(Pk.lenn(pre), LH), Pk.lenn(BL.app(pre, H)), Nat.add(Pk.lenn(P1), 512n), Equal.sym(Nat, Pk.lenn(BL.app(pre, H)), Nat.add(Pk.lenn(pre), LH), Lk.lenn.app(pre, H)),
-    Equal.trans(Nat, Pk.lenn(BL.app(pre, H)), Pk.lenn(BL.app(P1, MB)), Nat.add(Pk.lenn(P1), 512n), Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), BL.app(pre, H), BL.app(P1, MB), H14.AS4(pre, XB, R, PAD, MB)), H14.L.l2(P1, MB, lbM)))
-  +hBH = Nt.lt.sub(Nat.add(Pk.lenn(pre), LH), Pk.lenn(BL.app(pre, H)), Lk.Bd(d), Equal.sym(Nat, Pk.lenn(BL.app(pre, H)), Nat.add(Pk.lenn(pre), LH), Lk.lenn.app(pre, H)), H14.PBD(d, xs, hw, BL.app(pre, H), rest, H14.SH(xs, pre, H, rest, hxH)))
+    Equal.trans(Nat, Pk.lenn(BL.app(pre, H)), Pk.lenn(BL.app(P1, MB)), Nat.add(Pk.lenn(P1), 512n), Equal.cong(List<&2, U32>, Nat, z => Pk.lenn(z), BL.app(pre, H), BL.app(P1, MB), X5.AS4(pre, XB, R, PAD, MB)), X5.L.l2(P1, MB, lbM)))
+  +hBH = Nt.lt.sub(Nat.add(Pk.lenn(pre), LH), Pk.lenn(BL.app(pre, H)), Lk.Bd(d), Equal.sym(Nat, Pk.lenn(BL.app(pre, H)), Nat.add(Pk.lenn(pre), LH), Lk.lenn.app(pre, H)), X5.PBD(d, xs, hw, BL.app(pre, H), rest, X5.SH(xs, pre, H, rest, hxH)))
   +u1 = Lk.uadd(d, h2, off, Hd.head_len(m), Pk.lenn(pre), LH, hoff, eHL, hBH)
   +u2 = Wh.SUB512((off + Hd.head_len(m) : U32), Pk.lenn(P1), Equal.trans(Nat, U32.to_nat((off + Hd.head_len(m) : U32)), Nat.add(Pk.lenn(pre), LH), Nat.add(Pk.lenn(P1), 512n), u1, ePH))
   +OFF = (off + Hd.head_len(m) - 512 : U32)
