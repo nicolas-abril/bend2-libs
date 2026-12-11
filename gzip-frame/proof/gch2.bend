@@ -333,6 +333,80 @@ def SK.t(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32
               +e2 = Equal.trans(Bool, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), False{}), False{}, Equal.cong(Bool, Bool, x => Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), x), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{}), False{}, e1), Nt.andF(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255))))
               Nt.clash.ft(RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, True{}), Nat.add(Pk.lenn(pre), 3n+Pk.lenn(r3))), Equal.trans(Bool, False{}, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), False{}, e2), h16))
 
+# the CRC16's shape: nothing, or (FHCRC set) two bytes, whatever they are
+def C2(c16: List<&2, U32>, on: Bool) -> Bool:
+  match on:
+    case False{}:
+      List.is_empty(&2, U32, c16)
+    case True{}:
+      Nat.is_eq(List.length(&2, U32, c16), 2n)
+
+# SPEC's hcrc_ok.if has that shape
+def C2.of.f(+hdr: List<&2, U32>, +c16: List<&2, U32>, +h: {G.hcrc_ok.if(hdr, c16, False{}) == True{} : Bool}) -> {C2(c16, False{}) == True{} : Bool}:
+  match c16:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Nt.clash.ft({C2(Con{x, t}, False{}) == True{} : Bool}, h)
+
+def C2.of.t(+hdr: List<&2, U32>, +c16: List<&2, U32>, +h: {G.hcrc_ok.if(hdr, c16, True{}) == True{} : Bool}) -> {C2(c16, True{}) == True{} : Bool}:
+  match c16:
+    case Nil{}:
+      Nt.clash.ft({C2(Nil{}, True{}) == True{} : Bool}, h)
+    case Con{+a, +r}:
+      match r:
+        case Nil{}:
+          Nt.clash.ft({C2(Con{a, Nil{}}, True{}) == True{} : Bool}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), False{}), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), False{}), False{}, Nt.andF(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)))), h))
+        case Con{+b2, +r2}:
+          match r2:
+            case Nil{}:
+              {==}
+            case Con{+c, +r3}:
+              +e1 = Nt.andF(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)))
+              +e2 = Equal.trans(Bool, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), False{}), False{}, Equal.cong(Bool, Bool, x => Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), x), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{}), False{}, e1), Nt.andF(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255))))
+              Nt.clash.ft({C2(Con{a, Con{b2, Con{c, r3}}}, True{}) == True{} : Bool}, Equal.trans(Bool, False{}, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), True{}, Equal.sym(Bool, Bool.and(U32.is_eq(a, U32.and(U32.and(G.crc32(hdr), 65535), 255)), Bool.and(U32.is_eq(b2, U32.and(U32.shrn(U32.and(G.crc32(hdr), 65535), 8n), 255)), False{})), False{}, e2), h))
+
+def C2.of(+hdr: List<&2, U32>, c16: List<&2, U32>, on: Bool, +h: {G.hcrc_ok.if(hdr, c16, on) == True{} : Bool}) -> {C2(c16, on) == True{} : Bool}:
+  match on:
+    case False{}:
+      C2.of.f(hdr, c16, h)
+    case True{}:
+      C2.of.t(hdr, c16, h)
+
+# FHCRC unset, by the shape: nothing
+def SK2.f(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +c16: List<&2, U32>, +post: List<&2, U32>, +hz: {z == BL.app(pre, BL.app(c16, post)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +h16: {C2(c16, False{}) == True{} : Bool}) -> RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, False{}), Nat.add(Pk.lenn(pre), Pk.lenn(c16))):
+  match c16:
+    case Nil{}:
+      +hb = Nt.lt.rw(Nat.add(U32.to_nat(p), U32.to_nat(0)), Nat.add(Pk.lenn(pre), 0n), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, w => Nat.add(w, 0n), U32.to_nat(p), Pk.lenn(pre), hp), PU(d, h2, z, pre, post, hz, hL, 0n, {==}))
+      (U32.add(p, 0), ({==}, Equal.trans(Nat, U32.to_nat(U32.add(p, 0)), Nat.add(U32.to_nat(p), U32.to_nat(0)), Nat.add(Pk.lenn(pre), 0n), Arr.BP.U.add(p, 0, hb), Equal.cong(Nat, Nat, w => Nat.add(w, 0n), U32.to_nat(p), Pk.lenn(pre), hp))))
+    case Con{+x, +t}:
+      Nt.clash.ft(RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, False{}), Nat.add(Pk.lenn(pre), Pk.lenn(Con{x, t}))), h16)
+
+# FHCRC set, by the shape: two bytes
+def SK2.t(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +c16: List<&2, U32>, +post: List<&2, U32>, +hz: {z == BL.app(pre, BL.app(c16, post)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +h16: {C2(c16, True{}) == True{} : Bool}) -> RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, True{}), Nat.add(Pk.lenn(pre), Pk.lenn(c16))):
+  match c16:
+    case Nil{}:
+      Nt.clash.ft(RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, True{}), Nat.add(Pk.lenn(pre), 0n)), h16)
+    case Con{+a, +r}:
+      match r:
+        case Nil{}:
+          Nt.clash.ft(RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, True{}), Nat.add(Pk.lenn(pre), 1n)), h16)
+        case Con{+b2, +r2}:
+          match r2:
+            case Nil{}:
+              +hb = Nt.lt.rw(Nat.add(U32.to_nat(p), U32.to_nat(2)), Nat.add(Pk.lenn(pre), 2n), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, w => Nat.add(w, 2n), U32.to_nat(p), Pk.lenn(pre), hp), PU(d, h2, z, pre, BL.app([a, b2], post), hz, hL, 2n, {==}))
+              (U32.add(p, 2), ({==}, Equal.trans(Nat, U32.to_nat(U32.add(p, 2)), Nat.add(U32.to_nat(p), U32.to_nat(2)), Nat.add(Pk.lenn(pre), 2n), Arr.BP.U.add(p, 2, hb), Equal.cong(Nat, Nat, w => Nat.add(w, 2n), U32.to_nat(p), Pk.lenn(pre), hp))))
+            case Con{+c, +r3}:
+              Nt.clash.ft(RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, True{}), Nat.add(Pk.lenn(pre), 3n+Pk.lenn(r3))), h16)
+
+# FHCRC, when FLG says so, by the CRC16's shape
+def SK2(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +c16: List<&2, U32>, +post: List<&2, U32>, +hz: {z == BL.app(pre, BL.app(c16, post)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +on: Bool, +h16: {C2(c16, on) == True{} : Bool}) -> RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, on), Nat.add(Pk.lenn(pre), Pk.lenn(c16))):
+  match on:
+    case False{}:
+      SK2.f(d, h2, z, hL, pre, c16, post, hz, p, hp, h16)
+    case True{}:
+      SK2.t(d, h2, z, hL, pre, c16, post, hz, p, hp, h16)
+
 # FHCRC, when FLG says so
 def SK(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +c16: List<&2, U32>, +post: List<&2, U32>, +hz: {z == BL.app(pre, BL.app(c16, post)) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +hdr: List<&2, U32>, +on: Bool, +h16: {G.hcrc_ok.if(hdr, c16, on) == True{} : Bool}) -> RS(AZ(d, z), Gz.skip_n((AZ(d, z), p), 2, on), Nat.add(Pk.lenn(pre), Pk.lenn(c16))):
   match on:

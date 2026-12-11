@@ -123,10 +123,28 @@ def S3(r: Array<U32> & U32, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Na
     case (a, +q):
       QG(Ge.Ie, Wg.iA, Ge.s.blocks(1n+U32.to_nat(n), Ge.Ie{D.Br{a, q, n, 0, 0}, 4294966271, at, False{}}), a, s => GP(g, Ga.s.wk_fin(Ga.s.fin(s), at), n), Wg.Q.blocks(1n+U32.to_nat(n), Ge.Ie{D.Br{a, q, n, 0, 0}, 4294966271, at, False{}}), v => hv => S4(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.iA(v), a, H2.AZ(d, z), hv, he), at, hL, h30, pf, ih))
 
+# the header's CRC16 (FHCRC): passed, the deflate data (S3); else damage
+def S3o(ok: Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, a: Array<U32>, +he: {a == H2.AZ(d, z) : Array<U32>}, +q: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_hok(ok, a, q, at, n), n) == False{} : Bool}:
+  match ok:
+    case True{}:
+      S3((a, q), d, z, n, L, g, he, at, hL, h30, pf, ih)
+    case False{}:
+      BD(g, n)
+
+def S3c(r: Array<U32> & Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, +he: {Wg.mA(r) == H2.AZ(d, z) : Array<U32>}, +q: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_hcv(r, q, at, n), n) == False{} : Bool}:
+  match r:
+    case (a, ok):
+      S3o(ok, d, z, n, L, g, a, he, q, at, hL, h30, pf, ih)
+
+def S3h(r: Array<U32> & U32, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, +he: {Wg.rA(r) == H2.AZ(d, z) : Array<U32>}, +p: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_hdr(r, p, at, n), n) == False{} : Bool}:
+  match r:
+    case (a, +q):
+      QG(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, v => GP(g, Ga.s.wk_hcv(v, q, at, n), n), Wg.Q.hcrc_at(a, p, q), v => hv => S3c(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.mA(v), a, H2.AZ(d, z), hv, he), q, at, hL, h30, pf, ih))
+
 def S2(ok: Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, a: Array<U32>, +he: {a == H2.AZ(d, z) : Array<U32>}, +p: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_ok(ok, a, p, at, n), n) == False{} : Bool}:
   match ok:
     case True{}:
-      QG(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, r => GP(g, Ga.s.wk_body(r, at, n), n), Wg.Q.gz_body_at(a, p, n), v => hv => S3(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.rA(v), a, H2.AZ(d, z), hv, he), at, hL, h30, pf, ih))
+      QG(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, r => GP(g, Ga.s.wk_hdr(r, p, at, n), n), Wg.Q.gz_body_at(a, p, n), v => hv => S3h(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.rA(v), a, H2.AZ(d, z), hv, he), p, at, hL, h30, pf, ih))
     case False{}:
       BD(g, n)
 
