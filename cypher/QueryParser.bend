@@ -468,7 +468,12 @@ def classify_clause_start(+token: T.CypherToken) -> CypherClauseStart:
     CypherClauseStart,
     is_updating_start_token(token),
     clause_start_updating{},
-    classify_reading_start_result(token)
+    Bool.pick(
+      CypherClauseStart,
+      P.token_is_word(token, "mandatory"),
+      clause_start_reading{reading_match{}},
+      classify_reading_start_result(token)
+    )
   )
 
 def reading_kind_allowed_after_update(kind: CypherReadingStart) -> Bool:

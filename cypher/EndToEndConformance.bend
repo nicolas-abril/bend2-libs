@@ -341,3 +341,25 @@ law e2e_delete_connected_node_is_error:
 
 def e2e_delete_connected_node_is_error():
   {==}
+
+# MANDATORY MATCH (openCypher 9): like MATCH, but a row without a match fails the query
+def e2e_outcome(r: R.CypherEval<QE.CypherQueryResult>) -> String:
+  match r:
+    case R.eval_ok{_}:
+      "ok"
+    case R.eval_error{R.runtime_semantic_error{_, detail}}:
+      detail
+    case R.eval_error{_}:
+      "error"
+
+law e2e_mandatory_match_without_match_fails:
+  {e2e_outcome(run_fixture("MANDATORY MATCH (n:Missing) RETURN n")) == "MandatoryMatchFailed" : String}
+
+def e2e_mandatory_match_without_match_fails():
+  {==}
+
+law e2e_mandatory_match_with_match_is_match:
+  {e2e_outcome(run_fixture("MANDATORY MATCH (a {name: 'Ada'}) RETURN a.name AS name")) == "ok" : String}
+
+def e2e_mandatory_match_with_match_is_match():
+  {==}

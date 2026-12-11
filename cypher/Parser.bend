@@ -467,6 +467,13 @@ def parse_identifier_result(
     case None{}:
       parse_error{"expected identifier", current_offset(state)}
 
+def token_is_word(+token: T.CypherToken, +word: String) -> Bool:
+  match token:
+    case T.cypher_token{T.token_identifier{_}, text, _}:
+      String.eq(String.to_lower(text), word)
+    case _:
+      False{}
+
 def parse_identifier(+state: CypherParseState) -> CypherParse<String>:
   parse_identifier_result(token_identifier(peek_token(state)), state)
 

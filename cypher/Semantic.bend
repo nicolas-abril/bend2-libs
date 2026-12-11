@@ -1675,6 +1675,8 @@ def sq_clause(+ctx: SCtx, +scope: List<&2, SVar>, clause: A.CypherQueryClause) -
   match clause:
     case A.clause_reading{A.clause_match{_, pattern, where_expr}}:
       sc_match(scope, pattern, where_expr)
+    case A.clause_reading{A.clause_mandatory_match{pattern, where_expr}}:
+      sc_match(scope, pattern, where_expr)
     case A.clause_reading{A.clause_unwind{expr, variable}}:
       sc_unwind(scope, expr, variable)
     case A.clause_reading{A.clause_with{projection}}:

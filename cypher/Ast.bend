@@ -281,6 +281,12 @@ type CypherReadingClause is Data:
   }
   clause_with{projection: CypherProjection}
   clause_call{call: CypherProcedureCall}
+  # MANDATORY MATCH (openCypher 9): a MATCH that fails the query when an input
+  # row has no match
+  clause_mandatory_match{
+    pattern: CypherPattern,
+    where_expr: Maybe<&2, CypherExpr>,
+  }
 
 type CypherYieldItem is Data:
   cypher_yield_item{

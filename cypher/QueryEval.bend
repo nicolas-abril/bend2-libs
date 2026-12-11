@@ -261,6 +261,13 @@ def filter_where_rows_go(
 
 # MATCH with its WHERE, row by row: an OPTIONAL MATCH whose matches the WHERE
 # removes still yields its row, with the pattern's new variables null.
+def rows_is_empty_q(rows: List<&2, List<&2, R.CypherBinding>>) -> Bool:
+  match rows:
+    case Nil{}:
+      True{}
+    case _:
+      False{}
+
 def match_rows_where_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> List<&2, T.CypherToken> -> List<&2, R.CypherBinding> -> R.CypherEval<A.CypherValue>,
   +fuel: Nat,
@@ -268,6 +275,7 @@ def match_rows_where_go(
   +where_expr: Maybe<&2, A.CypherExpr>,
   rows: List<&2, List<&2, R.CypherBinding>>,
   +optional: Bool,
+  +mandatory: Bool,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, List<&2, R.CypherBinding>>
@@ -298,15 +306,22 @@ def match_rows_where_go(
                     optional_outputs(filtered, [null_pattern_bindings(pattern, env)]),
                     filtered
                   )
+                  # MANDATORY MATCH: a row without a match fails the query
+                  Bool.pick(
+                    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                    Bool.and(mandatory, rows_is_empty_q(filtered)),
+                    R.eval_error{R.runtime_semantic_error{"EntityNotFound", "MandatoryMatchFailed"}},
                   match_rows_where_go(~hook,
                     next_fuel,
                     pattern,
                     where_expr,
                     rest,
                     optional,
+                    mandatory,
                     db,
                     params,
                     List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
+                  )
                   )
               )
           )
@@ -524,7 +539,17 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, optional, db, params, Nil{}),
+            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, optional, False{}, db, params, Nil{}),
+            error => R.eval_error{error},
+            matched => R.eval_ok{cypher_query_state{db, matched}}
+          )
+    case A.clause_mandatory_match{pattern, where_expr}:
+      match state:
+        case cypher_query_state{db, +rows}:
+          E.eval_fold(
+            List<&2, List<&2, R.CypherBinding>>,
+            R.CypherEval<CypherQueryState>,
+            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, False{}, True{}, db, params, Nil{}),
             error => R.eval_error{error},
             matched => R.eval_ok{cypher_query_state{db, matched}}
           )
@@ -777,6 +802,8 @@ def clause_scope_names(clause: A.CypherQueryClause) -> List<&2, String>:
     case A.clause_reading{reading}:
       match reading:
         case A.clause_match{_, pattern, _}:
+          pattern_scope_names(pattern)
+        case A.clause_mandatory_match{pattern, _}:
           pattern_scope_names(pattern)
         case A.clause_unwind{_, variable}:
           [variable]
