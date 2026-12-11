@@ -16,7 +16,7 @@
 # the size >= 2^33; once there is one, it also carries mtime when that has
 # nanoseconds (or is out of range). Its name is dirname/PaxHeader/basename.
 #
-# Copied unchanged from bend2-tar-demo's hdr.bend (branch meta, 7d3f0fe),
+# Copied unchanged from bend2-tar-demo's hdr.bend (branch meta, 1fcf9f4),
 # without its UTF-8 and sorting helpers, which stay in the tool.
 import Base
 import ./ustar.bend as Ustar
@@ -286,8 +286,43 @@ def link_pax(+l: String) -> Bool:
 def name_pax(+n: String) -> Bool:
   U32.is_lt(31, slen(n)) || nonascii(n)
 
-# The records, in libarchive's order
-def recs(+m: Mh) -> String:
+# Strict UTF-8 (RFC 3629: no overlongs, surrogates or code points past
+# U+10FFFF), as libarchive checks a name it converts: need continuation
+# bytes are due, the next within [lo, hi]
+def u8_need(+c: U32) -> U32:
+  pick(U32.is_lt(c, 128), 0, pick(U32.is_lt(c, 194), 99, pick(U32.is_lt(c, 224), 1, pick(U32.is_lt(c, 240), 2, pick(U32.is_lt(c, 245), 3, 99)))))
+
+def u8_lo(+c: U32) -> U32:
+  pick(U32.is_eq(c, 224), 160, pick(U32.is_eq(c, 240), 144, 128))
+
+def u8_hi(+c: U32) -> U32:
+  pick(U32.is_eq(c, 237), 159, pick(U32.is_eq(c, 244), 143, 191))
+
+def u8_go(s: String, +need: U32, +lo: U32, +hi: U32, ok: Bool) -> Bool:
+  match s, ok:
+    case r, False{}:
+      False{}
+    case SNil{}, True{}:
+      U32.is_eq(need, 0)
+    case SCon{Chr{c}, t}, True{}:
+      +cc = c
+      +cont = U32.is_lt(0, need)
+      +n = u8_need(cc)
+      u8_go(t, pick(cont, (need - 1 : U32), pick(U32.is_eq(n, 99), 0, n)), pick(cont, 128, u8_lo(cc)), pick(cont, 191, u8_hi(cc)), Bool.pick(Bool, cont, U32.is_le(lo, cc) && U32.is_le(cc, hi), Bool.not(U32.is_eq(n, 99))))
+
+def utf8_ok(+s: String) -> Bool:
+  u8_go(s, 0, 128, 191, True{})
+
+# bsdtar 3.5.3 (libarchive's pax writer) puts "hdrcharset=BINARY" first
+# when the path, link, uname or gname is not valid UTF-8 (it cannot
+# translate it); the values then go as they are
+def binary(+m: Mh) -> Bool:
+  match m:
+    case Mh{+path, +kind, +mode, +uid, +gid, +size, +mtime, +ns, +uname, +gname, +link, +maj, +min}:
+      Bool.not(utf8_ok(path) && utf8_ok(link) && utf8_ok(uname) && utf8_ok(gname))
+
+# The value records, in libarchive's order
+def recs_v(+m: Mh) -> String:
   match m:
     case Mh{+path, +kind, +mode, +uid, +gid, +size, +mtime, +ns, +uname, +gname, +link, +maj, +min}:
       +pp = path_pax(path)
@@ -299,6 +334,10 @@ def recs(+m: Mh) -> String:
       # mtime record before the size one)
       +need = pp || lp || U32.is_le(262144, gid) || name_pax(gname) || U32.is_le(262144, uid) || name_pax(uname) || dmaj || dmin || mt_out(mtime)
       pick_s(pp, rec("path", path), "") ++ pick_s(lp, rec("linkpath", link), "") ++ pick_s(U32.is_le(262144, gid), rec("gid", Ustar.dec(gid, "")), "") ++ pick_s(name_pax(gname), rec("gname", gname), "") ++ pick_s(U32.is_le(262144, uid), rec("uid", Ustar.dec(uid, "")), "") ++ pick_s(name_pax(uname), rec("uname", uname), "") ++ pick_s(dmaj, rec("SCHILY.devmajor", Ustar.dec(maj, "")), "") ++ pick_s(dmin, rec("SCHILY.devminor", Ustar.dec(min, "")), "") ++ pick_s(need && (mt_out(mtime) || Bool.not(U32.is_eq(ns, 0))), rec("mtime", dec_s(mtime) ++ frac(ns)), "") ++ pick_s(size_big(size), rec("size", Ustar.dec64(size)), "")
+
+# The records: hdrcharset (if binary), then the values
+def recs(+m: Mh) -> String:
+  pick_s(binary(m), rec("hdrcharset", "BINARY"), "") ++ recs_v(m)
 
 # Headers
 # -------

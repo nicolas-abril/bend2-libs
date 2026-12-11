@@ -598,7 +598,8 @@ type MArchive<-bytes: List<&2, U32>, -es: List<&2, MEnt>> is Data:
 #   libarchive's build_ustar_entry_name: a cut of the path's directories,
 #   then the file name (cut to the room left, at most 98 bytes; 97 and a
 #   '/' for a directory); a pax path record carries the whole path;
-# - pax records, in libarchive's order: path (not ASCII, or no ustar
+# - pax records, in libarchive's order: "hdrcharset=BINARY" when the path,
+#   link, uname or gname is not strict UTF-8, then path (not ASCII, or no ustar
 #   split), linkpath (over 100 bytes or not ASCII), gid (2^18 and up),
 #   gname (over 31 bytes or not ASCII), uid, uname (likewise), the device
 #   numbers (SCHILY.devmajor, SCHILY.devminor, 2^18 and up), mtime (when
@@ -973,6 +974,42 @@ def path_pax(+p: List<&2, U32>) -> Bool:
 def link_pax(+l: List<&2, U32>) -> Bool:
   Bool.or(Nat.is_lt(100n, List.length(&2, U32, l)), nonascii(l))
 
+# strict UTF-8 (RFC 3629): a lead byte, then the continuation bytes it
+# needs, the first within [lo, hi] (no overlong forms, surrogates or code
+# points past U+10FFFF), the others within [128, 191]
+def upick(c: Bool, a: U32, b: U32) -> U32:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# a lead byte: ASCII, or 194..244 (then 1, 2 or 3 continuation bytes)
+def u8_ok(+b: U32) -> Bool:
+  Bool.or(U32.is_lt(b, 128), Bool.and(U32.is_le(194, b), U32.is_lt(b, 245)))
+
+def u8_need(+b: U32) -> Nat:
+  npick(U32.is_lt(b, 128), 0n, npick(U32.is_lt(b, 224), 1n, npick(U32.is_lt(b, 240), 2n, 3n)))
+
+def u8_lo(+b: U32) -> U32:
+  upick(U32.is_eq(b, 224), 160, upick(U32.is_eq(b, 240), 144, 128))
+
+def u8_hi(+b: U32) -> U32:
+  upick(U32.is_eq(b, 237), 159, upick(U32.is_eq(b, 244), 143, 191))
+
+# need continuation bytes are due, the next within [lo, hi]
+def utf8.go(bs: List<&2, U32>, need: Nat, +lo: U32, +hi: U32) -> Bool:
+  match bs need:
+    case Nil{} n:
+      Nat.is_eq(n, 0n)
+    case +b <> t 1n+p:
+      Bool.and(Bool.and(U32.is_le(lo, b), U32.is_le(b, hi)), utf8.go(t, p, 128, 191))
+    case +b <> t 0n:
+      Bool.and(u8_ok(b), utf8.go(t, u8_need(b), u8_lo(b), u8_hi(b)))
+
+def utf8(bs: List<&2, U32>) -> Bool:
+  utf8.go(bs, 0n, 128, 191)
+
 def mt_out(+neg: Bool, +sec: Nat) -> Bool:
   Bool.or(neg, Bool.not(ofits(11n, sec)))
 
@@ -988,7 +1025,20 @@ def bsd_need(+b: BHead) -> Bool:
       +dmin = Bool.and(is_dev(kind), big6(min))
       Bool.or(Bool.or(Bool.or(path_pax(path), link_pax(link)), Bool.or(big6(gid), name_pax(gname))), Bool.or(Bool.or(big6(uid), name_pax(uname)), Bool.or(Bool.or(dmaj, dmin), mt_out(neg, sec))))
 
-# the records, in libarchive's order
+# whether a name is not strict UTF-8 (libarchive cannot convert it: then
+# "hdrcharset=BINARY" comes first)
+def bsd_binary(+b: BHead) -> Bool:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      Bool.not(Bool.and(Bool.and(utf8(path), utf8(link)), Bool.and(utf8(uname), utf8(gname))))
+
+def KHDRCHARSET() -> List<&2, U32>:
+  [104, 100, 114, 99, 104, 97, 114, 115, 101, 116]
+
+def BINARY() -> List<&2, U32>:
+  [66, 73, 78, 65, 82, 89]
+
+# the value records, in libarchive's order
 def bsd_recs.go(need: Bool, +b: BHead) -> List<&2, U32>:
   match b:
     case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
@@ -997,7 +1047,7 @@ def bsd_recs.go(need: Bool, +b: BHead) -> List<&2, U32>:
       List.append(&2, U32, rec_if(path_pax(path), KPATH(), path), List.append(&2, U32, rec_if(link_pax(link), KLINK(), link), List.append(&2, U32, rec_if(big6(gid), KGID(), decs(gid)), List.append(&2, U32, rec_if(name_pax(gname), KGNAME(), gname), List.append(&2, U32, rec_if(big6(uid), KUID(), decs(uid)), List.append(&2, U32, rec_if(name_pax(uname), KUNAME(), uname), List.append(&2, U32, rec_if(dmaj, KMAJ(), decs(maj)), List.append(&2, U32, rec_if(dmin, KMIN(), decs(min)), List.append(&2, U32, rec_if(Bool.and(need, Bool.or(mt_out(neg, sec), Bool.not(Nat.is_eq(ns, 0n)))), KMTIME(), List.append(&2, U32, bpick(neg, [45], []), List.append(&2, U32, decs(sec), frac(ns)))), rec_if(Bool.not(ofits(11n, size)), KSIZE(), decs(size)))))))))))
 
 def bsd_recs(+b: BHead) -> List<&2, U32>:
-  bsd_recs.go(bsd_need(b), b)
+  List.append(&2, U32, rec_if(bsd_binary(b), KHDRCHARSET(), BINARY()), bsd_recs.go(bsd_need(b), b))
 
 # Blocks
 # ------

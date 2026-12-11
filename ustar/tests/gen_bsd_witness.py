@@ -49,10 +49,11 @@ GROUPS = [
      E("a path split into prefix and name", b"a" * 60 + b"/" + b"b" * 60 + b"/" + b"c" * 30, mtime=9)],
     [E("a long directory path (prefix, directories cut, '/')", b"p" * 70 + b"/" + b"q" * 90 + b"/" + b"r" * 120 + b"/", tarfile.DIRTYPE, mode=0o700),
      E("a big gid, a long gname, a hard link over 100 bytes", b"h", tarfile.LNKTYPE, gid=262144, gname=b"w" * 33, link=b"k" * 101)],
-    # (bsdtar adds "hdrcharset=BINARY" for a path that is not UTF-8, as any
-    # with 31, 139 is; hdr.bend does not: the spec is checked against the
-    # code here, and the name against bsdtar's with "./")
+    # (the 'x' header's name differs from bsdtar's: the spec is checked
+    # against the code here, and the name against bsdtar's with "./")
     [E("a directory starting with gzip's magic: the 'x' header is named ./ and bsdtar's name (our departure)", b"\x1f\x8bd/f", size=1, magic=True)],
+    [E("a path that is not UTF-8 (hdrcharset=BINARY)", b"d/\xffx", size=1),
+     E("a uname with a surrogate (not strict UTF-8), an overlong link", b"u", tarfile.SYMTYPE, uname=b"\xed\xa0\x80", link=b"\xc0\xaf")],
 ]
 
 
@@ -63,8 +64,8 @@ def make_in(group):
             ti = tarfile.TarInfo(path.decode("utf-8", "surrogateescape"))
             ti.type = typ
             ti.mode, ti.uid, ti.gid = d["mode"], d["uid"], d["gid"]
-            ti.uname, ti.gname = d["uname"].decode(), d["gname"].decode()
-            ti.linkname = d["link"].decode()
+            ti.uname, ti.gname = d["uname"].decode("utf-8", "surrogateescape"), d["gname"].decode("utf-8", "surrogateescape")
+            ti.linkname = d["link"].decode("utf-8", "surrogateescape")
             ti.mtime = d["mtime"]
             ti.devmajor, ti.devminor = d["maj"], d["min"]
             ti.size = d["size"]
