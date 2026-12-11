@@ -16,9 +16,10 @@ import ./proof/dig.bend as DGT
 import ./tar.bend as T
 import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
+import ./proof/br7.bend as R7
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
-# proved here: archive, archive_bytes, record_len, head_len, head_bytes,
+# proved here: archive, archive_bytes, head_len, head_bytes,
 # head_magic, head_spec, read_header, read_pax, read_head, conforms. The
 # old statements' proofs (name-only members, T.NMember; tar5's TARc,
 # head's ARBc RLEN HLEN ECOK EMG RDH RDX, wh's READ_HEAD, cf3's CONFu)
@@ -31,6 +32,11 @@ def Laws.padding(n):
 
 def Laws.padded(n):
   Hd.PADW(n)
+
+# a record's length: proof/br7's RLN (its decimal below 128, a key below
+# 16, a value below N = 1 + Bd(14): below Bd(15))
+def Laws.record_len(key, val, hk, N, eN, hb):
+  R7.RLN(key, val, hk, N, eN, hb)
 
 # Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
