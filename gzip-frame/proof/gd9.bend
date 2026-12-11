@@ -178,11 +178,7 @@ def FS(+KM: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {
                                                                                       match q20:
                                                                                         case (+hvh, q20a):
                                                                                           match q20a:
-                                                                                            case (+hok, q20b):
-                                                                                              match q20b:
-                                                                                                case (+md, q21):
-                                                                                                  match q21:
-                                                                                                    case (+gz, +hm):
+                                                                                            case (+tf, +hm):
                                                                                                       Arr.C1.Bool.clash.ft(Gq.GQ(KM, Dr.dstep(lim, Rr.gs_after(Rr.Rd{zz, crc, cnt, total, from, Rr.AScan{fl, hq}, eof, Rr.RFull{}}, Rr.Gi{inb, zn, cin}), z, ss, base, acc), p0, z, out, zn, cin, d, e, lim, Q, w), Gt.SOKR(KM, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), hzz, hs))
 
 # RFull by the place

@@ -11,7 +11,8 @@
 #   on (MD<R, o, tl, Q>: gsn's MX's data facts), out == done ++ (o ++ o2),
 #   tl's members Gz0<tl, o2>, nothing of o out yet; h a valid phase and
 #   the header CRC16's check, carried from crc and cnt over X (ghs's hcs),
-#   flags nothing;
+#   flags nothing (RTF's TGood; or, in a run whose damage that is, it
+#   flags the member, TBad); a dead status keeps nothing (RSS);
 # - RM (AMem): wstep's snapshot s with INV over the tail TM(pad, z from B,
 #   z) (B the trailer's absolute byte), the member's output so far D (os
 #   ++ G == D over done), the CRC register and count D's;
@@ -235,6 +236,26 @@ def RH(+K: Km, -zz: Wn.Wz, +from: U32, +first: Bool, +d: Nat, +z: List<&2, U32>,
   Sigma<&2, &2, CH(K, first, Y, orest), _ =>
   {m == Nat.add(3n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>
 
+# whether the run's damage is a member header's bad CRC16
+def isbh(+K: Km) -> Bool:
+  match K:
+    case KOk{}:
+      False{}
+    case KNo{}:
+      False{}
+    case KDm{}:
+      False{}
+    case KBad{+n, +c, +s}:
+      False{}
+
+# the scanned header's CRC16 and what follows: a good member (the CRC16
+# checks; the data's facts, the members after), or a member whose CRC16
+# does not check (only in a run whose damage that is: nothing after it is
+# read)
+type RTF<-K: Km, -X: List<&2, U32>, -flg: U32, -h: Rr.Hp, -crc: U32, -cnt: U32, -R: List<&2, U32>, -o: List<&2, U32>, -tl: List<&2, U32>, -o2: List<&2, U32>, -Q: Nat> is Data:
+  TGood{hok: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool}, md: MD<K, R, o, tl, Q>, gz: NX(K, o, tl, o2)}
+  TBad{hk: {isbh(K) == True{} : Bool}, hbd: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == False{} : Bool}}
+
 # AScan{flg, h}
 def RS(+K: Km, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
   Sigma<&2, &2, Nat, P => Sigma<&2, &2, U32, p => Sigma<&2, &2, List<&2, U32>, os => Sigma<&2, &2, U32, pos => Sigma<&2, &2, List<&2, U32>, done =>
@@ -251,10 +272,8 @@ def RS(+K: Km, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U3
   Sigma<&2, &2, {Sp.is_bytes(X) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, _ =>
   Sigma<&2, &2, {Gs.hv(flg, h) == True{} : Bool}, _ =>
-  Sigma<&2, &2, {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool}, _ =>
-  Sigma<&2, &2, MD<K, R, o, tl, Q>, _ =>
-  Sigma<&2, &2, NX(K, o, tl, o2), _ =>
-  {m == Nat.add(2n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>>>>>>>>>>
+  Sigma<&2, &2, RTF<K, X, flg, h, crc, cnt, R, o, tl, o2, Q>, _ =>
+  {m == Nat.add(2n, Nat.sub(N, P)) : Nat}>>>>>>>>>>>>>>>>>>>>>>>
 
 # the status a run's stop gives
 def ks(+k: Ws.Sk) -> Rr.Rs:
@@ -457,6 +476,43 @@ def RTS(+K: Km, st: Rr.Rs, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat
     case Rr.RBadData{}:
       {True{} == True{} : Bool}
 
+# AScan{flg, h} by the status: the scan found the CRC16 bad leaves the
+# reader there with its CRC and check cleared; nothing is kept
+def RSS(+K: Km, st: Rr.Rs, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
+  match st:
+    case Rr.RGo{}:
+      RS(K, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+    case Rr.RFull{}:
+      RS(K, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+    case Rr.RIn{}:
+      RS(K, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+    case Rr.RDone{}:
+      RS(K, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+    case Rr.RBadCrc{}:
+      {True{} == True{} : Bool}
+    case Rr.RBadSize{}:
+      {True{} == True{} : Bool}
+    case Rr.RBadData{}:
+      {True{} == True{} : Bool}
+
+# Exported: RS where the status is RIn before the input's end
+def RSF(+K: Km, +eof: Bool, +hef: {eof == False{} : Bool}, -zz: Wn.Wz, +from: U32, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, r: RS(K, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m))
+    -> RSS(K, Rr.rin(eof), zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m):
+  %Equal.sym(Bool, eof, False{}, hef) : RSS(K, Rr.rin(_), zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+  r
+
+# Exported: no run's damage is a bad CRC16 yet
+def NBH(+K: Km, +h: {isbh(K) == True{} : Bool}) -> {False{} == True{} : Bool}:
+  match K:
+    case KOk{}:
+      h
+    case KNo{}:
+      h
+    case KDm{}:
+      h
+    case KBad{+n, +c, +s}:
+      h
+
 # by the reader's place
 def RA(+K: Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
   match at:
@@ -469,7 +525,7 @@ def RA(+K: Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bo
     case Rr.AFirst{}:
       RH(K, zz, from, True{}, d, z, I, N, n, e, lim, Q, G, out, m)
     case Rr.AScan{+flg, +hp}:
-      RS(K, zz, from, flg, hp, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
+      RSS(K, st, zz, from, flg, hp, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
 
 # Exported: the reader's invariant in the window (any status but damage;
 # go steps while it is RGo)
