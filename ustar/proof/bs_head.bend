@@ -24,6 +24,9 @@ import ./bs10.bend as B10
 import ./bs12.bend as B12
 import ./bs15.bend as B15
 import ./br5.bend as R5
+import ./br6.bend as R6
+import ./br8.bend as R8
+import ../../proof-kit/lists.bend as Lk
 
 def LEN(+S: List<&2, U32>) -> Nat:
   List.length(&2, U32, S)
@@ -68,3 +71,64 @@ def HEAD(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U64
   Equal.trans(List<&2, U32>, BL.str_bytes(Hd.head_if(U32.is_eq(Hd.slen(r), 0), m, r)), BL.str_bytes(Hd.head_if(List.is_empty(&2, U32, R), m, r)), U.bsd_head.if(List.is_empty(&2, U32, R), b, R),
     Equal.cong(Bool, List<&2, U32>, z => BL.str_bytes(Hd.head_if(z, m, r)), U32.is_eq(Hd.slen(r), 0), List.is_empty(&2, U32, R), ec),
     HI(List.is_empty(&2, U32, R), path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, r, R, eR, U, eU, hP, hl, hR))
+
+# The bounds from h_okn
+# ---------------------
+
+# 2048 + x below 8 X, for x at most 4 X and X past 512
+def PB(+x: Nat, +X: Nat, +hx: {Nat.is_lt(x, 1n+Nat.double(Nat.double(X))) == True{} : Bool}, +hX: {Nat.is_lt(512n, X) == True{} : Bool}) -> {Nat.is_lt(Nat.add(2048n, x), Nat.double(Nat.double(Nat.double(X)))) == True{} : Bool}:
+  +D = Nat.double(Nat.double(X))
+  +h1 = Nt.LTLE(2048n, 2052n, D, {==}, Nt.DM(1026n, Nat.double(X), Nt.DM(513n, X, hX)))
+  +h2 = Nt.lt.add2(2048n, D, D, D, h1, Nt.le.refl(D))
+  Nt.lt.sub2(Nat.add(2048n, x), Nat.double(D), Nat.add(D, D), Nt.dbl.add(D), Nt.le.lt(Nat.add(2048n, x), Nat.add(2048n, D), Nat.add(D, D), Nt.add.le.r(2048n, x, D, hx), h2))
+
+# a string at most 4 X long, X past 512, 8 X below U: 2048 + its length below U
+def P32g(+s: String, +X: Nat, +hX: {Nat.is_lt(512n, X) == True{} : Bool}, +U: Nat, +hU: {Nat.is_lt(Arr.C4.Nat.up(3n, X), U) == True{} : Bool}, +h: {Nat.is_lt(String.length(s), 1n+Nat.double(Nat.double(X))) == True{} : Bool}) -> {Nat.is_lt(Nat.add(2048n, LEN(BL.str_bytes(s))), U) == True{} : Bool}:
+  +x = LEN(BL.str_bytes(s))
+  +hx = Nt.le.rw(x, String.length(s), Nat.double(Nat.double(X)), B5.SNL(s), h)
+  Nt.lelt(Nat.add(2048n, x), Nat.double(Nat.double(Nat.double(X))), U, Nt.lt.le1(Nat.add(2048n, x), Nat.double(Nat.double(Nat.double(X))), PB(x, X, hx, hX)), hU)
+
+# 8 * 2^14 below 2^32 (every step an equation: no closed power is compared)
+def U17() -> {Nat.is_lt(Arr.C4.Nat.up(3n, Arr.C4.Nat.up(14n, 1n)), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +A = Arr.C4.Nat.up(3n, Arr.C4.Nat.up(14n, 1n))
+  +A17 = Arr.C4.Nat.up(17n, 1n)
+  +B = Arr.C4.Nat.up(32n, 1n)
+  +B17 = Arr.C4.Nat.up(17n, Arr.C4.Nat.up(15n, 1n))
+  +ea = Equal.trans(Nat, A, Arr.C4.Nat.up(Nat.add(3n, 14n), 1n), A17, Nt.upa(3n, 14n, 1n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(3n, 14n), 17n, {==}))
+  +eb = Equal.trans(Nat, B, Arr.C4.Nat.up(Nat.add(17n, 15n), 1n), B17, Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), 32n, Nat.add(17n, 15n), {==}), Equal.sym(Nat, B17, Arr.C4.Nat.up(Nat.add(17n, 15n), 1n), Nt.upa(17n, 15n, 1n)))
+  Equal.trans(Bool, Nat.is_lt(A, B), Nat.is_lt(A17, B17), True{},
+    Equal.trans(Bool, Nat.is_lt(A, B), Nat.is_lt(A17, B), Nat.is_lt(A17, B17), Equal.cong(Nat, Bool, z => Nat.is_lt(z, B), A, A17, ea), Equal.cong(Nat, Bool, z => Nat.is_lt(A17, z), B, B17, eb)),
+    Equal.trans(Bool, Nat.is_lt(A17, B17), Nat.is_lt(1n, Arr.C4.Nat.up(15n, 1n)), True{}, Nt.upLt(17n, 1n, Arr.C4.Nat.up(15n, 1n)), {==}))
+
+# Bd and P2 unfolded, at a variable exponent (an instance at 14 is then
+# syntactic: a closed equation would normalize 2^16)
+def BDE(+d: Nat) -> {Nat.double(Nat.double(Arr.AR.P2(d))) == Lk.Bd(d) : Nat}:
+  {==}
+
+def P2E(+d: Nat) -> {Arr.AR.P2(d) == Arr.C4.Nat.up(d, 1n) : Nat}:
+  {==}
+
+# a string below 1 + Bd(14): 2048 + its length below 2^32
+def P32(+s: String, +h: {Nat.is_lt(String.length(s), 1n+Lk.Bd(14n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(2048n, LEN(BL.str_bytes(s))), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +X = Arr.AR.P2(14n)
+  +U = Arr.C4.Nat.up(32n, 1n)
+  +h2 = Equal.trans(Bool, Nat.is_lt(String.length(s), 1n+Nat.double(Nat.double(X))), Nat.is_lt(String.length(s), 1n+Lk.Bd(14n)), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(String.length(s), 1n+z), Nat.double(Nat.double(X)), Lk.Bd(14n), BDE(14n)), h)
+  +hU = Equal.trans(Bool, Nat.is_lt(Arr.C4.Nat.up(3n, X), U), Nat.is_lt(Arr.C4.Nat.up(3n, Arr.C4.Nat.up(14n, 1n)), U), True{},
+    Equal.cong(Nat, Bool, z => Nat.is_lt(Arr.C4.Nat.up(3n, z), U), X, Arr.C4.Nat.up(14n, 1n), P2E(14n)), U17())
+  P32g(s, X, {==}, U, hU, h2)
+
+def HEADL(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U64.U64, +mtime: U64.U64, +ns: U32, +uname: String, +gname: String, +link: String, +maj: U32, +min: U32, ls: R5.Lens<path, uname, gname, link>, +hR: {Nat.is_lt(String.length(Hd.recs(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {BL.str_bytes(Hd.head(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})) == U.bsd_head(T.spec_of(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})) : List<&2, U32>}:
+  match ls:
+    case R5.Lens{+hp, +hu, +hg, +hl}:
+      +r = Hd.recs(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})
+      +U = Arr.C4.Nat.up(32n, 1n)
+      +hL = Nt.lt.k(2048n, LEN(BL.str_bytes(link)), U, P32(link, hl))
+      +hR2 = Nt.lt.rw(LEN(BL.str_bytes(r)), String.length(r), U, B5.SNL(r), hR)
+      HEAD(path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, R5.Lens{hp, hu, hg, hl}, U, {==}, P32(path, hp), hL, hR2)
+
+# head_spec's statement: for any header h_okn accepts
+def HEADN(h: Hd.Mh, +N: Nat, +eN: {1n+Lk.Bd(14n) == N : Nat}, +ok: {T.h_okn(N, h) == True{} : Bool}) -> {BL.str_bytes(Hd.head(h)) == U.bsd_head(T.spec_of(h)) : List<&2, U32>}:
+  match h:
+    case Hd.Mh{+path, +kind, +mode, +uid, +gid, +size, +mtime, +ns, +uname, +gname, +link, +maj, +min}:
+      HEADL(path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, R6.OKL(N, eN, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok), R8.RLEN32(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min}, N, eN, ok))
