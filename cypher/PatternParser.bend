@@ -836,10 +836,14 @@ def parse_match_where(
     state
   )
 
+def match_clause_of(+mandatory: Bool, +optional: Bool, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> A.CypherReadingClause:
+  Bool.pick(A.CypherReadingClause, mandatory, A.clause_mandatory_match{pattern, where_expr}, A.clause_match{optional, pattern, where_expr})
+
 def parse_match_clause(
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherReadingClause>:
-  +optional = P.token_has_keyword(P.peek_token(state), T.keyword_optional{})
+  +mandatory = P.token_is_word(P.peek_token(state), "mandatory")
+  +optional = Bool.or(mandatory, P.token_has_keyword(P.peek_token(state), T.keyword_optional{}))
   P.parse_bind(
     Unit,
     A.CypherReadingClause,
@@ -856,7 +860,7 @@ def parse_match_clause(
             parse_match_where(after_pattern),
             where_expr => +after_where =>
               P.parse_ok{
-                A.clause_match{optional, pattern, where_expr},
+                match_clause_of(mandatory, Bool.and(optional, Bool.not(mandatory)), pattern, where_expr),
                 after_where,
               }
           )

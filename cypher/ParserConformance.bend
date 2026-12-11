@@ -49,7 +49,7 @@ def conformance_merge_actions():
 
 law conformance_foreach:
   {query_is_valid(
-    "MATCH (a) FOREACH (x IN [1, 2] | SET a.score = x | REMOVE a.tmp) RETURN a"
+    "MATCH (a) FOREACH (x IN [1, 2] | SET a.score = x REMOVE a.tmp) RETURN a"
   ) == True{} : Bool}
 
 def conformance_foreach():

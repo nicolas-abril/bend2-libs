@@ -711,6 +711,25 @@ def update_clauses_result(
 
 # --- Fuel-first updating-clause state machine --------------------------------
 
+def token_starts_update(token: T.CypherToken) -> Bool:
+  match token:
+    case T.cypher_token{T.token_keyword{T.keyword_create{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_merge{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_set{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_delete{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_detach{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_remove{}}, _, _}:
+      True{}
+    case T.cypher_token{T.token_keyword{T.keyword_foreach{}}, _, _}:
+      True{}
+    case _:
+      False{}
+
 def parse_update_go(
   +fuel: Nat,
   +state: P.CypherParseState,
@@ -1120,17 +1139,10 @@ def parse_update_go(
             case _:
               P.parse_error{"internal FOREACH parser error", P.current_offset(state)}
 
-        case update_foreach_clause_mode{variable, list, clause, acc}:
+        # FOREACH (x IN list | clause clause ...): the body's updating clauses
+        # follow one another (as in Neo4j); ')' ends it
+        case update_foreach_clause_mode{+variable, +list, +clause, +acc}:
           match token:
-            case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
-              +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
-              parse_update_go(
-                next_fuel,
-                next_state,
-                update_foreach_body_mode{variable, list, clause <> acc},
-                next_token
-              )
             case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
               +foreach_clause : A.CypherUpdatingClause = A.clause_foreach{
                 variable,
@@ -1138,8 +1150,20 @@ def parse_update_go(
                 List.reverse(&2, A.CypherUpdatingClause, clause <> acc),
               }
               P.parse_ok{update_clause_value{foreach_clause}, P.advance_state(state)}
-            case _:
-              P.parse_error{"expected '|' or ')' after FOREACH update", P.current_offset(state)}
+            case +other:
+              Bool.pick(
+                P.CypherParse<CypherUpdateParseValue>,
+                token_starts_update(other),
+                parse_update_go(next_fuel, state, update_foreach_body_mode{variable, list, clause <> acc}, other),
+                P.parse_error{"expected an updating clause or ')' in FOREACH", P.current_offset(state)}
+              )
+
+def parse_succeeds(A: Data, r: P.CypherParse<A>) -> Bool:
+  match r:
+    case P.parse_ok{_, _}:
+      True{}
+    case P.parse_error{_, _}:
+      False{}
 
 # --- Public entry points -----------------------------------------------------
 
@@ -1497,7 +1521,7 @@ def parses_detach_delete():
 
 law parses_foreach_updates:
   {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
-    "FOREACH (x IN [1, 2] | CREATE (n:Item) | SET n.value = x | REMOVE n.old | DELETE n)"
+    "FOREACH (x IN [1, 2] | CREATE (n:Item) SET n.value = x REMOVE n.old DELETE n)"
   )) == Some{
     A.clause_foreach{
       "x",
@@ -1544,7 +1568,7 @@ def parses_foreach_updates():
 
 law parses_nested_foreach:
   {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
-    "FOREACH (x IN [1] | FOREACH (y IN [x] | SET y.ready = true) | DETACH DELETE x)"
+    "FOREACH (x IN [1] | FOREACH (y IN [x] | SET y.ready = true) DETACH DELETE x)"
   )) == Some{
     A.clause_foreach{
       "x",
@@ -1722,13 +1746,20 @@ law rejects_empty_foreach_body:
 def rejects_empty_foreach_body():
   {==}
 
-law rejects_foreach_update_without_separator:
-  {parse_update_clause_text("FOREACH (x IN [] | CREATE (n) SET n.x = 1)") == P.parse_error{
-    "expected '|' or ')' after FOREACH update",
+# a FOREACH body is a sequence of updating clauses (as in Neo4j), not '|'-separated
+law accepts_foreach_update_sequence:
+  {parse_succeeds(A.CypherUpdatingClause, parse_update_clause_text("FOREACH (x IN [] | CREATE (n) SET n.x = 1)")) == True{} : Bool}
+
+def accepts_foreach_update_sequence():
+  {==}
+
+law rejects_pipe_between_foreach_updates:
+  {parse_update_clause_text("FOREACH (x IN [] | CREATE (n) | SET n.x = 1)") == P.parse_error{
+    "expected an updating clause or ')' in FOREACH",
     30,
   } : P.CypherParse<A.CypherUpdatingClause>}
 
-def rejects_foreach_update_without_separator():
+def rejects_pipe_between_foreach_updates():
   {==}
 
 law rejects_unknown_updating_clause:

@@ -264,6 +264,13 @@ def filter_where_rows_go(
 
 # MATCH with its WHERE, row by row: an OPTIONAL MATCH whose matches the WHERE
 # removes still yields its row, with the pattern's new variables null.
+def rows_is_empty_q(rows: List<&2, List<&2, R.CypherBinding>>) -> Bool:
+  match rows:
+    case Nil{}:
+      True{}
+    case _:
+      False{}
+
 def match_rows_where_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +fuel: Nat,
@@ -271,6 +278,7 @@ def match_rows_where_go(
   +where_expr: Maybe<&2, A.CypherExpr>,
   rows: List<&2, List<&2, R.CypherBinding>>,
   +optional: Bool,
+  +mandatory: Bool,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, List<&2, R.CypherBinding>>
@@ -302,15 +310,22 @@ def match_rows_where_go(
                     optional_outputs(filtered, [null_pattern_bindings(pattern, env)]),
                     filtered
                   )
+                  # MANDATORY MATCH: a row without a match fails the query
+                  Bool.pick(
+                    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                    Bool.and(mandatory, rows_is_empty_q(filtered)),
+                    R.eval_error{R.runtime_semantic_error{"EntityNotFound", "MandatoryMatchFailed"}},
                   match_rows_where_go(~hook,
                     next_fuel,
                     pattern,
                     where_expr,
                     rest,
                     optional,
+                    mandatory,
                     db,
                     params,
                     List.reverse.go(&2, List<&2, R.CypherBinding>, selected, acc)
+                  )
                   )
               )
           )
@@ -530,7 +545,17 @@ def eval_reading_clause(
           E.eval_fold(
             List<&2, List<&2, R.CypherBinding>>,
             R.CypherEval<CypherQueryState>,
-            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, optional, db, params, Nil{}),
+            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, optional, False{}, db, params, Nil{}),
+            error => R.eval_error{error},
+            matched => R.eval_ok{cypher_query_state{db, matched}}
+          )
+    case A.clause_mandatory_match{pattern, where_expr}:
+      match state:
+        case cypher_query_state{db, +rows}:
+          E.eval_fold(
+            List<&2, List<&2, R.CypherBinding>>,
+            R.CypherEval<CypherQueryState>,
+            match_rows_where_go(~hook, fuel, pattern, where_expr, rows, False{}, True{}, db, params, Nil{}),
             error => R.eval_error{error},
             matched => R.eval_ok{cypher_query_state{db, matched}}
           )
@@ -988,6 +1013,8 @@ def clause_scope_names(clause: A.CypherQueryClause) -> List<&2, String>:
       match reading:
         case A.clause_match{_, pattern, _}:
           pattern_scope_names(pattern)
+        case A.clause_mandatory_match{pattern, _}:
+          pattern_scope_names(pattern)
         case A.clause_unwind{_, variable}:
           [variable]
         case A.clause_with{projection}:
@@ -1406,6 +1433,27 @@ def dedup_projected_rows_go(
       +keep = Bool.not(projected_row_member(row, acc))
       dedup_projected_rows_go(rest, Bool.pick(List<&2, PRJ.CypherProjectedRow>, keep, row <> acc, acc))
 
+# UNION matches columns by name: a later branch's rows are reordered to the
+# first branch's columns (RETURN y, x UNION ... RETURN * lines up x with x)
+def union_aligned_values(columns: List<&2, String>, +env: List<&2, R.CypherBinding>) -> List<&2, A.CypherValue>:
+  match columns:
+    case Nil{}:
+      Nil{}
+    case name <> rest:
+      E.maybe_fold(A.CypherValue, A.CypherValue, R.env_get(name, env), A.cypher_null{}, value => value) <> union_aligned_values(rest, env)
+
+def union_align_row(+columns: List<&2, String>, row: PRJ.CypherProjectedRow) -> PRJ.CypherProjectedRow:
+  match row:
+    case PRJ.cypher_projected_row{+env, source_rows, _}:
+      PRJ.cypher_projected_row{env, source_rows, union_aligned_values(columns, env)}
+
+def union_align_rows(+columns: List<&2, String>, rows: List<&2, PRJ.CypherProjectedRow>) -> List<&2, PRJ.CypherProjectedRow>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case row <> rest:
+      union_align_row(columns, row) <> union_align_rows(columns, rest)
+
 def eval_union_branches_go(
   +fuel: Nat,
   branches: List<&2, A.CypherQuery>,
@@ -1438,7 +1486,7 @@ def eval_union_branches_go(
                 params,
                 procedures,
                 next_columns,
-                List.append(&2, PRJ.CypherProjectedRow, acc, query_result_rows(result)),
+                List.append(&2, PRJ.CypherProjectedRow, acc, Bool.pick(List<&2, PRJ.CypherProjectedRow>, first, query_result_rows(result), union_align_rows(columns, query_result_rows(result)))),
                 False{}
               )
           )
