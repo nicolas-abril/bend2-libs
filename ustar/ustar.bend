@@ -590,10 +590,55 @@ def unoctn(s: String, +acc: Nat, digit: Bool) -> Nat:
       +t2 = t
       unoctn(t2, Nat.add(Nat.mul(acc, 8n), U32.to_nat((c - 48 : U32))), head_digit(t2))
 
+# an octal field: leading spaces, then digits
+def skip_sp_go(s: String, sp: Bool) -> String:
+  match s, sp:
+    case SCon{h, t}, True{}:
+      +t2 = t
+      skip_sp_go(t2, head_is(t2, 32))
+    case SNil{}, True{}:
+      SNil{}
+    case r, False{}:
+      r
+
+def skip_sp(+s: String) -> String:
+  skip_sp_go(s, head_is(s, 32))
+
+# a base-256 size field (GNU tar's, from 8 GiB; bsdtar's from 64 GiB): the
+# first byte 128, then big-endian bytes, of which the last 8 are the size.
+# A negative field (first byte 255) or one past 2^64 reads as 2^64 - 1,
+# a size no archive holds: the walk then stops at the input's end.
+def be_word(+d: String, +i: Nat) -> U32:
+  (sat(d, i) * 16777216 + sat(d, Nat.add(i, 1n)) * 65536 + sat(d, Nat.add(i, 2n)) * 256 + sat(d, Nat.add(i, 3n)) : U32)
+
+def b256(+d: String) -> U64.U64:
+  +ok = U32.is_eq(sat(d, 0n), 128) && U32.is_eq(sat(d, 1n), 0) && U32.is_eq(sat(d, 2n), 0) && U32.is_eq(sat(d, 3n), 0)
+  Bool.pick(U64.U64, ok, U64.U64{be_word(d, 4n), be_word(d, 8n)}, U64.U64{4294967295, 4294967295})
+
+# a size field that does not start with an octal digit: base-256 (its
+# first byte's high bit set), or octal digits after leading spaces (as GNU
+# tar and bsdtar read them); no digits at all read as 0
+def size_other(b256f: Bool, +d: String) -> U64.U64:
+  match b256f:
+    case True{}:
+      b256(d)
+    case False{}:
+      +e = skip_sp(d)
+      U64.from_nat(unoctn(e, 0n, head_digit(e)))
+
+# a size field: octal digits (up to the first byte that is not one), or
+# size_other's forms
+def size_num(digit: Bool, +d: String) -> U64.U64:
+  match digit:
+    case True{}:
+      U64.from_nat(unoctn(d, 0n, head_digit(d)))
+    case False{}:
+      size_other(U32.is_le(128, head(d)), d)
+
 def hdr_size(r: Array<U32> & String, name: String, +off: U32) -> Hdr:
   (a, digits) = r
   +d = digits
-  hdr_kind(Words.byte_at(a, (off + 156 : U32)), name, U64.from_nat(unoctn(d, 0n, head_digit(d))), off)
+  hdr_kind(Words.byte_at(a, (off + 156 : U32)), name, size_num(head_digit(d), d), off)
 
 # the path: prefix "/" name, or name when the prefix field (bytes
 # 345..499) is empty
@@ -658,20 +703,6 @@ def hk_of(st: Hk) -> Array<U32> & U32:
   match st:
     case Hk{a, sum}:
       (a, sum)
-
-# an octal field: leading spaces, then digits
-def skip_sp_go(s: String, sp: Bool) -> String:
-  match s, sp:
-    case SCon{h, t}, True{}:
-      +t2 = t
-      skip_sp_go(t2, head_is(t2, 32))
-    case SNil{}, True{}:
-      SNil{}
-    case r, False{}:
-      r
-
-def skip_sp(+s: String) -> String:
-  skip_sp_go(s, head_is(s, 32))
 
 def hdr_ok(ok: Bool, a: Array<U32>, +off: U32) -> Hdr:
   match ok:
@@ -758,10 +789,45 @@ def hx_class(h: Hdr) -> Hx:
 def hx_next(+off: U32, +s: U32) -> U32:
   (off + 512 + s + pad32(s) : U32)
 
+# a pax or GNU header the window does not hold whole with the member it
+# names: read at off by the caller, as a stream (no type byte is this)
+def more_kind() -> U32:
+  4294967294
+
+def hx_more(a: Array<U32>, +off: U32) -> Hdr:
+  Hdr{a, "", U64.zero(), more_kind(), off, False{}}
+
+# what an x header names: the window's end (the archive's end read past
+# the window), or another x or g header after it, means the member is not
+# in the window whole: more_kind at the x header
+def hx_cut(c: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, end: Bool, +xoff: U32) -> Hdr:
+  match c:
+    case True{}:
+      hx_more(a, xoff)
+    case False{}:
+      Hdr{a, name, size, kind, off, end}
+
+def hx_post(+xoff: U32, h: Hdr) -> Hdr:
+  match h:
+    case Hdr{a, name, size, kind, off, end}:
+      +k = kind
+      +e = end
+      hx_cut(e || U32.is_eq(k, 120) || U32.is_eq(k, 103), a, name, size, k, off, e, xoff)
+
+# the header after a g header at off: past the window, more_kind at off
+def hx_gnext(past: Bool, a: Array<U32>, +nx: U32, +off: U32, +n: U32) -> Hx:
+  match past:
+    case True{}:
+      Hx{False{}, False{}, a, "", U64.zero(), more_kind(), off, False{}}
+    case False{}:
+      hx_class(header_at(a, nx, n))
+
 # x: the records name the header after it; g: skipped, and what follows
 # read the same way (a fuel step each); else the header as it is. Their
 # data's size in the window, s: the size when it fits (the next header is
-# after it), else the window's (the next is past the end)
+# after it), else the window's (the next is past the end). Past the
+# window, the x or g header reads as more_kind (hx_post, hx_gnext), never
+# as the archive's end.
 def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
   match fuel, c:
     case 0n, Hx{x, g, a, name, size, kind, off, end}:
@@ -769,9 +835,10 @@ def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
     case 1n+p, Hx{x, g, a, name, +size, kind, +off, end}:
       match x, g:
         case True{}, g2:
-          hx_name(bytes_str(a, (off + 512 : U32), pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0)), hx_next(off, U64.clamp(size, n)), n)
+          hx_post(off, hx_name(bytes_str(a, (off + 512 : U32), pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0)), hx_next(off, U64.clamp(size, n)), n))
         case False{}, True{}:
-          hx_kind(p, hx_class(header_at(a, hx_next(off, U64.clamp(size, n)), n)), n)
+          +nx = hx_next(off, U64.clamp(size, n))
+          hx_kind(p, hx_gnext(U32.is_ge((nx + 512 : U32), (n + 1 : U32)), a, nx, off, n), n)
         case False{}, False{}:
           Hdr{a, name, size, kind, off, end}
 
@@ -784,6 +851,11 @@ def hx_go(h: Hdr, +n: U32) -> Hdr:
 # empty), and a global one ('g') is skipped, with what follows it read the
 # same way. The header returned is the member's own, at its own offset,
 # its size from a pax size= record when there is one. A pax header's
-# records are read when its size is within the archive's.
+# records are read when its size is within the archive's. When the window
+# (n bytes) does not hold an x or g header's data and the header after it
+# whole, or an x header is followed by another x or g header, the result
+# is that header with kind more_kind (a caller that streams, as the tar
+# tool does, reads it on from there); GNU long names ('L', 'K') are left
+# to the caller.
 def header_at_x(a: Array<U32>, +off: U32, +n: U32) -> Hdr:
   hx_go(header_at(a, off, n), n)
