@@ -975,14 +975,25 @@ def mt_out(+neg: Bool, +sec: Nat) -> Bool:
 def big6(+v: Nat) -> Bool:
   Bool.not(ofits(6n, v))
 
-# the records, in libarchive's order
-def bsd_recs(+b: BHead) -> List<&2, U32>:
+# whether the entry has records for more than its size (then its mtime
+# record, if it has nanoseconds, comes too)
+def bsd_need(+b: BHead) -> Bool:
   match b:
     case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
       +dmaj = Bool.and(is_dev(kind), big6(maj))
       +dmin = Bool.and(is_dev(kind), big6(min))
-      +need = Bool.or(Bool.or(Bool.or(path_pax(path), link_pax(link)), Bool.or(big6(gid), name_pax(gname))), Bool.or(Bool.or(big6(uid), name_pax(uname)), Bool.or(Bool.or(dmaj, dmin), mt_out(neg, sec))))
+      Bool.or(Bool.or(Bool.or(path_pax(path), link_pax(link)), Bool.or(big6(gid), name_pax(gname))), Bool.or(Bool.or(big6(uid), name_pax(uname)), Bool.or(Bool.or(dmaj, dmin), mt_out(neg, sec))))
+
+# the records, in libarchive's order
+def bsd_recs.go(need: Bool, +b: BHead) -> List<&2, U32>:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      +dmaj = Bool.and(is_dev(kind), big6(maj))
+      +dmin = Bool.and(is_dev(kind), big6(min))
       List.append(&2, U32, rec_if(path_pax(path), KPATH(), path), List.append(&2, U32, rec_if(link_pax(link), KLINK(), link), List.append(&2, U32, rec_if(big6(gid), KGID(), decs(gid)), List.append(&2, U32, rec_if(name_pax(gname), KGNAME(), gname), List.append(&2, U32, rec_if(big6(uid), KUID(), decs(uid)), List.append(&2, U32, rec_if(name_pax(uname), KUNAME(), uname), List.append(&2, U32, rec_if(dmaj, KMAJ(), decs(maj)), List.append(&2, U32, rec_if(dmin, KMIN(), decs(min)), List.append(&2, U32, rec_if(Bool.and(need, Bool.or(mt_out(neg, sec), Bool.not(Nat.is_eq(ns, 0n)))), KMTIME(), List.append(&2, U32, bpick(neg, [45], []), List.append(&2, U32, decs(sec), frac(ns)))), rec_if(Bool.not(ofits(11n, size)), KSIZE(), decs(size)))))))))))
+
+def bsd_recs(+b: BHead) -> List<&2, U32>:
+  bsd_recs.go(bsd_need(b), b)
 
 # Blocks
 # ------
@@ -1024,3 +1035,26 @@ def bsd_head.if(none: Bool, +b: BHead, +r: List<&2, U32>) -> List<&2, U32>:
 def bsd_head(+b: BHead) -> List<&2, U32>:
   +r = bsd_recs(b)
   bsd_head.if(List.is_empty(&2, U32, r), b, r)
+
+# What MArchive reads of it
+# -------------------------
+
+# the time read: the sign and seconds, and the nanoseconds' digits when
+# there is an x header to carry them (bsd_need)
+def bsd_time.go(need: Bool, +b: BHead) -> Time:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      Time{neg, sec, bpick(need, frac_strip(bpick(Nat.is_eq(ns, 0n), [], ddig(9n, ns, []))), [])}
+
+def bsd_time(+b: BHead) -> Time:
+  bsd_time.go(bsd_need(b), b)
+
+# the entry MArchive reads from bsd_head(b), data and padding
+def bsd_ent.go(t: Time, +b: BHead, data: List<&2, U32>) -> MEnt:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      +dv = is_dev(kind)
+      MEnt{kind, path, link, Meta{mode, uid, gid, t, uname, gname, npick(dv, maj, 0n), npick(dv, min, 0n)}, data}
+
+def bsd_ent(+b: BHead, data: List<&2, U32>) -> MEnt:
+  bsd_ent.go(bsd_time(b), b, data)

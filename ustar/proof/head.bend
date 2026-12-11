@@ -452,10 +452,10 @@ def RDE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
 # -----------------
 
 # the archive is bytes, on a copy of the members
-def ARBc(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.mup(c) == ms : List<&1, T.Member>}>, +ok: {T.members_ok(ms) == True{} : Bool}) -> {BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}:
+def ARBc(-ms: List<&1, T.NMember>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.mup(c) == ms : List<&1, T.NMember>}>, +ok: {T.members_ok(ms) == True{} : Bool}) -> {BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}:
   match r:
     case (+c, +ec):
-      +ok2 = Equal.trans(Bool, T.members_ok(T5.mup(c)), T.members_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.members_ok(l), T5.mup(c), ms, ec), ok)
+      +ok2 = Equal.trans(Bool, T.members_ok(T5.mup(c)), T.members_ok(ms), True{}, Equal.cong(List<&1, T.NMember>, Bool, l => T.members_ok(l), T5.mup(c), ms, ec), ok)
       Equal.trans(List<&2, U32>, BL.bytes(T.archive(ms)), BL.bytes(T.archive(T5.mup(c))), T.archive(ms),
-        Equal.sym(List<&2, U32>, BL.bytes(T.archive(T5.mup(c))), BL.bytes(T.archive(ms)), Equal.cong(List<&1, T.Member>, List<&2, U32>, l => BL.bytes(T.archive(l)), T5.mup(c), ms, ec)),
-        Equal.trans(List<&2, U32>, BL.bytes(T.archive(T5.mup(c))), T.archive(T5.mup(c)), T.archive(ms), T5.ARB(c, ok2), Equal.cong(List<&1, T.Member>, List<&2, U32>, l => T.archive(l), T5.mup(c), ms, ec)))
+        Equal.sym(List<&2, U32>, BL.bytes(T.archive(T5.mup(c))), BL.bytes(T.archive(ms)), Equal.cong(List<&1, T.NMember>, List<&2, U32>, l => BL.bytes(T.archive(l)), T5.mup(c), ms, ec)),
+        Equal.trans(List<&2, U32>, BL.bytes(T.archive(T5.mup(c))), T.archive(T5.mup(c)), T.archive(ms), T5.ARB(c, ok2), Equal.cong(List<&1, T.NMember>, List<&2, U32>, l => T.archive(l), T5.mup(c), ms, ec)))

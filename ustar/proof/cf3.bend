@@ -35,11 +35,11 @@ import ./cf1.bend as CF1
 import ./cf2.bend as CF2
 
 # LAWS.bend's ents (PROOF.bend shows them equal)
-def ents(ms: List<&1, T.Member>) -> List<&2, U.Ent>:
+def ents(ms: List<&1, T.NMember>) -> List<&2, U.Ent>:
   match ms:
     case Nil{}:
       []
-    case Con{T.Member{name, data}, t}:
+    case Con{T.NMember{name, data}, t}:
       U.Ent{48, BL.str_bytes(name), data} <> ents(t)
 
 # n < 2^k from T.below(k, n): halving keeps n = 2 * div + mod, mod < 2

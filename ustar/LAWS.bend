@@ -9,6 +9,7 @@
 import Base
 import ./tar.bend as T
 import ./ustar.bend as Ustar
+import ./hdr.bend as Hd
 import ../byte-words/lists.bend as BL
 import ../proof-kit/array.bend as Arr
 import ../proof-kit/packed.bend as Pk
@@ -16,14 +17,18 @@ import ../proof-kit/lists.bend as Lk
 import ./SPEC.bend as U
 import ../u64/u64.bend as U64
 
-# Reading an archive back gives its members, in order, for members whose
-# names are at most 100 bytes with no NUL, every character and data byte
-# below 256 (T.members_ok), and an archive of at most 1 GiB.
+# Reading an archive back: the pax-aware walk over tar c's archive
+# (T.tarball: each member's bsdtar head, data and padding, then the
+# trailer) gives every member but a directory, in order, as its path and
+# data, for members T.mh_ok accepts (a type flag 0..6, data only for a
+# regular file, strings of bytes other than NUL below 65537 bytes, 12 mode
+# bits, nanoseconds below 10^9, data below 2^64 bytes) and an archive of
+# at most 1 GiB.
 law archive:
   for ms: List<&1, T.Member>
-  for ok: {T.members_ok(ms) == True{} : Bool}
-  for big: {BL.large(T.archive(ms)) == True{} : Bool}
-  {T.unarchive(T.archive(ms)) == ms : List<&1, T.Member>}
+  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  for big: {BL.large(T.tarball(ms)) == True{} : Bool}
+  {T.xunarchive(T.tarball(ms)) == T.names(ms) : List<&1, T.NMember>}
 
 # A live header (its 512 bytes end within the n bytes read, and are not all
 # zero) whose checksum field f (bytes 148..155) does not agree with the sum
@@ -50,17 +55,17 @@ law bad_sum:
 # it is).
 law archive_bytes:
   for ms: List<&1, T.Member>
-  for ok: {T.members_ok(ms) == True{} : Bool}
-  {BL.bytes(T.archive(ms)) == T.archive(ms) : List<&2, U32>}
+  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  {BL.bytes(T.tarball(ms)) == T.tarball(ms) : List<&2, U32>}
 
 # A member's head
 # ---------------
-# Ustar.entry_head(name, size) is what goes before a member's data: its
-# header, after a pax block (a pax 'x' header and its records, padded to
-# 512) when the name is over 100 bytes or starts with gzip's magic, or the
-# size is 8 GiB or more. The laws below hold for any size (a U64: below
-# 2^64) and any name whose characters are bytes other than NUL
-# (T.nchars_ok) and of at most 4096 bytes.
+# Hd.head(h) is what goes before a member's data: its header, after a pax
+# 'x' header, its records and their padding when the member needs records
+# (bsdtar's rules: SPEC.bend's bsd_head). The laws below hold for any
+# header T.h_ok accepts: a type flag 0..6, a path, every string's
+# characters bytes other than NUL and fewer than 65537 of them, 12 mode
+# bits, nanoseconds below 10^9; any size, mtime, ids and device numbers.
 
 # Padding takes a size up to a multiple of 512: it is below 512 ...
 law padding:
@@ -72,38 +77,42 @@ law padded:
   for n: U64.U64
   {Nat.double(Nat.double(Pk.q4(Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n)))))) == Nat.add(U64.to_nat(n), U32.to_nat(Ustar.padding(n))) : Nat}
 
-# A name of at most 4096 bytes has a pax record under 8 KiB (Lk.Bd(11n) =
-# 8192): a bound on entry_len for the tar tool's own proofs. (header_at_x
-# reads a record of any size within the archive.)
+# A record with a key under 16 bytes and a value under 65537 bytes is
+# under 128 KiB (Lk.Bd(15n) = 2^17): a bound on head_len for the tar
+# tool's own proofs. (header_at_x reads records of any size within the
+# archive.)
 law record_len:
-  for name: String
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  {Nat.is_lt(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), Lk.Bd(11n)) == True{} : Bool}
+  for key: String
+  for val: String
+  for hk: {Nat.is_lt(String.length(key), 16n) == True{} : Bool}
+  for hb: {Nat.is_lt(String.length(val), T.NMAX()) == True{} : Bool}
+  {Nat.is_lt(U32.to_nat(Hd.slen(Hd.rec(key, val))), Lk.Bd(15n)) == True{} : Bool}
 
-# The head is entry_len(name) bytes ...
+# The head is head_len(h) bytes ...
 law head_len:
-  for name: String
-  for size: U64.U64
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  {String.length(Ustar.entry_head(name, size)) == U32.to_nat(Ustar.entry_len(name, size)) : Nat}
+  for h: Hd.Mh
+  for ok: {T.h_ok(h) == True{} : Bool}
+  {String.length(Hd.head(h)) == U32.to_nat(Hd.head_len(h)) : Nat}
 
 # ... every one of them a byte (below 256) ...
 law head_bytes:
-  for name: String
-  for size: U64.U64
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  {BL.chars_ok(Ustar.entry_head(name, size)) == True{} : Bool}
+  for h: Hd.Mh
+  for ok: {T.h_ok(h) == True{} : Bool}
+  {BL.chars_ok(Hd.head(h)) == True{} : Bool}
 
-# ... and it does not start with gzip's magic (31, 139), so an archive
-# never does.
+# ... and, when no component of the path starts with gzip's magic (31,
+# 139), it does not start with the magic, so an archive does not.
 law head_magic:
-  for name: String
-  for size: U64.U64
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  {Ustar.starts_magic(Ustar.entry_head(name, size)) == False{} : Bool}
+  for h: Hd.Mh
+  for ok: {T.h_ok(h) == True{} : Bool}
+  for nm: {T.magic_free(T.mh_path(h)) == True{} : Bool}
+  {Ustar.starts_magic(Hd.head(h)) == False{} : Bool}
+
+# ... and it is bsdtar's: SPEC.bend's bsd_head of the header's values
+law head_spec:
+  for h: Hd.Mh
+  for ok: {T.h_ok(h) == True{} : Bool}
+  {BL.str_bytes(Hd.head(h)) == U.bsd_head(T.spec_of(h)) : List<&2, U32>}
 
 # Reading a member back
 # ---------------------
@@ -112,19 +121,18 @@ law head_magic:
 # boundary (|pre| = 4q), with xs packed at a depth d with room for it
 # (as BL.pack_sized and Words.read pack it), read with its byte count n.
 
-# A member with no pax block for its name (its size is below 2^31 here:
-# no size record): header_at_x reads its header there, with the member's
-# name and size.
+# A member with no pax 'x' header: header_at_x reads its header there,
+# with the member's path, size and type flag.
 law read_header:
   for d: Nat
   for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
   for h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
   for xs: List<&2, U32>
   for pre: List<&2, U32>
-  for name: String
+  for h: Hd.Mh
   for data: List<&2, U32>
   for rest: List<&2, U32>
-  for hx: {xs == BL.app(pre, BL.app(T.xmember_bytes(name, data), rest)) : List<&2, U32>}
+  for hx: {xs == BL.app(pre, BL.app(T.mbytes(h, data), rest)) : List<&2, U32>}
   for off: U32
   for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
   for q: Nat
@@ -132,25 +140,24 @@ law read_header:
   for n: U32
   for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  for hp: {Ustar.needs_pax(name) == False{} : Bool}
-  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, T.size_of(data), 48, off, False{}} : Ustar.Hdr}
+  for ok: {T.mh_ok(h, data) == True{} : Bool}
+  for hp: {T.needs_x(T.sized(h, data)) == False{} : Bool}
+  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), off, False{}} : Ustar.Hdr}
 
-# A member with a pax block: header_at_x reads past the block, with the
-# whole name from its record, the member's size, and the offset of the
-# member's own header (the block's 512-byte header, record and padding
-# after off).
+# A member with a pax 'x' header: header_at_x reads past it, with the
+# whole path (from a path record when the header does not hold it), the
+# member's size and type flag, and the offset of the member's own header
+# (head_len - 512 bytes after off).
 law read_pax:
   for d: Nat
   for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
   for h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}
   for xs: List<&2, U32>
   for pre: List<&2, U32>
-  for name: String
+  for h: Hd.Mh
   for data: List<&2, U32>
   for rest: List<&2, U32>
-  for hx: {xs == BL.app(pre, BL.app(T.xmember_bytes(name, data), rest)) : List<&2, U32>}
+  for hx: {xs == BL.app(pre, BL.app(T.mbytes(h, data), rest)) : List<&2, U32>}
   for off: U32
   for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
   for q: Nat
@@ -158,10 +165,9 @@ law read_pax:
   for n: U32
   for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  for hp: {Ustar.needs_pax(name) == True{} : Bool}
-  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, T.size_of(data), 48, (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.pad32(Ustar.slen(Ustar.pax_record(name), 0)) : U32), False{}} : Ustar.Hdr}
+  for ok: {T.mh_ok(h, data) == True{} : Bool}
+  for hp: {T.needs_x(T.sized(h, data)) == True{} : Bool}
+  {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), (off + Hd.head_len(T.sized(h, data)) - 512 : U32), False{}} : Ustar.Hdr}
 
 # The trailer (1024 zero bytes) at the end of xs, the same way: header_at
 # reads the archive's end there.
@@ -187,27 +193,25 @@ law read_end:
 # (BL.unpack(arr, n)) hold a member's head but not necessarily its data,
 # whatever its bytes past n.
 
-# A member's head (Ustar.entry_head: a pax block when the name or the
-# size needs one, then its header) anywhere in the first n bytes of any
+# A member's head (Hd.head: an 'x' header and records when the member
+# needs them, then its header) anywhere in the first n bytes of any
 # array, after pre, at a word boundary: header_at_x reads the member's
-# header, its name and size (any size below 2^64), whatever follows in the
-# array.
+# header, its path, size (any size below 2^64) and type flag, whatever
+# follows in the array.
 law read_head:
   for arr: Array<U32>
   for n: U32
   for pre: List<&2, U32>
-  for name: String
-  for size: U64.U64
+  for h: Hd.Mh
   for rest: List<&2, U32>
-  for hx: {BL.unpack(arr, n) == BL.app(pre, BL.app(BL.str_bytes(Ustar.entry_head(name, size)), rest)) : List<&2, U32>}
+  for hx: {BL.unpack(arr, n) == BL.app(pre, BL.app(BL.str_bytes(Hd.head(h)), rest)) : List<&2, U32>}
   for big: {BL.large(BL.unpack(arr, n)) == True{} : Bool}
   for off: U32
   for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
   for q: Nat
   for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
-  for hc: {T.nchars_ok(name) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}
-  {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, name, size, 48, (off + Ustar.entry_len(name, size) - 512 : U32), False{}} : Ustar.Hdr}
+  for ok: {T.h_ok(h) == True{} : Bool}
+  {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, T.mh_path(h), T.mh_size(h), T.mh_kind(h), (off + Hd.head_len(h) - 512 : U32), False{}} : Ustar.Hdr}
 
 # A zero block there: the archive's end
 law read_end_at:
@@ -227,12 +231,12 @@ law read_end_at:
 # ----------------------------------------------
 
 # a member as the specification's entry: a regular file (type flag '0')
-def ent_of(m: T.Member) -> U.Ent:
+def ent_of(m: T.NMember) -> U.Ent:
   match m:
-    case T.Member{name, data}:
+    case T.NMember{name, data}:
       U.Ent{48, BL.str_bytes(name), data}
 
-def ents(ms: List<&1, T.Member>) -> List<&2, U.Ent>:
+def ents(ms: List<&1, T.NMember>) -> List<&2, U.Ent>:
   match ms:
     case Nil{}:
       []
@@ -256,17 +260,15 @@ def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
     case Con{U.Ent{+kind, path, data}, t}:
       file_if(U32.is_eq(kind, 53), path, data, files(t))
 
-# tar c writes ustar: the archive the tool writes (xarchive: a pax header
-# first for a long or magic name, or a size of 8 GiB or more) of members
-# with names of bytes other than NUL and data of bytes, any member's data
-# below 2^64 bytes (each name below 1 GiB: T.xsizes_ok), is an archive
-# SPEC.bend accepts, whose entries are the members, in order, as regular
-# files
+# tar c writes ustar and pax: the archive tar c writes (T.tarball) of
+# members T.mh_ok accepts is an archive SPEC.bend's MArchive accepts, whose
+# entries are the members, in order, with their type flags, paths, link
+# names and metadata (T.ments: SPEC's bsd_ent, the nanoseconds kept when
+# the member has an 'x' header) and data
 law conforms:
   for ms: List<&1, T.Member>
-  for ok: {T.xmembers_ok(ms) == True{} : Bool}
-  for fit: {T.xsizes_ok(ms) == True{} : Bool}
-  U.Archive<T.xarchive(ms), ents(ms)>
+  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  U.MArchive<T.tarball(ms), T.ments(ms)>
 
 # tar x reads ustar: for any archive SPEC.bend accepts (ustar or pax, any
 # writer) of at most 1 GiB, the pax-aware walk the tool runs gives its
