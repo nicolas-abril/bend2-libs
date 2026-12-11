@@ -286,3 +286,48 @@ def SQ.e(+z: List<&2, U32>, +I: Nat, +N: Nat, +P: Nat, +hzI: {Nat.is_lt(Pk.lenn(
   +eK = DM.add_sub(P, N, hPN)
   +eIN = Equal.trans(Nat, Nat.add(I, N), Nat.add(I, Nat.add(P, K)), Nat.add(IP, K), Equal.cong(Nat, Nat, v => Nat.add(I, v), N, Nat.add(P, K), Equal.sym(Nat, Nat.add(P, K), N, eK)), Equal.sym(Nat, Nat.add(IP, K), Nat.add(I, Nat.add(P, K)), Arr.C4.Nat.add_assoc(I, P, K)))
   Wf.RWL(Nat.add(I, N), Nat.add(IP, K), Pk.lenn(z), True{}, eIN, Wf.RWR(Nat.add(IP, K), Pk.lenn(z), Nat.add(IP, D), True{}, Equal.sym(Nat, Nat.add(IP, D), Pk.lenn(z), DM.add_sub(IP, Pk.lenn(z), hzP)), Nt.lt.addl(IP, K, D, hKD)))
+
+# Exported: SQ.k7 for either value of the check
+def SQ.k7v(+X: List<&2, U32>, +K: Nat, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +v: Bool, +hok: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == v : Bool}) -> {U32.is_eq(Gw.hbad(Gs.hcs(List.drop(&2, U32, X, K), flg, Gv.hkh(List.take(&2, U32, X, K), flg, h), (Gw.hc1(Gs.hcs(List.take(&2, U32, X, K), flg, h, (crc, cnt))), Gw.hbad(Gs.hcs(List.take(&2, U32, X, K), flg, h, (crc, cnt)))))), 0) == v : Bool}:
+  -B = Bool
+  -T = U32 & U32
+  +Y = List.take(&2, U32, X, K)
+  +X2 = List.drop(&2, U32, X, K)
+  +h1 = Gv.hkh(Y, flg, h)
+  Equal.trans(B, U32.is_eq(Gw.hbad(Gs.hcs(X2, flg, h1, (Gw.hc1(Gs.hcs(Y, flg, h, (crc, cnt))), Gw.hbad(Gs.hcs(Y, flg, h, (crc, cnt)))))), 0), U32.is_eq(Gw.hbad(Gs.hcs(X2, flg, h1, Gs.hcs(Y, flg, h, (crc, cnt)))), 0), v,
+    Equal.cong(T, B, v => U32.is_eq(Gw.hbad(Gs.hcs(X2, flg, h1, v)), 0), (Gw.hc1(Gs.hcs(Y, flg, h, (crc, cnt))), Gw.hbad(Gs.hcs(Y, flg, h, (crc, cnt)))), Gs.hcs(Y, flg, h, (crc, cnt)), Gw.PE(Gs.hcs(Y, flg, h, (crc, cnt)))),
+    Equal.trans(B, U32.is_eq(Gw.hbad(Gs.hcs(X2, flg, h1, Gs.hcs(Y, flg, h, (crc, cnt)))), 0), U32.is_eq(Gw.hbad(Gs.hcs(BL.app(Y, X2), flg, h, (crc, cnt))), 0), v,
+      Equal.cong(T, B, v => U32.is_eq(Gw.hbad(v), 0), Gs.hcs(X2, flg, h1, Gs.hcs(Y, flg, h, (crc, cnt))), Gs.hcs(BL.app(Y, X2), flg, h, (crc, cnt)), Equal.sym(T, Gs.hcs(BL.app(Y, X2), flg, h, (crc, cnt)), Gs.hcs(X2, flg, h1, Gs.hcs(Y, flg, h, (crc, cnt))), Gw.HAPP(Y, X2, flg, h, (crc, cnt)))),
+      Equal.trans(B, U32.is_eq(Gw.hbad(Gs.hcs(BL.app(Y, X2), flg, h, (crc, cnt))), 0), U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0), v,
+        Equal.cong(List<&2, U32>, B, l => U32.is_eq(Gw.hbad(Gs.hcs(l, flg, h, (crc, cnt))), 0), BL.app(Y, X2), X, Equal.sym(List<&2, U32>, X, BL.app(Y, X2), XS(X, K))), hok)))
+
+# sc_hc at the header's end with the CRC16 flagged bad: RBadData there
+def SBK(-A: Array<U32>, r: U32 & U32, +hb: {U32.is_eq(Gw.hbad(r), 0) == False{} : Bool}, -out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> {Rr.sc_hc(Gt.hcz(A, r), out, q, Rr.HEnd{}, pos, n, flg, total, eof) == Rr.Rd{Rr.at_byte(A, q, n, out, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RBadData{}} : Rr.Rd}:
+  match r:
+    case (+c, +b):
+      Equal.cong(Bool, Rr.Rd, x => Rr.sc_at(False{}, x, A, out, q, pos, n, flg, Rr.HEnd{}, c, b, total, eof), U32.is_eq(b, 0), False{}, hb)
+
+# Exported: SQ.w for a header whose CRC16 the scan flags bad (law
+# source_rejected's BadHcrc): RBadData at its end
+def SQ.wb(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +X: List<&2, U32>, +R: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : List<&2, U32>}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, +hvh: {Gs.hv(flg, h) == True{} : Bool}, +hbd: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == False{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, +eof: Bool, +hX: {Nat.is_lt(N, Nat.add(P, Pk.lenn(X))) == False{} : Bool}) -> {Rr.st_scan(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), flg, h, crc, cnt, total, eof) == Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), Lk.posn(X, p), n, out, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RBadData{}} : Rr.Rd}:
+  +K = Nat.sub(N, P)
+  +LX = Pk.lenn(X)
+  +eK = DM.add_sub(P, N, hPN)
+  +hKX = CNL(P, K, LX, Wf.RWL(Nat.add(P, K), N, Nat.add(P, LX), False{}, eK, hX))
+  +j = Nat.sub(K, LX)
+  +eKj = DM.add_sub(LX, K, hKX)
+  +eT = Equal.trans(List<&2, U32>, List.take(&2, U32, BL.app(X, R), K), List.take(&2, U32, BL.app(X, R), Nat.add(LX, j)), BL.app(X, List.take(&2, U32, R, j)),
+    Equal.cong(Nat, List<&2, U32>, k => List.take(&2, U32, BL.app(X, R), k), K, Nat.add(LX, j), Equal.sym(Nat, Nat.add(LX, j), K, eKj)), Gh.TKA(X, R, j))
+  +WP = Gj.WP(z, I, P)
+  +hz = Equal.trans(List<&2, U32>, Gj.ZW(z, I, N), BL.app(WP, List.take(&2, U32, BL.app(X, R), K)), BL.app(WP, BL.app(X, List.take(&2, U32, R, j))),
+    WS(z, I, N, P, hzI, hPN, X, R, hY), Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(WP, l), List.take(&2, U32, BL.app(X, R), K), BL.app(X, List.take(&2, U32, R, j)), eT))
+  +hL = Gh.L15(Pk.lenn(Gj.ZW(z, I, N)), Lk.Bd(d), Gl.HL15(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN))
+  -A = H2.AZ(d, Gj.ZW(z, I, N))
+  +q = Lk.posn(X, p)
+  +R2 = List.take(&2, U32, R, j)
+  +hwp = Gl.HW(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN)
+  Equal.trans(Rr.Rd, Rr.st_scan(Rr.at_byte(A, p, n, out, pos), flg, h, crc, cnt, total, eof), Rr.sc_end(Gv.hzw(A, (q, Rr.HEnd{})), out, p, h, crc, cnt, pos, n, flg, total, eof), Rr.Rd{Rr.at_byte(A, q, n, out, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RBadData{}},
+    Gv.SC.w(d, hd, h2, Gj.ZW(z, I, N), hL, n, Gl.HN(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN), WP, X, R2, hz, p, hwp, out, pos, flg, h, crc, cnt, total, eof, hg, hb, he),
+    Equal.trans(Rr.Rd, Rr.sc_end(Gv.hzw(A, (q, Rr.HEnd{})), out, p, h, crc, cnt, pos, n, flg, total, eof), Rr.sc_hc(Gt.hcz(A, Gs.hcs(X, flg, h, (crc, cnt))), out, q, Rr.HEnd{}, pos, n, flg, total, eof), Rr.Rd{Rr.at_byte(A, q, n, out, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RBadData{}},
+      Gt.SE.w(d, hd, h2, Gj.ZW(z, I, N), hL, WP, X, R2, hz, p, hwp, hb, out, pos, n, flg, h, crc, cnt, total, eof, hg, hvh, he),
+      SBK(A, Gs.hcs(X, flg, h, (crc, cnt)), hbd, out, q, pos, n, flg, total, eof)))

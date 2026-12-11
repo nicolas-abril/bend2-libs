@@ -91,6 +91,8 @@ def fin(+KM: R4.Km, +out: List<&2, U32>, v: Dr.Dv) -> Bool:
       Dr.bad(v)
     case R4.KBad{+n0, +c, +s}:
       Dr.bad(v)
+    case R4.KHc{}:
+      Dr.bad(v)
 
 # Exported: the drive's invariant with f steps of fuel
 def GQ(+KM: R4.Km, ds: Dr.Ds, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +cin: U32, +d: Nat, +e: Nat, +lim: U32, +Q: Nat, +w: Bool) -> Data:

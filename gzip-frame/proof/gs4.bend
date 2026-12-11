@@ -56,7 +56,8 @@ type Gz0<-bytes: List<&2, U32>, -out: List<&2, U32>> is Data:
 
 # The run's mode K (law source_complete: KOk; law source_rejected: the
 # input's damage, G.Damaged's case): KOk, a gzip file; KNo, no bytes; KDm,
-# members then stray bytes; KBad, members then one whose trailer says c, s
+# members then stray bytes; KHc, members then a header whose CRC16 is not
+# its own; KBad, members then one whose trailer says c, s
 # (CRC32, ISIZE) where tail, n bytes long, follows it. The damage is a fact
 # of the input, so the mode is one parameter of the whole run: the only
 # member whose trailer is not its data's is the one followed by n bytes
@@ -65,6 +66,7 @@ type Km is Data:
   KNo{}
   KDm{}
   KBad{n: Nat, c: U32, s: U32}
+  KHc{}
 
 def isok(+K: Km) -> Bool:
   match K:
@@ -75,6 +77,8 @@ def isok(+K: Km) -> Bool:
     case KDm{}:
       False{}
     case KBad{+n, +c, +s}:
+      False{}
+    case KHc{}:
       False{}
 
 # whether the member followed by tl is the one with the bad trailer
@@ -88,6 +92,8 @@ def tg(+K: Km, +tl: List<&2, U32>) -> Bool:
       False{}
     case KBad{+n, +c, +s}:
       Nat.is_eq(Pk.lenn(tl), n)
+    case KHc{}:
+      False{}
 
 # the trailer's CRC32 and ISIZE for a member of data o followed by tl
 def tc(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>) -> U32:
@@ -100,6 +106,8 @@ def tc(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>) -> U32:
       G.crc32(o)
     case KBad{+n, +c, +s}:
       Rr.pick(Nat.is_eq(Pk.lenn(tl), n), c, G.crc32(o))
+    case KHc{}:
+      G.crc32(o)
 
 def ts(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>) -> U32:
   match K:
@@ -111,6 +119,8 @@ def ts(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>) -> U32:
       U32.from_nat(List.length(&2, U32, o))
     case KBad{+n, +c, +s}:
       Rr.pick(Nat.is_eq(Pk.lenn(tl), n), s, U32.from_nat(List.length(&2, U32, o)))
+    case KHc{}:
+      U32.from_nat(List.length(&2, U32, o))
 
 # Y from a boundary (KDm): members, then t, not a member's start (gzwf's
 # hd_ok false: G.Damaged's Stray or BadHeader)
@@ -121,6 +131,12 @@ type SY<-Y: List<&2, U32>, -o: List<&2, U32>> is Data:
 # G.Damaged's BadCheck, its trailer c, s, its tail n bytes long)
 type BC<-n: Nat, -c: U32, -s: U32, -Y: List<&2, U32>, -o: List<&2, U32>> is Data:
   BC{o1: List<&2, U32>, rest: List<&2, U32>, k: G.Members<Y, o1, rest>, body: List<&2, U32>, o2: List<&2, U32>, tail: List<&2, U32>, good: G.Member<List.append(&2, U32, body, List.append(&2, U32, G.le32(G.crc32(o2)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o2))), tail))), o2, tail>, hr: {rest == List.append(&2, U32, body, List.append(&2, U32, G.le32(c), List.append(&2, U32, G.le32(s), tail))) : List<&2, U32>}, bad: {Bool.and(U32.is_eq(c, G.crc32(o2)), U32.is_eq(s, U32.from_nat(List.length(&2, U32, o2)))) == False{} : Bool}, ho: {o == List.append(&2, U32, o1, o2) : List<&2, U32>}, hn: {Pk.lenn(tail) == n : Nat}}
+
+# Y from a boundary (KHc): members, then t, a header as Member has it
+# (its bytes split as gsn's MX splits a member's), FHCRC set, but its CRC16
+# c0 c1 not its own (G.Damaged's BadHcrc), then rest
+type HB<-Y: List<&2, U32>, -o: List<&2, U32>> is Data:
+  HB{t: List<&2, U32>, k: G.Members<Y, o, t>, flg: U32, hfb: {U32.is_lt(flg, 32) == True{} : Bool}, m0: U32, m1: U32, m2: U32, m3: U32, xfl: U32, osb: U32, ex: List<&2, U32>, nm: List<&2, U32>, cm: List<&2, U32>, hbm: {Sp.is_bytes([m0, m1, m2, m3, xfl, osb]) == True{} : Bool}, hbx: {Sp.is_bytes(ex) == True{} : Bool}, hbn: {Sp.is_bytes(nm) == True{} : Bool}, hbc: {Sp.is_bytes(cm) == True{} : Bool}, hx: {G.extra_ok(flg, ex) == True{} : Bool}, hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, hby: {Sp.is_bytes(G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm)) == True{} : Bool}, hs: {G.flag(flg, 1n) == True{} : Bool}, c0: U32, c1: U32, hb0: {U32.is_lt(c0, 256) == True{} : Bool}, hb1: {U32.is_lt(c1, 256) == True{} : Bool}, hbad: {G.hcrc_ok(flg, G.header(flg, [m0, m1, m2, m3], xfl, osb, ex, nm, cm), [c0, c1]) == False{} : Bool}, rest: List<&2, U32>, ht: {t == BL.app([31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, BL.app([c0, c1], rest))))) : List<&2, U32>}}
 
 # the members from a boundary: KOk: at the first, a Gzip; later, Gz0. KNo:
 # no bytes (only at the first). KDm, KBad: the damage ahead
@@ -142,6 +158,8 @@ def CH(+K: Km, +first: Bool, +Y: List<&2, U32>, +o: List<&2, U32>) -> Data:
       SY<Y, o>
     case KBad{+n, +c, +s}:
       BC<n, c, s, Y, o>
+    case KHc{}:
+      HB<Y, o>
 
 # after a member of data o: the bad trailer's facts (b: the bad member),
 # else the members from the next boundary
@@ -162,6 +180,8 @@ def NX(+K: Km, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>) -> Dat
       CH(KDm{}, False{}, tl, o2)
     case KBad{+n, +c, +s}:
       NXB(Nat.is_eq(Pk.lenn(tl), n), n, c, s, o, tl, o2)
+    case KHc{}:
+      CH(KHc{}, False{}, tl, o2)
 
 def TCB(b: Bool, +c: U32, +s: U32, +o: List<&2, U32>, +hb: {b == False{} : Bool}) -> {Gj.T8(Rr.pick(b, c, G.crc32(o)), Rr.pick(b, s, U32.from_nat(List.length(&2, U32, o)))) == Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))) : List<&2, U32>}:
   match b:
@@ -181,6 +201,8 @@ def TCG(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>, +h: {tg(K, tl) == False{}
       {==}
     case KBad{+n, +c, +s}:
       TCB(Nat.is_eq(Pk.lenn(tl), n), c, s, o, h)
+    case KHc{}:
+      {==}
 
 def NXGB(b: Bool, +n: Nat, +c: U32, +s: U32, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +hb: {b == False{} : Bool}, x: NXB(b, n, c, s, o, tl, o2)) -> CH(KBad{n, c, s}, False{}, tl, o2):
   match b:
@@ -200,6 +222,8 @@ def NXG(+K: Km, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +hg: 
       x
     case KBad{+n, +c, +s}:
       NXGB(Nat.is_eq(Pk.lenn(tl), n), n, c, s, o, tl, o2, hg, x)
+    case KHc{}:
+      x
 
 # Exported: a good member's trailer bytes are SPEC's
 def TY(+K: Km, -X: List<&2, U32>, +tl: List<&2, U32>, +o: List<&2, U32>, +hg: {tg(K, tl) == False{} : Bool}, +h: {X == BL.app(Gj.T8(tc(K, tl, o), ts(K, tl, o)), tl) : List<&2, U32>}) -> {X == BL.app(Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o))), tl) : List<&2, U32>}:
@@ -247,6 +271,8 @@ def isbh(+K: Km) -> Bool:
       False{}
     case KBad{+n, +c, +s}:
       False{}
+    case KHc{}:
+      True{}
 
 # the scanned header's CRC16 and what follows: a good member (the CRC16
 # checks; the data's facts, the members after), or a member whose CRC16
@@ -501,17 +527,19 @@ def RSF(+K: Km, +eof: Bool, +hef: {eof == False{} : Bool}, -zz: Wn.Wz, +from: U3
   %Equal.sym(Bool, eof, False{}, hef) : RSS(K, Rr.rin(_), zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m)
   r
 
-# Exported: no run's damage is a bad CRC16 yet
-def NBH(+K: Km, +h: {isbh(K) == True{} : Bool}) -> {False{} == True{} : Bool}:
+# Exported: a run whose damage is a bad CRC16 is not a gzip file's
+def IBK(+K: Km, +hk: {isbh(K) == True{} : Bool}) -> {Bool.not(isok(K)) == True{} : Bool}:
   match K:
     case KOk{}:
-      h
+      hk
     case KNo{}:
-      h
+      {==}
     case KDm{}:
-      h
+      {==}
     case KBad{+n, +c, +s}:
-      h
+      {==}
+    case KHc{}:
+      {==}
 
 # by the reader's place
 def RA(+K: Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:

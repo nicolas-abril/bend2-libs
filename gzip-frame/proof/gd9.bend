@@ -211,7 +211,7 @@ def DS.i(+KM: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn:
     case Rr.AScan{+fl, +hq}:
       Gh.DRS(KM, z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, p0, ss, base, acc, I, N, n, eof, inb, G, hn, hi, hzI, hE, hN, mw, hb, hacc, hss, hf, zz, crc, cnt, total, from, fl, hq, m, ra, hs)
 
-# RBadCrc: damage, which only a damaged input's run (KNo, KDm, KBad) allows
+# RBadCrc: damage, which only a damaged input's run (KNo, KDm, KBad, KHc) allows
 def BADC(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(R4.isok(KM)) == True{} : Bool}) -> {Gq.fin(KM, out, Dr.Dv{List.reverse(&2, Dr.Wv, acc), Rr.RBadCrc{}}) == True{} : Bool}:
   match KM:
     case R4.KOk{}:
@@ -222,8 +222,10 @@ def BADC(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(
       {==}
     case R4.KBad{+n0, +c, +s}:
       {==}
+    case R4.KHc{}:
+      {==}
 
-# RBadSize: damage, which only a damaged input's run (KNo, KDm, KBad) allows
+# RBadSize: damage, which only a damaged input's run (KNo, KDm, KBad, KHc) allows
 def BADS(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(R4.isok(KM)) == True{} : Bool}) -> {Gq.fin(KM, out, Dr.Dv{List.reverse(&2, Dr.Wv, acc), Rr.RBadSize{}}) == True{} : Bool}:
   match KM:
     case R4.KOk{}:
@@ -234,8 +236,10 @@ def BADS(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(
       {==}
     case R4.KBad{+n0, +c, +s}:
       {==}
+    case R4.KHc{}:
+      {==}
 
-# RBadData: damage, which only a damaged input's run (KNo, KDm, KBad) allows
+# RBadData: damage, which only a damaged input's run (KNo, KDm, KBad, KHc) allows
 def BADD(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(R4.isok(KM)) == True{} : Bool}) -> {Gq.fin(KM, out, Dr.Dv{List.reverse(&2, Dr.Wv, acc), Rr.RBadData{}}) == True{} : Bool}:
   match KM:
     case R4.KOk{}:
@@ -245,6 +249,8 @@ def BADD(+KM: R4.Km, +out: List<&2, U32>, +acc: List<&2, Dr.Wv>, +hs: {Bool.not(
     case R4.KDm{}:
       {==}
     case R4.KBad{+n0, +c, +s}:
+      {==}
+    case R4.KHc{}:
       {==}
 
 # RDone by the place
@@ -274,6 +280,8 @@ def DS.d(+KM: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn:
       Arr.C1.Bool.clash.ft(Gq.GQ(R4.KDm{}, Dr.dstep(lim, Rr.gs_after(Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, Rr.Gi{inb, zn, cin}), z, ss, base, acc), p0, z, out, zn, cin, d, e, lim, Q, w), hs)
     case R4.KBad{+n0, +c, +s}:
       Arr.C1.Bool.clash.ft(Gq.GQ(R4.KBad{n0, c, s}, Dr.dstep(lim, Rr.gs_after(Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, Rr.Gi{inb, zn, cin}), z, ss, base, acc), p0, z, out, zn, cin, d, e, lim, Q, w), hs)
+    case R4.KHc{}:
+      Arr.C1.Bool.clash.ft(Gq.GQ(R4.KHc{}, Dr.dstep(lim, Rr.gs_after(Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, Rr.Gi{inb, zn, cin}), z, ss, base, acc), p0, z, out, zn, cin, d, e, lim, Q, w), hs)
 
 # by the status
 def DS.s(+KM: R4.Km, st: Rr.Rs, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat, +w: Bool, +p0: Nat, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +G: List<&2, U32>, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +mw: Gq.MW(w, eof, N, cin, d), +hb: {U64.to_nat(base) == Pk.lenn(G) : Nat}, +hacc: {Gq.aokD(acc, out) == True{} : Bool}, +hss: {Dr.all_ge(ss, 32768) == True{} : Bool}, +hf: {Nat.is_lt(Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G))), Wc.qm(Q, 1n+p0)) == True{} : Bool}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +m: Nat, +ra: R4.RA(KM, at, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m), +hs: {R4.sok(KM, st, eof, N, lim, zz) == True{} : Bool}, +hng: {G0.ngo(st) == True{} : Bool})
