@@ -26,7 +26,9 @@ import ../u64/u64.bend as U64
 # at most 1 GiB.
 law archive:
   for ms: List<&1, T.Member>
-  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.mmembers_okn(N, ms) == True{} : Bool}
   for big: {BL.large(T.tarball(ms)) == True{} : Bool}
   {T.xunarchive(T.tarball(ms)) == T.names(ms) : List<&1, T.NMember>}
 
@@ -55,7 +57,9 @@ law bad_sum:
 # it is).
 law archive_bytes:
   for ms: List<&1, T.Member>
-  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.mmembers_okn(N, ms) == True{} : Bool}
   {BL.bytes(T.tarball(ms)) == T.tarball(ms) : List<&2, U32>}
 
 # A member's head
@@ -66,6 +70,13 @@ law archive_bytes:
 # header T.h_ok accepts: a type flag 0..6, a path, every string's
 # characters bytes other than NUL and fewer than 65537 of them, 12 mode
 # bits, nanoseconds below 10^9; any size, mtime, ids and device numbers.
+#
+# The bound 65537 = 1n+Lk.Bd(14n) (T.NMAX()) is the parameter N, given with
+# the equation eN: {1n+Lk.Bd(14n) == N : Nat} (instantiate N := 1n+Lk.Bd(14n),
+# eN := {==}); T.h_okn(N, h) is T.h_ok(h) at N, and likewise s_okn, mh_okn,
+# mmembers_okn. (The stock checker overflows normalizing the closed number
+# whenever a conversion unfolds a def holding it; the parameter keeps it
+# out of the proofs.)
 
 # Padding takes a size up to a multiple of 512: it is below 512 ...
 law padding:
@@ -85,32 +96,42 @@ law record_len:
   for key: String
   for val: String
   for hk: {Nat.is_lt(String.length(key), 16n) == True{} : Bool}
-  for hb: {Nat.is_lt(String.length(val), T.NMAX()) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for hb: {Nat.is_lt(String.length(val), N) == True{} : Bool}
   {Nat.is_lt(U32.to_nat(Hd.slen(Hd.rec(key, val))), Lk.Bd(15n)) == True{} : Bool}
 
 # The head is head_len(h) bytes ...
 law head_len:
   for h: Hd.Mh
-  for ok: {T.h_ok(h) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.h_okn(N, h) == True{} : Bool}
   {String.length(Hd.head(h)) == U32.to_nat(Hd.head_len(h)) : Nat}
 
 # ... every one of them a byte (below 256) ...
 law head_bytes:
   for h: Hd.Mh
-  for ok: {T.h_ok(h) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.h_okn(N, h) == True{} : Bool}
   {BL.chars_ok(Hd.head(h)) == True{} : Bool}
 
 # ... and it does not start with gzip's magic (31, 139), so an archive
 # never does.
 law head_magic:
   for h: Hd.Mh
-  for ok: {T.h_ok(h) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.h_okn(N, h) == True{} : Bool}
   {Ustar.starts_magic(Hd.head(h)) == False{} : Bool}
 
 # ... and it is bsdtar's: SPEC.bend's bsd_head of the header's values
 law head_spec:
   for h: Hd.Mh
-  for ok: {T.h_ok(h) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.h_okn(N, h) == True{} : Bool}
   {BL.str_bytes(Hd.head(h)) == U.bsd_head(T.spec_of(h)) : List<&2, U32>}
 
 # Reading a member back
@@ -139,7 +160,9 @@ law read_header:
   for n: U32
   for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
-  for ok: {T.mh_ok(h, data) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.mh_okn(N, h, data) == True{} : Bool}
   for hp: {T.needs_x(T.sized(h, data)) == False{} : Bool}
   {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), off, False{}} : Ustar.Hdr}
 
@@ -164,7 +187,9 @@ law read_pax:
   for n: U32
   for hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}
   for room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}
-  for ok: {T.mh_ok(h, data) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.mh_okn(N, h, data) == True{} : Bool}
   for hp: {T.needs_x(T.sized(h, data)) == True{} : Bool}
   {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), (off + Hd.head_len(T.sized(h, data)) - 512 : U32), False{}} : Ustar.Hdr}
 
@@ -209,7 +234,9 @@ law read_head:
   for hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}
   for q: Nat
   for hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}
-  for ok: {T.h_ok(h) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.h_okn(N, h) == True{} : Bool}
   {Ustar.header_at_x(arr, off, n) == Ustar.Hdr{arr, T.mh_path(h), T.mh_size(h), T.mh_kind(h), (off + Hd.head_len(h) - 512 : U32), False{}} : Ustar.Hdr}
 
 # A zero block there: the archive's end
@@ -266,7 +293,9 @@ def files(es: List<&2, U.Ent>) -> List<&2, U.Ent>:
 # the member has an 'x' header) and data
 law conforms:
   for ms: List<&1, T.Member>
-  for ok: {T.mmembers_ok(ms) == True{} : Bool}
+  for N: Nat
+  for eN: {1n+Lk.Bd(14n) == N : Nat}
+  for ok: {T.mmembers_okn(N, ms) == True{} : Bool}
   U.MArchive<T.tarball(ms), T.ments(ms)>
 
 # tar x reads ustar: for any archive SPEC.bend accepts (ustar or pax, any

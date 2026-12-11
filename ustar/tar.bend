@@ -257,29 +257,50 @@ def needs_x(+h: Hd.Mh) -> Bool:
 def NMAX() -> Nat:
   1n+Lk.Bd(14n)
 
-# every character a byte other than NUL, fewer than NMAX of them
-def s_ok(+s: String) -> Bool:
-  nchars_ok(s) && Nat.is_lt(String.length(s), NMAX())
+# The laws take the bound as a parameter N with an equation hypothesis
+# {1n+Lk.Bd(14n) == N : Nat} (as deflate's laws take S.p2(15n) as Q): the
+# stock checker normalizes a big closed Nat (and overflows) whenever a
+# conversion unfolds a def holding one, such as NMAX() or s_ok's body, so
+# the definitions below hold N, never the number. The *_ok names without n
+# are the same at N = NMAX().
 
-# a type flag 0..6, a path, 12 mode bits, nanoseconds below 10^9
-def h_ok(h: Hd.Mh) -> Bool:
+# every character a byte other than NUL, fewer than N of them
+def s_okn(+N: Nat, +s: String) -> Bool:
+  nchars_ok(s) && Nat.is_lt(String.length(s), N)
+
+# a type flag 0..6, a path, strings below N bytes, 12 mode bits,
+# nanoseconds below 10^9
+def h_okn(+N: Nat, h: Hd.Mh) -> Bool:
   match h:
     case Hd.Mh{+path, +kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min}:
-      U32.is_le(48, kind) && U32.is_le(kind, 54) && Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))) && s_ok(path) && s_ok(uname) && s_ok(gname) && s_ok(link) && U32.is_lt(mode, 4096) && U32.is_lt(ns, 1000000000)
+      U32.is_le(48, kind) && U32.is_le(kind, 54) && Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))) && s_okn(N, path) && s_okn(N, uname) && s_okn(N, gname) && s_okn(N, link) && U32.is_lt(mode, 4096) && U32.is_lt(ns, 1000000000)
 
 # only a regular file has data
 def data_ok(+k: U32, data: List<&2, U32>) -> Bool:
   U32.is_eq(k, 48) || List.is_empty(&2, U32, data)
 
-def mh_ok(+h: Hd.Mh, +data: List<&2, U32>) -> Bool:
-  h_ok(h) && data_ok(mh_kind(h), data) && BL.bytes_ok(data) && below(64n, List.length(&2, U32, data))
+def mh_okn(+N: Nat, +h: Hd.Mh, +data: List<&2, U32>) -> Bool:
+  h_okn(N, h) && data_ok(mh_kind(h), data) && BL.bytes_ok(data) && below(64n, List.length(&2, U32, data))
 
-def mmembers_ok(ms: List<&1, Member>) -> Bool:
+def mmembers_okn(+N: Nat, ms: List<&1, Member>) -> Bool:
   match ms:
     case Nil{}:
       True{}
     case Con{Member{h, data}, t}:
-      mh_ok(h, data) && mmembers_ok(t)
+      mh_okn(N, h, data) && mmembers_okn(N, t)
+
+# the same at N = NMAX()
+def s_ok(+s: String) -> Bool:
+  s_okn(NMAX(), s)
+
+def h_ok(h: Hd.Mh) -> Bool:
+  h_okn(NMAX(), h)
+
+def mh_ok(+h: Hd.Mh, +data: List<&2, U32>) -> Bool:
+  mh_okn(NMAX(), h, data)
+
+def mmembers_ok(ms: List<&1, Member>) -> Bool:
+  mmembers_okn(NMAX(), ms)
 
 # The specification's view
 # ------------------------
