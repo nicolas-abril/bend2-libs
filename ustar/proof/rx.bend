@@ -63,7 +63,7 @@ def HSS(+size: U64.U64) -> {Nat.is_lt(String.length(Ustar.size_record(size)), Lk
 
 # a small size reads back from its field
 def ZSs(+size: U64.U64, +hz: {Ustar.big_size(size) == False{} : Bool}) -> {HS.ZS(Ustar.size_field(size)) == size : U64.U64}:
-  Equal.trans(U64.U64, HS.ZS(Ustar.size_field(size)), U64.from_nat(Ustar.unoctn(Ustar.size_field(size), 0n, Ustar.head_digit(Ustar.size_field(size)))), size, Equal.cong(String, U64.U64, z => U64.from_nat(Ustar.unoctn(z, 0n, Ustar.head_digit(z))), HS.SP(Ustar.size_field(size)), Ustar.size_field(size), Equal.sym(String, Ustar.size_field(size), HS.SP(Ustar.size_field(size)), HS.SPF(size))), DGT.Lsize_small(size, hz))
+  Equal.trans(U64.U64, HS.ZS(Ustar.size_field(size)), Ustar.size_num(Ustar.head_digit(Ustar.size_field(size)), Ustar.size_field(size)), size, Equal.cong(String, U64.U64, z => Ustar.size_num(Ustar.head_digit(z), z), HS.SP(Ustar.size_field(size)), Ustar.size_field(size), Equal.sym(String, Ustar.size_field(size), HS.SP(Ustar.size_field(size)), HS.SPF(size))), DGT.Nsize_small(size, hz))
 
 
 def PPr(+p: Nat, +s: String, +found: String, +L: U32, +eL: {Ustar.unoctal_dec(s, 0, Ustar.head_digit_dec(s)) == L : U32}, +e0: {U32.is_eq(L, 0) == False{} : Bool}, +e1: {U32.is_lt(Ustar.slen(s, 0), L) == False{} : Bool}, +R: String, +er: {Ustar.sdrop(U32.to_nat(L), s) == R : String}, +Bd: String, +eb: {Ustar.sdrop(1n, Ustar.sdrop_digits(Ustar.stake(U32.to_nat(L), s), Ustar.head_digit_dec(Ustar.stake(U32.to_nat(L), s)))) == Bd : String}) -> {Ustar.pax_path(1n+p, s, found) == Ustar.pax_path(p, R, Ustar.pick_s(Ustar.starts_path(Bd), Ustar.path_value(Bd), found)) : String}:

@@ -36,11 +36,13 @@ def HXE(+g: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +kind: U32, +off: U3
   HXE.k(g, a, nm, sz, kind, off, n, U32.is_eq(kind, 120), {==}, U32.is_eq(kind, 103), {==}, h)
 
 # a g header: skipped, a fuel step
-def HXG(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 103, off, False{}}), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, Ustar.hx_next(off, U64.clamp(sz, n)), n)), n) : Ustar.Hdr}:
+# (when the header after it is in the window: hx_gnext)
+def HXG(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32, +hge: {U32.is_ge((Ustar.hx_next(off, U64.clamp(sz, n)) + 512 : U32), (n + 1 : U32)) == False{} : Bool}) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 103, off, False{}}), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, Ustar.hx_next(off, U64.clamp(sz, n)), n)), n) : Ustar.Hdr}:
+  %Equal.sym(Bool, U32.is_ge((Ustar.hx_next(off, U64.clamp(sz, n)) + 512 : U32), (n + 1 : U32)), False{}, hge) : {Ustar.hx_kind(p, Ustar.hx_gnext(_, a, Ustar.hx_next(off, U64.clamp(sz, n)), off, n), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, Ustar.hx_next(off, U64.clamp(sz, n)), n)), n) : Ustar.Hdr}
   {==}
 
 # an x header: its records name the header after it
-def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U64.le(sz, U64.from_u32(n)), U64.clamp(sz, n), 0)), Ustar.hx_next(off, U64.clamp(sz, n)), n) : Ustar.Hdr}:
+def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U64.le(sz, U64.from_u32(n)), U64.clamp(sz, n), 0)), Ustar.hx_next(off, U64.clamp(sz, n)), n)) : Ustar.Hdr}:
   {==}
 
 

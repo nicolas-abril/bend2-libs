@@ -97,3 +97,29 @@ def MIN.go(+a: U32, +b: U32, x: Bool, +e: {Nat.is_lt(U32.to_nat(a), U32.to_nat(b
 
 def MINU(+a: U32, +b: U32, +h: {Nat.is_lt(U32.to_nat(a), 1n+U32.to_nat(b)) == True{} : Bool}) -> {U64.clamp(U64.from_u32(a), b) == a : U32}:
   Nt.uinj(U32.min(a, b), a, Equal.trans(Nat, U32.to_nat(U32.min(a, b)), Nat.min(U32.to_nat(a), U32.to_nat(b)), U32.to_nat(a), UP.UMIN(a, b), MIN.go(a, b, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), {==}, h)))
+
+# Size fields that start with a digit
+# ------------------------------------
+# The reader (Ustar.size_num) reads a field whose head is an octal digit
+# as before: its digits (unoctn).
+
+def SN(+Z: String, +h: {Ustar.head_digit(Z) == True{} : Bool}) -> {Ustar.size_num(Ustar.head_digit(Z), Z) == U64.from_nat(Ustar.unoctn(Z, 0n, Ustar.head_digit(Z))) : U64.U64}:
+  %Equal.sym(Bool, Ustar.head_digit(Z), True{}, h) : {Ustar.size_num(_, Z) == U64.from_nat(Ustar.unoctn(Z, 0n, Ustar.head_digit(Z))) : U64.U64}
+  {==}
+
+# octal digits (at least one), then anything: the head is a digit
+def HDA(X: String, +Y: String, +he: {String.eq(X, SNil{}) == False{} : Bool}, +h: {T2.alld(X) == True{} : Bool}) -> {Ustar.head_digit(String.append(X, Y)) == True{} : Bool}:
+  match X:
+    case SNil{}:
+      Arr.C1.Bool.clash.tf({Ustar.head_digit(String.append(SNil{}, Y)) == True{} : Bool}, he)
+    case SCon{Chr{c}, t}:
+      Arr.BP.and.l(T2.dig(c), T2.alld(t), h)
+
+# a U32's 11 digits and a NUL
+def HDO(+sz: U32) -> {Ustar.head_digit(Ustar.octal(11n, sz, "\0")) == True{} : Bool}:
+  %Equal.sym(String, Ustar.octal(11n, sz, "\0"), String.append(Ustar.octal(11n, sz, SNil{}), "\0"), T2.OA(11n, sz, "\0")) : {Ustar.head_digit(_) == True{} : Bool}
+  HDA(Ustar.octal(11n, sz, SNil{}), "\0", {==}, T2.alld.oct(11n, sz, SNil{}, {==}))
+
+# ... read as from_u32
+def SNO32(+sz: U32) -> {Ustar.size_num(Ustar.head_digit(Ustar.octal(11n, sz, "\0")), Ustar.octal(11n, sz, "\0")) == U64.from_u32(sz) : U64.U64}:
+  Equal.trans(U64.U64, Ustar.size_num(Ustar.head_digit(Ustar.octal(11n, sz, "\0")), Ustar.octal(11n, sz, "\0")), U64.from_nat(Ustar.unoctn(Ustar.octal(11n, sz, "\0"), 0n, Ustar.head_digit(Ustar.octal(11n, sz, "\0")))), U64.from_u32(sz), SN(Ustar.octal(11n, sz, "\0"), HDO(sz)), UNO32(sz))
