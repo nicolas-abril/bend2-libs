@@ -769,7 +769,7 @@ def call_subquery_rows(
 
 # --- Updates whose expressions hold patterns or subqueries ---------------------------
 # UpdateEval evaluates with ExprEval, which cannot match patterns or run
-# subqueries. A SET whose values hold them runs row by row: in each row (read
+# subqueries. A SET whose values (or a FOREACH whose list) hold them runs row by row: in each row (read
 # again from the database the rows before it changed) those values are first
 # rewritten into the literals they evaluate to, then the SET applies to that row.
 
@@ -807,6 +807,8 @@ def update_exprs(updating: A.CypherUpdatingClause) -> List<&2, A.CypherExpr>:
   match updating:
     case A.clause_set{items}:
       set_items_values(items)
+    case A.clause_foreach{_, list, _}:
+      [list]
     case _:
       Nil{}
 
@@ -814,6 +816,8 @@ def update_with_exprs(updating: A.CypherUpdatingClause, +values: List<&2, A.Cyph
   match updating:
     case A.clause_set{items}:
       A.clause_set{set_items_with(items, values)}
+    case A.clause_foreach{variable, _, updates}:
+      A.clause_foreach{variable, PX.first_expr(values), updates}
     case _:
       updating
 
@@ -1781,11 +1785,13 @@ law subqueries_in_expressions:
   {[
     law_run("RETURN COUNT { UNWIND [1, 2, 3] AS x RETURN x } AS c, EXISTS { UNWIND [] AS x RETURN x } AS e"),
     law_run("UNWIND [1, 2] AS i RETURN i ORDER BY COUNT { UNWIND range(1, i) AS x RETURN x } DESC"),
-    law_run("CREATE (n:N) SET n.c = COUNT { MATCH (m:N) RETURN m } RETURN n.c AS c")
+    law_run("CREATE (n:N) SET n.c = COUNT { MATCH (m:N) RETURN m } RETURN n.c AS c"),
+    law_run("CREATE (n:N)-[:R]->(:M) FOREACH (m IN [(n)-->(x) | x] | SET m.seen = true) WITH 1 AS one MATCH (m:M) RETURN m.seen AS s")
   ] == [
     R.eval_ok{[[law_int(3), A.cypher_bool{False{}}]]},
     R.eval_ok{[[law_int(2)], [law_int(1)]]},
-    R.eval_ok{[[law_int(1)]]}
+    R.eval_ok{[[law_int(1)]]},
+    R.eval_ok{[[A.cypher_bool{True{}}]]}
   ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
 
 def subqueries_in_expressions():
