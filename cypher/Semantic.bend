@@ -826,7 +826,7 @@ def fn_type(+name: String, +arg: SType) -> R.CypherEval<SType>:
     case "split": sem_ok(st_list{st_string{}})
     case "tolower": sem_ok(st_string{})
     case "toupper": sem_ok(st_string{})
-    case "isempty": checked_type(tag_in(arg, [2, 3, 4, 8, 9, 10]), st_bool{})
+    case "isempty": checked_type(tag_in(arg, [8, 9, 10]), st_bool{})
     case _: sem_ok(st_any{})
 
 def agg_gate(+agg: SAgg, +result: R.CypherEval<SType>) -> R.CypherEval<SType>:
