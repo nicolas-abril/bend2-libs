@@ -130,10 +130,14 @@ def parse_star_return_item(
 ) -> P.CypherParse<List<&2, A.CypherReturnItem>>:
   match star:
     case True{}:
-      P.parse_ok{
-        [A.cypher_return_item{A.expr_star{}, None{}, ""}],
-        P.advance_state(state),
-      }
+      +after_star = P.advance_state(state)
+      # *, item, ...: more items may follow the star
+      Bool.pick(
+        P.CypherParse<List<&2, A.CypherReturnItem>>,
+        P.token_has_symbol(P.peek_token(after_star), T.symbol_comma{}),
+        parse_return_items_go(state_fuel(state), P.advance_state(after_star), [A.cypher_return_item{A.expr_star{}, None{}, ""}], None{}, False{}),
+        P.parse_ok{[A.cypher_return_item{A.expr_star{}, None{}, ""}], after_star}
+      )
     case False{}:
       parse_return_items_go(state_fuel(state), state, Nil{}, None{}, False{})
 

@@ -232,12 +232,20 @@ def projection_name_go(
 def projection_expr_name(+expr: A.CypherExpr) -> String:
   projection_name_go(256n, projection_name_expr{expr})
 
+# an unaliased map projection var{...} is named after its variable (as in Neo4j)
+def projection_mapproj_name(+expression: A.CypherExpr, +text: String) -> String:
+  match expression:
+    case A.expr_function{+name, [A.expr_variable{v}, _], _}:
+      Bool.pick(String, String.eq(name, "$mapProjection"), v, text)
+    case _:
+      text
+
 def projection_item_name(item: A.CypherReturnItem) -> String:
   match item:
     case A.cypher_return_item{expression, Some{alias}, _}:
       alias
-    case A.cypher_return_item{expression, None{}, +text}:
-      Bool.pick(String, String.eq(text, ""), projection_expr_name(expression), text)
+    case A.cypher_return_item{+expression, None{}, +text}:
+      projection_mapproj_name(expression, Bool.pick(String, String.eq(text, ""), projection_expr_name(expression), text))
 
 def projection_columns(+items: List<&2, A.CypherReturnItem>) -> List<&2, String>:
   R.runtime_list_map(A.CypherReturnItem, String, projection_item_name, items)
@@ -693,6 +701,9 @@ def projection_count_value(+value: A.CypherValue) -> R.CypherEval<U32>:
       R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
     case A.cypher_wide_integer{True{}, _, _}:
       R.eval_error{R.runtime_semantic_error{"SyntaxError", "NegativeIntegerArgument"}}
+    # a positive count beyond 32 bits exceeds any row count: the largest one does
+    case A.cypher_wide_integer{False{}, _, _}:
+      R.eval_ok{4294967295}
     case A.cypher_float{_}:
       R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidArgumentType"}}
     case _:
@@ -944,6 +955,32 @@ def star_items_go(
 def star_items_from_env(env: List<&2, R.CypherBinding>) -> List<&2, A.CypherReturnItem>:
   star_items_go(star_names_go(env), Nil{})
 
+# WITH *, x AS y: the star's columns, then the other items
+def projection_non_star_items(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_return_item{A.expr_star{}, _, _} <> rest:
+      projection_non_star_items(rest)
+    case item <> rest:
+      item <> projection_non_star_items(rest)
+
+# The items whose values form the grouping key: an aggregating map projection
+# var{...} contributes its variable (it groups by var, as in Neo4j).
+def projection_group_key_items(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_return_item{A.expr_function{+name, [A.expr_variable{+v}, +literal], +distinct}, +alias, +text} <> +rest:
+      Bool.pick(
+        List<&2, A.CypherReturnItem>,
+        Bool.and(String.eq(name, "$mapProjection"), projection_is_aggregate_expr(A.expr_function{name, [A.expr_variable{v}, literal], distinct})),
+        A.cypher_return_item{A.expr_variable{v}, None{}, ""} <> projection_group_key_items(rest),
+        A.cypher_return_item{A.expr_function{name, [A.expr_variable{v}, literal], distinct}, alias, text} <> projection_group_key_items(rest)
+      )
+    case item <> rest:
+      item <> projection_group_key_items(rest)
+
 def projection_has_star(+items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
     case Nil{}:
@@ -964,7 +1001,7 @@ def expand_projection_star_env(
         projection_has_star(items),
         A.cypher_projection{
           distinct,
-          star_items_from_env(env),
+          List.append(&2, A.CypherReturnItem, star_items_from_env(env), projection_non_star_items(items)),
           where_expr,
           order,
           skip,
@@ -1116,7 +1153,7 @@ def projection_go(
               Bool.pick(
                 R.CypherEval<CypherProjectionResult>,
                 aggregate,
-                projection_go(next_fuel, db, params, projection_group{projection, distinct, items, rows, Nil{}}),
+                projection_go(next_fuel, db, params, projection_group{projection, distinct, projection_group_key_items(items), rows, Nil{}}),
                 projection_go(next_fuel, db, params, projection_build{cypher_projection_build{projection, False{}, distinct, rows, Nil{}, Nil{}}})
               )
 
@@ -1153,7 +1190,7 @@ def projection_go(
               projection_go(next_fuel, db, params, projection_group_key{projection, env, remaining, groups, items, value <> acc})
 
         case projection_group_row_after{projection, key, env, remaining, groups}:
-          projection_go(next_fuel, db, params, projection_group{projection, projection_distinct(projection), projection_items(projection), remaining, projection_group_add(groups, key, env)})
+          projection_go(next_fuel, db, params, projection_group{projection, projection_distinct(projection), projection_group_key_items(projection_items(projection)), remaining, projection_group_add(groups, key, env)})
 
         case projection_build{build}:
           match build:

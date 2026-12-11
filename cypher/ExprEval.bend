@@ -531,6 +531,59 @@ def cmp_scalar.order(order: Maybe<&2, R.CypherOrder>, nan: Bool) -> CypherCmp3:
 def cmp_scalar(+left: A.CypherValue, +right: A.CypherValue) -> CypherCmp3:
   cmp_scalar.order(R.compare_values(left, right), Bool.or(value_is_nan(left), value_is_nan(right)))
 
+# Regular maps (CIP2016-06-14): a map with a null value is incomparable; the
+# order between maps is left to implementations: by size, then the sorted
+# keys, then the values in key order (as Neo4j does).
+def cmp_map_has_null(entries: List<&2, A.CypherMapEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case A.cypher_map_entry{_, A.cypher_null{}} <> _:
+      True{}
+    case _ <> rest:
+      cmp_map_has_null(rest)
+
+def cmp_entry_insert(sorted: List<&2, A.CypherMapEntry>, +entry: A.CypherMapEntry) -> List<&2, A.CypherMapEntry>:
+  match sorted:
+    case Nil{}:
+      [entry]
+    case +head <> +rest:
+      match head entry:
+        case A.cypher_map_entry{+other, _} A.cypher_map_entry{+key, _}:
+          Bool.pick(List<&2, A.CypherMapEntry>, String.is_lt(key, other), entry <> head <> rest, head <> cmp_entry_insert(rest, entry))
+
+def cmp_entries_sort(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case entry <> rest:
+      cmp_entry_insert(cmp_entries_sort(rest), entry)
+
+def cmp_entry_keys(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherValue>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case A.cypher_map_entry{key, _} <> rest:
+      A.cypher_string{key} <> cmp_entry_keys(rest)
+
+def cmp_entry_values(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherValue>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case A.cypher_map_entry{_, value} <> rest:
+      value <> cmp_entry_values(rest)
+
+# the tasks comparing two maps (sizes, then keys, then values), before `rest`
+def cmp_map_tasks(
+  xs: List<&2, A.CypherMapEntry>,
+  ys: List<&2, A.CypherMapEntry>,
+  +rest: List<&2, CypherCmpTask>
+) -> List<&2, CypherCmpTask>:
+  +sx = cmp_entries_sort(xs)
+  +sy = cmp_entries_sort(ys)
+  cmp_lengths{R.runtime_u32_compare(R.runtime_list_length(A.CypherMapEntry, sx), R.runtime_list_length(A.CypherMapEntry, sy))}
+    <> cmp_zip(cmp_entry_keys(sx), cmp_entry_keys(sy), cmp_zip(cmp_entry_values(sx), cmp_entry_values(sy), rest))
+
 def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
   match fuel:
     case 0n:
@@ -549,6 +602,13 @@ def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
               cmp3_null{}
             case A.cypher_list{xs} A.cypher_list{ys}:
               compare3_go(next_fuel, cmp_zip(xs, ys, cmp_lengths{R.runtime_u32_compare(R.runtime_list_length(A.CypherValue, xs), R.runtime_list_length(A.CypherValue, ys))} <> rest))
+            case A.cypher_map{+xs} A.cypher_map{+ys}:
+              Bool.pick(
+                CypherCmp3,
+                Bool.or(cmp_map_has_null(xs), cmp_map_has_null(ys)),
+                cmp3_null{},
+                compare3_go(next_fuel, cmp_map_tasks(xs, ys, rest))
+              )
             case _ _:
               +c = cmp_scalar(left, right)
               Bool.pick(CypherCmp3, cmp3_is_eq(c), compare3_go(next_fuel, rest), c)
@@ -914,6 +974,30 @@ def temporal_or(
 def add_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   temporal_or(T.temporal_add(left, right), A.binary_add{}, left, right)
 
+# string + number (either order) concatenates the number's text: an extension
+# (openCypher defines + on two strings), as Neo4j does ('a' + 1 is 'a1')
+def is_number_value(value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_integer{_}:
+      True{}
+    case A.cypher_negative_integer{_}:
+      True{}
+    case A.cypher_wide_integer{_, _, _}:
+      True{}
+    case A.cypher_float{_}:
+      True{}
+    case _:
+      False{}
+
+def concat_number_text(+text: String, +number: A.CypherValue, +number_first: Bool) -> R.CypherEval<A.CypherValue>:
+  maybe_fold(
+    String,
+    R.CypherEval<A.CypherValue>,
+    R.scalar_string(number),
+    R.eval_error{R.runtime_type_error{"string or number", R.value_type(number)}},
+    +digits => R.eval_ok{A.cypher_string{Bool.pick(String, number_first, String.append(digits, text), String.append(text, digits))}}
+  )
+
 def add_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
     case A.cypher_null{} _:
@@ -931,6 +1015,10 @@ def add_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.Cy
       R.eval_ok{A.cypher_list{List.append(&2, A.CypherValue, left_items, [right])}}
     case _ A.cypher_list{right_items}:
       R.eval_ok{A.cypher_list{left <> right_items}}
+    case A.cypher_string{+left_text} _:
+      Bool.pick(R.CypherEval<A.CypherValue>, is_number_value(right), concat_number_text(left_text, right, False{}), add_temporal_values(left, right))
+    case _ A.cypher_string{+right_text}:
+      Bool.pick(R.CypherEval<A.CypherValue>, is_number_value(left), concat_number_text(right_text, left, True{}), add_temporal_values(left, right))
     case _ _:
       add_temporal_values(left, right)
 
@@ -1398,6 +1486,7 @@ def distinct_values(
 
 type CypherFunctionKind is Data:
   function_unknown{name: String}
+  function_map_projection{}
   function_count{}
   function_sum{}
   function_avg{}
@@ -1482,6 +1571,9 @@ def function_kind_extra(+name: String) -> CypherFunctionKind:
       function_local_time{}
     case "duration":
       function_duration{}
+    # var{...} map projections, desugared by the parser (no query can write this name)
+    case "$mapprojection":
+      function_map_projection{}
     case _:
       function_unknown{name}
 
@@ -2142,7 +2234,7 @@ def temporal_value(
   +name: String,
   +args: List<&2, A.CypherValue>
 ) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "timestamp"), timestamp_value(args), temporal_eval(name, T.temporal_construct(name, args)))
+  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(name, "timestamp"), timestamp_value(args), temporal_eval(name, T.temporal_construct_full(name, args)))
 
 # --- Scalar and graph functions ---------------------------------------------
 
@@ -2527,6 +2619,73 @@ def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.Cyphe
     maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
   )
 
+# --- Map projection -------------------------------------------------------------
+
+def mp_entry_key(entry: A.CypherMapEntry) -> String:
+  match entry:
+    case A.cypher_map_entry{key, _}:
+      key
+
+def mp_has_star(entries: List<&2, A.CypherMapEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case +entry <> rest:
+      Bool.or(String.eq(mp_entry_key(entry), "$star"), mp_has_star(rest))
+
+def mp_without_star(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case +entry <> +rest:
+      Bool.pick(List<&2, A.CypherMapEntry>, String.eq(mp_entry_key(entry), "$star"), mp_without_star(rest), entry <> mp_without_star(rest))
+
+def mp_key_in(+key: String, entries: List<&2, A.CypherMapEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case entry <> rest:
+      Bool.or(String.eq(mp_entry_key(entry), key), mp_key_in(key, rest))
+
+# the base's entries that the projection does not name
+def mp_base_rest(base: List<&2, A.CypherMapEntry>, +explicit: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
+  match base:
+    case Nil{}:
+      Nil{}
+    case +entry <> +rest:
+      Bool.pick(List<&2, A.CypherMapEntry>, mp_key_in(mp_entry_key(entry), explicit), mp_base_rest(rest, explicit), entry <> mp_base_rest(rest, explicit))
+
+def mp_base_entries(+base: A.CypherValue) -> R.CypherEval<List<&2, A.CypherMapEntry>>:
+  match base:
+    case A.cypher_node{A.cypher_node_value{_, _, properties}}:
+      R.eval_ok{properties}
+    case A.cypher_relationship{A.cypher_relationship_value{_, _, _, _, properties}}:
+      R.eval_ok{properties}
+    case A.cypher_map{entries}:
+      R.eval_ok{entries}
+    case _:
+      R.eval_error{R.runtime_type_error{"node, relationship or map", R.value_type(base)}}
+
+# var{.a, b: e, .*}: the named entries, plus all of var's own with .*; null for a null var
+def map_projection_value(+base: A.CypherValue, +entries: List<&2, A.CypherMapEntry>) -> R.CypherEval<A.CypherValue>:
+  match base:
+    case A.cypher_null{}:
+      R.eval_ok{A.cypher_null{}}
+    case _:
+      +explicit = mp_without_star(entries)
+      Bool.pick(
+        R.CypherEval<A.CypherValue>,
+        mp_has_star(entries),
+        eval_fold(
+          List<&2, A.CypherMapEntry>,
+          R.CypherEval<A.CypherValue>,
+          mp_base_entries(base),
+          error => R.eval_error{error},
+          own => R.eval_ok{A.cypher_map{List.append(&2, A.CypherMapEntry, explicit, mp_base_rest(own, explicit))}}
+        ),
+        R.eval_ok{A.cypher_map{explicit}}
+      )
+
 def apply_function_kind(
   +kind: CypherFunctionKind,
   +original_name: String,
@@ -2536,6 +2695,12 @@ def apply_function_kind(
   +db: R.CypherDatabase
 ) -> R.CypherEval<A.CypherValue>:
   match kind:
+        case function_map_projection{}:
+          match args:
+            case [base, A.cypher_map{entries}]:
+              map_projection_value(base, entries)
+            case _:
+              arity_error(original_name, 2, R.runtime_list_length(A.CypherValue, args))
         case function_count{}:
           function_aggregate(name, distinct, args)
         case function_sum{}:
@@ -2627,6 +2792,8 @@ def apply_function_kind(
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_id{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
               eval_fold(String, R.CypherEval<A.CypherValue>, function_entity_id(value), error => R.eval_error{error}, id => R.eval_ok{A.cypher_string{id}})
             case _:

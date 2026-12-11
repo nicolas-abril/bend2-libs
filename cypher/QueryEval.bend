@@ -987,6 +987,27 @@ def dedup_projected_rows_go(
       +keep = Bool.not(projected_row_member(row, acc))
       dedup_projected_rows_go(rest, Bool.pick(List<&2, PRJ.CypherProjectedRow>, keep, row <> acc, acc))
 
+# UNION matches columns by name: a later branch's rows are reordered to the
+# first branch's columns (RETURN y, x UNION ... RETURN * lines up x with x)
+def union_aligned_values(columns: List<&2, String>, +env: List<&2, R.CypherBinding>) -> List<&2, A.CypherValue>:
+  match columns:
+    case Nil{}:
+      Nil{}
+    case name <> rest:
+      E.maybe_fold(A.CypherValue, A.CypherValue, R.env_get(name, env), A.cypher_null{}, value => value) <> union_aligned_values(rest, env)
+
+def union_align_row(+columns: List<&2, String>, row: PRJ.CypherProjectedRow) -> PRJ.CypherProjectedRow:
+  match row:
+    case PRJ.cypher_projected_row{+env, source_rows, _}:
+      PRJ.cypher_projected_row{env, source_rows, union_aligned_values(columns, env)}
+
+def union_align_rows(+columns: List<&2, String>, rows: List<&2, PRJ.CypherProjectedRow>) -> List<&2, PRJ.CypherProjectedRow>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case row <> rest:
+      union_align_row(columns, row) <> union_align_rows(columns, rest)
+
 def eval_union_branches_go(
   +fuel: Nat,
   branches: List<&2, A.CypherQuery>,
@@ -1019,7 +1040,7 @@ def eval_union_branches_go(
                 params,
                 procedures,
                 next_columns,
-                List.append(&2, PRJ.CypherProjectedRow, acc, query_result_rows(result)),
+                List.append(&2, PRJ.CypherProjectedRow, acc, Bool.pick(List<&2, PRJ.CypherProjectedRow>, first, query_result_rows(result), union_align_rows(columns, query_result_rows(result)))),
                 False{}
               )
           )

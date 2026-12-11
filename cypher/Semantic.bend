@@ -36,6 +36,10 @@ type SType is Data:
   st_node{}
   st_rel{}
   st_path{}
+  # a property value: unknown, but never a node, relationship or path (it can
+  # be stored), so binding it as a node or relationship is VariableTypeConflict;
+  # everywhere else it behaves as st_any (same tag)
+  st_value{}
 
 type SVar is Data:
   svar{name: String, ty: SType}
@@ -76,6 +80,12 @@ def st_tag(+t: SType) -> U32:
     case st_node{}: 8
     case st_rel{}: 9
     case st_path{}: 10
+    case st_value{}: 0
+
+def st_is_value(+t: SType) -> Bool:
+  match t:
+    case st_value{}: True{}
+    case _: False{}
 
 def st_unify_known(+a: SType, +b: SType) -> SType:
   Bool.pick(SType, U32.is_eq(st_tag(a), st_tag(b)), a, st_any{})
@@ -102,6 +112,7 @@ def st_elem(+t: SType) -> SType:
 def st_non_boolean(+t: SType) -> Bool:
   match t:
     case st_any{}: False{}
+    case st_value{}: False{}
     case st_null{}: False{}
     case st_bool{}: False{}
     case _: True{}
@@ -109,6 +120,7 @@ def st_non_boolean(+t: SType) -> Bool:
 def st_is_any_or_null(+t: SType) -> Bool:
   match t:
     case st_any{}: True{}
+    case st_value{}: True{}
     case st_null{}: True{}
     case _: False{}
 
@@ -575,7 +587,7 @@ def property_type(+t: SType) -> R.CypherEval<SType>:
     case st_float{}: sem_fail(terr("InvalidArgumentType"))
     case st_string{}: sem_fail(terr("InvalidArgumentType"))
     case st_list{_}: sem_fail(terr("InvalidArgumentType"))
-    case _: sem_ok(st_any{})
+    case _: sem_ok(st_value{})
 
 def index_type(+t: SType) -> R.CypherEval<SType>:
   match t:
@@ -754,6 +766,7 @@ def fn_known_names() -> List<&2, String>:
     "trim",
     "type",
     "valuetype",
+    "$mapprojection",
   ]
 
 def fn_known(+name: String) -> Bool:
@@ -991,13 +1004,13 @@ def bind_node(
     case Some{t}:
       match mode:
         case smode_match{}:
-          bind_existing(tag_in(t, [0, 1, 8]), scope)
+          bind_existing(Bool.and(tag_in(t, [0, 1, 8]), Bool.not(st_is_value(t))), scope)
         case smode_create{}:
           Bool.pick(
             R.CypherEval<List<&2, SVar>>,
             Bool.or(decorated, single),
             scope_fail(serr("VariableAlreadyBound")),
-            bind_existing(tag_in(t, [0, 1, 8]), scope)
+            bind_existing(Bool.and(tag_in(t, [0, 1, 8]), Bool.not(st_is_value(t))), scope)
           )
 
 def bind_rel(
@@ -1022,7 +1035,7 @@ def bind_rel(
               R.CypherEval<List<&2, SVar>>,
               Bool.and(local, tag_in(t, [9])),
               scope_fail(serr("RelationshipUniquenessViolation")),
-              bind_existing(tag_in(t, [0, 1, 9]), scope)
+              bind_existing(Bool.and(tag_in(t, [0, 1, 9]), Bool.not(st_is_value(t))), scope)
             )
           )
         case smode_create{}:
@@ -1189,6 +1202,15 @@ def items_have_aggregate(items: List<&2, A.CypherReturnItem>) -> Bool:
     case Nil{}: False{}
     case item <> rest: Bool.or(expr_has_aggregate(item_expr(item)), items_have_aggregate(rest))
 
+# an aggregating map projection groups by its variable:
+# RETURN actor{.name, movies: collect(m.title)} is one row per actor (as in Neo4j)
+def mapproj_base_key(expr: A.CypherExpr) -> List<&2, String>:
+  match expr:
+    case A.expr_function{+name, [A.expr_variable{v}, _], _}:
+      Bool.pick(List<&2, String>, String.eq(name, "$mapProjection"), [v], Nil{})
+    case _:
+      Nil{}
+
 def grouping_keys(items: List<&2, A.CypherReturnItem>) -> List<&2, String>:
   match items:
     case Nil{}:
@@ -1197,7 +1219,7 @@ def grouping_keys(items: List<&2, A.CypherReturnItem>) -> List<&2, String>:
       Bool.pick(
         List<&2, String>,
         Bool.or(item_is_star(item), expr_has_aggregate(item_expr(item))),
-        grouping_keys(rest),
+        List.append(&2, String, mapproj_base_key(item_expr(item)), grouping_keys(rest)),
         expr_name(item_expr(item)) <> grouping_keys(rest)
       )
 
@@ -1590,7 +1612,18 @@ def call_yield_scope(
     after_type(where_check(names_svars(names, scope), where_expr), names_svars(names, scope))
   )
 
+def yields_none_outputs(outputs: List<&2, String>) -> Bool:
+  match outputs:
+    case Nil{}: True{}
+    case _: False{}
+
+def yields_none(items: List<&2, A.CypherYieldItem>) -> Bool:
+  match items:
+    case Nil{}: True{}
+    case _: False{}
+
 def sc_call_found(
+  +standalone: Bool,
   +found: Maybe<&2, PE.CypherProcedure>,
   +params: List<&2, String>,
   +scope: List<&2, SVar>,
@@ -1601,15 +1634,21 @@ def sc_call_found(
   match found:
     case None{}:
       scope_fail(R.runtime_semantic_error{"ProcedureError", "ProcedureNotFound"})
+    # inside a query, a procedure with outputs must name them with YIELD
     case Some{+procedure}:
-      rbind(
-        SType,
-        List<&2, SVar>,
-        call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
-        t => call_yield_scope(
-          scope,
-          Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), yield_names(yields)),
-          where_expr
+      Bool.pick(
+        R.CypherEval<List<&2, SVar>>,
+        Bool.and(Bool.and(Bool.not(standalone), yields_none(yields)), Bool.not(yields_none_outputs(proc_outputs(procedure)))),
+        scope_fail(serr("UndefinedVariable")),
+        rbind(
+          SType,
+          List<&2, SVar>,
+          call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
+          t => call_yield_scope(
+            scope,
+            Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), yield_names(yields)),
+            where_expr
+          )
         )
       )
 
@@ -1624,7 +1663,7 @@ def sc_call(+ctx: SCtx, +scope: List<&2, SVar>, +call: A.CypherProcedureCall) ->
             Bool.pick(
               R.CypherEval<List<&2, SVar>>,
               Bool.or(standalone, Bool.not(yields_star(yields))),
-              sc_call_found(PE.procedure_find(call, procedures), params, scope, args, yields, where_expr),
+              sc_call_found(standalone, PE.procedure_find(call, procedures), params, scope, args, yields, where_expr),
               scope_fail(serr("UnexpectedSyntax"))
             ),
             scope_fail(serr("InvalidArgumentPassingMode"))
@@ -1775,17 +1814,49 @@ def query_is_standalone_call(+query: A.CypherQuery) -> Bool:
     case _:
       False{}
 
+# A query must end with RETURN, an updating clause, or a CALL that yields
+# nothing (a void procedure); MATCH (n) CALL p() YIELD x is InvalidClauseComposition.
+def clause_ends_query(clause: A.CypherQueryClause) -> Bool:
+  match clause:
+    case A.clause_updating{_}:
+      True{}
+    case A.clause_reading{A.clause_call{A.cypher_procedure_call{_, _, _, yields, _}}}:
+      yields_none(yields)
+    case _:
+      False{}
+
+def clauses_end_ok(clauses: List<&2, A.CypherQueryClause>) -> Bool:
+  match clauses:
+    case Nil{}:
+      True{}
+    case [last]:
+      clause_ends_query(last)
+    case _ <> rest:
+      clauses_end_ok(rest)
+
+def query_ends_ok(+query: A.CypherQuery) -> Bool:
+  match query:
+    case A.query_single{clauses, None{}}:
+      clauses_end_ok(clauses)
+    case _:
+      True{}
+
 # The entry point: Ok when the query passes the analysis, else its error.
 def check_query(
   +query: A.CypherQuery,
   params: List<&2, R.CypherBinding>,
   procedures: List<&2, PE.CypherProcedure>
 ) -> R.CypherEval<Bool>:
-  rbind(
-    Maybe<&2, List<&2, String>>,
-    Bool,
-    sq_query(sctx{binding_names(params), procedures, query_is_standalone_call(query)}, query),
-    columns => R.eval_ok{True{}}
+  Bool.pick(
+    R.CypherEval<Bool>,
+    Bool.or(query_is_standalone_call(query), query_ends_ok(query)),
+    rbind(
+      Maybe<&2, List<&2, String>>,
+      Bool,
+      sq_query(sctx{binding_names(params), procedures, query_is_standalone_call(query)}, query),
+      columns => R.eval_ok{True{}}
+    ),
+    R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}}
   )
 
 # The analysis verdict of a query text: "ok", "parse" (not parsed), or the
