@@ -281,20 +281,6 @@ def mmembers_ok(ms: List<&1, Member>) -> Bool:
     case Con{Member{h, data}, t}:
       mh_ok(h, data) && mmembers_ok(t)
 
-# no path component starts with gzip's magic (31, 139): the 'x' header's
-# name field starts with one of the path's components or "PaxHeader"
-def magic_free_go(s: String, start: Bool) -> Bool:
-  match s:
-    case SNil{}:
-      True{}
-    case SCon{Chr{c}, t}:
-      +t2 = t
-      +cc = c
-      Bool.not(start && U32.is_eq(cc, 31) && Ustar.head_is(t2, 139)) && magic_free_go(t2, U32.is_eq(cc, 47))
-
-def magic_free(s: String) -> Bool:
-  magic_free_go(s, True{})
-
 # The specification's view
 # ------------------------
 

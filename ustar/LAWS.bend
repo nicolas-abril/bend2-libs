@@ -100,12 +100,11 @@ law head_bytes:
   for ok: {T.h_ok(h) == True{} : Bool}
   {BL.chars_ok(Hd.head(h)) == True{} : Bool}
 
-# ... and, when no component of the path starts with gzip's magic (31,
-# 139), it does not start with the magic, so an archive does not.
+# ... and it does not start with gzip's magic (31, 139), so an archive
+# never does.
 law head_magic:
   for h: Hd.Mh
   for ok: {T.h_ok(h) == True{} : Bool}
-  for nm: {T.magic_free(T.mh_path(h)) == True{} : Bool}
   {Ustar.starts_magic(Hd.head(h)) == False{} : Bool}
 
 # ... and it is bsdtar's: SPEC.bend's bsd_head of the header's values

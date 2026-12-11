@@ -29,7 +29,7 @@ def bl(b):
 # (title, path bytes, type, kw): kw mode uid gid uname gname link size mtime
 # (seconds, int) ns maj min
 def E(title, path, typ=tarfile.REGTYPE, **kw):
-    d = dict(mode=0o644, uid=7, gid=8, uname=b"u", gname=b"g", link=b"", size=0, mtime=1000, ns=0, maj=0, min=0)
+    d = dict(mode=0o644, uid=7, gid=8, uname=b"u", gname=b"g", link=b"", size=0, mtime=1000, ns=0, maj=0, min=0, magic=False)
     d.update(kw)
     return (title, path, typ, d)
 
@@ -49,6 +49,10 @@ GROUPS = [
      E("a path split into prefix and name", b"a" * 60 + b"/" + b"b" * 60 + b"/" + b"c" * 30, mtime=9)],
     [E("a long directory path (prefix, directories cut, '/')", b"p" * 70 + b"/" + b"q" * 90 + b"/" + b"r" * 120 + b"/", tarfile.DIRTYPE, mode=0o700),
      E("a big gid, a long gname, a hard link over 100 bytes", b"h", tarfile.LNKTYPE, gid=262144, gname=b"w" * 33, link=b"k" * 101)],
+    # (bsdtar adds "hdrcharset=BINARY" for a path that is not UTF-8, as any
+    # with 31, 139 is; hdr.bend does not: the spec is checked against the
+    # code here, and the name against bsdtar's with "./")
+    [E("a directory starting with gzip's magic: the 'x' header is named ./ and bsdtar's name (our departure)", b"\x1f\x8bd/f", size=1, magic=True)],
 ]
 
 
@@ -85,6 +89,18 @@ def heads(data):
         i += 512 + (size + 511) // 512 * 512
         start = i
     return out
+
+
+def unmagic(h):
+    """bsdtar's head with its 'x' header's name field "./" and the name
+    (it starts with gzip's magic), the checksum redone."""
+    h = bytearray(h)
+    name = bytes(h[0:100]).rstrip(b"\0")
+    assert name[:2] == b"\x1f\x8b" and len(name) <= 98 and h[156] == 120
+    h[0:100] = (b"./" + name).ljust(100, b"\0")
+    h[148:156] = b"        "
+    h[148:156] = b"%06o\0 " % sum(h[0:512])
+    return bytes(h)
 
 
 def bstr(bs):
@@ -126,6 +142,12 @@ def main():
              "    case x <> t:\n      SCon{Chr{x}, str(t)}\n")
         for n, ((title, path, typ, d), h) in enumerate(zip(group, hs)):
             spec, code = terms(path, typ, d)
+            if d["magic"]:
+                x = unmagic(h)[:100]
+                s += "\n# %d: %s\n" % (n, title)
+                s += "def S%d() -> {U.bsd_head(%s) == BL.str_bytes(Hd.head(%s)) : List<&2, U32>}:\n  {==}\n\n" % (n, spec, code)
+                s += "def N%d() -> {List.take(&2, U32, U.bsd_head(%s), 100n) == %s : List<&2, U32>}:\n  {==}\n" % (n, spec, ulist(x))
+                continue
             s += "\n# %d: %s (%d bytes)\n" % (n, title, len(h))
             s += "def B%d() -> List<&2, U32>:\n  %s\n\n" % (n, ulist(h))
             s += "def S%d() -> {U.bsd_head(%s) == B%d() : List<&2, U32>}:\n  {==}\n\n" % (n, spec, n)

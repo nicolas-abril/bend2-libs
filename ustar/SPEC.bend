@@ -610,7 +610,11 @@ type MArchive<-bytes: List<&2, U32>, -es: List<&2, MEnt>> is Data:
 #   "/PaxHeader/rootdir" for "/", "PaxHeader/currentdir" for "."), its
 #   mode the entry's low 9 bits, uid and gid clipped to 777777 octal, mtime
 #   clipped to [0, 8^11 - 1], no link name, the entry's uname and gname,
-#   device fields 0, its size the records' length.
+#   device fields 0, its size the records' length;
+# - one departure from bsdtar's bytes: when the 'x' header's name field
+#   would start with gzip's magic (31, 139: a path component starting with
+#   them), the name is "./" and that name (past 98 bytes, the constant
+#   "./PaxHeader/gzip-magic"), so that no archive reads as gzip'd.
 
 # what bsdtar archives of an entry: path and link name as bytes, mode,
 # uid, gid, size; mtime as its sign, seconds (the magnitude, for a
@@ -1011,11 +1015,30 @@ def bsd_block(+sp: Split, +mode: List<&2, U32>, +uid: List<&2, U32>, +gid: List<
 def LONGLINK(+hard: Bool) -> List<&2, U32>:
   List.append(&2, U32, [46, 47, 46, 47, 64, 76, 111, 110, 103], bpick(hard, [72, 97, 114, 100, 76, 105, 110, 107], [83, 121, 109, 76, 105, 110, 107]))
 
+# a name field starting with gzip's magic
+def gz_head(+sp: Split) -> Bool:
+  match sp:
+    case Split{fits, prefix, +name}:
+      Bool.and(U32.is_eq(at(name, 0n), 31), U32.is_eq(at(name, 1n), 139))
+
+def x_split.if(bad: Bool, +sp: Split, +pn: List<&2, U32>) -> Split:
+  match bad:
+    case False{}:
+      sp
+    case True{}:
+      split(bpick(Nat.is_le(List.length(&2, U32, pn), 98n), List.append(&2, U32, [46, 47], pn), List.append(&2, U32, [46, 47], List.append(&2, U32, PAXHEADER(), [103, 122, 105, 112, 45, 109, 97, 103, 105, 99]))))
+
+# the 'x' header's split: bsdtar's, but for a name field starting with
+# gzip's magic
+def x_split(+pn: List<&2, U32>) -> Split:
+  +sp = split(pn)
+  x_split.if(gz_head(sp), sp, pn)
+
 # the 'x' header of records r
 def bsd_xblock(+b: BHead, +r: List<&2, U32>) -> List<&2, U32>:
   match b:
     case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
-      bsd_block(split(pax_name(path)), f_ids(Nat.mod(mode, 512n)), f_ids(uid), f_ids(gid), odig(11n, List.length(&2, U32, r), SPC()), f_mtimes(neg, sec), 120, [], uname, gname, ZDEV(), ZDEV())
+      bsd_block(x_split(pax_name(path)), f_ids(Nat.mod(mode, 512n)), f_ids(uid), f_ids(gid), odig(11n, List.length(&2, U32, r), SPC()), f_mtimes(neg, sec), 120, [], uname, gname, ZDEV(), ZDEV())
 
 # the entry's own header
 def bsd_mblock(+b: BHead) -> List<&2, U32>:
