@@ -20,6 +20,7 @@ import ./proof/br7.bend as R7
 import ./proof/bs_head.bend as BH
 import ./proof/bh2.bend as BH2
 import ./proof/bh5.bend as BH5
+import ./proof/bm4.bend as M4
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
 # proved here: archive, archive_bytes, head_len, head_bytes,
@@ -54,6 +55,11 @@ def Laws.head_len(h, N, eN, ok):
 # lists through SPEC's bsd_head)
 def Laws.head_bytes(h, N, eN, ok):
   BH5.HBYTES(h, N, eN, ok)
+
+# the archive is bytes: proof/bm4's ARBS (every member's head by
+# head_bytes, its data by mh_okn; bm1's ARB)
+def Laws.archive_bytes(ms, N, eN, ok):
+  M4.ARBS(ms, N, eN, ok)
 
 # Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
