@@ -31,7 +31,7 @@ def ONL(+o: List<&2, U32>) -> {Pk.lenn(St.onto(o, [])) == Pk.lenn(o) : Nat}:
 # Exported: a member's output, plus qm(Q, |tl|), is at most qm(Q, |Y|)
 def MRX(+Y: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, mx: Gn.MX<Y, o, tl, Q>) -> {Nat.is_lt(Nat.add(Pk.lenn(o), Wc.qm(Q, Pk.lenn(tl))), 1n+Wc.qm(Q, Pk.lenn(Y))) == True{} : Bool}:
   match mx:
-    case Gn.MX{+flg, +m0, +m1, +m2, +m3, +xfl, +osb, +ex, +nm, +cm, +c16, +rest, +hY, +hfb, +hbx, +hbn, +hbc, +hx, +hnm, +hcm, +h16, +n0, +pad, +hpd, +fs, +ps, +hz0, +hps, +hwf, +hne, +hsem, +hob, +htl, +hbm, +hb16}:
+    case Gn.MX{+flg, +m0, +m1, +m2, +m3, +xfl, +osb, +ex, +nm, +cm, +c16, +rest, +hY, +hfb, +hbx, +hbn, +hbc, +hx, +hnm, +hcm, +h16, +n0, +pad, +hpd, +fs, +ps, +hz0, +hps, +hwf, +hne, +hsem, +hob, +htl, +hbm, +hb16, +hf32}:
       +tk = List.take(&2, U32, rest, n0)
       +dr = List.drop(&2, U32, rest, n0)
       +T = Pk.lenn(tk)

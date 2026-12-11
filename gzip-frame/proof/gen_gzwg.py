@@ -434,7 +434,8 @@ def Q.blocks(n: Nat, st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.blocks(n, st), iA(st)):
 
 w('# The member\'s frame\n# ------------------\n')
 w(pure('Q.gz_magic', 'r: %PR', '%AB', 'mA', 'Gz.gz_magic(r)', 'rA(r)', 'r', '(a, +v)', 'Gz.gz_magic((a, v))'))
-w(x('# Exported: the magic\'s read\ndef Q.magic_at(a: %%AR, +p: U32) -> QT(%%AB, mA, Gz.magic_at(a, p), a):\n  %s\n' % sq('%PR', '%AB', 'rA', 'mA', 'r => Gz.gz_magic(r)', 'Words.le32_at(a, p)', 'a', 'Q.le32(a, p)', 'r => Q.gz_magic(r)')))
+w(pure('Q.gz_head', 'r: %PR', '%AB', 'mA', 'Gz.gz_head(r)', 'rA(r)', 'r', '(a, +v)', 'Gz.gz_head((a, v))'))
+w(x('# Exported: the magic\'s read\ndef Q.magic_at(a: %%AR, +p: U32) -> QT(%%AB, mA, Gz.magic_at(a, p), a):\n  %s\n' % sq('%PR', '%AB', 'rA', 'mA', 'r => Gz.gz_head(r)', 'Words.le32_at(a, p)', 'a', 'Q.le32(a, p)', 'r => Q.gz_head(r)')))
 w(pure('Q.skip_n', 'r: %PR, +k: U32, +on: Bool', '%PR', 'rA', 'Gz.skip_n(r, k, on)', 'rA(r)', 'r', '(a, +pos)', 'Gz.skip_n((a, pos), k, on)'))
 w(pure('Q.sk_at', 'r: %PR, +pos: U32, +n: U32', 'Gz.Sk', 'kA', 'Gz.sk_at(r, pos, n)', 'rA(r)', 'r', '(a, +b)', 'Gz.sk_at((a, b), pos, n)'))
 w(x('''def Q.sk_loop(fuel: Nat, st: Gz.Sk, +n: U32) -> QT(Gz.Sk, kA, Gz.sk_loop(fuel, st, n), kA(st)):

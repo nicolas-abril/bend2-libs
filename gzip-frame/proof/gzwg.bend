@@ -513,9 +513,14 @@ def Q.gz_magic(r: Array<U32> & U32) -> QT(Array<U32> & Bool, mA, Gz.gz_magic(r),
     case (a, +v):
       (Gz.gz_magic((a, v)), ({==}, {==}))
 
+def Q.gz_head(r: Array<U32> & U32) -> QT(Array<U32> & Bool, mA, Gz.gz_head(r), rA(r)):
+  match r:
+    case (a, +v):
+      (Gz.gz_head((a, v)), ({==}, {==}))
+
 # Exported: the magic's read
 def Q.magic_at(a: Array<U32>, +p: U32) -> QT(Array<U32> & Bool, mA, Gz.magic_at(a, p), a):
-  SQ(Array<U32> & U32, Array<U32> & Bool, rA, mA, r => Gz.gz_magic(r), Words.le32_at(a, p), a, Q.le32(a, p), r => Q.gz_magic(r))
+  SQ(Array<U32> & U32, Array<U32> & Bool, rA, mA, r => Gz.gz_head(r), Words.le32_at(a, p), a, Q.le32(a, p), r => Q.gz_head(r))
 
 def Q.skip_n(r: Array<U32> & U32, +k: U32, +on: Bool) -> QT(Array<U32> & U32, rA, Gz.skip_n(r, k, on), rA(r)):
   match r:

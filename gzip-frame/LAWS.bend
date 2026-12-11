@@ -73,7 +73,8 @@ law verified_at:
   {Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))), []))), BL.len(GR.gz_stream(level, Crc32.list(0, R.all_bytes(bs)), bs, BL.len(R.all_bytes(bs))))) == Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(bs)) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(bs), []))), BL.len(R.all_bytes(bs))} : Gz.Gv}
 
 # Bad input is rejected: bytes z that SPEC.bend calls damaged (no bytes;
-# members, perhaps none, then bytes that cannot begin a member; or members
+# members, perhaps none, then bytes that cannot begin a member; members
+# then one whose CM is not 8 or FLG sets a reserved bit; or members
 # then one whose CRC32 or ISIZE is not its data's, then anything), z and
 # what its members up to the damage decompress to at most 1 GiB, packed at
 # any depth d with room for it and 8 bytes past it (as verified_at), fail
@@ -246,7 +247,7 @@ law source_complete:
 
 # ... and stops at damage: bytes z that SPEC.bend calls damaged (as law
 # rejected: no bytes; members, perhaps none, then bytes that cannot begin a
-# member; or members then one whose CRC32 or ISIZE is not its data's, then
+# member; members then one whose CM is not 8 or FLG sets a reserved bit; or members then one whose CRC32 or ISIZE is not its data's, then
 # anything), z and what its members up to the damage decompress to below
 # 2^64 bytes, z bytes, driven as source_complete's, end in a bad status
 # (Dr.bad: RBadCrc, RBadSize or RBadData). The windows shown before it are

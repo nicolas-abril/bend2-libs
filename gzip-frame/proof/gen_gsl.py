@@ -20,7 +20,7 @@ FA = "d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN"
 MEMH = ("+Qt: Nat, +hU: {Nat.is_lt(Nat.add(Qt, 1536n), %s) == True{} : Bool}, "
         "+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +nm: %s, +cm: %s, +c16: %s, +rest: %s, "
         "+hY: {List.drop(&2, U32, z, Nat.add(I, P)) == %s : %s}, +hQ: {Pk.lenn(%s) == Qt : Nat}, "
-        "+hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, "
+        "+hfb: {U32.is_lt(flg, 32) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, "
         "+hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, "
         "+hdr: %s, +h16: {G.hcrc_ok(flg, hdr, c16) == True{} : Bool}, -out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs") % (U, L, L, L, L, L, Y, L, P4, L)
 # HZF needs no bound; HL.c takes hK, a bound on the window, in place of hU

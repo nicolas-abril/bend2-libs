@@ -24,15 +24,16 @@ FIELDS = [
     ("hob", "{Sp.is_bytes(o) == True{} : Bool}"),
     ("htl", "{List.drop(&2, U32, rest, n0) == BL.app(%s, tl) : %s}" % (T8, L)),
     ("hbm", "{Sp.is_bytes([m0, m1, m2, m3, xfl, osb]) == True{} : Bool}"), ("hb16", "{Sp.is_bytes(c16) == True{} : Bool}"),
+    ("hf32", "{U32.is_lt(flg, 32) == True{} : Bool}"),
 ]
 HP = '+Y: %s, +o: %s, +tl: %s, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}' % (L, L, L)
 HA = 'Y, o, tl, Q, hQ'
-HDRP = ('+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, '
+HDRP = ('+flg: U32, +hf: {U32.is_lt(flg, 32) == True{} : Bool}, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, '
         '+nm: %s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: %s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, '
         '+hby: {Sp.is_bytes(%s) == True{} : Bool}, +c16: %s, +h16: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}, +rest: %s, '
         '+hb: {Y == List.append(&2, U32, %s, List.append(&2, U32, c16, rest)) : %s}, '
         '+after: %s, +ht: {after == List.append(&2, U32, G.le32(G.crc32(o)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o))), tl)) : %s}') % (L, L, L, HDR, L, HDR, L, HDR, L, L, L)
-HDRA = 'flg, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht'
+HDRA = 'flg, hf, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht'
 GOAL = 'MX<Y, o, tl, Q>'
 
 out = []
@@ -129,7 +130,7 @@ w('''  match r:
                           +hNC = Gh4.IAR(ex, List.append(&2, U32, nm, cm), hX)
                           +hY = Equal.trans(%(L)s, Y, List.append(&2, U32, %(H)s, List.append(&2, U32, c16, rest)), %(YB)s, hb, Gh4.HZ(flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest))
                           +htl = Equal.trans(%(L)s, List.drop(&2, U32, rest, ni), after, BL.app(%(T8)s, tl), Equal.sym(%(L)s, after, List.drop(&2, U32, rest, ni), hti), Equal.trans(%(L)s, after, List.append(&2, U32, G.le32(G.crc32(o)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o))), tl)), BL.app(%(T8)s, tl), ht, Gj.TA(G.crc32(o), U32.from_nat(List.length(&2, U32, o)), tl)))
-                          MX{flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, h16, ni, pad, hp, fs, ps, hz0, hps, hwf, hne, hsem, hob, htl, Arr.BP.and.r(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, osb]), Gh4.IAL(%(F)s, X, hby)), C16B(G.flag(flg, 1n), %(H)s, c16, h16)}
+                          MX{flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hY, hfb, Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, h16, ni, pad, hp, fs, ps, hz0, hps, hwf, hne, hsem, hob, htl, Arr.BP.and.r(U32.is_lt(flg, 256), Sp.is_bytes([m0, m1, m2, m3, xfl, osb]), Gh4.IAL(%(F)s, X, hby)), C16B(G.flag(flg, 1n), %(H)s, c16, h16), hf}
 ''' % dict(F=F10, L=L, H=HDR, YB=YB, T8=T8))
 w('# the Inflate\'s blocks: the model (cs11\'s blocks.ct) and o\'s bytes (cs12)')
 w('def MXI(%s, %s, inf: Sp.Inflate<rest, o, after>) -> %s:' % (HP, HDRP, GOAL))
@@ -143,7 +144,7 @@ w('''  match inf:
 w('      MXR(%s, %s, ni, pad, hp, hti, hob, C11.blocks.ct(1n+C11.bsz([], bits, o, pad, bl), 0n, Q, hQ, [], bits, o, pad, hal, bl, Nt.lt.self(C11.bsz([], bits, o, pad, bl))))' % (HA, HDRA))
 w('')
 w('# MTIME, of length 4, is four bytes')
-MP = ('+flg: U32, +mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, '
+MP = ('+flg: U32, +hf: {U32.is_lt(flg, 32) == True{} : Bool}, +mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, '
       '+nm: %s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: %s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, '
       '+hby: {Sp.is_bytes(G.header(flg, mtime, xfl, osb, ex, nm, cm)) == True{} : Bool}, +c16: %s, +h16: {G.hcrc_ok(flg, G.header(flg, mtime, xfl, osb, ex, nm, cm), c16) == True{} : Bool}, '
       '+rest: %s, +hb: {Y == List.append(&2, U32, G.header(flg, mtime, xfl, osb, ex, nm, cm), List.append(&2, U32, c16, rest)) : %s}, +after: %s, +inf: Sp.Inflate<rest, o, after>, '
@@ -168,7 +169,7 @@ w('''  match mtime:
                 case Con{+m3, +t4}:
                   match t4:
                     case Nil{}:
-                      MXI(%s, flg, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht, inf)
+                      MXI(%s, flg, hf, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht, inf)
                     case Con{+x4, +t5}:
                       %s
 ''' % (CL('[]'), CL('[m0]'), CL('[m0, m1]'), CL('[m0, m1, m2]'), HA, CL('Con{m0, Con{m1, Con{m2, Con{m3, Con{x4, t5}}}}}')))
@@ -176,7 +177,7 @@ w('# Exported: a Member\'s facts')
 w('def MXT(%s, v: G.Member<Y, o, tl>) -> %s:' % (HP, GOAL))
 w('''  match v:
     case G.Member{+flg, +hf, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +c16, +h16, +rest, +hb, +after, +inf, +ht}:
-      MXM(%s, flg, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, inf, ht)
+      MXM(%s, flg, hf, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, inf, ht)
 ''' % HA)
 A5 = lambda W: f"BL.app(BL.app(BL.app(BL.app(BL.app({W}, {F10}), ex), nm), cm), c16)"
 w('''# The header's place

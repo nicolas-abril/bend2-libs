@@ -171,9 +171,17 @@ def is_gzip(a: Array<U32>) -> Array<U32> & Bool:
 # A gzip file is one or more members end to end (RFC 1952 2.2), read as
 # gzip, pigz, bsdtar and GNU tar read them: every member's bytes, in order.
 
-# the magic 1f 8b at byte p
+# a member's first four bytes, as zlib and gzip(1) check them: the magic
+# 1f 8b, CM 8 (deflate), and FLG's reserved bits 5 - 7 clear
+def gz_head(r: Array<U32> & U32) -> Array<U32> & Bool:
+  (a, w) = r
+  +v = w
+  (a, Bool.and(U32.is_eq((v .&. 65535 : U32), 35615), Bool.and(U32.is_eq(((v >> 16n : U32) .&. 255 : U32), 8), U32.is_lt(((v >> 24n : U32) .&. 255 : U32), 32))))
+
+# a member's start at byte p: its magic, CM and reserved flags (gz_head;
+# is_gzip, the format's detection, looks at the magic only)
 def magic_at(a: Array<U32>, +p: U32) -> Array<U32> & Bool:
-  gz_magic(Words.le32_at(a, p))
+  gz_head(Words.le32_at(a, p))
 
 # the deflate stream's offset, for the member at byte p
 def gz_body_from(r: Array<U32> & U32, +p: U32, +n: U32) -> Array<U32> & U32:

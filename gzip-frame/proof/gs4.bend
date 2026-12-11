@@ -28,6 +28,7 @@ import ./gsj.bend as Gj
 import ./gsn.bend as Gn
 import ./gsb.bend as Gb
 import ./gsv.bend as Gv
+import ./gzwf.bend as Wf
 import ../../crc32/crc32.bend as Crc32
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/stream.bend as St
@@ -106,9 +107,10 @@ def ts(+K: Km, +tl: List<&2, U32>, +o: List<&2, U32>) -> U32:
     case KBad{+n, +c, +s}:
       Rr.pick(Nat.is_eq(Pk.lenn(tl), n), s, U32.from_nat(List.length(&2, U32, o)))
 
-# Y from a boundary (KDm): members, then t, not a member's start
+# Y from a boundary (KDm): members, then t, not a member's start (gzwf's
+# hd_ok false: G.Damaged's Stray or BadHeader)
 type SY<-Y: List<&2, U32>, -o: List<&2, U32>> is Data:
-  SY{t: List<&2, U32>, k: G.Members<Y, o, t>, hne: {List.is_empty(&2, U32, t) == False{} : Bool}, hid: {G.ids_ok(t) == False{} : Bool}, hbt: {Sp.is_bytes(t) == True{} : Bool}}
+  SY{t: List<&2, U32>, k: G.Members<Y, o, t>, hne: {List.is_empty(&2, U32, t) == False{} : Bool}, hid: {Wf.hd_ok(t) == False{} : Bool}, hbt: {Sp.is_bytes(t) == True{} : Bool}}
 
 # Y from a boundary (KBad{n, c, s}): members, then the bad member (as
 # G.Damaged's BadCheck, its trailer c, s, its tail n bytes long)

@@ -88,7 +88,7 @@ CXL = [
     ("flg", "U32"), ("m0", "U32"), ("m1", "U32"), ("m2", "U32"), ("m3", "U32"), ("xfl", "U32"), ("os", "U32"),
     ("ex", L), ("nm", L), ("cm", L), ("c16", L), ("rest", L),
     ("hzf", f"{{z == List.take(&2, U32, {ZF}, {Z}) : {L}}}"), ("hQ", f"{{{ln(P4)} == Qt : Nat}}"),
-    ("hfb", "{U32.is_lt(flg, 256) == True{} : Bool}"),
+    ("hfb", "{U32.is_lt(flg, 32) == True{} : Bool}"),
     ("hbx", "{Sp.is_bytes(ex) == True{} : Bool}"), ("hbn", "{Sp.is_bytes(nm) == True{} : Bool}"), ("hbc", "{Sp.is_bytes(cm) == True{} : Bool}"),
     ("hx", "{G.extra_ok(flg, ex) == True{} : Bool}"), ("hnm", "{G.zstr_ok(flg, 3n, nm) == True{} : Bool}"), ("hcm", "{G.zstr_ok(flg, 4n, cm) == True{} : Bool}"),
     ("hdr", L), ("h16", "{G.hcrc_ok(flg, hdr, c16) == True{} : Bool}"),
@@ -107,7 +107,7 @@ CAc = ", ".join(a for a, t in CXLc)
 RX = "-out: Array<U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs"
 RA = "out, pos, total, at, ok"
 GBA = ("w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, {RT}, ZFULL({CAn}, g4), "
-       "hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16").replace("{RT}", RT).replace("{CAn}", CAn)
+       "G7.LT256(flg, hfb), hbx, hbn, hbc, hx, hnm, hcm, hdr, h16").replace("{RT}", RT).replace("{CAn}", CAn)
 
 out = []
 w = out.append
@@ -283,7 +283,7 @@ def HSG.t2({CX}, {RX}, +gQ: {lt(Z, "Qt", "False{}")}, s: H2.RS({A}, {GBODY}, {ln
           +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
           +g4 = Gc.RR({Z}, Qt, {ln(P4)}, False{{}}, Equal.sym(Nat, {ln(P4)}, Qt, hQ), gQ)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
           +hne = NEQ(w, n, {WL}, {Z}, hw, hn, Nt.lt.le(Nat.add({WL}, 4n), {WL}, {Z}, LTK({WL}, 3n), l4))
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           (q, ({chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), RGO('q', 'True{}')],
@@ -309,7 +309,7 @@ def HSG.f2({CX}, {RX}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}, s: H2.RS({
           +gQ = Nt.le.nlt(Qt, {Z}, Nt.le.trans(Qt, Nat.add(Qt, 1024n), {Z}, Nt.le.addr(Qt, 1024n), Nt.nlt.le(Nat.add(Qt, 1024n), {Z}, hf)))
           +g4 = Gc.RR({Z}, Qt, {ln(P4)}, False{{}}, Equal.sym(Nat, {ln(P4)}, Qt, hQ), gQ)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE((q + 1024 : U32), n, Nat.add(Qt, 1024n), {Z}, hq10, hn, False{{}}, hf)
@@ -384,7 +384,7 @@ def HSI.r(-a: Array<U32>, +w: U32, +n: U32, +Wl: Nat, +Z: Nat, +hw: {{U32.to_nat
     Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(False{{}}, Bool.and(b, U32.is_le(w, {W4})), a, out, w, pos, n, total, False{{}}, at, ok), U32.is_le({W4}, n), False{{}}, hr0))
 
 def HSI.c({CXc}, {RX}, +h4: {H4T}, +hcut: {HCT}) -> {RINT}:
-  HSI.c2({CAc}, {RA}, h4, hcut, Gc.HWC(d, hd, h2, z, hL15, n, hn, Qt, hK, w, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzf, h4, hQ, hcut, hfb, hbx, hbn, hbc, hx, hnm, hcm, hdr, h16))
+  HSI.c2({CAc}, {RA}, h4, hcut, Gc.HWC(d, hd, h2, z, hL15, n, hn, Qt, hK, w, W, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c16, rest, hzf, h4, hQ, hcut, G7.LT256(flg, hfb), hbx, hbn, hbc, hx, hnm, hcm, hdr, h16))
 
 def HSI.c2({CXc}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Nat.add({Z}, 65600n))) -> {RINT}:
   match s:
@@ -395,7 +395,7 @@ def HSI.c2({CXc}, {RX}, +h4: {H4T}, +hcut: {HCT}, s: Gh.HQ({A}, {GBODY}, {Z}, Na
             case (+hge, +hlt):
               +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
 {reind(WLETSC)}              +hr1 = ULE({W4}, n, Nat.add({WL}, 4n), {Z}, hw4, hn, False{{}}, h4)
-              +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
+              +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
               +lZ = Nt.le.lt({Z}, {QN}, Nat.add({QN}, 1024n), Nt.nlt.le({Z}, {QN}, hge), LTK({QN}, 1023n))
 {reind(FITINC)}              {INCHAIN}
 
@@ -411,7 +411,7 @@ def HSI.w2({CX}, {RX}, +gQ: {GQT}, +hf: {HFT}, s: H2.RS({A}, {GBODY}, {ln(P4)}))
         case (+eq, +hq):
           +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
-          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4))
+          +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE({Q10}, n, Nat.add(Qt, 1024n), {Z}, hq10, hn, True{{}}, hf)

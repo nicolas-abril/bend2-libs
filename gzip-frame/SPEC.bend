@@ -157,7 +157,9 @@ type Gzip<-bytes: List<&2, U32>, -out: List<&2, U32>> is Data:
 # Not every way bytes can fail to be a gzip file: the ones a reader notices
 # without having to tell bad compressed data from good (LAWS.bend's law
 # rejected). A member whose CRC32 or ISIZE is not its data's; bytes after
-# the members that cannot begin a member; no bytes at all.
+# the members that cannot begin a member; a member's header that says
+# another compression method than deflate or sets a reserved flag; no
+# bytes at all.
 
 # `Members<bytes, out, tail>`: bytes begins with zero or more members that
 # decompress, in order, to out, then tail
@@ -186,8 +188,12 @@ def ids_ok(bs: List<&2, U32>) -> Bool:
 # - BadCheck: valid members (perhaps none), then a member as `good` has
 #   it, but whose 8 trailer bytes say le32(crc) le32(isize) instead, crc
 #   not the CRC-32 of its data or isize not its length mod 2^32; then any
-#   bytes.
+#   bytes;
+# - BadHeader: valid members (perhaps none), then ID1 ID2, then a CM other
+#   than 8 or a FLG with one of its reserved bits 5 - 7 set (as zlib and
+#   gzip(1) reject them), then any bytes.
 type Damaged<-bytes: List<&2, U32>, -out: List<&2, U32>> is Data:
   NoBytes{hb: {bytes == [] : List<&2, U32>}, ho: {out == [] : List<&2, U32>}}
   Stray{t: List<&2, U32>, k: Members<bytes, out, t>, hne: {List.is_empty(&2, U32, t) == False{} : Bool}, hid: {ids_ok(t) == False{} : Bool}}
   BadCheck{o1: List<&2, U32>, rest: List<&2, U32>, k: Members<bytes, o1, rest>, body: List<&2, U32>, o2: List<&2, U32>, tail: List<&2, U32>, good: Member<List.append(&2, U32, body, List.append(&2, U32, le32(crc32(o2)), List.append(&2, U32, le32(U32.from_nat(List.length(&2, U32, o2))), tail))), o2, tail>, crc: U32, isize: U32, hr: {rest == List.append(&2, U32, body, List.append(&2, U32, le32(crc), List.append(&2, U32, le32(isize), tail))) : List<&2, U32>}, bad: {Bool.and(U32.is_eq(crc, crc32(o2)), U32.is_eq(isize, U32.from_nat(List.length(&2, U32, o2)))) == False{} : Bool}, ho: {out == List.append(&2, U32, o1, o2) : List<&2, U32>}}
+  BadHeader{t: List<&2, U32>, k: Members<bytes, out, t>, cm: U32, flg: U32, rest: List<&2, U32>, ht: {t == List.append(&2, U32, [31, 139, cm, flg], rest) : List<&2, U32>}, bad: {Bool.and(U32.is_eq(cm, 8), U32.is_lt(flg, 32)) == False{} : Bool}}
