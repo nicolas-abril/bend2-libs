@@ -577,3 +577,450 @@ type MTar<-pd: Pend, -bytes: List<&2, U32>, -es: List<&2, MEnt>> is Data:
 # entries es, with their metadata
 type MArchive<-bytes: List<&2, U32>, -es: List<&2, MEnt>> is Data:
   MArchive{hb: {is_bytes(bytes) == True{} : Bool}, t: MTar<PNONE(), bytes, es>}
+
+# bsdtar's encoding of an entry's head
+# ====================================
+# `bsd_head(b)` is what bsdtar 3.5.3 (libarchive 3.7.4's "restricted pax"
+# writer, archive_write_set_format_pax.c over _ustar.c) writes before an
+# entry's data: a pax 'x' header, its records and their padding when the
+# entry needs one, then the entry's ustar header. The writer is proved to
+# write it (LAWS.bend's head_spec), and the relations above read it.
+#
+# - numeric fields (mode, uid, gid, devmajor, devminor: 8 bytes) are 6
+#   octal digits, a space and a NUL; values past that 7 digits and a NUL,
+#   then 8 digits, then base-256 (128, then 7 bytes); the size field (12
+#   bytes) 11 digits and a space, then 12 digits, then base-256; the mtime
+#   field 11 digits and a space; negative or past 8^11 - 1, 11 base-256
+#   bytes (two's complement, first byte | 128) and a space; the checksum 6
+#   digits, a NUL and a space;
+# - the name: as it is when ustar's name and prefix hold it (prefix "/"
+#   name, the prefix at most 155 bytes, the name at most 100), else
+#   libarchive's build_ustar_entry_name: a cut of the path's directories,
+#   then the file name (cut to the room left, at most 98 bytes; 97 and a
+#   '/' for a directory); a pax path record carries the whole path;
+# - pax records, in libarchive's order: path (not ASCII, or no ustar
+#   split), linkpath (over 100 bytes or not ASCII), gid (2^18 and up),
+#   gname (over 31 bytes or not ASCII), uid, uname (likewise), the device
+#   numbers (SCHILY.devmajor, SCHILY.devminor, 2^18 and up), mtime (when
+#   there are records for the rest and the time has nanoseconds, and
+#   whenever it is negative or past 8^11 - 1: "-"? seconds ("." the
+#   nanoseconds' 9 digits less their trailing zeros)?), size (8^11 and up);
+# - the 'x' header: named dirname/PaxHeader/basename (build_ustar_entry_name
+#   with "PaxHeader/" inserted; "PaxHeader/blank" for an empty path,
+#   "/PaxHeader/rootdir" for "/", "PaxHeader/currentdir" for "."), its
+#   mode the entry's low 9 bits, uid and gid clipped to 777777 octal, mtime
+#   clipped to [0, 8^11 - 1], no link name, the entry's uname and gname,
+#   device fields 0, its size the records' length.
+
+# what bsdtar archives of an entry: path and link name as bytes, mode,
+# uid, gid, size; mtime as its sign, seconds (the magnitude, for a
+# negative one: libarchive's floor seconds) and nanoseconds; owner names;
+# device numbers (written for type flags 3 and 4)
+type BHead is Data:
+  BHead{path: List<&2, U32>, kind: U32, mode: Nat, uid: Nat, gid: Nat, size: Nat, mneg: Bool, msec: Nat, ns: Nat, uname: List<&2, U32>, gname: List<&2, U32>, link: List<&2, U32>, maj: Nat, min: Nat}
+
+def bpick(c: Bool, a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def npick(c: Bool, a: Nat, b: Nat) -> Nat:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# Numbers
+# -------
+
+# v < 8^k (dividing k times: no power to unfold)
+def ofits(k: Nat, v: Nat) -> Bool:
+  match k:
+    case 0n:
+      Nat.is_eq(v, 0n)
+    case 1n+p:
+      ofits(p, Nat.div(v, 8n))
+
+# k octal digits of v (mod 8^k), most significant first, before tail
+def odig(k: Nat, +v: Nat, tail: List<&2, U32>) -> List<&2, U32>:
+  match k:
+    case 0n:
+      tail
+    case 1n+p:
+      odig(p, Nat.div(v, 8n), (48 + U32.from_nat(Nat.mod(v, 8n)) : U32) <> tail)
+
+# k bytes of v (mod 256^k), most significant first, before tail
+def bek(k: Nat, +v: Nat, tail: List<&2, U32>) -> List<&2, U32>:
+  match k:
+    case 0n:
+      tail
+    case 1n+p:
+      bek(p, Nat.div(v, 256n), U32.from_nat(Nat.mod(v, 256n)) <> tail)
+
+# decimal digits of v (at least one), before tail (fuel: v + 1 steps)
+# (stop: the quotient is 0)
+def decs.go(fuel: Nat, stop: Bool, +v: Nat, tail: List<&2, U32>) -> List<&2, U32>:
+  match fuel stop:
+    case _ True{}:
+      tail
+    case 0n False{}:
+      tail
+    case 1n+p False{}:
+      decs.go(p, Nat.is_eq(Nat.div(v, 10n), 0n), Nat.div(v, 10n), (48 + U32.from_nat(Nat.mod(v, 10n)) : U32) <> tail)
+
+def decs(+v: Nat) -> List<&2, U32>:
+  decs.go(1n+v, False{}, v, [])
+
+def SP_NUL() -> List<&2, U32>:
+  [32, 0]
+
+def SPC() -> List<&2, U32>:
+  [32]
+
+# mode, uid, gid, devmajor, devminor
+def f_id.if(c6: Bool, c7: Bool, c8: Bool, +v: Nat) -> List<&2, U32>:
+  match c6 c7 c8:
+    case True{} _ _:
+      odig(6n, v, SP_NUL())
+    case False{} True{} _:
+      odig(7n, v, [0])
+    case False{} False{} True{}:
+      odig(8n, v, [])
+    case False{} False{} False{}:
+      128 <> bek(7n, v, [])
+
+def f_id(+v: Nat) -> List<&2, U32>:
+  f_id.if(ofits(6n, v), ofits(7n, v), ofits(8n, v), v)
+
+# the 'x' header's: 6 digits, past them 777777
+def f_ids(+v: Nat) -> List<&2, U32>:
+  bpick(ofits(6n, v), odig(6n, v, SP_NUL()), List.append(&2, U32, List.replicate(U32, 6n, 55), SP_NUL()))
+
+def f_size.if(c11: Bool, c12: Bool, +v: Nat) -> List<&2, U32>:
+  match c11 c12:
+    case True{} _:
+      odig(11n, v, SPC())
+    case False{} True{}:
+      odig(12n, v, [])
+    case False{} False{}:
+      128 <> bek(11n, v, [])
+
+def f_size(+v: Nat) -> List<&2, U32>:
+  f_size.if(ofits(11n, v), ofits(12n, v), v)
+
+def f_mtime.if(+neg: Bool, c11: Bool, +sec: Nat) -> List<&2, U32>:
+  match neg c11:
+    case True{} _:
+      List.append(&2, U32, cmpl(bek(11n, Nat.sub(sec, 1n), [])), SPC())
+    case False{} True{}:
+      odig(11n, sec, SPC())
+    case False{} False{}:
+      128 <> bek(10n, sec, SPC())
+
+# -sec when neg: 256^11 - sec in 11 bytes is the complement of sec - 1's
+def f_mtime(neg: Bool, +sec: Nat) -> List<&2, U32>:
+  f_mtime.if(neg, ofits(11n, sec), sec)
+
+def f_mtimes.if(neg: Bool, c11: Bool, +sec: Nat) -> List<&2, U32>:
+  match neg c11:
+    case True{} _:
+      odig(11n, 0n, SPC())
+    case False{} True{}:
+      odig(11n, sec, SPC())
+    case False{} False{}:
+      List.append(&2, U32, List.replicate(U32, 11n, 55), SPC())
+
+def f_mtimes(neg: Bool, +sec: Nat) -> List<&2, U32>:
+  f_mtimes.if(neg, ofits(11n, sec), sec)
+
+def ZDEV() -> List<&2, U32>:
+  odig(6n, 0n, SP_NUL())
+
+# Names
+# -----
+
+def nonascii(bs: List<&2, U32>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case b <> t:
+      Bool.or(U32.is_le(128, b), nonascii(t))
+
+# bytes [a, b) of s
+def sub(s: List<&2, U32>, +a: Nat, b: Nat) -> List<&2, U32>:
+  List.take(&2, U32, List.drop(&2, U32, s, a), Nat.sub(b, a))
+
+# a field of n bytes: s cut or NUL-padded
+def fieldn(+n: Nat, +s: List<&2, U32>) -> List<&2, U32>:
+  List.append(&2, U32, List.take(&2, U32, s, n), List.replicate(U32, Nat.sub(n, List.length(&2, U32, s)), 0))
+
+# the first index j >= k with s[j] = '/' (s's first byte at index i; hit:
+# the byte before it, at i - 1, is one)
+def slash_from(s: List<&2, U32>, +i: Nat, +k: Nat, hit: Bool) -> Maybe<&2, Nat>:
+  match s hit:
+    case _ True{}:
+      Some{Nat.sub(i, 1n)}
+    case Nil{} False{}:
+      None{}
+    case c <> t False{}:
+      slash_from(t, 1n+i, k, Bool.and(Nat.is_le(k, i), U32.is_eq(c, 47)))
+
+# the last index j in [1, k] with s[j] = '/' (s's first byte at index
+# i), else best
+def slash_back(s: List<&2, U32>, +i: Nat, +k: Nat, +best: Nat) -> Nat:
+  match s:
+    case Nil{}:
+      best
+    case c <> t:
+      slash_back(t, 1n+i, k, npick(Bool.and(Bool.and(Nat.is_lt(0n, i), Nat.is_le(i, k)), U32.is_eq(c, 47)), i, best))
+
+# ustar's split of a path into prefix and name: below 101 bytes no
+# prefix; else at the first '/' that leaves at most 100 bytes after it
+# (not the first byte, not the last, and at most 155 bytes before it);
+# fits says whether one exists (if not, the name is the first 100 bytes)
+type Split is Data:
+  Split{fits: Bool, prefix: List<&2, U32>, name: List<&2, U32>}
+
+def split.at_if(bad: Bool, +s: List<&2, U32>, +len: Nat, +j: Nat) -> Split:
+  match bad:
+    case True{}:
+      Split{False{}, [], List.take(&2, U32, s, 100n)}
+    case False{}:
+      Split{True{}, List.take(&2, U32, s, j), sub(s, 1n+j, len)}
+
+def split.at(+s: List<&2, U32>, +len: Nat, p: Maybe<&2, Nat>) -> Split:
+  match p:
+    case None{}:
+      Split{False{}, [], List.take(&2, U32, s, 100n)}
+    case Some{+j}:
+      split.at_if(Bool.or(Nat.is_eq(1n+j, len), Nat.is_lt(155n, j)), s, len, j)
+
+# (a '/' found at index 0 does not split: the search goes on from 1)
+def split.p0j(+s: List<&2, U32>, +len: Nat, j: Nat) -> Split:
+  match j:
+    case 0n:
+      split.at(s, len, slash_from(List.drop(&2, U32, s, 1n), 1n, 1n, False{}))
+    case 1n+i:
+      split.at(s, len, Some{1n+i})
+
+def split.p0(+s: List<&2, U32>, +len: Nat, p: Maybe<&2, Nat>) -> Split:
+  match p:
+    case None{}:
+      split.at(s, len, None{})
+    case Some{j}:
+      split.p0j(s, len, j)
+
+def split.if(short: Bool, +s: List<&2, U32>, +len: Nat) -> Split:
+  match short:
+    case True{}:
+      Split{True{}, [], s}
+    case False{}:
+      split.p0(s, len, slash_from(s, 0n, Nat.sub(len, 101n), False{}))
+
+def split(+s: List<&2, U32>) -> Split:
+  +len = List.length(&2, U32, s)
+  split.if(Nat.is_le(len, 100n), s, len)
+
+def split_fits(+p: Split) -> Bool:
+  match p:
+    case Split{fits, prefix, name}:
+      fits
+
+# a path's trailing "/" and "/." dropped: the reversed rest r, the count
+# dropped and whether any was (k: 1 for a '/', 2 for "/.", 0 neither)
+type Trail is Data:
+  Trail{r: List<&2, U32>, n: Nat, slash: Bool}
+
+def trail_k(+r: List<&2, U32>) -> Nat:
+  npick(U32.is_eq(at(r, 0n), 47), 1n, npick(Bool.and(U32.is_eq(at(r, 0n), 46), U32.is_eq(at(r, 1n), 47)), 2n, 0n))
+
+# (stop: k is 0)
+def trail.go(fuel: Nat, +r: List<&2, U32>, +n: Nat, +sl: Bool, +k: Nat, stop: Bool) -> Trail:
+  match fuel stop:
+    case _ True{}:
+      Trail{r, n, sl}
+    case 0n False{}:
+      Trail{r, n, sl}
+    case 1n+p False{}:
+      +r2 = List.drop(&2, U32, r, k)
+      +k2 = trail_k(r2)
+      trail.go(p, r2, Nat.add(n, k), True{}, k2, Nat.is_eq(k2, 0n))
+
+def trail(+s: List<&2, U32>) -> Trail:
+  +r = List.reverse(&2, U32, s)
+  +k = trail_k(r)
+  trail.go(List.length(&2, U32, s), r, 0n, False{}, k, Nat.is_eq(k, 0n))
+
+# the length of a reversed path's last component (up to its '/')
+# (stop: r starts with '/')
+def comp_len(r: List<&2, U32>, stop: Bool) -> Nat:
+  match r stop:
+    case _ True{}:
+      0n
+    case Nil{} False{}:
+      0n
+    case c <> +t False{}:
+      1n+comp_len(t, U32.is_eq(at(t, 0n), 47))
+
+def PAXHEADER() -> List<&2, U32>:
+  [80, 97, 120, 72, 101, 97, 100, 101, 114, 47]
+
+# build_ustar_entry_name over the first len bytes of src: the prefix cut
+# at the last '/' in its first 155 bytes (pe), then directories up to the
+# room left (se), then "PaxHeader/" if ins, then the file name (cut to
+# the room), then '/' for a directory. The file name's room is 98 bytes
+# (97 for a directory), 11 less with "PaxHeader/"; what it leaves goes to
+# the directories after the prefix.
+def entry_name.go(+src: List<&2, U32>, +len: Nat, +ins: Bool, tr: Trail) -> List<&2, U32>:
+  match tr:
+    case Trail{+r, +dropped, +ns}:
+      +fe = Nat.sub(len, dropped)
+      +fn = Nat.sub(fe, comp_len(r, U32.is_eq(at(r, 0n), 47)))
+      +sl0 = Nat.sub(npick(ns, 97n, 98n), npick(ins, 11n, 0n))
+      +fe2 = Nat.min(Nat.add(fn, sl0), fe)
+      +sl = Nat.sub(sl0, Nat.sub(fe2, fn))
+      +w = List.take(&2, U32, src, 300n)
+      +pe0 = slash_back(w, 0n, Nat.min(155n, fn), 0n)
+      +pe = npick(Bool.and(Nat.is_lt(pe0, fn), U32.is_eq(at(w, pe0), 47)), 1n+pe0, pe0)
+      +se0 = Nat.min(fn, Nat.add(pe, sl))
+      +se1 = npick(Bool.or(U32.is_eq(at(w, se0), 47), Nat.is_eq(se0, pe)), se0, slash_back(List.drop(&2, U32, w, pe), pe, se0, pe))
+      +se = npick(Bool.and(Nat.is_lt(se1, fn), U32.is_eq(at(w, se1), 47)), 1n+se1, se1)
+      List.append(&2, U32, sub(w, 0n, pe), List.append(&2, U32, sub(w, pe, se), List.append(&2, U32, bpick(ins, PAXHEADER(), []), List.append(&2, U32, sub(src, fn, fe2), bpick(ns, [47], [])))))
+
+def entry_name.if(short: Bool, +src: List<&2, U32>, +len: Nat, +ins: Bool) -> List<&2, U32>:
+  match short:
+    case True{}:
+      List.take(&2, U32, src, len)
+    case False{}:
+      entry_name.go(src, len, ins, trail(List.take(&2, U32, src, len)))
+
+def entry_name(+src: List<&2, U32>, +len: Nat, +ins: Bool) -> List<&2, U32>:
+  entry_name.if(Bool.and(Nat.is_lt(len, 100n), Bool.not(ins)), src, len, ins)
+
+# build_pax_attribute_name: dirname/PaxHeader/basename
+def pax_name.go(+src: List<&2, U32>, tr: Trail) -> List<&2, U32>:
+  match tr:
+    case Trail{r, dropped, ns}:
+      +p = Nat.sub(List.length(&2, U32, src), dropped)
+      bpick(Nat.is_eq(p, 0n), List.append(&2, U32, [47], List.append(&2, U32, PAXHEADER(), [114, 111, 111, 116, 100, 105, 114])), bpick(Bool.and(Nat.is_eq(p, 1n), U32.is_eq(at(src, 0n), 46)), List.append(&2, U32, PAXHEADER(), [99, 117, 114, 114, 101, 110, 116, 100, 105, 114]), entry_name(src, p, True{})))
+
+def pax_name.if(empty: Bool, +src: List<&2, U32>) -> List<&2, U32>:
+  match empty:
+    case True{}:
+      List.append(&2, U32, PAXHEADER(), [98, 108, 97, 110, 107])
+    case False{}:
+      pax_name.go(src, trail(src))
+
+def pax_name(+src: List<&2, U32>) -> List<&2, U32>:
+  pax_name.if(List.is_empty(&2, U32, src), src)
+
+# Records
+# -------
+
+# a record's length l: its rest (base bytes) and l's own digits
+def rec_len(+base: Nat) -> Nat:
+  +d = List.length(&2, U32, decs(base))
+  +l = Nat.add(base, d)
+  npick(Nat.is_eq(List.length(&2, U32, decs(l)), d), l, 1n+l)
+
+# "LEN key=value\n"
+def rec(+key: List<&2, U32>, +val: List<&2, U32>) -> List<&2, U32>:
+  +l = rec_len(Nat.add(List.length(&2, U32, key), Nat.add(List.length(&2, U32, val), 3n)))
+  List.append(&2, U32, decs(l), 32 <> List.append(&2, U32, key, 61 <> List.append(&2, U32, val, [10])))
+
+def rec_if(+c: Bool, +key: List<&2, U32>, +val: List<&2, U32>) -> List<&2, U32>:
+  bpick(c, rec(key, val), [])
+
+# nanoseconds as "." and 9 digits less trailing zeros ("" for 0)
+# leading '0's dropped (z: ds starts with one)
+def drop0(ds: List<&2, U32>, z: Bool) -> List<&2, U32>:
+  match ds z:
+    case r False{}:
+      r
+    case Nil{} True{}:
+      []
+    case d <> +t True{}:
+      drop0(t, U32.is_eq(at(t, 0n), 48))
+
+def frac_strip(+ds: List<&2, U32>) -> List<&2, U32>:
+  +r = List.reverse(&2, U32, ds)
+  List.reverse(&2, U32, drop0(r, U32.is_eq(at(r, 0n), 48)))
+
+# k decimal digits of v (mod 10^k), most significant first, before tail
+def ddig(k: Nat, +v: Nat, tail: List<&2, U32>) -> List<&2, U32>:
+  match k:
+    case 0n:
+      tail
+    case 1n+p:
+      ddig(p, Nat.div(v, 10n), (48 + U32.from_nat(Nat.mod(v, 10n)) : U32) <> tail)
+
+def frac(+ns: Nat) -> List<&2, U32>:
+  bpick(Nat.is_eq(ns, 0n), [], 46 <> frac_strip(ddig(9n, ns, [])))
+
+def name_pax(+n: List<&2, U32>) -> Bool:
+  Bool.or(Nat.is_lt(31n, List.length(&2, U32, n)), nonascii(n))
+
+def path_pax(+p: List<&2, U32>) -> Bool:
+  Bool.or(nonascii(p), Bool.not(split_fits(split(p))))
+
+def link_pax(+l: List<&2, U32>) -> Bool:
+  Bool.or(Nat.is_lt(100n, List.length(&2, U32, l)), nonascii(l))
+
+def mt_out(+neg: Bool, +sec: Nat) -> Bool:
+  Bool.or(neg, Bool.not(ofits(11n, sec)))
+
+def big6(+v: Nat) -> Bool:
+  Bool.not(ofits(6n, v))
+
+# the records, in libarchive's order
+def bsd_recs(+b: BHead) -> List<&2, U32>:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      +dmaj = Bool.and(is_dev(kind), big6(maj))
+      +dmin = Bool.and(is_dev(kind), big6(min))
+      +need = Bool.or(Bool.or(Bool.or(path_pax(path), link_pax(link)), Bool.or(big6(gid), name_pax(gname))), Bool.or(Bool.or(big6(uid), name_pax(uname)), Bool.or(Bool.or(dmaj, dmin), mt_out(neg, sec))))
+      List.append(&2, U32, rec_if(path_pax(path), KPATH(), path), List.append(&2, U32, rec_if(link_pax(link), KLINK(), link), List.append(&2, U32, rec_if(big6(gid), KGID(), decs(gid)), List.append(&2, U32, rec_if(name_pax(gname), KGNAME(), gname), List.append(&2, U32, rec_if(big6(uid), KUID(), decs(uid)), List.append(&2, U32, rec_if(name_pax(uname), KUNAME(), uname), List.append(&2, U32, rec_if(dmaj, KMAJ(), decs(maj)), List.append(&2, U32, rec_if(dmin, KMIN(), decs(min)), List.append(&2, U32, rec_if(Bool.and(need, Bool.or(mt_out(neg, sec), Bool.not(Nat.is_eq(ns, 0n)))), KMTIME(), List.append(&2, U32, bpick(neg, [45], []), List.append(&2, U32, decs(sec), frac(ns)))), rec_if(Bool.not(ofits(11n, size)), KSIZE(), decs(size)))))))))))
+
+# Blocks
+# ------
+
+# a header block from its fields, the checksum filled in
+def bsd_block.of(+h: List<&2, U32>) -> List<&2, U32>:
+  List.append(&2, U32, List.take(&2, U32, h, 148n), odig(6n, U32.to_nat(sum(h)), List.append(&2, U32, [0, 32], List.drop(&2, U32, h, 156n))))
+
+def bsd_block(+sp: Split, +mode: List<&2, U32>, +uid: List<&2, U32>, +gid: List<&2, U32>, +size: List<&2, U32>, +mtime: List<&2, U32>, +t: U32, +link: List<&2, U32>, +uname: List<&2, U32>, +gname: List<&2, U32>, +maj: List<&2, U32>, +min: List<&2, U32>) -> List<&2, U32>:
+  match sp:
+    case Split{fits, prefix, name}:
+      bsd_block.of(List.append(&2, U32, fieldn(100n, name), List.append(&2, U32, mode, List.append(&2, U32, uid, List.append(&2, U32, gid, List.append(&2, U32, size, List.append(&2, U32, mtime, List.append(&2, U32, List.replicate(U32, 8n, 32), t <> List.append(&2, U32, fieldn(100n, link), List.append(&2, U32, MAGIC(), List.append(&2, U32, VERSION(), List.append(&2, U32, fieldn(32n, uname), List.append(&2, U32, fieldn(32n, gname), List.append(&2, U32, maj, List.append(&2, U32, min, List.append(&2, U32, fieldn(155n, prefix), List.replicate(U32, 12n, 0)))))))))))))))))
+
+# "././@LongHardLink" / "././@LongSymLink" for a link over 100 bytes
+def LONGLINK(+hard: Bool) -> List<&2, U32>:
+  List.append(&2, U32, [46, 47, 46, 47, 64, 76, 111, 110, 103], bpick(hard, [72, 97, 114, 100, 76, 105, 110, 107], [83, 121, 109, 76, 105, 110, 107]))
+
+# the 'x' header of records r
+def bsd_xblock(+b: BHead, +r: List<&2, U32>) -> List<&2, U32>:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      bsd_block(split(pax_name(path)), f_ids(Nat.mod(mode, 512n)), f_ids(uid), f_ids(gid), odig(11n, List.length(&2, U32, r), SPC()), f_mtimes(neg, sec), 120, [], uname, gname, ZDEV(), ZDEV())
+
+# the entry's own header
+def bsd_mblock(+b: BHead) -> List<&2, U32>:
+  match b:
+    case BHead{+path, +kind, +mode, +uid, +gid, +size, +neg, +sec, +ns, +uname, +gname, +link, +maj, +min}:
+      +dv = is_dev(kind)
+      bsd_block(split(bpick(path_pax(path), entry_name(path, List.length(&2, U32, path), False{}), path)), f_id(mode), f_id(uid), f_id(gid), f_size(size), f_mtime(neg, sec), kind, bpick(Nat.is_lt(100n, List.length(&2, U32, link)), LONGLINK(U32.is_eq(kind, 49)), link), uname, gname, bpick(dv, f_id(maj), ZDEV()), bpick(dv, f_id(min), ZDEV()))
+
+def bsd_head.if(none: Bool, +b: BHead, +r: List<&2, U32>) -> List<&2, U32>:
+  match none:
+    case True{}:
+      bsd_mblock(b)
+    case False{}:
+      List.append(&2, U32, bsd_xblock(b, r), List.append(&2, U32, r, List.append(&2, U32, List.replicate(U32, pad512(List.length(&2, U32, r)), 0), bsd_mblock(b))))
+
+# bsdtar's head of an entry
+def bsd_head(+b: BHead) -> List<&2, U32>:
+  +r = bsd_recs(b)
+  bsd_head.if(List.is_empty(&2, U32, r), b, r)
