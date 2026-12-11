@@ -192,6 +192,63 @@ def gz_body_from(r: Array<U32> & U32, +p: U32, +n: U32) -> Array<U32> & U32:
 def gz_body_at(a: Array<U32>, +p: U32, +n: U32) -> Array<U32> & U32:
   gz_body_from(Words.byte_at(a, (p + 3 : U32)), p, n)
 
+# FHCRC (RFC 1952 2.3.1): the CRC16 is the two low bytes of the CRC-32 of
+# the header's bytes before it, least significant first. hc_ne: b is not
+# byte j (0 or 1) of le16(crc & 65535)
+def hc_ne(+b: U32, +j: U32, +crc: U32) -> Bool:
+  +e = (crc .&. 65535 : U32)
+  U32.is_ne(b, pick(U32.is_eq(j, 0), (e .&. 255 : U32), ((e >> 8n : U32) .&. 255 : U32)))
+
+# a header's CRC so far and whether a CRC16 byte read disagreed with it
+# (bad: 0 none, else 1)
+type Hc is Type:
+  Hc{a: Array<U32>, crc: U32, bad: U32}
+
+def hc_byte(r: Array<U32> & U32, +j: U32, +crc: U32, +bad: U32) -> Hc:
+  (a, b) = r
+  +bb = b
+  Hc{a, crc, pick(hc_ne(bb, j, crc), 1, bad)}
+
+# k of the CRC16's bytes from byte j of it, at s, checked
+def hc_chk(k: Nat, h: Hc, +s: U32, +j: U32) -> Hc:
+  match k, h:
+    case 0n, r:
+      r
+    case 1n+i, Hc{a, crc, bad}:
+      hc_chk(i, hc_byte(Words.byte_at(a, s), j, crc, bad), (s + 1 : U32), (j + 1 : U32))
+
+def hc_crc(r: Array<U32> & U32, +s: U32, +g0: U32, +g1: U32, +bad: U32) -> Hc:
+  (a, c) = r
+  +cc = c
+  hc_chk(U32.to_nat((g1 - g0 : U32)), Hc{a, cc, bad}, s, g0)
+
+# a header read in pieces: its hb bytes from p into the CRC (after crc),
+# then the CRC16's bytes g0 .. g1 - 1 at p + hb checked against it
+def hc_run(a: Array<U32>, +p: U32, +hb: U32, +g0: U32, +g1: U32, +crc: U32, +bad: U32) -> Hc:
+  hc_crc(Crc32.fast(a, p, hb, crc), (p + hb : U32), g0, g1, bad)
+
+def hc_ok(h: Hc) -> Array<U32> & Bool:
+  match h:
+    case Hc{a, crc, bad}:
+      (a, U32.is_eq(bad, 0))
+
+def hc_if(on: Bool, a: Array<U32>, +p: U32, +q: U32) -> Array<U32> & Bool:
+  match on:
+    case True{}:
+      hc_ok(hc_run(a, p, ((q - 2 : U32) - p : U32), 0, 2, 0, 0))
+    case False{}:
+      (a, True{})
+
+def hc_flg(r: Array<U32> & U32, +p: U32, +q: U32) -> Array<U32> & Bool:
+  (a, f) = r
+  +ff = f
+  hc_if(U32.is_ne((ff .&. 2 : U32), 0), a, p, q)
+
+# the member at byte p whose deflate data starts at q (gz_body_at): its
+# header's CRC16 right, or no FHCRC
+def hcrc_at(a: Array<U32>, +p: U32, +q: U32) -> Array<U32> & Bool:
+  hc_flg(Words.byte_at(a, (p + 3 : U32)), p, q)
+
 # the deflate stream at byte pos of the n bytes of a, inflated into out
 # from its byte at; the fuel bounds a block's symbols by cap + 1024 =
 # 2^32 - 1, past any member's
@@ -279,11 +336,24 @@ def wk_body(r: Array<U32> & U32, out: Array<U32>, +at: U32, +n: U32, chk: Bool) 
   +qq = q
   wk_fin(fin(gz_inf(a, qq, n, out, at)), at, chk)
 
+def wk_hcv(r: Array<U32> & Bool, out: Array<U32>, +q: U32, +at: U32, +n: U32, chk: Bool) -> Wk:
+  (a, ok) = r
+  match ok:
+    case True{}:
+      wk_body((a, q), out, at, n, chk)
+    case False{}:
+      WbadData{}
+
+def wk_hdr(r: Array<U32> & U32, out: Array<U32>, +pos: U32, +at: U32, +n: U32, chk: Bool) -> Wk:
+  (a, q) = r
+  +qq = q
+  wk_hcv(hcrc_at(a, pos, qq), out, qq, at, n, chk)
+
 def wk_magic(r: Array<U32> & Bool, out: Array<U32>, +pos: U32, +at: U32, +n: U32, chk: Bool) -> Wk:
   (a, ok) = r
   match ok:
     case True{}:
-      wk_body(gz_body_at(a, pos, n), out, at, n, chk)
+      wk_hdr(gz_body_at(a, pos, n), out, pos, at, n, chk)
     case False{}:
       WbadData{}
 
@@ -374,10 +444,23 @@ def dv_body(r: Array<U32> & U32, +n: U32, +isize: U32) -> Gv:
 # an ISIZE past 2^30 is no output this decoder accepts (the walk refuses
 # it): the walk then, not an array of that size (bytes after the last
 # member, read as its ISIZE, could ask for 4 GiB)
+def dv_hcv(r: Array<U32> & Bool, +q: U32, +n: U32, +isize: U32) -> Gv:
+  (a, ok) = r
+  match ok:
+    case True{}:
+      dv_body((a, q), n, isize)
+    case False{}:
+      GzBadData{}
+
+def dv_hdr(r: Array<U32> & U32, +n: U32, +isize: U32) -> Gv:
+  (a, q) = r
+  +qq = q
+  dv_hcv(hcrc_at(a, 0, qq), qq, n, isize)
+
 def dv_sized(ok: Bool, a: Array<U32>, +n: U32, +isize: U32) -> Gv:
   match ok:
     case True{}:
-      dv_body(gz_body_at(a, 0, n), n, isize)
+      dv_hdr(gz_body_at(a, 0, n), n, isize)
     case False{}:
       dm(a, n)
 
