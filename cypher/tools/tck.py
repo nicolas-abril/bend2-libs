@@ -42,6 +42,8 @@ def unsupported_scenario_reason(
     control_query: str | None,
     setup: list[str],
 ) -> str | None:
+    if not scenario.path.is_relative_to(FEATURES):
+        return None  # an external suite (--features): no TCK skip list applies
     relative = scenario.path.relative_to(FEATURES)
     return UNSUPPORTED_TCK_LINES.get((str(relative), scenario.line))
 
@@ -326,7 +328,14 @@ def parse_scenario(scenario: Scenario) -> tuple[ParsedScenario | None, str | Non
     for step in scenario.steps:
         text = step.text
         lower = text.lower()
-        if step.keyword == "Given":
+        if step.keyword == "Given" and lower.startswith("having executed:"):
+            # Neo4j's suites: "Given having executed:" is setup on an empty graph
+            given = "an empty graph"
+            payload = step_payload(step)
+            if not payload:
+                return None, "empty setup query"
+            setup.append(payload)
+        elif step.keyword == "Given":
             given = lower
             if lower in {"an empty graph", "any graph"}:
                 pass
@@ -431,7 +440,9 @@ def parse_scenario(scenario: Scenario) -> tuple[ParsedScenario | None, str | Non
             return None, f"unsupported step: {text}"
 
     if given is None:
-        return None, "missing Given step"
+        if scenario.path.is_relative_to(FEATURES):
+            return None, "missing Given step"
+        given = "an empty graph"  # external suites start from an empty graph by default
     if not query:
         return None, "missing query"
     if expected_error is None and not expectation.empty and not expectation.columns:
@@ -955,7 +966,7 @@ def write_report(
             {
                 "feature": parsed.scenario.feature,
                 "scenario": parsed.scenario.name,
-                "path": str(parsed.scenario.path.relative_to(SPEC)),
+                "path": report_path(parsed.scenario.path),
                 "line": parsed.scenario.line,
             }
             for parsed in supported
@@ -964,7 +975,7 @@ def write_report(
             {
                 "feature": scenario.feature,
                 "scenario": scenario.name,
-                "path": str(scenario.path.relative_to(SPEC)),
+                "path": report_path(scenario.path),
                 "line": scenario.line,
                 "reason": reason,
             }
@@ -992,6 +1003,10 @@ def write_report(
     path.with_suffix(".md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def report_path(path: Path) -> str:
+    return str(path.relative_to(SPEC)) if path.is_relative_to(SPEC) else str(path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--glob", default="**/*.feature")
@@ -999,10 +1014,14 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=ROOT / "OfficialTck.bend")
     parser.add_argument("--report", type=Path, default=SPEC / "tck-report.json")
     parser.add_argument("--run", action="store_true")
+    # Read feature files from another directory instead of the vendored TCK:
+    # an external suite (e.g. Neo4j's acceptance features, fetched by
+    # tools/fetch_suites.sh) is read in place and never copied into the repo.
+    parser.add_argument("--features", type=Path, default=FEATURES)
     args = parser.parse_args()
 
     all_scenarios: list[Scenario] = []
-    for path in sorted(FEATURES.glob(args.glob)):
+    for path in sorted(args.features.glob(args.glob)):
         all_scenarios.extend(expand_scenarios(parse_feature(path)))
 
     supported: list[ParsedScenario] = []
