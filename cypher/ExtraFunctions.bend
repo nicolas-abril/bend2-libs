@@ -47,6 +47,34 @@ def float_of(+value: A.CypherValue, +number: Maybe<&2, FL.F64>, f: FL.F64 -> FL.
 
 # ---------------------------------------------------------------- numeric
 
+# Outside its domain a function returns null, as the openCypher 9 reference
+# specifies: log(0), log10(0), cot(0), asin/acos beyond [-1, 1], and (for the
+# same reason) logarithms of negative numbers.
+def float_of_dom(+value: A.CypherValue, +number: Maybe<&2, FL.F64>, ok: FL.F64 -> Bool, f: FL.F64 -> FL.F64) -> R.CypherEval<A.CypherValue>:
+  match number:
+    case Some{+x}:
+      Bool.pick(R.CypherEval<A.CypherValue>, ok(x), ok_float(f(x)), R.eval_ok{A.cypher_null{}})
+    case None{}:
+      type_error("number", value)
+
+def math1_dom(+name: String, +args: List<&2, A.CypherValue>, ok: FL.F64 -> Bool, f: FL.F64 -> FL.F64) -> R.CypherEval<A.CypherValue>:
+  match args:
+    case [A.cypher_null{}]:
+      R.eval_ok{A.cypher_null{}}
+    case [+value]:
+      float_of_dom(value, number_as_float(value), ok, f)
+    case _:
+      arity_error(name, 1, args)
+
+def positive(+x: FL.F64) -> Bool:
+  FL.lt(FL.F64{0, 0}, x)
+
+def unit_range(+x: FL.F64) -> Bool:
+  Bool.and(FL.le(FL.F64{3220176896, 0}, x), FL.le(x, FL.F64{1072693248, 0}))
+
+def non_zero(+x: FL.F64) -> Bool:
+  Bool.and(Bool.not(FL.is_zero(x)), Bool.not(FL.is_nan(x)))
+
 def math1(+name: String, +args: List<&2, A.CypherValue>, f: FL.F64 -> FL.F64) -> R.CypherEval<A.CypherValue>:
   match args:
     case [A.cypher_null{}]:
@@ -258,17 +286,17 @@ def apply_extra(+original: String, +name: String, +args: List<&2, A.CypherValue>
     case "sin": math1(original, args, x => FM.sin(x))
     case "cos": math1(original, args, x => FM.cos(x))
     case "tan": math1(original, args, x => FM.tan(x))
-    case "cot": math1(original, args, x => FM.cot(x))
-    case "asin": math1(original, args, x => FM.asin(x))
-    case "acos": math1(original, args, x => FM.acos(x))
+    case "cot": math1_dom(original, args, x => non_zero(x), x => FM.cot(x))
+    case "asin": math1_dom(original, args, x => unit_range(x), x => FM.asin(x))
+    case "acos": math1_dom(original, args, x => unit_range(x), x => FM.acos(x))
     case "atan": math1(original, args, x => FM.atan(x))
     case "atan2": atan2_value(args)
     case "degrees": math1(original, args, x => FM.degrees(x))
     case "radians": math1(original, args, x => FM.radians(x))
     case "haversin": math1(original, args, x => FM.haversin(x))
     case "exp": math1(original, args, x => FL.exp(x))
-    case "log": math1(original, args, x => FL.ln(x))
-    case "log10": math1(original, args, x => FM.log10(x))
+    case "log": math1_dom(original, args, x => positive(x), x => FL.ln(x))
+    case "log10": math1_dom(original, args, x => positive(x), x => FM.log10(x))
     case "left": left_right_value(original, True{}, args)
     case "right": left_right_value(original, False{}, args)
     case "ltrim": string1(original, args, s => ltrim(s))

@@ -363,3 +363,10 @@ law e2e_mandatory_match_with_match_is_match:
 
 def e2e_mandatory_match_with_match_is_match():
   {==}
+
+# outside a function's domain the result is null (openCypher 9 reference)
+law e2e_math_domain_is_null:
+  {RS.show_eval_result(run_fixture("RETURN log(0) AS a, log10(0) AS b, sqrt(-1) AS c, asin(2) AS d, acos(-2) AS e, cot(0) AS f, log(-1) AS g, sqrt(4) AS h")) == "a | b | c | d | e | f | g | h\n[null, null, null, null, null, null, null, 2.0]" : String}
+
+def e2e_math_domain_is_null():
+  {==}

@@ -2419,6 +2419,20 @@ def float_math_value(
     case _:
       maybe_fold(FL.F64, R.CypherEval<A.CypherValue>, number_as_float(value), type_error("number", value), number => R.eval_ok{A.cypher_float{math(number)}})
 
+# sqrt of a negative number is null (openCypher 9 reference)
+def sqrt_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
+  match value:
+    case A.cypher_null{}:
+      R.eval_ok{A.cypher_null{}}
+    case _:
+      maybe_fold(
+        FL.F64,
+        R.CypherEval<A.CypherValue>,
+        number_as_float(value),
+        type_error("number", value),
+        +number => Bool.pick(R.CypherEval<A.CypherValue>, FL.lt(number, FL.F64{0, 0}), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_float{float_sqrt(number)}})
+      )
+
 def list_has_null(+values: List<&2, A.CypherValue>) -> Bool:
   match values:
     case Nil{}:
@@ -2941,7 +2955,7 @@ def apply_function_kind(
             case _:
               arity_error(original_name, 0, R.runtime_list_length(A.CypherValue, args))
         case function_sqrt{}:
-          apply_unary_function(original_name, args, value => float_math_value(value, number => float_sqrt(number)))
+          apply_unary_function(original_name, args, value => sqrt_value(value))
         case function_ceiling{}:
           apply_unary_function(original_name, args, value => float_math_value(value, number => float_ceiling(number)))
         case function_floor{}:
