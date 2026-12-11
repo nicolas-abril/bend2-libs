@@ -25,6 +25,7 @@ import ./proof/bm4.bend as M4
 import ./proof/bh16.bend as RH
 import ./proof/bm5.bend as M5
 import ./proof/bm6.bend as M6
+import ./proof/bc11.bend as BC
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
 # proved here: archive, archive_bytes, head_len, head_bytes,
@@ -69,6 +70,12 @@ def Laws.head_magic(h, N, eN, ok):
 # head_bytes, its data by mh_okn; bm1's ARB)
 def Laws.archive_bytes(ms, N, eN, ok):
   M4.ARBS(ms, N, eN, ok)
+
+# MArchive reads the archive as the members' entries: proof/bc11's CONF
+# (each member's head is bsdtar's, read by bc10 as an MEntry, after an
+# MPaxX for its records when it has some; bc1-bc9: fields, records, blocks)
+def Laws.conforms(ms, N, eN, ok):
+  BC.CONF(ms, N, eN, ok)
 
 # Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
