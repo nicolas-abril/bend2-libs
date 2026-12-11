@@ -8,6 +8,7 @@
 # member's own header is at off (RDHM); with one, at off + head_len -
 # 512 (RDXM).
 import Base
+import ./bh12.bend as BH12
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
@@ -81,11 +82,6 @@ def NXF(+H: Hd.Mh, +hp: {T.needs_x(H) == False{} : Bool}) -> {Hd.head_len(H) == 
   +n = Ustar.slen(Hd.recs(H), 0)
   NXb(U32.is_eq(n, 0), (1024 + n + Ustar.pad32(n) : U32), hp)
 
-# the offset back at off (as the old wh's OFFN)
-def OFN(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +off: U32, +L: Nat, +hoff: {U32.to_nat(off) == L : Nat}, +hB: {Nat.is_lt(Nat.add(L, 512n), Lk.Bd(d)) == True{} : Bool}) -> {(off + 512 - 512 : U32) == off : U32}:
-  +e = M3.SUB512((off + 512 : U32), L, Lk.uadd(d, h2, off, 512, L, 512n, hoff, {==}, hB))
-  Equal.trans(U32, (off + 512 - 512 : U32), U32.from_nat(L), off, Equal.sym(U32, U32.from_nat(L), (off + 512 - 512 : U32), Nt.hfl((off + 512 - 512 : U32), L, e)), Nt.hfl(off, L, hoff))
-
 # read_header's statement
 def RDHM(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +pre: List<&2, U32>, +h: Hd.Mh, +data: List<&2, U32>, +rest: List<&2, U32>,
     +hx: {xs == BL.app(pre, BL.app(T.mbytes(h, data), rest)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +q: Nat, +hq: {Nat.double(Nat.double(q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +room: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool},
@@ -108,7 +104,7 @@ def RDHM(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +hB0 = Nt.lt.sub(Nat.add(L, Pk.lenn(Hb)), Pk.lenn(pre2), B, Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, Pk.lenn(Hb)), Lk.lenn.app(pre, Hb)), hp2)
   +hB = Nt.lt.sub(Nat.add(L, 512n), Nat.add(L, Pk.lenn(Hb)), B, Equal.cong(Nat, Nat, z => Nat.add(L, z), 512n, Pk.lenn(Hb), e512), hB0)
   +o = (off + Hd.head_len(H) - 512 : U32)
-  +eo = Equal.trans(U32, o, (off + 512 - 512 : U32), off, Equal.cong(U32, U32, w => (off + w - 512 : U32), Hd.head_len(H), 512, eh), OFN(d, h2, off, L, hoff, hB))
+  +eo = Equal.trans(U32, o, (off + 512 - 512 : U32), off, Equal.cong(U32, U32, w => (off + w - 512 : U32), Hd.head_len(H), 512, eh), BH12.OFN(d, h2, off, L, hoff, hB))
   Equal.trans(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), o, False{}}, Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), off, False{}},
     RDM(d, hd, h2, xs, pre, h, data, rest, hx, off, hoff, q, hq, n, hn, room, N, eN, ok),
     Equal.cong(U32, Ustar.Hdr, w => Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), T.mh_path(h), T.size_of(data), T.mh_kind(h), w, False{}}, o, off, eo))

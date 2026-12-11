@@ -5,6 +5,8 @@
 # ONE), read back by octn as v when v fits in k digits (OCN). NUMO: such
 # a field is MArchive's Num; OCTO: the checksum's Octal.
 import Base
+import ./rc.bend as RC
+import ./ux2.bend as UX2
 import ../SPEC.bend as U
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
@@ -14,13 +16,6 @@ import ./bs1.bend as B1
 # Lists
 # -----
 
-def LAS(a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>) -> {List.append(&2, U32, List.append(&2, U32, a, b), c) == List.append(&2, U32, a, List.append(&2, U32, b, c)) : List<&2, U32>}:
-  match a:
-    case Nil{}:
-      {==}
-    case +h <> t:
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => h <> z, List.append(&2, U32, List.append(&2, U32, t, b), c), List.append(&2, U32, t, List.append(&2, U32, b, c)), LAS(t, b, c))
-
 # X ++ [d] is not empty
 def NEL(X: List<&2, U32>, +d: U32) -> {List.is_empty(&2, U32, List.append(&2, U32, X, [d])) == False{} : Bool}:
   match X:
@@ -28,14 +23,6 @@ def NEL(X: List<&2, U32>, +d: U32) -> {List.is_empty(&2, U32, List.append(&2, U3
       {==}
     case h <> t:
       {==}
-
-# decn.go and octn.go over an append
-def DNA(X: List<&2, U32>, +Y: List<&2, U32>, +acc: Nat) -> {U.decn.go(List.append(&2, U32, X, Y), acc) == U.decn.go(Y, U.decn.go(X, acc)) : Nat}:
-  match X:
-    case Nil{}:
-      {==}
-    case d <> t:
-      DNA(t, Y, Nat.add(Nat.mul(acc, 10n), U32.to_nat((d - 48 : U32))))
 
 def ONA(X: List<&2, U32>, +Y: List<&2, U32>, +acc: Nat) -> {U.octn.go(List.append(&2, U32, X, Y), acc) == U.octn.go(Y, U.octn.go(X, acc)) : Nat}:
   match X:
@@ -257,7 +244,7 @@ def DTA(f: Nat, s: Bool, +v: Nat, +t: List<&2, U32>) -> {U.decs.go(f, s, v, t) =
       Equal.trans(List<&2, U32>, L, M, R, DTA(p, Z, Q, d <> t),
         Equal.sym(List<&2, U32>, R, M, Equal.trans(List<&2, U32>, R, List.append(&2, U32, List.append(&2, U32, X, [d]), t), M,
           Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, z, t), U.decs.go(p, Z, Q, [d]), List.append(&2, U32, X, [d]), DTA(p, Z, Q, [d])),
-          LAS(X, [d], t))))
+          UX2.LAS(X, [d], t))))
 
 # decn reads decs.go's digits back as v, given fuel above v
 def DCG(p: Nat, z: Bool, +v: Nat, +d: QR<v, 9n>, +ez: {Nat.is_eq(v, 0n) == z : Bool}, +hv: {Nat.is_lt(v, 1n+p) == True{} : Bool}) -> {U.decn.go(U.decs.go(p, z, v, []), 0n) == v : Nat}:
@@ -280,7 +267,7 @@ def DCG(p: Nat, z: Bool, +v: Nat, +d: QR<v, 9n>, +ez: {Nat.is_eq(v, 0n) == z : B
           +hQ = Nt.lt.sub(Q, q, 1n+p1, eQ, hq)
           +ih = DCG(p1, Z, Q, QRv(Q, 9n), {==}, hQ)
           %Equal.sym(List<&2, U32>, U.decs.go(p1, Z, Q, [dg]), List.append(&2, U32, X, [dg]), DTA(p1, Z, Q, [dg])) : {U.decn.go(_, 0n) == v : Nat}
-          %Equal.sym(Nat, U.decn.go(List.append(&2, U32, X, [dg]), 0n), U.decn.go([dg], U.decn.go(X, 0n)), DNA(X, [dg], 0n)) : {_ == v : Nat}
+          %Equal.sym(Nat, U.decn.go(List.append(&2, U32, X, [dg]), 0n), U.decn.go([dg], U.decn.go(X, 0n)), RC.DNA(X, [dg], 0n)) : {_ == v : Nat}
           %Equal.sym(Nat, U.decn.go(X, 0n), Q, ih) : {U.decn.go([dg], _) == v : Nat}
           %Equal.sym(Nat, U32.to_nat((dg - 48 : U32)), Nat.mod(v, 10n), DG(Nat.mod(v, 10n), MLT(v, 9n))) : {Nat.add(Nat.mul(Q, 10n), _) == v : Nat}
           DME(v, 9n)
@@ -336,7 +323,7 @@ def OTA(k: Nat, +v: Nat, +t: List<&2, U32>) -> {U.odig(k, v, t) == List.append(&
       Equal.trans(List<&2, U32>, L, M, R, OTA(p, Q, d <> t),
         Equal.sym(List<&2, U32>, R, M, Equal.trans(List<&2, U32>, R, List.append(&2, U32, List.append(&2, U32, X, [d]), t), M,
           Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, z, t), U.odig(p, Q, [d]), List.append(&2, U32, X, [d]), OTA(p, Q, [d])),
-          LAS(X, [d], t))))
+          UX2.LAS(X, [d], t))))
 
 # octn reads odig's k digits back as v when v fits in them
 def OCN(k: Nat, +v: Nat, +h: {U.ofits(k, v) == True{} : Bool}) -> {U.octn(U.odig(k, v, [])) == v : Nat}:

@@ -6,6 +6,7 @@
 # XSZ: the 'x' header's size field of records r (below 2^32 bytes) is
 # SPEC's odig of their length.
 import Base
+import ./rc.bend as RC
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -18,7 +19,7 @@ import ./bs5.bend as B5
 
 # bytes(x ++ r) from bytes(x) and bytes(r)
 def SBAC(+x: String, +r: String, +X: List<&2, U32>, +R: List<&2, U32>, +ex: {BL.str_bytes(x) == X : List<&2, U32>}, +er: {BL.str_bytes(r) == R : List<&2, U32>}) -> {BL.str_bytes(String.append(x, r)) == List.append(&2, U32, X, R) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(x, r)), List.append(&2, U32, BL.str_bytes(x), BL.str_bytes(r)), List.append(&2, U32, X, R), B5.SBA(x, r),
+  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(x, r)), List.append(&2, U32, BL.str_bytes(x), BL.str_bytes(r)), List.append(&2, U32, X, R), RC.SBA(x, r),
     Equal.trans(List<&2, U32>, List.append(&2, U32, BL.str_bytes(x), BL.str_bytes(r)), List.append(&2, U32, X, BL.str_bytes(r)), List.append(&2, U32, X, R),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, z, BL.str_bytes(r)), BL.str_bytes(x), X, ex),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, X, z), BL.str_bytes(r), R, er)))
@@ -40,7 +41,7 @@ def BLKG(+h: String) -> {BL.str_bytes(String.append(Ustar.stake(148n, h), String
       Equal.trans(List<&2, U32>, U.odig(6n, U32.to_nat(S), 0 <> 32 <> BL.str_bytes(D)), U.odig(6n, U32.to_nat(U.sum(H)), 0 <> 32 <> BL.str_bytes(D)), U.odig(6n, U32.to_nat(U.sum(H)), 0 <> 32 <> List.drop(&2, U32, H, 156n)),
         Equal.cong(U32, List<&2, U32>, z => U.odig(6n, U32.to_nat(z), 0 <> 32 <> BL.str_bytes(D)), S, U.sum(H), B5.SS0(h)),
         Equal.cong(List<&2, U32>, List<&2, U32>, z => U.odig(6n, U32.to_nat(U.sum(H)), 0 <> 32 <> z), BL.str_bytes(D), List.drop(&2, U32, H, 156n), B5.SDR(156n, h)))))
-  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(Ustar.stake(148n, h), String.append(O, D))), List.append(&2, U32, BL.str_bytes(Ustar.stake(148n, h)), BL.str_bytes(String.append(O, D))), U.bsd_block.of(H), B5.SBA(Ustar.stake(148n, h), String.append(O, D)),
+  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(Ustar.stake(148n, h), String.append(O, D))), List.append(&2, U32, BL.str_bytes(Ustar.stake(148n, h)), BL.str_bytes(String.append(O, D))), U.bsd_block.of(H), RC.SBA(Ustar.stake(148n, h), String.append(O, D)),
     Equal.trans(List<&2, U32>, List.append(&2, U32, BL.str_bytes(Ustar.stake(148n, h)), BL.str_bytes(String.append(O, D))), List.append(&2, U32, List.take(&2, U32, H, 148n), BL.str_bytes(String.append(O, D))), U.bsd_block.of(H),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, z, BL.str_bytes(String.append(O, D))), BL.str_bytes(Ustar.stake(148n, h)), List.take(&2, U32, H, 148n), B5.STKB(148n, h)),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, List.take(&2, U32, H, 148n), z), BL.str_bytes(String.append(O, D)), U.odig(6n, U32.to_nat(U.sum(H)), 0 <> 32 <> List.drop(&2, U32, H, 156n)), eo)))

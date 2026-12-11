@@ -2,9 +2,14 @@
 # Bounds with a symbolic exponent (Bd(d) > 0, Bd(5 + e) >= 128, a key
 # and a value below NMAX make a record below Bd(2 + d): RECB), the
 # lengths of the decimal values (DLB, D64B, MTB), the conditions as
-# SPEC's (NA nonascii, LP link_pax, NP name_pax, BIG6 uid/gid/devices,
+# SPEC's (bs12's NA nonascii, LP link_pax, NP name_pax, BIG6 uid/gid/devices,
 # MTO mt_out, SZB size_big), and one optional record (PRX).
 import Base
+import ./bs12.bend as BS12
+import ./tar1.bend as TAR1
+import ./head.bend as HEAD
+import ./bs14.bend as BS14
+import ./bs5.bend as BS5
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -16,7 +21,6 @@ import ../../proof-kit/nat.bend as Nt
 import ../../proof-kit/lists.bend as Lk
 import ./px.bend as PX
 import ./dg.bend as DG
-import ./rc.bend as RC
 import ./bs2.bend as B2
 import ./br2.bend as R2
 import ./br3.bend as R3
@@ -31,15 +35,8 @@ def DPOS(X: Nat, +h: {Nat.is_lt(0n, X) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.
     case 1n+x:
       {==}
 
-def UP1(d: Nat) -> {Nat.is_lt(0n, Arr.C4.Nat.up(d, 1n)) == True{} : Bool}:
-  match d:
-    case 0n:
-      {==}
-    case 1n+(+p):
-      DPOS(Arr.C4.Nat.up(p, 1n), UP1(p))
-
 def BDP(+d: Nat) -> {Nat.is_lt(0n, Lk.Bd(d)) == True{} : Bool}:
-  DPOS(Nat.double(Arr.AR.P2(d)), DPOS(Arr.AR.P2(d), UP1(d)))
+  DPOS(Nat.double(Arr.AR.P2(d)), DPOS(Arr.AR.P2(d), BS14.UPP(d)))
 
 # 128 <= Bd(5 + e)
 def B128(e: Nat) -> {Nat.is_lt(127n, Lk.Bd(5n+e)) == True{} : Bool}:
@@ -84,28 +81,8 @@ def DLBm(+v: U32, nd: DG.NDX<Ustar.ndigits(v), U32.to_nat(v)>) -> {Nat.is_lt(Str
 def DLB(+v: U32) -> {Nat.is_lt(String.length(Ustar.dec(v, "")), 128n) == True{} : Bool}:
   DLBm(v, DG.ND(v))
 
-# Ustar.decs writes at most fuel digits
-def DSLEN(fuel: Nat, stop: Bool, +v: U64.U64, +tail: String) -> {Nat.is_lt(String.length(Ustar.decs(fuel, stop, v, tail)), 1n+Nat.add(fuel, String.length(tail))) == True{} : Bool}:
-  match fuel, stop:
-    case f, True{}:
-      Nt.le.addl(f, String.length(tail))
-    case 0n, False{}:
-      Nt.le.refl(String.length(tail))
-    case 1n+(+p), False{}:
-      +q = Ustar.divq(v, 10)
-      +L = String.length(tail)
-      Nt.le.rwb(String.length(Ustar.decs(p, U64.is_zero(q), q, SCon{Chr{(48 + Ustar.divr(v, 10) : U32)}, tail})), Nat.add(p, 1n+L), 1n+Nat.add(p, L), Arr.C4.Nat.add_succ(p, L), DSLEN(p, U64.is_zero(q), q, SCon{Chr{(48 + Ustar.divr(v, 10) : U32)}, tail}))
-
 def D64B(+v: U64.U64) -> {Nat.is_lt(String.length(Ustar.dec64(v)), 65n) == True{} : Bool}:
-  DSLEN(64n, False{}, v, "")
-
-# String.length over append
-def SLA(a: String, +b: String) -> {String.length(String.append(a, b)) == Nat.add(String.length(a), String.length(b)) : Nat}:
-  match a:
-    case SNil{}:
-      {==}
-    case SCon{h, t}:
-      Equal.cong(Nat, Nat, z => 1n+z, String.length(String.append(t, b)), Nat.add(String.length(t), String.length(b)), SLA(t, b))
+  HEAD.DLB(64n, False{}, v, "")
 
 def FDL(z: Bool, +d: U32, +t: String) -> {Nat.is_lt(String.length(Hd.frac_d(z, d, t)), 2n+String.length(t)) == True{} : Bool}:
   match z:
@@ -145,34 +122,27 @@ def DSBc(c: Bool, +v: U64.U64) -> {Nat.is_lt(String.length(Bool.pick(String, c, 
 def MTB(+v: U64.U64, +ns: U32) -> {Nat.is_lt(String.length(String.append(Hd.dec_s(v), Hd.frac(ns))), 128n) == True{} : Bool}:
   +A = String.length(Hd.dec_s(v))
   +F = String.length(Hd.frac(ns))
-  Nt.lt.sub(String.length(String.append(Hd.dec_s(v), Hd.frac(ns))), Nat.add(A, F), 128n, SLA(Hd.dec_s(v), Hd.frac(ns)),
+  Nt.lt.sub(String.length(String.append(Hd.dec_s(v), Hd.frac(ns))), Nat.add(A, F), 128n, TAR1.slen.app(Hd.dec_s(v), Hd.frac(ns)),
     Nt.lt.le(Nat.add(66n, 11n), Nat.add(A, F), 128n, Nt.lt.add2(A, 66n, F, 11n, DSBc(U32.is_le(2147483648, U64.high(v)), v), Nt.lt.le1(F, 11n, FRLc(U32.is_eq(ns, 0), ns))), {==}))
 
 # Conditions
 # ----------
 
-def NA(s: String) -> {Hd.nonascii(s) == U.nonascii(BL.str_bytes(s)) : Bool}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, t}:
-      Equal.cong(Bool, Bool, z => Bool.or(U32.is_le(128, c), z), Hd.nonascii(t), U.nonascii(BL.str_bytes(t)), NA(t))
-
 # slen against a constant K: SPEC's length comparison (s below Bd(1 + d))
 def SLK(+d: Nat, +h2: {Nat.is_lt(2n+(1n+d), 32n) == True{} : Bool}, +s: String, +h: {Nat.is_lt(String.length(s), Lk.Bd(1n+d)) == True{} : Bool}, +K: U32) -> {U32.is_lt(K, Hd.slen(s)) == Nat.is_lt(U32.to_nat(K), List.length(&2, U32, BL.str_bytes(s))) : Bool}:
   Equal.trans(Bool, U32.is_lt(K, Hd.slen(s)), Nat.is_lt(U32.to_nat(K), U32.to_nat(Hd.slen(s))), Nat.is_lt(U32.to_nat(K), List.length(&2, U32, BL.str_bytes(s))), R3.ULT(K, Hd.slen(s)),
     Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(K), z), U32.to_nat(Hd.slen(s)), List.length(&2, U32, BL.str_bytes(s)),
-      Equal.trans(Nat, U32.to_nat(Hd.slen(s)), String.length(s), List.length(&2, U32, BL.str_bytes(s)), R2.SL(1n+d, h2, s, h), Equal.sym(Nat, List.length(&2, U32, BL.str_bytes(s)), String.length(s), R2.LSB(s)))))
+      Equal.trans(Nat, U32.to_nat(Hd.slen(s)), String.length(s), List.length(&2, U32, BL.str_bytes(s)), R2.SL(1n+d, h2, s, h), Equal.sym(Nat, List.length(&2, U32, BL.str_bytes(s)), String.length(s), BS5.SNL(s)))))
 
 def LP(+s: String, +h: {Nat.is_lt(String.length(s), Lk.Bd(1n+14n)) == True{} : Bool}) -> {Hd.link_pax(s) == U.link_pax(BL.str_bytes(s)) : Bool}:
   Equal.trans(Bool, Bool.or(U32.is_lt(100, Hd.slen(s)), Hd.nonascii(s)), Bool.or(Nat.is_lt(100n, List.length(&2, U32, BL.str_bytes(s))), Hd.nonascii(s)), U.link_pax(BL.str_bytes(s)),
     Equal.cong(Bool, Bool, z => Bool.or(z, Hd.nonascii(s)), U32.is_lt(100, Hd.slen(s)), Nat.is_lt(100n, List.length(&2, U32, BL.str_bytes(s))), SLK(14n, {==}, s, h, 100)),
-    Equal.cong(Bool, Bool, z => Bool.or(Nat.is_lt(100n, List.length(&2, U32, BL.str_bytes(s))), z), Hd.nonascii(s), U.nonascii(BL.str_bytes(s)), NA(s)))
+    Equal.cong(Bool, Bool, z => Bool.or(Nat.is_lt(100n, List.length(&2, U32, BL.str_bytes(s))), z), Hd.nonascii(s), U.nonascii(BL.str_bytes(s)), BS12.NA(s)))
 
 def NP(+s: String, +h: {Nat.is_lt(String.length(s), Lk.Bd(1n+14n)) == True{} : Bool}) -> {Hd.name_pax(s) == U.name_pax(BL.str_bytes(s)) : Bool}:
   Equal.trans(Bool, Bool.or(U32.is_lt(31, Hd.slen(s)), Hd.nonascii(s)), Bool.or(Nat.is_lt(31n, List.length(&2, U32, BL.str_bytes(s))), Hd.nonascii(s)), U.name_pax(BL.str_bytes(s)),
     Equal.cong(Bool, Bool, z => Bool.or(z, Hd.nonascii(s)), U32.is_lt(31, Hd.slen(s)), Nat.is_lt(31n, List.length(&2, U32, BL.str_bytes(s))), SLK(14n, {==}, s, h, 31)),
-    Equal.cong(Bool, Bool, z => Bool.or(Nat.is_lt(31n, List.length(&2, U32, BL.str_bytes(s))), z), Hd.nonascii(s), U.nonascii(BL.str_bytes(s)), NA(s)))
+    Equal.cong(Bool, Bool, z => Bool.or(Nat.is_lt(31n, List.length(&2, U32, BL.str_bytes(s))), z), Hd.nonascii(s), U.nonascii(BL.str_bytes(s)), BS12.NA(s)))
 
 # a <= c is not c < a
 def LEN(+a: U32, +c: U32) -> {U32.is_le(a, c) == Bool.not(U32.is_lt(c, a)) : Bool}:
@@ -208,9 +178,3 @@ def PRX(c: Bool, +k: String, +v: String, +V: List<&2, U32>, +ev: {BL.str_bytes(v
         Equal.cong(List<&2, U32>, List<&2, U32>, z => U.rec(BL.str_bytes(k), z), BL.str_bytes(v), V, ev))
     case False{}:
       {==}
-
-# two parts
-def APP2(+x: String, +y: String, +X: List<&2, U32>, +Y: List<&2, U32>, +ex: {BL.str_bytes(x) == X : List<&2, U32>}, +ey: {BL.str_bytes(y) == Y : List<&2, U32>}) -> {BL.str_bytes(String.append(x, y)) == List.append(&2, U32, X, Y) : List<&2, U32>}:
-  %ex : {BL.str_bytes(String.append(x, y)) == List.append(&2, U32, _, Y) : List<&2, U32>}
-  %ey : {BL.str_bytes(String.append(x, y)) == List.append(&2, U32, BL.str_bytes(x), _) : List<&2, U32>}
-  RC.SBA(x, y)

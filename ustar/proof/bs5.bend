@@ -1,12 +1,15 @@
 # head_spec, part 5: sums, strings as byte lists, fields. U32 addition is
 # associative (UA: Word.adc over three words, carries tracked in pairs of
 # equal count, WA.*), so ssum's left fold is SPEC's sum (SSUM, SS0); a
-# string's bytes under append, stake, sdrop, sfill (SBA, STKB, SDR, SFR);
+# string's bytes under append, stake, sdrop, sfill (rc's SBA, STKB, SDR, SFR);
 # octal's tail takes an append (OCA); scap counts min(k, length) (SCV),
 # slen the length (SLV); Ustar.field(n, s) is SPEC's fieldn for any n and
 # any s (FLDN).
 # The WA.* section is printed by gen_wa.py (python3 gen_wa.py).
 import Base
+import ./px.bend as PX
+import ./tar1.bend as TAR1
+import ./rc.bend as RC
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../../u64/u64.bend as U64
@@ -226,26 +229,12 @@ def SS0(+s: String) -> {Ustar.ssum(s, 0) == U.sum(BL.str_bytes(s)) : U32}:
 # Strings as byte lists
 # ---------------------
 
-def SBA(a: String, +b: String) -> {BL.str_bytes(String.append(a, b)) == List.append(&2, U32, BL.str_bytes(a), BL.str_bytes(b)) : List<&2, U32>}:
-  match a:
-    case SNil{}:
-      {==}
-    case SCon{Chr{+c}, t}:
-      Equal.cong(List<&2, U32>, List<&2, U32>, z => c <> z, BL.str_bytes(String.append(t, b)), List.append(&2, U32, BL.str_bytes(t), BL.str_bytes(b)), SBA(t, b))
-
 def ANL(x: List<&2, U32>) -> {List.append(&2, U32, x, []) == x : List<&2, U32>}:
   match x:
     case Nil{}:
       {==}
     case +h <> t:
       Equal.cong(List<&2, U32>, List<&2, U32>, z => h <> z, List.append(&2, U32, t, []), t, ANL(t))
-
-def SANL(s: String) -> {String.append(s, SNil{}) == s : String}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{+h, t}:
-      Equal.cong(String, String, z => SCon{h, z}, String.append(t, SNil{}), t, SANL(t))
 
 def SNL(s: String) -> {List.length(&2, U32, BL.str_bytes(s)) == String.length(s) : Nat}:
   match s:
@@ -276,7 +265,7 @@ def SRT(n: Nat, s: String, +acc: String, +Y: String) -> {Ustar.srev(Ustar.stake_
       SRT(p, t, SCon{h, acc}, Y)
 
 def STK(+n: Nat, +s: String) -> {Ustar.stake(n, s) == stk(s, n) : String}:
-  Equal.trans(String, Ustar.stake(n, s), String.append(stk(s, n), SNil{}), stk(s, n), SRT(n, s, SNil{}, SNil{}), SANL(stk(s, n)))
+  Equal.trans(String, Ustar.stake(n, s), String.append(stk(s, n), SNil{}), stk(s, n), SRT(n, s, SNil{}, SNil{}), TAR1.sapp.nil(stk(s, n)))
 
 def SBK(s: String, n: Nat) -> {BL.str_bytes(stk(s, n)) == List.take(&2, U32, BL.str_bytes(s), n) : List<&2, U32>}:
   match s n:
@@ -379,18 +368,6 @@ def MSUB(N: Nat, L: Nat) -> {Nat.sub(N, Nat.min(N, L)) == Nat.sub(N, L) : Nat}:
     case 1n+n 1n+l:
       MSUB(n, l)
 
-# L < 1 + M and not L < M: L is M
-def LTEQ(L: Nat, M: Nat, h1: {Nat.is_lt(L, 1n+M) == True{} : Bool}, h2: {Nat.is_lt(L, M) == False{} : Bool}) -> {L == M : Nat}:
-  match L M:
-    case 0n 0n:
-      {==}
-    case 0n 1n+(+m):
-      Arr.C1.Bool.clash.tf({0n == 1n+m : Nat}, h2)
-    case 1n+(+l) 0n:
-      Arr.C1.Bool.clash.ft({1n+l == 0n : Nat}, Equal.trans(Bool, False{}, Nat.is_lt(l, 0n), True{}, Equal.sym(Bool, Nat.is_lt(l, 0n), False{}, Arr.V.Lt.no0(l)), h1))
-    case 1n+(+l) 1n+(+m):
-      Equal.cong(Nat, Nat, z => 1n+z, l, m, LTEQ(l, m, h1, h2))
-
 # field's padding count: n - M for a count M <= n
 def FK(c: Bool, +n: U32, +len: U32, +M: Nat, +hM: {U32.to_nat(len) == M : Nat}, +hle: {Nat.is_lt(M, 1n+U32.to_nat(n)) == True{} : Bool}, +ec: {U32.is_lt(len, n) == c : Bool}) -> {U32.to_nat((n - Ustar.pick(c, len, n) : U32)) == Nat.sub(U32.to_nat(n), M) : Nat}:
   match c:
@@ -401,7 +378,7 @@ def FK(c: Bool, +n: U32, +len: U32, +M: Nat, +hM: {U32.to_nat(len) == M : Nat}, 
     case False{}:
       +N = U32.to_nat(n)
       +h2 = Equal.trans(Bool, Nat.is_lt(M, N), Nat.is_lt(U32.to_nat(len), N), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, N), M, U32.to_nat(len), Equal.sym(Nat, U32.to_nat(len), M, hM)), Nt.u.nlt(len, n, ec))
-      +e = LTEQ(M, N, hle, h2)
+      +e = PX.eqn(M, N, hle, h2)
       Equal.trans(Nat, U32.to_nat((n - n : U32)), Nat.sub(N, N), Nat.sub(N, M), Arr.BP.U.sub(n, n, Nt.le.flip(N, N, Nt.le.refl(N))), Equal.cong(Nat, Nat, z => Nat.sub(N, z), N, M, Equal.sym(Nat, M, N, e)))
 
 # Ustar.field(n, s) is SPEC's fieldn: s cut to n bytes, NULs after
@@ -419,7 +396,7 @@ def FLDN(+n: U32, +s: String) -> {BL.str_bytes(Ustar.field(n, s)) == U.fieldn(U3
     Equal.trans(Nat, Nat.sub(N, M), Nat.sub(N, L), Nat.sub(N, LS), MSUB(N, L), Equal.cong(Nat, Nat, z => Nat.sub(N, z), L, LS, Equal.sym(Nat, LS, L, SNL(s)))))
   +T = List.take(&2, U32, S, N)
   +F = Ustar.sfill(K, 0, SNil{})
-  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(Ustar.stake(N, s), F)), List.append(&2, U32, BL.str_bytes(Ustar.stake(N, s)), BL.str_bytes(F)), U.fieldn(N, S), SBA(Ustar.stake(N, s), F),
+  Equal.trans(List<&2, U32>, BL.str_bytes(String.append(Ustar.stake(N, s), F)), List.append(&2, U32, BL.str_bytes(Ustar.stake(N, s)), BL.str_bytes(F)), U.fieldn(N, S), RC.SBA(Ustar.stake(N, s), F),
     Equal.trans(List<&2, U32>, List.append(&2, U32, BL.str_bytes(Ustar.stake(N, s)), BL.str_bytes(F)), List.append(&2, U32, T, BL.str_bytes(F)), U.fieldn(N, S),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, z, BL.str_bytes(F)), BL.str_bytes(Ustar.stake(N, s)), T, STKB(N, s)),
       Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, T, z), BL.str_bytes(F), List.replicate(U32, Nat.sub(N, LS), 0),

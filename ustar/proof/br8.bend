@@ -6,6 +6,8 @@
 # piece below Bd(15) and a rest below Bd(15 + e) is below Bd(16 + e)), so
 # below 2^32 (RLEN, RLEN32).
 import Base
+import ./ux2.bend as UX2
+import ./tar1.bend as TAR1
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
@@ -30,7 +32,7 @@ def LIFT(e: Nat, +L: Nat, +h: {Nat.is_lt(L, Lk.Bd(15n)) == True{} : Bool}) -> {N
 def ST(+e: Nat, +a: String, +b: String, +ha: {Nat.is_lt(String.length(a), Lk.Bd(15n)) == True{} : Bool}, +hb: {Nat.is_lt(String.length(b), Lk.Bd(15n+e)) == True{} : Bool}) -> {Nat.is_lt(String.length(String.append(a, b)), Lk.Bd(15n+(1n+e))) == True{} : Bool}:
   +B = Lk.Bd(15n+e)
   +h = Nt.addlt(String.length(a), String.length(b), B, Nt.lt.le1(String.length(a), B, LIFT(e, String.length(a), ha)), hb)
-  Nt.lt.sub(String.length(String.append(a, b)), Nat.add(String.length(a), String.length(b)), Nat.double(B), R4.SLA(a, b), h)
+  Nt.lt.sub(String.length(String.append(a, b)), Nat.add(String.length(a), String.length(b)), Nat.double(B), TAR1.slen.app(a, b), h)
 
 # a record: below Bd(15)
 def RCB(+k: String, +v: String, +hk: {Nat.is_lt(String.length(k), 16n) == True{} : Bool}, +hv: {Nat.is_lt(String.length(v), 1n+Lk.Bd(14n)) == True{} : Bool}) -> {Nat.is_lt(String.length(Hd.rec(k, v)), Lk.Bd(15n)) == True{} : Bool}:
@@ -55,11 +57,6 @@ def PCE(c: Bool, +k: String, +v: String, +hk: {Nat.is_lt(String.length(k), 16n) 
 # a decimal's length: at most Bd(14)
 def DV(+v: U32) -> {Nat.is_lt(String.length(Ustar.dec(v, "")), 1n+Lk.Bd(14n)) == True{} : Bool}:
   R4.VB(String.length(Ustar.dec(v, "")), R4.DLB(v))
-
-# a bound X is a bound Y = X
-def TRB(+L: Nat, +X: Nat, +Y: Nat, +e: {X == Y : Nat}, +h: {Nat.is_lt(L, X) == True{} : Bool}) -> {Nat.is_lt(L, Y) == True{} : Bool}:
-  %e : {Nat.is_lt(L, _) == True{} : Bool}
-  h
 
 # the records' length, given the four strings' bounds
 def RLENm(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U64.U64, +mtime: U64.U64, +ns: U32, +uname: String, +gname: String, +link: String, +maj: U32, +min: U32, +lp: {Nat.is_lt(String.length(path), 1n+Lk.Bd(14n)) == True{} : Bool}, +lu: {Nat.is_lt(String.length(uname), 1n+Lk.Bd(14n)) == True{} : Bool}, +lg: {Nat.is_lt(String.length(gname), 1n+Lk.Bd(14n)) == True{} : Bool}, +ll: {Nat.is_lt(String.length(link), 1n+Lk.Bd(14n)) == True{} : Bool}, +B: Nat, +eB: {Lk.Bd(15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))) == B : Nat}) -> {Nat.is_lt(String.length(Hd.recs(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})), B) == True{} : Bool}:
@@ -119,7 +116,7 @@ def RLENm(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U6
   +g1 = ST(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))), p1, r2, h1, g2)
   +r0 = String.append(p0, r1)
   +g0 = ST(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n)))))))), p0, r1, h0, g1)
-  TRB(String.length(r0), Lk.Bd(15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))), B, eB, g0)
+  UX2.LQ2(String.length(r0), Lk.Bd(15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))), B, eB, g0)
 
 # the same from br5's Lens
 def RLENl(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U64.U64, +mtime: U64.U64, +ns: U32, +uname: String, +gname: String, +link: String, +maj: U32, +min: U32, ls: R5.Lens<path, uname, gname, link>) -> {Nat.is_lt(String.length(Hd.recs(Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min})), Lk.Bd(15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n)))))))))))) == True{} : Bool}:

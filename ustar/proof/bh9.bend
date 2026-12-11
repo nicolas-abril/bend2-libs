@@ -5,6 +5,8 @@
 # finds is one, at or past k (SFL). A field of a NUL-free list below its
 # width reads back through cstr (CSF).
 import Base
+import ./bs10.bend as BS10
+import ./px.bend as PX
 import ../SPEC.bend as U
 import ../tar.bend as T
 import ../../byte-words/lists.bend as BL
@@ -19,21 +21,6 @@ import ./ux3.bend as X3
 
 # Nats
 # ----
-
-def SUB0(i: Nat) -> {Nat.sub(i, 0n) == i : Nat}:
-  match i:
-    case 0n:
-      {==}
-    case 1n+p:
-      {==}
-
-# (a + D) - a is D
-def SUBA(a: Nat, +D: Nat) -> {Nat.sub(Nat.add(a, D), a) == D : Nat}:
-  match a:
-    case 0n:
-      SUB0(D)
-    case 1n+p:
-      SUBA(p, D)
 
 # a - b at most j: a at most b + j
 def SUBLE(a: Nat, b: Nat, +j: Nat, +h: {Nat.is_le(Nat.sub(a, b), j) == True{} : Bool}) -> {Nat.is_lt(a, 1n+Nat.add(b, j)) == True{} : Bool}:
@@ -80,9 +67,9 @@ def SFU(+c: U32, +t: List<&2, U32>, +i: Nat, +k: Nat, +j: Nat, r: SFR<t, 1n+i, k
 def SFT(t: List<&2, U32>, +i: Nat, +k: Nat, +j: Nat, +e: {U.slash_from(t, 1n+i, k, True{}) == Some{j} : Maybe<&2, Nat>}) -> {i == j : Nat}:
   match t:
     case Nil{}:
-      Equal.trans(Nat, i, Nat.sub(i, 0n), j, Equal.sym(Nat, Nat.sub(i, 0n), i, SUB0(i)), Equal.cong(Maybe<&2, Nat>, Nat, z => unS(z), Some{Nat.sub(i, 0n)}, Some{j}, e))
+      Equal.trans(Nat, i, Nat.sub(i, 0n), j, Equal.sym(Nat, Nat.sub(i, 0n), i, PX.sub0(i)), Equal.cong(Maybe<&2, Nat>, Nat, z => unS(z), Some{Nat.sub(i, 0n)}, Some{j}, e))
     case Con{+c, +u}:
-      Equal.trans(Nat, i, Nat.sub(i, 0n), j, Equal.sym(Nat, Nat.sub(i, 0n), i, SUB0(i)), Equal.cong(Maybe<&2, Nat>, Nat, z => unS(z), Some{Nat.sub(i, 0n)}, Some{j}, e))
+      Equal.trans(Nat, i, Nat.sub(i, 0n), j, Equal.sym(Nat, Nat.sub(i, 0n), i, PX.sub0(i)), Equal.cong(Maybe<&2, Nat>, Nat, z => unS(z), Some{Nat.sub(i, 0n)}, Some{j}, e))
 
 def SFK(+c: U32, +t: List<&2, U32>, +i: Nat, +k: Nat, +j: Nat, +eb: {Bool.and(Nat.is_le(k, i), U32.is_eq(c, 47)) == True{} : Bool}, +ej: {i == j : Nat}) -> SFR<c <> t, i, k, j>:
   +h1 = Arr.BP.and.l(Nat.is_le(k, i), U32.is_eq(c, 47), eb)
@@ -224,7 +211,7 @@ def SATb(bad: Bool, +s: List<&2, U32>, +hz: {NZ(s) == True{} : Bool}, +len: Nat,
       +D1 = List.drop(&2, U32, s, 1n+j)
       +Dn = Pk.lenn(D1)
       +eD = X1.DRL(s, 1n+j, hjs)
-      +eK = Equal.trans(Nat, Nat.sub(len, 1n+j), Nat.sub(Nat.add(1n+j, Dn), 1n+j), Dn, Equal.cong(Nat, Nat, z => Nat.sub(z, 1n+j), len, Nat.add(1n+j, Dn), Equal.trans(Nat, len, Pk.lenn(s), Nat.add(1n+j, Dn), Equal.sym(Nat, Pk.lenn(s), len, el), Equal.sym(Nat, Nat.add(1n+j, Dn), Pk.lenn(s), eD))), SUBA(1n+j, Dn))
+      +eK = Equal.trans(Nat, Nat.sub(len, 1n+j), Nat.sub(Nat.add(1n+j, Dn), 1n+j), Dn, Equal.cong(Nat, Nat, z => Nat.sub(z, 1n+j), len, Nat.add(1n+j, Dn), Equal.trans(Nat, len, Pk.lenn(s), Nat.add(1n+j, Dn), Equal.sym(Nat, Pk.lenn(s), len, el), Equal.sym(Nat, Nat.add(1n+j, Dn), Pk.lenn(s), eD))), BS10.SUBA(1n+j, Dn))
       +eN = Equal.trans(List<&2, U32>, N, List.take(&2, U32, D1, Dn), D1, Equal.cong(Nat, List<&2, U32>, z => List.take(&2, U32, D1, z), Nat.sub(len, 1n+j), Dn, eK), X3.TKW(D1, Dn, Nt.lt.self(Dn)))
       +he = Equal.trans(List<&2, U32>, U.path_of.if(N, P, List.is_empty(&2, U32, P)), U.path_of.if(N, P, False{}), s, Equal.cong(Bool, List<&2, U32>, z => U.path_of.if(N, P, z), List.is_empty(&2, U32, P), False{}, TNE(s, j, i, hj1, hjs)),
         Equal.trans(List<&2, U32>, List.append(&2, U32, P, 47 <> N), List.append(&2, U32, P, 47 <> D1), s, Equal.cong(List<&2, U32>, List<&2, U32>, z => List.append(&2, U32, P, 47 <> z), N, D1, eN), JOIN(s, j, hjs, hc)))

@@ -7,6 +7,7 @@
 # is non-empty when ns is not 0 (D0N: all nine digits '0' would make ns a
 # multiple of 10^9).
 import Base
+import ./br2.bend as BR2
 import ../SPEC.bend as U
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
@@ -30,14 +31,6 @@ def DRV(k: Nat, +v: Nat, +t: List<&2, U32>) -> {U.ddig(k, v, t) == List.reverse.
       {==}
     case 1n+(+p):
       DRV(p, Nat.div(v, 10n), (48 + U32.from_nat(Nat.mod(v, 10n)) : U32) <> t)
-
-# reversing twice
-def RR(xs: List<&2, U32>, +acc: List<&2, U32>) -> {List.reverse.go(&2, U32, List.reverse.go(&2, U32, xs, acc), []) == List.reverse.go(&2, U32, acc, xs) : List<&2, U32>}:
-  match xs:
-    case Nil{}:
-      {==}
-    case h <> t:
-      RR(t, h <> acc)
 
 # Digits
 # ------
@@ -178,7 +171,7 @@ def FRz(z: Bool, +V: Nat, +ez: {Nat.is_eq(V, 0n) == z : Bool}, +hb: {Nat.is_lt(V
       +L = lsdn(9n, V)
       +r = List.reverse(&2, U32, U.ddig(9n, V, []))
       +e1 = Equal.cong(List<&2, U32>, List<&2, U32>, x => List.reverse.go(&2, U32, x, []), U.ddig(9n, V, []), List.reverse.go(&2, U32, L, []), DRV(9n, V, []))
-      +eL = Equal.trans(List<&2, U32>, r, List.reverse.go(&2, U32, List.reverse.go(&2, U32, L, []), []), L, e1, RR(L, []))
+      +eL = Equal.trans(List<&2, U32>, r, List.reverse.go(&2, U32, List.reverse.go(&2, U32, L, []), []), L, e1, BR2.RR(L, []))
       +D = U.drop0(L, U32.is_eq(U.at(L, 0n), 48))
       +hne = Equal.cong(Bool, Bool, x => Bool.not(x), List.is_empty(&2, U32, List.reverse.go(&2, U32, D, [])), False{}, RVN(D, [], D0N(9n, V, ez, hb)))
       +hdg = RVD(D, [], D0D(L, U32.is_eq(U.at(L, 0n), 48), LSD(9n, V)), {==})

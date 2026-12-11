@@ -5,6 +5,7 @@
 # 12 are high < 2 and high < 16 (OF11, OF12: LTH compares the high word).
 # The size digits (Ustar.digs base 8) are SPEC's odig (DIGS, as bs1's ODIG).
 import Base
+import ./bs7.bend as BS7
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../../u64/u64.bend as U64
@@ -138,18 +139,6 @@ def OF11(+v: U64.U64) -> {U.ofits(11n, U64.to_nat(v)) == U32.is_lt(U64.high(v), 
 def OF12(+v: U64.U64) -> {U.ofits(12n, U64.to_nat(v)) == U32.is_lt(U64.high(v), 16) : Bool}:
   OFH(12n, 16n, E12(), 16, {==}, v)
 
-# a <= b is a < 1 + b
-def LE1(a: Nat, b: Nat) -> {Nat.is_le(a, b) == Nat.is_lt(a, 1n+b) : Bool}:
-  match a b:
-    case 0n 0n:
-      {==}
-    case 0n 1n+y:
-      {==}
-    case 1n+x 0n:
-      Equal.sym(Bool, Nat.is_lt(x, 0n), False{}, Nt.lt0(x))
-    case 1n+x 1n+y:
-      LE1(x, y)
-
 # a negative mtime (high word 2^31 and up) is not below 2^33 (2^(1 + K)
 # for a symbolic K: no closed power is compared)
 def NEGHg(+K: Nat, +h: U32, +hK: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +en: {U32.is_le(Arr.AR.A.pow(1n+K), h) == True{} : Bool}) -> {U32.is_lt(h, 2) == False{} : Bool}:
@@ -160,7 +149,7 @@ def NEGHg(+K: Nat, +h: U32, +hK: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +en: {
     Equal.cong(Cmp, Bool, z => Cmp.is_le(z), Nat.cmp(U32.to_nat(P), H), U32.cmp(P, h), Arr.BP.U.cmp(P, h)), en)
   +e2 = Equal.trans(Bool, Nat.is_le(Q, H), Nat.is_le(U32.to_nat(P), H), True{},
     Equal.cong(Nat, Bool, z => Nat.is_le(z, H), Q, U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Q, Arr.AR.pow.val(1n+K, hK))), e1)
-  +e3 = Equal.trans(Bool, Nat.is_lt(Q, 1n+H), Nat.is_le(Q, H), True{}, Equal.sym(Bool, Nat.is_le(Q, H), Nat.is_lt(Q, 1n+H), LE1(Q, H)), e2)
+  +e3 = Equal.trans(Bool, Nat.is_lt(Q, 1n+H), Nat.is_le(Q, H), True{}, Equal.sym(Bool, Nat.is_le(Q, H), Nat.is_lt(Q, 1n+H), BS7.NLT1(Q, H)), e2)
   +e4 = Nt.le.trans(2n, Q, H, Nt.DM(1n, Arr.C4.Nat.up(K, 1n), Nt.UL(K, 1n)), e3)
   Equal.trans(Bool, U32.is_lt(h, 2), Nat.is_lt(H, 2n), False{}, Arr.AR.u32.lt(h, 2), Nt.le.flip(2n, H, e4))
 

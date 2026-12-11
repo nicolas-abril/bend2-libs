@@ -4,6 +4,7 @@
 # trailing count's invariant (TRI: the rest's length plus the count is
 # kept), the pick of index + 1 after a slash (PEL, PELE).
 import Base
+import ./px.bend as PX
 import ../SPEC.bend as U
 import ../hdr.bend as Hd
 import ../../byte-words/lists.bend as BL
@@ -86,17 +87,10 @@ def SUBLE2(a: Nat, b: Nat, +c: Nat, h: {Nat.is_lt(a, 1n+Nat.add(b, c)) == True{}
     case 1n+(+p) 1n+(+q):
       SUBLE2(p, q, c, h)
 
-def Lk0(X: Nat) -> {Nat.sub(X, 0n) == X : Nat}:
-  match X:
-    case 0n:
-      {==}
-    case 1n+(+p):
-      {==}
-
 def SUBA(D: Nat, +X: Nat) -> {Nat.sub(Nat.add(D, X), D) == X : Nat}:
   match D:
     case 0n:
-      Lk0(X)
+      PX.sub0(X)
     case 1n+(+p):
       SUBA(p, X)
 

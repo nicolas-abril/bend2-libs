@@ -523,9 +523,6 @@ def eqF.go(c: Bool, +x: U32, +e: {U32.is_eq(x, 0) == c : Bool}, +M: Nat, +h: {U3
     case False{}:
       {==}
 
-def srr0(+s: String) -> {Ustar.srev(Ustar.srev(s, SNil{}), SNil{}) == s : String}:
-  Equal.trans(String, Ustar.srev(Ustar.srev(s, SNil{}), SNil{}), String.append(s, SNil{}), s, T1.srr(s, SNil{}, SNil{}), T1.sapp.nil(s))
-
 # sdrop_digits through a run of digits
 def SDD(X: String, +Y: String, +h: {alld(X) == True{} : Bool}) -> {Ustar.sdrop_digits(String.append(X, Y), Ustar.head_digit_dec(String.append(X, Y))) == Ustar.sdrop_digits(Y, Ustar.head_digit_dec(Y)) : String}:
   match X:

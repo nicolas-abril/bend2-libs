@@ -8,6 +8,7 @@
 # else the header's 11 digits (TH: no record means a time that fits), the
 # fraction's digits given by FOK when there are nanoseconds.
 import Base
+import ./bh7.bend as BH7
 import ../SPEC.bend as U
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
@@ -32,14 +33,6 @@ def IEA(X: List<&2, U32>, +Y: List<&2, U32>, +h: {List.is_empty(&2, U32, Y) == F
   match X:
     case Nil{}:
       h
-    case x <> t:
-      {==}
-
-# A ++ Y is not empty when A is not
-def IEB(A: List<&2, U32>, +Y: List<&2, U32>, +h: {List.is_empty(&2, U32, A) == False{} : Bool}) -> {List.is_empty(&2, U32, List.append(&2, U32, A, Y)) == False{} : Bool}:
-  match A:
-    case Nil{}:
-      Nt.clash.ft({List.is_empty(&2, U32, Y) == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
     case x <> t:
       {==}
 
@@ -154,7 +147,7 @@ def TMc(c: Bool, n: Bool, +neg: Bool, +sec: Nat, +ns: Nat, +p: Maybe<&2, List<&2
   match c:
     case True{}:
       +V = MV(neg, sec, ns)
-      +ne = IEA(U.bpick(neg, [45], []), List.append(&2, U32, U.decs(sec), U.frac(ns)), IEB(U.decs(sec), U.frac(ns), C1.DNE(sec)))
+      +ne = IEA(U.bpick(neg, [45], []), List.append(&2, U32, U.decs(sec), U.frac(ns)), BH7.NEA(U.decs(sec), U.frac(ns), C1.DNE(sec)))
       +e = Equal.trans(Maybe<&2, List<&2, U32>>, p, U.nonempty(Some{V}), Some{V}, ep, NEK(True{}, V, ne))
       +en = Arr.BP.and.l(n, Bool.or(U.mt_out(neg, sec), Bool.not(Nat.is_eq(ns, 0n))), ec)
       %Equal.sym(Bool, n, True{}, en) : U.TFld<p, U.f_mtime(neg, sec), U.Time{neg, sec, U.bpick(_, U.frac_strip(U.bpick(Nat.is_eq(ns, 0n), [], U.ddig(9n, ns, []))), [])}>

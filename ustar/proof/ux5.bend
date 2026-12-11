@@ -4,6 +4,8 @@
 # (WE, WENT), a PaxX names the entry after it (WPX, WPXE), a PaxG is
 # skipped (WPG). CMPd is the law at pack_sized's depth.
 import Base
+import ./px.bend as PX
+import ./cf3.bend as CF3
 import ../SPEC.bend as U
 import ../tar.bend as T
 import ../ustar.bend as Ustar
@@ -27,10 +29,6 @@ import ./sz.bend as SZ
 import ./dec.bend as DC
 import ../../u64/PROOF.bend as UP
 import ../../u64/proof/nat.bend as Nx
-
-def LA3(+a: List<&2, U32>, +b: List<&2, U32>, +c: List<&2, U32>, +d: List<&2, U32>) -> {List.append(&2, U32, a, List.append(&2, U32, b, List.append(&2, U32, c, d))) == BL.app(a, BL.app(b, BL.app(c, d))) : List<&2, U32>}:
-  +e2 = Equal.trans(List<&2, U32>, List.append(&2, U32, b, List.append(&2, U32, c, d)), List.append(&2, U32, b, BL.app(c, d)), BL.app(b, BL.app(c, d)), Equal.cong(List<&2, U32>, List<&2, U32>, l => List.append(&2, U32, b, l), List.append(&2, U32, c, d), BL.app(c, d), SL.LA(c, d)), SL.LA(b, BL.app(c, d)))
-  Equal.trans(List<&2, U32>, List.append(&2, U32, a, List.append(&2, U32, b, List.append(&2, U32, c, d))), List.append(&2, U32, a, BL.app(b, BL.app(c, d))), BL.app(a, BL.app(b, BL.app(c, d))), Equal.cong(List<&2, U32>, List<&2, U32>, l => List.append(&2, U32, a, l), List.append(&2, U32, b, List.append(&2, U32, c, d)), BL.app(b, BL.app(c, d)), e2), SL.LA(a, BL.app(b, BL.app(c, d))))
 
 # the packed archive
 def AA(d: Nat, xs: List<&2, U32>) -> Array<U32>:
@@ -347,7 +345,7 @@ def ESTEP.k(+p: Nat, -A: Array<U32>, +NM: String, +sz: U32, +off: U32, +n: U32, 
 
 # a member in SPEC's form (List.append) as BL.app
 def C.eR(+R: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}) -> {R == BL.app(blk, BL.app(data, BL.app(pad, rest))) : List<&2, U32>}:
-  Equal.trans(List<&2, U32>, R, List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))), BL.app(blk, BL.app(data, BL.app(pad, rest))), hb, LA3(blk, data, pad, rest))
+  Equal.trans(List<&2, U32>, R, List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))), BL.app(blk, BL.app(data, BL.app(pad, rest))), hb, CF3.LA3(blk, data, pad, rest))
 
 def C.eX(+xs: List<&2, U32>, +pre: List<&2, U32>, +R: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {R == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, +hx: {xs == BL.app(pre, R) : List<&2, U32>}) -> {xs == BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))) : List<&2, U32>}:
   Equal.trans(List<&2, U32>, xs, BL.app(pre, R), BL.app(pre, BL.app(blk, BL.app(data, BL.app(pad, rest)))), hx, Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(pre, l), R, BL.app(blk, BL.app(data, BL.app(pad, rest))), C.eR(R, blk, data, pad, rest, hb)))
@@ -375,32 +373,12 @@ def WE(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d,
   %Equal.sym(List<&2, U.Ent>, es, U.Ent{kind, U.pick_path(U.NoPax{}, path), data} <> es1, he) : {T.ents(T.xwalk_go(1n+p, T.hdr_step(Ustar.Hdr{AA(d, xs), X1.bs(path), U64.from_u32(BL.len(data)), kind, off, False{}}), n)) == T.files(_) : List<&2, U.Ent>}
   ESTEP.k(p, AA(d, xs), X1.bs(path), BL.len(data), off, n, path, X1.SBB(path), data, L.rng(d, hd, h2, xs, hl, n, hn, hN, pre, blk, data, pad, rest, eX, lb, off, hoff, size, eD, eP, hR2), es1, IH, U32.is_eq(kind, 53))
 
-# A pax g header: skipped (hx_kind's fuel step); IH is the walk from the
-# header after it
-# A Tar's bytes hold at least a block (so a g header's next header is in
-# the array: hx_gnext reads it)
-def NLS(y: Nat, x: Nat, h: {Nat.is_lt(y, x) == False{} : Bool}) -> {Nat.is_lt(1n+y, x) == False{} : Bool}:
-  match y x:
-    case y 0n:
-      Arr.V.Lt.no0(1n+y)
-    case 0n 1n+x2:
-      Arr.C1.Bool.clash.tf({Nat.is_lt(1n, 1n+x2) == False{} : Bool}, h)
-    case 1n+y2 1n+x2:
-      NLS(y2, x2, h)
-
-def NLA(k: Nat, +a: Nat, +x: Nat, +h: {Nat.is_lt(a, x) == False{} : Bool}) -> {Nat.is_lt(Nat.add(k, a), x) == False{} : Bool}:
-  match k:
-    case 0n:
-      h
-    case 1n+(+k2):
-      NLS(Nat.add(k2, a), x, NLA(k2, a, x, h))
-
 def MULGE(m: Nat, +k1: Nat) -> {Nat.is_lt(Nat.mul(m, 1n+k1), m) == False{} : Bool}:
   match m:
     case 0n:
       {==}
     case 1n+(+p):
-      NLA(k1, Nat.mul(p, 1n+k1), p, MULGE(p, k1))
+      PX.nlt.add(k1, Nat.mul(p, 1n+k1), p, MULGE(p, k1))
 
 def MK(k: Nat, +hk: {Nat.is_le(2n, k) == True{} : Bool}) -> {Nat.is_lt(Nat.mul(512n, k), 512n) == False{} : Bool}:
   match k:
@@ -417,7 +395,7 @@ def TEND(+bytes: List<&2, U32>, +k: Nat, +hk: {Nat.is_le(2n, k) == True{} : Bool
 def ML(+blk: List<&2, U32>, +Y: List<&2, U32>, +h: {Pk.lenn(blk) == 512n : Nat}) -> {Nat.is_lt(Pk.lenn(BL.app(blk, Y)), 512n) == False{} : Bool}:
   +y = Pk.lenn(Y)
   +e = Equal.trans(Nat, Pk.lenn(BL.app(blk, Y)), Nat.add(Pk.lenn(blk), y), Nat.add(y, 512n), Lk.lenn.app(blk, Y), Equal.trans(Nat, Nat.add(Pk.lenn(blk), y), Nat.add(512n, y), Nat.add(y, 512n), Equal.cong(Nat, Nat, z => Nat.add(z, y), Pk.lenn(blk), 512n, h), Arr.C4.Nat.add_comm(512n, y)))
-  Equal.trans(Bool, Nat.is_lt(Pk.lenn(BL.app(blk, Y)), 512n), Nat.is_lt(Nat.add(y, 512n), 512n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 512n), Pk.lenn(BL.app(blk, Y)), Nat.add(y, 512n), e), NLA(y, 512n, 512n, {==}))
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(BL.app(blk, Y)), 512n), Nat.is_lt(Nat.add(y, 512n), 512n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 512n), Pk.lenn(BL.app(blk, Y)), Nat.add(y, 512n), e), PX.nlt.add(y, 512n, 512n, {==}))
 
 def MB(+bytes: List<&2, U32>, +blk: List<&2, U32>, +data: List<&2, U32>, +pad: List<&2, U32>, +rest: List<&2, U32>, +hb: {bytes == List.append(&2, U32, blk, List.append(&2, U32, data, List.append(&2, U32, pad, rest))) : List<&2, U32>}, +h: {Pk.lenn(blk) == 512n : Nat}) -> {Nat.is_lt(Pk.lenn(bytes), 512n) == False{} : Bool}:
   +Y = BL.app(data, BL.app(pad, rest))

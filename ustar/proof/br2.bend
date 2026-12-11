@@ -8,6 +8,7 @@
 # decw's digits from the last (lsdu), less their leading '0's (drop0; FG,
 # RL, RR). The mtime value, sign, seconds and fraction (MT).
 import Base
+import ./bs5.bend as BS5
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -24,14 +25,6 @@ import ./br1.bend as R1
 
 # Strings
 # -------
-
-# str_bytes keeps the length
-def LSB(s: String) -> {List.length(&2, U32, BL.str_bytes(s)) == String.length(s) : Nat}:
-  match s:
-    case SNil{}:
-      {==}
-    case SCon{Chr{c}, t}:
-      Equal.cong(Nat, Nat, z => 1n+z, List.length(&2, U32, BL.str_bytes(t)), String.length(t), LSB(t))
 
 # the record's bytes, its length digits D first
 def RB(+D: String, +key: String, +val: String) -> {BL.str_bytes(String.append(D, String.append(" ", String.append(key, String.append("=", String.append(val, "\n")))))) == List.append(&2, U32, BL.str_bytes(D), 32 <> List.append(&2, U32, BL.str_bytes(key), 61 <> List.append(&2, U32, BL.str_bytes(val), [10]))) : List<&2, U32>}:
@@ -84,8 +77,8 @@ def REC(+key: String, +val: String, +Dd: Nat, +h2: {Nat.is_lt(2n+Dd, 32n) == Tru
   +N = Nat.add(List.length(&2, U32, bk), Nat.add(List.length(&2, U32, bv), 3n))
   +eS = Equal.trans(Nat, S, Nat.add(K, Nat.add(V, 3n)), N, Arr.C4.Nat.add_assoc(K, V, 3n),
     Equal.trans(Nat, Nat.add(K, Nat.add(V, 3n)), Nat.add(List.length(&2, U32, bk), Nat.add(V, 3n)), N,
-      Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(V, 3n)), K, List.length(&2, U32, bk), Equal.sym(Nat, List.length(&2, U32, bk), K, LSB(key))),
-      Equal.cong(Nat, Nat, z => Nat.add(List.length(&2, U32, bk), Nat.add(z, 3n)), V, List.length(&2, U32, bv), Equal.sym(Nat, List.length(&2, U32, bv), V, LSB(val)))))
+      Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(V, 3n)), K, List.length(&2, U32, bk), Equal.sym(Nat, List.length(&2, U32, bk), K, BS5.SNL(key))),
+      Equal.cong(Nat, Nat, z => Nat.add(List.length(&2, U32, bk), Nat.add(z, 3n)), V, List.length(&2, U32, bv), Equal.sym(Nat, List.length(&2, U32, bv), V, BS5.SNL(val)))))
   +eL = Equal.trans(Nat, U32.to_nat(l), U.rec_len(U32.to_nat(b)), U.rec_len(N), R1.RLE(b, Dd, h2, hb11),
     Equal.cong(Nat, Nat, z => U.rec_len(z), U32.to_nat(b), N, Equal.trans(Nat, U32.to_nat(b), S, N, eb, eS)))
   +eD = Equal.trans(List<&2, U32>, BL.str_bytes(Ustar.dec(l, "")), U.decs(U32.to_nat(l)), U.decs(U.rec_len(N)), R1.DEC0(l),

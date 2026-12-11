@@ -5,6 +5,8 @@
 # (HL5); the offset past a head (OFS); one member's entry of bm2's RDS
 # (RD1) from read_head's and head_len's conclusions.
 import Base
+import ./wh.bend as WH
+import ./bh2.bend as BH2
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../tar.bend as T
@@ -13,7 +15,6 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/nat.bend as Nt
-import ./px.bend as PX
 import ./hx.bend as HX
 import ./tar5.bend as T5
 import ./sl.bend as SL
@@ -33,25 +34,6 @@ def HLn(c: Bool, +n: U32) -> Nat:
     case False{}:
       Nat.add(Nat.add(1024n, U32.to_nat(n)), U32.to_nat(Ustar.pad32(n)))
 
-# 2048 <= Bd(15 + e)
-def B2K(e: Nat) -> {Nat.is_lt(2047n, Lk.Bd(15n+e)) == True{} : Bool}:
-  match e:
-    case 0n:
-      {==}
-    case 1n+(+f):
-      Nt.lt.le(Lk.Bd(15n+f), 2047n, Lk.Bd(16n+f), B2K(f), Nt.LE2(Lk.Bd(15n+f)))
-
-# (1024 + A) + P below Bd(1 + D) for A below Bd(D), P below 512, D at
-# least 2048
-def SUMB(+D: Nat, +A: Nat, +P: Nat, +hD: {Nat.is_lt(2047n, Lk.Bd(D)) == True{} : Bool}, +hA: {Nat.is_lt(A, Lk.Bd(D)) == True{} : Bool}, +hP: {Nat.is_lt(P, 512n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Nat.add(1024n, A), P), Lk.Bd(1n+D)) == True{} : Bool}:
-  +B = Lk.Bd(D)
-  +h1k = Nt.LTLE(P, 512n, 1024n, hP, {==})
-  +hK = Equal.trans(Bool, Nat.is_lt(Nat.add(1024n, P), 2048n), Nat.is_lt(P, 1024n), True{}, {==}, h1k)
-  +hKB = Nt.ltB(Nat.add(1024n, P), 2047n, B, hK, hD)
-  +hs = Nt.addlt(Nat.add(1024n, P), A, B, Nt.lt.le1(Nat.add(1024n, P), B, hKB), hA)
-  +e = Equal.cong(Nat, Nat, z => Nat.add(1024n, z), Nat.add(A, P), Nat.add(P, A), Arr.C4.Nat.add_comm(A, P))
-  Nt.lt.sub(Nat.add(Nat.add(1024n, A), P), Nat.add(Nat.add(1024n, P), A), Lk.Bd(1n+D), e, hs)
-
 # the U32 sum does not wrap for n below Bd(25)
 def HLC(c: Bool, +n: U32, +hA: {Nat.is_lt(U32.to_nat(n), Lk.Bd(15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n)))))))))))) == True{} : Bool}) -> {U32.to_nat(Hd.pick(c, 512, (1024 + n + Ustar.pad32(n) : U32))) == HLn(c, n) : Nat}:
   match c:
@@ -63,7 +45,7 @@ def HLC(c: Bool, +n: U32, +hA: {Nat.is_lt(U32.to_nat(n), Lk.Bd(15n+(1n+(1n+(1n+(
       +U = Arr.C4.Nat.up(32n, 1n)
       +E : Nat = 15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))
       +S = Nat.add(Nat.add(1024n, A), P)
-      +hS = SUMB(E, A, P, B2K((1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))), hA, HX.PDL(n))
+      +hS = BH2.SUMB(E, A, P, BH2.B2K((1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))), hA, HX.PDL(n))
       +hS32 = Nt.lelt(S, Lk.Bd(1n+E), U, Nt.lt.le1(S, Lk.Bd(1n+E), hS), Lk.Bd.lt(1n+E, {==}))
       +hI32 = Nt.ltB(Nat.add(1024n, A), S, U, Nt.le.addr(Nat.add(1024n, A), P), hS32)
       +u1 = B9.UADD(1024, n, 1024n, A, {==}, {==}, U, {==}, hI32)
@@ -107,19 +89,12 @@ def HL5(c: Bool, +n: U32) -> {Nat.add(512n, Nat.sub(HLn(c, n), 512n)) == HLn(c, 
     case False{}:
       {==}
 
-# the offset past a head of K bytes at off (L bytes in), K = 512 + E
-def SUB512(+x: U32, +X: Nat, +hx: {U32.to_nat(x) == Nat.add(X, 512n) : Nat}) -> {U32.to_nat((x - 512 : U32)) == X : Nat}:
-  +hl = Equal.trans(Bool, Nat.is_lt(U32.to_nat(x), U32.to_nat(512)), Nat.is_lt(Nat.add(X, 512n), 512n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(512)), U32.to_nat(x), Nat.add(X, 512n), hx), PX.nlt.add(X, 512n, 512n, {==}))
-  Equal.trans(Nat, U32.to_nat((x - 512 : U32)), Nat.sub(U32.to_nat(x), U32.to_nat(512)), X, Arr.BP.U.sub(x, 512, hl),
-    Equal.trans(Nat, Nat.sub(U32.to_nat(x), U32.to_nat(512)), Nat.sub(Nat.add(X, 512n), 512n), X, Equal.cong(Nat, Nat, z => Nat.sub(z, 512n), U32.to_nat(x), Nat.add(X, 512n), hx),
-      Equal.trans(Nat, Nat.sub(Nat.add(X, 512n), 512n), Nat.sub(Nat.add(512n, X), 512n), X, Equal.cong(Nat, Nat, z => Nat.sub(z, 512n), Nat.add(X, 512n), Nat.add(512n, X), Arr.C4.Nat.add_comm(X, 512n)), Arr.V.Sub.add(512n, X))))
-
 def OFS(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +off: U32, +HL: U32, +L: Nat, +K: Nat, +hoff: {U32.to_nat(off) == L : Nat}, +eK: {U32.to_nat(HL) == K : Nat}, +e4: {Nat.add(512n, Nat.sub(K, 512n)) == K : Nat}, +hB: {Nat.is_lt(Nat.add(L, K), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat(((off + HL - 512 : U32) + 512 : U32)) == Nat.add(L, K) : Nat}:
   +E = Nat.sub(K, 512n)
   +u1 = Lk.uadd(d, h2, off, HL, L, K, hoff, eK, hB)
   +eLK = Equal.trans(Nat, Nat.add(L, K), Nat.add(L, Nat.add(512n, E)), Nat.add(Nat.add(L, E), 512n), Equal.cong(Nat, Nat, z => Nat.add(L, z), K, Nat.add(512n, E), Equal.sym(Nat, Nat.add(512n, E), K, e4)),
     Equal.trans(Nat, Nat.add(L, Nat.add(512n, E)), Nat.add(L, Nat.add(E, 512n)), Nat.add(Nat.add(L, E), 512n), Equal.cong(Nat, Nat, z => Nat.add(L, z), Nat.add(512n, E), Nat.add(E, 512n), Arr.C4.Nat.add_comm(512n, E)), Equal.sym(Nat, Nat.add(Nat.add(L, E), 512n), Nat.add(L, Nat.add(E, 512n)), Arr.C4.Nat.add_assoc(L, E, 512n))))
-  +s = SUB512((off + HL : U32), Nat.add(L, E), Equal.trans(Nat, U32.to_nat((off + HL : U32)), Nat.add(L, K), Nat.add(Nat.add(L, E), 512n), u1, eLK))
+  +s = WH.SUB512((off + HL : U32), Nat.add(L, E), Equal.trans(Nat, U32.to_nat((off + HL : U32)), Nat.add(L, K), Nat.add(Nat.add(L, E), 512n), u1, eLK))
   +u2 = Lk.uadd(d, h2, (off + HL - 512 : U32), 512, Nat.add(L, E), 512n, s, {==}, Nt.lt.sub(Nat.add(Nat.add(L, E), 512n), Nat.add(L, K), Lk.Bd(d), Equal.sym(Nat, Nat.add(L, K), Nat.add(Nat.add(L, E), 512n), eLK), hB))
   Equal.trans(Nat, U32.to_nat(((off + HL - 512 : U32) + 512 : U32)), Nat.add(Nat.add(L, E), 512n), Nat.add(L, K), u2, Equal.sym(Nat, Nat.add(L, K), Nat.add(Nat.add(L, E), 512n), eLK))
 

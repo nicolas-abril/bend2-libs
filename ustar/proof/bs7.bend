@@ -4,6 +4,7 @@
 # at a slash (SPA), after a slash at 0 (SPP), and the whole split (SPLIT)
 # for a path below 2^32 - 1 bytes. U is 2^32, never evaluated (eU).
 import Base
+import ./sl.bend as SL
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -206,13 +207,6 @@ def SUBL(+s: String, +a: U32, +b: U32, +A: Nat, +B: Nat, +ha: {U32.to_nat(a) == 
         Equal.cong(Nat, List<&2, U32>, z => List.take(&2, U32, List.drop(&2, U32, BL.str_bytes(s), z), K), U32.to_nat(a), A, ha),
         Equal.cong(Nat, List<&2, U32>, z => List.take(&2, U32, List.drop(&2, U32, BL.str_bytes(s), A), z), K, Nat.sub(B, A), PKS(U32.is_lt(a, b), a, b, A, B, ha, hb, {==})))))
 
-def DR0(Y: List<&2, U32>) -> {List.drop(&2, U32, Y, 0n) == Y : List<&2, U32>}:
-  match Y:
-    case Nil{}:
-      {==}
-    case h <> t:
-      {==}
-
 # The split
 # ---------
 
@@ -229,7 +223,7 @@ def SPAI(c: Bool, +s: String, +p: U32, +len: U32, +j: Nat, +L: Nat, +hp: {U32.to
       +B = BL.str_bytes(Hd.sub(s, (p + 1 : U32), len))
       +e1 = Equal.trans(List<&2, U32>, A, U.sub(S, 0n, j), List.take(&2, U32, S, j), SUBL(s, 0, p, 0n, j, {==}, hp),
         Equal.trans(List<&2, U32>, List.take(&2, U32, List.drop(&2, U32, S, 0n), Nat.sub(j, 0n)), List.take(&2, U32, S, Nat.sub(j, 0n)), List.take(&2, U32, S, j),
-          Equal.cong(List<&2, U32>, List<&2, U32>, z => List.take(&2, U32, z, Nat.sub(j, 0n)), List.drop(&2, U32, S, 0n), S, DR0(S)),
+          Equal.cong(List<&2, U32>, List<&2, U32>, z => List.take(&2, U32, z, Nat.sub(j, 0n)), List.drop(&2, U32, S, 0n), S, SL.DR0(S)),
           Equal.cong(Nat, List<&2, U32>, z => List.take(&2, U32, S, z), Nat.sub(j, 0n), j, Lk.sub0(j))))
       Equal.trans(U.Split, U.Split{True{}, A, B}, U.Split{True{}, List.take(&2, U32, S, j), B}, U.Split{True{}, List.take(&2, U32, S, j), U.sub(S, 1n+j, L)},
         Equal.cong(List<&2, U32>, U.Split, z => U.Split{True{}, z, B}, A, List.take(&2, U32, S, j), e1),
@@ -283,7 +277,7 @@ def SPP(m: Maybe<&2, Nat>, +s: String, +len: U32, +hl: {U32.to_nat(len) == LEN(B
             Equal.cong(U32, U.Split, z => spm(Hd.split_at_slash(SCon{Chr{c}, t}, len, z)), Hd.slash_from(t, 1, 1, False{}), m2u(m2), sf),
             Equal.trans(U.Split, spm(Hd.split_at_slash(SCon{Chr{c}, t}, len, m2u(m2))), U.split.at(c <> T, L, m2), U.split.at(c <> T, L, U.slash_from(List.drop(&2, U32, T, 0n), 1n, 1n, False{})),
               SPA(m2, SCon{Chr{c}, t}, len, L, hl, U, eU, hL, sfb),
-              Equal.cong(List<&2, U32>, U.Split, z => U.split.at(c <> T, L, U.slash_from(z, 1n, 1n, False{})), T, List.drop(&2, U32, T, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, T, 0n), T, DR0(T)))))
+              Equal.cong(List<&2, U32>, U.Split, z => U.split.at(c <> T, L, U.slash_from(z, 1n, 1n, False{})), T, List.drop(&2, U32, T, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, T, 0n), T, SL.DR0(T)))))
         case 1n+(+i) +s2:
           +L = LEN(BL.str_bytes(s2))
           +p = U32.from_nat(1n+i)

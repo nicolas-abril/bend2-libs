@@ -5,6 +5,7 @@
 # exponent, so no big closed number is normalized), so slen is the length
 # (br2's SL) and below Bd(15) (RLN).
 import Base
+import ./tar1.bend as TAR1
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
 import ../../proof-kit/nat.bend as Nt
@@ -41,12 +42,12 @@ def RLL(+key: String, +val: String) -> {String.length(Hd.rec(key, val)) == Nat.a
   +Dd = Ustar.dec(Ustar.rec_len((Hd.slen(key) + Hd.slen(val) + 3 : U32)), "")
   +Y = String.append("=", String.append(val, "\n"))
   +X = String.append(" ", String.append(key, Y))
-  +eY : {String.length(Y) == 1n+Nat.add(String.length(val), 1n) : Nat} = Equal.cong(Nat, Nat, z => 1n+z, String.length(String.append(val, "\n")), Nat.add(String.length(val), 1n), R4.SLA(val, "\n"))
+  +eY : {String.length(Y) == 1n+Nat.add(String.length(val), 1n) : Nat} = Equal.cong(Nat, Nat, z => 1n+z, String.length(String.append(val, "\n")), Nat.add(String.length(val), 1n), TAR1.slen.app(val, "\n"))
   +eX : {String.length(X) == 1n+Nat.add(String.length(key), 1n+Nat.add(String.length(val), 1n)) : Nat} = Equal.trans(Nat, 1n+String.length(String.append(key, Y)), 1n+Nat.add(String.length(key), String.length(Y)), 1n+Nat.add(String.length(key), 1n+Nat.add(String.length(val), 1n)),
-    Equal.cong(Nat, Nat, z => 1n+z, String.length(String.append(key, Y)), Nat.add(String.length(key), String.length(Y)), R4.SLA(key, Y)),
+    Equal.cong(Nat, Nat, z => 1n+z, String.length(String.append(key, Y)), Nat.add(String.length(key), String.length(Y)), TAR1.slen.app(key, Y)),
     Equal.cong(Nat, Nat, z => 1n+Nat.add(String.length(key), z), String.length(Y), 1n+Nat.add(String.length(val), 1n), eY))
   Equal.trans(Nat, String.length(String.append(Dd, X)), Nat.add(String.length(Dd), String.length(X)), Nat.add(String.length(Dd), 1n+Nat.add(String.length(key), 1n+Nat.add(String.length(val), 1n))),
-    R4.SLA(Dd, X),
+    TAR1.slen.app(Dd, X),
     Equal.cong(Nat, Nat, z => Nat.add(String.length(Dd), z), String.length(X), 1n+Nat.add(String.length(key), 1n+Nat.add(String.length(val), 1n)), eX))
 
 # record_len: a key below 16 bytes and a value below N make a record below

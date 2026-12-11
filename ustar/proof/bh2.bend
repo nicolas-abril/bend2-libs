@@ -4,6 +4,7 @@
 # bsd_head.if, 1024 + |r| + pad512(|r|) bytes (bh1's HDL), and the U32 sum
 # 1024 + slen(r) + pad32(slen(r)) does not wrap: |r| < Bd(25) (br8's RLEN).
 import Base
+import ./ux2.bend as UX2
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -79,7 +80,7 @@ def HLI(c: Bool, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +s
       +E : Nat = 15n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))
       +hA = Nt.lt.rw(A, String.length(r), Lk.Bd(E), B5.SNL(r), hB)
       +hS = SUMB(E, A, P, B2K((1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+(1n+0n))))))))))), hA, hP5)
-      +hS32 = Nt.lelt(Nat.add(Nat.add(1024n, A), P), Lk.Bd(1n+E), U, Nt.lt.le1(Nat.add(Nat.add(1024n, A), P), Lk.Bd(1n+E), hS), R8.TRB(Lk.Bd(1n+E), Arr.C4.Nat.up(32n, 1n), U, eU, Lk.Bd.lt(1n+E, {==})))
+      +hS32 = Nt.lelt(Nat.add(Nat.add(1024n, A), P), Lk.Bd(1n+E), U, Nt.lt.le1(Nat.add(Nat.add(1024n, A), P), Lk.Bd(1n+E), hS), UX2.LQ2(Lk.Bd(1n+E), Arr.C4.Nat.up(32n, 1n), U, eU, Lk.Bd.lt(1n+E, {==})))
       +hI32 = Nt.ltB(Nat.add(1024n, A), Nat.add(Nat.add(1024n, A), P), U, Nt.le.addr(Nat.add(1024n, A), P), hS32)
       +u1 = B9.UADD(1024, n, 1024n, A, {==}, eA, U, eU, hI32)
       +u2 = B9.UADD((1024 + n : U32), Ustar.pad32(n), Nat.add(1024n, A), P, u1, eP, U, eU, hS32)

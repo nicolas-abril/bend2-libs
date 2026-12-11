@@ -6,6 +6,8 @@
 # record's value (PAXR, LPL), and hx_rename's pick is SPEC's pick_path
 # (RNM, PXN).
 import Base
+import ./tar3.bend as TAR3
+import ./dec.bend as DEC
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
@@ -14,7 +16,6 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./tar1.bend as T1
 import ./px.bend as PX
-import ./dg.bend as DG
 import ./ux1.bend as X1
 
 # Lists
@@ -47,14 +48,6 @@ def BSL2(l: List<&2, U32>) -> {String.length(X1.bs(l)) == List.length(&2, U32, l
 # Decimal digits
 # --------------
 
-def DGM(t: List<&2, U32>, +X: Nat) -> {Nat.is_lt(X, 1n+U.decn.go(t, X)) == True{} : Bool}:
-  match t:
-    case Nil{}:
-      Nt.lt.self(X)
-    case Con{+d, +u}:
-      +X1v = Nat.add(Nat.mul(X, 10n), U32.to_nat((d - 48 : U32)))
-      Nt.le.trans(X, X1v, U.decn.go(u, X1v), Nt.le.trans(X, Nat.mul(X, 10n), X1v, DG.le.m10(X), Nt.le.addr(Nat.mul(X, 10n), U32.to_nat((d - 48 : U32)))), DGM(u, X1v))
-
 # the reader's decimal loop (uall) is decn's, while decn stays below Bd(D)
 def DV(ds: List<&2, U32>, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hb: {Nat.is_lt(U.decn.go(ds, A), Lk.Bd(D)) == True{} : Bool}) -> {U32.to_nat(PX.uall(X1.bs(ds), acc)) == U.decn.go(ds, A) : Nat}:
   match ds:
@@ -63,7 +56,7 @@ def DV(ds: List<&2, U32>, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat},
     case Con{+d, +t}:
       +r = (d - 48 : U32)
       +X = Nat.add(Nat.mul(A, 10n), U32.to_nat(r))
-      +hX = Nt.ltB(X, U.decn.go(t, X), Lk.Bd(D), DGM(t, X), hb)
+      +hX = Nt.ltB(X, U.decn.go(t, X), Lk.Bd(D), DEC.DGM2(t, X), hb)
       +e = X1.UMA(acc, 10, r, A, X, ha, {==}, D, h2, hX)
       DV(t, (acc * 10 + r : U32), X, e, D, h2, hb)
 
@@ -108,7 +101,7 @@ def STKA(+A: String, +B: String) -> {Ustar.stake(String.length(A), String.append
     Equal.cong(Nat, String, z => Ustar.srev(Ustar.stake_rev(z, String.append(A, B), SNil{}), SNil{}), N, Nat.add(N, 0n), Equal.sym(Nat, Nat.add(N, 0n), N, Arr.C4.Nat.add_zero(N))),
     Equal.trans(String, Ustar.srev(Ustar.stake_rev(Nat.add(N, 0n), String.append(A, B), SNil{}), SNil{}), Ustar.srev(Ustar.srev(A, SNil{}), SNil{}), A,
       Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(Nat.add(N, 0n), String.append(A, B), SNil{}), Ustar.srev(A, SNil{}), T1.srt(A, 0n, B, SNil{})),
-      PX.srr0(A)))
+      TAR3.srev2(A)))
 
 def SDA(+A: String, +B: String) -> {Ustar.sdrop(String.length(A), String.append(A, B)) == B : String}:
   +N = String.length(A)
@@ -193,7 +186,7 @@ def PVALg(+v: String, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hb
   +eM = Equal.trans(Nat, U32.to_nat((Ustar.slen(w, 0) - 1 : U32)), Nat.sub(U32.to_nat(Ustar.slen(w, 0)), 1n), N, Arr.BP.U.sub(Ustar.slen(w, 0), 1, h1), Equal.trans(Nat, Nat.sub(U32.to_nat(Ustar.slen(w, 0)), 1n), Nat.sub(N, 0n), N, Equal.cong(Nat, Nat, z => Nat.sub(z, 1n), U32.to_nat(Ustar.slen(w, 0)), 1n+N, es), PX.sub0(N)))
   +eT = Equal.trans(String, Ustar.stake_rev(N, w, SNil{}), Ustar.stake_rev(Nat.add(N, 0n), w, SNil{}), Ustar.srev(v, SNil{}), Equal.cong(Nat, String, z => Ustar.stake_rev(z, w, SNil{}), N, Nat.add(N, 0n), Equal.sym(Nat, Nat.add(N, 0n), N, Arr.C4.Nat.add_zero(N))), T1.srt(v, 0n, "\n", SNil{}))
   Equal.trans(String, Ustar.stake(U32.to_nat((Ustar.slen(w, 0) - 1 : U32)), w), Ustar.stake(N, w), v, Equal.cong(Nat, String, z => Ustar.stake(z, w), U32.to_nat((Ustar.slen(w, 0) - 1 : U32)), N, eM),
-    Equal.trans(String, Ustar.srev(Ustar.stake_rev(N, w, SNil{}), SNil{}), Ustar.srev(Ustar.srev(v, SNil{}), SNil{}), v, Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(N, w, SNil{}), Ustar.srev(v, SNil{}), eT), PX.srr0(v)))
+    Equal.trans(String, Ustar.srev(Ustar.stake_rev(N, w, SNil{}), SNil{}), Ustar.srev(Ustar.srev(v, SNil{}), SNil{}), v, Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(N, w, SNil{}), Ustar.srev(v, SNil{}), eT), TAR3.srev2(v)))
 
 # pax_path's step on a record of length L, with Rs left
 def PPG(+p: Nat, +s: String, +found: String, +L: U32, +eL: {Ustar.unoctal_dec(s, 0, Ustar.head_digit_dec(s)) == L : U32}, +e0: {U32.is_eq(L, 0) == False{} : Bool}, +e1: {U32.is_lt(Ustar.slen(s, 0), L) == False{} : Bool}, +Rs: String, +er: {Ustar.sdrop(U32.to_nat(L), s) == Rs : String}, +By: String, +eb: {Ustar.sdrop(1n, Ustar.sdrop_digits(Ustar.stake(U32.to_nat(L), s), Ustar.head_digit_dec(Ustar.stake(U32.to_nat(L), s)))) == By : String}) -> {Ustar.pax_path(1n+p, s, found) == Ustar.pax_path(p, Rs, Ustar.pick_s(Ustar.starts_path(By), Ustar.path_value(By), found)) : String}:

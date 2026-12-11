@@ -6,6 +6,7 @@
 # four UTF-8 checks), the mtime record's need regrouped as SPEC's tree
 # (OR9s, TC).
 import Base
+import ./bs6.bend as BS6
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -175,29 +176,29 @@ def RECSm(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U6
   +p8 = PRC(c8, s8, e8, "SCHILY.devminor", Ustar.dec(min, ""), U.decs(MIN), R1.DEC0(min), {==}, R4.VB(String.length(Ustar.dec(min, "")), R4.DLB(min)))
   +p9 = PRC(cm, sm, eM, "mtime", String.append(Hd.dec_s(mtime), Hd.frac(ns)), MV, R2.MT(mtime, ns), {==}, R4.VB(String.length(String.append(Hd.dec_s(mtime), Hd.frac(ns))), R4.MTB(mtime, ns)))
   +p10 = PRC(cz, sz, eZ, "size", Ustar.dec64(size), U.decs(SIZE), R1.DEC64(size), {==}, R4.VB(String.length(Ustar.dec64(size)), Nt.lt.le(65n, String.length(Ustar.dec64(size)), 128n, R4.D64B(size), {==})))
-  +j9 = R4.APP2(A9, A10, Q9, Q10, p9, p10)
-  +j8 = R4.APP2(A8, String.append(A9, A10), Q8, List.append(&2, U32, Q9, Q10), p8, j9)
+  +j9 = BS6.SBAC(A9, A10, Q9, Q10, p9, p10)
+  +j8 = BS6.SBAC(A8, String.append(A9, A10), Q8, List.append(&2, U32, Q9, Q10), p8, j9)
   +X8 = String.append(A8, String.append(A9, A10))
   +Y8 = List.append(&2, U32, Q8, List.append(&2, U32, Q9, Q10))
-  +j7 = R4.APP2(A7, X8, Q7, Y8, p7, j8)
+  +j7 = BS6.SBAC(A7, X8, Q7, Y8, p7, j8)
   +X7 = String.append(A7, X8)
   +Y7 = List.append(&2, U32, Q7, Y8)
-  +j6 = R4.APP2(A6, X7, Q6, Y7, p6, j7)
+  +j6 = BS6.SBAC(A6, X7, Q6, Y7, p6, j7)
   +X6 = String.append(A6, X7)
   +Y6 = List.append(&2, U32, Q6, Y7)
-  +j5 = R4.APP2(A5, X6, Q5, Y6, p5, j6)
+  +j5 = BS6.SBAC(A5, X6, Q5, Y6, p5, j6)
   +X5 = String.append(A5, X6)
   +Y5 = List.append(&2, U32, Q5, Y6)
-  +j4 = R4.APP2(A4, X5, Q4, Y5, p4, j5)
+  +j4 = BS6.SBAC(A4, X5, Q4, Y5, p4, j5)
   +X4 = String.append(A4, X5)
   +Y4 = List.append(&2, U32, Q4, Y5)
-  +j3 = R4.APP2(A3, X4, Q3, Y4, p3, j4)
+  +j3 = BS6.SBAC(A3, X4, Q3, Y4, p3, j4)
   +X3 = String.append(A3, X4)
   +Y3 = List.append(&2, U32, Q3, Y4)
-  +j2 = R4.APP2(A2, X3, Q2, Y3, p2, j3)
+  +j2 = BS6.SBAC(A2, X3, Q2, Y3, p2, j3)
   +X2 = String.append(A2, X3)
   +Y2 = List.append(&2, U32, Q2, Y3)
-  +j1 = R4.APP2(A1, X2, Q1, Y2, p1, j2)
+  +j1 = BS6.SBAC(A1, X2, Q1, Y2, p1, j2)
   +X1 = String.append(A1, X2)
   +Y1 = List.append(&2, U32, Q1, Y2)
   # hdrcharset
@@ -212,7 +213,7 @@ def RECSm(+path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U6
         AND2(Hd.utf8_ok(path), Hd.utf8_ok(link), U.utf8(bp), U.utf8(bl), R3.UTF8(path), R3.UTF8(link)),
         AND2(Hd.utf8_ok(uname), Hd.utf8_ok(gname), U.utf8(bu), U.utf8(bg), R3.UTF8(uname), R3.UTF8(gname)))))
   +p0 = PRC(bin, sbin, eB, "hdrcharset", "BINARY", U.BINARY(), {==}, {==}, R4.VB(6n, {==}))
-  R4.APP2(Hd.pick_s(bin, Hd.rec("hdrcharset", "BINARY"), ""), X1, U.rec_if(sbin, U.KHDRCHARSET(), U.BINARY()), Y1, p0, j1)
+  BS6.SBAC(Hd.pick_s(bin, Hd.rec("hdrcharset", "BINARY"), ""), X1, U.rec_if(sbin, U.KHDRCHARSET(), U.BINARY()), Y1, p0, j1)
 
 # a header's strings below NMAX (h_ok's s_ok)
 type Lens<-p: String, -u: String, -g: String, -l: String> is Data:
