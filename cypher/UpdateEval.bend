@@ -175,6 +175,8 @@ def merge_parts_props(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.Cypher
       List.append(&2, A.CypherExpr, merge_maybe_list(props), List.append(&2, A.CypherExpr, merge_segments_props(segments), merge_parts_props(rest)))
     case A.pattern_part_named{_, A.cypher_pattern_chain{A.cypher_node_pattern{_, _, props, _}, segments}} <> rest:
       List.append(&2, A.CypherExpr, merge_maybe_list(props), List.append(&2, A.CypherExpr, merge_segments_props(segments), merge_parts_props(rest)))
+    case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{A.cypher_node_pattern{_, _, props, _}, segments}} <> rest:
+      List.append(&2, A.CypherExpr, merge_maybe_list(props), List.append(&2, A.CypherExpr, merge_segments_props(segments), merge_parts_props(rest)))
 
 def merge_pattern_props(+pattern: A.CypherPattern) -> List<&2, A.CypherExpr>:
   match pattern:

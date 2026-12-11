@@ -235,6 +235,12 @@ type CypherPatternPart is Data:
     variable: String,
     chain: CypherPatternChain,
   }
+  # [p =] shortestPath(chain) / allShortestPaths(chain) (all: True)
+  pattern_part_shortest{
+    variable: Maybe<&2, String>,
+    all: Bool,
+    chain: CypherPatternChain,
+  }
 
 type CypherPattern is Data:
   cypher_pattern{parts: List<&2, CypherPatternPart>}

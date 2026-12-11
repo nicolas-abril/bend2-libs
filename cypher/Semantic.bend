@@ -251,6 +251,10 @@ def parts_svars(parts: List<&2, A.CypherPatternPart>) -> List<&2, SVar>:
       List.append(&2, SVar, chain_svars(chain), parts_svars(rest))
     case A.pattern_part_named{name, chain} <> rest:
       List.append(&2, SVar, svar{name, st_path{}} <> chain_svars(chain), parts_svars(rest))
+    case A.pattern_part_shortest{None{}, _, chain} <> rest:
+      List.append(&2, SVar, chain_svars(chain), parts_svars(rest))
+    case A.pattern_part_shortest{Some{name}, _, chain} <> rest:
+      List.append(&2, SVar, svar{name, st_path{}} <> chain_svars(chain), parts_svars(rest))
 
 def pattern_svars(+pattern: A.CypherPattern) -> List<&2, SVar>:
   match pattern:
@@ -286,6 +290,8 @@ def parts_exprs(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherExpr>:
     case A.pattern_part_anonymous{chain} <> rest:
       List.append(&2, A.CypherExpr, chain_exprs(chain), parts_exprs(rest))
     case A.pattern_part_named{_, chain} <> rest:
+      List.append(&2, A.CypherExpr, chain_exprs(chain), parts_exprs(rest))
+    case A.pattern_part_shortest{_, _, chain} <> rest:
       List.append(&2, A.CypherExpr, chain_exprs(chain), parts_exprs(rest))
 
 def pattern_exprs(+pattern: A.CypherPattern) -> List<&2, A.CypherExpr>:
@@ -341,6 +347,10 @@ def parts_binds(parts: List<&2, A.CypherPatternPart>) -> List<&2, SBind>:
       List.append(&2, SBind, chain_binds(chain), parts_binds(rest))
     case A.pattern_part_named{name, chain} <> rest:
       List.append(&2, SBind, List.append(&2, SBind, chain_binds(chain), [sb_path{name}]), parts_binds(rest))
+    case A.pattern_part_shortest{None{}, _, chain} <> rest:
+      List.append(&2, SBind, chain_binds(chain), parts_binds(rest))
+    case A.pattern_part_shortest{Some{name}, _, chain} <> rest:
+      List.append(&2, SBind, List.append(&2, SBind, chain_binds(chain), [sb_path{name}]), parts_binds(rest))
 
 def pattern_binds(+pattern: A.CypherPattern) -> List<&2, SBind>:
   match pattern:
@@ -361,6 +371,8 @@ def parts_rels(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherRelatio
     case A.pattern_part_anonymous{A.cypher_pattern_chain{_, segments}} <> rest:
       List.append(&2, A.CypherRelationshipPattern, segments_rels(segments), parts_rels(rest))
     case A.pattern_part_named{_, A.cypher_pattern_chain{_, segments}} <> rest:
+      List.append(&2, A.CypherRelationshipPattern, segments_rels(segments), parts_rels(rest))
+    case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{_, segments}} <> rest:
       List.append(&2, A.CypherRelationshipPattern, segments_rels(segments), parts_rels(rest))
 
 def pattern_rels(+pattern: A.CypherPattern) -> List<&2, A.CypherRelationshipPattern>:
@@ -757,10 +769,14 @@ def fn_known_names() -> List<&2, String>:
     "valuetype",
   ]
 
+# shortestPath(pattern) / allShortestPaths(pattern): the pattern argument is not a value
+def fn_is_shortest(+name: String) -> Bool:
+  Bool.or(String.eq(name, "shortestpath"), String.eq(name, "allshortestpaths"))
+
 def fn_known(+name: String) -> Bool:
   Bool.or(
     List.contains(~String, ~String.eq, fn_known_names(), name),
-    Bool.or(E.is_temporal_namespace(name), String.contains(name, "."))
+    Bool.or(Bool.or(E.is_temporal_namespace(name), String.contains(name, ".")), fn_is_shortest(name))
   )
 
 def checked_type(+bad: Bool, +result: SType) -> R.CypherEval<SType>:
@@ -892,7 +908,7 @@ def sx(
               Bool.pick(
                 R.CypherEval<SType>,
                 fn_known(lname),
-                sbind(sx(f, scope, String.eq(lname, "exists"), agg, A.expr_list{args}), targs => fn_type(lname, st_elem(targs))),
+                sbind(sx(f, scope, Bool.or(String.eq(lname, "exists"), fn_is_shortest(lname)), agg, A.expr_list{args}), targs => fn_type(lname, st_elem(targs))),
                 sem_fail(serr("UnknownFunction"))
               )
             )
@@ -1106,6 +1122,8 @@ def parts_preds(parts: List<&2, A.CypherPatternPart>) -> List<&2, SPred>:
     case A.pattern_part_anonymous{A.cypher_pattern_chain{start, segments}} <> rest:
       List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
     case A.pattern_part_named{_, A.cypher_pattern_chain{start, segments}} <> rest:
+      List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
+    case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{start, segments}} <> rest:
       List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
 
 def preds_check(preds: List<&2, SPred>, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
@@ -2053,4 +2071,28 @@ law projections_are_checked:
   ] : List<&2, String>}
 
 def projections_are_checked():
+  {==}
+
+law subquery_scopes_are_checked:
+  {[
+    verdict("MATCH (a), (b) CALL { WITH a RETURN b AS c } RETURN c"),
+    verdict("MATCH (a) CALL { WITH a WITH 1 AS b RETURN a AS c } RETURN c"),
+    verdict("MATCH (a) CALL { RETURN 1 AS a } RETURN a"),
+    verdict("MATCH (a) CALL { WITH a RETURN a.x AS y } RETURN a, y"),
+    verdict("MATCH (x) CALL { MATCH (x) RETURN x AS y } RETURN y"),
+    verdict("MATCH (a:A WHERE b.x > 1)-->(b) RETURN a"),
+    verdict("WITH 1 AS k MATCH (a:A WHERE a.x > k)-->(b) RETURN a"),
+    verdict("MATCH (a), (b) RETURN shortestPath((a)-[*]->(b)) AS p")
+  ] == [
+    "SyntaxError:UndefinedVariable",
+    "SyntaxError:UndefinedVariable",
+    "SyntaxError:VariableAlreadyBound",
+    "ok",
+    "ok",
+    "SyntaxError:UndefinedVariable",
+    "ok",
+    "ok"
+  ] : List<&2, String>}
+
+def subquery_scopes_are_checked():
   {==}

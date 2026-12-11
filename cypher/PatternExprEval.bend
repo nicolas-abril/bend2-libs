@@ -89,6 +89,8 @@ def first_chain(pattern: A.CypherPattern) -> Maybe<&2, A.CypherPatternChain>:
               Some{chain}
             case A.pattern_part_named{_, chain}:
               Some{chain}
+            case A.pattern_part_shortest{_, _, chain}:
+              Some{chain}
 
 type CypherPathMode is Data:
   path_name_mode{
@@ -317,6 +319,87 @@ def eval_pattern_expression(
       eval_pattern_comprehension(pattern, where_expr, projection, db, env, params, fuel)
     case _:
       E.eval(expr, db, env, params, fuel)
+
+# --- shortestPath(pattern) / allShortestPaths(pattern) as expressions ----------------
+# The pattern's paths in the row (its first part, as a shortestPath part bound
+# to a hidden name), then the shortest: a path or null, or all of them in a list.
+
+def shortest_call_kind(+name: String, +args: List<&2, A.CypherExpr>) -> Maybe<&2, Bool>:
+  match args:
+    case [A.expr_pattern{_}]:
+      +lower = String.to_lower(name)
+      Bool.pick(
+        Maybe<&2, Bool>,
+        String.eq(lower, "shortestpath"),
+        Some{False{}},
+        Bool.pick(Maybe<&2, Bool>, String.eq(lower, "allshortestpaths"), Some{True{}}, None{})
+      )
+    case _:
+      None{}
+
+def maybe_bool_is_some(m: Maybe<&2, Bool>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{_}:
+      True{}
+
+def is_shortest_call(+name: String, +args: List<&2, A.CypherExpr>) -> Bool:
+  maybe_bool_is_some(shortest_call_kind(name, args))
+
+def shortest_call_pattern(+all: Bool, chain: Maybe<&2, A.CypherPatternChain>) -> A.CypherPattern:
+  match chain:
+    case None{}:
+      A.cypher_pattern{Nil{}}
+    case Some{value}:
+      A.cypher_pattern{[A.pattern_part_shortest{Some{PE.shortest_path_name()}, all, value}]}
+
+def maybe_expr_values(m: Maybe<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{x}:
+      [x]
+
+def shortest_paths_of(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, A.CypherValue>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case row <> rest:
+      List.append(&2, A.CypherValue, maybe_expr_values(R.env_get(PE.shortest_path_name(), row)), shortest_paths_of(rest))
+
+
+def shortest_call_value(+all: Bool, paths: List<&2, A.CypherValue>) -> A.CypherValue:
+  match all:
+    case True{}:
+      A.cypher_list{paths}
+    case False{}:
+      match paths:
+        case Nil{}:
+          A.cypher_null{}
+        case path <> _:
+          path
+
+def eval_shortest_call(
+  kind: Maybe<&2, Bool>,
+  args: List<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +fuel: Nat
+) -> R.CypherEval<A.CypherValue>:
+  match kind args:
+    case Some{+all} A.expr_pattern{pattern} <> _:
+      +shortest = shortest_call_pattern(all, first_chain(pattern))
+      E.eval_fold(
+        List<&2, List<&2, R.CypherBinding>>,
+        R.CypherEval<A.CypherValue>,
+        PE.match_pattern(shortest, db, env, params, fuel),
+        error => R.eval_error{error},
+        rows => R.eval_ok{shortest_call_value(all, shortest_paths_of(PE.keep_shortest(shortest, rows)))}
+      )
+    case _ _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
 
 # --- Patterns nested in expressions ------------------------------------------
 # ExprEval cannot match patterns (PatternEval imports it), so an expression
@@ -690,8 +773,13 @@ def subst_go(
               E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[base], env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_property{first_expr(done), name}]})
             case A.expr_index{base, index}:
               E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{[base, index], env, Nil{}}), error => R.eval_error{error}, +done => R.eval_ok{[A.expr_index{first_expr(done), second_expr(done)}]})
-            case A.expr_function{name, args, distinct}:
-              E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{args, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_function{name, done, distinct}]})
+            case A.expr_function{+name, +args, distinct}:
+              Bool.pick(
+                R.CypherEval<List<&2, A.CypherExpr>>,
+                is_shortest_call(name, args),
+                E.eval_fold(A.CypherValue, R.CypherEval<List<&2, A.CypherExpr>>, eval_shortest_call(shortest_call_kind(name, args), args, db, env, params, next_fuel), error => R.eval_error{error}, value => R.eval_ok{[A.expr_literal{value}]}),
+                E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{args, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_function{name, done, distinct}]})
+              )
             case A.expr_list{items}:
               E.eval_fold(List<&2, A.CypherExpr>, R.CypherEval<List<&2, A.CypherExpr>>, subst_go(~hook, next_fuel, db, params, subst_args{items, env, Nil{}}), error => R.eval_error{error}, done => R.eval_ok{[A.expr_list{done}]})
             case A.expr_list_comprehension{variable, list, where_expr, projection}:
@@ -874,4 +962,37 @@ law pattern_expression_returns_paths:
   }} : R.CypherEval<A.CypherValue>}
 
 def pattern_expression_returns_paths():
+  {==}
+
+# patterns under CASE are rewritten too
+law case_branch_pattern_comprehension:
+  {eval_expression(
+    A.expr_case{
+      None{},
+      [A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{True{}}}, A.expr_pattern_comprehension{"", path_pattern(), None{}, A.expr_variable{"b"}}}],
+      Some{A.expr_list{Nil{}}},
+    },
+    path_database(),
+    Nil{},
+    Nil{},
+    256n
+  ) == R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}}]}} : R.CypherEval<A.CypherValue>}
+
+def case_branch_pattern_comprehension():
+  {==}
+
+# a subquery's value comes from the hook's rows: COUNT counts them, EXISTS tests them
+def two_rows_hook(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<CypherSubqueryResult>:
+  R.eval_ok{subquery_result{db, 0, [Nil{}, Nil{}]}}
+
+law subquery_values_come_from_the_hook:
+  {[
+    eval_expression_with(~two_rows_hook, A.expr_binary{A.binary_add{}, A.expr_count_subquery{Nil{}}, A.expr_literal{A.cypher_integer{1}}}, path_database(), Nil{}, Nil{}, 256n),
+    eval_expression_with(~two_rows_hook, A.expr_list{[A.expr_exists_subquery{Nil{}}]}, path_database(), Nil{}, Nil{}, 256n)
+  ] == [
+    R.eval_ok{A.cypher_integer{3}},
+    R.eval_ok{A.cypher_list{[A.cypher_bool{True{}}]}}
+  ] : List<&2, R.CypherEval<A.CypherValue>>}
+
+def subquery_values_come_from_the_hook():
   {==}
