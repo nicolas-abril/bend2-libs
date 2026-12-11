@@ -154,4 +154,5 @@ def ENT(+pd: U.Pend, {BPRM}, {TPRM}, {HPRM}, +hb: {{U.is_bytes(U.bsd_mblock({B})
   +he = Equal.sym(List<&2, U.MEnt>, E0, E2, he1)
   U.MEntry{{blk, kind, bk, KNM(kind, hk), size, m, U.Fields{{fz, mode, fm, uid, fu, gid, fg, tm, ft, {MJ}, fj, {MN}, fn, hm}}, data, pad, rest, {{==}}, hd, hp, es1, r, he}}
 ''')
-open("bc9.bend", "w").write("".join(S))
+if __name__ == "__main__":
+    open("bc9.bend", "w").write("".join(S))
