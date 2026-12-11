@@ -54,6 +54,7 @@ import ./br8.bend as R8
 import ./bh4.bend as H4
 import ./bh5.bend as H5
 import ./bh9.bend as H9
+import ./hok.bend as HK
 import ./bc6.bend as C6
 import ./bc7.bend as C7
 import ./bc9.bend as C9
@@ -77,32 +78,18 @@ def MSTm({HP}, +data: {L}, +Rt: {L}, +es1: {ES}, +r: U.MTar<U.PNONE(), Rt, es1>,
   +h : Hd.Mh = {H}
   +hs : Hd.Mh = {HS}
   +ok = M1.HOK(N, h, data, okm)
-  +A1 = Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54))
-  +A2 = Bool.and(A1, Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))))
-  +A3 = Bool.and(A2, T.s_okn(N, path))
-  +A4 = Bool.and(A3, T.s_okn(N, uname))
-  +A5 = Bool.and(A4, T.s_okn(N, gname))
-  +A6 = Bool.and(A5, T.s_okn(N, link))
-  +A7 = Bool.and(A6, U32.is_lt(mode, 4096))
-  +k7 = Arr.BP.and.l(A7, U32.is_lt(ns, 1000000000), ok)
-  +hns = Arr.BP.and.r(A7, U32.is_lt(ns, 1000000000), ok)
-  +k6 = Arr.BP.and.l(A6, U32.is_lt(mode, 4096), k7)
-  +hmo = Arr.BP.and.r(A6, U32.is_lt(mode, 4096), k7)
-  +k5 = Arr.BP.and.l(A5, T.s_okn(N, link), k6)
-  +k4 = Arr.BP.and.l(A4, T.s_okn(N, gname), k5)
-  +k3 = Arr.BP.and.l(A3, T.s_okn(N, uname), k4)
-  +k2 = Arr.BP.and.l(A2, T.s_okn(N, path), k3)
-  +k1 = Arr.BP.and.l(A1, Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))), k2)
-  +hne0 = Arr.BP.and.r(A1, Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))), k2)
-  +h54 = Arr.BP.and.r(U32.is_le(48, kind), U32.is_le(kind, 54), k1)
-  +sl = Arr.BP.and.r(A5, T.s_okn(N, link), k6)
-  +sg = Arr.BP.and.r(A4, T.s_okn(N, gname), k5)
-  +su = Arr.BP.and.r(A3, T.s_okn(N, uname), k4)
-  +sp = Arr.BP.and.r(A2, T.s_okn(N, path), k3)
-  +np = Arr.BP.and.l(T.nchars_ok(path), Nat.is_lt(String.length(path), N), sp)
-  +nl = Arr.BP.and.l(T.nchars_ok(link), Nat.is_lt(String.length(link), N), sl)
-  +nu = Arr.BP.and.l(T.nchars_ok(uname), Nat.is_lt(String.length(uname), N), su)
-  +ng = Arr.BP.and.l(T.nchars_ok(gname), Nat.is_lt(String.length(gname), N), sg)
+  +hns = HK.NS(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +hmo = HK.MO(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +hne0 = HK.PNE(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +h54 = HK.K54(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +sl = HK.SL(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +sg = HK.SG(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +su = HK.SU(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +sp = HK.SP(N, path, kind, mode, uid, gid, T.size_of(data), mtime, ns, uname, gname, link, maj, min, ok)
+  +np = HK.NC(N, path, sp)
+  +nl = HK.NC(N, link, sl)
+  +nu = HK.NC(N, uname, su)
+  +ng = HK.NC(N, gname, sg)
   +hne = Nt.not.t(List.is_empty(&2, U32, BL.str_bytes(path)), Equal.sym(Bool, Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))), True{{}}, hne0))
   +hf = CF3.BELOW(64n, List.length(&2, U32, data), M1.MH.s(N, h, data, okm))
   +SZ = U64.to_nat(T.size_of(data))

@@ -35,6 +35,7 @@ import ./bh2.bend as H2
 import ./bh5.bend as H5
 import ./bh7.bend as H7
 import ./bh9.bend as H9
+import ./hok.bend as HK
 import ./bh10.bend as H10
 import ./bh11.bend as H11
 
@@ -93,18 +94,8 @@ def RHA({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +hbk = Equal.trans(Bool, U.is_bytes(M), BL.bytes_ok(M), True{{}}, H10.IBB(M), hby)
   +hM = BPAST(pre, M, rest, xs, hx2, H1.MBL(b))
   +e1 = H11.MRS({wa}, U.split(U.bpick(U.path_pax(P), EN, P)), U.f_id(mo), U.f_id(ui), U.f_id(gi), U.f_size(Z), U.f_mtime(neg, sec), kind, LKF, un, gn, U.bpick(dv, U.f_id(mj), U.ZDEV()), U.bpick(dv, U.f_id(mi), U.ZDEV()), H1.FIDL(mo), H1.FIDL(ui), H1.FIDL(gi), H1.FSZL(Z), H1.FMTL(neg, sec), H11.BPL(dv, mj), H11.BPL(dv, mi), rest, hx2, off, hoff, q, hq, n, hn, hM, hbk)
-  +A2 = Bool.and(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, P)))
-  +A3 = Bool.and(A2, T.s_okn(N, path))
-  +A4 = Bool.and(A3, T.s_okn(N, uname))
-  +A5 = Bool.and(A4, T.s_okn(N, gname))
-  +A6 = Bool.and(A5, T.s_okn(N, link))
-  +A7 = Bool.and(A6, U32.is_lt(mode, 4096))
-  +k6 = Arr.BP.and.l(A6, U32.is_lt(mode, 4096), Arr.BP.and.l(A7, U32.is_lt(ns, 1000000000), ok))
-  +k3 = Arr.BP.and.l(A3, T.s_okn(N, uname), Arr.BP.and.l(A4, T.s_okn(N, gname), Arr.BP.and.l(A5, T.s_okn(N, link), k6)))
-  +sp = Arr.BP.and.r(A2, T.s_okn(N, path), k3)
-  +k1 = Arr.BP.and.l(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, P)), Arr.BP.and.l(A2, T.s_okn(N, path), k3))
-  +h54 = Arr.BP.and.r(U32.is_le(48, kind), U32.is_le(kind, 54), k1)
-  +hz = H9.NZS(path, Arr.BP.and.l(T.nchars_ok(path), Nat.is_lt(String.length(path), N), sp))
+  +h54 = HK.K54(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
+  +hz = H9.NZS(path, HK.NC(N, path, HK.SP(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)))
   +pp = H7.PPF(P, kind, mo, ui, gi, Z, neg, sec, nn, un, gn, lk, mj, mi, he)
   +hf = Nt.not.f(U.split_fits(U.split(P)), Equal.sym(Bool, Bool.not(U.split_fits(U.split(P))), False{{}}, Nt.ORR(U.nonascii(P), Bool.not(U.split_fits(U.split(P))), pp)))
   +BLK0 = U.bsd_block(U.split(P), U.f_id(mo), U.f_id(ui), U.f_id(gi), U.f_size(Z), U.f_mtime(neg, sec), kind, LKF, un, gn, U.bpick(dv, U.f_id(mj), U.ZDEV()), U.bpick(dv, U.f_id(mi), U.ZDEV()))

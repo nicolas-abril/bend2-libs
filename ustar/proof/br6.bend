@@ -5,6 +5,7 @@
 # spec_of for any header h_okn accepts (RECS), given the path's pax
 # condition as SPEC's (pp, from the names' split).
 import Base
+import ./hok.bend as HK
 import ../SPEC.bend as U
 import ../ustar.bend as Ustar
 import ../hdr.bend as Hd
@@ -27,21 +28,10 @@ def SOK(+N: Nat, +s: String, +h: {T.s_okn(N, s) == True{} : Bool}) -> {Nat.is_lt
 
 # the four strings' bounds out of h_okn (&& nests to the left)
 def OKL(+N: Nat, +eN: {1n+Lk.Bd(14n) == N : Nat}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +size: U64.U64, +mtime: U64.U64, +ns: U32, +uname: String, +gname: String, +link: String, +maj: U32, +min: U32, +ok: {T.h_okn(N, Hd.Mh{path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min}) == True{} : Bool}) -> R5.Lens<path, uname, gname, link>:
-  +A2 = Bool.and(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, BL.str_bytes(path))))
-  +A3 = Bool.and(A2, T.s_okn(N, path))
-  +A4 = Bool.and(A3, T.s_okn(N, uname))
-  +A5 = Bool.and(A4, T.s_okn(N, gname))
-  +A6 = Bool.and(A5, T.s_okn(N, link))
-  +A7 = Bool.and(A6, U32.is_lt(mode, 4096))
-  +k7 = Arr.BP.and.l(A7, U32.is_lt(ns, 1000000000), ok)
-  +k6 = Arr.BP.and.l(A6, U32.is_lt(mode, 4096), k7)
-  +k5 = Arr.BP.and.l(A5, T.s_okn(N, link), k6)
-  +k4 = Arr.BP.and.l(A4, T.s_okn(N, gname), k5)
-  +k3 = Arr.BP.and.l(A3, T.s_okn(N, uname), k4)
-  +sl = Arr.BP.and.r(A5, T.s_okn(N, link), k6)
-  +sg = Arr.BP.and.r(A4, T.s_okn(N, gname), k5)
-  +su = Arr.BP.and.r(A3, T.s_okn(N, uname), k4)
-  +sp = Arr.BP.and.r(A2, T.s_okn(N, path), k3)
+  +sl = HK.SL(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
+  +sg = HK.SG(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
+  +su = HK.SU(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
+  +sp = HK.SP(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
   R5.Lens{NB(String.length(path), N, eN, SOK(N, path, sp)), NB(String.length(uname), N, eN, SOK(N, uname, su)), NB(String.length(gname), N, eN, SOK(N, gname, sg)), NB(String.length(link), N, eN, SOK(N, link, sl))}
 
 # Hd.recs is SPEC's bsd_recs of spec_of, for any header h_okn accepts

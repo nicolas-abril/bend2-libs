@@ -55,6 +55,7 @@ import ./bh1.bend as H1
 import ./bh2.bend as H2
 import ./bh5.bend as H5
 import ./bh9.bend as H9
+import ./hok.bend as HK
 import ./bh10.bend as H10
 import ./bh11.bend as H11
 import ./bh12.bend as H12
@@ -146,20 +147,9 @@ def RHB({win}, +path: String, +kind: U32, +mode: U32, +uid: U32, +gid: U32, +siz
   +eH2 = H11.MRS(d, hd, h2, xs, t, ht, hw, P1, {MSP}, {MF}, {ML}, rest, hx1, {nx}, hoff1, Q1, hQ1, n, hn, hM2, hbMB)
   +e1 = H14.PXH({wa}, XB, R, PAD, MB, rest, eX, lbX, eP, hbR, off, hoff, n, hn, X1.bs(U.path_of(XB)), eH1, X1.bs(U.path_of(MB)), X3.zs(MB), kind, eH2)
   # what the member's fields say
-  +A2 = Bool.and(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, P)))
-  +A3 = Bool.and(A2, T.s_okn(N, path))
-  +A4 = Bool.and(A3, T.s_okn(N, uname))
-  +A5 = Bool.and(A4, T.s_okn(N, gname))
-  +A6 = Bool.and(A5, T.s_okn(N, link))
-  +A7 = Bool.and(A6, U32.is_lt(mode, 4096))
-  +k6 = Arr.BP.and.l(A6, U32.is_lt(mode, 4096), Arr.BP.and.l(A7, U32.is_lt(ns, 1000000000), ok))
-  +k3 = Arr.BP.and.l(A3, T.s_okn(N, uname), Arr.BP.and.l(A4, T.s_okn(N, gname), Arr.BP.and.l(A5, T.s_okn(N, link), k6)))
-  +sp = Arr.BP.and.r(A2, T.s_okn(N, path), k3)
-  +k2 = Arr.BP.and.l(A2, T.s_okn(N, path), k3)
-  +k1 = Arr.BP.and.l(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, P)), k2)
-  +h54 = Arr.BP.and.r(U32.is_le(48, kind), U32.is_le(kind, 54), k1)
-  +hP = Nt.not.t(List.is_empty(&2, U32, P), Equal.sym(Bool, Bool.not(List.is_empty(&2, U32, P)), True{{}}, Arr.BP.and.r(Bool.and(U32.is_le(48, kind), U32.is_le(kind, 54)), Bool.not(List.is_empty(&2, U32, P)), k2)))
-  +hz = H9.NZS(path, Arr.BP.and.l(T.nchars_ok(path), Nat.is_lt(String.length(path), N), sp))
+  +h54 = HK.K54(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)
+  +hP = Nt.not.t(List.is_empty(&2, U32, P), Equal.sym(Bool, Bool.not(List.is_empty(&2, U32, P)), True{{}}, HK.PNE(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)))
+  +hz = H9.NZS(path, HK.NC(N, path, HK.SP(N, path, kind, mode, uid, gid, size, mtime, ns, uname, gname, link, maj, min, ok)))
   # the records
   +kvs = C2.bsd_kvs(b)
   +hB11 = R11(List.length(&2, U32, R), Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Pk.lenn(pre), Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(pre, XB)), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), Pk.lenn(R)), Nat.add(Nat.add(Pk.lenn(pre), 512n), List.length(&2, U32, R)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(R)), Pk.lenn(BL.app(pre, XB)), Nat.add(Pk.lenn(pre), 512n), X5.L.l2(pre, XB, lbX)), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(Pk.lenn(pre), 512n), z), Pk.lenn(R), List.length(&2, U32, R), Equal.sym(Nat, List.length(&2, U32, R), Pk.lenn(R), SL.LEN(R)))), Lk.Bd(d), X5.L.b3({L5}))
