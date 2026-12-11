@@ -6,6 +6,7 @@ import ./ProjectionEval.bend as PRJ
 import ./ProcedureEval.bend as PE
 import ./Parser.bend as P
 import ./QueryParser.bend as QP
+import ./Tokens.bend as T
 
 # Compile-time semantic analysis of a parsed query, run before evaluation.
 #
@@ -1632,7 +1633,7 @@ def sc_call(+ctx: SCtx, +scope: List<&2, SVar>, +call: A.CypherProcedureCall) ->
 
 # --- Queries -------------------------------------------------------------------
 
-def sq_clause(+ctx: SCtx, +scope: List<&2, SVar>, clause: A.CypherQueryClause) -> R.CypherEval<List<&2, SVar>>:
+def sq_clause(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, +scope: List<&2, SVar>, clause: A.CypherQueryClause) -> R.CypherEval<List<&2, SVar>>:
   match clause:
     case A.clause_reading{A.clause_match{_, pattern, where_expr}}:
       sc_match(scope, pattern, where_expr)
@@ -1642,6 +1643,8 @@ def sq_clause(+ctx: SCtx, +scope: List<&2, SVar>, clause: A.CypherQueryClause) -
       sproj(scope, projection, True{})
     case A.clause_reading{A.clause_call{call}}:
       sc_call(ctx, scope, call)
+    case A.clause_reading{A.clause_subquery{tokens}}:
+      hook(ctx, scope, tokens)
     case A.clause_updating{A.clause_create{pattern}}:
       sc_create(scope, True{}, pattern)
     case A.clause_updating{A.clause_merge{pattern, actions}}:
@@ -1667,7 +1670,7 @@ def wrap_updating(updates: List<&2, A.CypherUpdatingClause>) -> List<&2, A.Cyphe
     case update <> rest:
       A.clause_updating{update} <> wrap_updating(rest)
 
-def sq_clauses(+fuel: Nat, clauses: List<&2, A.CypherQueryClause>, +ctx: SCtx, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
+def sq_clauses(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +fuel: Nat, clauses: List<&2, A.CypherQueryClause>, +ctx: SCtx, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
   match fuel:
     case 0n:
       scope_ok(scope)
@@ -1683,12 +1686,12 @@ def sq_clauses(+fuel: Nat, clauses: List<&2, A.CypherQueryClause>, +ctx: SCtx, +
             tl => rbind(
               List<&2, SVar>,
               List<&2, SVar>,
-              sq_clauses(f, wrap_updating(updates), ctx, svar{variable, st_elem(tl)} <> scope),
-              inner => sq_clauses(f, rest, ctx, scope)
+              sq_clauses(~hook, f, wrap_updating(updates), ctx, svar{variable, st_elem(tl)} <> scope),
+              inner => sq_clauses(~hook, f, rest, ctx, scope)
             )
           )
         case clause <> rest:
-          rbind(List<&2, SVar>, List<&2, SVar>, sq_clause(ctx, scope, clause), next => sq_clauses(f, rest, ctx, next))
+          rbind(List<&2, SVar>, List<&2, SVar>, sq_clause(~hook, ctx, scope, clause), next => sq_clauses(~hook, f, rest, ctx, next))
 
 def projection_has_star(+projection: A.CypherProjection) -> Bool:
   match projection:
@@ -1706,11 +1709,11 @@ def sq_projection(+scope: List<&2, SVar>, projection: Maybe<&2, A.CypherProjecti
         post => R.eval_ok{Bool.pick(Maybe<&2, List<&2, String>>, projection_has_star(selected), None{}, Some{scope_names(post)})}
       )
 
-def sq_single(+ctx: SCtx, clauses: List<&2, A.CypherQueryClause>, projection: Maybe<&2, A.CypherProjection>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
+def sq_single(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, clauses: List<&2, A.CypherQueryClause>, projection: Maybe<&2, A.CypherProjection>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   rbind(
     List<&2, SVar>,
     Maybe<&2, List<&2, String>>,
-    sq_clauses(1024n, clauses, ctx, Nil{}),
+    sq_clauses(~hook, 1024n, clauses, ctx, Nil{}),
     scope => sq_projection(scope, projection)
   )
 
@@ -1730,14 +1733,14 @@ def columns_match(+left: Maybe<&2, List<&2, String>>, +right: Maybe<&2, List<&2,
     case _ _:
       True{}
 
-def sq_branch(+ctx: SCtx, query: A.CypherQuery) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
+def sq_branch(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, query: A.CypherQuery) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   match query:
     case A.query_single{clauses, projection}:
-      sq_single(ctx, clauses, projection)
+      sq_single(~hook, ctx, clauses, projection)
     case A.query_union{_, _}:
       R.eval_ok{None{}}
 
-def sq_union(branches: List<&2, A.CypherQuery>, +ctx: SCtx, +previous: Maybe<&2, List<&2, String>>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
+def sq_union(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +previous: Maybe<&2, List<&2, String>>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   match branches:
     case Nil{}:
       R.eval_ok{previous}
@@ -1745,21 +1748,21 @@ def sq_union(branches: List<&2, A.CypherQuery>, +ctx: SCtx, +previous: Maybe<&2,
       rbind(
         Maybe<&2, List<&2, String>>,
         Maybe<&2, List<&2, String>>,
-        sq_branch(ctx, branch),
+        sq_branch(~hook, ctx, branch),
         +columns => Bool.pick(
           R.CypherEval<Maybe<&2, List<&2, String>>>,
           columns_match(previous, columns),
-          sq_union(rest, ctx, columns),
+          sq_union(~hook, rest, ctx, columns),
           R.eval_error{serr("DifferentColumnsInUnion")}
         )
       )
 
-def sq_query(+ctx: SCtx, query: A.CypherQuery) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
+def sq_query(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, query: A.CypherQuery) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   match query:
     case A.query_single{clauses, projection}:
-      sq_single(ctx, clauses, projection)
+      sq_single(~hook, ctx, clauses, projection)
     case A.query_union{branches, _}:
-      sq_union(branches, ctx, None{})
+      sq_union(~hook, branches, ctx, None{})
 
 def binding_names(params: List<&2, R.CypherBinding>) -> List<&2, String>:
   match params:
@@ -1775,6 +1778,133 @@ def query_is_standalone_call(+query: A.CypherQuery) -> Bool:
     case _:
       False{}
 
+# --- CALL { subquery } --------------------------------------------------------------
+# A branch starts from the outer scope when its first clause is a WITH (which
+# imports outer variables), else from an empty scope. A returning subquery adds
+# its columns to the outer scope (a column may not rebind an outer variable); a
+# unit subquery (no RETURN) leaves the scope as it was. The hooks unroll the
+# nesting depth (a template argument must be a closed name).
+
+def sub_parse_end(token: T.CypherToken, +query: A.CypherQuery) -> Maybe<&2, A.CypherQuery>:
+  match token:
+    case T.cypher_token{T.token_eof{}, _, _}:
+      Some{query}
+    case _:
+      None{}
+
+def sub_parse_clauses(parsed: P.CypherParse<List<&2, A.CypherQueryClause>>) -> Maybe<&2, A.CypherQuery>:
+  match parsed:
+    case P.parse_error{_, _}:
+      None{}
+    case P.parse_ok{clauses, next_state}:
+      sub_parse_end(P.peek_token(next_state), A.query_single{clauses, None{}})
+
+def sub_parse_full(parsed: P.CypherParse<A.CypherQuery>, +tokens: List<&2, T.CypherToken>) -> Maybe<&2, A.CypherQuery>:
+  match parsed:
+    case P.parse_ok{query, next_state}:
+      sub_parse_end(P.peek_token(next_state), query)
+    case P.parse_error{_, _}:
+      sub_parse_clauses(QP.parse_query_clauses(P.cypher_parse_state{tokens, 0, 0}))
+
+def sub_parse(+tokens: List<&2, T.CypherToken>) -> Maybe<&2, A.CypherQuery>:
+  sub_parse_full(QP.parse_query(P.cypher_parse_state{tokens, 0, 0}), tokens)
+
+def clauses_lead_with_with(clauses: List<&2, A.CypherQueryClause>) -> Bool:
+  match clauses:
+    case A.clause_reading{A.clause_with{_}} <> _:
+      True{}
+    case _:
+      False{}
+
+def names_bound_in(names: List<&2, String>, +scope: List<&2, SVar>) -> Bool:
+  match names:
+    case Nil{}:
+      False{}
+    case name <> rest:
+      Bool.or(scope_has(name, scope), names_bound_in(rest, scope))
+
+# the outer scope after the subquery, given the scope its RETURN produced
+def sub_join(+outer: List<&2, SVar>, +post: Maybe<&2, List<&2, SVar>>) -> R.CypherEval<List<&2, SVar>>:
+  match post:
+    case None{}:
+      scope_ok(outer)
+    case Some{+columns}:
+      Bool.pick(
+        R.CypherEval<List<&2, SVar>>,
+        names_bound_in(scope_names(columns), outer),
+        scope_fail(serr("VariableAlreadyBound")),
+        scope_ok(List.append(&2, SVar, columns, outer))
+      )
+
+def sub_branch_post(+scope: List<&2, SVar>, projection: Maybe<&2, A.CypherProjection>) -> R.CypherEval<Maybe<&2, List<&2, SVar>>>:
+  match projection:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{selected}:
+      rbind(List<&2, SVar>, Maybe<&2, List<&2, SVar>>, sproj(scope, selected, False{}), post => R.eval_ok{Some{post}})
+
+def sub_branch(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, +outer: List<&2, SVar>, branch: A.CypherQuery) -> R.CypherEval<Maybe<&2, List<&2, SVar>>>:
+  match branch:
+    case A.query_single{+clauses, projection}:
+      rbind(
+        List<&2, SVar>,
+        Maybe<&2, List<&2, SVar>>,
+        sq_clauses(~hook, 1024n, clauses, ctx, Bool.pick(List<&2, SVar>, clauses_lead_with_with(clauses), outer, Nil{})),
+        scope => sub_branch_post(scope, projection)
+      )
+    case A.query_union{_, _}:
+      R.eval_ok{None{}}
+
+def maybe_post_is_none(+first: Maybe<&2, Maybe<&2, List<&2, SVar>>>) -> Bool:
+  match first:
+    case None{}:
+      True{}
+    case Some{_}:
+      False{}
+
+def sub_branches(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +outer: List<&2, SVar>, +first: Maybe<&2, Maybe<&2, List<&2, SVar>>>) -> R.CypherEval<List<&2, SVar>>:
+  match branches:
+    case Nil{}:
+      match first:
+        case None{}:
+          scope_ok(outer)
+        case Some{post}:
+          sub_join(outer, post)
+    case branch <> rest:
+      rbind(
+        Maybe<&2, List<&2, SVar>>,
+        List<&2, SVar>,
+        sub_branch(~hook, ctx, outer, branch),
+        +post => sub_branches(~hook, rest, ctx, outer, Bool.pick(Maybe<&2, Maybe<&2, List<&2, SVar>>>, maybe_post_is_none(first), Some{post}, first))
+      )
+
+def sub_check_query(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, +outer: List<&2, SVar>, parsed: Maybe<&2, A.CypherQuery>) -> R.CypherEval<List<&2, SVar>>:
+  match parsed:
+    case None{}:
+      scope_fail(serr("InvalidSyntax"))
+    case Some{A.query_single{clauses, projection}}:
+      sub_branches(~hook, [A.query_single{clauses, projection}], ctx, outer, None{})
+    case Some{A.query_union{branches, _}}:
+      sub_branches(~hook, branches, ctx, outer, None{})
+
+def sem_sub_0(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  scope_ok(scope)
+
+def sem_sub_1(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  sub_check_query(~sem_sub_0, ctx, scope, sub_parse(tokens))
+
+def sem_sub_2(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  sub_check_query(~sem_sub_1, ctx, scope, sub_parse(tokens))
+
+def sem_sub_3(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  sub_check_query(~sem_sub_2, ctx, scope, sub_parse(tokens))
+
+def sem_sub_4(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  sub_check_query(~sem_sub_3, ctx, scope, sub_parse(tokens))
+
+def sem_sub_5(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
+  sub_check_query(~sem_sub_4, ctx, scope, sub_parse(tokens))
+
 # The entry point: Ok when the query passes the analysis, else its error.
 def check_query(
   +query: A.CypherQuery,
@@ -1784,7 +1914,7 @@ def check_query(
   rbind(
     Maybe<&2, List<&2, String>>,
     Bool,
-    sq_query(sctx{binding_names(params), procedures, query_is_standalone_call(query)}, query),
+    sq_query(~sem_sub_5, sctx{binding_names(params), procedures, query_is_standalone_call(query)}, query),
     columns => R.eval_ok{True{}}
   )
 

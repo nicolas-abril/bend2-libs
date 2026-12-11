@@ -170,6 +170,8 @@ type CypherExpr is Data:
   expr_exists{pattern: CypherPattern}
   # EXISTS { ... }: the tokens between the braces, parsed and run as a query when evaluated
   expr_exists_subquery{tokens: List<&2, T.CypherToken>}
+  # COUNT { ... }: the number of rows the subquery yields
+  expr_count_subquery{tokens: List<&2, T.CypherToken>}
   expr_pattern_comprehension{
     variable: String,
     pattern: CypherPattern,
@@ -281,6 +283,8 @@ type CypherReadingClause is Data:
   }
   clause_with{projection: CypherProjection}
   clause_call{call: CypherProcedureCall}
+  # CALL { ... }: the tokens between the braces, parsed and run per row when evaluated
+  clause_subquery{tokens: List<&2, T.CypherToken>}
 
 type CypherYieldItem is Data:
   cypher_yield_item{

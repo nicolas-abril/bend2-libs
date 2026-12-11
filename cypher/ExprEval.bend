@@ -3109,6 +3109,8 @@ def eval_go(
             # evaluated in QueryEval (PatternExprEval.eval_expression with its hook)
             case A.expr_exists_subquery{_}:
               R.eval_error{R.runtime_unsupported_pattern{}}
+            case A.expr_count_subquery{_}:
+              R.eval_error{R.runtime_unsupported_pattern{}}
             case A.expr_pattern_comprehension{_, _, _, _}:
               R.eval_error{R.runtime_unsupported_pattern{}}
             case A.expr_count_star{}:

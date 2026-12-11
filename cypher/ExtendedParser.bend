@@ -662,6 +662,40 @@ def parse_exists_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A
 def parse_exists_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
   parse_exists_subquery.go(P.advance_state(P.advance_state(state)))
 
+# COUNT { ... }: like EXISTS { ... }, the number of rows instead
+def count_brace_start(state: P.CypherParseState) -> Bool:
+  match state:
+    case P.cypher_parse_state{tokens, _, _}:
+      match tokens:
+        case T.cypher_token{T.token_identifier{name}, _, _} <> T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
+          String.eq(String.to_lower(name), "count")
+        case _:
+          False{}
+
+def parse_count_subquery.result(
+  captured: Maybe<&2, CypherBraced>,
+  +after_open: P.CypherParseState
+) -> P.CypherParse<A.CypherExpr>:
+  match captured:
+    case None{}:
+      P.parse_error{"expected '}'", P.current_offset(after_open)}
+    case Some{cypher_braced{+inner, consumed}}:
+      Bool.pick(
+        P.CypherParse<A.CypherExpr>,
+        tokens_have_update(inner),
+        P.parse_error{"InvalidClauseComposition: a COUNT subquery cannot update", P.current_offset(after_open)},
+        P.parse_ok{A.expr_count_subquery{inner}, advance_n(consumed, after_open)}
+      )
+
+def parse_count_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  match after_open:
+    case P.cypher_parse_state{tokens, _, _}:
+      parse_count_subquery.result(capture_braced(tokens, 1n, Nil{}, 0n), after_open)
+
+# state is at COUNT, followed by '{'
+def parse_count_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherExpr>:
+  parse_count_subquery.go(P.advance_state(P.advance_state(state)))
+
 def pattern_expression_start(state: P.CypherParseState) -> Bool:
   match state:
     case P.cypher_parse_state{tokens, _, _}:
@@ -977,7 +1011,12 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_atom_after{extended_token_atom(token, state), minimum},
+                Bool.pick(
+                  CypherExprMode,
+                  count_brace_start(state),
+                  expr_atom_after{parse_count_subquery(state), minimum},
+                  expr_atom_after{extended_token_atom(token, state), minimum}
+                ),
                 token,
                 op,
                 accepted
