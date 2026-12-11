@@ -525,7 +525,7 @@ def pattern_after_paren(
     case None{}:
       False{}
 
-# The inside of a node pattern: [name] {:label} [{...} | $param] ')'. A
+# The inside of a node pattern: [name] {:label} [{...} | $param | WHERE ...] ')'. A
 # parenthesized expression like (4 ^ 3) - 1 is not one, so it stays arithmetic.
 def node_pattern_close(tokens: List<&2, T.CypherToken>) -> Bool:
   match tokens:
@@ -534,6 +534,9 @@ def node_pattern_close(tokens: List<&2, T.CypherToken>) -> Bool:
     case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _} <> _:
       True{}
     case T.cypher_token{T.token_parameter{_}, _, _} <> _:
+      True{}
+    # (n:L WHERE ...): a node pattern's own predicate
+    case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _} <> _:
       True{}
     case _:
       False{}

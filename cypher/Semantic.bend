@@ -1080,7 +1080,47 @@ def where_check(+scope: List<&2, SVar>, +where_expr: Maybe<&2, A.CypherExpr>) ->
 def after_type(+result: R.CypherEval<SType>, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
   rbind(SType, List<&2, SVar>, result, t => scope_ok(scope))
 
-def sc_match(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<List<&2, SVar>>:
+# A node pattern's own WHERE ((n:L WHERE n.x > 1)) sees the variables bound
+# before the pattern and the node's own, not the pattern's other variables.
+type SPred is Data:
+  spred{vars: List<&2, SVar>, expr: A.CypherExpr}
+
+def node_preds(+node: A.CypherNodePattern) -> List<&2, SPred>:
+  match node:
+    case A.cypher_node_pattern{_, _, _, Some{expr}}:
+      [spred{node_svars(node), expr}]
+    case _:
+      Nil{}
+
+def segments_preds(segments: List<&2, A.CypherRelationshipSegment>) -> List<&2, SPred>:
+  match segments:
+    case Nil{}:
+      Nil{}
+    case A.cypher_relationship_segment{_, node} <> rest:
+      List.append(&2, SPred, node_preds(node), segments_preds(rest))
+
+def parts_preds(parts: List<&2, A.CypherPatternPart>) -> List<&2, SPred>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{start, segments}} <> rest:
+      List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
+    case A.pattern_part_named{_, A.cypher_pattern_chain{start, segments}} <> rest:
+      List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
+
+def preds_check(preds: List<&2, SPred>, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
+  match preds:
+    case Nil{}:
+      sem_ok(st_bool{})
+    case spred{vars, expr} <> rest:
+      sbind(sx_default(List.append(&2, SVar, vars, scope), True{}, sagg_forbidden{}, expr), t => preds_check(rest, scope))
+
+def pattern_preds_check(+pattern: A.CypherPattern, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      preds_check(parts_preds(parts), scope)
+
+def sc_match_bound(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<List<&2, SVar>>:
   rbind(
     List<&2, SVar>,
     List<&2, SVar>,
@@ -1091,6 +1131,14 @@ def sc_match(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_expr: May
       sx_default(next, True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}),
       t => after_type(where_check(next, where_expr), next)
     )
+  )
+
+def sc_match(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<List<&2, SVar>>:
+  rbind(
+    List<&2, SVar>,
+    List<&2, SVar>,
+    after_type(pattern_preds_check(pattern, scope), scope),
+    +outer => sc_match_bound(outer, pattern, where_expr)
   )
 
 def sc_create(+scope: List<&2, SVar>, +directed: Bool, +pattern: A.CypherPattern) -> R.CypherEval<List<&2, SVar>>:
