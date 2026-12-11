@@ -69,6 +69,8 @@ def DRAT(+z: List<&2, U32>, +out: List<&2, U32>, +Q: Nat, +hQ: {S.p2(15n) == Q :
       LEA(Pk.lenn(out), Wc.qm(Q, Pk.lenn(t)), Wc.qm(Q, Pk.lenn(z)), MEMR(z, out, t, Q, hQ, k))
     case G.BadHeader{+t, +k, +cm, +flg, +rest, +ht, +bad}:
       LEA(Pk.lenn(out), Wc.qm(Q, Pk.lenn(t)), Wc.qm(Q, Pk.lenn(z)), MEMR(z, out, t, Q, hQ, k))
+    case G.BadHcrc{+t, +k, +flg, +hf, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +hs, +c0, +c1, +hbad, +rest, +ht}:
+      LEA(Pk.lenn(out), Wc.qm(Q, Pk.lenn(t)), Wc.qm(Q, Pk.lenn(z)), MEMR(z, out, t, Q, hQ, k))
     case G.BadCheck{+o1, +rest, +k, +body, +o2, +tail, +good, +crc, +isize, +hr, +bad, +ho}:
       +Yg = List.append(&2, U32, body, List.append(&2, U32, G.le32(G.crc32(o2)), List.append(&2, U32, G.le32(U32.from_nat(List.length(&2, U32, o2))), tail)))
       +r1 = MEMR(z, o1, rest, Q, hQ, k)
