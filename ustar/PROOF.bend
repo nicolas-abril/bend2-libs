@@ -17,6 +17,7 @@ import ./tar.bend as T
 import ./SPEC.bend as U
 import ../byte-words/lists.bend as BL
 import ./proof/br7.bend as R7
+import ./proof/bs_head.bend as BH
 
 # Restated over the metadata model (T.Member{h: Hd.Mh, data}) and not yet
 # proved here: archive, archive_bytes, head_len, head_bytes,
@@ -37,6 +38,11 @@ def Laws.padded(n):
 # 16, a value below N = 1 + Bd(14): below Bd(15))
 def Laws.record_len(key, val, hk, N, eN, hb):
   R7.RLN(key, val, hk, N, eN, hb)
+
+# the head is bsdtar's: proof/bs_head's HEADN (the records, proof/br*; the
+# 'x' and member blocks, proof/bs*; the bounds from h_okn)
+def Laws.head_spec(h, N, eN, ok):
+  BH.HEADN(h, N, eN, ok)
 
 # Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
