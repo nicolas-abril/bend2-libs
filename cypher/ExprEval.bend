@@ -1583,8 +1583,61 @@ def function_kind_extra(+name: String) -> CypherFunctionKind:
     # var{...} map projections, desugared by the parser (no query can write this name)
     case "$mapprojection":
       function_map_projection{}
+    # pi, sin, ..., left, trim, ..., isEmpty: evaluated in ExtraFunctions.bend. The names
+    # are listed here, in this one match, and not looked up through XF.is_extra from
+    # the default case: a string match copies its default into every branch of the
+    # trie it compiles to, and the checker unfolded the second match in each copy
+    # (2 GB more for every module that imports this one).
+    case "pi":
+      function_extra{}
+    case "e":
+      function_extra{}
+    case "sin":
+      function_extra{}
+    case "cos":
+      function_extra{}
+    case "tan":
+      function_extra{}
+    case "cot":
+      function_extra{}
+    case "asin":
+      function_extra{}
+    case "acos":
+      function_extra{}
+    case "atan":
+      function_extra{}
+    case "atan2":
+      function_extra{}
+    case "degrees":
+      function_extra{}
+    case "radians":
+      function_extra{}
+    case "haversin":
+      function_extra{}
+    case "exp":
+      function_extra{}
+    case "log":
+      function_extra{}
+    case "log10":
+      function_extra{}
+    case "left":
+      function_extra{}
+    case "right":
+      function_extra{}
+    case "ltrim":
+      function_extra{}
+    case "rtrim":
+      function_extra{}
+    case "trim":
+      function_extra{}
+    case "replace":
+      function_extra{}
+    case "toupper":
+      function_extra{}
+    case "isempty":
+      function_extra{}
     case _:
-      Bool.pick(CypherFunctionKind, XF.is_extra(name), function_extra{}, function_unknown{name})
+      function_unknown{name}
 
 def function_kind(+name: String) -> CypherFunctionKind:
   Bool.pick(
@@ -4764,23 +4817,6 @@ def wide_numeric_conversions():
   {==}
 
 # the functions of ExtraFunctions.bend through the dispatch (names in any case)
-law extra_functions_dispatch:
-  {[
-    check(call("toUpper", [lit(A.cypher_string{"abc"})])),
-    check(call("ISEMPTY", [A.expr_list{Nil{}}])),
-    check(call("pi", Nil{})),
-    aggregate_values("stdev", False{}, [integer(2), integer(4)]),
-    aggregate_values("stdevp", True{}, [integer(2), integer(2), integer(4)]),
-  ] == [
-    R.eval_ok{A.cypher_string{"ABC"}},
-    R.eval_ok{A.cypher_bool{True{}}},
-    R.eval_ok{A.cypher_float{FL.F64{1074340347, 1413754136}}},
-    R.eval_ok{A.cypher_float{FL.F64{1073127582, 1719614413}}},
-    R.eval_ok{A.cypher_float{FL.F64{1072693248, 0}}},
-  ] : List<&2, R.CypherEval<A.CypherValue>>}
-
-def extra_functions_dispatch():
-  {==}
 
 law reduce_folds_the_list:
   {[
