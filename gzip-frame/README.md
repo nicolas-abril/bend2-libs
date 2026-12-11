@@ -55,7 +55,8 @@ last member), each with its derivation (`G.Many` for several members).
 `SPEC.bend` also says what a reader must refuse: `Damaged<bytes, out>`
 (no bytes; members then bytes that cannot begin one; members then one
 whose header says another method than deflate (CM 8) or sets a reserved
-FLG bit; members then one whose CRC32 or ISIZE is not its data's).
+FLG bit; members then one with FHCRC set whose header CRC16 is not its
+header's; members then one whose CRC32 or ISIZE is not its data's).
 
 Two laws in `LAWS.bend` hold the code to it (proved):
 
@@ -122,6 +123,7 @@ and the bytes when it did).
 - `rejected`: bytes `SPEC.bend` calls damaged (`G.Damaged<z, out>`: no
   bytes; members, perhaps none, then bytes that cannot begin a member;
   members then one whose CM is not 8 or FLG sets a reserved bit;
+  members then one with FHCRC set whose header CRC16 is not its header's;
   members then one whose CRC32 or ISIZE is not its data's), z and the
   output up to the damage at most 1 GiB, packed at any depth with room
   for 8 more bytes, fail the check (the tar tool's `tar_gz_bad`).
