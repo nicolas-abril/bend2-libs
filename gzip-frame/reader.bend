@@ -59,8 +59,9 @@ type At is Type:
   AFirst{}
   AScan{flg: U32, hp: Hp}
 
-# the decoder, the member's CRC and count so far (mod 2^32), the output's
-# total (mod 2^32; not checked), the window byte up to which the CRC has
+# the decoder, the member's CRC and count so far (mod 2^32; in a scanned
+# header, AScan: the header's CRC so far and whether its CRC16 disagreed,
+# Gz.hc_run), the output's total (mod 2^32; not checked), the window byte up to which the CRC has
 # run, where the reader stands, whether the input window reaches the
 # input's end, and the status
 type Rd is Type:
@@ -98,10 +99,19 @@ def hd_scan(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +
 # the header's end q (Gz.gz_body_at) within the window with 1024 bytes
 # after it (the first block's header), or the input's end in the window:
 # the member's deflate data; else the header scanner
-def hd_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
+# the header's CRC16 (Gz.hcrc_at) right: the member's deflate data
+def hd_hc(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
+  (a, ok) = r
   match ok:
     case True{}:
       Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{}, eof, RGo{}}
+    case False{}:
+      Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, RBadData{}}
+
+def hd_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
+  match ok:
+    case True{}:
+      hd_hc(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
     case False{}:
       hd_scan(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof)
 
@@ -234,6 +244,27 @@ def hs_loop(fuel: Nat, st: Hz, +n: U32, +flg: U32) -> Hz:
           +h = hp
           hs_loop(k, hs_at(Words.byte_at(a, pp), pp, n, flg, h), n, flg)
 
+# the CRC16's bytes read before phase h (Gz.hc_run checks them): 2 - left
+# in HCrc{left}; 2 at the end if FHCRC is set; else none
+def hc_got(+flg: U32, +h: Hp) -> U32:
+  match h:
+    case HFix{left}:
+      0
+    case HXlo{}:
+      0
+    case HXhi{lo}:
+      0
+    case HExt{left}:
+      0
+    case HName{}:
+      0
+    case HCom{}:
+      0
+    case HCrc{left}:
+      (2 - left : U32)
+    case HEnd{}:
+      pick(U32.is_ne((flg .&. 2 : U32), 0), 2, 0)
+
 # the scan ended at the header's end q: the deflate data (as hd_ok: with
 # 1024 bytes after q in the window, or at the input's end), else more
 # input
@@ -244,30 +275,44 @@ def sc_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32,
     case False{}:
       Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, HEnd{}}, eof, RIn{}}
 
-# where the scan stopped: at the header's end (sc_ok), or at the window's
-# end: more input, or damage at the input's end (the header is cut short)
-def sc_at(open: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +hp: Hp, +total: U32, +eof: Bool) -> Rd:
-  match open:
-    case False{}:
+# where the scan stopped: at the header's end (sc_ok; its CRC16, if any,
+# right: good), or at the window's end: more input, or damage at the
+# input's end (the header is cut short). The header's CRC so far and the
+# CRC16's check go on in the reader's crc and cnt
+def sc_at(open: Bool, good: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +hp: Hp, +crc: U32, +bad: U32, +total: U32, +eof: Bool) -> Rd:
+  match open, good:
+    case False{}, True{}:
       sc_ok(eof || U32.is_le((q + 1024 : U32), n) && U32.is_le(q, (q + 1024 : U32)), a, out, q, pos, n, flg, total, eof)
-    case True{}:
-      Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, hp}, eof, rin(eof)}
+    case False{}, False{}:
+      Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, hp}, eof, RBadData{}}
+    case True{}, g:
+      Rd{at_byte(a, q, n, out, pos), crc, bad, total, pos, AScan{flg, hp}, eof, rin(eof)}
 
-def sc_end(h: Hz, out: Array<U32>, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
+def sc_hc(c: Gz.Hc, out: Array<U32>, +q: U32, +hp: Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
+  match c:
+    case Gz.Hc{a, crc, bad}:
+      +b = bad
+      sc_at(hs_open(hp), U32.is_eq(b, 0), a, out, q, pos, n, flg, hp, crc, b, total, eof)
+
+# the scan from byte p0 in phase h0 stopped at q in phase h1: the bytes
+# read before the CRC16 into the header's CRC, the CRC16's checked
+def sc_end(h: Hz, out: Array<U32>, +p0: U32, +h0: Hp, +crc: U32, +bad: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
   match h:
     case Hz{a, q, hp, go}:
       +qq = q
       +h1 = hp
-      sc_at(hs_open(h1), a, out, qq, pos, n, flg, h1, total, eof)
+      +g0 = hc_got(flg, h0)
+      +g1 = hc_got(flg, h1)
+      sc_hc(Gz.hc_run(a, p0, ((qq - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), out, qq, h1, pos, n, flg, total, eof)
 
-def st_scan(z: W.Wz, +flg: U32, +hp: Hp, +total: U32, +eof: Bool) -> Rd:
+def st_scan(z: W.Wz, +flg: U32, +hp: Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       match br:
         case D.Br{a, bp, n, buf, bc}:
           +p = bp
           +nn = n
-          sc_end(hs_loop(U32.to_nat((nn - p : U32)), Hz{a, p, hp, U32.is_lt(p, nn) && hs_open(hp)}, nn, flg), out, pos, nn, flg, total, eof)
+          sc_end(hs_loop(U32.to_nat((nn - p : U32)), Hz{a, p, hp, U32.is_lt(p, nn) && hs_open(hp)}, nn, flg), out, p, hp, crc, cnt, pos, nn, flg, total, eof)
 
 # A member's end
 # --------------
@@ -391,7 +436,7 @@ def step(at: At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U
     case AFirst{}:
       st_hdr(z, total, eof, AFirst{}, RBadData{})
     case AScan{flg, hp}:
-      st_scan(z, flg, hp, total, eof)
+      st_scan(z, flg, hp, crc, cnt, total, eof)
 
 # steps until the output window is full, more input is wanted, the input
 # is read, or damage

@@ -18,6 +18,8 @@ import ./gze.bend as Ge
 import ./gzwa.bend as Ga
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/gget.bend as Gg
+import ../../crc32/crc32.bend as Crc32
+import ../../crc32/proof/crc.bend as Crc
 
 # Projections
 # -----------
@@ -85,6 +87,11 @@ def kA(st: Gz.Sk) -> Array<U32>:
 def FA(fe: Ga.FinE) -> Array<U32>:
   match fe:
     case Ga.FinE{a, at, e}:
+      a
+
+def cvA(h: Gz.Hc) -> Array<U32>:
+  match h:
+    case Gz.Hc{a, crc, bad}:
       a
 
 # Running f once
@@ -513,9 +520,14 @@ def Q.gz_magic(r: Array<U32> & U32) -> QT(Array<U32> & Bool, mA, Gz.gz_magic(r),
     case (a, +v):
       (Gz.gz_magic((a, v)), ({==}, {==}))
 
+def Q.gz_head(r: Array<U32> & U32) -> QT(Array<U32> & Bool, mA, Gz.gz_head(r), rA(r)):
+  match r:
+    case (a, +v):
+      (Gz.gz_head((a, v)), ({==}, {==}))
+
 # Exported: the magic's read
 def Q.magic_at(a: Array<U32>, +p: U32) -> QT(Array<U32> & Bool, mA, Gz.magic_at(a, p), a):
-  SQ(Array<U32> & U32, Array<U32> & Bool, rA, mA, r => Gz.gz_magic(r), Words.le32_at(a, p), a, Q.le32(a, p), r => Q.gz_magic(r))
+  SQ(Array<U32> & U32, Array<U32> & Bool, rA, mA, r => Gz.gz_head(r), Words.le32_at(a, p), a, Q.le32(a, p), r => Q.gz_head(r))
 
 def Q.skip_n(r: Array<U32> & U32, +k: U32, +on: Bool) -> QT(Array<U32> & U32, rA, Gz.skip_n(r, k, on), rA(r)):
   match r:
@@ -580,6 +592,58 @@ def Q.gz_body_from(r: Array<U32> & U32, +p: U32, +n: U32) -> QT(Array<U32> & U32
 # Exported: the header's skips
 def Q.gz_body_at(a: Array<U32>, +p: U32, +n: U32) -> QT(Array<U32> & U32, rA, Gz.gz_body_at(a, p, n), a):
   SQ(Array<U32> & U32, Array<U32> & U32, rA, rA, r => Gz.gz_body_from(r, p, n), Words.byte_at(a, (p + 3 : U32)), a, Q.byte(a, (p + 3 : U32)), r => Q.gz_body_from(r, p, n))
+
+# the header CRC16's check (FHCRC): Crc32.fast keeps its array (crc32's
+# fast.ok, over any tree: TOFS), then hc_chk's byte reads
+def Q.fast.s(-a: Array<U32>, +s: U32, +n: U32, +c: U32, t: Sigma<&2, &2, Arr.D.BT, u => {Arr.AR.toArr(u) == a : Array<U32>}>) -> QT(Array<U32> & U32, rA, Crc32.fast(a, s, n, c), a):
+  match t:
+    case (+u, +h):
+      (Crc32.fast(Arr.AR.toArr(u), s, n, c), (Equal.cong(Array<U32>, Array<U32> & U32, b => Crc32.fast(b, s, n, c), Arr.AR.toArr(u), a, h), Equal.trans(Array<U32>, rA(Crc32.fast(Arr.AR.toArr(u), s, n, c)), Arr.AR.toArr(u), a, Equal.cong(Array<U32> & U32, Array<U32>, r => rA(r), Crc32.fast(Arr.AR.toArr(u), s, n, c), (Arr.AR.toArr(u), Crc.CV(u, s, n, c)), Crc.fast.ok(u, s, n, c)), h)))
+
+def Q.fast(a: Array<U32>, +s: U32, +n: U32, +c: U32) -> QT(Array<U32> & U32, rA, Crc32.fast(a, s, n, c), a):
+  Q.fast.s(a, s, n, c, Gg.TOFS(a))
+
+def Q.hc_byte(r: Array<U32> & U32, +j: U32, +crc: U32, +bad: U32) -> QT(Gz.Hc, cvA, Gz.hc_byte(r, j, crc, bad), rA(r)):
+  match r:
+    case (a, +b):
+      (Gz.hc_byte((a, b), j, crc, bad), ({==}, {==}))
+
+def Q.hc_chk(k: Nat, h: Gz.Hc, +s: U32, +j: U32) -> QT(Gz.Hc, cvA, Gz.hc_chk(k, h, s, j), cvA(h)):
+  match k, h:
+    case 0n, r:
+      (r, ({==}, {==}))
+    case 1n+i, Gz.Hc{a, +crc, +bad}:
+      SQ(Gz.Hc, Gz.Hc, cvA, cvA, x => Gz.hc_chk(i, x, (s + 1 : U32), (j + 1 : U32)), Gz.hc_byte(Words.byte_at(a, s), j, crc, bad), a, SQ(Array<U32> & U32, Gz.Hc, rA, cvA, t => Gz.hc_byte(t, j, crc, bad), Words.byte_at(a, s), a, Q.byte(a, s), t => Q.hc_byte(t, j, crc, bad)), x => Q.hc_chk(i, x, (s + 1 : U32), (j + 1 : U32)))
+
+def Q.hc_crc(r: Array<U32> & U32, +s: U32, +g0: U32, +g1: U32, +bad: U32) -> QT(Gz.Hc, cvA, Gz.hc_crc(r, s, g0, g1, bad), rA(r)):
+  match r:
+    case (a, +c):
+      Q.hc_chk(U32.to_nat((g1 - g0 : U32)), Gz.Hc{a, c, bad}, s, g0)
+
+# Exported: a header read in pieces (the scanner's) hands its array back
+def Q.hc_run(a: Array<U32>, +p: U32, +hb: U32, +g0: U32, +g1: U32, +crc: U32, +bad: U32) -> QT(Gz.Hc, cvA, Gz.hc_run(a, p, hb, g0, g1, crc, bad), a):
+  SQ(Array<U32> & U32, Gz.Hc, rA, cvA, r => Gz.hc_crc(r, (p + hb : U32), g0, g1, bad), Crc32.fast(a, p, hb, crc), a, Q.fast(a, p, hb, crc), r => Q.hc_crc(r, (p + hb : U32), g0, g1, bad))
+
+def Q.hc_ok(h: Gz.Hc) -> QT(Array<U32> & Bool, mA, Gz.hc_ok(h), cvA(h)):
+  match h:
+    case Gz.Hc{a, +crc, +bad}:
+      (Gz.hc_ok(Gz.Hc{a, crc, bad}), ({==}, {==}))
+
+def Q.hc_if(on: Bool, a: Array<U32>, +p: U32, +q: U32) -> QT(Array<U32> & Bool, mA, Gz.hc_if(on, a, p, q), a):
+  match on:
+    case True{}:
+      SQ(Gz.Hc, Array<U32> & Bool, cvA, mA, h => Gz.hc_ok(h), Gz.hc_run(a, p, ((q - 2 : U32) - p : U32), 0, 2, 0, 0), a, Q.hc_run(a, p, ((q - 2 : U32) - p : U32), 0, 2, 0, 0), h => Q.hc_ok(h))
+    case False{}:
+      ((a, True{}), ({==}, {==}))
+
+def Q.hc_flg(r: Array<U32> & U32, +p: U32, +q: U32) -> QT(Array<U32> & Bool, mA, Gz.hc_flg(r, p, q), rA(r)):
+  match r:
+    case (a, +f):
+      Q.hc_if(U32.is_ne((f .&. 2 : U32), 0), a, p, q)
+
+# Exported: the header CRC16's check hands its array back
+def Q.hcrc_at(a: Array<U32>, +p: U32, +q: U32) -> QT(Array<U32> & Bool, mA, Gz.hcrc_at(a, p, q), a):
+  SQ(Array<U32> & U32, Array<U32> & Bool, rA, mA, r => Gz.hc_flg(r, p, q), Words.byte_at(a, (p + 3 : U32)), a, Q.byte(a, (p + 3 : U32)), r => Q.hc_flg(r, p, q))
 
 # Exported: an inflate's end, read without its output array
 def Q.fin(st: Ge.Ie) -> QT(Ga.FinE, FA, Ga.s.fin(st), iA(st)):

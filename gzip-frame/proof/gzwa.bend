@@ -106,10 +106,26 @@ def s.wk_body(r: Array<U32> & U32, +at: U32, +n: U32) -> WkE:
   +qq = q
   s.wk_fin(s.fin(Ge.s.blocks(1n+U32.to_nat(n), Ge.Ie{D.Br{a, qq, n, 0, 0}, 4294966271, at, False{}})), at)
 
+def s.wk_hok(ok: Bool, a: Array<U32>, +q: U32, +at: U32, +n: U32) -> WkE:
+  match ok:
+    case True{}:
+      s.wk_body((a, q), at, n)
+    case False{}:
+      WbadDataE{}
+
+def s.wk_hcv(r: Array<U32> & Bool, +q: U32, +at: U32, +n: U32) -> WkE:
+  (a, ok) = r
+  s.wk_hok(ok, a, q, at, n)
+
+def s.wk_hdr(r: Array<U32> & U32, +pos: U32, +at: U32, +n: U32) -> WkE:
+  (a, q) = r
+  +qq = q
+  s.wk_hcv(Gz.hcrc_at(a, pos, qq), qq, at, n)
+
 def s.wk_ok(ok: Bool, a: Array<U32>, +pos: U32, +at: U32, +n: U32) -> WkE:
   match ok:
     case True{}:
-      s.wk_body(Gz.gz_body_at(a, pos, n), at, n)
+      s.wk_hdr(Gz.gz_body_at(a, pos, n), pos, at, n)
     case False{}:
       WbadDataE{}
 
@@ -186,10 +202,27 @@ def Q.body(r: Array<U32> & U32, out: Array<U32>, +at: U32, +n: U32) -> Sigma<&1,
     case (a, +q):
       SEQH(D.Inf, Ge.Ie, Gz.Wk, WkE, Ge.E, WE, x => Gz.wk_fin(Gz.fin(x), at, False{}), x => s.wk_fin(s.fin(x), at), D.blocks(1n+U32.to_nat(n), D.Inf{D.Br{a, q, n, 0, 0}, out, 4294966271, at, False{}}), Ge.s.blocks(1n+U32.to_nat(n), Ge.Ie{D.Br{a, q, n, 0, 0}, 4294966271, at, False{}}), Ge.Q.blocks(1n+U32.to_nat(n), D.Inf{D.Br{a, q, n, 0, 0}, out, 4294966271, at, False{}}), x => Q.fi(x, at))
 
+def Q.hok(ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_hcv((a, ok), out, q, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_hok(ok, a, q, at, n) : WkE}>:
+  match ok:
+    case True{}:
+      Q.body((a, q), out, at, n)
+    case False{}:
+      (Gz.WbadData{}, ({==}, {==}))
+
+def Q.hcv(r: Array<U32> & Bool, out: Array<U32>, +q: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_hcv(r, out, q, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_hcv(r, q, at, n) : WkE}>:
+  match r:
+    case (a, ok):
+      Q.hok(ok, a, out, q, at, n)
+
+def Q.hdr(r: Array<U32> & U32, out: Array<U32>, +pos: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_hdr(r, out, pos, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_hdr(r, pos, at, n) : WkE}>:
+  match r:
+    case (a, +q):
+      Q.hcv(Gz.hcrc_at(a, pos, q), out, q, at, n)
+
 def Q.ok(ok: Bool, a: Array<U32>, out: Array<U32>, +pos: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_magic((a, ok), out, pos, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_ok(ok, a, pos, at, n) : WkE}>:
   match ok:
     case True{}:
-      Q.body(Gz.gz_body_at(a, pos, n), out, at, n)
+      Q.hdr(Gz.gz_body_at(a, pos, n), out, pos, at, n)
     case False{}:
       (Gz.WbadData{}, ({==}, {==}))
 

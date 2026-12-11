@@ -69,7 +69,7 @@ CXL = [
     ("o0", lt("Qt", ln(P0), "False{}")), ("o1", lt("Qt", ln(P1), "False{}")),
     ("hbx", "{Sp.is_bytes(ex) == True{} : Bool}"), ("hbn", "{Sp.is_bytes(nm) == True{} : Bool}"), ("hbc", "{Sp.is_bytes(cm) == True{} : Bool}"),
     ("hxe", f"{{G.extra_ok.if(ex, {FE}) == True{{}} : Bool}}"), ("hnz", f"{{G.zstr_ok.if(nm, {FN}) == True{{}} : Bool}}"),
-    ("hcz", f"{{G.zstr_ok.if(cm, {FC}) == True{{}} : Bool}}"), ("hdr", L), ("h16e", f"{{G.hcrc_ok.if(hdr, c16, {FH}) == True{{}} : Bool}}"),
+    ("hcz", f"{{G.zstr_ok.if(cm, {FC}) == True{{}} : Bool}}"), ("h16e", f"{{H2.C2(c16, {FH}) == True{{}} : Bool}}"),
 ]
 CX = CPD + ", " + ", ".join(f"+{a}: {t}" for a, t in CXL)
 CA = CPA + ", " + ", ".join(a for a, t in CXL)
@@ -189,6 +189,34 @@ def A414(a: Nat) -> {Nat.add(4n, Nat.add(a, 10n)) == Nat.add(a, 14n) : Nat}:
 def C16L(+c16: List<&2, U32>, +v: U32, +h: {G.bytes_eq(c16, G.le16(v)) == True{} : Bool}) -> {Pk.lenn(c16) == 2n : Nat}:
   Gh.C16(c16, (v .&. 255 : U32), ((v >> 8n : U32) .&. 255 : U32), h)
 
+# a CRC16 of FHCRC's shape (gch2's C2) when set has length 2
+def C2L(c16: List<&2, U32>, +h: {H2.C2(c16, True{}) == True{} : Bool}) -> {Pk.lenn(c16) == 2n : Nat}:
+  match c16:
+    case Nil{}:
+      Nt.clash.ft({Pk.lenn(Nil{}) == 2n : Nat}, h)
+    case Con{+a, +r}:
+      match r:
+        case Nil{}:
+          Nt.clash.ft({Pk.lenn(Con{a, Nil{}}) == 2n : Nat}, h)
+        case Con{+b, +r2}:
+          match r2:
+            case Nil{}:
+              {==}
+            case Con{+c, +r3}:
+              Nt.clash.ft({Pk.lenn(Con{a, Con{b, Con{c, r3}}}) == 2n : Nat}, h)
+
+# a CRC16 of C2's shape with bytes: the flag is set
+def ON.c(b: Bool, +xs: List<&2, U32>, +h: {H2.C2(xs, b) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> {b == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      match xs:
+        case Nil{}:
+          Nt.clash.ft({False{} == True{} : Bool}, hne)
+        case Con{+x, +t}:
+          Nt.clash.ft({False{} == True{} : Bool}, h)
+
 # 2^32 beyond a bound on the window: X <= |z| + c, c <= 2^17
 def ZKU(+X: Nat, +Z: Nat, +c: Nat, +hc: {Nat.is_lt(c, 131073n) == True{} : Bool}, +h: {Nat.is_lt(X, 1n+Nat.add(Z, c)) == True{} : Bool}, +hK: {Nat.is_lt(Nat.add(Z, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.is_lt(X, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
   Nt.le.lt(X, Nat.add(Z, 131072n), Arr.C4.Nat.up(32n, 1n), Nt.le.trans(X, Nat.add(Z, c), Nat.add(Z, 131072n), h, Nt.add.le.r(Z, c, 131072n, hc)), hK)
@@ -289,9 +317,9 @@ def HW5({CX}, +g3: {lt(Z, ln(P3), 'False{}')}, +q2: U32, +es2: {{Gz.skip_nul(Gz.
           +hq3c = Equal.trans(Nat, U32.to_nat(q3), {NADD(P2, 'cm')}, {ln(P3)}, hq3, Equal.sym(Nat, {ln(P3)}, {NADD(P2, 'cm')}, {LA(P2, 'cm')}))
           +ecutP = {RR(Z, 'Qt', ln(P4), 'True{}', f'Equal.sym(Nat, {ln(P4)}, Qt, hQ)', 'hcut')}
           +hk = Gh.WK(z, {P3}, c16, g3, ecutP)
-          +ef = Gh.ON.h({FH}, hdr, c16, h16e, Gh.POS(Nat.sub({Z}, {ln(P3)}), {ln('c16')}, hk))
-          +hbe = Equal.trans(Bool, G.hcrc_ok.if(hdr, c16, True{{}}), G.hcrc_ok.if(hdr, c16, {FH}), True{{}}, Equal.cong(Bool, Bool, b => G.hcrc_ok.if(hdr, c16, b), True{{}}, {FH}, Equal.sym(Bool, {FH}, True{{}}, ef)), h16e)
-          +e2 = C16L(c16, (G.crc32(hdr) .&. 65535 : U32), hbe)
+          +ef = ON.c({FH}, c16, h16e, Gh.POS(Nat.sub({Z}, {ln(P3)}), {ln('c16')}, hk))
+          +hbe = Equal.trans(Bool, H2.C2(c16, True{{}}), H2.C2(c16, {FH}), True{{}}, Equal.cong(Bool, Bool, b => H2.C2(c16, b), True{{}}, {FH}, Equal.sym(Bool, {FH}, True{{}}, ef)), h16e)
+          +e2 = C2L(c16, hbe)
           +eQ = Equal.trans(Nat, Qt, {ln(P4)}, Nat.add({ln(P3)}, 2n), Equal.sym(Nat, {ln(P4)}, Qt, hQ), Equal.trans(Nat, {ln(P4)}, {NADD(P3, 'c16')}, Nat.add({ln(P3)}, 2n), {LA(P3, 'c16')}, Equal.cong(Nat, Nat, x => Nat.add({ln(P3)}, x), {ln('c16')}, 2n, e2)))
           +hN = {RR(Z, 'Qt', f'Nat.add({ln(P3)}, 2n)', 'True{}', 'eQ', 'hcut')}
           +hV = VLE(Nat.add({ln(P3)}, 2n), {Z}, 2n, {{==}}, Nt.add.le.l({ln(P3)}, {Z}, 2n, Nt.nlt.le({ln(P3)}, {Z}, g3)))
@@ -387,7 +415,7 @@ TOP = (f"+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_l
        f"+hQ: {{{ln(P4)} == Qt : Nat}}, +hcut: {lt(Z, 'Qt', 'True{}')}, "
        "+hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, "
        "+hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, "
-       f"+hdr: {L}, +h16: {{G.hcrc_ok(flg, hdr, c16) == True{{}} : Bool}}")
+       "+h16: {H2.C2(c16, G.flag(flg, 1n)) == True{} : Bool}")
 
 
 def FLX(name, pred, fl, flagi, h):
@@ -422,7 +450,7 @@ def HWC({TOP}) -> Gh.HQ({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), 
   +e40 = Equal.trans(Nat, Nat.add({ln('W')}, 14n), Nat.add(4n, Nat.add({ln('W')}, 10n)), Nat.add(4n, {ln(P0)}), Equal.sym(Nat, Nat.add(4n, Nat.add({ln('W')}, 10n)), Nat.add({ln('W')}, 14n), A414({ln('W')})), Equal.cong(Nat, Nat, x => Nat.add(4n, x), Nat.add({ln('W')}, 10n), {ln(P0)}, Equal.sym(Nat, {ln(P0)}, Nat.add({ln('W')}, 10n), {LA('W', F10)})))
   +hb4 = RL(Nat.add({ln('W')}, 14n), Nat.add(4n, {ln(P0)}), Lk.Bd(d), True{{}}, e40, Gh.W14({ln('W')}, {Z}, Lk.Bd(d), h4, hL15))
   +hz0 = Equal.trans({L}, z, List.take(&2, U32, {ZF}, {Z}), List.take(&2, U32, BL.app({P0}, {R0}), {Z}), hzf, Equal.cong({L}, {L}, l => List.take(&2, U32, l, {Z}), {ZF}, BL.app({P0}, {R0}), Equal.sym({L}, BL.app({P0}, {R0}), {ZF}, Lk.app.assoc(W, {F10}, {R0}))))
-{FLX('hxe', 'G.extra_ok.if(ex, {})', FE, '2n', 'hx')}{FLX('hnz', 'G.zstr_ok.if(nm, {})', FN, '3n', 'hnm')}{FLX('hcz', 'G.zstr_ok.if(cm, {})', FC, '4n', 'hcm')}{FLX('h16e', 'G.hcrc_ok.if(hdr, c16, {})', FH, '1n', 'h16')}  HQR({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {WALK()}, {Z}, {KZ}, eW, HW1(Nat.is_lt({ln(P0)}, {Z}), {CA}, h4, {{==}}))
+{FLX('hxe', 'G.extra_ok.if(ex, {})', FE, '2n', 'hx')}{FLX('hnz', 'G.zstr_ok.if(nm, {})', FN, '3n', 'hnm')}{FLX('hcz', 'G.zstr_ok.if(cm, {})', FC, '4n', 'hcm')}{FLX('h16e', 'H2.C2(c16, {})', FH, '1n', 'h16')}  HQR({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {WALK()}, {Z}, {KZ}, eW, HW1(Nat.is_lt({ln(P0)}, {Z}), {CA}, h4, {{==}}))
 """)
 
 sys.stdout.write("".join(out))

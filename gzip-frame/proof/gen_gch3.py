@@ -57,28 +57,28 @@ def GB.s4(+d: Nat, +z: %(L)s, +n: U32, +flg: U32, +P3: %(L)s, +c16: %(L)s, +q3: 
           (q4, (Equal.trans(%(P)s, %(T)s, %(K3)s, %(AQ4)s, e3, e4), Equal.trans(Nat, U32.to_nat(q4), Nat.add(Pk.lenn(P3), Pk.lenn(c16)), Pk.lenn(BL.app(P3, c16)), t4, Equal.sym(Nat, Pk.lenn(BL.app(P3, c16)), Nat.add(Pk.lenn(P3), Pk.lenn(c16)), Lk.lenn.app(P3, c16)))))
 ''' % dict(L=L, T=T, K3=K(aq('q3')), P=P, RS4=RS(K(aq('q3')), 'Nat.add(Pk.lenn(P3), Pk.lenn(c16))'), RSO=RS(T, 'Pk.lenn(BL.app(P3, c16))'), AQ4=aq('q4')))
 out.append('''# FCOMMENT skipped: FHCRC next
-def GB.s3(%(C)s, +n: U32, +flg: U32, +P2: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz3: {z == BL.app(BL.app(P2, cm), BL.app(c16, rest)) : %(L)s}, +hdr: %(L)s, +h16: {G.hcrc_ok.if(hdr, c16, %(D1)s) == True{} : Bool}, +q2: U32, +e2: {%(T)s == %(KN4)s : %(P)s}, s3: %(RS3)s) -> %(RSO)s:
+def GB.s3(%(C)s, +n: U32, +flg: U32, +P2: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz3: {z == BL.app(BL.app(P2, cm), BL.app(c16, rest)) : %(L)s}, +h16: {H2.C2(c16, %(D1)s) == True{} : Bool}, +q2: U32, +e2: {%(T)s == %(KN4)s : %(P)s}, s3: %(RS3)s) -> %(RSO)s:
   match s3:
     case (+q3, r3):
       match r3:
         case (+e3, +t3):
-          GB.s4(d, z, n, flg, BL.app(P2, cm), c16, q3, Equal.trans(%(P)s, %(T)s, %(KN4)s, %(K3)s, e2, Equal.cong(%(P)s, %(P)s, r => %(Kr)s, %(N4q2)s, %(AQ3)s, e3)), H2.SK(d, h2, z, hL, BL.app(P2, cm), c16, rest, hz3, q3, Equal.trans(Nat, U32.to_nat(q3), Nat.add(Pk.lenn(P2), Pk.lenn(cm)), Pk.lenn(BL.app(P2, cm)), t3, Equal.sym(Nat, Pk.lenn(BL.app(P2, cm)), Nat.add(Pk.lenn(P2), Pk.lenn(cm)), Lk.lenn.app(P2, cm))), hdr, %(D1)s, h16))
+          GB.s4(d, z, n, flg, BL.app(P2, cm), c16, q3, Equal.trans(%(P)s, %(T)s, %(KN4)s, %(K3)s, e2, Equal.cong(%(P)s, %(P)s, r => %(Kr)s, %(N4q2)s, %(AQ3)s, e3)), H2.SK2(d, h2, z, hL, BL.app(P2, cm), c16, rest, hz3, q3, Equal.trans(Nat, U32.to_nat(q3), Nat.add(Pk.lenn(P2), Pk.lenn(cm)), Pk.lenn(BL.app(P2, cm)), t3, Equal.sym(Nat, Pk.lenn(BL.app(P2, cm)), Nat.add(Pk.lenn(P2), Pk.lenn(cm)), Lk.lenn.app(P2, cm))), %(D1)s, h16))
 ''' % dict(C=C, L=L, T=T, P=P, D1=D[1], KN4=K(N4(aq('q2'))), N4q2=N4(aq('q2')), K3=K(aq('q3')), Kr=K('r'), AQ3=aq('q3'), RS3=RS(N4(aq('q2')), 'Nat.add(Pk.lenn(P2), Pk.lenn(cm))'), RSO=RS(T, 'Pk.lenn(BL.app(BL.app(P2, cm), c16))')))
 out.append('''# FNAME skipped: FCOMMENT next
-def GB.s2(%(C)s, %(N)s, +flg: U32, +P1: %(L)s, +nm: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz2: {z == BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))) : %(L)s}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hc: {G.zstr_ok.if(cm, %(D4)s) == True{} : Bool}, +hdr: %(L)s, +h16: {G.hcrc_ok.if(hdr, c16, %(D1)s) == True{} : Bool}, +q1: U32, +e1: {%(T)s == %(KN4N3)s : %(P)s}, s2: %(RS2)s) -> %(RSO)s:
+def GB.s2(%(C)s, %(N)s, +flg: U32, +P1: %(L)s, +nm: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz2: {z == BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))) : %(L)s}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hc: {G.zstr_ok.if(cm, %(D4)s) == True{} : Bool}, +h16: {H2.C2(c16, %(D1)s) == True{} : Bool}, +q1: U32, +e1: {%(T)s == %(KN4N3)s : %(P)s}, s2: %(RS2)s) -> %(RSO)s:
   match s2:
     case (+q2, r2):
       match r2:
         case (+e2, +t2):
-          GB.s3(d, hd, h2, z, hL, n, flg, BL.app(P1, nm), cm, c16, rest, Equal.trans(%(L)s, z, BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))), BL.app(BL.app(BL.app(P1, nm), cm), BL.app(c16, rest)), hz2, Equal.sym(%(L)s, BL.app(BL.app(BL.app(P1, nm), cm), BL.app(c16, rest)), BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))), Lk.app.assoc(BL.app(P1, nm), cm, BL.app(c16, rest)))), hdr, h16, q2, Equal.trans(%(P)s, %(T)s, %(KN4N3)s, %(KN4q2)s, e1, Equal.cong(%(P)s, %(P)s, r => %(KN4r)s, %(N3q1)s, %(AQ2)s, e2)), H2.SN(d, hd, h2, z, hL, n, hn, BL.app(P1, nm), cm, BL.app(c16, rest), hz2, q2, Equal.trans(Nat, U32.to_nat(q2), Nat.add(Pk.lenn(P1), Pk.lenn(nm)), Pk.lenn(BL.app(P1, nm)), t2, Equal.sym(Nat, Pk.lenn(BL.app(P1, nm)), Nat.add(Pk.lenn(P1), Pk.lenn(nm)), Lk.lenn.app(P1, nm))), %(D4)s, hc, hbc))
+          GB.s3(d, hd, h2, z, hL, n, flg, BL.app(P1, nm), cm, c16, rest, Equal.trans(%(L)s, z, BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))), BL.app(BL.app(BL.app(P1, nm), cm), BL.app(c16, rest)), hz2, Equal.sym(%(L)s, BL.app(BL.app(BL.app(P1, nm), cm), BL.app(c16, rest)), BL.app(BL.app(P1, nm), BL.app(cm, BL.app(c16, rest))), Lk.app.assoc(BL.app(P1, nm), cm, BL.app(c16, rest)))), h16, q2, Equal.trans(%(P)s, %(T)s, %(KN4N3)s, %(KN4q2)s, e1, Equal.cong(%(P)s, %(P)s, r => %(KN4r)s, %(N3q1)s, %(AQ2)s, e2)), H2.SN(d, hd, h2, z, hL, n, hn, BL.app(P1, nm), cm, BL.app(c16, rest), hz2, q2, Equal.trans(Nat, U32.to_nat(q2), Nat.add(Pk.lenn(P1), Pk.lenn(nm)), Pk.lenn(BL.app(P1, nm)), t2, Equal.sym(Nat, Pk.lenn(BL.app(P1, nm)), Nat.add(Pk.lenn(P1), Pk.lenn(nm)), Lk.lenn.app(P1, nm))), %(D4)s, hc, hbc))
 ''' % dict(C=C, N=N, L=L, T=T, P=P, D1=D[1], D4=D[4], KN4N3=K(N4(N3(aq('q1')))), N3q1=N3(aq('q1')), KN4q2=K(N4(aq('q2'))), KN4r=K(N4('r')), AQ2=aq('q2'), RS2=RS(N3(aq('q1')), 'Nat.add(Pk.lenn(P1), Pk.lenn(nm))'), RSO=RS(T, 'Pk.lenn(BL.app(BL.app(BL.app(P1, nm), cm), c16))')))
 out.append('''# FEXTRA skipped: FNAME next
-def GB.s1(%(C)s, %(N)s, +flg: U32, +P0: %(L)s, +ex: %(L)s, +nm: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz1: {z == BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))) : %(L)s}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hn3: {G.zstr_ok.if(nm, %(D3)s) == True{} : Bool}, +hc: {G.zstr_ok.if(cm, %(D4)s) == True{} : Bool}, +hdr: %(L)s, +h16: {G.hcrc_ok.if(hdr, c16, %(D1)s) == True{} : Bool}, +e0: {%(T)s == %(KN4N3E2)s : %(P)s}, s1: %(RS1)s) -> %(RSO)s:
+def GB.s1(%(C)s, %(N)s, +flg: U32, +P0: %(L)s, +ex: %(L)s, +nm: %(L)s, +cm: %(L)s, +c16: %(L)s, +rest: %(L)s, +hz1: {z == BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))) : %(L)s}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hn3: {G.zstr_ok.if(nm, %(D3)s) == True{} : Bool}, +hc: {G.zstr_ok.if(cm, %(D4)s) == True{} : Bool}, +h16: {H2.C2(c16, %(D1)s) == True{} : Bool}, +e0: {%(T)s == %(KN4N3E2)s : %(P)s}, s1: %(RS1)s) -> %(RSO)s:
   match s1:
     case (+q1, r1):
       match r1:
         case (+e1, +t1):
-          GB.s2(d, hd, h2, z, hL, n, hn, flg, BL.app(P0, ex), nm, cm, c16, rest, Equal.trans(%(L)s, z, BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))), BL.app(BL.app(BL.app(P0, ex), nm), BL.app(cm, BL.app(c16, rest))), hz1, Equal.sym(%(L)s, BL.app(BL.app(BL.app(P0, ex), nm), BL.app(cm, BL.app(c16, rest))), BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))), Lk.app.assoc(BL.app(P0, ex), nm, BL.app(cm, BL.app(c16, rest))))), hbc, hc, hdr, h16, q1, Equal.trans(%(P)s, %(T)s, %(KN4N3E2)s, %(KN4N3q1)s, e0, Equal.cong(%(P)s, %(P)s, r => %(KN4N3r)s, %(E2a)s, %(AQ1)s, e1)), H2.SN(d, hd, h2, z, hL, n, hn, BL.app(P0, ex), nm, BL.app(cm, BL.app(c16, rest)), hz1, q1, Equal.trans(Nat, U32.to_nat(q1), Nat.add(Pk.lenn(P0), Pk.lenn(ex)), Pk.lenn(BL.app(P0, ex)), t1, Equal.sym(Nat, Pk.lenn(BL.app(P0, ex)), Nat.add(Pk.lenn(P0), Pk.lenn(ex)), Lk.lenn.app(P0, ex))), %(D3)s, hn3, hbn))
+          GB.s2(d, hd, h2, z, hL, n, hn, flg, BL.app(P0, ex), nm, cm, c16, rest, Equal.trans(%(L)s, z, BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))), BL.app(BL.app(BL.app(P0, ex), nm), BL.app(cm, BL.app(c16, rest))), hz1, Equal.sym(%(L)s, BL.app(BL.app(BL.app(P0, ex), nm), BL.app(cm, BL.app(c16, rest))), BL.app(BL.app(P0, ex), BL.app(nm, BL.app(cm, BL.app(c16, rest)))), Lk.app.assoc(BL.app(P0, ex), nm, BL.app(cm, BL.app(c16, rest))))), hbc, hc, h16, q1, Equal.trans(%(P)s, %(T)s, %(KN4N3E2)s, %(KN4N3q1)s, e0, Equal.cong(%(P)s, %(P)s, r => %(KN4N3r)s, %(E2a)s, %(AQ1)s, e1)), H2.SN(d, hd, h2, z, hL, n, hn, BL.app(P0, ex), nm, BL.app(cm, BL.app(c16, rest)), hz1, q1, Equal.trans(Nat, U32.to_nat(q1), Nat.add(Pk.lenn(P0), Pk.lenn(ex)), Pk.lenn(BL.app(P0, ex)), t1, Equal.sym(Nat, Pk.lenn(BL.app(P0, ex)), Nat.add(Pk.lenn(P0), Pk.lenn(ex)), Lk.lenn.app(P0, ex))), %(D3)s, hn3, hbn))
 ''' % dict(C=C, N=N, L=L, T=T, P=P, D1=D[1], D3=D[3], D4=D[4], KN4N3E2=K(N4(N3(E2(aq(S10))))), E2a=E2(aq(S10)), KN4N3q1=K(N4(N3(aq('q1')))), KN4N3r=K(N4(N3('r'))), AQ1=aq('q1'), RS1=RS(E2(aq(S10)), 'Nat.add(Pk.lenn(P0), Pk.lenn(ex))'), RSO=RS(T, 'Pk.lenn(BL.app(BL.app(BL.app(BL.app(P0, ex), nm), cm), c16))')))
 R1 = 'BL.app(nm, BL.app(cm, BL.app(c16, rest)))'
 if AT:
@@ -96,7 +96,7 @@ def WA(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: %(L)s, +hL: {N
 
 # Exported: gz_body_from at w of a Member's header (as gch3.bend's GB) after
 # W, w its length, ends after the header and its CRC16
-def GB(+w: U32, %(C)s, %(N)s, +W: %(L)s, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, %(HP)s, +hz: {z == BL.app(W, BL.app(%(P0)s, BL.app(ex, %(R1)s))) : %(L)s}, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hdr: %(L)s, +h16: {G.hcrc_ok(flg, hdr, c16) == True{} : Bool}) -> %(RSO)s:
+def GB(+w: U32, %(C)s, %(N)s, +W: %(L)s, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, %(HP)s, +hz: {z == BL.app(W, BL.app(%(P0)s, BL.app(ex, %(R1)s))) : %(L)s}, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +h16: {H2.C2(c16, %(D1)s) == True{} : Bool}) -> %(RSO)s:
   +P0 = BL.app(W, %(P0)s)
   +X = BL.app(ex, %(R1)s)
   +Y3 = BL.app([flg, m0, m1, m2, m3, xfl, os], X)
@@ -105,16 +105,49 @@ def GB(+w: U32, %(C)s, %(N)s, +W: %(L)s, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat
   +hz3 = Equal.trans(%(L)s, z, BL.app(W, BL.app([31, 139, 8], Y3)), BL.app(BL.app(W, [31, 139, 8]), Y3), hz, Equal.sym(%(L)s, BL.app(BL.app(W, [31, 139, 8]), Y3), BL.app(W, BL.app([31, 139, 8], Y3)), Lk.app.assoc(W, [31, 139, 8], Y3)))
   +hp3 = WA(d, h2, z, hL, w, W, hw, 3, [31, 139, 8], {==}, Y3, hz3)
   +hp10 = WA(d, h2, z, hL, w, W, hw, 10, %(P0)s, {==}, X, hzW)
-  GB.s1(w, d, hd, h2, z, hL, n, hn, flg, P0, ex, nm, cm, c16, rest, hz1, hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), hdr, Equal.trans(Bool, G.hcrc_ok.if(hdr, c16, %(D1)s), G.hcrc_ok.if(hdr, c16, G.flag(flg, 1n)), True{}, Equal.cong(Bool, Bool, b => G.hcrc_ok.if(hdr, c16, b), %(D1)s, G.flag(flg, 1n), H1.FL1(flg)), h16), Equal.cong(%(P)s, %(P)s, r => Gz.gz_body_from(r, w, n), Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, BL.app(W, [31, 139, 8]), Y3, hz3, (w + 3 : U32), hp3), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, P0, ex, %(R1)s, hzW, (w + 10 : U32), hp10, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
+  GB.s1(w, d, hd, h2, z, hL, n, hn, flg, P0, ex, nm, cm, c16, rest, hz1, hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), h16, Equal.cong(%(P)s, %(P)s, r => Gz.gz_body_from(r, w, n), Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, BL.app(W, [31, 139, 8]), Y3, hz3, (w + 3 : U32), hp3), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, P0, ex, %(R1)s, hzW, (w + 10 : U32), hp10, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
 ''' % dict(C=C, N=N, HP=HP, L=L, P0=P0, P=P, A=A, R1=R1, D1=D[1], D2=D[2], D3=D[3], D4=D[4], RSO=RS(T, 'Pk.lenn(%s)' % P4.replace(P0, 'BL.app(W, %s)' % P0))))
 (out.append if not AT else (lambda x: None))('''# Exported: gz_body of a Member's header (FLG a byte; FEXTRA, FNAME,
 # FCOMMENT, FHCRC as SPEC.bend's Member has them, each a list of bytes)
 # ends after the header and its CRC16
-def GB(%(C)s, %(N)s, %(HP)s, +hz: {z == BL.app(%(P0)s, BL.app(ex, %(R1)s)) : %(L)s}, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hdr: %(L)s, +h16: {G.hcrc_ok(flg, hdr, c16) == True{} : Bool}) -> %(RSO)s:
-  GB.s1(d, hd, h2, z, hL, n, hn, flg, %(P0)s, ex, nm, cm, c16, rest, Equal.trans(%(L)s, z, BL.app(%(P0)s, BL.app(ex, %(R1)s)), BL.app(BL.app(%(P0)s, ex), %(R1)s), hz, Equal.sym(%(L)s, BL.app(BL.app(%(P0)s, ex), %(R1)s), BL.app(%(P0)s, BL.app(ex, %(R1)s)), Lk.app.assoc(%(P0)s, ex, %(R1)s))), hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), hdr, Equal.trans(Bool, G.hcrc_ok.if(hdr, c16, %(D1)s), G.hcrc_ok.if(hdr, c16, G.flag(flg, 1n)), True{}, Equal.cong(Bool, Bool, b => G.hcrc_ok.if(hdr, c16, b), %(D1)s, G.flag(flg, 1n), H1.FL1(flg)), h16), Equal.cong(%(P)s, %(P)s, r => Gz.gz_body(r, n), Words.byte_at(%(A)s, 3), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, 3), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, [31, 139, 8], BL.app([flg, m0, m1, m2, m3, xfl, os], BL.app(ex, %(R1)s)), hz, 3, {==}), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, %(P0)s, ex, %(R1)s, hz, 10, {==}, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
+def GB(%(C)s, %(N)s, %(HP)s, +hz: {z == BL.app(%(P0)s, BL.app(ex, %(R1)s)) : %(L)s}, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hbx: {Sp.is_bytes(ex) == True{} : Bool}, +hbn: {Sp.is_bytes(nm) == True{} : Bool}, +hbc: {Sp.is_bytes(cm) == True{} : Bool}, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +h16: {H2.C2(c16, %(D1)s) == True{} : Bool}) -> %(RSO)s:
+  GB.s1(d, hd, h2, z, hL, n, hn, flg, %(P0)s, ex, nm, cm, c16, rest, Equal.trans(%(L)s, z, BL.app(%(P0)s, BL.app(ex, %(R1)s)), BL.app(BL.app(%(P0)s, ex), %(R1)s), hz, Equal.sym(%(L)s, BL.app(BL.app(%(P0)s, ex), %(R1)s), BL.app(%(P0)s, BL.app(ex, %(R1)s)), Lk.app.assoc(%(P0)s, ex, %(R1)s))), hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), h16, Equal.cong(%(P)s, %(P)s, r => Gz.gz_body(r, n), Words.byte_at(%(A)s, 3), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, 3), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, [31, 139, 8], BL.app([flg, m0, m1, m2, m3, xfl, os], BL.app(ex, %(R1)s)), hz, 3, {==}), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, %(P0)s, ex, %(R1)s, hz, 10, {==}, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
 ''' % dict(C=C, N=N, HP=HP, L=L, P0=P0, P=P, A=A, R1=R1, D1=D[1], D2=D[2], D3=D[3], D4=D[4], RSO=RS(T, 'Pk.lenn(%s)' % P4)))
 
 if AT:
     for k in ['1', '2', '3', '4']:
         out = [o.replace('def GB.s%s(' % k, 'def GB.s%s(+w: U32, ' % k).replace('GB.s%s(d' % k, 'GB.s%s(w, d' % k) for o in out]
+# GBc: the walk given the CRC16's shape (H2.C2); GB: given SPEC's hcrc_ok
+import re
+D1 = D[1]
+res = []
+for o in out:
+    if 'def GB(' in o:
+        i = o.index('def GB(')
+        head = o[:i]
+        sig = o[i:o.index('\n', i)]
+        ps = sig[len('def GB('):sig.rindex(') -> ')]
+        names = []
+        depth = 0
+        cur = ''
+        for ch in ps:
+            if ch in '{<(':
+                depth += 1
+            if ch in '}>)':
+                depth -= 1
+            if ch == ',' and depth == 0:
+                names.append(cur)
+                cur = ''
+            else:
+                cur += ch
+        names.append(cur)
+        names = [nm.strip().lstrip('+').split(':')[0] for nm in names]
+        args = ', '.join(names[:-1])
+        ret = sig[sig.rindex(') -> ') + 5:-1]
+        gsig = sig.replace('+h16: {H2.C2(c16, %s) == True{} : Bool})' % D1, '+hdr: List<&2, U32>, +h16: {G.hcrc_ok(flg, hdr, c16) == True{} : Bool})')
+        res.append(head.rstrip('\n') + '\n' + o[i:].replace('def GB(', 'def GBc(', 1).replace('# Exported: gz_body', '# gz_body'))
+        res.append('# Exported: GBc with SPEC\'s hcrc_ok\n%s\n  GBc(%s, H2.C2.of(hdr, c16, %s, Equal.trans(Bool, G.hcrc_ok.if(hdr, c16, %s), G.hcrc_ok.if(hdr, c16, G.flag(flg, 1n)), True{}, Equal.cong(Bool, Bool, b => G.hcrc_ok.if(hdr, c16, b), %s, G.flag(flg, 1n), H1.FL1(flg)), h16)))\n' % (gsig, args, D1, D1, D1))
+    else:
+        res.append(o)
+out = res
 print('\n'.join(out).rstrip('\n'))

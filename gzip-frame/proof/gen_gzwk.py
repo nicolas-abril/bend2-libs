@@ -97,24 +97,29 @@ FXN = FX(NEW('isize'))
 
 BP = ('+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: %s, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}') % L
 BPA = 'd, hd, h2, z, hL, n, hn'
+HDRM = 'G.header(flg, mtime, xfl, osb, ex, nm, cm)'
+HBF = ('+flg: U32, +hf: {U32.is_lt(flg, 32) == True{} : Bool}, +mtime: %(L)s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}, +xfl: U32, +osb: U32, +ex: %(L)s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: %(L)s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, '
+       '+cm: %(L)s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hby: {Sp.is_bytes(%(H)s) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +c0: U32, +c1: U32, +hbad: {G.hcrc_ok(flg, %(H)s, [c0, c1]) == False{} : Bool}, +rest: %(L)s, +ht: {t == List.append(&2, U32, %(H)s, Con{c0, Con{c1, rest}}) : %(L)s}') % dict(L=L, H=HDRM)
+HBFA = 'flg, hf, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, hs, c0, c1, hbad, rest, ht'
 BAD = '{Bool.and(U32.is_eq(crc, %s), U32.is_eq(isize, %s)) == False{} : Bool}' % (CRo, SZ2)
 HDMF = '+hdmF: %s' % FALSE('Gz.dm(%s, n)' % AZ)
 # the one member's facts at depth E1 (gzw8 MFR, tail [])
 FPP = ('%s, %s, +crc: U32, +isize: U32, +o2: %s, +bad: %s, +he1: %s, +h2e1: %s, +hbo: %s, +hvd: {U32.to_nat(BL.len(o2)) == Pk.lenn(o2) : Nat}, '
-       '+hob: {Sp.is_bytes(o2) == True{} : Bool}, +q: U32, +hm: {Gz.magic_at(%s, 0) == (%s, True{}) : Array<U32> & Bool}, +hq: {Gz.gz_body_at(%s, 0, n) == (%s, q) : %s}, '
+       '+hob: {Sp.is_bytes(o2) == True{} : Bool}, +q: U32, +hm: {Gz.magic_at(%s, 0) == (%s, True{}) : Array<U32> & Bool}, +hq: {Gz.gz_body_at(%s, 0, n) == (%s, q) : %s}, +hh: {Gz.hcrc_at(%s, 0, q) == (%s, True{}) : Array<U32> & Bool}, '
        '+PRE: %s, +en: U32, +hen: {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, +hzP: {z == BL.app(PRE, %s) : %s}, +k: U32, +hk: {U32.to_nat(k) == Pk.lenn(%s) : Nat}, '
        '+hfin: {%s == Gz.Fin{%s, %s, k, en} : Gz.Fin}') % (
     BP, HDMF, L, BAD, lt(E1, '32n'), lt('2n+%s' % E1, '32n'), lt('Pk.lenn(o2)', 'Lk.Bd(%s)' % E1),
-    AZ, AZ, AZ, AZ, PR, L, R8, L, HO, FX(A10), AZ, A1)
-FPA = '%s, hdmF, crc, isize, o2, bad, he1, h2e1, hbo, hvd, hob, q, hm, hq, PRE, en, hen, hzP, k, hk, hfin' % BPA
-MFN = ['+hob', '+q', '+hm', '+hq', '+PRE', '+en', '+hen', '+hzP', '+k', '+hk', '+hfin']
+    AZ, AZ, AZ, AZ, PR, AZ, AZ, L, R8, L, HO, FX(A10), AZ, A1)
+FPA = '%s, hdmF, crc, isize, o2, bad, he1, h2e1, hbo, hvd, hob, q, hm, hq, hh, PRE, en, hen, hzP, k, hk, hfin' % BPA
+MFN = ['+hob', '+q', '+hm', '+hq', '+hh', '+PRE', '+en', '+hen', '+hzP', '+k', '+hk', '+hfin']
 
 out = []
 w = out.append
 w('''# Multi-member gzip, part 20: LAWS.bend's rejected (PROOF-PLAN.md in
 # gralha-deflate, "Multi-member gzip"). dm fails on damaged bytes: no
-# member where one must start (gzwf MAGF, after gzwe's walk over the
-# members), or a member's check (gzwj DMB). decode_verified's fast path is
+# member where one must start (Stray bytes, or BadHeader's CM or FLG:
+# gzwf MAGF, after gzwe's walk over the members), or a member's check
+# (gzwj DMB). decode_verified's fast path is
 # dm when a first member has bytes after it (gzwc UT.m); for the bad member
 # alone it checks the member's own trailer, which fails: its ISIZE is not
 # the output's count, or it is and the CRC is not the output's (FP).
@@ -137,6 +142,7 @@ import ./gzwe.bend as We
 import ./gzwf.bend as Wf
 import ./gzwi.bend as Wi
 import ./gzwj.bend as Wj
+import ./ghb.bend as Hb
 import ../../crc32/crc32.bend as Crc32
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
@@ -148,6 +154,10 @@ import ../../byte-words/lists.bend as BL
 
 # Helpers
 # -------
+
+# the walk at t (after Wt, at wt), wherever it stands, fails
+def BDT(+d: Nat, +z: List<&2, U32>, +n: U32, +out: List<&2, U32>, +t: List<&2, U32>) -> Type:
+  @Wt: List<&2, U32> -> @wt: U32 -> @att: U32 -> {z == BL.app(Wt, t) : List<&2, U32>} -> {U32.to_nat(wt) == Pk.lenn(Wt) : Nat} -> {Gz.wk_magic(Gz.magic_at(H2.AZ(d, z), wt), Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(out) >> 2n) + 3 : U32)), Lk.rev_onto(out, []))), wt, att, n, False{}) == Gz.WbadData{} : Gz.Wk}
 
 def GCF2(x: Bool, y: Bool, -a: Array<U32>, +m: U32, +h: {y == False{} : Bool}) -> %(G2)s:
   match x:
@@ -173,6 +183,10 @@ def NE(+t: %(L)s, +h: {List.is_empty(&2, U32, t) == False{} : Bool}) -> %(NEt)s:
       Nt.clash.ft(%(NEt)s, Equal.sym(Bool, True{}, False{}, h))
     case Con{+x, +r}:
       {==}
+
+# Exported: a list that begins with four bytes has bytes
+def NE4(+t: %(L)s, +cm: U32, +flg: U32, +rest: %(L)s, +ht: {t == List.append(&2, U32, [31, 139, cm, flg], rest) : %(L)s}) -> %(NEt)s:
+  Equal.trans(Bool, Nat.is_lt(0n, Pk.lenn(t)), Nat.is_lt(0n, Pk.lenn(List.append(&2, U32, [31, 139, cm, flg], rest))), True{}, Equal.cong(%(L)s, Bool, l => Nat.is_lt(0n, Pk.lenn(l)), t, List.append(&2, U32, [31, 139, cm, flg], rest), ht), {==})
 
 # Exported: a front part is no longer than the whole
 def LB(+a: %(L)s, +b: %(L)s, +c: %(L)s, +h: {c == %(AB)s : %(L)s}) -> {Nat.is_lt(Pk.lenn(a), 1n+Pk.lenn(c)) == True{} : Bool}:
@@ -228,8 +242,9 @@ fpo_true = chain('Bool', P('Gz.dv_check(Words.le32_at(%s, %s), Wc.Fo(%s), k, isi
 eE = chain('Ga.FinE', 'Ga.Ef(%s)' % FXN, [
     ('Ga.Ef(%s)' % FX(A10), 'Ga.FEN(d, z, q, n, isize, %s, 0)' % E1),
     ('Ga.FinE{%s, k, en}' % AZ, cong('Gz.Fin', 'Ga.FinE', 'f => Ga.Ef(f)', FX(A10), 'Gz.Fin{%s, %s, k, en}' % (AZ, A1), 'hfin'))])
-fps_true = chain('Bool', P('Gz.dv_body(Gz.gz_body_at(%s, 0, n), n, isize)' % AZ), [
-    (P('Gz.dv_body((%s, q), n, isize)' % AZ), cong(PR, 'Bool', 'r => %s' % P('Gz.dv_body(r, n, isize)'), 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+fps_true = chain('Bool', P('Gz.dv_hdr(Gz.gz_body_at(%s, 0, n), n, isize)' % AZ), [
+    (P('Gz.dv_hdr((%s, q), n, isize)' % AZ), cong(PR, 'Bool', 'r => %s' % P('Gz.dv_hdr(r, n, isize)'), 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    (P('Gz.dv_body((%s, q), n, isize)' % AZ), cong('Array<U32> & Bool', 'Bool', 'r => %s' % P('Gz.dv_hcv(r, q, n, isize)'), 'Gz.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     (P('Wc.DV2(Ga.Ef(%s), Wc.Fo(%s), n, isize)' % (FXN, FXN)), cong('Gz.Gv', 'Bool', 'g => Gz.passed(g)', 'Gz.dv_fin(%s, n, isize)' % FXN, 'Wc.DV2(Ga.Ef(%s), Wc.Fo(%s), n, isize)' % (FXN, FXN), 'Wc.DF(%s, n, isize)' % FXN)),
     (P('Wc.DV2(Ga.FinE{%s, k, en}, Wc.Fo(%s), n, isize)' % (AZ, FXN)), cong('Ga.FinE', 'Bool', 'f => %s' % P('Wc.DV2(f, Wc.Fo(%s), n, isize)' % FXN), 'Ga.Ef(%s)' % FXN, 'Ga.FinE{%s, k, en}' % AZ, eE)),
     ('False{}', 'FP.o(U32.is_eq(en, %s), %s)' % (N8, FPA))])
@@ -281,14 +296,14 @@ Q1 = 'Gz.walk(1n+U32.to_nat(n), Gz.Wgo{%s, %s, 0, 0}, n, False{})' % (AZ, A(e0, 
 PW = lambda s: P('Ga.dE(Ga.WE(%s), n)' % s)
 WAT = lambda b: 'Gz.wk_at(%s, %s, %s, wt, att, n, False{})' % (b, AZ, AHf)
 WMG = lambda r: 'Gz.wk_magic(%s, %s, wt, att, n, False{})' % (r, AHf)
-SP = '%s, +out: %s, +ok: {BL.large(out) == True{} : Bool}, +t: %s, +k: G.Members<z, out, t>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +h0t: %s, +hid: {G.ids_ok(t) == False{} : Bool}' % (BP, L, L, lt('0n', 'Pk.lenn(t)'))
-SPA = '%s, out, ok, t, k, isb, h0t, hid' % BPA
+SP = '%s, +out: %s, +ok: {BL.large(out) == True{} : Bool}, +t: %s, +k: G.Members<z, out, t>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +h0t: %s, bd: BDT(d, z, n, out, t)' % (BP, L, L, lt('0n', 'Pk.lenn(t)'))
+SPA = '%s, out, ok, t, k, isb, h0t, bd' % BPA
 MWP = '+Wt: %s, +wt: U32, +att: U32, +hz: {z == BL.app(Wt, t) : %s}, +hwt: {U32.to_nat(wt) == Pk.lenn(Wt) : Nat}, +hatt: {U32.to_nat(att) == Pk.lenn(%s) : Nat}' % (L, L, HFo)
 MWA = 'Wt, wt, att, hz, hwt, hatt'
 sd_chain = chain('Bool', PW(Q1), [
     (PW('Gz.walk(1n+g, Gz.Wgo{%s, %s, wt, att}, n, False{})' % (AZ, AHf)), cong('Gz.Wk', 'Bool', 's => %s' % PW('s'), Q1, 'Gz.walk(1n+g, Gz.Wgo{%s, %s, wt, att}, n, False{})' % (AZ, AHf), 'eqW')),
     (PW('Gz.walk(g, %s, n, False{})' % WAT('False{}')), cong('Bool', 'Bool', 'b => %s' % PW('Gz.walk(g, %s, n, False{})' % WAT('b')), 'U32.is_eq(wt, n)', 'False{}', 'W9.HNE(Wt, t, z, wt, n, hwt, hn, hz, h0t)')),
-    (PW('Gz.walk(g, Gz.WbadData{}, n, False{})'), cong('Array<U32> & Bool', 'Bool', 'r => %s' % PW('Gz.walk(g, %s, n, False{})' % WMG('r')), 'Gz.magic_at(%s, wt)' % AZ, '(%s, False{})' % AZ, 'Wf.MAGF(d, hd, h2, z, hL, Wt, wt, hwt, t, hz, Wf.IBR(z, Wt, t, hz, isb), hid)')),
+    (PW('Gz.walk(g, Gz.WbadData{}, n, False{})'), cong('Gz.Wk', 'Bool', 's => %s' % PW('Gz.walk(g, s, n, False{})'), WAT('False{}'), 'Gz.WbadData{}', 'bd(Wt, wt, att, hz, hwt)')),
     ('False{}', cong('Gz.Wk', 'Bool', 's => %s' % PW('s'), 'Gz.walk(g, Gz.WbadData{}, n, False{})', 'Gz.WbadData{}', 'Wj.WBD(g, n, False{})'))])
 MWn = ['+Wt', '+wt', '+att', '+f2', '+hz', '+hwt', '+hatt', '+hf2', '+eqW']
 w('''# Stray bytes
@@ -304,14 +319,28 @@ def SD.s(f2: Nat, %(SP)s, %(MWP)s, +hf2: {Nat.is_lt(Pk.lenn(t), f2) == True{} : 
 def SD.w(%(SP)s, r: We.MW(d, z, %(e0)s, [], %(HFo)s, t, 0, 0, n, False{}, 1n+U32.to_nat(n))) -> {%(PW1)s == False{} : Bool}:
 %(m)s
 
-# Exported: dm fails at bytes after the members that cannot begin one
-def SD(%(SP)s) -> %(GD)s:
+# dm fails at bytes after the members where the walk fails (bd)
+def SDG(%(SP)s) -> %(GD)s:
   +he = Lk.OUT.e(out, ok)
   +h2e = Lk.OUT.e2(out, ok)
   +hO = Nt.le.refl(Pk.lenn(out))
   Equal.trans(Bool, %(PDM)s, %(PW1)s, False{}, Equal.cong(Gz.Gv, Bool, g => Gz.passed(g), Gz.dm(%(AZ)s, n), Ga.dE(Ga.WE(%(Q1)s), n), Ga.DM(d, z, n, %(e0)s)), SD.w(%(SPA)s, We.MWG(d, hd, h2, z, hL, n, hn, %(e0)s, he, h2e, 4294966271, {==}, S.p2(15n), {==}, [], 0, {==}, [], 0, {==}, %(HFo)s, RB(out, out, ok, hO), R30(out, out, ok, hO), False{}, out, {==}, t, z, {==}, k, 1n+U32.to_nat(n), Wj.HF(z, n, hn))))
 ''' % dict(SP=SP, MWP=MWP, Q1=Q1, AZ=AZ, AHf=AHf, PW1=PW(Q1), sd=sd_chain, e0=e0, HFo=HFo, GD=FALSE('Gz.dm(%s, n)' % AZ), PDM=P('Gz.dm(%s, n)' % AZ), SPA=SPA,
            m=matchn(MWn, 'SD.s(f2, %s, %s, hf2, eqW)' % (SPA, MWA), 2)))
+SPH = SP.replace('bd: BDT(d, z, n, out, t)', '+hid: {Wf.hd_ok(t) == False{} : Bool}')
+WMGt = 'Gz.wk_magic(Gz.magic_at(%s, wt), %s, wt, att, n, False{})' % (AZ, AHf)
+w('''# no member at t: the walk there fails (gzwf MAGF)
+def SD.b(%(BP)s, +out: %(L)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hid: {Wf.hd_ok(t) == False{} : Bool}, +Wt: %(L)s, +wt: U32, +att: U32, +hz: {z == BL.app(Wt, t) : %(L)s}, +hwt: {U32.to_nat(wt) == Pk.lenn(Wt) : Nat}) -> {%(WMGt)s == Gz.WbadData{} : Gz.Wk}:
+  Equal.cong(Array<U32> & Bool, Gz.Wk, r => %(WMGr)s, Gz.magic_at(%(AZ)s, wt), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, Wt, wt, hwt, t, hz, Wf.IBR(z, Wt, t, hz, isb), hid))
+
+# Exported: dm fails at bytes after the members that cannot begin one
+def SD(%(SPH)s) -> %(GD)s:
+  SDG(%(SPA)s)
+''' % dict(SPH=SPH, GD=FALSE('Gz.dm(%s, n)' % AZ), BP=BP, L=L, WMGt=WMGt, WMGr=WMG('r'), AZ=AZ, SPA=SPA.replace(', bd', ', Wt => wt => att => hz => hwt => SD.b(%s, out, t, isb, hid, Wt, wt, att, hz, hwt)' % BPA)))
+w('''# a BadHcrc member at t: the walk there fails (ghb HBW.m)
+def SD.h(%(BP)s, +out: %(L)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, %(HBF)s, +Wt: %(L)s, +wt: U32, +att: U32, +hz: {z == BL.app(Wt, t) : %(L)s}, +hwt: {U32.to_nat(wt) == Pk.lenn(Wt) : Nat}) -> {%(WMGt)s == Gz.WbadData{} : Gz.Wk}:
+  Hb.HBW.m(%(BPA)s, t, Wf.IBR(z, Wt, t, hz, isb), %(HBFA)s, Wt, wt, hwt, hz, %(AHf)s, att, False{})
+''' % dict(BP=BP, L=L, HBF=HBF, WMGt=WMGt, BPA=BPA, HBFA=HBFA, AHf=AHf))
 
 # ---------------------------------------------------------------------------
 # decode_verified
@@ -331,7 +360,7 @@ w('''# decode_verified
 # ---------------
 
 # Exported: no member at 0
-def M0(%(BP)s, +t: %(L)s, +hz: {z == t : %(L)s}, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hid: {G.ids_ok(t) == False{} : Bool}) -> %(GDV)s:
+def M0(%(BP)s, +t: %(L)s, +hz: {z == t : %(L)s}, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hid: {Wf.hd_ok(t) == False{} : Bool}) -> %(GDV)s:
   Equal.cong(Array<U32> & Bool, Bool, r => Gz.passed(Gz.dv_magic(r, n)), Gz.magic_at(%(AZ)s, 0), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, [], 0, {==}, t, hz, Wf.IBR(z, [], t, hz, isb), hid))
 
 # Exported: a first member at 0, no longer than out, with bytes after it
@@ -373,26 +402,41 @@ w('''def BC.k(%(BP)s, %(HDMF)s, %(OKP)s, %(KP2)s, k: G.Members<z, o1, rest>) -> 
     case G.More{+o1a, +rest1, +m, +o2a, +k2, +hoa}:
       FM(%(BPA)s, hdmF, out, ok, o1a, rest1, m, Nt.le.trans(Pk.lenn(o1a), Pk.lenn(o1), Pk.lenn(out), LB(o1a, o2a, o1, hoa), LB(o1, o2, out, ho)), Nt.lt.le2(0n, Pk.lenn(rest), Pk.lenn(rest1), Wj.H0R(rest, crc, isize, tail, body, hr), Wj.MLEN(rest1, o2a, rest, k2)))
 
-def ST.k(%(BP)s, %(HDMF)s, %(OKP)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, +h0t: %(H0T)s, +hid: {G.ids_ok(t) == False{} : Bool}, k: G.Members<z, out, t>) -> %(GDV)s:
+def ST.k(%(BP)s, %(HDMF)s, %(OKP)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, +h0t: %(H0T)s, +hid: {Wf.hd_ok(t) == False{} : Bool}, k: G.Members<z, out, t>) -> %(GDV)s:
   match k:
     case G.Nomore{+hb, +ho}:
       M0(%(BPA)s, t, hb, isb, hid)
     case G.More{+o1, +rest, +m, +o2, +k2, +ho}:
       FM(%(BPA)s, hdmF, out, ok, o1, rest, m, LB(o1, o2, out, ho), Nt.lt.le2(0n, Pk.lenn(t), Pk.lenn(rest), h0t, Wj.MLEN(rest, o2, t, k2)))
 
+def HK.k(%(BP)s, %(HDMF)s, %(OKP)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, +h0t: %(H0T)s, %(HBF)s, k: G.Members<z, out, t>) -> %(GDV)s:
+  match k:
+    case G.Nomore{+hb, +ho}:
+      Hb.HBV.m(%(BPA)s, hdmF, t, hb, Equal.trans(Bool, Sp.is_bytes(t), Sp.is_bytes(z), True{}, Equal.cong(%(L)s, Bool, l => Sp.is_bytes(l), t, z, Equal.sym(%(L)s, z, t, hb)), isb), %(HBFA)s)
+    case G.More{+o1, +rest1, +m, +o2, +k2, +ho}:
+      FM(%(BPA)s, hdmF, out, ok, o1, rest1, m, LB(o1, o2, out, ho), Nt.lt.le2(0n, Pk.lenn(t), Pk.lenn(rest1), h0t, Wj.MLEN(rest1, o2, t, k2)))
+
 def RJ.v(%(BP)s, %(OKP)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, v: G.Damaged<z, out>) -> %(GDV)s:
   match v:
     case G.NoBytes{+hb, +ho}:
-      M0(%(BPA)s, z, {==}, isb, Equal.cong(%(L)s, Bool, l => G.ids_ok(l), z, [], hb))
+      M0(%(BPA)s, z, {==}, isb, Equal.cong(%(L)s, Bool, l => Wf.hd_ok(l), z, [], hb))
     case G.Stray{+t, +k, +hne, +hid}:
       +h0t = NE(t, hne)
-      ST.k(%(BPA)s, SD(%(BPA)s, out, ok, t, k, isb, h0t, hid), out, ok, t, isb, h0t, hid, k)
+      +hok = Wf.IDH(t, hid)
+      ST.k(%(BPA)s, SD(%(BPA)s, out, ok, t, k, isb, h0t, hok), out, ok, t, isb, h0t, hok, k)
     case G.BadCheck{+o1, +rest, +k, +body, +o2, +tail, +good, +crc, +isize, +hr, +bad, +ho}:
       BC.k(%(BPA)s, Wj.DMB(%(BPA)s, out, ok, o1, rest, k, crc, isize, o2, tail, body, good, hr, bad, ho), out, ok, %(KA2)s, k)
+    case G.BadHeader{+t, +k, +cm, +flg, +rest, +ht, +bad}:
+      +h0t = NE4(t, cm, flg, rest, ht)
+      +hok = Wf.BHH(t, cm, flg, rest, ht, bad)
+      ST.k(%(BPA)s, SD(%(BPA)s, out, ok, t, k, isb, h0t, hok), out, ok, t, isb, h0t, hok, k)
+    case G.BadHcrc{+t, +k, +flg, +hf, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +hs, +c0, +c1, +hbad, +rest, +ht}:
+      +h0t = Hb.NEH(t, flg, hf, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, hs, c0, c1, rest, ht)
+      HK.k(%(BPA)s, SDG(%(BPA)s, out, ok, t, k, isb, h0t, Wt => wt => att => hz => hwt => SD.h(%(BPA)s, out, t, isb, %(HBFA)s, Wt, wt, att, hz, hwt)), out, ok, t, isb, h0t, %(HBFA)s, k)
 
 # Exported: LAWS.bend's rejected
 def RJ(+z: %(L)s, +out: %(L)s, v: G.Damaged<z, out>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +okz: {BL.large(z) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}) -> {Gz.passed(Gz.decode_verified(%(AZ)s, BL.len(z))) == False{} : Bool}:
   RJ.v(d, Nt.lt.addr(2n, d, 32n, h2), h2, z, hL, BL.len(z), Lk.len.vd(z, d, h2, Arr.V.Lt.mono(Pk.lenn(z), 8n, Lk.Bd(d), hL)), out, ok, isb, v)
-''' % dict(BP=BP, HDMF=HDMF, OKP=OKP, KP2=KP2, GDV=GDV, BPA=BPA, L=L, BYt=BY('tail'), H0T=lt('0n', 'Pk.lenn(t)'), KA2=KA2, AZ=AZ))
+''' % dict(BP=BP, HDMF=HDMF, OKP=OKP, KP2=KP2, GDV=GDV, BPA=BPA, L=L, BYt=BY('tail'), H0T=lt('0n', 'Pk.lenn(t)'), KA2=KA2, AZ=AZ, HBF=HBF, HBFA=HBFA, AHf=AHf))
 
 sys.stdout.write('\n'.join(out))

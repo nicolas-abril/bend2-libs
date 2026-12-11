@@ -14,6 +14,7 @@ import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./sl.bend as SL
+import ./sz.bend as SZ
 import ./tar5.bend as T5
 import ./tar4.bend as T4
 import ./hx.bend as HX
@@ -264,7 +265,7 @@ def PFX(-arr: Array<U32>, +off: U32, +blk: List<&2, U32>, +nm: String, +enm: {nm
   PFX.k(c, R, U32.is_eq(c, 0), arr, off, nm, N, enm, {==}, ePre2)
 
 # header_at from its pieces (HDRM.g with any checksum field and prefix)
-def HG(-arr: Array<U32>, +off: U32, +n: U32, +nmF: String, +nm: String, +Pth: String, +sz: U64.U64, +kind: U32, +Hm: Bool, +X148: U32, +X356: U32, +CK: String, +Z: String, +hge: {U32.is_ge((off + 512 : U32), (n + 1 : U32)) == False{} : Bool}, +hz1: {Ustar.hz_loop(128n, Ustar.Hz{arr, True{}}, (off >> 2n : U32)) == Ustar.Hz{arr, Hm} : Ustar.Hz}, +hz2: {Hm == False{} : Bool}, +e148: {Ustar.hk_loop(148n, Ustar.Hk{arr, 0}, off) == Ustar.Hk{arr, X148} : Ustar.Hk}, +e356: {Ustar.hk_loop(356n, Ustar.Hk{arr, Ustar.ssum("        ", X148)}, (off + 156 : U32)) == Ustar.Hk{arr, X356} : Ustar.Hk}, +eCK: {Ustar.bytes_str(arr, (off + 148 : U32), 8) == (arr, CK) : Array<U32> & String}, +eOK: {Ustar.sum_ok(CK, X356) == True{} : Bool}, +eN: {Ustar.bytes_str(arr, off, 100) == (arr, nmF) : Array<U32> & String}, +eNF: {Ustar.cstr(nmF, SNil{}, Ustar.head_is(nmF, 0)) == nm : String}, +ePF: {Ustar.hdr_pfx(UW.byte_at(arr, (off + 345 : U32)), nm, off) == Ustar.hdr_size(Ustar.bytes_str(arr, (off + 124 : U32), 12), Pth, off) : Ustar.Hdr}, +eSZ: {Ustar.bytes_str(arr, (off + 124 : U32), 12) == (arr, Z) : Array<U32> & String}, +eU: {U64.from_nat(Ustar.unoctn(Z, 0n, Ustar.head_digit(Z))) == sz : U64.U64}, +eK: {UW.byte_at(arr, (off + 156 : U32)) == (arr, kind) : Array<U32> & U32}) -> {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}:
+def HG(-arr: Array<U32>, +off: U32, +n: U32, +nmF: String, +nm: String, +Pth: String, +sz: U64.U64, +kind: U32, +Hm: Bool, +X148: U32, +X356: U32, +CK: String, +Z: String, +hge: {U32.is_ge((off + 512 : U32), (n + 1 : U32)) == False{} : Bool}, +hz1: {Ustar.hz_loop(128n, Ustar.Hz{arr, True{}}, (off >> 2n : U32)) == Ustar.Hz{arr, Hm} : Ustar.Hz}, +hz2: {Hm == False{} : Bool}, +e148: {Ustar.hk_loop(148n, Ustar.Hk{arr, 0}, off) == Ustar.Hk{arr, X148} : Ustar.Hk}, +e356: {Ustar.hk_loop(356n, Ustar.Hk{arr, Ustar.ssum("        ", X148)}, (off + 156 : U32)) == Ustar.Hk{arr, X356} : Ustar.Hk}, +eCK: {Ustar.bytes_str(arr, (off + 148 : U32), 8) == (arr, CK) : Array<U32> & String}, +eOK: {Ustar.sum_ok(CK, X356) == True{} : Bool}, +eN: {Ustar.bytes_str(arr, off, 100) == (arr, nmF) : Array<U32> & String}, +eNF: {Ustar.cstr(nmF, SNil{}, Ustar.head_is(nmF, 0)) == nm : String}, +ePF: {Ustar.hdr_pfx(UW.byte_at(arr, (off + 345 : U32)), nm, off) == Ustar.hdr_size(Ustar.bytes_str(arr, (off + 124 : U32), 12), Pth, off) : Ustar.Hdr}, +eSZ: {Ustar.bytes_str(arr, (off + 124 : U32), 12) == (arr, Z) : Array<U32> & String}, +eU: {Ustar.size_num(Ustar.head_digit(Z), Z) == sz : U64.U64}, +eK: {UW.byte_at(arr, (off + 156 : U32)) == (arr, kind) : Array<U32> & U32}) -> {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}:
   %Equal.sym(Bool, U32.is_ge((off + 512 : U32), (n + 1 : U32)), False{}, hge) : {Ustar.hdr_go(arr, off, _) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Ustar.Hz, Ustar.hz_loop(128n, Ustar.Hz{arr, True{}}, (off >> 2n : U32)), Ustar.Hz{arr, Hm}, hz1) : {Ustar.hdr_live(Ustar.hz_of(_), off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Bool, Hm, False{}, hz2) : {Ustar.hdr_live(Ustar.hz_of(Ustar.Hz{arr, _}), off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
@@ -276,7 +277,7 @@ def HG(-arr: Array<U32>, +off: U32, +n: U32, +nmF: String, +nm: String, +Pth: St
   %Equal.sym(String, Ustar.cstr(nmF, SNil{}, Ustar.head_is(nmF, 0)), nm, eNF) : {Ustar.hdr_pfx(UW.byte_at(arr, (off + 345 : U32)), _, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Ustar.Hdr, Ustar.hdr_pfx(UW.byte_at(arr, (off + 345 : U32)), nm, off), Ustar.hdr_size(Ustar.bytes_str(arr, (off + 124 : U32), 12), Pth, off), ePF) : {_ == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Array<U32> & String, Ustar.bytes_str(arr, (off + 124 : U32), 12), (arr, Z), eSZ) : {Ustar.hdr_size(_, Pth, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
-  %Equal.sym(U64.U64, U64.from_nat(Ustar.unoctn(Z, 0n, Ustar.head_digit(Z))), sz, eU) : {Ustar.hdr_kind(UW.byte_at(arr, (off + 156 : U32)), Pth, _, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
+  %Equal.sym(U64.U64, Ustar.size_num(Ustar.head_digit(Z), Z), sz, eU) : {Ustar.hdr_kind(UW.byte_at(arr, (off + 156 : U32)), Pth, _, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   %Equal.sym(Array<U32> & U32, UW.byte_at(arr, (off + 156 : U32)), (arr, kind), eK) : {Ustar.hdr_kind(_, Pth, sz, off) == Ustar.Hdr{arr, Pth, sz, kind, off, False{}} : Ustar.Hdr}
   {==}
 
@@ -352,14 +353,24 @@ def SZV.k(+blk: List<&2, U32>, +sd: List<&2, U32>, +t: U32, +u: List<&2, U32>, +
     Equal.trans(Nat, Ustar.unoctn(X1.bs(Fz), 0n, Ustar.head_digit(X1.bs(Fz))), U.octn.go(sd, 0n), U32.to_nat(sz), UNN(sd, t, u, 0n, hd, X1.TRH(t, X1.bs(u), ht)), Equal.trans(Nat, U.octn.go(sd, 0n), size, U32.to_nat(sz), hs, Equal.sym(Nat, U32.to_nat(sz), size, hsz))))
   Equal.trans(U64.U64, U64.from_nat(Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))))), U64.from_nat(U64.to_nat(U64.from_u32(sz))), U64.from_u32(sz), Equal.cong(Nat, U64.U64, z => U64.from_nat(z), Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))), U64.to_nat(U64.from_u32(sz)), eN), UP.FROMTO(U64.from_u32(sz)))
 
-def SZV(+blk: List<&2, U32>, +sd: List<&2, U32>, o: U.Octal<U.field(blk, 124n, 12n), sd>, +size: Nat, +hs: {U.octn(sd) == size : Nat}, +sz: U32, +hsz: {U32.to_nat(sz) == size : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size, Lk.Bd(D)) == True{} : Bool}) -> {U64.from_nat(Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))))) == U64.from_u32(sz) : U64.U64}:
+# the size field's head is a digit
+def SZH(+blk: List<&2, U32>, sd: List<&2, U32>, +t: U32, +u: List<&2, U32>, +hf: {U.field(blk, 124n, 12n) == List.append(&2, U32, sd, Con{t, u}) : List<&2, U32>}, +hd: {Bool.and(Bool.not(List.is_empty(&2, U32, sd)), U.odigits(sd)) == True{} : Bool}) -> {Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))) == True{} : Bool}:
+  match sd:
+    case Nil{}:
+      Arr.C1.Bool.clash.ft({Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))) == True{} : Bool}, hd)
+    case Con{+d, +r}:
+      %Equal.sym(List<&2, U32>, U.field(blk, 124n, 12n), List.append(&2, U32, Con{d, r}, Con{t, u}), hf) : {Ustar.head_digit(X1.bs(_)) == True{} : Bool}
+      X1.ODH(d, X1.bs(List.append(&2, U32, r, Con{t, u})), Arr.BP.and.l(U.is_odigit(d), U.odigits(r), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{d, r})), U.odigits(Con{d, r}), hd)))
+
+def SZV(+blk: List<&2, U32>, +sd: List<&2, U32>, o: U.Octal<U.field(blk, 124n, 12n), sd>, +size: Nat, +hs: {U.octn(sd) == size : Nat}, +sz: U32, +hsz: {U32.to_nat(sz) == size : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hsb: {Nat.is_lt(size, Lk.Bd(D)) == True{} : Bool}) -> {Ustar.size_num(Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))), X1.bs(U.field(blk, 124n, 12n))) == U64.from_u32(sz) : U64.U64}:
   match o:
     case U.Octal{+ts, +hf, +hd, +ht}:
       match ts:
         case Nil{}:
-          Arr.C1.Bool.clash.ft({U64.from_nat(Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))))) == U64.from_u32(sz) : U64.U64}, ht)
+          Arr.C1.Bool.clash.ft({Ustar.size_num(Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))), X1.bs(U.field(blk, 124n, 12n))) == U64.from_u32(sz) : U64.U64}, ht)
         case Con{+t, +u}:
-          SZV.k(blk, sd, t, u, hf, Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, sd)), U.odigits(sd), hd), Arr.BP.and.l(Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)), U.terms(u), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{t, u})), U.terms(Con{t, u}), ht)), size, hs, sz, hsz, D, h2, hsb)
+          Equal.trans(U64.U64, Ustar.size_num(Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))), X1.bs(U.field(blk, 124n, 12n))), U64.from_nat(Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))))), U64.from_u32(sz), SZ.SN(X1.bs(U.field(blk, 124n, 12n)), SZH(blk, sd, t, u, hf, hd)),
+            SZV.k(blk, sd, t, u, hf, Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, sd)), U.odigits(sd), hd), Arr.BP.and.l(Bool.or(U32.is_eq(t, 32), U32.is_eq(t, 0)), U.terms(u), Arr.BP.and.r(Bool.not(List.is_empty(&2, U32, Con{t, u})), U.terms(Con{t, u}), ht)), size, hs, sz, hsz, D, h2, hsb))
 
 def BND(+d: Nat, +L: Nat, +k: Nat, +hk: {Nat.is_lt(k, 512n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(L, 512n), Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(L, k), Lk.Bd(d)) == True{} : Bool}:
   Arr.BP.lt.trans(Nat.add(L, k), Nat.add(L, 512n), Lk.Bd(d), Nt.lt.addl(L, k, 512n, hk), hB)
@@ -404,7 +415,7 @@ def HDR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
 
 # the size a HeaderP's field reads as (a pax size record overrides it)
 def zs(+blk: List<&2, U32>) -> U64.U64:
-  U64.from_nat(Ustar.unoctn(X1.bs(U.field(blk, 124n, 12n)), 0n, Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n)))))
+  Ustar.size_num(Ustar.head_digit(X1.bs(U.field(blk, 124n, 12n))), X1.bs(U.field(blk, 124n, 12n)))
 
 def HDRP(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +blk: List<&2, U32>, +W: List<&2, U32>, +hx: {xs == BL.app(pre, BL.app(blk, W)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), 512n), 1n+Pk.lenn(xs)) == True{} : Bool}, +hbk: {U.is_bytes(blk) == True{} : Bool}, +kind: U32, +path: List<&2, U32>, h: U.HeaderP<blk, kind, path>, +Lb: Nat, +hLb: {512n == Lb : Nat}, +Dc: Nat, +h2c: {Nat.is_lt(2n+Dc, 32n) == True{} : Bool}, +hQc: {Nat.is_lt(Nat.add(1n+Nat.mul(Lb, 255n), 256n), Lk.Bd(Dc)) == True{} : Bool}) -> {Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), X1.bs(path), zs(blk), kind, off, False{}} : Ustar.Hdr}:
   match h:

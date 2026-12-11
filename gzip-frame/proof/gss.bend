@@ -319,3 +319,29 @@ def HDR(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32,
         Equal.trans(Rr.Hp & List<&2, U32>, hk(R3, flg, Rr.hs_com(flg), Rr.hs_open(Rr.hs_com(flg))), hk(R4, flg, Rr.hs_crc(flg), Rr.hs_open(Rr.hs_crc(flg))), (Rr.HEnd{}, R),
           CF(flg, cm, R4, hcm),
           HF(flg, hdr, c16, R, h16)))))
+
+# Exported: from FHCRC's phase, FHCRC set, two CRC16 bytes c0 c1 (any
+# values: law source_rejected's BadHcrc): HEnd, R not read
+def HFB(+flg: U32, +c0: U32, +c1: U32, +R: List<&2, U32>, +hs: {G.flag(flg, 1n) == True{} : Bool}) -> {hk(List.append(&2, U32, [c0, c1], R), flg, Rr.hs_crc(flg), Rr.hs_open(Rr.hs_crc(flg))) == (Rr.HEnd{}, R) : Rr.Hp & List<&2, U32>}:
+  +e = Equal.trans(Bool, U32.is_ne((flg .&. 2 : U32), 0), G.flag(flg, 1n), True{}, H1.FL1(flg), hs)
+  Equal.trans(Rr.Hp & List<&2, U32>, hk(List.append(&2, U32, [c0, c1], R), flg, Rr.hs_crc(flg), Rr.hs_open(Rr.hs_crc(flg))), hk(List.append(&2, U32, [c0, c1], R), flg, Rr.hs_if(True{}, Rr.HCrc{2}, Rr.HEnd{}), Rr.hs_open(Rr.hs_if(True{}, Rr.HCrc{2}, Rr.HEnd{}))), (Rr.HEnd{}, R),
+    Equal.cong(Bool, Rr.Hp & List<&2, U32>, v => hk(List.append(&2, U32, [c0, c1], R), flg, Rr.hs_if(v, Rr.HCrc{2}, Rr.HEnd{}), Rr.hs_open(Rr.hs_if(v, Rr.HCrc{2}, Rr.HEnd{}))), U32.is_ne((flg .&. 2 : U32), 0), True{}, e),
+    HC2(flg, [c0, c1], R, {==}))
+
+# Exported: HDR for a header whose CRC16 is two bytes c0 c1 (HFB)
+def HDRB(+flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: List<&2, U32>, +nm: List<&2, U32>, +cm: List<&2, U32>, +c0: U32, +c1: U32, +R: List<&2, U32>,
+    +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool})
+    -> {hk(List.append(&2, U32, [31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], List.append(&2, U32, ex, List.append(&2, U32, nm, List.append(&2, U32, cm, List.append(&2, U32, [c0, c1], R))))), flg, Rr.HFix{10}, True{}) == (Rr.HEnd{}, R) : Rr.Hp & List<&2, U32>}:
+  +R4 = List.append(&2, U32, [c0, c1], R)
+  +R3 = List.append(&2, U32, cm, R4)
+  +R2 = List.append(&2, U32, nm, R3)
+  +R1 = List.append(&2, U32, ex, R2)
+  Equal.trans(Rr.Hp & List<&2, U32>, hk(List.append(&2, U32, [31, 139, 8, flg, m0, m1, m2, m3, xfl, osb], R1), flg, Rr.HFix{10}, True{}), hk(R1, flg, Rr.hs_xlen(flg), Rr.hs_open(Rr.hs_xlen(flg))), (Rr.HEnd{}, R),
+    FX(flg, 31, 139, 8, flg, m0, m1, m2, m3, xfl, osb, R1),
+    Equal.trans(Rr.Hp & List<&2, U32>, hk(R1, flg, Rr.hs_xlen(flg), Rr.hs_open(Rr.hs_xlen(flg))), hk(R2, flg, Rr.hs_name(flg), Rr.hs_open(Rr.hs_name(flg))), (Rr.HEnd{}, R),
+      XF(flg, ex, R2, hx),
+      Equal.trans(Rr.Hp & List<&2, U32>, hk(R2, flg, Rr.hs_name(flg), Rr.hs_open(Rr.hs_name(flg))), hk(R3, flg, Rr.hs_com(flg), Rr.hs_open(Rr.hs_com(flg))), (Rr.HEnd{}, R),
+        NF(flg, nm, R3, hnm),
+        Equal.trans(Rr.Hp & List<&2, U32>, hk(R3, flg, Rr.hs_com(flg), Rr.hs_open(Rr.hs_com(flg))), hk(R4, flg, Rr.hs_crc(flg), Rr.hs_open(Rr.hs_crc(flg))), (Rr.HEnd{}, R),
+          CF(flg, cm, R4, hcm),
+          HFB(flg, c0, c1, R, hs)))))

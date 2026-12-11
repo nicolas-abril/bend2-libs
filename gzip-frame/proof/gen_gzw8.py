@@ -124,6 +124,7 @@ import ./gzw4.bend as W4
 import ./gzw5.bend as W5
 import ./gzw6.bend as W6
 import ./gzw7.bend as W7
+import ./ghm.bend as Hm
 import ../../crc32/crc32.bend as Crc32
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
@@ -140,11 +141,12 @@ def MR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, 
   Sigma<&2, &2, %(L)s, W2 => Sigma<&2, &2, U32, w2 => Sigma<&2, &2, U32, at2 => Sigma<&2, &2, {z == BL.app(W2, tl) : %(L)s}, _ => Sigma<&2, &2, {U32.to_nat(w2) == Pk.lenn(W2) : Nat}, _ => Sigma<&2, &2, {U32.to_nat(at2) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.wk_at(False{}, %(AZ)s, %(OA)s, w, at, n, chk) == Gz.Wgo{%(AZ)s, %(OR)s, w2, at2} : Gz.Wk}>>>>>>
 
 # Exported: a member's facts, whatever its trailer's values cv and sv:
-# its output is bytes; the magic and the header (ending at q) at w; the
+# its output is bytes; the magic and the header (ending at q) at w, its
+# CRC16 (if any) right; the
 # bytes PRE up to the deflate data's end en (z == PRE ++ the trailer's 8
 # bytes ++ tl); the inflate over os ends at en with the count k
 def MFR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, +at: U32, +n: U32, +cv: U32, +sv: U32) -> Data:
-  Sigma<&2, &2, {Sp.is_bytes(o) == True{} : Bool}, _ => Sigma<&2, &2, U32, q => Sigma<&2, &2, {Gz.magic_at(%(AZ)s, w) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, {Gz.gz_body_at(%(AZ)s, w, n) == (%(AZ)s, q) : Array<U32> & U32}, _ => Sigma<&2, &2, %(L)s, PRE => Sigma<&2, &2, U32, en => Sigma<&2, &2, {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, _ => Sigma<&2, &2, {z == BL.app(PRE, %(R8g)s) : %(L)s}, _ => Sigma<&2, &2, U32, k => Sigma<&2, &2, {U32.to_nat(k) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(OA)s, at)) == Gz.Fin{%(AZ)s, %(OR)s, k, en} : Gz.Fin}>>>>>>>>>>
+  Sigma<&2, &2, {Sp.is_bytes(o) == True{} : Bool}, _ => Sigma<&2, &2, U32, q => Sigma<&2, &2, {Gz.magic_at(%(AZ)s, w) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, {Gz.gz_body_at(%(AZ)s, w, n) == (%(AZ)s, q) : Array<U32> & U32}, _ => Sigma<&2, &2, {Gz.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, %(L)s, PRE => Sigma<&2, &2, U32, en => Sigma<&2, &2, {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, _ => Sigma<&2, &2, {z == BL.app(PRE, %(R8g)s) : %(L)s}, _ => Sigma<&2, &2, U32, k => Sigma<&2, &2, {U32.to_nat(k) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(OA)s, at)) == Gz.Fin{%(AZ)s, %(OR)s, k, en} : Gz.Fin}>>>>>>>>>>>
 
 # Lists
 # -----
@@ -279,11 +281,11 @@ HDA = 'd, hd, h2, z, hL, n, hn, e, he, h2e, cap, hcl, Q, hQ, W, w, hw, os, at, h
 OB = '+hbe: {Nat.is_lt(Pk.lenn(%s), Lk.Bd(e)) == True{} : Bool}, +h30: {Nat.is_lt(Pk.lenn(%s), 1n+Arr.AR.P2(30n)) == True{} : Bool}, +chk: Bool' % (RO, RO)
 OBA = 'hbe, h30, chk'
 APPX = 'List.append(&2, U32, G.le32(%s), List.append(&2, U32, G.le32(%s), tl))' % (CR, SZ)
-XP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +nm: %s, +cm: %s, +c16: %s, +rest: %s, '
+XP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +flg: U32, +hf: {U32.is_lt(flg, 32) == True{} : Bool}, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +nm: %s, +cm: %s, +c16: %s, +rest: %s, '
       '+hzR: {z == BL.app(W, %s) : %s}, +after: %s, +ht: {after == %s : %s}, +ni: Nat, +pad: %s, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +hti: {after == List.drop(&2, U32, rest, ni) : %s}, '
-      '+fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(%s) == S.app(%s, pad) : %s}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +hwf: {Dc.wfg(fs, [], Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(o, []) : %s}') % (
-    HD, L, L, OB, L, L, L, L, L, RZ, L, L, APPX, L, LB, L, TK, E, LB, L)
-XA = '%s, o, tl, %s, hob, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, after, ht, ni, pad, hp, hti, fs, ps, hz0, hps, hwf, hne, hsem' % (HDA, OBA)
+      '+fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(%s) == S.app(%s, pad) : %s}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +hwf: {Dc.wfg(fs, [], Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(o, []) : %s}, +hby: {Sp.is_bytes(%s) == True{} : Bool}, +h16: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}') % (
+    HD, L, L, OB, L, L, L, L, L, RZ, L, L, APPX, L, LB, L, TK, E, LB, L, HDR, HDR)
+XA = '%s, o, tl, %s, hob, flg, hf, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, after, ht, ni, pad, hp, hti, fs, ps, hz0, hps, hwf, hne, hsem, hby, h16' % (HDA, OBA)
 G_RS = 'H2.RS(%s, Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n), %s)' % (AZ, AZ, PQ)
 DROP = 'List.drop(&2, U32, rest, ni)'
 LR8 = 'Pk.lenn(%s)' % R8
@@ -366,8 +368,9 @@ V['hfin'] = chain('Gz.Fin', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), [
     ('Gz.Fin{%s, %s, %s, %s}' % (AZ, OR, K, EN), cong(L, 'Gz.Fin', 'l => Gz.Fin{%s, Arr.AR.toArr(Pk.packr(e, l)), %s, %s}' % (AZ, K, EN), SEM, RO, 'eS'))])
 ORDER = ['hzH', 'hrest', 'hzT', 'hzP', 'hzb', 'hv', 'eTV', 'hT', 'hTl', 'hpd', 'hE', 'hEd', 'hl', 'hn2', 'hfl', 'eS', 'hO', 'h30s', 'hcp', 'hk', 'hfin']
 lets = '\n'.join('          +%s = %s' % (k, V[k]) for k in ORDER)
-hm = 'W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %s, hzR)' % ZS
-fin = '(hob, (q, (%s, (eB, (%s, (%s, (W5.KEND(%s, %s, %s, %s, hpd, hE, hTl), (hzP, (%s, (hk, hfin))))))))))' % (hm, PRE, EN, GA, LP, KK, BP, K)
+hm = 'W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %s, hzR, {==}, hf)' % ZS
+hh = 'Hm.HM(d, hd, h2, z, hL, W, w, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, W7.LT256(flg, hf), c16, rest, hzR, hby, h16, q, tq)'
+fin = '(hob, (q, (%s, (eB, (%s, (%s, (%s, (W5.KEND(%s, %s, %s, %s, hpd, hE, hTl), (hzP, (%s, (hk, hfin)))))))))))' % (hm, hh, PRE, EN, GA, LP, KK, BP, K)
 
 
 def gen(s):
@@ -386,10 +389,10 @@ def MF.x(%s, g: %s) -> %s:
 ''' % (XP.replace(', +o: ', ', +cv: U32, +sv: U32, +o: ', 1), G_RS, MFR(), lets, fin)))
 
 # MS.r: the model stream; GB
-RP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, +flg: U32, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: %s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: %s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, '
+RP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, +flg: U32, +hf: {U32.is_lt(flg, 32) == True{} : Bool}, +m0: U32, +m1: U32, +m2: U32, +m3: U32, +xfl: U32, +osb: U32, +ex: %s, +hx: {G.extra_ok(flg, ex) == True{} : Bool}, +nm: %s, +hnm: {G.zstr_ok(flg, 3n, nm) == True{} : Bool}, +cm: %s, +hcm: {G.zstr_ok(flg, 4n, cm) == True{} : Bool}, '
       '+hby: {Sp.is_bytes(%s) == True{} : Bool}, +c16: %s, +h16: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}, +rest: %s, +hb: {Y == List.append(&2, U32, %s, List.append(&2, U32, c16, rest)) : %s}, +after: %s, +ht: {after == %s : %s}') % (
     HD, L, L, OB, L, L, L, L, L, HDR, L, HDR, L, HDR, L, L, APPX, L)
-RPA = '%s, o, tl, %s, hob, Y, hzY, flg, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht' % (HDA, OBA)
+RPA = '%s, o, tl, %s, hob, Y, hzY, flg, hf, m0, m1, m2, m3, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, c16, h16, rest, hb, after, ht' % (HDA, OBA)
 # MF.r, MF.i, MF.m take any trailer values cv, sv (BadCheck's bad member)
 RP = RP.replace(', +o: ', ', +cv: U32, +sv: U32, +o: ', 1)
 RPA = RPA.replace(', o, tl, ', ', cv, sv, o, tl, ', 1)
@@ -434,8 +437,8 @@ def MF.i(%s, +inf: Sp.Inflate<rest, o, after>) -> %s:
 ''' % (RPi, MFR(CR, SZ), TK, LB, RPA)))
 
 # MS.m: MTIME is four bytes
-RPm = RPi.replace('+m0: U32, +m1: U32, +m2: U32, +m3: U32', '+hf: {U32.is_lt(flg, 32) == True{} : Bool}, +mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}' % L).replace('[m0, m1, m2, m3]', 'mtime')
-RPAm = RPAi.replace('m0, m1, m2, m3', 'hf, mtime, hm')
+RPm = RPi.replace('+m0: U32, +m1: U32, +m2: U32, +m3: U32', '+mtime: %s, +hm: {List.length(&2, U32, mtime) == 4n : Nat}' % L).replace('[m0, m1, m2, m3]', 'mtime')
+RPAm = RPAi.replace('m0, m1, m2, m3', 'mtime, hm')
 
 
 def clash(lst):
@@ -476,7 +479,8 @@ def MF(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Mem
 
 hpre = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
     ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gz.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'hm')),
-    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_body(r, %s, at, n, chk)' % OA, 'Gz.gz_body_at(%s, w, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.wk_hdr((%s, q), %s, w, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_hdr(r, %s, w, at, n, chk)' % OA, 'Gz.gz_body_at(%s, w, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_hcv(r, %s, q, at, n, chk)' % OA, 'Gz.hcrc_at(%s, w, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     ('Gz.wk_fin(Gz.fin(Gz.gz_inf(%s, q, n, %s, at)), at, chk)' % (AZ, OA), 'W5.WB(%s, q, %s, at, n, chk)' % (AZ, OA)),
     ('Gz.wk_fin(Gz.Fin{%s, %s, k, en}, at, chk)' % (AZ, OR), cong('Gz.Fin', 'Gz.Wk', 'f => Gz.wk_fin(f, at, chk)', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), 'Gz.Fin{%s, %s, k, en}' % (AZ, OR), 'hfin'))])
 w('''# the member's facts, then the trailer (MS.t)
@@ -488,20 +492,22 @@ def MS.y(%s, +o: %s, +tl: %s, %s, r: %s) -> %s:
           match r1:
             case (+hm, r2):
               match r2:
-                case (+hq, r3):
-                  match r3:
-                    case (+PRE, r4):
-                      match r4:
-                        case (+en, r5):
-                          match r5:
-                            case (+hen, r6):
-                              match r6:
-                                case (+hzP, r7):
-                                  match r7:
-                                    case (+k, r8):
-                                      match r8:
-                                        case (+hk, +hfin):
-                                          MS.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, PRE, en, hen, hzP, k, hk, %s)
+                case (+hq, r3h):
+                  match r3h:
+                    case (+hh, r3):
+                      match r3:
+                        case (+PRE, r4):
+                          match r4:
+                            case (+en, r5):
+                              match r5:
+                                case (+hen, r6):
+                                  match r6:
+                                    case (+hzP, r7):
+                                      match r7:
+                                        case (+k, r8):
+                                          match r8:
+                                            case (+hk, +hfin):
+                                              MS.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, PRE, en, hen, hzP, k, hk, %s)
 
 # Exported: the member step
 def MS(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Member<Y, o, tl>) -> %s:
@@ -561,20 +567,22 @@ def MB.y(%s, +cv: U32, +sv: U32, +o: %s, +tl: %s, %s, r: %s) -> %s:
           match r1:
             case (+hm, r2):
               match r2:
-                case (+hq, r3):
-                  match r3:
-                    case (+PRE, r4):
-                      match r4:
-                        case (+en, r5):
-                          match r5:
-                            case (+hen, r6):
-                              match r6:
-                                case (+hzP, r7):
-                                  match r7:
-                                    case (+k, r8):
-                                      match r8:
-                                        case (+hk, +hfin):
-                                          MB.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, cv, sv, PRE, en, hen, hzP, k, hk, %s)
+                case (+hq, r3h):
+                  match r3h:
+                    case (+hh, r3):
+                      match r3:
+                        case (+PRE, r4):
+                          match r4:
+                            case (+en, r5):
+                              match r5:
+                                case (+hen, r6):
+                                  match r6:
+                                    case (+hzP, r7):
+                                      match r7:
+                                        case (+k, r8):
+                                          match r8:
+                                            case (+hk, +hfin):
+                                              MB.t(d, hd, h2, z, hL, n, e, he, h2e, w, os, at, hat, o, hob, tl, hbe, h30, chk, cv, sv, PRE, en, hen, hzP, k, hk, %s)
 ''' % (HD, L, L, OB, MFR(CR, SZ), MBRc, hpre)))
 
 sys.stdout.write('\n'.join(out))

@@ -453,3 +453,24 @@ def BACKW(+v: U64.U64, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hvW: {Nat.is
 
 def Ldec64_back(+v: U64.U64) -> {Ustar.undec(Ustar.dec64(v), U64.zero(), False{}, Ustar.head_digit_dec(Ustar.dec64(v))) == (v, False{}) : U64.U64 & Bool}:
   BACKW(v, U64.up(64n, 1n), Nx.rflN(U64.up(64n, 1n)), UP.VAL(v), Ldec64(v))
+
+# A small size's field starts with a digit (so Ustar.size_num reads it as
+# unoctn does)
+def HDW(w: Bool, +hi: U32, +lo: U32, +m: Bool) -> {Ustar.head_digit(Ustar.size_if(w, True{}, m, U64.U64{hi, lo})) == True{} : Bool}:
+  match w:
+    case True{}:
+      SZ.HDO(lo)
+    case False{}:
+      %Equal.sym(String, Ustar.digs(11n, U64.U64{hi, lo}, 8, "\0"), String.append(Ustar.digs(11n, U64.U64{hi, lo}, 8, SNil{}), "\0"), DA(11n, U64.U64{hi, lo}, 8, "\0")) : {Ustar.head_digit(_) == True{} : Bool}
+      SZ.HDA(Ustar.digs(11n, U64.U64{hi, lo}, 8, SNil{}), "\0", {==}, DALL(11n, U64.U64{hi, lo}, SNil{}, {==}))
+
+def HDS(+v: U64.U64, +h: {Ustar.big_size(v) == False{} : Bool}) -> {Ustar.head_digit(Ustar.size_field(v)) == True{} : Bool}:
+  match v:
+    case U64.U64{+hi, +lo}:
+      +hs = DM.not.f(U32.is_lt(hi, 2), h)
+      %Equal.sym(Bool, U32.is_lt(hi, 2), True{}, hs) : {Ustar.head_digit(Ustar.size_if(U32.is_zero(hi), _, U32.is_lt(hi, 16), U64.U64{hi, lo})) == True{} : Bool}
+      HDW(U32.is_zero(hi), hi, lo, U32.is_lt(hi, 16))
+
+# Lsize_small through the reader's size_num
+def Nsize_small(+v: U64.U64, +h: {Ustar.big_size(v) == False{} : Bool}) -> {Ustar.size_num(Ustar.head_digit(Ustar.size_field(v)), Ustar.size_field(v)) == v : U64.U64}:
+  Equal.trans(U64.U64, Ustar.size_num(Ustar.head_digit(Ustar.size_field(v)), Ustar.size_field(v)), U64.from_nat(Ustar.unoctn(Ustar.size_field(v), 0n, Ustar.head_digit(Ustar.size_field(v)))), v, SZ.SN(Ustar.size_field(v), HDS(v, h)), Lsize_small(v, h))
