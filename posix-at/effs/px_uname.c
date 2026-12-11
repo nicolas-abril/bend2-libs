@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #ifdef __APPLE__
 #include <sys/types.h>
 #else
@@ -114,9 +115,16 @@ static void px_limit(void) {
 #endif
 
 Term px_uname_run(Env e, Term* f, IoWork* w) {
-  struct passwd* p = getpwuid((uid_t)(u32)f[0]);
-  if (p == NULL || p->pw_name == NULL) return px_str(e, "", 0);
-  return px_str(e, p->pw_name, strlen(p->pw_name));
+  struct passwd pw, *p = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (getpwuid_r((uid_t)(u32)f[0], &pw, buf, cap, &p) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  Term r = p == NULL || p->pw_name == NULL ? px_str(e, "", 0) : px_str(e, p->pw_name, strlen(p->pw_name));
+  free(buf);
+  return r;
 }
 
 static void __attribute__((constructor)) px_uname_use(void) {

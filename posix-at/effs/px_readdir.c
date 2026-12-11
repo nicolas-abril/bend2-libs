@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #ifdef __APPLE__
 #include <sys/types.h>
 #else

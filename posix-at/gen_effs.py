@@ -23,6 +23,7 @@ COMMON = r'''
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #ifdef __APPLE__
 #include <sys/types.h>
 #else
@@ -320,32 +321,77 @@ E["who"] = r'''
   return io_tup(e, (Term)(u32)geteuid(), io_tup(e, (Term)(u32)getegid(), (Term)(u32)m));
 '''
 E["uname"] = r'''
-  struct passwd* p = getpwuid((uid_t)(u32)f[0]);
-  if (p == NULL || p->pw_name == NULL) return px_str(e, "", 0);
-  return px_str(e, p->pw_name, strlen(p->pw_name));
+  struct passwd pw, *p = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (getpwuid_r((uid_t)(u32)f[0], &pw, buf, cap, &p) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  Term r = p == NULL || p->pw_name == NULL ? px_str(e, "", 0) : px_str(e, p->pw_name, strlen(p->pw_name));
+  free(buf);
+  return r;
 '''
 E["gname"] = r'''
-  struct group* g = getgrgid((gid_t)(u32)f[0]);
-  if (g == NULL || g->gr_name == NULL) return px_str(e, "", 0);
-  return px_str(e, g->gr_name, strlen(g->gr_name));
+  struct group gr, *g = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (getgrgid_r((gid_t)(u32)f[0], &gr, buf, cap, &g) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  Term r = g == NULL || g->gr_name == NULL ? px_str(e, "", 0) : px_str(e, g->gr_name, strlen(g->gr_name));
+  free(buf);
+  return r;
 '''
 E["uid"] = r'''
   u64 n = 0;
   char* name = px_bytes(e, f[0], &n);
-  struct passwd* p = name == NULL || n == 0 ? NULL : getpwnam(name);
+  struct passwd pw, *p = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (name != NULL && n != 0 && getpwnam_r(name, &pw, buf, cap, &p) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  u32 id = p == NULL ? 0 : (u32)p->pw_uid;
+  free(buf);
   free(name);
-  return p == NULL ? PX_PAIR(0, 0) : PX_PAIR(1, p->pw_uid);
+  return p == NULL ? PX_PAIR(0, 0) : PX_PAIR(1, id);
 '''
 E["gid"] = r'''
   u64 n = 0;
   char* name = px_bytes(e, f[0], &n);
-  struct group* g = name == NULL || n == 0 ? NULL : getgrnam(name);
+  struct group gr, *g = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (name != NULL && n != 0 && getgrnam_r(name, &gr, buf, cap, &g) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  u32 id = g == NULL ? 0 : (u32)g->gr_gid;
+  free(buf);
   free(name);
-  return g == NULL ? PX_PAIR(0, 0) : PX_PAIR(1, g->gr_gid);
+  return g == NULL ? PX_PAIR(0, 0) : PX_PAIR(1, id);
 '''
 E["strerror"] = r'''
   const char* s = strerror((int)(u32)f[0]);
   return px_str(e, s, strlen(s));
+'''
+E["ltime"] = r'''
+  int64_t t = (int64_t)(((uint64_t)(u32)f[0] << 32) | (uint64_t)(u32)f[1]);
+  time_t tt = (time_t)t;
+  struct tm tm;
+  u32 wd[8] = {0};
+  if (localtime_r(&tt, &tm) != NULL) {
+    wd[0] = 1; wd[1] = (u32)(tm.tm_year + 1900); wd[2] = (u32)tm.tm_mon; wd[3] = (u32)tm.tm_mday;
+    wd[4] = (u32)tm.tm_hour; wd[5] = (u32)tm.tm_min;
+  }
+  uint64_t now = (uint64_t)(int64_t)time(NULL);
+  wd[6] = (u32)(now >> 32); wd[7] = (u32)now;
+  Term xs = term_pak(CID(Nil), 0);
+  for (int i = 7; i >= 0; i -= 1) xs = io_node(e, CID(Con), (Term)wd[i], xs);
+  return xs;
 '''
 # JS: what each answers on failure (ENOSYS = 78 on macOS, 38 on Linux: 38 used)
 JS = {
@@ -356,6 +402,7 @@ JS = {
   "symlink": "io_tup(6, 38)", "link": "io_tup(6, 38)", "fmeta": "38", "lmeta": "38",
   "who": "io_tup(1, io_tup(1, 18))", "uname": "str('')", "gname": "str('')",
   "uid": "io_tup(0, 0)", "gid": "io_tup(0, 0)", "strerror": "str('not supported in JavaScript')",
+  "ltime": "(() => { const t = new Date(Number(BigInt.asIntN(64, (BigInt(a0 >>> 0) << 32n) | BigInt(a1 >>> 0))) * 1000); const n = Math.floor(Date.now() / 1000); const w = [1, t.getFullYear() >>> 0, t.getMonth(), t.getDate(), t.getHours(), t.getMinutes(), Math.floor(n / 4294967296) >>> 0, n >>> 0]; let xs = {$: CID(Nil)}; for (let i = 7; i >= 0; i--) xs = {$: CID(Con), 0: w[i], 1: xs}; return xs; })()",
 }
 for k, body in E.items():
   with open(os.path.join(D, "px_%s.c" % k), "w") as fh:
@@ -364,7 +411,7 @@ for k, body in E.items():
     fh.write("\nTerm px_%s_run(Env e, Term* f, IoWork* w) {%s}\n" % (k, body))
     fh.write("\nstatic void __attribute__((constructor)) px_%s_use(void) {\n  io_eff(CID(%s_raw), px_%s_run);\n}\n" % (k, k, k))
   with open(os.path.join(D, "px_%s.js" % k), "w") as fh:
-    fh.write("// posix-at: %s has no JavaScript twin (no *at() calls in Node): it fails\n" % k)
+    fh.write("// posix-at: %s's JavaScript twin (untested)\n" % k if k == "ltime" else "// posix-at: %s has no JavaScript twin (no *at() calls in Node): it fails\n" % k)
     fh.write("function px_%s(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9) {\n" % k)
     fh.write("  const str = (s) => { let t = {$: CID(SNil)}; for (let i = s.length - 1; i >= 0; i--) t = {$: CID(SCon), 0: s.charCodeAt(i), 1: t}; return t; };\n")
     fh.write("  return %s;\n}\n\nio_eff(CID(%s_raw), px_%s);\n" % (JS[k], k, k))

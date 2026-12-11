@@ -170,3 +170,10 @@ def gid_raw(name: String) -> IO(U32 & U32):
 def strerror_raw(+err: U32) -> IO(String):
   import "./effs/px_strerror.c"
   import "./effs/px_strerror.js"
+
+# the local time of t seconds (hi, lo; two's complement), and now: [ok (1
+# if localtime knows t), year, month (0-11), day of the month, hour,
+# minute, now's seconds (hi, lo)]
+def ltime_raw(+hi: U32, +lo: U32) -> IO(List<U32>):
+  import "./effs/px_ltime.c"
+  import "./effs/px_ltime.js"

@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #ifdef __APPLE__
 #include <sys/types.h>
 #else
@@ -114,9 +115,16 @@ static void px_limit(void) {
 #endif
 
 Term px_gname_run(Env e, Term* f, IoWork* w) {
-  struct group* g = getgrgid((gid_t)(u32)f[0]);
-  if (g == NULL || g->gr_name == NULL) return px_str(e, "", 0);
-  return px_str(e, g->gr_name, strlen(g->gr_name));
+  struct group gr, *g = NULL;
+  size_t cap = 16384;
+  char* buf = io_mem(malloc(cap));
+  while (getgrgid_r((gid_t)(u32)f[0], &gr, buf, cap, &g) == ERANGE && cap < (1u << 20)) {
+    cap *= 2;
+    buf = io_mem(realloc(buf, cap));
+  }
+  Term r = g == NULL || g->gr_name == NULL ? px_str(e, "", 0) : px_str(e, g->gr_name, strlen(g->gr_name));
+  free(buf);
+  return r;
 }
 
 static void __attribute__((constructor)) px_gname_use(void) {
