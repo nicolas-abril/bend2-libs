@@ -10,18 +10,19 @@ import ../reader.bend as Rr
 import ./gch2.bend as H2
 import ./gsj.bend as Gj
 import ./gsq.bend as Gq
+import ./gq0.bend as Gq0
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/nat.bend as Nt
 
 # Exported: the trailer cut by the window: not the input's end
-def TEF(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +P: Nat, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +c: U32, +s: U32, +tl: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(Gj.T8(c, s), tl) : List<&2, U32>}, +h8: {Nat.is_lt(N, Nat.add(P, 8n)) == True{} : Bool}) -> {eof == False{} : Bool}:
+def TEF(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +P: Nat, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +c: U32, +s: U32, +tl: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(Gj.T8(c, s), tl) : List<&2, U32>}, +h8: {Nat.is_lt(N, Nat.add(P, 8n)) == True{} : Bool}) -> {eof == False{} : Bool}:
   +hlt = Gq.SQ.e(z, I, N, P, hzI, hPN, Gj.T8(c, s), tl, hY, h8)
-  Equal.trans(Bool, eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), False{}, Equal.sym(Bool, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), eof, hE), Lk.lt.ne(Nat.add(I, N), Pk.lenn(z), hlt))
+  Gq0.WF(z, I, N, eof, Lk.lt.ne(Nat.add(I, N), Pk.lenn(z), hlt), hE)
 
 # Exported: st_trl asks for input
-def STR.in(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +eof: Bool, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool},
+def STR.in(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +eof: Bool, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool},
     +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +c: U32, +s: U32, +tl: List<&2, U32>, +hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(Gj.T8(c, s), tl) : List<&2, U32>}, -out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +h8: {Nat.is_lt(N, Nat.add(P, 8n)) == True{} : Bool})
     -> {Rr.step(Rr.ATrl{}, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), crc, cnt, total, from, lim, eof) == Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), crc, cnt, total, pos, Rr.ATrl{}, eof, Rr.RIn{}} : Rr.Rd}:
   +eF = TEF(z, I, N, eof, hzI, hE, P, hPN, c, s, tl, hY, h8)

@@ -30,6 +30,7 @@ import ./gsb.bend as Gb
 import ./gsc.bend as Gc
 import ./gs4.bend as R4
 import ./gs0.bend as G0
+import ./gq0.bend as Gq0
 import ./gd1.bend as Gq
 import ./gd2.bend as Gt
 import ./gd3.bend as Gh
@@ -330,7 +331,7 @@ def DS.c(+KM: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +zn: U64.U64, +hzn:
   +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
   +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
   +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
-  +gr = G0.GOI(KM, k, d, hd, hd2, z, I, N, n, hn, hzI, hW15, eof, hE, e, lim, Q, G, out, hEd, he, h2e, hlim, hQ, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, e), m, ri, hmk)
+  +gr = G0.GOI(KM, k, d, hd, hd2, z, I, N, n, hn, hzI, hW15, eof, Gq0.WK(z, I, N, eof, hE), e, lim, Q, G, out, hEd, he, h2e, hlim, hQ, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, e), m, ri, hmk)
   %Equal.sym(Rr.Gq, q, Rr.gs_after(Rr.go(k, Gq.mk(x, d, z, I, N, n, e), lim), Rr.Gi{inb, zn, cin}), hq) : Gq.GQ(KM, Dr.dstep(lim, _, z, ss, base, acc), p0, z, out, zn, cin, d, e, lim, Q, w)
   DS.g(KM, z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q, w, p0, ss, base, acc, I, N, n, eof, inb, G, hn, hi, hzI, hE, hN, mw, hb, hacc, hss, hf, hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4, Rr.go(k, Gq.mk(x, d, z, I, N, n, e), lim), gr)
 
