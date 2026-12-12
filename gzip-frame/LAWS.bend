@@ -15,6 +15,8 @@ import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ../u64/u64.bend as U64
 import ../deflate/batches.bend as Bt
+import ./reader.bend as Rr
+import ./sched.bend as Sc
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -273,6 +275,28 @@ law source_rejected:
   for fuel: Nat
   for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
   {Dr.bad(Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
+
+# ... for any honest caller, as tar x reads its standard input
+# (sched.bend: the file's size unknown until a read comes back short, each
+# fill answered with the bytes the file has there, a first window of any
+# size up to the input window's, any drop requests, yields; damage held
+# back or not): for bytes z that SPEC.bend calls damaged (as law
+# rejected), z and what its members up to the damage decompress to below
+# 2^64 bytes, no state such a caller sees is the end of a good file
+# (RDone: every member read and checked to the input's end, the last
+# window shown with eof)
+law source_rejected_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for isb: {Sp.is_bytes(z) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for s: Sc.Sv
+  for h: Sc.Reach<z, lim, s>
+  {Sc.done(s) == False{} : Bool}
 
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
