@@ -447,3 +447,191 @@ def SWA(+z: List<&2, U32>, +out: List<&2, U32>, +v: Gz.Gzip<z, out>, +hz: {Nat.i
     -r: Rr.Rd, -g: Rr.Gi, h: Sc.Reach<z, lim, Sc.Sv{r, g}>, +T: Arr.D.BT, +nn: U32, +ef: Bool, -gs: Rr.Gs, +hw: {Rr.gs_after(r, g) == Rr.GWin{Arr.AR.toArr(T), nn, ef, gs} : Rr.Gq})
     -> {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}:
   WSK(R4.KOk{}, z, out, lim, hl, r, g, h, Gq7.JR(R4.KOk{}, z, out, v, hz, ho, lim, hl, Sc.Sv{r, g}, h), T, nn, ef, gs, hw)
+
+# With damage shown as a window
+# -----------------------------
+
+# the request a caller that shows held damage as a last window sees (as
+# bend2-tar-demo's gz_after): Rr.gs_after but for damage
+def gzr(r: Rr.Rd, +g: Rr.Gi) -> Rr.Gq:
+  match r:
+    case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
+      match st:
+        case Rr.RBadCrc{}:
+          Rr.gs_win(Rr.take(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RBadCrc{}}), False{}, g)
+        case Rr.RBadSize{}:
+          Rr.gs_win(Rr.take(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RBadSize{}}), False{}, g)
+        case Rr.RBadData{}:
+          Rr.gs_win(Rr.take(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RBadData{}}), False{}, g)
+        case Rr.RGo{}:
+          Rr.gs_after(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RGo{}}, g)
+        case Rr.RFull{}:
+          Rr.gs_after(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RFull{}}, g)
+        case Rr.RIn{}:
+          Rr.gs_after(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RIn{}}, g)
+        case Rr.RDone{}:
+          Rr.gs_after(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RDone{}}, g)
+
+def gza(v: Sc.Sv) -> Rr.Gq:
+  match v:
+    case Sc.Sv{r, +g}:
+      gzr(r, g)
+
+# go's stop in run mode KOk: a window gzr hands out is the goal's (damage
+# is not sok in KOk)
+def WS.rz(-g: Rr.Gi, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, r: Rr.Rd, gr: G0.GR(R4.KOk{}, r, d, z, I, N, n, eof, 18n, lim, Q, G, out), +T: Arr.D.BT, +nn: U32, +ef: Bool, -gs: Rr.Gs, +hw: {gzr(r, g) == Rr.GWin{Arr.AR.toArr(T), nn, ef, gs} : Rr.Gq})
+    -> {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}:
+  match r:
+    case Rr.Rd{zz, +crc, +cnt, +total, +from, at, +eof2, st}:
+      match zz:
+        case Wn.Wz{br, out0, +pos, ph, last}:
+          match br:
+            case Df.Br{a0, +bp, +nb, +buf, +bc}:
+              match st:
+                case Rr.RFull{}:
+                  match gr:
+                    case (+m2, q):
+                      match q:
+                        case (ri, +hng):
+                          match ri:
+                            case (+he, q2):
+                              match q2:
+                                case (+hs, ra):
+                                  +hk = PL(R4.KOk{}, at, Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, from, d, z, I, N, n, lim, Q, G, out, m2, eof, Rr.RFull{}, ra, {==})
+                                  +ea = Equal.cong(Rr.Gq, Array<U32>, q => gwa(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RFull{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw)
+                                  +ep = Equal.cong(Rr.Gq, U32, q => gwn(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RFull{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw)
+                                  FIN(out0, pos, T, nn, lim, ea, ep, hk)
+                case Rr.RDone{}:
+                  match gr:
+                    case (+m2, q):
+                      match q:
+                        case (ri, +hng):
+                          match ri:
+                            case (+he, q2):
+                              match q2:
+                                case (+hs, ra):
+                                  +hk = PL(R4.KOk{}, at, Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, from, d, z, I, N, n, lim, Q, G, out, m2, eof, Rr.RDone{}, ra, {==})
+                                  +ea = Equal.cong(Rr.Gq, Array<U32>, q => gwa(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RDone{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw)
+                                  +ep = Equal.cong(Rr.Gq, U32, q => gwn(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RDone{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw)
+                                  FIN(out0, pos, T, nn, lim, ea, ep, hk)
+                case Rr.RGo{}:
+                  Arr.C1.Bool.clash.ft({Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}, Equal.cong(Rr.Gq, Bool, q => isw(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RGo{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw))
+                case Rr.RIn{}:
+                  Arr.C1.Bool.clash.ft({Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}, Equal.cong(Rr.Gq, Bool, q => isw(q), gzr(Rr.Rd{Wn.Wz{Df.Br{a0, bp, nb, buf, bc}, out0, pos, ph, last}, crc, cnt, total, from, at, eof2, Rr.RIn{}}, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, hw))
+                case Rr.RBadCrc{}:
+                  match gr:
+                    case (+m2, q):
+                      match q:
+                        case (ri, +hng):
+                          match ri:
+                            case (+he, q2):
+                              match q2:
+                                case (+hs, ra):
+                                  Arr.C1.Bool.clash.ft({Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}, hs)
+                case Rr.RBadSize{}:
+                  match gr:
+                    case (+m2, q):
+                      match q:
+                        case (ri, +hng):
+                          match ri:
+                            case (+he, q2):
+                              match q2:
+                                case (+hs, ra):
+                                  Arr.C1.Bool.clash.ft({Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}, hs)
+                case Rr.RBadData{}:
+                  match gr:
+                    case (+m2, q):
+                      match q:
+                        case (ri, +hng):
+                          match ri:
+                            case (+he, q2):
+                              match q2:
+                                case (+hs, ra):
+                                  Arr.C1.Bool.clash.ft({Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}, hs)
+
+# at a state with gq1's JS in run mode KOk
+def WSJz(+z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -r: Rr.Rd, -g: Rr.Gi, +d: Nat, +cin: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +b: U64.U64, +c: Nat, js: Gq1.JS(R4.KOk{}, Sc.Sv{r, g}, z, out, d, cin, lim, Q, b, c), +T: Arr.D.BT, +nn: U32, +ef: Bool, -gs: Rr.Gs, +hw: {gzr(r, g) == Rr.GWin{Arr.AR.toArr(T), nn, ef, gs} : Rr.Gq})
+    -> {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}:
+  match js:
+    case (+k, q0):
+      match q0:
+        case (+x, q1):
+          match q1:
+            case (+m, q2):
+              match q2:
+                case (+I, q3):
+                  match q3:
+                    case (+N, q4):
+                      match q4:
+                        case (+n, q5):
+                          match q5:
+                            case (+eof, q6):
+                              match q6:
+                                case (+inb, q7):
+                                  match q7:
+                                    case (+size, q8):
+                                      match q8:
+                                        case (+G, q9):
+                                          match q9:
+                                            case (+hr, q10):
+                                              match q10:
+                                                case (+hg, q11):
+                                                  match q11:
+                                                    case (ri, q12):
+                                                      match q12:
+                                                        case (+hmk, q13):
+                                                          match q13:
+                                                            case (+hn, q14):
+                                                              match q14:
+                                                                case (+hi, q15):
+                                                                  match q15:
+                                                                    case (+hzI, q16):
+                                                                      match q16:
+                                                                        case (+hE, q17):
+                                                                          match q17:
+                                                                            case (+hsz, q18):
+                                                                              match q18:
+                                                                                case (+hN, q19):
+                                                                                  match q19:
+                                                                                    case (+hB, +hP):
+                                                                                      +hd29 = Nt.lt.succ(d, 28n, h28)
+                                                                                      +hd = Wt.LT29(d, hd29)
+                                                                                      +h2 = Wt.LT29b(d, hd29)
+                                                                                      +hBK = Gs.BK(d, hd29)
+                                                                                      +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+                                                                                      +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
+                                                                                      +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
+                                                                                      +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
+                                                                                      +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
+                                                                                      +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
+                                                                                      +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
+                                                                                      +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
+                                                                                      +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
+                                                                                      +gr = G0.GOI(R4.KOk{}, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
+                                                                                      +hw2 = Equal.trans(Rr.Gq, gzr(Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g), gzr(r, g), Rr.GWin{Arr.AR.toArr(T), nn, ef, gs}, Equal.cong(Rr.Rd, Rr.Gq, y => gzr(y, g), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), hw)
+                                                                                      WS.rz(g, d, z, I, N, n, eof, lim, Q, G, out, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), gr, T, nn, ef, gs, hw2)
+
+# ... with gq2's J
+def WSIz(+z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -r: Rr.Rd, -g: Rr.Gi, +b: U64.U64, +c: Nat, j: Gq2.J(R4.KOk{}, z, out, lim, Sc.Sv{r, g}, b, c), +T: Arr.D.BT, +nn: U32, +ef: Bool, -gs: Rr.Gs, +hw: {gzr(r, g) == Rr.GWin{Arr.AR.toArr(T), nn, ef, gs} : Rr.Gq})
+    -> {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}:
+  match j:
+    case (+d, q0):
+      match q0:
+        case (+cin, q1):
+          match q1:
+            case (+h9, q2):
+              match q2:
+                case (+h28, q3):
+                  match q3:
+                    case (+hC, js):
+                      WSJz(z, out, lim, hl, r, g, d, cin, S.p2(15n), {==}, h28, b, c, js, T, nn, ef, gs, hw)
+
+# Exported (bend2-tar-demo's gzip walk, which carries gq2's J): at a state
+# v with J in run mode KOk, a window gza(v) hands out (gza = the tool's
+# ga: gz_after of v's reader) is toArr of a perfect depth-18 tree of at
+# most lim bytes
+def WSZJ(+z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, v: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J(R4.KOk{}, z, out, lim, v, b, c), +T: Arr.D.BT, +nn: U32, +ef: Bool, -gs: Rr.Gs, +hw: {gza(v) == Rr.GWin{Arr.AR.toArr(T), nn, ef, gs} : Rr.Gq})
+    -> {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(nn), 1n+U32.to_nat(lim))) == True{} : Bool}:
+  match v:
+    case Sc.Sv{r, g}:
+      WSIz(z, out, lim, hl, r, g, b, c, j, T, nn, ef, gs, hw)

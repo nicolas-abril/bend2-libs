@@ -266,4 +266,81 @@ def SWA(+z: {L}, +out: {L}, +v: Gz.Gzip<z, out>, +hz: {{Nat.is_lt(Pk.lenn(z), U6
     -> {GOAL("T","nn")}:
   WSK(R4.KOk{{}}, z, out, lim, hl, r, g, h, Gq7.JR(R4.KOk{{}}, z, out, v, hz, ho, lim, hl, Sc.Sv{{r, g}}, h), T, nn, ef, gs, hw)
 '''
+# ---- at gq2's J, with damage shown as a window (as tar's gz_after) ----
+KO="R4.KOk{}"
+SPz="-g: Rr.Gi, +d: Nat, +z: "+L+", +I: Nat, +N: Nat, +n: U32, +eof: Bool, +lim: U32, +Q: Nat, +G: "+L+", +out: "+L
+HWz=lambda r: f"+hw: {{gzr({r}, g) == {WG} : Rr.Gq}}"
+BAD=["Rr.RBadCrc{}","Rr.RBadSize{}","Rr.RBadData{}"]
+out+=f'''
+# With damage shown as a window
+# -----------------------------
+
+# the request a caller that shows held damage as a last window sees (as
+# bend2-tar-demo's gz_after): Rr.gs_after but for damage
+def gzr(r: Rr.Rd, +g: Rr.Gi) -> Rr.Gq:
+  match r:
+    case Rr.Rd{{z, crc, cnt, total, from, at, eof, st}}:
+      match st:
+'''+"".join(f'''        case {b}:
+          Rr.gs_win(Rr.take(Rr.Rd{{z, crc, cnt, total, from, at, eof, {b}}}), False{{}}, g)
+''' for b in BAD)+"".join(f'''        case {s}:
+          Rr.gs_after(Rr.Rd{{z, crc, cnt, total, from, at, eof, {s}}}, g)
+''' for s in ["Rr.RGo{}","Rr.RFull{}","Rr.RIn{}","Rr.RDone{}"])+f'''
+def gza(v: Sc.Sv) -> Rr.Gq:
+  match v:
+    case Sc.Sv{{r, +g}}:
+      gzr(r, g)
+
+# go's stop in run mode KOk: a window gzr hands out is the goal's (damage
+# is not sok in KOk)
+def WS.rz({SPz}, r: Rr.Rd, gr: G0.GR({KO}, r, d, z, I, N, n, eof, 18n, lim, Q, G, out), {TP}, {HWz("r")})
+    -> {GOAL("T","nn")}:
+  match r:
+    case Rr.Rd{{zz, +crc, +cnt, +total, +from, at, +eof2, st}}:
+      match zz:
+        case Wn.Wz{{br, out0, +pos, ph, last}}:
+          match br:
+            case Df.Br{{a0, +bp, +nb, +buf, +bc}}:
+              match st:
+'''
+def shownz(st):
+    return shown(st).replace("PL(K, ", f"PL({KO}, ").replace("Rr.gs_after(", "gzr(")
+def notshownz(st):
+    return notshown(st).replace("Rr.gs_after(", "gzr(")
+def badz(st):
+    i="                  "
+    s=f"                case {st}:\n"
+    s+=f"{i}match gr:\n{i}  case (+m2, q):\n{i}    match q:\n{i}      case (ri, +hng):\n{i}        match ri:\n{i}          case (+he, q2):\n{i}            match q2:\n{i}              case (+hs, ra):\n"
+    s+=f"{i}                Arr.C1.Bool.clash.ft({GOAL('T','nn')}, hs)\n"
+    return s
+out+=shownz("Rr.RFull{}")+shownz("Rr.RDone{}")+notshownz("Rr.RGo{}")+notshownz("Rr.RIn{}")
+for st in BAD: out+=badz(st)
+def tailjz(ind):
+    s="".join(f"{ind}{l}\n" for l in pre_lines).replace("G0.GOI(K, ", f"G0.GOI({KO}, ")
+    s+=f"{ind}+hw2 = Equal.trans(Rr.Gq, gzr({GO}, g), gzr(r, g), {WG}, Equal.cong(Rr.Rd, Rr.Gq, y => gzr(y, g), {GO}, r, Equal.sym(Rr.Rd, r, {GO}, hr)), hw)\n"
+    s+=f"{ind}WS.rz(g, d, z, I, N, n, eof, lim, Q, G, out, {GO}, gr, T, nn, ef, gs, hw2)\n"
+    return s
+out+=f'''
+# at a state with gq1's JS in run mode KOk
+def WSJz({CJ}, +d: Nat, +cin: U32, +Q: Nat, +hQ: {{S.p2(15n) == Q : Nat}}, +h28: {{Nat.is_lt(d, 28n) == True{{}} : Bool}}, +b: U64.U64, +c: Nat, js: Gq1.JS({KO}, Sc.Sv{{r, g}}, z, out, d, cin, lim, Q, b, c), {TP}, {HWz("r")})
+    -> {GOAL("T","nn")}:
+'''
+out+=destr("js", JSn, "  ", tailjz)
+out+=f'''
+# ... with gq2's J
+def WSIz({CJ}, +b: U64.U64, +c: Nat, j: Gq2.J({KO}, z, out, lim, Sc.Sv{{r, g}}, b, c), {TP}, {HWz("r")})
+    -> {GOAL("T","nn")}:
+'''
+out+=destr("j", ["+d","+cin","+h9","+h28","+hC","js"], "  ", lambda ind: f"{ind}WSJz(z, out, lim, hl, r, g, d, cin, S.p2(15n), {{==}}, h28, b, c, js, T, nn, ef, gs, hw)\n")
+out+=f'''
+# Exported (bend2-tar-demo's gzip walk, which carries gq2's J): at a state
+# v with J in run mode KOk, a window gza(v) hands out (gza = the tool's
+# ga: gz_after of v's reader) is toArr of a perfect depth-18 tree of at
+# most lim bytes
+def WSZJ(+z: {L}, +out: {L}, +lim: U32, +hl: {{Rr.out_lim() == lim : U32}}, v: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J({KO}, z, out, lim, v, b, c), {TP}, +hw: {{gza(v) == {WG} : Rr.Gq}})
+    -> {GOAL("T","nn")}:
+  match v:
+    case Sc.Sv{{r, g}}:
+      WSIz(z, out, lim, hl, r, g, b, c, j, T, nn, ef, gs, hw)
+'''
 open(sys.argv[1],"w").write(out)
