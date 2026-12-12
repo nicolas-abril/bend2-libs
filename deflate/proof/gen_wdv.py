@@ -465,7 +465,7 @@ ind, cur = destr(cur, FN, ind)
 w(' ' * ind + '+hf = ' + cur) if False else None
 WZ0 = WZ('os', 'pos', 's', 'KL')
 STA0 = STA.replace(', hf', ', ' + cur)
-RUNW = 'Ws.RUNW(z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, N64(N, eof, d, hEd, hB64), os, pos, s, hI, hO)'
+RUNW = 'Ws.RUNW(z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, Wr.WK(z, I, N, eof, hE), hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, N64(N, eof, d, hEd, hB64), os, pos, s, hI, hO)'
 EQ = ('Equal.trans(Wd.Ds, %s, Wd.dstep(lim, %s, inb, eof, z, zn, cin, ss, base, acc), Wd.dstep(lim, zz, inb, eof, z, zn, cin, ss, base, acc), Equal.sym(Wd.Ds, Wd.dstep(lim, %s, inb, eof, z, zn, cin, ss, base, acc), %s, Wdr.DS0(lim, d, %s, n, e, os, pos, s, inb, eof, z, zn, cin, ss, base, acc)), '
       'Equal.cong(W.Wz, Wd.Ds, x => Wd.dstep(lim, x, inb, eof, z, zn, cin, ss, base, acc), %s, zz, Equal.sym(W.Wz, zz, %s, ez)))' % (AFTER(RUNX), WZ0, WZ0, AFTER(RUNX), WIN, WZ0, WZ0))
 w(' ' * ind + 'DIT(%s, Wd.dstep(lim, zz, inb, eof, z, zn, cin, ss, base, acc), %s, p, %s, DSK(p, %s, %s, os, pos, s, %s))' % (AFTER(RUNX), EQ, SCA, CPA, STA0, RUNW))
