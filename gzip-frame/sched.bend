@@ -18,6 +18,7 @@ import ../byte-words/lists.bend as BL
 import ./reader.bend as Rr
 import ./drive.bend as Dr
 import ../u64/u64.bend as U64
+import ../deflate/window.bend as W
 
 # the reader (after more) and its input
 type Sv is Type:
@@ -123,3 +124,83 @@ type Reach<-z: List<&2, U32>, -lim: U32, -v: Sv> is Type:
   RWin{u: Sv, p: Reach<z, lim, u>, s: U32, hf: {status(u) == Rr.RFull{} : Rr.Rs}, hv: {v == win(u, s, lim) : Sv}}
   RYield{u: Sv, p: Reach<z, lim, u>, hf: {status(u) == Rr.RGo{} : Rr.Rs}, hv: {v == yield(u, lim) : Sv}}
   RFeed{u: Sv, p: Reach<z, lim, u>, hf: {status(u) == Rr.RIn{} : Rr.Rs}, hv: {v == feed(u, z, lim) : Sv}}
+
+# What a caller sees (law source_complete_any)
+# --------------------------------------------
+
+# the window's bytes, in order (as drive.bend's dw_win reads them)
+def gb_list(g: Dr.Gb) -> List<&2, U32>:
+  match g:
+    case Dr.Gb{a, bs}:
+      List.reverse(&2, U32, bs)
+
+# the output window's byte count
+def wpos(v: Sv) -> U32:
+  match v:
+    case Sv{r, g}:
+      match r:
+        case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
+          match z:
+            case W.Wz{br, out, pos, ph, last}:
+              pos
+
+# the window the caller is shown (Rr.gs_after's GWin: its first pos bytes)
+# holds out's bytes from its base b on (Dr.win_ok); a full one (RFull)
+# holds more than 64 KiB (so a request to drop s >= 4 drops some:
+# Rr.drop_for keeps 32 KiB), the last one (RDone) ends where out ends.
+# More input wanted (RIn): nothing is shown. RGo or damage: false
+def shows_go(+out: List<&2, U32>, st: Rr.Rs, +b: U64.U64, +p: U32, +bs: List<&2, U32>) -> Bool:
+  match st:
+    case Rr.RFull{}:
+      Bool.and(Dr.win_ok(out, Dr.Wv{b, bs}), U32.is_lt(65539, p))
+    case Rr.RDone{}:
+      Bool.and(Dr.win_ok(out, Dr.Wv{b, bs}), Nat.is_eq(Nat.add(U64.to_nat(b), U32.to_nat(BL.len(bs))), List.length(&2, U32, out)))
+    case Rr.RIn{}:
+      True{}
+    case _:
+      False{}
+
+def shows(+out: List<&2, U32>, v: Sv, +b: U64.U64) -> Bool:
+  match v:
+    case Sv{r, g}:
+      match r:
+        case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
+          match z:
+            case W.Wz{br, out0, pos, ph, last}:
+              +p = pos
+              shows_go(out, st, b, p, gb_list(Dr.get_bytes(U32.to_nat(p), Dr.Gb{out0, []}, 0)))
+
+# the base of the state's output window (its first byte's offset in the
+# output): the bytes the caller has dropped on the way (drive.bend's base)
+def base(-z: List<&2, U32>, -lim: U32, -v: Sv, h: Reach<z, lim, v>) -> U64.U64:
+  match h:
+    case RStart{k0, cin, d, hd, hd2, hc, hk, hb, hv}:
+      U64.zero()
+    case RWin{u, p, s, hf, hv}:
+      U64.add_u32(base(z, lim, u, p), Rr.drop_for(wpos(u), s))
+    case RYield{u, p, hf, hv}:
+      base(z, lim, u, p)
+    case RFeed{u, p, hf, hv}:
+      base(z, lim, u, p)
+
+# whether a window answer moves the caller on: it drops some bytes (a
+# drop of 0 is still: 0 moves)
+def moved(still: Bool) -> Nat:
+  match still:
+    case True{}:
+      0n
+    case False{}:
+      1n
+
+# the caller's moves on the way to the state: every fill and yield it
+# answers, and every window it drops bytes from
+def moves(-z: List<&2, U32>, -lim: U32, -v: Sv, h: Reach<z, lim, v>) -> Nat:
+  match h:
+    case RStart{k0, cin, d, hd, hd2, hc, hk, hb, hv}:
+      0n
+    case RWin{u, p, s, hf, hv}:
+      Nat.add(moves(z, lim, u, p), moved(U32.is_eq(Rr.drop_for(wpos(u), s), 0)))
+    case RYield{u, p, hf, hv}:
+      1n+moves(z, lim, u, p)
+    case RFeed{u, p, hf, hv}:
+      1n+moves(z, lim, u, p)
