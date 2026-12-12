@@ -40,15 +40,17 @@ m2f="Nat.add(1n, Nat.sub(N, Nat.sub(B, I)))"
 PREf=f"Sc.Sv{{Rr.Rd{{{ZWf}, crc, cnt, total, from, Rr.AMem{{}}, eof, Rr.RFull{{}}}}, g}}"
 WINf=f"Sc.win(Sc.Sv{{Rr.Rd{{{ZWf}, crc, cnt, total, from, Rr.AMem{{}}, eof, Rr.RFull{{}}}}, g}}, sd, lim)"
 def JSxw(v, pp):
-    # a window step's JS with the drop computed from the window's byte count pp
+    # a window step's JS, at the base and moves it gives (b2, c2: the
+    # caller's base and moves, as data: the state is linear), with the drop
+    # computed from the window's byte count pp
     dr=f"Rr.drop_for({pp}, sd)"
-    return f"Gq1.JS(K, {v}, z, out, d, cin, lim, {Q}, U64.add_u32(b, {dr}), Nat.add(c, Sc.moved(U32.is_eq({dr}, 0))))"
+    return (f"Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq1.JS(K, {v}, z, out, d, cin, lim, {Q}, bW, cW), _ => "
+            f"Sigma<&2, &2, {{bW == U64.add_u32(b, {dr}) : U64.U64}}, _ => {{cW == Nat.add(c, Sc.moved(U32.is_eq({dr}, 0))) : Nat}}>>>>")
 def JSx(v):
     # (gz-complete) a window step's result: base b moved by the drop, a move if it drops some
     if v.startswith("Sc.win(") and v.endswith(", sd, lim)"):
         st=v[len("Sc.win("):-len(", sd, lim)")]
-        dr=f"Rr.drop_for(Sc.wpos({st}), sd)"
-        return f"Gq1.JS(K, {v}, z, out, d, cin, lim, {Q}, U64.add_u32(b, {dr}), Nat.add(c, Sc.moved(U32.is_eq({dr}, 0))))"
+        return JSxw(v, f"Sc.wpos({st})")
     return f"Gq1.JS(K, {v}, z, out, d, cin, lim, {Q}, b, c)"
 # the window's state facts carried through (JS's, after the reader)
 SF=(f"+I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: {L}, -g: Rr.Gi, +hg: {{g == Rr.Gi{{inb, size, cin}} : Rr.Gi}}, +hn: {{U32.to_nat(n) == N : Nat}}, +hi: {{U64.to_nat(inb) == I : Nat}}, "
@@ -208,10 +210,10 @@ def JW.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_na
   +ldp = Wz.CANL({K}, Pk.lenn({DP}), {DW}, Equal.trans(Nat, Nat.add({K}, Pk.lenn({DP})), {OS}, Nat.add({K}, {DW}), eKP, Equal.sym(Nat, Nat.add({K}, {DW}), {OS}, eKD)))
   +hP3 = Gp.PW(b, c, out, I, N, G, eof, hP, {Df}, {DP}, ldp, hDY)
   %Equal.sym(U32, Sc.wpos({PREf}), pos, {{==}}) : {JSxw(WINf, "_")}
-  Gq2.JSE(K, Sc.Sv{{{MORf}, g}}, {WINf}, Equal.sym(Sc.Sv, {WINf}, Sc.Sv{{{MORf}, g}}, E1), z, out, d, cin, lim, Q, U64.add_u32(b, {Df}), Nat.add(c, Sc.moved(U32.is_eq({Df}, 0))),
+  (U64.add_u32(b, {Df}), (Nat.add(c, Sc.moved(U32.is_eq({Df}, 0))), (Gq2.JSE(K, Sc.Sv{{{MORf}, g}}, {WINf}, Equal.sym(Sc.Sv, {WINf}, Sc.Sv{{{MORf}, g}}, E1), z, out, d, cin, lim, Q, U64.add_u32(b, {Df}), Nat.add(c, Sc.moved(U32.is_eq({Df}, 0))),
     {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof}}", m2f, "I", "N", "n", "eof", "inb", "size", G2, "hr2", "hg",
       tup([EQ, EQ, tup([TK, p2, "s", "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom3", tup(["hp2", "hO3", "hgk3"]), "inv3", "hpad", "hT", "hBz", "hIB", "htr", "hob", "hD3", "hc", "hk", "hout", "gz", EQ])]),
-      "hm2", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB", "hP3"])})
+      "hm2", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB", "hP3"])}), ({{==}}, {{==}}))))
 
 # a window step's JS moved along an equation of the states it steps from
 def JSE.w(+K: R4.Km, -u1: Sc.Sv, -u2: Sc.Sv, +e: {{u1 == u2 : Sc.Sv}}, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +sd: U32, +b: U64.U64, +c: Nat, h: {JSx("Sc.win(u1, sd, lim)")}) -> {JSx("Sc.win(u2, sd, lim)")}:

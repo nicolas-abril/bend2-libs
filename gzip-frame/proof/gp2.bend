@@ -19,6 +19,7 @@ import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ../../proof-kit/divmod.bend as DM
+import ../../deflate/proof/wacc.bend as Wc
 
 # a < B: B - a > 0
 def POS(a: Nat, B: Nat, +h: {Nat.is_lt(a, B) == True{} : Bool}) -> {Nat.is_lt(0n, Nat.sub(B, a)) == True{} : Bool}:
@@ -29,6 +30,31 @@ def POS(a: Nat, B: Nat, +h: {Nat.is_lt(a, B) == True{} : Bool}) -> {Nat.is_lt(0n
       {==}
     case 1n+(+x) 1n+(+b):
       POS(x, b, h)
+
+# N < U + K, K > 0: N - U < K
+def SUBB(N: Nat, U: Nat, +K: Nat, +h: {Nat.is_lt(N, Nat.add(U, K)) == True{} : Bool}, +hK: {Nat.is_lt(0n, K) == True{} : Bool}) -> {Nat.is_lt(Nat.sub(N, U), K) == True{} : Bool}:
+  match N U:
+    case 0n U:
+      hK
+    case 1n+(+n) 0n:
+      h
+    case 1n+(+n) 1n+(+u):
+      SUBB(n, u, K, h, hK)
+
+# Exported: the room a member's feed leaves: the reader's first unused byte
+# U = P - q (q < 33 bytes buffered, q <= P) within 1024 bytes of the end
+# N < P + 1024: 20 + (N - U) <= Bd
+def HRM(+N: Nat, +P: Nat, +q: Nat, +d: Nat, +hge: {Nat.is_lt(P, q) == False{} : Bool}, +hq: {Nat.is_lt(q, 33n) == True{} : Bool}, +hPN: {Nat.is_lt(N, Nat.add(P, 1024n)) == True{} : Bool}, +h4k: {Nat.is_lt(4095n, Lk.Bd(d)) == True{} : Bool})
+    -> {Nat.is_lt(Nat.add(20n, Nat.sub(N, Nat.sub(P, q))), 1n+Lk.Bd(d)) == True{} : Bool}:
+  +U = Nat.sub(P, q)
+  +eP = Equal.trans(Nat, P, Nat.add(q, U), Nat.add(U, q), Equal.sym(Nat, Nat.add(q, U), P, DM.add_sub(q, P, hge)), Arr.C4.Nat.add_comm(q, U))
+  +eK = Equal.trans(Nat, Nat.add(P, 1024n), Nat.add(Nat.add(U, q), 1024n), Nat.add(U, Nat.add(q, 1024n)), Equal.cong(Nat, Nat, v => Nat.add(v, 1024n), P, Nat.add(U, q), eP), Arr.C4.Nat.add_assoc(U, q, 1024n))
+  +h1 = Nt.lt.sub2(N, Nat.add(U, Nat.add(q, 1024n)), Nat.add(P, 1024n), Equal.sym(Nat, Nat.add(P, 1024n), Nat.add(U, Nat.add(q, 1024n)), eK), hPN)
+  +hqk = Nt.lt.add2(q, 33n, 1024n, 1024n, hq, Nt.le.refl(1024n))
+  +h2 = Nt.lt.le2(N, Nat.add(U, Nat.add(q, 1024n)), Nat.add(U, 1056n), h1, Nt.add.le.r(U, Nat.add(q, 1024n), 1056n, hqk))
+  +h3 = SUBB(N, U, 1056n, h2, {==})
+  +h4 = Equal.trans(Bool, Nat.is_lt(Nat.add(20n, Nat.sub(N, U)), Nat.add(20n, 1056n)), Nat.is_lt(Nat.sub(N, U), 1056n), True{}, Wc.ADDLT(20n, Nat.sub(N, U), 1056n), h3)
+  Nt.lt.succ(Nat.add(20n, Nat.sub(N, U)), Lk.Bd(d), Nt.lelt(Nat.add(20n, Nat.sub(N, U)), 1075n, Lk.Bd(d), h4, Nt.lelt(1075n, 4095n, Lk.Bd(d), {==}, h4k)))
 
 # a fill of G = min(Zs - Y, R) bytes at Y <= Zs with R > 0 of room reached
 # the size Zs (e) or got a byte
