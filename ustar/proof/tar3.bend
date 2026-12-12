@@ -1,14 +1,12 @@
-# tar laws, part 3: the packed archive read as a list. Position
-# lenn(pre) + i of rev_onto(app(pre, zs), []) is at(zs, i) (SPX); the reads
-# header_at and range make, at the list level: a run of characters (RSi,
-# RSs), a run of bytes back to front (URz, TKD), the name up to its first
-# NUL (CS), and the two header bytes that are '0' (B100, K56).
+# tar laws, part 3: the packed archive read as a list. Positions of
+# app/zeros (at.app, at.zeros); the reads header_at and range make, at the
+# list level: a run of characters (RSp, RSi, RSs, RSE); srev twice (srev2);
+# non-zero bytes (ne0, ne0n).
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/lists.bend as Lk
 import ./tar1.bend as T1
-import ../tar.bend as T
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/nat.bend as Nt
@@ -115,43 +113,5 @@ def ne0(+c: U32, +h: {U32.is_lt(0, c) == True{} : Bool}) -> {U32.is_eq(c, 0) == 
     Equal.cong(Cmp, Bool, x => Cmp.is_eq(x), U32.cmp(c, 0), Nat.cmp(U32.to_nat(c), U32.to_nat(0)), Equal.sym(Cmp, Nat.cmp(U32.to_nat(c), U32.to_nat(0)), U32.cmp(c, 0), Arr.BP.U.cmp(c, 0))),
     ne0n(U32.to_nat(c), Nt.u.lt(0, c, h)))
 
-# cstr stops at the first NUL past the name
-def CS(s: String, +k: U32, +acc: String, +Z: String, +hs: {T.str_ok(s, k) == True{} : Bool}, +hz: {Ustar.head_is(Z, 0) == True{} : Bool}) -> {Ustar.cstr(String.append(s, Z), acc, Ustar.head_is(String.append(s, Z), 0)) == Ustar.srev(acc, s) : String}:
-  match s:
-    case SNil{}:
-      match Z:
-        case SNil{}:
-          {==}
-        case SCon{+zh, +zt}:
-          %Equal.sym(Bool, Ustar.head_is(SCon{zh, zt}, 0), True{}, hz) : {Ustar.cstr(SCon{zh, zt}, acc, _) == Ustar.srev(acc, SNil{}) : String}
-          {==}
-    case SCon{Chr{+c}, +t}:
-      %Equal.sym(Bool, U32.is_eq(c, 0), False{}, ne0(c, T1.so.z(k, c, t, hs))) : {Ustar.cstr(SCon{Chr{c}, String.append(t, Z)}, acc, _) == Ustar.srev(acc, SCon{Chr{c}, t}) : String}
-      CS(t, (k + 1 : U32), SCon{Chr{c}, acc}, Z, T1.so.t(k, c, t, hs), hz)
-
-def hz.sf(k: Nat, +s: String, +h: {Ustar.head_is(s, 0) == True{} : Bool}) -> {Ustar.head_is(Ustar.sfill(k, 0, s), 0) == True{} : Bool}:
-  match k:
-    case 0n:
-      h
-    case 1n+(+p):
-      hz.sf(p, SCon{Chr{0}, s}, {==})
-
-# the name field's name
-def NAME(+name: String, +h: {T.str_ok(name, 0) == True{} : Bool}) -> {Ustar.cstr(String.append(name, Ustar.sfill(T1.fsn(name), 0, SNil{})), SNil{}, Ustar.head_is(String.append(name, Ustar.sfill(T1.fsn(name), 0, SNil{})), 0)) == name : String}:
-  CS(name, 0, SNil{}, Ustar.sfill(T1.fsn(name), 0, SNil{}), h, hz.sf(T1.fsn(name), SNil{}, {==}))
-
 # Header bytes
 # ------------
-
-# byte 100 (the mode's first digit) and 156 (the kind) are '0'
-def B100(+F: String, +size: U32, +rest: List<&2, U32>) -> {Lk.at(BL.app(BL.str_bytes(T1.HT(F, size)), rest), 0n) == 48 : U32}:
-  {==}
-
-def K56(+F: String, +size: U32, +rest: List<&2, U32>) -> {Lk.at(BL.app(BL.str_bytes(T1.HT(F, size)), rest), 56n) == 48 : U32}:
-  {==}
-
-def B100t(+c: U32, +F: String, +size: U32, +rest: List<&2, U32>) -> {Lk.at(BL.app(BL.str_bytes(T1.HTt(c, F, size)), rest), 0n) == 48 : U32}:
-  {==}
-
-def K56t(+c: U32, +F: String, +size: U32, +rest: List<&2, U32>) -> {Lk.at(BL.app(BL.str_bytes(T1.HTt(c, F, size)), rest), 56n) == U32.and(c, 255) : U32}:
-  {==}

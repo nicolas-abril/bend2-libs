@@ -2,7 +2,6 @@
 # (HXE: an entry stands; HXG: a g header is skipped; HXX: an x header
 # names the next), and the end for any K >= 512 zeros (HDR0g, END).
 import Base
-import ../SPEC.bend as U
 import ../tar.bend as T
 import ../ustar.bend as Ustar
 import ../../u64/u64.bend as U64
@@ -13,7 +12,6 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./tar4.bend as T4
 import ./tar5.bend as T5
-import ./ux1.bend as X1
 
 def HXE.g(g: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +kind: U32, +off: U32, +n: U32) -> {Ustar.hx_kind(g, Ustar.Hx{False{}, False{}, a, nm, sz, kind, off, False{}}, n) == Ustar.Hdr{a, nm, sz, kind, off, False{}} : Ustar.Hdr}:
   match g:
@@ -34,12 +32,6 @@ def HXE.k(+g: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +kind: U32, +off: 
 
 def HXE(+g: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +kind: U32, +off: U32, +n: U32, +h: {Bool.or(U32.is_eq(kind, 120), U32.is_eq(kind, 103)) == False{} : Bool}) -> {Ustar.hx_kind(g, Ustar.hx_class(Ustar.Hdr{a, nm, sz, kind, off, False{}}), n) == Ustar.Hdr{a, nm, sz, kind, off, False{}} : Ustar.Hdr}:
   HXE.k(g, a, nm, sz, kind, off, n, U32.is_eq(kind, 120), {==}, U32.is_eq(kind, 103), {==}, h)
-
-# a g header: skipped, a fuel step
-# (when the header after it is in the window: hx_gnext)
-def HXG(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32, +hge: {U32.is_ge((Ustar.hx_next(off, U64.clamp(sz, n)) + 512 : U32), (n + 1 : U32)) == False{} : Bool}) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 103, off, False{}}), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, Ustar.hx_next(off, U64.clamp(sz, n)), n)), n) : Ustar.Hdr}:
-  %Equal.sym(Bool, U32.is_ge((Ustar.hx_next(off, U64.clamp(sz, n)) + 512 : U32), (n + 1 : U32)), False{}, hge) : {Ustar.hx_kind(p, Ustar.hx_gnext(_, a, Ustar.hx_next(off, U64.clamp(sz, n)), off, n), n) == Ustar.hx_kind(p, Ustar.hx_class(Ustar.header_at(a, Ustar.hx_next(off, U64.clamp(sz, n)), n)), n) : Ustar.Hdr}
-  {==}
 
 # an x header: its records name the header after it
 def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U64.le(sz, U64.from_u32(n)), U64.clamp(sz, n), 0)), Ustar.hx_next(off, U64.clamp(sz, n)), n)) : Ustar.Hdr}:
