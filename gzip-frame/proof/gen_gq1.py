@@ -28,11 +28,13 @@ FACTS = [
     "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}",
     "{Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}",
     "{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}",
+    "{Bool.or(eof, Nat.is_lt(1056n, N)) == True{} : Bool}",
 ]
 # a window of more than 1056 bytes unless at eof (the member-data feed's
 # slide needs it; Reach's RStart: a first window of more than 1056 bytes)
-LAST = "{Bool.or(eof, Nat.is_lt(1056n, N)) == True{} : Bool}"
-FN = ["hr", "hg", "ri", "hmk", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB"]
+# (gz-complete) the caller's progress: base b, moves c (gp1's PT)
+LAST = "Gp.PT(b, c, out, I, N, G, eof)"
+FN = ["hr", "hg", "ri", "hmk", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB", "hP"]
 
 w("""# Law source_rejected_any (gzsched: rejection under any honest fill
 # schedule; sched.bend). The invariant J of a state Sv{r, g} an honest
@@ -63,14 +65,16 @@ import ./gd1.bend as Gq
 import ./gd9.bend as G9
 import ./gds.bend as Gs
 import ./gdt.bend as Gt
+import ./gp1.bend as Gp
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 
 # Exported: the state's invariant for an input window of 2^d words (cin
-# bytes), output windows of 2^18 words decoded below lim, history Q
-def JS(+K: R4.Km, v: Sc.Sv, +z: %s, +out: %s, +d: Nat, +cin: U32, +lim: U32, +Q: Nat) -> Data:
+# bytes), output windows of 2^18 words decoded below lim, history Q;
+# reached with base b in c moves (gp1's PT)
+def JS(+K: R4.Km, v: Sc.Sv, +z: %s, +out: %s, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +b: U64.U64, +c: Nat) -> Data:
   match v:
     case Sc.Sv{r, g}:
       %s
@@ -129,7 +133,7 @@ PRELUDE = """+hd29 = Nt.lt.succ(d, 28n, h28)
 +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, MK, m, ri, hmk)"""
 
 def emit(head, extra, ret, end):
-    w(head + ", v: Sc.Sv, +z: %s, +out: %s, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, js: JS(K, v, z, out, d, cin, lim, Q)%s)" % (L, L, extra))
+    w(head + ", v: Sc.Sv, +z: %s, +out: %s, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, +b: U64.U64, +c: Nat, js: JS(K, v, z, out, d, cin, lim, Q, b, c)%s)" % (L, L, extra))
     w("    -> %s:" % ret)
     w("  match v:")
     w("    case Sc.Sv{r, g}:")
