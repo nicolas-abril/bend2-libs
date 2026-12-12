@@ -612,3 +612,14 @@ def srr0(+s: String) -> {Ustar.srev(Ustar.srev(s, SNil{}), SNil{}) == s : String
 
 def STK(+s: String) -> {Ustar.stake(String.length(s), s) == s : String}:
   Equal.trans(String, Ustar.srev(Ustar.stake_rev(String.length(s), s, SNil{}), SNil{}), Ustar.srev(Ustar.srev(s, SNil{}), SNil{}), s, Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(String.length(s), s, SNil{}), Ustar.srev(s, SNil{}), T1.sts(s, String.length(s), SNil{}, ltS(String.length(s)))), srr0(s))
+
+def dg.dig(+v: U32) -> {dg((48 + v % 10 : U32)) == True{} : Bool}:
+  +r = (v % 10 : U32)
+  Arr.BP.and.r(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32)), Arr.BP.and.l(Bool.and(U32.is_lt((48 + r : U32), 256), dg((48 + r : U32))), U32.is_eq(((48 + r : U32) - 48 : U32), r), dgv(v)))
+
+def alld.w(k: Nat, +v: U32, +tail: String, +h: {alld(tail) == True{} : Bool}) -> {alld(Ustar.decw(k, v, tail)) == True{} : Bool}:
+  match k:
+    case 0n:
+      h
+    case 1n+(+p):
+      alld.w(p, (v / 10 : U32), SCon{Chr{(48 + v % 10 : U32)}, tail}, Arr.BP.and.mk(dg((48 + v % 10 : U32)), alld(tail), dg.dig(v), h))
