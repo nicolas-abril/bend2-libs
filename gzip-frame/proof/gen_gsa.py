@@ -14,7 +14,7 @@ CPL = [
     ("lim", "U32"), ("Q", "Nat"), ("T", "List<&2, Bool>"), ("F", L), ("G", L),
     ("hd", "{Nat.is_lt(d, 32n) == True{} : Bool}"), ("h2", "{Nat.is_lt(2n+d, 32n) == True{} : Bool}"),
     ("hn", "{U32.to_nat(n) == N : Nat}"), ("hzI", "{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}"),
-    ("hE", "{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(8n, eof, N), Lk.Bd(d)) == True{} : Bool}"),
+    ("hE", "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(8n, eof, N), Lk.Bd(d)) == True{} : Bool}"),
     ("he", "{Nat.is_lt(e, 32n) == True{} : Bool}"), ("h2e", "{Nat.is_lt(2n+e, 32n) == True{} : Bool}"),
     ("hlim", "{Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
