@@ -119,7 +119,7 @@ def feed(v: Sv, +z: List<&2, U32>, +lim: U32) -> Sv:
 # bytes, at most cin - 16, into an input window of cin = 2^(d + 2)
 # bytes), or one step on from a state it sees, by that state's status
 type Reach<-z: List<&2, U32>, -lim: U32, -v: Sv> is Type:
-  RStart{k0: U32, cin: U32, d: Nat, hd: {Nat.is_lt(9n, d) == True{} : Bool}, hd2: {Nat.is_lt(d, 28n) == True{} : Bool}, hc: {U32.is_eq(cin, U32.shln(4, d)) == True{} : Bool}, hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, hv: {v == start(z, k0, cin, d, lim) : Sv}}
+  RStart{k0: U32, cin: U32, d: Nat, hd: {Nat.is_lt(9n, d) == True{} : Bool}, hd2: {Nat.is_lt(d, 28n) == True{} : Bool}, hc: {U32.is_eq(cin, U32.shln(4, d)) == True{} : Bool}, hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, hb: {U32.is_lt(1056, k0) == True{} : Bool}, hv: {v == start(z, k0, cin, d, lim) : Sv}}
   RWin{u: Sv, p: Reach<z, lim, u>, s: U32, hf: {status(u) == Rr.RFull{} : Rr.Rs}, hv: {v == win(u, s, lim) : Sv}}
   RYield{u: Sv, p: Reach<z, lim, u>, hf: {status(u) == Rr.RGo{} : Rr.Rs}, hv: {v == yield(u, lim) : Sv}}
   RFeed{u: Sv, p: Reach<z, lim, u>, hf: {status(u) == Rr.RIn{} : Rr.Rs}, hv: {v == feed(u, z, lim) : Sv}}

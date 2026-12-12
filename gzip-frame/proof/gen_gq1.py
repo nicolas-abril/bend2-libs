@@ -27,9 +27,12 @@ FACTS = [
     "{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}",
     "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}",
     "{Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}",
+    "{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}",
 ]
-LAST = "{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}"
-FN = ["hr", "hg", "ri", "hmk", "hn", "hi", "hzI", "hE", "hsz", "hN"]
+# a window of more than 1056 bytes unless at eof (the member-data feed's
+# slide needs it; Reach's RStart: a first window of more than 1056 bytes)
+LAST = "{Bool.or(eof, Nat.is_lt(1056n, N)) == True{} : Bool}"
+FN = ["hr", "hg", "ri", "hmk", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB"]
 
 w("""# Law source_rejected_any (gzsched: rejection under any honest fill
 # schedule; sched.bend). The invariant J of a state Sv{r, g} an honest

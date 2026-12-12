@@ -61,8 +61,8 @@ JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, Q)"
 CF=f"+K: R4.Km, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat"
 CFa="K, z, out, d, cin, lim, Q"
 EXT=(f"+hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +W: Nat, +hW: {{U64.up(64n, 1n) == W : Nat}}, +hz: {{Nat.is_lt(Pk.lenn(z), W) == True{{}} : Bool}}, "
-     f"+hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +hBK: {{Nat.is_lt(Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n)) == True{{}} : Bool}}")
-EXTa="hd, hd2, W, hW, hz, hcB, hBK"
+     f"+hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +hBK: {{Nat.is_lt(Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n)) == True{{}} : Bool}}, +h4k: {{Nat.is_lt(4095n, Lk.Bd(d)) == True{{}} : Bool}}")
+EXTa="hd, hd2, W, hW, hz, hcB, hBK, h4k"
 SF=(f"+I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +size: U64.U64, +G: {L}, +hn: {{U32.to_nat(n) == N : Nat}}, +hi: {{U64.to_nat(inb) == I : Nat}}, "
     f"+hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +hsz: {{Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{{}} : Bool}}, +hN: {{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{{}} : Bool}}")
 SFa="I, N, n, inb, size, G, hn, hi, hzI, hsz, hN"
@@ -143,7 +143,7 @@ def FEM(+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_l
 m2=f"Nat.add(1n, Nat.sub({x['N2']}, Nat.sub(B, {x['I1']})))"
 RM2=tup(["os","pos",s2,"done","D","o","tl","o2","pad","B","Ws.KL{}",EQ,EQ,"hfrom","ow","inv2","hpad","hT","hBz","hIB2","htr","hob","hD","hc","hk","hout","gz",EQ])
 T=tup([K2, f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {x['EOF2']}}}", m2, x['I1'], x['N2'], x['n2'], x['EOF2'], x['gi1'], f"Rr.gi_size({x['G2']})", "G", EQ,
-       f"Gq4.SZG({x['CC']}, inb, n, {um}, size, cin, z)", tup([EQ, EQ, RM2]), "hm2", "hn2", f"Gq4.F.gi1({CPm})", f"Gq4.F.zK({CPm})", f"Gq4.SZE({x['CC']}, {CPm}, {EQ})", f"Gq4.SZS({x['CC']}, {CPm}, {EQ})", f"Gq4.F.N2({CPm})"])
+       f"Gq4.SZG({x['CC']}, inb, n, {um}, size, cin, z)", tup([EQ, EQ, RM2]), "hm2", "hn2", f"Gq4.F.gi1({CPm})", f"Gq4.F.zK({CPm})", f"Gq4.SZE({x['CC']}, {CPm}, {EQ})", f"Gq4.SZS({x['CC']}, {CPm}, {EQ})", f"Gq4.F.N2({CPm})", f"Gq4.SZB({x['CC']}, {CPm}, h4k, {EQ})"])
 INVa=f"8n, z, I, N, False{{}}, {TMx}, Q, {Fx}"
 out+=f'''
 # the feed step in a member's data, the RM facts taken apart

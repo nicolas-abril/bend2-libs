@@ -41,8 +41,8 @@ WINf=f"Sc.win(Sc.Sv{{Rr.Rd{{{ZWf}, crc, cnt, total, from, Rr.AMem{{}}, eof, Rr.R
 JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, {Q})"
 # the window's state facts carried through (JS's, after the reader)
 SF=(f"+I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: {L}, -g: Rr.Gi, +hg: {{g == Rr.Gi{{inb, size, cin}} : Rr.Gi}}, +hn: {{U32.to_nat(n) == N : Nat}}, +hi: {{U64.to_nat(inb) == I : Nat}}, "
-    f"+hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +hE: {{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{{}} : Bool}}, +hsz: {{Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{{}} : Bool}}, +hN: {{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{{}} : Bool}}")
-SFa="I, N, n, eof, inb, size, G, g, hg, hn, hi, hzI, hE, hsz, hN"
+    f"+hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +hE: {{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{{}} : Bool}}, +hsz: {{Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{{}} : Bool}}, +hN: {{Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{{}} : Bool}}, +hB: {{Bool.or(eof, Nat.is_lt(1056n, N)) == True{{}} : Bool}}")
+SFa="I, N, n, eof, inb, size, G, g, hg, hn, hi, hzI, hE, hsz, hN, hB"
 CF=f"+K: R4.Km, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {{S.p2(15n) == Q : Nat}}, +hl: {{Rr.out_lim() == lim : U32}}, +sd: U32"
 CFa="K, z, out, d, cin, lim, Q, hQ, hl, sd"
 RMv=[("os",L),("pos","U32"),("s","Ws.Sp"),("done",L),("D",L),("o",L),("tl",L),("o2",L),("pad","List<&2, Bool>"),("B","Nat")]
@@ -185,7 +185,7 @@ def JW.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_na
   JSE.w(K, Sc.Sv{{{MORf}, g}}, {WINf}, Equal.sym(Sc.Sv, {WINf}, Sc.Sv{{{MORf}, g}}, E1), z, out, d, cin, lim, Q,
     {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof}}", m2f, "I", "N", "n", "eof", "inb", "size", G2, "hr2", "hg",
       tup([EQ, EQ, tup([TK, p2, "s", "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom3", tup(["hp2", "hO3", "hgk3"]), "inv3", "hpad", "hT", "hBz", "hIB", "htr", "hob", "hD3", "hc", "hk", "hout", "gz", EQ])]),
-      "hm2", "hn", "hi", "hzI", "hE", "hsz", "hN"])})
+      "hm2", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB"])})
 
 # JS moved along an equation of states (gq2's JSE at Q = 2^15)
 def JSE.w(+K: R4.Km, -a: Sc.Sv, -b: Sc.Sv, +e: {{a == b : Sc.Sv}}, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, h: Gq1.JS(K, a, z, out, d, cin, lim, {Q})) -> Gq1.JS(K, b, z, out, d, cin, lim, {Q}):
@@ -270,7 +270,7 @@ def JW.r({CF}, {SF}, r: Rr.Rd, gr: G0.GR(K, r, d, z, I, N, n, eof, {e}, lim, {Q}
       match st:
 '''+"".join("      "+l+"\n" for s in sts for l in stcase(s).rstrip("\n").split("\n"))
 # JW: the step from JS
-JSn=["+k","+x","+m","+I","+N","+n","+eof","+inb","+size","+G","+hr","+hg","ri","+hmk","+hn","+hi","+hzI","+hE","+hsz","+hN"]
+JSn=["+k","+x","+m","+I","+N","+n","+eof","+inb","+size","+G","+hr","+hg","ri","+hmk","+hn","+hi","+hzI","+hE","+hsz","+hN","+hB"]
 gq1=open("gq1.bend").read()
 pre=gq1[gq1.index("def JND("):]
 pre=pre[pre.index("+hd29 = "):pre.index("+nd = ND(")]
@@ -280,7 +280,7 @@ GO="Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim)"
 def tailw(ind):
     s="".join(f"{ind}{l}\n" for l in pre_lines)
     s+=f"{ind}+hf2 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{{{GO}, g}}), Sc.status(Sc.Sv{{r, g}}), Rr.RFull{{}}, Equal.cong(Rr.Rd, Rr.Rs, y => Sc.status(Sc.Sv{{y, g}}), {GO}, r, Equal.sym(Rr.Rd, r, {GO}, hr)), hf)\n"
-    s+=f"{ind}+res = JW.r({CFa}, I, N, n, eof, inb, size, G, g, hg, hn, hi, hzI, hE, hsz, hN, {GO}, gr, hf2)\n"
+    s+=f"{ind}+res = JW.r({CFa}, I, N, n, eof, inb, size, G, g, hg, hn, hi, hzI, hE, hsz, hN, hB, {GO}, gr, hf2)\n"
     s+=f"{ind}JSE.w(K, Sc.win(Sc.Sv{{{GO}, g}}, sd, lim), Sc.win(Sc.Sv{{r, g}}, sd, lim), Equal.cong(Rr.Rd, Sc.Sv, y => Sc.win(Sc.Sv{{y, g}}, sd, lim), {GO}, r, Equal.sym(Rr.Rd, r, {GO}, hr)), z, out, d, cin, lim, Q, res)\n"
     return s
 out+=f'''

@@ -278,10 +278,10 @@ law source_rejected:
 
 # ... for any honest caller, as tar x reads its standard input
 # (sched.bend: the file's size unknown until a read comes back short, each
-# fill answered with the bytes the file has there, a first window of any
-# size up to the input window's, any drop requests, yields; damage held
-# back or not): for bytes z that SPEC.bend calls damaged (as law
-# rejected), z and what its members up to the damage decompress to below
+# fill answered with the bytes the file has there, a first window of more
+# than 1056 bytes, up to the input window's, any drop requests, yields;
+# damage held back or not): for bytes z that SPEC.bend calls damaged (as
+# law rejected), z and what its members up to the damage decompress to below
 # 2^64 bytes, no state such a caller sees is the end of a good file
 # (RDone: every member read and checked to the input's end, the last
 # window shown with eof)

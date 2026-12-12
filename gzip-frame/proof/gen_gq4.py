@@ -205,6 +205,68 @@ def SZE(c: Bool, {CP}, +hc: {{{CC} == c : Bool}}) -> {{Bool.or(Bool.not({EOF2('c
 {bodyT}    case False{{}}:
 {bodyF}'''
 
+# ---------------- the window's size after the fill ----------------
+out+=f"""
+# a <= b: the smaller is a
+def MLE(a: Nat, b: Nat, h: {{Nat.is_lt(a, 1n+b) == True{{}} : Bool}}) -> {{Nat.min(a, b) == a : Nat}}:
+  match a b:
+    case 0n y:
+      {{==}}
+    case 1n+x 0n:
+      Nt.lt0.no({{Nat.min(1n+x, 0n) == 1n+x : Nat}}, x, h)
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, k => 1n+k, Nat.min(x, y), x, MLE(x, y, h))
+
+# b < a: the smaller is b
+def MGT(a: Nat, b: Nat, h: {{Nat.is_lt(a, 1n+b) == False{{}} : Bool}}) -> {{Nat.min(a, b) == b : Nat}}:
+  match a b:
+    case 0n y:
+      Arr.C1.Bool.clash.ft({{Nat.min(0n, y) == y : Nat}}, Equal.sym(Bool, Nat.is_lt(0n, 1n+y), False{{}}, h))
+    case 1n+x 0n:
+      {{==}}
+    case 1n+x 1n+y:
+      Equal.cong(Nat, Nat, k => 1n+k, Nat.min(x, y), y, MGT(x, y, h))
+
+# a fill of G = min(Zs - Y, R) bytes at Y <= Zs into a window of N1 bytes
+# with R of room (16 + N1 + R == Bd > 4095) reached the size Zs (e) or
+# left more than 1056 bytes in the window
+def FB(c2: Bool, +Y: Nat, +G: Nat, +Zs: Nat, +R: Nat, +N1: Nat, +Bd: Nat, +e: Bool, +he: {{e == Nat.is_eq(Nat.add(Y, G), Zs) : Bool}}, +hG: {{G == Nat.min(Nat.sub(Zs, Y), R) : Nat}}, +hY: {{Nat.is_lt(Zs, Y) == False{{}} : Bool}}, +hR: {{Nat.add(Nat.add(16n, N1), R) == Bd : Nat}}, +h4k: {{Nat.is_lt(4095n, Bd) == True{{}} : Bool}}, +hc2: {{Nat.is_lt(Nat.sub(Zs, Y), 1n+R) == c2 : Bool}})
+    -> {{Bool.or(e, Nat.is_lt(1056n, Nat.add(N1, G))) == True{{}} : Bool}}:
+  match c2:
+    case True{{}}:
+      +eG = Equal.trans(Nat, G, Nat.min(Nat.sub(Zs, Y), R), Nat.sub(Zs, Y), hG, MLE(Nat.sub(Zs, Y), R, hc2))
+      +eS = Equal.trans(Nat, Nat.add(Y, G), Nat.add(Y, Nat.sub(Zs, Y)), Zs, Equal.cong(Nat, Nat, v => Nat.add(Y, v), G, Nat.sub(Zs, Y), eG), DM.add_sub(Y, Zs, hY))
+      +he2 = Equal.trans(Bool, e, Nat.is_eq(Nat.add(Y, G), Zs), True{{}}, he, Equal.trans(Bool, Nat.is_eq(Nat.add(Y, G), Zs), Nat.is_eq(Zs, Zs), True{{}}, Equal.cong(Nat, Bool, v => Nat.is_eq(v, Zs), Nat.add(Y, G), Zs, eS), Pk.eq.refl(Zs)))
+      Equal.cong(Bool, Bool, b => Bool.or(b, Nat.is_lt(1056n, Nat.add(N1, G))), e, True{{}}, he2)
+    case False{{}}:
+      +eG = Equal.trans(Nat, G, Nat.min(Nat.sub(Zs, Y), R), R, hG, MGT(Nat.sub(Zs, Y), R, hc2))
+      +h1 = Equal.trans(Bool, Nat.is_lt(4095n, Nat.add(Nat.add(16n, N1), R)), Nat.is_lt(4095n, Bd), True{{}}, Equal.cong(Nat, Bool, v => Nat.is_lt(4095n, v), Nat.add(Nat.add(16n, N1), R), Bd, hR), h4k)
+      +h2 = Equal.trans(Bool, Nat.is_lt(4095n, Nat.add(16n, Nat.add(N1, R))), Nat.is_lt(4095n, Nat.add(Nat.add(16n, N1), R)), True{{}}, Equal.cong(Nat, Bool, v => Nat.is_lt(4095n, v), Nat.add(16n, Nat.add(N1, R)), Nat.add(Nat.add(16n, N1), R), Equal.sym(Nat, Nat.add(Nat.add(16n, N1), R), Nat.add(16n, Nat.add(N1, R)), Arr.C4.Nat.add_assoc(16n, N1, R))), h1)
+      +h3 = Nt.lt.le2(1056n, 4079n, Nat.add(N1, R), {{==}}, Nt.lt.le1(4079n, Nat.add(N1, R), h2))
+      +h4 = Equal.trans(Bool, Nat.is_lt(1056n, Nat.add(N1, G)), Nat.is_lt(1056n, Nat.add(N1, R)), True{{}}, Equal.cong(Nat, Bool, v => Nat.is_lt(1056n, Nat.add(N1, v)), G, R, eG), h3)
+      Gq2.ORR(e, Nat.is_lt(1056n, Nat.add(N1, G)), h4)
+"""
+hlt=tr('Bool',lt(GOT,Kn),CC,'False{}',sym('Bool',CC,lt(GOT,Kn),f'Arr.AR.u32.lt({got}, {k})'),'hc')
+bodyF=(f"      +hx = F.ADD({CPa})\n"
+       f"      +heof = Wu.EQ(U64.add_u32({off}, {got}), size, {VS}, {Zs}, hx, {EQ})\n"
+       f"      +hlt = {hlt}\n"
+       f"      +eK = Pk.eq.true({GOT}, {Kn}, ANTI({GOT}, {Kn}, Nt.le.rw({GOT}, {Lf}, {Kn}, F.GL({CPa}), Wt.TKL({Lz}, {Kn})), Nt.nlt.le({Kn}, {GOT}, hlt)))\n"
+       f"      +hG = Equal.trans(Nat, {GOT}, {Kn}, Nat.min(Nat.sub({Zs}, {X}), {R}), eK, F.Kn({CPa}))\n"
+       f"      +hY = Nt.le.nlt({X}, {Zs}, Nt.le.trans({X}, Pk.lenn(z), {Zs}, Nt.nlt.le({X}, Pk.lenn(z), F.zl({CPa})), Nt.nlt.le(Pk.lenn(z), {Zs}, hsz)))\n"
+       f"      FB(Nat.is_lt(Nat.sub({Zs}, {X}), 1n+{R}), {X}, {GOT}, {Zs}, {R}, {N1}, {Bd}, {EOF2('False{}')}, heof, hG, hY, DM.add_sub(Nat.add(16n, {N1}), {Bd}, F.cl({CPa})), h4k, {EQ})\n")
+bodyT=(f"      +hx = F.ADD({CPa})\n"
+       f"      +heof = Equal.trans(Bool, {EOF2('True{}')}, Nat.is_eq({VS}, {VS}), True{{}}, Wu.EQ(U64.add_u32({off}, {got}), U64.add_u32({off}, {got}), {VS}, {VS}, hx, hx), Pk.eq.refl({VS}))\n"
+       f"      Equal.cong(Bool, Bool, b => Bool.or(b, Nat.is_lt(1056n, {N2})), {EOF2('True{}')}, True{{}}, heof)\n")
+out+=f'''
+# Exported: after the fill eof, or more than 1056 bytes in the window (a
+# full fill: k = min(size - X, room) bytes, so the size reached or the
+# room filled)
+def SZB(c: Bool, {CP}, +h4k: {B(lt('4095n',Bd))}, +hc: {{{CC} == c : Bool}}) -> {{Bool.or({EOF2('c')}, Nat.is_lt(1056n, {N2})) == True{{}} : Bool}}:
+  match c:
+    case True{{}}:
+{bodyT}    case False{{}}:
+{bodyF}'''
+
 # ---------------- the window and the unfolding ----------------
 Aw="Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N)))"
 A1w=f"Arr.AR.toArr(Pk.packr(d, Wp.win(z, {I1}, {N1})))"

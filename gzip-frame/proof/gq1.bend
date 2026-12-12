@@ -37,7 +37,7 @@ import ../../proof-kit/nat.bend as Nt
 def JS(+K: R4.Km, v: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat) -> Data:
   match v:
     case Sc.Sv{r, g}:
-      Sigma<&2, &2, Nat, k => Sigma<&2, &2, Gq.RX, x => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Nat, I => Sigma<&2, &2, Nat, N => Sigma<&2, &2, U32, n => Sigma<&2, &2, Bool, eof => Sigma<&2, &2, U64.U64, inb => Sigma<&2, &2, U64.U64, size => Sigma<&2, &2, List<&2, U32>, G => Sigma<&2, &2, {r == Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim) : Rr.Rd}, _ => Sigma<&2, &2, {g == Rr.Gi{inb, size, cin} : Rr.Gi}, _ => Sigma<&2, &2, R4.RI(K, Gq.mk(x, d, z, I, N, n, 18n), d, z, I, N, n, eof, 18n, lim, Q, G, out, m), _ => Sigma<&2, &2, {Nat.is_lt(m, k) == True{} : Bool}, _ => Sigma<&2, &2, {U32.to_nat(n) == N : Nat}, _ => Sigma<&2, &2, {U64.to_nat(inb) == I : Nat}, _ => Sigma<&2, &2, {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, _ => Sigma<&2, &2, {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, _ => {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}>>>>>>>>>>>>>>>>>>>
+      Sigma<&2, &2, Nat, k => Sigma<&2, &2, Gq.RX, x => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Nat, I => Sigma<&2, &2, Nat, N => Sigma<&2, &2, U32, n => Sigma<&2, &2, Bool, eof => Sigma<&2, &2, U64.U64, inb => Sigma<&2, &2, U64.U64, size => Sigma<&2, &2, List<&2, U32>, G => Sigma<&2, &2, {r == Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim) : Rr.Rd}, _ => Sigma<&2, &2, {g == Rr.Gi{inb, size, cin} : Rr.Gi}, _ => Sigma<&2, &2, R4.RI(K, Gq.mk(x, d, z, I, N, n, 18n), d, z, I, N, n, eof, 18n, lim, Q, G, out, m), _ => Sigma<&2, &2, {Nat.is_lt(m, k) == True{} : Bool}, _ => Sigma<&2, &2, {U32.to_nat(n) == N : Nat}, _ => Sigma<&2, &2, {U64.to_nat(inb) == I : Nat}, _ => Sigma<&2, &2, {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, _ => Sigma<&2, &2, {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, _ => {Bool.or(eof, Nat.is_lt(1056n, N)) == True{} : Bool}>>>>>>>>>>>>>>>>>>>>
 
 # a stop the invariant allows is not RDone in a damage mode
 def NDS(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, st: Rr.Rs, +eof: Bool, +N: Nat, +lim: U32, zz: Wn.Wz, +hs: {R4.sok(K, st, eof, N, lim, zz) == True{} : Bool}) -> {Sc.is_done(st) == False{} : Bool}:
@@ -124,23 +124,25 @@ def JND(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, v: Sc.Sv, +z: List<&2, U
                                                                           match q16:
                                                                             case (+hE, q17):
                                                                               match q17:
-                                                                                case (+hsz, +hN):
-                                                                                  +hd29 = Nt.lt.succ(d, 28n, h28)
-                                                                                  +hd = Wt.LT29(d, hd29)
-                                                                                  +h2 = Wt.LT29b(d, hd29)
-                                                                                  +hBK = Gs.BK(d, hd29)
-                                                                                  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
-                                                                                  +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
-                                                                                  +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
-                                                                                  +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
-                                                                                  +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
-                                                                                  +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
-                                                                                  +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
-                                                                                  +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
-                                                                                  +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
-                                                                                  +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
-                                                                                  +nd = ND(K, hk, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g, d, z, I, N, n, eof, 18n, lim, Q, G, out, gr)
-                                                                                  Equal.trans(Bool, Sc.done(Sc.Sv{r, g}), Sc.done(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), False{}, Equal.cong(Rr.Rd, Bool, y => Sc.done(Sc.Sv{y, g}), r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr), nd)
+                                                                                case (+hsz, q18):
+                                                                                  match q18:
+                                                                                    case (+hN, +hB):
+                                                                                      +hd29 = Nt.lt.succ(d, 28n, h28)
+                                                                                      +hd = Wt.LT29(d, hd29)
+                                                                                      +h2 = Wt.LT29b(d, hd29)
+                                                                                      +hBK = Gs.BK(d, hd29)
+                                                                                      +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+                                                                                      +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
+                                                                                      +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
+                                                                                      +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
+                                                                                      +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
+                                                                                      +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
+                                                                                      +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
+                                                                                      +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
+                                                                                      +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
+                                                                                      +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
+                                                                                      +nd = ND(K, hk, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g, d, z, I, N, n, eof, 18n, lim, Q, G, out, gr)
+                                                                                      Equal.trans(Bool, Sc.done(Sc.Sv{r, g}), Sc.done(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), False{}, Equal.cong(Rr.Rd, Bool, y => Sc.done(Sc.Sv{y, g}), r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr), nd)
 
 # Exported: a state J holds of never asks to yield (go ran to a stop)
 def JNG(-T: Type, +K: R4.Km, v: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, js: JS(K, v, z, out, d, cin, lim, Q), +hf: {Sc.status(v) == Rr.RGo{} : Rr.Rs})
@@ -184,20 +186,22 @@ def JNG(-T: Type, +K: R4.Km, v: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +
                                                                           match q16:
                                                                             case (+hE, q17):
                                                                               match q17:
-                                                                                case (+hsz, +hN):
-                                                                                  +hd29 = Nt.lt.succ(d, 28n, h28)
-                                                                                  +hd = Wt.LT29(d, hd29)
-                                                                                  +h2 = Wt.LT29b(d, hd29)
-                                                                                  +hBK = Gs.BK(d, hd29)
-                                                                                  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
-                                                                                  +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
-                                                                                  +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
-                                                                                  +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
-                                                                                  +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
-                                                                                  +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
-                                                                                  +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
-                                                                                  +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
-                                                                                  +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
-                                                                                  +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
-                                                                                  +hf2 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Sc.status(Sc.Sv{r, g}), Rr.RGo{}, Equal.cong(Rr.Rd, Rr.Rs, y => Sc.status(Sc.Sv{y, g}), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), hf)
-                                                                                  NG(T, K, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g, d, z, I, N, n, eof, 18n, lim, Q, G, out, gr, hf2)
+                                                                                case (+hsz, q18):
+                                                                                  match q18:
+                                                                                    case (+hN, +hB):
+                                                                                      +hd29 = Nt.lt.succ(d, 28n, h28)
+                                                                                      +hd = Wt.LT29(d, hd29)
+                                                                                      +h2 = Wt.LT29b(d, hd29)
+                                                                                      +hBK = Gs.BK(d, hd29)
+                                                                                      +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+                                                                                      +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
+                                                                                      +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
+                                                                                      +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
+                                                                                      +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
+                                                                                      +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
+                                                                                      +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
+                                                                                      +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
+                                                                                      +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
+                                                                                      +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
+                                                                                      +hf2 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Sc.status(Sc.Sv{r, g}), Rr.RGo{}, Equal.cong(Rr.Rd, Rr.Rs, y => Sc.status(Sc.Sv{y, g}), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), hf)
+                                                                                      NG(T, K, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g, d, z, I, N, n, eof, 18n, lim, Q, G, out, gr, hf2)

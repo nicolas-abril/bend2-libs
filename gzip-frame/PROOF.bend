@@ -30,6 +30,7 @@ import ./proof/gcu.bend as Gcu
 import ./proof/gdt.bend as Gt
 import ./proof/gdu.bend as Gu
 import ./proof/gdo.bend as Gob
+import ./proof/gq7.bend as Gq7
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -166,6 +167,15 @@ def Laws.source_complete(z, out, v, hz, ho, ss, big, d, cin, din, inp, P, hp, fu
 # gs6's scanner at the bad CRC16's end) and gd1's fin is Dr.bad.
 def Laws.source_rejected(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf):
   Gu.SR(z, out, v, isb, hz, ho, ss, big, d, cin, din, inp, P, hp, fuel, hf)
+
+# source_rejected_any: proof/gq7's SRA. Every state an honest caller sees
+# (sched.bend's Reach) has gq1's invariant (go's run from gd1's mk with
+# gs4's RI, the size only an upper bound of |z|, eof only at z's end, the
+# window above 1056 bytes unless at eof): the start (gq2), a window shown
+# (gq3), a feed (gq4-gq6) keep it, a yield never happens; in a damage mode
+# (as source_rejected) the reader it describes is not done (gq1's JND).
+def Laws.source_rejected_any(z, out, v, isb, hz, ho, lim, hl, s, h):
+  Gq7.SRA(z, out, v, isb, hz, ho, lim, hl, s, h)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():

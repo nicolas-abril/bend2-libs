@@ -5,7 +5,8 @@
 # (k = |bs|: TKT, TKZ, TKS; Lk.len.vd) is go's run from gd1's mk at z's
 # first byte (gds's HQ0 with any eof, HQM), the RI of gds's CORE (the
 # output window empty, done = G = [], Y = z); eof only when the read came
-# back short (then |bs| = |z|), the size k or 2^64 - 1 >= |z| (UNK).
+# back short (then |bs| = |z|), the size k or 2^64 - 1 >= |z| (UNK);
+# eof or a window of k0 > 1056 bytes (SZB, Reach's hb).
 import Base
 import ../reader.bend as Rr
 import ../drive.bend as Dr
@@ -158,6 +159,25 @@ def SZS(c: Bool, +z: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n))
     case False{}:
       UNK(Bool.pick(U64.U64, False{}, U64.from_u32(k), Sc.unknown()), {==}, Pk.lenn(z), hz)
 
+# Exported: a Bool.or with a True right side is True
+def ORR(b: Bool, -y: Bool, +h: {y == True{} : Bool}) -> {Bool.or(b, y) == True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
+# the start's window: eof (the read short, c), or N = k0 > 1056 bytes
+def SZB(c: Bool, +k: U32, +N: Nat, +hn: {U32.to_nat(k) == N : Nat}, +K0: Nat, +hc: {Nat.is_lt(N, K0) == c : Bool}, +hb: {Nat.is_lt(1056n, K0) == True{} : Bool})
+    -> {Bool.or(U64.eq(U64.from_u32(k), Bool.pick(U64.U64, c, U64.from_u32(k), Sc.unknown())), Nat.is_lt(1056n, N)) == True{} : Bool}:
+  match c:
+    case True{}:
+      +hx = Equal.trans(Nat, U64.to_nat(U64.from_u32(k)), U32.to_nat(k), N, Wu.FROM32(k), hn)
+      +heof = Equal.trans(Bool, U64.eq(U64.from_u32(k), U64.from_u32(k)), Nat.is_eq(N, N), True{}, Wu.EQ(U64.from_u32(k), U64.from_u32(k), N, N, hx, hx), Pk.eq.refl(N))
+      Equal.cong(Bool, Bool, b => Bool.or(b, Nat.is_lt(1056n, N)), U64.eq(U64.from_u32(k), U64.from_u32(k)), True{}, heof)
+    case False{}:
+      ORR(U64.eq(U64.from_u32(k), Sc.unknown()), Nat.is_lt(1056n, N), Nt.lt.le2(1056n, K0, N, hb, Nt.nlt.le(K0, N, hc)))
+
 # 16 + N within the window: N <= k0 <= cin - 16 = Bd(d) - 16
 def H16(+k0: U32, +cin: U32, +d: Nat, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +h4k: {Nat.is_lt(4095n, Lk.Bd(d)) == True{} : Bool}, +hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, +N: Nat, +hN: {Nat.is_lt(N, 1n+U32.to_nat(k0)) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}:
@@ -168,7 +188,7 @@ def H16(+k0: U32, +cin: U32, +d: Nat, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, 
   Nt.le.rwb(Nat.add(16n, N), Nat.add(16n, Nat.sub(B, 16n)), B, Gt.BS16(B, h4k), Nt.add.le.r(16n, N, Nat.sub(B, 16n), h3))
 
 # Exported: the start has JS
-def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +k0: U32, +cin: U32, +d: Nat, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool})
+def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +k0: U32, +cin: U32, +d: Nat, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, +hb: {U32.is_lt(1056, k0) == True{} : Bool})
     -> Gq1.JS(K, Sc.start(z, k0, cin, d, lim), z, out, d, cin, lim, S.p2(15n)):
   +K0 = U32.to_nat(k0)
   +bs = Sc.fill(z, U64.zero(), k0)
@@ -196,4 +216,5 @@ def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{},
   +hzI = Equal.trans(Bool, Nat.is_lt(Pk.lenn(z), N), Nat.is_lt(Pk.lenn(z), Pk.lenn(List.take(&2, U32, z, K0))), False{}, Equal.cong(Nat, Bool, y => Nat.is_lt(Pk.lenn(z), y), N, Pk.lenn(List.take(&2, U32, z, K0)), eN), TKZ(z, K0))
   +hE = SZE(c, z, hz, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), eN)
   +hsz = SZS(c, z, hz, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), eN)
-  (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), (size, ([], (hr, ({==}, (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))), (Gs.M38(N), ({==}, ({==}, (hzI, (hE, (hsz, hN)))))))))))))))))))
+  +hB = SZB(c, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), Equal.trans(Bool, Nat.is_lt(1056n, K0), U32.is_lt(1056, k0), True{}, Equal.sym(Bool, U32.is_lt(1056, k0), Nat.is_lt(1056n, K0), Arr.AR.u32.lt(1056, k0)), hb))
+  (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), (size, ([], (hr, ({==}, (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))), (Gs.M38(N), ({==}, ({==}, (hzI, (hE, (hsz, (hN, hB))))))))))))))))))))
