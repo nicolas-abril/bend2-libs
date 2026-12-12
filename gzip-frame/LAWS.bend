@@ -298,6 +298,32 @@ law source_rejected_any:
   for h: Sc.Reach<z, lim, s>
   {Sc.done(s) == False{} : Bool}
 
+# ... and reads a good file to its end, as tar x reads its standard input:
+# for any gzip file z SPEC.bend accepts, of size below 2^64 decompressing
+# to out below 2^64 bytes, every state such a caller sees (as
+# source_rejected_any: any honest schedule) shows out's bytes: its window
+# (Sc.shows), at the base the caller's drops have moved it to (Sc.base:
+# the bytes dropped so far), holds out's bytes from there; a full window
+# (RFull) holds more than 64 KiB of them, so any request to drop 4 bytes
+# or more drops some; the last window (RDone) ends where out ends; no
+# state is damage or a yield (RGo). So the windows' dropped bytes and the
+# last window are out, in order. And the caller's moves (Sc.moves: each
+# fill and yield it answers, each window it drops bytes from) are at most
+# |z| + |out| + 1 on the way to any state: a caller that moves on every
+# answer reaches RDone (the only state left with no request) within that
+# many answers.
+law source_complete_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for s: Sc.Sv
+  for h: Sc.Reach<z, lim, s>
+  {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}
+
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
 # SPEC.bend is what the code is to be proved against; this law checks its

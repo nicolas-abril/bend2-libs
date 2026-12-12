@@ -57,7 +57,7 @@ M2=f"Sc.Sv{{Rr.more({RDl(WZl(x['A2w'],'Wn.PIn{Ws.sph(s)}'),'Rr.RIn{}')}, lim), {
 M3=f"Sc.Sv{{Rr.go({K2}, {RDl(WZl(x['A2w'],'Ws.sph(s)'),'Rr.RGo{}')}, lim), {x['G2']}}}"
 NEW=f"Sc.Sv{{Rr.go({K2}, {RDl(WZ2,'Rr.RGo{}')}, lim), {x['G2']}}}"
 CPm=CPs(um,Um,"hu","hUN")
-JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, Q)"
+JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, Q, b, 1n+c)"
 CF=f"+K: R4.Km, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat"
 CFa="K, z, out, d, cin, lim, Q"
 EXT=(f"+hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +W: Nat, +hW: {{U64.up(64n, 1n) == W : Nat}}, +hz: {{Nat.is_lt(Pk.lenn(z), W) == True{{}} : Bool}}, "
@@ -120,6 +120,8 @@ import ./gq1.bend as Gq1
 import ./gq2.bend as Gq2
 import ./gq4.bend as Gq4
 import ./gq5.bend as Gq5
+import ./gp1.bend as Gp
+import ./gp2.bend as Gp2
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -143,11 +145,11 @@ def FEM(+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_l
 m2=f"Nat.add(1n, Nat.sub({x['N2']}, Nat.sub(B, {x['I1']})))"
 RM2=tup(["os","pos",s2,"done","D","o","tl","o2","pad","B","Ws.KL{}",EQ,EQ,"hfrom","ow","inv2","hpad","hT","hBz","hIB2","htr","hob","hD","hc","hk","hout","gz",EQ])
 T=tup([K2, f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {x['EOF2']}}}", m2, x['I1'], x['N2'], x['n2'], x['EOF2'], x['gi1'], f"Rr.gi_size({x['G2']})", "G", EQ,
-       f"Gq4.SZG({x['CC']}, inb, n, {um}, size, cin, z)", tup([EQ, EQ, RM2]), "hm2", "hn2", f"Gq4.F.gi1({CPm})", f"Gq4.F.zK({CPm})", f"Gq4.SZE({x['CC']}, {CPm}, {EQ})", f"Gq4.SZS({x['CC']}, {CPm}, {EQ})", f"Gq4.F.N2({CPm})", f"Gq4.SZB({x['CC']}, {CPm}, h4k, {EQ})"])
+       f"Gq4.SZG({x['CC']}, inb, n, {um}, size, cin, z)", tup([EQ, EQ, RM2]), "hm2", "hn2", f"Gq4.F.gi1({CPm})", f"Gq4.F.zK({CPm})", f"Gq4.SZE({x['CC']}, {CPm}, {EQ})", f"Gq4.SZS({x['CC']}, {CPm}, {EQ})", f"Gq4.F.N2({CPm})", f"Gq4.SZB({x['CC']}, {CPm}, h4k, {EQ})", "hQ2"])
 INVa=f"8n, z, I, N, False{{}}, {TMx}, Q, {Fx}"
 out+=f'''
 # the feed step in a member's data, the RM facts taken apart
-def JF.M.c({CF}, {EXT}, {SF}, {RMd('False{}')}, +hnear0: {{Nat.is_lt(Nat.sub(N, U32.to_nat({rpos})), 1024n) == True{{}} : Bool}}, +hbig: {{Nat.is_lt(1056n, N) == True{{}} : Bool}})
+def JF.M.c({CF}, {EXT}, {SF}, {RMd('False{}')}, +hnear0: {{Nat.is_lt(Nat.sub(N, U32.to_nat({rpos})), 1024n) == True{{}} : Bool}}, +hbig: {{Nat.is_lt(1056n, N) == True{{}} : Bool}}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, False{{}}))
     -> {JSx(FEEDm)}:
   +hri = Ws.INV.R({INVa}, os, G, pos, s, inv)
   +hP0 = Hb.ri.P({r}, hri)
@@ -168,13 +170,15 @@ def JF.M.c({CF}, {EXT}, {SF}, {RMd('False{}')}, +hnear0: {{Nat.is_lt(Nat.sub(N, 
   +inv2 = Gu.INV.FX(8n, z, I, N, {x['I1']}, {x['N2']}, {x['EOF2']}, {TMx}, Q, {Fx}, G, os, pos, Wf.fsw({um}), {x['S']}, s, inv, Gf.RPU({rpos}, {rP}, hP0, {rcnt}, {Um}, hu, hUP), Gf.P2U(N, {rpos}, {rP}, hP0, {rcnt}, {Um}, hu, hUP, hP, {x['GOT']}), Gf.EVU(I, {rpos}, {rP}, hP0, {rcnt}, {Um}, hu, hUP))
   +hab = Ge.UAB(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 8n), Nat.add(I, {rP}), {rC}, {rbuf}, Wm.menc(Ws.smod(s)), {TMx}, Ws.INV.V({INVa}, os, G, pos, s, inv), hT, hC33, B, Nat.add(Pk.lenn(List.drop(&2, U32, z, B)), 8n), S.blen(pad), Gr.EB(z, B, List.drop(&2, U32, z, B), {{==}}, hBz), Gr.TL(pad, List.drop(&2, U32, z, B), z))
   +hIB2 = Gu.BI2(I, {rP}, {q}, B, {x['S']}, hge, hab, Wf.F.PNS({um}, {Um}, hu))
-  Gq2.JSE(K, {NEW}, {FEEDm}, {sym('Sc.Sv',FEEDm,NEW,'E')}, z, out, d, cin, lim, Q, {T})
+  +hR = Gf.FN.R(N, {rpos}, {rcnt}, {Um}, hu, hUN, Lk.Bd(d), Gp2.HRM(N, {rP}, {q}, d, hge, hq33, Gu.PN(N, {rP}, hP, hnear), h4k))
+  +hQ2 = Gp.PF.f(b, c, out, I, N, G, hQ, {x['S']}, {x['GOT']}, {x['EOF2']}, Gp2.SZP({x['CC']}, {CPm}, h4k, hR, {EQ}))
+  Gq2.JSE(K, {NEW}, {FEEDm}, {sym('Sc.Sv',FEEDm,NEW,'E')}, z, out, d, cin, lim, Q, b, 1n+c, {T})
 '''
 # JF.M.e: eof (sok gives False at RIn), the snapshot's stop KI
 FEEDz=lambda zz,ev: f"Sc.feed(Sc.Sv{{Rr.Rd{{{zz}, crc, cnt, total, from, Rr.AMem{{}}, {ev}, Rr.RIn{{}}}}, {GI}}}, z, lim)"
 out+=f'''
 # the feed step in a member's data by eof (False at RIn) and the stop (KI)
-def JF.M.k({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, {RMd('eof')}, +k: Ws.Sk, +hzz: {{zz == {ZWk('k')} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RIn{{}} : Rr.Rs}}, +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')})
+def JF.M.k({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, {RMd('eof')}, +k: Ws.Sk, +hzz: {{zz == {ZWk('k')} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RIn{{}} : Rr.Rs}}, +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof))
     -> {JSx(FEEDz('zz','eof'))}:
   match eof:
     case True{{}}:
@@ -190,14 +194,14 @@ def JF.M.k({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, {RMd('eof')}, +k: Ws.Sk, +
           +hs2 = G2d.SOKR(K, Rr.RIn{{}}, False{{}}, N, lim, zz, {ZWk('Ws.KI{}')}, hzz, hs)
           +hnear0 = Arr.BP.and.r(Nat.is_lt(U32.to_nat({rcnt}), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat({rpos})), 1024n), hs2)
           %Equal.sym(Wn.Wz, zz, {ZWk('Ws.KI{}')}, hzz) : {JSx(FEEDz('_','False{}'))}
-          JF.M.c({CFa}, {EXTa}, {SFa}, {RMn}, hnear0, hB)
+          JF.M.c({CFa}, {EXTa}, {SFa}, {RMn}, hnear0, hB, b, c, hQ)
 '''
 flds=["+"+a for a,t in RMv]+["+k","+hzz","+hks"]+["+hfrom","+ow","+inv","+hpad","+hT","+hBz","+hIB","+htr","+hob","+hD","+hc","+hk","+hout","+gz","+hm"]
 def tailm(ind):
-    return f"{ind}JF.M.k({CFa}, {EXTa}, {SFa}, eof, zz, {RMn}, k, hzz, hks, hs, hB)\n"
+    return f"{ind}JF.M.k({CFa}, {EXTa}, {SFa}, eof, zz, {RMn}, k, hzz, hks, hs, hB, b, c, hQ)\n"
 out+=f'''
 # the feed step in a member's data: RM taken apart
-def JF.M({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(K, zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, {e}, lim, Q, G, out, m), +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')})
+def JF.M({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(K, zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, {e}, lim, Q, G, out, m), +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof))
     -> {JSx(FEEDz('zz','eof'))}:
 '''
 out+=destr("h", flds, "  ", tailm)
@@ -206,19 +210,19 @@ FEEDa=f"Sc.feed(Sc.Sv{{Rr.Rd{{zz, crc, cnt, total, from, at, eof, Rr.RIn{{}}}}, 
 A1=f"{CFa}, {EXTa}, {SFa}, eof"
 out+=f'''
 # the feed step by the place
-def JF.a({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +m: Nat, +ra: R4.RA(K, at, zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, {e}, lim, Q, G, out, m), +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')})
+def JF.a({CF}, {EXT}, {SF}, +eof: Bool, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +m: Nat, +ra: R4.RA(K, at, zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, {e}, lim, Q, G, out, m), +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, {HB('eof')}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof))
     -> {JSx(FEEDa)}:
   match at:
     case Rr.AMem{{}}:
-      JF.M({A1}, zz, crc, cnt, total, from, m, ra, hs, hB)
+      JF.M({A1}, zz, crc, cnt, total, from, m, ra, hs, hB, b, c, hQ)
     case Rr.ATrl{{}}:
-      Gq5.JF.T({A1}, zz, crc, cnt, total, from, m, ra)
+      Gq5.JF.T({A1}, zz, crc, cnt, total, from, m, ra, hs, b, c, hQ)
     case Rr.AHdr{{}}:
-      Gq5.JF.H0({A1}, zz, crc, cnt, total, from, m, ra)
+      Gq5.JF.H0({A1}, zz, crc, cnt, total, from, m, ra, hs, b, c, hQ)
     case Rr.AFirst{{}}:
-      Gq5.JF.H1({A1}, zz, crc, cnt, total, from, m, ra)
+      Gq5.JF.H1({A1}, zz, crc, cnt, total, from, m, ra, hs, b, c, hQ)
     case Rr.AScan{{+fl, +hq}}:
-      Gq5.JF.S({A1}, fl, hq, zz, crc, cnt, total, from, m, ra)
+      Gq5.JF.S({A1}, fl, hq, zz, crc, cnt, total, from, m, ra, hs, b, c, hQ)
 '''
 # by go's stop
 FEEDr=lambda st: f"Sc.feed(Sc.Sv{{Rr.Rd{{zz, crc, cnt, total, from, at, eof2, {st}}}, {GI}}}, z, lim)"
@@ -226,12 +230,12 @@ def stcase(st):
     if st=="Rr.RIn{}":
         return (f"    case Rr.RIn{{}}:\n      match gr:\n        case (+m2, q):\n          match q:\n            case (ri, +hng):\n              match ri:\n                case (+he, q2):\n                  match q2:\n                    case (+hs, ra):\n"
                 f"                      %Equal.sym(Bool, eof2, eof, he) : {JSx(f'Sc.feed(Sc.Sv{{Rr.Rd{{zz, crc, cnt, total, from, at, _, Rr.RIn{{}}}}, {GI}}}, z, lim)')}\n"
-                f"                      JF.a({A1}, zz, crc, cnt, total, from, at, m2, ra, hs, hB)\n")
+                f"                      JF.a({A1}, zz, crc, cnt, total, from, at, m2, ra, hs, hB, b, c, hQ)\n")
     return f"    case {st}:\n      Arr.C1.Bool.clash.ft({JSx(FEEDr(st))}, Equal.cong(Rr.Rs, Bool, v => Gm.isin(v), {st}, Rr.RIn{{}}, hf))\n"
 sts=["Rr.RGo{}","Rr.RFull{}","Rr.RIn{}","Rr.RDone{}","Rr.RBadCrc{}","Rr.RBadSize{}","Rr.RBadData{}"]
 out+=f'''
 # Exported: the feed step from go's stop (gs0's GR), by its status: only RIn
-def JF.r({CF}, {EXT}, {SF}, +eof: Bool, {HB('eof')}, r: Rr.Rd, gr: G0.GR(K, r, d, z, I, N, n, eof, {e}, lim, Q, G, out), +hf: {{Sc.status(Sc.Sv{{r, {GI}}}) == Rr.RIn{{}} : Rr.Rs}})
+def JF.r({CF}, {EXT}, {SF}, +eof: Bool, {HB('eof')}, r: Rr.Rd, gr: G0.GR(K, r, d, z, I, N, n, eof, {e}, lim, Q, G, out), +hf: {{Sc.status(Sc.Sv{{r, {GI}}}) == Rr.RIn{{}} : Rr.Rs}}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof))
     -> {JSx(f"Sc.feed(Sc.Sv{{r, {GI}}}, z, lim)")}:
   match r:
     case Rr.Rd{{zz, +crc, +cnt, +total, +from, at, +eof2, st}}:

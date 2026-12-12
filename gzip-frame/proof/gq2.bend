@@ -27,6 +27,7 @@ import ./gd1.bend as Gq
 import ./gds.bend as Gs
 import ./gdt.bend as Gt
 import ./gq1.bend as Gq1
+import ./gp1.bend as Gp
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -34,16 +35,16 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 
 # Exported: the invariant of a state an honest caller sees
-def J(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, v: Sc.Sv) -> Data:
+def J(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, v: Sc.Sv, +b: U64.U64, +c: Nat) -> Data:
   Sigma<&2, &2, Nat, d => Sigma<&2, &2, U32, cin =>
   Sigma<&2, &2, {Nat.is_lt(9n, d) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Nat.is_lt(d, 28n) == True{} : Bool}, _ =>
   Sigma<&2, &2, {U32.to_nat(cin) == Lk.Bd(d) : Nat}, _ =>
-  Gq1.JS(K, v, z, out, d, cin, lim, S.p2(15n))>>>>>
+  Gq1.JS(K, v, z, out, d, cin, lim, S.p2(15n), b, c)>>>>>
 
 # Exported: JS moved along an equation of states
-def JSE(+K: R4.Km, -a: Sc.Sv, -b: Sc.Sv, +e: {a == b : Sc.Sv}, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, h: Gq1.JS(K, a, z, out, d, cin, lim, Q)) -> Gq1.JS(K, b, z, out, d, cin, lim, Q):
-  %e : Gq1.JS(K, _, z, out, d, cin, lim, Q)
+def JSE(+K: R4.Km, -a: Sc.Sv, -b: Sc.Sv, +e: {a == b : Sc.Sv}, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +bb: U64.U64, +cc: Nat, h: Gq1.JS(K, a, z, out, d, cin, lim, Q, bb, cc)) -> Gq1.JS(K, b, z, out, d, cin, lim, Q, bb, cc):
+  %e : Gq1.JS(K, _, z, out, d, cin, lim, Q, bb, cc)
   h
 
 # Takes
@@ -188,8 +189,8 @@ def H16(+k0: U32, +cin: U32, +d: Nat, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, 
   Nt.le.rwb(Nat.add(16n, N), Nat.add(16n, Nat.sub(B, 16n)), B, Gt.BS16(B, h4k), Nt.add.le.r(16n, N, Nat.sub(B, 16n), h3))
 
 # Exported: the start has JS
-def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +k0: U32, +cin: U32, +d: Nat, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, +hb: {U32.is_lt(1056, k0) == True{} : Bool})
-    -> Gq1.JS(K, Sc.start(z, k0, cin, d, lim), z, out, d, cin, lim, S.p2(15n)):
+def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +k0: U32, +cin: U32, +d: Nat, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +hk: {U32.is_le(k0, (cin - 16 : U32)) == True{} : Bool}, +hb: {U32.is_lt(1056, k0) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool})
+    -> Gq1.JS(K, Sc.start(z, k0, cin, d, lim), z, out, d, cin, lim, S.p2(15n), U64.zero(), 0n):
   +K0 = U32.to_nat(k0)
   +bs = Sc.fill(z, U64.zero(), k0)
   +k = BL.len(bs)
@@ -217,4 +218,4 @@ def JST(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{},
   +hE = SZE(c, z, hz, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), eN)
   +hsz = SZS(c, z, hz, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), eN)
   +hB = SZB(c, k, N, {==}, K0, Equal.sym(Bool, c, Nat.is_lt(N, K0), Arr.AR.u32.lt(k, k0)), Equal.trans(Bool, Nat.is_lt(1056n, K0), U32.is_lt(1056, k0), True{}, Equal.sym(Bool, U32.is_lt(1056, k0), Nat.is_lt(1056n, K0), Arr.AR.u32.lt(1056, k0)), hb))
-  (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), (size, ([], (hr, ({==}, (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))), (Gs.M38(N), ({==}, ({==}, (hzI, (hE, (hsz, (hN, hB))))))))))))))))))))
+  (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), (size, ([], (hr, ({==}, (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))), (Gs.M38(N), ({==}, ({==}, (hzI, (hE, (hsz, (hN, (hB, Gp.PS(out, 0n, N, eof0, ho))))))))))))))))))))))

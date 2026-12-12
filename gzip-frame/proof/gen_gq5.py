@@ -105,6 +105,8 @@ import ./gd5.bend as Gm
 import ./gq1.bend as Gq1
 import ./gq2.bend as Gq2
 import ./gq4.bend as Gq4
+import ./gp1.bend as Gp
+import ./gp2.bend as Gp2
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -130,7 +132,7 @@ def Q32(+q: Nat, +P: Nat, +hq: {{Nat.is_lt(q, 33n) == True{{}} : Bool}}, +hP: {{
   Nt.le.nlt(q, P, Nt.lt.succ(q, P, Nt.LTLE(q, 33n, P, hq, hP)))
 '''
 
-JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, Q)"
+JSx=lambda v: f"Gq1.JS(K, {v}, z, out, d, cin, lim, Q, b, 1n+c)"
 CF=f"+K: R4.Km, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +Q: Nat"
 CFa="K, z, out, d, cin, lim, Q"
 SF=(f"+I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +size: U64.U64, +G: {L}, +hn: {{U32.to_nat(n) == N : Nat}}, +hi: {{U64.to_nat(inb) == I : Nat}}, "
@@ -172,7 +174,7 @@ for (nm, at, ak, rty, flds, mf, mlem, yrhs, pre) in places:
     rename={"hzz":EQ,"P":P2,"p":p2,"hp":"hp2","hP":"hPN2","hY":"hY2","hm":EQ}
     plc=tup([rename.get(a,a) for a,t in flds])
     T=tup([K2b, f"Gq.XB{{{p2}, os, pos, crc, cnt, total, from, {akx}, {xb['EOF2']}}}", m2, xb['I1'], xb['N2'], xb['n2'], xb['EOF2'], xb['gi1'], f"Rr.gi_size({xb['G2']})", "G", EQ,
-           f"Gq4.SZG({xb['CC']}, inb, n, {ub}, size, cin, z)", tup([EQ, EQ, plc]), "hm2", "hn2", f"Gq4.F.gi1({CPb})", f"Gq4.F.zK({CPb})", f"Gq4.SZE({xb['CC']}, {CPb}, {EQ})", f"Gq4.SZS({xb['CC']}, {CPb}, {EQ})", f"Gq4.F.N2({CPb})", f"Gq4.SZB({xb['CC']}, {CPb}, h4k, {EQ})"])
+           f"Gq4.SZG({xb['CC']}, inb, n, {ub}, size, cin, z)", tup([EQ, EQ, plc]), "hm2", "hn2", f"Gq4.F.gi1({CPb})", f"Gq4.F.zK({CPb})", f"Gq4.SZE({xb['CC']}, {CPb}, {EQ})", f"Gq4.SZS({xb['CC']}, {CPb}, {EQ})", f"Gq4.F.N2({CPb})", f"Gq4.SZB({xb['CC']}, {CPb}, h4k, {EQ})", "hQ2"])
     hdr_at = ""
     body=(f"  +E = FEB(d, hd, hd2, z, I, N, hzI, W, hW, hz, inb, hi, n, hn, p, P, hp, hP, size, hsz, cin, hcB, hN, hBK, {OA}, pos, crc, cnt, total, from, {atx}, eof, lim)\n"
           f"  +hp2 = Gf.RPU(p, P, hp, 0, P, {U0}, Pk.lt.irrefl(P))\n"
@@ -186,9 +188,19 @@ for (nm, at, ak, rty, flds, mf, mlem, yrhs, pre) in places:
         feedst2=FL(f"Rr.at_byte({AZ}, p, n, {OA}, pos)","Gq.akat(ak)","eof")
         body=body0+body.replace(f"{OA}, pos, crc, cnt, total, from, at, eof, lim)", f"{OA}, pos, crc, cnt, total, from, Gq.akat(ak), eof, lim)")
         newst=NEWB("Gq.akat(ak)",OA); feedst=feedst2
-    body+=f"  Gq2.JSE(K, {newst}, {feedst}, {sym('Sc.Sv',feedst,newst,'E')}, z, out, d, cin, lim, Q, {T})\n"
+    body+=(f"  +hR = Gq.HRL(d, N, p, P, hp, hP, h4k, {tr('Bool','Nat.is_lt(Nat.sub(N, P), 1024n)','Nat.is_lt(Nat.sub(N, U32.to_nat(p)), 1024n)','True{}',cong('Nat','Bool','v => Nat.is_lt(Nat.sub(N, v), 1024n)','P','U32.to_nat(p)',sym('Nat','U32.to_nat(p)','P','hp')),'hnear')})\n"
+           f"  +hQ2 = Gp.PF.f(b, c, out, I, N, G, hQ, {xb['S']}, {xb['GOT']}, {xb['EOF2']}, Gp2.SZP({xb['CC']}, {CPb}, h4k, hR, {EQ}))\n")
+    body+=f"  Gq2.JSE(K, {newst}, {feedst}, {sym('Sc.Sv',feedst,newst,'E')}, z, out, d, cin, lim, Q, b, 1n+c, {T})\n"
     goal_feed=FL(f"Rr.at_byte({AZ}, p, n, {OA}, pos)",atx,"eof")
-    out+=f"\n# the feed step at {dict(T='a trailer',H0='a member boundary',H1='the first member',S='the header scan')[nm]}, the place's facts taken apart\ndef JF.{nm}.c({CF}, {EXT}, {SF}, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, {pre}{cdecl})\n    -> {JSx(goal_feed)}:\n{body}"
+    out+=f"\n# the feed step at {dict(T='a trailer',H0='a member boundary',H1='the first member',S='the header scan')[nm]}, the place's facts taken apart\ndef JF.{nm}.c({CF}, {EXT}, {SF}, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, {pre}{cdecl}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, False{{}}), +hnear: {{Nat.is_lt(Nat.sub(N, U32.to_nat(p)), 1024n) == True{{}} : Bool}})\n    -> {JSx(goal_feed)}:\n{body}"
+    preE = ", ".join(x.split(":")[0].strip("+-") for x in pre.split(", ") if x.strip())
+    preE = (preE+", ") if preE else ""
+    # by eof: at RIn sok gives eof False and the reader within 1024 bytes of the window's end
+    gfT=FL(f"Rr.at_byte({AZ}, p, n, {OA}, pos)",atx,"True{}")
+    out+=(f"\n# the feed step there by eof (False at RIn: sok)\ndef JF.{nm}.e({CF}, {EXT}, {SF}, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, {pre}{cdecl}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof), +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, Rr.at_byte({AZ}, p, n, {OA}, pos)) == True{{}} : Bool}})\n    -> {JSx(goal_feed)}:\n"
+          f"  match eof:\n    case True{{}}:\n      Arr.C1.Bool.clash.ft({JSx(gfT)}, hs)\n    case False{{}}:\n"
+          f"      +hnear = Arr.BP.and.r(Nat.is_lt(U32.to_nat(0), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat(p)), 1024n), hs)\n"
+          f"      JF.{nm}.c({CFa}, {EXTa}, {SFa}, False{{}}, crc, cnt, total, from, {preE}{cargs}, b, c, hQ, hnear)\n")
     # wrapper: destructure, rewrite zz
     names=["+"+a for a,t in flds]
     preA = pre.replace("-at: Rr.At, +ak: Gq.AK, +hak: {Gq.akat(ak) == at : Rr.At}, ","")
@@ -199,9 +211,10 @@ for (nm, at, ak, rty, flds, mf, mlem, yrhs, pre) in places:
     ATw = at
     def tl(ind, nm=nm, cargs=cargs, ATw=ATw, preC=preC):
         s=f"{ind}%Equal.sym(Wn.Wz, zz, Rr.at_byte({AZ}, p, n, {OA}, pos), hzz) : {JSx(FL('_',ATw,'eof'))}\n"
-        s+=f"{ind}JF.{nm}.c({CFa}, {EXTa}, {SFa}, eof, crc, cnt, total, from, {preC}{cargs})\n"
+        s=f"{ind}+hs2 = G2d.SOKR(K, Rr.RIn{{}}, eof, N, lim, zz, Rr.at_byte({AZ}, p, n, {OA}, pos), hzz, hs)\n"+s
+        s+=f"{ind}JF.{nm}.e({CFa}, {EXTa}, {SFa}, eof, crc, cnt, total, from, {preC}{cargs}, b, c, hQ, hs2)\n"
         return s
-    out+=f"\n# the feed step there, from the place's facts\ndef JF.{nm}({CF}, {EXT}, {SF}, +eof: Bool, {pre}-zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: {rty})\n    -> {JSx(FL('zz',ATw,'eof'))}:\n"
+    out+=f"\n# the feed step there, from the place's facts\ndef JF.{nm}({CF}, {EXT}, {SF}, +eof: Bool, {pre}-zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: {rty}, +hs: {{R4.sok(K, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}}, +b: U64.U64, +c: Nat, +hQ: Gp.PT(b, c, out, I, N, G, eof))\n    -> {JSx(FL('zz',ATw,'eof'))}:\n"
     out+=destr("h", names, "  ", tl)
 
 open(sys.argv[1],"w").write(out)

@@ -36,8 +36,8 @@ import ../../proof-kit/nat.bend as Nt
 
 # Exported: Reach's RFeed step keeps JS: a state with JS whose status is
 # RIn, after Sched's feed
-def JF(+K: R4.Km, u: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +hcB: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, js: Gq1.JS(K, u, z, out, d, cin, lim, Q), +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs})
-    -> Gq1.JS(K, Sc.feed(u, z, lim), z, out, d, cin, lim, Q):
+def JF(+K: R4.Km, u: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +hcB: {U32.to_nat(cin) == Lk.Bd(d) : Nat}, +b: U64.U64, +c: Nat, js: Gq1.JS(K, u, z, out, d, cin, lim, Q, b, c), +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs})
+    -> Gq1.JS(K, Sc.feed(u, z, lim), z, out, d, cin, lim, Q, b, 1n+c):
   match u:
     case Sc.Sv{r, g}:
       match js:
@@ -79,31 +79,47 @@ def JF(+K: R4.Km, u: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +ci
                                                                               match q17:
                                                                                 case (+hsz, q18):
                                                                                   match q18:
-                                                                                    case (+hN, +hB):
-                                                                                      +hd29 = Nt.lt.succ(d, 28n, h28)
-                                                                                      +hd = Wt.LT29(d, hd29)
-                                                                                      +h2 = Wt.LT29b(d, hd29)
-                                                                                      +hBK = Gs.BK(d, hd29)
-                                                                                      +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
-                                                                                      +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
-                                                                                      +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
-                                                                                      +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
-                                                                                      +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
-                                                                                      +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
-                                                                                      +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
-                                                                                      +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
-                                                                                      +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
-                                                                                      +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
-                                                                                      +hf1 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Sc.status(Sc.Sv{r, g}), Rr.RIn{}, Equal.cong(Rr.Rd, Rr.Rs, y => Sc.status(Sc.Sv{y, g}), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), hf)
-                                                                                      +hf2 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}), Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Rr.RIn{}, Equal.cong(Rr.Gi, Rr.Rs, w => Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), w}), Rr.Gi{inb, size, cin}, g, Equal.sym(Rr.Gi, g, Rr.Gi{inb, size, cin}, hg)), hf1)
-                                                                                      +res = G6.JF.r(K, z, out, d, cin, lim, Q, hd, h2, U64.up(64n, 1n), {==}, hz, hcB, hBK, Gt.A4K(d, h9), I, N, n, inb, size, G, hn, hi, hzI, hsz, hN, eof, hB, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), gr, hf2)
-                                                                                      +E = Equal.trans(Sc.Sv, Sc.feed(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, g}, z, lim), Equal.cong(Rr.Rd, Sc.Sv, y => Sc.feed(Sc.Sv{y, Rr.Gi{inb, size, cin}}, z, lim), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), Equal.cong(Rr.Gi, Sc.Sv, w => Sc.feed(Sc.Sv{r, w}, z, lim), Rr.Gi{inb, size, cin}, g, Equal.sym(Rr.Gi, g, Rr.Gi{inb, size, cin}, hg)))
-                                                                                      Gq2.JSE(K, Sc.feed(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, g}, z, lim), E, z, out, d, cin, lim, Q, res)
+                                                                                    case (+hN, q19):
+                                                                                      match q19:
+                                                                                        case (+hB, +hP):
+                                                                                          +hd29 = Nt.lt.succ(d, 28n, h28)
+                                                                                          +hd = Wt.LT29(d, hd29)
+                                                                                          +h2 = Wt.LT29b(d, hd29)
+                                                                                          +hBK = Gs.BK(d, hd29)
+                                                                                          +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+                                                                                          +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
+                                                                                          +hEd = G9.EWB(eof, N, Lk.Bd(d), hN)
+                                                                                          +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, Lk.Bd(18n)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
+                                                                                          +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(18n), hl3)
+                                                                                          +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
+                                                                                          +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
+                                                                                          +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
+                                                                                          +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
+                                                                                          +gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
+                                                                                          +hf1 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Sc.status(Sc.Sv{r, g}), Rr.RIn{}, Equal.cong(Rr.Rd, Rr.Rs, y => Sc.status(Sc.Sv{y, g}), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), hf)
+                                                                                          +hf2 = Equal.trans(Rr.Rs, Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}), Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}), Rr.RIn{}, Equal.cong(Rr.Gi, Rr.Rs, w => Sc.status(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), w}), Rr.Gi{inb, size, cin}, g, Equal.sym(Rr.Gi, g, Rr.Gi{inb, size, cin}, hg)), hf1)
+                                                                                          +res = G6.JF.r(K, z, out, d, cin, lim, Q, hd, h2, U64.up(64n, 1n), {==}, hz, hcB, hBK, Gt.A4K(d, h9), I, N, n, inb, size, G, hn, hi, hzI, hsz, hN, eof, hB, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), gr, hf2, b, c, hP)
+                                                                                          +E = Equal.trans(Sc.Sv, Sc.feed(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, g}, z, lim), Equal.cong(Rr.Rd, Sc.Sv, y => Sc.feed(Sc.Sv{y, Rr.Gi{inb, size, cin}}, z, lim), Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), r, Equal.sym(Rr.Rd, r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr)), Equal.cong(Rr.Gi, Sc.Sv, w => Sc.feed(Sc.Sv{r, w}, z, lim), Rr.Gi{inb, size, cin}, g, Equal.sym(Rr.Gi, g, Rr.Gi{inb, size, cin}, hg)))
+                                                                                          Gq2.JSE(K, Sc.feed(Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), Rr.Gi{inb, size, cin}}, z, lim), Sc.feed(Sc.Sv{r, g}, z, lim), E, z, out, d, cin, lim, Q, b, 1n+c, res)
+
+# JW2's result from gq3's JW's
+def JW2.k(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, -v: Sc.Sv, -u: Sc.Sv, +s: U32, +b: U64.U64, +c: Nat, +hv: {v == Sc.win(u, s, lim) : Sc.Sv}, +d: Nat, +cin: U32, +h9: {Nat.is_lt(9n, d) == True{} : Bool}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hC: {U32.to_nat(cin) == Lk.Bd(d) : Nat},
+    w: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq1.JS(K, Sc.win(u, s, lim), z, out, d, cin, lim, S.p2(15n), bW, cW), _ => Sigma<&2, &2, {bW == U64.add_u32(b, Rr.drop_for(Sc.wpos(u), s)) : U64.U64}, _ => {cW == Nat.add(c, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))) : Nat}>>>>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == U64.add_u32(b, Rr.drop_for(Sc.wpos(u), s)) : U64.U64}, _ => {cW == Nat.add(c, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))) : Nat}>>>>:
+  match w:
+    case (+bW, q0):
+      match q0:
+        case (+cW, q1):
+          match q1:
+            case (jw, q2):
+              match q2:
+                case (+eb, +ec):
+                  (bW, (cW, ((d, (cin, (h9, (h28, (hC, Gq2.JSE(K, Sc.win(u, s, lim), v, Equal.sym(Sc.Sv, v, Sc.win(u, s, lim), hv), z, out, d, cin, lim, S.p2(15n), bW, cW, jw)))))), (eb, ec))))
 
 # J's step for Reach's RWin, RYield, RFeed (J of u taken apart here: a
 # match cannot scrutinize a call)
-def JW2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, j: Gq2.J(K, z, out, lim, u), +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv})
-    -> Gq2.J(K, z, out, lim, v):
+def JW2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J(K, z, out, lim, u, b, c), +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv})
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == U64.add_u32(b, Rr.drop_for(Sc.wpos(u), s)) : U64.U64}, _ => {cW == Nat.add(c, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))) : Nat}>>>>:
   match j:
     case (+d, q0):
       match q0:
@@ -114,10 +130,10 @@ def JW2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.le
                 case (+h28, q3):
                   match q3:
                     case (+hC, js):
-                      (d, (cin, (h9, (h28, (hC, Gq2.JSE(K, Sc.win(u, s, lim), v, Equal.sym(Sc.Sv, v, Sc.win(u, s, lim), hv), z, out, d, cin, lim, S.p2(15n), Gq3.JW(K, u, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, js, s, hf)))))))
+                      JW2.k(K, z, out, lim, v, u, s, b, c, hv, d, cin, h9, h28, hC, Gq3.JW(K, u, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, b, c, js, s, hf))
 
-def JY2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, j: Gq2.J(K, z, out, lim, u), +hf: {Sc.status(u) == Rr.RGo{} : Rr.Rs})
-    -> Gq2.J(K, z, out, lim, v):
+def JY2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J(K, z, out, lim, u, b, c), +hf: {Sc.status(u) == Rr.RGo{} : Rr.Rs})
+    -> Gq2.J(K, z, out, lim, v, b, 1n+c):
   match j:
     case (+d, q0):
       match q0:
@@ -128,10 +144,10 @@ def JY2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.le
                 case (+h28, q3):
                   match q3:
                     case (+hC, js):
-                      Gq1.JNG(Gq2.J(K, z, out, lim, v), K, u, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, js, hf)
+                      Gq1.JNG(Gq2.J(K, z, out, lim, v, b, 1n+c), K, u, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, b, c, js, hf)
 
-def JF2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, j: Gq2.J(K, z, out, lim, u), +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs}, +hv: {v == Sc.feed(u, z, lim) : Sc.Sv})
-    -> Gq2.J(K, z, out, lim, v):
+def JF2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J(K, z, out, lim, u, b, c), +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs}, +hv: {v == Sc.feed(u, z, lim) : Sc.Sv})
+    -> Gq2.J(K, z, out, lim, v, b, 1n+c):
   match j:
     case (+d, q0):
       match q0:
@@ -142,25 +158,97 @@ def JF2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.le
                 case (+h28, q3):
                   match q3:
                     case (+hC, js):
-                      (d, (cin, (h9, (h28, (hC, Gq2.JSE(K, Sc.feed(u, z, lim), v, Equal.sym(Sc.Sv, v, Sc.feed(u, z, lim), hv), z, out, d, cin, lim, S.p2(15n), JF(K, u, z, out, d, cin, lim, S.p2(15n), {==}, h9, h28, hl, hz, hC, js, hf)))))))
+                      (d, (cin, (h9, (h28, (hC, Gq2.JSE(K, Sc.feed(u, z, lim), v, Equal.sym(Sc.Sv, v, Sc.feed(u, z, lim), hv), z, out, d, cin, lim, S.p2(15n), b, 1n+c, JF(K, u, z, out, d, cin, lim, S.p2(15n), {==}, h9, h28, hl, hz, hC, b, c, js, hf)))))))
+
+# Reach's RWin's base and moves
+def BR(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv})
+    -> {Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}) == U64.add_u32(Sc.base(z, lim, u, p), Rr.drop_for(Sc.wpos(u), s)) : U64.U64}:
+  {==}
+def BM(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv})
+    -> {Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}) == Nat.add(Sc.moves(z, lim, u, p), Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))) : Nat}:
+  {==}
+def BYb(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RGo{} : Rr.Rs}, +hv: {v == Sc.yield(u, lim) : Sc.Sv})
+    -> {Sc.base(z, lim, v, Sc.RYield{u, p, hf, hv}) == Sc.base(z, lim, u, p) : U64.U64}:
+  {==}
+def BYm(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RGo{} : Rr.Rs}, +hv: {v == Sc.yield(u, lim) : Sc.Sv})
+    -> {Sc.moves(z, lim, v, Sc.RYield{u, p, hf, hv}) == 1n+Sc.moves(z, lim, u, p) : Nat}:
+  {==}
+def BFb(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs}, +hv: {v == Sc.feed(u, z, lim) : Sc.Sv})
+    -> {Sc.base(z, lim, v, Sc.RFeed{u, p, hf, hv}) == Sc.base(z, lim, u, p) : U64.U64}:
+  {==}
+def BFm(-z: List<&2, U32>, -lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs}, +hv: {v == Sc.feed(u, z, lim) : Sc.Sv})
+    -> {Sc.moves(z, lim, v, Sc.RFeed{u, p, hf, hv}) == 1n+Sc.moves(z, lim, u, p) : Nat}:
+  {==}
+# JR's RWin step: J of the window's state from J of u (base and moves)
+def JR.w2(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, -v: Sc.Sv, -u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv}, +bu: U64.U64, +cu: Nat, +eb: {bu == Sc.base(z, lim, u, p) : U64.U64}, +ec: {cu == Sc.moves(z, lim, u, p) : Nat}, w: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == U64.add_u32(bu, Rr.drop_for(Sc.wpos(u), s)) : U64.U64}, _ => {cW == Nat.add(cu, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))) : Nat}>>>>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}) : U64.U64}, _ => {cW == Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}) : Nat}>>>>:
+  match w:
+    case (+bW, q0):
+      match q0:
+        case (+cW, q1):
+          match q1:
+            case (jw, q2):
+              match q2:
+                case (+ebw, +ecw):
+                  (bW, (cW, (jw, (Equal.trans(U64.U64, bW, U64.add_u32(bu, Rr.drop_for(Sc.wpos(u), s)), Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}), ebw, Equal.trans(U64.U64, U64.add_u32(bu, Rr.drop_for(Sc.wpos(u), s)), U64.add_u32(Sc.base(z, lim, u, p), Rr.drop_for(Sc.wpos(u), s)), Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}), Equal.cong(U64.U64, U64.U64, x => U64.add_u32(x, Rr.drop_for(Sc.wpos(u), s)), bu, Sc.base(z, lim, u, p), eb), Equal.sym(U64.U64, Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}), U64.add_u32(Sc.base(z, lim, u, p), Rr.drop_for(Sc.wpos(u), s)), BR(z, lim, v, u, p, s, hf, hv)))), Equal.trans(Nat, cW, Nat.add(cu, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))), Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}), ecw, Equal.trans(Nat, Nat.add(cu, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))), Nat.add(Sc.moves(z, lim, u, p), Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))), Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}), Equal.cong(Nat, Nat, x => Nat.add(x, Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))), cu, Sc.moves(z, lim, u, p), ec), Equal.sym(Nat, Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}), Nat.add(Sc.moves(z, lim, u, p), Sc.moved(U32.is_eq(Rr.drop_for(Sc.wpos(u), s), 0))), BM(z, lim, v, u, p, s, hf, hv))))))))
+
+def JR.w(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +s: U32, +hf: {Sc.status(u) == Rr.RFull{} : Rr.Rs}, +hv: {v == Sc.win(u, s, lim) : Sc.Sv}, r: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, u, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, u, p) : U64.U64}, _ => {cW == Sc.moves(z, lim, u, p) : Nat}>>>>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, v, Sc.RWin{u, p, s, hf, hv}) : U64.U64}, _ => {cW == Sc.moves(z, lim, v, Sc.RWin{u, p, s, hf, hv}) : Nat}>>>>:
+  match r:
+    case (+bu, q0):
+      match q0:
+        case (+cu, q1):
+          match q1:
+            case (j, q2):
+              match q2:
+                case (+eb, +ec):
+                  JR.w2(K, z, out, lim, v, u, p, s, hf, hv, bu, cu, eb, ec, JW2(K, z, out, hz, lim, hl, v, u, bu, cu, j, s, hf, hv))
+
+# JR's RYield step (never: gq1's JNG)
+def JR.y(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RGo{} : Rr.Rs}, +hv: {v == Sc.yield(u, lim) : Sc.Sv}, r: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, u, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, u, p) : U64.U64}, _ => {cW == Sc.moves(z, lim, u, p) : Nat}>>>>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, v, Sc.RYield{u, p, hf, hv}) : U64.U64}, _ => {cW == Sc.moves(z, lim, v, Sc.RYield{u, p, hf, hv}) : Nat}>>>>:
+  match r:
+    case (+bu, q0):
+      match q0:
+        case (+cu, q1):
+          match q1:
+            case (j, q2):
+              match q2:
+                case (+eb, +ec):
+                  (bu, (1n+cu, (JY2(K, z, out, hz, lim, hl, v, u, bu, cu, j, hf), (Equal.trans(U64.U64, bu, Sc.base(z, lim, u, p), Sc.base(z, lim, v, Sc.RYield{u, p, hf, hv}), eb, Equal.sym(U64.U64, Sc.base(z, lim, v, Sc.RYield{u, p, hf, hv}), Sc.base(z, lim, u, p), BYb(z, lim, v, u, p, hf, hv))), Equal.trans(Nat, 1n+cu, 1n+Sc.moves(z, lim, u, p), Sc.moves(z, lim, v, Sc.RYield{u, p, hf, hv}), Equal.cong(Nat, Nat, x => 1n+x, cu, Sc.moves(z, lim, u, p), ec), Equal.sym(Nat, Sc.moves(z, lim, v, Sc.RYield{u, p, hf, hv}), 1n+Sc.moves(z, lim, u, p), BYm(z, lim, v, u, p, hf, hv)))))))
+
+# JR's RFeed step
+def JR.f(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, u: Sc.Sv, -p: Sc.Reach<z, lim, u>, +hf: {Sc.status(u) == Rr.RIn{} : Rr.Rs}, +hv: {v == Sc.feed(u, z, lim) : Sc.Sv}, r: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, u, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, u, p) : U64.U64}, _ => {cW == Sc.moves(z, lim, u, p) : Nat}>>>>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, v, Sc.RFeed{u, p, hf, hv}) : U64.U64}, _ => {cW == Sc.moves(z, lim, v, Sc.RFeed{u, p, hf, hv}) : Nat}>>>>:
+  match r:
+    case (+bu, q0):
+      match q0:
+        case (+cu, q1):
+          match q1:
+            case (j, q2):
+              match q2:
+                case (+eb, +ec):
+                  (bu, (1n+cu, (JF2(K, z, out, hz, lim, hl, v, u, bu, cu, j, hf, hv), (Equal.trans(U64.U64, bu, Sc.base(z, lim, u, p), Sc.base(z, lim, v, Sc.RFeed{u, p, hf, hv}), eb, Equal.sym(U64.U64, Sc.base(z, lim, v, Sc.RFeed{u, p, hf, hv}), Sc.base(z, lim, u, p), BFb(z, lim, v, u, p, hf, hv))), Equal.trans(Nat, 1n+cu, 1n+Sc.moves(z, lim, u, p), Sc.moves(z, lim, v, Sc.RFeed{u, p, hf, hv}), Equal.cong(Nat, Nat, x => 1n+x, cu, Sc.moves(z, lim, u, p), ec), Equal.sym(Nat, Sc.moves(z, lim, v, Sc.RFeed{u, p, hf, hv}), 1n+Sc.moves(z, lim, u, p), BFm(z, lim, v, u, p, hf, hv)))))))
+
 
 # Exported: every state an honest caller sees has J (by induction on Reach;
 # the state is only in the types here: each step consumes the Reach's own)
-def JR(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, h: Sc.Reach<z, lim, v>)
-    -> Gq2.J(K, z, out, lim, v):
+def JR(+K: R4.Km, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, -v: Sc.Sv, h: Sc.Reach<z, lim, v>)
+    -> Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, v, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, v, h) : U64.U64}, _ => {cW == Sc.moves(z, lim, v, h) : Nat}>>>>:
   match h:
     case Sc.RStart{+k0, +cin, +d, +hd, +hd2, +hc, +hk, +hb, +hv}:
       +hC = Wt.BCN(cin, d, Wt.LT29b(d, Nt.lt.succ(d, 28n, hd2)), hc)
-      (d, (cin, (hd, (hd2, (hC, Gq2.JSE(K, Sc.start(z, k0, cin, d, lim), v, Equal.sym(Sc.Sv, v, Sc.start(z, k0, cin, d, lim), hv), z, out, d, cin, lim, S.p2(15n), Gq2.JST(K, z, out, ch, hz, lim, k0, cin, d, hd, hd2, hC, hk, hb)))))))
+      (U64.zero(), (0n, ((d, (cin, (hd, (hd2, (hC, Gq2.JSE(K, Sc.start(z, k0, cin, d, lim), v, Equal.sym(Sc.Sv, v, Sc.start(z, k0, cin, d, lim), hv), z, out, d, cin, lim, S.p2(15n), U64.zero(), 0n, Gq2.JST(K, z, out, ch, hz, lim, k0, cin, d, hd, hd2, hC, hk, hb, ho))))))), ({==}, {==}))))
     case Sc.RWin{u, p, +s, +hf, +hv}:
-      JW2(K, z, out, hz, lim, hl, v, u, JR(K, z, out, ch, hz, lim, hl, u, p), s, hf, hv)
+      JR.w(K, z, out, hz, lim, hl, v, u, p, s, hf, hv, JR(K, z, out, ch, hz, ho, lim, hl, u, p))
     case Sc.RYield{u, p, +hf, +hv}:
-      JY2(K, z, out, hz, lim, hl, v, u, JR(K, z, out, ch, hz, lim, hl, u, p), hf)
+      JR.y(K, z, out, hz, lim, hl, v, u, p, hf, hv, JR(K, z, out, ch, hz, ho, lim, hl, u, p))
     case Sc.RFeed{u, p, +hf, +hv}:
-      JF2(K, z, out, hz, lim, hl, v, u, JR(K, z, out, ch, hz, lim, hl, u, p), hf, hv)
+      JR.f(K, z, out, hz, lim, hl, v, u, p, hf, hv, JR(K, z, out, ch, hz, ho, lim, hl, u, p))
+
 
 # J's end in a damage mode
-def JD2(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, j: Gq2.J(K, z, out, lim, s))
+def JD2(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, +b: U64.U64, +c: Nat, j: Gq2.J(K, z, out, lim, s, b, c))
     -> {Sc.done(s) == False{} : Bool}:
   match j:
     case (+d, q0):
@@ -172,12 +260,25 @@ def JD2(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out:
                 case (+h28, q3):
                   match q3:
                     case (+hC, js):
-                      Gq1.JND(K, hk, s, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, js)
+                      Gq1.JND(K, hk, s, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, b, c, js)
+
+# SRK from JR's result
+def SRK.k(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out: List<&2, U32>, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, -h: Sc.Reach<z, lim, s>, r: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(K, z, out, lim, s, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, s, h) : U64.U64}, _ => {cW == Sc.moves(z, lim, s, h) : Nat}>>>>)
+    -> {Sc.done(s) == False{} : Bool}:
+  match r:
+    case (+bR, q0):
+      match q0:
+        case (+cR, q1):
+          match q1:
+            case (j, q2):
+              match q2:
+                case (+eb, +ec):
+                  JD2(K, hk, z, out, lim, hl, s, bR, cR, j)
 
 # a damage mode: no state an honest caller sees is done
-def SRK(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, h: Sc.Reach<z, lim, s>)
+def SRK(+K: R4.Km, +hk: {R4.isok(K) == False{} : Bool}, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(K, True{}, z, out), +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, h: Sc.Reach<z, lim, s>)
     -> {Sc.done(s) == False{} : Bool}:
-  JD2(K, hk, z, out, lim, hl, s, JR(K, z, out, ch, hz, lim, hl, s, h))
+  SRK.k(K, hk, z, out, lim, hl, s, h, JR(K, z, out, ch, hz, ho, lim, hl, s, h))
 
 
 # Exported: the law (PROOF.bend's source_rejected_any): the run mode by the
@@ -186,13 +287,13 @@ def SRA(+z: List<&2, U32>, +out: List<&2, U32>, v: Gz.Damaged<z, out>, +isb: {Sp
     -> {Sc.done(s) == False{} : Bool}:
   match v:
     case Gz.NoBytes{+hb, +ho0}:
-      SRK(R4.KNo{}, {==}, z, out, hb, hz, lim, hl, s, h)
+      SRK(R4.KNo{}, {==}, z, out, hb, hz, ho, lim, hl, s, h)
     case Gz.Stray{+t, +k, +hne, +hid}:
-      SRK(R4.KDm{}, {==}, z, out, R4.SY{t, k, hne, Wf.IDH(t, hid), Gu.MTB(z, out, t, isb, k)}, hz, lim, hl, s, h)
+      SRK(R4.KDm{}, {==}, z, out, R4.SY{t, k, hne, Wf.IDH(t, hid), Gu.MTB(z, out, t, isb, k)}, hz, ho, lim, hl, s, h)
     case Gz.BadHeader{+t, +k, +cm, +flg, +rest, +ht, +bad}:
       +hne = Equal.cong(List<&2, U32>, Bool, l => List.is_empty(&2, U32, l), t, List.append(&2, U32, [31, 139, cm, flg], rest), ht)
-      SRK(R4.KDm{}, {==}, z, out, R4.SY{t, k, hne, Wf.BHH(t, cm, flg, rest, ht, bad), Gu.MTB(z, out, t, isb, k)}, hz, lim, hl, s, h)
+      SRK(R4.KDm{}, {==}, z, out, R4.SY{t, k, hne, Wf.BHH(t, cm, flg, rest, ht, bad), Gu.MTB(z, out, t, isb, k)}, hz, ho, lim, hl, s, h)
     case Gz.BadHcrc{+t, +k, +flg, +hfl, +mtime, +hm, +xfl, +osb, +ex, +hx, +nm, +hnm, +cm, +hcm, +hby, +hs, +c0, +c1, +hbad, +rest, +ht}:
-      SRK(R4.KHc{}, {==}, z, out, Gu.HBC(z, out, t, k, flg, hfl, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, hs, c0, c1, hbad, rest, ht, isb), hz, lim, hl, s, h)
+      SRK(R4.KHc{}, {==}, z, out, Gu.HBC(z, out, t, k, flg, hfl, mtime, hm, xfl, osb, ex, hx, nm, hnm, cm, hcm, hby, hs, c0, c1, hbad, rest, ht, isb), hz, ho, lim, hl, s, h)
     case Gz.BadCheck{+o1, +rest, +k, +body, +o2, +tail, +good, +crc, +isize, +hr, +bad, +ho0}:
-      SRK(R4.KBad{Pk.lenn(tail), crc, isize}, {==}, z, out, R4.BC{o1, rest, k, body, o2, tail, good, hr, bad, ho0, {==}}, hz, lim, hl, s, h)
+      SRK(R4.KBad{Pk.lenn(tail), crc, isize}, {==}, z, out, R4.BC{o1, rest, k, body, o2, tail, good, hr, bad, ho0, {==}}, hz, ho, lim, hl, s, h)
