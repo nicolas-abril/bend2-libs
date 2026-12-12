@@ -7,6 +7,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/divmod.bend as DM
 import ./tar1.bend as T1
+import ./tar3.bend as T3
 import ../ustar.bend as Ustar
 import ../../proof-kit/nat.bend as Nt
 
@@ -540,3 +541,74 @@ def sub0(n: Nat) -> {Nat.sub(n, 0n) == n : Nat}:
       {==}
     case 1n+(+p):
       {==}
+
+# Kept for bend2-tar-demo's proofs (they use these by name)
+# ----------------------------------------------------------
+
+def WA(k: Nat, +v: U32, +tail: String) -> {Ustar.decw(k, v, tail) == String.append(Ustar.decw(k, v, SNil{}), tail) : String}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      +q = (v / 10 : U32)
+      +dc = (48 + v % 10 : U32)
+      +X = Ustar.decw(p, q, SNil{})
+      Equal.trans(String, Ustar.decw(p, q, SCon{Chr{dc}, tail}), String.append(X, SCon{Chr{dc}, tail}), String.append(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), tail), WA(p, q, SCon{Chr{dc}, tail}),
+        Equal.sym(String, String.append(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), tail), String.append(X, SCon{Chr{dc}, tail}),
+          Equal.trans(String, String.append(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), tail), String.append(String.append(X, SCon{Chr{dc}, SNil{}}), tail), String.append(X, SCon{Chr{dc}, tail}),
+            Equal.cong(String, String, z => String.append(z, tail), Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), String.append(X, SCon{Chr{dc}, SNil{}}), WA(p, q, SCon{Chr{dc}, SNil{}})),
+            T1.sapp.assoc(X, SCon{Chr{dc}, SNil{}}, tail))))
+
+def uall.app(a: String, +b: String, +acc: U32) -> {uall(String.append(a, b), acc) == uall(b, uall(a, acc)) : U32}:
+  match a:
+    case SNil{}:
+      {==}
+    case SCon{Chr{+c}, +t}:
+      uall.app(t, b, (acc * 10 + (c - 48) : U32))
+
+def uv.em(+Y: U32, +Qn: Nat, +Rn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn : Nat}, +ed: {Nat.add(Nat.mul(Qn, 10n), Rn) == V : Nat}, +hV: {Nat.is_lt(V, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((Y * 10 : U32)) == Nat.mul(Qn, 10n) : Nat}:
+  Equal.trans(Nat, U32.to_nat((Y * 10 : U32)), Nat.mul(U32.to_nat(Y), U32.to_nat(10)), Nat.mul(Qn, 10n),
+    Nt.mulfit(Y, 10, Nt.lt.sub(Nat.mul(U32.to_nat(Y), U32.to_nat(10)), Nat.mul(Qn, 10n), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, z => Nat.mul(z, 10n), U32.to_nat(Y), Qn, ih), Arr.V.Lt.mono(Nat.mul(Qn, 10n), Rn, Arr.C4.Nat.up(32n, 1n), Nt.lt.sub(Nat.add(Nat.mul(Qn, 10n), Rn), V, Arr.C4.Nat.up(32n, 1n), ed, hV)))),
+    Equal.cong(Nat, Nat, z => Nat.mul(z, 10n), U32.to_nat(Y), Qn, ih))
+
+def uv.ea(+Y: U32, +Qn: Nat, +Rn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn : Nat}, +ed: {Nat.add(Nat.mul(Qn, 10n), Rn) == V : Nat}, +hV: {Nat.is_lt(V, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.add(U32.to_nat((Y * 10 : U32)), Rn) == V : Nat}:
+  Equal.trans(Nat, Nat.add(U32.to_nat((Y * 10 : U32)), Rn), Nat.add(Nat.mul(Qn, 10n), Rn), V, Equal.cong(Nat, Nat, z => Nat.add(z, Rn), U32.to_nat((Y * 10 : U32)), Nat.mul(Qn, 10n), uv.em(Y, Qn, Rn, V, ih, ed, hV)), ed)
+
+def uv.fin(+Y: U32, +r: U32, +Qn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn : Nat}, +ed: {Nat.add(Nat.mul(Qn, 10n), U32.to_nat(r)) == V : Nat}, +hV: {Nat.is_lt(V, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((Y * 10 + r : U32)) == V : Nat}:
+  Equal.trans(Nat, U32.to_nat((Y * 10 + r : U32)), Nat.add(U32.to_nat((Y * 10 : U32)), U32.to_nat(r)), V, Arr.BP.U.add((Y * 10 : U32), r, Nt.lt.sub(Nat.add(U32.to_nat((Y * 10 : U32)), U32.to_nat(r)), V, Arr.C4.Nat.up(32n, 1n), uv.ea(Y, Qn, U32.to_nat(r), V, ih, ed, hV), hV)), uv.ea(Y, Qn, U32.to_nat(r), V, ih, ed, hV))
+
+def UVAL.s(+p: Nat, +v: U32, ih: {U32.to_nat(uall(Ustar.decw(p, (v / 10 : U32), SNil{}), 0)) == U32.to_nat((v / 10 : U32)) : Nat}) -> {U32.to_nat(uall(Ustar.decw(1n+p, v, SNil{}), 0)) == U32.to_nat(v) : Nat}:
+  +q = (v / 10 : U32)
+  +r = (v % 10 : U32)
+  +dc = (48 + r : U32)
+  +X = Ustar.decw(p, q, SNil{})
+  +Y = uall(X, 0)
+  +V = U32.to_nat(v)
+  +Qn = U32.to_nat(q)
+  +ed = d10.eq(v)
+  +e1 = Equal.trans(U32, uall(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), 0), uall(String.append(X, SCon{Chr{dc}, SNil{}}), 0), (Y * 10 + ((48 + r : U32) - 48) : U32), Equal.cong(String, U32, s => uall(s, 0), Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), String.append(X, SCon{Chr{dc}, SNil{}}), WA(p, q, SCon{Chr{dc}, SNil{}})), uall.app(X, SCon{Chr{dc}, SNil{}}, 0))
+  +e2 = Equal.trans(U32, uall(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), 0), (Y * 10 + ((48 + r : U32) - 48) : U32), (Y * 10 + r : U32), e1, Equal.cong(U32, U32, z => (Y * 10 + z : U32), ((48 + r : U32) - 48 : U32), r, dg.sub(v)))
+  Equal.trans(Nat, U32.to_nat(uall(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), 0)), U32.to_nat((Y * 10 + r : U32)), V, Equal.cong(U32, Nat, z => U32.to_nat(z), uall(Ustar.decw(p, q, SCon{Chr{dc}, SNil{}}), 0), (Y * 10 + r : U32), e2), uv.fin(Y, r, Qn, V, ih, ed, Nt.u.val(v)))
+
+def UVAL(k: Nat, +v: U32, +hv: {Nat.is_lt(U32.to_nat(v), E10(k)) == True{} : Bool}) -> {U32.to_nat(uall(Ustar.decw(k, v, SNil{}), 0)) == U32.to_nat(v) : Nat}:
+  match k:
+    case 0n:
+      Equal.sym(Nat, U32.to_nat(v), 0n, Arr.AR.lt1.k(U32.to_nat(v), hv))
+    case 1n+(+p):
+      +q = (v / 10 : U32)
+      +hq = lt10(U32.to_nat(q), E10(p), U32.to_nat((v % 10 : U32)), Nt.lt.sub(Nat.add(Nat.mul(U32.to_nat(q), 10n), U32.to_nat((v % 10 : U32))), U32.to_nat(v), Nat.mul(E10(p), 10n), d10.eq(v), hv))
+      UVAL.s(p, v, UVAL(p, q, hq))
+
+def ltS(n: Nat) -> {Nat.is_lt(n, 1n+n) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      ltS(p)
+
+# (tar3's srev2, under the name the tool's proofs use)
+def srr0(+s: String) -> {Ustar.srev(Ustar.srev(s, SNil{}), SNil{}) == s : String}:
+  T3.srev2(s)
+
+def STK(+s: String) -> {Ustar.stake(String.length(s), s) == s : String}:
+  Equal.trans(String, Ustar.srev(Ustar.stake_rev(String.length(s), s, SNil{}), SNil{}), Ustar.srev(Ustar.srev(s, SNil{}), SNil{}), s, Equal.cong(String, String, z => Ustar.srev(z, SNil{}), Ustar.stake_rev(String.length(s), s, SNil{}), Ustar.srev(s, SNil{}), T1.sts(s, String.length(s), SNil{}, ltS(String.length(s)))), srr0(s))
