@@ -3,7 +3,7 @@
 # shows out's bytes (sched's shows): go stopped (gs0's GOI) at RFull in a
 # member's data (wstep's KF): gsg's DGB reads the window's pos bytes, os
 # reversed and masked, gd6's WOKG puts them in out from base = |G|, and the
-# window holds more than 2Q + 3 = 65539 bytes (sok: within 258 of lim, as
+# window holds more than lim - 258 bytes (sok: within 258 of lim, as
 # gd7's hbig); at RDone at a member boundary (eof, nothing left: gd8's
 # DEOF, CHN) as gd8's DRD.c the window ends out; RDone elsewhere is absurd
 # (gd8's DRT0, DRS0, DRM0), RIn shows nothing, RGo never, a bad status is
@@ -30,6 +30,7 @@ import ../../deflate/proof/wdv.bend as Wv
 import ../../deflate/proof/wget.bend as Wg
 import ../../deflate/proof/wtop.bend as Wt
 import ../../deflate/proof/cr2.bend as Cr2
+import ../../deflate/proof/header.bend as Hh
 import ../../u64/u64.bend as U64
 import ../../crc32/crc32.bend as Crc32
 import ./gch2.bend as H2
@@ -65,16 +66,13 @@ def PTB(+b: U64.U64, +c: Nat, +out: List<&2, U32>, +I: Nat, +N: Nat, +G: List<&2
     case (+hb, +rest):
       hb
 
-# a window of more than 2Q + 3 bytes: more than 65539
-def U65(+pos: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hb1: {Nat.is_lt(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos)) == True{} : Bool}) -> {U32.is_lt(65539, pos) == True{} : Bool}:
-  +eq = Hl.e32768(Q, hQ)
-  +hlt2 = Nt.lelt(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos), Arr.C4.Nat.up(32n, 1n), Nt.lt.le1(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos), hb1), Nt.u.val(pos))
-  +hlt1 = Nt.lelt(Nat.add(Q, 3n), Nat.add(Q, Nat.add(Q, 3n)), Arr.C4.Nat.up(32n, 1n), Nt.le.addl(Q, Nat.add(Q, 3n)), hlt2)
-  +inner = Wf.UADD(32768, 3, Q, 3n, eq, {==}, hlt1)
-  +outer = Wf.UADD(32768, (32768 + 3 : U32), Q, Nat.add(Q, 3n), eq, inner, hlt2)
-  +e65 = Equal.cong(U32, Nat, w => U32.to_nat(w), 65539, (32768 + (32768 + 3 : U32) : U32), {==})
-  +eN = Equal.trans(Nat, U32.to_nat(65539), U32.to_nat((32768 + (32768 + 3 : U32) : U32)), Nat.add(Q, Nat.add(Q, 3n)), e65, outer)
-  Equal.trans(Bool, U32.is_lt(65539, pos), Nat.is_lt(U32.to_nat(65539), U32.to_nat(pos)), True{}, Arr.AR.u32.lt(65539, pos), Equal.trans(Bool, Nat.is_lt(U32.to_nat(65539), U32.to_nat(pos)), Nat.is_lt(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, U32.to_nat(pos)), U32.to_nat(65539), Nat.add(Q, Nat.add(Q, 3n)), eN), hb1))
+# a full window: more than lim - 258 bytes (sok: lim < pos + 258), given
+# A + 258 < lim (so 258 <= lim: lim - 258 does not wrap)
+def ULIM(+lim: U32, +pos: U32, +A: Nat, +hA: {Nat.is_lt(Nat.add(A, 258n), U32.to_nat(lim)) == True{} : Bool}, +hkf: {Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{} : Bool}) -> {U32.is_lt((lim - 258 : U32), pos) == True{} : Bool}:
+  +h258 = Nt.lt.le1(258n, U32.to_nat(lim), Nt.lelt(258n, Nat.add(A, 258n), U32.to_nat(lim), Nt.le.addl(A, 258n), hA))
+  +hk = Hh.lt1.ge(258n, U32.to_nat(lim), h258)
+  +hc = Equal.trans(Bool, Nat.is_lt(U32.to_nat(lim), Nat.add(258n, U32.to_nat(pos))), Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)), True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(U32.to_nat(lim), y), Nat.add(258n, U32.to_nat(pos)), Nat.add(U32.to_nat(pos), 258n), Arr.C4.Nat.add_comm(258n, U32.to_nat(pos))), hkf)
+  Hh.usub.lt(lim, 258, pos, hk, hc)
 
 # the reader done at a byte place P (eof True, nothing after P): gd8's DEOF
 # from JS's eof fact
@@ -89,40 +87,39 @@ def DEOF2(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +hE: {Bool.o
   (heof, Equal.trans(List<&2, U32>, List.drop(&2, U32, z, Nat.add(I, P)), List.drop(&2, U32, z, Pk.lenn(z)), [], Equal.cong(Nat, List<&2, U32>, k => List.drop(&2, U32, z, k), Nat.add(I, P), Pk.lenn(z), hIP), G8.DPL(z)))
 
 # RFull in a member's data (KF), the RM facts taken apart: the window shown
-# is out's from b, of more than 65539 bytes
+# is out's from b, of more than lim - 258 bytes
 def SH.c(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +pad: List<&2, Bool>, +B: Nat, +crc: U32, +cnt: U32, +total: U32, +from: U32, +hfrom: {from == pos : U32}, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +inv: Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s), +hpad: {Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}, +hT: {Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n) == False{} : Bool}, +hBz: {Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}, +hIB: {Nat.is_lt(B, I) == False{} : Bool}, +htr: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl) : List<&2, U32>}, +hob: {Sp.is_bytes(o) == True{} : Bool}, +hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>}, +hc: {crc == Crc32.list(0, D) : U32}, +hk: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, +gz: R4.NX(R4.KOk{}, o, tl, o2), +hkf: {Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, Ws.KF{}), crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, Ws.KF{}), crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
   +hlimP = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Rr.out_lim())), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(l)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIMQR())
   +hlimQ = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), True{}, Equal.cong(Nat, Bool, q => Nat.is_lt(Nat.add(Nat.add(q, Nat.add(q, 3n)), 258n), U32.to_nat(lim)), Q, S.p2(15n), Equal.sym(Nat, S.p2(15n), Q, hQ)), hlimP)
   +hl3 = Nt.lelt(Nat.add(Pk.lenn(os), 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n), Nt.add.le.l(Pk.lenn(os), U32.to_nat(lim), 3n, hO), hlim3)
   +hl = Nt.lelt(Pk.lenn(os), Nat.add(Pk.lenn(os), 3n), Lk.Bd(18n), Nt.le.addr(Pk.lenn(os), 3n), hl3)
-  +hb1 = Wv.C258(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos), Nt.lelt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n), Nt.lt.succ(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), hlimQ), hkf))
   +hsem = Gr.INV.S(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, inv)
   +sf = Wi.FSFX(St.onto(o, St.onto(done, [])), Ws.smod(s), Lk.lapp(os, G), hsem)
   +hos = Nt.lelt(Pk.lenn(os), U32.to_nat(lim), Arr.C4.Nat.up(32n, 1n), hO, Nt.u.val(lim))
   +hw = Gw.WOKG(out, hbo, done, o, o2, hout, os, G, sf, b, hb, hos)
   +eG = Gg.DGB(18n, {==}, {==}, os, pos, hat, hl)
-  +e1 = Equal.cong(Dr.Gb, Bool, gb => Bool.and(Dr.win_ok(out, Dr.Wv{b, Sc.gb_list(gb)}), U32.is_lt(65539, pos)), Dr.get_bytes(U32.to_nat(pos), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), []}, 0), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), Wg.MM(os)}, eG)
-  +e2 = Equal.cong(List<&2, U32>, Bool, l => Bool.and(Dr.win_ok(out, Dr.Wv{b, l}), U32.is_lt(65539, pos)), List.reverse(&2, U32, Wg.MM(os)), Lk.rev_onto(Wg.MM(os), []), Wg.REV(Wg.MM(os), []))
-  Equal.trans(Bool, Bool.and(Dr.win_ok(out, Dr.Wv{b, Sc.gb_list(Dr.get_bytes(U32.to_nat(pos), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), []}, 0))}), U32.is_lt(65539, pos)), Bool.and(Dr.win_ok(out, Dr.Wv{b, List.reverse(&2, U32, Wg.MM(os))}), U32.is_lt(65539, pos)), True{}, e1, Equal.trans(Bool, Bool.and(Dr.win_ok(out, Dr.Wv{b, List.reverse(&2, U32, Wg.MM(os))}), U32.is_lt(65539, pos)), Bool.and(Dr.win_ok(out, Dr.Wv{b, Lk.rev_onto(Wg.MM(os), [])}), U32.is_lt(65539, pos)), True{}, e2, Wc.ANDT(Dr.win_ok(out, Dr.Wv{b, Lk.rev_onto(Wg.MM(os), [])}), U32.is_lt(65539, pos), hw, U65(pos, Q, hQ, hb1))))
+  +e1 = Equal.cong(Dr.Gb, Bool, gb => Bool.and(Dr.win_ok(out, Dr.Wv{b, Sc.gb_list(gb)}), U32.is_lt((lim - 258 : U32), pos)), Dr.get_bytes(U32.to_nat(pos), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), []}, 0), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), Wg.MM(os)}, eG)
+  +e2 = Equal.cong(List<&2, U32>, Bool, l => Bool.and(Dr.win_ok(out, Dr.Wv{b, l}), U32.is_lt((lim - 258 : U32), pos)), List.reverse(&2, U32, Wg.MM(os)), Lk.rev_onto(Wg.MM(os), []), Wg.REV(Wg.MM(os), []))
+  Equal.trans(Bool, Bool.and(Dr.win_ok(out, Dr.Wv{b, Sc.gb_list(Dr.get_bytes(U32.to_nat(pos), Dr.Gb{Arr.AR.toArr(Pk.packr(18n, os)), []}, 0))}), U32.is_lt((lim - 258 : U32), pos)), Bool.and(Dr.win_ok(out, Dr.Wv{b, List.reverse(&2, U32, Wg.MM(os))}), U32.is_lt((lim - 258 : U32), pos)), True{}, e1, Equal.trans(Bool, Bool.and(Dr.win_ok(out, Dr.Wv{b, List.reverse(&2, U32, Wg.MM(os))}), U32.is_lt((lim - 258 : U32), pos)), Bool.and(Dr.win_ok(out, Dr.Wv{b, Lk.rev_onto(Wg.MM(os), [])}), U32.is_lt((lim - 258 : U32), pos)), True{}, e2, Wc.ANDT(Dr.win_ok(out, Dr.Wv{b, Lk.rev_onto(Wg.MM(os), [])}), U32.is_lt((lim - 258 : U32), pos), hw, ULIM(lim, pos, Nat.add(Q, Nat.add(Q, 3n)), hlimQ, hkf))))
 
 # RFull by the snapshot's stop (KF: ks gives RFull)
 def SH.k(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +pad: List<&2, Bool>, +B: Nat, +crc: U32, +cnt: U32, +total: U32, +from: U32, +hfrom: {from == pos : U32}, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}, +inv: Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s), +hpad: {Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}, +hT: {Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n) == False{} : Bool}, +hBz: {Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}, +hIB: {Nat.is_lt(B, I) == False{} : Bool}, +htr: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl) : List<&2, U32>}, +hob: {Sp.is_bytes(o) == True{} : Bool}, +hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>}, +hc: {crc == Crc32.list(0, D) : U32}, +hk: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, +gz: R4.NX(R4.KOk{}, o, tl, o2), +k: Ws.Sk, +hzz: {zz == Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, k) : Wn.Wz}, +hks: {R4.ks(k) == Rr.RFull{} : Rr.Rs}, +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match k:
     case Ws.KL{}:
-      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}, Equal.cong(Rr.Rs, Bool, x => G7.isfl(x), Rr.RGo{}, Rr.RFull{}, hks))
+      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}, Equal.cong(Rr.Rs, Bool, x => G7.isfl(x), Rr.RGo{}, Rr.RFull{}, hks))
     case Ws.KF{}:
       +hkf = G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, Ws.KF{}), hzz, hs)
-      %Equal.sym(Wn.Wz, zz, Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, Ws.KF{}), hzz) : {Sc.shows(out, Sc.Sv{Rr.Rd{_, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}
+      %Equal.sym(Wn.Wz, zz, Ws.wz(d, Wp.win(z, I, N), n, 18n, os, pos, s, Ws.KF{}), hzz) : {Sc.shows(out, Sc.Sv{Rr.Rd{_, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}
       SH.c(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, os, pos, s, done, D, o, tl, o2, pad, B, crc, cnt, total, from, hfrom, hat, hO, hgk, inv, hpad, hT, hBz, hIB, htr, hob, hD, hc, hk, hout, gz, hkf)
     case Ws.KI{}:
-      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}, Equal.cong(Rr.Rs, Bool, x => G7.isfl(x), Rr.RIn{}, Rr.RFull{}, hks))
+      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}, Equal.cong(Rr.Rs, Bool, x => G7.isfl(x), Rr.RIn{}, Rr.RFull{}, hks))
 
 # RFull in a member's data: RM taken apart
 def SH.m(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(R4.KOk{}, zz, crc, cnt, from, eof, Rr.RFull{}, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, Rr.AMem{}, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+os, q0):
       match q0:
@@ -185,7 +182,7 @@ def SH.m(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
 
 # RFull at a trailer: the phase is PEnd (absurd)
 def SH.t(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +m: Nat, +h: R4.RT(R4.KOk{}, zz, crc, cnt, from, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -204,11 +201,11 @@ def SH.t(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                 case (+o2, q7):
                                   match q7:
                                     case (+hzz, rest):
-                                      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
+                                      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
 
 # RFull at a member boundary (absurd)
 def SH.h(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +fst: Bool, +m: Nat, +h: R4.RH(R4.KOk{}, zz, from, fst, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -225,11 +222,11 @@ def SH.h(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                             case (+orest, q6):
                               match q6:
                                 case (+hzz, rest):
-                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
+                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
 
 # RFull in the header scan (absurd)
 def SH.s(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +fl: U32, -hq: Rr.Hp, +m: Nat, +h: R4.RS(R4.KOk{}, zz, from, fl, hq, crc, cnt, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -252,11 +249,11 @@ def SH.s(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                         case (+o2, q9):
                                           match q9:
                                             case (+hzz, rest):
-                                              Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
+                                              Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}, G2d.SOKR(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz, hs))
 
 # RFull by the place
 def SH.a(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +m: Nat, +ra: R4.RA(R4.KOk{}, at, zz, crc, cnt, from, eof, Rr.RFull{}, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RFull{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RFull{}}, g}, b, lim) == True{} : Bool}:
   match at:
     case Rr.AMem{}:
       SH.m(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, zz, crc, cnt, total, from, m, ra, hs)
@@ -273,7 +270,7 @@ def SH.a(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
 # empty), the last window ends out (gd8's DRD.c)
 def SD.c(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -at: Rr.At, +fst: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +P: Nat, +p: U32, +os: List<&2, U32>, +pos: U32, +done: List<&2, U32>, +orest: List<&2, U32>,
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hD: {Lk.lapp(os, G) == St.onto(done, []) : List<&2, U32>}, +hout: {out == List.append(&2, U32, done, orest) : List<&2, U32>}, +hor: {orest == [] : List<&2, U32>})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
   +hlim = Nt.lelt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n), Nt.le.addr(U32.to_nat(lim), 3n), hlim3)
   +hl2 = Nt.lelt(Pk.lenn(os), U32.to_nat(lim), Lk.Bd(18n), hO, hlim)
@@ -296,7 +293,7 @@ def SD.c(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
 
 # RDone at a member boundary
 def SD.h(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +fst: Bool, +m: Nat, +h: R4.RH(R4.KOk{}, zz, from, fst, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RDone{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -334,12 +331,12 @@ def SD.h(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                                                       match q14:
                                                                         case (+ch, +hm):
                                                                           +hor = G8.CHN(fst, Y, orest, G8.DY(z, I, P, Y, hY, eof, DEOF2(z, I, N, n, eof, hE, d, lim, p, P, hp, os, pos, zz, hzz, hs)), ch)
-                                                                          %Equal.sym(Wn.Wz, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz) : {Sc.shows(out, Sc.Sv{Rr.Rd{_, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}
+                                                                          %Equal.sym(Wn.Wz, zz, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(18n, os)), pos), hzz) : {Sc.shows(out, Sc.Sv{Rr.Rd{_, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}
                                                                           SD.c(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, at, fst, crc, cnt, total, from, P, p, os, pos, done, orest, hat, hO, hD, hout, hor)
 
 # RDone at a trailer (absurd: its 8 bytes are left; gd8's DRT0)
 def SD.t(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +m: Nat, +h: R4.RT(R4.KOk{}, zz, crc, cnt, from, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RDone{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -380,11 +377,11 @@ def SD.t(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                                                             case (+hout, q18):
                                                                               match q18:
                                                                                 case (+gz, +hm):
-                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}, Equal.cong(List<&2, U32>, Bool, l => G8.isnl(l), BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl), [], G8.DY(z, I, P, BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl), hY, eof, DEOF2(z, I, N, n, eof, hE, d, lim, p, P, hp, os, pos, zz, hzz, hs))))
+                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}, Equal.cong(List<&2, U32>, Bool, l => G8.isnl(l), BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl), [], G8.DY(z, I, P, BL.app(Gj.T8(R4.tc(R4.KOk{}, tl, o), R4.ts(R4.KOk{}, tl, o)), tl), hY, eof, DEOF2(z, I, N, n, eof, hE, d, lim, p, P, hp, os, pos, zz, hzz, hs))))
 
 # RDone in the header scan (absurd: the member's trailer is left; gd8's DRS0)
 def SD.s(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +fl: U32, -hq: Rr.Hp, +m: Nat, +h: R4.RS(R4.KOk{}, zz, from, fl, hq, crc, cnt, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RDone{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+P, q0):
       match q0:
@@ -433,13 +430,13 @@ def SD.s(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                                                                             case (tf, +hm):
                                                                                               match tf:
                                                                                                 case R4.TGood{+hok, +md, +gz}:
-                                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}, G8.MDN(R4.KOk{}, R, o, tl, Q, G8.APN(X, R, G8.DY(z, I, P, BL.app(X, R), hY, eof, DEOF2(z, I, N, n, eof, hE, d, lim, p, P, hp, os, pos, zz, hzz, hs))), md))
+                                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}, G8.MDN(R4.KOk{}, R, o, tl, Q, G8.APN(X, R, G8.DY(z, I, P, BL.app(X, R), hY, eof, DEOF2(z, I, N, n, eof, hE, d, lim, p, P, hp, os, pos, zz, hzz, hs))), md))
                                                                                                 case R4.TBad{+hk, +hbd}:
-                                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}, hk)
+                                                                                                  Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}, hk)
 
 # RDone in a member's data (absurd: a decoder stop is not done; gd8's DRM0)
 def SD.m(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +m: Nat, +h: R4.RM(R4.KOk{}, zz, crc, cnt, from, eof, Rr.RDone{}, d, z, I, N, n, 18n, lim, Q, G, out, m))
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   match h:
     case (+os, q0):
       match q0:
@@ -466,11 +463,11 @@ def SD.m(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                                                 case (+hzz, q11):
                                                   match q11:
                                                     case (+hks, rest):
-                                                      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}, G8.KDN(k, hks))
+                                                      Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}, G8.KDN(k, hks))
 
 # RDone by the place
 def SD.a(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +m: Nat, +ra: R4.RA(R4.KOk{}, at, zz, crc, cnt, from, eof, Rr.RDone{}, d, z, I, N, n, 18n, lim, Q, G, out, m), +hs: {R4.sok(R4.KOk{}, Rr.RDone{}, eof, N, lim, zz) == True{} : Bool})
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RDone{}}, g}, b, lim) == True{} : Bool}:
   match at:
     case Rr.AMem{}:
       SD.m(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, zz, crc, cnt, total, from, Rr.AMem{}, m, ra)
@@ -484,15 +481,15 @@ def SD.a(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
       SD.s(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, zz, crc, cnt, total, from, Rr.AScan{fl, hq}, fl, hq, m, ra, hs)
 
 # RIn shows nothing
-def SH.in(+out: List<&2, U32>, +b: U64.U64, zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof2: Bool, -g: Rr.Gi)
-    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RIn{}}, g}, b) == True{} : Bool}:
+def SH.in(+out: List<&2, U32>, +b: U64.U64, +lim: U32, zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eof2: Bool, -g: Rr.Gi)
+    -> {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RIn{}}, g}, b, lim) == True{} : Bool}:
   match zz:
     case Wn.Wz{br, out0, +pos, ph, last}:
       {==}
 
 # go's stop (gs0's GR) shows out's bytes, by its status
 def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +size: U64.U64, +G: List<&2, U32>, -g: Rr.Gi, +hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hsz: {Nat.is_lt(U64.to_nat(size), Pk.lenn(z)) == False{} : Bool}, +hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +hb: {U64.to_nat(b) == Pk.lenn(G) : Nat}, r: Rr.Rd, gr: G0.GR(R4.KOk{}, r, d, z, I, N, n, eof, 18n, lim, Q, G, out))
-    -> {Sc.shows(out, Sc.Sv{r, g}, b) == True{} : Bool}:
+    -> {Sc.shows(out, Sc.Sv{r, g}, b, lim) == True{} : Bool}:
   match r:
     case Rr.Rd{zz, +crc, +cnt, +total, +from, at, +eof2, st}:
       match st:
@@ -501,7 +498,7 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
               case (+m2, q):
                 match q:
                   case (+ri, +hng):
-                    Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RGo{}}, g}, b) == True{} : Bool}, hng)
+                    Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RGo{}}, g}, b, lim) == True{} : Bool}, hng)
           case Rr.RFull{}:
             match gr:
               case (+m2, q):
@@ -511,10 +508,10 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                       case (+he, q2):
                         match q2:
                           case (+hs, ra):
-                            %Equal.sym(Bool, eof2, eof, he) : {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, _, Rr.RFull{}}, g}, b) == True{} : Bool}
+                            %Equal.sym(Bool, eof2, eof, he) : {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, _, Rr.RFull{}}, g}, b, lim) == True{} : Bool}
                             SH.a(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, zz, crc, cnt, total, from, at, m2, ra, hs)
           case Rr.RIn{}:
-            SH.in(out, b, zz, crc, cnt, total, from, at, eof2, g)
+            SH.in(out, b, lim, zz, crc, cnt, total, from, at, eof2, g)
           case Rr.RDone{}:
             match gr:
               case (+m2, q):
@@ -524,7 +521,7 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                       case (+he, q2):
                         match q2:
                           case (+hs, ra):
-                            %Equal.sym(Bool, eof2, eof, he) : {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, _, Rr.RDone{}}, g}, b) == True{} : Bool}
+                            %Equal.sym(Bool, eof2, eof, he) : {Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, _, Rr.RDone{}}, g}, b, lim) == True{} : Bool}
                             SD.a(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, zz, crc, cnt, total, from, at, m2, ra, hs)
           case Rr.RBadCrc{}:
             match gr:
@@ -535,7 +532,7 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                       case (+he, q2):
                         match q2:
                           case (+hs, ra):
-                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadCrc{}}, g}, b) == True{} : Bool}, hs)
+                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadCrc{}}, g}, b, lim) == True{} : Bool}, hs)
           case Rr.RBadSize{}:
             match gr:
               case (+m2, q):
@@ -545,7 +542,7 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                       case (+he, q2):
                         match q2:
                           case (+hs, ra):
-                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadSize{}}, g}, b) == True{} : Bool}, hs)
+                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadSize{}}, g}, b, lim) == True{} : Bool}, hs)
           case Rr.RBadData{}:
             match gr:
               case (+m2, q):
@@ -555,12 +552,12 @@ def SH.r(+z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, 
                       case (+he, q2):
                         match q2:
                           case (+hs, ra):
-                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadData{}}, g}, b) == True{} : Bool}, hs)
+                            Arr.C1.Bool.clash.ft({Sc.shows(out, Sc.Sv{Rr.Rd{zz, crc, cnt, total, from, at, eof2, Rr.RBadData{}}, g}, b, lim) == True{} : Bool}, hs)
 
 # Exported: a state with JS (run mode KOk) shows out's bytes from b and
 # c is below |z| + |out| + 2
 def SHJ(v: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +b: U64.U64, +c: Nat, js: Gq1.JS(R4.KOk{}, v, z, out, d, cin, lim, Q, b, c))
-    -> {Bool.and(Sc.shows(out, v, b), Nat.is_lt(c, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
+    -> {Bool.and(Sc.shows(out, v, b, lim), Nat.is_lt(c, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
   match v:
     case Sc.Sv{r, g}:
       match js:
@@ -621,12 +618,12 @@ def SHJ(v: Sc.Sv, +z: List<&2, U32>, +out: List<&2, U32>, +d: Nat, +cin: U32, +l
                                                                                           +gr = G0.GOI(R4.KOk{}, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, Gq.mk(x, d, z, I, N, n, 18n), m, ri, hmk)
                                                                                           +hb = PTB(b, c, out, I, N, G, eof, hP)
                                                                                           +sh = SH.r(z, out, d, cin, lim, Q, hQ, hl, hbo, b, I, N, n, eof, inb, size, G, g, hn, hi, hzI, hE, hsz, hN, hb, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), gr)
-                                                                                          +sh2 = Equal.trans(Bool, Sc.shows(out, Sc.Sv{r, g}, b), Sc.shows(out, Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}, b), True{}, Equal.cong(Rr.Rd, Bool, y => Sc.shows(out, Sc.Sv{y, g}, b), r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr), sh)
-                                                                                          Wc.ANDT(Sc.shows(out, Sc.Sv{r, g}, b), Nat.is_lt(c, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n)), sh2, Gp.PB(b, c, z, out, I, N, G, eof, hP, hzI))
+                                                                                          +sh2 = Equal.trans(Bool, Sc.shows(out, Sc.Sv{r, g}, b, lim), Sc.shows(out, Sc.Sv{Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), g}, b, lim), True{}, Equal.cong(Rr.Rd, Bool, y => Sc.shows(out, Sc.Sv{y, g}, b, lim), r, Rr.go(k, Gq.mk(x, d, z, I, N, n, 18n), lim), hr), sh)
+                                                                                          Wc.ANDT(Sc.shows(out, Sc.Sv{r, g}, b, lim), Nat.is_lt(c, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n)), sh2, Gp.PB(b, c, z, out, I, N, G, eof, hP, hzI))
 
 # the law from J at the state's base and moves
 def SCA.j(+z: List<&2, U32>, +out: List<&2, U32>, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, -h: Sc.Reach<z, lim, s>, +bR: U64.U64, +cR: Nat, +eb: {bR == Sc.base(z, lim, s, h) : U64.U64}, +ec: {cR == Sc.moves(z, lim, s, h) : Nat}, j: Gq2.J(R4.KOk{}, z, out, lim, s, bR, cR))
-    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
+    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
   match j:
     case (+d, q0):
       match q0:
@@ -638,13 +635,13 @@ def SCA.j(+z: List<&2, U32>, +out: List<&2, U32>, +hbo: {Sp.is_bytes(out) == Tru
                   match q3:
                     case (+hC, js):
                       +r0 = SHJ(s, z, out, d, cin, lim, S.p2(15n), {==}, h28, hl, hbo, bR, cR, js)
-                      +e1 = Equal.cong(U64.U64, Bool, y => Bool.and(Sc.shows(out, s, y), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Sc.base(z, lim, s, h), bR, Equal.sym(U64.U64, bR, Sc.base(z, lim, s, h), eb))
-                      +e2 = Equal.cong(Nat, Bool, y => Bool.and(Sc.shows(out, s, bR), Nat.is_lt(y, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Sc.moves(z, lim, s, h), cR, Equal.sym(Nat, cR, Sc.moves(z, lim, s, h), ec))
-                      Equal.trans(Bool, Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Bool.and(Sc.shows(out, s, bR), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), True{}, e1, Equal.trans(Bool, Bool.and(Sc.shows(out, s, bR), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Bool.and(Sc.shows(out, s, bR), Nat.is_lt(cR, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), True{}, e2, r0))
+                      +e1 = Equal.cong(U64.U64, Bool, y => Bool.and(Sc.shows(out, s, y, lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Sc.base(z, lim, s, h), bR, Equal.sym(U64.U64, bR, Sc.base(z, lim, s, h), eb))
+                      +e2 = Equal.cong(Nat, Bool, y => Bool.and(Sc.shows(out, s, bR, lim), Nat.is_lt(y, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Sc.moves(z, lim, s, h), cR, Equal.sym(Nat, cR, Sc.moves(z, lim, s, h), ec))
+                      Equal.trans(Bool, Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Bool.and(Sc.shows(out, s, bR, lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), True{}, e1, Equal.trans(Bool, Bool.and(Sc.shows(out, s, bR, lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), Bool.and(Sc.shows(out, s, bR, lim), Nat.is_lt(cR, Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))), True{}, e2, r0))
 
 # the law from gq7's JR's result
 def SCA.k(+z: List<&2, U32>, +out: List<&2, U32>, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, -h: Sc.Reach<z, lim, s>, w: Sigma<&2, &2, U64.U64, bW => Sigma<&2, &2, Nat, cW => Sigma<&2, &2, Gq2.J(R4.KOk{}, z, out, lim, s, bW, cW), _ => Sigma<&2, &2, {bW == Sc.base(z, lim, s, h) : U64.U64}, _ => {cW == Sc.moves(z, lim, s, h) : Nat}>>>>)
-    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
+    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
   match w:
     case (+bR, q0):
       match q0:
@@ -657,5 +654,5 @@ def SCA.k(+z: List<&2, U32>, +out: List<&2, U32>, +hbo: {Sp.is_bytes(out) == Tru
 
 # Exported: the law (PROOF.bend's source_complete_any)
 def SCA(+z: List<&2, U32>, +out: List<&2, U32>, +v: Gz.Gzip<z, out>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +lim: U32, +hl: {Rr.out_lim() == lim : U32}, s: Sc.Sv, h: Sc.Reach<z, lim, s>)
-    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
+    -> {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}:
   SCA.k(z, out, Gzw.GZB(1n+Pk.lenn(z), z, out, Nt.lt.self(Pk.lenn(z)), v), lim, hl, s, h, Gq7.JR(R4.KOk{}, z, out, v, hz, ho, lim, hl, s, h))

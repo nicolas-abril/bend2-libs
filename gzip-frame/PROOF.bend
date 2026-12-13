@@ -185,7 +185,7 @@ def Laws.source_rejected_any(z, out, v, isb, hz, ho, lim, hl, s, h):
 # |G|, moves <= |G| + eof + I + N; a window adds its drop to both, a feed a
 # move with a byte more or eof, gp2). In run mode KOk gq8 reads the shown
 # window off go's stop: RFull in a member's data (gd6's WOKG, more than
-# 65539 bytes), RDone at a member boundary (gd8's DRD.c: the window ends
+# lim - 258 bytes: gq8's ULIM), RDone at a member boundary (gd8's DRD.c: the window ends
 # out), RIn nothing; others absurd.
 def Laws.source_complete_any(z, out, v, hz, ho, lim, hl, s, h):
   Gq8.SCA(z, out, v, hz, ho, lim, hl, s, h)
