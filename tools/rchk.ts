@@ -14,8 +14,8 @@
 //                   old deflate directory option, means LIBS=DIR/..)
 //   SIBS=DIR        where sibling repos live (default: LIBS/..); a sibling X
 //                   is SIBS/X
-//   BEND2=DIR       the bend2 checker to ship (default: $J/bend-main/bend2,
-//                   stock plus timing; the real stock one is $J/bend-stock/bend2)
+//   BEND2=DIR       the bend2 checker to ship (default: the bend2-core
+//                   checkout's bend2/, whatever branch it has checked out)
 //   TRUST=1         skip checking imported files (BEND_TRUST_IMPORTS)
 //   LAZY=1          lazy delta in conversion (BEND_LAZY; patched checkers)
 //   NATIVE=1        BEND_NATIVE
@@ -44,7 +44,7 @@ const MARK = "@@rchk";
 // ships with each job and the traces each node makes merge back into it
 const CACHE = process.env.CACHE === "1";
 const STORE = process.env.RCHK_CACHE ?? path.join(process.env.HOME ?? "/tmp", ".cache", "bend-rchk", "traces.json");
-const BEND2 = process.env.BEND2 ?? "/Users/macolas/.claude-profiles/pool/jobs/54632bf2/tmp/bend-main/bend2";
+const BEND2 = process.env.BEND2 ?? "/Users/macolas/Software/bend2-core/bend2";
 
 const files = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 // sibling repos named by the files (../X/...)
