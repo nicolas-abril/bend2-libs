@@ -52,7 +52,7 @@ cypher/tools/tck_batch.sh 'expressions/precedence/*.feature' 20
 The default full generation is intentionally large. Use category globs and
 `--limit` for iterative proof runs.
 
-Fast path: the generated `Tck_*.bend` files, compiled to native code. Each
+Fast path: the generated `Tck_*.bend` files (from `tck.py` above), compiled to native code. Each
 group of features becomes one program whose argument picks a scenario; every
 scenario runs in its own process. The whole TCK takes about 10 s of runs after
 about 8 min of builds (binaries are cached by source hash, so a rerun rebuilds

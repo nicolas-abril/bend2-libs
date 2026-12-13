@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run the generated TCK scenarios (Tck_*.bend) as native programs.
 
+The Tck_*.bend files are generated (and git-ignored): run tools/tck.py first.
+
 Each group of features becomes one Bend program: the scenarios' check defs, and
 a main that runs the scenario whose index is its argument and prints its
 verdict. `bend` compiles the program to C, clang to a binary, and every scenario
