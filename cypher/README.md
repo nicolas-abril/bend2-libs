@@ -229,6 +229,13 @@ come from `Semantic.bend`, which runs before evaluation). Reading and updating c
 freely, with `WITH` required between an updating clause and a following
 reading clause.
 
+The same scenarios also run as native binaries, the fast path (about 10 s
+of runs for all 3,897 after the builds; see `spec/TCK_HARNESS.md`):
+
+```sh
+python3 cypher/tools/tck_native.py
+```
+
 Run a bounded proof batch:
 
 ```sh

@@ -248,19 +248,9 @@ def merge_action_items(
     case Nil{}:
       Nil{}
     case A.merge_on_create{items} <> rest:
-      Bool.pick(
-        List<&2, A.CypherSetItem>,
-        on_create,
-        List.append(&2, A.CypherSetItem, items, merge_action_items(on_create, rest)),
-        merge_action_items(on_create, rest)
-      )
+      List.append(&2, A.CypherSetItem, Bool.pick(List<&2, A.CypherSetItem>, on_create, items, Nil{}), merge_action_items(on_create, rest))
     case A.merge_on_match{items} <> rest:
-      Bool.pick(
-        List<&2, A.CypherSetItem>,
-        on_create,
-        merge_action_items(on_create, rest),
-        List.append(&2, A.CypherSetItem, items, merge_action_items(on_create, rest))
-      )
+      List.append(&2, A.CypherSetItem, Bool.pick(List<&2, A.CypherSetItem>, on_create, Nil{}, items), merge_action_items(on_create, rest))
 
 def restore_scope_go(
   +result: List<&2, R.CypherBinding>,
@@ -432,13 +422,7 @@ def update_go(
               })
             case R.eval_ok{matched_env <> rest_matches}:
               +items = merge_action_items(False{}, actions)
-              Bool.pick(
-                R.CypherEval<CypherUpdateState>,
-                list_is_empty(A.CypherSetItem, items),
-                update_go(
-                  next_fuel,
-                  params,
-                  update_merge_rows_mode{
+              update_go(next_fuel, params, Bool.pick(CypherUpdateMode, list_is_empty(A.CypherSetItem, items), update_merge_rows_mode{
                     pattern,
                     actions,
                     rows,
@@ -446,10 +430,7 @@ def update_go(
                     next_id,
                     List.append(&2, List<&2, R.CypherBinding>, acc, matched_env <> rest_matches),
                     rest,
-                  }
-                ),
-                update_go(next_fuel, params, update_merge_actions_mode{items, matched_env, pattern, actions, db, next_id, rows, acc, rest})
-              )
+                  }, update_merge_actions_mode{items, matched_env, pattern, actions, db, next_id, rows, acc, rest}))
 
         case update_merge_create_after{result, pattern, actions, rows, acc, rest}:
           match result:
@@ -457,12 +438,7 @@ def update_go(
               R.eval_error{error}
             case R.eval_ok{C.cypher_create_state{db, env, next_id}}:
               +items = merge_action_items(True{}, actions)
-              Bool.pick(
-                R.CypherEval<CypherUpdateState>,
-                list_is_empty(A.CypherSetItem, items),
-                update_go(next_fuel, params, update_merge_rows_mode{pattern, actions, rows, db, next_id, env <> acc, rest}),
-                update_go(next_fuel, params, update_merge_actions_mode{items, env, pattern, actions, db, next_id, rows, acc, rest})
-              )
+              update_go(next_fuel, params, Bool.pick(CypherUpdateMode, list_is_empty(A.CypherSetItem, items), update_merge_rows_mode{pattern, actions, rows, db, next_id, env <> acc, rest}, update_merge_actions_mode{items, env, pattern, actions, db, next_id, rows, acc, rest}))
 
         case update_merge_actions_mode{items, env, pattern, actions, db, next_id, rows, acc, rest}:
           update_go(next_fuel, params, update_merge_actions_after{

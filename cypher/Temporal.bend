@@ -2010,21 +2010,33 @@ def is_unit(+in_time: Bool, +code: U32) -> Bool:
     Bool.or(U32.is_eq(code, 72), Bool.or(U32.is_eq(code, 77), U32.is_eq(code, 83))),
     Bool.or(U32.is_eq(code, 89), Bool.or(U32.is_eq(code, 77), Bool.or(U32.is_eq(code, 87), U32.is_eq(code, 68)))))
 
+type DurState is Data:
+  dur_state{t: DurTok, acc: List<&2, A.CypherMapEntry>}
+
+# the state after one character, or None (the picks choose states: data)
+def dur_step(+c: Char, +t: DurTok, +acc: List<&2, A.CypherMapEntry>) -> Maybe<&2, DurState>:
+  +code = Char.to_u32(c)
+  Bool.pick(Maybe<&2, DurState>, is_digit_char(c), Some{dur_state{tok_digit(t, c), acc}},
+  Bool.pick(Maybe<&2, DurState>, U32.is_eq(code, 45), Some{dur_state{tok_neg(t), acc}},
+  Bool.pick(Maybe<&2, DurState>, Bool.or(U32.is_eq(code, 46), U32.is_eq(code, 44)), Some{dur_state{tok_dot(t), acc}},
+  Bool.pick(Maybe<&2, DurState>, U32.is_eq(code, 43), Some{dur_state{t, acc}},
+  Bool.pick(Maybe<&2, DurState>, U32.is_eq(code, 84), Some{dur_state{tok_start(True{}), acc}},
+  Bool.pick(Maybe<&2, DurState>, is_unit(tok_in_time(t), code),
+    Some{dur_state{tok_start(tok_in_time(t)), List.append(&2, A.CypherMapEntry, acc, tok_entries(t, code))}},
+    None{}))))))
+
+def dur_scan_go(text: String, state: Maybe<&2, DurState>) -> Maybe<&2, List<&2, A.CypherMapEntry>>:
+  match text state:
+    case _ None{}:
+      None{}
+    case SNil{} Some{dur_state{_, acc}}:
+      Some{acc}
+    case SCon{+c, +rest} Some{dur_state{+t, +acc}}:
+      dur_scan_go(rest, dur_step(c, t, acc))
+
 # the components after P: [-]n[.f] and a unit, T before the time units
 def dur_scan(text: String, +t: DurTok, +acc: List<&2, A.CypherMapEntry>) -> Maybe<&2, List<&2, A.CypherMapEntry>>:
-  match text:
-    case SNil{}:
-      Some{acc}
-    case SCon{+c, +rest}:
-      +code = Char.to_u32(c)
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, is_digit_char(c), dur_scan(rest, tok_digit(t, c), acc),
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, U32.is_eq(code, 45), dur_scan(rest, tok_neg(t), acc),
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, Bool.or(U32.is_eq(code, 46), U32.is_eq(code, 44)), dur_scan(rest, tok_dot(t), acc),
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, U32.is_eq(code, 43), dur_scan(rest, t, acc),
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, U32.is_eq(code, 84), dur_scan(rest, tok_start(True{}), acc),
-      Bool.pick(Maybe<&2, List<&2, A.CypherMapEntry>>, is_unit(tok_in_time(t), code),
-        dur_scan(rest, tok_start(tok_in_time(t)), List.append(&2, A.CypherMapEntry, acc, tok_entries(t, code))),
-        None{}))))))
+  dur_scan_go(text, Some{dur_state{t, acc}})
 
 def neg_value(+v: A.CypherValue) -> A.CypherValue:
   match v:

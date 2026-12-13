@@ -68,6 +68,16 @@ def next_is_backtick(text: String) -> Bool:
     case SCon{head, _}:
       Char.is_eq(head, '`')
 
+# whether text has at least n characters, looking at n of them at most
+def string_has(+n: Nat, text: String) -> Bool:
+  match n text:
+    case 0n _:
+      True{}
+    case 1n+_ SNil{}:
+      False{}
+    case 1n+more SCon{_, tail}:
+      string_has(more, tail)
+
 # --- Trivia ------------------------------------------------------------------
 
 type CypherTriviaMode is Data:
@@ -205,7 +215,9 @@ def cursor_rest(cursor: CypherCursor) -> String:
 
 def skip_trivia(+cursor: CypherCursor) -> CypherTriviaResult:
   skip_trivia_go(
-    Nat.add(String.length(cursor_rest(cursor)), 1n),
+    # a constant: String.length(rest) here costs O(rest) at every token when
+    # compiled (eager), and trivia never outlasts the text
+    1073741824n,
     cursor,
     classify_trivia(cursor),
     cursor_line_break(cursor),
@@ -577,18 +589,24 @@ def scan_number_go(
       finish_number(mode, acc, rest, offset, start)
 
 # a hexadecimal or octal integer (0x1F, 0o17): its letters and digits, for
-# Integer.parse_integer_text to read (or reject)
-def scan_radix_go(rest: String, +acc: List<&2, Char>, +offset: U32, +start: U32) -> CypherLexNext:
-  match rest:
+# Integer.parse_integer_text to read (or reject). `more`: the next character is
+# one of them (a matched parameter: a Bool.pick would scan on to the end of the
+# text when compiled, since it evaluates both of its arguments)
+def radix_char_next(text: String) -> Bool:
+  match text:
     case SNil{}:
+      False{}
+    case SCon{+c, _}:
+      Bool.or(Char.is_digit(c), Char.is_alpha(c))
+
+def scan_radix_go(rest: String, more: Bool, +acc: List<&2, Char>, +offset: U32, +start: U32) -> CypherLexNext:
+  match rest more:
+    case SNil{} _:
       finish_number(number_int{}, acc, SNil{}, offset, start)
-    case SCon{+c, +t}:
-      Bool.pick(
-        CypherLexNext,
-        Bool.or(Char.is_digit(c), Char.is_alpha(c)),
-        scan_radix_go(t, c <> acc, U32.add(offset, 1), start),
-        finish_number(number_int{}, acc, SCon{c, t}, offset, start)
-      )
+    case SCon{+c, +t} True{}:
+      scan_radix_go(t, radix_char_next(t), c <> acc, U32.add(offset, 1), start)
+    case SCon{+c, +t} False{}:
+      finish_number(number_int{}, acc, SCon{c, t}, offset, start)
 
 def radix_mark(text: String) -> Bool:
   match text:
@@ -607,7 +625,7 @@ def scan_number(cursor: CypherCursor) -> CypherLexNext:
           Bool.pick(
             CypherLexNext,
             Bool.and(Char.is_eq(head, '0'), radix_mark(tail)),
-            scan_radix_go(tail, [head], U32.add(offset, 1), offset),
+            scan_radix_go(tail, radix_char_next(tail), [head], U32.add(offset, 1), offset),
             Bool.pick(
               CypherLexNext,
               Char.is_eq(head, '.'),
@@ -755,31 +773,20 @@ def scan_string_go(
     case SCon{_, +tail} 1n+more _ _:
       scan_string_go(tail, more, quote, False{}, next_string_char(tail, quote), acc, U32.add(offset, 1), start)
     case SCon{+head, +tail} 0n True{} _:
+      # one scan of the tail, its arguments chosen by the escape: compiled code
+      # evaluates both arguments of a Bool.pick
+      +unicode = Char.is_eq(head, 'u')
       Bool.pick(
         CypherTextScan,
-        Char.is_eq(head, 'u'),
-        Bool.pick(
-          CypherTextScan,
-          Maybe.is_some(&2, U32, hex_prefix_value(4n, tail, 0)),
-          scan_string_go(
-            tail,
-            4n,
-            quote,
-            False{},
-            next_string_char(tail, quote),
-            unicode_escape_char(hex_prefix_value(4n, tail, 0)) <> acc,
-            U32.add(offset, 1),
-            start
-          ),
-          text_fail{"invalid unicode literal", start}
-        ),
+        Bool.and(unicode, Bool.not(Maybe.is_some(&2, U32, hex_prefix_value(4n, tail, 0)))),
+        text_fail{"invalid unicode literal", start},
         scan_string_go(
           tail,
-          0n,
+          Bool.pick(Nat, unicode, 4n, 0n),
           quote,
           False{},
           next_string_char(tail, quote),
-          unescape_char(head) <> acc,
+          Bool.pick(Char, unicode, unicode_escape_char(hex_prefix_value(4n, tail, 0)), unescape_char(head)) <> acc,
           U32.add(offset, 1),
           start
         )
@@ -1118,7 +1125,7 @@ def scan_symbol_three(
           }
         case None{}:
           scan_symbol_choose(
-            U32.is_ge(U32.from_nat(String.length(rest)), 2),
+            string_has(2n, rest),
             cursor,
             rest
           )
@@ -1133,7 +1140,7 @@ def scan_symbol_choose_three(
       scan_symbol_three(cursor, T.symbol_from_text(String.take(rest, 3n)))
     case False{}:
       scan_symbol_choose(
-        U32.is_ge(U32.from_nat(String.length(rest)), 2),
+        string_has(2n, rest),
         cursor,
         rest
       )
@@ -1142,7 +1149,7 @@ def scan_symbol(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
     case cypher_cursor{+rest, _}:
       scan_symbol_choose_three(
-        U32.is_ge(U32.from_nat(String.length(rest)), 3),
+        string_has(3n, rest),
         cursor,
         rest
       )
@@ -1171,6 +1178,15 @@ def scan_token_class(
         case cypher_cursor{_, offset}:
           lex_fail{"invalid character", offset}
 
+# a match, not a Bool.pick: compiled code evaluates both arguments of a pick,
+# and scan_bytes would scan the rest of the text at every token
+def scan_token_kind(bytes: Bool, +class: CypherCharClass, +cursor: CypherCursor) -> CypherLexNext:
+  match bytes:
+    case True{}:
+      scan_bytes(cursor)
+    case False{}:
+      scan_token_class(class, cursor)
+
 def scan_token(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
     case cypher_cursor{+rest, +offset}:
@@ -1178,15 +1194,11 @@ def scan_token(cursor: CypherCursor) -> CypherLexNext:
         case SNil{}:
           lex_end{offset}
         case SCon{+head, _}:
-          Bool.pick(
-            CypherLexNext,
+          scan_token_kind(
             starts_bytes_literal(rest),
-            scan_bytes(cursor),
             # a '.' before a digit starts a float (.5, .1e-5)
-            scan_token_class(
-              Bool.pick(CypherCharClass, Bool.and(Char.is_eq(head, '.'), after_is_digit(rest)), char_digit{}, classify_char(head)),
-              cursor
-            )
+            Bool.pick(CypherCharClass, Bool.and(Char.is_eq(head, '.'), after_is_digit(rest)), char_digit{}, classify_char(head)),
+            cursor
           )
 
 # --- Lexer driver ------------------------------------------------------------

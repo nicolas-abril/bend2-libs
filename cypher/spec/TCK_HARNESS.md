@@ -52,6 +52,22 @@ cypher/tools/tck_batch.sh 'expressions/precedence/*.feature' 20
 The default full generation is intentionally large. Use category globs and
 `--limit` for iterative proof runs.
 
+Fast path: the generated `Tck_*.bend` files, compiled to native code. Each
+group of features becomes one program whose argument picks a scenario; every
+scenario runs in its own process. The whole TCK takes about 10 s of runs after
+about 8 min of builds (binaries are cached by source hash, so a rerun rebuilds
+only what changed), against about 33 min of checking on a cluster.
+
+```sh
+python3 cypher/tools/tck_native.py              # all features
+python3 cypher/tools/tck_native.py Tck_009      # some
+```
+
+It needs LLVM's clang (Apple's crashes on the generated C); see `--help`.
+`bend --check-only` stays the reference. Compiled code evaluates eagerly, so
+the implementation picks lazily-needed work with `match`, never with
+`Bool.pick`/`Bool.and`/`maybe_fold` arguments (those are all evaluated).
+
 ## Reports
 
 - `spec/tck-report.json` — machine-readable supported/skipped scenario list

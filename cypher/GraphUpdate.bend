@@ -79,11 +79,11 @@ def remove_labels_go(
     case Nil{}:
       Nil{}
     case +label <> +rest:
-      Bool.pick(
-        List<&2, String>,
-        List.contains(~String, ~String.eq, removals, label),
-        remove_labels_go(rest, removals),
-        label <> remove_labels_go(rest, removals)
+      List.append(
+        &2,
+        String,
+        Bool.pick(List<&2, String>, List.contains(~String, ~String.eq, removals, label), Nil{}, [label]),
+        remove_labels_go(rest, removals)
       )
 
 type CypherNodeUpdate is Data:
@@ -278,12 +278,7 @@ def remove_relationship_id_go(
     case +relationship <> +rest:
       match relationship:
         case A.cypher_relationship_value{rel_id, _, _, _, _}:
-          Bool.pick(
-            List<&2, A.CypherRelationshipValue>,
-            String.eq(id, rel_id),
-            remove_relationship_id_go(rest, id, acc),
-            remove_relationship_id_go(rest, id, relationship <> acc)
-          )
+          remove_relationship_id_go(rest, id, Bool.pick(List<&2, A.CypherRelationshipValue>, String.eq(id, rel_id), acc, relationship <> acc))
 
 def delete_relationship(
   db: R.CypherDatabase,
@@ -302,12 +297,7 @@ def detach_relationships_go(
     case Nil{}:
       List.reverse(&2, A.CypherRelationshipValue, acc)
     case +relationship <> +rest:
-      Bool.pick(
-        List<&2, A.CypherRelationshipValue>,
-        relationship_incident(relationship, id),
-        detach_relationships_go(rest, id, acc),
-        detach_relationships_go(rest, id, relationship <> acc)
-      )
+      detach_relationships_go(rest, id, Bool.pick(List<&2, A.CypherRelationshipValue>, relationship_incident(relationship, id), acc, relationship <> acc))
 
 def remove_node_id_go(
   nodes: List<&2, A.CypherNodeValue>,
@@ -320,12 +310,7 @@ def remove_node_id_go(
     case +node <> +rest:
       match node:
         case A.cypher_node_value{node_id, _, _}:
-          Bool.pick(
-            List<&2, A.CypherNodeValue>,
-            String.eq(id, node_id),
-            remove_node_id_go(rest, id, acc),
-            remove_node_id_go(rest, id, node <> acc)
-          )
+          remove_node_id_go(rest, id, Bool.pick(List<&2, A.CypherNodeValue>, String.eq(id, node_id), acc, node <> acc))
 
 def delete_node(
   db: R.CypherDatabase,

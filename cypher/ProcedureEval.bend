@@ -166,12 +166,7 @@ def filter_procedure_outputs_go(
                 E.eval(expr, db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
-                  Bool.pick(
-                    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-                    procedure_output_passes(value),
-                    filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, env <> acc),
-                    filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, acc)
-                  )
+                  filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, procedure_output_passes(value), env <> acc, acc))
               )
 
 def unknown_procedure_error(call: A.CypherProcedureCall) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:

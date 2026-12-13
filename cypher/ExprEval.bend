@@ -657,11 +657,20 @@ def integer_pow_go(
             case None{}:
               None{}
             case Some{value}:
-              Bool.pick(
+              # even: square the base; odd: multiply it in (the picks choose data,
+              # so the loop goes on once)
+              +even = U32.is_eq(U32.mod(exponent, 2), 0)
+              maybe_fold(
+                U32,
                 Maybe<&2, U32>,
-                U32.is_eq(U32.mod(exponent, 2), 0),
-                maybe_fold(U32, Maybe<&2, U32>, checked_u32_mul(base, base), None{}, squared => integer_pow_go(next_fuel, U32.div(exponent, 2), squared, Some{value})),
-                maybe_fold(U32, Maybe<&2, U32>, checked_u32_mul(value, base), None{}, multiplied => integer_pow_go(next_fuel, R.runtime_u32_pred(exponent), base, Some{multiplied}))
+                Bool.pick(Maybe<&2, U32>, even, checked_u32_mul(base, base), checked_u32_mul(value, base)),
+                None{},
+                +x => integer_pow_go(
+                  next_fuel,
+                  Bool.pick(U32, even, U32.div(exponent, 2), R.runtime_u32_pred(exponent)),
+                  Bool.pick(U32, even, x, base),
+                  Some{Bool.pick(U32, even, value, x)}
+                )
               )
 
 def integer_pow(+base: U32, +exponent: U32) -> Maybe<&2, U32>:
@@ -1483,7 +1492,7 @@ def distinct_values(
     case Nil{}:
       Nil{}
     case value <> rest:
-      Bool.pick(List<&2, A.CypherValue>, R.runtime_list_member(A.CypherValue, R.value_eq, value, rest), distinct_values(rest), value <> distinct_values(rest))
+      List.append(&2, A.CypherValue, Bool.pick(List<&2, A.CypherValue>, R.runtime_list_member(A.CypherValue, R.value_eq, value, rest), Nil{}, [value]), distinct_values(rest))
 
 type CypherFunctionKind is Data:
   function_unknown{name: String}
@@ -1938,12 +1947,7 @@ def extremum_values_go(
         case Some{+best}:
           # by Cypher's orderability (min over [1, 'a', [1, 2]] is [1, 2])
           +order = O.compare_values(value, best)
-          Bool.pick(
-            R.CypherEval<A.CypherValue>,
-            Bool.or(Bool.and(String.eq(name, "min"), cmp_is_lt(order)), Bool.and(String.eq(name, "max"), cmp_is_gt(order))),
-            extremum_values_go(name, rest, Some{value}),
-            extremum_values_go(name, rest, Some{best})
-          )
+          extremum_values_go(name, rest, Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(Bool.and(String.eq(name, "min"), cmp_is_lt(order)), Bool.and(String.eq(name, "max"), cmp_is_gt(order))), Some{value}, Some{best}))
 
 def select_distinct(
   +distinct: Bool,
@@ -2506,8 +2510,28 @@ def range_values_stop(stop_ok: Bool, acc: List<&2, A.CypherValue>) -> R.CypherEv
     case False{}:
       R.eval_error{R.runtime_fuel_exhausted{}}
 
+# whether the range goes on from current: ok True (another value), ok False
+# (done), or the argument error when a value is not an integer
+def range_continues(+current: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue) -> R.CypherEval<Bool>:
+  maybe_fold(
+    I.CypherIntegerOrder,
+    R.CypherEval<Bool>,
+    I.integer_compare(step, A.cypher_integer{0}),
+    R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}},
+    +step_cmp => maybe_fold(
+      I.CypherIntegerOrder,
+      R.CypherEval<Bool>,
+      I.integer_compare(current, end),
+      R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}},
+      +current_cmp => R.eval_ok{Bool.pick(Bool, I.integer_order_is_gt(step_cmp), I.integer_order_is_lte(current_cmp), I.integer_order_is_gte(current_cmp))}
+    )
+  )
+
+# more: range_continues(current, end, step), a parameter so the recursion is
+# under a match (compiled code evaluates both arguments of a Bool.pick)
 def range_values_go(
   +fuel: Nat,
+  more: R.CypherEval<Bool>,
   +current: A.CypherValue,
   +end: A.CypherValue,
   +step: A.CypherValue,
@@ -2518,33 +2542,51 @@ def range_values_go(
     case 0n:
       range_values_stop(stop_ok, acc)
     case 1n+next_fuel:
-      maybe_fold(
-        I.CypherIntegerOrder,
-        R.CypherEval<List<&2, A.CypherValue>>,
-        I.integer_compare(step, A.cypher_integer{0}),
-        range_argument_error_list(),
-        +step_cmp => maybe_fold(
-          I.CypherIntegerOrder,
-          R.CypherEval<List<&2, A.CypherValue>>,
-          I.integer_compare(current, end),
-          range_argument_error_list(),
-          +current_cmp =>
-            +forward = I.integer_order_is_gt(step_cmp)
-            +keep_going = Bool.pick(Bool, forward, I.integer_order_is_lte(current_cmp), I.integer_order_is_gte(current_cmp))
-            Bool.pick(
-              R.CypherEval<List<&2, A.CypherValue>>,
-              keep_going,
-              eval_fold(
-                A.CypherValue,
-                R.CypherEval<List<&2, A.CypherValue>>,
-                checked_wide(I.integer_add(current, step)),
-                error => R.eval_error{error},
-                next => range_values_go(next_fuel, next, end, step, current <> acc, stop_ok)
-              ),
-              R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
-            )
-        )
-      )
+      match more:
+        case R.eval_error{error}:
+          R.eval_error{error}
+        case R.eval_ok{False{}}:
+          R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
+        case R.eval_ok{True{}}:
+          eval_fold(
+            A.CypherValue,
+            R.CypherEval<List<&2, A.CypherValue>>,
+            checked_wide(I.integer_add(current, step)),
+            error => R.eval_error{error},
+            +next => range_values_go(next_fuel, range_continues(next, end, step), next, end, step, current <> acc, stop_ok)
+          )
+
+# each check is a match: the values are built only for a valid range (compiled
+# code evaluates both arguments of a Bool.pick, and a zero step never ends)
+def range_build(+start: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue, fuel: Nat, stop_ok: Bool) -> R.CypherEval<A.CypherValue>:
+  eval_fold(
+    List<&2, A.CypherValue>,
+    R.CypherEval<A.CypherValue>,
+    range_values_go(fuel, range_continues(start, end, step), start, end, step, Nil{}, stop_ok),
+    error => R.eval_error{error},
+    values => R.eval_ok{A.cypher_list{values}}
+  )
+
+def range_nonzero(zero: Bool, +start: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue, fuel: Nat, stop_ok: Bool) -> R.CypherEval<A.CypherValue>:
+  match zero:
+    case True{}:
+      argument_error("range", "step must not be zero")
+    case False{}:
+      range_build(start, end, step, fuel, stop_ok)
+
+def range_integers(ints: Bool, +start: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue, fuel: Nat, stop_ok: Bool) -> R.CypherEval<A.CypherValue>:
+  match ints:
+    case True{}:
+      range_nonzero(I.is_zero(step), start, end, step, fuel, stop_ok)
+    case False{}:
+      argument_error("range", "integer arguments required")
+
+def range_nonnull(nulls: Bool, +start: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue, fuel: Nat, stop_ok: Bool) -> R.CypherEval<A.CypherValue>:
+  match nulls:
+    case True{}:
+      R.eval_ok{A.cypher_null{}}
+    case False{}:
+      range_integers(Bool.and(I.is_integer(start), Bool.and(I.is_integer(end), I.is_integer(step))), start, end, step, fuel, stop_ok)
 
 def range_value_step(
   +start: A.CypherValue,
@@ -2553,28 +2595,7 @@ def range_value_step(
   fuel: Nat,
   stop_ok: Bool
 ) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    list_has_null([start, end, step]),
-    R.eval_ok{A.cypher_null{}},
-    Bool.pick(
-      R.CypherEval<A.CypherValue>,
-      Bool.and(I.is_integer(start), Bool.and(I.is_integer(end), I.is_integer(step))),
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        I.is_zero(step),
-        argument_error("range", "step must not be zero"),
-        eval_fold(
-          List<&2, A.CypherValue>,
-          R.CypherEval<A.CypherValue>,
-          range_values_go(fuel, start, end, step, Nil{}, stop_ok),
-          error => R.eval_error{error},
-          values => R.eval_ok{A.cypher_list{values}}
-        )
-      ),
-      argument_error("range", "integer arguments required")
-    )
-  )
+  range_nonnull(list_has_null([start, end, step]), start, end, step, fuel, stop_ok)
 
 def range_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
@@ -2721,7 +2742,7 @@ def mp_without_star(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMap
     case Nil{}:
       Nil{}
     case +entry <> +rest:
-      Bool.pick(List<&2, A.CypherMapEntry>, String.eq(mp_entry_key(entry), "$star"), mp_without_star(rest), entry <> mp_without_star(rest))
+      List.append(&2, A.CypherMapEntry, Bool.pick(List<&2, A.CypherMapEntry>, String.eq(mp_entry_key(entry), "$star"), Nil{}, [entry]), mp_without_star(rest))
 
 def mp_key_in(+key: String, entries: List<&2, A.CypherMapEntry>) -> Bool:
   match entries:
@@ -2736,7 +2757,7 @@ def mp_base_rest(base: List<&2, A.CypherMapEntry>, +explicit: List<&2, A.CypherM
     case Nil{}:
       Nil{}
     case +entry <> +rest:
-      Bool.pick(List<&2, A.CypherMapEntry>, mp_key_in(mp_entry_key(entry), explicit), mp_base_rest(rest, explicit), entry <> mp_base_rest(rest, explicit))
+      List.append(&2, A.CypherMapEntry, Bool.pick(List<&2, A.CypherMapEntry>, mp_key_in(mp_entry_key(entry), explicit), Nil{}, [entry]), mp_base_rest(rest, explicit))
 
 def mp_base_entries(+base: A.CypherValue) -> R.CypherEval<List<&2, A.CypherMapEntry>>:
   match base:
@@ -3137,6 +3158,8 @@ def is_rand_call(name: String, args: List<&2, A.CypherValue>) -> Bool:
 
 type CypherEvalMode is Data:
   eval_expr_mode{expr: A.CypherExpr}
+  # answers result as it is (a branch whose value is already known)
+  eval_done{result: R.CypherEval<A.CypherValue>}
   eval_unary_after{result: R.CypherEval<A.CypherValue>, op: A.CypherUnaryOp}
   eval_is_null_after{result: R.CypherEval<A.CypherValue>, negate: Bool}
   eval_binary_left_after{result: R.CypherEval<A.CypherValue>, op: A.CypherBinaryOp, right: A.CypherExpr}
@@ -3148,6 +3171,8 @@ type CypherEvalMode is Data:
   eval_index_after{result: R.CypherEval<A.CypherValue>, base: A.CypherValue}
   eval_slice_base_after{result: R.CypherEval<A.CypherValue>, start: Maybe<&2, A.CypherExpr>, stop: Maybe<&2, A.CypherExpr>, step: Maybe<&2, A.CypherExpr>}
   eval_slice_stage{base: A.CypherValue, start: Maybe<&2, A.CypherExpr>, stop: Maybe<&2, A.CypherExpr>, step: Maybe<&2, A.CypherExpr>, stage: U32, start_value: CypherSliceBound, stop_value: CypherSliceBound, step_value: CypherSliceBound}
+  # a slice bound written in the query: evaluates it, then on as eval_slice_after
+  eval_slice_bound_expr{expr: A.CypherExpr, base: A.CypherValue, start: Maybe<&2, A.CypherExpr>, stop: Maybe<&2, A.CypherExpr>, step: Maybe<&2, A.CypherExpr>, stage: U32, start_value: CypherSliceBound, stop_value: CypherSliceBound, step_value: CypherSliceBound}
   eval_slice_after{result: R.CypherEval<A.CypherValue>, base: A.CypherValue, start: Maybe<&2, A.CypherExpr>, stop: Maybe<&2, A.CypherExpr>, step: Maybe<&2, A.CypherExpr>, stage: U32, start_value: CypherSliceBound, stop_value: CypherSliceBound, step_value: CypherSliceBound}
   eval_list_items{items: List<&2, A.CypherExpr>, acc: List<&2, A.CypherValue>}
   eval_list_item_after{result: R.CypherEval<A.CypherValue>, items: List<&2, A.CypherExpr>, acc: List<&2, A.CypherValue>}
@@ -3298,6 +3323,77 @@ def case_then_expr(+branch: A.CypherCaseBranch) -> A.CypherExpr:
     case A.cypher_case_branch{_, _, then}:
       then
 
+# the slice once its three bounds are known (a match: finish only at stage 3)
+# the next slice task for a bound: the bound is matched, so compiled code
+# evaluates only its own path (maybe_fold would run the later stages too)
+def slice_stage_mode(
+  bound: Maybe<&2, A.CypherExpr>,
+  +base: A.CypherValue,
+  +start: Maybe<&2, A.CypherExpr>,
+  +stop: Maybe<&2, A.CypherExpr>,
+  +step: Maybe<&2, A.CypherExpr>,
+  +stage: U32,
+  +start_value: CypherSliceBound,
+  +stop_value: CypherSliceBound,
+  +step_value: CypherSliceBound
+) -> CypherEvalMode:
+  match bound:
+    case None{}:
+      eval_slice_stage{base, start, stop, step, stage, start_value, stop_value, step_value}
+    case Some{+expr}:
+      eval_slice_bound_expr{expr, base, start, stop, step, stage, start_value, stop_value, step_value}
+
+def slice_last(
+  last: Bool,
+  +base: A.CypherValue,
+  +start_value: CypherSliceBound,
+  +stop_value: CypherSliceBound,
+  +bound: CypherSliceBound
+) -> CypherEvalMode:
+  match last:
+    case True{}:
+      eval_done{finish_slice_bound(base, start_value, stop_value, bound)}
+    case False{}:
+      eval_done{R.eval_error{R.runtime_invalid_slice{"invalid slice stage"}}}
+
+# the task after a slice bound: the next bound, or the slice itself (stage 3)
+def slice_next(
+  +stage: U32,
+  +base: A.CypherValue,
+  +start: Maybe<&2, A.CypherExpr>,
+  +stop: Maybe<&2, A.CypherExpr>,
+  +step: Maybe<&2, A.CypherExpr>,
+  +start_value: CypherSliceBound,
+  +stop_value: CypherSliceBound,
+  +step_value: CypherSliceBound,
+  +bound: CypherSliceBound
+) -> CypherEvalMode:
+  Bool.pick(
+    CypherEvalMode,
+    U32.is_eq(stage, 1),
+    eval_slice_stage{base, start, stop, step, 1, bound, stop_value, step_value},
+    Bool.pick(
+      CypherEvalMode,
+      U32.is_eq(stage, 2),
+      eval_slice_stage{base, start, stop, step, 2, start_value, bound, step_value},
+      slice_last(U32.is_eq(stage, 3), base, start_value, stop_value, bound)
+    )
+  )
+
+def call_or_rand(
+  rand: Bool,
+  +env: List<&2, R.CypherBinding>,
+  +name: String,
+  +distinct: Bool,
+  +args: List<&2, A.CypherValue>,
+  +db: R.CypherDatabase
+) -> R.CypherEval<A.CypherValue>:
+  match rand:
+    case True{}:
+      R.eval_ok{A.cypher_float{rand_float(rand_hash(env, 0))}}
+    case False{}:
+      apply_function(name, distinct, args, db)
+
 def eval_go(
   +fuel: Nat,
   +db: R.CypherDatabase,
@@ -3310,6 +3406,8 @@ def eval_go(
       R.eval_error{R.runtime_fuel_exhausted{}}
     case 1n+next_fuel:
       match mode:
+        case eval_done{result}:
+          result
         case eval_expr_mode{expr}:
           match expr:
             case A.expr_literal{value}:
@@ -3483,33 +3581,18 @@ def eval_go(
         case eval_slice_stage{base, start, stop, step, stage, start_value, stop_value, step_value}:
           match stage:
             case 0:
-              maybe_fold(
-                A.CypherExpr,
-                R.CypherEval<A.CypherValue>,
-                start,
-                eval_go(next_fuel, db, env, params, eval_slice_stage{base, start, stop, step, 1, start_value, stop_value, step_value}),
-                start_expr => eval_go(next_fuel, db, env, params, eval_slice_after{eval_go(next_fuel, db, env, params, eval_expr_mode{start_expr}), base, start, stop, step, 1, start_value, stop_value, step_value})
-              )
+              eval_go(next_fuel, db, env, params, slice_stage_mode(start, base, start, stop, step, 1, start_value, stop_value, step_value))
             case 1:
-              maybe_fold(
-                A.CypherExpr,
-                R.CypherEval<A.CypherValue>,
-                stop,
-                eval_go(next_fuel, db, env, params, eval_slice_stage{base, start, stop, step, 2, start_value, stop_value, step_value}),
-                stop_expr => eval_go(next_fuel, db, env, params, eval_slice_after{eval_go(next_fuel, db, env, params, eval_expr_mode{stop_expr}), base, start, stop, step, 2, start_value, stop_value, step_value})
-              )
+              eval_go(next_fuel, db, env, params, slice_stage_mode(stop, base, start, stop, step, 2, start_value, stop_value, step_value))
             case 2:
-              maybe_fold(
-                A.CypherExpr,
-                R.CypherEval<A.CypherValue>,
-                step,
-                eval_go(next_fuel, db, env, params, eval_slice_stage{base, start, stop, step, 3, start_value, stop_value, step_value}),
-                step_expr => eval_go(next_fuel, db, env, params, eval_slice_after{eval_go(next_fuel, db, env, params, eval_expr_mode{step_expr}), base, start, stop, step, 3, start_value, stop_value, step_value})
-              )
+              eval_go(next_fuel, db, env, params, slice_stage_mode(step, base, start, stop, step, 3, start_value, stop_value, step_value))
             case 3:
               finish_slice_bound(base, start_value, stop_value, step_value)
             case _:
               R.eval_error{R.runtime_invalid_slice{"invalid slice stage"}}
+
+        case eval_slice_bound_expr{expr, base, start, stop, step, stage, start_value, stop_value, step_value}:
+          eval_go(next_fuel, db, env, params, eval_slice_after{eval_go(next_fuel, db, env, params, eval_expr_mode{expr}), base, start, stop, step, stage, start_value, stop_value, step_value})
 
         case eval_slice_after{result, base, start, stop, step, stage, start_value, stop_value, step_value}:
           match result:
@@ -3521,22 +3604,7 @@ def eval_go(
                 R.CypherEval<A.CypherValue>,
                 slice_bound(value),
                 error => R.eval_error{error},
-                +bound => Bool.pick(
-                  R.CypherEval<A.CypherValue>,
-                  U32.is_eq(stage, 1),
-                  eval_go(next_fuel, db, env, params, eval_slice_stage{base, start, stop, step, 1, bound, stop_value, step_value}),
-                  Bool.pick(
-                    R.CypherEval<A.CypherValue>,
-                    U32.is_eq(stage, 2),
-                    eval_go(next_fuel, db, env, params, eval_slice_stage{base, start, stop, step, 2, start_value, bound, step_value}),
-                    Bool.pick(
-                      R.CypherEval<A.CypherValue>,
-                      U32.is_eq(stage, 3),
-                      finish_slice_bound(base, start_value, stop_value, bound),
-                      R.eval_error{R.runtime_invalid_slice{"invalid slice stage"}}
-                    )
-                  )
-                )
+                +bound => eval_go(next_fuel, db, env, params, slice_next(stage, base, start, stop, step, start_value, stop_value, step_value, bound))
               )
 
         case eval_list_items{items, acc}:
@@ -3586,12 +3654,7 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{+args}:
-              Bool.pick(
-                R.CypherEval<A.CypherValue>,
-                is_rand_call(name, args),
-                R.eval_ok{A.cypher_float{rand_float(rand_hash(env, 0))}},
-                apply_function(name, distinct, args, db)
-              )
+              call_or_rand(is_rand_call(name, args), env, name, distinct, args, db)
 
         case eval_case_input_after{result, branches, fallback}:
           match result:
@@ -3621,12 +3684,7 @@ def eval_go(
                 R.CypherEval<A.CypherValue>,
                 case_matches(input, when),
                 error => R.eval_error{error},
-                matches => Bool.pick(
-                  R.CypherEval<A.CypherValue>,
-                  matches,
-                  eval_go(next_fuel, db, env, params, eval_expr_mode{case_then_expr(branch)}),
-                  eval_go(next_fuel, db, env, params, eval_case_branches{input, branches, fallback})
-                )
+                matches => eval_go(next_fuel, db, env, params, Bool.pick(CypherEvalMode, matches, eval_expr_mode{case_then_expr(branch)}, eval_case_branches{input, branches, fallback}))
               )
 
         case eval_comprehension_list_after{result, variable, where_expr, projection}:
@@ -3643,14 +3701,15 @@ def eval_go(
             case Nil{}:
               R.eval_ok{A.cypher_list{List.reverse(&2, A.CypherValue, acc)}}
             case item <> rest:
-              +next_env = R.env_set(variable, item, env)
-              maybe_fold(
-                A.CypherExpr,
-                R.CypherEval<A.CypherValue>,
-                where_expr,
-                eval_go(next_fuel, db, next_env, params, eval_comprehension_projection_after{eval_go(next_fuel, db, next_env, params, eval_expr_mode{projection}), variable, rest, where_expr, projection, acc}),
-                where_expression => eval_go(next_fuel, db, next_env, params, eval_comprehension_where_after{eval_go(next_fuel, db, next_env, params, eval_expr_mode{where_expression}), variable, item, rest, where_expr, projection, acc})
-              )
+              # a match, not maybe_fold: compiled code would evaluate the
+              # no-WHERE walk of the rest too, at every element (2^n)
+              match where_expr:
+                case None{}:
+                  +next_env = R.env_set(variable, item, env)
+                  eval_go(next_fuel, db, next_env, params, eval_comprehension_projection_after{eval_go(next_fuel, db, next_env, params, eval_expr_mode{projection}), variable, rest, None{}, projection, acc})
+                case Some{+where_expression}:
+                  +next_env = R.env_set(variable, item, env)
+                  eval_go(next_fuel, db, next_env, params, eval_comprehension_where_after{eval_go(next_fuel, db, next_env, params, eval_expr_mode{where_expression}), variable, item, rest, Some{where_expression}, projection, acc})
 
         case eval_comprehension_where_after{result, variable, item, items, where_expr, projection, acc}:
           match result:

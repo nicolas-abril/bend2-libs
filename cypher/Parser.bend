@@ -71,7 +71,9 @@ def tokens_text(tokens: List<&2, T.CypherToken>, +count: Nat, +previous_end: U32
         case 0n:
           ""
         case 1n+more:
-          Bool.pick(String, first, "", spaces(U32.to_nat(U32.sub(offset, previous_end))))
+          # a token's text can be longer than its source (.5 reads as "0.5"), so
+          # the gap is clamped at 0: U32.sub would wrap to ~4e9 spaces
+          Bool.pick(String, first, "", spaces(U32.to_nat(Bool.pick(U32, U32.is_lt(offset, previous_end), 0, U32.sub(offset, previous_end)))))
             ++ text
             ++ tokens_text(rest, more, U32.add(offset, U32.from_nat(String.length(text))), False{})
 

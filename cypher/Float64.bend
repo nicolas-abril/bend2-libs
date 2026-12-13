@@ -1025,12 +1025,21 @@ type DigitR is Data:
 type Step is Data:
   Step{stop: Bool, final: U32, d: U32, st: Dragon}
 
-def dragon.digit(fuel: Nat, +r: List<&2, U32>, +s: List<&2, U32>, +d: U32) -> DigitR:
+# more: s <= r (a match, not Bool.pick: compiled code evaluates both picks)
+def dragon.digit.go(fuel: Nat, more: Bool, +r: List<&2, U32>, +s: List<&2, U32>, +d: U32) -> DigitR:
   match fuel:
     case 0n:
       DigitR{d, r}
     case 1n+p:
-      Bool.pick(DigitR, big_le(s, r), dragon.digit(p, big_minus(r, s), s, U32.add(d, 1)), DigitR{d, r})
+      match more:
+        case True{}:
+          +r2 = big_minus(r, s)
+          dragon.digit.go(p, big_le(s, r2), r2, s, U32.add(d, 1))
+        case False{}:
+          DigitR{d, r}
+
+def dragon.digit(fuel: Nat, +r: List<&2, U32>, +s: List<&2, U32>, +d: U32) -> DigitR:
+  dragon.digit.go(fuel, big_le(s, r), r, s, d)
 
 def dragon.step.fin(+d: U32, +r: List<&2, U32>, +s: List<&2, U32>, +mm: List<&2, U32>, +mp: List<&2, U32>, +even: Bool) -> Step:
   +tc1 = Bool.pick(Bool, even, big_le(r, mm), big_lt(r, mm))
@@ -1065,6 +1074,18 @@ def step_st(s: Step) -> Dragon:
   Step{_, _, _, st} = s
   st
 
+# the digits after step sr, most significant last; `stop`: sr ends them (a
+# matched parameter: a Bool.pick would run all the steps when compiled)
+def dragon.gen.go(fuel: Nat, stop: Bool, +sr: Step, +even: Bool, +acc: List<&2, U32>) -> List<&2, U32>:
+  match fuel stop:
+    case _ True{}:
+      step_final(sr) <> acc
+    case 0n False{}:
+      step_d(sr) <> acc
+    case 1n+p False{}:
+      +next = dragon.step(step_st(sr), even)
+      dragon.gen.go(p, step_stop(next), next, even, step_d(sr) <> acc)
+
 # the digits, most significant last
 def dragon.gen(fuel: Nat, st: Dragon, +even: Bool, +acc: List<&2, U32>) -> List<&2, U32>:
   match fuel:
@@ -1072,7 +1093,7 @@ def dragon.gen(fuel: Nat, st: Dragon, +even: Bool, +acc: List<&2, U32>) -> List<
       acc
     case 1n+p:
       +sr = dragon.step(st, even)
-      Bool.pick(List<&2, U32>, step_stop(sr), step_final(sr) <> acc, dragon.gen(p, step_st(sr), even, step_d(sr) <> acc))
+      dragon.gen.go(p, step_stop(sr), sr, even, acc)
 
 def dragon.setup.go(up: Bool, asym: Bool, +f: List<&2, U32>, +e: U32) -> Dragon:
   match up:
@@ -1109,11 +1130,16 @@ def dragon.scale(st: Dragon, +k: U32) -> Dragon:
   Dragon{r, s, mm, mp} = st
   dragon.scale.go(s_le(0, k), k, r, s, mm, mp)
 
+def dragon.fix.gen(high: Bool, +r: List<&2, U32>, +s: List<&2, U32>, +mm: List<&2, U32>, +mp: List<&2, U32>, +k: U32, +even: Bool) -> DigitsK:
+  match high:
+    case True{}:
+      DigitsK{List.reverse(&2, U32, dragon.gen(20n, Dragon{r, big_mul_small(s, 10, 0), mm, mp}, even, [])), U32.add(k, 1)}
+    case False{}:
+      DigitsK{List.reverse(&2, U32, dragon.gen(20n, Dragon{r, s, mm, mp}, even, [])), k}
+
 def dragon.fix.go(+r: List<&2, U32>, +s: List<&2, U32>, +mm: List<&2, U32>, +mp: List<&2, U32>, +k: U32, +even: Bool) -> DigitsK:
   +high = Bool.pick(Bool, even, big_le(s, big_add(r, mp, 0)), big_lt(s, big_add(r, mp, 0)))
-  Bool.pick(DigitsK, high,
-    DigitsK{List.reverse(&2, U32, dragon.gen(20n, Dragon{r, big_mul_small(s, 10, 0), mm, mp}, even, [])), U32.add(k, 1)},
-    DigitsK{List.reverse(&2, U32, dragon.gen(20n, Dragon{r, s, mm, mp}, even, [])), k})
+  dragon.fix.gen(high, r, s, mm, mp, k, even)
 
 def dragon.fix(st: Dragon, +k: U32, +even: Bool) -> DigitsK:
   Dragon{r, s, mm, mp} = st
@@ -1183,25 +1209,53 @@ def len_u32(xs: List<&2, U32>) -> U32:
     case Con{_, t}:
       U32.add(len_u32(t), 1)
 
+# each form is chosen by a match: compiled code evaluates both arguments of a
+# Bool.pick, and zeros_str of the other forms' counts is ~2^32 characters
+def format.whole(long: Bool, +ds: List<&2, U32>, +k: U32, +n: U32) -> String:
+  match long:
+    case True{}:
+      digit_str(ds) ++ zeros_str(U32.to_nat(U32.sub(k, n))) ++ ".0"
+    case False{}:
+      digit_str(take_u32(U32.to_nat(k), ds)) ++ "." ++ digit_str(drop_u32(U32.to_nat(k), ds))
+
+def format.plain(small: Bool, +ds: List<&2, U32>, +k: U32, +n: U32) -> String:
+  match small:
+    case True{}:
+      "0." ++ zeros_str(U32.to_nat(U32.sub(0, k))) ++ digit_str(ds)
+    case False{}:
+      format.whole(s_le(n, k), ds, k, n)
+
+def format.sci(+ds: List<&2, U32>, +n: U32, +sci: U32) -> String:
+  digit_str(take_u32(1n, ds)) ++ "." ++ Bool.pick(String, U32.is_eq(n, 1), "0", digit_str(drop_u32(1n, ds))) ++ "E" ++ Bool.pick(String, s_lt(sci, 0), "-" ++ U32.show(U32.sub(0, sci)), U32.show(sci))
+
+def format.pick(plain: Bool, +ds: List<&2, U32>, +k: U32, +n: U32, +sci: U32) -> String:
+  match plain:
+    case True{}:
+      format.plain(s_le(k, 0), ds, k, n)
+    case False{}:
+      format.sci(ds, n, sci)
+
 def format.go(+ds: List<&2, U32>, +k: U32) -> String:
   +n = len_u32(ds)
   +sci = U32.sub(k, 1)
-  Bool.pick(String, Bool.and(s_le(4294967293, sci), s_lt(sci, 7)),
-    Bool.pick(String, s_le(k, 0), "0." ++ zeros_str(U32.to_nat(U32.sub(0, k))) ++ digit_str(ds),
-      Bool.pick(String, s_le(n, k), digit_str(ds) ++ zeros_str(U32.to_nat(U32.sub(k, n))) ++ ".0",
-        digit_str(take_u32(U32.to_nat(k), ds)) ++ "." ++ digit_str(drop_u32(U32.to_nat(k), ds)))),
-    digit_str(take_u32(1n, ds)) ++ "." ++ Bool.pick(String, U32.is_eq(n, 1), "0", digit_str(drop_u32(1n, ds))) ++ "E" ++ Bool.pick(String, s_lt(sci, 0), "-" ++ U32.show(U32.sub(0, sci)), U32.show(sci)))
+  format.pick(Bool.and(s_le(4294967293, sci), s_lt(sci, 7)), ds, k, n, sci)
 
 # Java's Double.toString: plain for 10^-3 <= |x| < 10^7, else d.dddE<n>
 def format(dk: DigitsK) -> String:
   DigitsK{ds, k} = dk
   format.go(ds, k)
 
+def show.finite(zero: Bool, +x: F64) -> String:
+  match zero:
+    case True{}:
+      Bool.pick(String, is_neg(x), "-0.0", "0.0")
+    case False{}:
+      Bool.pick(String, is_neg(x), "-", "") ++ format(dragon.digits(abs(x)))
+
 def show(+x: F64) -> String:
   Bool.pick(String, is_nan(x), "NaN",
     Bool.pick(String, is_inf(x), Bool.pick(String, is_neg(x), "-Infinity", "Infinity"),
-      Bool.pick(String, is_zero(x), Bool.pick(String, is_neg(x), "-0.0", "0.0"),
-        Bool.pick(String, is_neg(x), "-", "") ++ format(dragon.digits(abs(x))))))
+      show.finite(is_zero(x), x)))
 
 # ================================================================ more operations
 
@@ -1459,12 +1513,20 @@ def ln(+x: F64) -> F64:
         Bool.pick(F64, U32.is_lt(hi_word(x), 1048576), ln.norm(U32.sub(0, 54), mul(x, F64{1129316352, 0})), ln.norm(0, x)))))
 
 # x^n for a natural n by squaring
-def pow.nat(fuel: Nat, +x: F64, +n: U32, +acc: F64) -> F64:
+def pow.nat.go(fuel: Nat, done: Bool, +x: F64, +n: U32, +acc: F64) -> F64:
   match fuel:
     case 0n:
       acc
     case 1n+p:
-      Bool.pick(F64, U32.is_zero(n), acc, pow.nat(p, mul(x, x), U32.shrn(n, 1n), Bool.pick(F64, U32.is_eq(U32.and(n, 1), 1), mul(acc, x), acc)))
+      match done:
+        case True{}:
+          acc
+        case False{}:
+          +n2 = U32.shrn(n, 1n)
+          pow.nat.go(p, U32.is_zero(n2), mul(x, x), n2, Bool.pick(F64, U32.is_eq(U32.and(n, 1), 1), mul(acc, x), acc))
+
+def pow.nat(fuel: Nat, +x: F64, +n: U32, +acc: F64) -> F64:
+  pow.nat.go(fuel, U32.is_zero(n), x, n, acc)
 
 # Java's Math.pow: exact by squaring for an integral exponent below 2^31
 # (its reciprocal for a negative one), sqrt for 1/2, else exp(y ln x)

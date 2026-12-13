@@ -200,14 +200,16 @@ def tck_any_order_go(
             case Nil{}:
               False{}
             case +candidate <> +rest:
-              Bool.pick(
-                Bool,
-                tck_values_equal(row, candidate),
-                tck_any_order_go(
-                  next_fuel,
-                  any_order_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)}
-                ),
-                tck_any_order_go(next_fuel, any_order_remove{row, rest, actual, candidate <> skipped})
+              # the pick chooses the next mode (data), so only one search goes on:
+              # compiled code evaluates both arguments of a Bool.pick
+              tck_any_order_go(
+                next_fuel,
+                Bool.pick(
+                  CypherAnyOrderMode,
+                  tck_values_equal(row, candidate),
+                  any_order_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)},
+                  any_order_remove{row, rest, actual, candidate <> skipped}
+                )
               )
 
 def tck_rows_any_order(
@@ -254,14 +256,14 @@ def tck_unordered_equal_go(
             case Nil{}:
               False{}
             case +candidate <> +rest:
-              Bool.pick(
-                Bool,
-                tck_unordered_equal_go(next_fuel, unordered_eq_values{item, candidate}),
-                tck_unordered_equal_go(
-                  next_fuel,
-                  unordered_eq_lists{left, List.append(&2, A.CypherValue, skipped, rest)}
-                ),
-                tck_unordered_equal_go(next_fuel, unordered_eq_remove{item, rest, left, candidate <> skipped})
+              tck_unordered_equal_go(
+                next_fuel,
+                Bool.pick(
+                  CypherUnorderedEqMode,
+                  tck_unordered_equal_go(next_fuel, unordered_eq_values{item, candidate}),
+                  unordered_eq_lists{left, List.append(&2, A.CypherValue, skipped, rest)},
+                  unordered_eq_remove{item, rest, left, candidate <> skipped}
+                )
               )
 
 def tck_values_equal_unordered(
@@ -301,14 +303,14 @@ def tck_unordered_rows_go(
             case Nil{}:
               False{}
             case +candidate <> +rest:
-              Bool.pick(
-                Bool,
-                tck_values_equal_unordered(row, candidate),
-                tck_unordered_rows_go(
-                  next_fuel,
-                  unordered_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)}
-                ),
-                tck_unordered_rows_go(next_fuel, unordered_rows_remove{row, rest, actual, candidate <> skipped})
+              tck_unordered_rows_go(
+                next_fuel,
+                Bool.pick(
+                  CypherUnorderedRowsMode,
+                  tck_values_equal_unordered(row, candidate),
+                  unordered_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)},
+                  unordered_rows_remove{row, rest, actual, candidate <> skipped}
+                )
               )
 
 def tck_rows_empty(rows: List<&2, P.CypherProjectedRow>) -> Bool:
@@ -391,6 +393,14 @@ def tck_columns_match(
     tck_columns_present(actual, expected)
   )
 
+# a match, not a Bool.pick: compiled code would run both comparisons
+def tck_rows_compare(in_order: Bool, +rows: List<&2, List<&2, A.CypherValue>>, +aligned: List<&2, List<&2, A.CypherValue>>) -> Bool:
+  match in_order:
+    case True{}:
+      tck_rows_in_order(rows, aligned)
+    case False{}:
+      tck_rows_any_order(rows, aligned)
+
 def tck_result_matches(
   +result: Q.CypherQueryResult,
   +expected_columns: List<&2, String>,
@@ -402,12 +412,7 @@ def tck_result_matches(
   +aligned = tck_reorder_rows(columns, expected_columns, expected_rows)
   Bool.and(
     tck_columns_match(columns, expected_columns),
-    Bool.pick(
-      Bool,
-      in_order,
-      tck_rows_in_order(rows, aligned),
-      tck_rows_any_order(rows, aligned)
-    )
+    tck_rows_compare(in_order, rows, aligned)
   )
 
 def tck_rows_in_order_unordered_go(
@@ -425,6 +430,13 @@ def tck_rows_in_order_unordered_go(
     case _ _:
       False{}
 
+def tck_rows_compare_unordered(in_order: Bool, +rows: List<&2, List<&2, A.CypherValue>>, +aligned: List<&2, List<&2, A.CypherValue>>) -> Bool:
+  match in_order:
+    case True{}:
+      tck_rows_in_order_unordered_go(rows, aligned)
+    case False{}:
+      tck_unordered_rows_go(4096n, unordered_rows{rows, aligned})
+
 def tck_result_matches_unordered_lists(
   +result: Q.CypherQueryResult,
   +expected_columns: List<&2, String>,
@@ -436,12 +448,7 @@ def tck_result_matches_unordered_lists(
   +aligned = tck_reorder_rows(columns, expected_columns, expected_rows)
   Bool.and(
     tck_columns_match(columns, expected_columns),
-    Bool.pick(
-      Bool,
-      in_order,
-      tck_rows_in_order_unordered_go(rows, aligned),
-      tck_unordered_rows_go(4096n, unordered_rows{rows, aligned})
-    )
+    tck_rows_compare_unordered(in_order, rows, aligned)
   )
 
 def tck_label_member(label: String, labels: List<&2, String>) -> Bool:

@@ -181,11 +181,11 @@ def scope_without(+names: List<&2, String>, scope: List<&2, SVar>) -> List<&2, S
     case Nil{}:
       Nil{}
     case svar{+key, ty} <> +rest:
-      Bool.pick(
-        List<&2, SVar>,
-        List.contains(~String, ~String.eq, names, key),
-        scope_without(names, rest),
-        svar{key, ty} <> scope_without(names, rest)
+      List.append(
+        &2,
+        SVar,
+        Bool.pick(List<&2, SVar>, List.contains(~String, ~String.eq, names, key), Nil{}, [svar{key, ty}]),
+        scope_without(names, rest)
       )
 
 def names_have_duplicate(+names: List<&2, String>) -> Bool:
@@ -920,6 +920,52 @@ def pattern_pred_check_exprs(+pattern: A.CypherPattern) -> List<&2, A.CypherExpr
 # The static type of an expression in a scope. `pred`: a pattern predicate is
 # allowed here (WHERE, under AND / OR / XOR / NOT). `agg`: whether an
 # aggregation is allowed here, or this is inside one.
+# a function call: its arguments are checked once, with the flags of its class
+# (one recursive call, not one per Bool.pick branch: compiled code evaluates both)
+type SFnClass is Data:
+  sfn_aggregate{}
+  sfn_rand_in_aggregate{}
+  sfn_known{}
+  sfn_unknown{}
+
+def fn_class(+lname: String, +agg: SAgg) -> SFnClass:
+  Bool.pick(
+    SFnClass,
+    fn_is_aggregate(lname),
+    sfn_aggregate{},
+    Bool.pick(
+      SFnClass,
+      Bool.and(String.eq(lname, "rand"), agg_is_inside(agg)),
+      sfn_rand_in_aggregate{},
+      Bool.pick(SFnClass, fn_known(lname), sfn_known{}, sfn_unknown{})
+    )
+  )
+
+def fn_class_pred(+c: SFnClass, +lname: String) -> Bool:
+  match c:
+    case sfn_known{}:
+      Bool.or(String.eq(lname, "exists"), fn_is_shortest(lname))
+    case _:
+      False{}
+
+def fn_class_agg(+c: SFnClass, +agg: SAgg) -> SAgg:
+  match c:
+    case sfn_aggregate{}:
+      sagg_inside{}
+    case _:
+      agg
+
+def sx_fn_finish(c: SFnClass, +lname: String, +agg: SAgg, +targs: R.CypherEval<SType>) -> R.CypherEval<SType>:
+  match c:
+    case sfn_aggregate{}:
+      agg_gate(agg, sbind(targs, t => fn_type(lname, st_elem(t))))
+    case sfn_rand_in_aggregate{}:
+      sem_fail(serr("NonConstantExpression"))
+    case sfn_known{}:
+      sbind(targs, t => fn_type(lname, st_elem(t)))
+    case sfn_unknown{}:
+      sem_fail(serr("UnknownFunction"))
+
 def sx(
   +fuel: Nat,
   +scope: List<&2, SVar>,
@@ -961,21 +1007,11 @@ def sx(
           )
         case A.expr_function{name, args, _}:
           +lname = String.to_lower(name)
-          Bool.pick(
-            R.CypherEval<SType>,
-            fn_is_aggregate(lname),
-            agg_gate(agg, sbind(sx(f, scope, False{}, sagg_inside{}, A.expr_list{args}), targs => fn_type(lname, st_elem(targs)))),
-            Bool.pick(
-              R.CypherEval<SType>,
-              Bool.and(String.eq(lname, "rand"), agg_is_inside(agg)),
-              sem_fail(serr("NonConstantExpression")),
-              Bool.pick(
-                R.CypherEval<SType>,
-                fn_known(lname),
-                sbind(sx(f, scope, Bool.or(String.eq(lname, "exists"), fn_is_shortest(lname)), agg, A.expr_list{args}), targs => fn_type(lname, st_elem(targs))),
-                sem_fail(serr("UnknownFunction"))
-              )
-            )
+          sx_fn_finish(
+            fn_class(lname, agg),
+            lname,
+            agg,
+            sx(f, scope, fn_class_pred(fn_class(lname, agg), lname), fn_class_agg(fn_class(lname, agg), agg), A.expr_list{args})
           )
         case A.expr_case{input, branches, fallback}:
           sbind(
@@ -1281,21 +1317,24 @@ def item_expr(+item: A.CypherReturnItem) -> A.CypherExpr:
 def item_column(+item: A.CypherReturnItem) -> String:
   PRJ.projection_item_name(item)
 
+def item_svar(star: Bool, +scope: List<&2, SVar>, +item: A.CypherReturnItem) -> R.CypherEval<List<&2, SVar>>:
+  match star:
+    case True{}:
+      scope_ok(Nil{})
+    case False{}:
+      rbind(SType, List<&2, SVar>, sx_default(scope, False{}, sagg_allowed{}, item_expr(item)), t => scope_ok([svar{item_column(item), t}]))
+
 def items_svars(+scope: List<&2, SVar>, items: List<&2, A.CypherReturnItem>) -> R.CypherEval<List<&2, SVar>>:
   match items:
     case Nil{}:
       scope_ok(Nil{})
     case +item <> +rest:
-      Bool.pick(
-        R.CypherEval<List<&2, SVar>>,
-        item_is_star(item),
-        items_svars(scope, rest),
-        rbind(
-          SType,
-          List<&2, SVar>,
-          sx_default(scope, False{}, sagg_allowed{}, item_expr(item)),
-          t => rbind(List<&2, SVar>, List<&2, SVar>, items_svars(scope, rest), more => scope_ok(svar{item_column(item), t} <> more))
-        )
+      # the item first (its error wins), then the rest, once
+      rbind(
+        List<&2, SVar>,
+        List<&2, SVar>,
+        item_svar(item_is_star(item), scope, item),
+        head => rbind(List<&2, SVar>, List<&2, SVar>, items_svars(scope, rest), more => scope_ok(List.append(&2, SVar, head, more)))
       )
 
 def items_have_aggregate(items: List<&2, A.CypherReturnItem>) -> Bool:
@@ -1317,11 +1356,16 @@ def grouping_keys(items: List<&2, A.CypherReturnItem>) -> List<&2, String>:
     case Nil{}:
       Nil{}
     case +item <> +rest:
-      Bool.pick(
-        List<&2, String>,
-        Bool.or(item_is_star(item), expr_has_aggregate(item_expr(item))),
-        List.append(&2, String, mapproj_base_key(item_expr(item)), grouping_keys(rest)),
-        expr_name(item_expr(item)) <> grouping_keys(rest)
+      List.append(
+        &2,
+        String,
+        Bool.pick(
+          List<&2, String>,
+          Bool.or(item_is_star(item), expr_has_aggregate(item_expr(item))),
+          mapproj_base_key(item_expr(item)),
+          [expr_name(item_expr(item))]
+        ),
+        grouping_keys(rest)
       )
 
 def items_grouping_ok(+keys: List<&2, String>, items: List<&2, A.CypherReturnItem>) -> Bool:
@@ -1339,11 +1383,16 @@ def item_pairs(items: List<&2, A.CypherReturnItem>) -> List<&2, SPair>:
     case Nil{}:
       Nil{}
     case +item <> +rest:
-      Bool.pick(
-        List<&2, SPair>,
-        Bool.or(item_is_star(item), String.eq(expr_name(item_expr(item)), "")),
-        item_pairs(rest),
-        spair{expr_name(item_expr(item)), item_column(item)} <> item_pairs(rest)
+      List.append(
+        &2,
+        SPair,
+        Bool.pick(
+          List<&2, SPair>,
+          Bool.or(item_is_star(item), String.eq(expr_name(item_expr(item)), "")),
+          Nil{},
+          [spair{expr_name(item_expr(item)), item_column(item)}]
+        ),
+        item_pairs(rest)
       )
 
 def item_explicit_names(items: List<&2, A.CypherReturnItem>) -> List<&2, String>:

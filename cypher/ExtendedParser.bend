@@ -1010,38 +1010,29 @@ def parse_expr_go(
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
               +next_op = P.binary_op_from_token(next_token)
-              Bool.pick(
-                P.CypherParse<CypherExprParseValue>,
-                P.negative_integer_requires_literal(next_token),
-                maybe_fold_value(
-                  A.CypherValue,
-                  P.CypherParse<CypherExprParseValue>,
-                  P.negative_integer_value(next_token),
-                  P.parse_error{"invalid integer literal", P.token_offset(next_token)},
-                  number =>
-                    +after_state = P.advance_state(next_state)
-                    +after_token = P.peek_token(after_state)
-                    +after_op = P.binary_op_from_token(after_token)
-                    parse_expr_go(
-                      next_fuel,
-                      after_state,
-                      expr_atom_after{
-                        P.parse_ok{A.expr_literal{number}, after_state},
-                        minimum,
-                      },
-                      after_token,
-                      after_op,
-                      P.binary_accepted(after_op, minimum)
-                    )
+              # the pick chooses the next mode (data): one parse of the rest
+              # (expr_atom_after continues from its result's own state)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                Bool.pick(
+                  CypherExprMode,
+                  P.negative_integer_requires_literal(next_token),
+                  expr_atom_after{
+                    maybe_fold_value(
+                      A.CypherValue,
+                      P.CypherParse<A.CypherExpr>,
+                      P.negative_integer_value(next_token),
+                      P.parse_error{"invalid integer literal", P.token_offset(next_token)},
+                      number => P.parse_ok{A.expr_literal{number}, P.advance_state(next_state)}
+                    ),
+                    minimum,
+                  },
+                  expr_unary_mode{A.unary_minus{}, minimum}
                 ),
-                parse_expr_go(
-                  next_fuel,
-                  next_state,
-                  expr_unary_mode{A.unary_minus{}, minimum},
-                  next_token,
-                  next_op,
-                  P.binary_accepted(next_op, minimum)
-                )
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, minimum)
               )
             case _:
               parse_expr_go(

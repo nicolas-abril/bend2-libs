@@ -487,18 +487,7 @@ def runtime_string_slice_go(
         String,
         Bool.or(U32.is_eq(step, 0), slice_stop_reached(stop, index)),
         acc,
-        Bool.pick(
-          String,
-          U32.is_eq(U32.mod(index, step), 0),
-          runtime_string_slice_go(
-            tail,
-            U32.add(index, 1),
-            stop,
-            step,
-            String.append(acc, String.from_list([head]))
-          ),
-          runtime_string_slice_go(tail, U32.add(index, 1), stop, step, acc)
-        )
+        runtime_string_slice_go(tail, U32.add(index, 1), stop, step, Bool.pick(String, U32.is_eq(U32.mod(index, step), 0), String.append(acc, String.from_list([head])), acc))
       )
 
 def runtime_string_slice(
@@ -568,12 +557,7 @@ def slice_items_go(
         List<&2, A>,
         Bool.or(U32.is_eq(step, 0), slice_stop_reached(stop, index)),
         List.reverse(&2, A, acc),
-        Bool.pick(
-          List<&2, A>,
-          U32.is_eq(U32.mod(index, step), 0),
-          slice_items_go(A, tail, U32.add(index, 1), stop, step, head <> acc),
-          slice_items_go(A, tail, U32.add(index, 1), stop, step, acc)
-        )
+        slice_items_go(A, tail, U32.add(index, 1), stop, step, Bool.pick(List<&2, A>, U32.is_eq(U32.mod(index, step), 0), head <> acc, acc))
       )
 
 def slice_items(

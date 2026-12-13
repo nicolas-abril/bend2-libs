@@ -409,12 +409,7 @@ def merge_entity_entries_go(
     case Nil{}:
       db
     case A.cypher_map_entry{+key, +value} <> +rest:
-      Bool.pick(
-        R.CypherDatabase,
-        String.eq(R.value_type(value), "null"),
-        merge_entity_entries_go(rest, ref, remove_entity_property(db, ref, key)),
-        merge_entity_entries_go(rest, ref, update_entity_property(db, ref, key, value))
-      )
+      merge_entity_entries_go(rest, ref, Bool.pick(R.CypherDatabase, String.eq(R.value_type(value), "null"), remove_entity_property(db, ref, key), update_entity_property(db, ref, key, value)))
 
 def set_map_append_value_row(
   +variable: String,

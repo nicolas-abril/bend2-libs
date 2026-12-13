@@ -608,11 +608,20 @@ def wide_pow_go(
             case None{}:
               None{}
             case Some{value}:
-              Bool.pick(
+              # even: square the base; odd: multiply it in (the picks choose data,
+              # so the loop goes on once)
+              +even = U32.is_eq(U32.mod(exponent, 2), 0)
+              maybe_fold_wide(
+                CypherWideMagnitude,
                 Maybe<&2, CypherWideMagnitude>,
-                U32.is_eq(U32.mod(exponent, 2), 0),
-                maybe_fold_wide(CypherWideMagnitude, Maybe<&2, CypherWideMagnitude>, wide_mul(base, base), None{}, squared => wide_pow_go(next_fuel, U32.div(exponent, 2), squared, Some{value})),
-                maybe_fold_wide(CypherWideMagnitude, Maybe<&2, CypherWideMagnitude>, wide_mul(value, base), None{}, multiplied => wide_pow_go(next_fuel, U32.sub(exponent, 1), base, Some{multiplied}))
+                Bool.pick(Maybe<&2, CypherWideMagnitude>, even, wide_mul(base, base), wide_mul(value, base)),
+                None{},
+                +x => wide_pow_go(
+                  next_fuel,
+                  Bool.pick(U32, even, U32.div(exponent, 2), U32.sub(exponent, 1)),
+                  Bool.pick(CypherWideMagnitude, even, x, base),
+                  Some{Bool.pick(CypherWideMagnitude, even, value, x)}
+                )
               )
 
 def integer_pow_magnitude(

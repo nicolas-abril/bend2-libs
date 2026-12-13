@@ -233,22 +233,7 @@ def filter_where_go(
                 PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
-                  Bool.pick(
-                    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-                    predicate_is_true(value),
-                    filter_where_go(~hook,
-                      next_fuel,
-                      where_rows_mode{where_expr, rows, env <> acc},
-                      db,
-                      params
-                    ),
-                    filter_where_go(~hook,
-                      next_fuel,
-                      where_rows_mode{where_expr, rows, acc},
-                      db,
-                      params
-                    )
-                  )
+                  filter_where_go(~hook, next_fuel, Bool.pick(CypherWhereMode, predicate_is_true(value), where_rows_mode{where_expr, rows, env <> acc}, where_rows_mode{where_expr, rows, acc}), db, params)
               )
 
 def filter_where_rows_go(
@@ -1070,12 +1055,7 @@ def query_scope_go(
     case Nil{}:
       acc
     case clause <> rest:
-      Bool.pick(
-        List<&2, String>,
-        clause_is_with(clause),
-        query_scope_go(rest, clause_scope_names(clause)),
-        query_scope_go(rest, scope_add_all(clause_scope_names(clause), acc))
-      )
+      query_scope_go(rest, Bool.pick(List<&2, String>, clause_is_with(clause), clause_scope_names(clause), scope_add_all(clause_scope_names(clause), acc)))
 
 def query_scope_names(clauses: List<&2, A.CypherQueryClause>) -> List<&2, String>:
   query_scope_go(clauses, Nil{})
