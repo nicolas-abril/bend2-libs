@@ -146,13 +146,15 @@ def wpos(v: Sv) -> U32:
 
 # the window the caller is shown (Rr.gs_after's GWin: its first pos bytes)
 # holds out's bytes from its base b on (Dr.win_ok); a full one (RFull)
-# holds more than 64 KiB (so a request to drop s >= 4 drops some:
-# Rr.drop_for keeps 32 KiB), the last one (RDone) ends where out ends.
+# holds more than lim - 258 bytes (the reader stops within a match's 258
+# bytes of its output limit lim; at Rr.out_lim() that is far more than
+# 64 KiB, so a request to drop s >= 4 drops some: Rr.drop_for keeps
+# 32 KiB), the last one (RDone) ends where out ends.
 # More input wanted (RIn): nothing is shown. RGo or damage: false
-def shows_go(+out: List<&2, U32>, st: Rr.Rs, +b: U64.U64, +p: U32, +bs: List<&2, U32>) -> Bool:
+def shows_go(+out: List<&2, U32>, st: Rr.Rs, +b: U64.U64, +p: U32, +bs: List<&2, U32>, +lim: U32) -> Bool:
   match st:
     case Rr.RFull{}:
-      Bool.and(Dr.win_ok(out, Dr.Wv{b, bs}), U32.is_lt(65539, p))
+      Bool.and(Dr.win_ok(out, Dr.Wv{b, bs}), U32.is_lt((lim - 258 : U32), p))
     case Rr.RDone{}:
       Bool.and(Dr.win_ok(out, Dr.Wv{b, bs}), Nat.is_eq(Nat.add(U64.to_nat(b), U32.to_nat(BL.len(bs))), List.length(&2, U32, out)))
     case Rr.RIn{}:
@@ -160,7 +162,7 @@ def shows_go(+out: List<&2, U32>, st: Rr.Rs, +b: U64.U64, +p: U32, +bs: List<&2,
     case _:
       False{}
 
-def shows(+out: List<&2, U32>, v: Sv, +b: U64.U64) -> Bool:
+def shows(+out: List<&2, U32>, v: Sv, +b: U64.U64, +lim: U32) -> Bool:
   match v:
     case Sv{r, g}:
       match r:
@@ -168,7 +170,7 @@ def shows(+out: List<&2, U32>, v: Sv, +b: U64.U64) -> Bool:
           match z:
             case W.Wz{br, out0, pos, ph, last}:
               +p = pos
-              shows_go(out, st, b, p, gb_list(Dr.get_bytes(U32.to_nat(p), Dr.Gb{out0, []}, 0)))
+              shows_go(out, st, b, p, gb_list(Dr.get_bytes(U32.to_nat(p), Dr.Gb{out0, []}, 0)), lim)
 
 # the base of the state's output window (its first byte's offset in the
 # output): the bytes the caller has dropped on the way (drive.bend's base)

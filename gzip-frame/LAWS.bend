@@ -304,8 +304,8 @@ law source_rejected_any:
 # source_rejected_any: any honest schedule) shows out's bytes: its window
 # (Sc.shows), at the base the caller's drops have moved it to (Sc.base:
 # the bytes dropped so far), holds out's bytes from there; a full window
-# (RFull) holds more than 64 KiB of them, so any request to drop 4 bytes
-# or more drops some; the last window (RDone) ends where out ends; no
+# (RFull) holds more than lim - 258 of them (more than 64 KiB at
+# lim = Rr.out_lim()), so any request to drop 4 bytes or more drops some; the last window (RDone) ends where out ends; no
 # state is damage or a yield (RGo). So the windows' dropped bytes and the
 # last window are out, in order. And the caller's moves (Sc.moves: each
 # fill and yield it answers, each window it drops bytes from) are at most
@@ -322,7 +322,7 @@ law source_complete_any:
   for hl: {Rr.out_lim() == lim : U32}
   for s: Sc.Sv
   for h: Sc.Reach<z, lim, s>
-  {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}
+  {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}
 
 # ... and the window it shows has tar's shape: at any state Sc.Sv{r, g} of
 # source_complete_any, a window the reader hands out (Rr.gs_after's GWin:
