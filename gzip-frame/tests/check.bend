@@ -1,9 +1,11 @@
 # Gzip.write, read back, is a gzip member that decodes to the same bytes;
 # the file it leaves (gzip-test.gz) is for gunzip to confirm. Prints ok.
 import Base
-import gralha-byte-words@0.1.0.0/words.bend as Words
-import gralha-crc32@0.1.0.0/crc32.bend as Crc32
+import ../../byte-words/words.bend as Words
+import ../../byte-words/io.bend as WIO
+import ../../crc32/crc32.bend as Crc32
 import ../gzip.bend as Gzip
+import ../io.bend as GIO
 
 def text(n: Nat, +k: U32, acc: String) -> String:
   match n:
@@ -49,10 +51,10 @@ def written(r: Array<U32> & U32, +n: U32) -> IO(Unit):
   (a, crc) = r
   +c = crc
   do IO<Unit>:
-    file : File <- Words.open_out(path())
-    done : File <- Gzip.write(path(), file, a, n, 6)
+    file : File <- WIO.open_out(path())
+    done : File <- GIO.write(path(), file, a, n, 6)
     Unit <- File.close(done)
-    got : Array<U32> & U32 <- Words.read(path())
+    got : Array<U32> & U32 <- WIO.read(path())
     back(got, n, c)
 
 def round(r: Array<U32> & U32) -> IO(Unit):
