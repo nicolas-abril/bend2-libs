@@ -32,6 +32,7 @@ import ./proof/gdu.bend as Gu
 import ./proof/gdo.bend as Gob
 import ./proof/gq7.bend as Gq7
 import ./proof/gq8.bend as Gq8
+import ./proof/gv1.bend as Gv1
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -188,6 +189,13 @@ def Laws.source_rejected_any(z, out, v, isb, hz, ho, lim, hl, s, h):
 # out), RIn nothing; others absurd.
 def Laws.source_complete_any(z, out, v, hz, ho, lim, hl, s, h):
   Gq8.SCA(z, out, v, hz, ho, lim, hl, s, h)
+
+# source_window_any: proof/gv1's SWA. gq1's invariant at the state (gq7's
+# JR); at go's stop every place of gs4's RA keeps the output window as
+# toArr(packr(18n, os)) with pos == |os| <= lim (OW): packr is perfect at
+# depth 18 and gv1's fromArr undoes toArr, so the GWin's array is that tree's
+def Laws.source_window_any(z, out, v, hz, ho, lim, hl, r, g, h, T, n, eof, gs, hw):
+  Gv1.SWA(z, out, v, hz, ho, lim, hl, r, g, h, T, n, eof, gs, hw)
 
 # spec_crc_check: a computation
 def Laws.spec_crc_check():

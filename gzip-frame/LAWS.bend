@@ -324,6 +324,29 @@ law source_complete_any:
   for h: Sc.Reach<z, lim, s>
   {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h)), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}
 
+# ... and the window it shows has tar's shape: at any state Sc.Sv{r, g} of
+# source_complete_any, a window the reader hands out (Rr.gs_after's GWin:
+# RFull or RDone) is the array of a perfect depth-18 tree T (the output
+# array starts as Array.new(U32, 18n, 0) and is only set and slid) and
+# holds at most lim bytes (n <= Rr.out_lim())
+law source_window_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for -r: Rr.Rd
+  for -g: Rr.Gi
+  for h: Sc.Reach<z, lim, Sc.Sv{r, g}>
+  for T: Arr.D.BT
+  for n: U32
+  for eof: Bool
+  for -gs: Rr.Gs
+  for hw: {Rr.gs_after(r, g) == Rr.GWin{Arr.AR.toArr(T), n, eof, gs} : Rr.Gq}
+  {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(n), 1n+U32.to_nat(lim))) == True{} : Bool}
+
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------
 # SPEC.bend is what the code is to be proved against; this law checks its
