@@ -15,6 +15,8 @@ import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ../u64/u64.bend as U64
 import ../deflate/batches.bend as Bt
+import ./reader.bend as Rr
+import ./sched.bend as Sc
 
 # tar -z / tar x: the stream gralha-deflate's stream law covers (any batch
 # layout, each batch at most 60 chunks, the whole at most 1 GiB, each batch
@@ -273,6 +275,77 @@ law source_rejected:
   for fuel: Nat
   for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
   {Dr.bad(Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
+
+# ... for any honest caller, as tar x reads its standard input
+# (sched.bend: the file's size unknown until a read comes back short, each
+# fill answered with the bytes the file has there, a first window of more
+# than 1056 bytes, up to the input window's, any drop requests, yields;
+# damage held back or not): for bytes z that SPEC.bend calls damaged (as
+# law rejected), z and what its members up to the damage decompress to below
+# 2^64 bytes, no state such a caller sees is the end of a good file
+# (RDone: every member read and checked to the input's end, the last
+# window shown with eof)
+law source_rejected_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for isb: {Sp.is_bytes(z) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for s: Sc.Sv
+  for h: Sc.Reach<z, lim, s>
+  {Sc.done(s) == False{} : Bool}
+
+# ... and reads a good file to its end, as tar x reads its standard input:
+# for any gzip file z SPEC.bend accepts, of size below 2^64 decompressing
+# to out below 2^64 bytes, every state such a caller sees (as
+# source_rejected_any: any honest schedule) shows out's bytes: its window
+# (Sc.shows), at the base the caller's drops have moved it to (Sc.base:
+# the bytes dropped so far), holds out's bytes from there; a full window
+# (RFull) holds more than lim - 258 of them (more than 64 KiB at
+# lim = Rr.out_lim()), so any request to drop 4 bytes or more drops some; the last window (RDone) ends where out ends; no
+# state is damage or a yield (RGo). So the windows' dropped bytes and the
+# last window are out, in order. And the caller's moves (Sc.moves: each
+# fill and yield it answers, each window it drops bytes from) are at most
+# |z| + |out| + 1 on the way to any state: a caller that moves on every
+# answer reaches RDone (the only state left with no request) within that
+# many answers.
+law source_complete_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for s: Sc.Sv
+  for h: Sc.Reach<z, lim, s>
+  {Bool.and(Sc.shows(out, s, Sc.base(z, lim, s, h), lim), Nat.is_lt(Sc.moves(z, lim, s, h), Nat.add(Nat.add(Pk.lenn(z), Pk.lenn(out)), 2n))) == True{} : Bool}
+
+# ... and the window it shows has tar's shape: at any state Sc.Sv{r, g} of
+# source_complete_any, a window the reader hands out (Rr.gs_after's GWin:
+# RFull or RDone) is the array of a perfect depth-18 tree T (the output
+# array starts as Array.new(U32, 18n, 0) and is only set and slid) and
+# holds at most lim bytes (n <= Rr.out_lim())
+law source_window_any:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
+  for lim: U32
+  for hl: {Rr.out_lim() == lim : U32}
+  for -r: Rr.Rd
+  for -g: Rr.Gi
+  for h: Sc.Reach<z, lim, Sc.Sv{r, g}>
+  for T: Arr.D.BT
+  for n: U32
+  for eof: Bool
+  for -gs: Rr.Gs
+  for hw: {Rr.gs_after(r, g) == Rr.GWin{Arr.AR.toArr(T), n, eof, gs} : Rr.Gq}
+  {Bool.and(Arr.AR.perf(18n, T), Nat.is_lt(U32.to_nat(n), 1n+U32.to_nat(lim))) == True{} : Bool}
 
 # The specification (SPEC.bend) against known values
 # ---------------------------------------------------

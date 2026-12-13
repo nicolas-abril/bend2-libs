@@ -1,34 +1,30 @@
-# Proofs of LAWS.bend. The layers are in gralha-deflate's PROOF-PLAN.md
-# ("Tar"): tar1..tar5 read each header and member back from the packed
-# archive; px and hx do the same for pax-named members (the tool's
-# archive), and head states what a reader needs of a member's head and
-# of reading a member back; hck is the checksum check. wb and wh read a
-# member's head the same way in a window (any array, stale past n).
+# Proofs of LAWS.bend. Headers in proof/bs*, bh*, records in br*, members
+# and the archive in bm*, the spec's grammar (conforms) in bc*; complete
+# (any archive SPEC accepts, read by tar x) in ux*; hok: h_okn's facts.
+# The older layers (tar1..tar5, px, hx, head, wb, wh, sz, sl, dig) keep
+# only what these use (the old name-only proofs are gone).
 import Base
 import ./LAWS.bend as Laws
-import ./proof/tar5.bend as T5
 import ./proof/hck.bend as Hck
 import ./proof/head.bend as Hd
-import ./proof/cf3.bend as C3
 import ./proof/ux5.bend as X5
 import ./proof/wh.bend as Wh
 import ./proof/dig.bend as DGT
-import ./tar.bend as T
-import ./SPEC.bend as U
-import ../byte-words/lists.bend as BL
+import ./proof/br7.bend as R7
+import ./proof/bs_head.bend as BH
+import ./proof/bh2.bend as BH2
+import ./proof/bh5.bend as BH5
+import ./proof/bh7.bend as BH7
+import ./proof/bm4.bend as M4
+import ./proof/bh16.bend as RH
+import ./proof/bm5.bend as M5
+import ./proof/bm6.bend as M6
+import ./proof/bc11.bend as BC
 
-# The archive law: proof/tar5's TARc on a Data copy of the members (MDUP):
-# header_at reads each member's header and the trailer from the packed
-# archive, at pack_sized's depth, and walk_go collects the members.
-def Laws.archive(ms, ok, big):
-  T5.TARc(ms, T5.MDUP(ms), ok, big)
-
+# Every law is stated over the metadata model (T.Member: hdr.bend's Mh, data)
+# and proved below.
 def Laws.bad_sum(arr, off, n, s148, sum, f, live, nz, e148, e356, ef, bad):
   Hck.BADS(arr, off, n, s148, sum, f, live, nz, e148, e356, ef, bad)
-
-# The archive is bytes: proof/tar5's ARB on a Data copy of the members.
-def Laws.archive_bytes(ms, ok):
-  Hd.ARBc(ms, T5.MDUP(ms), ok)
 
 def Laws.padding(n):
   Hd.PADL(n)
@@ -36,60 +32,70 @@ def Laws.padding(n):
 def Laws.padded(n):
   Hd.PADW(n)
 
-def Laws.record_len(name, hb):
-  Hd.RLEN(name, hb)
+# a record's length: proof/br7's RLN (its decimal below 128, a key below
+# 16, a value below N = 1 + Bd(14): below Bd(15))
+def Laws.record_len(key, val, hk, N, eN, hb):
+  R7.RLN(key, val, hk, N, eN, hb)
 
-def Laws.head_len(name, size, hc, hb):
-  Hd.HLEN(name, size, hc, hb)
+# the head is bsdtar's: proof/bs_head's HEADN (the records, proof/br*; the
+# 'x' and member blocks, proof/bs*; the bounds from h_okn)
+def Laws.head_spec(h, N, eN, ok):
+  BH.HEADN(h, N, eN, ok)
 
-def Laws.head_bytes(name, size, hc, hb):
-  Hd.ECOK(name, size, hc, hb)
+# the head is head_len bytes: proof/bh2's HLEN (bh1: every block 512 bytes)
+def Laws.head_len(h, N, eN, ok):
+  BH2.HLEN(h, N, eN, ok)
 
-def Laws.head_magic(name, size, hc, hb):
-  Hd.EMG(name, size, hc, hb)
+# the head's characters are bytes: proof/bh5's HBYTES (bh3, bh4: byte
+# lists through SPEC's bsd_head)
+def Laws.head_bytes(h, N, eN, ok):
+  BH5.HBYTES(h, N, eN, ok)
 
-# Reading back: proof/hx's HXN (a header) and HDRX (a pax block, then the
-# header), proof/tar5's HDR0 (the trailer), from the member's bytes.
-def Laws.read_header(d, hd, h2, xs, pre, name, data, rest, hx, off, hoff, q, hq, n, hn, room, hc, hb, hp):
-  Hd.RDH(d, hd, h2, xs, pre, name, data, rest, hx, off, hoff, q, hq, n, hn, room, hc, hb, hp)
+# the head does not start with gzip's magic: proof/bh7's HMAGIC (bh6: the
+# 'x' header's split, or an ASCII path's)
+def Laws.head_magic(h, N, eN, ok):
+  BH7.HMAGIC(h, N, eN, ok)
 
-def Laws.read_pax(d, hd, h2, xs, pre, name, data, rest, hx, off, hoff, q, hq, n, hn, room, hc, hb, hp):
-  Hd.RDX(d, hd, h2, xs, pre, name, data, rest, hx, off, hoff, q, hq, n, hn, room, hc, hb, hp)
+# the archive is bytes: proof/bm4's ARBS (every member's head by
+# head_bytes, its data by mh_okn; bm1's ARB)
+def Laws.archive_bytes(ms, N, eN, ok):
+  M4.ARBS(ms, N, eN, ok)
 
+# MArchive reads the archive as the members' entries: proof/bc11's CONF
+# (each member's head is bsdtar's, read by bc10 as an MEntry, after an
+# MPaxX for its records when it has some; bc1-bc9: fields, records, blocks)
+def Laws.conforms(ms, N, eN, ok):
+  BC.CONF(ms, N, eN, ok)
+
+# Reading back the trailer: proof/head's RDE (tar5's HDR0).
 def Laws.read_end(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room):
   Hd.RDE(d, hd, h2, xs, pre, hx, off, hoff, q, hq, n, hn, room)
 
-# Reading a head in a window: proof/wh's READ_HEAD and READ_END, the
-# reads above over any array whose first n bytes are the head's
-# (proof/wb: an array is toArr of a Data tree, whose bytes unpack lists)
-def Laws.read_head(arr, n, pre, name, size, rest, hx, big, off, hoff, q, hq, hc, hb):
-  Wh.READ_HEAD(arr, n, pre, name, size, rest, hx, big, off, hoff, q, hq, hc, hb)
-
+# A zero block in a window: proof/wh's READ_END (proof/wb: an array is
+# toArr of a Data tree, whose bytes unpack lists)
 def Laws.read_end_at(arr, n, pre, rest, hx, big, off, hoff, q, hq):
   Wh.READ_END(arr, n, pre, rest, hx, big, off, hoff, q, hq)
 
-# tar c writes ustar: proof/cf3's CONFu (each member an Entry, after a
-# PaxX for a long or magic name; the trailer an End) on a Data copy of
-# the members; LAWS.bend's ents is cf3's
-def CONF.e(c: List<&2, T5.Md>) -> {Laws.ents(T5.mup(c)) == C3.ents(T5.mup(c)) : List<&2, U.Ent>}:
-  match c:
-    case Nil{}:
-      {==}
-    case Con{T5.Md{+name, +data}, +t}:
-      Equal.cong(List<&2, U.Ent>, List<&2, U.Ent>, l => U.Ent{48, BL.str_bytes(name), data} <> l, Laws.ents(T5.mup(t)), C3.ents(T5.mup(t)), CONF.e(t))
+# A member's head in a window: proof/bh16's RDHD, its core RHC at a depth
+# with room; bs_head's HEADN makes the head SPEC's bsd_head: the main
+# block alone (bh12's RHA) or an x block, records, padding and the main
+# block (bh15's RHB, which reads the records' path and size)
+def Laws.read_head(arr, n, pre, h, rest, hx, big, off, hoff, q, hq, N, eN, ok):
+  RH.RDHD(arr, n, pre, h, rest, hx, big, off, hoff, q, hq, N, eN, ok)
 
-def CONF.m(-ms: List<&1, T.Member>, r: Sigma<&2, &2, List<&2, T5.Md>, c => {T5.mup(c) == ms : List<&1, T.Member>}>, +ok: {T.xmembers_ok(ms) == True{} : Bool}, +fit: {T.xsizes_ok(ms) == True{} : Bool}) -> U.Archive<T.xarchive(ms), Laws.ents(ms)>:
-  match r:
-    case (+c, +ec):
-      +ok2 = Equal.trans(Bool, T.xmembers_ok(T5.mup(c)), T.xmembers_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.xmembers_ok(l), T5.mup(c), ms, ec), ok)
-      +fit2 = Equal.trans(Bool, T.xsizes_ok(T5.mup(c)), T.xsizes_ok(ms), True{}, Equal.cong(List<&1, T.Member>, Bool, l => T.xsizes_ok(l), T5.mup(c), ms, ec), fit)
-      %ec : U.Archive<T.xarchive(_), Laws.ents(ms)>
-      %ec : U.Archive<T.xarchive(T5.mup(c)), Laws.ents(_)>
-      %Equal.sym(List<&2, U.Ent>, Laws.ents(T5.mup(c)), C3.ents(T5.mup(c)), CONF.e(c)) : U.Archive<T.xarchive(T5.mup(c)), _>
-      C3.CONFu(c, ok2, fit2)
+# A member in a list packed at a depth with room: proof/bm6 (read_head's
+# core RHC on the sized header; no x header: the header at off, RDHM; one:
+# past the x header and records, RDXM)
+def Laws.read_header(d, hd, h2, xs, pre, h, data, rest, hx, off, hoff, q, hq, n, hn, room, N, eN, ok, hp):
+  M6.RDHM(d, hd, h2, xs, pre, h, data, rest, hx, off, hoff, q, hq, n, hn, room, N, eN, ok, hp)
 
-def Laws.conforms(ms, ok, fit):
-  CONF.m(ms, T5.MDUP(ms), ok, fit)
+def Laws.read_pax(d, hd, h2, xs, pre, h, data, rest, hx, off, hoff, q, hq, n, hn, room, N, eN, ok, hp):
+  M6.RDXM(d, hd, h2, xs, pre, h, data, rest, hx, off, hoff, q, hq, n, hn, room, N, eN, ok, hp)
+
+# tar x reads tar c's archive of metadata members: proof/bm5's ARC (bm2's
+# walk, member by member, each head read by read_head at its offset)
+def Laws.archive(ms, N, eN, ok, big):
+  M5.ARC(ms, N, eN, ok, big)
 
 # tar x reads ustar: proof/ux5's CMPu, by induction on the archive's Tar
 # derivation (WX): each header SPEC accepts reads back through header_at

@@ -175,7 +175,7 @@ def ge.addr(L: Nat, +X: Nat, +k: Nat, +h: {Nat.is_lt(L, X) == False{} : Bool}) -
 # Exported: the input's view from I + P is the window's view from P (to
 # ew), then wy. Mid-stream the reader is within the window (P <= n); at
 # the input's end (I + n == |z|) anywhere.
-def WX(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +P: Nat, +C: Nat, +buf: U32, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, P)) == False{} : Bool}) -> {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, P), C, buf) == S.app(Rd.VW(Wp.win(z, I, N), ew(xb, eof, N), P, C, buf), wy(xb, eof, z, I, N)) : List<&2, Bool>}:
+def WX(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +P: Nat, +C: Nat, +buf: U32, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, P)) == False{} : Bool}) -> {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, P), C, buf) == S.app(Rd.VW(Wp.win(z, I, N), ew(xb, eof, N), P, C, buf), wy(xb, eof, z, I, N)) : List<&2, Bool>}:
   match eof:
     case True{}:
       +V = Rd.VW(Wp.win(z, I, N), Nat.add(N, xb), P, C, buf)
@@ -183,6 +183,17 @@ def WX(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +he: {Nat.is_eq
         VWE(z, I, N, Pk.eq.true(Nat.add(I, N), Pk.lenn(z), he), xb, P, C, buf), Equal.sym(List<&2, Bool>, S.app(V, []), V, RB.app.nil(V)))
     case False{}:
       Wv.VWS(z, Nat.add(Pk.lenn(z), xb), I, N, P, C, buf, hP, ge.addr(Pk.lenn(z), Nat.add(I, N), xb, hzI))
+
+# Exported: the strong end-of-input fact (eof iff the window reaches the
+# input's end) gives the weak one the slices take (eof -> the end): a
+# caller that does not know the input's size has eof False at its end
+def WK(+z: List<&2, U32>, +I: Nat, +N: Nat, eof: Bool, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool})
+    -> {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}:
+  match eof:
+    case True{}:
+      hE
+    case False{}:
+      {==}
 
 # Exported: at the input's end every slice fits: the window's view V is
 # all the input's view, the model's bits enc, M, then T of 128 or more

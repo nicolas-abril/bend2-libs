@@ -2,11 +2,8 @@
 # r), so padding is pad512 (PADN); the archive's bytes are bytes (IB.*).
 import Base
 import ../SPEC.bend as U
-import ../tar.bend as T
 import ../ustar.bend as Ustar
 import ../../byte-words/lists.bend as BL
-import ../../proof-kit/packed.bend as Pk
-import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ./tar2.bend as T2

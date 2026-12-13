@@ -23,7 +23,7 @@ CPL = [
     ("lim", "U32"), ("Q", "Nat"), ("T", "List<&2, Bool>"), ("F", "List<&2, U32>"), ("G", "List<&2, U32>"),
     ("hd", "{Nat.is_lt(d, 32n) == True{} : Bool}"), ("h2", "{Nat.is_lt(2n+d, 32n) == True{} : Bool}"),
     ("hn", "{U32.to_nat(n) == N : Nat}"), ("hzI", "{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}"),
-    ("hE", "{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(eof, N), Lk.Bd(d)) == True{} : Bool}"),
+    ("hE", "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(eof, N), Lk.Bd(d)) == True{} : Bool}"),
     ("he", "{Nat.is_lt(e, 32n) == True{} : Bool}"), ("h2e", "{Nat.is_lt(2n+e, 32n) == True{} : Bool}"),
     ("hlim", "{Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
@@ -648,7 +648,7 @@ def INV.V({GITY.replace("+rd: Hb.RS, ", "")}, +s: Sp, hI: {INVT("os", "pos", "s"
                   hV
 
 # the window view's length is the model's bits' plus a constant
-def VLEN(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}}, +hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +T: List<&2, Bool>, +r: Hb.RS, +m: Wm.Mp,
+def VLEN(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{{}} : Bool}}, +hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +T: List<&2, Bool>, +r: Hb.RS, +m: Wm.Mp,
     +hP: {{Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(r))) == False{{}} : Bool}}, +hV: {{Rd.VW({ZR}, {EZ}, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(Wm.menc(m), T) : List<&2, Bool>}})
     -> {{Nat.add(S.blen(Hb.rview({WIN}, {EW}, r)), S.blen(Wr.wy(eof, z, I, N))) == Nat.add(S.blen(Wm.menc(m)), S.blen(T)) : Nat}}:
   +V = Hb.rview({WIN}, {EW}, r)
@@ -659,7 +659,7 @@ def VLEN(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Nat.is_eq(Nat.a
       Equal.trans(Nat, S.blen(Wv), S.blen(S.app(Wm.menc(m), T)), Nat.add(S.blen(Wm.menc(m)), S.blen(T)), Equal.cong(List<&2, Bool>, Nat, x => S.blen(x), Wv, S.app(Wm.menc(m), T), hV), RB.app.len(Wm.menc(m), T))))
 
 # Exported: fewer model bits left, fewer window bits left
-def MEAS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}}, +hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +T: List<&2, Bool>,
+def MEAS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{{}} : Bool}}, +hzI: {{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{{}} : Bool}}, +T: List<&2, Bool>,
     +r: Hb.RS, +m: Wm.Mp, +hP: {{Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(r))) == False{{}} : Bool}}, +hV: {{Rd.VW({ZR}, {EZ}, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(Wm.menc(m), T) : List<&2, Bool>}},
     +r2: Hb.RS, +m2: Wm.Mp, +hP2: {{Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(r2))) == False{{}} : Bool}}, +hV2: {{Rd.VW({ZR}, {EZ}, Nat.add(I, Hb.rP(r2)), Hb.rC(r2), Hb.rbuf(r2)) == S.app(Wm.menc(m2), T) : List<&2, Bool>}},
     +h: {{Nat.is_lt(S.blen(Wm.menc(m2)), S.blen(Wm.menc(m))) == True{{}} : Bool}}) -> {{Nat.is_lt(S.blen(Hb.rview({WIN}, {EW}, r2)), S.blen(Hb.rview({WIN}, {EW}, r))) == True{{}} : Bool}}:

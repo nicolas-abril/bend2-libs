@@ -18,11 +18,11 @@ def same_bytes(xs: List<&2, U32>, ys: List<&2, U32>) -> Bool:
 def same_str(x: String, y: String) -> Bool:
   same_bytes(BL.str_bytes(x), BL.str_bytes(y))
 
-def same(xs: List<&1, T.Member>, ys: List<&1, T.Member>) -> Bool:
+def same(xs: List<&1, T.NMember>, ys: List<&1, T.NMember>) -> Bool:
   match xs, ys:
     case Nil{}, Nil{}:
       True{}
-    case Con{T.Member{n, d}, s}, Con{T.Member{m, e}, t}:
+    case Con{T.NMember{n, d}, s}, Con{T.NMember{m, e}, t}:
       same_str(n, m) && same_bytes(d, e) && same(s, t)
     case Nil{}, Con{b, t}:
       False{}
@@ -36,8 +36,8 @@ def body(n: Nat, +k: U32) -> List<&2, U32>:
     case 1n+p:
       ((k * 37 + 11) % 256 : U32) <> body(p, (k + 1 : U32))
 
-def ms() -> List<&1, T.Member>:
-  [T.Member{"hello.txt", body(700n, 0)}, T.Member{"empty", []}, T.Member{"dir/a-name-of-some-length.bin", body(512n, 3)}]
+def ms() -> List<&1, T.NMember>:
+  [T.NMember{"hello.txt", body(700n, 0)}, T.NMember{"empty", []}, T.NMember{"dir/a-name-of-some-length.bin", body(512n, 3)}]
 
 def main() -> Bool:
   +a = T.archive(ms())

@@ -1,9 +1,8 @@
 # tar laws, part 4: the reads on the packed array toArr(packr(d, rs)).
-# A byte at a position below Bd(d) is Sp(rs, P) (RDB, and RDU for
+# A byte at a position below Bd(d) is Sp(rs, P) (WB, UB, and RDU for
 # gralha-byte-words' byte_at, which ustar calls); hs_loop reads RSp
 # (HSL), unpack_go reads URp (UGR), hz_loop folds the words (HZL) into
-# HZm, which is False past a nonzero word (HZ.f) and True over a run of
-# zero bytes (HZ.t).
+# HZm, which is False past a nonzero word (HZ.f); zero words (WZ4).
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/packed.bend as Pk
@@ -155,15 +154,3 @@ def WZ4(+W: U32, +h0: {U32.and(U32.shrn(W, 0n), 255) == 0 : U32}, +h1: {U32.and(
   +e2 = wzb(W, b2, 16n, By.get2(b0, b1, b2, b3), h2)
   +e3 = wzb(W, b3, 24n, By.get3(b0, b1, b2, b3), h3)
   Equal.trans(U32, W, By.b4(b0, b1, b2, b3), 0, By.split(W), Equal.trans(U32, By.b4(b0, b1, b2, b3), By.b4(Z, Z, Z, Z), 0, b4c(b0, b1, b2, b3, Z, Z, Z, Z, e0, e1, e2, e3), {==}))
-
-# a word whose low byte is 48 is not zero
-def wnz.k(+W: U32, b: Bool, +eb: {U32.is_eq(W, 0) == b : Bool}, +h: {U32.and(U32.shrn(W, 0n), 255) == 48 : U32}) -> {b == False{} : Bool}:
-  match b:
-    case False{}:
-      {==}
-    case True{}:
-      +e = Equal.trans(U32, 48, U32.and(U32.shrn(W, 0n), 255), 0, Equal.sym(U32, U32.and(U32.shrn(W, 0n), 255), 48, h), Equal.cong(U32, U32, x => U32.and(U32.shrn(x, 0n), 255), W, 0, Nt.ueq(W, 0, eb)))
-      Arr.C1.Bool.clash.ft({True{} == False{} : Bool}, Equal.cong(U32, Bool, x => U32.is_eq(x, 0), 48, 0, e))
-
-def WNZ(+W: U32, +h: {U32.and(U32.shrn(W, 0n), 255) == 48 : U32}) -> {U32.is_eq(W, 0) == False{} : Bool}:
-  wnz.k(W, U32.is_eq(W, 0), {==}, h)

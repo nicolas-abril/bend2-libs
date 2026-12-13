@@ -224,34 +224,6 @@ def UMA(+Y: U32, +b: U32, +r: U32, +Qn: Nat, +V: Nat, +ih: {U32.to_nat(Y) == Qn 
   +em = Equal.trans(Nat, U32.to_nat((Y * b : U32)), Nat.mul(U32.to_nat(Y), U32.to_nat(b)), M, Nt.mulfit(Y, b, Nt.lt.sub(Nat.mul(U32.to_nat(Y), U32.to_nat(b)), M, U, eq, hMU)), eq)
   Equal.trans(Nat, U32.to_nat((Y * b + r : U32)), Nat.add(M, U32.to_nat(r)), V, Lk.uadd(D, h2, (Y * b : U32), r, M, U32.to_nat(r), em, {==}, hMV), ed)
 
-def le.m8(x: Nat) -> {Nat.is_lt(x, 1n+Nat.mul(x, 8n)) == True{} : Bool}:
-  match x:
-    case 0n:
-      {==}
-    case 1n+(+p):
-      Nt.le.trans(p, Nat.mul(p, 8n), Nat.add(7n, Nat.mul(p, 8n)), le.m8(p), Nt.le.addl(7n, Nat.mul(p, 8n)))
-
-# octn's loop only grows
-def OGM(t: List<&2, U32>, +X: Nat) -> {Nat.is_lt(X, 1n+U.octn.go(t, X)) == True{} : Bool}:
-  match t:
-    case Nil{}:
-      Nt.lt.self(X)
-    case Con{+d, +u}:
-      +X1 = Nat.add(Nat.mul(X, 8n), U32.to_nat((d - 48 : U32)))
-      Nt.le.trans(X, X1, U.octn.go(u, X1), Nt.le.trans(X, Nat.mul(X, 8n), X1, le.m8(X), Nt.le.addr(Nat.mul(X, 8n), U32.to_nat((d - 48 : U32)))), OGM(u, X1))
-
-# oct32's loop is octn's, while octn stays below Bd(D)
-def OV(ds: List<&2, U32>, +acc: U32, +A: Nat, +ha: {U32.to_nat(acc) == A : Nat}, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hb: {Nat.is_lt(U.octn.go(ds, A), Lk.Bd(D)) == True{} : Bool}) -> {U32.to_nat(U.oct32.go(ds, acc)) == U.octn.go(ds, A) : Nat}:
-  match ds:
-    case Nil{}:
-      ha
-    case Con{+d, +t}:
-      +r = (d - 48 : U32)
-      +X = Nat.add(Nat.mul(A, 8n), U32.to_nat(r))
-      +hX = Nt.ltB(X, U.octn.go(t, X), Lk.Bd(D), OGM(t, X), hb)
-      +e = UMA(acc, 8, r, A, X, ha, {==}, D, h2, hX)
-      OV(t, (acc * 8 + r : U32), X, e, D, h2, hb)
-
 # Digits
 # ------
 
