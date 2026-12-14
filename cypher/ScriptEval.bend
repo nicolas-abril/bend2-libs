@@ -43,11 +43,10 @@ def eval_script_go(
                 A,
                 fuel,
                 next_fuel =>
-                  E.eval_fold(
+                  R.eval_bind(
                     A,
-                    R.CypherEval<A>,
+                    A,
                     transform(query, current),
-                    error => R.eval_error{error},
                     value => eval_script_go(
                       ~A,
                       ~transform,

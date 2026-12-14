@@ -32,11 +32,10 @@ def run_query_parse_with_procedures(
     case P.parse_error{message, offset}:
       R.eval_error{R.runtime_parse_error{message, offset}}
     case P.parse_ok{+query, _}:
-      E.eval_fold(
+      R.eval_bind(
         Bool,
-        R.CypherEval<QE.CypherQueryResult>,
+        QE.CypherQueryResult,
         SEM.check_query(query, params, procedures),
-        error => R.eval_error{error},
         ok => QE.eval_query_default(query, db, params, procedures)
       )
 
@@ -68,11 +67,10 @@ def script_query_transform(
 ) -> R.CypherEval<CypherSessionState>:
   match state:
     case cypher_session_state{db, +params}:
-      E.eval_fold(
+      R.eval_bind(
         QE.CypherQueryResult,
-        R.CypherEval<CypherSessionState>,
+        CypherSessionState,
         QE.eval_query_default(query, db, params, PE.builtin_procedures()),
-        error => R.eval_error{error},
         result => R.eval_ok{cypher_session_state{QE.query_result_db(result), params}}
       )
 
@@ -90,9 +88,9 @@ def run_script_parse(
     case P.parse_error{message, offset}:
       R.eval_error{R.runtime_parse_error{message, offset}}
     case P.parse_ok{script, _}:
-      E.eval_fold(
+      R.eval_bind(
         CypherSessionState,
-        R.CypherEval<R.CypherDatabase>,
+        R.CypherDatabase,
         SE.eval_script(
           ~CypherSessionState,
           ~script_query_transform,
@@ -100,7 +98,6 @@ def run_script_parse(
           script,
           1073741824n
         ),
-        error => R.eval_error{error},
         state => R.eval_ok{session_database(state)}
       )
 

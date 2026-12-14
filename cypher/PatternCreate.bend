@@ -542,22 +542,20 @@ def create_bound_node_value(
 ) -> R.CypherEval<A.CypherNodeValue>:
   match value:
     case A.cypher_node{node}:
-      E.eval_fold(
+      R.eval_bind(
         Unit,
-        R.CypherEval<A.CypherNodeValue>,
+        A.CypherNodeValue,
         create_check_bound_node(node, db),
-        error => R.eval_error{error},
         _ => R.eval_ok{node}
       )
     case _:
       R.eval_error{R.runtime_type_error{"node", R.value_type(value)}}
 
 def create_allocate_node_id(+number: U32) -> R.CypherEval<CypherCreateIds>:
-  E.eval_fold(
+  R.eval_bind(
     U32,
-    R.CypherEval<CypherCreateIds>,
+    CypherCreateIds,
     create_counter_succ(number),
-    error => R.eval_error{error},
     next_id => R.eval_ok{cypher_create_ids{next_id, create_node_id(number)}}
   )
 
@@ -576,11 +574,10 @@ def create_reserve_unbound_node(
 ) -> R.CypherEval<CypherNodeReservation>:
   match work:
     case cypher_create_work{db, env, next_node_id, next_relationship_id, current, path}:
-      E.eval_fold(
+      R.eval_bind(
         CypherCreateIds,
-        R.CypherEval<CypherNodeReservation>,
+        CypherNodeReservation,
         create_allocate_node_id(next_node_id),
-        error => R.eval_error{error},
         +ids => R.eval_ok{cypher_node_reservation{
           cypher_create_work{db, env, create_ids_next_id(ids), next_relationship_id, current, path},
           True{},
@@ -715,22 +712,20 @@ def create_go(
                       +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), None{}, Nil{}}
                       create_go(next_fuel, params, create_tasks_mode{rest, next_work})
                     case Some{name}:
-                      E.eval_fold(
+                      R.eval_bind(
                         CypherCreateWork,
-                        R.CypherEval<CypherCreateState>,
+                        CypherCreateState,
                         create_bind_path_work(work, name),
-                        error => R.eval_error{error},
                         next_work => create_go(next_fuel, params, create_tasks_mode{rest, next_work})
                       )
 
                 case create_chain_task{chain}:
                   match chain:
                     case A.cypher_pattern_chain{start, segments}:
-                      E.eval_fold(
+                      R.eval_bind(
                         CypherNodeReservation,
-                        R.CypherEval<CypherCreateState>,
+                        CypherCreateState,
                         create_reserve_node(work, start),
-                        error => R.eval_error{error},
                         +reservation => create_go(
                           next_fuel,
                           params,
@@ -758,29 +753,25 @@ def create_go(
                           Bool.pick(
                             R.CypherEval<CypherCreateState>,
                             create_range_allowed(range),
-                            E.eval_fold(
+                            R.eval_bind(
                               String,
-                              R.CypherEval<CypherCreateState>,
+                              CypherCreateState,
                               create_relationship_kind(kinds),
-                              error => R.eval_error{error},
                               kind =>
-                                E.eval_fold(
+                                R.eval_bind(
                                   CypherNodeReservation,
-                                  R.CypherEval<CypherCreateState>,
+                                  CypherCreateState,
                                   create_reserve_node(work, node),
-                                  error => R.eval_error{error},
                                   +reservation =>
-                                    E.eval_fold(
+                                    R.eval_bind(
                                       U32,
-                                      R.CypherEval<CypherCreateState>,
+                                      CypherCreateState,
                                       create_counter_succ(create_reservation_next_relationship_id(reservation)),
-                                      error => R.eval_error{error},
                                       next_relationship_id =>
-                                        E.eval_fold(
+                                        R.eval_bind(
                                           Unit,
-                                          R.CypherEval<CypherCreateState>,
+                                          CypherCreateState,
                                           create_check_segment_names(reservation, relationship, node),
-                                          error => R.eval_error{error},
                                           _ =>
                                             +next_work : CypherCreateWork = cypher_create_work{
                                               create_reservation_db(reservation),
@@ -836,11 +827,10 @@ def create_go(
                                   R.env_get(name, create_work_env(work)),
                                   R.eval_error{R.runtime_unbound_variable{name}},
                                   value =>
-                                    E.eval_fold(
+                                    R.eval_bind(
                                       A.CypherNodeValue,
-                                      R.CypherEval<CypherCreateState>,
+                                      CypherCreateState,
                                       create_bound_node_value(value, create_work_db(work)),
-                                      error => R.eval_error{error},
                                       node => create_go(next_fuel, params, create_node_properties_mode{pattern, reserved_id, node, rest, work})
                                     )
                                 )
@@ -855,11 +845,10 @@ def create_go(
                         case Some{source}:
                           match source:
                             case A.cypher_node_value{source_id, _, _}:
-                              E.eval_fold(
+                              R.eval_bind(
                                 Unit,
-                                R.CypherEval<CypherCreateState>,
+                                CypherCreateState,
                                 create_relationship_variable_available(pattern, env),
-                                error => R.eval_error{error},
                                 _ =>
                                   +relationship : A.CypherRelationshipValue = create_relationship_value(create_relationship_direction(pattern), id, kind, source_id, target)
                                   +next_work : CypherCreateWork = create_add_relationship(pattern, relationship, cypher_create_work{db, env, next_node_id, next_relationship_id, current, path})
@@ -876,23 +865,20 @@ def create_go(
                   create_go(next_fuel, params, create_node_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, reserved_id, node, tasks, work})
 
         case create_node_properties_after{result, pattern, reserved_id, node, tasks, work}:
-          E.eval_fold(
+          R.eval_bind(
             List<&2, A.CypherMapEntry>,
-            R.CypherEval<CypherCreateState>,
-            E.eval_fold(
+            CypherCreateState,
+            R.eval_bind(
               A.CypherValue,
-              R.CypherEval<List<&2, A.CypherMapEntry>>,
+              List<&2, A.CypherMapEntry>,
               result,
-              error => R.eval_error{error},
               create_property_entries
             ),
-            error => R.eval_error{error},
             entries =>
-              E.eval_fold(
+              R.eval_bind(
                 CypherNodePropertyResult,
-                R.CypherEval<CypherCreateState>,
+                CypherCreateState,
                 create_apply_node_properties(work, pattern, reserved_id, node, entries),
-                error => R.eval_error{error},
                 +ready => create_go(next_fuel, params, create_node_predicate_mode{pattern, create_node_ready_node(ready), tasks, create_node_ready_work(ready)})
               )
           )
@@ -908,17 +894,15 @@ def create_go(
                   create_go(next_fuel, params, create_node_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, node, tasks, work})
 
         case create_node_predicate_after{result, pattern, node, tasks, work}:
-          E.eval_fold(
+          R.eval_bind(
             Unit,
-            R.CypherEval<CypherCreateState>,
-            E.eval_fold(
+            CypherCreateState,
+            R.eval_bind(
               A.CypherValue,
-              R.CypherEval<Unit>,
+              Unit,
               result,
-              error => R.eval_error{error},
               value => create_predicate_value("node", value)
             ),
-            error => R.eval_error{error},
             _ =>
               +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), Some{node}, A.cypher_node{node} <> create_work_path(work)}
               create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
@@ -934,23 +918,20 @@ def create_go(
                   create_go(next_fuel, params, create_relationship_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, relationship, tasks, work})
 
         case create_relationship_properties_after{result, pattern, relationship, tasks, work}:
-          E.eval_fold(
+          R.eval_bind(
             List<&2, A.CypherMapEntry>,
-            R.CypherEval<CypherCreateState>,
-            E.eval_fold(
+            CypherCreateState,
+            R.eval_bind(
               A.CypherValue,
-              R.CypherEval<List<&2, A.CypherMapEntry>>,
+              List<&2, A.CypherMapEntry>,
               result,
-              error => R.eval_error{error},
               create_property_entries
             ),
-            error => R.eval_error{error},
             entries =>
-              E.eval_fold(
+              R.eval_bind(
                 CypherRelationshipPropertyResult,
-                R.CypherEval<CypherCreateState>,
+                CypherCreateState,
                 create_apply_relationship_properties(work, pattern, relationship, entries),
-                error => R.eval_error{error},
                 +ready => create_go(next_fuel, params, create_relationship_predicate_mode{pattern, create_relationship_ready_value(ready), tasks, create_relationship_ready_work(ready)})
               )
           )
@@ -966,17 +947,15 @@ def create_go(
                   create_go(next_fuel, params, create_relationship_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, relationship, tasks, work})
 
         case create_relationship_predicate_after{result, pattern, relationship, tasks, work}:
-          E.eval_fold(
+          R.eval_bind(
             Unit,
-            R.CypherEval<CypherCreateState>,
-            E.eval_fold(
+            CypherCreateState,
+            R.eval_bind(
               A.CypherValue,
-              R.CypherEval<Unit>,
+              Unit,
               result,
-              error => R.eval_error{error},
               value => create_predicate_value("relationship", value)
             ),
-            error => R.eval_error{error},
             _ =>
               +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), create_work_current(work), A.cypher_relationship{relationship} <> create_work_path(work)}
               create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
@@ -1065,11 +1044,10 @@ def pc_create_second(first: CypherCreateState) -> R.CypherEval<CypherCreateState
       create_pattern(pc_single("b"), db, env, Nil{}, 256n, next_id)
 
 def pc_create_twice() -> R.CypherEval<CypherCreateState>:
-  E.eval_fold(
+  R.eval_bind(
     CypherCreateState,
-    R.CypherEval<CypherCreateState>,
+    CypherCreateState,
     create_pattern(pc_single("a"), R.empty_database(), Nil{}, Nil{}, 256n, 0),
-    error => R.eval_error{error},
     first => pc_create_second(first)
   )
 

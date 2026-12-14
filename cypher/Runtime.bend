@@ -239,6 +239,14 @@ def runtime_string_length(+text: String) -> U32:
 def empty_database() -> CypherDatabase:
   cypher_database{Nil{}, Nil{}}
 
+# the value of a successful evaluation, passed on; an error is passed through
+def eval_bind(A: Data, B: Data, +result: CypherEval<A>, next: A -> CypherEval<B>) -> CypherEval<B>:
+  match result:
+    case eval_error{error}:
+      eval_error{error}
+    case eval_ok{value}:
+      next(value)
+
 # a parameter binding (the TCK files tools/tck.py generates use it)
 def binding(name: String, value: A.CypherValue) -> CypherBinding:
   cypher_binding{name, value}

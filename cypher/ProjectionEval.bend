@@ -386,11 +386,10 @@ def projection_bind_argument_go(
     case Nil{}:
       R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
     case +row <> rest:
-      E.eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+        List<&2, List<&2, R.CypherBinding>>,
         PX.eval_expression_with(~hook, argument, db, row, params, fuel),
-        error => R.eval_error{error},
         value => projection_bind_argument_go(~hook, argument, rest, db, params, fuel, (R.cypher_binding{projection_argument_name(), value} <> row) <> acc)
       )
 
@@ -407,11 +406,10 @@ def projection_eval_aggregate_one(
   Bool.pick(
     R.CypherEval<A.CypherValue>,
     PX.has_pattern(argument),
-    E.eval_fold(
+    R.eval_bind(
       List<&2, List<&2, R.CypherBinding>>,
-      R.CypherEval<A.CypherValue>,
+      A.CypherValue,
       projection_bind_argument_go(~hook, argument, source_rows, db, params, fuel, Nil{}),
-      error => R.eval_error{error},
       bound => E.eval_aggregate(name, distinct, Some{A.expr_variable{projection_argument_name()}}, bound, db, params, fuel)
     ),
     E.eval_aggregate(name, distinct, Some{argument}, source_rows, db, params, fuel)
@@ -447,11 +445,10 @@ def projection_eval_aggregate_call(
       Bool.pick(
         R.CypherEval<A.CypherValue>,
         projection_percentile_name(name),
-        E.eval_fold(
+        R.eval_bind(
           A.CypherValue,
-          R.CypherEval<A.CypherValue>,
+          A.CypherValue,
           E.eval(percentile_expr, db, env, params, fuel),
-          error => R.eval_error{error},
           percentile => E.eval_percentile(name, distinct, Some{argument}, percentile, source_rows, db, params, fuel)
         ),
         R.eval_error{R.runtime_function_arity{name, 1, 2}}
@@ -594,11 +591,10 @@ def projection_eval_aggregate_expr(
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<A.CypherValue>:
-  E.eval_fold(
+  R.eval_bind(
     A.CypherExpr,
-    R.CypherEval<A.CypherValue>,
+    A.CypherValue,
     projection_aggregates_substituted(~hook, fuel, expr, env, source_rows, db, params),
-    error => R.eval_error{error},
     substituted => projection_eval_single_row(~hook, substituted, env, db, params, fuel)
   )
 
@@ -1160,11 +1156,10 @@ def projection_go(
                   +row: CypherProjectedRow = cypher_projected_row{row_env, source_rows, values}
                   +distinct_keep = projection_row_new(projection_distinct(projection), row, projection_build_acc(build))
                   # projected names first, then the input row's (WITH a.x AS y WHERE a.z > 1)
-                  E.eval_fold(
+                  R.eval_bind(
                     Bool,
-                    R.CypherEval<CypherProjectionResult>,
+                    CypherProjectionResult,
                     projection_where_check(~hook, projection_where_expr(projection), List.append(&2, R.CypherBinding, row_env, env), db, params, next_fuel),
-                    error => R.eval_error{error},
                     where_pass =>
                       +next_acc = Bool.pick(List<&2, CypherProjectedRow>, Bool.and(where_pass, distinct_keep), row <> projection_build_acc(build), projection_build_acc(build))
                       projection_go(~hook, next_fuel, db, params, projection_build{projection_build_next(build, next_acc)})

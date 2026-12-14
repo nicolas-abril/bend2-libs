@@ -144,12 +144,11 @@ def parse_update_target_go(
             A.CypherExpr,
             P.parse_schema_name(next_state),
             name => +after_name =>
-              +next_token = P.peek_token(after_name)
               parse_update_target_go(
                 next_fuel,
                 after_name,
                 A.expr_property{target, name},
-                next_token
+                P.peek_token(after_name)
               )
           )
         case _:
@@ -168,12 +167,11 @@ def parse_update_target(
       A.CypherExpr,
       P.parse_identifier(state),
       variable => +next_state =>
-        +next_token = P.peek_token(next_state)
         parse_update_target_go(
           fuel,
           next_state,
           A.expr_variable{variable},
-          next_token
+          P.peek_token(next_state)
         )
     )
   )
@@ -614,43 +612,38 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_create{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_create_after{EP.parse_pattern(next_state)},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_merge{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_after{EP.parse_pattern(next_state), Nil{}},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_set{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_set_after{parse_set_items(next_state, next_fuel)},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_remove{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_remove_after{parse_remove_items(next_state, next_fuel)},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_delete{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
@@ -658,25 +651,23 @@ def parse_update_go(
                   False{},
                   delete_exprs_result(parse_expression_list(next_state, next_fuel), state),
                 },
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_detach{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_delete_keyword_after{True{}},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_foreach{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_open_after{},
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected updating clause", P.current_offset(state)}
@@ -759,12 +750,11 @@ def parse_update_go(
         case update_list_after{result, acc}:
           match result:
             case P.parse_ok{update_clause_value{clause}, +next_state}:
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_list_mode{clause <> acc},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -783,12 +773,11 @@ def parse_update_go(
         case update_merge_after{result, actions}:
           match result:
             case P.parse_ok{pattern, +next_state}:
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_actions_mode{pattern, actions},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -797,12 +786,11 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_on{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_on_after{pattern, actions},
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               +clause : A.CypherUpdatingClause = A.clause_merge{pattern, actions}
@@ -812,21 +800,19 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_create{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_set_mode{merge_action_create{}, pattern, actions},
-                next_token
+                P.peek_token(next_state)
               )
             case T.cypher_token{T.token_keyword{T.keyword_match{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_set_mode{merge_action_match{}, pattern, actions},
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected CREATE or MATCH after ON", P.current_offset(state)}
@@ -835,7 +821,6 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_set{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
@@ -845,7 +830,7 @@ def parse_update_go(
                   actions,
                   parse_set_items(next_state, next_fuel),
                 },
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected keyword", P.current_offset(state)}
@@ -854,12 +839,11 @@ def parse_update_go(
           match result:
             case P.parse_ok{items, +next_state}:
               +action = make_merge_action(kind, items)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_merge_actions_mode{pattern, action <> actions},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -884,7 +868,6 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_delete{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
@@ -892,7 +875,7 @@ def parse_update_go(
                   detach,
                   delete_exprs_result(parse_expression_list(next_state, next_fuel), state),
                 },
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected keyword", P.current_offset(state)}
@@ -909,12 +892,11 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_variable_after{P.parse_identifier(next_state)},
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected symbol", P.current_offset(state)}
@@ -922,12 +904,11 @@ def parse_update_go(
         case update_foreach_variable_after{result}:
           match result:
             case P.parse_ok{variable, +next_state}:
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_in_after{variable},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -936,7 +917,6 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_keyword{T.keyword_in{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
@@ -944,7 +924,7 @@ def parse_update_go(
                   variable,
                   EP.parse_extended_expression(next_state, next_fuel),
                 },
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected keyword", P.current_offset(state)}
@@ -952,12 +932,11 @@ def parse_update_go(
         case update_foreach_list_after{variable, result}:
           match result:
             case P.parse_ok{list, +next_state}:
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_pipe_after{variable, list},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -966,12 +945,11 @@ def parse_update_go(
           match token:
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_body_mode{variable, list, Nil{}},
-                next_token
+                P.peek_token(next_state)
               )
             case _:
               P.parse_error{"expected symbol", P.current_offset(state)}
@@ -996,12 +974,11 @@ def parse_update_go(
         case update_foreach_body_after{result, variable, list, acc}:
           match result:
             case P.parse_ok{update_clause_value{clause}, +next_state}:
-              +next_token = P.peek_token(next_state)
               parse_update_go(
                 next_fuel,
                 next_state,
                 update_foreach_clause_mode{variable, list, clause, acc},
-                next_token
+                P.peek_token(next_state)
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1040,15 +1017,13 @@ def parse_update_clause(
   +state: P.CypherParseState,
   +fuel: Nat
 ) -> P.CypherParse<A.CypherUpdatingClause>:
-  +token = P.peek_token(state)
-  update_clause_result(parse_update_go(fuel, state, update_start_mode{}, token))
+  update_clause_result(parse_update_go(fuel, state, update_start_mode{}, P.peek_token(state)))
 
 def parse_updating_clauses(
   +state: P.CypherParseState,
   +fuel: Nat
 ) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  +token = P.peek_token(state)
-  update_clauses_result(parse_update_go(fuel, state, update_list_mode{Nil{}}, token))
+  update_clauses_result(parse_update_go(fuel, state, update_list_mode{Nil{}}, P.peek_token(state)))
 
 def parse_update_clause_text(+text: String) -> P.CypherParse<A.CypherUpdatingClause>:
   P.parse_whole(~A.CypherUpdatingClause, ~(+state => parse_update_clause(state, 1073741824n)), "updating clause", text)

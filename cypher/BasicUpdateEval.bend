@@ -244,27 +244,24 @@ def apply_set_property_row(
 ) -> R.CypherEval<CypherUpdateRowState>:
   match target:
     case A.expr_property{base, name}:
-      E.eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<CypherUpdateRowState>,
+        CypherUpdateRowState,
         E.eval(base, db, env, params, fuel),
-        error => R.eval_error{error},
         +target_value =>
           Bool.pick(
             R.CypherEval<CypherUpdateRowState>,
             String.eq(R.value_type(target_value), "null"),
             R.eval_ok{cypher_update_row_state{db, env}},
-            E.eval_fold(
+            R.eval_bind(
               A.CypherValue,
-              R.CypherEval<CypherUpdateRowState>,
+              CypherUpdateRowState,
               E.eval(value_expr, db, env, params, fuel),
-              error => R.eval_error{error},
               +value =>
-                E.eval_fold(
+                R.eval_bind(
                   CypherEntityRef,
-                  R.CypherEval<CypherUpdateRowState>,
+                  CypherUpdateRowState,
                   entity_ref(target_value),
-                  error => R.eval_error{error},
                   +ref => set_property_value_row(base, name, value, ref, db, env)
                 )
             )
@@ -382,11 +379,10 @@ def set_variable_map_row(
     Bool.pick(
       R.CypherEval<CypherUpdateRowState>,
       Bool.or(String.eq(R.value_type(current), "node"), String.eq(R.value_type(current), "relationship")),
-      E.eval_fold(
+      R.eval_bind(
         CypherEntityRef,
-        R.CypherEval<CypherUpdateRowState>,
+        CypherUpdateRowState,
         entity_ref(current),
-        error => R.eval_error{error},
         +ref =>
           +next_db = set_entity_properties_from_map(ref, R.map_entries_without_null(entries), db)
           +next_env = refresh_env_for_ref(ref, next_db, env)
@@ -422,11 +418,10 @@ def set_map_append_value_row(
     Bool.pick(
       R.CypherEval<CypherUpdateRowState>,
       Bool.or(String.eq(R.value_type(current), "node"), String.eq(R.value_type(current), "relationship")),
-      E.eval_fold(
+      R.eval_bind(
         CypherEntityRef,
-        R.CypherEval<CypherUpdateRowState>,
+        CypherUpdateRowState,
         entity_ref(current),
-        error => R.eval_error{error},
         +ref =>
           +next_db = merge_entity_entries_go(entries, ref, db)
           +next_env = refresh_env_for_ref(ref, next_db, env)
@@ -509,11 +504,10 @@ def apply_item_rows_go(
         case Nil{}:
           R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
         case env <> rest:
-          E.eval_fold(
+          R.eval_bind(
             CypherUpdateRowState,
-            R.CypherEval<CypherUpdateState>,
+            CypherUpdateState,
             apply_row(item, env, db, params, next_fuel),
-            error => R.eval_error{error},
             +row_state => apply_item_rows_go(
               ~I,
               ~apply_row,
@@ -545,11 +539,10 @@ def apply_items_go(
         case item <> rest:
           match state:
             case cypher_update_state{db, rows}:
-              E.eval_fold(
+              R.eval_bind(
                 CypherUpdateState,
-                R.CypherEval<CypherUpdateState>,
+                CypherUpdateState,
                 apply_item_rows_go(~I, ~apply_row, next_fuel, item, rows, db, params, Nil{}),
-                error => R.eval_error{error},
                 next_state => apply_items_go(~I, ~apply_row, next_fuel, rest, next_state, params)
               )
 
@@ -564,19 +557,17 @@ def apply_set_item_row(
     case A.set_property{target, value}:
       apply_set_property_row(target, value, env, db, params, fuel)
     case A.set_variable{+variable, value}:
-      E.eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<CypherUpdateRowState>,
+        CypherUpdateRowState,
         E.eval(value, db, env, params, fuel),
-        error => R.eval_error{error},
         +result => apply_set_variable_result(variable, result, db, env)
       )
     case A.set_map_append{+variable, value}:
-      E.eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<CypherUpdateRowState>,
+        CypherUpdateRowState,
         E.eval(value, db, env, params, fuel),
-        error => R.eval_error{error},
         +result => apply_set_map_append_result(variable, result, db, env)
       )
     case A.set_labels{+variable, labels}:
@@ -590,11 +581,10 @@ def apply_set_item_row(
             R.CypherEval<CypherUpdateRowState>,
             String.eq(R.value_type(value), "null"),
             R.eval_ok{cypher_update_row_state{db, env}},
-            E.eval_fold(
+            R.eval_bind(
               CypherEntityRef,
-              R.CypherEval<CypherUpdateRowState>,
+              CypherUpdateRowState,
               entity_ref(value),
-              error => R.eval_error{error},
               +ref =>
                 +next_db = update_entity_labels(db, ref, A.label_operation_add{}, labels)
                 +next_env = refresh_env_for_ref(ref, next_db, env)
@@ -613,23 +603,20 @@ def apply_set_item_row(
             R.CypherEval<CypherUpdateRowState>,
             String.eq(R.value_type(value), "null"),
             R.eval_ok{cypher_update_row_state{db, env}},
-            E.eval_fold(
+            R.eval_bind(
               CypherEntityRef,
-              R.CypherEval<CypherUpdateRowState>,
+              CypherUpdateRowState,
               entity_ref(value),
-              error => R.eval_error{error},
               +ref =>
-                E.eval_fold(
+                R.eval_bind(
                   List<&2, String>,
-                  R.CypherEval<CypherUpdateRowState>,
-                  E.eval_fold(
+                  CypherUpdateRowState,
+                  R.eval_bind(
                     A.CypherValue,
-                    R.CypherEval<List<&2, String>>,
+                    List<&2, String>,
                     E.eval(value_expr, db, env, params, fuel),
-                    error => R.eval_error{error},
                     labels_from_value
                   ),
-                  error => R.eval_error{error},
                   labels =>
                     +next_db = update_entity_labels(db, ref, operation, labels)
                     +next_env = refresh_env_for_ref(ref, next_db, env)
@@ -676,21 +663,19 @@ def apply_remove_item_row(
         property_base(target),
         R.eval_error{R.runtime_type_error{"property target", "expression"}},
         +base =>
-          E.eval_fold(
+          R.eval_bind(
             A.CypherValue,
-            R.CypherEval<CypherUpdateRowState>,
+            CypherUpdateRowState,
             E.eval(base, db, env, params, fuel),
-            error => R.eval_error{error},
             +target_value =>
               Bool.pick(
                 R.CypherEval<CypherUpdateRowState>,
                 String.eq(R.value_type(target_value), "null"),
                 R.eval_ok{cypher_update_row_state{db, env}},
-                E.eval_fold(
+                R.eval_bind(
                   CypherEntityRef,
-                  R.CypherEval<CypherUpdateRowState>,
+                  CypherUpdateRowState,
                   entity_ref(target_value),
-                  error => R.eval_error{error},
                   +ref =>
                     R.runtime_maybe_fold(
                       String,
@@ -717,11 +702,10 @@ def apply_remove_item_row(
             R.CypherEval<CypherUpdateRowState>,
             String.eq(R.value_type(value), "null"),
             R.eval_ok{cypher_update_row_state{db, env}},
-            E.eval_fold(
+            R.eval_bind(
               CypherEntityRef,
-              R.CypherEval<CypherUpdateRowState>,
+              CypherUpdateRowState,
               entity_ref(value),
-              error => R.eval_error{error},
               +ref =>
                 +next_db = update_entity_labels(db, ref, A.label_operation_remove{}, labels)
                 +next_env = refresh_env_for_ref(ref, next_db, env)
@@ -765,11 +749,10 @@ def delete_path_go(
         case Nil{}:
           R.eval_ok{db}
         case A.cypher_node{A.cypher_node_value{id, _, _}} <> rest:
-          E.eval_fold(
+          R.eval_bind(
             R.CypherDatabase,
-            R.CypherEval<R.CypherDatabase>,
+            R.CypherDatabase,
             G.delete_node(db, id, True{}),
-            error => R.eval_error{error},
             next_db => delete_path_go(next_fuel, rest, detach, next_db)
           )
         case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}} <> rest:
@@ -789,11 +772,10 @@ def delete_value_row(
     case A.cypher_path{values}:
       delete_path_go(1073741824n, values, detach, db)
     case _:
-      E.eval_fold(
+      R.eval_bind(
         CypherEntityRef,
-        R.CypherEval<R.CypherDatabase>,
+        R.CypherDatabase,
         entity_ref(value),
-        error => R.eval_error{error},
         ref => delete_ref_row(ref, detach, db)
       )
 
@@ -815,17 +797,15 @@ def delete_exprs_go(
         case Nil{}:
           R.eval_ok{db}
         case expr <> rest_exprs:
-          E.eval_fold(
+          R.eval_bind(
             A.CypherValue,
-            R.CypherEval<R.CypherDatabase>,
+            R.CypherDatabase,
             E.eval(expr, db, env, params, next_fuel),
-            error => R.eval_error{error},
             value =>
-              E.eval_fold(
+              R.eval_bind(
                 R.CypherDatabase,
-                R.CypherEval<R.CypherDatabase>,
+                R.CypherDatabase,
                 delete_value_row(value, detach, db),
-                error => R.eval_error{error},
                 next_db => delete_exprs_go(next_fuel, rest_exprs, env, detach, next_db, params)
               )
           )
@@ -847,11 +827,10 @@ def delete_rows_go(
         case Nil{}:
           R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
         case +env <> rest:
-          E.eval_fold(
+          R.eval_bind(
             R.CypherDatabase,
-            R.CypherEval<CypherUpdateState>,
+            CypherUpdateState,
             delete_exprs_go(next_fuel, expressions, env, detach, db, params),
-            error => R.eval_error{error},
             next_db => delete_rows_go(next_fuel, expressions, rest, detach, next_db, params, env <> acc)
           )
 
@@ -906,11 +885,10 @@ def apply_delete_clause(
 ) -> R.CypherEval<CypherUpdateState>:
   match state:
     case cypher_update_state{db, rows}:
-      E.eval_fold(
+      R.eval_bind(
         CypherUpdateState,
-        R.CypherEval<CypherUpdateState>,
+        CypherUpdateState,
         delete_rows_go(fuel, expressions, rows, detach, db, params, Nil{}),
-        error => R.eval_error{error},
         state => R.eval_ok{mark_deleted_state(state)}
       )
 

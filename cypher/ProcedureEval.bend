@@ -83,11 +83,10 @@ def eval_args_go(
         case Nil{}:
           R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
         case expr <> rest:
-          E.eval_fold(
+          R.eval_bind(
             A.CypherValue,
-            R.CypherEval<List<&2, A.CypherValue>>,
+            List<&2, A.CypherValue>,
             E.eval(expr, db, env, params, next_fuel),
-            error => R.eval_error{error},
             value => eval_args_go(next_fuel, rest, db, env, params, value <> acc)
           )
 
@@ -153,11 +152,10 @@ def filter_procedure_outputs_go(
               filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, env <> acc)
             case Some{expr}:
               +env = procedure_output_env(yields, output)
-              E.eval_fold(
+              R.eval_bind(
                 A.CypherValue,
-                R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                List<&2, List<&2, R.CypherBinding>>,
                 E.eval(expr, db, env, params, next_fuel),
-                error => R.eval_error{error},
                 value =>
                   filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
               )
@@ -589,23 +587,20 @@ def eval_found_procedure(
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match call procedure:
     case A.cypher_procedure_call{_, _, args, yields, where_expr} cypher_procedure{_, _, +kind, _}:
-      E.eval_fold(
+      R.eval_bind(
         List<&2, A.CypherValue>,
-        R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+        List<&2, List<&2, R.CypherBinding>>,
         procedure_effective_args(kind, args, env, db, params, fuel),
-        error => R.eval_error{error},
         values =>
-          E.eval_fold(
+          R.eval_bind(
             List<&2, List<&2, R.CypherBinding>>,
-            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+            List<&2, List<&2, R.CypherBinding>>,
             void_outputs(procedure_columns(procedure), run_procedure_values(kind, procedure, db, values, custom_run)),
-            error => R.eval_error{error},
             outputs =>
-              E.eval_fold(
+              R.eval_bind(
                 List<&2, List<&2, R.CypherBinding>>,
-                R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+                List<&2, List<&2, R.CypherBinding>>,
                 filter_procedure_outputs_go(fuel, outputs, yields, where_expr, db, params, Nil{}),
-                error => R.eval_error{error},
                 next
               )
           )

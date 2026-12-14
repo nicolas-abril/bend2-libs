@@ -1399,11 +1399,10 @@ def values_have_null(values: List<&2, A.CypherValue>) -> Bool:
 # Three-valued: a null predicate result may be true or false, so it decides
 # the answer only when the known results do not.
 def none_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(
+  R.eval_bind(
     U32,
-    R.CypherEval<A.CypherValue>,
+    A.CypherValue,
     true_count_values_go(values, 0),
-    error => R.eval_error{error},
     count => Bool.pick(
       R.CypherEval<A.CypherValue>,
       U32.is_ne(count, 0),
@@ -1413,11 +1412,10 @@ def none_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>
   )
 
 def single_values(+values: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  eval_fold(
+  R.eval_bind(
     U32,
-    R.CypherEval<A.CypherValue>,
+    A.CypherValue,
     true_count_values_go(values, 0),
-    error => R.eval_error{error},
     +count => Bool.pick(
       R.CypherEval<A.CypherValue>,
       U32.is_gt(count, 1),
@@ -1804,28 +1802,25 @@ def sum_values_go(
     case A.cypher_null{} <> rest:
       sum_values_go(rest, integer_acc, float_acc, saw_float, saw_value)
     case A.cypher_integer{number} <> rest:
-      eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<A.CypherValue>,
+        A.CypherValue,
         add_values(integer_acc, A.cypher_integer{number}),
-        error => R.eval_error{error},
         next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.from_u32(number)), saw_float, True{})
       )
     case A.cypher_negative_integer{magnitude} <> rest:
-      eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<A.CypherValue>,
+        A.CypherValue,
         add_values(integer_acc, A.cypher_negative_integer{magnitude}),
-        error => R.eval_error{error},
         next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))), saw_float, True{})
       )
     case A.cypher_wide_integer{negative, high, low} <> rest:
       +number : A.CypherValue = A.cypher_wide_integer{negative, high, low}
-      eval_fold(
+      R.eval_bind(
         A.CypherValue,
-        R.CypherEval<A.CypherValue>,
+        A.CypherValue,
         add_values(integer_acc, number),
-        error => R.eval_error{error},
         next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, I.integer_to_float(number)), saw_float, True{})
       )
     case A.cypher_float{number} <> rest:
@@ -2112,11 +2107,10 @@ def eval_percentile_values(
   +percentile: FL.F64
 ) -> R.CypherEval<A.CypherValue>:
   +selected = select_distinct(distinct, values)
-  eval_fold(
+  R.eval_bind(
     List<&2, A.CypherValue>,
-    R.CypherEval<A.CypherValue>,
+    A.CypherValue,
     percentile_values_go(name, selected, Nil{}),
-    error => R.eval_error{error},
     +numeric => Bool.pick(
       R.CypherEval<A.CypherValue>,
       String.eq(name, "percentilecont"),
@@ -2466,22 +2460,20 @@ def range_values_go(
         case R.eval_ok{False{}}:
           R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
         case R.eval_ok{True{}}:
-          eval_fold(
+          R.eval_bind(
             A.CypherValue,
-            R.CypherEval<List<&2, A.CypherValue>>,
+            List<&2, A.CypherValue>,
             checked_wide(I.integer_add(current, step)),
-            error => R.eval_error{error},
             +next => range_values_go(next_fuel, range_continues(next, end, step), next, end, step, current <> acc, stop_ok)
           )
 
 # each check is a match: the values are built only for a valid range (compiled
 # code evaluates both arguments of a Bool.pick, and a zero step never ends)
 def range_build(+start: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue, fuel: Nat, stop_ok: Bool) -> R.CypherEval<A.CypherValue>:
-  eval_fold(
+  R.eval_bind(
     List<&2, A.CypherValue>,
-    R.CypherEval<A.CypherValue>,
+    A.CypherValue,
     range_values_go(fuel, range_continues(start, end, step), start, end, step, Nil{}, stop_ok),
-    error => R.eval_error{error},
     values => R.eval_ok{A.cypher_list{values}}
   )
 
@@ -2689,11 +2681,10 @@ def map_projection_value(+base: A.CypherValue, +entries: List<&2, A.CypherMapEnt
       Bool.pick(
         R.CypherEval<A.CypherValue>,
         mp_has_star(entries),
-        eval_fold(
+        R.eval_bind(
           List<&2, A.CypherMapEntry>,
-          R.CypherEval<A.CypherValue>,
+          A.CypherValue,
           mp_base_entries(base),
-          error => R.eval_error{error},
           own => R.eval_ok{A.cypher_map{List.append(&2, A.CypherMapEntry, explicit, mp_base_rest(own, explicit))}}
         ),
         R.eval_ok{A.cypher_map{explicit}}
@@ -2814,7 +2805,7 @@ def apply_function_kind(
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
-              eval_fold(String, R.CypherEval<A.CypherValue>, function_entity_id(value), error => R.eval_error{error}, id => R.eval_ok{A.cypher_string{id}})
+              R.eval_bind(String, A.CypherValue, function_entity_id(value), id => R.eval_ok{A.cypher_string{id}})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_properties{}:
@@ -2848,7 +2839,7 @@ def apply_function_kind(
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
-              eval_fold(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, path_items(value), error => R.eval_error{error}, items => R.eval_ok{A.cypher_list{R.path_nodes(items)}})
+              R.eval_bind(List<&2, A.CypherValue>, A.CypherValue, path_items(value), items => R.eval_ok{A.cypher_list{R.path_nodes(items)}})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_relationships{}:
@@ -2856,7 +2847,7 @@ def apply_function_kind(
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
-              eval_fold(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, path_items(value), error => R.eval_error{error}, items => R.eval_ok{A.cypher_list{R.path_relationships(items)}})
+              R.eval_bind(List<&2, A.CypherValue>, A.CypherValue, path_items(value), items => R.eval_ok{A.cypher_list{R.path_relationships(items)}})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_length{}:
@@ -3508,11 +3499,10 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{value}:
-              eval_fold(
+              R.eval_bind(
                 CypherSliceBound,
-                R.CypherEval<A.CypherValue>,
+                A.CypherValue,
                 slice_bound(value),
-                error => R.eval_error{error},
                 +bound => eval_go(next_fuel, db, env, params, slice_next(stage, base, start, stop, step, start_value, stop_value, step_value, bound))
               )
 
@@ -3588,11 +3578,10 @@ def eval_go(
             case R.eval_error{error}:
               R.eval_error{error}
             case R.eval_ok{when}:
-              eval_fold(
+              R.eval_bind(
                 Bool,
-                R.CypherEval<A.CypherValue>,
+                A.CypherValue,
                 case_matches(input, when),
-                error => R.eval_error{error},
                 matches => eval_go(next_fuel, db, env, params, Bool.pick(CypherEvalMode, matches, eval_expr_mode{case_then_expr(branch)}, eval_case_branches{input, branches, fallback}))
               )
 
@@ -3765,11 +3754,10 @@ def eval_percentile_rows(
     case None{}:
       arity_error(name, 2, 0)
     case Some{expr}:
-      eval_fold(
+      R.eval_bind(
         List<&2, A.CypherValue>,
-        R.CypherEval<A.CypherValue>,
+        A.CypherValue,
         eval_rows(expr, source_rows, db, params, fuel),
-        error => R.eval_error{error},
         values => eval_percentile_values(name, distinct, values, percentile)
       )
 
@@ -3815,11 +3803,10 @@ def aggregate_rows(
     case None{}:
       Bool.pick(R.CypherEval<A.CypherValue>, String.eq(normalized, "count"), R.eval_ok{A.cypher_integer{R.runtime_list_length(List<&2, R.CypherBinding>, rows)}}, R.eval_error{R.runtime_function_arity{name, 1, 0}})
     case Some{expr}:
-      eval_fold(
+      R.eval_bind(
         List<&2, A.CypherValue>,
-        R.CypherEval<A.CypherValue>,
+        A.CypherValue,
         eval_rows(expr, rows, db, params, fuel),
-        error => R.eval_error{error},
         values => aggregate_values(normalized, distinct, values)
       )
 

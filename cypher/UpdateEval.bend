@@ -200,11 +200,10 @@ def merge_match_pattern(
   +params: List<&2, R.CypherBinding>,
   +fuel: Nat
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  E.eval_fold(
+  R.eval_bind(
     A.CypherValue,
-    R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+    List<&2, List<&2, R.CypherBinding>>,
     E.eval(A.expr_list{merge_pattern_props(pattern)}, db, env, params, fuel),
-    error => R.eval_error{error},
     value => Bool.pick(
       R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
       merge_props_have_null(value),

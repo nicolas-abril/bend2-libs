@@ -35,11 +35,10 @@ def run_fixture(text: String) -> R.CypherEval<QE.CypherQueryResult>:
   run_query_text(text, F.sample_database(), F.sample_parameters())
 
 def run_fixture_db(text: String) -> R.CypherEval<R.CypherDatabase>:
-  E.eval_fold(
+  R.eval_bind(
     QE.CypherQueryResult,
-    R.CypherEval<R.CypherDatabase>,
+    R.CypherDatabase,
     run_fixture(text),
-    error => R.eval_error{error},
     result => R.eval_ok{QE.query_result_db(result)}
   )
 
@@ -61,20 +60,18 @@ def eval_u32_is(result: R.CypherEval<U32>, expected: U32) -> Bool:
       False{}
 
 def run_fixture_node_count(text: String) -> R.CypherEval<U32>:
-  E.eval_fold(
+  R.eval_bind(
     R.CypherDatabase,
-    R.CypherEval<U32>,
+    U32,
     run_fixture_db(text),
-    error => R.eval_error{error},
     db => R.eval_ok{database_node_count(db)}
   )
 
 def run_fixture_relationship_count(text: String) -> R.CypherEval<U32>:
-  E.eval_fold(
+  R.eval_bind(
     R.CypherDatabase,
-    R.CypherEval<U32>,
+    U32,
     run_fixture_db(text),
-    error => R.eval_error{error},
     db => R.eval_ok{database_relationship_count(db)}
   )
 
@@ -194,11 +191,10 @@ def script_query_transform(
   query: A.CypherQuery,
   db: R.CypherDatabase
 ) -> R.CypherEval<R.CypherDatabase>:
-  E.eval_fold(
+  R.eval_bind(
     QE.CypherQueryResult,
-    R.CypherEval<R.CypherDatabase>,
+    R.CypherDatabase,
     QE.eval_query_default(query, db, F.sample_parameters(), PE.builtin_procedures()),
-    error => R.eval_error{error},
     result => R.eval_ok{QE.query_result_db(result)}
   )
 
