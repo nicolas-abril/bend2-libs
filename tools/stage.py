@@ -15,6 +15,10 @@ LIBS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 IMPORT = re.compile(r'^(import\s+)(\.\.?/\S+\.bend)(\s+as\s+\S+\s*)$', re.M)
 
 
+# BendHub reserves names under 12 characters for auctions.
+HUB_NAMES = {"u64": "uint64"}
+
+
 def versions():
     v = {}
     for line in open(os.path.join(LIBS, "tools", "versions.txt")):
@@ -46,7 +50,7 @@ def stage(out, src, name, vers):
                 lib, _, rest = rel.partition(os.sep)
                 if rel.startswith("..") or lib not in vers:
                     sys.exit("stage: %s imports %s, outside bend2-libs' versioned packages" % (p, m.group(2)))
-                return m.group(1) + "gralha-%s@%s/%s" % (lib, vers[lib], rest) + m.group(3)
+                return m.group(1) + "gralha-%s@%s/%s" % (HUB_NAMES.get(lib, lib), vers[lib], rest) + m.group(3)
 
             new = IMPORT.sub(fix, text)
             if new != text:

@@ -4,7 +4,7 @@ POSIX ustar archives over `gralha-byte-words`. Members are regular files only:
 mode 0644, uid and gid 0, mtime 0.
 
 ```python
-import gralha-ustar@0.3.0.0/ustar.bend as Ustar
+import gralha-ustar@0.4.0.0/ustar.bend as Ustar
 ```
 
 `ustar.bend` does no IO (proofs may import it):
@@ -139,7 +139,7 @@ states the laws, and `PROOF.bend` proves them from the files in `proof/`:
       {Ustar.header_at(arr, off, n) == Ustar.Hdr{arr, "", U64.zero(), Ustar.bad_kind(), off, False{}} : Ustar.Hdr}
 
 The laws a reader of archives needs, member by member (the tar tool,
-bend2-tar-demo, proves its own reader from them). For any size and any name
+gralha-tar, proves its own reader from them). For any size and any name
 whose characters are bytes other than NUL (`T.nchars_ok`) and of at most
 4096 bytes, and any `size: U64.U64`, `entry_head(name, size)` (the
 header, after a pax block for a name over 100 bytes or one starting with

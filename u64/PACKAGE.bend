@@ -1,5 +1,3 @@
-# The file BendHub would publish: the library's proofs (PROOF.bend, which
-# imports the code and LAWS.bend), so the package carries both. Check the
-# laws with `bend PROOF.bend`. (Not published yet.)
+# Unsigned 64-bit arithmetic on pairs of U32 words, with laws and proofs.
 import Base
 import ./PROOF.bend as Proof

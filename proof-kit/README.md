@@ -2,13 +2,13 @@
 
 Generic lemmas that the proofs of `gralha-crc32`, `gralha-deflate`,
 `gralha-gzip-frame`, `gralha-ustar` and the tar tool
-([bend2-tar-demo](https://github.com/nicolas-abril/bend2-tar-demo)) share.
+([gralha-tar](https://github.com/nicolas-abril/gralha-tar)) share.
 None of them is about a codec: they are about `U32` arithmetic, bits and
 bytes, Base's `Array<U32>`, and bytes packed four to a word as
 `gralha-byte-words` packs them.
 
 ```python
-import gralha-proof-kit@0.2.0.0/PROOF.bend as Kit
+import gralha-proof-kit@0.3.0.0/PROOF.bend as Kit
 ```
 
 - `array.bend`: arrays against a `Nat`-indexed model (`AR`: mirror trees of

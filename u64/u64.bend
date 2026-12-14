@@ -1,4 +1,4 @@
-# gralha-u64: 64-bit unsigned integers made of two U32 words, for sizes and
+# gralha-uint64: 64-bit unsigned integers made of two U32 words, for sizes and
 # offsets past 4 GiB (Bend has no 64-bit integer, and its Nat stops at 2^48
 # at run time). A value is U64{hi, lo}, worth hi * 2^32 + lo (to_nat). The
 # operations are a handful of U32 operations each: add/sub with the carry or

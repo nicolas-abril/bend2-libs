@@ -1,4 +1,4 @@
-# gralha-u64's laws, over U64.to_nat (hi * 2^32 + lo) and Nat arithmetic.
+# gralha-uint64's laws, over U64.to_nat (hi * 2^32 + lo) and Nat arithmetic.
 # PROOF.bend proves each with a def of the same name; `bend PROOF.bend`
 # prints ALL PROOFS CHECK once all of them hold. 2^32 is U64.up(32n, 1n) and
 # 2^64 is U64.up(64n, 1n) (U64.up(k, v) = v * 2^k); U64.bit(b) is 0 or 1.
