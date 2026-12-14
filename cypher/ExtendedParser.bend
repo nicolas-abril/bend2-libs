@@ -163,6 +163,7 @@ type CypherExprMode is Data:
     minimum: U32,
   }
   expr_binary_mode{left: A.CypherExpr, minimum: U32, chain: Bool}
+  expr_binary_op{op: Maybe<&2, A.CypherBinaryOp>, left: A.CypherExpr, minimum: U32, chain: Bool}
   expr_binary_head_after{head: CypherBinaryHead, left: A.CypherExpr, minimum: U32, chain: Bool}
   expr_binary_right_after{
     result: P.CypherParse<CypherExprParseValue>,
@@ -821,11 +822,7 @@ def token_is_update(token: T.CypherToken) -> Bool:
       False{}
 
 def tokens_have_update(tokens: List<&2, T.CypherToken>) -> Bool:
-  match tokens:
-    case Nil{}:
-      False{}
-    case token <> rest:
-      Bool.or(token_is_update(token), tokens_have_update(rest))
+  List.any(~&2, ~T.CypherToken, ~(token => token_is_update(token)), tokens)
 
 def advance_n(n: Nat, +state: P.CypherParseState) -> P.CypherParseState:
   match n:
@@ -981,13 +978,22 @@ def last_comparison_rhs(e: A.CypherExpr) -> A.CypherExpr:
     case _:
       e
 
+# the binary operator at `token`, if it binds at least as tightly as `minimum`
+def binary_at.go(op: Maybe<&2, A.CypherBinaryOp>, minimum: U32) -> Maybe<&2, A.CypherBinaryOp>:
+  match op:
+    case None{}:
+      None{}
+    case Some{+operator}:
+      Bool.pick(Maybe<&2, A.CypherBinaryOp>, P.binary_accepted(Some{operator}, minimum), Some{operator}, None{})
+
+def binary_at(token: T.CypherToken, minimum: U32) -> Maybe<&2, A.CypherBinaryOp>:
+  binary_at.go(P.binary_op_from_token(token), minimum)
+
 def parse_expr_go(
   +fuel: Nat,
   +state: P.CypherParseState,
   mode: CypherExprMode,
-  +token: T.CypherToken,
-  +op: Maybe<&2, A.CypherBinaryOp>,
-  +accepted: Bool
+  +token: T.CypherToken
 ) -> P.CypherParse<CypherExprParseValue>:
   match fuel:
     case 0n:
@@ -999,31 +1005,24 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_not{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_unary_mode{A.unary_not{}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_plus{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_unary_mode{A.unary_plus{}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_minus{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               # the pick chooses the next mode (data): one parse of the rest
               # (expr_atom_after continues from its result's own state)
               parse_expr_go(
@@ -1044,18 +1043,14 @@ def parse_expr_go(
                   },
                   expr_unary_mode{A.unary_minus{}, minimum}
                 ),
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               parse_expr_go(
                 next_fuel,
                 state,
                 expr_primary_mode{minimum},
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_unary_mode{+operator, +minimum}:
@@ -1067,16 +1062,12 @@ def parse_expr_go(
                 next_fuel,
                 state,
                 expr_mode{unary_minimum(operator)},
-                token,
-                op,
-                accepted
+                token
               ),
               operator,
               minimum,
             },
-            token,
-            op,
-            accepted
+            token
           )
 
         case expr_unary_after{result, operator, +minimum}:
@@ -1084,14 +1075,11 @@ def parse_expr_go(
             case P.parse_ok{expr_parse_value{arg}, +next_state}:
               # -x is an operand: the operators after it apply to it (-1 * 2)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_binary_mode{A.expr_unary{operator, arg}, minimum, False{}},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1108,28 +1096,22 @@ def parse_expr_go(
                   CypherExprMode,
                   exists_brace_start(state),
                   expr_atom_after{parse_exists_subquery(state), minimum},
-                  expr_atom_after{PP.exists_end(pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.exists_begin(state)}, token, op, accepted))), minimum}
+                  expr_atom_after{PP.exists_end(pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.exists_begin(state)}, token))), minimum}
                 ),
-                token,
-                op,
-                accepted
+                token
               )
             case T.cypher_token{T.token_keyword{T.keyword_case{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_case_start_mode{minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_lbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1138,20 +1120,15 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_list_mode{Nil{}},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1160,20 +1137,15 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_map_mode{Nil{}},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1184,7 +1156,7 @@ def parse_expr_go(
                     P.parse_map(
                       A.CypherPattern,
                       A.CypherExpr,
-                      pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token, op, accepted)),
+                      pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token)),
                       pattern => A.expr_pattern{pattern}
                     ),
                     minimum,
@@ -1194,16 +1166,12 @@ def parse_expr_go(
                       next_fuel,
                       next_state,
                       expr_mode{1},
-                      next_token,
-                      next_op,
-                      P.binary_accepted(next_op, 1)
+                      next_token
                     ),
                     minimum,
                   }
                 ),
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               parse_expr_go(
@@ -1215,9 +1183,7 @@ def parse_expr_go(
                   expr_atom_after{parse_count_subquery(state), minimum},
                   expr_atom_after{extended_token_atom(token, state), minimum}
                 ),
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_case_start_mode{+minimum}:
@@ -1227,9 +1193,7 @@ def parse_expr_go(
                 next_fuel,
                 state,
                 expr_case_branches_mode{None{}, Nil{}, minimum},
-                token,
-                op,
-                accepted
+                token
               )
             case _:
               parse_expr_go(
@@ -1240,29 +1204,22 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    P.binary_accepted(op, 1)
+                    token
                   ),
                   minimum,
                 },
-                token,
-                op,
-                P.binary_accepted(op, 1)
+                token
               )
 
         case expr_case_input_after{result, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{input}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_case_branches_mode{Some{input}, Nil{}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1274,7 +1231,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_when{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1283,22 +1239,17 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   input,
                   acc,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_keyword{T.keyword_else{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1307,22 +1258,17 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   input,
                   acc,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_keyword{T.keyword_end{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1334,9 +1280,7 @@ def parse_expr_go(
                   },
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected WHEN, ELSE, or END", P.current_offset(state)}
@@ -1345,14 +1289,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{when}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_case_then_mode{input, acc, when, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1364,7 +1305,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_then{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1373,18 +1313,14 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   input,
                   acc,
                   when,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected THEN", P.current_offset(state)}
@@ -1394,14 +1330,11 @@ def parse_expr_go(
             case P.parse_ok{expr_parse_value{then}, +next_state}:
               +branch : A.CypherCaseBranch = A.cypher_case_branch{input, when, then}
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_case_branches_mode{input, branch <> acc, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1412,7 +1345,6 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{fallback}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1422,9 +1354,7 @@ def parse_expr_go(
                   Some{fallback},
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1436,14 +1366,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_end{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_case{input, acc, fallback}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected END", P.current_offset(state)}
@@ -1452,25 +1379,19 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{expr}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{expr, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_ok{list_parse_value{items}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_list{items}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1481,14 +1402,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{map_parse_value{items}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_map{items}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1507,23 +1425,18 @@ def parse_expr_go(
                 next_fuel,
                 state,
                 expr_map_key_after{P.parse_schema_name(state), acc},
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_map_key_after{result, acc}:
           match result:
             case P.parse_ok{key, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_map_value_mode{key, acc},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1535,7 +1448,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_colon{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1544,16 +1456,12 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   key,
                   acc,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected ':' after map key", P.current_offset(state)}
@@ -1563,14 +1471,11 @@ def parse_expr_go(
             case P.parse_ok{expr_parse_value{value}, +next_state}:
               +entry : A.CypherMapEntryExpr = A.cypher_map_entry_expr{key, value}
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_map_after_mode{entry, acc},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1583,14 +1488,11 @@ def parse_expr_go(
               # a key must follow: no trailing comma ({a: 1,})
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_map_key_after{P.parse_schema_name(next_state), entry <> acc},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbrace{}}, _, _}:
               P.parse_ok{
@@ -1604,7 +1506,6 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{expr}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1613,9 +1514,7 @@ def parse_expr_go(
                   expr,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1626,14 +1525,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{Unit{}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{expr, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1644,14 +1540,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{expr, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1663,7 +1556,6 @@ def parse_expr_go(
             case A.expr_variable{+name} T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
               +rstate = mp_state(name, state)
               +rtoken = P.peek_token(rstate)
-              +rop = P.binary_op_from_token(rtoken)
               parse_expr_go(
                 next_fuel,
                 state,
@@ -1671,19 +1563,16 @@ def parse_expr_go(
                   P.parse_map(
                     A.CypherExpr,
                     A.CypherExpr,
-                    expr_value(parse_expr_go(next_fuel, rstate, expr_mode{9}, rtoken, rop, P.binary_accepted(rop, 9))),
+                    expr_value(parse_expr_go(next_fuel, rstate, expr_mode{9}, rtoken)),
                     literal => A.expr_function{"$mapProjection", [A.expr_variable{name}, literal], False{}}
                   ),
                   minimum,
                 },
-                token,
-                op,
-                accepted
+                token
               )
             case A.expr_variable{+name} T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1704,23 +1593,18 @@ def parse_expr_go(
                         next_fuel,
                         next_state,
                         expr_args_mode{Nil{}, False{}},
-                        next_token,
-                        next_op,
-                        P.binary_accepted(next_op, 1)
+                        next_token
                       ),
                       name,
                       minimum,
                     }
                   )
                 ),
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case A.expr_property{A.expr_variable{+ns}, +key} T.cypher_token{T.token_symbol{T.symbol_lparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1729,33 +1613,25 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_args_mode{Nil{}, False{}},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   String.append(ns, String.append(".", key)),
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _ T.cypher_token{T.token_symbol{T.symbol_lbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_index_mode{expr, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _ T.cypher_token{T.token_symbol{T.symbol_dot{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1764,14 +1640,11 @@ def parse_expr_go(
                   expr,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _ T.cypher_token{T.token_symbol{T.symbol_colon{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -1780,18 +1653,14 @@ def parse_expr_go(
                   expr,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _ _:
               parse_expr_go(
                 next_fuel,
                 state,
                 expr_binary_mode{expr, minimum, False{}},
-                token,
-                op,
-                P.binary_accepted(op, minimum)
+                token
               )
 
         case expr_index_mode{+base, +minimum}:
@@ -1799,14 +1668,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_dot_dot{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_end_mode{base, None{}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               P.parse_error{"empty subscript", P.current_offset(state)}
@@ -1819,30 +1685,23 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    P.binary_accepted(op, 1)
+                    token
                   ),
                   base,
                   minimum,
                 },
-                token,
-                op,
-                P.binary_accepted(op, 1)
+                token
               )
 
         case expr_index_after{result, +base, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{index}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_index_after_mode{index, base, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1854,26 +1713,20 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_index{base, index}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_dot_dot{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_end_mode{base, Some{index}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected ']' or '..'", P.current_offset(state)}
@@ -1883,26 +1736,20 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_slice{base, start, None{}, None{}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_dot_dot{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_step_mode{base, start, None{}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               parse_expr_go(
@@ -1913,31 +1760,24 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    P.binary_accepted(op, 1)
+                    token
                   ),
                   base,
                   start,
                   minimum,
                 },
-                token,
-                op,
-                P.binary_accepted(op, 1)
+                token
               )
 
         case expr_slice_end_after{result, +base, +start, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{end}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_end_after_mode{end, base, start, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -1949,26 +1789,20 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_dot_dot{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_step_mode{base, start, Some{end}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_slice{base, start, Some{end}, None{}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected ']' or '..'", P.current_offset(state)}
@@ -1978,14 +1812,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_slice{base, start, end, None{}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               parse_expr_go(
@@ -1996,32 +1827,25 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    P.binary_accepted(op, 1)
+                    token
                   ),
                   base,
                   start,
                   end,
                   minimum,
                 },
-                token,
-                op,
-                P.binary_accepted(op, 1)
+                token
               )
 
         case expr_slice_step_after{result, +base, +start, +end, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{step}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_slice_step_close_mode{base, start, end, step, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2033,14 +1857,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_slice{base, start, end, Some{step}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected ']'", P.current_offset(state)}
@@ -2049,14 +1870,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{name, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_property{expr, name}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2067,14 +1885,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{label, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{add_label_test(expr, label), minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2085,14 +1900,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{variable, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_quantifier_in_mode{variable, kind, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2104,7 +1916,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_in{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2113,17 +1924,13 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   variable,
                   kind,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected IN in quantifier", P.current_offset(state)}
@@ -2132,14 +1939,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_quantifier_where_mode{variable, list, kind, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2151,7 +1955,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2160,18 +1963,14 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   variable,
                   list,
                   kind,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected WHERE in quantifier", P.current_offset(state)}
@@ -2180,14 +1979,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_quantifier_close_mode{variable, list, where_expr, kind, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2199,7 +1995,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2207,9 +2002,7 @@ def parse_expr_go(
                   A.expr_quantifier{kind, variable, list, where_expr},
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected ')' after quantifier", P.current_offset(state)}
@@ -2218,29 +2011,22 @@ def parse_expr_go(
           match result:
             case P.parse_ok{args_parse_value{args}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_function{name, args, False{}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_ok{distinct_args_parse_value{args}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_function{name, args, True{}}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_ok{star_parse_value{}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               Bool.pick(
                 P.CypherParse<CypherExprParseValue>,
                 String.eq(String.to_lower(name), "count"),
@@ -2248,9 +2034,7 @@ def parse_expr_go(
                   next_fuel,
                   next_state,
                   expr_postfix_mode{A.expr_count_star{}, minimum},
-                  next_token,
-                  next_op,
-                  P.binary_accepted(next_op, minimum)
+                  next_token
                 ),
                 P.parse_error{"only count(*) accepts '*'", P.current_offset(next_state)}
               )
@@ -2259,13 +2043,14 @@ def parse_expr_go(
             case _:
               P.parse_error{"internal function call parser error", P.current_offset(state)}
 
-        case expr_binary_mode{left, minimum, chain}:
-          match op accepted:
-            case None{} _:
+        case expr_binary_mode{left, +minimum, chain}:
+          parse_expr_go(next_fuel, state, expr_binary_op{binary_at(token, minimum), left, minimum, chain}, token)
+
+        case expr_binary_op{op, left, minimum, chain}:
+          match op:
+            case None{}:
               P.parse_ok{expr_parse_value{left}, state}
-            case Some{_} False{}:
-              P.parse_ok{expr_parse_value{left}, state}
-            case Some{operator} True{}:
+            case Some{operator}:
               parse_expr_go(
                 next_fuel,
                 state,
@@ -2275,9 +2060,7 @@ def parse_expr_go(
                   minimum,
                   chain,
                 },
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_binary_head_after{head, left, minimum, chain}:
@@ -2285,7 +2068,6 @@ def parse_expr_go(
             case cypher_binary_head{+operator, +next_state}:
               +right_minimum = binary_right_minimum(operator)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2294,18 +2076,14 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{right_minimum},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, right_minimum)
+                    next_token
                   ),
                   left,
                   minimum,
                   operator,
                   chain,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, right_minimum)
+                next_token
               )
 
         case expr_binary_right_after{result, +left, +minimum, +operator, chain}:
@@ -2320,14 +2098,11 @@ def parse_expr_go(
                 A.expr_binary{operator, left, right}
               )
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_binary_mode{combined, minimum, is_comparison_op(operator)},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2352,9 +2127,7 @@ def parse_expr_go(
                   ),
                   acc,
                 },
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_list_item_start{kind, acc}:
@@ -2363,16 +2136,13 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_extended_pattern_after{pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token, op, accepted))},
-                token,
-                op,
-                accepted
+                expr_extended_pattern_after{pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token))},
+                token
               )
             case list_item_variable{name}:
               +after_variable = P.advance_state(state)
               +after_in = P.advance_state(after_variable)
               +next_token = P.peek_token(after_in)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 after_in,
@@ -2381,15 +2151,11 @@ def parse_expr_go(
                     next_fuel,
                     after_in,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   name,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case list_item_expression{}:
               parse_expr_go(
@@ -2400,29 +2166,22 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    accepted
+                    token
                   ),
                   acc,
                 },
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_pattern_step{result}:
           match result:
             case P.parse_ok{PP.step_element{build, element}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_pattern_properties{build, element},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_ok{PP.step_done{pattern}, next_state}:
               P.parse_ok{pattern_parse_value{pattern}, next_state}
@@ -2436,29 +2195,24 @@ def parse_expr_go(
                 next_fuel,
                 state,
                 expr_pattern_properties_after{
-                  parse_expr_go(next_fuel, state, expr_mode{1}, token, op, P.binary_accepted(op, 1)),
+                  parse_expr_go(next_fuel, state, expr_mode{1}, token),
                   build,
                   element,
                 },
-                token,
-                op,
-                accepted
+                token
               )
             case _:
-              parse_expr_go(next_fuel, state, expr_pattern_where{build, element, None{}}, token, op, accepted)
+              parse_expr_go(next_fuel, state, expr_pattern_where{build, element, None{}}, token)
 
         case expr_pattern_properties_after{result, build, element}:
           match result:
             case P.parse_ok{expr_parse_value{properties}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_pattern_where{build, element, Some{properties}},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2470,7 +2224,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _}:
               +after_where = P.advance_state(state)
               +where_token = P.peek_token(after_where)
-              +where_op = P.binary_op_from_token(where_token)
               parse_expr_go(
                 next_fuel,
                 after_where,
@@ -2479,40 +2232,31 @@ def parse_expr_go(
                     next_fuel,
                     after_where,
                     expr_mode{1},
-                    where_token,
-                    where_op,
-                    P.binary_accepted(where_op, 1)
+                    where_token
                   ),
                   build,
                   element,
                   properties,
                 },
-                where_token,
-                where_op,
-                P.binary_accepted(where_op, 1)
+                where_token
               )
             case _:
               parse_expr_go(
                 next_fuel,
                 state,
                 expr_pattern_step{PP.element_close(state, build, element, properties, None{})},
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_pattern_where_after{result, build, element, properties}:
           match result:
             case P.parse_ok{expr_parse_value{predicate}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_pattern_step{PP.element_close(next_state, build, element, properties, Some{predicate})},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2523,14 +2267,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{pattern, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_extended_pattern_where_mode{pattern},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2542,7 +2283,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2551,27 +2291,20 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   pattern,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_extended_pattern_projection_mode{pattern, None{}},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected WHERE or '|'", P.current_offset(state)}
@@ -2580,14 +2313,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_extended_pattern_pipe_mode{pattern, Some{where_expr}},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2599,14 +2329,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_extended_pattern_projection_mode{pattern, where_expr},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected '|'", P.current_offset(state)}
@@ -2620,30 +2347,23 @@ def parse_expr_go(
                 next_fuel,
                 state,
                 expr_mode{1},
-                token,
-                op,
-                P.binary_accepted(op, 1)
+                token
               ),
               pattern,
               where_expr,
             },
-            token,
-            op,
-            P.binary_accepted(op, 1)
+            token
           )
 
         case expr_extended_pattern_projection_after{result, +pattern, +where_expr}:
           match result:
             case P.parse_ok{expr_parse_value{projection}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_extended_pattern_close_mode{pattern, where_expr, projection},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2671,14 +2391,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_comprehension_where_mode{variable, list},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2690,7 +2407,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2699,21 +2415,16 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   variable,
                   list,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2722,17 +2433,13 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   variable,
                   list,
                   None{},
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               # [x IN list]: the elements themselves
@@ -2747,14 +2454,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_comprehension_projection_mode{variable, list, Some{where_expr}},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2766,7 +2470,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -2775,17 +2478,13 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   variable,
                   list,
                   where_expr,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               # [x IN list WHERE p]: no projection, the elements themselves
@@ -2800,14 +2499,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{projection}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_comprehension_close_mode{variable, list, where_expr, projection},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2828,14 +2524,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{item}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_list_after_mode{item, acc},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2847,14 +2540,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_list_mode{item <> acc},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case T.cypher_token{T.token_symbol{T.symbol_rbracket{}}, _, _}:
               P.parse_ok{
@@ -2880,7 +2570,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_distinct{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               Bool.pick(
                 P.CypherParse<CypherExprParseValue>,
                 distinct,
@@ -2889,15 +2578,12 @@ def parse_expr_go(
                   next_fuel,
                   next_state,
                   expr_args_mode{Nil{}, True{}},
-                  next_token,
-                  next_op,
-                  P.binary_accepted(next_op, 1)
+                  next_token
                 )
               )
             case T.cypher_token{T.token_symbol{T.symbol_star{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               Bool.pick(
                 P.CypherParse<CypherExprParseValue>,
                 distinct,
@@ -2906,9 +2592,7 @@ def parse_expr_go(
                   next_fuel,
                   next_state,
                   expr_count_star_close_mode{},
-                  next_token,
-                  next_op,
-                  P.binary_accepted(next_op, 1)
+                  next_token
                 )
               )
             case _:
@@ -2920,16 +2604,12 @@ def parse_expr_go(
                     next_fuel,
                     state,
                     expr_mode{1},
-                    token,
-                    op,
-                    accepted
+                    token
                   ),
                   acc,
                   distinct,
                 },
-                token,
-                op,
-                accepted
+                token
               )
 
         case expr_count_star_close_mode{}:
@@ -2943,14 +2623,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{arg}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_args_after_mode{arg, acc, distinct},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -2962,7 +2639,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               Bool.pick(
                 P.CypherParse<CypherExprParseValue>,
                 distinct,
@@ -2971,9 +2647,7 @@ def parse_expr_go(
                   next_fuel,
                   next_state,
                   expr_args_mode{arg <> acc, False{}},
-                  next_token,
-                  next_op,
-                  P.binary_accepted(next_op, 1)
+                  next_token
                 )
               )
             case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
@@ -2994,14 +2668,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{accumulator, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_eq_mode{accumulator, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -3013,7 +2684,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_eq{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -3022,16 +2692,12 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   accumulator,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected '=' in reduce", P.current_offset(state)}
@@ -3040,14 +2706,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{init}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_comma_mode{accumulator, init, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -3059,14 +2722,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_var_after{P.parse_identifier(next_state), accumulator, init, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected ',' in reduce", P.current_offset(state)}
@@ -3075,14 +2735,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{variable, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_in_mode{accumulator, init, variable, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -3094,7 +2751,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_keyword{T.keyword_in{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -3103,18 +2759,14 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   accumulator,
                   init,
                   variable,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected IN in reduce", P.current_offset(state)}
@@ -3123,14 +2775,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_pipe_mode{accumulator, init, variable, list, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -3142,7 +2791,6 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_pipe{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
@@ -3151,9 +2799,7 @@ def parse_expr_go(
                     next_fuel,
                     next_state,
                     expr_mode{1},
-                    next_token,
-                    next_op,
-                    P.binary_accepted(next_op, 1)
+                    next_token
                   ),
                   accumulator,
                   init,
@@ -3161,9 +2807,7 @@ def parse_expr_go(
                   list,
                   minimum,
                 },
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case _:
               P.parse_error{"expected '|' in reduce", P.current_offset(state)}
@@ -3172,14 +2816,11 @@ def parse_expr_go(
           match result:
             case P.parse_ok{expr_parse_value{body}, +next_state}:
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_reduce_close_mode{accumulator, init, variable, list, body, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, 1)
+                next_token
               )
             case P.parse_error{message, offset}:
               P.parse_error{message, offset}
@@ -3191,14 +2832,11 @@ def parse_expr_go(
             case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
-              +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
                 expr_postfix_mode{A.expr_reduce{accumulator, init, variable, list, body}, minimum},
-                next_token,
-                next_op,
-                P.binary_accepted(next_op, minimum)
+                next_token
               )
             case _:
               P.parse_error{"expected ')' after reduce", P.current_offset(state)}
@@ -3210,26 +2848,20 @@ def parse_extended_expression(
   +fuel: Nat
 ) -> P.CypherParse<A.CypherExpr>:
   +token = P.peek_token(state)
-  +op = P.binary_op_from_token(token)
   expr_value(parse_expr_go(
     fuel,
     state,
     expr_mode{1},
-    token,
-    op,
-    P.binary_accepted(op, 1)
+    token
   ))
 
 def parse_pattern(+state: P.CypherParseState) -> P.CypherParse<A.CypherPattern>:
   +token = P.peek_token(state)
-  +op = P.binary_op_from_token(token)
   pattern_value(parse_expr_go(
     1073741824n,
     state,
     expr_pattern_step{PP.pattern_begin(state, True{})},
-    token,
-    op,
-    P.binary_accepted(op, 1)
+    token
   ))
 
 # A SET or REMOVE target expression: parsed above every binary operator so
@@ -3239,14 +2871,11 @@ def parse_update_property_expression(
   +fuel: Nat
 ) -> P.CypherParse<A.CypherExpr>:
   +token = P.peek_token(state)
-  +op = P.binary_op_from_token(token)
   expr_value(parse_expr_go(
     fuel,
     state,
     expr_mode{9},
-    token,
-    op,
-    P.binary_accepted(op, 9)
+    token
   ))
 
 def parse_extended_expression_text(+text: String) -> P.CypherParse<A.CypherExpr>:

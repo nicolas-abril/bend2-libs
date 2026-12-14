@@ -332,11 +332,7 @@ def walk_state(+walk: CypherPathWalk, env: List<&2, R.CypherBinding>) -> CypherM
   cypher_match_state{env, walk_current(walk), walk_path(walk)}
 
 def relationship_values(relationships: List<&2, A.CypherRelationshipValue>) -> List<&2, A.CypherValue>:
-  match relationships:
-    case Nil{}:
-      Nil{}
-    case relationship <> rest:
-      A.cypher_relationship{relationship} <> relationship_values(rest)
+  R.runtime_list_map(~A.CypherRelationshipValue, ~A.CypherValue, ~(relationship => A.cypher_relationship{relationship}), relationships)
 
 def walk_relationship_value(walk: CypherPathWalk) -> A.CypherValue:
   A.cypher_list{relationship_values(List.reverse(&2, A.CypherRelationshipValue, walk_relationships(walk)))}
@@ -356,11 +352,7 @@ def flatten_environments(groups: List<&2, List<&2, List<&2, R.CypherBinding>>>) 
       List.append(&2, List<&2, R.CypherBinding>, head, flatten_environments(tail))
 
 def state_environments(states: List<&2, CypherMatchState>) -> List<&2, List<&2, R.CypherBinding>>:
-  match states:
-    case Nil{}:
-      Nil{}
-    case state <> rest:
-      state_env(state) <> state_environments(rest)
+  R.runtime_list_map(~CypherMatchState, ~List<&2, R.CypherBinding>, ~(state => state_env(state)), states)
 
 def named_environments(
   +name: String,

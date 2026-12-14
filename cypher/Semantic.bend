@@ -1860,11 +1860,7 @@ def sq_clause(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.Cyph
       R.eval_ok{scope}
 
 def wrap_updating(updates: List<&2, A.CypherUpdatingClause>) -> List<&2, A.CypherQueryClause>:
-  match updates:
-    case Nil{}:
-      Nil{}
-    case update <> rest:
-      A.clause_updating{update} <> wrap_updating(rest)
+  R.runtime_list_map(~A.CypherUpdatingClause, ~A.CypherQueryClause, ~(update => A.clause_updating{update}), updates)
 
 def sq_clauses(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +fuel: Nat, clauses: List<&2, A.CypherQueryClause>, +ctx: SCtx, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
   match fuel:

@@ -2644,11 +2644,7 @@ def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.Cyphe
 # --- Map projection -------------------------------------------------------------
 
 def mp_has_star(entries: List<&2, A.CypherMapEntry>) -> Bool:
-  match entries:
-    case Nil{}:
-      False{}
-    case +entry <> rest:
-      Bool.or(String.eq(R.map_key(entry), "$star"), mp_has_star(rest))
+  List.any(~&2, ~A.CypherMapEntry, ~(entry => String.eq(R.map_key(entry), "$star")), entries)
 
 def mp_without_star(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
   match entries:

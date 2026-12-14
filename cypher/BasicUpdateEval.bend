@@ -200,11 +200,7 @@ def property_scalar_invalid(+value: A.CypherValue) -> Bool:
     case _: False{}
 
 def property_items_invalid(items: List<&2, A.CypherValue>) -> Bool:
-  match items:
-    case Nil{}:
-      False{}
-    case item <> rest:
-      Bool.or(property_scalar_invalid(item), property_items_invalid(rest))
+  List.any(~&2, ~A.CypherValue, ~(item => property_scalar_invalid(item)), items)
 
 # A property value is a scalar or a list of scalars.
 def property_value_invalid(+value: A.CypherValue) -> Bool:
