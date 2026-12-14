@@ -679,5 +679,125 @@ def binary_accepted(
 
 # --- Expression entry --------------------------------------------------------
 
+def parsed_value(
+  A: Data,
+  result: CypherParse<A>
+) -> Maybe<&2, A>:
+  match result:
+    case parse_ok{value, _}:
+      Some{value}
+    case parse_error{_, _}:
+      None{}
+
+def peek_next_token(state: CypherParseState) -> T.CypherToken:
+  match state:
+    case cypher_parse_state{tokens, _, fallback_offset}:
+      match tokens:
+        case _ <> rest:
+          match rest:
+            case Nil{}:
+              eof_token(fallback_offset)
+            case token <> _:
+              token
+        case Nil{}:
+          eof_token(fallback_offset)
+
+# --- Comma-separated lists -------------------------------------------------------
+
+def parse_comma_list.go(
+  ~A: Data,
+  ~item: CypherParseState -> CypherParse<A>,
+  +fuel: Nat,
+  +state: CypherParseState,
+  +acc: List<&2, A>,
+  comma: Bool
+) -> CypherParse<List<&2, A>>:
+  match fuel:
+    case 0n:
+      parse_error{"list fuel exhausted", current_offset(state)}
+    case 1n+next_fuel:
+      match comma:
+        case False{}:
+          parse_ok{List.reverse(&2, A, acc), state}
+        case True{}:
+          parse_bind(
+            A,
+            List<&2, A>,
+            item(advance_state(state)),
+            value => +next_state =>
+              parse_comma_list.go(
+                ~A,
+                ~item,
+                next_fuel,
+                next_state,
+                value <> acc,
+                token_has_symbol(peek_token(next_state), T.symbol_comma{})
+              )
+          )
+
+# one or more items, separated by commas
+def parse_comma_list(
+  ~A: Data,
+  ~item: CypherParseState -> CypherParse<A>,
+  +state: CypherParseState
+) -> CypherParse<List<&2, A>>:
+  parse_bind(
+    A,
+    List<&2, A>,
+    item(state),
+    value => +next_state =>
+      parse_comma_list.go(
+        ~A,
+        ~item,
+        1073741824n,
+        next_state,
+        [value],
+        token_has_symbol(peek_token(next_state), T.symbol_comma{})
+      )
+  )
+
+# --- Whole inputs ----------------------------------------------------------------
+
+def parse_whole.end(
+  -A: Data,
+  +what: String,
+  token: T.CypherToken,
+  value: A,
+  +state: CypherParseState
+) -> CypherParse<A>:
+  match token:
+    case T.cypher_token{T.token_eof{}, _, _}:
+      parse_ok{value, state}
+    case _:
+      parse_error{String.append("unexpected token after ", what), current_offset(state)}
+
+def parse_whole.lex(
+  ~A: Data,
+  ~parse: CypherParseState -> CypherParse<A>,
+  +what: String,
+  result: L.CypherLexResult,
+  +text: String
+) -> CypherParse<A>:
+  match result:
+    case L.lex_error{message, offset}:
+      parse_error{message, offset}
+    case L.lex_ok{tokens}:
+      +state : CypherParseState = cypher_parse_state{tokens, 0, U32.from_nat(String.length(text))}
+      parse_bind(
+        A,
+        A,
+        parse(state),
+        value => +next_state => parse_whole.end(A, what, peek_token(next_state), value, next_state)
+      )
+
+# a whole text: lexed, read by `parse`, and nothing after it ("unexpected token after <what>")
+def parse_whole(
+  ~A: Data,
+  ~parse: CypherParseState -> CypherParse<A>,
+  +what: String,
+  +text: String
+) -> CypherParse<A>:
+  parse_whole.lex(~A, ~parse, what, L.lex(text), text)
+
 # --- Laws --------------------------------------------------------------------
 

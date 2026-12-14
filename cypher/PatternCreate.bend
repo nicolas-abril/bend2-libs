@@ -1027,74 +1027,6 @@ def create_pattern(
 
 # --- Closed conformance fixtures and laws -------------------------------------
 
-def pc_node(
-  id: String,
-  labels: List<&2, String>,
-  properties: List<&2, A.CypherMapEntry>
-) -> A.CypherNodeValue:
-  A.cypher_node_value{id, labels, properties}
-
-def pc_rel(
-  id: String,
-  kind: String,
-  start: String,
-  end: String,
-  properties: List<&2, A.CypherMapEntry>
-) -> A.CypherRelationshipValue:
-  A.cypher_relationship_value{id, kind, start, end, properties}
-
-def pc_np(
-  variable: Maybe<&2, String>,
-  labels: List<&2, String>,
-  properties: Maybe<&2, A.CypherExpr>,
-  predicate: Maybe<&2, A.CypherExpr>
-) -> A.CypherNodePattern:
-  A.cypher_node_pattern{variable, labels, properties, predicate}
-
-def pc_rp(
-  direction: A.CypherDirection,
-  variable: Maybe<&2, String>,
-  kinds: List<&2, String>,
-  range: A.CypherRange,
-  properties: Maybe<&2, A.CypherExpr>,
-  predicate: Maybe<&2, A.CypherExpr>
-) -> A.CypherRelationshipPattern:
-  A.cypher_relationship_pattern{direction, variable, kinds, range, properties, predicate}
-
-def pc_segment(
-  relationship: A.CypherRelationshipPattern,
-  node: A.CypherNodePattern
-) -> A.CypherRelationshipSegment:
-  A.cypher_relationship_segment{relationship, node}
-
-def pc_chain(
-  start: A.CypherNodePattern,
-  segments: List<&2, A.CypherRelationshipSegment>
-) -> A.CypherPatternChain:
-  A.cypher_pattern_chain{start, segments}
-
-def pc_anonymous(chain: A.CypherPatternChain) -> A.CypherPatternPart:
-  A.pattern_part_anonymous{chain}
-
-def pc_named(variable: String, chain: A.CypherPatternChain) -> A.CypherPatternPart:
-  A.pattern_part_named{variable, chain}
-
-def pc_pattern(parts: List<&2, A.CypherPatternPart>) -> A.CypherPattern:
-  A.cypher_pattern{parts}
-
-def pc_db(
-  nodes: List<&2, A.CypherNodeValue>,
-  relationships: List<&2, A.CypherRelationshipValue>
-) -> R.CypherDatabase:
-  R.cypher_database{nodes, relationships}
-
-def pc_state(
-  db: R.CypherDatabase,
-  env: List<&2, R.CypherBinding>,
-  next_id: U32
-) -> CypherCreateState:
-  cypher_create_state{db, env, next_id}
-
 def pc_run(
   pattern: A.CypherPattern,
   db: R.CypherDatabase,
@@ -1115,45 +1047,17 @@ def pc_run_fuel(
   create_pattern(pattern, db, env, params, fuel, next_id)
 
 def pc_plain_node(variable: String) -> A.CypherNodePattern:
-  pc_np(Some{variable}, Nil{}, None{}, None{})
+  A.cypher_node_pattern{Some{variable}, Nil{}, None{}, None{}}
 
 def pc_plain_rel(
   direction: A.CypherDirection,
   variable: String,
   range: A.CypherRange
 ) -> A.CypherRelationshipPattern:
-  pc_rp(direction, Some{variable}, ["KNOWS"], range, None{}, None{})
-
-def pc_var(name: String) -> A.CypherExpr:
-  A.expr_variable{name}
-
-def pc_lit(value: A.CypherValue) -> A.CypherExpr:
-  A.expr_literal{value}
-
-def pc_int(number: U32) -> A.CypherValue:
-  A.cypher_integer{number}
-
-def pc_string(text: String) -> A.CypherValue:
-  A.cypher_string{text}
-
-def pc_map(entries: List<&2, A.CypherMapEntryExpr>) -> A.CypherExpr:
-  A.expr_map{entries}
-
-def pc_entry(key: String, value: A.CypherExpr) -> A.CypherMapEntryExpr:
-  A.cypher_map_entry_expr{key, value}
-
-def pc_property(base: A.CypherExpr, name: String) -> A.CypherExpr:
-  A.expr_property{base, name}
-
-def pc_binary(
-  op: A.CypherBinaryOp,
-  left: A.CypherExpr,
-  right: A.CypherExpr
-) -> A.CypherExpr:
-  A.expr_binary{op, left, right}
+  A.cypher_relationship_pattern{direction, Some{variable}, ["KNOWS"], range, None{}, None{}}
 
 def pc_single(variable: String) -> A.CypherPattern:
-  pc_pattern([pc_anonymous(pc_chain(pc_plain_node(variable), Nil{}))])
+  A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{pc_plain_node(variable), Nil{}}}]}
 
 def pc_create_second(first: CypherCreateState) -> R.CypherEval<CypherCreateState>:
   match first:
@@ -1173,64 +1077,64 @@ def pc_edge_pattern(
   direction: A.CypherDirection,
   range: A.CypherRange
 ) -> A.CypherPattern:
-  pc_pattern([pc_anonymous(pc_chain(
+  A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
     pc_plain_node("a"),
-    [pc_segment(pc_plain_rel(direction, "r", range), pc_plain_node("b"))]
-  ))])
+    [A.cypher_relationship_segment{pc_plain_rel(direction, "r", range), pc_plain_node("b")}]
+  }}]}
 
 def pc_existing_a() -> A.CypherNodeValue:
-  pc_node("a", ["Person"], [A.cypher_map_entry{"name", pc_string("Ada")}])
+  A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}]}
 
 def pc_existing_b() -> A.CypherNodeValue:
-  pc_node("b", ["Person"], Nil{})
+  A.cypher_node_value{"b", ["Person"], Nil{}}
 
 law create_single_node:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, ["Person"], None{}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, ["Person"], None{}, None{}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_node("n0", ["Person"], Nil{})], Nil{}),
-    [R.binding("a", A.cypher_node{pc_node("n0", ["Person"], Nil{})})],
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[A.cypher_node_value{"n0", ["Person"], Nil{}}], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", ["Person"], Nil{}}}}],
     1
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_single_node():
   {==}
 
 law create_multiple_nodes:
   {pc_run(
-    pc_pattern([
-      pc_anonymous(pc_chain(pc_plain_node("a"), Nil{})),
-      pc_anonymous(pc_chain(pc_plain_node("b"), Nil{})),
-    ]),
+    A.cypher_pattern{[
+      A.pattern_part_anonymous{A.cypher_pattern_chain{pc_plain_node("a"), Nil{}}},
+      A.pattern_part_anonymous{A.cypher_pattern_chain{pc_plain_node("b"), Nil{}}},
+    ]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})], Nil{}),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}], Nil{}},
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_multiple_nodes():
   {==}
 
 law create_bound_variable_with_new_labels_is_error:
   {pc_run(
-    pc_pattern([
-      pc_anonymous(pc_chain(pc_np(Some{"n"}, ["Foo"], None{}, None{}), Nil{})),
-      pc_anonymous(pc_chain(pc_np(Some{"n"}, ["Bar"], None{}, None{}), Nil{})),
-    ]),
+    A.cypher_pattern{[
+      A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"n"}, ["Foo"], None{}, None{}}, Nil{}}},
+      A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"n"}, ["Bar"], None{}, None{}}, Nil{}}},
+    ]},
     R.empty_database(),
     Nil{},
     Nil{},
@@ -1242,25 +1146,25 @@ def create_bound_variable_with_new_labels_is_error():
 
 law create_anonymous_relationship:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(None{}, ["Start"], None{}, None{}),
-      [pc_segment(
-        pc_rp(A.direction_right{}, None{}, ["KNOWS"], A.range_none{}, None{}, None{}),
-        pc_np(None{}, ["Person"], None{}, None{})
-      )]
-    ))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{None{}, ["Start"], None{}, None{}},
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_right{}, None{}, ["KNOWS"], A.range_none{}, None{}, None{}},
+        A.cypher_node_pattern{None{}, ["Person"], None{}, None{}}
+      }]
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", ["Start"], Nil{}), pc_node("n1", ["Person"], Nil{})],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", ["Start"], Nil{}}, A.cypher_node_value{"n1", ["Person"], Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}]
+    },
     Nil{},
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_anonymous_relationship():
   {==}
@@ -1269,18 +1173,18 @@ law create_left_relationship:
   {pc_run(
     pc_edge_pattern(A.direction_left{}, A.range_none{}),
     R.empty_database(), Nil{}, Nil{}, 0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n1", "n0", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n1", "n0", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n1", "n0", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n1", "n0", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_left_relationship():
   {==}
@@ -1289,18 +1193,18 @@ law create_bidirectional_relationship:
   {pc_run(
     pc_edge_pattern(A.direction_both{}, A.range_none{}),
     R.empty_database(), Nil{}, Nil{}, 0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_bidirectional_relationship():
   {==}
@@ -1309,146 +1213,146 @@ law create_undirected_relationship:
   {pc_run(
     pc_edge_pattern(A.direction_none{}, A.range_none{}),
     R.empty_database(), Nil{}, Nil{}, 0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_undirected_relationship():
   {==}
 
 law create_multiple_chain_segments:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       pc_plain_node("a"),
       [
-        pc_segment(pc_plain_rel(A.direction_right{}, "r", A.range_none{}), pc_plain_node("b")),
-        pc_segment(pc_plain_rel(A.direction_right{}, "s", A.range_exact{1}), pc_plain_node("c")),
+        A.cypher_relationship_segment{pc_plain_rel(A.direction_right{}, "r", A.range_none{}), pc_plain_node("b")},
+        A.cypher_relationship_segment{pc_plain_rel(A.direction_right{}, "s", A.range_exact{1}), pc_plain_node("c")},
       ]
-    ))]),
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{}), pc_node("n2", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{}), pc_rel("r1", "KNOWS", "n1", "n2", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}, A.cypher_node_value{"n2", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}, A.cypher_relationship_value{"r1", "KNOWS", "n1", "n2", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
-      R.binding("s", A.cypher_relationship{pc_rel("r1", "KNOWS", "n1", "n2", Nil{})}),
-      R.binding("c", A.cypher_node{pc_node("n2", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
+      R.cypher_binding{"s", A.cypher_relationship{A.cypher_relationship_value{"r1", "KNOWS", "n1", "n2", Nil{}}}},
+      R.cypher_binding{"c", A.cypher_node{A.cypher_node_value{"n2", Nil{}, Nil{}}}},
     ],
     3
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_multiple_chain_segments():
   {==}
 
 law create_evaluates_all_pattern_fields:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{
         Some{"a"},
         ["Person", "Active"],
-        Some{pc_map([
-          pc_entry("name", A.expr_parameter{"wanted"}),
-          pc_entry("score", pc_binary(A.binary_add{}, pc_var("base"), pc_lit(pc_int(2)))),
-        ])},
-        Some{pc_binary(A.binary_gt{}, pc_property(pc_var("a"), "score"), pc_lit(pc_int(4)))}
-      ),
-      [pc_segment(
-        pc_rp(
+        Some{A.expr_map{[
+          A.cypher_map_entry_expr{"name", A.expr_parameter{"wanted"}},
+          A.cypher_map_entry_expr{"score", A.expr_binary{A.binary_add{}, A.expr_variable{"base"}, A.expr_literal{A.cypher_integer{2}}}},
+        ]}},
+        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "score"}, A.expr_literal{A.cypher_integer{4}}}}
+      },
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{
           A.direction_right{},
           Some{"r"},
           ["KNOWS"],
           A.range_exact{1},
-          Some{pc_map([
-            pc_entry("since", A.expr_parameter{"since"}),
-            pc_entry("active", pc_lit(A.cypher_bool{True{}})),
-          ])},
-          Some{pc_binary(A.binary_eq{}, pc_property(pc_var("r"), "since"), pc_lit(pc_int(2020)))}
-        ),
-        pc_np(
+          Some{A.expr_map{[
+            A.cypher_map_entry_expr{"since", A.expr_parameter{"since"}},
+            A.cypher_map_entry_expr{"active", A.expr_literal{A.cypher_bool{True{}}}},
+          ]}},
+          Some{A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_variable{"r"}, "since"}, A.expr_literal{A.cypher_integer{2020}}}}
+        },
+        A.cypher_node_pattern{
           Some{"b"},
           ["Person"],
-          Some{pc_map([pc_entry("name", pc_lit(pc_string("Bob")))])},
-          Some{pc_binary(A.binary_eq{}, pc_property(pc_var("b"), "name"), pc_lit(pc_string("Bob")))}
-        )
-      )]
-    ))]),
+          Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_literal{A.cypher_string{"Bob"}}}]}},
+          Some{A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_variable{"b"}, "name"}, A.expr_literal{A.cypher_string{"Bob"}}}}
+        }
+      }]
+    }}]},
     R.empty_database(),
-    [R.binding("base", pc_int(3))],
-    [R.binding("wanted", pc_string("Ada")), R.binding("since", pc_int(2020))],
+    [R.cypher_binding{"base", A.cypher_integer{3}}],
+    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}, R.cypher_binding{"since", A.cypher_integer{2020}}],
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
       [
-        pc_node("n0", ["Person", "Active"], [
-          A.cypher_map_entry{"name", pc_string("Ada")},
-          A.cypher_map_entry{"score", pc_int(5)},
-        ]),
-        pc_node("n1", ["Person"], [A.cypher_map_entry{"name", pc_string("Bob")}]),
+        A.cypher_node_value{"n0", ["Person", "Active"], [
+          A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
+          A.cypher_map_entry{"score", A.cypher_integer{5}},
+        ]},
+        A.cypher_node_value{"n1", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}]},
       ],
-      [pc_rel("r0", "KNOWS", "n0", "n1", [
-        A.cypher_map_entry{"since", pc_int(2020)},
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", [
+        A.cypher_map_entry{"since", A.cypher_integer{2020}},
         A.cypher_map_entry{"active", A.cypher_bool{True{}}},
-      ])]
-    ),
+      ]}]
+    },
     [
-      R.binding("base", pc_int(3)),
-      R.binding("a", A.cypher_node{pc_node("n0", ["Person", "Active"], [
-        A.cypher_map_entry{"name", pc_string("Ada")},
-        A.cypher_map_entry{"score", pc_int(5)},
-      ])}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", [
-        A.cypher_map_entry{"since", pc_int(2020)},
+      R.cypher_binding{"base", A.cypher_integer{3}},
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", ["Person", "Active"], [
+        A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
+        A.cypher_map_entry{"score", A.cypher_integer{5}},
+      ]}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", [
+        A.cypher_map_entry{"since", A.cypher_integer{2020}},
         A.cypher_map_entry{"active", A.cypher_bool{True{}}},
-      ])}),
-      R.binding("b", A.cypher_node{pc_node("n1", ["Person"], [A.cypher_map_entry{"name", pc_string("Bob")}])}),
+      ]}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}]}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_evaluates_all_pattern_fields():
   {==}
 
 law create_reuses_bound_start_endpoint:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}},
         pc_plain_node("b")
-      )]
-    ))]),
-    pc_db([pc_existing_a()], Nil{}),
-    [R.binding("a", A.cypher_node{pc_existing_a()})],
+      }]
+    }}]},
+    R.cypher_database{[pc_existing_a()], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{pc_existing_a()}}],
     Nil{},
     4
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_existing_a(), pc_node("n4", Nil{}, Nil{})],
-      [pc_rel("r4", "KNOWS", "a", "n4", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [pc_existing_a(), A.cypher_node_value{"n4", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r4", "KNOWS", "a", "n4", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_existing_a()}),
-      R.binding("r", A.cypher_relationship{pc_rel("r4", "KNOWS", "a", "n4", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n4", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{pc_existing_a()}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r4", "KNOWS", "a", "n4", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n4", Nil{}, Nil{}}}},
     ],
     5
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_reuses_bound_start_endpoint():
   {==}
@@ -1456,185 +1360,185 @@ def create_reuses_bound_start_endpoint():
 law create_reuses_both_bound_endpoints:
   {pc_run(
     pc_edge_pattern(A.direction_right{}, A.range_none{}),
-    pc_db([pc_existing_a(), pc_existing_b()], Nil{}),
-    [R.binding("a", A.cypher_node{pc_existing_a()}), R.binding("b", A.cypher_node{pc_existing_b()})],
+    R.cypher_database{[pc_existing_a(), pc_existing_b()], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{pc_existing_a()}}, R.cypher_binding{"b", A.cypher_node{pc_existing_b()}}],
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_existing_a(), pc_existing_b()], [pc_rel("r0", "KNOWS", "a", "b", Nil{})]),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[pc_existing_a(), pc_existing_b()], [A.cypher_relationship_value{"r0", "KNOWS", "a", "b", Nil{}}]},
     [
-      R.binding("a", A.cypher_node{pc_existing_a()}),
-      R.binding("b", A.cypher_node{pc_existing_b()}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "a", "b", Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{pc_existing_a()}},
+      R.cypher_binding{"b", A.cypher_node{pc_existing_b()}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "a", "b", Nil{}}}},
     ],
     1
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_reuses_both_bound_endpoints():
   {==}
 
 law create_reuses_node_from_earlier_part:
   {pc_run(
-    pc_pattern([
-      pc_anonymous(pc_chain(pc_plain_node("a"), Nil{})),
-      pc_named("p", pc_chain(
+    A.cypher_pattern{[
+      A.pattern_part_anonymous{A.cypher_pattern_chain{pc_plain_node("a"), Nil{}}},
+      A.pattern_part_named{"p", A.cypher_pattern_chain{
         pc_plain_node("a"),
-        [pc_segment(
-          pc_rp(A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}),
+        [A.cypher_relationship_segment{
+          A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}},
           pc_plain_node("b")
-        )]
-      )),
-    ]),
+        }]
+      }},
+    ]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
-      R.binding("p", A.cypher_path{[
-        A.cypher_node{pc_node("n0", Nil{}, Nil{})},
-        A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})},
-        A.cypher_node{pc_node("n1", Nil{}, Nil{})},
-      ]}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
+      R.cypher_binding{"p", A.cypher_path{[
+        A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}},
+        A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}},
+        A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}},
+      ]}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_reuses_node_from_earlier_part():
   {==}
 
 law create_named_single_node_path:
   {pc_run(
-    pc_pattern([pc_named("p", pc_chain(pc_plain_node("a"), Nil{}))]),
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{pc_plain_node("a"), Nil{}}}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_node("n0", Nil{}, Nil{})], Nil{}),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[A.cypher_node_value{"n0", Nil{}, Nil{}}], Nil{}},
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("p", A.cypher_path{[A.cypher_node{pc_node("n0", Nil{}, Nil{})}]}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"p", A.cypher_path{[A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}]}},
     ],
     1
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_named_single_node_path():
   {==}
 
 law create_named_relationship_path:
   {pc_run(
-    pc_pattern([pc_named("p", pc_chain(
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_left{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_left{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}},
         pc_plain_node("b")
-      )]
-    ))]),
+      }]
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})],
-      [pc_rel("r0", "KNOWS", "n1", "n0", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r0", "KNOWS", "n1", "n0", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n1", "n0", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
-      R.binding("p", A.cypher_path{[
-        A.cypher_node{pc_node("n0", Nil{}, Nil{})},
-        A.cypher_relationship{pc_rel("r0", "KNOWS", "n1", "n0", Nil{})},
-        A.cypher_node{pc_node("n1", Nil{}, Nil{})},
-      ]}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n1", "n0", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
+      R.cypher_binding{"p", A.cypher_path{[
+        A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}},
+        A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n1", "n0", Nil{}}},
+        A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}},
+      ]}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_named_relationship_path():
   {==}
 
 law create_named_self_loop_path:
   {pc_run(
-    pc_pattern([pc_named("p", pc_chain(
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_both{}, Some{"r"}, ["LOOP"], A.range_none{}, None{}, None{}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_both{}, Some{"r"}, ["LOOP"], A.range_none{}, None{}, None{}},
         pc_plain_node("a")
-      )]
-    ))]),
+      }]
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_node("n0", Nil{}, Nil{})], [pc_rel("r0", "LOOP", "n0", "n0", Nil{})]),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[A.cypher_node_value{"n0", Nil{}, Nil{}}], [A.cypher_relationship_value{"r0", "LOOP", "n0", "n0", Nil{}}]},
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "LOOP", "n0", "n0", Nil{})}),
-      R.binding("p", A.cypher_path{[
-        A.cypher_node{pc_node("n0", Nil{}, Nil{})},
-        A.cypher_relationship{pc_rel("r0", "LOOP", "n0", "n0", Nil{})},
-        A.cypher_node{pc_node("n0", Nil{}, Nil{})},
-      ]}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "LOOP", "n0", "n0", Nil{}}}},
+      R.cypher_binding{"p", A.cypher_path{[
+        A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}},
+        A.cypher_relationship{A.cypher_relationship_value{"r0", "LOOP", "n0", "n0", Nil{}}},
+        A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}},
+      ]}},
     ],
     1
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_named_self_loop_path():
   {==}
 
 law create_multiple_named_and_anonymous_parts:
   {pc_run(
-    pc_pattern([
-      pc_named("p", pc_chain(
+    A.cypher_pattern{[
+      A.pattern_part_named{"p", A.cypher_pattern_chain{
         pc_plain_node("a"),
-        [pc_segment(
-          pc_rp(A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}),
+        [A.cypher_relationship_segment{
+          A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}},
           pc_plain_node("b")
-        )]
-      )),
-      pc_anonymous(pc_chain(pc_plain_node("c"), Nil{})),
-      pc_named("q", pc_chain(pc_plain_node("d"), Nil{})),
-    ]),
+        }]
+      }},
+      A.pattern_part_anonymous{A.cypher_pattern_chain{pc_plain_node("c"), Nil{}}},
+      A.pattern_part_named{"q", A.cypher_pattern_chain{pc_plain_node("d"), Nil{}}},
+    ]},
     R.empty_database(),
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
       [
-        pc_node("n0", Nil{}, Nil{}),
-        pc_node("n1", Nil{}, Nil{}),
-        pc_node("n2", Nil{}, Nil{}),
-        pc_node("n3", Nil{}, Nil{}),
+        A.cypher_node_value{"n0", Nil{}, Nil{}},
+        A.cypher_node_value{"n1", Nil{}, Nil{}},
+        A.cypher_node_value{"n2", Nil{}, Nil{}},
+        A.cypher_node_value{"n3", Nil{}, Nil{}},
       ],
-      [pc_rel("r0", "KNOWS", "n0", "n1", Nil{})]
-    ),
+      [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
-      R.binding("p", A.cypher_path{[
-        A.cypher_node{pc_node("n0", Nil{}, Nil{})},
-        A.cypher_relationship{pc_rel("r0", "KNOWS", "n0", "n1", Nil{})},
-        A.cypher_node{pc_node("n1", Nil{}, Nil{})},
-      ]}),
-      R.binding("c", A.cypher_node{pc_node("n2", Nil{}, Nil{})}),
-      R.binding("d", A.cypher_node{pc_node("n3", Nil{}, Nil{})}),
-      R.binding("q", A.cypher_path{[A.cypher_node{pc_node("n3", Nil{}, Nil{})}]}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
+      R.cypher_binding{"p", A.cypher_path{[
+        A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}},
+        A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", Nil{}}},
+        A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}},
+      ]}},
+      R.cypher_binding{"c", A.cypher_node{A.cypher_node_value{"n2", Nil{}, Nil{}}}},
+      R.cypher_binding{"d", A.cypher_node{A.cypher_node_value{"n3", Nil{}, Nil{}}}},
+      R.cypher_binding{"q", A.cypher_path{[A.cypher_node{A.cypher_node_value{"n3", Nil{}, Nil{}}}]}},
     ],
     4
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_multiple_named_and_anonymous_parts():
   {==}
@@ -1646,18 +1550,18 @@ law create_ids_start_at_next_id:
     Nil{},
     Nil{},
     7
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("n7", Nil{}, Nil{}), pc_node("n8", Nil{}, Nil{})],
-      [pc_rel("r7", "KNOWS", "n7", "n8", Nil{})]
-    ),
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"n7", Nil{}, Nil{}}, A.cypher_node_value{"n8", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"r7", "KNOWS", "n7", "n8", Nil{}}]
+    },
     [
-      R.binding("a", A.cypher_node{pc_node("n7", Nil{}, Nil{})}),
-      R.binding("r", A.cypher_relationship{pc_rel("r7", "KNOWS", "n7", "n8", Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n8", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n7", Nil{}, Nil{}}}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r7", "KNOWS", "n7", "n8", Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n8", Nil{}, Nil{}}}},
     ],
     9
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_ids_start_at_next_id():
   {==}
@@ -1681,14 +1585,14 @@ def create_ids_are_deterministic():
   {==}
 
 law create_next_id_supports_subsequent_calls:
-  {pc_create_twice() == R.eval_ok{pc_state(
-    pc_db([pc_node("n0", Nil{}, Nil{}), pc_node("n1", Nil{}, Nil{})], Nil{}),
+  {pc_create_twice() == R.eval_ok{cypher_create_state{
+    R.cypher_database{[A.cypher_node_value{"n0", Nil{}, Nil{}}, A.cypher_node_value{"n1", Nil{}, Nil{}}], Nil{}},
     [
-      R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})}),
-      R.binding("b", A.cypher_node{pc_node("n1", Nil{}, Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", Nil{}, Nil{}}}},
     ],
     2
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_next_id_supports_subsequent_calls():
   {==}
@@ -1696,38 +1600,38 @@ def create_next_id_supports_subsequent_calls():
 law create_preserves_existing_database:
   {pc_run(
     pc_single("a"),
-    pc_db(
-      [pc_node("old", ["Existing"], Nil{})],
-      [pc_rel("old-r", "OLD", "old", "old", Nil{})]
-    ),
+    R.cypher_database{
+      [A.cypher_node_value{"old", ["Existing"], Nil{}}],
+      [A.cypher_relationship_value{"old-r", "OLD", "old", "old", Nil{}}]
+    },
     Nil{},
     Nil{},
     0
-  ) == R.eval_ok{pc_state(
-    pc_db(
-      [pc_node("old", ["Existing"], Nil{}), pc_node("n0", Nil{}, Nil{})],
-      [pc_rel("old-r", "OLD", "old", "old", Nil{})]
-    ),
-    [R.binding("a", A.cypher_node{pc_node("n0", Nil{}, Nil{})})],
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{
+      [A.cypher_node_value{"old", ["Existing"], Nil{}}, A.cypher_node_value{"n0", Nil{}, Nil{}}],
+      [A.cypher_relationship_value{"old-r", "OLD", "old", "old", Nil{}}]
+    },
+    [R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", Nil{}, Nil{}}}}],
     1
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_preserves_existing_database():
   {==}
 
 law create_empty_pattern_preserves_state:
   {create_pattern(
-    pc_pattern(Nil{}),
-    pc_db([pc_existing_a()], Nil{}),
-    [R.binding("x", pc_int(9))],
+    A.cypher_pattern{Nil{}},
+    R.cypher_database{[pc_existing_a()], Nil{}},
+    [R.cypher_binding{"x", A.cypher_integer{9}}],
     Nil{},
     8n,
     5
-  ) == R.eval_ok{pc_state(
-    pc_db([pc_existing_a()], Nil{}),
-    [R.binding("x", pc_int(9))],
+  ) == R.eval_ok{cypher_create_state{
+    R.cypher_database{[pc_existing_a()], Nil{}},
+    [R.cypher_binding{"x", A.cypher_integer{9}}],
     5
-  )} : R.CypherEval<CypherCreateState>}
+  }} : R.CypherEval<CypherCreateState>}
 
 def create_empty_pattern_preserves_state():
   {==}
@@ -1764,31 +1668,31 @@ def create_rejects_bounded_range_even_when_one():
 
 def pc_missing_node_property() -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, Some{pc_map([pc_entry("x", pc_var("missing"))])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_variable{"missing"}}]}}, None{}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(), Nil{}, Nil{}, 0
   )
 
 def pc_missing_node_predicate() -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, None{}, Some{pc_var("missing")}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_variable{"missing"}}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(), Nil{}, Nil{}, 0
   )
 
 def pc_missing_relationship_property() -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_right{}, Some{"r"}, Nil{}, A.range_none{}, Some{pc_map([pc_entry("x", pc_var("missing"))])}, None{}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, Nil{}, A.range_none{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_variable{"missing"}}]}}, None{}},
         pc_plain_node("b")
-      )]
-    ))]),
+      }]
+    }}]},
     R.empty_database(), Nil{}, Nil{}, 0
   )
 
@@ -1812,10 +1716,10 @@ def create_missing_relationship_property_variable():
 
 law create_missing_parameter:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, Some{pc_map([pc_entry("x", A.expr_parameter{"missing"})])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_parameter{"missing"}}]}}, None{}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
@@ -1827,10 +1731,10 @@ def create_missing_parameter():
 
 law create_property_expression_requires_map:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, Some{pc_lit(pc_int(1))}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.cypher_integer{1}}}, None{}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
@@ -1842,69 +1746,69 @@ def create_property_expression_requires_map():
 
 def pc_node_predicate(+predicate: A.CypherExpr) -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(pc_np(Some{"a"}, Nil{}, None{}, Some{predicate}), Nil{}))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{predicate}}, Nil{}}}]},
     R.empty_database(), Nil{}, Nil{}, 0
   )
 
 def pc_relationship_predicate(+predicate: A.CypherExpr) -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_right{}, Some{"r"}, Nil{}, A.range_none{}, None{}, Some{predicate}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, Nil{}, A.range_none{}, None{}, Some{predicate}},
         pc_plain_node("b")
-      )]
-    ))]),
+      }]
+    }}]},
     R.empty_database(), Nil{}, Nil{}, 0
   )
 
 law create_false_node_predicate_is_error:
-  {pc_node_predicate(pc_lit(A.cypher_bool{False{}})) == R.eval_error{R.runtime_transaction_error{"CREATE node predicate is not true"}} : R.CypherEval<CypherCreateState>}
+  {pc_node_predicate(A.expr_literal{A.cypher_bool{False{}}}) == R.eval_error{R.runtime_transaction_error{"CREATE node predicate is not true"}} : R.CypherEval<CypherCreateState>}
 
 def create_false_node_predicate_is_error():
   {==}
 
 law create_null_node_predicate_is_error:
-  {pc_node_predicate(pc_lit(A.cypher_null{})) == R.eval_error{R.runtime_transaction_error{"CREATE node predicate is not true"}} : R.CypherEval<CypherCreateState>}
+  {pc_node_predicate(A.expr_literal{A.cypher_null{}}) == R.eval_error{R.runtime_transaction_error{"CREATE node predicate is not true"}} : R.CypherEval<CypherCreateState>}
 
 def create_null_node_predicate_is_error():
   {==}
 
 law create_non_boolean_node_predicate_is_error:
-  {pc_node_predicate(pc_lit(pc_int(1))) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<CypherCreateState>}
+  {pc_node_predicate(A.expr_literal{A.cypher_integer{1}}) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<CypherCreateState>}
 
 def create_non_boolean_node_predicate_is_error():
   {==}
 
 law create_false_relationship_predicate_is_error:
-  {pc_relationship_predicate(pc_lit(A.cypher_bool{False{}})) == R.eval_error{R.runtime_transaction_error{"CREATE relationship predicate is not true"}} : R.CypherEval<CypherCreateState>}
+  {pc_relationship_predicate(A.expr_literal{A.cypher_bool{False{}}}) == R.eval_error{R.runtime_transaction_error{"CREATE relationship predicate is not true"}} : R.CypherEval<CypherCreateState>}
 
 def create_false_relationship_predicate_is_error():
   {==}
 
 def pc_bound_wrong_type() -> R.CypherEval<CypherCreateState>:
-  pc_run(pc_single("a"), R.empty_database(), [R.binding("a", pc_int(1))], Nil{}, 0)
+  pc_run(pc_single("a"), R.empty_database(), [R.cypher_binding{"a", A.cypher_integer{1}}], Nil{}, 0)
 
 def pc_bound_missing_database_node() -> R.CypherEval<CypherCreateState>:
-  pc_run(pc_single("a"), R.empty_database(), [R.binding("a", A.cypher_node{pc_existing_a()})], Nil{}, 0)
+  pc_run(pc_single("a"), R.empty_database(), [R.cypher_binding{"a", A.cypher_node{pc_existing_a()}}], Nil{}, 0)
 
 def pc_bound_label_mismatch() -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(pc_np(Some{"a"}, ["Missing"], None{}, None{}), Nil{}))]),
-    pc_db([pc_existing_a()], Nil{}),
-    [R.binding("a", A.cypher_node{pc_existing_a()})],
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, ["Missing"], None{}, None{}}, Nil{}}}]},
+    R.cypher_database{[pc_existing_a()], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{pc_existing_a()}}],
     Nil{},
     0
   )
 
 def pc_bound_property_mismatch() -> R.CypherEval<CypherCreateState>:
   pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, Some{pc_map([pc_entry("name", pc_lit(pc_string("Wrong")))])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_literal{A.cypher_string{"Wrong"}}}]}}, None{}},
       Nil{}
-    ))]),
-    pc_db([pc_existing_a()], Nil{}),
-    [R.binding("a", A.cypher_node{pc_existing_a()})],
+    }}]},
+    R.cypher_database{[pc_existing_a()], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{pc_existing_a()}}],
     Nil{},
     0
   )
@@ -1936,11 +1840,11 @@ def create_rejects_bound_endpoint_properties():
 law create_rejects_bound_relationship_variable:
   {pc_run(
     pc_edge_pattern(A.direction_right{}, A.range_none{}),
-    pc_db([pc_existing_a(), pc_existing_b()], Nil{}),
+    R.cypher_database{[pc_existing_a(), pc_existing_b()], Nil{}},
     [
-      R.binding("a", A.cypher_node{pc_existing_a()}),
-      R.binding("b", A.cypher_node{pc_existing_b()}),
-      R.binding("r", A.cypher_relationship{pc_rel("old", "OLD", "a", "b", Nil{})}),
+      R.cypher_binding{"a", A.cypher_node{pc_existing_a()}},
+      R.cypher_binding{"b", A.cypher_node{pc_existing_b()}},
+      R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"old", "OLD", "a", "b", Nil{}}}},
     ],
     Nil{},
     0
@@ -1951,13 +1855,13 @@ def create_rejects_bound_relationship_variable():
 
 law create_rejects_multiple_relationship_types:
   {pc_run(
-    pc_pattern([pc_anonymous(pc_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       pc_plain_node("a"),
-      [pc_segment(
-        pc_rp(A.direction_right{}, Some{"r"}, ["KNOWS", "LIKES"], A.range_none{}, None{}, None{}),
+      [A.cypher_relationship_segment{
+        A.cypher_relationship_pattern{A.direction_right{}, Some{"r"}, ["KNOWS", "LIKES"], A.range_none{}, None{}, None{}},
         pc_plain_node("b")
-      )]
-    ))]),
+      }]
+    }}]},
     R.empty_database(),
     Nil{},
     Nil{},
@@ -1968,7 +1872,7 @@ def create_rejects_multiple_relationship_types():
   {==}
 
 law create_zero_fuel_is_error:
-  {pc_run_fuel(pc_pattern(Nil{}), R.empty_database(), Nil{}, Nil{}, 0n, 0) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<CypherCreateState>}
+  {pc_run_fuel(A.cypher_pattern{Nil{}}, R.empty_database(), Nil{}, Nil{}, 0n, 0) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<CypherCreateState>}
 
 def create_zero_fuel_is_error():
   {==}
@@ -1981,10 +1885,10 @@ def create_insufficient_task_fuel_is_error():
 
 law create_insufficient_expression_fuel_is_error:
   {pc_run_fuel(
-    pc_pattern([pc_anonymous(pc_chain(
-      pc_np(Some{"a"}, Nil{}, Some{pc_map([pc_entry("x", pc_lit(pc_int(1)))])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_literal{A.cypher_integer{1}}}]}}, None{}},
       Nil{}
-    ))]),
+    }}]},
     R.empty_database(), Nil{}, Nil{}, 2n, 0
   ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<CypherCreateState>}
 

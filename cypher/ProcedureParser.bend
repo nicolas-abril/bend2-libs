@@ -26,43 +26,9 @@ def parse_procedure_arguments_finish(
 ) -> P.CypherParse<List<&2, A.CypherExpr>>:
   match token:
     case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
-      P.parse_ok{List.reverse(&2, A.CypherExpr, acc), P.advance_state(state)}
+      P.parse_ok{acc, P.advance_state(state)}
     case _:
       P.parse_error{"expected ',' or ')'", P.current_offset(state)}
-
-def parse_procedure_arguments_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherExpr>,
-  current: Maybe<&2, A.CypherExpr>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherExpr>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"procedure argument fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match current:
-        case None{}:
-          P.parse_bind(
-            A.CypherExpr,
-            List<&2, A.CypherExpr>,
-            E.parse_extended_expression(state, fuel),
-            +arg => +next_state =>
-              parse_procedure_arguments_go(
-                next_fuel,
-                next_state,
-                arg <> acc,
-                Some{arg},
-                P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-              )
-          )
-        case Some{_}:
-          match comma:
-            case True{}:
-              +next_state = P.advance_state(state)
-              parse_procedure_arguments_go(next_fuel, next_state, acc, None{}, False{})
-            case False{}:
-              parse_procedure_arguments_finish(P.peek_token(state), acc, state)
 
 def parse_procedure_arguments_start(
   token: T.CypherToken,
@@ -73,7 +39,12 @@ def parse_procedure_arguments_start(
     case T.cypher_token{T.token_symbol{T.symbol_rparen{}}, _, _}:
       P.parse_ok{Nil{}, P.advance_state(state)}
     case _:
-      parse_procedure_arguments_go(fuel, state, Nil{}, None{}, False{})
+      P.parse_bind(
+        List<&2, A.CypherExpr>,
+        List<&2, A.CypherExpr>,
+        P.parse_comma_list(~A.CypherExpr, ~(state => E.parse_extended_expression(state, 1073741824n)), state),
+        arguments => +after => parse_procedure_arguments_finish(P.peek_token(after), arguments, after)
+      )
 
 # Without parentheses (`CALL ns.proc`) the arguments are implicit: the
 # parameters named like the procedure's inputs, marked by a lone `*`.
@@ -138,47 +109,6 @@ def parse_yield_item(
       )
   )
 
-def parse_yield_items_finish(
-  +acc: List<&2, A.CypherYieldItem>,
-  +state: P.CypherParseState
-) -> P.CypherParse<List<&2, A.CypherYieldItem>>:
-  P.parse_ok{List.reverse(&2, A.CypherYieldItem, acc), state}
-
-def parse_yield_items_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherYieldItem>,
-  current: Maybe<&2, A.CypherYieldItem>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherYieldItem>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"procedure YIELD fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match current:
-        case None{}:
-          P.parse_bind(
-            A.CypherYieldItem,
-            List<&2, A.CypherYieldItem>,
-            parse_yield_item(state),
-            +item => +next_state =>
-              parse_yield_items_go(
-                next_fuel,
-                next_state,
-                item <> acc,
-                Some{item},
-                P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-              )
-          )
-        case Some{_}:
-          match comma:
-            case True{}:
-              +next_state = P.advance_state(state)
-              parse_yield_items_go(next_fuel, next_state, acc, None{}, False{})
-            case False{}:
-              parse_yield_items_finish(acc, state)
-
-# `YIELD *` yields every output: a single item named `*`.
 def parse_yield_items_star(
   star: Bool,
   +fuel: Nat,
@@ -188,7 +118,7 @@ def parse_yield_items_star(
     case True{}:
       P.parse_ok{[A.cypher_yield_item{"*", None{}}], P.advance_state(state)}
     case False{}:
-      parse_yield_items_go(fuel, state, Nil{}, None{}, False{})
+      P.parse_comma_list(~A.CypherYieldItem, ~(state => parse_yield_item(state)), state)
 
 def parse_yield_items(
   +fuel: Nat,
@@ -375,44 +305,8 @@ def parse_call_clause(
     call => A.clause_call{call}
   )
 
-def parse_call_end_token(
-  token: T.CypherToken,
-  clause: A.CypherReadingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherReadingClause>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{clause, state}
-    case _:
-      P.parse_error{"unexpected token after CALL", P.current_offset(state)}
-
-def parse_call_end(
-  clause: A.CypherReadingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherReadingClause>:
-  parse_call_end_token(P.peek_token(state), clause, state)
-
-def parse_call_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherReadingClause>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherReadingClause,
-        A.CypherReadingClause,
-        parse_call_clause(state),
-        clause => +next_state => parse_call_end(clause, next_state)
-      )
-
 def parse_call_text(+text: String) -> P.CypherParse<A.CypherReadingClause>:
-  parse_call_lex(L.lex(text), text)
-
-# --- Laws --------------------------------------------------------------------
+  P.parse_whole(~A.CypherReadingClause, ~(state => parse_call_clause(state)), "CALL", text)
 
 law parses_unqualified_call_without_arguments:
   {parse_call_text("CALL ping()") == P.parse_ok{
@@ -567,18 +461,8 @@ law parses_call_clause_wrapper:
 def parses_call_clause_wrapper():
   {==}
 
-def parsed_value(
-  A: Data,
-  result: P.CypherParse<A>
-) -> Maybe<&2, A>:
-  match result:
-    case P.parse_ok{value, _}:
-      Some{value}
-    case P.parse_error{_, _}:
-      None{}
-
 law parses_multi_segment_namespace:
-  {parsed_value(A.CypherReadingClause, parse_call_text(
+  {P.parsed_value(A.CypherReadingClause, parse_call_text(
     "CALL test.my.proc(1) YIELD out"
   )) == Some{
     A.clause_call{
@@ -601,25 +485,8 @@ law rejects_call_without_name:
 def rejects_call_without_name():
   {==}
 
-law rejects_exhausted_argument_fuel:
-  {parse_procedure_call(P.cypher_parse_state{
-    [
-      T.cypher_token{T.token_keyword{T.keyword_call{}}, "CALL", 0},
-      T.cypher_token{T.token_identifier{"ping"}, "ping", 5},
-      T.cypher_token{T.token_symbol{T.symbol_lparen{}}, "(", 9},
-      T.cypher_token{T.token_integer{"1"}, "1", 10},
-      T.cypher_token{T.token_symbol{T.symbol_rparen{}}, ")", 11},
-      T.cypher_token{T.token_eof{}, "", 12},
-    ],
-    0,
-    12,
-  }, 0n) == P.parse_error{"procedure argument fuel exhausted", 10} : P.CypherParse<A.CypherProcedureCall>}
-
-def rejects_exhausted_argument_fuel():
-  {==}
-
 law parses_call_without_parentheses:
-  {parsed_value(A.CypherReadingClause, parse_call_text("CALL test.ping YIELD *")) == Some{
+  {P.parsed_value(A.CypherReadingClause, parse_call_text("CALL test.ping YIELD *")) == Some{
     A.clause_call{
       A.cypher_procedure_call{
         Some{"test"},

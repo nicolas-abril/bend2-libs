@@ -12,38 +12,32 @@ import ./ExprEval.bend as E
 # laws of everything a file imports, so float-math laws there cost each check
 # about 10 s and 0.9 GB.
 
-def str(s: String) -> A.CypherValue:
-  A.cypher_string{s}
-
-def int(n: U32) -> A.CypherValue:
-  A.cypher_integer{n}
-
 law string_functions:
   {[
-    X.apply_extra("left", "left", [str("hello"), int(3)]),
-    X.apply_extra("right", "right", [str("hello"), int(3)]),
-    X.apply_extra("left", "left", [str("hi"), int(5)]),
+    X.apply_extra("left", "left", [A.cypher_string{"hello"}, A.cypher_integer{3}]),
+    X.apply_extra("right", "right", [A.cypher_string{"hello"}, A.cypher_integer{3}]),
+    X.apply_extra("left", "left", [A.cypher_string{"hi"}, A.cypher_integer{5}]),
     X.apply_extra("left", "left", [A.cypher_null{}, A.cypher_null{}]),
-    X.apply_extra("lTrim", "ltrim", [str("   hello")]),
-    X.apply_extra("rTrim", "rtrim", [str("hello   ")]),
-    X.apply_extra("trim", "trim", [str(" \t hello \n ")]),
-    X.apply_extra("replace", "replace", [str("hello"), str("l"), str("w")]),
-    X.apply_extra("replace", "replace", [str("abc"), str(""), str("-")]),
-    X.apply_extra("replace", "replace", [str("aaa"), str("aa"), str("b")]),
-    X.apply_extra("toUpper", "toupper", [str("hello")]),
-    X.apply_extra("replace", "replace", [str("x"), A.cypher_null{}, str("y")]),
+    X.apply_extra("lTrim", "ltrim", [A.cypher_string{"   hello"}]),
+    X.apply_extra("rTrim", "rtrim", [A.cypher_string{"hello   "}]),
+    X.apply_extra("trim", "trim", [A.cypher_string{" \t hello \n "}]),
+    X.apply_extra("replace", "replace", [A.cypher_string{"hello"}, A.cypher_string{"l"}, A.cypher_string{"w"}]),
+    X.apply_extra("replace", "replace", [A.cypher_string{"abc"}, A.cypher_string{""}, A.cypher_string{"-"}]),
+    X.apply_extra("replace", "replace", [A.cypher_string{"aaa"}, A.cypher_string{"aa"}, A.cypher_string{"b"}]),
+    X.apply_extra("toUpper", "toupper", [A.cypher_string{"hello"}]),
+    X.apply_extra("replace", "replace", [A.cypher_string{"x"}, A.cypher_null{}, A.cypher_string{"y"}]),
   ] == [
-    R.eval_ok{str("hel")},
-    R.eval_ok{str("llo")},
-    R.eval_ok{str("hi")},
+    R.eval_ok{A.cypher_string{"hel"}},
+    R.eval_ok{A.cypher_string{"llo"}},
+    R.eval_ok{A.cypher_string{"hi"}},
     R.eval_ok{A.cypher_null{}},
-    R.eval_ok{str("hello")},
-    R.eval_ok{str("hello")},
-    R.eval_ok{str("hello")},
-    R.eval_ok{str("hewwo")},
-    R.eval_ok{str("-a-b-c-")},
-    R.eval_ok{str("ba")},
-    R.eval_ok{str("HELLO")},
+    R.eval_ok{A.cypher_string{"hello"}},
+    R.eval_ok{A.cypher_string{"hello"}},
+    R.eval_ok{A.cypher_string{"hello"}},
+    R.eval_ok{A.cypher_string{"hewwo"}},
+    R.eval_ok{A.cypher_string{"-a-b-c-"}},
+    R.eval_ok{A.cypher_string{"ba"}},
+    R.eval_ok{A.cypher_string{"HELLO"}},
     R.eval_ok{A.cypher_null{}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -52,10 +46,10 @@ def string_functions():
 
 law string_function_errors:
   {[
-    X.apply_extra("left", "left", [str("hello"), A.cypher_null{}]),
-    X.apply_extra("right", "right", [str("hello"), A.cypher_negative_integer{1}]),
-    X.apply_extra("trim", "trim", [int(1)]),
-    X.apply_extra("toUpper", "toupper", [str("a"), str("b")]),
+    X.apply_extra("left", "left", [A.cypher_string{"hello"}, A.cypher_null{}]),
+    X.apply_extra("right", "right", [A.cypher_string{"hello"}, A.cypher_negative_integer{1}]),
+    X.apply_extra("trim", "trim", [A.cypher_integer{1}]),
+    X.apply_extra("toUpper", "toupper", [A.cypher_string{"a"}, A.cypher_string{"b"}]),
   ] == [
     R.eval_error{R.runtime_argument_error{"left", "length must be a non-negative integer"}},
     R.eval_error{R.runtime_argument_error{"right", "length must be a non-negative integer"}},
@@ -73,8 +67,8 @@ law is_empty_function:
     X.apply_extra("isEmpty", "isempty", [A.cypher_list{[A.cypher_null{}]}]),
     X.apply_extra("isEmpty", "isempty", [A.cypher_map{Nil{}}]),
     X.apply_extra("isEmpty", "isempty", [A.cypher_map{[A.cypher_map_entry{"k", A.cypher_null{}}]}]),
-    X.apply_extra("isEmpty", "isempty", [str("")]),
-    X.apply_extra("isEmpty", "isempty", [str("a")]),
+    X.apply_extra("isEmpty", "isempty", [A.cypher_string{""}]),
+    X.apply_extra("isEmpty", "isempty", [A.cypher_string{"a"}]),
   ] == [
     R.eval_ok{A.cypher_null{}},
     R.eval_ok{A.cypher_bool{True{}}},
@@ -92,14 +86,14 @@ def is_empty_function():
 law math_functions:
   {[
     X.apply_extra("sin", "sin", [A.cypher_null{}]),
-    X.apply_extra("atan2", "atan2", [int(1), A.cypher_null{}]),
+    X.apply_extra("atan2", "atan2", [A.cypher_integer{1}, A.cypher_null{}]),
     X.apply_extra("pi", "pi", Nil{}),
     X.apply_extra("e", "e", Nil{}),
-    X.apply_extra("cos", "cos", [int(0)]),
-    X.apply_extra("exp", "exp", [int(0)]),
-    X.apply_extra("log", "log", [int(1)]),
-    X.apply_extra("sin", "sin", [str("x")]),
-    X.apply_extra("pi", "pi", [int(1)]),
+    X.apply_extra("cos", "cos", [A.cypher_integer{0}]),
+    X.apply_extra("exp", "exp", [A.cypher_integer{0}]),
+    X.apply_extra("log", "log", [A.cypher_integer{1}]),
+    X.apply_extra("sin", "sin", [A.cypher_string{"x"}]),
+    X.apply_extra("pi", "pi", [A.cypher_integer{1}]),
   ] == [
     R.eval_ok{A.cypher_null{}},
     R.eval_ok{A.cypher_null{}},
@@ -119,11 +113,11 @@ def math_functions():
 # stDevP 12.832251036613439); fewer than two values give 0.0
 law stdev_aggregates:
   {[
-    X.stdev_values([int(13), A.cypher_null{}, int(33), int(44)], False{}),
-    X.stdev_values([int(13), int(33), int(44)], True{}),
+    X.stdev_values([A.cypher_integer{13}, A.cypher_null{}, A.cypher_integer{33}, A.cypher_integer{44}], False{}),
+    X.stdev_values([A.cypher_integer{13}, A.cypher_integer{33}, A.cypher_integer{44}], True{}),
     X.stdev_values([A.cypher_float{FL.F64{1074003968, 0}}], False{}),
     X.stdev_values(Nil{}, True{}),
-    X.stdev_values([str("a")], False{}),
+    X.stdev_values([A.cypher_string{"a"}], False{}),
   ] == [
     R.eval_ok{A.cypher_float{FL.F64{1076850358, 757560077}}},
     R.eval_ok{A.cypher_float{FL.F64{1076472348, 3469779510}}},
@@ -137,11 +131,11 @@ def stdev_aggregates():
 
 law extra_functions_dispatch:
   {[
-    E.check(E.call("toUpper", [E.lit(A.cypher_string{"abc"})])),
+    E.check(E.call("toUpper", [A.expr_literal{A.cypher_string{"abc"}}])),
     E.check(E.call("ISEMPTY", [A.expr_list{Nil{}}])),
     E.check(E.call("pi", Nil{})),
-    E.aggregate_values("stdev", False{}, [E.integer(2), E.integer(4)]),
-    E.aggregate_values("stdevp", True{}, [E.integer(2), E.integer(2), E.integer(4)]),
+    E.aggregate_values("stdev", False{}, [A.cypher_integer{2}, A.cypher_integer{4}]),
+    E.aggregate_values("stdevp", True{}, [A.cypher_integer{2}, A.cypher_integer{2}, A.cypher_integer{4}]),
   ] == [
     R.eval_ok{A.cypher_string{"ABC"}},
     R.eval_ok{A.cypher_bool{True{}}},

@@ -270,7 +270,7 @@ def projection_env(
     case Nil{} Nil{}:
       Nil{}
     case item <> item_rest value <> value_rest:
-      R.binding(projection_item_name(item), value) <> projection_env(item_rest, value_rest)
+      R.cypher_binding{projection_item_name(item), value} <> projection_env(item_rest, value_rest)
     case _ _:
       Nil{}
 
@@ -391,7 +391,7 @@ def projection_bind_argument_go(
         R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
         PX.eval_expression_with(~hook, argument, db, row, params, fuel),
         error => R.eval_error{error},
-        value => projection_bind_argument_go(~hook, argument, rest, db, params, fuel, (R.binding(projection_argument_name(), value) <> row) <> acc)
+        value => projection_bind_argument_go(~hook, argument, rest, db, params, fuel, (R.cypher_binding{projection_argument_name(), value} <> row) <> acc)
       )
 
 def projection_eval_aggregate_one(
@@ -1027,7 +1027,7 @@ def aggregate_projection_rows_for(
       Bool.pick(
         List<&2, List<&2, R.CypherBinding>>,
         has_aggregate,
-        [[R.binding(no_rows_marker(), A.cypher_null{})]],
+        [[R.cypher_binding{no_rows_marker(), A.cypher_null{}}]],
         Nil{}
       )
     case _:
@@ -1328,22 +1328,18 @@ def evaluate_projection(
 ) -> R.CypherEval<CypherProjectionResult>:
   evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, Nil{})
 
+def projected_row_values(row: CypherProjectedRow) -> List<&2, A.CypherValue>:
+  match row:
+    case cypher_projected_row{_, _, values}:
+      values
+
 # --- Projection laws ---------------------------------------------------------
 
 def projection_law_fuel() -> Nat:
   512n
 
-def projection_lit(+value: A.CypherValue) -> A.CypherExpr:
-  A.expr_literal{value}
-
-def projection_integer(+number: U32) -> A.CypherValue:
-  A.cypher_integer{number}
-
 def projection_int_expr(+number: U32) -> A.CypherExpr:
-  projection_lit(projection_integer(number))
-
-def projection_var(+name: String) -> A.CypherExpr:
-  A.expr_variable{name}
+  A.expr_literal{A.cypher_integer{number}}
 
 def projection_aggregate(+name: String, +argument: A.CypherExpr) -> A.CypherExpr:
   A.expr_function{name, [argument], False{}}
@@ -1353,12 +1349,6 @@ def projection_item(
   +alias: Maybe<&2, String>
 ) -> A.CypherReturnItem:
   A.cypher_return_item{expression, alias, ""}
-
-def projection_sort(
-  +expression: A.CypherExpr,
-  +order: A.CypherSortOrder
-) -> A.CypherSortItem:
-  A.cypher_sort_item{expression, order}
 
 def projection_fixture(
   +items: List<&2, A.CypherReturnItem>,
@@ -1374,13 +1364,13 @@ def projection_plain(+items: List<&2, A.CypherReturnItem>) -> A.CypherProjection
   projection_fixture(items, None{}, Nil{}, None{}, None{}, False{})
 
 def projection_row(+name: String, +value: A.CypherValue) -> List<&2, R.CypherBinding>:
-  [R.binding(name, value)]
+  [R.cypher_binding{name, value}]
 
 def projection_number_row(+number: U32) -> List<&2, R.CypherBinding>:
-  projection_row("x", projection_integer(number))
+  projection_row("x", A.cypher_integer{number})
 
 def projection_group_row(+group: String, +number: U32) -> List<&2, R.CypherBinding>:
-  [R.binding("g", A.cypher_string{group}), R.binding("x", projection_integer(number))]
+  [R.cypher_binding{"g", A.cypher_string{group}}, R.cypher_binding{"x", A.cypher_integer{number}}]
 
 def projection_law_values(
   +result: CypherProjectionResult
@@ -1435,12 +1425,12 @@ def projection_law_first(
 law projection_filters_where:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
-      Some{A.expr_binary{A.binary_gt{}, projection_var("x"), projection_int_expr(1)}},
+      [projection_item(A.expr_variable{"x"}, None{})],
+      Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"x"}, projection_int_expr(1)}},
       Nil{}, None{}, None{}, False{}
     ),
     [projection_number_row(1), projection_number_row(2), projection_number_row(3)]
-  ) == R.eval_ok{[[projection_integer(2)], [projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_filters_where():
   {==}
@@ -1448,23 +1438,23 @@ def projection_filters_where():
 law projection_only_true_passes:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
-      Some{projection_var("keep")}, Nil{}, None{}, None{}, False{}
+      [projection_item(A.expr_variable{"x"}, None{})],
+      Some{A.expr_variable{"keep"}}, Nil{}, None{}, None{}, False{}
     ),
     [
-      [R.binding("keep", A.cypher_bool{True{}}), R.binding("x", projection_integer(1))],
-      [R.binding("keep", A.cypher_bool{False{}}), R.binding("x", projection_integer(2))],
-      [R.binding("keep", A.cypher_null{}), R.binding("x", projection_integer(3))],
-      [R.binding("keep", A.cypher_bool{True{}}), R.binding("x", projection_integer(4))],
+      [R.cypher_binding{"keep", A.cypher_bool{True{}}}, R.cypher_binding{"x", A.cypher_integer{1}}],
+      [R.cypher_binding{"keep", A.cypher_bool{False{}}}, R.cypher_binding{"x", A.cypher_integer{2}}],
+      [R.cypher_binding{"keep", A.cypher_null{}}, R.cypher_binding{"x", A.cypher_integer{3}}],
+      [R.cypher_binding{"keep", A.cypher_bool{True{}}}, R.cypher_binding{"x", A.cypher_integer{4}}],
     ]
-  ) == R.eval_ok{[[projection_integer(1)], [projection_integer(4)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{1}], [A.cypher_integer{4}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_only_true_passes():
   {==}
 
 law projection_alias_columns:
   {projection_law_columns(
-    projection_plain([projection_item(projection_var("x"), Some{"answer"})]),
+    projection_plain([projection_item(A.expr_variable{"x"}, Some{"answer"})]),
     [projection_number_row(7)]
   ) == R.eval_ok{["answer"]} : R.CypherEval<List<&2, String>>}
 
@@ -1473,12 +1463,12 @@ def projection_alias_columns():
 
 law projection_alias_output_row:
   {projection_law_first(
-    projection_plain([projection_item(projection_var("x"), Some{"answer"})]),
+    projection_plain([projection_item(A.expr_variable{"x"}, Some{"answer"})]),
     [projection_number_row(7)]
   ) == Some{cypher_projected_row{
-    [R.binding("answer", projection_integer(7))],
-    [[R.binding("x", projection_integer(7))]],
-    [projection_integer(7)],
+    [R.cypher_binding{"answer", A.cypher_integer{7}}],
+    [[R.cypher_binding{"x", A.cypher_integer{7}}]],
+    [A.cypher_integer{7}],
   }} : Maybe<&2, CypherProjectedRow>}
 
 def projection_alias_output_row():
@@ -1487,13 +1477,13 @@ def projection_alias_output_row():
 law projection_groups_by_nonaggregate_values:
   {projection_law_check(
     projection_plain([
-      projection_item(projection_var("g"), None{}),
-      projection_item(projection_aggregate("sum", projection_var("x")), Some{"total"}),
+      projection_item(A.expr_variable{"g"}, None{}),
+      projection_item(projection_aggregate("sum", A.expr_variable{"x"}), Some{"total"}),
     ]),
     [projection_group_row("a", 1), projection_group_row("b", 2), projection_group_row("a", 3)]
   ) == R.eval_ok{[
-    [A.cypher_string{"a"}, projection_integer(4)],
-    [A.cypher_string{"b"}, projection_integer(2)],
+    [A.cypher_string{"a"}, A.cypher_integer{4}],
+    [A.cypher_string{"b"}, A.cypher_integer{2}],
   ]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_groups_by_nonaggregate_values():
@@ -1502,17 +1492,17 @@ def projection_groups_by_nonaggregate_values():
 law projection_star_expands_scope:
   {projection_law_check(
     projection_plain([projection_item(A.expr_star{}, None{})]),
-    [[R.binding("a", projection_integer(1)), R.binding("b", projection_integer(2))]]
-  ) == R.eval_ok{[[projection_integer(1), projection_integer(2)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+    [[R.cypher_binding{"a", A.cypher_integer{1}}, R.cypher_binding{"b", A.cypher_integer{2}}]]
+  ) == R.eval_ok{[[A.cypher_integer{1}, A.cypher_integer{2}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_star_expands_scope():
   {==}
 
 law projection_count_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("count", projection_var("x")), Some{"n"})]),
+    projection_plain([projection_item(projection_aggregate("count", A.expr_variable{"x"}), Some{"n"})]),
     [projection_number_row(1), projection_number_row(2), projection_number_row(3)]
-  ) == R.eval_ok{[[projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_count_aggregate():
   {==}
@@ -1533,16 +1523,16 @@ def projection_percentile_is_aggregate():
 
 law projection_sum_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("sum", projection_var("x")), Some{"total"})]),
+    projection_plain([projection_item(projection_aggregate("sum", A.expr_variable{"x"}), Some{"total"})]),
     [projection_number_row(1), projection_number_row(2), projection_number_row(3)]
-  ) == R.eval_ok{[[projection_integer(6)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{6}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_sum_aggregate():
   {==}
 
 law projection_avg_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("avg", projection_var("x")), Some{"mean"})]),
+    projection_plain([projection_item(projection_aggregate("avg", A.expr_variable{"x"}), Some{"mean"})]),
     [projection_number_row(1), projection_number_row(2), projection_number_row(6)]
   ) == R.eval_ok{[[A.cypher_float{FL.div(FL.add(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(1)), FL.from_u32(2)), FL.from_u32(6)), FL.from_u32(3))}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
@@ -1551,27 +1541,27 @@ def projection_avg_aggregate():
 
 law projection_min_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("min", projection_var("x")), Some{"lowest"})]),
+    projection_plain([projection_item(projection_aggregate("min", A.expr_variable{"x"}), Some{"lowest"})]),
     [projection_number_row(3), projection_number_row(1), projection_number_row(2)]
-  ) == R.eval_ok{[[projection_integer(1)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{1}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_min_aggregate():
   {==}
 
 law projection_max_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("max", projection_var("x")), Some{"highest"})]),
+    projection_plain([projection_item(projection_aggregate("max", A.expr_variable{"x"}), Some{"highest"})]),
     [projection_number_row(3), projection_number_row(1), projection_number_row(2)]
-  ) == R.eval_ok{[[projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_max_aggregate():
   {==}
 
 law projection_collect_aggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("collect", projection_var("x")), Some{"xs"})]),
+    projection_plain([projection_item(projection_aggregate("collect", A.expr_variable{"x"}), Some{"xs"})]),
     [projection_number_row(3), projection_number_row(1), projection_number_row(2)]
-  ) == R.eval_ok{[[A.cypher_list{[projection_integer(3), projection_integer(1), projection_integer(2)]}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_list{[A.cypher_integer{3}, A.cypher_integer{1}, A.cypher_integer{2}]}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_collect_aggregate():
   {==}
@@ -1580,7 +1570,7 @@ law projection_count_star:
   {projection_law_check(
     projection_plain([projection_item(A.expr_count_star{}, Some{"n"})]),
     [projection_number_row(1), projection_number_row(2), projection_number_row(3)]
-  ) == R.eval_ok{[[projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_count_star():
   {==}
@@ -1588,11 +1578,11 @@ def projection_count_star():
 law projection_distinct_rows:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
+      [projection_item(A.expr_variable{"x"}, None{})],
       None{}, Nil{}, None{}, None{}, True{}
     ),
     [projection_number_row(2), projection_number_row(1), projection_number_row(2), projection_number_row(3), projection_number_row(1)]
-  ) == R.eval_ok{[[projection_integer(2)], [projection_integer(1)], [projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{1}], [A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_distinct_rows():
   {==}
@@ -1600,22 +1590,22 @@ def projection_distinct_rows():
 law projection_multi_key_order:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("a"), None{}), projection_item(projection_var("b"), None{})],
+      [projection_item(A.expr_variable{"a"}, None{}), projection_item(A.expr_variable{"b"}, None{})],
       None{},
-      [projection_sort(projection_var("a"), A.sort_ascending{}), projection_sort(projection_var("b"), A.sort_descending{})],
+      [A.cypher_sort_item{A.expr_variable{"a"}, A.sort_ascending{}}, A.cypher_sort_item{A.expr_variable{"b"}, A.sort_descending{}}],
       None{}, None{}, False{}
     ),
     [
-      [R.binding("a", projection_integer(2)), R.binding("b", projection_integer(1))],
-      [R.binding("a", projection_integer(1)), R.binding("b", projection_integer(1))],
-      [R.binding("a", projection_integer(2)), R.binding("b", projection_integer(3))],
-      [R.binding("a", projection_integer(1)), R.binding("b", projection_integer(2))],
+      [R.cypher_binding{"a", A.cypher_integer{2}}, R.cypher_binding{"b", A.cypher_integer{1}}],
+      [R.cypher_binding{"a", A.cypher_integer{1}}, R.cypher_binding{"b", A.cypher_integer{1}}],
+      [R.cypher_binding{"a", A.cypher_integer{2}}, R.cypher_binding{"b", A.cypher_integer{3}}],
+      [R.cypher_binding{"a", A.cypher_integer{1}}, R.cypher_binding{"b", A.cypher_integer{2}}],
     ]
   ) == R.eval_ok{[
-    [projection_integer(1), projection_integer(2)],
-    [projection_integer(1), projection_integer(1)],
-    [projection_integer(2), projection_integer(3)],
-    [projection_integer(2), projection_integer(1)],
+    [A.cypher_integer{1}, A.cypher_integer{2}],
+    [A.cypher_integer{1}, A.cypher_integer{1}],
+    [A.cypher_integer{2}, A.cypher_integer{3}],
+    [A.cypher_integer{2}, A.cypher_integer{1}],
   ]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_multi_key_order():
@@ -1624,11 +1614,11 @@ def projection_multi_key_order():
 law projection_orders_by_alias:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), Some{"value"})],
-      None{}, [projection_sort(projection_var("value"), A.sort_descending{})], None{}, None{}, False{}
+      [projection_item(A.expr_variable{"x"}, Some{"value"})],
+      None{}, [A.cypher_sort_item{A.expr_variable{"value"}, A.sort_descending{}}], None{}, None{}, False{}
     ),
     [projection_number_row(1), projection_number_row(3), projection_number_row(2)]
-  ) == R.eval_ok{[[projection_integer(3)], [projection_integer(2)], [projection_integer(1)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{3}], [A.cypher_integer{2}], [A.cypher_integer{1}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_orders_by_alias():
   {==}
@@ -1636,13 +1626,13 @@ def projection_orders_by_alias():
 law projection_aggregate_order_uses_group_rows:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("g"), None{}), projection_item(projection_aggregate("sum", projection_var("x")), Some{"total"})],
-      None{}, [projection_sort(projection_aggregate("sum", projection_var("x")), A.sort_descending{})], None{}, None{}, False{}
+      [projection_item(A.expr_variable{"g"}, None{}), projection_item(projection_aggregate("sum", A.expr_variable{"x"}), Some{"total"})],
+      None{}, [A.cypher_sort_item{projection_aggregate("sum", A.expr_variable{"x"}), A.sort_descending{}}], None{}, None{}, False{}
     ),
     [projection_group_row("a", 1), projection_group_row("b", 2), projection_group_row("a", 3), projection_group_row("b", 4)]
   ) == R.eval_ok{[
-    [A.cypher_string{"b"}, projection_integer(6)],
-    [A.cypher_string{"a"}, projection_integer(4)],
+    [A.cypher_string{"b"}, A.cypher_integer{6}],
+    [A.cypher_string{"a"}, A.cypher_integer{4}],
   ]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_aggregate_order_uses_group_rows():
@@ -1651,19 +1641,19 @@ def projection_aggregate_order_uses_group_rows():
 law projection_skip_and_limit:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
-      None{}, [projection_sort(projection_var("x"), A.sort_ascending{})],
+      [projection_item(A.expr_variable{"x"}, None{})],
+      None{}, [A.cypher_sort_item{A.expr_variable{"x"}, A.sort_ascending{}}],
       Some{projection_int_expr(1)}, Some{projection_int_expr(2)}, False{}
     ),
     [projection_number_row(4), projection_number_row(1), projection_number_row(3), projection_number_row(2)]
-  ) == R.eval_ok{[[projection_integer(2)], [projection_integer(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_skip_and_limit():
   {==}
 
 law projection_empty_nonaggregate:
   {projection_law_check(
-    projection_plain([projection_item(projection_var("x"), None{})]),
+    projection_plain([projection_item(A.expr_variable{"x"}, None{})]),
     Nil{}
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
@@ -1674,10 +1664,10 @@ law projection_empty_global_aggregate:
   {projection_law_check(
     projection_plain([
       projection_item(A.expr_count_star{}, Some{"n"}),
-      projection_item(projection_aggregate("collect", projection_var("x")), Some{"xs"}),
+      projection_item(projection_aggregate("collect", A.expr_variable{"x"}), Some{"xs"}),
     ]),
     Nil{}
-  ) == R.eval_ok{[[projection_integer(0), A.cypher_list{Nil{}}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+  ) == R.eval_ok{[[A.cypher_integer{0}, A.cypher_list{Nil{}}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_empty_global_aggregate():
   {==}
@@ -1685,8 +1675,8 @@ def projection_empty_global_aggregate():
 law projection_empty_grouped_aggregate:
   {projection_law_check(
     projection_plain([
-      projection_item(projection_var("g"), None{}),
-      projection_item(projection_aggregate("count", projection_var("x")), Some{"n"}),
+      projection_item(A.expr_variable{"g"}, None{}),
+      projection_item(projection_aggregate("count", A.expr_variable{"x"}), Some{"n"}),
     ]),
     Nil{}
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
@@ -1697,14 +1687,14 @@ def projection_empty_grouped_aggregate():
 law projection_group_source_rows:
   {projection_law_first(
     projection_plain([
-      projection_item(projection_var("g"), None{}),
-      projection_item(projection_aggregate("sum", projection_var("x")), Some{"total"}),
+      projection_item(A.expr_variable{"g"}, None{}),
+      projection_item(projection_aggregate("sum", A.expr_variable{"x"}), Some{"total"}),
     ]),
     [projection_group_row("a", 1), projection_group_row("a", 2)]
   ) == Some{cypher_projected_row{
-    [R.binding("g", A.cypher_string{"a"}), R.binding("total", projection_integer(3))],
+    [R.cypher_binding{"g", A.cypher_string{"a"}}, R.cypher_binding{"total", A.cypher_integer{3}}],
     [projection_group_row("a", 1), projection_group_row("a", 2)],
-    [A.cypher_string{"a"}, projection_integer(3)],
+    [A.cypher_string{"a"}, A.cypher_integer{3}],
   }} : Maybe<&2, CypherProjectedRow>}
 
 def projection_group_source_rows():
@@ -1713,8 +1703,8 @@ def projection_group_source_rows():
 law projection_non_boolean_where_error:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
-      Some{projection_var("x")}, Nil{}, None{}, None{}, False{}
+      [projection_item(A.expr_variable{"x"}, None{})],
+      Some{A.expr_variable{"x"}}, Nil{}, None{}, None{}, False{}
     ),
     [projection_number_row(1)]
   ) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
@@ -1724,7 +1714,7 @@ def projection_non_boolean_where_error():
 
 law projection_unbound_variable_error:
   {projection_law_check(
-    projection_plain([projection_item(projection_var("missing"), None{})]),
+    projection_plain([projection_item(A.expr_variable{"missing"}, None{})]),
     [projection_number_row(1)]
   ) == R.eval_error{R.runtime_unbound_variable{"missing"}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
@@ -1733,7 +1723,7 @@ def projection_unbound_variable_error():
 
 law projection_invalid_aggregate_error:
   {projection_law_check(
-    projection_plain([projection_item(projection_aggregate("sum", projection_var("x")), None{})]),
+    projection_plain([projection_item(projection_aggregate("sum", A.expr_variable{"x"}), None{})]),
     [projection_row("x", A.cypher_string{"bad"})]
   ) == R.eval_error{R.runtime_invalid_aggregate{"sum"}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
@@ -1742,7 +1732,7 @@ def projection_invalid_aggregate_error():
 
 law projection_aggregate_arity_error:
   {projection_law_check(
-    projection_plain([projection_item(A.expr_function{"count", [projection_var("x"), projection_var("x")], False{}}, None{})]),
+    projection_plain([projection_item(A.expr_function{"count", [A.expr_variable{"x"}, A.expr_variable{"x"}], False{}}, None{})]),
     [projection_number_row(1)]
   ) == R.eval_error{R.runtime_function_arity{"count", 1, 2}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
@@ -1752,8 +1742,8 @@ def projection_aggregate_arity_error():
 law projection_skip_type_error:
   {projection_law_check(
     projection_fixture(
-      [projection_item(projection_var("x"), None{})],
-      None{}, Nil{}, Some{projection_lit(A.cypher_string{"bad"})}, None{}, False{}
+      [projection_item(A.expr_variable{"x"}, None{})],
+      None{}, Nil{}, Some{A.expr_literal{A.cypher_string{"bad"}}}, None{}, False{}
     ),
     [projection_number_row(1)]
   ) == R.eval_error{R.runtime_type_error{"integer", "string"}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
@@ -1763,7 +1753,7 @@ def projection_skip_type_error():
 
 law projection_fuel_exhaustion:
   {evaluate_projection(
-    projection_plain([projection_item(projection_var("x"), None{})]),
+    projection_plain([projection_item(A.expr_variable{"x"}, None{})]),
     [projection_number_row(1)], R.empty_database(), Nil{}, 0n
   ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<CypherProjectionResult>}
 

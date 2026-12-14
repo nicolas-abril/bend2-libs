@@ -239,6 +239,7 @@ def runtime_string_length(+text: String) -> U32:
 def empty_database() -> CypherDatabase:
   cypher_database{Nil{}, Nil{}}
 
+# a parameter binding (the TCK files tools/tck.py generates use it)
 def binding(name: String, value: A.CypherValue) -> CypherBinding:
   cypher_binding{name, value}
 
@@ -853,6 +854,16 @@ def path_relationships(items: List<&2, A.CypherValue>) -> List<&2, A.CypherValue
       A.cypher_relationship{relationship} <> path_relationships(rest)
     case _ <> rest:
       path_relationships(rest)
+
+def value_is_true(value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_bool{True{}}:
+      True{}
+    case _:
+      False{}
+
+def type_error(+expected: String, +value: A.CypherValue) -> CypherEval<A.CypherValue>:
+  eval_error{runtime_type_error{expected, value_type(value)}}
 
 # --- Runtime laws ------------------------------------------------------------
 

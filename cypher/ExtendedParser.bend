@@ -278,19 +278,6 @@ type CypherExprMode is Data:
     minimum: U32,
   }
 
-def peek_next_token(state: P.CypherParseState) -> T.CypherToken:
-  match state:
-    case P.cypher_parse_state{tokens, _, fallback_offset}:
-      match tokens:
-        case _ <> rest:
-          match rest:
-            case Nil{}:
-              P.eof_token(fallback_offset)
-            case token <> _:
-              token
-        case Nil{}:
-          P.eof_token(fallback_offset)
-
 def float_atom_result(
   result: Maybe<&2, FL.F64>,
   +state: P.CypherParseState
@@ -662,11 +649,6 @@ def mp_kind_is(+token: T.CypherToken, +which: U32) -> Bool:
     case _:
       False{}
 
-def mp_token_offset(token: T.CypherToken) -> U32:
-  match token:
-    case T.cypher_token{_, _, offset}:
-      offset
-
 def mp_head_is(tokens: List<&2, T.CypherToken>, which: U32) -> Bool:
   match tokens:
     case Nil{}:
@@ -720,8 +702,8 @@ def mp_dot_item(+var: String, +dot: T.CypherToken, +rest: List<&2, T.CypherToken
       Bool.pick(
         CypherMapProjStep,
         mp_kind_is(name, 4),
-        mp_step{[T.cypher_token{T.token_backtick_identifier{"$star"}, "`$star`", mp_token_offset(dot)}, mp_sym(T.symbol_colon{}, mp_token_offset(dot)), T.cypher_token{T.token_keyword{T.keyword_true{}}, "true", mp_token_offset(dot)}], after, depth, False{}, False{}},
-        mp_step{[name, mp_sym(T.symbol_colon{}, mp_token_offset(dot)), T.cypher_token{T.token_identifier{var}, var, mp_token_offset(dot)}, dot, name], after, depth, False{}, False{}}
+        mp_step{[T.cypher_token{T.token_backtick_identifier{"$star"}, "`$star`", P.token_offset(dot)}, mp_sym(T.symbol_colon{}, P.token_offset(dot)), T.cypher_token{T.token_keyword{T.keyword_true{}}, "true", P.token_offset(dot)}], after, depth, False{}, False{}},
+        mp_step{[name, mp_sym(T.symbol_colon{}, P.token_offset(dot)), T.cypher_token{T.token_identifier{var}, var, P.token_offset(dot)}, dot, name], after, depth, False{}, False{}}
       )
     case Nil{}:
       mp_plain(dot, rest, depth)
@@ -743,7 +725,7 @@ def mp_rewrite_step(
       Bool.pick(
         CypherMapProjStep,
         Bool.and(mp_kind_is(token, 6), mp_item_end(rest)),
-        mp_step{[token, mp_sym(T.symbol_colon{}, mp_token_offset(token)), token], rest, depth, False{}, False{}},
+        mp_step{[token, mp_sym(T.symbol_colon{}, P.token_offset(token)), token], rest, depth, False{}, False{}},
         mp_plain(token, rest, depth)
       )
     ),
@@ -2366,7 +2348,7 @@ def parse_expr_go(
                 expr_list_item_start{
                   classify_list_item_start(
                     Bool.or(pattern_expression_start(state), named_pattern_start(state)),
-                    comprehension_variable(token, peek_next_token(state))
+                    comprehension_variable(token, P.peek_next_token(state))
                   ),
                   acc,
                 },
@@ -3238,41 +3220,6 @@ def parse_extended_expression(
     P.binary_accepted(op, 1)
   ))
 
-def parse_extended_end_token(
-  token: T.CypherToken,
-  expr: A.CypherExpr,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherExpr>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{expr, state}
-    case _:
-      P.parse_error{"unexpected token after expression", P.current_offset(state)}
-
-def parse_extended_end(
-  expr: A.CypherExpr,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherExpr>:
-  parse_extended_end_token(P.peek_token(state), expr, state)
-
-def parse_extended_expression_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherExpr>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherExpr,
-        A.CypherExpr,
-        parse_extended_expression(state, 1073741824n),
-        expr => +next_state => parse_extended_end(expr, next_state)
-      )
-
-# a pattern in a clause (MATCH, CREATE, MERGE): comma-separated parts
 def parse_pattern(+state: P.CypherParseState) -> P.CypherParse<A.CypherPattern>:
   +token = P.peek_token(state)
   +op = P.binary_op_from_token(token)
@@ -3303,7 +3250,7 @@ def parse_update_property_expression(
   ))
 
 def parse_extended_expression_text(+text: String) -> P.CypherParse<A.CypherExpr>:
-  parse_extended_expression_lex(L.lex(text), text)
+  P.parse_whole(~A.CypherExpr, ~(state => parse_extended_expression(state, 1073741824n)), "expression", text)
 
 def parsed_extended_value(
   result: P.CypherParse<A.CypherExpr>

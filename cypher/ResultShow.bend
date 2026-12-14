@@ -18,11 +18,6 @@ def show_columns_go(columns: List<&2, String>, first: Bool) -> String:
 def show_columns(columns: List<&2, String>) -> String:
   show_columns_go(columns, True{})
 
-def projected_values(row: P.CypherProjectedRow) -> List<&2, A.CypherValue>:
-  match row:
-    case P.cypher_projected_row{_, _, values}:
-      values
-
 def show_rows_go(
   rows: List<&2, P.CypherProjectedRow>,
   first: Bool
@@ -32,7 +27,7 @@ def show_rows_go(
       ""
     case row <> rest:
       +prefix = Bool.pick(String, first, "", "\n")
-      prefix ++ S.show_values(projected_values(row)) ++ show_rows_go(rest, False{})
+      prefix ++ S.show_values(P.projected_row_values(row)) ++ show_rows_go(rest, False{})
 
 def show_query_result(result: Q.CypherQueryResult) -> String:
   match result:

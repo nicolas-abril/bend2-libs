@@ -195,13 +195,6 @@ def pair_get(+key: String, pairs: List<&2, SPair>) -> Maybe<&2, String>:
     case spair{name, +col} <> rest:
       Bool.pick(Maybe<&2, String>, String.eq(name, key), Some{col}, pair_get(key, rest))
 
-def maybe_list(+value: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
-  match value:
-    case None{}:
-      Nil{}
-    case Some{expr}:
-      [expr]
-
 def maybe_is_some(+value: Maybe<&2, A.CypherExpr>) -> Bool:
   match value:
     case None{}:
@@ -272,12 +265,12 @@ def pattern_svars(+pattern: A.CypherPattern) -> List<&2, SVar>:
 def node_exprs(+node: A.CypherNodePattern) -> List<&2, A.CypherExpr>:
   match node:
     case A.cypher_node_pattern{_, _, properties, predicate}:
-      List.append(&2, A.CypherExpr, maybe_list(properties), maybe_list(predicate))
+      List.append(&2, A.CypherExpr, A.maybe_list(properties), A.maybe_list(predicate))
 
 def rel_exprs(+rel: A.CypherRelationshipPattern) -> List<&2, A.CypherExpr>:
   match rel:
     case A.cypher_relationship_pattern{_, _, _, _, properties, predicate}:
-      List.append(&2, A.CypherExpr, maybe_list(properties), maybe_list(predicate))
+      List.append(&2, A.CypherExpr, A.maybe_list(properties), A.maybe_list(predicate))
 
 def segments_exprs(segments: List<&2, A.CypherRelationshipSegment>) -> List<&2, A.CypherExpr>:
   match segments:
@@ -426,19 +419,12 @@ def check_update_rels(+directed: Bool, rels: List<&2, A.CypherRelationshipPatter
 
 # --- Expressions: structure ----------------------------------------------------
 
-def map_entry_values(entries: List<&2, A.CypherMapEntryExpr>) -> List<&2, A.CypherExpr>:
-  match entries:
-    case Nil{}:
-      Nil{}
-    case A.cypher_map_entry_expr{_, value} <> rest:
-      value <> map_entry_values(rest)
-
 def case_branch_exprs(branches: List<&2, A.CypherCaseBranch>) -> List<&2, A.CypherExpr>:
   match branches:
     case Nil{}:
       Nil{}
     case A.cypher_case_branch{input, when, then} <> rest:
-      List.append(&2, A.CypherExpr, maybe_list(input), when <> then <> case_branch_exprs(rest))
+      List.append(&2, A.CypherExpr, A.maybe_list(input), when <> then <> case_branch_exprs(rest))
 
 def expr_children(+expr: A.CypherExpr) -> List<&2, A.CypherExpr>:
   match expr:
@@ -446,22 +432,22 @@ def expr_children(+expr: A.CypherExpr) -> List<&2, A.CypherExpr>:
     case A.expr_label_test{base, _}: [base]
     case A.expr_index{base, index}: [base, index]
     case A.expr_slice{base, start, end, step}:
-      base <> List.append(&2, A.CypherExpr, maybe_list(start), List.append(&2, A.CypherExpr, maybe_list(end), maybe_list(step)))
+      base <> List.append(&2, A.CypherExpr, A.maybe_list(start), List.append(&2, A.CypherExpr, A.maybe_list(end), A.maybe_list(step)))
     case A.expr_unary{_, arg}: [arg]
     case A.expr_binary{_, left, right}: [left, right]
     case A.expr_function{_, args, _}: args
     case A.expr_case{input, branches, fallback}:
-      List.append(&2, A.CypherExpr, maybe_list(input), List.append(&2, A.CypherExpr, case_branch_exprs(branches), maybe_list(fallback)))
+      List.append(&2, A.CypherExpr, A.maybe_list(input), List.append(&2, A.CypherExpr, case_branch_exprs(branches), A.maybe_list(fallback)))
     case A.expr_list{items}: items
-    case A.expr_map{items}: map_entry_values(items)
+    case A.expr_map{items}: A.map_entry_values(items)
     case A.expr_list_comprehension{_, list, where_expr, projection}:
-      list <> projection <> maybe_list(where_expr)
+      list <> projection <> A.maybe_list(where_expr)
     case A.expr_pattern{pattern}: pattern_exprs(pattern)
     case A.expr_quantifier{_, _, list, where_expr}: [list, where_expr]
     case A.expr_reduce{_, init, _, list, expression}: [init, list, expression]
     case A.expr_exists{pattern}: pattern_exprs(pattern)
     case A.expr_pattern_comprehension{_, pattern, where_expr, projection}:
-      projection <> List.append(&2, A.CypherExpr, maybe_list(where_expr), pattern_exprs(pattern))
+      projection <> List.append(&2, A.CypherExpr, A.maybe_list(where_expr), pattern_exprs(pattern))
     case _: Nil{}
 
 def fn_is_aggregate(+name: String) -> Bool:
@@ -570,12 +556,6 @@ def grouping_ok(+keys: List<&2, String>, +expr: A.CypherExpr) -> Bool:
 def tag_in(+t: SType, +tags: List<&2, U32>) -> Bool:
   List.contains(~U32, ~U32.is_eq, tags, st_tag(t))
 
-def sem_ok(+t: SType) -> R.CypherEval<SType>:
-  R.eval_ok{t}
-
-def sem_fail(+error: R.CypherRuntimeError) -> R.CypherEval<SType>:
-  R.eval_error{error}
-
 def sbind(+result: R.CypherEval<SType>, next: SType -> R.CypherEval<SType>) -> R.CypherEval<SType>:
   match result:
     case R.eval_error{error}:
@@ -586,33 +566,33 @@ def sbind(+result: R.CypherEval<SType>, next: SType -> R.CypherEval<SType>) -> R
 def sx_variable(+name: String, +found: Maybe<&2, SType>) -> R.CypherEval<SType>:
   match found:
     case None{}:
-      sem_fail(serr("UndefinedVariable"))
+      R.eval_error{serr("UndefinedVariable")}
     case Some{t}:
-      sem_ok(t)
+      R.eval_ok{t}
 
 def property_type(+t: SType) -> R.CypherEval<SType>:
   match t:
-    case st_path{}: sem_fail(serr("InvalidArgumentType"))
-    case st_bool{}: sem_fail(terr("InvalidArgumentType"))
-    case st_int{}: sem_fail(terr("InvalidArgumentType"))
-    case st_float{}: sem_fail(terr("InvalidArgumentType"))
-    case st_string{}: sem_fail(terr("InvalidArgumentType"))
-    case st_list{_}: sem_fail(terr("InvalidArgumentType"))
+    case st_path{}: R.eval_error{serr("InvalidArgumentType")}
+    case st_bool{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_int{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_float{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_string{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_list{_}: R.eval_error{terr("InvalidArgumentType")}
     # a stored property (or a component of one) is never a node or relationship;
     # a map entry, or a key of a value not known statically, can be one
-    case st_node{}: sem_ok(st_value{})
-    case st_rel{}: sem_ok(st_value{})
-    case st_value{}: sem_ok(st_value{})
-    case _: sem_ok(st_any{})
+    case st_node{}: R.eval_ok{st_value{}}
+    case st_rel{}: R.eval_ok{st_value{}}
+    case st_value{}: R.eval_ok{st_value{}}
+    case _: R.eval_ok{st_any{}}
 
 def index_type(+t: SType) -> R.CypherEval<SType>:
   match t:
-    case st_bool{}: sem_fail(terr("InvalidArgumentType"))
-    case st_int{}: sem_fail(terr("InvalidArgumentType"))
-    case st_float{}: sem_fail(terr("InvalidArgumentType"))
-    case st_string{}: sem_fail(terr("InvalidArgumentType"))
-    case st_list{elem}: sem_ok(elem)
-    case _: sem_ok(st_any{})
+    case st_bool{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_int{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_float{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_string{}: R.eval_error{terr("InvalidArgumentType")}
+    case st_list{elem}: R.eval_ok{elem}
+    case _: R.eval_ok{st_any{}}
 
 def slice_type(+t: SType) -> SType:
   match t:
@@ -624,8 +604,8 @@ def logic_type(+left: SType, +right: SType) -> R.CypherEval<SType>:
   Bool.pick(
     R.CypherEval<SType>,
     Bool.or(st_non_boolean(left), st_non_boolean(right)),
-    sem_fail(serr("InvalidArgumentType")),
-    sem_ok(st_bool{})
+    R.eval_error{serr("InvalidArgumentType")},
+    R.eval_ok{st_bool{}}
   )
 
 def numeric_type(+left: SType, +right: SType) -> SType:
@@ -649,13 +629,13 @@ def arithmetic_bad(+t: SType) -> Bool:
 def arithmetic_type(+op: A.CypherBinaryOp, +left: SType, +right: SType) -> R.CypherEval<SType>:
   match op:
     case A.binary_add{}:
-      sem_ok(add_type(left, right))
+      R.eval_ok{add_type(left, right)}
     case _:
       Bool.pick(
         R.CypherEval<SType>,
         Bool.or(arithmetic_bad(left), arithmetic_bad(right)),
-        sem_fail(serr("InvalidArgumentType")),
-        sem_ok(numeric_type(left, right))
+        R.eval_error{serr("InvalidArgumentType")},
+        R.eval_ok{numeric_type(left, right)}
       )
 
 def binary_type(+op: A.CypherBinaryOp, +left: SType, +right: SType) -> R.CypherEval<SType>:
@@ -664,14 +644,14 @@ def binary_type(+op: A.CypherBinaryOp, +left: SType, +right: SType) -> R.CypherE
     case A.binary_xor{}: logic_type(left, right)
     case A.binary_and{}: logic_type(left, right)
     case A.binary_in{}:
-      Bool.pick(R.CypherEval<SType>, tag_in(right, [2, 3, 4, 5, 7, 8, 9, 10]), sem_fail(serr("InvalidArgumentType")), sem_ok(st_bool{}))
+      Bool.pick(R.CypherEval<SType>, tag_in(right, [2, 3, 4, 5, 7, 8, 9, 10]), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{st_bool{}})
     case A.binary_add{}: arithmetic_type(op, left, right)
     case A.binary_sub{}: arithmetic_type(op, left, right)
     case A.binary_mul{}: arithmetic_type(op, left, right)
     case A.binary_div{}: arithmetic_type(op, left, right)
     case A.binary_mod{}: arithmetic_type(op, left, right)
     case A.binary_pow{}: arithmetic_type(op, left, right)
-    case _: sem_ok(st_bool{})
+    case _: R.eval_ok{st_bool{}}
 
 def binary_is_logic(+op: A.CypherBinaryOp) -> Bool:
   match op:
@@ -683,9 +663,9 @@ def binary_is_logic(+op: A.CypherBinaryOp) -> Bool:
 def unary_type(+op: A.CypherUnaryOp, +t: SType) -> R.CypherEval<SType>:
   match op:
     case A.unary_not{}:
-      Bool.pick(R.CypherEval<SType>, st_non_boolean(t), sem_fail(serr("InvalidArgumentType")), sem_ok(st_bool{}))
+      Bool.pick(R.CypherEval<SType>, st_non_boolean(t), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{st_bool{}})
     case _:
-      sem_ok(numeric_type(t, st_int{}))
+      R.eval_ok{numeric_type(t, st_int{})}
 
 def fn_known_names() -> List<&2, String>:
   [
@@ -796,7 +776,7 @@ def fn_known(+name: String) -> Bool:
   )
 
 def checked_type(+bad: Bool, +result: SType) -> R.CypherEval<SType>:
-  Bool.pick(R.CypherEval<SType>, bad, sem_fail(serr("InvalidArgumentType")), sem_ok(result))
+  Bool.pick(R.CypherEval<SType>, bad, R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{result})
 
 # The type of a function call from its first argument's type.
 def fn_type(+name: String, +arg: SType) -> R.CypherEval<SType>:
@@ -805,32 +785,32 @@ def fn_type(+name: String, +arg: SType) -> R.CypherEval<SType>:
     case "type": checked_type(tag_in(arg, [2, 3, 4, 5, 6, 7, 8, 10]), st_string{})
     case "length": checked_type(tag_in(arg, [2, 3, 4, 7, 8, 9]), st_int{})
     case "properties": checked_type(tag_in(arg, [2, 3, 4, 5, 6, 10]), st_map{})
-    case "nodes": sem_ok(st_list{st_node{}})
-    case "relationships": sem_ok(st_list{st_rel{}})
-    case "collect": sem_ok(st_list{arg})
-    case "head": sem_ok(st_elem(arg))
-    case "last": sem_ok(st_elem(arg))
-    case "count": sem_ok(st_int{})
+    case "nodes": R.eval_ok{st_list{st_node{}}}
+    case "relationships": R.eval_ok{st_list{st_rel{}}}
+    case "collect": R.eval_ok{st_list{arg}}
+    case "head": R.eval_ok{st_elem(arg)}
+    case "last": R.eval_ok{st_elem(arg)}
+    case "count": R.eval_ok{st_int{}}
     case "size": checked_type(tag_in(arg, [2, 3, 4, 7, 8, 9, 10]), st_int{})
-    case "id": sem_ok(st_int{})
-    case "tostring": sem_ok(st_string{})
-    case "tointeger": sem_ok(st_int{})
-    case "tofloat": sem_ok(st_float{})
-    case "toboolean": sem_ok(st_bool{})
-    case "startnode": sem_ok(st_node{})
-    case "endnode": sem_ok(st_node{})
-    case "keys": sem_ok(st_list{st_string{}})
-    case "range": sem_ok(st_list{st_int{}})
-    case "split": sem_ok(st_list{st_string{}})
-    case "tolower": sem_ok(st_string{})
-    case "toupper": sem_ok(st_string{})
+    case "id": R.eval_ok{st_int{}}
+    case "tostring": R.eval_ok{st_string{}}
+    case "tointeger": R.eval_ok{st_int{}}
+    case "tofloat": R.eval_ok{st_float{}}
+    case "toboolean": R.eval_ok{st_bool{}}
+    case "startnode": R.eval_ok{st_node{}}
+    case "endnode": R.eval_ok{st_node{}}
+    case "keys": R.eval_ok{st_list{st_string{}}}
+    case "range": R.eval_ok{st_list{st_int{}}}
+    case "split": R.eval_ok{st_list{st_string{}}}
+    case "tolower": R.eval_ok{st_string{}}
+    case "toupper": R.eval_ok{st_string{}}
     case "isempty": checked_type(tag_in(arg, [8, 9, 10]), st_bool{})
-    case _: sem_ok(st_any{})
+    case _: R.eval_ok{st_any{}}
 
 def agg_gate(+agg: SAgg, +result: R.CypherEval<SType>) -> R.CypherEval<SType>:
   match agg:
-    case sagg_forbidden{}: sem_fail(serr("InvalidAggregation"))
-    case sagg_inside{}: sem_fail(serr("NestedAggregation"))
+    case sagg_forbidden{}: R.eval_error{serr("InvalidAggregation")}
+    case sagg_inside{}: R.eval_error{serr("NestedAggregation")}
     case sagg_allowed{}: result
 
 def agg_is_inside(+agg: SAgg) -> Bool:
@@ -851,7 +831,7 @@ def case_whens(branches: List<&2, A.CypherCaseBranch>) -> List<&2, A.CypherExpr>
     case Nil{}:
       Nil{}
     case A.cypher_case_branch{input, when, _} <> rest:
-      List.append(&2, A.CypherExpr, maybe_list(input), when <> case_whens(rest))
+      List.append(&2, A.CypherExpr, A.maybe_list(input), when <> case_whens(rest))
 
 def case_thens(branches: List<&2, A.CypherCaseBranch>) -> List<&2, A.CypherExpr>:
   match branches:
@@ -953,11 +933,11 @@ def sx_fn_finish(c: SFnClass, +lname: String, +agg: SAgg, +targs: R.CypherEval<S
     case sfn_aggregate{}:
       agg_gate(agg, sbind(targs, t => fn_type(lname, st_elem(t))))
     case sfn_rand_in_aggregate{}:
-      sem_fail(serr("NonConstantExpression"))
+      R.eval_error{serr("NonConstantExpression")}
     case sfn_known{}:
       sbind(targs, t => fn_type(lname, st_elem(t)))
     case sfn_unknown{}:
-      sem_fail(serr("UnknownFunction"))
+      R.eval_error{serr("UnknownFunction")}
 
 def sx(
   +fuel: Nat,
@@ -968,27 +948,27 @@ def sx(
 ) -> R.CypherEval<SType>:
   match fuel:
     case 0n:
-      sem_ok(st_any{})
+      R.eval_ok{st_any{}}
     case 1n+f:
       match expr:
         case A.expr_literal{value}:
-          sem_ok(value_stype(value))
+          R.eval_ok{value_stype(value)}
         case A.expr_variable{name}:
           sx_variable(name, scope_get(name, scope))
         case A.expr_parameter{_}:
-          sem_ok(st_any{})
+          R.eval_ok{st_any{}}
         case A.expr_property{base, _}:
           sbind(sx(f, scope, False{}, agg, base), t => property_type(t))
         case A.expr_label_test{base, _}:
-          sbind(sx(f, scope, False{}, agg, base), t => sem_ok(st_bool{}))
+          sbind(sx(f, scope, False{}, agg, base), t => R.eval_ok{st_bool{}})
         case A.expr_index{base, index}:
           sbind(sx(f, scope, False{}, agg, base), +tb => sbind(sx(f, scope, False{}, agg, index), ti => index_type(tb)))
         case A.expr_slice{base, start, end, step}:
           sbind(
             sx(f, scope, False{}, agg, base),
             +tb => sbind(
-              sx(f, scope, False{}, agg, A.expr_list{List.append(&2, A.CypherExpr, maybe_list(start), List.append(&2, A.CypherExpr, maybe_list(end), maybe_list(step)))}),
-              ti => sem_ok(slice_type(tb))
+              sx(f, scope, False{}, agg, A.expr_list{List.append(&2, A.CypherExpr, A.maybe_list(start), List.append(&2, A.CypherExpr, A.maybe_list(end), A.maybe_list(step)))}),
+              ti => R.eval_ok{slice_type(tb)}
             )
           )
         case A.expr_unary{+op, arg}:
@@ -1008,29 +988,29 @@ def sx(
           )
         case A.expr_case{input, branches, fallback}:
           sbind(
-            sx(f, scope, False{}, agg, A.expr_list{List.append(&2, A.CypherExpr, maybe_list(input), maybe_list(fallback))}),
+            sx(f, scope, False{}, agg, A.expr_list{List.append(&2, A.CypherExpr, A.maybe_list(input), A.maybe_list(fallback))}),
             t0 => sbind(
               sx(f, scope, True{}, agg, A.expr_list{case_whens(branches)}),
-              t1 => sbind(sx(f, scope, False{}, agg, A.expr_list{case_thens(branches)}), tt => sem_ok(st_elem(tt)))
+              t1 => sbind(sx(f, scope, False{}, agg, A.expr_list{case_thens(branches)}), tt => R.eval_ok{st_elem(tt)})
             )
           )
         case A.expr_list{items}:
           match items:
             case Nil{}:
-              sem_ok(st_list{st_any{}})
+              R.eval_ok{st_list{st_any{}}}
             case head <> +rest:
               sbind(
                 sx(f, scope, pred, agg, head),
-                +th => sbind(sx(f, scope, pred, agg, A.expr_list{rest}), tt => sem_ok(list_cons_type(th, tt, list_is_empty(rest))))
+                +th => sbind(sx(f, scope, pred, agg, A.expr_list{rest}), tt => R.eval_ok{list_cons_type(th, tt, list_is_empty(rest))})
               )
         case A.expr_map{items}:
-          sbind(sx(f, scope, False{}, agg, A.expr_list{map_entry_values(items)}), t => sem_ok(st_map{}))
+          sbind(sx(f, scope, False{}, agg, A.expr_list{A.map_entry_values(items)}), t => R.eval_ok{st_map{}})
         case A.expr_list_comprehension{+variable, list, where_expr, projection}:
           sbind(
             sx(f, scope, False{}, agg, list),
             +tl => sbind(
-              sx(f, svar{variable, st_elem(tl)} <> scope, True{}, agg_local(agg), A.expr_list{maybe_list(where_expr)}),
-              tw => sbind(sx(f, svar{variable, st_elem(tl)} <> scope, False{}, agg_local(agg), projection), tp => sem_ok(st_list{tp}))
+              sx(f, svar{variable, st_elem(tl)} <> scope, True{}, agg_local(agg), A.expr_list{A.maybe_list(where_expr)}),
+              tw => sbind(sx(f, svar{variable, st_elem(tl)} <> scope, False{}, agg_local(agg), projection), tp => R.eval_ok{st_list{tp}})
             )
           )
         case A.expr_pattern{+pattern}:
@@ -1040,13 +1020,13 @@ def sx(
             Bool.pick(
               R.CypherEval<SType>,
               undefined_in(scope, pattern_svars(pattern)),
-              sem_fail(serr("UndefinedVariable")),
-              sbind(sx(f, scope, True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}), t => sem_ok(st_bool{}))
+              R.eval_error{serr("UndefinedVariable")},
+              sbind(sx(f, scope, True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}), t => R.eval_ok{st_bool{}})
             ),
-            sem_fail(serr("UnexpectedSyntax"))
+            R.eval_error{serr("UnexpectedSyntax")}
           )
         case A.expr_count_star{}:
-          agg_gate(agg, sem_ok(st_int{}))
+          agg_gate(agg, R.eval_ok{st_int{}})
         case A.expr_reduce{+accumulator, init, +variable, list, expression}:
           sbind(
             sx(f, scope, False{}, agg, init),
@@ -1058,21 +1038,21 @@ def sx(
         case A.expr_quantifier{_, +variable, list, where_expr}:
           sbind(
             sx(f, scope, False{}, agg, list),
-            tl => sbind(sx(f, svar{variable, st_elem(tl)} <> scope, True{}, agg_local(agg), where_expr), tw => sem_ok(st_bool{}))
+            tl => sbind(sx(f, svar{variable, st_elem(tl)} <> scope, True{}, agg_local(agg), where_expr), tw => R.eval_ok{st_bool{}})
           )
         case A.expr_exists{+pattern}:
-          sbind(sx(f, List.append(&2, SVar, pattern_svars(pattern), scope), True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}), t => sem_ok(st_bool{}))
+          sbind(sx(f, List.append(&2, SVar, pattern_svars(pattern), scope), True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}), t => R.eval_ok{st_bool{}})
         case A.expr_pattern_comprehension{variable, +pattern, where_expr, projection}:
           +inner = List.append(&2, SVar, pattern_svars(pattern), List.append(&2, SVar, path_svars(variable), scope))
           sbind(
             sx(f, scope, False{}, sagg_forbidden{}, A.expr_list{pattern_pred_check_exprs(pattern)}),
             t0 => sbind(
-              sx(f, inner, True{}, sagg_forbidden{}, A.expr_list{List.append(&2, A.CypherExpr, maybe_list(where_expr), pattern_exprs(pattern))}),
-              tw => sbind(sx(f, inner, False{}, agg_local(agg), projection), tp => sem_ok(st_list{tp}))
+              sx(f, inner, True{}, sagg_forbidden{}, A.expr_list{List.append(&2, A.CypherExpr, A.maybe_list(where_expr), pattern_exprs(pattern))}),
+              tw => sbind(sx(f, inner, False{}, agg_local(agg), projection), tp => R.eval_ok{st_list{tp}})
             )
           )
         case _:
-          sem_ok(st_any{})
+          R.eval_ok{st_any{}}
 
 def sx_default(+scope: List<&2, SVar>, +pred: Bool, +agg: SAgg, +expr: A.CypherExpr) -> R.CypherEval<SType>:
   sx(4096n, scope, pred, agg, expr)
@@ -1089,14 +1069,8 @@ def rbind(A: Data, B: Data, +result: R.CypherEval<A>, next: A -> R.CypherEval<B>
     case R.eval_ok{value}:
       next(value)
 
-def scope_fail(+error: R.CypherRuntimeError) -> R.CypherEval<List<&2, SVar>>:
-  R.eval_error{error}
-
-def scope_ok(+scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
-  R.eval_ok{scope}
-
 def bind_existing(+compatible: Bool, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
-  Bool.pick(R.CypherEval<List<&2, SVar>>, compatible, scope_ok(scope), scope_fail(serr("VariableTypeConflict")))
+  Bool.pick(R.CypherEval<List<&2, SVar>>, compatible, R.eval_ok{scope}, R.eval_error{serr("VariableTypeConflict")})
 
 def bind_node(
   +found: Maybe<&2, SType>,
@@ -1108,7 +1082,7 @@ def bind_node(
 ) -> R.CypherEval<List<&2, SVar>>:
   match found:
     case None{}:
-      scope_ok(svar{name, st_node{}} <> scope)
+      R.eval_ok{svar{name, st_node{}} <> scope}
     case Some{t}:
       match mode:
         case smode_match{}:
@@ -1117,7 +1091,7 @@ def bind_node(
           Bool.pick(
             R.CypherEval<List<&2, SVar>>,
             Bool.or(decorated, single),
-            scope_fail(serr("VariableAlreadyBound")),
+            R.eval_error{serr("VariableAlreadyBound")},
             bind_existing(Bool.and(tag_in(t, [0, 1, 8]), Bool.not(st_is_value(t))), scope)
           )
 
@@ -1131,7 +1105,7 @@ def bind_rel(
 ) -> R.CypherEval<List<&2, SVar>>:
   match found:
     case None{}:
-      scope_ok(svar{name, Bool.pick(SType, varlen, st_list{st_rel{}}, st_rel{})} <> scope)
+      R.eval_ok{svar{name, Bool.pick(SType, varlen, st_list{st_rel{}}, st_rel{})} <> scope}
     case Some{t}:
       match mode:
         case smode_match{}:
@@ -1142,19 +1116,19 @@ def bind_rel(
             Bool.pick(
               R.CypherEval<List<&2, SVar>>,
               Bool.and(local, tag_in(t, [9])),
-              scope_fail(serr("RelationshipUniquenessViolation")),
+              R.eval_error{serr("RelationshipUniquenessViolation")},
               bind_existing(Bool.and(tag_in(t, [0, 1, 9]), Bool.not(st_is_value(t))), scope)
             )
           )
         case smode_create{}:
-          scope_fail(serr("VariableAlreadyBound"))
+          R.eval_error{serr("VariableAlreadyBound")}
 
 def bind_path(+name: String, +found: Maybe<&2, SType>, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
   match found:
     case None{}:
-      scope_ok(svar{name, st_path{}} <> scope)
+      R.eval_ok{svar{name, st_path{}} <> scope}
     case Some{_}:
-      scope_fail(serr("VariableAlreadyBound"))
+      R.eval_error{serr("VariableAlreadyBound")}
 
 def bind_go(
   items: List<&2, SBind>,
@@ -1164,7 +1138,7 @@ def bind_go(
 ) -> R.CypherEval<List<&2, SVar>>:
   match items:
     case Nil{}:
-      scope_ok(scope)
+      R.eval_ok{scope}
     case sb_node{+name, decorated, single} <> rest:
       rbind(
         List<&2, SVar>,
@@ -1188,24 +1162,24 @@ def bind_go(
       )
 
 def where_type(+t: SType) -> R.CypherEval<SType>:
-  Bool.pick(R.CypherEval<SType>, st_non_boolean(t), sem_fail(serr("InvalidArgumentType")), sem_ok(st_bool{}))
+  Bool.pick(R.CypherEval<SType>, st_non_boolean(t), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{st_bool{}})
 
 def where_check(+scope: List<&2, SVar>, +where_expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   match where_expr:
     case None{}:
-      sem_ok(st_bool{})
+      R.eval_ok{st_bool{}}
     case Some{expr}:
       sbind(sx_default(scope, True{}, sagg_forbidden{}, expr), t => where_type(t))
 
 def after_type(+result: R.CypherEval<SType>, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
-  rbind(SType, List<&2, SVar>, result, t => scope_ok(scope))
+  rbind(SType, List<&2, SVar>, result, t => R.eval_ok{scope})
 
 # A node pattern's own WHERE ((n:L WHERE n.x > 1)) sees the variables bound
 # before the pattern and the node's own, not the pattern's other variables.
 def preds_check(preds: List<&2, SPred>, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
   match preds:
     case Nil{}:
-      sem_ok(st_bool{})
+      R.eval_ok{st_bool{}}
     case spred{vars, expr} <> rest:
       sbind(sx_default(List.append(&2, SVar, vars, scope), True{}, sagg_forbidden{}, expr), t => preds_check(rest, scope))
 
@@ -1282,12 +1256,12 @@ def merge_action_exprs(actions: List<&2, A.CypherMergeAction>) -> List<&2, A.Cyp
       List.append(&2, A.CypherExpr, set_item_exprs(items), merge_action_exprs(rest))
 
 def delete_type(+t: SType) -> R.CypherEval<SType>:
-  Bool.pick(R.CypherEval<SType>, tag_in(t, [2, 3, 4, 5, 7]), sem_fail(serr("InvalidArgumentType")), sem_ok(t))
+  Bool.pick(R.CypherEval<SType>, tag_in(t, [2, 3, 4, 5, 7]), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{t})
 
 def delete_check(+scope: List<&2, SVar>, exprs: List<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   match exprs:
     case Nil{}:
-      sem_ok(st_any{})
+      R.eval_ok{st_any{}}
     case expr <> rest:
       sbind(sx_default(scope, False{}, sagg_forbidden{}, expr), t => sbind(delete_type(t), t2 => delete_check(scope, rest)))
 
@@ -1313,21 +1287,21 @@ def item_column(+item: A.CypherReturnItem) -> String:
 def item_svar(star: Bool, +scope: List<&2, SVar>, +item: A.CypherReturnItem) -> R.CypherEval<List<&2, SVar>>:
   match star:
     case True{}:
-      scope_ok(Nil{})
+      R.eval_ok{Nil{}}
     case False{}:
-      rbind(SType, List<&2, SVar>, sx_default(scope, False{}, sagg_allowed{}, item_expr(item)), t => scope_ok([svar{item_column(item), t}]))
+      rbind(SType, List<&2, SVar>, sx_default(scope, False{}, sagg_allowed{}, item_expr(item)), t => R.eval_ok{[svar{item_column(item), t}]})
 
 def items_svars(+scope: List<&2, SVar>, items: List<&2, A.CypherReturnItem>) -> R.CypherEval<List<&2, SVar>>:
   match items:
     case Nil{}:
-      scope_ok(Nil{})
+      R.eval_ok{Nil{}}
     case +item <> +rest:
       # the item first (its error wins), then the rest, once
       rbind(
         List<&2, SVar>,
         List<&2, SVar>,
         item_svar(item_is_star(item), scope, item),
-        head => rbind(List<&2, SVar>, List<&2, SVar>, items_svars(scope, rest), more => scope_ok(List.append(&2, SVar, head, more)))
+        head => rbind(List<&2, SVar>, List<&2, SVar>, items_svars(scope, rest), more => R.eval_ok{List.append(&2, SVar, head, more)})
       )
 
 def items_have_aggregate(items: List<&2, A.CypherReturnItem>) -> Bool:
@@ -1419,13 +1393,6 @@ def maybe_variable(+found: Maybe<&2, String>, +fallback: A.CypherExpr) -> A.Cyph
     case Some{col}:
       A.expr_variable{col}
 
-def expr_list_items(+expr: A.CypherExpr) -> List<&2, A.CypherExpr>:
-  match expr:
-    case A.expr_list{items}: items
-    case _: Nil{}
-
-# Replaces each subexpression that a projection item projects by the item's
-# column, as ORDER BY and WITH ... WHERE see them.
 def rewrite_projected(+fuel: Nat, +pairs: List<&2, SPair>, +top: Bool, +expr: A.CypherExpr) -> A.CypherExpr:
   match fuel:
     case 0n:
@@ -1445,13 +1412,13 @@ def rewrite_projected(+fuel: Nat, +pairs: List<&2, SPair>, +top: Bool, +expr: A.
             case A.expr_index{base, index}:
               A.expr_index{rewrite_projected(f, pairs, True{}, base), rewrite_projected(f, pairs, True{}, index)}
             case A.expr_function{name, args, distinct}:
-              A.expr_function{name, expr_list_items(rewrite_projected(f, pairs, False{}, A.expr_list{args})), distinct}
+              A.expr_function{name, PRJ.projection_expr_list_items(rewrite_projected(f, pairs, False{}, A.expr_list{args})), distinct}
             case A.expr_list{items}:
               match items:
                 case Nil{}:
                   A.expr_list{Nil{}}
                 case head <> rest:
-                  A.expr_list{rewrite_projected(f, pairs, True{}, head) <> expr_list_items(rewrite_projected(f, pairs, False{}, A.expr_list{rest}))}
+                  A.expr_list{rewrite_projected(f, pairs, True{}, head) <> PRJ.projection_expr_list_items(rewrite_projected(f, pairs, False{}, A.expr_list{rest}))}
             case _:
               expr
 
@@ -1471,19 +1438,19 @@ def order_check(
 ) -> R.CypherEval<SType>:
   match exprs:
     case Nil{}:
-      sem_ok(st_any{})
+      R.eval_ok{st_any{}}
     case +expr <> rest:
       Bool.pick(
         R.CypherEval<SType>,
         Bool.and(Bool.not(aggregating), expr_has_aggregate(expr)),
-        sem_fail(serr("InvalidAggregation")),
+        R.eval_error{serr("InvalidAggregation")},
         sbind(
           sx_default(scope, False{}, Bool.pick(SAgg, aggregating, sagg_allowed{}, sagg_forbidden{}), rewrite_projected(4096n, pairs, True{}, expr)),
           t => Bool.pick(
             R.CypherEval<SType>,
             Bool.or(Bool.not(aggregating), grouping_ok(keys, expr)),
             order_check(scope, pairs, keys, aggregating, rest),
-            sem_fail(serr("AmbiguousAggregationExpression"))
+            R.eval_error{serr("AmbiguousAggregationExpression")}
           )
         )
       )
@@ -1495,25 +1462,25 @@ def projection_where_check(
 ) -> R.CypherEval<SType>:
   match where_expr:
     case None{}:
-      sem_ok(st_bool{})
+      R.eval_ok{st_bool{}}
     case Some{expr}:
       where_check(scope, Some{rewrite_projected(4096n, pairs, True{}, expr)})
 
 def count_value_check(+value: A.CypherValue) -> R.CypherEval<SType>:
   match value:
-    case A.cypher_integer{_}: sem_ok(st_int{})
-    case A.cypher_wide_integer{False{}, _, _}: sem_ok(st_int{})
-    case A.cypher_negative_integer{_}: sem_fail(serr("NegativeIntegerArgument"))
-    case A.cypher_wide_integer{True{}, _, _}: sem_fail(serr("NegativeIntegerArgument"))
-    case A.cypher_null{}: sem_ok(st_any{})
-    case _: sem_fail(serr("InvalidArgumentType"))
+    case A.cypher_integer{_}: R.eval_ok{st_int{}}
+    case A.cypher_wide_integer{False{}, _, _}: R.eval_ok{st_int{}}
+    case A.cypher_negative_integer{_}: R.eval_error{serr("NegativeIntegerArgument")}
+    case A.cypher_wide_integer{True{}, _, _}: R.eval_error{serr("NegativeIntegerArgument")}
+    case A.cypher_null{}: R.eval_ok{st_any{}}
+    case _: R.eval_error{serr("InvalidArgumentType")}
 
 def negated_count_check(+value: A.CypherValue) -> R.CypherEval<SType>:
   match value:
     case A.cypher_integer{number}:
-      Bool.pick(R.CypherEval<SType>, U32.is_eq(number, 0), sem_ok(st_int{}), sem_fail(serr("NegativeIntegerArgument")))
-    case A.cypher_wide_integer{_, _, _}: sem_fail(serr("NegativeIntegerArgument"))
-    case _: sem_fail(serr("InvalidArgumentType"))
+      Bool.pick(R.CypherEval<SType>, U32.is_eq(number, 0), R.eval_ok{st_int{}}, R.eval_error{serr("NegativeIntegerArgument")})
+    case A.cypher_wide_integer{_, _, _}: R.eval_error{serr("NegativeIntegerArgument")}
+    case _: R.eval_error{serr("InvalidArgumentType")}
 
 # SKIP and LIMIT take constant expressions: no variable of the query and
 # nothing that reads the graph. The names reduce, list comprehensions and
@@ -1540,7 +1507,7 @@ def nc_items(+bound: List<&2, String>, exprs: List<&2, A.CypherExpr>) -> List<&2
 def nc_children(+bound: List<&2, String>, +expr: A.CypherExpr) -> List<&2, NcItem>:
   match expr:
     case A.expr_list_comprehension{variable, list, where_expr, projection}:
-      nc_item{bound, list} <> nc_items(variable <> bound, projection <> maybe_list(where_expr))
+      nc_item{bound, list} <> nc_items(variable <> bound, projection <> A.maybe_list(where_expr))
     case A.expr_quantifier{_, variable, list, where_expr}:
       [nc_item{bound, list}, nc_item{variable <> bound, where_expr}]
     case A.expr_reduce{accumulator, init, variable, list, expression}:
@@ -1590,13 +1557,13 @@ def count_expr_value_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType
     case Some{A.expr_unary{A.unary_minus{}, A.expr_literal{value}}}:
       negated_count_check(value)
     case _:
-      sem_ok(st_any{})
+      R.eval_ok{st_any{}}
 
 def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
   Bool.pick(
     R.CypherEval<SType>,
-    exprs_non_constant(1024n, nc_items(Nil{}, maybe_list(expr))),
-    sem_fail(serr("NonConstantExpression")),
+    exprs_non_constant(1024n, nc_items(Nil{}, A.maybe_list(expr))),
+    R.eval_error{serr("NonConstantExpression")},
     count_expr_value_check(expr)
   )
 
@@ -1618,7 +1585,7 @@ def sproj_after(
   Bool.pick(
     R.CypherEval<List<&2, SVar>>,
     Bool.and(aggregating, Bool.not(items_grouping_ok(keys, items))),
-    scope_fail(serr("AmbiguousAggregationExpression")),
+    R.eval_error{serr("AmbiguousAggregationExpression")},
     rbind(
       SType,
       List<&2, SVar>,
@@ -1638,12 +1605,12 @@ def sproj_after(
             t4 => Bool.pick(
               R.CypherEval<List<&2, SVar>>,
               Bool.and(is_with, items_unaliased(items)),
-              scope_fail(serr("NoExpressionAlias")),
+              R.eval_error{serr("NoExpressionAlias")},
               Bool.pick(
                 R.CypherEval<List<&2, SVar>>,
                 names_have_duplicate(item_explicit_names(items)),
-                scope_fail(serr("ColumnNameConflict")),
-                scope_ok(post)
+                R.eval_error{serr("ColumnNameConflict")},
+                R.eval_ok{post}
               )
             )
           )
@@ -1660,7 +1627,7 @@ def sproj(+scope: List<&2, SVar>, +projection: A.CypherProjection, +is_with: Boo
       Bool.pick(
         R.CypherEval<List<&2, SVar>>,
         Bool.and(Bool.and(star, Bool.not(is_with)), List.is_empty(&2, SVar, scope)),
-        scope_fail(serr("NoVariablesInScope")),
+        R.eval_error{serr("NoVariablesInScope")},
         rbind(
           List<&2, SVar>,
           List<&2, SVar>,
@@ -1677,8 +1644,8 @@ def sc_unwind(+scope: List<&2, SVar>, +expr: A.CypherExpr, +variable: String) ->
     t => Bool.pick(
       R.CypherEval<List<&2, SVar>>,
       scope_has(variable, scope),
-      scope_fail(serr("VariableAlreadyBound")),
-      scope_ok(svar{variable, st_elem(t)} <> scope)
+      R.eval_error{serr("VariableAlreadyBound")},
+      R.eval_ok{svar{variable, st_elem(t)} <> scope}
     )
   )
 
@@ -1707,15 +1674,6 @@ def yields_star(+items: List<&2, A.CypherYieldItem>) -> Bool:
   match items:
     case [A.cypher_yield_item{name, _}]: String.eq(name, "*")
     case _: False{}
-
-def yield_names(items: List<&2, A.CypherYieldItem>) -> List<&2, String>:
-  match items:
-    case Nil{}:
-      Nil{}
-    case A.cypher_yield_item{name, None{}} <> rest:
-      name <> yield_names(rest)
-    case A.cypher_yield_item{_, Some{alias}} <> rest:
-      alias <> yield_names(rest)
 
 def names_svars(names: List<&2, String>, +rest: List<&2, SVar>) -> List<&2, SVar>:
   match names:
@@ -1760,7 +1718,7 @@ def type_accepts(+declared: String, +t: SType) -> Bool:
 def call_args_check(args: List<&2, A.CypherExpr>, types: List<&2, String>, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
   match args types:
     case Nil{} _:
-      sem_ok(st_any{})
+      R.eval_ok{st_any{}}
     case arg <> rest Nil{}:
       sbind(sx_default(scope, False{}, sagg_forbidden{}, arg), t => call_args_check(rest, Nil{}, scope))
     case arg <> rest declared <> more:
@@ -1770,7 +1728,7 @@ def call_args_check(args: List<&2, A.CypherExpr>, types: List<&2, String>, +scop
           R.CypherEval<SType>,
           type_accepts(declared, t),
           call_args_check(rest, more, scope),
-          sem_fail(serr("InvalidArgumentType"))
+          R.eval_error{serr("InvalidArgumentType")}
         )
       )
 
@@ -1787,14 +1745,14 @@ def call_arguments_check(
     Bool.pick(
       R.CypherEval<SType>,
       names_missing(inputs, params),
-      sem_fail(R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}),
-      sem_ok(st_any{})
+      R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}},
+      R.eval_ok{st_any{}}
     ),
     Bool.pick(
       R.CypherEval<SType>,
       Nat.is_eq(List.length(&2, A.CypherExpr, args), List.length(&2, String, inputs)),
       call_args_check(args, types, scope),
-      sem_fail(serr("InvalidNumberOfArguments"))
+      R.eval_error{serr("InvalidNumberOfArguments")}
     )
   )
 
@@ -1806,7 +1764,7 @@ def call_yield_scope(
   Bool.pick(
     R.CypherEval<List<&2, SVar>>,
     Bool.or(names_have_duplicate(names), names_any_in(names, scope)),
-    scope_fail(serr("VariableAlreadyBound")),
+    R.eval_error{serr("VariableAlreadyBound")},
     after_type(where_check(names_svars(names, scope), where_expr), names_svars(names, scope))
   )
 
@@ -1831,20 +1789,20 @@ def sc_call_found(
 ) -> R.CypherEval<List<&2, SVar>>:
   match found:
     case None{}:
-      scope_fail(R.runtime_semantic_error{"ProcedureError", "ProcedureNotFound"})
+      R.eval_error{R.runtime_semantic_error{"ProcedureError", "ProcedureNotFound"}}
     # inside a query, a procedure with outputs must name them with YIELD
     case Some{+procedure}:
       Bool.pick(
         R.CypherEval<List<&2, SVar>>,
         Bool.and(Bool.and(Bool.not(standalone), yields_none(yields)), Bool.not(yields_none_outputs(proc_outputs(procedure)))),
-        scope_fail(serr("UndefinedVariable")),
+        R.eval_error{serr("UndefinedVariable")},
         rbind(
           SType,
           List<&2, SVar>,
           call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
           t => call_yield_scope(
             scope,
-            Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), yield_names(yields)),
+            Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), A.yield_columns(yields)),
             where_expr
           )
         )
@@ -1862,9 +1820,9 @@ def sc_call(+ctx: SCtx, +scope: List<&2, SVar>, +call: A.CypherProcedureCall) ->
               R.CypherEval<List<&2, SVar>>,
               Bool.or(standalone, Bool.not(yields_star(yields))),
               sc_call_found(standalone, PE.procedure_find(call, procedures), params, scope, args, yields, where_expr),
-              scope_fail(serr("UnexpectedSyntax"))
+              R.eval_error{serr("UnexpectedSyntax")}
             ),
-            scope_fail(serr("InvalidArgumentPassingMode"))
+            R.eval_error{serr("InvalidArgumentPassingMode")}
           )
 
 # --- Queries -------------------------------------------------------------------
@@ -1899,7 +1857,7 @@ def sq_clause(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.Cyph
     case A.clause_updating{A.clause_remove{items}}:
       after_type(sx_default(scope, False{}, sagg_forbidden{}, A.expr_list{remove_item_exprs(items)}), scope)
     case A.clause_updating{A.clause_foreach{_, _, _}}:
-      scope_ok(scope)
+      R.eval_ok{scope}
 
 def wrap_updating(updates: List<&2, A.CypherUpdatingClause>) -> List<&2, A.CypherQueryClause>:
   match updates:
@@ -1911,11 +1869,11 @@ def wrap_updating(updates: List<&2, A.CypherUpdatingClause>) -> List<&2, A.Cyphe
 def sq_clauses(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +fuel: Nat, clauses: List<&2, A.CypherQueryClause>, +ctx: SCtx, +scope: List<&2, SVar>) -> R.CypherEval<List<&2, SVar>>:
   match fuel:
     case 0n:
-      scope_ok(scope)
+      R.eval_ok{scope}
     case 1n+f:
       match clauses:
         case Nil{}:
-          scope_ok(scope)
+          R.eval_ok{scope}
         case A.clause_updating{A.clause_foreach{+variable, list, updates}} <> rest:
           rbind(
             SType,
@@ -2047,13 +2005,6 @@ def sub_parse_full(parsed: P.CypherParse<A.CypherQuery>, +tokens: List<&2, T.Cyp
 def sub_parse(+tokens: List<&2, T.CypherToken>) -> Maybe<&2, A.CypherQuery>:
   sub_parse_full(QP.parse_query(P.cypher_parse_state{tokens, 0, 0}), tokens)
 
-def clauses_lead_with_with(clauses: List<&2, A.CypherQueryClause>) -> Bool:
-  match clauses:
-    case A.clause_reading{A.clause_with{_}} <> _:
-      True{}
-    case _:
-      False{}
-
 def names_bound_in(names: List<&2, String>, +scope: List<&2, SVar>) -> Bool:
   match names:
     case Nil{}:
@@ -2065,13 +2016,13 @@ def names_bound_in(names: List<&2, String>, +scope: List<&2, SVar>) -> Bool:
 def sub_join(+outer: List<&2, SVar>, +post: Maybe<&2, List<&2, SVar>>) -> R.CypherEval<List<&2, SVar>>:
   match post:
     case None{}:
-      scope_ok(outer)
+      R.eval_ok{outer}
     case Some{+columns}:
       Bool.pick(
         R.CypherEval<List<&2, SVar>>,
         names_bound_in(scope_names(columns), outer),
-        scope_fail(serr("VariableAlreadyBound")),
-        scope_ok(List.append(&2, SVar, columns, outer))
+        R.eval_error{serr("VariableAlreadyBound")},
+        R.eval_ok{List.append(&2, SVar, columns, outer)}
       )
 
 def sub_branch_post(+scope: List<&2, SVar>, projection: Maybe<&2, A.CypherProjection>) -> R.CypherEval<Maybe<&2, List<&2, SVar>>>:
@@ -2087,7 +2038,7 @@ def sub_branch(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.Cyp
       rbind(
         List<&2, SVar>,
         Maybe<&2, List<&2, SVar>>,
-        sq_clauses(~hook, 1024n, clauses, ctx, Bool.pick(List<&2, SVar>, clauses_lead_with_with(clauses), outer, Nil{})),
+        sq_clauses(~hook, 1024n, clauses, ctx, Bool.pick(List<&2, SVar>, A.clauses_lead_with_with(clauses), outer, Nil{})),
         scope => sub_branch_post(scope, projection)
       )
     case A.query_union{_, _}:
@@ -2105,7 +2056,7 @@ def sub_branches(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.C
     case Nil{}:
       match first:
         case None{}:
-          scope_ok(outer)
+          R.eval_ok{outer}
         case Some{post}:
           sub_join(outer, post)
     case branch <> rest:
@@ -2119,14 +2070,14 @@ def sub_branches(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.C
 def sub_check_query(~hook: SCtx -> List<&2, SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, SVar>>, +ctx: SCtx, +outer: List<&2, SVar>, parsed: Maybe<&2, A.CypherQuery>) -> R.CypherEval<List<&2, SVar>>:
   match parsed:
     case None{}:
-      scope_fail(serr("InvalidSyntax"))
+      R.eval_error{serr("InvalidSyntax")}
     case Some{A.query_single{clauses, projection}}:
       sub_branches(~hook, [A.query_single{clauses, projection}], ctx, outer, None{})
     case Some{A.query_union{branches, _}}:
       sub_branches(~hook, branches, ctx, outer, None{})
 
 def sem_sub_0(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
-  scope_ok(scope)
+  R.eval_ok{scope}
 
 def sem_sub_1(ctx: SCtx, scope: List<&2, SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, SVar>>:
   sub_check_query(~sem_sub_0, ctx, scope, sub_parse(tokens))

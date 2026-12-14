@@ -66,8 +66,8 @@ law conformance_property_and_index:
     "m.a + xs[1]",
     R.empty_database(),
     [
-      R.binding("m", A.cypher_map{[A.cypher_map_entry{"a", A.cypher_integer{5}}]}),
-      R.binding("xs", A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}),
+      R.cypher_binding{"m", A.cypher_map{[A.cypher_map_entry{"a", A.cypher_integer{5}}]}},
+      R.cypher_binding{"xs", A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}},
     ],
     Nil{}
   ) == R.eval_ok{A.cypher_integer{7}} : R.CypherEval<A.CypherValue>}
@@ -79,9 +79,9 @@ law conformance_map_string_index:
   {eval_text(
     "m['name']",
     R.empty_database(),
-    [R.binding("m", A.cypher_map{
+    [R.cypher_binding{"m", A.cypher_map{
       [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}]
-    })],
+    }}],
     Nil{}
   ) == R.eval_ok{A.cypher_string{"Ada"}} : R.CypherEval<A.CypherValue>}
 
@@ -92,14 +92,14 @@ law conformance_slice:
   {eval_text(
     "xs[1..3]",
     R.empty_database(),
-    [R.binding("xs", A.cypher_list{
+    [R.cypher_binding{"xs", A.cypher_list{
       [
         A.cypher_integer{0},
         A.cypher_integer{1},
         A.cypher_integer{2},
         A.cypher_integer{3},
       ]
-    })],
+    }}],
     Nil{}
   ) == R.eval_ok{A.cypher_list{
     [A.cypher_integer{1}, A.cypher_integer{2}]
@@ -137,9 +137,9 @@ law conformance_all_quantifier:
   {eval_text(
     "all(x IN xs WHERE x > 0)",
     R.empty_database(),
-    [R.binding("xs", A.cypher_list{
+    [R.cypher_binding{"xs", A.cypher_list{
       [A.cypher_integer{1}, A.cypher_integer{2}]
-    })],
+    }}],
     Nil{}
   ) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
 
@@ -150,9 +150,9 @@ law conformance_any_quantifier:
   {eval_text(
     "any(x IN xs WHERE x = 2)",
     R.empty_database(),
-    [R.binding("xs", A.cypher_list{
+    [R.cypher_binding{"xs", A.cypher_list{
       [A.cypher_integer{1}, A.cypher_integer{2}]
-    })],
+    }}],
     Nil{}
   ) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
 

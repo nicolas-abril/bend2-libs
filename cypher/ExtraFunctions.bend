@@ -16,9 +16,6 @@ import ./Integer.bend as I
 # Java's Math does (asin(2) and log(-1) are NaN, log(0) is -Infinity, cot(0)
 # is Infinity), as sqrt already does here.
 
-def type_error(+expected: String, +value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  R.eval_error{R.runtime_type_error{expected, R.value_type(value)}}
-
 def arity_error(+name: String, +expected: U32, +args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   R.eval_error{R.runtime_function_arity{name, expected, R.runtime_list_length(A.CypherValue, args)}}
 
@@ -43,7 +40,7 @@ def float_of(+value: A.CypherValue, +number: Maybe<&2, FL.F64>, f: FL.F64 -> FL.
     case Some{x}:
       ok_float(f(x))
     case None{}:
-      type_error("number", value)
+      R.type_error("number", value)
 
 # ---------------------------------------------------------------- numeric
 
@@ -55,7 +52,7 @@ def float_of_dom(+value: A.CypherValue, +number: Maybe<&2, FL.F64>, ok: FL.F64 -
     case Some{+x}:
       Bool.pick(R.CypherEval<A.CypherValue>, ok(x), ok_float(f(x)), R.eval_ok{A.cypher_null{}})
     case None{}:
-      type_error("number", value)
+      R.type_error("number", value)
 
 def math1_dom(+name: String, +args: List<&2, A.CypherValue>, ok: FL.F64 -> Bool, f: FL.F64 -> FL.F64) -> R.CypherEval<A.CypherValue>:
   match args:
@@ -89,9 +86,9 @@ def atan2.go(+y: A.CypherValue, +x: A.CypherValue, fy: Maybe<&2, FL.F64>, fx: Ma
     case Some{a} Some{b}:
       ok_float(FM.atan2(a, b))
     case None{} _:
-      type_error("number", y)
+      R.type_error("number", y)
     case _ None{}:
-      type_error("number", x)
+      R.type_error("number", x)
 
 def atan2_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
@@ -172,7 +169,7 @@ def string1(+name: String, +args: List<&2, A.CypherValue>, f: String -> String) 
     case [A.cypher_string{s}]:
       R.eval_ok{A.cypher_string{f(s)}}
     case [value]:
-      type_error("string", value)
+      R.type_error("string", value)
     case _:
       arity_error(name, 1, args)
 
@@ -187,11 +184,11 @@ def replace_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>
     case [A.cypher_string{s}, A.cypher_string{search}, A.cypher_string{rep}]:
       R.eval_ok{A.cypher_string{replace(s, search, rep)}}
     case [A.cypher_string{_}, A.cypher_string{_}, value]:
-      type_error("string", value)
+      R.type_error("string", value)
     case [A.cypher_string{_}, value, _]:
-      type_error("string", value)
+      R.type_error("string", value)
     case [value, _, _]:
-      type_error("string", value)
+      R.type_error("string", value)
     case _:
       arity_error("replace", 3, args)
 
@@ -221,9 +218,9 @@ def left_right_value(+name: String, +left: Bool, +args: List<&2, A.CypherValue>)
     case [A.cypher_string{_}, A.cypher_null{}]:
       length_error(name)
     case [A.cypher_string{_}, value]:
-      type_error("integer", value)
+      R.type_error("integer", value)
     case [value, _]:
-      type_error("string", value)
+      R.type_error("string", value)
     case _:
       arity_error(name, 2, args)
 
@@ -244,7 +241,7 @@ def is_empty_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue
     case [A.cypher_string{s}]:
       R.eval_ok{A.cypher_bool{String.is_empty(s)}}
     case [value]:
-      type_error("list, map, or string", value)
+      R.type_error("list, map, or string", value)
     case _:
       arity_error("isEmpty", 1, args)
 
@@ -357,7 +354,7 @@ def stdev.go(+values: List<&2, A.CypherValue>, +count: U32, +mean: FL.F64, +m2: 
 def stdev.fin(bad: Maybe<&2, A.CypherValue>, +values: List<&2, A.CypherValue>, +population: Bool) -> R.CypherEval<A.CypherValue>:
   match bad:
     case Some{value}:
-      type_error("number", value)
+      R.type_error("number", value)
     case None{}:
       ok_float(stdev.go(values, 0, FL.F64{0, 0}, FL.F64{0, 0}, population))
 

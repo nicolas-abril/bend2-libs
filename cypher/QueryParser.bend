@@ -19,16 +19,6 @@ import ./UpdateParser.bend as UP
 #
 # Updating clauses, procedures, and transaction scripts are separate layers.
 
-def parsed_value(
-  A: Data,
-  result: P.CypherParse<A>
-) -> Maybe<&2, A>:
-  match result:
-    case P.parse_ok{value, _}:
-      Some{value}
-    case P.parse_error{_, _}:
-      None{}
-
 def state_fuel(state: P.CypherParseState) -> Nat:
   # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
   1073741824n
@@ -89,40 +79,6 @@ def parse_return_item(
       )
   )
 
-def parse_return_items_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherReturnItem>,
-  current: Maybe<&2, A.CypherReturnItem>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherReturnItem>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"projection fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match current:
-        case None{}:
-          P.parse_bind(
-            A.CypherReturnItem,
-            List<&2, A.CypherReturnItem>,
-            parse_return_item(state),
-            +item => +next_state =>
-              parse_return_items_go(
-                next_fuel,
-                next_state,
-                item <> acc,
-                Some{item},
-                P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-              )
-          )
-        case Some{_}:
-          match comma:
-            case True{}:
-              +next_state = P.advance_state(state)
-              parse_return_items_go(next_fuel, next_state, acc, None{}, False{})
-            case False{}:
-              P.parse_ok{List.reverse(&2, A.CypherReturnItem, acc), state}
-
 def parse_star_return_item(
   star: Bool,
   +state: P.CypherParseState
@@ -134,11 +90,16 @@ def parse_star_return_item(
       Bool.pick(
         P.CypherParse<List<&2, A.CypherReturnItem>>,
         P.token_has_symbol(P.peek_token(after_star), T.symbol_comma{}),
-        parse_return_items_go(state_fuel(state), P.advance_state(after_star), [A.cypher_return_item{A.expr_star{}, None{}, ""}], None{}, False{}),
+        P.parse_map(
+          List<&2, A.CypherReturnItem>,
+          List<&2, A.CypherReturnItem>,
+          P.parse_comma_list(~A.CypherReturnItem, ~(state => parse_return_item(state)), P.advance_state(after_star)),
+          items => A.cypher_return_item{A.expr_star{}, None{}, ""} <> items
+        ),
         P.parse_ok{[A.cypher_return_item{A.expr_star{}, None{}, ""}], after_star}
       )
     case False{}:
-      parse_return_items_go(state_fuel(state), state, Nil{}, None{}, False{})
+      P.parse_comma_list(~A.CypherReturnItem, ~(state => parse_return_item(state)), state)
 
 def parse_return_items(
   +state: P.CypherParseState
@@ -183,44 +144,10 @@ def parse_sort_item(
       )
   )
 
-def parse_sort_items_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherSortItem>,
-  current: Maybe<&2, A.CypherSortItem>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherSortItem>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"ordering fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match current:
-        case None{}:
-          P.parse_bind(
-            A.CypherSortItem,
-            List<&2, A.CypherSortItem>,
-            parse_sort_item(state),
-            +item => +next_state =>
-              parse_sort_items_go(
-                next_fuel,
-                next_state,
-                item <> acc,
-                Some{item},
-                P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-              )
-          )
-        case Some{_}:
-          match comma:
-            case True{}:
-              +next_state = P.advance_state(state)
-              parse_sort_items_go(next_fuel, next_state, acc, None{}, False{})
-            case False{}:
-              P.parse_ok{List.reverse(&2, A.CypherSortItem, acc), state}
-
 def parse_sort_items(
   +state: P.CypherParseState
 ) -> P.CypherParse<List<&2, A.CypherSortItem>>:
-  parse_sort_items_go(state_fuel(state), state, Nil{}, None{}, False{})
+  P.parse_comma_list(~A.CypherSortItem, ~(state => parse_sort_item(state)), state)
 
 # --- Projection --------------------------------------------------------------
 
@@ -508,42 +435,8 @@ def parse_match_clause(
       )
   )
 
-def parse_match_end_token(
-  token: T.CypherToken,
-  clause: A.CypherReadingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherReadingClause>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{clause, state}
-    case _:
-      P.parse_error{"unexpected token after MATCH", P.current_offset(state)}
-
-def parse_match_end(
-  clause: A.CypherReadingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherReadingClause>:
-  parse_match_end_token(P.peek_token(state), clause, state)
-
-def parse_match_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherReadingClause>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherReadingClause,
-        A.CypherReadingClause,
-        parse_match_clause(state),
-        clause => +next_state => parse_match_end(clause, next_state)
-      )
-
 def parse_match_text(+text: String) -> P.CypherParse<A.CypherReadingClause>:
-  parse_match_lex(L.lex(text), text)
+  P.parse_whole(~A.CypherReadingClause, ~(state => parse_match_clause(state)), "MATCH", text)
 
 def parse_reading_start(
   kind: CypherReadingStart,
@@ -900,47 +793,11 @@ def parse_query(
       )
   )
 
-def parse_query_end_token(
-  token: T.CypherToken,
-  query: A.CypherQuery,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherQuery>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{query, state}
-    case _:
-      P.parse_error{"unexpected token after query", P.current_offset(state)}
-
-def parse_query_end(
-  query: A.CypherQuery,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherQuery>:
-  parse_query_end_token(P.peek_token(state), query, state)
-
-def parse_query_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherQuery>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherQuery,
-        A.CypherQuery,
-        parse_query(state),
-        query => +next_state => parse_query_end(query, next_state)
-      )
-
 def parse_query_text(+text: String) -> P.CypherParse<A.CypherQuery>:
-  parse_query_lex(L.lex(text), text)
-
-# --- Laws --------------------------------------------------------------------
+  P.parse_whole(~A.CypherQuery, ~(state => parse_query(state)), "query", text)
 
 law parses_match_return:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "MATCH (a:Person)-[:KNOWS]->(b:Person) RETURN a, b"
   )) == Some{
     A.query_single{
@@ -992,7 +849,7 @@ def parses_match_return():
   {==}
 
 law parses_star_projection:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "RETURN *"
   )) == Some{
     A.query_single{
@@ -1014,7 +871,7 @@ def parses_star_projection():
   {==}
 
 law parses_unwind_with_return:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "UNWIND [1, 2] AS n WITH n WHERE n > 1 RETURN n AS value"
   )) == Some{
     A.query_single{
@@ -1066,7 +923,7 @@ def parses_unwind_with_return():
   {==}
 
 law parses_union_all:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "MATCH (a) RETURN a UNION ALL MATCH (b) RETURN b"
   )) == Some{
     A.query_union{
@@ -1136,7 +993,7 @@ def parses_union_all():
   {==}
 
 law parses_call_query:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "CALL db.labels() YIELD label AS name RETURN name"
   )) == Some{
     A.query_single{
@@ -1170,7 +1027,7 @@ def parses_call_query():
   {==}
 
 law parses_match_set_return:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "MATCH (a:Person) SET a.age = 31 RETURN a.age"
   )) == Some{
     A.query_single{
@@ -1217,7 +1074,7 @@ def parses_match_set_return():
   {==}
 
 law parses_updating_only_query:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "CREATE (a:Person {name: 'Ada'})"
   )) == Some{
     A.query_single{
@@ -1255,13 +1112,13 @@ def parses_updating_only_query():
   {==}
 
 law rejects_empty_return:
-  {parsed_value(A.CypherQuery, parse_query_text("RETURN")) == None{} : Maybe<&2, A.CypherQuery>}
+  {P.parsed_value(A.CypherQuery, parse_query_text("RETURN")) == None{} : Maybe<&2, A.CypherQuery>}
 
 def rejects_empty_return():
   {==}
 
 law parses_call_without_return:
-  {parsed_value(A.CypherQuery, parse_query_text("CALL foo()")) == Some{
+  {P.parsed_value(A.CypherQuery, parse_query_text("CALL foo()")) == Some{
     A.query_single{
       [
         A.clause_reading{
@@ -1278,7 +1135,7 @@ def parses_call_without_return():
   {==}
 
 law parses_interleaved_update_with:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "UNWIND [1] AS x CREATE () WITH x RETURN x"
   )) == Some{
     A.query_single{
@@ -1331,13 +1188,13 @@ def parses_interleaved_update_with():
   {==}
 
 law rejects_reading_after_update_without_with:
-  {parsed_value(A.CypherQuery, parse_query_text("CREATE (a) MATCH (b) RETURN a")) == None{} : Maybe<&2, A.CypherQuery>}
+  {P.parsed_value(A.CypherQuery, parse_query_text("CREATE (a) MATCH (b) RETURN a")) == None{} : Maybe<&2, A.CypherQuery>}
 
 def rejects_reading_after_update_without_with():
   {==}
 
 law parses_non_reserved_keyword_label:
-  {parsed_value(A.CypherQuery, parse_query_text("CREATE (:Begin)")) == Some{
+  {P.parsed_value(A.CypherQuery, parse_query_text("CREATE (:Begin)")) == Some{
     A.query_single{
       [
         A.clause_updating{
@@ -1363,13 +1220,13 @@ def parses_non_reserved_keyword_label():
 # A label is a schema name, which may be a reserved word (openCypher 9's
 # SchemaName; the TCK uses [:CONTAINS], [:IN] and {null: ...}).
 law accepts_reserved_keyword_label:
-  {Maybe.is_some(&2, A.CypherQuery, parsed_value(A.CypherQuery, parse_query_text("CREATE (:Match)"))) == True{} : Bool}
+  {Maybe.is_some(&2, A.CypherQuery, P.parsed_value(A.CypherQuery, parse_query_text("CREATE (:Match)"))) == True{} : Bool}
 
 def accepts_reserved_keyword_label():
   {==}
 
 law rejects_mixed_union_modes:
-  {parsed_value(A.CypherQuery, parse_query_text(
+  {P.parsed_value(A.CypherQuery, parse_query_text(
     "RETURN 1 UNION RETURN 2 UNION ALL RETURN 3"
   )) == None{} : Maybe<&2, A.CypherQuery>}
 
@@ -1379,7 +1236,7 @@ def rejects_mixed_union_modes():
 # --- MATCH laws ----------------------------------------------------------------
 
 law parses_relationship_pattern:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a:Person)-[:KNOWS]->(b:Person)"
   )) == Some{
     A.clause_match{
@@ -1412,7 +1269,7 @@ def parses_relationship_pattern():
   {==}
 
 law parses_pipe_separated_relationship_kinds:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)-[r:KNOWS|HATES|FOLLOWS]->(b)"
   )) == Some{
     A.clause_match{
@@ -1445,7 +1302,7 @@ def parses_pipe_separated_relationship_kinds():
   {==}
 
 law parses_optional_match_with_where:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "OPTIONAL MATCH (a)-[r:KNOWS*2]->(b) WHERE a.name = 'alpha'"
   )) == Some{
     A.clause_match{
@@ -1484,7 +1341,7 @@ def parses_optional_match_with_where():
   {==}
 
 law parses_left_relationship:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)<-[:KNOWS]-(b)"
   )) == Some{
     A.clause_match{
@@ -1517,7 +1374,7 @@ def parses_left_relationship():
   {==}
 
 law parses_node_properties_and_predicate:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a:Person {name: 'Ada'} WHERE a.age > 30)"
   )) == Some{
     A.clause_match{
@@ -1556,7 +1413,7 @@ def parses_node_properties_and_predicate():
   {==}
 
 law parses_bounded_relationship_properties:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)-[r:KNOWS*1..3 {since: 2020} WHERE r.active]-(b)"
   )) == Some{
     A.clause_match{
@@ -1596,7 +1453,7 @@ def parses_bounded_relationship_properties():
   {==}
 
 law parses_named_pattern:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH p = (a)-->(b)"
   )) == Some{
     A.clause_match{
@@ -1630,7 +1487,7 @@ def parses_named_pattern():
   {==}
 
 law parses_bidirectional_relationship:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)<-[:KNOWS]->(b)"
   )) == Some{
     A.clause_match{
@@ -1663,7 +1520,7 @@ def parses_bidirectional_relationship():
   {==}
 
 law parses_undirected_bare_relationship:
-  {parsed_value(A.CypherReadingClause, parse_match_text(
+  {P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)--(b)"
   )) == Some{
     A.clause_match{
@@ -1697,7 +1554,7 @@ def parses_undirected_bare_relationship():
 
 # a range whose maximum is below its minimum is legal; it matches nothing
 law accepts_reversed_relationship_range:
-  {Maybe.is_some(&2, A.CypherReadingClause, parsed_value(A.CypherReadingClause, parse_match_text(
+  {Maybe.is_some(&2, A.CypherReadingClause, P.parsed_value(A.CypherReadingClause, parse_match_text(
     "MATCH (a)-[*3..1]->(b)"
   ))) == True{} : Bool}
 

@@ -488,6 +488,36 @@ def sample_script() -> CypherScript:
     ],
   }
 
+def yield_columns(items: List<&2, CypherYieldItem>) -> List<&2, String>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case cypher_yield_item{name, None{}} <> rest:
+      name <> yield_columns(rest)
+    case cypher_yield_item{_, Some{alias}} <> rest:
+      alias <> yield_columns(rest)
+
+def clauses_lead_with_with(clauses: List<&2, CypherQueryClause>) -> Bool:
+  match clauses:
+    case clause_reading{clause_with{_}} <> _:
+      True{}
+    case _:
+      False{}
+
+def map_entry_values(entries: List<&2, CypherMapEntryExpr>) -> List<&2, CypherExpr>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case cypher_map_entry_expr{_, value} <> rest:
+      value <> map_entry_values(rest)
+
+def maybe_list(+value: Maybe<&2, CypherExpr>) -> List<&2, CypherExpr>:
+  match value:
+    case None{}:
+      Nil{}
+    case Some{expr}:
+      [expr]
+
 # --- AST sanity laws ---------------------------------------------------------
 
 law sample_query_is_single:

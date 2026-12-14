@@ -16,11 +16,6 @@ def tck_result_columns(result: Q.CypherQueryResult) -> List<&2, String>:
     case Q.cypher_query_result{_, columns, _}:
       columns
 
-def tck_row_values(row: P.CypherProjectedRow) -> List<&2, A.CypherValue>:
-  match row:
-    case P.cypher_projected_row{_, _, values}:
-      values
-
 def tck_rows_values_go(
   rows: List<&2, P.CypherProjectedRow>,
   +acc: List<&2, List<&2, A.CypherValue>>
@@ -29,7 +24,7 @@ def tck_rows_values_go(
     case Nil{}:
       List.reverse(&2, List<&2, A.CypherValue>, acc)
     case row <> rest:
-      tck_rows_values_go(rest, tck_row_values(row) <> acc)
+      tck_rows_values_go(rest, P.projected_row_values(row) <> acc)
 
 def tck_rows_values(
   rows: List<&2, P.CypherProjectedRow>

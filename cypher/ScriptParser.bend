@@ -122,42 +122,8 @@ def parse_script_go(
               parse_script_go(next_fuel, next_state, statement <> acc, P.peek_token(next_state))
           )
 
-def parse_script_end_token(
-  token: T.CypherToken,
-  script: A.CypherScript,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherScript>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{script, state}
-    case _:
-      P.parse_error{"unexpected token after script", P.current_offset(state)}
-
-def parse_script_end(
-  script: A.CypherScript,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherScript>:
-  parse_script_end_token(P.peek_token(state), script, state)
-
-def parse_script_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherScript>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherScript,
-        A.CypherScript,
-        parse_script_go(state_fuel(state), state, Nil{}, P.peek_token(state)),
-        script => +next_state => parse_script_end(script, next_state)
-      )
-
 def parse_script_text(+text: String) -> P.CypherParse<A.CypherScript>:
-  parse_script_lex(L.lex(text), text)
+  P.parse_whole(~A.CypherScript, ~(+state => parse_script_go(state_fuel(state), state, Nil{}, P.peek_token(state))), "script", text)
 
 def parsed_script_value(
   result: P.CypherParse<A.CypherScript>

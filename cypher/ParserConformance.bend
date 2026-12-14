@@ -3,14 +3,15 @@ import ./Ast.bend as A
 import ./QueryParser.bend as Q
 import ./UpdateParser.bend as U
 import ./ScriptParser.bend as S
+import ./Parser.bend as P
 
 # Cross-layer parser conformance corpus.
 
 def query_is_valid(text: String) -> Bool:
-  Maybe.is_some(&2, A.CypherQuery, Q.parsed_value(A.CypherQuery, Q.parse_query_text(text)))
+  Maybe.is_some(&2, A.CypherQuery, P.parsed_value(A.CypherQuery, Q.parse_query_text(text)))
 
 def update_is_valid(text: String) -> Bool:
-  Maybe.is_some(&2, A.CypherUpdatingClause, U.parsed_value(A.CypherUpdatingClause, U.parse_update_clause_text(text)))
+  Maybe.is_some(&2, A.CypherUpdatingClause, P.parsed_value(A.CypherUpdatingClause, U.parse_update_clause_text(text)))
 
 def script_is_valid(text: String) -> Bool:
   Maybe.is_some(&2, A.CypherScript, S.parsed_script_value(S.parse_script_text(text)))

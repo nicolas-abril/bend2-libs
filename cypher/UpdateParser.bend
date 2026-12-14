@@ -108,16 +108,6 @@ type CypherUpdateMode is Data:
 
 # --- Shared helpers ----------------------------------------------------------
 
-def parsed_value(
-  A: Data,
-  result: P.CypherParse<A>
-) -> Maybe<&2, A>:
-  match result:
-    case P.parse_ok{value, _}:
-      Some{value}
-    case P.parse_error{_, _}:
-      None{}
-
 def update_fuel(state: P.CypherParseState) -> Nat:
   # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
   1073741824n
@@ -134,50 +124,11 @@ def make_merge_action(
 
 # --- Non-empty comma-separated lists ----------------------------------------
 
-def parse_expression_list_tail_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherExpr>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherExpr>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"updating list fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match comma:
-        case False{}:
-          P.parse_ok{List.reverse(&2, A.CypherExpr, acc), state}
-        case True{}:
-          +next_state = P.advance_state(state)
-          P.parse_bind(
-            A.CypherExpr,
-            List<&2, A.CypherExpr>,
-            EP.parse_extended_expression(next_state, next_fuel),
-            item => +after_item =>
-              parse_expression_list_tail_go(
-                next_fuel,
-                after_item,
-                item <> acc,
-                P.token_has_symbol(P.peek_token(after_item), T.symbol_comma{})
-              )
-          )
-
 def parse_expression_list(
   +state: P.CypherParseState,
   +fuel: Nat
 ) -> P.CypherParse<List<&2, A.CypherExpr>>:
-  P.parse_bind(
-    A.CypherExpr,
-    List<&2, A.CypherExpr>,
-    EP.parse_extended_expression(state, fuel),
-    item => +next_state =>
-      parse_expression_list_tail_go(
-        fuel,
-        next_state,
-        [item],
-        P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-      )
-  )
+  P.parse_comma_list(~A.CypherExpr, ~(state => EP.parse_extended_expression(state, 1073741824n)), state)
 
 def parse_update_target_go(
   +fuel: Nat,
@@ -523,50 +474,11 @@ def parse_set_item(
       )
   )
 
-def parse_set_items_tail_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherSetItem>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherSetItem>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"updating list fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match comma:
-        case False{}:
-          P.parse_ok{List.reverse(&2, A.CypherSetItem, acc), state}
-        case True{}:
-          +next_state = P.advance_state(state)
-          P.parse_bind(
-            A.CypherSetItem,
-            List<&2, A.CypherSetItem>,
-            parse_set_item(next_state, next_fuel),
-            item => +after_item =>
-              parse_set_items_tail_go(
-                next_fuel,
-                after_item,
-                item <> acc,
-                P.token_has_symbol(P.peek_token(after_item), T.symbol_comma{})
-              )
-          )
-
 def parse_set_items(
   +state: P.CypherParseState,
   +fuel: Nat
 ) -> P.CypherParse<List<&2, A.CypherSetItem>>:
-  P.parse_bind(
-    A.CypherSetItem,
-    List<&2, A.CypherSetItem>,
-    parse_set_item(state, fuel),
-    item => +next_state =>
-      parse_set_items_tail_go(
-        fuel,
-        next_state,
-        [item],
-        P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-      )
-  )
+  P.parse_comma_list(~A.CypherSetItem, ~(state => parse_set_item(state, 1073741824n)), state)
 
 # --- REMOVE items ------------------------------------------------------------
 
@@ -642,50 +554,11 @@ def parse_remove_item(
       )
   )
 
-def parse_remove_items_tail_go(
-  +fuel: Nat,
-  +state: P.CypherParseState,
-  +acc: List<&2, A.CypherRemoveItem>,
-  comma: Bool
-) -> P.CypherParse<List<&2, A.CypherRemoveItem>>:
-  match fuel:
-    case 0n:
-      P.parse_error{"updating list fuel exhausted", P.current_offset(state)}
-    case 1n+next_fuel:
-      match comma:
-        case False{}:
-          P.parse_ok{List.reverse(&2, A.CypherRemoveItem, acc), state}
-        case True{}:
-          +next_state = P.advance_state(state)
-          P.parse_bind(
-            A.CypherRemoveItem,
-            List<&2, A.CypherRemoveItem>,
-            parse_remove_item(next_state, next_fuel),
-            item => +after_item =>
-              parse_remove_items_tail_go(
-                next_fuel,
-                after_item,
-                item <> acc,
-                P.token_has_symbol(P.peek_token(after_item), T.symbol_comma{})
-              )
-          )
-
 def parse_remove_items(
   +state: P.CypherParseState,
   +fuel: Nat
 ) -> P.CypherParse<List<&2, A.CypherRemoveItem>>:
-  P.parse_bind(
-    A.CypherRemoveItem,
-    List<&2, A.CypherRemoveItem>,
-    parse_remove_item(state, fuel),
-    item => +next_state =>
-      parse_remove_items_tail_go(
-        fuel,
-        next_state,
-        [item],
-        P.token_has_symbol(P.peek_token(next_state), T.symbol_comma{})
-      )
-  )
+  P.parse_comma_list(~A.CypherRemoveItem, ~(state => parse_remove_item(state, 1073741824n)), state)
 
 def update_clause_result(
   result: P.CypherParse<CypherUpdateParseValue>
@@ -1181,86 +1054,16 @@ def parse_updating_clauses(
   +token = P.peek_token(state)
   update_clauses_result(parse_update_go(fuel, state, update_list_mode{Nil{}}, token))
 
-def parse_update_end_token(
-  token: T.CypherToken,
-  clause: A.CypherUpdatingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherUpdatingClause>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{clause, state}
-    case _:
-      P.parse_error{"unexpected token after updating clause", P.current_offset(state)}
-
-def parse_update_end(
-  clause: A.CypherUpdatingClause,
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherUpdatingClause>:
-  parse_update_end_token(P.peek_token(state), clause, state)
-
-def parse_update_clause_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<A.CypherUpdatingClause>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        A.CypherUpdatingClause,
-        A.CypherUpdatingClause,
-        parse_update_clause(state, update_fuel(state)),
-        clause => +next_state => parse_update_end(clause, next_state)
-      )
-
 def parse_update_clause_text(+text: String) -> P.CypherParse<A.CypherUpdatingClause>:
-  parse_update_clause_lex(L.lex(text), text)
-
-def parse_updating_clauses_end_token(
-  token: T.CypherToken,
-  clauses: List<&2, A.CypherUpdatingClause>,
-  +state: P.CypherParseState
-) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  match token:
-    case T.cypher_token{T.token_eof{}, _, _}:
-      P.parse_ok{clauses, state}
-    case _:
-      P.parse_error{"unexpected token after updating clauses", P.current_offset(state)}
-
-def parse_updating_clauses_end(
-  clauses: List<&2, A.CypherUpdatingClause>,
-  +state: P.CypherParseState
-) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  parse_updating_clauses_end_token(P.peek_token(state), clauses, state)
-
-def parse_updating_clauses_lex(
-  result: L.CypherLexResult,
-  +text: String
-) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  match result:
-    case L.lex_error{message, offset}:
-      P.parse_error{message, offset}
-    case L.lex_ok{tokens}:
-      +fallback = U32.from_nat(String.length(text))
-      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
-      P.parse_bind(
-        List<&2, A.CypherUpdatingClause>,
-        List<&2, A.CypherUpdatingClause>,
-        parse_updating_clauses(state, update_fuel(state)),
-        clauses => +next_state => parse_updating_clauses_end(clauses, next_state)
-      )
+  P.parse_whole(~A.CypherUpdatingClause, ~(+state => parse_update_clause(state, update_fuel(state))), "updating clause", text)
 
 def parse_updating_clauses_text(
   +text: String
 ) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  parse_updating_clauses_lex(L.lex(text), text)
-
-# --- Checked laws ------------------------------------------------------------
+  P.parse_whole(~List<&2, A.CypherUpdatingClause>, ~(+state => parse_updating_clauses(state, update_fuel(state))), "updating clauses", text)
 
 law parses_create:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "CREATE (a:Person)-[:KNOWS]->(b:Person)"
   )) == Some{
     A.clause_create{
@@ -1291,7 +1094,7 @@ def parses_create():
   {==}
 
 law parses_merge_actions:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "MERGE (a:Person) ON CREATE SET a.created = true ON MATCH SET a.seen = false"
   )) == Some{
     A.clause_merge{
@@ -1328,7 +1131,7 @@ def parses_merge_actions():
   {==}
 
 law parses_merge_without_actions:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "MERGE (n:Person)"
   )) == Some{
     A.clause_merge{
@@ -1348,7 +1151,7 @@ def parses_merge_without_actions():
   {==}
 
 law parses_set_items:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n.name = 'Ada', n = n, n:Person:Employee"
   )) == Some{
     A.clause_set{
@@ -1367,7 +1170,7 @@ def parses_set_items():
   {==}
 
 law parses_parenthesized_set_target:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET (n).name = 'neo4j'"
   )) == Some{
     A.clause_set{
@@ -1384,13 +1187,13 @@ def parses_parenthesized_set_target():
   {==}
 
 law rejects_label_as_delete_target:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text("DELETE n:T")) == None{} : Maybe<&2, A.CypherUpdatingClause>}
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text("DELETE n:T")) == None{} : Maybe<&2, A.CypherUpdatingClause>}
 
 def rejects_label_as_delete_target():
   {==}
 
 law parses_set_equality_value:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n = a = b"
   )) == Some{
     A.clause_set{
@@ -1407,7 +1210,7 @@ def parses_set_equality_value():
   {==}
 
 law parses_label_assignment:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n:Person = ['Employee', 'Admin']"
   )) == Some{
     A.clause_set{
@@ -1430,7 +1233,7 @@ def parses_label_assignment():
   {==}
 
 law parses_label_addition:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n:Person += ['Employee']"
   )) == Some{
     A.clause_set{
@@ -1448,7 +1251,7 @@ def parses_label_addition():
   {==}
 
 law parses_label_removal:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n:Person -= ['Employee']"
   )) == Some{
     A.clause_set{
@@ -1466,7 +1269,7 @@ def parses_label_removal():
   {==}
 
 law parses_remove_items:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "REMOVE n.name, n:Person:Employee"
   )) == Some{
     A.clause_remove{
@@ -1481,7 +1284,7 @@ def parses_remove_items():
   {==}
 
 law parses_delete:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "DELETE a, b, keep([1, 2])"
   )) == Some{
     A.clause_delete{
@@ -1507,7 +1310,7 @@ def parses_delete():
   {==}
 
 law parses_detach_delete:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "DETACH DELETE a, b"
   )) == Some{
     A.clause_delete{
@@ -1520,7 +1323,7 @@ def parses_detach_delete():
   {==}
 
 law parses_foreach_updates:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "FOREACH (x IN [1, 2] | CREATE (n:Item) SET n.value = x REMOVE n.old DELETE n)"
   )) == Some{
     A.clause_foreach{
@@ -1567,7 +1370,7 @@ def parses_foreach_updates():
   {==}
 
 law parses_nested_foreach:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "FOREACH (x IN [1] | FOREACH (y IN [x] | SET y.ready = true) DETACH DELETE x)"
   )) == Some{
     A.clause_foreach{
@@ -1597,7 +1400,7 @@ def parses_nested_foreach():
   {==}
 
 law parses_updating_clause_sequence:
-  {parsed_value(List<&2, A.CypherUpdatingClause>, parse_updating_clauses_text(
+  {P.parsed_value(List<&2, A.CypherUpdatingClause>, parse_updating_clauses_text(
     "CREATE (n) SET n.ready = true DELETE n"
   )) == Some{
     [
@@ -1681,7 +1484,7 @@ def rejects_split_label_operator():
   {==}
 
 law parses_dynamic_label_update:
-  {parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
+  {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(
     "SET n:Person += $labels"
   )) == Some{
     A.clause_set{

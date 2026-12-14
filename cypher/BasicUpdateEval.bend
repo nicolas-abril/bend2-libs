@@ -153,7 +153,7 @@ def refresh_env_for_ref_go(
         entity_value_from_db(ref, db, value),
         value
       )
-      refresh_env_for_ref_go(ref, db, rest, R.binding(name, refreshed) <> acc)
+      refresh_env_for_ref_go(ref, db, rest, R.cypher_binding{name, refreshed} <> acc)
 
 def refresh_env_for_ref(
   ref: CypherEntityRef,
@@ -975,11 +975,11 @@ def sample_update_state() -> CypherUpdateState:
       }],
       Nil{},
     },
-    [[R.binding("a", A.cypher_node{A.cypher_node_value{
+    [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{
       "a",
       ["Person"],
       [A.cypher_map_entry{"age", A.cypher_integer{20}}],
-    }})]],
+    }}}]],
   }
 
 law set_property_updates_graph:
@@ -1001,11 +1001,11 @@ law set_property_updates_graph:
         }],
         Nil{},
       },
-      [[R.binding("a", A.cypher_node{A.cypher_node_value{
+      [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{
         "a",
         ["Person"],
         [A.cypher_map_entry{"age", A.cypher_integer{21}}],
-      }})]],
+      }}}]],
     }
   } : R.CypherEval<CypherUpdateState>}
 
@@ -1019,7 +1019,7 @@ law set_variable_updates_environment:
     Nil{},
     256n
   ) == R.eval_ok{
-    cypher_update_state{R.empty_database(), [[R.binding("x", A.cypher_integer{9})]]}
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"x", A.cypher_integer{9}}]]}
   } : R.CypherEval<CypherUpdateState>}
 
 def set_variable_updates_environment():
@@ -1034,11 +1034,11 @@ law remove_property_updates_graph:
   ) == R.eval_ok{
     cypher_update_state{
       R.cypher_database{[A.cypher_node_value{"a", ["Person"], Nil{}}], Nil{}},
-      [[R.binding("a", A.cypher_node{A.cypher_node_value{
+      [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{
         "a",
         ["Person"],
         Nil{},
-      }})]],
+      }}}]],
     }
   } : R.CypherEval<CypherUpdateState>}
 
@@ -1055,11 +1055,11 @@ law delete_removes_node:
   ) == R.eval_ok{
     cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
-      [[R.binding("a", A.cypher_node{A.cypher_node_value{
+      [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{
         "deleted:a",
         ["Person"],
         [A.cypher_map_entry{"age", A.cypher_integer{20}}],
-      }})]],
+      }}}]],
     }
   } : R.CypherEval<CypherUpdateState>}
 
@@ -1079,11 +1079,11 @@ def delete_null_is_noop():
 law remove_null_is_noop:
   {apply_remove_clause(
     [A.remove_property{A.expr_property{A.expr_variable{"a"}, "num"}}],
-    cypher_update_state{R.empty_database(), [[R.binding("a", A.cypher_null{})]]},
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"a", A.cypher_null{}}]]},
     Nil{},
     256n
   ) == R.eval_ok{
-    cypher_update_state{R.empty_database(), [[R.binding("a", A.cypher_null{})]]}
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"a", A.cypher_null{}}]]}
   } : R.CypherEval<CypherUpdateState>}
 
 def remove_null_is_noop():
@@ -1101,14 +1101,14 @@ law delete_single_row_removes_relationship:
           A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}},
         ],
       },
-      [[R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})]],
+      [[R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}}}]],
     },
     Nil{},
     256n
   ) == R.eval_ok{
     cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
-      [[R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})]],
+      [[R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}}}]],
     }
   } : R.CypherEval<CypherUpdateState>}
 
@@ -1126,9 +1126,9 @@ law delete_removes_every_matched_row:
         ],
       },
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}})],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}}}],
       ],
     },
     Nil{},
@@ -1137,9 +1137,9 @@ law delete_removes_every_matched_row:
     cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r0", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}})],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r0", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}}}],
       ],
     }
   } : R.CypherEval<CypherUpdateState>}
@@ -1164,8 +1164,8 @@ law delete_two_rows_remove_both:
         ],
       },
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}})],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}}}],
       ],
     },
     Nil{},
@@ -1174,8 +1174,8 @@ law delete_two_rows_remove_both:
     cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
       [
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}})],
-        [R.binding("r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}})],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r1", "R", "x", "y", Nil{}}}}],
+        [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"deleted:r2", "R", "x", "y", Nil{}}}}],
       ],
     }
   } : R.CypherEval<CypherUpdateState>}
@@ -1194,12 +1194,12 @@ law refresh_only_matching_entity_binding:
       Nil{},
     },
     [
-      R.binding("a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{20}}]}}),
-      R.binding("b", A.cypher_node{A.cypher_node_value{"b", ["Person"], Nil{}}}),
+      R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{20}}]}}},
+      R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"b", ["Person"], Nil{}}}},
     ]
   ) == [
-    R.binding("a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{30}}]}}),
-    R.binding("b", A.cypher_node{A.cypher_node_value{"b", ["Person"], Nil{}}}),
+    R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{30}}]}}},
+    R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"b", ["Person"], Nil{}}}},
   ] : List<&2, R.CypherBinding>}
 
 def refresh_only_matching_entity_binding():
@@ -1232,7 +1232,7 @@ law dynamic_label_add_updates_graph:
       A.expr_parameter{"labels"},
     }],
     sample_update_state(),
-    [R.binding("labels", A.cypher_list{[A.cypher_string{"Admin"}]})],
+    [R.cypher_binding{"labels", A.cypher_list{[A.cypher_string{"Admin"}]}}],
     256n
   ) == R.eval_ok{
     cypher_update_state{
@@ -1244,11 +1244,11 @@ law dynamic_label_add_updates_graph:
         }],
         Nil{},
       },
-      [[R.binding("a", A.cypher_node{A.cypher_node_value{
+      [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{
         "a",
         ["Person", "Admin"],
         [A.cypher_map_entry{"age", A.cypher_integer{20}}],
-      }})]],
+      }}}]],
     }
   } : R.CypherEval<CypherUpdateState>}
 

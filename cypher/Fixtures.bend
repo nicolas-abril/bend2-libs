@@ -51,7 +51,7 @@ def sample_database() -> R.CypherDatabase:
   R.cypher_database{sample_nodes(), sample_relationships()}
 
 def sample_parameters() -> List<&2, R.CypherBinding>:
-  [R.binding("minAge", A.cypher_integer{18})]
+  [R.cypher_binding{"minAge", A.cypher_integer{18}}]
 
 law fixture_has_three_nodes:
   {R.runtime_list_length(A.CypherNodeValue, sample_nodes()) == 3 : U32}

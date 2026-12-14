@@ -130,13 +130,6 @@ def procedure_output_env(
     procedure_output_env_go(yields, procedure_env, Nil{})
   )
 
-def procedure_output_passes(value: A.CypherValue) -> Bool:
-  match value:
-    case A.cypher_bool{True{}}:
-      True{}
-    case _:
-      False{}
-
 def filter_procedure_outputs_go(
   +fuel: Nat,
   outputs: List<&2, List<&2, R.CypherBinding>>,
@@ -166,7 +159,7 @@ def filter_procedure_outputs_go(
                 E.eval(expr, db, env, params, next_fuel),
                 error => R.eval_error{error},
                 value =>
-                  filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, procedure_output_passes(value), env <> acc, acc))
+                  filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
               )
 
 def unknown_procedure_error(call: A.CypherProcedureCall) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
@@ -264,7 +257,7 @@ def string_binding_rows_go(
     case Nil{}:
       List.reverse(&2, List<&2, R.CypherBinding>, acc)
     case value <> rest:
-      string_binding_rows_go(column, rest, [R.binding(column, A.cypher_string{value})] <> acc)
+      string_binding_rows_go(column, rest, [R.cypher_binding{column, A.cypher_string{value}}] <> acc)
 
 def string_binding_rows(
   column: String,
@@ -387,7 +380,7 @@ def table_output_env_go(
         A.cypher_null{},
         value => value
       )
-      table_output_env_go(row, rest, R.binding(name, value) <> acc)
+      table_output_env_go(row, rest, R.cypher_binding{name, value} <> acc)
 
 def run_table_rows_go(
   rows: List<&2, List<&2, A.CypherMapEntry>>,
@@ -706,7 +699,7 @@ def sample_procedure_run(
     case Nil{}:
       R.eval_ok{Nil{}}
     case value <> _:
-      R.eval_ok{[[R.binding("value", value)]]}
+      R.eval_ok{[[R.cypher_binding{"value", value}]]}
 
 def eval_sample_procedure_call(
   call: A.CypherProcedureCall,
@@ -732,7 +725,7 @@ law procedure_yield_alias:
     Nil{},
     [sample_procedure()],
     256n
-  ) == R.eval_ok{[[R.binding("answer", A.cypher_integer{7})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"answer", A.cypher_integer{7}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def procedure_yield_alias():
   {==}
@@ -789,7 +782,7 @@ law table_procedure_filters_inputs:
     Nil{},
     [sample_table_procedure()],
     256n
-  ) == R.eval_ok{[[R.binding("out", A.cypher_integer{2})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"out", A.cypher_integer{2}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def table_procedure_filters_inputs():
   {==}
@@ -817,8 +810,8 @@ law builtin_labels_are_distinct:
     256n
   ) == R.eval_ok{
     [
-      [R.binding("label", A.cypher_string{"Person"})],
-      [R.binding("label", A.cypher_string{"Company"})],
+      [R.cypher_binding{"label", A.cypher_string{"Person"}}],
+      [R.cypher_binding{"label", A.cypher_string{"Company"}}],
     ]
   } : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 

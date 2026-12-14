@@ -1252,103 +1252,11 @@ def keep_shortest(pattern: A.CypherPattern, rows: List<&2, List<&2, R.CypherBind
 
 # --- Closed conformance fixtures and laws -----------------------------------
 
-def fixture_node(
-  id: String,
-  labels: List<&2, String>,
-  properties: List<&2, A.CypherMapEntry>
-) -> A.CypherNodeValue:
-  A.cypher_node_value{id, labels, properties}
-
-def fixture_relationship(
-  id: String,
-  kind: String,
-  start: String,
-  end: String,
-  properties: List<&2, A.CypherMapEntry>
-) -> A.CypherRelationshipValue:
-  A.cypher_relationship_value{id, kind, start, end, properties}
-
-def fixture_node_pattern(
-  variable: Maybe<&2, String>,
-  labels: List<&2, String>,
-  properties: Maybe<&2, A.CypherExpr>,
-  predicate: Maybe<&2, A.CypherExpr>
-) -> A.CypherNodePattern:
-  A.cypher_node_pattern{variable, labels, properties, predicate}
-
-def fixture_relationship_pattern(
-  direction: A.CypherDirection,
-  variable: Maybe<&2, String>,
-  kinds: List<&2, String>,
-  range: A.CypherRange,
-  properties: Maybe<&2, A.CypherExpr>,
-  predicate: Maybe<&2, A.CypherExpr>
-) -> A.CypherRelationshipPattern:
-  A.cypher_relationship_pattern{direction, variable, kinds, range, properties, predicate}
-
-def fixture_segment(
-  relationship: A.CypherRelationshipPattern,
-  node: A.CypherNodePattern
-) -> A.CypherRelationshipSegment:
-  A.cypher_relationship_segment{relationship, node}
-
-def fixture_chain(
-  start: A.CypherNodePattern,
-  segments: List<&2, A.CypherRelationshipSegment>
-) -> A.CypherPatternChain:
-  A.cypher_pattern_chain{start, segments}
-
-def fixture_anonymous(chain: A.CypherPatternChain) -> A.CypherPatternPart:
-  A.pattern_part_anonymous{chain}
-
-def fixture_named(variable: String, chain: A.CypherPatternChain) -> A.CypherPatternPart:
-  A.pattern_part_named{variable, chain}
-
-def fixture_pattern(parts: List<&2, A.CypherPatternPart>) -> A.CypherPattern:
-  A.cypher_pattern{parts}
-
-def fixture_database(
-  nodes: List<&2, A.CypherNodeValue>,
-  relationships: List<&2, A.CypherRelationshipValue>
-) -> R.CypherDatabase:
-  R.cypher_database{nodes, relationships}
-
 def fixture_match(
   pattern: A.CypherPattern,
   db: R.CypherDatabase
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match_pattern(pattern, db, Nil{}, Nil{}, 256n)
-
-def fixture_var(name: String) -> A.CypherExpr:
-  A.expr_variable{name}
-
-def fixture_property(base: A.CypherExpr, name: String) -> A.CypherExpr:
-  A.expr_property{base, name}
-
-def fixture_literal(value: A.CypherValue) -> A.CypherExpr:
-  A.expr_literal{value}
-
-def fixture_string(text: String) -> A.CypherValue:
-  A.cypher_string{text}
-
-def fixture_integer(number: U32) -> A.CypherValue:
-  A.cypher_integer{number}
-
-def fixture_bool(flag: Bool) -> A.CypherValue:
-  A.cypher_bool{flag}
-
-def fixture_binary(
-  op: A.CypherBinaryOp,
-  left: A.CypherExpr,
-  right: A.CypherExpr
-) -> A.CypherExpr:
-  A.expr_binary{op, left, right}
-
-def fixture_map(entries: List<&2, A.CypherMapEntryExpr>) -> A.CypherExpr:
-  A.expr_map{entries}
-
-def fixture_map_entry(key: String, value: A.CypherExpr) -> A.CypherMapEntryExpr:
-  A.cypher_map_entry_expr{key, value}
 
 def fixture_right(
   variable: Maybe<&2, String>,
@@ -1357,83 +1265,83 @@ def fixture_right(
   properties: Maybe<&2, A.CypherExpr>,
   predicate: Maybe<&2, A.CypherExpr>
 ) -> A.CypherRelationshipPattern:
-  fixture_relationship_pattern(A.direction_right{}, variable, kinds, range, properties, predicate)
+  A.cypher_relationship_pattern{A.direction_right{}, variable, kinds, range, properties, predicate}
 
 def fixture_any(variable: Maybe<&2, String>, range: A.CypherRange) -> A.CypherRelationshipPattern:
-  fixture_relationship_pattern(A.direction_none{}, variable, Nil{}, range, None{}, None{})
+  A.cypher_relationship_pattern{A.direction_none{}, variable, Nil{}, range, None{}, None{}}
 
 def line_a() -> A.CypherNodeValue:
-  fixture_node("a", ["Start"], [A.cypher_map_entry{"name", fixture_string("Ada")}, A.cypher_map_entry{"age", fixture_integer(36)}])
+  A.cypher_node_value{"a", ["Start"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]}
 
 def line_b() -> A.CypherNodeValue:
-  fixture_node("b", ["Person"], [A.cypher_map_entry{"name", fixture_string("Bob")}, A.cypher_map_entry{"age", fixture_integer(24)}])
+  A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}, A.cypher_map_entry{"age", A.cypher_integer{24}}]}
 
 def line_c() -> A.CypherNodeValue:
-  fixture_node("c", ["Person"], [A.cypher_map_entry{"name", fixture_string("Cid")}, A.cypher_map_entry{"age", fixture_integer(40)}])
+  A.cypher_node_value{"c", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Cid"}}, A.cypher_map_entry{"age", A.cypher_integer{40}}]}
 
 def line_r() -> A.CypherRelationshipValue:
-  fixture_relationship("r", "KNOWS", "a", "b", [A.cypher_map_entry{"active", fixture_bool(True{})}, A.cypher_map_entry{"since", fixture_integer(2020)}])
+  A.cypher_relationship_value{"r", "KNOWS", "a", "b", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.cypher_integer{2020}}]}
 
 def line_s() -> A.CypherRelationshipValue:
-  fixture_relationship("s", "KNOWS", "b", "c", [A.cypher_map_entry{"active", fixture_bool(True{})}, A.cypher_map_entry{"since", fixture_integer(2021)}])
+  A.cypher_relationship_value{"s", "KNOWS", "b", "c", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.cypher_integer{2021}}]}
 
 def line_database() -> R.CypherDatabase:
-  fixture_database([line_a(), line_b(), line_c()], [line_r(), line_s()])
+  R.cypher_database{[line_a(), line_b(), line_c()], [line_r(), line_s()]}
 
 def single_edge_database() -> R.CypherDatabase:
-  fixture_database([line_a(), line_b()], [line_r()])
+  R.cypher_database{[line_a(), line_b()], [line_r()]}
 
 def self_loop_database() -> R.CypherDatabase:
-  fixture_database([line_a()], [fixture_relationship("loop", "KNOWS", "a", "a", Nil{})])
+  R.cypher_database{[line_a()], [A.cypher_relationship_value{"loop", "KNOWS", "a", "a", Nil{}}]}
 
 def start_node() -> A.CypherNodePattern:
-  fixture_node_pattern(Some{"a"}, ["Start"], None{}, None{})
+  A.cypher_node_pattern{Some{"a"}, ["Start"], None{}, None{}}
 
 def person_node(variable: String) -> A.CypherNodePattern:
-  fixture_node_pattern(Some{variable}, ["Person"], None{}, None{})
+  A.cypher_node_pattern{Some{variable}, ["Person"], None{}, None{}}
 
 def any_node(variable: String) -> A.CypherNodePattern:
-  fixture_node_pattern(Some{variable}, Nil{}, None{}, None{})
+  A.cypher_node_pattern{Some{variable}, Nil{}, None{}, None{}}
 
 law empty_pattern_preserves_environment:
   {match_pattern(
-    fixture_pattern(Nil{}),
+    A.cypher_pattern{Nil{}},
     R.empty_database(),
-    [R.binding("x", fixture_integer(7))],
+    [R.cypher_binding{"x", A.cypher_integer{7}}],
     Nil{},
     8n
-  ) == R.eval_ok{[[R.binding("x", fixture_integer(7))]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"x", A.cypher_integer{7}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def empty_pattern_preserves_environment():
   {==}
 
 law empty_database_has_no_node_matches:
-  {fixture_match(fixture_pattern([fixture_anonymous(fixture_chain(any_node("a"), Nil{}))]), R.empty_database()) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  {fixture_match(A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]}, R.empty_database()) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def empty_database_has_no_node_matches():
   {==}
 
 law node_labels_properties_and_predicates:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
-      fixture_node_pattern(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{
         Some{"a"},
         ["Person", "Active"],
-        Some{fixture_map([fixture_map_entry("name", fixture_literal(fixture_string("Ada")))])},
-        Some{fixture_binary(A.binary_gt{}, fixture_property(fixture_var("a"), "age"), fixture_literal(fixture_integer(30)))}
-      ),
+        Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_literal{A.cypher_string{"Ada"}}}]}},
+        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "age"}, A.expr_literal{A.cypher_integer{30}}}}
+      },
       Nil{}
-    ))]),
-    fixture_database(
+    }}]},
+    R.cypher_database{
       [
-        fixture_node("good", ["Person", "Active"], [A.cypher_map_entry{"name", fixture_string("Ada")}, A.cypher_map_entry{"age", fixture_integer(36)}]),
-        fixture_node("young", ["Person", "Active"], [A.cypher_map_entry{"name", fixture_string("Ada")}, A.cypher_map_entry{"age", fixture_integer(20)}]),
-        fixture_node("company", ["Company", "Active"], [A.cypher_map_entry{"name", fixture_string("Ada")}, A.cypher_map_entry{"age", fixture_integer(36)}]),
+        A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]},
+        A.cypher_node_value{"young", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{20}}]},
+        A.cypher_node_value{"company", ["Company", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]},
       ],
       Nil{}
-    )
+    }
   ) == R.eval_ok{[[
-    R.binding("a", A.cypher_node{fixture_node("good", ["Person", "Active"], [A.cypher_map_entry{"name", fixture_string("Ada")}, A.cypher_map_entry{"age", fixture_integer(36)}])}),
+    R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]}}},
   ]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def node_labels_properties_and_predicates():
@@ -1441,26 +1349,26 @@ def node_labels_properties_and_predicates():
 
 law property_patterns_use_parameters:
   {match_pattern(
-    fixture_pattern([fixture_anonymous(fixture_chain(
-      fixture_node_pattern(Some{"a"}, Nil{}, Some{fixture_map([fixture_map_entry("name", A.expr_parameter{"wanted"})])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_parameter{"wanted"}}]}}, None{}},
       Nil{}
-    ))]),
+    }}]},
     single_edge_database(),
     Nil{},
-    [R.binding("wanted", fixture_string("Ada"))],
+    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}],
     128n
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def property_patterns_use_parameters():
   {==}
 
 law missing_property_does_not_match_null:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
-      fixture_node_pattern(Some{"a"}, Nil{}, Some{fixture_map([fixture_map_entry("missing", fixture_literal(A.cypher_null{}))])}, None{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"missing", A.expr_literal{A.cypher_null{}}}]}}, None{}},
       Nil{}
-    ))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{})
+    }}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def missing_property_does_not_match_null():
@@ -1468,43 +1376,43 @@ def missing_property_does_not_match_null():
 
 law right_relationship_binds_variables:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), person_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), person_node("b")}]}}]},
     single_edge_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_relationship{line_r()}), R.binding("b", A.cypher_node{line_b()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_relationship{line_r()}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def right_relationship_binds_variables():
   {==}
 
 law left_relationship_traverses_backwards:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(person_node("b"), [fixture_segment(fixture_relationship_pattern(A.direction_left{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), start_node())]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{person_node("b"), [A.cypher_relationship_segment{A.cypher_relationship_pattern{A.direction_left{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}}, start_node()}]}}]},
     single_edge_database()
-  ) == R.eval_ok{[[R.binding("b", A.cypher_node{line_b()}), R.binding("r", A.cypher_relationship{line_r()}), R.binding("a", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"b", A.cypher_node{line_b()}}, R.cypher_binding{"r", A.cypher_relationship{line_r()}}, R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def left_relationship_traverses_backwards():
   {==}
 
 law bidirectional_relationship_traverses_backwards:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(person_node("b"), [fixture_segment(fixture_relationship_pattern(A.direction_both{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), start_node())]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{person_node("b"), [A.cypher_relationship_segment{A.cypher_relationship_pattern{A.direction_both{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}}, start_node()}]}}]},
     single_edge_database()
-  ) == R.eval_ok{[[R.binding("b", A.cypher_node{line_b()}), R.binding("r", A.cypher_relationship{line_r()}), R.binding("a", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"b", A.cypher_node{line_b()}}, R.cypher_binding{"r", A.cypher_relationship{line_r()}}, R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def bidirectional_relationship_traverses_backwards():
   {==}
 
 law undirected_relationship_traverses_backwards:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(person_node("b"), [fixture_segment(fixture_relationship_pattern(A.direction_none{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), start_node())]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{person_node("b"), [A.cypher_relationship_segment{A.cypher_relationship_pattern{A.direction_none{}, Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}}, start_node()}]}}]},
     single_edge_database()
-  ) == R.eval_ok{[[R.binding("b", A.cypher_node{line_b()}), R.binding("r", A.cypher_relationship{line_r()}), R.binding("a", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"b", A.cypher_node{line_b()}}, R.cypher_binding{"r", A.cypher_relationship{line_r()}}, R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def undirected_relationship_traverses_backwards():
   {==}
 
 law wrong_relationship_direction_has_no_match:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_relationship_pattern(A.direction_left{}, None{}, Nil{}, A.range_none{}, None{}, None{}), person_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{A.cypher_relationship_pattern{A.direction_left{}, None{}, Nil{}, A.range_none{}, None{}, None{}}, person_node("b")}]}}]},
     single_edge_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1513,22 +1421,22 @@ def wrong_relationship_direction_has_no_match():
 
 law comma_separated_parts_are_joined:
   {fixture_match(
-    fixture_pattern([
-      fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, ["Person"], None{}, None{}), Nil{})),
-      fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"b"}, ["Company"], None{}, None{}), Nil{})),
-    ]),
-    fixture_database(
-      [fixture_node("a", ["Person"], Nil{}), fixture_node("b", ["Company"], Nil{})],
+    A.cypher_pattern{[
+      A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, ["Person"], None{}, None{}}, Nil{}}},
+      A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"b"}, ["Company"], None{}, None{}}, Nil{}}},
+    ]},
+    R.cypher_database{
+      [A.cypher_node_value{"a", ["Person"], Nil{}}, A.cypher_node_value{"b", ["Company"], Nil{}}],
       Nil{}
-    )
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{fixture_node("a", ["Person"], Nil{})}), R.binding("b", A.cypher_node{fixture_node("b", ["Company"], Nil{})})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+    }
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"a", ["Person"], Nil{}}}}, R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"b", ["Company"], Nil{}}}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def comma_separated_parts_are_joined():
   {==}
 
 law repeated_node_variable_requires_consistency:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, ["KNOWS"], A.range_none{}, None{}, None{}), any_node("a"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, ["KNOWS"], A.range_none{}, None{}, None{}), any_node("a")}]}}]},
     single_edge_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1537,22 +1445,22 @@ def repeated_node_variable_requires_consistency():
 
 law repeated_node_variable_accepts_self_loop:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, ["KNOWS"], A.range_none{}, None{}, None{}), any_node("a"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, ["KNOWS"], A.range_none{}, None{}, None{}), any_node("a")}]}}]},
     self_loop_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def repeated_node_variable_accepts_self_loop():
   {==}
 
 law repeated_relationship_variable_requires_consistency:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       start_node(),
       [
-        fixture_segment(fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), person_node("b")),
-        fixture_segment(fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), person_node("c")),
+        A.cypher_relationship_segment{fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), person_node("b")},
+        A.cypher_relationship_segment{fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), person_node("c")},
       ]
-    ))]),
+    }}]},
     line_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1564,13 +1472,13 @@ def repeated_relationship_variable_requires_consistency():
 # it a compile-time RelationshipUniquenessViolation, Match3 [29]).
 law repeated_relationship_variable_never_matches:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       start_node(),
       [
-        fixture_segment(fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), any_node("a")),
-        fixture_segment(fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), any_node("a")),
+        A.cypher_relationship_segment{fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), any_node("a")},
+        A.cypher_relationship_segment{fixture_right(Some{"r"}, Nil{}, A.range_none{}, None{}, None{}), any_node("a")},
       ]
-    ))]),
+    }}]},
     self_loop_database()
   ) == R.eval_ok{[]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1579,21 +1487,21 @@ def repeated_relationship_variable_never_matches():
 
 law incoming_environment_is_a_consistency_constraint:
   {match_pattern(
-    fixture_pattern([fixture_anonymous(fixture_chain(any_node("a"), Nil{}))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
     single_edge_database(),
-    [R.binding("a", A.cypher_node{line_b()})],
+    [R.cypher_binding{"a", A.cypher_node{line_b()}}],
     Nil{},
     128n
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_b()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def incoming_environment_is_a_consistency_constraint():
   {==}
 
 law incoming_environment_mismatch_has_no_match:
   {match_pattern(
-    fixture_pattern([fixture_anonymous(fixture_chain(any_node("a"), Nil{}))]),
-    fixture_database([line_a()], Nil{}),
-    [R.binding("a", A.cypher_node{line_b()})],
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
+    R.cypher_database{[line_a()], Nil{}},
+    [R.cypher_binding{"a", A.cypher_node{line_b()}}],
     Nil{},
     128n
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
@@ -1603,13 +1511,13 @@ def incoming_environment_mismatch_has_no_match():
 
 law named_pattern_binds_cypher_path:
   {fixture_match(
-    fixture_pattern([fixture_named("p", fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), person_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_none{}, None{}, None{}), person_node("b")}]}}]},
     single_edge_database()
   ) == R.eval_ok{[[
-    R.binding("a", A.cypher_node{line_a()}),
-    R.binding("r", A.cypher_relationship{line_r()}),
-    R.binding("b", A.cypher_node{line_b()}),
-    R.binding("p", A.cypher_path{[A.cypher_node{line_a()}, A.cypher_relationship{line_r()}, A.cypher_node{line_b()}]}),
+    R.cypher_binding{"a", A.cypher_node{line_a()}},
+    R.cypher_binding{"r", A.cypher_relationship{line_r()}},
+    R.cypher_binding{"b", A.cypher_node{line_b()}},
+    R.cypher_binding{"p", A.cypher_path{[A.cypher_node{line_a()}, A.cypher_relationship{line_r()}, A.cypher_node{line_b()}]}},
   ]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def named_pattern_binds_cypher_path():
@@ -1617,47 +1525,47 @@ def named_pattern_binds_cypher_path():
 
 law named_single_node_pattern_binds_path:
   {fixture_match(
-    fixture_pattern([fixture_named("p", fixture_chain(start_node(), Nil{}))]),
-    fixture_database([line_a()], Nil{})
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("p", A.cypher_path{[A.cypher_node{line_a()}]})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{start_node(), Nil{}}}]},
+    R.cypher_database{[line_a()], Nil{}}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"p", A.cypher_path{[A.cypher_node{line_a()}]}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def named_single_node_pattern_binds_path():
   {==}
 
 law exact_zero_range_matches_start_node:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{0}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{0}, None{}, None{}), any_node("b")}]}}]},
     line_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{Nil{}}), R.binding("b", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{Nil{}}}, R.cypher_binding{"b", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def exact_zero_range_matches_start_node():
   {==}
 
 law exact_one_range_binds_relationship_list:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{1}, None{}, None{}), person_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{1}, None{}, None{}), person_node("b")}]}}]},
     line_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}]}), R.binding("b", A.cypher_node{line_b()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}]}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def exact_one_range_binds_relationship_list():
   {==}
 
 law exact_two_range_follows_path:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{2}, None{}, None{}), person_node("c"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{2}, None{}, None{}), person_node("c")}]}}]},
     line_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}), R.binding("c", A.cypher_node{line_c()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}}, R.cypher_binding{"c", A.cypher_node{line_c()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def exact_two_range_follows_path():
   {==}
 
 law unbounded_star_starts_at_one:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_bounds{None{}, None{}}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_bounds{None{}, None{}}, None{}, None{}), any_node("b")}]}}]},
     line_database()
   ) == R.eval_ok{[
-    [R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}]}), R.binding("b", A.cypher_node{line_b()})]
-    [R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}), R.binding("b", A.cypher_node{line_c()})]
+    [R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}]}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]
+    [R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}}, R.cypher_binding{"b", A.cypher_node{line_c()}}]
   ]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def unbounded_star_starts_at_one():
@@ -1665,11 +1573,11 @@ def unbounded_star_starts_at_one():
 
 law bounded_star_respects_minimum_and_maximum:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_bounds{Some{1}, Some{2}}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_bounds{Some{1}, Some{2}}, None{}, None{}), any_node("b")}]}}]},
     line_database()
   ) == R.eval_ok{[
-    [R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}]}), R.binding("b", A.cypher_node{line_b()})]
-    [R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}), R.binding("b", A.cypher_node{line_c()})]
+    [R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}]}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]
+    [R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}}, R.cypher_binding{"b", A.cypher_node{line_c()}}]
   ]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def bounded_star_respects_minimum_and_maximum():
@@ -1677,10 +1585,10 @@ def bounded_star_respects_minimum_and_maximum():
 
 law upper_bounded_star_starts_at_one:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, ["KNOWS"], A.range_bounds{None{}, Some{1}}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, ["KNOWS"], A.range_bounds{None{}, Some{1}}, None{}, None{}), any_node("b")}]}}]},
     line_database()
   ) == R.eval_ok{[
-    [R.binding("a", A.cypher_node{line_a()}), R.binding("b", A.cypher_node{line_b()})]
+    [R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]
   ]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def upper_bounded_star_starts_at_one():
@@ -1688,16 +1596,16 @@ def upper_bounded_star_starts_at_one():
 
 law lower_bounded_star_skips_short_paths:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, ["KNOWS"], A.range_bounds{Some{2}, None{}}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, ["KNOWS"], A.range_bounds{Some{2}, None{}}, None{}, None{}), any_node("b")}]}}]},
     line_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("b", A.cypher_node{line_c()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"b", A.cypher_node{line_c()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def lower_bounded_star_skips_short_paths():
   {==}
 
 law reversed_range_has_no_match:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_any(None{}, A.range_bounds{Some{3}, Some{1}}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_any(None{}, A.range_bounds{Some{3}, Some{1}}), any_node("b")}]}}]},
     line_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1706,7 +1614,7 @@ def reversed_range_has_no_match():
 
 law variable_length_relationships_are_unique:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_any(None{}, A.range_exact{2}), any_node("a"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_any(None{}, A.range_exact{2}), any_node("a")}]}}]},
     single_edge_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1715,16 +1623,16 @@ def variable_length_relationships_are_unique():
 
 law undirected_self_loop_is_not_duplicated:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_any(None{}, A.range_exact{1}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_any(None{}, A.range_exact{1}), any_node("b")}]}}]},
     self_loop_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("b", A.cypher_node{line_a()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"b", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def undirected_self_loop_is_not_duplicated():
   {==}
 
 law relationship_kind_filter_has_no_exact_match:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, ["LIKES"], A.range_exact{1}, None{}, None{}), any_node("b"))]))]),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, ["LIKES"], A.range_exact{1}, None{}, None{}), any_node("b")}]}}]},
     line_database()
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1733,62 +1641,62 @@ def relationship_kind_filter_has_no_exact_match():
 
 law relationship_properties_and_predicates_filter_edges:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       start_node(),
-      [fixture_segment(
+      [A.cypher_relationship_segment{
         fixture_right(
           Some{"r"},
           ["KNOWS"],
           A.range_none{},
-          Some{fixture_map([fixture_map_entry("since", fixture_literal(fixture_integer(2020)))])},
-          Some{fixture_property(fixture_var("r"), "active")}
+          Some{A.expr_map{[A.cypher_map_entry_expr{"since", A.expr_literal{A.cypher_integer{2020}}}]}},
+          Some{A.expr_property{A.expr_variable{"r"}, "active"}}
         ),
         person_node("b")
-      )]
-    ))]),
-    fixture_database(
+      }]
+    }}]},
+    R.cypher_database{
       [line_a(), line_b()],
       [
-        fixture_relationship("r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", fixture_integer(2020)}, A.cypher_map_entry{"active", fixture_bool(True{})}]),
-        fixture_relationship("r2", "KNOWS", "a", "b", [A.cypher_map_entry{"since", fixture_integer(2020)}, A.cypher_map_entry{"active", fixture_bool(False{})}]),
-        fixture_relationship("r3", "KNOWS", "a", "b", [A.cypher_map_entry{"since", fixture_integer(2021)}, A.cypher_map_entry{"active", fixture_bool(True{})}]),
+        A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
+        A.cypher_relationship_value{"r2", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{False{}}}]},
+        A.cypher_relationship_value{"r3", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2021}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
       ]
-    )
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_relationship{fixture_relationship("r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", fixture_integer(2020)}, A.cypher_map_entry{"active", fixture_bool(True{})}])}), R.binding("b", A.cypher_node{line_b()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+    }
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]}}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def relationship_properties_and_predicates_filter_edges():
   {==}
 
 law variable_length_properties_and_predicates_apply_to_every_edge:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
       start_node(),
-      [fixture_segment(
+      [A.cypher_relationship_segment{
         fixture_right(
           Some{"r"},
           ["KNOWS"],
           A.range_exact{2},
-          Some{fixture_map([fixture_map_entry("active", fixture_literal(fixture_bool(True{})))])},
-          Some{fixture_property(fixture_var("r"), "active")}
+          Some{A.expr_map{[A.cypher_map_entry_expr{"active", A.expr_literal{A.cypher_bool{True{}}}}]}},
+          Some{A.expr_property{A.expr_variable{"r"}, "active"}}
         ),
         person_node("c")
-      )]
-    ))]),
+      }]
+    }}]},
     line_database()
-  ) == R.eval_ok{[[R.binding("a", A.cypher_node{line_a()}), R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}), R.binding("c", A.cypher_node{line_c()})]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}}, R.cypher_binding{"c", A.cypher_node{line_c()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def variable_length_properties_and_predicates_apply_to_every_edge():
   {==}
 
 law named_variable_length_pattern_binds_complete_path:
   {fixture_match(
-    fixture_pattern([fixture_named("p", fixture_chain(start_node(), [fixture_segment(fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{2}, None{}, None{}), person_node("c"))]))]),
+    A.cypher_pattern{[A.pattern_part_named{"p", A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(Some{"r"}, ["KNOWS"], A.range_exact{2}, None{}, None{}), person_node("c")}]}}]},
     line_database()
   ) == R.eval_ok{[[
-    R.binding("a", A.cypher_node{line_a()}),
-    R.binding("r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}),
-    R.binding("c", A.cypher_node{line_c()}),
-    R.binding("p", A.cypher_path{[A.cypher_node{line_a()}, A.cypher_relationship{line_r()}, A.cypher_node{line_b()}, A.cypher_relationship{line_s()}, A.cypher_node{line_c()}]}),
+    R.cypher_binding{"a", A.cypher_node{line_a()}},
+    R.cypher_binding{"r", A.cypher_list{[A.cypher_relationship{line_r()}, A.cypher_relationship{line_s()}]}},
+    R.cypher_binding{"c", A.cypher_node{line_c()}},
+    R.cypher_binding{"p", A.cypher_path{[A.cypher_node{line_a()}, A.cypher_relationship{line_r()}, A.cypher_node{line_b()}, A.cypher_relationship{line_s()}, A.cypher_node{line_c()}]}},
   ]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def named_variable_length_pattern_binds_complete_path():
@@ -1796,8 +1704,8 @@ def named_variable_length_pattern_binds_complete_path():
 
 law null_predicate_has_no_match:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, Nil{}, None{}, Some{fixture_property(fixture_var("a"), "missing")}), Nil{}))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{})
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_property{A.expr_variable{"a"}, "missing"}}}, Nil{}}}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def null_predicate_has_no_match():
@@ -1805,8 +1713,8 @@ def null_predicate_has_no_match():
 
 law non_boolean_predicate_is_an_error:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, Nil{}, None{}, Some{fixture_literal(fixture_integer(1))}), Nil{}))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{})
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_literal{A.cypher_integer{1}}}}, Nil{}}}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def non_boolean_predicate_is_an_error():
@@ -1814,8 +1722,8 @@ def non_boolean_predicate_is_an_error():
 
 law non_map_property_pattern_is_an_error:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, Nil{}, Some{fixture_literal(fixture_integer(1))}, None{}), Nil{}))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{})
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.cypher_integer{1}}}, None{}}, Nil{}}}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_error{R.runtime_type_error{"map", "integer"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def non_map_property_pattern_is_an_error():
@@ -1823,8 +1731,8 @@ def non_map_property_pattern_is_an_error():
 
 law unbound_predicate_variable_is_an_error:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, Nil{}, None{}, Some{fixture_var("missing")}), Nil{}))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{})
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_variable{"missing"}}}, Nil{}}}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_error{R.runtime_unbound_variable{"missing"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def unbound_predicate_variable_is_an_error():
@@ -1832,8 +1740,8 @@ def unbound_predicate_variable_is_an_error():
 
 law missing_pattern_parameter_is_an_error:
   {match_pattern(
-    fixture_pattern([fixture_anonymous(fixture_chain(fixture_node_pattern(Some{"a"}, Nil{}, Some{fixture_map([fixture_map_entry("name", A.expr_parameter{"missing"})])}, None{}), Nil{}))]),
-    fixture_database([fixture_node("a", Nil{}, Nil{})], Nil{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_parameter{"missing"}}]}}, None{}}, Nil{}}}]},
+    R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}},
     Nil{},
     Nil{},
     128n
@@ -1843,15 +1751,15 @@ def missing_pattern_parameter_is_an_error():
   {==}
 
 law zero_fuel_is_an_error:
-  {match_pattern(fixture_pattern(Nil{}), R.empty_database(), Nil{}, Nil{}, 0n) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  {match_pattern(A.cypher_pattern{Nil{}}, R.empty_database(), Nil{}, Nil{}, 0n) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def zero_fuel_is_an_error():
   {==}
 
 law insufficient_fuel_is_an_error:
   {match_pattern(
-    fixture_pattern([fixture_anonymous(fixture_chain(any_node("a"), Nil{}))]),
-    fixture_database([line_a()], Nil{}),
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
+    R.cypher_database{[line_a()], Nil{}},
     Nil{},
     Nil{},
     1n
@@ -1862,8 +1770,8 @@ def insufficient_fuel_is_an_error():
 
 law dangling_relationship_endpoint_is_an_error:
   {fixture_match(
-    fixture_pattern([fixture_anonymous(fixture_chain(start_node(), [fixture_segment(fixture_right(None{}, Nil{}, A.range_none{}, None{}, None{}), any_node("b"))]))]),
-    fixture_database([line_a()], [fixture_relationship("r", "KNOWS", "a", "missing", Nil{})])
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{start_node(), [A.cypher_relationship_segment{fixture_right(None{}, Nil{}, A.range_none{}, None{}, None{}), any_node("b")}]}}]},
+    R.cypher_database{[line_a()], [A.cypher_relationship_value{"r", "KNOWS", "a", "missing", Nil{}}]}
   ) == R.eval_error{R.runtime_missing_graph_entity{"node", "missing"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def dangling_relationship_endpoint_is_an_error():
@@ -1877,10 +1785,10 @@ def shortest_law_rel(id: String, start: String, end: String) -> A.CypherValue:
 
 def shortest_law_rows() -> List<&2, List<&2, R.CypherBinding>>:
   [
-    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r1", "a", "b"), shortest_law_node("b"), shortest_law_rel("r2", "b", "c"), shortest_law_node("c")]})],
-    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r3", "a", "c"), shortest_law_node("c")]})],
-    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r4", "a", "c"), shortest_law_node("c")]})],
-    [R.binding("p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r5", "a", "d"), shortest_law_node("d"), shortest_law_rel("r6", "d", "b"), shortest_law_node("b")]})]
+    [R.cypher_binding{"p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r1", "a", "b"), shortest_law_node("b"), shortest_law_rel("r2", "b", "c"), shortest_law_node("c")]}}],
+    [R.cypher_binding{"p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r3", "a", "c"), shortest_law_node("c")]}}],
+    [R.cypher_binding{"p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r4", "a", "c"), shortest_law_node("c")]}}],
+    [R.cypher_binding{"p", A.cypher_path{[shortest_law_node("a"), shortest_law_rel("r5", "a", "d"), shortest_law_node("d"), shortest_law_rel("r6", "d", "b"), shortest_law_node("b")]}}]
   ]
 
 def shortest_law_pattern(all: Bool) -> A.CypherPattern:

@@ -47,19 +47,6 @@ type CypherPatternStep is Data:
   step_element{build: CypherPatternBuild, element: CypherPatternElement}
   step_done{pattern: A.CypherPattern}
 
-def peek_next_token(state: P.CypherParseState) -> T.CypherToken:
-  match state:
-    case P.cypher_parse_state{tokens, _, fallback_offset}:
-      match tokens:
-        case _ <> rest:
-          match rest:
-            case Nil{}:
-              P.eof_token(fallback_offset)
-            case token <> _:
-              token
-        case Nil{}:
-          P.eof_token(fallback_offset)
-
 def parse_labels_go(
   +fuel: Nat,
   +state: P.CypherParseState,
@@ -464,7 +451,7 @@ def part_open(
   many: Bool,
   parts: List<&2, A.CypherPatternPart>
 ) -> P.CypherParse<CypherPatternStep>:
-  part_open_named(named_pattern_start(P.peek_token(state), peek_next_token(state)), state, many, parts)
+  part_open_named(named_pattern_start(P.peek_token(state), P.peek_next_token(state)), state, many, parts)
 
 def parts_next(
   comma: Bool,
@@ -526,7 +513,7 @@ def relationship_or_end(
 ) -> P.CypherParse<CypherPatternStep>:
   match more:
     case True{}:
-      relationship_next(P.peek_token(state), peek_next_token(state), state, build)
+      relationship_next(P.peek_token(state), P.peek_next_token(state), state, build)
     case False{}:
       part_end(state, build)
 

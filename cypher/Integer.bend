@@ -79,9 +79,6 @@ def maybe_fold_wide(A: Data, B: Data, value: Maybe<&2, A>, none: B, some: A -> B
     case Some{item}:
       some(item)
 
-def wide(high: U32, low: U32) -> CypherWideMagnitude:
-  cypher_wide_magnitude{high, low}
-
 def wide_high(value: CypherWideMagnitude) -> U32:
   match value:
     case cypher_wide_magnitude{high, _}:
@@ -101,9 +98,6 @@ def carry_flag(value: CypherU32Carry) -> Bool:
   match value:
     case cypher_u32_carry{_, carry}:
       carry
-
-def parts(negative: Bool, high: U32, low: U32) -> CypherIntegerParts:
-  cypher_integer_parts{negative, high, low}
 
 def wide_is_zero(value: CypherWideMagnitude) -> Bool:
   match value:
@@ -128,7 +122,7 @@ def wide_compare(left: CypherWideMagnitude, right: CypherWideMagnitude) -> Cyphe
 def parts_compare(left: CypherIntegerParts, right: CypherIntegerParts) -> CypherIntegerOrder:
   match left right:
     case cypher_integer_parts{+left_negative, left_high, left_low} cypher_integer_parts{+right_negative, right_high, right_low}:
-      +magnitude_order = wide_compare(wide(left_high, left_low), wide(right_high, right_low))
+      +magnitude_order = wide_compare(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low})
       Bool.pick(
         CypherIntegerOrder,
         Bool.and(left_negative, Bool.not(right_negative)),
@@ -173,11 +167,11 @@ def from_parts_checked(+value: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
 def to_parts(value: A.CypherValue) -> Maybe<&2, CypherIntegerParts>:
   match value:
     case A.cypher_integer{low}:
-      Some{parts(False{}, 0, low)}
+      Some{cypher_integer_parts{False{}, 0, low}}
     case A.cypher_negative_integer{low}:
-      Some{parts(True{}, 0, low)}
+      Some{cypher_integer_parts{True{}, 0, low}}
     case A.cypher_wide_integer{negative, high, low}:
-      Some{parts(negative, high, low)}
+      Some{cypher_integer_parts{negative, high, low}}
     case _:
       None{}
 
@@ -270,7 +264,7 @@ def u32_sum3(+left: U32, middle: U32, right: U32) -> CypherWideMagnitude:
   +low = U32.add(partial, right)
   +second_carry = U32.is_lt(low, partial)
   +high = U32.add(Bool.pick(U32, first_carry, 1, 0), Bool.pick(U32, second_carry, 1, 0))
-  wide(high, low)
+  cypher_wide_magnitude{high, low}
 
 def u32_mul_wide(+left: U32, +right: U32) -> CypherWideMagnitude:
   +left_low = U32.mod(left, 65536)
@@ -292,7 +286,7 @@ def u32_mul_wide(+left: U32, +right: U32) -> CypherWideMagnitude:
     U32.add(U32.mul(left_high, right_high), middle_high),
     Bool.pick(U32, low_carry, 1, 0)
   )
-  wide(high, low)
+  cypher_wide_magnitude{high, low}
 
 def wide_add(left: CypherWideMagnitude, right: CypherWideMagnitude) -> Maybe<&2, CypherWideMagnitude>:
   match left right:
@@ -302,7 +296,7 @@ def wide_add(left: CypherWideMagnitude, right: CypherWideMagnitude) -> Maybe<&2,
       +partial = U32.add(left_high, right_high)
       +overflow = Bool.or(U32.is_lt(partial, left_high), Bool.and(carry, U32.is_eq(partial, 4294967295)))
       +high = U32.add(partial, Bool.pick(U32, carry, 1, 0))
-      Bool.pick(Maybe<&2, CypherWideMagnitude>, overflow, None{}, Some{wide(high, low)})
+      Bool.pick(Maybe<&2, CypherWideMagnitude>, overflow, None{}, Some{cypher_wide_magnitude{high, low}})
 
 def wide_sub(left: CypherWideMagnitude, right: CypherWideMagnitude) -> CypherWideMagnitude:
   match left right:
@@ -310,7 +304,7 @@ def wide_sub(left: CypherWideMagnitude, right: CypherWideMagnitude) -> CypherWid
       +low = U32.sub(left_low, right_low)
       +borrow = U32.is_lt(left_low, right_low)
       +high = U32.sub(U32.sub(left_high, right_high), Bool.pick(U32, borrow, 1, 0))
-      wide(high, low)
+      cypher_wide_magnitude{high, low}
 
 def wide_mul(left: CypherWideMagnitude, right: CypherWideMagnitude) -> Maybe<&2, CypherWideMagnitude>:
   match left right:
@@ -325,14 +319,14 @@ def wide_mul(left: CypherWideMagnitude, right: CypherWideMagnitude) -> Maybe<&2,
         Bool.or(U32.is_ne(wide_high(p01), 0), U32.is_ne(wide_high(p10), 0)),
         Bool.or(Bool.not(wide_is_zero(p11)), carry_flag(middle2))
       )
-      Bool.pick(Maybe<&2, CypherWideMagnitude>, overflow, None{}, Some{wide(carry_value(middle2), wide_low(p00))})
+      Bool.pick(Maybe<&2, CypherWideMagnitude>, overflow, None{}, Some{cypher_wide_magnitude{carry_value(middle2), wide_low(p00)}})
 
 def checked_wide_high_result(sum: Maybe<&2, U32>, +product: CypherWideMagnitude) -> Maybe<&2, CypherWideMagnitude>:
   match sum:
     case None{}:
       None{}
     case Some{next_high}:
-      Some{wide(next_high, wide_low(product))}
+      Some{cypher_wide_magnitude{next_high, wide_low(product)}}
 
 def maybe_fold_wide_high(high: Maybe<&2, U32>, +product: CypherWideMagnitude) -> Maybe<&2, CypherWideMagnitude>:
   match high:
@@ -353,12 +347,12 @@ def wide_add_small(value: CypherWideMagnitude, addend: U32) -> Maybe<&2, CypherW
     case cypher_wide_magnitude{high, +low}:
       +next_low = U32.add(low, addend)
       +carry = U32.is_lt(next_low, low)
-      checked_wide_high_result(checked_add_u32(high, Bool.pick(U32, carry, 1, 0)), wide(0, next_low))
+      checked_wide_high_result(checked_add_u32(high, Bool.pick(U32, carry, 1, 0)), cypher_wide_magnitude{0, next_low})
 
 def negate_integer_parts(value: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match value:
     case cypher_integer_parts{negative, high, low}:
-      from_parts_checked(parts(Bool.not(negative), high, low))
+      from_parts_checked(cypher_integer_parts{Bool.not(negative), high, low})
 
 def integer_negate(value: A.CypherValue) -> Maybe<&2, A.CypherValue>:
   maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(value), None{}, negate_integer_parts)
@@ -373,9 +367,9 @@ def integer_add_same_sign(
   maybe_fold_wide(
     CypherWideMagnitude,
     Maybe<&2, A.CypherValue>,
-    wide_add(wide(left_high, left_low), wide(right_high, right_low)),
+    wide_add(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}),
     None{},
-    +magnitude => from_parts_checked(parts(negative, wide_high(magnitude), wide_low(magnitude)))
+    +magnitude => from_parts_checked(cypher_integer_parts{negative, wide_high(magnitude), wide_low(magnitude)})
   )
 
 def integer_add_different_signs(
@@ -386,16 +380,16 @@ def integer_add_different_signs(
   +right_high: U32,
   +right_low: U32
 ) -> Maybe<&2, A.CypherValue>:
-  +order = wide_compare(wide(left_high, left_low), wide(right_high, right_low))
+  +order = wide_compare(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low})
   +left_ge = integer_order_is_gte(order)
   +difference = Bool.pick(
     CypherWideMagnitude,
     left_ge,
-    wide_sub(wide(left_high, left_low), wide(right_high, right_low)),
-    wide_sub(wide(right_high, right_low), wide(left_high, left_low))
+    wide_sub(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}),
+    wide_sub(cypher_wide_magnitude{right_high, right_low}, cypher_wide_magnitude{left_high, left_low})
   )
   +negative = Bool.pick(Bool, left_ge, left_negative, right_negative)
-  from_parts_checked(parts(negative, wide_high(difference), wide_low(difference)))
+  from_parts_checked(cypher_integer_parts{negative, wide_high(difference), wide_low(difference)})
 
 def integer_add_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match left right:
@@ -423,16 +417,16 @@ def integer_sub_same_sign(
   +right_high: U32,
   +right_low: U32
 ) -> Maybe<&2, A.CypherValue>:
-  +order = wide_compare(wide(left_high, left_low), wide(right_high, right_low))
+  +order = wide_compare(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low})
   +left_ge = integer_order_is_gte(order)
   +difference = Bool.pick(
     CypherWideMagnitude,
     left_ge,
-    wide_sub(wide(left_high, left_low), wide(right_high, right_low)),
-    wide_sub(wide(right_high, right_low), wide(left_high, left_low))
+    wide_sub(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}),
+    wide_sub(cypher_wide_magnitude{right_high, right_low}, cypher_wide_magnitude{left_high, left_low})
   )
   +negative = Bool.pick(Bool, left_negative, left_ge, Bool.not(left_ge))
-  from_parts_checked(parts(negative, wide_high(difference), wide_low(difference)))
+  from_parts_checked(cypher_integer_parts{negative, wide_high(difference), wide_low(difference)})
 
 def integer_sub_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match left right:
@@ -459,9 +453,9 @@ def integer_mul_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
       maybe_fold_wide(
         CypherWideMagnitude,
         Maybe<&2, A.CypherValue>,
-        wide_mul(wide(left_high, left_low), wide(right_high, right_low)),
+        wide_mul(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}),
         None{},
-        +magnitude => from_parts_checked(parts(Bool.xor(left_negative, right_negative), wide_high(magnitude), wide_low(magnitude)))
+        +magnitude => from_parts_checked(cypher_integer_parts{Bool.xor(left_negative, right_negative), wide_high(magnitude), wide_low(magnitude)})
       )
 
 def integer_mul(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
@@ -501,8 +495,8 @@ def wide_set_bit(value: CypherWideMagnitude, +index: U32) -> CypherWideMagnitude
       Bool.pick(
         CypherWideMagnitude,
         U32.is_lt(index, 32),
-        wide(high, U32.add(low, u32_pow2(index))),
-        wide(U32.add(high, u32_pow2(U32.sub(index, 32))), low)
+        cypher_wide_magnitude{high, U32.add(low, u32_pow2(index))},
+        cypher_wide_magnitude{U32.add(high, u32_pow2(U32.sub(index, 32))), low}
       )
 
 def wide_div_step(state: CypherWideDivState) -> CypherWideDivState:
@@ -512,10 +506,10 @@ def wide_div_step(state: CypherWideDivState) -> CypherWideDivState:
       +bit = wide_bit(dividend, index)
       +next_low = U32.add(U32.mul(remainder_low, 2), bit)
       +next_high = U32.add(U32.mul(remainder_high, 2), U32.div(remainder_low, 2147483648))
-      +remainder = wide(next_high, next_low)
+      +remainder : CypherWideMagnitude = cypher_wide_magnitude{next_high, next_low}
       +take = integer_order_is_gte(wide_compare(remainder, divisor))
       +reduced = Bool.pick(CypherWideMagnitude, take, wide_sub(remainder, divisor), remainder)
-      +quotient = Bool.pick(CypherWideMagnitude, take, wide_set_bit(wide(quotient_high, quotient_low), index), wide(quotient_high, quotient_low))
+      +quotient = Bool.pick(CypherWideMagnitude, take, wide_set_bit(cypher_wide_magnitude{quotient_high, quotient_low}, index), cypher_wide_magnitude{quotient_high, quotient_low})
       cypher_wide_div_state{dividend, divisor, wide_high(quotient), wide_low(quotient), wide_high(reduced), wide_low(reduced), U32.sub(bits, 1)}
 
 def wide_div_go(+fuel: Nat, +state: CypherWideDivState) -> Maybe<&2, CypherWideDivision>:
@@ -527,7 +521,7 @@ def wide_div_go(+fuel: Nat, +state: CypherWideDivState) -> Maybe<&2, CypherWideD
         case cypher_wide_div_state{dividend, divisor, quotient_high, quotient_low, remainder_high, remainder_low, bits}:
           match bits:
             case 0:
-              Some{cypher_wide_division{wide(quotient_high, quotient_low), wide(remainder_high, remainder_low)}}
+              Some{cypher_wide_division{cypher_wide_magnitude{quotient_high, quotient_low}, cypher_wide_magnitude{remainder_high, remainder_low}}}
             case _:
               wide_div_go(next_fuel, wide_div_step(state))
 
@@ -550,12 +544,12 @@ def integer_div_result(
     case None{}:
       None{}
     case Some{cypher_wide_division{+quotient, _}}:
-      from_parts_checked(parts(Bool.xor(left_negative, right_negative), wide_high(quotient), wide_low(quotient)))
+      from_parts_checked(cypher_integer_parts{Bool.xor(left_negative, right_negative), wide_high(quotient), wide_low(quotient)})
 
 def integer_div_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match left right:
     case cypher_integer_parts{left_negative, left_high, left_low} cypher_integer_parts{right_negative, right_high, right_low}:
-      integer_div_result(wide_div_magnitude(wide(left_high, left_low), wide(right_high, right_low)), left_negative, right_negative)
+      integer_div_result(wide_div_magnitude(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}), left_negative, right_negative)
 
 def integer_div(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
   maybe_fold_wide(
@@ -574,12 +568,12 @@ def integer_mod_result(
     case None{}:
       None{}
     case Some{cypher_wide_division{_, +remainder}}:
-      from_parts_checked(parts(left_negative, wide_high(remainder), wide_low(remainder)))
+      from_parts_checked(cypher_integer_parts{left_negative, wide_high(remainder), wide_low(remainder)})
 
 def integer_mod_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match left right:
     case cypher_integer_parts{left_negative, left_high, left_low} cypher_integer_parts{_, right_high, right_low}:
-      integer_mod_result(wide_div_magnitude(wide(left_high, left_low), wide(right_high, right_low)), left_negative)
+      integer_mod_result(wide_div_magnitude(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}), left_negative)
 
 def integer_mod(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
   maybe_fold_wide(
@@ -633,12 +627,12 @@ def integer_pow_magnitude(
     case None{}:
       None{}
     case Some{+value}:
-      from_parts_checked(parts(Bool.and(negative, U32.is_eq(U32.mod(exponent, 2), 1)), wide_high(value), wide_low(value)))
+      from_parts_checked(cypher_integer_parts{Bool.and(negative, U32.is_eq(U32.mod(exponent, 2), 1)), wide_high(value), wide_low(value)})
 
 def integer_pow_parts(value: CypherIntegerParts, +exponent: U32) -> Maybe<&2, A.CypherValue>:
   match value:
     case cypher_integer_parts{negative, high, low}:
-      integer_pow_magnitude(wide_pow_go(65n, exponent, wide(high, low), Some{wide(0, 1)}), negative, exponent)
+      integer_pow_magnitude(wide_pow_go(65n, exponent, cypher_wide_magnitude{high, low}, Some{cypher_wide_magnitude{0, 1}}), negative, exponent)
 
 def integer_pow(base: A.CypherValue, exponent: U32) -> Maybe<&2, A.CypherValue>:
   maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(base), None{}, value => integer_pow_parts(value, exponent))
@@ -660,7 +654,7 @@ def wide_div_ten(value: CypherWideMagnitude) -> CypherWideDivision:
         U32.add(U32.mul(high_remainder, 429496729), U32.div(partial, 10))
       )
       +remainder = Bool.pick(U32, carry, U32.mod(U32.add(6, partial), 10), U32.mod(partial, 10))
-      cypher_wide_division{wide(high_quotient, low_quotient), wide(0, remainder)}
+      cypher_wide_division{cypher_wide_magnitude{high_quotient, low_quotient}, cypher_wide_magnitude{0, remainder}}
 
 def wide_division_quotient(value: CypherWideDivision) -> CypherWideMagnitude:
   match value:
@@ -717,7 +711,7 @@ def integer_show(value: A.CypherValue) -> String:
     case A.cypher_negative_integer{magnitude}:
       "-" ++ U32.show(magnitude)
     case A.cypher_wide_integer{negative, high, low}:
-      +magnitude = wide_show_go(21n, wide(high, low), SNil{})
+      +magnitude = wide_show_go(21n, cypher_wide_magnitude{high, low}, SNil{})
       Bool.pick(String, negative, "-" ++ magnitude, magnitude)
     case _:
       ""
@@ -750,7 +744,7 @@ def parse_magnitude_go(
     case 1n+next_fuel:
       match text:
         case SNil{}:
-          Bool.pick(Maybe<&2, CypherWideMagnitude>, saw_digit, Some{wide(high, low)}, None{})
+          Bool.pick(Maybe<&2, CypherWideMagnitude>, saw_digit, Some{cypher_wide_magnitude{high, low}}, None{})
         case SCon{head, tail}:
           maybe_fold_wide(
             U32,
@@ -763,7 +757,7 @@ def parse_magnitude_go(
               maybe_fold_wide(
                 CypherWideMagnitude,
                 Maybe<&2, CypherWideMagnitude>,
-                wide_mul_small(wide(high, low), base),
+                wide_mul_small(cypher_wide_magnitude{high, low}, base),
                 None{},
                 multiplied => maybe_fold_wide(
                   CypherWideMagnitude,
@@ -797,7 +791,7 @@ def parse_signed_magnitude(text: String, negative: Bool) -> Maybe<&2, A.CypherVa
     Maybe<&2, A.CypherValue>,
     parse_magnitude(text),
     None{},
-    +magnitude => from_parts_checked(parts(negative, wide_high(magnitude), wide_low(magnitude)))
+    +magnitude => from_parts_checked(cypher_integer_parts{negative, wide_high(magnitude), wide_low(magnitude)})
   )
 
 def parse_integer_text(+text: String) -> Maybe<&2, A.CypherValue>:
@@ -817,7 +811,7 @@ def parse_integer_text(+text: String) -> Maybe<&2, A.CypherValue>:
 # --- Laws --------------------------------------------------------------------
 
 law u32_multiply_small_limbs:
-  {u32_mul_wide(65535, 10) == wide(0, 655350) : CypherWideMagnitude}
+  {u32_mul_wide(65535, 10) == cypher_wide_magnitude{0, 655350} : CypherWideMagnitude}
 
 def u32_multiply_small_limbs():
   {==}
@@ -838,9 +832,9 @@ law u32_multiply_near_maximum:
     u32_mul_wide(4294967294, 10),
     u32_mul_wide(4294967295, 10),
   ] == [
-    wide(9, 4294967266),
-    wide(9, 4294967276),
-    wide(9, 4294967286),
+    cypher_wide_magnitude{9, 4294967266},
+    cypher_wide_magnitude{9, 4294967276},
+    cypher_wide_magnitude{9, 4294967286},
   ] : List<&2, CypherWideMagnitude>}
 
 def u32_multiply_near_maximum():
@@ -915,29 +909,29 @@ def wide_minimum_negate_is_overflow():
 
 law wide_decimal_division:
   {[
-    wide_div_ten(wide(1, 1)),
-    wide_div_ten(wide(1, 0)),
+    wide_div_ten(cypher_wide_magnitude{1, 1}),
+    wide_div_ten(cypher_wide_magnitude{1, 0}),
   ] == [
-    cypher_wide_division{wide(0, 429496729), wide(0, 7)},
-    cypher_wide_division{wide(0, 429496729), wide(0, 6)},
+    cypher_wide_division{cypher_wide_magnitude{0, 429496729}, cypher_wide_magnitude{0, 7}},
+    cypher_wide_division{cypher_wide_magnitude{0, 429496729}, cypher_wide_magnitude{0, 6}},
   ] : List<&2, CypherWideDivision>}
 
 def wide_decimal_division():
   {==}
 
 law wide_decimal_division_maximum:
-  {wide_div_ten(wide(2147483647, 4294967295)) == cypher_wide_division{
-    wide(214748364, 3435973836),
-    wide(0, 7),
+  {wide_div_ten(cypher_wide_magnitude{2147483647, 4294967295}) == cypher_wide_division{
+    cypher_wide_magnitude{214748364, 3435973836},
+    cypher_wide_magnitude{0, 7},
   } : CypherWideDivision}
 
 def wide_decimal_division_maximum():
   {==}
 
 law wide_decimal_division_second_step:
-  {wide_div_ten(wide(214748364, 3435973836)) == cypher_wide_division{
-    wide(21474836, 2061584302),
-    wide(0, 0),
+  {wide_div_ten(cypher_wide_magnitude{214748364, 3435973836}) == cypher_wide_division{
+    cypher_wide_magnitude{21474836, 2061584302},
+    cypher_wide_magnitude{0, 0},
   } : CypherWideDivision}
 
 def wide_decimal_division_second_step():

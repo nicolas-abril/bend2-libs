@@ -18,18 +18,8 @@ type CypherCompareMode is Data:
     right: List<&2, A.CypherValue>,
   }
 
-def byte_values_go(
-  bytes: List<&2, U32>,
-  +acc: List<&2, A.CypherValue>
-) -> List<&2, A.CypherValue>:
-  match bytes:
-    case Nil{}:
-      List.reverse(&2, A.CypherValue, acc)
-    case number <> rest:
-      byte_values_go(rest, A.cypher_integer{number} <> acc)
-
 def byte_values(bytes: List<&2, U32>) -> List<&2, A.CypherValue>:
-  byte_values_go(bytes, Nil{})
+  S.byte_values_go(bytes, Nil{})
 
 # Cypher's orderability (the global sort order, ascending): map < node <
 # relationship < list < path < point < datetime < local datetime < date <
