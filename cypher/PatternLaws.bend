@@ -104,7 +104,7 @@ law parses_node_map_properties:
                 A.expr_map{
                   [
                     A.cypher_map_entry_expr{"name", A.expr_literal{A.cypher_string{"Ada"}}},
-                    A.cypher_map_entry_expr{"age", A.expr_literal{A.cypher_integer{36}}},
+                    A.cypher_map_entry_expr{"age", A.expr_literal{A.int(36)}},
                   ]
                 }
               },
@@ -151,7 +151,7 @@ law parses_node_where_predicate:
                 A.expr_binary{
                   A.binary_ge{},
                   A.expr_property{A.expr_variable{"a"}, "age"},
-                  A.expr_literal{A.cypher_integer{18}},
+                  A.expr_literal{A.int(18)},
                 }
               },
             },
@@ -185,7 +185,7 @@ law parses_node_properties_and_where:
                 A.expr_binary{
                   A.binary_gt{},
                   A.expr_property{A.expr_variable{"a"}, "age"},
-                  A.expr_literal{A.cypher_integer{20}},
+                  A.expr_literal{A.int(20)},
                 }
               },
             },
@@ -358,7 +358,7 @@ law parses_relationship_properties_and_predicate:
         A.range_bounds{Some{1}, Some{3}},
         Some{
           A.expr_map{
-            [A.cypher_map_entry_expr{"since", A.expr_literal{A.cypher_integer{2020}}}]
+            [A.cypher_map_entry_expr{"since", A.expr_literal{A.int(2020)}}]
           }
         },
         Some{A.expr_property{A.expr_variable{"r"}, "active"}},
@@ -667,7 +667,7 @@ law parses_pattern_comprehension_with_where:
         A.expr_binary{
           A.binary_gt{},
           A.expr_property{A.expr_variable{"a"}, "age"},
-          A.expr_literal{A.cypher_integer{30}},
+          A.expr_literal{A.int(30)},
         }
       },
       A.expr_property{A.expr_variable{"a"}, "name"},
@@ -688,7 +688,7 @@ law parses_pattern_comprehension_binary_projection:
       A.expr_binary{
         A.binary_add{},
         A.expr_property{A.expr_variable{"a"}, "age"},
-        A.expr_literal{A.cypher_integer{1}},
+        A.expr_literal{A.int(1)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -741,7 +741,7 @@ law parses_anonymous_pattern_comprehension:
         ]
       },
       None{},
-      A.expr_literal{A.cypher_integer{1}},
+      A.expr_literal{A.int(1)},
     }
   } : Maybe<&2, A.CypherExpr>}
 

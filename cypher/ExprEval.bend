@@ -51,17 +51,6 @@ def maybe_fold(
     case Some{item}:
       some(item)
 
-def checked_u32_add(+left: U32, +right: U32) -> Maybe<&2, U32>:
-  +result = U32.add(left, right)
-  Bool.pick(Maybe<&2, U32>, U32.is_lt(result, left), None{}, Some{result})
-
-def checked_u32_mul(+left: U32, +right: U32) -> Maybe<&2, U32>:
-  +result = U32.mul(left, right)
-  Bool.pick(Maybe<&2, U32>, Bool.and(U32.is_ne(left, 0), U32.is_ne(U32.div(result, left), right)), None{}, Some{result})
-
-def checked_u32_div(+left: U32, +right: U32) -> Maybe<&2, U32>:
-  Bool.pick(Maybe<&2, U32>, U32.is_eq(right, 0), None{}, Some{U32.div(left, right)})
-
 def arity_error(
   +name: String,
   +expected: U32,
@@ -71,14 +60,6 @@ def arity_error(
 
 def checked_wide(result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, result, R.eval_error{R.runtime_integer_overflow{}}, value => R.eval_ok{value})
-
-def checked_wide_division(right: A.CypherValue, result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    I.is_zero(right),
-    R.eval_error{R.runtime_division_by_zero{}},
-    checked_wide(result)
-  )
 
 def is_null(+value: A.CypherValue) -> Bool:
   match value:
@@ -100,42 +81,16 @@ def eval_fold(
     case R.eval_ok{value}:
       success(value)
 
-def slice_bound_parts(value: I.CypherIntegerParts) -> R.CypherEval<CypherSliceBound>:
-  match value:
-    case I.cypher_integer_parts{+negative, high, +low}:
-      Bool.pick(
-        R.CypherEval<CypherSliceBound>,
-        U32.is_eq(high, 0),
-        Bool.pick(
-          R.CypherEval<CypherSliceBound>,
-          negative,
-          R.eval_ok{slice_bound_negative{low}},
-          R.eval_ok{slice_bound_positive{low}}
-        ),
-        Bool.pick(
-          R.CypherEval<CypherSliceBound>,
-          negative,
-          R.eval_ok{slice_bound_negative{4294967295}},
-          R.eval_ok{slice_bound_positive{4294967295}}
-        )
-      )
+# a slice bound from an integer: its magnitude, saturated at 2^32 - 1
+def slice_bound_of(+n: W.W64) -> CypherSliceBound:
+  Bool.pick(CypherSliceBound, W.i64_is_neg(n), slice_bound_negative{W.u32_saturated(W.i64_abs(n))}, slice_bound_positive{W.u32_saturated(n)})
 
 def slice_bound(+value: A.CypherValue) -> R.CypherEval<CypherSliceBound>:
   match value:
     case A.cypher_null{}:
       R.eval_ok{slice_bound_null{}}
-    case A.cypher_integer{number}:
-      R.eval_ok{slice_bound_positive{number}}
-    case A.cypher_negative_integer{magnitude}:
-      R.eval_ok{slice_bound_negative{magnitude}}
-    case A.cypher_wide_integer{_, _, _}:
-      maybe_fold(
-        I.CypherIntegerParts,
-        R.CypherEval<CypherSliceBound>,
-        I.to_parts(value),
-        R.eval_error{R.runtime_type_error{"integer or null", R.value_type(value)}},
-        slice_bound_parts
-      )
+    case A.cypher_integer{n}:
+      R.eval_ok{slice_bound_of(n)}
     case _:
       R.eval_error{R.runtime_type_error{"integer or null", R.value_type(value)}}
 
@@ -156,10 +111,6 @@ def apply_plus_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_integer{_}:
       R.eval_ok{value}
-    case A.cypher_negative_integer{_}:
-      R.eval_ok{value}
-    case A.cypher_wide_integer{_, _, _}:
-      R.eval_ok{value}
     case A.cypher_float{_}:
       R.eval_ok{value}
     case _:
@@ -169,13 +120,7 @@ def apply_minus_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
-    case A.cypher_integer{0}:
-      R.eval_ok{A.cypher_integer{0}}
-    case A.cypher_integer{value}:
-      R.eval_ok{A.cypher_negative_integer{value}}
-    case A.cypher_negative_integer{magnitude}:
-      R.eval_ok{A.cypher_integer{magnitude}}
-    case A.cypher_wide_integer{_, _, _}:
+    case A.cypher_integer{_}:
       checked_wide(I.integer_negate(value))
     case A.cypher_float{number}:
       R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, number)}}
@@ -326,11 +271,7 @@ def is_float_value(+value: A.CypherValue) -> Bool:
 
 def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
   match value:
-    case A.cypher_integer{number}:
-      Some{FL.from_u32(number)}
-    case A.cypher_negative_integer{magnitude}:
-      Some{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}
-    case A.cypher_wide_integer{_, _, _}:
+    case A.cypher_integer{_}:
       Some{I.integer_to_float(value)}
     case A.cypher_float{number}:
       Some{number}
@@ -616,43 +557,6 @@ def apply_comparison(
     case _ _:
       apply_comparison3(op, compare3(left, right))
 
-def integer_pow_go(
-  +fuel: Nat,
-  +exponent: U32,
-  +base: U32,
-  +acc: Maybe<&2, U32>
-) -> Maybe<&2, U32>:
-  match fuel:
-    case 0n:
-      None{}
-    case 1n+next_fuel:
-      match exponent:
-        case 0:
-          acc
-        case _:
-          match acc:
-            case None{}:
-              None{}
-            case Some{value}:
-              # even: square the base; odd: multiply it in (the picks choose data,
-              # so the loop goes on once)
-              +even = U32.is_eq(U32.mod(exponent, 2), 0)
-              maybe_fold(
-                U32,
-                Maybe<&2, U32>,
-                Bool.pick(Maybe<&2, U32>, even, checked_u32_mul(base, base), checked_u32_mul(value, base)),
-                None{},
-                +x => integer_pow_go(
-                  next_fuel,
-                  Bool.pick(U32, even, U32.div(exponent, 2), R.runtime_u32_pred(exponent)),
-                  Bool.pick(U32, even, x, base),
-                  Some{Bool.pick(U32, even, value, x)}
-                )
-              )
-
-def integer_pow(+base: U32, +exponent: U32) -> Maybe<&2, U32>:
-  integer_pow_go(65n, exponent, base, Some{1})
-
 def apply_float_arithmetic(
   +op: A.CypherBinaryOp,
   +left: FL.F64,
@@ -674,229 +578,32 @@ def apply_float_arithmetic(
     case _:
       R.eval_error{R.runtime_type_error{"arithmetic operator", "operator"}}
 
-def make_integer(+negative: Bool, +magnitude: U32) -> A.CypherValue:
+# an integer operation's result (None: it overflowed); an operand that is not
+# an integer is a type error
+def integer_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   Bool.pick(
-    A.CypherValue,
-    Bool.and(negative, Bool.not(U32.is_eq(magnitude, 0))),
-    A.cypher_negative_integer{magnitude},
-    A.cypher_integer{magnitude}
+    R.CypherEval<A.CypherValue>,
+    I.is_integer(left),
+    Bool.pick(R.CypherEval<A.CypherValue>, I.is_integer(right), checked_wide(result), R.type_error("integer", right)),
+    R.type_error("integer", left)
   )
 
-def negate_integer_value(+value: A.CypherValue) -> A.CypherValue:
-  match value:
-    case A.cypher_integer{number}:
-      make_integer(True{}, number)
-    case A.cypher_negative_integer{magnitude}:
-      make_integer(False{}, magnitude)
-    case _:
-      value
-
-def add_integer_values(
-  +left: A.CypherValue,
-  +right: A.CypherValue
-) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} _:
-      checked_wide(I.integer_add(left, right))
-    case _ A.cypher_wide_integer{_, _, _}:
-      checked_wide(I.integer_add(left, right))
-    case A.cypher_integer{a} A.cypher_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_add(a, b),
-        checked_wide(I.integer_add(left, right)),
-        number => R.eval_ok{A.cypher_integer{number}}
-      )
-    case A.cypher_negative_integer{a} A.cypher_negative_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_add(a, b),
-        checked_wide(I.integer_add(left, right)),
-        number => R.eval_ok{A.cypher_negative_integer{number}}
-      )
-    case A.cypher_integer{+a} A.cypher_negative_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_ge(a, b),
-        R.eval_ok{make_integer(False{}, U32.sub(a, b))},
-        R.eval_ok{make_integer(True{}, U32.sub(b, a))}
-      )
-    case A.cypher_negative_integer{+a} A.cypher_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_ge(a, b),
-        R.eval_ok{make_integer(True{}, U32.sub(a, b))},
-        R.eval_ok{make_integer(False{}, U32.sub(b, a))}
-      )
-    case _ _:
-      R.type_error("integer", left)
-
-def sub_integer_values(
-  +left: A.CypherValue,
-  +right: A.CypherValue
-) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} _:
-      checked_wide(I.integer_sub(left, right))
-    case _ A.cypher_wide_integer{_, _, _}:
-      checked_wide(I.integer_sub(left, right))
-    case _ _:
-      add_integer_values(left, negate_integer_value(right))
-
-def mul_integer_values(
-  +left: A.CypherValue,
-  +right: A.CypherValue
-) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} _:
-      checked_wide(I.integer_mul(left, right))
-    case _ A.cypher_wide_integer{_, _, _}:
-      checked_wide(I.integer_mul(left, right))
-    case A.cypher_integer{a} A.cypher_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_mul(a, b),
-        checked_wide(I.integer_mul(left, right)),
-        number => R.eval_ok{A.cypher_integer{number}}
-      )
-    case A.cypher_negative_integer{a} A.cypher_negative_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_mul(a, b),
-        checked_wide(I.integer_mul(left, right)),
-        number => R.eval_ok{A.cypher_integer{number}}
-      )
-    case A.cypher_integer{a} A.cypher_negative_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_mul(a, b),
-        checked_wide(I.integer_mul(left, right)),
-        number => R.eval_ok{make_integer(True{}, number)}
-      )
-    case A.cypher_negative_integer{a} A.cypher_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_mul(a, b),
-        checked_wide(I.integer_mul(left, right)),
-        number => R.eval_ok{make_integer(True{}, number)}
-      )
-    case _ _:
-      R.type_error("integer", left)
-
-def div_integer_values(
-  +left: A.CypherValue,
-  +right: A.CypherValue
-) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} _:
-      checked_wide_division(right, I.integer_div(left, right))
-    case _ A.cypher_wide_integer{_, _, _}:
-      checked_wide_division(right, I.integer_div(left, right))
-    case A.cypher_integer{a} A.cypher_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_div(a, b),
-        R.eval_error{R.runtime_division_by_zero{}},
-        number => R.eval_ok{A.cypher_integer{number}}
-      )
-    case A.cypher_negative_integer{a} A.cypher_negative_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_div(a, b),
-        R.eval_error{R.runtime_division_by_zero{}},
-        number => R.eval_ok{A.cypher_integer{number}}
-      )
-    case A.cypher_integer{a} A.cypher_negative_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_div(a, b),
-        R.eval_error{R.runtime_division_by_zero{}},
-        number => R.eval_ok{make_integer(True{}, number)}
-      )
-    case A.cypher_negative_integer{a} A.cypher_integer{b}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        checked_u32_div(a, b),
-        R.eval_error{R.runtime_division_by_zero{}},
-        number => R.eval_ok{make_integer(True{}, number)}
-      )
-    case _ _:
-      R.type_error("integer", left)
-
-def mod_integer_values(
-  +left: A.CypherValue,
-  +right: A.CypherValue
-) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} _:
-      checked_wide_division(right, I.integer_mod(left, right))
-    case _ A.cypher_wide_integer{_, _, _}:
-      checked_wide_division(right, I.integer_mod(left, right))
-    case A.cypher_integer{+a} A.cypher_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_eq(b, 0),
-        R.eval_error{R.runtime_division_by_zero{}},
-        R.eval_ok{A.cypher_integer{U32.mod(a, b)}}
-      )
-    case A.cypher_negative_integer{+a} A.cypher_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_eq(b, 0),
-        R.eval_error{R.runtime_division_by_zero{}},
-        R.eval_ok{make_integer(True{}, U32.mod(a, b))}
-      )
-    case A.cypher_integer{+a} A.cypher_negative_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_eq(b, 0),
-        R.eval_error{R.runtime_division_by_zero{}},
-        R.eval_ok{make_integer(True{}, U32.mod(a, b))}
-      )
-    case A.cypher_negative_integer{+a} A.cypher_negative_integer{+b}:
-      Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_eq(b, 0),
-        R.eval_error{R.runtime_division_by_zero{}},
-        R.eval_ok{A.cypher_integer{U32.mod(a, b)}}
-      )
-    case _ _:
-      R.type_error("integer", left)
+def integer_division_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(R.CypherEval<A.CypherValue>, I.is_zero(right), R.eval_error{R.runtime_division_by_zero{}}, integer_result(left, right, result))
 
 def pow_integer_values(
   +left: A.CypherValue,
   +right: A.CypherValue
 ) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_wide_integer{_, _, _} A.cypher_integer{exponent}:
-      checked_wide(I.integer_pow(left, exponent))
-    case A.cypher_integer{base} A.cypher_integer{+exponent}:
-      maybe_fold(
-        U32,
+  match right:
+    case A.cypher_integer{W.W64{+hi, lo}}:
+      Bool.pick(
         R.CypherEval<A.CypherValue>,
-        integer_pow(base, exponent),
-        checked_wide(I.integer_pow(left, exponent)),
-        number => R.eval_ok{A.cypher_integer{number}}
+        U32.is_zero(hi),
+        integer_result(left, right, I.integer_pow(left, lo)),
+        R.type_error("non-negative integer exponent", right)
       )
-    case A.cypher_negative_integer{base} A.cypher_integer{+exponent}:
-      maybe_fold(
-        U32,
-        R.CypherEval<A.CypherValue>,
-        integer_pow(base, exponent),
-        checked_wide(I.integer_pow(left, exponent)),
-        number => R.eval_ok{make_integer(Bool.not(U32.is_eq(U32.mod(exponent, 2), 0)), number)}
-      )
-    case _ _:
+    case _:
       R.type_error("non-negative integer exponent", right)
 
 def apply_integer_arithmetic(
@@ -906,15 +613,15 @@ def apply_integer_arithmetic(
 ) -> R.CypherEval<A.CypherValue>:
   match op:
     case A.binary_add{}:
-      add_integer_values(left, right)
+      integer_result(left, right, I.integer_add(left, right))
     case A.binary_sub{}:
-      sub_integer_values(left, right)
+      integer_result(left, right, I.integer_sub(left, right))
     case A.binary_mul{}:
-      mul_integer_values(left, right)
+      integer_result(left, right, I.integer_mul(left, right))
     case A.binary_div{}:
-      div_integer_values(left, right)
+      integer_division_result(left, right, I.integer_div(left, right))
     case A.binary_mod{}:
-      mod_integer_values(left, right)
+      integer_division_result(left, right, I.integer_mod(left, right))
     case A.binary_pow{}:
       pow_integer_values(left, right)
     case _:
@@ -966,10 +673,6 @@ def add_temporal_values(+left: A.CypherValue, +right: A.CypherValue) -> R.Cypher
 def is_number_value(value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_integer{_}:
-      True{}
-    case A.cypher_negative_integer{_}:
-      True{}
-    case A.cypher_wide_integer{_, _, _}:
       True{}
     case A.cypher_float{_}:
       True{}
@@ -1228,22 +931,14 @@ def apply_negative_index(
     )
   )
 
-def apply_index_parts(
-  +base: A.CypherValue,
-  +index: A.CypherValue,
-  value: I.CypherIntegerParts
-) -> R.CypherEval<A.CypherValue>:
-  match value:
-    case I.cypher_integer_parts{+negative, high, +low}:
+# an index past 32 bits is outside every list
+def apply_index_magnitude(+base: A.CypherValue, +negative: Bool, magnitude: W.W64) -> R.CypherEval<A.CypherValue>:
+  match magnitude:
+    case W.W64{high, +low}:
       Bool.pick(
         R.CypherEval<A.CypherValue>,
-        U32.is_eq(high, 0),
-        Bool.pick(
-          R.CypherEval<A.CypherValue>,
-          negative,
-          apply_negative_index(base, low),
-          apply_index_integer(base, low)
-        ),
+        U32.is_zero(high),
+        Bool.pick(R.CypherEval<A.CypherValue>, negative, apply_negative_index(base, low), apply_index_integer(base, low)),
         R.eval_ok{A.cypher_null{}}
       )
 
@@ -1270,18 +965,8 @@ def apply_index(
             R.eval_ok{A.cypher_null{}},
             value => R.eval_ok{value}
           )
-    case A.cypher_integer{number}:
-      apply_index_integer(base, number)
-    case A.cypher_negative_integer{magnitude}:
-      apply_negative_index(base, magnitude)
-    case A.cypher_wide_integer{_, _, _}:
-      maybe_fold(
-        I.CypherIntegerParts,
-        R.CypherEval<A.CypherValue>,
-        I.to_parts(index),
-        R.type_error("integer or null", index),
-        value => apply_index_parts(base, index, value)
-      )
+    case A.cypher_integer{+n}:
+      apply_index_magnitude(base, W.i64_is_neg(n), W.i64_abs(n))
     case _:
       R.type_error("integer or null", index)
 
@@ -1799,25 +1484,11 @@ def sum_values_go(
             case True{}:
               R.eval_ok{integer_acc}
             case False{}:
-              R.eval_ok{A.cypher_integer{0}}
+              R.eval_ok{A.int(0)}
     case A.cypher_null{} <> rest:
       sum_values_go(rest, integer_acc, float_acc, saw_float, saw_value)
-    case A.cypher_integer{number} <> rest:
-      R.eval_bind(
-        A.CypherValue,
-        A.CypherValue,
-        add_values(integer_acc, A.cypher_integer{number}),
-        next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.from_u32(number)), saw_float, True{})
-      )
-    case A.cypher_negative_integer{magnitude} <> rest:
-      R.eval_bind(
-        A.CypherValue,
-        A.CypherValue,
-        add_values(integer_acc, A.cypher_negative_integer{magnitude}),
-        next_acc => sum_values_go(rest, next_acc, FL.add(float_acc, FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))), saw_float, True{})
-      )
-    case A.cypher_wide_integer{negative, high, low} <> rest:
-      +number : A.CypherValue = A.cypher_wide_integer{negative, high, low}
+    case A.cypher_integer{n} <> rest:
+      +number : A.CypherValue = A.cypher_integer{n}
       R.eval_bind(
         A.CypherValue,
         A.CypherValue,
@@ -1839,13 +1510,8 @@ def average_values_go(
       Bool.pick(R.CypherEval<A.CypherValue>, U32.is_eq(count, 0), R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_float{FL.div(acc, FL.from_u32(count))}})
     case A.cypher_null{} <> rest:
       average_values_go(rest, acc, count)
-    case A.cypher_integer{number} <> rest:
-      average_values_go(rest, FL.add(acc, FL.from_u32(number)), U32.add(count, 1))
-    case A.cypher_negative_integer{magnitude} <> rest:
-      average_values_go(rest, FL.add(acc, FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))), U32.add(count, 1))
-    case A.cypher_wide_integer{negative, high, low} <> rest:
-      +number : A.CypherValue = A.cypher_wide_integer{negative, high, low}
-      average_values_go(rest, FL.add(acc, I.integer_to_float(number)), U32.add(count, 1))
+    case A.cypher_integer{n} <> rest:
+      average_values_go(rest, FL.add(acc, I.integer_to_float(A.cypher_integer{n})), U32.add(count, 1))
     case A.cypher_float{number} <> rest:
       average_values_go(rest, FL.add(acc, number), U32.add(count, 1))
     case _ <> _:
@@ -1929,11 +1595,11 @@ def aggregate_selected_kind(
 ) -> R.CypherEval<A.CypherValue>:
   match kind:
     case function_count{}:
-      R.eval_ok{A.cypher_integer{count_non_null_values_go(selected, 0)}}
+      R.eval_ok{A.int(count_non_null_values_go(selected, 0))}
     case function_collect{}:
       R.eval_ok{A.cypher_list{non_null_values_go(selected, Nil{})}}
     case function_sum{}:
-      sum_values_go(selected, A.cypher_integer{0}, FL.F64{0, 0}, False{}, False{})
+      sum_values_go(selected, A.int(0), FL.F64{0, 0}, False{}, False{})
     case function_avg{}:
       average_values_go(selected, FL.F64{0, 0}, 0)
     case function_min{}:
@@ -2126,8 +1792,7 @@ def parse_float_text(+text: String) -> Maybe<&2, FL.F64>:
   FL.read(String.trim(text))
 
 def float_to_integer.parts(negative: Bool, w: W.W64) -> R.CypherEval<A.CypherValue>:
-  W.W64{high, low} = w
-  checked_wide(I.from_parts_checked(I.cypher_integer_parts{negative, high, low}))
+  checked_wide(I.of_w64(W.i64_signed(negative, w)))
 
 def float_to_integer.m(m: Maybe<&2, W.W64>, negative: Bool) -> R.CypherEval<A.CypherValue>:
   match m:
@@ -2165,10 +1830,6 @@ def to_integer_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_integer{_}:
       R.eval_ok{value}
-    case A.cypher_negative_integer{_}:
-      R.eval_ok{value}
-    case A.cypher_wide_integer{_, _, _}:
-      R.eval_ok{value}
     case A.cypher_float{number}:
       to_integer_float(number)
     case A.cypher_string{text}:
@@ -2188,11 +1849,7 @@ def to_float_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_float{_}:
       R.eval_ok{value}
-    case A.cypher_integer{number}:
-      R.eval_ok{A.cypher_float{FL.from_u32(number)}}
-    case A.cypher_negative_integer{magnitude}:
-      R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, FL.from_u32(magnitude))}}
-    case A.cypher_wide_integer{_, _, _}:
+    case A.cypher_integer{_}:
       R.eval_ok{A.cypher_float{I.integer_to_float(value)}}
     case A.cypher_string{text}:
       maybe_fold(
@@ -2234,7 +1891,7 @@ def temporal_eval(+name: String, r: T.TResult) -> R.CypherEval<A.CypherValue>:
 def timestamp_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case Nil{}:
-      R.eval_ok{A.cypher_integer{0}}
+      R.eval_ok{A.int(0)}
     case _:
       arity_error("timestamp", 0, R.runtime_list_length(A.CypherValue, args))
 
@@ -2324,13 +1981,7 @@ def abs_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_integer{_}:
-      R.eval_ok{value}
-    case A.cypher_negative_integer{magnitude}:
-      R.eval_ok{A.cypher_integer{magnitude}}
-    case A.cypher_wide_integer{True{}, _, _}:
-      checked_wide(I.integer_negate(value))
-    case A.cypher_wide_integer{False{}, _, _}:
-      R.eval_ok{value}
+      Bool.pick(R.CypherEval<A.CypherValue>, I.is_negative(value), checked_wide(I.integer_negate(value)), R.eval_ok{value})
     case A.cypher_float{number}:
       R.eval_ok{A.cypher_float{float_abs(number)}}
     case _:
@@ -2344,20 +1995,20 @@ def sign_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       Bool.pick(
         R.CypherEval<A.CypherValue>,
         FL.lt(number, FL.F64{0, 0}),
-        R.eval_ok{A.cypher_negative_integer{1}},
-        Bool.pick(R.CypherEval<A.CypherValue>, FL.gt(number, FL.F64{0, 0}), R.eval_ok{A.cypher_integer{1}}, R.eval_ok{A.cypher_integer{0}})
+        R.eval_ok{A.neg_int(1)},
+        Bool.pick(R.CypherEval<A.CypherValue>, FL.gt(number, FL.F64{0, 0}), R.eval_ok{A.int(1)}, R.eval_ok{A.int(0)})
       )
     case _:
       maybe_fold(
-        I.CypherIntegerOrder,
+        Cmp,
         R.CypherEval<A.CypherValue>,
-        I.integer_compare(value, A.cypher_integer{0}),
+        I.integer_compare(value, A.int(0)),
         R.type_error("number", value),
         +comparison => Bool.pick(
           R.CypherEval<A.CypherValue>,
-          I.integer_order_is_lt(comparison),
-          R.eval_ok{A.cypher_negative_integer{1}},
-          Bool.pick(R.CypherEval<A.CypherValue>, I.integer_order_is_gt(comparison), R.eval_ok{A.cypher_integer{1}}, R.eval_ok{A.cypher_integer{0}})
+          cmp_is_lt(comparison),
+          R.eval_ok{A.neg_int(1)},
+          Bool.pick(R.CypherEval<A.CypherValue>, cmp_is_gt(comparison), R.eval_ok{A.int(1)}, R.eval_ok{A.int(0)})
         )
       )
 
@@ -2388,7 +2039,7 @@ def reverse_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case A.cypher_list{items}:
       R.eval_ok{A.cypher_list{List.reverse(&2, A.CypherValue, items)}}
     case A.cypher_string{text}:
-      R.eval_ok{A.cypher_string{I.string_reverse(text)}}
+      R.eval_ok{A.cypher_string{String.reverse(text)}}
     case _:
       R.type_error("list or string", value)
 
@@ -2427,16 +2078,16 @@ def range_values_stop(stop_ok: Bool, acc: List<&2, A.CypherValue>) -> R.CypherEv
 # (done), or the argument error when a value is not an integer
 def range_continues(+current: A.CypherValue, +end: A.CypherValue, +step: A.CypherValue) -> R.CypherEval<Bool>:
   maybe_fold(
-    I.CypherIntegerOrder,
+    Cmp,
     R.CypherEval<Bool>,
-    I.integer_compare(step, A.cypher_integer{0}),
+    I.integer_compare(step, A.int(0)),
     R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}},
     +step_cmp => maybe_fold(
-      I.CypherIntegerOrder,
+      Cmp,
       R.CypherEval<Bool>,
       I.integer_compare(current, end),
       R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}},
-      +current_cmp => R.eval_ok{Bool.pick(Bool, I.integer_order_is_gt(step_cmp), I.integer_order_is_lte(current_cmp), I.integer_order_is_gte(current_cmp))}
+      +current_cmp => R.eval_ok{Bool.pick(Bool, cmp_is_gt(step_cmp), Bool.not(cmp_is_gt(current_cmp)), Bool.not(cmp_is_lt(current_cmp)))}
     )
   )
 
@@ -2511,7 +2162,7 @@ def range_value_step(
 def range_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case [start, end]:
-      range_value_step(start, end, A.cypher_integer{1}, 1073741824n, False{})
+      range_value_step(start, end, A.int(1), 1073741824n, False{})
     case [start, end, step]:
       range_value_step(start, end, step, 1073741824n, False{})
     case _:
@@ -2521,7 +2172,7 @@ def range_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
 def range_value_capped(+args: List<&2, A.CypherValue>, cap: Nat) -> R.CypherEval<A.CypherValue>:
   match args:
     case [start, end]:
-      range_value_step(start, end, A.cypher_integer{1}, cap, True{})
+      range_value_step(start, end, A.int(1), cap, True{})
     case [start, end, step]:
       range_value_step(start, end, step, cap, True{})
     case _:
@@ -2552,13 +2203,6 @@ def split_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
     case _:
       arity_error("split", 2, R.runtime_list_length(A.CypherValue, args))
 
-def nonnegative_index(+value: A.CypherValue) -> Maybe<&2, U32>:
-  match value:
-    case A.cypher_integer{number}:
-      Some{number}
-    case _:
-      None{}
-
 def substring_apply(
   +text: String,
   +start: U32,
@@ -2581,17 +2225,17 @@ def substring_value(+args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValu
     case [_, _, A.cypher_null{}]:
       R.eval_ok{A.cypher_null{}}
     case [A.cypher_string{text}, start]:
-      maybe_fold(U32, R.CypherEval<A.CypherValue>, nonnegative_index(start), argument_error("substring", "start must be a non-negative integer"), number => R.eval_ok{substring_apply(text, number, None{})})
+      maybe_fold(U32, R.CypherEval<A.CypherValue>, I.to_u32(start), argument_error("substring", "start must be a non-negative integer"), number => R.eval_ok{substring_apply(text, number, None{})})
     case [A.cypher_string{text}, start, length]:
       maybe_fold(
         U32,
         R.CypherEval<A.CypherValue>,
-        nonnegative_index(start),
+        I.to_u32(start),
         argument_error("substring", "start and length must be non-negative integers"),
         start_number => maybe_fold(
           U32,
           R.CypherEval<A.CypherValue>,
-          nonnegative_index(length),
+          I.to_u32(length),
           argument_error("substring", "start and length must be non-negative integers"),
           length_number => R.eval_ok{substring_apply(text, start_number, Some{length_number})}
         )
@@ -2729,7 +2373,7 @@ def apply_function_kind(
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("sized value", value), size => R.eval_ok{A.cypher_integer{size}})
+              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("sized value", value), size => R.eval_ok{A.int(size)})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_head{}:
@@ -2854,9 +2498,9 @@ def apply_function_kind(
         case function_length{}:
           match args:
             case [A.cypher_path{items}]:
-              R.eval_ok{A.cypher_integer{R.runtime_list_length(A.CypherValue, R.path_relationships(items))}}
+              R.eval_ok{A.int(R.runtime_list_length(A.CypherValue, R.path_relationships(items)))}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("path, list, or string", value), size => R.eval_ok{A.cypher_integer{size}})
+              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("path, list, or string", value), size => R.eval_ok{A.int(size)})
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_to_integer{}:
@@ -3016,10 +2660,8 @@ def apply_function(
 
 def rand_value_code(value: A.CypherValue) -> U32:
   match value:
-    case A.cypher_integer{n}:
-      U32.add(U32.mul(n, 2), 1)
-    case A.cypher_negative_integer{n}:
-      U32.add(U32.mul(n, 3), 7)
+    case A.cypher_integer{W.W64{hi, lo}}:
+      U32.add(U32.mul(lo, 2), U32.add(hi, 1))
     case A.cypher_float{FL.F64{hi, lo}}:
       U32.xor(hi, lo)
     case A.cypher_string{_}:
@@ -3122,8 +2764,8 @@ def apply_label_test(
 
 def count_star_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
-    case A.cypher_integer{count}:
-      R.eval_ok{A.cypher_integer{count}}
+    case A.cypher_integer{_}:
+      R.eval_ok{value}
     case _:
       R.type_error("integer row count", value)
 
@@ -3802,7 +3444,7 @@ def aggregate_rows(
 ) -> R.CypherEval<A.CypherValue>:
   match argument:
     case None{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, String.eq(normalized, "count"), R.eval_ok{A.cypher_integer{R.runtime_list_length(List<&2, R.CypherBinding>, rows)}}, R.eval_error{R.runtime_function_arity{name, 1, 0}})
+      Bool.pick(R.CypherEval<A.CypherValue>, String.eq(normalized, "count"), R.eval_ok{A.int(R.runtime_list_length(List<&2, R.CypherBinding>, rows))}, R.eval_error{R.runtime_function_arity{name, 1, 0}})
     case Some{expr}:
       R.eval_bind(
         List<&2, A.CypherValue>,
@@ -3834,10 +3476,10 @@ def eval_aggregate(
 # AST state machine while keeping proof search small and deterministic.
 
 def integer(+number: U32) -> A.CypherValue:
-  A.cypher_integer{number}
+  A.int(number)
 
 def int_expr(+number: U32) -> A.CypherExpr:
-  A.expr_literal{A.cypher_integer{number}}
+  A.expr_literal{A.int(number)}
 
 def call(+name: String, +args: List<&2, A.CypherExpr>) -> A.CypherExpr:
   A.expr_function{name, args, False{}}
@@ -3862,19 +3504,19 @@ def sample_runtime_path() -> A.CypherValue:
   ]}
 
 law eval_literal_and_binding:
-  {check(int_expr(7)) == R.eval_ok{A.cypher_integer{7}} : R.CypherEval<A.CypherValue>}
+  {check(int_expr(7)) == R.eval_ok{A.int(7)} : R.CypherEval<A.CypherValue>}
 
 def eval_literal_and_binding():
   {==}
 
 law eval_parameter:
-  {eval_default(A.expr_parameter{"p"}, R.empty_database(), Nil{}, [R.cypher_binding{"p", A.cypher_integer{9}}]) == R.eval_ok{A.cypher_integer{9}} : R.CypherEval<A.CypherValue>}
+  {eval_default(A.expr_parameter{"p"}, R.empty_database(), Nil{}, [R.cypher_binding{"p", A.int(9)}]) == R.eval_ok{A.int(9)} : R.CypherEval<A.CypherValue>}
 
 def eval_parameter():
   {==}
 
 law arithmetic_precedence_mul_before_add:
-  {check(A.expr_binary{A.binary_add{}, int_expr(2), A.expr_binary{A.binary_mul{}, int_expr(3), int_expr(4)}}) == R.eval_ok{A.cypher_integer{14}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_add{}, int_expr(2), A.expr_binary{A.binary_mul{}, int_expr(3), int_expr(4)}}) == R.eval_ok{A.int(14)} : R.CypherEval<A.CypherValue>}
 
 def arithmetic_precedence_mul_before_add():
   {==}
@@ -3886,19 +3528,19 @@ def arithmetic_precedence_pow_before_mul():
   {==}
 
 law arithmetic_parentheses_change_ast:
-  {check(A.expr_binary{A.binary_mul{}, A.expr_binary{A.binary_add{}, int_expr(2), int_expr(3)}, int_expr(4)}) == R.eval_ok{A.cypher_integer{20}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_mul{}, A.expr_binary{A.binary_add{}, int_expr(2), int_expr(3)}, int_expr(4)}) == R.eval_ok{A.int(20)} : R.CypherEval<A.CypherValue>}
 
 def arithmetic_parentheses_change_ast():
   {==}
 
 law integer_division_truncates:
-  {check(A.expr_binary{A.binary_div{}, int_expr(7), int_expr(2)}) == R.eval_ok{A.cypher_integer{3}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_div{}, int_expr(7), int_expr(2)}) == R.eval_ok{A.int(3)} : R.CypherEval<A.CypherValue>}
 
 def integer_division_truncates():
   {==}
 
 law integer_modulo:
-  {check(A.expr_binary{A.binary_mod{}, int_expr(7), int_expr(4)}) == R.eval_ok{A.cypher_integer{3}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_mod{}, int_expr(7), int_expr(4)}) == R.eval_ok{A.int(3)} : R.CypherEval<A.CypherValue>}
 
 def integer_modulo():
   {==}
@@ -3948,18 +3590,18 @@ def percentile_cont_interpolates_sorted_values():
 
 law small_integer_arithmetic_promotes:
   {[
-    add_values(A.cypher_integer{4294967295}, A.cypher_integer{1}),
-    mul_values(A.cypher_integer{4294967295}, A.cypher_integer{2}),
+    add_values(A.int(4294967295), A.int(1)),
+    mul_values(A.int(4294967295), A.int(2)),
   ] == [
-    R.eval_ok{A.cypher_wide_integer{False{}, 1, 0}},
-    R.eval_ok{A.cypher_wide_integer{False{}, 1, 4294967294}},
+    R.eval_ok{A.i64(1, 0)},
+    R.eval_ok{A.i64(1, 4294967294)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def small_integer_arithmetic_promotes():
   {==}
 
 law integer_overflow_is_error:
-  {check(A.expr_binary{A.binary_add{}, A.expr_literal{A.cypher_wide_integer{False{}, 2147483647, 4294967295}}, int_expr(1)}) == R.eval_error{R.runtime_integer_overflow{}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_add{}, A.expr_literal{A.i64(2147483647, 4294967295)}, int_expr(1)}) == R.eval_error{R.runtime_integer_overflow{}} : R.CypherEval<A.CypherValue>}
 
 def integer_overflow_is_error():
   {==}
@@ -4031,13 +3673,13 @@ def not_null_predicate():
   {==}
 
 law list_and_map_literals:
-  {check(A.expr_map{[A.cypher_map_entry_expr{"x", int_expr(1)}]}) == R.eval_ok{A.cypher_map{[A.cypher_map_entry{"x", A.cypher_integer{1}}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_map{[A.cypher_map_entry_expr{"x", int_expr(1)}]}) == R.eval_ok{A.cypher_map{[A.cypher_map_entry{"x", A.int(1)}]}} : R.CypherEval<A.CypherValue>}
 
 def list_and_map_literals():
   {==}
 
 law property_and_index:
-  {check(A.expr_property{A.expr_map{[A.cypher_map_entry_expr{"xs", A.expr_list{[int_expr(4), int_expr(5)]}}]}, "xs"}) == R.eval_ok{A.cypher_list{[A.cypher_integer{4}, A.cypher_integer{5}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_property{A.expr_map{[A.cypher_map_entry_expr{"xs", A.expr_list{[int_expr(4), int_expr(5)]}}]}, "xs"}) == R.eval_ok{A.cypher_list{[A.int(4), A.int(5)]}} : R.CypherEval<A.CypherValue>}
 
 def property_and_index():
   {==}
@@ -4049,18 +3691,18 @@ def out_of_range_index_is_null():
   {==}
 
 law slice_evaluates_bounds:
-  {check(A.expr_slice{A.expr_list{[int_expr(0), int_expr(1), int_expr(2), int_expr(3), int_expr(4)]}, Some{int_expr(1)}, Some{int_expr(5)}, Some{int_expr(2)}}) == R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{3}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_slice{A.expr_list{[int_expr(0), int_expr(1), int_expr(2), int_expr(3), int_expr(4)]}, Some{int_expr(1)}, Some{int_expr(5)}, Some{int_expr(2)}}) == R.eval_ok{A.cypher_list{[A.int(1), A.int(3)]}} : R.CypherEval<A.CypherValue>}
 
 def slice_evaluates_bounds():
   {==}
 
 law negative_slice_bounds:
   {[
-    check(A.expr_slice{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, Some{A.expr_literal{A.cypher_negative_integer{3}}}, Some{A.expr_literal{A.cypher_negative_integer{1}}}, None{}}),
-    check(A.expr_slice{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, Some{A.expr_literal{A.cypher_negative_integer{5}}}, Some{int_expr(5)}, None{}}),
+    check(A.expr_slice{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, Some{A.expr_literal{A.neg_int(3)}}, Some{A.expr_literal{A.neg_int(1)}}, None{}}),
+    check(A.expr_slice{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, Some{A.expr_literal{A.neg_int(5)}}, Some{int_expr(5)}, None{}}),
   ] == [
-    R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}},
-    R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_integer{3}]}},
+    R.eval_ok{A.cypher_list{[A.int(1), A.int(2)]}},
+    R.eval_ok{A.cypher_list{[A.int(1), A.int(2), A.int(3)]}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def negative_slice_bounds():
@@ -4085,31 +3727,31 @@ def zero_slice_step_is_error():
   {==}
 
 law list_comprehension_filters:
-  {check(A.expr_list_comprehension{"x", A.expr_list{[int_expr(1), int_expr(2), int_expr(3), int_expr(4)]}, Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"x"}, int_expr(2)}}, A.expr_binary{A.binary_mul{}, A.expr_variable{"x"}, int_expr(10)}}) == R.eval_ok{A.cypher_list{[A.cypher_integer{30}, A.cypher_integer{40}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_list_comprehension{"x", A.expr_list{[int_expr(1), int_expr(2), int_expr(3), int_expr(4)]}, Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"x"}, int_expr(2)}}, A.expr_binary{A.binary_mul{}, A.expr_variable{"x"}, int_expr(10)}}) == R.eval_ok{A.cypher_list{[A.int(30), A.int(40)]}} : R.CypherEval<A.CypherValue>}
 
 def list_comprehension_filters():
   {==}
 
 law searched_case:
-  {check(A.expr_case{None{}, [A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{False{}}}, int_expr(1)}, A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{True{}}}, int_expr(2)}], Some{int_expr(3)}}) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_case{None{}, [A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{False{}}}, int_expr(1)}, A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{True{}}}, int_expr(2)}], Some{int_expr(3)}}) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def searched_case():
   {==}
 
 law simple_case:
-  {check(A.expr_case{Some{int_expr(2)}, [A.cypher_case_branch{Some{int_expr(2)}, int_expr(2), int_expr(10)}, A.cypher_case_branch{Some{int_expr(2)}, int_expr(3), int_expr(30)}], Some{int_expr(0)}}) == R.eval_ok{A.cypher_integer{10}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_case{Some{int_expr(2)}, [A.cypher_case_branch{Some{int_expr(2)}, int_expr(2), int_expr(10)}, A.cypher_case_branch{Some{int_expr(2)}, int_expr(3), int_expr(30)}], Some{int_expr(0)}}) == R.eval_ok{A.int(10)} : R.CypherEval<A.CypherValue>}
 
 def simple_case():
   {==}
 
 law list_functions:
-  {check(call("head", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.cypher_integer{1}} : R.CypherEval<A.CypherValue>}
+  {check(call("head", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.int(1)} : R.CypherEval<A.CypherValue>}
 
 def list_functions():
   {==}
 
 law size_last_tail:
-  {check(call("size", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {check(call("size", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def size_last_tail():
   {==}
@@ -4139,7 +3781,7 @@ def string_conversion():
   {==}
 
 law coalesce_skips_null:
-  {check(call("coalesce", [A.expr_literal{A.cypher_null{}}, int_expr(8)])) == R.eval_ok{A.cypher_integer{8}} : R.CypherEval<A.CypherValue>}
+  {check(call("coalesce", [A.expr_literal{A.cypher_null{}}, int_expr(8)])) == R.eval_ok{A.int(8)} : R.CypherEval<A.CypherValue>}
 
 def coalesce_skips_null():
   {==}
@@ -4175,31 +3817,31 @@ def all_null_predicate_result():
   {==}
 
 law distinct_collect:
-  {check(A.expr_function{"collect", [A.expr_list{[int_expr(1), int_expr(1), int_expr(2)]}], True{}}) == R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_function{"collect", [A.expr_list{[int_expr(1), int_expr(1), int_expr(2)]}], True{}}) == R.eval_ok{A.cypher_list{[A.int(1), A.int(2)]}} : R.CypherEval<A.CypherValue>}
 
 def distinct_collect():
   {==}
 
 law aggregate_count_sum_avg:
-  {aggregate_values("count", False{}, [A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_null{}]) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("count", False{}, [A.int(1), A.int(2), A.cypher_null{}]) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_count_sum_avg():
   {==}
 
 law aggregate_min_max:
-  {aggregate_values("min", False{}, [A.cypher_integer{3}, A.cypher_integer{1}, A.cypher_integer{2}]) == R.eval_ok{A.cypher_integer{1}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("min", False{}, [A.int(3), A.int(1), A.int(2)]) == R.eval_ok{A.int(1)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_min_max():
   {==}
 
 law aggregate_over_rows:
-  {eval_aggregate("sum", False{}, Some{A.expr_property{A.expr_variable{"row"}, "x"}}, [[R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.cypher_integer{2}}]}}], [R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.cypher_integer{3}}]}}]], R.empty_database(), Nil{}, 128n) == R.eval_ok{A.cypher_integer{5}} : R.CypherEval<A.CypherValue>}
+  {eval_aggregate("sum", False{}, Some{A.expr_property{A.expr_variable{"row"}, "x"}}, [[R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(2)}]}}], [R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(3)}]}}]], R.empty_database(), Nil{}, 128n) == R.eval_ok{A.int(5)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_over_rows():
   {==}
 
 law count_star_uses_supplied_environment:
-  {eval_default(A.expr_count_star{}, R.empty_database(), [R.cypher_binding{count_star_name(), A.cypher_integer{4}}], Nil{}) == R.eval_ok{A.cypher_integer{4}} : R.CypherEval<A.CypherValue>}
+  {eval_default(A.expr_count_star{}, R.empty_database(), [R.cypher_binding{count_star_name(), A.int(4)}], Nil{}) == R.eval_ok{A.int(4)} : R.CypherEval<A.CypherValue>}
 
 def count_star_uses_supplied_environment():
   {==}
@@ -4304,7 +3946,7 @@ def integer_multiplication_distributes():
   {==}
 
 law unary_plus_preserves_integer:
-  {check(A.expr_unary{A.unary_plus{}, int_expr(9)}) == R.eval_ok{A.cypher_integer{9}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_unary{A.unary_plus{}, int_expr(9)}) == R.eval_ok{A.int(9)} : R.CypherEval<A.CypherValue>}
 
 def unary_plus_preserves_integer():
   {==}
@@ -4334,7 +3976,7 @@ def list_membership():
   {==}
 
 law list_concatenation_preserves_order:
-  {check(A.expr_binary{A.binary_add{}, A.expr_list{[int_expr(1)]}, A.expr_list{[int_expr(2), int_expr(3)]}}) == R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_integer{3}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_binary{A.binary_add{}, A.expr_list{[int_expr(1)]}, A.expr_list{[int_expr(2), int_expr(3)]}}) == R.eval_ok{A.cypher_list{[A.int(1), A.int(2), A.int(3)]}} : R.CypherEval<A.CypherValue>}
 
 def list_concatenation_preserves_order():
   {==}
@@ -4371,13 +4013,13 @@ def short_circuit_or_skips_error():
   {==}
 
 law case_fallback:
-  {check(A.expr_case{None{}, [A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{False{}}}, int_expr(1)}], Some{int_expr(9)}}) == R.eval_ok{A.cypher_integer{9}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_case{None{}, [A.cypher_case_branch{None{}, A.expr_literal{A.cypher_bool{False{}}}, int_expr(1)}], Some{int_expr(9)}}) == R.eval_ok{A.int(9)} : R.CypherEval<A.CypherValue>}
 
 def case_fallback():
   {==}
 
 law comprehension_without_filter:
-  {check(A.expr_list_comprehension{"x", A.expr_list{[int_expr(1), int_expr(2)]}, None{}, A.expr_binary{A.binary_add{}, A.expr_variable{"x"}, int_expr(1)}}) == R.eval_ok{A.cypher_list{[A.cypher_integer{2}, A.cypher_integer{3}]}} : R.CypherEval<A.CypherValue>}
+  {check(A.expr_list_comprehension{"x", A.expr_list{[int_expr(1), int_expr(2)]}, None{}, A.expr_binary{A.binary_add{}, A.expr_variable{"x"}, int_expr(1)}}) == R.eval_ok{A.cypher_list{[A.int(2), A.int(3)]}} : R.CypherEval<A.CypherValue>}
 
 def comprehension_without_filter():
   {==}
@@ -4426,13 +4068,13 @@ def expr_all_uses_supplied_results():
   {==}
 
 law last_list_function:
-  {check(call("last", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {check(call("last", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def last_list_function():
   {==}
 
 law tail_list_function:
-  {check(call("tail", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.cypher_list{[A.cypher_integer{2}]}} : R.CypherEval<A.CypherValue>}
+  {check(call("tail", [A.expr_list{[int_expr(1), int_expr(2)]}])) == R.eval_ok{A.cypher_list{[A.int(2)]}} : R.CypherEval<A.CypherValue>}
 
 def tail_list_function():
   {==}
@@ -4450,7 +4092,7 @@ def boolean_to_string():
   {==}
 
 law deterministic_timestamp:
-  {check(call("timestamp", Nil{})) == R.eval_ok{A.cypher_integer{0}} : R.CypherEval<A.CypherValue>}
+  {check(call("timestamp", Nil{})) == R.eval_ok{A.int(0)} : R.CypherEval<A.CypherValue>}
 
 def deterministic_timestamp():
   {==}
@@ -4504,49 +4146,49 @@ def path_relationships_function():
   {==}
 
 law path_length:
-  {check(call("length", [A.expr_literal{sample_runtime_path()}])) == R.eval_ok{A.cypher_integer{1}} : R.CypherEval<A.CypherValue>}
+  {check(call("length", [A.expr_literal{sample_runtime_path()}])) == R.eval_ok{A.int(1)} : R.CypherEval<A.CypherValue>}
 
 def path_length():
   {==}
 
 law aggregate_sum:
-  {aggregate_values("sum", False{}, [A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_integer{3}]) == R.eval_ok{A.cypher_integer{6}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("sum", False{}, [A.int(1), A.int(2), A.int(3)]) == R.eval_ok{A.int(6)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_sum():
   {==}
 
 law aggregate_avg:
-  {aggregate_values("avg", False{}, [A.cypher_integer{2}, A.cypher_integer{4}]) == R.eval_ok{A.cypher_float{FL.div(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(2)), FL.from_u32(4)), FL.from_u32(2))}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("avg", False{}, [A.int(2), A.int(4)]) == R.eval_ok{A.cypher_float{FL.div(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(2)), FL.from_u32(4)), FL.from_u32(2))}} : R.CypherEval<A.CypherValue>}
 
 def aggregate_avg():
   {==}
 
 law aggregate_max:
-  {aggregate_values("max", False{}, [A.cypher_integer{3}, A.cypher_integer{1}, A.cypher_integer{2}]) == R.eval_ok{A.cypher_integer{3}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("max", False{}, [A.int(3), A.int(1), A.int(2)]) == R.eval_ok{A.int(3)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_max():
   {==}
 
 law aggregate_collect_preserves_duplicates:
-  {aggregate_values("collect", False{}, [A.cypher_integer{1}, A.cypher_null{}, A.cypher_integer{1}, A.cypher_integer{2}]) == R.eval_ok{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{1}, A.cypher_integer{2}]}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("collect", False{}, [A.int(1), A.cypher_null{}, A.int(1), A.int(2)]) == R.eval_ok{A.cypher_list{[A.int(1), A.int(1), A.int(2)]}} : R.CypherEval<A.CypherValue>}
 
 def aggregate_collect_preserves_duplicates():
   {==}
 
 law aggregate_distinct_count:
-  {aggregate_values("count", True{}, [A.cypher_integer{1}, A.cypher_integer{1}, A.cypher_integer{2}]) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("count", True{}, [A.int(1), A.int(1), A.int(2)]) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_distinct_count():
   {==}
 
 law aggregate_empty_sum:
-  {aggregate_values("sum", False{}, Nil{}) == R.eval_ok{A.cypher_integer{0}} : R.CypherEval<A.CypherValue>}
+  {aggregate_values("sum", False{}, Nil{}) == R.eval_ok{A.int(0)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_empty_sum():
   {==}
 
 law aggregate_count_star_rows:
-  {eval_aggregate("count", False{}, None{}, [Nil{}, Nil{}], R.empty_database(), Nil{}, 32n) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  {eval_aggregate("count", False{}, None{}, [Nil{}, Nil{}], R.empty_database(), Nil{}, 32n) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_count_star_rows():
   {==}
@@ -4584,12 +4226,12 @@ def distinct_scalar_function_is_error():
 law signed_unary_minus:
   {[
     check(A.expr_unary{A.unary_minus{}, int_expr(42)}),
-    check(A.expr_unary{A.unary_minus{}, A.expr_literal{A.cypher_negative_integer{42}}}),
+    check(A.expr_unary{A.unary_minus{}, A.expr_literal{A.neg_int(42)}}),
     check(A.expr_unary{A.unary_minus{}, int_expr(0)}),
   ] == [
-    R.eval_ok{A.cypher_negative_integer{42}},
-    R.eval_ok{A.cypher_integer{42}},
-    R.eval_ok{A.cypher_integer{0}},
+    R.eval_ok{A.neg_int(42)},
+    R.eval_ok{A.int(42)},
+    R.eval_ok{A.int(0)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def signed_unary_minus():
@@ -4597,15 +4239,15 @@ def signed_unary_minus():
 
 law signed_arithmetic_crosses_signs:
   {[
-    add_values(A.cypher_negative_integer{7}, A.cypher_integer{3}),
-    sub_values(A.cypher_integer{3}, A.cypher_negative_integer{7}),
-    mul_values(A.cypher_negative_integer{3}, A.cypher_integer{4}),
-    div_values(A.cypher_negative_integer{7}, A.cypher_integer{2}),
+    add_values(A.neg_int(7), A.int(3)),
+    sub_values(A.int(3), A.neg_int(7)),
+    mul_values(A.neg_int(3), A.int(4)),
+    div_values(A.neg_int(7), A.int(2)),
   ] == [
-    R.eval_ok{A.cypher_negative_integer{4}},
-    R.eval_ok{A.cypher_integer{10}},
-    R.eval_ok{A.cypher_negative_integer{12}},
-    R.eval_ok{A.cypher_negative_integer{3}},
+    R.eval_ok{A.neg_int(4)},
+    R.eval_ok{A.int(10)},
+    R.eval_ok{A.neg_int(12)},
+    R.eval_ok{A.neg_int(3)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def signed_arithmetic_crosses_signs():
@@ -4613,13 +4255,13 @@ def signed_arithmetic_crosses_signs():
 
 law signed_modulo_follows_dividend:
   {[
-    mod_values(A.cypher_negative_integer{7}, A.cypher_integer{4}),
-    mod_values(A.cypher_integer{7}, A.cypher_negative_integer{4}),
-    mod_values(A.cypher_negative_integer{7}, A.cypher_negative_integer{4}),
+    mod_values(A.neg_int(7), A.int(4)),
+    mod_values(A.int(7), A.neg_int(4)),
+    mod_values(A.neg_int(7), A.neg_int(4)),
   ] == [
-    R.eval_ok{A.cypher_negative_integer{3}},
-    R.eval_ok{A.cypher_negative_integer{3}},
-    R.eval_ok{A.cypher_integer{3}},
+    R.eval_ok{A.neg_int(3)},
+    R.eval_ok{A.int(3)},
+    R.eval_ok{A.neg_int(3)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def signed_modulo_follows_dividend():
@@ -4627,9 +4269,9 @@ def signed_modulo_follows_dividend():
 
 law negative_integer_mixed_float_arithmetic:
   {[
-    sub_values(A.cypher_negative_integer{2}, A.cypher_float{FL.F64{1071644672, 0}}),
-    mul_values(A.cypher_float{FL.F64{1073741824, 0}}, A.cypher_negative_integer{3}),
-    div_values(A.cypher_negative_integer{3}, A.cypher_float{FL.F64{1073741824, 0}}),
+    sub_values(A.neg_int(2), A.cypher_float{FL.F64{1071644672, 0}}),
+    mul_values(A.cypher_float{FL.F64{1073741824, 0}}, A.neg_int(3)),
+    div_values(A.neg_int(3), A.cypher_float{FL.F64{1073741824, 0}}),
   ] == [
     R.eval_ok{A.cypher_float{FL.sub(FL.sub(FL.F64{0, 0}, FL.from_u32(2)), FL.F64{1071644672, 0})}},
     R.eval_ok{A.cypher_float{FL.mul(FL.F64{1073741824, 0}, FL.sub(FL.F64{0, 0}, FL.from_u32(3)))}},
@@ -4641,13 +4283,13 @@ def negative_integer_mixed_float_arithmetic():
 
 law signed_aggregates:
   {[
-    aggregate_values("sum", False{}, [A.cypher_integer{5}, A.cypher_negative_integer{2}, A.cypher_negative_integer{4}]),
-    aggregate_values("avg", False{}, [A.cypher_integer{2}, A.cypher_negative_integer{4}]),
-    aggregate_values("min", False{}, [A.cypher_integer{1}, A.cypher_negative_integer{4}]),
+    aggregate_values("sum", False{}, [A.int(5), A.neg_int(2), A.neg_int(4)]),
+    aggregate_values("avg", False{}, [A.int(2), A.neg_int(4)]),
+    aggregate_values("min", False{}, [A.int(1), A.neg_int(4)]),
   ] == [
-    R.eval_ok{A.cypher_negative_integer{1}},
+    R.eval_ok{A.neg_int(1)},
     R.eval_ok{A.cypher_float{FL.div(FL.add(FL.add(FL.F64{0, 0}, FL.from_u32(2)), FL.sub(FL.F64{0, 0}, FL.from_u32(4))), FL.from_u32(2))}},
-    R.eval_ok{A.cypher_negative_integer{4}},
+    R.eval_ok{A.neg_int(4)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def signed_aggregates():
@@ -4656,9 +4298,9 @@ def signed_aggregates():
 law signed_numeric_conversions:
   {[
     to_integer_value(A.cypher_string{"-42"}),
-    to_float_value(A.cypher_negative_integer{3}),
+    to_float_value(A.neg_int(3)),
   ] == [
-    R.eval_ok{A.cypher_negative_integer{42}},
+    R.eval_ok{A.neg_int(42)},
     R.eval_ok{A.cypher_float{FL.sub(FL.F64{0, 0}, FL.from_u32(3))}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -4667,10 +4309,10 @@ def signed_numeric_conversions():
 
 law negative_index_returns_from_end:
   {[
-    check(A.expr_index{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, A.expr_literal{A.cypher_negative_integer{1}}}),
-    check(A.expr_index{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, A.expr_literal{A.cypher_negative_integer{4}}}),
+    check(A.expr_index{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, A.expr_literal{A.neg_int(1)}}),
+    check(A.expr_index{A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}, A.expr_literal{A.neg_int(4)}}),
   ] == [
-    R.eval_ok{A.cypher_integer{3}},
+    R.eval_ok{A.int(3)},
     R.eval_ok{A.cypher_null{}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -4679,15 +4321,15 @@ def negative_index_returns_from_end():
 
 law wide_expression_arithmetic:
   {[
-    add_values(A.cypher_wide_integer{False{}, 1, 0}, A.cypher_integer{1}),
-    sub_values(A.cypher_wide_integer{True{}, 2147483648, 0}, A.cypher_negative_integer{1}),
-    mul_values(A.cypher_wide_integer{False{}, 1, 0}, A.cypher_integer{2}),
-    div_values(A.cypher_wide_integer{False{}, 1, 1}, A.cypher_integer{2}),
+    add_values(A.i64(1, 0), A.int(1)),
+    sub_values(A.i64(2147483648, 0), A.neg_int(1)),
+    mul_values(A.i64(1, 0), A.int(2)),
+    div_values(A.i64(1, 1), A.int(2)),
   ] == [
-    R.eval_ok{A.cypher_wide_integer{False{}, 1, 1}},
-    R.eval_ok{A.cypher_wide_integer{True{}, 2147483647, 4294967295}},
-    R.eval_ok{A.cypher_wide_integer{False{}, 2, 0}},
-    R.eval_ok{A.cypher_integer{2147483648}},
+    R.eval_ok{A.i64(1, 1)},
+    R.eval_ok{A.i64(2147483648, 1)},
+    R.eval_ok{A.i64(2, 0)},
+    R.eval_ok{A.int(2147483648)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def wide_expression_arithmetic():
@@ -4695,11 +4337,11 @@ def wide_expression_arithmetic():
 
 law scalar_numeric_functions:
   {[
-    check(call("abs", [A.expr_literal{A.cypher_negative_integer{3}}])),
-    check(call("sign", [A.expr_literal{A.cypher_negative_integer{3}}])),
+    check(call("abs", [A.expr_literal{A.neg_int(3)}])),
+    check(call("sign", [A.expr_literal{A.neg_int(3)}])),
   ] == [
-    R.eval_ok{A.cypher_integer{3}},
-    R.eval_ok{A.cypher_negative_integer{1}},
+    R.eval_ok{A.int(3)},
+    R.eval_ok{A.neg_int(1)},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def scalar_numeric_functions():
@@ -4707,14 +4349,14 @@ def scalar_numeric_functions():
 
 law range_and_reverse_functions:
   {[
-    check(call("range", [A.expr_literal{A.cypher_negative_integer{2}}, int_expr(2)])),
+    check(call("range", [A.expr_literal{A.neg_int(2)}, int_expr(2)])),
     check(call("range", [int_expr(0), int_expr(5), int_expr(2)])),
     check(call("reverse", [A.expr_list{[int_expr(1), int_expr(2), int_expr(3)]}])),
     check(call("reverse", [A.expr_literal{A.cypher_string{"abc"}}])),
   ] == [
-    R.eval_ok{A.cypher_list{[A.cypher_negative_integer{2}, A.cypher_negative_integer{1}, A.cypher_integer{0}, A.cypher_integer{1}, A.cypher_integer{2}]}},
-    R.eval_ok{A.cypher_list{[A.cypher_integer{0}, A.cypher_integer{2}, A.cypher_integer{4}]}},
-    R.eval_ok{A.cypher_list{[A.cypher_integer{3}, A.cypher_integer{2}, A.cypher_integer{1}]}},
+    R.eval_ok{A.cypher_list{[A.neg_int(2), A.neg_int(1), A.int(0), A.int(1), A.int(2)]}},
+    R.eval_ok{A.cypher_list{[A.int(0), A.int(2), A.int(4)]}},
+    R.eval_ok{A.cypher_list{[A.int(3), A.int(2), A.int(1)]}},
     R.eval_ok{A.cypher_string{"cba"}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -4757,9 +4399,9 @@ def range_zero_step_is_argument_error():
 law wide_numeric_conversions:
   {[
     to_integer_value(A.cypher_string{"9223372036854775807"}),
-    to_float_value(A.cypher_wide_integer{False{}, 1, 0}),
+    to_float_value(A.i64(1, 0)),
   ] == [
-    R.eval_ok{A.cypher_wide_integer{False{}, 2147483647, 4294967295}},
+    R.eval_ok{A.i64(2147483647, 4294967295)},
     R.eval_ok{A.cypher_float{FL.F64{1106247680, 0}}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
@@ -4774,8 +4416,8 @@ law reduce_folds_the_list:
     check(A.expr_reduce{"s", int_expr(7), "x", A.expr_list{Nil{}}, A.expr_variable{"x"}}),
     check(A.expr_reduce{"s", int_expr(0), "x", A.expr_literal{A.cypher_null{}}, A.expr_variable{"x"}}),
   ] == [
-    R.eval_ok{A.cypher_integer{6}},
-    R.eval_ok{A.cypher_integer{7}},
+    R.eval_ok{A.int(6)},
+    R.eval_ok{A.int(7)},
     R.eval_ok{A.cypher_null{}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 

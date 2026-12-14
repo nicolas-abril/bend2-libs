@@ -784,8 +784,8 @@ def tck_error_is(error: R.CypherRuntimeError, category: String) -> Bool:
 
 law tck_any_order_ignores_row_order:
   {tck_rows_any_order(
-    [[A.cypher_integer{2}], [A.cypher_integer{1}]],
-    [[A.cypher_integer{1}], [A.cypher_integer{2}]]
+    [[A.int(2)], [A.int(1)]],
+    [[A.int(1)], [A.int(2)]]
   ) == True{} : Bool}
 
 def tck_any_order_ignores_row_order():
@@ -793,8 +793,8 @@ def tck_any_order_ignores_row_order():
 
 law tck_any_order_preserves_duplicates:
   {tck_rows_any_order(
-    [[A.cypher_integer{1}], [A.cypher_integer{1}]],
-    [[A.cypher_integer{1}], [A.cypher_integer{2}]]
+    [[A.int(1)], [A.int(1)]],
+    [[A.int(1)], [A.int(2)]]
   ) == False{} : Bool}
 
 def tck_any_order_preserves_duplicates():
@@ -803,12 +803,12 @@ def tck_any_order_preserves_duplicates():
 law tck_unordered_list_comparison:
   {Bool.and(
     tck_values_equal_unordered(
-      [A.cypher_integer{1}, A.cypher_integer{2}],
-      [A.cypher_integer{2}, A.cypher_integer{1}]
+      [A.int(1), A.int(2)],
+      [A.int(2), A.int(1)]
     ),
     Bool.not(tck_values_equal_unordered(
-      [A.cypher_integer{1}, A.cypher_integer{1}],
-      [A.cypher_integer{1}, A.cypher_integer{2}]
+      [A.int(1), A.int(1)],
+      [A.int(1), A.int(2)]
     ))
   ) == True{} : Bool}
 
@@ -841,11 +841,11 @@ def tck_zero_delta_rejects_changes():
 law tck_property_replacement_is_add_and_remove:
   {tck_side_effects(
     R.cypher_database{
-      [A.cypher_node_value{"a", Nil{}, [A.cypher_map_entry{"x", A.cypher_integer{1}}]}],
+      [A.cypher_node_value{"a", Nil{}, [A.cypher_map_entry{"x", A.int(1)}]}],
       Nil{},
     },
     R.cypher_database{
-      [A.cypher_node_value{"a", Nil{}, [A.cypher_map_entry{"x", A.cypher_integer{2}}]}],
+      [A.cypher_node_value{"a", Nil{}, [A.cypher_map_entry{"x", A.int(2)}]}],
       Nil{},
     },
     0,

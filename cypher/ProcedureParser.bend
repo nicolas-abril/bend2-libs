@@ -328,11 +328,11 @@ law parses_qualified_call_with_arguments:
         Some{"db"},
         "search",
         [
-          A.expr_literal{A.cypher_integer{1}},
+          A.expr_literal{A.int(1)},
           A.expr_binary{
             A.binary_add{},
             A.expr_variable{"name"},
-            A.expr_literal{A.cypher_integer{2}},
+            A.expr_literal{A.int(2)},
           },
           A.expr_function{"f", [A.expr_variable{"x"}], False{}},
         ],
@@ -411,7 +411,7 @@ law parses_yield_where:
           A.expr_binary{
             A.binary_ge{},
             A.expr_property{A.expr_variable{"person"}, "age"},
-            A.expr_literal{A.cypher_integer{18}},
+            A.expr_literal{A.int(18)},
           },
         },
       },
@@ -465,7 +465,7 @@ law parses_multi_segment_namespace:
       A.cypher_procedure_call{
         Some{"test.my"},
         "proc",
-        [A.expr_literal{A.cypher_integer{1}}],
+        [A.expr_literal{A.int(1)}],
         [A.cypher_yield_item{"out", None{}}],
         None{},
       }

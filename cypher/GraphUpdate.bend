@@ -340,12 +340,12 @@ def delete_node(
 
 law property_updates_preserve_other_entries:
   {map_set(
-    [A.cypher_map_entry{"a", A.cypher_integer{1}}, A.cypher_map_entry{"b", A.cypher_integer{2}}],
+    [A.cypher_map_entry{"a", A.int(1)}, A.cypher_map_entry{"b", A.int(2)}],
     "a",
-    A.cypher_integer{3}
+    A.int(3)
   ) == [
-    A.cypher_map_entry{"a", A.cypher_integer{3}},
-    A.cypher_map_entry{"b", A.cypher_integer{2}},
+    A.cypher_map_entry{"a", A.int(3)},
+    A.cypher_map_entry{"b", A.int(2)},
   ] : List<&2, A.CypherMapEntry>}
 
 def property_updates_preserve_other_entries():

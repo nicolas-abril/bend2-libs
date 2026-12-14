@@ -1,5 +1,9 @@
 import Base
 
+# 64-bit words as two U32 halves (high, low): unsigned operations, the
+# 128-bit products and quotients built on them, and signed (two's complement)
+# integers, with the checked arithmetic Cypher's integers use.
+
 type W64 is Data:
   W64{hi: U32, lo: U32}
 
@@ -142,8 +146,6 @@ def mul64.fin(ll0: U32, s: W64, m1: U32, mc: U32, hh: W64) -> W128:
   W64{s1, s0} = s
   W128{w_add(w_add(hh, W64{mc, m1}), W64{0, s1}), W64{s0, ll0}}
 
-# ---------------------------------------------------------------- signed exponents
-
 def mul64.mid2(ll1: U32, ll0: U32, m: W64, mc: U32, hh: W64) -> W128:
   W64{m1, m0} = m
   mul64.fin(ll0, w_add(W64{0, ll1}, W64{0, m0}), m1, mc, hh)
@@ -163,13 +165,15 @@ def mul64(a: W64, b: W64) -> W128:
   W64{bh, bl} = b
   mul64.go(ah, al, bh, bl)
 
+# ---------------------------------------------------------------- signed 32-bit order
+
 def s_lt(a: U32, b: U32) -> Bool:
   U32.is_lt(U32.xor(a, 2147483648), U32.xor(b, 2147483648))
 
 def s_le(a: U32, b: U32) -> Bool:
   U32.is_le(U32.xor(a, 2147483648), U32.xor(b, 2147483648))
 
-# ---------------------------------------------------------------- fields
+# ---------------------------------------------------------------- 128-bit words
 
 def w128_shl1.go(h: W64, +l: W64, bit: Bool) -> W128:
   W128{w_or(w_shl(h, 1), w_shr(l, 63)), w_or(w_shl(l, 1), w_bit0(bit))}
@@ -225,10 +229,7 @@ def w_low_bit_u32(x: W64) -> U32:
   W64{_, l} = x
   U32.and(l, 1)
 
-# ---------------------------------------------------------------- exp, ln, pow
-#
-# exp and ln are computed in double arithmetic (range reduction, then a
-# series): within a few units in the last place, not correctly rounded.
+# --- Signed integers: two's complement in a U32 or a W64 -----------------------
 
 def i32_neg(+x: U32) -> Bool:
   U32.is_ge(x, 2147483648)
@@ -454,7 +455,223 @@ def i64_mul_i64(+a: W64, b: W64) -> W64:
     case W64{bh, bl}:
       w_add(i64_mul_u32(a, bl), W64{U32.mul(i64_lo(a), bh), 0})
 
-# --- Text: digits ----------------------------------------------------------------
-
 def i32_tquot(+x: U32, d: U32) -> U32:
   i64_lo(i64_tquot(i64_i32(x), d))
+
+# the value as a U32, saturated at 2^32 - 1 (for a magnitude)
+def u32_saturated(m: W64) -> U32:
+  match m:
+    case W64{hi, +lo}:
+      Bool.pick(U32, U32.is_zero(hi), lo, 4294967295)
+
+# --- Checked signed arithmetic: None when the result leaves -2^63 .. 2^63-1 --
+
+# a magnitude with a sign, if in range
+def i64_signed(negative: Bool, +m: W64) -> Maybe<&2, W64>:
+  match negative:
+    case True{}:
+      Bool.pick(Maybe<&2, W64>, w_lt(W64{2147483648, 0}, m), None{}, Some{i64_neg(m)})
+    case False{}:
+      Bool.pick(Maybe<&2, W64>, i64_is_neg(m), None{}, Some{m})
+
+# r = a + b or a - b; it overflowed when a's sign is the one that should be
+# kept (same as b for a sum, opposite for a difference) and r's differs
+def i64_checked(+keep: Bool, +a: W64, +r: W64) -> Maybe<&2, W64>:
+  Bool.pick(Maybe<&2, W64>, Bool.and(keep, Bool.xor(i64_is_neg(a), i64_is_neg(r))), None{}, Some{r})
+
+def i64_add_checked(+a: W64, +b: W64) -> Maybe<&2, W64>:
+  i64_checked(Bool.not(Bool.xor(i64_is_neg(a), i64_is_neg(b))), a, w_add(a, b))
+
+def i64_sub_checked(+a: W64, +b: W64) -> Maybe<&2, W64>:
+  i64_checked(Bool.xor(i64_is_neg(a), i64_is_neg(b)), a, w_sub(a, b))
+
+# a 128-bit magnitude with a sign, if in range
+def i64_signed128(negative: Bool, p: W128) -> Maybe<&2, W64>:
+  match p:
+    case W128{hi, lo}:
+      Bool.pick(Maybe<&2, W64>, w_is_zero(hi), i64_signed(negative, lo), None{})
+
+def i64_mul_checked(+a: W64, +b: W64) -> Maybe<&2, W64>:
+  i64_signed128(Bool.xor(i64_is_neg(a), i64_is_neg(b)), mul64(i64_abs(a), i64_abs(b)))
+
+# n steps of shift-subtract: x's bits enter the remainder r from the top
+# (d at most 2^63, so 2r + 1 < 2^64)
+def u64_div_go(n: Nat, +d: W64, +r: W64, +x: W64, +q: W64) -> W128:
+  match n:
+    case 0n:
+      W128{q, r}
+    case 1n+p:
+      +r2 = w_or(w_shl(r, 1), W64{0, Bool.to_u32(i64_is_neg(x))})
+      +ge = Bool.not(w_lt(r2, d))
+      u64_div_go(p, d, Bool.pick(W64, ge, w_sub(r2, d), r2), w_shl(x, 1), w_or(w_shl(q, 1), W64{0, Bool.to_u32(ge)}))
+
+def u64_divmod64.small(v: QR) -> W128:
+  match v:
+    case qr{q, r}:
+      W128{W64{0, q}, W64{0, r}}
+
+def u64_divmod64.go(small: Bool, xh: U32, xl: U32, dh: U32, dl: U32) -> W128:
+  match small:
+    case True{}:
+      u64_divmod64.small(udivmod(xl, dl))
+    case False{}:
+      u64_div_go(64n, W64{dh, dl}, W64{0, 0}, W64{xh, xl}, W64{0, 0})
+
+# quotient and remainder of magnitudes (d not zero, at most 2^63); two
+# magnitudes below 2^32 take one word division instead of the 64 steps
+def u64_divmod64(x: W64, d: W64) -> W128:
+  W64{+xh, xl} = x
+  W64{+dh, dl} = d
+  u64_divmod64.go(Bool.and(U32.is_zero(xh), U32.is_zero(dh)), xh, xl, dh, dl)
+
+def i64_divmod_pair(q: Maybe<&2, W64>, r: W64) -> Maybe<&2, W128>:
+  match q:
+    case None{}:
+      None{}
+    case Some{sq}:
+      Some{W128{sq, r}}
+
+# the signed quotient and remainder from the magnitudes' (the remainder
+# takes the dividend's sign)
+def i64_divmod_signed(+negative: Bool, +dividend_negative: Bool, qr: W128) -> Maybe<&2, W128>:
+  match qr:
+    case W128{q, +r}:
+      i64_divmod_pair(i64_signed(negative, q), Bool.pick(W64, dividend_negative, i64_neg(r), r))
+
+# truncating division; None when b is zero or the quotient is 2^63
+def i64_divmod_checked.go(zero: Bool, +a: W64, +b: W64) -> Maybe<&2, W128>:
+  match zero:
+    case True{}:
+      None{}
+    case False{}:
+      i64_divmod_signed(Bool.xor(i64_is_neg(a), i64_is_neg(b)), i64_is_neg(a), u64_divmod64(i64_abs(a), i64_abs(b)))
+
+def i64_divmod_checked(+a: W64, +b: W64) -> Maybe<&2, W128>:
+  i64_divmod_checked.go(w_is_zero(b), a, b)
+
+# a 128-bit product as a 64-bit magnitude, None when it does not fit
+def u64_of_product(p: W128) -> Maybe<&2, W64>:
+  match p:
+    case W128{hi, lo}:
+      Bool.pick(Maybe<&2, W64>, w_is_zero(hi), Some{lo}, None{})
+
+# base^e on magnitudes by squaring: acc * base^e is the result
+type PowState is Data:
+  pow_state{e: U32, base: W64, acc: W64}
+
+# one step: an even e squares the base, an odd one multiplies it into acc
+# (None past 2^64)
+def u64_pow_next.of(+even: Bool, +e: U32, +base: W64, +acc: W64, product: Maybe<&2, W64>) -> Maybe<&2, PowState>:
+  match product:
+    case None{}:
+      None{}
+    case Some{+x}:
+      Some{Bool.pick(PowState, even, pow_state{U32.div(e, 2), x, acc}, pow_state{U32.sub(e, 1), base, x})}
+
+def u64_pow_next(+e: U32, +base: W64, +acc: W64) -> Maybe<&2, PowState>:
+  +even = U32.is_eq(U32.mod(e, 2), 0)
+  u64_pow_next.of(even, e, base, acc, u64_of_product(Bool.pick(W128, even, mul64(base, base), mul64(acc, base))))
+
+def u64_pow_go(+fuel: Nat, state: Maybe<&2, PowState>) -> Maybe<&2, W64>:
+  match fuel:
+    case 0n:
+      None{}
+    case 1n+next_fuel:
+      match state:
+        case None{}:
+          None{}
+        case Some{st}:
+          match st:
+            case pow_state{+e, +base, +acc}:
+              match e:
+                case 0:
+                  Some{acc}
+                case _:
+                  u64_pow_go(next_fuel, u64_pow_next(e, base, acc))
+
+def i64_pow_signed(+negative: Bool, m: Maybe<&2, W64>) -> Maybe<&2, W64>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+x}:
+      i64_signed(negative, x)
+
+def i64_pow_checked(+a: W64, +e: U32) -> Maybe<&2, W64>:
+  i64_pow_signed(Bool.and(i64_is_neg(a), U32.is_eq(U32.mod(e, 2), 1)), u64_pow_go(65n, Some{pow_state{e, i64_abs(a), W64{0, 1}}}))
+
+# --- Laws ---------------------------------------------------------------------
+
+law checked_sums_stop_at_the_range:
+  {[
+    i64_add_checked(W64{2147483647, 4294967295}, W64{0, 1}),
+    i64_add_checked(W64{2147483648, 0}, W64{0, 1}),
+    i64_sub_checked(W64{2147483648, 0}, W64{0, 1}),
+    i64_sub_checked(W64{0, 0}, W64{2147483648, 0}),
+    i64_add_checked(W64{4294967295, 4294967295}, W64{4294967295, 4294967295}),
+  ] == [
+    None{},
+    Some{W64{2147483648, 1}},
+    None{},
+    None{},
+    Some{W64{4294967295, 4294967294}},
+  ] : List<&2, Maybe<&2, W64>>}
+
+def checked_sums_stop_at_the_range():
+  {==}
+
+law checked_products_stop_at_the_range:
+  {[
+    i64_mul_checked(W64{4294967295, 0}, W64{0, 2147483648}),
+    i64_mul_checked(W64{1, 0}, W64{0, 2147483648}),
+    i64_mul_checked(W64{4294967295, 4294967293}, W64{0, 7}),
+  ] == [
+    Some{W64{2147483648, 0}},
+    None{},
+    Some{W64{4294967295, 4294967275}},
+  ] : List<&2, Maybe<&2, W64>>}
+
+def checked_products_stop_at_the_range():
+  {==}
+
+law checked_division_truncates:
+  {[
+    i64_divmod_checked(W64{4294967295, 4294967289}, W64{0, 2}),
+    i64_divmod_checked(W64{0, 7}, W64{4294967295, 4294967294}),
+    i64_divmod_checked(W64{2147483648, 0}, W64{4294967295, 4294967295}),
+    i64_divmod_checked(W64{0, 7}, W64{0, 0}),
+    i64_divmod_checked(W64{2147483647, 4294967295}, W64{0, 10}),
+  ] == [
+    Some{W128{W64{4294967295, 4294967293}, W64{4294967295, 4294967295}}},
+    Some{W128{W64{4294967295, 4294967293}, W64{0, 1}}},
+    None{},
+    None{},
+    Some{W128{W64{214748364, 3435973836}, W64{0, 7}}},
+  ] : List<&2, Maybe<&2, W128>>}
+
+def checked_division_truncates():
+  {==}
+
+law checked_powers_stop_at_the_range:
+  {[
+    i64_pow_checked(W64{0, 2}, 62),
+    i64_pow_checked(W64{0, 2}, 63),
+    i64_pow_checked(W64{4294967295, 4294967294}, 63),
+    i64_pow_checked(W64{4294967295, 4294967295}, 4294967295),
+    i64_pow_checked(W64{0, 3}, 0),
+  ] == [
+    Some{W64{1073741824, 0}},
+    None{},
+    Some{W64{2147483648, 0}},
+    Some{W64{4294967295, 4294967295}},
+    Some{W64{0, 1}},
+  ] : List<&2, Maybe<&2, W64>>}
+
+def checked_powers_stop_at_the_range():
+  {==}
+
+law shows_the_extremes:
+  {[i64_show(W64{2147483648, 0}), i64_show(W64{2147483647, 4294967295}), i64_show(W64{0, 0})]
+    == ["-9223372036854775808", "9223372036854775807", "0"] : List<&2, String>}
+
+def shows_the_extremes():
+  {==}

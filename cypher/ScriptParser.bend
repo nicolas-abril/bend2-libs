@@ -164,7 +164,7 @@ law parses_rollback_script:
             Some{
               A.cypher_projection{
                 False{},
-                [A.cypher_return_item{A.expr_literal{A.cypher_integer{1}}, None{}, "1"}],
+                [A.cypher_return_item{A.expr_literal{A.int(1)}, None{}, "1"}],
                 None{},
                 Nil{},
                 None{},

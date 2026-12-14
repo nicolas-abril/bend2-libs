@@ -117,9 +117,9 @@ law api_runs_query:
       ["value"],
       [
         PRJ.cypher_projected_row{
-          [R.cypher_binding{"value", A.cypher_integer{3}}],
+          [R.cypher_binding{"value", A.int(3)}],
           [Nil{}],
-          [A.cypher_integer{3}],
+          [A.int(3)],
         },
       ],
     }

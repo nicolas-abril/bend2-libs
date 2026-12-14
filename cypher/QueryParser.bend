@@ -868,8 +868,8 @@ law parses_unwind_with_return:
           A.clause_unwind{
             A.expr_list{
               [
-                A.expr_literal{A.cypher_integer{1}},
-                A.expr_literal{A.cypher_integer{2}},
+                A.expr_literal{A.int(1)},
+                A.expr_literal{A.int(2)},
               ]
             },
             "n",
@@ -884,7 +884,7 @@ law parses_unwind_with_return:
                 A.expr_binary{
                   A.binary_gt{},
                   A.expr_variable{"n"},
-                  A.expr_literal{A.cypher_integer{1}},
+                  A.expr_literal{A.int(1)},
                 }
               },
               Nil{},
@@ -1039,7 +1039,7 @@ law parses_match_set_return:
             [
               A.set_property{
                 A.expr_property{A.expr_variable{"a"}, "age"},
-                A.expr_literal{A.cypher_integer{31}},
+                A.expr_literal{A.int(31)},
               }
             ]
           }
@@ -1130,7 +1130,7 @@ law parses_interleaved_update_with:
       [
         A.clause_reading{
           A.clause_unwind{
-            A.expr_list{[A.expr_literal{A.cypher_integer{1}}]},
+            A.expr_list{[A.expr_literal{A.int(1)}]},
             "x",
           }
         },
@@ -1385,7 +1385,7 @@ law parses_node_properties_and_predicate:
                 A.expr_binary{
                   A.binary_gt{},
                   A.expr_property{A.expr_variable{"a"}, "age"},
-                  A.expr_literal{A.cypher_integer{30}},
+                  A.expr_literal{A.int(30)},
                 }
               },
             },
@@ -1421,7 +1421,7 @@ law parses_bounded_relationship_properties:
                     A.expr_map{
                       [A.cypher_map_entry_expr{
                         "since",
-                        A.expr_literal{A.cypher_integer{2020}},
+                        A.expr_literal{A.int(2020)},
                       }]
                     }
                   },

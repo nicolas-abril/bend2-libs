@@ -3,6 +3,7 @@ import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Show.bend as S
 import ./Integer.bend as I
+import ./Word64.bend as W
 import ./Temporal.bend as T
 
 # Deterministic total ordering for openCypher values.
@@ -59,10 +60,6 @@ def value_rank(value: A.CypherValue) -> U32:
       14
     case A.cypher_integer{_}:
       15
-    case A.cypher_negative_integer{_}:
-      15
-    case A.cypher_wide_integer{_, _, _}:
-      15
     case A.cypher_float{_}:
       15
     case A.cypher_null{}:
@@ -110,11 +107,6 @@ def bool_compare(left: Bool, right: Bool) -> Cmp:
 type CypherRankedValue is Data:
   ranked_null{}
   ranked_bool{left: Bool, right: Bool}
-  ranked_integer{left: U32, right: U32}
-  ranked_negative{left: U32, right: U32}
-  ranked_negative_positive{magnitude: U32}
-  ranked_positive_negative{magnitude: U32}
-  ranked_any_integer{left: A.CypherValue, right: A.CypherValue}
   ranked_float{left: FL.F64, right: FL.F64}
   ranked_text{left: String, right: String}
   ranked_list{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
@@ -155,38 +147,14 @@ def classify_ranked(
       ranked_null{}
     case A.cypher_bool{a} A.cypher_bool{b}:
       ranked_bool{a, b}
-    case A.cypher_wide_integer{_, _, _} A.cypher_wide_integer{_, _, _}:
-      ranked_any_integer{left, right}
-    case A.cypher_wide_integer{_, _, _} A.cypher_integer{_}:
-      ranked_any_integer{left, right}
-    case A.cypher_integer{_} A.cypher_wide_integer{_, _, _}:
-      ranked_any_integer{left, right}
-    case A.cypher_wide_integer{_, _, _} A.cypher_negative_integer{_}:
-      ranked_any_integer{left, right}
-    case A.cypher_negative_integer{_} A.cypher_wide_integer{_, _, _}:
-      ranked_any_integer{left, right}
     case A.cypher_integer{a} A.cypher_integer{b}:
-      ranked_integer{a, b}
-    case A.cypher_negative_integer{a} A.cypher_negative_integer{b}:
-      ranked_negative{a, b}
-    case A.cypher_negative_integer{a} A.cypher_integer{_}:
-      ranked_negative_positive{a}
-    case A.cypher_integer{_} A.cypher_negative_integer{b}:
-      ranked_positive_negative{b}
+      ranked_cmp{W.i64_cmp(a, b)}
     case A.cypher_float{a} A.cypher_float{b}:
       ranked_float{a, b}
     # an integer and a float: compared as numbers
     case A.cypher_float{a} A.cypher_integer{_}:
       ranked_float{a, I.integer_to_float(right)}
-    case A.cypher_float{a} A.cypher_negative_integer{_}:
-      ranked_float{a, I.integer_to_float(right)}
-    case A.cypher_float{a} A.cypher_wide_integer{_, _, _}:
-      ranked_float{a, I.integer_to_float(right)}
     case A.cypher_integer{_} A.cypher_float{b}:
-      ranked_float{I.integer_to_float(left), b}
-    case A.cypher_negative_integer{_} A.cypher_float{b}:
-      ranked_float{I.integer_to_float(left), b}
-    case A.cypher_wide_integer{_, _, _} A.cypher_float{b}:
       ranked_float{I.integer_to_float(left), b}
     case A.cypher_string{a} A.cypher_string{b}:
       ranked_text{a, b}
@@ -218,16 +186,6 @@ def classify_ranked(
       ranked_show{left, right}
     case _ _:
       ranked_null{}
-
-def integer_cmp_result(comparison: Maybe<&2, I.CypherIntegerOrder>) -> Cmp:
-  match comparison:
-    case None{}:
-      EQ{}
-    case Some{+value}:
-      Bool.pick(Cmp, I.integer_order_is_lt(value), LT{}, Bool.pick(Cmp, I.integer_order_is_gt(value), GT{}, EQ{}))
-
-def integer_cmp(left: A.CypherValue, right: A.CypherValue) -> Cmp:
-  integer_cmp_result(I.integer_compare(left, right))
 
 def compare_go(
   +fuel: Nat,
@@ -268,16 +226,6 @@ def compare_go(
               EQ{}
             case ranked_bool{a, b}:
               bool_compare(a, b)
-            case ranked_integer{a, b}:
-              u32_compare(a, b)
-            case ranked_negative{a, b}:
-              u32_compare(b, a)
-            case ranked_negative_positive{_}:
-              LT{}
-            case ranked_positive_negative{_}:
-              GT{}
-            case ranked_any_integer{a, b}:
-              integer_cmp(a, b)
             case ranked_float{a, b}:
               f32_compare(a, b)
             case ranked_text{a, b}:
@@ -346,9 +294,9 @@ def sort_values(values: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
 
 law orders_integers:
   {[
-    compare_values(A.cypher_integer{1}, A.cypher_integer{2}),
-    compare_values(A.cypher_integer{2}, A.cypher_integer{2}),
-    compare_values(A.cypher_integer{3}, A.cypher_integer{2}),
+    compare_values(A.int(1), A.int(2)),
+    compare_values(A.int(2), A.int(2)),
+    compare_values(A.int(3), A.int(2)),
   ] == [LT{}, EQ{}, GT{}] : List<&2, Cmp>}
 
 def orders_integers():
@@ -356,8 +304,8 @@ def orders_integers():
 
 law orders_signed_integers:
   {[
-    compare_values(A.cypher_negative_integer{2}, A.cypher_integer{1}),
-    compare_values(A.cypher_negative_integer{2}, A.cypher_negative_integer{3}),
+    compare_values(A.neg_int(2), A.int(1)),
+    compare_values(A.neg_int(2), A.neg_int(3)),
   ] == [LT{}, GT{}] : List<&2, Cmp>}
 
 def orders_signed_integers():
@@ -365,8 +313,8 @@ def orders_signed_integers():
 
 law orders_lists_lexicographically:
   {compare_values(
-    A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{3}]},
-    A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}
+    A.cypher_list{[A.int(1), A.int(3)]},
+    A.cypher_list{[A.int(1), A.int(2)]}
   ) == GT{} : Cmp}
 
 def orders_lists_lexicographically():
@@ -374,14 +322,14 @@ def orders_lists_lexicographically():
 
 law sorts_values_deterministically:
   {sort_values([
-    A.cypher_integer{3},
+    A.int(3),
     A.cypher_null{},
-    A.cypher_integer{1},
-    A.cypher_integer{2},
+    A.int(1),
+    A.int(2),
   ]) == [
-    A.cypher_integer{1},
-    A.cypher_integer{2},
-    A.cypher_integer{3},
+    A.int(1),
+    A.int(2),
+    A.int(3),
     A.cypher_null{},
   ] : List<&2, A.CypherValue>}
 

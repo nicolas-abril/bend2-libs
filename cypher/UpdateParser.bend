@@ -1267,8 +1267,8 @@ law parses_delete:
           "keep",
           [A.expr_list{
             [
-              A.expr_literal{A.cypher_integer{1}},
-              A.expr_literal{A.cypher_integer{2}},
+              A.expr_literal{A.int(1)},
+              A.expr_literal{A.int(2)},
             ],
           }],
           False{},
@@ -1301,8 +1301,8 @@ law parses_foreach_updates:
       "x",
       A.expr_list{
         [
-          A.expr_literal{A.cypher_integer{1}},
-          A.expr_literal{A.cypher_integer{2}},
+          A.expr_literal{A.int(1)},
+          A.expr_literal{A.int(2)},
         ],
       },
       [
@@ -1346,7 +1346,7 @@ law parses_nested_foreach:
   )) == Some{
     A.clause_foreach{
       "x",
-      A.expr_list{[A.expr_literal{A.cypher_integer{1}}]},
+      A.expr_list{[A.expr_literal{A.int(1)}]},
       [
         A.clause_foreach{
           "y",

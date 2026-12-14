@@ -235,7 +235,7 @@ law e2e_script_commit_keeps_database:
           ["Person"],
           [
             A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-            A.cypher_map_entry{"age", A.cypher_integer{31}},
+            A.cypher_map_entry{"age", A.int(31)},
           ],
         },
         A.cypher_node_value{
@@ -243,7 +243,7 @@ law e2e_script_commit_keeps_database:
           ["Person"],
           [
             A.cypher_map_entry{"name", A.cypher_string{"Bob"}},
-            A.cypher_map_entry{"age", A.cypher_integer{25}},
+            A.cypher_map_entry{"age", A.int(25)},
           ],
         },
         A.cypher_node_value{

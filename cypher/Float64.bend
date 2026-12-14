@@ -43,7 +43,7 @@ def zero(sign: Bool) -> F64:
 def one() -> F64:
   F64{1072693248, 0}
 
-# ---------------------------------------------------------------- 64-bit words
+# ---------------------------------------------------------------- fields
 
 def is_neg(x: F64) -> Bool:
   F64{h, _} = x
@@ -1143,6 +1143,11 @@ def isqrt(n: W.W128) -> W.W64:
 # exponent halving for an even signed q
 def s_half(+q: U32) -> U32:
   Bool.pick(U32, W.s_lt(q, 0), U32.sub(0, U32.shrn(U32.sub(0, q), 1n)), U32.shrn(q, 1n))
+
+# ---------------------------------------------------------------- exp, ln, pow
+#
+# exp and ln are computed in double arithmetic (range reduction, then a
+# series): within a few units in the last place, not correctly rounded.
 
 def sqrt.fin(+q: U32, +r: W.W64) -> F64:
   round_pack(False{}, U32.add(s_half(q), 1054), W.w_or(W.w_shr(r, 1), W.w_bit0(U32.is_eq(W.w_low_bit_u32(r), 1))))

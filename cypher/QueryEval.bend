@@ -2,6 +2,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
+import ./Integer.bend as I
 import ./PatternEval.bend as PE
 import ./ProjectionEval.bend as PRJ
 import ./ProcedureEval.bend as PR
@@ -299,19 +300,26 @@ def unwind_value_rows(
 # SKIP and LIMIT integer literals) reads only the first SKIP + LIMIT rows, so the
 # UNWIND makes only those (a range(...) is generated only that far).
 
+def u32_count(n: Maybe<&2, U32>) -> Maybe<&2, Nat>:
+  match n:
+    case None{}:
+      None{}
+    case Some{value}:
+      Some{U32.to_nat(value)}
+
 def literal_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
   match e:
     case None{}:
       Some{0n}
-    case Some{A.expr_literal{A.cypher_integer{n}}}:
-      Some{U32.to_nat(n)}
+    case Some{A.expr_literal{value}}:
+      u32_count(I.to_u32(value))
     case _:
       None{}
 
 def limit_count(e: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Nat>:
   match e:
-    case Some{A.expr_literal{A.cypher_integer{n}}}:
-      Some{U32.to_nat(n)}
+    case Some{A.expr_literal{value}}:
+      u32_count(I.to_u32(value))
     case _:
       None{}
 
@@ -1464,7 +1472,7 @@ law unwind_and_return_preserves_values:
         A.clause_reading{
           A.clause_unwind{
             A.expr_list{
-              [A.expr_literal{A.cypher_integer{1}}, A.expr_literal{A.cypher_integer{2}}]
+              [A.expr_literal{A.int(1)}, A.expr_literal{A.int(2)}]
             },
             "x",
           }
@@ -1490,14 +1498,14 @@ law unwind_and_return_preserves_values:
       ["x"],
       [
         PRJ.cypher_projected_row{
-          [R.cypher_binding{"x", A.cypher_integer{1}}],
-          [[R.cypher_binding{"x", A.cypher_integer{1}}]],
-          [A.cypher_integer{1}],
+          [R.cypher_binding{"x", A.int(1)}],
+          [[R.cypher_binding{"x", A.int(1)}]],
+          [A.int(1)],
         },
         PRJ.cypher_projected_row{
-          [R.cypher_binding{"x", A.cypher_integer{2}}],
-          [[R.cypher_binding{"x", A.cypher_integer{2}}]],
-          [A.cypher_integer{2}],
+          [R.cypher_binding{"x", A.int(2)}],
+          [[R.cypher_binding{"x", A.int(2)}]],
+          [A.int(2)],
         },
       ],
     }
@@ -1512,7 +1520,7 @@ law update_then_with_sees_updated_binding:
       [
         A.clause_reading{
           A.clause_unwind{
-            A.expr_list{[A.expr_literal{A.cypher_integer{1}}]},
+            A.expr_list{[A.expr_literal{A.int(1)}]},
             "x",
           }
         },
@@ -1524,7 +1532,7 @@ law update_then_with_sees_updated_binding:
                 A.expr_binary{
                   A.binary_add{},
                   A.expr_variable{"x"},
-                  A.expr_literal{A.cypher_integer{1}},
+                  A.expr_literal{A.int(1)},
                 },
               }
             ]
@@ -1563,9 +1571,9 @@ law update_then_with_sees_updated_binding:
       ["y"],
       [
         PRJ.cypher_projected_row{
-          [R.cypher_binding{"y", A.cypher_integer{2}}],
-          [[R.cypher_binding{"y", A.cypher_integer{2}}]],
-          [A.cypher_integer{2}],
+          [R.cypher_binding{"y", A.int(2)}],
+          [[R.cypher_binding{"y", A.int(2)}]],
+          [A.int(2)],
         },
       ],
     }
@@ -1639,11 +1647,11 @@ law call_subquery_joins_rows:
     law_run("CALL { RETURN 1 AS x UNION RETURN 1 AS x } RETURN x"),
     law_run("CALL { RETURN 1 AS x, 2 AS y UNION ALL RETURN 3 AS y, 4 AS x } RETURN x, y")
   ] == [
-    R.eval_ok{[[A.cypher_integer{1}], [A.cypher_integer{2}]]},
-    R.eval_ok{[[A.cypher_integer{1}, A.cypher_integer{10}], [A.cypher_integer{2}, A.cypher_integer{20}]]},
-    R.eval_ok{[[A.cypher_integer{1}, A.cypher_integer{7}], [A.cypher_integer{1}, A.cypher_integer{8}], [A.cypher_integer{2}, A.cypher_integer{7}], [A.cypher_integer{2}, A.cypher_integer{8}]]},
-    R.eval_ok{[[A.cypher_integer{1}]]},
-    R.eval_ok{[[A.cypher_integer{1}, A.cypher_integer{2}], [A.cypher_integer{4}, A.cypher_integer{3}]]}
+    R.eval_ok{[[A.int(1)], [A.int(2)]]},
+    R.eval_ok{[[A.int(1), A.int(10)], [A.int(2), A.int(20)]]},
+    R.eval_ok{[[A.int(1), A.int(7)], [A.int(1), A.int(8)], [A.int(2), A.int(7)], [A.int(2), A.int(8)]]},
+    R.eval_ok{[[A.int(1)]]},
+    R.eval_ok{[[A.int(1), A.int(2)], [A.int(4), A.int(3)]]}
   ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
 
 def call_subquery_joins_rows():
@@ -1652,7 +1660,7 @@ def call_subquery_joins_rows():
 # a unit subquery (no RETURN) runs once per row for its updates; the rows pass through
 law unit_subquery_runs_per_row:
   {law_run("UNWIND [1, 2, 3] AS i CALL { CREATE (:N) } WITH count(*) AS rows MATCH (n:N) RETURN rows, count(n) AS nodes")
-    == R.eval_ok{[[A.cypher_integer{3}, A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+    == R.eval_ok{[[A.int(3), A.int(3)]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def unit_subquery_runs_per_row():
   {==}
@@ -1665,9 +1673,9 @@ law subqueries_in_expressions:
     law_run("CREATE (n:N) SET n.c = COUNT { MATCH (m:N) RETURN m } RETURN n.c AS c"),
     law_run("CREATE (n:N)-[:R]->(:M) FOREACH (m IN [(n)-->(x) | x] | SET m.seen = true) WITH 1 AS one MATCH (m:M) RETURN m.seen AS s")
   ] == [
-    R.eval_ok{[[A.cypher_integer{3}, A.cypher_bool{False{}}]]},
-    R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{1}]]},
-    R.eval_ok{[[A.cypher_integer{1}]]},
+    R.eval_ok{[[A.int(3), A.cypher_bool{False{}}]]},
+    R.eval_ok{[[A.int(2)], [A.int(1)]]},
+    R.eval_ok{[[A.int(1)]]},
     R.eval_ok{[[A.cypher_bool{True{}}]]}
   ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
 
@@ -1681,9 +1689,9 @@ law shortest_path_after_where:
     law_run("CREATE (a:A)-[:R]->(:B)-[:R]->(c:C), (a)-[:R]->(c) WITH a MATCH p = shortestPath((a)-[*]->(:C)) WHERE length(p) > 1 RETURN length(p) AS l"),
     law_run("CREATE (a:A)-[:R]->(:B)-[:R]->(c:C), (a)-[:R]->(:D)-[:R]->(c) WITH a MATCH p = allShortestPaths((a)-[*]->(:C)) RETURN length(p) AS l")
   ] == [
-    R.eval_ok{[[A.cypher_integer{1}]]},
-    R.eval_ok{[[A.cypher_integer{2}]]},
-    R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{2}]]}
+    R.eval_ok{[[A.int(1)]]},
+    R.eval_ok{[[A.int(2)]]},
+    R.eval_ok{[[A.int(2)], [A.int(2)]]}
   ] : List<&2, R.CypherEval<List<&2, List<&2, A.CypherValue>>>>}
 
 def shortest_path_after_where():

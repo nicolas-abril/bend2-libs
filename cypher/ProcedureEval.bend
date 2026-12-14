@@ -2,6 +2,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
+import ./Integer.bend as I
 
 # Pure procedure-call evaluation, YIELD projection, and deterministic built-ins.
 
@@ -324,9 +325,7 @@ def procedure_args_match_types_go(
 def coerce_argument(+type_name: String, +value: A.CypherValue) -> A.CypherValue:
   match value:
     case A.cypher_integer{_}:
-      Bool.pick(A.CypherValue, String.eq(procedure_type_base(type_name), "FLOAT"), A.cypher_float{R.integer_to_float(value)}, value)
-    case A.cypher_negative_integer{_}:
-      Bool.pick(A.CypherValue, String.eq(procedure_type_base(type_name), "FLOAT"), A.cypher_float{R.integer_to_float(value)}, value)
+      Bool.pick(A.CypherValue, String.eq(procedure_type_base(type_name), "FLOAT"), A.cypher_float{I.integer_to_float(value)}, value)
     case _:
       value
 
@@ -711,7 +710,7 @@ law procedure_yield_alias:
     A.cypher_procedure_call{
       Some{"test"},
       "echo",
-      [A.expr_literal{A.cypher_integer{7}}],
+      [A.expr_literal{A.int(7)}],
       [A.cypher_yield_item{"value", Some{"answer"}}],
       None{},
     },
@@ -720,7 +719,7 @@ law procedure_yield_alias:
     Nil{},
     [sample_procedure()],
     256n
-  ) == R.eval_ok{[[R.cypher_binding{"answer", A.cypher_integer{7}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"answer", A.int(7)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def procedure_yield_alias():
   {==}
@@ -730,9 +729,9 @@ law procedure_where_filters_output:
     A.cypher_procedure_call{
       Some{"test"},
       "echo",
-      [A.expr_literal{A.cypher_integer{7}}],
+      [A.expr_literal{A.int(7)}],
       Nil{},
-      Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"value"}, A.expr_literal{A.cypher_integer{10}}}},
+      Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"value"}, A.expr_literal{A.int(10)}}},
     },
     [Nil{}],
     R.empty_database(),
@@ -755,8 +754,8 @@ def sample_table_procedure() -> CypherProcedure:
       ["INTEGER"],
       [
         [
-          A.cypher_map_entry{"in", A.cypher_integer{1}},
-          A.cypher_map_entry{"out", A.cypher_integer{2}},
+          A.cypher_map_entry{"in", A.int(1)},
+          A.cypher_map_entry{"out", A.int(2)},
         ],
       ],
     },
@@ -768,7 +767,7 @@ law table_procedure_filters_inputs:
     A.cypher_procedure_call{
       Some{"test"},
       "table",
-      [A.expr_literal{A.cypher_integer{1}}],
+      [A.expr_literal{A.int(1)}],
       Nil{},
       None{},
     },
@@ -777,7 +776,7 @@ law table_procedure_filters_inputs:
     Nil{},
     [sample_table_procedure()],
     256n
-  ) == R.eval_ok{[[R.cypher_binding{"out", A.cypher_integer{2}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"out", A.int(2)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def table_procedure_filters_inputs():
   {==}

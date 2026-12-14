@@ -34,7 +34,7 @@ def subquery_exists_value(result: CypherSubqueryResult) -> A.CypherValue:
       A.cypher_bool{True{}}
 
 def subquery_count_value(result: CypherSubqueryResult) -> A.CypherValue:
-  A.cypher_integer{U32.from_nat(List.length(&2, List<&2, R.CypherBinding>, subquery_result_rows(result)))}
+  A.int(U32.from_nat(List.length(&2, List<&2, R.CypherBinding>, subquery_result_rows(result))))
 
 def node_names(node: A.CypherNodePattern) -> List<&2, String>:
   match node:
@@ -962,10 +962,10 @@ def two_rows_hook(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, reque
 
 law subquery_values_come_from_the_hook:
   {[
-    eval_expression_with(~two_rows_hook, A.expr_binary{A.binary_add{}, A.expr_count_subquery{Nil{}}, A.expr_literal{A.cypher_integer{1}}}, path_database(), Nil{}, Nil{}, 256n),
+    eval_expression_with(~two_rows_hook, A.expr_binary{A.binary_add{}, A.expr_count_subquery{Nil{}}, A.expr_literal{A.int(1)}}, path_database(), Nil{}, Nil{}, 256n),
     eval_expression_with(~two_rows_hook, A.expr_list{[A.expr_exists_subquery{Nil{}}]}, path_database(), Nil{}, Nil{}, 256n)
   ] == [
-    R.eval_ok{A.cypher_integer{3}},
+    R.eval_ok{A.int(3)},
     R.eval_ok{A.cypher_list{[A.cypher_bool{True{}}]}}
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 

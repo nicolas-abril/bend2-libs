@@ -2,6 +2,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
+import ./Integer.bend as I
 import ./ProjectionEval.bend as PRJ
 import ./ProcedureEval.bend as PE
 import ./Parser.bend as P
@@ -126,8 +127,6 @@ def value_stype(+value: A.CypherValue) -> SType:
     case A.cypher_null{}: st_null{}
     case A.cypher_bool{_}: st_bool{}
     case A.cypher_integer{_}: st_int{}
-    case A.cypher_negative_integer{_}: st_int{}
-    case A.cypher_wide_integer{_, _, _}: st_int{}
     case A.cypher_float{_}: st_float{}
     case A.cypher_string{_}: st_string{}
     case A.cypher_list{items}:
@@ -1468,18 +1467,15 @@ def projection_where_check(
 
 def count_value_check(+value: A.CypherValue) -> R.CypherEval<SType>:
   match value:
-    case A.cypher_integer{_}: R.eval_ok{st_int{}}
-    case A.cypher_wide_integer{False{}, _, _}: R.eval_ok{st_int{}}
-    case A.cypher_negative_integer{_}: R.eval_error{serr("NegativeIntegerArgument")}
-    case A.cypher_wide_integer{True{}, _, _}: R.eval_error{serr("NegativeIntegerArgument")}
+    case A.cypher_integer{_}:
+      Bool.pick(R.CypherEval<SType>, I.is_negative(value), R.eval_error{serr("NegativeIntegerArgument")}, R.eval_ok{st_int{}})
     case A.cypher_null{}: R.eval_ok{st_any{}}
     case _: R.eval_error{serr("InvalidArgumentType")}
 
 def negated_count_check(+value: A.CypherValue) -> R.CypherEval<SType>:
   match value:
-    case A.cypher_integer{number}:
-      Bool.pick(R.CypherEval<SType>, U32.is_eq(number, 0), R.eval_ok{st_int{}}, R.eval_error{serr("NegativeIntegerArgument")})
-    case A.cypher_wide_integer{_, _, _}: R.eval_error{serr("NegativeIntegerArgument")}
+    case A.cypher_integer{_}:
+      Bool.pick(R.CypherEval<SType>, I.is_zero(value), R.eval_ok{st_int{}}, R.eval_error{serr("NegativeIntegerArgument")})
     case _: R.eval_error{serr("InvalidArgumentType")}
 
 # SKIP and LIMIT take constant expressions: no variable of the query and

@@ -60,9 +60,7 @@ type CypherDuration is Data:
 type CypherValue is Data:
   cypher_null{}
   cypher_bool{value: Bool}
-  cypher_integer{value: U32}
-  cypher_negative_integer{magnitude: U32}
-  cypher_wide_integer{negative: Bool, high: U32, low: U32}
+  cypher_integer{value: W.W64}
   cypher_float{value: FL.F64}
   cypher_string{value: String}
   cypher_bytes{value: List<&2, U32>}
@@ -534,3 +532,13 @@ law sample_script_is_inhabited:
 
 def sample_script_is_inhabited():
   {==}
+
+# integers: n, -m, and a 64-bit two's complement value by its words
+def int(n: U32) -> CypherValue:
+  cypher_integer{W.W64{0, n}}
+
+def neg_int(m: U32) -> CypherValue:
+  cypher_integer{W.i64_neg(W.W64{0, m})}
+
+def i64(hi: U32, lo: U32) -> CypherValue:
+  cypher_integer{W.W64{hi, lo}}

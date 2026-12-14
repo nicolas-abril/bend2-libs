@@ -49,12 +49,12 @@ def reads_and_shows_iso_text():
 law daylight_saving_in_stockholm:
   {[
     shown(T.temporal_construct("datetime", [A.cypher_map{[
-      A.cypher_map_entry{"year", A.cypher_integer{2017}}, A.cypher_map_entry{"month", A.cypher_integer{10}},
-      A.cypher_map_entry{"day", A.cypher_integer{29}}, A.cypher_map_entry{"hour", A.cypher_integer{0}},
+      A.cypher_map_entry{"year", A.int(2017)}, A.cypher_map_entry{"month", A.int(10)},
+      A.cypher_map_entry{"day", A.int(29)}, A.cypher_map_entry{"hour", A.int(0)},
       A.cypher_map_entry{"timezone", A.cypher_string{"Europe/Stockholm"}}]}])),
     shown(T.temporal_construct("datetime", [A.cypher_map{[
-      A.cypher_map_entry{"year", A.cypher_integer{2017}}, A.cypher_map_entry{"month", A.cypher_integer{10}},
-      A.cypher_map_entry{"day", A.cypher_integer{29}}, A.cypher_map_entry{"hour", A.cypher_integer{4}},
+      A.cypher_map_entry{"year", A.int(2017)}, A.cypher_map_entry{"month", A.int(10)},
+      A.cypher_map_entry{"day", A.int(29)}, A.cypher_map_entry{"hour", A.int(4)},
       A.cypher_map_entry{"timezone", A.cypher_string{"Europe/Stockholm"}}]}])),
   ] == ["2017-10-29T00:00+02:00[Europe/Stockholm]", "2017-10-29T04:00+01:00[Europe/Stockholm]"] : List<&2, String>}
 

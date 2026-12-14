@@ -1243,9 +1243,9 @@ law create_evaluates_all_pattern_fields:
         ["Person", "Active"],
         Some{A.expr_map{[
           A.cypher_map_entry_expr{"name", A.expr_parameter{"wanted"}},
-          A.cypher_map_entry_expr{"score", A.expr_binary{A.binary_add{}, A.expr_variable{"base"}, A.expr_literal{A.cypher_integer{2}}}},
+          A.cypher_map_entry_expr{"score", A.expr_binary{A.binary_add{}, A.expr_variable{"base"}, A.expr_literal{A.int(2)}}},
         ]}},
-        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "score"}, A.expr_literal{A.cypher_integer{4}}}}
+        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "score"}, A.expr_literal{A.int(4)}}}
       },
       [A.cypher_relationship_segment{
         A.cypher_relationship_pattern{
@@ -1257,7 +1257,7 @@ law create_evaluates_all_pattern_fields:
             A.cypher_map_entry_expr{"since", A.expr_parameter{"since"}},
             A.cypher_map_entry_expr{"active", A.expr_literal{A.cypher_bool{True{}}}},
           ]}},
-          Some{A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_variable{"r"}, "since"}, A.expr_literal{A.cypher_integer{2020}}}}
+          Some{A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_variable{"r"}, "since"}, A.expr_literal{A.int(2020)}}}
         },
         A.cypher_node_pattern{
           Some{"b"},
@@ -1268,31 +1268,31 @@ law create_evaluates_all_pattern_fields:
       }]
     }}]},
     R.empty_database(),
-    [R.cypher_binding{"base", A.cypher_integer{3}}],
-    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}, R.cypher_binding{"since", A.cypher_integer{2020}}],
+    [R.cypher_binding{"base", A.int(3)}],
+    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}, R.cypher_binding{"since", A.int(2020)}],
     0
   ) == R.eval_ok{cypher_create_state{
     R.cypher_database{
       [
         A.cypher_node_value{"n0", ["Person", "Active"], [
           A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-          A.cypher_map_entry{"score", A.cypher_integer{5}},
+          A.cypher_map_entry{"score", A.int(5)},
         ]},
         A.cypher_node_value{"n1", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}]},
       ],
       [A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", [
-        A.cypher_map_entry{"since", A.cypher_integer{2020}},
+        A.cypher_map_entry{"since", A.int(2020)},
         A.cypher_map_entry{"active", A.cypher_bool{True{}}},
       ]}]
     },
     [
-      R.cypher_binding{"base", A.cypher_integer{3}},
+      R.cypher_binding{"base", A.int(3)},
       R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"n0", ["Person", "Active"], [
         A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-        A.cypher_map_entry{"score", A.cypher_integer{5}},
+        A.cypher_map_entry{"score", A.int(5)},
       ]}}},
       R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "KNOWS", "n0", "n1", [
-        A.cypher_map_entry{"since", A.cypher_integer{2020}},
+        A.cypher_map_entry{"since", A.int(2020)},
         A.cypher_map_entry{"active", A.cypher_bool{True{}}},
       ]}}},
       R.cypher_binding{"b", A.cypher_node{A.cypher_node_value{"n1", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}]}}},
@@ -1598,13 +1598,13 @@ law create_empty_pattern_preserves_state:
   {create_pattern(
     A.cypher_pattern{Nil{}},
     R.cypher_database{[E.sample_runtime_node()], Nil{}},
-    [R.cypher_binding{"x", A.cypher_integer{9}}],
+    [R.cypher_binding{"x", A.int(9)}],
     Nil{},
     8n,
     5
   ) == R.eval_ok{cypher_create_state{
     R.cypher_database{[E.sample_runtime_node()], Nil{}},
-    [R.cypher_binding{"x", A.cypher_integer{9}}],
+    [R.cypher_binding{"x", A.int(9)}],
     5
   }} : R.CypherEval<CypherCreateState>}
 
@@ -1707,7 +1707,7 @@ def create_missing_parameter():
 law create_property_expression_requires_map:
   {pc_run(
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
-      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.cypher_integer{1}}}, None{}},
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.int(1)}}, None{}},
       Nil{}
     }}]},
     R.empty_database(),
@@ -1750,7 +1750,7 @@ def create_null_node_predicate_is_error():
   {==}
 
 law create_non_boolean_node_predicate_is_error:
-  {pc_node_predicate(A.expr_literal{A.cypher_integer{1}}) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<CypherCreateState>}
+  {pc_node_predicate(A.expr_literal{A.int(1)}) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<CypherCreateState>}
 
 def create_non_boolean_node_predicate_is_error():
   {==}
@@ -1762,7 +1762,7 @@ def create_false_relationship_predicate_is_error():
   {==}
 
 def pc_bound_wrong_type() -> R.CypherEval<CypherCreateState>:
-  pc_run(pc_single("a"), R.empty_database(), [R.cypher_binding{"a", A.cypher_integer{1}}], Nil{}, 0)
+  pc_run(pc_single("a"), R.empty_database(), [R.cypher_binding{"a", A.int(1)}], Nil{}, 0)
 
 def pc_bound_missing_database_node() -> R.CypherEval<CypherCreateState>:
   pc_run(pc_single("a"), R.empty_database(), [R.cypher_binding{"a", A.cypher_node{E.sample_runtime_node()}}], Nil{}, 0)
@@ -1861,7 +1861,7 @@ def create_insufficient_task_fuel_is_error():
 law create_insufficient_expression_fuel_is_error:
   {pc_run_fuel(
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
-      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_literal{A.cypher_integer{1}}}]}}, None{}},
+      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_literal{A.int(1)}}]}}, None{}},
       Nil{}
     }}]},
     R.empty_database(), Nil{}, Nil{}, 2n, 0

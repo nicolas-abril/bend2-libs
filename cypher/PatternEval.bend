@@ -1263,19 +1263,19 @@ def fixture_any(variable: Maybe<&2, String>, range: A.CypherRange) -> A.CypherRe
   A.cypher_relationship_pattern{A.direction_none{}, variable, Nil{}, range, None{}, None{}}
 
 def line_a() -> A.CypherNodeValue:
-  A.cypher_node_value{"a", ["Start"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]}
+  A.cypher_node_value{"a", ["Start"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(36)}]}
 
 def line_b() -> A.CypherNodeValue:
-  A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}, A.cypher_map_entry{"age", A.cypher_integer{24}}]}
+  A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Bob"}}, A.cypher_map_entry{"age", A.int(24)}]}
 
 def line_c() -> A.CypherNodeValue:
-  A.cypher_node_value{"c", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Cid"}}, A.cypher_map_entry{"age", A.cypher_integer{40}}]}
+  A.cypher_node_value{"c", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Cid"}}, A.cypher_map_entry{"age", A.int(40)}]}
 
 def line_r() -> A.CypherRelationshipValue:
-  A.cypher_relationship_value{"r", "KNOWS", "a", "b", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.cypher_integer{2020}}]}
+  A.cypher_relationship_value{"r", "KNOWS", "a", "b", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.int(2020)}]}
 
 def line_s() -> A.CypherRelationshipValue:
-  A.cypher_relationship_value{"s", "KNOWS", "b", "c", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.cypher_integer{2021}}]}
+  A.cypher_relationship_value{"s", "KNOWS", "b", "c", [A.cypher_map_entry{"active", A.cypher_bool{True{}}}, A.cypher_map_entry{"since", A.int(2021)}]}
 
 def line_database() -> R.CypherDatabase:
   R.cypher_database{[line_a(), line_b(), line_c()], [line_r(), line_s()]}
@@ -1299,10 +1299,10 @@ law empty_pattern_preserves_environment:
   {match_pattern(
     A.cypher_pattern{Nil{}},
     R.empty_database(),
-    [R.cypher_binding{"x", A.cypher_integer{7}}],
+    [R.cypher_binding{"x", A.int(7)}],
     Nil{},
     8n
-  ) == R.eval_ok{[[R.cypher_binding{"x", A.cypher_integer{7}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"x", A.int(7)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def empty_pattern_preserves_environment():
   {==}
@@ -1320,20 +1320,20 @@ law node_labels_properties_and_predicates:
         Some{"a"},
         ["Person", "Active"],
         Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_literal{A.cypher_string{"Ada"}}}]}},
-        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "age"}, A.expr_literal{A.cypher_integer{30}}}}
+        Some{A.expr_binary{A.binary_gt{}, A.expr_property{A.expr_variable{"a"}, "age"}, A.expr_literal{A.int(30)}}}
       },
       Nil{}
     }}]},
     R.cypher_database{
       [
-        A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]},
-        A.cypher_node_value{"young", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{20}}]},
-        A.cypher_node_value{"company", ["Company", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]},
+        A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(36)}]},
+        A.cypher_node_value{"young", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(20)}]},
+        A.cypher_node_value{"company", ["Company", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(36)}]},
       ],
       Nil{}
     }
   ) == R.eval_ok{[[
-    R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{36}}]}}},
+    R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"good", ["Person", "Active"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(36)}]}}},
   ]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def node_labels_properties_and_predicates():
@@ -1640,7 +1640,7 @@ law relationship_properties_and_predicates_filter_edges:
           Some{"r"},
           ["KNOWS"],
           A.range_none{},
-          Some{A.expr_map{[A.cypher_map_entry_expr{"since", A.expr_literal{A.cypher_integer{2020}}}]}},
+          Some{A.expr_map{[A.cypher_map_entry_expr{"since", A.expr_literal{A.int(2020)}}]}},
           Some{A.expr_property{A.expr_variable{"r"}, "active"}}
         ),
         person_node("b")
@@ -1649,12 +1649,12 @@ law relationship_properties_and_predicates_filter_edges:
     R.cypher_database{
       [line_a(), line_b()],
       [
-        A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
-        A.cypher_relationship_value{"r2", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{False{}}}]},
-        A.cypher_relationship_value{"r3", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2021}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
+        A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.int(2020)}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
+        A.cypher_relationship_value{"r2", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.int(2020)}, A.cypher_map_entry{"active", A.cypher_bool{False{}}}]},
+        A.cypher_relationship_value{"r3", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.int(2021)}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]},
       ]
     }
-  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.cypher_integer{2020}}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]}}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}, R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "KNOWS", "a", "b", [A.cypher_map_entry{"since", A.int(2020)}, A.cypher_map_entry{"active", A.cypher_bool{True{}}}]}}}, R.cypher_binding{"b", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def relationship_properties_and_predicates_filter_edges():
   {==}
@@ -1705,7 +1705,7 @@ def null_predicate_has_no_match():
 
 law non_boolean_predicate_is_an_error:
   {fixture_match(
-    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_literal{A.cypher_integer{1}}}}, Nil{}}}]},
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, Some{A.expr_literal{A.int(1)}}}, Nil{}}}]},
     R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_error{R.runtime_non_boolean{"integer"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
@@ -1714,7 +1714,7 @@ def non_boolean_predicate_is_an_error():
 
 law non_map_property_pattern_is_an_error:
   {fixture_match(
-    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.cypher_integer{1}}}, None{}}, Nil{}}}]},
+    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.int(1)}}, None{}}, Nil{}}}]},
     R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
   ) == R.eval_error{R.runtime_type_error{"map", "integer"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 

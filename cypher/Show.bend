@@ -27,7 +27,7 @@ def byte_values_go(
     case Nil{}:
       List.reverse(&2, A.CypherValue, acc)
     case number <> rest:
-      byte_values_go(rest, A.cypher_integer{number} <> acc)
+      byte_values_go(rest, A.int(number) <> acc)
 
 type CypherShowMode is Data:
   show_value_mode{value: A.CypherValue}
@@ -54,11 +54,7 @@ def show_go(
                   "true"
                 case False{}:
                   "false"
-            case A.cypher_integer{number}:
-              U32.show(number)
-            case A.cypher_negative_integer{magnitude}:
-              "-" ++ U32.show(magnitude)
-            case A.cypher_wide_integer{_, _, _}:
+            case A.cypher_integer{_}:
               I.integer_show(current)
             case A.cypher_float{number}:
               FL.show(number)
@@ -124,7 +120,7 @@ law shows_scalar_values:
   {[
     show_value(A.cypher_null{}),
     show_value(A.cypher_bool{True{}}),
-    show_value(A.cypher_integer{42}),
+    show_value(A.int(42)),
     show_value(A.cypher_string{"Ada"}),
   ] == ["null", "true", "42", "'Ada'"] : List<&2, String>}
 
@@ -134,7 +130,7 @@ def shows_scalar_values():
 law shows_nested_values:
   {show_value(A.cypher_list{
     [
-      A.cypher_integer{1},
+      A.int(1),
       A.cypher_map{[A.cypher_map_entry{"ok", A.cypher_bool{True{}}}]},
     ]
   }) == "[1, {ok: true}]" : String}

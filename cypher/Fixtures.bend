@@ -11,7 +11,7 @@ def sample_nodes() -> List<&2, A.CypherNodeValue>:
       ["Person"],
       [
         A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-        A.cypher_map_entry{"age", A.cypher_integer{30}},
+        A.cypher_map_entry{"age", A.int(30)},
       ],
     },
     A.cypher_node_value{
@@ -19,7 +19,7 @@ def sample_nodes() -> List<&2, A.CypherNodeValue>:
       ["Person"],
       [
         A.cypher_map_entry{"name", A.cypher_string{"Bob"}},
-        A.cypher_map_entry{"age", A.cypher_integer{25}},
+        A.cypher_map_entry{"age", A.int(25)},
       ],
     },
     A.cypher_node_value{
@@ -36,7 +36,7 @@ def sample_relationships() -> List<&2, A.CypherRelationshipValue>:
       "KNOWS",
       "a",
       "b",
-      [A.cypher_map_entry{"since", A.cypher_integer{2020}}],
+      [A.cypher_map_entry{"since", A.int(2020)}],
     },
     A.cypher_relationship_value{
       "r2",
@@ -51,7 +51,7 @@ def sample_database() -> R.CypherDatabase:
   R.cypher_database{sample_nodes(), sample_relationships()}
 
 def sample_parameters() -> List<&2, R.CypherBinding>:
-  [R.cypher_binding{"minAge", A.cypher_integer{18}}]
+  [R.cypher_binding{"minAge", A.int(18)}]
 
 law fixture_has_three_nodes:
   {R.runtime_list_length(A.CypherNodeValue, sample_nodes()) == 3 : U32}

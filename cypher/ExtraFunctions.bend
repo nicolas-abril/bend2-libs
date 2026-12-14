@@ -4,6 +4,7 @@ import ./FloatMath.bend as FM
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Integer.bend as I
+import ./Word64.bend as W
 
 # The openCypher 9 functions beyond ExprEval's own dispatch: the
 # trigonometric and logarithmic functions (pi, e, sin, cos, tan, cot, asin,
@@ -24,11 +25,7 @@ def ok_float(x: FL.F64) -> R.CypherEval<A.CypherValue>:
 
 def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
   match value:
-    case A.cypher_integer{n}:
-      Some{FL.from_u32(n)}
-    case A.cypher_negative_integer{m}:
-      Some{FL.neg(FL.from_u32(m))}
-    case A.cypher_wide_integer{_, _, _}:
+    case A.cypher_integer{_}:
       Some{I.integer_to_float(value)}
     case A.cypher_float{x}:
       Some{x}
@@ -203,18 +200,23 @@ def length_error(+name: String) -> R.CypherEval<A.CypherValue>:
   R.eval_error{R.runtime_argument_error{name, "length must be a non-negative integer"}}
 
 # left(s, n) and right(s, n): n non-negative (null for s gives null, null for n an error)
+# the first or last n characters (all of them when n is past 2^32)
+def left_right_count(+name: String, +left: Bool, +s: String, n: W.W64) -> R.CypherEval<A.CypherValue>:
+  match n:
+    case W.W64{+hi, lo}:
+      Bool.pick(
+        R.CypherEval<A.CypherValue>,
+        W.i32_neg(hi),
+        length_error(name),
+        R.eval_ok{A.cypher_string{Bool.pick(String, U32.is_zero(hi), left_right(left, s, lo), s)}}
+      )
+
 def left_right_value(+name: String, +left: Bool, +args: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match args:
     case [A.cypher_null{}, _]:
       R.eval_ok{A.cypher_null{}}
     case [A.cypher_string{s}, A.cypher_integer{n}]:
-      R.eval_ok{A.cypher_string{left_right(left, s, n)}}
-    case [A.cypher_string{s}, A.cypher_wide_integer{False{}, _, _}]:
-      R.eval_ok{A.cypher_string{s}}
-    case [A.cypher_string{_}, A.cypher_negative_integer{_}]:
-      length_error(name)
-    case [A.cypher_string{_}, A.cypher_wide_integer{True{}, _, _}]:
-      length_error(name)
+      left_right_count(name, left, s, n)
     case [A.cypher_string{_}, A.cypher_null{}]:
       length_error(name)
     case [A.cypher_string{_}, value]:
@@ -310,8 +312,6 @@ def apply_extra(+original: String, +name: String, +args: List<&2, A.CypherValue>
 def is_number(+value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_integer{_}: True{}
-    case A.cypher_negative_integer{_}: True{}
-    case A.cypher_wide_integer{_, _, _}: True{}
     case A.cypher_float{_}: True{}
     case _: False{}
 

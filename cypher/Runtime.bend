@@ -3,6 +3,7 @@ import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Order.bend as O
 import ./Integer.bend as I
+import ./Word64.bend as W
 import ./Temporal.bend as T
 
 # Immutable openCypher runtime values and total graph/property primitives.
@@ -542,7 +543,7 @@ def index_get(
     case A.cypher_string{text}:
       runtime_maybe_fold(Char, Maybe<&2, A.CypherValue>, runtime_string_get(text, index), None{}, char => Some{A.cypher_string{String.from_list([char])}})
     case A.cypher_bytes{bytes}:
-      runtime_maybe_fold(U32, Maybe<&2, A.CypherValue>, runtime_list_get(U32, bytes, index), None{}, byte => Some{A.cypher_integer{byte}})
+      runtime_maybe_fold(U32, Maybe<&2, A.CypherValue>, runtime_list_get(U32, bytes, index), None{}, byte => Some{A.int(byte)})
     case _:
       None{}
 
@@ -656,10 +657,6 @@ def value_type(+value: A.CypherValue) -> String:
       "boolean"
     case A.cypher_integer{_}:
       "integer"
-    case A.cypher_negative_integer{_}:
-      "integer"
-    case A.cypher_wide_integer{_, _, _}:
-      "integer"
     case A.cypher_float{_}:
       "float"
     case A.cypher_string{_}:
@@ -697,14 +694,8 @@ def value_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
       True{}
     case A.cypher_bool{left_value} A.cypher_bool{right_value}:
       runtime_bool_eq(left_value, right_value)
-    case A.cypher_wide_integer{_, _, _} _:
-      I.integer_eq(left, right)
-    case _ A.cypher_wide_integer{_, _, _}:
-      I.integer_eq(left, right)
     case A.cypher_integer{left_value} A.cypher_integer{right_value}:
-      U32.is_eq(left_value, right_value)
-    case A.cypher_negative_integer{left_value} A.cypher_negative_integer{right_value}:
-      U32.is_eq(left_value, right_value)
+      W.w_eq(left_value, right_value)
     case A.cypher_float{left_value} A.cypher_float{right_value}:
       runtime_float_eq(left_value, right_value)
     case A.cypher_string{left_value} A.cypher_string{right_value}:
@@ -742,13 +733,7 @@ def value_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
     case _ _:
       False{}
 
-def integer_to_float(value: A.CypherValue) -> FL.F64:
-  I.integer_to_float(value)
-
-def integer_comparison_order(+comparison: I.CypherIntegerOrder) -> CypherOrder:
-  Bool.pick(CypherOrder, I.integer_order_is_lt(comparison), order_lt{}, Bool.pick(CypherOrder, I.integer_order_is_gt(comparison), order_gt{}, order_eq{}))
-
-def runtime_temporal_order(order: Maybe<&2, Cmp>) -> Maybe<&2, CypherOrder>:
+def order_of_cmp(order: Maybe<&2, Cmp>) -> Maybe<&2, CypherOrder>:
   match order:
     case Some{LT{}}:
       Some{order_lt{}}
@@ -759,28 +744,14 @@ def runtime_temporal_order(order: Maybe<&2, Cmp>) -> Maybe<&2, CypherOrder>:
     case None{}:
       None{}
 
-def compare_values_non_integer(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, CypherOrder>:
+def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, CypherOrder>:
   match left right:
     case A.cypher_integer{left_value} A.cypher_integer{right_value}:
-      Some{runtime_u32_compare(left_value, right_value)}
-    case A.cypher_negative_integer{left_value} A.cypher_negative_integer{right_value}:
-      Some{runtime_u32_compare(right_value, left_value)}
-    case A.cypher_negative_integer{_} A.cypher_integer{_}:
-      Some{order_lt{}}
-    case A.cypher_integer{_} A.cypher_negative_integer{_}:
-      Some{order_gt{}}
-    case A.cypher_negative_integer{left_value} A.cypher_float{right_value}:
-      runtime_float_compare(FL.sub(FL.F64{0, 0}, FL.from_u32(left_value)), right_value)
-    case A.cypher_float{left_value} A.cypher_negative_integer{right_value}:
-      runtime_float_compare(left_value, FL.sub(FL.F64{0, 0}, FL.from_u32(right_value)))
-    case A.cypher_wide_integer{_, _, _} A.cypher_float{right_value}:
+      order_of_cmp(Some{W.i64_cmp(left_value, right_value)})
+    case A.cypher_integer{_} A.cypher_float{right_value}:
       runtime_float_compare(I.integer_to_float(left), right_value)
-    case A.cypher_float{left_value} A.cypher_wide_integer{_, _, _}:
+    case A.cypher_float{left_value} A.cypher_integer{_}:
       runtime_float_compare(left_value, I.integer_to_float(right))
-    case A.cypher_integer{left_value} A.cypher_float{right_value}:
-      runtime_float_compare(FL.from_u32(left_value), right_value)
-    case A.cypher_float{left_value} A.cypher_integer{right_value}:
-      runtime_float_compare(left_value, FL.from_u32(right_value))
     case A.cypher_float{left_value} A.cypher_float{right_value}:
       runtime_float_compare(left_value, right_value)
     case A.cypher_string{left_value} A.cypher_string{right_value}:
@@ -788,27 +759,19 @@ def compare_values_non_integer(+left: A.CypherValue, +right: A.CypherValue) -> M
     case A.cypher_bytes{left_value} A.cypher_bytes{right_value}:
       Some{runtime_u32_list_compare(left_value, right_value)}
     case A.cypher_date{_} A.cypher_date{_}:
-      runtime_temporal_order(T.temporal_order(False{}, left, right))
+      order_of_cmp(T.temporal_order(False{}, left, right))
     case A.cypher_time{_, _} A.cypher_time{_, _}:
-      runtime_temporal_order(T.temporal_order(False{}, left, right))
+      order_of_cmp(T.temporal_order(False{}, left, right))
     case A.cypher_local_time{_} A.cypher_local_time{_}:
-      runtime_temporal_order(T.temporal_order(False{}, left, right))
+      order_of_cmp(T.temporal_order(False{}, left, right))
     case A.cypher_local_datetime{_, _} A.cypher_local_datetime{_, _}:
-      runtime_temporal_order(T.temporal_order(False{}, left, right))
+      order_of_cmp(T.temporal_order(False{}, left, right))
     case A.cypher_datetime{_, _, _, _} A.cypher_datetime{_, _, _, _}:
-      runtime_temporal_order(T.temporal_order(False{}, left, right))
+      order_of_cmp(T.temporal_order(False{}, left, right))
     case A.cypher_bool{left_value} A.cypher_bool{right_value}:
       Some{Bool.pick(CypherOrder, runtime_bool_eq(left_value, right_value), order_eq{}, Bool.pick(CypherOrder, left_value, order_gt{}, order_lt{}))}
     case _ _:
       None{}
-
-def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, CypherOrder>:
-  Bool.pick(
-    Maybe<&2, CypherOrder>,
-    Bool.and(I.is_integer(left), I.is_integer(right)),
-    runtime_maybe_fold(I.CypherIntegerOrder, Maybe<&2, CypherOrder>, I.integer_compare(left, right), None{}, comparison => Some{integer_comparison_order(comparison)}),
-    compare_values_non_integer(left, right)
-  )
 
 def scalar_string(+value: A.CypherValue) -> Maybe<&2, String>:
   match value:
@@ -816,11 +779,7 @@ def scalar_string(+value: A.CypherValue) -> Maybe<&2, String>:
       Some{"true"}
     case A.cypher_bool{False{}}:
       Some{"false"}
-    case A.cypher_integer{number}:
-      Some{U32.show(number)}
-    case A.cypher_negative_integer{magnitude}:
-      Some{"-" ++ U32.show(magnitude)}
-    case A.cypher_wide_integer{_, _, _}:
+    case A.cypher_integer{_}:
       Some{I.integer_show(value)}
     case A.cypher_float{number}:
       Some{FL.show(number)}
@@ -882,7 +841,7 @@ def empty_runtime_is_inhabited():
   {==}
 
 law environment_shadowing_is_deterministic:
-  {env_get("x", env_set("x", A.cypher_integer{2}, env_set("x", A.cypher_integer{1}, Nil{}))) == Some{A.cypher_integer{2}} : Maybe<&2, A.CypherValue>}
+  {env_get("x", env_set("x", A.int(2), env_set("x", A.int(1), Nil{}))) == Some{A.int(2)} : Maybe<&2, A.CypherValue>}
 
 def environment_shadowing_is_deterministic():
   {==}
@@ -901,9 +860,9 @@ def missing_property_is_nullable():
 
 law null_properties_are_dropped:
   {map_entries_without_null([
-    A.cypher_map_entry{"id", A.cypher_integer{12}},
+    A.cypher_map_entry{"id", A.int(12)},
     A.cypher_map_entry{"name", A.cypher_null{}},
-  ]) == [A.cypher_map_entry{"id", A.cypher_integer{12}}] : List<&2, A.CypherMapEntry>}
+  ]) == [A.cypher_map_entry{"id", A.int(12)}] : List<&2, A.CypherMapEntry>}
 
 def null_properties_are_dropped():
   {==}
@@ -918,22 +877,22 @@ def fresh_id_skips_existing_entities():
   {==}
 
 law env_set_replaces_in_declaration_order:
-  {env_set("b", A.cypher_integer{2}, env_set("a", A.cypher_integer{1}, env_set("b", A.cypher_integer{9}, Nil{}))) == [
-    cypher_binding{"b", A.cypher_integer{2}},
-    cypher_binding{"a", A.cypher_integer{1}},
+  {env_set("b", A.int(2), env_set("a", A.int(1), env_set("b", A.int(9), Nil{}))) == [
+    cypher_binding{"b", A.int(2)},
+    cypher_binding{"a", A.int(1)},
   ] : List<&2, CypherBinding>}
 
 def env_set_replaces_in_declaration_order():
   {==}
 
 law list_index_is_total:
-  {index_get(A.cypher_list{[A.cypher_integer{7}]}, 9) == None{} : Maybe<&2, A.CypherValue>}
+  {index_get(A.cypher_list{[A.int(7)]}, 9) == None{} : Maybe<&2, A.CypherValue>}
 
 def list_index_is_total():
   {==}
 
 law positive_slice_preserves_order:
-  {slice_value(A.cypher_list{[A.cypher_integer{0}, A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_integer{3}, A.cypher_integer{4}]}, Some{1}, Some{5}, 2) == Some{A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{3}]}} : Maybe<&2, A.CypherValue>}
+  {slice_value(A.cypher_list{[A.int(0), A.int(1), A.int(2), A.int(3), A.int(4)]}, Some{1}, Some{5}, 2) == Some{A.cypher_list{[A.int(1), A.int(3)]}} : Maybe<&2, A.CypherValue>}
 
 def positive_slice_preserves_order():
   {==}
@@ -942,17 +901,17 @@ law slice_end_is_exclusive:
   {slice_value(
     A.cypher_list{
       [
-        A.cypher_integer{0},
-        A.cypher_integer{1},
-        A.cypher_integer{2},
-        A.cypher_integer{3},
+        A.int(0),
+        A.int(1),
+        A.int(2),
+        A.int(3),
       ]
     },
     Some{1},
     Some{3},
     1
   ) == Some{A.cypher_list{
-    [A.cypher_integer{1}, A.cypher_integer{2}]
+    [A.int(1), A.int(2)]
   }} : Maybe<&2, A.CypherValue>}
 
 def slice_end_is_exclusive():
@@ -960,8 +919,8 @@ def slice_end_is_exclusive():
 
 law signed_integer_equality:
   {[
-    value_eq(A.cypher_negative_integer{42}, A.cypher_negative_integer{42}),
-    value_eq(A.cypher_negative_integer{42}, A.cypher_integer{42}),
+    value_eq(A.neg_int(42), A.neg_int(42)),
+    value_eq(A.neg_int(42), A.int(42)),
   ] == [True{}, False{}] : List<&2, Bool>}
 
 def signed_integer_equality():
@@ -969,8 +928,8 @@ def signed_integer_equality():
 
 law signed_integer_order:
   {[
-    compare_values(A.cypher_negative_integer{42}, A.cypher_integer{0}),
-    compare_values(A.cypher_negative_integer{3}, A.cypher_negative_integer{2}),
+    compare_values(A.neg_int(42), A.int(0)),
+    compare_values(A.neg_int(3), A.neg_int(2)),
   ] == [Some{order_lt{}}, Some{order_lt{}}] : List<&2, Maybe<&2, CypherOrder>>}
 
 def signed_integer_order():
@@ -978,8 +937,8 @@ def signed_integer_order():
 
 law wide_value_equality:
   {[
-    value_eq(A.cypher_wide_integer{False{}, 1, 0}, A.cypher_wide_integer{False{}, 1, 0}),
-    value_eq(A.cypher_wide_integer{False{}, 1, 0}, A.cypher_integer{0}),
+    value_eq(A.i64(1, 0), A.i64(1, 0)),
+    value_eq(A.i64(1, 0), A.int(0)),
   ] == [True{}, False{}] : List<&2, Bool>}
 
 def wide_value_equality():
@@ -987,15 +946,15 @@ def wide_value_equality():
 
 law wide_value_order:
   {[
-    compare_values(A.cypher_wide_integer{True{}, 2147483648, 0}, A.cypher_integer{0}),
-    compare_values(A.cypher_wide_integer{False{}, 1, 0}, A.cypher_negative_integer{1}),
+    compare_values(A.i64(2147483648, 0), A.int(0)),
+    compare_values(A.i64(1, 0), A.neg_int(1)),
   ] == [Some{order_lt{}}, Some{order_gt{}}] : List<&2, Maybe<&2, CypherOrder>>}
 
 def wide_value_order():
   {==}
 
 law nested_value_equality:
-  {value_eq(A.cypher_list{[A.cypher_integer{1}, A.cypher_string{"x"}]}, A.cypher_list{[A.cypher_integer{1}, A.cypher_string{"x"}]}) == True{} : Bool}
+  {value_eq(A.cypher_list{[A.int(1), A.cypher_string{"x"}]}, A.cypher_list{[A.int(1), A.cypher_string{"x"}]}) == True{} : Bool}
 
 def nested_value_equality():
   {==}
@@ -1009,10 +968,10 @@ def path_projection_preserves_entity_order():
 law map_equality_ignores_entry_order:
   {value_eq(
     A.cypher_map{
-      [A.cypher_map_entry{"a", A.cypher_integer{1}}, A.cypher_map_entry{"b", A.cypher_integer{2}}]
+      [A.cypher_map_entry{"a", A.int(1)}, A.cypher_map_entry{"b", A.int(2)}]
     },
     A.cypher_map{
-      [A.cypher_map_entry{"b", A.cypher_integer{2}}, A.cypher_map_entry{"a", A.cypher_integer{1}}]
+      [A.cypher_map_entry{"b", A.int(2)}, A.cypher_map_entry{"a", A.int(1)}]
     }
   ) == True{} : Bool}
 

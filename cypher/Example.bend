@@ -26,7 +26,7 @@ def example_database() -> R.CypherDatabase:
         "KNOWS",
         "a",
         "b",
-        [A.cypher_map_entry{"since", A.cypher_integer{2020}}],
+        [A.cypher_map_entry{"since", A.int(2020)}],
       },
     ],
   }

@@ -599,7 +599,7 @@ def ue_run_clauses(
   apply_updating_clauses(clauses, state, Nil{}, 512n)
 
 def ue_existing_node() -> A.CypherNodeValue:
-  A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{20}}]}
+  A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.int(20)}]}
 
 def ue_existing_state() -> CypherUpdateState:
   cypher_update_state{
@@ -633,8 +633,8 @@ law update_create_runs_per_row_with_deterministic_ids:
     cypher_update_state{
       R.empty_database(),
       [
-        [R.cypher_binding{"row", A.cypher_integer{1}}],
-        [R.cypher_binding{"row", A.cypher_integer{2}}],
+        [R.cypher_binding{"row", A.int(1)}],
+        [R.cypher_binding{"row", A.int(2)}],
       ],
       5
     }
@@ -644,8 +644,8 @@ law update_create_runs_per_row_with_deterministic_ids:
       A.cypher_node_value{"n6", ["Person"], Nil{}},
     ], Nil{}},
     [
-      [R.cypher_binding{"row", A.cypher_integer{1}}, R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n5", ["Person"], Nil{}}}}],
-      [R.cypher_binding{"row", A.cypher_integer{2}}, R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n6", ["Person"], Nil{}}}}],
+      [R.cypher_binding{"row", A.int(1)}, R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n5", ["Person"], Nil{}}}}],
+      [R.cypher_binding{"row", A.int(2)}, R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n6", ["Person"], Nil{}}}}],
     ],
     7
   }} : R.CypherEval<CypherUpdateState>}
@@ -676,13 +676,13 @@ def update_create_chain_allocates_nodes_and_relationships_in_order():
 law update_clauses_run_left_to_right:
   {ue_run_clauses(
     [
-      A.clause_set{[A.set_variable{"x", A.expr_literal{A.cypher_integer{1}}}]},
-      A.clause_set{[A.set_variable{"x", A.expr_binary{A.binary_add{}, A.expr_variable{"x"}, A.expr_literal{A.cypher_integer{1}}} }]},
+      A.clause_set{[A.set_variable{"x", A.expr_literal{A.int(1)}}]},
+      A.clause_set{[A.set_variable{"x", A.expr_binary{A.binary_add{}, A.expr_variable{"x"}, A.expr_literal{A.int(1)}} }]},
     ],
     cypher_update_state{R.empty_database(), [Nil{}], 4}
   ) == R.eval_ok{cypher_update_state{
     R.empty_database(),
-    [[R.cypher_binding{"x", A.cypher_integer{2}}]],
+    [[R.cypher_binding{"x", A.int(2)}]],
     4
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -693,12 +693,12 @@ law update_create_then_set_uses_created_binding:
   {ue_run_clauses(
     [
       A.clause_create{ue_single("n", ["Person"], None{})},
-      A.clause_set{[ue_set_property("n", "age", A.expr_literal{A.cypher_integer{21}})]},
+      A.clause_set{[ue_set_property("n", "age", A.expr_literal{A.int(21)})]},
     ],
     cypher_update_state{R.empty_database(), [Nil{}], 0}
   ) == R.eval_ok{cypher_update_state{
-    R.cypher_database{[A.cypher_node_value{"n0", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{21}}]}], Nil{}},
-    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n0", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{21}}]}}}]],
+    R.cypher_database{[A.cypher_node_value{"n0", ["Person"], [A.cypher_map_entry{"age", A.int(21)}]}], Nil{}},
+    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n0", ["Person"], [A.cypher_map_entry{"age", A.int(21)}]}}}]],
     1
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -707,11 +707,11 @@ def update_create_then_set_uses_created_binding():
 
 law update_set_delegates_to_basic_update:
   {ue_run_clause(
-    A.clause_set{[ue_set_property("a", "age", A.expr_literal{A.cypher_integer{21}})]},
+    A.clause_set{[ue_set_property("a", "age", A.expr_literal{A.int(21)})]},
     ue_existing_state()
   ) == R.eval_ok{cypher_update_state{
-    R.cypher_database{[A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{21}}]}], Nil{}},
-    [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{21}}]}}}]],
+    R.cypher_database{[A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.int(21)}]}], Nil{}},
+    [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.int(21)}]}}}]],
     9
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -737,7 +737,7 @@ law update_delete_delegates_to_basic_update:
     ue_existing_state()
   ) == R.eval_ok{cypher_update_state{
     R.empty_database(),
-    [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"deleted:a", ["Person"], [A.cypher_map_entry{"age", A.cypher_integer{20}}]}}}]],
+    [[R.cypher_binding{"a", A.cypher_node{A.cypher_node_value{"deleted:a", ["Person"], [A.cypher_map_entry{"age", A.int(20)}]}}}]],
     9
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -749,19 +749,19 @@ law update_merge_creates_and_runs_only_on_create:
     A.clause_merge{
       ue_name_pattern(),
       [
-        A.merge_on_create{[ue_set_property("n", "age", A.expr_literal{A.cypher_integer{37}})]},
-        A.merge_on_match{[ue_set_property("n", "age", A.expr_literal{A.cypher_integer{99}})]},
+        A.merge_on_create{[ue_set_property("n", "age", A.expr_literal{A.int(37)})]},
+        A.merge_on_match{[ue_set_property("n", "age", A.expr_literal{A.int(99)})]},
       ]
     },
     cypher_update_state{R.empty_database(), [Nil{}], 0}
   ) == R.eval_ok{cypher_update_state{
     R.cypher_database{[A.cypher_node_value{"n0", ["Person"], [
       A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-      A.cypher_map_entry{"age", A.cypher_integer{37}},
+      A.cypher_map_entry{"age", A.int(37)},
     ]}], Nil{}},
     [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n0", ["Person"], [
       A.cypher_map_entry{"name", A.cypher_string{"Ada"}},
-      A.cypher_map_entry{"age", A.cypher_integer{37}},
+      A.cypher_map_entry{"age", A.int(37)},
     ]}}}]],
     1
   }} : R.CypherEval<CypherUpdateState>}
@@ -774,24 +774,24 @@ law update_merge_selects_first_match_and_runs_only_on_match:
     A.clause_merge{
       ue_name_pattern(),
       [
-        A.merge_on_create{[ue_set_property("n", "age", A.expr_literal{A.cypher_integer{1}})]},
-        A.merge_on_match{[ue_set_property("n", "age", A.expr_literal{A.cypher_integer{99}})]},
+        A.merge_on_create{[ue_set_property("n", "age", A.expr_literal{A.int(1)})]},
+        A.merge_on_match{[ue_set_property("n", "age", A.expr_literal{A.int(99)})]},
       ]
     },
     cypher_update_state{
       R.cypher_database{[
-        A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{20}}]},
-        A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{30}}]},
+        A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(20)}]},
+        A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(30)}]},
       ], Nil{}},
       [Nil{}],
       7
     }
   ) == R.eval_ok{cypher_update_state{
     R.cypher_database{[
-      A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{99}}]},
-      A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{30}}]},
+      A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]},
+      A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(30)}]},
     ], Nil{}},
-    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.cypher_integer{99}}]}}}]],
+    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]}}}]],
     7
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -819,13 +819,13 @@ law update_foreach_single_create_scopes_loop_bindings:
   {ue_run_clause(
     A.clause_foreach{
       "x",
-      ue_list([A.cypher_integer{1}]),
+      ue_list([A.int(1)]),
       [A.clause_create{ue_create_value_pattern("n")}]
     },
-    cypher_update_state{R.empty_database(), [[R.cypher_binding{"x", A.cypher_integer{99}}]], 0}
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"x", A.int(99)}]], 0}
   ) == R.eval_ok{cypher_update_state{
-    R.cypher_database{[A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{1}}]}], Nil{}},
-    [[R.cypher_binding{"x", A.cypher_integer{99}}]],
+    R.cypher_database{[A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.int(1)}]}], Nil{}},
+    [[R.cypher_binding{"x", A.int(99)}]],
     1
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -836,17 +836,17 @@ law update_foreach_multiple_iterations_thread_ids:
   {ue_run_clause(
     A.clause_foreach{
       "x",
-      ue_list([A.cypher_integer{1}, A.cypher_integer{2}, A.cypher_integer{3}]),
+      ue_list([A.int(1), A.int(2), A.int(3)]),
       [A.clause_create{ue_create_value_pattern("n")}]
     },
-    cypher_update_state{R.empty_database(), [[R.cypher_binding{"row", A.cypher_integer{7}}]], 0}
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"row", A.int(7)}]], 0}
   ) == R.eval_ok{cypher_update_state{
     R.cypher_database{[
-      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{1}}]},
-      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{2}}]},
-      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{3}}]},
+      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.int(1)}]},
+      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"value", A.int(2)}]},
+      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"value", A.int(3)}]},
     ], Nil{}},
-    [[R.cypher_binding{"row", A.cypher_integer{7}}]],
+    [[R.cypher_binding{"row", A.int(7)}]],
     3
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -857,10 +857,10 @@ law update_foreach_nested_clauses_thread_graph_and_ids:
   {ue_run_clause(
     A.clause_foreach{
       "x",
-      ue_list([A.cypher_integer{1}, A.cypher_integer{2}]),
+      ue_list([A.int(1), A.int(2)]),
       [A.clause_foreach{
         "y",
-        ue_list([A.cypher_integer{10}, A.cypher_integer{20}]),
+        ue_list([A.int(10), A.int(20)]),
         [A.clause_create{ue_single(
           "n",
           ["Tmp"],
@@ -871,15 +871,15 @@ law update_foreach_nested_clauses_thread_graph_and_ids:
         )}]
       }]
     },
-    cypher_update_state{R.empty_database(), [[R.cypher_binding{"row", A.cypher_integer{7}}]], 0}
+    cypher_update_state{R.empty_database(), [[R.cypher_binding{"row", A.int(7)}]], 0}
   ) == R.eval_ok{cypher_update_state{
     R.cypher_database{[
-      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"x", A.cypher_integer{1}}, A.cypher_map_entry{"y", A.cypher_integer{10}}]},
-      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"x", A.cypher_integer{1}}, A.cypher_map_entry{"y", A.cypher_integer{20}}]},
-      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"x", A.cypher_integer{2}}, A.cypher_map_entry{"y", A.cypher_integer{10}}]},
-      A.cypher_node_value{"n3", ["Tmp"], [A.cypher_map_entry{"x", A.cypher_integer{2}}, A.cypher_map_entry{"y", A.cypher_integer{20}}]},
+      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"x", A.int(1)}, A.cypher_map_entry{"y", A.int(10)}]},
+      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"x", A.int(1)}, A.cypher_map_entry{"y", A.int(20)}]},
+      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"x", A.int(2)}, A.cypher_map_entry{"y", A.int(10)}]},
+      A.cypher_node_value{"n3", ["Tmp"], [A.cypher_map_entry{"x", A.int(2)}, A.cypher_map_entry{"y", A.int(20)}]},
     ], Nil{}},
-    [[R.cypher_binding{"row", A.cypher_integer{7}}]],
+    [[R.cypher_binding{"row", A.int(7)}]],
     4
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -890,7 +890,7 @@ law update_foreach_set_threads_database_between_iterations:
   {ue_run_clause(
     A.clause_foreach{
       "x",
-      ue_list([A.cypher_integer{2}, A.cypher_integer{3}]),
+      ue_list([A.int(2), A.int(3)]),
       [A.clause_set{[ue_set_property(
         "n",
         "value",
@@ -898,13 +898,13 @@ law update_foreach_set_threads_database_between_iterations:
       )]}]
     },
     cypher_update_state{
-      R.cypher_database{[A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{1}}]}], Nil{}},
-      [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{1}}]}}}]],
+      R.cypher_database{[A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.int(1)}]}], Nil{}},
+      [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.int(1)}]}}}]],
       8
     }
   ) == R.eval_ok{cypher_update_state{
-    R.cypher_database{[A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{6}}]}], Nil{}},
-    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{6}}]}}}]],
+    R.cypher_database{[A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.int(6)}]}], Nil{}},
+    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"n", ["Tmp"], [A.cypher_map_entry{"value", A.int(6)}]}}}]],
     8
   }} : R.CypherEval<CypherUpdateState>}
 
@@ -930,20 +930,20 @@ law update_foreach_runs_per_outer_row:
     cypher_update_state{
       R.empty_database(),
       [
-        [R.cypher_binding{"items", A.cypher_list{[A.cypher_integer{1}]}}, R.cypher_binding{"row", A.cypher_integer{1}}],
-        [R.cypher_binding{"items", A.cypher_list{[A.cypher_integer{2}, A.cypher_integer{3}]}}, R.cypher_binding{"row", A.cypher_integer{2}}],
+        [R.cypher_binding{"items", A.cypher_list{[A.int(1)]}}, R.cypher_binding{"row", A.int(1)}],
+        [R.cypher_binding{"items", A.cypher_list{[A.int(2), A.int(3)]}}, R.cypher_binding{"row", A.int(2)}],
       ],
       0
     }
   ) == R.eval_ok{cypher_update_state{
     R.cypher_database{[
-      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{1}}]},
-      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{2}}]},
-      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"value", A.cypher_integer{3}}]},
+      A.cypher_node_value{"n0", ["Tmp"], [A.cypher_map_entry{"value", A.int(1)}]},
+      A.cypher_node_value{"n1", ["Tmp"], [A.cypher_map_entry{"value", A.int(2)}]},
+      A.cypher_node_value{"n2", ["Tmp"], [A.cypher_map_entry{"value", A.int(3)}]},
     ], Nil{}},
     [
-      [R.cypher_binding{"items", A.cypher_list{[A.cypher_integer{1}]}}, R.cypher_binding{"row", A.cypher_integer{1}}],
-      [R.cypher_binding{"items", A.cypher_list{[A.cypher_integer{2}, A.cypher_integer{3}]}}, R.cypher_binding{"row", A.cypher_integer{2}}],
+      [R.cypher_binding{"items", A.cypher_list{[A.int(1)]}}, R.cypher_binding{"row", A.int(1)}],
+      [R.cypher_binding{"items", A.cypher_list{[A.int(2), A.int(3)]}}, R.cypher_binding{"row", A.int(2)}],
     ],
     3
   }} : R.CypherEval<CypherUpdateState>}
@@ -971,7 +971,7 @@ def update_create_id_overflow_is_an_error():
 
 law update_set_unbound_variable_is_an_error:
   {ue_run_clause(
-    A.clause_set{[ue_set_property("missing", "value", A.expr_literal{A.cypher_integer{1}})]},
+    A.clause_set{[ue_set_property("missing", "value", A.expr_literal{A.int(1)})]},
     cypher_update_state{R.empty_database(), [Nil{}], 0}
   ) == R.eval_error{R.runtime_unbound_variable{"missing"}} : R.CypherEval<CypherUpdateState>}
 
@@ -1010,7 +1010,7 @@ def update_merge_create_missing_parameter_is_an_error():
 
 law update_foreach_non_list_is_an_error:
   {ue_run_clause(
-    A.clause_foreach{"x", A.expr_literal{A.cypher_integer{1}}, [A.clause_create{ue_create_value_pattern("n")}]},
+    A.clause_foreach{"x", A.expr_literal{A.int(1)}, [A.clause_create{ue_create_value_pattern("n")}]},
     cypher_update_state{R.empty_database(), [Nil{}], 0}
   ) == R.eval_error{R.runtime_type_error{"list", "integer"}} : R.CypherEval<CypherUpdateState>}
 
@@ -1021,8 +1021,8 @@ law update_foreach_nested_error_propagates:
   {ue_run_clause(
     A.clause_foreach{
       "x",
-      ue_list([A.cypher_integer{1}]),
-      [A.clause_set{[ue_set_property("missing", "value", A.expr_literal{A.cypher_integer{1}})]}]
+      ue_list([A.int(1)]),
+      [A.clause_set{[ue_set_property("missing", "value", A.expr_literal{A.int(1)})]}]
     },
     cypher_update_state{R.empty_database(), [Nil{}], 0}
   ) == R.eval_error{R.runtime_unbound_variable{"missing"}} : R.CypherEval<CypherUpdateState>}
@@ -1032,7 +1032,7 @@ def update_foreach_nested_error_propagates():
 
 law update_zero_fuel_is_an_error:
   {apply_updating_clauses(
-    [A.clause_set{[A.set_variable{"x", A.expr_literal{A.cypher_integer{1}}}]}],
+    [A.clause_set{[A.set_variable{"x", A.expr_literal{A.int(1)}}]}],
     cypher_update_state{R.empty_database(), [Nil{}], 0},
     Nil{},
     0n
@@ -1043,7 +1043,7 @@ def update_zero_fuel_is_an_error():
 
 law update_delegated_fuel_exhaustion_is_an_error:
   {apply_updating_clause(
-    A.clause_set{[A.set_variable{"x", A.expr_literal{A.cypher_integer{1}}}]},
+    A.clause_set{[A.set_variable{"x", A.expr_literal{A.int(1)}}]},
     cypher_update_state{R.empty_database(), [Nil{}], 0},
     Nil{},
     1n

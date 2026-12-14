@@ -29,7 +29,7 @@ def eval_text(
 
 law conformance_arithmetic:
   {eval_text("2 + 3 * 4", R.empty_database(), Nil{}, Nil{}) == R.eval_ok{
-    A.cypher_integer{14}
+    A.int(14)
   } : R.CypherEval<A.CypherValue>}
 
 def conformance_arithmetic():
@@ -43,7 +43,7 @@ law conformance_comprehension:
     Nil{}
   ) == R.eval_ok{
     A.cypher_list{
-      [A.cypher_integer{4}, A.cypher_integer{6}]
+      [A.int(4), A.int(6)]
     }
   } : R.CypherEval<A.CypherValue>}
 
@@ -66,11 +66,11 @@ law conformance_property_and_index:
     "m.a + xs[1]",
     R.empty_database(),
     [
-      R.cypher_binding{"m", A.cypher_map{[A.cypher_map_entry{"a", A.cypher_integer{5}}]}},
-      R.cypher_binding{"xs", A.cypher_list{[A.cypher_integer{1}, A.cypher_integer{2}]}},
+      R.cypher_binding{"m", A.cypher_map{[A.cypher_map_entry{"a", A.int(5)}]}},
+      R.cypher_binding{"xs", A.cypher_list{[A.int(1), A.int(2)]}},
     ],
     Nil{}
-  ) == R.eval_ok{A.cypher_integer{7}} : R.CypherEval<A.CypherValue>}
+  ) == R.eval_ok{A.int(7)} : R.CypherEval<A.CypherValue>}
 
 def conformance_property_and_index():
   {==}
@@ -94,15 +94,15 @@ law conformance_slice:
     R.empty_database(),
     [R.cypher_binding{"xs", A.cypher_list{
       [
-        A.cypher_integer{0},
-        A.cypher_integer{1},
-        A.cypher_integer{2},
-        A.cypher_integer{3},
+        A.int(0),
+        A.int(1),
+        A.int(2),
+        A.int(3),
       ]
     }}],
     Nil{}
   ) == R.eval_ok{A.cypher_list{
-    [A.cypher_integer{1}, A.cypher_integer{2}]
+    [A.int(1), A.int(2)]
   }} : R.CypherEval<A.CypherValue>}
 
 def conformance_slice():
@@ -113,21 +113,21 @@ law conformance_slice_ast_exclusive:
     A.expr_slice{
       A.expr_list{
         [
-          A.expr_literal{A.cypher_integer{0}},
-          A.expr_literal{A.cypher_integer{1}},
-          A.expr_literal{A.cypher_integer{2}},
-          A.expr_literal{A.cypher_integer{3}},
+          A.expr_literal{A.int(0)},
+          A.expr_literal{A.int(1)},
+          A.expr_literal{A.int(2)},
+          A.expr_literal{A.int(3)},
         ]
       },
-      Some{A.expr_literal{A.cypher_integer{1}}},
-      Some{A.expr_literal{A.cypher_integer{3}}},
+      Some{A.expr_literal{A.int(1)}},
+      Some{A.expr_literal{A.int(3)}},
       None{},
     },
     R.empty_database(),
     Nil{},
     Nil{}
   ) == R.eval_ok{A.cypher_list{
-    [A.cypher_integer{1}, A.cypher_integer{2}]
+    [A.int(1), A.int(2)]
   }} : R.CypherEval<A.CypherValue>}
 
 def conformance_slice_ast_exclusive():
@@ -138,7 +138,7 @@ law conformance_all_quantifier:
     "all(x IN xs WHERE x > 0)",
     R.empty_database(),
     [R.cypher_binding{"xs", A.cypher_list{
-      [A.cypher_integer{1}, A.cypher_integer{2}]
+      [A.int(1), A.int(2)]
     }}],
     Nil{}
   ) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
@@ -151,7 +151,7 @@ law conformance_any_quantifier:
     "any(x IN xs WHERE x = 2)",
     R.empty_database(),
     [R.cypher_binding{"xs", A.cypher_list{
-      [A.cypher_integer{1}, A.cypher_integer{2}]
+      [A.int(1), A.int(2)]
     }}],
     Nil{}
   ) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
@@ -165,7 +165,7 @@ law conformance_distinct_count:
     R.empty_database(),
     Nil{},
     Nil{}
-  ) == R.eval_ok{A.cypher_integer{2}} : R.CypherEval<A.CypherValue>}
+  ) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def conformance_distinct_count():
   {==}

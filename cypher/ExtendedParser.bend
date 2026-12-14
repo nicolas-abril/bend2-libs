@@ -2825,8 +2825,8 @@ law parses_nested_function_call:
         },
         A.expr_list{
           [
-            A.expr_literal{A.cypher_integer{1}},
-            A.expr_literal{A.cypher_integer{2}},
+            A.expr_literal{A.int(1)},
+            A.expr_literal{A.int(2)},
           ],
         },
       ],
@@ -2846,8 +2846,8 @@ law parses_list_literal:
   {parse_extended_expression_text("[1,2]") == P.parse_ok{
     A.expr_list{
       [
-        A.expr_literal{A.cypher_integer{1}},
-        A.expr_literal{A.cypher_integer{2}},
+        A.expr_literal{A.int(1)},
+        A.expr_literal{A.int(2)},
       ]
     },
     P.cypher_parse_state{
@@ -2905,7 +2905,7 @@ law parses_map_literal:
   {parsed_extended_value(parse_extended_expression_text("{a: 1, b: 'x'}")) == Some{
     A.expr_map{
       [
-        A.cypher_map_entry_expr{"a", A.expr_literal{A.cypher_integer{1}}},
+        A.cypher_map_entry_expr{"a", A.expr_literal{A.int(1)}},
         A.cypher_map_entry_expr{"b", A.expr_literal{A.cypher_string{"x"}}},
       ]
     }
@@ -2918,8 +2918,8 @@ law parses_index_and_slice:
   {parsed_extended_value(parse_extended_expression_text("xs[1..3]")) == Some{
     A.expr_slice{
       A.expr_variable{"xs"},
-      Some{A.expr_literal{A.cypher_integer{1}}},
-      Some{A.expr_literal{A.cypher_integer{3}}},
+      Some{A.expr_literal{A.int(1)}},
+      Some{A.expr_literal{A.int(3)}},
       None{},
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -2934,7 +2934,7 @@ law parses_index_expression:
       A.expr_binary{
         A.binary_add{},
         A.expr_variable{"i"},
-        A.expr_literal{A.cypher_integer{1}},
+        A.expr_literal{A.int(1)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -2954,7 +2954,7 @@ law parses_case_expression:
           A.expr_binary{
             A.binary_gt{},
             A.expr_variable{"a"},
-            A.expr_literal{A.cypher_integer{1}},
+            A.expr_literal{A.int(1)},
           },
           A.expr_literal{A.cypher_string{"yes"}},
         },
@@ -2977,13 +2977,13 @@ law parses_list_comprehension:
         A.expr_binary{
           A.binary_gt{},
           A.expr_variable{"x"},
-          A.expr_literal{A.cypher_integer{1}},
+          A.expr_literal{A.int(1)},
         }
       },
       A.expr_binary{
         A.binary_mul{},
         A.expr_variable{"x"},
-        A.expr_literal{A.cypher_integer{2}},
+        A.expr_literal{A.int(2)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3069,12 +3069,12 @@ law parses_whereless_list_comprehension:
   )) == Some{
     A.expr_list_comprehension{
       "i",
-      A.expr_list{[A.expr_literal{A.cypher_integer{1}}, A.expr_literal{A.cypher_integer{2}}]},
+      A.expr_list{[A.expr_literal{A.int(1)}, A.expr_literal{A.int(2)}]},
       None{},
       A.expr_binary{
         A.binary_mul{},
         A.expr_variable{"i"},
-        A.expr_literal{A.cypher_integer{2}},
+        A.expr_literal{A.int(2)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3137,7 +3137,7 @@ law parses_all_quantifier:
       A.expr_binary{
         A.binary_gt{},
         A.expr_variable{"x"},
-        A.expr_literal{A.cypher_integer{0}},
+        A.expr_literal{A.int(0)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3156,7 +3156,7 @@ law parses_any_quantifier:
       A.expr_binary{
         A.binary_eq{},
         A.expr_variable{"x"},
-        A.expr_literal{A.cypher_integer{1}},
+        A.expr_literal{A.int(1)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3175,7 +3175,7 @@ law parses_none_quantifier:
       A.expr_binary{
         A.binary_gt{},
         A.expr_variable{"x"},
-        A.expr_literal{A.cypher_integer{0}},
+        A.expr_literal{A.int(0)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3194,7 +3194,7 @@ law parses_single_quantifier:
       A.expr_binary{
         A.binary_eq{},
         A.expr_variable{"x"},
-        A.expr_literal{A.cypher_integer{1}},
+        A.expr_literal{A.int(1)},
       },
     }
   } : Maybe<&2, A.CypherExpr>}
@@ -3256,7 +3256,7 @@ law parses_extended_pattern_comprehension:
             [A.expr_property{A.expr_variable{"b"}, "name"}],
             False{},
           },
-          A.expr_literal{A.cypher_integer{0}},
+          A.expr_literal{A.int(0)},
         }
       },
       A.expr_map{
@@ -3275,7 +3275,7 @@ def parses_extended_pattern_comprehension():
 
 law parses_wide_integer_literal:
   {parse_extended_expression_text("9223372036854775807") == P.parse_ok{
-    A.expr_literal{A.cypher_wide_integer{False{}, 2147483647, 4294967295}},
+    A.expr_literal{A.i64(2147483647, 4294967295)},
     P.cypher_parse_state{
       [T.cypher_token{T.token_eof{}, "", 19}],
       1,
@@ -3288,7 +3288,7 @@ def parses_wide_integer_literal():
 
 law parses_minimum_integer_literal:
   {parse_extended_expression_text("-9223372036854775808") == P.parse_ok{
-    A.expr_literal{A.cypher_wide_integer{True{}, 2147483648, 0}},
+    A.expr_literal{A.i64(2147483648, 0)},
     P.cypher_parse_state{
       [T.cypher_token{T.token_eof{}, "", 20}],
       2,
@@ -3307,7 +3307,7 @@ def rejects_integer_literal_overflow():
 
 law parses_integer_literal:
   {parse_extended_expression_text("42") == P.parse_ok{
-    A.expr_literal{A.cypher_integer{42}},
+    A.expr_literal{A.int(42)},
     P.cypher_parse_state{
       [T.cypher_token{T.token_eof{}, "", 2}],
       1,

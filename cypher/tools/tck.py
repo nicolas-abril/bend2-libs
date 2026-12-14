@@ -719,11 +719,11 @@ def value_expr(text: str, *, type_temporal_strings: bool = True) -> str:
         if number > 0x7FFFFFFFFFFFFFFF or number < -0x8000000000000000:
             raise ValueError(f"unsupported TCK value: {value}")
         if magnitude > 0xFFFFFFFF:
-            high, low = magnitude >> 32, magnitude & 0xFFFFFFFF
-            return f"A.cypher_wide_integer{{{'True{}' if number < 0 else 'False{}'}, {high}, {low}}}"
-        if number < 0 and magnitude != 0:
-            return f"A.cypher_negative_integer{{{magnitude}}}"
-        return f"A.cypher_integer{{{magnitude}}}"
+            bits = number & 0xFFFFFFFFFFFFFFFF
+            return f"A.i64({bits >> 32}, {bits & 0xFFFFFFFF})"
+        if number < 0:
+            return f"A.neg_int({magnitude})"
+        return f"A.int({magnitude})"
     if value == "NaN":
         return "A.cypher_float{FL.nan()}"
     if re.fullmatch(r"[+-]?(?:\d+\.\d*|\d*\.\d+|\d+)(?:[eE][+-]?\d+)?", value) and re.search(r"[.eE]", value):

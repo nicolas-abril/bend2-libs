@@ -57,7 +57,7 @@ law shows_query_rows:
   {show_query_result(Q.cypher_query_result{
     R.empty_database(),
     ["x"],
-    [P.cypher_projected_row{Nil{}, [Nil{}], [A.cypher_integer{1}]}],
+    [P.cypher_projected_row{Nil{}, [Nil{}], [A.int(1)]}],
   }) == "x\n[1]" : String}
 
 def shows_query_rows():

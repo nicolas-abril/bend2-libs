@@ -25,17 +25,6 @@ def mul10(+v: U32) -> U32:
   +b = U32.add(a, a)
   U32.add(a, U32.add(b, b))
 
-# --- Signed 64-bit integers (W.W64, two's complement) --------------------
-
-def i64_value_go(neg: Bool, m: W.W64) -> A.CypherValue:
-  match m:
-    case W.W64{hi, lo}:
-      I.from_parts(I.cypher_integer_parts{neg, hi, lo})
-
-# a CypherValue integer
-def i64_value(+x: W.W64) -> A.CypherValue:
-  i64_value_go(W.i64_is_neg(x), W.i64_abs(x))
-
 # --- Calendar ------------------------------------------------------------------
 
 def month_start_from_march(+mp: U32) -> U32:
@@ -1215,10 +1204,9 @@ def has_key(+key: String, +entries: List<&2, A.CypherMapEntry>) -> Bool:
 
 def int_of(v: A.CypherValue) -> Maybe<&2, U32>:
   match v:
-    case A.cypher_integer{n}:
-      Some{n}
-    case A.cypher_negative_integer{m}:
-      Some{U32.sub(0, m)}
+    case A.cypher_integer{W.W64{+hi, lo}}:
+      # a value that fits in 32 bits (signed or not): its low word
+      Bool.pick(Maybe<&2, U32>, Bool.or(U32.is_zero(hi), U32.is_eq(hi, 4294967295)), Some{lo}, None{})
     case _:
       None{}
 
@@ -1565,15 +1553,12 @@ def now_value(kind: TKind) -> A.CypherValue:
 
 # --- Durations from fields ----------------------------------------------------------
 
-def int64_of_parts(m: Maybe<&2, I.CypherIntegerParts>) -> W.W64:
-  match m:
-    case Some{I.cypher_integer_parts{neg, +hi, +lo}}:
-      Bool.pick(W.W64, neg, W.i64_neg(W.W64{hi, lo}), W.W64{hi, lo})
-    case None{}:
-      W.W64{0, 0}
-
 def int64_of(v: A.CypherValue) -> W.W64:
-  int64_of_parts(I.to_parts(v))
+  match v:
+    case A.cypher_integer{n}:
+      n
+    case _:
+      W.W64{0, 0}
 
 def f64_of(+v: A.CypherValue) -> FL.F64:
   match v:
@@ -1704,9 +1689,9 @@ def tok_in_time(t: DurTok) -> Bool:
 def signed_int(neg: Bool, +n: U32) -> A.CypherValue:
   match neg:
     case True{}:
-      Bool.pick(A.CypherValue, U32.is_zero(n), A.cypher_integer{0}, A.cypher_negative_integer{n})
+      A.neg_int(n)
     case False{}:
-      A.cypher_integer{n}
+      A.int(n)
 
 def digits_value(v: Digits) -> U32:
   match v:
@@ -1781,9 +1766,7 @@ def dur_scan(text: String, +t: DurTok, +acc: List<&2, A.CypherMapEntry>) -> Mayb
 def neg_value(+v: A.CypherValue) -> A.CypherValue:
   match v:
     case A.cypher_integer{n}:
-      signed_int(True{}, n)
-    case A.cypher_negative_integer{m}:
-      A.cypher_integer{m}
+      A.cypher_integer{W.i64_neg(n)}
     case A.cypher_float{x}:
       A.cypher_float{FL.neg(x)}
     case _:
@@ -1806,10 +1789,10 @@ def neg_entries_opt(m: Maybe<&2, List<&2, A.CypherMapEntry>>) -> Maybe<&2, List<
 def dur_alt_entries(p: Parsed) -> List<&2, A.CypherMapEntry>:
   match p:
     case parsed{A.cypher_ymd{y, m, d}, A.cypher_hms{h, mi, s, n}, _}:
-      [A.cypher_map_entry{"years", A.cypher_integer{y}}, A.cypher_map_entry{"months", A.cypher_integer{m}},
-       A.cypher_map_entry{"days", A.cypher_integer{d}}, A.cypher_map_entry{"hours", A.cypher_integer{h}},
-       A.cypher_map_entry{"minutes", A.cypher_integer{mi}}, A.cypher_map_entry{"seconds", A.cypher_integer{s}},
-       A.cypher_map_entry{"nanoseconds", A.cypher_integer{n}}]
+      [A.cypher_map_entry{"years", A.int(y)}, A.cypher_map_entry{"months", A.int(m)},
+       A.cypher_map_entry{"days", A.int(d)}, A.cypher_map_entry{"hours", A.int(h)},
+       A.cypher_map_entry{"minutes", A.int(mi)}, A.cypher_map_entry{"seconds", A.int(s)},
+       A.cypher_map_entry{"nanoseconds", A.int(n)}]
 
 def dur_alt(m: Maybe<&2, Parsed>) -> Maybe<&2, List<&2, A.CypherMapEntry>>:
   match m:
@@ -1927,12 +1910,8 @@ def dur_times(a: A.CypherDuration, +k: A.CypherValue) -> TResult:
   match k:
     case A.cypher_float{x}:
       t_ok{A.cypher_duration{dur_scale(a, x, False{})}}
-    case A.cypher_integer{_}:
-      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
-    case A.cypher_negative_integer{_}:
-      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
-    case A.cypher_wide_integer{_, _, _}:
-      t_ok{A.cypher_duration{dur_mul_int(a, int64_of(k))}}
+    case A.cypher_integer{n}:
+      t_ok{A.cypher_duration{dur_mul_int(a, n)}}
     case _:
       t_none{}
 
@@ -1941,10 +1920,6 @@ def is_number(v: A.CypherValue) -> Bool:
     case A.cypher_float{_}:
       True{}
     case A.cypher_integer{_}:
-      True{}
-    case A.cypher_negative_integer{_}:
-      True{}
-    case A.cypher_wide_integer{_, _, _}:
       True{}
     case _:
       False{}
@@ -2239,28 +2214,28 @@ def temporal_truncate(kind: TKind, +unit: String, v: A.CypherValue, e: List<&2, 
 
 def date_prop(+d: A.CypherDate, +key: String) -> Maybe<&2, A.CypherValue>:
   +wi = date_week_info(d)
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "year"), Some{i64_value(W.i64_i32(date_year(d)))},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarter"), Some{A.cypher_integer{quarter_of(date_month(d))}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "month"), Some{A.cypher_integer{date_month(d)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "week"), Some{A.cypher_integer{or_def(bw_week(Some{wi}), 0)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weekYear"), Some{i64_value(W.i64_i32(or_def(bw_year(Some{wi}), 0)))},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "day"), Some{A.cypher_integer{date_day(d)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "ordinalDay"), Some{A.cypher_integer{date_ordinal(d)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(String.eq(key, "weekDay"), String.eq(key, "dayOfWeek")), Some{A.cypher_integer{epoch_dow(date_epoch(d))}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "dayOfQuarter"), Some{A.cypher_integer{date_day_of_quarter(d)}}, None{})))))))))
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "year"), Some{A.cypher_integer{W.i64_i32(date_year(d))}},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarter"), Some{A.int(quarter_of(date_month(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "month"), Some{A.int(date_month(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "week"), Some{A.int(or_def(bw_week(Some{wi}), 0))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weekYear"), Some{A.cypher_integer{W.i64_i32(or_def(bw_year(Some{wi}), 0))}},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "day"), Some{A.int(date_day(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "ordinalDay"), Some{A.int(date_ordinal(d))},
+  Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(String.eq(key, "weekDay"), String.eq(key, "dayOfWeek")), Some{A.int(epoch_dow(date_epoch(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "dayOfQuarter"), Some{A.int(date_day_of_quarter(d))}, None{})))))))))
 
 def clock_prop(c: A.CypherClock, +key: String) -> Maybe<&2, A.CypherValue>:
   match c:
     case A.cypher_hms{h, m, s, +n}:
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hour"), Some{A.cypher_integer{h}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minute"), Some{A.cypher_integer{m}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "second"), Some{A.cypher_integer{s}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecond"), Some{A.cypher_integer{W.udiv(n, 1000000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecond"), Some{A.cypher_integer{W.udiv(n, 1000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecond"), Some{A.cypher_integer{n}}, None{}))))))
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hour"), Some{A.int(h)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minute"), Some{A.int(m)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "second"), Some{A.int(s)},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecond"), Some{A.int(W.udiv(n, 1000000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecond"), Some{A.int(W.udiv(n, 1000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecond"), Some{A.int(n)}, None{}))))))
 
 def i32_value(+x: U32) -> A.CypherValue:
-  i64_value(W.i64_i32(x))
+  A.cypher_integer{W.i64_i32(x)}
 
 def zone_prop(+o: U32, +z: String, +key: String) -> Maybe<&2, A.CypherValue>:
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "timezone"), Some{A.cypher_string{Bool.pick(String, String.is_empty(z), show_offset(o), z)}},
@@ -2275,8 +2250,8 @@ def epoch_secs(+u: Mo) -> W.W64:
 
 def epoch_prop(+d: A.CypherDate, +c: A.CypherClock, +o: U32, +key: String) -> Maybe<&2, A.CypherValue>:
   +secs = epoch_secs(dt_utc(d, c, o))
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochSeconds"), Some{i64_value(secs)},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochMillis"), Some{i64_value(W.w_add(W.i64_mul_u32(secs, 1000), W.W64{0, W.udiv(clock_nano(c), 1000000)}))}, None{}))
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochSeconds"), Some{A.cypher_integer{secs}},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochMillis"), Some{A.cypher_integer{W.w_add(W.i64_mul_u32(secs, 1000), W.W64{0, W.udiv(clock_nano(c), 1000000)})}}, None{}))
 
 def or_value(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
   match a:
@@ -2288,26 +2263,26 @@ def or_value(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<
 def dur_prop(d: A.CypherDuration, +key: String) -> Maybe<&2, A.CypherValue>:
   match d:
     case A.cypher_dur{+m, +dd, +s, +n}:
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "years"), Some{i64_value(W.i64_tquot(m, 12))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarters"), Some{i64_value(W.i64_tquot(m, 3))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "months"), Some{i64_value(m)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weeks"), Some{i64_value(W.i64_tquot(dd, 7))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "days"), Some{i64_value(dd)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hours"), Some{i64_value(W.i64_tquot(s, 3600))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutes"), Some{i64_value(W.i64_tquot(s, 60))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "seconds"), Some{i64_value(s)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "milliseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000), W.W64{0, W.udiv(n, 1000000)}))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000000), W.W64{0, W.udiv(n, 1000)}))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanoseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000000000), W.W64{0, n}))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quartersOfYear"), Some{i64_value(W.i64_trem(W.i64_tquot(m, 3), 4))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfQuarter"), Some{i64_value(W.i64_trem(m, 3))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfYear"), Some{i64_value(W.i64_trem(m, 12))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "daysOfWeek"), Some{i64_value(W.i64_trem(dd, 7))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutesOfHour"), Some{i64_value(W.i64_trem(W.i64_tquot(s, 60), 60))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "secondsOfMinute"), Some{i64_value(W.i64_trem(s, 60))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecondsOfSecond"), Some{A.cypher_integer{W.udiv(n, 1000000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecondsOfSecond"), Some{A.cypher_integer{W.udiv(n, 1000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecondsOfSecond"), Some{A.cypher_integer{n}}, None{}))))))))))))))))))))
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "years"), Some{A.cypher_integer{W.i64_tquot(m, 12)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarters"), Some{A.cypher_integer{W.i64_tquot(m, 3)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "months"), Some{A.cypher_integer{m}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weeks"), Some{A.cypher_integer{W.i64_tquot(dd, 7)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "days"), Some{A.cypher_integer{dd}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hours"), Some{A.cypher_integer{W.i64_tquot(s, 3600)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutes"), Some{A.cypher_integer{W.i64_tquot(s, 60)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "seconds"), Some{A.cypher_integer{s}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "milliseconds"), Some{A.cypher_integer{W.w_add(W.i64_mul_u32(s, 1000), W.W64{0, W.udiv(n, 1000000)})}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microseconds"), Some{A.cypher_integer{W.w_add(W.i64_mul_u32(s, 1000000), W.W64{0, W.udiv(n, 1000)})}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanoseconds"), Some{A.cypher_integer{W.w_add(W.i64_mul_u32(s, 1000000000), W.W64{0, n})}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quartersOfYear"), Some{A.cypher_integer{W.i64_trem(W.i64_tquot(m, 3), 4)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfQuarter"), Some{A.cypher_integer{W.i64_trem(m, 3)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfYear"), Some{A.cypher_integer{W.i64_trem(m, 12)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "daysOfWeek"), Some{A.cypher_integer{W.i64_trem(dd, 7)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutesOfHour"), Some{A.cypher_integer{W.i64_trem(W.i64_tquot(s, 60), 60)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "secondsOfMinute"), Some{A.cypher_integer{W.i64_trem(s, 60)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecondsOfSecond"), Some{A.int(W.udiv(n, 1000000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecondsOfSecond"), Some{A.int(W.udiv(n, 1000))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecondsOfSecond"), Some{A.int(n)}, None{}))))))))))))))))))))
 
 # v.key for a temporal value (None: no such field)
 def temporal_property(v: A.CypherValue, +key: String) -> Maybe<&2, A.CypherValue>:
