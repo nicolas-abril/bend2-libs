@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Word64.bend as W
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Integer.bend as I
@@ -2124,11 +2125,11 @@ def eval_percentile_values(
 def parse_float_text(+text: String) -> Maybe<&2, FL.F64>:
   FL.read(String.trim(text))
 
-def float_to_integer.parts(negative: Bool, w: FL.W64) -> R.CypherEval<A.CypherValue>:
-  FL.W64{high, low} = w
+def float_to_integer.parts(negative: Bool, w: W.W64) -> R.CypherEval<A.CypherValue>:
+  W.W64{high, low} = w
   checked_wide(I.from_parts_checked(I.cypher_integer_parts{negative, high, low}))
 
-def float_to_integer.m(m: Maybe<&2, FL.W64>, negative: Bool) -> R.CypherEval<A.CypherValue>:
+def float_to_integer.m(m: Maybe<&2, W.W64>, negative: Bool) -> R.CypherEval<A.CypherValue>:
   match m:
     case None{}:
       R.eval_error{R.runtime_integer_overflow{}}
@@ -4155,7 +4156,7 @@ law temporal_call_constructors:
     check(call("duration", [A.expr_literal{A.cypher_string{"P14DT16H12M70.000000001S"}}])),
   ] == [
     R.eval_ok{A.cypher_local_time{A.cypher_hms{12, 31, 14, 123456789}}},
-    R.eval_ok{A.cypher_duration{A.cypher_dur{A.cypher_i64{0, 0}, A.cypher_i64{0, 14}, A.cypher_i64{0, 58390}, 1}}},
+    R.eval_ok{A.cypher_duration{A.cypher_dur{W.W64{0, 0}, W.W64{0, 14}, W.W64{0, 58390}, 1}}},
   ] : List<&2, R.CypherEval<A.CypherValue>>}
 
 def temporal_call_constructors():

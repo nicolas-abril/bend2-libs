@@ -33,18 +33,18 @@ class TckGeneratorTests(unittest.TestCase):
         self.assertIn("cypher_path", tck.value_expr("<(:A)-[:R]->(:B)>"))
 
     def test_signed_and_special_numeric_values(self):
-        self.assertEqual(tck.value_expr("-42"), "A.cypher_negative_integer{42}")
-        self.assertEqual(tck.value_expr("-0"), "A.cypher_integer{0}")
+        self.assertEqual(tck.value_expr("-42"), "A.neg_int(42)")
+        self.assertEqual(tck.value_expr("-0"), "A.int(0)")
         self.assertEqual(tck.value_expr("NaN"), "A.cypher_float{FL.nan()}")
         self.assertEqual(tck.value_expr("1.5"), "A.cypher_float{FL.F64{1073217536, 0}}")
         self.assertEqual(tck.value_expr("-0.5"), "A.cypher_float{FL.F64{3219128320, 0}}")
         self.assertEqual(
             tck.value_expr("4294967296"),
-            "A.cypher_wide_integer{False{}, 1, 0}",
+            "A.i64(1, 0)",
         )
         self.assertEqual(
             tck.value_expr("-9223372036854775808"),
-            "A.cypher_wide_integer{True{}, 2147483648, 0}",
+            "A.i64(2147483648, 0)",
         )
         with self.assertRaisesRegex(ValueError, "unsupported TCK value"):
             tck.value_expr("9223372036854775808")
@@ -90,8 +90,8 @@ class TckGeneratorTests(unittest.TestCase):
         )
         self.assertEqual(
             tck.value_expr("'PT-0.4S'"),
-            "A.cypher_duration{A.cypher_dur{A.cypher_i64{0, 0}, A.cypher_i64{0, 0}, "
-            "A.cypher_i64{4294967295, 4294967295}, 600000000}}",
+            "A.cypher_duration{A.cypher_dur{W.W64{0, 0}, W.W64{0, 0}, "
+            "W.W64{4294967295, 4294967295}, 600000000}}",
         )
         self.assertEqual(tck.value_expr("'Peter'"), 'A.cypher_string{"Peter"}')
 

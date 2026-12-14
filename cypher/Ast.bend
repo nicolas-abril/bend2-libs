@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Word64.bend as W
 import ./Tokens.bend as T
 
 # Complete openCypher abstract syntax.
@@ -42,10 +43,7 @@ type CypherRelationshipValue is Data:
 #
 # Structured, canonical: two equal values have the same fields. Signed numbers
 # are two's complement: a year and a zone offset (in seconds) in one U32, a
-# duration's months, days and seconds in a CypherI64 (high word, low word).
-
-type CypherI64 is Data:
-  cypher_i64{hi: U32, lo: U32}
+# duration's months, days and seconds in a W.W64 (high word, low word).
 
 # a proleptic Gregorian date (year signed)
 type CypherDate is Data:
@@ -57,7 +55,7 @@ type CypherClock is Data:
 
 # months, days and seconds signed; nanos from 0 to 999999999 (added to seconds)
 type CypherDuration is Data:
-  cypher_dur{months: CypherI64, days: CypherI64, seconds: CypherI64, nanos: U32}
+  cypher_dur{months: W.W64, days: W.W64, seconds: W.W64, nanos: U32}
 
 type CypherValue is Data:
   cypher_null{}

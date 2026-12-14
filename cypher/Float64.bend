@@ -11,43 +11,16 @@
 # layout). A match only takes a parameter, so each computed condition is
 # handed to a small def.
 import Base
+import ./Word64.bend as W
 
 type F64 is Data:
   F64{hi: U32, lo: U32}
 
-type W64 is Data:
-  W64{hi: U32, lo: U32}
-
-type W128 is Data:
-  W128{hi: W64, lo: W64}
-
 # A finite value taken apart: sign, exponent, significand.
 type Parts is Data:
-  Parts{sign: Bool, exp: U32, sig: W64}
+  Parts{sign: Bool, exp: U32, sig: W.W64}
 
 # ---------------------------------------------------------------- booleans
-
-# left shift by n (64 or more gives 0)
-# right shift by n (64 or more gives 0)
-# right shift by n, any bit shifted out set into bit 0 ("jamming")
-# index of the leading 1 (0 for 0)
-# 32 x 32 -> 64
-# 64 x 64 -> 128
-# a finite x as (sign, e, sig): sig = M << 10, e = E (1 for subnormals)
-# the significand moved so its leading 1 is at bit 62 (sig not zero)
-# value = sig * 2^(e - 1085); sig's leading 1 is at bit 62, or below only
-# for a subnormal result (e = 1); rounded to nearest even and packed
-# the larger exponent first
-# a sum whose leading 1 may be at bit 63: moved down first
-# |a| > |b| first (the result takes a's sign); equal magnitudes give +0
-# the 53-bit significands multiplied (106 bits), then moved to bit 62
-# 53-bit significands; a's at least b's (else doubled, exponent less one)
-# 63 quotient bits by long division; the remainder last
-# a < b (False when either is NaN; -0 and +0 are equal)
-# a 64-bit magnitude with a sign, rounded
-# truncated toward zero: the magnitude, or None when it needs more than 64
-# bits (or x is not finite)
-# toward zero
 
 def beq(a: Bool, b: Bool) -> Bool:
   match a:
@@ -72,165 +45,6 @@ def one() -> F64:
 
 # ---------------------------------------------------------------- 64-bit words
 
-def w_is_zero(x: W64) -> Bool:
-  W64{h, l} = x
-  Bool.and(U32.is_zero(h), U32.is_zero(l))
-
-def w_eq(a: W64, b: W64) -> Bool:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  Bool.and(U32.is_eq(ah, bh), U32.is_eq(al, bl))
-
-def w_lt.go(+ah: U32, al: U32, +bh: U32, bl: U32) -> Bool:
-  Bool.or(U32.is_lt(ah, bh), Bool.and(U32.is_eq(ah, bh), U32.is_lt(al, bl)))
-
-def w_lt(a: W64, b: W64) -> Bool:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  w_lt.go(ah, al, bh, bl)
-
-def w_add.go(ah: U32, bh: U32, +lo: U32, al: U32) -> W64:
-  W64{U32.add(U32.add(ah, bh), Bool.pick(U32, U32.is_lt(lo, al), 1, 0)), lo}
-
-def w_add.lo(ah: U32, bh: U32, +al: U32, bl: U32) -> W64:
-  w_add.go(ah, bh, U32.add(al, bl), al)
-
-def w_add(a: W64, b: W64) -> W64:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  w_add.lo(ah, bh, al, bl)
-
-def w_sub.go(ah: U32, bh: U32, +al: U32, +bl: U32) -> W64:
-  W64{U32.sub(U32.sub(ah, bh), Bool.pick(U32, U32.is_lt(al, bl), 1, 0)), U32.sub(al, bl)}
-
-def w_sub(a: W64, b: W64) -> W64:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  w_sub.go(ah, bh, al, bl)
-
-def w_or(a: W64, b: W64) -> W64:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  W64{U32.or(ah, bh), U32.or(al, bl)}
-
-def w_and(a: W64, b: W64) -> W64:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  W64{U32.and(ah, bh), U32.and(al, bl)}
-
-def w_not(a: W64) -> W64:
-  W64{ah, al} = a
-  W64{U32.not(ah), U32.not(al)}
-
-def w_bit0(b: Bool) -> W64:
-  W64{0, Bool.pick(U32, b, 1, 0)}
-
-def w_shl.go(z: Bool, small: Bool, inr: Bool, h: U32, +l: U32, +n: U32) -> W64:
-  match z:
-    case True{}:
-      W64{h, l}
-    case False{}:
-      match small:
-        case True{}:
-          W64{U32.or(U32.shln(h, U32.to_nat(n)), U32.shrn(l, U32.to_nat(U32.sub(32, n)))), U32.shln(l, U32.to_nat(n))}
-        case False{}:
-          Bool.pick(W64, inr, W64{U32.shln(l, U32.to_nat(U32.sub(n, 32))), 0}, W64{0, 0})
-
-def w_shl(x: W64, +n: U32) -> W64:
-  W64{h, l} = x
-  w_shl.go(U32.is_zero(n), U32.is_lt(n, 32), U32.is_lt(n, 64), h, l, n)
-
-def w_shr.go(z: Bool, small: Bool, inr: Bool, +h: U32, l: U32, +n: U32) -> W64:
-  match z:
-    case True{}:
-      W64{h, l}
-    case False{}:
-      match small:
-        case True{}:
-          W64{U32.shrn(h, U32.to_nat(n)), U32.or(U32.shrn(l, U32.to_nat(n)), U32.shln(h, U32.to_nat(U32.sub(32, n))))}
-        case False{}:
-          Bool.pick(W64, inr, W64{0, U32.shrn(h, U32.to_nat(U32.sub(n, 32)))}, W64{0, 0})
-
-def w_shr(x: W64, +n: U32) -> W64:
-  W64{h, l} = x
-  w_shr.go(U32.is_zero(n), U32.is_lt(n, 32), U32.is_lt(n, 64), h, l, n)
-
-def w_shr_jam.go(z: Bool, inr: Bool, +x: W64, +n: U32) -> W64:
-  match z:
-    case True{}:
-      x
-    case False{}:
-      match inr:
-        case True{}:
-          w_or(w_shr(x, n), w_bit0(Bool.not(w_is_zero(w_shl(x, U32.sub(64, n))))))
-        case False{}:
-          w_bit0(Bool.not(w_is_zero(x)))
-
-def w_shr_jam(+x: W64, +n: U32) -> W64:
-  w_shr_jam.go(U32.is_zero(n), U32.is_lt(n, 64), x, n)
-
-def w_top.go(z: Bool, +h: U32, l: U32) -> U32:
-  match z:
-    case True{}:
-      U32.from_nat(U32.log2(l))
-    case False{}:
-      U32.add(32, U32.from_nat(U32.log2(h)))
-
-def w_top.h(+h: U32, l: U32) -> U32:
-  w_top.go(U32.is_zero(h), h, l)
-
-def w_top(x: W64) -> U32:
-  W64{h, l} = x
-  w_top.h(h, l)
-
-def mul32.out(p00: U32, +lo: U32, hi: U32) -> W64:
-  W64{U32.add(hi, Bool.pick(U32, U32.is_lt(lo, p00), 1, 0)), lo}
-
-def mul32.mid(+p00: U32, +mid: U32, p01: U32, p11: U32) -> W64:
-  mul32.out(p00, U32.add(p00, U32.shln(mid, 16n)), U32.add(U32.add(p11, U32.shrn(mid, 16n)), Bool.pick(U32, U32.is_lt(mid, p01), 65536, 0)))
-
-def mul32.fin(p00: U32, +p01: U32, p10: U32, p11: U32) -> W64:
-  mul32.mid(p00, U32.add(p01, p10), p01, p11)
-
-def mul32.go(+a0: U32, +a1: U32, +b0: U32, +b1: U32) -> W64:
-  mul32.fin(U32.mul(a0, b0), U32.mul(a0, b1), U32.mul(a1, b0), U32.mul(a1, b1))
-
-def mul32(+a: U32, +b: U32) -> W64:
-  mul32.go(U32.and(a, 65535), U32.shrn(a, 16n), U32.and(b, 65535), U32.shrn(b, 16n))
-
-def mul64.fin(ll0: U32, s: W64, m1: U32, mc: U32, hh: W64) -> W128:
-  W64{s1, s0} = s
-  W128{w_add(w_add(hh, W64{mc, m1}), W64{0, s1}), W64{s0, ll0}}
-
-# ---------------------------------------------------------------- signed exponents
-
-def mul64.mid2(ll1: U32, ll0: U32, m: W64, mc: U32, hh: W64) -> W128:
-  W64{m1, m0} = m
-  mul64.fin(ll0, w_add(W64{0, ll1}, W64{0, m0}), m1, mc, hh)
-
-def mul64.mid(ll1: U32, ll0: U32, +m: W64, lh: W64, hh: W64) -> W128:
-  mul64.mid2(ll1, ll0, m, Bool.pick(U32, w_lt(m, lh), 1, 0), hh)
-
-def mul64.sum(ll: W64, +lh: W64, hl: W64, hh: W64) -> W128:
-  W64{ll1, ll0} = ll
-  mul64.mid(ll1, ll0, w_add(lh, hl), lh, hh)
-
-def mul64.go(+ah: U32, +al: U32, +bh: U32, +bl: U32) -> W128:
-  mul64.sum(mul32(al, bl), mul32(al, bh), mul32(ah, bl), mul32(ah, bh))
-
-def mul64(a: W64, b: W64) -> W128:
-  W64{ah, al} = a
-  W64{bh, bl} = b
-  mul64.go(ah, al, bh, bl)
-
-def s_lt(a: U32, b: U32) -> Bool:
-  U32.is_lt(U32.xor(a, 2147483648), U32.xor(b, 2147483648))
-
-def s_le(a: U32, b: U32) -> Bool:
-  U32.is_le(U32.xor(a, 2147483648), U32.xor(b, 2147483648))
-
-# ---------------------------------------------------------------- fields
-
 def is_neg(x: F64) -> Bool:
   F64{h, _} = x
   U32.is_ge(h, 2147483648)
@@ -239,25 +53,25 @@ def bexp(x: F64) -> U32:
   F64{h, _} = x
   U32.and(U32.shrn(h, 20n), 2047)
 
-def frac(x: F64) -> W64:
+def frac(x: F64) -> W.W64:
   F64{h, l} = x
-  W64{U32.and(h, 1048575), l}
+  W.W64{U32.and(h, 1048575), l}
 
-def magnitude(x: F64) -> W64:
+def magnitude(x: F64) -> W.W64:
   F64{h, l} = x
-  W64{U32.and(h, 2147483647), l}
+  W.W64{U32.and(h, 2147483647), l}
 
 def is_nan(+x: F64) -> Bool:
-  Bool.and(U32.is_eq(bexp(x), 2047), Bool.not(w_is_zero(frac(x))))
+  Bool.and(U32.is_eq(bexp(x), 2047), Bool.not(W.w_is_zero(frac(x))))
 
 def is_inf(+x: F64) -> Bool:
-  Bool.and(U32.is_eq(bexp(x), 2047), w_is_zero(frac(x)))
+  Bool.and(U32.is_eq(bexp(x), 2047), W.w_is_zero(frac(x)))
 
 def is_finite(+x: F64) -> Bool:
   U32.is_lt(bexp(x), 2047)
 
 def is_zero(+x: F64) -> Bool:
-  w_is_zero(magnitude(x))
+  W.w_is_zero(magnitude(x))
 
 def neg(x: F64) -> F64:
   F64{h, l} = x
@@ -272,33 +86,35 @@ def bits_eq(a: F64, b: F64) -> Bool:
   F64{bh, bl} = b
   Bool.and(U32.is_eq(ah, bh), U32.is_eq(al, bl))
 
-def unpack.go(sign: Bool, sub: Bool, e: U32, f: W64) -> Parts:
+# a finite x as (sign, e, sig): sig = M << 10, e = E (1 for subnormals)
+def unpack.go(sign: Bool, sub: Bool, e: U32, f: W.W64) -> Parts:
   match sub:
     case True{}:
-      Parts{sign, 1, w_shl(f, 10)}
+      Parts{sign, 1, W.w_shl(f, 10)}
     case False{}:
-      Parts{sign, e, w_shl(w_or(f, W64{1048576, 0}), 10)}
+      Parts{sign, e, W.w_shl(W.w_or(f, W.W64{1048576, 0}), 10)}
 
 def unpack(+x: F64) -> Parts:
   unpack.go(is_neg(x), U32.is_zero(bexp(x)), bexp(x), frac(x))
 
-def normalize.go(below: Bool, above: Bool, +s: Bool, +e: U32, +sig: W64, +top: U32) -> Parts:
+# the significand moved so its leading 1 is at bit 62 (sig not zero)
+def normalize.go(below: Bool, above: Bool, +s: Bool, +e: U32, +sig: W.W64, +top: U32) -> Parts:
   match below:
     case True{}:
-      Parts{s, U32.sub(e, U32.sub(62, top)), w_shl(sig, U32.sub(62, top))}
+      Parts{s, U32.sub(e, U32.sub(62, top)), W.w_shl(sig, U32.sub(62, top))}
     case False{}:
-      Bool.pick(Parts, above, Parts{s, U32.add(e, 1), w_shr_jam(sig, 1)}, Parts{s, e, sig})
+      Bool.pick(Parts, above, Parts{s, U32.add(e, 1), W.w_shr_jam(sig, 1)}, Parts{s, e, sig})
 
 # ---------------------------------------------------------------- rounding
 
-def normalize.top(s: Bool, e: U32, sig: W64, +top: U32) -> Parts:
+def normalize.top(s: Bool, e: U32, sig: W.W64, +top: U32) -> Parts:
   normalize.go(U32.is_lt(top, 62), U32.is_eq(top, 63), s, e, sig, top)
 
 def parts_exp(p: Parts) -> U32:
   Parts{_, e, _} = p
   e
 
-def parts_sig(p: Parts) -> W64:
+def parts_sig(p: Parts) -> W.W64:
   Parts{_, _, s} = p
   s
 
@@ -307,27 +123,29 @@ def parts_sign(p: Parts) -> Bool:
   s
 
 def normalize(+p: Parts) -> Parts:
-  normalize.top(parts_sign(p), parts_exp(p), parts_sig(p), w_top(parts_sig(p)))
+  normalize.top(parts_sign(p), parts_exp(p), parts_sig(p), W.w_top(parts_sig(p)))
 
+# value = sig * 2^(e - 1085); sig's leading 1 is at bit 62, or below only
+# for a subnormal result (e = 1); rounded to nearest even and packed
 def round_pack.out.go(+sign: Bool, +h: U32, l: U32) -> F64:
   Bool.pick(F64, U32.is_ge(h, 2146435072), inf(sign), F64{Bool.pick(U32, sign, U32.or(h, 2147483648), h), l})
 
 # ---------------------------------------------------------------- addition
 
-def round_pack.out(sign: Bool, bits: W64) -> F64:
-  W64{h, l} = bits
+def round_pack.out(sign: Bool, bits: W.W64) -> F64:
+  W.W64{h, l} = bits
   round_pack.out.go(sign, h, l)
 
-def round_pack.bits(sign: Bool, e0: U32, tie: Bool, +r: W64) -> F64:
-  round_pack.out(sign, w_add(W64{U32.shln(e0, 20n), 0}, Bool.pick(W64, tie, w_and(r, W64{4294967295, 4294967294}), r)))
+def round_pack.bits(sign: Bool, e0: U32, tie: Bool, +r: W.W64) -> F64:
+  round_pack.out(sign, W.w_add(W.W64{U32.shln(e0, 20n), 0}, Bool.pick(W.W64, tie, W.w_and(r, W.W64{4294967295, 4294967294}), r)))
 
-def round_pack.fin(sign: Bool, e0: U32, +sig: W64) -> F64:
-  round_pack.bits(sign, e0, w_eq(w_and(sig, W64{0, 1023}), W64{0, 512}), w_shr(w_add(sig, W64{0, 512}), 10))
+def round_pack.fin(sign: Bool, e0: U32, +sig: W.W64) -> F64:
+  round_pack.bits(sign, e0, W.w_eq(W.w_and(sig, W.W64{0, 1023}), W.W64{0, 512}), W.w_shr(W.w_add(sig, W.W64{0, 512}), 10))
 
-def round_pack.go(tiny: Bool, huge: Bool, sign: Bool, +e: U32, +sig: W64) -> F64:
+def round_pack.go(tiny: Bool, huge: Bool, sign: Bool, +e: U32, +sig: W.W64) -> F64:
   match tiny:
     case True{}:
-      round_pack.fin(sign, 0, w_shr_jam(sig, U32.sub(1, e)))
+      round_pack.fin(sign, 0, W.w_shr_jam(sig, U32.sub(1, e)))
     case False{}:
       match huge:
         case True{}:
@@ -335,15 +153,16 @@ def round_pack.go(tiny: Bool, huge: Bool, sign: Bool, +e: U32, +sig: W64) -> F64
         case False{}:
           round_pack.fin(sign, U32.sub(e, 1), sig)
 
-def round_pack(sign: Bool, +e: U32, +sig: W64) -> F64:
-  round_pack.go(s_le(e, 0), s_le(2047, e), sign, e, sig)
+def round_pack(sign: Bool, +e: U32, +sig: W.W64) -> F64:
+  round_pack.go(W.s_le(e, 0), W.s_le(2047, e), sign, e, sig)
 
 def pack_parts(p: Parts) -> F64:
   Parts{s, e, sig} = p
   round_pack(s, e, sig)
 
-def add.diff.sub2(s: Bool, +ea: U32, sa: W64, eb: U32, sb: W64) -> F64:
-  pack_parts(normalize(Parts{s, ea, w_sub(sa, w_shr_jam(sb, U32.sub(ea, eb)))}))
+# |a| > |b| first (the result takes a's sign); equal magnitudes give +0
+def add.diff.sub2(s: Bool, +ea: U32, sa: W.W64, eb: U32, sb: W.W64) -> F64:
+  pack_parts(normalize(Parts{s, ea, W.w_sub(sa, W.w_shr_jam(sb, U32.sub(ea, eb)))}))
 
 def add.diff.sub(pa: Parts, pb: Parts) -> F64:
   Parts{s, ea, sa} = pa
@@ -357,17 +176,19 @@ def add.diff.pick(bigger: Bool, same: Bool, pa: Parts, pb: Parts) -> F64:
     case False{}:
       Bool.pick(F64, same, zero(False{}), add.diff.sub(pb, pa))
 
-def add.diff.go(+ea: U32, +sa: W64, +eb: U32, +sb: W64, pa: Parts, pb: Parts) -> F64:
-  add.diff.pick(Bool.or(s_lt(eb, ea), Bool.and(U32.is_eq(ea, eb), w_lt(sb, sa))), Bool.and(U32.is_eq(ea, eb), w_eq(sa, sb)), pa, pb)
+def add.diff.go(+ea: U32, +sa: W.W64, +eb: U32, +sb: W.W64, pa: Parts, pb: Parts) -> F64:
+  add.diff.pick(Bool.or(W.s_lt(eb, ea), Bool.and(U32.is_eq(ea, eb), W.w_lt(sb, sa))), Bool.and(U32.is_eq(ea, eb), W.w_eq(sa, sb)), pa, pb)
 
 def add.diff(+pa: Parts, +pb: Parts) -> F64:
   add.diff.go(parts_exp(pa), parts_sig(pa), parts_exp(pb), parts_sig(pb), pa, pb)
 
-def carry_pack(+s: Bool, +e: U32, +sum: W64) -> F64:
-  Bool.pick(F64, U32.is_eq(w_top(sum), 63), round_pack(s, U32.add(e, 1), w_shr_jam(sum, 1)), round_pack(s, e, sum))
+# a sum whose leading 1 may be at bit 63: moved down first
+def carry_pack(+s: Bool, +e: U32, +sum: W.W64) -> F64:
+  Bool.pick(F64, U32.is_eq(W.w_top(sum), 63), round_pack(s, U32.add(e, 1), W.w_shr_jam(sum, 1)), round_pack(s, e, sum))
 
-def add.same.go2(s: Bool, +ea: U32, sa: W64, eb: U32, sb: W64) -> F64:
-  carry_pack(s, ea, w_add(sa, w_shr_jam(sb, U32.sub(ea, eb))))
+# the larger exponent first
+def add.same.go2(s: Bool, +ea: U32, sa: W.W64, eb: U32, sb: W.W64) -> F64:
+  carry_pack(s, ea, W.w_add(sa, W.w_shr_jam(sb, U32.sub(ea, eb))))
 
 def add.same.go(pa: Parts, pb: Parts) -> F64:
   Parts{s, ea, sa} = pa
@@ -384,7 +205,7 @@ def add.same(swap: Bool, +pa: Parts, +pb: Parts) -> F64:
 def add.parts.go(same: Bool, +pa: Parts, +pb: Parts) -> F64:
   match same:
     case True{}:
-      add.same(s_lt(parts_exp(pa), parts_exp(pb)), pa, pb)
+      add.same(W.s_lt(parts_exp(pa), parts_exp(pb)), pa, pb)
     case False{}:
       add.diff(pa, pb)
 
@@ -425,19 +246,20 @@ def sub(a: F64, b: F64) -> F64:
 
 # ---------------------------------------------------------------- multiplication
 
-def mul.prod.lo(s: Bool, e: U32, h: W64, +l: W64) -> F64:
-  carry_pack(s, e, w_or(w_or(w_shl(h, 22), w_shr(l, 42)), w_bit0(Bool.not(w_is_zero(w_shl(l, 22))))))
+# the 53-bit significands multiplied (106 bits), then moved to bit 62
+def mul.prod.lo(s: Bool, e: U32, h: W.W64, +l: W.W64) -> F64:
+  carry_pack(s, e, W.w_or(W.w_or(W.w_shl(h, 22), W.w_shr(l, 42)), W.w_bit0(Bool.not(W.w_is_zero(W.w_shl(l, 22))))))
 
 # ---------------------------------------------------------------- division
 
-def mul.prod(s: Bool, e: U32, p: W128) -> F64:
-  W128{h, l} = p
+def mul.prod(s: Bool, e: U32, p: W.W128) -> F64:
+  W.W128{h, l} = p
   mul.prod.lo(s, e, h, l)
 
 def mul.parts(s: Bool, pa: Parts, pb: Parts) -> F64:
   Parts{_, ea, sa} = pa
   Parts{_, eb, sb} = pb
-  mul.prod(s, U32.sub(U32.add(ea, eb), 1023), mul64(w_shr(sa, 10), w_shr(sb, 10)))
+  mul.prod(s, U32.sub(U32.add(ea, eb), 1023), W.mul64(W.w_shr(sa, 10), W.w_shr(sb, 10)))
 
 def mul.go(n: Bool, i: Bool, z: Bool, +s: Bool, +a: F64, +b: F64) -> F64:
   match n:
@@ -457,33 +279,35 @@ def mul.go(n: Bool, i: Bool, z: Bool, +s: Bool, +a: F64, +b: F64) -> F64:
 def mul(+a: F64, +b: F64) -> F64:
   mul.go(Bool.or(is_nan(a), is_nan(b)), Bool.or(is_inf(a), is_inf(b)), Bool.or(is_zero(a), is_zero(b)), Bool.not(beq(is_neg(a), is_neg(b))), a, b)
 
-def div.loop(n: Nat, +rem: W64, +d: W64, +q: W64) -> W128:
+# 63 quotient bits by long division; the remainder last
+def div.loop(n: Nat, +rem: W.W64, +d: W.W64, +q: W.W64) -> W.W128:
   match n:
     case 0n:
-      W128{q, rem}
+      W.W128{q, rem}
     case 1n+p:
-      div.loop(p, w_shl(Bool.pick(W64, w_lt(rem, d), rem, w_sub(rem, d)), 1), d, w_or(w_shl(q, 1), w_bit0(Bool.not(w_lt(rem, d)))))
+      div.loop(p, W.w_shl(Bool.pick(W.W64, W.w_lt(rem, d), rem, W.w_sub(rem, d)), 1), d, W.w_or(W.w_shl(q, 1), W.w_bit0(Bool.not(W.w_lt(rem, d)))))
 
-def div.loop.out(s: Bool, e: U32, qr: W128) -> F64:
-  W128{q, rem} = qr
-  round_pack(s, e, w_or(q, w_bit0(Bool.not(w_is_zero(rem)))))
+def div.loop.out(s: Bool, e: U32, qr: W.W128) -> F64:
+  W.W128{q, rem} = qr
+  round_pack(s, e, W.w_or(q, W.w_bit0(Bool.not(W.w_is_zero(rem)))))
 
 # ---------------------------------------------------------------- comparison
 
-def div.align.go(small: Bool, s: Bool, ea: U32, eb: U32, +ma: W64, mb: W64) -> F64:
+# 53-bit significands; a's at least b's (else doubled, exponent less one)
+def div.align.go(small: Bool, s: Bool, ea: U32, eb: U32, +ma: W.W64, mb: W.W64) -> F64:
   match small:
     case True{}:
-      div.loop.out(s, U32.add(U32.sub(U32.sub(ea, 1), eb), 1023), div.loop(63n, w_shl(ma, 1), mb, W64{0, 0}))
+      div.loop.out(s, U32.add(U32.sub(U32.sub(ea, 1), eb), 1023), div.loop(63n, W.w_shl(ma, 1), mb, W.W64{0, 0}))
     case False{}:
-      div.loop.out(s, U32.add(U32.sub(ea, eb), 1023), div.loop(63n, ma, mb, W64{0, 0}))
+      div.loop.out(s, U32.add(U32.sub(ea, eb), 1023), div.loop(63n, ma, mb, W.W64{0, 0}))
 
-def div.align(s: Bool, +ea: U32, +eb: U32, +ma: W64, +mb: W64) -> F64:
-  div.align.go(w_lt(ma, mb), s, ea, eb, ma, mb)
+def div.align(s: Bool, +ea: U32, +eb: U32, +ma: W.W64, +mb: W.W64) -> F64:
+  div.align.go(W.w_lt(ma, mb), s, ea, eb, ma, mb)
 
 def div.parts(s: Bool, pa: Parts, pb: Parts) -> F64:
   Parts{_, ea, sa} = pa
   Parts{_, eb, sb} = pb
-  div.align(s, ea, eb, w_shr(sa, 10), w_shr(sb, 10))
+  div.align(s, ea, eb, W.w_shr(sa, 10), W.w_shr(sb, 10))
 
 def div.go(n: Bool, ia: Bool, ib: Bool, zb: Bool, za: Bool, +s: Bool, +a: F64, +b: F64) -> F64:
   match n:
@@ -511,8 +335,9 @@ def div.go(n: Bool, ia: Bool, ib: Bool, zb: Bool, za: Bool, +s: Bool, +a: F64, +
 def div(+a: F64, +b: F64) -> F64:
   div.go(Bool.or(is_nan(a), is_nan(b)), is_inf(a), is_inf(b), is_zero(b), is_zero(a), Bool.not(beq(is_neg(a), is_neg(b))), a, b)
 
-def lt.go(+na: Bool, +nb: Bool, +ma: W64, +mb: W64) -> Bool:
-  Bool.pick(Bool, beq(na, nb), Bool.pick(Bool, na, w_lt(mb, ma), w_lt(ma, mb)), na)
+# a < b (False when either is NaN; -0 and +0 are equal)
+def lt.go(+na: Bool, +nb: Bool, +ma: W.W64, +mb: W.W64) -> Bool:
+  Bool.pick(Bool, beq(na, nb), Bool.pick(Bool, na, W.w_lt(mb, ma), W.w_lt(ma, mb)), na)
 
 def lt(+a: F64, +b: F64) -> Bool:
   Bool.and(Bool.not(Bool.or(is_nan(a), is_nan(b))), Bool.and(Bool.not(Bool.and(is_zero(a), is_zero(b))), lt.go(is_neg(a), is_neg(b), magnitude(a), magnitude(b))))
@@ -531,41 +356,45 @@ def ge(a: F64, b: F64) -> Bool:
 
 # ---------------------------------------------------------------- integers
 
-def from_w64.go(z: Bool, +sign: Bool, +m: W64, +top: U32) -> F64:
+# a 64-bit magnitude with a sign, rounded
+def from_w64.go(z: Bool, +sign: Bool, +m: W.W64, +top: U32) -> F64:
   match z:
     case True{}:
       zero(False{})
     case False{}:
-      Bool.pick(F64, U32.is_eq(top, 63), round_pack(sign, 1086, w_shr_jam(m, 1)), round_pack(sign, U32.add(1023, top), w_shl(m, U32.sub(62, top))))
+      Bool.pick(F64, U32.is_eq(top, 63), round_pack(sign, 1086, W.w_shr_jam(m, 1)), round_pack(sign, U32.add(1023, top), W.w_shl(m, U32.sub(62, top))))
 
-def from_w64(sign: Bool, +m: W64) -> F64:
-  from_w64.go(w_is_zero(m), sign, m, w_top(m))
+def from_w64(sign: Bool, +m: W.W64) -> F64:
+  from_w64.go(W.w_is_zero(m), sign, m, W.w_top(m))
 
 def from_u32(n: U32) -> F64:
-  from_w64(False{}, W64{0, n})
+  from_w64(False{}, W.W64{0, n})
 
-def to_w64.pick(small: Bool, fits: Bool, frac_part: Bool, +e: U32, +m: W64) -> Maybe<&2, W64>:
+# truncated toward zero: the magnitude, or None when it needs more than 64
+# bits (or x is not finite)
+def to_w64.pick(small: Bool, fits: Bool, frac_part: Bool, +e: U32, +m: W.W64) -> Maybe<&2, W.W64>:
   match small:
     case True{}:
-      Some{W64{0, 0}}
+      Some{W.W64{0, 0}}
     case False{}:
       match fits:
         case True{}:
-          Some{Bool.pick(W64, frac_part, w_shr(m, U32.sub(1075, e)), w_shl(m, U32.sub(e, 1075)))}
+          Some{Bool.pick(W.W64, frac_part, W.w_shr(m, U32.sub(1075, e)), W.w_shl(m, U32.sub(e, 1075)))}
         case False{}:
           None{}
 
 # ---------------------------------------------------------------- rounding to integers
 
-def to_w64.go(+e: U32, f: W64) -> Maybe<&2, W64>:
-  to_w64.pick(U32.is_lt(e, 1023), U32.is_lt(e, 1087), U32.is_lt(e, 1075), e, w_or(f, W64{1048576, 0}))
+def to_w64.go(+e: U32, f: W.W64) -> Maybe<&2, W.W64>:
+  to_w64.pick(U32.is_lt(e, 1023), U32.is_lt(e, 1087), U32.is_lt(e, 1075), e, W.w_or(f, W.W64{1048576, 0}))
 
-def to_w64(+x: F64) -> Maybe<&2, W64>:
+def to_w64(+x: F64) -> Maybe<&2, W.W64>:
   to_w64.go(bexp(x), frac(x))
 
-def trunc.mask(x: F64, m: W64) -> F64:
+# toward zero
+def trunc.mask(x: F64, m: W.W64) -> F64:
   F64{h, l} = x
-  W64{mh, ml} = m
+  W.W64{mh, ml} = m
   F64{U32.and(h, U32.or(mh, 4293918720)), U32.and(l, ml)}
 
 def trunc.go(small: Bool, whole: Bool, +x: F64, e: U32) -> F64:
@@ -577,7 +406,7 @@ def trunc.go(small: Bool, whole: Bool, +x: F64, e: U32) -> F64:
         case True{}:
           x
         case False{}:
-          trunc.mask(x, w_not(w_sub(w_shl(W64{0, 1}, U32.sub(1075, e)), W64{0, 1})))
+          trunc.mask(x, W.w_not(W.w_sub(W.w_shl(W.W64{0, 1}, U32.sub(1075, e)), W.W64{0, 1})))
 
 def trunc(+x: F64) -> F64:
   trunc.go(U32.is_lt(bexp(x), 1023), U32.is_ge(bexp(x), 1075), x, bexp(x))
@@ -625,8 +454,8 @@ def big_trim(xs: List<&2, U32>) -> List<&2, U32>:
 def big_from_w64.go(+h: U32, +l: U32) -> List<&2, U32>:
   big_trim([U32.and(l, 65535), U32.shrn(l, 16n), U32.and(h, 65535), U32.shrn(h, 16n)])
 
-def big_from_w64(x: W64) -> List<&2, U32>:
-  W64{h, l} = x
+def big_from_w64(x: W.W64) -> List<&2, U32>:
+  W.W64{h, l} = x
   big_from_w64.go(h, l)
 
 # a - b for a >= b (limbs may need big_trim after)
@@ -757,44 +586,44 @@ def big_mul.go(+a: List<&2, U32>, b: List<&2, U32>, +shift: Nat) -> List<&2, U32
 def big_mul(+a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
   big_trim(big_mul.go(a, b, 0n))
 
-# a number of 1 to 4 limbs as a W64
-def big_w64.go(xs: List<&2, U32>, +sh: U32, acc: W64) -> W64:
+# a number of 1 to 4 limbs as a W.W64
+def big_w64.go(xs: List<&2, U32>, +sh: U32, acc: W.W64) -> W.W64:
   match xs:
     case Nil{}:
       acc
     case Con{h, t}:
-      big_w64.go(t, U32.add(sh, 16), w_or(acc, w_shl(W64{0, h}, sh)))
+      big_w64.go(t, U32.add(sh, 16), W.w_or(acc, W.w_shl(W.W64{0, h}, sh)))
 
-def big_to_w64(xs: List<&2, U32>) -> W64:
-  big_w64.go(xs, 0, W64{0, 0})
+def big_to_w64(xs: List<&2, U32>) -> W.W64:
+  big_w64.go(xs, 0, W.W64{0, 0})
 
-def big_top4.d(a: U32, b: U32, c: U32, be: List<&2, U32>) -> W128:
+def big_top4.d(a: U32, b: U32, c: U32, be: List<&2, U32>) -> W.W128:
   match be:
     case Nil{}:
-      W128{W64{U32.or(U32.shln(a, 16n), b), U32.shln(c, 16n)}, W64{0, 0}}
+      W.W128{W.W64{U32.or(U32.shln(a, 16n), b), U32.shln(c, 16n)}, W.W64{0, 0}}
     case Con{d, t}:
-      W128{W64{U32.or(U32.shln(a, 16n), b), U32.or(U32.shln(c, 16n), d)}, W64{0, Bool.pick(U32, big_is_zero(big_trim(t)), 0, 1)}}
+      W.W128{W.W64{U32.or(U32.shln(a, 16n), b), U32.or(U32.shln(c, 16n), d)}, W.W64{0, Bool.pick(U32, big_is_zero(big_trim(t)), 0, 1)}}
 
-def big_top4.c(a: U32, b: U32, be: List<&2, U32>) -> W128:
+def big_top4.c(a: U32, b: U32, be: List<&2, U32>) -> W.W128:
   match be:
     case Nil{}:
-      W128{W64{U32.or(U32.shln(a, 16n), b), 0}, W64{0, 0}}
+      W.W128{W.W64{U32.or(U32.shln(a, 16n), b), 0}, W.W64{0, 0}}
     case Con{c, t}:
       big_top4.d(a, b, c, t)
 
-def big_top4.b(a: U32, be: List<&2, U32>) -> W128:
+def big_top4.b(a: U32, be: List<&2, U32>) -> W.W128:
   match be:
     case Nil{}:
-      W128{W64{U32.shln(a, 16n), 0}, W64{0, 0}}
+      W.W128{W.W64{U32.shln(a, 16n), 0}, W.W64{0, 0}}
     case Con{b, t}:
       big_top4.c(a, b, t)
 
 # the top 64 bits of a big-endian limb list (its first limb nonzero after
 # an alignment to 16 bits), and whether any lower bit is set
-def big_top4(be: List<&2, U32>) -> W128:
+def big_top4(be: List<&2, U32>) -> W.W128:
   match be:
     case Nil{}:
-      W128{W64{0, 0}, W64{0, 0}}
+      W.W128{W.W64{0, 0}, W.W64{0, 0}}
     case Con{a, t}:
       big_top4.b(a, t)
 
@@ -811,11 +640,11 @@ def big_bits(xs: List<&2, U32>) -> U32:
 
 # long division state: the remainder and the quotient so far
 type DivState is Data:
-  DivState{rem: List<&2, U32>, q: W128}
+  DivState{rem: List<&2, U32>, q: W.W128}
 
-def big_to_f64.fin(sign: Bool, bits: U32, t: W128) -> F64:
-  W128{top, sticky} = t
-  round_pack(sign, U32.add(bits, 1022), w_or(w_shr_jam(top, 1), sticky))
+def big_to_f64.fin(sign: Bool, bits: U32, t: W.W128) -> F64:
+  W.W128{top, sticky} = t
+  round_pack(sign, U32.add(bits, 1022), W.w_or(W.w_shr_jam(top, 1), sticky))
 
 # ---------------------------------------------------------------- reading
 
@@ -835,54 +664,47 @@ def big_to_f64.go(z: Bool, sign: Bool, +n: List<&2, U32>, +bits: U32) -> F64:
 def big_to_f64(sign: Bool, +n: List<&2, U32>) -> F64:
   big_to_f64.go(big_is_zero(n), sign, n, big_bits(n))
 
-def w128_shl1.go(h: W64, +l: W64, bit: Bool) -> W128:
-  W128{w_or(w_shl(h, 1), w_shr(l, 63)), w_or(w_shl(l, 1), w_bit0(bit))}
+def decimal_div.next.go(+ge: Bool, +rem: List<&2, U32>, q: W.W128, +d: List<&2, U32>) -> DivState:
+  DivState{big_shl(Bool.pick(List<&2, U32>, ge, big_minus(rem, d), rem), 1), W.w128_shl1(q, ge)}
 
-def w128_shl1(q: W128, bit: Bool) -> W128:
-  W128{h, l} = q
-  w128_shl1.go(h, l, bit)
-
-def decimal_div.next.go(+ge: Bool, +rem: List<&2, U32>, q: W128, +d: List<&2, U32>) -> DivState:
-  DivState{big_shl(Bool.pick(List<&2, U32>, ge, big_minus(rem, d), rem), 1), w128_shl1(q, ge)}
-
-def decimal_div.next.r(+rem: List<&2, U32>, q: W128, +d: List<&2, U32>) -> DivState:
+def decimal_div.next.r(+rem: List<&2, U32>, q: W.W128, +d: List<&2, U32>) -> DivState:
   decimal_div.next.go(big_le(d, rem), rem, q, d)
 
 def decimal_div.next(st: DivState, +d: List<&2, U32>) -> DivState:
   DivState{rem, q} = st
   decimal_div.next.r(rem, q, d)
 
-def decimal_div.loop.jam(q: W128, exact: Bool) -> W128:
-  W128{h, l} = q
-  W128{h, w_or(l, w_bit0(Bool.not(exact)))}
+def decimal_div.loop.jam(q: W.W128, exact: Bool) -> W.W128:
+  W.W128{h, l} = q
+  W.W128{h, W.w_or(l, W.w_bit0(Bool.not(exact)))}
 
 # 67 quotient bits; the remainder (shifted, zero or not) jammed into bit 0
-def decimal_div.loop.out(st: DivState) -> W128:
+def decimal_div.loop.out(st: DivState) -> W.W128:
   DivState{rem, q} = st
   decimal_div.loop.jam(q, big_is_zero(rem))
 
-def decimal_div.loop(n: Nat, st: DivState, +d: List<&2, U32>) -> W128:
+def decimal_div.loop(n: Nat, st: DivState, +d: List<&2, U32>) -> W.W128:
   match n:
     case 0n:
       decimal_div.loop.out(st)
     case 1n+p:
       decimal_div.loop(p, decimal_div.next(st, d), d)
 
-def decimal_div.fin3(sign: Bool, sh: U32, h: W64, +l: W64, +top: U32) -> F64:
-  round_pack(sign, U32.add(U32.add(1019, U32.sub(top, 62)), sh), w_or(w_or(w_shl(h, U32.sub(64, U32.sub(top, 62))), w_shr(l, U32.sub(top, 62))), w_bit0(Bool.not(w_is_zero(w_shl(l, U32.sub(64, U32.sub(top, 62))))))))
+def decimal_div.fin3(sign: Bool, sh: U32, h: W.W64, +l: W.W64, +top: U32) -> F64:
+  round_pack(sign, U32.add(U32.add(1019, U32.sub(top, 62)), sh), W.w_or(W.w_or(W.w_shl(h, U32.sub(64, U32.sub(top, 62))), W.w_shr(l, U32.sub(top, 62))), W.w_bit0(Bool.not(W.w_is_zero(W.w_shl(l, U32.sub(64, U32.sub(top, 62))))))))
 
-def decimal_div.fin2(sign: Bool, +sh: U32, +h: W64, +l: W64) -> F64:
-  decimal_div.fin3(sign, sh, h, l, Bool.pick(U32, w_is_zero(h), w_top(l), U32.add(64, w_top(h))))
+def decimal_div.fin2(sign: Bool, +sh: U32, +h: W.W64, +l: W.W64) -> F64:
+  decimal_div.fin3(sign, sh, h, l, Bool.pick(U32, W.w_is_zero(h), W.w_top(l), U32.add(64, W.w_top(h))))
 
-# q (W128, at most 67 bits; its low bit already jammed with the remainder's)
+# q (W.W128, at most 67 bits; its low bit already jammed with the remainder's)
 # moved to bit 62; value = q * 2^(sh - 66)
-def decimal_div.fin(sign: Bool, sh: U32, q: W128) -> F64:
-  W128{h, l} = q
+def decimal_div.fin(sign: Bool, sh: U32, q: W.W128) -> F64:
+  W.W128{h, l} = q
   decimal_div.fin2(sign, sh, h, l)
 
 # sh = sp - sd (signed); q = floor(Dn * 2^66 / Pn), 66 or 67 bits
 def decimal_div.run(sign: Bool, sh: U32, dn: List<&2, U32>, pn: List<&2, U32>) -> F64:
-  decimal_div.fin(sign, sh, decimal_div.loop(67n, DivState{dn, W128{W64{0, 0}, W64{0, 0}}}, pn))
+  decimal_div.fin(sign, sh, decimal_div.loop(67n, DivState{dn, W.W128{W.W64{0, 0}, W.W64{0, 0}}}, pn))
 
 # exact powers of ten, 10^0 .. 10^22 (all exact doubles)
 def pow10_exact.table() -> List<&2, F64>:
@@ -928,13 +750,13 @@ def decimal_to_f64.go(z: Bool, fast: Bool, up: Bool, +sign: Bool, +d: List<&2, U
         case False{}:
           match up:
             case True{}:
-              Bool.pick(F64, s_lt(309, k), inf(sign), big_to_f64(sign, big_mul(d, big_pow10(k))))
+              Bool.pick(F64, W.s_lt(309, k), inf(sign), big_to_f64(sign, big_mul(d, big_pow10(k))))
             case False{}:
-              Bool.pick(F64, s_lt(U32.add(k, U32.add(U32.shrn(U32.mul(big_bits(d), 1233), 12n), 2)), 4294966966), zero(sign), decimal_div(sign, d, big_pow10(U32.sub(0, k))))
+              Bool.pick(F64, W.s_lt(U32.add(k, U32.add(U32.shrn(U32.mul(big_bits(d), 1233), 12n), 2)), 4294966966), zero(sign), decimal_div(sign, d, big_pow10(U32.sub(0, k))))
 
 # D * 10^k, k a signed U32, D a big integer: correctly rounded
 def decimal_to_f64(sign: Bool, +d: List<&2, U32>, +k: U32) -> F64:
-  decimal_to_f64.go(big_is_zero(d), Bool.and(U32.is_le(big_bits(d), 53), Bool.and(s_le(k, 22), s_le(4294967274, k))), s_le(0, k), sign, d, k)
+  decimal_to_f64.go(big_is_zero(d), Bool.and(U32.is_le(big_bits(d), 53), Bool.and(W.s_le(k, 22), W.s_le(4294967274, k))), W.s_le(0, k), sign, d, k)
 
 # ---------------------------------------------------------------- reading text
 
@@ -1105,13 +927,13 @@ def dragon.setup.go(up: Bool, asym: Bool, +f: List<&2, U32>, +e: U32) -> Dragon:
 # value = f * 2^e (e signed); asym: f is 2^52 above the least exponent
 # (the gap below is half the gap above)
 def dragon.setup(+f: List<&2, U32>, +e: U32, asym: Bool) -> Dragon:
-  dragon.setup.go(s_le(0, e), asym, f, e)
+  dragon.setup.go(W.s_le(0, e), asym, f, e)
 
 # k: the decimal exponent with 10^(k-1) <= value < 10^k; first estimated
 # from the binary exponent n = floor(log2 value) (k0 = floor(n*log10 2),
 # then k is k0+1 or k0+2), the state scaled by 10^k, then fixed up once
 def dragon.k0(+n: U32) -> U32:
-  Bool.pick(U32, s_le(0, n), U32.shrn(U32.mul(n, 78913), 18n), U32.sub(0, U32.shrn(U32.add(U32.mul(U32.sub(0, n), 78913), 262143), 18n)))
+  Bool.pick(U32, W.s_le(0, n), U32.shrn(U32.mul(n, 78913), 18n), U32.sub(0, U32.shrn(U32.add(U32.mul(U32.sub(0, n), 78913), 262143), 18n)))
 
 def dragon.scale.down(+t: List<&2, U32>, r: List<&2, U32>, s: List<&2, U32>, mm: List<&2, U32>, mp: List<&2, U32>) -> Dragon:
   Dragon{big_mul(r, t), s, big_mul(mm, t), big_mul(mp, t)}
@@ -1128,7 +950,7 @@ def dragon.scale.go(up: Bool, +k: U32, r: List<&2, U32>, s: List<&2, U32>, mm: L
 
 def dragon.scale(st: Dragon, +k: U32) -> Dragon:
   Dragon{r, s, mm, mp} = st
-  dragon.scale.go(s_le(0, k), k, r, s, mm, mp)
+  dragon.scale.go(W.s_le(0, k), k, r, s, mm, mp)
 
 def dragon.fix.gen(high: Bool, +r: List<&2, U32>, +s: List<&2, U32>, +mm: List<&2, U32>, +mp: List<&2, U32>, +k: U32, +even: Bool) -> DigitsK:
   match high:
@@ -1151,16 +973,12 @@ def dragon.digits.run(+f: List<&2, U32>, +e: U32, asym: Bool, +even: Bool) -> Di
 
 # ---------------------------------------------------------------- formatting
 
-def w_low_bit_even(x: W64) -> Bool:
-  W64{_, l} = x
-  U32.is_zero(U32.and(l, 1))
-
-def dragon.digits.go(sub: Bool, +eb: U32, +fr: W64) -> DigitsK:
+def dragon.digits.go(sub: Bool, +eb: U32, +fr: W.W64) -> DigitsK:
   match sub:
     case True{}:
-      dragon.digits.run(big_from_w64(fr), 4294966222, False{}, w_low_bit_even(fr))
+      dragon.digits.run(big_from_w64(fr), 4294966222, False{}, W.w_low_bit_even(fr))
     case False{}:
-      dragon.digits.run(big_from_w64(w_or(fr, W64{1048576, 0})), U32.sub(eb, 1075), Bool.and(w_is_zero(fr), U32.is_gt(eb, 1)), w_low_bit_even(fr))
+      dragon.digits.run(big_from_w64(W.w_or(fr, W.W64{1048576, 0})), U32.sub(eb, 1075), Bool.and(W.w_is_zero(fr), U32.is_gt(eb, 1)), W.w_low_bit_even(fr))
 
 # a positive finite nonzero x
 def dragon.digits(+x: F64) -> DigitsK:
@@ -1223,22 +1041,22 @@ def format.plain(small: Bool, +ds: List<&2, U32>, +k: U32, +n: U32) -> String:
     case True{}:
       "0." ++ zeros_str(U32.to_nat(U32.sub(0, k))) ++ digit_str(ds)
     case False{}:
-      format.whole(s_le(n, k), ds, k, n)
+      format.whole(W.s_le(n, k), ds, k, n)
 
 def format.sci(+ds: List<&2, U32>, +n: U32, +sci: U32) -> String:
-  digit_str(take_u32(1n, ds)) ++ "." ++ Bool.pick(String, U32.is_eq(n, 1), "0", digit_str(drop_u32(1n, ds))) ++ "E" ++ Bool.pick(String, s_lt(sci, 0), "-" ++ U32.show(U32.sub(0, sci)), U32.show(sci))
+  digit_str(take_u32(1n, ds)) ++ "." ++ Bool.pick(String, U32.is_eq(n, 1), "0", digit_str(drop_u32(1n, ds))) ++ "E" ++ Bool.pick(String, W.s_lt(sci, 0), "-" ++ U32.show(U32.sub(0, sci)), U32.show(sci))
 
 def format.pick(plain: Bool, +ds: List<&2, U32>, +k: U32, +n: U32, +sci: U32) -> String:
   match plain:
     case True{}:
-      format.plain(s_le(k, 0), ds, k, n)
+      format.plain(W.s_le(k, 0), ds, k, n)
     case False{}:
       format.sci(ds, n, sci)
 
 def format.go(+ds: List<&2, U32>, +k: U32) -> String:
   +n = len_u32(ds)
   +sci = U32.sub(k, 1)
-  format.pick(Bool.and(s_le(4294967293, sci), s_lt(sci, 7)), ds, k, n, sci)
+  format.pick(Bool.and(W.s_le(4294967293, sci), W.s_lt(sci, 7)), ds, k, n, sci)
 
 # Java's Double.toString: plain for 10^-3 <= |x| < 10^7, else d.dddE<n>
 def format(dk: DigitsK) -> String:
@@ -1259,11 +1077,11 @@ def show(+x: F64) -> String:
 
 # ================================================================ more operations
 
-def to_u32.w(w: W64) -> U32:
-  W64{h, l} = w
+def to_u32.w(w: W.W64) -> U32:
+  W.W64{h, l} = w
   Bool.pick(U32, U32.is_zero(h), l, 4294967295)
 
-def to_u32.go(none: Bool, m: Maybe<&2, W64>) -> U32:
+def to_u32.go(none: Bool, m: Maybe<&2, W.W64>) -> U32:
   match none:
     case True{}:
       0
@@ -1294,56 +1112,17 @@ def round.go(whole: Bool, +x: F64, +t: F64) -> F64:
 def round(+x: F64) -> F64:
   round.go(Bool.or(Bool.not(is_finite(x)), U32.is_ge(bexp(x), 1075)), x, trunc(x))
 
-def w128_lt.go(+ah: W64, al: W64, +bh: W64, bl: W64) -> Bool:
-  Bool.or(w_lt(ah, bh), Bool.and(w_eq(ah, bh), w_lt(al, bl)))
-
-def w128_lt(a: W128, b: W128) -> Bool:
-  W128{ah, al} = a
-  W128{bh, bl} = b
-  w128_lt.go(ah, al, bh, bl)
-
-def w128_sub.go(ah: W64, +al: W64, bh: W64, +bl: W64) -> W128:
-  W128{w_sub(w_sub(ah, bh), w_bit0(w_lt(al, bl))), w_sub(al, bl)}
-
-def w128_sub(a: W128, b: W128) -> W128:
-  W128{ah, al} = a
-  W128{bh, bl} = b
-  w128_sub.go(ah, al, bh, bl)
-
-def w128_shl2.go(h: W64, +l: W64) -> W128:
-  W128{w_or(w_shl(h, 2), w_shr(l, 62)), w_shl(l, 2)}
-
-def w128_shl2(x: W128) -> W128:
-  W128{h, l} = x
-  w128_shl2.go(h, l)
-
-def w128_top2(x: W128) -> W64:
-  W128{h, _} = x
-  w_shr(h, 62)
-
-def w128_or_lo(x: W128, y: W64) -> W128:
-  W128{h, l} = x
-  W128{h, w_or(l, y)}
-
-def w128_is_zero(x: W128) -> Bool:
-  W128{h, l} = x
-  Bool.and(w_is_zero(h), w_is_zero(l))
-
-def w128_lo(x: W128) -> W64:
-  W128{_, l} = x
-  l
-
 type SqrtState is Data:
-  SqrtState{n: W128, rem: W128, res: W128}
+  SqrtState{n: W.W128, rem: W.W128, res: W.W128}
 
-def isqrt.step.go(+rem: W128, +res: W128, n: W128) -> SqrtState:
-  +trial = w128_or_lo(w128_shl2(res), W64{0, 1})
-  +ge = Bool.not(w128_lt(rem, trial))
-  SqrtState{n, Bool.pick(W128, ge, w128_sub(rem, trial), rem), w128_shl1(res, ge)}
+def isqrt.step.go(+rem: W.W128, +res: W.W128, n: W.W128) -> SqrtState:
+  +trial = W.w128_or_lo(W.w128_shl2(res), W.W64{0, 1})
+  +ge = Bool.not(W.w128_lt(rem, trial))
+  SqrtState{n, Bool.pick(W.W128, ge, W.w128_sub(rem, trial), rem), W.w128_shl1(res, ge)}
 
 def isqrt.step(st: SqrtState) -> SqrtState:
   SqrtState{+n, rem, res} = st
-  isqrt.step.go(w128_or_lo(w128_shl2(rem), w128_top2(n)), res, w128_shl2(n))
+  isqrt.step.go(W.w128_or_lo(W.w128_shl2(rem), W.w128_top2(n)), res, W.w128_shl2(n))
 
 def isqrt.loop(k: Nat, st: SqrtState) -> SqrtState:
   match k:
@@ -1352,34 +1131,25 @@ def isqrt.loop(k: Nat, st: SqrtState) -> SqrtState:
     case 1n+p:
       isqrt.loop(p, isqrt.step(st))
 
-def isqrt.fin(st: SqrtState) -> W64:
+def isqrt.fin(st: SqrtState) -> W.W64:
   SqrtState{_, rem, res} = st
-  w_or(w128_lo(res), w_bit0(Bool.not(w128_is_zero(rem))))
+  W.w_or(W.w128_lo(res), W.w_bit0(Bool.not(W.w128_is_zero(rem))))
 
 # floor(sqrt(n)) of a 128-bit n (64 bits), its low bit jammed with whether
 # the square root was inexact
-def isqrt(n: W128) -> W64:
-  isqrt.fin(isqrt.loop(64n, SqrtState{n, W128{W64{0, 0}, W64{0, 0}}, W128{W64{0, 0}, W64{0, 0}}}))
+def isqrt(n: W.W128) -> W.W64:
+  isqrt.fin(isqrt.loop(64n, SqrtState{n, W.W128{W.W64{0, 0}, W.W64{0, 0}}, W.W128{W.W64{0, 0}, W.W64{0, 0}}}))
 
 # exponent halving for an even signed q
 def s_half(+q: U32) -> U32:
-  Bool.pick(U32, s_lt(q, 0), U32.sub(0, U32.shrn(U32.sub(0, q), 1n)), U32.shrn(q, 1n))
+  Bool.pick(U32, W.s_lt(q, 0), U32.sub(0, U32.shrn(U32.sub(0, q), 1n)), U32.shrn(q, 1n))
 
-def w_low_bit_u32(x: W64) -> U32:
-  W64{_, l} = x
-  U32.and(l, 1)
+def sqrt.fin(+q: U32, +r: W.W64) -> F64:
+  round_pack(False{}, U32.add(s_half(q), 1054), W.w_or(W.w_shr(r, 1), W.w_bit0(U32.is_eq(W.w_low_bit_u32(r), 1))))
 
-# ---------------------------------------------------------------- exp, ln, pow
-#
-# exp and ln are computed in double arithmetic (range reduction, then a
-# series): within a few units in the last place, not correctly rounded.
-
-def sqrt.fin(+q: U32, +r: W64) -> F64:
-  round_pack(False{}, U32.add(s_half(q), 1054), w_or(w_shr(r, 1), w_bit0(U32.is_eq(w_low_bit_u32(r), 1))))
-
-def sqrt.q(+q: U32, +sig: W64) -> F64:
+def sqrt.q(+q: U32, +sig: W.W64) -> F64:
   +odd = U32.is_eq(U32.and(q, 1), 1)
-  sqrt.fin(Bool.pick(U32, odd, U32.sub(q, 1), q), isqrt(W128{Bool.pick(W64, odd, w_shl(sig, 1), sig), W64{0, 0}}))
+  sqrt.fin(Bool.pick(U32, odd, U32.sub(q, 1), q), isqrt(W.W128{Bool.pick(W.W64, odd, W.w_shl(sig, 1), sig), W.W64{0, 0}}))
 
 def sqrt.parts(p: Parts) -> F64:
   Parts{_, e, sig} = p
@@ -1412,10 +1182,10 @@ def ln2_lo() -> F64:
 
 def two_pow(+k: U32) -> F64:
   # 2^k for a signed k (an exact power of two, or 0 / infinity outside)
-  Bool.pick(F64, s_lt(1023, k), inf(False{}), Bool.pick(F64, s_lt(k, 4294966274), zero(False{}), F64{U32.shln(U32.add(k, 1023), 20n), 0}))
+  Bool.pick(F64, W.s_lt(1023, k), inf(False{}), Bool.pick(F64, W.s_lt(k, 4294966274), zero(False{}), F64{U32.shln(U32.add(k, 1023), 20n), 0}))
 
 def s_half2(+k: U32) -> U32:
-  Bool.pick(U32, s_lt(k, 0), U32.sub(0, U32.shrn(U32.sub(0, k), 1n)), U32.shrn(k, 1n))
+  Bool.pick(U32, W.s_lt(k, 0), U32.sub(0, U32.shrn(U32.sub(0, k), 1n)), U32.shrn(k, 1n))
 
 def scale2(+x: F64, +k: U32) -> F64:
   # x * 2^k in two steps, so a subnormal or a huge result still rounds once
@@ -1426,7 +1196,7 @@ def to_i32(+k: F64) -> U32:
   Bool.pick(U32, is_neg(k), U32.sub(0, to_u32(neg(k))), to_u32(k))
 
 def from_i32(+k: U32) -> F64:
-  Bool.pick(F64, s_lt(k, 0), from_w64(True{}, W64{0, U32.sub(0, k)}), from_w64(False{}, W64{0, k}))
+  Bool.pick(F64, W.s_lt(k, 0), from_w64(True{}, W.W64{0, U32.sub(0, k)}), from_w64(False{}, W.W64{0, k}))
 
 def hi_word(x: F64) -> U32:
   F64{h, _} = x
@@ -1441,7 +1211,7 @@ def two() -> F64:
 # y 2^k (y in [1/2, 2]): the exponent field moved, or two scalings near underflow
 def exp.scale(+y: F64, +k: U32) -> F64:
   F64{+h, +l} = y
-  Bool.pick(F64, s_lt(k, U32.sub(0, 1021)), scale2(F64{h, l}, k), F64{U32.add(h, U32.shln(k, 20n)), l})
+  Bool.pick(F64, W.s_lt(k, U32.sub(0, 1021)), scale2(F64{h, l}, k), F64{U32.add(h, U32.shln(k, 20n)), l})
 
 # x = hi - lo reduced to |x| <= ln2/2; exp(x) by a rational approximation, times 2^k
 def exp.k(+x: F64, +k: U32, +r_hi: F64, +r_lo: F64) -> F64:
@@ -1490,7 +1260,7 @@ def ln.main(+dk: F64, +hx: U32, +f: F64, +s: F64) -> F64:
   +r = add(t2, t1)
   Bool.pick(
     F64,
-    s_lt(0, U32.or(U32.sub(hx, 398458), U32.sub(440401, hx))),
+    W.s_lt(0, U32.or(U32.sub(hx, 398458), U32.sub(440401, hx))),
     ln.hfsq(dk, f, s, r, mul(mul(half(), f), f)),
     sub(mul(dk, ln2_hi()), sub(sub(mul(s, sub(f, r)), mul(dk, ln2_lo())), f))
   )

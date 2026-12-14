@@ -9,6 +9,7 @@
 # small def or a Bool.pick (which the checker evaluates lazily).
 import Base
 import ./Float64.bend as FL
+import ./Word64.bend as W
 
 # a reduced argument: the quadrant (mod 4) and the remainder as hi + lo
 type Red is Data:
@@ -211,7 +212,7 @@ def red.s3(+n: U32, +negative: Bool, pr: PairF) -> Red:
 def red.c3(+n: U32, +negative: Bool, +j: U32, +fn: FL.F64, +r: FL.F64, +w: FL.F64, +y0: FL.F64) -> Red:
   Bool.pick(
     Red,
-    FL.s_lt(49, U32.sub(j, expo(y0))),
+    W.s_lt(49, U32.sub(j, expo(y0))),
     red.s3(n, negative, red.step(fn, r, FL.F64{1000544650, 771751936}, FL.F64{964395930, 622873025})),
     red.fin(n, negative, r, y0, w)
   )
@@ -223,7 +224,7 @@ def red.s2(+n: U32, +negative: Bool, +j: U32, +fn: FL.F64, pr: PairF) -> Red:
 def red.c2(+n: U32, +negative: Bool, +j: U32, +fn: FL.F64, +r: FL.F64, +w: FL.F64, +y0: FL.F64) -> Red:
   Bool.pick(
     Red,
-    FL.s_lt(16, U32.sub(j, expo(y0))),
+    W.s_lt(16, U32.sub(j, expo(y0))),
     red.s2(n, negative, j, fn, red.step(fn, r, FL.F64{1037087841, 442499072}, FL.F64{1000544650, 771977331})),
     red.fin(n, negative, r, y0, w)
   )
@@ -331,7 +332,7 @@ def red.big.prod(+sign: Bool, +p: List<&2, U32>) -> Red:
   red.big.frac(U32.shrn(big_limb(11n, p), 4n), sign, big_low(11n, p, 15))
 
 def red.big(+x: FL.F64) -> Red:
-  +m = FL.big_from_w64(FL.W64{U32.or(U32.and(hi(x), 1048575), 1048576), lo(x)})
+  +m = FL.big_from_w64(W.W64{U32.or(U32.and(hi(x), 1048575), 1048576), lo(x)})
   +win = big_low(11n, big_shr(two_over_pi(), U32.sub(2095, expo(x))), 63)
   red.big.prod(FL.is_neg(x), FL.big_mul(m, FL.big_trim(win)))
 
@@ -421,8 +422,8 @@ def atan2.fin(+m: U32, +z: FL.F64) -> FL.F64:
 
 def atan2.go(+y: FL.F64, +x: FL.F64, +m: U32) -> FL.F64:
   +d = U32.sub(ahi(y), ahi(x))
-  atan2.fin(m, Bool.pick(FL.F64, FL.s_le(63963136, d), add(pio2_hi(), mul(half(), pi_lo())),
-    Bool.pick(FL.F64, Bool.and(U32.is_ge(m, 2), FL.s_lt(d, U32.sub(0, 62914560))), zero(), atan(FL.abs(div(y, x))))))
+  atan2.fin(m, Bool.pick(FL.F64, W.s_le(63963136, d), add(pio2_hi(), mul(half(), pi_lo())),
+    Bool.pick(FL.F64, Bool.and(U32.is_ge(m, 2), W.s_lt(d, U32.sub(0, 62914560))), zero(), atan(FL.abs(div(y, x))))))
 
 def pio2_signed(+y: FL.F64) -> FL.F64:
   neg_if(FL.is_neg(y), pio2_hi())

@@ -628,7 +628,7 @@ def u32(value: int) -> int:
 
 def i64_expr(value: int) -> str:
     value &= (1 << 64) - 1
-    return f"A.cypher_i64{{{value >> 32}, {value & MASK32}}}"
+    return f"W.W64{{{value >> 32}, {value & MASK32}}}"
 
 
 def ymd_expr(text: str) -> str:
@@ -939,6 +939,7 @@ def generate(scenarios: list[ParsedScenario], output: Path) -> None:
 import Base
 import ./Ast.bend as A
 import ./Float64.bend as FL
+import ./Word64.bend as W
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./Api.bend as Api

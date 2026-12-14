@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Word64.bend as W
 import ./Ast.bend as A
 import ./Integer.bend as I
 
@@ -19,239 +20,21 @@ type TResult is Data:
 
 # --- Signed 32-bit words -------------------------------------------------------
 
-def i32_neg(+x: U32) -> Bool:
-  U32.is_ge(x, 2147483648)
-
-def i32_abs(+x: U32) -> U32:
-  Bool.pick(U32, i32_neg(x), U32.sub(0, x), x)
-
-def i32_cmp(a: U32, b: U32) -> Cmp:
-  U32.cmp(U32.xor(a, 2147483648), U32.xor(b, 2147483648))
-
 def mul10(+v: U32) -> U32:
   +a = U32.add(v, v)
   +b = U32.add(a, a)
   U32.add(a, U32.add(b, b))
 
-# --- Signed 64-bit integers (A.CypherI64, two's complement) --------------------
+# --- Signed 64-bit integers (W.W64, two's complement) --------------------
 
-def i64_zero() -> A.CypherI64:
-  A.cypher_i64{0, 0}
-
-def i64_u32(n: U32) -> A.CypherI64:
-  A.cypher_i64{0, n}
-
-def i64_i32(+n: U32) -> A.CypherI64:
-  A.cypher_i64{Bool.pick(U32, i32_neg(n), 4294967295, 0), n}
-
-def i64_lo(x: A.CypherI64) -> U32:
-  match x:
-    case A.cypher_i64{_, lo}:
-      lo
-
-def i64_is_neg(x: A.CypherI64) -> Bool:
-  match x:
-    case A.cypher_i64{hi, _}:
-      i32_neg(hi)
-
-def i64_is_zero(x: A.CypherI64) -> Bool:
-  match x:
-    case A.cypher_i64{hi, lo}:
-      Bool.and(U32.is_zero(hi), U32.is_zero(lo))
-
-def i64_add(a: A.CypherI64, b: A.CypherI64) -> A.CypherI64:
-  match a b:
-    case A.cypher_i64{ah, +al} A.cypher_i64{bh, bl}:
-      +lo = U32.add(al, bl)
-      A.cypher_i64{U32.add(U32.add(ah, bh), Bool.to_u32(U32.is_lt(lo, al))), lo}
-
-def i64_neg(a: A.CypherI64) -> A.CypherI64:
-  match a:
-    case A.cypher_i64{hi, +lo}:
-      A.cypher_i64{U32.add(U32.not(hi), Bool.to_u32(U32.is_zero(lo))), U32.sub(0, lo)}
-
-def i64_sub(a: A.CypherI64, b: A.CypherI64) -> A.CypherI64:
-  i64_add(a, i64_neg(b))
-
-def i64_abs(+a: A.CypherI64) -> A.CypherI64:
-  Bool.pick(A.CypherI64, i64_is_neg(a), i64_neg(a), a)
-
-def i64_cmp_go(c: Cmp, al: U32, bl: U32) -> Cmp:
-  match c:
-    case EQ{}:
-      U32.cmp(al, bl)
-    case LT{}:
-      LT{}
-    case GT{}:
-      GT{}
-
-def i64_cmp(a: A.CypherI64, b: A.CypherI64) -> Cmp:
-  match a b:
-    case A.cypher_i64{ah, al} A.cypher_i64{bh, bl}:
-      i64_cmp_go(i32_cmp(ah, bh), al, bl)
-
-def i64_mul_fin(w: FL.W64, h2: U32) -> A.CypherI64:
-  match w:
-    case FL.W64{h, l}:
-      A.cypher_i64{U32.add(h, h2), l}
-
-# a * k (mod 2^64)
-def i64_mul_u32(a: A.CypherI64, +k: U32) -> A.CypherI64:
-  match a:
-    case A.cypher_i64{hi, lo}:
-      i64_mul_fin(FL.mul32(lo, k), U32.mul(hi, k))
-
-# a * k for a signed 32-bit k
-def i64_mul_i32(+a: A.CypherI64, +k: U32) -> A.CypherI64:
-  Bool.pick(A.CypherI64, i32_neg(k), i64_neg(i64_mul_u32(a, U32.sub(0, k))), i64_mul_u32(a, k))
-
-# --- Division by a word below 2^31 ----------------------------------------------
-
-type QR is Data:
-  qr{q: U32, r: U32}
-
-type Q64 is Data:
-  q64{q: A.CypherI64, r: U32}
-
-# n steps of shift-subtract: (r:x) / d, with r < d
-def udiv_go(n: Nat, +d: U32, +r: U32, +x: U32, +q: U32) -> QR:
-  match n:
-    case 0n:
-      qr{q, r}
-    case 1n+p:
-      +r2 = U32.add(U32.add(r, r), Bool.to_u32(U32.is_ge(x, 2147483648)))
-      +ge = U32.is_ge(r2, d)
-      udiv_go(p, d, Bool.pick(U32, ge, U32.sub(r2, d), r2), U32.add(x, x), U32.add(U32.add(q, q), Bool.to_u32(ge)))
-
-def udivmod_fin(v: Word(32n) & U32) -> QR:
-  (q, r) = v
-  qr{U32{q}, r}
-
-# x / d and x % d (d not zero), by Base's word division
-def udivmod(x: U32, +d: U32) -> QR:
-  U32{xw} = x
-  udivmod_fin(U32.divmod.go(32n, xw, d))
-
-def qr_q(v: QR) -> U32:
-  match v:
-    case qr{q, _}:
-      q
-
-def qr_r(v: QR) -> U32:
-  match v:
-    case qr{_, r}:
-      r
-
-def udiv(+x: U32, +d: U32) -> U32:
-  qr_q(udivmod(x, d))
-
-def umod(+x: U32, +d: U32) -> U32:
-  qr_r(udivmod(x, d))
-
-def u64_fin(q1: U32, v: QR) -> Q64:
-  match v:
-    case qr{q2, r2}:
-      q64{A.cypher_i64{q1, q2}, r2}
-
-def u64_divmod_hi(qh: QR, lo: U32, +d: U32) -> Q64:
-  match qh:
-    case qr{q1, r1}:
-      u64_fin(q1, udiv_go(32n, d, r1, lo, 0))
-
-def u64_divmod_go(z: Bool, +hi: U32, lo: U32, +d: U32) -> Q64:
-  match z:
-    case True{}:
-      u64_fin(0, udivmod(lo, d))
-    case False{}:
-      u64_divmod_hi(udivmod(hi, d), lo, d)
-
-# unsigned 64-bit x divided by d
-def u64_divmod(x: A.CypherI64, +d: U32) -> Q64:
-  match x:
-    case A.cypher_i64{+hi, lo}:
-      u64_divmod_go(U32.is_zero(hi), hi, lo, d)
-
-def floor_fix(z: Bool, q: A.CypherI64, r: U32, d: U32) -> Q64:
-  match z:
-    case True{}:
-      q64{i64_neg(q), 0}
-    case False{}:
-      q64{i64_neg(i64_add(q, i64_u32(1))), U32.sub(d, r)}
-
-def floor_neg(qr: Q64, +d: U32) -> Q64:
-  match qr:
-    case q64{q, +r}:
-      floor_fix(U32.is_zero(r), q, r, d)
-
-def floordiv_go(neg: Bool, +x: A.CypherI64, +d: U32) -> Q64:
-  match neg:
-    case True{}:
-      floor_neg(u64_divmod(i64_neg(x), d), d)
-    case False{}:
-      u64_divmod(x, d)
-
-# floor division: x = q * d + r with 0 <= r < d
-def i64_floordiv(+x: A.CypherI64, +d: U32) -> Q64:
-  floordiv_go(i64_is_neg(x), x, d)
-
-def q64_q(v: Q64) -> A.CypherI64:
-  match v:
-    case q64{q, _}:
-      q
-
-def q64_r(v: Q64) -> U32:
-  match v:
-    case q64{_, r}:
-      r
-
-# truncating division (Java's / and %): the remainder takes x's sign
-type T64 is Data:
-  t64{q: A.CypherI64, r: A.CypherI64}
-
-def tdiv_neg(v: Q64) -> T64:
-  match v:
-    case q64{q, r}:
-      t64{i64_neg(q), i64_neg(i64_u32(r))}
-
-def tdiv_pos(v: Q64) -> T64:
-  match v:
-    case q64{q, r}:
-      t64{q, i64_u32(r)}
-
-def tdiv_go(neg: Bool, +x: A.CypherI64, +d: U32) -> T64:
-  match neg:
-    case True{}:
-      tdiv_neg(u64_divmod(i64_neg(x), d))
-    case False{}:
-      tdiv_pos(u64_divmod(x, d))
-
-def i64_tdiv(+x: A.CypherI64, +d: U32) -> T64:
-  tdiv_go(i64_is_neg(x), x, d)
-
-def t64_q(v: T64) -> A.CypherI64:
-  match v:
-    case t64{q, _}:
-      q
-
-def t64_r(v: T64) -> A.CypherI64:
-  match v:
-    case t64{_, r}:
-      r
-
-def i64_tquot(+x: A.CypherI64, +d: U32) -> A.CypherI64:
-  t64_q(i64_tdiv(x, d))
-
-def i64_trem(+x: A.CypherI64, +d: U32) -> A.CypherI64:
-  t64_r(i64_tdiv(x, d))
-
-def i64_value_go(neg: Bool, m: A.CypherI64) -> A.CypherValue:
+def i64_value_go(neg: Bool, m: W.W64) -> A.CypherValue:
   match m:
-    case A.cypher_i64{hi, lo}:
+    case W.W64{hi, lo}:
       I.from_parts(I.cypher_integer_parts{neg, hi, lo})
 
 # a CypherValue integer
-def i64_value(+x: A.CypherI64) -> A.CypherValue:
-  i64_value_go(i64_is_neg(x), i64_abs(x))
+def i64_value(+x: W.W64) -> A.CypherValue:
+  i64_value_go(W.i64_is_neg(x), W.i64_abs(x))
 
 # --- Calendar ------------------------------------------------------------------
 
@@ -288,7 +71,7 @@ def is_leap_r(+r: U32) -> Bool:
   Bool.and(U32.is_zero(U32.and(r, 3)), Bool.not(Bool.or(U32.is_eq(r, 100), Bool.or(U32.is_eq(r, 200), U32.is_eq(r, 300)))))
 
 def is_leap(+y: U32) -> Bool:
-  is_leap_r(umod(i32_abs(y), 400))
+  is_leap_r(W.umod(W.i32_abs(y), 400))
 
 def days_in_month(leap: Bool, +m: U32) -> U32:
   match m:
@@ -315,47 +98,47 @@ def days_before_month(leap: Bool, +m: U32) -> U32:
     case _: U32.add(334, Bool.to_u32(leap))
 
 def year_days_go(+yoe: U32) -> U32:
-  U32.sub(U32.add(U32.mul(yoe, 365), U32.shrn(yoe, 2n)), udiv(yoe, 100))
+  U32.sub(U32.add(U32.mul(yoe, 365), U32.shrn(yoe, 2n)), W.udiv(yoe, 100))
 
-def dfc_go(q: Q64, +doy: U32) -> A.CypherI64:
+def dfc_go(q: W.Q64, +doy: U32) -> W.W64:
   match q:
-    case q64{era, yoe}:
-      i64_sub(i64_add(i64_mul_u32(era, 146097), i64_u32(U32.add(year_days_go(yoe), doy))), i64_u32(719468))
+    case W.q64{era, yoe}:
+      W.w_sub(W.w_add(W.i64_mul_u32(era, 146097), W.W64{0, U32.add(year_days_go(yoe), doy)}), W.W64{0, 719468})
 
 # days since 1970-01-01 (Howard Hinnant's days_from_civil)
-def days_from_civil(+y: U32, +m: U32, +d: U32) -> A.CypherI64:
+def days_from_civil(+y: U32, +m: U32, +d: U32) -> W.W64:
   +low = U32.is_le(m, 2)
   +ya = Bool.pick(U32, low, U32.sub(y, 1), y)
   +mp = Bool.pick(U32, low, U32.add(m, 9), U32.sub(m, 3))
-  dfc_go(i64_floordiv(i64_i32(ya), 400), U32.add(month_start_from_march(mp), U32.sub(d, 1)))
+  dfc_go(W.i64_floordiv(W.i64_i32(ya), 400), U32.add(month_start_from_march(mp), U32.sub(d, 1)))
 
-def date_epoch(date: A.CypherDate) -> A.CypherI64:
+def date_epoch(date: A.CypherDate) -> W.W64:
   match date:
     case A.cypher_ymd{y, m, d}:
       days_from_civil(y, m, d)
 
 def cfd_year(+doe: U32) -> U32:
-  +a = U32.sub(doe, udiv(doe, 1460))
-  +b = U32.add(a, udiv(doe, 36524))
-  udiv(U32.sub(b, Bool.to_u32(U32.is_eq(doe, 146096))), 365)
+  +a = U32.sub(doe, W.udiv(doe, 1460))
+  +b = U32.add(a, W.udiv(doe, 36524))
+  W.udiv(U32.sub(b, Bool.to_u32(U32.is_eq(doe, 146096))), 365)
 
-def cfd_go(q: Q64) -> A.CypherDate:
+def cfd_go(q: W.Q64) -> A.CypherDate:
   match q:
-    case q64{era, +doe}:
+    case W.q64{era, +doe}:
       +yoe = cfd_year(doe)
-      +y0 = U32.add(yoe, i64_lo(i64_mul_u32(era, 400)))
+      +y0 = U32.add(yoe, W.i64_lo(W.i64_mul_u32(era, 400)))
       +doy = U32.sub(doe, year_days_go(yoe))
       +mp = month_from_march_doy(doy)
       +d = U32.add(U32.sub(doy, month_start_from_march(mp)), 1)
       +m = Bool.pick(U32, U32.is_lt(mp, 10), U32.add(mp, 3), U32.sub(mp, 9))
       A.cypher_ymd{Bool.pick(U32, U32.is_le(m, 2), U32.add(y0, 1), y0), m, d}
 
-def civil_from_days(+z: A.CypherI64) -> A.CypherDate:
-  cfd_go(i64_floordiv(i64_add(z, i64_u32(719468)), 146097))
+def civil_from_days(+z: W.W64) -> A.CypherDate:
+  cfd_go(W.i64_floordiv(W.w_add(z, W.W64{0, 719468}), 146097))
 
 # 1 (Monday) to 7 (Sunday)
-def epoch_dow(+z: A.CypherI64) -> U32:
-  U32.add(q64_r(i64_floordiv(i64_add(z, i64_u32(3)), 7)), 1)
+def epoch_dow(+z: W.W64) -> U32:
+  U32.add(W.q64_r(W.i64_floordiv(W.w_add(z, W.W64{0, 3}), 7)), 1)
 
 def date_year(d: A.CypherDate) -> U32:
   match d:
@@ -421,63 +204,63 @@ def date_of_quarter(+y: U32, q: U32, doq: U32) -> A.CypherDate:
 type WeekInfo is Data:
   week_info{year: U32, week: U32, dow: U32}
 
-def week_info_go(+thu: A.CypherI64, dow: U32) -> WeekInfo:
+def week_info_go(+thu: W.W64, dow: U32) -> WeekInfo:
   +ty = date_year(civil_from_days(thu))
-  +diff = i64_lo(i64_sub(thu, days_from_civil(ty, 1, 1)))
-  week_info{ty, U32.add(udiv(diff, 7), 1), dow}
+  +diff = W.i64_lo(W.w_sub(thu, days_from_civil(ty, 1, 1)))
+  week_info{ty, U32.add(W.udiv(diff, 7), 1), dow}
 
-def week_info_z(+z: A.CypherI64) -> WeekInfo:
+def week_info_z(+z: W.W64) -> WeekInfo:
   +dow = epoch_dow(z)
-  week_info_go(i64_sub(i64_add(z, i64_u32(4)), i64_u32(dow)), dow)
+  week_info_go(W.w_sub(W.w_add(z, W.W64{0, 4}), W.W64{0, dow}), dow)
 
 def date_week_info(d: A.CypherDate) -> WeekInfo:
   week_info_z(date_epoch(d))
 
-def epoch_of_week(wy: U32, week: U32, dow: U32) -> A.CypherI64:
+def epoch_of_week(wy: U32, week: U32, dow: U32) -> W.W64:
   +jan4 = days_from_civil(wy, 1, 4)
-  +monday = i64_sub(jan4, i64_u32(U32.sub(epoch_dow(jan4), 1)))
-  i64_add(monday, i64_u32(U32.add(U32.mul(U32.sub(week, 1), 7), U32.sub(dow, 1))))
+  +monday = W.w_sub(jan4, W.W64{0, U32.sub(epoch_dow(jan4), 1)})
+  W.w_add(monday, W.W64{0, U32.add(U32.mul(U32.sub(week, 1), 7), U32.sub(dow, 1))})
 
 def date_of_week(wy: U32, week: U32, dow: U32) -> A.CypherDate:
   civil_from_days(epoch_of_week(wy, week, dow))
 
-def date_add_days_go(zero: Bool, d: A.CypherDate, n: A.CypherI64) -> A.CypherDate:
+def date_add_days_go(zero: Bool, d: A.CypherDate, n: W.W64) -> A.CypherDate:
   match zero:
     case True{}:
       d
     case False{}:
-      civil_from_days(i64_add(date_epoch(d), n))
+      civil_from_days(W.w_add(date_epoch(d), n))
 
-def date_add_days(d: A.CypherDate, +n: A.CypherI64) -> A.CypherDate:
-  date_add_days_go(i64_is_zero(n), d, n)
+def date_add_days(d: A.CypherDate, +n: W.W64) -> A.CypherDate:
+  date_add_days_go(W.w_is_zero(n), d, n)
 
 def clamp_day(+y: U32, +m: U32, +d: U32) -> A.CypherDate:
   +dim = days_in_month(is_leap(y), m)
   A.cypher_ymd{y, m, Bool.pick(U32, U32.is_gt(d, dim), dim, d)}
 
-def date_add_months_fin(q: Q64, d: U32) -> A.CypherDate:
+def date_add_months_fin(q: W.Q64, d: U32) -> A.CypherDate:
   match q:
-    case q64{y, m}:
-      clamp_day(i64_lo(y), U32.add(m, 1), d)
+    case W.q64{y, m}:
+      clamp_day(W.i64_lo(y), U32.add(m, 1), d)
 
-def date_add_months_go(zero: Bool, date: A.CypherDate, n: A.CypherI64) -> A.CypherDate:
+def date_add_months_go(zero: Bool, date: A.CypherDate, n: W.W64) -> A.CypherDate:
   match zero:
     case True{}:
       date
     case False{}:
       match date:
         case A.cypher_ymd{y, m, d}:
-          +total = i64_add(i64_add(i64_mul_i32(i64_i32(y), 12), i64_u32(U32.sub(m, 1))), n)
-          date_add_months_fin(i64_floordiv(total, 12), d)
+          +total = W.w_add(W.w_add(W.i64_mul_i32(W.i64_i32(y), 12), W.W64{0, U32.sub(m, 1)}), n)
+          date_add_months_fin(W.i64_floordiv(total, 12), d)
 
 # Java's plusMonths: the day clamped to the new month's length
-def date_add_months(d: A.CypherDate, +n: A.CypherI64) -> A.CypherDate:
-  date_add_months_go(i64_is_zero(n), d, n)
+def date_add_months(d: A.CypherDate, +n: W.W64) -> A.CypherDate:
+  date_add_months_go(W.w_is_zero(n), d, n)
 
 def date_cmp(a: A.CypherDate, b: A.CypherDate) -> Cmp:
   match a b:
     case A.cypher_ymd{ay, am, ad} A.cypher_ymd{by, bm, bd}:
-      i64_cmp_go(i32_cmp(ay, by), U32.add(U32.shln(am, 5n), ad), U32.add(U32.shln(bm, 5n), bd))
+      W.i64_cmp_go(W.i32_cmp(ay, by), U32.add(U32.shln(am, 5n), ad), U32.add(U32.shln(bm, 5n), bd))
 
 # --- Times of day and moments ----------------------------------------------------
 
@@ -491,25 +274,25 @@ def clock_nano(c: A.CypherClock) -> U32:
     case A.cypher_hms{_, _, _, n}:
       n
 
-def clock_of_go2(h: U32, v: QR, nano: U32) -> A.CypherClock:
+def clock_of_go2(h: U32, v: W.QR, nano: U32) -> A.CypherClock:
   match v:
-    case qr{m, s}:
+    case W.qr{m, s}:
       A.cypher_hms{h, m, s, nano}
 
-def clock_of_go(v: QR, nano: U32) -> A.CypherClock:
+def clock_of_go(v: W.QR, nano: U32) -> A.CypherClock:
   match v:
-    case qr{h, r}:
-      clock_of_go2(h, udivmod(r, 60), nano)
+    case W.qr{h, r}:
+      clock_of_go2(h, W.udivmod(r, 60), nano)
 
 def clock_of(sod: U32, nano: U32) -> A.CypherClock:
-  clock_of_go(udivmod(sod, 3600), nano)
+  clock_of_go(W.udivmod(sod, 3600), nano)
 
 def clock_midnight() -> A.CypherClock:
   A.cypher_hms{0, 0, 0, 0}
 
 # a day (since the epoch), the second of that day and the nanosecond of that second
 type Mo is Data:
-  mo{day: A.CypherI64, sod: U32, nano: U32}
+  mo{day: W.W64, sod: U32, nano: U32}
 
 def mo_of(date: A.CypherDate, +clock: A.CypherClock) -> Mo:
   mo{date_epoch(date), clock_sod(clock), clock_nano(clock)}
@@ -524,14 +307,14 @@ def mo_clock(m: Mo) -> A.CypherClock:
     case mo{_, sod, nano}:
       clock_of(sod, nano)
 
-def mo_shift_fix(neg: Bool, over: Bool, day: A.CypherI64, +s: U32, nano: U32) -> Mo:
+def mo_shift_fix(neg: Bool, over: Bool, day: W.W64, +s: U32, nano: U32) -> Mo:
   match neg:
     case True{}:
-      mo{i64_sub(day, i64_u32(1)), U32.add(s, 86400), nano}
+      mo{W.w_sub(day, W.W64{0, 1}), U32.add(s, 86400), nano}
     case False{}:
       match over:
         case True{}:
-          mo{i64_add(day, i64_u32(1)), U32.sub(s, 86400), nano}
+          mo{W.w_add(day, W.W64{0, 1}), U32.sub(s, 86400), nano}
         case False{}:
           mo{day, s, nano}
 
@@ -540,18 +323,18 @@ def mo_shift(m: Mo, delta: U32) -> Mo:
   match m:
     case mo{day, sod, nano}:
       +s = U32.add(sod, delta)
-      mo_shift_fix(i32_neg(s), U32.is_ge(s, 86400), day, s, nano)
+      mo_shift_fix(W.i32_neg(s), U32.is_ge(s, 86400), day, s, nano)
 
-def mo_add_secs_fin(day: A.CypherI64, v: Q64, nano: U32) -> Mo:
+def mo_add_secs_fin(day: W.W64, v: W.Q64, nano: U32) -> Mo:
   match v:
-    case q64{q, r}:
-      mo{i64_add(day, q), r, nano}
+    case W.q64{q, r}:
+      mo{W.w_add(day, q), r, nano}
 
 # moved by any number of seconds
-def mo_add_secs(m: Mo, secs: A.CypherI64) -> Mo:
+def mo_add_secs(m: Mo, secs: W.W64) -> Mo:
   match m:
     case mo{day, sod, nano}:
-      mo_add_secs_fin(day, i64_floordiv(i64_add(i64_u32(sod), secs), 86400), nano)
+      mo_add_secs_fin(day, W.i64_floordiv(W.w_add(W.W64{0, sod}, secs), 86400), nano)
 
 def mo_add_nanos_fix(over: Bool, m: Mo) -> Mo:
   match over:
@@ -572,7 +355,7 @@ def mo_add_nanos(m: Mo, n: U32) -> Mo:
 def mo_cmp_go(c: Cmp, as: U32, an: U32, bs: U32, bn: U32) -> Cmp:
   match c:
     case EQ{}:
-      i64_cmp_go(U32.cmp(as, bs), an, bn)
+      W.i64_cmp_go(U32.cmp(as, bs), an, bn)
     case LT{}:
       LT{}
     case GT{}:
@@ -581,12 +364,9 @@ def mo_cmp_go(c: Cmp, as: U32, an: U32, bs: U32, bn: U32) -> Cmp:
 def mo_cmp(a: Mo, b: Mo) -> Cmp:
   match a b:
     case mo{ad, as, an} mo{bd, bs, bn}:
-      mo_cmp_go(i64_cmp(ad, bd), as, an, bs, bn)
+      mo_cmp_go(W.i64_cmp(ad, bd), as, an, bs, bn)
 
 # --- Formatting -----------------------------------------------------------------
-
-def digit_char(d: U32) -> Char:
-  Char.from_u32(U32.add(48, d))
 
 def zeros_go(k: Nat, s: String) -> String:
   match k:
@@ -602,13 +382,13 @@ def pad_to(+s: String, w: Nat) -> String:
 def show_pad(n: U32, w: Nat) -> String:
   pad_to(U32.show(n), w)
 
-def show2_go(v: QR) -> String:
+def show2_go(v: W.QR) -> String:
   match v:
-    case qr{t, u}:
-      SCon{digit_char(t), SCon{digit_char(u), SNil{}}}
+    case W.qr{t, u}:
+      SCon{W.digit_char(t), SCon{W.digit_char(u), SNil{}}}
 
 def show2(n: U32) -> String:
-  show2_go(udivmod(n, 10))
+  show2_go(W.udivmod(n, 10))
 
 def show_year_big(neg: Bool, a: U32) -> String:
   match neg:
@@ -623,7 +403,7 @@ def show_year_go(+neg: Bool, +a: U32) -> String:
     show_year_big(neg, a))
 
 def show_year(+y: U32) -> String:
-  show_year_go(i32_neg(y), i32_abs(y))
+  show_year_go(W.i32_neg(y), W.i32_abs(y))
 
 def show_date(d: A.CypherDate) -> String:
   match d:
@@ -631,8 +411,8 @@ def show_date(d: A.CypherDate) -> String:
       String.append(show_year(y), SCon{'-', String.append(show2(m), SCon{'-', show2(x)})})
 
 def show_fraction(+n: U32) -> String:
-  Bool.pick(String, U32.is_zero(umod(n, 1000000)), show_pad(udiv(n, 1000000), 3n),
-    Bool.pick(String, U32.is_zero(umod(n, 1000)), show_pad(udiv(n, 1000), 6n), show_pad(n, 9n)))
+  Bool.pick(String, U32.is_zero(W.umod(n, 1000000)), show_pad(W.udiv(n, 1000000), 3n),
+    Bool.pick(String, U32.is_zero(W.umod(n, 1000)), show_pad(W.udiv(n, 1000), 6n), show_pad(n, 9n)))
 
 def show_seconds(+s: U32, +n: U32) -> String:
   Bool.pick(String, Bool.and(U32.is_zero(s), U32.is_zero(n)), "",
@@ -644,14 +424,14 @@ def show_clock(c: A.CypherClock) -> String:
     case A.cypher_hms{h, m, s, n}:
       String.append(show2(h), SCon{':', String.append(show2(m), show_seconds(s, n))})
 
-def show_offset_go(neg: Bool, v: QR, +s: U32) -> String:
+def show_offset_go(neg: Bool, v: W.QR, +s: U32) -> String:
   match v:
-    case qr{h, m}:
+    case W.qr{h, m}:
       SCon{Bool.pick(Char, neg, '-', '+'), String.append(show2(h), SCon{':', String.append(show2(m), Bool.pick(String, U32.is_zero(s), "", SCon{':', show2(s)}))})}
 
 def show_offset_nz(+off: U32) -> String:
-  +a = i32_abs(off)
-  show_offset_go(i32_neg(off), udivmod(udiv(a, 60), 60), umod(a, 60))
+  +a = W.i32_abs(off)
+  show_offset_go(W.i32_neg(off), W.udivmod(W.udiv(a, 60), 60), W.umod(a, 60))
 
 # Z, +HH:MM or +HH:MM:SS
 def show_offset(+off: U32) -> String:
@@ -660,26 +440,8 @@ def show_offset(+off: U32) -> String:
 def show_zone(+zone: String) -> String:
   Bool.pick(String, String.is_empty(zone), "", SCon{'[', String.append(zone, "]")})
 
-def u64_show_go(n: Nat, +x: A.CypherI64, acc: String) -> String:
-  match n:
-    case 0n:
-      acc
-    case 1n+p:
-      +v = u64_divmod(x, 10)
-      +q = q64_q(v)
-      +s = {SCon{digit_char(q64_r(v)), acc} : String}
-      Bool.pick(String, i64_is_zero(q), s, u64_show_go(p, q, s))
-
-def i64_show_mag(m: A.CypherI64) -> String:
-  match m:
-    case A.cypher_i64{+hi, +lo}:
-      Bool.pick(String, U32.is_zero(hi), U32.show(lo), u64_show_go(20n, A.cypher_i64{hi, lo}, ""))
-
-def i64_show(+x: A.CypherI64) -> String:
-  String.append(Bool.pick(String, i64_is_neg(x), "-", ""), i64_show_mag(i64_abs(x)))
-
-def dur_part(+x: A.CypherI64, unit: Char) -> String:
-  Bool.pick(String, i64_is_zero(x), "", String.append(i64_show(x), SCon{unit, SNil{}}))
+def dur_part(+x: W.W64, unit: Char) -> String:
+  Bool.pick(String, W.w_is_zero(x), "", String.append(W.i64_show(x), SCon{unit, SNil{}}))
 
 def drop_zeros(s: String) -> String:
   match s:
@@ -692,21 +454,21 @@ def drop_zeros(s: String) -> String:
 def dur_fraction(n: U32) -> String:
   SCon{'.', String.reverse(drop_zeros(String.reverse(show_pad(n, 9n))))}
 
-def dur_secs_part(+s: A.CypherI64, +nneg: Bool, +nmag: U32) -> String:
+def dur_secs_part(+s: W.W64, +nneg: Bool, +nmag: U32) -> String:
   +frac = Bool.pick(String, U32.is_zero(nmag), "", dur_fraction(nmag))
-  Bool.pick(String, Bool.not(i64_is_zero(s)), String.append(i64_show(s), String.append(frac, "S")),
+  Bool.pick(String, Bool.not(W.w_is_zero(s)), String.append(W.i64_show(s), String.append(frac, "S")),
     Bool.pick(String, U32.is_zero(nmag), "", String.append(Bool.pick(String, nneg, "-0", "0"), String.append(frac, "S"))))
 
-def dur_time_part(+s: A.CypherI64, +nneg: Bool, +nmag: U32) -> String:
-  +h = i64_tdiv(s, 3600)
-  +m = i64_tdiv(t64_r(h), 60)
-  String.append(dur_part(t64_q(h), 'H'), String.append(dur_part(t64_q(m), 'M'), dur_secs_part(t64_r(m), nneg, nmag)))
+def dur_time_part(+s: W.W64, +nneg: Bool, +nmag: U32) -> String:
+  +h = W.i64_tdiv(s, 3600)
+  +m = W.i64_tdiv(W.t64_r(h), 60)
+  String.append(dur_part(W.t64_q(h), 'H'), String.append(dur_part(W.t64_q(m), 'M'), dur_secs_part(W.t64_r(m), nneg, nmag)))
 
-def dur_time(+secs: A.CypherI64, +nanos: U32) -> String:
-  +adjust = Bool.and(i64_is_neg(secs), Bool.not(U32.is_zero(nanos)))
-  Bool.pick(String, Bool.and(i64_is_zero(secs), U32.is_zero(nanos)), "",
+def dur_time(+secs: W.W64, +nanos: U32) -> String:
+  +adjust = Bool.and(W.i64_is_neg(secs), Bool.not(U32.is_zero(nanos)))
+  Bool.pick(String, Bool.and(W.w_is_zero(secs), U32.is_zero(nanos)), "",
     SCon{'T', dur_time_part(
-      Bool.pick(A.CypherI64, adjust, i64_add(secs, i64_u32(1)), secs),
+      Bool.pick(W.W64, adjust, W.w_add(secs, W.W64{0, 1}), secs),
       adjust,
       Bool.pick(U32, adjust, U32.sub(1000000000, nanos), nanos))})
 
@@ -717,7 +479,7 @@ def show_duration_body(+body: String) -> String:
 def show_duration(d: A.CypherDuration) -> String:
   match d:
     case A.cypher_dur{+months, days, secs, nanos}:
-      show_duration_body(String.append(dur_part(i64_tquot(months, 12), 'Y'), String.append(dur_part(i64_trem(months, 12), 'M'), String.append(dur_part(days, 'D'), dur_time(secs, nanos)))))
+      show_duration_body(String.append(dur_part(W.i64_tquot(months, 12), 'Y'), String.append(dur_part(W.i64_trem(months, 12), 'M'), String.append(dur_part(days, 'D'), dur_time(secs, nanos)))))
 
 def show_local_datetime(date: A.CypherDate, clock: A.CypherClock) -> String:
   String.append(show_date(date), SCon{'T', show_clock(clock)})
@@ -764,7 +526,7 @@ def mo_lt(a: Mo, b: Mo) -> Bool:
   Cmp.is_lt(mo_cmp(a, b))
 
 def zy_fixed(+off: U32) -> ZoneYear:
-  zone_year{off, off, False{}, mo{i64_zero(), 0, 0}, mo{i64_zero(), 0, 0}}
+  zone_year{off, off, False{}, mo{W.W64{0, 0}, 0, 0}, mo{W.W64{0, 0}, 0, 0}}
 
 def zy_in_dst(zy: ZoneYear, +u: Mo) -> Bool:
   match zy:
@@ -789,63 +551,63 @@ def zy_offset_at(+zy: ZoneYear, u: Mo) -> U32:
   Bool.pick(U32, zy_in_dst(zy, u), zy_dst(zy), zy_std(zy))
 
 # 0 (Monday) to 6 (Sunday)
-def dow0(+z: A.CypherI64) -> U32:
-  q64_r(i64_floordiv(i64_add(z, i64_u32(3)), 7))
+def dow0(+z: W.W64) -> U32:
+  W.q64_r(W.i64_floordiv(W.w_add(z, W.W64{0, 3}), 7))
 
-def year_day(J: A.CypherI64, leap: Bool, +m: U32, d: U32) -> A.CypherI64:
-  i64_add(J, i64_u32(U32.add(days_before_month(leap, m), U32.sub(d, 1))))
+def year_day(J: W.W64, leap: Bool, +m: U32, d: U32) -> W.W64:
+  W.w_add(J, W.W64{0, U32.add(days_before_month(leap, m), U32.sub(d, 1))})
 
-def last_sunday(J: A.CypherI64, +leap: Bool, +m: U32) -> A.CypherI64:
+def last_sunday(J: W.W64, +leap: Bool, +m: U32) -> W.W64:
   +e = year_day(J, leap, m, days_in_month(leap, m))
-  i64_sub(e, i64_u32(umod(U32.add(dow0(e), 1), 7)))
+  W.w_sub(e, W.W64{0, W.umod(U32.add(dow0(e), 1), 7)})
 
-def sunday_from(J: A.CypherI64, leap: Bool, m: U32, d: U32) -> A.CypherI64:
+def sunday_from(J: W.W64, leap: Bool, m: U32, d: U32) -> W.W64:
   +e = year_day(J, leap, m, d)
-  i64_add(e, i64_u32(U32.sub(6, dow0(e))))
+  W.w_add(e, W.W64{0, U32.sub(6, dow0(e))})
 
-def at(day: A.CypherI64, sod: U32) -> Mo:
+def at(day: W.W64, sod: U32) -> Mo:
   mo{day, sod, 0}
 
 # the European Union's rule: last Sunday of March to last Sunday of October, at 01:00 UTC
-def zy_eu(+J: A.CypherI64, +leap: Bool, +std: U32, end_month: U32) -> ZoneYear:
+def zy_eu(+J: W.W64, +leap: Bool, +std: U32, end_month: U32) -> ZoneYear:
   zone_year{std, U32.add(std, 3600), False{}, at(last_sunday(J, leap, 3), 3600), at(last_sunday(J, leap, end_month), 3600)}
 
 def zy_stockholm(+y: U32) -> ZoneYear:
   +J = days_from_civil(y, 1, 1)
   +leap = is_leap(y)
-  Bool.pick(ZoneYear, FL.s_lt(y, 1893), zy_fixed(3208),
-  Bool.pick(ZoneYear, FL.s_lt(y, 1980), zy_fixed(3600),
-  Bool.pick(ZoneYear, FL.s_lt(y, 1996), zy_eu(J, leap, 3600, 9), zy_eu(J, leap, 3600, 10))))
+  Bool.pick(ZoneYear, W.s_lt(y, 1893), zy_fixed(3208),
+  Bool.pick(ZoneYear, W.s_lt(y, 1980), zy_fixed(3600),
+  Bool.pick(ZoneYear, W.s_lt(y, 1996), zy_eu(J, leap, 3600, 9), zy_eu(J, leap, 3600, 10))))
 
 def zy_london(+y: U32) -> ZoneYear:
   +J = days_from_civil(y, 1, 1)
   +leap = is_leap(y)
-  Bool.pick(ZoneYear, FL.s_lt(y, 1972), zy_fixed(0),
-  Bool.pick(ZoneYear, FL.s_lt(y, 1981), zone_year{0, 3600, False{}, at(sunday_from(J, leap, 3, 16), 7200), at(sunday_from(J, leap, 10, 23), 7200)},
-  Bool.pick(ZoneYear, FL.s_lt(y, 1990), zone_year{0, 3600, False{}, at(last_sunday(J, leap, 3), 3600), at(sunday_from(J, leap, 10, 23), 3600)},
-  Bool.pick(ZoneYear, FL.s_lt(y, 1996), zone_year{0, 3600, False{}, at(last_sunday(J, leap, 3), 3600), at(sunday_from(J, leap, 10, 22), 3600)},
+  Bool.pick(ZoneYear, W.s_lt(y, 1972), zy_fixed(0),
+  Bool.pick(ZoneYear, W.s_lt(y, 1981), zone_year{0, 3600, False{}, at(sunday_from(J, leap, 3, 16), 7200), at(sunday_from(J, leap, 10, 23), 7200)},
+  Bool.pick(ZoneYear, W.s_lt(y, 1990), zone_year{0, 3600, False{}, at(last_sunday(J, leap, 3), 3600), at(sunday_from(J, leap, 10, 23), 3600)},
+  Bool.pick(ZoneYear, W.s_lt(y, 1996), zone_year{0, 3600, False{}, at(last_sunday(J, leap, 3), 3600), at(sunday_from(J, leap, 10, 22), 3600)},
     zy_eu(J, leap, 0, 10)))))
 
-def zy_us(+std: U32, start: A.CypherI64, end: A.CypherI64) -> ZoneYear:
+def zy_us(+std: U32, start: W.W64, end: W.W64) -> ZoneYear:
   zone_year{std, U32.add(std, 3600), False{}, at(start, U32.sub(7200, std)), at(end, U32.sub(3600, std))}
 
 def zy_new_york(+y: U32) -> ZoneYear:
   +J = days_from_civil(y, 1, 1)
   +leap = is_leap(y)
   +std = {4294949296 : U32}
-  Bool.pick(ZoneYear, FL.s_lt(y, 1967), zy_fixed(std),
+  Bool.pick(ZoneYear, W.s_lt(y, 1967), zy_fixed(std),
   Bool.pick(ZoneYear, U32.is_eq(y, 1974), zy_us(std, sunday_from(J, leap, 1, 6), last_sunday(J, leap, 10)),
   Bool.pick(ZoneYear, U32.is_eq(y, 1975), zy_us(std, sunday_from(J, leap, 2, 23), last_sunday(J, leap, 10)),
-  Bool.pick(ZoneYear, FL.s_lt(y, 1987), zy_us(std, last_sunday(J, leap, 4), last_sunday(J, leap, 10)),
-  Bool.pick(ZoneYear, FL.s_lt(y, 2007), zy_us(std, sunday_from(J, leap, 4, 1), last_sunday(J, leap, 10)),
+  Bool.pick(ZoneYear, W.s_lt(y, 1987), zy_us(std, last_sunday(J, leap, 4), last_sunday(J, leap, 10)),
+  Bool.pick(ZoneYear, W.s_lt(y, 2007), zy_us(std, sunday_from(J, leap, 4, 1), last_sunday(J, leap, 10)),
     zy_us(std, sunday_from(J, leap, 3, 8), sunday_from(J, leap, 11, 1)))))))
 
 def zy_honolulu(+y: U32) -> ZoneYear:
-  Bool.pick(ZoneYear, FL.s_lt(y, 1896), zy_fixed(4294929410),
-  Bool.pick(ZoneYear, FL.s_lt(y, 1947), zy_fixed(4294929496), zy_fixed(4294931296)))
+  Bool.pick(ZoneYear, W.s_lt(y, 1896), zy_fixed(4294929410),
+  Bool.pick(ZoneYear, W.s_lt(y, 1947), zy_fixed(4294929496), zy_fixed(4294931296)))
 
 def eucla(start: U32, end: U32) -> ZoneYear:
-  zone_year{31500, 35100, True{}, at(i64_u32(start), 64800), at(i64_u32(end), 64800)}
+  zone_year{31500, 35100, True{}, at(W.W64{0, start}, 64800), at(W.W64{0, end}, 64800)}
 
 def zy_eucla(+y: U32) -> ZoneYear:
   match y:
@@ -888,26 +650,26 @@ def zone_resolve(+zy: ZoneYear, +l: Mo) -> Resolved:
 # --- Durations --------------------------------------------------------------------
 
 def dur_zero() -> A.CypherDuration:
-  A.cypher_dur{i64_zero(), i64_zero(), i64_zero(), 0}
+  A.cypher_dur{W.W64{0, 0}, W.W64{0, 0}, W.W64{0, 0}, 0}
 
-def dur_fin(m: A.CypherI64, d: A.CypherI64, s: A.CypherI64, v: Q64) -> A.CypherDuration:
+def dur_fin(m: W.W64, d: W.W64, s: W.W64, v: W.Q64) -> A.CypherDuration:
   match v:
-    case q64{q, r}:
-      A.cypher_dur{m, d, i64_add(s, q), r}
+    case W.q64{q, r}:
+      A.cypher_dur{m, d, W.w_add(s, q), r}
 
 # months, days, seconds, nanoseconds: the nanoseconds carried into the seconds
-def dur_norm(m: A.CypherI64, d: A.CypherI64, s: A.CypherI64, n: A.CypherI64) -> A.CypherDuration:
-  dur_fin(m, d, s, i64_floordiv(n, 1000000000))
+def dur_norm(m: W.W64, d: W.W64, s: W.W64, n: W.W64) -> A.CypherDuration:
+  dur_fin(m, d, s, W.i64_floordiv(n, 1000000000))
 
 def dur_add(a: A.CypherDuration, b: A.CypherDuration) -> A.CypherDuration:
   match a b:
     case A.cypher_dur{am, ad, as, an} A.cypher_dur{bm, bd, bs, bn}:
-      dur_norm(i64_add(am, bm), i64_add(ad, bd), i64_add(as, bs), i64_u32(U32.add(an, bn)))
+      dur_norm(W.w_add(am, bm), W.w_add(ad, bd), W.w_add(as, bs), W.W64{0, U32.add(an, bn)})
 
 def dur_neg(a: A.CypherDuration) -> A.CypherDuration:
   match a:
     case A.cypher_dur{m, d, s, n}:
-      dur_norm(i64_neg(m), i64_neg(d), i64_neg(s), i64_neg(i64_u32(n)))
+      dur_norm(W.i64_neg(m), W.i64_neg(d), W.i64_neg(s), W.i64_neg(W.W64{0, n}))
 
 def f64_avg_month_nanos() -> FL.F64:
   FL.F64{1126346618, 3898337280}
@@ -918,36 +680,36 @@ def f64_day_nanos() -> FL.F64:
 def f64_e9() -> FL.F64:
   FL.F64{1104006501, 0}
 
-def i64_of_mag(neg: Bool, w: FL.W64) -> A.CypherI64:
+def i64_of_mag(neg: Bool, w: W.W64) -> W.W64:
   match w:
-    case FL.W64{+hi, +lo}:
-      Bool.pick(A.CypherI64, neg, i64_neg(A.cypher_i64{hi, lo}), A.cypher_i64{hi, lo})
+    case W.W64{+hi, +lo}:
+      Bool.pick(W.W64, neg, W.i64_neg(W.W64{hi, lo}), W.W64{hi, lo})
 
-def i64_of_mag_opt(neg: Bool, w: Maybe<&2, FL.W64>) -> A.CypherI64:
+def i64_of_mag_opt(neg: Bool, w: Maybe<&2, W.W64>) -> W.W64:
   match w:
     case Some{x}:
       i64_of_mag(neg, x)
     case None{}:
-      i64_zero()
+      W.W64{0, 0}
 
 # toward zero (Java's (long) cast; 0 out of range)
-def f64_to_i64(+x: FL.F64) -> A.CypherI64:
+def f64_to_i64(+x: FL.F64) -> W.W64:
   i64_of_mag_opt(FL.is_neg(x), FL.to_w64(x))
 
-def f64_of_mag(neg: Bool, m: A.CypherI64) -> FL.F64:
+def f64_of_mag(neg: Bool, m: W.W64) -> FL.F64:
   match m:
-    case A.cypher_i64{hi, lo}:
-      FL.from_w64(neg, FL.W64{hi, lo})
+    case W.W64{hi, lo}:
+      FL.from_w64(neg, W.W64{hi, lo})
 
-def i64_to_f64(+x: A.CypherI64) -> FL.F64:
-  f64_of_mag(i64_is_neg(x), i64_abs(x))
+def i64_to_f64(+x: W.W64) -> FL.F64:
+  f64_of_mag(W.i64_is_neg(x), W.i64_abs(x))
 
-def approx_secs(+m: A.CypherI64, +d: A.CypherI64, +s: FL.F64, +n: FL.F64) -> A.CypherDuration:
+def approx_secs(+m: W.W64, +d: W.W64, +s: FL.F64, +n: FL.F64) -> A.CypherDuration:
   +sl = f64_to_i64(s)
   +sdiff = FL.sub(FL.mul(f64_e9(), s), FL.mul(f64_e9(), i64_to_f64(sl)))
   dur_norm(m, d, sl, f64_to_i64(FL.add(n, sdiff)))
 
-def approx_days(+m: A.CypherI64, +d: FL.F64, +s: FL.F64, +n: FL.F64) -> A.CypherDuration:
+def approx_days(+m: W.W64, +d: FL.F64, +s: FL.F64, +n: FL.F64) -> A.CypherDuration:
   +dl = f64_to_i64(d)
   +ddiff = FL.sub(FL.mul(f64_day_nanos(), d), FL.mul(f64_day_nanos(), i64_to_f64(dl)))
   approx_secs(m, dl, FL.add(s, FL.div(ddiff, f64_e9())), n)
@@ -972,20 +734,13 @@ def dur_scale(d: A.CypherDuration, +f: FL.F64, +divide: Bool) -> A.CypherDuratio
     case A.cypher_dur{m, dd, s, n}:
       approximate(f64_scale(divide, i64_to_f64(m), f), f64_scale(divide, i64_to_f64(dd), f), f64_scale(divide, i64_to_f64(s), f), f64_scale(divide, FL.from_u32(n), f))
 
-def i64_mul_i64(+a: A.CypherI64, b: A.CypherI64) -> A.CypherI64:
-  match b:
-    case A.cypher_i64{bh, bl}:
-      i64_add(i64_mul_u32(a, bl), A.cypher_i64{U32.mul(i64_lo(a), bh), 0})
-
-# --- Text: digits ----------------------------------------------------------------
-
 type Digits is Data:
   digits{value: U32, count: U32, rest: String}
 
-def dur_mul_int(d: A.CypherDuration, +k: A.CypherI64) -> A.CypherDuration:
+def dur_mul_int(d: A.CypherDuration, +k: W.W64) -> A.CypherDuration:
   match d:
     case A.cypher_dur{m, dd, s, n}:
-      dur_norm(i64_mul_i64(m, k), i64_mul_i64(dd, k), i64_mul_i64(s, k), i64_mul_i64(i64_u32(n), k))
+      dur_norm(W.i64_mul_i64(m, k), W.i64_mul_i64(dd, k), W.i64_mul_i64(s, k), W.i64_mul_i64(W.W64{0, n}, k))
 
 def is_digit_char(+c: Char) -> Bool:
   Bool.and(U32.is_ge(Char.to_u32(c), 48), U32.is_le(Char.to_u32(c), 57))
@@ -1087,7 +842,7 @@ def dp_long(+y: U32, text: String) -> Maybe<&2, DateParse>:
 def dp_short_num(+y: U32, v: Digits) -> Maybe<&2, DateParse>:
   match v:
     case digits{+x, +c, +rest}:
-      Bool.pick(Maybe<&2, DateParse>, U32.is_eq(c, 4), Some{date_parse{A.cypher_ymd{y, udiv(x, 100), umod(x, 100)}, rest}},
+      Bool.pick(Maybe<&2, DateParse>, U32.is_eq(c, 4), Some{date_parse{A.cypher_ymd{y, W.udiv(x, 100), W.umod(x, 100)}, rest}},
       Bool.pick(Maybe<&2, DateParse>, U32.is_eq(c, 3), Some{date_parse{date_of_ordinal(y, x), rest}},
       Bool.pick(Maybe<&2, DateParse>, U32.is_eq(c, 2), Some{date_parse{A.cypher_ymd{y, x, 1}, rest}}, None{})))
 
@@ -1359,7 +1114,7 @@ def dt_convert(v: A.CypherValue, spec: ZoneSpec) -> TResult:
 def spec_offset_named(zy: Maybe<&2, ZoneYear>) -> Maybe<&2, U32>:
   match zy:
     case Some{z}:
-      Some{zy_offset_at(z, at(i64_zero(), 43200))}
+      Some{zy_offset_at(z, at(W.W64{0, 0}, 43200))}
     case None{}:
       None{}
 
@@ -1374,7 +1129,7 @@ def spec_offset(spec: ZoneSpec) -> Maybe<&2, U32>:
       spec_offset_named(zone_year_of(n, 1970))
 
 def clock_shift(+c: A.CypherClock, delta: U32) -> A.CypherClock:
-  mo_clock(mo_add_secs(mo{i64_zero(), clock_sod(c), clock_nano(c)}, i64_i32(delta)))
+  mo_clock(mo_add_secs(mo{W.W64{0, 0}, clock_sod(c), clock_nano(c)}, W.i64_i32(delta)))
 
 # --- Parts of values ---------------------------------------------------------------------
 
@@ -1611,9 +1366,9 @@ def bc_part(b: Maybe<&2, A.CypherClock>, which: U32) -> Maybe<&2, U32>:
         case 1: Some{m}
         case 2: Some{s}
         case 3: Some{n}
-        case 4: Some{udiv(n, 1000000)}
-        case 5: Some{umod(udiv(n, 1000), 1000)}
-        case _: Some{umod(n, 1000)}
+        case 4: Some{W.udiv(n, 1000000)}
+        case 5: Some{W.umod(W.udiv(n, 1000), 1000)}
+        case _: Some{W.umod(n, 1000)}
     case None{}:
       None{}
 
@@ -1810,14 +1565,14 @@ def now_value(kind: TKind) -> A.CypherValue:
 
 # --- Durations from fields ----------------------------------------------------------
 
-def int64_of_parts(m: Maybe<&2, I.CypherIntegerParts>) -> A.CypherI64:
+def int64_of_parts(m: Maybe<&2, I.CypherIntegerParts>) -> W.W64:
   match m:
     case Some{I.cypher_integer_parts{neg, +hi, +lo}}:
-      Bool.pick(A.CypherI64, neg, i64_neg(A.cypher_i64{hi, lo}), A.cypher_i64{hi, lo})
+      Bool.pick(W.W64, neg, W.i64_neg(W.W64{hi, lo}), W.W64{hi, lo})
     case None{}:
-      i64_zero()
+      W.W64{0, 0}
 
-def int64_of(v: A.CypherValue) -> A.CypherI64:
+def int64_of(v: A.CypherValue) -> W.W64:
   int64_of_parts(I.to_parts(v))
 
 def f64_of(+v: A.CypherValue) -> FL.F64:
@@ -1842,22 +1597,22 @@ def any_float(entries: List<&2, A.CypherMapEntry>) -> Bool:
       Bool.or(is_float(v), any_float(rest))
 
 type DAcc is Data:
-  dacc{m: A.CypherI64, d: A.CypherI64, s: A.CypherI64, n: A.CypherI64}
+  dacc{m: W.W64, d: W.W64, s: W.W64, n: W.W64}
 
-def dacc_add(acc: DAcc, +k: String, +x: A.CypherI64) -> DAcc:
+def dacc_add(acc: DAcc, +k: String, +x: W.W64) -> DAcc:
   match acc:
     case dacc{+m, +d, +s, +n}:
-      Bool.pick(DAcc, String.eq(k, "years"), dacc{i64_add(m, i64_mul_u32(x, 12)), d, s, n},
-      Bool.pick(DAcc, String.eq(k, "quarters"), dacc{i64_add(m, i64_mul_u32(x, 3)), d, s, n},
-      Bool.pick(DAcc, String.eq(k, "months"), dacc{i64_add(m, x), d, s, n},
-      Bool.pick(DAcc, String.eq(k, "weeks"), dacc{m, i64_add(d, i64_mul_u32(x, 7)), s, n},
-      Bool.pick(DAcc, String.eq(k, "days"), dacc{m, i64_add(d, x), s, n},
-      Bool.pick(DAcc, String.eq(k, "hours"), dacc{m, d, i64_add(s, i64_mul_u32(x, 3600)), n},
-      Bool.pick(DAcc, String.eq(k, "minutes"), dacc{m, d, i64_add(s, i64_mul_u32(x, 60)), n},
-      Bool.pick(DAcc, String.eq(k, "seconds"), dacc{m, d, i64_add(s, x), n},
-      Bool.pick(DAcc, String.eq(k, "milliseconds"), dacc{m, d, s, i64_add(n, i64_mul_u32(x, 1000000))},
-      Bool.pick(DAcc, String.eq(k, "microseconds"), dacc{m, d, s, i64_add(n, i64_mul_u32(x, 1000))},
-      Bool.pick(DAcc, String.eq(k, "nanoseconds"), dacc{m, d, s, i64_add(n, x)}, dacc{m, d, s, n})))))))))))
+      Bool.pick(DAcc, String.eq(k, "years"), dacc{W.w_add(m, W.i64_mul_u32(x, 12)), d, s, n},
+      Bool.pick(DAcc, String.eq(k, "quarters"), dacc{W.w_add(m, W.i64_mul_u32(x, 3)), d, s, n},
+      Bool.pick(DAcc, String.eq(k, "months"), dacc{W.w_add(m, x), d, s, n},
+      Bool.pick(DAcc, String.eq(k, "weeks"), dacc{m, W.w_add(d, W.i64_mul_u32(x, 7)), s, n},
+      Bool.pick(DAcc, String.eq(k, "days"), dacc{m, W.w_add(d, x), s, n},
+      Bool.pick(DAcc, String.eq(k, "hours"), dacc{m, d, W.w_add(s, W.i64_mul_u32(x, 3600)), n},
+      Bool.pick(DAcc, String.eq(k, "minutes"), dacc{m, d, W.w_add(s, W.i64_mul_u32(x, 60)), n},
+      Bool.pick(DAcc, String.eq(k, "seconds"), dacc{m, d, W.w_add(s, x), n},
+      Bool.pick(DAcc, String.eq(k, "milliseconds"), dacc{m, d, s, W.w_add(n, W.i64_mul_u32(x, 1000000))},
+      Bool.pick(DAcc, String.eq(k, "microseconds"), dacc{m, d, s, W.w_add(n, W.i64_mul_u32(x, 1000))},
+      Bool.pick(DAcc, String.eq(k, "nanoseconds"), dacc{m, d, s, W.w_add(n, x)}, dacc{m, d, s, n})))))))))))
 
 def dur_ints(entries: List<&2, A.CypherMapEntry>, acc: DAcc) -> DAcc:
   match entries:
@@ -1909,7 +1664,7 @@ def dur_entries_go(fl: Bool, entries: List<&2, A.CypherMapEntry>) -> A.CypherDur
     case True{}:
       dur_of_floats(dur_floats(entries, facc{FL.zero(False{}), FL.zero(False{}), FL.zero(False{}), FL.zero(False{})}))
     case False{}:
-      dur_of_ints(dur_ints(entries, dacc{i64_zero(), i64_zero(), i64_zero(), i64_zero()}))
+      dur_of_ints(dur_ints(entries, dacc{W.W64{0, 0}, W.W64{0, 0}, W.W64{0, 0}, W.W64{0, 0}}))
 
 # duration({years: .., months: .., ..., nanoseconds: ..}): exact for integers, else approximated
 def dur_of_entries(+entries: List<&2, A.CypherMapEntry>) -> A.CypherDuration:
@@ -2110,10 +1865,10 @@ def duration_of_text(text: String) -> TResult:
 
 # --- Arithmetic ---------------------------------------------------------------------
 
-def clock_plus(+c: A.CypherClock, s: A.CypherI64, n: U32) -> A.CypherClock:
-  mo_clock(mo_add_nanos(mo_add_secs(mo{i64_zero(), clock_sod(c), clock_nano(c)}, s), n))
+def clock_plus(+c: A.CypherClock, s: W.W64, n: U32) -> A.CypherClock:
+  mo_clock(mo_add_nanos(mo_add_secs(mo{W.W64{0, 0}, clock_sod(c), clock_nano(c)}, s), n))
 
-def mo_plus(m: Mo, s: A.CypherI64, n: U32) -> Mo:
+def mo_plus(m: Mo, s: W.W64, n: U32) -> Mo:
   mo_add_nanos(mo_add_secs(m, s), n)
 
 def ldt_of_mo(+m: Mo) -> A.CypherValue:
@@ -2122,27 +1877,27 @@ def ldt_of_mo(+m: Mo) -> A.CypherValue:
 def dt_of_mo(+m: Mo, off: U32, zone: String) -> A.CypherValue:
   A.cypher_datetime{mo_date(m), mo_clock(m), off, zone}
 
-def dt_plus_instant(v: A.CypherValue, s: A.CypherI64, n: U32) -> TResult:
+def dt_plus_instant(v: A.CypherValue, s: W.W64, n: U32) -> TResult:
   match v:
     case A.cypher_datetime{+d, c, o, +z}:
       dt_at_utc(mo_plus(dt_utc(d, c, o), s, n), zs_named{z}, date_year(d))
     case _:
       t_ok{v}
 
-def dt_plus(+date: A.CypherDate, +clock: A.CypherClock, +off: U32, +zone: String, +s: A.CypherI64, +n: U32) -> TResult:
+def dt_plus(+date: A.CypherDate, +clock: A.CypherClock, +off: U32, +zone: String, +s: W.W64, +n: U32) -> TResult:
   Bool.pick(TResult, String.is_empty(zone),
     t_ok{dt_of_mo(mo_plus(mo_of(date, clock), s, n), off, zone)},
     t_bind(mk_datetime(date, clock, zs_named{zone}), v => dt_plus_instant(v, s, n)))
 
-def date_plus(d: A.CypherDate, m: A.CypherI64, days: A.CypherI64) -> A.CypherDate:
+def date_plus(d: A.CypherDate, m: W.W64, days: W.W64) -> A.CypherDate:
   date_add_days(date_add_months(d, m), days)
 
 # Neo4j's DurationValue.addTo: months, then days, then seconds and nanoseconds
 # (a date takes the seconds as whole days: dd)
-def plus_value(v: A.CypherValue, +m: A.CypherI64, +d: A.CypherI64, dd: A.CypherI64, +s: A.CypherI64, +n: U32) -> TResult:
+def plus_value(v: A.CypherValue, +m: W.W64, +d: W.W64, dd: W.W64, +s: W.W64, +n: U32) -> TResult:
   match v:
     case A.cypher_date{x}:
-      t_ok{A.cypher_date{date_plus(x, m, i64_add(d, dd))}}
+      t_ok{A.cypher_date{date_plus(x, m, W.w_add(d, dd))}}
     case A.cypher_local_time{c}:
       t_ok{A.cypher_local_time{clock_plus(c, s, n)}}
     case A.cypher_time{c, o}:
@@ -2154,7 +1909,7 @@ def plus_value(v: A.CypherValue, +m: A.CypherI64, +d: A.CypherI64, dd: A.CypherI
     case _:
       t_none{}
 
-def plus_comps(v: A.CypherValue, c: A.CypherDuration, dd: A.CypherI64) -> TResult:
+def plus_comps(v: A.CypherValue, c: A.CypherDuration, dd: W.W64) -> TResult:
   match c:
     case A.cypher_dur{m, d, s, n}:
       plus_value(v, m, d, dd, s, n)
@@ -2164,9 +1919,9 @@ def add_dur(v: A.CypherValue, dur: A.CypherDuration, negate: Bool) -> TResult:
     case A.cypher_dur{+m, +d, +s, +n}:
       match negate:
         case True{}:
-          plus_comps(v, dur_neg(A.cypher_dur{m, d, s, n}), i64_neg(i64_tquot(s, 86400)))
+          plus_comps(v, dur_neg(A.cypher_dur{m, d, s, n}), W.i64_neg(W.i64_tquot(s, 86400)))
         case False{}:
-          plus_comps(v, A.cypher_dur{m, d, s, n}, i64_tquot(s, 86400))
+          plus_comps(v, A.cypher_dur{m, d, s, n}, W.i64_tquot(s, 86400))
 
 def dur_times(a: A.CypherDuration, +k: A.CypherValue) -> TResult:
   match k:
@@ -2321,18 +2076,18 @@ def pt_utc(p: Pt) -> Mo:
 def mo_diff(a: Mo, b: Mo) -> A.CypherDuration:
   match a b:
     case mo{ad, as, an} mo{bd, bs, bn}:
-      dur_norm(i64_zero(), i64_zero(), i64_add(i64_mul_u32(i64_sub(bd, ad), 86400), i64_sub(i64_u32(bs), i64_u32(as))), i64_sub(i64_u32(bn), i64_u32(an)))
+      dur_norm(W.W64{0, 0}, W.W64{0, 0}, W.w_add(W.i64_mul_u32(W.w_sub(bd, ad), 86400), W.w_sub(W.W64{0, bs}, W.W64{0, as})), W.w_sub(W.W64{0, bn}, W.W64{0, an}))
 
 def clock_cmp(+a: A.CypherClock, +b: A.CypherClock) -> Cmp:
-  i64_cmp_go(U32.cmp(clock_sod(a), clock_sod(b)), clock_nano(a), clock_nano(b))
+  W.i64_cmp_go(U32.cmp(clock_sod(a), clock_sod(b)), clock_nano(a), clock_nano(b))
 
 # Java's LocalDateTime.until: the end date moved a day when its time is not yet reached
 def end_date_go(dc: Cmp, tc: Cmp, +bd: A.CypherDate) -> A.CypherDate:
   match dc:
     case GT{}:
-      Bool.pick(A.CypherDate, Cmp.is_lt(tc), date_add_days(bd, i64_neg(i64_u32(1))), bd)
+      Bool.pick(A.CypherDate, Cmp.is_lt(tc), date_add_days(bd, W.i64_neg(W.W64{0, 1})), bd)
     case LT{}:
-      Bool.pick(A.CypherDate, Cmp.is_gt(tc), date_add_days(bd, i64_u32(1)), bd)
+      Bool.pick(A.CypherDate, Cmp.is_gt(tc), date_add_days(bd, W.W64{0, 1}), bd)
     case EQ{}:
       bd
     
@@ -2340,16 +2095,16 @@ def end_date_go(dc: Cmp, tc: Cmp, +bd: A.CypherDate) -> A.CypherDate:
 def end_date(+ad: A.CypherDate, +ac: A.CypherClock, +bd: A.CypherDate, +bc: A.CypherClock) -> A.CypherDate:
   end_date_go(date_cmp(bd, ad), clock_cmp(bc, ac), bd)
 
-def packed_month(d: A.CypherDate) -> A.CypherI64:
+def packed_month(d: A.CypherDate) -> W.W64:
   match d:
     case A.cypher_ymd{y, m, x}:
-      i64_add(i64_mul_u32(i64_add(i64_mul_u32(i64_i32(y), 12), i64_u32(U32.sub(m, 1))), 32), i64_u32(x))
+      W.w_add(W.i64_mul_u32(W.w_add(W.i64_mul_u32(W.i64_i32(y), 12), W.W64{0, U32.sub(m, 1)}), 32), W.W64{0, x})
 
-def months_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> A.CypherI64:
-  i64_tquot(i64_sub(packed_month(end_date(ad, ac, bd, bc)), packed_month(ad)), 32)
+def months_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> W.W64:
+  W.i64_tquot(W.w_sub(packed_month(end_date(ad, ac, bd, bc)), packed_month(ad)), 32)
 
-def days_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> A.CypherI64:
-  i64_sub(date_epoch(end_date(ad, ac, bd, bc)), date_epoch(ad))
+def days_until(+ad: A.CypherDate, ac: A.CypherClock, bd: A.CypherDate, bc: A.CypherClock) -> W.W64:
+  W.w_sub(date_epoch(end_date(ad, ac, bd, bc)), date_epoch(ad))
 
 def zy_offset_named(zy: Maybe<&2, ZoneYear>, +u: Mo) -> U32:
   match zy:
@@ -2375,15 +2130,15 @@ def pt_resolve(s: Src, +d: A.CypherDate, +c: A.CypherClock) -> U32:
 def between_dates_go(which: U32, +ad: A.CypherDate, +ac: A.CypherClock, +s: Src, +ub: Mo, +bd: A.CypherDate, +bc: A.CypherClock) -> A.CypherDuration:
   match which:
     case 1:
-      A.cypher_dur{months_until(ad, ac, bd, bc), i64_zero(), i64_zero(), 0}
+      A.cypher_dur{months_until(ad, ac, bd, bc), W.W64{0, 0}, W.W64{0, 0}, 0}
     case 2:
-      A.cypher_dur{i64_zero(), days_until(ad, ac, bd, bc), i64_zero(), 0}
+      A.cypher_dur{W.W64{0, 0}, days_until(ad, ac, bd, bc), W.W64{0, 0}, 0}
     case _:
       +months = months_until(ad, ac, bd, bc)
       +a1 = date_add_months(ad, months)
       +days = days_until(a1, ac, bd, bc)
       +a2 = date_add_days(a1, days)
-      dur_add(A.cypher_dur{months, days, i64_zero(), 0}, mo_diff(dt_utc(a2, ac, pt_resolve(s, a2, ac)), ub))
+      dur_add(A.cypher_dur{months, days, W.W64{0, 0}, 0}, mo_diff(dt_utc(a2, ac, pt_resolve(s, a2, ac)), ub))
 
 # b in a's zone (local moment), then months, days and the rest (Neo4j's durationBetween)
 def between_dates(a: Pt, +ub: Mo, which: U32) -> A.CypherDuration:
@@ -2416,11 +2171,11 @@ def temporal_between(which: U32, l: A.CypherValue, r: A.CypherValue) -> TResult:
 # --- Truncation --------------------------------------------------------------------------
 
 def floor_year(+y: U32, +k: U32) -> U32:
-  i64_lo(i64_mul_u32(q64_q(i64_floordiv(i64_i32(y), k)), k))
+  W.i64_lo(W.i64_mul_u32(W.q64_q(W.i64_floordiv(W.i64_i32(y), k)), k))
 
 def trunc_week(+d: A.CypherDate) -> A.CypherDate:
   +z = date_epoch(d)
-  civil_from_days(i64_sub(z, i64_u32(U32.sub(epoch_dow(z), 1))))
+  civil_from_days(W.w_sub(z, W.W64{0, U32.sub(epoch_dow(z), 1)}))
 
 def week_year_start(w: WeekInfo) -> A.CypherDate:
   match w:
@@ -2446,8 +2201,8 @@ def trunc_clock(+unit: String, c: A.CypherClock) -> Maybe<&2, A.CypherClock>:
       Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "hour"), Some{A.cypher_hms{h, 0, 0, 0}},
       Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "minute"), Some{A.cypher_hms{h, m, 0, 0}},
       Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "second"), Some{A.cypher_hms{h, m, s, 0}},
-      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "millisecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, umod(n, 1000000))}},
-      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "microsecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, umod(n, 1000))}}, None{})))))
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "millisecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, W.umod(n, 1000000))}},
+      Bool.pick(Maybe<&2, A.CypherClock>, String.eq(unit, "microsecond"), Some{A.cypher_hms{h, m, s, U32.sub(n, W.umod(n, 1000))}}, None{})))))
 
 def is_date_unit(+unit: String) -> Bool:
   Bool.or(String.eq(unit, "millennium"), Bool.or(String.eq(unit, "century"), Bool.or(String.eq(unit, "decade"),
@@ -2484,11 +2239,11 @@ def temporal_truncate(kind: TKind, +unit: String, v: A.CypherValue, e: List<&2, 
 
 def date_prop(+d: A.CypherDate, +key: String) -> Maybe<&2, A.CypherValue>:
   +wi = date_week_info(d)
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "year"), Some{i64_value(i64_i32(date_year(d)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "year"), Some{i64_value(W.i64_i32(date_year(d)))},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarter"), Some{A.cypher_integer{quarter_of(date_month(d))}},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "month"), Some{A.cypher_integer{date_month(d)}},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "week"), Some{A.cypher_integer{or_def(bw_week(Some{wi}), 0)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weekYear"), Some{i64_value(i64_i32(or_def(bw_year(Some{wi}), 0)))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weekYear"), Some{i64_value(W.i64_i32(or_def(bw_year(Some{wi}), 0)))},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "day"), Some{A.cypher_integer{date_day(d)}},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "ordinalDay"), Some{A.cypher_integer{date_ordinal(d)}},
   Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(String.eq(key, "weekDay"), String.eq(key, "dayOfWeek")), Some{A.cypher_integer{epoch_dow(date_epoch(d))}},
@@ -2500,31 +2255,28 @@ def clock_prop(c: A.CypherClock, +key: String) -> Maybe<&2, A.CypherValue>:
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hour"), Some{A.cypher_integer{h}},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minute"), Some{A.cypher_integer{m}},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "second"), Some{A.cypher_integer{s}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecond"), Some{A.cypher_integer{udiv(n, 1000000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecond"), Some{A.cypher_integer{udiv(n, 1000)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecond"), Some{A.cypher_integer{W.udiv(n, 1000000)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecond"), Some{A.cypher_integer{W.udiv(n, 1000)}},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecond"), Some{A.cypher_integer{n}}, None{}))))))
 
 def i32_value(+x: U32) -> A.CypherValue:
-  i64_value(i64_i32(x))
-
-def i32_tquot(+x: U32, d: U32) -> U32:
-  i64_lo(i64_tquot(i64_i32(x), d))
+  i64_value(W.i64_i32(x))
 
 def zone_prop(+o: U32, +z: String, +key: String) -> Maybe<&2, A.CypherValue>:
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "timezone"), Some{A.cypher_string{Bool.pick(String, String.is_empty(z), show_offset(o), z)}},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offset"), Some{A.cypher_string{show_offset(o)}},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offsetMinutes"), Some{i32_value(i32_tquot(o, 60))},
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offsetMinutes"), Some{i32_value(W.i32_tquot(o, 60))},
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "offsetSeconds"), Some{i32_value(o)}, None{}))))
 
-def epoch_secs(+u: Mo) -> A.CypherI64:
+def epoch_secs(+u: Mo) -> W.W64:
   match u:
     case mo{d, s, _}:
-      i64_add(i64_mul_u32(d, 86400), i64_u32(s))
+      W.w_add(W.i64_mul_u32(d, 86400), W.W64{0, s})
 
 def epoch_prop(+d: A.CypherDate, +c: A.CypherClock, +o: U32, +key: String) -> Maybe<&2, A.CypherValue>:
   +secs = epoch_secs(dt_utc(d, c, o))
   Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochSeconds"), Some{i64_value(secs)},
-  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochMillis"), Some{i64_value(i64_add(i64_mul_u32(secs, 1000), i64_u32(udiv(clock_nano(c), 1000000))))}, None{}))
+  Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "epochMillis"), Some{i64_value(W.w_add(W.i64_mul_u32(secs, 1000), W.W64{0, W.udiv(clock_nano(c), 1000000)}))}, None{}))
 
 def or_value(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
   match a:
@@ -2536,25 +2288,25 @@ def or_value(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<
 def dur_prop(d: A.CypherDuration, +key: String) -> Maybe<&2, A.CypherValue>:
   match d:
     case A.cypher_dur{+m, +dd, +s, +n}:
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "years"), Some{i64_value(i64_tquot(m, 12))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarters"), Some{i64_value(i64_tquot(m, 3))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "years"), Some{i64_value(W.i64_tquot(m, 12))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quarters"), Some{i64_value(W.i64_tquot(m, 3))},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "months"), Some{i64_value(m)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weeks"), Some{i64_value(i64_tquot(dd, 7))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "weeks"), Some{i64_value(W.i64_tquot(dd, 7))},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "days"), Some{i64_value(dd)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hours"), Some{i64_value(i64_tquot(s, 3600))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutes"), Some{i64_value(i64_tquot(s, 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "hours"), Some{i64_value(W.i64_tquot(s, 3600))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutes"), Some{i64_value(W.i64_tquot(s, 60))},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "seconds"), Some{i64_value(s)},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "milliseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000), i64_u32(udiv(n, 1000000))))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000000), i64_u32(udiv(n, 1000))))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanoseconds"), Some{i64_value(i64_add(i64_mul_u32(s, 1000000000), i64_u32(n)))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quartersOfYear"), Some{i64_value(i64_trem(i64_tquot(m, 3), 4))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfQuarter"), Some{i64_value(i64_trem(m, 3))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfYear"), Some{i64_value(i64_trem(m, 12))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "daysOfWeek"), Some{i64_value(i64_trem(dd, 7))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutesOfHour"), Some{i64_value(i64_trem(i64_tquot(s, 60), 60))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "secondsOfMinute"), Some{i64_value(i64_trem(s, 60))},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecondsOfSecond"), Some{A.cypher_integer{udiv(n, 1000000)}},
-      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecondsOfSecond"), Some{A.cypher_integer{udiv(n, 1000)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "milliseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000), W.W64{0, W.udiv(n, 1000000)}))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000000), W.W64{0, W.udiv(n, 1000)}))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanoseconds"), Some{i64_value(W.w_add(W.i64_mul_u32(s, 1000000000), W.W64{0, n}))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "quartersOfYear"), Some{i64_value(W.i64_trem(W.i64_tquot(m, 3), 4))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfQuarter"), Some{i64_value(W.i64_trem(m, 3))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "monthsOfYear"), Some{i64_value(W.i64_trem(m, 12))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "daysOfWeek"), Some{i64_value(W.i64_trem(dd, 7))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "minutesOfHour"), Some{i64_value(W.i64_trem(W.i64_tquot(s, 60), 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "secondsOfMinute"), Some{i64_value(W.i64_trem(s, 60))},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "millisecondsOfSecond"), Some{A.cypher_integer{W.udiv(n, 1000000)}},
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "microsecondsOfSecond"), Some{A.cypher_integer{W.udiv(n, 1000)}},
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, "nanosecondsOfSecond"), Some{A.cypher_integer{n}}, None{}))))))))))))))))))))
 
 # v.key for a temporal value (None: no such field)
@@ -2592,7 +2344,7 @@ def time_key(c: A.CypherClock, o: U32) -> U32:
 def dur_cmp(a: A.CypherDuration, b: A.CypherDuration) -> Cmp:
   match a b:
     case A.cypher_dur{am, ad, as, an} A.cypher_dur{bm, bd, bs, bn}:
-      then_cmp(i64_cmp(am, bm), then_cmp(i64_cmp(ad, bd), then_cmp(i64_cmp(as, bs), U32.cmp(an, bn))))
+      then_cmp(W.i64_cmp(am, bm), then_cmp(W.i64_cmp(ad, bd), then_cmp(W.i64_cmp(as, bs), U32.cmp(an, bn))))
 
 # chronological order within one temporal type (None: not comparable);
 # durations only when with_durations (ORDER BY)
@@ -2603,7 +2355,7 @@ def temporal_order(with_durations: Bool, l: A.CypherValue, r: A.CypherValue) -> 
     case A.cypher_local_time{a} A.cypher_local_time{b}:
       Some{clock_cmp(a, b)}
     case A.cypher_time{+a, ao} A.cypher_time{+b, bo}:
-      Some{then_cmp(i32_cmp(time_key(a, ao), time_key(b, bo)), U32.cmp(clock_nano(a), clock_nano(b)))}
+      Some{then_cmp(W.i32_cmp(time_key(a, ao), time_key(b, bo)), U32.cmp(clock_nano(a), clock_nano(b)))}
     case A.cypher_local_datetime{ad, ac} A.cypher_local_datetime{bd, bc}:
       Some{then_cmp(date_cmp(ad, bd), clock_cmp(ac, bc))}
     case A.cypher_datetime{ad, ac, ao, _} A.cypher_datetime{bd, bc, bo, _}:
@@ -2741,12 +2493,12 @@ def clock_args(kind: TKind, +args: List<&2, A.CypherValue>) -> TResult:
     case _:
       t_err{"expected a time zone"}
 
-def epoch_value(+secs: A.CypherI64, nanos: U32) -> A.CypherValue:
-  dt_of_mo(mo_add_nanos(mo_add_secs(mo{i64_zero(), 0, 0}, secs), nanos), 0, "")
+def epoch_value(+secs: W.W64, nanos: U32) -> A.CypherValue:
+  dt_of_mo(mo_add_nanos(mo_add_secs(mo{W.W64{0, 0}, 0, 0}, secs), nanos), 0, "")
 
-def epoch_millis(v: Q64) -> A.CypherValue:
+def epoch_millis(v: W.Q64) -> A.CypherValue:
   match v:
-    case q64{q, r}:
+    case W.q64{q, r}:
       epoch_value(q, U32.mul(r, 1000000))
 
 def fromepoch_args(millis: Bool, +args: List<&2, A.CypherValue>) -> TResult:
@@ -2754,20 +2506,20 @@ def fromepoch_args(millis: Bool, +args: List<&2, A.CypherValue>) -> TResult:
     case True{}:
       match args:
         case [ms]:
-          t_ok{epoch_millis(i64_floordiv(int64_of(ms), 1000))}
+          t_ok{epoch_millis(W.i64_floordiv(int64_of(ms), 1000))}
         case _:
           t_err{"expected milliseconds"}
     case False{}:
       match args:
         case [s, n]:
-          t_ok{epoch_value(int64_of(s), i64_lo(int64_of(n)))}
+          t_ok{epoch_value(int64_of(s), W.i64_lo(int64_of(n)))}
         case _:
           t_err{"expected seconds and nanoseconds"}
 
 def epoch_map_millis(m: Maybe<&2, A.CypherValue>) -> TResult:
   match m:
     case Some{ms}:
-      t_ok{epoch_millis(i64_floordiv(int64_of(ms), 1000))}
+      t_ok{epoch_millis(W.i64_floordiv(int64_of(ms), 1000))}
     case None{}:
       t_err{"expected epochMillis"}
 
@@ -2776,7 +2528,7 @@ def epoch_map_seconds(s: Maybe<&2, A.CypherValue>, n: Maybe<&2, A.CypherValue>) 
     case Some{secs}:
       match n:
         case Some{nanos}:
-          t_ok{epoch_value(int64_of(secs), i64_lo(int64_of(nanos)))}
+          t_ok{epoch_value(int64_of(secs), W.i64_lo(int64_of(nanos)))}
         case None{}:
           t_ok{epoch_value(int64_of(secs), 0)}
     case None{}:
@@ -2838,13 +2590,13 @@ law calendar_roundtrip:
     days_from_civil(1970, 1, 1),
     days_from_civil(2015, 7, 21),
     days_from_civil(4294966297, 1, 1),
-  ] == [i64_zero(), i64_u32(16637), A.cypher_i64{4294967295, 4293882891}] : List<&2, A.CypherI64>}
+  ] == [W.W64{0, 0}, W.W64{0, 16637}, W.W64{4294967295, 4293882891}] : List<&2, W.W64>}
 
 def calendar_roundtrip():
   {==}
 
 law calendar_back:
-  {[civil_from_days(i64_u32(16637)), civil_from_days(A.cypher_i64{4294967295, 4293882891}), date_of_week(1817, 1, 1), date_of_ordinal(1984, 202)]
+  {[civil_from_days(W.W64{0, 16637}), civil_from_days(W.W64{4294967295, 4293882891}), date_of_week(1817, 1, 1), date_of_ordinal(1984, 202)]
    == [A.cypher_ymd{2015, 7, 21}, A.cypher_ymd{4294966297, 1, 1}, A.cypher_ymd{1816, 12, 30}, A.cypher_ymd{1984, 7, 20}] : List<&2, A.CypherDate>}
 
 def calendar_back():

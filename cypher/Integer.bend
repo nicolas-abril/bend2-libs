@@ -1,5 +1,6 @@
 import Base
 import ./Float64.bend as FL
+import ./Word64.bend as W
 import ./Ast.bend as A
 
 # Checked signed 64-bit integer primitives.
@@ -235,9 +236,9 @@ def integer_to_float(value: A.CypherValue) -> FL.F64:
     case A.cypher_integer{number}:
       FL.from_u32(number)
     case A.cypher_negative_integer{magnitude}:
-      FL.from_w64(True{}, FL.W64{0, magnitude})
+      FL.from_w64(True{}, W.W64{0, magnitude})
     case A.cypher_wide_integer{negative, high, low}:
-      FL.from_w64(negative, FL.W64{high, low})
+      FL.from_w64(negative, W.W64{high, low})
     case _:
       FL.F64{0, 0}
 
