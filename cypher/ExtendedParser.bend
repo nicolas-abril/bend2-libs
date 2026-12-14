@@ -928,6 +928,17 @@ def pattern_value(
     case _:
       P.parse_error{"internal pattern parser error", 0}
 
+# a sub-parse that did not produce an expression: its error, passed on
+def expr_failure(
+  result: P.CypherParse<CypherExprParseValue>,
+  +state: P.CypherParseState
+) -> P.CypherParse<CypherExprParseValue>:
+  match result:
+    case P.parse_error{message, offset}:
+      P.parse_error{message, offset}
+    case _:
+      P.parse_error{"internal expression parser error", P.current_offset(state)}
+
 # --- Unified recursive parser ------------------------------------------------
 
 # n:A:B tests both labels on n: n:A AND n:B
@@ -1067,7 +1078,7 @@ def parse_expr_go(
             token
           )
 
-        case expr_unary_after{result, operator, +minimum}:
+        case expr_unary_after{+result, operator, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{arg}, +next_state}:
               # -x is an operand: the operators after it apply to it (-1 * 2)
@@ -1077,10 +1088,8 @@ def parse_expr_go(
                 expr_binary_mode{A.expr_unary{operator, arg}, minimum, False{}},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal unary parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_primary_mode{+minimum}:
           match token:
@@ -1206,7 +1215,7 @@ def parse_expr_go(
                 token
               )
 
-        case expr_case_input_after{result, +minimum}:
+        case expr_case_input_after{+result, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{input}, +next_state}:
               parse_expr_go(
@@ -1215,10 +1224,8 @@ def parse_expr_go(
                 expr_case_branches_mode{Some{input}, Nil{}, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal CASE input parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_case_branches_mode{+input, +acc, +minimum}:
           match token:
@@ -1278,7 +1285,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected WHEN, ELSE, or END", P.current_offset(state)}
 
-        case expr_case_when_after{result, +input, +acc, +minimum}:
+        case expr_case_when_after{+result, +input, +acc, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{when}, +next_state}:
               parse_expr_go(
@@ -1287,10 +1294,8 @@ def parse_expr_go(
                 expr_case_then_mode{input, acc, when, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal CASE WHEN parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_case_then_mode{+input, +acc, when, +minimum}:
           match token:
@@ -1317,7 +1322,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected THEN", P.current_offset(state)}
 
-        case expr_case_then_after{result, +input, +acc, when, +minimum}:
+        case expr_case_then_after{+result, +input, +acc, when, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{then}, +next_state}:
               +branch : A.CypherCaseBranch = A.cypher_case_branch{input, when, then}
@@ -1327,12 +1332,10 @@ def parse_expr_go(
                 expr_case_branches_mode{input, branch <> acc, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal CASE THEN parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
-        case expr_case_else_after{result, +input, +acc, +minimum}:
+        case expr_case_else_after{+result, +input, +acc, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{fallback}, +next_state}:
               parse_expr_go(
@@ -1346,10 +1349,8 @@ def parse_expr_go(
                 },
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal CASE ELSE parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_case_end_mode{+input, acc, fallback, +minimum}:
           match token:
@@ -1364,7 +1365,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected END", P.current_offset(state)}
 
-        case expr_list_after_primary{result, +minimum}:
+        case expr_list_after_primary{+result, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{expr}, +next_state}:
               parse_expr_go(
@@ -1380,12 +1381,10 @@ def parse_expr_go(
                 expr_postfix_mode{A.expr_list{items}, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal list literal parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
-        case expr_map_after_primary{result, +minimum}:
+        case expr_map_after_primary{+result, +minimum}:
           match result:
             case P.parse_ok{map_parse_value{items}, +next_state}:
               parse_expr_go(
@@ -1394,10 +1393,8 @@ def parse_expr_go(
                 expr_postfix_mode{A.expr_map{items}, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal map literal parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_map_mode{acc}:
           match token:
@@ -1451,7 +1448,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ':' after map key", P.current_offset(state)}
 
-        case expr_map_value_after{result, key, acc}:
+        case expr_map_value_after{+result, key, acc}:
           match result:
             case P.parse_ok{expr_parse_value{value}, +next_state}:
               +entry : A.CypherMapEntryExpr = A.cypher_map_entry_expr{key, value}
@@ -1461,10 +1458,8 @@ def parse_expr_go(
                 expr_map_after_mode{entry, acc},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal map value parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_map_after_mode{entry, acc}:
           match token:
@@ -1485,7 +1480,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ',' or '}'", P.current_offset(state)}
 
-        case expr_paren_after{result, +minimum}:
+        case expr_paren_after{+result, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{expr}, +next_state}:
               parse_expr_go(
@@ -1498,10 +1493,8 @@ def parse_expr_go(
                 },
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal parenthesized parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_paren_close_after{result, expr, +minimum}:
           match result:
@@ -1668,7 +1661,7 @@ def parse_expr_go(
                 token
               )
 
-        case expr_index_after{result, +base, +minimum}:
+        case expr_index_after{+result, +base, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{index}, +next_state}:
               parse_expr_go(
@@ -1677,10 +1670,8 @@ def parse_expr_go(
                 expr_index_after_mode{index, base, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal index parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_index_after_mode{index, +base, +minimum}:
           match token:
@@ -1739,7 +1730,7 @@ def parse_expr_go(
                 token
               )
 
-        case expr_slice_end_after{result, +base, +start, +minimum}:
+        case expr_slice_end_after{+result, +base, +start, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{end}, +next_state}:
               parse_expr_go(
@@ -1748,10 +1739,8 @@ def parse_expr_go(
                 expr_slice_end_after_mode{end, base, start, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal slice parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_slice_end_after_mode{end, +base, +start, +minimum}:
           match token:
@@ -1803,7 +1792,7 @@ def parse_expr_go(
                 token
               )
 
-        case expr_slice_step_after{result, +base, +start, +end, +minimum}:
+        case expr_slice_step_after{+result, +base, +start, +end, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{step}, +next_state}:
               parse_expr_go(
@@ -1812,10 +1801,8 @@ def parse_expr_go(
                 expr_slice_step_close_mode{base, start, end, step, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal slice step parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_slice_step_close_mode{+base, +start, +end, step, +minimum}:
           match token:
@@ -1896,7 +1883,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected IN in quantifier", P.current_offset(state)}
 
-        case expr_quantifier_list_after{result, +variable, +kind, +minimum}:
+        case expr_quantifier_list_after{+result, +variable, +kind, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               parse_expr_go(
@@ -1905,10 +1892,8 @@ def parse_expr_go(
                 expr_quantifier_where_mode{variable, list, kind, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal quantifier list parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_quantifier_where_mode{+variable, +list, +kind, +minimum}:
           match token:
@@ -1935,7 +1920,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected WHERE in quantifier", P.current_offset(state)}
 
-        case expr_quantifier_where_after{result, +variable, +list, +kind, +minimum}:
+        case expr_quantifier_where_after{+result, +variable, +list, +kind, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               parse_expr_go(
@@ -1944,10 +1929,8 @@ def parse_expr_go(
                 expr_quantifier_close_mode{variable, list, where_expr, kind, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal quantifier predicate parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_quantifier_close_mode{+variable, +list, where_expr, +kind, +minimum}:
           match token:
@@ -1965,7 +1948,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ')' after quantifier", P.current_offset(state)}
 
-        case expr_args_after{result, +name, +minimum}:
+        case expr_args_after{+result, +name, +minimum}:
           match result:
             case P.parse_ok{args_parse_value{args}, +next_state}:
               parse_expr_go(
@@ -1993,10 +1976,8 @@ def parse_expr_go(
                 ),
                 P.parse_error{"only count(*) accepts '*'", P.current_offset(next_state)}
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal function call parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_binary_mode{left, +minimum, chain}:
           parse_expr_go(next_fuel, state, expr_binary_op{binary_at(token, minimum), left, minimum, chain}, token)
@@ -2041,7 +2022,7 @@ def parse_expr_go(
                 next_token
               )
 
-        case expr_binary_right_after{result, +left, +minimum, +operator, chain}:
+        case expr_binary_right_after{+result, +left, +minimum, +operator, chain}:
           match result:
             case P.parse_ok{expr_parse_value{+right}, +next_state}:
               # a < b < c is a < b AND b < c (comparisons chain; a parenthesized
@@ -2058,10 +2039,8 @@ def parse_expr_go(
                 expr_binary_mode{combined, minimum, is_comparison_op(operator)},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal binary parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_list_mode{acc}:
           match token:
@@ -2157,7 +2136,7 @@ def parse_expr_go(
             case _:
               parse_expr_go(next_fuel, state, expr_pattern_where{build, element, None{}}, token)
 
-        case expr_pattern_properties_after{result, build, element}:
+        case expr_pattern_properties_after{+result, build, element}:
           match result:
             case P.parse_ok{expr_parse_value{properties}, +next_state}:
               parse_expr_go(
@@ -2166,10 +2145,8 @@ def parse_expr_go(
                 expr_pattern_where{build, element, Some{properties}},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal pattern properties parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_pattern_where{build, element, properties}:
           match token:
@@ -2200,7 +2177,7 @@ def parse_expr_go(
                 token
               )
 
-        case expr_pattern_where_after{result, build, element, properties}:
+        case expr_pattern_where_after{+result, build, element, properties}:
           match result:
             case P.parse_ok{expr_parse_value{predicate}, +next_state}:
               parse_expr_go(
@@ -2209,10 +2186,8 @@ def parse_expr_go(
                 expr_pattern_step{PP.element_close(next_state, build, element, properties, Some{predicate})},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal pattern predicate parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_extended_pattern_after{result}:
           match result:
@@ -2258,7 +2233,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected WHERE or '|'", P.current_offset(state)}
 
-        case expr_extended_pattern_where_after{result, +pattern}:
+        case expr_extended_pattern_where_after{+result, +pattern}:
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               parse_expr_go(
@@ -2267,10 +2242,8 @@ def parse_expr_go(
                 expr_extended_pattern_pipe_mode{pattern, Some{where_expr}},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal pattern WHERE parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_extended_pattern_pipe_mode{+pattern, +where_expr}:
           match token:
@@ -2302,7 +2275,7 @@ def parse_expr_go(
             token
           )
 
-        case expr_extended_pattern_projection_after{result, +pattern, +where_expr}:
+        case expr_extended_pattern_projection_after{+result, +pattern, +where_expr}:
           match result:
             case P.parse_ok{expr_parse_value{projection}, +next_state}:
               parse_expr_go(
@@ -2311,10 +2284,8 @@ def parse_expr_go(
                 expr_extended_pattern_close_mode{pattern, where_expr, projection},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal pattern projection parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_extended_pattern_close_mode{+pattern, +where_expr, projection}:
           match token:
@@ -2333,7 +2304,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ']'", P.current_offset(state)}
 
-        case expr_comprehension_list_after{result, variable}:
+        case expr_comprehension_list_after{+result, variable}:
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               parse_expr_go(
@@ -2342,10 +2313,8 @@ def parse_expr_go(
                 expr_comprehension_where_mode{variable, list},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal comprehension list parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_comprehension_where_mode{+variable, +list}:
           match token:
@@ -2395,7 +2364,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected WHERE, '|' or ']'", P.current_offset(state)}
 
-        case expr_comprehension_where_after{result, +variable, +list}:
+        case expr_comprehension_where_after{+result, +variable, +list}:
           match result:
             case P.parse_ok{expr_parse_value{where_expr}, +next_state}:
               parse_expr_go(
@@ -2404,10 +2373,8 @@ def parse_expr_go(
                 expr_comprehension_projection_mode{variable, list, Some{where_expr}},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal comprehension WHERE parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_comprehension_projection_mode{+variable, +list, +where_expr}:
           match token:
@@ -2439,7 +2406,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected '|' or ']'", P.current_offset(state)}
 
-        case expr_comprehension_projection_after{result, +variable, +list, +where_expr}:
+        case expr_comprehension_projection_after{+result, +variable, +list, +where_expr}:
           match result:
             case P.parse_ok{expr_parse_value{projection}, +next_state}:
               parse_expr_go(
@@ -2448,10 +2415,8 @@ def parse_expr_go(
                 expr_comprehension_close_mode{variable, list, where_expr, projection},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal comprehension projection parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_comprehension_close_mode{+variable, +list, +where_expr, projection}:
           match token:
@@ -2463,7 +2428,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ']'", P.current_offset(state)}
 
-        case expr_list_item_after{result, acc}:
+        case expr_list_item_after{+result, acc}:
           match result:
             case P.parse_ok{expr_parse_value{item}, +next_state}:
               parse_expr_go(
@@ -2472,10 +2437,8 @@ def parse_expr_go(
                 expr_list_after_mode{item, acc},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal list item parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_list_after_mode{item, acc}:
           match token:
@@ -2558,7 +2521,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected ')' after '*'", P.current_offset(state)}
 
-        case expr_args_item_after{result, acc, +distinct}:
+        case expr_args_item_after{+result, acc, +distinct}:
           match result:
             case P.parse_ok{expr_parse_value{arg}, +next_state}:
               parse_expr_go(
@@ -2567,10 +2530,8 @@ def parse_expr_go(
                 expr_args_after_mode{arg, acc, distinct},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal function argument parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_args_after_mode{arg, acc, +distinct}:
           match token:
@@ -2638,7 +2599,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected '=' in reduce", P.current_offset(state)}
 
-        case expr_reduce_init_after{result, +accumulator, +minimum}:
+        case expr_reduce_init_after{+result, +accumulator, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{init}, +next_state}:
               parse_expr_go(
@@ -2647,10 +2608,8 @@ def parse_expr_go(
                 expr_reduce_comma_mode{accumulator, init, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal reduce initial value parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_reduce_comma_mode{+accumulator, +init, +minimum}:
           match token:
@@ -2704,7 +2663,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected IN in reduce", P.current_offset(state)}
 
-        case expr_reduce_list_after{result, +accumulator, +init, +variable, +minimum}:
+        case expr_reduce_list_after{+result, +accumulator, +init, +variable, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{list}, +next_state}:
               parse_expr_go(
@@ -2713,10 +2672,8 @@ def parse_expr_go(
                 expr_reduce_pipe_mode{accumulator, init, variable, list, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal reduce list parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_reduce_pipe_mode{+accumulator, +init, +variable, +list, +minimum}:
           match token:
@@ -2744,7 +2701,7 @@ def parse_expr_go(
             case _:
               P.parse_error{"expected '|' in reduce", P.current_offset(state)}
 
-        case expr_reduce_body_after{result, +accumulator, +init, +variable, +list, +minimum}:
+        case expr_reduce_body_after{+result, +accumulator, +init, +variable, +list, +minimum}:
           match result:
             case P.parse_ok{expr_parse_value{body}, +next_state}:
               parse_expr_go(
@@ -2753,10 +2710,8 @@ def parse_expr_go(
                 expr_reduce_close_mode{accumulator, init, variable, list, body, minimum},
                 P.peek_token(next_state)
               )
-            case P.parse_error{message, offset}:
-              P.parse_error{message, offset}
             case _:
-              P.parse_error{"internal reduce expression parser error", P.current_offset(state)}
+              expr_failure(result, state)
 
         case expr_reduce_close_mode{+accumulator, +init, +variable, +list, body, +minimum}:
           match token:
