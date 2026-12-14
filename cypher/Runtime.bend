@@ -55,11 +55,6 @@ type CypherEval<A: Data> is Data:
   eval_ok{value: A}
   eval_error{error: CypherRuntimeError}
 
-type CypherOrder is Data:
-  order_lt{}
-  order_eq{}
-  order_gt{}
-
 # --- Total primitive helpers -------------------------------------------------
 
 def runtime_bool_eq(+left: Bool, +right: Bool) -> Bool:
@@ -68,8 +63,8 @@ def runtime_bool_eq(+left: Bool, +right: Bool) -> Bool:
 def runtime_u32_pred(+value: U32) -> U32:
   U32.sub(value, 1)
 
-def runtime_u32_compare(+left: U32, +right: U32) -> CypherOrder:
-  Bool.pick(CypherOrder, U32.is_lt(left, right), order_lt{}, Bool.pick(CypherOrder, U32.is_eq(left, right), order_eq{}, order_gt{}))
+def runtime_u32_compare(+left: U32, +right: U32) -> Cmp:
+  Bool.pick(Cmp, U32.is_lt(left, right), LT{}, Bool.pick(Cmp, U32.is_eq(left, right), EQ{}, GT{}))
 
 def runtime_float_is_nan(+value: FL.F64) -> Bool:
   Bool.not(FL.eq(value, value))
@@ -82,66 +77,45 @@ def runtime_float_compare_nan(
   +right_nan: Bool,
   +left: FL.F64,
   +right: FL.F64
-) -> Maybe<&2, CypherOrder>:
+) -> Maybe<&2, Cmp>:
   match left_nan:
     case True{}:
-      Some{Bool.pick(CypherOrder, right_nan, order_eq{}, order_gt{})}
+      Some{Bool.pick(Cmp, right_nan, EQ{}, GT{})}
     case False{}:
       match right_nan:
         case True{}:
-          Some{order_lt{}}
+          Some{LT{}}
         case False{}:
-          Some{Bool.pick(CypherOrder, FL.lt(left, right), order_lt{}, Bool.pick(CypherOrder, FL.eq(left, right), order_eq{}, order_gt{}))}
+          Some{Bool.pick(Cmp, FL.lt(left, right), LT{}, Bool.pick(Cmp, FL.eq(left, right), EQ{}, GT{}))}
 
-def runtime_float_compare(+left: FL.F64, +right: FL.F64) -> Maybe<&2, CypherOrder>:
+def runtime_float_compare(+left: FL.F64, +right: FL.F64) -> Maybe<&2, Cmp>:
   runtime_float_compare_nan(runtime_float_is_nan(left), runtime_float_is_nan(right), left, right)
 
-def runtime_string_compare(+left: String, +right: String) -> CypherOrder:
+def runtime_string_compare(+left: String, +right: String) -> Cmp:
   match left:
     case SNil{}:
       match right:
         case SNil{}:
-          order_eq{}
+          EQ{}
         case SCon{right_head, right_rest}:
-          order_lt{}
+          LT{}
     case SCon{left_char, left_rest}:
       match right:
         case SNil{}:
-          order_gt{}
+          GT{}
         case SCon{right_char, right_rest}:
-          Bool.pick(CypherOrder, U32.is_lt(Char.to_u32(left_char), Char.to_u32(right_char)), order_lt{}, Bool.pick(CypherOrder, Char.is_eq(left_char, right_char), runtime_string_compare(left_rest, right_rest), order_gt{}))
+          Bool.pick(Cmp, U32.is_lt(Char.to_u32(left_char), Char.to_u32(right_char)), LT{}, Bool.pick(Cmp, Char.is_eq(left_char, right_char), runtime_string_compare(left_rest, right_rest), GT{}))
 
-def runtime_u32_list_compare(+left: List<&2, U32>, +right: List<&2, U32>) -> CypherOrder:
+def runtime_u32_list_compare(+left: List<&2, U32>, +right: List<&2, U32>) -> Cmp:
   match left right:
     case Nil{} Nil{}:
-      order_eq{}
+      EQ{}
     case Nil{} right_head <> right_rest:
-      order_lt{}
+      LT{}
     case left_head <> left_rest Nil{}:
-      order_gt{}
+      GT{}
     case left_head <> left_rest right_head <> right_rest:
-      Bool.pick(CypherOrder, U32.is_lt(left_head, right_head), order_lt{}, Bool.pick(CypherOrder, U32.is_eq(left_head, right_head), runtime_u32_list_compare(left_rest, right_rest), order_gt{}))
-
-def runtime_order_is_lt(+order: CypherOrder) -> Bool:
-  match order:
-    case order_lt{}:
-      True{}
-    case _:
-      False{}
-
-def runtime_order_is_eq(+order: CypherOrder) -> Bool:
-  match order:
-    case order_eq{}:
-      True{}
-    case _:
-      False{}
-
-def runtime_order_is_gt(+order: CypherOrder) -> Bool:
-  match order:
-    case order_gt{}:
-      True{}
-    case _:
-      False{}
+      Bool.pick(Cmp, U32.is_lt(left_head, right_head), LT{}, Bool.pick(Cmp, U32.is_eq(left_head, right_head), runtime_u32_list_compare(left_rest, right_rest), GT{}))
 
 def runtime_maybe_fold(
   ~A: Data,
@@ -733,21 +707,10 @@ def value_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
     case _ _:
       False{}
 
-def order_of_cmp(order: Maybe<&2, Cmp>) -> Maybe<&2, CypherOrder>:
-  match order:
-    case Some{LT{}}:
-      Some{order_lt{}}
-    case Some{EQ{}}:
-      Some{order_eq{}}
-    case Some{GT{}}:
-      Some{order_gt{}}
-    case None{}:
-      None{}
-
-def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, CypherOrder>:
+def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, Cmp>:
   match left right:
     case A.cypher_integer{left_value} A.cypher_integer{right_value}:
-      order_of_cmp(Some{W.i64_cmp(left_value, right_value)})
+      Some{W.i64_cmp(left_value, right_value)}
     case A.cypher_integer{_} A.cypher_float{right_value}:
       runtime_float_compare(I.integer_to_float(left), right_value)
     case A.cypher_float{left_value} A.cypher_integer{_}:
@@ -759,17 +722,17 @@ def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, Cyp
     case A.cypher_bytes{left_value} A.cypher_bytes{right_value}:
       Some{runtime_u32_list_compare(left_value, right_value)}
     case A.cypher_date{_} A.cypher_date{_}:
-      order_of_cmp(T.temporal_order(False{}, left, right))
+      T.temporal_order(False{}, left, right)
     case A.cypher_time{_, _} A.cypher_time{_, _}:
-      order_of_cmp(T.temporal_order(False{}, left, right))
+      T.temporal_order(False{}, left, right)
     case A.cypher_local_time{_} A.cypher_local_time{_}:
-      order_of_cmp(T.temporal_order(False{}, left, right))
+      T.temporal_order(False{}, left, right)
     case A.cypher_local_datetime{_, _} A.cypher_local_datetime{_, _}:
-      order_of_cmp(T.temporal_order(False{}, left, right))
+      T.temporal_order(False{}, left, right)
     case A.cypher_datetime{_, _, _, _} A.cypher_datetime{_, _, _, _}:
-      order_of_cmp(T.temporal_order(False{}, left, right))
+      T.temporal_order(False{}, left, right)
     case A.cypher_bool{left_value} A.cypher_bool{right_value}:
-      Some{Bool.pick(CypherOrder, runtime_bool_eq(left_value, right_value), order_eq{}, Bool.pick(CypherOrder, left_value, order_gt{}, order_lt{}))}
+      Some{Bool.pick(Cmp, runtime_bool_eq(left_value, right_value), EQ{}, Bool.pick(Cmp, left_value, GT{}, LT{}))}
     case _ _:
       None{}
 
@@ -930,7 +893,7 @@ law signed_integer_order:
   {[
     compare_values(A.neg_int(42), A.int(0)),
     compare_values(A.neg_int(3), A.neg_int(2)),
-  ] == [Some{order_lt{}}, Some{order_lt{}}] : List<&2, Maybe<&2, CypherOrder>>}
+  ] == [Some{LT{}}, Some{LT{}}] : List<&2, Maybe<&2, Cmp>>}
 
 def signed_integer_order():
   {==}
@@ -948,7 +911,7 @@ law wide_value_order:
   {[
     compare_values(A.i64(2147483648, 0), A.int(0)),
     compare_values(A.i64(1, 0), A.neg_int(1)),
-  ] == [Some{order_lt{}}, Some{order_gt{}}] : List<&2, Maybe<&2, CypherOrder>>}
+  ] == [Some{LT{}}, Some{GT{}}] : List<&2, Maybe<&2, Cmp>>}
 
 def wide_value_order():
   {==}

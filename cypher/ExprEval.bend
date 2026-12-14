@@ -385,17 +385,17 @@ def apply_equality(
 
 def comparison_order(
   +op: A.CypherBinaryOp,
-  +order: R.CypherOrder
+  +order: Cmp
 ) -> R.CypherEval<A.CypherValue>:
   match op:
     case A.binary_lt{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, R.runtime_order_is_lt(order), R.eval_ok{A.cypher_bool{True{}}}, R.eval_ok{A.cypher_bool{False{}}})
+      Bool.pick(R.CypherEval<A.CypherValue>, Cmp.is_lt(order), R.eval_ok{A.cypher_bool{True{}}}, R.eval_ok{A.cypher_bool{False{}}})
     case A.binary_le{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, R.runtime_order_is_gt(order), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_bool{True{}}})
+      Bool.pick(R.CypherEval<A.CypherValue>, Cmp.is_gt(order), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_bool{True{}}})
     case A.binary_gt{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, R.runtime_order_is_gt(order), R.eval_ok{A.cypher_bool{True{}}}, R.eval_ok{A.cypher_bool{False{}}})
+      Bool.pick(R.CypherEval<A.CypherValue>, Cmp.is_gt(order), R.eval_ok{A.cypher_bool{True{}}}, R.eval_ok{A.cypher_bool{False{}}})
     case A.binary_ge{}:
-      Bool.pick(R.CypherEval<A.CypherValue>, R.runtime_order_is_lt(order), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_bool{True{}}})
+      Bool.pick(R.CypherEval<A.CypherValue>, Cmp.is_lt(order), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_bool{True{}}})
     case _:
       R.eval_error{R.runtime_type_error{"comparison operator", "operator"}}
 
@@ -405,13 +405,13 @@ def comparison_order(
 # makes the result null, and NaN makes every ordering false.
 
 type CypherCmp3 is Data:
-  cmp3_order{order: R.CypherOrder}
+  cmp3_order{order: Cmp}
   cmp3_null{}
   cmp3_false{}
 
 type CypherCmpTask is Data:
   cmp_pair{left: A.CypherValue, right: A.CypherValue}
-  cmp_lengths{order: R.CypherOrder}
+  cmp_lengths{order: Cmp}
 
 def value_is_nan(value: A.CypherValue) -> Bool:
   match value:
@@ -433,14 +433,14 @@ def cmp_zip(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>, +tail: Lis
 
 def cmp3_is_eq(+c: CypherCmp3) -> Bool:
   match c:
-    case cmp3_order{R.order_eq{}}:
+    case cmp3_order{EQ{}}:
       True{}
     case _:
       False{}
 
 # values of different kinds do not compare (null); NaN against a number makes
 # every ordering false (NaN > 'a' is null, NaN > 1 is false)
-def cmp_scalar.order(order: Maybe<&2, R.CypherOrder>, nan: Bool) -> CypherCmp3:
+def cmp_scalar.order(order: Maybe<&2, Cmp>, nan: Bool) -> CypherCmp3:
   match order:
     case None{}:
       cmp3_null{}
@@ -510,9 +510,9 @@ def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
     case 1n+next_fuel:
       match tasks:
         case Nil{}:
-          cmp3_order{R.order_eq{}}
+          cmp3_order{EQ{}}
         case cmp_lengths{+order} <> rest:
-          Bool.pick(CypherCmp3, R.runtime_order_is_eq(order), compare3_go(next_fuel, rest), cmp3_order{order})
+          Bool.pick(CypherCmp3, Cmp.is_eq(order), compare3_go(next_fuel, rest), cmp3_order{order})
         case cmp_pair{+left, +right} <> rest:
           match left right:
             case A.cypher_null{} _:
@@ -1517,20 +1517,6 @@ def average_values_go(
     case _ <> _:
       R.eval_error{R.runtime_invalid_aggregate{"avg"}}
 
-def cmp_is_lt(c: Cmp) -> Bool:
-  match c:
-    case LT{}:
-      True{}
-    case _:
-      False{}
-
-def cmp_is_gt(c: Cmp) -> Bool:
-  match c:
-    case GT{}:
-      True{}
-    case _:
-      False{}
-
 def extremum_values_go(
   +name: String,
   +values: List<&2, A.CypherValue>,
@@ -1552,7 +1538,7 @@ def extremum_values_go(
         case Some{+best}:
           # by Cypher's orderability (min over [1, 'a', [1, 2]] is [1, 2])
           +order = O.compare_values(value, best)
-          extremum_values_go(name, rest, Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(Bool.and(String.eq(name, "min"), cmp_is_lt(order)), Bool.and(String.eq(name, "max"), cmp_is_gt(order))), Some{value}, Some{best}))
+          extremum_values_go(name, rest, Bool.pick(Maybe<&2, A.CypherValue>, Bool.or(Bool.and(String.eq(name, "min"), Cmp.is_lt(order)), Bool.and(String.eq(name, "max"), Cmp.is_gt(order))), Some{value}, Some{best}))
 
 def select_distinct(
   +distinct: Bool,
@@ -1674,11 +1660,11 @@ def percentile_values_go(
 
 def percentile_value_le(left: A.CypherValue, right: A.CypherValue) -> Bool:
   maybe_fold(
-    R.CypherOrder,
+    Cmp,
     Bool,
     R.compare_values(left, right),
     False{},
-    order => Bool.not(R.runtime_order_is_gt(order))
+    order => Bool.not(Cmp.is_gt(order))
   )
 
 def percentile_disc_at(
@@ -2006,9 +1992,9 @@ def sign_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
         R.type_error("number", value),
         +comparison => Bool.pick(
           R.CypherEval<A.CypherValue>,
-          cmp_is_lt(comparison),
+          Cmp.is_lt(comparison),
           R.eval_ok{A.neg_int(1)},
-          Bool.pick(R.CypherEval<A.CypherValue>, cmp_is_gt(comparison), R.eval_ok{A.int(1)}, R.eval_ok{A.int(0)})
+          Bool.pick(R.CypherEval<A.CypherValue>, Cmp.is_gt(comparison), R.eval_ok{A.int(1)}, R.eval_ok{A.int(0)})
         )
       )
 
@@ -2087,7 +2073,7 @@ def range_continues(+current: A.CypherValue, +end: A.CypherValue, +step: A.Cyphe
       R.CypherEval<Bool>,
       I.integer_compare(current, end),
       R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}},
-      +current_cmp => R.eval_ok{Bool.pick(Bool, cmp_is_gt(step_cmp), Bool.not(cmp_is_gt(current_cmp)), Bool.not(cmp_is_lt(current_cmp)))}
+      +current_cmp => R.eval_ok{Bool.pick(Bool, Cmp.is_gt(step_cmp), Bool.not(Cmp.is_gt(current_cmp)), Bool.not(Cmp.is_lt(current_cmp)))}
     )
   )
 
