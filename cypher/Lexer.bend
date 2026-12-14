@@ -814,7 +814,9 @@ def scan_string_go(
         start
       )
 
-def string_scan_ok(
+# a scanned text (string, `identifier` or $parameter): the token `kind` makes of its value
+def text_scan_ok(
+  ~kind: String -> T.CypherTokenKind,
   value: String,
   cursor: CypherCursor,
   original: CypherCursor,
@@ -824,11 +826,12 @@ def string_scan_ok(
     case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
       raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
       lex_next{
-        T.cypher_token{T.token_string{value}, raw, start},
+        T.cypher_token{kind(value), raw, start},
         cursor,
       }
 
-def string_scan_result(
+def text_scan_result(
+  ~kind: String -> T.CypherTokenKind,
   scanned: CypherTextScan,
   original: CypherCursor,
   +start: U32
@@ -837,7 +840,7 @@ def string_scan_result(
     case text_fail{message, offset}:
       lex_fail{message, offset}
     case text_ok{value, cursor}:
-      string_scan_ok(value, cursor, original, start)
+      text_scan_ok(~kind, value, cursor, original, start)
 
 def scan_string(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
@@ -846,7 +849,7 @@ def scan_string(cursor: CypherCursor) -> CypherLexNext:
         case SNil{}:
           lex_fail{"expected string", offset}
         case SCon{+quote, +tail}:
-          string_scan_result(
+          text_scan_result(~(v => T.token_string{v}),
             scan_string_go(
               tail,
               0n,
@@ -965,31 +968,6 @@ def scan_backtick_go(
                 start
               )
 
-def backtick_scan_ok(
-  value: String,
-  cursor: CypherCursor,
-  original: CypherCursor,
-  +start: U32
-) -> CypherLexNext:
-  match cursor original:
-    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
-      raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
-      lex_next{
-        T.cypher_token{T.token_backtick_identifier{value}, raw, start},
-        cursor,
-      }
-
-def backtick_scan_result(
-  scanned: CypherTextScan,
-  original: CypherCursor,
-  +start: U32
-) -> CypherLexNext:
-  match scanned:
-    case text_fail{message, offset}:
-      lex_fail{message, offset}
-    case text_ok{value, cursor}:
-      backtick_scan_ok(value, cursor, original, start)
-
 def scan_backtick(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
     case cypher_cursor{rest, +offset}:
@@ -997,7 +975,7 @@ def scan_backtick(cursor: CypherCursor) -> CypherLexNext:
         case SNil{}:
           lex_fail{"expected escaped identifier", offset}
         case SCon{_, +tail}:
-          backtick_scan_result(
+          text_scan_result(~(v => T.token_backtick_identifier{v}),
             scan_backtick_go(
               Nat.add(String.length(tail), 1n),
               tail,
@@ -1011,33 +989,6 @@ def scan_backtick(cursor: CypherCursor) -> CypherLexNext:
             offset
           )
 
-# --- Parameter scanning ------------------------------------------------------
-
-def parameter_scan_ok(
-  value: String,
-  cursor: CypherCursor,
-  original: CypherCursor,
-  +start: U32
-) -> CypherLexNext:
-  match cursor original:
-    case cypher_cursor{_, +next_offset} cypher_cursor{rest, _}:
-      raw = String.take(rest, U32.to_nat(U32.sub(next_offset, start)))
-      lex_next{
-        T.cypher_token{T.token_parameter{value}, raw, start},
-        cursor,
-      }
-
-def parameter_scan_result(
-  scanned: CypherTextScan,
-  original: CypherCursor,
-  +start: U32
-) -> CypherLexNext:
-  match scanned:
-    case text_fail{message, offset}:
-      lex_fail{message, offset}
-    case text_ok{value, cursor}:
-      parameter_scan_ok(value, cursor, original, start)
-
 def scan_parameter(cursor: CypherCursor) -> CypherLexNext:
   match cursor:
     case cypher_cursor{rest, +offset}:
@@ -1049,7 +1000,7 @@ def scan_parameter(cursor: CypherCursor) -> CypherLexNext:
             case SNil{}:
               lex_fail{"expected parameter name", offset}
             case SCon{head, after}:
-              parameter_scan_result(
+              text_scan_result(~(v => T.token_parameter{v}),
                 scan_ident_go(
                   after,
                   next_ident_keep(after),

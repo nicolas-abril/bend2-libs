@@ -29,9 +29,6 @@ def count_star_name() -> String:
 def predicate_results_name() -> String:
   "$predicates"
 
-def default_fuel() -> Nat:
-  1073741824n
-
 type CypherSliceBound is Data:
   slice_bound_omitted{}
   slice_bound_null{}
@@ -1099,39 +1096,16 @@ def apply_arithmetic(
     case _:
       R.type_error("arithmetic operator", left)
 
-def starts_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
+# STARTS WITH, ENDS WITH, CONTAINS: on two strings; null otherwise (a null
+# operand, or not strings, lists included)
+def string_predicate_values(
+  ~test: String -> String -> Bool,
+  +left: A.CypherValue,
+  +right: A.CypherValue
+) -> R.CypherEval<A.CypherValue>:
   match left right:
-    case A.cypher_null{} _:
-      R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
     case A.cypher_string{text} A.cypher_string{part}:
-      R.eval_ok{A.cypher_bool{String.starts_with(text, part)}}
-    # not strings: null (as for any operand of the wrong type)
-    case _ _:
-      R.eval_ok{A.cypher_null{}}
-
-def ends_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_null{} _:
-      R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_string{text} A.cypher_string{part}:
-      R.eval_ok{A.cypher_bool{String.ends_with(text, part)}}
-    # not strings: null (as for any operand of the wrong type)
-    case _ _:
-      R.eval_ok{A.cypher_null{}}
-
-def contains_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_null{} _:
-      R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_string{text} A.cypher_string{part}:
-      R.eval_ok{A.cypher_bool{String.contains(text, part)}}
-    # not strings (lists included): null
+      R.eval_ok{A.cypher_bool{test(text, part)}}
     case _ _:
       R.eval_ok{A.cypher_null{}}
 
@@ -1142,11 +1116,11 @@ def apply_string_predicate(
 ) -> R.CypherEval<A.CypherValue>:
   match op:
     case A.binary_starts_with{}:
-      starts_values(left, right)
+      string_predicate_values(~(t => p => String.starts_with(t, p)), left, right)
     case A.binary_ends_with{}:
-      ends_values(left, right)
+      string_predicate_values(~(t => p => String.ends_with(t, p)), left, right)
     case A.binary_contains{}:
-      contains_values(left, right)
+      string_predicate_values(~(t => p => String.contains(t, p)), left, right)
     case _:
       R.eval_error{R.runtime_type_error{"string predicate", "operator"}}
 
@@ -3722,7 +3696,7 @@ def eval_default(
   env: List<&2, R.CypherBinding>,
   params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  eval(expr, db, env, params, default_fuel())
+  eval(expr, db, env, params, 1073741824n)
 
 def error_is_unbound(error: R.CypherRuntimeError) -> Bool:
   match error:

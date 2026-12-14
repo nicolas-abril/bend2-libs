@@ -91,17 +91,13 @@ def parse_labels_go(
             case False{}:
               P.parse_ok{List.reverse(&2, String, acc), state}
 
-def labels_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
 def parse_labels_colon(
   colon: Bool,
   +state: P.CypherParseState
 ) -> P.CypherParse<List<&2, String>>:
   match colon:
     case True{}:
-      parse_labels_go(labels_fuel(state), P.advance_state(state), Nil{}, None{}, False{})
+      parse_labels_go(1073741824n, P.advance_state(state), Nil{}, None{}, False{})
     case False{}:
       P.parse_ok{Nil{}, state}
 

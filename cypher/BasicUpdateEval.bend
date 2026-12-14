@@ -494,6 +494,69 @@ def apply_set_map_append_result(
 ) -> R.CypherEval<CypherUpdateRowState>:
   apply_set_map_append_result_entries(variable, result, db, env, value_property_entries(result))
 
+# one SET or REMOVE item over every row
+def apply_item_rows_go(
+  ~I: Data,
+  ~apply_row: I -> List<&2, R.CypherBinding> -> R.CypherDatabase -> List<&2, R.CypherBinding> -> Nat -> R.CypherEval<CypherUpdateRowState>,
+  +fuel: Nat,
+  +item: I,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match rows:
+        case Nil{}:
+          R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
+        case env <> rest:
+          E.eval_fold(
+            CypherUpdateRowState,
+            R.CypherEval<CypherUpdateState>,
+            apply_row(item, env, db, params, next_fuel),
+            error => R.eval_error{error},
+            +row_state => apply_item_rows_go(
+              ~I,
+              ~apply_row,
+              next_fuel,
+              item,
+              rest,
+              update_row_db(row_state),
+              params,
+              update_row_env(row_state) <> acc
+            )
+          )
+
+# the SET or REMOVE items in order, each over every row
+def apply_items_go(
+  ~I: Data,
+  ~apply_row: I -> List<&2, R.CypherBinding> -> R.CypherDatabase -> List<&2, R.CypherBinding> -> Nat -> R.CypherEval<CypherUpdateRowState>,
+  +fuel: Nat,
+  items: List<&2, I>,
+  +state: CypherUpdateState,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<CypherUpdateState>:
+  match fuel:
+    case 0n:
+      R.eval_error{R.runtime_fuel_exhausted{}}
+    case 1n+next_fuel:
+      match items:
+        case Nil{}:
+          R.eval_ok{state}
+        case item <> rest:
+          match state:
+            case cypher_update_state{db, rows}:
+              E.eval_fold(
+                CypherUpdateState,
+                R.CypherEval<CypherUpdateState>,
+                apply_item_rows_go(~I, ~apply_row, next_fuel, item, rows, db, params, Nil{}),
+                error => R.eval_error{error},
+                next_state => apply_items_go(~I, ~apply_row, next_fuel, rest, next_state, params)
+              )
+
 def apply_set_item_row(
   item: A.CypherSetItem,
   +env: List<&2, R.CypherBinding>,
@@ -580,68 +643,13 @@ def apply_set_item_row(
           )
       )
 
-def apply_set_item_rows_go(
-  +fuel: Nat,
-  +item: A.CypherSetItem,
-  rows: List<&2, List<&2, R.CypherBinding>>,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
-) -> R.CypherEval<CypherUpdateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match rows:
-        case Nil{}:
-          R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
-        case env <> rest:
-          E.eval_fold(
-            CypherUpdateRowState,
-            R.CypherEval<CypherUpdateState>,
-            apply_set_item_row(item, env, db, params, next_fuel),
-            error => R.eval_error{error},
-            +row_state => apply_set_item_rows_go(
-              next_fuel,
-              item,
-              rest,
-              update_row_db(row_state),
-              params,
-              update_row_env(row_state) <> acc
-            )
-          )
-
-def apply_set_items_go(
-  +fuel: Nat,
-  items: List<&2, A.CypherSetItem>,
-  +state: CypherUpdateState,
-  +params: List<&2, R.CypherBinding>
-) -> R.CypherEval<CypherUpdateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match items:
-        case Nil{}:
-          R.eval_ok{state}
-        case item <> rest:
-          match state:
-            case cypher_update_state{db, rows}:
-              E.eval_fold(
-                CypherUpdateState,
-                R.CypherEval<CypherUpdateState>,
-                apply_set_item_rows_go(next_fuel, item, rows, db, params, Nil{}),
-                error => R.eval_error{error},
-                next_state => apply_set_items_go(next_fuel, rest, next_state, params)
-              )
-
 def apply_set_clause(
   items: List<&2, A.CypherSetItem>,
   state: CypherUpdateState,
   params: List<&2, R.CypherBinding>,
   fuel: Nat
 ) -> R.CypherEval<CypherUpdateState>:
-  apply_set_items_go(fuel, items, state, params)
+  apply_items_go(~A.CypherSetItem, ~(i => e => d => p => f => apply_set_item_row(i, e, d, p, f)), fuel, items, state, params)
 
 def property_base(target: A.CypherExpr) -> Maybe<&2, A.CypherExpr>:
   match target:
@@ -726,68 +734,13 @@ def apply_remove_item_row(
           )
       )
 
-def apply_remove_item_rows_go(
-  +fuel: Nat,
-  +item: A.CypherRemoveItem,
-  rows: List<&2, List<&2, R.CypherBinding>>,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
-) -> R.CypherEval<CypherUpdateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match rows:
-        case Nil{}:
-          R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc)}}
-        case env <> rest:
-          E.eval_fold(
-            CypherUpdateRowState,
-            R.CypherEval<CypherUpdateState>,
-            apply_remove_item_row(item, env, db, params, next_fuel),
-            error => R.eval_error{error},
-            +row_state => apply_remove_item_rows_go(
-              next_fuel,
-              item,
-              rest,
-              update_row_db(row_state),
-              params,
-              update_row_env(row_state) <> acc
-            )
-          )
-
-def apply_remove_items_go(
-  +fuel: Nat,
-  items: List<&2, A.CypherRemoveItem>,
-  +state: CypherUpdateState,
-  +params: List<&2, R.CypherBinding>
-) -> R.CypherEval<CypherUpdateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match items:
-        case Nil{}:
-          R.eval_ok{state}
-        case item <> rest:
-          match state:
-            case cypher_update_state{db, rows}:
-              E.eval_fold(
-                CypherUpdateState,
-                R.CypherEval<CypherUpdateState>,
-                apply_remove_item_rows_go(next_fuel, item, rows, db, params, Nil{}),
-                error => R.eval_error{error},
-                next_state => apply_remove_items_go(next_fuel, rest, next_state, params)
-              )
-
 def apply_remove_clause(
   items: List<&2, A.CypherRemoveItem>,
   state: CypherUpdateState,
   params: List<&2, R.CypherBinding>,
   fuel: Nat
 ) -> R.CypherEval<CypherUpdateState>:
-  apply_remove_items_go(fuel, items, state, params)
+  apply_items_go(~A.CypherRemoveItem, ~(i => e => d => p => f => apply_remove_item_row(i, e, d, p, f)), fuel, items, state, params)
 
 def delete_ref_row(
   ref: CypherEntityRef,

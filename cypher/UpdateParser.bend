@@ -108,10 +108,6 @@ type CypherUpdateMode is Data:
 
 # --- Shared helpers ----------------------------------------------------------
 
-def update_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
 def make_merge_action(
   kind: CypherMergeActionKind,
   items: List<&2, A.CypherSetItem>
@@ -1055,12 +1051,12 @@ def parse_updating_clauses(
   update_clauses_result(parse_update_go(fuel, state, update_list_mode{Nil{}}, token))
 
 def parse_update_clause_text(+text: String) -> P.CypherParse<A.CypherUpdatingClause>:
-  P.parse_whole(~A.CypherUpdatingClause, ~(+state => parse_update_clause(state, update_fuel(state))), "updating clause", text)
+  P.parse_whole(~A.CypherUpdatingClause, ~(+state => parse_update_clause(state, 1073741824n)), "updating clause", text)
 
 def parse_updating_clauses_text(
   +text: String
 ) -> P.CypherParse<List<&2, A.CypherUpdatingClause>>:
-  P.parse_whole(~List<&2, A.CypherUpdatingClause>, ~(+state => parse_updating_clauses(state, update_fuel(state))), "updating clauses", text)
+  P.parse_whole(~List<&2, A.CypherUpdatingClause>, ~(+state => parse_updating_clauses(state, 1073741824n)), "updating clauses", text)
 
 law parses_create:
   {P.parsed_value(A.CypherUpdatingClause, parse_update_clause_text(

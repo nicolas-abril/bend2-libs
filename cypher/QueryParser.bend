@@ -19,18 +19,6 @@ import ./UpdateParser.bend as UP
 #
 # Updating clauses, procedures, and transaction scripts are separate layers.
 
-def state_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
-def expression_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
-def update_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
 # --- Return items ------------------------------------------------------------
 
 def parse_alias(
@@ -68,7 +56,7 @@ def parse_return_item(
   P.parse_bind(
     A.CypherExpr,
     A.CypherReturnItem,
-    E.parse_extended_expression(state, expression_fuel(state)),
+    E.parse_extended_expression(state, 1073741824n),
     expression => +after_expression =>
       +as_keyword = P.token_has_keyword(P.peek_token(after_expression), T.keyword_as{})
       parse_return_item_alias(
@@ -133,7 +121,7 @@ def parse_sort_item(
   P.parse_bind(
     A.CypherExpr,
     A.CypherSortItem,
-    E.parse_extended_expression(state, expression_fuel(state)),
+    E.parse_extended_expression(state, 1073741824n),
     expression => +after_expression =>
       P.parse_bind(
         A.CypherSortOrder,
@@ -162,7 +150,7 @@ def parse_projection_is_where(
         Maybe<&2, A.CypherExpr>,
         E.parse_extended_expression(
           P.advance_state(state),
-          expression_fuel(P.advance_state(state))
+          1073741824n
         ),
         expression => +next_state => P.parse_ok{Some{expression}, next_state}
       )
@@ -208,7 +196,7 @@ def parse_projection_is_pagination(
         Maybe<&2, A.CypherExpr>,
         E.parse_extended_expression(
           P.advance_state(state),
-          expression_fuel(P.advance_state(state))
+          1073741824n
         ),
         expression => +next_state => P.parse_ok{Some{expression}, next_state}
       )
@@ -287,7 +275,7 @@ def parse_unwind_clause(
       P.parse_bind(
         A.CypherExpr,
         A.CypherReadingClause,
-        E.parse_extended_expression(after_unwind, expression_fuel(after_unwind)),
+        E.parse_extended_expression(after_unwind, 1073741824n),
         expression => +after_expression =>
           P.parse_bind(
             Unit,
@@ -533,7 +521,7 @@ def parse_query_clauses_go(
           P.parse_bind(
             A.CypherUpdatingClause,
             List<&2, A.CypherQueryClause>,
-            UP.parse_update_clause(state, update_fuel(state)),
+            UP.parse_update_clause(state, 1073741824n),
             clause => +next_state =>
               parse_query_clauses_go(
                 next_fuel,
@@ -567,7 +555,7 @@ def parse_query_clauses(
   +state: P.CypherParseState
 ) -> P.CypherParse<List<&2, A.CypherQueryClause>>:
   parse_query_clauses_go(
-    state_fuel(state),
+    1073741824n,
     state,
     Nil{},
     False{},
@@ -692,7 +680,7 @@ def skip_query_prefix_go(
 def skip_query_prefixes(
   +state: P.CypherParseState
 ) -> P.CypherParseState:
-  skip_query_prefix_go(state_fuel(state), state, P.peek_token(state))
+  skip_query_prefix_go(1073741824n, state, P.peek_token(state))
 
 def parse_single_query(
   +state: P.CypherParseState
@@ -771,7 +759,7 @@ def parse_query_after_first(
       P.parse_ok{first, state}
     case True{}:
       parse_union_go(
-        state_fuel(state),
+        1073741824n,
         state,
         False{},
         [first],

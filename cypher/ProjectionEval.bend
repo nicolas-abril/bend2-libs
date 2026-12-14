@@ -1335,9 +1335,6 @@ def projected_row_values(row: CypherProjectedRow) -> List<&2, A.CypherValue>:
 
 # --- Projection laws ---------------------------------------------------------
 
-def projection_law_fuel() -> Nat:
-  512n
-
 def projection_int_expr(+number: U32) -> A.CypherExpr:
   A.expr_literal{A.cypher_integer{number}}
 
@@ -1390,7 +1387,7 @@ def projection_law_check(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, A.CypherValue>>>:
-  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, projection_law_fuel()))
+  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
 
 def projection_law_columns_result(
   +evaluated: R.CypherEval<CypherProjectionResult>
@@ -1405,7 +1402,7 @@ def projection_law_columns(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, String>>:
-  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, projection_law_fuel()))
+  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
 
 def projection_law_first_result(
   +evaluated: R.CypherEval<CypherProjectionResult>
@@ -1420,7 +1417,7 @@ def projection_law_first(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> Maybe<&2, CypherProjectedRow>:
-  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, projection_law_fuel()))
+  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
 
 law projection_filters_where:
   {projection_law_check(

@@ -24,9 +24,6 @@ type CypherQueryResult is Data:
     rows: List<&2, PRJ.CypherProjectedRow>,
   }
 
-def default_query_fuel() -> Nat:
-  1073741824n
-
 def projected_row_env(row: PRJ.CypherProjectedRow) -> List<&2, R.CypherBinding>:
   match row:
     case PRJ.cypher_projected_row{env, _, _}:
@@ -1232,12 +1229,12 @@ def run_subquery_query(
 ) -> R.CypherEval<PX.CypherSubqueryResult>:
   match query:
     case A.query_single{_, _}:
-      subquery_branch(~hook, default_query_fuel(), query, correlated, unit_row, db, next_id, params, env)
+      subquery_branch(~hook, 1073741824n, query, correlated, unit_row, db, next_id, params, env)
     case A.query_union{branches, +all}:
       E.eval_fold(
         PX.CypherSubqueryResult,
         R.CypherEval<PX.CypherSubqueryResult>,
-        subquery_branches(~hook, default_query_fuel(), branches, correlated, unit_row, db, next_id, params, env, Nil{}),
+        subquery_branches(~hook, 1073741824n, branches, correlated, unit_row, db, next_id, params, env, Nil{}),
         error => R.eval_error{error},
         result => R.eval_ok{subquery_dedup(all, result)}
       )
@@ -1466,7 +1463,7 @@ def eval_query_default(
   params: List<&2, R.CypherBinding>,
   procedures: List<&2, PR.CypherProcedure>
 ) -> R.CypherEval<CypherQueryResult>:
-  eval_query(default_query_fuel(), query, db, params, procedures)
+  eval_query(1073741824n, query, db, params, procedures)
 
 # --- Laws --------------------------------------------------------------------
 

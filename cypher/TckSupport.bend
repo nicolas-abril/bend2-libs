@@ -578,39 +578,19 @@ def tck_entity_fact_member(
         tck_entity_fact_member(fact, rest)
       )
 
-def tck_count_entity_additions(
-  after: List<&2, CypherEntityFact>,
-  +before: List<&2, CypherEntityFact>,
+# how many of xs are not in ys
+def tck_count_missing(
+  ~F: Data,
+  ~member: F -> List<&2, F> -> Bool,
+  xs: List<&2, F>,
+  +ys: List<&2, F>,
   +acc: U32
 ) -> U32:
-  match after:
+  match xs:
     case Nil{}:
       acc
-    case fact <> rest:
-      +next_acc = Bool.pick(
-        U32,
-        tck_entity_fact_member(fact, before),
-        acc,
-        U32.add(acc, 1)
-      )
-      tck_count_entity_additions(rest, before, next_acc)
-
-def tck_count_entity_removals(
-  before: List<&2, CypherEntityFact>,
-  +after: List<&2, CypherEntityFact>,
-  +acc: U32
-) -> U32:
-  match before:
-    case Nil{}:
-      acc
-    case fact <> rest:
-      +next_acc = Bool.pick(
-        U32,
-        tck_entity_fact_member(fact, after),
-        acc,
-        U32.add(acc, 1)
-      )
-      tck_count_entity_removals(rest, after, next_acc)
+    case x <> rest:
+      tck_count_missing(~F, ~member, rest, ys, Bool.pick(U32, member(x, ys), acc, U32.add(acc, 1)))
 
 type CypherPropertyFact is Data:
   cypher_property_fact{kind: String, id: String, key: String, value: A.CypherValue}
@@ -676,40 +656,6 @@ def tck_fact_member(
     case candidate <> rest:
       Bool.pick(Bool, tck_fact_eq(fact, candidate), True{}, tck_fact_member(fact, rest))
 
-def tck_count_fact_additions(
-  after: List<&2, CypherPropertyFact>,
-  +before: List<&2, CypherPropertyFact>,
-  +acc: U32
-) -> U32:
-  match after:
-    case Nil{}:
-      acc
-    case fact <> rest:
-      +next_acc = Bool.pick(
-        U32,
-        tck_fact_member(fact, before),
-        acc,
-        U32.add(acc, 1)
-      )
-      tck_count_fact_additions(rest, before, next_acc)
-
-def tck_count_fact_removals(
-  before: List<&2, CypherPropertyFact>,
-  +after: List<&2, CypherPropertyFact>,
-  +acc: U32
-) -> U32:
-  match before:
-    case Nil{}:
-      acc
-    case fact <> rest:
-      +next_acc = Bool.pick(
-        U32,
-        tck_fact_member(fact, after),
-        acc,
-        U32.add(acc, 1)
-      )
-      tck_count_fact_removals(rest, after, next_acc)
-
 def tck_labels(db: R.CypherDatabase) -> List<&2, String>:
   match db:
     case R.cypher_database{nodes, _}:
@@ -763,17 +709,17 @@ def tck_side_effects(
 ) -> Bool:
   Bool.and(
     U32.is_eq(
-      tck_count_entity_additions(tck_node_entities(after), tck_node_entities(before), 0),
+      tck_count_missing(~CypherEntityFact, ~(f => fs => tck_entity_fact_member(f, fs)), tck_node_entities(after), tck_node_entities(before), 0),
       add_nodes
     ),
     Bool.and(
       U32.is_eq(
-        tck_count_entity_removals(tck_node_entities(before), tck_node_entities(after), 0),
+        tck_count_missing(~CypherEntityFact, ~(f => fs => tck_entity_fact_member(f, fs)), tck_node_entities(before), tck_node_entities(after), 0),
         remove_nodes
       ),
       Bool.and(
         U32.is_eq(
-          tck_count_entity_additions(
+          tck_count_missing(~CypherEntityFact, ~(f => fs => tck_entity_fact_member(f, fs)),
             tck_relationship_entities(after),
             tck_relationship_entities(before),
             0
@@ -782,7 +728,7 @@ def tck_side_effects(
         ),
         Bool.and(
           U32.is_eq(
-            tck_count_entity_removals(
+            tck_count_missing(~CypherEntityFact, ~(f => fs => tck_entity_fact_member(f, fs)),
               tck_relationship_entities(before),
               tck_relationship_entities(after),
               0
@@ -791,12 +737,12 @@ def tck_side_effects(
           ),
           Bool.and(
             U32.is_eq(
-              tck_count_fact_additions(tck_property_facts(after), tck_property_facts(before), 0),
+              tck_count_missing(~CypherPropertyFact, ~(f => fs => tck_fact_member(f, fs)), tck_property_facts(after), tck_property_facts(before), 0),
               add_properties
             ),
             Bool.and(
               U32.is_eq(
-                tck_count_fact_removals(tck_property_facts(before), tck_property_facts(after), 0),
+                tck_count_missing(~CypherPropertyFact, ~(f => fs => tck_fact_member(f, fs)), tck_property_facts(before), tck_property_facts(after), 0),
                 remove_properties
               ),
               Bool.and(

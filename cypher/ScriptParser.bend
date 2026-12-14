@@ -11,10 +11,6 @@ import ./QueryParser.bend as Q
 # Semicolons separate statements; leading, trailing, and repeated semicolons are
 # accepted. Transaction statements accept the optional TRANSACTION suffix.
 
-def state_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
 def skip_transaction_suffix(
   +state: P.CypherParseState
 ) -> P.CypherParseState:
@@ -25,38 +21,12 @@ def skip_transaction_suffix(
     state
   )
 
-def parse_begin_statement(
-  +state: P.CypherParseState
+# BEGIN, COMMIT or ROLLBACK (the keyword was seen): the statement
+def parse_transaction_statement(
+  +state: P.CypherParseState,
+  statement: A.CypherStatement
 ) -> P.CypherParse<A.CypherStatement>:
-  P.parse_bind(
-    Unit,
-    A.CypherStatement,
-    P.expect_keyword(state, T.keyword_begin{}),
-    _ => +after_begin =>
-      P.parse_ok{A.statement_begin{}, skip_transaction_suffix(after_begin)}
-  )
-
-def parse_commit_statement(
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherStatement>:
-  P.parse_bind(
-    Unit,
-    A.CypherStatement,
-    P.expect_keyword(state, T.keyword_commit{}),
-    _ => +after_commit =>
-      P.parse_ok{A.statement_commit{}, skip_transaction_suffix(after_commit)}
-  )
-
-def parse_rollback_statement(
-  +state: P.CypherParseState
-) -> P.CypherParse<A.CypherStatement>:
-  P.parse_bind(
-    Unit,
-    A.CypherStatement,
-    P.expect_keyword(state, T.keyword_rollback{}),
-    _ => +after_rollback =>
-      P.parse_ok{A.statement_rollback{}, skip_transaction_suffix(after_rollback)}
-  )
+  P.parse_ok{statement, skip_transaction_suffix(P.advance_state(state))}
 
 type CypherStatementStart is Data:
   statement_start_query{}
@@ -83,11 +53,11 @@ def parse_statement_start(
 ) -> P.CypherParse<A.CypherStatement>:
   match kind:
     case statement_start_begin{}:
-      parse_begin_statement(state)
+      parse_transaction_statement(state, A.statement_begin{})
     case statement_start_commit{}:
-      parse_commit_statement(state)
+      parse_transaction_statement(state, A.statement_commit{})
     case statement_start_rollback{}:
-      parse_rollback_statement(state)
+      parse_transaction_statement(state, A.statement_rollback{})
     case statement_start_query{}:
       P.parse_map(
         A.CypherQuery,
@@ -123,7 +93,7 @@ def parse_script_go(
           )
 
 def parse_script_text(+text: String) -> P.CypherParse<A.CypherScript>:
-  P.parse_whole(~A.CypherScript, ~(+state => parse_script_go(state_fuel(state), state, Nil{}, P.peek_token(state))), "script", text)
+  P.parse_whole(~A.CypherScript, ~(+state => parse_script_go(1073741824n, state, Nil{}, P.peek_token(state))), "script", text)
 
 def parsed_script_value(
   result: P.CypherParse<A.CypherScript>

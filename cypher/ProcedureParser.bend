@@ -13,10 +13,6 @@ import ./ExtendedParser.bend as E
 
 # --- Fuel --------------------------------------------------------------------
 
-def procedure_fuel(state: P.CypherParseState) -> Nat:
-  # fuel only makes the parse provably terminate: a constant (counting tokens each time was quadratic)
-  1073741824n
-
 # --- Arguments ---------------------------------------------------------------
 
 def parse_procedure_arguments_finish(
@@ -301,7 +297,7 @@ def parse_call_clause(
   P.parse_map(
     A.CypherProcedureCall,
     A.CypherReadingClause,
-    parse_procedure_call(state, procedure_fuel(state)),
+    parse_procedure_call(state, 1073741824n),
     call => A.clause_call{call}
   )
 
