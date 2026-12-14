@@ -3,7 +3,6 @@ import ./Float64.bend as FL
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
-import ./Projection.bend as P
 import ./PatternExprEval.bend as PX
 import ./Order.bend as O
 import ./Integer.bend as I
@@ -45,11 +44,15 @@ type CypherProjectionBuild is Data:
     acc: List<&2, CypherProjectedRow>,
   }
 
+# equivalence (DISTINCT, grouping keys): equal in the orderability order
+def values_are_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
+  Cmp.is_eq(O.compare_values(left, right))
+
 def projection_values_eq(
   +left: List<&2, A.CypherValue>,
   +right: List<&2, A.CypherValue>
 ) -> Bool:
-  R.runtime_list_eq(A.CypherValue, P.values_are_eq, left, right)
+  R.runtime_list_eq(A.CypherValue, values_are_eq, left, right)
 
 # A group's rows are kept newest first while grouping (prepending shares the
 # rest; appending copied the whole list per row) and reversed when the group

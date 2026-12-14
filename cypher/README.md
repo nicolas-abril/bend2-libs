@@ -121,9 +121,8 @@ machine, run the commands below through
 
 All staged language layers are implemented. `ParserConformance.bend` and
 `EndToEndConformance.bend` provide the cross-layer and end-to-end proof corpus.
-`Show.bend`, `Order.bend`, and `Projection.bend` provide deterministic
-formatting, total value ordering, deduplication, sorting, SKIP, and LIMIT for
-the evaluator and conformance reports.
+`Show.bend` and `Order.bend` provide deterministic formatting and the total
+value ordering for the evaluator and conformance reports.
 
 ### 5. Read-query evaluator
 
@@ -283,7 +282,6 @@ bend cypher/ScriptParser.bend --check-only
 bend cypher/ParserConformance.bend --check-only
 bend cypher/Show.bend --check-only
 bend cypher/Order.bend --check-only
-bend cypher/Projection.bend --check-only
 bend cypher/Runtime.bend --check-only
 bend cypher/ExprEval.bend --check-only
 bend cypher/ExprConformance.bend --check-only
