@@ -73,37 +73,14 @@ def optional_outputs(
     case _:
       outputs
 
-def segment_names_go(
-  segments: List<&2, A.CypherRelationshipSegment>,
-  +acc: List<&2, String>
-) -> List<&2, String>:
-  match segments:
-    case Nil{}:
-      List.reverse(&2, String, acc)
-    case A.cypher_relationship_segment{relationship, node} <> rest:
-      segment_names_go(
-        rest,
-        List.append(
-          &2,
-          String,
-          PX.node_names(node),
-          List.append(&2, String, PX.relationship_names(relationship), acc)
-        )
-      )
-
-def chain_names(chain: A.CypherPatternChain) -> List<&2, String>:
-  match chain:
-    case A.cypher_pattern_chain{start, segments}:
-      List.append(&2, String, PX.node_names(start), segment_names_go(segments, Nil{}))
-
 def part_names(part: A.CypherPatternPart) -> List<&2, String>:
   match part:
     case A.pattern_part_anonymous{chain}:
-      chain_names(chain)
+      PX.chain_names(chain)
     case A.pattern_part_named{variable, chain}:
-      variable <> chain_names(chain)
+      variable <> PX.chain_names(chain)
     case A.pattern_part_shortest{variable, _, chain}:
-      List.append(&2, String, R.runtime_maybe_fold(String, List<&2, String>, variable, Nil{}, name => [name]), chain_names(chain))
+      List.append(&2, String, R.runtime_maybe_fold(String, List<&2, String>, variable, Nil{}, name => [name]), PX.chain_names(chain))
 
 def pattern_names_go(
   parts: List<&2, A.CypherPatternPart>,

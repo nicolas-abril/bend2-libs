@@ -84,11 +84,6 @@ def projection_representative_env(
     case env <> _:
       env
 
-def projection_row_values(row: CypherProjectedRow) -> List<&2, A.CypherValue>:
-  match row:
-    case cypher_projected_row{_, _, values}:
-      values
-
 def projection_row_source_rows(
   +row: CypherProjectedRow
 ) -> List<&2, List<&2, R.CypherBinding>>:
@@ -118,6 +113,11 @@ def projection_plain_rows(
 ) -> List<&2, CypherProjectedRow>:
   R.runtime_list_map(CypherProjectionOrderedRow, CypherProjectedRow, projection_ordered_row, rows)
 
+def projected_row_values(row: CypherProjectedRow) -> List<&2, A.CypherValue>:
+  match row:
+    case cypher_projected_row{_, _, values}:
+      values
+
 def projection_row_seen(
   +row: CypherProjectedRow,
   +rows: List<&2, CypherProjectedRow>
@@ -126,7 +126,7 @@ def projection_row_seen(
     case Nil{}:
       False{}
     case previous <> rest:
-      Bool.pick(Bool, projection_values_eq(projection_row_values(row), projection_row_values(previous)), True{}, projection_row_seen(row, rest))
+      Bool.pick(Bool, projection_values_eq(projected_row_values(row), projected_row_values(previous)), True{}, projection_row_seen(row, rest))
 
 # a row is kept unless DISTINCT has seen it: a match, so compiled code scans the
 # earlier rows only under DISTINCT (Bool.or evaluates both of its arguments)
@@ -1328,15 +1328,7 @@ def evaluate_projection(
 ) -> R.CypherEval<CypherProjectionResult>:
   evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, Nil{})
 
-def projected_row_values(row: CypherProjectedRow) -> List<&2, A.CypherValue>:
-  match row:
-    case cypher_projected_row{_, _, values}:
-      values
-
 # --- Projection laws ---------------------------------------------------------
-
-def projection_int_expr(+number: U32) -> A.CypherExpr:
-  A.expr_literal{A.cypher_integer{number}}
 
 def projection_aggregate(+name: String, +argument: A.CypherExpr) -> A.CypherExpr:
   A.expr_function{name, [argument], False{}}
@@ -1372,7 +1364,7 @@ def projection_group_row(+group: String, +number: U32) -> List<&2, R.CypherBindi
 def projection_law_values(
   +result: CypherProjectionResult
 ) -> List<&2, List<&2, A.CypherValue>>:
-  R.runtime_list_map(CypherProjectedRow, List<&2, A.CypherValue>, projection_row_values, projection_result_rows(result))
+  R.runtime_list_map(CypherProjectedRow, List<&2, A.CypherValue>, projected_row_values, projection_result_rows(result))
 
 def projection_law_check_result(
   +evaluated: R.CypherEval<CypherProjectionResult>
@@ -1423,7 +1415,7 @@ law projection_filters_where:
   {projection_law_check(
     projection_fixture(
       [projection_item(A.expr_variable{"x"}, None{})],
-      Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"x"}, projection_int_expr(1)}},
+      Some{A.expr_binary{A.binary_gt{}, A.expr_variable{"x"}, E.int_expr(1)}},
       Nil{}, None{}, None{}, False{}
     ),
     [projection_number_row(1), projection_number_row(2), projection_number_row(3)]
@@ -1640,7 +1632,7 @@ law projection_skip_and_limit:
     projection_fixture(
       [projection_item(A.expr_variable{"x"}, None{})],
       None{}, [A.cypher_sort_item{A.expr_variable{"x"}, A.sort_ascending{}}],
-      Some{projection_int_expr(1)}, Some{projection_int_expr(2)}, False{}
+      Some{E.int_expr(1)}, Some{E.int_expr(2)}, False{}
     ),
     [projection_number_row(4), projection_number_row(1), projection_number_row(3), projection_number_row(2)]
   ) == R.eval_ok{[[A.cypher_integer{2}], [A.cypher_integer{3}]]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}

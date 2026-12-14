@@ -173,7 +173,9 @@ type CypherAnyOrderMode is Data:
     skipped: List<&2, List<&2, A.CypherValue>>,
   }
 
+# the rows are the expected ones in some order, rows compared by `equal`
 def tck_any_order_go(
+  ~equal: List<&2, A.CypherValue> -> List<&2, A.CypherValue> -> Bool,
   +fuel: Nat,
   mode: CypherAnyOrderMode
 ) -> Bool:
@@ -187,7 +189,7 @@ def tck_any_order_go(
             case Nil{} Nil{}:
               True{}
             case row <> rest _:
-              tck_any_order_go(next_fuel, any_order_remove{row, expected, rest, Nil{}})
+              tck_any_order_go(~equal, next_fuel, any_order_remove{row, expected, rest, Nil{}})
             case _ _:
               False{}
         case any_order_remove{+row, expected, +actual, +skipped}:
@@ -198,10 +200,11 @@ def tck_any_order_go(
               # the pick chooses the next mode (data), so only one search goes on:
               # compiled code evaluates both arguments of a Bool.pick
               tck_any_order_go(
+                ~equal,
                 next_fuel,
                 Bool.pick(
                   CypherAnyOrderMode,
-                  tck_values_equal(row, candidate),
+                  equal(row, candidate),
                   any_order_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)},
                   any_order_remove{row, rest, actual, candidate <> skipped}
                 )
@@ -211,7 +214,7 @@ def tck_rows_any_order(
   actual: List<&2, List<&2, A.CypherValue>>,
   expected: List<&2, List<&2, A.CypherValue>>
 ) -> Bool:
-  tck_any_order_go(4096n, any_order_rows{actual, expected})
+  tck_any_order_go(~(a => b => tck_values_equal(a, b)), 4096n, any_order_rows{actual, expected})
 
 type CypherUnorderedEqMode is Data:
   unordered_eq_values{left: A.CypherValue, right: A.CypherValue}
@@ -266,47 +269,6 @@ def tck_values_equal_unordered(
   right: List<&2, A.CypherValue>
 ) -> Bool:
   tck_unordered_equal_go(4096n, unordered_eq_lists{left, right})
-
-type CypherUnorderedRowsMode is Data:
-  unordered_rows{actual: List<&2, List<&2, A.CypherValue>>, expected: List<&2, List<&2, A.CypherValue>>}
-  unordered_rows_remove{
-    row: List<&2, A.CypherValue>,
-    expected: List<&2, List<&2, A.CypherValue>>,
-    actual: List<&2, List<&2, A.CypherValue>>,
-    skipped: List<&2, List<&2, A.CypherValue>>,
-  }
-
-def tck_unordered_rows_go(
-  +fuel: Nat,
-  mode: CypherUnorderedRowsMode
-) -> Bool:
-  match fuel:
-    case 0n:
-      False{}
-    case 1n+next_fuel:
-      match mode:
-        case unordered_rows{actual, expected}:
-          match actual expected:
-            case Nil{} Nil{}:
-              True{}
-            case row <> rest _:
-              tck_unordered_rows_go(next_fuel, unordered_rows_remove{row, expected, rest, Nil{}})
-            case _ _:
-              False{}
-        case unordered_rows_remove{+row, expected, +actual, +skipped}:
-          match expected:
-            case Nil{}:
-              False{}
-            case +candidate <> +rest:
-              tck_unordered_rows_go(
-                next_fuel,
-                Bool.pick(
-                  CypherUnorderedRowsMode,
-                  tck_values_equal_unordered(row, candidate),
-                  unordered_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)},
-                  unordered_rows_remove{row, rest, actual, candidate <> skipped}
-                )
-              )
 
 def tck_rows_empty(rows: List<&2, P.CypherProjectedRow>) -> Bool:
   match rows:
@@ -430,7 +392,7 @@ def tck_rows_compare_unordered(in_order: Bool, +rows: List<&2, List<&2, A.Cypher
     case True{}:
       tck_rows_in_order_unordered_go(rows, aligned)
     case False{}:
-      tck_unordered_rows_go(4096n, unordered_rows{rows, aligned})
+      tck_any_order_go(~(a => b => tck_values_equal_unordered(a, b)), 4096n, any_order_rows{rows, aligned})
 
 def tck_result_matches_unordered_lists(
   +result: Q.CypherQueryResult,

@@ -401,14 +401,22 @@ def integer_add_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
         integer_add_different_signs(left_negative, left_high, left_low, right_negative, right_high, right_low)
       )
 
-def integer_add(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+# an operation on two integers, through their parts (None unless both are integers)
+def integer_binary(
+  ~op: CypherIntegerParts -> CypherIntegerParts -> Maybe<&2, A.CypherValue>,
+  left: A.CypherValue,
+  right: A.CypherValue
+) -> Maybe<&2, A.CypherValue>:
   maybe_fold_wide(
     CypherIntegerParts,
     Maybe<&2, A.CypherValue>,
     to_parts(left),
     None{},
-    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => integer_add_parts(a, b))
+    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => op(a, b))
   )
+
+def integer_add(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+  integer_binary(~(a => b => integer_add_parts(a, b)), left, right)
 
 def integer_sub_same_sign(
   +left_negative: Bool,
@@ -439,13 +447,7 @@ def integer_sub_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
       )
 
 def integer_sub(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
-  maybe_fold_wide(
-    CypherIntegerParts,
-    Maybe<&2, A.CypherValue>,
-    to_parts(left),
-    None{},
-    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => integer_sub_parts(a, b))
-  )
+  integer_binary(~(a => b => integer_sub_parts(a, b)), left, right)
 
 def integer_mul_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Maybe<&2, A.CypherValue>:
   match left right:
@@ -459,13 +461,7 @@ def integer_mul_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
       )
 
 def integer_mul(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
-  maybe_fold_wide(
-    CypherIntegerParts,
-    Maybe<&2, A.CypherValue>,
-    to_parts(left),
-    None{},
-    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => integer_mul_parts(a, b))
-  )
+  integer_binary(~(a => b => integer_mul_parts(a, b)), left, right)
 
 def u32_pow2_go(+fuel: Nat, +index: U32, +acc: U32) -> U32:
   match fuel:
@@ -552,13 +548,7 @@ def integer_div_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
       integer_div_result(wide_div_magnitude(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}), left_negative, right_negative)
 
 def integer_div(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
-  maybe_fold_wide(
-    CypherIntegerParts,
-    Maybe<&2, A.CypherValue>,
-    to_parts(left),
-    None{},
-    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => integer_div_parts(a, b))
-  )
+  integer_binary(~(a => b => integer_div_parts(a, b)), left, right)
 
 def integer_mod_result(
   division: Maybe<&2, CypherWideDivision>,
@@ -576,13 +566,7 @@ def integer_mod_parts(left: CypherIntegerParts, right: CypherIntegerParts) -> Ma
       integer_mod_result(wide_div_magnitude(cypher_wide_magnitude{left_high, left_low}, cypher_wide_magnitude{right_high, right_low}), left_negative)
 
 def integer_mod(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, A.CypherValue>:
-  maybe_fold_wide(
-    CypherIntegerParts,
-    Maybe<&2, A.CypherValue>,
-    to_parts(left),
-    None{},
-    a => maybe_fold_wide(CypherIntegerParts, Maybe<&2, A.CypherValue>, to_parts(right), None{}, b => integer_mod_parts(a, b))
-  )
+  integer_binary(~(a => b => integer_mod_parts(a, b)), left, right)
 
 def wide_pow_go(
   +fuel: Nat,
