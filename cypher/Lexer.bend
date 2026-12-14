@@ -208,11 +208,6 @@ def skip_trivia_go(
                     cursor_block_end(next)
                   )
 
-def cursor_rest(cursor: CypherCursor) -> String:
-  match cursor:
-    case cypher_cursor{rest, _}:
-      rest
-
 def skip_trivia(+cursor: CypherCursor) -> CypherTriviaResult:
   skip_trivia_go(
     # a constant: String.length(rest) here costs O(rest) at every token when

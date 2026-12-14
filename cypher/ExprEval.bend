@@ -105,15 +105,6 @@ def eval_fold(
     case R.eval_ok{value}:
       success(value)
 
-def ord_fold(
-  A: Type,
-  +order: R.CypherOrder,
-  less: Unit -> A,
-  equal: Unit -> A,
-  greater: Unit -> A
-) -> A:
-  Bool.pick(A, R.runtime_order_is_lt(order), less(Unit{}), Bool.pick(A, R.runtime_order_is_eq(order), equal(Unit{}), greater(Unit{})))
-
 def slice_bound_parts(value: I.CypherIntegerParts) -> R.CypherEval<CypherSliceBound>:
   match value:
     case I.cypher_integer_parts{+negative, high, +low}:
@@ -207,15 +198,6 @@ def apply_unary(
       apply_plus_value(value)
     case A.unary_minus{}:
       apply_minus_value(value)
-
-def logic_not(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match value:
-    case A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_bool{flag}:
-      R.eval_ok{A.cypher_bool{Bool.not(flag)}}
-    case _:
-      R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
 
 def logic_combine(
   +and_op: Bool,
@@ -1144,16 +1126,6 @@ def ends_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.C
     case _ _:
       R.eval_ok{A.cypher_null{}}
 
-def contains_any(
-  +items: List<&2, A.CypherValue>,
-  +needles: List<&2, A.CypherValue>
-) -> Bool:
-  match needles:
-    case Nil{}:
-      False{}
-    case needle <> rest:
-      Bool.pick(Bool, R.runtime_list_member(A.CypherValue, R.value_eq, needle, items), True{}, contains_any(items, rest))
-
 def contains_values(+left: A.CypherValue, +right: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match left right:
     case A.cypher_null{} _:
@@ -2032,9 +2004,6 @@ def float_is_finite(+value: FL.F64) -> Bool:
 def float_sqrt(+value: FL.F64) -> FL.F64:
   FL.sqrt(value)
 
-def float_truncate(+value: FL.F64) -> FL.F64:
-  FL.trunc(value)
-
 def float_ceiling(+value: FL.F64) -> FL.F64:
   FL.ceil(value)
 
@@ -2498,9 +2467,6 @@ def list_has_null(+values: List<&2, A.CypherValue>) -> Bool:
       True{}
     case _ <> rest:
       list_has_null(rest)
-
-def range_argument_error_list() -> R.CypherEval<List<&2, A.CypherValue>>:
-  R.eval_error{R.runtime_argument_error{"range", "integer arguments required"}}
 
 # When the fuel runs out: the values so far if the range was capped (stop_ok), else an error.
 def range_values_stop(stop_ok: Bool, acc: List<&2, A.CypherValue>) -> R.CypherEval<List<&2, A.CypherValue>>:

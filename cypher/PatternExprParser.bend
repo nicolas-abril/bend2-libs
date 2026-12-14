@@ -1283,9 +1283,6 @@ def plain_chain(
 ) -> A.CypherPatternChain:
   A.cypher_pattern_chain{start, segments}
 
-def plain_pattern(parts: List<&2, A.CypherPatternPart>) -> A.CypherPattern:
-  A.cypher_pattern{parts}
-
 def one_segment_pattern(
   start: Maybe<&2, String>,
   relationship: A.CypherRelationshipPattern,

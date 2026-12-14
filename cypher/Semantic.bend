@@ -121,13 +121,6 @@ def st_non_boolean(+t: SType) -> Bool:
     case st_bool{}: False{}
     case _: True{}
 
-def st_is_any_or_null(+t: SType) -> Bool:
-  match t:
-    case st_any{}: True{}
-    case st_value{}: True{}
-    case st_null{}: True{}
-    case _: False{}
-
 def value_stype(+value: A.CypherValue) -> SType:
   match value:
     case A.cypher_null{}: st_null{}

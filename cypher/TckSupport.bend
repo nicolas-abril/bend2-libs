@@ -877,16 +877,6 @@ def tck_error_category(error: R.CypherRuntimeError) -> String:
 def tck_error_is(error: R.CypherRuntimeError, category: String) -> Bool:
   String.eq(tck_error_category(error), category)
 
-def tck_eval_is_error(
-  A: Data,
-  result: R.CypherEval<A>
-) -> Bool:
-  match result:
-    case R.eval_error{_}:
-      True{}
-    case R.eval_ok{_}:
-      False{}
-
 # --- Laws --------------------------------------------------------------------
 
 law tck_any_order_ignores_row_order:

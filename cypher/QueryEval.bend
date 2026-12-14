@@ -585,11 +585,6 @@ def eval_reading_clause(
     case A.clause_subquery{_}:
       R.eval_error{R.runtime_unsupported_expression{}}
 
-def query_state_to_update_state(state: CypherQueryState, next_id: U32) -> UE.CypherUpdateState:
-  match state:
-    case cypher_query_state{db, +rows}:
-      UE.cypher_update_state{db, rows, next_id}
-
 def update_state_to_query_state(state: UE.CypherUpdateState) -> CypherQueryState:
   match state:
     case UE.cypher_update_state{db, rows, _}:

@@ -17,7 +17,6 @@ import ./Temporal.bend as T
 type CypherBinding is Data:
   cypher_binding{name: String, value: A.CypherValue}
 
-
 type CypherDatabase is Data:
   cypher_database{
     nodes: List<&2, A.CypherNodeValue>,
@@ -239,9 +238,6 @@ def runtime_string_length(+text: String) -> U32:
 
 def empty_database() -> CypherDatabase:
   cypher_database{Nil{}, Nil{}}
-
-def empty_environment() -> List<&2, CypherBinding>:
-  Nil{}
 
 def binding(name: String, value: A.CypherValue) -> CypherBinding:
   cypher_binding{name, value}

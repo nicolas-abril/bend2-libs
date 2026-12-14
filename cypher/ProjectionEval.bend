@@ -348,17 +348,6 @@ def projection_grouping_is_empty(+items: List<&2, A.CypherReturnItem>) -> Bool:
     case A.cypher_return_item{expression, _, _} <> rest:
       Bool.pick(Bool, projection_is_aggregate_expr(expression), projection_grouping_is_empty(rest), False{})
 
-def projection_single_row_result(
-  +result: R.CypherEval<List<&2, A.CypherValue>>
-) -> R.CypherEval<A.CypherValue>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{[value]}:
-      R.eval_ok{value}
-    case R.eval_ok{_}:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-
 def projection_eval_single_row(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +expr: A.CypherExpr,
@@ -610,15 +599,6 @@ def projection_eval_aggregate_expr(
     substituted => projection_eval_single_row(~hook, substituted, env, db, params, fuel)
   )
 
-def projection_where_pass_result(+result: R.CypherEval<A.CypherValue>) -> Bool:
-  match result:
-    case R.eval_error{error}:
-      True{}
-    case R.eval_ok{A.cypher_bool{True{}}}:
-      True{}
-    case _:
-      False{}
-
 # The WHERE of a WITH, on a projected row: true keeps it, false and null drop
 # it, any other value or an error fails the query.
 def projection_where_check_result(+result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Bool>:
@@ -645,20 +625,6 @@ def projection_where_check(
       R.eval_ok{True{}}
     case Some{expr}:
       projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params, fuel))
-
-def projection_where_pass(
-  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
-  +where_expr: Maybe<&2, A.CypherExpr>,
-  +env: List<&2, R.CypherBinding>,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
-) -> Bool:
-  match where_expr:
-    case None{}:
-      True{}
-    case Some{expr}:
-      projection_where_pass_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params, fuel))
 
 def projection_eval_item(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
@@ -907,13 +873,6 @@ type CypherProjectionMode is Data:
   projection_take{projection: A.CypherProjection, count: U32, rows: List<&2, CypherProjectedRow>, acc: List<&2, CypherProjectedRow>}
   projection_finish{projection: A.CypherProjection, rows: List<&2, CypherProjectedRow>}
 
-def env_is_empty(env: List<&2, R.CypherBinding>) -> Bool:
-  match env:
-    case Nil{}:
-      True{}
-    case _:
-      False{}
-
 # A global aggregation over zero input rows runs on one marker row (a binding
 # no query can name): its aggregations see no rows. An empty row is a real
 # row (e.g. from `MATCH ()`).
@@ -981,16 +940,6 @@ def star_items_go(
 def star_items_from_env(env: List<&2, R.CypherBinding>) -> List<&2, A.CypherReturnItem>:
   star_items_go(star_names_go(env), Nil{})
 
-# WITH *, x AS y: the star's columns, then the other items
-def projection_non_star_items(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
-  match items:
-    case Nil{}:
-      Nil{}
-    case A.cypher_return_item{A.expr_star{}, _, _} <> rest:
-      projection_non_star_items(rest)
-    case item <> rest:
-      item <> projection_non_star_items(rest)
-
 # The items whose values form the grouping key: an aggregating map projection
 # var{...} contributes its variable (it groups by var, as in Neo4j).
 def projection_group_key_items(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
@@ -1015,26 +964,6 @@ def projection_has_star(+items: List<&2, A.CypherReturnItem>) -> Bool:
       True{}
     case _ <> rest:
       projection_has_star(rest)
-
-def expand_projection_star_env(
-  +projection: A.CypherProjection,
-  env: List<&2, R.CypherBinding>
-) -> A.CypherProjection:
-  match projection:
-    case A.cypher_projection{+distinct, +items, where_expr, order, skip, limit}:
-      Bool.pick(
-        A.CypherProjection,
-        projection_has_star(items),
-        A.cypher_projection{
-          distinct,
-          List.append(&2, A.CypherReturnItem, star_items_from_env(env), projection_non_star_items(items)),
-          where_expr,
-          order,
-          skip,
-          limit,
-        },
-        projection
-      )
 
 def rows_is_empty(+rows: List<&2, List<&2, R.CypherBinding>>) -> Bool:
   match rows:
@@ -1120,20 +1049,6 @@ def aggregate_projection_rows(
       aggregate_projection_rows_for(projection_is_global_aggregate(items), input_rows)
     case _:
       input_rows
-
-def projection_where_is_none(+where_expr: Maybe<&2, A.CypherExpr>) -> Bool:
-  match where_expr:
-    case None{}:
-      True{}
-    case Some{expr}:
-      False{}
-
-def where_expr_unwrap(+where_expr: Maybe<&2, A.CypherExpr>) -> A.CypherExpr:
-  match where_expr:
-    case None{}:
-      A.expr_literal{A.cypher_null{}}
-    case Some{expr}:
-      expr
 
 def projection_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
@@ -1400,16 +1315,6 @@ def evaluate_projection_hook(
   fuel: Nat
 ) -> R.CypherEval<CypherProjectionResult>:
   evaluate_projection_with_scope_hook(~hook, projection, input_rows, db, params, fuel, Nil{})
-
-def evaluate_projection_with_scope(
-  projection: A.CypherProjection,
-  input_rows: List<&2, List<&2, R.CypherBinding>>,
-  db: R.CypherDatabase,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat,
-  scope: List<&2, String>
-) -> R.CypherEval<CypherProjectionResult>:
-  evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, scope)
 
 def evaluate_projection(
   projection: A.CypherProjection,

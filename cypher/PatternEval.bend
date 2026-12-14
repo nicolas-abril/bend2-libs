@@ -1154,16 +1154,6 @@ def pattern_shortest_specs(pattern: A.CypherPattern) -> List<&2, CypherShortestS
     case A.cypher_pattern{parts}:
       parts_shortest_specs(parts)
 
-def specs_nonempty(specs: List<&2, CypherShortestSpec>) -> Bool:
-  match specs:
-    case Nil{}:
-      False{}
-    case _:
-      True{}
-
-def pattern_has_shortest(pattern: A.CypherPattern) -> Bool:
-  specs_nonempty(pattern_shortest_specs(pattern))
-
 def path_items_size(found: Maybe<&2, A.CypherValue>) -> Nat:
   match found:
     case Some{A.cypher_path{items}}:

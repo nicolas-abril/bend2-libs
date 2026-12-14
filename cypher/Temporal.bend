@@ -90,11 +90,6 @@ def i64_cmp(a: A.CypherI64, b: A.CypherI64) -> Cmp:
     case A.cypher_i64{ah, al} A.cypher_i64{bh, bl}:
       i64_cmp_go(i32_cmp(ah, bh), al, bl)
 
-def i64_eq(a: A.CypherI64, b: A.CypherI64) -> Bool:
-  match a b:
-    case A.cypher_i64{ah, al} A.cypher_i64{bh, bl}:
-      Bool.and(U32.is_eq(ah, bh), U32.is_eq(al, bl))
-
 def i64_mul_fin(w: FL.W64, h2: U32) -> A.CypherI64:
   match w:
     case FL.W64{h, l}:
@@ -1758,13 +1753,6 @@ def from_map(kind: TKind, +e: List<&2, A.CypherMapEntry>) -> TResult:
 # date(other), time(other), ...
 def from_other(kind: TKind, +v: A.CypherValue) -> TResult:
   build(kind, Nil{}, v_date(v), v_clock(v), v_src(v), True{})
-
-def zone_or_none(m: Maybe<&2, ZoneSpec>) -> TzArg:
-  match m:
-    case Some{s}:
-      tz_given{s}
-    case None{}:
-      tz_absent{}
 
 def from_parsed(p: Parsed, kind: TKind) -> TResult:
   match p:
