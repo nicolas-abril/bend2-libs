@@ -275,7 +275,7 @@ bend cypher/Lexer.bend --check-only
 bend cypher/Parser.bend --check-only
 bend cypher/ExtendedParser.bend --check-only
 bend cypher/PatternParser.bend --check-only
-bend cypher/PatternExprParser.bend --check-only
+bend cypher/PatternLaws.bend --check-only
 bend cypher/UpdateParser.bend --check-only
 bend cypher/ProcedureParser.bend --check-only
 bend cypher/QueryParser.bend --check-only

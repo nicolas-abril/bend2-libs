@@ -5,7 +5,7 @@ import ./Ast.bend as A
 import ./Tokens.bend as T
 import ./Lexer.bend as L
 import ./Parser.bend as P
-import ./PatternExprParser.bend as PX
+import ./PatternParser.bend as PP
 
 # Extended openCypher expression parser.
 #
@@ -23,6 +23,7 @@ type CypherExprParseValue is Data:
   distinct_args_parse_value{items: List<&2, A.CypherExpr>}
   star_parse_value{}
   map_parse_value{items: List<&2, A.CypherMapEntryExpr>}
+  pattern_parse_value{pattern: A.CypherPattern}
 
 type CypherListItemStart is Data:
   list_item_pattern{}
@@ -176,6 +177,26 @@ type CypherExprMode is Data:
     acc: List<&2, A.CypherExpr>,
   }
   expr_extended_pattern_after{result: P.CypherParse<A.CypherPattern>}
+  # a pattern, one element at a time (PatternParser's steps; the properties and
+  # predicate of each node and relationship are read here)
+  expr_pattern_step{result: P.CypherParse<PP.CypherPatternStep>}
+  expr_pattern_properties{build: PP.CypherPatternBuild, element: PP.CypherPatternElement}
+  expr_pattern_properties_after{
+    result: P.CypherParse<CypherExprParseValue>,
+    build: PP.CypherPatternBuild,
+    element: PP.CypherPatternElement,
+  }
+  expr_pattern_where{
+    build: PP.CypherPatternBuild,
+    element: PP.CypherPatternElement,
+    properties: Maybe<&2, A.CypherExpr>,
+  }
+  expr_pattern_where_after{
+    result: P.CypherParse<CypherExprParseValue>,
+    build: PP.CypherPatternBuild,
+    element: PP.CypherPatternElement,
+    properties: Maybe<&2, A.CypherExpr>,
+  }
   expr_extended_pattern_where_mode{pattern: A.CypherPattern}
   expr_extended_pattern_where_after{
     result: P.CypherParse<CypherExprParseValue>,
@@ -918,6 +939,17 @@ def expr_value(
     case _:
       P.parse_error{"internal expression parser error", 0}
 
+def pattern_value(
+  result: P.CypherParse<CypherExprParseValue>
+) -> P.CypherParse<A.CypherPattern>:
+  match result:
+    case P.parse_ok{pattern_parse_value{pattern}, state}:
+      P.parse_ok{pattern, state}
+    case P.parse_error{message, offset}:
+      P.parse_error{message, offset}
+    case _:
+      P.parse_error{"internal pattern parser error", 0}
+
 # --- Unified recursive parser ------------------------------------------------
 
 # n:A:B tests both labels on n: n:A AND n:B
@@ -1094,7 +1126,7 @@ def parse_expr_go(
                   CypherExprMode,
                   exists_brace_start(state),
                   expr_atom_after{parse_exists_subquery(state), minimum},
-                  expr_atom_after{PX.parse_exists_expr(state, next_fuel), minimum}
+                  expr_atom_after{PP.exists_end(pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.exists_begin(state)}, token, op, accepted))), minimum}
                 ),
                 token,
                 op,
@@ -1170,7 +1202,7 @@ def parse_expr_go(
                     P.parse_map(
                       A.CypherPattern,
                       A.CypherExpr,
-                      PX.parse_pattern_expr(state, next_fuel),
+                      pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token, op, accepted)),
                       pattern => A.expr_pattern{pattern}
                     ),
                     minimum,
@@ -1566,13 +1598,14 @@ def parse_expr_go(
         case expr_map_after_mode{entry, acc}:
           match token:
             case T.cypher_token{T.token_symbol{T.symbol_comma{}}, _, _}:
+              # a key must follow: no trailing comma ({a: 1,})
               +next_state = P.advance_state(state)
               +next_token = P.peek_token(next_state)
               +next_op = P.binary_op_from_token(next_token)
               parse_expr_go(
                 next_fuel,
                 next_state,
-                expr_map_mode{entry <> acc},
+                expr_map_key_after{P.parse_schema_name(next_state), entry <> acc},
                 next_token,
                 next_op,
                 P.binary_accepted(next_op, 1)
@@ -2348,7 +2381,7 @@ def parse_expr_go(
               parse_expr_go(
                 next_fuel,
                 state,
-                expr_extended_pattern_after{PX.parse_pattern_expr(state, next_fuel)},
+                expr_extended_pattern_after{pattern_value(parse_expr_go(next_fuel, state, expr_pattern_step{PP.pattern_begin(state, False{})}, token, op, accepted))},
                 token,
                 op,
                 accepted
@@ -2395,6 +2428,114 @@ def parse_expr_go(
                 op,
                 accepted
               )
+
+        case expr_pattern_step{result}:
+          match result:
+            case P.parse_ok{PP.step_element{build, element}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_pattern_properties{build, element},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_ok{PP.step_done{pattern}, next_state}:
+              P.parse_ok{pattern_parse_value{pattern}, next_state}
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+
+        case expr_pattern_properties{build, element}:
+          match token:
+            case T.cypher_token{T.token_symbol{T.symbol_lbrace{}}, _, _}:
+              parse_expr_go(
+                next_fuel,
+                state,
+                expr_pattern_properties_after{
+                  parse_expr_go(next_fuel, state, expr_mode{1}, token, op, P.binary_accepted(op, 1)),
+                  build,
+                  element,
+                },
+                token,
+                op,
+                accepted
+              )
+            case _:
+              parse_expr_go(next_fuel, state, expr_pattern_where{build, element, None{}}, token, op, accepted)
+
+        case expr_pattern_properties_after{result, build, element}:
+          match result:
+            case P.parse_ok{expr_parse_value{properties}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_pattern_where{build, element, Some{properties}},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal pattern properties parser error", P.current_offset(state)}
+
+        case expr_pattern_where{build, element, properties}:
+          match token:
+            case T.cypher_token{T.token_keyword{T.keyword_where{}}, _, _}:
+              +after_where = P.advance_state(state)
+              +where_token = P.peek_token(after_where)
+              +where_op = P.binary_op_from_token(where_token)
+              parse_expr_go(
+                next_fuel,
+                after_where,
+                expr_pattern_where_after{
+                  parse_expr_go(
+                    next_fuel,
+                    after_where,
+                    expr_mode{1},
+                    where_token,
+                    where_op,
+                    P.binary_accepted(where_op, 1)
+                  ),
+                  build,
+                  element,
+                  properties,
+                },
+                where_token,
+                where_op,
+                P.binary_accepted(where_op, 1)
+              )
+            case _:
+              parse_expr_go(
+                next_fuel,
+                state,
+                expr_pattern_step{PP.element_close(state, build, element, properties, None{})},
+                token,
+                op,
+                accepted
+              )
+
+        case expr_pattern_where_after{result, build, element, properties}:
+          match result:
+            case P.parse_ok{expr_parse_value{predicate}, +next_state}:
+              +next_token = P.peek_token(next_state)
+              +next_op = P.binary_op_from_token(next_token)
+              parse_expr_go(
+                next_fuel,
+                next_state,
+                expr_pattern_step{PP.element_close(next_state, build, element, properties, Some{predicate})},
+                next_token,
+                next_op,
+                P.binary_accepted(next_op, 1)
+              )
+            case P.parse_error{message, offset}:
+              P.parse_error{message, offset}
+            case _:
+              P.parse_error{"internal pattern predicate parser error", P.current_offset(state)}
 
         case expr_extended_pattern_after{result}:
           match result:
@@ -2533,7 +2674,7 @@ def parse_expr_go(
               P.parse_ok{
                 expr_parse_value{
                   A.expr_pattern_comprehension{
-                    PX.pattern_comprehension_variable(pattern),
+                    PP.pattern_comprehension_variable(pattern),
                     pattern,
                     where_expr,
                     projection,
@@ -3131,6 +3272,19 @@ def parse_extended_expression_lex(
         expr => +next_state => parse_extended_end(expr, next_state)
       )
 
+# a pattern in a clause (MATCH, CREATE, MERGE): comma-separated parts
+def parse_pattern(+state: P.CypherParseState) -> P.CypherParse<A.CypherPattern>:
+  +token = P.peek_token(state)
+  +op = P.binary_op_from_token(token)
+  pattern_value(parse_expr_go(
+    1073741824n,
+    state,
+    expr_pattern_step{PP.pattern_begin(state, True{})},
+    token,
+    op,
+    P.binary_accepted(op, 1)
+  ))
+
 # A SET or REMOVE target expression: parsed above every binary operator so
 # the clause-level `=`, `:`, or `,` that follows is left unconsumed.
 def parse_update_property_expression(
@@ -3657,4 +3811,107 @@ law parses_extended_pattern_comprehension:
   } : Maybe<&2, A.CypherExpr>}
 
 def parses_extended_pattern_comprehension():
+  {==}
+
+# --- Core expression laws ------------------------------------------------------
+
+law parses_wide_integer_literal:
+  {parse_extended_expression_text("9223372036854775807") == P.parse_ok{
+    A.expr_literal{A.cypher_wide_integer{False{}, 2147483647, 4294967295}},
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 19}],
+      1,
+      19,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_wide_integer_literal():
+  {==}
+
+law parses_minimum_integer_literal:
+  {parse_extended_expression_text("-9223372036854775808") == P.parse_ok{
+    A.expr_literal{A.cypher_wide_integer{True{}, 2147483648, 0}},
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 20}],
+      2,
+      20,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_minimum_integer_literal():
+  {==}
+
+law rejects_integer_literal_overflow:
+  {parse_extended_expression_text("9223372036854775808") == P.parse_error{"invalid integer literal", 0} : P.CypherParse<A.CypherExpr>}
+
+def rejects_integer_literal_overflow():
+  {==}
+
+law parses_integer_literal:
+  {parse_extended_expression_text("42") == P.parse_ok{
+    A.expr_literal{A.cypher_integer{42}},
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 2}],
+      1,
+      2,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_integer_literal():
+  {==}
+
+law parses_property_expression:
+  {parse_extended_expression_text("a.name") == P.parse_ok{
+    A.expr_property{A.expr_variable{"a"}, "name"},
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 6}],
+      3,
+      6,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_property_expression():
+  {==}
+
+law parses_binary_precedence:
+  {parse_extended_expression_text("a+b*c") == P.parse_ok{
+    A.expr_binary{
+      A.binary_add{},
+      A.expr_variable{"a"},
+      A.expr_binary{
+        A.binary_mul{},
+        A.expr_variable{"b"},
+        A.expr_variable{"c"},
+      },
+    },
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 5}],
+      5,
+      5,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_binary_precedence():
+  {==}
+
+law parses_unary_expression:
+  {parse_extended_expression_text("NOT a") == P.parse_ok{
+    A.expr_unary{
+      A.unary_not{},
+      A.expr_variable{"a"},
+    },
+    P.cypher_parse_state{
+      [T.cypher_token{T.token_eof{}, "", 5}],
+      2,
+      5,
+    },
+  } : P.CypherParse<A.CypherExpr>}
+
+def parses_unary_expression():
+  {==}
+
+law rejects_incomplete_expression:
+  {parse_extended_expression_text("a +") == P.parse_error{"expected expression", 3} : P.CypherParse<A.CypherExpr>}
+
+def rejects_incomplete_expression():
   {==}

@@ -18,11 +18,11 @@ compatibility document, not a claim of complete grammar equivalence.
 | `set statement`, `remove statement` | `UpdateParser.bend` | Implemented: properties, `=` / `+=` maps, labels |
 | `delete statement` | `UpdateParser.bend` | Implemented |
 | `call procedure statement`, `yield clause` | `ProcedureParser.bend` | Implemented |
-| `graph pattern`, `path pattern list` | `PatternParser.bend`, `PatternExprParser.bend` | Implemented for fixed/bounded variable-length patterns |
+| `graph pattern`, `path pattern list` | `PatternParser.bend` (driven by `ExtendedParser.bend`) | Implemented for fixed/bounded variable-length patterns |
 | `shortestPath`, `allShortestPaths` | `PatternParser.bend`, `PatternEval.bend` | Implemented (ties: first in match order) |
 | GQL path search prefixes (`SHORTEST k`, `ANY`) | — | Deferred |
-| pattern predicates and properties | `PatternParser.bend` | Implemented |
-| literals and basic expressions | `Parser.bend`, `ExtendedParser.bend` | Broad subset |
+| pattern predicates and properties | `PatternParser.bend`, `ExtendedParser.bend` | Implemented: full expressions |
+| literals and basic expressions | `ExtendedParser.bend` | Broad subset |
 | list/map comprehensions, map projection `n{.x, .*}` | `ExtendedParser.bend` | Implemented |
 | `CASE` | `ExtendedParser.bend` | Implemented |
 | temporal literals and string calls | `ExtendedParser.bend`, `ExprEval.bend` | Implemented |

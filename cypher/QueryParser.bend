@@ -3,7 +3,6 @@ import ./Ast.bend as A
 import ./Tokens.bend as T
 import ./Lexer.bend as L
 import ./Parser.bend as P
-import ./PatternParser.bend as PP
 import ./ExtendedParser.bend as E
 import ./ProcedureParser.bend as PR
 import ./UpdateParser.bend as UP
@@ -437,13 +436,122 @@ def parse_call_subquery.go(+after_open: P.CypherParseState) -> P.CypherParse<A.C
 def parse_call_subquery(+state: P.CypherParseState) -> P.CypherParse<A.CypherReadingClause>:
   parse_call_subquery.go(P.advance_state(P.advance_state(state)))
 
+# --- MATCH clauses -----------------------------------------------------------
+
+def parse_match_optional(
+  optional: Bool,
+  +state: P.CypherParseState
+) -> P.CypherParse<Unit>:
+  match optional:
+    case True{}:
+      P.parse_bind(
+        Unit,
+        Unit,
+        P.expect_keyword(P.advance_state(state), T.keyword_match{}),
+        _ => +after_match => P.parse_ok{Unit{}, after_match}
+      )
+    case False{}:
+      P.expect_keyword(state, T.keyword_match{})
+
+def parse_match_is_where(
+  has_where: Bool,
+  +state: P.CypherParseState
+) -> P.CypherParse<Maybe<&2, A.CypherExpr>>:
+  match has_where:
+    case True{}:
+      +after_where = P.advance_state(state)
+      P.parse_bind(
+        A.CypherExpr,
+        Maybe<&2, A.CypherExpr>,
+        E.parse_extended_expression(after_where, 1073741824n),
+        expr => +next_state => P.parse_ok{Some{expr}, next_state}
+      )
+    case False{}:
+      P.parse_ok{None{}, state}
+
+def parse_match_where(
+  +state: P.CypherParseState
+) -> P.CypherParse<Maybe<&2, A.CypherExpr>>:
+  parse_match_is_where(
+    P.token_has_keyword(P.peek_token(state), T.keyword_where{}),
+    state
+  )
+
+def match_clause_of(+mandatory: Bool, +optional: Bool, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> A.CypherReadingClause:
+  Bool.pick(A.CypherReadingClause, mandatory, A.clause_mandatory_match{pattern, where_expr}, A.clause_match{optional, pattern, where_expr})
+
+def parse_match_clause(
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherReadingClause>:
+  +mandatory = P.token_is_word(P.peek_token(state), "mandatory")
+  +optional = Bool.or(mandatory, P.token_has_keyword(P.peek_token(state), T.keyword_optional{}))
+  P.parse_bind(
+    Unit,
+    A.CypherReadingClause,
+    parse_match_optional(optional, state),
+    _ => +after_match =>
+      P.parse_bind(
+        A.CypherPattern,
+        A.CypherReadingClause,
+        E.parse_pattern(after_match),
+        pattern => +after_pattern =>
+          P.parse_bind(
+            Maybe<&2, A.CypherExpr>,
+            A.CypherReadingClause,
+            parse_match_where(after_pattern),
+            where_expr => +after_where =>
+              P.parse_ok{
+                match_clause_of(mandatory, Bool.and(optional, Bool.not(mandatory)), pattern, where_expr),
+                after_where,
+              }
+          )
+      )
+  )
+
+def parse_match_end_token(
+  token: T.CypherToken,
+  clause: A.CypherReadingClause,
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherReadingClause>:
+  match token:
+    case T.cypher_token{T.token_eof{}, _, _}:
+      P.parse_ok{clause, state}
+    case _:
+      P.parse_error{"unexpected token after MATCH", P.current_offset(state)}
+
+def parse_match_end(
+  clause: A.CypherReadingClause,
+  +state: P.CypherParseState
+) -> P.CypherParse<A.CypherReadingClause>:
+  parse_match_end_token(P.peek_token(state), clause, state)
+
+def parse_match_lex(
+  result: L.CypherLexResult,
+  +text: String
+) -> P.CypherParse<A.CypherReadingClause>:
+  match result:
+    case L.lex_error{message, offset}:
+      P.parse_error{message, offset}
+    case L.lex_ok{tokens}:
+      +fallback = U32.from_nat(String.length(text))
+      +state : P.CypherParseState = P.cypher_parse_state{tokens, 0, fallback}
+      P.parse_bind(
+        A.CypherReadingClause,
+        A.CypherReadingClause,
+        parse_match_clause(state),
+        clause => +next_state => parse_match_end(clause, next_state)
+      )
+
+def parse_match_text(+text: String) -> P.CypherParse<A.CypherReadingClause>:
+  parse_match_lex(L.lex(text), text)
+
 def parse_reading_start(
   kind: CypherReadingStart,
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherReadingClause>:
   match kind:
     case reading_match{}:
-      PP.parse_match_clause(state)
+      parse_match_clause(state)
     case reading_unwind{}:
       parse_unwind_clause(state)
     case reading_with{}:
@@ -1266,4 +1374,332 @@ law rejects_mixed_union_modes:
   )) == None{} : Maybe<&2, A.CypherQuery>}
 
 def rejects_mixed_union_modes():
+  {==}
+
+# --- MATCH laws ----------------------------------------------------------------
+
+law parses_relationship_pattern:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a:Person)-[:KNOWS]->(b:Person)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, ["Person"], None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_right{},
+                  None{},
+                  ["KNOWS"],
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, ["Person"], None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    },
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_relationship_pattern():
+  {==}
+
+law parses_pipe_separated_relationship_kinds:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)-[r:KNOWS|HATES|FOLLOWS]->(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_right{},
+                  Some{"r"},
+                  ["KNOWS", "HATES", "FOLLOWS"],
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    },
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_pipe_separated_relationship_kinds():
+  {==}
+
+law parses_optional_match_with_where:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "OPTIONAL MATCH (a)-[r:KNOWS*2]->(b) WHERE a.name = 'alpha'"
+  )) == Some{
+    A.clause_match{
+      True{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_right{},
+                  Some{"r"},
+                  ["KNOWS"],
+                  A.range_exact{2},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      Some{
+        A.expr_binary{
+          A.binary_eq{},
+          A.expr_property{A.expr_variable{"a"}, "name"},
+          A.expr_literal{A.cypher_string{"alpha"}},
+        },
+      },
+    },
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_optional_match_with_where():
+  {==}
+
+law parses_left_relationship:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)<-[:KNOWS]-(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_left{},
+                  None{},
+                  ["KNOWS"],
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    },
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_left_relationship():
+  {==}
+
+law parses_node_properties_and_predicate:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a:Person {name: 'Ada'} WHERE a.age > 30)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{
+              Some{"a"},
+              ["Person"],
+              Some{
+                A.expr_map{
+                  [A.cypher_map_entry_expr{
+                    "name",
+                    A.expr_literal{A.cypher_string{"Ada"}},
+                  }]
+                }
+              },
+              Some{
+                A.expr_binary{
+                  A.binary_gt{},
+                  A.expr_property{A.expr_variable{"a"}, "age"},
+                  A.expr_literal{A.cypher_integer{30}},
+                }
+              },
+            },
+            Nil{},
+          },
+        }],
+      },
+      None{},
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_node_properties_and_predicate():
+  {==}
+
+law parses_bounded_relationship_properties:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)-[r:KNOWS*1..3 {since: 2020} WHERE r.active]-(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_none{},
+                  Some{"r"},
+                  ["KNOWS"],
+                  A.range_bounds{Some{1}, Some{3}},
+                  Some{
+                    A.expr_map{
+                      [A.cypher_map_entry_expr{
+                        "since",
+                        A.expr_literal{A.cypher_integer{2020}},
+                      }]
+                    }
+                  },
+                  Some{A.expr_property{A.expr_variable{"r"}, "active"}},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_bounded_relationship_properties():
+  {==}
+
+law parses_named_pattern:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH p = (a)-->(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_named{
+          "p",
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_right{},
+                  None{},
+                  Nil{},
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_named_pattern():
+  {==}
+
+law parses_bidirectional_relationship:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)<-[:KNOWS]->(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_both{},
+                  None{},
+                  ["KNOWS"],
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_bidirectional_relationship():
+  {==}
+
+law parses_undirected_bare_relationship:
+  {parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)--(b)"
+  )) == Some{
+    A.clause_match{
+      False{},
+      A.cypher_pattern{
+        [A.pattern_part_anonymous{
+          A.cypher_pattern_chain{
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+            [
+              A.cypher_relationship_segment{
+                A.cypher_relationship_pattern{
+                  A.direction_none{},
+                  None{},
+                  Nil{},
+                  A.range_none{},
+                  None{},
+                  None{},
+                },
+                A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+              },
+            ],
+          },
+        }],
+      },
+      None{},
+    }
+  } : Maybe<&2, A.CypherReadingClause>}
+
+def parses_undirected_bare_relationship():
+  {==}
+
+# a range whose maximum is below its minimum is legal; it matches nothing
+law accepts_reversed_relationship_range:
+  {Maybe.is_some(&2, A.CypherReadingClause, parsed_value(A.CypherReadingClause, parse_match_text(
+    "MATCH (a)-[*3..1]->(b)"
+  ))) == True{} : Bool}
+
+def accepts_reversed_relationship_range():
   {==}

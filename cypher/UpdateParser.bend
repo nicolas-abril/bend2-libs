@@ -749,7 +749,7 @@ def parse_update_go(
               parse_update_go(
                 next_fuel,
                 next_state,
-                update_create_after{PP.parse_pattern(next_state)},
+                update_create_after{EP.parse_pattern(next_state)},
                 next_token
               )
             case T.cypher_token{T.token_keyword{T.keyword_merge{}}, _, _}:
@@ -758,7 +758,7 @@ def parse_update_go(
               parse_update_go(
                 next_fuel,
                 next_state,
-                update_merge_after{PP.parse_pattern(next_state), Nil{}},
+                update_merge_after{EP.parse_pattern(next_state), Nil{}},
                 next_token
               )
             case T.cypher_token{T.token_keyword{T.keyword_set{}}, _, _}:
