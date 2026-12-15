@@ -21,6 +21,13 @@ This directory, `pgzip/`, holds the spec-level part, proved now:
 `LAWS.bend` (25 laws), `PROOF.bend`, `specx.bend` (definitions) and
 `proof/`. Nothing here changes deflate, window.bend, gzip-frame or crc32.
 
+Status (2026-12-15): the planner (`plan.bend`, §1.2) and the resolve step
+on arrays (`resolve.bend`, lemma D) are written and proved: 13 more laws
+in `LAWS.bend` (38 in all, the 25 spec-level ones unchanged), checked
+with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
+proved for the planner's batch loop; F is skipped for the sequential CRC
+(§3). A, A16, A′, B, C and G wait for xport 1's deflate/window.bend.
+
 ## 1. Architecture
 
 ### 1.1 Data flow
@@ -84,6 +91,32 @@ stdin.
 
 The planner and the finder never enter the proof. They choose which work
 is done, and the chain re-verifies everything (§3, lemma C).
+
+**Implemented** in `plan.bend` (imports Base only), proved in
+`proof/plan.bend`, laws `plan_*`:
+- `plans(t16, size, obs, fnd)` folds `plan` over the batches. Its inputs
+  are the input size, batch b-2's statistics (`obs`: `Seen{spec, in, out,
+  stored, sout}` or `NoSeen`) and batch b-1's finds (`fnd`: `Found{n,
+  found}`), nothing else: there is no thread count to depend on.
+  `t16 = 16 tout` (`T16()`) is a parameter only so that proofs keep it
+  symbolic (the stock checker would unfold it as a unary Nat).
+- A batch is `Batch{b, spec, beg, units, r16}`: 8 regions of `units`
+  64 KiB units, `cs = units · 64 KiB`, `units = clamp(t16 / r16 / 64K, 1,
+  16)`. The budget constants are U32 (`BUDGET` 96 MiB, `CAP = (B -
+  FIXED) / 16`, `TOUT = CAP / 3`); `plan_budget` checks `16 cap + fixed ≤
+  B` and `cap ≥ 1 MiB`.
+- Rules 1–4 as above; the backoff state is `(k, probe)`: the next SPEC
+  attempt is not before batch `probe`, and a failure sets `k = min(k + 1,
+  6)`, `probe = b + 2^k`.
+- Proved: `plan_units` (1 to 16 units), `plan_tiles` (batch b starts at
+  beg, the next state is batch b + 1 at its end), `plan_moves`,
+  `plan_backoff` (k ≤ 6), `plan_probe` (the probe stays or moves at most
+  64 batches ahead), `plan_spec_find` (rule 2), `plan_spec_seen` (rules 1
+  and 4), `plan_rule3`, `plan_reset`, `plan_view` (a view ends at
+  `min(x, size)` however the input arrives) and `plan_done` (the fold
+  reaches `size` within its fuel).
+- `tests/plan.bend`: a scripted 40 MiB run against a hand-worked plan
+  (compiled, `bend -o`).
 
 ### 1.3 Finder
 
@@ -312,13 +345,35 @@ lemmas, not laws.
 - **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
   a functional fact about `rmap` on arrays (`rmap.app`, `rmap.at` in
   subst.bend are the list versions).
+  - **Done** (law `resolve_lanes`, `resolve.bend`, `proof/resolve.bend`,
+    model `specm.bend`). `rmap_go(n, Rs{w, y, out}, j)` reads the n
+    16-bit lanes of y from j (two to a word) and writes what each stands
+    for into a byte sink: a byte stays, `256 + k` becomes byte k of the
+    window packed four to a word in w (byte-words' `byte_at`), 0 past
+    32768. If y's words hold the list ys from j (`holds16`) and w's hold
+    the window wl, `|wl| ≤ 32768` (`wok`: one Bool over the 32768 bytes,
+    kept as `wok(U32.to_nat(32768), …)` with no wrapper, because the stock
+    checker unfolds a wrapper's 32768 steps), then the sink gets
+    `put_all(rmap(wl, ys))`, specx.bend's rmap. Arrays are proof-kit
+    mirror trees (`AR.toArr`; gget.bend's TOFS: every array is one).
+  - `tests/resolve.bend` (compiled): markers into the window, past it, and
+    the last marker, against `put_all(rmap)`.
+  - Left for the tree: the per-segment fork/join (parcrc style) is code
+    only; each leaf is `resolve_lanes`.
 - **E. Termination / extract_done.** Speculative fuel is bounded by the
   region plus cap, the finder and trials by the region, and the fallback
   is the sequential decoder with its fuel argument. The statement is
   unchanged.
+  - **Done for the batch loop:** `plan_moves` (each batch moves forward)
+    and `plan_done` (`plans` reaches the input's end with fuel `size + 1`,
+    for any statistics). The fuel of spec16, the finder and the chain is
+    stated with those functions, after xport 1.
 - **F. CRC fast combine.** `crc_shift(n, c) = mul(xpow(8n), c)` for
   parcrc's `mul` (GF(2)[x] mod P), then `join` = law 25. Optional: the
   sequential `Crc32.append` path needs nothing.
+  - **Skipped:** the first version CRCs the resolved output sequentially
+    with crc32's `append` law (fast with the hardware CRC of fork#82), so
+    G needs no F. F stays the way to a parallel CRC tree later.
 - **G. par_inflate_eq** (needs C, D, E, F or the sequential CRC):
   `par_inflate(z) = seq_inflate(z)`, output and verdict. Then tar's
   `tar_real` / `tar_entries` / `tar_cli` / `tar_gz_bad` and gzip-frame's
@@ -327,9 +382,9 @@ lemmas, not laws.
 
 What does not wait for xport 1:
 
-- the planner, the finder and the resolve tree as code;
-- lemma D on arrays;
-- lemma F.
+- the planner (done), the finder and the resolve tree as code;
+- lemma D on arrays (done);
+- lemma F (skipped for the sequential CRC).
 
 None of these touch deflate.bend or window.bend.
 
@@ -341,7 +396,8 @@ pgzip/                       new lib (own BendHub package later)
   specx.bend                 definitions: Run, Split, Grow, WinB/WinR,
                              res/rmap, SubB/SubR, marks, ok/allok/allbad,
                              mlen, MSplit, Reset, crc_shift
-  LAWS.bend                  the 25 spec-level laws
+  LAWS.bend                  the 25 spec-level laws, then plan_* and
+                             resolve_lanes
   PROOF.bend                 one def per law
   proof/
     lst.bend                 Nat and list facts, copy over an append
@@ -358,11 +414,18 @@ pgzip/                       new lib (own BendHub package later)
     crcc.bend                CRC-32 combine (law 25)
 -- implementation phase --
   plan.bend                  planner: stats → cs, mode, keys, caps, views
+                             (done; laws plan_*)
+  specm.bend                 model for the plan_* and resolve_lanes
+                             statements: lanes/bytes of a mirror tree,
+                             holds16, wok (definitions only)
+  proof/plan.bend            planner proofs, lemma E for the batch loop
+  proof/resolve.bend         lemma D (resolve_lanes)
+  tests/{plan,resolve}.bend  compiled runtime tests
   find.bend                  finder and trial
   spec16.bend                16-bit lane decode (or a lane-generic
                              window.bend loop, in deflate/)
   chain.bend                 chain fold, accept/redo/resume
-  resolve.bend               rmap on arrays, CRC tree (parcrc style)
+  resolve.bend               rmap on arrays (done), CRC tree (parcrc style)
   pgzip.bend                 par_inflate, the driver over batches
   proof/{complete16,accept,chain,term,eq}.bend
 ```

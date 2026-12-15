@@ -7,6 +7,11 @@ import ../deflate/SPEC.bend as S
 import ../gzip-frame/SPEC.bend as G
 import ../crc32/crc32.bend as Crc32
 import ./specx.bend as X
+import ./plan.bend as P
+import ./specm.bend as M
+import ./resolve.bend as R
+import ../byte-words/words.bend as Words
+import ../proof-kit/array.bend as Arr
 
 # Blocks split after any n non-final blocks: a run of n blocks to mid,
 # then blocks from mid to the same end (a cut at a non-final boundary).
@@ -281,3 +286,177 @@ law crc_combine:
   for xs: List<&2, U32>
   for ys: List<&2, U32>
   {Crc32.list(prior, List.append(&2, U32, xs, ys)) == U32.xor(X.crc_shift(List.length(&2, U32, ys), Crc32.list(prior, xs)), Crc32.list(0, ys)) : U32}
+
+# The planner (plan.bend, PAR-PLAN.md 1.2). P.plans takes the input's size
+# and the statistics the chain has (batch b-2's, batch b-1's finds) and
+# nothing else: no thread count, so every thread count gets the same plan.
+# t is tout * 16 (P.T16()), a parameter so that checks keep it symbolic.
+
+# The budget: 2 N cap (N = 8) plus the fixed part fits in B, and cap is at
+# least 1 MiB.
+law plan_budget:
+  {Bool.and(U32.is_le(((P.CAP() * 16 : U32) + P.FIXED() : U32), P.BUDGET()), U32.is_le(1048576, P.CAP())) == True{} : Bool}
+
+# A batch's regions are 1 to 16 units of 64 KiB (64 KiB to 1 MiB).
+law plan_units:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  {M.u16(P.Batch.units(P.Step.bt(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd)))) == True{} : Bool}
+
+# Batch b starts at beg, the next starts at its end, and is batch b + 1.
+law plan_tiles:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  {M.tl(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd), beg, b) == True{} : Bool}
+
+# Every batch moves forward.
+law plan_moves:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  {Nat.is_le(1n+beg, P.PSt.beg(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd)))) == True{} : Bool}
+
+# Rule 4's backoff: k stays at most 6 (a step of at most 64 batches) ...
+law plan_backoff:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  for h: {Nat.is_le(k, 6n) == True{} : Bool}
+  {Nat.is_le(P.PSt.k(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd))), 6n) == True{} : Bool}
+
+# ... and the next SPEC attempt is unchanged or at most 64 batches ahead.
+law plan_probe:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  {M.pr.ok(P.PSt.probe(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd))), probe, b) == True{} : Bool}
+
+# Rule 2: a SPEC batch had finds in at least 1/4 of batch b-1's regions.
+law plan_spec_find:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for sn: P.Seen
+  for fd: P.Found
+  for h: {P.Batch.spec(P.Step.bt(P.plan(t, P.PSt{b, beg, k, probe, r0}, sn, fd))) == True{} : Bool}
+  {P.nofind(fd) == False{} : Bool}
+
+# Rules 1 and 4: a SPEC batch had a dense batch b-2 and is past its probe.
+law plan_spec_seen:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for spec: Bool
+  for inb: Nat
+  for out: Nat
+  for stored: Nat
+  for sout: Nat
+  for fd: P.Found
+  for h: {P.Batch.spec(P.Step.bt(P.plan(t, P.PSt{b, beg, k, probe, r0}, P.Seen{spec, inb, out, stored, sout}, fd))) == True{} : Bool}
+  {Bool.and(Bool.not(P.sparse(inb, out, stored)), Nat.is_le(P.PSt.probe(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, P.Seen{spec, inb, out, stored, sout}, fd))), b)) == True{} : Bool}
+
+# Rule 3: a dense SPEC batch b-2 that speculation did not cover makes
+# batch b SEQ and backs off 1 to 64 batches.
+law plan_rule3:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for inb: Nat
+  for out: Nat
+  for stored: Nat
+  for sout: Nat
+  for fd: P.Found
+  for hs: {P.sparse(inb, out, stored) == False{} : Bool}
+  for hu: {P.uncovered(sout, out) == True{} : Bool}
+  {M.r3.ok(P.Batch.spec(P.Step.bt(P.plan(t, P.PSt{b, beg, k, probe, r0}, P.Seen{True{}, inb, out, stored, sout}, fd))), P.PSt.probe(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, P.Seen{True{}, inb, out, stored, sout}, fd))), b) == True{} : Bool}
+
+# A dense SPEC batch b-2 that speculation covered resets the backoff.
+law plan_reset:
+  for t: Nat
+  for b: Nat
+  for beg: Nat
+  for k: Nat
+  for probe: Nat
+  for r0: Nat
+  for inb: Nat
+  for out: Nat
+  for stored: Nat
+  for sout: Nat
+  for fd: P.Found
+  for hs: {P.sparse(inb, out, stored) == False{} : Bool}
+  for hu: {P.uncovered(sout, out) == False{} : Bool}
+  {P.PSt.k(P.Step.st(P.plan(t, P.PSt{b, beg, k, probe, r0}, P.Seen{True{}, inb, out, stored, sout}, fd))) == 0n : Nat}
+
+# Views: whenever a view ends (avail bytes arrived of size, all of them at
+# eof), it ends at min(x, size), so a decode sees the same bytes however
+# the input arrives.
+law plan_view:
+  for x: Nat
+  for avail: Nat
+  for size: Nat
+  for eof: Bool
+  for v: Nat
+  for ha: {Nat.is_le(avail, size) == True{} : Bool}
+  for he: {Bool.or(Bool.not(eof), Nat.is_eq(avail, size)) == True{} : Bool}
+  for hv: {P.view.at(x, avail, eof) == Some{v} : Maybe<&2, Nat>}
+  {v == Nat.min(x, size) : Nat}
+
+# The batch loop reaches the input's end within its fuel (lemma E for the
+# planner's fold), for any statistics.
+law plan_done:
+  for t: Nat
+  for size: Nat
+  for obs: List<&2, P.Seen>
+  for fnd: List<&2, P.Found>
+  {P.Pl.ok(P.plans(t, size, obs, fnd)) == True{} : Bool}
+
+# Resolve (lemma D): the lanes of the words of ty from j, holding ys,
+# resolved against a window packed in the words of tw that holds wl (at
+# most 32768 bytes), write rmap(wl, ys) into the sink, as put_all does.
+law resolve_lanes:
+  for ys: List<&2, U32>
+  for tw: Arr.D.BT
+  for ty: Arr.D.BT
+  for wl: List<&2, U32>
+  for hl: {Nat.is_le(List.length(&2, U32, wl), U32.to_nat(32768)) == True{} : Bool}
+  for hwk: {M.wok(U32.to_nat(32768), tw, wl, 0) == True{} : Bool}
+  for out: Words.Sink
+  for j: U32
+  for h: {M.holds16(ys, ty, j) == True{} : Bool}
+  {R.rmap_go(List.length(&2, U32, ys), R.Rs{Arr.AR.toArr(tw), Arr.AR.toArr(ty), out}, j) == R.Rs{Arr.AR.toArr(tw), Arr.AR.toArr(ty), R.put_all(X.rmap(wl, ys), out)} : R.Rs}

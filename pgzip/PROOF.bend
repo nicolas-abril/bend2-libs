@@ -15,6 +15,8 @@ import ./proof/valid.bend as Va
 import ./proof/back.bend as Bk
 import ./proof/mem.bend as Mm
 import ./proof/crcc.bend as Cc
+import ./proof/plan.bend as Pp
+import ./proof/resolve.bend as Rv
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))
@@ -99,3 +101,42 @@ def Laws.gzip_members(b, out, g):
 
 def Laws.crc_combine(prior, xs, ys):
   Cc.COMB(prior, xs, ys)
+
+def Laws.plan_budget():
+  {==}
+
+def Laws.plan_units(t, b, beg, k, probe, r0, sn, fd):
+  Pp.plan.units(t, b, beg, k, probe, r0, sn, fd)
+
+def Laws.plan_tiles(t, b, beg, k, probe, r0, sn, fd):
+  Pp.plan.tile(t, b, beg, k, probe, r0, sn, fd)
+
+def Laws.plan_moves(t, b, beg, k, probe, r0, sn, fd):
+  Pp.plan.move(t, b, beg, k, probe, r0, sn, fd)
+
+def Laws.plan_backoff(t, b, beg, k, probe, r0, sn, fd, h):
+  Pp.plan.k(t, b, beg, k, probe, r0, sn, fd, h)
+
+def Laws.plan_probe(t, b, beg, k, probe, r0, sn, fd):
+  Pp.plan.probe(t, b, beg, k, probe, r0, sn, fd)
+
+def Laws.plan_spec_find(t, b, beg, k, probe, r0, sn, fd, h):
+  Pp.plan.find(t, b, beg, k, probe, r0, sn, fd, h)
+
+def Laws.plan_spec_seen(t, b, beg, k, probe, r0, spec, inb, out, stored, sout, fd, h):
+  Pp.plan.spec(t, b, beg, k, probe, r0, spec, inb, out, stored, sout, fd, h)
+
+def Laws.plan_rule3(t, b, beg, k, probe, r0, inb, out, stored, sout, fd, hs, hu):
+  Pp.plan.r3(t, b, beg, k, probe, r0, inb, out, stored, sout, fd, hs, hu)
+
+def Laws.plan_reset(t, b, beg, k, probe, r0, inb, out, stored, sout, fd, hs, hu):
+  Pp.plan.reset(t, b, beg, k, probe, r0, inb, out, stored, sout, fd, hs, hu)
+
+def Laws.plan_view(x, avail, size, eof, v, ha, he, hv):
+  Pp.view.ok(x, avail, size, eof, v, ha, he, hv)
+
+def Laws.plan_done(t, size, obs, fnd):
+  Pp.plans.done(t, size, obs, fnd)
+
+def Laws.resolve_lanes(ys, tw, ty, wl, hl, hwk, out, j, h):
+  Rv.rmap.ok(ys, tw, ty, wl, hl, hwk, out, j, h)
