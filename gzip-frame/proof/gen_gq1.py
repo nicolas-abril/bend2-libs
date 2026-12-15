@@ -130,7 +130,7 @@ PRELUDE = """+hd29 = Nt.lt.succ(d, 28n, h28)
 +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
 +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {==}, Nt.le.refl(Nat.add(N, 1536n)), hK)
 +hN64 = Gc.ZKU(Nat.add(N, 64n), N, 64n, {==}, Nt.le.refl(Nat.add(N, 64n)), hK)
-+gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, MK, m, ri, hmk)"""
++gr = G0.GOI(K, k, d, hd, h2, z, I, N, n, hn, hzI, hW15, eof, hE, 18n, lim, Q, G, out, hEd, {==}, {==}, hlim, hQ, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTR(), Hb.FT1(Q, hQ, St.fixlit(), {==}), Hb.FT2(Q, hQ, St.fixdst(), {==}), hN64, hNU, hK, MK, m, ri, hmk)"""
 
 def emit(head, extra, ret, end):
     w(head + ", v: Sc.Sv, +z: %s, +out: %s, +d: Nat, +cin: U32, +lim: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +h28: {Nat.is_lt(d, 28n) == True{} : Bool}, +hl: {Rr.out_lim() == lim : U32}, +b: U64.U64, +c: Nat, js: JS(K, v, z, out, d, cin, lim, Q, b, c)%s)" % (L, L, extra))

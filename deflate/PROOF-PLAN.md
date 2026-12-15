@@ -4015,6 +4015,24 @@ proof/stored.bend:
   mention `Rd.mloop(4n, rs, K, ...)` unchanged, so hdcd/hblock/hdyn/header
   checked as they were; stored.bend and the stored lines of gen_decoder.py,
   gze and gen_gzwg.py moved to the x names.
+- 2026-12-15, rich tables (speed): the block loop's two tables are made
+  rich by `hs_rich` (dyn_dist, huff_fixed and window's wd_dist/wh_run): a
+  fast entry is `rich(dist, sym) << 4 | len` (0 still a miss), and huf_rdec
+  (`hr_at`/`hr_pick`/`hr_run`/`hr_fast`/`hr_walk`) returns the payload, the
+  walk's symbol mapped by `rich`. rich is rich_of masked to 26 bits: a
+  literal/length payload is the symbol if < 257, else 4096 | len_extra << 9 |
+  len_base; a distance's is dist_base | dist_extra << 16. len_sym/dist_sym
+  read the base and the extra count from the payload. The sym array is
+  unchanged. proof/hrich.bend: RF.all (the table is rf_ent of the plain fast
+  table pointwise), RFAST, RHDF/RHDH/RHD (the rich Hc.HD: huf_rdec returns
+  rich(dist, s) for the code of s), rich.lit (rich(False, s) == s below 257).
+  hblock: RHF (the rich Huf), RSY.eq, the per-symbol facts rlen (29 lengths)
+  and rdst (30 distances), FTR (hs_rich of FTH); TC/TL/EB carry the extra
+  steps. Every `D.Hs{Hb.HF(A), Hb.HF(B)}` in the block and window proofs is
+  now `D.Hs{Hb.RHF(A, False{}), Hb.RHF(B, True{})}` and FTH is FTR (whuf,
+  wslice, wtop2/3, gen_wdv/gen_wstep/gen_wdyn, hdyn, wcodes, gzip-frame's
+  gq*/gs*/gd*/gv1 and tar's xgv). LAWS.bend unchanged. Silesia tar -xzf (gz6,
+  integration compiler, user time) 577 -> 550 ms.
 
 ## Checking speed
 

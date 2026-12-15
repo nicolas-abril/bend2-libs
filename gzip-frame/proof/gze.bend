@@ -168,30 +168,30 @@ def s.dist_sym(d: D.Hd, lit: D.Huf, +cap: U32, +pos: U32, +len: U32, last: Bool)
   match d:
     case D.Hd{br, dst, sym}:
       +c = sym
-      s.dist_fin(D.br_bits(U32.to_nat(D.dist_extra(c)), br), lit, dst, cap, pos, len, last)
+      s.dist_fin(D.br_bits(U32.to_nat((c >> 16n : U32)), br), lit, dst, cap, pos, len, last)
 
 def Q.dist_sym(d: D.Hd, lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool) -> Sigma<&1, &1, D.Cd, v => {v == D.dist_sym(d, lit, out, cap, pos, len, last) : D.Cd} & {EC(v) == s.dist_sym(d, lit, cap, pos, len, last) : Ce}>:
   match d:
     case D.Hd{br, dst, +c}:
-      Q.dist_fin(D.br_bits(U32.to_nat(D.dist_extra(c)), br), lit, dst, out, cap, pos, len, D.dist_base(c), last)
+      Q.dist_fin(D.br_bits(U32.to_nat((c >> 16n : U32)), br), lit, dst, out, cap, pos, len, (c .&. 65535 : U32), last)
 
 def s.len_fin(r: D.Br & U32, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +lbase: U32, last: Bool) -> Ce:
   (br, extra) = r
   +x = extra
-  s.dist_sym(D.huf_decode(br, dst), lit, cap, pos, (lbase + x : U32), last)
+  s.dist_sym(D.huf_rdec(br, dst, True{}), lit, cap, pos, (lbase + x : U32), last)
 
 def Q.len_fin(r: D.Br & U32, lit: D.Huf, dst: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +lbase: U32, last: Bool) -> Sigma<&1, &1, D.Cd, v => {v == D.len_fin(r, lit, dst, out, cap, pos, lbase, last) : D.Cd} & {EC(v) == s.len_fin(r, lit, dst, cap, pos, lbase, last) : Ce}>:
   match r:
     case (br, +x):
-      Q.dist_sym(D.huf_decode(br, dst), lit, out, cap, pos, (lbase + x : U32), last)
+      Q.dist_sym(D.huf_rdec(br, dst, True{}), lit, out, cap, pos, (lbase + x : U32), last)
 
 def s.len_sym(br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, last: Bool) -> Ce:
-  +c = (sym - 257 : U32)
-  s.len_fin(D.br_bits(U32.to_nat(D.len_extra(c)), br), lit, dst, cap, pos, D.len_base(c), last)
+  +c = sym
+  s.len_fin(D.br_bits(U32.to_nat(((c >> 9n) .&. 7 : U32)), br), lit, dst, cap, pos, (c .&. 511 : U32), last)
 
 def Q.len_sym(br: D.Br, lit: D.Huf, dst: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +sym: U32, last: Bool) -> Sigma<&1, &1, D.Cd, v => {v == D.len_sym(br, lit, dst, out, cap, pos, sym, last) : D.Cd} & {EC(v) == s.len_sym(br, lit, dst, cap, pos, sym, last) : Ce}>:
-  +c = (sym - 257 : U32)
-  Q.len_fin(D.br_bits(U32.to_nat(D.len_extra(c)), br), lit, dst, out, cap, pos, D.len_base(c), last)
+  +c = sym
+  Q.len_fin(D.br_bits(U32.to_nat(((c >> 9n) .&. 7 : U32)), br), lit, dst, out, cap, pos, (c .&. 511 : U32), last)
 
 def s.sym_run(lit_: Bool, eob: Bool, br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, last: Bool) -> Ce:
   match lit_, eob:
@@ -225,12 +225,12 @@ def Q.sym_step(d: D.Hd, dst: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, last:
 def s.code_step(st: Ie, hs: D.Hs) -> Ce:
   match st, hs:
     case Ie{br, cap, pos, last}, D.Hs{lit, dst}:
-      s.sym_step(D.huf_decode(br, lit), dst, cap, pos, last)
+      s.sym_step(D.huf_rdec(br, lit, False{}), dst, cap, pos, last)
 
 def Q.code_step(st: D.Inf, hs: D.Hs) -> Sigma<&1, &1, D.Cd, v => {v == D.code_step(st, hs) : D.Cd} & {EC(v) == s.code_step(E(st), hs) : Ce}>:
   match st, hs:
     case D.Inf{br, out, +cap, +pos, last}, D.Hs{lit, dst}:
-      Q.sym_step(D.huf_decode(br, lit), dst, out, cap, pos, last)
+      Q.sym_step(D.huf_rdec(br, lit, False{}), dst, out, cap, pos, last)
 
 def s.codes(n: Nat, st: Ce) -> Ce:
   match n, st:
@@ -287,23 +287,23 @@ def s.fixed(st: Ie) -> Ie:
   match st:
     case Ie{br, cap, pos, last}:
       +c = cap
-      s.huff_block(Ie{br, c, pos, last}, D.fixed_tables(), c)
+      s.huff_block(Ie{br, c, pos, last}, D.hs_rich(D.fixed_tables()), c)
 
 def Q.fixed(st: D.Inf) -> Sigma<&1, &1, D.Inf, v => {v == D.huff_fixed(st) : D.Inf} & {E(v) == s.fixed(E(st)) : Ie}>:
   match st:
     case D.Inf{br, out, +c, +pos, last}:
-      Q.huff_block(D.Inf{br, out, c, pos, last}, D.fixed_tables(), c)
+      Q.huff_block(D.Inf{br, out, c, pos, last}, D.hs_rich(D.fixed_tables()), c)
 
 # Dynamic blocks: the tables are read and built before the array is met
 
 def s.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (lit_lens, dist_lens) = r
-  s.huff_block(Ie{br, cap, pos, last}, D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)}, cap)
+  s.huff_block(Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)}), cap)
 
 def Q.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Sigma<&1, &1, D.Inf, v => {v == D.dyn_dist(r, br, nlit, ndist, out, cap, pos, last) : D.Inf} & {E(v) == s.dyn_dist(r, br, nlit, ndist, cap, pos, last) : Ie}>:
   match r:
     case (ll, dl):
-      Q.huff_block(D.Inf{br, out, cap, pos, last}, D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}, cap)
+      Q.huff_block(D.Inf{br, out, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
 
 def s.dyn_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (br, lens) = r

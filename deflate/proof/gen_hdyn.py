@@ -1311,6 +1311,7 @@ def gen_db():
                    cong("Nat", "Bool", lam("Nat.is_lt(z, 1n+Arr.AR.P2(9n))"), add("U32.to_nat(%s)" % NL, "U32.to_nat(%s)" % ND), Nn, "eAD"), "hN513"))
     FC = "U32.to_nat((cap + 1024 : U32))"
     HS9 = "D.Hs{Hb.HF(%s, lit, %s), Hb.HF(%s, dst, %s)}" % (T9, NL, T5, ND)
+    HS9R = "D.Hs{Hb.RHF(%s, lit, %s, False{}), Hb.RHF(%s, dst, %s, True{})}" % (T9, NL, T5, ND)
     cla = "%s, ts, 9n, %s, lit, %s, 5n, %s, dst, %s, Q, hQ, htL, htD, %s, %s, rli, e, he, h2e, os, at, hat, cap, fin, rest, hR, rlv, hw, hO, hf" % (FC, T9, NL, T5, ND, RDA, r6)
     # chain
     I1 = lambda br: "D.Inf{%s, %s, cap, at, fin}" % (br, OUTA)
@@ -1322,6 +1323,7 @@ def gen_db():
     DT = lambda x: "D.dyn_tables(%s, %s, %s, %s, cap, at, fin)" % (x, NL, ND, OUTA)
     DD = lambda x: "D.dyn_dist(%s, Hb.BR(d, rs, n, %s), %s, %s, %s, cap, at, fin)" % (x, r6, NL, ND, OUTA)
     CD = lambda hs: "D.cd_inf(D.codes(%s, D.Cd{%s, %s, False{}}))" % (FC, I1("Hb.BR(d, rs, n, %s)" % r6), hs)
+    CDr = lambda hs: CD("D.hs_rich(%s)" % hs)
     HBu = lambda a9, a5: "D.Hs{%s, %s}" % (a9, a5)
     hb9 = "D.huf_build(Arr.AR.toArr(%s), %s)" % (T9, NL)
     hb5 = "D.huf_build(Arr.AR.toArr(%s), %s)" % (T5, ND)
@@ -1348,10 +1350,11 @@ def gen_db():
         DT("(Hb.BR(d, rs, n, %s), Arr.AR.toArr(%s))" % (r6, T9)),
         DD("D.split_lens(%s, Arr.AR.toArr(%s), %s, %s)" % (ND, T9, Z5, NL)),
         DD("(Arr.AR.toArr(%s), Arr.AR.toArr(%s))" % (T9, T5)),
-        CD(HBu(hb9, hb5)),
-        CD(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), hb5)),
-        CD(HS9),
-        "D.cd_inf(D.Cd{%s, %s, True{}})" % (OUTF, HS9),
+        CDr(HBu(hb9, hb5)),
+        CDr(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), hb5)),
+        CDr(HS9),
+        CD(HS9R),
+        "D.cd_inf(D.Cd{%s, %s, True{}})" % (OUTF, HS9R),
         OUTF]
     proofs = [
         "{==}",
@@ -1376,9 +1379,10 @@ def gen_db():
         cong("Array<U32> & Array<U32>", "D.Inf", lam(DD("z")), "D.split_lens(%s, Arr.AR.toArr(%s), %s, %s)" % (ND, T9, Z5, NL), "(Arr.AR.toArr(%s), Arr.AR.toArr(%s))" % (T9, T5),
              "Hh.SPLIT(9n, {==}, %s, pT9, %s, %s, hS1, hb2)" % (T9, NL, ND)),
         "{==}",
-        cong("D.Huf", "D.Inf", lam(CD(HBu("z", hb5))), hb9, "Hb.HF(%s, lit, %s)" % (T9, NL), "hbL"),
-        cong("D.Huf", "D.Inf", lam(CD(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), "z"))), hb5, "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
-        cong("D.Cd", "D.Inf", lam("D.cd_inf(z)"), "D.codes(%s, D.Cd{%s, %s, False{}})" % (FC, I1("Hb.BR(d, rs, n, %s)" % r6), HS9), "D.Cd{%s, %s, True{}}" % (OUTF, HS9), "Hb.CL.eq(%s)" % cla),
+        cong("D.Huf", "D.Inf", lam(CDr(HBu("z", hb5))), hb9, "Hb.HF(%s, lit, %s)" % (T9, NL), "hbL"),
+        cong("D.Huf", "D.Inf", lam(CDr(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), "z"))), hb5, "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
+        "{==}",
+        cong("D.Cd", "D.Inf", lam("D.cd_inf(z)"), "D.codes(%s, D.Cd{%s, %s, False{}})" % (FC, I1("Hb.BR(d, rs, n, %s)" % r6), HS9R), "D.Cd{%s, %s, True{}}" % (OUTF, HS9R), "Hb.CL.eq(%s)" % cla),
         "{==}"]
     import os
     if os.environ.get("DBK"):

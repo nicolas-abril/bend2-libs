@@ -257,6 +257,36 @@ def Q.huf_fast_at(br: D.Br, h: D.Huf) -> QT(D.Hd, hA, D.huf_fast_at(br, h), bA(b
 def Q.huf_decode(br: D.Br, h: D.Huf) -> QT(D.Hd, hA, D.huf_decode(br, h), bA(br)):
   SQ(D.Br, D.Hd, bA, hA, s => D.huf_fast_at(s, h), D.br_ready(br, 15), bA(br), Q.br_ready(br, 15), s => Q.huf_fast_at(s, h))
 
+def Q.hr_fast(br: D.Br, cnt: Array<U32>, sym: Array<U32>, fast: Array<U32>, +v: U32) -> QT(D.Hd, hA, D.hr_fast(br, cnt, sym, fast, v), bA(br)):
+  match br:
+    case D.Br{a, +pos, +n, +buf, +bits}:
+      (D.hr_fast(D.Br{a, pos, n, buf, bits}, cnt, sym, fast, v), ({==}, {==}))
+
+def Q.hr_walk(d: D.Hd, +dist: Bool) -> QT(D.Hd, hA, D.hr_walk(d, dist), hA(d)):
+  match d:
+    case D.Hd{br, h, +sym}:
+      (D.hr_walk(D.Hd{br, h, sym}, dist), ({==}, {==}))
+
+def Q.hr_run(fast: Array<U32>, br: D.Br, cnt: Array<U32>, sym: Array<U32>, +dist: Bool, +v: U32, hit: Bool) -> QT(D.Hd, hA, D.hr_run(fast, br, cnt, sym, dist, v, hit), bA(br)):
+  match hit:
+    case True{}:
+      Q.hr_fast(br, cnt, sym, fast, v)
+    case False{}:
+      SQ(D.Hd, D.Hd, hA, hA, s => D.hr_walk(s, dist), D.huf_walk(br, D.Huf{cnt, sym, fast}), bA(br), Q.huf_walk(br, D.Huf{cnt, sym, fast}), s => Q.hr_walk(s, dist))
+
+def Q.hr_pick(r: Array<U32> & U32, br: D.Br, cnt: Array<U32>, sym: Array<U32>, +dist: Bool) -> QT(D.Hd, hA, D.hr_pick(r, br, cnt, sym, dist), bA(br)):
+  match r:
+    case (fast, +v):
+      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_ne(v, 0))
+
+def Q.hr_at(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.hr_at(br, h, dist), bA(br)):
+  match br, h:
+    case D.Br{a, +pos, +n, +buf, +bits}, D.Huf{cnt, sym, fast}:
+      Q.hr_pick(Array.get(U32, fast, (buf .&. 511 : U32)), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
+
+def Q.huf_rdec(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.huf_rdec(br, h, dist), bA(br)):
+  SQ(D.Br, D.Hd, bA, hA, s => D.hr_at(s, h, dist), D.br_ready(br, 15), bA(br), Q.br_ready(br, 15), s => Q.hr_at(s, h, dist))
+
 # Stored blocks
 # -------------
 
@@ -323,15 +353,15 @@ def Q.dist_fin(r: D.Br & U32, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +len
 def Q.dist_sym(d: D.Hd, lit: D.Huf, +cap: U32, +pos: U32, +len: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.dist_sym(d, lit, cap, pos, len, last), hA(d)):
   match d:
     case D.Hd{br, dst, +sym}:
-      SQ(D.Br & U32, Ge.Ce, pA, cA, s => Ge.s.dist_fin(s, lit, dst, cap, pos, len, last), D.br_bits(U32.to_nat(D.dist_extra(sym)), br), bA(br), Q.br_bits(U32.to_nat(D.dist_extra(sym)), br), s => Q.dist_fin(s, lit, dst, cap, pos, len, last))
+      SQ(D.Br & U32, Ge.Ce, pA, cA, s => Ge.s.dist_fin(s, lit, dst, cap, pos, len, last), D.br_bits(U32.to_nat((sym >> 16n : U32)), br), bA(br), Q.br_bits(U32.to_nat((sym >> 16n : U32)), br), s => Q.dist_fin(s, lit, dst, cap, pos, len, last))
 
 def Q.len_fin(r: D.Br & U32, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +lbase: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.len_fin(r, lit, dst, cap, pos, lbase, last), pA(r)):
   match r:
     case (br, +x):
-      SQ(D.Hd, Ge.Ce, hA, cA, s => Ge.s.dist_sym(s, lit, cap, pos, (lbase + x : U32), last), D.huf_decode(br, dst), bA(br), Q.huf_decode(br, dst), s => Q.dist_sym(s, lit, cap, pos, (lbase + x : U32), last))
+      SQ(D.Hd, Ge.Ce, hA, cA, s => Ge.s.dist_sym(s, lit, cap, pos, (lbase + x : U32), last), D.huf_rdec(br, dst, True{}), bA(br), Q.huf_rdec(br, dst, True{}), s => Q.dist_sym(s, lit, cap, pos, (lbase + x : U32), last))
 
 def Q.len_sym(br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.len_sym(br, lit, dst, cap, pos, sym, last), bA(br)):
-  SQ(D.Br & U32, Ge.Ce, pA, cA, s => Ge.s.len_fin(s, lit, dst, cap, pos, D.len_base((sym - 257 : U32)), last), D.br_bits(U32.to_nat(D.len_extra((sym - 257 : U32))), br), bA(br), Q.br_bits(U32.to_nat(D.len_extra((sym - 257 : U32))), br), s => Q.len_fin(s, lit, dst, cap, pos, D.len_base((sym - 257 : U32)), last))
+  SQ(D.Br & U32, Ge.Ce, pA, cA, s => Ge.s.len_fin(s, lit, dst, cap, pos, (sym .&. 511 : U32), last), D.br_bits(U32.to_nat(((sym >> 9n) .&. 7 : U32)), br), bA(br), Q.br_bits(U32.to_nat(((sym >> 9n) .&. 7 : U32)), br), s => Q.len_fin(s, lit, dst, cap, pos, (sym .&. 511 : U32), last))
 
 def Q.sym_run(lit_: Bool, eob: Bool, br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.sym_run(lit_, eob, br, lit, dst, cap, pos, sym, last), bA(br)):
   match lit_, eob:
@@ -350,7 +380,7 @@ def Q.sym_step(d: D.Hd, dst: D.Huf, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.
 def Q.code_step(st: Ge.Ie, hs: D.Hs) -> QT(Ge.Ce, cA, Ge.s.code_step(st, hs), iA(st)):
   match st, hs:
     case Ge.Ie{br, +cap, +pos, +last}, D.Hs{lit, dst}:
-      SQ(D.Hd, Ge.Ce, hA, cA, s => Ge.s.sym_step(s, dst, cap, pos, last), D.huf_decode(br, lit), bA(br), Q.huf_decode(br, lit), s => Q.sym_step(s, dst, cap, pos, last))
+      SQ(D.Hd, Ge.Ce, hA, cA, s => Ge.s.sym_step(s, dst, cap, pos, last), D.huf_rdec(br, lit, False{}), bA(br), Q.huf_rdec(br, lit, False{}), s => Q.sym_step(s, dst, cap, pos, last))
 
 def Q.codes(n: Nat, st: Ge.Ce) -> QT(Ge.Ce, cA, Ge.s.codes(n, st), cA(st)):
   match n, st:
@@ -374,7 +404,7 @@ def Q.huff_block(st: Ge.Ie, hs: D.Hs, +cap: U32) -> QT(Ge.Ie, iA, Ge.s.huff_bloc
 def Q.fixed(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.fixed(st), iA(st)):
   match st:
     case Ge.Ie{br, +cap, +pos, +last}:
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.fixed_tables(), cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.fixed_tables()), cap)
 
 # Dynamic tables
 # --------------
@@ -446,7 +476,7 @@ def Q.dy_lens(st: D.Dl) -> QT(D.Br & Array<U32>, qA, D.dy_lens(st), lA(st)):
 def Q.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_dist(r, br, nlit, ndist, cap, pos, last), bA(br)):
   match r:
     case (ll, dl):
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}, cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
 
 def Q.dyn_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_tables(r, nlit, ndist, cap, pos, last), qA(r)):
   match r:

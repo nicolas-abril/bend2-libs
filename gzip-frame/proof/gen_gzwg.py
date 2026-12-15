@@ -201,6 +201,27 @@ def Q.huf_fast_at(br: D.Br, h: D.Huf) -> QT(D.Hd, hA, D.huf_fast_at(br, h), bA(b
 '''))
 w(x('def Q.huf_decode(br: D.Br, h: D.Huf) -> QT(D.Hd, hA, D.huf_decode(br, h), bA(br)):\n  %s\n' % sq('D.Br', 'D.Hd', 'bA', 'hA', 's => D.huf_fast_at(s, h)', 'D.br_ready(br, 15)', 'bA(br)', 'Q.br_ready(br, 15)', 's => Q.huf_fast_at(s, h)')))
 
+w(pure('Q.hr_fast', 'br: D.Br, cnt: %AR, sym: %AR, fast: %AR, +v: U32', 'D.Hd', 'hA', 'D.hr_fast(br, cnt, sym, fast, v)', 'bA(br)', 'br', 'D.Br{a, +pos, +n, +buf, +bits}', 'D.hr_fast(D.Br{a, pos, n, buf, bits}, cnt, sym, fast, v)'))
+w(pure('Q.hr_walk', 'd: D.Hd, +dist: Bool', 'D.Hd', 'hA', 'D.hr_walk(d, dist)', 'hA(d)', 'd', 'D.Hd{br, h, +sym}', 'D.hr_walk(D.Hd{br, h, sym}, dist)'))
+w(x("""def Q.hr_run(fast: %%AR, br: D.Br, cnt: %%AR, sym: %%AR, +dist: Bool, +v: U32, hit: Bool) -> QT(D.Hd, hA, D.hr_run(fast, br, cnt, sym, dist, v, hit), bA(br)):
+  match hit:
+    case True{}:
+      Q.hr_fast(br, cnt, sym, fast, v)
+    case False{}:
+      %s
+
+def Q.hr_pick(r: %%PR, br: D.Br, cnt: %%AR, sym: %%AR, +dist: Bool) -> QT(D.Hd, hA, D.hr_pick(r, br, cnt, sym, dist), bA(br)):
+  match r:
+    case (fast, +v):
+      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_ne(v, 0))
+
+def Q.hr_at(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.hr_at(br, h, dist), bA(br)):
+  match br, h:
+    case D.Br{a, +pos, +n, +buf, +bits}, D.Huf{cnt, sym, fast}:
+      Q.hr_pick(Array.get(U32, fast, (buf .&. 511 : U32)), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
+""" % sq('D.Hd', 'D.Hd', 'hA', 'hA', 's => D.hr_walk(s, dist)', 'D.huf_walk(br, D.Huf{cnt, sym, fast})', 'bA(br)', 'Q.huf_walk(br, D.Huf{cnt, sym, fast})', 's => Q.hr_walk(s, dist)')))
+w(x('def Q.huf_rdec(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.huf_rdec(br, h, dist), bA(br)):\n  %s\n' % sq('D.Br', 'D.Hd', 'bA', 'hA', 's => D.hr_at(s, h, dist)', 'D.br_ready(br, 15)', 'bA(br)', 'Q.br_ready(br, 15)', 's => Q.hr_at(s, h, dist)')))
+
 w('# Stored blocks\n# -------------\n')
 w(pure('Q.put', 'r: %PR, +pos: U32, +n: U32, +cap: U32, +at: U32, +last: Bool', 'Ge.Ie', 'iA', 'Ge.s.put(r, pos, n, cap, at, last)', 'rA(r)', 'r', '(a, +b)', 'Ge.s.put((a, b), pos, n, cap, at, last)'))
 w(x('''def Q.byte1(br: D.Br, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.byte(br, cap, pos, last), bA(br)):
@@ -250,7 +271,7 @@ w(x('''def Q.stored(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.stored(st), iA(st)):
 
 w('# Huffman blocks\n# --------------\n')
 w(pure('Q.dist_fin', 'r: %BU, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +len: U32, +last: Bool', 'Ge.Ce', 'cA', 'Ge.s.dist_fin(r, lit, dst, cap, pos, len, last)', 'pA(r)', 'r', '(br, +extra)', 'Ge.s.dist_fin((br, extra), lit, dst, cap, pos, len, last)'))
-DX = 'U32.to_nat(D.dist_extra(sym))'
+DX = 'U32.to_nat((sym >> 16n : U32))'
 w(x('''def Q.dist_sym(d: D.Hd, lit: D.Huf, +cap: U32, +pos: U32, +len: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.dist_sym(d, lit, cap, pos, len, last), hA(d)):
   match d:
     case D.Hd{br, dst, +sym}:
@@ -261,10 +282,10 @@ w(x('''def Q.len_fin(r: %%BU, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +lba
   match r:
     case (br, +x):
       %s
-''' % sq('D.Hd', 'Ge.Ce', 'hA', 'cA', 's => Ge.s.dist_sym(s, lit, cap, pos, %s, last)' % LX, 'D.huf_decode(br, dst)', 'bA(br)', 'Q.huf_decode(br, dst)', 's => Q.dist_sym(s, lit, cap, pos, %s, last)' % LX)))
-C = '(sym - 257 : U32)'
-LE = 'U32.to_nat(D.len_extra(%s))' % C
-w(x('def Q.len_sym(br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.len_sym(br, lit, dst, cap, pos, sym, last), bA(br)):\n  %s\n' % sq('%BU', 'Ge.Ce', 'pA', 'cA', 's => Ge.s.len_fin(s, lit, dst, cap, pos, D.len_base(%s), last)' % C, 'D.br_bits(%s, br)' % LE, 'bA(br)', 'Q.br_bits(%s, br)' % LE, 's => Q.len_fin(s, lit, dst, cap, pos, D.len_base(%s), last)' % C)))
+''' % sq('D.Hd', 'Ge.Ce', 'hA', 'cA', 's => Ge.s.dist_sym(s, lit, cap, pos, %s, last)' % LX, 'D.huf_rdec(br, dst, True{})', 'bA(br)', 'Q.huf_rdec(br, dst, True{})', 's => Q.dist_sym(s, lit, cap, pos, %s, last)' % LX)))
+C = 'sym'
+LE = 'U32.to_nat(((%s >> 9n) .&. 7 : U32))' % C
+w(x('def Q.len_sym(br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.len_sym(br, lit, dst, cap, pos, sym, last), bA(br)):\n  %s\n' % sq('%BU', 'Ge.Ce', 'pA', 'cA', 's => Ge.s.len_fin(s, lit, dst, cap, pos, (%s .&. 511 : U32), last)' % C, 'D.br_bits(%s, br)' % LE, 'bA(br)', 'Q.br_bits(%s, br)' % LE, 's => Q.len_fin(s, lit, dst, cap, pos, (%s .&. 511 : U32), last)' % C)))
 w(x('''def Q.sym_run(lit_: Bool, eob: Bool, br: D.Br, lit: D.Huf, dst: D.Huf, +cap: U32, +pos: U32, +sym: U32, +last: Bool) -> QT(Ge.Ce, cA, Ge.s.sym_run(lit_, eob, br, lit, dst, cap, pos, sym, last), bA(br)):
   match lit_, eob:
     case True{}, +k:
@@ -283,7 +304,7 @@ w(x('''def Q.code_step(st: Ge.Ie, hs: D.Hs) -> QT(Ge.Ce, cA, Ge.s.code_step(st, 
   match st, hs:
     case Ge.Ie{br, +cap, +pos, +last}, D.Hs{lit, dst}:
       %s
-''' % sq('D.Hd', 'Ge.Ce', 'hA', 'cA', 's => Ge.s.sym_step(s, dst, cap, pos, last)', 'D.huf_decode(br, lit)', 'bA(br)', 'Q.huf_decode(br, lit)', 's => Q.sym_step(s, dst, cap, pos, last)')))
+''' % sq('D.Hd', 'Ge.Ce', 'hA', 'cA', 's => Ge.s.sym_step(s, dst, cap, pos, last)', 'D.huf_rdec(br, lit, False{})', 'bA(br)', 'Q.huf_rdec(br, lit, False{})', 's => Q.sym_step(s, dst, cap, pos, last)')))
 w(x('''def Q.codes(n: Nat, st: Ge.Ce) -> QT(Ge.Ce, cA, Ge.s.codes(n, st), cA(st)):
   match n, st:
     case 0n, r:
@@ -301,7 +322,7 @@ w(x('def Q.huff_block(st: Ge.Ie, hs: D.Hs, +cap: U32) -> QT(Ge.Ie, iA, Ge.s.huff
 w(x('''def Q.fixed(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.fixed(st), iA(st)):
   match st:
     case Ge.Ie{br, +cap, +pos, +last}:
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.fixed_tables(), cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.fixed_tables()), cap)
 '''))
 
 w('# Dynamic tables\n# --------------\n')
@@ -364,7 +385,7 @@ w(x('''def Q.dy_lens(st: D.Dl) -> QT(%BA, qA, D.dy_lens(st), lA(st)):
 def Q.dyn_dist(r: %AR & %AR, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_dist(r, br, nlit, ndist, cap, pos, last), bA(br)):
   match r:
     case (ll, dl):
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}, cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
 
 def Q.dyn_tables(r: %BA, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_tables(r, nlit, ndist, cap, pos, last), qA(r)):
   match r:

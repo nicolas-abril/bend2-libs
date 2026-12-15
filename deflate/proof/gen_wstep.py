@@ -29,7 +29,7 @@ CPL = [
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
     ("dF1", "Nat"), ("FL", "Arr.D.BT"), ("lf", "List<&2, Nat>"), ("ef", "{St.fixlit() == lf : List<&2, Nat>}"),
     ("dF2", "Nat"), ("FD", "Arr.D.BT"), ("ld", "List<&2, Nat>"), ("ed", "{St.fixdst() == ld : List<&2, Nat>}"),
-    ("hh", "{D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}"),
+    ("hh", "{D.hs_rich(D.fixed_tables()) == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}"),
     ("hF1", "{Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}"), ("hF2", "{Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}"),
     ("hN64", "{Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}"),
 ]
@@ -206,7 +206,7 @@ def sfun(name, ret, cases, extra=""):
 w(sfun("srd", "Hb.RS", {"SH": "r", "SU": "r", "SS": "Hb.RS{p, 0, 0, P, 0n}", "SE": "r"}))
 w(sfun("smod", "Wm.Mp", {"SH": "Wm.MH{o, fs, ps}", "SU": "Wm.MU{l1, l2, ts, fin, o, fs, ps}", "SS": "Wm.MS{bs, fin, o, fs, ps}", "SE": "Wm.MH{o, [], ps}"}))
 w(sfun("slast", "Bool", {"SH": "last", "SU": "fin", "SS": "fin", "SE": "True{}"}))
-w(sfun("sph", "W.Ph", {"SH": "W.PHead{}", "SU": "W.PHuf{D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}}", "SS": "W.PSto{left}", "SE": "W.PEnd{}"}))
+w(sfun("sph", "W.Ph", {"SH": "W.PHead{}", "SU": "W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}", "SS": "W.PSto{left}", "SE": "W.PEnd{}"}))
 w(sfun("sdone", "Bool", {"SH": "False{}", "SU": "False{}", "SS": "False{}", "SE": "True{}"}))
 w("""def wrap(+k: Sk, ph: W.Ph) -> W.Ph:
   match k:
@@ -669,7 +669,7 @@ def MEAS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hE: {{Bool.or(Bool.no
 
 # ---------------------------------------------------------------- STEP.U
 SUv = f"SU{{{SUF}}}"
-HS = "D.Hs{Hb.HF(Lt1, l1, nU1), Hb.HF(Lt2, l2, nU2)}"
+HS = "D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}"
 KK = "Wh.kk(eof, r, n, pos, lim)"
 KR = "Wh.kr(pos, lim)"
 K = f"U32.to_nat({KK})"

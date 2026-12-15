@@ -141,7 +141,7 @@ def TOPG(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4
       +h3 = Arr.BP.and.r(Nat.is_lt(d, 29n), U64.le(U64.add_u32(zn, 16), U64.from_u32(U32.shln(4, d))), r1)
       +h2 = Wt.LT29b(d, hd29)
       Gs.CORE(KM, fuel, z, out, ch, hbo, ss, d, cin, U64.clamp(zn, (cin - 16 : U32)), zn, hzn, False{}, W, hW, hz, ho, big, hd29, A16W(zn, cin, L, hzn, c1, d, h2, h3), KZ(z, zn, cin, hzn), WEOF(zn, cin, L, hzn, c1),
-        Rr.out_lim(), LIM3R(), S.p2(15n), LIMQR(), {==}, S.p2(13n), HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf)
+        Rr.out_lim(), LIM3R(), S.p2(15n), LIMQR(), {==}, S.p2(13n), HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTR(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf)
     case False{}:
       +zn = U64.from_nat(List.length(&2, U32, z))
       +L = Pk.lenn(z)
@@ -161,7 +161,7 @@ def TOPG(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4
       +hC = Wt.BCN(cin, d, h2, b3d)
       +h4 = A4K(d, b1d)
       Gs.CORE(KM, fuel, z, out, ch, hbo, ss, d, cin, U64.clamp(zn, (cin - 16 : U32)), zn, hzn, True{}, W, hW, hz, ho, big, hd29, K16W(zn, cin, L, hzn, Lk.Bd(d), hC, h4), KZ(z, zn, cin, hzn), (hC, (h4, HOR(zn, cin, L, hzn, Lk.Bd(d), hC, h4))),
-        Rr.out_lim(), LIM3R(), S.p2(15n), LIMQR(), {==}, S.p2(13n), HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf)
+        Rr.out_lim(), LIM3R(), S.p2(15n), LIMQR(), {==}, S.p2(13n), HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTR(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf)
 
 # Exported: the law (PROOF.bend's source_complete)
 def SC(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +ss: List<&2, U32>, +big: {Dr.all_ge(ss, 32768) == True{} : Bool}, +d: Nat, +cin: U32, +din: Nat, +inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}, +P: Nat, +hp: {Arr.AR.P2(20n) == P : Nat}, +fuel: Nat, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool})

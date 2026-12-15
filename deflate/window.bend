@@ -54,7 +54,7 @@ def wh_stored(r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
 
 def wd_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (lit_lens, dist_lens) = r
-  Wz{br, out, pos, PHuf{D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)}}, last}
+  Wz{br, out, pos, PHuf{D.hs_rich(D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)})}, last}
 
 def wd_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, lens) = r
@@ -83,7 +83,7 @@ def wh_run(stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, last
     case True{}, k:
       wh_stored(D.br_bitsx(16n, D.br_align(br)), out, pos, last)
     case False{}, True{}:
-      Wz{br, out, pos, PHuf{D.fixed_tables()}, last}
+      Wz{br, out, pos, PHuf{D.hs_rich(D.fixed_tables())}, last}
     case False{}, False{}:
       wd_hlit(D.br_bits(5n, br), out, pos, last)
 

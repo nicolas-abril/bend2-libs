@@ -31,7 +31,7 @@ def conv(name, nil):
     sig = sig.replace('St.encts(l1, l2, ts)', 'enctl(l1, l2, ts)')
     sig = sig.replace('tsw(ts, l1, l2, os)', 'tswl(ts, l1, l2, os)')
     sig = sig.replace('tsr(ts, rs, l1, l2, r)', 'tsrl(ts, rs, l1, l2, r)')
-    sig = sig.replace('HF(Lt2, l2, nU2)}, True{}}', 'HF(Lt2, l2, nU2)}, False{}}')
+    sig = sig.replace('RHF(Lt2, l2, nU2, True{})}, True{}}', 'RHF(Lt2, l2, nU2, True{})}, False{}}')
     sig = sig.replace(f'def {name}(', f'def {name.replace("CL.", "CP.")}(')
     body = []
     i = 1
@@ -51,7 +51,7 @@ def conv(name, nil):
         ln = re.sub(r'(?<![\w.])tsr\(q, ', 'tsrl(q, ', ln)
         ln = ln.replace('D.codes(1n+p, ', 'D.codes(1n+lent(q), ')
         ln = ln.replace('D.codes(p, ', 'D.codes(lent(q), ')
-        ln = ln.replace('HF(Lt2, l2, nU2)}, True{}}', 'HF(Lt2, l2, nU2)}, False{}}')
+        ln = ln.replace('RHF(Lt2, l2, nU2, True{})}, True{}}', 'RHF(Lt2, l2, nU2, True{})}, False{}}')
         ln = re.sub(r'(?<![\w.])CL\.(eq|i|v|a)\(p, q, ', lambda m: f'CP.{m.group(1)}(q, ', ln)
         ln = ln.replace(', hO, hf)', ', hO)')
         body.append(ln)

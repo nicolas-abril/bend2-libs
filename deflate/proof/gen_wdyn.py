@@ -15,7 +15,7 @@ src = open(os.path.join(HERE, "gen_hdyn.py")).read()
 src = src[:src.rindex("\ngen_db()")]
 hook = '    import os\n    if os.environ.get("DBK"):'
 assert hook in src
-src = src.replace(hook, "    CAP.update(L=L, terms=terms, proofs=proofs, HS9=HS9, hb9=hb9, hb5=hb5)\n    return\n" + hook)
+src = src.replace(hook, "    CAP.update(L=L, terms=terms, proofs=proofs, HS9=HS9, HS9R=HS9R, hb9=hb9, hb5=hb5)\n    return\n" + hook)
 ns = {"CAP": {}, "__name__": "gen_hdyn"}
 exec(compile(src, "gen_hdyn.py", "exec"), ns)
 # the header only: the view is the header's bits, then rest (at least 128
@@ -46,13 +46,14 @@ def tr(s):
 BR1 = "Hb.BR(d, rs, n, %s)" % r1
 BR6 = "Hb.BR(d, rs, n, %s)" % r6
 HF9 = "Hb.HF(%s, lit, %s)" % (T9, NL)
-END = lambda a9, a5: "W.Wz{%s, %s, at, W.PHuf{D.Hs{%s, %s}}, fin}" % (BR6, OUTA, a9, a5)
+END = lambda a9, a5: "W.Wz{%s, %s, at, W.PHuf{D.hs_rich(D.Hs{%s, %s})}, fin}" % (BR6, OUTA, a9, a5)
+HF5 = "Hb.HF(%s, dst, %s)" % (T5, ND)
 wterms = [
     "W.sl_head(True{}, Hb.BR(d, rs, n, r), %s, at)" % OUTA,
     "W.wh_head(D.br_bits(3n, Hb.BR(d, rs, n, r)), %s, at)" % OUTA,
     "W.wh_head((%s, hdx(fin)), %s, at)" % (BR1, OUTA),
     "W.wh_run(U32.is_eq(U32.shrn(hdx(fin), 1n), 0), U32.is_eq(U32.shrn(hdx(fin), 1n), 1), %s, %s, at, U32.is_eq(U32.and(hdx(fin), 1), 1))" % (BR1, OUTA),
-] + [tr(t) for t in terms[5:21]] + [END(C["hb9"], C["hb5"]), END(HF9, C["hb5"]), "W.Wz{%s, %s, at, W.PHuf{%s}, fin}" % (BR6, OUTA, C["HS9"])]
+] + [tr(t) for t in terms[5:21]] + [END(C["hb9"], C["hb5"]), END(HF9, C["hb5"]), END(HF9, HF5), "W.Wz{%s, %s, at, W.PHuf{%s}, fin}" % (BR6, OUTA, C["HS9R"])]
 wproofs = [
     "{==}",
     cong("D.Br & U32", "W.Wz", lam("W.wh_head(z, %s, at)" % OUTA), "D.br_bits(3n, Hb.BR(d, rs, n, r))", "(%s, hdx(fin))" % BR1, "bte0"),
@@ -61,7 +62,8 @@ wproofs = [
 ] + [tr(p) for p in proofs[5:20]] + [
     "{==}",
     cong("D.Huf", "W.Wz", lam(END("z", C["hb5"])), C["hb9"], HF9, "hbL"),
-    cong("D.Huf", "W.Wz", lam(END(HF9, "z")), C["hb5"], "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
+    cong("D.Huf", "W.Wz", lam(END(HF9, "z")), C["hb5"], HF5, "hbD"),
+    "{==}",
 ]
 assert wterms[4] == "W.wd_hlit(D.br_bits(5n, %s), %s, at, fin)" % (BR1, OUTA), wterms[4]
 # WDK=k (bisecting): the chain cut at term k, as gen_hdyn's DBK=k
