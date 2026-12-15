@@ -21,15 +21,21 @@ This directory, `pgzip/`, holds the spec-level part, proved now:
 `LAWS.bend` (25 laws), `PROOF.bend`, `specx.bend` (definitions) and
 `proof/`. Nothing here changes deflate, window.bend, gzip-frame or crc32.
 
-Status (2026-12-15, xpb 6): the planner (`plan.bend`, §1.2) and the resolve step
+Status (2026-12-16, xpb 6): the planner (`plan.bend`, §1.2) and the resolve step
 on arrays (`resolve.bend`, lemma D) are written and proved: 13 more laws
 in `LAWS.bend` (38 in all, the 25 spec-level ones unchanged), checked
 with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
 proved for the planner's batch loop; F is skipped for the sequential CRC
 (§3). Lemmas A, A′ and A16's paired decoder are proved (§3), and so are A16's
 list-level step and B (xpb 4); of C, the restart (REST) and the accept
-step (ACCS) and the member boundary (MSTART) are proved (xpb 5, 6); C's
-induction, the finder/chain and G remain.
+step (ACCS), the member boundary (MSTART) and one step of the chain's
+reader (CST) are proved (xpb 5, 6).
+
+**The parallel decoder runs, and is not proved.** `find.bend`,
+`chain.bend` and `resw.bend` are a working program (§6 has its identity
+checks and times), but `par_inflate_eq` is open: what is missing is the
+rest of C's induction (§3, C, "The chain as built"), and G. Nothing
+outside pgzip/ uses the program, and nothing should until then.
 
 ## 1. Architecture
 
@@ -505,8 +511,9 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         ACC3's equations, and `ACCW` closes (`CORE`). SEGS's hypotheses
         travel as one value `ENV` (the stock checker overflows its stack
         on a def with all of them, the accept step's and an INV as
-        separate parameters). A mutant (planes swapped in acc_seg) is
-        rejected.
+        separate parameters). A mutant (planes swapped in acc_seg) does
+        not check (the checker overflows its stack on it: no clean type
+        error, so weak evidence).
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
     - **Member boundary. Done** (`proof/mstart.bend`, `MSTART`),
@@ -518,7 +525,50 @@ the sequential decoder, so no decoder-soundness lemma is needed.
       `onto(W, [])` as the output window has the restart INV (the form
       ACCS, SEGS and REST take) with F = W ++ out, G = [], and T = the
       last byte's pad bits, the bytes after the stream, 16 zero bytes.
-      A mutant (the output put before W) is rejected.
+      A mutant (the output put before W) does not check (a stack overflow
+      again, not a type error).
+    - **The chain as built** (`chain.bend`): gzip-frame's reader over the
+      whole input (I = 0, eof = True), so headers, trailers, CRC and
+      counts keep their proofs, with two more moves in a member's data:
+      decode to a stop (`seg_mem`) and take a region over (`accept`). Its
+      window is cut to the last 32 KiB at each step (`rebase`). Regions
+      are resolved together through *guessed* windows, and one is taken
+      over only if the chain is live at its key and its own window equals
+      the guess, word by word; so nothing is to be proved of the finder,
+      of the guesses or of the plan.
+
+      Invariant CI of `Ch{rd, em, outs}`: for some G and m, gs4's
+      `RI(rd, G, out, m)`, the status not RFull, the bytes put out are
+      out's first |G| + em, and em = 0 with G = [] or em = 32768.
+      1. **Done: a member's step** (`proof/segm.bend`, `SMN`): mem_new of
+         any snapshot with INV that is at the stream's end, full, or at
+         the stop, made live (`alive`), has RI; the measure fell, or it
+         stands and the window is full or the stop is met.
+      2. **Done: the chain's step** (`proof/chstep.bend`, `STJ`: SEG then
+         SMN; `proof/chstep2.bend`, `CST`): `stepj` at every place keeps
+         RI, is never RFull, and while live goes on as in 1 (gs0's STEP
+         outside a member's data). Static facts travel as accs's `ENV`.
+         Mutants of chain.bend: a full stop not resumed is a type error;
+         crc and count swapped in the trailer step overflows the
+         checker's stack (no clean error).
+      3. Open: `rebase`. lw_loop builds `packr(e, tk(32768, os))` (needs
+         "a word set at 4i is four put_bytes", also used by 6); RI moves
+         to G' = dp(32768, os) ++ G at all five places (gd6's `OSLX` for
+         INV, gq3's `SH.*`/`SD.*` as the pattern); the chunk put out is
+         out's slice from |G| + em (gd6's `WOKG`).
+      4. Open: fuel. 2 ((|out| - put out) + m) + (1 if pos <= 32768) falls
+         at every turn of `adv`, and `output_bound` (|out| <= 32768 |z|)
+         gives 65538 size + 8, what the driver passes.
+      5. Open: moving a region's INV (view I, N, eof False, xb 8) to the
+         whole input (I = 0, eof True, xb 8n) by shifting each snapshot's
+         reader; then ACCS at xb = 8 and SMN with w = True give RI after
+         `accept`. The keys are U32: 8 |z| < 2^32 is needed.
+      6. Open: `res_w` = `acc_res` (tests/resw.bend tests it), and
+         the window comparison: 8192 equal words of two depth-13 arrays
+         make them equal.
+      7. Open: every region in `found`/`ja_loop`/`jt_tree`/`res_tree` is
+         spec's of some view and key; then rounds and batches, for any
+         list of such regions.
 - **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
   a functional fact about `rmap` on arrays (`rmap.app`, `rmap.at` in
   subst.bend are the list versions).
@@ -552,7 +602,13 @@ the sequential decoder, so no decoder-soundness lemma is needed.
     with crc32's `append` law (fast with the hardware CRC of fork#82), so
     G needs no F. F stays the way to a parallel CRC tree later.
 - **G. par_inflate_eq** (needs C, D, E, F or the sequential CRC):
-  `par_inflate(z) = seq_inflate(z)`, output and verdict. Then tar's
+  `par_inflate(z) = seq_inflate(z)`, output and verdict.
+  - Scope of the route in C: the reader's invariant gives, for a gzip file
+    `z` of `out`, that the chain ends done with out, and for SPEC's damaged
+    inputs that it does not end done. That is what the existing laws
+    state. Equality with the sequential reader on *arbitrary* corrupt
+    input (the same prefix and the same status) does not follow from it;
+    it is only tested (§6). Then tar's
   `tar_real` / `tar_entries` / `tar_cli` / `tar_gz_bad` and gzip-frame's
   `verified` / `rejected` are re-proved for the new extraction function
   with unchanged statements.
@@ -598,10 +654,12 @@ pgzip/                       new lib (own BendHub package later)
   proof/plan.bend            planner proofs, lemma E for the batch loop
   proof/resolve.bend         lemma D (resolve_lanes)
   tests/{plan,resolve}.bend  compiled runtime tests
-  find.bend                  finder and trial
-  spec16.bend                16-bit lane decode (or a lane-generic
-                             window.bend loop, in deflate/)
-  chain.bend                 chain fold, accept/redo/resume
+  find.bend                  finder (runs; a guess, nothing to prove)
+  pair.bend, acc.bend        two-plane decode and accept (done, proved)
+  chain.bend                 regions, chain, resolve tree (runs; unproved
+                             but for its reader's step)
+  resw.bend                  acc_res by words (runs; unproved)
+  tests/pgunzip.bend         the driver: pgunzip IN OUT TOUT K
   resolve.bend               rmap on arrays (done), CRC tree (parcrc style)
   pgzip.bend                 par_inflate, the driver over batches
   proof/{complete16,accept,chain,term,eq}.bend
@@ -622,3 +680,37 @@ a change are all avoided by construction:
 - a thread count or chunk-size parameter on `run_extract`;
 - a different prefix-before-error behaviour;
 - an unproved 16-bit decoder.
+
+## 6. The program, measured (2026-12-16, M4: 4 P + 6 E cores)
+
+`tests/pgunzip.bend`, TOUT 800, K 4, output not written, best of 5, wall
+seconds (peak RSS in MiB):
+
+| Silesia tar from | t1 | t2 | t4 | t10 |
+|---|---|---|---|---|
+| gzip -6 | 1.03 (275) | 0.58 (299) | 0.39 (304) | 0.29 (328) |
+| pigz | 1.08 (289) | 0.66 (317) | 0.47 (323) | 0.39 (346) |
+| libdeflate | 1.11 (290) | 0.63 (315) | 0.41 (323) | 0.32 (347) |
+| our tar -czf | 1.12 (290) | 0.67 (312) | 0.48 (316) | 0.40 (329) |
+
+- The sequential Bend reader takes 0.52 to 0.58 s in about 3.5 MiB, so
+  two threads do not win; four give 1.1 to 1.4x, ten 1.3 to 1.9x (the
+  sequential times, but for our tar's file, include writing the output). xpar2's
+  C takes 0.257 s (t1), 0.096 (t4) and 0.057 (t10) on the gzip -6 file.
+- A region costs about twice the sequential decode (two planes); about a
+  quarter of the threads' time is idle in fork rounds. pigz's empty stored
+  blocks stop regions at places the finder does not recognise.
+- Many small members (multi.gz) are slower than sequential: 0.65 s at t10
+  against 0.58.
+- Identity: the four files above and 23 edge files agree with `gzip -dc`
+  in bytes and in good/bad status, except `truncated.gz`: 13,081,999 bytes
+  against gzip's 13,041,664. Ours decodes further, and its last bytes (from
+  13,081,984) are made up from the zeros read past the input's end; the
+  sequential Bend reader does the same (13,081,992 bytes). Both end "bad
+  data".
+- Building: `bend -o` alone does not finish in 5 minutes or 4 GB at -O3.
+  The emitted C marks calls in conditions `HOT` (always_inline), which
+  copies big functions many times. `tests/noinl.py` marks them noinline
+  and drops HOT at their calls: 2 s, the same speed. Emit with `bend
+  tests/pgunzip.bend -o x.c`, run `noinl.py x.c 60000`, then `clang -w
+  -std=c11 -O3 x.c -lm -lpthread`.
