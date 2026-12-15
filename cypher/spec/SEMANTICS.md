@@ -16,16 +16,15 @@ lookup. Updates preserve deterministic list order.
 
 ## 2. Values
 
-Values are null, Boolean, signed 64-bit integer, 32-bit float, string, byte
-array, temporal value, point, list, map, node, relationship, or path.
-Integers use canonical small values or a checked two-limb wide representation;
-arithmetic rejects results outside `[-2^63, 2^63 - 1]`.
+Values are null, Boolean, signed 64-bit integer, IEEE binary64 float, string,
+byte array, temporal value, point, list, map, node, relationship, or path.
+An integer is one two's-complement 64-bit word (`Word64.bend`, two 32-bit
+halves); arithmetic rejects results outside `[-2^63, 2^63 - 1]`. Floats are
+binary64 implemented in Bend (`Float64.bend`).
 
-Temporal and point values currently carry canonical strings. Bare temporal
-literals and string call constructors are parsed, but map constructors,
-namespaced temporal functions, component access, arithmetic, and timezone
-normalization are outside this contract until the structured temporal subsystem
-is implemented.
+Temporal values are structured (`Temporal.bend`): date, time, local time,
+local datetime, datetime and duration, each with its components. A point
+carries a canonical string.
 
 ## 3. Environments and rows
 

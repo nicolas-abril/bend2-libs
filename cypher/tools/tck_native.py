@@ -13,7 +13,7 @@ the reference (a native binary runs the same definitions eagerly).
     python3 cypher/tools/tck_native.py Tck_009 Tck_142    # some features
 
 Options: --group N (scenarios per program, default 400), --builds N (parallel
-builds, default 2), --jobs N (parallel scenarios, default 10), --timeout S (per
+builds, default 1: one takes some 5.5 GB), --jobs N (parallel scenarios, default 10), --timeout S (per
 scenario, default 120), --out DIR (default $TMPDIR/cypher-tck-native), --cc
 PATH (default $CC, else Homebrew's LLVM clang, else cc). Apple's clang crashes
 on the large generated C ("live register clobbered"); use LLVM's.
@@ -134,7 +134,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('features', nargs='*', help='Tck_NNN names (default: all)')
     ap.add_argument('--group', type=int, default=400)
-    ap.add_argument('--builds', type=int, default=2)
+    ap.add_argument('--builds', type=int, default=1)
     ap.add_argument('--jobs', type=int, default=10)
     ap.add_argument('--timeout', type=float, default=120)
     ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'cypher-tck-native'))

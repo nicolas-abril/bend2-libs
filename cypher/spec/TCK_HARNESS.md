@@ -22,12 +22,10 @@ runs them through the proven kernel.
 - expected-error category checks
 - no-side-effect checks and exact node/relationship/property/label deltas
 
-Named graphs outside the two vendored binary trees, temporal call/map/namespaced
-semantics, existential subqueries, nested pattern expressions, unsupported
-procedure/validation/fuel forms, expected values outside the runtime's
-signed-64 integer or `F32` float ranges, and NaN
-scenarios blocked by the filed checker-normalization issue are reported
-as skipped.
+A scenario the generator cannot express (a named graph outside the two
+vendored binary trees, an unsupported procedure, validation or fuel form) is
+reported as skipped, with its reason. At the vendored commit none is: all
+3,897 scenarios become laws.
 
 ## Commands
 
@@ -55,8 +53,15 @@ The default full generation is intentionally large. Use category globs and
 Fast path: the generated `Tck_*.bend` files (from `tck.py` above), compiled to native code. Each
 group of features becomes one program whose argument picks a scenario; every
 scenario runs in its own process. The whole TCK takes about 10 s of runs after
-about 8 min of builds (binaries are cached by source hash, so a rerun rebuilds
-only what changed), against about 33 min of checking on a cluster.
+about 7.5 min of builds (binaries are cached by source hash, so a rerun rebuilds
+only what changed), against about 26 min of checking on a cluster (some
+14,000 s of checker time in all).
+
+A build is one program at a time by default: `bend` takes about 5 GB on a
+400-scenario program and clang about 5.5 GB after it, so the ten builds fit a
+5.5 GB cap in sequence (`--builds N` runs N at once where memory allows).
+`BUN_JSC_forceRAMSize=3000000000` in the environment keeps `bend` near 3.5 GB
+for a few seconds more per program.
 
 ```sh
 python3 cypher/tools/tck_native.py              # all features
