@@ -90,3 +90,29 @@ def st_go(r: Array<U32> & U32, +b: U32, +j: U32, +n: U32, out: Array<U32>, +pos:
 
 def start_at(a: Array<U32>, +b: U32, +j: U32, +n: U32, out: Array<U32>, +pos: U32) -> W.Wz:
   st_go(Words.byte_at(a, b), b, j, n, out, pos)
+
+# A segment paused short of input (PIn) set on a larger view: a, n bytes
+# in all, whose byte 0 is the old view's byte sw (at most the reader's
+# position; the old array is dropped). The phase is live again, for seg to
+# go on with. Any other phase is kept.
+def reseat_ph(ph: W.Ph) -> W.Ph:
+  match ph:
+    case W.PIn{q}:
+      q
+    case W.PFull{q}:
+      W.PFull{q}
+    case W.PHead{}:
+      W.PHead{}
+    case W.PHuf{hs}:
+      W.PHuf{hs}
+    case W.PSto{left}:
+      W.PSto{left}
+    case W.PEnd{}:
+      W.PEnd{}
+
+def reseat(z: W.Wz, a: Array<U32>, +sw: U32, +n: U32) -> W.Wz:
+  match z:
+    case W.Wz{br, out, pos, ph, last}:
+      match br:
+        case D.Br{a0, bp, n0, buf, cnt}:
+          W.Wz{D.Br{a, (bp - sw : U32), n, buf, cnt}, out, pos, reseat_ph(ph), last}

@@ -20,6 +20,8 @@ import ./proof/resolve.bend as Rv
 # the decoder lemmas (PAR-PLAN.md 3): no law names them yet; imported so
 # this gate checks them
 import ./proof/aseg.bend as As
+import ./proof/aview.bend as Av
+import ./proof/pair.bend as Pr
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))
