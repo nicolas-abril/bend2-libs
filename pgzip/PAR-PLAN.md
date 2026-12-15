@@ -478,9 +478,12 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         (`PHA1/PHA2`): the plane histories the chain builds (acc.bend's
         `ph_arr(ph1/ph2(N, 0))`) pack `onto(plane_i(marks_go(N, 0)), [])`,
         PINV's histories.
-      - Left for the accept step: a SEGS lemma (INV at a key ⇒ RQS of
-        seg(start_at)), refactored out of RSEG and used for the true run
-        and both planes (PINV gives their INV); SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
+        `SEGS` (proof/rest.bend, RSEG now calls it): INV at a restart
+        snapshot `SH{r0(b, j), o, fs, ps, False}` with b inside the
+        window ⇒ RQS of `seg(start_at(win, b, j, n, packr(os), pos))`,
+        for any history: apply it to REST's INV (true run) and to
+        PINV1/PINV2 of REST's INV (the planes, histories onto(Pi, [])).
+      - Left for the accept step: SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
         `acc_res(seg2 result, W) = true run's state` via ACCW.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
