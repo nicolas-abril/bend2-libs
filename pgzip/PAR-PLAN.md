@@ -26,8 +26,8 @@ on arrays (`resolve.bend`, lemma D) are written and proved: 13 more laws
 in `LAWS.bend` (38 in all, the 25 spec-level ones unchanged), checked
 with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
 proved for the planner's batch loop; F is skipped for the sequential CRC
-(§3). Lemmas A, A′ and A16's paired decoder are proved (§3); B, C, the
-finder/chain and G remain.
+(§3). Lemmas A, A′ and A16's paired decoder are proved (§3), and so are A16's
+list-level step and B (xpb 4); C, the finder/chain and G remain.
 
 ## 1. Architecture
 
@@ -407,6 +407,50 @@ the sequential decoder, so no decoder-soundness lemma is needed.
     soundness is not needed.
   - Laws 2–3 rebuild the member's `S.Blocks` from the accepted runs, and
     laws 21–24 cover member boundaries.
+  - **Design after xpb 4** (not yet proved). The chain works on the
+    decoder's model, not on SPEC derivations: its state at the true
+    boundary key p is `AM`'s precondition (Qb, Jb, bits with `hz`, and
+    cs11's `BsTy` facts fs/ps after the true history). Two obstacles
+    shaped it:
+    - The model at a stop is a witness of `SEG` (wstep's STEP returns an
+      existential state), so nothing says it is a suffix of the start's
+      fs, and two runs (two planes, or a plane and the true run) give
+      unrelated models. Equal encodings do not give equal blocks (a
+      suffix of a DEFLATE bit string can parse as other blocks: the
+      finder's false positives). So the proof never compares models.
+    - The reader at a stop holds up to 32 bits in `buf`; INV.V only says
+      `bitsn(C, buf) ++ bytes from P` is the model's bits, not that buf
+      came from the input. A restart (start_at at the key) needs that.
+      Fix in the program, not the proof: before restarting, check at run
+      time that buf's C bits are the input's bits at [8P - C, 8P)
+      (cheap); if not, continue the stopped state sequentially. A failed
+      check costs speed only, never correctness, so its completeness is
+      never needed.
+  - Steps, each at a block boundary key p where the true state stopped:
+    - **REST** (restart): INV at a stop at a block head (SH, last False:
+      fs non-empty by PX) and the buffer check give AM's precondition at
+      p for history `lapp(os2, G)`: `hz` from VW, wfg/sem from GI, the
+      padding offset from the r8 alignment. Then a true segment from p
+      is `AM` (lemma A) again.
+    - **Accept**: the planes start with start_at at p (key = p) after
+      P1, P2. `ACCEPT` (restated for a history `lapp(w, g)`, w the 32768
+      window, g older) and AM give RQS for each plane. The true restart
+      from p (not run) gives RQS too, and seg2 started beside it
+      (`seg2(W, P1)`, SEG1/SEG2) shows its reader/pos/phase are the
+      planes'. Each run's output os2 ++ G is the suffix of its final
+      output F of the same length (msem only prepends: a Grow lemma, to
+      write), so os2_i = rmap(Pi, Ys) and os2_T = rmap(W, Ys) for one
+      marker suffix Ys of Y; RES2 gives `rmap2(W, os2_1, os2_2) = os2_T`.
+      The program's state after an accepted region is the planes'
+      reader with the resolved window, equal to the true run's state,
+      so the chain goes on from the true run's INV (then REST again).
+    - Redo / pause: the true segment from p (REST, then SEG), A′ for a
+      pause.
+    - Still needed: an array lemma for resolving two byte planes into a
+      byte window (like `resolve_lanes`), the Grow/suffix lemma for msem,
+      and the member boundary (laws 21–24 to start each member's BsTy
+      from its SPEC Blocks via cs11's `blocks.ct`, with W padded by
+      zeros: `sem.ext` and `wfc.mono`).
 - **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
   a functional fact about `rmap` on arrays (`rmap.app`, `rmap.at` in
   subst.bend are the list versions).
