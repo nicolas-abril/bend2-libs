@@ -456,11 +456,30 @@ the sequential decoder, so no decoder-soundness lemma is needed.
       The program's state after an accepted region is the planes'
       reader with the resolved window, equal to the true run's state,
       so the chain goes on from the true run's INV (then REST again).
+      - **Done so far** (`proof/sfx.bend`, `proof/pinv.bend`, `acc.bend`,
+        `proof/accr.bend`): `SUF` (a window whose `++ g` is a suffix of
+        `M ++ g` is M's last |os2|) and `ACC3` (the three windows are
+        rmap(W/P1/P2, one suffix of Y) and `rmap2(W, os1, os2) = osT`);
+        `PINV1/2` + `PF1/2` + `TF` (from the true INV at a restart with
+        `os = onto(W, [])`, each plane's run has INV for the same model
+        with history `onto(Pi, [])`, G = [], output `rmap(Pi, Y)`; the
+        true output is `rmap(W, Y) ++ G`); `acc_res` (code: the planes'
+        reader, the two byte planes resolved through the packed window
+        into a fresh array) with `ACCR` (its window array packs
+        `rmap2(W, os1, os2)` when the planes are bytes, |W| = 32768).
+        Mutants (pidx swapped, put byte + 1) are rejected.
+      - Left for the accept step: a SEGS lemma (INV at a key ⇒ RQS of
+        seg(start_at)), refactored out of RSEG and used for the true run
+        and both planes (PINV gives their INV); the plane arrays the
+        chain builds (`ph1/ph2` + `ph_arr` in acc.bend) equal
+        `packr(e, onto(Pi, []))` (PB0) and `ph_i = plane_i(marks_go)`;
+        bytes of the planes' windows (pl1 < 256; pl2 < 256 below 32768,
+        as in planes' PLc; `rmap` of bytes is bytes; suffixes of bytes);
+        SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
+        `acc_res(seg2 result, W) = true run's state` via ACCR + ACC3.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
-    - Still needed: an array lemma for resolving two byte planes into a
-      byte window (like `resolve_lanes`), the Grow/suffix lemma for msem,
-      and the member boundary (laws 21–24 to start each member's BsTy
+    - Still needed: the member boundary (laws 21–24 to start each member's BsTy
       from its SPEC Blocks via cs11's `blocks.ct`, with W padded by
       zeros: `sem.ext` and `wfc.mono`).
 - **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
