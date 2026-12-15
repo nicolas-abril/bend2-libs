@@ -21,13 +21,15 @@ This directory, `pgzip/`, holds the spec-level part, proved now:
 `LAWS.bend` (25 laws), `PROOF.bend`, `specx.bend` (definitions) and
 `proof/`. Nothing here changes deflate, window.bend, gzip-frame or crc32.
 
-Status (2026-12-15): the planner (`plan.bend`, §1.2) and the resolve step
+Status (2026-12-15, xpb 6): the planner (`plan.bend`, §1.2) and the resolve step
 on arrays (`resolve.bend`, lemma D) are written and proved: 13 more laws
 in `LAWS.bend` (38 in all, the 25 spec-level ones unchanged), checked
 with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
 proved for the planner's batch loop; F is skipped for the sequential CRC
 (§3). Lemmas A, A′ and A16's paired decoder are proved (§3), and so are A16's
-list-level step and B (xpb 4); C, the finder/chain and G remain.
+list-level step and B (xpb 4); of C, the restart (REST) and the accept
+step (ACCS) are proved (xpb 5, 6); the member boundary, C's induction,
+the finder/chain and G remain.
 
 ## 1. Architecture
 
@@ -483,22 +485,28 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         window ⇒ RQS of `seg(start_at(win, b, j, n, packr(os), pos))`,
         for any history: apply it to REST's INV (true run) and to
         PINV1/PINV2 of REST's INV (the planes, histories onto(Pi, [])).
-      - Left for the accept step (assembly only, xpb 5 stopped here):
-        the true run's reader/pos/phase/last equal the planes' by a
-        third lockstep run that is never executed: `XT1 = seg2(Wz2{br0,
-        packr(onto(W)), packr(onto(P1)), pos, ph, last})` has
-        `p1(XT1) = seg(true start)` (SEG1) and `p2(XT1) = seg(plane-1
-        start) = p1(X12)` (SEG2, SEG1 on the program's `X12` with the two
-        planes), so the Wz fields other than `out` agree (Wz2's p1/p2
-        share br/pos/ph/last; W.Wz projections). SEGS on REST's INV and
-        on PINV1/PINV2 of it gives the three RQS: each lhs is
-        `Ws.wz(.., os2_i, pos2_i, s2_i, k_i)` (out = packr(e, os2_i)),
-        `SFX(os2_i, H_i)` and `msem == F_i` give ACC3's three suffix
-        equations (wdi.FSFX with F_T from TF, F_i from PF1/PF2), the
-        lengths agree because pos2 is shared, and ACCW gives
-        `acc_res(X12, packr(W)) = seg(true start)`: the program state
-        after an accepted region is the true run's, and RQS carries
-        over (then REST again, or the member boundary).
+      - **Done: the assembly** (`acc.bend`'s `acc_seg`, `proof/accs.bend`'s
+        `ACCS`). At a restart snapshot `SH{r0(b, j), o, fs, ps, False}`
+        whose INV has the true window as the output window (`os =
+        onto(W, [])`, |W| = 32768 bytes, G older), the program's state
+        `acc_res(acc_seg(fuel, win, b, j, n, packr(onto(P1)),
+        packr(onto(P2)), pos, ..), packr(W))` is the true segment's
+        `seg(fuel, start_at(.., packr(onto(W)), pos), ..)` (never run),
+        with its `RQS` for the true INV's F, G, T. The proof device is a
+        third paired run `XT = seg2(beside(true start, plane-1 history))`:
+        `SEG1`/`SEG2` (with `PB1`, `STB`: start_at passes the output array
+        along) give p1(XT) = true run and p2(XT) = plane-1 run = p1(X12),
+        so `COMB` (on erased field variables: a linear state may appear
+        once per side of an equation) gives `X12 = Wz2{true br, packr(os1),
+        packr(os2), true pos, ph, last}` and equal positions. `SEGS` on the
+        restart INV and on `PINV1/PINV2` of it gives the three RQS, `TOC`
+        keeps what the step uses (`RQC`: state, `pos = |os2|`, the lim
+        bound, wdi's `FSFX`), `TF`/`PF1`/`PF2` turn the suffix facts into
+        ACC3's equations, and `ACCW` closes (`CORE`). SEGS's hypotheses
+        travel as one value `ENV` (the stock checker overflows its stack
+        on a def with all of them, the accept step's and an INV as
+        separate parameters). A mutant (planes swapped in acc_seg) is
+        rejected.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
     - Still needed: the member boundary (laws 21–24 to start each member's BsTy
