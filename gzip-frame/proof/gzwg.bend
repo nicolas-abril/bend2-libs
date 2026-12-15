@@ -404,7 +404,7 @@ def Q.huff_block(st: Ge.Ie, hs: D.Hs, +cap: U32) -> QT(Ge.Ie, iA, Ge.s.huff_bloc
 def Q.fixed(st: Ge.Ie) -> QT(Ge.Ie, iA, Ge.s.fixed(st), iA(st)):
   match st:
     case Ge.Ie{br, +cap, +pos, +last}:
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.fixed_tables()), cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.fixed_rich(), cap)
 
 # Dynamic tables
 # --------------

@@ -15,7 +15,7 @@ CPD = ', '.join([
     '+d: Nat', '+e: Nat', '+lim: U32', '+cin: U32', '+w: Bool', '+Q: Nat', '+Q4: Nat', '+T: List<&2, Bool>',
     '+dF1: Nat', '+FL: Arr.D.BT', '+lf: List<&2, Nat>', '+ef: {St.fixlit() == lf : List<&2, Nat>}',
     '+dF2: Nat', '+FD: Arr.D.BT', '+ld: List<&2, Nat>', '+ed: {St.fixdst() == ld : List<&2, Nat>}',
-    '+hh: {D.hs_rich(D.fixed_tables()) == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}',
+    '+hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}',
     '+hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}', '+hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}',
     '+hd: {Nat.is_lt(d, 32n) == True{} : Bool}', '+h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}',
     '+he: {Nat.is_lt(e, 32n) == True{} : Bool}', '+h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}',

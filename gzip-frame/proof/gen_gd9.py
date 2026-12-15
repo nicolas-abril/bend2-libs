@@ -7,7 +7,7 @@ import sys
 s8=open("gen_gd8.py").read()
 exec(s8[:s8.index("\nout=f'''")])
 RUN=("+dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, "
-     "+hh: {D.hs_rich(D.fixed_tables()) == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, "
+     "+hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, "
      "+hBK: {Nat.is_lt(Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}")
 RUNa="dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hBK"
 RD=lambda at, st, ev="eof": f"Rr.Rd{{zz, crc, cnt, total, from, {at}, {ev}, {st}}}"

@@ -287,12 +287,12 @@ def s.fixed(st: Ie) -> Ie:
   match st:
     case Ie{br, cap, pos, last}:
       +c = cap
-      s.huff_block(Ie{br, c, pos, last}, D.hs_rich(D.fixed_tables()), c)
+      s.huff_block(Ie{br, c, pos, last}, D.fixed_rich(), c)
 
 def Q.fixed(st: D.Inf) -> Sigma<&1, &1, D.Inf, v => {v == D.huff_fixed(st) : D.Inf} & {E(v) == s.fixed(E(st)) : Ie}>:
   match st:
     case D.Inf{br, out, +c, +pos, last}:
-      Q.huff_block(D.Inf{br, out, c, pos, last}, D.hs_rich(D.fixed_tables()), c)
+      Q.huff_block(D.Inf{br, out, c, pos, last}, D.fixed_rich(), c)
 
 # Dynamic blocks: the tables are read and built before the array is met
 

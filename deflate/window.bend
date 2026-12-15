@@ -83,7 +83,7 @@ def wh_run(stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, last
     case True{}, k:
       wh_stored(D.br_bitsx(16n, D.br_align(br)), out, pos, last)
     case False{}, True{}:
-      Wz{br, out, pos, PHuf{D.hs_rich(D.fixed_tables())}, last}
+      Wz{br, out, pos, PHuf{D.fixed_rich()}, last}
     case False{}, False{}:
       wd_hlit(D.br_bits(5n, br), out, pos, last)
 

@@ -365,7 +365,7 @@ def RM.b(+d: Nat, +rs: List<&2, U32>, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == 
 TV = ["Nat.is_lt(dl, 32n)", "Arr.AR.perf(dl, Lt)", "K.mirr(dl, Lt, l, 0n)", "Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(dl))",
       "Nat.is_lt(S.lenl(l), 1n+Arr.AR.P2(9n))", "Nat.is_eq(U32.to_nat(nU), S.lenl(l))", "S.hvalid(l, Q)"]
 HUF = "D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}"
-RHUF = "D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.rf_loop(512n, D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU), dist, 0)}"
+RHUF = "D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}, dist, 0)}"
 emit('''
 # Tables
 # ------
@@ -1194,23 +1194,19 @@ def run.fx(+fin: Bool, -br: D.Br, -out: Array<U32>, +cap: U32, +pos: U32) -> {D.
   Equal.trans(D.Inf, D.block_run(U32.is_eq(U32.shrn(hfx(fin), 1n), 0), U32.is_eq(U32.shrn(hfx(fin), 1n), 1), D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), D.block_run(False{}, U32.is_eq(U32.shrn(hfx(fin), 1n), 1), D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), D.huff_fixed(D.Inf{br, out, cap, pos, fin}), Equal.cong(Bool, D.Inf, b => D.block_run(b, U32.is_eq(U32.shrn(hfx(fin), 1n), 1), D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), U32.is_eq(U32.shrn(hfx(fin), 1n), 0), False{}, hfx.f0(fin)),
     Equal.trans(D.Inf, D.block_run(False{}, U32.is_eq(U32.shrn(hfx(fin), 1n), 1), D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), D.block_run(False{}, True{}, D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), D.huff_fixed(D.Inf{br, out, cap, pos, fin}), Equal.cong(Bool, D.Inf, b => D.block_run(False{}, b, D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), U32.is_eq(U32.shrn(hfx(fin), 1n), 1), True{}, hfx.f1(fin)),
       Equal.trans(D.Inf, D.block_run(False{}, True{}, D.Inf{br, out, cap, pos, U32.is_eq(U32.and(hfx(fin), 1), 1)}), D.block_run(False{}, True{}, D.Inf{br, out, cap, pos, fin}), D.huff_fixed(D.Inf{br, out, cap, pos, fin}), Equal.cong(Bool, D.Inf, b => D.block_run(False{}, True{}, D.Inf{br, out, cap, pos, b}), U32.is_eq(U32.and(hfx(fin), 1), 1), fin, hfx.f2(fin)), BRF(D.Inf{br, out, cap, pos, fin}))))
-# huff_fixed and HF unfolded once, over variables
-def HFB(br: D.Br, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool) -> {D.huff_fixed(D.Inf{br, out, cap, pos, last}) == D.cd_inf(D.codes(U32.to_nat((cap + 1024 : U32)), D.Cd{D.Inf{br, out, cap, pos, last}, D.hs_rich(D.fixed_tables()), False{}})) : D.Inf}:
+# huff_fixed and RHF unfolded once, over variables
+def HFB(br: D.Br, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool) -> {D.huff_fixed(D.Inf{br, out, cap, pos, last}) == D.cd_inf(D.codes(U32.to_nat((cap + 1024 : U32)), D.Cd{D.Inf{br, out, cap, pos, last}, D.fixed_rich(), False{}})) : D.Inf}:
   {==}
 
-def HFU(+Lt: Arr.D.BT, +l: List<&2, Nat>, +nU: U32) -> {D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)} == HF(Lt, l, nU) : D.Huf}:
+def RHFU(+Lt: Arr.D.BT, +l: List<&2, Nat>, +nU: U32, +dist: Bool) -> {D.Huf{Arr.AR.toArr(K.Cz(l)), Arr.AR.toArr(T.SY(l)), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Lt), Arr.AR.toArr(K.Cz(l)), nU)}, dist, 0)} == RHF(Lt, l, nU, dist) : D.Huf}:
   {==}
 
-# Hf.FT with its tables as HF
-def FTH() -> {D.fixed_tables() == D.Hs{HF(Hf.FLT(), St.fixlit(), 288), HF(Hf.FDT(), St.fixdst(), 30)} : D.Hs}:
-  Equal.trans(D.Hs, D.fixed_tables(), D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}}, D.Hs{HF(Hf.FLT(), St.fixlit(), 288), HF(Hf.FDT(), St.fixdst(), 30)}, Hf.FT(),
-    Equal.trans(D.Hs, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}}, D.Hs{HF(Hf.FLT(), St.fixlit(), 288), D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}}, D.Hs{HF(Hf.FLT(), St.fixlit(), 288), HF(Hf.FDT(), St.fixdst(), 30)},
-      Equal.cong(D.Huf, D.Hs, z => D.Hs{z, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}}, D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, HF(Hf.FLT(), St.fixlit(), 288), HFU(Hf.FLT(), St.fixlit(), 288)),
-      Equal.cong(D.Huf, D.Hs, z => D.Hs{HF(Hf.FLT(), St.fixlit(), 288), z}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, HF(Hf.FDT(), St.fixdst(), 30), HFU(Hf.FDT(), St.fixdst(), 30))))
-
-# huff_fixed's tables: Hf.FT made rich
-def FTR() -> {D.hs_rich(D.fixed_tables()) == D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), RHF(Hf.FDT(), St.fixdst(), 30, True{})} : D.Hs}:
-  Equal.cong(D.Hs, D.Hs, z => D.hs_rich(z), D.fixed_tables(), D.Hs{HF(Hf.FLT(), St.fixlit(), 288), HF(Hf.FDT(), St.fixdst(), 30)}, FTH())
+# huff_fixed's tables: Hf.FT with its tables as RHF
+def FTR() -> {D.fixed_rich() == D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), RHF(Hf.FDT(), St.fixdst(), 30, True{})} : D.Hs}:
+  Equal.trans(D.Hs, D.fixed_rich(), D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, False{}, 0)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}}, D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), RHF(Hf.FDT(), St.fixdst(), 30, True{})}, Hf.FT(),
+    Equal.trans(D.Hs, D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, False{}, 0)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}}, D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}}, D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), RHF(Hf.FDT(), St.fixdst(), 30, True{})},
+      Equal.cong(D.Huf, D.Hs, z => D.Hs{z, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}}, D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, False{}, 0)}, RHF(Hf.FLT(), St.fixlit(), 288, False{}), RHFU(Hf.FLT(), St.fixlit(), 288, False{})),
+      Equal.cong(D.Huf, D.Hs, z => D.Hs{RHF(Hf.FLT(), St.fixlit(), 288, False{}), z}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(Hf.FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}, RHF(Hf.FDT(), St.fixdst(), 30, True{}), RHFU(Hf.FDT(), St.fixdst(), 30, True{}))))
 """ % (mkconj(TVf1, ["{==}", "Hf.FL.perf()", via(LN, "K.mirr(9n, Hf.FLT(), %s, 0n)", "St.fixlit()", "lf", "ef", "Hf.FL.mirr()"),
                      via(LN, "Nat.is_lt(S.lenl(%s), 1n+Arr.AR.P2(9n))", "St.fixlit()", "lf", "ef", "{==}"), via(LN, "Nat.is_lt(S.lenl(%s), 1n+Arr.AR.P2(9n))", "St.fixlit()", "lf", "ef", "{==}"),
                      via(LN, "Nat.is_eq(U32.to_nat(288), S.lenl(%s))", "St.fixlit()", "lf", "ef", "{==}"), via(LN, "S.hvalid(%s, Q)", "St.fixlit()", "lf", "ef", "Hf.FL.valid(Q, hQ)")]),
@@ -1256,7 +1252,7 @@ def gen_fb():
     X2 = "D.block_head((BR(d, rs, n, %s), hfx(fin)), %s, cap, at)" % (r1, OUTA_)
     X3 = "D.block_run(U32.is_eq(U32.shrn(hfx(fin), 1n), 0), U32.is_eq(U32.shrn(hfx(fin), 1n), 1), D.Inf{BR(d, rs, n, %s), %s, cap, at, U32.is_eq(U32.and(hfx(fin), 1), 1)})" % (r1, OUTA_)
     X4 = "D.huff_fixed(%s)" % I1
-    X5 = "D.cd_inf(D.codes(%s, D.Cd{%s, D.hs_rich(D.fixed_tables()), False{}}))" % (F_, I1)
+    X5 = "D.cd_inf(D.codes(%s, D.Cd{%s, D.fixed_rich(), False{}}))" % (F_, I1)
     X6a = "D.cd_inf(D.codes(%s, D.Cd{%s, %s, False{}}))" % (F_, I1, HSF0)
     X6b = "D.cd_inf(D.codes(%s, D.Cd{%s, %s, False{}}))" % (F_, I1, HSF1)
     X6 = "D.cd_inf(D.codes(%s, D.Cd{%s, %s, False{}}))" % (F_, I1, HSF)
@@ -1264,7 +1260,7 @@ def gen_fb():
     body = chain("D.Inf", [X0, X1, X2, X3, X4, X5, X6a, X6b, X6, X7, IF], [
         "{==}", cong("D.Br & U32", "D.Inf", lam("D.block_head(z, %s, cap, at)" % OUTA_), "D.br_bits(3n, BR(d, rs, n, r))", "(BR(d, rs, n, %s), hfx(fin))" % r1, "bte"),
         "{==}", "run.fx(fin, BR(d, rs, n, %s), %s, cap, at)" % (r1, OUTA_), "HFB(BR(d, rs, n, %s), %s, cap, at, fin)" % (r1, OUTA_),
-        cong("D.Hs", "D.Inf", lam("D.cd_inf(D.codes(%s, D.Cd{%s, z, False{}}))" % (F_, I1)), "D.hs_rich(D.fixed_tables())", HSF0, "FTR()"),
+        cong("D.Hs", "D.Inf", lam("D.cd_inf(D.codes(%s, D.Cd{%s, z, False{}}))" % (F_, I1)), "D.fixed_rich()", HSF0, "FTR()"),
         cong(LN, "D.Inf", lam("D.cd_inf(D.codes(%s, D.Cd{%s, D.Hs{RHF(Hf.FLT(), z, 288, False{}), RHF(Hf.FDT(), St.fixdst(), 30, True{})}, False{}}))" % (F_, I1)), "St.fixlit()", "lf", "ef"),
         cong(LN, "D.Inf", lam("D.cd_inf(D.codes(%s, D.Cd{%s, D.Hs{RHF(Hf.FLT(), lf, 288, False{}), RHF(Hf.FDT(), z, 30, True{})}, False{}}))" % (F_, I1)), "St.fixdst()", "ld", "ed"),
         cong("D.Cd", "D.Inf", lam("D.cd_inf(z)"), "D.codes(%s, D.Cd{%s, %s, False{}})" % (F_, I1, HSF), "D.Cd{%s, %s, True{}}" % (IF, HSF), "CL.eq(%s)" % ca),

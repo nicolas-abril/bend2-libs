@@ -20,7 +20,7 @@ CPL = [
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
     ("dF1", "Nat"), ("FL", "Arr.D.BT"), ("lf", "List<&2, Nat>"), ("ef", "{St.fixlit() == lf : List<&2, Nat>}"),
     ("dF2", "Nat"), ("FD", "Arr.D.BT"), ("ld", "List<&2, Nat>"), ("ed", "{St.fixdst() == ld : List<&2, Nat>}"),
-    ("hh", "{D.hs_rich(D.fixed_tables()) == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}"),
+    ("hh", "{D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}"),
     ("hF1", "{Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}"), ("hF2", "{Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}"),
     ("hN64", "{Nat.is_lt(Nat.add(N, 64n), %s) == True{} : Bool}" % UP),
 ]

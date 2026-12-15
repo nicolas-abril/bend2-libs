@@ -1334,8 +1334,8 @@ layer needs them: `python3 proof/shake.py ROOT...`.
   l, OF(Cz l), Zt 9, 0)` (the sym table), `WF(l, f, buf)` (the walk's final
   Wm), `wat`/`wlen` (its at/len fields). FLT() = the fixed literal/length
   lengths' tree (written out by gen_fixtab.py), FDT() = Vt(5n, 5).
-  fixed_tables() itself is written out (gen_fixtab.py); FT is one closed
-  evaluation of its spec side.
+  fixed_rich() (the fixed block's tables, made rich) is written out
+  (gen_fixtab.py); FT is one closed evaluation of its spec side.
   Exported (htab.bend):
     def OFL(+C: Arr.D.BT, +hC: {Arr.AR.perf(4n, C) == True{} : Bool}) -> {D.offs_loop(15n, (D.Of{Arr.AR.toArr(C), Arr.AR.toArr(Pk.Zt(4n))}, 0), 1) == D.Of{Arr.AR.toArr(C), Arr.AR.toArr(OF(C))} : D.Of}:
     def OF.at(+d0: Nat, +hd0: {Nat.is_lt(d0, 32n) == True{} : Bool}, +l: List<&2, Nat>, +hl: {S.all_le15(l) == True{} : Bool}, +hn: {Nat.is_lt(S.lenl(l), Arr.AR.P2(d0)) == True{} : Bool}, +x: Nat, +hx1: {Nat.is_lt(0n, x) == True{} : Bool}, +hx: {Nat.is_lt(x, 16n) == True{} : Bool}) -> {U32.to_nat(Arr.AR.A.at(4n, OF(K.Cz(l)), x)) == W.osc(l, x) : Nat}:
@@ -1352,7 +1352,7 @@ layer needs them: `python3 proof/shake.py ROOT...`.
     def FD.mirr() -> {K.mirr(5n, FDT(), St.fixdst(), 0n) == True{} : Bool}:
     def FL.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixlit(), P) == True{} : Bool}:
     def FD.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixdst(), P) == True{} : Bool}:
-    def FT() -> {D.fixed_tables() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}} : D.Hs}:
+    def FT() -> {D.fixed_rich() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, False{}, 0)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}} : D.Hs}:
     def V9(+xs: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +h15: {S.all_le15(xs) == True{} : Bool}, +h9: {all_le9(xs) == True{} : Bool}, +hk: {Nat.is_lt(S.p2(9n), kr9(xs)) == False{} : Bool}) -> {S.hvalid(xs, P) == True{} : Bool}:
   Notes: `set16` is the wrapped Array.set (index (incU(14, 1) + 1) = 16 on
   a depth-4 tree is entry 0): after rewriting Array.size by size.perfect,
@@ -4027,12 +4027,26 @@ proof/stored.bend:
   table pointwise), RFAST, RHDF/RHDH/RHD (the rich Hc.HD: huf_rdec returns
   rich(dist, s) for the code of s), rich.lit (rich(False, s) == s below 257).
   hblock: RHF (the rich Huf), RSY.eq, the per-symbol facts rlen (29 lengths)
-  and rdst (30 distances), FTR (hs_rich of FTH); TC/TL/EB carry the extra
+  and rdst (30 distances), FTR (the fixed block's rich tables); TC/TL/EB carry the extra
   steps. Every `D.Hs{Hb.HF(A), Hb.HF(B)}` in the block and window proofs is
   now `D.Hs{Hb.RHF(A, False{}), Hb.RHF(B, True{})}` and FTH is FTR (whuf,
   wslice, wtop2/3, gen_wdv/gen_wstep/gen_wdyn, hdyn, wcodes, gzip-frame's
   gq*/gs*/gd*/gv1 and tar's xgv). LAWS.bend unchanged. Silesia tar -xzf (gz6,
   integration compiler, user time) 577 -> 550 ms.
+- 2026-12-15, rich tables, checking speed: the rich tables took tar's
+  PROOF.bend from 577 s to 1159 s on one kind of node. Any comparison past
+  the rigid pass unrolled `rf_loop(512n, ..)`, about 7.5 s each: on an open
+  table (RHF) the loop matched only its count, so it ran all 512 turns over
+  a table it did not know, and huff_fixed's `hs_rich(fixed_tables())` is
+  closed, so it ran whole. Fix: the loop's table is in a box (`Rf`) that
+  rf_loop matches too, so an open table stops it at the first turn (as
+  hf_loop's `Hf` does), and the fixed block's tables are written out
+  already rich (`fixed_rich`, gen_fixtab.py), so a conversion walks one
+  constant. FT states fixed_rich directly; FTR is FT with RHF (RHFU, the
+  unfolding over variables); FTH and fixed_tables are gone. hrich's
+  rhdf.b and RHDF (57 s and 41 s) met RFT's 512 turns the same way; they
+  are stated over any table RT now (RHDF.g, given RT's entry at the
+  index), and RHDF instantiates RT once.
 
 ## Checking speed
 
