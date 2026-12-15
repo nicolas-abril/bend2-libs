@@ -1176,8 +1176,10 @@ type CypherFunctionKind is Data:
   # pi, sin, ..., left, trim, ..., isEmpty: see ExtraFunctions.bend
   function_extra{}
 
-def function_kind_extra(+name: String) -> CypherFunctionKind:
-  match name:
+# the key is matched and the name kept apart: a default arm that used the
+# matched string would rebuild it in every arm that falls through
+def function_kind_extra.go(key: String, +name: String) -> CypherFunctionKind:
+  match key:
     case "none":
       function_none{}
     case "single":
@@ -1274,6 +1276,9 @@ def function_kind_extra(+name: String) -> CypherFunctionKind:
       function_extra{}
     case _:
       function_unknown{name}
+
+def function_kind_extra(+name: String) -> CypherFunctionKind:
+  function_kind_extra.go(name, name)
 
 def function_kind(+name: String) -> CypherFunctionKind:
   Bool.pick(
