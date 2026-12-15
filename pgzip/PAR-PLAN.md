@@ -384,6 +384,20 @@ the sequential decoder, so no decoder-soundness lemma is needed.
     law 10 (run_window) when v = 32768;
   - for a non-ok y16, law 16 plus A show that the sequential decode also
     fails, which is par_inflate_eq's error case.
+  - **Done, on the decoder's model** (`proof/accept.bend`, `ACCEPT`). The
+    chain's state at a block boundary is cs11's `BsTy` (the blocks fs
+    left, well formed after the true history H = A ++ W, writing out2),
+    which lemma A's `AM` consumes; no SPEC derivation is needed past the
+    member start. `SEMR`: `sem(fs, rmap(w, h)) = rmap(w, sem(fs, h))`
+    (literals and stored bytes are bytes, copies move elements). `WFL`:
+    well-formedness after any history of at least 32768 elements (every
+    distance is at most 32768, wloc's `tkC.q`). `ACCEPT`: with W of N =
+    32768 elements (padded at a member start), fs is well formed after
+    each plane Pi and writes `rmap(Pi, Y)` after it, and out2 is
+    `rmap(W, Y)` then A, for the one marker-level output `Y = sem(fs,
+    marks(N))`; plst's `RES2` resolves the planes to `rmap(W, Y)`.
+    `allok` is not needed for completeness: a true derivation never
+    reaches past the member start.
 - **C. Chain induction** (needs A, B). The chain's p is always a true
   block boundary, with the real window and member state.
   - Accept: lemma B, then p moves to the end key, a boundary by law 1.
