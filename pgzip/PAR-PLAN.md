@@ -432,6 +432,18 @@ the sequential decoder, so no decoder-soundness lemma is needed.
       p for history `lapp(os2, G)`: `hz` from VW, wfg/sem from GI, the
       padding offset from the r8 alignment. Then a true segment from p
       is `AM` (lemma A) again.
+      - **Done** (`chk.bend`, `proof/chk.bend`, `proof/rest.bend`),
+        simpler than planned: only the reader changes, so no SPEC bits or
+        model are rebuilt. `rd_check` rebuilds start_at's reader at the
+        key (byte b, bit j of q = 8 pos - cnt), refills it a byte at a
+        time (D.bf_step) while below cnt bits, at most 24 and inside the
+        window, and compares pos/buf/cnt with the stopped reader. `CHK`:
+        a passed check means both readers have the same view (reader.bend's
+        VW, by VW.step per byte). `REST`: INV at the stopped SH snapshot
+        gives INV at `SH{r0(key), o, fs, ps, False}`, the same model,
+        history, output F and tail T. `RSEG`: then start_at + seg from the
+        key ends in `RQS` as lemma A does. Mutants (no buf comparison, no
+        24-bit bound) are rejected.
     - **Accept**: the planes start with start_at at p (key = p) after
       P1, P2. `ACCEPT` (restated for a history `lapp(w, g)`, w the 32768
       window, g older) and AM give RQS for each plane. The true restart
