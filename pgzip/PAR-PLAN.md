@@ -468,15 +468,20 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         into a fresh array) with `ACCR` (its window array packs
         `rmap2(W, os1, os2)` when the planes are bytes, |W| = 32768).
         Mutants (pidx swapped, put byte + 1) are rejected.
+        `proof/pbytes.bend`: plane 1 of anything and plane 2 of the 32768
+        markers are bytes, rmap through bytes is bytes, and so is every
+        window in ACC3's suffix form. `proof/accw.bend`'s `ACCW`: with
+        ACC3's hypotheses, `acc_res(Wz2{br, packr(os1), packr(os2), pos,
+        ph, last}, packr(W)) = Wz{br, packr(osT), pos, ph, last}` (the
+        state equation of the accept step; `U32.to_nat(32768) = N` comes
+        from `mulfit(128, 256)`, never by evaluation).
       - Left for the accept step: a SEGS lemma (INV at a key ⇒ RQS of
         seg(start_at)), refactored out of RSEG and used for the true run
         and both planes (PINV gives their INV); the plane arrays the
         chain builds (`ph1/ph2` + `ph_arr` in acc.bend) equal
         `packr(e, onto(Pi, []))` (PB0) and `ph_i = plane_i(marks_go)`;
-        bytes of the planes' windows (pl1 < 256; pl2 < 256 below 32768,
-        as in planes' PLc; `rmap` of bytes is bytes; suffixes of bytes);
         SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
-        `acc_res(seg2 result, W) = true run's state` via ACCR + ACC3.
+        `acc_res(seg2 result, W) = true run's state` via ACCW.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
     - Still needed: the member boundary (laws 21–24 to start each member's BsTy
