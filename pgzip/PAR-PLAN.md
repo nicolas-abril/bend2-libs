@@ -28,8 +28,8 @@ with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
 proved for the planner's batch loop; F is skipped for the sequential CRC
 (§3). Lemmas A, A′ and A16's paired decoder are proved (§3), and so are A16's
 list-level step and B (xpb 4); of C, the restart (REST) and the accept
-step (ACCS) are proved (xpb 5, 6); the member boundary, C's induction,
-the finder/chain and G remain.
+step (ACCS) and the member boundary (MSTART) are proved (xpb 5, 6); C's
+induction, the finder/chain and G remain.
 
 ## 1. Architecture
 
@@ -509,9 +509,16 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         rejected.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
-    - Still needed: the member boundary (laws 21–24 to start each member's BsTy
-      from its SPEC Blocks via cs11's `blocks.ct`, with W padded by
-      zeros: `sem.ext` and `wfc.mono`).
+    - **Member boundary. Done** (`proof/mstart.bend`, `MSTART`),
+      simpler than planned: a member's derivation starts from the empty
+      history, and law 4 puts *any* history in front of it, so the chain
+      keeps its window W across a member boundary (no zero padding, no
+      `sem.ext`/`wfc.mono`). From `S.Inflate` of the bytes left at byte b
+      of the input window, start_at's snapshot at (b, bit 0) with
+      `onto(W, [])` as the output window has the restart INV (the form
+      ACCS, SEGS and REST take) with F = W ++ out, G = [], and T = the
+      last byte's pad bits, the bytes after the stream, 16 zero bytes.
+      A mutant (the output put before W) is rejected.
 - **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
   a functional fact about `rmap` on arrays (`rmap.app`, `rmap.at` in
   subst.bend are the list versions).
