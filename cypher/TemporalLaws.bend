@@ -1,6 +1,9 @@
 import Base
 import ./Ast.bend as A
 import ./Temporal.bend as T
+import ./Float64.bend as FL
+import ./Word64.bend as W
+import ./Integer.bend as I
 
 # Laws of Temporal.bend kept apart: Temporal.bend is imported by every query
 # module, and a module's laws are checked with each file that imports it.
@@ -59,4 +62,23 @@ law daylight_saving_in_stockholm:
   ] == ["2017-10-29T00:00+02:00[Europe/Stockholm]", "2017-10-29T04:00+01:00[Europe/Stockholm]"] : List<&2, String>}
 
 def daylight_saving_in_stockholm():
+  {==}
+
+# --- Laws ------------------------------------------------------------------------
+
+law calendar_roundtrip:
+  {[
+    T.days_from_civil(1970, 1, 1),
+    T.days_from_civil(2015, 7, 21),
+    T.days_from_civil(4294966297, 1, 1),
+  ] == [W.W64{0, 0}, W.W64{0, 16637}, W.W64{4294967295, 4293882891}] : List<&2, W.W64>}
+
+def calendar_roundtrip():
+  {==}
+
+law calendar_back:
+  {[T.civil_from_days(W.W64{0, 16637}), T.civil_from_days(W.W64{4294967295, 4293882891}), T.date_of_week(1817, 1, 1), T.date_of_ordinal(1984, 202)]
+   == [A.cypher_ymd{2015, 7, 21}, A.cypher_ymd{4294966297, 1, 1}, A.cypher_ymd{1816, 12, 30}, A.cypher_ymd{1984, 7, 20}] : List<&2, A.CypherDate>}
+
+def calendar_back():
   {==}

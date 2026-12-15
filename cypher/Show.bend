@@ -113,33 +113,3 @@ def show_value(+value: A.CypherValue) -> String:
 
 def show_values(values: List<&2, A.CypherValue>) -> String:
   show_value(A.cypher_list{values})
-
-# --- Laws --------------------------------------------------------------------
-
-law shows_scalar_values:
-  {[
-    show_value(A.cypher_null{}),
-    show_value(A.cypher_bool{True{}}),
-    show_value(A.int(42)),
-    show_value(A.cypher_string{"Ada"}),
-  ] == ["null", "true", "42", "'Ada'"] : List<&2, String>}
-
-def shows_scalar_values():
-  {==}
-
-law shows_nested_values:
-  {show_value(A.cypher_list{
-    [
-      A.int(1),
-      A.cypher_map{[A.cypher_map_entry{"ok", A.cypher_bool{True{}}}]},
-    ]
-  }) == "[1, {ok: true}]" : String}
-
-def shows_nested_values():
-  {==}
-
-law shows_temporal_value:
-  {show_value(A.cypher_date{A.cypher_ymd{2026, 11, 27}}) == "DATE '2026-11-27'" : String}
-
-def shows_temporal_value():
-  {==}

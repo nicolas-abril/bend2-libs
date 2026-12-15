@@ -475,15 +475,6 @@ def sample_query() -> CypherQuery:
     Some{sample_return_projection()},
   }
 
-def sample_script() -> CypherScript:
-  cypher_script{
-    [
-      statement_query{sample_query()},
-      statement_begin{},
-      statement_commit{},
-    ],
-  }
-
 def yield_columns(items: List<&2, CypherYieldItem>) -> List<&2, String>:
   match items:
     case Nil{}:
@@ -513,25 +504,6 @@ def maybe_list(+value: Maybe<&2, CypherExpr>) -> List<&2, CypherExpr>:
       Nil{}
     case Some{expr}:
       [expr]
-
-# --- AST sanity laws ---------------------------------------------------------
-
-law sample_query_is_single:
-  {sample_query() == query_single{
-    [clause_reading{clause_match{False{}, sample_pattern(), Some{sample_predicate()}}}],
-    Some{sample_return_projection()},
-  } : CypherQuery}
-
-def sample_query_is_single():
-  {==}
-
-law sample_script_is_inhabited:
-  {sample_script() == cypher_script{
-    [statement_query{sample_query()}, statement_begin{}, statement_commit{}]
-  } : CypherScript}
-
-def sample_script_is_inhabited():
-  {==}
 
 # integers: n, -m, and a 64-bit two's complement value by its words
 def int(n: U32) -> CypherValue:

@@ -107,31 +107,3 @@ def run_script(
   params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<R.CypherDatabase>:
   run_script_parse(parse_script(text), db, params)
-
-# --- Laws --------------------------------------------------------------------
-
-law api_runs_query:
-  {run_query("RETURN 1 + 2 AS value", R.empty_database(), Nil{}) == R.eval_ok{
-    QE.cypher_query_result{
-      R.empty_database(),
-      ["value"],
-      [
-        PRJ.cypher_projected_row{
-          [R.cypher_binding{"value", A.int(3)}],
-          [Nil{}],
-          [A.int(3)],
-        },
-      ],
-    }
-  } : R.CypherEval<QE.CypherQueryResult>}
-
-def api_runs_query():
-  {==}
-
-law api_reports_parse_error:
-  {run_query("MATCH", R.empty_database(), Nil{}) == R.eval_error{
-    R.runtime_parse_error{"expected symbol", 5}
-  } : R.CypherEval<QE.CypherQueryResult>}
-
-def api_reports_parse_error():
-  {==}

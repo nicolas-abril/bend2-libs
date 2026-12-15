@@ -2558,25 +2558,6 @@ def temporal_namespace(+name: String, +args: List<&2, A.CypherValue>) -> TResult
   +prefix = before_dot(name)
   Bool.pick(TResult, any_null(args), t_ok{A.cypher_null{}}, ns_kind(prefix, after_dot(name), args, kind_of_name(prefix)))
 
-# --- Laws ------------------------------------------------------------------------
-
-law calendar_roundtrip:
-  {[
-    days_from_civil(1970, 1, 1),
-    days_from_civil(2015, 7, 21),
-    days_from_civil(4294966297, 1, 1),
-  ] == [W.W64{0, 0}, W.W64{0, 16637}, W.W64{4294967295, 4293882891}] : List<&2, W.W64>}
-
-def calendar_roundtrip():
-  {==}
-
-law calendar_back:
-  {[civil_from_days(W.W64{0, 16637}), civil_from_days(W.W64{4294967295, 4293882891}), date_of_week(1817, 1, 1), date_of_ordinal(1984, 202)]
-   == [A.cypher_ymd{2015, 7, 21}, A.cypher_ymd{4294966297, 1, 1}, A.cypher_ymd{1816, 12, 30}, A.cypher_ymd{1984, 7, 20}] : List<&2, A.CypherDate>}
-
-def calendar_back():
-  {==}
-
 def literal_of(r: TResult) -> A.CypherValue:
   match r:
     case t_ok{v}:

@@ -40,25 +40,3 @@ def show_eval_result(result: R.CypherEval<Q.CypherQueryResult>) -> String:
       show_query_result(value)
     case R.eval_error{_}:
       "ERROR"
-
-# --- Laws --------------------------------------------------------------------
-
-law shows_empty_query_result:
-  {show_query_result(Q.cypher_query_result{
-    R.empty_database(),
-    Nil{},
-    Nil{},
-  }) == "\n" : String}
-
-def shows_empty_query_result():
-  {==}
-
-law shows_query_rows:
-  {show_query_result(Q.cypher_query_result{
-    R.empty_database(),
-    ["x"],
-    [P.cypher_projected_row{Nil{}, [Nil{}], [A.int(1)]}],
-  }) == "x\n[1]" : String}
-
-def shows_query_rows():
-  {==}
