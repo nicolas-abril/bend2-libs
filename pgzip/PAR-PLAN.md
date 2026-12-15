@@ -483,8 +483,22 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         window ⇒ RQS of `seg(start_at(win, b, j, n, packr(os), pos))`,
         for any history: apply it to REST's INV (true run) and to
         PINV1/PINV2 of REST's INV (the planes, histories onto(Pi, [])).
-      - Left for the accept step: SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
-        `acc_res(seg2 result, W) = true run's state` via ACCW.
+      - Left for the accept step (assembly only, xpb 5 stopped here):
+        the true run's reader/pos/phase/last equal the planes' by a
+        third lockstep run that is never executed: `XT1 = seg2(Wz2{br0,
+        packr(onto(W)), packr(onto(P1)), pos, ph, last})` has
+        `p1(XT1) = seg(true start)` (SEG1) and `p2(XT1) = seg(plane-1
+        start) = p1(X12)` (SEG2, SEG1 on the program's `X12` with the two
+        planes), so the Wz fields other than `out` agree (Wz2's p1/p2
+        share br/pos/ph/last; W.Wz projections). SEGS on REST's INV and
+        on PINV1/PINV2 of it gives the three RQS: each lhs is
+        `Ws.wz(.., os2_i, pos2_i, s2_i, k_i)` (out = packr(e, os2_i)),
+        `SFX(os2_i, H_i)` and `msem == F_i` give ACC3's three suffix
+        equations (wdi.FSFX with F_T from TF, F_i from PF1/PF2), the
+        lengths agree because pos2 is shared, and ACCW gives
+        `acc_res(X12, packr(W)) = seg(true start)`: the program state
+        after an accepted region is the true run's, and RQS carries
+        over (then REST again, or the member boundary).
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
     - Still needed: the member boundary (laws 21–24 to start each member's BsTy
