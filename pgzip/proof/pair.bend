@@ -95,7 +95,7 @@ def h.wh_run(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, stored: Bool, fixed: Bool
     case True{} k:
       h.wh_stored(T, L, R, D.br_bitsx(16n, D.br_align(br)), a, b, pos, last, ih)
     case False{} True{}:
-      ih(P2.Wz2{br, a, b, pos, W.PHuf{D.hs_rich(D.fixed_tables())}, last})
+      ih(P2.Wz2{br, a, b, pos, W.PHuf{D.fixed_rich()}, last})
     case False{} False{}:
       h.wd_hlit(T, L, R, D.br_bits(5n, br), a, b, pos, last, ih)
 

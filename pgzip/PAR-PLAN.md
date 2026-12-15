@@ -300,8 +300,8 @@ alone stops the same way.
 
 These are stated on the decoder (window.bend with the rich Huffman
 tables, 1df7705). They are internal lemmas, not laws. Checked with the
-stock checker, no TRUST: `pgzip/PROOF.bend` imports them (398 s on the
-cluster with A, A′, A16's pairing).
+stock checker, no TRUST: `pgzip/PROOF.bend` imports them (45 s on the
+cluster on eb39a32, with A, A′, A16's pairing and PL).
 
 G needs completeness only: gzip-frame's `Damaged` covers missing bytes,
 stray bytes, header and CRC/ISIZE errors, not corrupt DEFLATE data. A
