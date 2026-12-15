@@ -474,13 +474,13 @@ the sequential decoder, so no decoder-soundness lemma is needed.
         ACC3's hypotheses, `acc_res(Wz2{br, packr(os1), packr(os2), pos,
         ph, last}, packr(W)) = Wz{br, packr(osT), pos, ph, last}` (the
         state equation of the accept step; `U32.to_nat(32768) = N` comes
-        from `mulfit(128, 256)`, never by evaluation).
+        from `mulfit(128, 256)`, never by evaluation). `proof/pharr.bend`
+        (`PHA1/PHA2`): the plane histories the chain builds (acc.bend's
+        `ph_arr(ph1/ph2(N, 0))`) pack `onto(plane_i(marks_go(N, 0)), [])`,
+        PINV's histories.
       - Left for the accept step: a SEGS lemma (INV at a key ⇒ RQS of
         seg(start_at)), refactored out of RSEG and used for the true run
-        and both planes (PINV gives their INV); the plane arrays the
-        chain builds (`ph1/ph2` + `ph_arr` in acc.bend) equal
-        `packr(e, onto(Pi, []))` (PB0) and `ph_i = plane_i(marks_go)`;
-        SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
+        and both planes (PINV gives their INV); SEG1/SEG2 to tie seg2's reader/pos/phase to the true run's; then
         `acc_res(seg2 result, W) = true run's state` via ACCW.
     - Redo / pause: the true segment from p (REST, then SEG), A′ for a
       pause.
