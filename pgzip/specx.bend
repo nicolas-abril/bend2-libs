@@ -6,6 +6,7 @@ import Base
 import ../deflate/SPEC.bend as S
 import ../crc32/crc32.bend as Crc32
 import ../gzip-frame/SPEC.bend as G
+import ./planes.bend as Pl
 
 # Runs of blocks
 # --------------
@@ -147,3 +148,44 @@ def crc_shift(n: Nat, +c: U32) -> U32:
       c
     case 1n+k:
       crc_shift(k, Crc32.bits(8n, c))
+
+# Two byte planes
+# ---------------
+# pair.bend decodes after two byte histories, the planes of the markers
+# (planes.bend): plane1/plane2 of the marker indices [0, ..., n - 1]
+# (marks_go(n, 0)). Two planes stand for an element: equal planes are a
+# byte, different ones the marker of index pidx, so byte pidx of w.
+def plane1(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, t}:
+      Con{Pl.pl1(x), plane1(t)}
+
+def plane2(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, t}:
+      Con{Pl.pl2(x), plane2(t)}
+
+def res2.if(+w: List<&2, U32>, +b1: U32, +b2: U32, c: Bool) -> U32:
+  match c:
+    case True{}:
+      b1
+    case False{}:
+      S.at(w, U32.to_nat(Pl.pidx(b1, b2)))
+
+def res2(+w: List<&2, U32>, +b1: U32, +b2: U32) -> U32:
+  res2.if(w, b1, b2, U32.is_eq(b1, b2))
+
+def rmap2(+w: List<&2, U32>, a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
+  match a:
+    case Nil{}:
+      Nil{}
+    case Con{x, t}:
+      match b:
+        case Nil{}:
+          Nil{}
+        case Con{y, u}:
+          Con{res2(w, x, y), rmap2(w, t, u)}

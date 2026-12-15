@@ -354,9 +354,16 @@ the sequential decoder, so no decoder-soundness lemma is needed.
     with k = 256 q + r is (r, 128 + q) if r < 128, else (r, q). `PL`: for
     k < N (N = 128 * 256, a parameter) the two planes differ and `pidx`
     gives k back, so equal planes are a literal byte.
-  - To do: a plane's run is `rmap(Hi, ·)` of the marker run (law 12, 15,
-    with Hi the plane image of marks), and resolving from the two planes
-    is `rmap(W, ·)` of it.
+  - **Done** (list level, `proof/plst.bend`, definitions `plane1`/`plane2`,
+    `res2`, `rmap2` in specx.bend). `PLANES`: a run after `marks(N)` to m2
+    is a run after each plane Pi = `planei(marks_go(N, 0))` to
+    `rmap(Pi, m2)` (`RUNW`, laws 12 and 15), and `rmap2(w, rmap(P1, m2),
+    rmap(P2, m2)) = rmap(w, m2)` for any w of N bytes (`RES2`): a byte has
+    equal planes, a marker different ones whose `pidx` is its index (PL),
+    and a marker past N is 0 in both planes and in w. N = 32768 is a
+    parameter with `hN: Nat.mul(128n, 256n) == N`, given by `M128()` (a
+    chain of literal additions: the checker unfolds the product as a
+    unary Nat).
 - **A′. View pause.** A pause at the view end is a
   symbol or block boundary, and resuming with a larger view gives the
   same result as decoding with the larger view from the start.
