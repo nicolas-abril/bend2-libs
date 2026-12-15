@@ -1,8 +1,7 @@
-# Crc.TT's eight tables: Tk at 256k holds bits(8(k+1), i) (TABk), at the
-# index m_sl4 writes; TBk reads it at any register's low byte. T0's entries
-# are eight steps of their index, Tk's one byte's steps from Tk-1's (Ek);
-# both by crcw.bend's walk, each table's leaves checked once. T4..T7 are in
-# crct2.bend.
+# Crc.TT's tables T0..T3: Tk at 256k holds bits(8(k+1), i) (TABk); TBk
+# reads it at any register's low byte. T0's entries are eight steps of
+# their index, Tk's one byte's steps from Tk-1's (Ek); both by crcw.bend's
+# walk, each table's leaves checked once. Only T0 is read by fast now.
 import Base
 import ../../proof-kit/array.bend as Arr
 import ../crc32.bend as Crc32

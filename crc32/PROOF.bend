@@ -1,8 +1,9 @@
 # Proofs of LAWS.bend. proof/crcf.bend's FAST is the law on the array of a
 # mirror tree (crc.bend computes fast on the trees: CV), from crcl's
-# algebra (eight bit steps are one table lookup), crct/crct2's tables
-# (each entry checked once, by crcw's walk on the index bits) and crca's
-# slicing algebra; every array is such a tree (gralha-proof-kit's TOFS).
+# algebra (eight bit steps are one table lookup), crct's tables (each
+# entry checked once, by crcw's walk on the index bits) and crca's word
+# algebra (four byte steps are 32 bit steps); every array is such a tree
+# (gralha-proof-kit's TOFS).
 # packed: crcp's EXT, list against fast over the packed bytes (PMA reads
 # them in order) and fast0; segment: crcp's SEG, the same after any bytes;
 # append: crcp's APP; keeps: crc's fast.ok on the array's tree.

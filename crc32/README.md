@@ -10,8 +10,11 @@ import gralha-crc32@0.4.0.0/crc32.bend as Crc32
 `crc32.bend` is plain Bend, with no IO and no foreign code, so proofs may
 import it:
 
-- `fast(a, start, n, prior)`: table driven (slicing-by-4: four 256-entry
-  tables in one array, a word at a time, the unaligned ends a byte at a time).
+- `fast(a, start, n, prior)`: two words at a time, as 64 bit steps
+  (`bits(32n, bits(32n, c ^ w0) ^ w1)`), the unaligned ends a byte at a time
+  through a table. Bend 2 compilers with the CRC rule emit one ARM CRC32
+  instruction for each pair (a slicing table where the target has none); a
+  compiler without it runs the bit steps, which is far slower.
 - `pure(a, start, n, prior)`: the same function a bit at a time; slow, but the
   simplest statement of it.
 - `list(prior, xs)`: the CRC of a byte list (each value's low byte, in
@@ -85,10 +88,11 @@ value, 0xCBF43926.
 
 The proof: `crc.bend` runs `fast` on mirror trees (`CV`); `crcl.bend` is
 the CRC's algebra (the bit step is linear over GF(2); eight bit steps are
-one table lookup); `crcw.bend`, `crct.bend` and `crct2.bend` check each
-table entry once, by walking the index bits (`crcw.bend` is generated:
+one table lookup); `crcw.bend` and `crct.bend` check the table's
+entries, by walking the index bits (`crcw.bend` is generated:
 `python3 crc32/proof/gen_crcw.py crc32/proof/crcw.bend`); `crca.bend` is the
-slicing algebra; `crcf.bend`'s `FAST` puts them together; every array is a
+word algebra (four byte steps are 32 bit steps, so a pair of words is
+`fast`'s 64); `crcf.bend`'s `FAST` puts them together; every array is a
 tree (`gralha-proof-kit`'s `TOFS`). `crcp.bend` is `packed`: `fast` over the
 packed bytes reads them in order (`PMA`), the fold `list` (`EXT`, and
 `SEG` after any bytes for `segment`), and `append` (`APP`). `crcu.bend`

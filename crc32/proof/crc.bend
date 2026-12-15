@@ -66,34 +66,10 @@ def L.bytes(n: Nat, +a: Arr.D.BT, +T: Arr.D.BT, m: M2) -> {Crc32.ft_bytes(n, mft
 # Pairs of words
 # --------------
 
-def m_sl4(+T: Arr.D.BT, +x: U32, +b: U32, +acc: U32) -> U32:
-  +v3 = Arr.D.bt.get(T, (b + 768 + (x .&. 255) : U32))
-  +v2 = Arr.D.bt.get(T, (b + 512 + ((x >> 8n) .&. 255) : U32))
-  +v1 = Arr.D.bt.get(T, (b + 256 + ((x >> 16n) .&. 255) : U32))
-  +v0 = Arr.D.bt.get(T, (b + (x >> 24n) : U32))
-  ((((acc .^. v3) .^. v2) .^. v1) .^. v0 : U32)
-
-def SL4(+T: Arr.D.BT, +x: U32, +b: U32, +acc: U32) -> {Crc32.slice4(Arr.AR.toArr(T), x, b, acc) == (Arr.AR.toArr(T), m_sl4(T, x, b, acc)) : Array<U32> & U32}:
-  +i3 = (b + 768 + (x .&. 255) : U32)
-  +i2 = (b + 512 + ((x >> 8n) .&. 255) : U32)
-  +i1 = (b + 256 + ((x >> 16n) .&. 255) : U32)
-  +i0 = (b + (x >> 24n) : U32)
-  +v3 = Arr.D.bt.get(T, i3)
-  +v2 = Arr.D.bt.get(T, i2)
-  +v1 = Arr.D.bt.get(T, i1)
-  +v0 = Arr.D.bt.get(T, i0)
-  -L = Array<U32> & U32
-  Equal.trans(L, Crc32.sl3(Array.get(U32, Arr.AR.toArr(T), i3), acc, x, b), Crc32.sl2(Array.get(U32, Arr.AR.toArr(T), i2), (acc .^. v3 : U32), x, b), (Arr.AR.toArr(T), m_sl4(T, x, b, acc)),
-    Equal.cong(L, L, r => Crc32.sl3(r, acc, x, b), Array.get(U32, Arr.AR.toArr(T), i3), (Arr.AR.toArr(T), v3), G.gget(T, i3)),
-    Equal.trans(L, Crc32.sl2(Array.get(U32, Arr.AR.toArr(T), i2), (acc .^. v3 : U32), x, b), Crc32.sl1(Array.get(U32, Arr.AR.toArr(T), i1), ((acc .^. v3) .^. v2 : U32), x, b), (Arr.AR.toArr(T), m_sl4(T, x, b, acc)),
-      Equal.cong(L, L, r => Crc32.sl2(r, (acc .^. v3 : U32), x, b), Array.get(U32, Arr.AR.toArr(T), i2), (Arr.AR.toArr(T), v2), G.gget(T, i2)),
-      Equal.trans(L, Crc32.sl1(Array.get(U32, Arr.AR.toArr(T), i1), ((acc .^. v3) .^. v2 : U32), x, b), Crc32.sl0(Array.get(U32, Arr.AR.toArr(T), i0), (((acc .^. v3) .^. v2) .^. v1 : U32)), (Arr.AR.toArr(T), m_sl4(T, x, b, acc)),
-        Equal.cong(L, L, r => Crc32.sl1(r, ((acc .^. v3) .^. v2 : U32), x, b), Array.get(U32, Arr.AR.toArr(T), i1), (Arr.AR.toArr(T), v1), G.gget(T, i1)),
-        Equal.cong(L, L, r => Crc32.sl0(r, (((acc .^. v3) .^. v2) .^. v1 : U32)), Array.get(U32, Arr.AR.toArr(T), i0), (Arr.AR.toArr(T), v0), G.gget(T, i0)))))
-
+# 64 bit steps, each word in before its 32 (crc32.bend's ft_pair)
 def m_pair(+a: Arr.D.BT, +T: Arr.D.BT, +c: U32, +j: U32) -> U32:
   +x = (c .^. Arr.D.bt.get(a, (j >> 2n : U32)) : U32)
-  m_sl4(T, Arr.D.bt.get(a, ((j + 4 : U32) >> 2n : U32)), 0, m_sl4(T, x, 1024, 0))
+  Crc32.bits(32n, (Crc32.bits(32n, x) .^. Arr.D.bt.get(a, ((j + 4 : U32) >> 2n : U32)) : U32))
 
 def m_pairs(n: Nat, +a: Arr.D.BT, +T: Arr.D.BT, m: M2) -> M2:
   match n m:
@@ -113,19 +89,14 @@ def L.pairs(n: Nat, +a: Arr.D.BT, +T: Arr.D.BT, m: M2) -> {Crc32.ft_pairs(n, mft
       +g0 = Arr.D.bt.get(a, q0)
       +g1 = Arr.D.bt.get(a, q1)
       +x = (c .^. g0 : U32)
-      +h = m_sl4(T, x, 1024, 0)
       +m2 = mm(m_pair(a, T, c, j), (k + 4 : U32))
       -F = Crc32.Ft
       -L = Array<U32> & U32
       Equal.trans(F, Crc32.ft_pairs(p, Crc32.ft_pair(Array.get(U32, Arr.AR.toArr(a), q0), Arr.AR.toArr(T), c, k)), Crc32.ft_pairs(p, Crc32.ft_pair1(Array.get(U32, Arr.AR.toArr(a), q1), Arr.AR.toArr(T), x, k)), mft(a, T, m_pairs(p, a, T, m2)),
         Equal.cong(L, F, r => Crc32.ft_pairs(p, Crc32.ft_pair(r, Arr.AR.toArr(T), c, k)), Array.get(U32, Arr.AR.toArr(a), q0), (Arr.AR.toArr(a), g0), G.gget(a, q0)),
-        Equal.trans(F, Crc32.ft_pairs(p, Crc32.ft_pair1(Array.get(U32, Arr.AR.toArr(a), q1), Arr.AR.toArr(T), x, k)), Crc32.ft_pairs(p, Crc32.ft_pair_got(Crc32.ft_pair_lo(Crc32.slice4(Arr.AR.toArr(T), x, 1024, 0), g1), Arr.AR.toArr(a), k)), mft(a, T, m_pairs(p, a, T, m2)),
+        Equal.trans(F, Crc32.ft_pairs(p, Crc32.ft_pair1(Array.get(U32, Arr.AR.toArr(a), q1), Arr.AR.toArr(T), x, k)), Crc32.ft_pairs(p, mft(a, T, m2)), mft(a, T, m_pairs(p, a, T, m2)),
           Equal.cong(L, F, r => Crc32.ft_pairs(p, Crc32.ft_pair1(r, Arr.AR.toArr(T), x, k)), Array.get(U32, Arr.AR.toArr(a), q1), (Arr.AR.toArr(a), g1), G.gget(a, q1)),
-          Equal.trans(F, Crc32.ft_pairs(p, Crc32.ft_pair_got(Crc32.ft_pair_lo(Crc32.slice4(Arr.AR.toArr(T), x, 1024, 0), g1), Arr.AR.toArr(a), k)), Crc32.ft_pairs(p, Crc32.ft_pair_got(Crc32.slice4(Arr.AR.toArr(T), g1, 0, h), Arr.AR.toArr(a), k)), mft(a, T, m_pairs(p, a, T, m2)),
-            Equal.cong(L, F, r => Crc32.ft_pairs(p, Crc32.ft_pair_got(Crc32.ft_pair_lo(r, g1), Arr.AR.toArr(a), k)), Crc32.slice4(Arr.AR.toArr(T), x, 1024, 0), (Arr.AR.toArr(T), h), SL4(T, x, 1024, 0)),
-            Equal.trans(F, Crc32.ft_pairs(p, Crc32.ft_pair_got(Crc32.slice4(Arr.AR.toArr(T), g1, 0, h), Arr.AR.toArr(a), k)), Crc32.ft_pairs(p, mft(a, T, m2)), mft(a, T, m_pairs(p, a, T, m2)),
-              Equal.cong(L, F, r => Crc32.ft_pairs(p, Crc32.ft_pair_got(r, Arr.AR.toArr(a), k)), Crc32.slice4(Arr.AR.toArr(T), g1, 0, h), (Arr.AR.toArr(T), m_sl4(T, g1, 0, h)), SL4(T, g1, 0, h)),
-              L.pairs(p, a, T, m2)))))
+          L.pairs(p, a, T, m2)))
 
 # The whole of fast_go
 # --------------------
