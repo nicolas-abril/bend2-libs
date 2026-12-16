@@ -63,6 +63,7 @@ import ./par/proof/lja.bend as Lja
 import ./par/proof/lac.bend as Lac1
 import ./par/proof/lcut.bend as Lct
 import ./par/proof/lmove.bend as Lmv
+import ./par/proof/lfin.bend as Lfi
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))

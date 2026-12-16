@@ -328,7 +328,8 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    chunks before its last as jobs, with their tables and keys, from lgr's CS)
    and lac.bend (ACS: one job taken over; ACL: a run of chunks, RC). Left:
    RC from JCK's JL (needs 6's res1 for each job: lpk's PK gives the pieces),
-   the last chunk (`ja_fin`, with lacc's ACC and AXL), and a run of regions
+   `ac_list` at the last job (lfin.bend's LAST is its `ja_fin`: the job, the
+   next key and table; lacc's ACC and AXL its accept), and a run of regions
    (the next one's key and window from the one before: needs 9's views).
 9. **`lview`**: `swap`, `give`, `unview`, `review`: RI moves from a view to a later
    one that holds what the reader has not read. Uses: aview's AVIEW.
