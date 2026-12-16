@@ -9,12 +9,14 @@
 # every value this file defines.
 #
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
-# IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), explicit lists, explicit maps with distinct keys, and e.k.
+# IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), <, <=, >, >= on
+# integers and on strings (FormalOrder.bend), explicit lists, explicit maps with distinct keys, and e.k.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./FormalStrings.bend as FS
+import ./FormalOrder.bend as FO
 
 # u(a): the value the record gives the name, the first binding of it
 def record_get(+name: String, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
@@ -225,6 +227,14 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
           on2(v_and, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_xor{}:
           on2(v_xor, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_lt{}:
+          on2(FO.v_lt, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_le{}:
+          on2(FO.v_le, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_gt{}:
+          on2(FO.v_gt, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_ge{}:
+          on2(FO.v_ge, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_starts_with{}:
           on2(FS.v_starts_with, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_ends_with{}:

@@ -532,8 +532,20 @@ def compare3_go(+fuel: Nat, tasks: List<&2, CypherCmpTask>) -> CypherCmp3:
               +c = cmp_scalar(left, right)
               Bool.pick(CypherCmp3, cmp3_is_eq(c), compare3_go(next_fuel, rest), c)
 
-def compare3(left: A.CypherValue, right: A.CypherValue) -> CypherCmp3:
-  compare3_go(1073741824n, [cmp_pair{left, right}])
+# two values that are not both lists or both maps compare at once; only
+# lists and maps take the task loop
+def compare3(+left: A.CypherValue, +right: A.CypherValue) -> CypherCmp3:
+  match left right:
+    case A.cypher_null{} _:
+      cmp3_null{}
+    case _ A.cypher_null{}:
+      cmp3_null{}
+    case A.cypher_list{_} A.cypher_list{_}:
+      compare3_go(1073741824n, [cmp_pair{left, right}])
+    case A.cypher_map{_} A.cypher_map{_}:
+      compare3_go(1073741824n, [cmp_pair{left, right}])
+    case _ _:
+      cmp_scalar(left, right)
 
 def apply_comparison3(+op: A.CypherBinaryOp, c: CypherCmp3) -> R.CypherEval<A.CypherValue>:
   match c:

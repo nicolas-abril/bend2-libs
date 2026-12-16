@@ -123,7 +123,7 @@ for nm,op,neg,impl in [('is_null_ok','binary_is_null','False{}','R.eval_ok{A.cyp
 # E.apply_binary to both values, so each needs only a lemma about values,
 #   def LEMMA(+a, +b) -> {E.apply_binary(A.binary_OP{}, a, b) == L.defined_as(SPEC(a, b), E.apply_binary(A.binary_OP{}, a, b)) : ...}
 # (op, the semantics' function, the lemma)
-VALUE_OPS=[('xor','F.v_xor','xor_value'),('starts_with','FS.v_starts_with','SP.starts_with_value'),('ends_with','FS.v_ends_with','SP.ends_with_value'),('contains','FS.v_contains','SP.contains_value')]
+VALUE_OPS=[('xor','F.v_xor','xor_value'),('starts_with','FS.v_starts_with','SP.starts_with_value'),('ends_with','FS.v_ends_with','SP.ends_with_value'),('contains','FS.v_contains','SP.contains_value')]+[(o,f'FO.v_{o}',f'OP.{o}_value') for o in ('lt','le','gt','ge')]
 o.append('# --- OR, AND ---------------------------------------------------------------------\n')
 for nm,op,vf,short in [('or_ok','binary_or','F.v_or','A.cypher_bool{True{}}'),('and_ok','binary_and','F.v_and','A.cypher_bool{False{}}')]:
     ex=f'A.expr_binary{{A.{op}{{}}, left, right}}'
