@@ -11,7 +11,6 @@ import ../../byte-words/words.bend as Words
 import ../../deflate/deflate.bend as D
 import ../../deflate/window.bend as W
 import ../../gzip-frame/reader.bend as Rr
-import ../../gzip-frame/gzip.bend as Gz
 import ../seg.bend as SG
 import ./seg.bend as Ls
 import ./chk.bend as CK
@@ -112,21 +111,21 @@ def sl_put(c: Cpy, br: D.Br, +pos: U32, ph: W.Ph, last: Bool, +bp: U32, +act: U3
     case Cpy{src, dst}:
       Gw{W.Wz{br, dst, hist(), ph, last}, act, q, done, Con{Ck{src, Rw.blank(), pos, bp, ms}, cs}, []}
 
-def gr_go(full: Bool, ph: W.Ph, +act: U32, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+def gr_go(full: Bool, ph: W.Ph, +act: U32, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>, +l: Nat, +e: Nat) -> Gw:
   match full:
     case True{}:
-      sl_put(Cpy{o, Ml.mk_arr(16384n, E0())}, br, pos, ph, last, (q >> 3n : U32), act, q, False{}, cs, ms)
+      sl_put(Cpy{o, Ml.mk_arr(l, e)}, br, pos, ph, last, (q >> 3n : U32), act, q, False{}, cs, ms)
     case False{}:
       Gw{W.Wz{br, o, pos, ph, last}, act, q, U32.is_eq(act, 0), cs, ms}
 
-def gr_go0(r: W.Ph & U32, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+def gr_go0(r: W.Ph & U32, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>, +l: Nat, +e: Nat) -> Gw:
   (ph, +act) = r
-  gr_go(U32.is_eq(act, 1), ph, act, br, o, pos, last, q, cs, ms)
+  gr_go(U32.is_eq(act, 1), ph, act, br, o, pos, last, q, cs, ms, l, e)
 
 # the next header's 3 bits: 4 is a dynamic block, not the last
-def gr_bits(r: Array<U32> & U32, +bp: U32, +n: U32, +buf: U32, +cnt: U32, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+def gr_bits(r: Array<U32> & U32, +bp: U32, +n: U32, +buf: U32, +cnt: U32, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>, +l: Nat, +e: Nat) -> Gw:
   (a, v) = r
-  gr_go0(gr_ph(ph, U32.is_ne((v .&. 7 : U32), 4)), D.Br{a, bp, n, buf, cnt}, o, pos, last, q, cs, ms)
+  gr_go0(gr_ph(ph, U32.is_ne((v .&. 7 : U32), 4)), D.Br{a, bp, n, buf, cnt}, o, pos, last, q, cs, ms, l, e)
 
 # A member's end (the deflate stream's, at byte e): when the view holds its
 # trailer and the next member's header (and 1024 bytes after that), the
@@ -143,36 +142,30 @@ def mb_ph(end: Bool) -> W.Ph:
     case False{}:
       W.PHead{}
 
-def mb_ok(r: Array<U32> & Bool, +e: U32, +q: U32, +n: U32, +end: Bool, +crc: U32, +size: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
-  (a, ok) = r
+def mb_ok(ok: Bool, a: Array<U32>, +e: U32, +q: U32, +n: U32, +end: Bool, +crc: U32, +size: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
   match ok:
     case True{}:
       Gw{W.Wz{D.Br{a, q, n, 0, 0}, o, pos, mb_ph(end), False{}}, 3, (q << 3n : U32), end, cs, Con{Mk{pos, crc, size}, ms}}
     case False{}:
       mb_no(a, e, n, o, pos, cs, ms)
 
-def mb_fit(fit: Bool, a: Array<U32>, +e: U32, +q: U32, +n: U32, +stop: U32, +crc: U32, +size: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
-  match fit:
-    case True{}:
-      mb_ok(Gz.hcrc_at(a, (e + 8 : U32), q), e, q, n, U32.is_le(stop, ((e + 8) << 3n : U32)), crc, size, o, pos, cs, ms)
-    case False{}:
-      mb_no(a, e, n, o, pos, cs, ms)
+def in_data(at: Rr.At) -> Bool:
+  match at:
+    case Rr.AMem{}:
+      True{}
+    case r:
+      False{}
 
-def mb_body(r: Array<U32> & U32, +e: U32, +n: U32, +stop: U32, +crc: U32, +size: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
-  (a, +q) = r
-  mb_fit(U32.is_le((q + 1024 : U32), n) && U32.is_lt(e, q), a, e, q, n, stop, crc, size, o, pos, cs, ms)
-
-def mb_magic(r: Array<U32> & Bool, +e: U32, +n: U32, +stop: U32, +crc: U32, +size: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
-  (a, ok) = r
-  match ok:
-    case True{}:
-      mb_body(Gz.gz_body_at(a, (e + 8 : U32), n), e, n, stop, crc, size, o, pos, cs, ms)
-    case False{}:
-      mb_no(a, e, n, o, pos, cs, ms)
+# the header read by the reader's own step (st_hdr, before the input's end):
+# in the member's data at q, or anything else
+def mb_rd(r: Rr.Rd, +e: U32, +stop: U32, +crc: U32, +size: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+  match r:
+    case Rr.Rd{W.Wz{D.Br{a, +q, +n, buf, cnt}, o, +pos, ph, last}, c, k, total, from, at, eof, st}:
+      mb_ok(in_data(at), a, e, q, n, U32.is_le(stop, ((e + 8) << 3n : U32)), crc, size, o, pos, cs, ms)
 
 def mb_size(r: Array<U32> & U32, +e: U32, +n: U32, +stop: U32, +crc: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
   (a, size) = r
-  mb_magic(Gz.magic_at(a, (e + 8 : U32)), e, n, stop, crc, size, o, pos, cs, ms)
+  mb_rd(Rr.st_hdr(Rr.at_byte(a, (e + 8 : U32), n, o, pos), 0, False{}, Rr.AHdr{}, Rr.RDone{}), e, stop, crc, size, cs, ms)
 
 def mb_crc(r: Array<U32> & U32, +e: U32, +n: U32, +stop: U32, o: Array<U32>, +pos: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
   (a, crc) = r
@@ -185,27 +178,28 @@ def is_end(ph: W.Ph) -> W.Ph & Bool:
     case r:
       (r, False{})
 
-def gr_at(r: W.Ph & Bool, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +stop: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+def gr_at(r: W.Ph & Bool, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +stop: U32, cs: List<&1, Ck>, ms: List<&2, Mk>, +l: Nat, +e: Nat) -> Gw:
   (ph, end) = r
   match end, br:
     case True{}, D.Br{a, +bp, +n, buf, +cnt}:
-      +e = (bp - (cnt >> 3n) : U32)
-      mb_crc(Words.le32_at(a, e), e, n, stop, o, pos, cs, ms)
+      +p = (bp - (cnt >> 3n) : U32)
+      mb_crc(Words.le32_at(a, p), p, n, stop, o, pos, cs, ms)
     case False{}, D.Br{a, +bp, n, buf, +cnt}:
       +q = ((bp << 3n) - cnt : U32)
-      gr_bits(F.bits32(a, q), bp, n, buf, cnt, o, pos, ph, last, q, cs, ms)
+      gr_bits(F.bits32(a, q), bp, n, buf, cnt, o, pos, ph, last, q, cs, ms, l, e)
 
-def gr_of(x: W.Wz, +stop: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
+def gr_of(x: W.Wz, +stop: U32, cs: List<&1, Ck>, ms: List<&2, Mk>, +l: Nat, +e: Nat) -> Gw:
   match x:
     case W.Wz{br, o, pos, ph, last}:
-      gr_at(is_end(ph), br, o, pos, last, stop, cs, ms)
+      gr_at(is_end(ph), br, o, pos, last, stop, cs, ms, l, e)
 
 # a region's end: its lanes' reader, the chunks and members before it
 type Ge is Type:
   Ge{x: W.Wz, cs: List<&1, Ck>, ms: List<&2, Mk>}
 
-# at most g steps (chunks, members, or blocks past the stop)
-def seg_gr(g: Nat, +n: U32, x: Gw, +stop: U32, +room: U32, full: Bool) -> Ge:
+# at most g steps (chunks, members, or blocks past the stop); a chunk is
+# 2^(e+1) words, its markers 2 l lanes
+def seg_gr(g: Nat, +n: U32, x: Gw, +stop: U32, +room: U32, full: Bool, +l: Nat, +e: Nat) -> Ge:
   match g, x:
     case 0n, Gw{x, act, q, done, cs, ms}:
       Ge{x, cs, ms}
@@ -218,7 +212,7 @@ def seg_gr(g: Nat, +n: U32, x: Gw, +stop: U32, +room: U32, full: Bool) -> Ge:
         case False{}, False{}:
           +s = D.pick(U32.is_eq(act, 2), (q + 1 : U32), stop)
           +m = (room - D.pick(U32.is_eq(act, 1), 1, 0) : U32)
-          seg_gr(p, n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(E0())), x, pl_lim(E0()), False{}, s), stop, cs, ms), stop, m, U32.is_eq(m, 0))
+          seg_gr(p, n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(e)), x, pl_lim(e), False{}, s), stop, cs, ms, l, e), stop, m, U32.is_eq(m, 0), l, e)
 
 # a region's end, its view taken out of its reader
 def unview(x: Ge) -> Array<U32> & Xs:
@@ -241,10 +235,10 @@ def sx_of(r: Array<U32> & Xs, +n: U32, +inb: U32, eof: Bool, +stop: U32, +key: U
   SGot{Vw{a, n, inb, eof, stop}, x, key}
 
 # the key used: none() is past any region, as is a bad guess
-def spec_go(ok: Bool, a: Array<U32>, +k: U32, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32) -> Sx:
+def spec_go(ok: Bool, a: Array<U32>, +k: U32, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32, +l: Nat, +e: Nat) -> Sx:
   match ok:
     case True{}:
-      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(E0())), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(16384n, E0()), hist()), pl_lim(E0()), False{}, stop), stop, [], []), stop, CMAX(), False{})), n, inb, eof, vs, ((inb << 3n) + k : U32))
+      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), hist()), pl_lim(e), False{}, stop), stop, [], [], l, e), stop, CMAX(), False{}, l, e)), n, inb, eof, vs, ((inb << 3n) + k : U32))
     case False{}:
       SNone{Vw{a, n, inb, eof, vs}}
 
@@ -265,19 +259,19 @@ def tk_fst(x: Sx, n: Nat) -> Sx:
     case 1n+p:
       x
 
-def spec_at(f: F.Fd, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32) -> Sx:
+def spec_at(f: F.Fd, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32, +l: Nat, +e: Nat) -> Sx:
   match f:
     case F.Fd{a, +key}:
-      t x = tick(1n) spec_go(U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop)
+      t x = tick(1n) spec_go(U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop, l, e)
       tk_fst(x, t)
 
 # Exported: a region's work (the finder gives the view back)
-def spec(r: Rg) -> Sx:
+def spec(r: Rg, +l: Nat, +e: Nat) -> Sx:
   match r:
     case Rg{v, +from, +stop}:
       match v:
         case Vw{a, +n, inb, eof, +vs}:
-          spec_at(F.find(a, from, stop, n), n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop))
+          spec_at(F.find(a, from, stop, n), n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e)
 
 # the parallel map: regions in a balanced tree, a fork at every node
 type Rt is Type:
@@ -288,12 +282,12 @@ type St is Type:
   SLeaf{s: Sx}
   SNode{l: St, r: St}
 
-def specs(t: Rt) -> St:
+def specs(t: Rt, +h: Nat, +e: Nat) -> St:
   match t:
     case RLeaf{r}:
-      SLeaf{spec(r)}
+      SLeaf{spec(r, h, e)}
     case RNode{l, r}:
-      a b = specs(l) specs(r)
+      a b = specs(l, h, e) specs(r, h, e)
       SNode{a, b}
 
 def st_list(t: St, acc: List<&1, Sx>) -> List<&1, Sx>:

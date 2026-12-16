@@ -278,7 +278,8 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    and the next W is `tk(32768, os)`. Statement: from SEGS's result, `gr_of`
    keeps `CHS` and gives either a done region or a state SEG or CHUNK takes.
    The header bits `F.bits32` reads only decide whether to go on: no fact about
-   their value is needed. Uses: lseg, lchunk.
+   their value is needed. Uses: lseg, lchunk. **Done** (lgr.bend): the state of
+   a region is `GW` (done `GD` or live `GL`), its chunks `CU`; SEGM, NCH, GOF.
 2. **`lmb`: on through members** (`mb_*`). At `PEnd` the INV gives the byte e
    where the trailer starts. If the checks pass, the next member's derivation
    (law gzip_members) gives INV at (q, bit 0) for any history: `MSTART`. Two

@@ -90,7 +90,7 @@ def run(xs: List<&1, C.Sx>, c: C.Cb, +fuel: Nat) -> C.Cr:
 
 # the chain through this batch while the next one's regions are decoded
 def both(xs: List<&1, C.Sx>, c: C.Cb, +fuel: Nat, t: C.Rt) -> C.Cr & C.St:
-  b a = C.specs(t) run(xs, c, fuel)
+  b a = C.specs(t, 16384n, C.E0()) run(xs, c, fuel)
   (a, b)
 
 # a batch's counts
