@@ -574,6 +574,9 @@ type CypherSubstMode is Data:
   # its remaining elements or matches; last: the value the previous one gave
   # (none if its WHERE dropped it), acc: those before, newest first
   subst_loop{acc: List<&2, A.CypherValue>, last: R.CypherEval<Maybe<&2, A.CypherValue>>}
+  # rewrite a predicate that is a pattern (an existence test) or an AND / OR /
+  # XOR / NOT (see pred_mode)
+  subst_pred{}
 
 def subst_list_value(+value: A.CypherValue) -> R.CypherEval<List<&2, A.CypherValue>>:
   match value:
@@ -763,6 +766,24 @@ def subst_pattern_comprehension(
     case False{} subst_context{db, env, params}:
       subst_literal(eval_pattern_comprehension(pattern, where_expr, projection, db, env, params))
 
+# how a predicate (a WHERE, or an operand of AND / OR / XOR / NOT there) is
+# rewritten: a pattern, or such an operator, by subst_pred, where a pattern is
+# an existence test (as predicate_patterns makes it); anything else as usual
+def pred_mode(m: Maybe<&2, A.CypherExpr>) -> CypherSubstMode:
+  match m:
+    case Some{A.expr_pattern{_}}:
+      subst_pred{}
+    case Some{A.expr_binary{A.binary_and{}, _, _}}:
+      subst_pred{}
+    case Some{A.expr_binary{A.binary_or{}, _, _}}:
+      subst_pred{}
+    case Some{A.expr_binary{A.binary_xor{}, _, _}}:
+      subst_pred{}
+    case Some{A.expr_unary{A.unary_not{}, _}}:
+      subst_pred{}
+    case _:
+      subst_walk{Nil{}}
+
 # An expression with its patterns replaced by the literals they evaluate to, or
 # None when it is left as it is (a leaf, or no expression): a structural
 # recursion read left to right (m, turn, rows), as ExprEval.eval_go. A child is
@@ -813,7 +834,7 @@ def subst_go(
       subst_go(~hook, Some{A.expr_quantifier{kind, variable, list, where_expr}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_some(subst_value(subst_go(~hook, Some{where_expr}, 1n, Nil{}, Some{where_expr}, subst_walk{Nil{}}, at), Some{where_expr}, at))}, context)
     case Some{A.expr_pattern_comprehension{variable, pattern, +where_expr, +projection}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
       +at = subst_at(context, row)
-      subst_go(~hook, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, subst_walk{Nil{}}, at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
+      subst_go(~hook, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, pred_mode(where_expr), at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
     case Some{A.expr_quantifier{kind, variable, _, _}} _ _ subst_loop{acc, last}:
       subst_quantifier(kind, variable, subst_loop_done(last, acc))
     case Some{A.expr_list_comprehension{_, _, _, _}} _ _ subst_loop{acc, last}:
@@ -877,6 +898,15 @@ def subst_go(
       subst_rebuilt(whole, [subst_go(~hook, Some{base}, 1n, Nil{}, Some{base}, subst_walk{Nil{}}, context), subst_go(~hook, start, 1n, Nil{}, start, subst_walk{Nil{}}, context), subst_go(~hook, end, 1n, Nil{}, end, subst_walk{Nil{}}, context), subst_go(~hook, step, 1n, Nil{}, step, subst_walk{Nil{}}, context)], Nil{})
     case Some{A.expr_reduce{_, +init, _, +list, _}} _ _ subst_walk{_}:
       subst_rebuilt(whole, [subst_go(~hook, Some{init}, 1n, Nil{}, Some{init}, subst_walk{Nil{}}, context), subst_go(~hook, Some{list}, 1n, Nil{}, Some{list}, subst_walk{Nil{}}, context)], Nil{})
+
+    # a WHERE's predicates (pred_mode says which): a pattern is tested; AND /
+    # OR / XOR / NOT keep the predicate position for their operands
+    case Some{A.expr_pattern{pattern}} _ _ subst_pred{}:
+      subst_pattern_value(A.expr_exists{pattern}, context)
+    case Some{A.expr_binary{_, +left, +right}} _ _ subst_pred{}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{left}, 1n, Nil{}, Some{left}, pred_mode(Some{left}), context), subst_go(~hook, Some{right}, 1n, Nil{}, Some{right}, pred_mode(Some{right}), context)], Nil{})
+    case Some{A.expr_unary{_, +arg}} _ _ subst_pred{}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{arg}, 1n, Nil{}, Some{arg}, pred_mode(Some{arg}), context)], Nil{})
 
     # the end of a list of children, or left as it is
     case _ _ _ subst_walk{done}:
