@@ -15,6 +15,7 @@ import ../proof-kit/gget.bend as G
 import ./proof/crcf.bend as CF
 import ./proof/crcp.bend as Cp
 import ./proof/crc.bend as Crc
+import ./proof/crcj.bend as Cj
 import ./proof/crcu.bend as Cu
 import ../byte-words/lists.bend as BL
 import ../proof-kit/packed.bend as Pk
@@ -83,7 +84,7 @@ def KP(-a: Array<U32>, +s: U32, +n: U32, +prior: U32, sa: Sigma<&2, &2, Arr.D.BT
     case (+t, +et):
       -P = Array<U32> & U32
       -A = Arr.AR.toArr(t)
-      +ok = Crc.fast.ok(t, s, n, prior)
+      +ok = Cj.fast.ok(t, s, n, prior)
       +ea = Equal.cong(Array<U32>, P, x => Crc32.fast(x, s, n, prior), a, A, Equal.sym(Array<U32>, A, a, et))
       +e1 = Equal.trans(P, Crc32.fast(a, s, n, prior), Crc32.fast(A, s, n, prior), (A, Crc.CV(t, s, n, prior)), ea, ok)
       +e2 = Equal.cong(P, U32, r => Pair.snd(Array<U32>, U32, r), Crc32.fast(a, s, n, prior), (A, Crc.CV(t, s, n, prior)), e1)

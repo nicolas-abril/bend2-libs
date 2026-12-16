@@ -41,6 +41,7 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/gget.bend as Gg
 import ../../crc32/crc32.bend as Crc32
 import ../../crc32/proof/crc.bend as Crc
+import ../../crc32/proof/crcj.bend as Cj
 
 # Projections
 # -----------
@@ -518,7 +519,7 @@ w('''# the header CRC16's check (FHCRC): Crc32.fast keeps its array (crc32's
 def Q.fast.s(-a: Array<U32>, +s: U32, +n: U32, +c: U32, t: Sigma<&2, &2, Arr.D.BT, u => {Arr.AR.toArr(u) == a : Array<U32>}>) -> QT(Array<U32> & U32, rA, Crc32.fast(a, s, n, c), a):
   match t:
     case (+u, +h):
-      (Crc32.fast(Arr.AR.toArr(u), s, n, c), (Equal.cong(Array<U32>, Array<U32> & U32, b => Crc32.fast(b, s, n, c), Arr.AR.toArr(u), a, h), Equal.trans(Array<U32>, rA(Crc32.fast(Arr.AR.toArr(u), s, n, c)), Arr.AR.toArr(u), a, Equal.cong(Array<U32> & U32, Array<U32>, r => rA(r), Crc32.fast(Arr.AR.toArr(u), s, n, c), (Arr.AR.toArr(u), Crc.CV(u, s, n, c)), Crc.fast.ok(u, s, n, c)), h)))
+      (Crc32.fast(Arr.AR.toArr(u), s, n, c), (Equal.cong(Array<U32>, Array<U32> & U32, b => Crc32.fast(b, s, n, c), Arr.AR.toArr(u), a, h), Equal.trans(Array<U32>, rA(Crc32.fast(Arr.AR.toArr(u), s, n, c)), Arr.AR.toArr(u), a, Equal.cong(Array<U32> & U32, Array<U32>, r => rA(r), Crc32.fast(Arr.AR.toArr(u), s, n, c), (Arr.AR.toArr(u), Crc.CV(u, s, n, c)), Cj.fast.ok(u, s, n, c)), h)))
 
 def Q.fast(a: Array<U32>, +s: U32, +n: U32, +c: U32) -> QT(Array<U32> & U32, rA, Crc32.fast(a, s, n, c), a):
   Q.fast.s(a, s, n, c, Gg.TOFS(a))

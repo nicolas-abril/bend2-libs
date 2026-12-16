@@ -101,12 +101,7 @@ def L.pairs(n: Nat, +a: Arr.D.BT, +T: Arr.D.BT, m: M2) -> {Crc32.ft_pairs(n, mft
 # The whole of fast_go
 # --------------------
 
-# fast_go's body with the table as a parameter
-def fg_T(a: Array<U32>, tb: Array<U32>, +start: U32, +h: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
-  +l = ((n - h) >> 3n : U32)
-  +m = ((n - h) .&. 7 : U32)
-  Crc32.ft_fin(Crc32.ft_bytes(U32.to_nat(m), Crc32.ft_pairs(U32.to_nat(l), Crc32.ft_bytes(U32.to_nat(h), Crc32.Ft{a, tb, (prior .^. 4294967295 : U32), start}))))
-
+# what fast_go computes, with its pairs of words as ft_pairs runs them
 def m_fg(+a: Arr.D.BT, +T: Arr.D.BT, +start: U32, +h: U32, +n: U32, +prior: U32) -> U32:
   +l = ((n - h) >> 3n : U32)
   +m = ((n - h) .&. 7 : U32)
@@ -117,24 +112,6 @@ def fin(+a: Arr.D.BT, +T: Arr.D.BT, m: M2) -> {Crc32.ft_fin(mft(a, T, m)) == (Ar
     case M2{c, j}:
       {==}
 
-def FG(+a: Arr.D.BT, +T: Arr.D.BT, +start: U32, +h: U32, +n: U32, +prior: U32) -> {fg_T(Arr.AR.toArr(a), Arr.AR.toArr(T), start, h, n, prior) == (Arr.AR.toArr(a), m_fg(a, T, start, h, n, prior)) : Array<U32> & U32}:
-  +Ln = U32.to_nat(((n - h) >> 3n : U32))
-  +Mn = U32.to_nat(((n - h) .&. 7 : U32))
-  +Hn = U32.to_nat(h)
-  +m0 = mm((prior .^. 4294967295 : U32), start)
-  +m1 = m_bytes(Hn, a, T, m0)
-  +m2 = m_pairs(Ln, a, T, m1)
-  +m3 = m_bytes(Mn, a, T, m2)
-  -F = Crc32.Ft
-  -L = Array<U32> & U32
-  Equal.trans(L, Crc32.ft_fin(Crc32.ft_bytes(Mn, Crc32.ft_pairs(Ln, Crc32.ft_bytes(Hn, mft(a, T, m0))))), Crc32.ft_fin(Crc32.ft_bytes(Mn, Crc32.ft_pairs(Ln, mft(a, T, m1)))), (Arr.AR.toArr(a), m_fg(a, T, start, h, n, prior)),
-    Equal.cong(F, L, s => Crc32.ft_fin(Crc32.ft_bytes(Mn, Crc32.ft_pairs(Ln, s))), Crc32.ft_bytes(Hn, mft(a, T, m0)), mft(a, T, m1), L.bytes(Hn, a, T, m0)),
-    Equal.trans(L, Crc32.ft_fin(Crc32.ft_bytes(Mn, Crc32.ft_pairs(Ln, mft(a, T, m1)))), Crc32.ft_fin(Crc32.ft_bytes(Mn, mft(a, T, m2))), (Arr.AR.toArr(a), m_fg(a, T, start, h, n, prior)),
-      Equal.cong(F, L, s => Crc32.ft_fin(Crc32.ft_bytes(Mn, s)), Crc32.ft_pairs(Ln, mft(a, T, m1)), mft(a, T, m2), L.pairs(Ln, a, T, m1)),
-      Equal.trans(L, Crc32.ft_fin(Crc32.ft_bytes(Mn, mft(a, T, m2))), Crc32.ft_fin(mft(a, T, m3)), (Arr.AR.toArr(a), m_fg(a, T, start, h, n, prior)),
-        Equal.cong(F, L, s => Crc32.ft_fin(s), Crc32.ft_bytes(Mn, mft(a, T, m2)), mft(a, T, m3), L.bytes(Mn, a, T, m2)),
-        fin(a, T, m3))))
-
 # C
 # -
 
@@ -142,13 +119,3 @@ def FG(+a: Arr.D.BT, +T: Arr.D.BT, +start: U32, +h: U32, +n: U32, +prior: U32) -
 def CV(+t: Arr.D.BT, +start: U32, +n: U32, +prior: U32) -> U32:
   +h = ((4 - (start .&. 3)) .&. 3 : U32)
   m_fg(t, TT(), start, Crc32.pick(U32.is_lt(h, n), h, n), n, prior)
-
-# fast's run on the trees, its table written out (TT)
-def fast.fg(+t: Arr.D.BT, +s: U32, +n: U32, +c: U32) -> {fg_T(Arr.AR.toArr(t), Arr.AR.toArr(TT()), s, Crc32.pick(U32.is_lt(((4 - (s .&. 3)) .&. 3 : U32), n), ((4 - (s .&. 3)) .&. 3 : U32), n), n, c) == (Arr.AR.toArr(t), CV(t, s, n, c)) : Array<U32> & U32}:
-  FG(t, TT(), s, Crc32.pick(U32.is_lt(((4 - (s .&. 3)) .&. 3 : U32), n), ((4 - (s .&. 3)) .&. 3 : U32), n), n, c)
-
-# Crc32.fast keeps the array it checks (any tree, no perfection needed):
-# the one conversion that meets Crc32.table()
-def fast.ok(+t: Arr.D.BT, +s: U32, +n: U32, +c: U32) -> {Crc32.fast(Arr.AR.toArr(t), s, n, c) == (Arr.AR.toArr(t), CV(t, s, n, c)) : Array<U32> & U32}:
-  +H = Crc32.pick(U32.is_lt(((4 - (s .&. 3)) .&. 3 : U32), n), ((4 - (s .&. 3)) .&. 3 : U32), n)
-  Equal.trans(Array<U32> & U32, Crc32.fast(Arr.AR.toArr(t), s, n, c), fg_T(Arr.AR.toArr(t), Arr.AR.toArr(TT()), s, H, n, c), (Arr.AR.toArr(t), CV(t, s, n, c)), {==}, fast.fg(t, s, n, c))

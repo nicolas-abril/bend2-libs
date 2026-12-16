@@ -18,6 +18,7 @@ import ./gzm.bend as Gm
 import ../../deflate/proof/cs12.bend as C12
 import ../../crc32/crc32.bend as Crc32
 import ../../crc32/proof/crc.bend as Crc
+import ../../crc32/proof/crcj.bend as Cj
 import ../../crc32/proof/crcl.bend as L
 import ../../crc32/proof/crcf.bend as F
 import ../../crc32/proof/crcp.bend as Cp
@@ -63,7 +64,7 @@ def SEGP(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
           Equal.cong(U32, U32, z => U32.xor(z, 4294967295), Cp.cl(cc, BL.bytes(A)), Cp.clm(cc, A), Cp.CLB(A, cc))))))
   +V5 = Crc32.list(prior, A)
   Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), V4), (Arr.AR.toArr(t), V5),
-    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
+    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Cj.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
     Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), V4, V5, Cp.LST(prior, A)))
 
 # The CRC16's two bytes

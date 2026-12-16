@@ -4,8 +4,8 @@
 # definition, a bit at a time (the reflected polynomial 0xEDB88320, the
 # register starting at and finished with 0xFFFFFFFF); fast is the same
 # function two words at a time, 64 bit steps a pair (a compiler may make
-# them one CRC instruction), the bytes around them by a table, one fold
-# over the bytes (LAWS.bend: fast == pure, proven in proof/). io.bend adds
+# them one CRC instruction), 12288 bytes at a time as three lanes side by
+# side, the bytes around them by a table (LAWS.bend: fast == pure, proven in proof/). io.bend adds
 # update_raw, a foreign effect (ARM CRC instructions where the C target
 # has them). prior is the finished CRC of the bytes before start, 0 for
 # none, so a long input is checked in pieces.
@@ -141,13 +141,86 @@ def pick(c: Bool, a: U32, b: U32) -> U32:
     case False{}:
       b
 
+# Three lanes
+# -----------
+# One CRC instruction takes 3 cycles and another can start each cycle, so
+# 12288 bytes go as three runs of 4096 side by side, the registers joined
+# after: moving one past m zero bytes multiplies it by x^8m.
+
+# the register moved one bit on: bit, without a branch
+def step(+c: U32) -> U32:
+  ((c >> 1n) .^. (3988292384 .&. (0 - (c .&. 1))) : U32)
+
+# a k in GF(2)[x] mod the polynomial (bit 31 is x^0), from r: a's highest
+# power first
+def mul(n: Nat, +k: U32, +a: U32, +r: U32) -> U32:
+  match n:
+    case 0n:
+      r
+    case 1n+p:
+      mul(p, k, (a >> 1n : U32), (step(r) .^. (k .&. (0 - (a .&. 1))) : U32))
+
+type L3 is Type:
+  L3{a: Array<U32>, c0: U32, c1: U32, c2: U32}
+
+def l3_6(r: Array<U32> & U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  L3{a, c0, c1, bits(32n, (bits(32n, c2) .^. w : U32))}
+
+def l3_5(r: Array<U32> & U32, +j: U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  l3_6(Array.get(U32, a, ((j + 8192 + 4 : U32) >> 2n : U32)), c0, c1, (c2 .^. w : U32))
+
+def l3_4(r: Array<U32> & U32, +j: U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  l3_5(Array.get(U32, a, ((j + 8192 : U32) >> 2n : U32)), j, c0, bits(32n, (bits(32n, c1) .^. w : U32)), c2)
+
+def l3_3(r: Array<U32> & U32, +j: U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  l3_4(Array.get(U32, a, ((j + 4096 + 4 : U32) >> 2n : U32)), j, c0, (c1 .^. w : U32), c2)
+
+def l3_2(r: Array<U32> & U32, +j: U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  l3_3(Array.get(U32, a, ((j + 4096 : U32) >> 2n : U32)), j, bits(32n, (bits(32n, c0) .^. w : U32)), c1, c2)
+
+def l3_1(r: Array<U32> & U32, +j: U32, +c0: U32, +c1: U32, +c2: U32) -> L3:
+  (a, w) = r
+  l3_2(Array.get(U32, a, ((j + 4 : U32) >> 2n : U32)), j, (c0 .^. w : U32), c1, c2)
+
+# n pairs of words of each lane, the first lane's at byte j
+def l3_loop(n: Nat, st: L3, +j: U32) -> L3:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, L3{a, +c0, +c1, +c2}:
+      l3_loop(p, l3_1(Array.get(U32, a, (j >> 2n : U32)), j, c0, c1, c2), (j + 4 + 4 : U32))
+
+# x^65536 and x^32768: past two lanes, past one
+def l3_join(st: L3, t: Array<U32>, +j: U32) -> Ft:
+  match st:
+    case L3{a, c0, c1, c2}:
+      Ft{a, t, ((mul(32n, 2206543119, c0, 0) .^. mul(32n, 167662735, c1, 0)) .^. c2 : U32), (j + 12288 : U32)}
+
+def ft_lanes(st: Ft) -> Ft:
+  match st:
+    case Ft{a, t, c, +j}:
+      l3_join(l3_loop(512n, L3{a, c, 0, 0}, j), t, j)
+
+# l pairs of words, 1536 at a time in lanes, at most n times
+def ft_many(n: Nat, +l: U32, big: Bool, st: Ft) -> Ft:
+  match n, big:
+    case 1n+p, True{}:
+      +r = (l - 1536 : U32)
+      ft_many(p, r, U32.is_lt(1536, r), ft_lanes(st))
+    case k, b:
+      ft_pairs(U32.to_nat(l), st)
+
 # The whole: the bytes up to a word boundary (h) one at a time, then the
-# whole pairs of words (l), then the last bytes (m). A pair's step waits
-# on the last one (its table index is the CRC so far): one chain of loads.
+# whole pairs of words (l), then the last bytes (m).
 def fast_go(a: Array<U32>, +start: U32, +h: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
   +l = ((n - h) >> 3n : U32)
   +m = ((n - h) .&. 7 : U32)
-  ft_fin(ft_bytes(U32.to_nat(m), ft_pairs(U32.to_nat(l), ft_bytes(U32.to_nat(h), Ft{a, table(), (prior .^. 4294967295 : U32), start}))))
+  ft_fin(ft_bytes(U32.to_nat(m), ft_many(U32.to_nat((l >> 10n : U32)), l, U32.is_lt(1536, l), ft_bytes(U32.to_nat(h), Ft{a, table(), (prior .^. 4294967295 : U32), start}))))
 
 def fast(a: Array<U32>, +start: U32, +n: U32, +prior: U32) -> Array<U32> & U32:
   +h = ((4 - (start .&. 3)) .&. 3 : U32)

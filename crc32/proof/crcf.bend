@@ -8,6 +8,7 @@ import ../crc32.bend as Crc32
 import ./crc.bend as Crc
 import ./crcl.bend as L
 import ./crca.bend as A
+import ./crcj.bend as Cj
 
 # Words and Nats
 # --------------
@@ -331,7 +332,7 @@ def FASTA(+t: Arr.D.BT, +u: Word(30n), +n: U32, +prior: U32) -> {Crc.CV(t, U32{W
 # the theorem: from a word boundary, fast is pure
 def FAST(+t: Arr.D.BT, +u: Word(30n), +n: U32, +prior: U32) -> {Crc32.fast(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) == Crc32.pure(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior) : Array<U32> & U32}:
   Equal.trans(Array<U32> & U32, Crc32.fast(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), (Arr.AR.toArr(t), Crc.CV(t, U32{WCon{False{}, WCon{False{}, u}}}, n, prior)), Crc32.pure(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior),
-  Crc.fast.ok(t, U32{WCon{False{}, WCon{False{}, u}}}, n, prior),
+  Cj.fast.ok(t, U32{WCon{False{}, WCon{False{}, u}}}, n, prior),
   Equal.trans(Array<U32> & U32, (Arr.AR.toArr(t), Crc.CV(t, U32{WCon{False{}, WCon{False{}, u}}}, n, prior)), (Arr.AR.toArr(t), U32.xor(Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(U32.xor(prior, 4294967295), U32{WCon{False{}, WCon{False{}, u}}}))), 4294967295)), Crc32.pure(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior),
     Equal.cong(U32, Array<U32> & U32, z => (Arr.AR.toArr(t), z), Crc.CV(t, U32{WCon{False{}, WCon{False{}, u}}}, n, prior), U32.xor(Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(U32.xor(prior, 4294967295), U32{WCon{False{}, WCon{False{}, u}}}))), 4294967295), FASTA(t, u, n, prior)),
     Equal.sym(Array<U32> & U32, Crc32.pure(Arr.AR.toArr(t), U32{WCon{False{}, WCon{False{}, u}}}, n, prior), (Arr.AR.toArr(t), U32.xor(Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(U32.xor(prior, 4294967295), U32{WCon{False{}, WCon{False{}, u}}}))), 4294967295)), Equal.cong(Crc32.St, Array<U32> & U32, z => Crc32.pure_fin(z), Crc32.pure_go(U32.to_nat(n), Crc32.St{Arr.AR.toArr(t), U32.xor(prior, 4294967295)}, U32{WCon{False{}, WCon{False{}, u}}}), Crc32.St{Arr.AR.toArr(t), Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(U32.xor(prior, 4294967295), U32{WCon{False{}, WCon{False{}, u}}})))}, L.LP(U32.to_nat(n), t, U32.xor(prior, 4294967295), U32{WCon{False{}, WCon{False{}, u}}})))))

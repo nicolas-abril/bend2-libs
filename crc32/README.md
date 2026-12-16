@@ -14,7 +14,10 @@ import it:
   (`bits(32n, bits(32n, c ^ w0) ^ w1)`), the unaligned ends a byte at a time
   through a table. Bend 2 compilers with the CRC rule emit one ARM CRC32
   instruction for each pair (a slicing table where the target has none); a
-  compiler without it runs the bit steps, which is far slower.
+  compiler without it runs the bit steps, which is far slower. Every 12 KiB
+  run as three lanes of 4 KiB side by side (a CRC instruction waits on the
+  one before it in its own lane only), joined by two multiplications
+  modulo the polynomial.
 - `pure(a, start, n, prior)`: the same function a bit at a time; slow, but the
   simplest statement of it.
 - `list(prior, xs)`: the CRC of a byte list (each value's low byte, in

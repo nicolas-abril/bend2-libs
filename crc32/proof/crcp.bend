@@ -8,6 +8,7 @@ import Base
 import ../../proof-kit/array.bend as Arr
 import ../../byte-words/lists.bend as BL
 import ./crc.bend as Crc
+import ./crcj.bend as Cj
 import ../crc32.bend as Crc32
 import ../../proof-kit/divmod.bend as DM
 import ./crcf.bend as F
@@ -157,7 +158,7 @@ def EXT(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E
           Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, BL.bytes(A)), clm(cc, A), CLB(A, cc))))))
   +V5 = Crc32.list(prior, A)
   Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), V4), (Arr.AR.toArr(t), V5),
-    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
+    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Cj.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
     Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), V4, V5, LST(prior, A)))
 
 # EXT after any bytes: fast over the bytes A that follow the bytes acc
@@ -188,7 +189,7 @@ def SEG(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E
           Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, BL.bytes(A)), clm(cc, A), CLB(A, cc))))))
   +V5 = Crc32.list(prior, A)
   Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), V4), (Arr.AR.toArr(t), V5),
-    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
+    Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, prior), (Arr.AR.toArr(t), Crc.CV(t, S, n, prior)), (Arr.AR.toArr(t), V4), Cj.fast.ok(t, S, n, prior), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, prior), V4, ev)),
     Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), V4, V5, LST(prior, A)))
 
 # The CRC of an append
