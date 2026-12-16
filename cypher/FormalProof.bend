@@ -13,6 +13,8 @@ import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./Formal.bend as F
 import ./FormalLaws.bend as L
+import ./FormalStrings.bend as FS
+import ./FormalStringsProof.bend as SP
 
 # --- variables -------------------------------------------------------------------
 
@@ -3370,6 +3372,249 @@ def xor_ok(
       %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, left), R.eval_ok{a}, hl) : {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_xor{}, right}) == L.defined_as(F.on2(F.v_xor, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_xor{}, right})) : R.CypherEval<A.CypherValue>}
       xor_rest(f, db, u, params, right, sr, a, hr)
 
+def starts_with_rest(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +right: A.CypherExpr,
+  +sr: Maybe<&2, A.CypherValue>, +a: A.CypherValue,
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_starts_with{}, right}) == L.defined_as(F.on2(FS.v_starts_with, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_starts_with{}, right})) : R.CypherEval<A.CypherValue>}:
+  match sr:
+    case None{}:
+      {==}
+    case Some{+b}:
+      match a:
+        case A.cypher_null{}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_null{}}) == L.defined_as(FS.v_starts_with(A.cypher_null{}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_null{}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_null{}, b)
+        case A.cypher_bool{True{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bool{True{}}}) == L.defined_as(FS.v_starts_with(A.cypher_bool{True{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bool{True{}}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_bool{True{}}, b)
+        case A.cypher_bool{False{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bool{False{}}}) == L.defined_as(FS.v_starts_with(A.cypher_bool{False{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bool{False{}}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_bool{False{}}, b)
+        case A.cypher_integer{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_integer{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_integer{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_integer{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_integer{x0}, b)
+        case A.cypher_float{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_float{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_float{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_float{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_float{x0}, b)
+        case A.cypher_string{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_string{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_string{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_string{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_string{x0}, b)
+        case A.cypher_bytes{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bytes{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_bytes{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_bytes{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_bytes{x0}, b)
+        case A.cypher_date{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_date{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_date{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_date{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_date{x0}, b)
+        case A.cypher_time{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_time{x0, x1}}) == L.defined_as(FS.v_starts_with(A.cypher_time{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_time{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_time{x0, x1}, b)
+        case A.cypher_local_time{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_local_time{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_local_time{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_local_time{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_local_time{x0}, b)
+        case A.cypher_local_datetime{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_local_datetime{x0, x1}}) == L.defined_as(FS.v_starts_with(A.cypher_local_datetime{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_local_datetime{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_local_datetime{x0, x1}, b)
+        case A.cypher_datetime{+x0, +x1, +x2, +x3}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_datetime{x0, x1, x2, x3}}) == L.defined_as(FS.v_starts_with(A.cypher_datetime{x0, x1, x2, x3}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_datetime{x0, x1, x2, x3}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_datetime{x0, x1, x2, x3}, b)
+        case A.cypher_duration{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_duration{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_duration{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_duration{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_duration{x0}, b)
+        case A.cypher_point{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_point{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_point{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_point{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_point{x0}, b)
+        case A.cypher_list{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_list{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_list{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_list{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_list{x0}, b)
+        case A.cypher_map{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_map{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_map{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_map{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_map{x0}, b)
+        case A.cypher_node{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_node{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_node{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_node{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_node{x0}, b)
+        case A.cypher_relationship{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_relationship{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_relationship{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_relationship{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_relationship{x0}, b)
+        case A.cypher_path{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_path{x0}}) == L.defined_as(FS.v_starts_with(A.cypher_path{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_starts_with{}, A.cypher_path{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.starts_with_value(A.cypher_path{x0}, b)
+
+def starts_with_ok(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +left: A.CypherExpr, +right: A.CypherExpr,
+  +sl: Maybe<&2, A.CypherValue>, +sr: Maybe<&2, A.CypherValue>,
+  +hl: {go(3n+f, db, u, params, left) == L.defined_as(sl, go(3n+f, db, u, params, left)) : R.CypherEval<A.CypherValue>},
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {go(4n+f, db, u, params, A.expr_binary{A.binary_starts_with{}, left, right}) == L.defined_as(F.on2(FS.v_starts_with, sl, sr), go(4n+f, db, u, params, A.expr_binary{A.binary_starts_with{}, left, right})) : R.CypherEval<A.CypherValue>}:
+  match sl:
+    case None{}:
+      {==}
+    case Some{+a}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, left), R.eval_ok{a}, hl) : {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_starts_with{}, right}) == L.defined_as(F.on2(FS.v_starts_with, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_starts_with{}, right})) : R.CypherEval<A.CypherValue>}
+      starts_with_rest(f, db, u, params, right, sr, a, hr)
+
+def ends_with_rest(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +right: A.CypherExpr,
+  +sr: Maybe<&2, A.CypherValue>, +a: A.CypherValue,
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_ends_with{}, right}) == L.defined_as(F.on2(FS.v_ends_with, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_ends_with{}, right})) : R.CypherEval<A.CypherValue>}:
+  match sr:
+    case None{}:
+      {==}
+    case Some{+b}:
+      match a:
+        case A.cypher_null{}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_null{}}) == L.defined_as(FS.v_ends_with(A.cypher_null{}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_null{}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_null{}, b)
+        case A.cypher_bool{True{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bool{True{}}}) == L.defined_as(FS.v_ends_with(A.cypher_bool{True{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bool{True{}}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_bool{True{}}, b)
+        case A.cypher_bool{False{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bool{False{}}}) == L.defined_as(FS.v_ends_with(A.cypher_bool{False{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bool{False{}}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_bool{False{}}, b)
+        case A.cypher_integer{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_integer{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_integer{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_integer{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_integer{x0}, b)
+        case A.cypher_float{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_float{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_float{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_float{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_float{x0}, b)
+        case A.cypher_string{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_string{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_string{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_string{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_string{x0}, b)
+        case A.cypher_bytes{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bytes{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_bytes{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_bytes{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_bytes{x0}, b)
+        case A.cypher_date{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_date{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_date{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_date{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_date{x0}, b)
+        case A.cypher_time{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_time{x0, x1}}) == L.defined_as(FS.v_ends_with(A.cypher_time{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_time{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_time{x0, x1}, b)
+        case A.cypher_local_time{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_local_time{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_local_time{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_local_time{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_local_time{x0}, b)
+        case A.cypher_local_datetime{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_local_datetime{x0, x1}}) == L.defined_as(FS.v_ends_with(A.cypher_local_datetime{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_local_datetime{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_local_datetime{x0, x1}, b)
+        case A.cypher_datetime{+x0, +x1, +x2, +x3}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_datetime{x0, x1, x2, x3}}) == L.defined_as(FS.v_ends_with(A.cypher_datetime{x0, x1, x2, x3}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_datetime{x0, x1, x2, x3}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_datetime{x0, x1, x2, x3}, b)
+        case A.cypher_duration{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_duration{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_duration{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_duration{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_duration{x0}, b)
+        case A.cypher_point{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_point{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_point{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_point{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_point{x0}, b)
+        case A.cypher_list{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_list{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_list{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_list{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_list{x0}, b)
+        case A.cypher_map{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_map{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_map{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_map{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_map{x0}, b)
+        case A.cypher_node{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_node{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_node{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_node{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_node{x0}, b)
+        case A.cypher_relationship{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_relationship{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_relationship{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_relationship{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_relationship{x0}, b)
+        case A.cypher_path{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_path{x0}}) == L.defined_as(FS.v_ends_with(A.cypher_path{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_ends_with{}, A.cypher_path{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.ends_with_value(A.cypher_path{x0}, b)
+
+def ends_with_ok(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +left: A.CypherExpr, +right: A.CypherExpr,
+  +sl: Maybe<&2, A.CypherValue>, +sr: Maybe<&2, A.CypherValue>,
+  +hl: {go(3n+f, db, u, params, left) == L.defined_as(sl, go(3n+f, db, u, params, left)) : R.CypherEval<A.CypherValue>},
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {go(4n+f, db, u, params, A.expr_binary{A.binary_ends_with{}, left, right}) == L.defined_as(F.on2(FS.v_ends_with, sl, sr), go(4n+f, db, u, params, A.expr_binary{A.binary_ends_with{}, left, right})) : R.CypherEval<A.CypherValue>}:
+  match sl:
+    case None{}:
+      {==}
+    case Some{+a}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, left), R.eval_ok{a}, hl) : {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_ends_with{}, right}) == L.defined_as(F.on2(FS.v_ends_with, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_ends_with{}, right})) : R.CypherEval<A.CypherValue>}
+      ends_with_rest(f, db, u, params, right, sr, a, hr)
+
+def contains_rest(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +right: A.CypherExpr,
+  +sr: Maybe<&2, A.CypherValue>, +a: A.CypherValue,
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_contains{}, right}) == L.defined_as(F.on2(FS.v_contains, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{R.eval_ok{a}, A.binary_contains{}, right})) : R.CypherEval<A.CypherValue>}:
+  match sr:
+    case None{}:
+      {==}
+    case Some{+b}:
+      match a:
+        case A.cypher_null{}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_null{}}) == L.defined_as(FS.v_contains(A.cypher_null{}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_null{}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_null{}, b)
+        case A.cypher_bool{True{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bool{True{}}}) == L.defined_as(FS.v_contains(A.cypher_bool{True{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bool{True{}}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_bool{True{}}, b)
+        case A.cypher_bool{False{}}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bool{False{}}}) == L.defined_as(FS.v_contains(A.cypher_bool{False{}}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bool{False{}}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_bool{False{}}, b)
+        case A.cypher_integer{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_integer{x0}}) == L.defined_as(FS.v_contains(A.cypher_integer{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_integer{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_integer{x0}, b)
+        case A.cypher_float{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_float{x0}}) == L.defined_as(FS.v_contains(A.cypher_float{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_float{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_float{x0}, b)
+        case A.cypher_string{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_string{x0}}) == L.defined_as(FS.v_contains(A.cypher_string{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_string{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_string{x0}, b)
+        case A.cypher_bytes{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bytes{x0}}) == L.defined_as(FS.v_contains(A.cypher_bytes{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_bytes{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_bytes{x0}, b)
+        case A.cypher_date{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_date{x0}}) == L.defined_as(FS.v_contains(A.cypher_date{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_date{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_date{x0}, b)
+        case A.cypher_time{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_time{x0, x1}}) == L.defined_as(FS.v_contains(A.cypher_time{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_time{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_time{x0, x1}, b)
+        case A.cypher_local_time{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_local_time{x0}}) == L.defined_as(FS.v_contains(A.cypher_local_time{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_local_time{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_local_time{x0}, b)
+        case A.cypher_local_datetime{+x0, +x1}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_local_datetime{x0, x1}}) == L.defined_as(FS.v_contains(A.cypher_local_datetime{x0, x1}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_local_datetime{x0, x1}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_local_datetime{x0, x1}, b)
+        case A.cypher_datetime{+x0, +x1, +x2, +x3}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_datetime{x0, x1, x2, x3}}) == L.defined_as(FS.v_contains(A.cypher_datetime{x0, x1, x2, x3}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_datetime{x0, x1, x2, x3}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_datetime{x0, x1, x2, x3}, b)
+        case A.cypher_duration{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_duration{x0}}) == L.defined_as(FS.v_contains(A.cypher_duration{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_duration{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_duration{x0}, b)
+        case A.cypher_point{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_point{x0}}) == L.defined_as(FS.v_contains(A.cypher_point{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_point{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_point{x0}, b)
+        case A.cypher_list{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_list{x0}}) == L.defined_as(FS.v_contains(A.cypher_list{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_list{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_list{x0}, b)
+        case A.cypher_map{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_map{x0}}) == L.defined_as(FS.v_contains(A.cypher_map{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_map{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_map{x0}, b)
+        case A.cypher_node{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_node{x0}}) == L.defined_as(FS.v_contains(A.cypher_node{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_node{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_node{x0}, b)
+        case A.cypher_relationship{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_relationship{x0}}) == L.defined_as(FS.v_contains(A.cypher_relationship{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_relationship{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_relationship{x0}, b)
+        case A.cypher_path{+x0}:
+          %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, right), R.eval_ok{b}, hr) : {E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_path{x0}}) == L.defined_as(FS.v_contains(A.cypher_path{x0}, b), E.eval_go(1n+f, db, u, params, E.eval_binary_apply_after{_, A.binary_contains{}, A.cypher_path{x0}})) : R.CypherEval<A.CypherValue>}
+          SP.contains_value(A.cypher_path{x0}, b)
+
+def contains_ok(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +left: A.CypherExpr, +right: A.CypherExpr,
+  +sl: Maybe<&2, A.CypherValue>, +sr: Maybe<&2, A.CypherValue>,
+  +hl: {go(3n+f, db, u, params, left) == L.defined_as(sl, go(3n+f, db, u, params, left)) : R.CypherEval<A.CypherValue>},
+  +hr: {go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : R.CypherEval<A.CypherValue>}
+) -> {go(4n+f, db, u, params, A.expr_binary{A.binary_contains{}, left, right}) == L.defined_as(F.on2(FS.v_contains, sl, sr), go(4n+f, db, u, params, A.expr_binary{A.binary_contains{}, left, right})) : R.CypherEval<A.CypherValue>}:
+  match sl:
+    case None{}:
+      {==}
+    case Some{+a}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, left), R.eval_ok{a}, hl) : {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_contains{}, right}) == L.defined_as(F.on2(FS.v_contains, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_contains{}, right})) : R.CypherEval<A.CypherValue>}
+      contains_rest(f, db, u, params, right, sr, a, hr)
+
 # --- e.k ---------------------------------------------------------------------------
 
 def prop_found(m: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
@@ -4008,19 +4253,19 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case A.binary_starts_with{}:
           match items_mode:
             case False{}:
-              {==}
+              starts_with_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_ends_with{}:
           match items_mode:
             case False{}:
-              {==}
+              ends_with_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_contains{}:
           match items_mode:
             case False{}:
-              {==}
+              contains_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_add{}:

@@ -129,9 +129,9 @@ states, for every expression, database, record and parameters, that the
 evaluator returns each value that semantics defines; `FormalProof.bend` proves
 it (`bend cypher/FormalProof.bend --verdict`). It covers values, variables,
 function calls (the arguments' values, in order, given to the evaluator's own
-function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, explicit lists, explicit maps with
+function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS, explicit lists, explicit maps with
 distinct keys, and `e.k` (a node's or relationship's properties are read from
-the value, as it was when read from the graph). Not yet: indexing and slices, IN, the string predicates, comparisons, and
+the value, as it was when read from the graph). Not yet: indexing and slices, IN, comparisons, and
 every clause. `FormalTest.bend` runs the same comparison on
 734,272 expressions as a compiled program.
 
