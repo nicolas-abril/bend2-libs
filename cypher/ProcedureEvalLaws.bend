@@ -12,10 +12,9 @@ def eval_default_procedure_call(
   rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
   params: List<&2, R.CypherBinding>,
-  procedures: List<&2, PE.CypherProcedure>,
-  fuel: Nat
+  procedures: List<&2, PE.CypherProcedure>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  PE.eval_procedure_call(~PE.default_custom_run, call, rows, db, params, procedures, fuel)
+  PE.eval_procedure_call(~PE.default_custom_run, call, rows, db, params, procedures)
 
 # --- Laws --------------------------------------------------------------------
 
@@ -46,10 +45,9 @@ def eval_sample_procedure_call(
   rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
   params: List<&2, R.CypherBinding>,
-  procedures: List<&2, PE.CypherProcedure>,
-  fuel: Nat
+  procedures: List<&2, PE.CypherProcedure>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  PE.eval_procedure_call(~sample_procedure_run, call, rows, db, params, procedures, fuel)
+  PE.eval_procedure_call(~sample_procedure_run, call, rows, db, params, procedures)
 
 law procedure_yield_alias:
   {eval_sample_procedure_call(
@@ -63,8 +61,7 @@ law procedure_yield_alias:
     [Nil{}],
     R.empty_database(),
     Nil{},
-    [sample_procedure()],
-    256n
+    [sample_procedure()]
   ) == R.eval_ok{[[R.cypher_binding{"answer", A.int(7)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def procedure_yield_alias():
@@ -82,8 +79,7 @@ law procedure_where_filters_output:
     [Nil{}],
     R.empty_database(),
     Nil{},
-    [sample_procedure()],
-    256n
+    [sample_procedure()]
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def procedure_where_filters_output():
@@ -120,8 +116,7 @@ law table_procedure_filters_inputs:
     [Nil{}],
     R.empty_database(),
     Nil{},
-    [sample_table_procedure()],
-    256n
+    [sample_table_procedure()]
   ) == R.eval_ok{[[R.cypher_binding{"out", A.int(2)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def table_procedure_filters_inputs():
@@ -133,8 +128,7 @@ law unknown_procedure_is_error:
     [Nil{}],
     R.empty_database(),
     Nil{},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_error{R.runtime_procedure_error{"missing"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def unknown_procedure_is_error():
@@ -146,8 +140,7 @@ law builtin_labels_are_distinct:
     [Nil{}],
     sample_label_database(),
     Nil{},
-    PE.builtin_procedures(),
-    256n
+    PE.builtin_procedures()
   ) == R.eval_ok{
     [
       [R.cypher_binding{"label", A.cypher_string{"Person"}}],

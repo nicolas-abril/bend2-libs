@@ -27,10 +27,9 @@ def evaluate_projection(
   projection: A.CypherProjection,
   input_rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat
+  params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<PRJ.CypherProjectionResult>:
-  PRJ.evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, Nil{})
+  PRJ.evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, Nil{})
 
 # --- Projection laws ---------------------------------------------------------
 
@@ -83,7 +82,7 @@ def projection_law_check(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, A.CypherValue>>>:
-  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 def projection_law_columns_result(
   +evaluated: R.CypherEval<PRJ.CypherProjectionResult>
@@ -98,7 +97,7 @@ def projection_law_columns(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, String>>:
-  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 def projection_law_first_result(
   +evaluated: R.CypherEval<PRJ.CypherProjectionResult>
@@ -113,7 +112,7 @@ def projection_law_first(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> Maybe<&2, PRJ.CypherProjectedRow>:
-  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 law projection_filters_where:
   {projection_law_check(
@@ -444,11 +443,61 @@ law projection_skip_type_error:
 def projection_skip_type_error():
   {==}
 
-law projection_fuel_exhaustion:
-  {evaluate_projection(
-    projection_plain([projection_item(A.expr_variable{"x"}, None{})]),
-    [projection_number_row(1)], R.empty_database(), Nil{}, 0n
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<PRJ.CypherProjectionResult>}
+# --- Large expressions (formerly cut off after 256 steps) --------------------
 
-def projection_fuel_exhaustion():
+def projection_law_zero_exprs(+n: Nat, +tail: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      projection_law_zero_exprs(p, E.int_expr(0) <> tail)
+
+def projection_law_zero_values(+n: Nat, +tail: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      projection_law_zero_values(p, A.int(0) <> tail)
+
+def projection_law_x_exprs(+n: Nat, +tail: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      projection_law_x_exprs(p, A.expr_variable{"x"} <> tail)
+
+def projection_law_x_names(+n: Nat, +tail: String) -> String:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      projection_law_x_names(p, "x, " ++ tail)
+
+# an aggregate 300 items into a list literal is found: the rows are grouped
+# (before, the search stopped after 256 steps and the query failed with
+# "unbound $count")
+law projection_aggregate_deep_in_list:
+  {projection_law_check(
+    projection_plain([
+      projection_item(A.expr_variable{"x"}, None{}),
+      projection_item(A.expr_list{projection_law_zero_exprs(300n, [A.expr_count_star{}])}, Some{"c"}),
+    ]),
+    [projection_number_row(1), projection_number_row(2)]
+  ) == R.eval_ok{[
+    [A.int(1), A.cypher_list{projection_law_zero_values(300n, [A.int(1)])}],
+    [A.int(2), A.cypher_list{projection_law_zero_values(300n, [A.int(1)])}],
+  ]} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
+
+def projection_aggregate_deep_in_list():
+  {==}
+
+# the column name of a list literal of 301 items names every item (before,
+# the items after the 255th were left out)
+law projection_name_large_list:
+  {projection_law_columns(
+    projection_plain([projection_item(A.expr_list{projection_law_x_exprs(300n, [A.expr_variable{"y"}])}, None{})]),
+    [[R.cypher_binding{"x", A.int(1)}, R.cypher_binding{"y", A.int(2)}]]
+  ) == R.eval_ok{["[" ++ projection_law_x_names(300n, "y]")]} : R.CypherEval<List<&2, String>>}
+
+def projection_name_large_list():
   {==}

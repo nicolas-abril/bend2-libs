@@ -31,8 +31,7 @@ law set_property_updates_graph:
       A.expr_literal{A.int(21)},
     }],
     sample_update_state(),
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{
@@ -58,8 +57,7 @@ law set_variable_updates_environment:
   {B.apply_set_clause(
     [A.set_variable{"x", A.expr_literal{A.int(9)}}],
     B.cypher_update_state{R.empty_database(), [Nil{}]},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{R.empty_database(), [[R.cypher_binding{"x", A.int(9)}]]}
   } : R.CypherEval<B.CypherUpdateState>}
@@ -71,8 +69,7 @@ law remove_property_updates_graph:
   {B.apply_remove_clause(
     [A.remove_property{A.expr_property{A.expr_variable{"a"}, "age"}}],
     sample_update_state(),
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{[A.cypher_node_value{"a", ["Person"], Nil{}}], Nil{}},
@@ -92,8 +89,7 @@ law delete_removes_node:
     False{},
     [A.expr_variable{"a"}],
     sample_update_state(),
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
@@ -122,8 +118,7 @@ law remove_null_is_noop:
   {B.apply_remove_clause(
     [A.remove_property{A.expr_property{A.expr_variable{"a"}, "num"}}],
     B.cypher_update_state{R.empty_database(), [[R.cypher_binding{"a", A.cypher_null{}}]]},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{R.empty_database(), [[R.cypher_binding{"a", A.cypher_null{}}]]}
   } : R.CypherEval<B.CypherUpdateState>}
@@ -145,8 +140,7 @@ law delete_single_row_removes_relationship:
       },
       [[R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r1", "R", "x", "y", Nil{}}}}]],
     },
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
@@ -173,8 +167,7 @@ law delete_removes_every_matched_row:
         [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}}}],
       ],
     },
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{Nil{}, Nil{}},
@@ -210,8 +203,7 @@ law delete_two_rows_remove_both:
         [R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r2", "R", "x", "y", Nil{}}}}],
       ],
     },
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{Nil{}, [A.cypher_relationship_value{"r0", "R", "x", "y", Nil{}}]},
@@ -274,8 +266,7 @@ law dynamic_label_add_updates_graph:
       A.expr_parameter{"labels"},
     }],
     sample_update_state(),
-    [R.cypher_binding{"labels", A.cypher_list{[A.cypher_string{"Admin"}]}}],
-    256n
+    [R.cypher_binding{"labels", A.cypher_list{[A.cypher_string{"Admin"}]}}]
   ) == R.eval_ok{
     B.cypher_update_state{
       R.cypher_database{

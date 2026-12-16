@@ -6,7 +6,7 @@ import ./ExprEval.bend as E
 # Immutable openCypher CREATE-pattern instantiation.
 #
 # Public entry point:
-#   create_pattern(pattern, db, env, params, fuel, next_id)
+#   create_pattern(pattern, db, env, params, next_id)
 #
 # New nodes and relationships receive independent deterministic suffix
 # sequences, both beginning at next_id: n0, r0, n1, r1, ... . The returned
@@ -17,10 +17,10 @@ import ./ExprEval.bend as E
 # CREATE accepts only range_none and range_exact 1. Pattern ASTs do not retain
 # source spans, so invalid ranges report runtime_parse_error at offset zero.
 #
-# All pattern-instantiation recursion goes through the single fuel-first
-# create_go state machine. Expression evaluation is delegated to ExprEval.eval
-# with the remaining fuel. There is no mutual recursion, unsafe code, IO, or
-# mutation.
+# Instantiation walks the pattern: its parts in order (create_parts), each
+# part's chain, the chain's segments (create_segments), each a relationship
+# and a node. Every walk is a structural recursion on the pattern. There is no
+# mutual recursion, unsafe code, IO, or mutation.
 
 # --- Public and internal state ------------------------------------------------
 
@@ -70,78 +70,6 @@ def create_work_path(work: CypherCreateWork) -> List<&2, A.CypherValue>:
   match work:
     case cypher_create_work{_, _, _, _, _, path}:
       path
-
-type CypherCreateTask is Data:
-  create_parts_task{parts: List<&2, A.CypherPatternPart>}
-  create_part_task{part: A.CypherPatternPart}
-  create_part_end_task{variable: Maybe<&2, String>}
-  create_chain_task{chain: A.CypherPatternChain}
-  create_segments_task{segments: List<&2, A.CypherRelationshipSegment>}
-  create_segment_task{segment: A.CypherRelationshipSegment}
-  create_node_task{pattern: A.CypherNodePattern, reserved_id: Maybe<&2, String>}
-  create_relationship_task{
-    pattern: A.CypherRelationshipPattern,
-    id: String,
-    kind: String,
-    target: String,
-  }
-
-type CypherCreateMode is Data:
-  create_tasks_mode{tasks: List<&2, CypherCreateTask>, work: CypherCreateWork}
-  create_node_properties_mode{
-    pattern: A.CypherNodePattern,
-    reserved_id: Maybe<&2, String>,
-    node: A.CypherNodeValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_node_properties_after{
-    result: R.CypherEval<A.CypherValue>,
-    pattern: A.CypherNodePattern,
-    reserved_id: Maybe<&2, String>,
-    node: A.CypherNodeValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_node_predicate_mode{
-    pattern: A.CypherNodePattern,
-    node: A.CypherNodeValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_node_predicate_after{
-    result: R.CypherEval<A.CypherValue>,
-    pattern: A.CypherNodePattern,
-    node: A.CypherNodeValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_relationship_properties_mode{
-    pattern: A.CypherRelationshipPattern,
-    relationship: A.CypherRelationshipValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_relationship_properties_after{
-    result: R.CypherEval<A.CypherValue>,
-    pattern: A.CypherRelationshipPattern,
-    relationship: A.CypherRelationshipValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_relationship_predicate_mode{
-    pattern: A.CypherRelationshipPattern,
-    relationship: A.CypherRelationshipValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
-  create_relationship_predicate_after{
-    result: R.CypherEval<A.CypherValue>,
-    pattern: A.CypherRelationshipPattern,
-    relationship: A.CypherRelationshipValue,
-    tasks: List<&2, CypherCreateTask>,
-    work: CypherCreateWork,
-  }
 
 type CypherNodeReservation is Data:
   cypher_node_reservation{
@@ -389,29 +317,29 @@ def create_add_relationship(
             path,
           }
 
+def create_node_first(nodes: List<&2, A.CypherNodeValue>, +id: String) -> Bool:
+  match nodes:
+    case Nil{}:
+      False{}
+    case A.cypher_node_value{found, _, _} <> _:
+      String.eq(id, found)
+
+# replaces the node with the id (here: it is the first one left); one just
+# created is the first, so this costs nothing then
 def create_update_node_go(
-  +nodes: List<&2, A.CypherNodeValue>,
+  nodes: List<&2, A.CypherNodeValue>,
+  here: Bool,
   +id: String,
   +replacement: A.CypherNodeValue,
   +acc: List<&2, A.CypherNodeValue>
 ) -> List<&2, A.CypherNodeValue>:
-  match nodes:
-    case Nil{}:
+  match nodes here:
+    case Nil{} _:
       List.reverse(&2, A.CypherNodeValue, acc)
-    case node <> rest:
-      match node:
-        case A.cypher_node_value{node_id, _, _}:
-          Bool.pick(
-            List<&2, A.CypherNodeValue>,
-            String.eq(id, node_id),
-            List.append(
-              &2,
-              A.CypherNodeValue,
-              List.reverse(&2, A.CypherNodeValue, replacement <> acc),
-              rest
-            ),
-            create_update_node_go(rest, id, replacement, node <> acc)
-          )
+    case _ <> rest True{}:
+      List.reverse.go(&2, A.CypherNodeValue, acc, replacement <> rest)
+    case node <> +rest False{}:
+      create_update_node_go(rest, create_node_first(rest, id), id, replacement, node <> acc)
 
 def create_update_node(
   +db: R.CypherDatabase,
@@ -419,32 +347,32 @@ def create_update_node(
   +replacement: A.CypherNodeValue
 ) -> R.CypherDatabase:
   match db:
-    case R.cypher_database{nodes, relationships}:
-      R.cypher_database{create_update_node_go(nodes, id, replacement, Nil{}), relationships}
+    case R.cypher_database{+nodes, relationships}:
+      R.cypher_database{create_update_node_go(nodes, create_node_first(nodes, id), id, replacement, Nil{}), relationships}
 
+def create_relationship_first(relationships: List<&2, A.CypherRelationshipValue>, +id: String) -> Bool:
+  match relationships:
+    case Nil{}:
+      False{}
+    case A.cypher_relationship_value{found, _, _, _, _} <> _:
+      String.eq(id, found)
+
+# replaces the relationship with the id (here: it is the first one left); one just
+# created is the first, so this costs nothing then
 def create_update_relationship_go(
-  +relationships: List<&2, A.CypherRelationshipValue>,
+  relationships: List<&2, A.CypherRelationshipValue>,
+  here: Bool,
   +id: String,
   +replacement: A.CypherRelationshipValue,
   +acc: List<&2, A.CypherRelationshipValue>
 ) -> List<&2, A.CypherRelationshipValue>:
-  match relationships:
-    case Nil{}:
+  match relationships here:
+    case Nil{} _:
       List.reverse(&2, A.CypherRelationshipValue, acc)
-    case relationship <> rest:
-      match relationship:
-        case A.cypher_relationship_value{relationship_id, _, _, _, _}:
-          Bool.pick(
-            List<&2, A.CypherRelationshipValue>,
-            String.eq(id, relationship_id),
-            List.append(
-              &2,
-              A.CypherRelationshipValue,
-              List.reverse(&2, A.CypherRelationshipValue, replacement <> acc),
-              rest
-            ),
-            create_update_relationship_go(rest, id, replacement, relationship <> acc)
-          )
+    case _ <> rest True{}:
+      List.reverse.go(&2, A.CypherRelationshipValue, acc, replacement <> rest)
+    case relationship <> +rest False{}:
+      create_update_relationship_go(rest, create_relationship_first(rest, id), id, replacement, relationship <> acc)
 
 def create_update_relationship(
   +db: R.CypherDatabase,
@@ -452,8 +380,8 @@ def create_update_relationship(
   +replacement: A.CypherRelationshipValue
 ) -> R.CypherDatabase:
   match db:
-    case R.cypher_database{nodes, relationships}:
-      R.cypher_database{nodes, create_update_relationship_go(relationships, id, replacement, Nil{})}
+    case R.cypher_database{nodes, +relationships}:
+      R.cypher_database{nodes, create_update_relationship_go(relationships, create_relationship_first(relationships, id), id, replacement, Nil{})}
 
 def create_apply_node_properties(
   work: CypherCreateWork,
@@ -671,295 +599,315 @@ def create_finish_state(work: CypherCreateWork) -> CypherCreateState:
     case cypher_create_work{db, env, next_node_id, next_relationship_id, _, _}:
       cypher_create_state{db, env, U32.max(next_node_id, next_relationship_id)}
 
-# --- Single fuel-first state machine ------------------------------------------
+# --- Nodes and relationships ---------------------------------------------------
 
-def create_go(
-  +fuel: Nat,
+# the work once a node is done: it is the next relationship's source, and the
+# last value of the path
+def create_node_done(+node: A.CypherNodeValue, work: CypherCreateWork) -> CypherCreateWork:
+  match work:
+    case cypher_create_work{db, env, next_node_id, next_relationship_id, _, path}:
+      cypher_create_work{db, env, next_node_id, next_relationship_id, Some{node}, A.cypher_node{node} <> path}
+
+# a node's inline predicate (CREATE (n WHERE ...)) must be true
+def create_node_predicate(
+  pattern: A.CypherNodePattern,
+  +node: A.CypherNodeValue,
   +params: List<&2, R.CypherBinding>,
-  +mode: CypherCreateMode
-) -> R.CypherEval<CypherCreateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match mode:
-        case create_tasks_mode{tasks, work}:
-          match tasks:
-            case Nil{}:
-              R.eval_ok{create_finish_state(work)}
-            case task <> rest:
-              match task:
-                case create_parts_task{parts}:
-                  match parts:
-                    case Nil{}:
-                      create_go(next_fuel, params, create_tasks_mode{rest, work})
-                    case part <> remaining:
-                      create_go(next_fuel, params, create_tasks_mode{create_part_task{part} <> create_parts_task{remaining} <> rest, work})
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match pattern:
+    case A.cypher_node_pattern{_, _, _, None{}}:
+      R.eval_ok{create_node_done(node, work)}
+    case A.cypher_node_pattern{_, _, _, Some{expression}}:
+      R.eval_bind(
+        Unit,
+        CypherCreateWork,
+        R.eval_bind(
+          A.CypherValue,
+          Unit,
+          E.eval(expression, create_work_db(work), create_work_env(work), params),
+          value => create_predicate_value("node", value)
+        ),
+        _ => R.eval_ok{create_node_done(node, work)}
+      )
 
-                case create_part_task{part}:
-                  match part:
-                    case A.pattern_part_anonymous{chain}:
-                      create_go(next_fuel, params, create_tasks_mode{create_chain_task{chain} <> create_part_end_task{None{}} <> rest, work})
-                    case A.pattern_part_named{variable, chain}:
-                      create_go(next_fuel, params, create_tasks_mode{create_chain_task{chain} <> create_part_end_task{Some{variable}} <> rest, work})
-                    # shortestPath(...) cannot be created
-                    case A.pattern_part_shortest{_, _, _}:
-                      R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidSyntax"}}
+# a node's property map, then its predicate
+def create_node_properties(
+  +pattern: A.CypherNodePattern,
+  +reserved_id: Maybe<&2, String>,
+  +node: A.CypherNodeValue,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match pattern:
+    case A.cypher_node_pattern{_, _, None{}, _}:
+      create_node_predicate(pattern, node, params, work)
+    case A.cypher_node_pattern{_, _, Some{expression}, _}:
+      R.eval_bind(
+        List<&2, A.CypherMapEntry>,
+        CypherCreateWork,
+        R.eval_bind(
+          A.CypherValue,
+          List<&2, A.CypherMapEntry>,
+          E.eval(expression, create_work_db(work), create_work_env(work), params),
+          create_property_entries
+        ),
+        entries =>
+          R.eval_bind(
+            CypherNodePropertyResult,
+            CypherCreateWork,
+            create_apply_node_properties(work, pattern, reserved_id, node, entries),
+            +ready => create_node_predicate(pattern, create_node_ready_node(ready), params, create_node_ready_work(ready))
+          )
+      )
 
-                case create_part_end_task{variable}:
-                  match variable:
-                    case None{}:
-                      +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), None{}, Nil{}}
-                      create_go(next_fuel, params, create_tasks_mode{rest, next_work})
-                    case Some{name}:
+# a bound node variable used as an endpoint: it must be a node, with nothing
+# more said about it
+def create_bound_node(
+  repeated: Bool,
+  +name: String,
+  +pattern: A.CypherNodePattern,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match repeated:
+    case True{}:
+      R.eval_error{R.runtime_variable_bound{name}}
+    case False{}:
+      R.runtime_maybe_fold(
+        A.CypherValue,
+        R.CypherEval<CypherCreateWork>,
+        R.env_get(name, create_work_env(work)),
+        R.eval_error{R.runtime_unbound_variable{name}},
+        value =>
+          R.eval_bind(
+            A.CypherNodeValue,
+            CypherCreateWork,
+            create_bound_node_value(value, create_work_db(work)),
+            node => create_node_properties(pattern, None{}, node, params, work)
+          )
+      )
+
+# a node: created when its id was reserved (create_reserve_node), else the
+# value its variable is bound to
+def create_node(
+  +pattern: A.CypherNodePattern,
+  +reserved_id: Maybe<&2, String>,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match pattern reserved_id:
+    case A.cypher_node_pattern{_, labels, _, _} Some{id}:
+      +node : A.CypherNodeValue = A.cypher_node_value{id, labels, Nil{}}
+      create_node_properties(pattern, reserved_id, node, params, create_add_node(pattern, node, work))
+    case A.cypher_node_pattern{None{}, _, _, _} None{}:
+      R.eval_error{R.runtime_parse_error{"internal CREATE node reservation error", 0}}
+    case A.cypher_node_pattern{Some{name}, labels, properties, _} None{}:
+      create_bound_node(Bool.or(create_labels_present(labels), create_properties_present(properties)), name, pattern, params, work)
+
+# the work once a relationship is done: it is the last value of the path
+def create_relationship_done(+relationship: A.CypherRelationshipValue, work: CypherCreateWork) -> CypherCreateWork:
+  match work:
+    case cypher_create_work{db, env, next_node_id, next_relationship_id, current, path}:
+      cypher_create_work{db, env, next_node_id, next_relationship_id, current, A.cypher_relationship{relationship} <> path}
+
+def create_relationship_predicate(
+  pattern: A.CypherRelationshipPattern,
+  +relationship: A.CypherRelationshipValue,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match pattern:
+    case A.cypher_relationship_pattern{_, _, _, _, _, None{}}:
+      R.eval_ok{create_relationship_done(relationship, work)}
+    case A.cypher_relationship_pattern{_, _, _, _, _, Some{expression}}:
+      R.eval_bind(
+        Unit,
+        CypherCreateWork,
+        R.eval_bind(
+          A.CypherValue,
+          Unit,
+          E.eval(expression, create_work_db(work), create_work_env(work), params),
+          value => create_predicate_value("relationship", value)
+        ),
+        _ => R.eval_ok{create_relationship_done(relationship, work)}
+      )
+
+# a relationship's property map, then its predicate
+def create_relationship_properties(
+  +pattern: A.CypherRelationshipPattern,
+  +relationship: A.CypherRelationshipValue,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match pattern:
+    case A.cypher_relationship_pattern{_, _, _, _, None{}, _}:
+      create_relationship_predicate(pattern, relationship, params, work)
+    case A.cypher_relationship_pattern{_, _, _, _, Some{expression}, _}:
+      R.eval_bind(
+        List<&2, A.CypherMapEntry>,
+        CypherCreateWork,
+        R.eval_bind(
+          A.CypherValue,
+          List<&2, A.CypherMapEntry>,
+          E.eval(expression, create_work_db(work), create_work_env(work), params),
+          create_property_entries
+        ),
+        entries =>
+          R.eval_bind(
+            CypherRelationshipPropertyResult,
+            CypherCreateWork,
+            create_apply_relationship_properties(work, pattern, relationship, entries),
+            +ready => create_relationship_predicate(pattern, create_relationship_ready_value(ready), params, create_relationship_ready_work(ready))
+          )
+      )
+
+# the relationship from the work's current node to the target node
+def create_relationship(
+  work: CypherCreateWork,
+  +pattern: A.CypherRelationshipPattern,
+  +id: String,
+  +kind: String,
+  +target: String,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<CypherCreateWork>:
+  match work:
+    case cypher_create_work{_, _, _, _, None{}, _}:
+      R.eval_error{R.runtime_parse_error{"CREATE relationship has no source node", 0}}
+    case cypher_create_work{+db, +env, +next_node_id, +next_relationship_id, Some{A.cypher_node_value{+source_id, +labels, +properties}}, +path}:
+      R.eval_bind(
+        Unit,
+        CypherCreateWork,
+        create_relationship_variable_available(pattern, env),
+        _ =>
+          +relationship : A.CypherRelationshipValue = create_relationship_value(create_relationship_direction(pattern), id, kind, source_id, target)
+          +current : Maybe<&2, A.CypherNodeValue> = Some{A.cypher_node_value{source_id, labels, properties}}
+          create_relationship_properties(pattern, relationship, params, create_add_relationship(pattern, relationship, cypher_create_work{db, env, next_node_id, next_relationship_id, current, path}))
+      )
+
+# --- The pattern ----------------------------------------------------------------
+
+# one segment: its node's id is reserved first (the relationship points at it),
+# then the relationship is created, then the node
+def create_segment_work(
+  range_allowed: Bool,
+  +relationship: A.CypherRelationshipPattern,
+  +kinds: List<&2, String>,
+  +node: A.CypherNodePattern,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match range_allowed:
+    case False{}:
+      R.eval_error{create_range_error()}
+    case True{}:
+      R.eval_bind(
+        String,
+        CypherCreateWork,
+        create_relationship_kind(kinds),
+        kind =>
+          R.eval_bind(
+            CypherNodeReservation,
+            CypherCreateWork,
+            create_reserve_node(work, node),
+            +reservation =>
+              R.eval_bind(
+                U32,
+                CypherCreateWork,
+                create_counter_succ(create_reservation_next_relationship_id(reservation)),
+                next_relationship_id =>
+                  R.eval_bind(
+                    Unit,
+                    CypherCreateWork,
+                    create_check_segment_names(reservation, relationship, node),
+                    _ =>
+                      +reserved_work : CypherCreateWork = cypher_create_work{
+                        create_reservation_db(reservation),
+                        create_reservation_env(reservation),
+                        create_reservation_next_node_id(reservation),
+                        next_relationship_id,
+                        create_reservation_current(reservation),
+                        create_reservation_path(reservation),
+                      }
                       R.eval_bind(
                         CypherCreateWork,
-                        CypherCreateState,
-                        create_bind_path_work(work, name),
-                        next_work => create_go(next_fuel, params, create_tasks_mode{rest, next_work})
+                        CypherCreateWork,
+                        create_relationship(reserved_work, relationship, create_relationship_id(create_reservation_next_relationship_id(reservation)), kind, create_reservation_target(reservation), params),
+                        +linked => create_node(node, create_reservation_new_id(reservation), params, linked)
                       )
-
-                case create_chain_task{chain}:
-                  match chain:
-                    case A.cypher_pattern_chain{start, segments}:
-                      R.eval_bind(
-                        CypherNodeReservation,
-                        CypherCreateState,
-                        create_reserve_node(work, start),
-                        +reservation => create_go(
-                          next_fuel,
-                          params,
-                          create_tasks_mode{
-                            create_node_task{start, create_reservation_new_id(reservation)} <>
-                            create_segments_task{segments} <>
-                            rest,
-                            create_reservation_work(reservation),
-                          }
-                        )
-                      )
-
-                case create_segments_task{segments}:
-                  match segments:
-                    case Nil{}:
-                      create_go(next_fuel, params, create_tasks_mode{rest, work})
-                    case segment <> remaining:
-                      create_go(next_fuel, params, create_tasks_mode{create_segment_task{segment} <> create_segments_task{remaining} <> rest, work})
-
-                case create_segment_task{segment}:
-                  match segment:
-                    case A.cypher_relationship_segment{relationship, node}:
-                      match relationship:
-                        case A.cypher_relationship_pattern{_, relationship_variable, kinds, range, _, _}:
-                          Bool.pick(
-                            R.CypherEval<CypherCreateState>,
-                            create_range_allowed(range),
-                            R.eval_bind(
-                              String,
-                              CypherCreateState,
-                              create_relationship_kind(kinds),
-                              kind =>
-                                R.eval_bind(
-                                  CypherNodeReservation,
-                                  CypherCreateState,
-                                  create_reserve_node(work, node),
-                                  +reservation =>
-                                    R.eval_bind(
-                                      U32,
-                                      CypherCreateState,
-                                      create_counter_succ(create_reservation_next_relationship_id(reservation)),
-                                      next_relationship_id =>
-                                        R.eval_bind(
-                                          Unit,
-                                          CypherCreateState,
-                                          create_check_segment_names(reservation, relationship, node),
-                                          _ =>
-                                            +next_work : CypherCreateWork = cypher_create_work{
-                                              create_reservation_db(reservation),
-                                              create_reservation_env(reservation),
-                                              create_reservation_next_node_id(reservation),
-                                              next_relationship_id,
-                                              create_reservation_current(reservation),
-                                              create_reservation_path(reservation),
-                                            }
-                                            create_go(
-                                              next_fuel,
-                                              params,
-                                              create_tasks_mode{
-                                                create_relationship_task{relationship, create_relationship_id(create_reservation_next_relationship_id(reservation)), kind, create_reservation_target(reservation)} <>
-                                                create_node_task{node, create_reservation_new_id(reservation)} <>
-                                                rest,
-                                                next_work,
-                                              }
-                                            )
-                                        )
-                                    )
-                                )
-                            ),
-                            R.eval_error{create_range_error()}
-                          )
-
-                case create_node_task{pattern, reserved_id}:
-                  match pattern:
-                    case A.cypher_node_pattern{variable, labels, properties, _}:
-                      match variable:
-                        case None{}:
-                          match reserved_id:
-                            case Some{id}:
-                              +node : A.CypherNodeValue = A.cypher_node_value{id, labels, Nil{}}
-                              +next_work : CypherCreateWork = create_add_node(pattern, node, work)
-                              create_go(next_fuel, params, create_node_properties_mode{pattern, reserved_id, node, rest, next_work})
-                            case None{}:
-                              R.eval_error{R.runtime_parse_error{"internal CREATE node reservation error", 0}}
-                        case Some{name}:
-                          match reserved_id:
-                            case Some{id}:
-                              +node : A.CypherNodeValue = A.cypher_node_value{id, labels, Nil{}}
-                              +next_work : CypherCreateWork = create_add_node(pattern, node, work)
-                              create_go(next_fuel, params, create_node_properties_mode{pattern, reserved_id, node, rest, next_work})
-                            case None{}:
-                              Bool.pick(
-                                R.CypherEval<CypherCreateState>,
-                                Bool.or(create_labels_present(labels), create_properties_present(properties)),
-                                R.eval_error{R.runtime_variable_bound{name}},
-                                R.runtime_maybe_fold(
-                                  A.CypherValue,
-                                  R.CypherEval<CypherCreateState>,
-                                  R.env_get(name, create_work_env(work)),
-                                  R.eval_error{R.runtime_unbound_variable{name}},
-                                  value =>
-                                    R.eval_bind(
-                                      A.CypherNodeValue,
-                                      CypherCreateState,
-                                      create_bound_node_value(value, create_work_db(work)),
-                                      node => create_go(next_fuel, params, create_node_properties_mode{pattern, reserved_id, node, rest, work})
-                                    )
-                                )
-                              )
-
-                case create_relationship_task{pattern, id, kind, target}:
-                  match work:
-                    case cypher_create_work{db, env, next_node_id, next_relationship_id, current, path}:
-                      match current:
-                        case None{}:
-                          R.eval_error{R.runtime_parse_error{"CREATE relationship has no source node", 0}}
-                        case Some{source}:
-                          match source:
-                            case A.cypher_node_value{source_id, _, _}:
-                              R.eval_bind(
-                                Unit,
-                                CypherCreateState,
-                                create_relationship_variable_available(pattern, env),
-                                _ =>
-                                  +relationship : A.CypherRelationshipValue = create_relationship_value(create_relationship_direction(pattern), id, kind, source_id, target)
-                                  +next_work : CypherCreateWork = create_add_relationship(pattern, relationship, cypher_create_work{db, env, next_node_id, next_relationship_id, current, path})
-                                  create_go(next_fuel, params, create_relationship_properties_mode{pattern, relationship, rest, next_work})
-                              )
-
-        case create_node_properties_mode{pattern, reserved_id, node, tasks, work}:
-          match pattern:
-            case A.cypher_node_pattern{_, _, properties, _}:
-              match properties:
-                case None{}:
-                  create_go(next_fuel, params, create_node_predicate_mode{pattern, node, tasks, work})
-                case Some{expression}:
-                  create_go(next_fuel, params, create_node_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, reserved_id, node, tasks, work})
-
-        case create_node_properties_after{result, pattern, reserved_id, node, tasks, work}:
-          R.eval_bind(
-            List<&2, A.CypherMapEntry>,
-            CypherCreateState,
-            R.eval_bind(
-              A.CypherValue,
-              List<&2, A.CypherMapEntry>,
-              result,
-              create_property_entries
-            ),
-            entries =>
-              R.eval_bind(
-                CypherNodePropertyResult,
-                CypherCreateState,
-                create_apply_node_properties(work, pattern, reserved_id, node, entries),
-                +ready => create_go(next_fuel, params, create_node_predicate_mode{pattern, create_node_ready_node(ready), tasks, create_node_ready_work(ready)})
+                  )
               )
           )
+      )
 
-        case create_node_predicate_mode{pattern, node, tasks, work}:
-          match pattern:
-            case A.cypher_node_pattern{_, _, _, predicate}:
-              match predicate:
-                case None{}:
-                  +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), Some{node}, A.cypher_node{node} <> create_work_path(work)}
-                  create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
-                case Some{expression}:
-                  create_go(next_fuel, params, create_node_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, node, tasks, work})
+def create_segments(
+  segments: List<&2, A.CypherRelationshipSegment>,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match segments:
+    case Nil{}:
+      R.eval_ok{work}
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+direction, +variable, +kinds, +range, +properties, +predicate}, node} <> rest:
+      R.eval_bind(
+        CypherCreateWork,
+        CypherCreateWork,
+        create_segment_work(create_range_allowed(range), A.cypher_relationship_pattern{direction, variable, kinds, range, properties, predicate}, kinds, node, params, work),
+        +next_work => create_segments(rest, params, next_work)
+      )
 
-        case create_node_predicate_after{result, pattern, node, tasks, work}:
+def create_chain(
+  chain: A.CypherPatternChain,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match chain:
+    case A.cypher_pattern_chain{+start, segments}:
+      R.eval_bind(
+        CypherNodeReservation,
+        CypherCreateWork,
+        create_reserve_node(work, start),
+        +reservation =>
           R.eval_bind(
-            Unit,
-            CypherCreateState,
-            R.eval_bind(
-              A.CypherValue,
-              Unit,
-              result,
-              value => create_predicate_value("node", value)
-            ),
-            _ =>
-              +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), Some{node}, A.cypher_node{node} <> create_work_path(work)}
-              create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
+            CypherCreateWork,
+            CypherCreateWork,
+            create_node(start, create_reservation_new_id(reservation), params, create_reservation_work(reservation)),
+            +next_work => create_segments(segments, params, next_work)
           )
+      )
 
-        case create_relationship_properties_mode{pattern, relationship, tasks, work}:
-          match pattern:
-            case A.cypher_relationship_pattern{_, _, _, _, properties, _}:
-              match properties:
-                case None{}:
-                  create_go(next_fuel, params, create_relationship_predicate_mode{pattern, relationship, tasks, work})
-                case Some{expression}:
-                  create_go(next_fuel, params, create_relationship_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, relationship, tasks, work})
+# the end of a part: a named one binds its path; the next part starts afresh
+def create_part_end(variable: Maybe<&2, String>, +work: CypherCreateWork) -> R.CypherEval<CypherCreateWork>:
+  match variable:
+    case None{}:
+      R.eval_ok{cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), None{}, Nil{}}}
+    case Some{name}:
+      create_bind_path_work(work, name)
 
-        case create_relationship_properties_after{result, pattern, relationship, tasks, work}:
-          R.eval_bind(
-            List<&2, A.CypherMapEntry>,
-            CypherCreateState,
-            R.eval_bind(
-              A.CypherValue,
-              List<&2, A.CypherMapEntry>,
-              result,
-              create_property_entries
-            ),
-            entries =>
-              R.eval_bind(
-                CypherRelationshipPropertyResult,
-                CypherCreateState,
-                create_apply_relationship_properties(work, pattern, relationship, entries),
-                +ready => create_go(next_fuel, params, create_relationship_predicate_mode{pattern, create_relationship_ready_value(ready), tasks, create_relationship_ready_work(ready)})
-              )
-          )
+def create_part(
+  part: A.CypherPatternPart,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match part:
+    case A.pattern_part_anonymous{chain}:
+      R.eval_bind(CypherCreateWork, CypherCreateWork, create_chain(chain, params, work), +next_work => create_part_end(None{}, next_work))
+    case A.pattern_part_named{variable, chain}:
+      R.eval_bind(CypherCreateWork, CypherCreateWork, create_chain(chain, params, work), +next_work => create_part_end(Some{variable}, next_work))
+    # shortestPath(...) cannot be created
+    case A.pattern_part_shortest{_, _, _}:
+      R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidSyntax"}}
 
-        case create_relationship_predicate_mode{pattern, relationship, tasks, work}:
-          match pattern:
-            case A.cypher_relationship_pattern{_, _, _, _, _, predicate}:
-              match predicate:
-                case None{}:
-                  +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), create_work_current(work), A.cypher_relationship{relationship} <> create_work_path(work)}
-                  create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
-                case Some{expression}:
-                  create_go(next_fuel, params, create_relationship_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, relationship, tasks, work})
-
-        case create_relationship_predicate_after{result, pattern, relationship, tasks, work}:
-          R.eval_bind(
-            Unit,
-            CypherCreateState,
-            R.eval_bind(
-              A.CypherValue,
-              Unit,
-              result,
-              value => create_predicate_value("relationship", value)
-            ),
-            _ =>
-              +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), create_work_current(work), A.cypher_relationship{relationship} <> create_work_path(work)}
-              create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
-          )
+def create_parts(
+  parts: List<&2, A.CypherPatternPart>,
+  +params: List<&2, R.CypherBinding>,
+  +work: CypherCreateWork
+) -> R.CypherEval<CypherCreateWork>:
+  match parts:
+    case Nil{}:
+      R.eval_ok{work}
+    case part <> rest:
+      R.eval_bind(CypherCreateWork, CypherCreateWork, create_part(part, params, work), +next_work => create_parts(rest, params, next_work))
 
 # --- Public API ---------------------------------------------------------------
 
@@ -986,20 +934,22 @@ def create_pattern_reversed(
   db: R.CypherDatabase,
   env: List<&2, R.CypherBinding>,
   params: List<&2, R.CypherBinding>,
-  fuel: Nat,
   +next_id: U32
 ) -> R.CypherEval<CypherCreateState>:
   match pattern:
     case A.cypher_pattern{parts}:
-      +work : CypherCreateWork = cypher_create_work{db, env, next_id, next_id, None{}, Nil{}}
-      create_go(fuel, params, create_tasks_mode{[create_parts_task{parts}], work})
+      R.eval_bind(
+        CypherCreateWork,
+        CypherCreateState,
+        create_parts(parts, params, cypher_create_work{db, env, next_id, next_id, None{}, Nil{}}),
+        work => R.eval_ok{create_finish_state(work)}
+      )
 
 def create_pattern(
   pattern: A.CypherPattern,
   db: R.CypherDatabase,
   env: List<&2, R.CypherBinding>,
   params: List<&2, R.CypherBinding>,
-  fuel: Nat,
   +next_id: U32
 ) -> R.CypherEval<CypherCreateState>:
-  reverse_create_state(create_pattern_reversed(pattern, reverse_database(db), env, params, fuel, next_id))
+  reverse_create_state(create_pattern_reversed(pattern, reverse_database(db), env, params, next_id))

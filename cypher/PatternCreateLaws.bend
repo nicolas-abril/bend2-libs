@@ -15,17 +15,7 @@ def pc_run(
   params: List<&2, R.CypherBinding>,
   next_id: U32
 ) -> R.CypherEval<C.CypherCreateState>:
-  C.create_pattern(pattern, db, env, params, 256n, next_id)
-
-def pc_run_fuel(
-  pattern: A.CypherPattern,
-  db: R.CypherDatabase,
-  env: List<&2, R.CypherBinding>,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat,
-  next_id: U32
-) -> R.CypherEval<C.CypherCreateState>:
-  C.create_pattern(pattern, db, env, params, fuel, next_id)
+  C.create_pattern(pattern, db, env, params, next_id)
 
 def pc_plain_node(variable: String) -> A.CypherNodePattern:
   A.cypher_node_pattern{Some{variable}, Nil{}, None{}, None{}}
@@ -43,13 +33,13 @@ def pc_single(variable: String) -> A.CypherPattern:
 def pc_create_second(first: C.CypherCreateState) -> R.CypherEval<C.CypherCreateState>:
   match first:
     case C.cypher_create_state{db, env, next_id}:
-      C.create_pattern(pc_single("b"), db, env, Nil{}, 256n, next_id)
+      C.create_pattern(pc_single("b"), db, env, Nil{}, next_id)
 
 def pc_create_twice() -> R.CypherEval<C.CypherCreateState>:
   R.eval_bind(
     C.CypherCreateState,
     C.CypherCreateState,
-    C.create_pattern(pc_single("a"), R.empty_database(), Nil{}, Nil{}, 256n, 0),
+    C.create_pattern(pc_single("a"), R.empty_database(), Nil{}, Nil{}, 0),
     first => pc_create_second(first)
   )
 
@@ -602,7 +592,6 @@ law create_empty_pattern_preserves_state:
     R.cypher_database{[E.sample_runtime_node()], Nil{}},
     [R.cypher_binding{"x", A.int(9)}],
     Nil{},
-    8n,
     5
   ) == R.eval_ok{C.cypher_create_state{
     R.cypher_database{[E.sample_runtime_node()], Nil{}},
@@ -846,28 +835,4 @@ law create_rejects_multiple_relationship_types:
   ) == R.eval_error{R.runtime_parse_error{"CREATE requires at most one relationship type", 0}} : R.CypherEval<C.CypherCreateState>}
 
 def create_rejects_multiple_relationship_types():
-  {==}
-
-law create_zero_fuel_is_error:
-  {pc_run_fuel(A.cypher_pattern{Nil{}}, R.empty_database(), Nil{}, Nil{}, 0n, 0) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<C.CypherCreateState>}
-
-def create_zero_fuel_is_error():
-  {==}
-
-law create_insufficient_task_fuel_is_error:
-  {pc_run_fuel(pc_single("a"), R.empty_database(), Nil{}, Nil{}, 1n, 0) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<C.CypherCreateState>}
-
-def create_insufficient_task_fuel_is_error():
-  {==}
-
-law create_insufficient_expression_fuel_is_error:
-  {pc_run_fuel(
-    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
-      A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"x", A.expr_literal{A.int(1)}}]}}, None{}},
-      Nil{}
-    }}]},
-    R.empty_database(), Nil{}, Nil{}, 2n, 0
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<C.CypherCreateState>}
-
-def create_insufficient_expression_fuel_is_error():
   {==}

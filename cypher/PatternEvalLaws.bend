@@ -12,7 +12,7 @@ def fixture_match(
   pattern: A.CypherPattern,
   db: R.CypherDatabase
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  PE.match_pattern(pattern, db, Nil{}, Nil{}, 256n)
+  PE.match_pattern(pattern, db, Nil{}, Nil{})
 
 def fixture_right(
   variable: Maybe<&2, String>,
@@ -64,8 +64,7 @@ law empty_pattern_preserves_environment:
     A.cypher_pattern{Nil{}},
     R.empty_database(),
     [R.cypher_binding{"x", A.int(7)}],
-    Nil{},
-    8n
+    Nil{}
   ) == R.eval_ok{[[R.cypher_binding{"x", A.int(7)}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def empty_pattern_preserves_environment():
@@ -111,8 +110,7 @@ law property_patterns_use_parameters:
     }}]},
     single_edge_database(),
     Nil{},
-    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}],
-    128n
+    [R.cypher_binding{"wanted", A.cypher_string{"Ada"}}]
   ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_a()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def property_patterns_use_parameters():
@@ -246,8 +244,7 @@ law incoming_environment_is_a_consistency_constraint:
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
     single_edge_database(),
     [R.cypher_binding{"a", A.cypher_node{line_b()}}],
-    Nil{},
-    128n
+    Nil{}
   ) == R.eval_ok{[[R.cypher_binding{"a", A.cypher_node{line_b()}}]]} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def incoming_environment_is_a_consistency_constraint():
@@ -258,8 +255,7 @@ law incoming_environment_mismatch_has_no_match:
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
     R.cypher_database{[line_a()], Nil{}},
     [R.cypher_binding{"a", A.cypher_node{line_b()}}],
-    Nil{},
-    128n
+    Nil{}
   ) == R.eval_ok{Nil{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def incoming_environment_mismatch_has_no_match():
@@ -499,29 +495,10 @@ law missing_pattern_parameter_is_an_error:
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_map{[A.cypher_map_entry_expr{"name", A.expr_parameter{"missing"}}]}}, None{}}, Nil{}}}]},
     R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}},
     Nil{},
-    Nil{},
-    128n
+    Nil{}
   ) == R.eval_error{R.runtime_missing_parameter{"missing"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def missing_pattern_parameter_is_an_error():
-  {==}
-
-law zero_fuel_is_an_error:
-  {PE.match_pattern(A.cypher_pattern{Nil{}}, R.empty_database(), Nil{}, Nil{}, 0n) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
-
-def zero_fuel_is_an_error():
-  {==}
-
-law insufficient_fuel_is_an_error:
-  {PE.match_pattern(
-    A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{any_node("a"), Nil{}}}]},
-    R.cypher_database{[line_a()], Nil{}},
-    Nil{},
-    Nil{},
-    1n
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
-
-def insufficient_fuel_is_an_error():
   {==}
 
 law dangling_relationship_endpoint_is_an_error:

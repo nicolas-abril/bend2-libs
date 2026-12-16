@@ -9,8 +9,7 @@ import ./BasicUpdateEval.bend as B
 # Complete immutable openCypher updating-clause sequencing.
 #
 # Public entry points:
-#   apply_updating_clause(clause, state, params, fuel)
-#   apply_updating_clauses(clauses, state, params, fuel)
+#   apply_updating_clauses(clauses, state, params)
 #
 # CypherUpdateState threads the graph, the ordered row environments, and the
 # next deterministic entity-id suffix through every clause. CREATE and MERGE
@@ -18,137 +17,18 @@ import ./BasicUpdateEval.bend as B
 # PatternEval, otherwise it creates the pattern, then runs only the matching ON
 # CREATE/ON MATCH SET actions. SET, REMOVE, and DELETE delegate to
 # BasicUpdateEval. FOREACH evaluates its list per row and runs nested updating
-# clauses through this same state machine while keeping loop-local bindings out
+# clauses through the same recursion while keeping loop-local bindings out
 # of the surrounding row environment.
 #
-# All evaluator recursion goes through the single fuel-first update_go machine.
-# There is no mutual recursion, unsafe code, IO, clock access, or mutation.
+# The recursion (update_go) is structural on the clauses; CREATE and MERGE walk
+# the rows in loops of their own. There is no mutual recursion, unsafe code,
+# IO, clock access, or mutation.
 
 type CypherUpdateState is Data:
   cypher_update_state{
     db: R.CypherDatabase,
     rows: List<&2, List<&2, R.CypherBinding>>,
     next_id: U32,
-  }
-
-type CypherUpdateMode is Data:
-  update_clauses_mode{
-    clauses: List<&2, A.CypherUpdatingClause>,
-    state: CypherUpdateState,
-  }
-  update_create_rows_mode{
-    pattern: A.CypherPattern,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_create_row_after{
-    result: R.CypherEval<C.CypherCreateState>,
-    pattern: A.CypherPattern,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_merge_rows_mode{
-    pattern: A.CypherPattern,
-    actions: List<&2, A.CypherMergeAction>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_merge_match_after{
-    result: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-    pattern: A.CypherPattern,
-    env: List<&2, R.CypherBinding>,
-    actions: List<&2, A.CypherMergeAction>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_merge_create_after{
-    result: R.CypherEval<C.CypherCreateState>,
-    pattern: A.CypherPattern,
-    actions: List<&2, A.CypherMergeAction>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_merge_actions_mode{
-    items: List<&2, A.CypherSetItem>,
-    env: List<&2, R.CypherBinding>,
-    pattern: A.CypherPattern,
-    actions: List<&2, A.CypherMergeAction>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_merge_actions_after{
-    result: R.CypherEval<B.CypherUpdateState>,
-    pattern: A.CypherPattern,
-    actions: List<&2, A.CypherMergeAction>,
-    next_id: U32,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_basic_after{
-    result: R.CypherEval<B.CypherUpdateState>,
-    next_id: U32,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_foreach_rows_mode{
-    variable: String,
-    list: A.CypherExpr,
-    updates: List<&2, A.CypherUpdatingClause>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_foreach_list_after{
-    result: R.CypherEval<A.CypherValue>,
-    variable: String,
-    list: A.CypherExpr,
-    updates: List<&2, A.CypherUpdatingClause>,
-    env: List<&2, R.CypherBinding>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_foreach_items_mode{
-    variable: String,
-    list: A.CypherExpr,
-    updates: List<&2, A.CypherUpdatingClause>,
-    items: List<&2, A.CypherValue>,
-    scope: List<&2, R.CypherBinding>,
-    row_env: List<&2, R.CypherBinding>,
-    db: R.CypherDatabase,
-    next_id: U32,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
-  }
-  update_foreach_item_after{
-    result: R.CypherEval<CypherUpdateState>,
-    variable: String,
-    list: A.CypherExpr,
-    updates: List<&2, A.CypherUpdatingClause>,
-    items: List<&2, A.CypherValue>,
-    scope: List<&2, R.CypherBinding>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    acc: List<&2, List<&2, R.CypherBinding>>,
-    rest: List<&2, A.CypherUpdatingClause>,
   }
 
 # --- MERGE property maps ------------------------------------------------------
@@ -197,8 +77,7 @@ def merge_match_pattern(
   +pattern: A.CypherPattern,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   R.eval_bind(
     A.CypherValue,
@@ -208,26 +87,17 @@ def merge_match_pattern(
       R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
       merge_props_have_null(value),
       R.eval_error{R.runtime_semantic_error{"SemanticError", "MergeReadOwnWrites"}},
-      P.match_pattern(pattern, db, env, params, fuel)
+      P.match_pattern(pattern, db, env, params)
     )
   )
 
 # --- Total state and scope helpers -------------------------------------------
 
-def list_is_empty(
-  ~A: Data,
-  +items: List<&2, A>
-) -> Bool:
-  match items:
-    case Nil{}:
-      True{}
-    case _:
-      False{}
-
 def merge_action_items(
   +on_create: Bool,
   +actions: List<&2, A.CypherMergeAction>
-) -> List<&2, A.CypherSetItem>:  match actions:
+) -> List<&2, A.CypherSetItem>:
+  match actions:
     case Nil{}:
       Nil{}
     case A.merge_on_create{items} <> rest:
@@ -290,253 +160,261 @@ def restore_loop_variable(
     original => restore_loop_variable_go(variable, original, env, Nil{})
   )
 
-# --- Single fuel-first updating state machine --------------------------------
+# --- CREATE and MERGE over the rows ------------------------------------------
 
-def update_go(
-  +fuel: Nat,
-  +params: List<&2, R.CypherBinding>,
-  +mode: CypherUpdateMode
+def created_then(
+  result: R.CypherEval<C.CypherCreateState>,
+  next: R.CypherDatabase -> U32 -> List<&2, R.CypherBinding> -> R.CypherEval<CypherUpdateState>
 ) -> R.CypherEval<CypherUpdateState>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match mode:
-        case update_clauses_mode{clauses, state}:
-          match clauses:
-            case Nil{}:
-              R.eval_ok{state}
-            case clause <> rest:
-              match clause:
-                case A.clause_create{pattern}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_create_rows_mode{pattern, rows, C.reverse_database(db), next_id, Nil{}, rest})
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{C.cypher_create_state{db, env, next_id}}:
+      next(db, next_id, env)
 
-                case A.clause_merge{pattern, actions}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_merge_rows_mode{pattern, actions, rows, db, next_id, Nil{}, rest})
+def merged_then(
+  result: R.CypherEval<CypherUpdateState>,
+  next: R.CypherDatabase -> U32 -> List<&2, List<&2, R.CypherBinding>> -> R.CypherEval<CypherUpdateState>
+) -> R.CypherEval<CypherUpdateState>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{cypher_update_state{db, rows, next_id}}:
+      next(db, next_id, rows)
 
-                case A.clause_set{items}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_basic_after{
-                        B.apply_set_clause(items, B.cypher_update_state{db, rows}, params, next_fuel),
-                        next_id,
-                        rest,
-                      })
+# the database stays reversed while the clause runs (C.create_pattern_reversed);
+# acc: the rows done, newest first
+def create_rows(
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +pattern: A.CypherPattern,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{cypher_update_state{C.reverse_database(db), List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}}
+    case env <> remaining:
+      created_then(
+        C.create_pattern_reversed(pattern, db, env, params, next_id),
+        created_db => created_next_id => created_env => create_rows(remaining, pattern, created_db, created_next_id, params, created_env <> acc)
+      )
 
-                case A.clause_remove{items}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_basic_after{
-                        B.apply_remove_clause(items, B.cypher_update_state{db, rows}, params, next_fuel),
-                        next_id,
-                        rest,
-                      })
+# the row an action list ran on
+def merge_acted(
+  result: R.CypherEval<B.CypherUpdateState>,
+  next_id: U32,
+  acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{B.cypher_update_state{db, [env]}}:
+      R.eval_ok{cypher_update_state{db, env <> acc, next_id}}
+    case R.eval_ok{B.cypher_update_state{_, _}}:
+      R.eval_error{R.runtime_transaction_error{"internal MERGE action row error"}}
 
-                case A.clause_delete{detach, expressions}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_basic_after{
-                        B.apply_delete_clause(detach, expressions, B.cypher_update_state{db, rows}, params, next_fuel),
-                        next_id,
-                        rest,
-                      })
+# a merged row's ON CREATE / ON MATCH items; without any, the rows are kept()
+def merge_actions(
+  items: List<&2, A.CypherSetItem>,
+  env: List<&2, R.CypherBinding>,
+  db: R.CypherDatabase,
+  next_id: U32,
+  params: List<&2, R.CypherBinding>,
+  acc: List<&2, List<&2, R.CypherBinding>>,
+  kept: Unit -> List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match items:
+    case Nil{}:
+      R.eval_ok{cypher_update_state{db, kept(Unit{}), next_id}}
+    case item <> rest:
+      merge_acted(B.apply_set_clause(item <> rest, B.cypher_update_state{db, [env]}, params), next_id, acc)
 
-                case A.clause_foreach{variable, list, updates}:
-                  match state:
-                    case cypher_update_state{db, rows, next_id}:
-                      update_go(next_fuel, params, update_foreach_rows_mode{variable, list, updates, rows, db, next_id, Nil{}, rest})
+def merge_row_matched(
+  matches: List<&2, List<&2, R.CypherBinding>>,
+  +env: List<&2, R.CypherBinding>,
+  +pattern: A.CypherPattern,
+  +actions: List<&2, A.CypherMergeAction>,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match matches:
+    case Nil{}:
+      created_then(
+        C.create_pattern(pattern, db, env, params, next_id),
+        created_db => created_next_id => +created_env => merge_actions(merge_action_items(True{}, actions), created_env, created_db, created_next_id, params, acc, _ => created_env <> acc)
+      )
+    case +matched_env <> rest_matches:
+      merge_actions(
+        merge_action_items(False{}, actions),
+        matched_env,
+        db,
+        next_id,
+        params,
+        acc,
+        _ => List.append(&2, List<&2, R.CypherBinding>, acc, matched_env <> rest_matches)
+      )
 
-        # the database stays reversed while the clause runs (C.create_pattern_reversed)
-        case update_create_rows_mode{pattern, rows, db, next_id, acc, rest}:
-          match rows:
-            case Nil{}:
-              +state : CypherUpdateState = cypher_update_state{C.reverse_database(db), List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}
-              update_go(next_fuel, params, update_clauses_mode{rest, state})
-            case env <> remaining:
-              update_go(next_fuel, params, update_create_row_after{
-                C.create_pattern_reversed(pattern, db, env, params, next_fuel, next_id),
-                pattern,
-                remaining,
-                acc,
-                rest,
-              })
+# acc: the rows done, newest first
+def merge_rows(
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +pattern: A.CypherPattern,
+  +actions: List<&2, A.CypherMergeAction>,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<CypherUpdateState>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}}
+    case +env <> remaining:
+      merged_then(
+        R.eval_bind(
+          List<&2, List<&2, R.CypherBinding>>,
+          CypherUpdateState,
+          merge_match_pattern(pattern, db, env, params),
+          matches => merge_row_matched(matches, env, pattern, actions, db, next_id, params, acc)
+        ),
+        merged_db => merged_next_id => merged_acc => merge_rows(remaining, pattern, actions, merged_db, merged_next_id, params, merged_acc)
+      )
 
-        case update_create_row_after{result, pattern, rows, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{C.cypher_create_state{db, env, next_id}}:
-              update_go(next_fuel, params, update_create_rows_mode{pattern, rows, db, next_id, env <> acc, rest})
+# --- The clauses --------------------------------------------------------------
 
-        case update_merge_rows_mode{pattern, actions, rows, db, next_id, acc, rest}:
-          match rows:
-            case Nil{}:
-              +state : CypherUpdateState = cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}
-              update_go(next_fuel, params, update_clauses_mode{rest, state})
-            case env <> remaining:
-              update_go(next_fuel, params, update_merge_match_after{
-                merge_match_pattern(pattern, db, env, params, next_fuel),
-                pattern,
-                env,
-                actions,
-                remaining,
-                db,
-                next_id,
-                acc,
-                rest,
-              })
+def basic_state(result: R.CypherEval<B.CypherUpdateState>, next_id: U32) -> R.CypherEval<CypherUpdateState>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{B.cypher_update_state{db, rows}}:
+      R.eval_ok{cypher_update_state{db, rows, next_id}}
 
-        case update_merge_match_after{result, pattern, env, actions, rows, db, next_id, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{Nil{}}:
-              update_go(next_fuel, params, update_merge_create_after{
-                C.create_pattern(pattern, db, env, params, next_fuel, next_id),
-                pattern,
-                actions,
-                rows,
-                acc,
-                rest,
-              })
-            case R.eval_ok{matched_env <> rest_matches}:
-              +items = merge_action_items(False{}, actions)
-              update_go(next_fuel, params, Bool.pick(CypherUpdateMode, list_is_empty(A.CypherSetItem, items), update_merge_rows_mode{
-                    pattern,
-                    actions,
-                    rows,
-                    db,
-                    next_id,
-                    List.append(&2, List<&2, R.CypherBinding>, acc, matched_env <> rest_matches),
-                    rest,
-                  }, update_merge_actions_mode{items, matched_env, pattern, actions, db, next_id, rows, acc, rest}))
+def foreach_list(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<List<&2, A.CypherValue>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_list{items}}:
+      R.eval_ok{items}
+    case R.eval_ok{actual}:
+      R.eval_error{R.runtime_type_error{"list", R.value_type(actual)}}
 
-        case update_merge_create_after{result, pattern, actions, rows, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{C.cypher_create_state{db, env, next_id}}:
-              +items = merge_action_items(True{}, actions)
-              update_go(next_fuel, params, Bool.pick(CypherUpdateMode, list_is_empty(A.CypherSetItem, items), update_merge_rows_mode{pattern, actions, rows, db, next_id, env <> acc, rest}, update_merge_actions_mode{items, env, pattern, actions, db, next_id, rows, acc, rest}))
+# goes on from the one row a FOREACH body ran on
+def foreach_row(
+  result: R.CypherEval<CypherUpdateState>,
+  next: R.CypherDatabase -> U32 -> List<&2, R.CypherBinding> -> R.CypherEval<CypherUpdateState>
+) -> R.CypherEval<CypherUpdateState>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{cypher_update_state{db, [env], next_id}}:
+      next(db, next_id, env)
+    case R.eval_ok{cypher_update_state{_, _, _}}:
+      R.eval_error{R.runtime_transaction_error{"internal FOREACH row error"}}
 
-        case update_merge_actions_mode{items, env, pattern, actions, db, next_id, rows, acc, rest}:
-          update_go(next_fuel, params, update_merge_actions_after{
-            B.apply_set_clause(items, B.cypher_update_state{db, [env]}, params, next_fuel),
-            pattern,
-            actions,
-            next_id,
-            rows,
-            acc,
-            rest,
-          })
+type CypherUpdateMode is Data:
+  # run the clauses
+  update_run{state: CypherUpdateState}
+  # the first clause, a FOREACH, over the rows left; acc: the rows done, newest first
+  update_foreach_rows{db: R.CypherDatabase, next_id: U32, acc: List<&2, List<&2, R.CypherBinding>>}
+  # its body for the items left of one row; scope: the row as it was
+  update_foreach_items{scope: List<&2, R.CypherBinding>, env: List<&2, R.CypherBinding>, db: R.CypherDatabase, next_id: U32}
 
-        case update_merge_actions_after{result, pattern, actions, next_id, rows, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{B.cypher_update_state{db, [env]}}:
-              update_go(next_fuel, params, update_merge_rows_mode{pattern, actions, rows, db, next_id, env <> acc, rest})
-            case R.eval_ok{B.cypher_update_state{_, _}}:
-              R.eval_error{R.runtime_transaction_error{"internal MERGE action row error"}}
+# The clauses in order, a structural recursion read left to right (clauses,
+# turn, rows, items): going on, and running a FOREACH's body, are calls on
+# fewer clauses. A FOREACH is entered by a call with turn 0n (turn shrinks from
+# 1n) holding the rows; each row and each item of its list is then a tail call
+# with fewer of them. Every other call passes turn 1n and no rows or items.
+def update_go(
+  clauses: List<&2, A.CypherUpdatingClause>,
+  +turn: Nat,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  items: List<&2, A.CypherValue>,
+  mode: CypherUpdateMode,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<CypherUpdateState>:
+  match clauses turn rows items mode:
+    case Nil{} _ _ _ update_run{state}:
+      R.eval_ok{state}
+    case A.clause_create{pattern} <> rest _ _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      R.eval_bind(
+        CypherUpdateState,
+        CypherUpdateState,
+        create_rows(state_rows, pattern, C.reverse_database(db), next_id, params, Nil{}),
+        next => update_go(rest, 1n, Nil{}, Nil{}, update_run{next}, params)
+      )
+    case A.clause_merge{pattern, actions} <> rest _ _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      R.eval_bind(
+        CypherUpdateState,
+        CypherUpdateState,
+        merge_rows(state_rows, pattern, actions, db, next_id, params, Nil{}),
+        next => update_go(rest, 1n, Nil{}, Nil{}, update_run{next}, params)
+      )
+    case A.clause_set{set_items} <> rest _ _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      R.eval_bind(
+        CypherUpdateState,
+        CypherUpdateState,
+        basic_state(B.apply_set_clause(set_items, B.cypher_update_state{db, state_rows}, params), next_id),
+        next => update_go(rest, 1n, Nil{}, Nil{}, update_run{next}, params)
+      )
+    case A.clause_remove{remove_items} <> rest _ _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      R.eval_bind(
+        CypherUpdateState,
+        CypherUpdateState,
+        basic_state(B.apply_remove_clause(remove_items, B.cypher_update_state{db, state_rows}, params), next_id),
+        next => update_go(rest, 1n, Nil{}, Nil{}, update_run{next}, params)
+      )
+    case A.clause_delete{detach, expressions} <> rest _ _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      R.eval_bind(
+        CypherUpdateState,
+        CypherUpdateState,
+        basic_state(B.apply_delete_clause(detach, expressions, B.cypher_update_state{db, state_rows}, params), next_id),
+        next => update_go(rest, 1n, Nil{}, Nil{}, update_run{next}, params)
+      )
+    case A.clause_foreach{variable, list, updates} <> rest 1n+left _ _ update_run{cypher_update_state{db, state_rows, next_id}}:
+      update_go(A.clause_foreach{variable, list, updates} <> rest, left, state_rows, Nil{}, update_foreach_rows{db, next_id, Nil{}}, params)
 
-        case update_basic_after{result, next_id, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{B.cypher_update_state{db, rows}}:
-              +state : CypherUpdateState = cypher_update_state{db, rows, next_id}
-              update_go(next_fuel, params, update_clauses_mode{rest, state})
-
-        case update_foreach_rows_mode{variable, list, updates, rows, db, next_id, acc, rest}:
-          match rows:
-            case Nil{}:
-              +state : CypherUpdateState = cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}
-              update_go(next_fuel, params, update_clauses_mode{rest, state})
-            case env <> remaining:
-              update_go(next_fuel, params, update_foreach_list_after{
-                E.eval(list, db, env, params),
-                variable,
-                list,
-                updates,
-                env,
-                remaining,
-                db,
-                next_id,
-                acc,
-                rest,
-              })
-
-        case update_foreach_list_after{result, variable, list, updates, env, rows, db, next_id, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{A.cypher_list{items}}:
-              update_go(next_fuel, params, update_foreach_items_mode{
-                variable,
-                list,
-                updates,
-                items,
-                env,
-                env,
-                db,
-                next_id,
-                rows,
-                acc,
-                rest,
-              })
-            case R.eval_ok{actual}:
-              R.eval_error{R.runtime_type_error{"list", R.value_type(actual)}}
-
-        case update_foreach_items_mode{variable, list, updates, items, scope, row_env, db, next_id, rows, acc, rest}:
-          match items:
-            case Nil{}:
-              update_go(next_fuel, params, update_foreach_rows_mode{variable, list, updates, rows, db, next_id, row_env <> acc, rest})
-            case item <> remaining:
-              +bound_env = R.env_set(variable, item, row_env)
-              +nested_state : CypherUpdateState = cypher_update_state{db, [bound_env], next_id}
-              update_go(next_fuel, params, update_foreach_item_after{
-                update_go(next_fuel, params, update_clauses_mode{updates, nested_state}),
-                variable,
-                list,
-                updates,
-                remaining,
-                scope,
-                rows,
-                acc,
-                rest,
-              })
-
-        case update_foreach_item_after{result, variable, list, updates, items, scope, rows, acc, rest}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{cypher_update_state{db, [env], next_id}}:
-              +scoped_env = restore_scope(env, scope)
-              +restored_env = restore_loop_variable(variable, scoped_env, scope)
-              update_go(next_fuel, params, update_foreach_items_mode{
-                variable,
-                list,
-                updates,
-                items,
-                scope,
-                restored_env,
-                db,
-                next_id,
-                rows,
-                acc,
-                rest,
-              })
-            case R.eval_ok{cypher_update_state{_, _, _}}:
-              R.eval_error{R.runtime_transaction_error{"internal FOREACH row error"}}
+    case A.clause_foreach{_, _, _} <> rest _ Nil{} _ update_foreach_rows{db, next_id, acc}:
+      update_go(rest, 1n, Nil{}, Nil{}, update_run{cypher_update_state{db, List.reverse(&2, List<&2, R.CypherBinding>, acc), next_id}}, params)
+    case A.clause_foreach{+variable, +list, +updates} <> +rest _ +env <> +remaining _ update_foreach_rows{+db, +next_id, +acc}:
+      R.eval_bind(
+        List<&2, A.CypherValue>,
+        CypherUpdateState,
+        foreach_list(E.eval(list, db, env, params)),
+        values => foreach_row(
+          update_go(A.clause_foreach{variable, list, updates} <> rest, turn, remaining, values, update_foreach_items{env, env, db, next_id}, params),
+          row_db => row_next_id => row_env => update_go(
+            A.clause_foreach{variable, list, updates} <> rest,
+            turn,
+            remaining,
+            Nil{},
+            update_foreach_rows{row_db, row_next_id, row_env <> acc},
+            params
+          )
+        )
+      )
+    case A.clause_foreach{_, _, _} <> _ _ _ Nil{} update_foreach_items{_, env, db, next_id}:
+      R.eval_ok{cypher_update_state{db, [env], next_id}}
+    case A.clause_foreach{+variable, +list, +updates} <> +rest _ _ item <> +remaining update_foreach_items{+scope, env, db, next_id}:
+      foreach_row(
+        update_go(updates, 1n, Nil{}, Nil{}, update_run{cypher_update_state{db, [R.env_set(variable, item, env)], next_id}}, params),
+        item_db => item_next_id => item_env => update_go(
+          A.clause_foreach{variable, list, updates} <> rest,
+          turn,
+          rows,
+          remaining,
+          update_foreach_items{scope, restore_loop_variable(variable, restore_scope(item_env, scope), scope), item_db, item_next_id},
+          params
+        )
+      )
+    # no other call is made
+    case _ _ _ _ _:
+      R.eval_error{R.runtime_transaction_error{"internal updating clause error"}}
 
 def apply_updating_clauses(
   clauses: List<&2, A.CypherUpdatingClause>,
   state: CypherUpdateState,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat
+  params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<CypherUpdateState>:
-  update_go(fuel, params, update_clauses_mode{clauses, state})
+  update_go(clauses, 1n, Nil{}, Nil{}, update_run{state}, params)

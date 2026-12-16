@@ -92,40 +92,24 @@ def first_chain(pattern: A.CypherPattern) -> Maybe<&2, A.CypherPatternChain>:
             case A.pattern_part_shortest{_, _, chain}:
               Some{chain}
 
-type CypherPathMode is Data:
-  path_name_mode{
-    names: List<&2, String>,
-    env: List<&2, R.CypherBinding>,
-    acc: List<&2, A.CypherValue>,
-  }
-  path_binding_mode{
-    binding: Maybe<&2, A.CypherValue>,
-    names: List<&2, String>,
-    env: List<&2, R.CypherBinding>,
-    acc: List<&2, A.CypherValue>,
-  }
+def path_push(value: Maybe<&2, A.CypherValue>, +acc: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match value:
+    case Some{bound}:
+      bound <> acc
+    case None{}:
+      acc
 
-def path_go(
-  +fuel: Nat,
-  mode: CypherPathMode
+# the values the names are bound to, in order (unbound names left out)
+def path_values(
+  names: List<&2, String>,
+  +env: List<&2, R.CypherBinding>,
+  +acc: List<&2, A.CypherValue>
 ) -> List<&2, A.CypherValue>:
-  match fuel:
-    case 0n:
-      Nil{}
-    case 1n+next_fuel:
-      match mode:
-        case path_name_mode{names, +env, +acc}:
-          match names:
-            case Nil{}:
-              List.reverse(&2, A.CypherValue, acc)
-            case name <> rest:
-              path_go(next_fuel, path_binding_mode{R.env_get(name, env), rest, env, acc})
-        case path_binding_mode{binding, +names, +env, +acc}:
-          match binding:
-            case Some{value}:
-              path_go(next_fuel, path_name_mode{names, env, value <> acc})
-            case None{}:
-              path_go(next_fuel, path_name_mode{names, env, acc})
+  match names:
+    case Nil{}:
+      List.reverse(&2, A.CypherValue, acc)
+    case name <> rest:
+      path_values(rest, env, path_push(R.env_get(name, env), acc))
 
 def path_value_from_chain(
   chain: Maybe<&2, A.CypherPatternChain>,
@@ -133,7 +117,7 @@ def path_value_from_chain(
 ) -> A.CypherValue:
   match chain:
     case Some{value}:
-      A.cypher_path{path_go(1073741824n, path_name_mode{chain_names(value), env, Nil{}})}
+      A.cypher_path{path_values(chain_names(value), env, Nil{})}
     case None{}:
       A.cypher_path{Nil{}}
 
@@ -156,13 +140,12 @@ def eval_exists_pattern(
   pattern: A.CypherPattern,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
   R.eval_bind(
     List<&2, List<&2, R.CypherBinding>>,
     A.CypherValue,
-    PE.match_pattern(pattern, db, env, params, fuel),
+    PE.match_pattern(pattern, db, env, params),
     matches => R.eval_ok{matches_bool(matches)}
   )
 
@@ -172,7 +155,6 @@ def project_kept(
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
   +params: List<&2, R.CypherBinding>,
-  +fuel: Nat,
   +acc: List<&2, A.CypherValue>
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
   match keep:
@@ -187,7 +169,6 @@ def project_kept(
       R.eval_ok{acc}
 
 def project_pattern_matches_go(
-  +fuel: Nat,
   matches: List<&2, List<&2, R.CypherBinding>>,
   +where_expr: Maybe<&2, A.CypherExpr>,
   +projection: A.CypherExpr,
@@ -195,43 +176,38 @@ def project_pattern_matches_go(
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, A.CypherValue>
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match matches:
-        case Nil{}:
-          R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
-        case +env <> +rest:
-          match where_expr:
-            case None{}:
+  match matches:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
+    case +env <> +rest:
+      match where_expr:
+        case None{}:
+          R.eval_bind(
+            A.CypherValue,
+            List<&2, A.CypherValue>,
+            E.eval(projection, db, env, params),
+            value => project_pattern_matches_go(
+              rest,
+              where_expr,
+              projection,
+              db,
+              params,
+              value <> acc
+            )
+          )
+        case Some{expr}:
+          R.eval_bind(
+            A.CypherValue,
+            List<&2, A.CypherValue>,
+            E.eval(expr, db, env, params),
+            value =>
               R.eval_bind(
-                A.CypherValue,
-                List<&2, A.CypherValue>,
-                E.eval(projection, db, env, params),
-                value => project_pattern_matches_go(
-                  next_fuel,
-                  rest,
-                  where_expr,
-                  projection,
-                  db,
-                  params,
-                  value <> acc
+                  List<&2, A.CypherValue>,
+                  List<&2, A.CypherValue>,
+                  project_kept(R.value_is_true(value), projection, db, env, params, acc),
+                  kept => project_pattern_matches_go(rest, where_expr, projection, db, params, kept)
                 )
-              )
-            case Some{expr}:
-              R.eval_bind(
-                A.CypherValue,
-                List<&2, A.CypherValue>,
-                E.eval(expr, db, env, params),
-                value =>
-                  R.eval_bind(
-                      List<&2, A.CypherValue>,
-                      List<&2, A.CypherValue>,
-                      project_kept(R.value_is_true(value), projection, db, env, params, next_fuel, acc),
-                      kept => project_pattern_matches_go(next_fuel, rest, where_expr, projection, db, params, kept)
-                    )
-              )
+          )
 
 def eval_pattern_comprehension(
   pattern: A.CypherPattern,
@@ -239,18 +215,17 @@ def eval_pattern_comprehension(
   projection: A.CypherExpr,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
   R.eval_bind(
     List<&2, List<&2, R.CypherBinding>>,
     A.CypherValue,
-    PE.match_pattern(pattern, db, env, params, fuel),
+    PE.match_pattern(pattern, db, env, params),
     matches =>
       R.eval_bind(
         List<&2, A.CypherValue>,
         A.CypherValue,
-        project_pattern_matches_go(fuel, matches, where_expr, projection, db, params, Nil{}),
+        project_pattern_matches_go(matches, where_expr, projection, db, params, Nil{}),
         values => R.eval_ok{A.cypher_list{values}}
       )
   )
@@ -287,21 +262,20 @@ def eval_pattern_expression(
   expr: A.CypherExpr,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
   match expr:
     case A.expr_exists{pattern}:
-      eval_exists_pattern(pattern, db, env, params, fuel)
+      eval_exists_pattern(pattern, db, env, params)
     case A.expr_pattern{+pattern}:
       R.eval_bind(
         List<&2, List<&2, R.CypherBinding>>,
         A.CypherValue,
-        PE.match_pattern(pattern, db, env, params, fuel),
+        PE.match_pattern(pattern, db, env, params),
         matches => R.eval_ok{A.cypher_list{eval_pattern_paths_go(pattern, matches, Nil{})}}
       )
     case A.expr_pattern_comprehension{_, pattern, where_expr, projection}:
-      eval_pattern_comprehension(pattern, where_expr, projection, db, env, params, fuel)
+      eval_pattern_comprehension(pattern, where_expr, projection, db, env, params)
     case _:
       E.eval(expr, db, env, params)
 
@@ -321,16 +295,6 @@ def shortest_call_kind(+name: String, +args: List<&2, A.CypherExpr>) -> Maybe<&2
       )
     case _:
       None{}
-
-def maybe_bool_is_some(m: Maybe<&2, Bool>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{_}:
-      True{}
-
-def is_shortest_call(+name: String, +args: List<&2, A.CypherExpr>) -> Bool:
-  maybe_bool_is_some(shortest_call_kind(name, args))
 
 def shortest_call_pattern(+all: Bool, chain: Maybe<&2, A.CypherPatternChain>) -> A.CypherPattern:
   match chain:
@@ -369,8 +333,7 @@ def eval_shortest_call(
   args: List<&2, A.CypherExpr>,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
   match kind args:
     case Some{+all} A.expr_pattern{pattern} <> _:
@@ -378,7 +341,7 @@ def eval_shortest_call(
       R.eval_bind(
         List<&2, List<&2, R.CypherBinding>>,
         A.CypherValue,
-        PE.match_pattern(shortest, db, env, params, fuel),
+        PE.match_pattern(shortest, db, env, params),
         rows => R.eval_ok{shortest_call_value(all, shortest_paths_of(PE.keep_shortest(shortest, rows)))}
       )
     case _ _:
@@ -391,86 +354,67 @@ def eval_shortest_call(
 # literal it evaluates to. Inside a list comprehension or quantifier whose
 # body holds a pattern, the list is walked here, element by element.
 
-def expr_is_pattern(e: A.CypherExpr) -> Bool:
-  match e:
-    case A.expr_pattern{_}:
-      True{}
-    case A.expr_exists{_}:
-      True{}
-    case A.expr_pattern_comprehension{_, _, _, _}:
-      True{}
-    case A.expr_exists_subquery{_}:
-      True{}
-    case A.expr_count_subquery{_}:
-      True{}
-    case _:
-      False{}
-
-def maybe_expr_list(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+# Whether an expression, if there is one, holds a pattern (or found is true
+# already), a structural recursion on it: the children left to right, the last
+# one (and the rest of a list) by a tail call.
+def has_pattern_go(m: Maybe<&2, A.CypherExpr>, +found: Bool) -> Bool:
   match m:
     case None{}:
-      Nil{}
-    case Some{x}:
-      [x]
-
-def case_branch_children(branches: List<&2, A.CypherCaseBranch>) -> List<&2, A.CypherExpr>:
-  match branches:
-    case Nil{}:
-      Nil{}
-    case A.cypher_case_branch{input, when, then} <> rest:
-      List.append(&2, A.CypherExpr, maybe_expr_list(input), when <> then <> case_branch_children(rest))
-
-def expr_children(e: A.CypherExpr) -> List<&2, A.CypherExpr>:
-  match e:
-    case A.expr_property{base, _}:
-      [base]
-    case A.expr_label_test{base, _}:
-      [base]
-    case A.expr_index{base, index}:
-      [base, index]
-    case A.expr_slice{base, start, end, step}:
-      base <> List.append(&2, A.CypherExpr, maybe_expr_list(start), List.append(&2, A.CypherExpr, maybe_expr_list(end), maybe_expr_list(step)))
-    case A.expr_unary{_, arg}:
-      [arg]
-    case A.expr_binary{_, left, right}:
-      [left, right]
-    case A.expr_function{_, args, _}:
-      args
-    case A.expr_case{input, branches, fallback}:
-      List.append(&2, A.CypherExpr, maybe_expr_list(input), List.append(&2, A.CypherExpr, maybe_expr_list(fallback), case_branch_children(branches)))
-    case A.expr_list{items}:
-      items
-    case A.expr_map{items}:
-      A.map_entry_values(items)
-    case A.expr_list_comprehension{_, list, where_expr, projection}:
-      list <> List.append(&2, A.CypherExpr, maybe_expr_list(where_expr), [projection])
-    case A.expr_quantifier{_, _, list, where_expr}:
-      [list, where_expr]
-    case A.expr_reduce{_, init, _, list, expression}:
-      [init, list, expression]
-    case _:
-      Nil{}
-
-def has_pattern_go(+fuel: Nat, todo: List<&2, A.CypherExpr>) -> Bool:
-  match fuel:
-    case 0n:
-      False{}
-    case 1n+next_fuel:
-      match todo:
-        case Nil{}:
-          False{}
-        case +e <> rest:
-          Bool.pick(Bool, expr_is_pattern(e), True{}, has_pattern_go(next_fuel, List.append(&2, A.CypherExpr, expr_children(e), rest)))
-
-def has_pattern(e: A.CypherExpr) -> Bool:
-  has_pattern_go(1073741824n, [e])
+      found
+    case Some{e}:
+      match e:
+        case A.expr_pattern{_}:
+          True{}
+        case A.expr_exists{_}:
+          True{}
+        case A.expr_pattern_comprehension{_, _, _, _}:
+          True{}
+        case A.expr_exists_subquery{_}:
+          True{}
+        case A.expr_count_subquery{_}:
+          True{}
+        case A.expr_property{base, _}:
+          has_pattern_go(Some{base}, found)
+        case A.expr_label_test{base, _}:
+          has_pattern_go(Some{base}, found)
+        case A.expr_index{base, index}:
+          has_pattern_go(Some{index}, has_pattern_go(Some{base}, found))
+        case A.expr_slice{base, start, end, step}:
+          has_pattern_go(step, has_pattern_go(end, has_pattern_go(start, has_pattern_go(Some{base}, found))))
+        case A.expr_unary{_, arg}:
+          has_pattern_go(Some{arg}, found)
+        case A.expr_binary{_, left, right}:
+          has_pattern_go(Some{right}, has_pattern_go(Some{left}, found))
+        case A.expr_function{_, Nil{}, _}:
+          found
+        case A.expr_function{name, arg <> rest, distinct}:
+          has_pattern_go(Some{A.expr_function{name, rest, distinct}}, has_pattern_go(Some{arg}, found))
+        case A.expr_case{input, Nil{}, fallback}:
+          has_pattern_go(fallback, has_pattern_go(input, found))
+        case A.expr_case{input, A.cypher_case_branch{value, when, then} <> rest, fallback}:
+          has_pattern_go(Some{A.expr_case{input, rest, fallback}}, has_pattern_go(Some{then}, has_pattern_go(Some{when}, has_pattern_go(value, found))))
+        case A.expr_list{Nil{}}:
+          found
+        case A.expr_list{item <> rest}:
+          has_pattern_go(Some{A.expr_list{rest}}, has_pattern_go(Some{item}, found))
+        case A.expr_map{Nil{}}:
+          found
+        case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
+          has_pattern_go(Some{A.expr_map{rest}}, has_pattern_go(Some{value}, found))
+        case A.expr_list_comprehension{_, list, where_expr, projection}:
+          has_pattern_go(Some{projection}, has_pattern_go(where_expr, has_pattern_go(Some{list}, found)))
+        case A.expr_quantifier{_, _, list, where_expr}:
+          has_pattern_go(Some{where_expr}, has_pattern_go(Some{list}, found))
+        case A.expr_reduce{_, init, _, list, expression}:
+          has_pattern_go(Some{expression}, has_pattern_go(Some{list}, has_pattern_go(Some{init}, found)))
+        case _:
+          found
 
 def maybe_has_pattern(m: Maybe<&2, A.CypherExpr>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{x}:
-      has_pattern(x)
+  has_pattern_go(m, False{})
+
+def has_pattern(e: A.CypherExpr) -> Bool:
+  has_pattern_go(Some{e}, False{})
 
 def first_expr(list: List<&2, A.CypherExpr>) -> A.CypherExpr:
   match list:
@@ -479,143 +423,157 @@ def first_expr(list: List<&2, A.CypherExpr>) -> A.CypherExpr:
     case x <> _:
       x
 
-def second_expr(list: List<&2, A.CypherExpr>) -> A.CypherExpr:
-  match list:
-    case _ <> rest:
-      first_expr(rest)
-    case Nil{}:
-      A.expr_literal{A.cypher_null{}}
-
 # --- Rebuilding an expression from rewritten children ---------------------------
-# expr_with_children(e, children) is e with its expr_children replaced, in order.
+# expr_replacing(e, new) is e with its children replaced by the new ones, in the
+# order written (but a CASE's fallback comes before its branches). Each child has
+# a place in new, one that may be missing (a slice's bound) too; None keeps
+# what is there.
 
-def maybe_take(+m: Maybe<&2, A.CypherExpr>, +list: List<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
-  match m:
-    case None{}:
+def first_new(new: List<&2, Maybe<&2, A.CypherExpr>>) -> Maybe<&2, A.CypherExpr>:
+  match new:
+    case Nil{}:
       None{}
-    case Some{_}:
-      Some{first_expr(list)}
+    case x <> _:
+      x
 
-def maybe_drop(m: Maybe<&2, A.CypherExpr>, +list: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
-  match m:
-    case None{}:
-      list
-    case Some{_}:
-      List.drop(&2, A.CypherExpr, list, 1n)
-
-def case_branches_with(branches: List<&2, A.CypherCaseBranch>, +list: List<&2, A.CypherExpr>) -> List<&2, A.CypherCaseBranch>:
-  match branches:
+def rest_new(new: List<&2, Maybe<&2, A.CypherExpr>>) -> List<&2, Maybe<&2, A.CypherExpr>>:
+  match new:
     case Nil{}:
       Nil{}
-    case A.cypher_case_branch{+input, _, _} <> rest:
-      +after_input = maybe_drop(input, list)
-      A.cypher_case_branch{maybe_take(input, list), first_expr(after_input), second_expr(after_input)} <> case_branches_with(rest, List.drop(&2, A.CypherExpr, after_input, 2n))
+    case _ <> rest:
+      rest
 
-def map_entries_with(entries: List<&2, A.CypherMapEntryExpr>, +list: List<&2, A.CypherExpr>) -> List<&2, A.CypherMapEntryExpr>:
+def replaced(new: Maybe<&2, A.CypherExpr>, old: A.CypherExpr) -> A.CypherExpr:
+  match new:
+    case None{}:
+      old
+    case Some{x}:
+      x
+
+def replaced_maybe(new: Maybe<&2, A.CypherExpr>, old: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match new:
+    case None{}:
+      old
+    case Some{x}:
+      Some{x}
+
+def items_replacing(
+  items: List<&2, A.CypherExpr>,
+  +new: List<&2, Maybe<&2, A.CypherExpr>>,
+  +acc: List<&2, A.CypherExpr>
+) -> List<&2, A.CypherExpr>:
+  match items:
+    case Nil{}:
+      List.reverse(&2, A.CypherExpr, acc)
+    case item <> rest:
+      items_replacing(rest, rest_new(new), replaced(first_new(new), item) <> acc)
+
+def entries_replacing(
+  entries: List<&2, A.CypherMapEntryExpr>,
+  +new: List<&2, Maybe<&2, A.CypherExpr>>
+) -> List<&2, A.CypherMapEntryExpr>:
   match entries:
     case Nil{}:
       Nil{}
-    case A.cypher_map_entry_expr{key, _} <> rest:
-      A.cypher_map_entry_expr{key, first_expr(list)} <> map_entries_with(rest, List.drop(&2, A.CypherExpr, list, 1n))
+    case A.cypher_map_entry_expr{key, value} <> rest:
+      A.cypher_map_entry_expr{key, replaced(first_new(new), value)} <> entries_replacing(rest, rest_new(new))
 
-def branches_after_fallback(branches: List<&2, A.CypherCaseBranch>, fallback: Maybe<&2, A.CypherExpr>, +list: List<&2, A.CypherExpr>) -> List<&2, A.CypherCaseBranch>:
-  case_branches_with(branches, maybe_drop(fallback, list))
+def branches_replacing(
+  branches: List<&2, A.CypherCaseBranch>,
+  new: List<&2, Maybe<&2, A.CypherExpr>>
+) -> List<&2, A.CypherCaseBranch>:
+  match branches new:
+    case A.cypher_case_branch{input, when, then} <> rest new_input <> new_when <> new_then <> new_rest:
+      A.cypher_case_branch{replaced_maybe(new_input, input), replaced(new_when, when), replaced(new_then, then)} <> branches_replacing(rest, new_rest)
+    case _ _:
+      branches
 
-def expr_with_children(+e: A.CypherExpr, +children: List<&2, A.CypherExpr>) -> A.CypherExpr:
+# rest1, rest2: new after its first one and two places
+def expr_replacing_at(
+  e: A.CypherExpr,
+  +new: List<&2, Maybe<&2, A.CypherExpr>>,
+  +rest1: List<&2, Maybe<&2, A.CypherExpr>>,
+  +rest2: List<&2, Maybe<&2, A.CypherExpr>>
+) -> A.CypherExpr:
   match e:
-    case A.expr_property{_, name}:
-      A.expr_property{first_expr(children), name}
-    case A.expr_label_test{_, label}:
-      A.expr_label_test{first_expr(children), label}
-    case A.expr_index{_, _}:
-      A.expr_index{first_expr(children), second_expr(children)}
-    case A.expr_slice{_, +start, +end, step}:
-      +rest0 = List.drop(&2, A.CypherExpr, children, 1n)
-      +rest1 = maybe_drop(start, rest0)
-      +rest2 = maybe_drop(end, rest1)
-      A.expr_slice{first_expr(children), maybe_take(start, rest0), maybe_take(end, rest1), maybe_take(step, rest2)}
-    case A.expr_unary{op, _}:
-      A.expr_unary{op, first_expr(children)}
-    case A.expr_binary{op, _, _}:
-      A.expr_binary{op, first_expr(children), second_expr(children)}
-    case A.expr_function{name, _, distinct}:
-      A.expr_function{name, children, distinct}
-    case A.expr_case{+input, branches, +fallback}:
-      +rest0 = maybe_drop(input, children)
-      A.expr_case{maybe_take(input, children), branches_after_fallback(branches, fallback, rest0), maybe_take(fallback, rest0)}
-    case A.expr_list{_}:
-      A.expr_list{children}
-    case A.expr_map{items}:
-      A.expr_map{map_entries_with(items, children)}
+    case A.expr_property{base, name}:
+      A.expr_property{replaced(first_new(new), base), name}
+    case A.expr_label_test{base, label}:
+      A.expr_label_test{replaced(first_new(new), base), label}
+    case A.expr_index{base, index}:
+      A.expr_index{replaced(first_new(new), base), replaced(first_new(rest1), index)}
+    case A.expr_slice{base, start, end, step}:
+      A.expr_slice{
+        replaced(first_new(new), base),
+        replaced_maybe(first_new(rest1), start),
+        replaced_maybe(first_new(rest2), end),
+        replaced_maybe(first_new(rest_new(rest2)), step),
+      }
+    case A.expr_unary{op, arg}:
+      A.expr_unary{op, replaced(first_new(new), arg)}
+    case A.expr_binary{op, left, right}:
+      A.expr_binary{op, replaced(first_new(new), left), replaced(first_new(rest1), right)}
+    case A.expr_function{name, args, distinct}:
+      A.expr_function{name, items_replacing(args, new, Nil{}), distinct}
+    case A.expr_case{input, branches, fallback}:
+      A.expr_case{replaced_maybe(first_new(new), input), branches_replacing(branches, rest2), replaced_maybe(first_new(rest1), fallback)}
+    case A.expr_list{items}:
+      A.expr_list{items_replacing(items, new, Nil{})}
+    case A.expr_map{entries}:
+      A.expr_map{entries_replacing(entries, new)}
+    # the initial value and the list (patterns in the expression itself are not supported)
+    case A.expr_reduce{accumulator, init, variable, list, expression}:
+      A.expr_reduce{accumulator, replaced(first_new(new), init), variable, replaced(first_new(rest1), list), expression}
+    # its list
+    case A.expr_list_comprehension{variable, list, where_expr, projection}:
+      A.expr_list_comprehension{variable, replaced(first_new(new), list), where_expr, projection}
+    case A.expr_quantifier{kind, variable, list, where_expr}:
+      A.expr_quantifier{kind, variable, replaced(first_new(new), list), where_expr}
     case _:
       e
 
-type CypherSubstMode is Data:
-  # one expression: the result is [its rewrite]
-  subst_expr{e: A.CypherExpr, env: List<&2, R.CypherBinding>}
-  # a list of expressions: the result is their rewrites
-  subst_args{todo: List<&2, A.CypherExpr>, env: List<&2, R.CypherBinding>, acc: List<&2, A.CypherExpr>}
-  # a comprehension's elements: the result is [a literal list of the kept projections]
-  subst_elems{
-    variable: String,
-    items: List<&2, A.CypherValue>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    env: List<&2, R.CypherBinding>,
-    acc: List<&2, A.CypherValue>,
-  }
-  # a pattern comprehension's matches: the result is [a literal list of the kept projections]
-  subst_rows{
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    acc: List<&2, A.CypherValue>,
-  }
-  subst_row_after{
-    keep: R.CypherEval<A.CypherValue>,
-    row: List<&2, R.CypherBinding>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    acc: List<&2, A.CypherValue>,
-  }
-  # tasks for one kept element, row or pattern argument: the Bool.picks above
-  # choose a task (data), so compiled code evaluates only the chosen one
-  subst_arg_pattern{e: A.CypherExpr, rest: List<&2, A.CypherExpr>, env: List<&2, R.CypherBinding>, acc: List<&2, A.CypherExpr>}
-  subst_elem_project{
-    variable: String,
-    item: A.CypherValue,
-    items: List<&2, A.CypherValue>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    env: List<&2, R.CypherBinding>,
-    acc: List<&2, A.CypherValue>,
-  }
-  subst_row_project{
-    row: List<&2, R.CypherBinding>,
-    rows: List<&2, List<&2, R.CypherBinding>>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    acc: List<&2, A.CypherValue>,
-  }
-  # the same, the WHERE of the current element already evaluated
-  subst_elem_after{
-    keep: R.CypherEval<A.CypherValue>,
-    variable: String,
-    item: A.CypherValue,
-    items: List<&2, A.CypherValue>,
-    where_expr: Maybe<&2, A.CypherExpr>,
-    projection: A.CypherExpr,
-    env: List<&2, R.CypherBinding>,
-    acc: List<&2, A.CypherValue>,
-  }
+def expr_replacing(e: A.CypherExpr, +new: List<&2, Maybe<&2, A.CypherExpr>>) -> A.CypherExpr:
+  expr_replacing_at(e, new, rest_new(new), rest_new(rest_new(new)))
 
-def where_or_true(m: Maybe<&2, A.CypherExpr>) -> A.CypherExpr:
-  match m:
-    case None{}:
-      A.expr_literal{A.cypher_bool{True{}}}
-    case Some{x}:
-      x
+# where an expression is rewritten: the database, the row and the parameters
+type CypherSubstContext is Data:
+  subst_context{db: R.CypherDatabase, env: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>}
+
+def subst_at(context: CypherSubstContext, env: List<&2, R.CypherBinding>) -> CypherSubstContext:
+  match context:
+    case subst_context{db, _, params}:
+      subst_context{db, env, params}
+
+def subst_item_rows_go(
+  items: List<&2, A.CypherValue>,
+  +variable: String,
+  +env: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> List<&2, List<&2, R.CypherBinding>>:
+  match items:
+    case Nil{}:
+      List.reverse(&2, List<&2, R.CypherBinding>, acc)
+    case item <> rest:
+      subst_item_rows_go(rest, variable, env, (R.cypher_binding{variable, item} <> env) <> acc)
+
+# the rows a comprehension's list gives: each binds the variable to an element
+def subst_item_rows(
+  items: List<&2, A.CypherValue>,
+  variable: String,
+  context: CypherSubstContext
+) -> List<&2, List<&2, R.CypherBinding>>:
+  match context:
+    case subst_context{_, env, _}:
+      subst_item_rows_go(items, variable, env, Nil{})
+
+# what subst_go does with the expression:
+type CypherSubstMode is Data:
+  # rewrite it, or the children it has left; done: the rewritten ones, newest
+  # first (none for a fresh expression)
+  subst_walk{done: List<&2, R.CypherEval<Maybe<&2, A.CypherExpr>>>}
+  # its remaining elements or matches; last: the value the previous one gave
+  # (none if its WHERE dropped it), acc: those before, newest first
+  subst_loop{acc: List<&2, A.CypherValue>, last: R.CypherEval<Maybe<&2, A.CypherValue>>}
 
 def subst_list_value(+value: A.CypherValue) -> R.CypherEval<List<&2, A.CypherValue>>:
   match value:
@@ -626,220 +584,336 @@ def subst_list_value(+value: A.CypherValue) -> R.CypherEval<List<&2, A.CypherVal
     case _:
       R.eval_error{R.runtime_type_error{"list", R.value_type(value)}}
 
+def subst_literal(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{value}:
+      R.eval_ok{Some{A.expr_literal{value}}}
+
+# a comprehension or a quantifier that holds no pattern is left as it is
+def subst_when(holds: Bool, rewrite: Unit -> R.CypherEval<Maybe<&2, A.CypherExpr>>) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match holds:
+    case True{}:
+      rewrite(Unit{})
+    case False{}:
+      R.eval_ok{None{}}
+
+# The whole expression with its children rewritten, or the first error (new:
+# the results so far, newest first).
+def subst_rebuilt(
+  whole: Maybe<&2, A.CypherExpr>,
+  done: List<&2, R.CypherEval<Maybe<&2, A.CypherExpr>>>,
+  +new: List<&2, Maybe<&2, A.CypherExpr>>
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match whole done:
+    case None{} _:
+      R.eval_ok{None{}}
+    case Some{e} Nil{}:
+      R.eval_ok{Some{expr_replacing(e, List.reverse(&2, Maybe<&2, A.CypherExpr>, new))}}
+    case Some{_} R.eval_error{error} <> _:
+      R.eval_error{error}
+    case Some{e} R.eval_ok{child} <> rest:
+      subst_rebuilt(Some{e}, rest, child <> new)
+
+# the value of an expression (an absent WHERE is true) given its rewrite, None
+# when it is left as it is
+def subst_value(
+  rewritten: R.CypherEval<Maybe<&2, A.CypherExpr>>,
+  old: Maybe<&2, A.CypherExpr>,
+  context: CypherSubstContext
+) -> R.CypherEval<A.CypherValue>:
+  match rewritten old context:
+    case R.eval_error{error} _ _:
+      R.eval_error{error}
+    case R.eval_ok{Some{e}} _ subst_context{db, env, params}:
+      E.eval(e, db, env, params)
+    case R.eval_ok{None{}} Some{e} subst_context{db, env, params}:
+      E.eval(e, db, env, params)
+    case R.eval_ok{None{}} None{} _:
+      R.eval_ok{A.cypher_bool{True{}}}
+
+def subst_some(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{value}:
+      R.eval_ok{Some{value}}
+
+def subst_kept(kept: Bool, value: Unit -> R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match kept:
+    case True{}:
+      subst_some(value(Unit{}))
+    case False{}:
+      R.eval_ok{None{}}
+
+# an element's value if its WHERE is true
+def subst_where(
+  keep: R.CypherEval<A.CypherValue>,
+  value: Unit -> R.CypherEval<A.CypherValue>
+) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match keep:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{kept}:
+      subst_kept(R.value_is_true(kept), value)
+
+def subst_push(value: Maybe<&2, A.CypherValue>, acc: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match value:
+    case None{}:
+      acc
+    case Some{kept}:
+      kept <> acc
+
+# the literal list of a loop's values once its last one is done
+def subst_loop_done(
+  last: R.CypherEval<Maybe<&2, A.CypherValue>>,
+  acc: List<&2, A.CypherValue>
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match last:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{value}:
+      R.eval_ok{Some{A.expr_literal{A.cypher_list{List.reverse(&2, A.CypherValue, subst_push(value, acc))}}}}
+
+# kind(x IN list WHERE p) from p's value for each element: the quantifier over
+# those values (kind(x IN [p1, p2, ...] WHERE x))
+def subst_quantifier(
+  kind: A.CypherQuantifierKind,
+  +variable: String,
+  values: R.CypherEval<Maybe<&2, A.CypherExpr>>
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match values:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{list}:
+      R.eval_ok{Some{A.expr_quantifier{kind, variable, first_expr(A.maybe_list(list)), A.expr_variable{variable}}}}
+
+# the rows a comprehension or a quantifier walks, from its list's rewritten expression
+def subst_list(
+  rewritten: R.CypherEval<Maybe<&2, A.CypherExpr>>,
+  list: A.CypherExpr,
+  +variable: String,
+  +context: CypherSubstContext
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  R.eval_bind(
+    A.CypherValue,
+    List<&2, List<&2, R.CypherBinding>>,
+    subst_value(rewritten, Some{list}, context),
+    +value => R.eval_bind(List<&2, A.CypherValue>, List<&2, List<&2, R.CypherBinding>>, subst_list_value(value), items => R.eval_ok{subst_item_rows(items, variable, context)})
+  )
+
+# shortestPath(pattern) / allShortestPaths(pattern): its value; another call
+# goes on
+def subst_shortest(
+  kind: Maybe<&2, Bool>,
+  pattern: A.CypherPattern,
+  context: CypherSubstContext,
+  other: Unit -> R.CypherEval<Maybe<&2, A.CypherExpr>>
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match kind context:
+    case Some{all} subst_context{db, env, params}:
+      subst_literal(eval_shortest_call(Some{all}, [A.expr_pattern{pattern}], db, env, params))
+    case None{} _:
+      other(Unit{})
+
+# which of the two the whole call is, if it is one
+def subst_call_kind(whole: Maybe<&2, A.CypherExpr>) -> Maybe<&2, Bool>:
+  match whole:
+    case Some{A.expr_function{name, args, _}}:
+      shortest_call_kind(name, args)
+    case _:
+      None{}
+
+# the value of a pattern or of EXISTS { pattern }
+def subst_pattern_value(e: A.CypherExpr, context: CypherSubstContext) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match context:
+    case subst_context{db, env, params}:
+      subst_literal(eval_pattern_expression(e, db, env, params))
+
+# the value of EXISTS { } or COUNT { }, run by the hook
+def subst_subquery(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<CypherSubqueryResult>,
+  request: CypherSubquery,
+  +counted: Bool,
+  context: CypherSubstContext
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match context:
+    case subst_context{db, env, params}:
+      R.eval_bind(
+        CypherSubqueryResult,
+        Maybe<&2, A.CypherExpr>,
+        hook(db, params, request, env),
+        +result => R.eval_ok{Some{A.expr_literal{Bool.pick(A.CypherValue, counted, subquery_count_value(result), subquery_exists_value(result))}}}
+      )
+
+# a pattern comprehension whose WHERE or projection holds a pattern walks its
+# matches by the loop
+def subst_pattern_comprehension(
+  walked: Bool,
+  +pattern: A.CypherPattern,
+  where_expr: Maybe<&2, A.CypherExpr>,
+  projection: A.CypherExpr,
+  context: CypherSubstContext,
+  loop: List<&2, List<&2, R.CypherBinding>> -> R.CypherEval<Maybe<&2, A.CypherExpr>>
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match walked context:
+    case True{} subst_context{db, env, params}:
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, Maybe<&2, A.CypherExpr>, PE.match_pattern(pattern, db, env, params), loop)
+    case False{} subst_context{db, env, params}:
+      subst_literal(eval_pattern_comprehension(pattern, where_expr, projection, db, env, params))
+
+# An expression with its patterns replaced by the literals they evaluate to, or
+# None when it is left as it is (a leaf, or no expression): a structural
+# recursion read left to right (m, turn, rows), as ExprEval.eval_go. A child is
+# rewritten by a call on it, as its own whole expression (m shrinks); a list of
+# children is walked by calls on the same constructor holding fewer of them,
+# whole staying the whole expression (m shrinks); a loop over a list's elements
+# or a pattern's matches, as rows, is a tail call with the rest of them (rows
+# shrinks), entered by a call with turn 0n (turn shrinks from 1n). Children are
+# all rewritten before subst_rebuilt picks the first error, if any; where the
+# value of one decides whether another is needed (a WHERE, a loop's list), it
+# comes first. (Kept small: there is a copy for every hook.)
 def subst_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<CypherSubqueryResult>,
-  +fuel: Nat,
-  +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  mode: CypherSubstMode
-) -> R.CypherEval<List<&2, A.CypherExpr>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match mode:
-        case subst_args{todo, +env, +acc}:
-          match todo:
-            case Nil{}:
-              R.eval_ok{List.reverse(&2, A.CypherExpr, acc)}
-            case +e <> +rest:
-              # only an argument holding a pattern is rewritten
-              subst_go(
-                ~hook,
-                next_fuel,
-                db,
-                params,
-                Bool.pick(CypherSubstMode, has_pattern(e), subst_arg_pattern{e, rest, env, acc}, subst_args{rest, env, e <> acc})
-              )
-        case subst_elems{+variable, items, +where_expr, +projection, +env, +acc}:
-          match items:
-            case Nil{}:
-              R.eval_ok{[A.expr_literal{A.cypher_list{List.reverse(&2, A.CypherValue, acc)}}]}
-            case +item <> rest:
-              +item_env : List<&2, R.CypherBinding> = R.cypher_binding{variable, item} <> env
-              +keep = R.eval_bind(
-                List<&2, A.CypherExpr>,
-                A.CypherValue,
-                subst_go(~hook, next_fuel, db, params, subst_args{[where_or_true(where_expr)], item_env, Nil{}}),
-                done => E.eval(first_expr(done), db, item_env, params)
-              )
-              subst_go(~hook, next_fuel, db, params, subst_elem_after{keep, variable, item, rest, where_expr, projection, env, acc})
-        case subst_elem_after{keep, +variable, +item, +items, +where_expr, +projection, +env, +acc}:
-          match keep:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{+kept}:
-              subst_go(
-                ~hook,
-                next_fuel,
-                db,
-                params,
-                Bool.pick(
-                  CypherSubstMode,
-                  R.value_is_true(kept),
-                  subst_elem_project{variable, item, items, where_expr, projection, env, acc},
-                  subst_elems{variable, items, where_expr, projection, env, acc}
-                )
-              )
-        case subst_rows{rows, +where_expr, +projection, +acc}:
-          match rows:
-            case Nil{}:
-              R.eval_ok{[A.expr_literal{A.cypher_list{List.reverse(&2, A.CypherValue, acc)}}]}
-            case +row <> rest:
-              +keep = R.eval_bind(
-                List<&2, A.CypherExpr>,
-                A.CypherValue,
-                subst_go(~hook, next_fuel, db, params, subst_args{[where_or_true(where_expr)], row, Nil{}}),
-                done => E.eval(first_expr(done), db, row, params)
-              )
-              subst_go(~hook, next_fuel, db, params, subst_row_after{keep, row, rest, where_expr, projection, acc})
-        case subst_row_after{keep, +row, +rows, +where_expr, +projection, +acc}:
-          match keep:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{+kept}:
-              subst_go(
-                ~hook,
-                next_fuel,
-                db,
-                params,
-                Bool.pick(
-                  CypherSubstMode,
-                  R.value_is_true(kept),
-                  subst_row_project{row, rows, where_expr, projection, acc},
-                  subst_rows{rows, where_expr, projection, acc}
-                )
-              )
-        case subst_arg_pattern{+e, +rest, +env, +acc}:
-          R.eval_bind(
-            List<&2, A.CypherExpr>,
-            List<&2, A.CypherExpr>,
-            subst_go(~hook, next_fuel, db, params, subst_expr{e, env}),
-            done => subst_go(~hook, next_fuel, db, params, subst_args{rest, env, first_expr(done) <> acc})
-          )
-        case subst_elem_project{+variable, +item, +items, +where_expr, +projection, +env, +acc}:
-          +item_env : List<&2, R.CypherBinding> = R.cypher_binding{variable, item} <> env
-          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], item_env, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, item_env, params), value => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, value <> acc}) ) )
-        case subst_row_project{+row, +rows, +where_expr, +projection, +acc}:
-          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], row, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, row, params), value => subst_go(~hook, next_fuel, db, params, subst_rows{rows, where_expr, projection, value <> acc}) ) )
-        case subst_expr{+e, +env}:
-          match e:
-            case A.expr_pattern{_}:
-              R.eval_bind(A.CypherValue, List<&2, A.CypherExpr>, eval_pattern_expression(e, db, env, params, next_fuel), value => R.eval_ok{[A.expr_literal{value}]})
-            case A.expr_exists{_}:
-              R.eval_bind(A.CypherValue, List<&2, A.CypherExpr>, eval_pattern_expression(e, db, env, params, next_fuel), value => R.eval_ok{[A.expr_literal{value}]})
-            # a comprehension whose WHERE or projection holds a pattern walks its matches here
-            case A.expr_pattern_comprehension{_, +pattern, +where_expr, +projection}:
-              Bool.pick(
-                R.CypherEval<List<&2, A.CypherExpr>>,
-                Bool.or(maybe_has_pattern(where_expr), has_pattern(projection)),
-                R.eval_bind(
-                  List<&2, List<&2, R.CypherBinding>>,
-                  List<&2, A.CypherExpr>,
-                  PE.match_pattern(pattern, db, env, params, next_fuel),
-                  matches => subst_go(~hook, next_fuel, db, params, subst_rows{matches, where_expr, projection, Nil{}})
-                ),
-                R.eval_bind(A.CypherValue, List<&2, A.CypherExpr>, eval_pattern_comprehension(pattern, where_expr, projection, db, env, params, next_fuel), value => R.eval_ok{[A.expr_literal{value}]})
-              )
-            case A.expr_exists_subquery{tokens}:
-              R.eval_bind(CypherSubqueryResult, List<&2, A.CypherExpr>, hook(db, params, subquery_exists{tokens}, env), result => R.eval_ok{[A.expr_literal{subquery_exists_value(result)}]})
-            case A.expr_count_subquery{tokens}:
-              R.eval_bind(CypherSubqueryResult, List<&2, A.CypherExpr>, hook(db, params, subquery_count{tokens}, env), result => R.eval_ok{[A.expr_literal{subquery_count_value(result)}]})
-            case A.expr_unary{op, arg}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[arg], env, Nil{}}), done => R.eval_ok{[A.expr_unary{op, first_expr(done)}]})
-            case A.expr_binary{op, left, right}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[left, right], env, Nil{}}), +done => R.eval_ok{[A.expr_binary{op, first_expr(done), second_expr(done)}]})
-            case A.expr_property{base, name}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[base], env, Nil{}}), done => R.eval_ok{[A.expr_property{first_expr(done), name}]})
-            case A.expr_index{base, index}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[base, index], env, Nil{}}), +done => R.eval_ok{[A.expr_index{first_expr(done), second_expr(done)}]})
-            case A.expr_function{+name, +args, distinct}:
-              Bool.pick(
-                R.CypherEval<List<&2, A.CypherExpr>>,
-                is_shortest_call(name, args),
-                R.eval_bind(A.CypherValue, List<&2, A.CypherExpr>, eval_shortest_call(shortest_call_kind(name, args), args, db, env, params, next_fuel), value => R.eval_ok{[A.expr_literal{value}]}),
-                R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{args, env, Nil{}}), done => R.eval_ok{[A.expr_function{name, done, distinct}]})
-              )
-            case A.expr_list{items}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{items, env, Nil{}}), done => R.eval_ok{[A.expr_list{done}]})
-            # the initial value and the list (patterns in the expression itself are not supported)
-            case A.expr_reduce{accumulator, init, variable, list, expression}:
-              R.eval_bind(List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[init, list], env, Nil{}}), +done => R.eval_ok{[A.expr_reduce{accumulator, first_expr(done), variable, second_expr(done), expression}]})
-            case A.expr_list_comprehension{variable, list, where_expr, projection}:
-              R.eval_bind(
-                List<&2, A.CypherExpr>,
-                List<&2, A.CypherExpr>,
-                subst_go(~hook, next_fuel, db, params, subst_args{[list], env, Nil{}}),
-                done => R.eval_bind(
-                  A.CypherValue,
-                  List<&2, A.CypherExpr>,
-                  E.eval(first_expr(done), db, env, params),
-                  list_value => R.eval_bind(
-                    List<&2, A.CypherValue>,
-                    List<&2, A.CypherExpr>,
-                    subst_list_value(list_value),
-                    items => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, Nil{}})
-                  )
-                )
-              )
-            # kind(x IN list WHERE p): the predicate's value for each element, then the
-            # quantifier over those values (kind(x IN [p1, p2, ...] WHERE x))
-            case A.expr_quantifier{kind, +variable, list, where_expr}:
-              R.eval_bind(
-                List<&2, A.CypherExpr>,
-                List<&2, A.CypherExpr>,
-                subst_go(~hook, next_fuel, db, params, subst_args{[list], env, Nil{}}),
-                done => R.eval_bind(
-                  A.CypherValue,
-                  List<&2, A.CypherExpr>,
-                  E.eval(first_expr(done), db, env, params),
-                  list_value => R.eval_bind(
-                    List<&2, A.CypherValue>,
-                    List<&2, A.CypherExpr>,
-                    subst_list_value(list_value),
-                    items => R.eval_bind(
-                      List<&2, A.CypherExpr>,
-                      List<&2, A.CypherExpr>,
-                      subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, None{}, where_expr, env, Nil{}}),
-                      values => R.eval_ok{[A.expr_quantifier{kind, variable, first_expr(values), A.expr_variable{variable}}]}
-                    )
-                  )
-                )
-              )
-            # any other expression: its children rewritten (CASE, maps, slices, ...)
-            case _:
-              Bool.pick(
-                R.CypherEval<List<&2, A.CypherExpr>>,
-                has_pattern(e),
-                R.eval_bind(
-                  List<&2, A.CypherExpr>,
-                  List<&2, A.CypherExpr>,
-                  subst_go(~hook, next_fuel, db, params, subst_args{expr_children(e), env, Nil{}}),
-                  done => R.eval_ok{[expr_with_children(e, done)]}
-                ),
-                R.eval_ok{[e]}
-              )
+  m: Maybe<&2, A.CypherExpr>,
+  +turn: Nat,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +whole: Maybe<&2, A.CypherExpr>,
+  mode: CypherSubstMode,
+  +context: CypherSubstContext
+) -> R.CypherEval<Maybe<&2, A.CypherExpr>>:
+  match m turn rows mode:
+    # lists of children: a list, a call, a map, a CASE
+    case Some{A.expr_list{+item <> rest}} _ _ subst_walk{done}:
+      subst_go(~hook, Some{A.expr_list{rest}}, turn, Nil{}, whole, subst_walk{subst_go(~hook, Some{item}, 1n, Nil{}, Some{item}, subst_walk{Nil{}}, context) <> done}, context)
+    case Some{A.expr_function{+name, A.expr_pattern{+pattern} <> rest, distinct}} _ _ subst_walk{done}:
+      subst_shortest(
+        subst_call_kind(whole),
+        pattern,
+        context,
+        _ => subst_go(~hook, Some{A.expr_function{name, rest, distinct}}, turn, Nil{}, whole, subst_walk{subst_pattern_value(A.expr_pattern{pattern}, context) <> done}, context)
+      )
+    case Some{A.expr_function{name, +arg <> rest, distinct}} _ _ subst_walk{done}:
+      subst_go(~hook, Some{A.expr_function{name, rest, distinct}}, turn, Nil{}, whole, subst_walk{subst_go(~hook, Some{arg}, 1n, Nil{}, Some{arg}, subst_walk{Nil{}}, context) <> done}, context)
+    case Some{A.expr_map{A.cypher_map_entry_expr{_, +entry_value} <> rest}} _ _ subst_walk{done}:
+      subst_go(~hook, Some{A.expr_map{rest}}, turn, Nil{}, whole, subst_walk{subst_go(~hook, Some{entry_value}, 1n, Nil{}, Some{entry_value}, subst_walk{Nil{}}, context) <> done}, context)
+    # (a CASE's input and fallback are the first two, once its branches are done)
+    case Some{A.expr_case{input, A.cypher_case_branch{+value, +when, +then} <> rest, fallback}} _ _ subst_walk{done}:
+      subst_go(~hook, Some{A.expr_case{input, rest, fallback}}, turn, Nil{}, whole, subst_walk{subst_go(~hook, Some{then}, 1n, Nil{}, Some{then}, subst_walk{Nil{}}, context) <> subst_go(~hook, Some{when}, 1n, Nil{}, Some{when}, subst_walk{Nil{}}, context) <> subst_go(~hook, value, 1n, Nil{}, value, subst_walk{Nil{}}, context) <> done}, context)
+    case Some{A.expr_case{+input, Nil{}, +fallback}} _ _ subst_walk{done}:
+      subst_rebuilt(whole, subst_go(~hook, input, 1n, Nil{}, input, subst_walk{Nil{}}, context) <> subst_go(~hook, fallback, 1n, Nil{}, fallback, subst_walk{Nil{}}, context) <> List.reverse(&2, R.CypherEval<Maybe<&2, A.CypherExpr>>, done), Nil{})
 
-# Evaluate an expression that may hold patterns anywhere inside it.
+    # a comprehension's and a quantifier's elements, a pattern comprehension's matches
+    case Some{A.expr_list_comprehension{variable, list, +where_expr, +projection}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
+      +at = subst_at(context, row)
+      subst_go(~hook, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, subst_walk{Nil{}}, at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
+    case Some{A.expr_quantifier{kind, variable, list, +where_expr}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
+      +at = subst_at(context, row)
+      subst_go(~hook, Some{A.expr_quantifier{kind, variable, list, where_expr}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_some(subst_value(subst_go(~hook, Some{where_expr}, 1n, Nil{}, Some{where_expr}, subst_walk{Nil{}}, at), Some{where_expr}, at))}, context)
+    case Some{A.expr_pattern_comprehension{variable, pattern, +where_expr, +projection}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
+      +at = subst_at(context, row)
+      subst_go(~hook, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, subst_walk{Nil{}}, at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
+    case Some{A.expr_quantifier{kind, variable, _, _}} _ _ subst_loop{acc, last}:
+      subst_quantifier(kind, variable, subst_loop_done(last, acc))
+    case Some{A.expr_list_comprehension{_, _, _, _}} _ _ subst_loop{acc, last}:
+      subst_loop_done(last, acc)
+    case Some{A.expr_pattern_comprehension{_, _, _, _}} _ _ subst_loop{acc, last}:
+      subst_loop_done(last, acc)
+
+    # entering a loop
+    case Some{A.expr_pattern_comprehension{variable, +pattern, +where_expr, +projection}} 1n+left _ subst_walk{_}:
+      subst_pattern_comprehension(
+        Bool.or(maybe_has_pattern(where_expr), has_pattern(projection)),
+        pattern,
+        where_expr,
+        projection,
+        context,
+        matches => subst_go(~hook, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, left, matches, whole, subst_loop{Nil{}, R.eval_ok{None{}}}, context)
+      )
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n+left _ subst_walk{_}:
+      subst_when(
+        Bool.or(has_pattern(list), Bool.or(maybe_has_pattern(where_expr), has_pattern(projection))),
+        _ => R.eval_bind(
+          List<&2, List<&2, R.CypherBinding>>,
+          Maybe<&2, A.CypherExpr>,
+          subst_list(subst_go(~hook, Some{list}, 1n, Nil{}, Some{list}, subst_walk{Nil{}}, context), list, variable, context),
+          item_rows => subst_go(~hook, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, left, item_rows, whole, subst_loop{Nil{}, R.eval_ok{None{}}}, context)
+        )
+      )
+    case Some{A.expr_quantifier{kind, +variable, +list, +where_expr}} 1n+left _ subst_walk{_}:
+      subst_when(
+        Bool.or(has_pattern(list), has_pattern(where_expr)),
+        _ => R.eval_bind(
+          List<&2, List<&2, R.CypherBinding>>,
+          Maybe<&2, A.CypherExpr>,
+          subst_list(subst_go(~hook, Some{list}, 1n, Nil{}, Some{list}, subst_walk{Nil{}}, context), list, variable, context),
+          item_rows => subst_go(~hook, Some{A.expr_quantifier{kind, variable, list, where_expr}}, left, item_rows, whole, subst_loop{Nil{}, R.eval_ok{None{}}}, context)
+        )
+      )
+
+    # patterns and subqueries: their values
+    case Some{A.expr_pattern{pattern}} _ _ subst_walk{_}:
+      subst_pattern_value(A.expr_pattern{pattern}, context)
+    case Some{A.expr_exists{pattern}} _ _ subst_walk{_}:
+      subst_pattern_value(A.expr_exists{pattern}, context)
+    case Some{A.expr_exists_subquery{tokens}} _ _ subst_walk{_}:
+      subst_subquery(~hook, subquery_exists{tokens}, False{}, context)
+    case Some{A.expr_count_subquery{tokens}} _ _ subst_walk{_}:
+      subst_subquery(~hook, subquery_count{tokens}, True{}, context)
+
+    # a fixed number of children
+    case Some{A.expr_unary{_, +arg}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{arg}, 1n, Nil{}, Some{arg}, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_binary{_, +left, +right}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{left}, 1n, Nil{}, Some{left}, subst_walk{Nil{}}, context), subst_go(~hook, Some{right}, 1n, Nil{}, Some{right}, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_property{+base, _}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{base}, 1n, Nil{}, Some{base}, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_label_test{+base, _}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{base}, 1n, Nil{}, Some{base}, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_index{+base, +index}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{base}, 1n, Nil{}, Some{base}, subst_walk{Nil{}}, context), subst_go(~hook, Some{index}, 1n, Nil{}, Some{index}, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_slice{+base, +start, +end, +step}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{base}, 1n, Nil{}, Some{base}, subst_walk{Nil{}}, context), subst_go(~hook, start, 1n, Nil{}, start, subst_walk{Nil{}}, context), subst_go(~hook, end, 1n, Nil{}, end, subst_walk{Nil{}}, context), subst_go(~hook, step, 1n, Nil{}, step, subst_walk{Nil{}}, context)], Nil{})
+    case Some{A.expr_reduce{_, +init, _, +list, _}} _ _ subst_walk{_}:
+      subst_rebuilt(whole, [subst_go(~hook, Some{init}, 1n, Nil{}, Some{init}, subst_walk{Nil{}}, context), subst_go(~hook, Some{list}, 1n, Nil{}, Some{list}, subst_walk{Nil{}}, context)], Nil{})
+
+    # the end of a list of children, or left as it is
+    case _ _ _ subst_walk{done}:
+      subst_rebuilt(whole, List.reverse(&2, R.CypherEval<Maybe<&2, A.CypherExpr>>, done), Nil{})
+    case _ _ _ _:
+      R.eval_ok{None{}}
+
+# expressions with their patterns replaced, in order (acc: newest first)
+def subst_all(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<CypherSubqueryResult>,
+  es: List<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, A.CypherExpr>
+) -> R.CypherEval<List<&2, A.CypherExpr>>:
+  match es:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, A.CypherExpr, acc)}
+    case +e <> rest:
+      R.eval_bind(
+        Maybe<&2, A.CypherExpr>,
+        List<&2, A.CypherExpr>,
+        subst_when(has_pattern(e), _ => subst_go(~hook, Some{e}, 1n, Nil{}, Some{e}, subst_walk{Nil{}}, subst_context{db, env, params})),
+        done => subst_all(~hook, rest, db, env, params, replaced(done, e) <> acc)
+      )
+
+# the value of an expression, its patterns replaced first when it holds some
 def eval_expression_with(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<CypherSubqueryResult>,
   +expr: A.CypherExpr,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    has_pattern(expr),
-    R.eval_bind(
-      List<&2, A.CypherExpr>,
-      A.CypherValue,
-      subst_go(~hook, 1073741824n, db, params, subst_expr{expr, env}),
-      done => eval_pattern_expression(first_expr(done), db, env, params, fuel)
-    ),
-    eval_pattern_expression(expr, db, env, params, fuel)
-  )
+  +context : CypherSubstContext = subst_context{db, env, params}
+  subst_value(subst_when(has_pattern(expr), _ => subst_go(~hook, Some{expr}, 1n, Nil{}, Some{expr}, subst_walk{Nil{}}, context)), Some{expr}, context)
 
 # where no query runner is at hand (a projection), EXISTS { ... } is unsupported
 def no_subquery_hook(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, request: CypherSubquery, env: List<&2, R.CypherBinding>) -> R.CypherEval<CypherSubqueryResult>:
@@ -849,7 +923,6 @@ def eval_expression(
   +expr: A.CypherExpr,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  eval_expression_with(~no_subquery_hook, expr, db, env, params, fuel)
+  eval_expression_with(~no_subquery_hook, expr, db, env, params)

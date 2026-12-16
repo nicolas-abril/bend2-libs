@@ -33,7 +33,7 @@ shadow older bindings. A query starts with one row containing no bindings.
 
 ## 4. Expressions
 
-Expression evaluation is pure, fuel-bounded, and total.
+Expression evaluation is pure and total: a structural recursion on the expression.
 
 - Null propagates through arithmetic and comparisons.
 - Boolean operators use three-valued logic.
@@ -107,16 +107,20 @@ immutable snapshot. `COMMIT` discards the snapshot and keeps changes.
 
 There is no persistence, locking, isolation-level manager, or concurrency.
 
-## 10. Errors and fuel
+## 10. Errors and termination
 
-Every fallible operation returns `eval_error`. Fuel exhaustion is an error.
+Every fallible operation returns `eval_error`. The evaluators of queries and
+expressions take no fuel: they are structural recursions on the query, the
+rows and the values. A variable-length path is bounded by the number of
+relationships in the graph (a path uses each at most once) and a sort by the
+number of rows. Subqueries nest up to 5 deep; a deeper one is an error.
 No operation uses unsafe code, mutation, IO, clocks, or randomness. The TCK
 harness maps runtime errors to upstream categories such as `SyntaxError`,
 `TypeError`, `ArithmeticError`, and `ParameterMissing`.
 
 ## 11. Determinism
 
-For a fixed database, parameters, procedures, and fuel allocation, parsing and
+For a fixed database, parameters, and procedures, parsing and
 evaluation are deterministic. Unordered query results are compared as sets by
 the conformance harness.
 
