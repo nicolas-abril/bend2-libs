@@ -17,6 +17,7 @@ import ./seg.bend as Ls
 import ./chk.bend as CK
 import ./find.bend as F
 import ./resw.bend as Rw
+import ./mark.bend as Ml
 import ./comb.bend as Cm
 import ../../crc32/crc32.bend as Crc
 
@@ -59,18 +60,6 @@ type Sx is Type:
   SNone{v: Vw}
   SOn{stop: U32}
   SGot{v: Vw, x: Xs, key: U32}
-
-# the markers 256, 257, ... (what the 32 KiB before a region stand for), two
-# to a word
-def mk_loop(n: Nat, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
-  match n:
-    case 0n:
-      a
-    case 1n+p:
-      mk_loop(p, Array.set(U32, a, i, v), (i + 1 : U32), (v + 131074 : U32))
-
-def mk_arr(+e: Nat) -> Array<U32>:
-  mk_loop(U32.to_nat(16384), Array.new(U32, 1n+e, 0), 0, 16843008)
 
 def E0() -> Nat:
   17n
@@ -126,7 +115,7 @@ def sl_put(c: Cpy, br: D.Br, +pos: U32, ph: W.Ph, last: Bool, +bp: U32, +act: U3
 def gr_go(full: Bool, ph: W.Ph, +act: U32, br: D.Br, o: Array<U32>, +pos: U32, last: Bool, +q: U32, cs: List<&1, Ck>, ms: List<&2, Mk>) -> Gw:
   match full:
     case True{}:
-      sl_put(Cpy{o, mk_arr(E0())}, br, pos, ph, last, (q >> 3n : U32), act, q, False{}, cs, ms)
+      sl_put(Cpy{o, Ml.mk_arr(16384n, E0())}, br, pos, ph, last, (q >> 3n : U32), act, q, False{}, cs, ms)
     case False{}:
       Gw{W.Wz{br, o, pos, ph, last}, act, q, U32.is_eq(act, 0), cs, ms}
 
@@ -255,7 +244,7 @@ def sx_of(r: Array<U32> & Xs, +n: U32, +inb: U32, eof: Bool, +stop: U32, +key: U
 def spec_go(ok: Bool, a: Array<U32>, +k: U32, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32) -> Sx:
   match ok:
     case True{}:
-      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(E0())), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, mk_arr(E0()), hist()), pl_lim(E0()), False{}, stop), stop, [], []), stop, CMAX(), False{})), n, inb, eof, vs, ((inb << 3n) + k : U32))
+      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(E0())), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(16384n, E0()), hist()), pl_lim(E0()), False{}, stop), stop, [], []), stop, CMAX(), False{})), n, inb, eof, vs, ((inb << 3n) + k : U32))
     case False{}:
       SNone{Vw{a, n, inb, eof, vs}}
 

@@ -1,7 +1,7 @@
-# NOT PROVED YET (PAR-PLAN.md lists what is): nothing outside pgzip may use it.
 # Lanes resolved: a region's lanes become bytes through a table of what each
 # lane value stands for (the 256 bytes, then the 32 KiB before the region),
-# and the table after the region is made from the one before it.
+# and the table after the region is made from the one before it. Proved:
+# proof/ltab.bend (blank, tab), lres.bend (res_w), lnext.bend (next).
 import Base
 import ./lane.bend as Ln
 
@@ -21,18 +21,18 @@ def tb_bytes(n: Nat, t: Array<U32>, +i: U32) -> Array<U32>:
 def blank() -> Array<U32>:
   tb_bytes(256n, Array.new(U32, 16n, 0), 0)
 
-def tb_put(r: Array<U32> & U32, t: Array<U32>, +i: U32) -> Tb:
+def tb_put(r: Array<U32> & U32, t: Array<U32>, +j: U32) -> Tb:
   (w, v) = r
   +x = v
-  +j = ((i << 2n) + 256 : U32)
   Tb{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, t, j, (x .&. 255 : U32)), (j + 1 : U32), ((x >> 8n) .&. 255 : U32)), (j + 2 : U32), ((x >> 16n) .&. 255 : U32)), (j + 3 : U32), (x >> 24n : U32)), w}
 
-def tb_win(n: Nat, b: Tb, +i: U32) -> Tb:
+# words i, i + 1, ... of w to the entries from j on
+def tb_win(n: Nat, b: Tb, +i: U32, +j: U32) -> Tb:
   match n, b:
     case 0n, r:
       r
     case 1n+p, Tb{t, w}:
-      tb_win(p, tb_put(Array.get(U32, w, i), t, i), (i + 1 : U32))
+      tb_win(p, tb_put(Array.get(U32, w, i), t, j), (i + 1 : U32), (j + 4 : U32))
 
 def tb_out(b: Tb) -> Array<U32>:
   match b:
@@ -40,7 +40,7 @@ def tb_out(b: Tb) -> Array<U32>:
       t
 
 def tab(w: Array<U32>) -> Array<U32>:
-  tb_out(tb_win(8192n, Tb{blank(), w}, 0))
+  tb_out(tb_win(8192n, Tb{blank(), w}, 0, 256))
 
 def tl4(r: Array<U32> & U32, +v: U32) -> Array<U32> & U32:
   (t, x) = r
@@ -94,18 +94,10 @@ def rp_out(st: Rp) -> Array<U32>:
     case Rp{o, t}:
       o
 
-# zeros from byte p of its word on
-def rp_cut1(r: Array<U32> & U32, +p: U32) -> Array<U32>:
-  (o, v) = r
-  Array.set(U32, o, (p >> 2n : U32), (v .&. (U32.shln(1, U32.to_nat(((p .&. 3) << 3n : U32))) - 1) : U32))
-
-def rp_cut(o: Array<U32>, +p: U32) -> Array<U32>:
-  rp_cut1(Array.get(U32, o, (p >> 2n : U32)), p)
-
 # Exported: the pos lanes of o resolved through the table t, four bytes to a
-# word, zeros after them in the last word
+# word (the bytes after them in the last word may be anything)
 def res_w(o: Array<U32>, +pos: U32, t: Array<U32>) -> Array<U32>:
-  rp_cut(rp_out(rp_loop(U32.to_nat(((pos + 3) >> 2n : U32)), Rp{o, t}, 0)), pos)
+  rp_out(rp_loop(U32.to_nat(((pos + 3) >> 2n : U32)), Rp{o, t}, 0))
 
 # The window after a region
 # ------------------------
@@ -136,4 +128,4 @@ def nt_loop(k: Nat, st: Nt, +s: U32, +i: U32) -> Nt:
 
 # Exported: the table after the lanes o (at least 32 Ki, pos of them)
 def next(o: Array<U32>, +pos: U32, t: Array<U32>, n: Array<U32>) -> Nt:
-  nt_loop(U32.to_nat(16384), Nt{o, t, n}, (pos - 32768 : U32), 256)
+  nt_loop(16384n, Nt{o, t, n}, (pos - 32768 : U32), 256)

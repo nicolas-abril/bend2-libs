@@ -44,6 +44,11 @@ import ./par/proof/lstored.bend as Ls
 import ./par/proof/lhuf.bend as Lh
 import ./par/proof/lstep.bend as Lt
 import ./par/proof/lseg.bend as Lg
+import ./par/proof/lcomb.bend as Lco
+import ./par/proof/lres.bend as Lrs
+import ./par/proof/ltab.bend as Ltb
+import ./par/proof/lnext.bend as Lnx
+import ./par/proof/lcrc.bend as Lcr
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))
