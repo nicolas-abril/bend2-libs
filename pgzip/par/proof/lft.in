@@ -1,0 +1,301 @@
+# What spec_go keeps of a region (chain.bend's sx_of, its check that no
+# chunk ended past the limit), and the job of a chunk with the bad trailer.
+# Written by gen_lreg.py from lft.in.
+# - GOODF: a good region's chunks all fit: it counts (SGot).
+# - BADF: a region with the bad trailer noted is none (SNone), or counts with
+#   the chunk that holds that trailer whole.
+# - BJOB: that chunk's job, resolved: pieces that pk_loop refuses; BACC:
+#   accept of it is damage.
+import Base
+import ../../../byte-words/words.bend as Words
+import ../../../byte-words/lists.bend as BL
+import ../../../deflate/SPEC.bend as Sp
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/window.bend as W
+import ../../../deflate/proof/cr2.bend as Cr2
+import ../../../deflate/proof/cs5.bend as C5
+import ../../../deflate/proof/cs1.bend as C1
+import ../../../deflate/proof/decoder.bend as Dc
+import ../../../deflate/proof/hblock.bend as Hb
+import ../../../deflate/proof/spec.bend as S
+import ../../../deflate/proof/stream.bend as St
+import ../../../deflate/proof/whuf.bend as Wh
+import ../../../deflate/proof/wfill.bend as Wf
+import ../../../deflate/proof/wput.bend as Wp
+import ../../../deflate/proof/wstep.bend as Ws
+import ../../../gzip-frame/SPEC.bend as G
+import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/proof/gsz.bend as Gsz
+import ../../../gzip-frame/reader.bend as Rr
+import ../../../gzip-frame/proof/gb1.bend as Gb1
+import ../../../gzip-frame/proof/gch2.bend as H2
+import ../../../gzip-frame/proof/gs2.bend as Gs2
+import ../../../gzip-frame/proof/gs4.bend as R4
+import ../../../gzip-frame/proof/gs6.bend as Gs6
+import ../../../gzip-frame/proof/gs7.bend as R7
+import ../../../gzip-frame/proof/gs8.bend as G8
+import ../../../gzip-frame/proof/gsa.bend as Ga
+import ../../../gzip-frame/proof/gsb.bend as Gb
+import ../../../gzip-frame/proof/gsh.bend as Gh
+import ../../../gzip-frame/proof/gch4.bend as Gh4
+import ../../../deflate/proof/hft.bend as Hf
+import ../../../gzip-frame/proof/gsi.bend as Gi
+import ../../../gzip-frame/proof/gsj.bend as Gj
+import ../../../gzip-frame/proof/gsk.bend as Gk
+import ../../../gzip-frame/proof/gsl.bend as Gl
+import ../../../gzip-frame/proof/gsn.bend as Gn
+import ../../../gzip-frame/proof/gsp.bend as Gp
+import ../../../gzip-frame/proof/gsq.bend as Gq
+import ../../../gzip-frame/proof/gs9.bend as Gs9
+import ../../../gzip-frame/proof/gsr.bend as Gr
+import ../../../gzip-frame/proof/gzw7.bend as Z7
+import ../../../gzip-frame/proof/gzwf.bend as Gwf
+import ../../../gzip-frame/proof/gzwi.bend as Gwi
+import ../../../proof-kit/array.bend as Arr
+import ../../../proof-kit/gget.bend as Gg
+import ../../../proof-kit/lists.bend as Lk
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/packed.bend as Pk
+import ../chain.bend as C
+import ./lgr.bend as Lg1
+import ./lseg.bend as Lg
+import ./lmb.bend as Lmb
+import ./lstart.bend as Lst
+import ./ltab.bend as Tb
+import ./lrep.bend as R
+import ../seg.bend as P
+import ../../proof/seg.bend as Sg
+import ../../seg.bend as SG
+import ../../proof/aseg.bend as As
+import ../mark.bend as Ml
+import ./lnext.bend as Ln
+import ./lchunk.bend as Lc
+import ../../../crc32/crc32.bend as Crc32
+import ../../../gzip-frame/proof/gs5.bend as G5
+import ./lpc.bend as Pc
+import ./lpk.bend as Lpk
+import ./lspec.bend as Lsp
+import ./lres.bend as Rs
+import ./lfl.bend as Fl
+import ./lfg.bend as Fg
+import ./lfm.bend as Fm
+import ./lfx.bend as Fx
+import ../resw.bend as Rw
+import ./lgx.bend as Gx
+import ./lres1.bend as Lr1
+import ./lbad.bend as Lb
+
+#@ P_ = U32.to_nat(pos)
+#@ L_ = U32.to_nat(lim)
+#@ CKS = List<&1, C.Ck> & Bool
+#@ LC = List<&2, Lg1.Cr>
+#@ LM = List<&2, C.Mk>
+
+# The check
+# ---------
+
+def fitk(ks: @@LC, +lim: U32) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{Lg1.Cr{+t, +pos, +bp, +ms}, r}:
+      Bool.and(U32.is_le(pos, lim), fitk(r, lim))
+
+def FITC(ks: @@LC, +lim: U32) -> {C.fit_cs(Lg1.arrs(ks), lim) == (Lg1.arrs(ks), fitk(ks, lim)) : @@CKS}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{Lg1.Cr{+t, +pos, +bp, +ms}, +r}:
+      %Equal.sym(@@CKS, C.fit_cs(Lg1.arrs(r), lim), (Lg1.arrs(r), fitk(r, lim)), FITC(r, lim)) : {C.fit_con(_, @A(t), Rw.blank(), pos, bp, ms, lim) == (Con{C.Ck{@A(t), Rw.blank(), pos, bp, ms}, Lg1.arrs(r)}, Bool.and(U32.is_le(pos, lim), fitk(r, lim))) : @@CKS}
+      {==}
+
+def le.t(+pos: U32, +lim: U32, +h: [[Nat.is_lt(@@P_, 1n+@@L_)]]) -> [[U32.is_le(pos, lim)]]:
+  Equal.trans(Bool, U32.is_le(pos, lim), Bool.not(Nat.is_lt(@@L_, @@P_)), True{}, Arr.BP.U.le(pos, lim), Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(@@L_, @@P_), False{}, Nt.le.nlt(@@P_, @@L_, h)))
+
+def le.f(+pos: U32, +lim: U32, +h: [[Nat.is_lt(@@L_, @@P_)]]) -> [!U32.is_le(pos, lim)!]:
+  Equal.trans(Bool, U32.is_le(pos, lim), Bool.not(Nat.is_lt(@@L_, @@P_)), False{}, Arr.BP.U.le(pos, lim), Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(@@L_, @@P_), True{}, h))
+
+def and.f(b: Bool, +c: Bool, +h: [!c!]) -> [!Bool.and(b, c)!]:
+  match b:
+    case True{}:
+      h
+    case False{}:
+      {==}
+
+# a chunk past the limit anywhere among them
+def fit.no(J: @@LC, +t1: Arr.D.BT, +p1: U32, +b1: U32, +ms1: @@LM, +ks: @@LC, +lim: U32, +h: [[Nat.is_lt(@@L_, U32.to_nat(p1))]]) -> [!fitk(Fx.app(J, Con{Lg1.Cr{t1, p1, b1, ms1}, ks}), lim)!]:
+  match J:
+    case Nil{}:
+      Equal.cong(Bool, Bool, b => Bool.and(b, fitk(ks, lim)), U32.is_le(p1, lim), False{}, le.f(p1, lim, h))
+    case Con{Lg1.Cr{+t, +pos, +bp, +ms}, +r}:
+      and.f(U32.is_le(pos, lim), fitk(Fx.app(r, Con{Lg1.Cr{t1, p1, b1, ms1}, ks}), lim), fit.no(r, t1, p1, b1, ms1, ks, lim, h))
+
+# a good region's chunks
+def CSF(+e0: Nat, +lim: U32, -Q: Nat, $-R0, -ks: @@LC, -T: Arr.D.BT, -W: L, -G: L, -done: L, -D: L, cs: Lg1.CS<e0, lim, Q, $R0, ks, T, W, G, done, D>) -> [[fitk(ks, lim)]]:
+  match cs:
+    case Lg1.C0{+e1, +e2, +e3, +e4, +e5, +e6}:
+      %Equal.sym(@@LC, ks, [], e1) : [[fitk(_, lim)]]
+      {==}
+    case Lg1.C1{+k1, +T1, +W1, +G1, +done1, +D1, +pv, +t, +pos, +bp, +ms, +os, +e1, +hr, +hat, +hO, +hB, +hT1, +ps, +nx, +e3, +e4}:
+      %Equal.sym(@@LC, ks, Con{Lg1.Cr{t, pos, bp, ms}, k1}, e1) : [[fitk(_, lim)]]
+      Arr.BP.and.mk(U32.is_le(pos, lim), fitk(k1, lim), le.t(pos, lim, Nt.le.rw(@@P_, Pk.lenn(os), @@L_, hat, hO)), CSF(e0, lim, Q, $R0, k1, T1, W1, G1, done1, D1, pv))
+
+# sx_of after its check
+# ---------------------
+
+#@ ZF = ta: Arr.D.BT, bp: U32, n: U32, buf: U32, cnt: U32, to: Arr.D.BT, pos: U32, ph: Fg.Pd, last: Bool
+#@ ZD = Fg.Zd{ta, bp, n, buf, cnt, to, pos, ph, last}
+#@ zm = +ta, +bp, +n, +buf, +cnt, +to, +pos, +ph, +last
+#@ zp = ta, bp, n, buf, cnt, to, pos, ph, last
+#@ ZP = +ta: Arr.D.BT, +bp: U32, +n: U32, +buf: U32, +cnt: U32, +to: Arr.D.BT, +pos: U32, +ph: Fg.Pd, +last: Bool
+#@ VF = +vn: U32, +inb: U32, +eof: Bool, +vs: U32, +key: U32
+#@ vf = vn, inb, eof, vs, key
+#@ SXY = C.sx_of(C.unview(y), vn, inb, eof, vs, key, lim)
+#@ GEZ = C.Ge{Fg.wz(@@ZD), Lg1.arrs(ks), ms}
+#@ GEA = C.Ge{Fg.wz(@@ZD), Lg1.arrs(@@KJ), ms}
+#@ XSA = C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, @A(to), pos, Fg.phd(ph), last}, Rw.blank(), Lg1.arrs(@@KJ), ms}
+#@ VWZ = C.Vw{@A(ta), vn, inb, eof, vs}
+#@ XSZ = C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, @A(to), pos, Fg.phd(ph), last}, Rw.blank(), Lg1.arrs(ks), ms}
+def SXE(+lim: U32, @@ZP, +ks: @@LC, +ms: @@LM, @@VF, +b: Bool, +h: {Bool.and(U32.is_le(pos, lim), fitk(ks, lim)) == b : Bool}) -> {C.sx_of(C.unview(@@GEZ), vn, inb, eof, vs, key, lim) == C.sx_if(b, @@VWZ, @@XSZ, key) : C.Sx}:
+  %h : {C.sx_of(C.unview(@@GEZ), vn, inb, eof, vs, key, lim) == C.sx_if(_, @@VWZ, @@XSZ, key) : C.Sx}
+  %Equal.sym(@@CKS, C.fit_cs(Lg1.arrs(ks), lim), (Lg1.arrs(ks), fitk(ks, lim)), FITC(ks, lim)) : {C.sx_fit(_, D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, @A(to), pos, Fg.phd(ph), last, Rw.blank(), ms, @@VWZ, key, lim) == C.sx_if(Bool.and(U32.is_le(pos, lim), fitk(ks, lim)), @@VWZ, @@XSZ, key) : C.Sx}
+  {==}
+
+#@ KX = -T: Arr.D.BT, -e: Nat, -lim: U32, -W: L, -st: C.Pk, -pb: U32, -sz: Bool
+#@ KXP = +T: Arr.D.BT, +e: Nat, +lim: U32, +W: L, +st: C.Pk, +pb: U32, +sz: Bool
+#@ kx = T, e, lim, W, st, pb, sz
+# the chunk that holds the bad trailer, whole
+type DW<@@KX, -ms: @@LM, -t: Arr.D.BT, -pos: U32> is Data:
+  DW{os: L, k: Fx.KB<W, st, pb, sz, ms, os>, hp: [[Arr.AR.perf(e, t)]], hr: [[R.rep(T, e, t, os)]], hat: {@@P_ == Pk.lenn(os) : Nat}, hO: [[Nat.is_lt(Pk.lenn(os), 1n+@@L_)]]}
+
+type SB<@@KX, -ks: @@LC, -vn: U32, -inb: U32, -eof: Bool, -vs: U32, -key: U32, -s: C.Sx> is Data:
+  SN{ta: Arr.D.BT, hs: {s == C.SNone{@@VWZ} : C.Sx}}
+  SC{@@ZF, ms: @@LM, hs: {s == C.SGot{@@VWZ, @@XSZ, key} : C.Sx}, d: DW<@@kx, ms, to, pos>}
+  SA{@@ZF, ms: @@LM, J: @@LC, t1: Arr.D.BT, p1: U32, b1: U32, ms1: @@LM, hs: {s == C.SGot{@@VWZ, @@XSA, key} : C.Sx}, d: DW<@@kx, ms1, t1, p1>}
+
+#@ KJ = Fx.app(J, Con{Lg1.Cr{t1, p1, b1, ms1}, ks})
+#@ SBT = SB<@@kx, ks, @@vf, C.sx_of(C.unview(y), @@vf, lim)>
+def bfc(b: Bool, @@KXP, +ks: @@LC, @@ZP, +ms: @@LM, @@VF, +hb: {Bool.and(U32.is_le(pos, lim), fitk(ks, lim)) == b : Bool}, d: DW<@@kx, ms, to, pos>) -> SB<@@kx, ks, @@vf, C.sx_of(C.unview(@@GEZ), @@vf, lim)>:
+  match b:
+    case True{}:
+      SC{@@zp, ms, SXE(lim, @@zp, ks, ms, @@vf, True{}, hb), d}
+    case False{}:
+      SN{ta, SXE(lim, @@zp, ks, ms, @@vf, False{}, hb)}
+
+def bfa(b: Bool, @@KXP, +ks: @@LC, @@ZP, +ms: @@LM, +J: @@LC, +t1: Arr.D.BT, +p1: U32, +b1: U32, +ms1: @@LM, @@VF, +hb: {Bool.and(U32.is_le(pos, lim), fitk(@@KJ, lim)) == b : Bool}, d: DW<@@kx, ms1, t1, p1>) -> SB<@@kx, ks, @@vf, C.sx_of(C.unview(@@GEA), @@vf, lim)>:
+  match b:
+    case True{}:
+      SA{@@zp, ms, J, t1, p1, b1, ms1, SXE(lim, @@zp, @@KJ, ms, @@vf, True{}, hb), d}
+    case False{}:
+      SN{ta, SXE(lim, @@zp, @@KJ, ms, @@vf, False{}, hb)}
+
+# Exported: a region with the bad trailer noted
+def BADF(@@KXP, +ks: @@LC, -y: C.Ge, @@VF, h: Fx.KE<@@kx, ks, y>) -> @@SBT:
+  match h:
+    case Fx.EC{@@zm, +ms, +hy, Fx.DG{+os, +k, +hp, +hr, +hat, +hO}}:
+      %Equal.sym(C.Ge, y, @@GEZ, hy) : SB<@@kx, ks, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
+      bfc(Bool.and(U32.is_le(pos, lim), fitk(ks, lim)), @@kx, ks, @@zp, ms, @@vf, {==}, DW{os, k, hp, hr, hat, hO})
+    case Fx.EC{@@zm, +ms, +hy, Fx.DF{+hm}}:
+      %Equal.sym(C.Ge, y, @@GEZ, hy) : SB<@@kx, ks, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
+      SN{ta, SXE(lim, @@zp, ks, ms, @@vf, False{}, Equal.cong(Bool, Bool, b => Bool.and(b, fitk(ks, lim)), U32.is_le(pos, lim), False{}, le.f(pos, lim, hm)))}
+    case Fx.EA{@@zm, +ms, +J, +t1, +p1, +b1, +ms1, +hy, Fx.DG{+os, +k, +hp, +hr, +hat, +hO}}:
+      %Equal.sym(C.Ge, y, @@GEA, hy) : SB<@@kx, ks, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
+      bfa(Bool.and(U32.is_le(pos, lim), fitk(@@KJ, lim)), @@kx, ks, @@zp, ms, J, t1, p1, b1, ms1, @@vf, {==}, DW{os, k, hp, hr, hat, hO})
+    case Fx.EA{@@zm, +ms, +J, +t1, +p1, +b1, +ms1, +hy, Fx.DF{+hm}}:
+      %Equal.sym(C.Ge, y, @@GEA, hy) : SB<@@kx, ks, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
+      SN{ta, SXE(lim, @@zp, @@KJ, ms, @@vf, False{}, and.f(U32.is_le(pos, lim), fitk(@@KJ, lim), fit.no(J, t1, p1, b1, ms1, ks, lim, hm)))}
+
+# A good region
+# -------------
+
+# sx_of on any live reader that stands within the limit
+def GOT(+lim: U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>, +pos: U32, -ph: W.Ph, +last: Bool, +ks: @@LC, +ms: @@LM, @@VF, +h1: [[U32.is_le(pos, lim)]], +h2: [[fitk(ks, lim)]]) -> {C.sx_of(C.unview(C.Ge{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, ph, last}, Lg1.arrs(ks), ms}), vn, inb, eof, vs, key, lim) == C.SGot{C.Vw{a, vn, inb, eof, vs}, C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, o, pos, ph, last}, Rw.blank(), Lg1.arrs(ks), ms}, key} : C.Sx}:
+  %Arr.BP.and.mk(U32.is_le(pos, lim), fitk(ks, lim), h1, h2) : {C.sx_of(C.unview(C.Ge{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, ph, last}, Lg1.arrs(ks), ms}), vn, inb, eof, vs, key, lim) == C.sx_if(_, C.Vw{a, vn, inb, eof, vs}, C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, o, pos, ph, last}, Rw.blank(), Lg1.arrs(ks), ms}, key) : C.Sx}
+  %Equal.sym(@@CKS, C.fit_cs(Lg1.arrs(ks), lim), (Lg1.arrs(ks), fitk(ks, lim)), FITC(ks, lim)) : {C.sx_fit(_, D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, o, pos, ph, last, Rw.blank(), ms, C.Vw{a, vn, inb, eof, vs}, key, lim) == C.sx_if(Bool.and(U32.is_le(pos, lim), fitk(ks, lim)), C.Vw{a, vn, inb, eof, vs}, C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, o, pos, ph, last}, Rw.blank(), Lg1.arrs(ks), ms}, key) : C.Sx}
+  {==}
+
+# The bad chunk's job
+# -------------------
+
+#@ JB = C.Jb{W.Wz{br, @A(t), pos, ph, last}, ms, @A(T), inb, eof, vs, key}
+type BJ<-st: C.Pk, -pb: U32, -sz: Bool, -j: C.Jr, -br: D.Br, -pos: U32, -ph: W.Ph, -last: Bool, -inb: U32, -eof: Bool, -vs: U32, -key: U32> is Data:
+  BJ{y: Arr.D.BT, ps: List<&2, C.Pc>, c2: U32, k: U32, hj: {j == C.Jr{W.Wz{br, @A(y), pos, ph, last}, ps, c2, k, inb, eof, vs, key} : C.Jr}, hb: {C.pk_loop(ps, st) == C.PBad{pb, sz} : C.Pk}}
+
+def bj1(-st: C.Pk, -pb: U32, -sz: Bool, +e: Nat, +os: L, +qs: List<&2, C.Pc>, +tp: L, +pos: U32, -br: D.Br, -ph: W.Ph, -last: Bool, +inb: U32, -eof: Bool, +vs: U32, +key: U32, -r: C.Jr, +hb: {C.pk_loop(List.reverse(&2, C.Pc, qs), st) == C.PBad{pb, sz} : C.Pk}, h: Lr1.RES(e, os, qs, tp, pos, br, ph, last, inb, eof, vs, key, r)) -> BJ<st, pb, sz, r, br, pos, ph, last, inb, eof, vs, key>:
+  match h:
+    case (+y, h1):
+      match h1:
+        case (+hy, +hj):
+          BJ{y, List.reverse(&2, C.Pc, qs), Crc32.list(0, Lk.rev_onto(tp, [])), U32.from_nat(Pk.lenn(tp)), hj, hb}
+
+# Exported: it is resolved to pieces that pk_loop refuses
+def BJOB(@@KXP, +ms: @@LM, +t: Arr.D.BT, +pos: U32, -br: D.Br, -ph: W.Ph, -last: Bool, +inb: U32, -eof: Bool, +vs: U32, +key: U32, +hT: [[Tb.TW(T, W)]], +hW: {U32.to_nat(C.hist()) == Pk.lenn(W) : Nat}, +h2: [[Nat.is_lt(2n+e, 32n)]], +hL: {Nat.add(16n, @@L_) == Nat.double(Arr.AR.P2(e)) : Nat}, d: DW<@@kx, ms, t, pos>) -> BJ<st, pb, sz, C.res1(@@JB), br, pos, ph, last, inb, eof, vs, key>:
+  match d:
+    case DW{+os, Fx.KB{+qs, +tp, +pc, +hb}, +hp, +hr, +hat, +hO}:
+      +hl : [[Nat.is_lt(3n+Pk.lenn(os), Nat.double(Arr.AR.P2(e)))]] = Nt.lelt(3n+Pk.lenn(os), 3n+@@L_, Nat.double(Arr.AR.P2(e)), hO, Equal.trans(Bool, Nat.is_lt(3n+@@L_, Nat.double(Arr.AR.P2(e))), Nat.is_lt(3n+@@L_, Nat.add(16n, @@L_)), True{}, Equal.cong(Nat, Bool, v => Nat.is_lt(3n+@@L_, v), Nat.double(Arr.AR.P2(e)), Nat.add(16n, @@L_), Equal.sym(Nat, Nat.add(16n, @@L_), Nat.double(Arr.AR.P2(e)), hL)), Nt.le.addl(12n, 4n+@@L_)))
+      bj1(st, pb, sz, e, os, qs, tp, pos, br, ph, last, inb, eof, vs, key, C.res1(@@JB), hb,
+        Lr1.RES1(T, Tb.gt.p(T, 256n, W, Pk.lenn(W), hT), Tb.gt.b(T, 256n, W, Pk.lenn(W), hT), W, ms, qs, os, tp, hW, pc, e, h2, t, Arr.BP.and.mk(Arr.AR.perf(e, t), R.rep(T, e, t, os), hp, hr), hl, pos, hat, br, ph, last, inb, eof, vs, key))
+
+# the chain at the region's key: its member's CRC and count are st's
+def CC(c: C.Ch, +st: C.Pk) -> Data:
+  match c:
+    case C.Ch{Rr.Rd{z, crc, cnt, total, from, at, eof0, s}, em, out}:
+      {C.POk{crc, cnt} == st : C.Pk}
+
+# Exported: that job taken over is damage, for whatever jobs follow (ACLB)
+def BACC(c: C.Ch, +st: C.Pk, +pb: U32, +sz: Bool, y: W.Wz, +ps: List<&2, C.Pc>, +c2: U32, +k: U32, +inb: U32, +eof: Bool, +base: U32, +e: Nat, +hc: CC(c, st), +hb: {C.pk_loop(ps, st) == C.PBad{pb, sz} : C.Pk}) -> Lb.VP(C.Cb, Lb.BB, C.ac_hit(True{}, c, y, ps, c2, k, inb, eof, base, e)):
+  match c:
+    case C.Ch{Rr.Rd{W.Wz{br, o, +pos, ph, +last}, +crc, +cnt, +total, +from, at, +eof0, s}, +em, out}:
+      +h = Equal.trans(C.Pk, C.pk_loop(ps, C.POk{crc, cnt}), C.pk_loop(ps, st), C.PBad{pb, sz}, Equal.cong(C.Pk, C.Pk, p => C.pk_loop(ps, p), C.POk{crc, cnt}, st, hc), hb)
+      Lb.cbof(C.accept(C.Ch{Rr.Rd{W.Wz{br, Array.new(U32, 0n, 0), C.hist(), ph, last}, crc, cnt, total, C.hist(), at, eof0, s}, C.hist(), Con{C.Oc{o, em, (pos - em : U32)}, out}}, y, ps, c2, k, eof), Lb.ABAD(C.Ch{Rr.Rd{W.Wz{br, Array.new(U32, 0n, 0), C.hist(), ph, last}, crc, cnt, total, C.hist(), at, eof0, s}, C.hist(), Con{C.Oc{o, em, (pos - em : U32)}, out}}, y, ps, c2, k, eof, pb, sz, h), inb)
+
+#@ AR = Arr.AR.toArr(Pk.packr(d, @WN))
+#@ S0 = Ws.SH{As.r0(b, U32.to_nat(b), j, U32.to_nat((8 - j : U32)), Pk.Sp(@WN, U32.to_nat(b))), oN, fs, ps, False{}}
+#@ S0P = +b: U32, +j: U32, +hbn: [[Nat.is_lt(U32.to_nat(b), N)]], +oN: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>
+#@ S0A = b, j, hbn, oN, fs, ps
+#@ MT0 = Lg1.MT<K, out, z, I, N, Q, G0, W0, 32768, @@S0, done0, D0>
+#@ SAT = SG.start_at(@@AR, b, j, n, Ml.mk_arr(m, e0), C.hist())
+#@ REGX = P.seg(Rr.fuel(n, C.pl_lim(e0)), @@SAT, C.pl_lim(e0), False{}, stop)
+#@ REG = C.seg_gr(U32.to_nat(n), n, C.gr_of(@@REGX, stop, [], [], m, e0), stop, C.CMAX(), False{}, m, e0)
+# The region of a true key
+# ------------------------
+
+# what a region that fits counts as
+def gsx(x: W.Wz, +ks: @@LC, +ms: @@LM, @@VF) -> C.Sx:
+  match x:
+    case W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, ph, last}:
+      C.SGot{C.Vw{a, vn, inb, eof, vs}, C.Xs{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, n, buf, cnt}, o, pos, ph, last}, Rw.blank(), Lg1.arrs(ks), ms}, key}
+
+#@ ST1 = C.POk{Crc32.list(0, D1), U32.from_nat(List.length(&2, U32, D1))}
+# Exported: a good region (GS), it counts; or one with the bad trailer (GB)
+type SG<$-KO, $-FX, $-R0, -vn: U32, -inb: U32, -eof: Bool, -vs: U32, -key: U32, -s: C.Sx> is Data:
+  GS{x: Lg1.Xd, ks: @@LC, ms: @@LM, hs: {s == gsx(Lg1.xw(x, z, I, N, n, d), ks, ms, @@vf) : C.Sx}, rg: Lg1.RG<$KO, $FX, $R0, x, ks, ms>}
+  GB{ks: @@LC, T: Arr.D.BT, W: L, G: L, done1: L, D1: L, cs: Lg1.CS<e0, lim, Q, $R0, ks, T, W, G, done1, D1>, hT: [[Tb.TW(T, W)]], pb: U32, sz: Bool, sb: SB<T, 1n+e0, lim, W, @@ST1, pb, sz, ks, @@vf, s>}
+
+#@ SGT = SG<$KO, $FX, $R0, @@vf, C.sx_of(C.unview(y), @@vf, lim)>
+#@ SGE = SG<$KO, $FX, $R0, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
+def rgfit($+KO, $+FX, $+R0, +x: Lg1.Xd, +ks: @@LC, +ms: @@LM, @@VF, rg: Lg1.RG<$KO, $FX, $R0, x, ks, ms>) -> {C.sx_of(C.unview(C.Ge{Lg1.xw(x, z, I, N, n, d), Lg1.arrs(ks), ms}), @@vf, lim) == gsx(Lg1.xw(x, z, I, N, n, d), ks, ms, @@vf) : C.Sx}:
+  match rg:
+    case Lg1.RL{+t, +T, +G, +os, +pos, +s, +k, +done, +D, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hTT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}}:
+      %Equal.sym(Lg1.Xd, x, Lg1.XL{t, pos, s, k}, hx) : {C.sx_of(C.unview(C.Ge{Lg1.xw(_, z, I, N, n, d), Lg1.arrs(ks), ms}), @@vf, lim) == gsx(Lg1.xw(_, z, I, N, n, d), ks, ms, @@vf) : C.Sx}
+      GOT(lim, @@AR, Hb.rpos(Ws.srd(s)), n, Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s)), @A(t), pos, Ws.wrap(k, Ws.sph(s)), Ws.slast(s), ks, ms, @@vf,
+        le.t(pos, lim, Nt.le.rw(@@P_, Pk.lenn(os), @@L_, Ga.IAT(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI), hO)), CSF(e0, lim, Q, $R0, ks, T, W, G, done1, D1, cs))
+    case Lg1.RE{+t, +T, +G, +os, +pos, +p, +done, +D, +tl, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, Lg1.ME{+o2, +M, +hp, +hPN, +hat, +hgk, +hD, +htl, +hob, +hout, +gz}}:
+      %Equal.sym(Lg1.Xd, x, Lg1.XE{t, pos, p}, hx) : {C.sx_of(C.unview(C.Ge{Lg1.xw(_, z, I, N, n, d), Lg1.arrs(ks), ms}), @@vf, lim) == gsx(Lg1.xw(_, z, I, N, n, d), ks, ms, @@vf) : C.Sx}
+      GOT(lim, @@AR, p, n, 0, 0, @A(t), pos, W.PEnd{}, True{}, ks, ms, @@vf, le.t(pos, lim, Nt.le.rw(@@P_, Pk.lenn(os), @@L_, hat, hO)), CSF(e0, lim, Q, $R0, ks, T, W, G, done1, D1, cs))
+
+def REGS($+KO, $+FX, $+R0, -y: C.Ge, @@VF, h: Gx.GB<$KO, $FX, $R0, y>) -> @@SGT:
+  match h:
+    case Gx.BR{+x, +ks, +ms, +hy, +rg}:
+      %Equal.sym(C.Ge, y, C.Ge{Lg1.xw(x, z, I, N, n, d), Lg1.arrs(ks), ms}, hy) : @@SGE
+      GS{x, ks, ms, rgfit($KO, $FX, $R0, x, ks, ms, @@vf, rg), rg}
+    case Gx.BX{+ks, +T, +W, +G, +done1, +D1, +cs, +hT, +pb, +sz, +ke}:
+      GB{ks, T, W, G, done1, D1, cs, hT, pb, sz, BADF(T, 1n+e0, lim, W, @@ST1, pb, sz, ks, y, @@vf, ke)}
+
+# Exported: what spec_go gives at a true key (bit k of the view)
+#@ KY = (U32.shln(inb, 3n) + k : U32)
+def SPGK($+KO, $+FX, $+R0, +ev: Lg1.EV<$FX>, +h1: [!Nat.is_lt(e0, 2n)!], +stop: U32, +k: U32, +inb: U32, +eof: Bool, +vs: U32, +hW0: {Pk.lenn(W0) == Q : Nat}, +hT0: [[Tb.TW(T0, W0)]], +b: U32, +j: U32, +hkb: {U32.shrn(k, 3n) == b : U32}, +hkj: {U32.and(k, 7) == j : U32}, +hbn: [[Nat.is_lt(U32.to_nat(b), N)]], +oN: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, mt: @@MT0) -> SG<$KO, $FX, $R0, n, inb, eof, vs, @@KY, C.spec_go(True{}, @@AR, k, n, inb, eof, vs, stop, m, e0)>:
+  %Equal.sym(U32, U32.shrn(k, 3n), b, hkb) : SG<$KO, $FX, $R0, n, inb, eof, vs, @@KY, C.sx_of(C.unview(C.seg_gr(U32.to_nat(n), n, C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e0)), SG.start_at(@@AR, _, U32.and(k, 7), n, Ml.mk_arr(m, e0), C.hist()), C.pl_lim(e0), False{}, stop), stop, [], [], m, e0), stop, C.CMAX(), False{}, m, e0)), n, inb, eof, vs, @@KY, C.pl_lim(e0))>
+  %Equal.sym(U32, U32.and(k, 7), j, hkj) : SG<$KO, $FX, $R0, n, inb, eof, vs, @@KY, C.sx_of(C.unview(C.seg_gr(U32.to_nat(n), n, C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e0)), SG.start_at(@@AR, b, _, n, Ml.mk_arr(m, e0), C.hist()), C.pl_lim(e0), False{}, stop), stop, [], [], m, e0), stop, C.CMAX(), False{}, m, e0)), n, inb, eof, vs, @@KY, C.pl_lim(e0))>
+  %Equal.sym(U32, C.pl_lim(e0), lim, Lsp.EVL($FX, ev)) : SG<$KO, $FX, $R0, n, inb, eof, vs, @@KY, C.sx_of(C.unview(@@REG), n, inb, eof, vs, @@KY, _)>
+  REGS($KO, $FX, $R0, @@REG, n, inb, eof, vs, @@KY, Gx.REGB($KO, $FX, $R0, ev, h1, stop, @@REG, Lsp.REGN($KO, $FX, $R0, ev, stop, hW0, hT0, @@S0A, mt)))

@@ -1,0 +1,275 @@
+#@@ head
+# A region gives its view back: the finder, the segments, the headers and
+# the region's loop only read the view's array, from any key and whatever
+# its bytes, and the array they hand on is the one they were given. So what
+# spec_go gives holds the view as it was (SPGV), and so does a region's
+# whole work (SPECV). Each f.v runs f once (lbad's VP) and is written by
+# gen_lvk.py from f's own text; the rest is from lvk.in.
+import Base
+import ../../../byte-words/words.bend as Words
+import ../../../crc32/crc32.bend as Crc32
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/fast.bend as Fa
+import ../../../deflate/window.bend as W
+import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/reader.bend as Rr
+import ../../../gzip-frame/proof/gzwg.bend as Wg
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/array.bend as Arr
+import ../../seg.bend as SG
+import ../lane.bend as Ln
+import ../seg.bend as P
+import ../find.bend as F
+import ../mark.bend as Ml
+import ../resw.bend as Rw
+import ../chain.bend as C
+import ./ltb.bend as Tb
+import ./lbad.bend as Lb
+
+# The array each state holds
+# --------------------------
+
+def jA(r: D.Br & Bool) -> Array<U32>:
+  match r:
+    case (br, v):
+      Wg.bA(br)
+
+def nA(st: D.Inf) -> Array<U32>:
+  match st:
+    case D.Inf{br, out, cap, pos, last}:
+      Wg.bA(br)
+
+def dA(c: D.Cd) -> Array<U32>:
+  match c:
+    case D.Cd{st, hs, done}:
+      nA(st)
+
+def fA(r: Fa.Rf) -> Array<U32>:
+  match r:
+    case Fa.Rf{a, ip, lo, hi, bc}:
+      a
+
+def lA(r: Fa.Fl) -> Array<U32>:
+  match r:
+    case Fa.Fl{cd, left}:
+      dA(cd)
+
+def wA(z: W.Wz) -> Array<U32>:
+  match z:
+    case W.Wz{br, out, pos, ph, last}:
+      Wg.bA(br)
+
+def rA(r: Rr.Rd) -> Array<U32>:
+  match r:
+    case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
+      wA(z)
+
+def gA(g: C.Gw) -> Array<U32>:
+  match g:
+    case C.Gw{x, act, q, done, cs, ms}:
+      wA(x)
+
+def eA(g: C.Ge) -> Array<U32>:
+  match g:
+    case C.Ge{x, cs, ms}:
+      wA(x)
+
+def uA(r: Array<U32> & C.Xs) -> Array<U32>:
+  match r:
+    case (a, x):
+      a
+
+def kA(r: F.Fd) -> Array<U32>:
+  match r:
+    case F.Fd{a, key}:
+      a
+
+def pA(r: F.Pr) -> Array<U32>:
+  match r:
+    case F.Pr{a, t, ok}:
+      a
+
+def cA(r: F.Sc) -> Array<U32>:
+  match r:
+    case F.Sc{a, t, q, m, key, done}:
+      a
+
+def hA(r: F.Hd) -> Array<U32>:
+  match r:
+    case F.Hd{a, v, key, done}:
+      a
+
+# the loop's stops
+def s4(+s: U32) -> Bool:
+  Bool.or(U32.is_eq(s, 0), Bool.or(U32.is_eq(s, 1), Bool.or(U32.is_eq(s, 2), U32.is_eq(s, 3))))
+
+type S4<-s: U32> is Data:
+  S0{e: {0 == s : U32}}
+  S1{e: {1 == s : U32}}
+  S2{e: {2 == s : U32}}
+  S3{e: {3 == s : U32}}
+
+def s4.d(a: Bool, b: Bool, c: Bool, d: Bool, +s: U32, +ha: {U32.is_eq(s, 0) == a : Bool}, +hb: {U32.is_eq(s, 1) == b : Bool}, +hc: {U32.is_eq(s, 2) == c : Bool}, +hd: {U32.is_eq(s, 3) == d : Bool}, +h: {Bool.or(a, Bool.or(b, Bool.or(c, d))) == True{} : Bool}) -> S4<s>:
+  match a, b, c, d:
+    case True{}, +b, +c, +d:
+      S0{Equal.sym(U32, s, 0, Nt.ueq(s, 0, ha))}
+    case False{}, True{}, +c, +d:
+      S1{Equal.sym(U32, s, 1, Nt.ueq(s, 1, hb))}
+    case False{}, False{}, True{}, +d:
+      S2{Equal.sym(U32, s, 2, Nt.ueq(s, 2, hc))}
+    case False{}, False{}, False{}, True{}:
+      S3{Equal.sym(U32, s, 3, Nt.ueq(s, 3, hd))}
+    case False{}, False{}, False{}, False{}:
+      Nt.clash.ft(S4<s>, h)
+
+def s4.of(+s: U32, +h: {s4(s) == True{} : Bool}) -> S4<s>:
+  s4.d(U32.is_eq(s, 0), U32.is_eq(s, 1), U32.is_eq(s, 2), U32.is_eq(s, 3), s, {==}, {==}, {==}, {==}, h)
+
+def ZP(-A: Array<U32>, z: Fa.Fz) -> Data:
+  match z:
+    case Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, stop, len}:
+      Tb.And({a == A : Array<U32>}, {s4(stop) == True{} : Bool})
+
+def FP(-A: Array<U32>, e: Fa.Fe) -> Data:
+  match e:
+    case Fa.Fe{st, left}:
+      ZP(A, st)
+
+# gzwg's runs
+def UP(-T: Type, -p: T -> Array<U32>, -x: T, -y: Array<U32>, -A: Array<U32>, r: Wg.QT(T, p, x, y), +h: {y == A : Array<U32>}) -> Lb.VP(T, v => {p(v) == A : Array<U32>}, x):
+  match r:
+    case (v, k):
+      match k:
+        case (+e, +q):
+          (v, (e, Equal.trans(Array<U32>, p(v), y, A, q, h)))
+
+# The programs
+# ------------
+
+#@@ loop
+def Ln_fz_loop.s(-A: Array<U32>, +p: Nat, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +stop: U32, +len: U32, +h: {a == A : Array<U32>}, s: S4<stop>, rec: @z: Fa.Fz -> ZP(A, z) -> Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(p, z))) -> Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, stop, len})):
+  match s:
+    case S0{+e}:
+      %e : Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, _, len}))
+      Lb.BIND(Fa.Fz, Fa.Fe, v => ZP(A, v), v => FP(A, v), z => Ln.fz_loop(p, z), Ln.fz_ref(Fa.refill(a, ip, lo, hi, bc, U32.is_lt(bc, 32)), lt, dt, out, pos),
+        Lb.BIND(Fa.Rf, Fa.Fz, v => {fA(v) == A : Array<U32>}, v => ZP(A, v), r => Ln.fz_ref(r, lt, dt, out, pos), Fa.refill(a, ip, lo, hi, bc, U32.is_lt(bc, 32)), Fa_refill.v(A, a, ip, lo, hi, bc, U32.is_lt(bc, 32), h), r => k => Ln_fz_ref.v(A, r, lt, dt, out, pos, k)),
+        z => k => rec(z, k))
+    case S1{+e}:
+      %e : Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, _, len}))
+      Lb.RET(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 1, len}), (h, {==}))
+    case S2{+e}:
+      %e : Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, _, len}))
+      Lb.RET(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 2, len}), (h, {==}))
+    case S3{+e}:
+      %e : Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, _, len}))
+      Lb.RET(Fa.Fe, v => FP(A, v), Ln.fz_loop(1n+p, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 3, len}), (h, {==}))
+
+def Ln_fz_loop.v(-A: Array<U32>, n: Nat, st: Fa.Fz, h: ZP(A, st)) -> Lb.VP(Fa.Fe, v => FP(A, v), Ln.fz_loop(n, st)):
+  match n, st, h:
+    case 0n, Fa.Fz{a, +ip, +lo, +hi, +bc, lt, dt, out, +pos, +stop, +len}, hh:
+      Lb.RET(Fa.Fe, v => FP(A, v), Ln.fz_loop(0n, Fa.Fz{a, ip, lo, hi, bc, lt, dt, out, pos, stop, len}), hh)
+    case 1n+(+p), Fa.Fz{a, +ip, +lo, +hi, +bc, lt, dt, out, +pos, +stop, +len}, (+ha, +hs):
+      Ln_fz_loop.s(A, p, a, ip, lo, hi, bc, lt, dt, out, pos, stop, len, ha, s4.of(stop, hs), z => k => Ln_fz_loop.v(A, p, z, k))
+
+#@@ stop
+def Ln_fl_stop.v(-A: Array<U32>, +stop: U32, br: D.Br, lc: Array<U32>, ls: Array<U32>, lt: Array<U32>, dc: Array<U32>, ds: Array<U32>, dt: Array<U32>, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +left: Nat, +h: {Wg.bA(br) == A : Array<U32>}, s: S4<stop>) -> Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(stop, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left)):
+  match s:
+    case S0{+e}:
+      %e : Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      Lb.RET(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(0, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left), h)
+    case S1{+e}:
+      %e : Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      Lb.RET(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(1, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left), h)
+    case S2{+e}:
+      %e : Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      Lb.BIND(D.Cd, Fa.Fl, v => {dA(v) == A : Array<U32>}, v => {lA(v) == A : Array<U32>}, c => Fa.Fl{c, left}, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}),
+        Ln_code_step.v(A, D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, h), c => k => Lb.RET(Fa.Fl, v => {lA(v) == A : Array<U32>}, Fa.Fl{c, left}, k))
+    case S3{+e}:
+      %e : Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      Lb.BIND(D.Hd, Fa.Fl, v => {Wg.hA(v) == A : Array<U32>}, v => {lA(v) == A : Array<U32>}, d => Fa.Fl{Ln.dist_sym(d, D.Huf{lc, ls, lt}, out, cap, pos, len, last), left}, D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}),
+        UP(D.Hd, Wg.hA, D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), Wg.bA(br), A, Wg.Q.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), h),
+        d => k => Lb.BIND(D.Cd, Fa.Fl, v => {dA(v) == A : Array<U32>}, v => {lA(v) == A : Array<U32>}, c => Fa.Fl{c, left}, Ln.dist_sym(d, D.Huf{lc, ls, lt}, out, cap, pos, len, last), Ln_dist_sym.v(A, d, D.Huf{lc, ls, lt}, out, cap, pos, len, last, k),
+          c => k2 => Lb.RET(Fa.Fl, v => {lA(v) == A : Array<U32>}, Fa.Fl{c, left}, k2)))
+
+def Ln_fl_out.v(-A: Array<U32>, r: Fa.Fe, lc: Array<U32>, ls: Array<U32>, dc: Array<U32>, ds: Array<U32>, +n: U32, +cap: U32, +last: Bool, h: FP(A, r)) -> Lb.VP(Fa.Fl, v => {lA(v) == A : Array<U32>}, Ln.fl_out(r, lc, ls, dc, ds, n, cap, last)):
+  match r, h:
+    case Fa.Fe{Fa.Fz{a, +ip, +lo, +hi, +c, lt, dt, out, +at, +stop, +len}, +left}, (+ha, +hs):
+      +k = D.pick(U32.is_lt(c, 32), 0, ((c - 24) >> 3n : U32))
+      +r = (c - (k << 3n) : U32)
+      Ln_fl_stop.v(A, stop, D.Br{a, ((ip << 2n) - k : U32), n, (lo .&. (U32.shln(1, U32.to_nat(r)) - 1) : U32), r}, lc, ls, lt, dc, ds, dt, out, cap, at, len, last, left, ha, s4.of(stop, hs))
+
+#@@ ctend
+def F_ct_end.v(-A: Array<U32>, r: Array<U32> & U32, br: D.Br, +lit: Bool, +dst: Bool, +h: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_end(r, br, lit, dst)):
+  match r, br:
+    case (lens, +eob), D.Br{a, +pos, +n, +buf, +cnt}:
+      Lb.RET(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_end((lens, eob), D.Br{a, pos, n, buf, cnt}, lit, dst), h)
+
+#@@ tail
+# A region's view
+# ---------------
+
+# a view's fields
+type VQ<-A: Array<U32>, -n: U32, -inb: U32, -eof: Bool, -stop: U32, -a: Array<U32>, -n2: U32, -inb2: U32, -eof2: Bool, -stop2: U32> is Data:
+  VQ{qa: {a == A : Array<U32>}, qn: {n2 == n : U32}, qi: {inb2 == inb : U32}, qe: {eof2 == eof : Bool}, qs: {stop2 == stop : U32}}
+
+# a region over that view
+def SV(-A: Array<U32>, -n: U32, -inb: U32, -eof: Bool, -stop: U32, s: C.Sx) -> Data:
+  match s:
+    case C.SNone{C.Vw{a, n2, inb2, eof2, stop2}}:
+      VQ<A, n, inb, eof, stop, a, n2, inb2, eof2, stop2>
+    case C.SOn{stop2}:
+      {True{} == False{} : Bool}
+    case C.SGot{C.Vw{a, n2, inb2, eof2, stop2}, x, key}:
+      VQ<A, n, inb, eof, stop, a, n2, inb2, eof2, stop2>
+
+def sxif(-A: Array<U32>, ok: Bool, a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +stop: U32, x: C.Xs, +key: U32, +h: {a == A : Array<U32>}) -> Lb.VP(C.Sx, s => SV(A, n, inb, eof, stop, s), C.sx_if(ok, C.Vw{a, n, inb, eof, stop}, x, key)):
+  match ok:
+    case True{}:
+      Lb.RET(C.Sx, s => SV(A, n, inb, eof, stop, s), C.SGot{C.Vw{a, n, inb, eof, stop}, x, key}, VQ{h, {==}, {==}, {==}, {==}})
+    case False{}:
+      Lb.RET(C.Sx, s => SV(A, n, inb, eof, stop, s), C.SNone{C.Vw{a, n, inb, eof, stop}}, VQ{h, {==}, {==}, {==}, {==}})
+
+def sxfit(-A: Array<U32>, r: List<&1, C.Ck> & Bool, br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, t: Array<U32>, +ms: List<&2, C.Mk>, a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +stop: U32, +key: U32, +lim: U32, +h: {a == A : Array<U32>}) -> Lb.VP(C.Sx, s => SV(A, n, inb, eof, stop, s), C.sx_fit(r, br, o, pos, ph, last, t, ms, C.Vw{a, n, inb, eof, stop}, key, lim)):
+  match r:
+    case (cs, +ok):
+      sxif(A, Bool.and(U32.is_le(pos, lim), ok), a, n, inb, eof, stop, C.Xs{W.Wz{br, o, pos, ph, last}, t, cs, ms}, key, h)
+
+def sxof(-A: Array<U32>, r: Array<U32> & C.Xs, +n: U32, +inb: U32, +eof: Bool, +stop: U32, +key: U32, +lim: U32, +h: {uA(r) == A : Array<U32>}) -> Lb.VP(C.Sx, s => SV(A, n, inb, eof, stop, s), C.sx_of(r, n, inb, eof, stop, key, lim)):
+  match r:
+    case (a, C.Xs{W.Wz{br, o, +pos, ph, +last}, t, cs, +ms}):
+      sxfit(A, C.fit_cs(cs, lim), br, o, pos, ph, last, t, ms, a, n, inb, eof, stop, key, lim, h)
+
+# Exported: what spec_go gives holds its view, whatever the key k
+def SPGV(-A: Array<U32>, ok: Bool, a: Array<U32>, +k: U32, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +stop: U32, +l: Nat, +e: Nat, +h: {a == A : Array<U32>}) -> Lb.VP(C.Sx, s => SV(A, n, inb, eof, vs, s), C.spec_go(ok, a, k, n, inb, eof, vs, stop, l, e)):
+  match ok:
+    case True{}:
+      Lb.BIND(Array<U32> & C.Xs, C.Sx, v => {uA(v) == A : Array<U32>}, s => SV(A, n, inb, eof, vs, s), r => C.sx_of(r, n, inb, eof, vs, ((inb << 3n) + k : U32), C.pl_lim(e)), C.unview(C.seg_gr(U32.to_nat(n), n, C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), C.pl_lim(e), False{}, stop), stop, [], [], l, e), stop, C.CMAX(), False{}, l, e)),
+        Lb.BIND(C.Ge, Array<U32> & C.Xs, v => {eA(v) == A : Array<U32>}, v => {uA(v) == A : Array<U32>}, g => C.unview(g), C.seg_gr(U32.to_nat(n), n, C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), C.pl_lim(e), False{}, stop), stop, [], [], l, e), stop, C.CMAX(), False{}, l, e),
+          Lb.BIND(C.Gw, C.Ge, v => {gA(v) == A : Array<U32>}, v => {eA(v) == A : Array<U32>}, g => C.seg_gr(U32.to_nat(n), n, g, stop, C.CMAX(), False{}, l, e), C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), C.pl_lim(e), False{}, stop), stop, [], [], l, e),
+            Lb.BIND(W.Wz, C.Gw, v => {wA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, x => C.gr_of(x, stop, [], [], l, e), P.seg(Rr.fuel(n, C.pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), C.pl_lim(e), False{}, stop),
+              Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, x => P.seg(Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, stop), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), SG_start_at.v(A, a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist(), h),
+                x => q => P_seg.v(A, Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, stop, q)),
+              x => q => C_gr_of.v(A, x, stop, [], [], l, e, q)),
+            g => q => C_seg_gr.v(A, U32.to_nat(n), n, g, stop, C.CMAX(), False{}, l, e, q)),
+          g => q => C_unview.v(A, g, q)),
+        r => q => sxof(A, r, n, inb, eof, vs, ((inb << 3n) + k : U32), C.pl_lim(e), q))
+    case False{}:
+      Lb.RET(C.Sx, s => SV(A, n, inb, eof, vs, s), C.SNone{C.Vw{a, n, inb, eof, vs}}, VQ{h, {==}, {==}, {==}, {==}})
+
+def tkf(-P: C.Sx -> Data, x: C.Sx, n: Nat, h: P(x)) -> Lb.VP(C.Sx, P, C.tk_fst(x, n)):
+  match n:
+    case 0n:
+      Lb.RET(C.Sx, P, x, h)
+    case 1n+p:
+      Lb.RET(C.Sx, P, x, h)
+
+def spat(-A: Array<U32>, f: F.Fd, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +stop: U32, +l: Nat, +e: Nat, +h: {kA(f) == A : Array<U32>}) -> Lb.VP(C.Sx, s => SV(A, n, inb, eof, vs, s), C.spec_at(f, n, inb, eof, vs, stop, l, e)):
+  match f:
+    case F.Fd{a, +key}:
+      Lb.BIND(C.Sx, C.Sx, s => SV(A, n, inb, eof, vs, s), s => SV(A, n, inb, eof, vs, s), x => C.tk_fst(x, C.tick(1n)), C.spec_go(U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop, l, e),
+        SPGV(A, U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop, l, e, h), x => k => tkf(s => SV(A, n, inb, eof, vs, s), x, C.tick(1n), k))
+
+# Exported: a region's work gives its view back
+def SPECV(a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +from: U32, +stop: U32, +l: Nat, +e: Nat) -> Lb.VP(C.Sx, s => SV(a, n, inb, eof, vs, s), C.spec(C.Rg{C.Vw{a, n, inb, eof, vs}, from, stop}, l, e)):
+  Lb.BIND(F.Fd, C.Sx, v => {kA(v) == a : Array<U32>}, s => SV(a, n, inb, eof, vs, s), f => C.spec_at(f, n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e), F.find(a, from, stop, n), F_find.v(a, a, from, stop, n, {==}),
+    f => k => spat(a, f, n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e, k))
