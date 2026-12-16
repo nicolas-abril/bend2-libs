@@ -1,0 +1,343 @@
+# The jobs of a region (chain.bend's ja_cks, ja_fin): one for each of its
+# chunks, in order, each with the table its lanes were resolved through in
+# lgr's model and the key the one before it ended at; and the tree of jobs
+# (jt_tree, res_tree, ju_list) keeps them all and their order.
+# Written by gen_lreg.py from lja.in.
+import Base
+import ../../../byte-words/words.bend as Words
+import ../../../byte-words/lists.bend as BL
+import ../../../deflate/SPEC.bend as Sp
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/window.bend as W
+import ../../../deflate/proof/cr2.bend as Cr2
+import ../../../deflate/proof/cs5.bend as C5
+import ../../../deflate/proof/cs1.bend as C1
+import ../../../deflate/proof/decoder.bend as Dc
+import ../../../deflate/proof/hblock.bend as Hb
+import ../../../deflate/proof/spec.bend as S
+import ../../../deflate/proof/stream.bend as St
+import ../../../deflate/proof/whuf.bend as Wh
+import ../../../deflate/proof/wfill.bend as Wf
+import ../../../deflate/proof/wput.bend as Wp
+import ../../../deflate/proof/wstep.bend as Ws
+import ../../../gzip-frame/SPEC.bend as G
+import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/proof/gsz.bend as Gsz
+import ../../../gzip-frame/reader.bend as Rr
+import ../../../gzip-frame/proof/gb1.bend as Gb1
+import ../../../gzip-frame/proof/gch2.bend as H2
+import ../../../gzip-frame/proof/gs2.bend as Gs2
+import ../../../gzip-frame/proof/gs4.bend as R4
+import ../../../gzip-frame/proof/gs6.bend as Gs6
+import ../../../gzip-frame/proof/gs7.bend as R7
+import ../../../gzip-frame/proof/gs8.bend as G8
+import ../../../gzip-frame/proof/gsa.bend as Ga
+import ../../../gzip-frame/proof/gsb.bend as Gb
+import ../../../gzip-frame/proof/gsh.bend as Gh
+import ../../../gzip-frame/proof/gch4.bend as Gh4
+import ../../../deflate/proof/hft.bend as Hf
+import ../../../gzip-frame/proof/gsi.bend as Gi
+import ../../../gzip-frame/proof/gsj.bend as Gj
+import ../../../gzip-frame/proof/gsk.bend as Gk
+import ../../../gzip-frame/proof/gsl.bend as Gl
+import ../../../gzip-frame/proof/gsn.bend as Gn
+import ../../../gzip-frame/proof/gsp.bend as Gp
+import ../../../gzip-frame/proof/gsq.bend as Gq
+import ../../../gzip-frame/proof/gs9.bend as Gs9
+import ../../../gzip-frame/proof/gsr.bend as Gr
+import ../../../gzip-frame/proof/gzw7.bend as Z7
+import ../../../gzip-frame/proof/gzwf.bend as Gwf
+import ../../../gzip-frame/proof/gzwi.bend as Gwi
+import ../../../proof-kit/array.bend as Arr
+import ../../../proof-kit/gget.bend as Gg
+import ../../../proof-kit/lists.bend as Lk
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/packed.bend as Pk
+import ../chain.bend as C
+import ./lgr.bend as Lg1
+import ./lseg.bend as Lg
+
+import ./ltab.bend as Tb
+import ./lacc.bend as Lac
+import ./lrep.bend as Rep
+import ../../../deflate/proof/wout.bend as Wo
+import ../resw.bend as Rw
+
+# The jobs
+# --------
+# a job: a chunk before its region's last (its reader has no input), or the
+# last, ending at x in the view (I, N, n, d) of the input
+type Jm is Data:
+  JC{t: Arr.D.BT, T: Arr.D.BT, pos: U32, bp: U32, ms: List<&2, C.Mk>, key: U32, inb: U32, eof: Bool, vs: U32}
+  JX{x: Lg1.Xd, T: Arr.D.BT, ms: List<&2, C.Mk>, key: U32, I: Nat, N: Nat, n: U32, d: Nat, inb: U32, eof: Bool, vs: U32}
+
+def jb(+z: L, +j: Jm) -> C.Jb:
+  match j:
+    case JC{+t, +T, +pos, +bp, +ms, +key, +inb, +eof, +vs}:
+      C.Jb{W.Wz{Lac.ckr(bp), Arr.AR.toArr(t), pos, W.PHead{}, False{}}, ms, Arr.AR.toArr(T), inb, eof, vs, key}
+    case JX{+x, +T, +ms, +key, +I, +N, +n, +d, +inb, +eof, +vs}:
+      C.Jb{Lg1.xw(x, z, I, N, n, d), ms, Arr.AR.toArr(T), inb, eof, vs, key}
+
+type Mt is Data:
+  TZ{}
+  TO{j: Jm}
+  TN{l: Mt, r: Mt}
+
+def jt(+z: L, +t: Mt) -> C.Jt:
+  match t:
+    case TZ{}:
+      C.JNil{}
+    case TO{+j}:
+      C.JOne{jb(z, j)}
+    case TN{+l, +r}:
+      C.JNode{jt(z, l), jt(z, r)}
+
+#@ LT = List<&1, C.Jt>
+#@ LR = List<&1, C.Jr>
+#@ LM = List<&2, Mt>
+#@ LJ = List<&2, Jm>
+def jts(+z: L, +ts: @@LM) -> @@LT:
+  match ts:
+    case Nil{}:
+      []
+    case Con{+t, +r}:
+      Con{jt(z, t), jts(z, r)}
+
+# the leaves in order
+def lvs(+t: Mt, +acc: @@LJ) -> @@LJ:
+  match t:
+    case TZ{}:
+      acc
+    case TO{+j}:
+      Con{j, acc}
+    case TN{+l, +r}:
+      lvs(l, lvs(r, acc))
+
+def lvl(+ts: @@LM) -> @@LJ:
+  match ts:
+    case Nil{}:
+      []
+    case Con{+t, +r}:
+      lvs(t, lvl(r))
+
+# the jobs done
+def jrs(+z: L, +js: @@LJ) -> @@LR:
+  match js:
+    case Nil{}:
+      []
+    case Con{+j, +r}:
+      Con{C.res1(jb(z, j)), jrs(z, r)}
+
+# The tree of the jobs
+# --------------------
+# a tree's results are its leaves'
+def RTE(+z: L, t: Mt, +acc: @@LJ) -> {C.ju_list(C.res_tree(jt(z, t)), jrs(z, acc)) == jrs(z, lvs(t, acc)) : @@LR}:
+  match t:
+    case TZ{}:
+      {==}
+    case TO{+j}:
+      {==}
+    case TN{+l, +r}:
+      Equal.trans(@@LR, C.ju_list(C.res_tree(jt(z, l)), C.ju_list(C.res_tree(jt(z, r)), jrs(z, acc))), C.ju_list(C.res_tree(jt(z, l)), jrs(z, lvs(r, acc))), jrs(z, lvs(l, lvs(r, acc))),
+        Equal.cong(@@LR, @@LR, l1 => C.ju_list(C.res_tree(jt(z, l)), l1), C.ju_list(C.res_tree(jt(z, r)), jrs(z, acc)), jrs(z, lvs(r, acc)), RTE(z, r, acc)), RTE(z, l, lvs(r, acc)))
+
+# one level, on the model
+def prs(+ts: @@LM) -> @@LM:
+  match ts:
+    case Nil{}:
+      []
+    case Con{+a, +q}:
+      match q:
+        case Nil{}:
+          [a]
+        case Con{+b, +t}:
+          Con{TN{a, b}, prs(t)}
+
+def PRE(+z: L, ts: @@LM) -> {C.jt_pairs(jts(z, ts)) == jts(z, prs(ts)) : @@LT}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+a, +q}:
+      match q:
+        case Nil{}:
+          {==}
+        case Con{+b, +t}:
+          Equal.cong(@@LT, @@LT, l => Con{C.JNode{jt(z, a), jt(z, b)}, l}, C.jt_pairs(jts(z, t)), jts(z, prs(t)), PRE(z, t))
+
+def PRL(ts: @@LM) -> {lvl(prs(ts)) == lvl(ts) : @@LJ}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+a, +q}:
+      match q:
+        case Nil{}:
+          {==}
+        case Con{+b, +t}:
+          Equal.cong(@@LJ, @@LJ, l => lvs(a, lvs(b, l)), lvl(prs(t)), lvl(t), PRL(t))
+
+def lnm(+ts: @@LM) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{+a, +r}:
+      1n+lnm(r)
+
+# a level halves them
+def PRN(ts: @@LM, +P: Nat, +h: [[Nat.is_lt(lnm(ts), 1n+Nat.double(P))]]) -> [[Nat.is_lt(lnm(prs(ts)), 1n+P)]]:
+  match ts P:
+    case Nil{} P:
+      {==}
+    case Con{+a, Nil{}} 0n:
+      h
+    case Con{+a, Con{+b, +t}} 0n:
+      Nt.lt0.no([[Nat.is_lt(1n+lnm(prs(t)), 1n)]], 1n+lnm(t), h)
+    case Con{+a, Nil{}} 1n+(+p):
+      {==}
+    case Con{+a, Con{+b, +t}} 1n+(+p):
+      PRN(t, p, h)
+
+# the tree built
+def mtr(n: Nat, +ts: @@LM) -> Mt:
+  match n ts:
+    case n Nil{}:
+      TZ{}
+    case 0n Con{+a, +t}:
+      a
+    case 1n+p Con{+a, +t}:
+      mtr(p, prs(Con{a, t}))
+
+def MTE(n: Nat, +z: L, +ts: @@LM) -> {C.jt_tree(n, jts(z, ts)) == jt(z, mtr(n, ts)) : C.Jt}:
+  match n ts:
+    case 0n Nil{}:
+      {==}
+    case 1n+p Nil{}:
+      {==}
+    case 0n Con{+a, +t}:
+      {==}
+    case 1n+(+p) Con{+a, +t}:
+      Equal.trans(C.Jt, C.jt_tree(p, C.jt_pairs(jts(z, Con{a, t}))), C.jt_tree(p, jts(z, prs(Con{a, t}))), jt(z, mtr(p, prs(Con{a, t}))),
+        Equal.cong(@@LT, C.Jt, l => C.jt_tree(p, l), C.jt_pairs(jts(z, Con{a, t})), jts(z, prs(Con{a, t})), PRE(z, Con{a, t})), MTE(p, z, prs(Con{a, t})))
+
+# none is lost: up to 2^n trees
+def MTL(n: Nat, +ts: @@LM, +h: [[Nat.is_lt(lnm(ts), 1n+Arr.AR.P2(n))]]) -> {lvs(mtr(n, ts), []) == lvl(ts) : @@LJ}:
+  match n ts:
+    case 0n Nil{}:
+      {==}
+    case 1n+p Nil{}:
+      {==}
+    case 0n Con{+a, Nil{}}:
+      {==}
+    case 0n Con{+a, Con{+b, +t}}:
+      Nt.lt0.no({lvs(a, []) == lvs(a, lvs(b, lvl(t))) : @@LJ}, lnm(t), h)
+    case 1n+(+p) Con{+a, +t}:
+      Equal.trans(@@LJ, lvs(mtr(p, prs(Con{a, t})), []), lvl(prs(Con{a, t})), lvl(Con{a, t}), MTL(p, prs(Con{a, t}), PRN(Con{a, t}, Arr.AR.P2(p), h)), PRL(Con{a, t}))
+
+# Exported: every job is done, in order
+def TREE(n: Nat, +z: L, +ts: @@LM, +h: [[Nat.is_lt(lnm(ts), 1n+Arr.AR.P2(n))]]) -> {C.ju_list(C.res_tree(C.jt_tree(n, jts(z, ts))), []) == jrs(z, lvl(ts)) : @@LR}:
+  +nn = n
+  Equal.trans(@@LR, C.ju_list(C.res_tree(C.jt_tree(nn, jts(z, ts))), []), C.ju_list(C.res_tree(jt(z, mtr(nn, ts))), []), jrs(z, lvl(ts)), Equal.cong(C.Jt, @@LR, t => C.ju_list(C.res_tree(t), []), C.jt_tree(nn, jts(z, ts)), jt(z, mtr(nn, ts)), MTE(nn, z, ts)),
+    Equal.trans(@@LR, C.ju_list(C.res_tree(jt(z, mtr(nn, ts))), []), jrs(z, lvs(mtr(nn, ts), [])), jrs(z, lvl(ts)), RTE(z, mtr(nn, ts), []), Equal.cong(@@LJ, @@LR, l => jrs(z, l), lvs(mtr(nn, ts), []), lvl(ts), MTL(nn, ts, h))))
+
+# The jobs of a region's chunks
+# -----------------------------
+def ones(+js: @@LJ) -> @@LM:
+  match js:
+    case Nil{}:
+      []
+    case Con{+j, +r}:
+      Con{TO{j}, ones(r)}
+
+# the key after a chunk whose reader had come to byte bp of the view at inb
+def kb(+bp: U32, +inb: U32) -> U32:
+  (((bp + inb) << 3n) - 0 : U32)
+
+# the jobs jl (latest first) of chunks, as lgr's CS
+#@ VB = +inb: U32, +eof: Bool, +vs: U32
+type JL<-e0: Nat, -lim: U32, -Q: Nat, $-R0, -key0: U32, -inb: U32, -eof: Bool, -vs: U32, -jl: @@LJ, -T: Arr.D.BT, -W: L, -G: L, -done: L, -D: L, -key: U32> is Data:
+  L0{e1: {jl == [] : @@LJ}, e2: {T == T0 : Arr.D.BT}, e3: {W == W0 : L}, e4: {G == G0 : L}, e5: {done == done0 : L}, e6: {D == D0 : L}, e7: {key == key0 : U32}}
+  L1{j1: @@LJ, T1: Arr.D.BT, W1: L, G1: L, done1: L, D1: L, key1: U32, pv: JL<e0, lim, Q, $R0, key0, inb, eof, vs, j1, T1, W1, G1, done1, D1, key1>,
+     t: Arr.D.BT, pos: U32, bp: U32, ms: List<&2, C.Mk>, os: L, e1: {jl == Con{JC{t, T1, pos, bp, ms, key1, inb, eof, vs}, j1} : @@LJ}, hr: [[Bool.and(Arr.AR.perf(1n+e0, t), Rep.rep(T1, 1n+e0, t, os))]], hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, hO: [[Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim))]], hB: [!Nat.is_lt(Pk.lenn(os), Q)!], hT1: [[Tb.TW(T1, W1)]],
+     ps: Lg1.PS<W1, done1, D1, ms, os, done, D>, e3: {W == Wo.tk(Q, os) : L}, e4: {G == Lk.lapp(Wo.dp(Q, os), G1) : L}, e7: {key == kb(bp, inb) : U32}}
+
+def CSZ(-e0: Nat, -lim: U32, -Q: Nat, $-R0, -ks: List<&2, Lg1.Cr>, -T: Arr.D.BT, -W: L, -G: L, -done: L, -D: L, cs: Lg1.CS<e0, lim, Q, $R0, ks, T, W, G, done, D>) -> Nat:
+  match cs:
+    case Lg1.C0{+e1, +e2, +e3, +e4, +e5, +e6}:
+      0n
+    case Lg1.C1{+k1, +T1, +W1, +G1, +done1, +D1, +pv, +t, +pos, +bp, +ms, +os, +e1, +hr, +hat, +hO, +hB, +hT1, +ps, +nx, +e3, +e4}:
+      1n+CSZ(e0, lim, Q, $R0, k1, T1, W1, G1, done1, D1, pv)
+
+# chain.bend's loop over the chunks, latest first
+#@ LC = List<&1, C.Ck>
+def CKR.c(-r: List<&2, Lg1.Cr>, -acc: @@LC, -c: C.Ck, -a: C.Ja, @@VB,
+    +h1: {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), Con{c, acc}), a, inb, eof, vs) == C.ja_cks(Con{c, acc}, C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), []), a, inb, eof, vs), inb, eof, vs) : C.Ja},
+    +h2: {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), [c]), a, inb, eof, vs) == C.ja_cks([c], C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), []), a, inb, eof, vs), inb, eof, vs) : C.Ja})
+    -> {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), Con{c, acc}), a, inb, eof, vs) == C.ja_cks(acc, C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), [c]), a, inb, eof, vs), inb, eof, vs) : C.Ja}:
+  %Equal.sym(C.Ja, C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), [c]), a, inb, eof, vs), C.ja_cks([c], C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), []), a, inb, eof, vs), inb, eof, vs), h2)
+    : {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(r), Con{c, acc}), a, inb, eof, vs) == C.ja_cks(acc, _, inb, eof, vs) : C.Ja}
+  h1
+
+def CKR(ks: List<&2, Lg1.Cr>, -acc: @@LC, -a: C.Ja, @@VB)
+    -> {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(ks), acc), a, inb, eof, vs) == C.ja_cks(acc, C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(ks), []), a, inb, eof, vs), inb, eof, vs) : C.Ja}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{Lg1.Cr{+t, +pos, +bp, +ms}, +r}:
+      CKR.c(r, acc, C.Ck{Arr.AR.toArr(t), Rw.blank(), pos, bp, ms}, a, inb, eof, vs, CKR(r, Con{C.Ck{Arr.AR.toArr(t), Rw.blank(), pos, bp, ms}, acc}, a, inb, eof, vs), CKR(r, [C.Ck{Arr.AR.toArr(t), Rw.blank(), pos, bp, ms}], a, inb, eof, vs))
+
+# one chunk
+def CK1(+z: L, +js: @@LJ, +t: Arr.D.BT, +T1: Arr.D.BT, +T: Arr.D.BT, +pos: U32, +bp: U32, +ms: List<&2, C.Mk>, +key1: U32, -rest: List<&1, C.Sx>, @@VB,
+    +nx: {Rw.next(@A(t), pos, @A(T1), Rw.blank()) == Rw.Nt{@A(t), @A(T1), @A(T)} : Rw.Nt})
+    -> {C.ja_ck(C.Ck{@A(t), Rw.blank(), pos, bp, ms}, C.Ja{jts(z, ones(js)), @A(T1), key1, True{}, rest}, inb, eof, vs) == C.Ja{jts(z, ones(Con{JC{t, T1, pos, bp, ms, key1, inb, eof, vs}, js})), @A(T), kb(bp, inb), True{}, rest} : C.Ja}:
+  Equal.cong(Rw.Nt, C.Ja, r => C.ja_w(C.nw_of(r, Lac.ckr(bp), pos, W.PHead{}, False{}), ms, jts(z, ones(js)), inb, eof, vs, key1, kb(bp, inb), True{}, rest), Rw.next(@A(t), pos, @A(T1), Rw.blank()), Rw.Nt{@A(t), @A(T1), @A(T)}, nx)
+
+# two blocks of jobs
+def lap(+a: @@LJ, +b: @@LJ) -> @@LJ:
+  match a:
+    case Nil{}:
+      b
+    case Con{+j, +r}:
+      Con{j, lap(r, b)}
+
+#@ JA0 = C.Ja{jts(z, ones(js)), @A(T0), key0, True{}, rest}
+#@ LHS = C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(ks), []), @@JA0, inb, eof, vs)
+type JCX<-z: L, -js: @@LJ, -rest: List<&1, C.Sx>, -e0: Nat, -lim: U32, -Q: Nat, $-R0, -key0: U32, -inb: U32, -eof: Bool, -vs: U32, -ks: List<&2, Lg1.Cr>, -T: Arr.D.BT, -W: L, -G: L, -done: L, -D: L> is Data:
+  JCX{jl: @@LJ, key: U32, ej: {@@LHS == C.Ja{jts(z, ones(lap(jl, js))), @A(T), key, True{}, rest} : C.Ja}, jr: JL<e0, lim, Q, $R0, key0, inb, eof, vs, jl, T, W, G, done, D, key>}
+
+# the loop's value with one chunk more
+def JCK.e(+z: L, +js: @@LJ, -rest: List<&1, C.Sx>, +T0: Arr.D.BT, +key0: U32, @@VB, +ks: List<&2, Lg1.Cr>, +t: Arr.D.BT, +T1: Arr.D.BT, +T: Arr.D.BT, +pos: U32, +bp: U32, +ms: List<&2, C.Mk>, +jl: @@LJ, +key: U32,
+    +ej: {@@LHS == C.Ja{jts(z, ones(lap(jl, js))), @A(T1), key, True{}, rest} : C.Ja}, +nx: {Rw.next(@A(t), pos, @A(T1), Rw.blank()) == Rw.Nt{@A(t), @A(T1), @A(T)} : Rw.Nt})
+    -> {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(Con{Lg1.Cr{t, pos, bp, ms}, ks}), []), @@JA0, inb, eof, vs) == C.Ja{jts(z, ones(lap(Con{JC{t, T1, pos, bp, ms, key, inb, eof, vs}, jl}, js))), @A(T), kb(bp, inb), True{}, rest} : C.Ja}:
+  %CK1(z, lap(jl, js), t, T1, T, pos, bp, ms, key, rest, inb, eof, vs, nx) : {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(Con{Lg1.Cr{t, pos, bp, ms}, ks}), []), @@JA0, inb, eof, vs) == _ : C.Ja}
+  %ej : {C.ja_cks(List.reverse.go(&1, C.Ck, Lg1.arrs(Con{Lg1.Cr{t, pos, bp, ms}, ks}), []), @@JA0, inb, eof, vs) == C.ja_ck(C.Ck{@A(t), Rw.blank(), pos, bp, ms}, _, inb, eof, vs) : C.Ja}
+  CKR(ks, [C.Ck{@A(t), Rw.blank(), pos, bp, ms}], @@JA0, inb, eof, vs)
+
+#@ CX0 = +z: L, +js: @@LJ, -rest: List<&1, C.Sx>, +e0: Nat, +lim: U32, +Q: Nat, $+R0, +key0: U32, @@VB
+#@ CXA = z, js, rest, e0, lim, Q, $R0, key0, inb, eof, vs
+#@ KC = Con{Lg1.Cr{t, pos, bp, ms}, k1}
+def JCK.s(@@CX0, +k1: List<&2, Lg1.Cr>, +T1: Arr.D.BT, +W1: L, +G1: L, +done1: L, +D1: L, +t: Arr.D.BT, +T: Arr.D.BT, +pos: U32, +bp: U32, +ms: List<&2, C.Mk>, +os: L, +done: L, +D: L,
+    +hr: [[Bool.and(Arr.AR.perf(1n+e0, t), Rep.rep(T1, 1n+e0, t, os))]], +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: [[Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim))]], +hB: [!Nat.is_lt(Pk.lenn(os), Q)!], +hT1: [[Tb.TW(T1, W1)]], +ps: Lg1.PS<W1, done1, D1, ms, os, done, D>,
+    +nx: {Rw.next(@A(t), pos, @A(T1), Rw.blank()) == Rw.Nt{@A(t), @A(T1), @A(T)} : Rw.Nt}, r: JCX<@@CXA, k1, T1, W1, G1, done1, D1>)
+    -> JCX<@@CXA, @@KC, T, Wo.tk(Q, os), Lk.lapp(Wo.dp(Q, os), G1), done, D>:
+  match r:
+    case JCX{+jl, +key, +ej, +jr}:
+      +J : Jm = JC{t, T1, pos, bp, ms, key, inb, eof, vs}
+      JCX{Con{J, jl}, kb(bp, inb), JCK.e(z, js, rest, T0, key0, inb, eof, vs, k1, t, T1, T, pos, bp, ms, jl, key, ej, nx), L1{jl, T1, W1, G1, done1, D1, key, jr, t, pos, bp, ms, os, {==}, hr, hat, hO, hB, hT1, ps, {==}, {==}, {==}}}
+
+def JCK.f(fu: Nat, @@CX0, +ks: List<&2, Lg1.Cr>, +T: Arr.D.BT, +W: L, +G: L, +done: L, +D: L, +cs: Lg1.CS<e0, lim, Q, $R0, ks, T, W, G, done, D>, +hf: [[Nat.is_lt(CSZ(e0, lim, Q, $R0, ks, T, W, G, done, D, cs), fu)]]) -> JCX<@@CXA, ks, T, W, G, done, D>:
+  match fu cs:
+    case 0n cs:
+      Nt.lt0.no(JCX<@@CXA, ks, T, W, G, done, D>, CSZ(e0, lim, Q, $R0, ks, T, W, G, done, D, cs), hf)
+    case 1n+(+u) Lg1.C0{+e1, +e2, +e3, +e4, +e5, +e6}:
+      %Equal.sym(List<&2, Lg1.Cr>, ks, [], e1) : JCX<@@CXA, _, T, W, G, done, D>
+      %Equal.sym(Arr.D.BT, T, T0, e2) : JCX<@@CXA, [], _, W, G, done, D>
+      JCX{[], key0, {==}, L0{{==}, {==}, e3, e4, e5, e6, {==}}}
+    case 1n+(+u) Lg1.C1{+k1, +T1, +W1, +G1, +done1, +D1, +pv, +t, +pos, +bp, +ms, +os, +e1, +hr, +hat, +hO, +hB, +hT1, +ps, +nx, +e3, +e4}:
+      %Equal.sym(List<&2, Lg1.Cr>, ks, @@KC, e1) : JCX<@@CXA, _, T, W, G, done, D>
+      %Equal.sym(L, W, Wo.tk(Q, os), e3) : JCX<@@CXA, @@KC, T, _, G, done, D>
+      %Equal.sym(L, G, Lk.lapp(Wo.dp(Q, os), G1), e4) : JCX<@@CXA, @@KC, T, Wo.tk(Q, os), _, done, D>
+      JCK.s(@@CXA, k1, T1, W1, G1, done1, D1, t, T, pos, bp, ms, os, done, D, hr, hat, hO, hB, hT1, ps, nx, JCK.f(u, @@CXA, k1, T1, W1, G1, done1, D1, pv, hf))
+
+# Exported: a region's chunks before its last as jobs, after the jobs js
+def JCK(@@CX0, +ks: List<&2, Lg1.Cr>, +T: Arr.D.BT, +W: L, +G: L, +done: L, +D: L, +cs: Lg1.CS<e0, lim, Q, $R0, ks, T, W, G, done, D>) -> JCX<@@CXA, ks, T, W, G, done, D>:
+  +m = CSZ(e0, lim, Q, $R0, ks, T, W, G, done, D, cs)
+  JCK.f(1n+m, @@CXA, ks, T, W, G, done, D, cs, Nt.lt.self(m))

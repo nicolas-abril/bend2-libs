@@ -317,6 +317,12 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    chunks and regions; `jt_tree(32n, js)` keeps all and their order when
    `|js| < 2^32` (likewise `rt_tree`); every inner chunk is taken over (2, third
    point). Keys: equal modulo 2^32 and in one view means equal. Uses: 3-7.
+   **Done**: lja.bend (TREE: every job is done, in order; JCK: a region's
+   chunks before its last as jobs, with their tables and keys, from lgr's CS)
+   and lac.bend (ACS: one job taken over; ACL: a run of chunks, RC). Left:
+   RC from JCK's JL (needs 6's res1 for each job: lpk's PK gives the pieces),
+   the last chunk (`ja_fin`, with lacc's ACC and AXL), and a run of regions
+   (the next one's key and window from the one before: needs 9's views).
 9. **`lview`**: `swap`, `give`, `unview`, `review`: RI moves from a view to a later
    one that holds what the reader has not read. Uses: aview's AVIEW.
 10. **`lround`**: `ch_round`, `ch_rounds`, `chain`: RI is kept, and the chain is past
