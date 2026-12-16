@@ -5,7 +5,8 @@ one in this directory (`chain.bend`, `pair.bend`, `acc.bend`, ...: two byte
 planes, one thread resolving). Both are here until the new one is proved.
 **Neither may be used outside pgzip/ yet**: `par/chain.bend`, `par/find.bend`
 and `par/run.bend` say so in their first line. The earlier plan, with the two
-planes' proof in full, is this file at 1ef02fb.
+planes' proof in full, is this file at 1ef02fb; section numbers in the old
+files' comments (and par/find.bend's) are that version's.
 
 ## Contents
 
