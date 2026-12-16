@@ -1,0 +1,180 @@
+# The frame through a block's header and a whole segment (lfg.bend's ZR):
+# a header writes no lane, and its tables are good ones whatever its bits.
+# Written by gen_lreg.py from lfh.in.
+# - HDR: a header; SEG: seg.bend's seg, any number of slices.
+import Base
+import ../../../proof-kit/array.bend as Arr
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/lists.bend as Lk
+import ../../../deflate/proof/hrich.bend as Hr
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/window.bend as W
+import ../../seg.bend as SG
+import ../seg.bend as P
+import ./lrep.bend as R
+import ./ltb.bend as Tb
+import ./lfl.bend as Fl
+import ./lfg.bend as Fg
+
+#@ IX = +T: Arr.D.BT, +e: Nat, +os: L, +lim: U32
+#@ ix = T, e, os, lim
+#@ OT = +to: Arr.D.BT, +pos: U32, +last: Bool
+#@ ot = to, pos, last
+#@ OC = c: Fl.OC<@@ix, to, pos>
+#@ ZR = Fg.ZR<@@ix,
+#@ XB = D.Br{@A(ta), ip, n, buf, cnt}
+#@ HT = Tb.HK(Tb.K0{}, Tb.K0{}, dst)
+#@ HN = +hn: [[Nat.is_lt(U32.to_nat(nlit), 289n)]]
+#@ UU = Nat.double(Nat.double(U32.to_nat(lim)))
+#@ CC = +cc: Fl.CT<e, lim, @@UU, Fg.MM()>
+
+# Dynamic tables
+# --------------
+
+def wdd2(@@IX, br: D.Br, lit: D.Huf, dst: D.Huf, @@OT, hl: Tb.HK(Tb.KS{}, Tb.KF{}, lit), hd: @@HT, @@OC) -> @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{lit, dst}}, last}>:
+  Fg.HSW(@@ix, br, Tb.ANYB(br), D.Hs{lit, dst}, (hl, hd), @A(to), to, {==}, pos, last, c)
+
+def wdd1(@@IX, -a: Array<U32>, ha: Tb.TA<Tb.K0{}, a>, -b: Array<U32>, hb: Tb.TA<Tb.K0{}, b>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_dist((a, b), br, nlit, ndist, @A(to), pos, last)>:
+  match ha, hb:
+    case Tb.TA{+ta, +qa, +h1}, Tb.TA{+tb, +qb, +h2}:
+      %qa : @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{D.rich_build(_, nlit, False{}), D.rich_build(b, ndist, True{})}}, last}>
+      %qb : @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{D.rich_build(@A(ta), nlit, False{}), D.rich_build(_, ndist, True{})}}, last}>
+      wdd2(@@ix, br, D.rich_build(@A(ta), nlit, False{}), D.rich_build(@A(tb), ndist, True{}), @@ot, Tb.RICHB(@A(ta), nlit, hn), Tb.ANYH(D.rich_build(@A(tb), ndist, True{})), c)
+
+def wdd(@@IX, r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_dist(r, br, nlit, ndist, @A(to), pos, last)>:
+  match r:
+    case (a, b):
+      wdd1(@@ix, a, Tb.ANY(a), b, Tb.ANY(b), br, nlit, ndist, @@ot, hn, c)
+
+def wdt(@@IX, r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_tables(r, nlit, ndist, @A(to), pos, last)>:
+  match r:
+    case (br, lens):
+      wdd(@@ix, D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, @@ot, hn, c)
+
+def wdb(@@IX, cl: D.Dy, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_body(cl, nlit, ndist, @A(to), pos, last)>:
+  match cl:
+    case D.Dy{br, cl_lens, i, k, prev}:
+      +total = U32.add(nlit, ndist)
+      wdt(@@ix, D.dy_lens(D.rl_loop(U32.to_nat(U32.add(total, 1)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, @@ot, hn, c)
+
+def wdc(@@IX, r: D.Br & U32, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_hclen(r, nlit, ndist, @A(to), pos, last)>:
+  match r:
+    case (br, +hclen):
+      wdb(@@ix, D.cl_lens(U32.to_nat(U32.add(hclen, 4)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), nlit, ndist, @@ot, hn, c)
+
+def wdi(@@IX, r: D.Br & U32, +nlit: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_hdist(r, nlit, @A(to), pos, last)>:
+  match r:
+    case (br, +hdist):
+      wdc(@@ix, D.br_bits(4n, br), nlit, U32.add(hdist, 1), @@ot, hn, c)
+
+# 5 bits and 257: at most 288 symbols
+def n288g(+x: U32, +c: U32, +C: Nat, +eC: {U32.to_nat(c) == C : Nat}, +h: [[Nat.is_lt(U32.to_nat(x), 32n)]], +hC: [[Nat.is_lt(C, 258n)]]) -> [[Nat.is_lt(U32.to_nat(U32.add(x, c)), 289n)]]:
+  +X = U32.to_nat(x)
+  +h0 : [[Nat.is_lt(Nat.add(X, C), 289n)]] = Nt.add.le(X, C, 31n, 257n, h, hC)
+  +e1 = Equal.cong(Nat, Nat, z => Nat.add(X, z), U32.to_nat(c), C, eC)
+  +h1 = Nt.lt.rw(Nat.add(X, U32.to_nat(c)), Nat.add(X, C), Arr.C4.Nat.up(32n, 1n), e1, Arr.BP.lt.trans(Nat.add(X, C), Lk.Bd(9n), Arr.C4.Nat.up(32n, 1n), Nt.lt.le2(Nat.add(X, C), 289n, Lk.Bd(9n), h0, {==}), Lk.Bd.lt(9n, {==})))
+  Nt.lt.rw(U32.to_nat(U32.add(x, c)), Nat.add(X, C), 289n, Equal.trans(Nat, U32.to_nat(U32.add(x, c)), Nat.add(X, U32.to_nat(c)), Nat.add(X, C), Arr.BP.U.add(x, c, h1), e1), h0)
+
+def n288(+x: U32, +h: [[Nat.is_lt(U32.to_nat(x), 32n)]]) -> [[Nat.is_lt(U32.to_nat(U32.add(x, 257)), 289n)]]:
+  n288g(x, 257, 257n, {==}, h, {==})
+
+def B5(r: D.Br & U32) -> Data:
+  match r:
+    case (br, +x):
+      [[Nat.is_lt(U32.to_nat(x), 32n)]]
+
+def tk5(br: D.Br) -> B5(D.br_take(5n, 5, br)):
+  match br:
+    case D.Br{a, +ip, +n, +buf, +cnt}:
+      Hr.u.and.le(buf, 31)
+
+def wdl(@@IX, r: D.Br & U32, h5: B5(r), @@OT, @@OC) -> @@ZR W.wd_hlit(r, @A(to), pos, last)>:
+  match r, h5:
+    case (br, +x), +h:
+      wdi(@@ix, D.br_bits(5n, br), U32.add(x, 257), @@ot, n288(x, h), c)
+
+def wdl0(@@IX, -br: D.Br, hb: Tb.BR<br>, @@OT, @@OC) -> @@ZR W.wd_hlit(D.br_bits(5n, br), @A(to), pos, last)>:
+  match hb:
+    case Tb.BR{+ta, +ip, +n, +buf, +cnt, +qb}:
+      %qb : @@ZR W.wd_hlit(D.br_bits(5n, _), @A(to), pos, last)>
+      wdl(@@ix, D.br_bits(5n, @@XB), tk5(D.br_ready(@@XB, 5)), @@ot, c)
+
+# The other blocks
+# ----------------
+
+def wsl(@@IX, r: D.Br & U32, @@OT, +len: U32, @@OC) -> @@ZR W.wh_left(r, @A(to), pos, len, last)>:
+  match r:
+    case (br, nlen):
+      Fg.whgo(U32.is_eq(len, 0), @@ix, br, Tb.ANYB(br), @A(to), to, {==}, pos, len, last, c)
+
+def wst(@@IX, r: D.Br & U32, @@OT, @@OC) -> @@ZR W.wh_stored(r, @A(to), pos, last)>:
+  match r:
+    case (br, +len):
+      wsl(@@ix, D.br_bitsx(16n, br), @@ot, len, c)
+
+def whr(stored: Bool, fixed: Bool, @@IX, br: D.Br, @@OT, @@OC) -> @@ZR W.wh_run(stored, fixed, br, @A(to), pos, last)>:
+  match stored, fixed:
+    case True{}, k:
+      wst(@@ix, D.br_bitsx(16n, D.br_align(br)), @@ot, c)
+    case False{}, True{}:
+      Fg.HSW(@@ix, br, Tb.ANYB(br), D.fixed_rich(), Tb.FIXB(), @A(to), to, {==}, pos, last, c)
+    case False{}, False{}:
+      wdl0(@@ix, br, Tb.ANYB(br), @@ot, c)
+
+def whh(@@IX, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, @@OC) -> @@ZR W.wh_head(r, @A(to), pos)>:
+  match r:
+    case (br, +h):
+      whr(U32.is_eq(U32.shrn(h, 1n), 0), U32.is_eq(U32.shrn(h, 1n), 1), @@ix, br, to, pos, U32.is_eq(U32.and(h, 1), 1), c)
+
+def slhead(ok: Bool, @@IX, br: D.Br, +to: Arr.D.BT, +pos: U32, @@OC) -> @@ZR W.sl_head(ok, br, @A(to), pos)>:
+  match ok:
+    case True{}:
+      whh(@@ix, D.br_bits(3n, br), to, pos, c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QI{Fg.QH{}}, {==}, @A(to), to, {==}, pos, False{}, c)
+
+# Exported: a slice at a block's header
+def HDR(last: Bool, @@IX, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, +eof: Bool, @@OC) -> @@ZR W.sl_last(last, eof, r, @A(to), pos)>:
+  match last, r:
+    case True{}, (br, +b):
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, True{}, c)
+    case False{}, (br, +b):
+      slhead(U32.is_le(D.pick(eof, 1, 1024), b), @@ix, br, to, pos, c)
+
+def pre(@@IX, r: D.Br & Bool, @@OT, +eof: Bool, @@OC) -> @@ZR SG.seg_pre(r, @A(to), pos, last, lim, eof)>:
+  match r:
+    case (br, True{}):
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QF{Fg.QH{}}, {==}, @A(to), to, {==}, pos, last, c)
+    case (br, False{}):
+      HDR(last, @@ix, W.avail(br, eof), to, pos, eof, c)
+
+# The segment
+# -----------
+
+#@ CL = +he: [[Nat.is_lt(e, 32n)]], +h2: [[Nat.is_lt(2n+e, 32n)]], +hL: {Nat.add(16n, U32.to_nat(lim)) == Nat.double(Arr.AR.P2(e)) : Nat}
+#@ cl = he, h2, hL
+#@ XO = @A(to), pos
+#@ H6 = D.Hs{D.Huf{@A(t1), @A(t2), @A(t3)}, D.Huf{@A(t4), @A(t5), @A(t6)}}
+# Exported: a segment from any state with good tables
+def SEG(fuel: Nat, @@IX, @@CC, @@CL, -x: W.Wz, +eof: Bool, +stop: U32, h: @@ZR x>) -> @@ZR P.seg(fuel, x, lim, eof, stop)>:
+  match fuel, h:
+    case 0n, h:
+      h
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QH{}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      SEG(p, @@ix, cc, @@cl, SG.seg_pre(SG.at_stop(@@XB, last, stop), @@XO, last, lim, eof), eof, stop, pre(@@ix, SG.at_stop(@@XB, last, stop), @@ot, eof, c))
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QU{+t1, +t2, +t3, +t4, +t5, +t6}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      SEG(p, @@ix, cc, @@cl, P.sl_huf(W.avail(@@XB, eof), @@XO, @@H6, last, lim), eof, stop, Fg.SHUF(@@ix, cc, W.avail(@@XB, eof), t1, t2, t3, t4, t5, t6, Arr.BP.and.l(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), Arr.BP.and.r(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), @@ot, c))
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QS{+left}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      SEG(p, @@ix, cc, @@cl, P.sl_sto(W.avail(@@XB, eof), @@XO, left, last, lim, eof), eof, stop, Fg.SSTO(@@ix, @@cl, W.avail(@@XB, eof), left, @@ot, eof, c))
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QE{}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      Fg.ZR{Fg.Zd{ta, ip, n, buf, cnt, to, pos, Fg.QE{}, last}, {==}, hz, c}
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QF{+w}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      Fg.ZR{Fg.Zd{ta, ip, n, buf, cnt, to, pos, Fg.QF{w}, last}, {==}, hz, c}
+    case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QI{+w}, +last}, +q, +hz, +c}:
+      %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
+      Fg.ZR{Fg.Zd{ta, ip, n, buf, cnt, to, pos, Fg.QI{w}, last}, {==}, hz, c}
