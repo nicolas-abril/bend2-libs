@@ -31,7 +31,11 @@ MXP, HBP, BBP, BBB = (re.sub(r'(?<![\w.])P(?![\w.(])', 'Pb', x) for x in (MXP, H
 HBT = HBP[:HBP.index(', +hY: {')]
 BBM = re.sub(r'\+ho3: \{.*?\}, ', '', BBP)
 MXF = re.sub(r'(^|, )\+(?=\w+: )', r'\1', MXP)
-t = open(sys.argv[1]).read().replace('$-MXF', MXF)
+t = open(sys.argv[1]).read()
+# a line `#@ NAME = text` names text, written @@NAME after it
+defs = dict(re.findall(r'(?m)^#@ (\w+) = (.*)$', t))
+while re.search(r'@@\w', t): t = re.sub(r'@@(\w+)', lambda m: defs[m[1]], t)
+t = re.sub(r'(?m)^#@ .*\n', '', t).replace('$-MXF', MXF)
 for n, v in (('BBM', BBM), ('HBT', HBT), ('MXP', MXP), ('HBP', HBP), ('BBP', BBP)):
     t = t.replace('${' + n + '}', ', '.join('+' + x for x in names(v).split(', '))).replace('$+' + n, v).replace('$' + n, names(v))
 t = t.replace('$BBB', BBB)

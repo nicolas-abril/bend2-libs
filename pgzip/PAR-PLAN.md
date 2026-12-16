@@ -286,6 +286,8 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    duties: `gz_body_at` agrees with the header of `G.Member` (gzip-frame has
    this for its reader), and e's `le32_at` reads are the trailer's values. For
    `Damaged` the region just ends (`mb_no`) or its checks fail. Uses: mstart.
+   **Done** (lmb.bend, PEND), for every kind of input (gs4's K), but for what
+   a region finds after a bad trailer (PB): that is garbage, see 3.
 3. **`lspec`: the loop** `seg_gr`, by induction on g: for every W and every INV
    at the key, `spec`'s region is `CHS` plus members (`MSS`) and the last
    state's INV. Uses: 1, 2.

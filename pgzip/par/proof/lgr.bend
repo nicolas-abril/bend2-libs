@@ -102,8 +102,8 @@ type CU<-e0: Nat, -lim: U32, -Q: Nat, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: Li
   CU{W: List<&2, U32>, done1: List<&2, U32>, D1: List<&2, U32>, cs: CS<e0, lim, Q, T0, W0, G0, done0, D0, ks, T, W, G, done1, D1>, hT: {Tb.TW(T, W) == True{} : Bool}, hr: {Bool.and(Arr.AR.perf(1n+e0, t), R.rep(T, 1n+e0, t, os)) == True{} : Bool}, hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, ps: PS<W, done1, D1, ms, os, done, D>}
 
 # at a member's end: its data done, the trailer at byte p of the view
-type ME<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q: Nat, -G: List<&2, U32>, -os: List<&2, U32>, -pos: U32, -p: U32, -done: List<&2, U32>, -D: List<&2, U32>> is Data:
-  ME{tl: List<&2, U32>, o2: List<&2, U32>, M: Nat, hp: {U32.to_nat(p) == M : Nat}, hPN: {Nat.is_lt(N, M) == False{} : Bool}, hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, hgk: {Wh.gok(os, G, Q) == False{} : Bool}, hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>},
+type ME<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q: Nat, -G: List<&2, U32>, -os: List<&2, U32>, -pos: U32, -p: U32, -done: List<&2, U32>, -D: List<&2, U32>, -tl: List<&2, U32>> is Data:
+  ME{o2: List<&2, U32>, M: Nat, hp: {U32.to_nat(p) == M : Nat}, hPN: {Nat.is_lt(N, M) == False{} : Bool}, hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, hgk: {Wh.gok(os, G, Q) == False{} : Bool}, hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>},
      htl: {List.drop(&2, U32, z, Nat.add(I, M)) == BL.app(Gj.T8(R4.tc(K, tl, D), R4.ts(K, tl, D)), tl) : List<&2, U32>}, hob: {Sp.is_bytes(D) == True{} : Bool}, hout: {out == List.append(&2, U32, done, List.append(&2, U32, D, o2)) : List<&2, U32>}, gz: R4.NX(K, D, tl, o2)}
 
 # a region's reader: stopped (k) at a snapshot, or at byte p after a member
@@ -122,7 +122,7 @@ def xw(+x: Xd, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat) -> W.Wz:
 # Exported: a region's state: its reader x, the chunks ks and members ms
 type RG<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -d: Nat, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -x: Xd, -ks: List<&2, Cr>, -ms: List<&2, C.Mk>> is Data:
   RL{t: Arr.D.BT, T: Arr.D.BT, G: List<&2, U32>, os: List<&2, U32>, pos: U32, s: Ws.Sp, k: Ws.Sk, done: List<&2, U32>, D: List<&2, U32>, hx: {x == XL{t, pos, s, k} : Xd}, cu: CU<e0, lim, Q, T0, W0, G0, done0, D0, ks, ms, t, T, G, os, done, D>, mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>}
-  RE{t: Arr.D.BT, T: Arr.D.BT, G: List<&2, U32>, os: List<&2, U32>, pos: U32, p: U32, done: List<&2, U32>, D: List<&2, U32>, hx: {x == XE{t, pos, p} : Xd}, cu: CU<e0, lim, Q, T0, W0, G0, done0, D0, ks, ms, t, T, G, os, done, D>, me: ME<K, out, z, I, N, Q, G, os, pos, p, done, D>}
+  RE{t: Arr.D.BT, T: Arr.D.BT, G: List<&2, U32>, os: List<&2, U32>, pos: U32, p: U32, done: List<&2, U32>, D: List<&2, U32>, tl: List<&2, U32>, hx: {x == XE{t, pos, p} : Xd}, cu: CU<e0, lim, Q, T0, W0, G0, done0, D0, ks, ms, t, T, G, os, done, D>, me: ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>}
 
 # a step's outcome: done, or live (the reader to be run on)
 type GW<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -d: Nat, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -g: C.Gw> is Data:
