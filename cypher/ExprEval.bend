@@ -3109,6 +3109,22 @@ def items_done(
     case R.eval_ok{value}:
       R.eval_ok{List.reverse(&2, A.CypherValue, value <> acc)}
 
+# A map literal keeps one entry per key: the last one written, where it is
+# written ({a: 1, b: 2, a: 3} is {b: 2, a: 3}), as the formal semantics of
+# Francis et al. says and Neo4j does. map_put adds an entry before entries
+# already kept, unless they have its key.
+def map_put(+entry: A.CypherMapEntry, +entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
+  match entry:
+    case A.cypher_map_entry{+key, value}:
+      Bool.pick(List<&2, A.CypherMapEntry>, R.map_has(key, entries), entries, A.cypher_map_entry{key, value} <> entries)
+
+def map_last_wins(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case entry <> rest:
+      map_put(entry, map_last_wins(rest))
+
 # a map literal's value once its last entry is done, or the error
 def entries_done(
   last: R.CypherEval<A.CypherValue>,
@@ -3119,7 +3135,7 @@ def entries_done(
     case R.eval_error{error}:
       R.eval_error{error}
     case R.eval_ok{value}:
-      R.eval_ok{A.cypher_map{List.reverse(&2, A.CypherMapEntry, A.cypher_map_entry{key, value} <> acc)}}
+      R.eval_ok{A.cypher_map{map_last_wins(List.reverse(&2, A.CypherMapEntry, A.cypher_map_entry{key, value} <> acc))}}
 
 def call_or_rand(
   rand: Bool,
@@ -3466,6 +3482,42 @@ def eval(
   params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
   eval_go(expr, 1n, Nil{}, eval_expr{}, db, env, params)
+
+# a pattern's property map with every entry kept, a repeated key too: MATCH
+# requires each of them, so {id: 1, id: 2} matches nothing (as in Neo4j),
+# while CREATE and SET keep the last (a map literal's value)
+def property_values(items: List<&2, A.CypherMapEntryExpr>) -> List<&2, A.CypherExpr>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_map_entry_expr{_, value} <> rest:
+      value <> property_values(rest)
+
+def property_entries(items: List<&2, A.CypherMapEntryExpr>, values: List<&2, A.CypherValue>) -> List<&2, A.CypherMapEntry>:
+  match items values:
+    case A.cypher_map_entry_expr{key, _} <> rest value <> more:
+      A.cypher_map_entry{key, value} <> property_entries(rest, more)
+    case _ _:
+      Nil{}
+
+def property_list(+items: List<&2, A.CypherMapEntryExpr>, value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
+  match value:
+    case A.cypher_list{values}:
+      R.eval_ok{A.cypher_map{property_entries(items, values)}}
+    case _:
+      R.eval_error{R.runtime_unsupported_expression{}}
+
+def eval_properties(
+  expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<A.CypherValue>:
+  match expr:
+    case A.expr_map{+items}:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval(A.expr_list{property_values(items)}, db, env, params), value => property_list(items, value))
+    case +other:
+      eval(other, db, env, params)
 
 def eval_default(
   expr: A.CypherExpr,

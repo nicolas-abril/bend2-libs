@@ -923,7 +923,7 @@ def match_go(
                 case Some{expression}:
                   match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params)})
             case Some{expression}:
-              match_go(next_fuel, db, env, params, match_filter_properties_after{E.eval(expression, db, env, params), value, predicate})
+              match_go(next_fuel, db, env, params, match_filter_properties_after{E.eval_properties(expression, db, env, params), value, predicate})
 
         case match_filter_properties_after{result, value, predicate}:
           match result:
