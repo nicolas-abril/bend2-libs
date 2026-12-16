@@ -230,15 +230,41 @@ def review(x: W.Wz, a: Array<U32>) -> W.Wz:
     case W.Wz{br, o, pos, ph, last}:
       W.Wz{re_br(br, a), o, pos, ph, last}
 
-def sx_of(r: Array<U32> & Xs, +n: U32, +inb: U32, eof: Bool, +stop: U32, +key: U32) -> Sx:
-  (a, x) = r
-  SGot{Vw{a, n, inb, eof, stop}, x, key}
+# Bytes that are no DEFLATE data can decode to matches longer than 258, and
+# then to lanes past a chunk's end, which land on its first ones. So a region
+# counts only if every chunk ended within its limit.
+def fit_con(r: List<&1, Ck> & Bool, o: Array<U32>, t: Array<U32>, +pos: U32, bp: U32, ms: List<&2, Mk>, +lim: U32) -> List<&1, Ck> & Bool:
+  (cs, ok) = r
+  (Con{Ck{o, t, pos, bp, ms}, cs}, Bool.and(U32.is_le(pos, lim), ok))
+
+def fit_cs(cs: List<&1, Ck>, +lim: U32) -> List<&1, Ck> & Bool:
+  match cs:
+    case Nil{}:
+      ([], True{})
+    case Con{Ck{o, t, pos, bp, ms}, rest}:
+      fit_con(fit_cs(rest, lim), o, t, pos, bp, ms, lim)
+
+def sx_if(ok: Bool, v: Vw, x: Xs, +key: U32) -> Sx:
+  match ok:
+    case True{}:
+      SGot{v, x, key}
+    case False{}:
+      SNone{v}
+
+def sx_fit(r: List<&1, Ck> & Bool, br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, t: Array<U32>, ms: List<&2, Mk>, v: Vw, +key: U32, +lim: U32) -> Sx:
+  (cs, ok) = r
+  sx_if(Bool.and(U32.is_le(pos, lim), ok), v, Xs{W.Wz{br, o, pos, ph, last}, t, cs, ms}, key)
+
+def sx_of(r: Array<U32> & Xs, +n: U32, +inb: U32, eof: Bool, +stop: U32, +key: U32, +lim: U32) -> Sx:
+  match r:
+    case (a, Xs{W.Wz{br, o, pos, ph, last}, t, cs, ms}):
+      sx_fit(fit_cs(cs, lim), br, o, pos, ph, last, t, ms, Vw{a, n, inb, eof, stop}, key, lim)
 
 # the key used: none() is past any region, as is a bad guess
 def spec_go(ok: Bool, a: Array<U32>, +k: U32, +n: U32, +inb: U32, eof: Bool, +vs: U32, +stop: U32, +l: Nat, +e: Nat) -> Sx:
   match ok:
     case True{}:
-      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), hist()), pl_lim(e), False{}, stop), stop, [], [], l, e), stop, CMAX(), False{}, l, e)), n, inb, eof, vs, ((inb << 3n) + k : U32))
+      sx_of(unview(seg_gr(U32.to_nat(n), n, gr_of(Ls.seg(Rr.fuel(n, pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), hist()), pl_lim(e), False{}, stop), stop, [], [], l, e), stop, CMAX(), False{}, l, e)), n, inb, eof, vs, ((inb << 3n) + k : U32), pl_lim(e))
     case False{}:
       SNone{Vw{a, n, inb, eof, vs}}
 
