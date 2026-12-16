@@ -375,11 +375,24 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     (gen_lrnd.py; ONE: adv with the rounds' fuel few() = 1 from a chain with
     CI, not stk: place(c') with CI, not stk, done at stop or with progress
     m2 + L(c) < m + L(c'); CEND: ch_end is ch_if on dn; RSON: the round at
-    SOn). Left: the views (ch_none, SGot: swap keeps CI into the next view,
-    with HY for it), ch_hit's region run, the rounds' measure. The rounds must also keep "not stk" through `swap` into the
-    next view: the reader's bit position must not be before the new view's
-    start (8 bp >= bc after the swap), which lview's SWR (q + Sx <= P) does
-    not say by itself.
+    SOn), lswp.bend (SWP: `swap` keeps CI into the next view and the chain
+    is not stk there, given hq: 8 bp >= bc + 8 (inb - base) and that its
+    status is not damage), lswp2.bend (DESC/DESCK: a chain with CI is
+    chs(cs) of data; NONE: ch_none on a view that is not empty is ch_if after
+    ONE from the swapped chain; SGOT: the SGot round is ch_hit after ONE to
+    the key; HIT0: ch_hit not hit is ch_if after ONE more), lnfl.bend (NFA,
+    NFS: no adv step and no swap leaves the chain at RFull; the reader's
+    steps, chain.bend's stepj, all end off RFull. A round that ended at RFull
+    would say nothing of bp), lhq.bend (HQ: at a round's end, dn at the stop
+    8 inb, not stk, not RFull, in a gzip file's mode, give SWP's hq: live
+    from dn, RIn from its bytes left (the view 1027 bytes past inb unless at
+    the input's end), RDone from bp = N, bc = 0; HBK), lrnx.bend (RNONE: the
+    SNone round; RGOT: the SGot round when not hit; both ch_if after their
+    steps, AQ1 in the new view, still not RFull). Left: ch_hit's region run
+    (ch_full: ready, win_copy, ja_loop, ac_list, ch_res), the rounds'
+    measure and ch_rounds/chain, and the views' facts from step 11 (HY of
+    each view, stop = 8 inb of the next, inb - base <= N, the 1027 bytes,
+    EOK).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
