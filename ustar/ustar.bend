@@ -435,7 +435,10 @@ def path_value(s: String) -> String:
   stake(U32.to_nat((slen(v, 0) - 1 : U32)), v)
 
 # A pax record set read back: the value of the last path= record, or "".
-# Each record is "L key=value\n"; a malformed one ends the scan.
+# Each record is "L key=value\n"; a malformed one (no length, or one past
+# the records' end) ends the scan: what is left is "", so the steps after
+# it cost nothing. Each step costs its record, not what follows it, so a
+# header of many records reads in linear time.
 def pax_path(n: Nat, +s: String, +found: String) -> String:
   match n:
     case 0n:
@@ -445,8 +448,9 @@ def pax_path(n: Nat, +s: String, +found: String) -> String:
       +ld = U32.to_nat(l)
       +rec = stake(ld, s)
       +rest = sdrop(ld, s)
+      +bad = U32.is_eq(l, 0) || U32.is_lt(slen(rec, 0), l)
       +body = sdrop(1n, sdrop_digits(rec, head_digit_dec(rec)))
-      pick_s(U32.is_eq(l, 0) || U32.is_lt(slen(s, 0), l), found, pax_path(p, rest, pick_s(starts_path(body), path_value(body), found)))
+      pax_path(p, pick_s(bad, "", rest), pick_s(bad, found, pick_s(starts_path(body), path_value(body), found)))
 
 def starts_size(s: String) -> Bool:
   String.eq(stake(5n, s), "size=")
@@ -461,8 +465,9 @@ def pax_size(n: Nat, +s: String, +found: String) -> String:
       +ld = U32.to_nat(l)
       +rec = stake(ld, s)
       +rest = sdrop(ld, s)
+      +bad = U32.is_eq(l, 0) || U32.is_lt(slen(rec, 0), l)
       +body = sdrop(1n, sdrop_digits(rec, head_digit_dec(rec)))
-      pick_s(U32.is_eq(l, 0) || U32.is_lt(slen(s, 0), l), found, pax_size(p, rest, pick_s(starts_size(body), path_value(body), found)))
+      pax_size(p, pick_s(bad, "", rest), pick_s(bad, found, pick_s(starts_size(body), path_value(body), found)))
 
 # a size= value's leading digits, in decimal, as a U64 (mod 2^64), and
 # whether it passed 2^64 (ov): 10 acc + d as 2 acc, 4 acc, 8 acc, 10 acc,
@@ -825,9 +830,12 @@ def hx_gnext(past: Bool, a: Array<U32>, +nx: U32, +off: U32, +n: U32) -> Hx:
 # x: the records name the header after it; g: skipped, and what follows
 # read the same way (a fuel step each); else the header as it is. Their
 # data's size in the window, s: the size when it fits (the next header is
-# after it), else the window's (the next is past the end). Past the
-# window, the x or g header reads as more_kind (hx_post, hx_gnext), never
-# as the archive's end.
+# after it), else the window's (the next is past the end). An x header's
+# records are read only when the window holds them whole, its n - (off +
+# 512) bytes after the header: past it they are other bytes. (A header
+# was read at off, so off + 512 <= n: no wrap. A larger size reads none.)
+# Past the window, the x or g header reads as more_kind (hx_post,
+# hx_gnext), never as the archive's end.
 def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
   match fuel, c:
     case 0n, Hx{x, g, a, name, size, kind, off, end}:
@@ -835,7 +843,7 @@ def hx_kind(fuel: Nat, c: Hx, +n: U32) -> Hdr:
     case 1n+p, Hx{x, g, a, name, +size, kind, +off, end}:
       match x, g:
         case True{}, g2:
-          hx_post(off, hx_name(bytes_str(a, (off + 512 : U32), pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0)), hx_next(off, U64.clamp(size, n)), n))
+          hx_post(off, hx_name(bytes_str(a, (off + 512 : U32), pick(U64.le(size, U64.from_u32((n - (off + 512) : U32))), U64.clamp(size, n), 0)), hx_next(off, U64.clamp(size, n)), n))
         case False{}, True{}:
           +nx = hx_next(off, U64.clamp(size, n))
           hx_kind(p, hx_gnext(U32.is_ge((nx + 512 : U32), (n + 1 : U32)), a, nx, off, n), n)

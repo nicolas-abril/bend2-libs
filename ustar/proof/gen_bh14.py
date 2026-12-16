@@ -49,8 +49,8 @@ def PXH({win}, +XB: List<&2, U32>, +R: List<&2, U32>, +PAD: List<&2, U32>, +MB: 
   +eR = Wh.RDS(d, hd, h2, xs, t, ht, hw, P2, X1.bs(R), W, hx2, (off + 512 : U32), X5.L.st({L5}), BL.len(R), hk, X1.BSC(R, hbR), hb)
   %Equal.sym(Ustar.Hdr, Ustar.header_at({A}, off, n), Ustar.Hdr{{{A}, X, U64.from_u32(BL.len(R)), 120, off, False{{}}}}, eH1) : {{Ustar.hx_kind(1n+U32.to_nat((n / 512 : U32)), Ustar.hx_class(_), n) == {RHS} : Ustar.Hdr}}
   %X4.HXX(U32.to_nat((n / 512 : U32)), {A}, X, U64.from_u32(BL.len(R)), off, n) : {{_ == {RHS} : Ustar.Hdr}}
-  %Equal.sym(U32, U64.clamp(U64.from_u32(BL.len(R)), n), BL.len(R), SZ.MINU(BL.len(R), n, X5.L.leN({L5}))) : {{Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str({A}, (off + 512 : U32), Ustar.pick(U64.le(U64.from_u32(BL.len(R)), U64.from_u32(n)), _, 0)), Ustar.hx_next(off, _), n)) == {RHS} : Ustar.Hdr}}
-  %Equal.sym(Bool, U32.is_le(BL.len(R), n), True{{}}, X5.L.le({L5})) : {{Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str({A}, (off + 512 : U32), Ustar.pick(_, BL.len(R), 0)), {nx}, n)) == {RHS} : Ustar.Hdr}}
+  %Equal.sym(U32, U64.clamp(U64.from_u32(BL.len(R)), n), BL.len(R), SZ.MINU(BL.len(R), n, X5.L.leN({L5}))) : {{Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str({A}, (off + 512 : U32), Ustar.pick(U64.le(U64.from_u32(BL.len(R)), U64.from_u32((n - (off + 512) : U32))), _, 0)), Ustar.hx_next(off, _), n)) == {RHS} : Ustar.Hdr}}
+  %Equal.sym(Bool, U32.is_le(BL.len(R), (n - (off + 512) : U32)), True{{}}, X5.L.le({L5})) : {{Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str({A}, (off + 512 : U32), Ustar.pick(_, BL.len(R), 0)), {nx}, n)) == {RHS} : Ustar.Hdr}}
   %Equal.sym(Array<U32> & String, Ustar.bytes_str({A}, (off + 512 : U32), BL.len(R)), ({A}, X1.bs(R)), eR) : {{Ustar.hx_post(off, Ustar.hx_name(_, {nx}, n)) == {RHS} : Ustar.Hdr}}
   %Equal.sym(Ustar.Hdr, Ustar.header_at({A}, {nx}, n), Ustar.Hdr{{{A}, nm, Z2, kind2, {nx}, False{{}}}}, eH2) : {{Ustar.hx_post(off, Ustar.hx_size({PS}, Ustar.hx_rename({PP}, _))) == {RHS} : Ustar.Hdr}}
   {{==}}

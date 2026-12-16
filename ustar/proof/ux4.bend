@@ -34,7 +34,7 @@ def HXE(+g: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +kind: U32, +off: U3
   HXE.k(g, a, nm, sz, kind, off, n, U32.is_eq(kind, 120), {==}, U32.is_eq(kind, 103), {==}, h)
 
 # an x header: its records name the header after it
-def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U64.le(sz, U64.from_u32(n)), U64.clamp(sz, n), 0)), Ustar.hx_next(off, U64.clamp(sz, n)), n)) : Ustar.Hdr}:
+def HXX(+p: Nat, -a: Array<U32>, +nm: String, +sz: U64.U64, +off: U32, +n: U32) -> {Ustar.hx_kind(1n+p, Ustar.hx_class(Ustar.Hdr{a, nm, sz, 120, off, False{}}), n) == Ustar.hx_post(off, Ustar.hx_name(Ustar.bytes_str(a, (off + 512 : U32), Ustar.pick(U64.le(sz, U64.from_u32((n - (off + 512) : U32))), U64.clamp(sz, n), 0)), Ustar.hx_next(off, U64.clamp(sz, n)), n)) : Ustar.Hdr}:
   {==}
 
 
