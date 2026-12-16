@@ -236,7 +236,8 @@ law update_merge_creates_and_runs_only_on_create:
 def update_merge_creates_and_runs_only_on_create():
   {==}
 
-law update_merge_selects_first_match_and_runs_only_on_match:
+# every match is a row, in match order, and ON MATCH runs on each
+law update_merge_runs_on_match_on_every_match:
   {ue_run_clause(
     A.clause_merge{
       ue_name_pattern(),
@@ -256,13 +257,42 @@ law update_merge_selects_first_match_and_runs_only_on_match:
   ) == R.eval_ok{UE.cypher_update_state{
     R.cypher_database{[
       A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]},
-      A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(30)}]},
+      A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]},
     ], Nil{}},
-    [[R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]}}}]],
+    [
+      [R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]}}}],
+      [R.cypher_binding{"n", A.cypher_node{A.cypher_node_value{"b", ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}, A.cypher_map_entry{"age", A.int(99)}]}}}],
+    ],
     7
   }} : R.CypherEval<UE.CypherUpdateState>}
 
-def update_merge_selects_first_match_and_runs_only_on_match():
+def update_merge_runs_on_match_on_every_match():
+  {==}
+
+def ue_ada(id: String) -> A.CypherNodeValue:
+  A.cypher_node_value{id, ["Person"], [A.cypher_map_entry{"name", A.cypher_string{"Ada"}}]}
+
+# each input row's matches come in match order, after the rows before it
+law update_merge_rows_in_match_order:
+  {ue_run_clause(
+    A.clause_merge{ue_name_pattern(), Nil{}},
+    UE.cypher_update_state{
+      R.cypher_database{[ue_ada("a"), ue_ada("b")], Nil{}},
+      [[R.cypher_binding{"i", A.int(1)}], [R.cypher_binding{"i", A.int(2)}]],
+      3
+    }
+  ) == R.eval_ok{UE.cypher_update_state{
+    R.cypher_database{[ue_ada("a"), ue_ada("b")], Nil{}},
+    [
+      [R.cypher_binding{"i", A.int(1)}, R.cypher_binding{"n", A.cypher_node{ue_ada("a")}}],
+      [R.cypher_binding{"i", A.int(1)}, R.cypher_binding{"n", A.cypher_node{ue_ada("b")}}],
+      [R.cypher_binding{"i", A.int(2)}, R.cypher_binding{"n", A.cypher_node{ue_ada("a")}}],
+      [R.cypher_binding{"i", A.int(2)}, R.cypher_binding{"n", A.cypher_node{ue_ada("b")}}],
+    ],
+    3
+  }} : R.CypherEval<UE.CypherUpdateState>}
+
+def update_merge_rows_in_match_order():
   {==}
 
 law update_merge_without_actions_preserves_next_id:

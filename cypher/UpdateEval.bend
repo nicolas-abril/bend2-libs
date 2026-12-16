@@ -13,10 +13,10 @@ import ./BasicUpdateEval.bend as B
 #
 # CypherUpdateState threads the graph, the ordered row environments, and the
 # next deterministic entity-id suffix through every clause. CREATE and MERGE
-# instantiate patterns once per row. MERGE selects the first match returned by
-# PatternEval, otherwise it creates the pattern, then runs only the matching ON
-# CREATE/ON MATCH SET actions. SET, REMOVE, and DELETE delegate to
-# BasicUpdateEval. FOREACH evaluates its list per row and runs nested updating
+# instantiate patterns once per row. MERGE gives every match PatternEval
+# returns, in its order, each after its ON MATCH SET actions, or else creates
+# the pattern and runs its ON CREATE SET actions. SET, REMOVE, and DELETE
+# delegate to BasicUpdateEval. FOREACH evaluates its list per row and runs nested updating
 # clauses through the same recursion while keeping loop-local bindings out
 # of the surrounding row environment.
 #
@@ -201,35 +201,38 @@ def create_rows(
         created_db => created_next_id => created_env => create_rows(remaining, pattern, created_db, created_next_id, params, created_env <> acc)
       )
 
-# the row an action list ran on
+# goes on from the one row an action list ran on
 def merge_acted(
   result: R.CypherEval<B.CypherUpdateState>,
-  next_id: U32,
-  acc: List<&2, List<&2, R.CypherBinding>>
+  next: R.CypherDatabase -> List<&2, R.CypherBinding> -> R.CypherEval<CypherUpdateState>
 ) -> R.CypherEval<CypherUpdateState>:
   match result:
     case R.eval_error{error}:
       R.eval_error{error}
     case R.eval_ok{B.cypher_update_state{db, [env]}}:
-      R.eval_ok{cypher_update_state{db, env <> acc, next_id}}
+      next(db, env)
     case R.eval_ok{B.cypher_update_state{_, _}}:
       R.eval_error{R.runtime_transaction_error{"internal MERGE action row error"}}
 
-# a merged row's ON CREATE / ON MATCH items; without any, the rows are kept()
-def merge_actions(
-  items: List<&2, A.CypherSetItem>,
-  env: List<&2, R.CypherBinding>,
-  db: R.CypherDatabase,
-  next_id: U32,
-  params: List<&2, R.CypherBinding>,
-  acc: List<&2, List<&2, R.CypherBinding>>,
-  kept: Unit -> List<&2, List<&2, R.CypherBinding>>
+# A MERGE's rows for one input row (its matches in match order, or the row it
+# created), each after its ON MATCH / ON CREATE items ran on it, one row after
+# the other; acc: the rows done, newest first
+def merge_acted_rows(
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +items: List<&2, A.CypherSetItem>,
+  +db: R.CypherDatabase,
+  +next_id: U32,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<CypherUpdateState>:
-  match items:
+  match rows:
     case Nil{}:
-      R.eval_ok{cypher_update_state{db, kept(Unit{}), next_id}}
-    case item <> rest:
-      merge_acted(B.apply_set_clause(item <> rest, B.cypher_update_state{db, [env]}, params), next_id, acc)
+      R.eval_ok{cypher_update_state{db, acc, next_id}}
+    case env <> rest:
+      merge_acted(
+        B.apply_set_clause(items, B.cypher_update_state{db, [env]}, params),
+        acted_db => acted_env => merge_acted_rows(rest, items, acted_db, next_id, params, acted_env <> acc)
+      )
 
 def merge_row_matched(
   matches: List<&2, List<&2, R.CypherBinding>>,
@@ -245,18 +248,10 @@ def merge_row_matched(
     case Nil{}:
       created_then(
         C.create_pattern(pattern, db, env, params, next_id),
-        created_db => created_next_id => +created_env => merge_actions(merge_action_items(True{}, actions), created_env, created_db, created_next_id, params, acc, _ => created_env <> acc)
+        created_db => created_next_id => created_env => merge_acted_rows([created_env], merge_action_items(True{}, actions), created_db, created_next_id, params, acc)
       )
-    case +matched_env <> rest_matches:
-      merge_actions(
-        merge_action_items(False{}, actions),
-        matched_env,
-        db,
-        next_id,
-        params,
-        acc,
-        _ => List.append(&2, List<&2, R.CypherBinding>, acc, matched_env <> rest_matches)
-      )
+    case matched_env <> rest_matches:
+      merge_acted_rows(matched_env <> rest_matches, merge_action_items(False{}, actions), db, next_id, params, acc)
 
 # acc: the rows done, newest first
 def merge_rows(

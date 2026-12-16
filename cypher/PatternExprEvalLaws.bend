@@ -120,3 +120,59 @@ law subquery_values_come_from_the_hook:
 
 def subquery_values_come_from_the_hook():
   {==}
+
+# a pattern in a pattern comprehension's WHERE (alone or under NOT, AND, OR,
+# XOR) is an existence test: [(a)-[r:R]->(b) WHERE (b)-[:R]->(a) | b] keeps
+# the matches with a way back
+def back_pattern() -> A.CypherPattern:
+  A.cypher_pattern{
+    [A.pattern_part_anonymous{
+      A.cypher_pattern_chain{
+        A.cypher_node_pattern{Some{"b"}, Nil{}, None{}, None{}},
+        [
+          A.cypher_relationship_segment{
+            A.cypher_relationship_pattern{A.direction_right{}, None{}, ["R"], A.range_none{}, None{}, None{}},
+            A.cypher_node_pattern{Some{"a"}, Nil{}, None{}, None{}},
+          },
+        ],
+      },
+    }]
+  }
+
+def cycle_database() -> R.CypherDatabase:
+  R.cypher_database{
+    [
+      A.cypher_node_value{"a", Nil{}, Nil{}},
+      A.cypher_node_value{"b", Nil{}, Nil{}},
+      A.cypher_node_value{"c", Nil{}, Nil{}},
+    ],
+    [
+      A.cypher_relationship_value{"r1", "R", "a", "b", Nil{}},
+      A.cypher_relationship_value{"r2", "R", "b", "a", Nil{}},
+      A.cypher_relationship_value{"r3", "R", "a", "c", Nil{}},
+    ],
+  }
+
+def where_comprehension(where_expr: A.CypherExpr) -> R.CypherEval<A.CypherValue>:
+  PX.eval_expression(
+    A.expr_pattern_comprehension{"", path_pattern(), Some{where_expr}, A.expr_variable{"b"}},
+    cycle_database(),
+    Nil{},
+    Nil{}
+  )
+
+law pattern_comprehension_where_pattern_is_a_test:
+  {[
+    where_comprehension(A.expr_pattern{back_pattern()}),
+    where_comprehension(A.expr_unary{A.unary_not{}, A.expr_pattern{back_pattern()}}),
+    where_comprehension(A.expr_binary{A.binary_and{}, A.expr_literal{A.cypher_bool{True{}}}, A.expr_pattern{back_pattern()}}),
+    where_comprehension(A.expr_binary{A.binary_xor{}, A.expr_literal{A.cypher_bool{True{}}}, A.expr_pattern{back_pattern()}}),
+  ] == [
+    R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}}, A.cypher_node{A.cypher_node_value{"a", Nil{}, Nil{}}}]}},
+    R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"c", Nil{}, Nil{}}}]}},
+    R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}}, A.cypher_node{A.cypher_node_value{"a", Nil{}, Nil{}}}]}},
+    R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"c", Nil{}, Nil{}}}]}},
+  ] : List<&2, R.CypherEval<A.CypherValue>>}
+
+def pattern_comprehension_where_pattern_is_a_test():
+  {==}
