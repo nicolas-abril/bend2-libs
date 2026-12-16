@@ -46,8 +46,7 @@ law exists_pattern_is_boolean:
     A.expr_exists{path_pattern()},
     path_database(),
     Nil{},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}
 
 def exists_pattern_is_boolean():
@@ -63,8 +62,7 @@ law pattern_comprehension_projects_matches:
     },
     path_database(),
     Nil{},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{A.cypher_list{
     [A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}}]
   }} : R.CypherEval<A.CypherValue>}
@@ -77,8 +75,7 @@ law pattern_expression_returns_paths:
     A.expr_pattern{path_pattern()},
     path_database(),
     Nil{},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{A.cypher_list{
     [A.cypher_path{
       [
@@ -102,8 +99,7 @@ law case_branch_pattern_comprehension:
     },
     path_database(),
     Nil{},
-    Nil{},
-    256n
+    Nil{}
   ) == R.eval_ok{A.cypher_list{[A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}}]}} : R.CypherEval<A.CypherValue>}
 
 def case_branch_pattern_comprehension():
@@ -115,8 +111,8 @@ def two_rows_hook(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, reque
 
 law subquery_values_come_from_the_hook:
   {[
-    PX.eval_expression_with(~two_rows_hook, A.expr_binary{A.binary_add{}, A.expr_count_subquery{Nil{}}, A.expr_literal{A.int(1)}}, path_database(), Nil{}, Nil{}, 256n),
-    PX.eval_expression_with(~two_rows_hook, A.expr_list{[A.expr_exists_subquery{Nil{}}]}, path_database(), Nil{}, Nil{}, 256n)
+    PX.eval_expression_with(~two_rows_hook, A.expr_binary{A.binary_add{}, A.expr_count_subquery{Nil{}}, A.expr_literal{A.int(1)}}, path_database(), Nil{}, Nil{}),
+    PX.eval_expression_with(~two_rows_hook, A.expr_list{[A.expr_exists_subquery{Nil{}}]}, path_database(), Nil{}, Nil{})
   ] == [
     R.eval_ok{A.int(3)},
     R.eval_ok{A.cypher_list{[A.cypher_bool{True{}}]}}

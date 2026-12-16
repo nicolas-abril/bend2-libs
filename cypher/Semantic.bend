@@ -2358,14 +2358,15 @@ def item_pairs(items: List<&2, A.CypherReturnItem>) -> List<&2, SPair>:
     case Nil{}:
       Nil{}
     case +item <> +rest:
+      +name = expr_name(item_expr(item))
       List.append(
         &2,
         SPair,
         Bool.pick(
           List<&2, SPair>,
-          Bool.or(item_is_star(item), String.eq(expr_name(item_expr(item)), "")),
+          Bool.or(item_is_star(item), String.eq(name, "")),
           Nil{},
-          [spair{expr_name(item_expr(item)), item_column(item)}]
+          [spair{name, item_column(item)}]
         ),
         item_pairs(rest)
       )

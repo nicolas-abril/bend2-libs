@@ -210,3 +210,27 @@ law checks_long_queries:
 
 def checks_long_queries():
   {==}
+
+# --- Grouping keys of large expressions -------------------------------------------
+
+def grouping_law_zeros(+n: Nat, +tail: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      grouping_law_zeros(p, A.expr_literal{A.int(0)} <> tail)
+
+# [0, ..., 0, name][300].a
+def grouping_law_access(+name: String) -> A.CypherExpr:
+  A.expr_property{A.expr_index{A.expr_list{grouping_law_zeros(300n, [A.expr_variable{name}])}, A.expr_literal{A.int(300)}}, "a"}
+
+# two accesses that differ only after the 256th part are different keys
+# (before, names were cut off there and the second passed as grouped)
+law grouping_key_large_expression:
+  {[
+    SEM.grouping_ok([SEM.expr_name(grouping_law_access("m"))], grouping_law_access("m")),
+    SEM.grouping_ok([SEM.expr_name(grouping_law_access("m"))], grouping_law_access("k"))
+  ] == [True{}, False{}] : List<&2, Bool>}
+
+def grouping_key_large_expression():
+  {==}

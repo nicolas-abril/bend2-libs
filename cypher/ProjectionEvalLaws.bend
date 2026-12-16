@@ -27,10 +27,9 @@ def evaluate_projection(
   projection: A.CypherProjection,
   input_rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat
+  params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<PRJ.CypherProjectionResult>:
-  PRJ.evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, fuel, Nil{})
+  PRJ.evaluate_projection_with_scope_hook(~PX.no_subquery_hook, projection, input_rows, db, params, Nil{})
 
 # --- Projection laws ---------------------------------------------------------
 
@@ -83,7 +82,7 @@ def projection_law_check(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, A.CypherValue>>>:
-  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_check_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 def projection_law_columns_result(
   +evaluated: R.CypherEval<PRJ.CypherProjectionResult>
@@ -98,7 +97,7 @@ def projection_law_columns(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, String>>:
-  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_columns_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 def projection_law_first_result(
   +evaluated: R.CypherEval<PRJ.CypherProjectionResult>
@@ -113,7 +112,7 @@ def projection_law_first(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>
 ) -> Maybe<&2, PRJ.CypherProjectedRow>:
-  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}, 512n))
+  projection_law_first_result(evaluate_projection(projection, rows, R.empty_database(), Nil{}))
 
 law projection_filters_where:
   {projection_law_check(
@@ -442,15 +441,6 @@ law projection_skip_type_error:
   ) == R.eval_error{R.runtime_type_error{"integer", "string"}} : R.CypherEval<List<&2, List<&2, A.CypherValue>>>}
 
 def projection_skip_type_error():
-  {==}
-
-law projection_fuel_exhaustion:
-  {evaluate_projection(
-    projection_plain([projection_item(A.expr_variable{"x"}, None{})]),
-    [projection_number_row(1)], R.empty_database(), Nil{}, 0n
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<PRJ.CypherProjectionResult>}
-
-def projection_fuel_exhaustion():
   {==}
 
 # --- Large expressions (formerly cut off after 256 steps) --------------------

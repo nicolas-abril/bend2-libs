@@ -209,8 +209,7 @@ def run_script_parse_result(
         ~R.CypherDatabase,
         ~script_query_transform,
         F.sample_database(),
-        script,
-        4096n
+        script
       )
 
 def run_script_text(text: String) -> R.CypherEval<R.CypherDatabase>:

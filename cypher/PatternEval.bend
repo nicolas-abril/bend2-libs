@@ -6,7 +6,7 @@ import ./ExprEval.bend as E
 # Pure, total graph-pattern matching.
 #
 # Public entry point:
-#   match_pattern(pattern, db, env, params, fuel)
+#   match_pattern(pattern, db, env, params)
 #
 # The matcher treats the incoming environment as a set of equality constraints:
 # an already bound pattern variable must identify the same entity (or the same
@@ -17,8 +17,12 @@ import ./ExprEval.bend as E
 # cypher_list; its property/predicate filters are applied to every relationship
 # with the variable temporarily bound to that relationship.
 #
-# All matching recursion goes through the fuel-first match_go state machine.
-# Expression evaluation is delegated to ExprEval.eval with the remaining fuel.
+# Every walk is a structural recursion: over the parts, over the nodes a chain
+# may start at, and over a chain's segments (match_segments_go, which also
+# tries the graph's relationships for each segment). A variable-length segment
+# needs a bound, since a hop does not shorten the pattern: a path never reuses a
+# relationship, so it has at most as many hops as the graph has relationships,
+# and the list of the graph's relationships, one dropped a hop, is the bound.
 
 # --- Internal matching values ------------------------------------------------
 
@@ -27,12 +31,6 @@ type CypherMatchState is Data:
     env: List<&2, R.CypherBinding>,
     node: A.CypherNodeValue,
     path: List<&2, A.CypherValue>,
-  }
-
-type CypherTraversalStep is Data:
-  cypher_traversal_step{
-    relationship: A.CypherRelationshipValue,
-    node: String,
   }
 
 type CypherPathRange is Data:
@@ -209,55 +207,29 @@ def properties_match(
         actual_value => Bool.and(R.value_eq(actual_value, expected_value), properties_match(value, rest))
       )
 
-def traversal_node(step: CypherTraversalStep) -> String:
-  match step:
-    case cypher_traversal_step{_, node}:
-      node
+# the node at the other end of an undirected relationship
+def undirected_target(
+  start: String,
+  end: String,
+  +from_start: Bool,
+  +from_end: Bool
+) -> Maybe<&2, String>:
+  Bool.pick(Maybe<&2, String>, from_start, Some{end}, Bool.pick(Maybe<&2, String>, from_end, Some{start}, None{}))
 
-def undirected_steps(
-  +relationship: A.CypherRelationshipValue,
-  +start: String,
-  +end: String,
-  +current: String
-) -> List<&2, CypherTraversalStep>:
-  Bool.pick(
-    List<&2, CypherTraversalStep>,
-    String.eq(start, current),
-    [cypher_traversal_step{relationship, end}],
-    Bool.pick(
-      List<&2, CypherTraversalStep>,
-      String.eq(end, current),
-      [cypher_traversal_step{relationship, start}],
-      Nil{}
-    )
-  )
-
-def relationship_steps(
-  +relationship: A.CypherRelationshipValue,
+# the id of the node a relationship leads to from the current one, if it can be
+# followed from there in that direction
+def relationship_target(
+  relationship: A.CypherRelationshipValue,
   direction: A.CypherDirection,
   +current: String
-) -> List<&2, CypherTraversalStep>:
-  match relationship:
-    case A.cypher_relationship_value{_, _, start, end, _}:
-      match direction:
-        case A.direction_right{}:
-          Bool.pick(
-            List<&2, CypherTraversalStep>,
-            String.eq(start, current),
-            [cypher_traversal_step{relationship, end}],
-            Nil{}
-          )
-        case A.direction_left{}:
-          Bool.pick(
-            List<&2, CypherTraversalStep>,
-            String.eq(end, current),
-            [cypher_traversal_step{relationship, start}],
-            Nil{}
-          )
-        case A.direction_both{}:
-          undirected_steps(relationship, start, end, current)
-        case A.direction_none{}:
-          undirected_steps(relationship, start, end, current)
+) -> Maybe<&2, String>:
+  match relationship direction:
+    case A.cypher_relationship_value{_, _, start, end, _} A.direction_right{}:
+      Bool.pick(Maybe<&2, String>, String.eq(start, current), Some{end}, None{})
+    case A.cypher_relationship_value{_, _, start, end, _} A.direction_left{}:
+      Bool.pick(Maybe<&2, String>, String.eq(end, current), Some{start}, None{})
+    case A.cypher_relationship_value{_, _, +start, +end, _} _:
+      undirected_target(start, end, String.eq(start, current), String.eq(end, current))
 
 def exact_path_range(+value: U32) -> CypherPathRange:
   cypher_path_range{Some{value}, Some{value}}
@@ -337,20 +309,6 @@ def relationship_values(relationships: List<&2, A.CypherRelationshipValue>) -> L
 def walk_relationship_value(walk: CypherPathWalk) -> A.CypherValue:
   A.cypher_list{relationship_values(List.reverse(&2, A.CypherRelationshipValue, walk_relationships(walk)))}
 
-def flatten_states(groups: List<&2, List<&2, CypherMatchState>>) -> List<&2, CypherMatchState>:
-  match groups:
-    case Nil{}:
-      Nil{}
-    case head <> tail:
-      List.append(&2, CypherMatchState, head, flatten_states(tail))
-
-def flatten_environments(groups: List<&2, List<&2, List<&2, R.CypherBinding>>>) -> List<&2, List<&2, R.CypherBinding>>:
-  match groups:
-    case Nil{}:
-      Nil{}
-    case head <> tail:
-      List.append(&2, List<&2, R.CypherBinding>, head, flatten_environments(tail))
-
 def state_environments(states: List<&2, CypherMatchState>) -> List<&2, List<&2, R.CypherBinding>>:
   R.runtime_list_map(~CypherMatchState, ~List<&2, R.CypherBinding>, ~(state => state_env(state)), states)
 
@@ -408,94 +366,6 @@ def unique_relationship_states(states: List<&2, CypherMatchState>, +acc: List<&2
         Bool.pick(List<&2, CypherMatchState>, ids_distinct(path_relationship_ids(match_state_path(state), Nil{})), state <> acc, acc)
       )
 
-type CypherMatchOutput is Data:
-  match_output_rows{rows: List<&2, List<&2, R.CypherBinding>>}
-  match_output_states{states: List<&2, CypherMatchState>}
-  match_output_environment{environment: Maybe<&2, List<&2, R.CypherBinding>>}
-
-# --- Fuel-first continuation modes ------------------------------------------
-
-type CypherMatchMode is Data:
-  match_pattern_mode{pattern: A.CypherPattern}
-  match_parts_mode{parts: List<&2, A.CypherPatternPart>, rows: List<&2, List<&2, R.CypherBinding>>}
-  match_parts_rows_mode{part: A.CypherPatternPart, rest: List<&2, A.CypherPatternPart>, rows: List<&2, List<&2, R.CypherBinding>>, acc: List<&2, List<&2, List<&2, R.CypherBinding>>>}
-  match_parts_row_after{result: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, part: A.CypherPatternPart, rest: List<&2, A.CypherPatternPart>, rows: List<&2, List<&2, R.CypherBinding>>, acc: List<&2, List<&2, List<&2, R.CypherBinding>>>}
-  match_part_mode{part: A.CypherPatternPart, env: List<&2, R.CypherBinding>}
-  match_part_after{result: R.CypherEval<List<&2, CypherMatchState>>, variable: Maybe<&2, String>}
-  match_chain_mode{chain: A.CypherPatternChain, env: List<&2, R.CypherBinding>}
-  match_chain_nodes_mode{nodes: List<&2, A.CypherNodeValue>, start: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, env: List<&2, R.CypherBinding>, acc: List<&2, List<&2, CypherMatchState>>}
-  match_chain_node_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, node: A.CypherNodeValue, nodes: List<&2, A.CypherNodeValue>, start: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, env: List<&2, R.CypherBinding>, acc: List<&2, List<&2, CypherMatchState>>}
-  match_chain_segments_after{result: R.CypherEval<List<&2, CypherMatchState>>, nodes: List<&2, A.CypherNodeValue>, start: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, env: List<&2, R.CypherBinding>, acc: List<&2, List<&2, CypherMatchState>>}
-  match_segments_mode{segments: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_segment_mode{segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_fixed_edges_mode{relationships: List<&2, A.CypherRelationshipValue>, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState, acc: List<&2, List<&2, CypherMatchState>>}
-  match_fixed_edge_after{result: R.CypherEval<List<&2, CypherMatchState>>, relationships: List<&2, A.CypherRelationshipValue>, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState, acc: List<&2, List<&2, CypherMatchState>>}
-  match_fixed_steps_mode{steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_fixed_step_after{result: R.CypherEval<List<&2, CypherMatchState>>, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_fixed_steps_join_after{first: List<&2, CypherMatchState>, result: R.CypherEval<List<&2, CypherMatchState>>}
-  match_fixed_filter_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, step: CypherTraversalStep, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_fixed_node_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, step: CypherTraversalStep, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_fixed_segments_after{result: R.CypherEval<List<&2, CypherMatchState>>, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_varlen_mode{relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_endpoint_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_edges_after{result: R.CypherEval<List<&2, CypherMatchState>>, endpoint: R.CypherEval<List<&2, CypherMatchState>>}
-  match_varlen_edges_mode{relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
-  match_varlen_edge_after{result: R.CypherEval<List<&2, CypherMatchState>>, relationships: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
-  match_varlen_steps_mode{steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_step_after{result: R.CypherEval<List<&2, CypherMatchState>>, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_steps_join_after{first: List<&2, CypherMatchState>, result: R.CypherEval<List<&2, CypherMatchState>>}
-  match_varlen_filter_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>, step: CypherTraversalStep, steps: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_filter_mode{value: A.CypherValue, properties: Maybe<&2, A.CypherExpr>, predicate: Maybe<&2, A.CypherExpr>}
-  match_filter_properties_after{result: R.CypherEval<A.CypherValue>, value: A.CypherValue, predicate: Maybe<&2, A.CypherExpr>}
-  match_filter_predicate_after{result: R.CypherEval<A.CypherValue>}
-  match_node_value_mode{node: A.CypherNodeValue, pattern: A.CypherNodePattern}
-  match_node_bind_after{result: R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>}
-  # tasks that run a branch only once it is chosen (compiled code evaluates
-  # both arguments of a Bool.pick; a pick between tasks is cheap data)
-  match_done{result: R.CypherEval<CypherMatchOutput>}
-  match_varlen_bound{bound: Maybe<&2, List<&2, R.CypherBinding>>, relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_varlen_named{name: Maybe<&2, String>, step: CypherTraversalStep, remaining: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_fixed_bound{segment: A.CypherRelationshipSegment, bound: Maybe<&2, List<&2, R.CypherBinding>>, step: CypherTraversalStep, remaining: List<&2, CypherTraversalStep>, relationship: A.CypherRelationshipValue, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState}
-  match_node_bind_mode{node: A.CypherNodeValue, variable: Maybe<&2, String>, properties: Maybe<&2, A.CypherExpr>, predicate: Maybe<&2, A.CypherExpr>}
-  match_filter_predicate_mode{predicate: Maybe<&2, A.CypherExpr>}
-  match_varlen_edge_mode{relationship: A.CypherRelationshipValue, remaining: List<&2, A.CypherRelationshipValue>, pattern: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, List<&2, CypherMatchState>>}
-  match_states_done{acc: List<&2, List<&2, CypherMatchState>>}
-  match_varlen_endpoint_mode{relationship: A.CypherRelationshipPattern, node: A.CypherNodePattern, segments: List<&2, A.CypherRelationshipSegment>, walk: CypherPathWalk, range: CypherPathRange}
-  match_fixed_edge_mode{relationship: A.CypherRelationshipValue, remaining: List<&2, A.CypherRelationshipValue>, segment: A.CypherRelationshipSegment, rest: List<&2, A.CypherRelationshipSegment>, state: CypherMatchState, acc: List<&2, List<&2, CypherMatchState>>}
-
-def as_rows(result: R.CypherEval<CypherMatchOutput>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{match_output_rows{rows}}:
-      R.eval_ok{rows}
-    case R.eval_ok{match_output_states{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case R.eval_ok{match_output_environment{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-
-def as_states(result: R.CypherEval<CypherMatchOutput>) -> R.CypherEval<List<&2, CypherMatchState>>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{match_output_states{states}}:
-      R.eval_ok{states}
-    case R.eval_ok{match_output_rows{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case R.eval_ok{match_output_environment{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-
-def as_environment(result: R.CypherEval<CypherMatchOutput>) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{match_output_environment{environment}}:
-      R.eval_ok{environment}
-    case R.eval_ok{match_output_rows{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case R.eval_ok{match_output_states{_}}:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-
 # --- Matcher -----------------------------------------------------------------
 
 # the hidden binding of an anonymous shortestPath(...) part's path
@@ -512,593 +382,654 @@ def match_db_relationships(db: R.CypherDatabase) -> List<&2, A.CypherRelationshi
     case R.cypher_database{_, relationships}:
       relationships
 
-def match_go(
-  +fuel: Nat,
+# a match's Maybe result: an error or no match ends it, a match goes on
+def match_then(
+  A: Data,
+  B: Data,
+  result: R.CypherEval<Maybe<&2, A>>,
+  next: A -> R.CypherEval<Maybe<&2, B>>
+) -> R.CypherEval<Maybe<&2, B>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{None{}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{Some{value}}:
+      next(value)
+
+# the environment, when an inline predicate's value keeps it
+def predicate_environment(
+  result: R.CypherEval<A.CypherValue>,
+  env: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      R.eval_ok{Some{env}}
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{actual}:
+      R.eval_error{R.runtime_non_boolean{R.value_type(actual)}}
+
+def filter_predicate(
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match predicate:
+    case None{}:
+      R.eval_ok{Some{env}}
+    case Some{expression}:
+      predicate_environment(E.eval(expression, db, env, params), env)
+
+def filter_after_properties(
+  matched: Bool,
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match matched:
+    case True{}:
+      filter_predicate(predicate, db, env, params)
+    case False{}:
+      R.eval_ok{None{}}
+
+def filter_properties(
+  result: R.CypherEval<A.CypherValue>,
+  +value: A.CypherValue,
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_map{entries}}:
+      filter_after_properties(properties_match(value, entries), predicate, db, env, params)
+    case R.eval_ok{actual}:
+      R.eval_error{R.runtime_type_error{"map", R.value_type(actual)}}
+
+# the environment, if the entity has the pattern's properties and its inline
+# predicate holds
+def filter_environment(
+  +value: A.CypherValue,
+  properties: Maybe<&2, A.CypherExpr>,
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match properties:
+    case None{}:
+      filter_predicate(predicate, db, env, params)
+    case Some{expression}:
+      filter_properties(E.eval_properties(expression, db, env, params), value, predicate, db, env, params)
+
+def match_bound_node(
+  bound: Maybe<&2, List<&2, R.CypherBinding>>,
+  +node: A.CypherNodeValue,
+  properties: Maybe<&2, A.CypherExpr>,
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match bound:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{+env}:
+      filter_environment(A.cypher_node{node}, properties, predicate, db, env, params)
+
+def match_labelled_node(
+  labelled: Bool,
+  +node: A.CypherNodeValue,
+  variable: Maybe<&2, String>,
+  properties: Maybe<&2, A.CypherExpr>,
+  predicate: Maybe<&2, A.CypherExpr>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match labelled:
+    case False{}:
+      R.eval_ok{None{}}
+    case True{}:
+      match_bound_node(bind_consistent(variable, A.cypher_node{node}, env), node, properties, predicate, db, params)
+
+# the environment with the node bound, if the node matches the pattern
+def match_node(
+  +node: A.CypherNodeValue,
+  pattern: A.CypherNodePattern,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  match pattern:
+    case A.cypher_node_pattern{variable, labels, properties, predicate}:
+      match_labelled_node(labels_match(labels, node_labels(node)), node, variable, properties, predicate, db, env, params)
+
+def match_relationship_filter(
+  +relationship: A.CypherRelationshipValue,
+  +pattern: A.CypherRelationshipPattern,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, List<&2, R.CypherBinding>>>:
+  filter_environment(A.cypher_relationship{relationship}, relationship_properties(pattern), relationship_predicate(pattern), db, env, params)
+
+def target_node(+id: String, +db: R.CypherDatabase) -> R.CypherEval<A.CypherNodeValue>:
+  R.runtime_maybe_fold(
+    A.CypherNodeValue,
+    R.CypherEval<A.CypherNodeValue>,
+    R.node_get_by_id(id, db),
+    R.eval_error{R.runtime_missing_graph_entity{"node", id}},
+    node => R.eval_ok{node}
+  )
+
+# --- One relationship --------------------------------------------------------
+
+def fixed_edge_bound(
+  bound: Maybe<&2, List<&2, R.CypherBinding>>,
+  +target: String,
+  +relationship: A.CypherRelationshipValue,
+  +pattern: A.CypherRelationshipPattern,
+  +node_pattern: A.CypherNodePattern,
+  +state: CypherMatchState,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  match bound:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{+bound_env}:
+      match_then(
+        List<&2, R.CypherBinding>,
+        CypherMatchState,
+        match_relationship_filter(relationship, pattern, db, bound_env, params),
+        +env => R.eval_bind(
+          A.CypherNodeValue,
+          Maybe<&2, CypherMatchState>,
+          target_node(target, db),
+          +node => match_then(
+            List<&2, R.CypherBinding>,
+            CypherMatchState,
+            match_node(node, node_pattern, db, env, params),
+            matched_env => R.eval_ok{Some{append_state(state, relationship, node, matched_env)}}
+          )
+        )
+      )
+
+def fixed_edge_target(
+  target: Maybe<&2, String>,
+  +relationship: A.CypherRelationshipValue,
+  +pattern: A.CypherRelationshipPattern,
+  +node_pattern: A.CypherNodePattern,
+  +state: CypherMatchState,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  match target:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{+id}:
+      fixed_edge_bound(
+        bind_consistent(relationship_variable(pattern), A.cypher_relationship{relationship}, state_env(state)),
+        id,
+        relationship,
+        pattern,
+        node_pattern,
+        state,
+        db,
+        params
+      )
+
+# the state after following a relationship for a one-relationship segment, if
+# it matches
+def fixed_edge(
+  segment: A.CypherRelationshipSegment,
+  +relationship: A.CypherRelationshipValue,
+  +state: CypherMatchState,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  match segment:
+    case A.cypher_relationship_segment{+pattern, node_pattern}:
+      fixed_edge_target(
+        Bool.pick(
+          Maybe<&2, String>,
+          kinds_match(relationship_kinds(pattern), relationship),
+          relationship_target(relationship, relationship_direction(pattern), node_id(state_node(state))),
+          None{}
+        ),
+        relationship,
+        pattern,
+        node_pattern,
+        state,
+        db,
+        params
+      )
+
+# the environment a variable-length segment's filter sees: its variable is
+# the relationship tried
+def walk_edge_environment(
+  variable: Maybe<&2, String>,
+  +relationship: A.CypherRelationshipValue,
+  +env: List<&2, R.CypherBinding>
+) -> List<&2, R.CypherBinding>:
+  match variable:
+    case None{}:
+      env
+    case Some{name}:
+      R.env_set(name, A.cypher_relationship{relationship}, env)
+
+def walk_extended(
+  +relationship: A.CypherRelationshipValue,
+  +node: A.CypherNodeValue,
+  +walk: CypherPathWalk
+) -> CypherPathWalk:
+  cypher_path_walk{
+    walk_base(walk),
+    node,
+    relationship <> walk_relationships(walk),
+    A.cypher_node{node} <> A.cypher_relationship{relationship} <> walk_path(walk),
+    relationship_id(relationship) <> walk_seen(walk),
+    U32.add(walk_depth(walk), 1),
+  }
+
+def walk_edge_target(
+  target: Maybe<&2, String>,
+  +relationship: A.CypherRelationshipValue,
+  +pattern: A.CypherRelationshipPattern,
+  +walk: CypherPathWalk,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherPathWalk>>:
+  match target:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{+id}:
+      match_then(
+        List<&2, R.CypherBinding>,
+        CypherPathWalk,
+        match_relationship_filter(relationship, pattern, db, walk_edge_environment(relationship_variable(pattern), relationship, state_env(walk_base(walk))), params),
+        _ => R.eval_bind(
+          A.CypherNodeValue,
+          Maybe<&2, CypherPathWalk>,
+          target_node(id, db),
+          node => R.eval_ok{Some{walk_extended(relationship, node, walk)}}
+        )
+      )
+
+# the walk one relationship longer, if a variable-length segment can follow it:
+# of a right type, not used by the walk yet, and passing the filter
+def walk_edge(
+  segment: A.CypherRelationshipSegment,
+  +relationship: A.CypherRelationshipValue,
+  +walk: CypherPathWalk,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherPathWalk>>:
+  match segment:
+    case A.cypher_relationship_segment{+pattern, _}:
+      walk_edge_target(
+        Bool.pick(
+          Maybe<&2, String>,
+          Bool.and(
+            kinds_match(relationship_kinds(pattern), relationship),
+            Bool.not(R.runtime_list_member(String, String.eq, relationship_id(relationship), walk_seen(walk)))
+          ),
+          relationship_target(relationship, relationship_direction(pattern), node_id(walk_current(walk))),
+          None{}
+        ),
+        relationship,
+        pattern,
+        walk,
+        db,
+        params
+      )
+
+def walk_end_bound(
+  bound: Maybe<&2, List<&2, R.CypherBinding>>,
+  node_pattern: A.CypherNodePattern,
+  +walk: CypherPathWalk,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  match bound:
+    case None{}:
+      R.eval_ok{None{}}
+    case Some{+env}:
+      match_then(
+        List<&2, R.CypherBinding>,
+        CypherMatchState,
+        match_node(walk_current(walk), node_pattern, db, env, params),
+        matched_env => R.eval_ok{Some{walk_state(walk, matched_env)}}
+      )
+
+def walk_end_in_range(
+  in_range: Bool,
+  segment: A.CypherRelationshipSegment,
+  +walk: CypherPathWalk,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  match in_range segment:
+    case False{} _:
+      R.eval_ok{None{}}
+    case True{} A.cypher_relationship_segment{pattern, node_pattern}:
+      walk_end_bound(bind_consistent(relationship_variable(pattern), walk_relationship_value(walk), state_env(walk_base(walk))), node_pattern, walk, db, params)
+
+# the state if a variable-length segment may end where the walk is
+def walk_end(
+  segment: A.CypherRelationshipSegment,
+  +walk: CypherPathWalk,
+  +range: CypherPathRange,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<Maybe<&2, CypherMatchState>>:
+  walk_end_in_range(
+    Bool.and(depth_at_least(walk_depth(walk), range_minimum(range)), depth_at_most(walk_depth(walk), range_maximum(range))),
+    segment,
+    walk,
+    db,
+    params
+  )
+
+# --- The segments of a chain --------------------------------------------------
+
+# what match_segments_go does with the first segment left:
+type CypherMatchTask is Data:
+  # nothing: no segment is left (or its range is empty)
+  match_done{states: List<&2, CypherMatchState>}
+  # follow one of the relationships left to try; last: the matches through the
+  # previous one, acc: those through the ones before, newest first
+  match_fixed{state: CypherMatchState, acc: List<&2, CypherMatchState>, last: R.CypherEval<List<&2, CypherMatchState>>}
+  # a variable-length segment: end it where the walk is, and extend the walk
+  match_walk{walk: CypherPathWalk, range: CypherPathRange}
+  # extend the walk by one of the relationships left to try
+  match_walk_edges{walk: CypherPathWalk, range: CypherPathRange, acc: List<&2, CypherMatchState>, last: R.CypherEval<List<&2, CypherMatchState>>}
+
+def walk_task(valid: Bool, range: CypherPathRange, +state: CypherMatchState) -> CypherMatchTask:
+  match valid:
+    case True{}:
+      match_walk{cypher_path_walk{state, state_node(state), Nil{}, match_state_path(state), Nil{}, 0}, range}
+    case False{}:
+      match_done{Nil{}}
+
+# the task that matches the segments from a state
+def segments_task(segments: List<&2, A.CypherRelationshipSegment>, +state: CypherMatchState) -> CypherMatchTask:
+  match segments:
+    case Nil{}:
+      match_done{[state]}
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{_, _, _, A.range_none{}, _, _}, _} <> _:
+      match_fixed{state, Nil{}, R.eval_ok{Nil{}}}
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{_, _, _, range, _, _}, _} <> _:
+      +bounds = path_range(range)
+      walk_task(range_is_valid(bounds), bounds, state)
+
+def states_push(states: List<&2, CypherMatchState>, acc: List<&2, CypherMatchState>) -> List<&2, CypherMatchState>:
+  List.reverse.go(&2, CypherMatchState, states, acc)
+
+# every match in order once the last relationship is tried, or the error
+def states_done(
+  last: R.CypherEval<List<&2, CypherMatchState>>,
+  acc: List<&2, CypherMatchState>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match last:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{states}:
+      R.eval_ok{List.reverse(&2, CypherMatchState, states_push(states, acc))}
+
+# the matches that go on from a candidate, none without one
+def states_from(
+  A: Data,
+  candidate: R.CypherEval<Maybe<&2, A>>,
+  next: A -> R.CypherEval<List<&2, CypherMatchState>>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match candidate:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{None{}}:
+      R.eval_ok{Nil{}}
+    case R.eval_ok{Some{value}}:
+      next(value)
+
+def walk_join(
+  longer: R.CypherEval<List<&2, CypherMatchState>>,
+  ended: R.CypherEval<List<&2, CypherMatchState>>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match longer ended:
+    case R.eval_error{error} _:
+      R.eval_error{error}
+    case R.eval_ok{_} R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{longer_states} R.eval_ok{ended_states}:
+      R.eval_ok{List.append(&2, CypherMatchState, ended_states, longer_states)}
+
+# the matches that end the segment at the walk, then those that walk on
+def walk_states(
+  end: R.CypherEval<Maybe<&2, CypherMatchState>>,
+  longer: Unit -> R.CypherEval<List<&2, CypherMatchState>>,
+  ended: CypherMatchState -> R.CypherEval<List<&2, CypherMatchState>>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match end:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{None{}}:
+      longer(Unit{})
+    case R.eval_ok{Some{state}}:
+      walk_join(longer(Unit{}), ended(state))
+
+# the relationships to try from a walk: none once it has the most hops allowed
+def walk_candidates(+walk: CypherPathWalk, +range: CypherPathRange, +db: R.CypherDatabase) -> List<&2, A.CypherRelationshipValue>:
+  Bool.pick(List<&2, A.CypherRelationshipValue>, can_extend(walk_depth(walk), range_maximum(range)), match_db_relationships(db), Nil{})
+
+# The matches of a chain's segments, a structural recursion read left to right
+# (segments, hops, relationships). Going on to the next segment is a call on the
+# rest of them. Trying the graph's relationships for a segment is a tail call
+# with the rest of them. A variable-length segment extends its walk by a call
+# with one of hops dropped: every hop uses another relationship and hops starts
+# as the graph's relationships, so when none is left the walk has used them
+# all and cannot be longer. Every call for a new segment starts both lists
+# afresh.
+def match_segments_go(
+  segments: List<&2, A.CypherRelationshipSegment>,
+  +hops: List<&2, A.CypherRelationshipValue>,
+  relationships: List<&2, A.CypherRelationshipValue>,
+  task: CypherMatchTask,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match segments hops relationships task:
+    case _ _ _ match_done{states}:
+      R.eval_ok{states}
+    # one relationship
+    case _ <> _ _ Nil{} match_fixed{_, acc, last}:
+      states_done(last, acc)
+    case +segment <> +rest _ +relationship <> remaining match_fixed{+state, acc, last}:
+      match last:
+        case R.eval_error{error}:
+          R.eval_error{error}
+        case R.eval_ok{states}:
+          match_segments_go(
+            segment <> rest,
+            hops,
+            remaining,
+            match_fixed{
+              state,
+              states_push(states, acc),
+              states_from(
+                CypherMatchState,
+                fixed_edge(segment, relationship, state, db, params),
+                +next => match_segments_go(rest, match_db_relationships(db), match_db_relationships(db), segments_task(rest, next), db, params)
+              ),
+            },
+            db,
+            params
+          )
+    # several: the walk may end here, or go on
+    case +segment <> +rest Nil{} _ match_walk{+walk, +range}:
+      walk_states(
+        walk_end(segment, walk, range, db, params),
+        _ => R.eval_ok{Nil{}},
+        +next => match_segments_go(rest, match_db_relationships(db), match_db_relationships(db), segments_task(rest, next), db, params)
+      )
+    case +segment <> +rest _ <> +fewer_hops _ match_walk{+walk, +range}:
+      walk_states(
+        walk_end(segment, walk, range, db, params),
+        _ => match_segments_go(segment <> rest, fewer_hops, walk_candidates(walk, range, db), match_walk_edges{walk, range, Nil{}, R.eval_ok{Nil{}}}, db, params),
+        +next => match_segments_go(rest, match_db_relationships(db), match_db_relationships(db), segments_task(rest, next), db, params)
+      )
+    case _ <> _ _ Nil{} match_walk_edges{_, _, acc, last}:
+      states_done(last, acc)
+    case +segment <> +rest _ +relationship <> +remaining match_walk_edges{+walk, +range, acc, last}:
+      match last:
+        case R.eval_error{error}:
+          R.eval_error{error}
+        case R.eval_ok{states}:
+          match_segments_go(
+            segment <> rest,
+            hops,
+            remaining,
+            match_walk_edges{
+              walk,
+              range,
+              states_push(states, acc),
+              states_from(
+                CypherPathWalk,
+                walk_edge(segment, relationship, walk, db, params),
+                longer => match_segments_go(segment <> rest, hops, remaining, match_walk{longer, range}, db, params)
+              ),
+            },
+            db,
+            params
+          )
+    # no other task comes without a segment
+    case Nil{} _ _ _:
+      R.eval_ok{Nil{}}
+
+# --- Chains, parts and patterns --------------------------------------------------
+
+# a chain's matches from each node it may start at
+def match_chain_nodes(
+  nodes: List<&2, A.CypherNodeValue>,
+  +start: A.CypherNodePattern,
+  +segments: List<&2, A.CypherRelationshipSegment>,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
   +params: List<&2, R.CypherBinding>,
-  +mode: CypherMatchMode
-) -> R.CypherEval<CypherMatchOutput>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match mode:
-        case match_pattern_mode{pattern}:
-          match pattern:
-            case A.cypher_pattern{Nil{}}:
-              R.eval_ok{match_output_rows{[env]}}
-            case A.cypher_pattern{parts}:
-              match_go(next_fuel, db, env, params, match_parts_mode{parts, [env]})
-
-        case match_parts_mode{parts, rows}:
-          match parts:
-            case Nil{}:
-              R.eval_ok{match_output_rows{rows}}
-            case part <> rest:
-              match rows:
-                case Nil{}:
-                  R.eval_ok{match_output_rows{Nil{}}}
-                case _:
-                  match_go(next_fuel, db, env, params, match_parts_rows_mode{part, rest, rows, Nil{}})
-
-        case match_parts_rows_mode{part, rest, rows, acc}:
-          match rows:
-            case Nil{}:
-              match_go(
-                next_fuel,
-                db,
-                env,
-                params,
-                match_parts_mode{
-                  rest,
-                  flatten_environments(List.reverse(&2, List<&2, List<&2, R.CypherBinding>>, acc)),
-                }
-              )
-            case row <> remaining:
-              match_go(next_fuel, db, row, params, match_parts_row_after{as_rows(match_go(next_fuel, db, row, params, match_part_mode{part, row})), part, rest, remaining, acc})
-
-        case match_parts_row_after{result, part, rest, rows, acc}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(next_fuel, db, env, params, match_parts_rows_mode{part, rest, rows, matches <> acc})
-
-        case match_part_mode{part, env}:
-          match part:
-            case A.pattern_part_anonymous{chain}:
-              +result = as_states(match_go(next_fuel, db, env, params, match_chain_mode{chain, env}))
-              match_go(next_fuel, db, env, params, match_part_after{result, None{}})
-            case A.pattern_part_named{variable, chain}:
-              +result = as_states(match_go(next_fuel, db, env, params, match_chain_mode{chain, env}))
-              match_go(next_fuel, db, env, params, match_part_after{result, Some{variable}})
-            # every path matches here, bound to its variable (or shortest_path_name());
-            # the caller keeps the shortest ones, after its WHERE
-            case A.pattern_part_shortest{variable, _, chain}:
-              +result = as_states(match_go(next_fuel, db, env, params, match_chain_mode{chain, env}))
-              match_go(next_fuel, db, env, params, match_part_after{result, Some{R.runtime_maybe_fold(String, String, variable, shortest_path_name(), name => name)}})
-
-        case match_part_after{result, variable}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{states}:
-              R.eval_ok{match_output_rows{part_environments(variable, unique_relationship_states(states, Nil{}))}}
-
-        case match_chain_mode{chain, env}:
-          match chain:
-            case A.cypher_pattern_chain{start, segments}:
-              match_go(next_fuel, db, env, params, match_chain_nodes_mode{db_nodes(db), start, segments, env, Nil{}})
-
-        case match_chain_nodes_mode{nodes, start, segments, env, acc}:
-          match nodes:
-            case Nil{}:
-              R.eval_ok{match_output_states{flatten_states(List.reverse(&2, List<&2, CypherMatchState>, acc))}}
-            case node <> rest:
-              +result = as_environment(match_go(next_fuel, db, env, params, match_node_value_mode{node, start}))
-              match_go(
-                next_fuel,
-                db,
-                env,
-                params,
-                match_chain_node_after{
-                  result,
-                  node,
-                  rest,
-                  start,
-                  segments,
-                  env,
-                  acc,
-                }
-              )
-
-        case match_chain_node_after{result, node, nodes, start, segments, env, acc}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              match_go(next_fuel, db, env, params, match_chain_nodes_mode{nodes, start, segments, env, acc})
-            case R.eval_ok{Some{matched_env}}:
-              +state : CypherMatchState = cypher_match_state{matched_env, node, [A.cypher_node{node}]}
-              +result = as_states(match_go(next_fuel, db, matched_env, params, match_segments_mode{segments, state}))
-              match_go(
-                next_fuel,
-                db,
-                matched_env,
-                params,
-                match_chain_segments_after{
-                  result,
-                  nodes,
-                  start,
-                  segments,
-                  env,
-                  acc,
-                }
-              )
-
-        case match_chain_segments_after{result, nodes, start, segments, env, acc}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(next_fuel, db, env, params, match_chain_nodes_mode{nodes, start, segments, env, matches <> acc})
-
-        case match_segments_mode{segments, state}:
-          match segments:
-            case Nil{}:
-              R.eval_ok{match_output_states{[state]}}
-            case segment <> rest:
-              match_go(next_fuel, db, state_env(state), params, match_segment_mode{segment, rest, state})
-
-        case match_segment_mode{segment, rest, state}:
-          match segment:
-            case A.cypher_relationship_segment{relationship, node}:
-              match relationship:
-                case A.cypher_relationship_pattern{_, _, _, relationship_range, _, _}:
-                  match relationship_range:
-                    case A.range_none{}:
-                      match_go(next_fuel, db, state_env(state), params, match_fixed_edges_mode{match_db_relationships(db), segment, rest, state, Nil{}})
-                    case _:
-                      +range = path_range(relationship_range)
-                      match_go(next_fuel, db, state_env(state), params, Bool.pick(CypherMatchMode, range_is_valid(range), match_varlen_mode{
-                            relationship,
-                            node,
-                            rest,
-                            cypher_path_walk{state, state_node(state), Nil{}, match_state_path(state), Nil{}, 0},
-                            range,
-                          }, match_done{R.eval_ok{match_output_states{Nil{}}}}))
-
-        case match_fixed_edges_mode{relationships, segment, rest, state, acc}:
-          match relationships:
-            case Nil{}:
-              R.eval_ok{match_output_states{flatten_states(List.reverse(&2, List<&2, CypherMatchState>, acc))}}
-            case relationship <> remaining:
-              match segment:
-                case A.cypher_relationship_segment{pattern, _}:
-                  match_go(next_fuel, db, state_env(state), params, Bool.pick(CypherMatchMode, kinds_match(relationship_kinds(pattern), relationship), match_fixed_edge_mode{relationship, remaining, segment, rest, state, acc}, match_fixed_edges_mode{remaining, segment, rest, state, acc}))
-
-        case match_fixed_edge_after{result, relationships, segment, rest, state, acc}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(next_fuel, db, state_env(state), params, match_fixed_edges_mode{relationships, segment, rest, state, matches <> acc})
-
-        case match_fixed_steps_mode{steps, relationship, segment, rest, state}:
-          match steps:
-            case Nil{}:
-              R.eval_ok{match_output_states{Nil{}}}
-            case step <> remaining:
-              match segment:
-                case A.cypher_relationship_segment{pattern, _}:
-                  match_go(next_fuel, db, state_env(state), params, match_fixed_bound{segment, bind_consistent(relationship_variable(pattern), A.cypher_relationship{relationship}, state_env(state)), step, remaining, relationship, rest, state})
-
-        case match_fixed_step_after{result, steps, relationship, segment, rest, state}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(
-                next_fuel,
-                db,
-                state_env(state),
-                params,
-                match_fixed_steps_join_after{
-                  matches,
-                  as_states(match_go(next_fuel, db, state_env(state), params, match_fixed_steps_mode{steps, relationship, segment, rest, state})),
-                }
-              )
-
-        case match_fixed_steps_join_after{first, result}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{second}:
-              R.eval_ok{match_output_states{List.append(&2, CypherMatchState, first, second)}}
-
-        case match_fixed_filter_after{result, step, steps, relationship, segment, rest, state}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              match_go(next_fuel, db, state_env(state), params, match_fixed_steps_mode{steps, relationship, segment, rest, state})
-            case R.eval_ok{Some{filtered_env}}:
-              match segment:
-                case A.cypher_relationship_segment{_, node_pattern}:
-                  R.runtime_maybe_fold(
-                    A.CypherNodeValue,
-                    R.CypherEval<CypherMatchOutput>,
-                    R.node_get_by_id(traversal_node(step), db),
-                    R.eval_error{R.runtime_missing_graph_entity{"node", traversal_node(step)}},
-                    node => match_go(
-                      next_fuel,
-                      db,
-                      filtered_env,
-                      params,
-                      match_fixed_node_after{
-                        as_environment(match_go(next_fuel, db, filtered_env, params, match_node_value_mode{node, node_pattern})),
-                        step,
-                        steps,
-                        relationship,
-                        segment,
-                        rest,
-                        state,
-                      }
-                    )
-                  )
-
-        case match_fixed_node_after{result, step, steps, relationship, segment, rest, state}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              match_go(next_fuel, db, state_env(state), params, match_fixed_steps_mode{steps, relationship, segment, rest, state})
-            case R.eval_ok{Some{matched_env}}:
-              R.runtime_maybe_fold(
-                A.CypherNodeValue,
-                R.CypherEval<CypherMatchOutput>,
-                R.node_get_by_id(traversal_node(step), db),
-                R.eval_error{R.runtime_missing_graph_entity{"node", traversal_node(step)}},
-                node => match_go(
-                  next_fuel,
-                  db,
-                  matched_env,
-                  params,
-                  match_fixed_segments_after{
-                    as_states(match_go(next_fuel, db, matched_env, params, match_segments_mode{rest, append_state(state, relationship, node, matched_env)})),
-                    steps,
-                    relationship,
-                    segment,
-                    rest,
-                    state,
-                  }
-                )
-              )
-
-        case match_fixed_segments_after{result, steps, relationship, segment, rest, state}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(next_fuel, db, state_env(state), params, match_fixed_step_after{R.eval_ok{matches}, steps, relationship, segment, rest, state})
-
-        case match_varlen_mode{relationship, node, segments, walk, range}:
-          match_go(next_fuel, db, state_env(walk_base(walk)), params, Bool.pick(CypherMatchMode, Bool.and(depth_at_least(walk_depth(walk), range_minimum(range)), depth_at_most(walk_depth(walk), range_maximum(range))), match_varlen_endpoint_mode{relationship, node, segments, walk, range}, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}}))
-
-        case match_varlen_endpoint_after{result, relationship, node, segments, walk, range}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})
-            case R.eval_ok{Some{+matched_env}}:
-              match_go(
-                next_fuel,
-                db,
-                state_env(walk_base(walk)),
-                params,
-                match_varlen_edges_after{
-                  as_states(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})),
-                  # the walk may stop here: the pattern goes on with the segments after it
-                  as_states(match_go(next_fuel, db, matched_env, params, match_segments_mode{segments, walk_state(walk, matched_env)})),
-                }
-              )
-
-        case match_varlen_edges_after{result, endpoint}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{extensions}:
-              match endpoint:
-                case R.eval_error{error}:
-                  R.eval_error{error}
-                case R.eval_ok{states}:
-                  R.eval_ok{match_output_states{List.append(&2, CypherMatchState, states, extensions)}}
-
-        case match_varlen_edges_mode{relationships, pattern, node, segments, walk, range, acc}:
-          match relationships:
-            case Nil{}:
-              R.eval_ok{match_output_states{flatten_states(List.reverse(&2, List<&2, CypherMatchState>, acc))}}
-            case relationship <> remaining:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, Bool.pick(
-                  CypherMatchMode,
-                  can_extend(walk_depth(walk), range_maximum(range)),
-                  Bool.pick(CypherMatchMode, Bool.and(kinds_match(relationship_kinds(pattern), relationship), Bool.not(R.runtime_list_member(String, String.eq, relationship_id(relationship), walk_seen(walk)))), match_varlen_edge_mode{relationship, remaining, pattern, node, segments, walk, range, acc}, match_varlen_edges_mode{remaining, pattern, node, segments, walk, range, acc}),
-                  match_states_done{acc}
-                ))
-
-        case match_varlen_edge_after{result, relationships, pattern, node, segments, walk, range, acc}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{relationships, pattern, node, segments, walk, range, matches <> acc})
-
-        case match_varlen_steps_mode{steps, relationship, pattern, node, segments, walk, range}:
-          match steps:
-            case Nil{}:
-              R.eval_ok{match_output_states{Nil{}}}
-            case step <> remaining:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_named{relationship_variable(pattern), step, remaining, relationship, pattern, node, segments, walk, range})
-
-        case match_varlen_step_after{result, steps, relationship, pattern, node, segments, walk, range}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{matches}:
-              match_go(
-                next_fuel,
-                db,
-                state_env(walk_base(walk)),
-                params,
-                match_varlen_steps_join_after{
-                  matches,
-                  as_states(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_steps_mode{steps, relationship, pattern, node, segments, walk, range})),
-                }
-              )
-
-        case match_varlen_steps_join_after{first, result}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{second}:
-              R.eval_ok{match_output_states{List.append(&2, CypherMatchState, first, second)}}
-
-        case match_varlen_filter_after{result, step, steps, relationship, pattern, node, segments, walk, range}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_steps_mode{steps, relationship, pattern, node, segments, walk, range})
-            case R.eval_ok{Some{_}}:
-              R.runtime_maybe_fold(
-                A.CypherNodeValue,
-                R.CypherEval<CypherMatchOutput>,
-                R.node_get_by_id(traversal_node(step), db),
-                R.eval_error{R.runtime_missing_graph_entity{"node", traversal_node(step)}},
-                +next_node => match_go(
-                  next_fuel,
-                  db,
-                  state_env(walk_base(walk)),
-                  params,
-                  match_varlen_step_after{
-                    as_states(match_go(
-                      next_fuel,
-                      db,
-                      state_env(walk_base(walk)),
-                      params,
-                      match_varlen_mode{
-                        pattern,
-                        node,
-                        segments,
-                        cypher_path_walk{
-                          walk_base(walk),
-                          next_node,
-                          relationship <> walk_relationships(walk),
-                          A.cypher_node{next_node} <> A.cypher_relationship{relationship} <> walk_path(walk),
-                          relationship_id(relationship) <> walk_seen(walk),
-                          U32.add(walk_depth(walk), 1),
-                        },
-                        range,
-                      }
-                    )),
-                    steps,
-                    relationship,
-                    pattern,
-                    node,
-                    segments,
-                    walk,
-                    range,
-                  }
-                )
-              )
-
-        case match_filter_mode{value, properties, predicate}:
-          match properties:
-            case None{}:
-              match predicate:
-                case None{}:
-                  R.eval_ok{match_output_environment{Some{env}}}
-                case Some{expression}:
-                  match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params)})
-            case Some{expression}:
-              match_go(next_fuel, db, env, params, match_filter_properties_after{E.eval_properties(expression, db, env, params), value, predicate})
-
-        case match_filter_properties_after{result, value, predicate}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{A.cypher_map{entries}}:
-              match_go(next_fuel, db, env, params, Bool.pick(CypherMatchMode, properties_match(value, entries), match_filter_predicate_mode{predicate}, match_done{R.eval_ok{match_output_environment{None{}}}}))
-            case R.eval_ok{actual}:
-              R.eval_error{R.runtime_type_error{"map", R.value_type(actual)}}
-
-        case match_filter_predicate_after{result}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{A.cypher_bool{True{}}}:
-              R.eval_ok{match_output_environment{Some{env}}}
-            case R.eval_ok{A.cypher_bool{False{}}}:
-              R.eval_ok{match_output_environment{None{}}}
-            case R.eval_ok{A.cypher_null{}}:
-              R.eval_ok{match_output_environment{None{}}}
-            case R.eval_ok{actual}:
-              R.eval_error{R.runtime_non_boolean{R.value_type(actual)}}
-
-        case match_node_value_mode{node, pattern}:
-          match pattern:
-            case A.cypher_node_pattern{variable, labels, properties, predicate}:
-              match_go(next_fuel, db, env, params, Bool.pick(CypherMatchMode, labels_match(labels, node_labels(node)), match_node_bind_mode{node, variable, properties, predicate}, match_done{R.eval_ok{match_output_environment{None{}}}}))
-
-        case match_done{result}:
-          result
-
-        case match_node_bind_mode{node, variable, properties, predicate}:
-          R.runtime_maybe_fold(
-            List<&2, R.CypherBinding>,
-            R.CypherEval<CypherMatchOutput>,
-            bind_consistent(variable, A.cypher_node{node}, env),
-            R.eval_ok{match_output_environment{None{}}},
-            +bound_env => match_go(next_fuel, db, bound_env, params, match_node_bind_after{as_environment(match_go(next_fuel, db, bound_env, params, match_filter_mode{A.cypher_node{node}, properties, predicate}))})
-          )
-
-        case match_filter_predicate_mode{predicate}:
-          R.runtime_maybe_fold(
-            A.CypherExpr,
-            R.CypherEval<CypherMatchOutput>,
-            predicate,
-            R.eval_ok{match_output_environment{Some{env}}},
-            expression => match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params)})
-          )
-
-        case match_varlen_edge_mode{relationship, remaining, pattern, node, segments, walk, range, acc}:
-          match_go(
-            next_fuel,
+  +acc: List<&2, CypherMatchState>
+) -> R.CypherEval<List<&2, CypherMatchState>>:
+  match nodes:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, CypherMatchState, acc)}
+    case +node <> rest:
+      R.eval_bind(
+        List<&2, CypherMatchState>,
+        List<&2, CypherMatchState>,
+        states_from(
+          List<&2, R.CypherBinding>,
+          match_node(node, start, db, env, params),
+          matched_env => match_segments_go(
+            segments,
+            match_db_relationships(db),
+            match_db_relationships(db),
+            segments_task(segments, cypher_match_state{matched_env, node, [A.cypher_node{node}]}),
             db,
-            state_env(walk_base(walk)),
-            params,
-            match_varlen_edge_after{
-              as_states(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_steps_mode{relationship_steps(relationship, relationship_direction(pattern), node_id(walk_current(walk))), relationship, pattern, node, segments, walk, range})),
-              remaining,
-              pattern,
-              node,
-              segments,
-              walk,
-              range,
-              acc,
-            }
+            params
           )
+        ),
+        states => match_chain_nodes(rest, start, segments, db, env, params, states_push(states, acc))
+      )
 
-        case match_states_done{acc}:
-          R.eval_ok{match_output_states{flatten_states(List.reverse(&2, List<&2, CypherMatchState>, acc))}}
+def match_chain(
+  chain: A.CypherPatternChain,
+  variable: Maybe<&2, String>,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match chain:
+    case A.cypher_pattern_chain{start, segments}:
+      R.eval_bind(
+        List<&2, CypherMatchState>,
+        List<&2, List<&2, R.CypherBinding>>,
+        match_chain_nodes(db_nodes(db), start, segments, db, env, params, Nil{}),
+        states => R.eval_ok{part_environments(variable, unique_relationship_states(states, Nil{}))}
+      )
 
-        case match_varlen_endpoint_mode{relationship, node, segments, walk, range}:
-          match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_bound{bind_consistent(relationship_variable(relationship), walk_relationship_value(walk), state_env(walk_base(walk))), relationship, node, segments, walk, range})
+def match_part(
+  part: A.CypherPatternPart,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match part:
+    case A.pattern_part_anonymous{chain}:
+      match_chain(chain, None{}, db, env, params)
+    case A.pattern_part_named{variable, chain}:
+      match_chain(chain, Some{variable}, db, env, params)
+    # every path matches here, bound to its variable (or shortest_path_name());
+    # the caller keeps the shortest ones, after its WHERE
+    case A.pattern_part_shortest{variable, _, chain}:
+      match_chain(chain, Some{R.runtime_maybe_fold(String, String, variable, shortest_path_name(), name => name)}, db, env, params)
 
-        case match_fixed_edge_mode{relationship, remaining, segment, rest, state, acc}:
-          match segment:
-            case A.cypher_relationship_segment{pattern, _}:
-              match_go(
-                next_fuel,
-                db,
-                state_env(state),
-                params,
-                match_fixed_edge_after{
-                  as_states(match_go(next_fuel, db, state_env(state), params, match_fixed_steps_mode{relationship_steps(relationship, relationship_direction(pattern), node_id(state_node(state))), relationship, segment, rest, state})),
-                  remaining,
-                  segment,
-                  rest,
-                  state,
-                  acc,
-                }
-              )
+# a part's matches in every row (acc: newest first)
+def match_part_rows(
+  +part: A.CypherPatternPart,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+    case row <> rest:
+      R.eval_bind(
+        List<&2, List<&2, R.CypherBinding>>,
+        List<&2, List<&2, R.CypherBinding>>,
+        match_part(part, db, row, params),
+        matches => match_part_rows(part, rest, db, params, List.reverse.go(&2, List<&2, R.CypherBinding>, matches, acc))
+      )
 
-        case match_varlen_bound{bound, relationship, node, segments, walk, range}:
-          match bound:
-            case None{}:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_edges_mode{match_db_relationships(db), relationship, node, segments, walk, range, Nil{}})
-            case Some{+endpoint_env}:
-              match_go(
-                next_fuel,
-                db,
-                endpoint_env,
-                params,
-                match_varlen_endpoint_after{
-                  as_environment(match_go(next_fuel, db, endpoint_env, params, match_node_value_mode{walk_current(walk), node})),
-                  relationship,
-                  node,
-                  segments,
-                  walk,
-                  range,
-                }
-              )
-
-        case match_varlen_named{name, step, remaining, relationship, pattern, node, segments, walk, range}:
-          match name:
-            case None{}:
-              match_go(next_fuel, db, state_env(walk_base(walk)), params, match_varlen_filter_after{as_environment(match_go(next_fuel, db, state_env(walk_base(walk)), params, match_filter_mode{A.cypher_relationship{relationship}, relationship_properties(pattern), relationship_predicate(pattern)})), step, remaining, relationship, pattern, node, segments, walk, range})
-            case Some{+name}:
-              match_go(
-                next_fuel,
-                db,
-                R.env_set(name, A.cypher_relationship{relationship}, state_env(walk_base(walk))),
-                params,
-                match_varlen_filter_after{
-                  as_environment(match_go(next_fuel, db, R.env_set(name, A.cypher_relationship{relationship}, state_env(walk_base(walk))), params, match_filter_mode{A.cypher_relationship{relationship}, relationship_properties(pattern), relationship_predicate(pattern)})),
-                  step,
-                  remaining,
-                  relationship,
-                  pattern,
-                  node,
-                  segments,
-                  walk,
-                  range,
-                }
-              )
-
-        case match_fixed_bound{segment, bound, step, remaining, relationship, rest, state}:
-          match segment:
-            case A.cypher_relationship_segment{pattern, _}:
-              match bound:
-                case None{}:
-                  match_go(next_fuel, db, state_env(state), params, match_fixed_steps_mode{remaining, relationship, segment, rest, state})
-                case Some{+bound_env}:
-                  match_go(
-                    next_fuel,
-                    db,
-                    bound_env,
-                    params,
-                    match_fixed_filter_after{
-                      as_environment(match_go(next_fuel, db, bound_env, params, match_filter_mode{A.cypher_relationship{relationship}, relationship_properties(pattern), relationship_predicate(pattern)})),
-                      step,
-                      remaining,
-                      relationship,
-                      segment,
-                      rest,
-                      state,
-                    }
-                  )
-
-        case match_node_bind_after{result}:
-          match result:
-            case R.eval_error{error}:
-              R.eval_error{error}
-            case R.eval_ok{None{}}:
-              R.eval_ok{match_output_environment{None{}}}
-            case R.eval_ok{Some{matched_env}}:
-              R.eval_ok{match_output_environment{Some{matched_env}}}
+# the parts joined from left to right; once no row is left, the later parts
+# are not matched (nor are their errors seen)
+def match_parts(
+  parts: List<&2, A.CypherPatternPart>,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match parts rows:
+    case Nil{} _:
+      R.eval_ok{rows}
+    case _ <> _ Nil{}:
+      R.eval_ok{Nil{}}
+    case part <> rest _ <> _:
+      R.eval_bind(
+        List<&2, List<&2, R.CypherBinding>>,
+        List<&2, List<&2, R.CypherBinding>>,
+        match_part_rows(part, rows, db, params, Nil{}),
+        matches => match_parts(rest, matches, db, params)
+      )
 
 # Public API.
 def match_pattern(
   pattern: A.CypherPattern,
   db: R.CypherDatabase,
   env: List<&2, R.CypherBinding>,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat
+  params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  as_rows(match_go(fuel, db, env, params, match_pattern_mode{pattern}))
+  match pattern:
+    case A.cypher_pattern{parts}:
+      match_parts(parts, [env], db, params)
 
 # --- shortestPath(...) / allShortestPaths(...) ------------------------------------
 # A shortestPath part matches every path above; keep_shortest then keeps, among

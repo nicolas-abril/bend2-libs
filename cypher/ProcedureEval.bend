@@ -69,27 +69,22 @@ def procedure_find(
   procedure_find_go(call, procedures)
 
 def eval_args_go(
-  +fuel: Nat,
   expressions: List<&2, A.CypherExpr>,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, A.CypherValue>
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match expressions:
-        case Nil{}:
-          R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
-        case expr <> rest:
-          R.eval_bind(
-            A.CypherValue,
-            List<&2, A.CypherValue>,
-            E.eval(expr, db, env, params),
-            value => eval_args_go(next_fuel, rest, db, env, params, value <> acc)
-          )
+  match expressions:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, A.CypherValue, acc)}
+    case expr <> rest:
+      R.eval_bind(
+        A.CypherValue,
+        List<&2, A.CypherValue>,
+        E.eval(expr, db, env, params),
+        value => eval_args_go(rest, db, env, params, value <> acc)
+      )
 
 def procedure_output_env_go(
   yields: List<&2, A.CypherYieldItem>,
@@ -131,7 +126,6 @@ def procedure_output_env(
   )
 
 def filter_procedure_outputs_go(
-  +fuel: Nat,
   outputs: List<&2, List<&2, R.CypherBinding>>,
   +yields: List<&2, A.CypherYieldItem>,
   +where_expr: Maybe<&2, A.CypherExpr>,
@@ -139,27 +133,23 @@ def filter_procedure_outputs_go(
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match outputs:
-        case Nil{}:
-          R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
-        case +output <> +rest:
-          match where_expr:
-            case None{}:
-              +env = procedure_output_env(yields, output)
-              filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, env <> acc)
-            case Some{expr}:
-              +env = procedure_output_env(yields, output)
-              R.eval_bind(
-                A.CypherValue,
-                List<&2, List<&2, R.CypherBinding>>,
-                E.eval(expr, db, env, params),
-                value =>
-                  filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
-              )
+  match outputs:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+    case +output <> +rest:
+      match where_expr:
+        case None{}:
+          +env = procedure_output_env(yields, output)
+          filter_procedure_outputs_go(rest, yields, where_expr, db, params, env <> acc)
+        case Some{expr}:
+          +env = procedure_output_env(yields, output)
+          R.eval_bind(
+            A.CypherValue,
+            List<&2, List<&2, R.CypherBinding>>,
+            E.eval(expr, db, env, params),
+            value =>
+              filter_procedure_outputs_go(rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+          )
 
 def unknown_procedure_error(call: A.CypherProcedureCall) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match call:
@@ -533,14 +523,13 @@ def procedure_effective_args(
   +expressions: List<&2, A.CypherExpr>,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
-  +params: List<&2, R.CypherBinding>,
-  +fuel: Nat
+  +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<List<&2, A.CypherValue>>:
   Bool.pick(
     R.CypherEval<List<&2, A.CypherValue>>,
     arguments_are_implicit(expressions),
     implicit_procedure_args(kind, env, params),
-    eval_args_go(fuel, expressions, db, env, params, Nil{})
+    eval_args_go(expressions, db, env, params, Nil{})
   )
 
 # Each output row of an in-query call extends the input row it came from.
@@ -580,7 +569,6 @@ def eval_found_procedure(
   env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
-  +fuel: Nat,
   custom_run: CypherProcedure -> List<&2, A.CypherValue> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
   next: List<&2, List<&2, R.CypherBinding>> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
@@ -589,7 +577,7 @@ def eval_found_procedure(
       R.eval_bind(
         List<&2, A.CypherValue>,
         List<&2, List<&2, R.CypherBinding>>,
-        procedure_effective_args(kind, args, env, db, params, fuel),
+        procedure_effective_args(kind, args, env, db, params),
         values =>
           R.eval_bind(
             List<&2, List<&2, R.CypherBinding>>,
@@ -599,7 +587,7 @@ def eval_found_procedure(
               R.eval_bind(
                 List<&2, List<&2, R.CypherBinding>>,
                 List<&2, List<&2, R.CypherBinding>>,
-                filter_procedure_outputs_go(fuel, outputs, yields, where_expr, db, params, Nil{}),
+                filter_procedure_outputs_go(outputs, yields, where_expr, db, params, Nil{}),
                 next
               )
           )
@@ -607,7 +595,6 @@ def eval_found_procedure(
 
 def eval_procedure_rows_go(
   ~custom_run: CypherProcedure -> List<&2, A.CypherValue> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-  +fuel: Nat,
   +call: A.CypherProcedureCall,
   rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
@@ -615,40 +602,34 @@ def eval_procedure_rows_go(
   +procedures: List<&2, CypherProcedure>,
   +acc: List<&2, List<&2, R.CypherBinding>>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  match fuel:
-    case 0n:
-      R.eval_error{R.runtime_fuel_exhausted{}}
-    case 1n+next_fuel:
-      match rows:
-        case Nil{}:
-          R.eval_ok{acc}
-        case +env <> rest:
-          R.runtime_maybe_fold(
-            CypherProcedure,
-            R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
-            procedure_find(call, procedures),
-            unknown_procedure_error(call),
-            procedure =>
-              eval_found_procedure(
-                call,
-                procedure,
-                env,
-                db,
-                params,
-                next_fuel,
-                custom_run,
-                filtered => eval_procedure_rows_go(
-                  ~custom_run,
-                  next_fuel,
-                  call,
-                  rest,
-                  db,
-                  params,
-                  procedures,
-                  List.append(&2, List<&2, R.CypherBinding>, acc, extend_rows(filtered, env))
-                )
-              )
+  match rows:
+    case Nil{}:
+      R.eval_ok{acc}
+    case +env <> rest:
+      R.runtime_maybe_fold(
+        CypherProcedure,
+        R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+        procedure_find(call, procedures),
+        unknown_procedure_error(call),
+        procedure =>
+          eval_found_procedure(
+            call,
+            procedure,
+            env,
+            db,
+            params,
+            custom_run,
+            filtered => eval_procedure_rows_go(
+              ~custom_run,
+              call,
+              rest,
+              db,
+              params,
+              procedures,
+              List.append(&2, List<&2, R.CypherBinding>, acc, extend_rows(filtered, env))
+            )
           )
+      )
 
 def eval_procedure_call(
   ~custom_run: CypherProcedure -> List<&2, A.CypherValue> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
@@ -656,7 +637,6 @@ def eval_procedure_call(
   rows: List<&2, List<&2, R.CypherBinding>>,
   db: R.CypherDatabase,
   params: List<&2, R.CypherBinding>,
-  procedures: List<&2, CypherProcedure>,
-  fuel: Nat
+  procedures: List<&2, CypherProcedure>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  eval_procedure_rows_go(~custom_run, fuel, call, rows, db, params, procedures, Nil{})
+  eval_procedure_rows_go(~custom_run, call, rows, db, params, procedures, Nil{})

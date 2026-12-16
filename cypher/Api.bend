@@ -95,8 +95,7 @@ def run_script_parse(
           ~CypherSessionState,
           ~script_query_transform,
           cypher_session_state{db, params},
-          script,
-          1073741824n
+          script
         ),
         state => R.eval_ok{session_database(state)}
       )

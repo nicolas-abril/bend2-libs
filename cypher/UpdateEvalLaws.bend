@@ -14,10 +14,9 @@ import ./UpdateEval.bend as UE
 def apply_updating_clause(
   clause: A.CypherUpdatingClause,
   state: UE.CypherUpdateState,
-  params: List<&2, R.CypherBinding>,
-  fuel: Nat
+  params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<UE.CypherUpdateState>:
-  UE.update_go(fuel, params, UE.update_clauses_mode{[clause], state})
+  UE.apply_updating_clauses([clause], state, params)
 
 # --- Closed conformance fixtures and laws -------------------------------------
 
@@ -58,13 +57,13 @@ def ue_run_clause(
   clause: A.CypherUpdatingClause,
   state: UE.CypherUpdateState
 ) -> R.CypherEval<UE.CypherUpdateState>:
-  apply_updating_clause(clause, state, Nil{}, 512n)
+  apply_updating_clause(clause, state, Nil{})
 
 def ue_run_clauses(
   clauses: List<&2, A.CypherUpdatingClause>,
   state: UE.CypherUpdateState
 ) -> R.CypherEval<UE.CypherUpdateState>:
-  UE.apply_updating_clauses(clauses, state, Nil{}, 512n)
+  UE.apply_updating_clauses(clauses, state, Nil{})
 
 def ue_existing_node() -> A.CypherNodeValue:
   A.cypher_node_value{"a", ["Person"], [A.cypher_map_entry{"age", A.int(20)}]}
@@ -469,8 +468,7 @@ law update_merge_create_missing_parameter_is_an_error:
       Nil{}
     },
     UE.cypher_update_state{R.empty_database(), [Nil{}], 0},
-    Nil{},
-    512n
+    Nil{}
   ) == R.eval_error{R.runtime_missing_parameter{"wanted"}} : R.CypherEval<UE.CypherUpdateState>}
 
 def update_merge_create_missing_parameter_is_an_error():
@@ -496,28 +494,6 @@ law update_foreach_nested_error_propagates:
   ) == R.eval_error{R.runtime_unbound_variable{"missing"}} : R.CypherEval<UE.CypherUpdateState>}
 
 def update_foreach_nested_error_propagates():
-  {==}
-
-law update_zero_fuel_is_an_error:
-  {UE.apply_updating_clauses(
-    [A.clause_set{[A.set_variable{"x", A.expr_literal{A.int(1)}}]}],
-    UE.cypher_update_state{R.empty_database(), [Nil{}], 0},
-    Nil{},
-    0n
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<UE.CypherUpdateState>}
-
-def update_zero_fuel_is_an_error():
-  {==}
-
-law update_delegated_fuel_exhaustion_is_an_error:
-  {apply_updating_clause(
-    A.clause_set{[A.set_variable{"x", A.expr_literal{A.int(1)}}]},
-    UE.cypher_update_state{R.empty_database(), [Nil{}], 0},
-    Nil{},
-    1n
-  ) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<UE.CypherUpdateState>}
-
-def update_delegated_fuel_exhaustion_is_an_error():
   {==}
 
 law update_create_with_no_rows_preserves_state:
