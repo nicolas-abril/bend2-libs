@@ -33,9 +33,35 @@ def LTU(+a: U32, +b: U32, +x: Nat, +y: Nat, +ha: {U32.to_nat(a) == x : Nat}, +hb
 def P2S(+k: Nat) -> {Nat.double(Arr.AR.P2(k)) == Arr.AR.P2(1n+k) : Nat}:
   {==}
 
+def ASC(a: Nat, +b: Nat, +c: Nat) -> {Nat.add(Nat.add(a, b), c) == Nat.add(a, Nat.add(b, c)) : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Equal.cong(Nat, Nat, v => 1n+v, Nat.add(Nat.add(q, b), c), Nat.add(q, Nat.add(b, c)), ASC(q, b, c))
+
+# four times a number, one step of it at a time: the checker compares
+# closed numbers one deeper for each 1n+, and 16384 of them come close to
+# its stack
+def QUAD(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +eb: {b == Nat.add(a, a) : Nat}, +ec: {c == Nat.add(a, b) : Nat}, +ed: {d == Nat.add(a, c) : Nat}) -> {d == Nat.double(Nat.double(a)) : Nat}:
+  +A2 = Nat.add(a, a)
+  +e1 = Equal.trans(Nat, d, Nat.add(a, c), Nat.add(a, Nat.add(a, b)), ed, Equal.cong(Nat, Nat, v => Nat.add(a, v), c, Nat.add(a, b), ec))
+  +e2 = Equal.trans(Nat, d, Nat.add(a, Nat.add(a, b)), Nat.add(a, Nat.add(a, A2)), e1, Equal.cong(Nat, Nat, v => Nat.add(a, Nat.add(a, v)), b, A2, eb))
+  +e3 = Equal.trans(Nat, d, Nat.add(a, Nat.add(a, A2)), Nat.add(A2, A2), e2, Equal.sym(Nat, Nat.add(A2, A2), Nat.add(a, Nat.add(a, A2)), ASC(a, a, A2)))
+  +e4 = Equal.trans(Nat, d, Nat.add(A2, A2), Nat.double(A2), e3, Equal.sym(Nat, Nat.double(A2), Nat.add(A2, A2), Nt.dbl.add(A2)))
+  Equal.trans(Nat, d, Nat.double(A2), Nat.double(Nat.double(a)), e4, Equal.cong(Nat, Nat, v => Nat.double(v), A2, Nat.double(a), Equal.sym(Nat, Nat.double(a), A2, Nt.dbl.add(a))))
+
+def P14() -> {16384n == Arr.AR.P2(14n) : Nat}:
+  Equal.trans(Nat, 16384n, Nat.double(Nat.double(4096n)), Arr.AR.P2(14n), QUAD(4096n, 8192n, 12288n, 16384n, {==}, {==}, {==}),
+    Equal.trans(Nat, Nat.double(Nat.double(4096n)), Nat.double(Nat.double(Arr.AR.P2(12n))), Arr.AR.P2(14n), Equal.cong(Nat, Nat, v => Nat.double(Nat.double(v)), 4096n, Arr.AR.P2(12n), {==}),
+      Equal.trans(Nat, Nat.double(Nat.double(Arr.AR.P2(12n))), Nat.double(Arr.AR.P2(13n)), Arr.AR.P2(14n), Equal.cong(Nat, Nat, v => Nat.double(v), Nat.double(Arr.AR.P2(12n)), Arr.AR.P2(13n), P2S(12n)), P2S(13n))))
+
+def U14() -> {U32.to_nat(16384) == 16384n : Nat}:
+  Equal.trans(Nat, U32.to_nat(16384), Arr.AR.P2(14n), 16384n, P2U(14n, {==}, 16384, {==}), Equal.sym(Nat, 16384n, Arr.AR.P2(14n), P14()))
+
 # half a window
 def HM() -> {Nat.double(16384n) == Arr.AR.P2(15n) : Nat}:
-  Equal.trans(Nat, Nat.double(16384n), Nat.double(Arr.AR.P2(14n)), Arr.AR.P2(15n), Equal.cong(Nat, Nat, v => Nat.double(v), 16384n, Arr.AR.P2(14n), Equal.trans(Nat, 16384n, U32.to_nat(16384), Arr.AR.P2(14n), {==}, P2U(14n, {==}, 16384, {==}))), P2S(14n))
+  Equal.trans(Nat, Nat.double(16384n), Nat.double(Arr.AR.P2(14n)), Arr.AR.P2(15n), Equal.cong(Nat, Nat, v => Nat.double(v), 16384n, Arr.AR.P2(14n), P14()), P2S(14n))
 
 # a sum of two of them, each at most 2^19
 def GEU(+b: U32, +h: {U32.is_lt(524288, b) == False{} : Bool}) -> {Nat.is_lt(S.p2(19n), U32.to_nat(b)) == False{} : Bool}:
@@ -64,7 +90,7 @@ def E.Ql() -> {Nat.is_lt(S.p2(15n), 1n+U32.to_nat(C.pl_lim(17n))) == True{} : Bo
   Nt.lt.le1(S.p2(15n), U32.to_nat(C.pl_lim(17n)), LTU(32768, C.pl_lim(17n), S.p2(15n), U32.to_nat(C.pl_lim(17n)), S2U(15n, {==}, 32768, {==}), {==}, {==}))
 
 def E.me() -> {Nat.is_lt(16384n, 1n+Arr.AR.P2(1n+17n)) == True{} : Bool}:
-  Nt.lt.le1(16384n, Arr.AR.P2(18n), LTU(16384, 262144, 16384n, Arr.AR.P2(18n), {==}, P2U(18n, {==}, 262144, {==}), {==}))
+  Nt.lt.le1(16384n, Arr.AR.P2(18n), LTU(16384, 262144, 16384n, Arr.AR.P2(18n), U14(), P2U(18n, {==}, 262144, {==}), {==}))
 
 def E.q() -> {Nat.is_lt(Nat.add(256n, Nat.double(16384n)), 1n+S.p2(16n)) == True{} : Bool}:
   Nt.lt.le1(Nat.add(256n, Nat.double(16384n)), S.p2(16n), LTU((256 + 32768 : U32), 65536, Nat.add(256n, Nat.double(16384n)), S.p2(16n), HQ(), S2U(16n, {==}, 65536, {==}), {==}))
