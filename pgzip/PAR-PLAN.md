@@ -371,8 +371,12 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     at place(c') with dn, c' with CI and not stk (AQ). The chain is affine,
     so it is taken apart into data (Cd: Zf, Pl, Od list, the U32s; RGo) when
     it goes on (ADVS, CE); f = 0 contradicts L <= |out| (LOUT, from WF's
-    SFX); ONQ's progress keeps the bound for f - 1 (MEAS)). Left: the
-    rounds. The rounds must also keep "not stk" through `swap` into the
+    SFX); ONQ's progress keeps the bound for f - 1 (MEAS)), lrnd.bend
+    (gen_lrnd.py; ONE: adv with the rounds' fuel few() = 1 from a chain with
+    CI, not stk: place(c') with CI, not stk, done at stop or with progress
+    m2 + L(c) < m + L(c'); CEND: ch_end is ch_if on dn; RSON: the round at
+    SOn). Left: the views (ch_none, SGot: swap keeps CI into the next view,
+    with HY for it), ch_hit's region run, the rounds' measure. The rounds must also keep "not stk" through `swap` into the
     next view: the reader's bit position must not be before the new view's
     start (8 bp >= bc after the swap), which lview's SWR (q + Sx <= P) does
     not say by itself.

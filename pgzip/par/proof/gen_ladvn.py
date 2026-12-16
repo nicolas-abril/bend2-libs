@@ -228,13 +228,14 @@ def AQ(p: C.Pp, p2: C.Pp, p3: C.Pp, p4: C.Pp, p5: C.Pp, p6: C.Pp, p7: C.Pp, {PQ}
 def HM(+f: Nat, c: C.Ch, c2: C.Ch, +G: List<&2, U32>, +m: Nat, +out: List<&2, U32>, +base: U32, +stop: U32) -> Data:
   {{Bool.or(Nat.is_lt(Nat.add(m, Pk.lenn(out)), Nat.add(f, Nat.add(Lr.cps(c), Pk.lenn(G)))), Lp.dn(C.place(c2, base), stop)) == True{{}} : Bool}}
 
-# a chain done (True) or as data (False)
-def R2T(t: Bool, +f: Nat, c: C.Ch, c2: C.Ch, c3: C.Ch, c4: C.Ch, c5: C.Ch, c6: C.Ch, c7: C.Ch, {PQ}, +G: List<&2, U32>, +m: Nat) -> Data:
+# a chain that does not go on, with its place (True), or one made from data
+# (False)
+def R2T(t: Bool, c: C.Ch, c2: C.Ch, c3: C.Ch, c4: C.Ch, c5: C.Ch, c6: C.Ch, +base: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat) -> Data:
   match t:
     case True{{}}:
-      AQ({advx("f", "c")}, {advx("f", "c2")}, {advx("f", "c3")}, {advx("f", "c4")}, {advx("f", "c5")}, {advx("f", "c6")}, {advx("f", "c7")}, {AQA})
+      Sigma<&2, &2, {{C.place(c, base) == C.Pp{{c2, pq(c3, base), pat(c4), pgo(c5)}} : C.Pp}}, _ => {{pgo(c6) == False{{}} : Bool}}>
     case False{{}}:
-      Sigma<&2, &2, Cd, cd => Sigma<&2, &2, {{c == {CH} : C.Ch}}, _ => Sigma<&2, &2, {ci(CH)}, _ => Sigma<&2, &2, {{Lp.stk({CH}) == False{{}} : Bool}}, _ => {hm("f", CH)}>>>>
+      Sigma<&2, &2, Cd, cd => {{c == {CH} : C.Ch}}>
 
 # one step of the induction: done (True) or a step on (False)
 def R1T(t: Bool, +f2: Nat, +cd: Cd, {PQ}, +G: List<&2, U32>, +m: Nat) -> Data:
@@ -264,8 +265,7 @@ def ADVT(f: Nat, -c: C.Ch, -q: U32, -a: Bool, {PQ}, +G: List<&2, U32>, +m: Nat, 
       (G, (m, (hci, (hd, (hk, ep)))))
 
 # a chain whose reader does not go on: adv gives its place
-def ADVN(f: Nat, c: C.Ch, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}, +hk: {{Lp.stk(c) == False{{}} : Bool}}, +hg: {{pgo(c) == False{{}} : Bool}}) -> {aq(advx("f", "c"))}:
-  +e1 = PLG(c, base)
+def ADVN(f: Nat, -c: C.Ch, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}, +hk: {{Lp.stk(c) == False{{}} : Bool}}, +e1: {{C.place(c, base) == C.Pp{{c, pq(c, base), pat(c), pgo(c)}} : C.Pp}}, +hg: {{pgo(c) == False{{}} : Bool}}) -> {aq(advx("f", "c"))}:
   +e2 = ((%hg : {{C.Pp{{c, pq(c, base), pat(c), _}} == C.place(c, base) : C.Pp}}; Equal.sym(C.Pp, C.place(c, base), C.Pp{{c, pq(c, base), pat(c), pgo(c)}}, e1)) : {{C.Pp{{c, pq(c, base), pat(c), False{{}}}} == C.place(c, base) : C.Pp}})
   %EQ(C.Pp, C.Pp{{c, pq(c, base), pat(c), False{{}}}}, C.place(c, base), e2) : {aq(advp("f", "_"))}
   ADVF(f, c, pq(c, base), pat(c), {AQA}, G, m, hci, hk, e2)
@@ -299,44 +299,44 @@ def CEQ({CHO_P}, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat,
   %Equal.sym(List<&1, C.Oc>, oc, Lp.ocd(l), eo) : {{C.Ch{{Rr.Rd{{{WZX}, crc, cnt, total, from, Lr.pa(p), eofr, Rr.RGo{{}}}}, em, _}} == {CHX} : C.Ch}}
   {{==}}
 
-def CE2({CHO_P}, +f: Nat, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +hk: {{Lp.stk({cho()}) == False{{}} : Bool}}, +hm: {hm("f", cho())}, +p: Lr.Pl, +eat: {{at == Lr.pa(p) : Rr.At}}, +x: Lp.Zf, +ez: {{zz == Lp.zd(x, d, z, I, N, n, e) : W.Wz}}, ol: Sigma<&2, &2, List<&2, Lp.Od>, l => {{oc == Lp.ocd(l) : List<&1, C.Oc>}}>) -> R2T(False{{}}, f, {", ".join([cho()] * 7)}, {AQA}, G, m):
+def CE2({CHO_P}, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +p: Lr.Pl, +eat: {{at == Lr.pa(p) : Rr.At}}, +x: Lp.Zf, +ez: {{zz == Lp.zd(x, d, z, I, N, n, e) : W.Wz}}, ol: Sigma<&2, &2, List<&2, Lp.Od>, l => {{oc == Lp.ocd(l) : List<&1, C.Oc>}}>) -> R2T(False{{}}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, base, d, z, I, N, n, e):
   match ol:
     case (+l, +eo):
       +eW = Equal.trans(W.Wz, zz, Lp.zd(x, d, z, I, N, n, e), {WZX}, ez, On.ZSPL(x, d, z, I, N, n, e))
       +E = CEQ({CHO_A}, d, z, I, N, n, e, p, eat, x, eW, l, eo)
-      ({CDX}, (E, ((%EQ(C.Ch, {cho()}, {CHX}, E) : Lr.CI(_, _, _, {cia("G", "m")}); hci), ((%EQ(C.Ch, {cho()}, {CHX}, E) : {{Lp.stk(_) == False{{}} : Bool}}; hk), (%EQ(C.Ch, {cho()}, {CHX}, E) : HM(f, _, _, G, m, out, base, stop); hm)))))
+      ({CDX}, E)
 
-def CE1(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, +f: Nat, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +hk: {{Lp.stk({cho()}) == False{{}} : Bool}}, +hm: {hm("f", cho())}, +p: Lr.Pl, +eat: {{at == Lr.pa(p) : Rr.At}}, zx: Sigma<&2, &2, Lp.Zf, x => {{zz == Lp.zd(x, d, z, I, N, n, e) : W.Wz}}>, ow: Sigma<&2, &2, List<&2, U32>, Wo => Lr.OU(oc, Wo, Wb)>) -> R2T(False{{}}, f, {", ".join([cho()] * 7)}, {AQA}, G, m):
+def CE1(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +p: Lr.Pl, +eat: {{at == Lr.pa(p) : Rr.At}}, zx: Sigma<&2, &2, Lp.Zf, x => {{zz == Lp.zd(x, d, z, I, N, n, e) : W.Wz}}>, ow: Sigma<&2, &2, List<&2, U32>, Wo => Lr.OU(oc, Wo, Wb)>) -> R2T(False{{}}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, base, d, z, I, N, n, e):
   match zx:
     case (+x, +ez):
       match ow:
         case (+Wo, +ou):
-          CE2({CHO_A}, f, {AQA}, G, m, hci, hk, hm, p, eat, x, ez, Lp.OCE(oc, Wo, Wb, ou))
+          CE2({CHO_A}, {AQA}, G, m, hci, p, eat, x, ez, Lp.OCE(oc, Wo, Wb, ou))
 
-def CE0(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, +f: Nat, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +hk: {{Lp.stk({cho()}) == False{{}} : Bool}}, +hm: {hm("f", cho())}, pr: Sigma<&2, &2, Lr.Pl, p => {{at == Lr.pa(p) : Rr.At}}>) -> R2T(False{{}}, f, {", ".join([cho()] * 7)}, {AQA}, G, m):
+def CE0(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, pr: Sigma<&2, &2, Lr.Pl, p => {{at == Lr.pa(p) : Rr.At}}>) -> R2T(False{{}}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, base, d, z, I, N, n, e):
   match pr:
     case (+p, +eat):
       +ra = CIRA({CHO_A}, {AQA}, G, m, hci)
       +ra1 = Ladv.TRT(K, at, Lr.pa(p), eat, zz, crc, cnt, from, eof, {RA}, ra)
-      CE1({CHO_A}, f, {AQA}, G, m, hci, hk, hm, p, eat, Lp.ZE(K, Lr.pa(p), zz, from, crc, cnt, eof, {RA}, ra1), CIOU({CHO_A}, {AQA}, G, m, hci))
+      CE1({CHO_A}, {AQA}, G, m, hci, p, eat, Lp.ZE(K, Lr.pa(p), zz, from, crc, cnt, eof, {RA}, ra1), CIOU({CHO_A}, {AQA}, G, m, hci))
 
 # Exported: a live chain with CI is one made from data
-def CE(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, +f: Nat, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}, +hk: {{Lp.stk({cho()}) == False{{}} : Bool}}, +hm: {hm("f", cho())}) -> R2T(False{{}}, f, {", ".join([cho()] * 7)}, {AQA}, G, m):
-  CE0({CHO_A}, f, {AQA}, G, m, hci, hk, hm, Lr.PA(at))
+def CE(-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, +eofr: Bool, +em: U32, oc: List<&1, C.Oc>, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci(cho())}) -> R2T(False{{}}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, {cho()}, base, d, z, I, N, n, e):
+  CE0({CHO_A}, {AQA}, G, m, hci, Lr.PA(at))
 
-# Exported: a chain with CI is done, or one made from data
-def ADVS(f: Nat, c: C.Ch, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}, +hk: {{Lp.stk(c) == False{{}} : Bool}}, +hm: {hm("f", "c")}) -> Sigma<&2, &2, Bool, t => R2T(t, f, c, c, c, c, c, c, c, {AQA}, G, m)>:
+# Exported: a chain with CI does not go on, or is one made from data
+def ADVS(c: C.Ch, {PQ}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}) -> Sigma<&2, &2, Bool, t => R2T(t, c, c, c, c, c, c, base, d, z, I, N, n, e)>:
   match c:
     case C.Ch{{rd, +em, oc}}:
       match rd:
         case Rr.Rd{{zz, +crc, +cnt, +total, +from, at, +eofr, st}}:
           match st:
             case Rr.RGo{{}}:
-              (False{{}}, CE(zz, crc, cnt, total, from, at, eofr, em, oc, f, {AQA}, G, m, hci, hk, hm))
+              (False{{}}, CE(zz, crc, cnt, total, from, at, eofr, em, oc, {AQA}, G, m, hci))
 """)
-for s in ["RFull", "RIn", "RDone", "RBadCrc", "RBadSize", "RBadData"]:
-    w(f"""            case Rr.{s}{{}}:
-              (True{{}}, ADVN(f, C.Ch{{Rr.Rd{{zz, crc, cnt, total, from, at, eofr, Rr.{s}{{}}}}, em, oc}}, {AQA}, G, m, hci, hk, {{==}}))
+for s_ in ["RFull", "RIn", "RDone", "RBadCrc", "RBadSize", "RBadData"]:
+    w(f"""            case Rr.{s_}{{}}:
+              (True{{}}, (PLG(C.Ch{{Rr.Rd{{zz, crc, cnt, total, from, at, eofr, Rr.{s_}{{}}}}, em, oc}}, base), {{==}}))
 """)
 
 w(f"""
@@ -398,24 +398,20 @@ def STEPEQ(+f2: Nat, +cd: Cd, {PQ}, +e1: {{C.place({CH}, base) == {ppt(CH)} : C.
   %Equal.sym(Bool, {dd(CH)}, False{{}}, eb) : {{C.adv(1n+f2, C.Av{{{CH}, pq({CH}, base), pat({CH}), True{{}}, _}}, lim, e, stop, base) == {advx("f2", CP)} : C.Pp}}
   {{==}}
 
-def ADVDG(+f2: Nat, +cd: Cd, {PQ}, +G: List<&2, U32>, +m: Nat, +G2: List<&2, U32>, +m2: Nat, +e1: {{C.place({CH}, base) == {ppt(CH)} : C.Pp}}, +eb: {{{dd(CH)} == False{{}} : Bool}}, r: Sigma<&2, &2, Bool, t => R2T(t, f2, {", ".join([CP] * 7)}, {AQA}, G2, m2)>) -> Sigma<&2, &2, Bool, t => R1T(t, f2, cd, {AQA}, G, m)>:
+def ADVDG(+f2: Nat, +cd: Cd, {PQ}, +G: List<&2, U32>, +m: Nat, +G2: List<&2, U32>, +m2: Nat, +e1: {{C.place({CH}, base) == {ppt(CH)} : C.Pp}}, +eb: {{{dd(CH)} == False{{}} : Bool}}, +ci2: {ci(CP, "G2", "m2")}, +hk2: {{Lp.stk({CP}) == False{{}} : Bool}}, +hmc: {hm("f2", CP, "G2", "m2")}, r: Sigma<&2, &2, Bool, t => R2T(t, {", ".join([CP] * 6)}, base, d, z, I, N, n, e)>) -> Sigma<&2, &2, Bool, t => R1T(t, f2, cd, {AQA}, G, m)>:
   match r:
     case (+t, +h):
       match t:
         case True{{}}:
-          +se = STEPEQ(f2, cd, {AQA}, e1, eb)
-          (True{{}}, (%Equal.sym(C.Pp, {advx("1n+f2", CH)}, {advx("f2", CP)}, se) : {aq("_")}; h))
+          match h:
+            case (+e3, +hg):
+              +se = STEPEQ(f2, cd, {AQA}, e1, eb)
+              (True{{}}, (%Equal.sym(C.Pp, {advx("1n+f2", CH)}, {advx("f2", CP)}, se) : {aq("_")}; ADVN(f2, {CP}, {AQA}, G2, m2, ci2, hk2, e3, hg)))
         case False{{}}:
           match h:
-            case (+cd2, +h1):
-              match h1:
-                case (+ec, +h2):
-                  match h2:
-                    case (+ci3, +h3):
-                      match h3:
-                        case (+hk3, +hm3):
-                          +se = STEPEQ(f2, cd, {AQA}, e1, eb)
-                          (False{{}}, (cd2, (G2, (m2, (Equal.trans(C.Pp, {advx("1n+f2", CH)}, {advx("f2", CP)}, {advx("f2", CH2)}, se, Equal.cong(C.Ch, C.Pp, u => {advx("f2", "u")}, {CP}, {CH2}, ec)), (ci3, (hk3, hm3)))))))
+            case (+cd2, +ec):
+              +se = STEPEQ(f2, cd, {AQA}, e1, eb)
+              (False{{}}, (cd2, (G2, (m2, (Equal.trans(C.Pp, {advx("1n+f2", CH)}, {advx("f2", CP)}, {advx("f2", CH2)}, se, Equal.cong(C.Ch, C.Pp, u => {advx("f2", "u")}, {CP}, {CH2}, ec)), ((%ec : Lr.CI(_, _, _, {cia("G2", "m2")}); ci2), ((%ec : {{Lp.stk(_) == False{{}} : Bool}}; hk2), (%ec : HM(f2, _, _, G2, m2, out, base, stop); hmc))))))))
 
 def ADVDF1(+f2: Nat, +cd: Cd, {PV}, +G: List<&2, U32>, +m: Nat, +e1: {{C.place({CH}, base) == {ppt(CH)} : C.Pp}}, +eb: {{{dd(CH)} == False{{}} : Bool}}, +h1: {{Nat.is_lt(Nat.add(m, Pk.lenn(out)), 1n+Nat.add(f2, {L(CH)})) == True{{}} : Bool}}, r: Sigma<&2, &2, List<&2, U32>, G2 => Ladv.ONP({", ".join([CP]*6)}, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, base, stop, G2, {L(CH)}, m)>) -> Sigma<&2, &2, Bool, t => R1T(t, f2, cd, {AQA}, G, m)>:
   match r:
@@ -427,7 +423,7 @@ def ADVDF1(+f2: Nat, +cd: Cd, {PV}, +G: List<&2, U32>, +m: Nat, +e1: {{C.place({
               match q1:
                 case (+ci2, +hor):
                   +hmc = MEAS(Nat.is_lt(Nat.add(m2, {L(CH)}), Nat.add(m, {L(CP, "G2")})), Lp.dn(C.place({CP}, base), stop), m, Pk.lenn(out), f2, {L(CH)}, m2, {L(CP, "G2")}, {{==}}, h1, hor)
-                  ADVDG(f2, cd, {AQA}, G, m, G2, m2, e1, eb, ADVS(f2, {CP}, {AQA}, G2, m2, ci2, hk2, hmc))
+                  ADVDG(f2, cd, {AQA}, G, m, G2, m2, e1, eb, ci2, hk2, hmc, ADVS({CP}, {AQA}, G2, m2, ci2))
 
 def ADVDF(+f2: Nat, +cd: Cd, {PV}, +G: List<&2, U32>, +m: Nat, +hci: {ci(CH)}, +hk: {{Lp.stk({CH}) == False{{}} : Bool}}, +hm: {hm("1n+f2", CH)}, +e1: {{C.place({CH}, base) == {ppt(CH)} : C.Pp}}, +eb: {{{dd(CH)} == False{{}} : Bool}}) -> Sigma<&2, &2, Bool, t => R1T(t, f2, cd, {AQA}, G, m)>:
   +hm1 = ((%e1 : {{Bool.or(Nat.is_lt(Nat.add(m, Pk.lenn(out)), 1n+Nat.add(f2, {L(CH)})), Lp.dn(_, stop)) == True{{}} : Bool}}; hm) : {{Bool.or(Nat.is_lt(Nat.add(m, Pk.lenn(out)), 1n+Nat.add(f2, {L(CH)})), Lp.dn({ppt(CH)}, stop)) == True{{}} : Bool}})
@@ -488,27 +484,23 @@ def ADV(+f: Nat, +cd: Cd, {PV}, +G: List<&2, U32>, +m: Nat, +hci: {ci(CH)}, +hk:
                                       %Equal.sym(C.Pp, {advx("1n+f2", CH)}, {advx("f2", CH2)}, se) : {aq("_")}
                                       ADV(f2, cd2, {AV}, G2, m2, ci, hk2, hm2, MKR(f2, cd2, {AV}, G2, m2, ci, hk2, hm2))
 
-def ADVC1(+f: Nat, -c: C.Ch, {PV}, +G: List<&2, U32>, +m: Nat, r: Sigma<&2, &2, Bool, t => R2T(t, f, c, c, c, c, c, c, c, {AQA}, G, m)>) -> {aq(advx("f", "c"))}:
+def ADVC1(+f: Nat, -c: C.Ch, {PV}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}, +hk: {{Lp.stk(c) == False{{}} : Bool}}, +hm: {hm("f", "c")}, r: Sigma<&2, &2, Bool, t => R2T(t, c, c, c, c, c, c, base, d, z, I, N, n, e)>) -> {aq(advx("f", "c"))}:
   match r:
     case (+t, +h):
       match t:
         case True{{}}:
-          h
+          match h:
+            case (+e1, +hg):
+              ADVN(f, c, {AQA}, G, m, hci, hk, e1, hg)
         case False{{}}:
           match h:
-            case (+cd, +h1):
-              match h1:
-                case (+ec, +h2):
-                  match h2:
-                    case (+ci, +h3):
-                      match h3:
-                        case (+hk2, +hm2):
-                          %Equal.sym(C.Ch, c, {CH}, ec) : {aq(advx("f", "_"))}
-                          ADV(f, cd, {AV}, G, m, ci, hk2, hm2, MKR(f, cd, {AV}, G, m, ci, hk2, hm2))
+            case (+cd, +ec):
+              %Equal.sym(C.Ch, c, {CH}, ec) : {aq(advx("f", "_"))}
+              ADV(f, cd, {AV}, G, m, (%ec : Lr.CI(_, _, _, {cia("G", "m")}); hci), (%ec : {{Lp.stk(_) == False{{}} : Bool}}; hk), (%ec : HM(f, _, _, G, m, out, base, stop); hm), MKR(f, cd, {AV}, G, m, (%ec : Lr.CI(_, _, _, {cia("G", "m")}); hci), (%ec : {{Lp.stk(_) == False{{}} : Bool}}; hk), (%ec : HM(f, _, _, G, m, out, base, stop); hm)))
 
 # Exported: adv by induction on its fuel, for any chain with CI
 def ADVC(+f: Nat, c: C.Ch, {PV}, +G: List<&2, U32>, +m: Nat, +hci: {ci("c")}, +hk: {{Lp.stk(c) == False{{}} : Bool}}, +hm: {hm("f", "c")}) -> {aq(advx("f", "c"))}:
-  ADVC1(f, c, {AV}, G, m, ADVS(f, c, {AQA}, G, m, hci, hk, hm))
+  ADVC1(f, c, {AV}, G, m, hci, hk, hm, ADVS(c, {AQA}, G, m, hci))
 """)
 
 
