@@ -132,8 +132,10 @@ function calls (the arguments' values, in order, given to the evaluator's own
 function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS, the orderings `<`, `<=`, `>`, `>=` on integers
 and on strings, explicit lists, explicit maps with
 distinct keys, and `e.k` (a node's or relationship's properties are read from
-the value, as it was when read from the graph). Not yet: indexing and slices, IN, `=` and `<>`, and
-every clause. `FormalTest.bend` runs the same comparison on
+the value, as it was when read from the graph). Also list indexing `e[e']` and slices without
+a step, for lists shorter than 2^32 elements (the evaluator counts a list's
+length in 32 bits). Not yet: IN, `=` and `<>`, and every clause.
+`FormalTest.bend` runs the same comparison on
 734,272 expressions as a compiled program.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
