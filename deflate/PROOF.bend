@@ -23,6 +23,9 @@ import ./proof/spec.bend as Sm
 import ./SPEC.bend as S
 import ./proof/ssz.bend as Sz
 import ./proof/cfu.bend as Cu
+import ./proof/su5.bend as Su5
+import ./proof/su6.bend as Su6
+import ./proof/su7.bend as Su7
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
@@ -138,3 +141,25 @@ def Laws.spec_fixed_distances():
 
 def Laws.spec_fixed_complete():
   {==}
+
+# The specification pins the output down (proof/su1..su7): two parses of
+# one byte string read the same codewords (canonical codes are prefix
+# codes), fields, block types, stored paddings and block runs, so write the
+# same output and stop at the same byte
+def Laws.spec_inflate_unique(z, o1, t1, o2, t2, v1, v2):
+  Su5.inflate.u(Sm.p2(15n), {==}, z, o1, t1, o2, t2, v1, v2)
+
+def Laws.spec_inflate_tail(s, t, u, o, v):
+  Su5.inflate.tail(s, t, u, o, v)
+
+def Laws.spec_inflate_size(z, out, tail, v):
+  Su6.inflate.size(z, out, tail, v)
+
+def Laws.spec_codes_bad_length(ll, dl, hk, hn, bits, c, b1, y, hc, out, out2, rest, k):
+  Su7.law.len(ll, dl, hk, hn, bits, c, b1, y, hc, out, out2, rest, k)
+
+def Laws.spec_codes_bad_distance(ll, dl, hkl, hnl, hkd, hnd, bits, c, b1, y, e, b2, eb, hc, dc, b3, ds, hd, out, out2, rest, k):
+  Su7.law.dist(ll, dl, hkl, hnl, hkd, hnd, bits, c, b1, y, e, b2, eb, hc, dc, b3, ds, hd, out, out2, rest, k)
+
+def Laws.spec_codes_bad_284(ll, dl, hk, hn, bits, b1, y, b2, eb, out, out2, rest, k):
+  Su7.law.long(ll, dl, hk, hn, bits, b1, y, b2, eb, out, out2, rest, k)

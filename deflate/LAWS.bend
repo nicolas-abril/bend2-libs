@@ -213,3 +213,104 @@ law spec_fixed_distances:
 # both fixed codes are usable, and complete (Kraft sum exactly 1)
 law spec_fixed_complete:
   {(S.code_ok(S.FIXED_LL()), S.code_ok(S.FIXED_DL()), S.kraft(S.FIXED_LL()), S.kraft(S.FIXED_DL())) == (True{}, True{}, 32768, 32768) : Bool & Bool & U32 & U32}
+
+# The specification pins the output down
+# ---------------------------------------
+# A soundness law says some valid decoding exists; turning it into "the
+# input is damaged, so the decoder fails" needs these facts about SPEC.bend
+# alone (proved in proof/su1..su7).
+
+# DEFLATE is unambiguous: a byte string begins with at most one stream
+# (canonical codes with Kraft sum <= 1 are prefix codes; BFINAL, BTYPE, the
+# code length count and the stored alignment leave no choice)
+law spec_inflate_unique:
+  for z: List<&2, U32>
+  for o1: List<&2, U32>
+  for t1: List<&2, U32>
+  for o2: List<&2, U32>
+  for t2: List<&2, U32>
+  for v1: S.Inflate<z, o1, t1>
+  for v2: S.Inflate<z, o2, t2>
+  {(o1, t1) == (o2, t2) : List<&2, U32> & List<&2, U32>}
+
+# ... and self-delimiting: what follows a stream is not read (list facts
+# only: Inflate reads the bits of the first n bytes)
+law spec_inflate_tail:
+  for s: List<&2, U32>
+  for t: List<&2, U32>
+  for u: List<&2, U32>
+  for o: List<&2, U32>
+  for v: S.Inflate<List.append(&2, U32, s, t), o, t>
+  S.Inflate<List.append(&2, U32, s, u), o, u>
+
+# A stream of n bytes inflates to at most 1032 n + 258 bytes (a copy is at
+# most 258 bytes for at least two code bits, a literal one byte for one, a
+# stored byte one for 8)
+law spec_inflate_size:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for tail: List<&2, U32>
+  for v: S.Inflate<z, out, tail>
+  {Nat.is_le(Pk.lenn(out), Nat.add(Nat.mul(Pk.lenn(z), 1032n), 258n)) == True{} : Bool}
+
+# What RFC 1951 leaves out has no parse: compressed data under usable codes
+# (code_ok, at most 512 lengths, as every block's are) cannot go on with a
+# literal/length symbol 286 or 287 (over 285) ...
+law spec_codes_bad_length:
+  for ll: List<&2, U32>
+  for dl: List<&2, U32>
+  for hk: {S.code_ok(ll) == True{} : Bool}
+  for hn: {Nat.is_le(List.length(&2, U32, ll), 512n) == True{} : Bool}
+  for bits: List<&2, Bool>
+  for c: U32
+  for b1: List<&2, Bool>
+  for y: S.Sym<ll, bits, c, b1>
+  for hc: {U32.is_lt(285, c) == True{} : Bool}
+  for out: List<&2, U32>
+  for out2: List<&2, U32>
+  for rest: List<&2, Bool>
+  for k: S.Codes<ll, dl, out, bits, out2, rest>
+  Empty
+
+# ... with a distance symbol 30 or 31 (over 29) after a length ...
+law spec_codes_bad_distance:
+  for ll: List<&2, U32>
+  for dl: List<&2, U32>
+  for hkl: {S.code_ok(ll) == True{} : Bool}
+  for hnl: {Nat.is_le(List.length(&2, U32, ll), 512n) == True{} : Bool}
+  for hkd: {S.code_ok(dl) == True{} : Bool}
+  for hnd: {Nat.is_le(List.length(&2, U32, dl), 512n) == True{} : Bool}
+  for bits: List<&2, Bool>
+  for c: U32
+  for b1: List<&2, Bool>
+  for y: S.Sym<ll, bits, c, b1>
+  for e: U32
+  for b2: List<&2, Bool>
+  for eb: S.Bits<S.len_extra(c), b1, e, b2>
+  for hc: {S.len_code_ok(c, e) == True{} : Bool}
+  for dc: U32
+  for b3: List<&2, Bool>
+  for ds: S.Sym<dl, b2, dc, b3>
+  for hd: {U32.is_lt(29, dc) == True{} : Bool}
+  for out: List<&2, U32>
+  for out2: List<&2, U32>
+  for rest: List<&2, Bool>
+  for k: S.Codes<ll, dl, out, bits, out2, rest>
+  Empty
+
+# ... or with length symbol 284 and extra bits 31
+law spec_codes_bad_284:
+  for ll: List<&2, U32>
+  for dl: List<&2, U32>
+  for hk: {S.code_ok(ll) == True{} : Bool}
+  for hn: {Nat.is_le(List.length(&2, U32, ll), 512n) == True{} : Bool}
+  for bits: List<&2, Bool>
+  for b1: List<&2, Bool>
+  for y: S.Sym<ll, bits, 284, b1>
+  for b2: List<&2, Bool>
+  for eb: S.Bits<5n, b1, 31, b2>
+  for out: List<&2, U32>
+  for out2: List<&2, U32>
+  for rest: List<&2, Bool>
+  for k: S.Codes<ll, dl, out, bits, out2, rest>
+  Empty
