@@ -134,7 +134,9 @@ and on strings, explicit lists, explicit maps with
 distinct keys, and `e.k` (a node's or relationship's properties are read from
 the value, as it was when read from the graph). Also list indexing `e[e']` and slices without
 a step, for lists shorter than 2^32 elements (the evaluator counts a list's
-length in 32 bits). Not yet: IN, `=` and `<>`, and every clause.
+length in 32 bits). And `=`, `<>` and IN (three-valued, on integers,
+strings, Booleans, identifiers, lists, maps and paths; floats and other types
+are left undefined). Not yet: the clauses.
 `FormalTest.bend` runs the same comparison on
 734,272 expressions as a compiled program.
 

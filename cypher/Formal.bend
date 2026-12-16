@@ -9,7 +9,7 @@
 # every value this file defines.
 #
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
-# IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), <, <=, >, >= on
+# IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), =, <>, IN (FormalEq.bend), <, <=, >, >= on
 # integers and on strings (FormalOrder.bend), e[e'] and slices
 # (FormalIndex.bend), explicit lists, explicit maps with distinct keys, and e.k.
 import Base
@@ -19,6 +19,7 @@ import ./ExprEval.bend as E
 import ./FormalStrings.bend as FS
 import ./FormalOrder.bend as FO
 import ./FormalIndex.bend as FI
+import ./FormalEq.bend as FQ
 import ./Word64.bend as W
 
 # u(a): the value the record gives the name, the first binding of it
@@ -168,6 +169,14 @@ def on1(m: Maybe<&2, A.CypherValue>, f: A.CypherValue -> Maybe<&2, A.CypherValue
     case Some{v}:
       f(v)
 
+# e' IN e, of the two values (on2 with v_in, which uses its first value twice)
+def in_of(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match a b:
+    case Some{+x} Some{y}:
+      FQ.v_in(x, y)
+    case _ _:
+      None{}
+
 def on2(
   f: A.CypherValue -> A.CypherValue -> Maybe<&2, A.CypherValue>,
   a: Maybe<&2, A.CypherValue>,
@@ -261,6 +270,12 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
           on2(v_and, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_xor{}:
           on2(v_xor, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_eq{}:
+          on2(FQ.v_eq, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_neq{}:
+          on2(FQ.v_neq, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
+        case A.binary_in{}:
+          in_of(sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_lt{}:
           on2(FO.v_lt, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_le{}:

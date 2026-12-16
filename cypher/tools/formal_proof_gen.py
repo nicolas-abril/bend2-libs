@@ -153,7 +153,7 @@ for nm,op,neg,impl in [('is_null_ok','binary_is_null','False{}','R.eval_ok{A.cyp
 # E.apply_binary to both values, so each needs only a lemma about values,
 #   def LEMMA(+a, +b) -> {E.apply_binary(A.binary_OP{}, a, b) == L.defined_as(SPEC(a, b), E.apply_binary(A.binary_OP{}, a, b)) : ...}
 # (op, the semantics' function, the lemma)
-VALUE_OPS=[('xor','F.v_xor','xor_value'),('starts_with','FS.v_starts_with','SP.starts_with_value'),('ends_with','FS.v_ends_with','SP.ends_with_value'),('contains','FS.v_contains','SP.contains_value')]+[(o,f'FO.v_{o}',f'OP.{o}_value') for o in ('lt','le','gt','ge')]
+VALUE_OPS=[('xor','F.v_xor','xor_value'),('starts_with','FS.v_starts_with','SP.starts_with_value'),('ends_with','FS.v_ends_with','SP.ends_with_value'),('contains','FS.v_contains','SP.contains_value')]+[(o,f'FO.v_{o}',f'OP.{o}_value') for o in ('lt','le','gt','ge')]+[(o,f'FQ.v_{o}',f'QP.{o}_value') for o in ('eq','neq','in')]
 o.append('# --- OR, AND ---------------------------------------------------------------------\n')
 for nm,op,vf,short in [('or_ok','binary_or','F.v_or','A.cypher_bool{True{}}'),('and_ok','binary_and','F.v_and','A.cypher_bool{False{}}')]:
     ex=f'A.expr_binary{{A.{op}{{}}, left, right}}'
@@ -203,6 +203,7 @@ for pa,ta in pats('x'):
     s+=f"    case {pa}:\n      match b:\n"+''.join(f"        case {pb}:\n          {{==}}\n" for pb,tb in pats('y'))
 o.append(s)
 for op,vf,lem in VALUE_OPS:
+    on2=(lambda x,y: f'F.in_of({x}, {y})') if op=='in' else (lambda x,y,vf=vf: f'F.on2({vf}, {x}, {y})')
     ex=f'A.expr_binary{{A.binary_{op}{{}}, left, right}}'
     md0=f'E.eval_binary_left_after{{_, A.binary_{op}{{}}, right}}'
     md1=f'E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{{R.eval_ok{{a}}, A.binary_{op}{{}}, right}})'
@@ -210,7 +211,7 @@ for op,vf,lem in VALUE_OPS:
   {CTX}, +right: A.CypherExpr,
   +sr: {MV}, +a: A.CypherValue,
   +hr: {{go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : {EV}}}
-) -> {{{md1} == L.defined_as(F.on2({vf}, Some{{a}}, sr), {md1}) : {EV}}}:
+) -> {{{md1} == L.defined_as({on2('Some{a}','sr')}, {md1}) : {EV}}}:
   match sr:
     case None{{}}:
       {{==}}
@@ -226,12 +227,12 @@ def {op}_ok(
   +sl: {MV}, +sr: {MV},
   +hl: {{go(3n+f, db, u, params, left) == L.defined_as(sl, go(3n+f, db, u, params, left)) : {EV}}},
   +hr: {{go(1n+f, db, u, params, right) == L.defined_as(sr, go(1n+f, db, u, params, right)) : {EV}}}
-) -> {{go(4n+f, db, u, params, {ex}) == L.defined_as(F.on2({vf}, sl, sr), go(4n+f, db, u, params, {ex})) : {EV}}}:
+) -> {{go(4n+f, db, u, params, {ex}) == L.defined_as({on2('sl','sr')}, go(4n+f, db, u, params, {ex})) : {EV}}}:
   match sl:
     case None{{}}:
       {{==}}
     case Some{{+a}}:
-      %Equal.sym({EV}, go(3n+f, db, u, params, left), R.eval_ok{{a}}, hl) : {{E.eval_go(3n+f, db, u, params, {md0}) == L.defined_as(F.on2({vf}, Some{{a}}, sr), E.eval_go(3n+f, db, u, params, {md0})) : {EV}}}
+      %Equal.sym({EV}, go(3n+f, db, u, params, left), R.eval_ok{{a}}, hl) : {{E.eval_go(3n+f, db, u, params, {md0}) == L.defined_as({on2('Some{a}','sr')}, E.eval_go(3n+f, db, u, params, {md0})) : {EV}}}
       {op}_rest(f, db, u, params, right, sr, a, hr)
 '''
     o.append(s)
