@@ -68,19 +68,66 @@ def wh_stored(r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   +l = len
   wh_left(D.br_bitsx(16n, br), out, pos, l, last)
 
+# both codes usable (SPEC.bend's code_ok: no length over 15, not
+# over-subscribed; an incomplete code is allowed, and its unused patterns
+# are the canonical walk's misses)
+def wd_kk(ok: Bool, lit_lens: Array<U32>, dist_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match ok:
+    case True{}:
+      Wz{br, out, pos, PHuf{D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}}, last}
+    case False{}:
+      bad(br, out, pos)
+
+def wd_kl(a: Array<U32> & Bool, b: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  (lit_lens, okl) = a
+  (dist_lens, okd) = b
+  wd_kk(okl && okd, lit_lens, dist_lens, br, nlit, ndist, out, pos, last)
+
 def wd_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (lit_lens, dist_lens) = r
-  Wz{br, out, pos, PHuf{D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}}, last}
+  wd_kl(D.code_ok(lit_lens, nlit), D.code_ok(dist_lens, ndist), br, nlit, ndist, out, pos, last)
 
 def wd_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, lens) = r
   wd_dist(D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, out, pos, last)
 
+# exactly HLIT + HDIST lengths read (D.rl_loopc leaves i past n after a
+# repeat past the end, or a symbol the code-length code does not have)
+def wd_endc(ok: Bool, br: D.Br, lens: Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match ok:
+    case True{}:
+      wd_tables((br, lens), nlit, ndist, out, pos, last)
+    case False{}:
+      bad(br, out, pos)
+
+def wd_end(st: D.Dl, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match st:
+    case D.Dl{dy, h, more}:
+      match dy:
+        case D.Dy{br, lens, i, n, prev}:
+          +ii = i
+          +nn = n
+          wd_endc(U32.is_eq(ii, nn), br, lens, nlit, ndist, out, pos, last)
+
+# the code-length code usable (D.code_ok), then the lengths, starting with
+# prev 16, no length: a repeat (16) before any length puts 16s, which
+# wd_kl's code_ok rejects
+def wd_clk(ok: Bool, cl_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match ok:
+    case True{}:
+      +total = (nlit + ndist : U32)
+      wd_end(D.rl_loopc(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), nlit, ndist, out, pos, last)
+    case False{}:
+      bad(br, out, pos)
+
+def wd_cl(r: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  (cl_lens, ok) = r
+  wd_clk(ok, cl_lens, br, nlit, ndist, out, pos, last)
+
 def wd_body(cl: D.Dy, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
-      +total = (nlit + ndist : U32)
-      wd_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, out, pos, last)
+      wd_cl(D.code_ok(cl_lens, 19), br, nlit, ndist, out, pos, last)
 
 def wd_hclen(r: D.Br & U32, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, hclen) = r

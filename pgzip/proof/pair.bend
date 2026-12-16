@@ -73,18 +73,55 @@ def h.wh_stored(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, a: Arra
   +l = len
   h.wh_left(T, L, R, D.br_bitsx(16n, br), a, b, pos, l, last, ih)
 
+def h.wd_kk(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, x: Array<U32>, y: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_kk(ok, x, y, br, nlit, ndist, a, pos, last), b)) == R(W.wd_kk(ok, x, y, br, nlit, ndist, b, pos, last)) : T}:
+  match ok:
+    case True{}:
+      ih(P2.Wz2{br, a, b, pos, W.PHuf{D.Hs{D.rich_build(x, nlit, False{}), D.rich_build(y, ndist, True{})}}, last})
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
+def h.wd_kl(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, p: Array<U32> & Bool, q: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_kl(p, q, br, nlit, ndist, a, pos, last), b)) == R(W.wd_kl(p, q, br, nlit, ndist, b, pos, last)) : T}:
+  (x, okx) = p
+  (y, oky) = q
+  h.wd_kk(T, L, R, okx && oky, x, y, br, nlit, ndist, a, b, pos, last, ih)
+
 def h.wd_dist(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_dist(r, br, nlit, ndist, a, pos, last), b)) == R(W.wd_dist(r, br, nlit, ndist, b, pos, last)) : T}:
   (x, y) = r
-  ih(P2.Wz2{br, a, b, pos, W.PHuf{D.Hs{D.rich_build(x, nlit, False{}), D.rich_build(y, ndist, True{})}}, last})
+  h.wd_kl(T, L, R, D.code_ok(x, nlit), D.code_ok(y, ndist), br, nlit, ndist, a, b, pos, last, ih)
 
 def h.wd_tables(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_tables(r, nlit, ndist, a, pos, last), b)) == R(W.wd_tables(r, nlit, ndist, b, pos, last)) : T}:
   (br, lens) = r
   h.wd_dist(T, L, R, D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, a, b, pos, last, ih)
 
+def h.wd_endc(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, br: D.Br, lens: Array<U32>, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_endc(ok, br, lens, nlit, ndist, a, pos, last), b)) == R(W.wd_endc(ok, br, lens, nlit, ndist, b, pos, last)) : T}:
+  match ok:
+    case True{}:
+      h.wd_tables(T, L, R, (br, lens), nlit, ndist, a, b, pos, last, ih)
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
+def h.wd_end(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, st: D.Dl, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_end(st, nlit, ndist, a, pos, last), b)) == R(W.wd_end(st, nlit, ndist, b, pos, last)) : T}:
+  match st:
+    case D.Dl{dy, h, more}:
+      match dy:
+        case D.Dy{br, lens, +i, +n, +prev}:
+          h.wd_endc(T, L, R, U32.is_eq(i, n), br, lens, nlit, ndist, a, b, pos, last, ih)
+
+def h.wd_clk(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, cl_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_clk(ok, cl_lens, br, nlit, ndist, a, pos, last), b)) == R(W.wd_clk(ok, cl_lens, br, nlit, ndist, b, pos, last)) : T}:
+  match ok:
+    case True{}:
+      h.wd_end(T, L, R, D.rl_loopc(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), nlit, ndist, a, b, pos, last, ih)
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
+def h.wd_cl(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_cl(r, br, nlit, ndist, a, pos, last), b)) == R(W.wd_cl(r, br, nlit, ndist, b, pos, last)) : T}:
+  (cl_lens, ok) = r
+  h.wd_clk(T, L, R, ok, cl_lens, br, nlit, ndist, a, b, pos, last, ih)
+
 def h.wd_body(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, cl: D.Dy, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_body(cl, nlit, ndist, a, pos, last), b)) == R(W.wd_body(cl, nlit, ndist, b, pos, last)) : T}:
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
-      h.wd_tables(T, L, R, D.dy_lens(D.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, a, b, pos, last, ih)
+      h.wd_cl(T, L, R, D.code_ok(cl_lens, 19), br, nlit, ndist, a, b, pos, last, ih)
 
 def h.wd_hclen(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, +nlit: U32, +ndist: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_hclen(r, nlit, ndist, a, pos, last), b)) == R(W.wd_hclen(r, nlit, ndist, b, pos, last)) : T}:
   (br, hclen) = r

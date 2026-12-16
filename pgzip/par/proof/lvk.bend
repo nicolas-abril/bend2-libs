@@ -433,36 +433,78 @@ def W_wh_stored.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +la
       +l = len
       Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s15 => W.wh_left(s15, out, pos, l, last), D.br_bitsx(16n, br), UP(D.Br & U32, Wg.pA, D.br_bitsx(16n, br), Wg.bA(br), A, Wg.Q.br_bitsx(16n, br), hA0), s15 => k15 => W_wh_left.v(A, s15, out, pos, l, last, k15))
 
+def W_wd_kk.v(-A: Array<U32>, ok: Bool, lit_lens: Array<U32>, dist_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_kk(ok, lit_lens, dist_lens, br, nlit, ndist, out, pos, last)):
+  match ok:
+    case True{}:
+      Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PHuf{D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}}, last}, hA0)
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
+def W_wd_kl.v(-A: Array<U32>, a: Array<U32> & Bool, b: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_kl(a, b, br, nlit, ndist, out, pos, last)):
+  match a:
+    case (lit_lens, +okl):
+      match b:
+        case (dist_lens, +okd):
+          W_wd_kk.v(A, okl && okd, lit_lens, dist_lens, br, nlit, ndist, out, pos, last, hA0)
+
 def W_wd_dist.v(-A: Array<U32>, r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_dist(r, br, nlit, ndist, out, pos, last)):
   match r:
     case (lit_lens, dist_lens):
-      Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PHuf{D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}}, last}, hA0)
+      W_wd_kl.v(A, D.code_ok(lit_lens, nlit), D.code_ok(dist_lens, ndist), br, nlit, ndist, out, pos, last, hA0)
 
 def W_wd_tables.v(-A: Array<U32>, r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.qA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_tables(r, nlit, ndist, out, pos, last)):
   match r:
     case (br, lens):
       W_wd_dist.v(A, D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, out, pos, last, hA0)
 
+def W_wd_endc.v(-A: Array<U32>, ok: Bool, br: D.Br, lens: Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_endc(ok, br, lens, nlit, ndist, out, pos, last)):
+  match ok:
+    case True{}:
+      W_wd_tables.v(A, (br, lens), nlit, ndist, out, pos, last, hA0)
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
+def W_wd_end.v(-A: Array<U32>, st: D.Dl, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.lA(st) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_end(st, nlit, ndist, out, pos, last)):
+  match st:
+    case D.Dl{dy, h, +more}:
+      match dy:
+        case D.Dy{br, lens, +i, +n, +prev}:
+          +ii = i
+          +nn = n
+          W_wd_endc.v(A, U32.is_eq(ii, nn), br, lens, nlit, ndist, out, pos, last, hA0)
+
+def W_wd_clk.v(-A: Array<U32>, ok: Bool, cl_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_clk(ok, cl_lens, br, nlit, ndist, out, pos, last)):
+  match ok:
+    case True{}:
+      +total = (nlit + ndist : U32)
+      Lb.BIND(D.Dl, W.Wz, v => {Wg.lA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s16 => W.wd_end(s16, nlit, ndist, out, pos, last), D.rl_loopc(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), UP(D.Dl, Wg.lA, D.rl_loopc(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), Wg.lA(D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), A, Wg.Q.rl_loopc(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), hA0), s16 => k16 => W_wd_end.v(A, s16, nlit, ndist, out, pos, last, k16))
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
+def W_wd_cl.v(-A: Array<U32>, r: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_cl(r, br, nlit, ndist, out, pos, last)):
+  match r:
+    case (cl_lens, +ok):
+      W_wd_clk.v(A, ok, cl_lens, br, nlit, ndist, out, pos, last, hA0)
+
 def W_wd_body.v(-A: Array<U32>, cl: D.Dy, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.yA(cl) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_body(cl, nlit, ndist, out, pos, last)):
   match cl:
     case D.Dy{br, cl_lens, +i, +k, +prev}:
-      +total = (nlit + ndist : U32)
-      Lb.BIND(D.Br & Array<U32>, W.Wz, v => {Wg.qA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s16 => W.wd_tables(s16, nlit, ndist, out, pos, last), D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), Lb.BIND(D.Dl, D.Br & Array<U32>, v => {Wg.lA(v) == A : Array<U32>}, v => {Wg.qA(v) == A : Array<U32>}, s17 => D.dy_lens(s17), D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), UP(D.Dl, Wg.lA, D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), Wg.lA(D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), A, Wg.Q.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), hA0), s17 => k17 => UP(D.Br & Array<U32>, Wg.qA, D.dy_lens(s17), Wg.lA(s17), A, Wg.Q.dy_lens(s17), k17)), s16 => k16 => W_wd_tables.v(A, s16, nlit, ndist, out, pos, last, k16))
+      W_wd_cl.v(A, D.code_ok(cl_lens, 19), br, nlit, ndist, out, pos, last, hA0)
 
 def W_wd_hclen.v(-A: Array<U32>, r: D.Br & U32, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_hclen(r, nlit, ndist, out, pos, last)):
   match r:
     case (br, +hclen):
-      Lb.BIND(D.Dy, W.Wz, v => {Wg.yA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s18 => W.wd_body(s18, nlit, ndist, out, pos, last), D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), UP(D.Dy, Wg.yA, D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), Wg.yA(D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), A, Wg.Q.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), hA0), s18 => k18 => W_wd_body.v(A, s18, nlit, ndist, out, pos, last, k18))
+      Lb.BIND(D.Dy, W.Wz, v => {Wg.yA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s17 => W.wd_body(s17, nlit, ndist, out, pos, last), D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), UP(D.Dy, Wg.yA, D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), Wg.yA(D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), A, Wg.Q.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), hA0), s17 => k17 => W_wd_body.v(A, s17, nlit, ndist, out, pos, last, k17))
 
 def W_wd_hdist.v(-A: Array<U32>, r: D.Br & U32, +nlit: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_hdist(r, nlit, out, pos, last)):
   match r:
     case (br, +hdist):
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s19 => W.wd_hclen(s19, nlit, (hdist + 1 : U32), out, pos, last), D.br_bits(4n, br), UP(D.Br & U32, Wg.pA, D.br_bits(4n, br), Wg.bA(br), A, Wg.Q.br_bits(4n, br), hA0), s19 => k19 => W_wd_hclen.v(A, s19, nlit, (hdist + 1 : U32), out, pos, last, k19))
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s18 => W.wd_hclen(s18, nlit, (hdist + 1 : U32), out, pos, last), D.br_bits(4n, br), UP(D.Br & U32, Wg.pA, D.br_bits(4n, br), Wg.bA(br), A, Wg.Q.br_bits(4n, br), hA0), s18 => k18 => W_wd_hclen.v(A, s18, nlit, (hdist + 1 : U32), out, pos, last, k18))
 
 def W_wd_nlit.v(-A: Array<U32>, ok: Bool, br: D.Br, +hlit: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_nlit(ok, br, hlit, out, pos, last)):
   match ok:
     case True{}:
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s20 => W.wd_hdist(s20, (hlit + 257 : U32), out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s20 => k20 => W_wd_hdist.v(A, s20, (hlit + 257 : U32), out, pos, last, k20))
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s19 => W.wd_hdist(s19, (hlit + 257 : U32), out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s19 => k19 => W_wd_hdist.v(A, s19, (hlit + 257 : U32), out, pos, last, k19))
     case False{}:
       W_bad.v(A, br, out, pos, hA0)
 
@@ -475,11 +517,11 @@ def W_wd_hlit.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +last
 def W_wh_run.v(-A: Array<U32>, stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_run(stored, fixed, br, out, pos, last)):
   match stored, fixed:
     case True{}, +k:
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s21 => W.wh_stored(s21, out, pos, last), D.br_bitsx(16n, D.br_align(br)), Lb.BIND(D.Br, D.Br & U32, v => {Wg.bA(v) == A : Array<U32>}, v => {Wg.pA(v) == A : Array<U32>}, s22 => D.br_bitsx(16n, s22), D.br_align(br), UP(D.Br, Wg.bA, D.br_align(br), Wg.bA(br), A, Wg.Q.br_align(br), hA0), s22 => k22 => UP(D.Br & U32, Wg.pA, D.br_bitsx(16n, s22), Wg.bA(s22), A, Wg.Q.br_bitsx(16n, s22), k22)), s21 => k21 => W_wh_stored.v(A, s21, out, pos, last, k21))
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s20 => W.wh_stored(s20, out, pos, last), D.br_bitsx(16n, D.br_align(br)), Lb.BIND(D.Br, D.Br & U32, v => {Wg.bA(v) == A : Array<U32>}, v => {Wg.pA(v) == A : Array<U32>}, s21 => D.br_bitsx(16n, s21), D.br_align(br), UP(D.Br, Wg.bA, D.br_align(br), Wg.bA(br), A, Wg.Q.br_align(br), hA0), s21 => k21 => UP(D.Br & U32, Wg.pA, D.br_bitsx(16n, s21), Wg.bA(s21), A, Wg.Q.br_bitsx(16n, s21), k21)), s20 => k20 => W_wh_stored.v(A, s20, out, pos, last, k20))
     case False{}, True{}:
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PHuf{D.fixed_rich()}, last}, hA0)
     case False{}, False{}:
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s23 => W.wd_hlit(s23, out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s23 => k23 => W_wd_hlit.v(A, s23, out, pos, last, k23))
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s22 => W.wd_hlit(s22, out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s22 => k22 => W_wd_hlit.v(A, s22, out, pos, last, k22))
 
 def W_wh_type.v(-A: Array<U32>, ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +h: U32, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_type(ok, br, out, pos, h)):
   match ok:
@@ -513,7 +555,7 @@ def W_ws_of.v(-A: Array<U32>, st: D.Inf, +rest: U32, +hA0: {nA(st) == A : Array<
 def W_sl_head.v(-A: Array<U32>, ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.sl_head(ok, br, out, pos)):
   match ok:
     case True{}:
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s24 => W.wh_head(s24, out, pos), D.br_bits(3n, br), UP(D.Br & U32, Wg.pA, D.br_bits(3n, br), Wg.bA(br), A, Wg.Q.br_bits(3n, br), hA0), s24 => k24 => W_wh_head.v(A, s24, out, pos, k24))
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s23 => W.wh_head(s23, out, pos), D.br_bits(3n, br), UP(D.Br & U32, Wg.pA, D.br_bits(3n, br), Wg.bA(br), A, Wg.Q.br_bits(3n, br), hA0), s23 => k23 => W_wh_head.v(A, s23, out, pos, k23))
     case False{}:
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PIn{W.PHead{}}, False{}}, hA0)
 
@@ -542,7 +584,7 @@ def P_wc_run.v(-A: Array<U32>, full: Bool, short: Bool, +k: U32, br: D.Br, out: 
     case False{}, True{}:
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PIn{W.PHuf{hs}}, last}, hA0)
     case False{}, False{}:
-      Lb.BIND(D.Cd, W.Wz, v => {dA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s25 => W.wc_of(s25), Ln.codes(k, br, out, pos, hs, last), Ln_codes.v(A, k, br, out, pos, hs, last, hA0), s25 => k25 => W_wc_of.v(A, s25, k25))
+      Lb.BIND(D.Cd, W.Wz, v => {dA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s24 => W.wc_of(s24), Ln.codes(k, br, out, pos, hs, last), Ln_codes.v(A, k, br, out, pos, hs, last, hA0), s24 => k24 => W_wc_of.v(A, s24, k24))
 
 def P_sl_huf.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +lim: U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, P.sl_huf(r, out, pos, hs, last, lim)):
   match r:
@@ -560,7 +602,7 @@ def P_ws_run.v(-A: Array<U32>, full: Bool, short: Bool, +m: U32, +left: U32, br:
     case False{}, True{}:
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PIn{W.PSto{left}}, last}, hA0)
     case False{}, False{}:
-      Lb.BIND(D.Inf, W.Wz, v => {nA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s26 => W.ws_of(s26, (left - m : U32)), P.st_copy(U32.to_nat((m .&. 3 : U32)), P.st_words(U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last})), Lb.BIND(D.Inf, D.Inf, v => {nA(v) == A : Array<U32>}, v => {nA(v) == A : Array<U32>}, s27 => P.st_copy(U32.to_nat((m .&. 3 : U32)), s27), P.st_words(U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last}), P_st_words.v(A, U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last}, hA0), s27 => k27 => P_st_copy.v(A, U32.to_nat((m .&. 3 : U32)), s27, k27)), s26 => k26 => W_ws_of.v(A, s26, (left - m : U32), k26))
+      Lb.BIND(D.Inf, W.Wz, v => {nA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s25 => W.ws_of(s25, (left - m : U32)), P.st_copy(U32.to_nat((m .&. 3 : U32)), P.st_words(U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last})), Lb.BIND(D.Inf, D.Inf, v => {nA(v) == A : Array<U32>}, v => {nA(v) == A : Array<U32>}, s26 => P.st_copy(U32.to_nat((m .&. 3 : U32)), s26), P.st_words(U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last}), P_st_words.v(A, U32.to_nat((m >> 2n : U32)), D.Inf{br, out, 0, pos, last}, hA0), s26 => k26 => P_st_copy.v(A, U32.to_nat((m .&. 3 : U32)), s26, k26)), s25 => k25 => W_ws_of.v(A, s25, (left - m : U32), k25))
 
 def P_sl_sto.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, +last: Bool, +lim: U32, +eof: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, P.sl_sto(r, out, pos, left, last, lim, eof)):
   match r:
@@ -585,7 +627,7 @@ def SG_seg_pre.v(-A: Array<U32>, r: D.Br & Bool, out: Array<U32>, +pos: U32, +la
         case True{}:
           Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PFull{W.PHead{}}, last}, hA0)
         case False{}:
-          Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s28 => W.sl_last(last, eof, s28, out, pos), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s28 => k28 => W_sl_last.v(A, last, eof, s28, out, pos, k28))
+          Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s27 => W.sl_last(last, eof, s27, out, pos), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s27 => k27 => W_sl_last.v(A, last, eof, s27, out, pos, k27))
 
 def SG_st_go.v(-A: Array<U32>, r: Array<U32> & U32, +b: U32, +j: U32, +n: U32, out: Array<U32>, +pos: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, SG.st_go(r, b, j, n, out, pos)):
   match r:
@@ -593,7 +635,7 @@ def SG_st_go.v(-A: Array<U32>, r: Array<U32> & U32, +b: U32, +j: U32, +n: U32, o
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{D.Br{a, (b + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}, out, pos, W.PHead{}, False{}}, hA0)
 
 def SG_start_at.v(-A: Array<U32>, a: Array<U32>, +b: U32, +j: U32, +n: U32, out: Array<U32>, +pos: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, SG.start_at(a, b, j, n, out, pos)):
-  Lb.BIND(Array<U32> & U32, W.Wz, v => {Wg.rA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s29 => SG.st_go(s29, b, j, n, out, pos), Words.byte_at(a, b), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, b), a, A, Wg.Q.byte(a, b), hA0), s29 => k29 => SG_st_go.v(A, s29, b, j, n, out, pos, k29))
+  Lb.BIND(Array<U32> & U32, W.Wz, v => {Wg.rA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s28 => SG.st_go(s28, b, j, n, out, pos), Words.byte_at(a, b), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, b), a, A, Wg.Q.byte(a, b), hA0), s28 => k28 => SG_st_go.v(A, s28, b, j, n, out, pos, k28))
 
 def P_seg.v(-A: Array<U32>, fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U32, +hA0: {wA(z) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, P.seg(fuel, z, lim, eof, stop)):
   match fuel, z:
@@ -609,11 +651,11 @@ def P_seg.v(-A: Array<U32>, fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U3
           Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PIn{q}, last}, hA0)
         case W.PHead{}:
           +l = last
-          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s30 => P.seg(p, s30, lim, eof, stop), SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof), Lb.BIND(D.Br & Bool, W.Wz, v => {jA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s31 => SG.seg_pre(s31, out, pos, l, lim, eof), SG.at_stop(br, l, stop), SG_at_stop.v(A, br, l, stop, hA0), s31 => k31 => SG_seg_pre.v(A, s31, out, pos, l, lim, eof, k31)), s30 => k30 => P_seg.v(A, p, s30, lim, eof, stop, k30))
+          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s29 => P.seg(p, s29, lim, eof, stop), SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof), Lb.BIND(D.Br & Bool, W.Wz, v => {jA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s30 => SG.seg_pre(s30, out, pos, l, lim, eof), SG.at_stop(br, l, stop), SG_at_stop.v(A, br, l, stop, hA0), s30 => k30 => SG_seg_pre.v(A, s30, out, pos, l, lim, eof, k30)), s29 => k29 => P_seg.v(A, p, s29, lim, eof, stop, k29))
         case W.PHuf{hs}:
-          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s32 => P.seg(p, s32, lim, eof, stop), P.sl_huf(W.avail(br, eof), out, pos, hs, last, lim), Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s33 => P.sl_huf(s33, out, pos, hs, last, lim), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s33 => k33 => P_sl_huf.v(A, s33, out, pos, hs, last, lim, k33)), s32 => k32 => P_seg.v(A, p, s32, lim, eof, stop, k32))
+          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s31 => P.seg(p, s31, lim, eof, stop), P.sl_huf(W.avail(br, eof), out, pos, hs, last, lim), Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s32 => P.sl_huf(s32, out, pos, hs, last, lim), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s32 => k32 => P_sl_huf.v(A, s32, out, pos, hs, last, lim, k32)), s31 => k31 => P_seg.v(A, p, s31, lim, eof, stop, k31))
         case W.PSto{+left}:
-          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s34 => P.seg(p, s34, lim, eof, stop), P.sl_sto(W.avail(br, eof), out, pos, left, last, lim, eof), Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s35 => P.sl_sto(s35, out, pos, left, last, lim, eof), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s35 => k35 => P_sl_sto.v(A, s35, out, pos, left, last, lim, eof, k35)), s34 => k34 => P_seg.v(A, p, s34, lim, eof, stop, k34))
+          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s33 => P.seg(p, s33, lim, eof, stop), P.sl_sto(W.avail(br, eof), out, pos, left, last, lim, eof), Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s34 => P.sl_sto(s34, out, pos, left, last, lim, eof), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s34 => k34 => P_sl_sto.v(A, s34, out, pos, left, last, lim, eof, k34)), s33 => k33 => P_seg.v(A, p, s33, lim, eof, stop, k33))
 
 def Rr_at_byte.v(-A: Array<U32>, a: Array<U32>, +p: U32, +n: U32, out: Array<U32>, +pos: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, Rr.at_byte(a, p, n, out, pos)):
   Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{D.Br{a, p, n, 0, 0}, out, pos, W.PEnd{}, True{}}, hA0)
@@ -621,7 +663,7 @@ def Rr_at_byte.v(-A: Array<U32>, a: Array<U32>, +p: U32, +n: U32, out: Array<U32
 def Rr_hd_scan.v(-A: Array<U32>, r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_scan(r, out, p, pos, n, total, eof)):
   match r:
     case (a, +flg):
-      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s36 => Rr.Rd{s36, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s36 => k36 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s36, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}, k36))
+      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s35 => Rr.Rd{s35, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s35 => k35 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s35, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}, k35))
 
 def Rr_hd_hc.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, +hA0: {Wg.mA(r) == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_hc(r, out, p, q, pos, n, total, eof, at)):
   match r:
@@ -630,14 +672,14 @@ def Rr_hd_hc.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32, +
         case True{}:
           Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}, hA0)
         case False{}:
-          Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s37 => Rr.Rd{s37, 0, 0, total, pos, at, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s37 => k37 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s37, 0, 0, total, pos, at, eof, Rr.RBadData{}}, k37))
+          Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s36 => Rr.Rd{s36, 0, 0, total, pos, at, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s36 => k36 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s36, 0, 0, total, pos, at, eof, Rr.RBadData{}}, k36))
 
 def Rr_hd_ok.v(-A: Array<U32>, ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, +hA0: {a == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at)):
   match ok:
     case True{}:
-      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s38 => Rr.hd_hc(s38, out, p, q, pos, n, total, eof, at), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s38 => k38 => Rr_hd_hc.v(A, s38, out, p, q, pos, n, total, eof, at, k38))
+      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s37 => Rr.hd_hc(s37, out, p, q, pos, n, total, eof, at), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s37 => k37 => Rr_hd_hc.v(A, s37, out, p, q, pos, n, total, eof, at, k37))
     case False{}:
-      Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s39 => Rr.hd_scan(s39, out, p, pos, n, total, eof), Words.byte_at(a, (p + 3 : U32)), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, (p + 3 : U32)), a, A, Wg.Q.byte(a, (p + 3 : U32)), hA0), s39 => k39 => Rr_hd_scan.v(A, s39, out, p, pos, n, total, eof, k39))
+      Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s38 => Rr.hd_scan(s38, out, p, pos, n, total, eof), Words.byte_at(a, (p + 3 : U32)), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, (p + 3 : U32)), a, A, Wg.Q.byte(a, (p + 3 : U32)), hA0), s38 => k38 => Rr_hd_scan.v(A, s38, out, p, pos, n, total, eof, k38))
 
 def Rr_hd_fits.v(-A: Array<U32>, r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_fits(r, out, p, pos, n, total, eof, at)):
   match r:
@@ -650,18 +692,18 @@ def Rr_hd_magic.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32
     case (a, ok):
       match ok:
         case True{}:
-          Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s40 => Rr.hd_fits(s40, out, p, pos, n, total, eof, at), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s40 => k40 => Rr_hd_fits.v(A, s40, out, p, pos, n, total, eof, at, k40))
+          Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s39 => Rr.hd_fits(s39, out, p, pos, n, total, eof, at), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s39 => k39 => Rr_hd_fits.v(A, s39, out, p, pos, n, total, eof, at, k39))
         case False{}:
-          Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s41 => Rr.Rd{s41, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s41 => k41 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s41, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, k41))
+          Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s40 => Rr.Rd{s40, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s40 => k40 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s40, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, k40))
 
 def Rr_hd_at.v(-A: Array<U32>, end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hA0: {a == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_at(end, room, a, out, p, pos, n, total, eof, at, ok)):
   match end, room:
     case True{}, +k:
-      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s42 => Rr.Rd{s42, 0, 0, total, pos, at, eof, ok}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s42 => k42 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s42, 0, 0, total, pos, at, eof, ok}, k42))
+      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s41 => Rr.Rd{s41, 0, 0, total, pos, at, eof, ok}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s41 => k41 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s41, 0, 0, total, pos, at, eof, ok}, k41))
     case False{}, True{}:
-      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s43 => Rr.hd_magic(s43, out, p, pos, n, total, eof, at), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s43 => k43 => Rr_hd_magic.v(A, s43, out, p, pos, n, total, eof, at, k43))
+      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s42 => Rr.hd_magic(s42, out, p, pos, n, total, eof, at), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s42 => k42 => Rr_hd_magic.v(A, s42, out, p, pos, n, total, eof, at, k42))
     case False{}, False{}:
-      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s44 => Rr.Rd{s44, 0, 0, total, pos, at, eof, Rr.RIn{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s44 => k44 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s44, 0, 0, total, pos, at, eof, Rr.RIn{}}, k44))
+      Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s43 => Rr.Rd{s43, 0, 0, total, pos, at, eof, Rr.RIn{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s43 => k43 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s43, 0, 0, total, pos, at, eof, Rr.RIn{}}, k43))
 
 def Rr_st_hdr.v(-A: Array<U32>, z: W.Wz, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hA0: {wA(z) == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.st_hdr(z, total, eof, at, ok)):
   match z:
@@ -680,10 +722,10 @@ def F_b32_hi.v(-A: Array<U32>, r: Array<U32> & U32, +lo: U32, +j: U32, +hA0: {Wg
 def F_b32_lo.v(-A: Array<U32>, r: Array<U32> & U32, +q: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, F.b32_lo(r, q)):
   match r:
     case (a, +lo):
-      Lb.BIND(Array<U32> & U32, Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.rA(v) == A : Array<U32>}, s45 => F.b32_hi(s45, lo, (q .&. 31 : U32)), Array.get(U32, a, ((q >> 5n) + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, ((q >> 5n) + 1 : U32)), a, A, Wg.Q.get(a, ((q >> 5n) + 1 : U32)), hA0), s45 => k45 => F_b32_hi.v(A, s45, lo, (q .&. 31 : U32), k45))
+      Lb.BIND(Array<U32> & U32, Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.rA(v) == A : Array<U32>}, s44 => F.b32_hi(s44, lo, (q .&. 31 : U32)), Array.get(U32, a, ((q >> 5n) + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, ((q >> 5n) + 1 : U32)), a, A, Wg.Q.get(a, ((q >> 5n) + 1 : U32)), hA0), s44 => k44 => F_b32_hi.v(A, s44, lo, (q .&. 31 : U32), k44))
 
 def F_bits32.v(-A: Array<U32>, a: Array<U32>, +q: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, F.bits32(a, q)):
-  Lb.BIND(Array<U32> & U32, Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.rA(v) == A : Array<U32>}, s46 => F.b32_lo(s46, q), Array.get(U32, a, (q >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (q >> 5n : U32)), a, A, Wg.Q.get(a, (q >> 5n : U32)), hA0), s46 => k46 => F_b32_lo.v(A, s46, q, k46))
+  Lb.BIND(Array<U32> & U32, Array<U32> & U32, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.rA(v) == A : Array<U32>}, s45 => F.b32_lo(s45, q), Array.get(U32, a, (q >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (q >> 5n : U32)), a, A, Wg.Q.get(a, (q >> 5n : U32)), hA0), s45 => k45 => F_b32_lo.v(A, s45, q, k45))
 
 def C_sl_put.v(-A: Array<U32>, c: C.Cpy, br: D.Br, +pos: U32, ph: W.Ph, +last: Bool, +bp: U32, +act: U32, +q: U32, +done: Bool, cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(C.Gw, v => {gA(v) == A : Array<U32>}, C.sl_put(c, br, pos, ph, last, bp, act, q, done, cs, ms)):
   match c:
@@ -725,12 +767,12 @@ def C_mb_rd.v(-A: Array<U32>, r: Rr.Rd, +e: U32, +stop: U32, +crc: U32, +size: U
 def C_mb_size.v(-A: Array<U32>, r: Array<U32> & U32, +e: U32, +n: U32, +stop: U32, +crc: U32, o: Array<U32>, +pos: U32, cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(C.Gw, v => {gA(v) == A : Array<U32>}, C.mb_size(r, e, n, stop, crc, o, pos, cs, ms)):
   match r:
     case (a, +size):
-      Lb.BIND(Rr.Rd, C.Gw, v => {rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s47 => C.mb_rd(s47, e, stop, crc, size, cs, ms), Rr.st_hdr(Rr.at_byte(a, (e + 8 : U32), n, o, pos), 0, False{}, Rr.AHdr{}, Rr.RDone{}), Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s48 => Rr.st_hdr(s48, 0, False{}, Rr.AHdr{}, Rr.RDone{}), Rr.at_byte(a, (e + 8 : U32), n, o, pos), Rr_at_byte.v(A, a, (e + 8 : U32), n, o, pos, hA0), s48 => k48 => Rr_st_hdr.v(A, s48, 0, False{}, Rr.AHdr{}, Rr.RDone{}, k48)), s47 => k47 => C_mb_rd.v(A, s47, e, stop, crc, size, cs, ms, k47))
+      Lb.BIND(Rr.Rd, C.Gw, v => {rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s46 => C.mb_rd(s46, e, stop, crc, size, cs, ms), Rr.st_hdr(Rr.at_byte(a, (e + 8 : U32), n, o, pos), 0, False{}, Rr.AHdr{}, Rr.RDone{}), Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s47 => Rr.st_hdr(s47, 0, False{}, Rr.AHdr{}, Rr.RDone{}), Rr.at_byte(a, (e + 8 : U32), n, o, pos), Rr_at_byte.v(A, a, (e + 8 : U32), n, o, pos, hA0), s47 => k47 => Rr_st_hdr.v(A, s47, 0, False{}, Rr.AHdr{}, Rr.RDone{}, k47)), s46 => k46 => C_mb_rd.v(A, s46, e, stop, crc, size, cs, ms, k46))
 
 def C_mb_crc.v(-A: Array<U32>, r: Array<U32> & U32, +e: U32, +n: U32, +stop: U32, o: Array<U32>, +pos: U32, cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(C.Gw, v => {gA(v) == A : Array<U32>}, C.mb_crc(r, e, n, stop, o, pos, cs, ms)):
   match r:
     case (a, +crc):
-      Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s49 => C.mb_size(s49, e, n, stop, crc, o, pos, cs, ms), Words.le32_at(a, (e + 4 : U32)), UP(Array<U32> & U32, Wg.rA, Words.le32_at(a, (e + 4 : U32)), a, A, Wg.Q.le32(a, (e + 4 : U32)), hA0), s49 => k49 => C_mb_size.v(A, s49, e, n, stop, crc, o, pos, cs, ms, k49))
+      Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s48 => C.mb_size(s48, e, n, stop, crc, o, pos, cs, ms), Words.le32_at(a, (e + 4 : U32)), UP(Array<U32> & U32, Wg.rA, Words.le32_at(a, (e + 4 : U32)), a, A, Wg.Q.le32(a, (e + 4 : U32)), hA0), s48 => k48 => C_mb_size.v(A, s48, e, n, stop, crc, o, pos, cs, ms, k48))
 
 def C_gr_at.v(-A: Array<U32>, r: W.Ph & Bool, br: D.Br, o: Array<U32>, +pos: U32, +last: Bool, +stop: U32, cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>, +l: Nat, +e: Nat, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(C.Gw, v => {gA(v) == A : Array<U32>}, C.gr_at(r, br, o, pos, last, stop, cs, ms, l, e)):
   match r:
@@ -738,10 +780,10 @@ def C_gr_at.v(-A: Array<U32>, r: W.Ph & Bool, br: D.Br, o: Array<U32>, +pos: U32
       match end, br:
         case True{}, D.Br{a, +bp, +n, +buf, +cnt}:
           +p = (bp - (cnt >> 3n) : U32)
-          Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s50 => C.mb_crc(s50, p, n, stop, o, pos, cs, ms), Words.le32_at(a, p), UP(Array<U32> & U32, Wg.rA, Words.le32_at(a, p), a, A, Wg.Q.le32(a, p), hA0), s50 => k50 => C_mb_crc.v(A, s50, p, n, stop, o, pos, cs, ms, k50))
+          Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s49 => C.mb_crc(s49, p, n, stop, o, pos, cs, ms), Words.le32_at(a, p), UP(Array<U32> & U32, Wg.rA, Words.le32_at(a, p), a, A, Wg.Q.le32(a, p), hA0), s49 => k49 => C_mb_crc.v(A, s49, p, n, stop, o, pos, cs, ms, k49))
         case False{}, D.Br{a, +bp, +n, +buf, +cnt}:
           +q = ((bp << 3n) - cnt : U32)
-          Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s51 => C.gr_bits(s51, bp, n, buf, cnt, o, pos, ph, last, q, cs, ms, l, e), F.bits32(a, q), F_bits32.v(A, a, q, hA0), s51 => k51 => C_gr_bits.v(A, s51, bp, n, buf, cnt, o, pos, ph, last, q, cs, ms, l, e, k51))
+          Lb.BIND(Array<U32> & U32, C.Gw, v => {Wg.rA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s50 => C.gr_bits(s50, bp, n, buf, cnt, o, pos, ph, last, q, cs, ms, l, e), F.bits32(a, q), F_bits32.v(A, a, q, hA0), s50 => k50 => C_gr_bits.v(A, s50, bp, n, buf, cnt, o, pos, ph, last, q, cs, ms, l, e, k50))
 
 def C_gr_of.v(-A: Array<U32>, x: W.Wz, +stop: U32, cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>, +l: Nat, +e: Nat, +hA0: {wA(x) == A : Array<U32>}) -> Lb.VP(C.Gw, v => {gA(v) == A : Array<U32>}, C.gr_of(x, stop, cs, ms, l, e)):
   match x:
@@ -761,7 +803,7 @@ def C_seg_gr.v(-A: Array<U32>, g: Nat, +n: U32, x: C.Gw, +stop: U32, +room: U32,
         case False{}, False{}:
           +s = D.pick(U32.is_eq(act, 2), (q + 1 : U32), stop)
           +m = (room - D.pick(U32.is_eq(act, 1), 1, 0) : U32)
-          Lb.BIND(C.Gw, C.Ge, v => {gA(v) == A : Array<U32>}, v => {eA(v) == A : Array<U32>}, s52 => C.seg_gr(p, n, s52, stop, m, U32.is_eq(m, 0), l, e), C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s), stop, cs, ms, l, e), Lb.BIND(W.Wz, C.Gw, v => {wA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s53 => C.gr_of(s53, stop, cs, ms, l, e), P.seg(Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s), P_seg.v(A, Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s, hA0), s53 => k53 => C_gr_of.v(A, s53, stop, cs, ms, l, e, k53)), s52 => k52 => C_seg_gr.v(A, p, n, s52, stop, m, U32.is_eq(m, 0), l, e, k52))
+          Lb.BIND(C.Gw, C.Ge, v => {gA(v) == A : Array<U32>}, v => {eA(v) == A : Array<U32>}, s51 => C.seg_gr(p, n, s51, stop, m, U32.is_eq(m, 0), l, e), C.gr_of(P.seg(Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s), stop, cs, ms, l, e), Lb.BIND(W.Wz, C.Gw, v => {wA(v) == A : Array<U32>}, v => {gA(v) == A : Array<U32>}, s52 => C.gr_of(s52, stop, cs, ms, l, e), P.seg(Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s), P_seg.v(A, Rr.fuel(n, C.pl_lim(e)), x, C.pl_lim(e), False{}, s, hA0), s52 => k52 => C_gr_of.v(A, s52, stop, cs, ms, l, e, k52)), s51 => k51 => C_seg_gr.v(A, p, n, s51, stop, m, U32.is_eq(m, 0), l, e, k51))
 
 def C_unview.v(-A: Array<U32>, x: C.Ge, +hA0: {eA(x) == A : Array<U32>}) -> Lb.VP(Array<U32> & C.Xs, v => {uA(v) == A : Array<U32>}, C.unview(x)):
   match x:
@@ -784,15 +826,15 @@ def F_pre_go.v(-A: Array<U32>, r: Array<U32> & U32, t: Array<U32>, +k: U32, +w: 
 def F_pre_w.v(-A: Array<U32>, r: Array<U32> & U32, t: Array<U32>, +q: U32, +k: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(F.Pr, v => {pA(v) == A : Array<U32>}, F.pre_w(r, t, q, k)):
   match r:
     case (a, +w):
-      Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s54 => F.pre_go(s54, t, k, w), F.bits32(a, (q + 47 : U32)), F_bits32.v(A, a, (q + 47 : U32), hA0), s54 => k54 => F_pre_go.v(A, s54, t, k, w, k54))
+      Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s53 => F.pre_go(s53, t, k, w), F.bits32(a, (q + 47 : U32)), F_bits32.v(A, a, (q + 47 : U32), hA0), s53 => k53 => F_pre_go.v(A, s53, t, k, w, k53))
 
 def F_pre_k.v(-A: Array<U32>, r: Array<U32> & U32, t: Array<U32>, +q: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(F.Pr, v => {pA(v) == A : Array<U32>}, F.pre_k(r, t, q)):
   match r:
     case (a, +v):
-      Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s55 => F.pre_w(s55, t, q, (((v >> 13n) .&. 15) + 4 : U32)), F.bits32(a, (q + 17 : U32)), F_bits32.v(A, a, (q + 17 : U32), hA0), s55 => k55 => F_pre_w.v(A, s55, t, q, (((v >> 13n) .&. 15) + 4 : U32), k55))
+      Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s54 => F.pre_w(s54, t, q, (((v >> 13n) .&. 15) + 4 : U32)), F.bits32(a, (q + 17 : U32)), F_bits32.v(A, a, (q + 17 : U32), hA0), s54 => k54 => F_pre_w.v(A, s54, t, q, (((v >> 13n) .&. 15) + 4 : U32), k54))
 
 def F_pre_ok.v(-A: Array<U32>, a: Array<U32>, t: Array<U32>, +q: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Pr, v => {pA(v) == A : Array<U32>}, F.pre_ok(a, t, q)):
-  Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s56 => F.pre_k(s56, t, q), F.bits32(a, q), F_bits32.v(A, a, q, hA0), s56 => k56 => F_pre_k.v(A, s56, t, q, k56))
+  Lb.BIND(Array<U32> & U32, F.Pr, v => {Wg.rA(v) == A : Array<U32>}, v => {pA(v) == A : Array<U32>}, s55 => F.pre_k(s55, t, q), F.bits32(a, q), F_bits32.v(A, a, q, hA0), s55 => k55 => F_pre_k.v(A, s55, t, q, k55))
 
 def F_ct_end.v(-A: Array<U32>, r: Array<U32> & U32, br: D.Br, +lit: Bool, +dst: Bool, +h: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_end(r, br, lit, dst)):
   match r, br:
@@ -821,36 +863,36 @@ def F_ct_body.v(-A: Array<U32>, cl: D.Dy, +nlit: U32, +ndist: U32, +hA0: {Wg.yA(
   match cl:
     case D.Dy{br, cl_lens, +i, +k, +prev}:
       +total = (nlit + ndist : U32)
-      Lb.BIND(D.Dl, Array<U32> & Bool, v => {Wg.lA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s57 => F.ct_lens(s57, nlit, ndist), D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), UP(D.Dl, Wg.lA, D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), Wg.lA(D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), A, Wg.Q.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), hA0), s57 => k57 => F_ct_lens.v(A, s57, nlit, ndist, k57))
+      Lb.BIND(D.Dl, Array<U32> & Bool, v => {Wg.lA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s56 => F.ct_lens(s56, nlit, ndist), D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), UP(D.Dl, Wg.lA, D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), Wg.lA(D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), A, Wg.Q.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), hA0), s56 => k56 => F_ct_lens.v(A, s56, nlit, ndist, k56))
 
 def F_ct_hclen.v(-A: Array<U32>, r: D.Br & U32, +nlit: U32, +ndist: U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_hclen(r, nlit, ndist)):
   match r:
     case (br, +hclen):
-      Lb.BIND(D.Dy, Array<U32> & Bool, v => {Wg.yA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s58 => F.ct_body(s58, nlit, ndist), D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), UP(D.Dy, Wg.yA, D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), Wg.yA(D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), A, Wg.Q.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), hA0), s58 => k58 => F_ct_body.v(A, s58, nlit, ndist, k58))
+      Lb.BIND(D.Dy, Array<U32> & Bool, v => {Wg.yA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s57 => F.ct_body(s57, nlit, ndist), D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), UP(D.Dy, Wg.yA, D.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), Wg.yA(D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), A, Wg.Q.cl_lens(U32.to_nat((hclen + 4 : U32)), D.Dy{br, Array.new(U32, 5n, 0), 0, 0, 0}), hA0), s57 => k57 => F_ct_body.v(A, s57, nlit, ndist, k57))
 
 def F_ct_hdist.v(-A: Array<U32>, r: D.Br & U32, +nlit: U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_hdist(r, nlit)):
   match r:
     case (br, +hdist):
-      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s59 => F.ct_hclen(s59, nlit, (hdist + 1 : U32)), D.br_bits(4n, br), UP(D.Br & U32, Wg.pA, D.br_bits(4n, br), Wg.bA(br), A, Wg.Q.br_bits(4n, br), hA0), s59 => k59 => F_ct_hclen.v(A, s59, nlit, (hdist + 1 : U32), k59))
+      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s58 => F.ct_hclen(s58, nlit, (hdist + 1 : U32)), D.br_bits(4n, br), UP(D.Br & U32, Wg.pA, D.br_bits(4n, br), Wg.bA(br), A, Wg.Q.br_bits(4n, br), hA0), s58 => k58 => F_ct_hclen.v(A, s58, nlit, (hdist + 1 : U32), k58))
 
 def F_ct_hlit.v(-A: Array<U32>, r: D.Br & U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_hlit(r)):
   match r:
     case (br, +hlit):
-      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s60 => F.ct_hdist(s60, (hlit + 257 : U32)), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s60 => k60 => F_ct_hdist.v(A, s60, (hlit + 257 : U32), k60))
+      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s59 => F.ct_hdist(s59, (hlit + 257 : U32)), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s59 => k59 => F_ct_hdist.v(A, s59, (hlit + 257 : U32), k59))
 
 def F_ct_hd.v(-A: Array<U32>, r: D.Br & U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_hd(r)):
   match r:
     case (br, +hd):
-      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s61 => F.ct_hlit(s61), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s61 => k61 => F_ct_hlit.v(A, s61, k61))
+      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s60 => F.ct_hlit(s60), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s60 => k60 => F_ct_hlit.v(A, s60, k60))
 
 def F_ct_at.v(-A: Array<U32>, r: Array<U32> & U32, +q: U32, +n: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.ct_at(r, q, n)):
   match r:
     case (a, +x):
       +j = (q .&. 7 : U32)
-      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s62 => F.ct_hd(s62), D.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), UP(D.Br & U32, Wg.pA, D.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), Wg.bA(D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), A, Wg.Q.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), hA0), s62 => k62 => F_ct_hd.v(A, s62, k62))
+      Lb.BIND(D.Br & U32, Array<U32> & Bool, v => {Wg.pA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s61 => F.ct_hd(s61), D.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), UP(D.Br & U32, Wg.pA, D.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), Wg.bA(D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), A, Wg.Q.br_bits(3n, D.Br{a, ((q >> 3n) + 1 : U32), n, U32.shrn(x, U32.to_nat(j)), (8 - j : U32)}), hA0), s61 => k61 => F_ct_hd.v(A, s61, k61))
 
 def F_codes_ok.v(-A: Array<U32>, a: Array<U32>, +q: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(Array<U32> & Bool, v => {Wg.mA(v) == A : Array<U32>}, F.codes_ok(a, q, n)):
-  Lb.BIND(Array<U32> & U32, Array<U32> & Bool, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s63 => F.ct_at(s63, q, n), Words.byte_at(a, (q >> 3n : U32)), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, (q >> 3n : U32)), a, A, Wg.Q.byte(a, (q >> 3n : U32)), hA0), s63 => k63 => F_ct_at.v(A, s63, q, n, k63))
+  Lb.BIND(Array<U32> & U32, Array<U32> & Bool, v => {Wg.rA(v) == A : Array<U32>}, v => {Wg.mA(v) == A : Array<U32>}, s62 => F.ct_at(s62, q, n), Words.byte_at(a, (q >> 3n : U32)), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, (q >> 3n : U32)), a, A, Wg.Q.byte(a, (q >> 3n : U32)), hA0), s62 => k62 => F_ct_at.v(A, s62, q, n, k62))
 
 def F_sc_full.v(-A: Array<U32>, r: Array<U32> & Bool, t: Array<U32>, +q: U32, +m: U32, +hA0: {Wg.mA(r) == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_full(r, t, q, m)):
   match r:
@@ -864,7 +906,7 @@ def F_sc_full.v(-A: Array<U32>, r: Array<U32> & Bool, t: Array<U32>, +q: U32, +m
 def F_sc_ok.v(-A: Array<U32>, ok: Bool, a: Array<U32>, t: Array<U32>, +q: U32, +m: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_ok(ok, a, t, q, m, n)):
   match ok:
     case True{}:
-      Lb.BIND(Array<U32> & Bool, F.Sc, v => {Wg.mA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s64 => F.sc_full(s64, t, q, m), F.codes_ok(a, q, n), F_codes_ok.v(A, a, q, n, hA0), s64 => k64 => F_sc_full.v(A, s64, t, q, m, k64))
+      Lb.BIND(Array<U32> & Bool, F.Sc, v => {Wg.mA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s63 => F.sc_full(s63, t, q, m), F.codes_ok(a, q, n), F_codes_ok.v(A, a, q, n, hA0), s63 => k63 => F_sc_full.v(A, s63, t, q, m, k63))
     case False{}:
       Lb.RET(F.Sc, v => {cA(v) == A : Array<U32>}, F.Sc{a, t, (q + 1 : U32), (m >> 1n : U32), F.none(), False{}}, hA0)
 
@@ -882,18 +924,18 @@ def F_sc_w2.v(-A: Array<U32>, r: Array<U32> & U32, t: Array<U32>, +q: U32, +v: U
 def F_sc_w1.v(-A: Array<U32>, r: Array<U32> & U32, t: Array<U32>, +q: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_w1(r, t, q)):
   match r:
     case (a, +v):
-      Lb.BIND(Array<U32> & U32, F.Sc, v => {Wg.rA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s65 => F.sc_w2(s65, t, q, v), Array.get(U32, a, ((q >> 5n) + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, ((q >> 5n) + 1 : U32)), a, A, Wg.Q.get(a, ((q >> 5n) + 1 : U32)), hA0), s65 => k65 => F_sc_w2.v(A, s65, t, q, v, k65))
+      Lb.BIND(Array<U32> & U32, F.Sc, v => {Wg.rA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s64 => F.sc_w2(s64, t, q, v), Array.get(U32, a, ((q >> 5n) + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, ((q >> 5n) + 1 : U32)), a, A, Wg.Q.get(a, ((q >> 5n) + 1 : U32)), hA0), s64 => k64 => F_sc_w2.v(A, s64, t, q, v, k64))
 
 def F_sc_word.v(-A: Array<U32>, end: Bool, a: Array<U32>, t: Array<U32>, +q: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_word(end, a, t, q)):
   match end:
     case True{}:
       Lb.RET(F.Sc, v => {cA(v) == A : Array<U32>}, F.Sc{a, t, q, 0, F.none(), True{}}, hA0)
     case False{}:
-      Lb.BIND(Array<U32> & U32, F.Sc, v => {Wg.rA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s66 => F.sc_w1(s66, t, q), Array.get(U32, a, (q >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (q >> 5n : U32)), a, A, Wg.Q.get(a, (q >> 5n : U32)), hA0), s66 => k66 => F_sc_w1.v(A, s66, t, q, k66))
+      Lb.BIND(Array<U32> & U32, F.Sc, v => {Wg.rA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s65 => F.sc_w1(s65, t, q), Array.get(U32, a, (q >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (q >> 5n : U32)), a, A, Wg.Q.get(a, (q >> 5n : U32)), hA0), s65 => k65 => F_sc_w1.v(A, s65, t, q, k65))
 
 def F_sc_cand.v(-A: Array<U32>, +z: Nat, a: Array<U32>, t: Array<U32>, +q: U32, +m: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_cand(z, a, t, q, m, n)):
   +p = (q + U32.from_nat(z) : U32)
-  Lb.BIND(F.Pr, F.Sc, v => {pA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s67 => F.sc_pre(s67, p, U32.shrn(m, z), n), F.pre_ok(a, t, p), F_pre_ok.v(A, a, t, p, hA0), s67 => k67 => F_sc_pre.v(A, s67, p, U32.shrn(m, z), n, k67))
+  Lb.BIND(F.Pr, F.Sc, v => {pA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s66 => F.sc_pre(s66, p, U32.shrn(m, z), n), F.pre_ok(a, t, p), F_pre_ok.v(A, a, t, p, hA0), s66 => k66 => F_sc_pre.v(A, s66, p, U32.shrn(m, z), n, k66))
 
 def F_sc_step.v(-A: Array<U32>, zero: Bool, a: Array<U32>, t: Array<U32>, +q: U32, +m: U32, +end: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Sc, v => {cA(v) == A : Array<U32>}, F.sc_step(zero, a, t, q, m, end, n)):
   match zero:
@@ -912,7 +954,7 @@ def F_sc_loop.v(-A: Array<U32>, fuel: Nat, st: F.Sc, +end: U32, +n: U32, +hA0: {
         case True{}:
           Lb.RET(F.Sc, v => {cA(v) == A : Array<U32>}, F.Sc{a, t, q, m, key, True{}}, hA0)
         case False{}:
-          Lb.BIND(F.Sc, F.Sc, v => {cA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s68 => F.sc_loop(p, s68, end, n), F.sc_step(U32.is_eq(m, 0), a, t, q, m, end, n), F_sc_step.v(A, U32.is_eq(m, 0), a, t, q, m, end, n, hA0), s68 => k68 => F_sc_loop.v(A, p, s68, end, n, k68))
+          Lb.BIND(F.Sc, F.Sc, v => {cA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s67 => F.sc_loop(p, s67, end, n), F.sc_step(U32.is_eq(m, 0), a, t, q, m, end, n), F_sc_step.v(A, U32.is_eq(m, 0), a, t, q, m, end, n, hA0), s67 => k67 => F_sc_loop.v(A, p, s67, end, n, k67))
 
 def F_sc_fin.v(-A: Array<U32>, st: F.Sc, +hA0: {cA(st) == A : Array<U32>}) -> Lb.VP(F.Fd, v => {kA(v) == A : Array<U32>}, F.sc_fin(st)):
   match st:
@@ -931,7 +973,7 @@ def F_hd_ok.v(-A: Array<U32>, r: Array<U32> & Bool, +w: U32, +q: U32, +n: U32, +
 def F_hd_fit.v(-A: Array<U32>, fit: Bool, a: Array<U32>, +w: U32, +p: U32, +q: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Hd, v => {hA(v) == A : Array<U32>}, F.hd_fit(fit, a, w, p, q, n)):
   match fit:
     case True{}:
-      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s69 => F.hd_ok(s69, w, q, n), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s69 => k69 => F_hd_ok.v(A, s69, w, q, n, k69))
+      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s68 => F.hd_ok(s68, w, q, n), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s68 => k68 => F_hd_ok.v(A, s68, w, q, n, k68))
     case False{}:
       Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 
@@ -945,7 +987,7 @@ def F_hd_magic.v(-A: Array<U32>, r: Array<U32> & Bool, +w: U32, +p: U32, +n: U32
     case (a, ok):
       match ok:
         case True{}:
-          Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s70 => F.hd_body(s70, w, p, n), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s70 => k70 => F_hd_body.v(A, s70, w, p, n, k70))
+          Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s69 => F.hd_body(s69, w, p, n), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s69 => k69 => F_hd_body.v(A, s69, w, p, n, k69))
         case False{}:
           Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 
@@ -953,7 +995,7 @@ def F_hd_try.v(-A: Array<U32>, some: Bool, a: Array<U32>, +w: U32, +i: U32, +h: 
   match some:
     case True{}:
       +p = ((i << 2n) + (U32.from_nat(U32.ctz(h)) >> 3n) : U32)
-      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s71 => F.hd_magic(s71, w, p, n), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s71 => k71 => F_hd_magic.v(A, s71, w, p, n, k71))
+      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s70 => F.hd_magic(s70, w, p, n), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s70 => k70 => F_hd_magic.v(A, s70, w, p, n, k70))
     case False{}:
       Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 
@@ -972,7 +1014,7 @@ def F_hd_loop.v(-A: Array<U32>, k: Nat, st: F.Hd, +i: U32, +n: U32, +hA0: {hA(st
         case True{}:
           Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, v, key, True{}}, hA0)
         case False{}:
-          Lb.BIND(F.Hd, F.Hd, v => {hA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s72 => F.hd_loop(p, s72, (i + 1 : U32), n), F.hd_step(Array.get(U32, a, (i + 1 : U32)), v, i, n), Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s73 => F.hd_step(s73, v, i, n), Array.get(U32, a, (i + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (i + 1 : U32)), a, A, Wg.Q.get(a, (i + 1 : U32)), hA0), s73 => k73 => F_hd_step.v(A, s73, v, i, n, k73)), s72 => k72 => F_hd_loop.v(A, p, s72, (i + 1 : U32), n, k72))
+          Lb.BIND(F.Hd, F.Hd, v => {hA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s71 => F.hd_loop(p, s71, (i + 1 : U32), n), F.hd_step(Array.get(U32, a, (i + 1 : U32)), v, i, n), Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s72 => F.hd_step(s72, v, i, n), Array.get(U32, a, (i + 1 : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (i + 1 : U32)), a, A, Wg.Q.get(a, (i + 1 : U32)), hA0), s72 => k72 => F_hd_step.v(A, s72, v, i, n, k72)), s71 => k71 => F_hd_loop.v(A, p, s71, (i + 1 : U32), n, k71))
 
 def F_hd_fin.v(-A: Array<U32>, h: F.Hd, +key: U32, +hA0: {hA(h) == A : Array<U32>}) -> Lb.VP(F.Fd, v => {kA(v) == A : Array<U32>}, F.hd_fin(h, key)):
   match h:
@@ -982,15 +1024,15 @@ def F_hd_fin.v(-A: Array<U32>, h: F.Hd, +key: U32, +hA0: {hA(h) == A : Array<U32
 def F_hd_first.v(-A: Array<U32>, r: Array<U32> & U32, +from: U32, +to: U32, +n: U32, +key: U32, +hA0: {Wg.rA(r) == A : Array<U32>}) -> Lb.VP(F.Fd, v => {kA(v) == A : Array<U32>}, F.hd_first(r, from, to, n, key)):
   match r:
     case (a, +v):
-      Lb.BIND(F.Hd, F.Fd, v => {hA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s74 => F.hd_fin(s74, key), F.hd_loop(U32.to_nat((((to + 31) >> 5n) - (from >> 5n) : U32)), F.Hd{a, v, F.none(), False{}}, (from >> 5n : U32), n), F_hd_loop.v(A, U32.to_nat((((to + 31) >> 5n) - (from >> 5n) : U32)), F.Hd{a, v, F.none(), False{}}, (from >> 5n : U32), n, hA0), s74 => k74 => F_hd_fin.v(A, s74, key, k74))
+      Lb.BIND(F.Hd, F.Fd, v => {hA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s73 => F.hd_fin(s73, key), F.hd_loop(U32.to_nat((((to + 31) >> 5n) - (from >> 5n) : U32)), F.Hd{a, v, F.none(), False{}}, (from >> 5n : U32), n), F_hd_loop.v(A, U32.to_nat((((to + 31) >> 5n) - (from >> 5n) : U32)), F.Hd{a, v, F.none(), False{}}, (from >> 5n : U32), n, hA0), s73 => k73 => F_hd_fin.v(A, s73, key, k73))
 
 def F_with_hd.v(-A: Array<U32>, f: F.Fd, +from: U32, +end: U32, +n: U32, +hA0: {kA(f) == A : Array<U32>}) -> Lb.VP(F.Fd, v => {kA(v) == A : Array<U32>}, F.with_hd(f, from, end, n)):
   match f:
     case F.Fd{a, +key}:
-      Lb.BIND(Array<U32> & U32, F.Fd, v => {Wg.rA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s75 => F.hd_first(s75, from, D.pick(U32.is_lt(key, end), key, end), n, key), Array.get(U32, a, (from >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (from >> 5n : U32)), a, A, Wg.Q.get(a, (from >> 5n : U32)), hA0), s75 => k75 => F_hd_first.v(A, s75, from, D.pick(U32.is_lt(key, end), key, end), n, key, k75))
+      Lb.BIND(Array<U32> & U32, F.Fd, v => {Wg.rA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s74 => F.hd_first(s74, from, D.pick(U32.is_lt(key, end), key, end), n, key), Array.get(U32, a, (from >> 5n : U32)), UP(Array<U32> & U32, Wg.rA, Array.get(U32, a, (from >> 5n : U32)), a, A, Wg.Q.get(a, (from >> 5n : U32)), hA0), s74 => k74 => F_hd_first.v(A, s74, from, D.pick(U32.is_lt(key, end), key, end), n, key, k74))
 
 def F_find.v(-A: Array<U32>, a: Array<U32>, +from: U32, +end: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Fd, v => {kA(v) == A : Array<U32>}, F.find(a, from, end, n)):
-  Lb.BIND(F.Fd, F.Fd, v => {kA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s76 => F.with_hd(s76, from, end, n), F.sc_fin(F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), end, n)), Lb.BIND(F.Sc, F.Fd, v => {cA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s77 => F.sc_fin(s77), F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), end, n), Lb.BIND(F.Sc, F.Sc, v => {cA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s78 => F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), s78, end, n), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), F_sc_word.v(A, U32.is_le(end, from), a, F.kr_tab(), from, hA0), s78 => k78 => F_sc_loop.v(A, U32.to_nat((2 * (end - from) + 64 : U32)), s78, end, n, k78)), s77 => k77 => F_sc_fin.v(A, s77, k77)), s76 => k76 => F_with_hd.v(A, s76, from, end, n, k76))
+  Lb.BIND(F.Fd, F.Fd, v => {kA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s75 => F.with_hd(s75, from, end, n), F.sc_fin(F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), end, n)), Lb.BIND(F.Sc, F.Fd, v => {cA(v) == A : Array<U32>}, v => {kA(v) == A : Array<U32>}, s76 => F.sc_fin(s76), F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), end, n), Lb.BIND(F.Sc, F.Sc, v => {cA(v) == A : Array<U32>}, v => {cA(v) == A : Array<U32>}, s77 => F.sc_loop(U32.to_nat((2 * (end - from) + 64 : U32)), s77, end, n), F.sc_word(U32.is_le(end, from), a, F.kr_tab(), from), F_sc_word.v(A, U32.is_le(end, from), a, F.kr_tab(), from, hA0), s77 => k77 => F_sc_loop.v(A, U32.to_nat((2 * (end - from) + 64 : U32)), s77, end, n, k77)), s76 => k76 => F_sc_fin.v(A, s76, k76)), s75 => k75 => F_with_hd.v(A, s75, from, end, n, k75))
 
 # A region's view
 # ---------------

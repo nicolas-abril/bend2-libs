@@ -81,20 +81,60 @@ def WHS(r: D.Br & U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wh_s
     case (br, +len):
       WHL(D.br_bitsx(16n, br), out, pos, len, last)
 
+def WKK(ok: Bool, -ll: Array<U32>, -dl: Array<U32>, -br: D.Br, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_kk(ok, ll, dl, br, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def WKL(a: Array<U32> & Bool, b: Array<U32> & Bool, -br: D.Br, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_kl(a, b, br, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match a:
+    case (ll, +okl):
+      match b:
+        case (dl, +okd):
+          WKK(Bool.and(okl, okd), ll, dl, br, nlit, ndist, out, pos, last)
+
 def WDS(r: Array<U32> & Array<U32>, -br: D.Br, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_dist(r, br, nlit, ndist, out, pos, last)) == False{} : Bool}:
   match r:
     case (ll, dl):
-      {==}
+      WKL(D.code_ok(ll, nlit), D.code_ok(dl, ndist), br, nlit, ndist, out, pos, last)
 
 def WDT(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_tables(r, nlit, ndist, out, pos, last)) == False{} : Bool}:
   match r:
     case (br, lens):
       WDS(D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, out, pos, last)
 
+def WDE2(ok: Bool, br: D.Br, lens: Array<U32>, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_endc(ok, br, lens, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      WDT((br, lens), nlit, ndist, out, pos, last)
+    case False{}:
+      {==}
+
+def WDE(st: D.Dl, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_end(st, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match st:
+    case D.Dl{dy, h, +more}:
+      match dy:
+        case D.Dy{br, lens, +i, +n, +prev}:
+          WDE2(U32.is_eq(i, n), br, lens, nlit, ndist, out, pos, last)
+
+def WCK(ok: Bool, cl_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_clk(ok, cl_lens, br, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      WDE(D.rl_loopc(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), nlit, ndist, out, pos, last)
+    case False{}:
+      {==}
+
+def WCL(r: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_cl(r, br, nlit, ndist, out, pos, last)) == False{} : Bool}:
+  match r:
+    case (cl_lens, +ok):
+      WCK(ok, cl_lens, br, nlit, ndist, out, pos, last)
+
 def WDB(cl: D.Dy, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_body(cl, nlit, ndist, out, pos, last)) == False{} : Bool}:
   match cl:
     case D.Dy{br, cl_lens, +i, +k, +prev}:
-      WDT(D.dy_lens(D.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, out, pos, last)
+      WCL(D.code_ok(cl_lens, 19), br, nlit, ndist, out, pos, last)
 
 def WDC(r: D.Br & U32, +nlit: U32, +ndist: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_hclen(r, nlit, ndist, out, pos, last)) == False{} : Bool}:
   match r:

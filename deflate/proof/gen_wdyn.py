@@ -86,22 +86,28 @@ BR2 = inner[:-len(", " + VV)]
 WN = "W.wd_nlit(%%s, %s, %s, %s, at, fin)" % (BR2, VV, OUTA)
 wterms[k + 1:k + 1] = [WN % "True{}"]
 wproofs[k:k + 1] = [cong("Bool", "W.Wz", lam(WN % "z"), "U32.is_lt(%s, 30)" % VV, "True{}", "hl30(nl, h287)"), "{==}"]
-# WDK=k (bisecting): the chain cut at term k, as gen_hdyn's DBK=k
-NAME = "WDH"
-if os.environ.get("WDK"):
-    k = int(os.environ["WDK"])
-    wterms, wproofs, NAME = wterms[:k + 1], wproofs[:k], "WDT"
-body = chain("W.Wz", wterms, wproofs)
-concl = eqT(wterms[0], wterms[-1], "W.Wz")
+# the checks of the code-length code, the run-length loop and the two codes
+# (window.bend's wd_cl, wd_end, wd_kl) pass: wko.bend's KO on the three
+# usable codes; the checked loop (RLLc, below) from prev 16, which the first
+# token (no repeat: stream.bend's r16) never reads, ends with i == n
+def let(nm):
+    pre_ = "  +%s = " % nm
+    v = [x for x in L if x.startswith(pre_)]
+    assert len(v) == 1, nm
+    return v[0][len(pre_):]
 
 
-# the parameters the rest needs
+def args(call, f):
+    assert call.startswith(f + "(") and call.endswith(")"), call[:60]
+    return split_params(call[len(f) + 1:-1])
+
+
 def split_params(p):
     res, depth, cur = [], 0, ""
-    for ch in p:
+    for i, ch in enumerate(p):
         if ch in "({<":
             depth += 1
-        elif ch in ")}>":
+        elif ch in ")}" or (ch == ">" and p[i - 1] not in "=-"):
             depth -= 1
         if ch == "," and depth == 0:
             res.append(cur.strip())
@@ -112,7 +118,69 @@ def split_params(p):
     return res
 
 
-params = split_params(DBP) + ["+h287: {Nat.is_lt(nl, 287n) == True{} : Bool}"]
+AB = "Array<U32> & Bool"
+BA = "D.Br & Array<U32>"
+LU = "List<&2, U32>"
+CT, TOT, AS, ALL = ns["CT"], ns["TOT"], ns["AS"], ns["ALL"]
+F2 = "U32.to_nat((%s + 1 : U32))" % TOT
+r5 = ns["r5"]
+BR5 = "Hb.BR(d, rs, n, %s)" % r5
+BR6 = "Hb.BR(d, rs, n, %s)" % r6
+A9, A5 = "Arr.AR.toArr(%s)" % T9, "Arr.AR.toArr(%s)" % T5
+REST = "%s, %s, Arr.AR.toArr(Pk.packr(e, os)), at, fin)" % (NL, ND)
+hb = args(let("hbc"), "T.HB")
+L.append("  +kC = Ko.KO(5n, {==}, %s, %s, cl, %s, Q, hQ, w10, %s, 19, %s)" % (hb[3], hb[4], hb[6], hb[8], hb[11]))
+hb = args(let("hbL"), "T.HB")
+L.append("  +kL = Ko.KO(9n, {==}, %s, %s, lit, %s, Q, hQ, w13, %s, %s, %s)" % (hb[3], hb[4], hb[6], hb[8], hb[10], hb[11]))
+hb = args(let("hbD"), "T.HB")
+L.append("  +kD = Ko.KO(5n, {==}, %s, %s, dst, %s, Q, hQ, w14, %s, %s, %s)" % (hb[3], hb[4], hb[6], hb[8], hb[10], hb[11]))
+ra = args(let("rle_"), "RLL.eq")
+i0, ih_ = ra.index("[]"), ra.index("hinv")
+assert ra[i0 + 1] == "0" and ra[i0 + 3] == "0" and ra[i0 + 2] == TOT
+ra[i0 + 3], ra[ih_] = "16", "hinv16"
+ra.append("w7")
+L.append("  +hinv16 = Equal.trans(%s, rldA(%s, 16), rldA(%s, 0), %s, Ko.R16A(rle, hr16), hinv)" % (LU, AS, AS, ALL))
+L.append("  +rlce = RLLc.eq(%s)" % ", ".join(ra))
+L.append("  +rlcn = RLLc.n(%s)" % ", ".join(ra))
+DLc = lambda arr, h: "D.Dl{D.Dy{%s, %s, 0, %s, 16}, %s, True{}}" % (BR5, arr, TOT, h)
+WE = lambda arr, h: "W.wd_end(D.rl_loopc(%s, %s), %s" % (F2, DLc(arr, h), REST)
+HBC = "D.huf_build(Arr.AR.toArr(%s), 19, D.KP{})" % CT
+HFC = "Hb.HF(%s, cl, 19)" % CT
+TR0 = "Arr.AR.toArr(Hh.Tr(9n, []))"
+LS0 = "Arr.AR.toArr(Hh.Tr(9n, rlS(%s, [], 0)))" % AS
+L.append("  +hrl = Equal.trans(%s, D.dy_lens(D.rl_loopc(%s, %s)), (%s, Arr.AR.toArr(Hh.Tr(9n, rlS(%s, [], 16)))), (%s, %s), rlce, Equal.cong(%s, %s, z => (%s, Arr.AR.toArr(Hh.Tr(9n, z))), rlS(%s, [], 16), rlS(%s, [], 0), Ko.R16S(rle, hr16, [])))" % (
+    BA, F2, DLc(TR0, HFC), BR6, AS, BR6, LS0, LU, BA, BR6, AS, AS))
+k = [i for i, t in enumerate(wterms) if t.startswith("W.wd_body(D.Dy{")]
+assert len(k) == 1 and wproofs[k[0]] == "{==}"
+k = k[0]
+assert all(t.startswith("W.wd_tables(D.dy_lens(D.rl_loop(") for t in wterms[k + 1:k + 4])
+assert wterms[k + 4] == "W.wd_tables((%s, %s), %s" % (BR6, LS0, REST), wterms[k + 4][:200]
+WCL = lambda c: "W.wd_cl(%s, %s, %s" % (c, BR5, REST)
+wterms[k + 1:k + 4] = [WCL("D.code_ok(Arr.AR.toArr(%s), 19)" % CT), WCL("(Arr.AR.toArr(%s), True{})" % CT),
+                       WE("Array.new(U32, 9n, 0)", HBC), WE(TR0, HBC), WE(TR0, HFC)]
+wproofs[k:k + 4] = ["{==}", cong(AB, "W.Wz", lam(WCL("z")), "D.code_ok(Arr.AR.toArr(%s), 19)" % CT, "(Arr.AR.toArr(%s), True{})" % CT, "kC"), "{==}",
+                    cong("Array<U32>", "W.Wz", lam(WE("z", HBC)), "Array.new(U32, 9n, 0)", TR0, "Pk.Zt.new(9n)"),
+                    cong("D.Huf", "W.Wz", lam(WE(TR0, "z")), HBC, HFC, "hbc"),
+                    "Ko.WEND(D.rl_loopc(%s, %s), %s, %s, hrl, rlcn, %s" % (F2, DLc(TR0, HFC), BR6, LS0, REST)]
+k = [i for i, t in enumerate(wterms) if t.startswith("W.wd_dist((")]
+assert len(k) == 1 and wproofs[k[0]] == "{==}"
+k = k[0]
+assert wterms[k] == "W.wd_dist((%s, %s), %s, %s" % (A9, A5, BR6, REST), wterms[k][:300]
+KL = lambda a, b: "W.wd_kl(%s, %s, %s, %s" % (a, b, BR6, REST)
+wterms[k + 1:k + 1] = [KL("D.code_ok(%s, %s)" % (A9, NL), "D.code_ok(%s, %s)" % (A5, ND)), KL("(%s, True{})" % A9, "D.code_ok(%s, %s)" % (A5, ND)), KL("(%s, True{})" % A9, "(%s, True{})" % A5)]
+wproofs[k:k + 1] = ["{==}", cong(AB, "W.Wz", lam(KL("z", "D.code_ok(%s, %s)" % (A5, ND))), "D.code_ok(%s, %s)" % (A9, NL), "(%s, True{})" % A9, "kL"),
+                    cong(AB, "W.Wz", lam(KL("(%s, True{})" % A9, "z")), "D.code_ok(%s, %s)" % (A5, ND), "(%s, True{})" % A5, "kD"), "{==}"]
+# WDK=k (bisecting): the chain cut at term k, as gen_hdyn's DBK=k
+NAME = "WDH"
+if os.environ.get("WDK"):
+    k = int(os.environ["WDK"])
+    wterms, wproofs, NAME = wterms[:k + 1], wproofs[:k], "WDT"
+body = chain("W.Wz", wterms, wproofs)
+concl = eqT(wterms[0], wterms[-1], "W.Wz")
+
+
+# the parameters the rest needs
+params = split_params(DBP) + ["+h287: {Nat.is_lt(nl, 287n) == True{} : Bool}", "+hr16: {St.r16(rle) == True{} : Bool}"]
 pname = lambda p: p.split(":", 1)[0].strip().lstrip("+-")
 # hdyn's names, qualified
 hd = open(os.path.join(HERE, "hdyn.bend")).read()
@@ -142,6 +210,16 @@ def gen(NAME, concl, body):
 
 
 text = gen(NAME, concl, body)
+# hdyn's run-length loop lemma for the checked loop (gen_hdyn.py's gen_rll)
+k0 = len(ns["out"])
+ns["gen_rll"]("eq", True)
+ns["gen_rll"]("n", True)
+rllc = "".join(ns["out"][k0:])
+for nm in defs:
+    rllc = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\()" % re.escape(nm), "Hd." + nm, rllc)
+for nm in sorted(types, key=len, reverse=True):
+    rllc = re.sub(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_.(])" % re.escape(nm), "Hd." + nm, rllc)
+    rllc = re.sub(r"(?<![A-Za-z0-9_.])%s(?=\{)" % re.escape(nm), "Hd." + nm, rllc)
 # the reader after the header, and the tables (for the slices after it)
 EXTRA = [
     ("WDH.i", "{Hb.rinv(%s) == True{} : Bool}" % r6, "rli"),
@@ -181,6 +259,7 @@ import ./tables.bend as Tb
 import ./header.bend as Hh
 import ./hblock.bend as Hb
 import ./hdyn.bend as Hd
+import ./wko.bend as Ko
 import ../deflate.bend as D
 import ../window.bend as W
 import ../../proof-kit/nat.bend as Nt
@@ -201,6 +280,9 @@ def hty.dy(+fin: Bool) -> {U32.is_lt(Hd.hdx(fin), 6) == True{} : Bool}:
     case False{}:
       {==}
 
+# The checked run-length loop (D.rl_loopc) on well-formed tokens: hdyn's
+# RLL.eq, and the loop ends with i == n (n)
+""" + rllc + """
 # HLIT (nl - 257) is at most 29 when nl < 287
 def hl30(+nl: Nat, +h: {Nat.is_lt(nl, 287n) == True{} : Bool}) -> {U32.is_lt(U32.from_nat(Nat.sub(nl, 257n)), 30) == True{} : Bool}:
   +k = Nat.sub(nl, 257n)

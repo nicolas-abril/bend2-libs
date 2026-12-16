@@ -468,6 +468,34 @@ def Q.rl_loop(fuel: Nat, st: D.Dl) -> QT(D.Dl, lA, D.rl_loop(fuel, st), lA(st)):
         case True{}:
           SQ(D.Dl, D.Dl, lA, lA, s => D.rl_loop(p, s), D.rl_step(dy, h), yA(dy), Q.rl_step(dy, h), s => Q.rl_loop(p, s))
 
+def Q.rl_ok(ok: Bool, br: D.Br, h: D.Huf, lens: Array<U32>, +i: U32, +n: U32, +prev: U32, +v: U32) -> QT(D.Dl, lA, D.rl_ok(ok, br, h, lens, i, n, prev, v), bA(br)):
+  match ok:
+    case True{}:
+      SQ(D.Dy, D.Dl, yA, lA, s => D.dl_of(s, h), D.rl_run(U32.is_lt(v, 16), U32.is_eq(v, 16), U32.is_eq(v, 17), br, lens, i, n, prev, v), bA(br), Q.rl_run(U32.is_lt(v, 16), U32.is_eq(v, 16), U32.is_eq(v, 17), br, lens, i, n, prev, v), s => Q.dl_of(s, h))
+    case False{}:
+      (D.rl_ok(False{}, br, h, lens, i, n, prev, v), ({==}, {==}))
+
+def Q.rl_symc(d: D.Hd, lens: Array<U32>, +i: U32, +n: U32, +prev: U32) -> QT(D.Dl, lA, D.rl_symc(d, lens, i, n, prev), hA(d)):
+  match d:
+    case D.Hd{br, h, +sym}:
+      Q.rl_ok(U32.is_lt(sym, 19), br, h, lens, i, n, prev, sym)
+
+def Q.rl_stepc(st: D.Dy, h: D.Huf) -> QT(D.Dl, lA, D.rl_stepc(st, h), yA(st)):
+  match st:
+    case D.Dy{br, lens, +i, +n, +prev}:
+      SQ(D.Hd, D.Dl, hA, lA, s => D.rl_symc(s, lens, i, n, prev), D.huf_decode(br, h), bA(br), Q.huf_decode(br, h), s => Q.rl_symc(s, lens, i, n, prev))
+
+def Q.rl_loopc(fuel: Nat, st: D.Dl) -> QT(D.Dl, lA, D.rl_loopc(fuel, st), lA(st)):
+  match fuel, st:
+    case 0n, r:
+      (r, ({==}, {==}))
+    case 1n+(+p), D.Dl{dy, h, more}:
+      match more:
+        case False{}:
+          (D.rl_loopc(1n+p, D.Dl{dy, h, False{}}), ({==}, {==}))
+        case True{}:
+          SQ(D.Dl, D.Dl, lA, lA, s => D.rl_loopc(p, s), D.rl_stepc(dy, h), yA(dy), Q.rl_stepc(dy, h), s => Q.rl_loopc(p, s))
+
 def Q.dy_pair(dy: D.Dy) -> QT(D.Br & Array<U32>, qA, D.dy_pair(dy), yA(dy)):
   match dy:
     case D.Dy{br, lens, +i, +n, +prev}:

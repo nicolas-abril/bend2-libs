@@ -34,28 +34,71 @@ import ./lfg.bend as Fg
 def wdd2(@@IX, br: D.Br, lit: D.Huf, dst: D.Huf, @@OT, hl: Tb.HK(Tb.KS{}, Tb.KF{}, lit), hd: @@HT, @@OC) -> @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{lit, dst}}, last}>:
   Fg.HSW(@@ix, br, Tb.ANYB(br), D.Hs{lit, dst}, (hl, hd), @A(to), to, {==}, pos, last, c)
 
-def wdd1(@@IX, -a: Array<U32>, ha: Tb.TA<Tb.K0{}, a>, -b: Array<U32>, hb: Tb.TA<Tb.K0{}, b>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_dist((a, b), br, nlit, ndist, @A(to), pos, last)>:
+def wdd1(@@IX, -a: Array<U32>, ha: Tb.TA<Tb.K0{}, a>, -b: Array<U32>, hb: Tb.TA<Tb.K0{}, b>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_kk(True{}, a, b, br, nlit, ndist, @A(to), pos, last)>:
   match ha, hb:
     case Tb.TA{+ta, +qa, +h1}, Tb.TA{+tb, +qb, +h2}:
       %qa : @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{D.rich_build(_, nlit, False{}), D.rich_build(b, ndist, True{})}}, last}>
       %qb : @@ZR W.Wz{br, @A(to), pos, W.PHuf{D.Hs{D.rich_build(@A(ta), nlit, False{}), D.rich_build(_, ndist, True{})}}, last}>
       wdd2(@@ix, br, D.rich_build(@A(ta), nlit, False{}), D.rich_build(@A(tb), ndist, True{}), @@ot, Tb.RICHB(@A(ta), nlit, hn), Tb.ANYH(D.rich_build(@A(tb), ndist, True{})), c)
 
+# the two codes usable or not (window.bend's wd_kl)
+def wkk(ok: Bool, @@IX, -a: Array<U32>, ha: Tb.TA<Tb.K0{}, a>, -b: Array<U32>, hb: Tb.TA<Tb.K0{}, b>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_kk(ok, a, b, br, nlit, ndist, @A(to), pos, last)>:
+  match ok:
+    case True{}:
+      wdd1(@@ix, a, ha, b, hb, br, nlit, ndist, @@ot, hn, c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
+def wkl(@@IX, x: Array<U32> & Bool, y: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_kl(x, y, br, nlit, ndist, @A(to), pos, last)>:
+  match x:
+    case (a, +oka):
+      match y:
+        case (b, +okb):
+          wkk(Bool.and(oka, okb), @@ix, a, Tb.ANY(a), b, Tb.ANY(b), br, nlit, ndist, @@ot, hn, c)
+
 def wdd(@@IX, r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_dist(r, br, nlit, ndist, @A(to), pos, last)>:
   match r:
     case (a, b):
-      wdd1(@@ix, a, Tb.ANY(a), b, Tb.ANY(b), br, nlit, ndist, @@ot, hn, c)
+      wkl(@@ix, D.code_ok(a, nlit), D.code_ok(b, ndist), br, nlit, ndist, @@ot, hn, c)
 
 def wdt(@@IX, r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_tables(r, nlit, ndist, @A(to), pos, last)>:
   match r:
     case (br, lens):
       wdd(@@ix, D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, @@ot, hn, c)
 
+# the run-length loop's end: i == n (window.bend's wd_end)
+def wdec(ok: Bool, @@IX, br: D.Br, lens: Array<U32>, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_endc(ok, br, lens, nlit, ndist, @A(to), pos, last)>:
+  match ok:
+    case True{}:
+      wdt(@@ix, (br, lens), nlit, ndist, @@ot, hn, c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
+def wde(@@IX, st: D.Dl, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_end(st, nlit, ndist, @A(to), pos, last)>:
+  match st:
+    case D.Dl{dy, h, +more}:
+      match dy:
+        case D.Dy{br, lens, +i, +n, +prev}:
+          wdec(U32.is_eq(i, n), @@ix, br, lens, nlit, ndist, @@ot, hn, c)
+
+# the code-length code usable or not (window.bend's wd_cl)
+def wck(ok: Bool, @@IX, cl_lens: Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_clk(ok, cl_lens, br, nlit, ndist, @A(to), pos, last)>:
+  match ok:
+    case True{}:
+      +total = U32.add(nlit, ndist)
+      wde(@@ix, D.rl_loopc(U32.to_nat(U32.add(total, 1)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 16}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), nlit, ndist, @@ot, hn, c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
+def wcl(@@IX, r: Array<U32> & Bool, br: D.Br, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_cl(r, br, nlit, ndist, @A(to), pos, last)>:
+  match r:
+    case (cl_lens, +ok):
+      wck(ok, @@ix, cl_lens, br, nlit, ndist, @@ot, hn, c)
+
 def wdb(@@IX, cl: D.Dy, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_body(cl, nlit, ndist, @A(to), pos, last)>:
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
-      +total = U32.add(nlit, ndist)
-      wdt(@@ix, D.dy_lens(D.rl_loop(U32.to_nat(U32.add(total, 1)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, @@ot, hn, c)
+      wcl(@@ix, D.code_ok(cl_lens, 19), br, nlit, ndist, @@ot, hn, c)
 
 def wdc(@@IX, r: D.Br & U32, +nlit: U32, +ndist: U32, @@OT, @@HN, @@OC) -> @@ZR W.wd_hclen(r, nlit, ndist, @A(to), pos, last)>:
   match r:

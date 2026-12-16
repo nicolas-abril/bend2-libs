@@ -35,6 +35,7 @@ import ./proof/gq8.bend as Gq8
 import ./proof/gv1.bend as Gv1
 import ./proof/gu2.bend as Gu2
 import ./proof/gu4.bend as Gu4
+import ./proof/gucor.bend as Gcr
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

@@ -450,7 +450,13 @@ def st0(r, ls, iU, prev, more):
     return "D.Dl{D.Dy{Hb.BR(d, rs, n, %s), Arr.AR.toArr(Hh.Tr(9n, %s)), %s, tU, %s}, %s, %s}" % (r, ls, iU, prev, HFc, more)
 
 
-def rl_concl(which, fuel, as_):
+def rl_concl(which, fuel, as_, chk=False):
+    if chk:
+        lp = "D.dy_lens(D.rl_loopc(%s, %s))" if which == "eq" else "Ko.dl_ieq(D.rl_loopc(%s, %s))"
+        lp = lp % (fuel, st0("r", "ls", "iU", "prev", T))
+        if which == "eq":
+            return "{%s == (Hb.BR(d, rs, n, rlR(%s, rs, l, r)), Arr.AR.toArr(Hh.Tr(9n, rlS(%s, ls, prev)))) : D.Br & Array<U32>}" % (lp, as_, as_)
+        return "{%s == True{} : Bool}" % lp
     if which == "eq":
         return "{D.dy_lens(D.rl_loop(%s, %s)) == (Hb.BR(d, rs, n, rlR(%s, rs, l, r)), Arr.AR.toArr(Hh.Tr(9n, rlS(%s, ls, prev)))) : D.Br & Array<U32>}" % (fuel, st0("r", "ls", "iU", "prev", T), as_, as_)
     if which == "i":
@@ -460,20 +466,24 @@ def rl_concl(which, fuel, as_):
     return "{Hh.rrev(rlS(%s, ls, prev), []) == ALL : List<&2, U32>}" % as_
 
 
-def gen_rll(which):
-    nm = "RLL." + which
+# chk: window.bend's checked loop (D.rl_loopc, every symbol below 19:
+# RLLc.eq, and RLLc.n, the loop ends with i == n), for gen_wdyn.py
+def gen_rll(which, chk=False):
+    nm = ("RLLc." if chk else "RLL.") + which
     w = []
-    w.append("def %s(%s) -> %s:" % (nm, RLP, rl_concl(which, "fuel", "as")))
+    H19 = ", +h19: {Nat.is_eq(S.lenl(l), 19n) == True{} : Bool}" if chk else ""
+    WT = "Bool" if which == "n" else "D.Br & Array<U32>"
+    w.append("def %s(%s) -> %s:" % (nm, RLP + H19, rl_concl(which, "fuel", "as", chk)))
     w.append("  match fuel as:")
     w.append("    case 0n as:")
-    w.append("      Nt.nolt0(%s, lenA(as), hf)" % rl_concl(which, "0n", "as"))
+    w.append("      Nt.nolt0(%s, lenA(as), hf)" % rl_concl(which, "0n", "as", chk))
     w.append("    case 1n+(+p) Nil{}:")
     eN = chain("Nat", ["Pk.lenn(ls)", add("Pk.lenn(ls)", "0n"), "Pk.lenn(Hh.rrev(ls, []))", "Pk.lenn(ALL)", "N"], [
         sym("Nat", add("Pk.lenn(ls)", "0n"), "Pk.lenn(ls)", "Arr.C4.Nat.add_zero(Pk.lenn(ls))"),
         sym("Nat", "Pk.lenn(Hh.rrev(ls, []))", add("Pk.lenn(ls)", "0n"), "rrev.len(ls, [])"),
         cong(LU, "Nat", lam("Pk.lenn(z)"), "Hh.rrev(ls, [])", "ALL", "hinv"), "hlen"])
     hmN = trans("Bool", lt("N", "N"), lt("Pk.lenn(ls)", "N"), T, cong("Nat", "Bool", lam("Nat.is_lt(z, N)"), "N", "Pk.lenn(ls)", sym("Nat", "Pk.lenn(ls)", "N", eN)), "hm")
-    w.append("      Arr.C1.Bool.clash.tf(%s, %s)" % (rl_concl(which, "1n+p", "[]"), trans("Bool", T, lt("N", "N"), F, sym("Bool", lt("N", "N"), T, hmN), "Pk.lt.irrefl(N)")))
+    w.append("      Arr.C1.Bool.clash.tf(%s, %s)" % (rl_concl(which, "1n+p", "[]", chk), trans("Bool", T, lt("N", "N"), F, sym("Bool", lt("N", "N"), T, hmN), "Pk.lt.irrefl(N)")))
     w.append("    case 1n+(+p) Con{+a, +q}:")
     w.append("      match a:")
     w.append("        case RA{+s, +x, +c1, +c2, +c3}:")
@@ -602,43 +612,65 @@ def gen_rll(which):
                 "Arr.AR.u32.lt(%s, tU)" % iN, cong("Nat", "Bool", lam("Nat.is_lt(z, U32.to_nat(tU))"), "U32.to_nat(%s)" % iN, "Pk.lenn(%s)" % lsN, "hiU2"),
                 cong("Nat", "Bool", lam("Nat.is_lt(Pk.lenn(%s), z)" % lsN), "U32.to_nat(tU)", "N", "htU"), hNN])]
             # the chain
-            W = lambda z: "D.dy_lens(D.rl_loop(p, %s))" % z
+            if chk:
+                W = (lambda z: "Ko.dl_ieq(D.rl_loopc(p, %s))" % z) if which == "n" else (lambda z: "D.dy_lens(D.rl_loopc(p, %s))" % z)
+            else:
+                W = lambda z: "D.dy_lens(D.rl_loop(p, %s))" % z
             DLo = lambda c1_, c2_, c3_, v: "D.dl_of(D.rl_run(%s, %s, %s, Hb.BR(d, rs, n, %s), %s, iU, tU, prev, %s), %s)" % (c1_, c2_, c3_, r1, TA, v, HFc)
             DYn = "D.Dy{Hb.BR(d, rs, n, %s), Arr.AR.toArr(Hh.Tr(9n, %s)), %s, tU, %s}" % (rN, lsN, iN, pN)
-            X0 = "D.dy_lens(D.rl_loop(1n+p, %s))" % st0("r", "ls", "iU", "prev", T)
-            X1 = W("D.rl_sym(D.huf_decode(Hb.BR(d, rs, n, r), %s), %s, iU, tU, prev)" % (HFc, TA))
+            X0 = W(st0("r", "ls", "iU", "prev", T)).replace("(p, D.Dl{", "(1n+p, D.Dl{", 1)
+            RS_ = "D.rl_symc" if chk else "D.rl_sym"
+            X1 = W("%s(D.huf_decode(Hb.BR(d, rs, n, r), %s), %s, iU, tU, prev)" % (RS_, HFc, TA))
             HDv = "D.Hd{Hb.BR(d, rs, n, %s), %s, %s}" % (r1, HFc, SV)
-            X2 = W("D.rl_sym(%s, %s, iU, tU, prev)" % (HDv, TA))
+            X2 = W("%s(%s, %s, iU, tU, prev)" % (RS_, HDv, TA))
             cs = ["U32.is_lt(%s, 16)", "U32.is_eq(%s, 16)", "U32.is_eq(%s, 17)"]
             X3 = W(DLo(cs[0] % SV, cs[1] % SV, cs[2] % SV, SV))
             cur = [c % "s" for c in cs]
             X4 = W(DLo(cur[0], cur[1], cur[2], "s"))
-            terms = [X0, X1, X2, X3, X4]
-            proofs = ["{==}", cong("D.Hd", "D.Dy & D.Huf", lam("x"), "x", "x", "x")]  # placeholder replaced below
-            proofs = ["{==}", cong("D.Hd", "D.Br & Array<U32>", lam(W("D.rl_sym(z, %s, iU, tU, prev)" % TA)), "D.huf_decode(Hb.BR(d, rs, n, r), %s)" % HFc, HDv, "sye"), "{==}",
-                      cong("U32", "D.Br & Array<U32>", lam(W(DLo(cs[0] % "z", cs[1] % "z", cs[2] % "z", "z"))), SV, "s", "esv")]
+            proofs = ["{==}", cong("D.Hd", WT, lam(W("%s(z, %s, iU, tU, prev)" % (RS_, TA))), "D.huf_decode(Hb.BR(d, rs, n, r), %s)" % HFc, HDv, "sye"), "{==}"]
+            if chk:
+                # the symbol is a code-length symbol: live in l, 19 lengths
+                OK = lambda c, v: W("D.rl_ok(%s, Hb.BR(d, rs, n, %s), %s, %s, iU, tU, prev, %s)" % (c, r1, HFc, TA, v))
+                L += ["+hls = Arr.BP.and.l(Nat.is_lt(U32.to_nat(s), S.lenl(l)), Bool.not(Nat.is_eq(S.nth(l, U32.to_nat(s)), 0n)), hlv)",
+                      "+h19s = %s" % chain("Bool", ["U32.is_lt(s, 19)", lt("U32.to_nat(s)", "19n"), lt("U32.to_nat(s)", "S.lenl(l)"), T], [
+                          "Arr.AR.u32.lt(s, 19)", cong("Nat", "Bool", lam("Nat.is_lt(U32.to_nat(s), z)"), "19n", "S.lenl(l)", sym("Nat", "S.lenl(l)", "19n", "Pk.eq.true(S.lenl(l), 19n, h19)")), "hls"])]
+                terms = [X0, X1, X2, OK("U32.is_lt(%s, 19)" % SV, SV), OK("U32.is_lt(s, 19)", "s"), OK(T, "s"), X4]
+                proofs += [cong("U32", WT, lam(OK("U32.is_lt(z, 19)", "z")), SV, "s", "esv"), cong("Bool", WT, lam(OK("z", "s")), "U32.is_lt(s, 19)", T, "h19s"), "{==}"]
+            else:
+                terms = [X0, X1, X2, X3, X4]
+                proofs.append(cong("U32", WT, lam(W(DLo(cs[0] % "z", cs[1] % "z", cs[2] % "z", "z"))), SV, "s", "esv"))
             for i, (term, val, hc) in enumerate(conds):
                 lamb = list(cur)
                 lamb[i] = "z"
                 nxt = list(cur)
                 nxt[i] = val
-                proofs.append(cong("Bool", "D.Br & Array<U32>", lam(W(DLo(lamb[0], lamb[1], lamb[2], "s"))), term, val, hc))
+                proofs.append(cong("Bool", WT, lam(W(DLo(lamb[0], lamb[1], lamb[2], "s"))), term, val, hc))
                 cur = nxt
                 terms.append(W(DLo(cur[0], cur[1], cur[2], "s")))
             RR = "D.rl_run(%s, %s, %s, Hb.BR(d, rs, n, %s), %s, iU, tU, prev, s)" % (cur[0], cur[1], cur[2], r1, TA)
             terms.append(W("D.dl_of(%s, %s)" % (DYn, HFc)))
-            proofs.append(cong("D.Dy", "D.Br & Array<U32>", lam(W("D.dl_of(z, %s)" % HFc)), RR, DYn, RUN))
+            proofs.append(cong("D.Dy", WT, lam(W("D.dl_of(z, %s)" % HFc)), RR, DYn, RUN))
             DL0 = lambda m_: "D.Dl{%s, %s, %s}" % (DYn, HFc, m_)
             terms.append(W(DL0("U32.is_lt(%s, tU)" % iN)))
             proofs.append("{==}")
             terms.append(W(DL0(MORE)))
-            proofs.append(cong("Bool", "D.Br & Array<U32>", "c => " + W(DL0("c")), "U32.is_lt(%s, tU)" % iN, MORE, "hmore"))
+            proofs.append(cong("Bool", WT, "c => " + W(DL0("c")), "U32.is_lt(%s, tU)" % iN, MORE, "hmore"))
             FIN = "(Hb.BR(d, rs, n, rlR(%s, rs, l, %s)), Arr.AR.toArr(Hh.Tr(9n, rlS(%s, %s, %s))))" % (Q, rN, Q, lsN, pN)
-            ih = lambda wh: "RLL.%s(p, %s, %s, %s, %s, %s, %s, %s, tU, %s, N, hiU2, htU, hN, ALL, hinv2, hlen, hm2, hwq, R, hR, %s, hf)" % (wh, Q, TBA, RDA, rN, riN, lsN, iN, pN, rvN)
-            if which == "eq":
+            ih = lambda wh: "%s.%s(p, %s, %s, %s, %s, %s, %s, %s, tU, %s, N, hiU2, htU, hN, ALL, hinv2, hlen, hm2, hwq, R, hR, %s, hf%s)" % ("RLLc" if chk else "RLL", wh, Q, TBA, RDA, rN, riN, lsN, iN, pN, rvN, ", h19" if chk else "")
+            if chk and which == "n":
+                if Qk == "nil":
+                    terms.append("Ko.dl_ieq(%s)" % DL0(F))
+                    proofs.append(cong("D.Dl", "Bool", lam("Ko.dl_ieq(z)"), "D.rl_loopc(p, %s)" % DL0(F), DL0(F), "Ko.rlstopc(p, %s, %s)" % (DYn, HFc)))
+                    terms.append(T)
+                    proofs.append("Ko.ueq.nat(%s, tU, N, %s, htU)" % (iN, trans("Nat", "U32.to_nat(%s)" % iN, "Pk.lenn(%s)" % lsN, "N", "hiU2", eN2)))
+                else:
+                    terms.append(T)
+                    proofs.append(ih("n"))
+                body = chain("Bool", terms, proofs)
+            elif which == "eq":
                 if Qk == "nil":
                     terms.append("D.dy_lens(%s)" % DL0(F))
-                    proofs.append(cong("D.Dl", "D.Br & Array<U32>", lam("D.dy_lens(z)"), "D.rl_loop(p, %s)" % DL0(F), DL0(F), "rlstop(p, %s, %s)" % (DYn, HFc)))
+                    proofs.append(cong("D.Dl", "D.Br & Array<U32>", lam("D.dy_lens(z)"), "D.%s(p, %s)" % ("rl_loopc" if chk else "rl_loop", DL0(F)), DL0(F), "%s(p, %s, %s)" % ("Ko.rlstopc" if chk else "rlstop", DYn, HFc)))
                     terms.append(FIN)
                     proofs.append("{==}")
                 else:

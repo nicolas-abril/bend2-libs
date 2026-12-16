@@ -14,14 +14,14 @@ PROJ = {PU: ('Wg.rA', 0), PB: ('Wg.mA', 0), 'D.Br': ('Wg.bA', 0), BU: ('Wg.pA', 
         'Array<U32> & C.Xs': ('uA', 0), 'Fa.Fz': ('', 0), 'Fa.Fe': ('', 0), 'F.Fd': ('kA', 0), 'F.Pr': ('pA', 0), 'F.Sc': ('cA', 0), 'F.Hd': ('hA', 0)}
 DO = [('Fa', 'rf_got refill'), ('Fa', 'fz_copied'), ('Ln', 'fz_dist fz_dent fz_dref fz_len fz_sym fz_look fz_ref !loop sl_copied dist_fin dist_sym len_fin sym_run sym_step code_step !stop fl_in fl_try fl_inf fl_run fl_loop codes'),
       ('P', 'st_put st_byte st_copy st_word st_word_at st_words'),
-      ('W', 'avail bad wh_go wh_nlen wh_left wh_stored wd_dist wd_tables wd_body wd_hclen wd_hdist wd_nlit wd_hlit wh_run wh_type wh_head wc_of ws_of sl_head sl_keep sl_hd sl_last'),
+      ('W', 'avail bad wh_go wh_nlen wh_left wh_stored wd_kk wd_kl wd_dist wd_tables wd_endc wd_end wd_clk wd_cl wd_body wd_hclen wd_hdist wd_nlit wd_hlit wh_run wh_type wh_head wc_of ws_of sl_head sl_keep sl_hd sl_last'),
       ('P', 'wc_run sl_huf ws_run sl_sto'), ('SG', 'at_stop seg_pre st_go start_at'), ('P', 'seg'),
       ('Rr', 'at_byte hd_scan hd_hc hd_ok hd_fits hd_magic hd_at st_hdr'), ('F', 'b32_hi b32_lo bits32'),
       ('C', 'sl_put gr_go gr_go0 gr_bits mb_no mb_ok mb_rd mb_size mb_crc gr_at gr_of seg_gr unview'),
       ('F', 'pr_of pre_go pre_w pre_k pre_ok !ctend ct_dst ct_lit ct_lens ct_body ct_hclen ct_hdist ct_hlit ct_hd ct_at codes_ok sc_full sc_ok sc_pre sc_w2 sc_w1 sc_word sc_cand sc_step sc_loop sc_fin hd_ok hd_fit hd_body hd_magic hd_try hd_step hd_loop hd_fin hd_first with_hd find')]
 # gzwg's (and how it names them)
 GQ = {'Words.byte_at': ('byte', PU), 'Words.le32_at': ('le32', PU), 'Gz.magic_at': ('magic_at', PB), 'Gz.gz_body_at': ('gz_body_at', PU), 'Gz.hcrc_at': ('hcrc_at', PB)}
-for f, t in (('br_bits', BU), ('br_bitsx', BU), ('br_align', 'D.Br'), ('huf_rdec', 'D.Hd'), ('cl_lens', 'D.Dy'), ('rl_loop', 'D.Dl'), ('dy_lens', BA)): GQ['D.' + f] = (f, t)
+for f, t in (('br_bits', BU), ('br_bitsx', BU), ('br_align', 'D.Br'), ('huf_rdec', 'D.Hd'), ('cl_lens', 'D.Dy'), ('rl_loop', 'D.Dl'), ('rl_loopc', 'D.Dl'), ('dy_lens', BA)): GQ['D.' + f] = (f, t)
 
 def split(s):
     out, dep, cur = [], 0, ''

@@ -180,6 +180,10 @@ def MD.n287(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: 
 def MD.tsx(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {St.tsx(ts) == True{} : Bool}:
   Arr.BP.and.r(St.r16(rle), St.tsx(ts), Arr.BP.and.r(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)), Arr.BP.and.r(Dc.okc(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, Q), St.bx(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}), Arr.BP.and.l(Dc.okb(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, Q), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.bsem(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h), Q)), w))))
 
+# its run-length tokens open with no repeat (stream.bend's bx)
+def MD.r16(+fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {St.r16(rle) == True{} : Bool}:
+  Arr.BP.and.l(St.r16(rle), St.tsx(ts), Arr.BP.and.r(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)), Arr.BP.and.r(Dc.okc(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, Q), St.bx(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}), Arr.BP.and.l(Dc.okb(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h, Q), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.bsem(St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, h), Q)), w))))
+
 def MF.tsx(+fin: Bool, +ts: List<&2, St.Tk>, +o: Nat, +r: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +h: List<&2, U32>, +Q: Nat, +w: {mwf(MH{o, Con{St.Fb{fin, St.BF{ts}}, r}, ps}, h, Q) == True{} : Bool}) -> {St.tsx(ts) == True{} : Bool}:
   Arr.BP.and.r(Dc.okc(St.BF{ts}, h, Q), St.bx(St.BF{ts}), Arr.BP.and.l(Dc.okb(St.BF{ts}, h, Q), Bool.and(Dc.beq(fin, Dc.isnilF(r)), Dc.wfg(r, St.bsem(St.BF{ts}, h), Q)), w))
 

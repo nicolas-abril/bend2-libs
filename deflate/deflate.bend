@@ -869,6 +869,70 @@ def rl_loop(fuel: Nat, st: Dl) -> Dl:
         case True{}:
           rl_loop(p, rl_step(dy, h))
 
+# The window decoder's checked loop (window.bend's wd_cl): rl_loop with
+# every symbol checked to be a code-length symbol (below 19: the canonical
+# walk's miss, 287, is an incomplete code's unused pattern). A symbol that
+# is none stops the loop with i past n, which the window rejects as it
+# rejects a repeat past the end (it asks i == n)
+def rl_ok(ok: Bool, br: Br, h: Huf, lens: Array<U32>, +i: U32, +n: U32, +prev: U32, +v: U32) -> Dl:
+  match ok:
+    case True{}:
+      dl_of(rl_run(U32.is_lt(v, 16), U32.is_eq(v, 16), U32.is_eq(v, 17), br, lens, i, n, prev, v), h)
+    case False{}:
+      Dl{Dy{br, lens, (n + 1 : U32), n, prev}, h, False{}}
+
+def rl_symc(d: Hd, lens: Array<U32>, +i: U32, +n: U32, +prev: U32) -> Dl:
+  match d:
+    case Hd{br, h, sym}:
+      +v = sym
+      rl_ok(U32.is_lt(v, 19), br, h, lens, i, n, prev, v)
+
+def rl_stepc(st: Dy, h: Huf) -> Dl:
+  match st:
+    case Dy{br, lens, i, n, prev}:
+      rl_symc(huf_decode(br, h), lens, i, n, prev)
+
+def rl_loopc(fuel: Nat, st: Dl) -> Dl:
+  match fuel, st:
+    case 0n, r:
+      r
+    case 1n+p, Dl{dy, h, more}:
+      match more:
+        case False{}:
+          Dl{dy, h, False{}}
+        case True{}:
+          rl_loopc(p, rl_stepc(dy, h))
+
+# A usable code (SPEC.bend's code_ok, for the window decoder): the n code
+# lengths of lens from 0 on each at most 15, and their Kraft sum (2^(15 - l)
+# a used length l) at most 2^15
+type Ko is Type:
+  Ko{lens: Array<U32>, kr: U32, ok: Bool}
+
+def ko_term(+l: U32) -> U32:
+  pick(U32.is_eq(l, 0), 0, U32.shrn(32768, U32.to_nat(l)))
+
+def ko_at(r: Array<U32> & U32, +kr: U32, ok: Bool) -> Ko:
+  (lens, l) = r
+  +ll = l
+  Ko{lens, (kr + ko_term(ll) : U32), ok && U32.is_le(ll, 15)}
+
+def ko_loop(n: Nat, st: Ko, +i: U32) -> Ko:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Ko{lens, kr, ok}:
+      ko_loop(p, ko_at(Array.get(U32, lens, i), kr, ok), (i + 1 : U32))
+
+def ko_end(st: Ko) -> Array<U32> & Bool:
+  match st:
+    case Ko{lens, kr, ok}:
+      +k = kr
+      (lens, ok && U32.is_le(k, 32768))
+
+def code_ok(lens: Array<U32>, +n: U32) -> Array<U32> & Bool:
+  ko_end(ko_loop(U32.to_nat(n), Ko{lens, 0, True{}}, 0))
+
 def dy_pair(dy: Dy) -> Br & Array<U32>:
   match dy:
     case Dy{br, lens, i, n, prev}:
