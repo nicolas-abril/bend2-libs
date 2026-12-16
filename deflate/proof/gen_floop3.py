@@ -52,7 +52,7 @@ RDA = "d, hd, h2, rs, hl, n, hn, E, hEd"
 TB2a = "dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2"
 FREF = lambda x, G, os, pos: f"F.fz_ref({x}, {T1}, {T2}, {GA(G, os)}, {pos})"
 RTY = lambda r, V: [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)")), ("hv", eq("Hb.rview(rs, E, r)", V, LB))]
-CSX = lambda r, p: LPx("f", f"F.Fl{{D.code_step({INF(r, 'os', 'pos')}, {HS}), {p}}}")
+CSX = lambda r, p: LPx("f", f"F.Fl{{D.code_stepc({INF(r, 'os', 'pos')}, {HS}), {p}}}")
 class Kind:
     # nm; KX extra context; a the token's bits; tok: None for the end of block, else (os2, pos2); bound on the output
     def __init__(k, nm, KX, a, tok, bnd):
@@ -67,9 +67,9 @@ class Kind:
     def emitD(k, r2, eqp, ip_, vp, ret):  # code_step from a plain reader: new reader, proofs of the step, rinv, rview
         x = CSX("r", "p")
         if k.tok:
-            body = f"(LA{{{r2}}}, (f, ({cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_step({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp)}, (hf, ({ip_}, {vp})))))"
+            body = f"(LA{{{r2}}}, (f, ({cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_stepc({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp)}, (hf, ({ip_}, {vp})))))"
         else:
-            body = f"({r2}, ({chain(CDT, x, (cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_step({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp), LPx('f', 'F.Fl{%s, p}' % ret)), (f'FLD(f, p, {INF(r2, k.os2, k.pos2)}, {HS})', ret))}, ({ip_}, {vp})))"
+            body = f"({r2}, ({chain(CDT, x, (cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_stepc({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp), LPx('f', 'F.Fl{%s, p}' % ret)), (f'FLD(f, p, {INF(r2, k.os2, k.pos2)}, {HS})', ret))}, ({ip_}, {vp})))"
         return body
     def emit(k, hG1):
         nm = k.nm; ctx = ALL + k.C + k.hf; a_ = args(ctx)
@@ -202,7 +202,7 @@ r1t = f"Hb.rk(rs, 15n, S.nth(l1, {sb_}), r)"
 w(f'''# A literal
 # ---------
 def {L.nm}.D({params(ALL + L.C + L.hf + RTY("r", L.V))}) -> {L.G(CSX("r", "p"))}:
-  {L.emitD(r1t, f"Hb.TL.eq({tla})", f"Hb.TL.i({tla})", f"Hb.TL.v({tla})", CDc(r1t, L.os2, L.pos2, "False{}"))}
+  {L.emitD(r1t, f"Hb.TLc.eq({tla})", f"Hb.TL.i({tla})", f"Hb.TL.v({tla})", CDc(r1t, L.os2, L.pos2, "False{}"))}
 
 ''')
 def litbody():

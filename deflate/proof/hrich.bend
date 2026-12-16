@@ -255,6 +255,6 @@ def rich.lit(+b: U32, +h: {Nat.is_lt(U32.to_nat(b), 257n) == True{} : Bool}) -> 
   +hm = Equal.trans(Nat, U32.to_nat(M), U32.to_nat(U32.sub(Arr.AR.A.pow(26n), 1)), Arr.AR.M(26n), {==}, Arr.AR.msub(26n, Arr.AR.A.pow(26n), Arr.AR.pow.val(26n, {==})))
   +hi = B.toP2(U32.to_nat(b), 9n, 26n, Arr.BP.lt.trans(U32.to_nat(b), 257n, S.p2(9n), h, {==}), {==})
   +em = Nt.uinj(U32.and(b, M), b, Arr.AR.u32.mask(b, M, 26n, hm, hi))
-  Equal.trans(U32, U32.and(D.pick(U32.is_lt(b, 257), b, (4096 .|. (D.len_extra((b - 257 : U32)) << 9n) .|. D.len_base((b - 257 : U32)) : U32)), 67108863), U32.and(b, 67108863), b,
-    Equal.cong(Bool, U32, c => U32.and(D.pick(c, b, (4096 .|. (D.len_extra((b - 257 : U32)) << 9n) .|. D.len_base((b - 257 : U32)) : U32)), 67108863), U32.is_lt(b, 257), True{}, hu),
+  Equal.trans(U32, U32.and(D.pick(U32.is_lt(b, 257), b, D.pick(U32.is_lt(b, 286), (4096 .|. (D.len_extra((b - 257 : U32)) << 9n) .|. D.len_base((b - 257 : U32)) : U32), 8193)), 67108863), U32.and(b, 67108863), b,
+    Equal.cong(Bool, U32, c => U32.and(D.pick(c, b, D.pick(U32.is_lt(b, 286), (4096 .|. (D.len_extra((b - 257 : U32)) << 9n) .|. D.len_base((b - 257 : U32)) : U32), 8193)), 67108863), U32.is_lt(b, 257), True{}, hu),
     Equal.trans(U32, U32.and(b, 67108863), U32.and(b, M), b, {==}, em))

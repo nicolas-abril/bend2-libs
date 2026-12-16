@@ -175,7 +175,11 @@ w(pure('Q.hd_of', 'rs: %PR, cnt: %AR, fast: %AR, a: %AR, +pos: U32, +n: U32, +bu
 w(x('''def Q.hd_at(st: D.Hl, sym: %AR, fast: %AR, a: %AR, +pos: U32, +n: U32, +bits: U32) -> QT(D.Hd, hA, D.hd_at(st, sym, fast, a, pos, n, bits), a):
   match st:
     case D.Hl{cnt, +buf, +len, +code, +first, +index, +at, +hit}:
-      Q.hd_of(Array.get(U32, sym, at), cnt, fast, a, pos, n, buf, bits, len)
+      match hit:
+        case True{}:
+          Q.hd_of(Array.get(U32, sym, at), cnt, fast, a, pos, n, buf, bits, len)
+        case False{}:
+          Q.hd_of((sym, 287), cnt, fast, a, pos, n, buf, bits, len)
 
 def Q.huf_walk(br: D.Br, h: D.Huf) -> QT(D.Hd, hA, D.huf_walk(br, h), bA(br)):
   match br, h:

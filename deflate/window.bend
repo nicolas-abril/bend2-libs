@@ -141,14 +141,41 @@ def wc_of(cd: D.Cd) -> Wz:
             case False{}:
               Wz{br, out, pos, PHuf{hs}, last}
 
-# the block's loop: fast.bend's, or deflate.bend's own (the reference one,
-# which pgzip's paired planes follow step by step)
+# the fast loop's (it checks the stream: D.code_stepc): a block that ends
+# with cap 0 is invalid (a slice runs with k at least 1)
+def wc_end(bad_: Bool, br: D.Br, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match bad_:
+    case True{}:
+      bad(br, out, pos)
+    case False{}:
+      Wz{br, out, pos, PHead{}, last}
+
+def wc_ofc(cd: D.Cd) -> Wz:
+  match cd:
+    case D.Cd{st, hs, done}:
+      match st:
+        case D.Inf{br, out, cap, pos, last}:
+          match done:
+            case True{}:
+              wc_end(U32.is_eq(cap, 0), br, out, pos, last)
+            case False{}:
+              Wz{br, out, pos, PHuf{hs}, last}
+
+# the block's loop: fast.bend's (checked), or deflate.bend's own (the
+# reference one, which pgzip's paired planes follow step by step)
 def codes_of(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> D.Cd:
   match fast:
     case True{}:
       F.codes(k, br, out, pos, hs, last)
     case False{}:
       D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}})
+
+def wc_go(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
+  match fast:
+    case True{}:
+      wc_ofc(F.codes(k, br, out, pos, hs, last))
+    case False{}:
+      wc_of(D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}))
 
 def wc_run(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
   match full, short:
@@ -157,7 +184,7 @@ def wc_run(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U3
     case False{}, True{}:
       Wz{br, out, pos, PIn{PHuf{hs}}, last}
     case False{}, False{}:
-      wc_of(codes_of(fast, k, br, out, pos, hs, last))
+      wc_go(fast, k, br, out, pos, hs, last)
 
 # m bytes of a stored block (D.stored_words, D.stored_tail), left - m to go
 def ws_of(st: D.Inf, +rest: U32) -> Wz:

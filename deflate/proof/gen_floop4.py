@@ -6,7 +6,7 @@ r1z = "Hb.rk(rs, 15n, S.nth(l1, 256n), r)"
 w(f'''# The end of block
 # ----------------
 def {Z.nm}.D({params(ALL + Z.C + RTY("r", Z.V))}) -> {Z.G(CSX("r", "p"))}:
-  {Z.emitD(r1z, f"Hb.EB.eq({zla})", f"Hb.EB.i({zla})", f"Hb.EB.v({zla})", CDc(r1z, "os", "pos", "True{}"))}
+  {Z.emitD(r1z, f"Hb.EBc.eq({zla})", f"Hb.EB.i({zla})", f"Hb.EB.v({zla})", CDc(r1z, "os", "pos", "True{}"))}
 
 ''')
 def eobbody():

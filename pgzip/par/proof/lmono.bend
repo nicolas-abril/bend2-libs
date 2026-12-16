@@ -6,6 +6,7 @@
 import Base
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
+import ../../../deflate/fast.bend as F
 import ../../../deflate/proof/spec.bend as S
 import ../../../deflate/proof/reader.bend as Rd
 import ../../../deflate/proof/hblock.bend as Hb
@@ -149,6 +150,31 @@ def WCO(cd: D.Cd) -> {stay(W.wc_of(cd)) == False{} : Bool}:
             case False{}:
               {==}
 
+def WEN(b: Bool, -br: D.Br, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wc_end(b, br, out, pos, last)) == False{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def WCOc(cd: D.Cd) -> {stay(W.wc_ofc(cd)) == False{} : Bool}:
+  match cd:
+    case D.Cd{st, hs, done}:
+      match st:
+        case D.Inf{br, out, +cap, +pos, +last}:
+          match done:
+            case True{}:
+              WEN(U32.is_eq(cap, 0), br, out, pos, last)
+            case False{}:
+              {==}
+
+def WGO(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool) -> {stay(W.wc_go(fast, k, br, out, pos, hs, last)) == False{} : Bool}:
+  match fast:
+    case True{}:
+      WCOc(F.codes(k, br, out, pos, hs, last))
+    case False{}:
+      WCO(D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}))
+
 def WSO(st: D.Inf, +rest: U32) -> {stay(W.ws_of(st, rest)) == False{} : Bool}:
   match st:
     case D.Inf{br, out, +cap, +pos, +last}:
@@ -179,7 +205,7 @@ def WCR(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>,
     case False{}, True{}:
       {==}
     case False{}, False{}:
-      FT({zr(W.wc_run(False{}, False{}, fast, k, br, out, pos, hs, last)) == zrb(br) : Hb.RS}, stay(W.wc_of(W.codes_of(fast, k, br, out, pos, hs, last))), WCO(W.codes_of(fast, k, br, out, pos, hs, last)), h)
+      FT({zr(W.wc_run(False{}, False{}, fast, k, br, out, pos, hs, last)) == zrb(br) : Hb.RS}, stay(W.wc_go(fast, k, br, out, pos, hs, last)), WGO(fast, k, br, out, pos, hs, last), h)
 
 def SHF(fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +lim: U32, +h: {stay(W.sl_huf(fast, r, out, pos, hs, last, lim)) == True{} : Bool}) -> {zr(W.sl_huf(fast, r, out, pos, hs, last, lim)) == bro(r) : Hb.RS}:
   match r:

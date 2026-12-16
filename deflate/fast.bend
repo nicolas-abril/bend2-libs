@@ -141,20 +141,22 @@ def fz_copied(st: Cf, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt:
     case Cf{out}:
       Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 0, 0}
 
-def fz_dist(hit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32, +e: U32) -> Fz:
+def fz_dist(hit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32, +e: U32, +dist: U32) -> Fz:
   match hit:
     case True{}:
       +l = (e .&. 15 : U32)
       +x = ((e >> 20n) .&. 15 : U32)
       +t = (l + x : U32)
-      +dist = (((e >> 4n) .&. 65535) + (U32.shrn(lo, U32.to_nat(l)) .&. (U32.shln(1, U32.to_nat(x)) - 1)) : U32)
       fz_copied(copy(U32.is_ge(dist, 20) && U32.is_le((dist + 3 : U32), pos), out, pos, len, dist), a, ip, fun(lo, hi, t), U32.shrn(hi, U32.to_nat(t)), (bc - t : U32), lt, dt, (pos + len : U32))
     case False{}:
       Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 3, len}
 
 def fz_dent(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32) -> Fz:
   (dt, +e) = r
-  fz_dist(U32.is_lt(e, 2147483648), a, ip, lo, hi, bc, lt, dt, out, pos, len, e)
+  +l = (e .&. 15 : U32)
+  +x = ((e >> 20n) .&. 15 : U32)
+  +dist = (((e >> 4n) .&. 65535) + (U32.shrn(lo, U32.to_nat(l)) .&. (U32.shln(1, U32.to_nat(x)) - 1)) : U32)
+  fz_dist(U32.is_lt(e, 16777216) && U32.is_le(dist, pos), a, ip, lo, hi, bc, lt, dt, out, pos, len, e, dist)
 
 def fz_dref(r: Rf, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32) -> Fz:
   match r:
@@ -184,7 +186,7 @@ def fz_sym(lit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt:
       +l = (e .&. 15 : U32)
       Fz{a, ip, fun(lo, hi, l), U32.shrn(hi, U32.to_nat(l)), (bc - l : U32), lt, dt, put(out, pos, (e >> 4n : U32)), (pos + 1 : U32), 0, 0}
     case False{}:
-      fz_len(U32.is_lt(e, 2147483648), U32.is_eq((e >> 4n : U32), 256), a, ip, lo, hi, bc, lt, dt, out, pos, e)
+      fz_len(U32.is_lt(e, 131072), U32.is_eq((e >> 4n : U32), 256), a, ip, lo, hi, bc, lt, dt, out, pos, e)
 
 def fz_look(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, dt: Array<U32>, out: Array<U32>, +pos: U32) -> Fz:
   (lt, +e) = r
@@ -239,9 +241,9 @@ def fl_stop(stop: U32, br: D.Br, lc: Array<U32>, ls: Array<U32>, lt: Array<U32>,
     case 1:
       Fl{D.Cd{D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, True{}}, 0n}
     case 2:
-      Fl{D.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}), left}
+      Fl{D.code_stepc(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}), left}
     case k:
-      Fl{D.dist_sym(D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), D.Huf{lc, ls, lt}, out, cap, pos, len, last), left}
+      Fl{D.dist_symc(D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), D.Huf{lc, ls, lt}, out, cap, pos, len, last), left}
 
 # the bytes in the buffer past its first 31 bits go back to the reader
 # (the loop took them from the input; those before may be older)
@@ -271,7 +273,7 @@ def fl_try(few: Bool, left: Nat, a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +c
     case True{}:
       fl_in(Array.get(U32, a, (bp >> 2n : U32)), left, bp, n, buf, cnt, hs, out, cap, pos, last)
     case False{}:
-      Fl{D.code_step(D.Inf{D.Br{a, bp, n, buf, cnt}, out, cap, pos, last}, hs), pred(left)}
+      Fl{D.code_stepc(D.Inf{D.Br{a, bp, n, buf, cnt}, out, cap, pos, last}, hs), pred(left)}
 
 def fl_inf(left: Nat, st: D.Inf, hs: D.Hs) -> Fl:
   match st:

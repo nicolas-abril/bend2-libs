@@ -82,13 +82,20 @@ hR = lambda R: lt(f"U32.to_nat({R})", "S.p2(26n)")
 hl4 = lt("U32.to_nat(lU)", "S.p2(4n)")
 E = lambda R: f"EN({R}, lU)"
 EH = f"+R: U32, +lU: U32, +hR: {hR('R')}, +hl: {hl4}"
-for nm, k, j in (("E12", 12, 8), ("E13", 13, 9), ("E20", 20, 16)):
+for nm, k, j in (("E12", 12, 8), ("E13", 13, 9), ("E17", 17, 13), ("E20", 20, 16), ("E24", 24, 20)):
     w(f'''def {nm}({EH}) -> {eq(f"U32.shrn({E('R')}, {k}n)", f"U32.shrn(R, {j}n)", U)}:
   {chain(U, f"U32.shrn({E('R')}, {k}n)", (f"<RB.shrn.add({E('R')}, 4n, {j}n)", f"U32.shrn(U32.shrn({E('R')}, 4n), {j}n)"), (cong(U, U, f"z => U32.shrn(z, {j}n)", f"U32.shrn({E('R')}, 4n)", "R", "Hr.ent.pay(R, lU, hR, hl)"), f"U32.shrn(R, {j}n)"))}
 ''')
 w(f'''# an entry is no miss
 def EHIT({EH}) -> {eq(f"U32.is_lt({E('R')}, 2147483648)", "True{}", BO)}:
   ULT({E('R')}, 31n, 2147483648, {{==}}, {{==}}, Hr.ent.hit(R, lU, hR, hl))
+
+# the fast loop's hits: an entry of a payload below 2^13 (the end of
+# block, a length), below 2^20 (a distance)
+def LHIT({EH}, +h13: {eq("U32.shrn(R, 13n)", "0", U)}) -> {eq(f"U32.is_lt({E('R')}, 131072)", "True{}", BO)}:
+  ULT({E('R')}, 17n, 131072, {{==}}, {{==}}, {chain(U, f"U32.shrn({E('R')}, 17n)", ("E17(R, lU, hR, hl)", "U32.shrn(R, 13n)"), ("h13", "0"))})
+def DHIT({EH}, +h20: {eq("U32.shrn(R, 20n)", "0", U)}) -> {eq(f"U32.is_lt({E('R')}, 16777216)", "True{}", BO)}:
+  ULT({E('R')}, 24n, 16777216, {{==}}, {{==}}, {chain(U, f"U32.shrn({E('R')}, 24n)", ("E24(R, lU, hR, hl)", "U32.shrn(R, 20n)"), ("h20", "0"))})
 
 # x below 2^k is its low k bits
 def ANDS(+k: Nat, +x: U32, +hk: {lt("k", "17n")}, +h: {lt("U32.to_nat(x)", "S.p2(k)")}) -> {eq("U32.and(x, Rd.mask(k))", "x", U)}:

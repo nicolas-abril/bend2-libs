@@ -685,6 +685,14 @@ emit("""
 """)
 ranged("rlen", None, 29, conj(RLG))
 ranged("rdst", None, 30, conj(RDG))
+emit("""
+# and the bounds the checked steps (D.code_stepc) and the fast loop take: a
+# length's payload is below 2^13, a distance's below 2^20
+""")
+ranged("rl13", None, 29, "U32.is_lt(%s, 8192)" % RLX("%(c)s"))
+ranged("rl13s", None, 29, "U32.is_eq(U32.shrn(%s, 13n), 0)" % RLX("%(c)s"))
+ranged("rd20", None, 30, "U32.is_lt(D.rich(True{}, %(c)s), 1048576)")
+ranged("rd20s", None, 30, "U32.is_eq(U32.shrn(D.rich(True{}, %(c)s), 20n), 0)")
 
 # ================================================================ tokens
 TK_L = lambda b: ["U32.is_eq(U32.shrn(%s, 8n), 0)" % b, "Nat.is_lt(U32.to_nat(%s), 256n)" % b, "live(l1, U32.to_nat(%s))" % b]
@@ -736,7 +744,7 @@ def lam(body):
 
 
 # ---- literal
-def gen_tl():
+def gen_tl(c=""):
     s_ = "U32.to_nat(b)"
     r1 = "rk(rs, 15n, S.nth(l1, %s), r)" % s_
     SV1 = "SV(l1, %s)" % s_
@@ -768,6 +776,10 @@ def gen_tl():
                      "D.inf_put(%s, at, b)" % OUTA, "Arr.AR.toArr(Pk.packr(e, Con{b, os}))", "app")])
     P = TB2 + ", " + RDP + ", " + RSP + ", " + OUTP + (", +b: U32, +hw: {tkL(l1, b) == True{} : Bool}, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, "
                                                       "+hv: {rview(rs, E, r) == S.app(S.hbits(l1, U32.to_nat(b)), R) : List<&2, Bool>}, +hO: {Nat.is_lt(1n+Pk.lenn(os), Lk.Bd(e)) == True{} : Bool}")
+    if c:
+        cs = lambda t: t.replace("D.code_step(", "D.code_stepc(").replace("D.sym_step(", "D.sym_stepc(").replace("D.sym_run(", "D.sym_runc(")
+        lemma("TLc.eq", "# code_stepc on a literal: appends it", P, cs(eqT(X0, X7, "D.Cd")), L, cs(body))
+        return
     lemma("TL.eq", "# code_step on a literal: appends it", P, eqT(X0, X7, "D.Cd"), L, body)
     lemma("TL.i", "", P, "{rinv(%s) == True{} : Bool}" % r1, L, "SY.i(%s)" % a)
     lemma("TL.v", "", P, "{rview(rs, E, %s) == R : List<&2, Bool>}" % r1, L, "SY.v(%s)" % a)
@@ -781,7 +793,7 @@ def gen_tl():
 
 
 # ---- end of block
-def gen_eb():
+def gen_eb(c=""):
     r1 = "rk(rs, 15n, S.nth(l1, 256n), r)"
     SV1 = "SV(l1, 256n)"
     a = SYA1("1", "256n", "r", "hi", "hlv", "R", "hR", "hv")
@@ -801,6 +813,10 @@ def gen_eb():
         "{==}", cong("U32", "D.Cd", lam(SR("D.rich(False{}, z)")), SV1, "256", "esv"), "{==}", "{==}"])
     P = TB2 + ", " + RDP + ", " + RSP + ", " + OUTP + (", +hlv: {live(l1, 256n) == True{} : Bool}, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, "
                                                       "+hv: {rview(rs, E, r) == S.app(S.hbits(l1, 256n), R) : List<&2, Bool>}")
+    if c:
+        cs = lambda t: t.replace("D.code_step(", "D.code_stepc(").replace("D.sym_step(", "D.sym_stepc(").replace("D.sym_run(", "D.sym_runc(")
+        lemma("EBc.eq", "# code_stepc on the end of block: done", P, cs(eqT(X0, X5, "D.Cd")), L, cs(body))
+        return
     lemma("EB.eq", "# code_step on the end of block: done", P, eqT(X0, X5, "D.Cd"), L, body)
     lemma("EB.i", "", P, "{rinv(%s) == True{} : Bool}" % r1, L, "SY.i(%s)" % a)
     lemma("EB.v", "", P, "{rview(rs, E, %s) == R : List<&2, Bool>}" % r1, L, "SY.v(%s)" % a)
@@ -808,6 +824,8 @@ def gen_eb():
 
 gen_tl()
 gen_eb()
+gen_tl("c")
+gen_eb("c")
 
 # ---- copy
 s1 = "Nat.add(257n, U32.to_nat(lc))"
@@ -963,6 +981,86 @@ def gen_tc():
 
 
 gen_tc()
+
+
+def gen_tcc():
+    L, SV1, SV2 = tc_lets()
+    RSV1 = "D.rich(False{}, %s)" % SV1
+    RSV2 = "D.rich(True{}, %s)" % SV2
+    RL = RLX("lc")
+    L += ["  +i13 = %s" % trans("Bool", "U32.is_lt(%s, 8192)" % RSV1, "U32.is_lt(%s, 8192)" % RL, T, cong("U32", "Bool", "z => U32.is_lt(z, 8192)", RSV1, RL, "eR"), "rl13(lc, w0)"),
+          "  +i20 = %s" % trans("Bool", "U32.is_lt(%s, 1048576)" % RSV2, "U32.is_lt(D.rich(True{}, dc), 1048576)", T, cong("U32", "Bool", "z => U32.is_lt(z, 1048576)", RSV2, "D.rich(True{}, dc)", "eR2"), "rd20(dc, w1)"),
+          "  +ile = %s" % chain("Bool", ["U32.is_le(%s, at)" % DIST, "Bool.not(Nat.is_lt(U32.to_nat(at), U32.to_nat(%s)))" % DIST, "Bool.not(Nat.is_lt(Pk.lenn(os), U32.to_nat(%s)))" % DIST,
+                                          "Bool.not(Nat.is_lt(Pk.lenn(os), %s))" % Du, "Bool.not(False{})", T], [
+              "Arr.BP.U.le(%s, at)" % DIST,
+              cong("Nat", "Bool", "z => Bool.not(Nat.is_lt(z, U32.to_nat(%s)))" % DIST, "U32.to_nat(at)", "Pk.lenn(os)", "hat"),
+              cong("Nat", "Bool", "z => Bool.not(Nat.is_lt(Pk.lenn(os), z))", "U32.to_nat(%s)" % DIST, Du, "eD"),
+              cong("Bool", "Bool", "z => Bool.not(z)", "Nat.is_lt(Pk.lenn(os), %s)" % Du, F, "hDl"), "{==}"])]
+    X0 = "D.code_stepc(%s, %s)" % (INF("r", "os", "at"), HS)
+    X1 = "D.sym_stepc(D.huf_rdec(BR(d, rs, n, r), %s, False{}), %s, %s, cap, at, last)" % (HF1, HF2, OUTA)
+    HD1 = "D.Hd{BR(d, rs, n, %s), %s, %s}" % (cr1, HF1, RSV1)
+    X2 = "D.sym_stepc(%s, %s, %s, cap, at, last)" % (HD1, HF2, OUTA)
+    SR = lambda c1, c2: "D.sym_runc(%s, %s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, last)" % (c1, c2, cr1, HF1, HF2, OUTA, RSV1)
+    X3 = SR("U32.is_lt(%s, 256)" % RSV1, "U32.is_eq(%s, 256)" % RSV1)
+    X4 = SR(F, "U32.is_eq(%s, 256)" % RSV1)
+    X5 = SR(F, F)
+    LS = lambda c: "D.len_symc(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, last)" % (c, cr1, HF1, HF2, OUTA, RSV1)
+    X5a = LS("U32.is_lt(%s, 8192)" % RSV1)
+    X5b = LS(T)
+    LF = lambda br, base: "D.len_finc(%s, %s, %s, %s, cap, at, %s, last)" % (br, HF1, HF2, OUTA, base)
+    X6 = LF("D.br_bits(U32.to_nat(U32.and(U32.shrn(%s, 9n), 7)), BR(d, rs, n, %s))" % (RSV1, cr1), "U32.and(%s, 511)" % RSV1)
+    X6b = LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "U32.and(%s, 511)" % RSV1)
+    X7 = LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "D.len_base(lc)")
+    X8 = LF("(BR(d, rs, n, %s), lx)" % cr2, "D.len_base(lc)")
+    DS_ = lambda h: "D.dist_symc(%s, %s, %s, cap, at, %s, last)" % (h, HF1, OUTA, LEN)
+    X9 = DS_("D.huf_rdec(BR(d, rs, n, %s), %s, True{})" % (cr2, HF2))
+    HD2 = "D.Hd{BR(d, rs, n, %s), %s, %s}" % (cr3, HF2, RSV2)
+    X10 = DS_(HD2)
+    DC = lambda c: "D.dist_codec(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, %s, last)" % (c, cr3, HF1, HF2, OUTA, LEN, RSV2)
+    X10a = DC("U32.is_lt(%s, 1048576)" % RSV2)
+    X10b = DC(T)
+    DF = lambda br, base: "D.dist_finc(%s, %s, %s, %s, cap, at, %s, %s, last)" % (br, HF1, HF2, OUTA, LEN, base)
+    X11 = DF("D.br_bits(U32.to_nat(U32.shrn(%s, 16n)), BR(d, rs, n, %s))" % (RSV2, cr3), "U32.and(%s, 65535)" % RSV2)
+    X11b = DF("D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "U32.and(%s, 65535)" % RSV2)
+    X12 = DF("D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "D.dist_base(dc)")
+    X13 = DF("(BR(d, rs, n, %s), dx)" % cr4, "D.dist_base(dc)")
+    DO = lambda c: "D.dist_okc(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, %s, last)" % (c, cr4, HF1, HF2, OUTA, LEN, DIST)
+    X13a = DO("U32.is_le(%s, at)" % DIST)
+    X13b = DO(T)
+    W_ = "Bool.and(U32.is_ge(%s, 4), U32.is_ge(%s, 4))" % (DIST, LEN)
+    CDo = lambda o: "D.Cd{D.Inf{BR(d, rs, n, %s), %s, cap, (at + %s : U32), last}, %s, False{}}" % (cr4, o, LEN, HS)
+    X14 = CDo("D.cp_out(D.copy_pick(%s, %s, at, %s, %s))" % (LEN, OUTA, DIST, W_))
+    X15 = CDo("Arr.AR.toArr(Pk.packr(e, Ob.cpy(%s, os, %s)))" % (Lc, Dc))
+    X16 = CDo("Arr.AR.toArr(Pk.packr(e, St.rep(%s, %s, os)))" % (Lc, Dc))
+    body = chain("D.Cd", [X0, X1, X2, X3, X4, X5, X5a, X5b, X6, X6b, X7, X8, X9, X10, X10a, X10b, X11, X11b, X12, X13, X13a, X13b, X14, X15, X16], [
+        "{==}",
+        cong("D.Hd", "D.Cd", lam("D.sym_stepc(z, %s, %s, cap, at, last)" % (HF2, OUTA)), "D.huf_rdec(BR(d, rs, n, r), %s, False{})" % HF1, HD1, "sye1"),
+        "{==}",
+        cong("Bool", "D.Cd", "c => " + SR("c", "U32.is_eq(%s, 256)" % RSV1), "U32.is_lt(%s, 256)" % RSV1, F, "ilt"),
+        cong("Bool", "D.Cd", "c => " + SR(F, "c"), "U32.is_eq(%s, 256)" % RSV1, F, "ieq"),
+        "{==}",
+        cong("Bool", "D.Cd", "c => " + LS("c"), "U32.is_lt(%s, 8192)" % RSV1, T, "i13"),
+        "{==}",
+        cong("U32", "D.Cd", lam(LF("D.br_bits(U32.to_nat(z), BR(d, rs, n, %s))" % cr1, "U32.and(%s, 511)" % RSV1)), "U32.and(U32.shrn(%s, 9n), 7)" % RSV1, "D.len_extra(lc)", "eX"),
+        cong("U32", "D.Cd", lam(LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "z")), "U32.and(%s, 511)" % RSV1, "D.len_base(lc)", "eB"),
+        cong("D.Br & U32", "D.Cd", lam(LF("z", "D.len_base(lc)")), "D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "(BR(d, rs, n, %s), lx)" % cr2, "bte2"),
+        "{==}",
+        cong("D.Hd", "D.Cd", lam(DS_("z")), "D.huf_rdec(BR(d, rs, n, %s), %s, True{})" % (cr2, HF2), HD2, "sye3"),
+        "{==}",
+        cong("Bool", "D.Cd", "c => " + DC("c"), "U32.is_lt(%s, 1048576)" % RSV2, T, "i20"),
+        "{==}",
+        cong("U32", "D.Cd", lam(DF("D.br_bits(U32.to_nat(z), BR(d, rs, n, %s))" % cr3, "U32.and(%s, 65535)" % RSV2)), "U32.shrn(%s, 16n)" % RSV2, "D.dist_extra(dc)", "eDX"),
+        cong("U32", "D.Cd", lam(DF("D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "z")), "U32.and(%s, 65535)" % RSV2, "D.dist_base(dc)", "eDB"),
+        cong("D.Br & U32", "D.Cd", lam(DF("z", "D.dist_base(dc)")), "D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "(BR(d, rs, n, %s), dx)" % cr4, "bte4"),
+        "{==}",
+        cong("Bool", "D.Cd", "c => " + DO("c"), "U32.is_le(%s, at)" % DIST, T, "ile"),
+        "{==}",
+        cong("Array<U32>", "D.Cd", lam(CDo("z")), "D.cp_out(D.copy_pick(%s, %s, at, %s, %s))" % (LEN, OUTA, DIST, W_), "Arr.AR.toArr(Pk.packr(e, Ob.cpy(%s, os, %s)))" % (Lc, Dc), "cp"),
+        cong("Arr.D.BT", "D.Cd", lam(CDo("Arr.AR.toArr(z)")), "Pk.packr(e, Ob.cpy(%s, os, %s))" % (Lc, Dc), "Pk.packr(e, St.rep(%s, %s, os))" % (Lc, Dc), "pkc")])
+    lemma("TCc.eq", "# code_stepc on a copy: the checks pass (a length code below 29, a\n# distance code below 30, a distance within the output)", TCP, eqT(X0, X16, "D.Cd"), L, body)
+
+
+gen_tcc()
 
 # ================================================================ the codes loop
 CR4 = lambda r: "rk(rs, %s, %s, rk(rs, 15n, S.nth(l2, %s), rk(rs, %s, %s, rk(rs, 15n, S.nth(l1, %s), %s))))" % (k2, k2, s2, k1, k1, s1, r)

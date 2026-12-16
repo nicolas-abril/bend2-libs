@@ -487,11 +487,27 @@ def hdof(+dist: Bool, rs: Array<U32> & U32, cnt: Array<U32>, -fast: Array<U32>, 
     case (sym, +v), (hs, hv):
       ((ANY(cnt), (hs, hf)), hv)
 
+# no code matched: symbol 287 (D.hd_at), whose payload is a length's
+def pk287(+dist: Bool) -> [[pk(ks(dist), 287)]]:
+  match dist:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def hdat.c(+dist: Bool, hit: Bool, cnt: Array<U32>, +buf: U32, +len: U32, -code: U32, -first: U32, -index: U32, +at: U32, -sym: Array<U32>, -fast: Array<U32>, a: Array<U32>, +pos: U32, +n: U32, +bits: U32, +t: Arr.D.BT, +q: {@A(t) == sym : Array<U32>}, +h: [[allt(ks(dist), t)]], +hf: TA<kf(dist), fast>) -> HW(dist, D.hd_at(D.Hl{cnt, buf, len, code, first, index, at, hit}, sym, fast, a, pos, n, bits)):
+  match hit:
+    case True{}:
+      %q : HW(dist, D.hd_of(Array.get(U32, _, at), cnt, fast, a, pos, n, buf, bits, len))
+      hdof(dist, Array.get(U32, @A(t), at), cnt, fast, a, pos, n, buf, bits, len, hf, GETA(ks(dist), @A(t), at, TA{t, {==}, h}))
+    case False{}:
+      %q : HW(dist, D.hd_of((_, 287), cnt, fast, a, pos, n, buf, bits, len))
+      hdof(dist, (@A(t), 287), cnt, fast, a, pos, n, buf, bits, len, hf, (TA{t, {==}, h}, pk287(dist)))
+
 def hdat(+dist: Bool, st: D.Hl, -sym: Array<U32>, -fast: Array<U32>, a: Array<U32>, +pos: U32, +n: U32, +bits: U32, hs: TA<ks(dist), sym>, +hf: TA<kf(dist), fast>) -> HW(dist, D.hd_at(st, sym, fast, a, pos, n, bits)):
   match st, hs:
     case D.Hl{cnt, +buf, +len, code, first, index, +at, hit}, TA{+t, +q, +h}:
-      %q : HW(dist, D.hd_of(Array.get(U32, _, at), cnt, fast, a, pos, n, buf, bits, len))
-      hdof(dist, Array.get(U32, @A(t), at), cnt, fast, a, pos, n, buf, bits, len, hf, GETA(ks(dist), @A(t), at, TA{t, {==}, h}))
+      hdat.c(dist, hit, cnt, buf, len, code, first, index, at, sym, fast, a, pos, n, bits, t, q, h, hf)
 
 def walk(+dist: Bool, br: D.Br, h: D.Huf, hh: HK(ks(dist), kf(dist), h)) -> HW(dist, D.huf_walk(br, h)):
   match br, h, hh:

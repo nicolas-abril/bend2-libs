@@ -5,7 +5,7 @@ ctxC = ALL + C.C + C.hf; aC = args(ctxC)
 tca = f"{TB2a}, {RDA}, r, hi, e, he, h2e, os, pos, hP, cap, last, lc, lx, dc, dx, hw, V2, hR2, hv, Nt.lt.k(15n, {ln(REP)}, {BD}, hb2)"
 CR4 = lambda r: f"Hb.rk(rs, {k2}, {k2}, Hb.rk(rs, 15n, S.nth(l2, {s2}), Hb.rk(rs, {k1}, {k1}, Hb.rk(rs, 15n, S.nth(l1, {s1}), {r}))))"
 w(f'''def CT.D({params(ctxC + RTY("r", C.V))}) -> {C.G(CSX("r", "p"))}:
-  {C.emitD(CR4("r"), f"Hb.TC.eq({tca})", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
+  {C.emitD(CR4("r"), f"Hb.TCc.eq({tca})", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
 
 # room after the code, and after the length
 def CR3({params([("l2", LN), ("dc", U), ("dx", U), ("V2", LB), ("hR2", R128("V2"))])}) -> {R128(R3)}:
@@ -28,12 +28,12 @@ def CA2({params([("l1", LN), ("l2", LN), ("lc", U), ("lx", U), ("dc", U), ("dx",
 ''')
 C.hR1 = "CRE(l1, l2, lc, lx, dc, dx, V2, hR2)"
 # ---- the distance code by deflate.bend's own step
-DST = lambda r: LPx("f", f"F.Fl{{D.dist_sym(D.huf_rdec({BR(r)}, Hb.RHF(Lt2, l2, nU2, True{{}}), True{{}}), Hb.RHF(Lt1, l1, nU1, False{{}}), {TA('os')}, cap, pos, {LEN}, last), p}}")
-DS_ = lambda h: f"D.dist_sym({h}, Hb.RHF(Lt1, l1, nU1, False{{}}), {TA('os')}, cap, pos, {LEN}, last)"
+DST = lambda r: LPx("f", f"F.Fl{{D.dist_symc(D.huf_rdec({BR(r)}, Hb.RHF(Lt2, l2, nU2, True{{}}), True{{}}), Hb.RHF(Lt1, l1, nU1, False{{}}), {TA('os')}, cap, pos, {LEN}, last), p}}")
+DS_ = lambda h: f"D.dist_symc({h}, Hb.RHF(Lt1, l1, nU1, False{{}}), {TA('os')}, cap, pos, {LEN}, last)"
 HF2 = "Hb.RHF(Lt2, l2, nU2, True{})"
 r3 = f"Hb.rk(rs, 15n, S.nth(l2, {s2}), r)"; r4 = f"Hb.rk(rs, {k2}, {k2}, {r3})"
 SV2 = f"Hb.SV(l2, {s2})"; RS2 = f"D.rich(True{{}}, {SV2})"
-DF = lambda br, base: f"D.dist_fin({br}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {base}, last)"
+DF = lambda br, base: f"D.dist_finc({br}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {base}, last)"
 far4 = f"Bool.and(U32.is_ge({DIS}, 4), U32.is_ge({LEN}, 4))"
 CDo = lambda o_: f"D.Cd{{D.Inf{{{BR(r4)}, {o_}, cap, (pos + {LEN} : U32), last}}, {HS}, False{{}}}}"
 sya = f"dl2, Lt2, l2, nU2, Q, hQ, ht2, {RDA}, r, hi, {s2}, {W_[5]}, {R3}, CR3(l2, dc, dx, V2, hR2), hv"
@@ -41,12 +41,22 @@ bta = f"{RDA}, {r3}, syi, {k2}, Arr.BP.lt.trans({k2}, 14n, 17n, K2L({cct}), {{==
 HD2 = f"D.Hd{{{BR(r3)}, {HF2}, {RS2}}}"
 pick = f"D.cp_out(D.copy_pick({LEN}, {TA('os')}, pos, {DIS}, {far4}))"
 cpyl = f"Ob.cpy({Lc}, os, {Dc})"
+DCC = lambda c, v: f"D.dist_codec({c}, {BR(r3)}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {v}, last)"
+DOK = lambda c: f"D.dist_okc({c}, {BR(r4)}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {DIS}, last)"
+ILE = lambda: chain(BO, f"U32.is_le({DIS}, pos)", (f"Arr.BP.U.le({DIS}, pos)", f"Bool.not(Nat.is_lt(U32.to_nat(pos), U32.to_nat({DIS})))"),
+    (cong(N, BO, f"z => Bool.not(Nat.is_lt(z, U32.to_nat({DIS})))", "U32.to_nat(pos)", ln("os"), "hP"), f"Bool.not(Nat.is_lt({ln('os')}, U32.to_nat({DIS})))"),
+    (cong(N, BO, f"z => Bool.not(Nat.is_lt({ln('os')}, z))", f"U32.to_nat({DIS})", Dc, f"EDS({ec_})"), f"Bool.not(Nat.is_lt({ln('os')}, {Dc}))"),
+    (cong(BO, BO, "z => Bool.not(z)", f"Nat.is_lt({ln('os')}, {Dc})", "False{}", f"HDL({cct})"), "Bool.not(False{})"), ("{==}", "True{}"))
 dst = [(cong("D.Hd", CDT, "z => " + DS_("z"), f"D.huf_rdec({BR('r')}, {HF2}, True{{}})", HD2, f"Hb.RSY.eq({sya}, True{{}})"), DS_(HD2)),
-  ("{==}", DF(f"D.br_bits(U32.to_nat(U32.shrn({RS2}, 16n)), {BR(r3)})", f"U32.and({RS2}, 65535)")),
-  (cong(U, CDT, "z => " + DF(f"D.br_bits(U32.to_nat(U32.shrn(z, 16n)), {BR(r3)})", "U32.and(z, 65535)"), RS2, RDC, "er"), DF(f"D.br_bits(U32.to_nat(U32.shrn({RDC}, 16n)), {BR(r3)})", f"U32.and({RDC}, 65535)")),
+  ("{==}", DCC(f"U32.is_lt({RS2}, 1048576)", RS2)),
+  (cong(U, CDT, "z => " + DCC("U32.is_lt(z, 1048576)", "z"), RS2, RDC, "er"), DCC(f"U32.is_lt({RDC}, 1048576)", RDC)),
+  (cong(BO, CDT, "c => " + DCC("c", RDC), f"U32.is_lt({RDC}, 1048576)", "True{}", f"Hb.rd20(dc, {W_[1]})"), DCC("True{}", RDC)),
+  ("{==}", DF(f"D.br_bits(U32.to_nat(U32.shrn({RDC}, 16n)), {BR(r3)})", f"U32.and({RDC}, 65535)")),
   (cong(U, CDT, "z => " + DF(f"D.br_bits(U32.to_nat(z), {BR(r3)})", f"U32.and({RDC}, 65535)"), f"U32.shrn({RDC}, 16n)", "D.dist_extra(dc)", f"RDX({cct})"), DF(f"D.br_bits({k2}, {BR(r3)})", f"U32.and({RDC}, 65535)")),
   (cong(U, CDT, "z => " + DF(f"D.br_bits({k2}, {BR(r3)})", "z"), f"U32.and({RDC}, 65535)", "D.dist_base(dc)", f"RDB({cct})"), DF(f"D.br_bits({k2}, {BR(r3)})", "D.dist_base(dc)")),
   (cong("D.Br & U32", CDT, "z => " + DF("z", "D.dist_base(dc)"), f"D.br_bits({k2}, {BR(r3)})", f"({BR(r4)}, dx)", f"Hb.BT.eq({bta})"), DF(f"({BR(r4)}, dx)", "D.dist_base(dc)")),
+  ("{==}", DOK(f"U32.is_le({DIS}, pos)")),
+  (cong(BO, CDT, "c => " + DOK("c"), f"U32.is_le({DIS}, pos)", "True{}", ILE()), DOK("True{}")),
   ("{==}", CDo(pick)),
   (cong(AU, CDT, "z => " + CDo("z"), pick, TA(cpyl), f"Oc.cpick.ok(e, he, h2e, os, pos, {LEN}, {DIS}, {Dc}, {Lc}, hP, EDS({ec_}), ELN({ec_}), HDL({cct}), Nt.lt.k(15n, Nat.add({Lc}, {ln('os')}), {BD}, HOL({ec_})), {far4}, {{==}})"), CDo(TA(cpyl))),
   (cong(BT, CDT, "z => " + CDo("Arr.AR.toArr(z)"), f"Pk.packr(e, {cpyl})", f"Pk.packr(e, {REP})", f"Hb.PKC(e, {Lc}, os, {Dc}, HDL({cct}))"), CDo(TA(REP)))]
@@ -109,7 +119,7 @@ def lookd(c):
         fr = f"F.fz_dent({e_}, {A_}, {', '.join(vv)}, {T1}, {GA('G', 'os')}, pos, {LEN})"
         to = CPDr(cpt)[len("F.fl_loop(f, F.fl_out(F.fz_loop(p, "):]; to = to[:to.index(f"(pos + {LEN} : U32))") + len(f"(pos + {LEN} : U32))")]
         st += [(cong(U, CDT, "z => " + LOOKD(f"({T2}, Fs.EN(z, {lu2}))"), RS2, RDC, "er"), LOOKD(e_)),
-          (cong(FZT, CDT, "z => " + LP("f", "p", "z"), fr, to, f"Fs.DIST({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {LEN}, {RDC}, {lu2}, Hr.R.lt(True{{}}, dc), hl4, D.dist_extra(dc), D.dist_base(dc), dx, RDX({cct}), Arr.BP.lt.trans({k2}, 14n, S.p2(4n), K2L({cct}), {{==}}), RDB({cct}), ev)"), CPDr(cpt))]
+          (cong(FZT, CDT, "z => " + LP("f", "p", "z"), fr, to, f"Fs.DIST({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {LEN}, {RDC}, {lu2}, Hr.R.lt(True{{}}, dc), hl4, D.dist_extra(dc), D.dist_base(dc), dx, RDX({cct}), Arr.BP.lt.trans({k2}, 14n, S.p2(4n), K2L({cct}), {{==}}), RDB({cct}), ev, Tb.ueq(U32.shrn({RDC}, 20n), 0, Hb.rd20s(dc, {W_[1]})), {ILE()})"), CPDr(cpt))]
     else:
         fz = Fz("v", GA("G", "os"), "pos", "3", LEN)
         st += [("{==}", LP("f", "p", fz)), (cong("F.Fe", CDT, "z => " + LPx("f", OUTf("z")), f"F.fz_loop(p, {fz})", f"F.Fe{{{fz}, p}}", f"LPS3(p, {A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {LEN})"), LPx("f", OUTf(f"F.Fe{{{fz}, p}}")))]
@@ -154,7 +164,7 @@ def cbody():
     exa1 = f"{SCa(1, s1, hs)}, rs, E, v, D.len_extra(lc), lx, {R2}, Arr.BP.lt.trans({k1}, 6n, 17n, K1L({cct}), {{==}}), {W_[2]}, {hT1}, h32"
     st = lookup(C, s, hs, "V2", "True{}", RLC)
     st += [(cong(FZT, CDT, "z => " + LP("f", "p", "z"), f"F.fz_look(({T1}, Fs.EN({RLC}, {lu})), {A_}, {', '.join(vv)}, {T2}, {GA('G', 'os')}, pos)", to,
-        f"Fs.LENT({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {RLC}, {lu}, Hr.R.lt(False{{}}, (lc + 257 : U32)), hl4, NE8(U32.is_eq(U32.shrn({RLC}, 8n), 0), {RLC}, Tb.not.t(U32.is_lt({RLC}, 256), {prj(RLG, 1, 'rl')}), {{==}}), Tb.not.t(U32.is_eq({RLC}, 256), {prj(RLG, 2, 'rl')}), D.len_extra(lc), D.len_base(lc), lx, Tb.ueq(U32.and(U32.shrn({RLC}, 9n), 7), D.len_extra(lc), {prj(RLG, 3, 'rl')}), Tb.ueq(U32.and({RLC}, 511), D.len_base(lc), {prj(RLG, 4, 'rl')}), ev)"), LP("f", "p", to))]
+        f"Fs.LENT({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {RLC}, {lu}, Hr.R.lt(False{{}}, (lc + 257 : U32)), hl4, NE8(U32.is_eq(U32.shrn({RLC}, 8n), 0), {RLC}, Tb.not.t(U32.is_lt({RLC}, 256), {prj(RLG, 1, 'rl')}), {{==}}), Tb.not.t(U32.is_eq({RLC}, 256), {prj(RLG, 2, 'rl')}), D.len_extra(lc), D.len_base(lc), lx, Tb.ueq(U32.and(U32.shrn({RLC}, 9n), 7), D.len_extra(lc), {prj(RLG, 3, 'rl')}), Tb.ueq(U32.and({RLC}, 511), D.len_base(lc), {prj(RLG, 4, 'rl')}), ev, Tb.ueq(U32.shrn({RLC}, 13n), 0, Hb.rl13s(lc, {W_[0]})))"), LP("f", "p", to))]
     sv1 = f"Hb.SV(l1, {s})"
     er = cong(U, U, "z => D.rich(False{}, z)", sv1, "(lc + 257 : U32)", f"Nt.uinj({sv1}, (lc + 257 : U32), {tr(N, f'U32.to_nat({sv1})', s1, 'U32.to_nat((lc + 257 : U32))', f'Fs.SVN({SCa(1, s, hs)})', sym(N, 'U32.to_nat((lc + 257 : U32))', s1, f'Pk.eq.true(U32.to_nat((lc + 257 : U32)), {s1}, {prj(RLG, 0, chr(114)+chr(108))})'))})")
     hit = f'''      +rl = Hb.rlen(lc, {W_[0]})

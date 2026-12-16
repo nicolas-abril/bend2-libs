@@ -624,10 +624,21 @@ def wfin.len(+w: W.Wm, +A: Nat, +L: Nat, +h: {W.wfin(w, A, L) == True{} : Bool})
       +r = Arr.BP.and.r(hit, Bool.and(Nat.is_eq(U32.to_nat(at), A), Nat.is_eq(U32.to_nat(len), L)), h)
       K.eqt(U32.to_nat(len), L, Arr.BP.and.r(Nat.is_eq(U32.to_nat(at), A), Nat.is_eq(U32.to_nat(len), L), r))
 
-def hdr(+C: Arr.D.BT, +buf: U32, +w: W.Wm, +SYt: Arr.D.BT, -fast: Array<U32>, -a: Array<U32>, +pos: U32, +n: U32, +bits: U32) -> {D.hd_at(W.realw(C, buf, w), Arr.AR.toArr(SYt), fast, a, pos, n, bits) == D.hd_of(Array.get(U32, Arr.AR.toArr(SYt), wat(w)), Arr.AR.toArr(C), fast, a, pos, n, buf, bits, wlen(w)) : D.Hd}:
+def whit(+w: W.Wm) -> Bool:
   match w:
     case W.Wm{+len, +code, +first, +index, +at, +hit}:
-      {==}
+      hit
+
+# the walk ended on a code (hit)
+def wfin.hit(+w: W.Wm, +A: Nat, +L: Nat, +h: {W.wfin(w, A, L) == True{} : Bool}) -> {whit(w) == True{} : Bool}:
+  match w:
+    case W.Wm{+len, +code, +first, +index, +at, +hit}:
+      Arr.BP.and.l(hit, Bool.and(Nat.is_eq(U32.to_nat(at), A), Nat.is_eq(U32.to_nat(len), L)), h)
+
+def hdr(+C: Arr.D.BT, +buf: U32, +w: W.Wm, +hh: {whit(w) == True{} : Bool}, +SYt: Arr.D.BT, -fast: Array<U32>, -a: Array<U32>, +pos: U32, +n: U32, +bits: U32) -> {D.hd_at(W.realw(C, buf, w), Arr.AR.toArr(SYt), fast, a, pos, n, bits) == D.hd_of(Array.get(U32, Arr.AR.toArr(SYt), wat(w)), Arr.AR.toArr(C), fast, a, pos, n, buf, bits, wlen(w)) : D.Hd}:
+  match w:
+    case W.Wm{+len, +code, +first, +index, +at, +hit}:
+      Equal.cong(Bool, D.Hd, b => D.hd_at(D.Hl{Arr.AR.toArr(C), buf, len, code, first, index, at, b}, Arr.AR.toArr(SYt), fast, a, pos, n, bits), hit, True{}, hh)
 
 def SY.perf(+l: List<&2, Nat>) -> {Arr.AR.perf(9n, SY(l)) == True{} : Bool}:
   plS.perf(S.lenl(l), 0n, l, OF(K.Cz(l)), Pk.Zt(9n), 0, Pk.Zt.perf(9n))
@@ -674,7 +685,7 @@ def HWb(+l: List<&2, Nat>, +P: Nat, +hP: {S.p2(15n) == P : Nat}, +hv: {S.hvalid(
   +hA9 = E.lt.le1(A, S.lenl(l), Arr.AR.P2(9n), pos.lt(l, s, K, hs, hL), h9)
   +hi = Equal.trans(Bool, Nat.is_lt(U32.to_nat(wat(w)), Arr.AR.P2(9n)), Nat.is_lt(A, Arr.AR.P2(9n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(9n)), U32.to_nat(wat(w)), A, eA), hA9)
   +g1 = Arr.AR.get.ok(9n, Arr.AR.toArr(SY(l)), SY(l), {==}, SY.perf(l), {==}, wat(w), hi)
-  Equal.trans(D.Hd, D.hd_at(W.realw(C, buf, w), Arr.AR.toArr(SY(l)), fast, a, pos, n, cnt), D.hd_of(Array.get(U32, Arr.AR.toArr(SY(l)), wat(w)), Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, hdr(C, buf, w, SY(l), fast, a, pos, n, cnt),
+  Equal.trans(D.Hd, D.hd_at(W.realw(C, buf, w), Arr.AR.toArr(SY(l)), fast, a, pos, n, cnt), D.hd_of(Array.get(U32, Arr.AR.toArr(SY(l)), wat(w)), Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, hdr(C, buf, w, wfin.hit(w, A, 1n+K, fin), SY(l), fast, a, pos, n, cnt),
     Equal.trans(D.Hd, D.hd_of(Array.get(U32, Arr.AR.toArr(SY(l)), wat(w)), Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), D.hd_of((Arr.AR.toArr(SY(l)), Arr.AR.A.at(9n, SY(l), U32.to_nat(wat(w)))), Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, Equal.cong(Array<U32> & U32, D.Hd, r => D.hd_of(r, Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), Array.get(U32, Arr.AR.toArr(SY(l)), wat(w)), (Arr.AR.toArr(SY(l)), Arr.AR.A.at(9n, SY(l), U32.to_nat(wat(w)))), g1),
       Equal.trans(D.Hd, D.hd_of((Arr.AR.toArr(SY(l)), Arr.AR.A.at(9n, SY(l), U32.to_nat(wat(w)))), Arr.AR.toArr(C), fast, a, pos, n, buf, cnt, wlen(w)), D.Hd{D.Br{a, pos, n, U32.shrn(buf, U32.to_nat(wlen(w))), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, D.Hd{D.Br{a, pos, n, U32.shrn(buf, 1n+K), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, Equal.cong(Nat, D.Hd, z => D.Hd{D.Br{a, pos, n, U32.shrn(buf, U32.to_nat(wlen(w))), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), z)}, U32.to_nat(wat(w)), A, eA),
         Equal.cong(Nat, D.Hd, z => D.Hd{D.Br{a, pos, n, U32.shrn(buf, z), (cnt - wlen(w) : U32)}, D.Huf{Arr.AR.toArr(C), Arr.AR.toArr(SY(l)), fast}, Arr.AR.A.at(9n, SY(l), A)}, U32.to_nat(wlen(w)), 1n+K, eL))))
