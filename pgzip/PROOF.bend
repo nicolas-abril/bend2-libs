@@ -68,6 +68,7 @@ import ./par/proof/lres1.bend as Lrs1
 import ./par/proof/lview.bend as Lvw
 import ./par/proof/lstepn.bend as Lsn
 import ./par/proof/lround.bend as Lro
+import ./par/proof/lplace.bend as Lpl
 import ./par/proof/lfr.bend as Lfr
 import ./par/proof/ltb.bend as Ltc
 import ./par/proof/lfl.bend as Lfl

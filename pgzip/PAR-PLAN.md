@@ -345,8 +345,15 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     **In part**: lstepn.bend (CSN: one step of the reader in any view, the
     input's end in it or not: RI again and the measure falls, or it passed the
     stop at a boundary); lround.bend (CI: the chain's invariant, with the
-    pieces put out; RB.W: `rebase` keeps it, and at most 32 KiB stay). Left:
-    `adv`, then the rounds.
+    pieces put out; RB.W: `rebase` keeps it, and at most 32 KiB stay);
+    lplace.bend (PLC: `place` as a record; ONG: a step from a cut window keeps
+    CI and goes on (less input left, or more output), or `place` says done,
+    or stk: the reader stands at a boundary with bits from before its view
+    in its buffer). Left: `adv` by induction (ONS, joining RB.W and ONG, is
+    sketched), then the rounds. **Gap**: stk is not excluded: deflate's STEP
+    gives `prog` only for KL, so after a slice cut by a full window (KF) or
+    short input (KI) nothing says the bit position did not move back. Needed:
+    8 bp >= bc kept by a step (a deflate lemma, or carried in Ws.INV).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
