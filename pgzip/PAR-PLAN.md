@@ -334,6 +334,10 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    (the next one's key and window from the one before: needs 9's views).
 9. **`lview`**: `swap`, `give`, `unview`, `review`: RI moves from a view to a later
    one that holds what the reader has not read. Uses: aview's AVIEW.
+   **Done** (lview.bend: SWR: RI at any place and any status, if the new view
+   starts at or before the reader's first unused byte, ends no earlier, and an
+   input's end stays one; its measure is below N2 + 4. SWAP, GIVE, UNVIEW,
+   REVIEW: the program's functions).
 10. **`lround`**: `ch_round`, `ch_rounds`, `chain`: RI is kept, and the chain is past
     the last view's stop or ended when the regions are used up. Uses: 8, 9,
     and `STJ`/`CST` (kept) for `adv`. Termination: `adv`'s fuel 65538 |z| + 8
