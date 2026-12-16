@@ -3389,6 +3389,14 @@ def prop_map(+name: String, entries: List<&2, A.CypherMapEntry>) -> {prop_found(
     case A.cypher_map_entry{+key, +value} <> +rest:
       prop_pick(String.eq(name, key), value, R.map_get(name, rest), F.pairs_get(name, rest), prop_map(name, rest))
 
+# a property of an entity that is not deleted
+def prop_alive(c: Bool, +err: R.CypherEval<A.CypherValue>, +x: R.CypherEval<A.CypherValue>, +w: A.CypherValue, h: {x == R.eval_ok{w} : R.CypherEval<A.CypherValue>}) -> {Bool.pick(R.CypherEval<A.CypherValue>, c, err, x) == L.defined_as(Bool.pick(Maybe<&2, A.CypherValue>, c, None{}, Some{w}), Bool.pick(R.CypherEval<A.CypherValue>, c, err, x)) : R.CypherEval<A.CypherValue>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
 def property_ok_value(+v: A.CypherValue, +name: String) -> {E.property_value(v, name) == L.defined_as(F.v_key(v, name), E.property_value(v, name)) : R.CypherEval<A.CypherValue>}:
   match v:
     case A.cypher_null{}:
@@ -3421,10 +3429,10 @@ def property_ok_value(+v: A.CypherValue, +name: String) -> {E.property_value(v, 
       {==}
     case A.cypher_map{+x0}:
       prop_map(name, x0)
-    case A.cypher_node{+x0}:
-      {==}
-    case A.cypher_relationship{+x0}:
-      {==}
+    case A.cypher_node{A.cypher_node_value{+id, labels, +properties}}:
+      prop_alive(String.starts_with(id, "deleted:"), E.deleted_entity_access(), prop_found(R.map_get(name, properties)), F.pairs_get(name, properties), prop_map(name, properties))
+    case A.cypher_relationship{A.cypher_relationship_value{+id, kind, start, end, +properties}}:
+      prop_alive(String.starts_with(id, "deleted:"), E.deleted_entity_access(), prop_found(R.map_get(name, properties)), F.pairs_get(name, properties), prop_map(name, properties))
     case A.cypher_path{+x0}:
       {==}
 

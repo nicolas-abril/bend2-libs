@@ -18,6 +18,9 @@ def record() -> List<&2, R.CypherBinding>:
     R.cypher_binding{"n", A.cypher_null{}},
     R.cypher_binding{"m", A.cypher_map{[A.cypher_map_entry{"a", A.cypher_bool{False{}}}, A.cypher_map_entry{"b", A.cypher_null{}}]}},
     R.cypher_binding{"t", A.cypher_bool{False{}}},
+    R.cypher_binding{"v", A.cypher_node{A.cypher_node_value{"n0", ["L"], [A.cypher_map_entry{"a", A.int(7)}]}}},
+    R.cypher_binding{"d", A.cypher_node{A.cypher_node_value{"deleted:n1", ["L"], [A.cypher_map_entry{"a", A.int(7)}]}}},
+    R.cypher_binding{"r", A.cypher_relationship{A.cypher_relationship_value{"r0", "K", "n0", "n0", [A.cypher_map_entry{"b", A.cypher_string{"s"}}]}}},
   ]
 
 def atoms() -> List<&2, A.CypherExpr>:
@@ -31,6 +34,9 @@ def atoms() -> List<&2, A.CypherExpr>:
     A.expr_variable{"n"},
     A.expr_variable{"m"},
     A.expr_variable{"q"},
+    A.expr_variable{"v"},
+    A.expr_variable{"d"},
+    A.expr_variable{"r"},
     A.expr_list{Nil{}},
     A.expr_map{Nil{}},
     A.expr_function{"rand", Nil{}, False{}},

@@ -224,11 +224,25 @@ def prop_map(+name: String, entries: List<&2, A.CypherMapEntry>) -> {{prop_found
     case A.cypher_map_entry{{+key, +value}} <> +rest:
       prop_pick(String.eq(name, key), value, R.map_get(name, rest), F.pairs_get(name, rest), prop_map(name, rest))
 
+# a property of an entity that is not deleted
+def prop_alive(c: Bool, +err: {EV}, +x: {EV}, +w: A.CypherValue, h: {{x == R.eval_ok{{w}} : {EV}}}) -> {{Bool.pick({EV}, c, err, x) == L.defined_as(Bool.pick({MV}, c, None{{}}, Some{{w}}), Bool.pick({EV}, c, err, x)) : {EV}}}:
+  match c:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      h
+
 def property_ok_value(+v: A.CypherValue, +name: String) -> {{E.property_value(v, name) == L.defined_as(F.v_key(v, name), E.property_value(v, name)) : {EV}}}:
   match v:
 '''
 for p,t in pats('x',False):
-    pv+=f"    case {p}:\n      "+("prop_map(name, x0)" if 'cypher_map{' in p else "{==}")+"\n"
+    alive='prop_alive(String.starts_with(id, "deleted:"), E.deleted_entity_access(), prop_found(R.map_get(name, properties)), F.pairs_get(name, properties), prop_map(name, properties))'
+    if 'cypher_node{' in p:
+        pv+="    case A.cypher_node{A.cypher_node_value{+id, labels, +properties}}:\n      "+alive+"\n"
+    elif 'cypher_relationship{' in p:
+        pv+="    case A.cypher_relationship{A.cypher_relationship_value{+id, kind, start, end, +properties}}:\n      "+alive+"\n"
+    else:
+        pv+=f"    case {p}:\n      "+("prop_map(name, x0)" if 'cypher_map{' in p else "{==}")+"\n"
 o.append(unary_lemma('property_ok','A.expr_property{arg, name}','E.eval_property_after{_, name}',('v => F.v_key(v, name)','F.v_key(v, name)'),'',' +name: String,',', name',pv))
 
 o.append('# --- explicit lists and maps ----------------------------------------------------\n')

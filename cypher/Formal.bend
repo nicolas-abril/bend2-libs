@@ -9,8 +9,7 @@
 # every value this file defines.
 #
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
-# IS NOT NULL, explicit lists, explicit maps with distinct keys, and e.k on a
-# map or null.
+# IS NOT NULL, explicit lists, explicit maps with distinct keys, and e.k.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
@@ -110,12 +109,19 @@ def pairs_get(+k: String, pairs: List<&2, A.CypherMapEntry>) -> A.CypherValue:
     case A.cypher_map_entry{key, value} <> rest:
       Bool.pick(A.CypherValue, String.eq(k, key), value, pairs_get(k, rest))
 
-# e.k where e is a map or null (a node's or relationship's e.k is iota: not
-# covered yet)
-def v_key(v: A.CypherValue, k: String) -> Maybe<&2, A.CypherValue>:
+# e.k where e is a map, null, a node or a relationship. The paper's iota(n, k)
+# reads the graph; here a node or relationship value carries its properties as
+# they were when it was read, and iota is read from the value (that those are
+# the graph's is a fact about the clauses, not about expressions). An entity
+# deleted since (its id is marked "deleted:") has no properties to read.
+def v_key(v: A.CypherValue, +k: String) -> Maybe<&2, A.CypherValue>:
   match v:
     case A.cypher_map{pairs}:
       Some{pairs_get(k, pairs)}
+    case A.cypher_node{A.cypher_node_value{id, labels, properties}}:
+      Bool.pick(Maybe<&2, A.CypherValue>, String.starts_with(id, "deleted:"), None{}, Some{pairs_get(k, properties)})
+    case A.cypher_relationship{A.cypher_relationship_value{id, kind, start, end, properties}}:
+      Bool.pick(Maybe<&2, A.CypherValue>, String.starts_with(id, "deleted:"), None{}, Some{pairs_get(k, properties)})
     case A.cypher_null{}:
       Some{A.cypher_null{}}
     case _:
