@@ -115,6 +115,36 @@ def {name}(
       %Equal.sym({EV}, go(1n+f, db, u, params, arg), R.eval_ok{{v}}, ih) : {{E.eval_go(1n+f, db, u, params, {mode}) == L.defined_as({sfun[1]}, E.eval_go(1n+f, db, u, params, {mode})) : {EV}}}
       {name}_value(v{vargs})
 '''
+o.append(f'''# fuel c + f, as the steps of an operator leave it to its operands
+def add_swap(a: Nat, +c: Nat, -b: Nat) -> {{Nat.add(a, Nat.add(c, b)) == Nat.add(c, Nat.add(a, b)) : Nat}}:
+  match a:
+    case 0n:
+      {{==}}
+    case 1n+p:
+      %Equal.sym(Nat, Nat.add(p, Nat.add(c, b)), Nat.add(c, Nat.add(p, b)), add_swap(p, c, b)) : {{1n+_ == Nat.add(c, 1n+Nat.add(p, b)) : Nat}}
+      Equal.sym(Nat, Nat.add(c, 1n+Nat.add(p, b)), 1n+Nat.add(c, Nat.add(p, b)), add_succ(c, Nat.add(p, b)))
+
+def ar2l(+a: Nat, +b: Nat, +k: Nat, +c: Nat) -> {{Nat.add(a, Nat.add(c, Nat.add(b, k))) == Nat.add(c, Nat.add(Nat.add(a, b), k)) : Nat}}:
+  %add_assoc(a, b, k) : {{Nat.add(a, Nat.add(c, Nat.add(b, k))) == Nat.add(c, _) : Nat}}
+  add_swap(a, c, Nat.add(b, k))
+
+def ar2r(+a: Nat, +b: Nat, +k: Nat, +c: Nat) -> {{Nat.add(b, Nat.add(c, Nat.add(a, k))) == Nat.add(c, Nat.add(Nat.add(a, b), k)) : Nat}}:
+  %add_comm(b, a) : {{Nat.add(b, Nat.add(c, Nat.add(a, k))) == Nat.add(c, Nat.add(_, k)) : Nat}}
+  ar2l(b, a, k, c)
+
+def ar3a(+a: Nat, +b: Nat, +d: Nat, +k: Nat, +c: Nat) -> {{Nat.add(a, Nat.add(c, Nat.add(b, Nat.add(d, k)))) == Nat.add(c, Nat.add(Nat.add(Nat.add(a, b), d), k)) : Nat}}:
+  %add_assoc(Nat.add(a, b), d, k) : {{Nat.add(a, Nat.add(c, Nat.add(b, Nat.add(d, k)))) == Nat.add(c, _) : Nat}}
+  ar2l(a, b, Nat.add(d, k), c)
+
+def ar3b(+a: Nat, +b: Nat, +d: Nat, +k: Nat, +c: Nat) -> {{Nat.add(b, Nat.add(c, Nat.add(a, Nat.add(d, k)))) == Nat.add(c, Nat.add(Nat.add(Nat.add(a, b), d), k)) : Nat}}:
+  %add_assoc(Nat.add(a, b), d, k) : {{Nat.add(b, Nat.add(c, Nat.add(a, Nat.add(d, k)))) == Nat.add(c, _) : Nat}}
+  ar2r(a, b, Nat.add(d, k), c)
+
+# the claim for e at fuel g is the claim at an equal fuel
+def recast(+e: A.CypherExpr, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +g: Nat, +g2: Nat, +hf: {{g == g2 : Nat}}, h: Ok(g, db, u, params, e)) -> Ok(g2, db, u, params, e):
+  %hf : Ok(_, db, u, params, e)
+  h
+''')
 o.append('# --- NOT, IS NULL, IS NOT NULL ---------------------------------------------------\n')
 o.append(unary_lemma('not_ok','A.expr_unary{A.unary_not{}, arg}','E.eval_unary_after{_, A.unary_not{}}',('F.v_not','F.v_not(v)'),'E.apply_unary(A.unary_not{}, v)'))
 for nm,op,neg,impl in [('is_null_ok','binary_is_null','False{}','R.eval_ok{A.cypher_bool{E.is_null(v)}}'),('is_not_null_ok','binary_is_not_null','True{}','R.eval_ok{A.cypher_bool{Bool.not(E.is_null(v))}}')]:
@@ -205,6 +235,115 @@ def {op}_ok(
       {op}_rest(f, db, u, params, right, sr, a, hr)
 '''
     o.append(s)
+
+o.append('# --- e[e\'] and slices ----------------------------------------------------------------\n')
+MM='Maybe<&2, Maybe<&2, W.W64>>'
+OM='E.slice_bound_omitted{}'
+def stage0(b, start, stop): return f'E.eval_slice_stage{{{b}, {start}, {stop}, None{{}}, 0, {OM}, {OM}, {OM}}}'
+def after(start, stop, stage, sv): return f'E.eval_slice_after{{_, b, {start}, {stop}, None{{}}, {stage}, {sv}, {OM}, {OM}}}'
+def eqn(fuel, mode, spec): return f'{{E.eval_go({fuel}, db, u, params, {mode}) == L.defined_as({spec}, E.eval_go({fuel}, db, u, params, {mode})) : {EV}}}'
+def hyp(name, fuel, e, s): return f'+{name}: {{go({fuel}, db, u, params, {e}) == L.defined_as({s}, go({fuel}, db, u, params, {e})) : {EV}}}'
+def others(ind, var, int_body):
+    s=f"{ind}match {var}:\n"
+    for p,t in pats('n',False):
+        s+=f"{ind}  case {p}:\n"+(int_body if 'cypher_integer{' in p else f"{ind}    {{==}}\n")
+    return s
+IX='A.expr_index{base, index}'
+o.append(f'''def index_rest(
+  {CTX}, +index: A.CypherExpr,
+  +si: {MV}, +b: A.CypherValue,
+  {hyp('hi','1n+f','index','si')}
+) -> {eqn('2n+f','E.eval_index_base_after{R.eval_ok{b}, index}','F.on2(FI.v_index, Some{b}, si)')}:
+  match si:
+    case None{{}}:
+      {{==}}
+    case Some{{+i}}:
+      %Equal.sym({EV}, go(1n+f, db, u, params, index), R.eval_ok{{i}}, hi) : {eqn('1n+f','E.eval_index_after{_, b}','FI.v_index(b, i)')}
+      IP.index_value(b, i)
+
+def index_ok(
+  {CTX}, +base: A.CypherExpr, +index: A.CypherExpr,
+  +sb: {MV}, +si: {MV},
+  {hyp('hb','2n+f','base','sb')},
+  {hyp('hi','1n+f','index','si')}
+) -> {{go(3n+f, db, u, params, {IX}) == L.defined_as(F.on2(FI.v_index, sb, si), go(3n+f, db, u, params, {IX})) : {EV}}}:
+  match sb:
+    case None{{}}:
+      {{==}}
+    case Some{{+b}}:
+      %Equal.sym({EV}, go(2n+f, db, u, params, base), R.eval_ok{{b}}, hb) : {eqn('2n+f','E.eval_index_base_after{_, index}','F.on2(FI.v_index, Some{b}, si)')}
+      index_rest(f, db, u, params, index, si, b, hi)
+
+# the base's value, where it has one
+def sl_val(s: {MV}) -> A.CypherValue:
+  match s:
+    case None{{}}:
+      A.cypher_null{{}}
+    case Some{{v}}:
+      v
+
+# a slice, from the stages that follow its base's value
+def slice_base(
+  {CTX}, +base: A.CypherExpr, +start: Maybe<&2, A.CypherExpr>, +stop: Maybe<&2, A.CypherExpr>,
+  +sb: {MV}, +s: {MM}, +t: {MM},
+  {hyp('hb','1n+f','base','sb')},
+  +h2: {eqn('f', stage0('sl_val(sb)','start','stop'), 'F.sl(Some{sl_val(sb)}, s, t)')}
+) -> {{go(2n+f, db, u, params, A.expr_slice{{base, start, stop, None{{}}}}) == L.defined_as(F.sl(sb, s, t), go(2n+f, db, u, params, A.expr_slice{{base, start, stop, None{{}}}})) : {EV}}}:
+  match sb:
+    case None{{}}:
+      {{==}}
+    case Some{{+b}}:
+      %Equal.sym({EV}, go(1n+f, db, u, params, base), R.eval_ok{{b}}, hb) : {eqn('1n+f','E.eval_slice_base_after{_, start, stop, None{}}','F.sl(Some{b}, s, t)')}
+      h2
+
+def slice_nn({CTX}, +b: A.CypherValue) -> {eqn('4n+f', stage0('b','None{}','None{}'), 'F.sl(Some{b}, Some{None{}}, Some{None{}})')}:
+  IP.slice_value(b, None{{}}, None{{}})
+
+def slice_sn(
+  {CTX}, +b: A.CypherValue, +es: A.CypherExpr, +ss: {MV},
+  {hyp('hs','4n+f','es','ss')}
+) -> {eqn('6n+f', stage0('b','Some{es}','None{}'), 'F.sl(Some{b}, F.int_of(ss), Some{None{}})')}:
+  match ss:
+    case None{{}}:
+      {{==}}
+    case Some{{+v}}:
+'''+others('      ','v',f'''        %Equal.sym({EV}, go(4n+f, db, u, params, es), R.eval_ok{{A.cypher_integer{{n0}}}}, hs) : {eqn('4n+f', after('Some{es}','None{}',1,OM), 'F.sl(Some{b}, Some{Some{n0}}, Some{None{}})')}
+        IP.slice_value(b, Some{{n0}}, None{{}})
+''')+f'''
+def slice_ns(
+  {CTX}, +b: A.CypherValue, +et: A.CypherExpr, +st: {MV},
+  {hyp('ht','3n+f','et','st')}
+) -> {eqn('6n+f', stage0('b','None{}','Some{et}'), 'F.sl(Some{b}, Some{None{}}, F.int_of(st))')}:
+  match st:
+    case None{{}}:
+      {{==}}
+    case Some{{+v}}:
+'''+others('      ','v',f'''        %Equal.sym({EV}, go(3n+f, db, u, params, et), R.eval_ok{{A.cypher_integer{{n0}}}}, ht) : {eqn('3n+f', after('None{}','Some{et}',2,OM), 'F.sl(Some{b}, Some{None{}}, Some{Some{n0}})')}
+        IP.slice_value(b, None{{}}, Some{{n0}})
+''')+f'''
+def slice_ss2(
+  {CTX}, +b: A.CypherValue, +es: A.CypherExpr, +et: A.CypherExpr, +st: {MV}, +ns: W.W64,
+  {hyp('hs','6n+f','es','Some{A.cypher_integer{ns}}')},
+  {hyp('ht','3n+f','et','st')}
+) -> {eqn('8n+f', stage0('b','Some{es}','Some{et}'), 'F.sl(Some{b}, Some{Some{ns}}, F.int_of(st))')}:
+  match st:
+    case None{{}}:
+      {{==}}
+    case Some{{+v}}:
+'''+others('      ','v',f'''        %Equal.sym({EV}, go(6n+f, db, u, params, es), R.eval_ok{{A.cypher_integer{{ns}}}}, hs) : {eqn('6n+f', after('Some{es}','Some{et}',1,OM), 'F.sl(Some{b}, Some{Some{ns}}, Some{Some{n0}})')}
+        %Equal.sym({EV}, go(3n+f, db, u, params, et), R.eval_ok{{A.cypher_integer{{n0}}}}, ht) : {eqn('3n+f', after('Some{es}','Some{et}',2,'E.slice_bound_of(ns)'), 'F.sl(Some{b}, Some{Some{ns}}, Some{Some{n0}})')}
+        IP.slice_value(b, Some{{ns}}, Some{{n0}})
+''')+f'''
+def slice_ss(
+  {CTX}, +b: A.CypherValue, +es: A.CypherExpr, +et: A.CypherExpr, +ss: {MV}, +st: {MV},
+  {hyp('hs','6n+f','es','ss')},
+  {hyp('ht','3n+f','et','st')}
+) -> {eqn('8n+f', stage0('b','Some{es}','Some{et}'), 'F.sl(Some{b}, F.int_of(ss), F.int_of(st))')}:
+  match ss:
+    case None{{}}:
+      {{==}}
+    case Some{{+v}}:
+'''+others('      ','v','        slice_ss2(f, db, u, params, b, es, et, st, n0, hs, ht)\n'))
 
 o.append('# --- e.k ---------------------------------------------------------------------------\n')
 pv=f'''def prop_found(m: {MV}) -> {EV}:
@@ -501,10 +640,38 @@ def fn_nil(acc):
     ws='Nil{}' if acc=='Nil{}' else f'List.reverse(&2, A.CypherValue, {acc})'
     return f"fn_call(E.is_rand_call(name, {ws}), u, name, distinct, {ws}, db)"
 body['expr_function']="      match args:\n        case Nil{}:\n"+mode('          ',fn_nil('Nil{}'),fn_nil('accl'))+"        case +item <> +rest:\n"+mode('          ',fn_stepc('Nil{}',True),fn_stepc('accl',False))
+N=lambda x: f'L.need({x})'
+AD=lambda *xs: xs[0] if len(xs)==1 else f'Nat.add({AD(*xs[:-1])}, {xs[-1]})' if False else None
+def add(a,b): return f'Nat.add({a}, {b})'
+def RC(e, c, K, f, lem):
+    return f"recast({e}, db, u, params, {add(N(e), f'{c}n+{K}')}, {c}n+{f}, {lem}, {REC(e, f'{c}n+{K}')})"
+nb,ni=N('base'),N('index')
+fi=add(add(nb,ni),'k')
+body['expr_index']=mode('      ',f"index_ok({fi}, db, u, params, base, index, F.sem(base, db, u), F.sem(index, db, u), {RC('base',2,add(ni,'k'),fi,f'ar2l({nb}, {ni}, k, 2n)')}, {RC('index',1,add(nb,'k'),fi,f'ar2r({nb}, {ni}, k, 1n)')})")
+ns,nt=N('es'),N('et')
+SB='sl_val(F.sem(base, db, u))'
+def slice_leaf(S,T):
+    if not S and not T:
+        f=add(nb,'k')
+        return f"slice_base(4n+{f}, db, u, params, base, None{{}}, None{{}}, F.sem(base, db, u), Some{{None{{}}}}, Some{{None{{}}}}, {RC('base',5,'k',f,f'add_swap({nb}, 5n, k)')}, slice_nn({f}, db, u, params, {SB}))"
+    if S and not T:
+        f=add(add(nb,ns),'k')
+        return f"slice_base(6n+{f}, db, u, params, base, Some{{es}}, None{{}}, F.sem(base, db, u), F.int_of(F.sem(es, db, u)), Some{{None{{}}}}, {RC('base',7,add(ns,'k'),f,f'ar2l({nb}, {ns}, k, 7n)')}, slice_sn({f}, db, u, params, {SB}, es, F.sem(es, db, u), {RC('es',4,add(nb,'k'),f,f'ar2r({nb}, {ns}, k, 4n)')}))"
+    if T and not S:
+        f=add(add(nb,nt),'k')
+        return f"slice_base(6n+{f}, db, u, params, base, None{{}}, Some{{et}}, F.sem(base, db, u), Some{{None{{}}}}, F.int_of(F.sem(et, db, u)), {RC('base',7,add(nt,'k'),f,f'ar2l({nb}, {nt}, k, 7n)')}, slice_ns({f}, db, u, params, {SB}, et, F.sem(et, db, u), {RC('et',3,add(nb,'k'),f,f'ar2r({nb}, {nt}, k, 3n)')}))"
+    f=add(add(add(nb,ns),nt),'k')
+    return f"slice_base(8n+{f}, db, u, params, base, Some{{es}}, Some{{et}}, F.sem(base, db, u), F.int_of(F.sem(es, db, u)), F.int_of(F.sem(et, db, u)), {RC('base',9,add(ns,add(nt,'k')),f,f'ar3a({nb}, {ns}, {nt}, k, 9n)')}, slice_ss({f}, db, u, params, {SB}, es, et, F.sem(es, db, u), F.sem(et, db, u), {RC('es',6,add(nb,add(nt,'k')),f,f'ar3b({nb}, {ns}, {nt}, k, 6n)')}, {RC('et',3,add(add(nb,ns),'k'),f,f'ar2r({add(nb,ns)}, {nt}, k, 3n)')}))"
+b="      match start:\n"
+for S in (False,True):
+    b+="        case "+("Some{+es}" if S else "None{}")+":\n          match stop:\n"
+    for T in (False,True):
+        b+="            case "+("Some{+et}" if T else "None{}")+":\n              match step:\n                case None{}:\n"+mode('                  ',slice_leaf(S,T))+"                case Some{x}:\n"+mode('                  ','{==}')
+body['expr_slice']=b
 for kind,acc in (('list','accl'),('map','accm')):
     pat='+item <> +rest' if kind=='list' else 'A.cypher_map_entry_expr{+key, +item} <> +rest'
     body['expr_'+kind]="      match items:\n        case Nil{}:\n"+mode('          ','{==}')+f"        case {pat}:\n"+mode('          ',step(kind,'Nil{}',True),step(kind,acc,False))
-plus={'expr_function':['name','distinct'],'expr_variable':['name'],'expr_unary':['arg'],'expr_binary':['left','right'],'expr_property':['base','name']}
+plus={'expr_index':['base','index'],'expr_slice':['base'],'expr_function':['name','distinct'],'expr_variable':['name'],'expr_unary':['arg'],'expr_binary':['left','right'],'expr_property':['base','name']}
 s=f'''# --- every expression -------------------------------------------------------------
 
 def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, +accm: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat) -> Claim(items_mode, e, accl, accm, db, u, params, k):

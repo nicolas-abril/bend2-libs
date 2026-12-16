@@ -27,6 +27,22 @@ def need(e: A.CypherExpr) -> Nat:
       4n+Nat.add(need(left), need(right))
     case A.expr_property{base, name}:
       2n+need(base)
+    case A.expr_index{base, index}:
+      3n+Nat.add(need(base), need(index))
+    case A.expr_slice{base, start, stop, step}:
+      match start:
+        case None{}:
+          match stop:
+            case None{}:
+              6n+need(base)
+            case Some{et}:
+              8n+Nat.add(need(base), need(et))
+        case Some{es}:
+          match stop:
+            case None{}:
+              8n+Nat.add(need(base), need(es))
+            case Some{et}:
+              10n+Nat.add(Nat.add(need(base), need(es)), need(et))
     case A.expr_function{name, args, distinct}:
       match args:
         case Nil{}:

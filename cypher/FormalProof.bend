@@ -17,6 +17,9 @@ import ./FormalStrings.bend as FS
 import ./FormalStringsProof.bend as SP
 import ./FormalOrder.bend as FO
 import ./FormalOrderProof.bend as OP
+import ./FormalIndex.bend as FI
+import ./FormalIndexProof.bend as IP
+import ./Word64.bend as W
 
 # --- variables -------------------------------------------------------------------
 
@@ -117,6 +120,36 @@ def up_left(+e: A.CypherExpr, +nr: Nat, +db: R.CypherDatabase, +u: List<&2, R.Cy
 
 def up_right(+e: A.CypherExpr, +nl: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), 1n+Nat.add(nl, k)), db, u, params, e)) -> Ok(1n+Nat.add(Nat.add(nl, L.need(e)), k), db, u, params, e):
   %fuel_right(nl, L.need(e), k) : Ok(_, db, u, params, e)
+  h
+
+# fuel c + f, as the steps of an operator leave it to its operands
+def add_swap(a: Nat, +c: Nat, -b: Nat) -> {Nat.add(a, Nat.add(c, b)) == Nat.add(c, Nat.add(a, b)) : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+p:
+      %Equal.sym(Nat, Nat.add(p, Nat.add(c, b)), Nat.add(c, Nat.add(p, b)), add_swap(p, c, b)) : {1n+_ == Nat.add(c, 1n+Nat.add(p, b)) : Nat}
+      Equal.sym(Nat, Nat.add(c, 1n+Nat.add(p, b)), 1n+Nat.add(c, Nat.add(p, b)), add_succ(c, Nat.add(p, b)))
+
+def ar2l(+a: Nat, +b: Nat, +k: Nat, +c: Nat) -> {Nat.add(a, Nat.add(c, Nat.add(b, k))) == Nat.add(c, Nat.add(Nat.add(a, b), k)) : Nat}:
+  %add_assoc(a, b, k) : {Nat.add(a, Nat.add(c, Nat.add(b, k))) == Nat.add(c, _) : Nat}
+  add_swap(a, c, Nat.add(b, k))
+
+def ar2r(+a: Nat, +b: Nat, +k: Nat, +c: Nat) -> {Nat.add(b, Nat.add(c, Nat.add(a, k))) == Nat.add(c, Nat.add(Nat.add(a, b), k)) : Nat}:
+  %add_comm(b, a) : {Nat.add(b, Nat.add(c, Nat.add(a, k))) == Nat.add(c, Nat.add(_, k)) : Nat}
+  ar2l(b, a, k, c)
+
+def ar3a(+a: Nat, +b: Nat, +d: Nat, +k: Nat, +c: Nat) -> {Nat.add(a, Nat.add(c, Nat.add(b, Nat.add(d, k)))) == Nat.add(c, Nat.add(Nat.add(Nat.add(a, b), d), k)) : Nat}:
+  %add_assoc(Nat.add(a, b), d, k) : {Nat.add(a, Nat.add(c, Nat.add(b, Nat.add(d, k)))) == Nat.add(c, _) : Nat}
+  ar2l(a, b, Nat.add(d, k), c)
+
+def ar3b(+a: Nat, +b: Nat, +d: Nat, +k: Nat, +c: Nat) -> {Nat.add(b, Nat.add(c, Nat.add(a, Nat.add(d, k)))) == Nat.add(c, Nat.add(Nat.add(Nat.add(a, b), d), k)) : Nat}:
+  %add_assoc(Nat.add(a, b), d, k) : {Nat.add(b, Nat.add(c, Nat.add(a, Nat.add(d, k)))) == Nat.add(c, _) : Nat}
+  ar2r(a, b, Nat.add(d, k), c)
+
+# the claim for e at fuel g is the claim at an equal fuel
+def recast(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +g: Nat, +g2: Nat, +hf: {g == g2 : Nat}, h: Ok(g, db, u, params, e)) -> Ok(g2, db, u, params, e):
+  %hf : Ok(_, db, u, params, e)
   h
 
 # --- NOT, IS NULL, IS NOT NULL ---------------------------------------------------
@@ -3941,6 +3974,248 @@ def ge_ok(
       %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, left), R.eval_ok{a}, hl) : {E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_ge{}, right}) == L.defined_as(F.on2(FO.v_ge, Some{a}, sr), E.eval_go(3n+f, db, u, params, E.eval_binary_left_after{_, A.binary_ge{}, right})) : R.CypherEval<A.CypherValue>}
       ge_rest(f, db, u, params, right, sr, a, hr)
 
+# --- e[e'] and slices ----------------------------------------------------------------
+
+def index_rest(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +index: A.CypherExpr,
+  +si: Maybe<&2, A.CypherValue>, +b: A.CypherValue,
+  +hi: {go(1n+f, db, u, params, index) == L.defined_as(si, go(1n+f, db, u, params, index)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(2n+f, db, u, params, E.eval_index_base_after{R.eval_ok{b}, index}) == L.defined_as(F.on2(FI.v_index, Some{b}, si), E.eval_go(2n+f, db, u, params, E.eval_index_base_after{R.eval_ok{b}, index})) : R.CypherEval<A.CypherValue>}:
+  match si:
+    case None{}:
+      {==}
+    case Some{+i}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, index), R.eval_ok{i}, hi) : {E.eval_go(1n+f, db, u, params, E.eval_index_after{_, b}) == L.defined_as(FI.v_index(b, i), E.eval_go(1n+f, db, u, params, E.eval_index_after{_, b})) : R.CypherEval<A.CypherValue>}
+      IP.index_value(b, i)
+
+def index_ok(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +base: A.CypherExpr, +index: A.CypherExpr,
+  +sb: Maybe<&2, A.CypherValue>, +si: Maybe<&2, A.CypherValue>,
+  +hb: {go(2n+f, db, u, params, base) == L.defined_as(sb, go(2n+f, db, u, params, base)) : R.CypherEval<A.CypherValue>},
+  +hi: {go(1n+f, db, u, params, index) == L.defined_as(si, go(1n+f, db, u, params, index)) : R.CypherEval<A.CypherValue>}
+) -> {go(3n+f, db, u, params, A.expr_index{base, index}) == L.defined_as(F.on2(FI.v_index, sb, si), go(3n+f, db, u, params, A.expr_index{base, index})) : R.CypherEval<A.CypherValue>}:
+  match sb:
+    case None{}:
+      {==}
+    case Some{+b}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(2n+f, db, u, params, base), R.eval_ok{b}, hb) : {E.eval_go(2n+f, db, u, params, E.eval_index_base_after{_, index}) == L.defined_as(F.on2(FI.v_index, Some{b}, si), E.eval_go(2n+f, db, u, params, E.eval_index_base_after{_, index})) : R.CypherEval<A.CypherValue>}
+      index_rest(f, db, u, params, index, si, b, hi)
+
+# the base's value, where it has one
+def sl_val(s: Maybe<&2, A.CypherValue>) -> A.CypherValue:
+  match s:
+    case None{}:
+      A.cypher_null{}
+    case Some{v}:
+      v
+
+# a slice, from the stages that follow its base's value
+def slice_base(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +base: A.CypherExpr, +start: Maybe<&2, A.CypherExpr>, +stop: Maybe<&2, A.CypherExpr>,
+  +sb: Maybe<&2, A.CypherValue>, +s: Maybe<&2, Maybe<&2, W.W64>>, +t: Maybe<&2, Maybe<&2, W.W64>>,
+  +hb: {go(1n+f, db, u, params, base) == L.defined_as(sb, go(1n+f, db, u, params, base)) : R.CypherEval<A.CypherValue>},
+  +h2: {E.eval_go(f, db, u, params, E.eval_slice_stage{sl_val(sb), start, stop, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{sl_val(sb)}, s, t), E.eval_go(f, db, u, params, E.eval_slice_stage{sl_val(sb), start, stop, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}
+) -> {go(2n+f, db, u, params, A.expr_slice{base, start, stop, None{}}) == L.defined_as(F.sl(sb, s, t), go(2n+f, db, u, params, A.expr_slice{base, start, stop, None{}})) : R.CypherEval<A.CypherValue>}:
+  match sb:
+    case None{}:
+      {==}
+    case Some{+b}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, base), R.eval_ok{b}, hb) : {E.eval_go(1n+f, db, u, params, E.eval_slice_base_after{_, start, stop, None{}}) == L.defined_as(F.sl(Some{b}, s, t), E.eval_go(1n+f, db, u, params, E.eval_slice_base_after{_, start, stop, None{}})) : R.CypherEval<A.CypherValue>}
+      h2
+
+def slice_nn(+f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +b: A.CypherValue) -> {E.eval_go(4n+f, db, u, params, E.eval_slice_stage{b, None{}, None{}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{None{}}, Some{None{}}), E.eval_go(4n+f, db, u, params, E.eval_slice_stage{b, None{}, None{}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}:
+  IP.slice_value(b, None{}, None{})
+
+def slice_sn(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +b: A.CypherValue, +es: A.CypherExpr, +ss: Maybe<&2, A.CypherValue>,
+  +hs: {go(4n+f, db, u, params, es) == L.defined_as(ss, go(4n+f, db, u, params, es)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(6n+f, db, u, params, E.eval_slice_stage{b, Some{es}, None{}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, F.int_of(ss), Some{None{}}), E.eval_go(6n+f, db, u, params, E.eval_slice_stage{b, Some{es}, None{}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}:
+  match ss:
+    case None{}:
+      {==}
+    case Some{+v}:
+      match v:
+        case A.cypher_null{}:
+          {==}
+        case A.cypher_bool{+n0}:
+          {==}
+        case A.cypher_integer{+n0}:
+        %Equal.sym(R.CypherEval<A.CypherValue>, go(4n+f, db, u, params, es), R.eval_ok{A.cypher_integer{n0}}, hs) : {E.eval_go(4n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, None{}, None{}, 1, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{Some{n0}}, Some{None{}}), E.eval_go(4n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, None{}, None{}, 1, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}
+        IP.slice_value(b, Some{n0}, None{})
+        case A.cypher_float{+n0}:
+          {==}
+        case A.cypher_string{+n0}:
+          {==}
+        case A.cypher_bytes{+n0}:
+          {==}
+        case A.cypher_date{+n0}:
+          {==}
+        case A.cypher_time{+n0, +n1}:
+          {==}
+        case A.cypher_local_time{+n0}:
+          {==}
+        case A.cypher_local_datetime{+n0, +n1}:
+          {==}
+        case A.cypher_datetime{+n0, +n1, +n2, +n3}:
+          {==}
+        case A.cypher_duration{+n0}:
+          {==}
+        case A.cypher_point{+n0}:
+          {==}
+        case A.cypher_list{+n0}:
+          {==}
+        case A.cypher_map{+n0}:
+          {==}
+        case A.cypher_node{+n0}:
+          {==}
+        case A.cypher_relationship{+n0}:
+          {==}
+        case A.cypher_path{+n0}:
+          {==}
+
+def slice_ns(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +b: A.CypherValue, +et: A.CypherExpr, +st: Maybe<&2, A.CypherValue>,
+  +ht: {go(3n+f, db, u, params, et) == L.defined_as(st, go(3n+f, db, u, params, et)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(6n+f, db, u, params, E.eval_slice_stage{b, None{}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{None{}}, F.int_of(st)), E.eval_go(6n+f, db, u, params, E.eval_slice_stage{b, None{}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}:
+  match st:
+    case None{}:
+      {==}
+    case Some{+v}:
+      match v:
+        case A.cypher_null{}:
+          {==}
+        case A.cypher_bool{+n0}:
+          {==}
+        case A.cypher_integer{+n0}:
+        %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, et), R.eval_ok{A.cypher_integer{n0}}, ht) : {E.eval_go(3n+f, db, u, params, E.eval_slice_after{_, b, None{}, Some{et}, None{}, 2, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{None{}}, Some{Some{n0}}), E.eval_go(3n+f, db, u, params, E.eval_slice_after{_, b, None{}, Some{et}, None{}, 2, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}
+        IP.slice_value(b, None{}, Some{n0})
+        case A.cypher_float{+n0}:
+          {==}
+        case A.cypher_string{+n0}:
+          {==}
+        case A.cypher_bytes{+n0}:
+          {==}
+        case A.cypher_date{+n0}:
+          {==}
+        case A.cypher_time{+n0, +n1}:
+          {==}
+        case A.cypher_local_time{+n0}:
+          {==}
+        case A.cypher_local_datetime{+n0, +n1}:
+          {==}
+        case A.cypher_datetime{+n0, +n1, +n2, +n3}:
+          {==}
+        case A.cypher_duration{+n0}:
+          {==}
+        case A.cypher_point{+n0}:
+          {==}
+        case A.cypher_list{+n0}:
+          {==}
+        case A.cypher_map{+n0}:
+          {==}
+        case A.cypher_node{+n0}:
+          {==}
+        case A.cypher_relationship{+n0}:
+          {==}
+        case A.cypher_path{+n0}:
+          {==}
+
+def slice_ss2(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +b: A.CypherValue, +es: A.CypherExpr, +et: A.CypherExpr, +st: Maybe<&2, A.CypherValue>, +ns: W.W64,
+  +hs: {go(6n+f, db, u, params, es) == L.defined_as(Some{A.cypher_integer{ns}}, go(6n+f, db, u, params, es)) : R.CypherEval<A.CypherValue>},
+  +ht: {go(3n+f, db, u, params, et) == L.defined_as(st, go(3n+f, db, u, params, et)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(8n+f, db, u, params, E.eval_slice_stage{b, Some{es}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{Some{ns}}, F.int_of(st)), E.eval_go(8n+f, db, u, params, E.eval_slice_stage{b, Some{es}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}:
+  match st:
+    case None{}:
+      {==}
+    case Some{+v}:
+      match v:
+        case A.cypher_null{}:
+          {==}
+        case A.cypher_bool{+n0}:
+          {==}
+        case A.cypher_integer{+n0}:
+        %Equal.sym(R.CypherEval<A.CypherValue>, go(6n+f, db, u, params, es), R.eval_ok{A.cypher_integer{ns}}, hs) : {E.eval_go(6n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, Some{et}, None{}, 1, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{Some{ns}}, Some{Some{n0}}), E.eval_go(6n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, Some{et}, None{}, 1, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}
+        %Equal.sym(R.CypherEval<A.CypherValue>, go(3n+f, db, u, params, et), R.eval_ok{A.cypher_integer{n0}}, ht) : {E.eval_go(3n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, Some{et}, None{}, 2, E.slice_bound_of(ns), E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, Some{Some{ns}}, Some{Some{n0}}), E.eval_go(3n+f, db, u, params, E.eval_slice_after{_, b, Some{es}, Some{et}, None{}, 2, E.slice_bound_of(ns), E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}
+        IP.slice_value(b, Some{ns}, Some{n0})
+        case A.cypher_float{+n0}:
+          {==}
+        case A.cypher_string{+n0}:
+          {==}
+        case A.cypher_bytes{+n0}:
+          {==}
+        case A.cypher_date{+n0}:
+          {==}
+        case A.cypher_time{+n0, +n1}:
+          {==}
+        case A.cypher_local_time{+n0}:
+          {==}
+        case A.cypher_local_datetime{+n0, +n1}:
+          {==}
+        case A.cypher_datetime{+n0, +n1, +n2, +n3}:
+          {==}
+        case A.cypher_duration{+n0}:
+          {==}
+        case A.cypher_point{+n0}:
+          {==}
+        case A.cypher_list{+n0}:
+          {==}
+        case A.cypher_map{+n0}:
+          {==}
+        case A.cypher_node{+n0}:
+          {==}
+        case A.cypher_relationship{+n0}:
+          {==}
+        case A.cypher_path{+n0}:
+          {==}
+
+def slice_ss(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +b: A.CypherValue, +es: A.CypherExpr, +et: A.CypherExpr, +ss: Maybe<&2, A.CypherValue>, +st: Maybe<&2, A.CypherValue>,
+  +hs: {go(6n+f, db, u, params, es) == L.defined_as(ss, go(6n+f, db, u, params, es)) : R.CypherEval<A.CypherValue>},
+  +ht: {go(3n+f, db, u, params, et) == L.defined_as(st, go(3n+f, db, u, params, et)) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(8n+f, db, u, params, E.eval_slice_stage{b, Some{es}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}}) == L.defined_as(F.sl(Some{b}, F.int_of(ss), F.int_of(st)), E.eval_go(8n+f, db, u, params, E.eval_slice_stage{b, Some{es}, Some{et}, None{}, 0, E.slice_bound_omitted{}, E.slice_bound_omitted{}, E.slice_bound_omitted{}})) : R.CypherEval<A.CypherValue>}:
+  match ss:
+    case None{}:
+      {==}
+    case Some{+v}:
+      match v:
+        case A.cypher_null{}:
+          {==}
+        case A.cypher_bool{+n0}:
+          {==}
+        case A.cypher_integer{+n0}:
+        slice_ss2(f, db, u, params, b, es, et, st, n0, hs, ht)
+        case A.cypher_float{+n0}:
+          {==}
+        case A.cypher_string{+n0}:
+          {==}
+        case A.cypher_bytes{+n0}:
+          {==}
+        case A.cypher_date{+n0}:
+          {==}
+        case A.cypher_time{+n0, +n1}:
+          {==}
+        case A.cypher_local_time{+n0}:
+          {==}
+        case A.cypher_local_datetime{+n0, +n1}:
+          {==}
+        case A.cypher_datetime{+n0, +n1, +n2, +n3}:
+          {==}
+        case A.cypher_duration{+n0}:
+          {==}
+        case A.cypher_point{+n0}:
+          {==}
+        case A.cypher_list{+n0}:
+          {==}
+        case A.cypher_map{+n0}:
+          {==}
+        case A.cypher_node{+n0}:
+          {==}
+        case A.cypher_relationship{+n0}:
+          {==}
+        case A.cypher_path{+n0}:
+          {==}
+
 # --- e.k ---------------------------------------------------------------------------
 
 def prop_found(m: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
@@ -4482,18 +4757,74 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
           {==}
         case True{}:
           {==}
-    case A.expr_index{base, index}:
+    case A.expr_index{+base, +index}:
       match items_mode:
         case False{}:
-          {==}
+          index_ok(Nat.add(Nat.add(L.need(base), L.need(index)), k), db, u, params, base, index, F.sem(base, db, u), F.sem(index, db, u), recast(base, db, u, params, Nat.add(L.need(base), 2n+Nat.add(L.need(index), k)), 2n+Nat.add(Nat.add(L.need(base), L.need(index)), k), ar2l(L.need(base), L.need(index), k, 2n), sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 2n+Nat.add(L.need(index), k))), recast(index, db, u, params, Nat.add(L.need(index), 1n+Nat.add(L.need(base), k)), 1n+Nat.add(Nat.add(L.need(base), L.need(index)), k), ar2r(L.need(base), L.need(index), k, 1n), sound_go(index, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(base), k))))
         case True{}:
           {==}
-    case A.expr_slice{base, start, stop, step}:
-      match items_mode:
-        case False{}:
-          {==}
-        case True{}:
-          {==}
+    case A.expr_slice{+base, start, stop, step}:
+      match start:
+        case None{}:
+          match stop:
+            case None{}:
+              match step:
+                case None{}:
+                  match items_mode:
+                    case False{}:
+                      slice_base(4n+Nat.add(L.need(base), k), db, u, params, base, None{}, None{}, F.sem(base, db, u), Some{None{}}, Some{None{}}, recast(base, db, u, params, Nat.add(L.need(base), 5n+k), 5n+Nat.add(L.need(base), k), add_swap(L.need(base), 5n, k), sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 5n+k)), slice_nn(Nat.add(L.need(base), k), db, u, params, sl_val(F.sem(base, db, u))))
+                    case True{}:
+                      {==}
+                case Some{x}:
+                  match items_mode:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
+            case Some{+et}:
+              match step:
+                case None{}:
+                  match items_mode:
+                    case False{}:
+                      slice_base(6n+Nat.add(Nat.add(L.need(base), L.need(et)), k), db, u, params, base, None{}, Some{et}, F.sem(base, db, u), Some{None{}}, F.int_of(F.sem(et, db, u)), recast(base, db, u, params, Nat.add(L.need(base), 7n+Nat.add(L.need(et), k)), 7n+Nat.add(Nat.add(L.need(base), L.need(et)), k), ar2l(L.need(base), L.need(et), k, 7n), sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 7n+Nat.add(L.need(et), k))), slice_ns(Nat.add(Nat.add(L.need(base), L.need(et)), k), db, u, params, sl_val(F.sem(base, db, u)), et, F.sem(et, db, u), recast(et, db, u, params, Nat.add(L.need(et), 3n+Nat.add(L.need(base), k)), 3n+Nat.add(Nat.add(L.need(base), L.need(et)), k), ar2r(L.need(base), L.need(et), k, 3n), sound_go(et, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(base), k)))))
+                    case True{}:
+                      {==}
+                case Some{x}:
+                  match items_mode:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
+        case Some{+es}:
+          match stop:
+            case None{}:
+              match step:
+                case None{}:
+                  match items_mode:
+                    case False{}:
+                      slice_base(6n+Nat.add(Nat.add(L.need(base), L.need(es)), k), db, u, params, base, Some{es}, None{}, F.sem(base, db, u), F.int_of(F.sem(es, db, u)), Some{None{}}, recast(base, db, u, params, Nat.add(L.need(base), 7n+Nat.add(L.need(es), k)), 7n+Nat.add(Nat.add(L.need(base), L.need(es)), k), ar2l(L.need(base), L.need(es), k, 7n), sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 7n+Nat.add(L.need(es), k))), slice_sn(Nat.add(Nat.add(L.need(base), L.need(es)), k), db, u, params, sl_val(F.sem(base, db, u)), es, F.sem(es, db, u), recast(es, db, u, params, Nat.add(L.need(es), 4n+Nat.add(L.need(base), k)), 4n+Nat.add(Nat.add(L.need(base), L.need(es)), k), ar2r(L.need(base), L.need(es), k, 4n), sound_go(es, False{}, Nil{}, Nil{}, db, u, params, 4n+Nat.add(L.need(base), k)))))
+                    case True{}:
+                      {==}
+                case Some{x}:
+                  match items_mode:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
+            case Some{+et}:
+              match step:
+                case None{}:
+                  match items_mode:
+                    case False{}:
+                      slice_base(8n+Nat.add(Nat.add(Nat.add(L.need(base), L.need(es)), L.need(et)), k), db, u, params, base, Some{es}, Some{et}, F.sem(base, db, u), F.int_of(F.sem(es, db, u)), F.int_of(F.sem(et, db, u)), recast(base, db, u, params, Nat.add(L.need(base), 9n+Nat.add(L.need(es), Nat.add(L.need(et), k))), 9n+Nat.add(Nat.add(Nat.add(L.need(base), L.need(es)), L.need(et)), k), ar3a(L.need(base), L.need(es), L.need(et), k, 9n), sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 9n+Nat.add(L.need(es), Nat.add(L.need(et), k)))), slice_ss(Nat.add(Nat.add(Nat.add(L.need(base), L.need(es)), L.need(et)), k), db, u, params, sl_val(F.sem(base, db, u)), es, et, F.sem(es, db, u), F.sem(et, db, u), recast(es, db, u, params, Nat.add(L.need(es), 6n+Nat.add(L.need(base), Nat.add(L.need(et), k))), 6n+Nat.add(Nat.add(Nat.add(L.need(base), L.need(es)), L.need(et)), k), ar3b(L.need(base), L.need(es), L.need(et), k, 6n), sound_go(es, False{}, Nil{}, Nil{}, db, u, params, 6n+Nat.add(L.need(base), Nat.add(L.need(et), k)))), recast(et, db, u, params, Nat.add(L.need(et), 3n+Nat.add(Nat.add(L.need(base), L.need(es)), k)), 3n+Nat.add(Nat.add(Nat.add(L.need(base), L.need(es)), L.need(et)), k), ar2r(Nat.add(L.need(base), L.need(es)), L.need(et), k, 3n), sound_go(et, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(Nat.add(L.need(base), L.need(es)), k)))))
+                    case True{}:
+                      {==}
+                case Some{x}:
+                  match items_mode:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
     case A.expr_unary{op, +arg}:
       match op:
         case A.unary_not{}:

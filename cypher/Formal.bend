@@ -10,13 +10,16 @@
 #
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
 # IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), <, <=, >, >= on
-# integers and on strings (FormalOrder.bend), explicit lists, explicit maps with distinct keys, and e.k.
+# integers and on strings (FormalOrder.bend), e[e'] and slices
+# (FormalIndex.bend), explicit lists, explicit maps with distinct keys, and e.k.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./FormalStrings.bend as FS
 import ./FormalOrder.bend as FO
+import ./FormalIndex.bend as FI
+import ./Word64.bend as W
 
 # u(a): the value the record gives the name, the first binding of it
 def record_get(+name: String, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
@@ -205,6 +208,37 @@ def fn_of(+name: String, +distinct: Bool, +db: R.CypherDatabase, s: Maybe<&2, A.
     case Some{w}:
       fn_apply(name, distinct, w, db)
 
+# --- Slices --------------------------------------------------------------------
+# A bound of e[e1..e2]: the integer its expression evaluates to (None{} where
+# it evaluates to anything else: the paper assumes integers).
+def int_of(m: Maybe<&2, A.CypherValue>) -> Maybe<&2, Maybe<&2, W.W64>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{v}:
+      match v:
+        case A.cypher_integer{n}:
+          Some{Some{n}}
+        case _:
+          None{}
+
+# the slice of the base's value between two bounds, each an integer or
+# omitted (Some{None{}}): e[e1..] is e[e1..m] and e[..e2] is e[0..e2]
+def sl(sb: Maybe<&2, A.CypherValue>, s: Maybe<&2, Maybe<&2, W.W64>>, t: Maybe<&2, Maybe<&2, W.W64>>) -> Maybe<&2, A.CypherValue>:
+  match sb:
+    case None{}:
+      None{}
+    case Some{b}:
+      match s:
+        case None{}:
+          None{}
+        case Some{start}:
+          match t:
+            case None{}:
+              None{}
+            case Some{stop}:
+              FI.v_slice(b, start, stop)
+
 # args: False for [[e]]; True, on a function call, for the list of its
 # arguments' values (the call's own value is f of that list)
 def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
@@ -261,6 +295,39 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
               v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))
             case False{}:
               fn_of(name, distinct, db, v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)))
+    case A.expr_index{base, index}:
+      on2(FI.v_index, sem_go(base, False{}, db, u), sem_go(index, False{}, db, u))
+    # a slice with a step has no rule in the paper
+    case A.expr_slice{base, start, stop, step}:
+      match start:
+        case None{}:
+          match stop:
+            case None{}:
+              match step:
+                case None{}:
+                  sl(sem_go(base, False{}, db, u), Some{None{}}, Some{None{}})
+                case Some{x}:
+                  None{}
+            case Some{et}:
+              match step:
+                case None{}:
+                  sl(sem_go(base, False{}, db, u), Some{None{}}, int_of(sem_go(et, False{}, db, u)))
+                case Some{x}:
+                  None{}
+        case Some{es}:
+          match stop:
+            case None{}:
+              match step:
+                case None{}:
+                  sl(sem_go(base, False{}, db, u), int_of(sem_go(es, False{}, db, u)), Some{None{}})
+                case Some{x}:
+                  None{}
+            case Some{et}:
+              match step:
+                case None{}:
+                  sl(sem_go(base, False{}, db, u), int_of(sem_go(es, False{}, db, u)), int_of(sem_go(et, False{}, db, u)))
+                case Some{x}:
+                  None{}
     case A.expr_property{base, name}:
       on1(sem_go(base, False{}, db, u), v => v_key(v, name))
     case A.expr_list{items}:
