@@ -317,8 +317,9 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    **Done for right trailers** (lpk.bend, PK: every member that ends in the
    region passes; lacc.bend: ACC and AXL/AXF, the reader and its RI at a
    region's end, ACK at a chunk before its last; linvx.bend: the first
-   region's window of less than 32 KiB, junk bytes below it). Left: the wrong
-   trailer (`PB`, `GX`).
+   region's window of less than 32 KiB, junk bytes below it). PKW: a wrong trailer gives PBad,
+   whatever comes after. Left: `acc_bad` from PKW for a region that passed the
+   bad trailer (`GX`, see 3).
 8. **`lac`**: `ja_loop`, `res_tree`, `ac_list`. Jobs of one run are consecutive
    chunks and regions; `jt_tree(32n, js)` keeps all and their order when
    `|js| < 2^32` (likewise `rt_tree`); every inner chunk is taken over (2, third

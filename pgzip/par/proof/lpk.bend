@@ -170,3 +170,38 @@ def PK.f(fu: Nat, +W: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, 
 # Exported: every member that ends in the region passes
 def PK(+W: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, +ms: List<&2, C.Mk>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +ps: Lg1.PS<W, done1, D1, ms, os, done, D>) -> PKR<W, D1, ms, os, D>:
   PK.f(1n+PSZ(W, done1, D1, ms, os, done, D, ps), W, done1, D1, ms, os, done, D, ps, Nt.lt.self(PSZ(W, done1, D1, ms, os, done, D, ps)))
+
+# A wrong trailer
+# ---------------
+def PKW.c(b: Bool, +pos: U32, +h: {Bool.and(True{}, b) == False{} : Bool}) -> {C.pk_crc(b, pos) == C.PBad{pos, False{}} : C.Pk}:
+  match b:
+    case True{}:
+      Nt.clash.ft({C.pk_crc(True{}, pos) == C.PBad{pos, False{}} : C.Pk}, Equal.sym(Bool, True{}, False{}, h))
+    case False{}:
+      {==}
+
+def PKW.s(a: Bool, +crc: U32, +c: U32, +n: U32, +tc: U32, +pos: U32, +h: {Bool.and(a, U32.is_eq(Cm.comb(crc, c, n), tc)) == False{} : Bool}) -> {C.pk_size(a, crc, c, n, tc, pos) == C.PBad{pos, Bool.not(a)} : C.Pk}:
+  match a:
+    case True{}:
+      PKW.c(U32.is_eq(Cm.comb(crc, c, n), tc), pos, h)
+    case False{}:
+      {==}
+
+# Exported: the member's bytes D are D2 then tp, and its trailer's count s
+# or CRC c is not theirs: the region is refused at pos, whatever the pieces
+# qs after it are
+def PKW(+pos: U32, +D2: List<&2, U32>, +tp: List<&2, U32>, +D: List<&2, U32>, +hU: {Nat.is_lt(Pk.lenn(tp), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +eD: {D == List.append(&2, U32, D2, Lk.rev_onto(tp, [])) : List<&2, U32>}, +c: U32, +s: U32, +qs: List<&2, C.Pc>, +h: {Bool.and(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s), U32.is_eq(Crc32.list(0, D), c)) == False{} : Bool})
+    -> {C.pk_loop(Con{C.Pc{pos, Crc32.list(0, Lk.rev_onto(tp, [])), U32.from_nat(Pk.lenn(tp)), c, s}, qs}, C.POk{Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2))}) == C.PBad{pos, Bool.not(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s))} : C.Pk}:
+  +K = U32.from_nat(Pk.lenn(tp))
+  +C2 = Crc32.list(0, D2)
+  +CT = Crc32.list(0, Lk.rev_onto(tp, []))
+  +NJ = (U32.from_nat(List.length(&2, U32, D2)) + K : U32)
+  +en = Equal.trans(U32, U32.from_nat(List.length(&2, U32, D)), U32.from_nat(List.length(&2, U32, List.append(&2, U32, D2, Lk.rev_onto(tp, [])))), NJ, Equal.cong(List<&2, U32>, U32, l => U32.from_nat(List.length(&2, U32, l)), D, List.append(&2, U32, D2, Lk.rev_onto(tp, [])), eD), Equal.sym(U32, NJ, U32.from_nat(List.length(&2, U32, List.append(&2, U32, D2, Lk.rev_onto(tp, [])))), JN(D2, tp, hU)))
+  +ec = Equal.trans(U32, Crc32.list(0, D), Crc32.list(0, List.append(&2, U32, D2, Lk.rev_onto(tp, []))), Cm.comb(C2, CT, K), Equal.cong(List<&2, U32>, U32, l => Crc32.list(0, l), D, List.append(&2, U32, D2, Lk.rev_onto(tp, [])), eD), Equal.sym(U32, Cm.comb(C2, CT, K), Crc32.list(0, List.append(&2, U32, D2, Lk.rev_onto(tp, []))), JC(D2, tp, hU)))
+  +h1 = Equal.trans(Bool, Bool.and(U32.is_eq(NJ, s), U32.is_eq(Cm.comb(C2, CT, K), c)), Bool.and(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s), U32.is_eq(Cm.comb(C2, CT, K), c)), False{}, Equal.cong(U32, Bool, v => Bool.and(U32.is_eq(v, s), U32.is_eq(Cm.comb(C2, CT, K), c)), NJ, U32.from_nat(List.length(&2, U32, D)), Equal.sym(U32, U32.from_nat(List.length(&2, U32, D)), NJ, en)),
+    Equal.trans(Bool, Bool.and(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s), U32.is_eq(Cm.comb(C2, CT, K), c)), Bool.and(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s), U32.is_eq(Crc32.list(0, D), c)), False{}, Equal.cong(U32, Bool, v => Bool.and(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s), U32.is_eq(v, c)), Cm.comb(C2, CT, K), Crc32.list(0, D), Equal.sym(U32, Crc32.list(0, D), Cm.comb(C2, CT, K), ec)), h))
+  +P1 = C.pk_size(U32.is_eq(NJ, s), C2, CT, K, c, pos)
+  +B1 : C.Pk = C.PBad{pos, Bool.not(U32.is_eq(NJ, s))}
+  +B2 : C.Pk = C.PBad{pos, Bool.not(U32.is_eq(U32.from_nat(List.length(&2, U32, D)), s))}
+  Equal.trans(C.Pk, C.pk_loop(qs, P1), C.pk_loop(qs, B1), B2, Equal.cong(C.Pk, C.Pk, p => C.pk_loop(qs, p), P1, B1, PKW.s(U32.is_eq(NJ, s), C2, CT, K, c, pos, h1)),
+    Equal.trans(C.Pk, C.pk_loop(qs, B1), B1, B2, bad1(qs, pos, Bool.not(U32.is_eq(NJ, s))), Equal.cong(U32, C.Pk, v => C.PBad{pos, Bool.not(U32.is_eq(v, s))}, NJ, U32.from_nat(List.length(&2, U32, D)), Equal.sym(U32, U32.from_nat(List.length(&2, U32, D)), NJ, en))))
