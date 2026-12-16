@@ -19,8 +19,8 @@ CPD = ', '.join([
     '+hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}', '+hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}',
     '+hd: {Nat.is_lt(d, 32n) == True{} : Bool}', '+h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}',
     '+he: {Nat.is_lt(e, 32n) == True{} : Bool}', '+h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}',
-    '+hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}',
-    '+hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)) == True{} : Bool}',
+    '+hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}',
+    '+hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}',
     '+hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}',
     '+hQ: {S.p2(15n) == Q : Nat}', '+hQ4: {Ob.dd(Q4) == Q : Nat}', '+hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}',
     '+hB64: {Nat.is_lt(Nat.add(Lk.Bd(d), 64n), %s) == True{} : Bool}' % UP,
@@ -278,7 +278,7 @@ L('+hr = GIR(%s, os2, pos2, %s, inv2)' % (INVA, SE))
 L('+hV = GIV(%s, os2, pos2, %s, inv2)' % (INVA, SE))
 L('+hat = GIA(%s, os2, pos2, %s, inv2)' % (INVA, SE))
 L('+hs = GIS(%s, os2, pos2, %s, inv2)' % (INVA, SE))
-L('+hl = Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), hO2, hlim)')
+L('+hl = Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), hO2, Nt.lt.add0(U32.to_nat(lim), Lk.Bd(e), hlim))')
 L('+eLF = Equal.trans(Nat, Pk.lenn(F), Pk.lenn(Lk.lapp(os2, G)), Nat.add(Pk.lenn(os2), Pk.lenn(G)), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), F, Lk.lapp(os2, G), Equal.sym(List<&2, U32>, Lk.lapp(os2, G), F, hs)), LL(os2, G))')
 L('+hos = Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), %s, hO2, Nt.u.val(lim))' % UP)
 L('+eGO = Equal.trans(Nat, Nat.add(Pk.lenn(G), Pk.lenn(os2)), Nat.add(Pk.lenn(os2), Pk.lenn(G)), Pk.lenn(F), Arr.C4.Nat.add_comm(Pk.lenn(G), Pk.lenn(os2)), Equal.sym(Nat, Pk.lenn(F), Nat.add(Pk.lenn(os2), Pk.lenn(G)), eLF))')
@@ -319,7 +319,7 @@ L = lambda s: w('                  ' + s)
 O2 = 'Pk.lenn(os2)'
 L('+hat = GIA(%s, os2, pos2, s2, inv2)' % INVA)
 L('+hs = GIS(%s, os2, pos2, s2, inv2)' % INVA)
-L('+hl3 = Nt.lelt(Nat.add(%s, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l(%s, U32.to_nat(lim), 3n, hO2), hlim3)' % (O2, O2))
+L('+hl3 = Nt.lelt(Nat.add(%s, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l(%s, U32.to_nat(lim), 3n, hO2), Nt.lt.add3(U32.to_nat(lim), Lk.Bd(e), hlim3))' % (O2, O2))
 AQ = 'Nat.add(Q, Nat.add(Q, 3n))'
 L('+hb1 = C258(%s, U32.to_nat(pos2), Nt.lelt(Nat.add(%s, 258n), U32.to_nat(lim), Nat.add(U32.to_nat(pos2), 258n), Nt.lt.succ(Nat.add(%s, 258n), U32.to_nat(lim), hlimQ), hkf))' % (AQ, AQ, AQ))
 L('+hbig = Wf.RWR(%s, %s, U32.to_nat(pos2), True{}, Equal.sym(Nat, U32.to_nat(pos2), %s, hat), hb1)' % (AQ, O2, O2))

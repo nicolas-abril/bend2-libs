@@ -172,8 +172,7 @@ def DS.c({GLs}, {DQs}, {GF}, {RUN}, -q: Rr.Gq, +k: Nat, +x: Gq.RX, +m: Nat, +hq:
     -> Gq.GQ(Dr.dstep(lim, q, z, ss, base, acc), p0, {GQa}, w):
   +hW15 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)), Nat.is_lt(Nat.add(15n, N), Lk.Bd(d)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Lk.Bd(d)), Nat.add(N, 15n), Nat.add(15n, N), Arr.C4.Nat.add_comm(N, 15n)), hN)
   +hEd = EWB(eof, N, Lk.Bd(d), hN)
-  +hl3 = Equal.trans(Bool, Nat.is_lt(Nat.add(3n, U32.to_nat(lim)), Lk.Bd(e)), Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)), True{{}}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Lk.Bd(e)), Nat.add(3n, U32.to_nat(lim)), Nat.add(U32.to_nat(lim), 3n), Arr.C4.Nat.add_comm(3n, U32.to_nat(lim))), hlim3)
-  +hlim = Nt.lt.addr(3n, U32.to_nat(lim), Lk.Bd(e), hl3)
+  +hlim = hlim3
   +hNB = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hN)
   +hK = Nt.le.lt(Nat.add(N, 131072n), Nat.add(Lk.Bd(d), 131072n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.l(N, Lk.Bd(d), 131072n, hNB), hBK)
   +hNU = Gc.ZKU(Nat.add(N, 1536n), N, 1536n, {{==}}, Nt.le.refl(Nat.add(N, 1536n)), hK)

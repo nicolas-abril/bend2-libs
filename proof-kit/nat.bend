@@ -730,3 +730,15 @@ def le.add3(a: Nat, +b: Nat, +c: Nat) -> {Nat.is_lt(Nat.add(a, b), 1n+Nat.add(a,
       le.addr(b, c)
     case 1n+(+k):
       le.add3(k, b, c)
+
+# room for 15 more is room for 3 more
+def lt.add3(+x: Nat, +b: Nat, +h: {Nat.is_lt(Nat.add(x, 15n), b) == True{} : Bool}) -> {Nat.is_lt(Nat.add(x, 3n), b) == True{} : Bool}:
+  lt.rw(Nat.add(x, 3n), 3n+x, b, add.comm(x, 3n), lt.k(12n, 3n+x, b, lt.rw(15n+x, Nat.add(x, 15n), b, add.comm(15n, x), h)))
+
+# the same room, counted from the left
+def lt.add15(+x: Nat, +b: Nat, +h: {Nat.is_lt(Nat.add(x, 15n), b) == True{} : Bool}) -> {Nat.is_lt(15n+x, b) == True{} : Bool}:
+  lt.rw(15n+x, Nat.add(x, 15n), b, add.comm(15n, x), h)
+
+# and without it
+def lt.add0(+x: Nat, +b: Nat, +h: {Nat.is_lt(Nat.add(x, 15n), b) == True{} : Bool}) -> {Nat.is_lt(x, b) == True{} : Bool}:
+  lt.k(15n, x, b, lt.add15(x, b, h))

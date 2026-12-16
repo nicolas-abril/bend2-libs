@@ -90,7 +90,7 @@ def CORE(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4
     +hN: {Nat.is_lt(Nat.add(16n, U32.to_nat(k)), 1n+Lk.Bd(d)) == True{} : Bool},
     +hkz: {Nat.is_lt(Pk.lenn(z), U32.to_nat(k)) == False{} : Bool},
     +mw: Gq.MW(w, U64.eq(U64.from_u32(k), zn), U32.to_nat(k), cin, d),
-    +lim: U32, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)) == True{} : Bool}, +Q: Nat, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
+    +lim: U32, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)) == True{} : Bool}, +Q: Nat, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat},
     +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool},
     +hqo: {Nat.is_lt(Pk.lenn(out), 1n+Wc.qm(Q, Pk.lenn(z))) == True{} : Bool}, 

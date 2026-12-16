@@ -134,14 +134,95 @@ def PNX(+xb: Nat, eof: Bool, +rs: List<&2, U32>, +N: Nat, +r: Hb.RS, +hi: {Hb.ri
 # The Huffman step within a block
 # -------------------------------
 
+# the slice in a Huffman block is the loop's run
+def SLR(+fast: Bool, +d: Nat, +rs: List<&2, U32>, +n: U32, +r: Hb.RS, +eof: Bool, -out: Array<U32>, +pos: U32, -hs: D.Hs, +last: Bool, +lim: U32,
+    +hkr: {U32.is_eq(kr(pos, lim), 0) == False{} : Bool}, +hk0: {U32.is_eq(kk(eof, r, n, pos, lim), 0) == False{} : Bool})
+    -> {W.wc_run(False{}, False{}, fast, kk(eof, r, n, pos, lim), Hb.BR(d, rs, n, r), out, pos, hs, last) == W.slice(fast, W.PHuf{hs}, W.avail(Hb.BR(d, rs, n, r), eof), out, pos, last, lim, eof) : W.Wz}:
+  Equal.sym(W.Wz, W.sl_huf(fast, (Hb.BR(d, rs, n, r), bud(eof, Hb.rpos(r), n)), out, pos, hs, last, lim), W.wc_run(False{}, False{}, fast, kk(eof, r, n, pos, lim), Hb.BR(d, rs, n, r), out, pos, hs, last),
+    Ws.SLH(fast, Hb.BR(d, rs, n, r), bud(eof, Hb.rpos(r), n), out, pos, hs, last, lim, hkr, hk0))
+
 # Exported: in a Huffman block (model MU, tables of l1, l2), a slice with
 # room (kr != 0) and symbols (k != 0) within the block's tokens (k <=
 # lent ts) reads the first k tokens: the reader past them, their bytes on
 # the output window, still in the block; the invariant holds for the
 # model past them
-def HSK(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+# HSK from the slice's loop: its reader and what is ahead of it
+def HSK.r(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
+    +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
+    +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
+    +hi: {Hb.rinv(r) == True{} : Bool}, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(r))) == False{} : Bool},
+    +hV: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), T) : List<&2, Bool>},
+    +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
+    +hw: {Wm.mwf(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
+    +hkr: {U32.is_eq(kr(pos, lim), 0) == False{} : Bool}, +hk0: {U32.is_eq(kk(eof, r, n, pos, lim), 0) == False{} : Bool}, +hK: {Nat.is_lt(Hb.lent(ts), U32.to_nat(kk(eof, r, n, pos, lim))) == False{} : Bool},
+    h: Ws.WZR(W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof), d, Wp.win(z, I, N), n, Wr.ew(xb, eof, N), St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os), e, Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin, Wv.bdrop(S.blen(Wc.enctl(l1, l2, Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts))), Hb.rview(Wp.win(z, I, N), Wr.ew(xb, eof, N), r))))
+    -> Sigma<&2, &2, Hb.RS, r2 => Sigma<&2, &2, {W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
+         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r2), Arr.AR.toArr(Pk.packr(e, St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os))), Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin} : W.Wz}, _ =>
+       GI(xb, z, I, N, eof, T, Q, F, Wm.MU{l1, l2, Wb.tdp(U32.to_nat(kk(eof, r, n, pos, lim)), ts), fin, o, fs, ps}, r2, St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os), G, Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos))>>:
+  match h:
+    case (+r2, +u1):
+      match u1:
+        case (+q, +u2):
+          match u2:
+            case (+hi2, +hv2):
+              +rs = Wp.win(z, I, N)
+              +E = Wr.ew(xb, eof, N)
+              +b = bud(eof, Hb.rpos(r), n)
+              +k = kk(eof, r, n, pos, lim)
+              +K = U32.to_nat(k)
+              +us = Wb.ttk(K, ts)
+              +H = Lk.lapp(os, G)
+              +enc = Wc.enctl(l1, l2, us)
+              +M = Wm.menc(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps})
+              +Wh = Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r))
+              +V = Hb.rview(rs, E, r)
+              +Y = Wr.wy(xb, eof, z, I, N)
+              +os2 = St.tsem(us, os)
+              +hl = HL(xb, z, I, N, eof, d, hzI, hEd)
+              +hn2 = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(rs), hn, Equal.sym(Nat, Pk.lenn(rs), N, Wr.wlen(z, I, N, hzI)))
+              +hkl = Wb.ttk.len(K, ts, hK)
+              +hk = Equal.sym(Nat, Hb.lent(us), K, hkl)
+              +e1 = Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), hP)
+              +e2 = Equal.trans(List<&2, Bool>, Wh, S.app(Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), T), S.app(S.app(enc, M), T), hV,
+                Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, T), Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), S.app(enc, M), Wm.MU.enc(K, l1, l2, ts, fin, o, fs, ps)))
+              +hwo = GSH(us, l1, l2, os, G, Q, hQ, hg, Wm.MU.wk(K, l1, l2, ts, fin, o, fs, ps, H, Q, hw))
+              +hE48 = Nt.le.rwb(S.blen(enc), Nat.mul(Hb.lent(us), 48n), Nat.mul(K, 48n), Equal.cong(Nat, Nat, x => Nat.mul(x, 48n), Hb.lent(us), K, hkl),
+                Wb.enctl.le(us, l1, l2, Wb.tbv.l15(dl1, Lt1, l1, nU1, Q, ht1), Wb.tbv.l15(dl2, Lt2, l2, nU2, Q, ht2), os, hwo))
+              +hb = Ws.SLi(b, k, Ws.min.r(kr(pos, lim), ki(b)), hk0)
+              +hfit = FITX(xb, eof, z, I, N, n, hn, r, hi, enc, M, T, hT, e1, e2, K, hE48, hb)
+              +R = Wv.bdrop(S.blen(enc), V)
+              +hR = Wr.VT.b(V, enc, hfit)
+              +hv = Wr.VT.a(Wh, V, Y, enc, M, T, e1, e2, hfit)
+              +t1 = Wb.tsem.le(us, l1, l2, os, hwo)
+              +eT = Equal.trans(Nat, Nat.add(Nat.mul(Hb.lent(us), 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)),
+                Equal.cong(Nat, Nat, x => Nat.add(Nat.mul(x, 258n), Pk.lenn(os)), Hb.lent(us), K, hkl),
+                Equal.cong(Nat, Nat, x => Nat.add(Nat.mul(K, 258n), x), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat)))
+              +t2 = Nt.le.rwb(Pk.lenn(os2), Nat.add(Nat.mul(Hb.lent(us), 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), eT, t1)
+              +t3 = Ws.SLo(pos, lim, k, Ws.min.l(kr(pos, lim), ki(b)), hkr)
+              +hO15 = Nt.lelt(15n+Pk.lenn(os2), 15n+U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t2, t3), Nt.lt.add15(U32.to_nat(lim), Lk.Bd(e), hlim))
+              +hO = Nt.lt.k(15n, Pk.lenn(os2), Lk.Bd(e), hO15)
+              +hat2 = Wc.CP.a(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO)
+              +hP2 = PNX(xb, eof, rs, N, r2, hi2, R, hR, hv2)
+              +V2 = Hb.rview(rs, E, r2)
+              +hV2 = Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r2)), Hb.rC(r2), Hb.rbuf(r2)), S.app(V2, Y), S.app(M, T),
+                Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r2), Hb.rC(r2), Hb.rbuf(r2), hP2),
+                Wr.VT.c(Wh, V, Y, enc, M, T, e1, e2, hfit, V2, hv2))
+              +hg2 = GOK(os, os2, G, Q, Dc.tsem.ge(us, os), hg)
+              +ext = Wl.tswl.ext(us, l1, l2, os, G, hwo)
+              +hw2 = Equal.trans(Bool, Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, Lk.lapp(os2, G), Q), Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H), Q), True{},
+                Equal.cong(List<&2, U32>, Bool, x => Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, x, Q), Lk.lapp(os2, G), St.tsem(us, H), Equal.sym(List<&2, U32>, St.tsem(us, H), Lk.lapp(os2, G), ext)),
+                Wm.MU.wf(K, l1, l2, ts, fin, o, fs, ps, H, Q, hw))
+              +hs2 = Equal.trans(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, Lk.lapp(os2, G)), Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), F,
+                Equal.cong(List<&2, U32>, List<&2, U32>, x => Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, x), Lk.lapp(os2, G), St.tsem(us, H), Equal.sym(List<&2, U32>, St.tsem(us, H), Lk.lapp(os2, G), ext)),
+                Equal.trans(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), F, Equal.sym(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), Wm.MU.sem(K, l1, l2, ts, fin, o, fs, ps, H)), hs))
+              (r2, (q, (hi2, (hP2, (hV2, (hat2, (hg2, (hw2, hs2))))))))
+
+def HSK(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+    +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
     +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
@@ -150,9 +231,9 @@ def HSK(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
     +hw: {Wm.mwf(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hkr: {U32.is_eq(kr(pos, lim), 0) == False{} : Bool}, +hk0: {U32.is_eq(kk(eof, r, n, pos, lim), 0) == False{} : Bool}, +hK: {Nat.is_lt(Hb.lent(ts), U32.to_nat(kk(eof, r, n, pos, lim))) == False{} : Bool})
-    -> Sigma<&2, &2, {W.slice(W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
-         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Wc.tsrl(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), Wp.win(z, I, N), l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os))), Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin} : W.Wz}, _ =>
-       GI(xb, z, I, N, eof, T, Q, F, Wm.MU{l1, l2, Wb.tdp(U32.to_nat(kk(eof, r, n, pos, lim)), ts), fin, o, fs, ps}, Wc.tsrl(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), Wp.win(z, I, N), l1, l2, r), St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os), G, Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos))>:
+    -> Sigma<&2, &2, Hb.RS, r2 => Sigma<&2, &2, {W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
+         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r2), Arr.AR.toArr(Pk.packr(e, St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os))), Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin} : W.Wz}, _ =>
+       GI(xb, z, I, N, eof, T, Q, F, Wm.MU{l1, l2, Wb.tdp(U32.to_nat(kk(eof, r, n, pos, lim)), ts), fin, o, fs, ps}, r2, St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os), G, Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos))>>:
   +rs = Wp.win(z, I, N)
   +E = Wr.ew(xb, eof, N)
   +b = bud(eof, Hb.rpos(r), n)
@@ -187,35 +268,15 @@ def HSK(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     Equal.cong(Nat, Nat, x => Nat.add(Nat.mul(K, 258n), x), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat)))
   +t2 = Nt.le.rwb(Pk.lenn(os2), Nat.add(Nat.mul(Hb.lent(us), 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), eT, t1)
   +t3 = Ws.SLo(pos, lim, k, Ws.min.l(kr(pos, lim), ki(b)), hkr)
-  +hO = Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t2, t3), hlim)
-  +eq = Equal.trans(W.Wz, W.sl_huf((Hb.BR(d, rs, n, r), b), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim),
-    W.wc_run(False{}, False{}, k, Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin),
-    W.Wz{Hb.BR(d, rs, n, Wc.tsrl(us, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, os2)), Hb.tsa(us, pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin},
-    Ws.SLH(Hb.BR(d, rs, n, r), b, Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, hkr, hk0),
-    Ws.WCK(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, fin, R, hR, hv, hwo, hO, k, hk))
-  +r2 = Wc.tsrl(us, rs, l1, l2, r)
-  +hi2 = Wc.CP.i(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO)
-  +hv2 = Wc.CP.v(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO)
-  +hat2 = Wc.CP.a(us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO)
-  +hP2 = PNX(xb, eof, rs, N, r2, hi2, R, hR, hv2)
-  +V2 = Hb.rview(rs, E, r2)
-  +hV2 = Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r2)), Hb.rC(r2), Hb.rbuf(r2)), S.app(V2, Y), S.app(M, T),
-    Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r2), Hb.rC(r2), Hb.rbuf(r2), hP2),
-    Wr.VT.c(Wh, V, Y, enc, M, T, e1, e2, hfit, V2, hv2))
-  +hg2 = GOK(os, os2, G, Q, Dc.tsem.ge(us, os), hg)
-  +ext = Wl.tswl.ext(us, l1, l2, os, G, hwo)
-  +hw2 = Equal.trans(Bool, Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, Lk.lapp(os2, G), Q), Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H), Q), True{},
-    Equal.cong(List<&2, U32>, Bool, x => Wm.mwf(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, x, Q), Lk.lapp(os2, G), St.tsem(us, H), Equal.sym(List<&2, U32>, St.tsem(us, H), Lk.lapp(os2, G), ext)),
-    Wm.MU.wf(K, l1, l2, ts, fin, o, fs, ps, H, Q, hw))
-  +hs2 = Equal.trans(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, Lk.lapp(os2, G)), Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), F,
-    Equal.cong(List<&2, U32>, List<&2, U32>, x => Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, x), Lk.lapp(os2, G), St.tsem(us, H), Equal.sym(List<&2, U32>, St.tsem(us, H), Lk.lapp(os2, G), ext)),
-    Equal.trans(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), F, Equal.sym(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), Wm.msem(Wm.MU{l1, l2, Wb.tdp(K, ts), fin, o, fs, ps}, St.tsem(us, H)), Wm.MU.sem(K, l1, l2, ts, fin, o, fs, ps, H)), hs))
-  (eq, (hi2, (hP2, (hV2, (hat2, (hg2, (hw2, hs2)))))))
+  +hO15 = Nt.lelt(15n+Pk.lenn(os2), 15n+U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t2, t3), Nt.lt.add15(U32.to_nat(lim), Lk.Bd(e), hlim))
+  HSK.r(xb, fast, z, I, N, n, d, eof, e, lim, Q, T, F, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2, ht1, ht2, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, hkr, hk0, hK, Ws.WZR.tr(W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof), W.wc_run(False{}, False{}, fast, kk(eof, r, n, pos, lim), Hb.BR(d, Wp.win(z, I, N), n, r), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin), d, Wp.win(z, I, N), n, Wr.ew(xb, eof, N), St.tsem(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), os), e, Hb.tsa(Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts), pos), W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, fin, Wv.bdrop(S.blen(Wc.enctl(l1, l2, Wb.ttk(U32.to_nat(kk(eof, r, n, pos, lim)), ts))), Hb.rview(Wp.win(z, I, N), Wr.ew(xb, eof, N), r)),
+    SLR(fast, d, Wp.win(z, I, N), n, r, eof, Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, hkr, hk0),
+    Ws.WCK(fast, us, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, fin, R, hR, hv, hwo, hO15, k, hk)))
 
 # Exported: HSK's slice leaves at most lim bytes in the output window
 def HSK.ob(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
     +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
@@ -285,9 +346,83 @@ def TSH(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +os: List<
 # block's tokens (k > lent ts) reads them and the end of block: the reader
 # past it, their bytes on the output window, before the next header with
 # BFINAL as last (which says whether blocks follow)
-def HSE(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+# HSE from the slice's loop: its reader and what is ahead of it
+def HSE.r(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
+    +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
+    +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
+    +hi: {Hb.rinv(r) == True{} : Bool}, +hP: {Bool.and(Bool.not(eof), Nat.is_lt(N, Hb.rP(r))) == False{} : Bool},
+    +hV: {Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == S.app(Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), T) : List<&2, Bool>},
+    +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
+    +hw: {Wm.mwf(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
+    +hkr: {U32.is_eq(kr(pos, lim), 0) == False{} : Bool}, +hk0: {U32.is_eq(kk(eof, r, n, pos, lim), 0) == False{} : Bool}, +hKe: {Nat.is_lt(Hb.lent(ts), U32.to_nat(kk(eof, r, n, pos, lim))) == True{} : Bool},
+    h: Ws.WZR(W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof), d, Wp.win(z, I, N), n, Wr.ew(xb, eof, N), St.tsem(ts, os), e, Hb.tsa(ts, pos), W.PHead{}, fin, Wv.bdrop(S.blen(St.encts(l1, l2, ts)), Hb.rview(Wp.win(z, I, N), Wr.ew(xb, eof, N), r))))
+    -> Sigma<&2, &2, Hb.RS, r2 => Sigma<&2, &2, {W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
+         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r2), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), Hb.tsa(ts, pos), W.PHead{}, fin} : W.Wz}, _ =>
+       Sigma<&2, &2, {Dc.beq(fin, Dc.isnilF(fs)) == True{} : Bool}, _ =>
+       GI(xb, z, I, N, eof, T, Q, F, Wm.MH{o, fs, ps}, r2, St.tsem(ts, os), G, Hb.tsa(ts, pos))>>>:
+  match h:
+    case (+r2, +u1):
+      match u1:
+        case (+q, +u2):
+          match u2:
+            case (+hi2, +hv2):
+              +rs = Wp.win(z, I, N)
+              +E = Wr.ew(xb, eof, N)
+              +b = bud(eof, Hb.rpos(r), n)
+              +k = kk(eof, r, n, pos, lim)
+              +K = U32.to_nat(k)
+              +H = Lk.lapp(os, G)
+              +enc = St.encts(l1, l2, ts)
+              +M = Wm.menc(Wm.MH{o, fs, ps})
+              +Wh = Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r))
+              +V = Hb.rview(rs, E, r)
+              +Y = Wr.wy(xb, eof, z, I, N)
+              +os2 = St.tsem(ts, os)
+              +hl = HL(xb, z, I, N, eof, d, hzI, hEd)
+              +hn2 = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(rs), hn, Equal.sym(Nat, Pk.lenn(rs), N, Wr.wlen(z, I, N, hzI)))
+              +e1 = Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), hP)
+              +e2 = Equal.trans(List<&2, Bool>, Wh, S.app(Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), T), S.app(S.app(enc, M), T), hV,
+                Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, T), Wm.menc(Wm.MU{l1, l2, ts, fin, o, fs, ps}), S.app(enc, M), Wm.MU.end.enc(l1, l2, ts, fin, o, fs, ps)))
+              +hwo = TSH(ts, l1, l2, os, G, Q, hQ, hg, Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, H, Q, hw))
+              +hE48 = ENC.le(K, ts, l1, l2, Wb.tbv.l15(dl1, Lt1, l1, nU1, Q, ht1), Wb.tbv.l15(dl2, Lt2, l2, nU2, Q, ht2), os, hwo, hKe)
+              +hb = Ws.SLi(b, k, Ws.min.r(kr(pos, lim), ki(b)), hk0)
+              +hfit = FITX(xb, eof, z, I, N, n, hn, r, hi, enc, M, T, hT, e1, e2, K, hE48, hb)
+              +R = Wv.bdrop(S.blen(enc), V)
+              +hR = Wr.VT.b(V, enc, hfit)
+              +hv = Wr.VT.a(Wh, V, Y, enc, M, T, e1, e2, hfit)
+              +ea = ttk.all(K, ts, hKe)
+              +t0 = Wb.tsem.le(Wb.ttk(K, ts), l1, l2, os, Wb.tsw.tk(K, ts, l1, l2, os, hwo))
+              +t1 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(os2), 1n+Nat.add(Nat.mul(Hb.lent(ts), 258n), Pk.lenn(os))), Nat.is_lt(Pk.lenn(St.tsem(Wb.ttk(K, ts), os)), 1n+Nat.add(Nat.mul(Hb.lent(Wb.ttk(K, ts)), 258n), Pk.lenn(os))), True{},
+                Equal.cong(List<&2, St.Tk>, Bool, x => Nat.is_lt(Pk.lenn(St.tsem(x, os)), 1n+Nat.add(Nat.mul(Hb.lent(x), 258n), Pk.lenn(os))), ts, Wb.ttk(K, ts), Equal.sym(List<&2, St.Tk>, Wb.ttk(K, ts), ts, ea)), t0)
+              +t2 = Nt.add.le(Nat.mul(Hb.lent(ts), 258n), Pk.lenn(os), Nat.mul(K, 258n), U32.to_nat(pos), Ws.mul.lec(Hb.lent(ts), K, 258n, Nt.lt.le1(Hb.lent(ts), K, hKe)),
+                Nt.le.rw(Pk.lenn(os), U32.to_nat(pos), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat), Nt.le.refl(U32.to_nat(pos))))
+              +t3 = Ws.SLo(pos, lim, k, Ws.min.l(kr(pos, lim), ki(b)), hkr)
+              +t4 = Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(Hb.lent(ts), 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), t1, t2)
+              +hO15 = Nt.lelt(15n+Pk.lenn(os2), 15n+U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t4, t3), Nt.lt.add15(U32.to_nat(lim), Lk.Bd(e), hlim))
+              +hO = Nt.lt.k(15n, Pk.lenn(os2), Lk.Bd(e), hO15)
+              +hat2 = Hb.CL.a(K, ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO, hKe)
+              +hP2 = PNX(xb, eof, rs, N, r2, hi2, R, hR, hv2)
+              +V2 = Hb.rview(rs, E, r2)
+              +hV2 = Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r2)), Hb.rC(r2), Hb.rbuf(r2)), S.app(V2, Y), S.app(M, T),
+                Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r2), Hb.rC(r2), Hb.rbuf(r2), hP2),
+                Wr.VT.c(Wh, V, Y, enc, M, T, e1, e2, hfit, V2, hv2))
+              +hg2 = GOK(os, os2, G, Q, Dc.tsem.ge(ts, os), hg)
+              +ext = Eh.tsw.ext(ts, l1, l2, os, G, hwo)
+              +hw2 = Equal.trans(Bool, Wm.mwf(Wm.MH{o, fs, ps}, Lk.lapp(os2, G), Q), Wm.mwf(Wm.MH{o, fs, ps}, St.tsem(ts, H), Q), True{},
+                Equal.cong(List<&2, U32>, Bool, x => Wm.mwf(Wm.MH{o, fs, ps}, x, Q), Lk.lapp(os2, G), St.tsem(ts, H), Equal.sym(List<&2, U32>, St.tsem(ts, H), Lk.lapp(os2, G), ext)),
+                Wm.MU.end.wf(l1, l2, ts, fin, o, fs, ps, H, Q, hw))
+              +hs2 = Equal.trans(List<&2, U32>, Wm.msem(Wm.MH{o, fs, ps}, Lk.lapp(os2, G)), Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), F,
+                Equal.cong(List<&2, U32>, List<&2, U32>, x => Wm.msem(Wm.MH{o, fs, ps}, x), Lk.lapp(os2, G), St.tsem(ts, H), Equal.sym(List<&2, U32>, St.tsem(ts, H), Lk.lapp(os2, G), ext)),
+                Equal.trans(List<&2, U32>, Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), F, Equal.sym(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), Wm.MU.end.sem(l1, l2, ts, fin, o, fs, ps, H)), hs))
+              +hfin = Wm.MU.fin(l1, l2, ts, fin, o, fs, ps, H, Q, hw)
+              (r2, (q, (hfin, (hi2, (hP2, (hV2, (hat2, (hg2, (hw2, hs2)))))))))
+
+def HSE(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+    +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
     +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
@@ -296,10 +431,10 @@ def HSE(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
     +hw: {Wm.mwf(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hkr: {U32.is_eq(kr(pos, lim), 0) == False{} : Bool}, +hk0: {U32.is_eq(kk(eof, r, n, pos, lim), 0) == False{} : Bool}, +hKe: {Nat.is_lt(Hb.lent(ts), U32.to_nat(kk(eof, r, n, pos, lim))) == True{} : Bool})
-    -> Sigma<&2, &2, {W.slice(W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
-         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Hb.tsr(ts, Wp.win(z, I, N), l1, l2, r)), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), Hb.tsa(ts, pos), W.PHead{}, fin} : W.Wz}, _ =>
+    -> Sigma<&2, &2, Hb.RS, r2 => Sigma<&2, &2, {W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
+         == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r2), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), Hb.tsa(ts, pos), W.PHead{}, fin} : W.Wz}, _ =>
        Sigma<&2, &2, {Dc.beq(fin, Dc.isnilF(fs)) == True{} : Bool}, _ =>
-       GI(xb, z, I, N, eof, T, Q, F, Wm.MH{o, fs, ps}, Hb.tsr(ts, Wp.win(z, I, N), l1, l2, r), St.tsem(ts, os), G, Hb.tsa(ts, pos))>>:
+       GI(xb, z, I, N, eof, T, Q, F, Wm.MH{o, fs, ps}, r2, St.tsem(ts, os), G, Hb.tsa(ts, pos))>>>:
   +rs = Wp.win(z, I, N)
   +E = Wr.ew(xb, eof, N)
   +b = bud(eof, Hb.rpos(r), n)
@@ -332,36 +467,15 @@ def HSE(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     Nt.le.rw(Pk.lenn(os), U32.to_nat(pos), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat), Nt.le.refl(U32.to_nat(pos))))
   +t3 = Ws.SLo(pos, lim, k, Ws.min.l(kr(pos, lim), ki(b)), hkr)
   +t4 = Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(Hb.lent(ts), 258n), Pk.lenn(os)), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), t1, t2)
-  +hO = Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t4, t3), hlim)
-  +eq = Equal.trans(W.Wz, W.sl_huf((Hb.BR(d, rs, n, r), b), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim),
-    W.wc_run(False{}, False{}, k, Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin),
-    W.Wz{Hb.BR(d, rs, n, Hb.tsr(ts, rs, l1, l2, r)), Arr.AR.toArr(Pk.packr(e, os2)), Hb.tsa(ts, pos), W.PHead{}, fin},
-    Ws.SLH(Hb.BR(d, rs, n, r), b, Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, hkr, hk0),
-    Ws.WCE(ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, fin, R, hR, hv, hwo, hO, k, hKe))
-  +r2 = Hb.tsr(ts, rs, l1, l2, r)
-  +hi2 = Hb.CL.i(K, ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO, hKe)
-  +hv2 = Hb.CL.v(K, ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO, hKe)
-  +hat2 = Hb.CL.a(K, ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, k, fin, R, hR, hv, hwo, hO, hKe)
-  +hP2 = PNX(xb, eof, rs, N, r2, hi2, R, hR, hv2)
-  +V2 = Hb.rview(rs, E, r2)
-  +hV2 = Equal.trans(List<&2, Bool>, Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(r2)), Hb.rC(r2), Hb.rbuf(r2)), S.app(V2, Y), S.app(M, T),
-    Wr.WX(xb, eof, z, I, N, hE, hzI, Hb.rP(r2), Hb.rC(r2), Hb.rbuf(r2), hP2),
-    Wr.VT.c(Wh, V, Y, enc, M, T, e1, e2, hfit, V2, hv2))
-  +hg2 = GOK(os, os2, G, Q, Dc.tsem.ge(ts, os), hg)
-  +ext = Eh.tsw.ext(ts, l1, l2, os, G, hwo)
-  +hw2 = Equal.trans(Bool, Wm.mwf(Wm.MH{o, fs, ps}, Lk.lapp(os2, G), Q), Wm.mwf(Wm.MH{o, fs, ps}, St.tsem(ts, H), Q), True{},
-    Equal.cong(List<&2, U32>, Bool, x => Wm.mwf(Wm.MH{o, fs, ps}, x, Q), Lk.lapp(os2, G), St.tsem(ts, H), Equal.sym(List<&2, U32>, St.tsem(ts, H), Lk.lapp(os2, G), ext)),
-    Wm.MU.end.wf(l1, l2, ts, fin, o, fs, ps, H, Q, hw))
-  +hs2 = Equal.trans(List<&2, U32>, Wm.msem(Wm.MH{o, fs, ps}, Lk.lapp(os2, G)), Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), F,
-    Equal.cong(List<&2, U32>, List<&2, U32>, x => Wm.msem(Wm.MH{o, fs, ps}, x), Lk.lapp(os2, G), St.tsem(ts, H), Equal.sym(List<&2, U32>, St.tsem(ts, H), Lk.lapp(os2, G), ext)),
-    Equal.trans(List<&2, U32>, Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), F, Equal.sym(List<&2, U32>, Wm.msem(Wm.MU{l1, l2, ts, fin, o, fs, ps}, H), Wm.msem(Wm.MH{o, fs, ps}, St.tsem(ts, H)), Wm.MU.end.sem(l1, l2, ts, fin, o, fs, ps, H)), hs))
-  +hfin = Wm.MU.fin(l1, l2, ts, fin, o, fs, ps, H, Q, hw)
-  (eq, (hfin, (hi2, (hP2, (hV2, (hat2, (hg2, (hw2, hs2))))))))
+  +hO15 = Nt.lelt(15n+Pk.lenn(os2), 15n+U32.to_nat(lim), Lk.Bd(e), Nt.le.trans(Pk.lenn(os2), Nat.add(Nat.mul(K, 258n), U32.to_nat(pos)), U32.to_nat(lim), t4, t3), Nt.lt.add15(U32.to_nat(lim), Lk.Bd(e), hlim))
+  HSE.r(xb, fast, z, I, N, n, d, eof, e, lim, Q, T, F, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2, ht1, ht2, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, hkr, hk0, hKe, Ws.WZR.tr(W.slice(fast, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof), W.wc_run(False{}, False{}, fast, kk(eof, r, n, pos, lim), Hb.BR(d, Wp.win(z, I, N), n, r), Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin), d, Wp.win(z, I, N), n, Wr.ew(xb, eof, N), St.tsem(ts, os), e, Hb.tsa(ts, pos), W.PHead{}, fin, Wv.bdrop(S.blen(St.encts(l1, l2, ts)), Hb.rview(Wp.win(z, I, N), Wr.ew(xb, eof, N), r)),
+    SLR(fast, d, Wp.win(z, I, N), n, r, eof, Arr.AR.toArr(Pk.packr(e, os)), pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, hkr, hk0),
+    Ws.WCE(fast, ts, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn2, E, hEd, r, hi, e, he, h2e, os, pos, hat, fin, R, hR, hv, hwo, hO15, k, hKe)))
 
 # Exported: HSE's slice leaves at most lim bytes in the output window
 def HSE.ob(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +l1: List<&2, Nat>, +l2: List<&2, Nat>, +ts: List<&2, St.Tk>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool},
     +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
@@ -429,7 +543,7 @@ def H131() -> {Nat.is_lt(131n, 1n+Nat.mul(Arr.AR.P2(10n), 8n)) == True{} : Bool}
 
 # Exported: past the final block (last), a header slice ends the stream:
 # nothing read, nothing written
-def HPE(+d: Nat, +rs: List<&2, U32>, +n: U32, +r: Hb.RS, +eof: Bool, -out: Array<U32>, +pos: U32, +lim: U32) -> {W.slice(W.PHead{}, W.avail(Hb.BR(d, rs, n, r), eof), out, pos, True{}, lim, eof) == W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}} : W.Wz}:
+def HPE(+fast: Bool, +d: Nat, +rs: List<&2, U32>, +n: U32, +r: Hb.RS, +eof: Bool, -out: Array<U32>, +pos: U32, +lim: U32) -> {W.slice(fast, W.PHead{}, W.avail(Hb.BR(d, rs, n, r), eof), out, pos, True{}, lim, eof) == W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}} : W.Wz}:
   {==}
 
 # the model's codes rewritten
@@ -445,7 +559,7 @@ def MUL(+a: List<&2, Nat>, +a2: List<&2, Nat>, +ea: {a == a2 : List<&2, Nat>}, +
 # FL, FD (Hf.FLT(), Hf.FDT()) with hh (hblock's FTR): closed tables
 # written out in a proof (RHF(Hf.FLT(), x, 288, ..) in a lambda, a Sigma body
 # holding tbv(9n, FLT(), fixlit(), ..)) overflow the checker's stack
-def HFX(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+def HFX(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +fin: Bool, +ts: List<&2, St.Tk>, +o: Nat, +rr: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
@@ -455,7 +569,7 @@ def HFX(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
     +hw: {Wm.mwf(Wm.MH{o, Con{St.Fb{fin, St.BF{ts}}, rr}, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MH{o, Con{St.Fb{fin, St.BF{ts}}, rr}, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hok: {U32.is_le(D.pick(eof, 1, 1024), bud(eof, Hb.rpos(r), n)) == True{} : Bool}, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, -FL: Arr.D.BT, -FD: Arr.D.BT, +hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs})
-    -> Sigma<&2, &2, {W.slice(W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
+    -> Sigma<&2, &2, {W.slice(fast, W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
          == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHuf{D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})}}, fin} : W.Wz}, _ =>
        GI(xb, z, I, N, eof, T, Q, F, Wm.MU{lf, ld, ts, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BF{ts}))), rr, St.tlP(ps)}, Hb.rk(Wp.win(z, I, N), 3n, 3n, r), os, G, pos)>:
   +rs = Wp.win(z, I, N)
@@ -567,7 +681,7 @@ def SO2P(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U3
 # budget reads the 3 bits, the padding, LEN and NLEN: the reader at the
 # block's bytes, empty, in the stored phase with LEN bytes (or before the
 # next header when LEN is 0), the model inside the block
-def HST(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+def HST(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +fin: Bool, +bs: List<&2, U32>, +o: Nat, +rr: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
@@ -578,7 +692,7 @@ def HST(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hw: {Wm.mwf(Wm.MH{o, Con{St.Fb{fin, St.BS{bs}}, rr}, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MH{o, Con{St.Fb{fin, St.BS{bs}}, rr}, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hok: {U32.is_le(D.pick(eof, 1, 1024), bud(eof, Hb.rpos(r), n)) == True{} : Bool},
     +hpb: {S.blen(St.hdP(ps)) == St.pad(Nat.add(o, 3n)) : Nat}, +ho: {Dc.r8(Nat.add(o, Hb.rC(r))) == 0n : Nat})
-    -> Sigma<&2, &2, {W.slice(W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
+    -> Sigma<&2, &2, {W.slice(fast, W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
          == W.wh_go(U32.is_eq(So.slen(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r))), 0), D.Br{Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), Rd.mpos(So.o2(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)))), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, So.slen(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r))), fin) : W.Wz}, _ =>
        Sigma<&2, &2, {U32.to_nat(So.slen(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)))) == St.lenb(bs) : Nat}, _ =>
        GI(xb, z, I, N, eof, T, Q, F, Wm.MS{bs, fin, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs}))), rr, St.tlP(ps)}, Hb.RS{Rd.mpos(So.o2(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)))), 0, 0, Rd.mP(So.o2(Wp.win(z, I, N), Hb.rpos(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rbuf(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rcnt(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rP(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)), Hb.rC(Hb.rk(Wp.win(z, I, N), 3n, 3n, r)))), 0n}, os, G, pos)>>:
@@ -765,9 +879,9 @@ def SFIT(+xb: Nat, eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn:
 # empty at byte P), a slice with room and budget for m > 0 of them copies
 # them: the output gets the block's first m bytes, the reader moves past
 # them, left - m to go, the model past them (MS.D)
-def HSD(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+def HSD(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +fin: Bool, +bs: List<&2, U32>, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +p: U32, +P: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +left: U32, +hleft: {U32.to_nat(left) == St.lenb(bs) : Nat},
@@ -776,7 +890,7 @@ def HSD(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
     +hw: {Wm.mwf(Wm.MS{bs, fin, o, fs, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MS{bs, fin, o, fs, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hr0: {U32.is_eq(W.room(pos, lim), 0) == False{} : Bool}, +hm0: {U32.is_eq(sm(eof, p, n, left, pos, lim), 0) == False{} : Bool})
-    -> Sigma<&2, &2, {W.slice(W.PSto{left}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, Hb.RS{p, 0, 0, P, 0n}), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
+    -> Sigma<&2, &2, {W.slice(fast, W.PSto{left}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, Hb.RS{p, 0, 0, P, 0n}), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, fin, lim, eof)
          == W.wh_go(U32.is_eq((left - sm(eof, p, n, left, pos, lim) : U32), 0), Hb.BR(d, Wp.win(z, I, N), n, Hb.RS{So.posc(U32.to_nat(U32.and(sm(eof, p, n, left, pos, lim), 3)), So.posw(U32.to_nat(U32.shrn(sm(eof, p, n, left, pos, lim), 2n)), p)), 0, 0, Nat.add(P, U32.to_nat(sm(eof, p, n, left, pos, lim))), 0n}), Arr.AR.toArr(Pk.packr(e, St.onto(Wo.tk(U32.to_nat(sm(eof, p, n, left, pos, lim)), bs), os))), So.posc(U32.to_nat(U32.and(sm(eof, p, n, left, pos, lim), 3)), So.posw(U32.to_nat(U32.shrn(sm(eof, p, n, left, pos, lim), 2n)), pos)), (left - sm(eof, p, n, left, pos, lim) : U32), fin) : W.Wz}, _ =>
        Sigma<&2, &2, {U32.to_nat((left - sm(eof, p, n, left, pos, lim) : U32)) == St.lenb(Wo.dp(U32.to_nat(sm(eof, p, n, left, pos, lim)), bs)) : Nat}, _ =>
        GI(xb, z, I, N, eof, T, Q, F, Wm.MS{Wo.dp(U32.to_nat(sm(eof, p, n, left, pos, lim)), bs), fin, o, fs, ps}, Hb.RS{So.posc(U32.to_nat(U32.and(sm(eof, p, n, left, pos, lim), 3)), So.posw(U32.to_nat(U32.shrn(sm(eof, p, n, left, pos, lim), 2n)), p)), 0, 0, Nat.add(P, U32.to_nat(sm(eof, p, n, left, pos, lim))), 0n}, St.onto(Wo.tk(U32.to_nat(sm(eof, p, n, left, pos, lim)), bs), os), G, So.posc(U32.to_nat(U32.and(sm(eof, p, n, left, pos, lim), 3)), So.posw(U32.to_nat(U32.shrn(sm(eof, p, n, left, pos, lim), 2n)), pos)))>>:
@@ -798,7 +912,7 @@ def HSD(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
   +hMa = Ws.min.r(mm, sa(eof, p, n))
   +hM0 = Ws.nz(m, hm0)
   +hMo = RMG(U32.is_lt(pos, lim), pos, lim, {==}, M, hMr, hr0)
-  +hbo = Nt.le.lt(Nat.add(M, Pk.lenn(os)), U32.to_nat(lim), Lk.Bd(e), Nt.le.rw(Nat.add(M, Pk.lenn(os)), Nat.add(M, U32.to_nat(pos)), U32.to_nat(lim), Equal.cong(Nat, Nat, x => Nat.add(M, x), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat)), hMo), hlim)
+  +hbo = Nt.le.lt(Nat.add(M, Pk.lenn(os)), U32.to_nat(lim), Lk.Bd(e), Nt.le.rw(Nat.add(M, Pk.lenn(os)), Nat.add(M, U32.to_nat(pos)), U32.to_nat(lim), Equal.cong(Nat, Nat, x => Nat.add(M, x), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat)), hMo), Nt.lt.add0(U32.to_nat(lim), Lk.Bd(e), hlim))
   +V = Rd.VW(rs, E, P, 0n, 0)
   +Y = Wr.wy(xb, eof, z, I, N)
   +Wh = Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), xb), Nat.add(I, Hb.rP(Hb.RS{p, 0, 0, P, 0n})), Hb.rC(Hb.RS{p, 0, 0, P, 0n}), Hb.rbuf(Hb.RS{p, 0, 0, P, 0n}))
@@ -855,7 +969,7 @@ def HSD(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
 # Exported: HSD's slice leaves at most lim bytes in the output window
 def HSD.ob(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
-    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool},
+    +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +fin: Bool, +bs: List<&2, U32>, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +p: U32, +P: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +left: U32, +hleft: {U32.to_nat(left) == St.lenb(bs) : Nat},
@@ -934,7 +1048,7 @@ def bitsle(+k: Nat, +v: U32) -> {Nat.is_lt(S.blen(S.bitsn(k, v)), 1n+k) == True{
 # code-length code length, at most 321 run-length tokens of 14): the
 # reader past it, the block's two tables (their tbv: Wy.WDH.tl/td), the
 # model inside the block
-def HDY(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
+def HDY(+xb: Nat, +fast: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>,
     +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool},
     +hQ: {S.p2(15n) == Q : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
     +fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o: Nat, +rr: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
@@ -944,7 +1058,7 @@ def HDY(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: B
     +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {gok(os, G, Q) == False{} : Bool},
     +hw: {Wm.mwf(Wm.MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, rr}, ps}, Lk.lapp(os, G), Q) == True{} : Bool}, +hs: {Wm.msem(Wm.MH{o, Con{St.Fb{fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}}, rr}, ps}, Lk.lapp(os, G)) == F : List<&2, U32>},
     +hok: {U32.is_le(D.pick(eof, 1, 1024), bud(eof, Hb.rpos(r), n)) == True{} : Bool})
-    -> Sigma<&2, &2, {W.slice(W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
+    -> Sigma<&2, &2, {W.slice(fast, W.PHead{}, W.avail(Hb.BR(d, Wp.win(z, I, N), n, r), eof), Arr.AR.toArr(Pk.packr(e, os)), pos, False{}, lim, eof)
          == W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Hd.rlR(Hd.ann(rle), Wp.win(z, I, N), cl, Hd.clr(nc, Wp.win(z, I, N), Hb.rk(Wp.win(z, I, N), 4n, 4n, Hb.rk(Wp.win(z, I, N), 5n, 5n, Hb.rk(Wp.win(z, I, N), 5n, 5n, Hb.rk(Wp.win(z, I, N), 3n, 3n, r))))))), Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHuf{D.Hs{Hb.RHF(Hh.Tr(9n, Hd.rlS(Hd.ann(rle), [], 0)), lit, (U32.from_nat(Nat.sub(nl, 257n)) + 257 : U32), False{}), Hb.RHF(Hh.Tr(5n, Hh.spf(U32.to_nat((U32.from_nat(Nat.sub(nd, 1n)) + 1 : U32)), 9n, Hh.Tr(9n, Hd.rlS(Hd.ann(rle), [], 0)), [], U32.to_nat((U32.from_nat(Nat.sub(nl, 257n)) + 257 : U32)))), dst, (U32.from_nat(Nat.sub(nd, 1n)) + 1 : U32), True{})}}, fin} : W.Wz}, _ =>
        Sigma<&2, &2, {Hb.tbv(9n, Hh.Tr(9n, Hd.rlS(Hd.ann(rle), [], 0)), lit, (U32.from_nat(Nat.sub(nl, 257n)) + 257 : U32), Q) == True{} : Bool}, _ =>
        Sigma<&2, &2, {Hb.tbv(5n, Hh.Tr(5n, Hh.spf(U32.to_nat((U32.from_nat(Nat.sub(nd, 1n)) + 1 : U32)), 9n, Hh.Tr(9n, Hd.rlS(Hd.ann(rle), [], 0)), [], U32.to_nat((U32.from_nat(Nat.sub(nl, 257n)) + 257 : U32)))), dst, (U32.from_nat(Nat.sub(nd, 1n)) + 1 : U32), Q) == True{} : Bool}, _ =>

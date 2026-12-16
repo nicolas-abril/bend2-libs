@@ -242,7 +242,7 @@ def x1.wcof(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, cd: P2.Cd2, +cap: U32, ih:
         case False{}:
           ih(P2.Wz2{br, o1, o2, pos, W.PHuf{hs}, last})
 
-def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, k, br, o1, pos, hs, last)) : T}:
+def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o1, pos, hs, last)) : T}:
   match full short:
     case True{} x:
       ih(P2.Wz2{br, o1, o2, pos, W.PFull{W.PHuf{hs}}, last})
@@ -251,7 +251,7 @@ def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, 
     case False{} False{}:
       x1.codes(U32.to_nat(k), P2.Cd2{br, o1, o2, pos, last, hs, False{}}, k, T, s => L(P2.wc_of2(s)), y => R(W.wc_of(y)), s => x1.wcof(T, L, R, s, k, ih))
 
-def x1.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(r, o1, pos, hs, last, lim)) : T}:
+def x1.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o1, pos, hs, last, lim)) : T}:
   (br, bud) = r
   +b = bud
   +kr = (W.room(pos, lim) / 258 : U32)
@@ -418,7 +418,7 @@ def x2.wcof(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, cd: P2.Cd2, +cap: U32, ih:
         case False{}:
           ih(P2.Wz2{br, o1, o2, pos, W.PHuf{hs}, last})
 
-def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, k, br, o2, pos, hs, last)) : T}:
+def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o2, pos, hs, last)) : T}:
   match full short:
     case True{} x:
       ih(P2.Wz2{br, o1, o2, pos, W.PFull{W.PHuf{hs}}, last})
@@ -427,7 +427,7 @@ def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, 
     case False{} False{}:
       x2.codes(U32.to_nat(k), P2.Cd2{br, o1, o2, pos, last, hs, False{}}, k, T, s => L(P2.wc_of2(s)), y => R(W.wc_of(y)), s => x2.wcof(T, L, R, s, k, ih))
 
-def x2.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(r, o2, pos, hs, last, lim)) : T}:
+def x2.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o2, pos, hs, last, lim)) : T}:
   (br, bud) = r
   +b = bud
   +kr = (W.room(pos, lim) / 258 : U32)

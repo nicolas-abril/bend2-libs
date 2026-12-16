@@ -12,6 +12,7 @@
 import Base
 import ../byte-words/words.bend as Words
 import ./deflate.bend as D
+import ./fast.bend as F
 
 # Where the decoder stands: before a block header (PHead), inside a
 # Huffman block with its tables (PHuf), inside a stored block with left
@@ -95,7 +96,7 @@ def wh_head(r: D.Br & U32, out: Array<U32>, +pos: U32) -> Wz:
 # Slices
 # ------
 
-# k symbols of a Huffman block (D.codes, the block's own loop): the block
+# k symbols of a Huffman block (F.codes, D.codes made fast): the block
 # ends (done) or goes on
 def wc_of(cd: D.Cd) -> Wz:
   match cd:
@@ -108,14 +109,23 @@ def wc_of(cd: D.Cd) -> Wz:
             case False{}:
               Wz{br, out, pos, PHuf{hs}, last}
 
-def wc_run(full: Bool, short: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
+# the block's loop: fast.bend's, or deflate.bend's own (the reference one,
+# which pgzip's paired planes follow step by step)
+def codes_of(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> D.Cd:
+  match fast:
+    case True{}:
+      F.codes(k, br, out, pos, hs, last)
+    case False{}:
+      D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}})
+
+def wc_run(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
   match full, short:
     case True{}, x:
       Wz{br, out, pos, PFull{PHuf{hs}}, last}
     case False{}, True{}:
       Wz{br, out, pos, PIn{PHuf{hs}}, last}
     case False{}, False{}:
-      wc_of(D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}))
+      wc_of(codes_of(fast, k, br, out, pos, hs, last))
 
 # m bytes of a stored block (D.stored_words, D.stored_tail), left - m to go
 def ws_of(st: D.Inf, +rest: U32) -> Wz:
@@ -176,13 +186,13 @@ def sl_last(last: Bool, +eof: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32) -
     case False{}:
       sl_hd(r, out, pos, eof)
 
-def sl_huf(r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32) -> Wz:
+def sl_huf(fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32) -> Wz:
   (br, bud) = r
   +b = bud
   +kr = (room(pos, lim) / 258 : U32)
   +ki = D.pick(U32.is_lt(16, b), ((b - 16 : U32) / 6 : U32), 0)
   +k = min(kr, ki)
-  wc_run(U32.is_eq(kr, 0), U32.is_eq(k, 0), k, br, out, pos, hs, last)
+  wc_run(U32.is_eq(kr, 0), U32.is_eq(k, 0), fast, k, br, out, pos, hs, last)
 
 def sl_sto(r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz:
   (br, bud) = r
@@ -197,12 +207,12 @@ def sl_sto(r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, last: Bool, +l
 # input's end), k symbols (each at most 48 bits) within 6k + 16, a stored
 # block's bytes as they are. Output: k symbols (each at most 258 bytes)
 # within the room below lim.
-def slice(ph: Ph, r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz:
+def slice(fast: Bool, ph: Ph, r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz:
   match ph:
     case PHead{}:
       sl_last(last, eof, r, out, pos)
     case PHuf{hs}:
-      sl_huf(r, out, pos, hs, last, lim)
+      sl_huf(fast, r, out, pos, hs, last, lim)
     case PSto{left}:
       sl_sto(r, out, pos, left, last, lim, eof)
     case PEnd{}:
@@ -227,11 +237,11 @@ def run(fuel: Nat, z: Wz, +lim: U32, +eof: Bool) -> Wz:
         case PIn{q}:
           Wz{br, out, pos, PIn{q}, last}
         case PHead{}:
-          run(p, slice(PHead{}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PHead{}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
         case PHuf{hs}:
-          run(p, slice(PHuf{hs}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PHuf{hs}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
         case PSto{left}:
-          run(p, slice(PSto{left}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PSto{left}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
 
 # The window
 # ----------

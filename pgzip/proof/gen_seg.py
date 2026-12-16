@@ -56,7 +56,7 @@ def OUT(os_):
 
 
 def SLHS(os_, pos, s):
-    return f"W.slice(Ws.sph({s}), W.avail(Hb.BR(d, {WIN}, n, Ws.srd({s})), eof), {OUT(os_)}, {pos}, Ws.slast({s}), lim, eof)"
+    return f"W.slice(False{{}}, Ws.sph({s}), W.avail(Hb.BR(d, {WIN}, n, Ws.srd({s})), eof), {OUT(os_)}, {pos}, Ws.slast({s}), lim, eof)"
 
 
 def STY(os_, pos, s):
@@ -264,7 +264,7 @@ def rleaf(fuel, kname, k, ind):
             f"Ws.srd({S1}), Ws.smod({S1}), Ws.INV.P(xb, z, I, N, eof, T, Q, F, os1, G, pos1, {S1}, inv1), Ws.INV.V(xb, z, I, N, eof, T, Q, F, os1, G, pos1, {S1}, inv1), pr1)")
     if fuel == "0n":
         return f"{ind}Nt.lt0.no({SEGXT('0n', 'os', 'pos', 's')}, {RV(S1)}, Nt.lt.le({RV('s')}, {RV(S1)}, 0n, {meas}, hf))\n"
-    recur = f"R(fp, {CAS}, os1, pos1, {S1}, inv1, ob1, Nt.lt.le({RV('s')}, {RV(S1)}, 1n+fp, {meas}, hf), Ws.STEP({CA}, os1, pos1, {S1}, inv1, ob1))"
+    recur = f"R(fp, {CAS}, os1, pos1, {S1}, inv1, ob1, Nt.lt.le({RV('s')}, {RV(S1)}, 1n+fp, {meas}, hf), Ws.STEP(False{{}}, {CA}, os1, pos1, {S1}, inv1, ob1))"
     if kname == "SH":
         recur = f"HS({STPX}, {CAS}, os1, pos1, r, o, fs, ps, last, {{==}}, inv1, ob1, fp, {recur})"
     return (f"{ind}match ow1:\n{ind}  case (+ob1, +kb1):\n"
@@ -315,11 +315,11 @@ def SEG(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +hI: {INVT("o
         case {PATS["SE"]}:
           (Ws.Rr{{os, pos, Ws.SE{{r, o, ps}}, Ws.KL{{}}}}, ({{==}}, (hI, ({{==}}, (hO, ([], {{==}}))))))
         case {PATS["SH"]}:
-          HS({STPX}, {CAS}, os, pos, r, o, fs, ps, last, {{==}}, hI, hO, fp, R(fp, {CAS}, os, pos, {SH1}, hI, hO, hf, Ws.STEP({CA}, os, pos, {SH1}, hI, hO)))
+          HS({STPX}, {CAS}, os, pos, r, o, fs, ps, last, {{==}}, hI, hO, fp, R(fp, {CAS}, os, pos, {SH1}, hI, hO, hf, Ws.STEP(False{{}}, {CA}, os, pos, {SH1}, hI, hO)))
         case {PATS["SU"]}:
-          R(fp, {CAS}, os, pos, {SVAL["SU"]}, hI, hO, hf, Ws.STEP({CA}, os, pos, {SVAL["SU"]}, hI, hO))
+          R(fp, {CAS}, os, pos, {SVAL["SU"]}, hI, hO, hf, Ws.STEP(False{{}}, {CA}, os, pos, {SVAL["SU"]}, hI, hO))
         case {PATS["SS"]}:
-          R(fp, {CAS}, os, pos, {SVAL["SS"]}, hI, hO, hf, Ws.STEP({CA}, os, pos, {SVAL["SS"]}, hI, hO))
+          R(fp, {CAS}, os, pos, {SVAL["SS"]}, hI, hO, hf, Ws.STEP(False{{}}, {CA}, os, pos, {SVAL["SS"]}, hI, hO))
 """)
 
 sys.stdout.write("".join(out))

@@ -112,8 +112,8 @@ def A16W(+zn: U64.U64, +cin: U32, +L: Nat, +hzn: {U64.to_nat(zn) == L : Nat}, +h
 def ELIM() -> {Rr.out_lim() == Wd.out_lim() : U32}:
   {==}
 
-def LIM3R() -> {Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)) == True{} : Bool}:
-  Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Wd.out_lim()), 3n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), Rr.out_lim(), Wd.out_lim(), ELIM()), Wl.LIM3())
+def LIM3R() -> {Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 15n), Lk.Bd(18n)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 15n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Wd.out_lim()), 15n), Lk.Bd(18n)), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 15n), Lk.Bd(18n)), Rr.out_lim(), Wd.out_lim(), ELIM()), Wl.LIM3())
 
 def LIMQR() -> {Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Rr.out_lim())) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Rr.out_lim())), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Wd.out_lim())), True{}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(l)), Rr.out_lim(), Wd.out_lim(), ELIM()), Wl.LIMQ(S.p2(15n), {==}))

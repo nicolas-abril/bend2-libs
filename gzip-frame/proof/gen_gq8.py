@@ -148,10 +148,10 @@ out+=f'''
 # is out's from b, of more than lim - 258 bytes
 def SH.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{{}} : Bool}})
     -> {SHG(PREf)}:
-  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 15n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 15n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
   +hlimP = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Rr.out_lim())), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(l)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIMQR())
   +hlimQ = Equal.trans(Bool, Nat.is_lt(Nat.add({X3}, 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), True{{}}, Equal.cong(Nat, Bool, q => Nat.is_lt(Nat.add(Nat.add(q, Nat.add(q, 3n)), 258n), U32.to_nat(lim)), Q, S.p2(15n), Equal.sym(Nat, S.p2(15n), Q, hQ)), hlimP)
-  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd({e}), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), hlim3)
+  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd({e}), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), Nt.lt.add3(U32.to_nat(lim), Lk.Bd({e}), hlim3))
   +hl = Nt.lelt({OS}, Nat.add({OS}, 3n), Lk.Bd({e}), Nt.le.addr({OS}, 3n), hl3)
   +hsem = Gr.INV.S(8n, z, I, N, eof, {TMx}, {Q}, {Fx}, G, os, pos, s, inv)
   +sf = Wi.FSFX({Fx}, Ws.smod(s), Lk.lapp(os, G), hsem)
@@ -220,8 +220,8 @@ out+=f'''
 def SD.c({CF}, {SF}, -at: Rr.At, +fst: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +orest: {L},
     +hat: {{U32.to_nat(pos) == Pk.lenn(os) : Nat}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hD: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout: {{out == List.append(&2, U32, done, orest) : {L}}}, +hor: {{orest == [] : {L}}})
     -> {SHG(SVD(ATB,"at"))}:
-  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
-  +hlim = Nt.lelt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 3n), Lk.Bd({e}), Nt.le.addr(U32.to_nat(lim), 3n), hlim3)
+  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 15n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 15n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+  +hlim = Nt.lelt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 15n), Lk.Bd({e}), Nt.le.addr(U32.to_nat(lim), 15n), hlim3)
   +hl2 = Nt.lelt({OS}, U32.to_nat(lim), Lk.Bd({e}), hO, hlim)
   +hos = Nt.lelt({OS}, U32.to_nat(lim), Arr.C4.Nat.up(32n, 1n), hO, Nt.u.val(lim))
   +hout2 = Equal.trans({L}, out, List.append(&2, U32, done, orest), List.append(&2, U32, done, List.append(&2, U32, [], [])), hout, Equal.cong({L}, {L}, l => List.append(&2, U32, done, l), orest, [], hor))

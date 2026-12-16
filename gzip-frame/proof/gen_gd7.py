@@ -27,7 +27,7 @@ MORf=f"Rr.more(Rr.Rd{{Wn.Wz{{{BR}, {OA2}, {p2}, Wn.PFull{{Ws.sph(s)}}, Ws.slast(
 GOf=f"Rr.go(Nat.add(U32.to_nat(n), 8n), Rr.Rd{{Wn.Wz{{{BR}, {OA2}, {p2}, Ws.sph(s), Ws.slast(s)}}, crc, cnt, total, {f2}, Rr.AMem{{}}, eof, Rr.RGo{{}}}}, lim)"
 DQf=lambda x: f"Dr.DQ{{Rr.gs_after({x}, {g}), ss2, {b2}, {acc2}}}"
 GF=("+hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, "
-    "+hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}, "
+    "+hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool}, "
     "+hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat}")
 GFa="hbo, hFU, he, h2e, hlim3, hlimQ, hQ, Q4, hQ4"
 RMnw=RMn.replace("hfrom, ow,", "hfrom, (hat, (hO, hgk)),")
@@ -149,7 +149,7 @@ def DRF.c({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), 
     +want: U32, +ss2: {L}, +ea: {{Dr.ask(ss) == (want, ss2) : U32 & {L}}}, +hw: {{U32.is_le(32768, want) == True{{}} : Bool}}, +hss2: {{Dr.all_ge(ss2, 32768) == True{{}} : Bool}})
     -> Gq.GQ({LHSf}, p0, {GQa}, w):
   +hsem = Gr.INV.S(8n, z, I, N, eof, {TMx}, Q, {Fx}, G, os, pos, s, inv)
-  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), hlim3)
+  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), Nt.lt.add3(U32.to_nat(lim), Lk.Bd(e), hlim3))
   +hb1 = Wv.C258(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos), Nt.lelt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n), Nt.lt.succ(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), hlimQ), hkf))
   +hbig = Wf.RWR(Nat.add(Q, Nat.add(Q, 3n)), {OS}, U32.to_nat(pos), True{{}}, Equal.sym(Nat, U32.to_nat(pos), {OS}, hat), hb1)
   +lo0 = Wv.DBlo(pos, {OS}, hat, want, hw, Q, hQ, Q4, hQ4, hbig, Wc.DB(pos, {OS}, hat, want, hw, Q, hQ, Q4, hQ4, hbig))

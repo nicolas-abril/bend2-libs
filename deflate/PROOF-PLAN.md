@@ -4066,7 +4066,34 @@ proof/stored.bend:
   Silesia gz6 -tzf, with the CRC step before it: 482 -> 436 ms in one run
   (1.909 -> 1.725 Gcyc; the CRC step alone had given 475 -> 458 ms).
 
-## The fast loop (fast.bend), the plan
+- 2026-12-16, the fast loop (speed): window.bend's run decodes a Huffman
+  block's symbols by fast.bend's codes (a two-word bit buffer filled a word
+  at a time, copies by whole words); deflate.bend's own step takes the codes
+  longer than the tables' roots. Proved as "The fast loop" below plans:
+  fbits, fview, fout, fsym, floop (17 s at most each), all generated
+  (`gen_f*.py`; gen_floop.py runs gen_floop2-7 in turn). Exported: floop's
+  FCK and FCE, the twins of wcodes' CP and hblock's CL. What changed above:
+  - The loop leaves another reader than code_step does (more or fewer bits
+    buffered, the same view), so wslice's WCK/WCE and whuf's HSK/HSE say
+    *some* reader r2 with rinv and the rest in view (WZR); wstep's RUN
+    already said "some".
+  - `slice(fast, ...)`: pgzip's segment decoder (seg.bend) runs the plain
+    loop, since its paired planes follow it step by step on *any* input
+    (pair.bend's SEG1/SEG2), where the fast one only agrees on valid
+    streams. WCK/WCE/STEP hold for both; run is the fast one.
+  - hlim and hlim3 are `to_nat(lim) + 15 < Bd(e)` (LIM3: 2^20 - 16 + 15).
+    Keep them as `Nat.add(U32.to_nat(lim), 15n)`: `15n+x` against the closed
+    Bd(18n) makes the checker write 2^20 in unary.
+  No law changed. Gates: deflate 72 s, gzip-frame 94 s, pgzip 82 s, the tar
+  tool 620 s (its proof/xgv.bend copies gv1.bend and needs the same edit).
+  Mutants (code and statement changed together, real rejections): a far
+  copy from dist 12 on, one that may start 1 byte before the window, 8
+  fewer bits kept on the way out, the wipe one byte short. With the code
+  alone changed the checker overflows its stack instead.
+  Silesia -tzf, one run, before the CRC, table and loop steps -> after:
+  gz6 483 -> 298 ms (1.911 -> 1.176 Gcyc), gz1 540 -> 321 ms.
+
+## The fast loop (fast.bend)
 
 What the laws ask. Every decoder law is about input that begins with a
 valid stream (SPEC's), and the damage laws (`G.Damaged`) about valid DEFLATE

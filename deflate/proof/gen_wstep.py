@@ -3,6 +3,7 @@
 #   python3 gen_wstep.py > wstep.bend
 # The view's extra bytes xb (and hxb: xb <= 16) are added as parameters
 # by xparam.py's generic pass.
+import re
 import sys
 import xparam
 
@@ -25,7 +26,7 @@ CPL = [
     ("hn", "{U32.to_nat(n) == N : Nat}"), ("hzI", "{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}"),
     ("hE", "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(eof, N), Lk.Bd(d)) == True{} : Bool}"),
     ("he", "{Nat.is_lt(e, 32n) == True{} : Bool}"), ("h2e", "{Nat.is_lt(2n+e, 32n) == True{} : Bool}"),
-    ("hlim", "{Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
+    ("hlim", "{Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
     ("dF1", "Nat"), ("FL", "Arr.D.BT"), ("lf", "List<&2, Nat>"), ("ef", "{St.fixlit() == lf : List<&2, Nat>}"),
     ("dF2", "Nat"), ("FD", "Arr.D.BT"), ("ld", "List<&2, Nat>"), ("ed", "{St.fixdst() == ld : List<&2, Nat>}"),
@@ -693,17 +694,21 @@ w(f"""# The Huffman phase
 def STEP.UK({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}},
     +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(Wb.ttk({K}, ts), os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSK")}) -> {STY("os", "pos", SUv)}:
   match hres:
-    case (+eq, +gi):
-      (Rr{{St.tsem(Wb.ttk({K}, ts), os), Hb.tsa(Wb.ttk({K}, ts), pos), SU{{Wc.tsrl(Wb.ttk({K}, ts), {WIN}, l1, l2, r), l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, KL{{}}}},
+   case (+r2, +u1):
+    match u1:
+     case (+eq, +gi):
+      (Rr{{St.tsem(Wb.ttk({K}, ts), os), Hb.tsa(Wb.ttk({K}, ts), pos), SU{{r2, l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, KL{{}}}},
        (eq, ((gi, (pk, (al, (ht1, ht2)))), (pr, ((ob, {{==}}), tsem.sfx(Wb.ttk({K}, ts), os, os, ([], {{==}})))))))
 
 def STEP.UE({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)},
     +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(ts, os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSE")}) -> {STY("os", "pos", SUv)}:
   match hres:
-    case (+eq, +q):
+   case (+r2, +u1):
+    match u1:
+     case (+eq, +q):
       match q:
         case (+hfin, +gi):
-          (Rr{{St.tsem(ts, os), Hb.tsa(ts, pos), SH{{Hb.tsr(ts, {WIN}, l1, l2, r), o, fs, ps, fin}}, KL{{}}}},
+          (Rr{{St.tsem(ts, os), Hb.tsa(ts, pos), SH{{r2, o, fs, ps, fin}}, KL{{}}}},
            (eq, ((gi, (pk, (al, hfin))), (pr, ((ob, {{==}}), tsem.sfx(ts, os, os, ([], {{==}})))))))
 
 def STEP.U1(c1: Bool, c2: Bool, c3: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SUP},
@@ -1227,4 +1232,26 @@ def callee_first(text):
     return "\n".join(lines[:head_end]) + "\n" + "\n".join(body[n].rstrip("\n") + "\n" for n in order)
 
 
-sys.stdout.write(xparam.generic(callee_first("".join(out))))
+# the loop the slices run (window.bend's fast): the step lemmas hold for
+# both, W.run uses the fast one
+WHF = ['SLR', 'HSK.r', 'HSK', 'HSE.r', 'HSE', 'HPE', 'HFX', 'HST', 'HSD', 'HDY']
+
+
+def flag(text):
+    res = []
+    for b in re.split(r"(?m)^(?=def )", text):
+        m = re.match(r"def ([\w.]+)\(", b)
+        st = bool(m) and (m[1].split(".")[0] == "STEP" or m[1] in ("WC1", "WC2"))
+        v = "fast" if st else "True{}"
+        b = re.sub(r"W\.slice\((?!fast, )", "W.slice(%s, " % v, b)
+        b = re.sub(r"W\.wc_run\(([^(),]*(?:\([^()]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[^()]*)*\))?), ([^(),]*(?:\([^()]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[^()]*)*\))?), ", r"W.wc_run(\1, \2, fast, ", b)
+        b = re.sub(r"(?<![\w.])(?<!def )(STEP(?:\.\w+)?|WC1|WC2)\(", r"\1(%s, " % v, b)
+        for n in WHF:
+            b = re.sub(r"Wh\.%s\((xb, )?" % re.escape(n), lambda m, n=n: "Wh.%s(%s%s, " % (n, m[1] or "", v), b)
+        if st:
+            b = b.replace("def %s(" % m[1], "def %s(+fast: Bool, " % m[1], 1)
+        res.append(b)
+    return "".join(res)
+
+
+sys.stdout.write(flag(xparam.generic(callee_first("".join(out)))))

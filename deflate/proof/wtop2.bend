@@ -69,7 +69,7 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +tail: List<&2, U32
     +hk17: {Nat.is_lt(Nat.add(17n, U32.to_nat(k)), 1n+Lk.Bd(d)) == True{} : Bool},
     +hkz: {Nat.is_lt(Pk.lenn(z), U32.to_nat(k)) == False{} : Bool},
     +mf: Wv.MF(w, U64.eq(U64.from_u32(k), zn), U32.to_nat(k), cin, d),
-    +lim: U32, +hlim: {Nat.is_lt(U32.to_nat(lim), Lk.Bd(18n)) == True{} : Bool}, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
+    +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)) == True{} : Bool}, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)) == True{} : Bool}, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
     +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool},
     +P: Nat, +hp20: {Arr.AR.P2(20n) == P : Nat}, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool})
     -> {Wd.ok(out, Nat.sub(Pk.lenn(z), Pk.lenn(tail)), Wd.drive(fuel, Wd.DQ{W.start(Wd.put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), 0, k, 18n), U64.zero(), U64.eq(U64.from_u32(k), zn), ss, U64.zero(), []}, z, zn, cin, lim)) == True{} : Bool}:

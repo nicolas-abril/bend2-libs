@@ -26,19 +26,19 @@ def USB(+a: U32, +b: U32, +h: {U32.is_lt(b, a) == False{} : Bool}) -> {Nat.add(U
     Equal.cong(Nat, Nat, x => Nat.add(U32.to_nat(a), x), U32.to_nat((b - a : U32)), Nat.sub(U32.to_nat(b), U32.to_nat(a)), Arr.BP.U.sub(b, a, hn)),
     DM.add_sub(U32.to_nat(a), U32.to_nat(b), hn))
 
-# Exported: lim + 3 < Bd(18)
-def LIM3() -> {Nat.is_lt(Nat.add(U32.to_nat(Wd.out_lim()), 3n), Lk.Bd(18n)) == True{} : Bool}:
+# Exported: lim + 15 < Bd(18)
+def LIM3() -> {Nat.is_lt(Nat.add(U32.to_nat(Wd.out_lim()), 15n), Lk.Bd(18n)) == True{} : Bool}:
   +L = U32.to_nat(Wd.out_lim())
   +pw = Arr.AR.A.pow(20n)
   +D = U32.to_nat((pw - Wd.out_lim() : U32))
   +eP = Equal.trans(Nat, U32.to_nat(pw), Arr.AR.P2(20n), Lk.Bd(18n), Arr.AR.pow.val(20n, {==}), Equal.sym(Nat, Lk.Bd(18n), Arr.AR.P2(20n), BDP(18n)))
   +e1 = Equal.trans(Nat, Nat.add(L, D), U32.to_nat(pw), Lk.Bd(18n), USB(Wd.out_lim(), pw, {==}), eP)
-  +h3 = Equal.trans(Bool, Nat.is_lt(3n, D), Nat.is_lt(U32.to_nat(3), D), True{}, {==}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(3), D), U32.is_lt(3, (pw - Wd.out_lim() : U32)), True{}, Equal.sym(Bool, U32.is_lt(3, (pw - Wd.out_lim() : U32)), Nat.is_lt(U32.to_nat(3), D), Arr.AR.u32.lt(3, (pw - Wd.out_lim() : U32))), {==}))
-  Wf.RWR(Nat.add(L, 3n), Lk.Bd(18n), Nat.add(L, D), True{}, Equal.sym(Nat, Nat.add(L, D), Lk.Bd(18n), e1), Equal.trans(Bool, Nat.is_lt(Nat.add(L, 3n), Nat.add(L, D)), Nat.is_lt(3n, D), True{}, Wc.ADDLT(L, 3n, D), h3))
+  +h3 = Equal.trans(Bool, Nat.is_lt(15n, D), Nat.is_lt(U32.to_nat(15), D), True{}, {==}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(15), D), U32.is_lt(15, (pw - Wd.out_lim() : U32)), True{}, Equal.sym(Bool, U32.is_lt(15, (pw - Wd.out_lim() : U32)), Nat.is_lt(U32.to_nat(15), D), Arr.AR.u32.lt(15, (pw - Wd.out_lim() : U32))), {==}))
+  Wf.RWR(Nat.add(L, 15n), Lk.Bd(18n), Nat.add(L, D), True{}, Equal.sym(Nat, Nat.add(L, D), Lk.Bd(18n), e1), Equal.trans(Bool, Nat.is_lt(Nat.add(L, 15n), Nat.add(L, D)), Nat.is_lt(15n, D), True{}, Wc.ADDLT(L, 15n, D), h3))
 
-# Exported: lim < Bd(18)
-def LIM() -> {Nat.is_lt(U32.to_nat(Wd.out_lim()), Lk.Bd(18n)) == True{} : Bool}:
-  Nt.lelt(U32.to_nat(Wd.out_lim()), Nat.add(U32.to_nat(Wd.out_lim()), 3n), Lk.Bd(18n), Nt.le.addr(U32.to_nat(Wd.out_lim()), 3n), LIM3())
+# Exported: the same, as the steps take it
+def LIM() -> {Nat.is_lt(Nat.add(U32.to_nat(Wd.out_lim()), 15n), Lk.Bd(18n)) == True{} : Bool}:
+  LIM3()
 
 # Exported: 2Q + 3 + 258 < lim, Q = 2^15
 def LIMQ(+Q: Nat, +hQ: {S.p2(15n) == Q : Nat}) -> {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(Wd.out_lim())) == True{} : Bool}:

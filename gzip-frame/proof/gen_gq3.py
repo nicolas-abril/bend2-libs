@@ -173,10 +173,10 @@ def SW(+e: Nat, +h2: {{Nat.is_lt(2n+e, 32n) == True{{}} : Bool}}, +os: {L}, +pos
 # The window step in a member's data (KF), the RM facts taken apart
 def JW.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{{}} : Bool}})
     -> {JSx(WINf)}:
-  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 3n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 3n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
+  +hlim3 = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(18n)), Nat.is_lt(Nat.add(U32.to_nat(Rr.out_lim()), 15n), Lk.Bd(18n)), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(U32.to_nat(l), 15n), Lk.Bd(18n)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIM3R())
   +hlimP = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(Rr.out_lim())), True{{}}, Equal.cong(U32, Bool, l => Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(l)), lim, Rr.out_lim(), Equal.sym(U32, Rr.out_lim(), lim, hl)), Gt.LIMQR())
   +hlimQ = Equal.trans(Bool, Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)), Nat.is_lt(Nat.add(Nat.add(S.p2(15n), Nat.add(S.p2(15n), 3n)), 258n), U32.to_nat(lim)), True{{}}, Equal.cong(Nat, Bool, q => Nat.is_lt(Nat.add(Nat.add(q, Nat.add(q, 3n)), 258n), U32.to_nat(lim)), Q, S.p2(15n), Equal.sym(Nat, S.p2(15n), Q, hQ)), hlimP)
-  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd({e}), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), hlim3)
+  +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd({e}), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), Nt.lt.add3(U32.to_nat(lim), Lk.Bd({e}), hlim3))
   +hb1 = Wv.C258(Nat.add({Q}, Nat.add({Q}, 3n)), U32.to_nat(pos), Nt.lelt(Nat.add(Nat.add({Q}, Nat.add({Q}, 3n)), 258n), U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n), Nt.lt.succ(Nat.add(Nat.add({Q}, Nat.add({Q}, 3n)), 258n), U32.to_nat(lim), hlimQ), hkf))
   +hbig = Wf.RWR(Nat.add({Q}, Nat.add({Q}, 3n)), {OS}, U32.to_nat(pos), True{{}}, Equal.sym(Nat, U32.to_nat(pos), {OS}, hat), hb1)
   +hi0 = DBH(pos, {OS}, hat, sd, {Q}, hQ, hbig)

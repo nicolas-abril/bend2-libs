@@ -16,7 +16,7 @@ CPL = [
     ("hn", "{U32.to_nat(n) == N : Nat}"), ("hzI", "{Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}"),
     ("hE", "{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}"), ("hEd", "{Nat.is_lt(Wr.ew(8n, eof, N), Lk.Bd(d)) == True{} : Bool}"),
     ("he", "{Nat.is_lt(e, 32n) == True{} : Bool}"), ("h2e", "{Nat.is_lt(2n+e, 32n) == True{} : Bool}"),
-    ("hlim", "{Nat.is_lt(U32.to_nat(lim), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
+    ("hlim", "{Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}"), ("hQ", "{S.p2(15n) == Q : Nat}"),
     ("hT", "{Nat.is_lt(S.blen(T), 128n) == False{} : Bool}"),
     ("dF1", "Nat"), ("FL", "Arr.D.BT"), ("lf", "List<&2, Nat>"), ("ef", "{St.fixlit() == lf : List<&2, Nat>}"),
     ("dF2", "Nat"), ("FD", "Arr.D.BT"), ("ld", "List<&2, Nat>"), ("ed", "{St.fixdst() == ld : List<&2, Nat>}"),
@@ -226,7 +226,7 @@ def AM3({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, +os2: {L}, +pos2: U32, +s2: 
       +eL = Equal.trans({L}, os2, Lk.lapp(Y, os), Lk.rev_onto({XS}, os), eY, Equal.sym({L}, Lk.rev_onto({XS}, os), Lk.lapp(Y, os), Wi.RR(Y, [], os)))
       +l2 = Equal.trans(Nat, Pk.lenn(Lk.rev_onto({XS}, os)), Nat.add(Pk.lenn({XS}), Pk.lenn(os)), Nat.add(Pk.lenn(os), Pk.lenn({XS})), Lk.ro.len({XS}, os), Arr.C4.Nat.add_comm(Pk.lenn({XS}), Pk.lenn(os)))
       +hb2 = Wf.RWL(Nat.add(Pk.lenn(os), Pk.lenn({XS})), Pk.lenn(os2), Lk.Bd(e), True{{}}, Equal.trans(Nat, Nat.add(Pk.lenn(os), Pk.lenn({XS})), Pk.lenn(Lk.rev_onto({XS}, os)), Pk.lenn(os2), Equal.sym(Nat, Pk.lenn(Lk.rev_onto({XS}, os)), Nat.add(Pk.lenn(os), Pk.lenn({XS})), l2), Equal.cong({L}, Nat, l => Pk.lenn(l), Lk.rev_onto({XS}, os), os2, Equal.sym({L}, os2, Lk.rev_onto({XS}, os), eL))),
-        Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), hO2, hlim))
+        Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), hO2, Nt.lt.add0(U32.to_nat(lim), Lk.Bd(e), hlim)))
       +e1 = Equal.cong(W.Wz, Rr.Rd, w => Rr.mem_new(w, crc, cnt, total, from, eof), {RUN}, Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), eB)
       +e2 = Equal.cong({L}, Rr.Rd, l => Rr.mem_new({WZ('l', PH)}, crc, cnt, total, from, eof), os2, Lk.rev_onto({XS}, os), eL)
       +e3 = Gm.MN(e, he, h2e, os, {XS}, hb2, {BR('s2')}, pos2, from, hfr, hp, {PH}, Ws.slast(s2), crc, cnt, total, eof)
