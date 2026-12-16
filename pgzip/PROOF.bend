@@ -95,6 +95,8 @@ import ./par/proof/lswp2.bend as Lswp2
 import ./par/proof/lnfl.bend as Lnfl
 import ./par/proof/lhq.bend as Lhq
 import ./par/proof/lrnx.bend as Lrnx
+import ./par/proof/lhit1.bend as Lhit1
+import ./par/proof/lhit2.bend as Lhit2
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))
