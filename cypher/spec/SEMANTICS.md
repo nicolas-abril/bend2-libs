@@ -138,7 +138,7 @@ length in 32 bits). And `=`, `<>` and IN (three-valued, on integers,
 strings, Booleans, identifiers, lists, maps and paths; floats and other types
 are left undefined). Not yet: the clauses.
 `FormalTest.bend` runs the same comparison on
-734,272 expressions as a compiled program.
+1,677,662 expressions as a compiled program.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become

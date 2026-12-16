@@ -30,6 +30,9 @@ def atoms() -> List<&2, A.CypherExpr>:
     A.expr_literal{A.cypher_bool{False{}}},
     A.expr_literal{A.int(1)},
     A.expr_literal{A.cypher_string{"a"}},
+    A.expr_literal{A.cypher_string{"ab"}},
+    A.expr_literal{A.int(0)},
+    A.expr_literal{A.cypher_list{[A.int(1), A.cypher_null{}, A.cypher_string{"a"}]}},
     A.expr_variable{"t"},
     A.expr_variable{"n"},
     A.expr_variable{"m"},
@@ -63,6 +66,16 @@ def binaries(+x: A.CypherExpr, +y: A.CypherExpr) -> List<&2, A.CypherExpr>:
     A.expr_binary{A.binary_or{}, x, y},
     A.expr_binary{A.binary_and{}, x, y},
     A.expr_binary{A.binary_xor{}, x, y},
+    A.expr_binary{A.binary_eq{}, x, y},
+    A.expr_binary{A.binary_neq{}, x, y},
+    A.expr_binary{A.binary_in{}, x, y},
+    A.expr_binary{A.binary_lt{}, x, y},
+    A.expr_binary{A.binary_ge{}, x, y},
+    A.expr_binary{A.binary_starts_with{}, x, y},
+    A.expr_binary{A.binary_contains{}, x, y},
+    A.expr_index{x, y},
+    A.expr_slice{x, Some{y}, None{}, None{}},
+    A.expr_slice{x, Some{A.expr_literal{A.int(0)}}, Some{y}, None{}},
     A.expr_list{[x, y]},
     A.expr_list{[x, y, x]},
     A.expr_function{"coalesce", [x, y], False{}},
@@ -96,9 +109,20 @@ def all_binaries(xs: List<&2, A.CypherExpr>, +ys: List<&2, A.CypherExpr>, +acc: 
 def level1() -> List<&2, A.CypherExpr>:
   all_binaries(atoms(), atoms(), all_unaries(atoms(), atoms()))
 
-# one more operator: over level 1, and between level 1 and the atoms
+# one more operator: over level 1, and between level 1 and a few atoms
+# the atoms level 2 pairs with level 1
+def few() -> List<&2, A.CypherExpr>:
+  [
+    A.expr_literal{A.cypher_null{}},
+    A.expr_literal{A.cypher_bool{True{}}},
+    A.expr_literal{A.int(1)},
+    A.expr_literal{A.cypher_string{"a"}},
+    A.expr_literal{A.cypher_list{[A.int(1), A.cypher_null{}, A.cypher_string{"a"}]}},
+    A.expr_variable{"m"},
+  ]
+
 def level2() -> List<&2, A.CypherExpr>:
-  all_binaries(atoms(), level1(), all_binaries(level1(), atoms(), all_unaries(level1(), level1())))
+  all_binaries(few(), level1(), all_binaries(level1(), few(), all_unaries(level1(), level1())))
 
 def agrees(spec: Maybe<&2, A.CypherValue>, got: R.CypherEval<A.CypherValue>) -> Bool:
   match spec:
