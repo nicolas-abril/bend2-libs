@@ -356,11 +356,20 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     lplace.bend (PLC: `place` as a record; ONG: a step from a cut window keeps
     CI and goes on (less input left, or more output), or `place` says done,
     or stk: the reader stands at a boundary with bits from before its view
-    in its buffer). Left: `adv` by induction (ONS, joining RB.W and ONG, is
-    sketched), then the rounds. **Gap**: stk is not excluded: deflate's STEP
-    gives `prog` only for KL, so after a slice cut by a full window (KF) or
-    short input (KI) nothing says the bit position did not move back. Needed:
-    8 bp >= bc kept by a step (a deflate lemma, or carried in Ws.INV).
+    in its buffer). **Gap closed** (no Ws.INV field, no program edit): the
+    reader never moves back in its view. lmono.bend (a slice that stays
+    keeps the reader), lmseg.bend (gen_lmseg.py: proof/seg.bend's SEG, and
+    the reader's rview is no longer at the end), lmstep.bend (NSTK: from RA,
+    a step from a reader not stk is not stk; RBK: rebase keeps stk; ONN:
+    ONG's outcome without stk), ladv.bend (ONC: from the cut chain with CI,
+    live and not stk, one step keeps CI, makes progress or is done, and is
+    still not stk). Left: ONS (RB.W joined to ONC: the model forms of lplace's
+    ZE/OCE and lround's PA give fresh copies of the reader), `adv` by
+    induction on fuel (measure m + |out| - L; L <= |out| from WF's SFX), then
+    the rounds. The rounds must also keep "not stk" through `swap` into the
+    next view: the reader's bit position must not be before the new view's
+    start (8 bp >= bc after the swap), which lview's SWR (q + Sx <= P) does
+    not say by itself.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
