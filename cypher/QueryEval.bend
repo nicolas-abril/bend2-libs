@@ -384,13 +384,13 @@ def unwind_value_capped.go(
           R.eval_bind(
             A.CypherValue,
             A.CypherValue,
-            E.eval(A.expr_list{args}, db, env, params, fuel),
+            E.eval(A.expr_list{args}, db, env, params),
             values => range_capped_list(values, cap)
           )
         case _:
-          E.eval(expression, db, env, params, fuel)
+          E.eval(expression, db, env, params)
     case False{}:
-      E.eval(expression, db, env, params, fuel)
+      E.eval(expression, db, env, params)
 
 def unwind_is_range(expression: A.CypherExpr) -> Bool:
   match expression:

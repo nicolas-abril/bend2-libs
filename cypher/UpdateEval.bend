@@ -203,7 +203,7 @@ def merge_match_pattern(
   R.eval_bind(
     A.CypherValue,
     List<&2, List<&2, R.CypherBinding>>,
-    E.eval(A.expr_list{merge_pattern_props(pattern)}, db, env, params, fuel),
+    E.eval(A.expr_list{merge_pattern_props(pattern)}, db, env, params),
     value => Bool.pick(
       R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
       merge_props_have_null(value),
@@ -458,7 +458,7 @@ def update_go(
               update_go(next_fuel, params, update_clauses_mode{rest, state})
             case env <> remaining:
               update_go(next_fuel, params, update_foreach_list_after{
-                E.eval(list, db, env, params, next_fuel),
+                E.eval(list, db, env, params),
                 variable,
                 list,
                 updates,

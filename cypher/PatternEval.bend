@@ -921,9 +921,9 @@ def match_go(
                 case None{}:
                   R.eval_ok{match_output_environment{Some{env}}}
                 case Some{expression}:
-                  match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params, next_fuel)})
+                  match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params)})
             case Some{expression}:
-              match_go(next_fuel, db, env, params, match_filter_properties_after{E.eval(expression, db, env, params, next_fuel), value, predicate})
+              match_go(next_fuel, db, env, params, match_filter_properties_after{E.eval(expression, db, env, params), value, predicate})
 
         case match_filter_properties_after{result, value, predicate}:
           match result:
@@ -970,7 +970,7 @@ def match_go(
             R.CypherEval<CypherMatchOutput>,
             predicate,
             R.eval_ok{match_output_environment{Some{env}}},
-            expression => match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params, next_fuel)})
+            expression => match_go(next_fuel, db, env, params, match_filter_predicate_after{E.eval(expression, db, env, params)})
           )
 
         case match_varlen_edge_mode{relationship, remaining, pattern, node, segments, walk, range, acc}:

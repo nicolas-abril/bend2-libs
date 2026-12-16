@@ -356,7 +356,7 @@ def aggregate_min_max():
   {==}
 
 law aggregate_over_rows:
-  {E.eval_aggregate("sum", False{}, Some{A.expr_property{A.expr_variable{"row"}, "x"}}, [[R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(2)}]}}], [R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(3)}]}}]], R.empty_database(), Nil{}, 128n) == R.eval_ok{A.int(5)} : R.CypherEval<A.CypherValue>}
+  {E.eval_aggregate("sum", False{}, Some{A.expr_property{A.expr_variable{"row"}, "x"}}, [[R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(2)}]}}], [R.cypher_binding{"row", A.cypher_map{[A.cypher_map_entry{"x", A.int(3)}]}}]], R.empty_database(), Nil{}) == R.eval_ok{A.int(5)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_over_rows():
   {==}
@@ -434,12 +434,6 @@ law wrong_arity_is_error:
   {E.check(E.call("size", Nil{})) == R.eval_error{R.runtime_function_arity{"size", 1, 0}} : R.CypherEval<A.CypherValue>}
 
 def wrong_arity_is_error():
-  {==}
-
-law fuel_exhaustion_is_error:
-  {E.eval(E.int_expr(1), R.empty_database(), Nil{}, Nil{}, 0n) == R.eval_error{R.runtime_fuel_exhausted{}} : R.CypherEval<A.CypherValue>}
-
-def fuel_exhaustion_is_error():
   {==}
 
 law missing_variable_is_error:
@@ -709,13 +703,13 @@ def aggregate_empty_sum():
   {==}
 
 law aggregate_count_star_rows:
-  {E.eval_aggregate("count", False{}, None{}, [Nil{}, Nil{}], R.empty_database(), Nil{}, 32n) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
+  {E.eval_aggregate("count", False{}, None{}, [Nil{}, Nil{}], R.empty_database(), Nil{}) == R.eval_ok{A.int(2)} : R.CypherEval<A.CypherValue>}
 
 def aggregate_count_star_rows():
   {==}
 
 law invalid_aggregate_is_error:
-  {E.eval_aggregate("median", False{}, None{}, Nil{}, R.empty_database(), Nil{}, 32n) == R.eval_error{R.runtime_invalid_aggregate{"median"}} : R.CypherEval<A.CypherValue>}
+  {E.eval_aggregate("median", False{}, None{}, Nil{}, R.empty_database(), Nil{}) == R.eval_error{R.runtime_invalid_aggregate{"median"}} : R.CypherEval<A.CypherValue>}
 
 def invalid_aggregate_is_error():
   {==}
