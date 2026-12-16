@@ -719,7 +719,8 @@ def jt_pairs(ts: List<&1, Jt>) -> List<&1, Jt>:
     case Con{a, Con{b, t}}:
       Con{JNode{a, b}, jt_pairs(t)}
 
-# the tree of the trees ts in order, once n levels have joined them all
+# the tree of the trees ts in order, once n levels have joined them all (2^n
+# at most: more would be lost, and their input with them)
 def jt_tree(n: Nat, ts: List<&1, Jt>) -> Jt:
   match n, ts:
     case k, Nil{}:
@@ -933,7 +934,7 @@ def cr_of(b: Ce, rest: List<&1, Sx>) -> Cr:
 def ch_res(a: Ja, c: Ch, +base: U32, +fuel: Nat, +lim: U32, +e: Nat) -> Cr:
   match a:
     case Ja{js, w, key, hd, rest}:
-      cr_of(ac_list(ju_list(res_tree(jt_tree(8n, List.reverse(&1, Jt, js))), []), Cb{c, base}, e, True{}, fuel, lim, key), List.reverse(&1, Sx, rest))
+      cr_of(ac_list(ju_list(res_tree(jt_tree(32n, List.reverse(&1, Jt, js))), []), Cb{c, base}, e, True{}, fuel, lim, key), List.reverse(&1, Sx, rest))
 
 def ch_win(r: Ch & Array<U32>, w: Array<U32>, x: Xs, +n: U32, +base: U32, +eof: Bool, +stop: U32, +key: U32, t: List<&1, Sx>, +fuel: Nat, +lim: U32, +e: Nat) -> Cr:
   (c, a) = r

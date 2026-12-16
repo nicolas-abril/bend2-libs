@@ -1,4 +1,4 @@
-# NOT PROVED YET (PAR-PLAN.md lists what is): nothing outside pgzip may use it.
+# Proved (proof/: lstored, lhuf, lstep and lseg); chain.bend, which uses it, is not yet.
 # Segments decoded into 16-bit lanes (lane.bend): seg.bend's, from a block
 # boundary to the first one at or past a stop bit, the lanes' room or the
 # view's end. A state is window.bend's Wz whose output array holds lanes;

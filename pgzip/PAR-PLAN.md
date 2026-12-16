@@ -1,204 +1,113 @@
 # Parallel gzip decoding in Bend: plan
 
-The goal is general parallel decoding of any gzip input, with the
-same output and verdict as the sequential decoder, proved. The design is
-the C prototype's (xpar1, then xpar2's hardening): a deterministic plan,
-speculative decoding of regions after a 16-bit marker window, a sequential
-chain that accepts or redoes each region, and a parallel resolve. The
-proof follows xpar1's plan (b):
+Status 2026-12-16 (xpb 7). `par/` holds the decoder that is to replace the
+one in this directory (`chain.bend`, `pair.bend`, `acc.bend`, ...: two byte
+planes, one thread resolving). Both are here until the new one is proved.
+**Neither may be used outside pgzip/ yet**: `par/chain.bend`, `par/find.bend`
+and `par/run.bend` say so in their first line. The earlier plan, with the two
+planes' proof in full, is this file at 1ef02fb.
 
-> **par_inflate_eq:** for every z, `par_inflate(z) = seq_inflate(z)`: the
-> same output, and the same verdict (ok or damaged).
+## Contents
 
-Through the existing `complete_large` / `window_complete` (deflate) and
-gzip-frame's `verified` / `rejected`, this gives SPEC conformance for the
-parallel decoder **with no LAWS.bend change** in deflate, gzip-frame or
-tar. `run_extract(bytes, gz, w)` keeps its signature: there is no thread
-count and no chunk size parameter, because the plan depends only on the
-input bytes and a budget constant.
+1. The theorem
+2. Architecture
+3. Spec-level laws (proved, kept)
+4. The proof: representation and lemmas
+5. What is left, in order
+6. The old design's proofs: kept or void
+7. Laws to change (for approval; nothing is changed yet)
+8. The program measured
 
-This directory, `pgzip/`, holds the spec-level part, proved now:
-`LAWS.bend` (25 laws), `PROOF.bend`, `specx.bend` (definitions) and
-`proof/`. Nothing here changes deflate, window.bend, gzip-frame or crc32.
+## 1. The theorem
 
-Status (2026-12-16, xpb 6): the planner (`plan.bend`, §1.2) and the resolve step
-on arrays (`resolve.bend`, lemma D) are written and proved: 13 more laws
-in `LAWS.bend` (38 in all, the 25 spec-level ones unchanged), checked
-with the stock checker, no TRUST, in 8 s on the cluster. Lemma E is
-proved for the planner's batch loop; F is skipped for the sequential CRC
-(§3). Lemmas A, A′ and A16's paired decoder are proved (§3), and so are A16's
-list-level step and B (xpb 4); of C, the restart (REST) and the accept
-step (ACCS), the member boundary (MSTART) and one step of the chain's
-reader (CST) are proved (xpb 5, 6).
-
-**The parallel decoder runs, and is not proved.** `find.bend`,
-`chain.bend` and `resw.bend` are a working program (§6 has its identity
-checks and times), but `par_inflate_eq` is open: what is missing is the
-rest of C's induction (§3, C, "The chain as built"), and G. Nothing
-outside pgzip/ uses the program, and nothing should until then.
-
-## 1. Architecture
-
-### 1.1 Data flow
+Let `dec(z, tout, k)` be run.bend's decoder as a list function: `start(len(z),
+tout, k)`, then `next`, each read `want` asks for answered with z's bytes
+through `fed`, until the status is not RGo. It gives the bytes put out and
+the last status. To be stated (names: gzip-frame/SPEC.bend):
 
 ```
-input bytes (whole, or reader.bend's sliding window with absolute offsets)
-  │
-  ├─ plan(b)    pure: statistics of batch b-2 + finds of batch b-1 + budget
-  │               → cs(b), mode(b) ∈ {SPEC, SEQ}, region keys, caps, views
-  ├─ find       par_map over batch b+1's regions: first resume key
-  ├─ spec16     par_map over batch b's SPEC regions: decode from the key
-  │               after marks(32768), 16-bit lanes, up to the next key
-  ├─ chain      sequential fold over batch b: accept / redo / resume
-  ├─ resolve    parallel tree: rmap(window_i, piece_i), per-piece CRC
-  └─ emit       reader.bend's RFull loop (tar's consumer), CRC/ISIZE per
-                member
+law par_complete:
+  for z, out, tout, k
+  for v: G.Gzip<z, out>
+  for isb: Sp.is_bytes(z)   for okz: BL.large(z)   for ok: BL.large(out)
+  for hz: 8 * |z| < 2^32
+  {dec(z, tout, k) == (out, RDone{})}
+
+law par_rejects:
+  for z, out, tout, k
+  for v: G.Damaged<z, out>
+  (the same isb, okz, ok, hz)
+  {is_done(snd(dec(z, tout, k))) == False{}}
 ```
 
-The fold over batches carries `(p, window, chunk-start window, statistics
-of the last two batches, backoff k)`. One step is
-`par_map(find)(b+1)` ∥ `par_map(spec16)(b)`, then `chain(b)`. Two batches
-in flight is the pair `(chain(b), specs(b+1))`.
+- `tout` and `k` are any U32: the plan is not in the statement. Neither is
+  the thread count: the program is pure and `par` in Bend has no effect on a
+  value.
+- The finder is not in the statement either, but the chain's lemmas take
+  regions decoded from **any** key, so nothing is ever proved of find.bend.
+- `hz`: a key is a bit position in a U32. `BL.large` allows more bytes than
+  2^29. Keys are compared for equality only, and both sides are in one view,
+  so positions modulo 2^32 may be enough; until that is proved, `hz` stays.
+- Not claimed: equality with the sequential reader on corrupt DEFLATE data,
+  and the bytes put out before a "not done". They can differ: see 8.
 
-### 1.2 The planner (pure)
+## 2. Architecture
 
-All rules are integer comparisons on statistics the chain already has.
-They come from xpar2 and are checked there by trace diffs: the plan is the
-same for every thread count, for forced speculation at t1/t0, and for
-stdin.
+```
+input, read as K overlapping views a batch (run.bend: want, fed)
+  |
+  |- spec (one thread a view)
+  |    find      a key: a dynamic block's header or a member's, or none
+  |    seg_gr    decode from the key onto 16-bit lanes, markers for the 32 KiB
+  |              before it; in chunks of 2^19 - 16 lanes; on through member
+  |              ends, each trailer kept (Mk)
+  |
+  |- chain (one thread, beside the next batch's spec)
+       adv       gzip-frame's reader, to the region's key
+       ja_loop   the regions that follow one another, in order: the table of
+                 each chunk's window from the chunk before (resw.next)
+       res_tree  in parallel: res1 = lanes to bytes in place (resw.res_w), and
+                 the CRC of each member's piece (Crc32.fast)
+       ac_list   each taken over where the chain stands at its key: trailers
+                 checked and CRCs joined (comb), the region's reader and bytes
+                 become the chain's
+```
 
-- **Batches.** N = 8 regions of `cs(b)` bytes. Batch b starts where batch
-  b-1 ends.
-- **Chunk size.** `cs(b) = clamp(round_down_64K(tout / r(b)), 64 KiB, 1 MiB)`.
-  - `r(b)` is batch b-2's out/in ratio, x16 fixed point, prior 4:1 for
-    b < 2.
-  - `tout = cap / 3`.
-- **Mode.** Batch b is SEQ when any of these holds, else SPEC:
-  1. `(in - stored) * 12 < out` in batch b-2: low compute density.
-  2. Fewer than 1/4 of batch b-1's regions found a key.
-  3. Batch b-2 was SPEC and less than half of its output came from
-     accepted speculation.
-  4. Backoff: each failure of rule 2 or 3 moves the next SPEC attempt to
-     b + 2^k (k counts consecutive failures; the step is capped at 64 batches). A SPEC batch that
-     covers resets k.
-- **Budget.** `2·N·cap + 3·known + input window + scratch ≤ B`, with
-  `cap = (B - fixed) / (2N)` and at least 1 MiB. B is a program constant
-  (96 MiB).
-  - In Bend a batch's speculative results are all live until the chain
-    consumes them, so the rule above is exactly the worst case for P = 1.
-- **Per-chunk pause.** 16-bit output above 24× its input, after at least
-  256 K elements: the chunk stops and the chain continues sequentially.
-- **Views.** A decode reads only a fixed prefix of the input:
-  - a speculative chunk up to `stop + 512 KiB`;
-  - a known-window segment up to `start + 2·known_cap + 512 KiB`;
-  - a trial up to `region end + 512 KiB`.
+| file | what | proved |
+|---|---|---|
+| lane.bend | the Huffman loop on lanes | yes (lcopy, lsym, lloop) |
+| seg.bend | stored blocks, slices, a segment to a stop bit | yes (lstored, lhuf, lstep, lseg) |
+| mark.bend | marker lanes | yes (lnext) |
+| resw.bend | window tables, resolve in place | yes (ltab, lres, lnext) |
+| comb.bend | CRC-32 of two pieces | yes (lcomb) |
+| chk.bend | the reader's bits against the input's | no |
+| find.bend | keys | never needed |
+| chain.bend | chunks, members, jobs, accept, rounds | no |
+| run.bend | batches, views | no |
 
-  At the view end the inflater pauses at a symbol or block boundary. A
-  pause is never an error.
-- **t ≤ 1.** All batches are SEQ. This is scheduling only: the same bytes
-  either way, by par_inflate_eq.
+Three points the proof depends on:
 
-The planner and the finder never enter the proof. They choose which work
-is done, and the chain re-verifies everything (§3, lemma C).
+- **The chain is the reference.** It is gzip-frame's reader with a window cut
+  to 32 KiB. A region counts only if the chain stands at its key, at a block
+  boundary, so a wrong key costs time and never bytes.
+- **No window is guessed wrongly.** The first region of a run is resolved
+  through the chain's own window (`win_copy`, `tab`), each later chunk through
+  the table made from the chunk before. So there is no comparison of windows.
+- **A chunk may end inside a block.** `ja_ck` gives it a reader that looks like
+  a block boundary although nothing may be decoded from it. Proof duty: the
+  chunk after it is always in the same run and is always taken over, unless a
+  trailer in between is wrong, which ends the decoder.
 
-**Implemented** in `plan.bend` (imports Base only), proved in
-`proof/plan.bend`, laws `plan_*`:
-- `plans(t16, size, obs, fnd)` folds `plan` over the batches. Its inputs
-  are the input size, batch b-2's statistics (`obs`: `Seen{spec, in, out,
-  stored, sout}` or `NoSeen`) and batch b-1's finds (`fnd`: `Found{n,
-  found}`), nothing else: there is no thread count to depend on.
-  `t16 = 16 tout` (`T16()`) is a parameter only so that proofs keep it
-  symbolic (the stock checker would unfold it as a unary Nat).
-- A batch is `Batch{b, spec, beg, units, r16}`: 8 regions of `units`
-  64 KiB units, `cs = units · 64 KiB`, `units = clamp(t16 / r16 / 64K, 1,
-  16)`. The budget constants are U32 (`BUDGET` 96 MiB, `CAP = (B -
-  FIXED) / 16`, `TOUT = CAP / 3`); `plan_budget` checks `16 cap + fixed ≤
-  B` and `cap ≥ 1 MiB`.
-- Rules 1–4 as above; the backoff state is `(k, probe)`: the next SPEC
-  attempt is not before batch `probe`, and a failure sets `k = min(k + 1,
-  6)`, `probe = b + 2^k`.
-- Proved: `plan_units` (1 to 16 units), `plan_tiles` (batch b starts at
-  beg, the next state is batch b + 1 at its end), `plan_moves`,
-  `plan_backoff` (k ≤ 6), `plan_probe` (the probe stays or moves at most
-  64 batches ahead), `plan_spec_find` (rule 2), `plan_spec_seen` (rules 1
-  and 4), `plan_rule3`, `plan_reset`, `plan_view` (a view ends at
-  `min(x, size)` however the input arrives) and `plan_done` (the fold
-  reaches `size` within its fuel).
-- `tests/plan.bend`: a scripted 40 MiB run against a hand-worked plan
-  (compiled, `bend -o`).
+Edits made for the proof (speed unchanged, 8): `comb` uses crc32's proved
+`mul`; `res_w` no longer clears the last word's tail; `tb_win` carries its
+entry index; `mk_arr` takes its word count; and a **bug fix** found by
+writing the theorem for any plan: the trees of regions and of jobs joined at
+most 2^8 leaves and lost the rest with their input, so for K >= about 100 on
+data with several chunks a region a valid file never ended. They now join
+2^32, and K = 0 counts as 1 (a batch of none never moved on). The tool's
+K = 8 could not reach either.
 
-### 1.3 Finder
-
-xpar1's candidate filter with xpar2's word-parallel scan: one 64-bit load
-gives the candidate mask for 32 bit offsets, using plain U32/U64 bit
-operations. It scans at most the region's first 128 KiB.
-
-A trial decode confirms a candidate. The xpar2 rules apply: a full trial
-buffer counts only after a dynamic header or inside a member's first
-block, and a stored start needs a second stored header at LEN + 4. The
-finder's result is a key (a bit position) or none. Its soundness is not
-needed (§3).
-
-### 1.4 Speculative 16-bit decode (spec16)
-
-The decoder starts at a key with history `marks(32768)`, that is
-`[256, 257, …, 33023]`: element 256 + i stands for byte i of the unknown
-window. It decodes blocks with output elements below 2^16, two lanes per
-U32 word (Bend arrays are U32, so a 16-bit lane array halves the memory of
-one word per element).
-
-The cheapest way to get it is to make window.bend's block loop generic
-over the lane width (8 or 16) with the same control flow: one
-completeness lemma, instantiated twice. Duplicating the loop is the
-fallback. At a block end with no marker in the last 32 KiB it switches to
-byte lanes. The output is a run of blocks (`X.Run`), ending at the first
-resume key at or past `stop`, at the cap, or at the view end (a pause).
-
-**P = 1 pieces first.** A speculative segment that fills its cap pauses,
-and the chain continues sequentially from that point with the real window
-(xpar1's behaviour, about 10% slower at t10 with B = 96). Pieces (P > 1:
-continue speculatively from the paused state, history = the previous
-piece's last 32 KiB in the same marker space) come later. Lemma B already
-covers them, because `rmap` composes over a history that is itself
-symbolic.
-
-### 1.5 Chain fold
-
-The fold is sequential over the regions of a batch. Its state is the true
-position p (a block boundary), the real window W (the last ≤ 32 KiB
-bytes), the number v of valid bytes since the member start, and the
-member state.
-
-- **Accept.** The region's key equals p, and `allok(256 + 32768 - v, y16)`
-  holds. Then the output is `rmap(W, y16)`, p moves to the segment's end
-  key, and W becomes the last 32 KiB of `W ++ output`.
-- **Redo.** The key differs from p, or there is an invalid marker, a
-  pause or a gap. Then the chain runs a known-window segment from p with
-  W up to the next stop.
-- **Resume.** A paused segment continues from its state with a larger
-  view.
-- **Member end.** Check CRC/ISIZE as reader.bend does. W becomes [],
-  v becomes 0, and the next header is parsed.
-
-### 1.6 Resolve tree and CRC
-
-A parallel tree over the batch's accepted segments computes
-`rmap(W_i, y_i)` and the CRC of each piece. Pieces join like parcrc.bend:
-
-- a `Batch{parts, crc, shift}` per leaf;
-- `join(l, r) = Batch{ONode{a, b}, mul(n, x) ^ y, mul(m, n)}`;
-- the fork is `a b = tree(l) tree(r)`.
-
-The combine is `crc_combine` (§2, law 25), stated with
-`crc_shift(n, c)` (n byte steps of zeros). The mul form,
-`crc_shift(n, c) = mul(x^(8n) mod P, c)`, is an implementation lemma
-(§3, lemma F).
-
-Alternative with no new CRC lemma: CRC the resolved output sequentially
-with crc32's `append` law. That is fast enough once the hardware CRC
-(fork#82) is in the compiler.
-
-## 2. Spec-level laws (proved: `LAWS.bend`, `PROOF.bend`)
+## 3. Spec-level laws (proved, kept: `LAWS.bend`, `PROOF.bend`)
 
 Notation:
 - `S` is deflate/SPEC.bend, `G` is gzip-frame/SPEC.bend, `X` is
@@ -304,413 +213,175 @@ that imports crc32/proof/crca.bend (crcc, and so PROOF.bend) it stops at
 crca's EXP0 with "out of fuel". That is pre-existing: crc32/proof/crcp.bend
 alone stops the same way.
 
-## 3. Implementation-phase lemmas
+## 4. The proof: representation and lemmas
 
-These are stated on the decoder (window.bend with the rich Huffman
-tables, 1df7705). They are internal lemmas, not laws. Checked with the
-stock checker, no TRUST: `pgzip/PROOF.bend` imports them (45 s on the
-cluster on eb39a32, with A, A′, A16's pairing and PL).
+The old design needed facts about marker values. The new one does not: the
+proof never speaks of markers once a region has started.
 
-G needs completeness only: gzip-frame's `Damaged` covers missing bytes,
-stray bytes, header and CRC/ISIZE errors, not corrupt DEFLATE data. A
-damaged file is rejected by the same frame parsing plus the CRC check of
-the parallel output, and any anomaly in the parallel path falls back to
-the sequential decoder, so no decoder-soundness lemma is needed.
+- A **table** `T` (2^16 words) says what each lane value stands for.
+  `Tb.TW(T, W)`: entry b < 256 is b, entry 256 + i is byte i of the window W,
+  every entry is a byte.
+- `R.rep(T, e, t, os)`: the lane tree t (2^e words, two lanes each) **stands
+  for** the bytes os (newest first) through T.
+- The state of a region is wstep's snapshot with wstep's own invariant `INV`,
+  over the **true** bytes os, and an array that stands for os. So each step
+  lemma is deflate's, with `rep` where it has the packed window. Most files are
+  written by a `gen_*.py` from the deflate proof they follow.
+- Marker lanes stand for any W of 32 KiB through any table for it. Hence a
+  region decoded before its window is known is the true decode, for whatever
+  window the chain turns out to have.
+- `Rs.BA(e, y, os)`: the bytes of the array y from 0 are os's; past them
+  anything. This is what a resolved region has (not `packr(os)`).
 
-- **A. Resumable completeness** (window.bend). The
-  window inflater, started at a block-boundary key with any history H
-  (bytes, or symbolic for spec16), computes the y of the
-  `X.Run<H, bits, H ++ y, rest>` derivation. It stops at the first resume
-  key ≥ stop, at the cap, or at the view end. Conversely, failure means
-  no derivation.
-  - This restates window_complete's internal invariant: state = (bit
-    position, window, block state).
-  - Instantiations:
-    - H = W: known-window segments and redo;
-    - H = marks(32768): spec16;
-    - H = []: member start.
-  - **Done** (`seg.bend`, `proof/seg.bend`, `proof/aseg.bend`).
-    - `seg(fuel, z, lim, eof, stop)` runs window.bend's slices. Before
-      each block header (not after the final block) it stops if the
-      reader's bit position `8 bp - cnt` is ≥ stop, leaving
-      `PFull{PHead{}}`, a state no slice makes. `start_at(a, b, j, n, out,
-      pos)` starts at bit j of byte b with history out.
-    - `proof/seg.bend`'s `SEG` (generated by `gen_seg.py` from wstep's
-      RUN): from any state with wstep's invariant `INV`, seg keeps it and
-      ends at the stream's end, at a boundary at or past stop, full, or
-      short of input (`RQS`).
-    - `proof/aseg.bend`'s `ASPEC`: from `S.Blocks<H, bits, out2, rest>`
-      at bit j of byte b of the input view, with the output window
-      holding H's last bytes, `seg(wfuel(n, lim), start_at(...))` ends
-      with `INV` for those blocks (`AM`: the same from cs11's model).
-      `INV` needs no byte history: `packr` keeps each element's low byte,
-      so H may be markers.
-    - `tests/seg_test.bend` (compiled): a stream decoded as segments of
-      30000 input bytes, each from where the last stopped with the last
-      32 KiB as history, equals the input (zlib levels 0/1/6/9 and
-      Z_FIXED, text and text + random).
-- **A16. Lane variant.** Markers do not fit in a byte. Instead of 16-bit
-  lanes, each element is two bytes in two output arrays (planes), decoded
-  after two byte histories H1, H2 that hold the markers' planes.
-  - **Done** (`pair.bend`, `proof/pair.bend`). `seg2` decodes once and
-    writes both planes, so the Huffman work is not doubled. `SEG1`/`SEG2`:
-    each plane of `seg2` is exactly `seg` after that plane's history (the
-    writes never decide what is read), so lemma A covers both. Each step
-    lemma is stated for any motive and takes its hypothesis as a
-    function, because arrays are linear.
-  - The encoding (`planes.bend`, `proof/planes.bend`): marker 256 + k
-    with k = 256 q + r is (r, 128 + q) if r < 128, else (r, q). `PL`: for
-    k < N (N = 128 * 256, a parameter) the two planes differ and `pidx`
-    gives k back, so equal planes are a literal byte.
-  - **Done** (list level, `proof/plst.bend`, definitions `plane1`/`plane2`,
-    `res2`, `rmap2` in specx.bend). `PLANES`: a run after `marks(N)` to m2
-    is a run after each plane Pi = `planei(marks_go(N, 0))` to
-    `rmap(Pi, m2)` (`RUNW`, laws 12 and 15), and `rmap2(w, rmap(P1, m2),
-    rmap(P2, m2)) = rmap(w, m2)` for any w of N bytes (`RES2`): a byte has
-    equal planes, a marker different ones whose `pidx` is its index (PL),
-    and a marker past N is 0 in both planes and in w. N = 32768 is a
-    parameter with `hN: Nat.mul(128n, 256n) == N`, given by `M128()` (a
-    chain of literal additions: the checker unfolds the product as a
-    unary Nat).
-- **A′. View pause.** A pause at the view end is a
-  symbol or block boundary, and resuming with a larger view gives the
-  same result as decoding with the larger view from the start.
-  - **Done** (`seg.bend`'s `reseat`, `proof/aview.bend`'s `AVIEW`, from
-    wfill's `INV.F`). A state paused short of input, moved to any larger
-    view of the same input that still holds the reader, keeps `INV` for
-    the same blocks and runs on as lemma A's segment.
-- **B. Accept step** (needs A). Suppose:
-  - spec16 at key p gives y16 with `Run<marks(32768), bits, marks ++ y16, rest>`;
-  - the real window W has v ≤ 32768 valid bytes;
-  - `allok(256 + 32768 - v, y16)` holds.
+### 4.1 Proved
 
-  Then the real decode from p is `rmap(W', y16)`. Here W' is W padded to
-  32768 on the left with markers that no reference reaches. The proof:
-  - law 12 (run_subst) gives a decode after `rmap(W', marks) = W'`
-    (law 15) to `W' ++ rmap(W', y16)`;
-  - law 17 / 19 (run_valid, run_back) drop the unreached part of W', or
-    law 10 (run_window) when v = 32768;
-  - for a non-ok y16, law 16 plus A show that the sequential decode also
-    fails, which is par_inflate_eq's error case.
-  - **Done, on the decoder's model** (`proof/accept.bend`, `ACCEPT`). The
-    chain's state at a block boundary is cs11's `BsTy` (the blocks fs
-    left, well formed after the true history H = A ++ W, writing out2),
-    which lemma A's `AM` consumes; no SPEC derivation is needed past the
-    member start. `SEMR`: `sem(fs, rmap(w, h)) = rmap(w, sem(fs, h))`
-    (literals and stored bytes are bytes, copies move elements). `WFL`:
-    well-formedness after any history of at least 32768 elements (every
-    distance is at most 32768, wloc's `tkC.q`). `ACCEPT`: with W of N =
-    32768 elements (padded at a member start), fs is well formed after
-    each plane Pi and writes `rmap(Pi, Y)` after it, and out2 is
-    `rmap(W, Y)` then A, for the one marker-level output `Y = sem(fs,
-    marks(N))`; plst's `RES2` resolves the planes to `rmap(W, Y)`.
-    `allok` is not needed for completeness: a true derivation never
-    reaches past the member start.
-- **C. Chain induction** (needs A, B). The chain's p is always a true
-  block boundary, with the real window and member state.
-  - Accept: lemma B, then p moves to the end key, a boundary by law 1.
-  - Redo: lemma A with H = W.
-  - Pause: lemma A′.
-  - Speculative work at keys other than p is never used, so finder
-    soundness is not needed.
-  - Laws 2–3 rebuild the member's `S.Blocks` from the accepted runs, and
-    laws 21–24 cover member boundaries.
-  - **Design after xpb 4** (not yet proved). The chain works on the
-    decoder's model, not on SPEC derivations: its state at the true
-    boundary key p is `AM`'s precondition (Qb, Jb, bits with `hz`, and
-    cs11's `BsTy` facts fs/ps after the true history). Two obstacles
-    shaped it:
-    - The model at a stop is a witness of `SEG` (wstep's STEP returns an
-      existential state), so nothing says it is a suffix of the start's
-      fs, and two runs (two planes, or a plane and the true run) give
-      unrelated models. Equal encodings do not give equal blocks (a
-      suffix of a DEFLATE bit string can parse as other blocks: the
-      finder's false positives). So the proof never compares models.
-    - The reader at a stop holds up to 32 bits in `buf`; INV.V only says
-      `bitsn(C, buf) ++ bytes from P` is the model's bits, not that buf
-      came from the input. A restart (start_at at the key) needs that.
-      Fix in the program, not the proof: before restarting, check at run
-      time that buf's C bits are the input's bits at [8P - C, 8P)
-      (cheap); if not, continue the stopped state sequentially. A failed
-      check costs speed only, never correctness, so its completeness is
-      never needed.
-  - Steps, each at a block boundary key p where the true state stopped:
-    - **REST** (restart): INV at a stop at a block head (SH, last False:
-      fs non-empty by PX) and the buffer check give AM's precondition at
-      p for history `lapp(os2, G)`: `hz` from VW, wfg/sem from GI, the
-      padding offset from the r8 alignment. Then a true segment from p
-      is `AM` (lemma A) again.
-      - **Done** (`chk.bend`, `proof/chk.bend`, `proof/rest.bend`),
-        simpler than planned: only the reader changes, so no SPEC bits or
-        model are rebuilt. `rd_check` rebuilds start_at's reader at the
-        key (byte b, bit j of q = 8 pos - cnt), refills it a byte at a
-        time (D.bf_step) while below cnt bits, at most 24 and inside the
-        window, and compares pos/buf/cnt with the stopped reader. `CHK`:
-        a passed check means both readers have the same view (reader.bend's
-        VW, by VW.step per byte). `REST`: INV at the stopped SH snapshot
-        gives INV at `SH{r0(key), o, fs, ps, False}`, the same model,
-        history, output F and tail T. `RSEG`: then start_at + seg from the
-        key ends in `RQS` as lemma A does. Mutants (no buf comparison, no
-        24-bit bound) are rejected.
-    - **Accept**: the planes start with start_at at p (key = p) after
-      P1, P2. `ACCEPT` (restated for a history `lapp(w, g)`, w the 32768
-      window, g older) and AM give RQS for each plane. The true restart
-      from p (not run) gives RQS too, and seg2 started beside it
-      (`seg2(W, P1)`, SEG1/SEG2) shows its reader/pos/phase are the
-      planes'. Each run's output os2 ++ G is the suffix of its final
-      output F of the same length (msem only prepends: a Grow lemma, to
-      write), so os2_i = rmap(Pi, Ys) and os2_T = rmap(W, Ys) for one
-      marker suffix Ys of Y; RES2 gives `rmap2(W, os2_1, os2_2) = os2_T`.
-      The program's state after an accepted region is the planes'
-      reader with the resolved window, equal to the true run's state,
-      so the chain goes on from the true run's INV (then REST again).
-      - **Done so far** (`proof/sfx.bend`, `proof/pinv.bend`, `acc.bend`,
-        `proof/accr.bend`): `SUF` (a window whose `++ g` is a suffix of
-        `M ++ g` is M's last |os2|) and `ACC3` (the three windows are
-        rmap(W/P1/P2, one suffix of Y) and `rmap2(W, os1, os2) = osT`);
-        `PINV1/2` + `PF1/2` + `TF` (from the true INV at a restart with
-        `os = onto(W, [])`, each plane's run has INV for the same model
-        with history `onto(Pi, [])`, G = [], output `rmap(Pi, Y)`; the
-        true output is `rmap(W, Y) ++ G`); `acc_res` (code: the planes'
-        reader, the two byte planes resolved through the packed window
-        into a fresh array) with `ACCR` (its window array packs
-        `rmap2(W, os1, os2)` when the planes are bytes, |W| = 32768).
-        Mutants (pidx swapped, put byte + 1) are rejected.
-        `proof/pbytes.bend`: plane 1 of anything and plane 2 of the 32768
-        markers are bytes, rmap through bytes is bytes, and so is every
-        window in ACC3's suffix form. `proof/accw.bend`'s `ACCW`: with
-        ACC3's hypotheses, `acc_res(Wz2{br, packr(os1), packr(os2), pos,
-        ph, last}, packr(W)) = Wz{br, packr(osT), pos, ph, last}` (the
-        state equation of the accept step; `U32.to_nat(32768) = N` comes
-        from `mulfit(128, 256)`, never by evaluation). `proof/pharr.bend`
-        (`PHA1/PHA2`): the plane histories the chain builds (acc.bend's
-        `ph_arr(ph1/ph2(N, 0))`) pack `onto(plane_i(marks_go(N, 0)), [])`,
-        PINV's histories.
-        `SEGS` (proof/rest.bend, RSEG now calls it): INV at a restart
-        snapshot `SH{r0(b, j), o, fs, ps, False}` with b inside the
-        window ⇒ RQS of `seg(start_at(win, b, j, n, packr(os), pos))`,
-        for any history: apply it to REST's INV (true run) and to
-        PINV1/PINV2 of REST's INV (the planes, histories onto(Pi, [])).
-      - **Done: the assembly** (`acc.bend`'s `acc_seg`, `proof/accs.bend`'s
-        `ACCS`). At a restart snapshot `SH{r0(b, j), o, fs, ps, False}`
-        whose INV has the true window as the output window (`os =
-        onto(W, [])`, |W| = 32768 bytes, G older), the program's state
-        `acc_res(acc_seg(fuel, win, b, j, n, packr(onto(P1)),
-        packr(onto(P2)), pos, ..), packr(W))` is the true segment's
-        `seg(fuel, start_at(.., packr(onto(W)), pos), ..)` (never run),
-        with its `RQS` for the true INV's F, G, T. The proof device is a
-        third paired run `XT = seg2(beside(true start, plane-1 history))`:
-        `SEG1`/`SEG2` (with `PB1`, `STB`: start_at passes the output array
-        along) give p1(XT) = true run and p2(XT) = plane-1 run = p1(X12),
-        so `COMB` (on erased field variables: a linear state may appear
-        once per side of an equation) gives `X12 = Wz2{true br, packr(os1),
-        packr(os2), true pos, ph, last}` and equal positions. `SEGS` on the
-        restart INV and on `PINV1/PINV2` of it gives the three RQS, `TOC`
-        keeps what the step uses (`RQC`: state, `pos = |os2|`, the lim
-        bound, wdi's `FSFX`), `TF`/`PF1`/`PF2` turn the suffix facts into
-        ACC3's equations, and `ACCW` closes (`CORE`). SEGS's hypotheses
-        travel as one value `ENV` (the stock checker overflows its stack
-        on a def with all of them, the accept step's and an INV as
-        separate parameters). A mutant (planes swapped in acc_seg) does
-        not check (the checker overflows its stack on it: no clean type
-        error, so weak evidence).
-    - Redo / pause: the true segment from p (REST, then SEG), A′ for a
-      pause.
-    - **Member boundary. Done** (`proof/mstart.bend`, `MSTART`),
-      simpler than planned: a member's derivation starts from the empty
-      history, and law 4 puts *any* history in front of it, so the chain
-      keeps its window W across a member boundary (no zero padding, no
-      `sem.ext`/`wfc.mono`). From `S.Inflate` of the bytes left at byte b
-      of the input window, start_at's snapshot at (b, bit 0) with
-      `onto(W, [])` as the output window has the restart INV (the form
-      ACCS, SEGS and REST take) with F = W ++ out, G = [], and T = the
-      last byte's pad bits, the bytes after the stream, 16 zero bytes.
-      A mutant (the output put before W) does not check (a stack overflow
-      again, not a type error).
-    - **The chain as built** (`chain.bend`): gzip-frame's reader over the
-      whole input (I = 0, eof = True), so headers, trailers, CRC and
-      counts keep their proofs, with two more moves in a member's data:
-      decode to a stop (`seg_mem`) and take a region over (`accept`). Its
-      window is cut to the last 32 KiB at each step (`rebase`). Regions
-      are resolved together through *guessed* windows, and one is taken
-      over only if the chain is live at its key and its own window equals
-      the guess, word by word; so nothing is to be proved of the finder,
-      of the guesses or of the plan.
+In `par/proof/`, imported by PROOF.bend. `A(x)` is `Arr.AR.toArr(x)`; the
+size and range hypotheses are left out here (`B2(e)` is `Nat.double(P2(e))`,
+the lanes of 2^e words).
 
-      Invariant CI of `Ch{rd, em, outs}`: for some G and m, gs4's
-      `RI(rd, G, out, m)`, the status not RFull, the bytes put out are
-      out's first |G| + em, and em = 0 with G = [] or em = 32768.
-      1. **Done: a member's step** (`proof/segm.bend`, `SMN`): mem_new of
-         any snapshot with INV that is at the stream's end, full, or at
-         the stop, made live (`alive`), has RI; the measure fell, or it
-         stands and the window is full or the stop is met.
-      2. **Done: the chain's step** (`proof/chstep.bend`, `STJ`: SEG then
-         SMN; `proof/chstep2.bend`, `CST`): `stepj` at every place keeps
-         RI, is never RFull, and while live goes on as in 1 (gs0's STEP
-         outside a member's data). Static facts travel as accs's `ENV`.
-         Mutants of chain.bend: a full stop not resumed is a type error;
-         crc and count swapped in the trailer step overflows the
-         checker's stack (no clean error).
-      3. Open: `rebase`. lw_loop builds `packr(e, tk(32768, os))` (needs
-         "a word set at 4i is four put_bytes", also used by 6); RI moves
-         to G' = dp(32768, os) ++ G at all five places (gd6's `OSLX` for
-         INV, gq3's `SH.*`/`SD.*` as the pattern); the chunk put out is
-         out's slice from |G| + em (gd6's `WOKG`).
-      4. Open: fuel. 2 ((|out| - put out) + m) + (1 if pos <= 32768) falls
-         at every turn of `adv`, and `output_bound` (|out| <= 32768 |z|)
-         gives 65538 size + 8, what the driver passes.
-      5. Open: moving a region's INV (view I, N, eof False, xb 8) to the
-         whole input (I = 0, eof True, xb 8n) by shifting each snapshot's
-         reader; then ACCS at xb = 8 and SMN with w = True give RI after
-         `accept`. The keys are U32: 8 |z| < 2^32 is needed.
-      6. Open: `res_w` = `acc_res` (tests/resw.bend tests it), and
-         the window comparison: 8192 equal words of two depth-13 arrays
-         make them equal.
-      7. Open: every region in `found`/`ja_loop`/`jt_tree`/`res_tree` is
-         spec's of some view and key; then rounds and batches, for any
-         list of such regions.
-- **D. Resolve.** The tree computes `rmap(W_i, y_i)` per segment. This is
-  a functional fact about `rmap` on arrays (`rmap.app`, `rmap.at` in
-  subst.bend are the list versions).
-  - **Done** (law `resolve_lanes`, `resolve.bend`, `proof/resolve.bend`,
-    model `specm.bend`). `rmap_go(n, Rs{w, y, out}, j)` reads the n
-    16-bit lanes of y from j (two to a word) and writes what each stands
-    for into a byte sink: a byte stays, `256 + k` becomes byte k of the
-    window packed four to a word in w (byte-words' `byte_at`), 0 past
-    32768. If y's words hold the list ys from j (`holds16`) and w's hold
-    the window wl, `|wl| ≤ 32768` (`wok`: one Bool over the 32768 bytes,
-    kept as `wok(U32.to_nat(32768), …)` with no wrapper, because the stock
-    checker unfolds a wrapper's 32768 steps), then the sink gets
-    `put_all(rmap(wl, ys))`, specx.bend's rmap. Arrays are proof-kit
-    mirror trees (`AR.toArr`; gget.bend's TOFS: every array is one).
-  - `tests/resolve.bend` (compiled): markers into the window, past it, and
-    the last marker, against `put_all(rmap)`.
-  - Left for the tree: the per-segment fork/join (parcrc style) is code
-    only; each leaf is `resolve_lanes`.
-- **E. Termination / extract_done.** Speculative fuel is bounded by the
-  region plus cap, the finder and trials by the region, and the fallback
-  is the sequential decoder with its fuel argument. The statement is
-  unchanged.
-  - **Done for the batch loop:** `plan_moves` (each batch moves forward)
-    and `plan_done` (`plans` reaches the input's end with fuel `size + 1`,
-    for any statistics). The fuel of spec16, the finder and the chain is
-    stated with those functions, after xport 1.
-- **F. CRC fast combine.** `crc_shift(n, c) = mul(xpow(8n), c)` for
-  parcrc's `mul` (GF(2)[x] mod P), then `join` = law 25. Optional: the
-  sequential `Crc32.append` path needs nothing.
-  - **Skipped:** the first version CRCs the resolved output sequentially
-    with crc32's `append` law (fast with the hardware CRC of fork#82), so
-    G needs no F. F stays the way to a parallel CRC tree later.
-- **G. par_inflate_eq** (needs C, D, E, F or the sequential CRC):
-  `par_inflate(z) = seq_inflate(z)`, output and verdict.
-  - Scope of the route in C: the reader's invariant gives, for a gzip file
-    `z` of `out`, that the chain ends done with out, and for SPEC's damaged
-    inputs that it does not end done. That is what the existing laws
-    state. Equality with the sequential reader on *arbitrary* corrupt
-    input (the same prefix and the same status) does not follow from it;
-    it is only tested (§6). Then tar's
-  `tar_real` / `tar_entries` / `tar_cli` / `tar_gz_bad` and gzip-frame's
-  `verified` / `rejected` are re-proved for the new extraction function
-  with unchanged statements.
+| lemma | statement | needs |
+|---|---|---|
+| lrep | `rep`, and what one lane or one word written does to it | |
+| lcopy | a copy of `len` lanes from `dist` back: `rep(T,e,t,os)` gives `rep(T,e,t',copy(len,dist,os))` | lrep |
+| lsym | one symbol of the loop: literal, end, length, distance | lcopy |
+| lloop | `Ln.codes` on a reader that views the tokens' bits leaves lanes for the tokens' bytes | lsym |
+| lstored | `st_words`, `st_copy` append the input's bytes | lrep |
+| lhuf | one Huffman, stored or header slice keeps whuf's `GI` | lloop, lstored |
+| lstep | one slice from any snapshot: `INV` again, the measure falls | lhuf |
+| **lseg SEG** | `INV(.., F, G, os, pos, s)`, `rep(T,e,Ga,os)` => `RQS(P.seg(fuel, lwz(s, Ga), lim, eof, stop), .., os)`: the state is a snapshot's whose lanes stand for os2, os2 extends os, `INV` holds for it, and it stopped at the end, at a boundary at or past `stop`, full, or short of input | lstep |
+| **lstart SEGS** | the same for `P.seg(wfuel, start_at(A(view), b, j, n, A(Ga), pos), ..)`, from `INV` at the restart snapshot of key (b, j) | lseg, aseg's STA |
+| **lchunk CHUNK** | `INV(.., F, G, os, pos, s)`, `TW(T, tk(k,os))` => `RQS` of `P.seg(fuel, Wz{reader of s, mk_arr(16384n, e), pos2, phase of s}, ..)` for the same F and T, history `lapp(dp(k,os), G)` and window `tk(k,os)` | lseg, lnext, gd6's OSLX |
+| **lchunk CARRY** | o stands for os through T, `TW(T, W0)` => `Rw.next(A(o), pos, A(T), A(blank))` gives back o and T, and a table n' with `TW(n', tk(k,os))` | lnext |
+| **lnext NEXT** | CARRY for os = `lapp(W, old)` | ltab |
+| **lnext MARR, MARKS** | `mk_arr(m, e)` holds the markers; they stand for W through any T with `TW(T, W)` | ltab |
+| **ltab BLANK, TAB** | `blank()` has the 256 bytes; `BA(e, w, W)`, `|W| = 32768` => `tab(A(w))` is A(T) with `TW(T, W)` | |
+| **lres RESOLVE** | `rep(T,e,t,os)`, `3 + |os| < B2(e)` => `res_w(A(t), pos, A(T))` is A(y) with `BA(e, y, os)` | lrep |
+| **lcrc CRC** | `BA(e, y, lapp(top, rev_onto(xs, acc)))` => `Crc32.fast(A(y), |acc|, |xs|, p) == (A(y), Crc32.list(p, xs))` | crc32's fast_any |
+| **lcomb COMB** | `comb(c1, c2, n) == crc_shift(to_nat(n), c1) ^ c2` | crcj |
+| **lcomb JOIN** | `comb(list(p, xs), list(0, ys), |ys|) == list(p, xs ++ ys)` | COMB, law crc_combine |
 
-What does not wait for xport 1:
+Style notes. Keep 2^15, 2^16 and 32768 abstract (`+P`, `+hP: {P2(16n) ==
+P}`): a "Maximum call stack" in the checker nearly always means it is
+unfolding one of them. Write program counts as `16384n`, not
+`U32.to_nat(16384)`. An equation between states holds a linear array, so a
+lemma's result is an existential (`RQS`, `RW`, `NX`, `MA`, `AT`).
 
-- the planner (done), the finder and the resolve tree as code;
-- lemma D on arrays (done);
-- lemma F (skipped for the sequential CRC).
+## 5. What is left, in order
 
-None of these touch deflate.bend or window.bend.
+Each step is a file of its own, checked by `bun tools/rchk.ts
+pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
 
-## 4. File layout
+1. **`lgr`: a region made of chunks** (`gr_go`, `sl_put`, `gr_bits`, `gr_ph`).
+   Model of a region: a list of `Ck{t, W, os, bp, ms}`, `cs == arrs(ks)`. `CHS(T0,
+   W0, ks, W)`: each chunk's lanes stand for its os through a table for its W,
+   and the next W is `tk(32768, os)`. Statement: from SEGS's result, `gr_of`
+   keeps `CHS` and gives either a done region or a state SEG or CHUNK takes.
+   The header bits `F.bits32` reads only decide whether to go on: no fact about
+   their value is needed. Uses: lseg, lchunk.
+2. **`lmb`: on through members** (`mb_*`). At `PEnd` the INV gives the byte e
+   where the trailer starts. If the checks pass, the next member's derivation
+   (law gzip_members) gives INV at (q, bit 0) for any history: `MSTART`. Two
+   duties: `gz_body_at` agrees with the header of `G.Member` (gzip-frame has
+   this for its reader), and e's `le32_at` reads are the trailer's values. For
+   `Damaged` the region just ends (`mb_no`) or its checks fail. Uses: mstart.
+3. **`lspec`: the loop** `seg_gr`, by induction on g: for every W and every INV
+   at the key, `spec`'s region is `CHS` plus members (`MSS`) and the last
+   state's INV. Uses: 1, 2.
+4. **`lchk`**: `bits_check` true means the reader's buffer is the input's bits,
+   hence INV at the restart snapshot (`REST`'s conclusion, with chk.bend's
+   CHK replaced). `ready` adds `pos == 32768`. Uses: rest.
+5. **`lcut`**: `rebase`, `roomy`, `win_copy`, `flush`. `lw_loop(8192n, ..)` copies
+   the last 32 KiB: `BA(e, y, os)` gives `packr(e', tk(32768, os))`, the form the
+   chain's reader invariant `RI` needs (a word from its four bytes, then array
+   extensionality). `RI` moves by OSLX; the chunk put out is out's slice.
+   The same lemma serves the old chain.
+6. **`lres1`**: `res1`: RESOLVE, then CRC for each piece (`po_loop`): the list of
+   `Pc` is the list of (end, CRC, count) of the members' data. Uses: lres, lcrc.
+7. **`lpk`**: `pk_loop` and `acc_rd`. If `RI` holds at the key, the trailers in the
+   region are right iff the reader would accept them (JOIN), and `accept` has
+   `RI` at the region's end; a wrong one gives `acc_bad`, not done. Uses: 6, SMN.
+8. **`lac`**: `ja_loop`, `res_tree`, `ac_list`. Jobs of one run are consecutive
+   chunks and regions; `jt_tree(32n, js)` keeps all and their order when
+   `|js| < 2^32` (likewise `rt_tree`); every inner chunk is taken over (2, third
+   point). Keys: equal modulo 2^32 and in one view means equal. Uses: 3-7.
+9. **`lview`**: `swap`, `give`, `unview`, `review`: RI moves from a view to a later
+   one that holds what the reader has not read. Uses: aview's AVIEW.
+10. **`lround`**: `ch_round`, `ch_rounds`, `chain`: RI is kept, and the chain is past
+    the last view's stop or ended when the regions are used up. Uses: 8, 9,
+    and `STJ`/`CST` (kept) for `adv`. Termination: `adv`'s fuel 65538 |z| + 8
+    is above 2 ((|out| - put out) + m) + 1 (law output_bound).
+11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
+    K * cs >= 64 KiB), so `dec` ends. Uses: 10.
+12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
+    `Damaged`, by gzip-frame's argument for its reader (RI at the damage, then
+    the failing step).
 
-```
-pgzip/                       new lib (own BendHub package later)
-  PAR-PLAN.md                this plan
-  specx.bend                 definitions: Run, Split, Grow, WinB/WinR,
-                             res/rmap, SubB/SubR, marks, ok/allok/allbad,
-                             mlen, MSplit, Reset, crc_shift
-  LAWS.bend                  the 25 spec-level laws, then plan_* and
-                             resolve_lanes
-  PROOF.bend                 one def per law
-  proof/
-    lst.bend                 Nat and list facts, copy over an append
-    run.bend                 runs: join, append, split (laws 1–3)
-    sz.bend                  derivation sizes (fuel measures)
-    pext.bend                prefix extension, growth (laws 4–7)
-    dist.bend                distance ≤ 32768 (law 8)
-    win.bend                 32 KiB window suffices (laws 9–10)
-    subst.bend               history replacement (laws 11–14)
-    valid.bend               ok/bytes preservation, marks (laws 15–17, 20)
-    lenc.bend                every length is at least 1
-    back.bend                out-of-range ⇒ invalid marker (laws 18–19)
-    mem.bend                 member reset, members split/join (21–24)
-    crcc.bend                CRC-32 combine (law 25)
--- implementation phase --
-  plan.bend                  planner: stats → cs, mode, keys, caps, views
-                             (done; laws plan_*)
-  specm.bend                 model for the plan_* and resolve_lanes
-                             statements: lanes/bytes of a mirror tree,
-                             holds16, wok (definitions only)
-  proof/plan.bend            planner proofs, lemma E for the batch loop
-  proof/resolve.bend         lemma D (resolve_lanes)
-  tests/{plan,resolve}.bend  compiled runtime tests
-  find.bend                  finder (runs; a guess, nothing to prove)
-  pair.bend, acc.bend        two-plane decode and accept (done, proved)
-  chain.bend                 regions, chain, resolve tree (runs; unproved
-                             but for its reader's step)
-  resw.bend                  acc_res by words (runs; unproved)
-  tests/pgunzip.bend         the driver: pgunzip IN OUT TOUT K
-  resolve.bend               rmap on arrays (done), CRC tree (parcrc style)
-  pgzip.bend                 par_inflate, the driver over batches
-  proof/{complete16,accept,chain,term,eq}.bend
-```
+Steps 4, 5, 6 and 9 do not depend on 1 to 3 and can go in parallel. The large
+ones are 2, 7 and 8.
 
-Laws and proofs stay out of modules that programs import: the
-implementation modules import specx.bend only for types, if at all.
-pgzip depends on deflate, gzip-frame and crc32, and none of them depend
-on it, so deflate's gate is unaffected.
+## 6. The old design's proofs: kept or void
 
-## 5. No law changes
+| file (proof/) | fate |
+|---|---|
+| run, pext, dist, win, subst, valid, back, lenc, lst, mem, sz, crcc | kept: the 25 spec-level laws. The new proof uses member_reset, gzip_members and crc_combine; the marker laws (11-19) stay true but are no longer used, as lanes are tied to true bytes directly |
+| seg, aseg | kept (lemma A): lseg, lstart follow them; STA, `fin` used |
+| aview | kept, for 5.9 |
+| rest | kept; its `SEGS` has the lanes' twin; its buffer check is redone in 5.4 |
+| chk | void when `bits_check` is proved (the old rd_check) |
+| mstart | kept, for 5.2 |
+| segm, chstep, chstep2 | kept (the chain's own steps), restated for par/chain.bend's copies |
+| pair, planes, plst, sfx, pinv, pbytes, pharr, accept, accr, accw, accs | **void**: planes, and the accept step through them |
+| resolve (with resolve.bend, specm.bend's `holds16`, `wok`) | void: replaced by lres RESOLVE |
+| plan | partly void, see 7 |
 
-No LAWS.bend statement in deflate, gzip-frame, crc32 or tar has to
-change. The spec-level laws hold of SPEC.bend as it is, because history
-elements are already `List<U32>`, so markers are legal history values.
-par_inflate_eq feeds the existing statements. The things that would force
-a change are all avoided by construction:
-- a thread count or chunk-size parameter on `run_extract`;
-- a different prefix-before-error behaviour;
-- an unproved 16-bit decoder.
+## 7. Laws to change (for approval; nothing is changed yet)
 
-## 6. The program, measured (2026-12-16, M4: 4 P + 6 E cores)
+All 38 laws are still true and still checked. When the old program goes, these
+7 are about code that nothing runs. The other 6 plan laws (`plan_backoff`,
+`plan_probe`, `plan_spec_find`, `plan_spec_seen`, `plan_rule3`, `plan_reset`)
+stay: run.bend still takes SPEC or SEQ and the ratio from `plan`.
 
-`tests/pgunzip.bend`, TOUT 800, K 4, output not written, best of 5, wall
-seconds (peak RSS in MiB):
+| law | before | after (proposed) |
+|---|---|---|
+| plan_budget | `16 CAP + FIXED <= BUDGET` and `CAP >= 1 MiB` | one K-region batch's lanes, tables and views are at most K * M bytes, M a constant read off CMAX, E0 and the view size |
+| plan_units | a batch's regions are 1 to 16 units of 64 KiB | `cs_of(t16, bt)` is a multiple of 4096 from 64 KiB to 384 KiB, and `cs + look <= 512 KiB` (a view's array), for every plan |
+| plan_tiles | batch b starts at beg and the next at its end (16 regions) | the views asked by `want` in a batch start at `p3, p3 + cs, ..` and the next batch at `p3 + K cs` |
+| plan_moves | `beg < beg'` | `p3 < p3'`, while the input is not at its end (5.11) |
+| plan_view | a view ends at `min(x, size)` however input arrives | a view at p has `min(cs + look, size - p)` bytes (`vw_n`), all read before it is used |
+| plan_done | `plans` reaches the end with fuel `size + 1` | `dec` ends for every input (part of par_complete's proof) |
+| resolve_lanes | resolve.bend's `rmap_go` puts `rmap(w, lanes)` in a byte sink | RESOLVE: `res_w` turns lanes that stand for os into an array whose bytes are os |
 
-| Silesia tar from | t1 | t2 | t4 | t10 |
+New laws, to be added when proved: `par_complete`, `par_rejects` (1). The
+definitions `plane1`, `plane2`, `res2`, `rmap2` (specx.bend) are named by no
+law and can go with the proofs that use them.
+
+## 8. The program measured
+
+2026-12-16, M4 (4 P + 6 E cores), silesia.tar as gzip -6, the tar tool with
+xpf3's source on this decoder, medians of 9 interleaved runs (ms). Before:
+the same program before the edits of 2.
+
+| | bsdtar | t1 | t4 | t10 |
 |---|---|---|---|---|
-| gzip -6 | 1.03 (275) | 0.58 (299) | 0.39 (304) | 0.29 (328) |
-| pigz | 1.08 (289) | 0.66 (317) | 0.47 (323) | 0.39 (346) |
-| libdeflate | 1.11 (290) | 0.63 (315) | 0.41 (323) | 0.32 (347) |
-| our tar -czf | 1.12 (290) | 0.67 (312) | 0.48 (316) | 0.40 (329) |
+| -tzf | 188 | 299 | 129 | 104 |
+| -tzf, before | | 303 | 130 | 105 |
+| -xzf | 261 | 355 | 200 | 168 |
+| -xzf, before (an earlier run) | 271 | 374 | 205 | 172 |
 
-- The sequential Bend reader takes 0.52 to 0.58 s in about 3.5 MiB, so
-  two threads do not win; four give 1.1 to 1.4x, ten 1.3 to 1.9x (the
-  sequential times, but for our tar's file, include writing the output). xpar2's
-  C takes 0.257 s (t1), 0.096 (t4) and 0.057 (t10) on the gzip -6 file.
-- A region costs about twice the sequential decode (two planes); about a
-  quarter of the threads' time is idle in fork rounds. pigz's empty stored
-  blocks stop regions at places the finder does not recognise.
-- Many small members (multi.gz) are slower than sequential: 0.65 s at t10
-  against 0.58.
-- Identity: the four files above and 23 edge files agree with `gzip -dc`
-  in bytes and in good/bad status, except `truncated.gz`: 13,081,999 bytes
-  against gzip's 13,041,664. Ours decodes further, and its last bytes (from
-  13,081,984) are made up from the zeros read past the input's end; the
-  sequential Bend reader does the same (13,081,992 bytes). Both end "bad
-  data".
-- Building: `bend -o` alone does not finish in 5 minutes or 4 GB at -O3.
-  The emitted C marks calls in conditions `HOT` (always_inline), which
-  copies big functions many times. `tests/noinl.py` marks them noinline
-  and drops HOT at their calls: 2 s, the same speed. Emit with `bend
-  tests/pgunzip.bend -o x.c`, run `noinl.py x.c 60000`, then `clang -w
-  -std=c11 -O3 x.c -lm -lpthread`.
+Memory: 5 MiB at one thread, about 102 MiB at 4 and 10. One thread runs
+gzip-frame's reader, not this decoder.
+
+Checked with compiled programs at 1, 4 and 10 threads:
+
+- `-xzf` of gzip -6, gzip -1, pigz and libdeflate archives: `diff -r` finds
+  no difference.
+- tests/pgunzip.bend against `gzip -dc`, bytes and verdict, on 26 files: many
+  members, stored, fixed and Huffman-only blocks, long runs, empty, trailing
+  garbage, wrong CRC or size, a flipped byte, a truncated file. All agree but
+  the truncated one: every decoder rejects it, but ours first puts out a few
+  bytes decoded from the zeros past the input's end (9 at one thread, 12 in
+  parallel). gzip-frame's reader does this too; it is no law's business today.
+- K = 0, 1, 8, 64, 128, 200, 256, 300 on data that expands 23 times (2).
+
+Check cost: `bun tools/rchk.ts pgzip/PROOF.bend`, stock checker, FULL=1, no
+TRUST: 92 s on the cluster, both designs' proofs included.

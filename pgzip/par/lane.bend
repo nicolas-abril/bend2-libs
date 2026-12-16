@@ -1,4 +1,4 @@
-# NOT PROVED YET (PAR-PLAN.md lists what is): nothing outside pgzip may use it.
+# Proved (proof/: lcopy, lsym and lloop); chain.bend, which uses it, is not yet.
 # The symbol loop of regions decoded before their window is known:
 # deflate/fast.bend's, writing 16-bit lanes, two to a word. A lane is a byte,
 # or 256 + an index into the 32 KiB before the region. Same bit buffer, same

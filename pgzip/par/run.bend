@@ -166,7 +166,8 @@ def rt_pairs(ts: List<&1, C.Rt>) -> List<&1, C.Rt>:
 def rt_none() -> C.Rt:
   C.RLeaf{C.Rg{C.Vw{Array.new(U32, 0n, 0), 0, 0, False{}, 0}, 0, 0}}
 
-# the balanced tree of ts in order, once n levels have joined them all
+# the balanced tree of ts in order, once n levels have joined them all (2^n
+# at most: more would be lost)
 def rt_tree(n: Nat, ts: List<&1, C.Rt>) -> C.Rt:
   match n, ts:
     case k, Nil{}:
@@ -192,7 +193,7 @@ def run_b(b: Bt, c: C.Cb, +st: Pl.PSt, +tot0: U32, +cf: Cf, +t16: Nat, +spec3: B
 def asked(left: Nat, c: C.Cb, b: Bt, +st: Pl.PSt, +tot0: U32, +cf: Cf, +t16: Nat, +spec: Bool, +cs: U32, +p3: U32, got: List<&1, C.Rg>, +p: U32) -> Sp:
   match left:
     case 0n:
-      SOut{run_b(b, c, st, tot0, cf, t16, spec, p, rt_tree(8n, rt_leaves(got, [])))}
+      SOut{run_b(b, c, st, tot0, cf, t16, spec, p, rt_tree(32n, rt_leaves(got, [])))}
     case 1n+l:
       SIn{Pw{c, b, st, tot0, cf, t16, Rq{spec, cs, p3, got, p, l}}}
 
@@ -279,6 +280,7 @@ def next(z: Pz) -> Sp:
     case Pz{c, Con{x, t}, b, l, +cf, t16}:
       SOut{more(run(Con{x, t}, c, fuel_of(cf)), b, l, cf, t16)}
 
-# Exported: the decoder of an input of m bytes, at its start
+# Exported: the decoder of an input of m bytes, at its start: k regions a
+# batch (0 is 1: a batch of none would not move on)
 def start(+m: U32, +tout: U32, +k: U32) -> Pz:
-  Pz{C.start(depth()), [], Bt{True{}, 0, 0, [], Pl.NoFound{}, False{}, 0, C.RLeaf{C.Rg{C.Vw{Array.new(U32, 4n, 0), 0, 0, False{}, 0}, 0, 0}}}, Lp{Pl.init(), Pl.NoSeen{}, 0}, Cf{m, 130048, k}, Nat.mul(U32.to_nat(tout), 16n)}
+  Pz{C.start(depth()), [], Bt{True{}, 0, 0, [], Pl.NoFound{}, False{}, 0, C.RLeaf{C.Rg{C.Vw{Array.new(U32, 4n, 0), 0, 0, False{}, 0}, 0, 0}}}, Lp{Pl.init(), Pl.NoSeen{}, 0}, Cf{m, 130048, D.pick(U32.is_eq(k, 0), 1, k)}, Nat.mul(U32.to_nat(tout), 16n)}
