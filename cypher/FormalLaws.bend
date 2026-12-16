@@ -1,0 +1,51 @@
+# The evaluator against the formal semantics of expressions (Formal.bend):
+# wherever the semantics defines an expression's value, the evaluator returns
+# that value, on any database, record and parameters, given fuel enough for
+# the expression.
+import Base
+import ./Ast.bend as A
+import ./Runtime.bend as R
+import ./ExprEval.bend as E
+import ./Formal.bend as F
+
+# what the evaluator must answer: the value the semantics defines, and
+# anything (got) where it defines none
+def defined_as(spec: Maybe<&2, A.CypherValue>, got: R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match spec:
+    case None{}:
+      got
+    case Some{v}:
+      R.eval_ok{v}
+
+# fuel that is enough to evaluate e: the evaluator spends one unit a step,
+# and a fixed number of steps an operator
+def need(e: A.CypherExpr) -> Nat:
+  match e:
+    case A.expr_unary{op, arg}:
+      2n+need(arg)
+    case A.expr_binary{op, left, right}:
+      4n+Nat.add(need(left), need(right))
+    case A.expr_property{base, name}:
+      2n+need(base)
+    case A.expr_list{items}:
+      match items:
+        case Nil{}:
+          2n
+        case item <> rest:
+          2n+Nat.add(need(item), need(A.expr_list{rest}))
+    case A.expr_map{items}:
+      match items:
+        case Nil{}:
+          2n
+        case A.cypher_map_entry_expr{key, value} <> rest:
+          2n+Nat.add(need(value), need(A.expr_map{rest}))
+    case _:
+      1n
+
+law sound:
+  for e: A.CypherExpr
+  for db: R.CypherDatabase
+  for u: List<&2, R.CypherBinding>
+  for params: List<&2, R.CypherBinding>
+  for k: Nat
+  {E.eval(e, db, u, params, Nat.add(need(e), k)) == defined_as(F.sem(e, u), E.eval(e, db, u, params, Nat.add(need(e), k))) : R.CypherEval<A.CypherValue>}
