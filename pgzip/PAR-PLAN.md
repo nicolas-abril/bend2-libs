@@ -295,6 +295,12 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    words). Its case `GX`: the region passed the bad trailer of a damaged file;
    left for `par_rejects`: what is decoded from there on changes no lane
    before it and no trailer noted before it.
+   **GX done**: lfr..lfx, lgx (REGB: a region from a true key is good, or has
+   the bad trailer noted with its chunk's pieces refused, or ended past
+   pl_lim), lvk (any key gives its view back), lft (sx_of: good regions
+   count; a bad one is SNone or SGot with that chunk whole: BJOB, BACC; the
+   limit check in sx_of, 330eb52, is needed: without it a file with a bad
+   CRC followed by long garbage matches was accepted at 4 and 10 threads).
 4. **`lchk`**: `bits_check` true means the reader's buffer is the input's bits,
    hence INV at the restart snapshot (`REST`'s conclusion, with chk.bend's
    CHK replaced). `ready` adds `pos <= 32768`. Uses: rest.
@@ -319,8 +325,9 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    region passes; lacc.bend: ACC and AXL/AXF, the reader and its RI at a
    region's end, ACK at a chunk before its last; linvx.bend: the first
    region's window of less than 32 KiB, junk bytes below it). PKW: a wrong trailer gives PBad,
-   whatever comes after. Left: `acc_bad` from PKW for a region that passed the
-   bad trailer (`GX`, see 3).
+   whatever comes after. `acc_bad` from PKW: lbad (a bad status stays through
+   ac_list, rounds, chain) and lend (ACLD: good chunks, the bad job, any jobs:
+   a bad status; ENDB; BND/RND/DMODE: no damaged file's mode is done).
 8. **`lac`**: `ja_loop`, `res_tree`, `ac_list`. Jobs of one run are consecutive
    chunks and regions; `jt_tree(32n, js)` keeps all and their order when
    `|js| < 2^32` (likewise `rt_tree`); every inner chunk is taken over (2, third
