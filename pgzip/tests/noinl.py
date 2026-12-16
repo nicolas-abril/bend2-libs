@@ -20,7 +20,7 @@ def size(n,st=()):
     for c in re.findall(r'\b(spin_\w+)\(',fs[n]):
         if c!=n and c in fs and c not in st: t+=size(c,st+(n,))
     memo[n]=t
-    if t>(4000 if n in WL or re.search(r'chain_|reader_|find_ct|window_wd_|seg_pre|pair_pre|huf_build|hs_rich|resw_tl|crc32_crc32_f|crc32_ft',n) else TH) and n.startswith('spin_'): out[n]=t; memo[n]=60
+    if t>(4000 if n in WL or re.search(r'chain_|reader_|find_ct|window_wd_|seg_pre|pair_pre|huf_build|resw_tl|crc32_crc32_f|crc32_ft',n) else TH) and n.startswith('spin_'): out[n]=t; memo[n]=60
     return memo[n]
 for n in list(fs): size(n)
 if os.environ.get("ALL"): out={n:1 for n in fs if n.startswith("spin_")}

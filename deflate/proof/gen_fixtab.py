@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Writes out deflate.bend's fixed_rich(): the two Huffman tables of RFC
-1951's fixed block, as huf_build and then hs_rich make them, as trees;
+1951's fixed block, as rich_build makes them (kinds KF and KD), as trees;
 and proof/hfix.bend's FLT(), the fixed literal/length lengths' tree.
 
 A conversion that unfolds fixed_rich() then walks one constant instead
 of running huf_build (twice: once a side). The tables are computed here by
 a transcription of deflate.bend's huf_build (cnt_loop, offs_loop,
-place_loop, hfast_of) and hs_rich (rf_loop), on the fixed lengths (8 up
+place_loop, hfast_of), on the fixed lengths (8 up
 to 143, 9 to 255, 7 to 279, 8 to 287 in a depth-9 array; 5 for all of a
 depth-5 array). The checker confirms them: proof/hfix.bend's FT proves the tables equal to
-the spec's (counts and symbols of fixlit / fixdst, and rf_loop on hfast_of
+the spec's (counts and symbols of fixlit / fixdst, and hfast_of
 over the lengths' trees), and FL.mirr that FLT mirrors fixlit.
 
     python3 proof/gen_fixtab.py          # rewrite both defs
@@ -41,7 +41,7 @@ def hrev(n, c):
     return acc
 
 
-def hfast_of(lens, cnt, n):
+def hfast_of(lens, cnt, n, root, miss, ent):
     cnt = list(cnt)
     aset(cnt, 0, 0)
     nxt = arr_new(4, 0)
@@ -50,22 +50,22 @@ def hfast_of(lens, cnt, n):
         cd = ((code + aget(cnt, l)) << 1) & M
         aset(nxt, l + 1, cd)
         code = cd
-    fast = arr_new(9, 0)
+    fast = arr_new(root, miss)
     for i in range(n):
         l = aget(lens, i)
-        if l != 0 and l <= 9:
+        if l != 0 and l <= root:
             cc = aget(nxt, l)
             rev = hrev(l, cc)
-            count = 1 << (9 - l)
+            count = 1 << (root - l)
             aset(nxt, l, cc + 1)
             at = rev
             for _ in range(count):
-                aset(fast, at, (l << 16) | i)
+                aset(fast, at, ent(l, i))
                 at = (at + (1 << l)) & M
     return fast
 
 
-def huf_build(lens, n):
+def huf_build(lens, n, root, dist):
     cnt = arr_new(4, 0)
     for i in range(n):
         l = aget(lens, i)
@@ -83,7 +83,7 @@ def huf_build(lens, n):
             oo = aget(offs, l)
             aset(offs, l, oo + 1)
             aset(sym, oo, i)
-    return (cnt, sym, hfast_of(lens, cnt, n))
+    return (cnt, sym, hfast_of(lens, cnt, n, root, 1 << 31, lambda l, i: rich(dist, i) << 4 | l))
 
 
 def len_base(c):
@@ -109,11 +109,6 @@ def rich(dist, i):
     return i if i < 257 else 4096 | len_extra(i - 257) << 9 | len_base(i - 257)
 
 
-def huf_rich(h, dist):
-    cnt, sym, fast = h
-    return (cnt, sym, [0 if v == 0 else rich(dist, v & 65535) << 4 | v >> 16 for v in fast])
-
-
 def fix_len(i):
     return 8 if i <= 143 else 9 if i <= 255 else 7 if i <= 279 else 8
 
@@ -132,8 +127,8 @@ def huf(t):
 lit = arr_new(9, 0)
 for i in range(288):
     aset(lit, i, fix_len(i))
-LIT = huf_build(lit, 288)
-DST = huf_build(arr_new(5, 5), 30)
+LIT = huf_build(lit, 288, 9, False)
+DST = huf_build(arr_new(5, 5), 30, 8, True)
 
 # sanity: the canonical fixed codes (RFC 1951 3.2.6)
 assert LIT[0][7] == 24 and LIT[0][8] == 152 and LIT[0][9] == 112
@@ -148,7 +143,7 @@ def bt(a):
 
 
 # the def in deflate.bend, and the lengths' tree in proof/hfix.bend
-OUT = [("deflate.bend", "def fixed_rich() -> Hs:\n", "  Hs{%s, %s}\n" % (huf(huf_rich(LIT, False)), huf(huf_rich(DST, True)))),
+OUT = [("deflate.bend", "def fixed_rich() -> Hs:\n", "  Hs{%s, %s}\n" % (huf(LIT), huf(DST))),
        ("proof/hfix.bend", "def FLT() -> Arr.D.BT:\n", "  %s\n" % bt(lit))]
 bad = False
 for f, head, body in OUT:

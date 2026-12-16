@@ -4047,6 +4047,77 @@ proof/stored.bend:
   rhdf.b and RHDF (57 s and 41 s) met RFT's 512 turns the same way; they
   are stated over any table RT now (RHDF.g, given RT's entry at the
   index), and RHDF instantiates RT once.
+- 2026-12-16, table kinds (speed): a fast table is built once, rich from
+  the start. `huf_build(lens, n, k)` takes a kind `Tk`: KP (plain, root 9,
+  miss 0: the code-length code), KL and KF (literals, root 11 and, for the
+  fixed code, 9) and KD (distances, root 8), whose entries are
+  `rich << 4 | len` and whose miss is 2^31, above every entry, so a loop can
+  tell a literal by one compare. `rich_build(lens, n, dist)` picks the kind
+  (`tk_of`); hs_rich/huf_rich/rf_loop are gone. Proofs: hft/hfast/htab take
+  the kind as a parameter (`Rt(kd)` for 9n, the constant tree `Ct(d, miss)`
+  for Zt; the roots' bounds are lemmas by cases on kd, so no closed 2^11
+  meets a conversion); hdcd instantiates KP; hrich is the direct proof for
+  the rich kinds: TKE/TKM (entry and miss), ent.hit (an entry's bit 31 is
+  0), GETW (Array.get at any index reads at its low bits: huf_rdec indexes
+  by the whole buffer word), TLK (the table's answer for a code in the
+  buffer: exported for the fast loop), RHDF/RHDH/RHD as before. RHF is
+  `Huf{Cz, SY, hfast_of(Lt, Cz, nU, tk_of(dist, nU))}`; everything above it is
+  unchanged. Gates: deflate 78 s, gzip-frame 101 s, pgzip 86 s, tar 644 s.
+  Silesia gz6 -tzf, with the CRC step before it: 482 -> 436 ms in one run
+  (1.909 -> 1.725 Gcyc; the CRC step alone had given 475 -> 458 ms).
+
+## The fast loop (fast.bend), the plan
+
+What the laws ask. Every decoder law is about input that begins with a
+valid stream (SPEC's), and the damage laws (`G.Damaged`) about valid DEFLATE
+data under a wrong header, CRC or size. On invalid DEFLATE data nothing is
+claimed, so a loop whose partial output there differs is within the laws.
+Between slices, though, the window must hold its bytes and *zeros past
+them* (`packr(e, os)` exactly: every later writer ORs into it), so a loop
+that writes whole words past the position has to clear them on its way out.
+
+The prototype (two-word bit buffer, refill by words, copies by words, rich
+tables, misses handed to the plain step) needed these changes to be true:
+
+1. *The wipe ran off the window.* Out of the loop it cleared the 6 words
+   from pos >> 2. The window is 2^20 bytes and `out_lim` 2^20 - 16, so for
+   pos >= out_lim - 4 the last of them wrapped to words 0 and 1: on a first
+   window, bytes not yet taken. A valid archive whose matches end exactly
+   there was rejected. A copy writes at most 15 bytes past its end, so the
+   words from pos >> 2 to (pos + 14) >> 2 are enough, and they fit.
+2. *Bits given back.* The loop gave all whole bytes of its buffer back to
+   the reader; those that were in the buffer on entry are not known to be
+   the input's bytes before the reader's position (the reader's invariant
+   says nothing of the kind). Now it keeps up to 31 bits and gives back
+   only the bytes beyond, which the loop itself read.
+3. *No second budget.* The loop ran only `quick` (64 bytes from the end).
+   The plain budget already keeps every word read inside the input on a
+   valid stream, so sl_huf is unchanged and there is one path.
+
+The proof is a refinement onto the facts the plain loop is proved by: the
+tokens of hblock/wcodes, their bytes (`St.tsem`), the reader's view.
+
+- Bits (fbits.bend). The loop's reader (ip, lo, hi, bc) *views* V when lo
+  and hi hold the first bc bits of V and zeros, and V's rest is the input
+  from word ip; and V is A ++ the input from 4 ip - j, with |A| < 32 and
+  |A| + 8 j = bc (what 2. gives back is at most the j bytes). Lemmas: a
+  refill keeps the view; taking t < 32 bits drops them; out gives a reader
+  `r` with `rinv r` and `rview r = V`; in, the converse.
+- Output (fout.bend). The array is `packr(e, onto(G, os))`: the output os,
+  then at most 15 bytes G of garbage. A word written at pos >> 2 replaces
+  four bytes of it (SETW); a literal, a far copy (16 bytes a turn, read
+  whole before they are written; the source ends before the turn's words as
+  dist >= 20) and a near copy (bytes) give os's successor and a new G, |G| <=
+  15; the wipe gives G = [].
+- Symbols (fsym.bend). One turn of fz_loop on a token of V: the entry by
+  TLK, and the turn's state views what is left, with the token's bytes on
+  the output; or the table misses and the plain step's TL.eq/TC.eq (or the
+  distance half, DT.eq) takes the token.
+- The loop (floop.bend). By induction on the tokens, FL: fl_loop on a view
+  of the tokens (and the end of block) ends as D.codes does, with *some*
+  reader r' that has rinv and views the rest. wslice's WCK/WCE and whuf's
+  HSK/HSE state their result with that reader; nothing above wstep changes.
+  The room hypothesis becomes lim + 15 < the window's size (hlim).
 
 ## Checking speed
 

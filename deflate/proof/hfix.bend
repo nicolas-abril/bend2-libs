@@ -139,5 +139,5 @@ def FD.valid(+P: Nat, +hP: {S.p2(15n) == P : Nat}) -> {S.hvalid(St.fixdst(), P) 
 # the fixed lengths, made rich (rf_loop), here in spec terms (as htab's HB states huf_build's
 # result): the counts and symbols of fixlit / fixdst, and hfast_of over the
 # lengths' trees. One closed evaluation, of the right side.
-def FT() -> {D.fixed_rich() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288)}, False{}, 0)}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.rf_loop(512n, D.Rf{D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30)}, True{}, 0)}} : D.Hs}:
+def FT() -> {D.fixed_rich() == D.Hs{D.Huf{Arr.AR.toArr(K.Cz(St.fixlit())), Arr.AR.toArr(T.SY(St.fixlit())), D.hfast_of(Arr.AR.toArr(FLT()), Arr.AR.toArr(K.Cz(St.fixlit())), 288, D.tk_of(False{}, 288))}, D.Huf{Arr.AR.toArr(K.Cz(St.fixdst())), Arr.AR.toArr(T.SY(St.fixdst())), D.hfast_of(Arr.AR.toArr(FDT()), Arr.AR.toArr(K.Cz(St.fixdst())), 30, D.tk_of(True{}, 30))}} : D.Hs}:
   {==}

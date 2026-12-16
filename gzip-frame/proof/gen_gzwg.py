@@ -214,12 +214,12 @@ w(x("""def Q.hr_run(fast: %%AR, br: D.Br, cnt: %%AR, sym: %%AR, +dist: Bool, +v:
 def Q.hr_pick(r: %%PR, br: D.Br, cnt: %%AR, sym: %%AR, +dist: Bool) -> QT(D.Hd, hA, D.hr_pick(r, br, cnt, sym, dist), bA(br)):
   match r:
     case (fast, +v):
-      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_ne(v, 0))
+      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_eq((v >> 31n : U32), 0))
 
 def Q.hr_at(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.hr_at(br, h, dist), bA(br)):
   match br, h:
     case D.Br{a, +pos, +n, +buf, +bits}, D.Huf{cnt, sym, fast}:
-      Q.hr_pick(Array.get(U32, fast, (buf .&. 511 : U32)), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
+      Q.hr_pick(Array.get(U32, fast, buf), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
 """ % sq('D.Hd', 'D.Hd', 'hA', 'hA', 's => D.hr_walk(s, dist)', 'D.huf_walk(br, D.Huf{cnt, sym, fast})', 'bA(br)', 'Q.huf_walk(br, D.Huf{cnt, sym, fast})', 's => Q.hr_walk(s, dist)')))
 w(x('def Q.huf_rdec(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.huf_rdec(br, h, dist), bA(br)):\n  %s\n' % sq('D.Br', 'D.Hd', 'bA', 'hA', 's => D.hr_at(s, h, dist)', 'D.br_ready(br, 15)', 'bA(br)', 'Q.br_ready(br, 15)', 's => Q.hr_at(s, h, dist)')))
 
@@ -386,14 +386,14 @@ w(x('''def Q.dy_lens(st: D.Dl) -> QT(%BA, qA, D.dy_lens(st), lA(st)):
 def Q.dyn_dist(r: %AR & %AR, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_dist(r, br, nlit, ndist, cap, pos, last), bA(br)):
   match r:
     case (ll, dl):
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.Hs{D.rich_build(ll, nlit, False{}), D.rich_build(dl, ndist, True{})}, cap)
 
 def Q.dyn_tables(r: %BA, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_tables(r, nlit, ndist, cap, pos, last), qA(r)):
   match r:
     case (br, lens):
       Q.dyn_dist(D.split_lens(ndist, lens, Array.new(U32, 5n, 0), nlit), br, nlit, ndist, cap, pos, last)
 '''))
-L0 = 'D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19), True{}}'
+L0 = 'D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19, D.KP{}), True{}}'
 F = 'U32.to_nat(((nlit + ndist : U32) + 1 : U32))'
 w(x('''def Q.dyn_body(cl: D.Dy, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_body(cl, nlit, ndist, cap, pos, last), yA(cl)):
   match cl:

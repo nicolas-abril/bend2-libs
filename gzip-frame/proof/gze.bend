@@ -298,12 +298,12 @@ def Q.fixed(st: D.Inf) -> Sigma<&1, &1, D.Inf, v => {v == D.huff_fixed(st) : D.I
 
 def s.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (lit_lens, dist_lens) = r
-  s.huff_block(Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)}), cap)
+  s.huff_block(Ie{br, cap, pos, last}, D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}, cap)
 
 def Q.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Sigma<&1, &1, D.Inf, v => {v == D.dyn_dist(r, br, nlit, ndist, out, cap, pos, last) : D.Inf} & {E(v) == s.dyn_dist(r, br, nlit, ndist, cap, pos, last) : Ie}>:
   match r:
     case (ll, dl):
-      Q.huff_block(D.Inf{br, out, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
+      Q.huff_block(D.Inf{br, out, cap, pos, last}, D.Hs{D.rich_build(ll, nlit, False{}), D.rich_build(dl, ndist, True{})}, cap)
 
 def s.dyn_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (br, lens) = r
@@ -318,13 +318,13 @@ def s.dyn_body(cl: D.Dy, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bo
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
       +total = (nlit + ndist : U32)
-      s.dyn_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19), True{}})), nlit, ndist, cap, pos, last)
+      s.dyn_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, cap, pos, last)
 
 def Q.dyn_body(cl: D.Dy, +nlit: U32, +ndist: U32, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Sigma<&1, &1, D.Inf, v => {v == D.dyn_body(cl, nlit, ndist, out, cap, pos, last) : D.Inf} & {E(v) == s.dyn_body(cl, nlit, ndist, cap, pos, last) : Ie}>:
   match cl:
     case D.Dy{br, cl_lens, +i, +k, +prev}:
       +total = (nlit + ndist : U32)
-      Q.dyn_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19), True{}})), nlit, ndist, out, cap, pos, last)
+      Q.dyn_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, out, cap, pos, last)
 
 def s.dyn_hclen(r: D.Br & U32, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, last: Bool) -> Ie:
   (br, hclen) = r

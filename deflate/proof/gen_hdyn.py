@@ -1239,7 +1239,7 @@ def gen_db():
     l("htc", mkconj(TVc, ["{==}", "clp", "MC(nc, cl, w7, w8, w9, w6)", lenl_("Nat.is_lt(%s, 1n+Arr.AR.P2(5n))"), lenl_("Nat.is_lt(%s, 1n+Arr.AR.P2(9n))"),
                           trans("Bool", "Nat.is_eq(U32.to_nat(19), S.lenl(cl))", "Nat.is_eq(U32.to_nat(19), 19n)", T, cong("Nat", "Bool", lam("Nat.is_eq(U32.to_nat(19), z)"), "S.lenl(cl)", "19n", "e19"), "{==}"),
                           "w10"]))
-    l("hbc", "T.HB(5n, {==}, %s, clp, cl, MC(nc, cl, w7, w8, w9, w6), Arr.BP.and.l(S.all_le15(cl), Nat.is_le(S.kraft_go(cl), Q), w10), %s, %s, 19, %s)" % (
+    l("hbc", "T.HB(D.KP{}, 5n, {==}, %s, clp, cl, MC(nc, cl, w7, w8, w9, w6), Arr.BP.and.l(S.all_le15(cl), Nat.is_le(S.kraft_go(cl), Q), w10), %s, %s, 19, %s)" % (
         CT, lenl_("Nat.is_lt(%s, 1n+Arr.AR.P2(5n))"), lenl_("Nat.is_lt(%s, 1n+Arr.AR.P2(9n))"), trans("Nat", "U32.to_nat(19)", "19n", "S.lenl(cl)", "{==}", sym("Nat", "S.lenl(cl)", "19n", "e19"))))
     # run-length loop
     l("hvA", trans(LB, "Hb.rview(rs, E, %s)" % r5, Rk[5], "S.app(encA(cl, %s), %s)" % (AS, Rk[6]), "clv",
@@ -1301,8 +1301,8 @@ def gen_db():
     l("enD", trans("Nat", "U32.to_nat(%s)" % ND, "nd", "S.lenl(dst)", "eND", sym("Nat", "S.lenl(dst)", "nd", "ed")))
     l("pT9", "Hh.Tr.perf(9n, %s)" % LS9)
     l("pT5", "Hh.Tr.perf(5n, Hh.spf(U32.to_nat(%s), 9n, %s, [], U32.to_nat(%s)))" % (ND, T9, NL))
-    l("hbL", "T.HB(9n, {==}, %s, pT9, lit, m9, hl15L, dlL, dlL, %s, enL)" % (T9, NL))
-    l("hbD", "T.HB(5n, {==}, %s, pT5, dst, m5, hl15D, dlD5, dlD9, %s, enD)" % (T5, ND))
+    l("hbL", "T.HB(D.tk_of(False{}, %s), 9n, {==}, %s, pT9, lit, m9, hl15L, dlL, dlL, %s, enL)" % (NL, T9, NL))
+    l("hbD", "T.HB(D.tk_of(True{}, %s), 5n, {==}, %s, pT5, dst, m5, hl15D, dlD5, dlD9, %s, enD)" % (ND, T5, ND))
     tvL = tvinst("9n", T9, "lit", NL)
     tvD = tvinst("5n", T5, "dst", ND)
     l("htL", mkconj(tvL, ["{==}", "pT9", "m9", "dlL", "dlL", "Hb.eqb(U32.to_nat(%s), S.lenl(lit), enL)" % NL, "w13"]))
@@ -1310,7 +1310,6 @@ def gen_db():
     l("hS1", trans("Bool", lt(add("U32.to_nat(%s)" % NL, "U32.to_nat(%s)" % ND), "1n+Arr.AR.P2(9n)"), lt(Nn, "1n+Arr.AR.P2(9n)"), T,
                    cong("Nat", "Bool", lam("Nat.is_lt(z, 1n+Arr.AR.P2(9n))"), add("U32.to_nat(%s)" % NL, "U32.to_nat(%s)" % ND), Nn, "eAD"), "hN513"))
     FC = "U32.to_nat((cap + 1024 : U32))"
-    HS9 = "D.Hs{Hb.HF(%s, lit, %s), Hb.HF(%s, dst, %s)}" % (T9, NL, T5, ND)
     HS9R = "D.Hs{Hb.RHF(%s, lit, %s, False{}), Hb.RHF(%s, dst, %s, True{})}" % (T9, NL, T5, ND)
     cla = "%s, ts, 9n, %s, lit, %s, 5n, %s, dst, %s, Q, hQ, htL, htD, %s, %s, rli, e, he, h2e, os, at, hat, cap, fin, rest, hR, rlv, hw, hO, hf" % (FC, T9, NL, T5, ND, RDA, r6)
     # chain
@@ -1323,10 +1322,9 @@ def gen_db():
     DT = lambda x: "D.dyn_tables(%s, %s, %s, %s, cap, at, fin)" % (x, NL, ND, OUTA)
     DD = lambda x: "D.dyn_dist(%s, Hb.BR(d, rs, n, %s), %s, %s, %s, cap, at, fin)" % (x, r6, NL, ND, OUTA)
     CD = lambda hs: "D.cd_inf(D.codes(%s, D.Cd{%s, %s, False{}}))" % (FC, I1("Hb.BR(d, rs, n, %s)" % r6), hs)
-    CDr = lambda hs: CD("D.hs_rich(%s)" % hs)
     HBu = lambda a9, a5: "D.Hs{%s, %s}" % (a9, a5)
-    hb9 = "D.huf_build(Arr.AR.toArr(%s), %s)" % (T9, NL)
-    hb5 = "D.huf_build(Arr.AR.toArr(%s), %s)" % (T5, ND)
+    hb9 = "D.rich_build(Arr.AR.toArr(%s), %s, False{})" % (T9, NL)
+    hb5 = "D.rich_build(Arr.AR.toArr(%s), %s, True{})" % (T5, ND)
     OUTF = "D.Inf{Hb.BR(d, rs, n, %s), Arr.AR.toArr(Pk.packr(e, St.tsem(ts, os))), cap, Hb.tsa(ts, at), fin}" % FIN
     terms = [
         "D.block(D.Inf{Hb.BR(d, rs, n, r), %s, cap, at, last})" % OUTA,
@@ -1344,15 +1342,14 @@ def gen_db():
         DB_("D.cl_lens(nc, %s)" % DYc(Z5)),
         DB_("D.cl_lens(nc, %s)" % DYc("Arr.AR.toArr(Pk.Zt(5n))")),
         DB_(DYr),
-        DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Array.new(U32, 9n, 0)", "D.huf_build(Arr.AR.toArr(%s), 19)" % CT))),
-        DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "D.huf_build(Arr.AR.toArr(%s), 19)" % CT))),
+        DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Array.new(U32, 9n, 0)", "D.huf_build(Arr.AR.toArr(%s), 19, D.KP{})" % CT))),
+        DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "D.huf_build(Arr.AR.toArr(%s), 19, D.KP{})" % CT))),
         DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "Hb.HF(%s, cl, 19)" % CT))),
         DT("(Hb.BR(d, rs, n, %s), Arr.AR.toArr(%s))" % (r6, T9)),
         DD("D.split_lens(%s, Arr.AR.toArr(%s), %s, %s)" % (ND, T9, Z5, NL)),
         DD("(Arr.AR.toArr(%s), Arr.AR.toArr(%s))" % (T9, T5)),
-        CDr(HBu(hb9, hb5)),
-        CDr(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), hb5)),
-        CDr(HS9),
+        CD(HBu(hb9, hb5)),
+        CD(HBu("Hb.RHF(%s, lit, %s, False{})" % (T9, NL), hb5)),
         CD(HS9R),
         "D.cd_inf(D.Cd{%s, %s, True{}})" % (OUTF, HS9R),
         OUTF]
@@ -1372,16 +1369,15 @@ def gen_db():
         cong("Array<U32>", "D.Inf", lam(DB_("D.cl_lens(nc, %s)" % DYc("z"))), Z5, "Arr.AR.toArr(Pk.Zt(5n))", "Pk.Zt.new(5n)"),
         cong("D.Dy", "D.Inf", lam(DB_("z")), "D.cl_lens(nc, %s)" % DYc("Arr.AR.toArr(Pk.Zt(5n))"), DYr, "cle"),
         "{==}",
-        cong("Array<U32>", "D.Inf", lam(DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("z", "D.huf_build(Arr.AR.toArr(%s), 19)" % CT)))), "Array.new(U32, 9n, 0)", "Arr.AR.toArr(Hh.Tr(9n, []))", "Pk.Zt.new(9n)"),
-        cong("D.Huf", "D.Inf", lam(DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "z")))), "D.huf_build(Arr.AR.toArr(%s), 19)" % CT, "Hb.HF(%s, cl, 19)" % CT, "hbc"),
+        cong("Array<U32>", "D.Inf", lam(DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("z", "D.huf_build(Arr.AR.toArr(%s), 19, D.KP{})" % CT)))), "Array.new(U32, 9n, 0)", "Arr.AR.toArr(Hh.Tr(9n, []))", "Pk.Zt.new(9n)"),
+        cong("D.Huf", "D.Inf", lam(DT("D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "z")))), "D.huf_build(Arr.AR.toArr(%s), 19, D.KP{})" % CT, "Hb.HF(%s, cl, 19)" % CT, "hbc"),
         cong("D.Br & Array<U32>", "D.Inf", lam(DT("z")), "D.dy_lens(D.rl_loop(%s, %s))" % (F2, DLo("Arr.AR.toArr(Hh.Tr(9n, []))", "Hb.HF(%s, cl, 19)" % CT)), "(Hb.BR(d, rs, n, %s), Arr.AR.toArr(%s))" % (r6, T9), "rle_"),
         "{==}",
         cong("Array<U32> & Array<U32>", "D.Inf", lam(DD("z")), "D.split_lens(%s, Arr.AR.toArr(%s), %s, %s)" % (ND, T9, Z5, NL), "(Arr.AR.toArr(%s), Arr.AR.toArr(%s))" % (T9, T5),
              "Hh.SPLIT(9n, {==}, %s, pT9, %s, %s, hS1, hb2)" % (T9, NL, ND)),
         "{==}",
-        cong("D.Huf", "D.Inf", lam(CDr(HBu("z", hb5))), hb9, "Hb.HF(%s, lit, %s)" % (T9, NL), "hbL"),
-        cong("D.Huf", "D.Inf", lam(CDr(HBu("Hb.HF(%s, lit, %s)" % (T9, NL), "z"))), hb5, "Hb.HF(%s, dst, %s)" % (T5, ND), "hbD"),
-        "{==}",
+        cong("D.Huf", "D.Inf", lam(CD(HBu("z", hb5))), hb9, "Hb.RHF(%s, lit, %s, False{})" % (T9, NL), "hbL"),
+        cong("D.Huf", "D.Inf", lam(CD(HBu("Hb.RHF(%s, lit, %s, False{})" % (T9, NL), "z"))), hb5, "Hb.RHF(%s, dst, %s, True{})" % (T5, ND), "hbD"),
         cong("D.Cd", "D.Inf", lam("D.cd_inf(z)"), "D.codes(%s, D.Cd{%s, %s, False{}})" % (FC, I1("Hb.BR(d, rs, n, %s)" % r6), HS9R), "D.Cd{%s, %s, True{}}" % (OUTF, HS9R), "Hb.CL.eq(%s)" % cla),
         "{==}"]
     import os

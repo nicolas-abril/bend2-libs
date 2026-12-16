@@ -132,7 +132,7 @@ def ct_body(cl: D.Dy, +nlit: U32, +ndist: U32) -> Array<U32> & Bool:
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
       +total = (nlit + ndist : U32)
-      ct_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19), True{}}), nlit, ndist)
+      ct_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}}), nlit, ndist)
 
 def ct_hclen(r: D.Br & U32, +nlit: U32, +ndist: U32) -> Array<U32> & Bool:
   (br, hclen) = r

@@ -54,7 +54,7 @@ def wh_stored(r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
 
 def wd_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (lit_lens, dist_lens) = r
-  Wz{br, out, pos, PHuf{D.hs_rich(D.Hs{D.huf_build(lit_lens, nlit), D.huf_build(dist_lens, ndist)})}, last}
+  Wz{br, out, pos, PHuf{D.Hs{D.rich_build(lit_lens, nlit, False{}), D.rich_build(dist_lens, ndist, True{})}}, last}
 
 def wd_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, lens) = r
@@ -64,7 +64,7 @@ def wd_body(cl: D.Dy, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last:
   match cl:
     case D.Dy{br, cl_lens, i, k, prev}:
       +total = (nlit + ndist : U32)
-      wd_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19), True{}})), nlit, ndist, out, pos, last)
+      wd_tables(D.dy_lens(D.rl_loop(U32.to_nat((total + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, total, 0}, D.huf_build(cl_lens, 19, D.KP{}), True{}})), nlit, ndist, out, pos, last)
 
 def wd_hclen(r: D.Br & U32, +nlit: U32, +ndist: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, hclen) = r

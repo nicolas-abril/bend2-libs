@@ -278,12 +278,12 @@ def Q.hr_run(fast: Array<U32>, br: D.Br, cnt: Array<U32>, sym: Array<U32>, +dist
 def Q.hr_pick(r: Array<U32> & U32, br: D.Br, cnt: Array<U32>, sym: Array<U32>, +dist: Bool) -> QT(D.Hd, hA, D.hr_pick(r, br, cnt, sym, dist), bA(br)):
   match r:
     case (fast, +v):
-      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_ne(v, 0))
+      Q.hr_run(fast, br, cnt, sym, dist, v, U32.is_eq((v >> 31n : U32), 0))
 
 def Q.hr_at(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.hr_at(br, h, dist), bA(br)):
   match br, h:
     case D.Br{a, +pos, +n, +buf, +bits}, D.Huf{cnt, sym, fast}:
-      Q.hr_pick(Array.get(U32, fast, (buf .&. 511 : U32)), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
+      Q.hr_pick(Array.get(U32, fast, buf), D.Br{a, pos, n, buf, bits}, cnt, sym, dist)
 
 def Q.huf_rdec(br: D.Br, h: D.Huf, +dist: Bool) -> QT(D.Hd, hA, D.huf_rdec(br, h, dist), bA(br)):
   SQ(D.Br, D.Hd, bA, hA, s => D.hr_at(s, h, dist), D.br_ready(br, 15), bA(br), Q.br_ready(br, 15), s => Q.hr_at(s, h, dist))
@@ -477,7 +477,7 @@ def Q.dy_lens(st: D.Dl) -> QT(D.Br & Array<U32>, qA, D.dy_lens(st), lA(st)):
 def Q.dyn_dist(r: Array<U32> & Array<U32>, br: D.Br, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_dist(r, br, nlit, ndist, cap, pos, last), bA(br)):
   match r:
     case (ll, dl):
-      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.hs_rich(D.Hs{D.huf_build(ll, nlit), D.huf_build(dl, ndist)}), cap)
+      Q.huff_block(Ge.Ie{br, cap, pos, last}, D.Hs{D.rich_build(ll, nlit, False{}), D.rich_build(dl, ndist, True{})}, cap)
 
 def Q.dyn_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_tables(r, nlit, ndist, cap, pos, last), qA(r)):
   match r:
@@ -487,7 +487,7 @@ def Q.dyn_tables(r: D.Br & Array<U32>, +nlit: U32, +ndist: U32, +cap: U32, +pos:
 def Q.dyn_body(cl: D.Dy, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_body(cl, nlit, ndist, cap, pos, last), yA(cl)):
   match cl:
     case D.Dy{br, cll, +i, +k, +prev}:
-      SQ(D.Dl, Ge.Ie, lA, iA, s => Ge.s.dyn_tables(D.dy_lens(s), nlit, ndist, cap, pos, last), D.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19), True{}}), bA(br), Q.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19), True{}}), s => SQ(D.Br & Array<U32>, Ge.Ie, qA, iA, t => Ge.s.dyn_tables(t, nlit, ndist, cap, pos, last), D.dy_lens(s), lA(s), Q.dy_lens(s), t => Q.dyn_tables(t, nlit, ndist, cap, pos, last)))
+      SQ(D.Dl, Ge.Ie, lA, iA, s => Ge.s.dyn_tables(D.dy_lens(s), nlit, ndist, cap, pos, last), D.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19, D.KP{}), True{}}), bA(br), Q.rl_loop(U32.to_nat(((nlit + ndist : U32) + 1 : U32)), D.Dl{D.Dy{br, Array.new(U32, 9n, 0), 0, (nlit + ndist : U32), 0}, D.huf_build(cll, 19, D.KP{}), True{}}), s => SQ(D.Br & Array<U32>, Ge.Ie, qA, iA, t => Ge.s.dyn_tables(t, nlit, ndist, cap, pos, last), D.dy_lens(s), lA(s), Q.dy_lens(s), t => Q.dyn_tables(t, nlit, ndist, cap, pos, last)))
 
 def Q.dyn_hclen(r: D.Br & U32, +nlit: U32, +ndist: U32, +cap: U32, +pos: U32, +last: Bool) -> QT(Ge.Ie, iA, Ge.s.dyn_hclen(r, nlit, ndist, cap, pos, last), pA(r)):
   match r:
