@@ -1,10 +1,14 @@
 # The window decoder's checks (window.bend: wh_nlen, wh_type, wd_nlit)
-# pass on valid input: lemmas the header slices (wslice, whuf, wdyn) use.
+# pass on valid input: lemmas the header slices (wslice, whuf, wdyn) use;
+# and a block's tokens without code 284 with extra bits 31 (stream.bend's
+# tsx) stay so when a slice takes some of them.
 import Base
 import ./spec.bend as S
 import ./reader.bend as Rd
 import ./rbits.bend as RB
 import ./fview.bend as Fv
+import ./stream.bend as St
+import ./wbud.bend as Wb
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/bytes.bend as By
 import ../../proof-kit/nat.bend as Nt
@@ -61,3 +65,22 @@ def nlen.ok(+A: U32, +B: U32, +lenb: Nat, +hB: {S.bitsn(16n, B) == S.bitsn(16n, 
   +hB2 = Equal.trans(List<&2, Bool>, S.bitsn(16n, B), S.bitsn(16n, U32.xor(U32.from_nat(lenb), 65535)), S.bitsn(16n, y), hB, Equal.cong(U32, List<&2, Bool>, w => S.bitsn(16n, U32.xor(w, 65535)), U32.from_nat(lenb), L, ex))
   +c = Equal.trans(U32, U32.and(B, Rd.mask(16n)), U32.and(y, Rd.mask(16n)), y, m16(B, y, hB2), id16(y, xz(L, Fv.MKZ(A, 16n, 16n, {==}))))
   Equal.trans(Bool, U32.is_eq(U32.and(B, Rd.mask(16n)), y), U32.is_eq(y, y), True{}, Equal.cong(U32, Bool, w => U32.is_eq(w, y), U32.and(B, Rd.mask(16n)), y, c), ueq.refl(y))
+
+# the tokens a slice takes (wbud's ttk) and those it leaves (tdp) keep tsx
+def tsx.ttk(n: Nat, +ts: List<&2, St.Tk>, +h: {St.tsx(ts) == True{} : Bool}) -> {St.tsx(Wb.ttk(n, ts)) == True{} : Bool}:
+  match n ts:
+    case 0n ts:
+      {==}
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+t, +q}:
+      Arr.BP.and.mk(St.tkx(t), St.tsx(Wb.ttk(p, q)), Arr.BP.and.l(St.tkx(t), St.tsx(q), h), tsx.ttk(p, q, Arr.BP.and.r(St.tkx(t), St.tsx(q), h)))
+
+def tsx.tdp(n: Nat, +ts: List<&2, St.Tk>, +h: {St.tsx(ts) == True{} : Bool}) -> {St.tsx(Wb.tdp(n, ts)) == True{} : Bool}:
+  match n ts:
+    case 0n ts:
+      h
+    case 1n+(+p) Nil{}:
+      {==}
+    case 1n+(+p) Con{+t, +q}:
+      tsx.tdp(p, q, Arr.BP.and.r(St.tkx(t), St.tsx(q), h))

@@ -57,6 +57,9 @@ step = step.replace(HK, HK + "HSDO = HSDA.replace('hlim', BH)\nHSDA += ', Tw, hT
 for n, o in [("HSK", "HSKO"), ("HSE", "HSKO"), ("HSD", "HSDO")]:
     step = step.replace("Wh.%s.ob({%sA})" % (n, o[:3]), "Wh.%s.ob({%s})" % (n, o)).replace("Wh.%s({" % n, "Lh.%s({" % n)
 step = sub(step, 'HDA = "z, I, N, n, d, eof, e, lim', 'HDA = "z, I, N, n, d, eof, Ga, lim')
+# the lanes' Huffman slices (lhuf) run the unchecked steps: no tsx
+for n in ["HSK", "HSE"]:
+    step = sub(step, "Lh.%s({HSKA}, hx)" % n, "Lh.%s({HSKA})" % n)
 for n in ["HFX", "HST", "HDY"]:
     step = sub(step, "Wh.%s(" % n, "Lh.%s(" % n)
 step = step.replace("W.wc_run(", "P.wc_run(").replace("W.ws_run(", "P.ws_run(")

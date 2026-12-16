@@ -687,10 +687,51 @@ ranged("rlen", None, 29, conj(RLG))
 ranged("rdst", None, 30, conj(RDG))
 emit("""
 # and the bounds the checked steps (D.code_stepc) and the fast loop take: a
-# length's payload is below 2^13, a distance's below 2^20
+# length's payload is below 2^14 (below 2^13 but for code 284's), a
+# distance's below 2^20; a length code has at most 5 extra bits
 """)
-ranged("rl13", None, 29, "U32.is_lt(%s, 8192)" % RLX("%(c)s"))
-ranged("rl13s", None, 29, "U32.is_eq(U32.shrn(%s, 13n), 0)" % RLX("%(c)s"))
+ranged("rl14", None, 29, "U32.is_lt(%s, 16384)" % RLX("%(c)s"))
+ranged("rl13s", None, 29, "Bool.or(U32.is_eq(%(c)s, 27), U32.is_eq(U32.shrn(" + RLX("%(c)s") + ", 13n), 0))")
+ranged("r284", None, 29, "Bool.or(U32.is_lt(" + RLX("%(c)s") + ", 8192), U32.is_eq(%(c)s, 27))")
+ranged("px32", None, 29, "Nat.is_lt(S.p2(U32.to_nat(D.len_extra(%(c)s))), 33n)")
+ranged("le31", None, 32, "Bool.or(U32.is_eq(%(c)s, 31), U32.is_lt(%(c)s, 31))")
+emit("""
+# a or b, b false: a
+def or.l(a: Bool, b: Bool, +h: {Bool.or(a, b) == True{} : Bool}, +hb: {b == False{} : Bool}) -> {a == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      Equal.trans(Bool, False{}, b, True{}, Equal.sym(Bool, b, False{}, hb), h)
+
+# a or b, a false: b
+def or.r(a: Bool, b: Bool, +h: {Bool.or(a, b) == True{} : Bool}, +ha: {a == False{} : Bool}) -> {b == True{} : Bool}:
+  match a:
+    case True{}:
+      Nt.clash.ft({b == True{} : Bool}, Equal.sym(Bool, True{}, False{}, ha))
+    case False{}:
+      h
+
+# code 284 with extra bits below 31: what len_finc asks of a length
+def ok284.b(a: Bool, b: Bool, c: Bool, d: Bool, +h1: {Bool.or(a, b) == True{} : Bool}, +h2: {Bool.not(Bool.and(b, c)) == True{} : Bool}, +h3: {Bool.or(c, d) == True{} : Bool}) -> {Bool.or(a, d) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      match b:
+        case False{}:
+          Nt.clash.ft({d == True{} : Bool}, h1)
+        case True{}:
+          match c:
+            case True{}:
+              Nt.clash.ft({d == True{} : Bool}, h2)
+            case False{}:
+              h3
+
+def ok284(+lc: U32, +lx: U32, +h29: {Nat.is_lt(U32.to_nat(lc), 29n) == True{} : Bool}, +hlx: {Nat.is_lt(U32.to_nat(lx), S.p2(U32.to_nat(D.len_extra(lc)))) == True{} : Bool}, +hx: {Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31))) == True{} : Bool}) -> {Bool.or(U32.is_lt(%s, 8192), U32.is_lt(lx, 31)) == True{} : Bool}:
+  +l32 = Nt.lt.le2(U32.to_nat(lx), S.p2(U32.to_nat(D.len_extra(lc))), 32n, hlx, px32(lc, h29))
+  ok284.b(U32.is_lt(%s, 8192), U32.is_eq(lc, 27), U32.is_eq(lx, 31), U32.is_lt(lx, 31), r284(lc, h29), hx, le31(lx, l32))
+""" % (RLX("lc"), RLX("lc")))
 ranged("rd20", None, 30, "U32.is_lt(D.rich(True{}, %(c)s), 1048576)")
 ranged("rd20s", None, 30, "U32.is_eq(U32.shrn(D.rich(True{}, %(c)s), 20n), 0)")
 
@@ -988,7 +1029,9 @@ def gen_tcc():
     RSV1 = "D.rich(False{}, %s)" % SV1
     RSV2 = "D.rich(True{}, %s)" % SV2
     RL = RLX("lc")
-    L += ["  +i13 = %s" % trans("Bool", "U32.is_lt(%s, 8192)" % RSV1, "U32.is_lt(%s, 8192)" % RL, T, cong("U32", "Bool", "z => U32.is_lt(z, 8192)", RSV1, RL, "eR"), "rl13(lc, w0)"),
+    OKC = lambda r: "Bool.or(U32.is_lt(%s, 8192), U32.is_lt(lx, 31))" % r
+    L += ["  +i14 = %s" % trans("Bool", "U32.is_lt(%s, 16384)" % RSV1, "U32.is_lt(%s, 16384)" % RL, T, cong("U32", "Bool", "z => U32.is_lt(z, 16384)", RSV1, RL, "eR"), "rl14(lc, w0)"),
+          "  +iok = %s" % trans("Bool", OKC(RSV1), OKC(RL), T, cong("U32", "Bool", "z => " + OKC("z"), RSV1, RL, "eR"), "ok284(lc, lx, w0, w2, hx)"),
           "  +i20 = %s" % trans("Bool", "U32.is_lt(%s, 1048576)" % RSV2, "U32.is_lt(D.rich(True{}, dc), 1048576)", T, cong("U32", "Bool", "z => U32.is_lt(z, 1048576)", RSV2, "D.rich(True{}, dc)", "eR2"), "rd20(dc, w1)"),
           "  +ile = %s" % chain("Bool", ["U32.is_le(%s, at)" % DIST, "Bool.not(Nat.is_lt(U32.to_nat(at), U32.to_nat(%s)))" % DIST, "Bool.not(Nat.is_lt(Pk.lenn(os), U32.to_nat(%s)))" % DIST,
                                           "Bool.not(Nat.is_lt(Pk.lenn(os), %s))" % Du, "Bool.not(False{})", T], [
@@ -1005,9 +1048,12 @@ def gen_tcc():
     X4 = SR(F, "U32.is_eq(%s, 256)" % RSV1)
     X5 = SR(F, F)
     LS = lambda c: "D.len_symc(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, last)" % (c, cr1, HF1, HF2, OUTA, RSV1)
-    X5a = LS("U32.is_lt(%s, 8192)" % RSV1)
+    X5a = LS("U32.is_lt(%s, 16384)" % RSV1)
     X5b = LS(T)
-    LF = lambda br, base: "D.len_finc(%s, %s, %s, %s, cap, at, %s, last)" % (br, HF1, HF2, OUTA, base)
+    LF = lambda br, base: "D.len_finc(%s, %s, %s, %s, cap, at, %s, %s, last)" % (br, HF1, HF2, OUTA, base, RSV1)
+    LO = lambda c: "D.len_okc(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, last)" % (c, cr2, HF1, HF2, OUTA, LEN)
+    X8a = LO(OKC(RSV1))
+    X8b = LO(T)
     X6 = LF("D.br_bits(U32.to_nat(U32.and(U32.shrn(%s, 9n), 7)), BR(d, rs, n, %s))" % (RSV1, cr1), "U32.and(%s, 511)" % RSV1)
     X6b = LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "U32.and(%s, 511)" % RSV1)
     X7 = LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "D.len_base(lc)")
@@ -1032,18 +1078,20 @@ def gen_tcc():
     X14 = CDo("D.cp_out(D.copy_pick(%s, %s, at, %s, %s))" % (LEN, OUTA, DIST, W_))
     X15 = CDo("Arr.AR.toArr(Pk.packr(e, Ob.cpy(%s, os, %s)))" % (Lc, Dc))
     X16 = CDo("Arr.AR.toArr(Pk.packr(e, St.rep(%s, %s, os)))" % (Lc, Dc))
-    body = chain("D.Cd", [X0, X1, X2, X3, X4, X5, X5a, X5b, X6, X6b, X7, X8, X9, X10, X10a, X10b, X11, X11b, X12, X13, X13a, X13b, X14, X15, X16], [
+    body = chain("D.Cd", [X0, X1, X2, X3, X4, X5, X5a, X5b, X6, X6b, X7, X8, X8a, X8b, X9, X10, X10a, X10b, X11, X11b, X12, X13, X13a, X13b, X14, X15, X16], [
         "{==}",
         cong("D.Hd", "D.Cd", lam("D.sym_stepc(z, %s, %s, cap, at, last)" % (HF2, OUTA)), "D.huf_rdec(BR(d, rs, n, r), %s, False{})" % HF1, HD1, "sye1"),
         "{==}",
         cong("Bool", "D.Cd", "c => " + SR("c", "U32.is_eq(%s, 256)" % RSV1), "U32.is_lt(%s, 256)" % RSV1, F, "ilt"),
         cong("Bool", "D.Cd", "c => " + SR(F, "c"), "U32.is_eq(%s, 256)" % RSV1, F, "ieq"),
         "{==}",
-        cong("Bool", "D.Cd", "c => " + LS("c"), "U32.is_lt(%s, 8192)" % RSV1, T, "i13"),
+        cong("Bool", "D.Cd", "c => " + LS("c"), "U32.is_lt(%s, 16384)" % RSV1, T, "i14"),
         "{==}",
         cong("U32", "D.Cd", lam(LF("D.br_bits(U32.to_nat(z), BR(d, rs, n, %s))" % cr1, "U32.and(%s, 511)" % RSV1)), "U32.and(U32.shrn(%s, 9n), 7)" % RSV1, "D.len_extra(lc)", "eX"),
         cong("U32", "D.Cd", lam(LF("D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "z")), "U32.and(%s, 511)" % RSV1, "D.len_base(lc)", "eB"),
         cong("D.Br & U32", "D.Cd", lam(LF("z", "D.len_base(lc)")), "D.br_bits(%s, BR(d, rs, n, %s))" % (k1, cr1), "(BR(d, rs, n, %s), lx)" % cr2, "bte2"),
+        "{==}",
+        cong("Bool", "D.Cd", "c => " + LO("c"), OKC(RSV1), T, "iok"),
         "{==}",
         cong("D.Hd", "D.Cd", lam(DS_("z")), "D.huf_rdec(BR(d, rs, n, %s), %s, True{})" % (cr2, HF2), HD2, "sye3"),
         "{==}",
@@ -1057,7 +1105,7 @@ def gen_tcc():
         "{==}",
         cong("Array<U32>", "D.Cd", lam(CDo("z")), "D.cp_out(D.copy_pick(%s, %s, at, %s, %s))" % (LEN, OUTA, DIST, W_), "Arr.AR.toArr(Pk.packr(e, Ob.cpy(%s, os, %s)))" % (Lc, Dc), "cp"),
         cong("Arr.D.BT", "D.Cd", lam(CDo("Arr.AR.toArr(z)")), "Pk.packr(e, Ob.cpy(%s, os, %s))" % (Lc, Dc), "Pk.packr(e, St.rep(%s, %s, os))" % (Lc, Dc), "pkc")])
-    lemma("TCc.eq", "# code_stepc on a copy: the checks pass (a length code below 29, a\n# distance code below 30, a distance within the output)", TCP, eqT(X0, X16, "D.Cd"), L, body)
+    lemma("TCc.eq", "# code_stepc on a copy: the checks pass (a length code below 29, code 284\n# without extra bits 31, a distance code below 30, a distance within the\n# output)", TCP + ", +hx: {Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31))) == True{} : Bool}", eqT(X0, X16, "D.Cd"), L, body)
 
 
 gen_tcc()

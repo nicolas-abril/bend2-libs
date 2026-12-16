@@ -106,7 +106,7 @@ def dist_extra(c):
 def rich(dist, i):
     if dist:
         return (dist_base(i) | dist_extra(i) << 16) & 67108863 if i < 30 else 1 << 20
-    return i if i < 257 else (4096 | len_extra(i - 257) << 9 | len_base(i - 257)) if i < 286 else 8193
+    return i if i < 257 else (4096 | (8192 if i == 284 else 0) | len_extra(i - 257) << 9 | len_base(i - 257)) if i < 286 else 16385
 
 
 def fix_len(i):

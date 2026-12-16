@@ -54,6 +54,15 @@ w(f"def LENT({AA}, {EH}, +h8: {NL}, +hE: {eq('U32.is_eq(R, 256)', 'False{}', BO)
   + f'''  +ex = {chain(U, x7, (cong(U, U, "z => U32.and(z, 7)", f"U32.shrn({e}, 13n)", "U32.shrn(R, 9n)", "E13(R, lU, hR, hl)"), "U32.and(U32.shrn(R, 9n), 7)"), ("hx", "x"))}
   +eb = {chain(U, b5, (cong(U, U, "z => U32.and(z, 511)", ep, "R", "Hr.ent.pay(R, lU, hR, hl)"), "U32.and(R, 511)"), ("hb", "lb"))}
 ''' + schain(FZ, LK(e), st) + "\n\n")
+# ---- a length entry the loop leaves to the checked step (code 284's,
+# payload bit 13): the miss state, as for an entry past the table
+MISSR = "F.Fz{a, ip, lo, hi, bc, T1, T2, out, pos, 2, 0}"
+st = walk(FZ, LK(e), [("=", SYM(f"U32.is_lt({e}, 4096)", e)), (BO, lambda z: SYM(z, e), f"U32.is_lt({e}, 4096)", "False{}", "c1"),
+    ("=", LENF(f"U32.is_lt({e}, 131072)", f"U32.is_eq({ep}, 256)", e)),
+    (BO, lambda z: LENF(z, f"U32.is_eq({ep}, 256)", e), f"U32.is_lt({e}, 131072)", "False{}", "c2"), ("=", MISSR)])
+w(f"def LMISS({AA}, {EH}, +h8: {NL}, +h13: {eq('U32.is_eq(U32.shrn(R, 13n), 0)', 'False{}', BO)}) -> {eq(LK(e), MISSR, FZ)}:\n" + c1.split("  +c2")[0]
+  + f"""  +c2 = UGE({e}, 17n, 131072, {{==}}, {{==}}, {chain(BO, f"U32.is_eq(U32.shrn({e}, 17n), 0)", (cong(U, BO, "z => U32.is_eq(z, 0)", f"U32.shrn({e}, 17n)", "U32.shrn(R, 13n)", "E17(R, lU, hR, hl)"), "U32.is_eq(U32.shrn(R, 13n), 0)"), ("h13", "False{}"))})
+""" + schain(FZ, LK(e), st) + "\n\n")
 # ---- distance
 AD = "-a: Array<U32>, " + R5 + ", -T1: Array<U32>, -T2: Array<U32>, -out: Array<U32>, +pos: U32, +len: U32"
 DK = lambda e: f"F.fz_dent((T2, {e}), a, ip, lo, hi, bc, T1, out, pos, len)"

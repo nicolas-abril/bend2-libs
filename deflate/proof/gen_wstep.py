@@ -149,6 +149,7 @@ import ./wcodes.bend as Wc
 import ./wbud.bend as Wb
 import ./wslice.bend as Ws
 import ./wmodel.bend as Wm
+import ./wchk.bend as Wk
 import ./wput.bend as Wp
 import ./wrun.bend as Wr
 import ./whuf.bend as Wh
@@ -244,7 +245,7 @@ def mpk(+m: Wm.Mp) -> Bool:
 """)
 w(sfun("PX", "Data", {
     "SH": "{Dc.beq(last, Dc.isnilF(fs)) == True{} : Bool}",
-    "SU": "Sigma<&2, &2, {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, _ => {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}>",
+    "SU": "Sigma<&2, &2, {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, _ => Sigma<&2, &2, {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, _ => {St.tsx(ts) == True{} : Bool}>>",
     "SS": "Sigma<&2, &2, {U32.to_nat(left) == St.lenb(bs) : Nat}, _ => {U32.is_eq(left, 0) == False{} : Bool}>",
     "SE": "{True{} == True{} : Bool}"}, ", +Q: Nat"))
 w("""# Exported: the phase invariant
@@ -691,14 +692,14 @@ MUv = "Wm.MU{l1, l2, ts, fin, o, fs, ps}"
 w(f"""# The Huffman phase
 # -----------------
 
-def STEP.UK({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}},
+def STEP.UK({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}, +hx: {{St.tsx(ts) == True{{}} : Bool}},
     +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(Wb.ttk({K}, ts), os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSK")}) -> {STY("os", "pos", SUv)}:
   match hres:
    case (+r2, +u1):
     match u1:
      case (+eq, +gi):
       (Rr{{St.tsem(Wb.ttk({K}, ts), os), Hb.tsa(Wb.ttk({K}, ts), pos), SU{{r2, l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, KL{{}}}},
-       (eq, ((gi, (pk, (al, (ht1, ht2)))), (pr, ((ob, {{==}}), tsem.sfx(Wb.ttk({K}, ts), os, os, ([], {{==}})))))))
+       (eq, ((gi, (pk, (al, (ht1, (ht2, Wk.tsx.tdp({K}, ts, hx)))))), (pr, ((ob, {{==}}), tsem.sfx(Wb.ttk({K}, ts), os, os, ([], {{==}})))))))
 
 def STEP.UE({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)},
     +pr: {{Nat.is_lt(S.blen(Wm.menc(Wm.MH{{o, fs, ps}})), S.blen(Wm.menc({MUv}))) == True{{}} : Bool}}, +ob: {{Nat.is_lt(Pk.lenn(St.tsem(ts, os)), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, hres: {whuf_ret("HSE")}) -> {STY("os", "pos", SUv)}:
@@ -713,36 +714,36 @@ def STEP.UE({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, {PKAL(MUv)},
 
 def STEP.U1(c1: Bool, c2: Bool, c3: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SUP},
     +e1: {{U32.is_eq({KR}, 0) == c1 : Bool}}, +e2: {{U32.is_eq({KK}, 0) == c2 : Bool}}, +e3: {{Nat.is_lt(Hb.lent(ts), {K}) == c3 : Bool}},
-    {GIP("Wm.MU{l1, l2, ts, fin, o, fs, ps}", "r")}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}})
+    {GIP("Wm.MU{l1, l2, ts, fin, o, fs, ps}", "r")}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}, +hx: {{St.tsx(ts) == True{{}} : Bool}})
     -> {STY("os", "pos", SUv)}:
   match c1:
     case True{{}}:
-      (Rr{{os, pos, {SUv}, KF{{}}}}, (WC1(U32.is_eq({KR}, 0), True{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin), ({INVV("(ht1, ht2)")}, ({{==}}, ((hO, KR0(pos, lim, e1)), ([], {{==}}))))))
+      (Rr{{os, pos, {SUv}, KF{{}}}}, (WC1(U32.is_eq({KR}, 0), True{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin), ({INVV("(ht1, (ht2, hx))")}, ({{==}}, ((hO, KR0(pos, lim, e1)), ([], {{==}}))))))
     case False{{}}:
       match c2:
         case True{{}}:
           +q1 = WC1(U32.is_eq({KR}, 0), False{{}}, e1, U32.is_eq({KK}, 0), {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin)
           +q2 = WC2(False{{}}, U32.is_eq({KK}, 0), True{{}}, e2, {KK}, {BRr}, {OUT('os')}, pos, {HS}, fin)
-          (Rr{{os, pos, {SUv}, KI{{}}}}, (Equal.trans(W.Wz, {wc(f"U32.is_eq({KR}, 0)", f"U32.is_eq({KK}, 0)")}, {wc("False{}", f"U32.is_eq({KK}, 0)")}, {wc("False{}", "True{}")}, q1, q2), ({INVV("(ht1, ht2)")}, ({{==}}, ((hO, We.NEU(eof, z, I, N, n, hn, hzI, hE, hN64, T, hT, r, Wm.menc({MUv}), hi, hV, pos, lim, e1, e2)), ([], {{==}}))))))
+          (Rr{{os, pos, {SUv}, KI{{}}}}, (Equal.trans(W.Wz, {wc(f"U32.is_eq({KR}, 0)", f"U32.is_eq({KK}, 0)")}, {wc("False{}", f"U32.is_eq({KK}, 0)")}, {wc("False{}", "True{}")}, q1, q2), ({INVV("(ht1, (ht2, hx))")}, ({{==}}, ((hO, We.NEU(eof, z, I, N, n, hn, hzI, hE, hN64, T, hT, r, Wm.menc({MUv}), hi, hV, pos, lim, e1, e2)), ([], {{==}}))))))
         case False{{}}:
           match c3:
             case False{{}}:
               +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
               +pr = LTX(Wc.enctl(l1, l2, Wb.ttk({K}, ts)), Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), Wm.MU.enc({K}, l1, l2, ts, fin, o, fs, ps),
                 ENC1({K}, ts, l1, l2, {H}, Ws.nz({KK}, e2), e3, hwt))
-              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, pr, Wh.HSK.ob({HSKA}), Wh.HSK({HSKA}))
+              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, hx, pr, Wh.HSK.ob({HSKA}), Wh.HSK({HSKA}, hx))
             case True{{}}:
               +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
               +pr = LTX(St.encts(l1, l2, ts), Wm.menc(Wm.MH{{o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), {{==}}, ENCS(ts, l1, l2, {H}, hwt))
-              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE.ob({HSKA}), Wh.HSE({HSKA}))
+              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE.ob({HSKA}), Wh.HSE({HSKA}, hx))
 
 def STEP.U({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, hI: {INVT("os", "pos", SUv)}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
 """)
-w(unpack("hI", "  ", lambda i: f"{i}match px:\n{i}  case (+ht1, +ht2):\n{i}    STEP.UG({CA}, os, pos, {SUF}, g, pk, al, ht1, ht2, hO)\n"))
+w(unpack("hI", "  ", lambda i: f"{i}match px:\n{i}  case (+ht1, +px2):\n{i}    match px2:\n{i}      case (+ht2, +hx):\n{i}        STEP.UG({CA}, os, pos, {SUF}, g, pk, al, ht1, ht2, hx, hO)\n"))
 w(f"""
-def STEP.UG({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, +g: {GIT(MUv, "r")}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
+def STEP.UG({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, +g: {GIT(MUv, "r")}, {PKAL(MUv)}, +ht1: {{Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{{}} : Bool}}, +ht2: {{Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{{}} : Bool}}, +hx: {{St.tsx(ts) == True{{}} : Bool}}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
 """)
-w(ungi("  ", lambda i: f"{i}STEP.U1(U32.is_eq({KR}, 0), U32.is_eq({KK}, 0), Nat.is_lt(Hb.lent(ts), {K}), {CA}, os, pos, {SUF}, {{==}}, {{==}}, {{==}}, {GIA}, ht1, ht2)\n"))
+w(ungi("  ", lambda i: f"{i}STEP.U1(U32.is_eq({KR}, 0), U32.is_eq({KK}, 0), Nat.is_lt(Hb.lent(ts), {K}), {CA}, os, pos, {SUF}, {{==}}, {{==}}, {{==}}, {GIA}, ht1, ht2, hx)\n"))
 
 # ---------------------------------------------------------------- STEP.S
 SSv = f"SS{{{SSF}}}"
@@ -880,7 +881,7 @@ w(f"""# The header phase
 def STEP.HFK({hdr(BFt, "+ts: List<&2, St.Tk>, ")}, +pr: {{Nat.is_lt(S.blen(Wm.menc({MUlf})), S.blen(Wm.menc({MHC(BFt)}))) == True{{}} : Bool}}, hres: {whuf_ret("HFX")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   match hres:
     case (+eq, +gi):
-      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, hF2)))), (pr, ((hO, {{==}}), ([], {{==}}))))))
+      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, (hF2, Wm.MF.tsx(fin, ts, o, rr, ps, {H}, Q, hw)))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
 
 def STEP.HF({hdr(BFt, "+ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   +eX1 = Wm.MF.enc(fin, ts, o, rr, ps)
@@ -916,7 +917,7 @@ w(f"""def STEP.HDK({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, 
         case (+ht9, +q2):
           match q2:
             case (+ht5, +gi):
-              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, ht5)))), (pr, ((hO, {{==}}), ([], {{==}}))))))
+              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, (ht5, Wm.MD.tsx(fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps, {H}, Q, hw)))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
 
 def STEP.HD({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BDt}}}, rr}}", "False{}"))}:
   +l6 = LEA({a6}, {MUE})

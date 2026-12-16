@@ -5,7 +5,7 @@ ctxC = ALL + C.C + C.hf; aC = args(ctxC)
 tca = f"{TB2a}, {RDA}, r, hi, e, he, h2e, os, pos, hP, cap, last, lc, lx, dc, dx, hw, V2, hR2, hv, Nt.lt.k(15n, {ln(REP)}, {BD}, hb2)"
 CR4 = lambda r: f"Hb.rk(rs, {k2}, {k2}, Hb.rk(rs, 15n, S.nth(l2, {s2}), Hb.rk(rs, {k1}, {k1}, Hb.rk(rs, 15n, S.nth(l1, {s1}), {r}))))"
 w(f'''def CT.D({params(ctxC + RTY("r", C.V))}) -> {C.G(CSX("r", "p"))}:
-  {C.emitD(CR4("r"), f"Hb.TCc.eq({tca})", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
+  {C.emitD(CR4("r"), f"Hb.TCc.eq({tca}, hx)", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
 
 # room after the code, and after the length
 def CR3({params([("l2", LN), ("dc", U), ("dx", U), ("V2", LB), ("hR2", R128("V2"))])}) -> {R128(R3)}:
@@ -164,15 +164,35 @@ def cbody():
     exa1 = f"{SCa(1, s1, hs)}, rs, E, v, D.len_extra(lc), lx, {R2}, Arr.BP.lt.trans({k1}, 6n, 17n, K1L({cct}), {{==}}), {W_[2]}, {hT1}, h32"
     st = lookup(C, s, hs, "V2", "True{}", RLC)
     st += [(cong(FZT, CDT, "z => " + LP("f", "p", "z"), f"F.fz_look(({T1}, Fs.EN({RLC}, {lu})), {A_}, {', '.join(vv)}, {T2}, {GA('G', 'os')}, pos)", to,
-        f"Fs.LENT({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {RLC}, {lu}, Hr.R.lt(False{{}}, (lc + 257 : U32)), hl4, NE8(U32.is_eq(U32.shrn({RLC}, 8n), 0), {RLC}, Tb.not.t(U32.is_lt({RLC}, 256), {prj(RLG, 1, 'rl')}), {{==}}), Tb.not.t(U32.is_eq({RLC}, 256), {prj(RLG, 2, 'rl')}), D.len_extra(lc), D.len_base(lc), lx, Tb.ueq(U32.and(U32.shrn({RLC}, 9n), 7), D.len_extra(lc), {prj(RLG, 3, 'rl')}), Tb.ueq(U32.and({RLC}, 511), D.len_base(lc), {prj(RLG, 4, 'rl')}), ev, Tb.ueq(U32.shrn({RLC}, 13n), 0, Hb.rl13s(lc, {W_[0]})))"), LP("f", "p", to))]
+        f"Fs.LENT({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {RLC}, {lu}, Hr.R.lt(False{{}}, (lc + 257 : U32)), hl4, NE8(U32.is_eq(U32.shrn({RLC}, 8n), 0), {RLC}, Tb.not.t(U32.is_lt({RLC}, 256), {prj(RLG, 1, 'rl')}), {{==}}), Tb.not.t(U32.is_eq({RLC}, 256), {prj(RLG, 2, 'rl')}), D.len_extra(lc), D.len_base(lc), lx, Tb.ueq(U32.and(U32.shrn({RLC}, 9n), 7), D.len_extra(lc), {prj(RLG, 3, 'rl')}), Tb.ueq(U32.and({RLC}, 511), D.len_base(lc), {prj(RLG, 4, 'rl')}), ev, Tb.ueq(U32.shrn({RLC}, 13n), 0, Hb.or.r(U32.is_eq(lc, 27), U32.is_eq(U32.shrn({RLC}, 13n), 0), Hb.rl13s(lc, {W_[0]}), h27)))"), LP("f", "p", to))]
     sv1 = f"Hb.SV(l1, {s})"
     er = cong(U, U, "z => D.rich(False{}, z)", sv1, "(lc + 257 : U32)", f"Nt.uinj({sv1}, (lc + 257 : U32), {tr(N, f'U32.to_nat({sv1})', s1, 'U32.to_nat((lc + 257 : U32))', f'Fs.SVN({SCa(1, s, hs)})', sym(N, 'U32.to_nat((lc + 257 : U32))', s1, f'Pk.eq.true(U32.to_nat((lc + 257 : U32)), {s1}, {prj(RLG, 0, chr(114)+chr(108))})'))})")
-    hit = f'''      +rl = Hb.rlen(lc, {W_[0]})
+    lets = f'''      +rl = Hb.rlen(lc, {W_[0]})
       +er = {er}
       +hl4 = Fs.LU4({SCa(1, s, hs)})
-      +hw2 = WFE(rs, E, v, {C.V}, {ap(ap(b1, x1), R2)}, CA2(l1, l2, lc, lx, dc, dx, V2), h)
+'''
+    hitb = lets + f'''      +hw2 = WFE(rs, E, v, {C.V}, {ap(ap(b1, x1), R2)}, CA2(l1, l2, lc, lx, dc, dx, V2), h)
       +ev = EXV({exa1}, hw2)
       {C.tr(x0, st[-1][1], chain(CDT, x0, *st), f"CT.H({aC}, {t2}, G, hG, RFX({args(RC)}, {t2}, {R2}, CR2(l2, dc, dx, V2, hR2), EXT({exa1}, CR2(l2, dc, dx, V2, hR2), hw2)))")}'''
+    # code 284 (payload bit 13): an entry the loop leaves to the checked step
+    fz2 = Fz("v", GA("G", "os"), "pos", "2", "0")
+    RL27 = "U32.is_eq(U32.shrn(D.rich(False{}, (z + 257 : U32)), 13n), 0)"
+    h13n = chain(BO, f"U32.is_eq(U32.shrn({RLC}, 13n), 0)", (cong(U, BO, "z => " + RL27, "lc", "27", "Tb.ueq(lc, 27, h27)"), RL27.replace("(z + 257", "(27 + 257")), ("{==}", "False{}"))
+    ms = lookup(C, s, hs, "V2", "True{}", RLC)
+    ms += [(cong(FZT, CDT, "z => " + LP("f", "p", "z"), f"F.fz_look(({T1}, Fs.EN({RLC}, {lu})), {A_}, {', '.join(vv)}, {T2}, {GA('G', 'os')}, pos)", fz2,
+        f"Fs.LMISS({A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, {RLC}, {lu}, Hr.R.lt(False{{}}, (lc + 257 : U32)), hl4, NE8(U32.is_eq(U32.shrn({RLC}, 8n), 0), {RLC}, Tb.not.t(U32.is_lt({RLC}, 256), {prj(RLG, 1, 'rl')}), {{==}}), {h13n})"), LP("f", "p", fz2)),
+        (cong("F.Fe", CDT, "z => " + LPx("f", OUTf("z")), f"F.fz_loop(p, {fz2})", f"F.Fe{{{fz2}, p}}", f"LPS2(p, {A_}, {', '.join(vv)}, {T1}, {T2}, {GA('G', 'os')}, pos, 0)"), LPx("f", OUTf(f"F.Fe{{{fz2}, p}}")))]
+    a_ = args(ALL + C.C + C.hf)
+    missb = lets + f"      {C.tr(x0, ms[-1][1], chain(CDT, x0, *ms), f'CT.X({a_}, v, G, EXIT({args(ALL)}, v, G, os, pos, 2, 0, p, {C.V}, hP, {C.hb}, hG, {C.hR1}, h))')}"
+    w(f'''def CT.Bd(c27: Bool, {params(ALL + C.C + C.hf + xcv)}, +h: {WF("v", C.V)}, +hbuf: {eq(f"S.bitsn(S.nth(l1, {s}), wlo(v))", f"S.hbits(l1, {s})", LB)}, +hc: {eq(HTt(1, s, "False{}"), "True{}", BO)}, +h27: {eq("U32.is_eq(lc, 27)", "c27", BO)}) -> {C.G(x0)}:
+  match c27:
+    case False{{}}:
+{hitb}
+    case True{{}}:
+{missb}
+
+''')
+    hit = f"      CT.Bd(U32.is_eq(lc, 27), {a_}, {args(xcv)}, h, hbuf, hc, {{==}})"
     C.Bb = lambda: f"CT.Bc({HTt(1, s, 'False{}')}, {aC}, {args(xcv)}, h, CBUF({SCa(1, s, hs)}, rs, E, v, {R1}, h32, WFE(rs, E, v, {C.V}, {ap(b1, R1)}, CA1(l1, l2, lc, lx, dc, dx, V2), h)), {{==}})"
     Bc(C, s, hs, "V2", None, RLC, er, hit)
 C.body = cbody
