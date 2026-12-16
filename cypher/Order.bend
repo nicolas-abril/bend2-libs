@@ -8,20 +8,6 @@ import ./Temporal.bend as T
 
 # Deterministic total ordering for openCypher values.
 
-type CypherCompareMode is Data:
-  compare_values_mode{}
-  compare_rank_after{order: Cmp}
-  compare_classified_mode{ranked: CypherRankedValue}
-  compare_lists_mode{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
-  compare_list_head_after{
-    order: Cmp,
-    left: List<&2, A.CypherValue>,
-    right: List<&2, A.CypherValue>,
-  }
-
-def byte_values(bytes: List<&2, U32>) -> List<&2, A.CypherValue>:
-  S.byte_values_go(bytes, Nil{})
-
 # Cypher's orderability (the global sort order, ascending): map < node <
 # relationship < list < path < point < datetime < local datetime < date <
 # time < local time < duration < string < bytes < boolean < number < null
@@ -109,7 +95,7 @@ type CypherRankedValue is Data:
   ranked_bool{left: Bool, right: Bool}
   ranked_float{left: FL.F64, right: FL.F64}
   ranked_text{left: String, right: String}
-  ranked_list{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
+  ranked_bytes{left: List<&2, U32>, right: List<&2, U32>}
   ranked_map{left: List<&2, A.CypherMapEntry>, right: List<&2, A.CypherMapEntry>}
   ranked_show{left: A.CypherValue, right: A.CypherValue}
   ranked_cmp{order: Cmp}
@@ -159,7 +145,7 @@ def classify_ranked(
     case A.cypher_string{a} A.cypher_string{b}:
       ranked_text{a, b}
     case A.cypher_bytes{a} A.cypher_bytes{b}:
-      ranked_list{byte_values(a), byte_values(b)}
+      ranked_bytes{a, b}
     case A.cypher_date{_} A.cypher_date{_}:
       ranked_cmp{temporal_cmp(left, right)}
     case A.cypher_time{_, _} A.cypher_time{_, _}:
@@ -174,10 +160,6 @@ def classify_ranked(
       ranked_cmp{temporal_cmp(left, right)}
     case A.cypher_point{a} A.cypher_point{b}:
       ranked_text{a, b}
-    case A.cypher_list{a} A.cypher_list{b}:
-      ranked_list{a, b}
-    case A.cypher_path{a} A.cypher_path{b}:
-      ranked_list{a, b}
     case A.cypher_map{a} A.cypher_map{b}:
       ranked_map{sort_map_entries(a), sort_map_entries(b)}
     case A.cypher_node{_} A.cypher_node{_}:
@@ -187,99 +169,94 @@ def classify_ranked(
     case _ _:
       ranked_null{}
 
+# a list's order after its first items: the earlier items' order, or this one
+def compare_after(before: Cmp, +order: Cmp) -> Cmp:
+  match before:
+    case EQ{}:
+      order
+    case _:
+      before
+
+# bytes, byte by byte, then by length (as lists of their integers would compare)
+def bytes_compare(left: List<&2, U32>, right: List<&2, U32>) -> Cmp:
+  match left right:
+    case Nil{} Nil{}:
+      EQ{}
+    case Nil{} _:
+      LT{}
+    case _ Nil{}:
+      GT{}
+    case x <> xs y <> ys:
+      compare_after(u32_compare(x, y), bytes_compare(xs, ys))
+
+def compare_ranked(ranked: CypherRankedValue) -> Cmp:
+  match ranked:
+    case ranked_null{}:
+      EQ{}
+    case ranked_bool{a, b}:
+      bool_compare(a, b)
+    case ranked_float{a, b}:
+      f32_compare(a, b)
+    case ranked_text{a, b}:
+      String.order(a, b)
+    case ranked_bytes{a, b}:
+      bytes_compare(a, b)
+    case ranked_map{a, b}:
+      String.order(
+        S.show_value(A.cypher_map{a}),
+        S.show_value(A.cypher_map{b})
+      )
+    case ranked_show{a, b}:
+      String.order(S.show_value(a), S.show_value(b))
+    case ranked_cmp{order}:
+      order
+
+def compare_rank_then(order: Cmp, +left: A.CypherValue, +right: A.CypherValue) -> Cmp:
+  match order:
+    case EQ{}:
+      compare_ranked(classify_ranked(left, right))
+    case _:
+      order
+
+# two values that are not both lists nor both paths: by rank, then within it
+def compare_scalar(+left: A.CypherValue, +right: A.CypherValue) -> Cmp:
+  compare_rank_then(u32_compare(value_rank(left), value_rank(right)), left, right)
+
+# A structural recursion on the left value. Lists (and paths) compare item by
+# item, then by length: the walk goes on with both rests, carrying the order of
+# the items so far (`before`, EQ to start), and stops at the first that differ.
 def compare_go(
-  +fuel: Nat,
   +left: A.CypherValue,
   +right: A.CypherValue,
-  mode: CypherCompareMode
+  before: Cmp
 ) -> Cmp:
-  match fuel:
-    case 0n:
-      EQ{}
-    case 1n+next_fuel:
-      match mode:
-        case compare_values_mode{}:
-          compare_go(
-            next_fuel,
-            left,
-            right,
-            compare_rank_after{u32_compare(value_rank(left), value_rank(right))}
-          )
-
-        case compare_rank_after{order}:
-          match order:
-            case LT{}:
-              LT{}
-            case GT{}:
-              GT{}
-            case EQ{}:
-              compare_go(
-                next_fuel,
-                left,
-                right,
-                compare_classified_mode{classify_ranked(left, right)}
-              )
-
-        case compare_classified_mode{ranked}:
-          match ranked:
-            case ranked_null{}:
-              EQ{}
-            case ranked_bool{a, b}:
-              bool_compare(a, b)
-            case ranked_float{a, b}:
-              f32_compare(a, b)
-            case ranked_text{a, b}:
-              String.order(a, b)
-            case ranked_list{a, b}:
-              compare_go(next_fuel, left, right, compare_lists_mode{a, b})
-            case ranked_map{a, b}:
-              String.order(
-                S.show_value(A.cypher_map{a}),
-                S.show_value(A.cypher_map{b})
-              )
-            case ranked_show{a, b}:
-              String.order(S.show_value(a), S.show_value(b))
-            case ranked_cmp{order}:
-              order
-
-        case compare_lists_mode{left_items, right_items}:
-          match left_items right_items:
-            case Nil{} Nil{}:
-              EQ{}
-            case Nil{} _:
-              LT{}
-            case _ Nil{}:
-              GT{}
-            case left_head <> left_rest right_head <> right_rest:
-              compare_go(
-                next_fuel,
-                left,
-                right,
-                compare_list_head_after{
-                  compare_go(
-                    next_fuel,
-                    left_head,
-                    right_head,
-                    compare_values_mode{}
-                  ),
-                  left_rest,
-                  right_rest,
-                }
-              )
-
-        case compare_list_head_after{order, left_rest, right_rest}:
-          match order:
-            case EQ{}:
-              compare_go(
-                next_fuel,
-                left,
-                right,
-                compare_lists_mode{left_rest, right_rest}
-              )
-            case LT{}:
-              LT{}
-            case GT{}:
-              GT{}
+  match left right:
+    case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
+      before
+    case A.cypher_list{Nil{}} A.cypher_list{_}:
+      compare_after(before, LT{})
+    case A.cypher_list{_} A.cypher_list{Nil{}}:
+      compare_after(before, GT{})
+    case A.cypher_list{x <> xs} A.cypher_list{y <> ys}:
+      match before:
+        case EQ{}:
+          compare_go(A.cypher_list{xs}, A.cypher_list{ys}, compare_go(x, y, EQ{}))
+        case _:
+          before
+    case A.cypher_path{Nil{}} A.cypher_path{Nil{}}:
+      before
+    case A.cypher_path{Nil{}} A.cypher_path{_}:
+      compare_after(before, LT{})
+    case A.cypher_path{_} A.cypher_path{Nil{}}:
+      compare_after(before, GT{})
+    case A.cypher_path{x <> xs} A.cypher_path{y <> ys}:
+      match before:
+        case EQ{}:
+          compare_go(A.cypher_path{xs}, A.cypher_path{ys}, compare_go(x, y, EQ{}))
+        case _:
+          before
+    case _ _:
+      compare_scalar(left, right)
 
 def compare_values(left: A.CypherValue, right: A.CypherValue) -> Cmp:
-  compare_go(4096n, left, right, compare_values_mode{})
+  compare_go(left, right, EQ{})
