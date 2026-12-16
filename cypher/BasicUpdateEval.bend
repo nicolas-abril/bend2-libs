@@ -247,7 +247,7 @@ def apply_set_property_row(
       R.eval_bind(
         A.CypherValue,
         CypherUpdateRowState,
-        E.eval(base, db, env, params, fuel),
+        E.eval(base, db, env, params),
         +target_value =>
           Bool.pick(
             R.CypherEval<CypherUpdateRowState>,
@@ -256,7 +256,7 @@ def apply_set_property_row(
             R.eval_bind(
               A.CypherValue,
               CypherUpdateRowState,
-              E.eval(value_expr, db, env, params, fuel),
+              E.eval(value_expr, db, env, params),
               +value =>
                 R.eval_bind(
                   CypherEntityRef,
@@ -560,14 +560,14 @@ def apply_set_item_row(
       R.eval_bind(
         A.CypherValue,
         CypherUpdateRowState,
-        E.eval(value, db, env, params, fuel),
+        E.eval(value, db, env, params),
         +result => apply_set_variable_result(variable, result, db, env)
       )
     case A.set_map_append{+variable, value}:
       R.eval_bind(
         A.CypherValue,
         CypherUpdateRowState,
-        E.eval(value, db, env, params, fuel),
+        E.eval(value, db, env, params),
         +result => apply_set_map_append_result(variable, result, db, env)
       )
     case A.set_labels{+variable, labels}:
@@ -614,7 +614,7 @@ def apply_set_item_row(
                   R.eval_bind(
                     A.CypherValue,
                     List<&2, String>,
-                    E.eval(value_expr, db, env, params, fuel),
+                    E.eval(value_expr, db, env, params),
                     labels_from_value
                   ),
                   labels =>
@@ -666,7 +666,7 @@ def apply_remove_item_row(
           R.eval_bind(
             A.CypherValue,
             CypherUpdateRowState,
-            E.eval(base, db, env, params, fuel),
+            E.eval(base, db, env, params),
             +target_value =>
               Bool.pick(
                 R.CypherEval<CypherUpdateRowState>,
@@ -800,7 +800,7 @@ def delete_exprs_go(
           R.eval_bind(
             A.CypherValue,
             R.CypherDatabase,
-            E.eval(expr, db, env, params, next_fuel),
+            E.eval(expr, db, env, params),
             value =>
               R.eval_bind(
                 R.CypherDatabase,

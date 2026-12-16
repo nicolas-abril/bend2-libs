@@ -87,7 +87,7 @@ def eval_args_go(
           R.eval_bind(
             A.CypherValue,
             List<&2, A.CypherValue>,
-            E.eval(expr, db, env, params, next_fuel),
+            E.eval(expr, db, env, params),
             value => eval_args_go(next_fuel, rest, db, env, params, value <> acc)
           )
 
@@ -156,7 +156,7 @@ def filter_procedure_outputs_go(
               R.eval_bind(
                 A.CypherValue,
                 List<&2, List<&2, R.CypherBinding>>,
-                E.eval(expr, db, env, params, next_fuel),
+                E.eval(expr, db, env, params),
                 value =>
                   filter_procedure_outputs_go(next_fuel, rest, yields, where_expr, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
               )

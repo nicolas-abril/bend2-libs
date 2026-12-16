@@ -862,7 +862,7 @@ def create_go(
                 case None{}:
                   create_go(next_fuel, params, create_node_predicate_mode{pattern, node, tasks, work})
                 case Some{expression}:
-                  create_go(next_fuel, params, create_node_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, reserved_id, node, tasks, work})
+                  create_go(next_fuel, params, create_node_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, reserved_id, node, tasks, work})
 
         case create_node_properties_after{result, pattern, reserved_id, node, tasks, work}:
           R.eval_bind(
@@ -891,7 +891,7 @@ def create_go(
                   +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), Some{node}, A.cypher_node{node} <> create_work_path(work)}
                   create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
                 case Some{expression}:
-                  create_go(next_fuel, params, create_node_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, node, tasks, work})
+                  create_go(next_fuel, params, create_node_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, node, tasks, work})
 
         case create_node_predicate_after{result, pattern, node, tasks, work}:
           R.eval_bind(
@@ -915,7 +915,7 @@ def create_go(
                 case None{}:
                   create_go(next_fuel, params, create_relationship_predicate_mode{pattern, relationship, tasks, work})
                 case Some{expression}:
-                  create_go(next_fuel, params, create_relationship_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, relationship, tasks, work})
+                  create_go(next_fuel, params, create_relationship_properties_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, relationship, tasks, work})
 
         case create_relationship_properties_after{result, pattern, relationship, tasks, work}:
           R.eval_bind(
@@ -944,7 +944,7 @@ def create_go(
                   +next_work : CypherCreateWork = cypher_create_work{create_work_db(work), create_work_env(work), create_work_next_node_id(work), create_work_next_relationship_id(work), create_work_current(work), A.cypher_relationship{relationship} <> create_work_path(work)}
                   create_go(next_fuel, params, create_tasks_mode{tasks, next_work})
                 case Some{expression}:
-                  create_go(next_fuel, params, create_relationship_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params, next_fuel), pattern, relationship, tasks, work})
+                  create_go(next_fuel, params, create_relationship_predicate_after{E.eval(expression, create_work_db(work), create_work_env(work), params), pattern, relationship, tasks, work})
 
         case create_relationship_predicate_after{result, pattern, relationship, tasks, work}:
           R.eval_bind(

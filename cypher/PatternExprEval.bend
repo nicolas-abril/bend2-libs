@@ -180,7 +180,7 @@ def project_kept(
       R.eval_bind(
         A.CypherValue,
         List<&2, A.CypherValue>,
-        E.eval(projection, db, env, params, fuel),
+        E.eval(projection, db, env, params),
         projected => R.eval_ok{projected <> acc}
       )
     case False{}:
@@ -208,7 +208,7 @@ def project_pattern_matches_go(
               R.eval_bind(
                 A.CypherValue,
                 List<&2, A.CypherValue>,
-                E.eval(projection, db, env, params, next_fuel),
+                E.eval(projection, db, env, params),
                 value => project_pattern_matches_go(
                   next_fuel,
                   rest,
@@ -223,7 +223,7 @@ def project_pattern_matches_go(
               R.eval_bind(
                 A.CypherValue,
                 List<&2, A.CypherValue>,
-                E.eval(expr, db, env, params, next_fuel),
+                E.eval(expr, db, env, params),
                 value =>
                   R.eval_bind(
                       List<&2, A.CypherValue>,
@@ -303,7 +303,7 @@ def eval_pattern_expression(
     case A.expr_pattern_comprehension{_, pattern, where_expr, projection}:
       eval_pattern_comprehension(pattern, where_expr, projection, db, env, params, fuel)
     case _:
-      E.eval(expr, db, env, params, fuel)
+      E.eval(expr, db, env, params)
 
 # --- shortestPath(pattern) / allShortestPaths(pattern) as expressions ----------------
 # The pattern's paths in the row (its first part, as a shortestPath part bound
@@ -661,7 +661,7 @@ def subst_go(
                 List<&2, A.CypherExpr>,
                 A.CypherValue,
                 subst_go(~hook, next_fuel, db, params, subst_args{[where_or_true(where_expr)], item_env, Nil{}}),
-                done => E.eval(first_expr(done), db, item_env, params, next_fuel)
+                done => E.eval(first_expr(done), db, item_env, params)
               )
               subst_go(~hook, next_fuel, db, params, subst_elem_after{keep, variable, item, rest, where_expr, projection, env, acc})
         case subst_elem_after{keep, +variable, +item, +items, +where_expr, +projection, +env, +acc}:
@@ -690,7 +690,7 @@ def subst_go(
                 List<&2, A.CypherExpr>,
                 A.CypherValue,
                 subst_go(~hook, next_fuel, db, params, subst_args{[where_or_true(where_expr)], row, Nil{}}),
-                done => E.eval(first_expr(done), db, row, params, next_fuel)
+                done => E.eval(first_expr(done), db, row, params)
               )
               subst_go(~hook, next_fuel, db, params, subst_row_after{keep, row, rest, where_expr, projection, acc})
         case subst_row_after{keep, +row, +rows, +where_expr, +projection, +acc}:
@@ -719,9 +719,9 @@ def subst_go(
           )
         case subst_elem_project{+variable, +item, +items, +where_expr, +projection, +env, +acc}:
           +item_env : List<&2, R.CypherBinding> = R.cypher_binding{variable, item} <> env
-          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], item_env, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, item_env, params, next_fuel), value => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, value <> acc}) ) )
+          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], item_env, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, item_env, params), value => subst_go(~hook, next_fuel, db, params, subst_elems{variable, items, where_expr, projection, env, value <> acc}) ) )
         case subst_row_project{+row, +rows, +where_expr, +projection, +acc}:
-          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], row, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, row, params, next_fuel), value => subst_go(~hook, next_fuel, db, params, subst_rows{rows, where_expr, projection, value <> acc}) ) )
+          R.eval_bind( List<&2, A.CypherExpr>, List<&2, A.CypherExpr>, subst_go(~hook, next_fuel, db, params, subst_args{[projection], row, Nil{}}), done => R.eval_bind( A.CypherValue, List<&2, A.CypherExpr>, E.eval(first_expr(done), db, row, params), value => subst_go(~hook, next_fuel, db, params, subst_rows{rows, where_expr, projection, value <> acc}) ) )
         case subst_expr{+e, +env}:
           match e:
             case A.expr_pattern{_}:
@@ -773,7 +773,7 @@ def subst_go(
                 done => R.eval_bind(
                   A.CypherValue,
                   List<&2, A.CypherExpr>,
-                  E.eval(first_expr(done), db, env, params, next_fuel),
+                  E.eval(first_expr(done), db, env, params),
                   list_value => R.eval_bind(
                     List<&2, A.CypherValue>,
                     List<&2, A.CypherExpr>,
@@ -792,7 +792,7 @@ def subst_go(
                 done => R.eval_bind(
                   A.CypherValue,
                   List<&2, A.CypherExpr>,
-                  E.eval(first_expr(done), db, env, params, next_fuel),
+                  E.eval(first_expr(done), db, env, params),
                   list_value => R.eval_bind(
                     List<&2, A.CypherValue>,
                     List<&2, A.CypherExpr>,

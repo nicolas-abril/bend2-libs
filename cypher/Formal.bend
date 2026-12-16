@@ -11,7 +11,7 @@
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
 # IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), =, <>, IN (FormalEq.bend), <, <=, >, >= on
 # integers and on strings (FormalOrder.bend), e[e'] and slices
-# (FormalIndex.bend), explicit lists, explicit maps with distinct keys, and e.k.
+# (FormalIndex.bend), explicit lists, explicit maps, and e.k.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
@@ -150,13 +150,13 @@ def v_cons(head: Maybe<&2, A.CypherValue>, tail: Maybe<&2, A.CypherValue>) -> Ma
     case _ _:
       None{}
 
-# map((k, w), pairs...), where k is not a key of the other pairs (the rule
-# for distinct keys; a repeated key keeps its last occurrence in the paper,
-# and is left undefined here)
+# map((k, w), pairs...) where pairs are the later pairs, already kept: only
+# the last occurrence of a repeated key is kept, so a key the later pairs have
+# drops this one
 def v_put(+k: String, value: Maybe<&2, A.CypherValue>, tail: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
   match value tail:
     case Some{w} Some{A.cypher_map{+pairs}}:
-      Bool.pick(Maybe<&2, A.CypherValue>, pairs_has(k, pairs), None{}, Some{A.cypher_map{A.cypher_map_entry{k, w} <> pairs}})
+      Bool.pick(Maybe<&2, A.CypherValue>, pairs_has(k, pairs), Some{A.cypher_map{pairs}}, Some{A.cypher_map{A.cypher_map_entry{k, w} <> pairs}})
     case _ _:
       None{}
 

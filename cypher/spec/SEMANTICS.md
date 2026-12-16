@@ -130,8 +130,8 @@ evaluator returns each value that semantics defines; `FormalProof.bend` proves
 it (`bend cypher/FormalProof.bend --verdict`). It covers values, variables,
 function calls (the arguments' values, in order, given to the evaluator's own
 function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS, the orderings `<`, `<=`, `>`, `>=` on integers
-and on strings, explicit lists, explicit maps with
-distinct keys, and `e.k` (a node's or relationship's properties are read from
+and on strings, explicit lists, explicit maps (a
+repeated key keeps its last occurrence, as the paper says), and `e.k` (a node's or relationship's properties are read from
 the value, as it was when read from the graph). Also list indexing `e[e']` and slices without
 a step, for lists shorter than 2^32 elements (the evaluator counts a list's
 length in 32 bits). And `=`, `<>` and IN (three-valued, on integers,

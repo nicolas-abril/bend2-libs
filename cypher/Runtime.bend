@@ -266,6 +266,14 @@ def map_get(
     case A.cypher_map_entry{entry_key, value} <> rest:
       Bool.pick(Maybe<&2, A.CypherValue>, String.eq(key, entry_key), Some{value}, map_get(key, rest))
 
+# whether a key is among a map's entries
+def map_has(+key: String, entries: List<&2, A.CypherMapEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case A.cypher_map_entry{entry_key, _} <> rest:
+      Bool.pick(Bool, String.eq(key, entry_key), True{}, map_has(key, rest))
+
 def map_entries_without_null(+entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntry>:
   match entries:
     case Nil{}:

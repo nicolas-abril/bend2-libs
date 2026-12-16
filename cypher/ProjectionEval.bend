@@ -395,9 +395,9 @@ def projection_eval_aggregate_one(
       List<&2, List<&2, R.CypherBinding>>,
       A.CypherValue,
       projection_bind_argument_go(~hook, argument, source_rows, db, params, fuel, Nil{}),
-      bound => E.eval_aggregate(name, distinct, Some{A.expr_variable{projection_argument_name()}}, bound, db, params, fuel)
+      bound => E.eval_aggregate(name, distinct, Some{A.expr_variable{projection_argument_name()}}, bound, db, params)
     ),
-    E.eval_aggregate(name, distinct, Some{argument}, source_rows, db, params, fuel)
+    E.eval_aggregate(name, distinct, Some{argument}, source_rows, db, params)
   )
 
 def projection_eval_aggregate_call(
@@ -417,7 +417,7 @@ def projection_eval_aggregate_call(
         R.CypherEval<A.CypherValue>,
         projection_percentile_name(name),
         R.eval_error{R.runtime_function_arity{name, 2, 0}},
-        E.eval_aggregate(name, distinct, None{}, source_rows, db, params, fuel)
+        E.eval_aggregate(name, distinct, None{}, source_rows, db, params)
       )
     case [argument]:
       Bool.pick(
@@ -433,8 +433,8 @@ def projection_eval_aggregate_call(
         R.eval_bind(
           A.CypherValue,
           A.CypherValue,
-          E.eval(percentile_expr, db, env, params, fuel),
-          percentile => E.eval_percentile(name, distinct, Some{argument}, percentile, source_rows, db, params, fuel)
+          E.eval(percentile_expr, db, env, params),
+          percentile => E.eval_percentile(name, distinct, Some{argument}, percentile, source_rows, db, params)
         ),
         R.eval_error{R.runtime_function_arity{name, 1, 2}}
       )
@@ -485,7 +485,7 @@ def projection_aggregates_substituted(
     case 1n+f:
       match expr:
         case A.expr_count_star{}:
-          projection_literal_of(E.eval_aggregate("count", False{}, None{}, source_rows, db, params, f))
+          projection_literal_of(E.eval_aggregate("count", False{}, None{}, source_rows, db, params))
         case A.expr_function{+name, args, +distinct}:
           Bool.pick(
             R.CypherEval<A.CypherExpr>,
@@ -1199,7 +1199,7 @@ def projection_go(
             case None{}:
               projection_go(~hook, next_fuel, db, params, projection_limit{projection, limit_expr, rows, 0})
             case Some{expr}:
-              projection_go(~hook, next_fuel, db, params, projection_skip_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), limit_expr, rows, 0})
+              projection_go(~hook, next_fuel, db, params, projection_skip_after{projection, E.eval(expr, db, Nil{}, params), limit_expr, rows, 0})
 
         case projection_skip_after{projection, result, limit_expr, rows, skip}:
           match result:
@@ -1220,7 +1220,7 @@ def projection_go(
             case None{}:
               projection_go(~hook, next_fuel, db, params, projection_page{projection, skip, None{}, rows})
             case Some{expr}:
-              projection_go(~hook, next_fuel, db, params, projection_limit_after{projection, E.eval(expr, db, Nil{}, params, next_fuel), rows, skip})
+              projection_go(~hook, next_fuel, db, params, projection_limit_after{projection, E.eval(expr, db, Nil{}, params), rows, skip})
 
         case projection_limit_after{projection, result, rows, skip}:
           match result:
