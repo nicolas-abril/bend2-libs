@@ -152,8 +152,12 @@ def dw_after(y: W.Wz, +inb: U64.U64, eof: Bool, +z: List<&2, U32>, +zn: U64.U64,
     case W.Wz{br, out, pos, ph, last}:
       match ph:
         case W.PEnd{}:
-          +p = pos
-          dw_end(get_bytes(U32.to_nat(p), Gb{out, []}, 0), br, inb, base, acc)
+          match last:
+            case True{}:
+              +p = pos
+              dw_end(get_bytes(U32.to_nat(p), Gb{out, []}, 0), br, inb, base, acc)
+            case False{}:
+              DEnd{acc, False{}, U64.zero()}
         case W.PFull{q}:
           +p = pos
           dw_full(get_bytes(U32.to_nat(p), Gb{out, []}, 0), br, p, W.PFull{q}, last, inb, eof, ss, base, acc)

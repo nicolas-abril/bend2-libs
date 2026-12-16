@@ -14,7 +14,7 @@ PROJ = {PU: ('Wg.rA', 0), PB: ('Wg.mA', 0), 'D.Br': ('Wg.bA', 0), BU: ('Wg.pA', 
         'Array<U32> & C.Xs': ('uA', 0), 'Fa.Fz': ('', 0), 'Fa.Fe': ('', 0), 'F.Fd': ('kA', 0), 'F.Pr': ('pA', 0), 'F.Sc': ('cA', 0), 'F.Hd': ('hA', 0)}
 DO = [('Fa', 'rf_got refill'), ('Fa', 'fz_copied'), ('Ln', 'fz_dist fz_dent fz_dref fz_len fz_sym fz_look fz_ref !loop sl_copied dist_fin dist_sym len_fin sym_run sym_step code_step !stop fl_in fl_try fl_inf fl_run fl_loop codes'),
       ('P', 'st_put st_byte st_copy st_word st_word_at st_words'),
-      ('W', 'avail wh_go wh_left wh_stored wd_dist wd_tables wd_body wd_hclen wd_hdist wd_hlit wh_run wh_head wc_of ws_of sl_head sl_keep sl_hd sl_last'),
+      ('W', 'avail bad wh_go wh_nlen wh_left wh_stored wd_dist wd_tables wd_body wd_hclen wd_hdist wd_nlit wd_hlit wh_run wh_type wh_head wc_of ws_of sl_head sl_keep sl_hd sl_last'),
       ('P', 'wc_run sl_huf ws_run sl_sto'), ('SG', 'at_stop seg_pre st_go start_at'), ('P', 'seg'),
       ('Rr', 'at_byte hd_scan hd_hc hd_ok hd_fits hd_magic hd_at st_hdr'), ('F', 'b32_hi b32_lo bits32'),
       ('C', 'sl_put gr_go gr_go0 gr_bits mb_no mb_ok mb_rd mb_size mb_crc gr_at gr_of seg_gr unview'),

@@ -19,6 +19,21 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ../../proof-kit/divmod.bend as DM
 
+# a fixed or stored block's header is no BTYPE 11
+def hty.fx(+fin: Bool) -> {U32.is_lt(Hb.hfx(fin), 6) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def hty.st(+fin: Bool) -> {U32.is_lt(D.b2u(fin), 6) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 # Exported: a header slice over a fixed block's 3 bits leaves the reader
 # past them, in the fixed tables' Huffman phase
 def WFX(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(d)) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +fin: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv: {Hb.rview(rs, E, r) == S.app(S.bitsn(3n, Hb.hfx(fin)), R) : List<&2, Bool>}, -out: Array<U32>, +pos: U32) -> {W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos) == W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin} : W.Wz}:
@@ -28,9 +43,11 @@ def WFX(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +e2 = Equal.cong(Bool, W.Wz, b => W.wh_run(b, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), U32.is_eq(U32.shrn(X, 1n), 0), False{}, Hb.hfx.f0(fin))
   +e3 = Equal.cong(Bool, W.Wz, b => W.wh_run(False{}, b, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), U32.is_eq(U32.shrn(X, 1n), 1), True{}, Hb.hfx.f1(fin))
   +e4 = Equal.cong(Bool, W.Wz, b => W.wh_run(False{}, True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, b), U32.is_eq(U32.and(X, 1), 1), fin, Hb.hfx.f2(fin))
+  +et = Equal.cong(Bool, W.Wz, b => W.wh_type(b, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), U32.is_lt(X, 6), True{}, hty.fx(fin))
   Equal.trans(W.Wz, W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos), W.wh_head((Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), out, pos), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin}, e1,
+   Equal.trans(W.Wz, W.wh_type(U32.is_lt(X, 6), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), W.wh_type(True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin}, et,
     Equal.trans(W.Wz, W.wh_run(U32.is_eq(U32.shrn(X, 1n), 0), U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(False{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin}, e2,
-      Equal.trans(W.Wz, W.wh_run(False{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(False{}, True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin}, e3, e4)))
+      Equal.trans(W.Wz, W.wh_run(False{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(False{}, True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.Wz{Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, W.PHuf{D.fixed_rich()}, fin}, e3, e4))))
 
 # Huffman slices
 # --------------
@@ -206,7 +223,7 @@ def SLH(+fast: Bool, -br: D.Br, +bud: U32, -out: Array<U32>, +pos: U32, -hs: D.H
 # Exported: a stored block's header past its 3 bits: align, LEN, NLEN; the
 # reader then empty (as stored.bend's st.ok), in the stored phase with LEN
 # bytes to go (or before the next header if LEN is 0)
-def WST(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +E: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hb1: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hb2: {Nat.is_lt(Nat.add(4n, Rd.mP(So.o1(rs, pos, buf, cnt, P, C))), Lk.Bd(d)) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(So.o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}, -out: Array<U32>, +at: U32, +last: Bool) -> {W.wh_stored(D.br_bitsx(16n, D.br_align(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt})), out, at, last) == W.wh_go(U32.is_eq(So.slen(rs, pos, buf, cnt, P, C), 0), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(So.o2(rs, pos, buf, cnt, P, C)), n, 0, 0}, out, at, So.slen(rs, pos, buf, cnt, P, C), last) : W.Wz}:
+def WST(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +pos: U32, +buf: U32, +cnt: U32, +E: Nat, +P: Nat, +C: Nat, +hP: {U32.to_nat(pos) == P : Nat}, +hC: {U32.to_nat(cnt) == C : Nat}, +hz: {U32.shrn(buf, C) == 0 : U32}, +hC33: {Nat.is_lt(C, 33n) == True{} : Bool}, +hb1: {Nat.is_lt(Nat.add(4n, P), Lk.Bd(d)) == True{} : Bool}, +hE1: {Nat.is_lt(Nat.add(4n, P), 1n+E) == True{} : Bool}, +hb2: {Nat.is_lt(Nat.add(4n, Rd.mP(So.o1(rs, pos, buf, cnt, P, C))), Lk.Bd(d)) == True{} : Bool}, +hE2: {Nat.is_lt(Nat.add(4n, Rd.mP(So.o1(rs, pos, buf, cnt, P, C))), 1n+E) == True{} : Bool}, +hN: {U32.is_eq(U32.and(Rd.mbuf(So.o2(rs, pos, buf, cnt, P, C)), Rd.mask(16n)), U32.xor(So.slen(rs, pos, buf, cnt, P, C), 65535)) == True{} : Bool}, -out: Array<U32>, +at: U32, +last: Bool) -> {W.wh_stored(D.br_bitsx(16n, D.br_align(D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf, cnt})), out, at, last) == W.wh_go(U32.is_eq(So.slen(rs, pos, buf, cnt, P, C), 0), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(So.o2(rs, pos, buf, cnt, P, C)), n, 0, 0}, out, at, So.slen(rs, pos, buf, cnt, P, C), last) : W.Wz}:
   +r = U32.to_nat(U32.mod(cnt, 8))
   +buf1 = U32.shrn(buf, r)
   +cnt1 = (cnt - U32.mod(cnt, 8) : U32)
@@ -240,7 +257,9 @@ def WST(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
     Equal.cong(D.Br & U32, W.Wz, x => W.wh_stored(x, out, at, last), D.br_bitsx(16n, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), pos, n, buf1, cnt1}), (D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(a), n, buf2, cnt2}, lenv), e1),
     Equal.trans(W.Wz, W.wh_left(D.br_bitsx(16n, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(a), n, buf2, cnt2}), out, at, lenv, last), W.wh_left((D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, nlen), out, at, lenv, last), W.wh_go(U32.is_eq(lenv, 0), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, out, at, lenv, last),
       Equal.cong(D.Br & U32, W.Wz, x => W.wh_left(x, out, at, lenv, last), D.br_bitsx(16n, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(a), n, buf2, cnt2}), (D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, nlen), e2),
-      Equal.cong(D.Br, W.Wz, x => W.wh_go(U32.is_eq(lenv, 0), x, out, at, lenv, last), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, e3)))
+      Equal.trans(W.Wz, W.wh_nlen(U32.is_eq(nlen, U32.xor(lenv, 65535)), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, out, at, lenv, last), W.wh_nlen(True{}, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, out, at, lenv, last), W.wh_go(U32.is_eq(lenv, 0), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, out, at, lenv, last),
+        Equal.cong(Bool, W.Wz, c => W.wh_nlen(c, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, out, at, lenv, last), U32.is_eq(nlen, U32.xor(lenv, 65535)), True{}, hN),
+        Equal.cong(D.Br, W.Wz, x => W.wh_go(U32.is_eq(lenv, 0), x, out, at, lenv, last), D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, U32.shrn(Rd.mbuf(b), 16n), (Rd.mcnt(b) - U32.from_nat(16n) : U32)}, D.Br{Arr.AR.toArr(Pk.packr(d, rs)), Rd.mpos(b), n, 0, 0}, e3))))
 
 # Exported: m bytes of a stored block (stored.bend's tail.ok): the reader
 # m bytes on, the bytes on the history, left - m to go
@@ -278,5 +297,7 @@ def WSH(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +e1 = Equal.cong(D.Br & U32, W.Wz, y => W.wh_head(y, out, pos), D.br_bits(3n, Hb.BR(d, rs, n, r)), (Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), bte)
   +e2 = Equal.cong(Bool, W.Wz, b => W.wh_run(b, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), U32.is_eq(U32.shrn(X, 1n), 0), True{}, sb.f0(fin))
   +e3 = Equal.cong(Bool, W.Wz, b => W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, b), U32.is_eq(U32.and(X, 1), 1), fin, sb.f2(fin))
+  +et = Equal.cong(Bool, W.Wz, b => W.wh_type(b, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), U32.is_lt(X, 6), True{}, hty.st(fin))
   Equal.trans(W.Wz, W.sl_head(True{}, Hb.BR(d, rs, n, r), out, pos), W.wh_head((Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), X), out, pos), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), e1,
-    Equal.trans(W.Wz, W.wh_run(U32.is_eq(U32.shrn(X, 1n), 0), U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), e2, e3))
+   Equal.trans(W.Wz, W.wh_type(U32.is_lt(X, 6), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), W.wh_type(True{}, Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, X), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), et,
+    Equal.trans(W.Wz, W.wh_run(U32.is_eq(U32.shrn(X, 1n), 0), U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, U32.is_eq(U32.and(X, 1), 1)), W.wh_run(True{}, U32.is_eq(U32.shrn(X, 1n), 1), Hb.BR(d, rs, n, Hb.rk(rs, 3n, 3n, r)), out, pos, fin), e2, e3)))

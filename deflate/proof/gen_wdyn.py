@@ -66,6 +66,26 @@ wproofs = [
     cong("D.Huf", "W.Wz", lam(END(HF9, "z")), C["hb5"], HF5, "hbD"),
 ]
 assert wterms[4] == "W.wd_hlit(D.br_bits(5n, %s), %s, at, fin)" % (BR1, OUTA), wterms[4]
+# the checks (window.bend's wh_type, wd_nlit) pass: BTYPE 10 is no 11,
+# HLIT at most 29 (nl < 287: stream.bend's bx)
+assert wterms[2] == "W.wh_head((%s, hdx(fin)), %s, at)" % (BR1, OUTA) and wproofs[2] == "{==}"
+WT = "W.wh_type(%%s, %s, %s, at, hdx(fin))" % (BR1, OUTA)
+wterms[3:3] = [WT % "True{}"]
+wproofs[2:3] = [cong("Bool", "W.Wz", lam(WT % "z"), "U32.is_lt(hdx(fin), 6)", "True{}", "hty.dy(fin)"), "{==}"]
+k = [i for i, t in enumerate(wterms) if t.startswith("W.wd_hlit((")]
+assert len(k) == 1 and wterms[k[0] + 1].startswith("W.wd_hdist(") and wproofs[k[0]] == "{==}", (k, wproofs[k[0]])
+k = k[0]
+HL = wterms[k]
+pre = "W.wd_hlit(("
+suf = "), %s, at, fin)" % OUTA
+assert HL.endswith(suf)
+inner = HL[len(pre):-len(suf)]
+VV = "U32.from_nat(Nat.sub(nl, 257n))"
+assert inner.endswith(", " + VV), inner[-80:]
+BR2 = inner[:-len(", " + VV)]
+WN = "W.wd_nlit(%%s, %s, %s, %s, at, fin)" % (BR2, VV, OUTA)
+wterms[k + 1:k + 1] = [WN % "True{}"]
+wproofs[k:k + 1] = [cong("Bool", "W.Wz", lam(WN % "z"), "U32.is_lt(%s, 30)" % VV, "True{}", "hl30(nl, h287)"), "{==}"]
 # WDK=k (bisecting): the chain cut at term k, as gen_hdyn's DBK=k
 NAME = "WDH"
 if os.environ.get("WDK"):
@@ -92,7 +112,7 @@ def split_params(p):
     return res
 
 
-params = split_params(DBP)
+params = split_params(DBP) + ["+h287: {Nat.is_lt(nl, 287n) == True{} : Bool}"]
 pname = lambda p: p.split(":", 1)[0].strip().lstrip("+-")
 # hdyn's names, qualified
 hd = open(os.path.join(HERE, "hdyn.bend")).read()
@@ -172,6 +192,22 @@ def run.wdy(+fin: Bool, -br: D.Br, -out: Array<U32>, +pos: U32) -> {W.wh_run(U32
       {==}
     case False{}:
       {==}
+
+# a dynamic block's header is no BTYPE 11
+def hty.dy(+fin: Bool) -> {U32.is_lt(Hd.hdx(fin), 6) == True{} : Bool}:
+  match fin:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# HLIT (nl - 257) is at most 29 when nl < 287
+def hl30(+nl: Nat, +h: {Nat.is_lt(nl, 287n) == True{} : Bool}) -> {U32.is_lt(U32.from_nat(Nat.sub(nl, 257n)), 30) == True{} : Bool}:
+  +k = Nat.sub(nl, 257n)
+  +hk = Hd.subk.lt(257n, nl, 30n, {==}, h)
+  +ek = Hd.fnk(k, Arr.BP.lt.trans(k, 30n, 40n, hk, {==}))
+  Equal.trans(Bool, U32.is_lt(U32.from_nat(k), 30), Nat.is_lt(U32.to_nat(U32.from_nat(k)), 30n), True{}, Arr.AR.u32.lt(U32.from_nat(k), 30),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat(U32.from_nat(k)), 30n), Nat.is_lt(k, 30n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 30n), U32.to_nat(U32.from_nat(k)), k, ek), hk))
 
 # Exported: a header slice over a well-formed dynamic-Huffman block's
 # header (hdyn's dbw; the view is the header's bits, then rest) leaves the reader past the run-length tokens (r6, as

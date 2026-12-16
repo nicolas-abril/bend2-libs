@@ -365,6 +365,14 @@ def mem_end(br: D.Br, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: 
     case D.Br{a, bp, n, buf, bc}:
       Rd{at_byte(a, (bp - (bc >> 3n) : U32), n, out, pos), crc, cnt, total, pos, ATrl{}, eof, RGo{}}
 
+# the stream ended (last), or was found invalid (W.bad: not last)
+def mem_fin(last: Bool, br: D.Br, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
+  match last:
+    case True{}:
+      mem_end(br, out, pos, crc, cnt, total, eof)
+    case False{}:
+      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+
 def mem_ph(ph: W.Ph, br: D.Br, out: Array<U32>, +pos: U32, last: Bool, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
   match ph:
     case W.PFull{q}:
@@ -372,7 +380,7 @@ def mem_ph(ph: W.Ph, br: D.Br, out: Array<U32>, +pos: U32, last: Bool, +crc: U32
     case W.PIn{q}:
       Rd{W.Wz{br, out, pos, W.PIn{q}, last}, crc, cnt, total, pos, AMem{}, eof, rin(eof)}
     case W.PEnd{}:
-      mem_end(br, out, pos, crc, cnt, total, eof)
+      mem_fin(last, br, out, pos, crc, cnt, total, eof)
     case W.PHead{}:
       Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
     case W.PHuf{hs}:

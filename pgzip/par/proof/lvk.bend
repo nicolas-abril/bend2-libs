@@ -404,6 +404,9 @@ def W_avail.v(-A: Array<U32>, br: D.Br, +eof: Bool, +hA0: {Wg.bA(br) == A : Arra
       +av = D.pick(U32.is_lt(p, nn), (nn - p : U32), 0)
       Lb.RET(D.Br & U32, v => {Wg.pA(v) == A : Array<U32>}, (D.Br{a, p, nn, buf, cnt}, D.pick(eof, D.pick(U32.is_lt((nn + 8 : U32), p), 0, (av + 64 : U32)), av)), hA0)
 
+def W_bad.v(-A: Array<U32>, br: D.Br, out: Array<U32>, +pos: U32, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.bad(br, out, pos)):
+  Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PEnd{}, False{}}, hA0)
+
 def W_wh_go.v(-A: Array<U32>, empty: Bool, br: D.Br, out: Array<U32>, +pos: U32, +len: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_go(empty, br, out, pos, len, last)):
   match empty:
     case True{}:
@@ -411,10 +414,18 @@ def W_wh_go.v(-A: Array<U32>, empty: Bool, br: D.Br, out: Array<U32>, +pos: U32,
     case False{}:
       Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PSto{len}, last}, hA0)
 
+def W_wh_nlen.v(-A: Array<U32>, ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +len: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_nlen(ok, br, out, pos, len, last)):
+  match ok:
+    case True{}:
+      W_wh_go.v(A, U32.is_eq(len, 0), br, out, pos, len, last, hA0)
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
 def W_wh_left.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +len: U32, +last: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_left(r, out, pos, len, last)):
   match r:
     case (br, +nlen):
-      W_wh_go.v(A, U32.is_eq(len, 0), br, out, pos, len, last, hA0)
+      +nl = nlen
+      W_wh_nlen.v(A, U32.is_eq(nl, U32.xor(len, 65535)), br, out, pos, len, last, hA0)
 
 def W_wh_stored.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_stored(r, out, pos, last)):
   match r:
@@ -448,10 +459,18 @@ def W_wd_hdist.v(-A: Array<U32>, r: D.Br & U32, +nlit: U32, out: Array<U32>, +po
     case (br, +hdist):
       Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s19 => W.wd_hclen(s19, nlit, (hdist + 1 : U32), out, pos, last), D.br_bits(4n, br), UP(D.Br & U32, Wg.pA, D.br_bits(4n, br), Wg.bA(br), A, Wg.Q.br_bits(4n, br), hA0), s19 => k19 => W_wd_hclen.v(A, s19, nlit, (hdist + 1 : U32), out, pos, last, k19))
 
+def W_wd_nlit.v(-A: Array<U32>, ok: Bool, br: D.Br, +hlit: U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_nlit(ok, br, hlit, out, pos, last)):
+  match ok:
+    case True{}:
+      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s20 => W.wd_hdist(s20, (hlit + 257 : U32), out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s20 => k20 => W_wd_hdist.v(A, s20, (hlit + 257 : U32), out, pos, last, k20))
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
 def W_wd_hlit.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wd_hlit(r, out, pos, last)):
   match r:
     case (br, +hlit):
-      Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s20 => W.wd_hdist(s20, (hlit + 257 : U32), out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s20 => k20 => W_wd_hdist.v(A, s20, (hlit + 257 : U32), out, pos, last, k20))
+      +h = hlit
+      W_wd_nlit.v(A, U32.is_lt(h, 30), br, h, out, pos, last, hA0)
 
 def W_wh_run.v(-A: Array<U32>, stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, +last: Bool, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_run(stored, fixed, br, out, pos, last)):
   match stored, fixed:
@@ -462,11 +481,18 @@ def W_wh_run.v(-A: Array<U32>, stored: Bool, fixed: Bool, br: D.Br, out: Array<U
     case False{}, False{}:
       Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s23 => W.wd_hlit(s23, out, pos, last), D.br_bits(5n, br), UP(D.Br & U32, Wg.pA, D.br_bits(5n, br), Wg.bA(br), A, Wg.Q.br_bits(5n, br), hA0), s23 => k23 => W_wd_hlit.v(A, s23, out, pos, last, k23))
 
+def W_wh_type.v(-A: Array<U32>, ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +h: U32, +hA0: {Wg.bA(br) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_type(ok, br, out, pos, h)):
+  match ok:
+    case True{}:
+      W_wh_run.v(A, U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, out, pos, U32.is_eq((h .&. 1 : U32), 1), hA0)
+    case False{}:
+      W_bad.v(A, br, out, pos, hA0)
+
 def W_wh_head.v(-A: Array<U32>, r: D.Br & U32, out: Array<U32>, +pos: U32, +hA0: {Wg.pA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wh_head(r, out, pos)):
   match r:
     case (br, +hd):
       +h = hd
-      W_wh_run.v(A, U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, out, pos, U32.is_eq((h .&. 1 : U32), 1), hA0)
+      W_wh_type.v(A, U32.is_lt(h, 6), br, out, pos, h, hA0)
 
 def W_wc_of.v(-A: Array<U32>, cd: D.Cd, +hA0: {dA(cd) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, W.wc_of(cd)):
   match cd:

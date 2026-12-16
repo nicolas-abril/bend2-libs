@@ -260,7 +260,7 @@ def bstk(br: D.Br) -> Bool:
       Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc))
 
 # mem_new's end: the reader as it was, or at a byte
-def MCS(r: Array<U32> & U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, ph: W.Ph, +pos: U32, -last: Bool, +cnt: U32, +total: U32, eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +h: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}) -> {Lp.stk(C.Ch{C.alive(Rr.mem_crc(r, D.Br{a, bp, n, buf, bc}, ph, pos, last, cnt, total, eof)), em, oc}) == False{} : Bool}:
+def MCS(r: Array<U32> & U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, ph: W.Ph, +pos: U32, +last: Bool, +cnt: U32, +total: U32, eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +h: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}) -> {Lp.stk(C.Ch{C.alive(Rr.mem_crc(r, D.Br{a, bp, n, buf, bc}, ph, pos, last, cnt, total, eof)), em, oc}) == False{} : Bool}:
   match r:
     case (o, +crc):
       match ph:
@@ -273,7 +273,11 @@ def MCS(r: Array<U32> & U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: 
             case False{}:
               h
         case W.PEnd{}:
-          Nt.lt0(Ta.d8(U32.to_nat((bp - (bc >> 3n) : U32))))
+          match last:
+            case True{}:
+              Nt.lt0(Ta.d8(U32.to_nat((bp - (bc >> 3n) : U32))))
+            case False{}:
+              h
         case W.PHead{}:
           h
         case W.PHuf{hs}:
@@ -281,7 +285,7 @@ def MCS(r: Array<U32> & U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: 
         case W.PSto{left}:
           h
 
-def AN.K(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +h: {bstk(br) == False{} : Bool}) -> {Lp.stk(C.Ch{C.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof)), em, oc}) == False{} : Bool}:
+def AN.K(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +h: {bstk(br) == False{} : Bool}) -> {Lp.stk(C.Ch{C.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof)), em, oc}) == False{} : Bool}:
   match br:
     case D.Br{a, +bp, +n, +buf, +bc}:
       MCS(Crc32.fast(o, from, (pos - from : U32), crc), a, bp, n, buf, bc, ph, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), eof, em, oc, h)

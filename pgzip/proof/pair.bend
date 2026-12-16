@@ -56,9 +56,17 @@ def h.wh_go(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, empty: Bool, br: D.Br, a: 
     case False{}:
       ih(P2.Wz2{br, a, b, pos, W.PSto{len}, last})
 
+def h.wh_nlen(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, br: D.Br, a: Array<U32>, b: Array<U32>, +pos: U32, +len: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_nlen(ok, br, a, pos, len, last), b)) == R(W.wh_nlen(ok, br, b, pos, len, last)) : T}:
+  match ok:
+    case True{}:
+      h.wh_go(T, L, R, U32.is_eq(len, 0), br, a, b, pos, len, last, ih)
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
 def h.wh_left(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, a: Array<U32>, b: Array<U32>, +pos: U32, +len: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_left(r, a, pos, len, last), b)) == R(W.wh_left(r, b, pos, len, last)) : T}:
   (br, nlen) = r
-  h.wh_go(T, L, R, U32.is_eq(len, 0), br, a, b, pos, len, last, ih)
+  +nl = nlen
+  h.wh_nlen(T, L, R, U32.is_eq(nl, U32.xor(len, 65535)), br, a, b, pos, len, last, ih)
 
 def h.wh_stored(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_stored(r, a, pos, last), b)) == R(W.wh_stored(r, b, pos, last)) : T}:
   (br, len) = r
@@ -86,9 +94,17 @@ def h.wd_hdist(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, +nlit: U
   (br, hdist) = r
   h.wd_hclen(T, L, R, D.br_bits(4n, br), nlit, (hdist + 1 : U32), a, b, pos, last, ih)
 
+def h.wd_nlit(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, br: D.Br, +hlit: U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_nlit(ok, br, hlit, a, pos, last), b)) == R(W.wd_nlit(ok, br, hlit, b, pos, last)) : T}:
+  match ok:
+    case True{}:
+      h.wd_hdist(T, L, R, D.br_bits(5n, br), (hlit + 257 : U32), a, b, pos, last, ih)
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
 def h.wd_hlit(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wd_hlit(r, a, pos, last), b)) == R(W.wd_hlit(r, b, pos, last)) : T}:
   (br, hlit) = r
-  h.wd_hdist(T, L, R, D.br_bits(5n, br), (hlit + 257 : U32), a, b, pos, last, ih)
+  +h = hlit
+  h.wd_nlit(T, L, R, U32.is_lt(h, 30), br, h, a, b, pos, last, ih)
 
 def h.wh_run(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, stored: Bool, fixed: Bool, br: D.Br, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_run(stored, fixed, br, a, pos, last), b)) == R(W.wh_run(stored, fixed, br, b, pos, last)) : T}:
   match stored fixed:
@@ -99,10 +115,17 @@ def h.wh_run(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, stored: Bool, fixed: Bool
     case False{} False{}:
       h.wd_hlit(T, L, R, D.br_bits(5n, br), a, b, pos, last, ih)
 
+def h.wh_type(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, br: D.Br, a: Array<U32>, b: Array<U32>, +pos: U32, +h: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_type(ok, br, a, pos, h), b)) == R(W.wh_type(ok, br, b, pos, h)) : T}:
+  match ok:
+    case True{}:
+      h.wh_run(T, L, R, U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, a, b, pos, U32.is_eq((h .&. 1 : U32), 1), ih)
+    case False{}:
+      ih(P2.Wz2{br, a, b, pos, W.PEnd{}, False{}})
+
 def h.wh_head(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, a: Array<U32>, b: Array<U32>, +pos: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.wh_head(r, a, pos), b)) == R(W.wh_head(r, b, pos)) : T}:
   (br, hd) = r
   +h = hd
-  h.wh_run(T, L, R, U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, a, b, pos, U32.is_eq((h .&. 1 : U32), 1), ih)
+  h.wh_type(T, L, R, U32.is_lt(h, 6), br, a, b, pos, h, ih)
 
 def h.sl_head(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, ok: Bool, br: D.Br, a: Array<U32>, b: Array<U32>, +pos: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(W.sl_head(ok, br, a, pos), b)) == R(W.sl_head(ok, br, b, pos)) : T}:
   match ok:

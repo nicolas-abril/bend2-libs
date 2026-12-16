@@ -19,7 +19,9 @@ import ./fast.bend as F
 # bytes to copy (PSto), past the final block (PEnd), or out of room in the
 # window with phase ph to go on with (PFull), or short of input (PIn: the
 # input window holds too few bytes past the reader for the next slice, and
-# more of the input is to come)
+# more of the input is to come). A stream found invalid stops in PEnd
+# with last False (see bad): a stream that really ends stops in PEnd with
+# last True (sl_last), so the two never meet.
 type Ph is Type:
   PHead{}
   PHuf{hs: D.Hs}
@@ -37,6 +39,10 @@ type Wz is Type:
 # sets the phase (the tables of a Huffman block, the length of a stored
 # one; an empty stored block is done at once)
 
+# the stream is invalid: the decoder stops (PEnd) with last False
+def bad(br: D.Br, out: Array<U32>, +pos: U32) -> Wz:
+  Wz{br, out, pos, PEnd{}, False{}}
+
 def wh_go(empty: Bool, br: D.Br, out: Array<U32>, +pos: U32, +len: U32, last: Bool) -> Wz:
   match empty:
     case True{}:
@@ -44,9 +50,18 @@ def wh_go(empty: Bool, br: D.Br, out: Array<U32>, +pos: U32, +len: U32, last: Bo
     case False{}:
       Wz{br, out, pos, PSto{len}, last}
 
+# NLEN must be LEN's complement
+def wh_nlen(ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +len: U32, last: Bool) -> Wz:
+  match ok:
+    case True{}:
+      wh_go(U32.is_eq(len, 0), br, out, pos, len, last)
+    case False{}:
+      bad(br, out, pos)
+
 def wh_left(r: D.Br & U32, out: Array<U32>, +pos: U32, +len: U32, last: Bool) -> Wz:
   (br, nlen) = r
-  wh_go(U32.is_eq(len, 0), br, out, pos, len, last)
+  +nl = nlen
+  wh_nlen(U32.is_eq(nl, U32.xor(len, 65535)), br, out, pos, len, last)
 
 def wh_stored(r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, len) = r
@@ -75,9 +90,18 @@ def wd_hdist(r: D.Br & U32, +nlit: U32, out: Array<U32>, +pos: U32, last: Bool) 
   (br, hdist) = r
   wd_hclen(D.br_bits(4n, br), nlit, (hdist + 1 : U32), out, pos, last)
 
+# HLIT at most 29 (at most 286 literal/length codes)
+def wd_nlit(ok: Bool, br: D.Br, +hlit: U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
+  match ok:
+    case True{}:
+      wd_hdist(D.br_bits(5n, br), (hlit + 257 : U32), out, pos, last)
+    case False{}:
+      bad(br, out, pos)
+
 def wd_hlit(r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   (br, hlit) = r
-  wd_hdist(D.br_bits(5n, br), (hlit + 257 : U32), out, pos, last)
+  +h = hlit
+  wd_nlit(U32.is_lt(h, 30), br, h, out, pos, last)
 
 def wh_run(stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, last: Bool) -> Wz:
   match stored, fixed:
@@ -88,10 +112,18 @@ def wh_run(stored: Bool, fixed: Bool, br: D.Br, out: Array<U32>, +pos: U32, last
     case False{}, False{}:
       wd_hlit(D.br_bits(5n, br), out, pos, last)
 
+# BTYPE 11 is no block type
+def wh_type(ok: Bool, br: D.Br, out: Array<U32>, +pos: U32, +h: U32) -> Wz:
+  match ok:
+    case True{}:
+      wh_run(U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, out, pos, U32.is_eq((h .&. 1 : U32), 1))
+    case False{}:
+      bad(br, out, pos)
+
 def wh_head(r: D.Br & U32, out: Array<U32>, +pos: U32) -> Wz:
   (br, hd) = r
   +h = hd
-  wh_run(U32.is_eq((h >> 1n : U32), 0), U32.is_eq((h >> 1n : U32), 1), br, out, pos, U32.is_eq((h .&. 1 : U32), 1))
+  wh_type(U32.is_lt(h, 6), br, out, pos, h)
 
 # Slices
 # ------

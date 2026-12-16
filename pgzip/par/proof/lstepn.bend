@@ -81,6 +81,14 @@ def ME.P(br: D.Br, -o: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32,
     case D.Br{a, +bp, +n, +buf, +bc}:
       {==}
 
+# the stream's end, or W.bad's stop (not last: bad data)
+def MF.P(+last: Bool, br: D.Br, -o: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> {rpos(Cn.alive(Rr.mem_fin(last, br, o, pos, crc, cnt, total, eof))) == pos : U32}:
+  match last:
+    case True{}:
+      ME.P(br, o, pos, crc, cnt, total, eof)
+    case False{}:
+      {==}
+
 def PIE(eof: Bool, -q: W.Ph, -br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool, +crc: U32, +cnt: U32, +total: U32) -> {rpos(Cn.alive(Rr.mem_ph(W.PIn{q}, br, o, pos, last, crc, cnt, total, eof))) == pos : U32}:
   match eof:
     case True{}:
@@ -88,14 +96,14 @@ def PIE(eof: Bool, -q: W.Ph, -br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool, 
     case False{}:
       {==}
 
-def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool, +crc: U32, +cnt: U32, +total: U32) -> {rpos(Cn.alive(Rr.mem_ph(ph, br, o, pos, last, crc, cnt, total, eof))) == pos : U32}:
+def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32) -> {rpos(Cn.alive(Rr.mem_ph(ph, br, o, pos, last, crc, cnt, total, eof))) == pos : U32}:
   match ph:
     case W.PFull{q}:
       {==}
     case W.PIn{q}:
       PIE(eof, q, br, o, pos, last, crc, cnt, total)
     case W.PEnd{}:
-      ME.P(br, o, pos, crc, cnt, total, eof)
+      MF.P(last, br, o, pos, crc, cnt, total, eof)
     case W.PHead{}:
       {==}
     case W.PHuf{hs}:
@@ -103,13 +111,13 @@ def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool,
     case W.PSto{left}:
       {==}
 
-def MC.P(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, -last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> {rpos(Cn.alive(Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof))) == pos : U32}:
+def MC.P(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, +last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> {rpos(Cn.alive(Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof))) == pos : U32}:
   match r:
     case (o, +crc):
       MP.P(eof, ph, br, o, pos, last, crc, cnt, total)
 
 # a member's data: the window's new end
-def AN.P(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool) -> {rpos(Cn.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof))) == pos : U32}:
+def AN.P(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool) -> {rpos(Cn.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof))) == pos : U32}:
   MC.P(Crc32.fast(o, from, (pos - from : U32), crc), br, ph, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), eof)
 
 def TC.P(ok: Bool, a: Array<U32>, o: Array<U32>, +b: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool) -> {rpos(Rr.tr_crc_ok(ok, a, o, b, pos, nn, total, ef)) == pos : U32}:

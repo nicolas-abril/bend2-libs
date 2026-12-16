@@ -15,11 +15,12 @@ import ../../../proof-kit/nat.bend as Nt
 # Stopped states
 # --------------
 
-# a phase a run stops at
-def sph(ph: W.Ph) -> Bool:
+# a phase a run stops at (a rejection, PEnd with last False, is not one:
+# no slice of a valid stream ends there)
+def sph(ph: W.Ph, +last: Bool) -> Bool:
   match ph:
     case W.PEnd{}:
-      True{}
+      last
     case W.PFull{q}:
       True{}
     case W.PIn{q}:
@@ -34,7 +35,7 @@ def sph(ph: W.Ph) -> Bool:
 def stay(z: W.Wz) -> Bool:
   match z:
     case W.Wz{br, out, +pos, ph, +last}:
-      sph(ph)
+      sph(ph, last)
 
 # the reader's byte, buffer and bit count
 def zrb(br: D.Br) -> Hb.RS:
@@ -62,10 +63,17 @@ def WHG(empty: Bool, -br: D.Br, -out: Array<U32>, +pos: U32, +len: U32, +last: B
     case False{}:
       {==}
 
+def WHN(ok: Bool, -br: D.Br, -out: Array<U32>, +pos: U32, +len: U32, +last: Bool) -> {stay(W.wh_nlen(ok, br, out, pos, len, last)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      WHG(U32.is_eq(len, 0), br, out, pos, len, last)
+    case False{}:
+      {==}
+
 def WHL(r: D.Br & U32, -out: Array<U32>, +pos: U32, +len: U32, +last: Bool) -> {stay(W.wh_left(r, out, pos, len, last)) == False{} : Bool}:
   match r:
     case (br, +nlen):
-      WHG(U32.is_eq(len, 0), br, out, pos, len, last)
+      WHN(U32.is_eq(nlen, U32.xor(len, 65535)), br, out, pos, len, last)
 
 def WHS(r: D.Br & U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wh_stored(r, out, pos, last)) == False{} : Bool}:
   match r:
@@ -97,10 +105,17 @@ def WDD(r: D.Br & U32, +nlit: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> 
     case (br, +hdist):
       WDC(D.br_bits(4n, br), nlit, (hdist + 1 : U32), out, pos, last)
 
+def WDN(ok: Bool, br: D.Br, +hlit: U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_nlit(ok, br, hlit, out, pos, last)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      WDD(D.br_bits(5n, br), (hlit + 257 : U32), out, pos, last)
+    case False{}:
+      {==}
+
 def WDH(r: D.Br & U32, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wd_hlit(r, out, pos, last)) == False{} : Bool}:
   match r:
     case (br, +hlit):
-      WDD(D.br_bits(5n, br), (hlit + 257 : U32), out, pos, last)
+      WDN(U32.is_lt(hlit, 30), br, hlit, out, pos, last)
 
 def WHR(stored: Bool, fixed: Bool, br: D.Br, -out: Array<U32>, +pos: U32, +last: Bool) -> {stay(W.wh_run(stored, fixed, br, out, pos, last)) == False{} : Bool}:
   match stored, fixed:
@@ -111,10 +126,17 @@ def WHR(stored: Bool, fixed: Bool, br: D.Br, -out: Array<U32>, +pos: U32, +last:
     case False{}, False{}:
       WDH(D.br_bits(5n, br), out, pos, last)
 
+def WHT(ok: Bool, br: D.Br, -out: Array<U32>, +pos: U32, +hd: U32) -> {stay(W.wh_type(ok, br, out, pos, hd)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      WHR(U32.is_eq((hd >> 1n : U32), 0), U32.is_eq((hd >> 1n : U32), 1), br, out, pos, U32.is_eq((hd .&. 1 : U32), 1))
+    case False{}:
+      {==}
+
 def WHH(r: D.Br & U32, -out: Array<U32>, +pos: U32) -> {stay(W.wh_head(r, out, pos)) == False{} : Bool}:
   match r:
     case (br, +hd):
-      WHR(U32.is_eq((hd >> 1n : U32), 0), U32.is_eq((hd >> 1n : U32), 1), br, out, pos, U32.is_eq((hd .&. 1 : U32), 1))
+      WHT(U32.is_lt(hd, 6), br, out, pos, hd)
 
 def WCO(cd: D.Cd) -> {stay(W.wc_of(cd)) == False{} : Bool}:
   match cd:

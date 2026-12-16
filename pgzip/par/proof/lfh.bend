@@ -77,10 +77,17 @@ def tk5(br: D.Br) -> B5(D.br_take(5n, 5, br)):
     case D.Br{a, +ip, +n, +buf, +cnt}:
       Hr.u.and.le(buf, 31)
 
+def wdn(ok: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, br: D.Br, +x: U32, +to: Arr.D.BT, +pos: U32, +last: Bool, +h: {Nat.is_lt(U32.to_nat(x), 32n) == True{} : Bool}, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wd_nlit(ok, br, x, Arr.AR.toArr(to), pos, last)>:
+  match ok:
+    case True{}:
+      wdi(T, e, os, lim, D.br_bits(5n, br), U32.add(x, 257), to, pos, last, n288(x, h), c)
+    case False{}:
+      Fg.PHW(T, e, os, lim, br, Tb.ANYB(br), Fg.QE{}, {==}, Arr.AR.toArr(to), to, {==}, pos, False{}, c)
+
 def wdl(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & U32, h5: B5(r), +to: Arr.D.BT, +pos: U32, +last: Bool, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wd_hlit(r, Arr.AR.toArr(to), pos, last)>:
   match r, h5:
     case (br, +x), +h:
-      wdi(T, e, os, lim, D.br_bits(5n, br), U32.add(x, 257), to, pos, last, n288(x, h), c)
+      wdn(U32.is_lt(x, 30), T, e, os, lim, br, x, to, pos, last, h, c)
 
 def wdl0(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, -br: D.Br, hb: Tb.BR<br>, +to: Arr.D.BT, +pos: U32, +last: Bool, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wd_hlit(D.br_bits(5n, br), Arr.AR.toArr(to), pos, last)>:
   match hb:
@@ -91,10 +98,17 @@ def wdl0(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, -br: D.Br, hb: Tb
 # The other blocks
 # ----------------
 
+def wsn(ok: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, br: D.Br, +to: Arr.D.BT, +pos: U32, +last: Bool, +len: U32, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wh_nlen(ok, br, Arr.AR.toArr(to), pos, len, last)>:
+  match ok:
+    case True{}:
+      Fg.whgo(U32.is_eq(len, 0), T, e, os, lim, br, Tb.ANYB(br), Arr.AR.toArr(to), to, {==}, pos, len, last, c)
+    case False{}:
+      Fg.PHW(T, e, os, lim, br, Tb.ANYB(br), Fg.QE{}, {==}, Arr.AR.toArr(to), to, {==}, pos, False{}, c)
+
 def wsl(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, +last: Bool, +len: U32, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wh_left(r, Arr.AR.toArr(to), pos, len, last)>:
   match r:
-    case (br, nlen):
-      Fg.whgo(U32.is_eq(len, 0), T, e, os, lim, br, Tb.ANYB(br), Arr.AR.toArr(to), to, {==}, pos, len, last, c)
+    case (br, +nlen):
+      wsn(U32.is_eq(nlen, U32.xor(len, 65535)), T, e, os, lim, br, to, pos, last, len, c)
 
 def wst(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, +last: Bool, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wh_stored(r, Arr.AR.toArr(to), pos, last)>:
   match r:
@@ -110,10 +124,17 @@ def whr(stored: Bool, fixed: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +l
     case False{}, False{}:
       wdl0(T, e, os, lim, br, Tb.ANYB(br), to, pos, last, c)
 
+def wht(ok: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, br: D.Br, +to: Arr.D.BT, +pos: U32, +h: U32, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wh_type(ok, br, Arr.AR.toArr(to), pos, h)>:
+  match ok:
+    case True{}:
+      whr(U32.is_eq(U32.shrn(h, 1n), 0), U32.is_eq(U32.shrn(h, 1n), 1), T, e, os, lim, br, to, pos, U32.is_eq(U32.and(h, 1), 1), c)
+    case False{}:
+      Fg.PHW(T, e, os, lim, br, Tb.ANYB(br), Fg.QE{}, {==}, Arr.AR.toArr(to), to, {==}, pos, False{}, c)
+
 def whh(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.wh_head(r, Arr.AR.toArr(to), pos)>:
   match r:
     case (br, +h):
-      whr(U32.is_eq(U32.shrn(h, 1n), 0), U32.is_eq(U32.shrn(h, 1n), 1), T, e, os, lim, br, to, pos, U32.is_eq(U32.and(h, 1), 1), c)
+      wht(U32.is_lt(h, 6), T, e, os, lim, br, to, pos, h, c)
 
 def slhead(ok: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, br: D.Br, +to: Arr.D.BT, +pos: U32, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, W.sl_head(ok, br, Arr.AR.toArr(to), pos)>:
   match ok:

@@ -88,10 +88,17 @@ def tk5(br: D.Br) -> B5(D.br_take(5n, 5, br)):
     case D.Br{a, +ip, +n, +buf, +cnt}:
       Hr.u.and.le(buf, 31)
 
+def wdn(ok: Bool, @@IX, br: D.Br, +x: U32, @@OT, +h: {Nat.is_lt(U32.to_nat(x), 32n) == True{} : Bool}, @@OC) -> @@ZR W.wd_nlit(ok, br, x, @A(to), pos, last)>:
+  match ok:
+    case True{}:
+      wdi(@@ix, D.br_bits(5n, br), U32.add(x, 257), @@ot, n288(x, h), c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
 def wdl(@@IX, r: D.Br & U32, h5: B5(r), @@OT, @@OC) -> @@ZR W.wd_hlit(r, @A(to), pos, last)>:
   match r, h5:
     case (br, +x), +h:
-      wdi(@@ix, D.br_bits(5n, br), U32.add(x, 257), @@ot, n288(x, h), c)
+      wdn(U32.is_lt(x, 30), @@ix, br, x, @@ot, h, c)
 
 def wdl0(@@IX, -br: D.Br, hb: Tb.BR<br>, @@OT, @@OC) -> @@ZR W.wd_hlit(D.br_bits(5n, br), @A(to), pos, last)>:
   match hb:
@@ -102,10 +109,17 @@ def wdl0(@@IX, -br: D.Br, hb: Tb.BR<br>, @@OT, @@OC) -> @@ZR W.wd_hlit(D.br_bits
 # The other blocks
 # ----------------
 
+def wsn(ok: Bool, @@IX, br: D.Br, @@OT, +len: U32, @@OC) -> @@ZR W.wh_nlen(ok, br, @A(to), pos, len, last)>:
+  match ok:
+    case True{}:
+      Fg.whgo(U32.is_eq(len, 0), @@ix, br, Tb.ANYB(br), @A(to), to, {==}, pos, len, last, c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
 def wsl(@@IX, r: D.Br & U32, @@OT, +len: U32, @@OC) -> @@ZR W.wh_left(r, @A(to), pos, len, last)>:
   match r:
-    case (br, nlen):
-      Fg.whgo(U32.is_eq(len, 0), @@ix, br, Tb.ANYB(br), @A(to), to, {==}, pos, len, last, c)
+    case (br, +nlen):
+      wsn(U32.is_eq(nlen, U32.xor(len, 65535)), @@ix, br, @@ot, len, c)
 
 def wst(@@IX, r: D.Br & U32, @@OT, @@OC) -> @@ZR W.wh_stored(r, @A(to), pos, last)>:
   match r:
@@ -121,10 +135,17 @@ def whr(stored: Bool, fixed: Bool, @@IX, br: D.Br, @@OT, @@OC) -> @@ZR W.wh_run(
     case False{}, False{}:
       wdl0(@@ix, br, Tb.ANYB(br), @@ot, c)
 
+def wht(ok: Bool, @@IX, br: D.Br, +to: Arr.D.BT, +pos: U32, +h: U32, @@OC) -> @@ZR W.wh_type(ok, br, @A(to), pos, h)>:
+  match ok:
+    case True{}:
+      whr(U32.is_eq(U32.shrn(h, 1n), 0), U32.is_eq(U32.shrn(h, 1n), 1), @@ix, br, to, pos, U32.is_eq(U32.and(h, 1), 1), c)
+    case False{}:
+      Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QE{}, {==}, @A(to), to, {==}, pos, False{}, c)
+
 def whh(@@IX, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, @@OC) -> @@ZR W.wh_head(r, @A(to), pos)>:
   match r:
     case (br, +h):
-      whr(U32.is_eq(U32.shrn(h, 1n), 0), U32.is_eq(U32.shrn(h, 1n), 1), @@ix, br, to, pos, U32.is_eq(U32.and(h, 1), 1), c)
+      wht(U32.is_lt(h, 6), @@ix, br, to, pos, h, c)
 
 def slhead(ok: Bool, @@IX, br: D.Br, +to: Arr.D.BT, +pos: U32, @@OC) -> @@ZR W.sl_head(ok, br, @A(to), pos)>:
   match ok:
