@@ -291,6 +291,10 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
 3. **`lspec`: the loop** `seg_gr`, by induction on g: for every W and every INV
    at the key, `spec`'s region is `CHS` plus members (`MSS`) and the last
    state's INV. Uses: 1, 2.
+   **Done** (lspec.bend, REGN; lev.bend: its constant facts hold for 2^18
+   words). Its case `GX`: the region passed the bad trailer of a damaged file;
+   left for `par_rejects`: what is decoded from there on changes no lane
+   before it and no trailer noted before it.
 4. **`lchk`**: `bits_check` true means the reader's buffer is the input's bits,
    hence INV at the restart snapshot (`REST`'s conclusion, with chk.bend's
    CHK replaced). `ready` adds `pos == 32768`. Uses: rest.

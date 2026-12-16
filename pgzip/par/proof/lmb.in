@@ -459,15 +459,15 @@ def PCH.g(@@PCP, +hQ: {S.p2(15n) == Q : Nat}, @@MEP, +hg: @@HG, @@R12) -> Lg1.GW
 
 # Exported: what comes of a member's end at byte p: the region goes on or
 # ends (PW), or the member's trailer is the bad one (PB)
-type PX<$-KO, $-FX, $-R0, -ks: List<&2, Lg1.Cr>, -ms: List<&2, C.Mk>, -t: Arr.D.BT, -T: Arr.D.BT, -G: L, -os: L, -pos: U32, -done: L, -D: L, -g: C.Gw> is Data:
+type PX<$-KO, $-FX, $-R0, -stop: U32, -g: C.Gw> is Data:
   PW{w: Lg1.GW<$KO, $FX, $R0, g>}
-  PB{p: U32, tl: L, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>, hg: [[R4.tg(K, tl)]]}
+  PB{ks: List<&2, Lg1.Cr>, ms: List<&2, C.Mk>, t: Arr.D.BT, T: Arr.D.BT, G: L, os: L, pos: U32, p: U32, done: L, D: L, tl: L, cu: Lg1.CU<e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D>, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>, hg: [[R4.tg(K, tl)]], h: {g == @@G0 : C.Gw}}
 
-#@ PXR = PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, @@G0>
+#@ PXR = PX<$KO, $FX, $R0, stop, @@G0>
 def PCH.t(@@PCP, +hQ: {S.p2(15n) == Q : Nat}, @@MEP, @@R12, b: Bool, +hb: {R4.tg(K, tl) == b : Bool}) -> @@PXR:
   match b:
     case True{}:
-      PB{p, tl, me, hb}
+      PB{ks, ms, t, T, G, os, pos, p, done, D, tl, cu, me, hb, {==}}
     case False{}:
       PW{PCH.g(@@PCA, hQ, @@MEA, hb, h4)}
 
@@ -519,18 +519,18 @@ def PEM($+KO, +z: L, +I: Nat, +N: Nat, +Q: Nat, +G: L, +os: L, +pos: U32, +r: Hb
 
 # Exported: gr_of at a member's end
 #@ GRE = C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SE{r, oN, ps}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)
-def PEND.x(@@PC3, +r: Hb.RS, +oN: Nat, +ps: List<&2, List<&2, Bool>>, +hQ: {S.p2(15n) == Q : Nat}, mx: MEX<K, out, z, I, N, Q, G, os, pos, Gsz.TB(r), done, D>) -> PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, @@GRE>:
+def PEND.x(@@PC3, +r: Hb.RS, +oN: Nat, +ps: List<&2, List<&2, Bool>>, +hQ: {S.p2(15n) == Q : Nat}, mx: MEX<K, out, z, I, N, Q, G, os, pos, Gsz.TB(r), done, D>) -> PX<$KO, $FX, $R0, stop, @@GRE>:
   match mx:
     case MEX{+tl, +me}:
       PCH.m($KO, $FX, $R0, ev, ks, ms, t, T, G, os, pos, stop, done, D, cu, tl, Gsz.TB(r), hQ, me)
 
-def PEND(@@PC3, s: Ws.Sp, +hs: [[Ws.sdone(s)]], +hQ: {S.p2(15n) == Q : Nat}, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, C.gr_of(Lg.lwz(d, @WN, n, t, pos, s, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>:
+def PEND(@@PC3, s: Ws.Sp, +hs: [[Ws.sdone(s)]], +hQ: {S.p2(15n) == Q : Nat}, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> PX<$KO, $FX, $R0, stop, C.gr_of(Lg.lwz(d, @WN, n, t, pos, s, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>:
   match s:
     case Ws.SH{+r, +o, +fs, +ps, +last}:
-      Nt.clash.ft(PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SH{r, o, fs, ps, last}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
+      Nt.clash.ft(PX<$KO, $FX, $R0, stop, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SH{r, o, fs, ps, last}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
     case Ws.SU{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}:
-      Nt.clash.ft(PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
+      Nt.clash.ft(PX<$KO, $FX, $R0, stop, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
     case Ws.SS{+p, +P1, +bs, +fin, +o, +fs, +ps, +left}:
-      Nt.clash.ft(PX<$KO, $FX, $R0, ks, ms, t, T, G, os, pos, done, D, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SS{p, P1, bs, fin, o, fs, ps, left}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
+      Nt.clash.ft(PX<$KO, $FX, $R0, stop, C.gr_of(Lg.lwz(d, @WN, n, t, pos, Ws.SS{p, P1, bs, fin, o, fs, ps, left}, Ws.KL{}), stop, Lg1.arrs(ks), ms, m, e0)>, hs)
     case Ws.SE{+r, +oN, +ps}:
       PEND.x($KO, $FX, $R0, ev, ks, ms, t, T, G, os, pos, stop, done, D, cu, r, oN, ps, hQ, PEM(K, out, z, I, N, Q, G, os, pos, r, oN, ps, done, D, mt))
