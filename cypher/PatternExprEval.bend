@@ -825,13 +825,14 @@ def subst_go(
     case Some{A.expr_case{+input, Nil{}, +fallback}} _ _ subst_walk{done}:
       subst_rebuilt(whole, subst_go(~hook, input, 1n, Nil{}, input, subst_walk{Nil{}}, context) <> subst_go(~hook, fallback, 1n, Nil{}, fallback, subst_walk{Nil{}}, context) <> List.reverse(&2, R.CypherEval<Maybe<&2, A.CypherExpr>>, done), Nil{})
 
-    # a comprehension's and a quantifier's elements, a pattern comprehension's matches
+    # a comprehension's and a quantifier's elements, a pattern comprehension's
+    # matches; a pattern in their WHERE is a test, as in any WHERE (pred_mode)
     case Some{A.expr_list_comprehension{variable, list, +where_expr, +projection}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
       +at = subst_at(context, row)
-      subst_go(~hook, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, subst_walk{Nil{}}, at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
+      subst_go(~hook, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, pred_mode(where_expr), at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
     case Some{A.expr_quantifier{kind, variable, list, +where_expr}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
       +at = subst_at(context, row)
-      subst_go(~hook, Some{A.expr_quantifier{kind, variable, list, where_expr}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_some(subst_value(subst_go(~hook, Some{where_expr}, 1n, Nil{}, Some{where_expr}, subst_walk{Nil{}}, at), Some{where_expr}, at))}, context)
+      subst_go(~hook, Some{A.expr_quantifier{kind, variable, list, where_expr}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_some(subst_value(subst_go(~hook, Some{where_expr}, 1n, Nil{}, Some{where_expr}, pred_mode(Some{where_expr}), at), Some{where_expr}, at))}, context)
     case Some{A.expr_pattern_comprehension{variable, pattern, +where_expr, +projection}} _ row <> rest subst_loop{acc, R.eval_ok{value}}:
       +at = subst_at(context, row)
       subst_go(~hook, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, turn, rest, whole, subst_loop{subst_push(value, acc), subst_where(subst_value(subst_go(~hook, where_expr, 1n, Nil{}, where_expr, pred_mode(where_expr), at), where_expr, at), _ => subst_value(subst_go(~hook, Some{projection}, 1n, Nil{}, Some{projection}, subst_walk{Nil{}}, at), Some{projection}, at))}, context)
