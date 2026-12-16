@@ -76,7 +76,7 @@ type MT<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q:
 type PS<-os0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -ms: List<&2, C.Mk>, -os: List<&2, U32>, -done: List<&2, U32>, -D: List<&2, U32>> is Data:
   P0{e1: {ms == [] : List<&2, C.Mk>}, e2: {os == os0 : List<&2, U32>}, e3: {done == done0 : List<&2, U32>}, e4: {D == D0 : List<&2, U32>}}
   PG{Y: List<&2, U32>, os1: List<&2, U32>, D1: List<&2, U32>, pv: PS<os0, done0, D0, ms, os1, done, D1>, e2: {os == Lk.lapp(Y, os1) : List<&2, U32>}, e4: {D == List.append(&2, U32, D1, Lk.rev_onto(Y, [])) : List<&2, U32>}}
-  PM{ms1: List<&2, C.Mk>, pos: U32, done1: List<&2, U32>, o: List<&2, U32>, pv: PS<os0, done0, D0, ms1, os, done1, o>, hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, e1: {ms == Con{C.Mk{pos, G.crc32(o), U32.from_nat(List.length(&2, U32, o))}, ms1} : List<&2, C.Mk>}, e3: {done == List.append(&2, U32, done1, o) : List<&2, U32>}, e4: {D == [] : List<&2, U32>}}
+  PM{ms1: List<&2, C.Mk>, pos: U32, done1: List<&2, U32>, o: List<&2, U32>, pv: PS<os0, done0, D0, ms1, os, done1, o>, hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, hob: {Sp.is_bytes(o) == True{} : Bool}, e1: {ms == Con{C.Mk{pos, G.crc32(o), U32.from_nat(List.length(&2, U32, o))}, ms1} : List<&2, C.Mk>}, e3: {done == List.append(&2, U32, done1, o) : List<&2, U32>}, e4: {D == [] : List<&2, U32>}}
 
 type Cr is Data:
   Cr{t: Arr.D.BT, pos: U32, bp: U32, ms: List<&2, C.Mk>}

@@ -346,11 +346,11 @@ def ENN(@@PCP, +crc: U32, +size: U32, +e: {@@G0 == @@RD : C.Gw}, +h: {@@RD == C.
   Lg1.GD{0, (p << 3n : U32), ks, ms, Lg1.XE{t, pos, p}, Equal.trans(C.Gw, @@G0, @@RD, C.mb_no(@@A, p, n, @A(t), pos, Lg1.arrs(ks), ms), e, h), Lg1.RE{t, T, G, os, pos, p, done, D, tl, {==}, cu, me}}
 
 # the chunk's members with this one
-def CUM(-e0: Nat, -lim: U32, -Q: Nat, $-R0, -ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, -t: Arr.D.BT, -T: Arr.D.BT, -G: L, +os: L, +done: L, +D: L, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, cu: Lg1.CU<e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D>)
+def CUM(-e0: Nat, -lim: U32, -Q: Nat, $-R0, -ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, -t: Arr.D.BT, -T: Arr.D.BT, -G: L, +os: L, +done: L, +D: L, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hob: [[Sp.is_bytes(D)]], cu: Lg1.CU<e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D>)
     -> Lg1.CU<e0, lim, Q, $R0, ks, Con{C.Mk{pos, G.crc32(D), U32.from_nat(List.length(&2, U32, D))}, ms}, t, T, G, os, @@DN, []>:
   match cu:
     case Lg1.CU{+W1, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}:
-      Lg1.CU{W1, done1, D1, cs, hT, hr, hO, hB, Lg1.PM{ms, pos, done, D, ps, hat, {==}, {==}, {==}}}
+      Lg1.CU{W1, done1, D1, cs, hT, hr, hO, hB, Lg1.PM{ms, pos, done, D, ps, hat, hob, {==}, {==}, {==}}}
 
 #@ GS = C.Gw{W.Wz{D.Br{@@A, q, n, 0, 0}, @A(t), pos, C.mb_ph(end), False{}}, 3, (q << 3n : U32), end, Lg1.arrs(ks), Con{C.Mk{pos, crc, size}, ms}}
 #@ GSE = C.Gw{W.Wz{D.Br{@@A, q, n, 0, 0}, @A(t), pos, C.mb_ph(U32.is_le(stop, ((p + 8) << 3n : U32))), False{}}, 3, (q << 3n : U32), U32.is_le(stop, ((p + 8) << 3n : U32)), Lg1.arrs(ks), Con{C.Mk{pos, crc, size}, ms}}
@@ -364,10 +364,10 @@ def HOG.g(@@PCP, +crc: U32, +size: U32, +hc: {crc == G.crc32(D) : U32}, +hs: {si
   match me end:
     case Lg1.ME{+o2, +M, +hp, +hPN, +hat, +hgk, +hD, +htl, +hob, +hout, +gz} True{}:
       Lg1.GD{3, (q << 3n : U32), ks, Con{@@MD, ms}, Lg1.XL{t, pos, Gp.SHM(q, Qt, fs, ps), Ws.KF{}}, Equal.trans(C.Gw, @@G0, C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PFull{W.PHead{}}, False{}}, 3, (q << 3n : U32), True{}, Lg1.arrs(ks), Con{C.Mk{pos, crc, size}, ms}}, C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PFull{W.PHead{}}, False{}}, 3, (q << 3n : U32), True{}, Lg1.arrs(ks), Con{@@MD, ms}}, e, Equal.cong(List<&2, C.Mk>, C.Gw, l => C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PFull{W.PHead{}}, False{}}, 3, (q << 3n : U32), True{}, Lg1.arrs(ks), l}, Con{C.Mk{pos, crc, size}, ms}, Con{@@MD, ms}, MKE(pos, D, crc, size, ms, hc, hs))),
-        Lg1.RL{t, T, G, os, pos, Gp.SHM(q, Qt, fs, ps), Ws.KF{}, @@DN, [], {==}, CUM(e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D, pos, hat, cu), mt}}
+        Lg1.RL{t, T, G, os, pos, Gp.SHM(q, Qt, fs, ps), Ws.KF{}, @@DN, [], {==}, CUM(e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D, pos, hat, hob, cu), mt}}
     case Lg1.ME{+o2, +M, +hp, +hPN, +hat, +hgk, +hD, +htl, +hob, +hout, +gz} False{}:
       Lg1.GL{3, (q << 3n : U32), ks, Con{@@MD, ms}, t, T, G, os, pos, Gp.SHM(q, Qt, fs, ps), @@DN, [], Equal.trans(C.Gw, @@G0, C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 3, (q << 3n : U32), False{}, Lg1.arrs(ks), Con{C.Mk{pos, crc, size}, ms}}, C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 3, (q << 3n : U32), False{}, Lg1.arrs(ks), Con{@@MD, ms}}, e, Equal.cong(List<&2, C.Mk>, C.Gw, l => C.Gw{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 3, (q << 3n : U32), False{}, Lg1.arrs(ks), l}, Con{C.Mk{pos, crc, size}, ms}, Con{@@MD, ms}, MKE(pos, D, crc, size, ms, hc, hs))),
-        CUM(e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D, pos, hat, cu), mt}
+        CUM(e0, lim, Q, $R0, ks, ms, t, T, G, os, done, D, pos, hat, hob, cu), mt}
 
 # a good trailer's two words
 def TCE.b(b: Bool, +c: U32, +x: U32, +hb: [!b!]) -> {Rr.pick(b, c, x) == x : U32}:

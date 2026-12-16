@@ -1,0 +1,180 @@
+# The trailers of a region (chain.bend's pk_loop): from the CRC and count of
+# the member's bytes before the region, every member that ends in it passes,
+# and the CRC and count after the last end are right (PK). Written by
+# gen_lreg.py from lpk.in.
+import Base
+import ../../../byte-words/lists.bend as BL
+import ../../../crc32/crc32.bend as Crc32
+import ../../../deflate/SPEC.bend as Sp
+import ../../../deflate/proof/b0list.bend as B0
+import ../../../deflate/proof/cr2.bend as Cr2
+import ../../../deflate/proof/cr5.bend as Cr5
+import ../../../deflate/proof/wput.bend as Wp
+import ../../../deflate/proof/tables.bend as Tb
+import ../../../deflate/proof/wdi.bend as Wi
+import ../../../gzip-frame/SPEC.bend as G
+import ../../../gzip-frame/proof/gs5.bend as G5
+import ../../../gzip-frame/proof/gsd.bend as Gd
+import ../../../gzip-frame/proof/gzm.bend as Gm
+import ../../../gzip-frame/proof/gch2.bend as H2
+import ../../../gzip-frame/proof/gzwi.bend as Gwi
+import ../../../proof-kit/array.bend as Arr
+import ../../../proof-kit/lists.bend as Lk
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/packed.bend as Pk
+import ../chain.bend as C
+import ../comb.bend as Cm
+import ./lcomb.bend as Lco
+import ./lgr.bend as Lg1
+import ./lpc.bend as Pc
+
+#@ LM = List<&2, C.Pc>
+#@ RO = List.reverse(&2, C.Pc, qs)
+
+# reverse, by one more element
+def rgo(xs: @@LM, +acc: @@LM, +ys: @@LM) -> {List.reverse.go(&2, C.Pc, xs, List.append(&2, C.Pc, acc, ys)) == List.append(&2, C.Pc, List.reverse.go(&2, C.Pc, xs, acc), ys) : @@LM}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      rgo(t, Con{h, acc}, ys)
+
+def bad1(ys: @@LM, +pos: U32, +size: Bool) -> {C.pk_loop(ys, C.PBad{pos, size}) == C.PBad{pos, size} : C.Pk}:
+  match ys:
+    case Nil{}:
+      {==}
+    case Con{C.Pc{+p, +c, +n, +tc, +ts}, +t}:
+      {==}
+
+def pka(xs: @@LM, +ys: @@LM, st: C.Pk) -> {C.pk_loop(List.append(&2, C.Pc, xs, ys), st) == C.pk_loop(ys, C.pk_loop(xs, st)) : C.Pk}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{C.Pc{+pos, +c, +n, +tc, +ts}, +t}:
+      match st:
+        case C.POk{+crc, +cnt}:
+          pka(t, ys, C.pk_size(U32.is_eq((cnt + n : U32), ts), crc, c, n, tc, pos))
+        case C.PBad{+p, +size}:
+          Equal.sym(C.Pk, C.pk_loop(ys, C.PBad{p, size}), C.PBad{p, size}, bad1(ys, p, size))
+
+# the pieces then one more
+def pk1(+q: C.Pc, +qs: @@LM, +st: C.Pk) -> {C.pk_loop(List.reverse(&2, C.Pc, Con{q, qs}), st) == C.pk_loop([q], C.pk_loop(@@RO, st)) : C.Pk}:
+  Equal.trans(C.Pk, C.pk_loop(List.reverse(&2, C.Pc, Con{q, qs}), st), C.pk_loop(List.append(&2, C.Pc, @@RO, [q]), st), C.pk_loop([q], C.pk_loop(@@RO, st)),
+    Equal.cong(@@LM, C.Pk, l => C.pk_loop(l, st), List.reverse(&2, C.Pc, Con{q, qs}), List.append(&2, C.Pc, @@RO, [q]), rgo(qs, [], [q])), pka(@@RO, [q], st))
+
+# a piece tp after the member's bytes D2: its CRC and count joined to theirs
+#@ RT = Lk.rev_onto(tp, [])
+#@ DT = List.append(&2, U32, D2, @@RT)
+#@ HU = +hU: [[Nat.is_lt(Pk.lenn(tp), Arr.C4.Nat.up(32n, 1n))]]
+def JC(+D2: L, +tp: L, @@HU) -> {Cm.comb(Crc32.list(0, D2), Crc32.list(0, @@RT), U32.from_nat(Pk.lenn(tp))) == Crc32.list(0, @@DT) : U32}:
+  +tf = Cr5.tn.fn(Pk.lenn(tp), Arr.C4.Nat.up(32n, 1n), {==}, hU)
+  Lco.JOIN(0, D2, @@RT, U32.from_nat(Pk.lenn(tp)), Equal.trans(Nat, U32.to_nat(U32.from_nat(Pk.lenn(tp))), Pk.lenn(tp), List.length(&2, U32, @@RT), tf,
+    Equal.trans(Nat, Pk.lenn(tp), Pk.lenn(@@RT), List.length(&2, U32, @@RT), Equal.sym(Nat, Pk.lenn(@@RT), Pk.lenn(tp), B0.len.r0(tp)), Equal.sym(Nat, List.length(&2, U32, @@RT), Pk.lenn(@@RT), H2.lenL(@@RT)))))
+
+def JN(+D2: L, +tp: L, @@HU) -> {(U32.from_nat(List.length(&2, U32, D2)) + U32.from_nat(Pk.lenn(tp)) : U32) == U32.from_nat(List.length(&2, U32, @@DT)) : U32}:
+  Gd.MC.cnt(D2, tp, U32.from_nat(Pk.lenn(tp)), Cr5.tn.fn(Pk.lenn(tp), Arr.C4.Nat.up(32n, 1n), {==}, hU))
+
+# A region's members
+# ------------------
+
+def UEQ(+a: U32, +b: U32, +e: {a == b : U32}) -> {U32.is_eq(a, b) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_eq(a, b), U32.is_eq(b, b), True{}, Equal.cong(U32, Bool, x => U32.is_eq(x, b), a, b, e), Nt.ueqr(b))
+
+# a good piece
+def PKS(+pos: U32, +D2: L, +tp: L, @@HU, +o: L, +hob: [[Sp.is_bytes(o)]], +eo: {o == @@DT : L})
+    -> {C.pk_loop([C.Pc{pos, Crc32.list(0, @@RT), U32.from_nat(Pk.lenn(tp)), G.crc32(o), U32.from_nat(List.length(&2, U32, o))}], C.POk{Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2))}) == C.POk{0, 0} : C.Pk}:
+  +c = Crc32.list(0, @@RT)
+  +n = U32.from_nat(Pk.lenn(tp))
+  +ts = U32.from_nat(List.length(&2, U32, o))
+  +cn = U32.from_nat(List.length(&2, U32, D2))
+  +en = Equal.trans(U32, (cn + n : U32), U32.from_nat(List.length(&2, U32, @@DT)), ts, JN(D2, tp, hU), Equal.cong(L, U32, l => U32.from_nat(List.length(&2, U32, l)), @@DT, o, Equal.sym(L, o, @@DT, eo)))
+  +ec = Equal.trans(U32, Cm.comb(Crc32.list(0, D2), c, n), Crc32.list(0, @@DT), G.crc32(o), JC(D2, tp, hU), Equal.trans(U32, Crc32.list(0, @@DT), Crc32.list(0, o), G.crc32(o), Equal.cong(L, U32, l => Crc32.list(0, l), @@DT, o, Equal.sym(L, o, @@DT, eo)), Equal.sym(U32, G.crc32(o), Crc32.list(0, o), G5.CRE(o, hob))))
+  Equal.trans(C.Pk, C.pk_size(U32.is_eq((cn + n : U32), ts), Crc32.list(0, D2), c, n, G.crc32(o), pos), C.pk_size(True{}, Crc32.list(0, D2), c, n, G.crc32(o), pos), C.POk{0, 0},
+    Equal.cong(Bool, C.Pk, b => C.pk_size(b, Crc32.list(0, D2), c, n, G.crc32(o), pos), U32.is_eq((cn + n : U32), ts), True{}, UEQ((cn + n : U32), ts, en)),
+    Equal.cong(Bool, C.Pk, b => C.pk_crc(b, pos), U32.is_eq(Cm.comb(Crc32.list(0, D2), c, n), G.crc32(o)), True{}, UEQ(Cm.comb(Crc32.list(0, D2), c, n), G.crc32(o), ec)))
+
+# the pieces qs, the member's bytes D2 before the last of them ended, and
+# the bytes tp after it
+type PKR<-W: L, -D1: L, -ms: List<&2, C.Mk>, -os: L, -D: L> is Data:
+  PKR{qs: @@LM, tp: L, D2: L, pc: Pc.PCR<W, ms, qs, os, tp>, eD: {D == @@DT : L}, epk: {C.pk_loop(@@RO, C.POk{Crc32.list(0, D1), U32.from_nat(List.length(&2, U32, D1))}) == C.POk{Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2))} : C.Pk}}
+
+def PLA(+os: L, +tp: L, +X: L, +e: {os == Lk.lapp(tp, X) : L}) -> {Nat.is_lt(Pk.lenn(tp), 1n+Pk.lenn(os)) == True{} : Bool}:
+  Equal.trans(Bool, Nat.is_lt(Pk.lenn(tp), 1n+Pk.lenn(os)), Nat.is_lt(Pk.lenn(tp), 1n+Nat.add(Pk.lenn(tp), Pk.lenn(X))), True{},
+    Equal.cong(Nat, Bool, v => Nat.is_lt(Pk.lenn(tp), 1n+v), Pk.lenn(os), Nat.add(Pk.lenn(tp), Pk.lenn(X)), Equal.trans(Nat, Pk.lenn(os), Pk.lenn(Lk.lapp(tp, X)), Nat.add(Pk.lenn(tp), Pk.lenn(X)), Equal.cong(L, Nat, l => Pk.lenn(l), os, Lk.lapp(tp, X), e), Lg1.lapp.len(tp, X))), Nt.le.addr(Pk.lenn(tp), Pk.lenn(X)))
+
+def PCE(+os: L, +tp: L, +X: L, +Y: L, +os2: L, +e: {os2 == Lk.lapp(Y, os) : L}, +e3: {os == Lk.lapp(tp, X) : L}) -> {os2 == Lk.lapp(Lk.lapp(Y, tp), X) : L}:
+  Equal.trans(L, os2, Lk.lapp(Y, os), Lk.lapp(Lk.lapp(Y, tp), X), e, Equal.trans(L, Lk.lapp(Y, os), Lk.lapp(Y, Lk.lapp(tp, X)), Lk.lapp(Lk.lapp(Y, tp), X), Equal.cong(L, L, l => Lk.lapp(Y, l), os, Lk.lapp(tp, X), e3),
+    Equal.sym(L, Lk.lapp(Lk.lapp(Y, tp), X), Lk.lapp(Y, Lk.lapp(tp, X)), Lk.lapp.assoc(Y, tp, X))))
+
+# the pieces are in the region
+def PLE(+W: L, -ms: List<&2, C.Mk>, -qs: @@LM, +os: L, +tp: L, pc: Pc.PCR<W, ms, qs, os, tp>) -> {Nat.is_lt(Pk.lenn(tp), 1n+Pk.lenn(os)) == True{} : Bool}:
+  match pc:
+    case Pc.R0{+e1, +e2, +e3}:
+      PLA(os, tp, W, e3)
+    case Pc.R1{+ms1, +qs1, +os1, +tp1, +pv, +pos, +c, +s, +hat, +e1, +e2, +e3}:
+      PLA(os, tp, os1, e3)
+
+# more bytes
+def PCX(+W: L, -ms: List<&2, C.Mk>, -qs: @@LM, +os: L, +tp: L, +Y: L, +os2: L, +e: {os2 == Lk.lapp(Y, os) : L}, pc: Pc.PCR<W, ms, qs, os, tp>) -> Pc.PCR<W, ms, qs, os2, Lk.lapp(Y, tp)>:
+  match pc:
+    case Pc.R0{+e1, +e2, +e3}:
+      Pc.R0{e1, e2, PCE(os, tp, W, Y, os2, e, e3)}
+    case Pc.R1{+ms1, +qs1, +os1, +tp1, +pv, +pos, +c, +s, +hat, +e1, +e2, +e3}:
+      Pc.R1{ms1, qs1, os1, tp1, pv, pos, c, s, hat, e1, e2, PCE(os, tp, os1, Y, os2, e, e3)}
+
+#@ ST1 = C.POk{Crc32.list(0, D1), U32.from_nat(List.length(&2, U32, D1))}
+#@ APR = List.append(&2, U32, D2, Lk.rev_onto(Lk.lapp(Y, tp), []))
+def RAY(+D2: L, +tp: L, +Y: L, +Da: L, +D: L, +ea: {Da == @@DT : L}, +e: {D == List.append(&2, U32, Da, Lk.rev_onto(Y, [])) : L}) -> {D == @@APR : L}:
+  +RY = Lk.rev_onto(Y, [])
+  Equal.trans(L, D, List.append(&2, U32, Da, RY), @@APR, e, Equal.trans(L, List.append(&2, U32, Da, RY), List.append(&2, U32, @@DT, RY), @@APR, Equal.cong(L, L, l => List.append(&2, U32, l, RY), Da, @@DT, ea),
+    Equal.trans(L, List.append(&2, U32, @@DT, RY), List.append(&2, U32, D2, List.append(&2, U32, @@RT, RY)), @@APR, Gwi.APPA(D2, @@RT, RY), Equal.cong(L, L, l => List.append(&2, U32, D2, l), List.append(&2, U32, @@RT, RY), Lk.rev_onto(Lk.lapp(Y, tp), []),
+      Equal.sym(L, Lk.rev_onto(Lk.lapp(Y, tp), []), List.append(&2, U32, @@RT, RY), Equal.trans(L, Lk.rev_onto(Lk.lapp(Y, tp), []), Lk.rev_onto(tp, RY), List.append(&2, U32, @@RT, RY), Wp.roapp(Y, tp, []),
+        Equal.trans(L, Lk.rev_onto(tp, RY), Lk.lapp(@@RT, RY), List.append(&2, U32, @@RT, RY), Wi.ROL(tp, [], RY), Gm.LA(@@RT, RY))))))))
+
+def PK.g(+W: L, +D1: L, +ms: List<&2, C.Mk>, +os: L, +Da: L, +D: L, +Y: L, +os2: L, +e2: {os2 == Lk.lapp(Y, os) : L}, +e4: {D == List.append(&2, U32, Da, Lk.rev_onto(Y, [])) : L}, r: PKR<W, D1, ms, os, Da>) -> PKR<W, D1, ms, os2, D>:
+  match r:
+    case PKR{+qs, +tp, +D2, +pc, +eD, +epk}:
+      PKR{qs, Lk.lapp(Y, tp), D2, PCX(W, ms, qs, os, tp, Y, os2, e2, pc), RAY(D2, tp, Y, Da, D, eD, e4), epk}
+
+# one more end
+#@ MO = C.Mk{pos, G.crc32(o), U32.from_nat(List.length(&2, U32, o))}
+def PK.m(+W: L, +D1: L, +ms1: List<&2, C.Mk>, +os: L, +pos: U32, +o: L, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hob: [[Sp.is_bytes(o)]], r: PKR<W, D1, ms1, os, o>) -> PKR<W, D1, Con{@@MO, ms1}, os, []>:
+  match r:
+    case PKR{+qs, +tp, +D2, +pc, +eD, +epk}:
+      +q : C.Pc = C.Pc{pos, Crc32.list(0, @@RT), U32.from_nat(Pk.lenn(tp)), G.crc32(o), U32.from_nat(List.length(&2, U32, o))}
+      +hU = Nt.lelt(Pk.lenn(tp), Pk.lenn(os), Arr.C4.Nat.up(32n, 1n), PLE(W, ms1, qs, os, tp, pc), Equal.trans(Bool, Nat.is_lt(Pk.lenn(os), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(U32.to_nat(pos), Arr.C4.Nat.up(32n, 1n)), True{},
+        Equal.cong(Nat, Bool, v => Nat.is_lt(v, Arr.C4.Nat.up(32n, 1n)), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hat)), Tb.xb(pos)))
+      PKR{Con{q, qs}, [], [], Pc.R1{ms1, qs, os, tp, pc, pos, G.crc32(o), U32.from_nat(List.length(&2, U32, o)), hat, {==}, {==}, {==}}, {==},
+        Equal.trans(C.Pk, C.pk_loop(List.reverse(&2, C.Pc, Con{q, qs}), @@ST1), C.pk_loop([q], C.pk_loop(@@RO, @@ST1)), C.POk{0, 0}, pk1(q, qs, @@ST1),
+          Equal.trans(C.Pk, C.pk_loop([q], C.pk_loop(@@RO, @@ST1)), C.pk_loop([q], C.POk{Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2))}), C.POk{0, 0}, Equal.cong(C.Pk, C.Pk, s => C.pk_loop([q], s), C.pk_loop(@@RO, @@ST1), C.POk{Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2))}, epk),
+            PKS(pos, D2, tp, hU, o, hob, eD)))}
+
+def PKT(-W: L, -D1: L, -ms: List<&2, C.Mk>, -ms2: List<&2, C.Mk>, -os: L, -os2: L, -D: L, -D2: L, +e1: {ms2 == ms : List<&2, C.Mk>}, +e2: {os2 == os : L}, +e3: {D2 == D : L}, r: PKR<W, D1, ms, os, D>) -> PKR<W, D1, ms2, os2, D2>:
+  %Equal.sym(List<&2, C.Mk>, ms2, ms, e1) : PKR<W, D1, _, os2, D2>
+  %Equal.sym(L, os2, os, e2) : PKR<W, D1, ms, _, D2>
+  %Equal.sym(L, D2, D, e3) : PKR<W, D1, ms, os, _>
+  r
+
+def PSZ(-W: L, -done1: L, -D1: L, -ms: List<&2, C.Mk>, -os: L, -done: L, -D: L, ps: Lg1.PS<W, done1, D1, ms, os, done, D>) -> Nat:
+  match ps:
+    case Lg1.P0{+e1, +e2, +e3, +e4}:
+      0n
+    case Lg1.PG{+Y, +os1, +Da, +pv, +e2, +e4}:
+      1n+PSZ(W, done1, D1, ms, os1, done, Da, pv)
+    case Lg1.PM{+ms1, +pos, +donea, +o, +pv, +hat, +hob, +e1, +e3, +e4}:
+      1n+PSZ(W, done1, D1, ms1, os, donea, o, pv)
+
+def PK.f(fu: Nat, +W: L, +done1: L, +D1: L, +ms: List<&2, C.Mk>, +os: L, +done: L, +D: L, +ps: Lg1.PS<W, done1, D1, ms, os, done, D>, +hf: [[Nat.is_lt(PSZ(W, done1, D1, ms, os, done, D, ps), fu)]]) -> PKR<W, D1, ms, os, D>:
+  match fu ps:
+    case 0n ps:
+      Nt.lt0.no(PKR<W, D1, ms, os, D>, PSZ(W, done1, D1, ms, os, done, D, ps), hf)
+    case 1n+(+u) Lg1.P0{+e1, +e2, +e3, +e4}:
+      PKT(W, D1, [], ms, W, os, D1, D, e1, e2, e4, PKR{[], [], D1, Pc.R0{{==}, {==}, {==}}, Equal.sym(L, List.append(&2, U32, D1, []), D1, Cr2.app.nil(D1)), {==}})
+    case 1n+(+u) Lg1.PG{+Y, +os1, +Da, +pv, +e2, +e4}:
+      PK.g(W, D1, ms, os1, Da, D, Y, os, e2, e4, PK.f(u, W, done1, D1, ms, os1, done, Da, pv, hf))
+    case 1n+(+u) Lg1.PM{+ms1, +pos, +donea, +o, +pv, +hat, +hob, +e1, +e3, +e4}:
+      PKT(W, D1, Con{@@MO, ms1}, ms, os, os, [], D, e1, {==}, e4, PK.m(W, D1, ms1, os, pos, o, hat, hob, PK.f(u, W, done1, D1, ms1, os, donea, o, pv, hf)))
+
+# Exported: every member that ends in the region passes
+def PK(+W: L, +done1: L, +D1: L, +ms: List<&2, C.Mk>, +os: L, +done: L, +D: L, +ps: Lg1.PS<W, done1, D1, ms, os, done, D>) -> PKR<W, D1, ms, os, D>:
+  PK.f(1n+PSZ(W, done1, D1, ms, os, done, D, ps), W, done1, D1, ms, os, done, D, ps, Nt.lt.self(PSZ(W, done1, D1, ms, os, done, D, ps)))

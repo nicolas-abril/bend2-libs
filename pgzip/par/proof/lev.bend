@@ -56,15 +56,37 @@ def HQ() -> {U32.to_nat((256 + 32768 : U32)) == Nat.add(256n, Nat.double(16384n)
 def HLM() -> {Nat.is_lt(Nat.add(U32.to_nat(C.pl_lim(17n)), 15n), Nat.double(Arr.AR.P2(18n))) == True{} : Bool}:
   LTU((C.pl_lim(17n) + 15 : U32), 524288, Nat.add(U32.to_nat(C.pl_lim(17n)), 15n), Nat.double(Arr.AR.P2(18n)), SUM(C.pl_lim(17n), 15, U32.to_nat(C.pl_lim(17n)), 15n, {==}, {==}, {==}, {==}), Equal.trans(Nat, U32.to_nat(524288), Arr.AR.P2(19n), Nat.double(Arr.AR.P2(18n)), P2U(19n, {==}, 524288, {==}), Equal.sym(Nat, Nat.double(Arr.AR.P2(18n)), Arr.AR.P2(19n), P2S(18n))), {==})
 
+# the facts as EV has them
+def E.lim() -> {Nat.is_lt(Nat.add(U32.to_nat(C.pl_lim(17n)), 15n), Nat.double(Arr.AR.P2(1n+17n))) == True{} : Bool}:
+  HLM()
+
+def E.Ql() -> {Nat.is_lt(S.p2(15n), 1n+U32.to_nat(C.pl_lim(17n))) == True{} : Bool}:
+  Nt.lt.le1(S.p2(15n), U32.to_nat(C.pl_lim(17n)), LTU(32768, C.pl_lim(17n), S.p2(15n), U32.to_nat(C.pl_lim(17n)), S2U(15n, {==}, 32768, {==}), {==}, {==}))
+
+def E.me() -> {Nat.is_lt(16384n, 1n+Arr.AR.P2(1n+17n)) == True{} : Bool}:
+  Nt.lt.le1(16384n, Arr.AR.P2(18n), LTU(16384, 262144, 16384n, Arr.AR.P2(18n), {==}, P2U(18n, {==}, 262144, {==}), {==}))
+
+def E.q() -> {Nat.is_lt(Nat.add(256n, Nat.double(16384n)), 1n+S.p2(16n)) == True{} : Bool}:
+  Nt.lt.le1(Nat.add(256n, Nat.double(16384n)), S.p2(16n), LTU((256 + 32768 : U32), 65536, Nat.add(256n, Nat.double(16384n)), S.p2(16n), HQ(), S2U(16n, {==}, 65536, {==}), {==}))
+
+def E.qp() -> {Nat.is_lt(Nat.add(256n, Nat.double(16384n)), 1n+Arr.AR.P2(16n)) == True{} : Bool}:
+  Nt.lt.le1(Nat.add(256n, Nat.double(16384n)), Arr.AR.P2(16n), LTU((256 + 32768 : U32), 65536, Nat.add(256n, Nat.double(16384n)), Arr.AR.P2(16n), HQ(), P2U(16n, {==}, 65536, {==}), {==}))
+
+def E.Pb() -> {Nat.is_lt(256n, 1n+Arr.AR.P2(16n)) == True{} : Bool}:
+  Nt.lt.le1(256n, Arr.AR.P2(16n), LTU(256, 65536, 256n, Arr.AR.P2(16n), {==}, P2U(16n, {==}, 65536, {==}), {==}))
+
+def E.m() -> {Nat.double(16384n) == S.p2(15n) : Nat}:
+  Equal.trans(Nat, Nat.double(16384n), Arr.AR.P2(15n), S.p2(15n), HM(), Hl.PP(15n))
+
 # Exported
 def EV0(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool},
     +hN15: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +hNd: {Nat.is_lt(N, Lk.Bd(d)) == True{} : Bool}, +hN64: {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hK: {Nat.is_lt(Nat.add(N, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool})
     -> Lg1.EV<z, I, N, n, d, S.p2(15n), C.pl_lim(17n), 17n, 16384n, Arr.AR.P2(16n), S.p2(16n)>:
   +hQ = S2U(15n, {==}, 32768, {==})
-  Lg1.EV{hd, h2, hn, hzI, hN15, hNd, hN64, hNU, hK, HLM(), {==}, {==}, Nt.lt.le1(S.p2(15n), U32.to_nat(C.pl_lim(17n)), LTU(32768, C.pl_lim(17n), S.p2(15n), U32.to_nat(C.pl_lim(17n)), hQ, {==}, {==})),
-    {==}, Equal.trans(Nat, Nat.double(16384n), Arr.AR.P2(15n), S.p2(15n), HM(), Hl.PP(15n)), hQ, {==}, {==},
-    Nt.lt.le1(16384n, Arr.AR.P2(18n), LTU(16384, 262144, 16384n, Arr.AR.P2(18n), {==}, P2U(18n, {==}, 262144, {==}), {==})),
-    Nt.lt.le1(Nat.add(256n, Nat.double(16384n)), S.p2(16n), LTU((256 + 32768 : U32), 65536, Nat.add(256n, Nat.double(16384n)), S.p2(16n), HQ(), S2U(16n, {==}, 65536, {==}), {==})),
-    Nt.lt.le1(Nat.add(256n, Nat.double(16384n)), Arr.AR.P2(16n), LTU((256 + 32768 : U32), 65536, Nat.add(256n, Nat.double(16384n)), Arr.AR.P2(16n), HQ(), P2U(16n, {==}, 65536, {==}), {==})),
-    Nt.lt.le1(256n, Arr.AR.P2(16n), LTU(256, 65536, 256n, Arr.AR.P2(16n), {==}, P2U(16n, {==}, 65536, {==}), {==})), {==},
+  Lg1.EV{hd, h2, hn, hzI, hN15, hNd, hN64, hNU, hK, E.lim(), {==}, {==}, E.Ql(),
+    {==}, E.m(), hQ, {==}, {==},
+    E.me(),
+    E.q(),
+    E.qp(),
+    E.Pb(), {==},
     9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTR(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==})}
