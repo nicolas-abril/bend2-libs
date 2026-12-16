@@ -363,9 +363,16 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     a step from a reader not stk is not stk; RBK: rebase keeps stk; ONN:
     ONG's outcome without stk), ladv.bend (ONC: from the cut chain with CI,
     live and not stk, one step keeps CI, makes progress or is done, and is
-    still not stk). Left: ONS (RB.W joined to ONC: the model forms of lplace's
-    ZE/OCE and lround's PA give fresh copies of the reader), `adv` by
-    induction on fuel (measure m + |out| - L; L <= |out| from WF's SFX), then
+    still not stk), lons.bend (ONS: RB.W joined to ONC, from the chain before
+    its cut; the reader, place and pieces are rebuilt from lplace's ZE/OCE
+    and lround's PA data, so each lemma gets its own copy). Left: `adv` by
+    induction on fuel. Plan: the chain is affine, so state it on a chain as
+    data (Zf x, Pl p, Od list l, the U32s, a Data mirror of Rr.Rs) and prove
+    first that every chain with CI equals such a chain (ZE/OCE/PA again);
+    ADVS: adv(1+f, adv_go(place(c))) unfolds by dn(place(c)) (PLC gives
+    place as a record); measure: hypothesis m + |out| < f + L (L = cps + |G|),
+    which ONQ's progress keeps for f - 1, and at f = 0 contradicts
+    L <= |out| (from WF's SFX: |os| + |G| <= |out|, os = the window). Then
     the rounds. The rounds must also keep "not stk" through `swap` into the
     next view: the reader's bit position must not be before the new view's
     start (8 bp >= bc after the swap), which lview's SWR (q + Sx <= P) does
