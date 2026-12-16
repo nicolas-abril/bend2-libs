@@ -128,11 +128,12 @@ arXiv:1802.09984v2, section 6.1) and not from the evaluator. `FormalLaws.bend`
 states, for every expression, database, record and parameters, that the
 evaluator returns each value that semantics defines; `FormalProof.bend` proves
 it (`bend cypher/FormalProof.bend --verdict`). It covers values, variables,
-NOT, OR, AND, XOR, IS NULL, IS NOT NULL, explicit lists, explicit maps with
+function calls (the arguments' values, in order, given to the evaluator's own
+function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, explicit lists, explicit maps with
 distinct keys, and `e.k` on a map or null. Not yet: `e.k` on a node or
-relationship, indexing and slices, IN, the string predicates, comparisons,
-functions, and every clause. `FormalTest.bend` runs the same comparison on
-194,304 expressions as a compiled program.
+relationship, indexing and slices, IN, the string predicates, comparisons, and
+every clause. `FormalTest.bend` runs the same comparison on
+402,844 expressions as a compiled program.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become

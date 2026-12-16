@@ -85,7 +85,7 @@ def go(f: Nat, db: R.CypherDatabase, u: {ENV}, params: {ENV}, e: A.CypherExpr) -
 
 # the claim for e with fuel f
 def Ok(+f: Nat, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +e: A.CypherExpr) -> Type:
-  {{go(f, db, u, params, e) == L.defined_as(F.sem(e, u), go(f, db, u, params, e)) : {EV}}}
+  {{go(f, db, u, params, e) == L.defined_as(F.sem(e, db, u), go(f, db, u, params, e)) : {EV}}}
 
 # the claim with the fuel an operator's steps leave its operands
 def up1(+e: A.CypherExpr, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat, h: Ok(Nat.add(L.need(e), 1n+k), db, u, params, e)) -> Ok(1n+Nat.add(L.need(e), k), db, u, params, e):
@@ -239,15 +239,19 @@ o.append('''def pred(n: Nat) -> Nat:
     case 1n+p:
       p
 ''')
-for kind in ('list','map'):
-    isl = kind=='list'
+for kind in ('list','map','fn'):
+    isl = kind!='map'
     T = 'A.CypherValue' if isl else 'A.CypherMapEntry'
     XT = 'A.CypherExpr' if isl else 'A.CypherMapEntryExpr'
     con = 'A.cypher_list' if isl else 'A.cypher_map'
     ex = 'A.expr_list' if isl else 'A.expr_map'
     items = 'E.eval_list_items' if isl else 'E.eval_map_items'
     nL = f'L.need({ex}{{rest}})'
-    o.append(f'''# the {kind} a rest of items makes, after the items already evaluated (acc,
+    XP = ''
+    if kind=='fn':
+        nL = 'L.need(A.expr_function{name, rest, distinct})'
+        XP = ' +name: String, +distinct: Bool,'
+    if kind!='fn': o.append(f'''# the {kind} a rest of items makes, after the items already evaluated (acc,
 # the last first)
 def {kind}_onto(+acc: List<&2, {T}>, s: {MV}) -> {MV}:
   match s:
@@ -266,7 +270,9 @@ def {kind}_onto_nil(s: {MV}) -> {{{kind}_onto(Nil{{}}, s) == s : {MV}}}:
       {{==}}
     case Some{{w}}:
 {vmatch('w','{==}','      ')}
-def {kind}_pos(rest: List<&2, {XT}>, -K: Nat) -> {{Nat.add({nL}, K) == 1n+pred(Nat.add({nL}, K)) : Nat}}:
+''')
+    XA = 'name, distinct, ' if kind=='fn' else ''
+    o.append(f'''def {kind}_pos({XP.strip()} rest: List<&2, {XT}>, -K: Nat) -> {{Nat.add({nL}, K) == 1n+pred(Nat.add({nL}, K)) : Nat}}:
   match rest:
     case Nil{{}}:
       {{==}}
@@ -274,19 +280,19 @@ def {kind}_pos(rest: List<&2, {XT}>, -K: Nat) -> {{Nat.add({nL}, K) == 1n+pred(N
       {{==}}
 
 # the fuel of a {kind}'s items step, and of its first item
-def {kind}_fuel(+ni: Nat, +rest: List<&2, {XT}>, +k: Nat) -> {{2n+pred(Nat.add({nL}, Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, {nL}), k) : Nat}}:
+def {kind}_fuel({XP.strip()} +ni: Nat, +rest: List<&2, {XT}>, +k: Nat) -> {{2n+pred(Nat.add({nL}, Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, {nL}), k) : Nat}}:
   %add_comm({nL}, ni) : {{2n+pred(Nat.add({nL}, Nat.add(ni, k))) == 1n+Nat.add(_, k) : Nat}}
   %add_assoc({nL}, ni, k) : {{2n+pred(Nat.add({nL}, Nat.add(ni, k))) == 1n+_ : Nat}}
-  Equal.cong(Nat, Nat, z => 1n+z, 1n+pred(Nat.add({nL}, Nat.add(ni, k))), Nat.add({nL}, Nat.add(ni, k)), Equal.sym(Nat, Nat.add({nL}, Nat.add(ni, k)), 1n+pred(Nat.add({nL}, Nat.add(ni, k))), {kind}_pos(rest, Nat.add(ni, k))))
+  Equal.cong(Nat, Nat, z => 1n+z, 1n+pred(Nat.add({nL}, Nat.add(ni, k))), Nat.add({nL}, Nat.add(ni, k)), Equal.sym(Nat, Nat.add({nL}, Nat.add(ni, k)), 1n+pred(Nat.add({nL}, Nat.add(ni, k))), {kind}_pos({XA}rest, Nat.add(ni, k))))
 
-def {kind}_item_fuel(+ni: Nat, +rest: List<&2, {XT}>, +k: Nat) -> {{Nat.add(ni, Nat.add({nL}, k)) == 1n+pred(Nat.add({nL}, Nat.add(ni, k))) : Nat}}:
-  %{kind}_pos(rest, Nat.add(ni, k)) : {{Nat.add(ni, Nat.add({nL}, k)) == _ : Nat}}
+def {kind}_item_fuel({XP.strip()} +ni: Nat, +rest: List<&2, {XT}>, +k: Nat) -> {{Nat.add(ni, Nat.add({nL}, k)) == 1n+pred(Nat.add({nL}, Nat.add(ni, k))) : Nat}}:
+  %{kind}_pos({XA}rest, Nat.add(ni, k)) : {{Nat.add(ni, Nat.add({nL}, k)) == _ : Nat}}
   %Equal.sym(Nat, Nat.add({nL}, Nat.add(ni, k)), Nat.add(Nat.add({nL}, ni), k), add_assoc({nL}, ni, k)) : {{Nat.add(ni, Nat.add({nL}, k)) == _ : Nat}}
   %Equal.sym(Nat, Nat.add({nL}, ni), Nat.add(ni, {nL}), add_comm({nL}, ni)) : {{Nat.add(ni, Nat.add({nL}, k)) == Nat.add(_, k) : Nat}}
   add_assoc(ni, {nL}, k)
 
-def {kind}_up_item(+e: A.CypherExpr, +rest: List<&2, {XT}>, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add({nL}, k)), db, u, params, e)) -> Ok(1n+pred(Nat.add({nL}, Nat.add(L.need(e), k))), db, u, params, e):
-  %{kind}_item_fuel(L.need(e), rest, k) : Ok(_, db, u, params, e)
+def {kind}_up_item({XP.strip()} +e: A.CypherExpr, +rest: List<&2, {XT}>, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add({nL}, k)), db, u, params, e)) -> Ok(1n+pred(Nat.add({nL}, Nat.add(L.need(e), k))), db, u, params, e):
+  %{kind}_item_fuel({XA}L.need(e), rest, k) : Ok(_, db, u, params, e)
   h
 ''')
 o.append(f'''# the items evaluated so far, with the next one's value if it has one
@@ -362,6 +368,45 @@ def map_step(
       %Equal.sym({EV}, go(1n+f, db, u, params, item), R.eval_ok{{v}}, hi) : {{E.eval_go(1n+f, db, u, params, E.eval_map_item_after{{_, key, rest, acc}}) == L.defined_as(map_onto(acc, F.v_put(key, Some{{v}}, sr)), E.eval_go(1n+f, db, u, params, E.eval_map_item_after{{_, key, rest, acc}})) : {EV}}}
       map_step2(f, db, u, params, key, rest, acc, sr, v, hr)
 
+def fn_res(r: {EV}) -> {{r == L.defined_as(F.fn_result(r), r) : {EV}}}:
+  match r:
+    case R.eval_ok{{v}}:
+      {{==}}
+    case R.eval_error{{error}}:
+      {{==}}
+
+# the call itself, once the arguments' values are ws
+def fn_call(c: Bool, +u: {ENV}, +name: String, +distinct: Bool, +ws: List<&2, A.CypherValue>, +db: R.CypherDatabase) -> {{E.call_or_rand(c, u, name, distinct, ws, db) == L.defined_as(Bool.pick({MV}, c, None{{}}, F.fn_result(E.apply_function(name, distinct, ws, db))), E.call_or_rand(c, u, name, distinct, ws, db)) : {EV}}}:
+  match c:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      fn_res(E.apply_function(name, distinct, ws, db))
+
+def fn_step2(
+  {CTX}, +name: String, +distinct: Bool, +rest: List<&2, A.CypherExpr>, +acc: List<&2, A.CypherValue>,
+  +sr: {MV}, +v: A.CypherValue,
+  +hr: {{E.eval_go(f, db, u, params, E.eval_args_items{{name, distinct, rest, v <> acc}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(v <> acc, sr)), E.eval_go(f, db, u, params, E.eval_args_items{{name, distinct, rest, v <> acc}})) : {EV}}}
+) -> {{E.eval_go(1n+f, db, u, params, E.eval_args_item_after{{R.eval_ok{{v}}, name, distinct, rest, acc}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{{v}}, sr))), E.eval_go(1n+f, db, u, params, E.eval_args_item_after{{R.eval_ok{{v}}, name, distinct, rest, acc}})) : {EV}}}:
+  match sr:
+    case None{{}}:
+      {{==}}
+    case Some{{w}}:
+      match w:
+'''+''.join(f"        case {p}:\n          "+("hr" if 'cypher_list{' in p else "{==}")+"\n" for p,t in pats('x',False))+f'''
+def fn_step(
+  {CTX}, +name: String, +distinct: Bool, +item: A.CypherExpr, +rest: List<&2, A.CypherExpr>, +acc: List<&2, A.CypherValue>,
+  +si: {MV}, +sr: {MV},
+  +hi: {{go(1n+f, db, u, params, item) == L.defined_as(si, go(1n+f, db, u, params, item)) : {EV}}},
+  +hr: {{E.eval_go(f, db, u, params, E.eval_args_items{{name, distinct, rest, list_acc(si, acc)}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(list_acc(si, acc), sr)), E.eval_go(f, db, u, params, E.eval_args_items{{name, distinct, rest, list_acc(si, acc)}})) : {EV}}}
+) -> {{E.eval_go(2n+f, db, u, params, E.eval_args_items{{name, distinct, item <> rest, acc}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(si, sr))), E.eval_go(2n+f, db, u, params, E.eval_args_items{{name, distinct, item <> rest, acc}})) : {EV}}}:
+  match si:
+    case None{{}}:
+      {{==}}
+    case Some{{+v}}:
+      %Equal.sym({EV}, go(1n+f, db, u, params, item), R.eval_ok{{v}}, hi) : {{E.eval_go(1n+f, db, u, params, E.eval_args_item_after{{_, name, distinct, rest, acc}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{{v}}, sr))), E.eval_go(1n+f, db, u, params, E.eval_args_item_after{{_, name, distinct, rest, acc}})) : {EV}}}
+      fn_step2(f, db, u, params, name, distinct, rest, acc, sr, v, hr)
+
 # what is proved of e: as an expression (items: False), or as the items of a
 # list or map with acc already evaluated (items: True)
 def Claim(+items: Bool, +e: A.CypherExpr, +accl: List<&2, A.CypherValue>, +accm: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat) -> Type:
@@ -371,9 +416,11 @@ def Claim(+items: Bool, +e: A.CypherExpr, +accl: List<&2, A.CypherValue>, +accm:
     case True{{}}:
       match e:
         case A.expr_list{{+xs}}:
-          {{E.eval_go(pred(Nat.add(L.need(A.expr_list{{xs}}), k)), db, u, params, E.eval_list_items{{xs, accl}}) == L.defined_as(list_onto(accl, F.sem(A.expr_list{{xs}}, u)), E.eval_go(pred(Nat.add(L.need(A.expr_list{{xs}}), k)), db, u, params, E.eval_list_items{{xs, accl}})) : {EV}}}
+          {{E.eval_go(pred(Nat.add(L.need(A.expr_list{{xs}}), k)), db, u, params, E.eval_list_items{{xs, accl}}) == L.defined_as(list_onto(accl, F.sem(A.expr_list{{xs}}, db, u)), E.eval_go(pred(Nat.add(L.need(A.expr_list{{xs}}), k)), db, u, params, E.eval_list_items{{xs, accl}})) : {EV}}}
+        case A.expr_function{{+name, +xs, +distinct}}:
+          {{E.eval_go(pred(Nat.add(L.need(A.expr_function{{name, xs, distinct}}), k)), db, u, params, E.eval_args_items{{name, distinct, xs, accl}}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(accl, F.sem_go(A.expr_function{{name, xs, distinct}}, True{{}}, db, u))), E.eval_go(pred(Nat.add(L.need(A.expr_function{{name, xs, distinct}}), k)), db, u, params, E.eval_args_items{{name, distinct, xs, accl}})) : {EV}}}
         case A.expr_map{{+xs}}:
-          {{E.eval_go(pred(Nat.add(L.need(A.expr_map{{xs}}), k)), db, u, params, E.eval_map_items{{xs, accm}}) == L.defined_as(map_onto(accm, F.sem(A.expr_map{{xs}}, u)), E.eval_go(pred(Nat.add(L.need(A.expr_map{{xs}}), k)), db, u, params, E.eval_map_items{{xs, accm}})) : {EV}}}
+          {{E.eval_go(pred(Nat.add(L.need(A.expr_map{{xs}}), k)), db, u, params, E.eval_map_items{{xs, accm}}) == L.defined_as(map_onto(accm, F.sem(A.expr_map{{xs}}, db, u)), E.eval_go(pred(Nat.add(L.need(A.expr_map{{xs}}), k)), db, u, params, E.eval_map_items{{xs, accm}})) : {EV}}}
         case _:
           {{0n == 0n : Nat}}
 ''')
@@ -387,19 +434,19 @@ def mode(ind, false_leaf, true_leaf='{==}'):
 body={}
 body['expr_variable']=mode('      ','var_ok(name, u)')
 b='      match op:\n'
-for op,leaf in [('not',f"not_ok(Nat.add(L.need(arg), k), db, u, params, arg, F.sem(arg, u), up1(arg, db, u, params, k, {REC('arg','1n+k')}))"),('plus','{==}'),('minus','{==}')]:
+for op,leaf in [('not',f"not_ok(Nat.add(L.need(arg), k), db, u, params, arg, F.sem(arg, db, u), up1(arg, db, u, params, k, {REC('arg','1n+k')}))"),('plus','{==}'),('minus','{==}')]:
     b+=f'        case A.unary_{op}{{}}:\n'+mode('          ',leaf)
 body['expr_unary']=b
-body['expr_property']=mode('      ',f"property_ok(Nat.add(L.need(base), k), db, u, params, base, name, F.sem(base, u), up1(base, db, u, params, k, {REC('base','1n+k')}))")
+body['expr_property']=mode('      ',f"property_ok(Nat.add(L.need(base), k), db, u, params, base, name, F.sem(base, db, u), up1(base, db, u, params, k, {REC('base','1n+k')}))")
 b='      match op:\n'
 HL=f"up_left(left, L.need(right), db, u, params, k, {REC('left','3n+Nat.add(L.need(right), k)')})"
 HR=f"up_right(right, L.need(left), db, u, params, k, {REC('right','1n+Nat.add(L.need(left), k)')})"
 for op in binops:
     b+=f'        case A.binary_{op}{{}}:\n'
     if op in('or','and') or op in [x[0] for x in VALUE_OPS]:
-        leaf=f'{op}_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), F.sem(right, u), {HL}, {HR})'
+        leaf=f'{op}_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), {HL}, {HR})'
     elif op in('is_null','is_not_null'):
-        leaf=f'{op}_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), {HL})'
+        leaf=f'{op}_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), {HL})'
     else:
         leaf='{==}'
     b+=mode('          ',leaf)
@@ -409,8 +456,8 @@ def step(kind, acc, top):
     ex='A.expr_list' if isl else 'A.expr_map'
     md='E.eval_list_items' if isl else 'E.eval_map_items'
     hd='item' if isl else 'A.cypher_map_entry_expr{key, item}'
-    spec='F.v_cons(F.sem(item, u), F.sem(A.expr_list{rest}, u))' if isl else 'F.v_put(key, F.sem(item, u), F.sem(A.expr_map{rest}, u))'
-    nacc=f'list_acc(F.sem(item, u), {acc})' if isl else f'map_acc(F.sem(item, u), key, {acc})'
+    spec='F.v_cons(F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u))' if isl else 'F.v_put(key, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u))'
+    nacc=f'list_acc(F.sem(item, db, u), {acc})' if isl else f'map_acc(F.sem(item, db, u), key, {acc})'
     nL=f'L.need({ex}{{rest}})'
     f=f'pred(Nat.add({nL}, Nat.add(L.need(item), k)))'
     rec=f"sound_go({ex}{{rest}}, True{{}}, {nacc if isl else 'Nil{}'}, {'Nil{}' if isl else nacc}, db, u, params, Nat.add(L.need(item), k))"
@@ -421,12 +468,29 @@ def step(kind, acc, top):
     if top:
         s+=f"%{kind}_onto_nil({spec}) : {{E.eval_go(2n+{f}, db, u, params, {mdt}) == L.defined_as(_, E.eval_go(2n+{f}, db, u, params, {mdt})) : {EV}}}\n"
     key='' if isl else 'key, '
-    s+=f"{kind}_step({f}, db, u, params, {key}item, rest, {acc}, F.sem(item, u), F.sem({ex}{{rest}}, u), {hi}, {rec})\n"
+    s+=f"{kind}_step({f}, db, u, params, {key}item, rest, {acc}, F.sem(item, db, u), F.sem({ex}{{rest}}, db, u), {hi}, {rec})\n"
     return s
+def fn_stepc(acc, top):
+    spec='F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))'
+    nL='L.need(A.expr_function{name, rest, distinct})'
+    f=f'pred(Nat.add({nL}, Nat.add(L.need(item), k)))'
+    rec=f"sound_go(A.expr_function{{name, rest, distinct}}, True{{}}, list_acc(F.sem(item, db, u), {acc}), Nil{{}}, db, u, params, Nat.add(L.need(item), k))"
+    hi=f"fn_up_item(name, distinct, item, rest, db, u, params, k, {REC('item', f'Nat.add({nL}, k)')})"
+    mdt=f'E.eval_args_items{{name, distinct, item <> rest, {acc}}}'
+    sp=f'F.fn_of(name, distinct, db, {spec})' if top else f'F.fn_of(name, distinct, db, list_onto({acc}, {spec}))'
+    s=f"%fn_fuel(name, distinct, L.need(item), rest, k) : {{E.eval_go(_, db, u, params, {mdt}) == L.defined_as({sp}, E.eval_go(_, db, u, params, {mdt})) : {EV}}}\n"
+    if top:
+        s+=f"%list_onto_nil({spec}) : {{E.eval_go(2n+{f}, db, u, params, {mdt}) == L.defined_as(F.fn_of(name, distinct, db, _), E.eval_go(2n+{f}, db, u, params, {mdt})) : {EV}}}\n"
+    s+=f"fn_step({f}, db, u, params, name, distinct, item, rest, {acc}, F.sem(item, db, u), F.sem_go(A.expr_function{{name, rest, distinct}}, True{{}}, db, u), {hi}, {rec})\n"
+    return s
+def fn_nil(acc):
+    ws='Nil{}' if acc=='Nil{}' else f'List.reverse(&2, A.CypherValue, {acc})'
+    return f"fn_call(E.is_rand_call(name, {ws}), u, name, distinct, {ws}, db)"
+body['expr_function']="      match args:\n        case Nil{}:\n"+mode('          ',fn_nil('Nil{}'),fn_nil('accl'))+"        case +item <> +rest:\n"+mode('          ',fn_stepc('Nil{}',True),fn_stepc('accl',False))
 for kind,acc in (('list','accl'),('map','accm')):
     pat='+item <> +rest' if kind=='list' else 'A.cypher_map_entry_expr{+key, +item} <> +rest'
     body['expr_'+kind]="      match items:\n        case Nil{}:\n"+mode('          ','{==}')+f"        case {pat}:\n"+mode('          ',step(kind,'Nil{}',True),step(kind,acc,False))
-plus={'expr_variable':['name'],'expr_unary':['arg'],'expr_binary':['left','right'],'expr_property':['base','name']}
+plus={'expr_function':['name','distinct'],'expr_variable':['name'],'expr_unary':['arg'],'expr_binary':['left','right'],'expr_property':['base','name']}
 s=f'''# --- every expression -------------------------------------------------------------
 
 def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, +accm: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat) -> Claim(items_mode, e, accl, accm, db, u, params, k):

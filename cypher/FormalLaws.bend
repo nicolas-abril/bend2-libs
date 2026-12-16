@@ -27,6 +27,12 @@ def need(e: A.CypherExpr) -> Nat:
       4n+Nat.add(need(left), need(right))
     case A.expr_property{base, name}:
       2n+need(base)
+    case A.expr_function{name, args, distinct}:
+      match args:
+        case Nil{}:
+          3n
+        case item <> rest:
+          2n+Nat.add(need(item), need(A.expr_function{name, rest, distinct}))
     case A.expr_list{items}:
       match items:
         case Nil{}:
@@ -48,4 +54,4 @@ law sound:
   for u: List<&2, R.CypherBinding>
   for params: List<&2, R.CypherBinding>
   for k: Nat
-  {E.eval(e, db, u, params, Nat.add(need(e), k)) == defined_as(F.sem(e, u), E.eval(e, db, u, params, Nat.add(need(e), k))) : R.CypherEval<A.CypherValue>}
+  {E.eval(e, db, u, params, Nat.add(need(e), k)) == defined_as(F.sem(e, db, u), E.eval(e, db, u, params, Nat.add(need(e), k))) : R.CypherEval<A.CypherValue>}

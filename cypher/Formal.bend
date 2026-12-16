@@ -1,6 +1,6 @@
 # The semantics of Cypher expressions, written from the definition and not
 # from the evaluator: "Formal Semantics of the Language Cypher" (Francis et
-# al., arXiv:1802.09984v2, version 1.1), section 6.1. sem(e, u) is the paper's
+# al., arXiv:1802.09984v2, version 1.1), section 6.1. sem(e, db, u) is the paper's
 # [[e]]_{G,u}: the value of the expression e under the record u.
 #
 # The paper defines an expression's value only where its rules apply (NOT of
@@ -8,11 +8,13 @@
 # nothing", never an error. FormalLaws.bend states that the evaluator returns
 # every value this file defines.
 #
-# Covered so far: values, variables, NOT, OR, AND, XOR, IS NULL, IS NOT NULL,
-# explicit lists, explicit maps with distinct keys, and e.k on a map or null.
+# Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
+# IS NOT NULL, explicit lists, explicit maps with distinct keys, and e.k on a
+# map or null.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
+import ./ExprEval.bend as E
 
 # u(a): the value the record gives the name, the first binding of it
 def record_get(+name: String, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
@@ -165,7 +167,38 @@ def on2(
     case _ _:
       None{}
 
-def sem(e: A.CypherExpr, +u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+# --- Functions ---------------------------------------------------------------------
+# [[f(e1, ..., em)]] = f([[e1]], ..., [[em]]) for f in F, a function from values
+# to values. The paper leaves F open: here F is the evaluator's own table of
+# functions (E.apply_function, which also reads the graph), so this rule says
+# only that the arguments are evaluated, in order, and f applied to their
+# values. rand() is not a function of its arguments, so it has no value here.
+
+def fn_result(r: R.CypherEval<A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match r:
+    case R.eval_ok{v}:
+      Some{v}
+    case R.eval_error{error}:
+      None{}
+
+# f applied to the list of the arguments' values
+def fn_apply(+name: String, +distinct: Bool, w: A.CypherValue, +db: R.CypherDatabase) -> Maybe<&2, A.CypherValue>:
+  match w:
+    case A.cypher_list{+ws}:
+      Bool.pick(Maybe<&2, A.CypherValue>, E.is_rand_call(name, ws), None{}, fn_result(E.apply_function(name, distinct, ws, db)))
+    case _:
+      None{}
+
+def fn_of(+name: String, +distinct: Bool, +db: R.CypherDatabase, s: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match s:
+    case None{}:
+      None{}
+    case Some{w}:
+      fn_apply(name, distinct, w, db)
+
+# args: False for [[e]]; True, on a function call, for the list of its
+# arguments' values (the call's own value is f of that list)
+def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
   match e:
     case A.expr_literal{value}:
       Some{value}
@@ -174,36 +207,53 @@ def sem(e: A.CypherExpr, +u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherVal
     case A.expr_unary{op, arg}:
       match op:
         case A.unary_not{}:
-          on1(sem(arg, u), v_not)
+          on1(sem_go(arg, False{}, db, u), v_not)
         case _:
           None{}
     case A.expr_binary{op, left, right}:
       match op:
         case A.binary_or{}:
-          on2(v_or, sem(left, u), sem(right, u))
+          on2(v_or, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_and{}:
-          on2(v_and, sem(left, u), sem(right, u))
+          on2(v_and, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_xor{}:
-          on2(v_xor, sem(left, u), sem(right, u))
+          on2(v_xor, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
         case A.binary_is_null{}:
-          on1(sem(left, u), v => v_is_null(False{}, v))
+          on1(sem_go(left, False{}, db, u), v => v_is_null(False{}, v))
         case A.binary_is_not_null{}:
-          on1(sem(left, u), v => v_is_null(True{}, v))
+          on1(sem_go(left, False{}, db, u), v => v_is_null(True{}, v))
         case _:
           None{}
+    case A.expr_function{+name, args, +distinct}:
+      match args:
+        case Nil{}:
+          match args_only:
+            case True{}:
+              Some{A.cypher_list{Nil{}}}
+            case False{}:
+              fn_of(name, distinct, db, Some{A.cypher_list{Nil{}}})
+        case item <> rest:
+          match args_only:
+            case True{}:
+              v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))
+            case False{}:
+              fn_of(name, distinct, db, v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)))
     case A.expr_property{base, name}:
-      on1(sem(base, u), v => v_key(v, name))
+      on1(sem_go(base, False{}, db, u), v => v_key(v, name))
     case A.expr_list{items}:
       match items:
         case Nil{}:
           Some{A.cypher_list{Nil{}}}
         case item <> rest:
-          v_cons(sem(item, u), sem(A.expr_list{rest}, u))
+          v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_list{rest}, False{}, db, u))
     case A.expr_map{items}:
       match items:
         case Nil{}:
           Some{A.cypher_map{Nil{}}}
         case A.cypher_map_entry_expr{key, value} <> rest:
-          v_put(key, sem(value, u), sem(A.expr_map{rest}, u))
+          v_put(key, sem_go(value, False{}, db, u), sem_go(A.expr_map{rest}, False{}, db, u))
     case _:
       None{}
+
+def sem(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+  sem_go(e, False{}, db, u)

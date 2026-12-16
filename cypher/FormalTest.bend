@@ -33,6 +33,8 @@ def atoms() -> List<&2, A.CypherExpr>:
     A.expr_variable{"q"},
     A.expr_list{Nil{}},
     A.expr_map{Nil{}},
+    A.expr_function{"rand", Nil{}, False{}},
+    A.expr_function{"pi", Nil{}, False{}},
   ]
 
 # the expressions with x under one operator
@@ -45,6 +47,8 @@ def unaries(+x: A.CypherExpr) -> List<&2, A.CypherExpr>:
     A.expr_property{x, "b"},
     A.expr_property{x, "z"},
     A.expr_list{[x]},
+    A.expr_function{"size", [x], False{}},
+    A.expr_function{"toString", [x], False{}},
   ]
 
 # the expressions with x and y under one operator
@@ -55,6 +59,7 @@ def binaries(+x: A.CypherExpr, +y: A.CypherExpr) -> List<&2, A.CypherExpr>:
     A.expr_binary{A.binary_xor{}, x, y},
     A.expr_list{[x, y]},
     A.expr_list{[x, y, x]},
+    A.expr_function{"coalesce", [x, y], False{}},
     A.expr_map{[A.cypher_map_entry_expr{"a", x}, A.cypher_map_entry_expr{"b", y}]},
     A.expr_map{[A.cypher_map_entry_expr{"b", x}, A.cypher_map_entry_expr{"a", y}, A.cypher_map_entry_expr{"c", x}]},
     A.expr_map{[A.cypher_map_entry_expr{"a", x}, A.cypher_map_entry_expr{"a", y}]},
@@ -114,9 +119,9 @@ def run(es: List<&2, A.CypherExpr>, +t: Tally) -> Tally:
     case +e <> rest:
       match t:
         case tally{+seen, known, wrong, +first}:
-          +ok = agrees(F.sem(e, record()), E.eval_default(e, R.empty_database(), record(), Nil{}))
+          +ok = agrees(F.sem(e, R.empty_database(), record()), E.eval_default(e, R.empty_database(), record(), Nil{}))
           +bad = Bool.pick(U32, ok, 0, 1)
-          run(rest, tally{U32.add(seen, 1), U32.add(known, defined(F.sem(e, record()))), U32.add(wrong, bad),
+          run(rest, tally{U32.add(seen, 1), U32.add(known, defined(F.sem(e, R.empty_database(), record()))), U32.add(wrong, bad),
             Bool.pick(U32, Bool.and(U32.is_eq(first, 0), U32.is_eq(bad, 1)), U32.add(seen, 1), first)})
 
 def main() -> Tally:

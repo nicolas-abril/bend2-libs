@@ -100,7 +100,7 @@ def go(f: Nat, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<
 
 # the claim for e with fuel f
 def Ok(+f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +e: A.CypherExpr) -> Type:
-  {go(f, db, u, params, e) == L.defined_as(F.sem(e, u), go(f, db, u, params, e)) : R.CypherEval<A.CypherValue>}
+  {go(f, db, u, params, e) == L.defined_as(F.sem(e, db, u), go(f, db, u, params, e)) : R.CypherEval<A.CypherValue>}
 
 # the claim with the fuel an operator's steps leave its operands
 def up1(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), 1n+k), db, u, params, e)) -> Ok(1n+Nat.add(L.need(e), k), db, u, params, e):
@@ -3505,7 +3505,8 @@ def list_onto_nil(s: Maybe<&2, A.CypherValue>) -> {list_onto(Nil{}, s) == s : Ma
         case A.cypher_path{+x0}:
           {==}
 
-def list_pos(rest: List<&2, A.CypherExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_list{rest}), K) == 1n+pred(Nat.add(L.need(A.expr_list{rest}), K)) : Nat}:
+
+def list_pos( rest: List<&2, A.CypherExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_list{rest}), K) == 1n+pred(Nat.add(L.need(A.expr_list{rest}), K)) : Nat}:
   match rest:
     case Nil{}:
       {==}
@@ -3513,18 +3514,18 @@ def list_pos(rest: List<&2, A.CypherExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_li
       {==}
 
 # the fuel of a list's items step, and of its first item
-def list_fuel(+ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, L.need(A.expr_list{rest})), k) : Nat}:
+def list_fuel( +ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, L.need(A.expr_list{rest})), k) : Nat}:
   %add_comm(L.need(A.expr_list{rest}), ni) : {2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) == 1n+Nat.add(_, k) : Nat}
   %add_assoc(L.need(A.expr_list{rest}), ni, k) : {2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) == 1n+_ : Nat}
   Equal.cong(Nat, Nat, z => 1n+z, 1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))), Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k)), Equal.sym(Nat, Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k)), 1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))), list_pos(rest, Nat.add(ni, k))))
 
-def list_item_fuel(+ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {Nat.add(ni, Nat.add(L.need(A.expr_list{rest}), k)) == 1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) : Nat}:
+def list_item_fuel( +ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {Nat.add(ni, Nat.add(L.need(A.expr_list{rest}), k)) == 1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k))) : Nat}:
   %list_pos(rest, Nat.add(ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_list{rest}), k)) == _ : Nat}
   %Equal.sym(Nat, Nat.add(L.need(A.expr_list{rest}), Nat.add(ni, k)), Nat.add(Nat.add(L.need(A.expr_list{rest}), ni), k), add_assoc(L.need(A.expr_list{rest}), ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_list{rest}), k)) == _ : Nat}
   %Equal.sym(Nat, Nat.add(L.need(A.expr_list{rest}), ni), Nat.add(ni, L.need(A.expr_list{rest})), add_comm(L.need(A.expr_list{rest}), ni)) : {Nat.add(ni, Nat.add(L.need(A.expr_list{rest}), k)) == Nat.add(_, k) : Nat}
   add_assoc(ni, L.need(A.expr_list{rest}), k)
 
-def list_up_item(+e: A.CypherExpr, +rest: List<&2, A.CypherExpr>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add(L.need(A.expr_list{rest}), k)), db, u, params, e)) -> Ok(1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(e), k))), db, u, params, e):
+def list_up_item( +e: A.CypherExpr, +rest: List<&2, A.CypherExpr>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add(L.need(A.expr_list{rest}), k)), db, u, params, e)) -> Ok(1n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(e), k))), db, u, params, e):
   %list_item_fuel(L.need(e), rest, k) : Ok(_, db, u, params, e)
   h
 
@@ -3584,7 +3585,8 @@ def map_onto_nil(s: Maybe<&2, A.CypherValue>) -> {map_onto(Nil{}, s) == s : Mayb
         case A.cypher_path{+x0}:
           {==}
 
-def map_pos(rest: List<&2, A.CypherMapEntryExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_map{rest}), K) == 1n+pred(Nat.add(L.need(A.expr_map{rest}), K)) : Nat}:
+
+def map_pos( rest: List<&2, A.CypherMapEntryExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_map{rest}), K) == 1n+pred(Nat.add(L.need(A.expr_map{rest}), K)) : Nat}:
   match rest:
     case Nil{}:
       {==}
@@ -3592,19 +3594,42 @@ def map_pos(rest: List<&2, A.CypherMapEntryExpr>, -K: Nat) -> {Nat.add(L.need(A.
       {==}
 
 # the fuel of a map's items step, and of its first item
-def map_fuel(+ni: Nat, +rest: List<&2, A.CypherMapEntryExpr>, +k: Nat) -> {2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, L.need(A.expr_map{rest})), k) : Nat}:
+def map_fuel( +ni: Nat, +rest: List<&2, A.CypherMapEntryExpr>, +k: Nat) -> {2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, L.need(A.expr_map{rest})), k) : Nat}:
   %add_comm(L.need(A.expr_map{rest}), ni) : {2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) == 1n+Nat.add(_, k) : Nat}
   %add_assoc(L.need(A.expr_map{rest}), ni, k) : {2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) == 1n+_ : Nat}
   Equal.cong(Nat, Nat, z => 1n+z, 1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))), Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k)), Equal.sym(Nat, Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k)), 1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))), map_pos(rest, Nat.add(ni, k))))
 
-def map_item_fuel(+ni: Nat, +rest: List<&2, A.CypherMapEntryExpr>, +k: Nat) -> {Nat.add(ni, Nat.add(L.need(A.expr_map{rest}), k)) == 1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) : Nat}:
+def map_item_fuel( +ni: Nat, +rest: List<&2, A.CypherMapEntryExpr>, +k: Nat) -> {Nat.add(ni, Nat.add(L.need(A.expr_map{rest}), k)) == 1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k))) : Nat}:
   %map_pos(rest, Nat.add(ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_map{rest}), k)) == _ : Nat}
   %Equal.sym(Nat, Nat.add(L.need(A.expr_map{rest}), Nat.add(ni, k)), Nat.add(Nat.add(L.need(A.expr_map{rest}), ni), k), add_assoc(L.need(A.expr_map{rest}), ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_map{rest}), k)) == _ : Nat}
   %Equal.sym(Nat, Nat.add(L.need(A.expr_map{rest}), ni), Nat.add(ni, L.need(A.expr_map{rest})), add_comm(L.need(A.expr_map{rest}), ni)) : {Nat.add(ni, Nat.add(L.need(A.expr_map{rest}), k)) == Nat.add(_, k) : Nat}
   add_assoc(ni, L.need(A.expr_map{rest}), k)
 
-def map_up_item(+e: A.CypherExpr, +rest: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add(L.need(A.expr_map{rest}), k)), db, u, params, e)) -> Ok(1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(e), k))), db, u, params, e):
+def map_up_item( +e: A.CypherExpr, +rest: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add(L.need(A.expr_map{rest}), k)), db, u, params, e)) -> Ok(1n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(e), k))), db, u, params, e):
   %map_item_fuel(L.need(e), rest, k) : Ok(_, db, u, params, e)
+  h
+
+def fn_pos(+name: String, +distinct: Bool, rest: List<&2, A.CypherExpr>, -K: Nat) -> {Nat.add(L.need(A.expr_function{name, rest, distinct}), K) == 1n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), K)) : Nat}:
+  match rest:
+    case Nil{}:
+      {==}
+    case item <> more:
+      {==}
+
+# the fuel of a fn's items step, and of its first item
+def fn_fuel(+name: String, +distinct: Bool, +ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {2n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))) == 1n+Nat.add(Nat.add(ni, L.need(A.expr_function{name, rest, distinct})), k) : Nat}:
+  %add_comm(L.need(A.expr_function{name, rest, distinct}), ni) : {2n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))) == 1n+Nat.add(_, k) : Nat}
+  %add_assoc(L.need(A.expr_function{name, rest, distinct}), ni, k) : {2n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))) == 1n+_ : Nat}
+  Equal.cong(Nat, Nat, z => 1n+z, 1n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))), Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k)), Equal.sym(Nat, Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k)), 1n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))), fn_pos(name, distinct, rest, Nat.add(ni, k))))
+
+def fn_item_fuel(+name: String, +distinct: Bool, +ni: Nat, +rest: List<&2, A.CypherExpr>, +k: Nat) -> {Nat.add(ni, Nat.add(L.need(A.expr_function{name, rest, distinct}), k)) == 1n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k))) : Nat}:
+  %fn_pos(name, distinct, rest, Nat.add(ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_function{name, rest, distinct}), k)) == _ : Nat}
+  %Equal.sym(Nat, Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(ni, k)), Nat.add(Nat.add(L.need(A.expr_function{name, rest, distinct}), ni), k), add_assoc(L.need(A.expr_function{name, rest, distinct}), ni, k)) : {Nat.add(ni, Nat.add(L.need(A.expr_function{name, rest, distinct}), k)) == _ : Nat}
+  %Equal.sym(Nat, Nat.add(L.need(A.expr_function{name, rest, distinct}), ni), Nat.add(ni, L.need(A.expr_function{name, rest, distinct})), add_comm(L.need(A.expr_function{name, rest, distinct}), ni)) : {Nat.add(ni, Nat.add(L.need(A.expr_function{name, rest, distinct}), k)) == Nat.add(_, k) : Nat}
+  add_assoc(ni, L.need(A.expr_function{name, rest, distinct}), k)
+
+def fn_up_item(+name: String, +distinct: Bool, +e: A.CypherExpr, +rest: List<&2, A.CypherExpr>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, h: Ok(Nat.add(L.need(e), Nat.add(L.need(A.expr_function{name, rest, distinct}), k)), db, u, params, e)) -> Ok(1n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(L.need(e), k))), db, u, params, e):
+  %fn_item_fuel(name, distinct, L.need(e), rest, k) : Ok(_, db, u, params, e)
   h
 
 # the items evaluated so far, with the next one's value if it has one
@@ -3752,6 +3777,81 @@ def map_step(
       %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, item), R.eval_ok{v}, hi) : {E.eval_go(1n+f, db, u, params, E.eval_map_item_after{_, key, rest, acc}) == L.defined_as(map_onto(acc, F.v_put(key, Some{v}, sr)), E.eval_go(1n+f, db, u, params, E.eval_map_item_after{_, key, rest, acc})) : R.CypherEval<A.CypherValue>}
       map_step2(f, db, u, params, key, rest, acc, sr, v, hr)
 
+def fn_res(r: R.CypherEval<A.CypherValue>) -> {r == L.defined_as(F.fn_result(r), r) : R.CypherEval<A.CypherValue>}:
+  match r:
+    case R.eval_ok{v}:
+      {==}
+    case R.eval_error{error}:
+      {==}
+
+# the call itself, once the arguments' values are ws
+def fn_call(c: Bool, +u: List<&2, R.CypherBinding>, +name: String, +distinct: Bool, +ws: List<&2, A.CypherValue>, +db: R.CypherDatabase) -> {E.call_or_rand(c, u, name, distinct, ws, db) == L.defined_as(Bool.pick(Maybe<&2, A.CypherValue>, c, None{}, F.fn_result(E.apply_function(name, distinct, ws, db))), E.call_or_rand(c, u, name, distinct, ws, db)) : R.CypherEval<A.CypherValue>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      fn_res(E.apply_function(name, distinct, ws, db))
+
+def fn_step2(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +name: String, +distinct: Bool, +rest: List<&2, A.CypherExpr>, +acc: List<&2, A.CypherValue>,
+  +sr: Maybe<&2, A.CypherValue>, +v: A.CypherValue,
+  +hr: {E.eval_go(f, db, u, params, E.eval_args_items{name, distinct, rest, v <> acc}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(v <> acc, sr)), E.eval_go(f, db, u, params, E.eval_args_items{name, distinct, rest, v <> acc})) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(1n+f, db, u, params, E.eval_args_item_after{R.eval_ok{v}, name, distinct, rest, acc}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, sr))), E.eval_go(1n+f, db, u, params, E.eval_args_item_after{R.eval_ok{v}, name, distinct, rest, acc})) : R.CypherEval<A.CypherValue>}:
+  match sr:
+    case None{}:
+      {==}
+    case Some{w}:
+      match w:
+        case A.cypher_null{}:
+          {==}
+        case A.cypher_bool{+x0}:
+          {==}
+        case A.cypher_integer{+x0}:
+          {==}
+        case A.cypher_float{+x0}:
+          {==}
+        case A.cypher_string{+x0}:
+          {==}
+        case A.cypher_bytes{+x0}:
+          {==}
+        case A.cypher_date{+x0}:
+          {==}
+        case A.cypher_time{+x0, +x1}:
+          {==}
+        case A.cypher_local_time{+x0}:
+          {==}
+        case A.cypher_local_datetime{+x0, +x1}:
+          {==}
+        case A.cypher_datetime{+x0, +x1, +x2, +x3}:
+          {==}
+        case A.cypher_duration{+x0}:
+          {==}
+        case A.cypher_point{+x0}:
+          {==}
+        case A.cypher_list{+x0}:
+          hr
+        case A.cypher_map{+x0}:
+          {==}
+        case A.cypher_node{+x0}:
+          {==}
+        case A.cypher_relationship{+x0}:
+          {==}
+        case A.cypher_path{+x0}:
+          {==}
+
+def fn_step(
+  +f: Nat, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +name: String, +distinct: Bool, +item: A.CypherExpr, +rest: List<&2, A.CypherExpr>, +acc: List<&2, A.CypherValue>,
+  +si: Maybe<&2, A.CypherValue>, +sr: Maybe<&2, A.CypherValue>,
+  +hi: {go(1n+f, db, u, params, item) == L.defined_as(si, go(1n+f, db, u, params, item)) : R.CypherEval<A.CypherValue>},
+  +hr: {E.eval_go(f, db, u, params, E.eval_args_items{name, distinct, rest, list_acc(si, acc)}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(list_acc(si, acc), sr)), E.eval_go(f, db, u, params, E.eval_args_items{name, distinct, rest, list_acc(si, acc)})) : R.CypherEval<A.CypherValue>}
+) -> {E.eval_go(2n+f, db, u, params, E.eval_args_items{name, distinct, item <> rest, acc}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(si, sr))), E.eval_go(2n+f, db, u, params, E.eval_args_items{name, distinct, item <> rest, acc})) : R.CypherEval<A.CypherValue>}:
+  match si:
+    case None{}:
+      {==}
+    case Some{+v}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, go(1n+f, db, u, params, item), R.eval_ok{v}, hi) : {E.eval_go(1n+f, db, u, params, E.eval_args_item_after{_, name, distinct, rest, acc}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, sr))), E.eval_go(1n+f, db, u, params, E.eval_args_item_after{_, name, distinct, rest, acc})) : R.CypherEval<A.CypherValue>}
+      fn_step2(f, db, u, params, name, distinct, rest, acc, sr, v, hr)
+
 # what is proved of e: as an expression (items: False), or as the items of a
 # list or map with acc already evaluated (items: True)
 def Claim(+items: Bool, +e: A.CypherExpr, +accl: List<&2, A.CypherValue>, +accm: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat) -> Type:
@@ -3761,9 +3861,11 @@ def Claim(+items: Bool, +e: A.CypherExpr, +accl: List<&2, A.CypherValue>, +accm:
     case True{}:
       match e:
         case A.expr_list{+xs}:
-          {E.eval_go(pred(Nat.add(L.need(A.expr_list{xs}), k)), db, u, params, E.eval_list_items{xs, accl}) == L.defined_as(list_onto(accl, F.sem(A.expr_list{xs}, u)), E.eval_go(pred(Nat.add(L.need(A.expr_list{xs}), k)), db, u, params, E.eval_list_items{xs, accl})) : R.CypherEval<A.CypherValue>}
+          {E.eval_go(pred(Nat.add(L.need(A.expr_list{xs}), k)), db, u, params, E.eval_list_items{xs, accl}) == L.defined_as(list_onto(accl, F.sem(A.expr_list{xs}, db, u)), E.eval_go(pred(Nat.add(L.need(A.expr_list{xs}), k)), db, u, params, E.eval_list_items{xs, accl})) : R.CypherEval<A.CypherValue>}
+        case A.expr_function{+name, +xs, +distinct}:
+          {E.eval_go(pred(Nat.add(L.need(A.expr_function{name, xs, distinct}), k)), db, u, params, E.eval_args_items{name, distinct, xs, accl}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(accl, F.sem_go(A.expr_function{name, xs, distinct}, True{}, db, u))), E.eval_go(pred(Nat.add(L.need(A.expr_function{name, xs, distinct}), k)), db, u, params, E.eval_args_items{name, distinct, xs, accl})) : R.CypherEval<A.CypherValue>}
         case A.expr_map{+xs}:
-          {E.eval_go(pred(Nat.add(L.need(A.expr_map{xs}), k)), db, u, params, E.eval_map_items{xs, accm}) == L.defined_as(map_onto(accm, F.sem(A.expr_map{xs}, u)), E.eval_go(pred(Nat.add(L.need(A.expr_map{xs}), k)), db, u, params, E.eval_map_items{xs, accm})) : R.CypherEval<A.CypherValue>}
+          {E.eval_go(pred(Nat.add(L.need(A.expr_map{xs}), k)), db, u, params, E.eval_map_items{xs, accm}) == L.defined_as(map_onto(accm, F.sem(A.expr_map{xs}, db, u)), E.eval_go(pred(Nat.add(L.need(A.expr_map{xs}), k)), db, u, params, E.eval_map_items{xs, accm})) : R.CypherEval<A.CypherValue>}
         case _:
           {0n == 0n : Nat}
 
@@ -3792,7 +3894,7 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
     case A.expr_property{+base, +name}:
       match items_mode:
         case False{}:
-          property_ok(Nat.add(L.need(base), k), db, u, params, base, name, F.sem(base, u), up1(base, db, u, params, k, sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 1n+k)))
+          property_ok(Nat.add(L.need(base), k), db, u, params, base, name, F.sem(base, db, u), up1(base, db, u, params, k, sound_go(base, False{}, Nil{}, Nil{}, db, u, params, 1n+k)))
         case True{}:
           {==}
     case A.expr_label_test{base, label}:
@@ -3818,7 +3920,7 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case A.unary_not{}:
           match items_mode:
             case False{}:
-              not_ok(Nat.add(L.need(arg), k), db, u, params, arg, F.sem(arg, u), up1(arg, db, u, params, k, sound_go(arg, False{}, Nil{}, Nil{}, db, u, params, 1n+k)))
+              not_ok(Nat.add(L.need(arg), k), db, u, params, arg, F.sem(arg, db, u), up1(arg, db, u, params, k, sound_go(arg, False{}, Nil{}, Nil{}, db, u, params, 1n+k)))
             case True{}:
               {==}
         case A.unary_plus{}:
@@ -3838,19 +3940,19 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case A.binary_or{}:
           match items_mode:
             case False{}:
-              or_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), F.sem(right, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
+              or_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_xor{}:
           match items_mode:
             case False{}:
-              xor_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), F.sem(right, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
+              xor_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_and{}:
           match items_mode:
             case False{}:
-              and_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), F.sem(right, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
+              and_ok(Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), F.sem(right, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))), up_right(right, L.need(left), db, u, params, k, sound_go(right, False{}, Nil{}, Nil{}, db, u, params, 1n+Nat.add(L.need(left), k))))
             case True{}:
               {==}
         case A.binary_eq{}:
@@ -3952,21 +4054,32 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case A.binary_is_null{}:
           match items_mode:
             case False{}:
-              is_null_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))))
+              is_null_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))))
             case True{}:
               {==}
         case A.binary_is_not_null{}:
           match items_mode:
             case False{}:
-              is_not_null_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))))
+              is_not_null_ok(2n+Nat.add(Nat.add(L.need(left), L.need(right)), k), db, u, params, left, right, F.sem(left, db, u), up_left(left, L.need(right), db, u, params, k, sound_go(left, False{}, Nil{}, Nil{}, db, u, params, 3n+Nat.add(L.need(right), k))))
             case True{}:
               {==}
-    case A.expr_function{name, args, distinct}:
-      match items_mode:
-        case False{}:
-          {==}
-        case True{}:
-          {==}
+    case A.expr_function{+name, args, +distinct}:
+      match args:
+        case Nil{}:
+          match items_mode:
+            case False{}:
+              fn_call(E.is_rand_call(name, Nil{}), u, name, distinct, Nil{}, db)
+            case True{}:
+              fn_call(E.is_rand_call(name, List.reverse(&2, A.CypherValue, accl)), u, name, distinct, List.reverse(&2, A.CypherValue, accl), db)
+        case +item <> +rest:
+          match items_mode:
+            case False{}:
+              %fn_fuel(name, distinct, L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_args_items{name, distinct, item <> rest, Nil{}}) == L.defined_as(F.fn_of(name, distinct, db, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))), E.eval_go(_, db, u, params, E.eval_args_items{name, distinct, item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              %list_onto_nil(F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))) : {E.eval_go(2n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(L.need(item), k))), db, u, params, E.eval_args_items{name, distinct, item <> rest, Nil{}}) == L.defined_as(F.fn_of(name, distinct, db, _), E.eval_go(2n+pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(L.need(item), k))), db, u, params, E.eval_args_items{name, distinct, item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              fn_step(pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(L.need(item), k))), db, u, params, name, distinct, item, rest, Nil{}, F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u), fn_up_item(name, distinct, item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_function{name, rest, distinct}), k))), sound_go(A.expr_function{name, rest, distinct}, True{}, list_acc(F.sem(item, db, u), Nil{}), Nil{}, db, u, params, Nat.add(L.need(item), k)))
+            case True{}:
+              %fn_fuel(name, distinct, L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_args_items{name, distinct, item <> rest, accl}) == L.defined_as(F.fn_of(name, distinct, db, list_onto(accl, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)))), E.eval_go(_, db, u, params, E.eval_args_items{name, distinct, item <> rest, accl})) : R.CypherEval<A.CypherValue>}
+              fn_step(pred(Nat.add(L.need(A.expr_function{name, rest, distinct}), Nat.add(L.need(item), k))), db, u, params, name, distinct, item, rest, accl, F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u), fn_up_item(name, distinct, item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_function{name, rest, distinct}), k))), sound_go(A.expr_function{name, rest, distinct}, True{}, list_acc(F.sem(item, db, u), accl), Nil{}, db, u, params, Nat.add(L.need(item), k)))
     case A.expr_case{input, branches, fallback}:
       match items_mode:
         case False{}:
@@ -3984,12 +4097,12 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case +item <> +rest:
           match items_mode:
             case False{}:
-              %list_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, Nil{}}) == L.defined_as(F.v_cons(F.sem(item, u), F.sem(A.expr_list{rest}, u)), E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
-              %list_onto_nil(F.v_cons(F.sem(item, u), F.sem(A.expr_list{rest}, u))) : {E.eval_go(2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_list_items{item <> rest, Nil{}}) == L.defined_as(_, E.eval_go(2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_list_items{item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
-              list_step(pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, item, rest, Nil{}, F.sem(item, u), F.sem(A.expr_list{rest}, u), list_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_list{rest}), k))), sound_go(A.expr_list{rest}, True{}, list_acc(F.sem(item, u), Nil{}), Nil{}, db, u, params, Nat.add(L.need(item), k)))
+              %list_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, Nil{}}) == L.defined_as(F.v_cons(F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u)), E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              %list_onto_nil(F.v_cons(F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u))) : {E.eval_go(2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_list_items{item <> rest, Nil{}}) == L.defined_as(_, E.eval_go(2n+pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_list_items{item <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              list_step(pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, item, rest, Nil{}, F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u), list_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_list{rest}), k))), sound_go(A.expr_list{rest}, True{}, list_acc(F.sem(item, db, u), Nil{}), Nil{}, db, u, params, Nat.add(L.need(item), k)))
             case True{}:
-              %list_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, accl}) == L.defined_as(list_onto(accl, F.v_cons(F.sem(item, u), F.sem(A.expr_list{rest}, u))), E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, accl})) : R.CypherEval<A.CypherValue>}
-              list_step(pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, item, rest, accl, F.sem(item, u), F.sem(A.expr_list{rest}, u), list_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_list{rest}), k))), sound_go(A.expr_list{rest}, True{}, list_acc(F.sem(item, u), accl), Nil{}, db, u, params, Nat.add(L.need(item), k)))
+              %list_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, accl}) == L.defined_as(list_onto(accl, F.v_cons(F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u))), E.eval_go(_, db, u, params, E.eval_list_items{item <> rest, accl})) : R.CypherEval<A.CypherValue>}
+              list_step(pred(Nat.add(L.need(A.expr_list{rest}), Nat.add(L.need(item), k))), db, u, params, item, rest, accl, F.sem(item, db, u), F.sem(A.expr_list{rest}, db, u), list_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_list{rest}), k))), sound_go(A.expr_list{rest}, True{}, list_acc(F.sem(item, db, u), accl), Nil{}, db, u, params, Nat.add(L.need(item), k)))
     case A.expr_map{items}:
       match items:
         case Nil{}:
@@ -4001,12 +4114,12 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
         case A.cypher_map_entry_expr{+key, +item} <> +rest:
           match items_mode:
             case False{}:
-              %map_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}}) == L.defined_as(F.v_put(key, F.sem(item, u), F.sem(A.expr_map{rest}, u)), E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
-              %map_onto_nil(F.v_put(key, F.sem(item, u), F.sem(A.expr_map{rest}, u))) : {E.eval_go(2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}}) == L.defined_as(_, E.eval_go(2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
-              map_step(pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, key, item, rest, Nil{}, F.sem(item, u), F.sem(A.expr_map{rest}, u), map_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_map{rest}), k))), sound_go(A.expr_map{rest}, True{}, Nil{}, map_acc(F.sem(item, u), key, Nil{}), db, u, params, Nat.add(L.need(item), k)))
+              %map_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}}) == L.defined_as(F.v_put(key, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u)), E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              %map_onto_nil(F.v_put(key, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u))) : {E.eval_go(2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}}) == L.defined_as(_, E.eval_go(2n+pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, Nil{}})) : R.CypherEval<A.CypherValue>}
+              map_step(pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, key, item, rest, Nil{}, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u), map_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_map{rest}), k))), sound_go(A.expr_map{rest}, True{}, Nil{}, map_acc(F.sem(item, db, u), key, Nil{}), db, u, params, Nat.add(L.need(item), k)))
             case True{}:
-              %map_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, accm}) == L.defined_as(map_onto(accm, F.v_put(key, F.sem(item, u), F.sem(A.expr_map{rest}, u))), E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, accm})) : R.CypherEval<A.CypherValue>}
-              map_step(pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, key, item, rest, accm, F.sem(item, u), F.sem(A.expr_map{rest}, u), map_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_map{rest}), k))), sound_go(A.expr_map{rest}, True{}, Nil{}, map_acc(F.sem(item, u), key, accm), db, u, params, Nat.add(L.need(item), k)))
+              %map_fuel(L.need(item), rest, k) : {E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, accm}) == L.defined_as(map_onto(accm, F.v_put(key, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u))), E.eval_go(_, db, u, params, E.eval_map_items{A.cypher_map_entry_expr{key, item} <> rest, accm})) : R.CypherEval<A.CypherValue>}
+              map_step(pred(Nat.add(L.need(A.expr_map{rest}), Nat.add(L.need(item), k))), db, u, params, key, item, rest, accm, F.sem(item, db, u), F.sem(A.expr_map{rest}, db, u), map_up_item(item, rest, db, u, params, k, sound_go(item, False{}, Nil{}, Nil{}, db, u, params, Nat.add(L.need(A.expr_map{rest}), k))), sound_go(A.expr_map{rest}, True{}, Nil{}, map_acc(F.sem(item, db, u), key, accm), db, u, params, Nat.add(L.need(item), k)))
     case A.expr_list_comprehension{variable, list, where_expr, projection}:
       match items_mode:
         case False{}:
