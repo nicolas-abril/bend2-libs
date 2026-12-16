@@ -4197,3 +4197,11 @@ def sound_go(e: A.CypherExpr, items_mode: Bool, +accl: List<&2, A.CypherValue>, 
 
 def L.sound(e, db, u, params, k):
   sound_go(e, False{}, Nil{}, Nil{}, db, u, params, k)
+
+def sound_default_go(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, +k: Nat, +h: {Nat.add(L.need(e), k) == 1073741824n : Nat}) -> {E.eval_default(e, db, u, params) == L.defined_as(F.sem(e, db, u), E.eval_default(e, db, u, params)) : R.CypherEval<A.CypherValue>}:
+  %h : {E.eval(e, db, u, params, _) == L.defined_as(F.sem(e, db, u), E.eval(e, db, u, params, _)) : R.CypherEval<A.CypherValue>}
+  sound_go(e, False{}, Nil{}, Nil{}, db, u, params, k)
+
+def L.sound_default(e, db, u, params, k):
+  (n, h) = k
+  sound_default_go(e, db, u, params, n, h)

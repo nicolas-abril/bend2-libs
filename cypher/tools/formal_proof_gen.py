@@ -517,6 +517,14 @@ o.append(s)
 o.append('''def L.sound(e, db, u, params, k):
   sound_go(e, False{}, Nil{}, Nil{}, db, u, params, k)
 ''')
+o.append(f'''def sound_default_go(+e: A.CypherExpr, +db: R.CypherDatabase, +u: {ENV}, +params: {ENV}, +k: Nat, +h: {{Nat.add(L.need(e), k) == 1073741824n : Nat}}) -> {{E.eval_default(e, db, u, params) == L.defined_as(F.sem(e, db, u), E.eval_default(e, db, u, params)) : {EV}}}:
+  %h : {{E.eval(e, db, u, params, _) == L.defined_as(F.sem(e, db, u), E.eval(e, db, u, params, _)) : {EV}}}
+  sound_go(e, False{{}}, Nil{{}}, Nil{{}}, db, u, params, k)
+
+def L.sound_default(e, db, u, params, k):
+  (n, h) = k
+  sound_default_go(e, db, u, params, n, h)
+''')
 p=sys.argv[1]
 c=open(p).read()
 c=c[:c.index('# --- fuel ---')]

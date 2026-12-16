@@ -55,3 +55,13 @@ law sound:
   for params: List<&2, R.CypherBinding>
   for k: Nat
   {E.eval(e, db, u, params, Nat.add(need(e), k)) == defined_as(F.sem(e, db, u), E.eval(e, db, u, params, Nat.add(need(e), k))) : R.CypherEval<A.CypherValue>}
+
+# the same with the evaluator's own fuel, for an expression that needs no
+# more than it
+law sound_default:
+  for e: A.CypherExpr
+  for db: R.CypherDatabase
+  for u: List<&2, R.CypherBinding>
+  for params: List<&2, R.CypherBinding>
+  for k: Nat where {Nat.add(need(e), k) == 1073741824n : Nat}
+  {E.eval_default(e, db, u, params) == defined_as(F.sem(e, db, u), E.eval_default(e, db, u, params)) : R.CypherEval<A.CypherValue>}
