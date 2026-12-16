@@ -75,3 +75,26 @@ law api_match_repeated_equal_key:
 
 def api_match_repeated_equal_key():
   {==}
+
+# A pattern in the WHERE of a list comprehension or a quantifier is a test,
+# as in any WHERE: openCypher's grammar makes a pattern a boolean primary and
+# every WHERE the same <value expression>; Neo4j 5 allows a pattern only
+# there, as an existence check.
+
+law api_list_comprehension_where_pattern_is_a_test:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (c:P {name: 'Cy'}), (a)-[:K]->(b), (b)-[:K]->(a), (a)-[:K]->(c) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name RETURN n.name AS n, [x IN [n] WHERE (x)-->() | x.name] AS out", R.empty_database(), Nil{})) == "n | out\n['Ada', ['Ada']]\n['Bob', ['Bob']]\n['Cy', []]" : String}
+
+def api_list_comprehension_where_pattern_is_a_test():
+  {==}
+
+law api_quantifier_where_pattern_is_a_test:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (c:P {name: 'Cy'}), (a)-[:K]->(b), (b)-[:K]->(a), (a)-[:K]->(c) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name RETURN n.name AS n, any(x IN [n] WHERE (x)-->()) AS a, all(x IN [n] WHERE NOT (x)-->()) AS b", R.empty_database(), Nil{})) == "n | a | b\n['Ada', true, false]\n['Bob', true, false]\n['Cy', false, true]" : String}
+
+def api_quantifier_where_pattern_is_a_test():
+  {==}
+
+law api_quantifier_where_patterns_combine:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (c:P {name: 'Cy'}), (a)-[:K]->(b), (b)-[:K]->(a), (a)-[:K]->(c) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name RETURN n.name AS n, none(x IN [n] WHERE (x)<--() AND (x)-->()) AS c, single(x IN [n] WHERE (x)-->() OR x.name = 'Cy') AS s", R.empty_database(), Nil{})) == "n | c | s\n['Ada', false, true]\n['Bob', false, true]\n['Cy', true, true]" : String}
+
+def api_quantifier_where_patterns_combine():
+  {==}
