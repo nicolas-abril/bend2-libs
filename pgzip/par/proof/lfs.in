@@ -1,0 +1,208 @@
+# The frame through the decoder's own step and a block's loop (lfz.bend's
+# states). Written by gen_lreg.py from lfs.in.
+# - CDK: a step's state: a reader, good tables, the output with k to go.
+# - CODES: k symbols of a block.
+import Base
+import ../../../proof-kit/array.bend as Arr
+import ../../../proof-kit/nat.bend as Nt
+import ../../../proof-kit/packed.bend as Pk
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/window.bend as W
+import ../../../deflate/fast.bend as F
+import ../lane.bend as Ln
+import ../seg.bend as P
+import ./ltb.bend as Tb
+import ./lfl.bend as Fl
+import ./lfz.bend as Fz
+
+#@ IX = +T: Arr.D.BT, +e: Nat, +os: L, +lim: U32, +U: Nat, +M: Nat
+#@ XX = @@IX, +cc: Fl.CT<e, lim, U, M>
+#@ ix = T, e, os, lim, U, M
+#@ xx = T, e, os, lim, U, M, cc
+#@ HL = Tb.HK(Tb.KS{}, Tb.KF{}, lit)
+#@ HT = Tb.HK(Tb.K0{}, Tb.K0{}, dst)
+#@ CPO = +cap: U32, +pos: U32
+
+def CDK(@@IX, +k: Nat, cd: D.Cd) -> Data:
+  match cd:
+    case D.Cd{D.Inf{br, out, cap, pos, last}, hs, done}:
+      Tb.And(Tb.BR<br>, Tb.And(Tb.HSO(hs), Fl.OP<@@ix, k, out, pos>))
+
+def slcop(@@IX, +k: Nat, c: F.Cf, br: D.Br, -lit: D.Huf, -dst: D.Huf, @@CPO, +last: Bool, hl: @@HL, ht: @@HT, h: Fl.CP(@@ix, k, c, pos)) -> CDK(@@ix, k, Ln.sl_copied(c, br, lit, dst, cap, pos, last)):
+  match c:
+    case F.Cf{o}:
+      (Tb.ANYB(br), ((hl, ht), h))
+
+def distfin(@@XX, +k: Nat, r: D.Br & U32, -lit: D.Huf, -dst: D.Huf, -out: Array<U32>, @@CPO, +len: U32, +db: U32, +last: Bool, hl: @@HL, ht: @@HT, +ln: Tb.LN<len>, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.dist_fin(r, lit, dst, out, cap, pos, len, db, last)):
+  match r, h:
+    case (br, +extra), Fl.OP{+t, +q, +hb, +c}:
+      +dist = U32.add(db, extra)
+      %q : CDK(@@ix, k, Ln.sl_copied(Ln.copy(U32.is_ge(dist, 10), _, pos, len, dist), br, lit, dst, cap, U32.add(pos, len), last))
+      slcop(@@ix, k, Ln.copy(U32.is_ge(dist, 10), @A(t), pos, len, dist), br, lit, dst, cap, U32.add(pos, len), last, hl, ht, Fl.COPYP(U32.is_ge(dist, 10), @@xx, k, @A(t), pos, len, dist, ln, Fl.OP{t, {==}, hb, c}))
+
+def distsym(@@XX, +k: Nat, d: D.Hd, -lit: D.Huf, -out: Array<U32>, @@CPO, +len: U32, +last: Bool, hd: Tb.HD(True{}, d), hl: @@HL, +ln: Tb.LN<len>, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.dist_sym(d, lit, out, cap, pos, len, last)):
+  match d, hd:
+    case D.Hd{br, dst, +c}, (ht, hg):
+      distfin(@@xx, k, D.br_bits(U32.to_nat(U32.shrn(c, 16n)), br), lit, dst, out, cap, pos, len, U32.and(c, 65535), last, hl, ht, ln, h)
+
+# a distance read and its copy
+def drd(@@XX, +k: Nat, -br: D.Br, hb: Tb.BR<br>, -dst: D.Huf, -dc: Array<U32>, -ds: Array<U32>, -df: Array<U32>, +qd: {D.Huf{dc, ds, df} == dst : D.Huf}, h1: Tb.TA<Tb.K0{}, dc>, h2: Tb.TA<Tb.K0{}, ds>, h3: Tb.TA<Tb.K0{}, df>, -lit: D.Huf, -out: Array<U32>, @@CPO, +len: U32, +last: Bool, hl: @@HL, +ln: Tb.LN<len>, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(br, dst, True{}), lit, out, cap, pos, len, last)):
+  match hb, h1, h2, h3:
+    case Tb.BR{+ta, +bp, +n, +buf, +bits, +qb}, Tb.TA{+tc, +qc, +a1}, Tb.TA{+ts, +qs, +a2}, Tb.TA{+tf, +qf, +a3}:
+      %qb : CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(_, dst, True{}), lit, out, cap, pos, len, last))
+      %qd : CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, _, True{}), lit, out, cap, pos, len, last))
+      %qc : CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{_, ds, df}, True{}), lit, out, cap, pos, len, last))
+      %qs : CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), _, df}, True{}), lit, out, cap, pos, len, last))
+      %qf : CDK(@@ix, k, Ln.dist_sym(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), _}, True{}), lit, out, cap, pos, len, last))
+      distsym(@@xx, k, D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), @A(tf)}, True{}), lit, out, cap, pos, len, last, Tb.RDEC(True{}, D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), @A(tf)}, (Tb.TA{tc, {==}, a1}, (Tb.TA{ts, {==}, a2}, Tb.TA{tf, {==}, a3}))), hl, ln, h)
+
+# the extra bits, then the distance
+def lenfin(@@XX, +k: Nat, br: D.Br, +kk: U32, +v: U32, -lit: D.Huf, dst: D.Huf, -out: Array<U32>, @@CPO, +last: Bool, hl: @@HL, ht: @@HT, +hv: [!U32.is_eq(U32.and(v, 511), 0)!], h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.len_fin(D.br_take(U32.to_nat(U32.and(U32.shrn(v, 9n), 7)), kk, br), lit, dst, out, cap, pos, U32.and(v, 511), last)):
+  match br, dst, ht:
+    case D.Br{a, +bp, +n, +b, +cnt}, D.Huf{dc, ds, df}, (h1, (h2, h3)):
+      +x = U32.to_nat(U32.and(U32.shrn(v, 9n), 7))
+      drd(@@xx, k, D.Br{a, bp, n, U32.shrn(b, x), U32.sub(cnt, kk)}, Tb.anyb1(a, Tb.ANY(a), bp, n, U32.shrn(b, x), U32.sub(cnt, kk)), D.Huf{dc, ds, df}, dc, ds, df, {==}, h1, h2, h3, lit, out, cap, pos, U32.add(U32.and(v, 511), U32.and(b, U32.sub(U32.shln(1, x), 1))), last, hl, Tb.LENG(v, U32.shrn(v, 9n), b, hv), h)
+
+def symrun(lit_: Bool, eob: Bool, @@XX, +k: Nat, br: D.Br, -lit: D.Huf, dst: D.Huf, -out: Array<U32>, @@CPO, +v: U32, +last: Bool, hl: @@HL, ht: @@HT, +hv: [[Tb.GL(v)]], +h1: {U32.is_lt(v, 256) == lit_ : Bool}, +h2: {U32.is_eq(v, 256) == eob : Bool}, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.sym_run(lit_, eob, br, lit, dst, out, cap, pos, v, last)):
+  match lit_, eob:
+    case True{}, z:
+      (Tb.ANYB(br), ((hl, ht), Fl.PUTP(@@xx, k, out, pos, v, h)))
+    case False{}, True{}:
+      (Tb.ANYB(br), ((hl, ht), Fl.LESS(@@ix, k, out, pos, h)))
+    case False{}, False{}:
+      +z = Bool.not(U32.is_eq(U32.and(v, 511), 0))
+      +g = Fz.orF(U32.is_eq(v, 256), z, h2, Fz.orF(U32.is_lt(v, 256), Bool.or(U32.is_eq(v, 256), z), h1, hv))
+      +kk = U32.from_nat(U32.to_nat(U32.and(U32.shrn(v, 9n), 7)))
+      lenfin(@@xx, k, D.br_ready(br, kk), kk, v, lit, dst, out, cap, pos, last, hl, ht, Nt.not.t(U32.is_eq(U32.and(v, 511), 0), Equal.sym(Bool, z, True{}, g)), h)
+
+def symstep(@@XX, +k: Nat, d: D.Hd, dst: D.Huf, -out: Array<U32>, @@CPO, +last: Bool, hd: Tb.HD(False{}, d), ht: @@HT, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.sym_step(d, dst, out, cap, pos, last)):
+  match d, hd:
+    case D.Hd{br, lit, +v}, (hl, +hg):
+      symrun(U32.is_lt(v, 256), U32.is_eq(v, 256), @@xx, k, br, lit, dst, out, cap, pos, v, last, hl, ht, hg, {==}, {==}, h)
+
+# Exported: the decoder's own step
+def STEP(@@XX, +k: Nat, -br: D.Br, hb: Tb.BR<br>, -lc: Array<U32>, -ls: Array<U32>, -lf: Array<U32>, dst: D.Huf, -out: Array<U32>, @@CPO, +last: Bool, h1: Tb.TA<Tb.K0{}, lc>, h2: Tb.TA<Tb.KS{}, ls>, h3: Tb.TA<Tb.KF{}, lf>, ht: @@HT, h: Fl.OP<@@ix, 1n+k, out, pos>) -> CDK(@@ix, k, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lf}, dst})):
+  match hb, h1, h2, h3:
+    case Tb.BR{+ta, +bp, +n, +buf, +bits, +qb}, Tb.TA{+tc, +qc, +a1}, Tb.TA{+ts, +qs, +a2}, Tb.TA{+tf, +qf, +a3}:
+      %qb : CDK(@@ix, k, Ln.sym_step(D.huf_rdec(_, D.Huf{lc, ls, lf}, False{}), dst, out, cap, pos, last))
+      %qc : CDK(@@ix, k, Ln.sym_step(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{_, ls, lf}, False{}), dst, out, cap, pos, last))
+      %qs : CDK(@@ix, k, Ln.sym_step(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), _, lf}, False{}), dst, out, cap, pos, last))
+      %qf : CDK(@@ix, k, Ln.sym_step(D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), _}, False{}), dst, out, cap, pos, last))
+      symstep(@@xx, k, D.huf_rdec(D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), @A(tf)}, False{}), dst, out, cap, pos, last, Tb.RDEC(False{}, D.Br{@A(ta), bp, n, buf, bits}, D.Huf{@A(tc), @A(ts), @A(tf)}, (Tb.TA{tc, {==}, a1}, (Tb.TA{ts, {==}, a2}, Tb.TA{tf, {==}, a3}))), ht, h)
+
+# The block's loop
+# ----------------
+
+def FL(@@IX, r: F.Fl) -> Data:
+  match r:
+    case F.Fl{cd, +left}:
+      CDK(@@ix, left, cd)
+
+#@ AR = -lc: Array<U32>, -ls: Array<U32>, -lt: Array<U32>, -dc: Array<U32>, -ds: Array<U32>, -dt: Array<U32>
+#@ AS = h1: Tb.TA<Tb.K0{}, lc>, h2: Tb.TA<Tb.KS{}, ls>, h3: Tb.TA<Tb.KF{}, lt>, g1: Tb.TA<Tb.K0{}, dc>, g2: Tb.TA<Tb.K0{}, ds>, g3: Tb.TA<Tb.K0{}, dt>
+#@ TS = ((h1, (h2, h3)), (g1, (g2, g3)))
+
+# the distances' tables live
+def stop2(@@XX, +left: Nat, -br: D.Br, hb: Tb.BR<br>, @@AR, -out: Array<U32>, @@CPO, +last: Bool, @@AS, h: Fl.OP<@@ix, 1n+left, out, pos>) -> CDK(@@ix, left, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}})):
+  match g1, g2, g3:
+    case Tb.TA{+tc, +qc, +a1}, Tb.TA{+ts, +qs, +a2}, Tb.TA{+tf, +qf, +a3}:
+      %qc : CDK(@@ix, left, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{_, ds, dt}}))
+      %qs : CDK(@@ix, left, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{@A(tc), _, dt}}))
+      %qf : CDK(@@ix, left, Ln.code_step(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{@A(tc), @A(ts), _}}))
+      STEP(@@xx, left, br, hb, lc, ls, lt, D.Huf{@A(tc), @A(ts), @A(tf)}, out, cap, pos, last, h1, h2, h3, (Tb.TA{tc, {==}, a1}, (Tb.TA{ts, {==}, a2}, Tb.TA{tf, {==}, a3})), h)
+
+def flstop(@@XX, +left: Nat, -stop: U32, br: D.Br, @@AR, -out: Array<U32>, @@CPO, +len: U32, +last: Bool, @@AS, hs: Fz.SP<@@ix, left, out, pos, stop, len>) -> FL(@@ix, Ln.fl_stop(stop, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left)):
+  match hs:
+    case Fz.S0{+e0, h}:
+      %e0 : FL(@@ix, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      (Tb.ANYB(br), (@@TS, Fl.WEAK(@@ix, left, out, pos, h)))
+    case Fz.S1{+e0, h}:
+      %e0 : FL(@@ix, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      (Tb.ANYB(br), (@@TS, Fl.WEAK(@@ix, left, out, pos, h)))
+    case Fz.S2{+e0, h}:
+      %e0 : FL(@@ix, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      stop2(@@xx, left, br, Tb.ANYB(br), lc, ls, lt, dc, ds, dt, out, cap, pos, last, h1, h2, h3, g1, g2, g3, h)
+    case Fz.S3{+e0, +ln, h}:
+      %e0 : FL(@@ix, Ln.fl_stop(_, br, lc, ls, lt, dc, ds, dt, out, cap, pos, len, last, left))
+      drd(@@xx, left, br, Tb.ANYB(br), D.Huf{dc, ds, dt}, dc, ds, dt, {==}, g1, g2, g3, D.Huf{lc, ls, lt}, out, cap, pos, len, last, (h1, (h2, h3)), ln, h)
+
+def flout(@@XX, r: F.Fe, -lc: Array<U32>, -ls: Array<U32>, -dc: Array<U32>, -ds: Array<U32>, +n: U32, +cap: U32, +last: Bool, h1: Tb.TA<Tb.K0{}, lc>, h2: Tb.TA<Tb.KS{}, ls>, g1: Tb.TA<Tb.K0{}, dc>, g2: Tb.TA<Tb.K0{}, ds>, h: Fz.FE(@@ix, r)) -> FL(@@ix, Ln.fl_out(r, lc, ls, dc, ds, n, cap, last)):
+  match r, h:
+    case F.Fe{F.Fz{a, +ip, +lo, hi, +c, lt, dt, out, +at, stop, +len}, +left}, (ha, (h3, (g3, hs))):
+      +k = D.pick(U32.is_lt(c, 32), 0, U32.shrn(U32.sub(c, 24), 3n))
+      +r = U32.sub(c, U32.shln(k, 3n))
+      flstop(@@xx, left, stop, D.Br{a, U32.sub(U32.shln(ip, 2n), k), n, U32.and(lo, U32.sub(U32.shln(1, U32.to_nat(r)), 1)), r}, lc, ls, lt, dc, ds, dt, out, cap, at, len, last, h1, h2, h3, g1, g2, g3, hs)
+
+#@ BB = +ip: U32, +n: U32, +buf: U32, +cnt: U32
+
+def flin(@@XX, +left: Nat, r: Array<U32> & U32, @@BB, @@AR, -out: Array<U32>, @@CPO, +last: Bool, hr: Tb.GA(Tb.K0{}, r), @@AS, h: Fl.OP<@@ix, left, out, pos>) -> FL(@@ix, Ln.fl_in(r, left, ip, n, buf, cnt, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, out, cap, pos, last)):
+  match r, hr, h3, g3, h:
+    case (a, +w), (Tb.TA{+ta, +qa, +ha}, hv), Tb.TA{+tl, +ql, +hl}, Tb.TA{+td, +qd, +hd}, Fl.OP{+to, +qo, +hb, +c}:
+      +s = U32.shln(U32.and(ip, 3), 3n)
+      +v = U32.shrn(w, U32.to_nat(s))
+      +i2 = U32.add(U32.shrn(ip, 2n), 1)
+      +lo = U32.or(buf, U32.shln(v, U32.to_nat(cnt)))
+      +hi = U32.shrn(U32.shrn(v, 1n), U32.to_nat(U32.sub(31, cnt)))
+      +bc = U32.sub(U32.add(cnt, 32), s)
+      %qa : FL(@@ix, Ln.fl_out(Ln.fz_loop(left, F.Fz{_, i2, lo, hi, bc, lt, dt, out, pos, 0, 0}), lc, ls, dc, ds, n, cap, last))
+      %ql : FL(@@ix, Ln.fl_out(Ln.fz_loop(left, F.Fz{@A(ta), i2, lo, hi, bc, _, dt, out, pos, 0, 0}), lc, ls, dc, ds, n, cap, last))
+      %qd : FL(@@ix, Ln.fl_out(Ln.fz_loop(left, F.Fz{@A(ta), i2, lo, hi, bc, @A(tl), _, out, pos, 0, 0}), lc, ls, dc, ds, n, cap, last))
+      %qo : FL(@@ix, Ln.fl_out(Ln.fz_loop(left, F.Fz{@A(ta), i2, lo, hi, bc, @A(tl), @A(td), _, pos, 0, 0}), lc, ls, dc, ds, n, cap, last))
+      flout(@@xx, Ln.fz_loop(left, F.Fz{@A(ta), i2, lo, hi, bc, @A(tl), @A(td), @A(to), pos, 0, 0}), lc, ls, dc, ds, n, cap, last, h1, h2, g1, g2,
+        Fz.FZL(left, @@xx, F.Fz{@A(ta), i2, lo, hi, bc, @A(tl), @A(td), @A(to), pos, 0, 0}, (Tb.TA{ta, {==}, ha}, (Tb.TA{tl, {==}, hl}, (Tb.TA{td, {==}, hd}, Fz.S0{{==}, Fl.OP{to, {==}, hb, c}})))))
+
+def flin1(@@XX, +left: Nat, -a: Array<U32>, ha: Tb.TA<Tb.K0{}, a>, @@BB, @@AR, -out: Array<U32>, @@CPO, +last: Bool, @@AS, h: Fl.OP<@@ix, left, out, pos>) -> FL(@@ix, Ln.fl_in(Array.get(U32, a, U32.shrn(ip, 2n)), left, ip, n, buf, cnt, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, out, cap, pos, last)):
+  match ha:
+    case Tb.TA{+ta, +qa, +h0}:
+      %qa : FL(@@ix, Ln.fl_in(Array.get(U32, _, U32.shrn(ip, 2n)), left, ip, n, buf, cnt, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, out, cap, pos, last))
+      flin(@@xx, left, Array.get(U32, @A(ta), U32.shrn(ip, 2n)), ip, n, buf, cnt, lc, ls, lt, dc, ds, dt, out, cap, pos, last, Tb.GETA(Tb.K0{}, @A(ta), U32.shrn(ip, 2n), Tb.TA{ta, {==}, h0}), h1, h2, h3, g1, g2, g3, h)
+
+def fltry(few: Bool, @@XX, +q: Nat, a: Array<U32>, @@BB, @@AR, -out: Array<U32>, @@CPO, +last: Bool, @@AS, h: Fl.OP<@@ix, 1n+q, out, pos>) -> FL(@@ix, Ln.fl_try(few, 1n+q, a, ip, n, buf, cnt, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, out, cap, pos, last)):
+  match few:
+    case True{}:
+      flin1(@@xx, 1n+q, a, Tb.ANY(a), ip, n, buf, cnt, lc, ls, lt, dc, ds, dt, out, cap, pos, last, h1, h2, h3, g1, g2, g3, h)
+    case False{}:
+      stop2(@@xx, q, D.Br{a, ip, n, buf, cnt}, Tb.anyb1(a, Tb.ANY(a), ip, n, buf, cnt), lc, ls, lt, dc, ds, dt, out, cap, pos, last, h1, h2, h3, g1, g2, g3, h)
+
+def flrun(@@XX, +q: Nat, done: Bool, a: Array<U32>, @@BB, @@AR, -out: Array<U32>, @@CPO, +last: Bool, @@AS, h: Fl.OP<@@ix, 1n+q, out, pos>) -> FL(@@ix, Ln.fl_run(D.Cd{D.Inf{D.Br{a, ip, n, buf, cnt}, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, done}, 1n+q)):
+  match done:
+    case True{}:
+      (Tb.anyb1(a, Tb.ANY(a), ip, n, buf, cnt), (@@TS, Fl.WEAK(@@ix, 1n+q, out, pos, h)))
+    case False{}:
+      fltry(U32.is_lt(cnt, 32), @@xx, q, a, ip, n, buf, cnt, lc, ls, lt, dc, ds, dt, out, cap, pos, last, h1, h2, h3, g1, g2, g3, h)
+
+def cdweak(@@IX, +k: Nat, cd: D.Cd, h: CDK(@@ix, k, cd)) -> CDK(@@ix, 0n, cd):
+  match cd, h:
+    case D.Cd{D.Inf{br, out, cap, +pos, last}, hs, done}, (hb, (hh, ho)):
+      (hb, (hh, Fl.WEAK(@@ix, k, out, pos, ho)))
+
+#@ LT = @A(t1), @A(t2), @A(t3)
+#@ DT = @A(t4), @A(t5), @A(t6)
+#@ XB = D.Br{@A(ta), ip, n, buf, cnt}
+
+def FLL(fuel: Nat, @@XX, st: F.Fl, h: FL(@@ix, st)) -> CDK(@@ix, 0n, Ln.fl_loop(fuel, st)):
+  match fuel, st, h:
+    case 0n, F.Fl{cd, +left}, hh:
+      cdweak(@@ix, left, cd, hh)
+    case 1n+(+p), F.Fl{cd, 0n}, hh:
+      hh
+    case 1n+(+p), F.Fl{D.Cd{D.Inf{br, out, +cap, +pos, +last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, +done}, 1n+(+q)}, (Tb.BR{+ta, +ip, +n, +buf, +cnt, +qb}, (((Tb.TA{+t1, +q1, +a1}, (Tb.TA{+t2, +q2, +a2}, Tb.TA{+t3, +q3, +a3})), (Tb.TA{+t4, +q4, +a4}, (Tb.TA{+t5, +q5, +a5}, Tb.TA{+t6, +q6, +a6}))), Fl.OP{+to, +qo, +hb, +c})):
+      %qb : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{_, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, done}, 1n+q)))
+      %qo : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, _, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, done}, 1n+q)))
+      %q1 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{_, ls, lt}, D.Huf{dc, ds, dt}}, done}, 1n+q)))
+      %q2 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@A(t1), _, lt}, D.Huf{dc, ds, dt}}, done}, 1n+q)))
+      %q3 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@A(t1), @A(t2), _}, D.Huf{dc, ds, dt}}, done}, 1n+q)))
+      %q4 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@@LT}, D.Huf{_, ds, dt}}, done}, 1n+q)))
+      %q5 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@@LT}, D.Huf{@A(t4), _, dt}}, done}, 1n+q)))
+      %q6 : CDK(@@ix, 0n, Ln.fl_loop(p, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@@LT}, D.Huf{@A(t4), @A(t5), _}}, done}, 1n+q)))
+      FLL(p, @@xx, Ln.fl_run(D.Cd{D.Inf{@@XB, @A(to), cap, pos, last}, D.Hs{D.Huf{@@LT}, D.Huf{@@DT}}, done}, 1n+q), flrun(@@xx, q, done, @A(ta), ip, n, buf, cnt, @@LT, @@DT, @A(to), cap, pos, last, Tb.TA{t1, {==}, a1}, Tb.TA{t2, {==}, a2}, Tb.TA{t3, {==}, a3}, Tb.TA{t4, {==}, a4}, Tb.TA{t5, {==}, a5}, Tb.TA{t6, {==}, a6}, Fl.OP{to, {==}, hb, c}))
+
+def codes0(@@XX, +k: U32, -br: D.Br, hb: Tb.BR<br>, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, hh: Tb.HSO(hs), h: Fl.OP<@@ix, U32.to_nat(k), out, pos>) -> CDK(@@ix, 0n, Ln.codes(k, br, out, pos, hs, last)):
+  match hb:
+    case Tb.BR{+ta, +ip, +n, +buf, +cnt, +qb}:
+      %qb : CDK(@@ix, 0n, Ln.codes(k, _, out, pos, hs, last))
+      FLL(1n+U32.to_nat(k), @@xx, F.Fl{D.Cd{D.Inf{@@XB, out, k, pos, last}, hs, False{}}, U32.to_nat(k)}, (Tb.anyb1(@A(ta), Tb.ANY(@A(ta)), ip, n, buf, cnt), (hh, h)))
+
+# Exported: k symbols of a block
+def CODES(@@XX, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, hh: Tb.HSO(hs), h: Fl.OP<@@ix, U32.to_nat(k), out, pos>) -> CDK(@@ix, 0n, Ln.codes(k, br, out, pos, hs, last)):
+  codes0(@@xx, k, br, Tb.ANYB(br), out, pos, hs, last, hh, h)
