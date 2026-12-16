@@ -3,41 +3,12 @@
 import re
 import sys
 
-from genlib import F, LU, T, chain, cong, sym, w, write
+from genlib import F, LU, T, chain, cong, sigma, w, write
 
 N, U = "Nat", "U32"
 LT = lambda a, b: f"{{Nat.is_lt({a}, {b}) == {T}}}"
 LE = lambda a, b: LT(a, "1n+" + b)
 EQN = lambda a, b: f"{{{a} == {b} : Nat}}"
-gs4 = open("../../../gzip-frame/proof/gs4.bend").read()
-
-
-def sigma(name):
-    """the fields of a Sigma-bodied def of gs4: [(binder or None, type)]"""
-    body = re.search(r"(?m)^def " + name + r"\(.*\n((?:  .*\n)+)", gs4).group(1)
-    s = " ".join(body.split())
-    out = []
-    while s.startswith("Sigma<&2, &2, "):
-        s = s[len("Sigma<&2, &2, "):]
-        d = 0
-        i = 0
-        while True:
-            c = s[i]
-            if c in "([{<" and not s[i:i + 2] == "<&" or s[i:i + 2] == "<&":
-                d += 1
-            elif c in ")]}" or (c == ">" and s[i - 1] != "="):
-                d -= 1
-            elif c == "," and d == 0:
-                break
-            i += 1
-        ty = s[:i]
-        m = re.match(r", (\w+) => ", s[i:])
-        out.append((None if m.group(1) == "_" else m.group(1), ty))
-        s = s[i + m.end():]
-    out.append((None, s.rstrip(">") if s.startswith("{") else s))
-    return out
-
-
 w("""# The reader's invariant (gzip-frame's gs4, RI) when the chain's window is
 # cut to its last 32 KiB or put in a fresh array (lcut's REBASE and ROOMY):
 # it holds for the new window, the bytes cut off moved to the history G

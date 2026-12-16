@@ -1,5 +1,5 @@
-# Shared by gen_lchk.py and gen_lcut.py: equality chains, and the defs put in
-# the order Bend needs.
+# Shared by gen_lchk.py, gen_lcut.py, gen_lmove.py and gen_lview.py: equality
+# chains, the defs put in the order Bend needs, and the fields of gs4's facts.
 import re
 
 T = "True{} : Bool"
@@ -58,3 +58,32 @@ def ordered(text):
 
 def write(path):
     open(path, "w").write(ordered("\n".join(OUT)))
+
+
+GS4 = "../../../gzip-frame/proof/gs4.bend"
+
+
+def sigma(name):
+    """the fields of a Sigma-bodied def of gs4: [(binder or None, type)]"""
+    body = re.search(r"(?m)^def " + name + r"\(.*\n((?:  .*\n)+)", open(GS4).read()).group(1)
+    s = " ".join(body.split())
+    out = []
+    while s.startswith("Sigma<&2, &2, "):
+        s = s[len("Sigma<&2, &2, "):]
+        d = 0
+        i = 0
+        while True:
+            c = s[i]
+            if c in "([{<" and not s[i:i + 2] == "<&" or s[i:i + 2] == "<&":
+                d += 1
+            elif c in ")]}" or (c == ">" and s[i - 1] != "="):
+                d -= 1
+            elif c == "," and d == 0:
+                break
+            i += 1
+        ty = s[:i]
+        m = re.match(r", (\w+) => ", s[i:])
+        out.append((None if m.group(1) == "_" else m.group(1), ty))
+        s = s[i + m.end():]
+    out.append((None, s.rstrip(">") if s.startswith("{") else s))
+    return out

@@ -311,6 +311,7 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    only moves its arrays; that the slice is out's is left to 10.
 6. **`lres1`**: `res1`: RESOLVE, then CRC for each piece (`po_loop`): the list of
    `Pc` is the list of (end, CRC, count) of the members' data. Uses: lres, lcrc.
+   **Done** (lres1.bend: RES1, over lpc.bend's PCR).
 7. **`lpk`**: `pk_loop` and `acc_rd`. If `RI` holds at the key, the trailers in the
    region are right iff the reader would accept them (JOIN), and `accept` has
    `RI` at the region's end; a wrong one gives `acc_bad`, not done. Uses: 6, SMN.
