@@ -37,6 +37,30 @@ def verdict_parsed(
 def verdict(+text: String) -> String:
   verdict_parsed(QP.parse_query_text(text), Nil{}, Nil{})
 
+# n zero literals, then tail
+def zeros(n: Nat, +tail: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      zeros(p, A.expr_literal{A.int(0)} <> tail)
+
+def ret_item(+expr: A.CypherExpr, +alias: String) -> A.CypherReturnItem:
+  A.cypher_return_item{expr, Some{alias}, ""}
+
+def projection(+items: List<&2, A.CypherReturnItem>) -> A.CypherProjection:
+  A.cypher_projection{False{}, items, None{}, Nil{}, None{}, None{}}
+
+def with_a(n: Nat, +tail: List<&2, A.CypherQueryClause>) -> List<&2, A.CypherQueryClause>:
+  match n:
+    case 0n:
+      tail
+    case 1n+p:
+      with_a(p, A.clause_reading{A.clause_with{projection([ret_item(A.expr_variable{"a"}, "a")])}} <> tail)
+
+def verdict_ast(+query: A.CypherQuery) -> String:
+  verdict_of(SEM.check_query(query, Nil{}, Nil{}))
+
 # --- Laws ----------------------------------------------------------------------
 
 law kinds_conflict_across_clauses:
@@ -145,4 +169,44 @@ law subquery_scopes_are_checked:
   ] : List<&2, String>}
 
 def subquery_scopes_are_checked():
+  {==}
+
+# Expressions and queries past the step bounds the checks had (4096 parts of
+# an expression, 1024 for SKIP and LIMIT, 1024 clauses): an aggregate, a
+# variable that is not a grouping key, an undefined variable, a non-constant
+# SKIP are found anywhere, and a projected expression is rewritten anywhere.
+law checks_long_expressions:
+  {[
+    SEM.expr_has_aggregate(A.expr_list{zeros(4100n, [A.expr_count_star{}])}),
+    SEM.grouping_ok(["x"], A.expr_list{A.expr_count_star{} <> zeros(4100n, [A.expr_variable{"y"}])}),
+  ] == [True{}, False{}] : List<&2, Bool>}
+
+def checks_long_expressions():
+  {==}
+
+law rewrites_long_expressions:
+  {SEM.rewrite_projected(A.expr_list{zeros(4100n, [A.expr_variable{"n"}])}, [SEM.spair{"n", "m"}], True{})
+    == A.expr_list{zeros(4100n, [A.expr_variable{"m"}])} : A.CypherExpr}
+
+def rewrites_long_expressions():
+  {==}
+
+law checks_long_queries:
+  {[
+    verdict_ast(A.query_single{Nil{}, Some{projection([ret_item(A.expr_list{zeros(4100n, [A.expr_variable{"nope"}])}, "c")])}}),
+    verdict_ast(A.query_single{
+      [A.clause_reading{A.clause_unwind{A.expr_list{[A.expr_literal{A.int(1)}]}, "x"}}],
+      Some{A.cypher_projection{False{}, [ret_item(A.expr_variable{"x"}, "x")], None{}, Nil{}, Some{A.expr_function{"size", [A.expr_list{zeros(1100n, [A.expr_variable{"x"}])}], False{}}}, None{}}}
+    }),
+    verdict_ast(A.query_single{
+      A.clause_reading{A.clause_with{projection([ret_item(A.expr_literal{A.int(1)}, "a")])}} <> with_a(1100n, [A.clause_reading{A.clause_with{projection([ret_item(A.expr_variable{"a"}, "a"), ret_item(A.expr_variable{"nope"}, "b")])}}]),
+      Some{projection([ret_item(A.expr_variable{"a"}, "a")])}
+    }),
+  ] == [
+    "SyntaxError:UndefinedVariable",
+    "SyntaxError:NonConstantExpression",
+    "SyntaxError:UndefinedVariable",
+  ] : List<&2, String>}
+
+def checks_long_queries():
   {==}
