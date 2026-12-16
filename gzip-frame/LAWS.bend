@@ -356,3 +356,66 @@ law source_window_any:
 # 0x2d02ef8d)
 law spec_crc_check:
   {(G.crc32([49, 50, 51, 52, 53, 54, 55, 56, 57]), G.crc_table(1), G.crc_table(255)) == (3421780262, 1996959894, 755167117) : U32 & U32 & U32}
+
+# The specification pins the output down
+# ---------------------------------------
+# What turns a soundness law ("some valid decoding exists") into "the input
+# is damaged, so the decoder fails": facts about SPEC.bend alone (proved in
+# proof/gu1..gu4, with deflate's spec_inflate_unique and spec_inflate_tail).
+
+# a gzip member is unambiguous (the header's fields as FLG says, then the
+# stream, then 8 bytes)
+law spec_member_unique:
+  for z: List<&2, U32>
+  for o1: List<&2, U32>
+  for t1: List<&2, U32>
+  for o2: List<&2, U32>
+  for t2: List<&2, U32>
+  for v1: G.Member<z, o1, t1>
+  for v2: G.Member<z, o2, t2>
+  {(o1, t1) == (o2, t2) : List<&2, U32> & List<&2, U32>}
+
+# a gzip file decompresses to one output
+law spec_gzip_unique:
+  for z: List<&2, U32>
+  for o1: List<&2, U32>
+  for o2: List<&2, U32>
+  for v1: G.Gzip<z, o1>
+  for v2: G.Gzip<z, o2>
+  {o1 == o2 : List<&2, U32>}
+
+# what SPEC.bend calls damaged is no gzip file (NoBytes: a member has 10
+# header bytes; Stray: every byte after the members must begin one;
+# BadHeader: CM 8, FLG < 32; BadHcrc, BadCheck: the member's parse is
+# unique, by spec_member_unique and spec_inflate_tail, and its check fails)
+law spec_damaged:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Damaged<z, out>
+  for o: List<&2, U32>
+  for g: G.Gzip<z, o>
+  Empty
+
+# a member of n bytes, and a gzip file of n bytes, decompress to at most
+# 1032 n + 258 bytes (deflate's spec_inflate_size)
+law spec_member_size:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for tail: List<&2, U32>
+  for m: G.Member<z, out, tail>
+  {Nat.is_le(Pk.lenn(out), Nat.add(Nat.mul(Pk.lenn(z), 1032n), 258n)) == True{} : Bool}
+
+law spec_gzip_size:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for g: G.Gzip<z, out>
+  {Nat.is_le(Pk.lenn(out), Nat.add(Nat.mul(Pk.lenn(z), 1032n), 258n)) == True{} : Bool}
+
+# a gzip file begins with a member: bytes with no member at their start
+# (say, an invalid stream after the header) are no gzip file
+law no_member_no_gzip:
+  for z: List<&2, U32>
+  for none: @+o: List<&2, U32> -> @+t: List<&2, U32> -> @+m: G.Member<z, o, t> -> Empty
+  for o: List<&2, U32>
+  for g: G.Gzip<z, o>
+  Empty

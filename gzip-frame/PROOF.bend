@@ -33,6 +33,8 @@ import ./proof/gdo.bend as Gob
 import ./proof/gq7.bend as Gq7
 import ./proof/gq8.bend as Gq8
 import ./proof/gv1.bend as Gv1
+import ./proof/gu2.bend as Gu2
+import ./proof/gu4.bend as Gu4
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -200,3 +202,25 @@ def Laws.source_window_any(z, out, v, hz, ho, lim, hl, r, g, h, T, n, eof, gs, h
 # spec_crc_check: a computation
 def Laws.spec_crc_check():
   {==}
+
+# The specification pins the output down (proof/gu1..gu4): one header (each
+# field as FLG says), one stream (deflate's spec_inflate_unique), so one
+# trailer; a Damaged case's members are the gzip file's own first members,
+# and what follows them breaks what the gzip file's next member needs
+def Laws.spec_member_unique(z, o1, t1, o2, t2, v1, v2):
+  Gu2.mem.u(Sm.p2(15n), {==}, z, o1, t1, o2, t2, v1, v2)
+
+def Laws.spec_gzip_unique(z, o1, o2, v1, v2):
+  Gu2.gzip.u(Sm.p2(15n), {==}, z, o1, o2, v1, v2)
+
+def Laws.spec_damaged(z, out, v, o, g):
+  Gu4.damaged(Sm.p2(15n), {==}, z, out, v, o, g)
+
+def Laws.spec_member_size(z, out, tail, m):
+  Gu2.member.size(z, out, tail, m)
+
+def Laws.spec_gzip_size(z, out, g):
+  Gu2.gzip.size(z, out, g)
+
+def Laws.no_member_no_gzip(z, none, o, g):
+  Gu4.no.member(z, none, o, g)
