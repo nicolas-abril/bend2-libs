@@ -308,6 +308,11 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
 7. **`lpk`**: `pk_loop` and `acc_rd`. If `RI` holds at the key, the trailers in the
    region are right iff the reader would accept them (JOIN), and `accept` has
    `RI` at the region's end; a wrong one gives `acc_bad`, not done. Uses: 6, SMN.
+   **Done for right trailers** (lpk.bend, PK: every member that ends in the
+   region passes; lacc.bend: ACC and AXL/AXF, the reader and its RI at a
+   region's end, ACK at a chunk before its last; linvx.bend: the first
+   region's window of less than 32 KiB, junk bytes below it). Left: the wrong
+   trailer (`PB`, `GX`).
 8. **`lac`**: `ja_loop`, `res_tree`, `ac_list`. Jobs of one run are consecutive
    chunks and regions; `jt_tree(32n, js)` keeps all and their order when
    `|js| < 2^32` (likewise `rt_tree`); every inner chunk is taken over (2, third
