@@ -143,10 +143,6 @@ def projection_literal_name(+value: A.CypherValue) -> String:
     case _:
       ""
 
-type CypherProjectionNameMode is Data:
-  projection_name_expr{expr: A.CypherExpr}
-  projection_name_args{args: List<&2, A.CypherExpr>}
-
 def projection_distinct_text(+distinct: Bool) -> String:
   match distinct:
     case True{}:
@@ -184,50 +180,52 @@ def projection_unary_op_name(+op: A.CypherUnaryOp) -> String:
     case A.unary_plus{}: "+"
     case A.unary_minus{}: "-"
 
+# A column's name from its expression, a structural recursion on it: turn 1n
+# names an expression (always called so); turn 0n names the items of a call (comma separated,
+# without the call's name) or of a list literal (without brackets), walked by
+# calls on the same constructor holding fewer items.
 def projection_name_go(
-  +fuel: Nat,
-  mode: CypherProjectionNameMode
+  expr: A.CypherExpr,
+  +turn: Nat
 ) -> String:
-  match fuel:
-    case 0n:
+  match expr turn:
+    case A.expr_function{_, Nil{}, _} 0n:
       ""
-    case 1n+next_fuel:
-      match mode:
-        case projection_name_expr{expr}:
-          match expr:
-            case A.expr_variable{name}:
-              name
-            case A.expr_parameter{name}:
-              "$" ++ name
-            case A.expr_property{base, name}:
-              projection_name_go(next_fuel, projection_name_expr{base}) ++ "." ++ name
-            case A.expr_index{base, index}:
-              projection_name_go(next_fuel, projection_name_expr{base}) ++ "[" ++ projection_name_go(next_fuel, projection_name_expr{index}) ++ "]"
-            case A.expr_count_star{}:
-              "count(*)"
-            case A.expr_function{name, args, distinct}:
-              name ++ "(" ++ projection_distinct_text(distinct) ++ projection_name_go(next_fuel, projection_name_args{args}) ++ ")"
-            case A.expr_literal{value}:
-              projection_literal_name(value)
-            case A.expr_list{items}:
-              "[" ++ projection_name_go(next_fuel, projection_name_args{items}) ++ "]"
-            case A.expr_binary{op, left, right}:
-              projection_name_go(next_fuel, projection_name_expr{left}) ++ " " ++ projection_binary_op_name(op) ++ " " ++ projection_name_go(next_fuel, projection_name_expr{right})
-            case A.expr_unary{op, expr}:
-              projection_unary_op_name(op) ++ projection_name_go(next_fuel, projection_name_expr{expr})
-            case _:
-              ""
-        case projection_name_args{args}:
-          match args:
-            case Nil{}:
-              ""
-            case [arg]:
-              projection_name_go(next_fuel, projection_name_expr{arg})
-            case arg <> rest:
-              projection_name_go(next_fuel, projection_name_expr{arg}) ++ ", " ++ projection_name_go(next_fuel, projection_name_args{rest})
+    case A.expr_function{_, [arg], _} 0n:
+      projection_name_go(arg, 1n)
+    case A.expr_function{name, arg <> rest, distinct} 0n:
+      projection_name_go(arg, 1n) ++ ", " ++ projection_name_go(A.expr_function{name, rest, distinct}, 0n)
+    case A.expr_list{Nil{}} 0n:
+      ""
+    case A.expr_list{[item]} 0n:
+      projection_name_go(item, 1n)
+    case A.expr_list{item <> rest} 0n:
+      projection_name_go(item, 1n) ++ ", " ++ projection_name_go(A.expr_list{rest}, 0n)
+    case A.expr_variable{name} _:
+      name
+    case A.expr_parameter{name} _:
+      "$" ++ name
+    case A.expr_property{base, name} _:
+      projection_name_go(base, 1n) ++ "." ++ name
+    case A.expr_index{base, index} _:
+      projection_name_go(base, 1n) ++ "[" ++ projection_name_go(index, 1n) ++ "]"
+    case A.expr_count_star{} _:
+      "count(*)"
+    case A.expr_function{+name, +args, +distinct} 1n+items_turn:
+      name ++ "(" ++ projection_distinct_text(distinct) ++ projection_name_go(A.expr_function{name, args, distinct}, items_turn) ++ ")"
+    case A.expr_literal{value} _:
+      projection_literal_name(value)
+    case A.expr_list{+items} 1n+items_turn:
+      "[" ++ projection_name_go(A.expr_list{items}, items_turn) ++ "]"
+    case A.expr_binary{op, left, right} _:
+      projection_name_go(left, 1n) ++ " " ++ projection_binary_op_name(op) ++ " " ++ projection_name_go(right, 1n)
+    case A.expr_unary{op, operand} _:
+      projection_unary_op_name(op) ++ projection_name_go(operand, 1n)
+    case _ _:
+      ""
 
 def projection_expr_name(+expr: A.CypherExpr) -> String:
-  projection_name_go(256n, projection_name_expr{expr})
+  projection_name_go(expr, 1n)
 
 # an unaliased map projection var{...} is named after its variable (as in Neo4j)
 def projection_mapproj_name(+expression: A.CypherExpr, +text: String) -> String:
@@ -259,61 +257,44 @@ def projection_env(
     case _ _:
       Nil{}
 
-type CypherProjectionAggMode is Data:
-  projection_agg_expr{expr: A.CypherExpr}
-  projection_agg_args{args: List<&2, A.CypherExpr>}
-  projection_agg_map{items: List<&2, A.CypherMapEntryExpr>}
-
-def projection_agg_go(
-  +fuel: Nat,
-  mode: CypherProjectionAggMode
-) -> Bool:
-  match fuel:
-    case 0n:
+# Whether an expression holds an aggregation, a structural recursion on it: a
+# call's arguments, a list literal's items and a map literal's values are
+# walked by calls on the same constructor holding fewer of them.
+def projection_agg_go(expr: A.CypherExpr) -> Bool:
+  match expr:
+    case A.expr_count_star{}:
+      True{}
+    case A.expr_function{+name, Nil{}, _}:
+      E.is_aggregate(String.to_lower(name))
+    case A.expr_function{+name, arg <> rest, distinct}:
+      Bool.or(E.is_aggregate(String.to_lower(name)), Bool.or(projection_agg_go(arg), projection_agg_go(A.expr_function{name, rest, distinct})))
+    case A.expr_binary{_, left, right}:
+      Bool.or(projection_agg_go(left), projection_agg_go(right))
+    case A.expr_unary{_, operand}:
+      projection_agg_go(operand)
+    case A.expr_map{Nil{}}:
       False{}
-    case 1n+next_fuel:
-      match mode:
-        case projection_agg_expr{expr}:
-          match expr:
-            case A.expr_count_star{}:
-              True{}
-            case A.expr_function{name, args, _}:
-              Bool.or(E.is_aggregate(String.to_lower(name)), projection_agg_go(next_fuel, projection_agg_args{args}))
-            case A.expr_binary{_, left, right}:
-              Bool.or(projection_agg_go(next_fuel, projection_agg_expr{left}), projection_agg_go(next_fuel, projection_agg_expr{right}))
-            case A.expr_unary{_, operand}:
-              projection_agg_go(next_fuel, projection_agg_expr{operand})
-            case A.expr_map{items}:
-              projection_agg_go(next_fuel, projection_agg_map{items})
-            case A.expr_list{items}:
-              projection_agg_go(next_fuel, projection_agg_args{items})
-            case A.expr_list_comprehension{_, list, _, _}:
-              projection_agg_go(next_fuel, projection_agg_expr{list})
-            case A.expr_quantifier{_, _, list, _}:
-              projection_agg_go(next_fuel, projection_agg_expr{list})
-            case A.expr_reduce{_, init, _, list, _}:
-              projection_agg_go(next_fuel, projection_agg_args{[init, list]})
-            case A.expr_property{base, _}:
-              projection_agg_go(next_fuel, projection_agg_expr{base})
-            case A.expr_index{base, index}:
-              Bool.or(projection_agg_go(next_fuel, projection_agg_expr{base}), projection_agg_go(next_fuel, projection_agg_expr{index}))
-            case _:
-              False{}
-        case projection_agg_args{args}:
-          match args:
-            case Nil{}:
-              False{}
-            case arg <> rest:
-              Bool.or(projection_agg_go(next_fuel, projection_agg_expr{arg}), projection_agg_go(next_fuel, projection_agg_args{rest}))
-        case projection_agg_map{items}:
-          match items:
-            case Nil{}:
-              False{}
-            case A.cypher_map_entry_expr{_, value} <> rest:
-              Bool.or(projection_agg_go(next_fuel, projection_agg_expr{value}), projection_agg_go(next_fuel, projection_agg_map{rest}))
+    case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
+      Bool.or(projection_agg_go(value), projection_agg_go(A.expr_map{rest}))
+    case A.expr_list{Nil{}}:
+      False{}
+    case A.expr_list{item <> rest}:
+      Bool.or(projection_agg_go(item), projection_agg_go(A.expr_list{rest}))
+    case A.expr_list_comprehension{_, list, _, _}:
+      projection_agg_go(list)
+    case A.expr_quantifier{_, _, list, _}:
+      projection_agg_go(list)
+    case A.expr_reduce{_, init, _, list, _}:
+      Bool.or(projection_agg_go(init), projection_agg_go(list))
+    case A.expr_property{base, _}:
+      projection_agg_go(base)
+    case A.expr_index{base, index}:
+      Bool.or(projection_agg_go(base), projection_agg_go(index))
+    case _:
+      False{}
 
 def projection_is_aggregate_expr(+expr: A.CypherExpr) -> Bool:
-  projection_agg_go(256n, projection_agg_expr{expr})
+  projection_agg_go(expr)
 
 def projection_items_have_aggregate(+items: List<&2, A.CypherReturnItem>) -> Bool:
   match items:
