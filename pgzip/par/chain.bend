@@ -333,7 +333,7 @@ def rb_fin(c: W.Cw, br: D.Br, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: 
 def rb_go(big: Bool, br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, eof: Bool, st: Rr.Rs, +em: U32, out: List<&1, Oc>, +e: Nat) -> Ch:
   match big:
     case True{}:
-      rb_fin(lw_loop(U32.to_nat(8192), W.Cw{o, Array.new(U32, e, 0)}, (pos - hist() : U32), 0), br, pos, ph, last, crc, cnt, total, at, eof, st, em, out)
+      rb_fin(lw_loop(8192n, W.Cw{o, Array.new(U32, e, 0)}, (pos - hist() : U32), 0), br, pos, ph, last, crc, cnt, total, at, eof, st, em, out)
     case False{}:
       Ch{Rr.Rd{W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, at, eof, st}, em, out}
 
@@ -608,7 +608,7 @@ def win_copy(c: Ch) -> Ch & Array<U32>:
         case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
           match z:
             case W.Wz{br, o, +pos, ph, last}:
-              win_put(lw_loop(U32.to_nat(8192), W.Cw{o, Array.new(U32, 13n, 0)}, (pos - hist() : U32), 0), br, pos, ph, last, crc, cnt, total, from, at, eof, st, em, out)
+              win_put(lw_loop(8192n, W.Cw{o, Array.new(U32, 13n, 0)}, (pos - hist() : U32), 0), br, pos, ph, last, crc, cnt, total, from, at, eof, st, em, out)
 
 # rd_check on the chain's reader, and the window exactly 32 KiB
 def ok_rd(r: D.Br & Bool, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, eof: Bool, st: Rr.Rs, +em: U32, out: List<&1, Oc>) -> Ch & Bool:
@@ -852,7 +852,7 @@ def rm_fin(k: W.Cw, br: D.Br, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: 
 def rm_go(cut: Bool, br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, at: Rr.At, eof: Bool, st: Rr.Rs, +em: U32, out: List<&1, Oc>, +e: Nat) -> Ch:
   match cut:
     case True{}:
-      rm_fin(lw_loop(U32.to_nat(8192), W.Cw{o, Array.new(U32, e, 0)}, 0, 0), br, pos, ph, last, crc, cnt, total, from, at, eof, st, em, out)
+      rm_fin(lw_loop(8192n, W.Cw{o, Array.new(U32, e, 0)}, 0, 0), br, pos, ph, last, crc, cnt, total, from, at, eof, st, em, out)
     case False{}:
       Ch{Rr.Rd{W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, at, eof, st}, em, out}
 

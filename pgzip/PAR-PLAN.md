@@ -81,7 +81,7 @@ input, read as K overlapping views a batch (run.bend: want, fed)
 | mark.bend | marker lanes | yes (lnext) |
 | resw.bend | window tables, resolve in place | yes (ltab, lres, lnext) |
 | comb.bend | CRC-32 of two pieces | yes (lcomb) |
-| chk.bend | the reader's bits against the input's | no |
+| chk.bend | the reader's bits against the input's | yes (lchk) |
 | find.bend | keys | never needed |
 | chain.bend | chunks, members, jobs, accept, rounds | no |
 | run.bend | batches, views | no |
@@ -297,12 +297,18 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
    before it and no trailer noted before it.
 4. **`lchk`**: `bits_check` true means the reader's buffer is the input's bits,
    hence INV at the restart snapshot (`REST`'s conclusion, with chk.bend's
-   CHK replaced). `ready` adds `pos == 32768`. Uses: rest.
+   CHK replaced). `ready` adds `pos <= 32768`. Uses: rest.
+   **Done** (lchk.bend: CHK, RESTB, READY).
 5. **`lcut`**: `rebase`, `roomy`, `win_copy`, `flush`. `lw_loop(8192n, ..)` copies
    the last 32 KiB: `BA(e, y, os)` gives `packr(e', tk(32768, os))`, the form the
    chain's reader invariant `RI` needs (a word from its four bytes, then array
    extensionality). `RI` moves by OSLX; the chunk put out is out's slice.
    The same lemma serves the old chain.
+   **Done**: lcut.bend (CUTL, WINL, REBASE, ROOMY, WCOPY: from any array with
+   `BA(e, y, os)`, hence for a resolved region too; before the first 32 KiB
+   the window is os over bytes J, WJ) and lmove.bend (MV: RI at any place and
+   any status but RFull, for the cut window, the bytes cut off in G). `flush`
+   only moves its arrays; that the slice is out's is left to 10.
 6. **`lres1`**: `res1`: RESOLVE, then CRC for each piece (`po_loop`): the list of
    `Pc` is the list of (end, CRC, count) of the members' data. Uses: lres, lcrc.
 7. **`lpk`**: `pk_loop` and `acc_rd`. If `RI` holds at the key, the trailers in the

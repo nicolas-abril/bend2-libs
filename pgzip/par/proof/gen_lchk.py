@@ -1,31 +1,8 @@
 # Writes lchk.bend: the chain's buffer check (par/chk.bend) is sound.
 # Run from its directory: python3 gen_lchk.py OUT
-import re
 import sys
 
-T = "True{} : Bool"
-BL = "List<&2, Bool>"
-OUT = []
-
-
-def w(s):
-    OUT.append(s.strip("\n") + "\n")
-
-
-def chain(ty, terms, proofs):
-    """terms[0] == terms[1] == ... by proofs"""
-    if len(proofs) == 1:
-        return proofs[0]
-    return f"Equal.trans({ty}, {terms[0]}, {terms[1]}, {terms[-1]}, {proofs[0]},\n    {chain(ty, terms[1:], proofs[1:])})"
-
-
-def cong(ta, tb, fn, a, b, p):
-    return f"Equal.cong({ta}, {tb}, {fn}, {a}, {b}, {p})"
-
-
-def sym(ty, a, b, p):
-    return f"Equal.sym({ty}, {a}, {b}, {p})"
-
+from genlib import BL, OUT, T, chain, cong, sym, w, write
 
 w("""# The chain's buffer check (par/chk.bend's bits_check) is sound: when it
 # passes on a reader at byte P with C bits in buf, buf's bits are the view's
@@ -545,33 +522,4 @@ def READY(+t: Arr.D.BT, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>,
   Equal.cong(D.Br & Bool, Cn.Ch & Bool, r => Cn.ok_rd(r, o, pos, ph, last, crc, ct, total, from, at, eof, st, em, out), Pc.bits_check(D.Br{Arr.AR.toArr(t), bp, n, buf, cnt}), (D.Br{Arr.AR.toArr(t), bp, n, buf, cnt}, okb(t, bp, buf, cnt)), BACK(t, bp, n, buf, cnt))
 """)
 
-
-def ordered(text):
-    """the defs in the order they need each other (Bend has no forward use)"""
-    rest, cur, top = [], [], True
-    for l in text.splitlines():
-        if top is False and l[:1] not in (" ", ""):
-            rest.append("\n".join(cur) + "\n")
-            cur, top = [], True
-        if l.startswith("def "):
-            top = False
-        cur.append(l)
-    rest.append("\n".join(cur) + "\n")
-    names = [re.search(r"(?m)^def ([\w.]+)", b).group(1) for b in rest]
-    uses = [[k for k, n in enumerate(names) if k != i and re.search(r"(?<![\w.])" + re.escape(n) + r"\(", b)] for i, b in enumerate(rest)]
-    done, out = set(), []
-
-    def go(i):
-        if i in done:
-            return
-        done.add(i)
-        for k in uses[i]:
-            go(k)
-        out.append(rest[i])
-
-    for i in range(len(rest)):  # the first (and the imports) has no uses
-        go(i)
-    return "".join(out)
-
-
-open(sys.argv[1] if len(sys.argv) > 1 else "lchk.bend", "w").write(ordered("\n".join(OUT)))
+write(sys.argv[1] if len(sys.argv) > 1 else "lchk.bend")
