@@ -342,6 +342,11 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     the last view's stop or ended when the regions are used up. Uses: 8, 9,
     and `STJ`/`CST` (kept) for `adv`. Termination: `adv`'s fuel 65538 |z| + 8
     is above 2 ((|out| - put out) + m) + 1 (law output_bound).
+    **In part**: lstepn.bend (CSN: one step of the reader in any view, the
+    input's end in it or not: RI again and the measure falls, or it passed the
+    stop at a boundary); lround.bend (CI: the chain's invariant, with the
+    pieces put out; RB.W: `rebase` keeps it, and at most 32 KiB stay). Left:
+    `adv`, then the rounds.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
