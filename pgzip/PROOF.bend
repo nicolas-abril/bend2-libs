@@ -39,6 +39,7 @@ import ./proof/chstep2.bend as Chs
 # the redesigned decoder, par/ (PAR-PLAN.md): what is proved of it so far
 import ./par/proof/lrep.bend as Lr
 import ./par/proof/lcopy.bend as Lc
+import ./par/proof/lloop.bend as Ll
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))

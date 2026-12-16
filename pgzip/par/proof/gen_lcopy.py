@@ -508,17 +508,16 @@ com("the copy with its parity given")
 d("CPX", ["far: Bool", "w: Array<U32>", "+pos: U32", "+len: U32", "+dist: U32", "+of: U32"], CF, ["match far:", "  case True{}:", "    Ln.cp_head(Array.get(U32, w, (pos >> 1n : U32)), (pos >> 1n : U32), (pos - dist - of : U32), of, (of + len - 1 : U32))", "  case False{}:", "    Ln.near(U32.is_eq(dist, 1), w, pos, of, ((len + of + 1) >> 1n : U32), dist)"])
 d("CPX.eq", ["far: Bool", "-w: Array<U32>", "+pos: U32", "+len: U32", "+dist: U32"], eqn("Ln.copy(far, w, pos, len, dist)", "CPX(far, w, pos, len, dist, U32.and(pos, 1))", CF), ["match far:", "  case True{}:", "    {==}", "  case False{}:", "    {==}"])
 d("not1", ["D: Nat", "+dist: U32", "+hDd: " + eqn("U32.to_nat(dist)", "D", "Nat"), "+h0: " + tr(lt("0n", "D")), "+h: " + fa("U32.is_eq(dist, 1)")], fa(lt("D", "2n")), ["match D:", "  case 0n:", "    Nt.nolt0(" + fa(lt("0n", "2n")) + ", 0n, h0)", "  case 1n:", "    Nt.clash.ft(" + fa(lt("1n", "2n")) + ", " + ch("Bool", "False{}", sym("Bool","U32.is_eq(dist, 1)","False{}","h"), "U32.is_eq(dist, 1)", cong("U32","Bool","z => U32.is_eq(z, 1)","dist","1","Nt.uinj(dist, 1, hDd)"), "True{}") + ")", "  case 2n+(+p):", "    Nt.lt0(p)"])
-CPAR = ["+T: " + BT, "+e: Nat", HE, H2, "+t: " + BT, "+os: " + L, "+pos: U32", "+len: U32", "+dist: U32", "+l: Nat", "+D: Nat", "+hP: " + eqn("U32.to_nat(pos)", lo, "Nat"), "+hL: " + eqn("U32.to_nat(len)", "1n+l", "Nat"), "+hDd: " + eqn("U32.to_nat(dist)", "D", "Nat"), "+h0: " + tr(lt("0n", "D")), "+hD1: " + tr(lt("D", lo)), "+hp: " + tr("Arr.AR.perf(e, t)"), "+h: " + tr("R.rep(T, e, t, os)"), HB]
-CARG = "T, e, he, h2, t, os, pos, len, dist, l, D, hP, hL, hDd, h0, hD1, hp, h, hb"
+CPAR = ["+T: " + BT, "+e: Nat", HE, H2, "+t: " + BT, "+os: " + L, "+pos: U32", "+len: U32", "+dist: U32", "+l: Nat", "+D: Nat", "+hP: " + eqn("U32.to_nat(pos)", lo, "Nat"), "+hL: " + eqn("U32.to_nat(len)", "1n+l", "Nat"), "+hDd: " + eqn("U32.to_nat(dist)", "D", "Nat"), "+h0: " + tr(lt("0n", "D")), "+hD: " + fa(lt(lo, "D")), "+hD1: " + tr(f"Bool.or({lt('D', lo)}, Bool.not(R.od({lo})))"), "+hp: " + tr("Arr.AR.perf(e, t)"), "+h: " + tr("R.rep(T, e, t, os)"), HB]
+CARG = "T, e, he, h2, t, os, pos, len, dist, l, D, hP, hL, hDd, h0, hD, hD1, hp, h, hb"
 w = f"R.hf({lo})"
 for odd in (0, 1):
     n_ = "1n+" + dbl(w) if odd else dbl(w); Nn = "1n+l" if odd else "l"; nl = f"R.hf({Nn})"
     k = f"Nat.sub({dbl(w)}, D)" if odd else f"Nat.sub({lo}, D)"
-    pre = [f"+eq = R.half.ok2(pos, {lo}, hP)", f"+hD = Nt.le.nlt(D, {lo}, Nt.lt.le1(D, {lo}, hD1))",
-           f"+hl8 = Nt.ltB(8n+l, 8n+Nat.add(l, {lo}), {B2}, Nt.le.addr(8n+l, {lo}), hb)"]
+    pre = [f"+eq = R.half.ok2(pos, {lo}, hP)", f"+hl8 = Nt.ltB(8n+l, 8n+Nat.add(l, {lo}), {B2}, Nt.le.addr(8n+l, {lo}), hb)"]
     far_ = list(pre)
     if odd:
-        pre2 = [f"+hDw = Nt.le.nlt(D, {dbl(w)}, Nt.le.rwb(D, Nt.prd({lo}), {dbl(w)}, {cong('Nat','Nat','z => Nt.prd(z)',lo,n_,'hn')}, lt.prd(D, {lo}, hD1)))",
+        pre2 = [f"+hDw = Nt.le.nlt(D, {dbl(w)}, Nt.le.rwb(D, Nt.prd({lo}), {dbl(w)}, {cong('Nat','Nat','z => Nt.prd(z)',lo,n_,'hn')}, lt.prd(D, {lo}, oddlt(D, {lo}, {w}, hn, hD1))))",
                 f"+s1 = {ch('Nat','U32.to_nat((pos - dist : U32))', f'Rd.tk.cnt(pos, dist, {lo}, D, hP, hDd, hD)', f'Nat.sub({lo}, D)', cong('Nat','Nat','z => Nat.sub(z, D)',lo,n_,'hn'), f'Nat.sub({n_}, D)', f'Oc.sub.s1(D, {dbl(w)}, hDw)', '1n+' + k)}",
                 f"+es = Lk.dec.ok((pos - dist : U32), {k}, s1)",
                 f"+en = Lk.dec.ok((1 + len : U32), 1n+l, UADD(e, h2, 1, len, 1n, 1n+l, {{==}}, hL, Nt.lt.k(6n, 2n+l, {B2}, hl8)))"]
@@ -536,18 +535,24 @@ for odd in (0, 1):
     kus = [f"+ek1 = Lk.dec.ok({ku}, {nl}, R.half.ok2((len + {odd} + 1 : U32), {sm}n+l, {ch('Nat', f'U32.to_nat((len + {odd} + 1 : U32))', f'UADD(e, h2, (len + {odd} : U32), 1, {sm-1}n+l, 1n, lq, {{==}}, Nt.lt.rw(Nat.add({sm-1}n+l, 1n), {sm}n+l, {B2}, Nt.add.comm({sm-1}n+l, 1n), Nt.lt.k({8-sm}n, {sm}n+l, {B2}, hl8)))', f'Nat.add({sm-1}n+l, 1n)', f'Nt.add.comm({sm-1}n+l, 1n)', f'{sm}n+l')}))"]
     lq = f"+lq = {ch('Nat', f'U32.to_nat((len + {odd} : U32))', f'UADD(e, h2, len, {odd}, 1n+l, {odd}n, hL, {{==}}, Nt.lt.rw(Nat.add(1n+l, {odd}n), {sm-1}n+l, {B2}, Nt.add.comm(1n+l, {odd}n), Nt.lt.k({9-sm}n, {sm-1}n+l, {B2}, hl8)))', f'Nat.add(1n+l, {odd}n)', f'Nt.add.comm(1n+l, {odd}n)', f'{sm-1}n+l')}"
     d("CN2" + "eo"[odd], CPAR + [hn_, "+hd: " + fa(lt("D", "2n"))], RS(f"Ln.near(False{{}}, {arr('t')}, pos, {odd}, {ku}, dist)", "Ob.cpy(1n+l, os, D)"), pre + pre2 + [lq] + kus + [f"NEAR{'eo'[odd]}({A_}, ({ku} - 1 : U32), hp, h, eq, es, ek1, hd, hn, hb, {dx}{', h0' if odd else ''})"])
-    R1 = [x for x in CPAR if x not in ("+D: Nat", "+dist: U32") and not x.startswith(("+hDd", "+h0", "+hD1"))]
+    R1 = [x for x in CPAR if x not in ("+D: Nat", "+dist: U32") and not x.startswith(("+hDd", "+h0", "+hD1", "+hD:"))]
     d("CN1" + "eo"[odd], R1 + ["+dist: U32", hn_, "+hD: " + fa(lt(lo, "1n"))], RS(f"Ln.near(True{{}}, {arr('t')}, pos, {odd}, {ku}, dist)", "Ob.cpy(1n+l, os, 1n)"),
-      [pre[0], pre[2], lq] + kus + [f"RUN{'eo'[odd]}(T, e, he, h2, t, os, {w}, l, {LAST}, (pos >> 1n : U32), (pos - 1 : U32), {ku}, hp, h, eq, Rd.tk.cnt(pos, 1, {lo}, 1n, hP, {{==}}, hD), ek1, hn, hb, hD, {{==}})"])
+      [pre[0], pre[1], lq] + kus + [f"RUN{'eo'[odd]}(T, e, he, h2, t, os, {w}, l, {LAST}, (pos >> 1n : U32), (pos - 1 : U32), {ku}, hp, h, eq, Rd.tk.cnt(pos, 1, {lo}, 1n, hP, {{==}}, hD), ek1, hn, hb, hD, {{==}})"])
 d("lt.prd", ["+D: Nat", "n: Nat", "+h: " + tr(lt("D", "n"))], tr(lt("D", "1n+Nt.prd(n)")), ["match n:", "  case 0n:", "    Nt.nolt0(" + tr(lt("D", "1n+Nt.prd(0n)")) + ", D, h)", "  case 1n+(+m):", "    h"])
-# lt.prd goes before its first use
-i_ = next(i for i, x in enumerate(out) if x.startswith("def CFARo")); out.insert(i_, out.pop())
+com("a distance up to the whole output, when its length is even, or short of it")
+d("oddlt", ["+D: Nat", "+n: Nat", "+w: Nat", "+hn: " + eqn("n", "1n+Nat.double(w)", "Nat"), "+h: " + tr("Bool.or(Nat.is_lt(D, n), Bool.not(R.od(n)))")], tr(lt("D", "n")),
+  ["+q : " + eqn("R.od(n)", "True{}", "Bool") + " = " + ch("Bool", "R.od(n)", cong("Nat", "Bool", "z => R.od(z)", "n", "1n+Nat.double(w)", "hn"), "R.od(1n+Nat.double(w))", "R.od.d1(w)", "True{}"),
+   "orf(Nat.is_lt(D, n), R.od(n), q, h)"])
+d("orf", ["a: Bool", "+b: Bool", "+hb: " + tr("b"), "+h: " + tr("Bool.or(a, Bool.not(b))")], eqn("a", "True{}", "Bool"),
+  ["match a:", "  case True{}:", "    {==}", "  case False{}:", "    " + ch("Bool", "False{}", cong("Bool", "Bool", "z => Bool.not(z)", "True{}", "b", sym("Bool", "b", "True{}", "hb")), "Bool.not(b)", "h", "True{}")])
+# these go before their first use
+i_ = next(i for i, x in enumerate(out) if x.startswith("def CFARo")); odl = out[-4:]; del out[-4:]; out[i_:i_] = [odl[0], odl[1], odl[3], odl[2]]
 def osub(o): return "1" if o else "0"
 NR = lambda one, o: f"Ln.near({one}, {arr('t')}, pos, {o}, ((len + {o} + 1) >> 1n : U32), dist)"
 d("CNEAR", ["one: Bool", "o: Bool"] + CPAR + ["+hn: " + eqn(lo, f"R.up(o, {dbl(w)})", "Nat"), "+ho: " + eqn("U32.is_eq(dist, 1)", "one", "Bool")], RS(NR("one", "R.ob(o)"), "Ob.cpy(1n+l, os, D)"),
   ["match one o:"] + [x for one in ("True{}", "False{}") for od_ in (0, 1) for x in ([f"  case {one} {'True{}' if od_ else 'False{}'}:"] +
      ([f"    +eD = {ch('Nat','1n',cong('U32','Nat','z => U32.to_nat(z)','1','dist',sym('U32','dist','1','Nt.ueq(dist, 1, ho)')),'U32.to_nat(dist)','hDd','D')}", f"    %eD : {RS(NR('True{}', osub(od_)), 'Ob.cpy(1n+l, os, _)')}",
-       f"    CN1{'eo'[od_]}(T, e, he, h2, t, os, pos, len, l, hP, hL, hp, h, hb, dist, hn, Nt.le.nlt(1n, {lo}, Nt.le.trans(1n, D, {lo}, h0, Nt.lt.le1(D, {lo}, hD1))))"] if one == "True{}" else
+       f"    CN1{'eo'[od_]}(T, e, he, h2, t, os, pos, len, l, hP, hL, hp, h, hb, dist, hn, Nt.le.nlt(1n, {lo}, Nt.le.trans(1n, D, {lo}, h0, Nt.ge.lt({lo}, D, hD))))"] if one == "True{}" else
       [f"    CN2{'eo'[od_]}({CARG}, hn, not1(D, dist, hDd, h0, ho))"]))])
 d("CALL", ["far: Bool", "o: Bool"] + CPAR + ["+hn: " + eqn(lo, f"R.up(o, {dbl(w)})", "Nat"), "+hf: " + eqn("U32.is_ge(dist, 10)", "far", "Bool")], RS(f"CPX(far, {arr('t')}, pos, len, dist, R.ob(o))", "Ob.cpy(1n+l, os, D)"),
   ["match far:", "  case False{}:", f"    CNEAR(U32.is_eq(dist, 1), o, {CARG}, hn, {{==}})", "  case True{}:",
@@ -556,7 +561,7 @@ d("CALL", ["far: Bool", "o: Bool"] + CPAR + ["+hn: " + eqn(lo, f"R.up(o, {dbl(w)
 d("CFARp", ["o: Bool"] + CPAR + ["+hn: " + eqn(lo, f"R.up(o, {dbl(w)})", "Nat"), "+h10: " + fa(lt("D", "10n"))], RS(f"CPX(True{{}}, {arr('t')}, pos, len, dist, R.ob(o))", "Ob.cpy(1n+l, os, D)"),
   ["match o:", "  case True{}:", f"    CFARo({CARG}, hn, h10)", "  case False{}:", f"    CFARe({CARG}, hn, h10)"])
 out[-2], out[-1] = out[-1], out[-2]
-com("Exported: a copy on lanes is the copy of the bytes they stand for")
+com("Exported: a copy on lanes is the copy of the bytes they stand for. A\ndistance may reach the first lane only from an even end: from an odd one\nthe words read start one lane earlier")
 FG = "U32.is_ge(dist, 10)"
 d("COPY", CPAR, RS(f"Ln.copy({FG}, {arr('t')}, pos, len, dist)", "Ob.cpy(1n+l, os, D)"),
   [f"RS.eq(T, e, Ln.copy({FG}, {arr('t')}, pos, len, dist), CPX({FG}, {arr('t')}, pos, len, dist, R.ob(R.od({lo}))), Ob.cpy(1n+l, os, D), " +
