@@ -78,70 +78,104 @@ def tck_expected_relationship_eq(
         )
       )
 
+# tck_eq_value: a whole value; tck_eq_rest: the rest of a list or path whose
+# earlier items compared `ok`, or the rest of a map's entries (the entry counts
+# already compared equal), each earlier entry `ok`
 type CypherTckEqMode is Data:
-  tck_eq_values{left: A.CypherValue, right: A.CypherValue}
-  tck_eq_lists{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
-  tck_eq_maps{left: List<&2, A.CypherMapEntry>, right: List<&2, A.CypherMapEntry>}
+  tck_eq_value{}
+  tck_eq_rest{ok: Bool}
 
+def tck_eq_done(mode: CypherTckEqMode) -> Bool:
+  match mode:
+    case tck_eq_value{}:
+      True{}
+    case tck_eq_rest{ok}:
+      ok
+
+def tck_map_size(value: A.CypherValue) -> U32:
+  match value:
+    case A.cypher_map{entries}:
+      R.runtime_list_length(A.CypherMapEntry, entries)
+    case _:
+      0
+
+# A structural recursion on the expected (left) value: lists and paths item by
+# item, maps entry by entry (every expected entry is in the actual map, with an
+# equal value, and the maps have as many entries); the walk on a rest is a tail
+# call that carries whether all so far were equal.
 def tck_equal_go(
-  +fuel: Nat,
+  +left: A.CypherValue,
+  +right: A.CypherValue,
   mode: CypherTckEqMode
 ) -> Bool:
-  match fuel:
-    case 0n:
-      False{}
-    case 1n+next_fuel:
+  match left right:
+    case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
+      tck_eq_done(mode)
+    case A.cypher_list{a <> as} A.cypher_list{b <> bs}:
       match mode:
-        case tck_eq_values{left, right}:
-          match left right:
-            case A.cypher_list{a} A.cypher_list{b}:
-              tck_equal_go(next_fuel, tck_eq_lists{a, b})
-            case A.cypher_node{expected} A.cypher_node{actual}:
-              tck_expected_node_eq(expected, actual)
-            case A.cypher_relationship{expected} A.cypher_relationship{actual}:
-              tck_expected_relationship_eq(expected, actual)
-            case A.cypher_path{a} A.cypher_path{b}:
-              tck_equal_go(next_fuel, tck_eq_lists{a, b})
-            case A.cypher_map{+a} A.cypher_map{+b}:
-              Bool.and(
-                U32.is_eq(R.runtime_list_length(A.CypherMapEntry, a), R.runtime_list_length(A.CypherMapEntry, b)),
-                tck_equal_go(next_fuel, tck_eq_maps{a, b})
-              )
-            case _ _:
-              R.value_eq(left, right)
-        case tck_eq_lists{left, right}:
-          match left right:
-            case Nil{} Nil{}:
-              True{}
-            case a <> as b <> bs:
-              Bool.and(
-                tck_equal_go(next_fuel, tck_eq_values{a, b}),
-                tck_equal_go(next_fuel, tck_eq_lists{as, bs})
-              )
-            case _ _:
+        case tck_eq_value{}:
+          tck_equal_go(A.cypher_list{as}, A.cypher_list{bs}, tck_eq_rest{tck_equal_go(a, b, tck_eq_value{})})
+        case tck_eq_rest{ok}:
+          match ok:
+            case True{}:
+              tck_equal_go(A.cypher_list{as}, A.cypher_list{bs}, tck_eq_rest{tck_equal_go(a, b, tck_eq_value{})})
+            case False{}:
               False{}
-        # maps: every expected entry is in the actual map, with an equal value
-        case tck_eq_maps{left, +right}:
-          match left:
-            case Nil{}:
-              True{}
-            case A.cypher_map_entry{+key, value} <> rest:
-              Bool.and(
-                R.runtime_maybe_fold(
-                  A.CypherValue,
-                  Bool,
-                  R.map_get(key, right),
-                  False{},
-                  actual => tck_equal_go(next_fuel, tck_eq_values{value, actual})
-                ),
-                tck_equal_go(next_fuel, tck_eq_maps{rest, right})
+    case A.cypher_list{_} A.cypher_list{_}:
+      False{}
+    case A.cypher_path{Nil{}} A.cypher_path{Nil{}}:
+      tck_eq_done(mode)
+    case A.cypher_path{a <> as} A.cypher_path{b <> bs}:
+      match mode:
+        case tck_eq_value{}:
+          tck_equal_go(A.cypher_path{as}, A.cypher_path{bs}, tck_eq_rest{tck_equal_go(a, b, tck_eq_value{})})
+        case tck_eq_rest{ok}:
+          match ok:
+            case True{}:
+              tck_equal_go(A.cypher_path{as}, A.cypher_path{bs}, tck_eq_rest{tck_equal_go(a, b, tck_eq_value{})})
+            case False{}:
+              False{}
+    case A.cypher_path{_} A.cypher_path{_}:
+      False{}
+    case A.cypher_node{expected} A.cypher_node{actual}:
+      tck_expected_node_eq(expected, actual)
+    case A.cypher_relationship{expected} A.cypher_relationship{actual}:
+      tck_expected_relationship_eq(expected, actual)
+    case A.cypher_map{Nil{}} A.cypher_map{_}:
+      match mode:
+        case tck_eq_value{}:
+          U32.is_eq(tck_map_size(left), tck_map_size(right))
+        case tck_eq_rest{ok}:
+          ok
+    case A.cypher_map{A.cypher_map_entry{+key, value} <> rest} A.cypher_map{+b}:
+      match mode:
+        case tck_eq_value{}:
+          Bool.and(
+            U32.is_eq(tck_map_size(left), tck_map_size(right)),
+            tck_equal_go(
+              A.cypher_map{rest},
+              A.cypher_map{b},
+              tck_eq_rest{R.runtime_maybe_fold(A.CypherValue, Bool, R.map_get(key, b), False{}, actual => tck_equal_go(value, actual, tck_eq_value{}))}
+            )
+          )
+        case tck_eq_rest{ok}:
+          match ok:
+            case True{}:
+              tck_equal_go(
+                A.cypher_map{rest},
+                A.cypher_map{b},
+                tck_eq_rest{R.runtime_maybe_fold(A.CypherValue, Bool, R.map_get(key, b), False{}, actual => tck_equal_go(value, actual, tck_eq_value{}))}
               )
+            case False{}:
+              False{}
+    case _ _:
+      R.value_eq(left, right)
 
 def tck_values_equal(
   left: List<&2, A.CypherValue>,
   right: List<&2, A.CypherValue>
 ) -> Bool:
-  tck_equal_go(4096n, tck_eq_lists{left, right})
+  tck_equal_go(A.cypher_list{left}, A.cypher_list{right}, tck_eq_value{})
 
 def tck_rows_in_order_go(
   actual: List<&2, List<&2, A.CypherValue>>,
@@ -164,111 +198,118 @@ def tck_rows_in_order(
 ) -> Bool:
   tck_rows_in_order_go(actual, expected)
 
-type CypherAnyOrderMode is Data:
-  any_order_rows{actual: List<&2, List<&2, A.CypherValue>>, expected: List<&2, List<&2, A.CypherValue>>}
-  any_order_remove{
-    row: List<&2, A.CypherValue>,
-    expected: List<&2, List<&2, A.CypherValue>>,
-    actual: List<&2, List<&2, A.CypherValue>>,
-    skipped: List<&2, List<&2, A.CypherValue>>,
-  }
+def tck_drop_first(A: Data, xs: List<&2, A>) -> List<&2, A>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case _ <> rest:
+      rest
 
-# the rows are the expected ones in some order, rows compared by `equal`
+# expected without the first row `equal` to row (None if there is none), the
+# rows before it kept in reverse order before the rest. `hit`: whether the row
+# last moved to `skipped` (its head) is the one.
+def tck_any_order_remove(
+  ~equal: List<&2, A.CypherValue> -> List<&2, A.CypherValue> -> Bool,
+  expected: List<&2, List<&2, A.CypherValue>>,
+  +row: List<&2, A.CypherValue>,
+  +skipped: List<&2, List<&2, A.CypherValue>>,
+  hit: Bool
+) -> Maybe<&2, List<&2, List<&2, A.CypherValue>>>:
+  match expected:
+    case Nil{}:
+      match hit:
+        case True{}:
+          Some{tck_drop_first(List<&2, A.CypherValue>, skipped)}
+        case False{}:
+          None{}
+    case +candidate <> rest:
+      match hit:
+        case True{}:
+          Some{List.append(&2, List<&2, A.CypherValue>, tck_drop_first(List<&2, A.CypherValue>, skipped), candidate <> rest)}
+        case False{}:
+          tck_any_order_remove(~equal, rest, row, candidate <> skipped, equal(row, candidate))
+
+# the rows are the expected ones in some order, rows compared by `equal`: each
+# actual row removes an equal expected row (None once one has none)
 def tck_any_order_go(
   ~equal: List<&2, A.CypherValue> -> List<&2, A.CypherValue> -> Bool,
-  +fuel: Nat,
-  mode: CypherAnyOrderMode
+  actual: List<&2, List<&2, A.CypherValue>>,
+  remaining: Maybe<&2, List<&2, List<&2, A.CypherValue>>>
 ) -> Bool:
-  match fuel:
-    case 0n:
-      False{}
-    case 1n+next_fuel:
-      match mode:
-        case any_order_rows{actual, expected}:
-          match actual expected:
-            case Nil{} Nil{}:
-              True{}
-            case row <> rest _:
-              tck_any_order_go(~equal, next_fuel, any_order_remove{row, expected, rest, Nil{}})
-            case _ _:
-              False{}
-        case any_order_remove{+row, expected, +actual, +skipped}:
-          match expected:
-            case Nil{}:
-              False{}
-            case +candidate <> +rest:
-              # the pick chooses the next mode (data), so only one search goes on:
-              # compiled code evaluates both arguments of a Bool.pick
-              tck_any_order_go(
-                ~equal,
-                next_fuel,
-                Bool.pick(
-                  CypherAnyOrderMode,
-                  equal(row, candidate),
-                  any_order_rows{actual, List.append(&2, List<&2, A.CypherValue>, skipped, rest)},
-                  any_order_remove{row, rest, actual, candidate <> skipped}
-                )
-              )
+  match actual:
+    case Nil{}:
+      match remaining:
+        case Some{Nil{}}:
+          True{}
+        case _:
+          False{}
+    case row <> rest:
+      match remaining:
+        case None{}:
+          False{}
+        case Some{expected}:
+          tck_any_order_go(~equal, rest, tck_any_order_remove(~equal, expected, row, Nil{}, False{}))
 
 def tck_rows_any_order(
   actual: List<&2, List<&2, A.CypherValue>>,
   expected: List<&2, List<&2, A.CypherValue>>
 ) -> Bool:
-  tck_any_order_go(~(a => b => tck_values_equal(a, b)), 4096n, any_order_rows{actual, expected})
+  tck_any_order_go(~(a => b => tck_values_equal(a, b)), actual, Some{expected})
 
+# unordered_eq_value: two whole values; unordered_eq_scan: the left value is a
+# list item <> rest, the right one the candidates for item not tried yet,
+# `skipped` the ones tried (last first), `hit` whether the last tried one
+# (skipped's head) equals item
 type CypherUnorderedEqMode is Data:
-  unordered_eq_values{left: A.CypherValue, right: A.CypherValue}
-  unordered_eq_lists{left: List<&2, A.CypherValue>, right: List<&2, A.CypherValue>}
-  unordered_eq_remove{
-    item: A.CypherValue,
-    right: List<&2, A.CypherValue>,
-    left: List<&2, A.CypherValue>,
-    skipped: List<&2, A.CypherValue>,
-  }
+  unordered_eq_value{}
+  unordered_eq_scan{skipped: List<&2, A.CypherValue>, hit: Bool}
 
+# Lists compare as multisets of their items (to any depth); other values as
+# tck_equal_go. A structural recursion on the left value: an item is looked
+# for among the right list's items (left unchanged, the candidates shrink),
+# then the left list's rest is compared with the right items left over.
 def tck_unordered_equal_go(
-  +fuel: Nat,
+  +left: A.CypherValue,
+  right: A.CypherValue,
   mode: CypherUnorderedEqMode
 ) -> Bool:
-  match fuel:
-    case 0n:
+  match left right:
+    case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
+      True{}
+    case A.cypher_list{Nil{}} A.cypher_list{_}:
       False{}
-    case 1n+next_fuel:
+    case A.cypher_list{+item <> rest} A.cypher_list{Nil{}}:
       match mode:
-        case unordered_eq_values{left, right}:
-          match left right:
-            case A.cypher_list{a} A.cypher_list{b}:
-              tck_unordered_equal_go(next_fuel, unordered_eq_lists{a, b})
-            case _ _:
-              tck_equal_go(next_fuel, tck_eq_values{left, right})
-        case unordered_eq_lists{left, right}:
-          match left right:
-            case Nil{} Nil{}:
-              True{}
-            case item <> rest _:
-              tck_unordered_equal_go(next_fuel, unordered_eq_remove{item, right, rest, Nil{}})
-            case _ _:
+        case unordered_eq_value{}:
+          False{}
+        case unordered_eq_scan{skipped, hit}:
+          match hit:
+            case True{}:
+              tck_unordered_equal_go(A.cypher_list{rest}, A.cypher_list{tck_drop_first(A.CypherValue, skipped)}, unordered_eq_value{})
+            case False{}:
               False{}
-        case unordered_eq_remove{+item, right, +left, +skipped}:
-          match right:
-            case Nil{}:
-              False{}
-            case +candidate <> +rest:
+    case A.cypher_list{+item <> rest} A.cypher_list{+candidate <> candidates}:
+      match mode:
+        case unordered_eq_value{}:
+          tck_unordered_equal_go(left, A.cypher_list{candidates}, unordered_eq_scan{[candidate], tck_unordered_equal_go(item, candidate, unordered_eq_value{})})
+        case unordered_eq_scan{skipped, hit}:
+          match hit:
+            case True{}:
               tck_unordered_equal_go(
-                next_fuel,
-                Bool.pick(
-                  CypherUnorderedEqMode,
-                  tck_unordered_equal_go(next_fuel, unordered_eq_values{item, candidate}),
-                  unordered_eq_lists{left, List.append(&2, A.CypherValue, skipped, rest)},
-                  unordered_eq_remove{item, rest, left, candidate <> skipped}
-                )
+                A.cypher_list{rest},
+                A.cypher_list{List.append(&2, A.CypherValue, tck_drop_first(A.CypherValue, skipped), candidate <> candidates)},
+                unordered_eq_value{}
               )
+            case False{}:
+              tck_unordered_equal_go(left, A.cypher_list{candidates}, unordered_eq_scan{candidate <> skipped, tck_unordered_equal_go(item, candidate, unordered_eq_value{})})
+    case _ _:
+      tck_equal_go(left, right, tck_eq_value{})
 
 def tck_values_equal_unordered(
   left: List<&2, A.CypherValue>,
   right: List<&2, A.CypherValue>
 ) -> Bool:
-  tck_unordered_equal_go(4096n, unordered_eq_lists{left, right})
+  tck_unordered_equal_go(A.cypher_list{left}, A.cypher_list{right}, unordered_eq_value{})
 
 def tck_rows_empty(rows: List<&2, P.CypherProjectedRow>) -> Bool:
   match rows:
@@ -392,7 +433,7 @@ def tck_rows_compare_unordered(in_order: Bool, +rows: List<&2, List<&2, A.Cypher
     case True{}:
       tck_rows_in_order_unordered_go(rows, aligned)
     case False{}:
-      tck_any_order_go(~(a => b => tck_values_equal_unordered(a, b)), 4096n, any_order_rows{rows, aligned})
+      tck_any_order_go(~(a => b => tck_values_equal_unordered(a, b)), rows, Some{aligned})
 
 def tck_result_matches_unordered_lists(
   +result: Q.CypherQueryResult,
@@ -411,31 +452,26 @@ def tck_result_matches_unordered_lists(
 def tck_label_member(label: String, labels: List<&2, String>) -> Bool:
   List.contains(~String, ~String.eq, labels, label)
 
+# the labels of the nodes, each once (last seen first): a walk on the nodes,
+# and on the labels of the node at their head
 def tck_collect_labels_go(
-  +fuel: Nat,
-  +labels: List<&2, String>,
-  +nodes: List<&2, A.CypherNodeValue>,
+  nodes: List<&2, A.CypherNodeValue>,
+  labels: List<&2, String>,
   +acc: List<&2, String>
 ) -> List<&2, String>:
-  match fuel:
-    case 0n:
-      acc
-    case 1n+next_fuel:
+  match nodes:
+    case Nil{}:
       match labels:
         case Nil{}:
-          match nodes:
-            case Nil{}:
-              acc
-            case A.cypher_node_value{_, next_labels, _} <> rest:
-              tck_collect_labels_go(next_fuel, next_labels, rest, acc)
+          acc
         case +label <> rest:
-          +next_acc = Bool.pick(
-            List<&2, String>,
-            tck_label_member(label, acc),
-            acc,
-            label <> acc
-          )
-          tck_collect_labels_go(next_fuel, rest, nodes, next_acc)
+          tck_collect_labels_go(Nil{}, rest, Bool.pick(List<&2, String>, tck_label_member(label, acc), acc, label <> acc))
+    case A.cypher_node_value{id, next_labels, properties} <> more:
+      match labels:
+        case Nil{}:
+          tck_collect_labels_go(more, next_labels, acc)
+        case +label <> rest:
+          tck_collect_labels_go(A.cypher_node_value{id, next_labels, properties} <> more, rest, Bool.pick(List<&2, String>, tck_label_member(label, acc), acc, label <> acc))
 
 def tck_node_eq(left: A.CypherNodeValue, right: A.CypherNodeValue) -> Bool:
   match left right:
@@ -610,7 +646,7 @@ def tck_fact_member(
 def tck_labels(db: R.CypherDatabase) -> List<&2, String>:
   match db:
     case R.cypher_database{nodes, _}:
-      tck_collect_labels_go(4096n, Nil{}, nodes, Nil{})
+      tck_collect_labels_go(nodes, Nil{}, Nil{})
 
 def tck_count_label_additions(
   after: List<&2, String>,

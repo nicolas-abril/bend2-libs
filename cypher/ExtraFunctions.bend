@@ -144,20 +144,29 @@ def replace.empty(s: String, +rep: String) -> String:
     case SCon{h, t}:
       String.append(rep, SCon{h, replace.empty(t, rep)})
 
-def replace.go(fuel: Nat, s: String, +search: String, +rep: String, +n: Nat) -> String:
-  match fuel:
-    case 0n:
-      s
-    case 1n+f:
-      match s:
-        case SNil{}:
-          SNil{}
-        case SCon{+h, +t}:
+# a structural walk on s: skip counts the characters of an occurrence still to
+# drop, out is the result so far reversed (rev_rep: the replacement reversed)
+def replace.go(s: String, skip: Nat, +search: String, +rev_rep: String, +n: Nat, +out: String) -> String:
+  match s:
+    case SNil{}:
+      String.reverse(out)
+    case SCon{+h, +t}:
+      match skip:
+        case 1n+k:
+          replace.go(t, k, search, rev_rep, n, out)
+        case 0n:
           +hit = String.starts_with(SCon{h, t}, search)
-          String.append(Bool.pick(String, hit, rep, SCon{h, SNil{}}), replace.go(f, Bool.pick(String, hit, String.drop(SCon{h, t}, n), t), search, rep, n))
+          replace.go(
+            t,
+            Bool.pick(Nat, hit, Nat.sub(n, 1n), 0n),
+            search,
+            rev_rep,
+            n,
+            Bool.pick(String, hit, String.append(rev_rep, out), SCon{h, out})
+          )
 
 def replace(+s: String, +search: String, +rep: String) -> String:
-  Bool.pick(String, String.is_empty(search), replace.empty(s, rep), replace.go(1073741824n, s, search, rep, String.length(search)))
+  Bool.pick(String, String.is_empty(search), replace.empty(s, rep), replace.go(s, 0n, search, String.reverse(rep), String.length(search), ""))
 
 def string1(+name: String, +args: List<&2, A.CypherValue>, f: String -> String) -> R.CypherEval<A.CypherValue>:
   match args:
