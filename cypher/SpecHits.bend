@@ -349,3 +349,13 @@ def go_hits(+items: List<&2, PE.CypherMatchItem>, +hops: List<&2, A.CypherRelati
         mid => e => go_hits(PE.item_walk{rho, chi} <> rest, hop <> fewer, 0n, nodes, more, st, db, p, mid, out, e),
         e => go_error(PE.item_walk{rho, chi} <> rest, hop <> fewer, 0n, nodes, more, st, db, p, e),
         h)
+
+def hit_w(x: Hit) -> List<&2, Place>:
+  match x:
+    case hit{w, _}:
+      w
+
+def hit_r(x: Hit) -> S.Row():
+  match x:
+    case hit{_, r}:
+      r

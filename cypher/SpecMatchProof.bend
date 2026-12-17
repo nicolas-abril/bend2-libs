@@ -75,3 +75,58 @@ def go_of(+b: Bool, +items: IL(), +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(
       Empty.absurd(B.And<{False{} == True{} : Bool}, GoOk<items, db, u, p, out>>, H.not_ok(R.runtime_unsupported_pattern{}, out, h))
     case True{}:
       B.both{{==}, go_ok.b(PE.match_go(items, PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, R.eval_ok{Nil{}}), out, items, db, u, p, {==}, h)}
+
+# --- Each match the matcher finds --------------------------------------------------------------------------------
+
+def HITS(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row()) -> HL():
+  H.hits(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p)
+
+def dummy() -> A.CypherNodeValue:
+  A.cypher_node_value{"", Nil{}, Nil{}}
+
+# what a match says, of the paths its places give
+type HitFact<-parts: List<&2, A.CypherPatternPart>, -db: R.CypherDatabase, -p: S.Row(), -u: S.Row(), -x: H.Hit> is Type:
+  hit_fact{fits: S.Fits(parts, db, p, u, X.un(parts, H.hit_w(x)), H.hit_r(x)), back: {X.flatten(parts, X.un(parts, H.hit_w(x))) == H.hit_w(x) : WL()}}
+
+def hit_fit(+parts: List<&2, A.CypherPatternPart>, +ws: PS(), +w: WL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +eq: {X.flatten(parts, ws) == w : WL()}, +f: I.Fit(w, PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p)) -> I.Fit(X.flatten(parts, ws), PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p):
+  %Equal.sym(WL(), X.flatten(parts, ws), w, eq) : I.Fit(_, PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p)
+  f
+
+def un_is(+parts: List<&2, A.CypherPatternPart>, +ws: PS(), +w: WL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +eq: {X.flatten(parts, ws) == w : WL()}, +f: I.Fit(w, PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p)) -> {X.un(parts, w) == ws : PS()}:
+  %eq : {X.un(parts, _) == ws : PS()}
+  X.un_flat(parts, ws, dummy(), Nil{}, Nil{}, db, r, p, hit_fit(parts, ws, w, db, r, p, eq, f))
+
+def fits_at(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +ws: PS(), +ws2: PS(), +r: S.Row(), +e: {ws2 == ws : PS()}, h: S.Fits(parts, db, p, u, ws, r)) -> S.Fits(parts, db, p, u, ws2, r):
+  %Equal.sym(PS(), ws2, ws, e) : S.Fits(parts, db, p, u, _, r)
+  h
+
+def back_at(+parts: List<&2, A.CypherPatternPart>, +ws: PS(), +w: WL(), +e: {X.un(parts, w) == ws : PS()}, +eq: {X.flatten(parts, ws) == w : WL()}) -> {X.flatten(parts, X.un(parts, w)) == w : WL()}:
+  %Equal.sym(PS(), X.un(parts, w), ws, e) : {X.flatten(parts, _) == w : WL()}
+  eq
+
+def labs(+parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +r: S.Row(), +h: {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), I.items_names(PE.pattern_items(parts)))) == True{} : Bool}) -> {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), S.parts_free(parts))) == True{} : Bool}:
+  %X.parts_names(parts) : {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), _)) == True{} : Bool}
+  h
+
+def labs_back(+parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +r: S.Row(), +h: {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), S.parts_free(parts))) == True{} : Bool}) -> {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), I.items_names(PE.pattern_items(parts)))) == True{} : Bool}:
+  %Equal.sym(List<&2, String>, I.items_names(PE.pattern_items(parts)), S.parts_free(parts), X.parts_names(parts)) : {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), _)) == True{} : Bool}
+  h
+
+def hit_fact.c(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +w: WL(), +r: S.Row(), +agree: B.Agree(S.dom(u), u, r), +lab: {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), I.items_names(PE.pattern_items(parts)))) == True{} : Bool}, +f: I.Fit(w, PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p), un: X.Un<parts, w, Nil{}, db, r, p>) -> HitFact<parts, db, p, u, H.hit{w, r}>:
+  match un:
+    case X.un{+ws, +eq, fits, +fresh}:
+      hit_fact{fits_at(parts, db, p, u, ws, X.un(parts, w), r, un_is(parts, ws, w, db, r, p, eq, f), ((B.same_to(S.dom(u), u, r, agree), labs(parts, u, r, lab)), (fits, B.fst({S.distinct(S.used(ws)) == True{} : Bool}, {P.out_all(S.used(ws), Nil{}) == True{} : Bool}, fresh)))), back_at(parts, ws, w, un_is(parts, ws, w, db, r, p, eq, f), eq)}
+
+def hit_fact.b(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +iok: I.ItemsOk(PE.pattern_items(parts)), +x: H.Hit, s: U.Sound(x, PE.pattern_items(parts), PE.start_state(u), db, p)) -> HitFact<parts, db, p, u, x>:
+  match x s:
+    case H.hit{+w, +r} B.both{B.both{+agree, _}, B.both{+f, +lab}}:
+      hit_fact.c(parts, db, p, u, w, r, agree, lab, f, X.parts_of(parts, w, dummy(), Nil{}, Nil{}, db, r, p, iok, f))
+
+def good0(+db: R.CypherDatabase, +u: S.Row(), +k: N.Knows(db, u)) -> I.Good(PE.start_state(u), db):
+  B.both{k, B.both{Unit{}, B.both{Unit{}, B.both{{==}, Unit{}}}}}
+
+def at0(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row()) -> U.At(PE.start_state(u), PE.pattern_items(parts), db):
+  B.inl{B.both{{==}, X.starts_items(parts)}}
+
+def hit_fact(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts)), +x: H.Hit, +m: B.DIn(H.Hit, x, HITS(parts, db, u, p))) -> HitFact<parts, db, p, u, x>:
+  hit_fact.b(parts, db, p, u, iok, x, U.sound(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, g, good0(db, u, k), at0(parts, db, u), iok, Unit{}, Unit{}, x, m))
