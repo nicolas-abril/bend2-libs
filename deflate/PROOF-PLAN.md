@@ -699,15 +699,37 @@ needs a Data type (D.Hd is not: take it linear); never bind a table term
 (toArr(K.Cz(l)), toArr(T.SY(l)), FTt ..) or a walk (wlp(15n, ..)) to a +
 let: the checker normalises lets and overflows its stack; write them out.
 
-Next (S2 tail, S3): the reader on any input (RHD/HD.bits without the
-"stream begins with a code" hypothesis: br_ready's view of the remaining
-bits, padded with zeros past the end; the decoder's bit count says whether
-the code's bits were real), giving code_stepc's dichotomy on any input: the
-symbol's step (the completeness lemmas) or bad (sv5); then S3: block headers,
-the code-length run decoder (rl_loopc) and Lens (with the header checks:
-Kraft via hvalid, 286/287 and 30/31 rejected), stored blocks, Codes. S4:
-fsym/floop inverted (fast loop on any input, mb <= pos). S5: Wd.run /
-drive / dstep to S.Inflate, then window_sound.
+S2 tail (done, xsd 8), sv6, all on the reader's view Hb.rview(rs, E, r)
+(the bits left, padded with zeros past the window's bytes; Rd.ready.ok +
+Hb.RK.v: br_ready(15) leaves the view's next 15 bits in mbuf, and after it
+mcnt >= 15, so no bit count underflows on any input):
+- VDH: huf_rdec on a valid rich table (tbv) and a view of >= 15 + m bits
+  (m >= 128): VSym (a live symbol s, view = hbits(s) ++ R, |R| >= m) or
+  VMiss (the result is Hd{br, RHF(..), rich(dist, 287)}).
+- BTA.v/.x/.r/.eq/.i: br_bits(k) on any view of >= 128 bits: the bits are
+  the low k bits of the refilled buffer, X < 2^k, view = bitsn(k, X) ++
+  rview(rk(..)).
+- CSD: code_stepc on a view of >= 176 bits: CBad (the result is bad) or
+  CLit / CEob / CCopy, each with exactly TLc.eq / EBc.eq / TCc.eq's token
+  hypotheses (tkL; live 256; tkC incl. the copy within the output, hx,
+  hmb), so the forward lemma gives the step. Bad exits: a miss (sv5 LBX),
+  symbol 286/287 (R286: payload 16385), 284 + 31 (len_okc), a distance
+  miss (DBX), distance symbol 30/31 (R30: 2^20), the distance check.
+  Extra hypotheses: e >= 15 and 3 + e < 32 (HDST: dist + mfl cannot wrap
+  U32), |os| < Bd(e), at >= mfl.
+- DSD: dist_symc(huf_rdec(..)) on a view of >= 156 bits (the fast loop's
+  (S3) exit): DBad or DOk (dc < 30 live, dx < 2^extra, the check passed,
+  the result is emit_copy from the reader after the extra bits).
+The "the code's bits were real" part of the brief became the end check:
+done on a stream cut short whose missing bits would be zeros is a program
+bug (xsd 8 FOUND; fixed by xsd 10 in wdrive's end, at <= |z|); S5 uses it
+to drop the padding.
+
+Next: S3, block headers, the code-length run decoder (rl_loopc, with
+KDH) and Lens (with the header checks: Kraft via hvalid, HLIT <= 29, no
+first repeat 16, exact end at HLIT + HDIST, 286/287 and 30/31 rejected),
+stored blocks (LEN/NLEN), D.codes -> S.Codes. S5: Wd.run / drive / dstep
+to S.Inflate, then window_sound.
 
 S4 (xsd 9), done so far: the token inversion. sf1: k < 32 bits of any view
 as a U32 (ub, UBS: V = bitsn(k, ub(k, V)) ++ dpb(k, V)). sf2's TIW: any

@@ -31,6 +31,7 @@ import ./proof/sv2.bend as Sv2
 import ./proof/sv3.bend as Sv3
 import ./proof/sv4.bend as Sv4
 import ./proof/sv5.bend as Sv5
+import ./proof/sv6.bend as Sv6
 import ./proof/sf1.bend as Sf1
 import ./proof/sf2.bend as Sf2
 
