@@ -681,9 +681,118 @@ def truth_value_of_cases():
     return one(s).replace('match a:', 'match w:')
 
 
+# --- FormalFunctionsProof ------------------------------------------------------------
+
+FUNCTIONS = [('size', 'f_size'), ('head', 'f_head'), ('last', 'f_last'), ('tail', 'f_tail'), ('keys', 'f_keys'), ('labels', 'f_labels'), ('type', 'f_type'),
+             ('coalesce', 'f_coalesce'), ('nodes', 'f_nodes'), ('relationships', 'f_relationships'), ('length', 'f_length'), ('abs', 'f_abs'), ('sign', 'f_sign'),
+             ('toboolean', 'f_to_boolean'), ('tolower', 'f_to_lower'), ('reverse', 'f_reverse'), ('tostring', 'f_to_string')]
+
+
+def head_split(name, spec, eval_, special):
+    out = ['  match ws:', '    case Nil{}:', '      {==}']
+    for x in ORDER:
+        out.append('    case %s <> +rest:' % pat(x, 'x'))
+        out.append('      ' + special.get(x, '%s(rest)' % name))
+    return '\n'.join(out)
+
+
+@gen
+def nodes_ok_cases():
+    return head_split('nodes_ok', 'SF.path_nodes', 'R.path_nodes', dict(node='Equal.cong(List<&2, A.CypherValue>, List<&2, A.CypherValue>, l => %s <> l, R.path_nodes(rest), SF.path_nodes(rest), nodes_ok(rest))' % con('node', 'x')))
+
+
+@gen
+def rels_ok_cases():
+    return head_split('rels_ok', 'SF.path_relationships', 'R.path_relationships', dict(relationship='Equal.cong(List<&2, A.CypherValue>, List<&2, A.CypherValue>, l => %s <> l, R.path_relationships(rest), SF.path_relationships(rest), rels_ok(rest))' % con('relationship', 'x')))
+
+
+@gen
+def coalesce_ok_cases():
+    out = ['  match args:', '    case Nil{}:', '      {==}']
+    for x in ORDER:
+        out.append('    case %s <> +rest:' % pat(x, 'x'))
+        out.append('      ' + ('coalesce_ok(rest)' if x == 'null' else '{==}'))
+    return '\n'.join(out)
+
+
+def one_arg(fname, spec):
+    """the cases of a function of one argument"""
+    s = {}
+    if fname == 'size':
+        s['list'] = 'Equal.cong(U32, R.CypherEval<A.CypherValue>, n => R.eval_ok{A.int(n)}, R.runtime_list_length(A.CypherValue, x0), SF.count(x0), count_ok(x0))'
+    if fname == 'last':
+        s['list'] = 'Equal.cong(A.CypherValue, R.CypherEval<A.CypherValue>, v => R.eval_ok{v}, E.value_or_null(R.runtime_list_last(A.CypherValue, x0)), SF.final(x0), last_ok(x0))'
+    if fname == 'keys':
+        s['map'] = 'Equal.cong(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, l => R.eval_ok{A.cypher_list{l}}, R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(x0)), SF.key_strings(x0), keys_ok(x0))'
+        s['node'] = 'alive_right(String.starts_with(x0, "deleted:"), R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(x2)), SF.key_strings(x2), keys_ok(x2))'
+        s['relationship'] = 'alive_right(String.starts_with(x0, "deleted:"), R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(x4)), SF.key_strings(x4), keys_ok(x4))'
+    if fname == 'labels':
+        s['node'] = 'alive_right(String.starts_with(x0, "deleted:"), R.runtime_list_map(String, A.CypherValue, label => A.cypher_string{label}, x1), SF.strings(x1), strings_ok(x1))'
+    if fname == 'nodes':
+        s['path'] = 'Equal.cong(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, l => R.eval_ok{A.cypher_list{l}}, R.path_nodes(x0), SF.path_nodes(x0), nodes_ok(x0))'
+    if fname == 'relationships':
+        s['path'] = 'Equal.cong(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, l => R.eval_ok{A.cypher_list{l}}, R.path_relationships(x0), SF.path_relationships(x0), rels_ok(x0))'
+    if fname == 'length':
+        s['path'] = 'Equal.cong(U32, R.CypherEval<A.CypherValue>, n => R.eval_ok{A.int(n)}, R.runtime_list_length(A.CypherValue, R.path_relationships(x0)), SF.count(SF.path_relationships(x0)), length_ok(x0))'
+    if fname == 'abs':
+        s['integer'] = 'abs_int(W.i64_is_neg(x0), x0)'
+    if fname == 'sign':
+        s['integer'] = 'sign_int(W.i64_cmp(x0, W.W64{0, 0}))'
+        s['float'] = 'sign_float(FL.lt(x0, FL.F64{0, 0}), FL.gt(x0, FL.F64{0, 0}))'
+    if fname == 'toboolean':
+        s['string'] = 'text_truth_ok(String.eq(String.to_lower(String.trim(x0)), "true"), String.eq(String.to_lower(String.trim(x0)), "false"))'
+    if fname == 'tostring':
+        for t in TEMPORAL:
+            s[t] = 'shown_ok(T.show_temporal(%s))' % con(t, 'x')
+        s['point'] = 'Unit{}'
+    split = ('list',) if fname in ('head', 'tail') else ('bool',) if fname == 'tostring' else ()
+    return one(s, split=split)
+
+
+@gen
+def function_cases():
+    out = []
+    for name, f in FUNCTIONS:
+        out.append('def %s_right(+name: String, args: List<&2, A.CypherValue>, +db: R.CypherDatabase) -> O.Right(SF.apply(SF.%s{}, args), E.apply_function_at("%s", name, False{}, args, db)):' % (f, f, name))
+        if name == 'coalesce':
+            out += ['  match args:', '    case Nil{}:', '      {==}', '    case +a <> +rest:',
+                    '      coalesce_ok(a <> rest)', '']
+            continue
+        body = one_arg(name, f)
+        out += ['  match args:', '    case Nil{}:', '      {==}'] + sum([['    case %s <> _ <> _:' % pat(x, 'x'), '      {==}'] for x in ORDER], []) + ['    case +a <> Nil{}:', '      %s_one(name, a, db)' % f, '']
+        one_def = ['def %s_one(+name: String, +a: A.CypherValue, +db: R.CypherDatabase) -> O.Right(SF.one(SF.%s{}, a), E.apply_function_at("%s", name, False{}, [a], db)):' % (f, f, name)] + [l for l in body.split('\n')] + ['']
+        # the one-argument lemma first
+        k = len(out) - 1
+        while not out[k].startswith('def '):
+            k -= 1
+        out[k:k] = one_def
+    return '\n'.join(out)
+
+
+@gen
+def chain_cases():
+    out = []
+    n = len(FUNCTIONS)
+
+    def rest(i):
+        t = 'None{}'
+        for name, f in reversed(FUNCTIONS[i:]):
+            t = 'Bool.pick(Maybe<&2, SF.Function>, String.eq(String.to_lower(name), "%s"), Some{SF.%s{}}, %s)' % (name, f, t)
+        return t
+    for i in reversed(range(n)):
+        name, f = FUNCTIONS[i]
+        goal = 'O.Right(F.of_function(False{}, Bool.pick(Maybe<&2, SF.Function>, c, Some{SF.%s{}}, %s), O.told(E.apply_function(name, False{}, args, db)), args), E.apply_function(name, False{}, args, db))' % (f, rest(i + 1))
+        nxt = 'chain_%d(String.eq(String.to_lower(name), "%s"), name, args, db, {==})' % (i + 1, FUNCTIONS[i + 1][0]) if i + 1 < n else 'told_right(E.apply_function(name, False{}, args, db))'
+        out += ['def chain_%d(c: Bool, +name: String, +args: List<&2, A.CypherValue>, +db: R.CypherDatabase, ec: {c == String.eq(String.to_lower(name), "%s") : Bool}) -> %s:' % (i, name, goal),
+                '  match c:', '    case True{}:',
+                '      %%Equal.sym(String, String.to_lower(name), "%s", N.string_eq(String.to_lower(name), "%s", Equal.sym(Bool, True{}, String.eq(String.to_lower(name), "%s"), ec))) : O.Right(SF.apply(SF.%s{}, args), E.apply_function_at(_, name, False{}, args, db))' % (name, name, name, f),
+                '      %s_right(name, args, db)' % f, '    case False{}:', '      ' + nxt, '']
+    return '\n'.join(out)
+
+
 def main():
     d = sys.argv[1].rstrip('/') + '/'
-    for f in ['FormalEqProof.bend', 'FormalOrderProof.bend', 'FormalArithProof.bend', 'FormalIndexProof.bend', 'FormalStringsProof.bend', 'FormalProof.bend']:
+    for f in ['FormalEqProof.bend', 'FormalOrderProof.bend', 'FormalArithProof.bend', 'FormalIndexProof.bend', 'FormalStringsProof.bend', 'FormalFunctionsProof.bend', 'FormalProof.bend']:
         try:
             text = open(d + f).read()
         except FileNotFoundError:

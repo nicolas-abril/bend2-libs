@@ -22,6 +22,8 @@ import ./FormalOrderProof.bend as PO
 import ./FormalArithProof.bend as PA
 import ./FormalIndexProof.bend as PI
 import ./FormalStringsProof.bend as PS
+import ./FormalFunctionsProof.bend as PF
+import ./SpecFunctions.bend as SF
 import ./FormalLaws.bend as L
 
 # --- Outcomes ---------------------------------------------------------------------
@@ -2655,23 +2657,16 @@ def over_right(
 
 # --- Calls and maps -------------------------------------------------------------------
 
-def pick_right(c: Bool, +x: R.CypherEval<A.CypherValue>) -> O.Right(Bool.pick(O.Outcome, c, O.undefined{}, O.told(x)), x):
-  match c:
-    case True{}:
-      Unit{}
-    case False{}:
-      told_right(x)
-
-def or_pick_right(c: Bool, d: Bool, +x: R.CypherEval<A.CypherValue>) -> O.Right(Bool.pick(O.Outcome, Bool.or(c, d), O.undefined{}, O.told(x)), x):
+def or_pick_right(c: Bool, d: Bool, +x: O.Outcome, -g: R.CypherEval<A.CypherValue>, h: O.Right(x, g)) -> O.Right(Bool.pick(O.Outcome, Bool.or(c, d), O.undefined{}, x), g):
   match c d:
     case True{} _:
       Unit{}
     case False{} True{}:
       Unit{}
     case False{} False{}:
-      told_right(x)
+      h
 
-def rand_right(c: Bool, d: Bool, +name: String, +distinct: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> O.Right(Bool.pick(O.Outcome, Bool.or(c, d), O.undefined{}, O.told(E.apply_function(name, distinct, Nil{}, db))), E.call_or_rand(d, u, name, distinct, Nil{}, db)):
+def rand_right(c: Bool, d: Bool, +x: O.Outcome, +name: String, +distinct: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, h: O.Right(x, E.apply_function(name, distinct, Nil{}, db))) -> O.Right(Bool.pick(O.Outcome, Bool.or(c, d), O.undefined{}, x), E.call_or_rand(d, u, name, distinct, Nil{}, db)):
   match c d:
     case True{} True{}:
       Unit{}
@@ -2680,15 +2675,15 @@ def rand_right(c: Bool, d: Bool, +name: String, +distinct: Bool, +db: R.CypherDa
     case True{} False{}:
       Unit{}
     case False{} False{}:
-      told_right(E.apply_function(name, distinct, Nil{}, db))
+      h
 
 # f(args), args the values
 def call_value(+name: String, +distinct: Bool, args: List<&2, A.CypherValue>, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> O.Right(F.v_call(String.to_lower(name), name, distinct, args, db), E.call_or_rand(E.is_rand_call(name, args), u, name, distinct, args, db)):
   match args:
     case Nil{}:
-      rand_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), name, distinct, db, u)
+      rand_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), F.of_function(distinct, SF.known(String.to_lower(name)), O.told(E.apply_function(name, distinct, Nil{}, db)), Nil{}), name, distinct, db, u, PF.known_right(distinct, name, Nil{}, db))
     case +a <> +rest:
-      or_pick_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), E.apply_function(name, distinct, a <> rest, db))
+      or_pick_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), F.of_function(distinct, SF.known(String.to_lower(name)), O.told(E.apply_function(name, distinct, a <> rest, db)), a <> rest), E.apply_function(name, distinct, a <> rest, db), PF.known_right(distinct, name, a <> rest, db))
 
 def values_value(+v: A.CypherValue, +name: String, +distinct: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> O.Right(F.on_list(O.gives{v}, ws => F.v_call(String.to_lower(name), name, distinct, ws, db)), E.call_values(R.eval_ok{v}, u, name, distinct, db)):
   # gen: values_value_cases
@@ -2785,7 +2780,7 @@ def kind_right(
         exists_right(ask(db, params, E.ask_pattern{p}, u)),
         v => F.v_call(String.to_lower(name), name, distinct, [v], db),
         value => E.apply_function(name, distinct, [value], db),
-        v => or_pick_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), E.apply_function(name, distinct, [v], db))
+        +v => or_pick_right(E.is_aggregate(String.to_lower(name)), String.eq(String.to_lower(name), "rand"), F.of_function(distinct, SF.known(String.to_lower(name)), O.told(E.apply_function(name, distinct, [v], db)), [v]), E.apply_function(name, distinct, [v], db), PF.known_right(distinct, name, [v], db))
       )
 
 def call_right(

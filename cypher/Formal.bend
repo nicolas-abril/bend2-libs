@@ -579,8 +579,26 @@ def v_shortest(all: Bool, ws: List<&2, A.CypherValue>) -> O.Outcome:
 
 # --- Functions ---------------------------------------------------------------------
 # [[f(e1, ..., em)]] = f([[e1]], ..., [[em]]) (the paper), f a function of the
-# values and of the graph. The functions SpecFunctions.bend defines are its own;
-# the meaning of the others is still the evaluator's definition.
+# values. SpecFunctions.bend defines size, head, last, tail, keys, labels, type,
+# coalesce, nodes, relationships, length, abs, sign, toBoolean, toLower,
+# reverse and toString. The meaning of every other function is still the
+# evaluator's own definition (ExprEval.apply_function): id, properties,
+# startNode, endNode, toInteger, toFloat, range, sqrt, ceil, floor, round, split,
+# substring, toUpper, trim, ltrim, rtrim, left, right, replace, isEmpty, pi, e,
+# exp, log, log10, sin, cos, tan, cot, asin, acos, atan, atan2, degrees, radians,
+# haversin, all, any, none and single on a list, the map projection, the
+# temporal constructors (date, time, localtime, datetime, localdatetime,
+# duration, timestamp, and those of their namespaces) and the unknown names; so
+# is a call with DISTINCT that is not an aggregation. Aggregating functions and
+# rand() are undefined here (see the top).
+
+# f by its own definition, if it has one here
+def of_function(distinct: Bool, f: Maybe<&2, SF.Function>, theirs: O.Outcome, args: List<&2, A.CypherValue>) -> O.Outcome:
+  match distinct f:
+    case False{} Some{g}:
+      SF.apply(g, args)
+    case _ _:
+      theirs
 
 # f of the argument values (lower: the name in lower case; names are
 # case-insensitive)
@@ -589,7 +607,7 @@ def v_call(+lower: String, name: String, +distinct: Bool, +args: List<&2, A.Cyph
     O.Outcome,
     Bool.or(E.is_aggregate(lower), String.eq(lower, "rand")),
     O.undefined{},
-    O.told(E.apply_function(name, distinct, args, db))
+    of_function(distinct, SF.known(lower), O.told(E.apply_function(name, distinct, args, db)), args)
   )
 
 def on_pattern(

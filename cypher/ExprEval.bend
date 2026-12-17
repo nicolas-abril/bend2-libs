@@ -1945,10 +1945,8 @@ def path_items(+value: A.CypherValue) -> R.CypherEval<List<&2, A.CypherValue>>:
   match value:
     case A.cypher_path{items}:
       R.eval_ok{items}
-    case A.cypher_list{items}:
-      R.eval_ok{items}
     case _:
-      R.eval_error{R.runtime_type_error{"path or list", R.value_type(value)}}
+      R.eval_error{R.runtime_type_error{"path", R.value_type(value)}}
 
 def function_aggregate(
   +name: String,
@@ -1962,15 +1960,6 @@ def function_aggregate(
       aggregate_values(name, distinct, [value])
     case _:
       arity_error(name, 1, R.runtime_list_length(A.CypherValue, args))
-
-def head_missing(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match value:
-    case A.cypher_list{_}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_string{_}:
-      R.eval_ok{A.cypher_null{}}
-    case _:
-      R.type_error("list or string", value)
 
 def argument_error(+name: String, +message: String) -> R.CypherEval<A.CypherValue>:
   R.eval_error{R.runtime_argument_error{name, message}}
@@ -2022,14 +2011,8 @@ def sign_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
         )
       )
 
-def to_boolean_text(lower: String) -> R.CypherEval<A.CypherValue>:
-  match lower:
-    case "true":
-      R.eval_ok{A.cypher_bool{True{}}}
-    case "false":
-      R.eval_ok{A.cypher_bool{False{}}}
-    case _:
-      R.eval_ok{A.cypher_null{}}
+def to_boolean_text(+lower: String) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(lower, "true"), R.eval_ok{A.cypher_bool{True{}}}, Bool.pick(R.CypherEval<A.CypherValue>, String.eq(lower, "false"), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_null{}}))
 
 def to_boolean_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
@@ -2039,8 +2022,12 @@ def to_boolean_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{value}
     case A.cypher_string{text}:
       to_boolean_text(String.to_lower(String.trim(text)))
+    # an integer is true unless it is 0 (Neo4j; TypeConversion1 [5] refuses
+    # floats, lists, maps and graph values, not integers)
+    case A.cypher_integer{n}:
+      R.eval_ok{A.cypher_bool{Bool.not(W.w_is_zero(n))}}
     case _:
-      R.type_error("boolean or string", value)
+      R.type_error("boolean, string or integer", value)
 
 def reverse_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
@@ -2360,48 +2347,52 @@ def apply_function_kind(
           match args:
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{A.int(R.runtime_list_length(A.CypherValue, items))}
+            case [A.cypher_string{text}]:
+              R.eval_ok{A.int(R.runtime_string_length(text))}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("sized value", value), size => R.eval_ok{A.int(size)})
+              R.type_error("list or string", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_head{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{value_or_null(List.head(&2, A.CypherValue, items))}
             case [value]:
-              maybe_fold(
-                A.CypherValue,
-                R.CypherEval<A.CypherValue>,
-                R.head_value(value),
-                head_missing(value),
-                item => R.eval_ok{item}
-              )
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_last{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{value_or_null(R.runtime_list_last(A.CypherValue, items))}
             case [value]:
-              maybe_fold(
-                A.CypherValue,
-                R.CypherEval<A.CypherValue>,
-                R.last_value(value),
-                head_missing(value),
-                item => R.eval_ok{item}
-              )
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_tail{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{A.cypher_list{List.tail(&2, A.CypherValue, items)}}
             case [value]:
-              maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.tail_value(value), R.type_error("list or string", value), tail => R.eval_ok{tail})
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_keys{}:
           match args:
             case [A.cypher_map{entries}]:
               R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(entries))}}
-            case [A.cypher_node{A.cypher_node_value{_, _, properties}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
-            case [A.cypher_relationship{A.cypher_relationship_value{_, _, _, _, properties}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
+            case [A.cypher_node{A.cypher_node_value{id, _, properties}}]:
+              Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}})
+            case [A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, properties}}]:
+              Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}})
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
@@ -2487,8 +2478,10 @@ def apply_function_kind(
           match args:
             case [A.cypher_path{items}]:
               R.eval_ok{A.int(R.runtime_list_length(A.CypherValue, R.path_relationships(items)))}
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("path, list, or string", value), size => R.eval_ok{A.int(size)})
+              R.type_error("path", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_to_integer{}:
@@ -2615,13 +2608,14 @@ def is_temporal_namespace(+name: String) -> Bool:
   Bool.or(String.starts_with(name, "localtime."),
          String.starts_with(name, "duration."))))))
 
-def apply_function(
+# a function by its name in lower case, lower (names are case-insensitive)
+def apply_function_at(
+  +name: String,
   +original_name: String,
   +distinct: Bool,
   +args: List<&2, A.CypherValue>,
   +db: R.CypherDatabase
 ) -> R.CypherEval<A.CypherValue>:
-  +name = String.to_lower(original_name)
   Bool.pick(
     R.CypherEval<A.CypherValue>,
     Bool.and(distinct, Bool.not(is_aggregate(name))),
@@ -2638,6 +2632,14 @@ def apply_function(
       )
     )
   )
+
+def apply_function(
+  +original_name: String,
+  +distinct: Bool,
+  +args: List<&2, A.CypherValue>,
+  +db: R.CypherDatabase
+) -> R.CypherEval<A.CypherValue>:
+  apply_function_at(String.to_lower(original_name), original_name, distinct, args, db)
 
 # --- rand() -------------------------------------------------------------------
 # A law must be checkable, so rand() is a deterministic function of the row:
