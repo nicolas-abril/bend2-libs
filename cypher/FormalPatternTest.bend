@@ -54,8 +54,13 @@ def placed(m: Maybe<&2, A.CypherExpr>, +test: Bool) -> Bool:
           placed(Some{arg}, False{})
         case A.expr_binary{+op, left, right}:
           Bool.and(placed(Some{left}, F.is_logic(op)), placed(Some{right}, F.is_logic(op)))
+        # shortestPath's one argument is a pattern
+        case A.expr_function{"shortestPath", [A.expr_pattern{_}], False{}}:
+          True{}
+        case A.expr_function{"shortestPath", _, _}:
+          False{}
         case A.expr_function{+name, arg <> rest, distinct}:
-          Bool.and(placed(Some{arg}, String.eq(name, "shortestPath")), placed(Some{A.expr_function{name, rest, distinct}}, False{}))
+          Bool.and(placed(Some{arg}, False{}), placed(Some{A.expr_function{name, rest, distinct}}, False{}))
         case A.expr_case{input, Nil{}, fallback}:
           Bool.and(placed(input, False{}), placed(fallback, False{}))
         case A.expr_case{+input, A.cypher_case_branch{copy, when, then} <> rest, fallback}:
