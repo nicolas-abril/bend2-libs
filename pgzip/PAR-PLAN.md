@@ -593,9 +593,28 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     (forward references are refused, so no mutual recursion), or Data
     shadows of the segment as lgr does for regions. Draft (rejected only
     for linearity) in the xpb 25 notes.
-    Left (the first region's glue is done but for the caller's facts:
-    the first view's key from the hit, k == ck_q, by lkey's KEYB/KEYJ
-    at sw = 0; the old text follows) (FULT's chain is lkh's sm0 with
+    **Job count H1 and hn (xpb 26)**: lhn2.bend, lrun6.bend
+    (gen_lrg.py). The linearity block is gone with lbad's VP (a value
+    with what is known of it): each lemma over a runtime value returns
+    VP(T, Q, f(..)), the value made once with its fact, and the next
+    lemma runs inside BIND's continuation (seg_gr's recursion included,
+    as lvk's C_seg_gr.v). gr_of's chain (C_sl_put.v .. C_gr_of.v) gives
+    GK<g, L> (Data: chunks C, act-is-1 A, C <= L + [A]); seg_gr keeps
+    GJ<g, room> (C + room <= 4 + [A]; SS/AR2: the room drops by one
+    exactly when act is 1) and ends below 6 (SEG.v); fit_cs keeps the
+    chunks (FCS.v), so spec_go's region has at most 5 (SPC, VSC). Jobs:
+    ja_cks adds one a chunk (JCKS.v), ja_fin one (JFIN.v), a step at
+    most X + 1 (JST.v); RJ6: a region of lrg adds at most 6 to jr (lja's
+    lnm(ones(acc rs))). lrun6 RJS: a run adds at most b6(RNZ r)
+    (induction over RN with live copies rsc/T0c/kcc of the erased
+    indices: the run must be the first non-erased argument that
+    changes); HN = lrun3's/lrun4's hn from lrun5's RNB and lhn2's ONR0
+    (rvo keeps the count). lkey2: KEYQ, FIRST's hkey from ch_at's hit
+    (is_eq(8 (bp + inb) - bc, key) with hX, hQC, by lrun4's KQS); KEY0/
+    KEYH: a hit at 8 inb + k gives k == ck_q (lkey's KN at sw = 0).
+    Left (the first region's glue is done but for the caller's facts;
+    hn and the key from the hit are proved (xpb 26); the old text
+    follows) (FULT's chain is lkh's sm0 with
     ACF/Lm2.ACH's Cb form: RUNC's hcb, hq0, hD0; FRJ -> RNR; the views
     list of ch_win as vsxs, i.e. Con{SGot{..}, t} with the first view's
     spec_at), the view facts V0-V3 from the views (the run's

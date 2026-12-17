@@ -1116,3 +1116,58 @@ def RNB({IDX0P}, +r: {RN0}, +e32: Nat, +h32e: {{e32 == 32n : Nat}}, +I0: Nat, +N
 """)
 open("lrun5.bend", "w").write("".join(o5))
 print("lrun5 written")
+
+# ---------------------------------------------------------------------
+# lrun6.bend: H1 joined, the job count hn (lrun3's, lrun4's)
+# ---------------------------------------------------------------------
+o6 = [f"""# A run's jobs counted (PAR-PLAN.md 10, the rest's item 2: the job count
+# hn; written by gen_lrg.py): each region of a run adds at most 6 jobs
+# (lhn2's RJ6: at most 5 chunks, one job each, and its end), so the run's
+# regions' jobs are at most b6(RNZ(r)) (RJS); with lrun5's RNB they stay
+# within 2^32 (HN, lrun3's and lrun4's hn).
+{IMP}import ../../../deflate/proof/reader.bend as Rd
+import ./lrun1.bend as Lrn1
+import ./lhn1.bend as Hn3
+import ./lhn2.bend as Hn2
+import ./lrun5.bend as Lrn5
+"""]
+RG6 = "Ljr.Rg{jl, " + JXC + "}"
+TES6 = f"Hn2.TES(z, {HL}, rs0, T0, kc, rsc, qr, T0c, qt, kcc, qk, jl, {JXC}, T2, Lfin.xq(x, inb), Lfin.xk(x, z, I, N, d), es)"
+RJ66 = f"Hn2.RJ6(z, {VDL}, m, e0, {HL}, hs, rsc, T0c, kcc, jl, {JXC}, T2, Lfin.xq(x, inb), Lfin.xk(x, z, I, N, d), {TES6})"
+CPY = "+rsc: List<&2, Ljr.Rg>, +qr: {rsc == rs0 : List<&2, Ljr.Rg>}, +T0c: Arr.D.BT, +qt: {T0c == T0 : Arr.D.BT}, +kcc: U32, +qk: {kcc == kc : U32}"
+RJSG = "{{Nat.is_lt(Hn2.jr(Lrn1.rjobs({ix}, {r}, {rs})), 1n+Nat.add(Hn3.b6(Lrn1.RNZ({ix}, {r})), Hn2.jr({rs}))) == True{{}} : Bool}}"
+JN = f"Hn2.jr(Lrn1.rjobs({IDXNX}, pv, Con{{{RG6}, rsc}}))"
+HJ = f"Lj.lnm(Lj.ones(Lh1.rvo(Ljr.acc(Lrn1.rjobs({IDX0A}, r, [])), [])))"
+HJ0 = f"Hn2.jr(Lrn1.rjobs({IDX0A}, r, []))"
+HNT = f"{{Nat.is_lt({HJ}, 1n+Arr.AR.P2(e32)) == True{{}} : Bool}}"
+o6.append(f"""
+# The run's jobs
+# --------------
+
+# Exported: a run's regions add at most 6 jobs each to those of rsc, a
+# live copy of the run's rs0 (T0c, kcc: of T0, kc; the indices stay
+# erased so that the run itself is the shrinking argument)
+def RJS({idxp('-', live=('z', 'm', 'e0'))}, r: {RNT}, {CPY}) -> {RJSG.format(ix=IDXA, r='r', rs='rsc')}:
+  match r:
+    case {RSPAT}:
+      {RJ66}
+    case {RXPAT}:
+      Hn2.RJX(Lrn1.RNZ({IDXNX}, pv), Hn2.jr(rsc), Hn2.jr(Con{{{RG6}, rsc}}), {JN},
+        RJS({IDXNX}, pv, Con{{{RG6}, rsc}}, Equal.cong(List<&2, Ljr.Rg>, List<&2, Ljr.Rg>, l => Con{{{RG6}, l}}, rsc, rs0, qr), T2, {{==}}, Lfin.xq(x, inb), {{==}}),
+        {RJ66})
+
+def HNB(+A: Nat, +B: Nat, +U: Nat, +h1: {{Nat.is_lt(A, 1n+Nat.add(B, 0n)) == True{{}} : Bool}}, +h2: {{Nat.is_lt(B, 1n+U) == True{{}} : Bool}}) -> {{Nat.is_lt(A, 1n+U) == True{{}} : Bool}}:
+  Nt.le.trans(A, B, U, (%Arr.C4.Nat.add_zero(B) : {{Nat.is_lt(A, 1n+_) == True{{}} : Bool}}; h1), h2)
+
+# Exported: lrun3's (and lrun4's) hn, from the first view's facts (as
+# lrun5's RNB)
+def HN({IDX0P}, +r: {RN0}, +e32: Nat, +h32e: {{e32 == 32n : Nat}}, +I0: Nat, +N0: Nat, +n0: U32, +d0: Nat, +ok0: Bool, +k0: U32, +inb0: U32, +eof0: Bool, +vs0: U32, +stop0: U32, +vt0: List<&2, Lrg.Vd>,
+    +ev: {{vds == Con{{Lrg.Vd{{I0, N0, n0, d0, ok0, k0, inb0, eof0, vs0, stop0}}, vt0}} : List<&2, Lrg.Vd>}}, +vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I0, N0, n0, d0, inb0, vt0>,
+    +hX0: {{Nat.is_lt(Rd.e8(U32.to_nat(inb0)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}})
+    -> {HNT}:
+  Hn2.RWL({HJ0}, {HJ}, 1n+Arr.AR.P2(e32),
+    Equal.sym(Nat, {HJ}, {HJ0}, Hn2.ONR0(Ljr.acc(Lrn1.rjobs({IDX0A}, r, [])))),
+    HNB({HJ0}, Hn3.b6(Lrn1.RNZ({IDX0A}, r)), Arr.AR.P2(e32), RJS({IDX0A}, r, [], {{==}}, T0, {{==}}, kc, {{==}}),
+      Lrn5.RNB({IDX0N}, r, e32, h32e, I0, N0, n0, d0, ok0, k0, inb0, eof0, vs0, stop0, vt0, ev, vc, hX0)))
+""")
+open("lrun6.bend", "w").write("".join(o6))
