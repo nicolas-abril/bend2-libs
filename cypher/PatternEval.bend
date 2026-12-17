@@ -1245,8 +1245,178 @@ def drop_hidden_names.go(shortest: Bool, rows: List<&2, List<&2, R.CypherBinding
     case False{}:
       rows
 
+def has_hidden(names: List<&2, String>) -> Bool:
+  match names:
+    case Nil{}:
+      False{}
+    case +a <> rest:
+      Bool.or(String.starts_with(a, hidden_prefix()), has_hidden(rest))
+
 # rows without the names with_hidden_names gave the pattern
 def drop_hidden_names(pattern: A.CypherPattern, rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
   match pattern:
     case A.cypher_pattern{parts}:
-      drop_hidden_names.go(parts_have_shortest(parts), rows)
+      drop_hidden_names.go(has_hidden(parts_names(parts)), rows)
+
+# --- Conditions that hold patterns --------------------------------------------------
+# The matcher evaluates conditions with ExprEval, which cannot match patterns.
+# A value of a property map or an inline WHERE that holds a pattern is a
+# condition on the complete row (Spec.bend), so a MATCH clause moves it to its
+# WHERE, where patterns are evaluated: (m {k: e}) becomes (m), with m.k = e in
+# the WHERE. An unnamed node or relationship is given a hidden name for it. A
+# relationship of variable length keeps its conditions (the matcher refuses one
+# that holds a pattern).
+
+type CypherLifted is Data:
+  lifted{pattern: A.CypherPattern, condition: Maybe<&2, A.CypherExpr>}
+
+def and_maybe(a: Maybe<&2, A.CypherExpr>, b: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match a b:
+    case None{} _:
+      b
+    case Some{x} None{}:
+      Some{x}
+    case Some{x} Some{y}:
+      Some{A.expr_binary{A.binary_and{}, x, y}}
+
+def lift_entries.go(held: Bool, +x: A.CypherExpr, +k: String, +e: A.CypherExpr, rest: List<&2, A.CypherMapEntryExpr> & Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherMapEntryExpr> & Maybe<&2, A.CypherExpr>:
+  match held rest:
+    case False{} Tuple{kept, c}:
+      (A.cypher_map_entry_expr{k, e} <> kept, c)
+    case True{} Tuple{kept, c}:
+      (kept, and_maybe(Some{A.expr_binary{A.binary_eq{}, A.expr_property{x, k}, e}}, c))
+
+# the entries without patterns, and the condition of those with
+def lift_entries(+x: A.CypherExpr, items: List<&2, A.CypherMapEntryExpr>) -> List<&2, A.CypherMapEntryExpr> & Maybe<&2, A.CypherExpr>:
+  match items:
+    case Nil{}:
+      (Nil{}, None{})
+    case A.cypher_map_entry_expr{+k, +e} <> rest:
+      lift_entries.go(maybe_has_pattern(Some{e}), x, k, e, lift_entries(x, rest))
+
+def lift_props.go(h: List<&2, A.CypherMapEntryExpr> & Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>:
+  match h:
+    case Tuple{kept, c}:
+      (Some{A.expr_map{kept}}, c)
+
+def lift_props(+x: A.CypherExpr, props: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>:
+  match props:
+    case Some{A.expr_map{items}}:
+      lift_props.go(lift_entries(x, items))
+    case _:
+      (props, None{})
+
+def lift_where(w: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>:
+  match w:
+    case None{}:
+      (None{}, None{})
+    case Some{+e}:
+      Bool.pick(Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>, maybe_has_pattern(Some{e}), (None{}, Some{e}), (Some{e}, None{}))
+
+def holds_patterns(props: Maybe<&2, A.CypherExpr>, w: Maybe<&2, A.CypherExpr>) -> Bool:
+  Bool.or(maybe_has_pattern(props), maybe_has_pattern(w))
+
+def lift_node.end(a: Maybe<&2, String>, labels: List<&2, String>, ps: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>, ws: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>) -> A.CypherNodePattern & Maybe<&2, A.CypherExpr>:
+  match ps ws:
+    case Tuple{props, c1} Tuple{w, c2}:
+      (A.cypher_node_pattern{a, labels, props, w}, and_maybe(c1, c2))
+
+# a node pattern with its conditions that hold patterns taken out
+def lift_node.go(held: Bool, chi: A.CypherNodePattern, +hidden: String) -> A.CypherNodePattern & Maybe<&2, A.CypherExpr>:
+  match held chi:
+    case False{} _:
+      (chi, None{})
+    case True{} A.cypher_node_pattern{name, labels, props, w}:
+      +a = name_or_hidden(name, hidden)
+      lift_node.end(a, labels, lift_props(A.expr_variable{R.runtime_maybe_fold(String, String, a, hidden, x => x)}, props), lift_where(w))
+
+def lift_node(+chi: A.CypherNodePattern, +hidden: String) -> A.CypherNodePattern & Maybe<&2, A.CypherExpr>:
+  match chi:
+    case A.cypher_node_pattern{_, _, +props, +w}:
+      lift_node.go(holds_patterns(props, w), chi, hidden)
+
+def lift_rel.end(d: A.CypherDirection, a: Maybe<&2, String>, kinds: List<&2, String>, ps: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>, ws: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>) -> A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>:
+  match ps ws:
+    case Tuple{props, c1} Tuple{w, c2}:
+      (A.cypher_relationship_pattern{d, a, kinds, A.range_none{}, props, w}, and_maybe(c1, c2))
+
+def lift_rel.go(held: Bool, rho: A.CypherRelationshipPattern, +hidden: String) -> A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>:
+  match held rho:
+    case True{} A.cypher_relationship_pattern{d, name, kinds, A.range_none{}, props, w}:
+      +a = name_or_hidden(name, hidden)
+      lift_rel.end(d, a, kinds, lift_props(A.expr_variable{R.runtime_maybe_fold(String, String, a, hidden, x => x)}, props), lift_where(w))
+    case _ _:
+      (rho, None{})
+
+def lift_rel(+rho: A.CypherRelationshipPattern, +hidden: String) -> A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, _, +props, +w}:
+      lift_rel.go(holds_patterns(props, w), rho, hidden)
+
+def lift_seg(rh: A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>, ch: A.CypherNodePattern & Maybe<&2, A.CypherExpr>, rest: List<&2, A.CypherRelationshipSegment> & Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherRelationshipSegment> & Maybe<&2, A.CypherExpr>:
+  match rh ch rest:
+    case Tuple{rho, c1} Tuple{chi, c2} Tuple{segs, c3}:
+      (A.cypher_relationship_segment{rho, chi} <> segs, and_maybe(c1, and_maybe(c2, c3)))
+
+def lift_segs(segs: List<&2, A.CypherRelationshipSegment>, +prefix: String, +n: U32) -> List<&2, A.CypherRelationshipSegment> & Maybe<&2, A.CypherExpr>:
+  match segs:
+    case Nil{}:
+      (Nil{}, None{})
+    case A.cypher_relationship_segment{rho, chi} <> rest:
+      lift_seg(lift_rel(rho, prefix ++ ".r" ++ U32.show(n)), lift_node(chi, prefix ++ ".n" ++ U32.show(n)), lift_segs(rest, prefix, (n + 1 : U32)))
+
+def lift_chain.end(ch: A.CypherNodePattern & Maybe<&2, A.CypherExpr>, ss: List<&2, A.CypherRelationshipSegment> & Maybe<&2, A.CypherExpr>) -> A.CypherPatternChain & Maybe<&2, A.CypherExpr>:
+  match ch ss:
+    case Tuple{chi, c1} Tuple{segs, c2}:
+      (A.cypher_pattern_chain{chi, segs}, and_maybe(c1, c2))
+
+def lift_chain(chain: A.CypherPatternChain, +prefix: String) -> A.CypherPatternChain & Maybe<&2, A.CypherExpr>:
+  match chain:
+    case A.cypher_pattern_chain{chi, segs}:
+      lift_chain.end(lift_node(chi, prefix ++ ".s"), lift_segs(segs, prefix, 0))
+
+def lift_part.end(+mk: Bool, part: A.CypherPatternPart, lc: A.CypherPatternChain & Maybe<&2, A.CypherExpr>, rest: List<&2, A.CypherPatternPart> & Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherPatternPart> & Maybe<&2, A.CypherExpr>:
+  match part lc rest:
+    case A.pattern_part_anonymous{_} Tuple{chain, c1} Tuple{parts, c2}:
+      (A.pattern_part_anonymous{chain} <> parts, and_maybe(c1, c2))
+    case A.pattern_part_named{a, _} Tuple{chain, c1} Tuple{parts, c2}:
+      (A.pattern_part_named{a, chain} <> parts, and_maybe(c1, c2))
+    case A.pattern_part_shortest{a, all, _} Tuple{chain, c1} Tuple{parts, c2}:
+      (A.pattern_part_shortest{a, all, chain} <> parts, and_maybe(c1, c2))
+
+def part_chain_of(part: A.CypherPatternPart) -> A.CypherPatternChain:
+  match part:
+    case A.pattern_part_anonymous{chain}:
+      chain
+    case A.pattern_part_named{_, chain}:
+      chain
+    case A.pattern_part_shortest{_, _, chain}:
+      chain
+
+def lift_parts(parts: List<&2, A.CypherPatternPart>, +n: U32) -> List<&2, A.CypherPatternPart> & Maybe<&2, A.CypherExpr>:
+  match parts:
+    case Nil{}:
+      (Nil{}, None{})
+    case +part <> rest:
+      lift_part.end(True{}, part, lift_chain(part_chain_of(part), hidden_prefix() ++ "c" ++ U32.show(n)), lift_parts(rest, (n + 1 : U32)))
+
+def lifted_of(h: List<&2, A.CypherPatternPart> & Maybe<&2, A.CypherExpr>) -> CypherLifted:
+  match h:
+    case Tuple{parts, c}:
+      lifted{A.cypher_pattern{parts}, c}
+
+# a MATCH clause's pattern, its conditions that hold patterns taken out
+def lift_conditions(pattern: A.CypherPattern) -> CypherLifted:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      lifted_of(lift_parts(parts, 0))
+
+def lifted_pattern(l: CypherLifted) -> A.CypherPattern:
+  match l:
+    case lifted{pattern, _}:
+      pattern
+
+def lifted_condition(l: CypherLifted) -> Maybe<&2, A.CypherExpr>:
+  match l:
+    case lifted{_, c}:
+      c
