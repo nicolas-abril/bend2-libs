@@ -12,12 +12,12 @@ import ./Formal.bend as F
 
 # the matcher's rows are the pattern's matches: every one, once each
 law match_right:
-  for parts: List<&2, A.CypherPatternPart>
-  for db: R.CypherDatabase
-  for p: S.Row()
-  for u: S.Row()
-  for out: List<&2, List<&2, R.CypherBinding>>
-  for hg: {S.graph_ok(db) == True{} : Bool}
+  for +parts: List<&2, A.CypherPatternPart>
+  for +db: R.CypherDatabase
+  for +p: S.Row()
+  for +u: S.Row()
+  for +out: List<&2, List<&2, R.CypherBinding>>
+  for +hg: {S.graph_ok(db) == True{} : Bool}
   for hu: S.RowOk(db, u)
   for hr: {S.parts_random(parts) == False{} : Bool}
   for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}

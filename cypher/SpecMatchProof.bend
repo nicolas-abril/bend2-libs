@@ -221,3 +221,55 @@ def in_hits(+parts: List<&2, A.CypherPatternPart>, -x: H.Hit, hs: HL(), m: B.DIn
       B.inl{Equal.cong(H.Hit, PS(), z => X.un(parts, H.hit_w(z)), x, H.hit{w, r}, e)}
     case H.hit{+w, +r} <> +rest B.inr{i}:
       B.inr{in_hits(parts, x, rest, i)}
+
+# --- match_right ----------------------------------------------------------------------------------------------------
+
+def ITEMS(+parts: List<&2, A.CypherPatternPart>) -> IL():
+  PE.pattern_items(parts)
+
+def out_rows(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), +out: Rows(), +rows0: Rows(), +e1: {rows0 == H.onto(H.rows(HITS(parts, db, u, p)), Nil{}) : Rows()}, e2: {out == List.reverse(&2, S.Row(), rows0) : Rows()}) -> {S.rows_of(found_all(parts, HITS(parts, db, u, p))) == out : Rows()}:
+  %Equal.sym(Rows(), S.rows_of(found_all(parts, HITS(parts, db, u, p))), H.rows(HITS(parts, db, u, p)), rows_found(parts, HITS(parts, db, u, p))) : {_ == out : Rows()}
+  %Equal.sym(Rows(), out, List.reverse(&2, S.Row(), rows0), e2) : {H.rows(HITS(parts, db, u, p)) == _ : Rows()}
+  %Equal.sym(Rows(), rows0, H.onto(H.rows(HITS(parts, db, u, p)), Nil{}), e1) : {H.rows(HITS(parts, db, u, p)) == List.reverse(&2, S.Row(), _) : Rows()}
+  %Equal.sym(Rows(), List.reverse.go(&2, S.Row(), List.reverse.go(&2, S.Row(), H.rows(HITS(parts, db, u, p)), Nil{}), Nil{}), List.reverse.go(&2, S.Row(), Nil{}, List.append(&2, S.Row(), H.rows(HITS(parts, db, u, p)), Nil{})), rev_rev(H.rows(HITS(parts, db, u, p)), Nil{}, Nil{})) : {H.rows(HITS(parts, db, u, p)) == _ : Rows()}
+  Equal.sym(Rows(), List.append(&2, S.Row(), H.rows(HITS(parts, db, u, p)), Nil{}), H.rows(HITS(parts, db, u, p)), app_nil(H.rows(HITS(parts, db, u, p))))
+
+def once_found(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), bs: Backs(parts, H.places(HITS(parts, db, u, p))), o: S.Once(WL(), H.places(HITS(parts, db, u, p)))) -> S.Once(PS(), S.paths_of(found_all(parts, HITS(parts, db, u, p)))):
+  %Equal.sym(List<&2, PS()>, S.paths_of(found_all(parts, HITS(parts, db, u, p))), un_all(parts, H.places(HITS(parts, db, u, p))), paths_found(parts, HITS(parts, db, u, p))) : S.Once(PS(), _)
+  once_un(parts, H.places(HITS(parts, db, u, p)), bs, o)
+
+def in_found(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), -ws: PS(), +r: S.Row(), e: {X.un(parts, X.flatten(parts, ws)) == ws : PS()}, m: B.DIn(PS(), X.un(parts, X.flatten(parts, ws)), un_all(parts, H.places(HITS(parts, db, u, p))))) -> S.In(PS(), ws, S.paths_of(found_all(parts, HITS(parts, db, u, p)))):
+  %Equal.sym(List<&2, PS()>, S.paths_of(found_all(parts, HITS(parts, db, u, p))), un_all(parts, H.places(HITS(parts, db, u, p))), paths_found(parts, HITS(parts, db, u, p))) : S.In(PS(), ws, _)
+  %e : S.In(PS(), _, un_all(parts, H.places(HITS(parts, db, u, p))))
+  B.in_to(PS(), X.un(parts, X.flatten(parts, ws)), un_all(parts, H.places(HITS(parts, db, u, p))), m)
+
+def all_in.b(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +ws: PS(), +r: S.Row(), +fit: I.Fit(X.flatten(parts, ws), PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p), rc: P.Reach<HITS(parts, db, u, p), X.flatten(parts, ws)>) -> S.In(PS(), ws, S.paths_of(found_all(parts, HITS(parts, db, u, p)))):
+  match rc:
+    case P.reach{+r2, mem}:
+      in_found(parts, db, u, p, ws, r, X.un_flat(parts, ws, dummy(), Nil{}, Nil{}, db, r, p, fit), in_hits(parts, H.hit{X.flatten(parts, ws), r2}, HITS(parts, db, u, p), mem))
+
+def all_in.a(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts)), +ws: PS(), +r: S.Row(), +same: B.Agree(S.dom(u), u, r), +lab: {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), I.items_names(PE.pattern_items(parts)))) == True{} : Bool}, +fit: I.Fit(X.flatten(parts, ws), PE.pattern_items(parts), dummy(), Nil{}, Nil{}, Nil{}, db, r, p)) -> S.In(PS(), ws, S.paths_of(found_all(parts, HITS(parts, db, u, p)))):
+  all_in.b(parts, db, p, u, ws, r, fit, P.complete(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, r, g, good0(db, u, k), at0(parts, db, u), iok, B.both{same, Unit{}}, lab, X.flatten(parts, ws), fit, Unit{}, P.lead_ok(X.flatten(parts, ws), PE.pattern_items(parts), PE.start_state(u), db, r, p, fit)))
+
+# every match of Spec.bend is one the matcher finds
+def all_in(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts)), +ws: PS(), +r: S.Row(), hf: S.Fits(parts, db, p, u, ws, r)) -> S.In(PS(), ws, S.paths_of(found_all(parts, HITS(parts, db, u, p)))):
+  match hf:
+    case Tuple{Tuple{same, lb}, Tuple{pf, dist}}:
+      all_in.a(parts, db, p, u, g, k, iok, ws, r, B.same_of(S.dom(u), u, r, same), labs_back(parts, u, r, lb), X.parts_to(parts, ws, dummy(), Nil{}, Nil{}, db, r, p, iok, pf, B.both{dist, X.out_nil(S.used(ws))}))
+
+def match_right.b(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts)), +rows0: Rows(), +e1: {rows0 == H.onto(H.rows(HITS(parts, db, u, p)), Nil{}) : Rows()}, +e2: {out == List.reverse(&2, S.Row(), rows0) : Rows()}) -> S.Matches<parts, db, p, u, out>:
+  S.Matches{
+    found_all(parts, HITS(parts, db, u, p)),
+    out_rows(parts, db, u, p, out, rows0, e1, e2),
+    all_fit(parts, db, p, u, g, k, iok, HITS(parts, db, u, p), B.nin_self(H.Hit, HITS(parts, db, u, p))),
+    once_found(parts, db, u, p, backs(parts, db, p, u, g, k, iok, HITS(parts, db, u, p), B.nin_self(H.Hit, HITS(parts, db, u, p))), O.first(S.Once(WL(), H.places(HITS(parts, db, u, p))), O.Info(1n, PE.pattern_items(parts), H.places(HITS(parts, db, u, p)), Nil{}, Nil{}), O.once(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, g, {==}, {==}, {==}))),
+    +ws => +r => hf => all_in(parts, db, p, u, g, k, iok, ws, r, hf),
+  }
+
+def match_right.go(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +hr: {S.parts_random(parts) == False{} : Bool}, go: B.And<{PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, GoOk<PE.pattern_items(parts), db, u, p, out>>) -> S.Matches<parts, db, p, u, out>:
+  match go:
+    case B.both{+sup, go_ok{+rows0, +eq, +oe}}:
+      match_right.b(parts, db, p, u, out, g, k, X.items_ok(parts, sup, hr), rows0, H.go_hits(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, Nil{}, rows0, eq), oe)
+
+def SL.match_right(parts, db, p, u, out, hg, hu, hr, h):
+  match_right.go(parts, db, p, u, out, hg, N.knows_of(db, u, hu), hr, go_of(PE.items_supported(PE.pattern_items(parts)), PE.pattern_items(parts), db, u, p, out, h))
