@@ -21,7 +21,7 @@ wins = 'Wp.win(z, I, N)'
 bod = f'''
   +s0 : Ws.Sp = Ws.SH{{As.r0(b, U32.to_nat(b), j, U32.to_nat((8 - j : U32)), Pk.Sp({wins}, U32.to_nat(b))), o, fs, ps, False{{}}}}
   +hNd = Rs.ENB(xb, hxb, eof, N, Lk.Bd(d), hEd)
-  +hf = Wv.VB(xb, hxb, z, I, N, eof, n, hn, lim, Ws.srd(s0), Ws.INV.R(xb, z, I, N, eof, T, Q, F, os, G, pos, s0, inv))
+  +hf = Wv.VB(xb, hxb, z, I, N, eof, n, hn, lim, Ws.srd(s0), Ws.INV.R(0, xb, z, I, N, eof, T, Q, F, os, G, pos, s0, inv))
   +rn = Lg.SEG(Wd.wfuel(n, lim), xb, hxb, z, I, N, n, d, eof, e, lim, Q, T, F, G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, Tw, hTw, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, Ga, hGa, hB, s0, inv, hO, hf)
   +sta = STAL(z, I, N, n, d, hd, hNd, Ga, pos, b, hbn, j, o, fs, ps)
   Lg.RQT(xb, P.seg(Wd.wfuel(n, lim), {A}, lim, eof, stop), P.seg(Wd.wfuel(n, lim), {L}, lim, eof, stop),

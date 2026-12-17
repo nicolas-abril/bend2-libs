@@ -210,7 +210,7 @@ w(f"""# the input short: the reader short, its invariant kept
                                     case (+hlim, +q8):
                                       match q8:
                                         case (+hQ, +q9):
-                                          NKI2(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, hQ, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, Ga.IAT(z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), EOF0(eof, N, Hb.rP(Ws.srd(s2)), hfn))
+                                          NKI2(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, hQ, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, Ga.IAT({FL}, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), EOF0(eof, N, Hb.rP(Ws.srd(s2)), hfn))
 """)
 h3 = h2.replace("def NKI", "def NKI2")
 h3 = re.sub(r"\+env: As2\.ENV\(8n, \{==\}, z, I, N, n, d, eof, e, lim, Q\), ", "+he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, ", h3)
@@ -225,7 +225,7 @@ w(f"""{h4} {csr("C.alive(" + MEM("Ws.KI{}") + ")")}:
   match mn:
     case (+e1, +hk):
       CSRT(KM, C.alive({MRS}), C.alive({MEM("Ws.KI{}")}), Equal.cong(Rr.Rd, Rr.Rd, x => C.alive(x), {MRS}, {MEM("Ws.KI{}")}, Equal.sym(Rr.Rd, {MEM("Ws.KI{}")}, {MRS}, e1)), {PRM},
-        (m, (({{==}}, (R4.SKI(eof, N, Ws.srd(s2), R4.IRI(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), hfn), (os2, (pos2, (s2, (done, (List.append(&2, U32, D, Lk.rev_onto(Y, [])), (o, (tl, (o2, (pad, (B, (Ws.KI{{}}, ({{==}}, ({{==}}, ({{==}}, ((hat2, (hO2, R7.INV.K(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2))), ({INVRE}, (hpd, (hT, (hBz, (hIB, (htl, (hob, (Gx.MD(os, G, D, St.onto(done, []), hD, Y, os2, eY), (Gd.MC.crc(D, Y), (Gd.MC.cnt(D, Y, (pos2 - from : U32), hk), (hout, (gz, hm))))))))))))))))))))))))))))), ({{==}}, {{==}}))))
+        (m, (({{==}}, (R4.SKI(eof, N, Ws.srd(s2), R4.IRI({FL}, 8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), hfn), (os2, (pos2, (s2, (done, (List.append(&2, U32, D, Lk.rev_onto(Y, [])), (o, (tl, (o2, (pad, (B, (Ws.KI{{}}, ({{==}}, ({{==}}, ({{==}}, ((hat2, (hO2, R7.INV.K({FL}, 8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2))), ({INVRE}, (hpd, (hT, (hBz, (hIB, (htl, (hob, (Gx.MD(os, G, D, St.onto(done, []), hD, Y, os2, eY), (Gd.MC.crc(D, Y), (Gd.MC.cnt(D, Y, (pos2 - from : U32), hk), (hout, (gz, hm))))))))))))))))))))))))))))), ({{==}}, {{==}}))))
 """)
 w(f"""def CSRT(+KM: R4.Km, -a: Rr.Rd, -b: Rr.Rd, +eab: {{a == b : Rr.Rd}}, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, h: {csr("a")}) -> {csr("b")}:
   %eab : {csr("_")}
@@ -254,7 +254,7 @@ w(f"""# by the run's stop
 n2 = hd.replace("def STJ2", "def STN2")
 w(f"""# the run's outcome taken apart
 {n2.rstrip()} {csx(SEG)}:
-  +hat2 = Ga.IAT(z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2)
+  +hat2 = Ga.IAT({FL}, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2)
   +ep = AN.P(Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.wrap(k2, Ws.sph(s2)), Ws.slast(s2), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof, seen)
   CSXT(KM, C.alive({MEM("k2")}), {SEG}, Equal.cong(W.Wz, Rr.Rd, w => {MEMX}, Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k2), {SGS}, Equal.sym(W.Wz, {SGS}, Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k2), e2)), {PRM}, from,
     (NK(k2, seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY), WGE(rpos(C.alive({MEM("k2")})), pos2, from, os, Y, os2, eY, ep, hat2, hfr)))

@@ -3,6 +3,7 @@
 # gen_wstep.py with other texts for the output array and for the results.
 # Run from its directory: python3 gen_lstep.py OUT
 import io
+import os
 import re
 import sys
 
@@ -188,5 +189,7 @@ text = xparam.generic(text)
 text = re.sub(r"Lh\.(HFX|HST|HDY)\(xb, ", r"Lh.\1(xb, False{}, ", text)
 text = re.sub(r"Wh\.HPE\(", "Wh.HPE(False{}, ", text)
 # the member's floor mfl: mbparam's pass (lslice's slices take it)
-text = mbparam.generic(mbparam.prog(text, sys.argv[1]), sys.argv[1])
+# (imports resolve from this directory, wherever OUT is)
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lstep.bend")
+text = mbparam.generic(mbparam.prog(text, HERE), HERE)
 open(sys.argv[1], "w").write(text)
