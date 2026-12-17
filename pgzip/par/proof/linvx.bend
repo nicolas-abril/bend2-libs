@@ -54,6 +54,9 @@ import ../../../proof-kit/gget.bend as Gg
 import ../../../proof-kit/lists.bend as Lk
 import ../../../proof-kit/nat.bend as Nt
 import ../../../proof-kit/packed.bend as Pk
+import ../../../gzip-frame/proof/gmf.bend as Mf
+import ../../../deflate/proof/wmem.bend as Mw
+import ../../../deflate/proof/wmodel.bend as Wm
 import ../chain.bend as C
 import ./lgr.bend as Lg1
 import ./lseg.bend as Lg
@@ -114,8 +117,8 @@ def OJE(+os: List<&2, U32>, +J: List<&2, U32>) -> {Lk.lapp(Lk.lapp(os, J), []) =
     Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(os, []), J), Lk.lapp(os, J), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, J), Lk.lapp(os, []), os, LNL(os))))
 
 def INVJ(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +F2: List<&2, U32>, +os: List<&2, U32>, +J: List<&2, U32>, +pos: U32, +pos2: U32, +r: Hb.RS, +oN: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +last: Bool,
-    +hp2: {U32.to_nat(pos2) == Pk.lenn(Lk.lapp(os, J)) : Nat}, +hF: {F2 == Lk.lapp(F, J) : List<&2, U32>}, h: Ws.INV(8n, z, I, N, eof, T, Q, F, [], os, pos, Ws.SH{r, oN, fs, ps, last}))
-    -> Ws.INV(8n, z, I, N, eof, T, Q, F2, [], Lk.lapp(os, J), pos2, Ws.SH{r, oN, fs, ps, last}):
+    +hp2: {U32.to_nat(pos2) == Pk.lenn(Lk.lapp(os, J)) : Nat}, +hF: {F2 == Lk.lapp(F, J) : List<&2, U32>}, h: Ws.INV(0, 8n, z, I, N, eof, T, Q, F, [], os, pos, Ws.SH{r, oN, fs, ps, last}))
+    -> Ws.INV(0, 8n, z, I, N, eof, T, Q, F2, [], Lk.lapp(os, J), pos2, Ws.SH{r, oN, fs, ps, last}):
   match h:
     case (gi, h1):
       match gi:
@@ -131,12 +134,13 @@ def INVJ(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q
                           match g5:
                             case (+w, +sm):
                               +H = Lk.lapp(os, [])
+                              +w1 = Arr.BP.and.l(Dc.wfg(fs, Lk.lapp(os, []), Q), Mw.mwm(Wm.MH{oN, fs, ps}, os, 0, Q), w)
                               +E = OJE(os, J)
-                              +w2 = Equal.trans(Bool, Dc.wfg(fs, Lk.lapp(Lk.lapp(os, J), []), Q), Dc.wfg(fs, Lk.lapp(H, J), Q), True{}, Equal.cong(List<&2, U32>, Bool, l => Dc.wfg(fs, l, Q), Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(H, J), E), W1.wfg.mono(fs, H, J, Q, w))
+                              +w2 = Equal.trans(Bool, Dc.wfg(fs, Lk.lapp(Lk.lapp(os, J), []), Q), Dc.wfg(fs, Lk.lapp(H, J), Q), True{}, Equal.cong(List<&2, U32>, Bool, l => Dc.wfg(fs, l, Q), Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(H, J), E), W1.wfg.mono(fs, H, J, Q, w1))
                               +s2 = Equal.trans(List<&2, U32>, St.sem(fs, Lk.lapp(Lk.lapp(os, J), [])), St.sem(fs, Lk.lapp(H, J)), F2, Equal.cong(List<&2, U32>, List<&2, U32>, l => St.sem(fs, l), Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(H, J), E),
-                                Equal.trans(List<&2, U32>, St.sem(fs, Lk.lapp(H, J)), Lk.lapp(St.sem(fs, H), J), F2, W1.sem.app(fs, H, J, Q, w),
+                                Equal.trans(List<&2, U32>, St.sem(fs, Lk.lapp(H, J)), Lk.lapp(St.sem(fs, H), J), F2, W1.sem.app(fs, H, J, Q, w1),
                                   Equal.trans(List<&2, U32>, Lk.lapp(St.sem(fs, H), J), Lk.lapp(F, J), F2, Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, J), St.sem(fs, H), F, sm), Equal.sym(List<&2, U32>, F2, Lk.lapp(F, J), hF))))
-                              ((a, (b, (c, (hp2, ({==}, (w2, s2)))))), h1)
+                              ((a, (b, (c, (hp2, ({==}, (Arr.BP.and.mk(Dc.wfg(fs, Lk.lapp(Lk.lapp(os, J), []), Q), Mw.mwm(Wm.MH{oN, fs, ps}, Lk.lapp(os, J), 0, Q), w2, Mf.MWH(Wm.MH{oN, fs, ps}, Lk.lapp(os, J), Q, Equal.trans(Bool, Dc.wfg(fs, Lk.lapp(os, J), Q), Dc.wfg(fs, Lk.lapp(Lk.lapp(os, J), []), Q), True{}, Equal.cong(List<&2, U32>, Bool, l => Dc.wfg(fs, l, Q), Lk.lapp(os, J), Lk.lapp(Lk.lapp(os, J), []), Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(os, J), Lk.lapp.nil(Lk.lapp(os, J)))), w2))), s2)))))), h1)
 
 # Exported: a region's key over the short window
 def MTJ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +os: List<&2, U32>, +J: List<&2, U32>, +pos: U32, +pos2: U32, +r: Hb.RS, +oN: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +last: Bool, +done: List<&2, U32>, +D: List<&2, U32>,

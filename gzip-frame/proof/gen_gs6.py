@@ -47,11 +47,11 @@ def S0(ev, zz=None, fr="pos"):
 def SRo(r, ev): return f"R4.SR({r}, {ria(ev)}, m)"
 SHM="Gp.SHM(q, Qt, fs, ps)"
 WZ=f"Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, {SHM}, Ws.KL{{}})"
-RnM=f"Rr.Rd{{{WZ}, 0, 0, total, pos, Rr.AMem{{}}, eof, Rr.RGo{{}}}}"
+RnM=f"Rr.Rd{{{WZ}, 0, 0, total, pos, Rr.AMem{{0}}, eof, Rr.RGo{{}}}}"
 B="Nat.add(I, Nat.add(Qt, n0))"
 DB=f"List.drop(&2, U32, z, {B})"
 DRn="List.drop(&2, U32, R, n0)"
-INVp=lambda a: f"Ws.INV(8n, z, I, N, eof, Gb.TM(pad, {a}, z), Q, {F0}, G, os, pos, {SHM})"
+INVp=lambda a: f"Ws.INV(Rr.mem_floor(pos, 0), 8n, z, I, N, eof, Gb.TM(pad, {a}, z), Q, {F0}, G, os, pos, {SHM})"
 
 out=f'''# The reader's step in a member's header scanner, with the invariant
 # (law source_complete; gralha-deflate's PROOF-PLAN.md, "Streaming"). From
@@ -124,8 +124,8 @@ def DRB(+z: {L}, +I: Nat, +Qt: Nat, +n0: Nat, +R: {L}, +hr: {{List.drop(&2, U32,
       Equal.cong({L}, {L}, l => List.drop(&2, U32, l, n0), List.drop(&2, U32, z, Nat.add(I, Qt)), R, hr)))
 
 # INV moved along the bytes after the stream
-def INVT(+z: {L}, +I: Nat, +N: Nat, +eof: Bool, +pad: List<&2, Bool>, -a: {L}, -b: {L}, +eab: {{a == b : {L}}}, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, h: Ws.INV(8n, z, I, N, eof, Gb.TM(pad, a, z), Q, F, G, os, pos, s)) -> Ws.INV(8n, z, I, N, eof, Gb.TM(pad, b, z), Q, F, G, os, pos, s):
-  %eab : Ws.INV(8n, z, I, N, eof, Gb.TM(pad, _, z), Q, F, G, os, pos, s)
+def INVT(+mfl: U32, +z: {L}, +I: Nat, +N: Nat, +eof: Bool, +pad: List<&2, Bool>, -a: {L}, -b: {L}, +eab: {{a == b : {L}}}, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, h: Ws.INV(mfl, 8n, z, I, N, eof, Gb.TM(pad, a, z), Q, F, G, os, pos, s)) -> Ws.INV(mfl, 8n, z, I, N, eof, Gb.TM(pad, b, z), Q, F, G, os, pos, s):
+  %eab : Ws.INV(mfl, 8n, z, I, N, eof, Gb.TM(pad, _, z), Q, F, G, os, pos, s)
   h
 
 # Exported: a member's blocks over the output so far (done): o lands on it
@@ -168,7 +168,7 @@ def MRM({cps("eof")}, +os: {L}, +pos: U32, +done: {L}, +o: {L}, +tl: {L}, +o2: {
   +mk = Nt.lt.rw(m2, Nat.add(1n, Nat.sub(N, Nat.add(Qt, n0))), m, Equal.cong(Nat, Nat, v => Nat.add(1n, Nat.sub(N, v)), Nat.sub({B}, I), Nat.add(Qt, n0), Arr.V.Sub.add(I, Nat.add(Qt, n0))), hmk)
   R4.SRT({RnM}, r0, Equal.sym(Rr.Rd, r0, {RnM}, heq), {ria("eof")}, m,
     {tup(["m2", tup([EQ, EQ, tup(["os","pos",SHM,"done","[]","o","tl","o2","pad",B,"Ws.KL{}",EQ,EQ,EQ,OWt,
-      f"INVT(z, I, N, eof, pad, {DRn}, {DB}, Equal.sym({L}, {DB}, {DRn}, eA), Q, {F0}, G, os, pos, {SHM}, inv)",
+      f"INVT(Rr.mem_floor(pos, 0), z, I, N, eof, pad, {DRn}, {DB}, Equal.sym({L}, {DB}, {DRn}, eA), Q, {F0}, G, os, pos, {SHM}, inv)",
       "hpdB", f"Gb.MT(pad, {DB}, z, hA)", f"HBZ(z, {B}, G.crc32(o), U32.from_nat(List.length(&2, U32, o)), tl, htlB)",
       f"Nt.le.nlt(I, {B}, Nt.le.addr(I, Nat.add(Qt, n0)))", "htlB", "hob", "hD0", EQ, EQ, "hout", "gz", EQ])]), "mk"])})
 

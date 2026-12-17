@@ -155,19 +155,19 @@ def alive(r: Rr.Rd) -> Rr.Rd:
 
 # reader.bend's st_mem with seg.bend's run: to the first block boundary at
 # or past bit stop of the input
-def seg_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32) -> Rr.Rd:
+def seg_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32, +seen: U32) -> Rr.Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       match br:
         case D.Br{a, bp, n, buf, bc}:
           +nn = n
-          alive(Rr.mem_new(SG.seg(Rr.fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof, stop), crc, cnt, total, from, eof))
+          alive(Rr.mem_new(SG.seg(Rr.fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof, stop, Rr.mem_floor(from, seen)), crc, cnt, total, from, eof, seen))
 
 # one step of the reader, a member's data decoded to the stop
 def stepj(at: Rr.At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32) -> Rr.Rd:
   match at:
-    case Rr.AMem{}:
-      seg_mem(z, crc, cnt, total, from, lim, eof, stop)
+    case Rr.AMem{seen}:
+      seg_mem(z, crc, cnt, total, from, lim, eof, stop, seen)
     case Rr.ATrl{}:
       Rr.st_trl(z, crc, cnt, total, eof)
     case Rr.AHdr{}:
@@ -194,8 +194,8 @@ def in_mem(+at: Bool, ph: W.Ph) -> W.Ph & Bool:
 
 def is_mem(at: Rr.At) -> Rr.At & Bool:
   match at:
-    case Rr.AMem{}:
-      (Rr.AMem{}, True{})
+    case Rr.AMem{seen}:
+      (Rr.AMem{seen}, True{})
     case r:
       (r, False{})
 
@@ -288,10 +288,12 @@ def to_main(br: D.Br, a: Array<U32>, +n: U32, +inb: U32) -> D.Br:
     case D.Br{v, bp, vn, buf, cnt}:
       D.Br{a, (bp + inb : U32), n, buf, cnt}
 
+# (a region's own copies are not checked against its member's start, so
+# the member is taken as 32 KiB along: no later copy is checked either)
 def acc_rd(y: W.Wz, a: Array<U32>, +n: U32, +inb: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rr.Rd:
   match y:
     case W.Wz{br, o, pos, ph, last}:
-      alive(Rr.mem_new(W.Wz{to_main(br, a, n, inb), o, pos, ph_full(ph), last}, crc, cnt, total, hist(), eof))
+      alive(Rr.mem_new(W.Wz{to_main(br, a, n, inb), o, pos, ph_full(ph), last}, crc, cnt, total, hist(), eof, 32768))
 
 # the chain at the region's key with y the region's accepted state (over
 # its window): the reader goes on from y

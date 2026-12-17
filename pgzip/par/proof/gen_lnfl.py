@@ -124,9 +124,9 @@ def lem(name, params, X, body):
         w("  " + l)
     w("")
 
-lem("NPSM", "z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32", "C.seg_mem(z, crc, cnt, total, from, lim, eof, sj)",
+lem("NPSM", "z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32, +seen: U32", "C.seg_mem(z, crc, cnt, total, from, lim, eof, sj, seen)",
     ["match z:", "  case W.Wz{br, out, +pos, ph, last}:", "    match br:", "      case D.Br{a, +bp, +n, buf, +bc}:",
-     "        NPA(Rr.mem_new(SG.seg(Rr.fuel(n, lim), W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, ph, last}, lim, eof, sj), crc, cnt, total, from, eof), %s)" % CV])
+     "        NPA(Rr.mem_new(SG.seg(Rr.fuel(n, lim), W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, ph, last}, lim, eof, sj, Rr.mem_floor(from, seen)), crc, cnt, total, from, eof, seen), %s)" % CV])
 
 AB = lambda p: "Rr.at_byte(a, %s, n, out, pos)" % p
 # trailer
@@ -148,7 +148,7 @@ lem("STL", "z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +eof: Bool", "Rr.st_trl(
      "        TRA(eof || U32.is_le((bp + 8 : U32), n) && U32.is_le(bp, (bp + 8 : U32)), a, out, crc, cnt, bp, pos, n, total, eof, %s)" % CV])
 # header
 lem("HDHC", "r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At", "Rr.hd_hc(r, out, p, q, pos, n, total, eof, at)",
-    ["match r:", "  case (a, ok):", "    match ok:", "      case True{}:", "        " + leaf("Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}"),
+    ["match r:", "  case (a, ok):", "    match ok:", "      case True{}:", "        " + leaf("Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}}"),
      "      case False{}:", "        " + leaf("Rr.Rd{%s, 0, 0, total, pos, at, eof, Rr.RBadData{}}" % AB("p"))])
 lem("HDS", "r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool", "Rr.hd_scan(r, out, p, pos, n, total, eof)",
     ["match r:", "  case (a, +flg):", "    " + leaf("Rr.Rd{%s, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}" % AB("p"))])
@@ -169,7 +169,7 @@ lem("STH", "z: W.Wz, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hok: {nf(ok
      "        HDA(eof && U32.is_eq(bp, n), eof || U32.is_le((bp + 4 : U32), n) && U32.is_le(bp, (bp + 4 : U32)), a, out, bp, pos, n, total, eof, at, ok, hok, %s)" % CV])
 # scan
 lem("SCO", "ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool", "Rr.sc_ok(ok, a, out, q, pos, n, flg, total, eof)",
-    ["match ok:", "  case True{}:", "    " + leaf("Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}"),
+    ["match ok:", "  case True{}:", "    " + leaf("Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}}"),
      "  case False{}:", "    " + leaf("Rr.Rd{%s, 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RIn{}}" % AB("q"))])
 lem("SCA", "open: Bool, good: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +hp: Rr.Hp, +crc: U32, +bad: U32, +total: U32, +eof: Bool", "Rr.sc_at(open, good, a, out, q, pos, n, flg, hp, crc, bad, total, eof)",
     ["match open:", "  case False{}:", "    match good:", "      case True{}:",
@@ -185,7 +185,7 @@ lem("STS", "z: W.Wz, +flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +
     ["match z:", "  case W.Wz{br, out, +pos, ph, last}:", "    match br:", "      case D.Br{a, +bp, +n, buf, +bc}:",
      "        SCE(Rr.hs_loop(U32.to_nat((n - bp : U32)), Rr.Hz{a, bp, hp, U32.is_lt(bp, n) && Rr.hs_open(hp)}, n, flg), out, bp, hp, crc, cnt, pos, n, flg, total, eof, %s)" % CV])
 lem("NPJ", "at: Rr.At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32", "C.stepj(at, z, crc, cnt, total, from, lim, eof, sj)",
-    ["match at:", "  case Rr.AMem{}:", "    NPSM(z, crc, cnt, total, from, eof, sj, %s)" % CV,
+    ["match at:", "  case Rr.AMem{+seen}:", "    NPSM(z, crc, cnt, total, from, eof, sj, seen, %s)" % CV,
      "  case Rr.ATrl{}:", "    STL(z, crc, cnt, total, eof, %s)" % CV,
      "  case Rr.AHdr{}:", "    STH(z, total, eof, Rr.AHdr{}, Rr.RDone{}, {==}, %s)" % CV,
      "  case Rr.AFirst{}:", "    STH(z, total, eof, Rr.AFirst{}, Rr.RBadData{}, {==}, %s)" % CV,

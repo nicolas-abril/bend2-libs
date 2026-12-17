@@ -169,7 +169,7 @@ def HC(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     case (a, ok):
       match ok:
         case True{}:
-          LGO(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, W.Wz{D.Br{a, q, nn, 0, 0}, o, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, ef, h)
+          LGO(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, W.Wz{D.Br{a, q, nn, 0, 0}, o, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, ef, h)
         case False{}:
           LST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.at_byte(a, p, nn, o, pos), 0, 0, total, pos, at, ef, Rr.RBadData{}, {==}, h)
 
@@ -219,7 +219,7 @@ def SO(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     -> CSR(KM, Rr.sc_ok(ok, a, o, q, pos, nn, flg, total, ef), Rr.sc_ok(ok, a, o, q, pos, nn, flg, total, ef), Rr.sc_ok(ok, a, o, q, pos, nn, flg, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, stop, m):
   match ok:
     case True{}:
-      LGO(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, W.Wz{D.Br{a, q, nn, 0, 0}, o, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, ef, h)
+      LGO(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, W.Wz{D.Br{a, q, nn, 0, 0}, o, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, ef, h)
     case False{}:
       LST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.at_byte(a, q, nn, o, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, ef, Rr.RIn{}, {==}, h)
 
@@ -394,8 +394,8 @@ def STE(+KM: R4.Km, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof:
 def CST(+KM: R4.Km, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +stop: U32, +env: As2.ENV(8n, {==}, z, I, N, n, d, eof, e, lim, Q), +hf: {eof == True{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hK: {Nat.is_lt(Nat.add(N, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +G: List<&2, U32>, +out: List<&2, U32>, zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, at: Rr.At, h: R4.RA(KM, at, zz, crc, cnt, from, eof, Rr.RGo{}, d, z, I, N, n, e, lim, Q, G, out, m))
     -> CSR(KM, C.stepj(at, zz, crc, cnt, total, from, lim, eof, stop), C.stepj(at, zz, crc, cnt, total, from, lim, eof, stop), C.stepj(at, zz, crc, cnt, total, from, lim, eof, stop), d, z, I, N, n, eof, e, lim, Q, G, out, stop, m):
   match at:
-    case Rr.AMem{}:
-      MG(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, C.seg_mem(zz, crc, cnt, total, from, lim, eof, stop), Cs.STJ(KM, z, I, N, n, d, eof, e, lim, Q, stop, env, hf, G, out, m, zz, crc, cnt, total, from, h))
+    case Rr.AMem{+seen}:
+      MG(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, C.seg_mem(zz, crc, cnt, total, from, lim, eof, stop, seen), Cs.STJ(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, hf, G, out, m, zz, crc, cnt, total, from, h))
     case Rr.ATrl{}:
       ST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, zz, crc, cnt, total, eof, STE(KM, z, I, N, n, d, eof, e, lim, Q, stop, env, hf, hW, hNU, hK, G, out, zz, crc, cnt, total, from, m, Rr.ATrl{}, h))
     case Rr.AHdr{}:

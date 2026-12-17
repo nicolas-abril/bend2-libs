@@ -30,6 +30,7 @@ import ../../../gzip-frame/proof/gsj.bend as Gj
 import ../../../gzip-frame/proof/gch2.bend as H2
 import ../../../gzip-frame/proof/gsx.bend as Gx
 import ../../../gzip-frame/proof/gd6.bend as Gd6
+import ../../../gzip-frame/proof/gmf.bend as Mf
 import ../../../gzip-frame/proof/gsa.bend as Ga
 import ../../../deflate/proof/dfsc.bend as Df
 import ../find.bend as Fd
@@ -230,7 +231,7 @@ def MTN($+KO, +z: L, +I: Nat, +N: Nat, +Q: Nat, +hh: {U32.to_nat(32768) == Q : N
       +b = Wo.dp(Q, os)
       +eL = Wo.tk.len(Q, os, hB)
       +hB2 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(a), Q), Nat.is_lt(Q, Q), False{}, Equal.cong(Nat, Bool, v => Nat.is_lt(v, Q), Pk.lenn(a), Q, eL), Pk.lt.irrefl(Q))
-      MT{o, tl, o2, pad, B, Gd6.OSLX(8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI, Q, 32768, Equal.trans(Nat, U32.to_nat(32768), Q, Pk.lenn(a), hh, Equal.sym(Nat, Pk.lenn(a), Q, eL)), hB2),
+      MT{o, tl, o2, pad, B, Gd6.OSLX(0, 0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI, Q, 32768, Equal.trans(Nat, U32.to_nat(32768), Q, Pk.lenn(a), hh, Equal.sym(Nat, Pk.lenn(a), Q, eL)), hB2, Mf.MWZ.dn(Ws.smod(s), os, a, Q, Mf.P15(Q, hh), hB2, Mf.INV.m(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI))),
         hpd, hT, hBz, hIB, htl, hob, 
         Equal.trans(L, Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp(Lk.lapp(a, b), G), St.onto(D, St.onto(done, [])), Equal.sym(L, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp.assoc(a, b, G)),
           Equal.trans(L, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(os, G), St.onto(D, St.onto(done, [])), Equal.cong(L, L, l => Lk.lapp(l, G), Lk.lapp(a, b), os, Wo.tk.dp(Q, os)), hD)), hout, gz}

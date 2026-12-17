@@ -7,8 +7,8 @@ o = []
 w = o.append
 STS = ["RGo", "RFull", "RIn", "RDone", "RBadCrc", "RBadSize", "RBadData"]
 BAD = ["RBadCrc", "RBadSize", "RBadData"]
-ATS = [("AMem", "Rr.AMem{}"), ("ATrl", "Rr.ATrl{}"), ("AHdr", "Rr.AHdr{}"), ("AFirst", "Rr.AFirst{}"), ("AScan", "Rr.AScan{flg, hp}")]
-ATP = {"AScan": "Rr.AScan{+flg, +hp}"}
+ATS = [("AMem", "Rr.AMem{seen}"), ("ATrl", "Rr.ATrl{}"), ("AHdr", "Rr.AHdr{}"), ("AFirst", "Rr.AFirst{}"), ("AScan", "Rr.AScan{flg, hp}")]
+ATP = {"AMem": "Rr.AMem{+seen}", "AScan": "Rr.AScan{+flg, +hp}"}
 
 def GOAL(bp, bc):
     return "{Nat.is_lt(Ta.d8(U32.to_nat(%s)), Nat.add(U32.to_nat(%s), Ta.d8(Sx))) == False{} : Bool}" % (bp, bc)
@@ -252,7 +252,7 @@ for an, al in ATS:
     w("    case %s:" % ATP.get(an, al))
     dna = "DNA(%s, a, bp, n1, buf, bc, o, pos, ph, last, crc, cnt, total, from, eofr, em, oc, base, stop, hdn)" % al
     if an == "AMem":
-        w("      ARG(v, Lp.HY.hv(d, z, I, N, n, eof, e, lim, Q, %s), bp, base, bc, inb, Sx, N, Lp.AF.RM(K, %s, from, crc, cnt, eof, %s, Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, %s)), hra), Lp.HY.hB(d, z, I, N, n, eof, e, lim, Q, %s), hsk, hib, hs, hSN, (%%hst : {U32.is_le(_, %s) == True{} : Bool}; %s))" % (HYV, ZL, RAV, HYV, HYV, Q, dna))
+        w("      ARG(v, Lp.HY.hv(d, z, I, N, n, eof, e, lim, Q, %s), bp, base, bc, inb, Sx, N, Lp.AF.RM(K, %s, from, crc, cnt, eof, seen, %s, Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, %s)), hra), Lp.HY.hB(d, z, I, N, n, eof, e, lim, Q, %s), hsk, hib, hs, hSN, (%%hst : {U32.is_le(_, %s) == True{} : Bool}; %s))" % (HYV, ZL, RAV, HYV, HYV, Q, dna))
     else:
         w("      Nt.clash.ft(%s, %s)" % (G0, dna))
 w("")

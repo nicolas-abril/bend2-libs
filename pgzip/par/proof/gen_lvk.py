@@ -134,7 +134,7 @@ def block(ls, ind, t, used):
 def gen(f):
     ps, rt, m, body = defs[f]
     body = Q(m, body)
-    body = body.replace('W.slice(False{}, W.PHead{}, W.avail(br, eof), out, pos, last, lim, eof)', 'W.sl_last(last, eof, W.avail(br, eof), out, pos)')
+    body = body.replace('W.slice(False{}, W.PHead{}, W.avail(br, eof), out, pos, last, lim, eof, flo)', 'W.sl_last(last, eof, W.avail(br, eof), out, pos)')
     used = {y for x in re.findall(r'match (.*):', body) for y in split(x)}
     types.clear(); types.update(ps)
     c = carrier(f)

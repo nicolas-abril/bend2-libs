@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WSTEP = os.path.join(HERE, "..", "..", "deflate", "proof", "wstep.bend")
 
 src = open(WSTEP).read()
-m = re.search(r"\ndef RUN\(\+xb: Nat, \+hxb: \{Nat\.is_lt\(16n, xb\) == False\{\} : Bool\}, fuel: Nat, (.*?), \+os: List<&2, U32>, \+pos: U32, \+s: Sp,", src)
+m = re.search(r"\ndef RUN\((?:\+mfl: U32, )?\+xb: Nat, \+hxb: \{Nat\.is_lt\(16n, xb\) == False\{\} : Bool\}, fuel: Nat, (.*?), \+os: List<&2, U32>, \+pos: U32, \+s: Sp,", src)
 CPW = m.group(1)
 # the parameters, split at top-level commas
 def split_params(s):
@@ -322,4 +322,8 @@ def SEG(fuel: Nat, {CP}, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +hI: {INVT("o
           R(fp, {CAS}, os, pos, {SVAL["SS"]}, hI, hO, hf, Ws.STEP(False{{}}, {CA}, os, pos, {SVAL["SS"]}, hI, hO))
 """)
 
-sys.stdout.write("".join(out))
+# mbparam.py: the run's floor mfl (seg's flo) through every lemma
+sys.path.insert(0, os.path.join(HERE, "..", "..", "deflate", "proof"))
+import mbparam
+_P = os.path.join(HERE, "seg.bend")
+sys.stdout.write(mbparam.generic(mbparam.prog("".join(out), _P), _P))

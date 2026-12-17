@@ -20,17 +20,18 @@ def at_stop(br: D.Br, +last: Bool, +stop: U32) -> D.Br & Bool:
       (D.Br{a, p, n, buf, c}, Bool.and(Bool.not(last), U32.is_le(stop, ((p << 3n) - c : U32))))
 
 # at a block boundary: stopped, or the next slice
-def seg_pre(r: D.Br & Bool, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool) -> W.Wz:
+def seg_pre(r: D.Br & Bool, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, +flo: U32) -> W.Wz:
   (br, s) = r
   match s:
     case True{}:
       W.Wz{br, out, pos, W.PFull{W.PHead{}}, last}
     case False{}:
-      W.slice(False{}, W.PHead{}, W.avail(br, eof), out, pos, last, lim, eof)
+      W.slice(False{}, W.PHead{}, W.avail(br, eof), out, pos, last, lim, eof, flo)
 
 # W.run with the stop: slices until a block boundary at or past stop, the
-# window full, the input short, or the stream's end (or fuel runs out)
-def seg(fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U32) -> W.Wz:
+# window full, the input short, or the stream's end (or fuel runs out);
+# flo is W.run's floor (no copy reaches before it)
+def seg(fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U32, +flo: U32) -> W.Wz:
   match fuel, z:
     case 0n, r:
       r
@@ -44,11 +45,11 @@ def seg(fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U32) -> W.Wz:
           W.Wz{br, out, pos, W.PIn{q}, last}
         case W.PHead{}:
           +l = last
-          seg(p, seg_pre(at_stop(br, l, stop), out, pos, l, lim, eof), lim, eof, stop)
+          seg(p, seg_pre(at_stop(br, l, stop), out, pos, l, lim, eof, flo), lim, eof, stop, flo)
         case W.PHuf{hs}:
-          seg(p, W.slice(False{}, W.PHuf{hs}, W.avail(br, eof), out, pos, last, lim, eof), lim, eof, stop)
+          seg(p, W.slice(False{}, W.PHuf{hs}, W.avail(br, eof), out, pos, last, lim, eof, flo), lim, eof, stop, flo)
         case W.PSto{left}:
-          seg(p, W.slice(False{}, W.PSto{left}, W.avail(br, eof), out, pos, last, lim, eof), lim, eof, stop)
+          seg(p, W.slice(False{}, W.PSto{left}, W.avail(br, eof), out, pos, last, lim, eof, flo), lim, eof, stop, flo)
 
 # Whether a segment stopped at its stop (PFull{PHead{}}), and the state
 # given back

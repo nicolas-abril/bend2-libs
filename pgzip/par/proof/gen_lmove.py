@@ -23,6 +23,8 @@ import ../../../deflate/window.bend as Wn
 import ../../../deflate/proof/spec.bend as S
 import ../../../deflate/proof/stream.bend as St
 import ../../../deflate/proof/hblock.bend as Hb
+import ../../../gzip-frame/proof/gmf.bend as Mf
+import ../../../deflate/proof/hufflens.bend as Hl
 import ../../../deflate/proof/wput.bend as Wp
 import ../../../deflate/proof/wout.bend as Wo
 import ../../../deflate/proof/whuf.bend as Wh
@@ -183,6 +185,11 @@ def CUT2.s(+e: Nat, +h2: {LT('2n+e', '32n')}, +P: Nat, +hP: {EQN('U32.to_nat(Cn.
 def SZ.i(+e: Nat, +h2: {LT('2n+e', '32n')}, +P: Nat, +hP: {EQN('U32.to_nat(Cn.hist())', 'P')}) -> SZ(e, P):
   (8192n, (Equal.trans(Nat, Ob.dd(8192n), U32.to_nat(Cn.hist()), P, Lc.HW(), hP), (Arr.C4.Nat.up(32n, 1n), ({{==}}, Nt.lt.le1(Lk.Bd(e), Arr.C4.Nat.up(32n, 1n), Lk.Bd.lt(e, h2))))))
 
+# the history's size as the floor's cap (gmf's hQ), with no unary 32768
+def HQ2(+P: Nat, +Q: Nat, +hP: {EQN('U32.to_nat(Cn.hist())', 'P')}, +hQ: {EQN('P', 'Q')}) -> {EQN('S.p2(15n)', 'Q')}:
+  +hu = Equal.trans(Nat, U32.to_nat(Cn.hist()), Arr.AR.P2(15n), S.p2(15n), Equal.trans(Nat, U32.to_nat(Cn.hist()), U32.to_nat(Arr.AR.A.pow(15n)), Arr.AR.P2(15n), Equal.cong(U32, Nat, w => U32.to_nat(w), Cn.hist(), Arr.AR.A.pow(15n), {{==}}), Arr.AR.pow.val(15n, {{==}})), Hl.PP(15n))
+  Equal.trans(Nat, S.p2(15n), P, Q, Equal.trans(Nat, S.p2(15n), U32.to_nat(Cn.hist()), P, Equal.sym(Nat, U32.to_nat(Cn.hist()), S.p2(15n), hu), hP), hQ)
+
 def OW1(+os: {LU}, +pos: U32, +G: {LU}, +lim: U32, +Q: Nat, +h: R4.OW(os, pos, G, lim, Q)) -> {EQN('U32.to_nat(pos)', 'Pk.lenn(os)')}:
   match h:
     case (+a, +b):
@@ -226,7 +233,7 @@ def res(fact):
 
 
 KIND = {
-    "RM": ("+crc: U32, +cnt: U32, +eof: Bool, -st: Rr.Rs", "crc, cnt, eof, st", lambda zz, fr, e, lim, G: f"R4.RM(K, {zz}, crc, cnt, {fr}, eof, st, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)"),
+    "RM": ("+crc: U32, +cnt: U32, +eof: Bool, -st: Rr.Rs, +seen: U32", "crc, cnt, eof, st, seen", lambda zz, fr, e, lim, G: f"R4.RM(K, {zz}, crc, cnt, {fr}, eof, st, seen, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)"),
     "RT": ("+crc: U32, +cnt: U32", "crc, cnt", lambda zz, fr, e, lim, G: f"R4.RT(K, {zz}, crc, cnt, {fr}, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)"),
     "RH": ("+first: Bool", "first", lambda zz, fr, e, lim, G: f"R4.RH(K, {zz}, {fr}, first, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)"),
     "RS": ("+flg: U32, +hh: Rr.Hp, +crc: U32, +cnt: U32", "flg, hh, crc, cnt", lambda zz, fr, e, lim, G: f"R4.RS(K, {zz}, {fr}, flg, hh, crc, cnt, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)"),
@@ -280,7 +287,14 @@ for name, (ps, pa, ty) in KIND.items():
             a = ren(t, mp)
             assert a.startswith("Ws.INV(") and a.endswith(", q_s)")
             xb, z_, I_, N_, eof_, rest = a[len("Ws.INV("):-1].split(", ", 5)
-            v = f"Gw.OSLX({a[len('Ws.INV('):-1]}, {vs[i]}, P, Cn.hist(), Equal.trans(Nat, U32.to_nat(Cn.hist()), P, Pk.lenn(o2), hP, Equal.sym(Nat, Pk.lenn(o2), P, Wo.tk.len(P, os1, h1P))), TKQ(os1, Q, P, hQ, h1P))"
+            # the member's floor: at pos1, then at the cut window's end (DROPM)
+            FL1, FL2 = "Rr.mem_floor(pos1, seen)", "Rr.mem_floor(Cn.hist(), seen)"
+            assert a.startswith("Ws.INV(" + FL1 + ", ")
+            IA = a[len("Ws.INV(" + FL1 + ", "):-1]
+            HP2 = "Equal.trans(Nat, U32.to_nat(Cn.hist()), P, Pk.lenn(o2), hP, Equal.sym(Nat, Pk.lenn(o2), P, Wo.tk.len(P, os1, h1P)))"
+            HQ2 = "HQ2(P, Q, hP, hQ)"
+            HM2 = f"Mf.DROPM(Ws.smod(q_s), os1, o2, pos1, Cn.hist(), seen, Q, {HQ2}, ow1, {HP2}, TKQ(os1, Q, P, hQ, h1P), Mf.INV.m({FL1}, {IA}, {vs[i]}))"
+            v = f"Gw.OSLX({FL1}, {FL2}, {IA}, {vs[i]}, P, Cn.hist(), {HP2}, TKQ(os1, Q, P, hQ, h1P), {HM2})"
             # OSLX takes F before G and os: INV's order is the same
         elif t.startswith("{Lk.lapp(os, G) =="):
             r = ren(t[len("{Lk.lapp(os, G) == "):t.rindex(" : ")], mp)
@@ -306,8 +320,8 @@ bysts("MV.RTS", CC, "crc, cnt", f"MV.RT({TOPA}, {RSTA}, crc, cnt, h)", lambda zz
 bysts("MV.RSS", "+flg: U32, +hh: Rr.Hp, " + CC, "flg, hh, crc, cnt", f"MV.RS({TOPA}, {RSTA}, flg, hh, crc, cnt, h)", lambda zz, fr, e, lim, G: f"R4.RSS(K, st, {zz}, {fr}, flg, hh, crc, cnt, d, z, I, N, n, {e}, {lim}, Q, {G}, out, m)")
 w(f"""def MV.A(at: Rr.At, {TOP}, {RST}, {CC}, +eof: Bool, st: Rr.Rs, h: {RAF(Z0, 'from', 'e', 'lim', 'G')}) -> {res(RAF(Z2, 'from2', 'e2', 'lim2', 'G2'))}:
   match at:
-    case Rr.AMem{{}}:
-      MV.RM({TOPA}, {RSTA}, crc, cnt, eof, st, h)
+    case Rr.AMem{{+seen}}:
+      MV.RM({TOPA}, {RSTA}, crc, cnt, eof, st, seen, h)
     case Rr.ATrl{{}}:
       MV.RTS(st, {TOPA}, {RSTA}, crc, cnt, h)
     case Rr.AHdr{{}}:

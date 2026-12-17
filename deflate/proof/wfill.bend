@@ -460,9 +460,9 @@ def RINV(+r: Hb.RS, +sw: U32, +Sx: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hs:
     hrest)
 
 # GI after a fill: the reader moved back by Sx, the window from I2 = I + Sx
-def GIF(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +sw: U32, +Sx: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
-    +g: Wh.GI(16n, z, I, N, False{}, T, Q, F, m, r, os, G, pos), +hs: {U32.to_nat((Hb.rpos(r) - sw : U32)) == Nat.sub(Hb.rP(r), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(r), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(r), Sx)) == Nat.add(I, Hb.rP(r)) : Nat})
-    -> Wh.GI(16n, z, I2, N2, eof2, T, Q, F, m, rsh(r, sw, Sx), os, G, pos):
+def GIF(+mfl: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +sw: U32, +Sx: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
+    +g: Wh.GI(mfl, 16n, z, I, N, False{}, T, Q, F, m, r, os, G, pos), +hs: {U32.to_nat((Hb.rpos(r) - sw : U32)) == Nat.sub(Hb.rP(r), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(r), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(r), Sx)) == Nat.add(I, Hb.rP(r)) : Nat})
+    -> Wh.GI(mfl, 16n, z, I2, N2, eof2, T, Q, F, m, rsh(r, sw, Sx), os, G, pos):
   match g:
     case (+hi, +g1):
       match g1:
@@ -473,23 +473,23 @@ def GIF(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T
                 Equal.cong(Nat, List<&2, Bool>, v => Rd.VW(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 16n), v, Hb.rC(r), Hb.rbuf(r)), Nat.add(I2, Nat.sub(Hb.rP(r), Sx)), Nat.add(I, Hb.rP(r)), eV), hV), g3)))
 
 # Exported: INV after a fill, at any eof
-def INV.F(+z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +sw: U32, +Sx: Nat, +s: Ws.Sp,
-    +hI: Ws.INV(16n, z, I, N, False{}, T, Q, F, G, os, pos, s), +hs: {U32.to_nat((Hb.rpos(Ws.srd(s)) - sw : U32)) == Nat.sub(Hb.rP(Ws.srd(s)), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == Nat.add(I, Hb.rP(Ws.srd(s))) : Nat})
-    -> Ws.INV(16n, z, I2, N2, eof2, T, Q, F, G, os, pos, ssh(s, sw, Sx)):
+def INV.F(+mfl: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +eof2: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +sw: U32, +Sx: Nat, +s: Ws.Sp,
+    +hI: Ws.INV(mfl, 16n, z, I, N, False{}, T, Q, F, G, os, pos, s), +hs: {U32.to_nat((Hb.rpos(Ws.srd(s)) - sw : U32)) == Nat.sub(Hb.rP(Ws.srd(s)), Sx) : Nat}, +hP2: {Nat.is_lt(N2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == False{} : Bool}, +eV: {Nat.add(I2, Nat.sub(Hb.rP(Ws.srd(s)), Sx)) == Nat.add(I, Hb.rP(Ws.srd(s))) : Nat})
+    -> Ws.INV(mfl, 16n, z, I2, N2, eof2, T, Q, F, G, os, pos, ssh(s, sw, Sx)):
   match s:
     case Ws.SH{+r, +o, +fs, +ps, +last}:
       match hI:
         case (+g, +q):
-          (GIF(z, I, N, I2, N2, eof2, T, Q, F, Wm.MH{o, fs, ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
+          (GIF(mfl, z, I, N, I2, N2, eof2, T, Q, F, Wm.MH{o, fs, ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
     case Ws.SU{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}:
       match hI:
         case (+g, +q):
-          (GIF(z, I, N, I2, N2, eof2, T, Q, F, Wm.MU{l1, l2, ts, fin, o, fs, ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
+          (GIF(mfl, z, I, N, I2, N2, eof2, T, Q, F, Wm.MU{l1, l2, ts, fin, o, fs, ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
     case Ws.SS{+p, +P, +bs, +fin, +o, +fs, +ps, +left}:
       match hI:
         case (+g, +q):
-          (GIF(z, I, N, I2, N2, eof2, T, Q, F, Wm.MS{bs, fin, o, fs, ps}, Hb.RS{p, 0, 0, P, 0n}, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
+          (GIF(mfl, z, I, N, I2, N2, eof2, T, Q, F, Wm.MS{bs, fin, o, fs, ps}, Hb.RS{p, 0, 0, P, 0n}, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
     case Ws.SE{+r, +o, +ps}:
       match hI:
         case (+g, +q):
-          (GIF(z, I, N, I2, N2, eof2, T, Q, F, Wm.MH{o, [], ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)
+          (GIF(mfl, z, I, N, I2, N2, eof2, T, Q, F, Wm.MH{o, [], ps}, r, sw, Sx, os, G, pos, g, hs, hP2, eV), q)

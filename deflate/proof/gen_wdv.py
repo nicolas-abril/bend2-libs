@@ -337,7 +337,7 @@ L('+hkl = Wo.tk.len(%s, os2, Nt.le.nlt(%s, %s, Hb1.sub.le(%s, %s)))' % (KK, KK, 
 L('+hp2 = Equal.trans(Nat, U32.to_nat((pos2 - %s : U32)), %s, Pk.lenn(%s), Wf.USUB(pos2, %s, %s, %s, hat, {==}, hDP), Equal.sym(Nat, Pk.lenn(%s), %s, hkl))' % (DW, KK, TK, DW, O2, DN, TK, KK))
 L('+hkQ = Wf.SUBLE(%s, %s, Q, Nt.le.nlt(Nat.add(%s, Q), %s, hi2))' % (O2, DN, DN, O2))
 L('+hk = Wf.RWL(Pk.lenn(%s), %s, Q, False{}, hkl, hkQ)' % (TK, KK))
-L('+inv3 = Wi.OSL(%s, os2, pos2, s2, inv2, %s, (pos2 - %s : U32), hp2, hk)' % (INVA.replace(', G', ''), KK, DW) if False else '+inv3 = Wi.OSL(z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv2, %s, (pos2 - %s : U32), hp2, hk)' % (KK, DW))
+L('+inv3 = Wi.OSL(%s, os2, pos2, s2, inv2, %s, (pos2 - %s : U32), hp2, hk)' % (INVA.replace(', G', ''), KK, DW) if False else '+inv3 = Wi.OSL0(z, I, N, eof, T, Q, hQ, F, G, os2, pos2, s2, inv2, %s, (pos2 - %s : U32), hp2, hk)' % (KK, DW))
 L('+hO3 = Nt.le.rw(Pk.lenn(%s), %s, U32.to_nat(lim), hkl, Nt.le.trans(%s, %s, U32.to_nat(lim), Hb1.sub.le(%s, %s), hO2))' % (TK, KK, KK, O2, O2, DN))
 SF = 'Wi.FSFX(F, Ws.smod(s2), Lk.lapp(os2, G), hs)'
 L('+hOY = KFY(F, os2, G, Y, hY, %s)' % SF)
@@ -493,4 +493,8 @@ w('''  match f:
           h
         case Wd.DQ{zz, +inb, +eof, +ss, +base, +acc}:
           DRV(p, Wd.dstep(lim, zz, inb, eof, z, zn, cin, ss, base, acc), %s, DSTEP(p, zz, inb, eof, ss, base, acc, %s, h))''' % (SCA, CPA, CPA))
-print(xparam.consumer('\n'.join(out)))
+import os
+import mbparam
+P = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wdv.bend")
+# (mbparam.py: the drive's runs have the floor 0, the stream its own member)
+print(mbparam.consumer(mbparam.prog(xparam.consumer('\n'.join(out)), P, "0"), P, "0"))

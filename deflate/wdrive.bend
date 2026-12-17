@@ -186,7 +186,7 @@ def dstep(+lim: U32, z: W.Wz, +inb: U64.U64, eof: Bool, +zs: List<&2, U32>, +zn:
         case D.Br{a, bp, n, buf, bc}:
           +nn = n
           +e = eof
-          dw_after(W.run(wfuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, e), inb, e, zs, zn, cin, ss, base, acc)
+          dw_after(W.run(wfuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, e, 0), inb, e, zs, zn, cin, ss, base, acc)
 
 def drive(fuel: Nat, ds: Ds, +zs: List<&2, U32>, +zn: U64.U64, +cin: U32, +lim: U32) -> Dv:
   match fuel, ds:

@@ -26,12 +26,17 @@ CPL = [
 ]
 CP = ", ".join(f"+{a}: {t}" for a, t in CPL)
 CA = ", ".join(a for a, t in CPL)
-INV = "Ws.INV(8n, z, I, N, eof, T, Q, F, G, %s, %s, %s)"
+INV = "Ws.INV(%s, 8n, z, I, N, eof, T, Q, F, G, %s, %s, %s)"
 # the reader's counts and the history's facts
-RP = "+crc: U32, +cnt: U32, +total: U32, +from: U32, +hfr: {U32.to_nat(from) == Pk.lenn(os) : Nat}"
-RA = "crc, cnt, total, from, hfr"
+RP = "+crc: U32, +cnt: U32, +total: U32, +from: U32, +hfr: {U32.to_nat(from) == Pk.lenn(os) : Nat}, +seen: U32"
+RA = "crc, cnt, total, from, hfr, seen"
 K = "(pos2 - from : U32)"
 XS = "Lk.rev_onto(Y, [])"
+# the run's floor (st_mem's), what the member has put out after it, and the
+# next run's floor
+FL0 = "Rr.mem_floor(from, seen)"
+SEEN2 = f"Rr.mem_seen(seen, {K})"
+FL2 = f"Rr.mem_floor(pos2, {SEEN2})"
 
 
 def OUT(os):
@@ -50,9 +55,9 @@ PH = "Ws.wrap(k, Ws.sph(s2))"
 CRC2 = f"Crc32.list(crc, {XS})"
 CNT2 = f"(cnt + {K} : U32)"
 TOT2 = f"(total + {K} : U32)"
-ST0 = f"Rr.st_mem(Ws.wz(d, {WIN}, n, e, os, pos, s, Ws.KL{{}}), crc, cnt, total, from, lim, eof)"
-MRES = f"mres(d, {WIN}, n, e, os2, pos2, s2, k, {CRC2}, {CNT2}, {TOT2}, eof)"
-RUN = f"W.run(Wd.wfuel(n, lim), Ws.wz(d, {WIN}, n, e, os, pos, s, Ws.KL{{}}), lim, eof)"
+ST0 = f"Rr.st_mem(Ws.wz(d, {WIN}, n, e, os, pos, s, Ws.KL{{}}), crc, cnt, total, from, lim, eof, seen)"
+MRES = f"mres(d, {WIN}, n, e, os2, pos2, s2, k, {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2})"
+RUN = f"W.run(Wd.wfuel(n, lim), Ws.wz(d, {WIN}, n, e, os, pos, s, Ws.KL{{}}), lim, eof, {FL0})"
 
 out = []
 P = out.append
@@ -65,10 +70,13 @@ P(f"""# The streaming reader in a member's deflate data (law source_complete;
 # os2 = Y ++ os (Y the new bytes, newest first), the CRC on over them
 # (gsm's MN), both counts up by pos2 - from (|Y|; mod 2^32: any size),
 # and the reader as mres says: at the member's trailer (the stream's end
-# byte), the output window full, or the input short.
+# byte), the output window full, or the input short. The run's floor is
+# st_mem's, mem_floor(from, seen); after it INV is at the next run's,
+# mem_floor(pos2, mem_seen(seen, pos2 - from)) (gmf's RUNM).
 import Base
 import ../reader.bend as Rr
 import ./gsm.bend as Gm
+import ./gmf.bend as Mf
 import ./gzw2.bend as G2
 import ../../crc32/crc32.bend as Crc32
 import ../../deflate/deflate.bend as D
@@ -93,22 +101,22 @@ import ../../proof-kit/nat.bend as Nt
 # the reader after a member's data ran (k): at its trailer, the reader at
 # the stream's end byte (KL: the model past its final block), the output
 # window full (KF), or the input short (KI)
-def mres(+d: Nat, +rs: {L}, +n: U32, +e: Nat, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +k: Ws.Sk, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rr.Rd:
+def mres(+d: Nat, +rs: {L}, +n: U32, +e: Nat, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +k: Ws.Sk, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> Rr.Rd:
   match k:
     case Ws.KL{{}}:
       Rr.Rd{{Rr.at_byte(Arr.AR.toArr(Pk.packr(d, rs)), (Hb.rpos(Ws.srd(s2)) - (Hb.rcnt(Ws.srd(s2)) >> 3n) : U32), n, {OUT('os2')}, pos2), crc, cnt, total, pos2, Rr.ATrl{{}}, eof, Rr.RGo{{}}}}
     case Ws.KF{{}}:
-      Rr.Rd{{Ws.wz(d, rs, n, e, os2, pos2, s2, Ws.KF{{}}), crc, cnt, total, pos2, Rr.AMem{{}}, eof, Rr.RFull{{}}}}
+      Rr.Rd{{Ws.wz(d, rs, n, e, os2, pos2, s2, Ws.KF{{}}), crc, cnt, total, pos2, Rr.AMem{{seen}}, eof, Rr.RFull{{}}}}
     case Ws.KI{{}}:
-      Rr.Rd{{Ws.wz(d, rs, n, e, os2, pos2, s2, Ws.KI{{}}), crc, cnt, total, pos2, Rr.AMem{{}}, eof, Rr.RIn{{}}}}
+      Rr.Rd{{Ws.wz(d, rs, n, e, os2, pos2, s2, Ws.KI{{}}), crc, cnt, total, pos2, Rr.AMem{{seen}}, eof, Rr.RIn{{}}}}
 
 # Exported: AM's outcome: the reader's step (mres), the run's facts (INV,
 # stopped, the output window's), the new bytes Y, their count
-def AQ(+z: {L}, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: {L}, +G: {L}, +lim: U32, +os: {L}, +pos: U32, +s: Ws.Sp, +crc: U32, +cnt: U32, +total: U32, +from: U32, +x: Ws.Rr, +Y: {L}) -> Data:
+def AQ(+z: {L}, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +Q: Nat, +T: List<&2, Bool>, +F: {L}, +G: {L}, +lim: U32, +os: {L}, +pos: U32, +s: Ws.Sp, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +x: Ws.Rr, +Y: {L}) -> Data:
   match x:
     case Ws.Rr{{+os2, +pos2, +s2, +k}}:
       Sigma<&2, &2, {{{ST0} == {MRES} : Rr.Rd}}, _ =>
-      Sigma<&2, &2, {INV % ('os2', 'pos2', 's2')}, _ =>
+      Sigma<&2, &2, {INV % (FL2, 'os2', 'pos2', 's2')}, _ =>
       Sigma<&2, &2, {{Ws.done(k, s2) == True{{}} : Bool}}, _ =>
       Sigma<&2, &2, Ws.OW(os2, pos2, k, eof, lim, N, Hb.rP(Ws.srd(s2))), _ =>
       Sigma<&2, &2, {{os2 == Lk.lapp(Y, os) : {L}}}, _ =>
@@ -136,7 +144,7 @@ def RINF(eof: Bool, +N: Nat, +P: Nat, +h: {{We.kin(eof, N, P) == True{{}} : Bool
       {{==}}
 
 # the INV's position and model facts
-def IAT(+z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, hI: {INV % ('os', 'pos', 's')}) -> {{U32.to_nat(pos) == Pk.lenn(os) : Nat}}:
+def IAT(+mfl: U32, +z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, hI: {INV % ('mfl', 'os', 'pos', 's')}) -> {{U32.to_nat(pos) == Pk.lenn(os) : Nat}}:
   match hI:
     case (+g, +q):
       match g:
@@ -149,7 +157,7 @@ def IAT(+z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: 
                     case (+hat, +g4):
                       hat
 
-def ISM(+z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, hI: {INV % ('os', 'pos', 's')}) -> {{Wm.msem(Ws.smod(s), Lk.lapp(os, G)) == F : {L}}}:
+def ISM(+mfl: U32, +z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: {L}, +G: {L}, +os: {L}, +pos: U32, +s: Ws.Sp, hI: {INV % ('mfl', 'os', 'pos', 's')}) -> {{Wm.msem(Ws.smod(s), Lk.lapp(os, G)) == F : {L}}}:
   match hI:
     case (+g, +q):
       match g:
@@ -170,24 +178,24 @@ def ISM(+z: {L}, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: 
 # --------------
 
 # mem_ph on a stopped run's state is mres
-def PH(k: Ws.Sk, s2: Ws.Sp, +d: Nat, +rs: {L}, +n: U32, +e: Nat, +os2: {L}, +pos2: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +lim: U32, +N: Nat,
+def PH(k: Ws.Sk, s2: Ws.Sp, +d: Nat, +rs: {L}, +n: U32, +e: Nat, +os2: {L}, +pos2: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32, +lim: U32, +N: Nat,
     +hdn: {{Ws.done(k, s2) == True{{}} : Bool}}, +hkf: {{Ws.kfull(k, eof, pos2, lim, N, Hb.rP(Ws.srd(s2))) == True{{}} : Bool}})
-    -> {{Rr.mem_ph(Ws.wrap(k, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), {OUT('os2')}, pos2, Ws.slast(s2), crc, cnt, total, eof) == mres(d, rs, n, e, os2, pos2, s2, k, crc, cnt, total, eof) : Rr.Rd}}:
+    -> {{Rr.mem_ph(Ws.wrap(k, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), {OUT('os2')}, pos2, Ws.slast(s2), crc, cnt, total, eof, seen) == mres(d, rs, n, e, os2, pos2, s2, k, crc, cnt, total, eof, seen) : Rr.Rd}}:
   match k:
     case Ws.KL{{}}:
       match s2:
         case Ws.SE{{+r, +o, +ps}}:
           {{==}}
         case Ws.SH{{+r, +o, +fs, +ps, +last}}:
-          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SH{{r, o, fs, ps, last}})), Hb.BR(d, rs, n, Ws.srd(Ws.SH{{r, o, fs, ps, last}})), {OUT('os2')}, pos2, Ws.slast(Ws.SH{{r, o, fs, ps, last}}), crc, cnt, total, eof) == mres(d, rs, n, e, os2, pos2, Ws.SH{{r, o, fs, ps, last}}, Ws.KL{{}}, crc, cnt, total, eof) : Rr.Rd}}, hdn)
+          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SH{{r, o, fs, ps, last}})), Hb.BR(d, rs, n, Ws.srd(Ws.SH{{r, o, fs, ps, last}})), {OUT('os2')}, pos2, Ws.slast(Ws.SH{{r, o, fs, ps, last}}), crc, cnt, total, eof, seen) == mres(d, rs, n, e, os2, pos2, Ws.SH{{r, o, fs, ps, last}}, Ws.KL{{}}, crc, cnt, total, eof, seen) : Rr.Rd}}, hdn)
         case Ws.SU{{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}}:
-          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}})), Hb.BR(d, rs, n, Ws.srd(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}})), {OUT('os2')}, pos2, Ws.slast(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}), crc, cnt, total, eof) == mres(d, rs, n, e, os2, pos2, Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, Ws.KL{{}}, crc, cnt, total, eof) : Rr.Rd}}, hdn)
+          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}})), Hb.BR(d, rs, n, Ws.srd(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}})), {OUT('os2')}, pos2, Ws.slast(Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}), crc, cnt, total, eof, seen) == mres(d, rs, n, e, os2, pos2, Ws.SU{{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}}, Ws.KL{{}}, crc, cnt, total, eof, seen) : Rr.Rd}}, hdn)
         case Ws.SS{{+p, +P, +bs, +fin, +o, +fs, +ps, +left}}:
-          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SS{{p, P, bs, fin, o, fs, ps, left}})), Hb.BR(d, rs, n, Ws.srd(Ws.SS{{p, P, bs, fin, o, fs, ps, left}})), {OUT('os2')}, pos2, Ws.slast(Ws.SS{{p, P, bs, fin, o, fs, ps, left}}), crc, cnt, total, eof) == mres(d, rs, n, e, os2, pos2, Ws.SS{{p, P, bs, fin, o, fs, ps, left}}, Ws.KL{{}}, crc, cnt, total, eof) : Rr.Rd}}, hdn)
+          Nt.clash.ft({{Rr.mem_ph(Ws.wrap(Ws.KL{{}}, Ws.sph(Ws.SS{{p, P, bs, fin, o, fs, ps, left}})), Hb.BR(d, rs, n, Ws.srd(Ws.SS{{p, P, bs, fin, o, fs, ps, left}})), {OUT('os2')}, pos2, Ws.slast(Ws.SS{{p, P, bs, fin, o, fs, ps, left}}), crc, cnt, total, eof, seen) == mres(d, rs, n, e, os2, pos2, Ws.SS{{p, P, bs, fin, o, fs, ps, left}}, Ws.KL{{}}, crc, cnt, total, eof, seen) : Rr.Rd}}, hdn)
     case Ws.KF{{}}:
       {{==}}
     case Ws.KI{{}}:
-      Equal.cong(Rr.Rs, Rr.Rd, st => Rr.Rd{{W.Wz{{Hb.BR(d, rs, n, Ws.srd(s2)), {OUT('os2')}, pos2, W.PIn{{Ws.sph(s2)}}, Ws.slast(s2)}}, crc, cnt, total, pos2, Rr.AMem{{}}, eof, st}}, Rr.rin(eof), Rr.RIn{{}}, RINF(eof, N, Hb.rP(Ws.srd(s2)), hkf))
+      Equal.cong(Rr.Rs, Rr.Rd, st => Rr.Rd{{W.Wz{{Hb.BR(d, rs, n, Ws.srd(s2)), {OUT('os2')}, pos2, W.PIn{{Ws.sph(s2)}}, Ws.slast(s2)}}, crc, cnt, total, pos2, Rr.AMem{{seen}}, eof, st}}, Rr.rin(eof), Rr.RIn{{}}, RINF(eof, N, Hb.rP(Ws.srd(s2)), hkf))
 
 # The counts
 # ----------
@@ -210,38 +218,41 @@ def FIT(+F: {L}, +G: {L}, +os: {L}, +Y: {L}, +os2: {L}, +pos2: U32, +total: U32,
 # --------
 
 def AM2({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +k: Ws.Sk, +Y: {L},
-    +eB: {{{RUN} == Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k) : W.Wz}}, +inv: {INV % ('os2', 'pos2', 's2')}, +hdn: {{Ws.done(k, s2) == True{{}} : Bool}},
+    +eB: {{{RUN} == Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k) : W.Wz}}, +inv: {INV % (FL0, 'os2', 'pos2', 's2')}, +hdn: {{Ws.done(k, s2) == True{{}} : Bool}},
     +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hkf: {{Ws.kfull(k, eof, pos2, lim, N, Hb.rP(Ws.srd(s2))) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}})
-    -> AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, Ws.Rr{{os2, pos2, s2, k}}, Y):
+    -> AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, seen, Ws.Rr{{os2, pos2, s2, k}}, Y):
   +eL = Equal.trans({L}, os2, Lk.lapp(Y, os), Lk.rev_onto({XS}, os), eY, Equal.sym({L}, Lk.rev_onto({XS}, os), Lk.lapp(Y, os), Wi.RR(Y, [], os)))
-  +hat2 = IAT(z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv)
+  +hat2 = IAT({FL0}, z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv)
   AM3({CA}, os, pos, s, {RA}, os2, pos2, s2, k, Y, eB, inv, hdn, hO2, hkf, eY, FIT(F, G, os, Y, os2, pos2, total, from, hfr, eL, hat2))
 
 def AM3({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +k: Ws.Sk, +Y: {L},
-    +eB: {{{RUN} == Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k) : W.Wz}}, +inv: {INV % ('os2', 'pos2', 's2')}, +hdn: {{Ws.done(k, s2) == True{{}} : Bool}},
+    +eB: {{{RUN} == Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k) : W.Wz}}, +inv: {INV % (FL0, 'os2', 'pos2', 's2')}, +hdn: {{Ws.done(k, s2) == True{{}} : Bool}},
     +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hkf: {{Ws.kfull(k, eof, pos2, lim, N, Hb.rP(Ws.srd(s2))) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, ft: FITT(F, G, os, Y, os2, pos2, total, from))
-    -> AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, Ws.Rr{{os2, pos2, s2, k}}, Y):
+    -> AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, seen, Ws.Rr{{os2, pos2, s2, k}}, Y):
   match ft:
     case (+hp, +kn):
       +eL = Equal.trans({L}, os2, Lk.lapp(Y, os), Lk.rev_onto({XS}, os), eY, Equal.sym({L}, Lk.rev_onto({XS}, os), Lk.lapp(Y, os), Wi.RR(Y, [], os)))
       +l2 = Equal.trans(Nat, Pk.lenn(Lk.rev_onto({XS}, os)), Nat.add(Pk.lenn({XS}), Pk.lenn(os)), Nat.add(Pk.lenn(os), Pk.lenn({XS})), Lk.ro.len({XS}, os), Arr.C4.Nat.add_comm(Pk.lenn({XS}), Pk.lenn(os)))
       +hb2 = Wf.RWL(Nat.add(Pk.lenn(os), Pk.lenn({XS})), Pk.lenn(os2), Lk.Bd(e), True{{}}, Equal.trans(Nat, Nat.add(Pk.lenn(os), Pk.lenn({XS})), Pk.lenn(Lk.rev_onto({XS}, os)), Pk.lenn(os2), Equal.sym(Nat, Pk.lenn(Lk.rev_onto({XS}, os)), Nat.add(Pk.lenn(os), Pk.lenn({XS})), l2), Equal.cong({L}, Nat, l => Pk.lenn(l), Lk.rev_onto({XS}, os), os2, Equal.sym({L}, os2, Lk.rev_onto({XS}, os), eL))),
         Nt.lelt(Pk.lenn(os2), U32.to_nat(lim), Lk.Bd(e), hO2, Nt.lt.add0(U32.to_nat(lim), Lk.Bd(e), hlim)))
-      +e1 = Equal.cong(W.Wz, Rr.Rd, w => Rr.mem_new(w, crc, cnt, total, from, eof), {RUN}, Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), eB)
-      +e2 = Equal.cong({L}, Rr.Rd, l => Rr.mem_new({WZ('l', PH)}, crc, cnt, total, from, eof), os2, Lk.rev_onto({XS}, os), eL)
-      +e3 = Gm.MN(e, he, h2e, os, {XS}, hb2, {BR('s2')}, pos2, from, hfr, hp, {PH}, Ws.slast(s2), crc, cnt, total, eof)
-      +e4 = Equal.cong({L}, Rr.Rd, l => Rr.mem_ph({PH}, {BR('s2')}, {OUT('l')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof), Lk.rev_onto({XS}, os), os2, Equal.sym({L}, os2, Lk.rev_onto({XS}, os), eL))
-      +e5 = PH(k, s2, d, {WIN}, n, e, os2, pos2, {CRC2}, {CNT2}, {TOT2}, eof, lim, N, hdn, hkf)
-      +e01 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new({RUN}, crc, cnt, total, from, eof), Rr.mem_new(Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), crc, cnt, total, from, eof), {{==}}, e1)
-      +e012 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new(Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), crc, cnt, total, from, eof), Rr.mem_new({WZ('Lk.rev_onto(' + XS + ', os)', PH)}, crc, cnt, total, from, eof), e01, e2)
-      +e0123 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new({WZ('Lk.rev_onto(' + XS + ', os)', PH)}, crc, cnt, total, from, eof), Rr.mem_ph({PH}, {BR('s2')}, {OUT('Lk.rev_onto(' + XS + ', os)')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof), e012, e3)
-      +e01234 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_ph({PH}, {BR('s2')}, {OUT('Lk.rev_onto(' + XS + ', os)')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof), Rr.mem_ph({PH}, {BR('s2')}, {OUT('os2')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof), e0123, e4)
-      +eq = Equal.trans(Rr.Rd, {ST0}, Rr.mem_ph({PH}, {BR('s2')}, {OUT('os2')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof), {MRES}, e01234, e5)
+      +e1 = Equal.cong(W.Wz, Rr.Rd, w => Rr.mem_new(w, crc, cnt, total, from, eof, seen), {RUN}, Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), eB)
+      +e2 = Equal.cong({L}, Rr.Rd, l => Rr.mem_new({WZ('l', PH)}, crc, cnt, total, from, eof, seen), os2, Lk.rev_onto({XS}, os), eL)
+      +e3 = Gm.MN(e, he, h2e, os, {XS}, hb2, {BR('s2')}, pos2, from, hfr, hp, {PH}, Ws.slast(s2), crc, cnt, total, eof, seen)
+      +e4 = Equal.cong({L}, Rr.Rd, l => Rr.mem_ph({PH}, {BR('s2')}, {OUT('l')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}), Lk.rev_onto({XS}, os), os2, Equal.sym({L}, os2, Lk.rev_onto({XS}, os), eL))
+      +e5 = PH(k, s2, d, {WIN}, n, e, os2, pos2, {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}, lim, N, hdn, hkf)
+      +e01 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new({RUN}, crc, cnt, total, from, eof, seen), Rr.mem_new(Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), crc, cnt, total, from, eof, seen), {{==}}, e1)
+      +e012 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new(Ws.wz(d, {WIN}, n, e, os2, pos2, s2, k), crc, cnt, total, from, eof, seen), Rr.mem_new({WZ('Lk.rev_onto(' + XS + ', os)', PH)}, crc, cnt, total, from, eof, seen), e01, e2)
+      +e0123 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_new({WZ('Lk.rev_onto(' + XS + ', os)', PH)}, crc, cnt, total, from, eof, seen), Rr.mem_ph({PH}, {BR('s2')}, {OUT('Lk.rev_onto(' + XS + ', os)')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}), e012, e3)
+      +e01234 = Equal.trans(Rr.Rd, {ST0}, Rr.mem_ph({PH}, {BR('s2')}, {OUT('Lk.rev_onto(' + XS + ', os)')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}), Rr.mem_ph({PH}, {BR('s2')}, {OUT('os2')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}), e0123, e4)
+      +eq = Equal.trans(Rr.Rd, {ST0}, Rr.mem_ph({PH}, {BR('s2')}, {OUT('os2')}, pos2, Ws.slast(s2), {CRC2}, {CNT2}, {TOT2}, eof, {SEEN2}), {MRES}, e01234, e5)
       +ly = Lk.ro.len0(Y)
-      (eq, (inv, (hdn, ((hO2, hkf), (eY, Equal.trans(Nat, U32.to_nat({K}), Pk.lenn({XS}), Pk.lenn(Y), kn, ly))))))
+      +hat2 = IAT({FL0}, z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv)
+      +hpp = Nt.le.nlt(U32.to_nat(from), U32.to_nat(pos2), Nt.le.rw(U32.to_nat(from), Pk.lenn(os), U32.to_nat(pos2), hfr, Nt.le.rwb(Pk.lenn(os), Nat.add(Pk.lenn(os), Pk.lenn({XS})), U32.to_nat(pos2), Equal.sym(Nat, U32.to_nat(pos2), Nat.add(Pk.lenn(os), Pk.lenn({XS})), hp), Nt.le.addr(Pk.lenn(os), Pk.lenn({XS})))))
+      +inv2 = Mf.INV.re({FL0}, {FL2}, 8n, z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv, Mf.RUNM(Ws.smod(s2), os2, from, pos2, seen, Q, hQ, hat2, hpp, Mf.INV.m({FL0}, 8n, z, I, N, eof, T, Q, F, G, os2, pos2, s2, inv)))
+      (eq, (inv2, (hdn, ((hO2, hkf), (eY, Equal.trans(Nat, U32.to_nat({K}), Pk.lenn({XS}), Pk.lenn(Y), kn, ly))))))
 
-def AM1({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, st: Sigma<&2, &2, Ws.Rr, y => Ws.RQ(8n, {RUN}, z, I, N, n, d, eof, e, Q, T, F, G, lim, os, y)>)
-    -> Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, x, Y)>>:
+def AM1({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, st: Sigma<&2, &2, Ws.Rr, y => Ws.RQ({FL0}, 8n, {RUN}, z, I, N, n, d, eof, e, Q, T, F, G, lim, os, y)>)
+    -> Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, seen, x, Y)>>:
   match st:
     case (+x, +rq):
       match x:
@@ -260,11 +271,11 @@ def AM1({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, st: Sigma<&2, &2, Ws.Rr, y =
                                 case (+Y, +eY):
                                   (Ws.Rr{{os2, pos2, s2, k}}, (Y, AM2({CA}, os, pos, s, {RA}, os2, pos2, s2, k, Y, eB, inv, hdn, hO2, hkf, eY)))
 
-# Exported: st_mem from a live snapshot with INV runs the member's data to
-# a stop (AQ)
-def AM({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, +hI: {INV % ('os', 'pos', 's')}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, {RP})
-    -> Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, x, Y)>>:
-  AM1({CA}, os, pos, s, {RA}, Ws.RUNW(8n, {{==}}, {CA}, os, pos, s, hI, hO))
+# Exported: st_mem from a live snapshot with INV at its floor runs the
+# member's data to a stop (AQ)
+def AM({CP}, +os: {L}, +pos: U32, +s: Ws.Sp, {RP}, +hI: {INV % (FL0, 'os', 'pos', 's')}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}})
+    -> Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => AQ(z, I, N, n, d, eof, e, Q, T, F, G, lim, os, pos, s, crc, cnt, total, from, seen, x, Y)>>:
+  AM1({CA}, os, pos, s, {RA}, Ws.RUNW({FL0}, 8n, {{==}}, {CA}, os, pos, s, hI, hO))
 """)
 
 

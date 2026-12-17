@@ -86,6 +86,7 @@ import ./gd1.bend as Gq
 import ./gd2.bend as Gt
 import ./gd5.bend as Gm
 import ./gd6.bend as Gw
+import ./gmf.bend as Mf
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -162,7 +163,7 @@ def DRF.c({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), 
   +hkl = Wo.tk.len({K}, os, Nt.le.nlt({K}, {OS}, Hb1.sub.le({OS}, {DW})))
   +hp2 = Equal.trans(Nat, U32.to_nat({p2}), {K}, Pk.lenn({TK}), Wf.USUB(pos, {Df}, {OS}, {DW}, hat, {{==}}, hDP), Equal.sym(Nat, Pk.lenn({TK}), {K}, hkl))
   +hkQ = Wf.RWL(Pk.lenn({TK}), {K}, Q, False{{}}, hkl, Wf.SUBLE({OS}, {DW}, Q, Nt.le.nlt(Nat.add({DW}, Q), {OS}, hi2)))
-  +inv3 = Gw.OSLX(8n, z, I, N, eof, {TMx}, Q, {Fx}, G, os, pos, s, inv, {K}, {p2}, hp2, hkQ)
+  +inv3 = Gw.OSLX(mfl, Rr.mem_floor({p2}, seen), 8n, z, I, N, eof, {TMx}, Q, {Fx}, G, os, pos, s, inv, {K}, {p2}, hp2, hkQ, Mf.DROPM(Ws.smod(s), os, {TK}, pos, {p2}, seen, Q, hQ, hat, hp2, hkQ, Mf.INV.m(mfl, 8n, z, I, N, eof, {TMx}, Q, {Fx}, G, os, pos, s, inv)))
   +hO3 = Nt.le.rw(Pk.lenn({TK}), {K}, U32.to_nat(lim), hkl, Nt.le.trans({K}, {OS}, U32.to_nat(lim), Hb1.sub.le({OS}, {DW}), hO))
   +hgk3 = Wi.GOKF({TK}, {G2}, Q, hkQ)
   +hos = Nt.lelt({OS}, U32.to_nat(lim), Arr.C4.Nat.up(32n, 1n), hO, Nt.u.val(lim))
@@ -195,7 +196,7 @@ def DRF.c({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), 
   +E2 = Equal.cong(Rr.Rd, Dr.Ds, x => {DQf("x")}, {MORf}, {GOf}, Go.MR.f({BRa}, Hb.rpos({r}), n, Hb.rbuf({r}), Hb.rcnt({r}), {OA2}, {p2}, Ws.sph(s), Ws.slast(s), crc, cnt, total, {f2}, Rr.AMem{{}}, eof, lim))
   +E = Equal.trans(Dr.Ds, {LHSf}, {DQf(MORf)}, {DQf(GOf)}, E1, E2)
   Gq.GQT({DQf(GOf)}, {LHSf}, Equal.sym(Dr.Ds, {LHSf}, {DQf(GOf)}, E), p0, {GQa}, w,
-    {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof}}", m2f, "I", "N", "n", "eof", "inb", G2, EQ,
+    {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof, seen}}", m2f, "I", "N", "n", "eof", "inb", G2, EQ,
       tup([EQ, EQ, tup([TK, p2, "s", "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom3", tup(["hp2", "hO3", "hgk3"]), "inv3", "hpad", "hT", "hBz", "hIB", "htr", "hob", "hD3", "hc", "hk", "hout", "gz", EQ])]),
       "hm2", "hn", "hi", "hzI", "hE", "hN", "mw", "hb3", "hacc3", "hss2", "hf3"])})
 
@@ -241,4 +242,6 @@ def DRF({GLs}, {DQs}, {GF}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from
 '''
 flds=["+"+a for a,t in RMv]+["+k","+hzz","+hks"]+["+"+a for a,t in RMf("eof")]+["+hm"]
 out+=destr("h", flds, "  ", lambda i: f"{i}DRF.k({GLa}, w, {DQa}, {GFa}, zz, {RMn}, k, hzz, hks, hs)\n")
-open(sys.argv[1],"w").write(out)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],"w").write(mbparam.seen(out, _o.path.join(_H, 'gd7.bend'), ['DRF.c', 'DRF.b', 'DRF.o', 'DRF.k', 'DRF']))

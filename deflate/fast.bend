@@ -151,27 +151,27 @@ def fz_dist(hit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt
     case False{}:
       Fz{a, ip, lo, hi, bc, lt, dt, out, pos, 3, len}
 
-def fz_dent(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32) -> Fz:
+def fz_dent(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32, +mb: U32) -> Fz:
   (dt, +e) = r
   +l = (e .&. 15 : U32)
   +x = ((e >> 20n) .&. 15 : U32)
   +dist = (((e >> 4n) .&. 65535) + (U32.shrn(lo, U32.to_nat(l)) .&. (U32.shln(1, U32.to_nat(x)) - 1)) : U32)
-  fz_dist(U32.is_lt(e, 16777216) && U32.is_le(dist, pos), a, ip, lo, hi, bc, lt, dt, out, pos, len, e, dist)
+  fz_dist(U32.is_lt(e, 16777216) && U32.is_le((dist + mb : U32), pos), a, ip, lo, hi, bc, lt, dt, out, pos, len, e, dist)
 
-def fz_dref(r: Rf, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32) -> Fz:
+def fz_dref(r: Rf, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +len: U32, +mb: U32) -> Fz:
   match r:
     case Rf{a, ip, lo, hi, bc}:
       +b = lo
-      fz_dent(Array.get(U32, dt, b), a, ip, b, hi, bc, lt, out, pos, len)
+      fz_dent(Array.get(U32, dt, b), a, ip, b, hi, bc, lt, out, pos, len, mb)
 
-def fz_len(hit: Bool, eob: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +e: U32) -> Fz:
+def fz_len(hit: Bool, eob: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +e: U32, +mb: U32) -> Fz:
   match hit, eob:
     case True{}, False{}:
       +l = (e .&. 15 : U32)
       +x = ((e >> 13n) .&. 7 : U32)
       +t = (l + x : U32)
       +b2 = (bc - t : U32)
-      fz_dref(refill(a, ip, fun(lo, hi, t), U32.shrn(hi, U32.to_nat(t)), b2, U32.is_lt(b2, 32)), lt, dt, out, pos, (((e >> 4n) .&. 511) + (U32.shrn(lo, U32.to_nat(l)) .&. (U32.shln(1, U32.to_nat(x)) - 1)) : U32))
+      fz_dref(refill(a, ip, fun(lo, hi, t), U32.shrn(hi, U32.to_nat(t)), b2, U32.is_lt(b2, 32)), lt, dt, out, pos, (((e >> 4n) .&. 511) + (U32.shrn(lo, U32.to_nat(l)) .&. (U32.shln(1, U32.to_nat(x)) - 1)) : U32), mb)
     case True{}, True{}:
       +l = (e .&. 15 : U32)
       Fz{a, ip, fun(lo, hi, l), U32.shrn(hi, U32.to_nat(l)), (bc - l : U32), lt, dt, out, pos, 1, 0}
@@ -180,25 +180,25 @@ def fz_len(hit: Bool, eob: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +b
 
 # an entry under 4096 is a literal's (its payload is below 256); a miss is
 # 2^31, above every other
-def fz_sym(lit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +e: U32) -> Fz:
+def fz_sym(lit: Bool, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +e: U32, +mb: U32) -> Fz:
   match lit:
     case True{}:
       +l = (e .&. 15 : U32)
       Fz{a, ip, fun(lo, hi, l), U32.shrn(hi, U32.to_nat(l)), (bc - l : U32), lt, dt, put(out, pos, (e >> 4n : U32)), (pos + 1 : U32), 0, 0}
     case False{}:
-      fz_len(U32.is_lt(e, 131072), U32.is_eq((e >> 4n : U32), 256), a, ip, lo, hi, bc, lt, dt, out, pos, e)
+      fz_len(U32.is_lt(e, 131072), U32.is_eq((e >> 4n : U32), 256), a, ip, lo, hi, bc, lt, dt, out, pos, e, mb)
 
-def fz_look(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, dt: Array<U32>, out: Array<U32>, +pos: U32) -> Fz:
+def fz_look(r: Array<U32> & U32, a: Array<U32>, +ip: U32, +lo: U32, +hi: U32, +bc: U32, dt: Array<U32>, out: Array<U32>, +pos: U32, +mb: U32) -> Fz:
   (lt, +e) = r
-  fz_sym(U32.is_lt(e, 4096), a, ip, lo, hi, bc, lt, dt, out, pos, e)
+  fz_sym(U32.is_lt(e, 4096), a, ip, lo, hi, bc, lt, dt, out, pos, e, mb)
 
-def fz_ref(r: Rf, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32) -> Fz:
+def fz_ref(r: Rf, lt: Array<U32>, dt: Array<U32>, out: Array<U32>, +pos: U32, +mb: U32) -> Fz:
   match r:
     case Rf{a, ip, lo, hi, bc}:
       +b = lo
-      fz_look(Array.get(U32, lt, b), a, ip, b, hi, bc, dt, out, pos)
+      fz_look(Array.get(U32, lt, b), a, ip, b, hi, bc, dt, out, pos, mb)
 
-def fz_loop(n: Nat, st: Fz) -> Fe:
+def fz_loop(n: Nat, st: Fz, +mb: U32) -> Fe:
   match n, st:
     case 0n, r:
       Fe{r, 0n}
@@ -206,7 +206,7 @@ def fz_loop(n: Nat, st: Fz) -> Fe:
       match stop:
         case 0:
           +c = bc
-          fz_loop(p, fz_ref(refill(a, ip, lo, hi, c, U32.is_lt(c, 32)), lt, dt, out, pos))
+          fz_loop(p, fz_ref(refill(a, ip, lo, hi, c, U32.is_lt(c, 32)), lt, dt, out, pos, mb), mb)
         case s:
           Fe{Fz{a, ip, lo, hi, bc, lt, dt, out, pos, s, len}, 1n+p}
 
@@ -234,20 +234,20 @@ def pred(n: Nat) -> Nat:
     case 1n+p:
       p
 
-def fl_stop(stop: U32, br: D.Br, lc: Array<U32>, ls: Array<U32>, lt: Array<U32>, dc: Array<U32>, ds: Array<U32>, dt: Array<U32>, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool, left: Nat) -> Fl:
+def fl_stop(stop: U32, br: D.Br, lc: Array<U32>, ls: Array<U32>, lt: Array<U32>, dc: Array<U32>, ds: Array<U32>, dt: Array<U32>, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool, left: Nat, +mb: U32) -> Fl:
   match stop:
     case 0:
       Fl{D.Cd{D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, False{}}, 0n}
     case 1:
       Fl{D.Cd{D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, True{}}, 0n}
     case 2:
-      Fl{D.code_stepc(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}), left}
+      Fl{D.code_stepc(D.Inf{br, out, cap, pos, last}, D.Hs{D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}}, mb), left}
     case k:
-      Fl{D.dist_symc(D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), D.Huf{lc, ls, lt}, out, cap, pos, len, last), left}
+      Fl{D.dist_symc(D.huf_rdec(br, D.Huf{dc, ds, dt}, True{}), D.Huf{lc, ls, lt}, out, cap, pos, len, last, mb), left}
 
 # the bytes in the buffer past its first 31 bits go back to the reader
 # (the loop took them from the input; those before may be older)
-def fl_out(r: Fe, lc: Array<U32>, ls: Array<U32>, dc: Array<U32>, ds: Array<U32>, +n: U32, +cap: U32, last: Bool) -> Fl:
+def fl_out(r: Fe, lc: Array<U32>, ls: Array<U32>, dc: Array<U32>, ds: Array<U32>, +n: U32, +cap: U32, last: Bool, +mb: U32) -> Fl:
   match r:
     case Fe{st, left}:
       match st:
@@ -256,43 +256,43 @@ def fl_out(r: Fe, lc: Array<U32>, ls: Array<U32>, dc: Array<U32>, ds: Array<U32>
           +at = pos
           +k = D.pick(U32.is_lt(c, 32), 0, ((c - 24) >> 3n : U32))
           +r = (c - (k << 3n) : U32)
-          fl_stop(stop, D.Br{a, ((ip << 2n) - k : U32), n, (lo .&. (U32.shln(1, U32.to_nat(r)) - 1) : U32), r}, lc, ls, lt, dc, ds, dt, wipe(out, at), cap, at, len, last, left)
+          fl_stop(stop, D.Br{a, ((ip << 2n) - k : U32), n, (lo .&. (U32.shln(1, U32.to_nat(r)) - 1) : U32), r}, lc, ls, lt, dc, ds, dt, wipe(out, at), cap, at, len, last, left, mb)
 
 # the reader's buffer with the rest of the input word its byte is in
-def fl_in(r: Array<U32> & U32, left: Nat, +ip: U32, +n: U32, +buf: U32, +cnt: U32, hs: D.Hs, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Fl:
+def fl_in(r: Array<U32> & U32, left: Nat, +ip: U32, +n: U32, +buf: U32, +cnt: U32, hs: D.Hs, out: Array<U32>, +cap: U32, +pos: U32, last: Bool, +mb: U32) -> Fl:
   match r, hs:
     case (a, w), D.Hs{lit, dst}:
       match lit, dst:
         case D.Huf{lc, ls, lt}, D.Huf{dc, ds, dt}:
           +s = ((ip .&. 3) << 3n : U32)
           +v = U32.shrn(w, U32.to_nat(s))
-          fl_out(fz_loop(left, Fz{a, ((ip >> 2n) + 1 : U32), (buf .|. U32.shln(v, U32.to_nat(cnt)) : U32), U32.shrn((v >> 1n : U32), U32.to_nat((31 - cnt : U32))), (cnt + 32 - s : U32), lt, dt, out, pos, 0, 0}), lc, ls, dc, ds, n, cap, last)
+          fl_out(fz_loop(left, Fz{a, ((ip >> 2n) + 1 : U32), (buf .|. U32.shln(v, U32.to_nat(cnt)) : U32), U32.shrn((v >> 1n : U32), U32.to_nat((31 - cnt : U32))), (cnt + 32 - s : U32), lt, dt, out, pos, 0, 0}, mb), lc, ls, dc, ds, n, cap, last, mb)
 
-def fl_try(few: Bool, left: Nat, a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, hs: D.Hs, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Fl:
+def fl_try(few: Bool, left: Nat, a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, hs: D.Hs, out: Array<U32>, +cap: U32, +pos: U32, last: Bool, +mb: U32) -> Fl:
   match few:
     case True{}:
-      fl_in(Array.get(U32, a, (bp >> 2n : U32)), left, bp, n, buf, cnt, hs, out, cap, pos, last)
+      fl_in(Array.get(U32, a, (bp >> 2n : U32)), left, bp, n, buf, cnt, hs, out, cap, pos, last, mb)
     case False{}:
-      Fl{D.code_stepc(D.Inf{D.Br{a, bp, n, buf, cnt}, out, cap, pos, last}, hs), pred(left)}
+      Fl{D.code_stepc(D.Inf{D.Br{a, bp, n, buf, cnt}, out, cap, pos, last}, hs, mb), pred(left)}
 
-def fl_inf(left: Nat, st: D.Inf, hs: D.Hs) -> Fl:
+def fl_inf(left: Nat, st: D.Inf, hs: D.Hs, +mb: U32) -> Fl:
   match st:
     case D.Inf{br, out, cap, pos, last}:
       match br:
         case D.Br{a, bp, n, buf, cnt}:
           +c = cnt
-          fl_try(U32.is_lt(c, 32), left, a, bp, n, buf, c, hs, out, cap, pos, last)
+          fl_try(U32.is_lt(c, 32), left, a, bp, n, buf, c, hs, out, cap, pos, last, mb)
 
-def fl_run(cd: D.Cd, left: Nat) -> Fl:
+def fl_run(cd: D.Cd, left: Nat, +mb: U32) -> Fl:
   match cd:
     case D.Cd{inf, hs, done}:
       match done:
         case True{}:
           Fl{D.Cd{inf, hs, True{}}, 0n}
         case False{}:
-          fl_inf(left, inf, hs)
+          fl_inf(left, inf, hs, mb)
 
-def fl_loop(fuel: Nat, st: Fl) -> D.Cd:
+def fl_loop(fuel: Nat, st: Fl, +mb: U32) -> D.Cd:
   match fuel, st:
     case 0n, Fl{cd, left}:
       cd
@@ -301,8 +301,8 @@ def fl_loop(fuel: Nat, st: Fl) -> D.Cd:
         case 0n:
           cd
         case 1n+q:
-          fl_loop(p, fl_run(cd, 1n+q))
+          fl_loop(p, fl_run(cd, 1n+q, mb), mb)
 
 # k symbols of a Huffman block, as D.codes
-def codes(+k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> D.Cd:
-  fl_loop(1n+U32.to_nat(k), Fl{D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}, U32.to_nat(k)})
+def codes(+k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +mb: U32) -> D.Cd:
+  fl_loop(1n+U32.to_nat(k), Fl{D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}, U32.to_nat(k)}, mb)

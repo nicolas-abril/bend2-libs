@@ -715,8 +715,11 @@ def cd_inf(st: Cd) -> Inf:
 # reference code_step above is the one pgzip's paired planes follow): a
 # length's payload is below 2^14 and a distance's below 2^20 (rich_of),
 # length code 284 (payload bit 13) has extra bits below 31, and a distance
-# is at most pos (the output so far). An invalid stream stops the block's
-# loop (done) with cap 0, which no slice runs with (window.bend).
+# is at most pos - mb (mb, the last parameter: the window position the
+# stream's own output starts at; 0 for a raw stream, a gzip member's start
+# for gzip-frame's reader, so no copy reaches into an earlier member). An
+# invalid stream stops the block's loop (done) with cap 0, which no slice
+# runs with (window.bend).
 def bad(br: Br, out: Array<U32>, +pos: U32, lit: Huf, dst: Huf, last: Bool) -> Cd:
   Cd{Inf{br, out, 0, pos, last}, Hs{lit, dst}, True{}}
 
@@ -727,63 +730,63 @@ def dist_okc(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +
     case False{}:
       bad(br, out, pos, lit, dst, last)
 
-def dist_finc(r: Br & U32, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +dbase: U32, last: Bool) -> Cd:
+def dist_finc(r: Br & U32, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +dbase: U32, last: Bool, +mb: U32) -> Cd:
   (br, extra) = r
   +d = (dbase + extra : U32)
-  dist_okc(U32.is_le(d, pos), br, lit, dst, out, cap, pos, len, d, last)
+  dist_okc(U32.is_le((d + mb : U32), pos), br, lit, dst, out, cap, pos, len, d, last)
 
-def dist_codec(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +c: U32, last: Bool) -> Cd:
+def dist_codec(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +c: U32, last: Bool, +mb: U32) -> Cd:
   match ok:
     case True{}:
-      dist_finc(br_bits(U32.to_nat((c >> 16n : U32)), br), lit, dst, out, cap, pos, len, (c .&. 65535 : U32), last)
+      dist_finc(br_bits(U32.to_nat((c >> 16n : U32)), br), lit, dst, out, cap, pos, len, (c .&. 65535 : U32), last, mb)
     case False{}:
       bad(br, out, pos, lit, dst, last)
 
-def dist_symc(d: Hd, lit: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool) -> Cd:
+def dist_symc(d: Hd, lit: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool, +mb: U32) -> Cd:
   match d:
     case Hd{br, dst, sym}:
       +c = sym
-      dist_codec(U32.is_lt(c, 1048576), br, lit, dst, out, cap, pos, len, c, last)
+      dist_codec(U32.is_lt(c, 1048576), br, lit, dst, out, cap, pos, len, c, last, mb)
 
-def len_okc(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool) -> Cd:
+def len_okc(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, last: Bool, +mb: U32) -> Cd:
   match ok:
     case True{}:
-      dist_symc(huf_rdec(br, dst, True{}), lit, out, cap, pos, len, last)
+      dist_symc(huf_rdec(br, dst, True{}), lit, out, cap, pos, len, last, mb)
     case False{}:
       bad(br, out, pos, lit, dst, last)
 
-def len_finc(r: Br & U32, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +lbase: U32, +c: U32, last: Bool) -> Cd:
+def len_finc(r: Br & U32, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +lbase: U32, +c: U32, last: Bool, +mb: U32) -> Cd:
   match r:
     case (br, +extra):
-      len_okc(Bool.or(U32.is_lt(c, 8192), U32.is_lt(extra, 31)), br, lit, dst, out, cap, pos, (lbase + extra : U32), last)
+      len_okc(Bool.or(U32.is_lt(c, 8192), U32.is_lt(extra, 31)), br, lit, dst, out, cap, pos, (lbase + extra : U32), last, mb)
 
-def len_symc(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +sym: U32, last: Bool) -> Cd:
+def len_symc(ok: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +sym: U32, last: Bool, +mb: U32) -> Cd:
   match ok:
     case True{}:
       +c = sym
-      len_finc(br_bits(U32.to_nat(((c >> 9n) .&. 7 : U32)), br), lit, dst, out, cap, pos, (c .&. 511 : U32), c, last)
+      len_finc(br_bits(U32.to_nat(((c >> 9n) .&. 7 : U32)), br), lit, dst, out, cap, pos, (c .&. 511 : U32), c, last, mb)
     case False{}:
       bad(br, out, pos, lit, dst, last)
 
-def sym_runc(lit_: Bool, eob: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +sym: U32, last: Bool) -> Cd:
+def sym_runc(lit_: Bool, eob: Bool, br: Br, lit: Huf, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, +sym: U32, last: Bool, +mb: U32) -> Cd:
   match lit_, eob:
     case True{}, k:
       lit_put((out, cap), br, lit, dst, pos, sym, last)
     case False{}, True{}:
       Cd{Inf{br, out, cap, pos, last}, Hs{lit, dst}, True{}}
     case False{}, False{}:
-      len_symc(U32.is_lt(sym, 16384), br, lit, dst, out, cap, pos, sym, last)
+      len_symc(U32.is_lt(sym, 16384), br, lit, dst, out, cap, pos, sym, last, mb)
 
-def sym_stepc(d: Hd, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, last: Bool) -> Cd:
+def sym_stepc(d: Hd, dst: Huf, out: Array<U32>, +cap: U32, +pos: U32, last: Bool, +mb: U32) -> Cd:
   match d:
     case Hd{br, lit, sym}:
       +v = sym
-      sym_runc(U32.is_lt(v, 256), U32.is_eq(v, 256), br, lit, dst, out, cap, pos, v, last)
+      sym_runc(U32.is_lt(v, 256), U32.is_eq(v, 256), br, lit, dst, out, cap, pos, v, last, mb)
 
-def code_stepc(st: Inf, hs: Hs) -> Cd:
+def code_stepc(st: Inf, hs: Hs, +mb: U32) -> Cd:
   match st, hs:
     case Inf{br, out, cap, pos, last}, Hs{lit, dst}:
-      sym_stepc(huf_rdec(br, lit, False{}), dst, out, cap, pos, last)
+      sym_stepc(huf_rdec(br, lit, False{}), dst, out, cap, pos, last, mb)
 
 # cap bounds the symbols: every symbol but the end of block writes a byte,
 # so the output's capacity (plus slack) is enough

@@ -45,6 +45,7 @@ import ../../../deflate/proof/wstep.bend as Ws
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
 import ../../../gzip-frame/proof/gd6.bend as Gw
+import ../../../gzip-frame/proof/gmf.bend as Mf
 import ../../../proof-kit/lists.bend as Lk
 import ../../../proof-kit/packed.bend as Pk
 import ../../../proof-kit/array.bend as Arr
@@ -88,7 +89,7 @@ def CHUNK.go(''' + sig + ', ' + env + ''', ma: Ln.MA(1n+e0, Nat.double(m), Mk.mk
       match p:
         case (+er, +ht):
           +hG = FRESH(Tw, Wo.tk(k, os), hTw, 1n+e0, t, m, hm, ht)
-          +i2 = Gw.OSLX(xb, z, I, N, eof, T, Q, F, G, os, pos, s, hI, k, pos2, hp2, hB)
+          +i2 = Gw.OSLX(0, 0, xb, z, I, N, eof, T, Q, F, G, os, pos, s, hI, k, pos2, hp2, hB, Mf.MWZ.dn(Ws.smod(s), os, Wo.tk(k, os), Q, hQ, hB, Mf.INV.m(0, xb, z, I, N, eof, T, Q, F, G, os, pos, s, hI)))
           Lg.RQT(xb, ''' + LA + ''', ''' + LB + ''',
             Equal.cong(Array<U32>, W.Wz, a => ''' + LL + ''', Mk.mk_arr(c, e0), Arr.AR.toArr(t), er),
             z, I, N, n, d, eof, 1n+e0, Tw, Q, T, F, Lk.lapp(Wo.dp(k, os), G), lim, stop, Wo.tk(k, os), Wo.tk(k, os), ([], {==}),

@@ -14,7 +14,7 @@ def names(t): return [x.split(":",1)[0].strip().lstrip("+-") for x in split(t)]
 class pr:
     split=staticmethod(split)
 src=open('pgzip/proof/seg.bend').read()
-m=re.search(r"\ndef SEG\(fuel: Nat, (.*?), \+os: List<&2, U32>, \+pos: U32, \+s: Ws.Sp",src)
+m=re.search(r"\ndef SEG\((?:\+mfl: U32, )?fuel: Nat, (.*?), \+os: List<&2, U32>, \+pos: U32, \+s: Ws.Sp",src)
 ps=pr.split(m.group(1)); names=[p.split(':',1)[0].strip().lstrip('+') for p in ps]; ty={n:p.split(':',1)[1].strip() for n,p in zip(names,ps)}
 P=", ".join(f"+{n}: "+re.sub(r'\bxb\b','16n',ty[n]) for n in names if n not in('xb','hxb'))
 A=", ".join({'xb':'16n','hxb':'{==}'}.get(n,n) for n in names)
@@ -63,4 +63,6 @@ out=out.replace(", +hn64x: {==}X\n",f""",
     Equal.cong(W.Wz, W.Wz, w => {LHS('w')}, {RS}, {ST}, RSE(d0, Wp.win(z, I0, N0), n0, d, Wp.win(z, I, N), n, e, os, pos, s, sw, Sx)),
     z, I, N, n, d, eof, e, Q, T, F, G, lim, stop, os, os, ([], {{==}}), Sg.SEG(Wd.wfuel(n, lim), {A}, os, pos, s1, inv, hO, hf))
 """)
-open('pgzip/proof/aview.bend','w').write(out)
+# mbparam.py: the run's floor mfl through every lemma
+import sys; sys.path.insert(0,'deflate/proof'); import mbparam
+open('pgzip/proof/aview.bend','w').write(mbparam.generic(mbparam.prog(out,'pgzip/proof/aview.bend'),'pgzip/proof/aview.bend'))

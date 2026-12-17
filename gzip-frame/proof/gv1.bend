@@ -209,7 +209,7 @@ def PL.s(+K: R4.Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: L
                                                               PK(zz, Df.Br{H2.AZ(d, Gj.ZW(z, I, N)), p, n, 0, 0}, Wn.PEnd{}, True{}, os, pos, G, lim, Q, hzz, ow)
 
 # a member's data (gs4's RM; wstep's wz, any stop)
-def PL.m(+K: R4.Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +eof: Bool, -st: Rr.Rs, h: R4.RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, 18n, lim, Q, G, out, m))
+def PL.m(+seen: U32, +K: R4.Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +eof: Bool, -st: Rr.Rs, h: R4.RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, 18n, lim, Q, G, out, m))
     -> {wok(zz, lim) == True{} : Bool}:
   match h:
     case (+os, q0):
@@ -247,8 +247,8 @@ def PL.m(+K: R4.Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: L
 def PL(+K: R4.Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +eof: Bool, st: Rr.Rs, ra: R4.RA(K, at, zz, crc, cnt, from, eof, st, d, z, I, N, n, 18n, lim, Q, G, out, m), +hst: {isfd(st) == True{} : Bool})
     -> {wok(zz, lim) == True{} : Bool}:
   match at:
-    case Rr.AMem{}:
-      PL.m(K, zz, crc, cnt, from, d, z, I, N, n, lim, Q, G, out, m, eof, st, ra)
+    case Rr.AMem{+seen}:
+      PL.m(seen, K, zz, crc, cnt, from, d, z, I, N, n, lim, Q, G, out, m, eof, st, ra)
     case Rr.ATrl{}:
       match st:
         case Rr.RFull{}:

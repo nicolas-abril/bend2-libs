@@ -91,7 +91,7 @@ def HNO($+KO, $+FX, +t: Arr.D.BT, +G: L, +os: L, +pos: U32, +dn: L, +p: U32, +e:
 def HGO.q($+KO, $+FX, +t: Arr.D.BT, +G: L, +os: L, +pos: U32, +dn: L, +Pb: Nat, +p: U32, +e: U32, +stop: U32, +crc: U32, +size: U32, -cs: List<&1, C.Ck>, +ms: List<&2, C.Mk>,
     +o: L, +tl: L, +o2: L, +hout: {out == List.append(&2, U32, dn, List.append(&2, U32, o, o2)) : L}, +gz: R4.NX(K, o, tl, o2), +Qt: Nat, +R: L, +hr: {List.drop(&2, U32, z, Nat.add(I, Qt)) == R : L}, +hQN: [!Nat.is_lt(N, Qt)!], +hzI: [!Nat.is_lt(Pk.lenn(z), Nat.add(I, N))!],
     +n0: Nat, +pad: List<&2, Bool>, +hpd: [[Nat.is_lt(List.length(&2, Bool, pad), 8n)]], +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, R, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, +hps: [[St.padsok(fs, ps, 0n)]], +hwf: [[Dc.wfg(fs, St.onto([], []), Q)]], +hne: [!Dc.isnilF(fs)!], +hsem: {St.sem(fs, St.onto([], [])) == St.onto(o, []) : L}, +hob: [[Sp.is_bytes(o)]], +htl: {List.drop(&2, U32, R, n0) == BL.app(Gj.T8(R4.tc(K, tl, o), R4.ts(K, tl, o)), tl) : L},
-    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {HRD(d, z, I, N, n, p, t, pos) == Rr.Rd{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 0, 0, 0, pos, Rr.AMem{}, False{}, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>, hp: HP<N, Q, G, os, pos, dn, Pb, p>) -> HO<$KO, $FX, t, G, os, pos, dn, p, e, stop, crc, size, cs, ms>:
+    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {HRD(d, z, I, N, n, p, t, pos) == Rr.Rd{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 0, 0, 0, pos, Rr.AMem{0}, False{}, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>, hp: HP<N, Q, G, os, pos, dn, Pb, p>) -> HO<$KO, $FX, t, G, os, pos, dn, p, e, stop, crc, size, cs, ms>:
   match r:
     case (+q, r1):
       match r1:
@@ -107,9 +107,9 @@ def HGO.q($+KO, $+FX, +t: Arr.D.BT, +G: L, +os: L, +pos: U32, +dn: L, +Pb: Nat, 
                 Equal.cong(L, Bool, l => Nat.is_lt(S.blen(S.bbits(l)), 64n), A, BL.app(T8, tl), htlB), Gs6.H64(R4.tc(K, tl, o), R4.ts(K, tl, o), tl))
               +hpdB = Equal.trans(Bool, Nat.is_lt(S.blen(pad), 8n), Nat.is_lt(List.length(&2, Bool, pad), 8n), True{},
                 Equal.cong(Nat, Bool, k => Nat.is_lt(k, 8n), S.blen(pad), List.length(&2, Bool, pad), Equal.sym(Nat, List.length(&2, Bool, pad), S.blen(pad), C1.len.eq(pad))), hpd)
-              HG{q, Qt, fs, ps, Equal.cong(Rr.Rd, C.Gw, r => C.mb_rd(r, e, stop, crc, size, cs, ms), HRD(d, z, I, N, n, p, t, pos), Rr.Rd{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 0, 0, 0, pos, Rr.AMem{}, False{}, Rr.RGo{}}, heq),
+              HG{q, Qt, fs, ps, Equal.cong(Rr.Rd, C.Gw, r => C.mb_rd(r, e, stop, crc, size, cs, ms), HRD(d, z, I, N, n, p, t, pos), Rr.Rd{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 0, 0, 0, pos, Rr.AMem{0}, False{}, Rr.RGo{}}, heq),
                 Lg1.MT{o, tl, o2, pad, Bb,
-                  Gb.MS(z, I, N, False{}, Qt, q, hq, hQN, Gp.QZ(z, I, N, Qt, hzI, hQN), R, hr, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, A, eA, os, G, pos, hat, hgk, St.onto(o, St.onto(dn, [])), Gs6.SF(fs, Q, hwf, o, hsem, os, G, dn, hD0)),
+                  Gb.MS(z, I, N, False{}, Qt, q, hq, hQN, Gp.QZ(z, I, N, Qt, hzI, hQN), R, hr, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, A, eA, os, G, pos, hat, hgk, St.onto(o, St.onto(dn, [])), Gs6.SF(fs, Q, hwf, o, hsem, os, G, dn, hD0), Nt.lt0(Pk.lenn(os))),
                   hpdB, Gb.MT(pad, A, z, hA), Gs6.HBZ(z, Bb, R4.tc(K, tl, o), R4.ts(K, tl, o), tl, htlB), Nt.le.nlt(I, Bb, Nt.le.addr(I, Nat.add(Qt, n0))), htlB, hob, hD0, hout, gz}}
 
 # A member's header

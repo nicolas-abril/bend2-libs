@@ -3,7 +3,7 @@
 import re
 import sys
 
-from genlib import F, LU, T, sigma, w, write
+from genlib import F, LU, T, floor, sigma, w, write
 
 N, U = "Nat", "U32"
 LT = lambda a, b: f"{{Nat.is_lt({a}, {b}) == {T}}}"
@@ -222,8 +222,10 @@ G0 = "d, z, I, N, n, e, lim, Q, G, out, m"
 G2 = "d2, z, Nat.add(I, Sx), N2, n2, e, lim, Q, G, out, m2"
 ZN = lambda st: f"swz({st}, {Z0}, {AA}, n2, sw)"
 res = lambda f: f"Sigma<&2, &2, Nat, m2 => Sigma<&2, &2, {LT('m2', '4n+N2')}, _ => {f}>>"
+# the member data's invariant is at its floor
+FLQ = "Rr.mem_floor(q_pos, seen)"
 KIND = {
-    "RM": ("+crc: U32, +cnt: U32, +eof: Bool, +eof2: Bool, +he: EOK(eof, eof2, N, Sx, N2)", "crc, cnt, eof, eof2, he", lambda zz, st, g, eof: f"R4.RM(K, {zz}, crc, cnt, from, {eof}, {st}, {g})"),
+    "RM": ("+crc: U32, +cnt: U32, +eof: Bool, +eof2: Bool, +he: EOK(eof, eof2, N, Sx, N2), +seen: U32", "crc, cnt, eof, eof2, he, seen", lambda zz, st, g, eof: f"R4.RM(K, {zz}, crc, cnt, from, {eof}, {st}, seen, {g})"),
     "RT": ("+crc: U32, +cnt: U32", "crc, cnt", lambda zz, st, g, eof: f"R4.RT(K, {zz}, crc, cnt, from, {g})"),
     "RH": ("+first: Bool", "first", lambda zz, st, g, eof: f"R4.RH(K, {zz}, from, first, {g})"),
     "RS": ("+flg: U32, +hh: Rr.Hp, +crc: U32, +cnt: U32", "flg, hh, crc, cnt", lambda zz, st, g, eof: f"R4.RS(K, {zz}, from, flg, hh, crc, cnt, {g})"),
@@ -252,9 +254,9 @@ for name, (ps, pa, ty) in KIND.items():
         ii = at("Ws.INV(")
         a = ren(fs[ii][1])[len("Ws.INV("):-1].split(", ")
         TT, FF = "Gb.TM(q_pad, List.drop(&2, U32, z, q_B), z)", "St.onto(q_o, St.onto(q_done, []))"
-        assert fs[ii][1] == "Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s)"
+        assert fs[ii][1] == "Ws.INV(Rr.mem_floor(pos, seen), 8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s)"
         iv = vs[ii]
-        L.append(f"{ind}+hri = Ws.INV.R(8n, z, I, N, eof, {TT}, Q, {FF}, q_os, G, q_pos, q_s, {iv})")
+        L.append(f"{ind}+hri = Ws.INV.R({FLQ}, 8n, z, I, N, eof, {TT}, Q, {FF}, q_os, G, q_pos, q_s, {iv})")
         L.append(f"{ind}+hu = UQ(bp, bc, Ws.srd(q_s), hri, eb, ec, Sx, hq)")
         L.append(f"{ind}+hP = GES(Hb.rP(Ws.srd(q_s)), C2.halfk(3n, Hb.rC(Ws.srd(q_s))), Sx, hu)")
     else:
@@ -280,9 +282,9 @@ for name, (ps, pa, ty) in KIND.items():
         elif t.startswith("{ks(k) == st"):
             v = f"(%{v} : {{R4.ks(swk(q_k)) == swst(_) : Rr.Rs}}; KSW(q_k))"
         elif t.startswith("Ws.INV("):
-            v = f"INVV(8n, z, I, N, eof, Sx, N2, eof2, {TT}, Q, {FF}, G, q_os, q_pos, sw, hs, q_s, {v}, he, hN, hP)"
+            v = f"INVV({FLQ}, 8n, z, I, N, eof, Sx, N2, eof2, {TT}, Q, {FF}, G, q_os, q_pos, sw, hs, q_s, {v}, he, hN, hP)"
         elif t.startswith("{Nat.is_lt(B, I)"):
-            v = f"HBS(z, I, N, eof, q_pad, q_B, Q, {FF}, G, q_os, q_pos, q_s, Sx, {iv}, {vs[at('{Nat.is_lt(S.blen(Gb.TM')]}, {vs[at('{Nat.is_lt(Pk.lenn(z), B)')]}, hu)"
+            v = f"HBS({FLQ}, z, I, N, eof, q_pad, q_B, Q, {FF}, G, q_os, q_pos, q_s, Sx, {iv}, {vs[at('{Nat.is_lt(S.blen(Gb.TM')]}, {vs[at('{Nat.is_lt(Pk.lenn(z), B)')]}, hu)"
         elif t.startswith("{U32.to_nat(p) == P"):
             v = f"Wf.USUB(q_p, sw, q_P, Sx, {v}, hs, hP)"
         elif t.startswith("{Nat.is_lt(N, P)"):
@@ -313,8 +315,8 @@ RAF = lambda zz, st, g, eof: f"R4.RA(K, at, {zz}, crc, cnt, from, {eof}, {st}, {
 EO = "+eof: Bool, +eof2: Bool, +he: EOK(eof, eof2, N, Sx, N2)"
 w(f"""def SW.A(at: Rr.At, st: Rr.Rs, {OLD}, {NEW}, {ST}, {CC}, {EO}, h: {RAF(Z0, 'st', G0, 'eof')}) -> {res(RAF(ZN('st'), 'swst(st)', G2, 'eof2'))}:
   match at:
-    case Rr.AMem{{}}:
-      SW.RM({ALL}, crc, cnt, eof, eof2, he, st, h)
+    case Rr.AMem{{+seen}}:
+      SW.RM({ALL}, crc, cnt, eof, eof2, he, seen, st, h)
     case Rr.ATrl{{}}:
       SW.RTS(st, {ALL}, crc, cnt, h)
     case Rr.AHdr{{}}:
@@ -401,4 +403,4 @@ def UNVIEW(-a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32
 def REVIEW(-a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, -ph: Wn.Ph, -last: Bool) -> {{Cn.review(bare(Wn.Wz{{D.Br{{a, bp, n, buf, bc}}, o, pos, ph, last}}), a) == Wn.Wz{{D.Br{{a, bp, n, buf, bc}}, o, pos, ph, last}} : Wn.Wz}}:
   {{==}}
 """)
-write(sys.argv[1] if len(sys.argv) > 1 else "lview.bend")
+write(sys.argv[1] if len(sys.argv) > 1 else "lview.bend", floor)

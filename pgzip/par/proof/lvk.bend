@@ -620,7 +620,7 @@ def SG_at_stop.v(-A: Array<U32>, br: D.Br, +last: Bool, +stop: U32, +hA0: {Wg.bA
       +c = cnt
       Lb.RET(D.Br & Bool, v => {jA(v) == A : Array<U32>}, (D.Br{a, p, n, buf, c}, Bool.and(Bool.not(last), U32.is_le(stop, ((p << 3n) - c : U32)))), hA0)
 
-def SG_seg_pre.v(-A: Array<U32>, r: D.Br & Bool, out: Array<U32>, +pos: U32, +last: Bool, +lim: U32, +eof: Bool, +hA0: {jA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, SG.seg_pre(r, out, pos, last, lim, eof)):
+def SG_seg_pre.v(-A: Array<U32>, r: D.Br & Bool, out: Array<U32>, +pos: U32, +last: Bool, +lim: U32, +eof: Bool, +flo: U32, +hA0: {jA(r) == A : Array<U32>}) -> Lb.VP(W.Wz, v => {wA(v) == A : Array<U32>}, SG.seg_pre(r, out, pos, last, lim, eof, flo)):
   match r:
     case (br, s):
       match s:
@@ -651,7 +651,7 @@ def P_seg.v(-A: Array<U32>, fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U3
           Lb.RET(W.Wz, v => {wA(v) == A : Array<U32>}, W.Wz{br, out, pos, W.PIn{q}, last}, hA0)
         case W.PHead{}:
           +l = last
-          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s29 => P.seg(p, s29, lim, eof, stop), SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof), Lb.BIND(D.Br & Bool, W.Wz, v => {jA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s30 => SG.seg_pre(s30, out, pos, l, lim, eof), SG.at_stop(br, l, stop), SG_at_stop.v(A, br, l, stop, hA0), s30 => k30 => SG_seg_pre.v(A, s30, out, pos, l, lim, eof, k30)), s29 => k29 => P_seg.v(A, p, s29, lim, eof, stop, k29))
+          Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s29 => P.seg(p, s29, lim, eof, stop), SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof, 0), Lb.BIND(D.Br & Bool, W.Wz, v => {jA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s30 => SG.seg_pre(s30, out, pos, l, lim, eof, 0), SG.at_stop(br, l, stop), SG_at_stop.v(A, br, l, stop, hA0), s30 => k30 => SG_seg_pre.v(A, s30, out, pos, l, lim, eof, 0, k30)), s29 => k29 => P_seg.v(A, p, s29, lim, eof, stop, k29))
         case W.PHuf{hs}:
           Lb.BIND(W.Wz, W.Wz, v => {wA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s31 => P.seg(p, s31, lim, eof, stop), P.sl_huf(W.avail(br, eof), out, pos, hs, last, lim), Lb.BIND(D.Br & U32, W.Wz, v => {Wg.pA(v) == A : Array<U32>}, v => {wA(v) == A : Array<U32>}, s32 => P.sl_huf(s32, out, pos, hs, last, lim), W.avail(br, eof), W_avail.v(A, br, eof, hA0), s32 => k32 => P_sl_huf.v(A, s32, out, pos, hs, last, lim, k32)), s31 => k31 => P_seg.v(A, p, s31, lim, eof, stop, k31))
         case W.PSto{+left}:
@@ -670,7 +670,7 @@ def Rr_hd_hc.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32, +
     case (a, ok):
       match ok:
         case True{}:
-          Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}, hA0)
+          Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}}, hA0)
         case False{}:
           Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s36 => Rr.Rd{s36, 0, 0, total, pos, at, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s36 => k36 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s36, 0, 0, total, pos, at, eof, Rr.RBadData{}}, k36))
 

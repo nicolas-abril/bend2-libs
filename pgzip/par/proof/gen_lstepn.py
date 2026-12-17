@@ -54,10 +54,10 @@ import Base""" + "".join(f"\nimport {p} as {a}" for a, p in imps.items()))
 t = block(segm, "MNKF")
 t = t.replace("def MNKF(", "def MNKI(").replace("+k: Ws.Sk, ", "").replace("{kok(k, s2) == True{} : Bool}", "{eof == False{} : Bool}")
 t = re.sub(r"\bk\b(?!n)", "Ws.KI{}", t)
-t = re.sub(r"\+e5 = PH\(.*", "+e5 = PHI(s2, d, rs, n, e, os2, pos2, Crc32.list(crc, Lk.rev_onto(Y, [])), (cnt + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), eof, h)", t)
+t = re.sub(r"\+e5 = PH\(.*", "+e5 = PHI(s2, d, rs, n, e, os2, pos2, Crc32.list(crc, Lk.rev_onto(Y, [])), (cnt + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), eof, Rr.mem_seen(seen, (pos2 - from : U32)), h)", t)
 w("""# the run short of input: mem_ph leaves the reader short
-def PHI(+s2: Ws.Sp, +d: Nat, +rs: List<&2, U32>, +n: U32, +e: Nat, +os2: List<&2, U32>, +pos2: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +h: {eof == False{} : Bool}) -> {Rr.mem_ph(Ws.wrap(Ws.KI{}, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.slast(s2), crc, cnt, total, eof) == Ga.mres(d, rs, n, e, os2, pos2, s2, Ws.KI{}, crc, cnt, total, eof) : Rr.Rd}:
-  %Equal.sym(Bool, eof, False{}, h) : {Rr.mem_ph(Ws.wrap(Ws.KI{}, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.slast(s2), crc, cnt, total, _) == Ga.mres(d, rs, n, e, os2, pos2, s2, Ws.KI{}, crc, cnt, total, _) : Rr.Rd}
+def PHI(+s2: Ws.Sp, +d: Nat, +rs: List<&2, U32>, +n: U32, +e: Nat, +os2: List<&2, U32>, +pos2: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32, +h: {eof == False{} : Bool}) -> {Rr.mem_ph(Ws.wrap(Ws.KI{}, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.slast(s2), crc, cnt, total, eof, seen) == Ga.mres(d, rs, n, e, os2, pos2, s2, Ws.KI{}, crc, cnt, total, eof, seen) : Rr.Rd}:
+  %Equal.sym(Bool, eof, False{}, h) : {Rr.mem_ph(Ws.wrap(Ws.KI{}, Ws.sph(s2)), Hb.BR(d, rs, n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.slast(s2), crc, cnt, total, _, seen) == Ga.mres(d, rs, n, e, os2, pos2, s2, Ws.KI{}, crc, cnt, total, _, seen) : Rr.Rd}
   {==}
 """)
 w(t)
@@ -77,28 +77,28 @@ w("""def ME.P(br: D.Br, -o: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total:
       {==}
 
 # the stream's end, or W.bad's stop (not last: bad data)
-def MF.P(+last: Bool, br: D.Br, -o: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> {rpos(C.alive(Rr.mem_fin(last, br, o, pos, crc, cnt, total, eof))) == pos : U32}:
+def MF.P(+last: Bool, br: D.Br, -o: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> {rpos(C.alive(Rr.mem_fin(last, br, o, pos, crc, cnt, total, eof, seen))) == pos : U32}:
   match last:
     case True{}:
       ME.P(br, o, pos, crc, cnt, total, eof)
     case False{}:
       {==}
 
-def PIE(eof: Bool, -q: W.Ph, -br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool, +crc: U32, +cnt: U32, +total: U32) -> {rpos(C.alive(Rr.mem_ph(W.PIn{q}, br, o, pos, last, crc, cnt, total, eof))) == pos : U32}:
+def PIE(eof: Bool, -q: W.Ph, -br: D.Br, -o: Array<U32>, +pos: U32, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +seen: U32) -> {rpos(C.alive(Rr.mem_ph(W.PIn{q}, br, o, pos, last, crc, cnt, total, eof, seen))) == pos : U32}:
   match eof:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32) -> {rpos(C.alive(Rr.mem_ph(ph, br, o, pos, last, crc, cnt, total, eof))) == pos : U32}:
+def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +seen: U32) -> {rpos(C.alive(Rr.mem_ph(ph, br, o, pos, last, crc, cnt, total, eof, seen))) == pos : U32}:
   match ph:
     case W.PFull{q}:
       {==}
     case W.PIn{q}:
-      PIE(eof, q, br, o, pos, last, crc, cnt, total)
+      PIE(eof, q, br, o, pos, last, crc, cnt, total, seen)
     case W.PEnd{}:
-      MF.P(last, br, o, pos, crc, cnt, total, eof)
+      MF.P(last, br, o, pos, crc, cnt, total, eof, seen)
     case W.PHead{}:
       {==}
     case W.PHuf{hs}:
@@ -106,14 +106,14 @@ def MP.P(+eof: Bool, ph: W.Ph, br: D.Br, -o: Array<U32>, +pos: U32, +last: Bool,
     case W.PSto{left}:
       {==}
 
-def MC.P(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, +last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> {rpos(C.alive(Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof))) == pos : U32}:
+def MC.P(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, +last: Bool, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> {rpos(C.alive(Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof, seen))) == pos : U32}:
   match r:
     case (o, +crc):
-      MP.P(eof, ph, br, o, pos, last, crc, cnt, total)
+      MP.P(eof, ph, br, o, pos, last, crc, cnt, total, seen)
 
 # a member's data: the window's new end
-def AN.P(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool) -> {rpos(C.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof))) == pos : U32}:
-  MC.P(Crc32.fast(o, from, (pos - from : U32), crc), br, ph, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), eof)
+def AN.P(br: D.Br, o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +seen: U32) -> {rpos(C.alive(Rr.mem_new(W.Wz{br, o, pos, ph, last}, crc, cnt, total, from, eof, seen))) == pos : U32}:
+  MC.P(Crc32.fast(o, from, (pos - from : U32), crc), br, ph, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), eof, Rr.mem_seen(seen, (pos - from : U32)))
 """)
 
 # the other places
@@ -140,6 +140,11 @@ for name in "TC TR TS TZ TA HC HS HO HF HM HA SO SA SC SE ST SH SN".split():
     w(f"def {name}.P({', '.join(ps).replace('isg(', 'Cs2.isg(')}) -> {{rpos({cs[1]}) == " + ("wp(zz)" if name in ("ST", "SH", "SN") else "pos") + " : U32}:\n" + body)
 
 PRM = "d, z, I, N, n, eof, e, lim, Q, G, out, stop, m"
+# the member's floor: the run's from, and after it (the invariant re-floored)
+FL = "Rr.mem_floor(from, seen)"
+FL2 = "Rr.mem_floor(pos2, Rr.mem_seen(seen, (pos2 - from : U32)))"
+IA = "8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os2, pos2, s2"
+INVRE = f"Mf.INV.re({FL}, {FL2}, {IA}, inv2, Mf.RUNM(Ws.smod(s2), os2, from, pos2, seen, Q, hQ, hat2, Sm.HPP(os, Y, os2, pos2, total, from, hfr, hat2, eY), Mf.INV.m({FL}, {IA}, inv2)))"
 w("""# Exported: what a step gives: CSR, and the window no shorter than before
 def CSX(+KM: R4.Km, r: Rr.Rd, r2: Rr.Rd, r3: Rr.Rd, r4: Rr.Rd, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, +from: U32) -> Data:
   Sigma<&2, &2, Cs2.CSR(KM, r, r2, r3, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m), _ => {Nat.is_lt(U32.to_nat(rpos(r4)), U32.to_nat(from)) == False{} : Bool}>
@@ -167,13 +172,13 @@ def YGE(Y: List<&2, U32>, +os: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(os), 1n+Pk.l
 # STJ without the input's end
 j2 = block(cs1, "STJ2")
 hd, body = j2[: j2.index("Sm.SMR(KM,")], j2
-SEG = "C.seg_mem(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, lim, eof, stop)"
-MEM = lambda k: "Rr.mem_new(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, " + k + "), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof)"
-MEMX = "C.alive(Rr.mem_new(w, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof))"
+SEG = "C.seg_mem(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, lim, eof, stop, seen)"
+MEM = lambda k: "Rr.mem_new(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, " + k + "), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof, seen)"
+MEMX = "C.alive(Rr.mem_new(w, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof, seen))"
 TM = "Gb.TM(pad, List.drop(&2, U32, z, B), z)"
 F = "St.onto(o, St.onto(done, []))"
-MRS = "Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, Ws.KI{}), Crc32.list(Crc32.list(0, D), Lk.rev_onto(Y, [])), (U32.from_nat(List.length(&2, U32, D)) + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), pos2, Rr.AMem{}, eof, Rr.RIn{}}"
-SGS = "SG.seg(Wd.wfuel(n, lim), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), lim, eof, stop)"
+MRS = "Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, Ws.KI{}), Crc32.list(Crc32.list(0, D), Lk.rev_onto(Y, [])), (U32.from_nat(List.length(&2, U32, D)) + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), pos2, Rr.AMem{Rr.mem_seen(seen, (pos2 - from : U32))}, eof, Rr.RIn{}}"
+SGS = "SG.seg(Wd.wfuel(n, lim), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), lim, eof, stop, Rr.mem_floor(from, seen))"
 hd = re.sub(r"\+hf: \{eof == True\{\} : Bool\}, ", "", hd)
 # SMNE takes the end as a parameter it does not use: SMN itself
 jl = block(cs1, "SMNE")
@@ -203,28 +208,30 @@ w(f"""# the input short: the reader short, its invariant kept
                                 case (+h2e, +q7):
                                   match q7:
                                     case (+hlim, +q8):
-                                      NKI2(KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, Ga.IAT(z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), EOF0(eof, N, Hb.rP(Ws.srd(s2)), hfn))
+                                      match q8:
+                                        case (+hQ, +q9):
+                                          NKI2(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, hQ, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, Ga.IAT(z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), EOF0(eof, N, Hb.rP(Ws.srd(s2)), hfn))
 """)
 h3 = h2.replace("def NKI", "def NKI2")
-h3 = re.sub(r"\+env: As2\.ENV\(8n, \{==\}, z, I, N, n, d, eof, e, lim, Q\), ", "+he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, ", h3)
+h3 = re.sub(r"\+env: As2\.ENV\(8n, \{==\}, z, I, N, n, d, eof, e, lim, Q\), ", "+he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, ", h3)
 h3 = re.sub(r"\) -> *$", ", +hat2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hef: {eof == False{} : Bool}) ->", h3)
 w(f"""{h3} {csr("C.alive(" + MEM("Ws.KI{}") + ")")}:
   +eL = Equal.trans(List<&2, U32>, os2, Lk.lapp(Y, os), Lk.rev_onto(Lk.rev_onto(Y, []), os), eY, Equal.sym(List<&2, U32>, Lk.rev_onto(Lk.rev_onto(Y, []), os), Lk.lapp(Y, os), Wi.RR(Y, [], os)))
-  NKI3(KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, hat2, hef, MNKI(d, Wp.win(z, I, N), n, eof, e, lim, he, h2e, hlim, os, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, hfr, os2, pos2, s2, Y, hat2, hef, hO2, eY, eL, Ga.FIT([], [], os, Y, os2, pos2, total, from, hfr, eL, hat2)))
+  NKI3(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, he, h2e, hlim, hQ, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY, hat2, hef, MNKI(seen, d, Wp.win(z, I, N), n, eof, e, lim, he, h2e, hlim, os, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, hfr, os2, pos2, s2, Y, hat2, hef, hO2, eY, eL, Ga.FIT([], [], os, Y, os2, pos2, total, from, hfr, eL, hat2)))
 """)
 h4 = h3.replace("def NKI2", "def NKI3")
-h4 = re.sub(r"\) ->$", ", mn: Sigma<&2, &2, {" + MEM("Ws.KI{}") + " == Ga.mres(d, Wp.win(z, I, N), n, e, os2, pos2, s2, Ws.KI{}, Crc32.list(Crc32.list(0, D), Lk.rev_onto(Y, [])), (U32.from_nat(List.length(&2, U32, D)) + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), eof) : Rr.Rd}, _ => {U32.to_nat((pos2 - from : U32)) == Pk.lenn(Y) : Nat}>) ->", h4)
+h4 = re.sub(r"\) ->$", ", mn: Sigma<&2, &2, {" + MEM("Ws.KI{}") + " == Ga.mres(d, Wp.win(z, I, N), n, e, os2, pos2, s2, Ws.KI{}, Crc32.list(Crc32.list(0, D), Lk.rev_onto(Y, [])), (U32.from_nat(List.length(&2, U32, D)) + (pos2 - from : U32) : U32), (total + (pos2 - from : U32) : U32), eof, Rr.mem_seen(seen, (pos2 - from : U32))) : Rr.Rd}, _ => {U32.to_nat((pos2 - from : U32)) == Pk.lenn(Y) : Nat}>) ->", h4)
 w(f"""{h4} {csr("C.alive(" + MEM("Ws.KI{}") + ")")}:
   match mn:
     case (+e1, +hk):
       CSRT(KM, C.alive({MRS}), C.alive({MEM("Ws.KI{}")}), Equal.cong(Rr.Rd, Rr.Rd, x => C.alive(x), {MRS}, {MEM("Ws.KI{}")}, Equal.sym(Rr.Rd, {MEM("Ws.KI{}")}, {MRS}, e1)), {PRM},
-        (m, (({{==}}, (R4.SKI(eof, N, Ws.srd(s2), R4.IRI(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), hfn), (os2, (pos2, (s2, (done, (List.append(&2, U32, D, Lk.rev_onto(Y, [])), (o, (tl, (o2, (pad, (B, (Ws.KI{{}}, ({{==}}, ({{==}}, ({{==}}, ((hat2, (hO2, R7.INV.K(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2))), (inv2, (hpd, (hT, (hBz, (hIB, (htl, (hob, (Gx.MD(os, G, D, St.onto(done, []), hD, Y, os2, eY), (Gd.MC.crc(D, Y), (Gd.MC.cnt(D, Y, (pos2 - from : U32), hk), (hout, (gz, hm))))))))))))))))))))))))))))), ({{==}}, {{==}}))))
+        (m, (({{==}}, (R4.SKI(eof, N, Ws.srd(s2), R4.IRI(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2), hfn), (os2, (pos2, (s2, (done, (List.append(&2, U32, D, Lk.rev_onto(Y, [])), (o, (tl, (o2, (pad, (B, (Ws.KI{{}}, ({{==}}, ({{==}}, ({{==}}, ((hat2, (hO2, R7.INV.K(8n, z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2))), ({INVRE}, (hpd, (hT, (hBz, (hIB, (htl, (hob, (Gx.MD(os, G, D, St.onto(done, []), hD, Y, os2, eY), (Gd.MC.crc(D, Y), (Gd.MC.cnt(D, Y, (pos2 - from : U32), hk), (hout, (gz, hm))))))))))))))))))))))))))))), ({{==}}, {{==}}))))
 """)
 w(f"""def CSRT(+KM: R4.Km, -a: Rr.Rd, -b: Rr.Rd, +eab: {{a == b : Rr.Rd}}, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, h: {csr("a")}) -> {csr("b")}:
   %eab : {csr("_")}
   h
 """)
-smn = lambda k: f"CSRT(KM, Cold.alive({MEM(k)}), C.alive({MEM(k)}), ALQ({MEM(k)}), {PRM}, Cs2.MG(KM, {PRM}, Cold.alive({MEM(k)}), SMNX(KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, {k}, inv2, HK, HG, hO2, Y, eY)))"
+smn = lambda k: f"CSRT(KM, Cold.alive({MEM(k)}), C.alive({MEM(k)}), ALQ({MEM(k)}), {PRM}, Cs2.MG(KM, {PRM}, Cold.alive({MEM(k)}), SMNX(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, {k}, inv2, HK, HG, hO2, Y, eY)))"
 hk_ = hd.replace("def STJ2", "def NK")
 hk_ = re.sub(r"\+e2: \{SG\.seg.*? : W\.Wz\}, ", "", hk_)
 hk_ = re.sub(r"(.*?)\+k2: Ws\.Sk, ", r"\1", hk_).replace("def NK(", "def NK(k2: Ws.Sk, ")
@@ -242,15 +249,15 @@ w(f"""# by the run's stop
     case Ws.KF{{}}:
       {smn("Ws.KF{}").replace("HK", "{==}").replace("HG", "hfn")}
     case Ws.KI{{}}:
-      NKI(KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY)
+      NKI(seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY)
 """)
 n2 = hd.replace("def STJ2", "def STN2")
 w(f"""# the run's outcome taken apart
 {n2.rstrip()} {csx(SEG)}:
   +hat2 = Ga.IAT(z, I, N, eof, {TM}, Q, {F}, G, os2, pos2, s2, inv2)
-  +ep = AN.P(Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.wrap(k2, Ws.sph(s2)), Ws.slast(s2), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof)
+  +ep = AN.P(Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s2)), Arr.AR.toArr(Pk.packr(e, os2)), pos2, Ws.wrap(k2, Ws.sph(s2)), Ws.slast(s2), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, from, eof, seen)
   CSXT(KM, C.alive({MEM("k2")}), {SEG}, Equal.cong(W.Wz, Rr.Rd, w => {MEMX}, Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k2), {SGS}, Equal.sym(W.Wz, {SGS}, Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, k2), e2)), {PRM}, from,
-    (NK(k2, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY), WGE(rpos(C.alive({MEM("k2")})), pos2, from, os, Y, os2, eY, ep, hat2, hfr)))
+    (NK(k2, seen, KM, z, I, N, n, d, eof, e, lim, Q, stop, env, G, out, m, total, from, os, pos, s, done, D, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hm, hfr, os2, pos2, s2, inv2, hfn, hO2, Y, eY), WGE(rpos(C.alive({MEM("k2")})), pos2, from, os, Y, os2, eY, ep, hat2, hfr)))
 """)
 w("""def WGE(+r: U32, +pos2: U32, +from: U32, +os: List<&2, U32>, +Y: List<&2, U32>, +os2: List<&2, U32>, +eY: {os2 == Lk.lapp(Y, os) : List<&2, U32>}, +ep: {r == pos2 : U32}, +hat2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hfr: {U32.to_nat(from) == Pk.lenn(os) : Nat}) -> {Nat.is_lt(U32.to_nat(r), U32.to_nat(from)) == False{} : Bool}:
   %Equal.sym(U32, r, pos2, ep) : {Nat.is_lt(U32.to_nat(_), U32.to_nat(from)) == False{} : Bool}
@@ -360,4 +367,7 @@ w(re.sub(r"\+hf: \{eof == True\{\} : Bool\}, ", "", block(cs2, "STE")).replace("
 w("# Exported: a live step at any view\n" + t)
 for i, t in enumerate(OUT):
     OUT[i] = re.sub(r"(?<![\w.])C\.", "Cn.", t).replace("Cold.", "C.")
-write(sys.argv[1])
+# the gzip-frame lemmas not given a floor above: the run's
+sys.path.insert(0, "../../../deflate/proof")
+import mbparam  # noqa: E402
+write(sys.argv[1], lambda t, p: mbparam.consumer(t, p, FL))

@@ -201,7 +201,7 @@ def sh(name, sig, names, eqexpr):
     w(nest(names, body, 1))
     w("")
 
-sh("RM", "%s, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +h: R4.RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)" % G4,
+sh("RM", "%s, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +seen: U32, +h: R4.RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, e, lim, Q, G, out, m)" % G4,
    ["os", "pos", "s", "done", "D", "o", "tl", "o2", "pad", "B", "k", "ez"], "Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, k)")
 AB = "Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos)"
 sh("RT", "%s, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +h: R4.RT(K, zz, crc, cnt, from, d, z, I, N, n, e, lim, Q, G, out, m)" % G4,
@@ -233,8 +233,8 @@ w("""# Exported: a reader with the invariant, its status not damage, reads the
 # view's bytes (any status)
 def SH(at: Rr.At, st: Rr.Rs, %s, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, +hb: {nbad(st) == True{} : Bool}, +h: R4.RA(K, at, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)) -> %s:
   match at:
-    case Rr.AMem{}:
-      SH.RM(K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, eof, st, h)
+    case Rr.AMem{+seen}:
+      SH.RM(K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, eof, st, seen, h)
     case Rr.ATrl{}:
       SH.TS(st, K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, hb, h)
     case Rr.AHdr{}:

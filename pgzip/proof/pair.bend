@@ -185,7 +185,7 @@ def h.sl_last(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, last: Bool, +eof: Bool, 
       h.sl_hd(T, L, R, r, a, b, pos, eof, ih)
 
 # a header slice, or seg's stop, beside the other plane
-def h.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(SG.seg_pre(r, a, pos, last, lim, eof), b)) == R(SG.seg_pre(r, b, pos, last, lim, eof)) : T}:
+def h.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, a: Array<U32>, b: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.beside(SG.seg_pre(r, a, pos, last, lim, eof, 0), b)) == R(SG.seg_pre(r, b, pos, last, lim, eof, 0)) : T}:
   (br, s) = r
   match s:
     case True{}:
@@ -302,7 +302,7 @@ def x1.wcof(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, cd: P2.Cd2, +cap: U32, ih:
         case False{}:
           ih(P2.Wz2{br, o1, o2, pos, W.PHuf{hs}, last})
 
-def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o1, pos, hs, last)) : T}:
+def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o1, pos, hs, last, 0)) : T}:
   match full short:
     case True{} x:
       ih(P2.Wz2{br, o1, o2, pos, W.PFull{W.PHuf{hs}}, last})
@@ -311,7 +311,7 @@ def x1.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, 
     case False{} False{}:
       x1.codes(U32.to_nat(k), P2.Cd2{br, o1, o2, pos, last, hs, False{}}, k, T, s => L(P2.wc_of2(s)), y => R(W.wc_of(y)), s => x1.wcof(T, L, R, s, k, ih))
 
-def x1.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o1, pos, hs, last, lim)) : T}:
+def x1.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o1, pos, hs, last, lim, 0)) : T}:
   (br, bud) = r
   +b = bud
   +kr = (W.room(pos, lim) / 258 : U32)
@@ -349,11 +349,11 @@ def x1.slsto(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<
   +rr = W.room(pos, lim)
   x1.wsrun(T, L, R, U32.is_eq(rr, 0), U32.is_eq(W.min(W.min(left, rr), a), 0), W.min(W.min(left, rr), a), left, br, o1, o2, pos, last, ih)
 
-def x1.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, o1: Array<U32>, o2: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.pre2(r, o1, o2, pos, last, lim, eof)) == R(SG.seg_pre(r, o1, pos, last, lim, eof)) : T}:
-  bes1(T, L, R, SG.seg_pre(r, o1, pos, last, lim, eof), o2, ih)
+def x1.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, o1: Array<U32>, o2: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p1(z)) : T}) -> {L(P2.pre2(r, o1, o2, pos, last, lim, eof)) == R(SG.seg_pre(r, o1, pos, last, lim, eof, 0)) : T}:
+  bes1(T, L, R, SG.seg_pre(r, o1, pos, last, lim, eof, 0), o2, ih)
 
 # Exported: plane 1 of a paired segment is seg's segment on plane 1
-def SEG1(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p1(P2.seg2(fuel, z, lim, eof, stop)) == SG.seg(fuel, p1(z), lim, eof, stop) : W.Wz}:
+def SEG1(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p1(P2.seg2(fuel, z, lim, eof, stop)) == SG.seg(fuel, p1(z), lim, eof, stop, 0) : W.Wz}:
   match fuel:
     case 0n:
       {==}
@@ -369,11 +369,11 @@ def SEG1(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p1(P2.seg2
               {==}
             case W.PHead{}:
               +ls = last
-              x1.pre(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), SG.at_stop(br, ls, stop), o1, o2, pos, ls, lim, eof, z => SEG1(q, z, lim, eof, stop))
+              x1.pre(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), SG.at_stop(br, ls, stop), o1, o2, pos, ls, lim, eof, z => SEG1(q, z, lim, eof, stop))
             case W.PHuf{hs}:
-              x1.slhuf(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), W.avail(br, eof), o1, o2, pos, hs, last, lim, z => SEG1(q, z, lim, eof, stop))
+              x1.slhuf(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), W.avail(br, eof), o1, o2, pos, hs, last, lim, z => SEG1(q, z, lim, eof, stop))
             case W.PSto{left}:
-              x1.slsto(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), W.avail(br, eof), o1, o2, pos, left, last, lim, eof, z => SEG1(q, z, lim, eof, stop))
+              x1.slsto(W.Wz, z => p1(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), W.avail(br, eof), o1, o2, pos, left, last, lim, eof, z => SEG1(q, z, lim, eof, stop))
 
 # Plane 2
 # -------
@@ -478,7 +478,7 @@ def x2.wcof(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, cd: P2.Cd2, +cap: U32, ih:
         case False{}:
           ih(P2.Wz2{br, o1, o2, pos, W.PHuf{hs}, last})
 
-def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o2, pos, hs, last)) : T}:
+def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, +k: U32, br: D.Br, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.wc_run2(full, short, k, br, o1, o2, pos, hs, last)) == R(W.wc_run(full, short, False{}, k, br, o2, pos, hs, last, 0)) : T}:
   match full short:
     case True{} x:
       ih(P2.Wz2{br, o1, o2, pos, W.PFull{W.PHuf{hs}}, last})
@@ -487,7 +487,7 @@ def x2.wcrun(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, full: Bool, short: Bool, 
     case False{} False{}:
       x2.codes(U32.to_nat(k), P2.Cd2{br, o1, o2, pos, last, hs, False{}}, k, T, s => L(P2.wc_of2(s)), y => R(W.wc_of(y)), s => x2.wcof(T, L, R, s, k, ih))
 
-def x2.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o2, pos, hs, last, lim)) : T}:
+def x2.slhuf(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<U32>, o2: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.sl_huf2(r, o1, o2, pos, hs, last, lim)) == R(W.sl_huf(False{}, r, o2, pos, hs, last, lim, 0)) : T}:
   (br, bud) = r
   +b = bud
   +kr = (W.room(pos, lim) / 258 : U32)
@@ -525,11 +525,11 @@ def x2.slsto(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & U32, o1: Array<
   +rr = W.room(pos, lim)
   x2.wsrun(T, L, R, U32.is_eq(rr, 0), U32.is_eq(W.min(W.min(left, rr), a), 0), W.min(W.min(left, rr), a), left, br, o1, o2, pos, last, ih)
 
-def x2.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, o1: Array<U32>, o2: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.pre2(r, o1, o2, pos, last, lim, eof)) == R(SG.seg_pre(r, o2, pos, last, lim, eof)) : T}:
+def x2.pre(-T: Type, -L: P2.Wz2 -> T, -R: W.Wz -> T, r: D.Br & Bool, o1: Array<U32>, o2: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, ih: @z: P2.Wz2 -> {L(z) == R(p2(z)) : T}) -> {L(P2.pre2(r, o1, o2, pos, last, lim, eof)) == R(SG.seg_pre(r, o2, pos, last, lim, eof, 0)) : T}:
   h.pre(T, L, R, r, o1, o2, pos, last, lim, eof, ih)
 
 # Exported: plane 2 of a paired segment is seg's segment on plane 2
-def SEG2(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p2(P2.seg2(fuel, z, lim, eof, stop)) == SG.seg(fuel, p2(z), lim, eof, stop) : W.Wz}:
+def SEG2(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p2(P2.seg2(fuel, z, lim, eof, stop)) == SG.seg(fuel, p2(z), lim, eof, stop, 0) : W.Wz}:
   match fuel:
     case 0n:
       {==}
@@ -545,9 +545,9 @@ def SEG2(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {p2(P2.seg2
               {==}
             case W.PHead{}:
               +ls = last
-              x2.pre(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), SG.at_stop(br, ls, stop), o1, o2, pos, ls, lim, eof, z => SEG2(q, z, lim, eof, stop))
+              x2.pre(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), SG.at_stop(br, ls, stop), o1, o2, pos, ls, lim, eof, z => SEG2(q, z, lim, eof, stop))
             case W.PHuf{hs}:
-              x2.slhuf(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), W.avail(br, eof), o1, o2, pos, hs, last, lim, z => SEG2(q, z, lim, eof, stop))
+              x2.slhuf(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), W.avail(br, eof), o1, o2, pos, hs, last, lim, z => SEG2(q, z, lim, eof, stop))
             case W.PSto{left}:
-              x2.slsto(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), W.avail(br, eof), o1, o2, pos, left, last, lim, eof, z => SEG2(q, z, lim, eof, stop))
+              x2.slsto(W.Wz, z => p2(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop, 0), W.avail(br, eof), o1, o2, pos, left, last, lim, eof, z => SEG2(q, z, lim, eof, stop))
 

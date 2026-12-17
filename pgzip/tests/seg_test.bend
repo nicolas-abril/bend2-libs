@@ -126,7 +126,7 @@ def loop(fuel: Nat, a: Array<U32>, +n: U32, +bit: U32, acc: List<&2, U32>, +step
       +ac = acc
       +hist = rev(take(32768n, ac), [])
       +pos = BL.len(hist)
-      after(left(SG.seg(Wd.wfuel(n, Wd.out_lim()), SG.start_at(a, (bit >> 3n : U32), (bit .&. 7 : U32), n, Wd.put_bytes(hist, Array.new(U32, 18n, 0), 0), pos), Wd.out_lim(), True{}, (bit + (step << 3n) : U32))), pos, bit, segs, ac, ref,
+      after(left(SG.seg(Wd.wfuel(n, Wd.out_lim()), SG.start_at(a, (bit >> 3n : U32), (bit .&. 7 : U32), n, Wd.put_bytes(hist, Array.new(U32, 18n, 0), 0), pos), Wd.out_lim(), True{}, (bit + (step << 3n) : U32), 0)), pos, bit, segs, ac, ref,
         a2 => b => acc2 => loop(p, a2, n, b, acc2, step, ref, (segs + 1 : U32)))
 
 def num(m: Maybe<&2, U32>) -> U32:

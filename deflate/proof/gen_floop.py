@@ -26,6 +26,7 @@ import ./wcodes.bend as Wc
 import ./fview.bend as Fv
 import ./fout.bend as Fo
 import ./fsym.bend as Fs
+import ./wfl.bend as Mf
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 import ../../proof-kit/packed.bend as Pk
@@ -141,4 +142,5 @@ R128 = lambda V: isF(f"Nat.is_lt({bl(V)}, 128n)")
 exec(open("gen_floop2.py").read())
 for i_ in (3, 4, 5, 7):
     if __import__("os").path.exists(f"gen_floop{i_}.py"): exec(open(f"gen_floop{i_}.py").read())
-print("".join(o), end="")
+import mbparam
+print(mbparam.generic(mbparam.prog("".join(o), "floop.bend"), "floop.bend"), end="")

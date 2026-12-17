@@ -146,7 +146,7 @@ def DMODE(+z: L, +out: L, v: Gsp.Damaged<z, out>, +isb: [[Sp.is_bytes(z)]]) -> @
 # The run with the bad chunk
 # --------------------------
 
-#@ BD = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{}, eof0, Rr.RGo{}}, em, out}
+#@ BD = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{32768}, eof0, Rr.RGo{}}, em, out}
 #@ BA0 = -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>, +pos: U32, +crc0: U32, +cnt0: U32, +tot: U32, +from: U32, +eof0: Bool, +em: U32, -out: List<&1, C.Oc>, +base: U32
 #@ BAL = a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, o: Array<U32>, +pos: U32, +crc0: U32, +cnt0: U32, +tot: U32, +from: U32, +eof0: Bool, +em: U32, out: List<&1, C.Oc>, +base: U32
 #@ KQ = (((bp + base) << 3n) - cnt : U32)
@@ -155,7 +155,7 @@ def DMODE(+z: L, +out: L, v: Gsp.Damaged<z, out>, +isb: [[Sp.is_bytes(z)]]) -> @
 #@ VCE = Lb.VP(C.Ce, Lb.BE,
 #@ JL = Con{C.Jr{y, ps, c2, k, inb, eof, vs, key}, t}
 #@ OUT = Con{C.Oc{o, em, (pos - em : U32)}, out}
-#@ FC = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, Array.new(U32, 0n, 0), C.hist(), W.PHead{}, False{}}, crc0, cnt0, tot, C.hist(), Rr.AMem{}, eof0, Rr.RGo{}}, C.hist(), @@OUT}
+#@ FC = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, Array.new(U32, 0n, 0), C.hist(), W.PHead{}, False{}}, crc0, cnt0, tot, C.hist(), Rr.AMem{32768}, eof0, Rr.RGo{}}, C.hist(), @@OUT}
 #@ NXT = C.Cb{C.Ch{C.acc_pk(C.pk_loop(ps, C.POk{crc0, cnt0}), y, c2, k, tot, eof), C.hist(), @@OUT}, inb}
 # what ac_list does with a job at the chain's key
 def bad1(@@BAL, @@BJT, @@ALV, +pb: U32, +sz: Bool, +hk: {key == @@KQ : U32}, +hb: {C.pk_loop(ps, C.POk{crc0, cnt0}) == C.PBad{pb, sz} : C.Pk}) -> @@VCE C.ac_list(@@JL, C.Cb{@@BD, base}, e, fst, fuel, lim, end)):

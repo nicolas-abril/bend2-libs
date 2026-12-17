@@ -180,7 +180,7 @@ def beside(z: W.Wz, o2: Array<U32>) -> Wz2:
 
 # a block header at a boundary that is not seg's stop
 def pre2(r: D.Br & Bool, o1: Array<U32>, o2: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz2:
-  beside(SG.seg_pre(r, o1, pos, last, lim, eof), o2)
+  beside(SG.seg_pre(r, o1, pos, last, lim, eof, 0), o2)
 
 # seg.bend's seg, on both planes
 def seg2(fuel: Nat, z: Wz2, +lim: U32, +eof: Bool, +stop: U32) -> Wz2:

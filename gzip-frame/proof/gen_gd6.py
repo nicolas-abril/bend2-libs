@@ -10,8 +10,10 @@ def grab(name):
     j=i+1
     while j < len(src) and src[j].strip()!="" : j+=1
     return "\n".join(src[i:j])+"\n"
-osg=grab("OSG").replace("def OSG(","def OSGX(+xb: Nat, ").replace("Wh.GI(16n,","Wh.GI(xb,").replace("(GOKF(","(Wi.GOKF(")
-osl=grab("OSL").replace("def OSL(","def OSLX(+xb: Nat, ").replace("Ws.INV(16n,","Ws.INV(xb,").replace("(OSG(z,","(OSGX(xb, z,")
+osg=grab("OSG").replace("def OSG(+mfl: U32, +mfl2: U32, ","def OSGX(+mfl: U32, +mfl2: U32, +xb: Nat, ").replace("Wh.GI(mfl, 16n,","Wh.GI(mfl, xb,").replace("Wh.GI(mfl2, 16n,","Wh.GI(mfl2, xb,").replace("(GOKF(","(Wi.GOKF(")
+# OSLX states wdi's OSH (the history after the drop) inline
+EH='      +eH = Equal.trans(List<&2, U32>, Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(os, G),\n        Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp.assoc(Wo.tk(k, os), Wo.dp(k, os), G)),\n        Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, G), Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), os, Wo.tk.dp(k, os)))\n'
+osl=grab("OSL").replace("def OSL(+mfl: U32, +mfl2: U32, ","def OSLX(+mfl: U32, +mfl2: U32, +xb: Nat, ").replace("Ws.INV(mfl, 16n,","Ws.INV(mfl, xb,").replace("Ws.INV(mfl2, 16n,","Ws.INV(mfl2, xb,").replace("(OSG(mfl, mfl2, z,","(OSGX(mfl, mfl2, xb, z,").replace("OSH(os, G, k)","eH").replace("    case (+g, +q):\n","    case (+g, +q):\n"+EH)
 assert "16n" not in osg and "16n" not in osl
 L="List<&2, U32>"
 out=f'''# The drive's step at a full output window: helpers (law source_complete;
@@ -27,6 +29,8 @@ import ../SPEC.bend as G
 import ../drive.bend as Dr
 import ../../deflate/SPEC.bend as Sp
 import ../../deflate/wdrive.bend as Wd
+import ../../deflate/proof/wmem.bend as Mw
+import ../../deflate/proof/enhist.bend as Eh
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/stream.bend as St
 import ../../deflate/proof/reader.bend as Rd
@@ -50,7 +54,8 @@ import ../../proof-kit/nat.bend as Nt
 
 {osg}
 # Exported: the output window's oldest bytes moved to the history G keep
-# INV, given its newest k bytes, at least Q, stay (wdi's OSL, any xb)
+# INV, given its newest k bytes, at least Q, stay, at the floor mfl2
+# given the member's part for it (wdi's OSL, any xb)
 {osl}
 # The window shown
 # ----------------

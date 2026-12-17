@@ -2,7 +2,7 @@
 # Run from its directory: python3 gen_lchk.py OUT
 import sys
 
-from genlib import BL, OUT, T, chain, cong, sym, w, write
+from genlib import BL, OUT, T, chain, cong, floor, sym, w, write
 
 w("""# The chain's buffer check (par/chk.bend's bits_check) is sound: when it
 # passes on a reader at byte P with C bits in buf, buf's bits are the view's
@@ -522,4 +522,4 @@ def READY(+t: Arr.D.BT, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>,
   Equal.cong(D.Br & Bool, Cn.Ch & Bool, r => Cn.ok_rd(r, o, pos, ph, last, crc, ct, total, from, at, eof, st, em, out), Pc.bits_check(D.Br{Arr.AR.toArr(t), bp, n, buf, cnt}), (D.Br{Arr.AR.toArr(t), bp, n, buf, cnt}, okb(t, bp, buf, cnt)), BACK(t, bp, n, buf, cnt))
 """)
 
-write(sys.argv[1] if len(sys.argv) > 1 else "lchk.bend")
+write(sys.argv[1] if len(sys.argv) > 1 else "lchk.bend", floor)

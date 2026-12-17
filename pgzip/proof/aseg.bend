@@ -16,6 +16,8 @@ import ../../deflate/proof/wmodel.bend as Wm
 import ../../deflate/proof/wput.bend as Wp
 import ../../deflate/proof/wrun.bend as Wr
 import ../../deflate/proof/whuf.bend as Wh
+import ../../deflate/proof/wmem.bend as Mw
+import ../../deflate/proof/enhist.bend as Eh
 import ../../deflate/proof/wstep.bend as Ws
 import ../../deflate/proof/wview.bend as Wvw
 import ../../deflate/proof/wend.bend as Wn
@@ -153,7 +155,7 @@ def Z16(+z: List<&2, U32>) -> List<&2, Bool>:
 # after the history H (H most recent first is the window os, then the
 # dropped G), not empty, writing out2 after H. T: rest, then 16 zero
 # bytes; F: out2, most recent first.
-def ASTART(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool},
+def ASTART(+mfl: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool},
     +b: U32, +Bn: Nat, +hb: {U32.to_nat(b) == Bn : Nat}, +hB: {Nat.is_lt(1n+Bn, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +hBN: {Nat.is_lt(Bn, N) == True{} : Bool},
     +j: U32, +jn: Nat, +hj: {U32.to_nat(j) == jn : Nat}, +Cn: Nat, +hC: {Nat.add(Cn, jn) == 8n : Nat},
     +Qb: List<&2, Bool>, +hQb: {S.blen(Qb) == Ta.d8(Nat.add(I, Bn)) : Nat}, +Jb: List<&2, Bool>, +hJ: {S.blen(Jb) == jn : Nat}, +bits: List<&2, Bool>,
@@ -161,8 +163,8 @@ def ASTART(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.
     +Q: Nat, +H: List<&2, U32>, +out2: List<&2, U32>, +rest: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +hbs: {bits == S.app(St.encp(fs, ps, jn), rest) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, jn) == True{} : Bool},
     +hw: {Dc.wfg(fs, St.onto(H, []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hs: {St.sem(fs, St.onto(H, [])) == St.onto(out2, []) : List<&2, U32>},
-    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool})
-    -> Ws.INV(16n, z, I, N, eof, S.app(rest, Z16(z)), Q, St.onto(out2, []), G, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps)):
+    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hm: {Mw.mwm(Wm.MH{jn, fs, ps}, os, mfl, Q) == True{} : Bool})
+    -> Ws.INV(mfl, 16n, z, I, N, eof, S.app(rest, Z16(z)), Q, St.onto(out2, []), G, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps)):
   +rs = Lk.rev_onto(z, [])
   +Pn = Nat.add(I, Bn)
   +x = Pk.Sp(Wp.win(z, I, N), Bn)
@@ -195,7 +197,7 @@ def ASTART(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +hzI: {Nat.is_lt(Pk.
     Equal.trans(Nat, Dc.r8(Nat.add(X, 128n)), Dc.r8(Nat.add(Nat.mul(16n, 8n), X)), 0n, Equal.cong(Nat, Nat, y => Dc.r8(y), Nat.add(X, 128n), Nat.add(128n, X), Arr.C4.Nat.add_comm(X, 128n)),
       Equal.trans(Nat, Dc.r8(Nat.add(Nat.mul(16n, 8n), X)), Dc.r8(X), 0n, Dc.r8.m8(16n, X), a0)))
   +hPX = Equal.cong(Bool, Bool, c => Dc.beq(False{}, c), Dc.isnilF(fs), False{}, hne)
-  (((ri, (hP, (hV, (hpos, (hg, (hW, hS)))))), (hps, (hal, hPX))))
+  (((ri, (hP, (hV, (hpos, (hg, (Eh.and.tt(Dc.wfg(fs, Lk.lapp(os, G), Q), Mw.mwm(Wm.MH{jn, fs, ps}, os, mfl, Q), hW, hm), hS)))))), (hps, (hal, hPX))))
 
 def LTT(+a: Nat, +b: Nat, +c: Nat, +h1: {Nat.is_lt(a, b) == True{} : Bool}, +h2: {Nat.is_lt(b, c) == True{} : Bool}) -> {Nat.is_lt(a, c) == True{} : Bool}:
   Nt.lelt(a, b, c, Nt.lt.le1(a, b, h1), h2)
@@ -223,7 +225,7 @@ def ENB(eof: Bool, +N: Nat, +B: Nat, +h: {Nat.is_lt(Wr.ew(16n, eof, N), B) == Tr
 # os, most recent first, then G), the code's segment (seg, with wdrive's
 # fuel) keeps the invariant for the rest of the blocks and stops: at the
 # stream's end, at a boundary at or past stop, full, or short of input.
-def AM(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(16n, eof, N), Lk.Bd(d)) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, +hN64: {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +stop: U32,
+def AM(+mfl: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(16n, eof, N), Lk.Bd(d)) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}, +hN64: {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +stop: U32,
     +b: U32, +Bn: Nat, +hb: {U32.to_nat(b) == Bn : Nat}, +hBN: {Nat.is_lt(Bn, N) == True{} : Bool},
     +j: U32, +jn: Nat, +hj: {U32.to_nat(j) == jn : Nat}, +Cn: Nat, +hC: {Nat.add(Cn, jn) == 8n : Nat},
     +Qb: List<&2, Bool>, +hQb: {S.blen(Qb) == Ta.d8(Nat.add(I, Bn)) : Nat}, +Jb: List<&2, Bool>, +hJ: {S.blen(Jb) == jn : Nat}, +bits: List<&2, Bool>,
@@ -231,17 +233,17 @@ def AM(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e: Na
     +H: List<&2, U32>, +out2: List<&2, U32>, +rest: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +hbs: {bits == S.app(St.encp(fs, ps, jn), rest) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, jn) == True{} : Bool},
     +hw: {Dc.wfg(fs, St.onto(H, []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hs: {St.sem(fs, St.onto(H, [])) == St.onto(out2, []) : List<&2, U32>},
-    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
+    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hm: {Mw.mwm(Wm.MH{jn, fs, ps}, os, mfl, Q) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(mfl, 16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop, mfl), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
   +hNd = ENB(eof, N, Lk.Bd(d), hEd)
   +h32 = LTT(N, Lk.Bd(d), Arr.C4.Nat.up(32n, 1n), hNd, Lk.Bd.lt(d, h2))
   +hB = Nt.lelt(1n+Bn, N, Arr.C4.Nat.up(32n, 1n), hBN, h32)
-  +inv = ASTART(z, I, N, eof, hzI, b, Bn, hb, hB, hBN, j, jn, hj, Cn, hC, Qb, hQb, Jb, hJ, bits, hz, Q, H, out2, rest, fs, ps, hbs, hps, hw, hne, hs, os, G, eH, pos, hpos, hg)
+  +inv = ASTART(mfl, z, I, N, eof, hzI, b, Bn, hb, hB, hBN, j, jn, hj, Cn, hC, Qb, hQb, Jb, hJ, bits, hz, Q, H, out2, rest, fs, ps, hbs, hps, hw, hne, hs, os, G, eH, pos, hpos, hg, hm)
   +s0 = sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps)
-  +hf = Wv.VB(16n, {==}, z, I, N, eof, n, hn, lim, Ws.srd(s0), Ws.INV.R(16n, z, I, N, eof, S.app(rest, Z16(z)), Q, St.onto(out2, []), os, G, pos, s0, inv))
+  +hf = Wv.VB(16n, {==}, z, I, N, eof, n, hn, lim, Ws.srd(s0), Ws.INV.R(mfl, 16n, z, I, N, eof, S.app(rest, Z16(z)), Q, St.onto(out2, []), os, G, pos, s0, inv))
   +hT = Wf.RWL(S.blen(S.app(rest, Z16(z))), Nat.add(S.blen(rest), S.blen(Z16(z))), 128n, False{}, Ta.blen.app(rest, Z16(z)), Lk.ge.addl(S.blen(rest), S.blen(Z16(z)), 128n, {==}))
-  +rn = Sg.SEG(Wd.wfuel(n, lim), 16n, {==}, z, I, N, n, d, eof, e, lim, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, s0, inv, hO, hf)
-  Sg.RQT(16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop), SG.seg(Wd.wfuel(n, lim), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps), Ws.KL{}), lim, eof, stop),
-    Equal.cong(W.Wz, W.Wz, w => SG.seg(Wd.wfuel(n, lim), w, lim, eof, stop), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps), Ws.KL{}), STA(z, I, N, n, d, hd, hNd, e, os, pos, b, Bn, hb, hBN, j, jn, Cn, fs, ps)),
+  +rn = Sg.SEG(mfl, Wd.wfuel(n, lim), 16n, {==}, z, I, N, n, d, eof, e, lim, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, s0, inv, hO, hf)
+  Sg.RQT(mfl, 16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop, mfl), SG.seg(Wd.wfuel(n, lim), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps), Ws.KL{}), lim, eof, stop, mfl),
+    Equal.cong(W.Wz, W.Wz, w => SG.seg(Wd.wfuel(n, lim), w, lim, eof, stop, mfl), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, sh0(z, I, N, b, Bn, j, jn, Cn, fs, ps), Ws.KL{}), STA(z, I, N, n, d, hd, hNd, e, os, pos, b, Bn, hb, hBN, j, jn, Cn, fs, ps)),
     z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, os, ([], {==}), rn)
 
 # lemma A with the model of the SPEC blocks (cs11's blocks.ct) given
@@ -251,7 +253,7 @@ def ASPEC.go(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, 
     +Qb: List<&2, Bool>, +hQb: {S.blen(Qb) == Ta.d8(Nat.add(I, Bn)) : Nat}, +Jb: List<&2, Bool>, +hJ: {S.blen(Jb) == jn : Nat}, +bits: List<&2, Bool>,
     +hz: {S.bbits(z) == S.app(Qb, S.app(Jb, bits)) : List<&2, Bool>},
     +H: List<&2, U32>, +out2: List<&2, U32>, +rest: List<&2, Bool>, +kd: Sp.Blocks<H, bits, out2, rest>,
-    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +r: C11.BsTy(jn, Q, H, bits, out2, rest)) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
+    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +r: C11.BsTy(jn, Q, H, bits, out2, rest)) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(0, 16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop, 0), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
   match r:
     case (+fs, +r1):
       match r1:
@@ -264,7 +266,7 @@ def ASPEC.go(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, 
                     case (+hw, +r5):
                       match r5:
                         case (+hne, +hs):
-                          AM(z, I, N, n, d, eof, e, lim, Q, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, b, Bn, hb, hBN, j, jn, hj, Cn, hC, Qb, hQb, Jb, hJ, bits, hz, H, out2, rest, fs, ps, hbs, hps, hw, hne, hs, os, G, eH, pos, hpos, hg, hO)
+                          AM(0, z, I, N, n, d, eof, e, lim, Q, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, b, Bn, hb, hBN, j, jn, hj, Cn, hC, Qb, hQb, Jb, hJ, bits, hz, H, out2, rest, fs, ps, hbs, hps, hw, hne, hs, os, G, eH, pos, hpos, hg, Wh.MW0(Wm.MH{jn, fs, ps}, os, G, Q, hQ, hg, Equal.trans(Bool, Dc.wfg(fs, Lk.lapp(os, G), Q), Dc.wfg(fs, St.onto(H, []), Q), True{}, Equal.cong(List<&2, U32>, Bool, h => Dc.wfg(fs, h, Q), Lk.lapp(os, G), St.onto(H, []), Equal.sym(List<&2, U32>, St.onto(H, []), Lk.lapp(os, G), eH)), hw)), hO)
 
 
 # Exported: lemma A (PAR-PLAN.md 3). z's input window z[I, I + N) holds a
@@ -281,6 +283,6 @@ def ASPEC(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +e:
     +Qb: List<&2, Bool>, +hQb: {S.blen(Qb) == Ta.d8(Nat.add(I, Bn)) : Nat}, +Jb: List<&2, Bool>, +hJ: {S.blen(Jb) == jn : Nat}, +bits: List<&2, Bool>,
     +hz: {S.bbits(z) == S.app(Qb, S.app(Jb, bits)) : List<&2, Bool>},
     +H: List<&2, U32>, +out2: List<&2, U32>, +rest: List<&2, Bool>, +kd: Sp.Blocks<H, bits, out2, rest>,
-    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
+    +os: List<&2, U32>, +G: List<&2, U32>, +eH: {St.onto(H, []) == Lk.lapp(os, G) : List<&2, U32>}, +pos: U32, +hpos: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(0, 16n, SG.seg(Wd.wfuel(n, lim), SG.start_at(Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), b, j, n, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, eof, stop, 0), z, I, N, n, d, eof, e, Q, S.app(rest, Z16(z)), St.onto(out2, []), G, lim, stop, os, y)>:
   +hal = AL0(z, Nat.add(I, Bn), jn, Qb, hQb, Jb, hJ, bits, hz)
   ASPEC.go(z, I, N, n, d, eof, e, lim, Q, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, b, Bn, hb, hBN, j, jn, hj, Cn, hC, Qb, hQb, Jb, hJ, bits, hz, H, out2, rest, kd, os, G, eH, pos, hpos, hg, hO, C11.blocks.ct(1n+C11.bsz(H, bits, out2, rest, kd), jn, Q, hQ, H, bits, out2, rest, hal, kd, Lk.lt.self(C11.bsz(H, bits, out2, rest, kd))))

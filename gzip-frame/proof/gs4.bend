@@ -13,8 +13,8 @@
 #   the header CRC16's check, carried from crc and cnt over X (ghs's hcs),
 #   flags nothing (RTF's TGood; or, in a run whose damage that is, it
 #   flags the member, TBad); a dead status keeps nothing (RSS);
-# - RM (AMem): wstep's snapshot s with INV over the tail TM(pad, z from B,
-#   z) (B the trailer's absolute byte), the member's output so far D (os
+# - RM (AMem{seen}): wstep's snapshot s with INV over the tail TM(pad, z
+#   from B, z), at the floor mem_floor(pos, seen) (gmf.bend) (B the trailer's absolute byte), the member's output so far D (os
 #   ++ G == D over done), the CRC register and count D's;
 # - RT (ATrl): at window byte P, the trailer of o then tl, the CRC register
 #   and count o's, os ++ G == o over done.
@@ -422,7 +422,7 @@ def SND(+K: Km, +hk: {isok(K) == True{} : Bool}, +eof: Bool, +hef: {eof == True{
   h
 
 # Exported: INV's reader is well formed
-def IRI(+xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +h: Ws.INV(xb, z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Hb.rinv(Ws.srd(s)) == True{} : Bool}:
+def IRI(+mfl: U32, +xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +h: Ws.INV(mfl, xb, z, I, N, eof, T, Q, F, G, os, pos, s)) -> {Hb.rinv(Ws.srd(s)) == True{} : Bool}:
   match h:
     case (+g, +q):
       match g:
@@ -443,7 +443,7 @@ def SKI(+eof: Bool, +N: Nat, +r: Hb.RS, +hri: {Hb.rinv(r) == True{} : Bool}, +kf
 
 # AMem (the snapshot's stop k: KL live, KF the window full, KI the input
 # short)
-def RM(+K: Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
+def RM(+K: Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +seen: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
   Sigma<&2, &2, List<&2, U32>, os => Sigma<&2, &2, U32, pos => Sigma<&2, &2, Ws.Sp, s => Sigma<&2, &2, List<&2, U32>, done => Sigma<&2, &2, List<&2, U32>, D =>
   Sigma<&2, &2, List<&2, U32>, o => Sigma<&2, &2, List<&2, U32>, tl => Sigma<&2, &2, List<&2, U32>, o2 => Sigma<&2, &2, List<&2, Bool>, pad => Sigma<&2, &2, Nat, B =>
   Sigma<&2, &2, Ws.Sk, k =>
@@ -451,7 +451,7 @@ def RM(+K: Km, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr
   Sigma<&2, &2, {ks(k) == st : Rr.Rs}, _ =>
   Sigma<&2, &2, {from == pos : U32}, _ =>
   Sigma<&2, &2, OW(os, pos, G, lim, Q), _ =>
-  Sigma<&2, &2, Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s), _ =>
+  Sigma<&2, &2, Ws.INV(Rr.mem_floor(pos, seen), 8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s), _ =>
   Sigma<&2, &2, {Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}, _ =>
   Sigma<&2, &2, {Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n) == False{} : Bool}, _ =>
   Sigma<&2, &2, {Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}, _ =>
@@ -544,8 +544,8 @@ def IBK(+K: Km, +hk: {isbh(K) == True{} : Bool}) -> {Bool.not(isok(K)) == True{}
 # by the reader's place
 def RA(+K: Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat) -> Data:
   match at:
-    case Rr.AMem{}:
-      RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)
+    case Rr.AMem{+seen}:
+      RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, e, lim, Q, G, out, m)
     case Rr.ATrl{}:
       RTS(K, st, zz, crc, cnt, from, d, z, I, N, n, e, lim, Q, G, out, m)
     case Rr.AHdr{}:

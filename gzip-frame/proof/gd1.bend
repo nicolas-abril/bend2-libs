@@ -70,15 +70,15 @@ def akat(+ak: AK) -> Rr.At:
 
 type RX is Data:
   XB{p: U32, os: List<&2, U32>, pos: U32, crc: U32, cnt: U32, total: U32, from: U32, ak: AK, eof: Bool}
-  XM{os: List<&2, U32>, pos: U32, s: Ws.Sp, crc: U32, cnt: U32, total: U32, from: U32, eof: Bool}
+  XM{os: List<&2, U32>, pos: U32, s: Ws.Sp, crc: U32, cnt: U32, total: U32, from: U32, eof: Bool, seen: U32}
 
 # Exported: the reader x describes, on the input window z's N bytes from I
 def mk(+x: RX, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat) -> Rr.Rd:
   match x:
     case XB{+p, +os, +pos, +crc, +cnt, +total, +from, +ak, +eof}:
       Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), crc, cnt, total, from, akat(ak), eof, Rr.RGo{}}
-    case XM{+os, +pos, +s, +crc, +cnt, +total, +from, +eof}:
-      Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), crc, cnt, total, from, Rr.AMem{}, eof, Rr.RGo{}}
+    case XM{+os, +pos, +s, +crc, +cnt, +total, +from, +eof, +seen}:
+      Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), crc, cnt, total, from, Rr.AMem{seen}, eof, Rr.RGo{}}
 
 # what the drive ends with, by the run's mode: read out (KOk), damage
 def fin(+KM: R4.Km, +out: List<&2, U32>, v: Dr.Dv) -> Bool:

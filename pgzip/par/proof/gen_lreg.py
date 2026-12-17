@@ -47,4 +47,8 @@ t = re.sub(r'\[\[(.*?)\]\]', r'{\1 == True{} : Bool}', t)
 t = re.sub(r'\[!(.*?)!\]', r'{\1 == False{} : Bool}', t)
 t = t.replace('@WN', 'Wp.win(z, I, N)').replace('@A(', 'Arr.AR.toArr(')
 t = re.sub(r'(?<![\w.])L(?![\w.{])', 'List<&2, U32>', t)
-open(sys.argv[2], 'w').write(t)
+# the lanes' regions run at floor 0 (their copies are not checked against
+# the member's start: PAR-PLAN.md's open item): every lemma's floor 0
+sys.path.insert(0, os.path.join(here, '../../../deflate/proof'))
+import mbparam
+open(sys.argv[2], 'w').write(mbparam.consumer(t, sys.argv[2], '0'))

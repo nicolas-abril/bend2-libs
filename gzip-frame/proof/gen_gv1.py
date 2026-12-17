@@ -146,7 +146,7 @@ out+=byte_place("PL.s","the header scan (gs4's RS)", "R4.RS(K, zz, from, fl, hq,
   ["+P","+p","+os","+pos","+done","+X","+R","+o","+tl","+o2","+hzz","+hfrom","+hp","+hP","ow","rest"], "+fl: U32, -hq: Rr.Hp, ")
 out+=f'''
 # a member's data (gs4's RM; wstep's wz, any stop)
-def PL.m({RAp}, +eof: Bool, -st: Rr.Rs, h: R4.RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, 18n, lim, Q, G, out, m))
+def PL.m(+seen: U32, {RAp}, +eof: Bool, -st: Rr.Rs, h: R4.RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, 18n, lim, Q, G, out, m))
     -> {WOK}:
 '''
 out+=destr("h", ["+os","+pos","+s","+done","+D","+o","+tl","+o2","+pad","+B","+k","+hzz","+hks","+hfrom","ow","rest"], "  ",
@@ -164,8 +164,8 @@ out+=f'''
 def PL({RAp.replace("-zz: Wn.Wz, ","at: Rr.At, -zz: Wn.Wz, ")}, +eof: Bool, st: Rr.Rs, ra: R4.RA(K, at, zz, crc, cnt, from, eof, st, d, z, I, N, n, 18n, lim, Q, G, out, m), +hst: {{isfd(st) == True{{}} : Bool}})
     -> {WOK}:
   match at:
-    case Rr.AMem{{}}:
-      PL.m({RAa}, eof, st, ra)
+    case Rr.AMem{{+seen}}:
+      PL.m(seen, {RAa}, eof, st, ra)
     case Rr.ATrl{{}}:
 {stsplit("      ", f"PL.t({RAa}, ra)", "ra")}    case Rr.AHdr{{}}:
       PL.h({RAa}, False{{}}, ra)

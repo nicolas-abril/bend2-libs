@@ -194,7 +194,7 @@ def HDR(last: Bool, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.B
     case False{}, (br, +b):
       slhead(U32.is_le(D.pick(eof, 1, 1024), b), T, e, os, lim, br, to, pos, c)
 
-def pre(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & Bool, +to: Arr.D.BT, +pos: U32, +last: Bool, +eof: Bool, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, SG.seg_pre(r, Arr.AR.toArr(to), pos, last, lim, eof)>:
+def pre(+T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, r: D.Br & Bool, +to: Arr.D.BT, +pos: U32, +last: Bool, +eof: Bool, c: Fl.OC<T, e, os, lim, to, pos>) -> Fg.ZR<T, e, os, lim, SG.seg_pre(r, Arr.AR.toArr(to), pos, last, lim, eof, 0)>:
   match r:
     case (br, True{}):
       Fg.PHW(T, e, os, lim, br, Tb.ANYB(br), Fg.QF{Fg.QH{}}, {==}, Arr.AR.toArr(to), to, {==}, pos, last, c)
@@ -211,7 +211,7 @@ def SEG(fuel: Nat, +T: Arr.D.BT, +e: Nat, +os: List<&2, U32>, +lim: U32, +cc: Fl
       h
     case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QH{}, +last}, +q, +hz, +c}:
       %q : Fg.ZR<T, e, os, lim, P.seg(1n+p, _, lim, eof, stop)>
-      SEG(p, T, e, os, lim, cc, he, h2, hL, SG.seg_pre(SG.at_stop(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, last, stop), Arr.AR.toArr(to), pos, last, lim, eof), eof, stop, pre(T, e, os, lim, SG.at_stop(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, last, stop), to, pos, last, eof, c))
+      SEG(p, T, e, os, lim, cc, he, h2, hL, SG.seg_pre(SG.at_stop(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, last, stop), Arr.AR.toArr(to), pos, last, lim, eof, 0), eof, stop, pre(T, e, os, lim, SG.at_stop(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, last, stop), to, pos, last, eof, c))
     case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QU{+t1, +t2, +t3, +t4, +t5, +t6}, +last}, +q, +hz, +c}:
       %q : Fg.ZR<T, e, os, lim, P.seg(1n+p, _, lim, eof, stop)>
       SEG(p, T, e, os, lim, cc, he, h2, hL, P.sl_huf(W.avail(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, eof), Arr.AR.toArr(to), pos, D.Hs{D.Huf{Arr.AR.toArr(t1), Arr.AR.toArr(t2), Arr.AR.toArr(t3)}, D.Huf{Arr.AR.toArr(t4), Arr.AR.toArr(t5), Arr.AR.toArr(t6)}}, last, lim), eof, stop, Fg.SHUF(T, e, os, lim, cc, W.avail(D.Br{Arr.AR.toArr(ta), ip, n, buf, cnt}, eof), t1, t2, t3, t4, t5, t6, Arr.BP.and.l(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), Arr.BP.and.r(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), to, pos, last, c))

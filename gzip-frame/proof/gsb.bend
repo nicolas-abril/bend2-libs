@@ -29,6 +29,8 @@ import ../../deflate/proof/wput.bend as Wp
 import ../../deflate/proof/wstep.bend as Ws
 import ../../deflate/proof/wtop.bend as Wt
 import ../../deflate/proof/wfill.bend as Wf
+import ../../deflate/proof/wmem.bend as Mw
+import ../../deflate/proof/enhist.bend as Eh
 import ../../byte-words/lists.bend as BL
 import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
@@ -120,15 +122,16 @@ def MT(+pad: List<&2, Bool>, +after: List<&2, U32>, +z: List<&2, U32>, +hA64: {N
   +h1 = Wf.RWL(S.blen(S.app(A, Tz)), Nat.add(64n, S.blen(A)), 128n, False{}, eL, hA64)
   Wf.RWL(S.blen(TM(pad, after, z)), Nat.add(S.blen(pad), S.blen(S.app(A, Tz))), 128n, False{}, Ta.blen.app(pad, S.app(A, Tz)), Lk.ge.addl(S.blen(pad), S.blen(S.app(A, Tz)), 128n, h1))
 
-# Exported: the member's start snapshot has INV
-def MS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Qt: Nat, +q: U32, +hq: {U32.to_nat(q) == Qt : Nat}, +hQN: {Nat.is_lt(N, Qt) == False{} : Bool},
+# Exported: the member's start snapshot has INV, at any floor mfl in the
+# window (the member's part: no bytes yet)
+def MS(+mfl: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Qt: Nat, +q: U32, +hq: {U32.to_nat(q) == Qt : Nat}, +hQN: {Nat.is_lt(N, Qt) == False{} : Bool},
     +hPz: {Nat.is_lt(Pk.lenn(z), Nat.add(I, Qt)) == False{} : Bool}, +rest: List<&2, U32>, +hr: {List.drop(&2, U32, z, Nat.add(I, Qt)) == rest : List<&2, U32>},
     +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, rest, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>},
     +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +Q: Nat, +hw: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
     +after: List<&2, U32>, +ht: {after == List.drop(&2, U32, rest, n0) : List<&2, U32>},
     +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool},
-    +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>})
-    -> Ws.INV(8n, z, I, N, eof, TM(pad, after, z), Q, F, G, os, pos, Ws.SH{Hb.RS{q, 0, 0, Qt, 0n}, 0n, fs, ps, False{}}):
+    +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +hge: {Nat.is_lt(Pk.lenn(os), U32.to_nat(mfl)) == False{} : Bool})
+    -> Ws.INV(mfl, 8n, z, I, N, eof, TM(pad, after, z), Q, F, G, os, pos, Ws.SH{Hb.RS{q, 0, 0, Qt, 0n}, 0n, fs, ps, False{}}):
   +Pn = Nat.add(I, Qt)
   +T = TM(pad, after, z)
   +E = St.encp(fs, ps, 0n)
@@ -143,4 +146,4 @@ def MS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Qt: Nat, +q: U32, +hq: 
         Equal.trans(Nat, Dc.r8(X8), Dc.r8(Nat.add(X8, 0n)), 0n, Equal.cong(Nat, Nat, x => Dc.r8(x), X8, Nat.add(X8, 0n), Equal.sym(Nat, Nat.add(X8, 0n), X8, Arr.C4.Nat.add_zero(X8))), Dc.r8.m8(Nat.sub(Nat.add(Pk.lenn(z), 8n), Pn), 0n)))))
   +hwH = Gw1.wfg.mono(fs, [], Lk.lapp(os, G), Q, hw)
   +px = Equal.cong(Bool, Bool, b => Dc.beq(False{}, b), Dc.isnilF(fs), False{}, hne)
-  (((hi2, (Wt.ANDF(Bool.not(eof), Nat.is_lt(N, Qt), hQN), (hV, (hat, (hg, (hwH, hsF)))))), (hps, (hr8, px))))
+  (((hi2, (Wt.ANDF(Bool.not(eof), Nat.is_lt(N, Qt), hQN), (hV, (hat, (hg, (Eh.and.tt(Wm.mwf(Wm.MH{0n, fs, ps}, Lk.lapp(os, G), Q), Mw.mwm(Wm.MH{0n, fs, ps}, os, mfl, Q), hwH, Mw.MWM.nil(Wm.MH{0n, fs, ps}, os, mfl, Q, hw, hge)), hsF)))))), (hps, (hr8, px))))

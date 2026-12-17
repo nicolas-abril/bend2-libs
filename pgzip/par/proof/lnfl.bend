@@ -105,12 +105,12 @@ def NPA(r: Rr.Rd, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32,
         case Rr.RBadData{}:
           NPRD0(Rr.Rd{zz, crc, cnt, total, from, at, eof, Rr.RBadData{}}, em, oc, lim, e, stop, base, {==})
 
-def NPSM(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{C.seg_mem(z, crc, cnt, total, from, lim, eof, sj), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
+def NPSM(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32, +seen: U32, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{C.seg_mem(z, crc, cnt, total, from, lim, eof, sj, seen), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match z:
     case W.Wz{br, out, +pos, ph, last}:
       match br:
         case D.Br{a, +bp, +n, buf, +bc}:
-          NPA(Rr.mem_new(SG.seg(Rr.fuel(n, lim), W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, ph, last}, lim, eof, sj), crc, cnt, total, from, eof), em, oc, lim, e, stop, base)
+          NPA(Rr.mem_new(SG.seg(Rr.fuel(n, lim), W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, ph, last}, lim, eof, sj, Rr.mem_floor(from, seen)), crc, cnt, total, from, eof, seen), em, oc, lim, e, stop, base)
 
 def TRCO(ok: Bool, a: Array<U32>, out: Array<U32>, +x: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.tr_crc_ok(ok, a, out, x, pos, n, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match ok:
@@ -155,7 +155,7 @@ def HDHC(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n:
     case (a, ok):
       match ok:
         case True{}:
-          NPRD0(Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}, em, oc, lim, e, stop, base, {==})
+          NPRD0(Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}}, em, oc, lim, e, stop, base, {==})
         case False{}:
           NPRD0(Rr.Rd{Rr.at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, Rr.RBadData{}}, em, oc, lim, e, stop, base, {==})
 
@@ -206,7 +206,7 @@ def STH(z: W.Wz, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hok: {nf(ok) ==
 def SCO(ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.sc_ok(ok, a, out, q, pos, n, flg, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match ok:
     case True{}:
-      NPRD0(Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}}, em, oc, lim, e, stop, base, {==})
+      NPRD0(Rr.Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}}, em, oc, lim, e, stop, base, {==})
     case False{}:
       NPRD0(Rr.Rd{Rr.at_byte(a, q, n, out, pos), 0, 0, total, pos, Rr.AScan{flg, Rr.HEnd{}}, eof, Rr.RIn{}}, em, oc, lim, e, stop, base, {==})
 
@@ -240,8 +240,8 @@ def STS(z: W.Wz, +flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +eof:
 
 def NPJ(at: Rr.At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +sj: U32, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{C.stepj(at, z, crc, cnt, total, from, lim, eof, sj), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match at:
-    case Rr.AMem{}:
-      NPSM(z, crc, cnt, total, from, eof, sj, em, oc, lim, e, stop, base)
+    case Rr.AMem{+seen}:
+      NPSM(z, crc, cnt, total, from, eof, sj, seen, em, oc, lim, e, stop, base)
     case Rr.ATrl{}:
       STL(z, crc, cnt, total, eof, em, oc, lim, e, stop, base)
     case Rr.AHdr{}:

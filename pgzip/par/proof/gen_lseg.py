@@ -55,6 +55,9 @@ for s in ['{SH1}', '{SVAL["SU"]}', '{SVAL["SS"]}']:
     sub("R(fp, {CAS}, os, pos, " + s, "R(fp, {CAS}, os, pos, Ga, hGa, hB, " + s)
 sub("{CAS}, os, pos, r, o", "{CAS}, os, pos, Ga, hGa, hB, r, o")
 sub("(Ws.Rr{{os, pos, Ws.SE{{r, o, ps}}, Ws.KL{{}}}}, ({{==}}, (hI", "(Ws.Rr{{os, pos, Ws.SE{{r, o, ps}}, Ws.KL{{}}}}, ((Ga, ({{==}}, hGa)), (hI")
+# the lanes' seg starts each slice at floor 0 (SG.seg_pre(..., 0)): every
+# lemma at floor 0
+sub('sys.stdout.write(mbparam.generic(mbparam.prog("".join(out), _P), _P))', 'sys.stdout.write(mbparam.consumer(mbparam.prog("".join(out), _P, "0"), _P, "0"))')
 # the head
 i, j = GS.index('w(f"""# Lemma A'), GS.index("# The stop\n# --------")
 H = '''w(f"""# A segment on lanes (seg.bend's seg) against the model: pgzip/proof/seg.bend's

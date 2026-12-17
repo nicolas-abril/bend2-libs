@@ -151,7 +151,7 @@ def mb_ok(ok: Bool, a: Array<U32>, +e: U32, +q: U32, +n: U32, +end: Bool, +crc: 
 
 def in_data(at: Rr.At) -> Bool:
   match at:
-    case Rr.AMem{}:
+    case Rr.AMem{seen}:
       True{}
     case r:
       False{}
@@ -392,19 +392,19 @@ def alive(r: Rr.Rd) -> Rr.Rd:
 
 # reader.bend's st_mem with seg.bend's run: to the first block boundary at
 # or past bit stop of the input
-def seg_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32) -> Rr.Rd:
+def seg_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32, +seen: U32) -> Rr.Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       match br:
         case D.Br{a, bp, n, buf, bc}:
           +nn = n
-          alive(Rr.mem_new(SG.seg(Rr.fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof, stop), crc, cnt, total, from, eof))
+          alive(Rr.mem_new(SG.seg(Rr.fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof, stop, Rr.mem_floor(from, seen)), crc, cnt, total, from, eof, seen))
 
 # one step of the reader, a member's data decoded to the stop
 def stepj(at: Rr.At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +stop: U32) -> Rr.Rd:
   match at:
-    case Rr.AMem{}:
-      seg_mem(z, crc, cnt, total, from, lim, eof, stop)
+    case Rr.AMem{seen}:
+      seg_mem(z, crc, cnt, total, from, lim, eof, stop, seen)
     case Rr.ATrl{}:
       Rr.st_trl(z, crc, cnt, total, eof)
     case Rr.AHdr{}:
@@ -431,8 +431,8 @@ def in_mem(+at: Bool, ph: W.Ph) -> W.Ph & Bool:
 
 def is_mem(at: Rr.At) -> Rr.At & Bool:
   match at:
-    case Rr.AMem{}:
-      (Rr.AMem{}, True{})
+    case Rr.AMem{seen}:
+      (Rr.AMem{seen}, True{})
     case r:
       (r, False{})
 
@@ -519,10 +519,12 @@ def ph_full(ph: W.Ph) -> W.Ph:
     case W.PSto{l}:
       W.PFull{W.PSto{l}}
 
+# (a region's own copies are not checked against its member's start, so
+# the member is taken as 32 KiB along: no later copy is checked either)
 def acc_rd(y: W.Wz, +c2: U32, +k: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rr.Rd:
   match y:
     case W.Wz{br, o, +pos, ph, last}:
-      alive(Rr.mem_ph(ph_full(ph), br, o, pos, last, Cm.comb(crc, c2, k), (cnt + k : U32), (total + (pos - hist()) : U32), eof))
+      alive(Rr.mem_ph(ph_full(ph), br, o, pos, last, Cm.comb(crc, c2, k), (cnt + k : U32), (total + (pos - hist()) : U32), eof, 32768))
 
 # the members that end in the region checked against their trailers, as
 # reader.bend's trailer check does (the count, then the CRC): the CRC and

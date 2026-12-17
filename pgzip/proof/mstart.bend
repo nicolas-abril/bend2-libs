@@ -31,6 +31,8 @@ import ../../proof-kit/lists.bend as Lk
 import ../../proof-kit/packed.bend as Pk
 import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
+import ../../deflate/proof/wmodel.bend as Wm
+import ../../deflate/proof/whuf.bend as Wh
 
 def TKL(+z: List<&2, U32>, +m: Nat, +h: {Nat.is_lt(Pk.lenn(z), m) == False{} : Bool}) -> {Pk.lenn(List.take(&2, U32, z, m)) == m : Nat}:
   match z m:
@@ -55,7 +57,7 @@ def MS(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Q: Nat, +W: List<&2, U3
   Sigma<&2, &2, {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, _ =>
   Sigma<&2, &2, {tail == List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n) : List<&2, U32>}, _ =>
   Sigma<&2, &2, {Nat.is_lt(S.blen(tailT(z, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n, pad)), 128n) == False{} : Bool}, _ =>
-  Ws.INV(16n, z, I, N, eof, tailT(z, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n, pad), Q, St.onto(List.append(&2, U32, W, out), []), [], St.onto(W, []), pos, Ws.SH{As.r0(b, U32.to_nat(b), 0, U32.to_nat((8 - 0 : U32)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(b))), 0n, fs, ps, False{}})>>>>>>>
+  Ws.INV(0, 16n, z, I, N, eof, tailT(z, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n, pad), Q, St.onto(List.append(&2, U32, W, out), []), [], St.onto(W, []), pos, Ws.SH{As.r0(b, U32.to_nat(b), 0, U32.to_nat((8 - 0 : U32)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(b))), 0n, fs, ps, False{}})>>>>>>>
 
 def MS.go(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hNu: {Nat.is_lt(N, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +W: List<&2, U32>, +K: Nat, +hWl: {List.length(&2, U32, W) == K : Nat}, +out: List<&2, U32>, +tail: List<&2, U32>, +b: U32, +hbn: {Nat.is_lt(U32.to_nat(b), N) == True{} : Bool}, +pos: U32, +hpos: {U32.to_nat(pos) == K : Nat}, +n: Nat, +pad: List<&2, Bool>, +hp: {Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{} : Bool}, +ht: {tail == List.drop(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n) : List<&2, U32>},
     +r: C11.BsTy(0n, Q, W, Sp.bits_of(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), List.append(&2, U32, W, out), pad)) -> MS(z, I, N, eof, Q, W, out, tail, b, pos):
@@ -82,8 +84,8 @@ def MS.go(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +Q: Nat, +hQ: {S.p2(1
                               Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, D2), S.bbits(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), S.app(E, pad), Equal.trans(List<&2, Bool>, S.bbits(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), Sp.bits_of(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), S.app(E, pad), Equal.sym(List<&2, Bool>, Sp.bits_of(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), S.bbits(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n)), C1.bo.eq(List.take(&2, U32, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n))), hb0)),
                               RB.app.assoc(E, pad, D2)))
                           +hT = Wf.RWL(S.blen(tailT(z, List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b))), n, pad)), Nat.add(S.blen(S.app(pad, D2)), S.blen(As.Z16(z))), 128n, False{}, Ta.blen.app(S.app(pad, D2), As.Z16(z)), Lk.ge.addl(S.blen(S.app(pad, D2)), S.blen(As.Z16(z)), 128n, {==}))
-                          +inv = As.ASTART(z, I, N, eof, hzI, b, U32.to_nat(b), {==}, hB, hbn, 0, 0n, {==}, U32.to_nat((8 - 0 : U32)), CC.CN8(0, {==}), S.bbits(List.take(&2, U32, z, Nat.add(I, U32.to_nat(b)))), hQb, [], {==}, S.bbits(List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b)))), C13.bb.td(z, Nat.add(I, U32.to_nat(b))),
-                            Q, W, List.append(&2, U32, W, out), S.app(pad, D2), fs, ps, hbs, hps, hw, hne, hs, St.onto(W, []), [], Equal.sym(List<&2, U32>, Lk.lapp(St.onto(W, []), []), St.onto(W, []), Lk.lapp.nil(St.onto(W, []))), pos, Equal.trans(Nat, U32.to_nat(pos), K, Pk.lenn(St.onto(W, [])), hpos, Equal.sym(Nat, Pk.lenn(St.onto(W, [])), K, Pv.OL(W, K, hWl))), {==})
+                          +inv = As.ASTART(0, z, I, N, eof, hzI, b, U32.to_nat(b), {==}, hB, hbn, 0, 0n, {==}, U32.to_nat((8 - 0 : U32)), CC.CN8(0, {==}), S.bbits(List.take(&2, U32, z, Nat.add(I, U32.to_nat(b)))), hQb, [], {==}, S.bbits(List.drop(&2, U32, z, Nat.add(I, U32.to_nat(b)))), C13.bb.td(z, Nat.add(I, U32.to_nat(b))),
+                            Q, W, List.append(&2, U32, W, out), S.app(pad, D2), fs, ps, hbs, hps, hw, hne, hs, St.onto(W, []), [], Equal.sym(List<&2, U32>, Lk.lapp(St.onto(W, []), []), St.onto(W, []), Lk.lapp.nil(St.onto(W, []))), pos, Equal.trans(Nat, U32.to_nat(pos), K, Pk.lenn(St.onto(W, [])), hpos, Equal.sym(Nat, Pk.lenn(St.onto(W, [])), K, Pv.OL(W, K, hWl))), {==}, Wh.MW0(Wm.MH{0n, fs, ps}, St.onto(W, []), [], Q, hQ, {==}, Equal.trans(Bool, Dc.wfg(fs, Lk.lapp(St.onto(W, []), []), Q), Dc.wfg(fs, St.onto(W, []), Q), True{}, Equal.cong(List<&2, U32>, Bool, h => Dc.wfg(fs, h, Q), Lk.lapp(St.onto(W, []), []), St.onto(W, []), Lk.lapp.nil(St.onto(W, []))), hw)))
                           (n, (pad, (fs, (ps, (hp, (ht, (hT, inv)))))))
 
 # Exported: a member's first region

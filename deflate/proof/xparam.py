@@ -32,6 +32,7 @@ def needs(path):
     xs, hs = set(), set()
     for m in DEF.finditer(text):
         line = text[m.start():text.index("\n", m.start())]
+        line = line.replace("(+mfl: U32, ", "(", 1)  # mbparam.py's floor, before xb
         if line.startswith("def %s(+xb: Nat" % m.group(1)):
             xs.add(m.group(1))
             if "+hxb:" in line:

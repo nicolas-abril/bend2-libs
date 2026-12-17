@@ -144,7 +144,7 @@ def FEM(+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +hd2: {{Nat.is_l
 # member core
 m2=f"Nat.add(1n, Nat.sub({x['N2']}, Nat.sub(B, {x['I1']})))"
 RM2=tup(["os","pos",s2,"done","D","o","tl","o2","pad","B","Ws.KL{}",EQ,EQ,"hfrom","ow","inv2","hpad","hT","hBz","hIB2","htr","hob","hD","hc","hk","hout","gz",EQ])
-T=tup([K2, f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {x['EOF2']}}}", m2, x['I1'], x['N2'], x['n2'], x['EOF2'], x['gi1'], f"Rr.gi_size({x['G2']})", "G", EQ,
+T=tup([K2, f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {x['EOF2']}, seen}}", m2, x['I1'], x['N2'], x['n2'], x['EOF2'], x['gi1'], f"Rr.gi_size({x['G2']})", "G", EQ,
        f"Gq4.SZG({x['CC']}, inb, n, {um}, size, cin, z)", tup([EQ, EQ, RM2]), "hm2", "hn2", f"Gq4.F.gi1({CPm})", f"Gq4.F.zK({CPm})", f"Gq4.SZE({x['CC']}, {CPm}, {EQ})", f"Gq4.SZS({x['CC']}, {CPm}, {EQ})", f"Gq4.F.N2({CPm})", f"Gq4.SZB({x['CC']}, {CPm}, h4k, {EQ})", "hQ2"])
 INVa=f"8n, z, I, N, False{{}}, {TMx}, Q, {Fx}"
 out+=f'''
@@ -241,4 +241,6 @@ def JF.r({CF}, {EXT}, {SF}, +eof: Bool, {HB('eof')}, r: Rr.Rd, gr: G0.GR(K, r, d
     case Rr.Rd{{zz, +crc, +cnt, +total, +from, at, +eof2, st}}:
       match st:
 '''+"".join("      "+l+"\n" for s in sts for l in stcase(s).rstrip("\n").split("\n"))
-open(sys.argv[1],"w").write(out)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],"w").write(mbparam.seen(out, _o.path.join(_H, 'gq6.bend'), ['FEM', 'JF.M.c', 'JF.M.k', 'JF.M']))

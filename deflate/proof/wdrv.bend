@@ -22,7 +22,7 @@ import ../../proof-kit/nat.bend as Nt
 
 # Exported: a drive step runs the decoder on its window
 def DS0(+lim: U32, +d: Nat, +R: List<&2, U32>, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +inb: U64.U64, +eof: Bool, +zs: List<&2, U32>, +zn: U64.U64, +cin: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>)
-    -> {Wd.dstep(lim, Ws.wz(d, R, n, e, os, pos, s, Ws.KL{}), inb, eof, zs, zn, cin, ss, base, acc) == Wd.dw_after(W.run(Wd.wfuel(n, lim), Ws.wz(d, R, n, e, os, pos, s, Ws.KL{}), lim, eof), inb, eof, zs, zn, cin, ss, base, acc) : Wd.Ds}:
+    -> {Wd.dstep(lim, Ws.wz(d, R, n, e, os, pos, s, Ws.KL{}), inb, eof, zs, zn, cin, ss, base, acc) == Wd.dw_after(W.run(Wd.wfuel(n, lim), Ws.wz(d, R, n, e, os, pos, s, Ws.KL{}), lim, eof, 0), inb, eof, zs, zn, cin, ss, base, acc) : Wd.Ds}:
   {==}
 
 # Exported: at the stream's end the drive ends, the output window shown

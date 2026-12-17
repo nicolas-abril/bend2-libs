@@ -120,7 +120,7 @@ def SUBN(+a: U32, +b: U32, +h: {NLT("U32.to_nat(b)", "U32.to_nat(a)")}) -> {EQN(
 
 def amem(at: Rr.At) -> Bool:
   match at:
-    case Rr.AMem{{}}:
+    case Rr.AMem{{+seen}}:
       True{{}}
     case _:
       False{{}}
@@ -176,7 +176,7 @@ PP = lambda at, st: f"C.Pp{{{CHX(at, st)}, {QQ}, Bool.and(hdm(amem({at}), ph), B
 ALL = f"{BR5}, {RST}, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32"
 ALLa = f"a, bp, n, buf, bc, {REST}, eofr, em, oc, base"
 P3 = lambda s, at, i: f"C.pp3({s}, {at}, {i}, D.Br{{a, bp, n, buf, bc}}, o, pos, last, crc, cnt, total, from, eofr, em, oc, base)"
-ATS = ["AMem{}", "ATrl{}", "AHdr{}", "AFirst{}", "AScan{flg, hp}"]
+ATS = ["AMem{seen}", "ATrl{}", "AHdr{}", "AFirst{}", "AScan{flg, hp}"]
 STS = ["RGo{}", "RFull{}", "RIn{}", "RDone{}", "RBadCrc{}", "RBadSize{}", "RBadData{}"]
 w(f"""# the place once in_mem is known
 def PLS(-at: Rr.At, -st: Rr.Rs, {ALL}, -m: Bool, +i: {{C.in_mem(m, ph) == (ph, hdm(m, ph)) : W.Ph & Bool}}, +hm: {{m == amem(at) : Bool}}) -> {{{P3("(st, Lr.isgo(st))", "at", "C.in_mem(m, ph)")} == {PP("at", "st")} : C.Pp}}:
@@ -186,8 +186,8 @@ def PLS(-at: Rr.At, -st: Rr.Rs, {ALL}, -m: Bool, +i: {{C.in_mem(m, ph) == (ph, h
 """)
 ls = []
 for a in ATS:
-    ls += [f"    case Rr.{a}:" if "Scan" not in a else "    case Rr.AScan{+flg, +hp}:", "      match st:"]
-    m = "True{}" if a == "AMem{}" else "False{}"
+    ls += [f"    case Rr.{a.replace('{seen}', '{+seen}')}:" if "Scan" not in a else "    case Rr.AScan{+flg, +hp}:", "      match st:"]
+    m = "True{}" if a == "AMem{seen}" else "False{}"
     for s in STS:
         ls += [f"        case Rr.{s}:", f"          PLS(Rr.{a}, Rr.{s}, {ALLa}, {m}, INQ({m}, ph), {{==}})"]
 w(f"""# Exported: the chain's place
@@ -251,15 +251,15 @@ def zbp(zz: W.Wz) -> U32:
 
 def ATF(at: Rr.At, zz: W.Wz, +stop: U32, +N: Nat) -> Data:
   match at:
-    case Rr.AMem{{}}:
+    case Rr.AMem{{+seen}}:
       {LE("U32.to_nat(zbp(zz))", "N")}
     case _:
       {{Sm.atb(zz, stop) == {F}}}
 """)
 CTX = f"+d: Nat, +z: {LU}, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: {LU}, +out: {LU}, +m: Nat"
 CA = "d, z, I, N, n, e, lim, Q, G, out, m"
-TY = {"RM": "R4.RM(K, zz, crc, cnt, from, eof, Rr.RGo{}, ", "RT": "R4.RT(K, zz, crc, cnt, from, ", "RH": "R4.RH(K, zz, from, first, ", "RS": "R4.RS(K, zz, from, flg, hp, crc, cnt, "}
-EX = {"RM": "+crc: U32, +cnt: U32, +eof: Bool", "RT": "+crc: U32, +cnt: U32", "RH": "+first: Bool", "RS": "+flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32"}
+TY = {"RM": "R4.RM(K, zz, crc, cnt, from, eof, Rr.RGo{}, seen, ", "RT": "R4.RT(K, zz, crc, cnt, from, ", "RH": "R4.RH(K, zz, from, first, ", "RS": "R4.RS(K, zz, from, flg, hp, crc, cnt, "}
+EX = {"RM": "+crc: U32, +cnt: U32, +eof: Bool, +seen: U32", "RT": "+crc: U32, +cnt: U32", "RH": "+first: Bool", "RS": "+flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32"}
 AT = "Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos)"
 for nm in TY:
     ls, pad, cur, f = [], "  ", "h", {}
@@ -273,7 +273,7 @@ for nm in TY:
         pad, cur = pad + "    ", f"q{i}"
     if nm == "RM":
         TM = "Gb.TM(pad, List.drop(&2, U32, z, B), z)"
-        ia = lambda x: f"Ws.INV.{x}(8n, z, I, N, eof, {TM}, Q, St.onto(o, St.onto(done, [])), os, G, pos, s, {f['inv']})"
+        ia = lambda x: f"Ws.INV.{x}(Rr.mem_floor(pos, seen), 8n, z, I, N, eof, {TM}, Q, St.onto(o, St.onto(done, [])), os, G, pos, s, {f['inv']})"
         ls.append(f"{pad}%Equal.sym(W.Wz, zz, Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, k), {f['ez']}) : {LE('U32.to_nat(zbp(_))', 'N')}")
         ls.append(f"{pad}%Equal.sym(Nat, U32.to_nat(Hb.rpos(Ws.srd(s))), Hb.rP(Ws.srd(s)), Hb.ri.P(Ws.srd(s), {ia('R')})) : {LE('_', 'N')}")
         ls.append(f"{pad}PLE(eof, I, N, Hb.rP(Ws.srd(s)), Pk.lenn(z), hE, {ia('P')}, Dc.VB(Lk.rev_onto(z, []), Nat.add(Pk.lenn(z), 8n), Nat.add(I, Hb.rP(Ws.srd(s))), Hb.rC(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), Wm.menc(Ws.smod(s)), {TM}, {ia('V')}, {f['ht']}, Hb.ri.c33(Ws.srd(s), {ia('R')})))")
@@ -284,8 +284,8 @@ for nm in TY:
         w(f"def AF.{nm}(+K: R4.Km, -zz: W.Wz, +from: U32, {EX[nm]}, {CTX}, +stop: U32, h: {TY[nm]}{CA})) -> {{Sm.atb(zz, stop) == {F}}}:\n" + "\n".join(ls) + "\n")
 w(f"""def AF(+K: R4.Km, at: Rr.At, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: Bool, {CTX}, +hE: {{Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == {T}}}, +stop: U32, h: R4.RA(K, at, zz, crc, cnt, from, eof, Rr.RGo{{}}, {CA})) -> ATF(at, zz, stop, N):
   match at:
-    case Rr.AMem{{}}:
-      AF.RM(K, zz, from, crc, cnt, eof, {CA}, hE, h)
+    case Rr.AMem{{+seen}}:
+      AF.RM(K, zz, from, crc, cnt, eof, seen, {CA}, hE, h)
     case Rr.ATrl{{}}:
       AF.RT(K, zz, from, crc, cnt, {CA}, stop, h)
     case Rr.AHdr{{}}:
@@ -397,8 +397,8 @@ for nm in TY:
     w(f"def ZE.{nm}(+K: R4.Km, -zz: W.Wz, +from: U32, {EX[nm]}, {CTX}, h: {TY[nm]}{CA})) -> {ZS}:\n" + "\n".join(ls) + "\n")
 w(f"""def ZE(+K: R4.Km, at: Rr.At, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: Bool, {CTX}, h: R4.RA(K, at, zz, crc, cnt, from, eof, Rr.RGo{{}}, {CA})) -> {ZS}:
   match at:
-    case Rr.AMem{{}}:
-      ZE.RM(K, zz, from, crc, cnt, eof, {CA}, h)
+    case Rr.AMem{{+seen}}:
+      ZE.RM(K, zz, from, crc, cnt, eof, seen, {CA}, h)
     case Rr.ATrl{{}}:
       ZE.RT(K, zz, from, crc, cnt, {CA}, h)
     case Rr.AHdr{{}}:
@@ -426,11 +426,11 @@ def DNK(k: Bool, {ALL}, +N: Nat, +v: Nat, +hv: {LT("2n+v", "31n")}, +hB: {LT("Na
 
 def DNB(at: Rr.At, ph: W.Ph, {ALL.replace(" -ph: W.Ph,", "")}, +N: Nat, +v: Nat, +hv: {LT("2n+v", "31n")}, +hB: {LT("Nat.add(N, U32.to_nat(base))", "Arr.AR.P2(v)")}, +stop: U32, +ht: {NLT("U32.to_nat(stop)", "Ta.d8(U32.to_nat(base))")}, hf: ATF(at, {WZ}, {SR}, N), +h: {{Sm.atb({WZ}, {SR}) == {T}}}) -> {{Bool.or({DNX}, {SKX}) == {T}}}:
   match at:
-    case Rr.AMem{{}}:
+    case Rr.AMem{{+seen}}:
       match ph:
         case W.PHead{{}}:
           DNK(Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)), a, bp, n, buf, bc, o, pos, W.PHead{{}}, last, crc, cnt, total, from, eofr, em, oc, base, N, v, hv, hB, stop, ht, hf, h, {{==}})
-""" + "".join(f"        case W.{c}:\n          Arr.C1.Bool.clash.ft({{Bool.or(dn(C.place({CHX('Rr.AMem{}', GO).replace('ph', v)}, base), stop), stk({CHX('Rr.AMem{}', GO).replace('ph', v)})) == {T}}}, h)\n"
+""" + "".join(f"        case W.{c}:\n          Arr.C1.Bool.clash.ft({{Bool.or(dn(C.place({CHX('Rr.AMem{seen}', GO).replace('ph', v)}, base), stop), stk({CHX('Rr.AMem{seen}', GO).replace('ph', v)})) == {T}}}, h)\n"
     for c, v in (("PFull{q}", "W.PFull{q}"), ("PIn{q}", "W.PIn{q}"), ("PEnd{}", "W.PEnd{}"), ("PHuf{h0}", "W.PHuf{h0}"), ("PSto{l0}", "W.PSto{l0}"))) +
 "".join(f"    case Rr.{a}:\n      Arr.C1.Bool.clash.tf({{Bool.or(dn(C.place({CHX(b, GO)}, base), stop), stk({CHX(b, GO)})) == {T}}}, Equal.trans(Bool, True{{}}, Sm.atb({WZ}, {SR}), False{{}}, Equal.sym(Bool, Sm.atb({WZ}, {SR}), True{{}}, h), hf))\n"
     for a, b in (("ATrl{}", "Rr.ATrl{}"), ("AHdr{}", "Rr.AHdr{}"), ("AFirst{}", "Rr.AFirst{}"), ("AScan{+flg, +hp}", "Rr.AScan{flg, hp}"))))
@@ -515,10 +515,10 @@ w(f"""def ATB(t: Bool, at: Rr.At, ph: W.Ph, {BR5}, {RST.replace(" -ph: W.Ph,", "
 ATCT = lambda at, ph: f"Sigma<&2, &2, Bool, t => Sigma<&2, &2, {{Sm.atb({WZ.replace('ph', ph)}, {SR}) == t : Bool}}, _ => {{Bool.or(Bool.not(t), Bool.or({DNX}, {SKX})) == {T}}}>>".replace("from, at, eofr", "from, " + at + ", eofr").replace("pos, ph, last", "pos, " + ph + ", last")
 w(f"""def ATC(at: Rr.At, ph: W.Ph, {BR5}, {RST.replace(" -ph: W.Ph,", "")}, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +N: Nat, +v: Nat, +base: U32, +hv: {LT("2n+v", "31n")}, +hB: {LT("Nat.add(N, U32.to_nat(base))", "Arr.AR.P2(v)")}, +stop: U32, +ht: {NLT("U32.to_nat(stop)", "Ta.d8(U32.to_nat(base))")}, hf: ATF(at, {WZ}, {SR}, N)) -> {ATCT("at", "ph")}:
   match at:
-    case Rr.AMem{{}}:
+    case Rr.AMem{{+seen}}:
       match ph:
         case W.PHead{{}}:
-          (Bool.and(Bool.not(last), U32.is_le({SR}, ((bp << 3n) - bc : U32))), ({{==}}, ATB(Bool.and(Bool.not(last), U32.is_le({SR}, ((bp << 3n) - bc : U32))), Rr.AMem{{}}, W.PHead{{}}, a, bp, n, buf, bc, {REST.replace("ph, ", "")}, eofr, em, oc, N, v, base, hv, hB, stop, ht, hf, {{==}})))
+          (Bool.and(Bool.not(last), U32.is_le({SR}, ((bp << 3n) - bc : U32))), ({{==}}, ATB(Bool.and(Bool.not(last), U32.is_le({SR}, ((bp << 3n) - bc : U32))), Rr.AMem{{seen}}, W.PHead{{}}, a, bp, n, buf, bc, {REST.replace("ph, ", "")}, eofr, em, oc, N, v, base, hv, hB, stop, ht, hf, {{==}})))
 """ + "".join(f"        case W.{c}:\n          (False{{}}, ({{==}}, {{==}}))\n" for c in ("PFull{q}", "PIn{q}", "PEnd{}", "PHuf{h0}", "PSto{l0}"))
 + "".join(f"    case Rr.{a}:\n      (False{{}}, (hf, {{==}}))\n" for a in ("ATrl{}", "AHdr{}", "AFirst{}", "AScan{+flg, +hp}")))
 BADS = [x for x in STS if x != "RGo{}"]

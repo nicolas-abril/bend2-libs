@@ -73,7 +73,7 @@ def GIP(m, r):
         "+hV: {Rd.VW(%s, %s, Nat.add(I, Hb.rP(%s)), Hb.rC(%s), Hb.rbuf(%s)) == S.app(Wm.menc(%s), T) : List<&2, Bool>}" % (ZR, EZ, r, r, r, m),
         "+hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}",
         "+hg: {Wh.gok(os, G, Q) == False{} : Bool}",
-        "+hw: {Wm.mwf(%s, %s, Q) == True{} : Bool}" % (m, H),
+        "+hw: {Bool.and(Wm.mwf(%s, %s, Q), Mw.mwm(%s, os, mfl, Q)) == True{} : Bool}" % (m, H, m),
         "+hs: {Wm.msem(%s, %s) == F : List<&2, U32>}" % (m, H),
         "+pk: {mpk(%s) == True{} : Bool}" % m,
         "+al: {Dc.r8(Nat.add(mend(%s), S.blen(T))) == 0n : Nat}" % m,
@@ -82,6 +82,20 @@ def GIP(m, r):
 
 
 GIA = "hi, hP, hV, hat, hg, hw, hs, pk, al, hO"
+
+
+# GI's hw: the model well formed after the history (HWL), and after the
+# member's part of it (HWR, Mw.mwm)
+def HWL(m):
+    return f"Arr.BP.and.l(Wm.mwf({m}, {H}, Q), Mw.mwm({m}, os, mfl, Q), hw)"
+
+
+def HWR(m):
+    return f"Arr.BP.and.r(Wm.mwf({m}, {H}, Q), Mw.mwm({m}, os, mfl, Q), hw)"
+
+
+def HWC(m, a, b):
+    return f"Eh.and.tt(Wm.mwf({m}, {H}, Q), Mw.mwm({m}, os, mfl, Q), {a}, {b})"
 GIV = "(hi, (hP, (hV, (hat, (hg, (hw, hs))))))"
 
 
@@ -117,6 +131,8 @@ def whuf_ret(name):
     j = src.index("\n    -> ", i)
     k = src.index(":\n  ", j)
     t = " ".join(x.strip() for x in src[j + 8:k].split("\n"))
+    # xparam and mbparam put xb and mfl back
+    t = re.sub(r"(?<![\w.])(GI)\(mfl, xb, ", r"\1(", t)
     return re.sub(r"(?<![\w.])(GI|kk|kr|bud|sm|sa|gok)\(", r"Wh.\1(", t)
 
 
@@ -158,6 +174,8 @@ import ./stored.bend as So
 import ./hdyn.bend as Hd
 import ./header.bend as Hh
 import ./hdec.bend as Hdc
+import ./enhist.bend as Eh
+import ./wmem.bend as Mw
 import ./wout.bend as Wo
 import ./wvb.bend as Wv
 import ./weof.bend as We
@@ -593,6 +611,8 @@ def ALN(+o: Nat, +C: Nat, +X: Nat, +Mn: Nat, +Tn: Nat, +e: {Nat.add(C, Nat.mul(X
 # GIE: a stored block with no bytes left is before the next header
 GITY = "+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +rd: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32"
 GIA0 = "z, I, N, eof, T, Q, F"
+MS0 = "Wm.MS{[], fin, o, fs, ps}"
+MH0 = "Wm.MH{o, fs, ps}"
 w(f"""# a stored block with no bytes left: the model is before the next header
 def GIE0({GITY}, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, gi: Wh.GI({GIA0}, Wm.MS{{[], fin, o, fs, ps}}, rd, os, G, pos)) -> Sigma<&2, &2, Wh.GI({GIA0}, Wm.MH{{o, fs, ps}}, rd, os, G, pos), _ => {{Dc.beq(fin, Dc.isnilF(fs)) == True{{}} : Bool}}>:
   match gi:
@@ -607,7 +627,7 @@ def GIE0({GITY}, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&
                     case (+hg, +g5):
                       match g5:
                         case (+hw, +hs):
-                          (({GIV.replace("hw", "Wm.MS.end.wf(fin, o, fs, ps, " + H + ", Q, hw)")}), Wm.MS.fin([], fin, o, fs, ps, {H}, Q, hw))
+                          (({GIV.replace("hw", HWC(MH0, "Wm.MS.end.wf(fin, o, fs, ps, " + H + ", Q, " + HWL(MS0) + ")", "Mw.MWM.id(" + MS0 + ", " + MH0 + ", os, mfl, Q, " + HWR(MS0) + ", Wm.MS.end.wf(fin, o, fs, ps, Mw.MO(os, mfl), Q, Mw.MO.w(" + MS0 + ", os, mfl, Q, " + HWR(MS0) + ")))"))}), Wm.MS.fin([], fin, o, fs, ps, {H}, Q, {HWL(MS0)}))
 
 # Exported: as GIE0, for bytes bs with lenb(bs) == 0
 def GIE({GITY}, +bs: List<&2, U32>, +fin: Bool, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz: {{St.lenb(bs) == 0n : Nat}}, gi: Wh.GI({GIA0}, Wm.MS{{bs, fin, o, fs, ps}}, rd, os, G, pos)) -> Sigma<&2, &2, Wh.GI({GIA0}, Wm.MH{{o, fs, ps}}, rd, os, G, pos), _ => {{Dc.beq(fin, Dc.isnilF(fs)) == True{{}} : Bool}}>:
@@ -687,8 +707,10 @@ def wc(c1, c2):
 
 
 HSKA = ("z, I, N, n, d, eof, e, lim, Q, T, F, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, l1, l2, ts, fin, o, fs, ps, "
-        "dl1, Lt1, nU1, dl2, Lt2, nU2, ht1, ht2, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, e1, e2, e3")
+        "dl1, Lt1, nU1, dl2, Lt2, nU2, ht1, ht2, r, os, G, pos, hi, hP, hV, hat, hg, HW, hs, HM, e1, e2, e3")
 MUv = "Wm.MU{l1, l2, ts, fin, o, fs, ps}"
+HSKO = HSKA.replace("HW", HWL(MUv)).replace("HM, ", "")
+HSKA = HSKA.replace("HW", HWL(MUv)).replace("HM", HWR(MUv))
 w(f"""# The Huffman phase
 # -----------------
 
@@ -728,14 +750,14 @@ def STEP.U1(c1: Bool, c2: Bool, c3: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {
         case False{{}}:
           match c3:
             case False{{}}:
-              +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
+              +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, {HWL(MUv)})
               +pr = LTX(Wc.enctl(l1, l2, Wb.ttk({K}, ts)), Wm.menc(Wm.MU{{l1, l2, Wb.tdp({K}, ts), fin, o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), Wm.MU.enc({K}, l1, l2, ts, fin, o, fs, ps),
                 ENC1({K}, ts, l1, l2, {H}, Ws.nz({KK}, e2), e3, hwt))
-              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, hx, pr, Wh.HSK.ob({HSKA}), Wh.HSK({HSKA}, hx))
+              STEP.UK({CA}, os, pos, {SUF}, pk, al, ht1, ht2, hx, pr, Wh.HSK.ob({HSKO}), Wh.HSK({HSKA}, hx))
             case True{{}}:
-              +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, hw)
+              +hwt = Wm.MU.wt(l1, l2, ts, fin, o, fs, ps, {H}, Q, {HWL(MUv)})
               +pr = LTX(St.encts(l1, l2, ts), Wm.menc(Wm.MH{{o, fs, ps}}), Wm.menc(Wm.MU{{l1, l2, ts, fin, o, fs, ps}}), {{==}}, ENCS(ts, l1, l2, {H}, hwt))
-              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE.ob({HSKA}), Wh.HSE({HSKA}, hx))
+              STEP.UE({CA}, os, pos, {SUF}, pk, al, pr, Wh.HSE.ob({HSKO}), Wh.HSE({HSKA}, hx))
 
 def STEP.U({CP}, +os: List<&2, U32>, +pos: U32, {SUP}, hI: {INVT("os", "pos", SUv)}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SUv)}:
 """)
@@ -763,7 +785,10 @@ OS2 = f"St.onto(Wo.tk({M}, bs), os)"
 POS2 = f"So.posc(U32.to_nat(U32.and({SM}, 3)), So.posw(U32.to_nat(U32.shrn({SM}, 2n)), pos))"
 L2 = f"(left - {SM} : U32)"
 HSDA = ("z, I, N, n, d, eof, e, lim, Q, T, F, hd, h2, hn, hzI, hE, hEd, he, h2e, hlim, hQ, hT, fin, bs, o, fs, ps, p, P, os, G, pos, left, hleft, "
-        "hi, hP, hV, hat, hg, hw, hs, e1, e2")
+        "hi, hP, hV, hat, hg, HW, hs, HM, e1, e2")
+MSb0 = "Wm.MS{bs, fin, o, fs, ps}"
+HSDO = HSDA.replace("HW", HWL(MSb0)).replace("HM, ", "")
+HSDA = HSDA.replace("HW", HWL(MSb0)).replace("HM", HWR(MSb0))
 w(f"""# The stored phase
 # ----------------
 
@@ -821,7 +846,7 @@ def STEP.S1(c1: Bool, c2: Bool, {CP}, +os: List<&2, U32>, +pos: U32, {SSP},
             Nt.le.trans({M}, U32.to_nat(W.min(left, {ROOM})), U32.to_nat(left), Ws.min.l(W.min(left, {ROOM}), Wh.sa(eof, p, n)), Ws.min.l(left, {ROOM})))
           +pr = LTX(S.bbits(Wo.tk({M}, bs)), Wm.menc(Wm.MS{{Wo.dp({M}, bs), fin, o, fs, ps}}), Wm.menc(Wm.MS{{bs, fin, o, fs, ps}}), Wm.MS.D.enc({M}, bs, fin, o, fs, ps),
             ENCB({M}, bs, Ws.nz({SM}, e2), hM))
-          STEP.SD({CA}, os, pos, {SSF}, pk, al, pr, Wh.HSD.ob({HSDA}), Wh.HSD({HSDA}))
+          STEP.SD({CA}, os, pos, {SSF}, pk, al, pr, Wh.HSD.ob({HSDO}), Wh.HSD({HSDA}))
 
 def STEP.S({CP}, +os: List<&2, U32>, +pos: U32, {SSP}, hI: {INVT("os", "pos", SSv)}, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}) -> {STY("os", "pos", SSv)}:
 """)
@@ -881,14 +906,14 @@ w(f"""# The header phase
 def STEP.HFK({hdr(BFt, "+ts: List<&2, St.Tk>, ")}, +pr: {{Nat.is_lt(S.blen(Wm.menc({MUlf})), S.blen(Wm.menc({MHC(BFt)}))) == True{{}} : Bool}}, hres: {whuf_ret("HFX")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   match hres:
     case (+eq, +gi):
-      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, (hF2, Wm.MF.tsx(fin, ts, o, rr, ps, {H}, Q, hw)))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
+      (Rr{{os, pos, {SUF2}, KL{{}}}}, (eq, ((gi, ({pk2(BFt)}, ({al2(BFt)}, (hF1, (hF2, Wm.MF.tsx(fin, ts, o, rr, ps, {H}, Q, {HWL(MHC(BFt))})))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
 
 def STEP.HF({hdr(BFt, "+ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BFt}}}, rr}}", "False{}"))}:
   +eX1 = Wm.MF.enc(fin, ts, o, rr, ps)
   +eX2 = Equal.cong(Wm.Mp, List<&2, Bool>, m => S.app([fin, True{{}}, False{{}}], Wm.menc(m)), {MUfix}, {MUlf}, Wh.MUL(St.fixlit(), lf, ef, St.fixdst(), ld, ed, ts, fin, {o2(BFt)}, rr, St.tlP(ps)))
   +eX = Equal.trans(List<&2, Bool>, Wm.menc({MHC(BFt)}), S.app([fin, True{{}}, False{{}}], Wm.menc({MUfix})), S.app([fin, True{{}}, False{{}}], Wm.menc({MUlf})), eX1, eX2)
   +pr = LTX([fin, True{{}}, False{{}}], Wm.menc({MUlf}), Wm.menc({MHC(BFt)}), eX, {{==}})
-  STEP.HFK({CA}, os, pos, r, o, fin, ts, rr, ps, hok, {GIA}, pr, Wh.HFX({HDA}, fin, ts, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, hok, lf, ef, ld, ed, FL, FD, hh))
+  STEP.HFK({CA}, os, pos, r, o, fin, ts, rr, ps, hok, {GIA}, pr, Wh.HFX({HDA}, fin, ts, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, {HWL(MHC(BFt))}, hs, {HWR(MHC(BFt))}, hok, lf, ef, ld, ed, FL, FD, hh))
 """)
 
 # dynamic
@@ -917,7 +942,7 @@ w(f"""def STEP.HDK({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, 
         case (+ht9, +q2):
           match q2:
             case (+ht5, +gi):
-              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, (ht5, Wm.MD.tsx(fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps, {H}, Q, hw)))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
+              (Rr{{os, pos, {SUD}, KL{{}}}}, (eq, ((gi, ({pk2(BDt)}, ({al2(BDt)}, (ht9, (ht5, Wm.MD.tsx(fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps, {H}, Q, {HWL(MHC(BDt))})))))), (pr, ((hO, {{==}}), ([], {{==}}))))))
 
 def STEP.HD({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, ")}) -> {STY("os", "pos", SHv(f"Con{{St.Fb{{fin, {BDt}}}, rr}}", "False{}"))}:
   +l6 = LEA({a6}, {MUE})
@@ -927,7 +952,7 @@ def STEP.HD({hdr(BDt, "+nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: L
   +l2 = Nt.le.trans(S.blen({MUE}), S.blen({X3}), S.blen({X2}), l3, LEA({a2}, {X3}))
   +t1 = LTX([fin, False{{}}, True{{}}], {X2}, Wm.menc({MHC(BDt)}), Wm.MD.enc(fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps), {{==}})
   +pr = Nt.le.lt(S.blen({MUE}), S.blen({X2}), S.blen(Wm.menc({MHC(BDt)})), l2, t1)
-  STEP.HDK({CA}, os, pos, r, o, fin, nl, nd, nc, cl, rle, lit, dst, ts, rr, ps, hok, {GIA}, pr, Wh.HDY({HDA}, fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, hok))
+  STEP.HDK({CA}, os, pos, r, o, fin, nl, nd, nc, cl, rle, lit, dst, ts, rr, ps, hok, {GIA}, pr, Wh.HDY({HDA}, fin, nl, nd, nc, cl, rle, lit, dst, ts, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, {HWL(MHC(BDt))}, hs, {HWR(MHC(BDt))}, hok))
 """)
 
 # stored
@@ -994,7 +1019,7 @@ def STEP.HS({hdr(BSt, "+bs: List<&2, U32>, ")}) -> {STY("os", "pos", SHL)}:
   +m1 = Nt.le.trans(S.blen(Wm.menc({MSb})), S.blen({Y2}), S.blen({Y1}), m2, LEA(St.hdP(ps), {Y2}))
   +t1 = LTX([fin, False{{}}, False{{}}], {Y1}, Wm.menc({MHC(BSt)}), Wm.MS.enc(fin, bs, o, rr, ps), {{==}})
   +pr = Nt.le.lt(S.blen(Wm.menc({MSb})), S.blen({Y1}), S.blen(Wm.menc({MHC(BSt)})), m1, t1)
-  STEP.HSK({CA}, os, pos, r, o, fin, bs, rr, ps, hok, {GIA}, pr, Wh.HST({HDA}, fin, bs, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, hw, hs, hok, hpb, ho))
+  STEP.HSK({CA}, os, pos, r, o, fin, bs, rr, ps, hok, {GIA}, pr, Wh.HST({HDA}, fin, bs, o, rr, ps, r, os, G, pos, hi, hP, hV, hat, hg, {HWL(MHC(BSt))}, hs, {HWR(MHC(BSt))}, hok, hpb, ho))
 """)
 
 # the header phase's case split
@@ -1255,4 +1280,7 @@ def flag(text):
     return "".join(res)
 
 
-sys.stdout.write(flag(xparam.generic(callee_first("".join(out)))))
+import os as _os
+import mbparam
+_P = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "wstep.bend")
+sys.stdout.write(mbparam.generic(mbparam.prog(flag(xparam.generic(callee_first("".join(out)))), _P), _P))

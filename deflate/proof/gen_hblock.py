@@ -1071,7 +1071,7 @@ def gen_tcc():
     X12 = DF("D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "D.dist_base(dc)")
     X13 = DF("(BR(d, rs, n, %s), dx)" % cr4, "D.dist_base(dc)")
     DO = lambda c: "D.dist_okc(%s, BR(d, rs, n, %s), %s, %s, %s, cap, at, %s, %s, last)" % (c, cr4, HF1, HF2, OUTA, LEN, DIST)
-    X13a = DO("U32.is_le(%s, at)" % DIST)
+    X13a = DO("U32.is_le((%s + mfl : U32), at)" % DIST)
     X13b = DO(T)
     W_ = "Bool.and(U32.is_ge(%s, 4), U32.is_ge(%s, 4))" % (DIST, LEN)
     CDo = lambda o: "D.Cd{D.Inf{BR(d, rs, n, %s), %s, cap, (at + %s : U32), last}, %s, False{}}" % (cr4, o, LEN, HS)
@@ -1101,11 +1101,11 @@ def gen_tcc():
         cong("U32", "D.Cd", lam(DF("D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "z")), "U32.and(%s, 65535)" % RSV2, "D.dist_base(dc)", "eDB"),
         cong("D.Br & U32", "D.Cd", lam(DF("z", "D.dist_base(dc)")), "D.br_bits(%s, BR(d, rs, n, %s))" % (k2, cr3), "(BR(d, rs, n, %s), dx)" % cr4, "bte4"),
         "{==}",
-        cong("Bool", "D.Cd", "c => " + DO("c"), "U32.is_le(%s, at)" % DIST, T, "ile"),
+        cong("Bool", "D.Cd", "c => " + DO("c"), "U32.is_le((%s + mfl : U32), at)" % DIST, T, "hmb"),
         "{==}",
         cong("Array<U32>", "D.Cd", lam(CDo("z")), "D.cp_out(D.copy_pick(%s, %s, at, %s, %s))" % (LEN, OUTA, DIST, W_), "Arr.AR.toArr(Pk.packr(e, Ob.cpy(%s, os, %s)))" % (Lc, Dc), "cp"),
         cong("Arr.D.BT", "D.Cd", lam(CDo("Arr.AR.toArr(z)")), "Pk.packr(e, Ob.cpy(%s, os, %s))" % (Lc, Dc), "Pk.packr(e, St.rep(%s, %s, os))" % (Lc, Dc), "pkc")])
-    lemma("TCc.eq", "# code_stepc on a copy: the checks pass (a length code below 29, code 284\n# without extra bits 31, a distance code below 30, a distance within the\n# output)", TCP + ", +hx: {Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31))) == True{} : Bool}", eqT(X0, X16, "D.Cd"), L, body)
+    lemma("TCc.eq", "# code_stepc on a copy: the checks pass (a length code below 29, code 284\n# without extra bits 31, a distance code below 30, a distance within the\n# output past the member's floor mfl, hmb)", TCP + ", +hx: {Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31))) == True{} : Bool}, +hmb: {U32.is_le((%s + mfl : U32), at) == True{} : Bool}" % DIST, eqT(X0, X16, "D.Cd"), L, body)
 
 
 gen_tcc()
@@ -1465,4 +1465,5 @@ def tc.le(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List
                cong("Nat", "Bool", lam("Nat.is_lt(%s, z)" % lh), "Pk.lenn(%s)" % Hr, add(Lc, lh), "rep.len(%s, %s, h)" % (Lc, Dc)),
                cong("Nat", "Bool", lam("Nat.is_lt(%s, Nat.add(z, %s))" % (lh, lh)), Lc, "1n+RB.npred(%s)" % Lc, "pos.p(%s, l0)" % Lc),
                "Rd.add.lt0(%s, RB.npred(%s))" % (lh, Lc)])))
-print("".join(out), end="")
+import mbparam
+print(mbparam.generic(mbparam.prog("".join(out), "hblock.bend"), "hblock.bend"), end="")

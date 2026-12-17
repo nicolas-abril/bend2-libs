@@ -190,7 +190,7 @@ def DRM.b({GLs}, {DQs}, +hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +h4k: {{Nat
   +he2 = Gf.G.eof({Gb})
   +hor2 = Equal.trans(Bool, Bool.or({e2}, Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), Bool.or(Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), True{{}}, Equal.cong(Bool, Bool, v => Bool.or(v, Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), {e2}, Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), he2), hor)
   Gq.GQT({RHSm}, {LHS0}, E, p0, {GQa}, True{{}},
-    {tup(["Nat.add(U32.to_nat("+n2+"), 8n)", f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {e2}}}", m2, I2, N2, n2, e2, i2, "G", EQ,
+    {tup(["Nat.add(U32.to_nat("+n2+"), 8n)", f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {e2}, seen}}", m2, I2, N2, n2, e2, i2, "G", EQ,
       tup([EQ, EQ, tup(["os", "pos", s2, "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom", "ow", "inv2", "hpad", "hT", "hBz", "hIB2", "htr", "hob", "hD", "hc", "hk", "hout", "gz", EQ])]),
       "hm2", "hn2", f"Gf.G.gi1({Gs})", f"Gf.G.zI2({Gb})", f"Equal.sym(Bool, {e2}, Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), he2)", f"Gf.G.C2({Gb})",
       tup(["hcB", "h4k", "hor2"]), "hb", "hacc", "hss", "hf3"])})
@@ -240,4 +240,6 @@ def DRM({GLs}, {DQs}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32,
 '''
 flds=["+"+a for a,t in RMv]+["+k","+hzz","+hks"]+["+"+a for a,t in RMf("eof")]+["+hm"]
 out+=destr("h", flds, "  ", lambda i: f"{i}DRM.k({GLa}, w, {DQa}, zz, {RMn}, k, hzz, hks, hs)\n")
-open(sys.argv[1],"w").write(out)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],"w").write(mbparam.seen(out, _o.path.join(_H, 'gd5.bend'), ['DRM.b', 'DRM.e', 'DRM.w', 'DRM.k', 'DRM']))

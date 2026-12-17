@@ -26,6 +26,9 @@ F0=f"St.onto(o, {H0})"
 DB="List.drop(&2, U32, z, B)"
 TM=f"Gb.TM(pad, {DB}, z)"
 INVo=lambda os,pos,s: f"Ws.INV(8n, z, I, N, eof, {TM}, Q, {F0}, G, {os}, {pos}, {s})"
+# the member's floor after the run to pos2
+FL2="Rr.mem_floor(pos2, Rr.mem_seen(seen, (pos2 - pos : U32)))"
+INV2=lambda s: f"Ws.INV({FL2}, 8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, {s})"
 CD="Crc32.list(0, D)"
 KD="U32.from_nat(List.length(&2, U32, D))"
 WZ=lambda os,pos,s,k: f"Ws.wz(d, Wp.win(z, I, N), n, e, {os}, {pos}, {s}, {k})"
@@ -154,7 +157,7 @@ out+=f'''
 def MK2({CPs}, +os: {L}, +pos: U32, +s: Ws.Sp, +D: {L}, +total: U32, +os2: {L}, +pos2: U32, +r: Hb.RS, +done: {L}, +o: {L}, +tl: {L}, +o2: {L}, +B: Nat, +hIB: {{Nat.is_lt(B, I) == False{{}} : Bool}},
     +hPN: {{Nat.is_lt(N, Nat.sub(B, I)) == False{{}} : Bool}}, +hat2: {{U32.to_nat(pos2) == Pk.lenn(os2) : Nat}}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +hgk2: {{Wh.gok(os2, G, Q) == False{{}} : Bool}},
     +htl: {{{DB} == BL.app({T8o}, tl) : {L}}}, +hob: {{Sp.is_bytes(o) == True{{}} : Bool}}, +hout: {{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}, +gz: R4.Gz0<tl, o2>, +m: Nat, +hm: {{m == Nat.add(1n, {m2t}) : Nat}},
-    me: Gz.ME(d, z, I, N, n, eof, e, lim, os, pos, s, {CD}, {KD}, total, pos, os2, pos2, r, G, B, {H0}, o))
+    me: Gz.ME(d, z, I, N, n, eof, e, lim, os, pos, s, {CD}, {KD}, total, pos, os2, pos2, r, G, B, {H0}, o, seen))
     -> {SRo(S0)}:
   match me:
     case (e1, r1):
@@ -167,32 +170,32 @@ def MK2({CPs}, +os: {L}, +pos: U32, +s: Ws.Sp, +D: {L}, +total: U32, +os2: {L}, 
 
 # Exported: the run ended the member's stream
 def MK({CPs}, {RMs}, +os2: {L}, +pos2: U32, +r: Hb.RS, +oN: Nat, +ps: List<&2, List<&2, Bool>>, +Y: {L},
-    +est: {{Rr.st_mem({WZ('os','pos','s','Ws.KL{}')}, {CD}, {KD}, total, pos, lim, eof) == Ga.mres(d, Wp.win(z, I, N), n, e, os2, pos2, {SE}, Ws.KL{{}}, {c2}, {k2c}, {t2}, eof) : Rr.Rd}},
-    +inv2: {INVo('os2','pos2',SE)}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, +hk: {{U32.to_nat((pos2 - pos : U32)) == Pk.lenn(Y) : Nat}})
+    +est: {{Rr.st_mem({WZ('os','pos','s','Ws.KL{}')}, {CD}, {KD}, total, pos, lim, eof, seen) == Ga.mres(d, Wp.win(z, I, N), n, e, os2, pos2, {SE}, Ws.KL{{}}, {c2}, {k2c}, {t2}, eof, Rr.mem_seen(seen, (pos2 - pos : U32))) : Rr.Rd}},
+    +inv2: {INV2(SE)}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, +hk: {{U32.to_nat((pos2 - pos : U32)) == Pk.lenn(Y) : Nat}})
     -> {SRo(S0)}:
-  +hBP = ENDP(z, I, N, eof, pad, {DB}, Q, {F0}, G, os2, pos2, r, oN, ps, inv2, B, {EQ}, hBz, hpd, hT, hIB)
-  +hPN = TBN(z, I, N, eof, hE, B, hBz, Hb.rP(r), hBP, Ws.INV.P(8n, z, I, N, eof, {TM}, Q, {F0}, os2, G, pos2, {SE}, inv2))
+  +hBP = ENDP({FL2}, z, I, N, eof, pad, {DB}, Q, {F0}, G, os2, pos2, r, oN, ps, inv2, B, {EQ}, hBz, hpd, hT, hIB)
+  +hPN = TBN(z, I, N, eof, hE, B, hBz, Hb.rP(r), hBP, Ws.INV.P({FL2}, 8n, z, I, N, eof, {TM}, Q, {F0}, os2, G, pos2, {SE}, inv2))
   MK2({CPa}, os, pos, s, D, total, os2, pos2, r, done, o, tl, o2, B, hIB, hPN,
-    Ga.IAT(z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, {SE}, inv2), hO2, INV.K(8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, {SE}, inv2), htl, hob, hout, gz, m, hm,
-    Gz.MEND(d, z, I, N, n, eof, e, Q, pad, {DB}, {F0}, G, lim, os, pos, s, D, total, pos, os2, pos2, r, oN, ps, Y, est, inv2, eY, hk, B, {EQ}, hBz, hpd, hT, hIB, {H0}, o, {EQ}, hD))
+    Ga.IAT({FL2}, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, {SE}, inv2), hO2, INV.K({FL2}, 8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, {SE}, inv2), htl, hob, hout, gz, m, hm,
+    Gz.MEND({FL2}, d, z, I, N, n, eof, e, Q, pad, {DB}, {F0}, G, lim, os, pos, s, D, total, pos, os2, pos2, r, oN, ps, Y, est, inv2, eY, hk, B, {EQ}, hBz, hpd, hT, hIB, {H0}, o, {EQ}, hD))
 '''
-RnF=f"Rr.Rd{{{WZ('os2','pos2','s2','k2')}, {c2}, {k2c}, {t2}, pos2, Rr.AMem{{}}, eof, R4.ks(k2)}}"
+RnF=f"Rr.Rd{{{WZ('os2','pos2','s2','k2')}, {c2}, {k2c}, {t2}, pos2, Rr.AMem{{Rr.mem_seen(seen, (pos2 - pos : U32))}}, eof, R4.ks(k2)}}"
 out+=f'''
 # The output window full or the input short (KF, KI)
 # ---------------------------------------------------
 
 # Exported: RM again, with the run's window, output and CRC
 def MFI({CPs}, {RMs}, +k2: Ws.Sk, +os2: {L}, +pos2: U32, +s2: Ws.Sp, +Y: {L},
-    +est: {{Rr.st_mem({WZ('os','pos','s','Ws.KL{}')}, {CD}, {KD}, total, pos, lim, eof) == {RnF} : Rr.Rd}},
-    +inv2: {INVo('os2','pos2','s2')}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, +hk: {{U32.to_nat((pos2 - pos : U32)) == Pk.lenn(Y) : Nat}},
+    +est: {{Rr.st_mem({WZ('os','pos','s','Ws.KL{}')}, {CD}, {KD}, total, pos, lim, eof, seen) == {RnF} : Rr.Rd}},
+    +inv2: {INV2('s2')}, +hO2: {{Nat.is_lt(Pk.lenn(os2), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +eY: {{os2 == Lk.lapp(Y, os) : {L}}}, +hk: {{U32.to_nat((pos2 - pos : U32)) == Pk.lenn(Y) : Nat}},
     +hgs: {{R4.sok(R4.ks(k2), eof, N, lim, {WZ('os2','pos2','s2','k2')}) == True{{}} : Bool}}, +hmk: {{R4.mok(R4.ks(k2), m, m) == True{{}} : Bool}})
     -> {SRo(S0)}:
   R4.SRT({RnF}, {S0}, Equal.sym(Rr.Rd, {S0}, {RnF}, est), {RIa}, m,
     {tup(["m", tup([EQ, "hgs", tup(["os2", "pos2", "s2", "done", DY, "o", "tl", "o2", "pad", "B", "k2", EQ, EQ, EQ,
-      f"(Ga.IAT(z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2), (hO2, INV.K(8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2)))",
+      f"(Ga.IAT({FL2}, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2), (hO2, INV.K({FL2}, 8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2)))",
       "inv2", "hpd", "hT", "hBz", "hIB", "htl", "hob", f"Gx.MD(os, G, D, {H0}, hD, Y, os2, eY)", "Gd.MC.crc(D, Y)", "Gd.MC.cnt(D, Y, (pos2 - pos : U32), hk)", "hout", "gz", "hm"])]), "hmk"])})
 '''
-AQt=f"Ga.AQ(z, I, N, n, d, eof, e, Q, {TM}, {F0}, G, lim, os, pos, s, {CD}, {KD}, total, pos, Ws.Rr{{os2, pos2, s2, k2}}, Y)"
+AQt=f"Ga.AQ(z, I, N, n, d, eof, e, Q, {TM}, {F0}, G, lim, os, pos, s, {CD}, {KD}, total, pos, seen, Ws.Rr{{os2, pos2, s2, k2}}, Y)"
 def aqd(ind, tail):
     # destructure aq: (est, (inv2, (dn, (ow2, (eY, hk))))), ow2 at once
     return (f"{ind}match aq:\n{ind}  case (+est, a1):\n{ind}    match a1:\n{ind}      case (+inv2, a2):\n{ind}        match a2:\n{ind}          case (+dn, a3):\n"
@@ -213,12 +216,12 @@ def AMK({CPs}, {RMs}, +k2: Ws.Sk, +s2: Ws.Sp, +os2: {L}, +pos2: U32, +Y: {L}, aq
 amk+=aqd("          ", lambda i: f"{i}MK({CPa}, {RMa}, os2, pos2, r, oN, ps, Y, est, inv2, hO2, eY, hk)\n")
 for c in ["Ws.SH{+r, +oN, +fs, +ps, +last}","Ws.SU{+r, +l1, +l2, +ts, +fin, +oN, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}","Ws.SS{+p, +P, +bs, +fin, +oN, +fs, +ps, +left}"]:
     amk+=f"        case {c}:\n"+dnonly("          ")
-for kk,sk in [("Ws.KF{}","kf"),("Ws.KI{}",f"R4.SKI(eof, N, Ws.srd(s2), R4.IRI(8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2), kf)")]:
+for kk,sk in [("Ws.KF{}","kf"),("Ws.KI{}",f"R4.SKI(eof, N, Ws.srd(s2), R4.IRI({FL2}, 8n, z, I, N, eof, {TM}, Q, {F0}, G, os2, pos2, s2, inv2), kf)")]:
     amk+=f"    case {kk}:\n"+aqd("      ", lambda i: f"{i}MFI({CPa}, {RMa}, {kk}, os2, pos2, s2, Y, est, inv2, hO2, eY, hk, {sk}, {EQ})\n")
 out+=amk
 out+=f'''
 # AM's outcome taken apart
-def AMH({CPs}, {RMs}, am: Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => Ga.AQ(z, I, N, n, d, eof, e, Q, {TM}, {F0}, G, lim, os, pos, s, {CD}, {KD}, total, pos, x, Y)>>)
+def AMH({CPs}, {RMs}, am: Sigma<&2, &2, Ws.Rr, x => Sigma<&2, &2, {L}, Y => Ga.AQ(z, I, N, n, d, eof, e, Q, {TM}, {F0}, G, lim, os, pos, s, {CD}, {KD}, total, pos, seen, x, Y)>>)
     -> {SRo(S0)}:
   match am:
     case (x, r1):
@@ -266,6 +269,8 @@ body+=f'''{ind}+Ez = Equal.cong(Wn.Wz, Rr.Rd, x => {st("x","crc","cnt","from")},
 {ind}+E = Equal.trans(Rr.Rd, {A0}, {A1}, {A4}, Ez, Equal.trans(Rr.Rd, {A1}, {A2}, {A4}, Ef, Equal.trans(Rr.Rd, {A2}, {A3}, {A4}, Ec, Ek)))
 {ind}R4.SRT({A4}, {A0}, Equal.sym(Rr.Rd, {A0}, {A4}, E), {RIa}, m,
 {ind}  AMH({CPa}, {RMa},
-{ind}    Ga.AM(z, I, N, n, d, eof, e, lim, Q, {TM}, {F0}, G, hd, h2, hn, hzI, hE, {APa.split(", hQ")[0]}, hQ, hT, {APa.split("hQ, ")[1]}, os, pos, s, inv, hO, {CD}, {KD}, total, pos, hat)))
+{ind}    Ga.AM(z, I, N, n, d, eof, e, lim, Q, {TM}, {F0}, G, hd, h2, hn, hzI, hE, {APa.split(", hQ")[0]}, hQ, hT, {APa.split("hQ, ")[1]}, os, pos, s, {CD}, {KD}, total, pos, hat, seen, inv, hO)))
 '''
-open(sys.argv[1],'w').write(out+body)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],'w').write(mbparam.seen(out+body, _o.path.join(_H, 'gs7.bend'), ['MK2', 'MK', 'MFI', 'AMK', 'AMH', 'STM']))

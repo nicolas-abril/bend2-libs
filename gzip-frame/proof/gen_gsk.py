@@ -74,7 +74,7 @@ def T0(eof):
 
 
 def RGO(q, eof):
-    return f"Rr.Rd{{Wn.Wz{{D.Br{{{A}, {q}, n, 0, 0}}, out, pos, Wn.PHead{{}}, False{{}}}}, 0, 0, total, pos, Rr.AMem{{}}, {eof}, Rr.RGo{{}}}}"
+    return f"Rr.Rd{{Wn.Wz{{D.Br{{{A}, {q}, n, 0, 0}}, out, pos, Wn.PHead{{}}, False{{}}}}, 0, 0, total, pos, Rr.AMem{{0}}, {eof}, Rr.RGo{{}}}}"
 
 
 def RIN(eof):

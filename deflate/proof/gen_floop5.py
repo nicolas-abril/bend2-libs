@@ -5,7 +5,7 @@ ENC = ap(b1, ap(x1, ap(b2, x2)))
 LEN = "(D.len_base(lc) + lx : U32)"; DIS = "(D.dist_base(dc) + dx : U32)"
 Lc = "St.tlen(lc, lx)"; Dc = "St.tdist(dc, dx)"
 REP = f"St.rep({Lc}, {Dc}, os)"
-KXC = [("lc", U), ("lx", U), ("dc", U), ("dx", U), ("hw", isT("Hb.tkC(l1, l2, lc, lx, dc, dx, os)")), ("hx", isT("Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31)))"))]
+KXC = [("lc", U), ("lx", U), ("dc", U), ("dx", U), ("hw", isT("Hb.tkC(l1, l2, lc, lx, dc, dx, os)")), ("hx", isT("Bool.not(Bool.and(U32.is_eq(lc, 27), U32.is_eq(lx, 31)))")), ("hm", isT(f"U32.is_le(({DIS} + mfl : U32), pos)"))]
 C = Kind("CT", KXC, ENC, (REP, f"(pos + {LEN} : U32)"), None)
 TKX_ = [f"Nat.is_lt(U32.to_nat(lc), 29n)", f"Nat.is_lt(U32.to_nat(dc), 30n)", f"Nat.is_lt(U32.to_nat(lx), S.p2({k1}))", f"Nat.is_lt(U32.to_nat(dx), S.p2({k2}))", f"Hb.live(l1, {s1})", f"Hb.live(l2, {s2})", f"Bool.not(Nat.is_lt({ln('os')}, {Dc}))"]
 CCT = [("l1", LN), ("l2", LN), ("lc", U), ("lx", U), ("dc", U), ("dx", U), ("os", LU), ("hw", isT("Hb.tkC(l1, l2, lc, lx, dc, dx, os)"))]

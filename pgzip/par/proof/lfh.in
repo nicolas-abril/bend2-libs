@@ -205,7 +205,7 @@ def HDR(last: Bool, @@IX, r: D.Br & U32, +to: Arr.D.BT, +pos: U32, +eof: Bool, @
     case False{}, (br, +b):
       slhead(U32.is_le(D.pick(eof, 1, 1024), b), @@ix, br, to, pos, c)
 
-def pre(@@IX, r: D.Br & Bool, @@OT, +eof: Bool, @@OC) -> @@ZR SG.seg_pre(r, @A(to), pos, last, lim, eof)>:
+def pre(@@IX, r: D.Br & Bool, @@OT, +eof: Bool, @@OC) -> @@ZR SG.seg_pre(r, @A(to), pos, last, lim, eof, 0)>:
   match r:
     case (br, True{}):
       Fg.PHW(@@ix, br, Tb.ANYB(br), Fg.QF{Fg.QH{}}, {==}, @A(to), to, {==}, pos, last, c)
@@ -226,7 +226,7 @@ def SEG(fuel: Nat, @@IX, @@CC, @@CL, -x: W.Wz, +eof: Bool, +stop: U32, h: @@ZR x
       h
     case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QH{}, +last}, +q, +hz, +c}:
       %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
-      SEG(p, @@ix, cc, @@cl, SG.seg_pre(SG.at_stop(@@XB, last, stop), @@XO, last, lim, eof), eof, stop, pre(@@ix, SG.at_stop(@@XB, last, stop), @@ot, eof, c))
+      SEG(p, @@ix, cc, @@cl, SG.seg_pre(SG.at_stop(@@XB, last, stop), @@XO, last, lim, eof, 0), eof, stop, pre(@@ix, SG.at_stop(@@XB, last, stop), @@ot, eof, c))
     case 1n+(+p), Fg.ZR{Fg.Zd{+ta, +ip, +n, +buf, +cnt, +to, +pos, Fg.QU{+t1, +t2, +t3, +t4, +t5, +t6}, +last}, +q, +hz, +c}:
       %q : @@ZR P.seg(1n+p, _, lim, eof, stop)>
       SEG(p, @@ix, cc, @@cl, P.sl_huf(W.avail(@@XB, eof), @@XO, @@H6, last, lim), eof, stop, Fg.SHUF(@@ix, cc, W.avail(@@XB, eof), t1, t2, t3, t4, t5, t6, Arr.BP.and.l(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), Arr.BP.and.r(Tb.allt(Tb.KS{}, t2), Tb.allt(Tb.KF{}, t3), hz), @@ot, c))

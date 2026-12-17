@@ -80,7 +80,7 @@ def LEQ(+a: U32) -> {U32.is_le(a, a) == True{} : Bool}:
   Lz.ule.of(a, a, Nt.lt.self(U32.to_nat(a)))
 
 # a reader at a block boundary, live
-#@ BD = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{}, eof0, Rr.RGo{}}, em, out}
+#@ BD = C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{32768}, eof0, Rr.RGo{}}, em, out}
 #@ KQ = (((bp + base) << 3n) - cnt : U32)
 #@ BA0 = -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>, +pos: U32, +crc0: U32, +cnt0: U32, +tot: U32, +from: U32, +eof0: Bool, +em: U32, -out: List<&1, C.Oc>, +base: U32
 #@ BAA = a, bp, n, buf, cnt, o, pos, crc0, cnt0, tot, from, eof0, em, out, base
@@ -123,7 +123,7 @@ def ocs(+os: List<&2, Om>, out: List<&1, C.Oc>) -> List<&1, C.Oc>:
 def sta(s: Sm, out: List<&1, C.Oc>) -> C.Cb:
   match s:
     case Sm{+ta, +bp, +n, +buf, +cnt, +to, +pos, +D, +tot, +from, +eof, +em, +outs, +base}:
-      C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{@A(ta), bp, n, buf, cnt}, @A(to), pos, W.PHead{}, False{}}, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), tot, from, Rr.AMem{}, eof, Rr.RGo{}}, em, ocs(outs, out)}, base}
+      C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{@A(ta), bp, n, buf, cnt}, @A(to), pos, W.PHead{}, False{}}, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), tot, from, Rr.AMem{32768}, eof, Rr.RGo{}}, em, ocs(outs, out)}, base}
 
 # the bit it stands at, and its member's bytes
 def sq(s: Sm) -> U32:

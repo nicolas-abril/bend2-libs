@@ -104,6 +104,7 @@ import ../../deflate/proof/wdv.bend as Wv
 import ../../deflate/proof/wtop.bend as Wt
 import ../../u64/u64.bend as U64
 import ../../crc32/crc32.bend as Crc32
+import ./gmf.bend as Mf
 import ./gch2.bend as H2
 import ./gsj.bend as Gj
 import ./gsb.bend as Gb
@@ -187,7 +188,7 @@ def JW.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_na
   +hkl = Wo.tk.len({K}, os, Nt.le.nlt({K}, {OS}, Hb1.sub.le({OS}, {DW})))
   +hp2 = Equal.trans(Nat, U32.to_nat({p2}), {K}, Pk.lenn({TK}), Wf.USUB(pos, {Df}, {OS}, {DW}, hat, {{==}}, hDP), Equal.sym(Nat, Pk.lenn({TK}), {K}, hkl))
   +hkQ = Wf.RWL(Pk.lenn({TK}), {K}, {Q}, False{{}}, hkl, Wf.SUBLE({OS}, {DW}, {Q}, Nt.le.nlt(Nat.add({DW}, {Q}), {OS}, hi2)))
-  +inv3 = Gw.OSLX(8n, z, I, N, eof, {TMx}, {Q}, {Fx}, G, os, pos, s, inv, {K}, {p2}, hp2, hkQ)
+  +inv3 = Gw.OSLX(mfl, Rr.mem_floor({p2}, seen), 8n, z, I, N, eof, {TMx}, {Q}, {Fx}, G, os, pos, s, inv, {K}, {p2}, hp2, hkQ, Mf.DROPM(Ws.smod(s), os, {TK}, pos, {p2}, seen, {Q}, hQ, hat, hp2, hkQ, Mf.INV.m(mfl, 8n, z, I, N, eof, {TMx}, {Q}, {Fx}, G, os, pos, s, inv)))
   +hO3 = Nt.le.rw(Pk.lenn({TK}), {K}, U32.to_nat(lim), hkl, Nt.le.trans({K}, {OS}, U32.to_nat(lim), Hb1.sub.le({OS}, {DW}), hO))
   +hgk3 = Wi.GOKF({TK}, {G2}, {Q}, hkQ)
   +eH = Equal.trans({L}, Lk.lapp({TK}, Lk.lapp({DP}, G)), Lk.lapp(Lk.lapp({TK}, {DP}), G), Lk.lapp(os, G),
@@ -211,7 +212,7 @@ def JW.c({CF}, {SF}, {RMd}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_na
   +hP3 = Gp.PW(b, c, out, I, N, G, eof, hP, {Df}, {DP}, ldp, hDY)
   %Equal.sym(U32, Sc.wpos({PREf}), pos, {{==}}) : {JSxw(WINf, "_")}
   (U64.add_u32(b, {Df}), (Nat.add(c, Sc.moved(U32.is_eq({Df}, 0))), (Gq2.JSE(K, Sc.Sv{{{MORf}, g}}, {WINf}, Equal.sym(Sc.Sv, {WINf}, Sc.Sv{{{MORf}, g}}, E1), z, out, d, cin, lim, Q, U64.add_u32(b, {Df}), Nat.add(c, Sc.moved(U32.is_eq({Df}, 0))),
-    {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof}}", m2f, "I", "N", "n", "eof", "inb", "size", G2, "hr2", "hg",
+    {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof, seen}}", m2f, "I", "N", "n", "eof", "inb", "size", G2, "hr2", "hg",
       tup([EQ, EQ, tup([TK, p2, "s", "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom3", tup(["hp2", "hO3", "hgk3"]), "inv3", "hpad", "hT", "hBz", "hIB", "htr", "hob", "hD3", "hc", "hk", "hout", "gz", EQ])]),
       "hm2", "hn", "hi", "hzI", "hE", "hsz", "hN", "hB", "hP3"])}), ({{==}}, {{==}}))))
 
@@ -321,4 +322,6 @@ def JW(+K: R4.Km, u: Sc.Sv, +z: {L}, +out: {L}, +d: Nat, +cin: U32, +lim: U32, +
     case Sc.Sv{{r, g}}:
 '''
 out+=destr("js", JSn, "      ", tailw)
-open(sys.argv[1],"w").write(out)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],"w").write(mbparam.seen(out, _o.path.join(_H, 'gq3.bend'), ['JW.c', 'JW.k', 'JW.m']))

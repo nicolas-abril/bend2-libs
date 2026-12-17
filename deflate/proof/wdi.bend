@@ -15,6 +15,8 @@ import ./whuf.bend as Wh
 import ./wstep.bend as Ws
 import ./wget.bend as Wg
 import ./wfill.bend as Wf
+import ./wmem.bend as Mw
+import ./enhist.bend as Eh
 import ../SPEC.bend as Sp
 import ../wdrive.bend as Wd
 import ../../u64/u64.bend as U64
@@ -68,9 +70,9 @@ def GOKF(+os: List<&2, U32>, G: List<&2, U32>, +Q: Nat, +h: {Nat.is_lt(Pk.lenn(o
     case Con{+g, +q}:
       h
 
-def OSG(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
-    +g: Wh.GI(16n, z, I, N, eof, T, Q, F, m, r, os, G, pos), +os2: List<&2, U32>, +G2: List<&2, U32>, +pos2: U32, +eH: {Lk.lapp(os2, G2) == Lk.lapp(os, G) : List<&2, U32>},
-    +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hk: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool}) -> Wh.GI(16n, z, I, N, eof, T, Q, F, m, r, os2, G2, pos2):
+def OSG(+mfl: U32, +mfl2: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
+    +g: Wh.GI(mfl, 16n, z, I, N, eof, T, Q, F, m, r, os, G, pos), +os2: List<&2, U32>, +G2: List<&2, U32>, +pos2: U32, +eH: {Lk.lapp(os2, G2) == Lk.lapp(os, G) : List<&2, U32>},
+    +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hk: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool}, +hm2: {Mw.mwm(m, os2, mfl2, Q) == True{} : Bool}) -> Wh.GI(mfl2, 16n, z, I, N, eof, T, Q, F, m, r, os2, G2, pos2):
   match g:
     case (+hi, +g1):
       match g1:
@@ -83,20 +85,55 @@ def OSG(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q:
                     case (+hg, +g5):
                       match g5:
                         case (+hw, +hs):
-                          (hi, (hP, (hV, (hp2, (GOKF(os2, G2, Q, hk), (Equal.trans(Bool, Wm.mwf(m, Lk.lapp(os2, G2), Q), Wm.mwf(m, Lk.lapp(os, G), Q), True{}, Equal.cong(List<&2, U32>, Bool, H => Wm.mwf(m, H, Q), Lk.lapp(os2, G2), Lk.lapp(os, G), eH), hw),
+                          +w2 = Equal.trans(Bool, Wm.mwf(m, Lk.lapp(os2, G2), Q), Wm.mwf(m, Lk.lapp(os, G), Q), True{}, Equal.cong(List<&2, U32>, Bool, H => Wm.mwf(m, H, Q), Lk.lapp(os2, G2), Lk.lapp(os, G), eH), Arr.BP.and.l(Wm.mwf(m, Lk.lapp(os, G), Q), Mw.mwm(m, os, mfl, Q), hw))
+                          (hi, (hP, (hV, (hp2, (GOKF(os2, G2, Q, hk), (Eh.and.tt(Wm.mwf(m, Lk.lapp(os2, G2), Q), Mw.mwm(m, os2, mfl2, Q), w2, hm2),
                             Equal.trans(List<&2, U32>, Wm.msem(m, Lk.lapp(os2, G2)), Wm.msem(m, Lk.lapp(os, G)), F, Equal.cong(List<&2, U32>, List<&2, U32>, H => Wm.msem(m, H), Lk.lapp(os2, G2), Lk.lapp(os, G), eH), hs)))))))
 
+# the history after the drop: the same bytes
+def OSH(+os: List<&2, U32>, +G: List<&2, U32>, +k: Nat) -> {Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)) == Lk.lapp(os, G) : List<&2, U32>}:
+  Equal.trans(List<&2, U32>, Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(os, G),
+    Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp.assoc(Wo.tk(k, os), Wo.dp(k, os), G)),
+    Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, G), Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), os, Wo.tk.dp(k, os)))
+
 # Exported: the output window's oldest bytes moved to the history G keep
-# INV, given its newest k bytes, at least Q, stay
-def OSL(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp,
-    +hI: Ws.INV(16n, z, I, N, eof, T, Q, F, G, os, pos, s), +k: Nat, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(Wo.tk(k, os)) : Nat}, +hk: {Nat.is_lt(Pk.lenn(Wo.tk(k, os)), Q) == False{} : Bool})
-    -> Ws.INV(16n, z, I, N, eof, T, Q, F, Lk.lapp(Wo.dp(k, os), G), Wo.tk(k, os), pos2, s):
+# INV, given its newest k bytes, at least Q, stay, and the member's part
+# of the history for the new window (hm2: the floor mfl2 where the member
+# starts in it)
+def OSL(+mfl: U32, +mfl2: U32, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp,
+    +hI: Ws.INV(mfl, 16n, z, I, N, eof, T, Q, F, G, os, pos, s), +k: Nat, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(Wo.tk(k, os)) : Nat}, +hk: {Nat.is_lt(Pk.lenn(Wo.tk(k, os)), Q) == False{} : Bool},
+    +hm2: {Mw.mwm(Ws.smod(s), Wo.tk(k, os), mfl2, Q) == True{} : Bool})
+    -> Ws.INV(mfl2, 16n, z, I, N, eof, T, Q, F, Lk.lapp(Wo.dp(k, os), G), Wo.tk(k, os), pos2, s):
   match hI:
     case (+g, +q):
-      +eH = Equal.trans(List<&2, U32>, Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(os, G),
-        Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), G), Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp.assoc(Wo.tk(k, os), Wo.dp(k, os), G)),
-        Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, G), Lk.lapp(Wo.tk(k, os), Wo.dp(k, os)), os, Wo.tk.dp(k, os)))
-      (OSG(z, I, N, eof, T, Q, F, Ws.smod(s), Ws.srd(s), os, G, pos, g, Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G), pos2, eH, hp2, hk), q)
+      (OSG(mfl, mfl2, z, I, N, eof, T, Q, F, Ws.smod(s), Ws.srd(s), os, G, pos, g, Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G), pos2, OSH(os, G, k), hp2, hk, hm2), q)
+
+# the model well formed after the history, from GI
+def GIW(+mfl: U32, +xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +m: Wm.Mp, +r: Hb.RS, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32,
+    +g: Wh.GI(mfl, xb, z, I, N, eof, T, Q, F, m, r, os, G, pos)) -> {Wm.mwf(m, Lk.lapp(os, G), Q) == True{} : Bool}:
+  match g:
+    case (+hi, +g1):
+      match g1:
+        case (+hP, +g2):
+          match g2:
+            case (+hV, +g3):
+              match g3:
+                case (+hp, +g4):
+                  match g4:
+                    case (+hg, +g5):
+                      match g5:
+                        case (+hw, +hs):
+                          Arr.BP.and.l(Wm.mwf(m, Lk.lapp(os, G), Q), Mw.mwm(m, os, mfl, Q), hw)
+
+# Exported: OSL for a raw stream (mfl = 0: the member is the whole stream)
+def OSL0(+z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +T: List<&2, Bool>, +Q: Nat, +eQ: {S.p2(15n) == Q : Nat}, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp,
+    +hI: Ws.INV(0, 16n, z, I, N, eof, T, Q, F, G, os, pos, s), +k: Nat, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(Wo.tk(k, os)) : Nat}, +hk: {Nat.is_lt(Pk.lenn(Wo.tk(k, os)), Q) == False{} : Bool})
+    -> Ws.INV(0, 16n, z, I, N, eof, T, Q, F, Lk.lapp(Wo.dp(k, os), G), Wo.tk(k, os), pos2, s):
+  match hI:
+    case (+g, +q):
+      +m = Ws.smod(s)
+      +w = GIW(0, 16n, z, I, N, eof, T, Q, F, m, Ws.srd(s), os, G, pos, g)
+      +w2 = Equal.trans(Bool, Wm.mwf(m, Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Q), Wm.mwf(m, Lk.lapp(os, G), Q), True{}, Equal.cong(List<&2, U32>, Bool, H => Wm.mwf(m, H, Q), Lk.lapp(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G)), Lk.lapp(os, G), OSH(os, G, k)), w)
+      OSL(0, 0, z, I, N, eof, T, Q, F, G, os, pos, s, (g, q), k, pos2, hp2, hk, Wh.MW0(m, Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G), Q, eQ, GOKF(Wo.tk(k, os), Lk.lapp(Wo.dp(k, os), G), Q, hk), w2))
 
 # A window shown
 # --------------

@@ -150,8 +150,8 @@ def WF.mk(-zz: W.Wz, -w0: W.Wz, +from: U32, +pos: U32, +G: {LU}, +out: {LU}, {WI
         case (+hO, +hg):
           (os, ((%Equal.sym(W.Wz, zz, w0, ez) : {{_ == sa(_, {A_}, {O_}, n) : W.Wz}}; e0), ((%Equal.sym(U32, from, pos, ef) : {{U32.to_nat(_) == Pk.lenn(os) : Nat}}; hat), ((%Equal.sym(W.Wz, zz, w0, ez) : {{from == Ln.wp(_) : U32}}; Equal.trans(U32, from, pos, Ln.wp(w0), ef, Equal.sym(U32, Ln.wp(w0), pos, ew))), (hO, sf)))))
 """)
-TY = {"RM": "R4.RM(K, zz, crc, cnt, from, eof, Rr.RGo{}, ", "RT": "R4.RT(K, zz, crc, cnt, from, ", "RH": "R4.RH(K, zz, from, first, ", "RS": "R4.RS(K, zz, from, flg, hp, crc, cnt, "}
-EX = {"RM": "+crc: U32, +cnt: U32, +eof: Bool", "RT": "+crc: U32, +cnt: U32", "RH": "+first: Bool", "RS": "+flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32"}
+TY = {"RM": "R4.RM(K, zz, crc, cnt, from, eof, Rr.RGo{}, seen, ", "RT": "R4.RT(K, zz, crc, cnt, from, ", "RH": "R4.RH(K, zz, from, first, ", "RS": "R4.RS(K, zz, from, flg, hp, crc, cnt, "}
+EX = {"RM": "+crc: U32, +cnt: U32, +eof: Bool, +seen: U32", "RT": "+crc: U32, +cnt: U32", "RH": "+first: Bool", "RS": "+flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32"}
 AT = "Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, " + O_ + ", pos)"
 PAR = f"+Q: Nat, +G: {LU}, +out: {LU}, +m: Nat"
 for nm in TY:
@@ -170,7 +170,7 @@ for nm in TY:
     H0 = "St.onto(done, [])"
     if nm == "RM":
         FF = f"St.onto(o, {H0})"
-        sf = f"G7.OUTS(out, done, o, o2, {f['ho']}, os, G, Wi.FSFX({FF}, Ws.smod(s), Lk.lapp(os, G), Gr.INV.S(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, {FF}, G, os, pos, s, {f['inv']})))"
+        sf = f"G7.OUTS(out, done, o, o2, {f['ho']}, os, G, Wi.FSFX({FF}, Ws.smod(s), Lk.lapp(os, G), Gr.INV.S(Rr.mem_floor(pos, seen), 8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, {FF}, G, os, pos, s, {f['inv']})))"
     else:
         o, o2 = {"RT": ("o", "o2"), "RH": ("[]", "orest"), "RS": ("[]", "List.append(&2, U32, o, o2)")}[nm]
         full = f"St.onto({o}, {H0})" if o != "[]" else H0
@@ -181,8 +181,8 @@ WA = f"{WINa}, Q, G, out, m, h)"
 w(f"""# Exported: a live reader's windows
 def WFL(+K: R4.Km, at: Rr.At, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: Bool, {WIN}, {PAR}, h: R4.RA(K, at, zz, crc, cnt, from, eof, Rr.RGo{{}}, d, z, I, N, n, e, lim, Q, G, out, m)) -> WF(zz, zz, zz, from, G, out, {WINa}):
   match at:
-    case Rr.AMem{{}}:
-      WF.RM(K, zz, from, crc, cnt, eof, {WA}
+    case Rr.AMem{{+seen}}:
+      WF.RM(K, zz, from, crc, cnt, eof, seen, {WA}
     case Rr.ATrl{{}}:
       WF.RT(K, zz, from, crc, cnt, {WA}
     case Rr.AHdr{{}}:
@@ -217,7 +217,7 @@ bundle("CF", "+P: Nat, +e: Nat, +lim: U32, +Q: Nat", "P, e, lim, Q", [
     ("hL", LE("Nat.add(P, 258n)", "U32.to_nat(lim)")), ("hdW", LE("8192n", "Arr.AR.P2(e)")), ("hlim", LT("Nat.add(U32.to_nat(lim), 15n)", "Lk.Bd(e)"))])
 w("""# a reader's place, as data
 type Pl is Data:
-  PMem{}
+  PMem{seen: U32}
   PTrl{}
   PHdr{}
   PFst{}
@@ -225,8 +225,8 @@ type Pl is Data:
 
 def pa(p: Pl) -> Rr.At:
   match p:
-    case PMem{}:
-      Rr.AMem{}
+    case PMem{+seen}:
+      Rr.AMem{seen}
     case PTrl{}:
       Rr.ATrl{}
     case PHdr{}:
@@ -238,8 +238,8 @@ def pa(p: Pl) -> Rr.At:
 
 def PA(at: Rr.At) -> Sigma<&2, &2, Pl, p => {at == pa(p) : Rr.At}>:
   match at:
-    case Rr.AMem{}:
-      (PMem{}, {==})
+    case Rr.AMem{+seen}:
+      (PMem{seen}, {==})
     case Rr.ATrl{}:
       (PTrl{}, {==})
     case Rr.AHdr{}:

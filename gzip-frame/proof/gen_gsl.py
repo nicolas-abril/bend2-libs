@@ -52,7 +52,7 @@ BWIN = WIN().replace("c16", "[c0, c1]").replace(", cm, [c0, c1], rest, HZF(", ",
 HKZ = f"Wf.RWL(Nat.add(Pk.lenn({ZW}), 131072n), Nat.add(N, 131072n), {U}, True{{}}, Equal.cong(Nat, Nat, v => Nat.add(v, 131072n), Pk.lenn({ZW}), N, Gj.ZWL(z, I, N, hzI)), hK)"
 
 GO = lambda eof: (f"Sigma<&2, &2, U32, q => Sigma<&2, &2, {{Rr.st_hdr(Rr.at_byte({AZ}, p, n, out, pos), total, {eof}, at, ok) == "
-                  f"Rr.Rd{{Wn.Wz{{D.Br{{{AZ}, q, n, 0, 0}}, out, pos, Wn.PHead{{}}, False{{}}}}, 0, 0, total, pos, Rr.AMem{{}}, {eof}, Rr.RGo{{}}}} : Rr.Rd}}, _ => {{U32.to_nat(q) == Qt : Nat}}>>")
+                  f"Rr.Rd{{Wn.Wz{{D.Br{{{AZ}, q, n, 0, 0}}, out, pos, Wn.PHead{{}}, False{{}}}}, 0, 0, total, pos, Rr.AMem{{0}}, {eof}, Rr.RGo{{}}}} : Rr.Rd}}, _ => {{U32.to_nat(q) == Qt : Nat}}>>")
 IN = (f"{{Rr.st_hdr(Rr.at_byte({AZ}, p, n, out, pos), total, False{{}}, at, ok) == "
       f"Rr.hd_scan(Words.byte_at({AZ}, (p + 3 : U32)), out, p, pos, n, total, False{{}}) : Rr.Rd}}")
 

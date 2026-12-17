@@ -382,4 +382,6 @@ def SCA(+z: {L}, +out: {L}, +v: Gz.Gzip<z, out>, +hz: {{Nat.is_lt(Pk.lenn(z), U6
     -> {GL}:
   SCA.k(z, out, Gzw.GZB(1n+Pk.lenn(z), z, out, Nt.lt.self(Pk.lenn(z)), v), lim, hl, s, h, Gq7.JR({KO}, z, out, v, hz, ho, lim, hl, s, h))
 '''
-open(sys.argv[1],"w").write(out)
+# mbparam.py: a gzip member's reader (AMem{seen}) through the lemmas
+import os as _o; _H = _o.path.dirname(_o.path.abspath(__file__)); sys.path.insert(0, _o.path.join(_H, '../../deflate/proof')); import mbparam
+open(sys.argv[1],"w").write(mbparam.seen(out, _o.path.join(_H, 'gq8.bend'), ['SD.m', 'SH.c', 'SH.k', 'SH.m']))

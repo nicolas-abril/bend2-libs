@@ -191,7 +191,7 @@ def sz(zz: W.Wz, A: Array<U32>, +n: U32) -> W.Wz:
     case W.Wz{br, o, +pos, ph, last}:
       W.Wz{Lr.sab(br, A, n), o, pos, ph, last}
 
-def SH.RM(+K: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +h: R4.RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)) -> {zz == sz(zz, Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), n) : W.Wz}:
+def SH.RM(+K: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, -st: Rr.Rs, +seen: U32, +h: R4.RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, e, lim, Q, G, out, m)) -> {zz == sz(zz, Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), n) : W.Wz}:
   match h:
     case (+os, +q0):
       match q0:
@@ -321,8 +321,8 @@ def SH.SS(st: Rr.Rs, +K: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n
 # view's bytes (any status)
 def SH(at: Rr.At, st: Rr.Rs, +K: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, +hb: {nbad(st) == True{} : Bool}, +h: R4.RA(K, at, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)) -> {zz == sz(zz, Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), n) : W.Wz}:
   match at:
-    case Rr.AMem{}:
-      SH.RM(K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, eof, st, h)
+    case Rr.AMem{+seen}:
+      SH.RM(K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, eof, st, seen, h)
     case Rr.ATrl{}:
       SH.TS(st, K, d, z, I, N, n, e, lim, Q, G, out, m, zz, crc, cnt, from, hb, h)
     case Rr.AHdr{}:

@@ -4,6 +4,11 @@ import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, '../../proof/rest.bend')).read()
 i = src.index('def SEGS('); sig, body = src[i:src.index('\n\n', i)].split('\n  +s0 : Ws.Sp', 1)
+# the lanes' seg is at floor 0 (lseg.bend): rest.bend's mfl is 0, its seg's
+# floor dropped (the lanes' seg has none)
+import re
+sig = sig.replace('(+mfl: U32, ', '(').replace('Sg.RQS(mfl, ', 'Sg.RQS(').replace(', lim, eof, stop, mfl)', ', lim, eof, stop)')
+sig = re.sub(r'\bmfl\b', '0', sig)
 sig = sig.replace('-> Sigma<&2, &2, Ws.Rr, y => Sg.RQS(', '-> Sigma<&2, &2, Ws.Rr, y => Lg.RQS(')
 sig = sig.replace('SG.seg(', 'P.seg(').replace('Arr.AR.toArr(Pk.packr(e, os)), pos)', 'Arr.AR.toArr(Ga), pos)')
 sig = sig.replace(' z, I, N, n, d, eof, e, Q, T, F, G, lim, stop, os, y)>:', ' z, I, N, n, d, eof, e, Tw, Q, T, F, G, lim, stop, os, y)>:')
@@ -42,4 +47,7 @@ imp = [l for l in src.splitlines() if l.startswith('import ') and l != 'import B
 imp = [l.replace('../../', '../../../').replace('import ../seg.bend', 'import ../../seg.bend').replace('import ../chk.bend', 'import ../../chk.bend').replace('import ./', 'import ../../proof/') for l in imp]
 imp = [l for l in imp if l.endswith((' S',' St',' Hb',' Wp',' Wr',' Ws',' Wv',' Wd',' Wt',' D',' W',' Words',' SG',' As',' Lk',' Pk',' Arr',' Nt'))]
 imp += ['import ../../proof/rest.bend as Rs', 'import ../seg.bend as P', 'import ./lrep.bend as R', 'import ./lloop.bend as Ll', 'import ./lseg.bend as Lg']
-open(sys.argv[1], 'w').write(hdr + '\n'.join(imp) + '\n\n' + sta + t.lstrip('\n') + '\n\n# Exported\n' + sig + bod)
+text = hdr + '\n'.join(imp) + '\n\n' + sta + t.lstrip('\n') + '\n\n# Exported\n' + sig + bod
+sys.path.insert(0, os.path.join(here, '../../../deflate/proof'))
+import mbparam
+open(sys.argv[1], 'w').write(mbparam.consumer(text, sys.argv[1], '0'))

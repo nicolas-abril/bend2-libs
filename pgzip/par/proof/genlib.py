@@ -56,8 +56,19 @@ def ordered(text):
     return "".join(out)
 
 
-def write(path):
-    open(path, "w").write(ordered("\n".join(OUT)))
+def write(path, post=None):
+    """post: a pass over the text (mbparam's, for the member's floor)"""
+    text = ordered("\n".join(OUT))
+    open(path, "w").write(post(text, path) if post else text)
+
+
+def floor(text, path):
+    """mbparam's pass: the defs that need the member's floor take +mfl"""
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../deflate/proof"))
+    import mbparam
+    return mbparam.generic(mbparam.prog(text, path), path)
 
 
 GS4 = "../../../gzip-frame/proof/gs4.bend"

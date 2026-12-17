@@ -210,28 +210,28 @@ def wc_ofc(cd: D.Cd) -> Wz:
 
 # the block's loop: fast.bend's (checked), or deflate.bend's own (the
 # reference one, which pgzip's paired planes follow step by step)
-def codes_of(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> D.Cd:
+def codes_of(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +mb: U32) -> D.Cd:
   match fast:
     case True{}:
-      F.codes(k, br, out, pos, hs, last)
+      F.codes(k, br, out, pos, hs, last, mb)
     case False{}:
       D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}})
 
-def wc_go(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
+def wc_go(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +mb: U32) -> Wz:
   match fast:
     case True{}:
-      wc_ofc(F.codes(k, br, out, pos, hs, last))
+      wc_ofc(F.codes(k, br, out, pos, hs, last, mb))
     case False{}:
       wc_of(D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}))
 
-def wc_run(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool) -> Wz:
+def wc_run(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +mb: U32) -> Wz:
   match full, short:
     case True{}, x:
       Wz{br, out, pos, PFull{PHuf{hs}}, last}
     case False{}, True{}:
       Wz{br, out, pos, PIn{PHuf{hs}}, last}
     case False{}, False{}:
-      wc_go(fast, k, br, out, pos, hs, last)
+      wc_go(fast, k, br, out, pos, hs, last, mb)
 
 # m bytes of a stored block (D.stored_words, D.stored_tail), left - m to go
 def ws_of(st: D.Inf, +rest: U32) -> Wz:
@@ -292,13 +292,13 @@ def sl_last(last: Bool, +eof: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32) -
     case False{}:
       sl_hd(r, out, pos, eof)
 
-def sl_huf(fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32) -> Wz:
+def sl_huf(fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, last: Bool, +lim: U32, +mb: U32) -> Wz:
   (br, bud) = r
   +b = bud
   +kr = (room(pos, lim) / 258 : U32)
   +ki = D.pick(U32.is_lt(16, b), ((b - 16 : U32) / 6 : U32), 0)
   +k = min(kr, ki)
-  wc_run(U32.is_eq(kr, 0), U32.is_eq(k, 0), fast, k, br, out, pos, hs, last)
+  wc_run(U32.is_eq(kr, 0), U32.is_eq(k, 0), fast, k, br, out, pos, hs, last, mb)
 
 def sl_sto(r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz:
   (br, bud) = r
@@ -313,12 +313,12 @@ def sl_sto(r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, last: Bool, +l
 # input's end), k symbols (each at most 48 bits) within 6k + 16, a stored
 # block's bytes as they are. Output: k symbols (each at most 258 bytes)
 # within the room below lim.
-def slice(fast: Bool, ph: Ph, r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool) -> Wz:
+def slice(fast: Bool, ph: Ph, r: D.Br & U32, out: Array<U32>, +pos: U32, last: Bool, +lim: U32, +eof: Bool, +mb: U32) -> Wz:
   match ph:
     case PHead{}:
       sl_last(last, eof, r, out, pos)
     case PHuf{hs}:
-      sl_huf(fast, r, out, pos, hs, last, lim)
+      sl_huf(fast, r, out, pos, hs, last, lim, mb)
     case PSto{left}:
       sl_sto(r, out, pos, left, last, lim, eof)
     case PEnd{}:
@@ -330,7 +330,7 @@ def slice(fast: Bool, ph: Ph, r: D.Br & U32, out: Array<U32>, +pos: U32, last: B
 
 # slices until the window is full, the input short, or the stream ends (or
 # fuel runs out)
-def run(fuel: Nat, z: Wz, +lim: U32, +eof: Bool) -> Wz:
+def run(fuel: Nat, z: Wz, +lim: U32, +eof: Bool, +mb: U32) -> Wz:
   match fuel, z:
     case 0n, r:
       r
@@ -343,11 +343,11 @@ def run(fuel: Nat, z: Wz, +lim: U32, +eof: Bool) -> Wz:
         case PIn{q}:
           Wz{br, out, pos, PIn{q}, last}
         case PHead{}:
-          run(p, slice(True{}, PHead{}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PHead{}, avail(br, eof), out, pos, last, lim, eof, mb), lim, eof, mb)
         case PHuf{hs}:
-          run(p, slice(True{}, PHuf{hs}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PHuf{hs}, avail(br, eof), out, pos, last, lim, eof, mb), lim, eof, mb)
         case PSto{left}:
-          run(p, slice(True{}, PSto{left}, avail(br, eof), out, pos, last, lim, eof), lim, eof)
+          run(p, slice(True{}, PSto{left}, avail(br, eof), out, pos, last, lim, eof, mb), lim, eof, mb)
 
 # The window
 # ----------

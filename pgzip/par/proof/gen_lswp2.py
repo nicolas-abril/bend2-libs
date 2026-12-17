@@ -124,14 +124,14 @@ def NBC(+c: Cs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat) 
 # ZEM: lplace's ZE.RM at any status
 ZT = "Sigma<&2, &2, Lp.Zf, x => {zz == Lp.zd(x, d, z, I, N, n, e) : W.Wz}>"
 w("# lplace's ZE.RM at any status")
-w("def ZEM(+K: R4.Km, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: Bool, -st: Rr.Rs, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +h: R4.RM(K, zz, crc, cnt, from, eof, st, d, z, I, N, n, e, lim, Q, G, out, m)) -> %s:" % ZT)
+w("def ZEM(+K: R4.Km, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: Bool, -st: Rr.Rs, +seen: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +h: R4.RM(K, zz, crc, cnt, from, eof, st, seen, d, z, I, N, n, e, lim, Q, G, out, m)) -> %s:" % ZT)
 w(nest("h", ["os", "pos", "s", "done", "D", "o", "tl", "o2", "pad", "B", "k", "ez"], "(Lp.ZM{os, pos, s, k}, ez)", 1))
 w("")
 w("# the reader's place in its window, at any status that is not damage")
 w("def ZEA(+p: Lr.Pl, +s: Sd, +K: R4.Km, -zz: W.Wz, +crc: U32, +cnt: U32, +from: U32, +eof: Bool, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +h: R4.RA(K, Lr.pa(p), zz, crc, cnt, from, eof, sd(s), d, z, I, N, n, e, lim, Q, G, out, m)) -> %s:" % ZT)
 w("  match p:")
-w("    case Lr.PMem{}:")
-w("      ZEM(K, zz, from, crc, cnt, eof, sd(s), d, z, I, N, n, e, lim, Q, G, out, m, h)")
+w("    case Lr.PMem{+seen}:")
+w("      ZEM(K, zz, from, crc, cnt, eof, sd(s), seen, d, z, I, N, n, e, lim, Q, G, out, m, h)")
 w("    case Lr.PTrl{}:")
 w("      match s:")
 for s in ["SGo", "SFull", "SIn", "SDone"]:

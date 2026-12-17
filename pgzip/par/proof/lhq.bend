@@ -135,32 +135,32 @@ def ARD(+bp: U32, +bc: U32, +Sx: Nat, +N: Nat, +hbN: {U32.to_nat(bp) == N : Nat}
 # data, at or past the stop
 def DNA(at: Rr.At, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32, +stop: U32, +h: {Lp.dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop) == True{} : Bool}) -> {Bool.and(Lp.amem(at), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}:
   match at:
-    case Rr.AMem{}:
+    case Rr.AMem{+seen}:
       match ph:
         case W.PHead{}:
           ANDR(Bool.not(last), U32.is_le(stop, (((bp + base) << 3n) - bc : U32)), h)
         case W.PHuf{hs}:
-          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
         case W.PSto{+left}:
-          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
         case W.PEnd{}:
-          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
         case W.PFull{q}:
           match q:
             case W.PHead{}:
               ANDR(Bool.not(last), U32.is_le(stop, (((bp + base) << 3n) - bc : U32)), h)
             case W.PHuf{hs}:
-              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
             case W.PSto{+left}:
-              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
             case W.PEnd{}:
-              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
             case W.PFull{r}:
-              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
             case W.PIn{r}:
-              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+              Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
         case W.PIn{q}:
-          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
+          Nt.clash.ft({Bool.and(Lp.amem(Rr.AMem{seen}), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))) == True{} : Bool}, h)
     case Rr.ATrl{}:
       match ph:
         case W.PHead{}:
@@ -288,7 +288,7 @@ def ZB0(-zz: W.Wz, -A: Array<U32>, +p: U32, +n: U32, -O: Array<U32>, +pos: U32, 
 # RDone at a byte: no bits held
 def HQD(at: Rr.At, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, -ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +K: R4.Km, +eof: Bool, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +h: R4.RA(K, at, W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, from, eof, Rr.RDone{}, d, z, I, N, n, e, lim, Q, G, out, m)) -> {U32.to_nat(bc) == 0n : Nat}:
   match at:
-    case Rr.AMem{}:
+    case Rr.AMem{+seen}:
       match h:
         case (+os, +h0):
           match h0:
@@ -399,8 +399,8 @@ def HQD(at: Rr.At, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: 
 
 def HQG(at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +K: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +G: List<&2, U32>, +m: Nat, +P: Nat, +v: Nat, +base: U32, +stop: U32, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop), +inb: U32, +Sx: Nat, +hs: {U32.to_nat((inb - base : U32)) == Sx : Nat}, +hib: {Nat.is_lt(U32.to_nat(inb), U32.to_nat(base)) == False{} : Bool}, +hst: {stop == (inb << 3n : U32) : U32}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hr: {Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{} : Bool}, +hk: {R4.isok(K) == True{} : Bool}, +hra: R4.RA(K, at, W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, from, eof, Rr.RGo{}, d, z, I, N, n, e, lim, Q, G, out, m), +hdn: {Lp.dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop) == True{} : Bool}, +hsk: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}) -> {Nat.is_lt(Ta.d8(U32.to_nat(bp)), Nat.add(U32.to_nat(bc), Ta.d8(Sx))) == False{} : Bool}:
   match at:
-    case Rr.AMem{}:
-      ARG(v, Lp.HY.hv(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy), bp, base, bc, inb, Sx, N, Lp.AF.RM(K, W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, from, crc, cnt, eof, d, z, I, N, n, e, lim, Q, G, out, m, Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), hra), Lp.HY.hB(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy), hsk, hib, hs, hSN, (%hst : {U32.is_le(_, (((bp + base) << 3n) - bc : U32)) == True{} : Bool}; DNA(Rr.AMem{}, a, bp, n1, buf, bc, o, pos, ph, last, crc, cnt, total, from, eofr, em, oc, base, stop, hdn)))
+    case Rr.AMem{+seen}:
+      ARG(v, Lp.HY.hv(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy), bp, base, bc, inb, Sx, N, Lp.AF.RM(K, W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, from, crc, cnt, eof, seen, d, z, I, N, n, e, lim, Q, G, out, m, Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), hra), Lp.HY.hB(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy), hsk, hib, hs, hSN, (%hst : {U32.is_le(_, (((bp + base) << 3n) - bc : U32)) == True{} : Bool}; DNA(Rr.AMem{seen}, a, bp, n1, buf, bc, o, pos, ph, last, crc, cnt, total, from, eofr, em, oc, base, stop, hdn)))
     case Rr.ATrl{}:
       Nt.clash.ft({Nat.is_lt(Ta.d8(U32.to_nat(bp)), Nat.add(U32.to_nat(bc), Ta.d8(Sx))) == False{} : Bool}, DNA(Rr.ATrl{}, a, bp, n1, buf, bc, o, pos, ph, last, crc, cnt, total, from, eofr, em, oc, base, stop, hdn))
     case Rr.AHdr{}:

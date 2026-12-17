@@ -5,7 +5,7 @@ ctxC = ALL + C.C + C.hf; aC = args(ctxC)
 tca = f"{TB2a}, {RDA}, r, hi, e, he, h2e, os, pos, hP, cap, last, lc, lx, dc, dx, hw, V2, hR2, hv, Nt.lt.k(15n, {ln(REP)}, {BD}, hb2)"
 CR4 = lambda r: f"Hb.rk(rs, {k2}, {k2}, Hb.rk(rs, 15n, S.nth(l2, {s2}), Hb.rk(rs, {k1}, {k1}, Hb.rk(rs, 15n, S.nth(l1, {s1}), {r}))))"
 w(f'''def CT.D({params(ctxC + RTY("r", C.V))}) -> {C.G(CSX("r", "p"))}:
-  {C.emitD(CR4("r"), f"Hb.TCc.eq({tca}, hx)", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
+  {C.emitD(CR4("r"), f"Hb.TCc.eq({tca}, hx, hm)", f"Hb.TC.i({tca})", f"Hb.TC.v({tca})", CDc(CR4("r"), C.os2, C.pos2, "False{}"))}
 
 # room after the code, and after the length
 def CR3({params([("l2", LN), ("dc", U), ("dx", U), ("V2", LB), ("hR2", R128("V2"))])}) -> {R128(R3)}:
@@ -43,10 +43,7 @@ pick = f"D.cp_out(D.copy_pick({LEN}, {TA('os')}, pos, {DIS}, {far4}))"
 cpyl = f"Ob.cpy({Lc}, os, {Dc})"
 DCC = lambda c, v: f"D.dist_codec({c}, {BR(r3)}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {v}, last)"
 DOK = lambda c: f"D.dist_okc({c}, {BR(r4)}, Hb.RHF(Lt1, l1, nU1, False{{}}), {HF2}, {TA('os')}, cap, pos, {LEN}, {DIS}, last)"
-ILE = lambda: chain(BO, f"U32.is_le({DIS}, pos)", (f"Arr.BP.U.le({DIS}, pos)", f"Bool.not(Nat.is_lt(U32.to_nat(pos), U32.to_nat({DIS})))"),
-    (cong(N, BO, f"z => Bool.not(Nat.is_lt(z, U32.to_nat({DIS})))", "U32.to_nat(pos)", ln("os"), "hP"), f"Bool.not(Nat.is_lt({ln('os')}, U32.to_nat({DIS})))"),
-    (cong(N, BO, f"z => Bool.not(Nat.is_lt({ln('os')}, z))", f"U32.to_nat({DIS})", Dc, f"EDS({ec_})"), f"Bool.not(Nat.is_lt({ln('os')}, {Dc}))"),
-    (cong(BO, BO, "z => Bool.not(z)", f"Nat.is_lt({ln('os')}, {Dc})", "False{}", f"HDL({cct})"), "Bool.not(False{})"), ("{==}", "True{}"))
+ILE = lambda: "hm"
 dst = [(cong("D.Hd", CDT, "z => " + DS_("z"), f"D.huf_rdec({BR('r')}, {HF2}, True{{}})", HD2, f"Hb.RSY.eq({sya}, True{{}})"), DS_(HD2)),
   ("{==}", DCC(f"U32.is_lt({RS2}, 1048576)", RS2)),
   (cong(U, CDT, "z => " + DCC("U32.is_lt(z, 1048576)", "z"), RS2, RDC, "er"), DCC(f"U32.is_lt({RDC}, 1048576)", RDC)),
@@ -55,8 +52,8 @@ dst = [(cong("D.Hd", CDT, "z => " + DS_("z"), f"D.huf_rdec({BR('r')}, {HF2}, Tru
   (cong(U, CDT, "z => " + DF(f"D.br_bits(U32.to_nat(z), {BR(r3)})", f"U32.and({RDC}, 65535)"), f"U32.shrn({RDC}, 16n)", "D.dist_extra(dc)", f"RDX({cct})"), DF(f"D.br_bits({k2}, {BR(r3)})", f"U32.and({RDC}, 65535)")),
   (cong(U, CDT, "z => " + DF(f"D.br_bits({k2}, {BR(r3)})", "z"), f"U32.and({RDC}, 65535)", "D.dist_base(dc)", f"RDB({cct})"), DF(f"D.br_bits({k2}, {BR(r3)})", "D.dist_base(dc)")),
   (cong("D.Br & U32", CDT, "z => " + DF("z", "D.dist_base(dc)"), f"D.br_bits({k2}, {BR(r3)})", f"({BR(r4)}, dx)", f"Hb.BT.eq({bta})"), DF(f"({BR(r4)}, dx)", "D.dist_base(dc)")),
-  ("{==}", DOK(f"U32.is_le({DIS}, pos)")),
-  (cong(BO, CDT, "c => " + DOK("c"), f"U32.is_le({DIS}, pos)", "True{}", ILE()), DOK("True{}")),
+  ("{==}", DOK(f"U32.is_le(({DIS} + mfl : U32), pos)")),
+  (cong(BO, CDT, "c => " + DOK("c"), f"U32.is_le(({DIS} + mfl : U32), pos)", "True{}", ILE()), DOK("True{}")),
   ("{==}", CDo(pick)),
   (cong(AU, CDT, "z => " + CDo("z"), pick, TA(cpyl), f"Oc.cpick.ok(e, he, h2e, os, pos, {LEN}, {DIS}, {Dc}, {Lc}, hP, EDS({ec_}), ELN({ec_}), HDL({cct}), Nt.lt.k(15n, Nat.add({Lc}, {ln('os')}), {BD}, HOL({ec_})), {far4}, {{==}})"), CDo(TA(cpyl))),
   (cong(BT, CDT, "z => " + CDo("Arr.AR.toArr(z)"), f"Pk.packr(e, {cpyl})", f"Pk.packr(e, {REP})", f"Hb.PKC(e, {Lc}, os, {Dc}, HDL({cct}))"), CDo(TA(REP)))]

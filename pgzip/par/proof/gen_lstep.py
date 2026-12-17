@@ -10,6 +10,7 @@ DP = "../../../deflate/proof/"
 sys.path.insert(0, DP)
 sys.dont_write_bytecode = True
 import xparam  # noqa: E402
+import mbparam  # noqa: E402
 
 GW = open(DP + "gen_wstep.py").read()
 LH = open("lhuf.bend").read()
@@ -44,16 +45,19 @@ def whuf_ret(n):
             break
         k += 1
     t = LH[LH.index("->", k) + 2:LH.index(":\n  ", k)]
+    # xparam and mbparam put xb and mfl back
+    t = re.sub(r"(?<![\w.])(Wh\.GI|GI)\(mfl, xb, ", r"\1(", t)
     return re.sub(r"(?<![\w.])(LZ|STR)\(", r"Lh.\1(", " ".join(x.strip() for x in t.split("\n")).strip().replace("W.slice(fast, ", "W.slice(False{}, "))
 
 
 # the array and its tree go with the window's bytes
 step = step.replace("+os: List<&2, U32>, +pos: U32, ", "+os: List<&2, U32>, +pos: U32, +Ga: Arr.D.BT, +hGa: " + OK("Ga", "os").replace("{", "{{").replace("}", "}}") + ", +hB: {{Nat.is_lt(Pk.lenn(os), Q) == False{{}} : Bool}}, ")
 step = step.replace("{CA}, os, pos, ", "{CA}, os, pos, Ga, hGa, hB, ")
-HK = re.search(r'HSKA = \((.*?)\)\n', step, re.S)[0]
-step = step.replace(HK, HK + "HSKO = HSKA.replace('hlim', BH)\nHSKA += ', Tw, hTw, Ga, hGa, hB'\n")
-HK = re.search(r'HSDA = \((.*?)\)\n', step, re.S)[0]
-step = step.replace(HK, HK + "HSDO = HSDA.replace('hlim', BH)\nHSDA += ', Tw, hTw, Ga, hGa, hB'\n")
+# after wstep's own HSKO/HSDO (the .ob lemmas' arguments, GI's hw split)
+HK = 'HSKA = HSKA.replace("HW", HWL(MUv)).replace("HM", HWR(MUv))\n'
+step = sub(step, HK, HK + "HSKO = HSKO.replace('hlim', BH)\nHSKA += ', Tw, hTw, Ga, hGa, hB'\n")
+HK = 'HSDA = HSDA.replace("HW", HWL(MSb0)).replace("HM", HWR(MSb0))\n'
+step = sub(step, HK, HK + "HSDO = HSDO.replace('hlim', BH)\nHSDA += ', Tw, hTw, Ga, hGa, hB'\n")
 for n, o in [("HSK", "HSKO"), ("HSE", "HSKO"), ("HSD", "HSDO")]:
     step = step.replace("Wh.%s.ob({%sA})" % (n, o[:3]), "Wh.%s.ob({%s})" % (n, o)).replace("Wh.%s({" % n, "Lh.%s({" % n)
 step = sub(step, 'HDA = "z, I, N, n, d, eof, e, lim', 'HDA = "z, I, N, n, d, eof, Ga, lim')
@@ -171,7 +175,7 @@ text = pre + body
 def needs(t):
     xs, hs = set(), set()
     for m in xparam.DEF.finditer(t):
-        line = t[m.start():t.index("\n", m.start())]
+        line = t[m.start():t.index("\n", m.start())].replace("(+mfl: U32, ", "(", 1)
         if line.startswith("def %s(+xb: Nat" % m[1]) or line.startswith("def %s(+fast: Bool, +xb: Nat" % m[1]):
             xs.add(m[1])
             if "+hxb:" in line:
@@ -183,4 +187,6 @@ xparam.imports = lambda t: {"Wt": needs(WT), "Lh": needs(LH), **{a: needs(open(D
 text = xparam.generic(text)
 text = re.sub(r"Lh\.(HFX|HST|HDY)\(xb, ", r"Lh.\1(xb, False{}, ", text)
 text = re.sub(r"Wh\.HPE\(", "Wh.HPE(False{}, ", text)
+# the member's floor mfl: mbparam's pass (lslice's slices take it)
+text = mbparam.generic(mbparam.prog(text, sys.argv[1]), sys.argv[1])
 open(sys.argv[1], "w").write(text)

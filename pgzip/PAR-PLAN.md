@@ -424,6 +424,22 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
 Steps 4, 5, 6 and 9 do not depend on 1 to 3 and can go in parallel. The large
 ones are 2, 7 and 8.
 
+**Open soundness item (member floor, xsd 5/6).** The sequential reader
+rejects a back-reference into an earlier gzip member (reader.bend's
+`AMem{seen}`, W.run's floor `mem_floor(from, seen)`). The parallel decoder
+does not check it everywhere: both chains' `acc_rd` take an accepted
+region's reader as 32 KiB along (`AMem{32768}`, so floor `pos - 32768`, no
+check against the member's real start), the lanes and paired planes run
+`seg_pre`/`seg` at floor 0, and `seg`'s floor goes unused on its unchecked
+`D.codes` path. A stream whose member reaches back past its own start can
+then decode in parallel where the sequential reader rejects it.
+`par_complete` is unaffected (good streams never do this); `par_rejects`
+(step 12) needs the regions' acceptance to carry the member's start, or the
+lanes to check `dist + floor <= pos`, before it can be proved. The proofs
+now: lanes, lseg/lstart/lchunk and the region files (.in) at floor 0;
+chain-level segm/chstep/lstepn at `mem_floor(from, seen)`; lacc at
+`AMem{32768}` (gmf.bend's SATM moves the member's part from floor 0).
+
 ## 6. The old design's proofs: kept or void
 
 | file (proof/) | fate |

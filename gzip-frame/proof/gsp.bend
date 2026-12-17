@@ -15,6 +15,7 @@ import ../../deflate/deflate.bend as D
 import ../../deflate/window.bend as Wn
 import ../SPEC.bend as G
 import ../reader.bend as Rr
+import ./gmf.bend as Mf
 import ./gch2.bend as H2
 import ./gsj.bend as Gj
 import ./gsl.bend as Gl
@@ -76,20 +77,20 @@ def SHM(+q: U32, +Qt: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>) 
 # at q (the header's end Qt), and it has INV
 def MQ(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bool, +e: Nat, +os: List<&2, U32>, +pos: U32, +total: U32, -at: Rr.At, -ok: Rr.Rs, +Qt: Nat, +rest: List<&2, U32>, +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>) -> Data:
   Sigma<&2, &2, U32, q =>
-  Sigma<&2, &2, {Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok) == Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, SHM(q, Qt, fs, ps), Ws.KL{}), 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ =>
+  Sigma<&2, &2, {Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok) == Rr.Rd{Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, SHM(q, Qt, fs, ps), Ws.KL{}), 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}} : Rr.Rd}, _ =>
   Sigma<&2, &2, {U32.to_nat(q) == Qt : Nat}, _ =>
-  Ws.INV(8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, rest, n0), z), Q, F, G, os, pos, SHM(q, Qt, fs, ps))>>>
+  Ws.INV(Rr.mem_floor(pos, 0), 8n, z, I, N, eof, Gb.TM(pad, List.drop(&2, U32, rest, n0), z), Q, F, G, os, pos, SHM(q, Qt, fs, ps))>>>
 
 # HL.t / HL.f's result, with gsb's MS: MQ
 def MPK(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +p: U32, +eof: Bool, +Qt: Nat, +gQ: {Nat.is_lt(N, Qt) == False{} : Bool}, +hPz: {Nat.is_lt(Pk.lenn(z), Nat.add(I, Qt)) == False{} : Bool}, +rest: List<&2, U32>, +hr: {List.drop(&2, U32, z, Nat.add(I, Qt)) == rest : List<&2, U32>}, +n0: Nat, +pad: List<&2, Bool>, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(List.take(&2, U32, rest, n0)) == S.app(St.encp(fs, ps, 0n), pad) : List<&2, Bool>}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +Q: Nat, +hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool},
     +e: Nat, +os: List<&2, U32>, +G: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hg: {Wh.gok(os, G, Q) == False{} : Bool}, +F: List<&2, U32>, +hsF: {St.sem(fs, Lk.lapp(os, G)) == F : List<&2, U32>}, +total: U32, -at: Rr.At, -ok: Rr.Rs,
-    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok) == Rr.Rd{Wn.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, Wn.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{}, eof, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>)
+    r: Sigma<&2, &2, U32, q => Sigma<&2, &2, {Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok) == Rr.Rd{Wn.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, Wn.PHead{}, False{}}, 0, 0, total, pos, Rr.AMem{0}, eof, Rr.RGo{}} : Rr.Rd}, _ => {U32.to_nat(q) == Qt : Nat}>>)
     -> MQ(d, z, I, N, n, p, eof, e, os, pos, total, at, ok, Qt, rest, n0, pad, fs, ps, Q, F, G):
   match r:
     case (+q, r1):
       match r1:
         case (+heq, +hq):
-          (q, (heq, (hq, Gb.MS(z, I, N, eof, Qt, q, hq, gQ, hPz, rest, hr, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, List.drop(&2, U32, rest, n0), {==}, os, G, pos, hat, hg, F, hsF))))
+          (q, (heq, (hq, Gb.MS(Rr.mem_floor(pos, 0), z, I, N, eof, Qt, q, hq, gQ, hPz, rest, hr, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, List.drop(&2, U32, rest, n0), {==}, os, G, pos, hat, hg, F, hsF, Mf.FL.ge(os, pos, 0, hat)))))
 
 # Exported: at the input's end, the header in the window
 def MP.t(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +P: Nat, +p: U32, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool},

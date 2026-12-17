@@ -47,13 +47,14 @@ type Hp is Data:
   HCrc{left: U32}
   HEnd{}
 
-# where the reader stands: in a member's deflate data (AMem), at its
+# where the reader stands: in a member's deflate data (AMem: how many
+# bytes the member has put out so far, up to 32768, mem_seen), at its
 # trailer (ATrl), where a member may start (AHdr; AFirst: the first,
 # which must be there), or in a member's header that is being scanned
 # (AScan: its flags byte and the scanner's phase); at ATrl, AHdr, AFirst
 # and AScan the decoder's reader is at that byte with an empty bit buffer
 type At is Type:
-  AMem{}
+  AMem{seen: U32}
   ATrl{}
   AHdr{}
   AFirst{}
@@ -104,7 +105,7 @@ def hd_hc(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n
   (a, ok) = r
   match ok:
     case True{}:
-      Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{}, eof, RGo{}}
+      Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{0}, eof, RGo{}}
     case False{}:
       Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, RBadData{}}
 
@@ -271,7 +272,7 @@ def hc_got(+flg: U32, +h: Hp) -> U32:
 def sc_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
   match ok:
     case True{}:
-      Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{}, eof, RGo{}}
+      Rd{W.Wz{D.Br{a, q, n, 0, 0}, out, pos, W.PHead{}, False{}}, 0, 0, total, pos, AMem{0}, eof, RGo{}}
     case False{}:
       Rd{at_byte(a, q, n, out, pos), 0, 0, total, pos, AScan{flg, HEnd{}}, eof, RIn{}}
 
@@ -366,53 +367,69 @@ def mem_end(br: D.Br, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: 
       Rd{at_byte(a, (bp - (bc >> 3n) : U32), n, out, pos), crc, cnt, total, pos, ATrl{}, eof, RGo{}}
 
 # the stream ended (last), or was found invalid (W.bad: not last)
-def mem_fin(last: Bool, br: D.Br, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
+def mem_fin(last: Bool, br: D.Br, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> Rd:
   match last:
     case True{}:
       mem_end(br, out, pos, crc, cnt, total, eof)
     case False{}:
-      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{seen}, eof, RBadData{}}
 
-def mem_ph(ph: W.Ph, br: D.Br, out: Array<U32>, +pos: U32, last: Bool, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
+def mem_ph(ph: W.Ph, br: D.Br, out: Array<U32>, +pos: U32, last: Bool, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> Rd:
   match ph:
     case W.PFull{q}:
-      Rd{W.Wz{br, out, pos, W.PFull{q}, last}, crc, cnt, total, pos, AMem{}, eof, RFull{}}
+      Rd{W.Wz{br, out, pos, W.PFull{q}, last}, crc, cnt, total, pos, AMem{seen}, eof, RFull{}}
     case W.PIn{q}:
-      Rd{W.Wz{br, out, pos, W.PIn{q}, last}, crc, cnt, total, pos, AMem{}, eof, rin(eof)}
+      Rd{W.Wz{br, out, pos, W.PIn{q}, last}, crc, cnt, total, pos, AMem{seen}, eof, rin(eof)}
     case W.PEnd{}:
-      mem_fin(last, br, out, pos, crc, cnt, total, eof)
+      mem_fin(last, br, out, pos, crc, cnt, total, eof, seen)
     case W.PHead{}:
-      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{seen}, eof, RBadData{}}
     case W.PHuf{hs}:
-      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{seen}, eof, RBadData{}}
     case W.PSto{left}:
-      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{}, eof, RBadData{}}
+      Rd{W.Wz{br, out, pos, W.PEnd{}, True{}}, crc, cnt, total, pos, AMem{seen}, eof, RBadData{}}
 
 # the new bytes [from, pos) CRC'd and counted (the count and the total
-# mod 2^32: a member's output may be of any size)
-def mem_crc(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
+# mod 2^32: a member's output may be of any size; what the member has put
+# out, up to 32768, as mem_seen)
+def mem_crc(r: Array<U32> & U32, br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, +eof: Bool, +seen: U32) -> Rd:
   (out, crc) = r
-  mem_ph(ph, br, out, pos, last, crc, cnt, total, eof)
+  mem_ph(ph, br, out, pos, last, crc, cnt, total, eof, seen)
 
-def mem_new(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool) -> Rd:
+# what a member has put out, up to 32768 (a distance reaches at most that
+# far back), seen before and k more: it never wraps, whatever the member's
+# or the run's size (seen is at most 32768 already; the inner mins say so
+# to the proof at no cost: once per run)
+def mem_seen(+seen: U32, +k: U32) -> U32:
+  W.min((W.min(seen, 32768) + W.min(k, 32768) : U32), 32768)
+
+def mem_new(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +seen: U32) -> Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       +p = pos
       +k = (p - from : U32)
-      mem_crc(Crc32.fast(out, from, k, crc), br, ph, p, last, (cnt + k : U32), (total + k : U32), eof)
+      mem_crc(Crc32.fast(out, from, k, crc), br, ph, p, last, (cnt + k : U32), (total + k : U32), eof, mem_seen(seen, k))
 
 # the decoder's fuel for one run: every slice writes a byte, reads a bit,
 # or ends
 def fuel(+n: U32, +lim: U32) -> Nat:
   Nat.add(U32.to_nat(lim), Nat.add(Nat.mul(8n, U32.to_nat(n)), 4096n))
 
-def st_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool) -> Rd:
+# the member's first byte in the output window, from its bytes seen before
+# from (the window's end): 0 when it is before the window's start. A
+# member's stream refers back only to its own bytes (RFC 1952: each member
+# is a whole DEFLATE stream), so the decoder rejects a distance reaching
+# before it (W.run's floor)
+def mem_floor(+from: U32, +seen: U32) -> U32:
+  (from - W.min(seen, from) : U32)
+
+def st_mem(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool, +seen: U32) -> Rd:
   match z:
     case W.Wz{br, out, pos, ph, last}:
       match br:
         case D.Br{a, bp, n, buf, bc}:
           +nn = n
-          mem_new(W.run(fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof), crc, cnt, total, from, eof)
+          mem_new(W.run(fuel(nn, lim), W.Wz{D.Br{a, bp, nn, buf, bc}, out, pos, ph, last}, lim, eof, mem_floor(from, seen)), crc, cnt, total, from, eof, seen)
 
 def st_trl(z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
   match z:
@@ -435,8 +452,8 @@ def st_hdr(z: W.Wz, +total: U32, +eof: Bool, at: At, ok: Rs) -> Rd:
 # one step from where the reader stands
 def step(at: At, z: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +lim: U32, +eof: Bool) -> Rd:
   match at:
-    case AMem{}:
-      st_mem(z, crc, cnt, total, from, lim, eof)
+    case AMem{seen}:
+      st_mem(z, crc, cnt, total, from, lim, eof, seen)
     case ATrl{}:
       st_trl(z, crc, cnt, total, eof)
     case AHdr{}:

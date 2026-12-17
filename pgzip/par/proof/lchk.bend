@@ -516,9 +516,9 @@ def RESTB.ck(+xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +z: List<&2
 
 # a reader at a block head with the invariant, the check passed, the key's
 # byte in the window: the invariant holds for start_at's reader at the key
-def RESTB(+xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +d: Nat, +eof: Bool, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +r: Hb.RS, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h6: {Nat.is_lt(6n+d, 32n) == True{} : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
-    hI: Ws.INV(xb, z, I, N, eof, T, Q, F, G, os, pos, Ws.SH{r, o, fs, ps, False{}}), +hbn: {Nat.is_lt(U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), N) == True{} : Bool}, +hck: {okb(Pk.packr(d, Wp.win(z, I, N)), Hb.rpos(r), Hb.rbuf(r), Hb.rcnt(r)) == True{} : Bool})
-    -> Ws.INV(xb, z, I, N, eof, T, Q, F, G, os, pos, Ws.SH{As.r0(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat((8 - CK.ck_j(Hb.rpos(r), Hb.rcnt(r)) : U32)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))))), o, fs, ps, False{}}):
+def RESTB(+mfl: U32, +xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +z: List<&2, U32>, +I: Nat, +N: Nat, +d: Nat, +eof: Bool, +Q: Nat, +T: List<&2, Bool>, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +r: Hb.RS, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h6: {Nat.is_lt(6n+d, 32n) == True{} : Bool}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Bool.or(Bool.not(eof), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(xb, eof, N), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool},
+    hI: Ws.INV(mfl, xb, z, I, N, eof, T, Q, F, G, os, pos, Ws.SH{r, o, fs, ps, False{}}), +hbn: {Nat.is_lt(U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), N) == True{} : Bool}, +hck: {okb(Pk.packr(d, Wp.win(z, I, N)), Hb.rpos(r), Hb.rbuf(r), Hb.rcnt(r)) == True{} : Bool})
+    -> Ws.INV(mfl, xb, z, I, N, eof, T, Q, F, G, os, pos, Ws.SH{As.r0(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat((8 - CK.ck_j(Hb.rpos(r), Hb.rcnt(r)) : U32)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))))), o, fs, ps, False{}}):
   match hI:
     case (+g, +q):
       match g:
@@ -527,7 +527,7 @@ def RESTB(+xb: Nat, +hxb: {Nat.is_lt(16n, xb) == False{} : Bool}, +z: List<&2, U
             case (+hP, +g2):
               match g2:
                 case (+hV, +g3):
-                  Rs.REST.go(xb, hxb, z, I, N, n, d, eof, Q, T, F, G, os, pos, r, o, fs, ps, hd, h2, hn, hzI, hE, hEd, hi, hP, hV, g3, q,
+                  Rs.REST.go(mfl, xb, hxb, z, I, N, n, d, eof, Q, T, F, G, os, pos, r, o, fs, ps, hd, h2, hn, hzI, hE, hEd, hi, hP, hV, g3, q,
                     RESTB.ck(xb, hxb, z, I, N, d, eof, Q, T, F, G, os, pos, r, o, fs, ps, hd, h2, h6, hzI, hE, hEd, hi, PLE(xb, z, I, N, eof, T, r, Wm.MH{o, fs, ps}, hzI, hE, Hb.ri.c33(r, hi), hP, hV, hT), hbn, hck))
 
 # Exported: the chain's `ready`: the chain back, and whether the check

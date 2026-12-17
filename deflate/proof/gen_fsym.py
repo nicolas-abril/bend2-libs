@@ -107,4 +107,5 @@ def BITV(+k: Nat, +v: U32, +x: U32, +hk: {lt("k", "17n")}, +h: {lt("U32.to_nat(x
 ''')
 exec(open("gen_fsym2.py").read())
 exec(open("gen_fsym3.py").read())
-print("".join(o), end="")
+import mbparam
+print(mbparam.generic(mbparam.prog("".join(o), "fsym.bend"), "fsym.bend"), end="")

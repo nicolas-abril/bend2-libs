@@ -208,10 +208,10 @@ def WCOc(cd: D.Cd) -> {stay(W.wc_ofc(cd)) == False{} : Bool}:
             case False{}:
               {==}
 
-def WGO(fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool) -> {stay(W.wc_go(fast, k, br, out, pos, hs, last)) == False{} : Bool}:
+def WGO(+mfl: U32, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool) -> {stay(W.wc_go(fast, k, br, out, pos, hs, last, mfl)) == False{} : Bool}:
   match fast:
     case True{}:
-      WCOc(F.codes(k, br, out, pos, hs, last))
+      WCOc(F.codes(k, br, out, pos, hs, last, mfl))
     case False{}:
       WCO(D.codes(U32.to_nat(k), D.Cd{D.Inf{br, out, k, pos, last}, hs, False{}}))
 
@@ -238,21 +238,21 @@ def SHL(r: D.Br & U32, -out: Array<U32>, +pos: U32, +eof: Bool, +h: {stay(W.sl_h
     case (br, +b):
       SHD(U32.is_le(D.pick(eof, 1, 1024), b), br, out, pos, h)
 
-def WCR(full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +h: {stay(W.wc_run(full, short, fast, k, br, out, pos, hs, last)) == True{} : Bool}) -> {zr(W.wc_run(full, short, fast, k, br, out, pos, hs, last)) == zrb(br) : Hb.RS}:
+def WCR(+mfl: U32, full: Bool, short: Bool, fast: Bool, +k: U32, br: D.Br, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +h: {stay(W.wc_run(full, short, fast, k, br, out, pos, hs, last, mfl)) == True{} : Bool}) -> {zr(W.wc_run(full, short, fast, k, br, out, pos, hs, last, mfl)) == zrb(br) : Hb.RS}:
   match full, short:
     case True{}, x:
       {==}
     case False{}, True{}:
       {==}
     case False{}, False{}:
-      FT({zr(W.wc_run(False{}, False{}, fast, k, br, out, pos, hs, last)) == zrb(br) : Hb.RS}, stay(W.wc_go(fast, k, br, out, pos, hs, last)), WGO(fast, k, br, out, pos, hs, last), h)
+      FT({zr(W.wc_run(False{}, False{}, fast, k, br, out, pos, hs, last, mfl)) == zrb(br) : Hb.RS}, stay(W.wc_go(fast, k, br, out, pos, hs, last, mfl)), WGO(mfl, fast, k, br, out, pos, hs, last), h)
 
-def SHF(fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +lim: U32, +h: {stay(W.sl_huf(fast, r, out, pos, hs, last, lim)) == True{} : Bool}) -> {zr(W.sl_huf(fast, r, out, pos, hs, last, lim)) == bro(r) : Hb.RS}:
+def SHF(+mfl: U32, fast: Bool, r: D.Br & U32, out: Array<U32>, +pos: U32, hs: D.Hs, +last: Bool, +lim: U32, +h: {stay(W.sl_huf(fast, r, out, pos, hs, last, lim, mfl)) == True{} : Bool}) -> {zr(W.sl_huf(fast, r, out, pos, hs, last, lim, mfl)) == bro(r) : Hb.RS}:
   match r:
     case (br, +b):
       +kr = (W.room(pos, lim) / 258 : U32)
       +ki = D.pick(U32.is_lt(16, b), ((b - 16 : U32) / 6 : U32), 0)
-      WCR(U32.is_eq(kr, 0), U32.is_eq(W.min(kr, ki), 0), fast, W.min(kr, ki), br, out, pos, hs, last, h)
+      WCR(mfl, U32.is_eq(kr, 0), U32.is_eq(W.min(kr, ki), 0), fast, W.min(kr, ki), br, out, pos, hs, last, h)
 
 def WSR(full: Bool, short: Bool, +m: U32, +left: U32, br: D.Br, out: Array<U32>, +pos: U32, +last: Bool, +h: {stay(W.ws_run(full, short, m, left, br, out, pos, last)) == True{} : Bool}) -> {zr(W.ws_run(full, short, m, left, br, out, pos, last)) == zrb(br) : Hb.RS}:
   match full, short:
@@ -273,7 +273,7 @@ def SST(r: D.Br & U32, out: Array<U32>, +pos: U32, +left: U32, +last: Bool, +lim
 
 # Exported: a slice from a snapshot that leaves the decoder stopped keeps
 # its reader
-def SAME(fast: Bool, s: Ws.Sp, +d: Nat, +rs: List<&2, U32>, +n: U32, out: Array<U32>, +pos: U32, +lim: U32, +eof: Bool, +h: {stay(W.slice(fast, Ws.sph(s), W.avail(Hb.BR(d, rs, n, Ws.srd(s)), eof), out, pos, Ws.slast(s), lim, eof)) == True{} : Bool}) -> {zr(W.slice(fast, Ws.sph(s), W.avail(Hb.BR(d, rs, n, Ws.srd(s)), eof), out, pos, Ws.slast(s), lim, eof)) == zrb(Hb.BR(d, rs, n, Ws.srd(s))) : Hb.RS}:
+def SAME(+mfl: U32, fast: Bool, s: Ws.Sp, +d: Nat, +rs: List<&2, U32>, +n: U32, out: Array<U32>, +pos: U32, +lim: U32, +eof: Bool, +h: {stay(W.slice(fast, Ws.sph(s), W.avail(Hb.BR(d, rs, n, Ws.srd(s)), eof), out, pos, Ws.slast(s), lim, eof, mfl)) == True{} : Bool}) -> {zr(W.slice(fast, Ws.sph(s), W.avail(Hb.BR(d, rs, n, Ws.srd(s)), eof), out, pos, Ws.slast(s), lim, eof, mfl)) == zrb(Hb.BR(d, rs, n, Ws.srd(s))) : Hb.RS}:
   match s:
     case Ws.SE{+r, +o, +ps}:
       {==}
@@ -284,7 +284,7 @@ def SAME(fast: Bool, s: Ws.Sp, +d: Nat, +rs: List<&2, U32>, +n: U32, out: Array<
         case False{}:
           SHL(W.avail(Hb.BR(d, rs, n, r), eof), out, pos, eof, h)
     case Ws.SU{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}:
-      SHF(fast, W.avail(Hb.BR(d, rs, n, r), eof), out, pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, h)
+      SHF(mfl, fast, W.avail(Hb.BR(d, rs, n, r), eof), out, pos, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, fin, lim, h)
     case Ws.SS{+p, +P, +bs, +fin, +o, +fs, +ps, +left}:
       SST(W.avail(Hb.BR(d, rs, n, Hb.RS{p, 0, 0, P, 0n}), eof), out, pos, left, fin, lim, eof, h)
 

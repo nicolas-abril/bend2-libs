@@ -20,6 +20,7 @@ import ../../../deflate/proof/whuf.bend as Wh
 import ../../../deflate/proof/wfill.bend as Wf
 import ../../../deflate/proof/wput.bend as Wp
 import ../../../deflate/proof/wstep.bend as Ws
+import ../../../gzip-frame/proof/gmf.bend as Mf
 import ../../../gzip-frame/SPEC.bend as G
 import ../../../gzip-frame/gzip.bend as Gz
 import ../../../gzip-frame/proof/gsz.bend as Gsz
@@ -65,7 +66,7 @@ import ./lpc.bend as Pc
 import ../../../u64/proof/word.bend as Uw
 
 # INV before the input's end holds at it
-def INVE(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, h: Ws.INV(8n, z, I, N, False{}, T, Q, F, G, os, pos, s)) -> Ws.INV(8n, z, I, N, eof, T, Q, F, G, os, pos, s):
+def INVE(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +T: List<&2, Bool>, +Q: Nat, +F: List<&2, U32>, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, h: Ws.INV(0, 8n, z, I, N, False{}, T, Q, F, G, os, pos, s)) -> Ws.INV(0, 8n, z, I, N, eof, T, Q, F, G, os, pos, s):
   match eof:
     case False{}:
       h
@@ -82,20 +83,20 @@ def INVE(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +T: List<&2, Bool>, +Q:
 def crd(+x: Lg1.Xd, O: Array<U32>, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat) -> Rr.Rd:
   match x:
     case Lg1.XL{+t, +pos, +s, +k}:
-      Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s)), O, pos, Ws.sph(s), Ws.slast(s)}, crc, cnt, total, pos, Rr.AMem{}, eof, Rr.RGo{}}
+      Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s)), O, pos, Ws.sph(s), Ws.slast(s)}, crc, cnt, total, pos, Rr.AMem{32768}, eof, Rr.RGo{}}
     case Lg1.XE{+t, +pos, +p}:
       Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, O, pos), crc, cnt, total, pos, Rr.ATrl{}, eof, Rr.RGo{}}
 
 
-def RIL(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, +k: Ws.Sk, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
+def RIL(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, +k: Ws.Sk, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(Lg1.XL{t, pos, s, k}, Arr.AR.toArr(Pk.packr(e, os)), crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match mt:
     case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
       +TT = Gb.TM(pad, List.drop(&2, U32, z, B), z)
       +F = St.onto(o, St.onto(done, []))
-      (Nat.add(1n, Nat.sub(N, Nat.sub(B, I))), ({==}, ({==}, (os, (pos, (s, (done, (D, (o, (tl, (o2, (pad, (B, (Ws.KL{}, ({==}, ({==}, ({==}, ((Ga.IAT(z, I, N, False{}, TT, Q, F, G, os, pos, s, inv), (hO, R7.INV.K(8n, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv))), (INVE(eof, z, I, N, TT, Q, F, G, os, pos, s, inv), (hpd, (hT, (hBz, (hIB, (htl, (hob, (hD, (hcr, (hcn, (hout, (gz, {==}))))))))))))))))))))))))))))))
+      (Nat.add(1n, Nat.sub(N, Nat.sub(B, I))), ({==}, ({==}, (os, (pos, (s, (done, (D, (o, (tl, (o2, (pad, (B, (Ws.KL{}, ({==}, ({==}, ({==}, ((Ga.IAT(0, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv), (hO, R7.INV.K(0, 8n, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv))), (Mf.INV.re(0, Rr.mem_floor(pos, 32768), 8n, z, I, N, eof, TT, Q, F, G, os, pos, s, INVE(eof, z, I, N, TT, Q, F, G, os, pos, s, inv), Mf.SATM(Ws.smod(s), os, pos, 32768, Q, Equal.trans(Nat, U32.to_nat(32768), S.p2(15n), Q, Mf.U15(), hQ), hQ, Ga.IAT(0, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv), Mf.INV.m(0, 8n, z, I, N, eof, TT, Q, F, G, os, pos, s, INVE(eof, z, I, N, TT, Q, F, G, os, pos, s, inv)))), (hpd, (hT, (hBz, (hIB, (htl, (hob, (hD, (hcr, (hcn, (hout, (gz, {==}))))))))))))))))))))))))))))))
 
-def RIE(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +t: Arr.D.BT, +pos: U32, +p: U32, +tl: List<&2, U32>, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>)
+def RIE(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +t: Arr.D.BT, +pos: U32, +p: U32, +tl: List<&2, U32>, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(Lg1.XE{t, pos, p}, Arr.AR.toArr(Pk.packr(e, os)), crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match me:
     case Lg1.ME{+o2, +M, +hp, +hPN, +hat, +hgk, +hD, +htl, +hob, +hout, +gz}:
@@ -149,7 +150,7 @@ def xo(x: Lg1.Xd, O: Array<U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +
 def ard(y: W.Wz, +cj: U32, +nj: U32, +total: U32, +eof: Bool) -> Rr.Rd:
   match y:
     case W.Wz{br, o, +pos, ph, last}:
-      C.alive(Rr.mem_ph(C.ph_full(ph), br, o, pos, last, cj, nj, (total + (pos - C.hist()) : U32), eof))
+      C.alive(Rr.mem_ph(C.ph_full(ph), br, o, pos, last, cj, nj, (total + (pos - C.hist()) : U32), eof, 32768))
 
 def ARD.y(y: W.Wz, +c2: U32, +k: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> {C.acc_rd(y, c2, k, crc, cnt, total, eof) == ard(y, Cm.comb(crc, c2, k), (cnt + k : U32), total, eof) : Rr.Rd}:
   match y:
@@ -208,33 +209,33 @@ def ACC(+x: Lg1.Xd, O: Array<U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32,
   ARD(xo(x, O, z, I, N, n, d), Crc32.list(0, Lk.rev_onto(tp, [])), U32.from_nat(Pk.lenn(tp)), Crc32.list(0, D2), U32.from_nat(List.length(&2, U32, D2)), total, eof, Crc32.list(0, DT), U32.from_nat(List.length(&2, U32, DT)), Lpk.JC(D2, tp, hU), Lpk.JN(D2, tp, hU))
 
 # the state facts at the region's end, at nx's place
-def RIM(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +t: Arr.D.BT, +pos: U32, +p: U32, me: Lmb.MEX<K, out, z, I, N, Q, G, os, pos, p, done, D>)
+def RIM(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +t: Arr.D.BT, +pos: U32, +p: U32, me: Lmb.MEX<K, out, z, I, N, Q, G, os, pos, p, done, D>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(Lg1.XE{t, pos, p}, Arr.AR.toArr(Pk.packr(e, os)), crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match me:
     case Lmb.MEX{+tl, +m1}:
-      RIE(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, p, tl, m1)
+      RIE(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, p, tl, m1)
 
-def RIN.s(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +t: Arr.D.BT, +pos: U32, s: Ws.Sp, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
+def RIN.s(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +t: Arr.D.BT, +pos: U32, s: Ws.Sp, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(nxs(s, t, pos), Arr.AR.toArr(Pk.packr(e, os)), crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match s:
     case Ws.SH{+r, +o, +fs, +ps, +last}:
-      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, Ws.SH{r, o, fs, ps, last}, Ws.KL{}, mt)
+      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, Ws.SH{r, o, fs, ps, last}, Ws.KL{}, mt)
     case Ws.SU{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}:
-      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, Ws.KL{}, mt)
+      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, Ws.KL{}, mt)
     case Ws.SS{+p, +P, +bs, +fin, +o, +fs, +ps, +left}:
-      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, Ws.SS{p, P, bs, fin, o, fs, ps, left}, Ws.KL{}, mt)
+      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, Ws.SS{p, P, bs, fin, o, fs, ps, left}, Ws.KL{}, mt)
     case Ws.SE{+r, +o, +ps}:
-      RIM(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, Gsz.TB(r), Lmb.PEM(K, out, z, I, N, Q, G, os, pos, r, o, ps, done, D, mt))
+      RIM(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, Gsz.TB(r), Lmb.PEM(K, out, z, I, N, Q, G, os, pos, r, o, ps, done, D, mt))
 
-def RIN.k(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, k: Ws.Sk, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
+def RIN.k(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +crc: U32, +cnt: U32, +total: U32, +hcr: {crc == Crc32.list(0, D) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, k: Ws.Sk, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(nxk(k, s, t, pos), Arr.AR.toArr(Pk.packr(e, os)), crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match k:
     case Ws.KL{}:
-      RIN.s(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, s, mt)
+      RIN.s(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, s, mt)
     case Ws.KF{}:
-      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, s, Ws.KF{}, mt)
+      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, s, Ws.KF{}, mt)
     case Ws.KI{}:
-      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, t, pos, s, Ws.KI{}, mt)
+      RIL(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, crc, cnt, total, hcr, hcn, hO, hQ, t, pos, s, Ws.KI{}, mt)
 
 # A region's last chunk as the chain needs it: its pieces (qs, the bytes
 # tp after the last end) for its trailers and res1, the window os it
@@ -244,9 +245,9 @@ type AX<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -n:
   AX{hat: {U32.to_nat(xpos(x)) == Pk.lenn(os) : Nat}, ri: Sigma<&2, &2, Nat, m => R4.RI(K, crd(nx(x), Arr.AR.toArr(Pk.packr(e, os)), Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>}
 
 # Exported: a live region's end
-def AXL(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +total: U32, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +x: Lg1.Xd, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, +k: Ws.Sk, +hx: {x == Lg1.XL{t, pos, s, k} : Lg1.Xd}, +mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, x, os, G, done, D>:
+def AXL(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +total: U32, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +x: Lg1.Xd, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, +k: Ws.Sk, +hx: {x == Lg1.XL{t, pos, s, k} : Lg1.Xd}, +mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, x, os, G, done, D>:
   %Equal.sym(Lg1.Xd, x, Lg1.XL{t, pos, s, k}, hx) : AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, _, os, G, done, D>
-  AX{Lg1.MTP(K, out, z, I, N, Q, G, os, pos, s, done, D, mt), RIN.k(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, {==}, {==}, hO, t, pos, s, k, mt)}
+  AX{Lg1.MTP(K, out, z, I, N, Q, G, os, pos, s, done, D, mt), RIN.k(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, {==}, {==}, hO, hQ, t, pos, s, k, mt)}
 
 def MEP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +p: U32, +done: List<&2, U32>, +D: List<&2, U32>, +tl: List<&2, U32>, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>) -> {U32.to_nat(pos) == Pk.lenn(os) : Nat}:
   match me:
@@ -254,9 +255,9 @@ def MEP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
       hat
 
 # Exported: a region's end at a trailer
-def AXF(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +total: U32, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +x: Lg1.Xd, +t: Arr.D.BT, +pos: U32, +p: U32, +tl: List<&2, U32>, +hx: {x == Lg1.XE{t, pos, p} : Lg1.Xd}, +me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>) -> AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, x, os, G, done, D>:
+def AXF(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +e: Nat, +lim: U32, +G: List<&2, U32>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>, +eof: Bool, +total: U32, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hQ: {S.p2(15n) == Q : Nat}, +x: Lg1.Xd, +t: Arr.D.BT, +pos: U32, +p: U32, +tl: List<&2, U32>, +hx: {x == Lg1.XE{t, pos, p} : Lg1.Xd}, +me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>) -> AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, x, os, G, done, D>:
   %Equal.sym(Lg1.Xd, x, Lg1.XE{t, pos, p}, hx) : AX<K, out, z, I, N, n, d, Q, lim, e, eof, total, _, os, G, done, D>
-  AX{MEP(K, out, z, I, N, Q, G, os, pos, p, done, D, tl, me), RIE(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, {==}, {==}, hO, t, pos, p, tl, me)}
+  AX{MEP(K, out, z, I, N, Q, G, os, pos, p, done, D, tl, me), RIE(K, out, z, I, N, n, d, Q, e, lim, G, os, done, D, eof, Crc32.list(0, D), U32.from_nat(List.length(&2, U32, D)), total, {==}, {==}, hO, hQ, t, pos, p, tl, me)}
 
 # A chunk before the region's last
 # --------------------------------
@@ -266,7 +267,7 @@ def ckr(+bp: U32) -> D.Br:
   D.Br{Array.new(U32, 0n, 0), bp, bp, 0, 0}
 
 def ckd(+bp: U32, O: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rr.Rd:
-  Rr.Rd{W.Wz{ckr(bp), O, pos, W.PHead{}, False{}}, crc, cnt, total, pos, Rr.AMem{}, eof, Rr.RGo{}}
+  Rr.Rd{W.Wz{ckr(bp), O, pos, W.PHead{}, False{}}, crc, cnt, total, pos, Rr.AMem{32768}, eof, Rr.RGo{}}
 
 # Exported: the chain takes it over: the CRC and count are those of the
 # member's bytes D at its end

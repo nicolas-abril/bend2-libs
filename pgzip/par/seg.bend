@@ -113,7 +113,7 @@ def seg(fuel: Nat, z: W.Wz, +lim: U32, +eof: Bool, +stop: U32) -> W.Wz:
           W.Wz{br, out, pos, W.PIn{q}, last}
         case W.PHead{}:
           +l = last
-          seg(p, SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof), lim, eof, stop)
+          seg(p, SG.seg_pre(SG.at_stop(br, l, stop), out, pos, l, lim, eof, 0), lim, eof, stop)
         case W.PHuf{hs}:
           seg(p, sl_huf(W.avail(br, eof), out, pos, hs, last, lim), lim, eof, stop)
         case W.PSto{left}:

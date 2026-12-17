@@ -25,6 +25,9 @@ import ./wacc.bend as Wc
 import ./wdv.bend as Wv
 import ./wlim.bend as Wl
 import ./wtop.bend as Wt
+import ./whuf.bend as Wh
+import ./wmem.bend as Mw
+import ./enhist.bend as Eh
 import ./wratio.bend as Wr2
 import ./wu64.bend as Wu
 import ../../u64/u64.bend as U64
@@ -150,5 +153,5 @@ def CORE(+fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +tail: List<&2, U32
              Equal.cong(List<&2, U32>, Array<U32>, l => Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(List.take(&2, U32, l, N), []))), z, List.drop(&2, U32, z, 0n), Equal.sym(List<&2, U32>, List.drop(&2, U32, z, 0n), z, Wt.DROP0(z))))),
          Equal.cong(Array<U32>, W.Wz, b => W.Wz{D.Br{Arr.AR.toArr(Pk.packr(d, Wp.win(z, 0n, N))), 0, k, 0, 0}, b, 0, W.PHead{}, False{}}, Array.new(U32, 18n, 0), Arr.AR.toArr(Pk.Zt(18n)), Pk.Zt.new(18n))),
       ({==}, ({==}, (hkz, (hE, (hEd, (mf,
-        ((({==}, (Wt.ANDF(Bool.not(eofx), Nat.is_lt(N, 0n), Wc.NL0(N)), (hV, ({==}, ({==}, (hw, hs)))))), (hps, (hr8, Equal.cong(Bool, Bool, b => Bool.not(b), Dc.isnilF(fs), False{}, hne)))),
+        ((({==}, (Wt.ANDF(Bool.not(eofx), Nat.is_lt(N, 0n), Wc.NL0(N)), (hV, ({==}, ({==}, (Eh.and.tt(Wm.mwf(Wm.MH{0n, fs, ps}, Lk.lapp([], []), Q), Mw.mwm(Wm.MH{0n, fs, ps}, [], 0, Q), hw, Wh.MW0(Wm.MH{0n, fs, ps}, [], [], Q, hQ, {==}, hw)), hs)))))), (hps, (hr8, Equal.cong(Bool, Bool, b => Bool.not(b), Dc.isnilF(fs), False{}, hne)))),
         ({==}, ({==}, ({==}, ({==}, (big, hfuel))))))))))))))))))))))

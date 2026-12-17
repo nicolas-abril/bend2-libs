@@ -244,4 +244,7 @@ def SEG{i}(fuel: Nat, z: P2.Wz2, +lim: U32, +eof: Bool, +stop: U32) -> {{{p}(P2.
               x{i}.slsto(W.Wz, z => {p}(P2.seg2(q, z, lim, eof, stop)), y => SG.seg(q, y, lim, eof, stop), W.avail(br, eof), o1, o2, pos, left, last, lim, eof, {IHR})
 
 '''
-open('pgzip/proof/pair.bend','w').write(out)
+# mbparam.py: the paired planes' segments run at the floor 0 (pair.bend's
+# pre2; seg's Huffman slices, D.codes, take none)
+import sys; sys.path.insert(0, 'deflate/proof'); import mbparam
+open('pgzip/proof/pair.bend','w').write(mbparam.prog(out, 'pgzip/proof/pair.bend', '0'))

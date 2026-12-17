@@ -75,7 +75,7 @@ x15 = f"U32.and(U32.shrn({e}, 20n), 15)"
 b16 = f"U32.and(U32.shrn({e}, 4n), 65535)"
 DEX = lambda l, x, b: f"({b} + {msk(l, x)} : U32)"
 DC = lambda c1, c2, d: DI(f"Bool.and({c1}, {c2})", e, d)
-LEP = lambda d: f"U32.is_le({d}, pos)"
+LEP = lambda d: f"U32.is_le(({d} + mfl : U32), pos)"
 HT = f"U32.is_lt({e}, 16777216)"
 D_ = "(db + dx : U32)"
 st = walk(FZ, DK(e), [("=", DC(HT, LEP(DEX(el, x15, b16)), DEX(el, x15, b16))),
