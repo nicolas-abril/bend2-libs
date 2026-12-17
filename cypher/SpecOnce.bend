@@ -433,3 +433,79 @@ def self_in(+k: String, +ids: List<&2, String>) -> {S.has_label(k, k <> ids) == 
 
 def two_lt(x: Nat, h: {Nat.is_lt(2n+x, 2n) == True{} : Bool}) -> Empty:
   B.lt_zero(x, h)
+
+def first(-A: Type, -Bt: Data, h: A & Bt) -> A:
+  match h:
+    case Tuple{a, _}:
+      a
+
+# a loop's matches: those of its first choice, then those of the others
+def comb_loop(+a: HL(), +b: HL(), +k: String, +ids: List<&2, String>, d: {head_in(Some{k}, ids) == False{} : Bool}, pa: S.Once(WL(), H.places(a)) & KeyAll(H.places(a), Some{k}), pb: S.Once(WL(), H.places(b)) & AllIn(H.places(b), ids)) -> S.Once(WL(), H.places(List.append(&2, H.Hit, a, b))) & AllIn(H.places(List.append(&2, H.Hit, a, b)), k <> ids):
+  match pa pb:
+    case Tuple{oa, +ka} Tuple{ob, +ab}:
+      (once_app2(a, b, Some{k}, ids, ka, d, ab, oa, ob), in_app2(a, b, k <> ids, key_in(H.places(a), k, k <> ids, ka, self_in(k, ids)), in_more(H.places(b), k, ids, ab)))
+
+def comb_walk1(+a: HL(), +b: HL(), +ids: List<&2, String>, pa: S.Once(WL(), H.places(a)) & B.And<KeyAll(H.places(a), None{}), AllWalk(H.places(a))>, pb: S.Once(WL(), H.places(b)) & B.And<AllIn(H.places(b), ids), AllWalk(H.places(b))>) -> S.Once(WL(), H.places(List.append(&2, H.Hit, a, b))) & AllWalk(H.places(List.append(&2, H.Hit, a, b))):
+  match pa pb:
+    case Tuple{oa, B.both{+ka, +wa}} Tuple{ob, B.both{+ab, +wb}}:
+      (once_app2(a, b, None{}, ids, ka, {==}, ab, oa, ob), walk_app2(a, b, wa, wb))
+
+def comb_walk0(+a: HL(), +b: HL(), +k: String, +ids: List<&2, String>, d: {head_in(Some{k}, ids) == False{} : Bool}, pa: S.Once(WL(), H.places(a)) & B.And<KeyAll(H.places(a), Some{k}), AllWalk(H.places(a))>, pb: S.Once(WL(), H.places(b)) & B.And<AllIn(H.places(b), ids), AllWalk(H.places(b))>) -> S.Once(WL(), H.places(List.append(&2, H.Hit, a, b))) & B.And<AllIn(H.places(List.append(&2, H.Hit, a, b)), k <> ids), AllWalk(H.places(List.append(&2, H.Hit, a, b)))>:
+  match pa pb:
+    case Tuple{oa, B.both{+ka, +wa}} Tuple{ob, B.both{+ab, +wb}}:
+      (once_app2(a, b, Some{k}, ids, ka, d, ab, oa, ob), B.both{in_app2(a, b, k <> ids, key_in(H.places(a), k, k <> ids, ka, self_in(k, ids)), in_more(H.places(b), k, ids, ab)), walk_app2(a, b, wa, wb)})
+
+def put_end(+hs: HL(), o: S.Once(WL(), H.places(hs))) -> S.Once(WL(), H.places(H.put_all(H.at_end{}, hs))) & Unit:
+  (first(S.Once(WL(), H.places(H.put_all(H.at_end{}, hs))), KeyAll(H.places(H.put_all(H.at_end{}, hs)), None{}), once_put(H.at_end{}, hs, o)), Unit{})
+
+def put_walk_end.go(+hs: HL(), h: S.Once(WL(), H.places(H.put_all(H.at_walk{Nil{}}, hs))) & KeyAll(H.places(H.put_all(H.at_walk{Nil{}}, hs)), None{})) -> S.Once(WL(), H.places(H.put_all(H.at_walk{Nil{}}, hs))) & B.And<KeyAll(H.places(H.put_all(H.at_walk{Nil{}}, hs)), None{}), AllWalk(H.places(H.put_all(H.at_walk{Nil{}}, hs)))>:
+  match h:
+    case Tuple{o, k}:
+      (o, B.both{k, walk_put(hs)})
+
+def put_walk_end(+hs: HL(), o: S.Once(WL(), H.places(hs))) -> S.Once(WL(), H.places(H.put_all(H.at_walk{Nil{}}, hs))) & B.And<KeyAll(H.places(H.put_all(H.at_walk{Nil{}}, hs)), None{}), AllWalk(H.places(H.put_all(H.at_walk{Nil{}}, hs)))>:
+  put_walk_end.go(hs, once_put(H.at_walk{Nil{}}, hs, o))
+
+# No match twice; and what every list of places a loop finds begins with.
+def once(items: IL(), +hops: RL(), +turn: Nat, nodes: List<&2, A.CypherNodeValue>, rels: RL(), +st: PE.CypherMatchState, +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +ht: {Nat.is_lt(turn, 2n) == True{} : Bool}, +dn: {S.distinct(S.nodes_ids(nodes)) == True{} : Bool}, +dr: {S.distinct(S.rels_ids(rels)) == True{} : Bool}) -> S.Once(WL(), H.places(H.hits(items, hops, turn, nodes, rels, st, db, p))) & Info(turn, items, H.places(H.hits(items, hops, turn, nodes, rels, st, db, p)), nodes, rels):
+  match items hops turn nodes rels:
+    case Nil{} _ 0n _ _:
+      (once_last(st, db, p), Unit{})
+    case Nil{} _ 1n+_ _ _:
+      (once_last(st, db, p), Unit{})
+    case PE.item_end{+name} <> +rest _ 0n _ _:
+      (first(S.Once(WL(), H.places(H.from(PE.part_end(name, st), next => H.put_all(H.at_end{}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p))))), Unit, once_from(PE.part_end(name, st), next => H.put_all(H.at_end{}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p)), ws => Unit, +st2 => put_end(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p), first(S.Once(WL(), H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p))), Info(1n, rest, H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p)), Nil{}, Nil{}), once(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==}))), Unit{})), Unit{})
+    case PE.item_end{+name} <> +rest _ 1n+_ _ _:
+      (first(S.Once(WL(), H.places(H.from(PE.part_end(name, st), next => H.put_all(H.at_end{}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p))))), Unit, once_from(PE.part_end(name, st), next => H.put_all(H.at_end{}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p)), ws => Unit, +st2 => put_end(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p), first(S.Once(WL(), H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p))), Info(1n, rest, H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p)), Nil{}, Nil{}), once(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==}))), Unit{})), Unit{})
+    case PE.item_node{+chi} <> +rest _ 1n+left _ _:
+      match left:
+        case 0n:
+          (first(S.Once(WL(), H.places(H.hits(PE.item_node{chi} <> rest, hops, 0n, PE.db_nodes(db), Nil{}, st, db, p))), Info(0n, PE.item_node{chi} <> rest, H.places(H.hits(PE.item_node{chi} <> rest, hops, 0n, PE.db_nodes(db), Nil{}, st, db, p)), PE.db_nodes(db), Nil{}), once(PE.item_node{chi} <> rest, hops, 0n, PE.db_nodes(db), Nil{}, st, db, p, g, {==}, nodes_db(db, g), {==})), Unit{})
+        case 1n+x:
+          Empty.absurd(S.Once(WL(), H.places(H.hits(PE.item_node{chi} <> rest, hops, 2n+x, nodes, rels, st, db, p))) & Info(2n+x, PE.item_node{chi} <> rest, H.places(H.hits(PE.item_node{chi} <> rest, hops, 2n+x, nodes, rels, st, db, p)), nodes, rels), two_lt(x, ht))
+    case PE.item_node{_} <> _ _ 0n Nil{} _:
+      (Unit{}, Unit{})
+    case PE.item_node{+chi} <> +rest _ 0n +n <> +more _:
+      comb_loop(H.from(H.state_of(PE.start_at(chi, n, st, db, p)), next => H.put_all(H.at_node{n}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p))), H.hits(PE.item_node{chi} <> rest, hops, 0n, more, Nil{}, st, db, p), S.node_id(n), S.nodes_ids(more), head_node(n, more, dn), once_from(H.state_of(PE.start_at(chi, n, st, db, p)), next => H.put_all(H.at_node{n}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p)), ws => KeyAll(ws, Some{S.node_id(n)}), +st2 => once_put(H.at_node{n}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p), first(S.Once(WL(), H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p))), Info(1n, rest, H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p)), Nil{}, Nil{}), once(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==}))), Unit{}), once(PE.item_node{chi} <> rest, hops, 0n, more, Nil{}, st, db, p, g, ht, node_tail(n, more, dn), {==}))
+    case PE.item_relationship{+rho, +chi} <> +rest _ 1n+left _ _:
+      match left:
+        case 0n:
+          (first(S.Once(WL(), H.places(H.hits(PE.item_relationship{rho, chi} <> rest, hops, 0n, Nil{}, PE.db_relationships(db), st, db, p))), Info(0n, PE.item_relationship{rho, chi} <> rest, H.places(H.hits(PE.item_relationship{rho, chi} <> rest, hops, 0n, Nil{}, PE.db_relationships(db), st, db, p)), Nil{}, PE.db_relationships(db)), once(PE.item_relationship{rho, chi} <> rest, hops, 0n, Nil{}, PE.db_relationships(db), st, db, p, g, {==}, {==}, rels_db(db, g))), Unit{})
+        case 1n+x:
+          Empty.absurd(S.Once(WL(), H.places(H.hits(PE.item_relationship{rho, chi} <> rest, hops, 2n+x, nodes, rels, st, db, p))) & Info(2n+x, PE.item_relationship{rho, chi} <> rest, H.places(H.hits(PE.item_relationship{rho, chi} <> rest, hops, 2n+x, nodes, rels, st, db, p)), nodes, rels), two_lt(x, ht))
+    case PE.item_relationship{_, _} <> _ _ 0n _ Nil{}:
+      (Unit{}, Unit{})
+    case PE.item_relationship{+rho, +chi} <> +rest _ 0n +nodes +rel <> +more:
+      comb_loop(H.from(H.state_of(PE.relationship_at(rho, chi, rel, st, db, p)), +next => H.put_all(H.at_rel{S.step{rel, H.node_of(next)}}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p))), H.hits(PE.item_relationship{rho, chi} <> rest, hops, 0n, nodes, more, st, db, p), S.rel_id(rel), S.rels_ids(more), head_rel(rel, more, dr), once_from(H.state_of(PE.relationship_at(rho, chi, rel, st, db, p)), +next => H.put_all(H.at_rel{S.step{rel, H.node_of(next)}}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p)), ws => KeyAll(ws, Some{S.rel_id(rel)}), +st2 => once_put(H.at_rel{S.step{rel, H.node_of(st2)}}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p), first(S.Once(WL(), H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p))), Info(1n, rest, H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p)), Nil{}, Nil{}), once(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==}))), Unit{}), once(PE.item_relationship{rho, chi} <> rest, hops, 0n, nodes, more, st, db, p, g, ht, dn, rel_tail(rel, more, dr)))
+    case PE.item_walk{+rho, +chi} <> +rest _ 1n+left _ _:
+      match left:
+        case 0n:
+          comb_walk1(H.from(H.state_of(H.walk_ends(rho, chi, st, db, p)), next => H.put_all(H.at_walk{Nil{}}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p))), H.hits(PE.item_walk{rho, chi} <> rest, hops, 0n, Nil{}, H.may_go(rho, st, db), st, db, p), S.rels_ids(H.may_go(rho, st, db)), once_from(H.state_of(H.walk_ends(rho, chi, st, db, p)), next => H.put_all(H.at_walk{Nil{}}, H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, next, db, p)), ws => B.And<KeyAll(ws, None{}), AllWalk(ws)>, +st2 => put_walk_end(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p), first(S.Once(WL(), H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p))), Info(1n, rest, H.places(H.hits(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p)), Nil{}, Nil{}), once(rest, PE.db_relationships(db), 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==}))), B.both{Unit{}, Unit{}}), once(PE.item_walk{rho, chi} <> rest, hops, 0n, Nil{}, H.may_go(rho, st, db), st, db, p, g, {==}, {==}, may_go_d(PE.may_grow(rho, PE.walk_length(st)), db, g)))
+        case 1n+x:
+          Empty.absurd(S.Once(WL(), H.places(H.hits(PE.item_walk{rho, chi} <> rest, hops, 2n+x, nodes, rels, st, db, p))) & Info(2n+x, PE.item_walk{rho, chi} <> rest, H.places(H.hits(PE.item_walk{rho, chi} <> rest, hops, 2n+x, nodes, rels, st, db, p)), nodes, rels), two_lt(x, ht))
+    case PE.item_walk{_, _} <> _ Nil{} 0n _ _:
+      (Unit{}, B.both{Unit{}, Unit{}})
+    case PE.item_walk{_, _} <> _ _ <> _ 0n _ Nil{}:
+      (Unit{}, B.both{Unit{}, Unit{}})
+    case PE.item_walk{+rho, +chi} <> +rest +hop <> +fewer 0n +nodes +rel <> +more:
+      comb_walk0(H.from(H.state_of(PE.walk_on(rho, rel, st, db, p)), +next => H.walk_all(S.step{rel, H.node_of(next)}, H.hits(PE.item_walk{rho, chi} <> rest, fewer, 1n, Nil{}, Nil{}, next, db, p))), H.hits(PE.item_walk{rho, chi} <> rest, hop <> fewer, 0n, nodes, more, st, db, p), S.rel_id(rel), S.rels_ids(more), head_rel(rel, more, dr), once_from(H.state_of(PE.walk_on(rho, rel, st, db, p)), +next => H.walk_all(S.step{rel, H.node_of(next)}, H.hits(PE.item_walk{rho, chi} <> rest, fewer, 1n, Nil{}, Nil{}, next, db, p)), ws => B.And<KeyAll(ws, Some{S.rel_id(rel)}), AllWalk(ws)>, +st2 => once_walk(rel, H.node_of(st2), H.hits(PE.item_walk{rho, chi} <> rest, fewer, 1n, Nil{}, Nil{}, st2, db, p), once(PE.item_walk{rho, chi} <> rest, fewer, 1n, Nil{}, Nil{}, st2, db, p, g, {==}, {==}, {==})), B.both{Unit{}, Unit{}}), once(PE.item_walk{rho, chi} <> rest, hop <> fewer, 0n, nodes, more, st, db, p, g, ht, dn, rel_tail(rel, more, dr)))
