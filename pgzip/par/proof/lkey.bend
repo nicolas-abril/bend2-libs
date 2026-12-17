@@ -108,16 +108,16 @@ def DEC8L(+q: U32) -> {Nat.is_lt(U32.to_nat(U32.and(q, 7)), 8n) == True{} : Bool
   DEC8L.g(q, Lck.D5(q))
 
 # a shift with room for it doubles
-def SHL1.w(+x: Word(32n), +X: Nat, +ha: {Word.to_nat(32n, x) == X : Nat}, +h: {Nat.is_lt(Nat.double(X), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Word.to_nat(32n, Word.shl(32n, x)) == Nat.double(X) : Nat}:
+def SHL1.w(+x: Word(32n), +X: Nat, +ha: {Word.to_nat(32n, x) == X : Nat}, +e32: Nat, +h32e: {e32 == 32n : Nat}, +h: {Nat.is_lt(Nat.double(X), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}) -> {Word.to_nat(32n, Word.shl(32n, x)) == Nat.double(X) : Nat}:
   +s = Word.to_nat(32n, Word.shl(32n, x))
   +u = Arr.C4.Nat.up(32n, Arr.C4.Bit(Arr.V.Top(32n, x)))
   Arr.V.Fits(32n, s, Nat.double(X), Arr.C4.Bit(Arr.V.Top(32n, x)),
-    Equal.trans(Nat, Nat.add(s, u), Nat.double(Word.to_nat(32n, x)), Nat.double(X), Arr.V.Shl.val(32n, x), Equal.cong(Nat, Nat, v => Nat.double(v), Word.to_nat(32n, x), X, ha)), h)
+    Equal.trans(Nat, Nat.add(s, u), Nat.double(Word.to_nat(32n, x)), Nat.double(X), Arr.V.Shl.val(32n, x), Equal.cong(Nat, Nat, v => Nat.double(v), Word.to_nat(32n, x), X, ha)), (%h32e : {Nat.is_lt(Nat.double(X), Arr.C4.Nat.up(_, 1n)) == True{} : Bool}; h))
 
 def SHL1(+a: U32, +X: Nat, +ha: {U32.to_nat(a) == X : Nat}, +e32: Nat, +h32e: {e32 == 32n : Nat}, +h: {Nat.is_lt(Nat.double(X), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.shl(a)) == Nat.double(X) : Nat}:
   match a:
     case U32{+x}:
-      SHL1.w(x, X, ha, (%h32e : {Nat.is_lt(Nat.double(X), Arr.C4.Nat.up(_, 1n)) == True{} : Bool}; h))
+      SHL1.w(x, X, ha, e32, h32e, h)
 
 # Exported: a shift by 3 with room for it is 8 times
 def SHL3(+a: U32, +X: Nat, +ha: {U32.to_nat(a) == X : Nat}, +e32: Nat, +h32e: {e32 == 32n : Nat}, +h: {Nat.is_lt(Rd.e8(X), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}) -> {U32.to_nat(U32.shln(a, 3n)) == Rd.e8(X) : Nat}:

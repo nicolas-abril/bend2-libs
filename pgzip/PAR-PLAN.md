@@ -476,7 +476,11 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     chunks CS, table, window, pieces PS, the end byte (hat); JST: its
     ja_loop step, ljr2's HJ from lja's JCK and lfin's LAST, with its jobs'
     JL for lhit2's ACR and the next table T2 with TW(T2, tk(Q, os)), which
-    is the next region's hT0 up to lapp(_, [])).
+    is the next region's hT0 up to lapp(_, [])); lar2.bend (ACN: a region after the first that may be followed
+    (xh), its JL, key0 == sq(s0) and D0 == sD(s0) for the chain s0 the
+    region before left: lhit2's ACR, ljr3's ARN, one A1 step of ljr3's
+    AC, the chain it leaves snx(x, y, Dz, s, ..) and its array y with
+    BA(1 + e0, y, os)).
     Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
     (MT at each next key from the previous region's end, in the next
     view: the gap above is closed), ac_list over jalln: ACF for the
