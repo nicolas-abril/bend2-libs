@@ -188,17 +188,19 @@ def match_rows_where_go(
     case Nil{}:
       R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
     case +env <> +rest:
+      +lifted = PE.lift_conditions(PE.with_hidden_names(pattern))
+      +named = PE.lifted_pattern(lifted)
       R.eval_bind(
         List<&2, List<&2, R.CypherBinding>>,
         List<&2, List<&2, R.CypherBinding>>,
-        PE.match_pattern(pattern, db, env, params),
+        PE.match_pattern(named, db, env, params),
         outputs =>
           R.eval_bind(
             List<&2, List<&2, R.CypherBinding>>,
             List<&2, List<&2, R.CypherBinding>>,
-            filter_where_rows_go(~hook, where_expr, outputs, db, params, Nil{}),
+            filter_where_rows_go(~hook, PE.and_maybe(PE.lifted_condition(lifted), where_expr), outputs, db, params, Nil{}),
             kept =>
-              +filtered = PE.keep_shortest(pattern, kept)
+              +filtered = PE.drop_hidden_names(named, PE.keep_shortest(named, kept))
               +selected = Bool.pick(
                 List<&2, List<&2, R.CypherBinding>>,
                 optional,

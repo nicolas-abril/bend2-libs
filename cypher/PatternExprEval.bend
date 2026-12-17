@@ -142,54 +142,9 @@ def ask_rows(
 
 # --- Expressions that hold patterns --------------------------------------------
 
-# Whether an expression, if there is one, holds a pattern or a subquery: a
-# structural recursion on it.
+# Whether an expression, if there is one, holds a pattern or a subquery.
 def maybe_has_pattern(m: Maybe<&2, A.CypherExpr>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{e}:
-      match e:
-        case A.expr_pattern{_}:
-          True{}
-        case A.expr_exists{_}:
-          True{}
-        case A.expr_pattern_comprehension{_, _, _, _}:
-          True{}
-        case A.expr_exists_subquery{_}:
-          True{}
-        case A.expr_count_subquery{_}:
-          True{}
-        case A.expr_property{base, _}:
-          maybe_has_pattern(Some{base})
-        case A.expr_label_test{base, _}:
-          maybe_has_pattern(Some{base})
-        case A.expr_index{base, index}:
-          Bool.or(maybe_has_pattern(Some{base}), maybe_has_pattern(Some{index}))
-        case A.expr_slice{base, start, end, step}:
-          Bool.or(maybe_has_pattern(Some{base}), Bool.or(maybe_has_pattern(start), Bool.or(maybe_has_pattern(end), maybe_has_pattern(step))))
-        case A.expr_unary{_, arg}:
-          maybe_has_pattern(Some{arg})
-        case A.expr_binary{_, left, right}:
-          Bool.or(maybe_has_pattern(Some{left}), maybe_has_pattern(Some{right}))
-        case A.expr_function{name, arg <> rest, distinct}:
-          Bool.or(maybe_has_pattern(Some{arg}), maybe_has_pattern(Some{A.expr_function{name, rest, distinct}}))
-        case A.expr_case{input, Nil{}, fallback}:
-          Bool.or(maybe_has_pattern(input), maybe_has_pattern(fallback))
-        case A.expr_case{input, A.cypher_case_branch{value, when, then} <> rest, fallback}:
-          Bool.or(maybe_has_pattern(value), Bool.or(maybe_has_pattern(Some{when}), Bool.or(maybe_has_pattern(Some{then}), maybe_has_pattern(Some{A.expr_case{input, rest, fallback}}))))
-        case A.expr_list{item <> rest}:
-          Bool.or(maybe_has_pattern(Some{item}), maybe_has_pattern(Some{A.expr_list{rest}}))
-        case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
-          Bool.or(maybe_has_pattern(Some{value}), maybe_has_pattern(Some{A.expr_map{rest}}))
-        case A.expr_list_comprehension{_, list, where_expr, projection}:
-          Bool.or(maybe_has_pattern(Some{list}), Bool.or(maybe_has_pattern(where_expr), maybe_has_pattern(Some{projection})))
-        case A.expr_quantifier{_, _, list, where_expr}:
-          Bool.or(maybe_has_pattern(Some{list}), maybe_has_pattern(Some{where_expr}))
-        case A.expr_reduce{_, init, _, list, expression}:
-          Bool.or(maybe_has_pattern(Some{init}), Bool.or(maybe_has_pattern(Some{list}), maybe_has_pattern(Some{expression})))
-        case _:
-          False{}
+  PE.maybe_has_pattern(m)
 
 def has_pattern(e: A.CypherExpr) -> Bool:
   maybe_has_pattern(Some{e})
