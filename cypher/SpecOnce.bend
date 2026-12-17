@@ -223,3 +223,111 @@ def once_app(a: WS(), +b: WS(), +k: Maybe<&2, String>, +ids: List<&2, String>, k
       ob
     case +w <> +rest B.both{+hk, kr} Tuple{na, orest}:
       Tuple{m => once_app.not(w, rest, b, k, ids, hk, d, ab, na, B.in_app_e(WL(), w, rest, b, B.in_of(WL(), w, List.append(&2, WL(), rest, b), m))), once_app(rest, b, k, ids, kr, d, ab, orest, ob)}
+
+# --- What every list of places of a loop begins with -------------------------------------------------------------
+
+def head_y(y: H.Place, +w: WL()) -> {head(y <> w) == head([y]) : Maybe<&2, String>}:
+  match y:
+    case H.at_node{_}:
+      {==}
+    case H.at_rel{S.step{_, _}}:
+      {==}
+    case H.at_walk{Nil{}}:
+      {==}
+    case H.at_walk{S.step{_, _} <> _}:
+      {==}
+    case H.at_end{}:
+      {==}
+
+def key_cons(+y: H.Place, ws: WS()) -> KeyAll(cons_all(y, ws), head([y])):
+  match ws:
+    case Nil{}:
+      Unit{}
+    case +w <> +rest:
+      B.both{head_y(y, w), key_cons(y, rest)}
+
+def key_longer.one(+rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, w: WL(), hw: {is_walk(w) == True{} : Bool}) -> {head(H.longer(S.step{rel, m}, w)) == Some{S.rel_id(rel)} : Maybe<&2, String>}:
+  match w:
+    case H.at_walk{_} <> _:
+      {==}
+    case Nil{}:
+      Empty.absurd({None{} == Some{S.rel_id(rel)} : Maybe<&2, String>}, B.no(hw))
+    case H.at_node{+q} <> +y:
+      Empty.absurd({head(H.at_node{q} <> y) == Some{S.rel_id(rel)} : Maybe<&2, String>}, B.no(hw))
+    case H.at_rel{+q} <> +y:
+      Empty.absurd({head(H.at_rel{q} <> y) == Some{S.rel_id(rel)} : Maybe<&2, String>}, B.no(hw))
+    case H.at_end{} <> +y:
+      Empty.absurd({None{} == Some{S.rel_id(rel)} : Maybe<&2, String>}, B.no(hw))
+
+def key_longer(+rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, ws: WS(), aw: AllWalk(ws)) -> KeyAll(longer_all(S.step{rel, m}, ws), Some{S.rel_id(rel)}):
+  match ws aw:
+    case Nil{} _:
+      Unit{}
+    case +w <> +rest B.both{+hw, +ar}:
+      B.both{key_longer.one(rel, m, w, hw), key_longer(rel, m, rest, ar)}
+
+def walk_longer.one(+s: S.Step, w: WL(), hw: {is_walk(w) == True{} : Bool}) -> {is_walk(H.longer(s, w)) == True{} : Bool}:
+  match w:
+    case H.at_walk{_} <> _:
+      {==}
+    case Nil{}:
+      hw
+    case H.at_node{_} <> _:
+      hw
+    case H.at_rel{_} <> _:
+      hw
+    case H.at_end{} <> _:
+      hw
+
+def walk_longer(+s: S.Step, ws: WS(), aw: AllWalk(ws)) -> AllWalk(longer_all(s, ws)):
+  match ws aw:
+    case Nil{} _:
+      Unit{}
+    case +w <> +rest B.both{+hw, +ar}:
+      B.both{walk_longer.one(s, w, hw), walk_longer(s, rest, ar)}
+
+def walk_cons(ws: WS()) -> AllWalk(cons_all(H.at_walk{Nil{}}, ws)):
+  match ws:
+    case Nil{}:
+      Unit{}
+    case w <> rest:
+      B.both{{==}, walk_cons(rest)}
+
+def key_in.one(-w: WL(), +k: String, +ids: List<&2, String>, e: {head(w) == Some{k} : Maybe<&2, String>}, hk: {S.has_label(k, ids) == True{} : Bool}) -> {head_in(head(w), ids) == True{} : Bool}:
+  %Equal.sym(Maybe<&2, String>, head(w), Some{k}, e) : {head_in(_, ids) == True{} : Bool}
+  hk
+
+def key_in(ws: WS(), +k: String, +ids: List<&2, String>, ka: KeyAll(ws, Some{k}), +hk: {S.has_label(k, ids) == True{} : Bool}) -> AllIn(ws, ids):
+  match ws ka:
+    case Nil{} _:
+      Unit{}
+    case +w <> +rest B.both{+e, +kr}:
+      B.both{key_in.one(w, k, ids, e, hk), key_in(rest, k, ids, kr, hk)}
+
+def in_app(a: WS(), +b: WS(), +ids: List<&2, String>, ha: AllIn(a, ids), hb: AllIn(b, ids)) -> AllIn(List.append(&2, WL(), a, b), ids):
+  match a ha:
+    case Nil{} _:
+      hb
+    case +w <> +rest B.both{+e, +ar}:
+      B.both{e, in_app(rest, b, ids, ar, hb)}
+
+def in_more.one(m: Maybe<&2, String>, +x: String, +ids: List<&2, String>, h: {head_in(m, ids) == True{} : Bool}) -> {head_in(m, x <> ids) == True{} : Bool}:
+  match m:
+    case None{}:
+      h
+    case Some{+k}:
+      B.or_r(String.eq(k, x), S.has_label(k, ids), h)
+
+def in_more(ws: WS(), +x: String, +ids: List<&2, String>, h: AllIn(ws, ids)) -> AllIn(ws, x <> ids):
+  match ws h:
+    case Nil{} _:
+      Unit{}
+    case +w <> +rest B.both{+e, +ar}:
+      B.both{in_more.one(head(w), x, ids, e), in_more(rest, x, ids, ar)}
+
+def walk_app(a: WS(), +b: WS(), ha: AllWalk(a), hb: AllWalk(b)) -> AllWalk(List.append(&2, WL(), a, b)):
+  match a ha:
+    case Nil{} _:
+      hb
+    case +w <> +rest B.both{+e, +ar}:
+      B.both{e, walk_app(rest, b, ar, hb)}
