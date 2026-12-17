@@ -438,9 +438,10 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     ..)) with the rest in order). lmt4.bend (MTKP, MTSP, H32P: MTK/MTS with
     the window's size p a parameter and 2^15 as p2(e15), e15 == 15n, so
     no closed 2^15 is in their contexts: see "Checker note" below).
-    Left: each hit region's JR1 step from SPGK at its key (MT at each next
-    key from the previous region's end, in the next view; JR1's T2/xq/xh
-    give HT's fields), ac_list over jalln: ACF for the first region, then
+    ljr2.bend (HJ: lhit3's JR1 at the jobs of the regions before, rest [],
+    as HT's H1 step when xh(x) is True and RUNL's when False).
+    Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
+    (MT at each next key from the previous region's end, in the next view), ac_list over jalln: ACF for the first region, then
     lhit2's AR for each next one from fin(s, out, crx(..)) read as an Sm
     (a chain whose window is the region's array y, BA(e1, y, os)), the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
