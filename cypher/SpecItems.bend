@@ -115,12 +115,8 @@ def rel_name_is(+rho: A.CypherRelationshipPattern) -> {T.rel_name(True{}, rho) =
 
 # --- States ---------------------------------------------------------------------------------------------
 
-def walk_known(+db: R.CypherDatabase, +walk: List<&2, A.CypherRelationshipValue>) -> Data:
-  match walk:
-    case Nil{}:
-      Unit
-    case rel <> rest:
-      B.And<B.DIn(A.CypherRelationshipValue, rel, S.rels_of(db)), walk_known(db, rest)>
+def walk_known(+db: R.CypherDatabase, walk: List<&2, A.CypherRelationshipValue>) -> Data:
+  B.NIn(A.CypherRelationshipValue, walk, S.rels_of(db))
 
 # what a state of the matcher knows of the graph
 def Good(+st: PE.CypherMatchState, +db: R.CypherDatabase) -> Data:

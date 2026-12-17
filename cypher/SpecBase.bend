@@ -647,3 +647,25 @@ def put_on(ks: List<&2, String>, +n: String, +v: A.CypherValue, +u: S.Row(), +r:
         put_on.at(k, n, v, u, r, two(String.eq(k, n)), and_l(S.has_label(k, S.dom(R.env_set_go(n, v, u))), S.labels_in(rest, S.dom(R.env_set_go(n, v, u))), hk), h, hr),
         put_on(rest, n, v, u, r, and_r(S.has_label(k, S.dom(R.env_set_go(n, v, u))), S.labels_in(rest, S.dom(R.env_set_go(n, v, u))), hk), h, hr)
       }
+
+# every element of xs is in ys
+def NIn(-T: Data, xs: List<&2, T>, +ys: List<&2, T>) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case +x <> rest:
+      And<DIn(T, x, ys), NIn(T, rest, ys)>
+
+def nin_tail(-T: Data, xs: List<&2, T>, -y: T, -ys: List<&2, T>, h: NIn(T, xs, ys)) -> NIn(T, xs, y <> ys):
+  match xs h:
+    case Nil{} _:
+      Unit{}
+    case x <> rest both{a, b}:
+      both{inr{a}, nin_tail(T, rest, y, ys, b)}
+
+def nin_self(-T: Data, xs: List<&2, T>) -> NIn(T, xs, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case +x <> +rest:
+      both{inl{{==}}, nin_tail(T, rest, x, rest, nin_self(T, rest))}
