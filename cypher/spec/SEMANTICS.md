@@ -74,12 +74,18 @@ They are defined by:
 A tested pattern cannot introduce variables (UndefinedVariable). The argument of
 `shortestPath` and `allShortestPaths` is a pattern by their own syntax.
 
-`Semantic.sx` refuses the misplaced patterns before anything runs (its flag
-`pred` says which reading the expression's position takes). After that check the
-evaluator needs no positions: wherever a pattern is evaluated it is its truth
-(`PatternExprEval.bend`). Not supported, a runtime error: a tested pattern or a
-pattern comprehension inside another pattern's property map or inline WHERE, or
-in the properties of CREATE and MERGE.
+Which expressions are valid is said by typing rules, `SpecStatic.bend`
+(`HasType(s, a, e, t)`: read as a value, e has type t in scope s;
+`IsTest(s, a, e)`: e may be tested), from the TCK's compile-time scenarios;
+`StaticTypes.bend` has the tables they read. `Semantic.sx` decides them, proved
+in `SpecStaticProof.bend` (`SpecStaticLaws.bend`: accepted with type t exactly
+when the rules give type t; refused exactly when no rule gives a type). After
+that check the evaluator needs no positions: wherever a pattern is evaluated it
+is its truth (`PatternExprEval.bend`). That a valid expression ends in a value of
+its type or an error of an explicit list (`SpecStatic.may_fail`) is stated, open,
+in `SpecStaticSafeLaws.bend`, and false today in two cases of the matcher: a
+pattern inside another pattern's property map, and a property map that names a
+node bound later in the same pattern (`SpecStaticTest.bend`).
 
 ## 5. Reading pipeline
 
@@ -197,9 +203,9 @@ above this adds patterns, `exists(pattern)` and CASE without an input (from
 openCypher 9: the paper has no CASE), the last only where every part of the CASE
 has a value. It says nothing of a CASE with an input, the parts of a list or pattern
 comprehension, quantifier or reduce, and subqueries. That `Semantic.sx` refuses
-exactly the misplaced patterns is tested, not proved: `FormalPatternTest.bend`
-compares it, and the evaluator with `V` and `T`, on every expression of two
-levels over nine atoms.
+exactly the misplaced patterns follows from its rules (`SpecStaticLaws.bend`);
+`FormalPatternTest.bend` compares it, and the evaluator with `V` and `T`, on
+every expression of two levels over nine atoms.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become
