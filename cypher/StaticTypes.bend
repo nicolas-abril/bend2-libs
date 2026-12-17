@@ -303,6 +303,7 @@ def is_aggregate(+name: String) -> Bool:
     case "stdevp": True{}
     case _: False{}
 
+# the functions there are (ExprEval.apply_function evaluates each)
 def function_names() -> List<&2, String>:
   [
     "abs",
@@ -322,19 +323,15 @@ def function_names() -> List<&2, String>:
     "date",
     "datetime",
     "degrees",
-    "distance",
     "duration",
     "e",
-    "elementid",
     "endnode",
-    "exists",
     "exp",
     "floor",
     "haversin",
     "head",
     "id",
     "isempty",
-    "isnan",
     "keys",
     "labels",
     "last",
@@ -349,17 +346,13 @@ def function_names() -> List<&2, String>:
     "min",
     "nodes",
     "none",
-    "nullif",
     "percentilecont",
     "percentiledisc",
     "pi",
-    "point",
     "properties",
     "radians",
     "rand",
-    "randomuuid",
     "range",
-    "reduce",
     "relationships",
     "replace",
     "reverse",
@@ -382,22 +375,13 @@ def function_names() -> List<&2, String>:
     "time",
     "timestamp",
     "toboolean",
-    "tobooleanlist",
-    "tobooleanornull",
     "tofloat",
-    "tofloatlist",
-    "tofloatornull",
     "tointeger",
-    "tointegerlist",
-    "tointegerornull",
     "tolower",
     "tostring",
-    "tostringlist",
-    "tostringornull",
     "toupper",
     "trim",
     "type",
-    "valuetype",
     "$mapprojection",
   ]
 
@@ -461,7 +445,8 @@ def call_type(+name: String, +arg: SType) -> Maybe<&2, SType>:
     case "head": Some{st_elem(arg)}
     case "last": Some{st_elem(arg)}
     case "count": Some{st_int{}}
-    case "id": Some{st_int{}}
+    # (openCypher 9 does not say what an id is; here it is a string)
+    case "id": Some{st_any{}}
     case "tostring": Some{st_string{}}
     case "tointeger": Some{st_int{}}
     case "tofloat": Some{st_float{}}

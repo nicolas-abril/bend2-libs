@@ -18,6 +18,7 @@
 import Base
 import ./Ast.bend as A
 import ./Tokens.bend as T
+import ./Runtime.bend as R
 import ./StaticTypes.bend as ST
 
 def Scope() -> Data:
@@ -390,3 +391,93 @@ def HasType(-s: Scope(), -a: ST.SAgg, -e: A.CypherExpr, -t: ST.SType) -> Data:
 
 def IsTest(-s: Scope(), -a: ST.SAgg, -e: A.CypherExpr) -> Data:
   Valid<is_test{s, a, e}>
+
+# --- What a valid expression does when it runs ---------------------------------------------
+# An accepted expression gives a value of its type, or one of the errors that
+# only show at run time: never a name that is not bound, an aggregation or a *
+# out of place, or an expression that has no evaluation.
+
+# v is a value of type t (null is one of every type)
+def fits(v: A.CypherValue, +t: ST.SType) -> Bool:
+  match v:
+    case A.cypher_null{}:
+      True{}
+    case A.cypher_bool{_}:
+      ST.tag_in(t, [0, 2])
+    case A.cypher_integer{_}:
+      ST.tag_in(t, [0, 3])
+    case A.cypher_float{_}:
+      ST.tag_in(t, [0, 4])
+    case A.cypher_string{_}:
+      ST.tag_in(t, [0, 5])
+    case A.cypher_list{Nil{}}:
+      ST.tag_in(t, [0, 6])
+    case A.cypher_list{x <> rest}:
+      Bool.and(ST.tag_in(t, [0, 6]), Bool.and(fits(x, ST.st_elem(t)), fits(A.cypher_list{rest}, t)))
+    case A.cypher_map{_}:
+      ST.tag_in(t, [0, 7])
+    # (a stored value is no node, relationship or path)
+    case A.cypher_node{_}:
+      Bool.and(ST.tag_in(t, [0, 8]), Bool.not(ST.st_is_value(t)))
+    case A.cypher_relationship{_}:
+      Bool.and(ST.tag_in(t, [0, 9]), Bool.not(ST.st_is_value(t)))
+    case A.cypher_path{_}:
+      Bool.and(ST.tag_in(t, [0, 10]), Bool.not(ST.st_is_value(t)))
+    # bytes, points and temporal values have no static type
+    case _:
+      ST.tag_in(t, [0])
+
+# a row that agrees with a scope: every name in it is bound, to a value of its type
+type Bound<-x: String, -t: ST.SType, -u: List<&2, R.CypherBinding>> is Data:
+  Bound{v: A.CypherValue, hv: {R.env_get(x, u) == Some{v} : Maybe<&2, A.CypherValue>}, ht: {fits(v, t) == True{} : Bool}}
+
+def RowFits(-s: Scope(), -u: List<&2, R.CypherBinding>) -> Type:
+  @+x: String -> @-t: ST.SType -> @h: {ST.scope_get(x, s) == Some{t} : Maybe<&2, ST.SType>} -> Bound<x, t, u>
+
+# The errors a valid expression may end in. In the TCK they are "raised at
+# runtime".
+def may_fail(error: R.CypherRuntimeError) -> Bool:
+  match error:
+    # $p was not given
+    case R.runtime_missing_parameter{_}:
+      True{}
+    # an operand whose wrong type was not known before (Map2 [6-8],
+    # List11 [5], TypeConversion1-4, Graph3 [9], Graph4 [6]), or that is no truth
+    case R.runtime_type_error{_, _}:
+      True{}
+    case R.runtime_non_boolean{_}:
+      True{}
+    case R.runtime_incomparable_values{_, _}:
+      True{}
+    # an argument out of range (List11 [4], Aggregation6 [3-5]), or too many
+    case R.runtime_argument_error{_, _}:
+      True{}
+    case R.runtime_function_arity{_, _, _}:
+      True{}
+    # only a name in a namespace is looked up at run time
+    case R.runtime_unknown_function{name}:
+      String.contains(name, ".")
+    # arithmetic: integers have 64 bits, and none is divided by 0
+    case R.runtime_division_by_zero{}:
+      True{}
+    case R.runtime_integer_overflow{}:
+      True{}
+    case R.runtime_invalid_index{}:
+      True{}
+    case R.runtime_invalid_slice{_}:
+      True{}
+    # a deleted node or relationship was read (Return2 [15-17])
+    case R.runtime_missing_graph_entity{_, _}:
+      True{}
+    case R.runtime_semantic_error{category, _}:
+      String.eq(category, "EntityNotFound")
+    case _:
+      False{}
+
+# what may come of a valid expression of type t
+def Outcome(r: R.CypherEval<A.CypherValue>, t: ST.SType) -> Type:
+  match r:
+    case R.eval_ok{v}:
+      {fits(v, t) == True{} : Bool}
+    case R.eval_error{error}:
+      {may_fail(error) == True{} : Bool}
