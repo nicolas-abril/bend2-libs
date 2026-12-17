@@ -144,10 +144,6 @@ def is_sign(op: A.CypherUnaryOp) -> Bool:
     case _:
       True{}
 
-# a function that takes values and is no aggregation
-def is_plain(+f: String) -> Bool:
-  Bool.and(ST.is_function(f), Bool.not(Bool.or(ST.is_aggregate(f), ST.is_shortest(f))))
-
 # an optional condition
 def test_if(+s: Scope(), +a: ST.SAgg, m: Maybe<&2, A.CypherExpr>) -> List<&2, Reading>:
   match m:
@@ -166,7 +162,7 @@ def when_reading(input: Maybe<&2, A.CypherExpr>, s: Scope(), a: ST.SAgg, w: A.Cy
 
 # Valid<j>: the judgment j follows from the rules. One constructor for each
 # rule: the Valid fields are its premises, h its side conditions, and `of` says
-# what it concludes.
+# what it concludes. (A `-` field is only written down, never computed with.)
 type Valid<-j: Judgment> is Data:
   # --- values ---
   Literal{
@@ -206,7 +202,7 @@ type Valid<-j: Judgment> is Data:
   }
   # e[i..k], each bound optional
   Slice{
-    -s: Scope(), -a: ST.SAgg, -e: A.CypherExpr, -i: Maybe<&2, A.CypherExpr>, -k: Maybe<&2, A.CypherExpr>, -by: Maybe<&2, A.CypherExpr>, -t: ST.SType, -ts: Types(),
+    -s: Scope(), -a: ST.SAgg, -e: A.CypherExpr, i: Maybe<&2, A.CypherExpr>, k: Maybe<&2, A.CypherExpr>, by: Maybe<&2, A.CypherExpr>, -t: ST.SType, -ts: Types(),
     e1: Valid<has_type{s, a, e, t}>,
     e2: Valid<have_types{s, a, opt(i, opt(k, opt(by, Nil{}))), ts}>,
     of: {j == has_type{s, a, A.expr_slice{e, i, k, by}, ST.slice_type(t)} : Judgment},
@@ -219,14 +215,14 @@ type Valid<-j: Judgment> is Data:
   }
   # +e, -e
   Sign{
-    -s: Scope(), -a: ST.SAgg, -op: A.CypherUnaryOp, -e: A.CypherExpr, -t: ST.SType,
+    -s: Scope(), -a: ST.SAgg, op: A.CypherUnaryOp, -e: A.CypherExpr, -t: ST.SType,
     e1: Valid<has_type{s, a, e, t}>,
     h: {is_sign(op) == True{} : Bool},
     of: {j == has_type{s, a, A.expr_unary{op, e}, ST.numeric_type(t, ST.st_int{})} : Judgment},
   }
   # AND, OR, XOR: both operands are truths (Boolean1-3 [8])
   Logic{
-    -s: Scope(), -a: ST.SAgg, -op: A.CypherBinaryOp, -e: A.CypherExpr, -f: A.CypherExpr,
+    -s: Scope(), -a: ST.SAgg, op: A.CypherBinaryOp, -e: A.CypherExpr, -f: A.CypherExpr,
     h: {ST.is_logic(op) == True{} : Bool},
     e1: Valid<is_test{s, a, e}>,
     e2: Valid<is_test{s, a, f}>,
@@ -234,7 +230,7 @@ type Valid<-j: Judgment> is Data:
   }
   # every other operator: both operands are values
   Operator{
-    -s: Scope(), -a: ST.SAgg, -op: A.CypherBinaryOp, -e: A.CypherExpr, -f: A.CypherExpr, -t: ST.SType, -u: ST.SType, -r: ST.SType,
+    -s: Scope(), -a: ST.SAgg, op: A.CypherBinaryOp, -e: A.CypherExpr, -f: A.CypherExpr, -t: ST.SType, -u: ST.SType, -r: ST.SType,
     e1: Valid<has_type{s, a, e, t}>,
     e2: Valid<has_type{s, a, f, u}>,
     h: {ST.operator_type(op, t, u) == Some{r} : Maybe<&2, ST.SType>},
@@ -242,8 +238,8 @@ type Valid<-j: Judgment> is Data:
   }
   # f(e1, ..., en), f not an aggregation (so without DISTINCT)
   Call{
-    -s: Scope(), -a: ST.SAgg, -f: String, -es: Exprs(), -ts: Types(), -r: ST.SType,
-    hf: {is_plain(String.to_lower(f)) == True{} : Bool},
+    -s: Scope(), -a: ST.SAgg, -f: String, es: Exprs(), -ts: Types(), -r: ST.SType,
+    hf: {ST.function_kind(String.to_lower(f)) == ST.function_plain{} : ST.SFunction},
     hr: {ST.is_free_rand(String.to_lower(f), a) == False{} : Bool},
     e1: Valid<have_types{s, a, es, ts}>,
     h: {ST.call_type(String.to_lower(f), first(ts)) == Some{r} : Maybe<&2, ST.SType>},
@@ -252,8 +248,8 @@ type Valid<-j: Judgment> is Data:
   # an aggregation stands only where one is allowed, and not in another
   # (MatchWhere1 [15], WithOrderBy2 [25], Return6 [14])
   Aggregate{
-    -s: Scope(), -f: String, -es: Exprs(), -d: Bool, -ts: Types(), -r: ST.SType,
-    hf: {ST.is_aggregate(String.to_lower(f)) == True{} : Bool},
+    -s: Scope(), -f: String, es: Exprs(), -d: Bool, -ts: Types(), -r: ST.SType,
+    hf: {ST.function_kind(String.to_lower(f)) == ST.function_aggregate{} : ST.SFunction},
     e1: Valid<have_types{s, ST.sagg_inside{}, es, ts}>,
     h: {ST.call_type(String.to_lower(f), first(ts)) == Some{r} : Maybe<&2, ST.SType>},
     of: {j == has_type{s, ST.sagg_allowed{}, A.expr_function{f, es, d}, r} : Judgment},
@@ -264,15 +260,15 @@ type Valid<-j: Judgment> is Data:
   }
   # shortestPath(pattern), allShortestPaths(pattern)
   Shortest{
-    -s: Scope(), -a: ST.SAgg, -f: String, -p: A.CypherPattern,
-    hf: {ST.is_shortest(String.to_lower(f)) == True{} : Bool},
+    -s: Scope(), -a: ST.SAgg, -f: String, p: A.CypherPattern,
+    hf: {ST.function_kind(String.to_lower(f)) == ST.function_shortest{} : ST.SFunction},
     e1: Valid<is_test{s, a, A.expr_pattern{p}}>,
     of: {j == has_type{s, a, A.expr_function{f, [A.expr_pattern{p}], False{}}, ST.st_any{}} : Judgment},
   }
   # CASE input WHEN w THEN t ... END: the rest of it is a CASE without this
   # branch (c: the branch's copy of the input)
   CaseWhen{
-    -s: Scope(), -a: ST.SAgg, -input: Maybe<&2, A.CypherExpr>, -c: Maybe<&2, A.CypherExpr>, -w: A.CypherExpr, -e: A.CypherExpr, -rest: List<&2, A.CypherCaseBranch>, -other: Maybe<&2, A.CypherExpr>, -tc: Types(), -t: ST.SType, -r: ST.SType,
+    -s: Scope(), -a: ST.SAgg, input: Maybe<&2, A.CypherExpr>, c: Maybe<&2, A.CypherExpr>, -w: A.CypherExpr, -e: A.CypherExpr, -rest: List<&2, A.CypherCaseBranch>, other: Maybe<&2, A.CypherExpr>, -tc: Types(), -t: ST.SType, -r: ST.SType,
     e0: Valid<have_types{s, a, opt(c, Nil{}), tc}>,
     e1: Valid<are_valid{[when_reading(input, s, a, w)]}>,
     e2: Valid<has_type{s, a, e, t}>,
@@ -281,24 +277,24 @@ type Valid<-j: Judgment> is Data:
   }
   # no branch left: the ELSE's value, or null
   CaseElse{
-    -s: Scope(), -a: ST.SAgg, -input: Maybe<&2, A.CypherExpr>, -other: Maybe<&2, A.CypherExpr>, -ti: Types(), -ts: Types(),
+    -s: Scope(), -a: ST.SAgg, input: Maybe<&2, A.CypherExpr>, other: Maybe<&2, A.CypherExpr>, -ti: Types(), -ts: Types(),
     e1: Valid<have_types{s, a, opt(input, Nil{}), ti}>,
     e2: Valid<have_types{s, a, opt(other, Nil{}), ts}>,
     of: {j == has_type{s, a, A.expr_case{input, Nil{}, other}, join_all(ts)} : Judgment},
   }
   ListOf{
-    -s: Scope(), -a: ST.SAgg, -es: Exprs(), -ts: Types(),
+    -s: Scope(), -a: ST.SAgg, es: Exprs(), -ts: Types(),
     e1: Valid<have_types{s, a, es, ts}>,
     of: {j == has_type{s, a, A.expr_list{es}, ST.st_list{join_all(ts)}} : Judgment},
   }
   MapOf{
-    -s: Scope(), -a: ST.SAgg, -items: List<&2, A.CypherMapEntryExpr>, -ts: Types(),
+    -s: Scope(), -a: ST.SAgg, items: List<&2, A.CypherMapEntryExpr>, -ts: Types(),
     e1: Valid<have_types{s, a, entry_values(items), ts}>,
     of: {j == has_type{s, a, A.expr_map{items}, ST.st_map{}} : Judgment},
   }
   # [x IN e WHERE w | f]
   Comprehension{
-    -s: Scope(), -a: ST.SAgg, -x: String, -e: A.CypherExpr, -w: Maybe<&2, A.CypherExpr>, -f: A.CypherExpr, -t: ST.SType, -u: ST.SType,
+    -s: Scope(), -a: ST.SAgg, -x: String, -e: A.CypherExpr, w: Maybe<&2, A.CypherExpr>, -f: A.CypherExpr, -t: ST.SType, -u: ST.SType,
     e1: Valid<has_type{s, a, e, t}>,
     e2: Valid<are_valid{test_if(ST.bind(x, ST.st_elem(t), s), ST.local(a), w)}>,
     e3: Valid<has_type{ST.bind(x, ST.st_elem(t), s), ST.local(a), f, u}>,
@@ -322,13 +318,13 @@ type Valid<-j: Judgment> is Data:
   }
   # exists(pattern): the pattern may introduce names, for itself
   Exists{
-    -s: Scope(), -a: ST.SAgg, -p: A.CypherPattern,
+    -s: Scope(), -a: ST.SAgg, p: A.CypherPattern,
     e1: Valid<are_valid{readings(p, s)}>,
     of: {j == has_type{s, a, A.expr_exists{p}, ST.st_bool{}} : Judgment},
   }
   # [pattern WHERE w | e]: w and e may use the names the pattern introduces
   PatternComprehension{
-    -s: Scope(), -a: ST.SAgg, -x: String, -p: A.CypherPattern, -w: Maybe<&2, A.CypherExpr>, -e: A.CypherExpr, -t: ST.SType,
+    -s: Scope(), -a: ST.SAgg, x: String, p: A.CypherPattern, w: Maybe<&2, A.CypherExpr>, e: A.CypherExpr, -t: ST.SType,
     e1: Valid<are_valid{readings(p, s)}>,
     e2: Valid<are_valid{test_if(ST.bind_pattern(p, s), ST.sagg_forbidden{}, w)}>,
     e3: Valid<has_type{ST.bind_pattern(p, s), ST.local(a), e, t}>,
@@ -356,7 +352,7 @@ type Valid<-j: Judgment> is Data:
   }
   # a pattern, all of whose names are bound (Pattern1 [10])
   TestPattern{
-    -s: Scope(), -a: ST.SAgg, -p: A.CypherPattern,
+    -s: Scope(), -a: ST.SAgg, p: A.CypherPattern,
     h: {ST.bound_in(ST.bind_pattern(p, Nil{}), s) == True{} : Bool},
     e1: Valid<are_valid{readings(p, s)}>,
     of: {j == is_test{s, a, A.expr_pattern{p}} : Judgment},
@@ -368,7 +364,7 @@ type Valid<-j: Judgment> is Data:
     of: {j == have_types{s, a, Nil{}, Nil{}} : Judgment},
   }
   MoreTypes{
-    -s: Scope(), -a: ST.SAgg, -e: A.CypherExpr, -es: Exprs(), -t: ST.SType, -ts: Types(),
+    -s: Scope(), -a: ST.SAgg, -e: A.CypherExpr, es: Exprs(), -t: ST.SType, -ts: Types(),
     e1: Valid<has_type{s, a, e, t}>,
     e2: Valid<have_types{s, a, es, ts}>,
     of: {j == have_types{s, a, e <> es, t <> ts} : Judgment},

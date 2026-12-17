@@ -150,21 +150,33 @@ def local(a: SAgg) -> SAgg:
 def join_known(+a: SType, +b: SType) -> SType:
   Bool.pick(SType, U32.is_eq(st_tag(a), st_tag(b)), a, st_any{})
 
-# the type of a value that has one type or the other
-def st_join(+a: SType, +b: SType) -> SType:
-  match a b:
-    case st_null{} _:
-      b
-    case _ st_null{}:
+def join_with(+b: SType, +a: SType) -> SType:
+  match b:
+    case st_null{}:
       a
-    case st_list{x} st_list{y}:
-      st_list{st_join(x, y)}
-    case st_any{} _:
+    case st_any{}:
       st_any{}
-    case _ st_any{}:
-      st_any{}
-    case _ _:
-      join_known(a, b)
+    case st_list{+y}:
+      match a:
+        case st_null{}:
+          st_list{y}
+        case st_list{x}:
+          st_list{join_with(y, x)}
+        case _:
+          st_any{}
+    case _:
+      match a:
+        case st_null{}:
+          b
+        case st_any{}:
+          st_any{}
+        case _:
+          join_known(a, b)
+
+# The type of a value that has one type or the other: theirs if they agree
+# (lists of what their elements agree on), null being of every type.
+def st_join(a: SType, b: SType) -> SType:
+  join_with(b, a)
 
 # the type of the elements of a list; of anything else nothing is known
 def st_elem(+t: SType) -> SType:
@@ -399,6 +411,22 @@ def is_shortest(+name: String) -> Bool:
 # (Return2 [18])
 def is_function(+name: String) -> Bool:
   Bool.or(List.contains(~String, ~String.eq, function_names(), name), Bool.or(E.is_temporal_namespace(name), String.contains(name, ".")))
+
+# what a call of a name is
+type SFunction is Data:
+  function_aggregate{}
+  function_shortest{}
+  # takes values and gives one
+  function_plain{}
+  function_unknown{}
+
+def function_kind(+name: String) -> SFunction:
+  Bool.pick(
+    SFunction,
+    is_aggregate(name),
+    function_aggregate{},
+    Bool.pick(SFunction, is_shortest(name), function_shortest{}, Bool.pick(SFunction, is_function(name), function_plain{}, function_unknown{}))
+  )
 
 # rand() gives each row another value, so an aggregation cannot hold one
 # (Return6 [15])

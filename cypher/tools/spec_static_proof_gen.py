@@ -4,11 +4,6 @@ here = os.path.dirname(os.path.abspath(__file__))
 spec = open(os.path.join(here, '..', 'SpecStatic.bend')).read()
 tpl = open(os.path.join(here, 'spec_static_proof.tpl')).read()
 
-TYPES = 'any null bool int float string list{_} map node rel path value'.split()
-
-def join_null():
-    return '\n'.join(f"    case ST.st_{t if '{' in t else t + '{}'}:\n      {{==}}" for t in TYPES)
-
 # the rules: name, fields, and the judgment each concludes
 def rules():
     body = spec[spec.index('type Valid<'):spec.index('\ndef HasType')]
@@ -21,7 +16,7 @@ def rules():
 
 def qualify(of):
     of = re.sub(r'(?<![\w.])(has_type|is_test|have_types|are_valid|as_value|as_test)\{', r'S.\1{', of)
-    return re.sub(r'(?<![\w.])(join_all)\(', r'S.\1(', of)
+    return re.sub(r'(?<![\w.])(join_all|opt|entry_values|readings|test_if|when_reading)\(', r'S.\1(', of)
 
 def invert():
     return invert_as('Inv', {k: 'Typed{ts, e1, {==}}' for k in ('ListOf', 'MapOf')})
@@ -124,16 +119,88 @@ def sound_patterns():
             case(form, ps, close % dict(ps=ps, inner=element('rprops', 'rtest', rown, rest2), walk=w))
     return '\n'.join(out)
 
+def not_logic():
+    return '\n'.join([f'    case A.binary_{o}{{}}:\n      no_type({{True{{}} == False{{}} : Bool}}, r, h)' for o in LOGIC] + [f'    case A.binary_{o}{{}}:\n      {{==}}' for o in OPS])
+
+def leaves():
+    yield 'Nil{}', None, None
+    for kind in KINDS:
+        yield kind % ('A.cypher_pattern_chain{%s, Nil{}}' % NODE) + ' <> ps1', None, None
+        yield (kind % ('A.cypher_pattern_chain{start, A.cypher_relationship_segment{%s, %s} <> segments}' % (REL, NODE)) + ' <> ps1',
+               kind % 'A.cypher_pattern_chain{start, segments}' + ' <> ps1', kind)
+
+VARS.append('ps1')
+
+def walk_met():
+    out = ['    case Nil{}:\n      {==}']
+    own, rown = 'ST.bind_maybe(x, ST.st_node{}, out)', 'ST.bind_maybe(r, ST.st_rel{}, all)'
+    ans = lambda p, o, rd: f'SEM.sx({p}, {o}, SEM.read_{rd}{{}}, ST.sagg_forbidden{{}})'
+    for ps, more, _ in leaves():
+        if ps == 'Nil{}':
+            continue
+        out.append(f'    case {plus(ps)}:\n      match fm:')
+        for fm, pat in (('form_tested{}',) * 2, ('form_exists{}',) * 2, ('form_matched{v, c, f}', 'form_matched{+v, +c, +f}')):
+            end = f'within({fm}, Nil{{}}, all, out, a)'
+            rest = more or 'ps1'
+            rs = f'S.parts_readings({rest}, all, out)'
+            body = lambda m: f'element_met(props, test, all, {own}, within({fm}, {rest}, all, out, a), {rs}, {end}, {m}, m2 => walk_met({rest}, {fm}, all, out, a, m2))'
+            if more:
+                inner = f"SEM.sx_element({ans('props', 'all', 'value')}, {ans('test', own, 'test')}, within({fm}, {rest}, all, out, a))"
+                e = f'element_met(rprops, rtest, all, {rown}, {inner}, S.node_readings({NODE}, all, out, {rs}), {end}, m, m1 => {body("m1")})'
+            else:
+                e = body('m')
+            out.append(f'        case {pat}:\n          {e}')
+    return '\n'.join(out)
+
+def enter():
+    out = []
+    for name, rd, fm, params in (('enter_tested', 'test', 'form_tested{}', ''), ('enter_exists_value', 'value', 'form_exists{}', ''), ('enter_exists_test', 'test', 'form_exists{}', ''),
+            ('enter_matched_value', 'value', 'form_matched{v, c, f}', '-v: String, -c: Maybe<&2, A.CypherExpr>, -f: A.CypherExpr, '), ('enter_matched_test', 'test', 'form_matched{v, c, f}', '-v: String, -c: Maybe<&2, A.CypherExpr>, -f: A.CypherExpr, ')):
+        w = f'within({fm}, ps, ST.bind_parts(ps, s), s, a)'
+        if name == 'enter_tested':
+            w = f'SEM.sx_bound(ST.bound_in(ST.bind_parts(ps, Nil{{}}), s), {w})'
+        out.append(f'def {name}(ps: List<&2, A.CypherPatternPart>, {params}-s: S.Scope(), -a: ST.SAgg) -> {{SEM.sx(Some{{form({fm}, ps)}}, s, SEM.read_{rd}{{}}, a) == {w} : R.CypherEval<ST.SType>}}:\n  match ps:')
+        for ps, _, _ in leaves():
+            out.append(f'    case {ps}:\n      {{==}}')
+        out.append('')
+    return '\n'.join(out[:-1])
+
+# what each rule gives: its premises' answers (c1 for e1, ...), composed
+ANSWERS = dict(
+    Literal='({==}, {==})', Parameter='({==}, {==})',
+    Variable='same(s, a, A.expr_variable{x}, t, typed_ok(ST.scope_get(x, s), SEM.serr("UndefinedVariable"), t, h), {==})',
+    Property='m_property(e, k, s, a, t, r, c1, h)', LabelTest='m_label(e, l, s, a, t, c1)', Index='m_index(e, i, s, a, t, ti, r, c1, c2, h)',
+    Slice='slice1(e, i, k, by, s, a, t, read(s, a, e, t, c1), opt_met(i, s, a, S.opt(k, S.opt(by, Nil{})), ts, c2))',
+    Not='m_not(e, s, a, c1)', Sign='m_sign(op, h, e, s, a, t, c1)', Logic='m_logic(op, h, e, f, s, a, c1, c2)', Operator='m_operator(op, e, f, s, a, t, u, r, c1, c2, h)',
+    Call='m_call(f, es, s, a, ts, r, hf, hr, c1, h)', Aggregate='m_aggregate(f, es, d, s, ts, r, hf, c1, h)', CountStar='({==}, {==})',
+    Shortest='m_shortest(f, p, s, a, hf, c1)', CaseWhen='m_case_when(input, c, w, e, rest, other, s, a, tc, t, r, c0, c1, c2, c3)',
+    CaseElse='m_case_else(input, other, s, a, ti, ts, c1, c2)', ListOf='m_list(es, s, a, ts, c1)', MapOf='m_map(items, s, a, ts, c1)',
+    Comprehension='m_comprehension(x, e, w, f, s, a, t, u, c1, c2, c3)', Quantifier='m_quantifier(q, x, e, w, s, a, t, c1, c2)',
+    Reduce='m_reduce(y, i, x, e, f, s, a, ti, t, u, c1, c2, c3)', Exists='m_exists(p, s, a, c1)', PatternComprehension='m_matched(x, p, w, e, s, a, t, c1, c2, c3)',
+    ExistsQuery='({==}, {==})', CountQuery='({==}, {==})',
+    TestValue='test_ok(SEM.sx(Some{e}, s, SEM.read_test{}, a), t, read_tested(s, a, e, t, c1), h)', TestPattern='m_test_pattern(p, s, a, h, c1)',
+    NoTypes='{==}', MoreTypes='MoreMet{t, ts, {==}, c1, c2}', NoReadings='Unit{}', ValueReading='(SomeValue{t, c1}, c2)', TestReading='(c1, c2)')
+
+def complete():
+    out = []
+    for (name, fields, of), body in zip(rules(), re.findall(r'\n  [A-Z]\w+\{(.*?)\n  \}', spec[spec.index('type Valid<'):], re.S)):
+        prem = dict(re.findall(r'(e\d): Valid<(.*)>,', body))
+        fs = ', '.join(('' if d or n in prem or n == 'of' else '+') + n for d, n in fields)
+        e = re.sub(r'\bc(\d)\b', lambda m: f"complete({qualify(prem['e' + m.group(1)])}, e{m.group(1)})", ANSWERS[name])
+        out.append(f'    case S.{name}{{{fs}}}:\n      %Equal.sym(S.Judgment, j, {qualify(of)}, of) : Met(_)\n      {e}')
+    return '\n'.join(out)
+
 # the template's shorthands
 def short(t):
     t = re.sub(r'# \(«V m».*?out\.\)\n\n', '', t, flags=re.S)
+    t = re.sub('«V= ([^»]*) ; ([^»]*)»', r'{SEM.sx(\1, s, SEM.read_value{}, a) == R.eval_ok{\2} : R.CypherEval<ST.SType>}', t)
     t = re.sub('«V ([^»]*)»', r'SEM.sx(\1, s, SEM.read_value{}, a)', t)
     t = re.sub('«H ([^»]*)»', r'{SEM.sx(Some{\1}, s, SEM.read_value{}, a) == R.eval_ok{t} : R.CypherEval<ST.SType>}', t)
     t = re.sub('«I ([^»]*)»', r'+rd => u => q => sound(\1, s, rd, a, u, q)', t)
     t = re.sub('«J ([^»]*)»', r'+s1 => +a1 => +rd => u => q => sound(\1, s1, rd, a1, u, q)', t)
     return re.sub('«G ([^»]*)»', r'S.HasType(s, a, \1, t)', t)
 
-PARTS = dict(JOIN_NULL=join_null, INVERT=invert, BINARY=binary, SHORTEST=shortest, HEAD_TEST=head_test, SOUND_PATTERNS=sound_patterns)
+PARTS = dict(INVERT=invert, BINARY=binary, SHORTEST=shortest, HEAD_TEST=head_test, NOT_LOGIC=not_logic, WALK_MET=walk_met, ENTER=enter, COMPLETE=complete, SOUND_PATTERNS=sound_patterns)
 
 def main():
     t = re.sub(r'@([A-Z_]+)@', lambda m: PARTS[m.group(1)](), tpl)

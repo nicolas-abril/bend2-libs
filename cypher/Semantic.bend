@@ -472,20 +472,16 @@ def sx_shortest_call(one_pattern: Bool, distinct: Bool) -> SCall:
     case _ _:
       call_refused{"UnexpectedSyntax"}
 
-def sx_name_call(aggregate: Bool, shortest: Bool, known: Bool, +name: String, distinct: Bool, args: List<&2, A.CypherExpr>, agg: ST.SAgg) -> SCall:
-  match aggregate:
-    case True{}:
+def sx_name_call(kind: ST.SFunction, +name: String, distinct: Bool, args: List<&2, A.CypherExpr>, agg: ST.SAgg) -> SCall:
+  match kind:
+    case ST.function_aggregate{}:
       call_aggregate{}
-    case False{}:
-      match shortest:
-        case True{}:
-          sx_shortest_call(is_one_pattern(args), distinct)
-        case False{}:
-          match known:
-            case True{}:
-              sx_plain_call(distinct, ST.is_free_rand(name, agg))
-            case False{}:
-              call_refused{"UnknownFunction"}
+    case ST.function_shortest{}:
+      sx_shortest_call(is_one_pattern(args), distinct)
+    case ST.function_plain{}:
+      sx_plain_call(distinct, ST.is_free_rand(name, agg))
+    case ST.function_unknown{}:
+      call_refused{"UnknownFunction"}
 
 def sx_call(read: SRead, name: String, distinct: Bool, args: List<&2, A.CypherExpr>, agg: ST.SAgg) -> SCall:
   match read:
@@ -493,7 +489,7 @@ def sx_call(read: SRead, name: String, distinct: Bool, args: List<&2, A.CypherEx
       call_args{test}
     case _:
       +lname = String.to_lower(name)
-      sx_name_call(ST.is_aggregate(lname), ST.is_shortest(lname), ST.is_function(lname), lname, distinct, args, agg)
+      sx_name_call(ST.function_kind(lname), lname, distinct, args, agg)
 
 def call_reads_test(call: SCall) -> Bool:
   match call:
