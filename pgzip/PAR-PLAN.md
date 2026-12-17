@@ -455,7 +455,18 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     check ran 4216 times and never failed. lfin: FIN takes the check's
     result (ok, hc), xok is lchk's okb at the end reader, and the flag is
     xk(x, z, I, N, d) = xh(x) && xok (FINX, FX, LAST); lhit3's JR1 and
-    ljr2's HJ state xk.
+    ljr2's HJ state xk. Then: lnx1.bend (MTNP: lgr's MTN with the size p a
+    parameter; MTE: MT at the region's end restart snapshot lmt1 rk, in its
+    own view, from RL's MT, the check and ck_b < N; MTV: MT moved to a
+    later view, lview INVV and HBS) and lnx2.bend (SPV: a window byte seen
+    from a later view; RSH/RKV: the moved snapshot is the restart snapshot
+    at byte ck_b - sw of the new view; MTX: MTE, MTV and RKV joined: MT in
+    the next view at r0(ck_b - sw, ck_j, ..) over lapp(tk(Q, os), []),
+    the form SPGK takes; the view facts hq, hge, hb2, h32 are hypotheses
+    for step 11). Next for item 1: the key arithmetic, from ja_step's
+    is_eq(k, xq(x, inb)) with k = 8 inb2 + k2 and inb2 = inb + sw (no
+    wrap) to shrn(k2, 3) == ck_b - sw and and(k2, 7) == ck_j (SPGK's hkb,
+    hkj), then MTSP/SPGK at the next key with p = 32768.
     Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
     (MT at each next key from the previous region's end, in the next
     view: the gap above is closed), ac_list over jalln: ACF for the
