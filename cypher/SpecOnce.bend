@@ -1,0 +1,225 @@
+# No match twice: the places of the matches hits finds are all different. Each
+# loop of the matcher tries every node or relationship once, and the graph's ids
+# are distinct, so matches from different choices begin differently.
+import Base
+import ./Ast.bend as A
+import ./Runtime.bend as R
+import ./PatternEval.bend as PE
+import ./Spec.bend as S
+import ./SpecBase.bend as B
+import ./SpecGraph.bend as G
+import ./SpecSteps.bend as T
+import ./SpecHits.bend as H
+
+def WL() -> Data:
+  List<&2, H.Place>
+
+def WS() -> Data:
+  List<&2, List<&2, H.Place>>
+
+def HL() -> Data:
+  List<&2, H.Hit>
+
+def IL() -> Data:
+  List<&2, PE.CypherMatchItem>
+
+def RL() -> Data:
+  List<&2, A.CypherRelationshipValue>
+
+# the id the places begin with, if they begin with a node or a relationship
+def head(w: WL()) -> Maybe<&2, String>:
+  match w:
+    case H.at_node{n} <> _:
+      Some{S.node_id(n)}
+    case H.at_rel{S.step{rel, _}} <> _:
+      Some{S.rel_id(rel)}
+    case H.at_walk{S.step{rel, _} <> _} <> _:
+      Some{S.rel_id(rel)}
+    case _:
+      None{}
+
+def head_in(m: Maybe<&2, String>, +ids: List<&2, String>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{k}:
+      S.has_label(k, ids)
+
+def is_walk(w: WL()) -> Bool:
+  match w:
+    case H.at_walk{_} <> _:
+      True{}
+    case _:
+      False{}
+
+# every list of places begins with one of the ids
+def AllIn(ws: WS(), +ids: List<&2, String>) -> Data:
+  match ws:
+    case Nil{}:
+      Unit
+    case w <> rest:
+      B.And<{head_in(head(w), ids) == True{} : Bool}, AllIn(rest, ids)>
+
+# every one begins with no id
+def AllNone(ws: WS()) -> Data:
+  match ws:
+    case Nil{}:
+      Unit
+    case w <> rest:
+      B.And<{head(w) == None{} : Maybe<&2, String>}, AllNone(rest)>
+
+# every one begins with a walk
+def AllWalk(ws: WS()) -> Data:
+  match ws:
+    case Nil{}:
+      Unit
+    case w <> rest:
+      B.And<{is_walk(w) == True{} : Bool}, AllWalk(rest)>
+
+# --- Lists of places ---------------------------------------------------------------------------------------
+
+def cons_all(+y: H.Place, ws: WS()) -> WS():
+  match ws:
+    case Nil{}:
+      Nil{}
+    case w <> rest:
+      (y <> w) <> cons_all(y, rest)
+
+def longer_all(+s: S.Step, ws: WS()) -> WS():
+  match ws:
+    case Nil{}:
+      Nil{}
+    case w <> rest:
+      H.longer(s, w) <> longer_all(s, rest)
+
+def places_app(a: HL(), +b: HL()) -> {H.places(List.append(&2, H.Hit, a, b)) == List.append(&2, WL(), H.places(a), H.places(b)) : WS()}:
+  match a:
+    case Nil{}:
+      {==}
+    case H.hit{+w, +r} <> +rest:
+      Equal.cong(WS(), WS(), l => w <> l, H.places(List.append(&2, H.Hit, rest, b)), List.append(&2, WL(), H.places(rest), H.places(b)), places_app(rest, b))
+
+def places_put(+y: H.Place, hs: HL()) -> {H.places(H.put_all(y, hs)) == cons_all(y, H.places(hs)) : WS()}:
+  match hs:
+    case Nil{}:
+      {==}
+    case H.hit{+w, +r} <> +rest:
+      Equal.cong(WS(), WS(), l => (y <> w) <> l, H.places(H.put_all(y, rest)), cons_all(y, H.places(rest)), places_put(y, rest))
+
+def places_walk(+s: S.Step, hs: HL()) -> {H.places(H.walk_all(s, hs)) == longer_all(s, H.places(hs)) : WS()}:
+  match hs:
+    case Nil{}:
+      {==}
+    case H.hit{+w, +r} <> +rest:
+      Equal.cong(WS(), WS(), l => H.longer(s, w) <> l, H.places(H.walk_all(s, rest)), longer_all(s, H.places(rest)), places_walk(s, rest))
+
+# --- Once, through these -----------------------------------------------------------------------------------
+
+def tail_of(w: WL(), d: WL()) -> WL():
+  match w:
+    case Nil{}:
+      d
+    case _ <> t:
+      t
+
+def in_cons(+y: H.Place, -w: WL(), ws: WS(), h: S.In(WL(), y <> w, cons_all(y, ws))) -> S.In(WL(), w, ws):
+  match ws h:
+    case Nil{} _:
+      h
+    case +v <> +rest Inl{e}:
+      Inl{Equal.cong(WL(), WL(), l => tail_of(l, w), y <> w, y <> v, e)}
+    case +v <> +rest Inr{m}:
+      Inr{in_cons(y, w, rest, m)}
+
+def once_cons(+y: H.Place, ws: WS(), h: S.Once(WL(), ws)) -> S.Once(WL(), cons_all(y, ws)):
+  match ws h:
+    case Nil{} _:
+      Unit{}
+    case +w <> +rest Tuple{a, b}:
+      Tuple{m => a(in_cons(y, w, rest, m)), once_cons(y, rest, b)}
+
+def walk_un(w: WL()) -> WL():
+  match w:
+    case H.at_walk{_ <> ss} <> t:
+      H.at_walk{ss} <> t
+    case _:
+      w
+
+def walk_inj.v(+s: S.Step, +a: List<&2, S.Step>, +x: WL(), v: WL(), hv: {is_walk(v) == True{} : Bool}, e: {H.at_walk{s <> a} <> x == H.longer(s, v) : WL()}) -> {H.at_walk{a} <> x == v : WL()}:
+  match v:
+    case H.at_walk{+b} <> +y:
+      Equal.cong(WL(), WL(), l => walk_un(l), H.at_walk{s <> a} <> x, H.at_walk{s <> b} <> y, e)
+    case Nil{}:
+      Empty.absurd({H.at_walk{a} <> x == Nil{} : WL()}, B.no(hv))
+    case H.at_node{+q} <> +y:
+      Empty.absurd({H.at_walk{a} <> x == H.at_node{q} <> y : WL()}, B.no(hv))
+    case H.at_rel{+q} <> +y:
+      Empty.absurd({H.at_walk{a} <> x == H.at_rel{q} <> y : WL()}, B.no(hv))
+    case H.at_end{} <> +y:
+      Empty.absurd({H.at_walk{a} <> x == H.at_end{} <> y : WL()}, B.no(hv))
+
+# longer is one to one on lists of places that begin with a walk
+def walk_inj(+s: S.Step, w: WL(), +v: WL(), hw: {is_walk(w) == True{} : Bool}, hv: {is_walk(v) == True{} : Bool}, e: {H.longer(s, w) == H.longer(s, v) : WL()}) -> {w == v : WL()}:
+  match w:
+    case H.at_walk{+a} <> +x:
+      walk_inj.v(s, a, x, v, hv, e)
+    case Nil{}:
+      Empty.absurd({Nil{} == v : WL()}, B.no(hw))
+    case H.at_node{+q} <> +y:
+      Empty.absurd({H.at_node{q} <> y == v : WL()}, B.no(hw))
+    case H.at_rel{+q} <> +y:
+      Empty.absurd({H.at_rel{q} <> y == v : WL()}, B.no(hw))
+    case H.at_end{} <> +y:
+      Empty.absurd({H.at_end{} <> y == v : WL()}, B.no(hw))
+
+def in_longer(+s: S.Step, +w: WL(), ws: WS(), hw: {is_walk(w) == True{} : Bool}, aw: AllWalk(ws), h: S.In(WL(), H.longer(s, w), longer_all(s, ws))) -> S.In(WL(), w, ws):
+  match ws aw h:
+    case Nil{} _ _:
+      h
+    case +v <> +rest B.both{hv, _} Inl{e}:
+      Inl{walk_inj(s, w, v, hw, hv, e)}
+    case +v <> +rest B.both{_, ar} Inr{m}:
+      Inr{in_longer(s, w, rest, hw, ar, m)}
+
+def once_longer(+s: S.Step, ws: WS(), aw: AllWalk(ws), h: S.Once(WL(), ws)) -> S.Once(WL(), longer_all(s, ws)):
+  match ws aw h:
+    case Nil{} _ _:
+      Unit{}
+    case +w <> +rest B.both{+hw, +ar} Tuple{a, b}:
+      Tuple{m => a(in_longer(s, w, rest, hw, ar, m)), once_longer(s, rest, ar, b)}
+
+def sep_in.e(+k: Maybe<&2, String>, +ids: List<&2, String>, -w: WL(), -v: WL(), hk: {head(w) == k : Maybe<&2, String>}, e: {w == v : WL()}, hv: {head_in(head(v), ids) == True{} : Bool}) -> {head_in(k, ids) == True{} : Bool}:
+  %Equal.sym(Maybe<&2, String>, k, head(v), Equal.trans(Maybe<&2, String>, k, head(w), head(v), Equal.sym(Maybe<&2, String>, head(w), k, hk), Equal.cong(WL(), Maybe<&2, String>, x => head(x), w, v, e))) : {head_in(_, ids) == True{} : Bool}
+  hv
+
+# lists that begin differently: those of a with an id, those of b with another
+def sep_in(+k: Maybe<&2, String>, +ids: List<&2, String>, ws: WS(), -w: WL(), hk: {head(w) == k : Maybe<&2, String>}, d: {head_in(k, ids) == False{} : Bool}, ab: AllIn(ws, ids), h: S.In(WL(), w, ws)) -> Empty:
+  match ws ab h:
+    case Nil{} _ _:
+      h
+    case +v <> +rest B.both{hv, _} Inl{e}:
+      B.clash(head_in(k, ids), sep_in.e(k, ids, w, v, hk, e, hv), d)
+    case +v <> +rest B.both{_, ar} Inr{m}:
+      sep_in(k, ids, rest, w, hk, d, ar, m)
+
+# Once of a ++ b, where every list of a begins with k, and no list of b does
+def KeyAll(ws: WS(), +k: Maybe<&2, String>) -> Data:
+  match ws:
+    case Nil{}:
+      Unit
+    case w <> rest:
+      B.And<{head(w) == k : Maybe<&2, String>}, KeyAll(rest, k)>
+
+def once_app.not(+w: WL(), +rest: WS(), +b: WS(), +k: Maybe<&2, String>, +ids: List<&2, String>, +hk: {head(w) == k : Maybe<&2, String>}, +d: {head_in(k, ids) == False{} : Bool}, +ab: AllIn(b, ids), na: S.In(WL(), w, rest) -> Empty, m: B.Alt<B.DIn(WL(), w, rest), B.DIn(WL(), w, b)>) -> Empty:
+  match m:
+    case B.inl{i}:
+      na(B.in_to(WL(), w, rest, i))
+    case B.inr{i}:
+      sep_in(k, ids, b, w, hk, d, ab, B.in_to(WL(), w, b, i))
+
+def once_app(a: WS(), +b: WS(), +k: Maybe<&2, String>, +ids: List<&2, String>, ka: KeyAll(a, k), +d: {head_in(k, ids) == False{} : Bool}, +ab: AllIn(b, ids), oa: S.Once(WL(), a), ob: S.Once(WL(), b)) -> S.Once(WL(), List.append(&2, WL(), a, b)):
+  match a ka oa:
+    case Nil{} _ _:
+      ob
+    case +w <> +rest B.both{+hk, kr} Tuple{na, orest}:
+      Tuple{m => once_app.not(w, rest, b, k, ids, hk, d, ab, na, B.in_app_e(WL(), w, rest, b, B.in_of(WL(), w, List.append(&2, WL(), rest, b), m))), once_app(rest, b, k, ids, kr, d, ab, orest, ob)}
