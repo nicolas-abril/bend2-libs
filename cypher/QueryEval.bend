@@ -676,12 +676,170 @@ def set_items_with(items: List<&2, A.CypherSetItem>, +values: List<&2, A.CypherE
     case item <> rest:
       item <> set_items_with(rest, values)
 
+# A pattern's expressions (each node's and relationship's properties and
+# inline WHERE, in order) and the pattern with them replaced, so that CREATE
+# and MERGE patterns go through the same row-by-row evaluation as SET.
+def maybe_exprs(m: Maybe<&2, A.CypherExpr>, +rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match m:
+    case None{}:
+      rest
+    case Some{e}:
+      e <> rest
+
+def maybe_with(m: Maybe<&2, A.CypherExpr>, values: List<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match m:
+    case None{}:
+      None{}
+    case Some{_}:
+      Some{PX.first_expr(values)}
+
+def maybe_rest(m: Maybe<&2, A.CypherExpr>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match m:
+    case None{}:
+      values
+    case Some{_}:
+      List.drop(&2, A.CypherExpr, values, 1n)
+
+def node_exprs(n: A.CypherNodePattern, +rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case A.cypher_node_pattern{_, _, properties, predicate}:
+      maybe_exprs(properties, maybe_exprs(predicate, rest))
+
+def node_with(n: A.CypherNodePattern, +values: List<&2, A.CypherExpr>) -> A.CypherNodePattern:
+  match n:
+    case A.cypher_node_pattern{variable, labels, +properties, predicate}:
+      A.cypher_node_pattern{variable, labels, maybe_with(properties, values), maybe_with(predicate, maybe_rest(properties, values))}
+
+def node_rest(n: A.CypherNodePattern, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match n:
+    case A.cypher_node_pattern{_, _, properties, predicate}:
+      maybe_rest(predicate, maybe_rest(properties, values))
+
+def rel_exprs(r: A.CypherRelationshipPattern, +rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match r:
+    case A.cypher_relationship_pattern{_, _, _, _, properties, predicate}:
+      maybe_exprs(properties, maybe_exprs(predicate, rest))
+
+def rel_with(r: A.CypherRelationshipPattern, +values: List<&2, A.CypherExpr>) -> A.CypherRelationshipPattern:
+  match r:
+    case A.cypher_relationship_pattern{direction, variable, kinds, range, +properties, predicate}:
+      A.cypher_relationship_pattern{direction, variable, kinds, range, maybe_with(properties, values), maybe_with(predicate, maybe_rest(properties, values))}
+
+def rel_rest(r: A.CypherRelationshipPattern, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match r:
+    case A.cypher_relationship_pattern{_, _, _, _, properties, predicate}:
+      maybe_rest(predicate, maybe_rest(properties, values))
+
+def segments_exprs(segments: List<&2, A.CypherRelationshipSegment>, +rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match segments:
+    case Nil{}:
+      rest
+    case A.cypher_relationship_segment{relationship, node} <> more:
+      rel_exprs(relationship, node_exprs(node, segments_exprs(more, rest)))
+
+def segments_with(segments: List<&2, A.CypherRelationshipSegment>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherRelationshipSegment>:
+  match segments:
+    case Nil{}:
+      Nil{}
+    case A.cypher_relationship_segment{+relationship, +node} <> more:
+      +after_rel = rel_rest(relationship, values)
+      A.cypher_relationship_segment{rel_with(relationship, values), node_with(node, after_rel)} <> segments_with(more, node_rest(node, after_rel))
+
+def segments_rest(segments: List<&2, A.CypherRelationshipSegment>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match segments:
+    case Nil{}:
+      values
+    case A.cypher_relationship_segment{+relationship, +node} <> more:
+      segments_rest(more, node_rest(node, rel_rest(relationship, values)))
+
+def chain_exprs(chain: A.CypherPatternChain, +rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match chain:
+    case A.cypher_pattern_chain{start, segments}:
+      node_exprs(start, segments_exprs(segments, rest))
+
+def chain_with(chain: A.CypherPatternChain, +values: List<&2, A.CypherExpr>) -> A.CypherPatternChain:
+  match chain:
+    case A.cypher_pattern_chain{+start, segments}:
+      A.cypher_pattern_chain{node_with(start, values), segments_with(segments, node_rest(start, values))}
+
+def chain_rest(chain: A.CypherPatternChain, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match chain:
+    case A.cypher_pattern_chain{+start, segments}:
+      segments_rest(segments, node_rest(start, values))
+
+def part_chain(part: A.CypherPatternPart) -> A.CypherPatternChain:
+  match part:
+    case A.pattern_part_anonymous{chain}:
+      chain
+    case A.pattern_part_named{_, chain}:
+      chain
+    case A.pattern_part_shortest{_, _, chain}:
+      chain
+
+def part_with(part: A.CypherPatternPart, +values: List<&2, A.CypherExpr>) -> A.CypherPatternPart:
+  match part:
+    case A.pattern_part_anonymous{chain}:
+      A.pattern_part_anonymous{chain_with(chain, values)}
+    case A.pattern_part_named{variable, chain}:
+      A.pattern_part_named{variable, chain_with(chain, values)}
+    case A.pattern_part_shortest{variable, all, chain}:
+      A.pattern_part_shortest{variable, all, chain_with(chain, values)}
+
+def parts_exprs(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherExpr>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case part <> rest:
+      chain_exprs(part_chain(part), parts_exprs(rest))
+
+def parts_with(parts: List<&2, A.CypherPatternPart>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherPatternPart>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case +part <> rest:
+      part_with(part, values) <> parts_with(rest, chain_rest(part_chain(part), values))
+
+def pattern_exprs(pattern: A.CypherPattern) -> List<&2, A.CypherExpr>:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      parts_exprs(parts)
+
+def pattern_with(pattern: A.CypherPattern, +values: List<&2, A.CypherExpr>) -> A.CypherPattern:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      A.cypher_pattern{parts_with(parts, values)}
+
+# MERGE's ON CREATE / ON MATCH items
+def actions_exprs(actions: List<&2, A.CypherMergeAction>) -> List<&2, A.CypherExpr>:
+  match actions:
+    case Nil{}:
+      Nil{}
+    case A.merge_on_create{items} <> rest:
+      List.append(&2, A.CypherExpr, set_items_values(items), actions_exprs(rest))
+    case A.merge_on_match{items} <> rest:
+      List.append(&2, A.CypherExpr, set_items_values(items), actions_exprs(rest))
+
+def actions_with(actions: List<&2, A.CypherMergeAction>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherMergeAction>:
+  match actions:
+    case Nil{}:
+      Nil{}
+    case A.merge_on_create{+items} <> rest:
+      A.merge_on_create{set_items_with(items, values)} <> actions_with(rest, List.drop(&2, A.CypherExpr, values, List.length(&2, A.CypherExpr, set_items_values(items))))
+    case A.merge_on_match{+items} <> rest:
+      A.merge_on_match{set_items_with(items, values)} <> actions_with(rest, List.drop(&2, A.CypherExpr, values, List.length(&2, A.CypherExpr, set_items_values(items))))
+
 def update_exprs(updating: A.CypherUpdatingClause) -> List<&2, A.CypherExpr>:
   match updating:
     case A.clause_set{items}:
       set_items_values(items)
     case A.clause_foreach{_, list, _}:
       [list]
+    case A.clause_create{pattern}:
+      pattern_exprs(pattern)
+    case A.clause_merge{+pattern, actions}:
+      List.append(&2, A.CypherExpr, pattern_exprs(pattern), actions_exprs(actions))
+    case A.clause_delete{_, expressions}:
+      expressions
     case _:
       Nil{}
 
@@ -691,6 +849,12 @@ def update_with_exprs(updating: A.CypherUpdatingClause, +values: List<&2, A.Cyph
       A.clause_set{set_items_with(items, values)}
     case A.clause_foreach{variable, _, updates}:
       A.clause_foreach{variable, PX.first_expr(values), updates}
+    case A.clause_create{pattern}:
+      A.clause_create{pattern_with(pattern, values)}
+    case A.clause_merge{+pattern, actions}:
+      A.clause_merge{pattern_with(pattern, values), actions_with(actions, List.drop(&2, A.CypherExpr, values, List.length(&2, A.CypherExpr, pattern_exprs(pattern))))}
+    case A.clause_delete{detach, _}:
+      A.clause_delete{detach, values}
     case _:
       updating
 

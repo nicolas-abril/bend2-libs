@@ -163,3 +163,18 @@ law api_where_after_return_is_refused:
 
 def api_where_after_return_is_refused():
   {==}
+
+# CREATE's and MERGE's properties and actions read patterns like any other
+# expression (QueryEval.update_exprs evaluates them row by row, as SET's).
+
+law api_create_properties_read_patterns:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (a)-[:K]->(b) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name CREATE (m:Q {leaf: NOT (n)-->(), k: size([(n)-->(x) | x])}) RETURN n.name AS n, m.leaf AS leaf, m.k AS k", R.empty_database(), Nil{})) == "n | leaf | k\n['Ada', false, 1]\n['Bob', true, 0]" : String}
+
+def api_create_properties_read_patterns():
+  {==}
+
+law api_merge_properties_read_patterns:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (a)-[:K]->(b) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name MERGE (m:Q {name: n.name, out: (n)-->() OR false}) ON CREATE SET m.c = NOT (n)<--() RETURN m.name AS n, m.out AS o, m.c AS c", R.empty_database(), Nil{})) == "n | o | c\n['Ada', true, true]\n['Bob', false, false]" : String}
+
+def api_merge_properties_read_patterns():
+  {==}
