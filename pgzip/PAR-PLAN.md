@@ -463,10 +463,20 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     at byte ck_b - sw of the new view; MTX: MTE, MTV and RKV joined: MT in
     the next view at r0(ck_b - sw, ck_j, ..) over lapp(tk(Q, os), []),
     the form SPGK takes; the view facts hq, hge, hb2, h32 are hypotheses
-    for step 11). Next for item 1: the key arithmetic, from ja_step's
-    is_eq(k, xq(x, inb)) with k = 8 inb2 + k2 and inb2 = inb + sw (no
-    wrap) to shrn(k2, 3) == ck_b - sw and and(k2, 7) == ck_j (SPGK's hkb,
-    hkj), then MTSP/SPGK at the next key with p = 32768.
+    for step 11). lkey.bend (KEYB/KEYJ: from ja_step's hit is_eq(8 inb2
+    + k2, xq) with inb2 = inb + sw, no wrap in 8 (bp + inb) nor 8 inb2,
+    and ck_b >= sw: k2 >> 3 == ck_b - sw, k2 & 7 == ck_j, k2 itself any
+    word (its carry ruled out); QCM.i: the end reader's ck_q + cnt =
+    8 bp, lchk's QV from the INV) and lnx3.bend (QCM: the same from lgr's
+    MT; NXS: MTX + KEYB/KEYJ fed to lft's SPGK at k2, window size p ==
+    32768: the next region spec_go finds in the next view is lft's SG over
+    lapp(tk(Q, os), []), members dp(Q, os) ++ G; view facts hq, hge, hb2,
+    h32, hI2, hX, hX2, hN and the table's hT0 are hypotheses). lar.bend
+    (item 2's parts: RGD, a GS region's RG as data RD for RL and RE alike:
+    chunks CS, table, window, pieces PS, the end byte (hat); JST: its
+    ja_loop step, ljr2's HJ from lja's JCK and lfin's LAST, with its jobs'
+    JL for lhit2's ACR and the next table T2 with TW(T2, tk(Q, os)), which
+    is the next region's hT0 up to lapp(_, [])).
     Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
     (MT at each next key from the previous region's end, in the next
     view: the gap above is closed), ac_list over jalln: ACF for the
