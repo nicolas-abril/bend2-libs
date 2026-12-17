@@ -10,7 +10,7 @@ import gralha-bignum@0.1.0.0/dec.bend as Dec
 
 It needs a Bend 2 compiler that keeps a `Nat` below 2^64 in one machine
 word when only its low word, a quotient, a remainder or a comparison reads
-it (the wide-Nat rule, nicolas-abril/bend `opt/wide-nat`). A limb product
+it (the wide-Nat rule, nicolas-abril/bend#88). A limb product
 `U32.to_nat(a) * U32.to_nat(b) + ...` is such a Nat. A compiler without the
 rule stops with "a Nat past the largest immediate" at the first product past
 2^48.
@@ -71,7 +71,8 @@ carry bit apart; the sum of the low word, the high word and the bit is the
 add-with-carry idiom clang compiles to one add-with-carry instruction, off
 the multiply's path.
 
-Products below 32 limbs are schoolbook; above, Karatsuba's (subtractive),
+Products with an operand below 32 limbs are schoolbook, straight into the
+result's array; above, Karatsuba's (subtractive),
 with an operand at most half the other's size run over the longer one in
 pieces. A product works in one array: the product, then the operands, then
 scratch. Division is Knuth's algorithm D; when the quotient is one limb (x
@@ -79,6 +80,32 @@ at most one limb longer than y, with a smaller top limb) the guess comes
 from the top words of x and y as shifted, and x - q y is done in place on x
 with no shifted copies: one pass, as GMP's `mpn_divrem` for a one-limb
 quotient.
+
+## Speed
+
+Microseconds per operation on a cluster mini (Apple M4, one thread;
+`tests/bench.bend` built with nicolas-abril/bend `opt/integration` and
+#88), against GMP 6.3 (64-bit limbs, assembly loops) and a C twin of this
+library (`tests/twin.c`: the same algorithms on
+32-bit limbs, clang -O3). Sizes in 32-bit limbs; numbers from `tests/gen.bend`.
+
+| operation | limbs | Bend | C twin | GMP | Bend / twin | Bend / GMP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| addmul_1 | 1024 | 0.48 | 0.48 | 0.18 | 1.00 | 2.7 |
+| mul | 8 | 0.053 | 0.034 | 0.011 | 1.59 | 5.0 |
+| mul | 100 | 3.12 | 2.66 | 0.53 | 1.17 | 5.9 |
+| mul | 1000 | 131 | 128 | 17.4 | 1.02 | 7.5 |
+| mul | 10000 | 5,690 | 4,900 | 378 | 1.16 | 15 |
+| sqr | 1000 | 131 | 130 | 13.7 | 1.01 | 9.6 |
+| divmod 2N / N | 1000 | 515 | 498 | 45 | 1.03 | 11 |
+| one-limb quotient | 1000 | 1.94 | 1.36 | 0.24 | 1.42 | 8.0 |
+| show | 1000 | 515 | | 48 | | 11 |
+| show | 10000 | 31,100 | | 1,440 | | 22 |
+| read | 10000 | 20,800 | | 704 | | 30 |
+
+The loops run at the C twin's speed; GMP's lead is its 64-bit limbs (a
+quarter of the limb products), its assembly, Toom and FFT products past
+Karatsuba, and subquadratic division (so show) at large sizes.
 
 ## Tests
 

@@ -552,14 +552,26 @@ def mul.go(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32) -> Big:
   w = two_a(L.copy(two_a(L.copy(fresh((r + r + r + r + r + r + r + r + r + r + r + r + r + r + 64 : U32)), r, a, 0, n)), (r + n : U32), b, 0, m))
   mul.out(r, mulr((U32.to_nat(n) + 64n : Nat), is_base(n, m), is_unb(n, m), 0, r, n, (r + n : U32), m, (r + r : U32), w))
 
+def mul.three(+r: U32, t: L.Three) -> Big:
+  L.Three{p, x, y} = t
+  norm(p, r)
+
+# below Karatsuba's size the product goes straight to a fresh array
+def mul.big(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, base: Bool) -> Big:
+  match base:
+    case True{}:
+      mul.three((n + m : U32), L.mul_base(fresh((n + m : U32)), 0, a, 0, n, b, 0, m))
+    case False{}:
+      mul.go(a, n, b, m)
+
 def mul.ord(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, z: Bool, swap: Bool) -> Big:
   match z swap:
     case True{} _:
       zero()
     case False{} False{}:
-      mul.go(a, n, b, m)
+      mul.big(a, n, b, m, is_base(n, m))
     case False{} True{}:
-      mul.go(b, m, a, n)
+      mul.big(b, m, a, n, is_base(m, n))
 
 # x * y
 def mul(x: Big, y: Big) -> Big:
