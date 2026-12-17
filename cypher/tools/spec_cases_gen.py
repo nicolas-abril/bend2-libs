@@ -95,7 +95,38 @@ def verdict_true():
     case R.eval_error{e}:
       Empty.absurd({R.eval_error{e} == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}, B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, passes, R.eval_error{e}, R.eval_ok{PE.verdict_true{}}, h)))""", "R.eval_ok{%s}", "{R.eval_ok{%(v)s} == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}, B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, passes, PE.check_verdict(R.eval_ok{%(v)s}), R.eval_ok{PE.verdict_true{}}, h))")
 
-SAYS = """def says_true(m: Maybe<&2, A.CypherValue>) -> Bool:
+def verdict_never_later():
+    out = ["""def verdict_never_later(m: R.CypherEval<A.CypherValue>, h: {PE.check_verdict(m) == R.eval_ok{PE.verdict_later{}} : R.CypherEval<PE.CypherVerdict>}) -> Empty:
+  match m:
+    case R.eval_error{e}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, R.eval_error{e}, R.eval_ok{PE.verdict_later{}}, h))"""]
+    for n, k in VALUES:
+        pats = ["A.cypher_bool{True{}}", "A.cypher_bool{False{}}"] if n == "bool" else [con(n, k, "+")]
+        for pat in pats:
+            out.append("    case R.eval_ok{%s}:" % pat)
+            out.append("      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{%s}), R.eval_ok{PE.verdict_later{}}, h))" % pat.replace("+", ""))
+    return "\n".join(out)
+
+def map_is():
+    out = ["""type MapIs<-e: A.CypherExpr> is Data:
+  is_map{items: List<&2, A.CypherMapEntryExpr>, eq: {e == A.expr_map{items} : A.CypherExpr}}
+
+# a property map that is not refused is written out
+def map_is(e: A.CypherExpr, h: {PE.properties_supported(Some{e}) == True{} : Bool}) -> MapIs<e>:
+  match e:"""]
+    for n, k in EXPRS:
+        args = ", ".join("qwzst"[i] for i in range(k)); pat = ", ".join("+" + "qwzst"[i] for i in range(k))
+        out.append("    case A.expr_%s{%s}:" % (n, pat))
+        out.append("      is_map{q, {==}}" if n == "map" else "      Empty.absurd(MapIs<A.expr_%s{%s}>, B.no(h))" % (n, args))
+    return "\n".join(out)
+
+SAYS = """def later(m: R.CypherEval<PE.CypherVerdict>) -> Bool:
+  match m:
+    case R.eval_ok{PE.verdict_later{}}:
+      True{}
+    case _:
+      False{}
+def says_true(m: Maybe<&2, A.CypherValue>) -> Bool:
   match m:
     case Some{A.cypher_bool{True{}}}:
       True{}
@@ -147,3 +178,7 @@ if __name__ == "__main__":
     print(truth_true())
     print()
     print(verdict_true())
+    print()
+    print(verdict_never_later())
+    print()
+    print(map_is())

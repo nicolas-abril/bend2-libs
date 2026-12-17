@@ -352,6 +352,12 @@ def truth_is(e: A.CypherExpr, +x: Maybe<&2, A.CypherValue>, +db: R.CypherDatabas
     case A.expr_reduce{+q, +w, +z, +s, +t}:
       {==}
 
+def later(m: R.CypherEval<PE.CypherVerdict>) -> Bool:
+  match m:
+    case R.eval_ok{PE.verdict_later{}}:
+      True{}
+    case _:
+      False{}
 def says_true(m: Maybe<&2, A.CypherValue>) -> Bool:
   match m:
     case Some{A.cypher_bool{True{}}}:
@@ -451,3 +457,101 @@ def verdict_true(m: R.CypherEval<A.CypherValue>, h: {PE.check_verdict(m) == R.ev
       Empty.absurd({R.eval_ok{A.cypher_relationship{q}} == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}, B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, passes, PE.check_verdict(R.eval_ok{A.cypher_relationship{q}}), R.eval_ok{PE.verdict_true{}}, h)))
     case R.eval_ok{A.cypher_path{+q}}:
       Empty.absurd({R.eval_ok{A.cypher_path{q}} == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}, B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, passes, PE.check_verdict(R.eval_ok{A.cypher_path{q}}), R.eval_ok{PE.verdict_true{}}, h)))
+
+def verdict_never_later(m: R.CypherEval<A.CypherValue>, h: {PE.check_verdict(m) == R.eval_ok{PE.verdict_later{}} : R.CypherEval<PE.CypherVerdict>}) -> Empty:
+  match m:
+    case R.eval_error{e}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, R.eval_error{e}, R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_null{}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_null{}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_bool{True{}}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_bool{False{}}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_integer{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_integer{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_float{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_float{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_string{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_string{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_bytes{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_bytes{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_date{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_date{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_time{+q, +w}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_time{q, w}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_local_time{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_local_time{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_local_datetime{+q, +w}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_local_datetime{q, w}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_datetime{+q, +w, +z, +s}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_datetime{q, w, z, s}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_duration{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_duration{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_point{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_point{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_list{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_list{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_map{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_map{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_node{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_node{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_relationship{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_relationship{q}}), R.eval_ok{PE.verdict_later{}}, h))
+    case R.eval_ok{A.cypher_path{+q}}:
+      B.no(Equal.cong(R.CypherEval<PE.CypherVerdict>, Bool, later, PE.check_verdict(R.eval_ok{A.cypher_path{q}}), R.eval_ok{PE.verdict_later{}}, h))
+
+type MapIs<-e: A.CypherExpr> is Data:
+  is_map{items: List<&2, A.CypherMapEntryExpr>, eq: {e == A.expr_map{items} : A.CypherExpr}}
+
+# a property map that is not refused is written out
+def map_is(e: A.CypherExpr, h: {PE.properties_supported(Some{e}) == True{} : Bool}) -> MapIs<e>:
+  match e:
+    case A.expr_literal{+q}:
+      Empty.absurd(MapIs<A.expr_literal{q}>, B.no(h))
+    case A.expr_variable{+q}:
+      Empty.absurd(MapIs<A.expr_variable{q}>, B.no(h))
+    case A.expr_parameter{+q}:
+      Empty.absurd(MapIs<A.expr_parameter{q}>, B.no(h))
+    case A.expr_property{+q, +w}:
+      Empty.absurd(MapIs<A.expr_property{q, w}>, B.no(h))
+    case A.expr_label_test{+q, +w}:
+      Empty.absurd(MapIs<A.expr_label_test{q, w}>, B.no(h))
+    case A.expr_index{+q, +w}:
+      Empty.absurd(MapIs<A.expr_index{q, w}>, B.no(h))
+    case A.expr_slice{+q, +w, +z, +s}:
+      Empty.absurd(MapIs<A.expr_slice{q, w, z, s}>, B.no(h))
+    case A.expr_unary{+q, +w}:
+      Empty.absurd(MapIs<A.expr_unary{q, w}>, B.no(h))
+    case A.expr_binary{+q, +w, +z}:
+      Empty.absurd(MapIs<A.expr_binary{q, w, z}>, B.no(h))
+    case A.expr_function{+q, +w, +z}:
+      Empty.absurd(MapIs<A.expr_function{q, w, z}>, B.no(h))
+    case A.expr_case{+q, +w, +z}:
+      Empty.absurd(MapIs<A.expr_case{q, w, z}>, B.no(h))
+    case A.expr_list{+q}:
+      Empty.absurd(MapIs<A.expr_list{q}>, B.no(h))
+    case A.expr_map{+q}:
+      is_map{q, {==}}
+    case A.expr_list_comprehension{+q, +w, +z, +s}:
+      Empty.absurd(MapIs<A.expr_list_comprehension{q, w, z, s}>, B.no(h))
+    case A.expr_pattern{+q}:
+      Empty.absurd(MapIs<A.expr_pattern{q}>, B.no(h))
+    case A.expr_count_star{}:
+      Empty.absurd(MapIs<A.expr_count_star{}>, B.no(h))
+    case A.expr_star{}:
+      Empty.absurd(MapIs<A.expr_star{}>, B.no(h))
+    case A.expr_all{}:
+      Empty.absurd(MapIs<A.expr_all{}>, B.no(h))
+    case A.expr_quantifier{+q, +w, +z, +s}:
+      Empty.absurd(MapIs<A.expr_quantifier{q, w, z, s}>, B.no(h))
+    case A.expr_exists{+q}:
+      Empty.absurd(MapIs<A.expr_exists{q}>, B.no(h))
+    case A.expr_exists_subquery{+q}:
+      Empty.absurd(MapIs<A.expr_exists_subquery{q}>, B.no(h))
+    case A.expr_count_subquery{+q}:
+      Empty.absurd(MapIs<A.expr_count_subquery{q}>, B.no(h))
+    case A.expr_pattern_comprehension{+q, +w, +z, +s}:
+      Empty.absurd(MapIs<A.expr_pattern_comprehension{q, w, z, s}>, B.no(h))
+    case A.expr_reduce{+q, +w, +z, +s, +t}:
+      Empty.absurd(MapIs<A.expr_reduce{q, w, z, s, t}>, B.no(h))

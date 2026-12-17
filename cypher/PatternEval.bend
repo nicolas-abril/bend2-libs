@@ -799,13 +799,14 @@ def part_named(
   late: List<&2, CypherPatternCheck>,
   seen: List<&2, String>,
   node: A.CypherNodeValue,
-  path: List<&2, A.CypherValue>
+  path: List<&2, A.CypherValue>,
+  walk: List<&2, A.CypherRelationshipValue>
 ) -> Maybe<&2, CypherMatchState>:
   match bound:
     case None{}:
       None{}
     case Some{row}:
-      Some{match_state{row, late, seen, node, path, Nil{}}}
+      Some{match_state{row, late, seen, node, path, walk}}
 
 # a part ended: its path gets its name
 def part_end(name: Maybe<&2, String>, state: CypherMatchState) -> Maybe<&2, CypherMatchState>:
@@ -814,8 +815,8 @@ def part_end(name: Maybe<&2, String>, state: CypherMatchState) -> Maybe<&2, Cyph
       Some{state}
     case Some{a}:
       match state:
-        case match_state{row, late, seen, node, +path, _}:
-          part_named(bind_consistent(Some{a}, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row), late, seen, node, path)
+        case match_state{row, late, seen, node, +path, walk}:
+          part_named(bind_consistent(Some{a}, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row), late, seen, node, path, walk)
 
 # the complete row put before the rows found, if the conditions left hold
 def row_found(
