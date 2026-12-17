@@ -9,14 +9,14 @@ HEAD = """# The regions of a run as data (PAR-PLAN.md 10, item 2, the run's part
 # region's records (lrs's RJ, flattened: RN's fields) and the views after
 # it, BLD builds the run (RN): each region from the one before, while the
 # one before may be followed (lfin's xk) and the next view's region is
-# taken at the key it left (the hit: lrs2's NRJ, from lrs's XH). The run
+# taken at the key it left (the hit: lvf2's NRJV, from lrs's XH). The run
 # ends at a region with xk false (EL), at a next view whose region is not
 # taken (EM: lft's region from another key, or none; HSGF), or with no
-# view left (EE). The view facts lrs2's NRJ takes about the end reader r
-# (ck_b < N, the reader past the next view's start, its key byte in that
-# view, no wrap) are one Bool, vf(.., r), over XH's r: when it is false
-# the build stops with BST, which keeps the region's end and both views
-# for step 11 to refute; BOK is the run.
+# view left (EE). The facts NRJV takes about the end reader come from the
+# hit and four view facts (step 11, lvf/lvf2): this view ends below 2^32
+# bits (hV0), and of the next: spec_at's ok (hK2), its end below 2^32 bits
+# (hE2), its start and length well below (hS2). The build never stops
+# short.
 import Base
 import ../../../byte-words/lists.bend as BL
 import ../../../deflate/SPEC.bend as Sp
@@ -53,6 +53,7 @@ import ./ljr1.bend as Ljr
 import ./lar.bend as Lar
 import ./lrs.bend as Lrs
 import ./lrs2.bend as Lrs2
+import ./lvf2.bend as Lvf2
 """
 
 # constants
@@ -143,25 +144,7 @@ SRI_T = ["Lg1.Xd", "List<&2, Lg1.Cr>", "List<&2, C.Mk>", "U32", "Arr.D.BT", "Lis
 SRI = ", ".join(SRI_N)
 def SRT(vc):
     return f"SR<{CI}, {VA}, {XA}, {SRI}, {vc}>"
-BUT = f"BU<{CI}, {XA}, Con{{{VDC}, vt}}>"
-
-# the view facts NRJ takes about the end reader r
-CB = "U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)))"
-VC1 = f"Nat.is_lt({CB}, N)"
-VC2 = "Nat.is_lt(Hb.rP(Lm1.rk(z, I, N, r)), Nat.add(C2.halfk(3n, Hb.rC(Lm1.rk(z, I, N, r))), Sx))"
-VC3 = f"Nat.is_lt({CB}, Sx)"
-VC4 = f"Nat.is_lt(Nat.sub({CB}, Sx), N2)"
-VC5 = f"Nat.is_lt(Nat.add({CB}, 1n), Arr.C4.Nat.up(e32, 1n))"
-VC6 = "Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(Hb.rpos(r)), U32.to_nat(inb))), Arr.C4.Nat.up(e32, 1n))"
-AND = lambda a, b: f"Bool.and({a}, {b})"
-R5 = AND(VC5, VC6)
-R4_ = AND(VC4, R5)
-R3 = AND(f"Bool.not({VC3})", R4_)
-R2 = AND(f"Bool.not({VC2})", R3)
-VFB = AND(VC1, R2)
-VFP = "+z: List<&2, U32>, +I: Nat, +N: Nat, +Sx: Nat, +N2: Nat, +inb: U32, +e32: Nat, +r: Hb.RS"
-VFA = "z, I, N, Sx, N2, inb, e32, r"
-VFH = f"+h: {{vf({VFA}) == True{{}} : Bool}}"
+BUT = f"RN<{RNI}, {XA}, Con{{{VDC}, vt}}>"
 
 out = [HEAD]
 W_ = out.append
@@ -200,6 +183,7 @@ type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
   VE{{e: {{vt == [] : List<&2, Vd>}}}}
   VN{{Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}},
      sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
+     hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}, hE2: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, hS2: {{Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
      ev2: Lg1.EV<z, Nat.add(I, Sx), N2, n2, d2, Q, lim, e0, m, P, Q6>, h6: {{Nat.is_lt(6n+d2, 32n) == True{{}} : Bool}}, hEd: {{Nat.is_lt(Wr.ew(8n, False{{}}, N2), Lk.Bd(d2)) == True{{}} : Bool}},
      pv: {VC_NXT}}}
 
@@ -207,7 +191,7 @@ def VCZ(-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
   match c:
     case VE{{+e}}:
       0n
-    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +ev2, +h6, +hEd, +pv}}:
+    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
       1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv)
 """)
 
@@ -230,45 +214,6 @@ def EV.{f}({EVP}) -> {t}:
   match ev:
     case {EVPAT}:
       v_{f}
-""")
-
-W_(f"""
-# The view facts at a region's end
-# --------------------------------
-
-# Exported: NRJ's facts about the end reader r: ck_b < N (hbn), the reader
-# past the next view's start (hq), its key byte in the next view (hge,
-# hb2), no wrap (h32, hX)
-def vf({VFP}) -> Bool:
-  {VFB}
-
-def NT(+b: Bool, +h: {{Bool.not(b) == True{{}} : Bool}}) -> {{b == False{{}} : Bool}}:
-  match b:
-    case True{{}}:
-      Nt.clash.ft({{True{{}} == False{{}} : Bool}}, h)
-    case False{{}}:
-      {{==}}
-
-def VF1({VFP}, {VFH}) -> {{{VC1} == True{{}} : Bool}}:
-  Arr.BP.and.l({VC1}, {R2}, h)
-
-def VF2({VFP}, {VFH}) -> {{{VC2} == False{{}} : Bool}}:
-  NT({VC2}, Arr.BP.and.l(Bool.not({VC2}), {R3}, Arr.BP.and.r({VC1}, {R2}, h)))
-
-def VF3({VFP}, {VFH}) -> {{{VC3} == False{{}} : Bool}}:
-  NT({VC3}, Arr.BP.and.l(Bool.not({VC3}), {R4_}, Arr.BP.and.r(Bool.not({VC2}), {R3}, Arr.BP.and.r({VC1}, {R2}, h))))
-
-def VR4({VFP}, {VFH}) -> {{{R4_} == True{{}} : Bool}}:
-  Arr.BP.and.r(Bool.not({VC3}), {R4_}, Arr.BP.and.r(Bool.not({VC2}), {R3}, Arr.BP.and.r({VC1}, {R2}, h)))
-
-def VF4({VFP}, {VFH}) -> {{{VC4} == True{{}} : Bool}}:
-  Arr.BP.and.l({VC4}, {R5}, VR4({VFA}, h))
-
-def VF5({VFP}, {VFH}) -> {{{VC5} == True{{}} : Bool}}:
-  Arr.BP.and.l({VC5}, {VC6}, Arr.BP.and.r({VC4}, {R5}, VR4({VFA}, h)))
-
-def VF6({VFP}, {VFH}) -> {{{VC6} == True{{}} : Bool}}:
-  Arr.BP.and.r({VC5}, {VC6}, Arr.BP.and.r({VC4}, {R5}, VR4({VFA}, h)))
 """)
 
 SGT = "C.unview(C.seg_gr(U32.to_nat(n), n, C.gr_of(Ps.seg(Rr.fuel(n, C.pl_lim(e)), SG.start_at(a, (k >> 3n : U32), (k .&. 7 : U32), n, Ml.mk_arr(l, e), C.hist()), C.pl_lim(e), False{}, stop), stop, [], [], l, e), stop, C.CMAX(), False{}, l, e))"
@@ -334,21 +279,6 @@ type RN<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -Q: Nat, -lim: U32, -
   RX{{{VFIELDS},
      {RNFIELDS},
      hb: {{Lfin.xk(x, z, I, N, d) == True{{}} : Bool}}, pv: RN<{RNI}, {NXC}, vt>}}
-
-# Exported: where a build stops for want of the view facts: the region's
-# end (lrs's XH opened: r, its MT), both views, the hit, vf false
-type STK<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat> is Data:
-  STK{{I: Nat, N: Nat, n: U32, d: Nat, inb: U32, eof: Bool, vs: U32, x: Lg1.Xd, G: List<&2, U32>, os: List<&2, U32>, done: List<&2, U32>, Dz: List<&2, U32>,
-      t: Arr.D.BT, pos: U32, r: Hb.RS, oN: Nat, fs: List<&2, St.Fb>, ps: List<&2, List<&2, Bool>>, k: Ws.Sk, hx: {{x == Lg1.XL{{t, pos, Ws.SH{{r, oN, fs, ps, False{{}}}}, k}} : Lg1.Xd}},
-      mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, Ws.SH{{r, oN, fs, ps, False{{}}}}, done, Dz>, ev: Lg1.EV<z, I, N, n, d, Q, lim, e0, m, P, Q6>, hxk: {{Lfin.xk(x, z, I, N, d) == True{{}} : Bool}},
-      Sx: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}},
-      hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, ev2: Lg1.EV<z, Nat.add(I, Sx), N2, n2, d2, Q, lim, e0, m, P, Q6>,
-      hit: {{U32.is_eq(((inb2 << 3n) + k2 : U32), Lfin.xq(x, inb)) == True{{}} : Bool}}, hvf: {{vf(z, I, N, Sx, N2, inb, e32, r) == False{{}} : Bool}}}}
-
-# Exported: a build's outcome: the run, or a stop for want of view facts
-type BU<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -kc: U32, -rs0: List<&2, Ljr.Rg>, -vds: List<&2, Vd>> is Data:
-  BOK{{r: RN<{RNI}, {XA}, vds>}}
-  BST{{st: STK<{CI}>}}
 """)
 
 # SR: one step's decision
@@ -359,17 +289,15 @@ SRPARAMS = ("-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -Q: Nat, -lim: U
 NXFIELDS = fields(NXT, plus=False)
 SGOV = ("Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, "
         f"e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}}, vc2: {VC_NXT}, hz: {{VCZ({VCI}, I, N, n, d, inb, vt, vc) == 1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, vc2) : Nat}}, "
-        "h6: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, hEd: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool}")
+        "h6: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, hEd: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool}, hV0: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}")
 W_(f"""
 # A build's step
 # --------------
 
-# one region's step: the run ends there (SStop), the view facts are
-# wanting (SStuck), or the next region with its records and the views
-# after it (SGo)
+# one region's step: the run ends there (SStop), or the next region with
+# its records and the views after it (SGo)
 type SR<{SRPARAMS}> is Data:
   SStop{{r: RN<{RNI}, {XA}, Con{{{VDC}, vt}}>}}
-  SStuck{{st: STK<{CI}>}}
   SGo{{hb: {{Lfin.xk(x, z, I, N, d) == True{{}} : Bool}}, {SGOV},
       {NXFIELDS}}}
 """)
@@ -380,15 +308,16 @@ STOPA = f"{VA}, {{==}}, {CURA}"
 VNP = ("+Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +ok2: Bool, +k2: U32, +inb2: U32, +eof2: Bool, +vs2: U32, +stop2: U32, +vt2: List<&2, Vd>, "
        f"+e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}}, +sw: U32, +hsw: {{U32.to_nat(sw) == Sx : Nat}}, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, "
        "+hI2: {U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}, +hX2: {Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, "
+       "+hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{} : Bool}, +hE2: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +hS2: {Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, "
        "+ev2: Lg1.EV<z, Nat.add(I, Sx), N2, n2, d2, Q, lim, e0, m, P, Q6>, +h6_2: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, +hEd2: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool}, "
        f"+pv: {VC_NXT}")
-VNA = "Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, sw, hsw, hN, hI2, hX2, ev2, h6_2, hEd2, pv"
+VNA = "Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, sw, hsw, hN, hI2, hX2, hK2, hE2, hS2, ev2, h6_2, hEd2, pv"
 VNV = f"VN{{{VNA}}}"
 SRVN = SRT(VNV)
 HB = "+hb: {Lfin.xk(x, z, I, N, d) == True{} : Bool}"
-H6P = "+h6: {Nat.is_lt(6n+d, 32n) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(8n, False{}, N), Lk.Bd(d)) == True{} : Bool}"
+H6P = "+h6: {Nat.is_lt(6n+d, 32n) == True{} : Bool}, +hEd: {Nat.is_lt(Wr.ew(8n, False{}, N), Lk.Bd(d)) == True{} : Bool}, +hV0: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), N)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}"
 COMMONP = f"{CP}, {VP}, {XP}, {CURP}, {H6P}"
-COMMONA = f"{CA}, {VA}, {XA}, {CURA}, h6, hEd"
+COMMONA = f"{CA}, {VA}, {XA}, {CURA}, h6, hEd, hV0"
 HITP = "+hok2: {ok2 == True{} : Bool}, +hit: {U32.is_eq(((inb2 << 3n) + k2 : U32), Lfin.xq(x, inb)) == True{} : Bool}, +hxok: {Lfin.xok(x, z, I, N, d) == True{} : Bool}"
 HITA = "hok2, hit, hxok"
 XHP = "+xt_: Arr.D.BT, +xpos_: U32, +xr_: Hb.RS, +xoN_: Nat, +xfs_: List<&2, St.Fb>, +xps_: List<&2, List<&2, Bool>>, +xkk_: Ws.Sk, +xhx_: {x == Lg1.XL{xt_, xpos_, Ws.SH{xr_, xoN_, xfs_, xps_, False{}}, xkk_} : Lg1.Xd}"
@@ -415,7 +344,7 @@ HSS = (f"Equal.trans(C.Sx, vsx(z, {VD2}, m, e0), vsx(z, {VD2T}, m, e0), {HS2}, "
        f"Equal.cong(Bool, C.Sx, b => vsx(z, {VDB}, m, e0), ok2, True{{}}, hok2), hs_)")
 HW2 = (f"Equal.trans(Nat, Pk.lenn(Lk.lapp(Wo.tk(Q, os), [])), Pk.lenn(Wo.tk(Q, os)), Q, "
        "Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), Lk.lapp(Wo.tk(Q, os), []), Wo.tk(Q, os), Lk.lapp.nil(Wo.tk(Q, os))), Wo.tk.len(Q, os, hB))")
-SGOA = (f"hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, pv, {{==}}, h6_2, hEd2, "
+SGOA = (f"hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, pv, {{==}}, h6_2, hEd2, hE2, "
         f"x_, ks_, ms_, {KK2}, {HSS}, Nt.ueq({KK2}, {XQ}, hit), {HW2}, ev2, "
         f"T_, W_, G_, os_, done1_, D1_, done_, Dz_, cs_, hT_, hr_, hO_, hB_, hat_, ps_, jl_, key_, T2_, hT2_, jr_, {ES2}, xm_")
 W_(f"""
@@ -429,25 +358,20 @@ def ST6({COMMONP}, {HB}, {VNP}, {HITP}, {XHP}, +nr: {NRT}) -> {SRVN}:
               Lrs.SGo{{{SGOA}}}
 """.replace("Lrs.SGo", "SGo"))
 
-# ST5: split on vf
+# ST5: the next region from lvf2's NRJV
 HITX = (f"Equal.trans(Bool, U32.is_eq(((inb2 << 3n) + k2 : U32), {XQL}), U32.is_eq(((inb2 << 3n) + k2 : U32), {XQ}), True{{}}, "
         f"Equal.cong(Lg1.Xd, Bool, y => U32.is_eq(((inb2 << 3n) + k2 : U32), Lfin.xq(y, inb)), {XL_}, x, Equal.sym(Lg1.Xd, x, {XL_}, xhx_)), hit)")
-VFA_ = "z, I, N, Sx, N2, inb, e32, xr_"
-NRJA = (f"K, hok, out, z, I, N, n, d, Q, G, os, xpos_, xr_, xoN_, xfs_, xps_, done, Dz, EV.hd({EVA}), EV.h2({EVA}), h6, EV.hn({EVA}), EV.hzI({EVA}), hEd, EV.hNd({EVA}), e15, h15, hQ, "
-        f"VF1({VFA_}, hv), Lrs2.XOK(x, z, I, N, d, {XHA}, hxok), hB, p, hp, hp32, Sx, N2, sw, hsw, hN, VF2({VFA_}, hv), VF3({VFA_}, hv), VF4({VFA_}, hv), e32, h32e, VF5({VFA_}, hv), "
-        f"n2, d2, lim, e0, m, P, Q6, T2, ev2, h1, stop2, inb, inb2, eof2, vs2, k2, Lrs2.NTW(T2, Q, os, hT2), {HITX}, hI2, VF6({VFA_}, hv), hX2, xt_, xkk_, {nxctx(CUR)[6]}, mt_")
+NRJA = (f"K, hok, out, z, I, N, n, d, Q, G, os, xpos_, xr_, xoN_, xfs_, xps_, done, Dz, EV.hd({EVA}), EV.h2({EVA}), h6, EV.hn({EVA}), EV.hzI({EVA}), hEd, e15, h15, hQ, "
+        f"Lrs2.XOK(x, z, I, N, d, {XHA}, hxok), hB, p, hp, hp32, Sx, N2, sw, hsw, hN, e32, h32e, "
+        f"n2, d2, lim, e0, m, P, Q6, T2, ev2, h6_2, hEd2, h1, stop2, inb, inb2, eof2, vs2, k2, Lrs2.NTW(T2, Q, os, hT2), {HITX}, hI2, hX2, hV0, hK2, hE2, hS2, xt_, xkk_, {nxctx(CUR)[6]}, mt_")
 W_(f"""
-def ST5({COMMONP}, {HB}, {VNP}, {HITP}, {XHP}, +mt_: Lg1.MT<K, out, z, I, N, Q, G, os, xpos_, Ws.SH{{xr_, xoN_, xfs_, xps_, False{{}}}}, done, Dz>, +bv: Bool, +hv: {{vf({VFA_}) == bv : Bool}}) -> {SRVN}:
-  match bv:
-    case False{{}}:
-      SStuck{{STK{{I, N, n, d, inb, eof, vs, x, G, os, done, Dz, {XHA}, mt_, ev, hb, Sx, N2, n2, d2, k2, inb2, eof2, vs2, stop2, sw, hsw, hN, hI2, hX2, ev2, hit, hv}}}}
-    case True{{}}:
-      ST6({COMMONA}, hb, {VNA}, {HITA}, {XHA}, Lrs2.NRJ({NRJA}))
+def ST5({COMMONP}, {HB}, {VNP}, {HITP}, {XHP}, +mt_: Lg1.MT<K, out, z, I, N, Q, G, os, xpos_, Ws.SH{{xr_, xoN_, xfs_, xps_, False{{}}}}, done, Dz>) -> {SRVN}:
+  ST6({COMMONA}, hb, {VNA}, {HITA}, {XHA}, Lvf2.NRJV({NRJA}))
 
 def ST4({COMMONP}, {HB}, {VNP}, {HITP}, +xh: Lrs.XH<K, out, z, I, N, Q, x, G, os, done, Dz>) -> {SRVN}:
   match xh:
     case Lrs.XH{{+xt_, +xpos_, +xr_, +xoN_, +xfs_, +xps_, +xkk_, +xhx_, +mt_}}:
-      ST5({COMMONA}, hb, {VNA}, {HITA}, {XHA}, mt_, vf({VFA_}), {{==}})
+      ST5({COMMONA}, hb, {VNA}, {HITA}, {XHA}, mt_)
 """)
 
 B2E = f"Bool.and(ok2, U32.is_eq(((inb2 << 3n) + k2 : U32), {XQ}))"
@@ -464,7 +388,7 @@ def ST2({COMMONP}, {HB}, +vc: {VC_CUR}) -> {SRT("vc")}:
   match vc:
     case VE{{+e}}:
       SStop{{RS{{{STOPA}, EE{{hb, e}}}}}}
-    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +ev2, +h6_2, +hEd2, +pv}}:
+    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}}:
       ST3({COMMONA}, hb, {VNA}, {B2E}, {{==}})
 
 def ST1({COMMONP}, +vc: {VC_CUR}, +bk: Bool, +hbk: {{Lfin.xk(x, z, I, N, d) == bk : Bool}}) -> {SRT("vc")}:
@@ -488,18 +412,14 @@ RXA = f"{VA.replace(', vt', '')}, Con{{{VD2}, vt2}}, {{==}}, {CURA}, hb, r"
 W_(f"""
 # the next region's build as the next part of the run
 def BWX({CP}, {VP}, {XP}, {CURP}, {HB}, +Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +ok2: Bool, +k2: U32, +inb2: U32, +eof2: Bool, +vs2: U32, +stop2: U32, +vt2: List<&2, Vd>,
-    +bu: BU<{CI}, {NXXA}, Con{{{VD2}, vt2}}>) -> BU<{CI}, {XA}, Con{{{VDC}, Con{{{VD2}, vt2}}}}>:
-  match bu:
-    case BOK{{+r}}:
-      BOK{{RX{{{RXA}}}}}
-    case BST{{+st}}:
-      BST{{st}}
+    +r: RN<{RNI}, {NXXA}, Con{{{VD2}, vt2}}>) -> RN<{RNI}, {XA}, Con{{{VDC}, Con{{{VD2}, vt2}}}}>:
+  RX{{{RXA}}}
 
 # Exported: the same at the views vt
 def BWR({CP}, {VP}, {XP}, {CURP}, {HB}, +Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +ok2: Bool, +k2: U32, +inb2: U32, +eof2: Bool, +vs2: U32, +stop2: U32, +vt2: List<&2, Vd>, +e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}},
-    +bu: BU<{CI}, {NXXA}, Con{{{VD2}, vt2}}>) -> {BUT}:
-  %Equal.sym(List<&2, Vd>, vt, Con{{{VD2}, vt2}}, e) : BU<{CI}, {XA}, Con{{{VDC}, _}}>
-  BWX({CA}, {VA}, {XA}, {CURA}, hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, bu)
+    +r: RN<{RNI}, {NXXA}, Con{{{VD2}, vt2}}>) -> {BUT}:
+  %Equal.sym(List<&2, Vd>, vt, Con{{{VD2}, vt2}}, e) : RN<{RNI}, {XA}, Con{{{VDC}, _}}>
+  BWX({CA}, {VA}, {XA}, {CURA}, hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, r)
 
 """)
 
@@ -513,15 +433,13 @@ def BLD(fu: Nat, {CP}, {VP}, {XP}, {CURP}, +vc: {VC_CUR}, +hf: {{Nat.is_lt(VCZ({
     case 1n+(+u):
       match sr:
         case SStop{{+r}}:
-          BOK{{r}}
-        case SStuck{{+st}}:
-          BST{{st}}
-        case SGo{{+hb, +Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +vc2, +hz, +h6_2, +hEd2, {", ".join("+" + NXT[f] for f in RN_)}}}:
+          r
+        case SGo{{+hb, +Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +vc2, +hz, +h6_2, +hEd2, +hV0_2, {", ".join("+" + NXT[f] for f in RN_)}}}:
           BWR({CA}, {VA}, {XA}, {CURA}, hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e,
             BLD(u, {CA}, {NXVA}, {NXXA}, {NXRA}, vc2,
               Equal.trans(Bool, Nat.is_lt(VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, vc2), u), Nat.is_lt(VCZ({VCI}, I, N, n, d, inb, vt, vc), 1n+u), True{{}},
                 Equal.cong(Nat, Bool, w => Nat.is_lt(w, 1n+u), 1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, vc2), VCZ({VCI}, I, N, n, d, inb, vt, vc), Equal.sym(Nat, VCZ({VCI}, I, N, n, d, inb, vt, vc), 1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, vc2), hz)), hf),
-              STEP({CA}, {NXVA}, {NXXA}, {NXRA}, h6_2, hEd2, vc2)))
+              STEP({CA}, {NXVA}, {NXXA}, {NXRA}, h6_2, hEd2, hV0_2, vc2)))
 
 # Exported: the run from a region's records and the views after it
 def RUN({COMMONP}, +vc: {VC_CUR}) -> {BUT}:
@@ -541,7 +459,7 @@ def RNR({CP}, {VP}, {XP}, {NRP}) -> {BUT}:
         case Lrs.RJ{{+T, +W, +G, +os, +done1, +D1, +done, +Dz, +cs, +hT, +hr, +hO, +hB, +hat, +ps, +js, +xm}}:
           match js:
             case Lar.JS{{+jl, +key, +T2, +hT2, +jr, +es}}:
-              RUN({CA}, {VA}, {XA}, x, ks, ms, kk, Equal.trans(C.Sx, vsx(z, {VDC}, m, e0), s, Ljr.hsx(z, Ljr.Hr{{x, I, N, n, d, ks, ms, n, inb, eof, vs, kk}}), hvs, hs0), hk, hW0, ev, T, W, G, os, done1, D1, done, Dz, cs, hT, hr, hO, hB, hat, ps, jl, key, T2, hT2, jr, es, xm, h6, hEd, vc)
+              RUN({CA}, {VA}, {XA}, x, ks, ms, kk, Equal.trans(C.Sx, vsx(z, {VDC}, m, e0), s, Ljr.hsx(z, Ljr.Hr{{x, I, N, n, d, ks, ms, n, inb, eof, vs, kk}}), hvs, hs0), hk, hW0, ev, T, W, G, os, done1, D1, done, Dz, cs, hT, hr, hO, hB, hat, ps, jl, key, T2, hT2, jr, es, xm, h6, hEd, hV0, vc)
 """)
 
 src = "".join(out)
