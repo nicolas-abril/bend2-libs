@@ -3,7 +3,9 @@
 # function of one argument or two: where the static check gives a type, the
 # evaluator must give a value of it or an error of SpecStatic.may_fail. Compile
 # and run (bend SpecStaticTest.bend -o t && ./t): the answer is (expressions,
-# valid, with a value), then those on which it fails, with what came (none).
+# valid, with a value), then those on which it fails, with what came. Today
+# all of them are the two cases SpecStaticSafeLaws.bend names, which the
+# matcher (PatternEval) must fix.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
@@ -205,10 +207,17 @@ def lines(xs: List<&2, String>, n: Nat) -> String:
     case _ _:
       ""
 
+def count_ending(xs: List<&2, String>, +end: String) -> U32:
+  match xs:
+    case Nil{}:
+      0
+    case x <> rest:
+      U32.add(Bool.to_u32(String.ends_with(x, end)), count_ending(rest, end))
+
 def show(t: Tally) -> String:
   match t:
     case tally{seen, valid, values, +wrong}:
-      U32.show(seen) ++ " expressions, " ++ U32.show(valid) ++ " valid, " ++ U32.show(values) ++ " with a value, " ++ Nat.show(List.length(&2, String, wrong)) ++ " wrong\n" ++ lines(wrong, 60n)
+      U32.show(seen) ++ " expressions, " ++ U32.show(valid) ++ " valid, " ++ U32.show(values) ++ " with a value, " ++ Nat.show(List.length(&2, String, wrong)) ++ " wrong, of which " ++ U32.show(count_ending(wrong, ": unsupported pattern")) ++ " a pattern in a property map, " ++ U32.show(count_ending(wrong, ": unbound z")) ++ " a property map that names a later node\n" ++ lines(wrong, 20n)
 
 def main() -> IO(Unit):
   IO.print(show(run_pairs(pairs(few(), few(), Nil{}), few(), run_pairs(atoms(), atoms(), tally{0, 0, 0, Nil{}}))))
