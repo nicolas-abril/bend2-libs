@@ -106,6 +106,9 @@ value. A property map `{k: e}` is the condition `x.k = e` (Cypher's `=`, so
 pattern: each is tested as soon as the row has the variables it reads, or else
 once the row is complete. `Spec.bend` states what the matches are, and
 `SpecMatchProof.bend` proves the matcher returns them (SpecLaws.match_right).
+A property map value or inline WHERE that holds a pattern (`exists(...)`) is
+tested, in a MATCH clause, in the clause's WHERE (PatternEval.lift_conditions);
+inside a pattern predicate or comprehension it is not yet supported.
 
 ## 7. Updating pipeline
 
