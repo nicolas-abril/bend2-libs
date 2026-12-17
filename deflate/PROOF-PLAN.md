@@ -680,9 +680,16 @@ S2, Huffman on any bits (done, xsd 7):
   root bits is the kind's miss (ENT's induction with the invariant
   "entry = miss"; NEQ: a code of length 1 + a is below Wd(1 + a)).
 - sv3: RDH, hr_at on the rich table (huf_rdec after br_ready): RSym (as
-  hrich's RHDH) or RMiss (payload rich(dist, 287)).
+  hrich's RHDH) or RMiss (the result is Hd{br2, h2, rich(dist, 287)}, br2
+  and h2 written out).
 - sv4: KDH, huf_fast_at on the plain table (huf_decode after br_ready,
   the code-length code): KSym (as hdcd's HDH) or KMiss (symbol 287).
+- sv5: LBX/DBX: a miss makes the checked step bad (sym_stepc on
+  rich(False, 287) = 16385, dist_symc on rich(True, 287) = 2^20).
+  Mutants: rich_of's 16385 -> 16383 fails LB, 1048576 -> 1048575 fails DB
+  (the miss would be taken for a length / distance); hd_at's 287 -> 286
+  fails sv3/sv4's HDM (weak: their statements name 287; window_sound will
+  make it strong). The fast loop's 2^24 bound is S4's.
 
 Checker lessons (S2): a matched parameter must not have a hypothesis
 mentioning an earlier-matched one between them (RS: order l, L, c, ec, rk,
@@ -695,8 +702,8 @@ let: the checker normalises lets and overflows its stack; write them out.
 Next (S2 tail, S3): the reader on any input (RHD/HD.bits without the
 "stream begins with a code" hypothesis: br_ready's view of the remaining
 bits, padded with zeros past the end; the decoder's bit count says whether
-the code's bits were real); rich(False, 287) = 16385 and rich(True, 287) =
-2^20 make code_stepc reject (len_symc/dist_symc); then S3: block headers,
+the code's bits were real), giving code_stepc's dichotomy on any input: the
+symbol's step (the completeness lemmas) or bad (sv5); then S3: block headers,
 the code-length run decoder (rl_loopc) and Lens (with the header checks:
 Kraft via hvalid, 286/287 and 30/31 rejected), stored blocks, Codes. S4:
 fsym/floop inverted (fast loop on any input, mb <= pos). S5: Wd.run /
