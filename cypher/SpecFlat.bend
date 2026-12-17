@@ -15,6 +15,7 @@ import ./SpecBind.bend as N
 import ./SpecSteps.bend as T
 import ./SpecHits.bend as H
 import ./SpecItems.bend as I
+import ./SpecComplete.bend as P
 
 def MV() -> Data:
   Maybe<&2, A.CypherValue>
@@ -39,33 +40,33 @@ def holds_of(+e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), 
 def PCL() -> Data:
   List<&2, PE.CypherPatternCheck>
 
-def where_to(+over: Maybe<&2, R.CypherBinding>, w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: K.AllHold(PE.where_checks(over, w), db, r, p)) -> S.Holds(w, db, PE.check_row(over, r), p):
+def where_to(+over: Maybe<&2, R.CypherBinding>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +h: K.AllHold(PE.where_checks(over, w), db, r, p)) -> S.Holds(w, db, PE.check_row(over, r), p):
   match w h:
     case None{} _:
       Unit{}
-    case Some{+e} B.both{he, _}:
+    case Some{+e} B.both{+he, _}:
       holds_to(e, db, PE.check_row(over, r), p, hw, he)
 
-def where_of(+over: Maybe<&2, R.CypherBinding>, w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.where_checks(over, w), db, r, p):
+def where_of(+over: Maybe<&2, R.CypherBinding>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.where_checks(over, w), db, r, p):
   match w:
     case None{}:
       Unit{}
     case Some{+e}:
       B.both{holds_of(e, db, PE.check_row(over, r), p, hw, h), Unit{}}
 
-def entries_to.go(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +k: String, +e: A.CypherExpr, +more: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), he: {F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, e}, db, PE.check_row(over, r), p) == yes() : MV()}, ih: S.Entries(x, more, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p)) -> S.Entries(x, A.cypher_map_entry_expr{k, e} <> more, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p):
+def entries_to.go(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +k: String, +e: A.CypherExpr, +more: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +he: {F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, e}, db, PE.check_row(over, r), p) == yes() : MV()}, ih: S.Entries(x, more, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p)) -> S.Entries(x, A.cypher_map_entry_expr{k, e} <> more, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p):
   match ih:
     case Tuple{a, b}:
       ((he, a), b)
 
-def entries_to(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), h: K.AllHold(PE.entry_checks(over, x, items, rest), db, r, p)) -> S.Entries(x, items, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p):
+def entries_to(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +h: K.AllHold(PE.entry_checks(over, x, items, rest), db, r, p)) -> S.Entries(x, items, db, PE.check_row(over, r), p) & K.AllHold(rest, db, r, p):
   match items h:
     case Nil{} _:
       (Unit{}, h)
-    case A.cypher_map_entry_expr{+k, +e} <> +more B.both{he, hr}:
+    case A.cypher_map_entry_expr{+k, +e} <> +more B.both{+he, +hr}:
       entries_to.go(over, x, k, e, more, rest, db, r, p, he, entries_to(over, x, more, rest, db, r, p, hr))
 
-def entries_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), h: S.Entries(x, items, db, PE.check_row(over, r), p), hr: K.AllHold(rest, db, r, p)) -> K.AllHold(PE.entry_checks(over, x, items, rest), db, r, p):
+def entries_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +rest: PCL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), h: S.Entries(x, items, db, PE.check_row(over, r), p), +hr: K.AllHold(rest, db, r, p)) -> K.AllHold(PE.entry_checks(over, x, items, rest), db, r, p):
   match items h:
     case Nil{} _:
       hr
@@ -77,38 +78,38 @@ def ent_to.m3(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List
     case Tuple{a, b}:
       (a, where_to(over, w, db, r, p, hw, b))
 
-def ent_to.m2(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: K.AllHold(PE.entry_checks(over, x, items, PE.where_checks(over, w)), db, r, p)) -> S.Entries(x, items, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
+def ent_to.m2(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +h: K.AllHold(PE.entry_checks(over, x, items, PE.where_checks(over, w)), db, r, p)) -> S.Entries(x, items, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
   ent_to.m3(over, x, items, w, db, r, p, hw, entries_to(over, x, items, PE.where_checks(over, w), db, r, p, h))
 
-def ent_to.tr(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, -e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), eq: {e == A.expr_map{items} : A.CypherExpr}, h: K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p)) -> K.AllHold(PE.entity_checks(over, x, Some{A.expr_map{items}}, w), db, r, p):
+def ent_to.tr(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +eq: {e == A.expr_map{items} : A.CypherExpr}, +h: K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p)) -> K.AllHold(PE.entity_checks(over, x, Some{A.expr_map{items}}, w), db, r, p):
   %eq : K.AllHold(PE.entity_checks(over, x, Some{_}, w), db, r, p)
   h
 
-def ent_to.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, m: C.MapIs<e>, h: K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p)) -> S.Props(x, Some{e}, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
+def ent_to.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +m: C.MapIs<e>, +h: K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p)) -> S.Props(x, Some{e}, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
   match m:
     case C.is_map{+items, +eq}:
       %Equal.sym(A.CypherExpr, e, A.expr_map{items}, eq) : S.Props(x, Some{_}, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p)
       ent_to.m2(over, x, items, w, db, r, p, hw, ent_to.tr(over, x, e, items, w, db, r, p, eq, h))
 
 # the conditions of a node or a relationship hold, as Spec.bend says
-def ent_to(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: K.AllHold(PE.entity_checks(over, x, props, w), db, r, p)) -> S.Props(x, props, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
+def ent_to(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +h: K.AllHold(PE.entity_checks(over, x, props, w), db, r, p)) -> S.Props(x, props, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p):
   match props:
     case None{}:
       (Unit{}, where_to(over, w, db, r, p, hw, h))
     case Some{+e}:
       ent_to.map(over, x, e, w, db, r, p, hw, C.map_is(e, hs), h)
 
-def ent_of.tr(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, -e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), eq: {e == A.expr_map{items} : A.CypherExpr}, h: S.Props(x, Some{e}, db, PE.check_row(over, r), p)) -> S.Entries(x, items, db, PE.check_row(over, r), p):
+def ent_of.tr(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +eq: {e == A.expr_map{items} : A.CypherExpr}, h: S.Props(x, Some{e}, db, PE.check_row(over, r), p)) -> S.Entries(x, items, db, PE.check_row(over, r), p):
   %eq : S.Props(x, Some{_}, db, PE.check_row(over, r), p)
   h
 
-def ent_of.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, m: C.MapIs<e>, hp: S.Props(x, Some{e}, db, PE.check_row(over, r), p), hh: S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p):
+def ent_of.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +m: C.MapIs<e>, hp: S.Props(x, Some{e}, db, PE.check_row(over, r), p), hh: S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.entity_checks(over, x, Some{e}, w), db, r, p):
   match m:
     case C.is_map{+items, +eq}:
       %Equal.sym(A.CypherExpr, e, A.expr_map{items}, eq) : K.AllHold(PE.entity_checks(over, x, Some{_}, w), db, r, p)
       entries_of(over, x, items, PE.where_checks(over, w), db, r, p, ent_of.tr(over, x, e, items, db, r, p, eq, hp), where_of(over, w, db, r, p, hw, hh))
 
-def ent_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.Props(x, props, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.entity_checks(over, x, props, w), db, r, p):
+def ent_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.Props(x, props, db, PE.check_row(over, r), p) & S.Holds(w, db, PE.check_row(over, r), p)) -> K.AllHold(PE.entity_checks(over, x, props, w), db, r, p):
   match props h:
     case None{} Tuple{_, hh}:
       where_of(over, w, db, r, p, hw, hh)
@@ -117,36 +118,220 @@ def ent_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, props: Maybe<&2
 
 # --- A node, a relationship ----------------------------------------------------------------------------------------
 
-def node_to(chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, kn: B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), m: T.NodeMeets(chi, n, db, r, p)) -> S.NodeFits(chi, n, db, r, p):
+def node_to(+chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, +kn: B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), +m: T.NodeMeets(chi, n, db, r, p)) -> S.NodeFits(chi, n, db, r, p):
   match chi m:
-    case A.cypher_node_pattern{+name, _, +props, +w} B.both{nm, B.both{hl, hc}}:
+    case A.cypher_node_pattern{+name, _, +props, +w} B.both{+nm, B.both{+hl, +hc}}:
       (B.in_to(A.CypherNodeValue, n, S.nodes_of(db), kn), (N.named_to(name, A.cypher_node{n}, r, nm), (hl, ent_to(None{}, A.cypher_node{n}, props, w, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), hc))))
 
-def node_of(chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, h: S.NodeFits(chi, n, db, r, p)) -> B.And<B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), T.NodeMeets(chi, n, db, r, p)>:
+def node_of(+chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, h: S.NodeFits(chi, n, db, r, p)) -> B.And<B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), T.NodeMeets(chi, n, db, r, p)>:
   match chi h:
     case A.cypher_node_pattern{+name, _, +props, +w} Tuple{i, Tuple{nm, Tuple{hl, ph}}}:
       B.both{B.in_of(A.CypherNodeValue, n, S.nodes_of(db), i), B.both{N.named_of(name, A.cypher_node{n}, r, nm), B.both{hl, ent_of(None{}, A.cypher_node{n}, props, w, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), ph)}}}
 
-def step_to.n(name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, sm: T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p)) -> S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p):
+def step_to.n(+name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +sm: T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p)) -> S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p):
   match name sm:
-    case None{} B.both{kr, B.both{km, B.both{hk, B.both{hj, hc}}}}:
+    case None{} B.both{+kr, B.both{+km, B.both{+hk, B.both{+hj, +hc}}}}:
       (B.in_to(A.CypherRelationshipValue, rel, S.rels_of(db), kr), (B.in_to(A.CypherNodeValue, m, S.nodes_of(db), km), (hk, (hj, ent_to(None{}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)))))
-    case Some{+x} B.both{kr, B.both{km, B.both{hk, B.both{hj, hc}}}}:
+    case Some{+x} B.both{+kr, B.both{+km, B.both{+hk, B.both{+hj, +hc}}}}:
       (B.in_to(A.CypherRelationshipValue, rel, S.rels_of(db), kr), (B.in_to(A.CypherNodeValue, m, S.nodes_of(db), km), (hk, (hj, ent_to(Some{R.cypher_binding{x, A.cypher_relationship{rel}}}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)))))
 
-def step_to(rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, sm: T.StepMeets(rho, a, rel, m, db, r, p)) -> S.StepFits(rho, a, S.step{rel, m}, db, r, p):
+def step_to(+rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, +sm: T.StepMeets(rho, a, rel, m, db, r, p)) -> S.StepFits(rho, a, S.step{rel, m}, db, r, p):
   match rho:
     case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
       step_to.n(name, d, kinds, range, props, w, a, rel, m, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), sm)
 
-def step_of.n(name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p):
+def step_of.n(+name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p):
   match name h:
     case None{} Tuple{kr, Tuple{km, Tuple{hk, Tuple{hj, hc}}}}:
       B.both{B.in_of(A.CypherRelationshipValue, rel, S.rels_of(db), kr), B.both{B.in_of(A.CypherNodeValue, m, S.nodes_of(db), km), B.both{hk, B.both{hj, ent_of(None{}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)}}}}
     case Some{+x} Tuple{kr, Tuple{km, Tuple{hk, Tuple{hj, hc}}}}:
       B.both{B.in_of(A.CypherRelationshipValue, rel, S.rels_of(db), kr), B.both{B.in_of(A.CypherNodeValue, m, S.nodes_of(db), km), B.both{hk, B.both{hj, ent_of(Some{R.cypher_binding{x, A.cypher_relationship{rel}}}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)}}}}
 
-def step_of(rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, h: S.StepFits(rho, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(rho, a, rel, m, db, r, p):
+def step_of(+rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, h: S.StepFits(rho, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(rho, a, rel, m, db, r, p):
   match rho:
     case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
       step_of.n(name, d, kinds, range, props, w, a, rel, m, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), h)
+
+# --- Paths as places -------------------------------------------------------------------------------------------
+
+def WL() -> Data:
+  List<&2, H.Place>
+
+def VL() -> Data:
+  List<&2, A.CypherValue>
+
+def RL() -> Data:
+  List<&2, A.CypherRelationshipValue>
+
+def SL() -> Data:
+  List<&2, S.Step>
+
+def IL() -> Data:
+  List<&2, PE.CypherMatchItem>
+
+def seg_place(+rho: A.CypherRelationshipPattern, +s: SL()) -> H.Place:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, A.range_none{}, _, _}:
+      match s:
+        case x <> Nil{}:
+          H.at_rel{x}
+        case _:
+          H.at_walk{s}
+    case _:
+      H.at_walk{s}
+
+def flat_segs(+segs: List<&2, A.CypherRelationshipSegment>, +ss: List<&2, SL()>, +rest: WL()) -> WL():
+  match segs ss:
+    case A.cypher_relationship_segment{+rho, _} <> more s <> sr:
+      seg_place(rho, s) <> flat_segs(more, sr, rest)
+    case _ _:
+      rest
+
+def part_chain(+part: A.CypherPatternPart) -> A.CypherPatternChain:
+  match part:
+    case A.pattern_part_anonymous{+chain}:
+      chain
+    case A.pattern_part_named{_, +chain}:
+      chain
+    case A.pattern_part_shortest{_, _, +chain}:
+      chain
+
+def part_name(+part: A.CypherPatternPart) -> Maybe<&2, String>:
+  match part:
+    case A.pattern_part_anonymous{_}:
+      None{}
+    case A.pattern_part_named{+a, _}:
+      Some{a}
+    case A.pattern_part_shortest{+a, _, _}:
+      a
+
+def chain_segs(+chain: A.CypherPatternChain) -> List<&2, A.CypherRelationshipSegment>:
+  match chain:
+    case A.cypher_pattern_chain{_, +segs}:
+      segs
+
+# a match's paths, item by item
+def flatten(+parts: List<&2, A.CypherPatternPart>, +ws: List<&2, S.Path>) -> WL():
+  match parts ws:
+    case part <> more S.path{+n, +ss} <> wr:
+      H.at_node{n} <> flat_segs(chain_segs(part_chain(part)), ss, H.at_end{} <> flatten(more, wr))
+    case _ _:
+      Nil{}
+
+# the walk's relationships, last first, put before walk
+def rels_onto(+s: SL(), +walk: RL()) -> RL():
+  match s:
+    case Nil{}:
+      walk
+    case S.step{+rel, _} <> more:
+      rels_onto(more, rel <> walk)
+
+def walk_onto(+s: SL(), +walk: RL(), +x: VL()) -> {PE.walk_values(rels_onto(s, walk), x) == PE.walk_values(walk, List.append(&2, A.CypherValue, S.rel_values(s), x)) : VL()}:
+  match s:
+    case Nil{}:
+      {==}
+    case S.step{+rel, _} <> +more:
+      walk_onto(more, rel <> walk, x)
+
+def add_suc(+a: Nat, +b: Nat) -> {Nat.add(a, 1n+b) == 1n+Nat.add(a, b) : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+x:
+      Equal.cong(Nat, Nat, n => 1n+n, Nat.add(x, 1n+b), 1n+Nat.add(x, b), add_suc(x, b))
+
+def len_onto(+s: SL(), +walk: RL()) -> {List.length(&2, A.CypherRelationshipValue, rels_onto(s, walk)) == Nat.add(List.length(&2, S.Step, s), List.length(&2, A.CypherRelationshipValue, walk)) : Nat}:
+  match s:
+    case Nil{}:
+      {==}
+    case S.step{+rel, _} <> +more:
+      %Equal.sym(Nat, List.length(&2, A.CypherRelationshipValue, rels_onto(more, rel <> walk)), Nat.add(List.length(&2, S.Step, more), 1n+List.length(&2, A.CypherRelationshipValue, walk)), len_onto(more, rel <> walk)) : {_ == Nat.add(1n+List.length(&2, S.Step, more), List.length(&2, A.CypherRelationshipValue, walk)) : Nat}
+      add_suc(List.length(&2, S.Step, more), List.length(&2, A.CypherRelationshipValue, walk))
+
+def add_zero(+a: Nat) -> {Nat.add(a, 0n) == a : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+x:
+      Equal.cong(Nat, Nat, n => 1n+n, Nat.add(x, 0n), x, add_zero(x))
+
+def vapp_nil(+xs: VL()) -> {List.append(&2, A.CypherValue, xs, Nil{}) == xs : VL()}:
+  match xs:
+    case Nil{}:
+      {==}
+    case +x <> +rest:
+      Equal.cong(VL(), VL(), l => x <> l, List.append(&2, A.CypherValue, rest, Nil{}), rest, vapp_nil(rest))
+
+def walk_list(+s: SL()) -> {PE.walk_values(rels_onto(s, Nil{}), Nil{}) == S.rel_values(s) : VL()}:
+  %Equal.sym(VL(), PE.walk_values(rels_onto(s, Nil{}), Nil{}), PE.walk_values(Nil{}, List.append(&2, A.CypherValue, S.rel_values(s), Nil{})), walk_onto(s, Nil{}, Nil{})) : {_ == S.rel_values(s) : VL()}
+  vapp_nil(S.rel_values(s))
+
+def walk_len(+s: SL()) -> {List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{})) == List.length(&2, S.Step, s) : Nat}:
+  %Equal.sym(Nat, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{})), Nat.add(List.length(&2, S.Step, s), 0n), len_onto(s, Nil{})) : {_ == List.length(&2, S.Step, s) : Nat}
+  add_zero(List.length(&2, S.Step, s))
+
+def least_is(+lo: Maybe<&2, U32>, +n: Nat) -> {PE.at_least(lo, n) == S.at_least(lo, n) : Bool}:
+  match lo:
+    case None{}:
+      {==}
+    case Some{_}:
+      {==}
+
+def most_is(+hi: Maybe<&2, U32>, +n: Nat) -> {PE.at_most(hi, n) == S.at_most(hi, n) : Bool}:
+  match hi:
+    case None{}:
+      {==}
+    case Some{_}:
+      {==}
+
+def nat_refl(+n: Nat) -> {Nat.is_eq(n, n) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+m:
+      nat_refl(m)
+
+def nat_eq(+n: Nat, +k: Nat, +h: {Nat.is_eq(n, k) == True{} : Bool}) -> {n == k : Nat}:
+  match n k:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      Empty.absurd({0n == 1n+q : Nat}, B.no(h))
+    case 1n+m 0n:
+      Empty.absurd({1n+m == 0n : Nat}, B.no(h))
+    case 1n+m 1n+q:
+      Equal.cong(Nat, Nat, x => 1n+x, m, q, nat_eq(m, q, h))
+
+# --- Distinct relationships, used so far -------------------------------------------------------------------------
+
+def Fresh(+xs: List<&2, String>, +seen: List<&2, String>) -> Data:
+  B.And<{S.distinct(xs) == True{} : Bool}, {P.out_all(xs, seen) == True{} : Bool}>
+
+def out_cons(+xs: List<&2, String>, +i: String, +seen: List<&2, String>, +o: {P.out_all(xs, seen) == True{} : Bool}, +n: {S.has_label(i, xs) == False{} : Bool}) -> {P.out_all(xs, i <> seen) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      {==}
+    case +x <> +rest:
+      B.and_i(Bool.not(S.has_label(x, i <> seen)), P.out_all(rest, i <> seen), B.not_f(S.has_label(x, i <> seen), B.or_fi(String.eq(x, i), S.has_label(x, seen), B.str_symf(i, x, B.or_fl(String.eq(i, x), S.has_label(i, rest), n)), B.not_t(S.has_label(x, seen), B.and_l(Bool.not(S.has_label(x, seen)), P.out_all(rest, seen), o)))), out_cons(rest, i, seen, B.and_r(Bool.not(S.has_label(x, seen)), P.out_all(rest, seen), o), B.or_fr(String.eq(i, x), S.has_label(i, rest), n)))
+
+def fresh_step(+i: String, +xs: List<&2, String>, +seen: List<&2, String>, +h: Fresh(i <> xs, seen)) -> B.And<{S.has_label(i, seen) == False{} : Bool}, Fresh(xs, i <> seen)>:
+  match h:
+    case B.both{+d, +o}:
+      B.both{B.not_t(S.has_label(i, seen), B.and_l(Bool.not(S.has_label(i, seen)), P.out_all(xs, seen), o)), B.both{B.and_r(Bool.not(S.has_label(i, xs)), S.distinct(xs), d), out_cons(xs, i, seen, B.and_r(Bool.not(S.has_label(i, seen)), P.out_all(xs, seen), o), B.not_t(S.has_label(i, xs), B.and_l(Bool.not(S.has_label(i, xs)), S.distinct(xs), d)))}}
+
+def fresh_back.go(+i: String, +xs: List<&2, String>, +seen: List<&2, String>, +hu: {S.has_label(i, seen) == False{} : Bool}, +d: {S.distinct(xs) == True{} : Bool}, +o: B.And<{S.has_label(i, xs) == False{} : Bool}, {P.out_all(xs, seen) == True{} : Bool}>) -> Fresh(i <> xs, seen):
+  match o:
+    case B.both{+a, +b}:
+      B.both{B.and_i(Bool.not(S.has_label(i, xs)), S.distinct(xs), B.not_f(S.has_label(i, xs), a), d), B.and_i(Bool.not(S.has_label(i, seen)), P.out_all(xs, seen), B.not_f(S.has_label(i, seen), hu), b)}
+
+def fresh_back(+i: String, +xs: List<&2, String>, +seen: List<&2, String>, +hu: {S.has_label(i, seen) == False{} : Bool}, +h: Fresh(xs, i <> seen)) -> Fresh(i <> xs, seen):
+  match h:
+    case B.both{+d, +o}:
+      fresh_back.go(i, xs, seen, hu, d, P.out_swap(xs, i, seen, o))
+
+def out_nil(+xs: List<&2, String>) -> {P.out_all(xs, Nil{}) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      {==}
+    case x <> rest:
+      out_nil(rest)
