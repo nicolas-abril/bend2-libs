@@ -4,6 +4,7 @@
 byte-words 0.4.0.0
 proof-kit 0.3.0.0
 u64 0.1.0.0
+bignum 0.1.0.0
 posix-at 0.1.0.0
 crc32 0.4.0.0
 deflate 0.4.0.0

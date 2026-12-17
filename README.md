@@ -29,6 +29,7 @@ full check takes up to about 6 GB of memory. Each package's README covers its AP
 | `gralha-byte-words` | `words.bend` | | bytes packed in `Array<U32>`, byte lists (`lists.bend`) and their file effects |
 | `gralha-proof-kit` | `PROOF.bend` | byte-words | generic lemmas (U32 and Nat, bits, bytes, arrays, packed bytes, byte lists) for the proofs below |
 | `gralha-uint64` | `u64.bend` | proof-kit (proofs) | unsigned 64-bit sizes and offsets represented by two U32 words |
+| `gralha-bignum` | `nat.bend` | | arbitrary size naturals and integers on 32-bit limbs: sums, Karatsuba products, Knuth division, gcd, decimal text; needs a compiler with the wide-Nat rule |
 | `gralha-posix-at` | `at.bend` | | native POSIX filesystem calls relative to directory descriptors |
 | `gralha-crc32` | `crc32.bend` | (laws, proofs: byte-words, proof-kit) | CRC-32 in pure Bend (table driven), and as an effect; laws: fast == pure, pure over a packed list or a segment of one is the list fold, the fold over an append, fast keeps its array |
 | `gralha-deflate` | `deflate.bend` | byte-words, u64 (proofs: proof-kit) | DEFLATE encoder (LZ77 + Huffman) and decoder; laws: round trip, batched stream, the stream batch by batch, compress independent of the packing depth, parts per batch |

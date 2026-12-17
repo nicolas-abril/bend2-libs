@@ -1,0 +1,101 @@
+# gralha-bignum
+
+Arbitrary size naturals and integers on 32-bit limbs, in plain Bend.
+
+```python
+import gralha-bignum@0.1.0.0/nat.bend as Nat
+import gralha-bignum@0.1.0.0/int.bend as Int
+import gralha-bignum@0.1.0.0/dec.bend as Dec
+```
+
+It needs a Bend 2 compiler that keeps a `Nat` below 2^64 in one machine
+word when only its low word, a quotient, a remainder or a comparison reads
+it (the wide-Nat rule, nicolas-abril/bend `opt/wide-nat`). A limb product
+`U32.to_nat(a) * U32.to_nat(b) + ...` is such a Nat. A compiler without the
+rule stops with "a Nat past the largest immediate" at the first product past
+2^48.
+
+## Naturals: `nat.bend`
+
+A `Big{a, n}` holds `n` limbs in an `Array<U32>`, least significant first;
+limb `n - 1` is not 0 and zero has `n = 0`. Operations consume their
+operands and work in place on their arrays where there is room. One that
+only reads an operand hands it back beside the result (`r & x`). `clone`
+copies a number.
+
+- making and reading: `zero()`, `from_u32(v)`, `from_nat(v)` (v below 2^64),
+  `from_list(limbs)`, `to_list(x)`, `to_hex(x)`, `size(x)` (limbs),
+  `is_zero(x)`, `low(x)` (the low limb), `clone(x)`
+- order: `cmp(x, y) -> (x & y) & Cmp`
+- sums: `add(x, y)`, `add_to(x, y) -> (x + y) & y`, `sub(x, y)` and
+  `sub_from(x, y)` for y at most x, `diff(x, y) -> |x - y| & (x < y)`
+- one-limb operands: `add_u32`, `sub_u32`, `mul_u32(x, k)`,
+  `addmul_u32(r, x, k) -> (r + x k) & x`, `submul_u32(r, x, k)` (for x k at
+  most r), `lincomb(x, p, y, q) -> (x p + y q) & y` (p + q below 2^32),
+  `divmod_u32(x, d) -> (x / d) & (x mod d)`
+- products: `mul(x, y)`, `sqr(x)`, `sqr_keep(x) -> x^2 & x`
+- division: `divmod(x, y) -> q & r`, `div`, `mod`, and
+  `divmod_by(x, y) -> DivMod{q, r, y}` which hands y back; x / 0 is 0 and
+  x mod 0 is x
+- shifts: `shl(x, b)`, `shr(x, b)` (b bits)
+- `gcd(x, y)` (Euclid's, by divisions)
+
+## Integers: `int.bend`
+
+`Int{neg, m}`: a sign and a `Big` magnitude; zero is never negative.
+`mk(neg, m)`, `from_nat`, `from_u32`, `zero`, `neg`, `abs`, `is_neg`,
+`clone`, `add`, `sub`, `mul`, `mul_u32`, `cmp`, `tdiv(x, y) -> q & r`
+(rounds toward zero, like C and `mpz_tdiv_qr`), `fdiv` (toward minus
+infinity, like Python's `//` and `%`), `show` and `read` (an optional `-`).
+
+## Decimal: `dec.bend`
+
+`show(x) -> String` and `read(s) -> Maybe<Big>` (digits only). Both split
+the number by the powers 10^(9 2^j): show divides by them, read multiplies
+by them, so read is as fast as the products (Karatsuba) allow; show is as
+fast as the divisions, which are schoolbook. Pieces of up to 288 digits go 9
+digits at a time.
+
+## How it runs
+
+`limbs.bend` holds the loops, GMP's mpn layer: `add_n`, `sub_n`, `add_1`,
+`sub_1`, `mul_1`, `addmul_1`, `submul_1`, `lincomb`, `divrem_1`, `lshift`,
+`rshift`, `cmp_n`, `copy`, `neg`, and the schoolbook product. Each is a loop
+over (array, offset, count) runs that answers its arrays and a carry word.
+A multiply loop carries the high word of the last product and an add's
+carry bit apart; the sum of the low word, the high word and the bit is the
+add-with-carry idiom clang compiles to one add-with-carry instruction, off
+the multiply's path.
+
+Products below 32 limbs are schoolbook; above, Karatsuba's (subtractive),
+with an operand at most half the other's size run over the longer one in
+pieces. A product works in one array: the product, then the operands, then
+scratch. Division is Knuth's algorithm D.
+
+## Tests
+
+`tests/check.bend` prints the result of each operation on numbers from a
+xorshift generator (`tests/gen.bend`), up to 3000 limbs; `tests/ref.py`
+prints the same lines from Python's integers:
+
+    bend tests/check.bend -o check.c && cc -O2 check.c -o check
+    ./check | sed '/^$/d' | diff - <(python3 tests/ref.py)
+
+## Laws for later
+
+Not proved yet; each is stated over `val(a, i, n)`, the number a run of
+limbs spells (sum of `a[i + j] 2^(32 j)`):
+
+- `add_n`: `val(a', i, n) + c' 2^(32 n) = val(a, i, n) + val(x, j, n) + c`,
+  and so for `sub_n`, `add_1`, `sub_1` with the borrow on the other side.
+- `addmul_1`: `val(a', i, n) + c' 2^(32 n) = val(a, i, n) + k val(x, j, n)`;
+  `submul_1`, `mul_1` and `lincomb` the same way.
+- `divrem_1`: `val(a, i, n) + r 2^(32 n) = d val(a', i, n) + r'`, `r' < d`.
+- `mul`: `to_nat(mul(x, y)) = to_nat(x) to_nat(y)`, for the schoolbook and
+  the Karatsuba paths alike (the general law, of which the base case and
+  each split are instances).
+- `divmod`: `to_nat(x) = to_nat(q) to_nat(y) + to_nat(r)` and `r < y`, for y
+  not 0.
+- `read(show(x)) = Some{x}`, and `show` has no leading zero.
+- `Int`: `add`, `mul`, `tdiv` and `fdiv` agree with the integer operations on
+  `(neg ? -1 : 1) to_nat(m)`.
