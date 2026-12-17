@@ -1312,3 +1312,98 @@ def pow(+x: F64, +y: F64) -> F64:
         Bool.pick(F64, is_neg(y), div(one(), pow.nat(32n, x, to_u32(neg(y)), one())), pow.nat(32n, x, to_u32(y), one())),
         Bool.pick(F64, Bool.and(bits_eq(y, half()), Bool.not(is_inf(x))), Bool.pick(F64, is_zero(x), zero(False{}), sqrt(x)),
           Bool.pick(F64, is_neg(x), nan(), exp(mul(y, ln(x))))))))
+
+# ---------------------------------------------------------------- remainder
+
+# r - d when r >= d (r < 2d)
+def rem.less(+r: W.W64, +d: W.W64) -> W.W64:
+  Bool.pick(W.W64, W.w_lt(r, d), r, W.w_sub(r, d))
+
+# (r * 2^n) mod d, for r < d
+def rem.loop(n: Nat, +r: W.W64, +d: W.W64) -> W.W64:
+  match n:
+    case 0n:
+      r
+    case 1n+p:
+      rem.loop(p, rem.less(W.w_shl(r, 1), d), d)
+
+def rem.fin(zero_rem: Bool, sign: Bool, e: U32, r: W.W64) -> F64:
+  match zero_rem:
+    case True{}:
+      zero(sign)
+    case False{}:
+      pack_parts(normalize(Parts{sign, e, W.w_shl(r, 10)}))
+
+# (a match: the loop runs only for a >= b in magnitude)
+def rem.parts(below: Bool, +a: F64, s: Bool, ea: U32, +eb: U32, ma: W.W64, +mb: W.W64) -> F64:
+  match below:
+    case True{}:
+      a
+    case False{}:
+      +r = rem.loop(U32.to_nat(U32.sub(ea, eb)), rem.less(ma, mb), mb)
+      rem.fin(W.w_is_zero(r), s, eb, r)
+
+def rem.go(special: Bool, keep: Bool, +a: F64, +b: F64) -> F64:
+  match special:
+    case True{}:
+      nan()
+    case False{}:
+      match keep:
+        case True{}:
+          a
+        case False{}:
+          +pa = normalize(unpack(a))
+          +pb = normalize(unpack(b))
+          rem.parts(W.s_lt(parts_exp(pa), parts_exp(pb)), a, is_neg(a), parts_exp(pa), parts_exp(pb), W.w_shr(parts_sig(pa), 10), W.w_shr(parts_sig(pb), 10))
+
+# a - b * trunc(a / b), exactly (C's fmod): it has a's sign and is below b in
+# magnitude. NaN for an infinite a or a zero b
+def rem(+a: F64, +b: F64) -> F64:
+  rem.go(Bool.or(Bool.or(is_nan(a), is_nan(b)), Bool.or(is_inf(a), is_zero(b))), Bool.or(is_inf(b), is_zero(a)), a, b)
+
+# ---------------------------------------------------------------- against an integer
+
+# the greatest integer not above x, when it has 64 bits
+def floor_i64.of(m: Maybe<&2, W.W64>, negative: Bool) -> Maybe<&2, W.W64>:
+  match m:
+    case None{}:
+      None{}
+    case Some{magnitude}:
+      W.i64_signed(negative, magnitude)
+
+def floor_i64(+x: F64) -> Maybe<&2, W.W64>:
+  floor_i64.of(to_w64(floor(x)), is_neg(x))
+
+def i64_cmp_f64.go(c: Cmp, whole: Bool) -> Cmp:
+  match c:
+    case EQ{}:
+      Bool.pick(Cmp, whole, EQ{}, LT{})
+    case LT{}:
+      LT{}
+    case GT{}:
+      GT{}
+
+def i64_cmp_f64.floor(m: Maybe<&2, W.W64>, n: W.W64, +x: F64) -> Cmp:
+  match m:
+    case None{}:
+      Bool.pick(Cmp, is_neg(x), GT{}, LT{})
+    case Some{f}:
+      i64_cmp_f64.go(W.i64_cmp(n, f), eq(x, floor(x)))
+
+# an integer against a float, exactly (not rounding the integer): as against
+# the float's floor, and before the float when they share it but it is not
+# whole. x is not NaN
+def i64_cmp_f64(n: W.W64, +x: F64) -> Cmp:
+  i64_cmp_f64.floor(floor_i64(x), n, x)
+
+def f64_cmp_i64.of(c: Cmp) -> Cmp:
+  match c:
+    case LT{}:
+      GT{}
+    case EQ{}:
+      EQ{}
+    case GT{}:
+      LT{}
+
+def f64_cmp_i64(+x: F64, n: W.W64) -> Cmp:
+  f64_cmp_i64.of(i64_cmp_f64(n, x))
