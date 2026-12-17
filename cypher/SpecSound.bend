@@ -4,6 +4,7 @@
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
+import ./ExprEval.bend as EE
 import ./PatternEval.bend as PE
 import ./Formal.bend as F
 import ./Spec.bend as S
@@ -269,3 +270,117 @@ def rel_step.a(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +re
 
 def rel_step(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +rel: A.CypherRelationshipValue, +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +kr: B.DIn(A.CypherRelationshipValue, rel, S.rels_of(db)), +iok: I.ItemOk(PE.item_relationship{rho, chi}), +good: I.Good(PE.match_state{row, late, seen, node, path, walk}, db), h: {PE.relationship_at(rho, chi, rel, PE.match_state{row, late, seen, node, path, walk}, db, p) == R.eval_ok{Some{st2}} : ES()}, ih: I.Good(st2, db) -> At(st2, rest, db) -> Sound(H.hit{w2, r}, rest, st2, db, p)) -> SoundAt(H.at_rel{S.step{rel, H.node_of(st2)}} <> w2, PE.item_relationship{rho, chi} <> rest, row, late, seen, node, path, walk, db, r, p):
   rel_step.a(rho, chi, rest, rel, row, late, seen, node, path, walk, st2, w2, r, db, p, g, kr, iok, good, rel_done(PE.follow(rho, True{}, rel, PE.node_id(node), seen, row, late, db, p), chi, rel, seen, path, db, p, st2, h), ih)
+
+# --- The checks left for the complete row ---------------------------------------------------------------
+
+def never_later(+c: PE.CypherPatternCheck, +u: S.Row(), +db: R.CypherDatabase, +p: S.Row(), h: {PE.check_at(c, True{}, u, db, p) == R.eval_ok{PE.verdict_later{}} : K.VD()}) -> Empty:
+  match c:
+    case PE.pattern_check{+over, +e}:
+      C.verdict_never_later(EE.eval(e, db, PE.check_row(over, u), p), h)
+
+def none_later.go(+c: PE.CypherPatternCheck, +rest: PL(), +u: S.Row(), +late: PL(), +db: R.CypherDatabase, +p: S.Row(), +u2: S.Row(), +late2: PL(), vd: K.VD(), hv: {PE.check_at(c, True{}, u, db, p) == vd : K.VD()}, ih: @+lt: PL() -> {PE.checks_pass(rest, True{}, u, lt, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : ER2()} -> {late2 == lt : PL()}, h: {PE.checks_next(vd, c, late, w => PE.checks_pass(rest, True{}, u, w, db, p)) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : ER2()}) -> {late2 == late : PL()}:
+  match vd:
+    case R.eval_error{e}:
+      Empty.absurd({late2 == late : PL()}, B.no(Equal.cong(ER2(), Bool, v => K.got(v), R.eval_error{e}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
+    case R.eval_ok{PE.verdict_false{}}:
+      Empty.absurd({late2 == late : PL()}, B.no(Equal.cong(ER2(), Bool, v => K.got(v), R.eval_ok{None{}}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
+    case R.eval_ok{PE.verdict_true{}}:
+      ih(late, h)
+    case R.eval_ok{PE.verdict_later{}}:
+      Empty.absurd({late2 == late : PL()}, never_later(c, u, db, p, hv))
+
+# a complete row leaves nothing for later
+def none_later(cs: PL(), +u: S.Row(), +late: PL(), +db: R.CypherDatabase, +p: S.Row(), +u2: S.Row(), +late2: PL(), h: {PE.checks_pass(cs, True{}, u, late, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : ER2()}) -> {late2 == late : PL()}:
+  match cs:
+    case Nil{}:
+      Equal.sym(PL(), late, late2, K.late_same(u, late, u2, late2, h))
+    case +c <> +rest:
+      none_later.go(c, rest, u, late, db, p, u2, late2, PE.check_at(c, True{}, u, db, p), {==}, +lt => b => none_later(rest, u, lt, db, p, u2, late2, b), h)
+
+def nil_hold(+late: PL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), -late2: PL(), e: {late2 == Nil{} : PL()}) -> K.AllHold(late2, db, r, p):
+  %Equal.sym(PL(), late2, Nil{}, e) : K.AllHold(_, db, r, p)
+  Unit{}
+
+def nil_grows(+row: S.Row(), +u2: S.Row(), e: {row == u2 : S.Row()}) -> K.Grows(True{}, row, u2):
+  %e : K.Grows(True{}, row, _)
+  B.both{B.agree_self(S.dom(row), row), B.inr{B.all_self(S.dom(row))}}
+
+def nil_agree(+row: S.Row(), +u2: S.Row(), e: {row == u2 : S.Row()}) -> B.Agree(S.dom(row), row, u2):
+  %e : B.Agree(S.dom(row), row, _)
+  B.agree_self(S.dom(row), row)
+
+def nil_names(+row: S.Row(), +u2: S.Row(), e: {row == u2 : S.Row()}) -> {S.labels_in(S.dom(u2), List.append(&2, String, S.dom(row), Nil{})) == True{} : Bool}:
+  %e : {S.labels_in(S.dom(_), List.append(&2, String, S.dom(row), Nil{})) == True{} : Bool}
+  B.all_app_l(S.dom(row), S.dom(row), Nil{}, B.all_self(S.dom(row)))
+
+def nil_step.c(+row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +p: S.Row(), +u2: S.Row(), +e: {row == u2 : S.Row()}, h: B.And<Unit, K.AllHold(late, db, u2, p)>) -> SoundAt(Nil{}, Nil{}, row, late, seen, node, path, walk, db, u2, p):
+  match h:
+    case B.both{_, hl}:
+      B.both{B.both{nil_agree(row, u2, e), hl}, B.both{Unit{}, nil_names(row, u2, e)}}
+
+def nil_step.b(+row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +p: S.Row(), +u2: S.Row(), +late2: PL(), +pl: K.Plains(late), +eq: {PE.checks_pass(late, True{}, row, Nil{}, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : ER2()}, k: B.And<{row == u2 : S.Row()}, K.Plains(late2)>) -> SoundAt(Nil{}, Nil{}, row, late, seen, node, path, walk, db, u2, p):
+  match k:
+    case B.both{+e, _}:
+      nil_step.c(row, late, seen, node, path, walk, db, p, u2, e, K.keep_true(late, True{}, row, Nil{}, db, p, u2, late2, u2, pl, nil_grows(row, u2, e), nil_hold(late, db, u2, p, late2, none_later(late, row, Nil{}, db, p, u2, late2, eq)), eq))
+
+def nil_step.d(+row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +p: S.Row(), -x: H.Hit, +u2: S.Row(), at: {x == H.hit{Nil{}, u2} : H.Hit}, s: SoundAt(Nil{}, Nil{}, row, late, seen, node, path, walk, db, u2, p)) -> Sound(x, Nil{}, PE.match_state{row, late, seen, node, path, walk}, db, p):
+  %Equal.sym(H.Hit, x, H.hit{Nil{}, u2}, at) : Sound(_, Nil{}, PE.match_state{row, late, seen, node, path, walk}, db, p)
+  s
+
+# --- The end of a part ---------------------------------------------------------------------------------------
+
+type EndIs<-name: Maybe<&2, String>, -row: S.Row(), -late: PL(), -seen: List<&2, String>, -node: A.CypherNodeValue, -path: VL(), -walk: RL(), -st2: PE.CypherMatchState> is Data:
+  end_is{u1: S.Row(), eqb: {PE.bind_consistent(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row) == Some{u1} : N.MR()}, st: {st2 == PE.match_state{u1, late, seen, node, path, walk} : PE.CypherMatchState}}
+
+def nil_step.a(+row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +p: S.Row(), +x: H.Hit, +pl: K.Plains(late), li: I.LastIn<PE.checks_pass(late, True{}, row, Nil{}, db, p), x>) -> Sound(x, Nil{}, PE.match_state{row, late, seen, node, path, walk}, db, p):
+  match li:
+    case I.last_in{+u2, +late2, +eq, +at}:
+      nil_step.d(row, late, seen, node, path, walk, db, p, x, u2, at, nil_step.b(row, late, seen, node, path, walk, db, p, u2, late2, pl, eq, K.keep_row(late, True{}, row, Nil{}, db, p, u2, late2, pl, Unit{}, eq)))
+
+def end_named(b: N.MR(), -name: Maybe<&2, String>, +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, hb: {PE.bind_consistent(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row) == b : N.MR()}, h: {PE.part_named(b, late, seen, node, path, walk) == Some{st2} : MS()}) -> EndIs<name, row, late, seen, node, path, walk, st2>:
+  match b:
+    case None{}:
+      Empty.absurd(EndIs<name, row, late, seen, node, path, walk, st2>, B.none_some(PE.CypherMatchState, st2, h))
+    case Some{u1}:
+      end_is{u1, hb, Equal.sym(PE.CypherMatchState, PE.match_state{u1, late, seen, node, path, walk}, st2, B.some_inj(PE.CypherMatchState, PE.match_state{u1, late, seen, node, path, walk}, st2, h))}
+
+def end_is(name: Maybe<&2, String>, +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, h: {PE.part_end(name, PE.match_state{row, late, seen, node, path, walk}) == Some{st2} : MS()}) -> EndIs<name, row, late, seen, node, path, walk, st2>:
+  match name:
+    case None{}:
+      end_is{row, {==}, Equal.sym(PE.CypherMatchState, PE.match_state{row, late, seen, node, path, walk}, st2, B.some_inj(PE.CypherMatchState, PE.match_state{row, late, seen, node, path, walk}, st2, h))}
+    case Some{+a}:
+      end_named(PE.bind_consistent(Some{a}, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row), Some{a}, row, late, seen, node, path, walk, st2, {==}, h)
+
+def at_end(+node: A.CypherNodeValue, +path: VL(), +db: R.CypherDatabase, +name: Maybe<&2, String>, +rest: IL(), h: B.Alt<B.And<{path == Nil{} : VL()}, {starts(PE.item_end{name} <> rest) == True{} : Bool}>, B.DIn(A.CypherNodeValue, node, S.nodes_of(db))>) -> B.DIn(A.CypherNodeValue, node, S.nodes_of(db)):
+  match h:
+    case B.inr{k}:
+      k
+    case B.inl{B.both{_, e}}:
+      Empty.absurd(B.DIn(A.CypherNodeValue, node, S.nodes_of(db)), B.no(e))
+
+def end_step.c(+name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +u1: S.Row(), +hl: K.AllHold(late, db, r, p), +fit: I.Fit(w2, rest, node, path, seen, walk, db, r, p), +lab: {S.labels_in(S.dom(r), List.append(&2, String, S.dom(row), S.maybe_name(name, I.items_names(rest)))) == True{} : Bool}, bb: B.And<B.Agree(S.dom(row), row, r), N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, r)>) -> SoundAt(H.at_end{} <> w2, PE.item_end{name} <> rest, row, late, seen, node, path, walk, db, r, p):
+  match bb:
+    case B.both{+s0, +nm}:
+      B.both{B.both{s0, hl}, B.both{B.both{nm, fit}, lab}}
+
+def end_step.b(+name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +u1: S.Row(), +b: N.Bound<name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1>, s: SoundAt(w2, rest, u1, late, seen, node, path, walk, db, r, p)) -> SoundAt(H.at_end{} <> w2, PE.item_end{name} <> rest, row, late, seen, node, path, walk, db, r, p):
+  match s:
+    case B.both{B.both{+s1, +hl}, B.both{+fit, +lab}}:
+      end_step.c(name, rest, row, late, seen, node, path, walk, st2, w2, r, db, p, g, u1, hl, fit, B.all_trans(S.dom(r), List.append(&2, String, S.dom(u1), I.items_names(rest)), List.append(&2, String, S.dom(row), S.maybe_name(name, I.items_names(rest))), lab, N.bound_in(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1, I.items_names(rest), b)), N.bound_back(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1, r, b, s1))
+
+def end_ent(+db: R.CypherDatabase, +path: VL(), +kp: G.Known(db, A.cypher_path{path}), +ep: {G.is_entity(A.cypher_path{path}) == True{} : Bool}) -> {G.is_entity(A.cypher_path{List.reverse(&2, A.CypherValue, path)}) == True{} : Bool}:
+  B.snd(G.Known(db, A.cypher_path{List.reverse(&2, A.CypherValue, path)}), {G.is_entity(A.cypher_path{List.reverse(&2, A.CypherValue, path)}) == True{} : Bool}, I.fine_rev(db, path, Nil{}, B.both{kp, ep}, B.both{Unit{}, {==}}))
+
+def end_path(+db: R.CypherDatabase, +path: VL(), +kp: G.Known(db, A.cypher_path{path}), +ep: {G.is_entity(A.cypher_path{path}) == True{} : Bool}) -> G.Known(db, A.cypher_path{List.reverse(&2, A.CypherValue, path)}):
+  B.fst(G.Known(db, A.cypher_path{List.reverse(&2, A.CypherValue, path)}), {G.is_entity(A.cypher_path{List.reverse(&2, A.CypherValue, path)}) == True{} : Bool}, I.fine_rev(db, path, Nil{}, B.both{kp, ep}, B.both{Unit{}, {==}}))
+
+def end_step.d(+name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +u1: S.Row(), +k: N.Knows(db, row), +pl: K.Plains(late), +kp: G.Known(db, A.cypher_path{path}), +ep: {G.is_entity(A.cypher_path{path}) == True{} : Bool}, +wk: I.walk_known(db, walk), +at: At(PE.match_state{row, late, seen, node, path, walk}, PE.item_end{name} <> rest, db), +st: {st2 == PE.match_state{u1, late, seen, node, path, walk} : PE.CypherMatchState}, +b: N.Bound<name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1>, ih: I.Good(st2, db) -> At(st2, rest, db) -> Sound(H.hit{w2, r}, rest, st2, db, p)) -> SoundAt(H.at_end{} <> w2, PE.item_end{name} <> rest, row, late, seen, node, path, walk, db, r, p):
+  end_step.b(name, rest, row, late, seen, node, path, walk, st2, w2, r, db, p, g, u1, b, sound_st(H.hit{w2, r}, rest, st2, PE.match_state{u1, late, seen, node, path, walk}, db, p, st, ih(good_st(st2, PE.match_state{u1, late, seen, node, path, walk}, db, st, B.both{N.bound_knows(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1, db, k, end_path(db, path, kp, ep), b), B.both{pl, B.both{kp, B.both{ep, wk}}}}), at_st(st2, PE.match_state{u1, late, seen, node, path, walk}, rest, db, st, B.inr{at_end(node, path, db, name, rest, at)}))))
+
+def end_step.a(+name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +good: I.Good(PE.match_state{row, late, seen, node, path, walk}, db), +at: At(PE.match_state{row, late, seen, node, path, walk}, PE.item_end{name} <> rest, db), ei: EndIs<name, row, late, seen, node, path, walk, st2>, ih: I.Good(st2, db) -> At(st2, rest, db) -> Sound(H.hit{w2, r}, rest, st2, db, p)) -> SoundAt(H.at_end{} <> w2, PE.item_end{name} <> rest, row, late, seen, node, path, walk, db, r, p):
+  match good ei:
+    case B.both{+k, B.both{+pl, B.both{+kp, B.both{+ep, +wk}}}} end_is{+u1, +eqb, +st}:
+      end_step.d(name, rest, row, late, seen, node, path, walk, st2, w2, r, db, p, g, u1, k, pl, kp, ep, wk, at, st, N.bound_of(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, row, u1, db, g, k, end_path(db, path, kp, ep), end_ent(db, path, kp, ep), eqb), ih)
+
+def end_step(+name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +st2: PE.CypherMatchState, +w2: List<&2, H.Place>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +good: I.Good(PE.match_state{row, late, seen, node, path, walk}, db), +at: At(PE.match_state{row, late, seen, node, path, walk}, PE.item_end{name} <> rest, db), h: {PE.part_end(name, PE.match_state{row, late, seen, node, path, walk}) == Some{st2} : MS()}, ih: I.Good(st2, db) -> At(st2, rest, db) -> Sound(H.hit{w2, r}, rest, st2, db, p)) -> SoundAt(H.at_end{} <> w2, PE.item_end{name} <> rest, row, late, seen, node, path, walk, db, r, p):
+  end_step.a(name, rest, row, late, seen, node, path, walk, st2, w2, r, db, p, g, good, at, end_is(name, row, late, seen, node, path, walk, st2, h), ih)
