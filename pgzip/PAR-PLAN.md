@@ -421,14 +421,52 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     taken over from lac's sm0 (array 0, window w, CRC/count of D), given
     KH: the first job's key is where the chain stands; ACH: lhit2's AR from
     FULT's chain).
-    Left: JR1 over ja_loop (the first job's key KH and AR per region, MT at
-    each next key from the previous region's end; ch_res's list
-    ju_list(res_tree(..)) as jrv/jrg), the window substitution (FULT's
-    ghost window os ++ WJ against RM's os: WJ depends only on packr and
-    length; TW for SPGK's hT0), outputs via lround's PUT; the rounds'
-    measure and ch_rounds/chain, and the views' facts from step 11 (HY of
-    each view, stop = 8 inb of the next, inb - base <= N, the 1027 bytes,
-    EOK, ck_b < N for MTK's hbn).
+    lkh.bend (KG/KP/KB: res1 keeps a job's key, for any Po and CRC pair;
+    KHX: the first of a region's jobs jrv(z, Con{JX, jl}, rest) stands at
+    lja's JL's key0, so ACH's KH comes from the region's own JL; ACF:
+    lhit2's ACR fed to ACH, the first region's jobs taken over from FULT's
+    chain). ljr1.bend (ja_loop and ch_res over a run of regions, as data:
+    Rg{jl, jx} a region's jobs, acc(rs) the jobs as ja_loop keeps them,
+    jalln(z, rs, tail) a jrv per region in order; HT: good regions Hr
+    (lft's gsx records) taken in turn, each step's equation (JR1's at rest
+    [], flag True) a field; JLOOP folds them; STF/LOOPF/CLF: with the flag False
+    every region goes to the rest; MISS: a region not taken puts the flag
+    down; JLS/CHR: ch_res's list ju_list(res_tree(jt_tree(32n, ..))) is
+    jalln (lja's TREE, the job count below 2^32 a hypothesis); RUNM (a
+    miss ends the run), RUNL (the last region leaves the flag False),
+    RUNE (no region left): ch_res after ja_loop is cr_of(ac_list(jalln
+    ..)) with the rest in order). lmt4.bend (MTKP, MTSP, H32P: MTK/MTS with
+    the window's size p a parameter and 2^15 as p2(e15), e15 == 15n, so
+    no closed 2^15 is in their contexts: see "Checker note" below).
+    Left: each hit region's JR1 step from SPGK at its key (MT at each next
+    key from the previous region's end, in the next view; JR1's T2/xq/xh
+    give HT's fields), ac_list over jalln: ACF for the first region, then
+    lhit2's AR for each next one from fin(s, out, crx(..)) read as an Sm
+    (a chain whose window is the region's array y, BA(e1, y, os)), the
+    window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
+    depends only on packr and length; TW for SPGK's hT0; after ch_res the
+    chain's window is A(y), while RI is over packr windows), outputs via
+    lround's PUT; the rounds' measure and ch_rounds/chain, and the views'
+    facts from step 11 (HY of each view, stop = 8 inb of the next, inb -
+    base <= N, the 1027 bytes, EOK, ck_b < N for MTK's hbn, the job count
+    for JLS).
+    **Checker note (mutants).** The stock checker prints an error with its
+    expected/observed types and every hypothesis in scope in strong normal
+    form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
+    U32.to_nat(C.hist()) or S.p2(15n) normalizes to a unary numeral 32768
+    deep, so ANY error in a def with such a hypothesis (even erased, even
+    behind a Data-valued def) overflows the stack (term_higher) instead of
+    being reported. Measured on one-line probes: {S.p2(15n) == Q},
+    {U32.to_nat(32768) == Q}, {U32.to_nat(C.hist()) == Q} overflow;
+    {p == 32768 : U32}, {S.p2(e15) == Q} with {e15 == 15n}, Ws.INV(..) and
+    lgr's MT/EV (Data types) report normally. So new lemmas take 2^15 as
+    p2(e15) (lmt4's Q15 turns it back where a callee needs p2(15n)), the
+    window size as a variable word p with U32.to_nat(p) == Q (H32P proves
+    it from p == A.pow(e) with no literal), 2^32 as P2(e32) with e32 ==
+    32n (ljr1), the history's size as a word hw with C.hist() == hw (lkh's
+    ACF). A mutant that changes the
+    numeral itself (H32's 32768 -> 32767, or 2^15 -> 2^14) cannot be
+    reported by this checker: both sides normalize to deep numerals.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
