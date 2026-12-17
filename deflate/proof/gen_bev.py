@@ -6,6 +6,15 @@
 import os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 E2 = open(os.path.join(HERE, "entile2.bend")).read()
+# entile2's FR ends in the last chunk's pad fact Et.pl(True{}, Pd) since
+# cd5f3ee; FRf states Et.pl(fin, Pd) third instead, so take FR / FIN1 / JOIN2
+# without that fact (as entile2 had them before cd5f3ee).
+for a, b in [("Sigma<&2, &2, {Dc.isnilF(fs) == False{} : Bool}, _ => {Et.pl(True{}, Pd) == True{} : Bool}>>>>>>", "{Dc.isnilF(fs) == False{} : Bool}>>>>>"),
+             ("(hw, (hne, hp))))))", "(hw, hne)))))"),
+             (", +hp2: {Et.pl(True{}, Pd2) == True{} : Bool})", ")"),
+             ("(El.ne.fapp(f1, f2, hne1), hp2))))))", "El.ne.fapp(f1, f2, hne1))))))")]:
+    assert E2.count(a) == 1, a
+    E2 = E2.replace(a, b)
 
 def get(name):
     i = E2.index("\ndef " + name + "(") + 1
