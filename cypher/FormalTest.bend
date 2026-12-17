@@ -166,7 +166,7 @@ def each(es: List<&2, A.CypherExpr>, +t: Tally, +at: String, +i: U32) -> IO(Tall
       IO.pure(Tally, t)
     case +e <> rest:
       tally{+c, +u, +w} = t
-      +m : O.Outcome = F.meaning(~F.rows_found, e, graph(), Nil{}, [R.cypher_binding{"p", A.int(5)}])
+      +m : O.Outcome = F.meaning_here(e, graph(), Nil{}, [R.cypher_binding{"p", A.int(5)}])
       +g : O.Outcome = O.told(PX.eval_expression(e, graph(), Nil{}, [R.cypher_binding{"p", A.int(5)}]))
       +ok : Bool = same(m, g)
       IO.bind(Unit, Tally, report(w, ok, at ++ " form " ++ U32.show(i), m, g), _ => each(rest, tally{U32.add(c, 1), U32.add(u, is_undefined(m)), Bool.pick(U32, ok, w, U32.add(w, 1))}, at, U32.add(i, 1)))

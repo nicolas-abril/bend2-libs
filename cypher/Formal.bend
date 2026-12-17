@@ -278,7 +278,7 @@ def one_of(+label: String, labels: List<&2, String>) -> Bool:
     case Nil{}:
       False{}
     case other <> rest:
-      Bool.or(String.eq(other, label), one_of(label, rest))
+      Bool.pick(Bool, String.eq(other, label), True{}, one_of(label, rest))
 
 # v:label: whether the node has the label, or the relationship the type (Graph5)
 def v_label(v: A.CypherValue, +label: String) -> O.Outcome:
@@ -362,7 +362,7 @@ def has_key(+k: String, entries: List<&2, A.CypherMapEntry>) -> Bool:
     case Nil{}:
       False{}
     case A.cypher_map_entry{key, _} <> rest:
-      Bool.or(String.eq(k, key), has_key(k, rest))
+      Bool.pick(Bool, String.eq(k, key), True{}, has_key(k, rest))
 
 # a map literal's entries: of a repeated key, only the last one is kept (the
 # paper)
@@ -774,16 +774,13 @@ def meaning(
 # --- For the clauses' semantics (Spec.bend) --------------------------------------------
 # With the matcher's answer to patterns, and no subqueries
 
-def rows_found.in(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +u: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  PX.ask_rows(db, params, ask, u, q => PX.no_subquery_hook(db, params, q, u))
-
-def rows_found(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, ask: E.CypherAsk, u: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
-  rows_found.in(db, params, ask, u)
+def meaning_here(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>) -> O.Outcome:
+  meaning(~(+d => +p => a => +r => PX.ask_rows(d, p, a, r, q => PX.no_subquery_hook(d, p, q, r))), e, db, u, params)
 
 # the value, where the expression has one
 def value(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
-  O.value_of(meaning(~rows_found, e, db, u, params))
+  O.value_of(meaning_here(e, db, u, params))
 
 # a condition's truth value, true, false or null
 def truth(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
-  O.value_of(O.on(meaning(~rows_found, e, db, u, params), a_truth))
+  O.value_of(O.on(meaning_here(e, db, u, params), a_truth))

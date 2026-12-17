@@ -490,20 +490,19 @@ def cmp_keys(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>) -> Cypher
     case _ _:
       cmp3_order{EQ{}}
 
-# what decides two maps before their values: a null value makes them
-# incomparable, then the sizes, then the sorted keys
-def cmp_map_head(+xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
+# two maps without nulls, before their values: the sizes, then the sorted keys
+def cmp_map_keys(xs: List<&2, A.CypherMapEntry>, ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
   +sx = cmp_entries_sort(xs)
   +sy = cmp_entries_sort(ys)
-  Bool.pick(
-    CypherCmp3,
-    Bool.or(cmp_map_has_null(xs), cmp_map_has_null(ys)),
-    cmp3_null{},
-    cmp3_or(
-      cmp3_order{R.runtime_u32_compare(R.runtime_list_length(A.CypherMapEntry, sx), R.runtime_list_length(A.CypherMapEntry, sy))},
-      cmp_keys(cmp_entry_keys(sx), cmp_entry_keys(sy))
-    )
+  cmp3_or(
+    cmp3_order{R.runtime_u32_compare(R.runtime_list_length(A.CypherMapEntry, sx), R.runtime_list_length(A.CypherMapEntry, sy))},
+    cmp_keys(cmp_entry_keys(sx), cmp_entry_keys(sy))
   )
+
+# what decides two maps before their values: a null value makes them
+# incomparable
+def cmp_map_head(+xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
+  Bool.pick(CypherCmp3, Bool.or(cmp_map_has_null(xs), cmp_map_has_null(ys)), cmp3_null{}, cmp_map_keys(xs, ys))
 
 def cmp_count_less(+key: String, entries: List<&2, A.CypherMapEntry>, +n: U32) -> U32:
   match entries:
@@ -996,19 +995,20 @@ def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.Cyphe
     case _:
       R.eval_ok{value_or_null(T.temporal_property(value, name))}
 
-# items[n]: from the end for a negative n; null outside the list (an index past
-# 32 bits is outside every list)
-def index_items(+items: List<&2, A.CypherValue>, +negative: Bool, magnitude: W.W64) -> A.CypherValue:
-  match magnitude:
-    case W.W64{high, +low}:
+# items[n], n by its sign and magnitude: from the end for a negative n; null
+# outside the list (an index past 32 bits is outside every list)
+def index_items(negative: Bool, +items: List<&2, A.CypherValue>, magnitude: W.W64) -> A.CypherValue:
+  match negative magnitude:
+    case True{} W.W64{high, +low}:
       +length = R.runtime_list_length(A.CypherValue, items)
-      +position = Bool.pick(U32, negative, U32.sub(length, low), low)
       Bool.pick(
         A.CypherValue,
-        Bool.and(U32.is_zero(high), Bool.not(Bool.and(negative, U32.is_gt(low, length)))),
-        value_or_null(R.runtime_list_get(A.CypherValue, items, position)),
+        Bool.and(U32.is_zero(high), Bool.not(U32.is_gt(low, length))),
+        value_or_null(R.runtime_list_get(A.CypherValue, items, U32.sub(length, low))),
         A.cypher_null{}
       )
+    case False{} W.W64{high, low}:
+      Bool.pick(A.CypherValue, U32.is_zero(high), value_or_null(R.runtime_list_get(A.CypherValue, items, low)), A.cypher_null{})
 
 def apply_index(
   +index: A.CypherValue,
@@ -1020,7 +1020,7 @@ def apply_index(
     case _ A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
     case A.cypher_integer{+n} A.cypher_list{items}:
-      R.eval_ok{index_items(items, W.i64_is_neg(n), W.i64_abs(n))}
+      R.eval_ok{index_items(W.i64_is_neg(n), items, W.i64_abs(n))}
     case A.cypher_integer{_} _:
       R.type_error("list", base)
     case _ A.cypher_list{_}:
@@ -2809,30 +2809,39 @@ def finish_slice_bound(
     case +other:
       R.type_error("list", other)
 
-# the AND / OR short circuit on a left operand's result; otherwise next
-# evaluates the right operand
+# AND and OR on their left operand's result: false AND _ is false and true OR _
+# is true, without the right operand; otherwise next evaluates it
+def and_left(result: R.CypherEval<A.CypherValue>, next: A.CypherValue -> R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      R.eval_ok{A.cypher_bool{False{}}}
+    case R.eval_ok{value}:
+      next(value)
+
+def or_left(result: R.CypherEval<A.CypherValue>, next: A.CypherValue -> R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      R.eval_ok{A.cypher_bool{True{}}}
+    case R.eval_ok{value}:
+      next(value)
+
+# a binary operator's left operand's result; next evaluates the right operand
 def binary_left(
   result: R.CypherEval<A.CypherValue>,
   op: A.CypherBinaryOp,
   next: A.CypherValue -> R.CypherEval<A.CypherValue>
 ) -> R.CypherEval<A.CypherValue>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{A.cypher_bool{True{}}}:
-      match op:
-        case A.binary_or{}:
-          R.eval_ok{A.cypher_bool{True{}}}
-        case _:
-          next(A.cypher_bool{True{}})
-    case R.eval_ok{A.cypher_bool{False{}}}:
-      match op:
-        case A.binary_and{}:
-          R.eval_ok{A.cypher_bool{False{}}}
-        case _:
-          next(A.cypher_bool{False{}})
-    case R.eval_ok{value}:
-      next(value)
+  match op:
+    case A.binary_and{}:
+      and_left(result, next)
+    case A.binary_or{}:
+      or_left(result, next)
+    case _:
+      R.eval_bind(A.CypherValue, A.CypherValue, result, next)
 
 # whether an optional part is written
 def is_given(m: Maybe<&2, A.CypherExpr>) -> Bool:
@@ -2875,18 +2884,23 @@ def slice_after(
     )
   )
 
+def case_truth(when: A.CypherValue) -> R.CypherEval<Bool>:
+  match when:
+    case A.cypher_bool{flag}:
+      R.eval_ok{flag}
+    case A.cypher_null{}:
+      R.eval_ok{False{}}
+    case other:
+      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+
 # a branch is taken when its WHEN equals the input (= is true), or in a CASE
 # without input when it is true
 def case_matches(mode: CypherEvalMode, when: A.CypherValue) -> R.CypherEval<Bool>:
-  match mode when:
-    case eval_case{value} _:
+  match mode:
+    case eval_case{value}:
       R.eval_ok{ternary_is_true(ternary_eq(value, when))}
-    case _ A.cypher_bool{flag}:
-      R.eval_ok{flag}
-    case _ A.cypher_null{}:
-      R.eval_ok{False{}}
-    case _ other:
-      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+    case _:
+      case_truth(when)
 
 # a CASE branch's verdict: its THEN when it matched, else the next branches
 def case_next(
@@ -2949,6 +2963,22 @@ def reduce_done(last: R.CypherEval<Maybe<&2, A.CypherValue>>) -> R.CypherEval<A.
     case R.eval_ok{Some{value}}:
       R.eval_ok{value}
 
+def loop_where.of(
+  result: R.CypherEval<A.CypherValue>,
+  value: Unit -> R.CypherEval<Maybe<&2, A.CypherValue>>
+) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      value(Unit{})
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{other}:
+      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+
 # a comprehension's WHERE on a row: its value is kept when true, filtered out
 # when false or null. An absent WHERE (given False{}) keeps every row
 def loop_where(
@@ -2956,19 +2986,11 @@ def loop_where(
   result: R.CypherEval<A.CypherValue>,
   value: Unit -> R.CypherEval<Maybe<&2, A.CypherValue>>
 ) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
-  match given result:
-    case False{} _:
+  match given:
+    case False{}:
       value(Unit{})
-    case _ R.eval_error{error}:
-      R.eval_error{error}
-    case _ R.eval_ok{A.cypher_bool{True{}}}:
-      value(Unit{})
-    case _ R.eval_ok{A.cypher_bool{False{}}}:
-      R.eval_ok{None{}}
-    case _ R.eval_ok{A.cypher_null{}}:
-      R.eval_ok{None{}}
-    case _ R.eval_ok{other}:
-      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+    case True{}:
+      loop_where.of(result, value)
 
 # a quantifier's predicate on a row: true, false or null
 def loop_truth(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
@@ -3007,17 +3029,49 @@ def loop_over(
     case R.eval_ok{other}:
       R.type_error("list", other)
 
-# a quantifier's value from the list of its predicate's truths
+def has_true(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{True{}} <> _:
+      True{}
+    case _ <> rest:
+      has_true(rest)
+
+def has_false(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{False{}} <> _:
+      True{}
+    case _ <> rest:
+      has_false(rest)
+
+def has_two_true(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{True{}} <> rest:
+      has_true(rest)
+    case _ <> rest:
+      has_two_true(rest)
+
+# the answer when first holds (a), when second does (null), else b
+def three_way(first: Bool, a: Bool, second: Bool, b: Bool) -> A.CypherValue:
+  Bool.pick(A.CypherValue, first, A.cypher_bool{a}, Bool.pick(A.CypherValue, second, A.cypher_null{}, A.cypher_bool{b}))
+
+# a quantifier's value from the list of its predicate's truths (each true, false
+# or null): a null may be true or false, so it decides only when the others do not
 def quantified(truths: R.CypherEval<A.CypherValue>, kind: A.CypherQuantifierKind) -> R.CypherEval<A.CypherValue>:
   match truths kind:
-    case R.eval_ok{A.cypher_list{values}} A.quantifier_all{}:
-      all_values(values)
-    case R.eval_ok{A.cypher_list{values}} A.quantifier_any{}:
-      any_values(values)
-    case R.eval_ok{A.cypher_list{values}} A.quantifier_none{}:
-      none_values(values)
-    case R.eval_ok{A.cypher_list{values}} A.quantifier_single{}:
-      single_values(values)
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_all{}:
+      R.eval_ok{three_way(has_false(values), False{}, values_have_null(values), True{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_any{}:
+      R.eval_ok{three_way(has_true(values), True{}, values_have_null(values), False{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_none{}:
+      R.eval_ok{three_way(has_true(values), False{}, values_have_null(values), True{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_single{}:
+      R.eval_ok{three_way(has_two_true(values), False{}, values_have_null(values), has_true(values))}
     case other _:
       other
 

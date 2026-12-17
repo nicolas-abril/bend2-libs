@@ -66,5 +66,5 @@ law complete:
   for db: R.CypherDatabase
   for u: List<&2, R.CypherBinding>
   for params: List<&2, R.CypherBinding>
-  for h: {O.is_defined(F.meaning(~F.rows_found, e, db, u, params)) == True{} : Bool}
-  {O.told(PX.eval_expression(e, db, u, params)) == F.meaning(~F.rows_found, e, db, u, params) : O.Outcome}
+  for h: {O.is_defined(F.meaning_here(e, db, u, params)) == True{} : Bool}
+  {O.told(PX.eval_expression(e, db, u, params)) == F.meaning_here(e, db, u, params) : O.Outcome}
