@@ -709,6 +709,30 @@ Kraft via hvalid, 286/287 and 30/31 rejected), stored blocks, Codes. S4:
 fsym/floop inverted (fast loop on any input, mb <= pos). S5: Wd.run /
 drive / dstep to S.Inflate, then window_sound.
 
+S4 (xsd 9), done so far: the token inversion. sf1: k < 32 bits of any view
+as a U32 (ub, UBS: V = bitsn(k, ub(k, V)) ++ dpb(k, V)). sf2's TIW: any
+48 + j bits under a block's two valid tables (tbv) begin with a valid
+token with j bits or more after it (ILit with tkL, IEnd, ICopy with tkC on
+the window, tkx, the member-floor compare passed and the copy within the
+member's Mn bytes) or with BW: no code (sv1's gp on ub(15, V)), a symbol
+286/287, 284 with extra bits 31, or a length whose distance is no code, a
+symbol 30/31, or fails the floor compare (DFar). Hypotheses: pos =
+|window|, |window| = Mn + mfl, pos < 2^31 (from the room bound). Plan for
+the rest: (G2) STT at 1 + p with view V and BW -> the loop's result is
+code_stepc (S) or dist_symc(huf_rdec(..)) (S3) on a plain reader, by
+the fast table's miss entries (sv2 FMISS), LMISS for 16385 and bit 13
+(284), E24/UGE and the floor compare for distances: this is where the
+2^17, 2^24 and floor mutants become rejections; (G3) the loop over STT by
+TIW + LT.S / EF.S / CT.S / NIL with |V| >= 128 + 48p; (G4) xsd 8's CSD
+(and an S3 analogue) taken once as a function parameter at the slow exit,
+its token branches refuted by code uniqueness (su1 sym.core) against BW.
+Checker lessons from sf2: a literal power on one side and a computed
+power on the other (double(P2(31n)) vs up(32n, 1n), Nat.add(32770n, x) vs
+1n+Nat.add(32769n, x)) overflows the stack: keep the exponent abstract in
+a small lemma (sf2's SUMK, U32P) so call sites match syntactically; bind
+DC's (and any case's) fields with + (case V1.DSym{+s, ..}); a
+non-+ binder of a walk-typed field overflowed term_higher.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
