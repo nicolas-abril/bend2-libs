@@ -184,6 +184,8 @@ def flat_segs(+segs: List<&2, A.CypherRelationshipSegment>, +ss: List<&2, SL()>,
   match segs ss:
     case A.cypher_relationship_segment{+rho, _} <> more s <> sr:
       seg_place(rho, s) <> flat_segs(more, sr, rest)
+    case Nil{} _ <> _:
+      H.at_end{} <> H.at_end{} <> rest
     case _ _:
       rest
 
@@ -215,6 +217,8 @@ def flatten(+parts: List<&2, A.CypherPatternPart>, +ws: List<&2, S.Path>) -> WL(
   match parts ws:
     case part <> more S.path{+n, +ss} <> wr:
       H.at_node{n} <> flat_segs(chain_segs(part_chain(part)), ss, H.at_end{} <> flatten(more, wr))
+    case Nil{} _ <> _:
+      [H.at_end{}]
     case _ _:
       Nil{}
 
@@ -425,7 +429,7 @@ def parts_to(+parts: List<&2, A.CypherPatternPart>, +ws: List<&2, S.Path>, +a: N
     case Nil{} Nil{}:
       Unit{}
     case Nil{} +x <> +y:
-      Empty.absurd(I.Fit(Nil{}, Nil{}, a, acc, seen, Nil{}, db, r, p), h)
+      Empty.absurd(I.Fit([H.at_end{}], Nil{}, a, acc, seen, Nil{}, db, r, p), h)
     case +x <> +y Nil{}:
       Empty.absurd(I.Fit(flatten(x <> y, Nil{}), PE.pattern_items(x <> y), a, acc, seen, Nil{}, db, r, p), h)
     case A.pattern_part_anonymous{A.cypher_pattern_chain{+chi, +segs}} <> +more S.path{+n, +ss} <> +wr:
