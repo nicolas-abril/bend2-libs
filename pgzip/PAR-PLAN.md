@@ -446,30 +446,19 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     xq(x, inb), SDX: its member bytes are Dz; ARN: lhit2's AR in that
     form; AC/ACRUN: the regions after the first taken over in turn from
     such Sm's, each by its equation, fold to ac_list over ljr1's jalln).
-    **Gap (xpb 19) in "MT at each next key".** Ws.INV says the reader's
-    view (its buffered bits, then the input from its byte) is the model's
-    bits then T; it does not say the buffered bits are the input's. The
-    first region gets that from `ready`'s bits_check (lchk RESTB, okb). A
-    later region is decoded by a fresh reader from the previous region's
-    end bit (start_at at the key), and nothing in the program or in the
-    region lemmas (lseg RQS, lgr RG/MT, lft SPGK) says the previous
-    region's end reader holds the input's bits, so INV at the next key's
-    restart snapshot cannot be had from what is proved. Proposed fix (a
-    program edit in par/chain.bend, not yet made: owner's call): ja_fin
-    runs CK.bits_check on the region's end reader and ANDs it into the
-    flag hd (en_ck/en_ok around en), so a next region is taken only if
-    the check passes, and MTKP then gives MT at the next key exactly as
-    for the first region. Cost: one check per region. Proof edits: lfin
-    FIN/FINX/xh (xh gains the okb conjunct, via lchk BACK), lhit3, ljr2.
-    Then: RL's INV cut to tk(Q, os) (OSLX), MTKP at the region's end in
-    its view, INV/MT moved to the next region's view (lview INVV; r0 at
-    byte b of view I is r0 at b - (I' - I) of view I'), lmt4 MTSP there.
-    The other route, an invariant "the reader's buffer is the view's
-    bits" threaded through lseg/lgr (a gen_lmseg-like SEG), is much
-    larger.
+    **Gap (xpb 19) closed by a program edit (xpb 20).** Ws.INV does not
+    say the reader's buffered bits are the input's, so a later region's
+    key had no MT. chain.bend's ja_fin now runs CK.bits_check on the
+    region's end reader (en_ck, en_br, en_ok): a next region is taken only
+    if the check passes, else the chain goes on sequentially. Same bytes
+    and speed (8); on Silesia (6 encodings, 1/4/10 threads, K 0 and 8) the
+    check ran 4216 times and never failed. lfin: FIN takes the check's
+    result (ok, hc), xok is lchk's okb at the end reader, and the flag is
+    xk(x, z, I, N, d) = xh(x) && xok (FINX, FX, LAST); lhit3's JR1 and
+    ljr2's HJ state xk.
     Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
     (MT at each next key from the previous region's end, in the next
-    view: blocked by the gap above), ac_list over jalln: ACF for the
+    view: the gap above is closed), ac_list over jalln: ACF for the
     first region, then ljr3's ARN/ACRUN for each next one (done but for
     the per-region AR records, which need the gap closed), the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ

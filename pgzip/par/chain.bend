@@ -811,10 +811,27 @@ def ja_cks(cs: List<&1, Ck>, a: Ja, +inb: U32, +eof: Bool, +vs: U32) -> Ja:
     case Con{c, t}:
       ja_cks(t, ja_ck(c, a, inb, eof, vs), inb, eof, vs)
 
+# a region's end with the buffer check (chk.bend) on its reader: a next
+# region is taken there only if the bits the reader read ahead are the
+# view's own (else the chain goes on sequentially from there)
+def en_ok(n: En, ok: Bool) -> En:
+  match n:
+    case En{x, q, hd}:
+      En{x, q, hd && ok}
+
+def en_br(r: D.Br & Bool, o: Array<U32>, +pos: U32, ph: W.Ph, last: Bool, +inb: U32) -> En:
+  (br, ok) = r
+  en_ok(en(W.Wz{br, o, pos, ph, last}, inb), ok)
+
+def en_ck(x: W.Wz, +inb: U32) -> En:
+  match x:
+    case W.Wz{br, o, +pos, ph, last}:
+      en_br(CK.bits_check(br), o, pos, ph, last, inb)
+
 def ja_fin(x: W.Wz, t: Array<U32>, ms: List<&2, Mk>, a: Ja, +inb: U32, +eof: Bool, +vs: U32) -> Ja:
   match a:
     case Ja{js, w, +key, hd, rest}:
-      ja_en(en(x, inb), t, ms, w, js, inb, eof, vs, key, rest)
+      ja_en(en_ck(x, inb), t, ms, w, js, inb, eof, vs, key, rest)
 
 def ja_xs(x: Xs, v: Array<U32>, a: Ja, +inb: U32, +eof: Bool, +vs: U32) -> Ja:
   match x:

@@ -1,6 +1,8 @@
 # A region's last job (chain.bend's ja_fin): where its reader stands is the
 # key the next region is taken at, and the next one's table stands for the
-# region's last 32 KiB. Written by gen_lreg.py from lfin.in.
+# region's last 32 KiB; the flag says a region may follow there, which
+# needs the end reader's buffer check (chain.bend's en_ck) to pass. Written
+# by gen_lreg.py from lfin.in.
 import Base
 import ../../../byte-words/words.bend as Words
 import ../../../byte-words/lists.bend as BL
@@ -63,6 +65,8 @@ import ../resw.bend as Rw
 
 import ./lja.bend as Lj
 import ./lnext.bend as Ln
+import ./lchk.bend as Lc
+import ../chk.bend as CK
 
 # whether a phase is a block's start (en's hd)
 def hdf(ph: W.Ph) -> Bool:
@@ -108,12 +112,16 @@ def INM(ph: W.Ph) -> {C.in_mem(True{}, ph) == (ph, hdf(ph)) : W.Ph & Bool}:
 #@ VB = +inb: U32, +eof: Bool, +vs: U32
 #@ XX = W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, ph, last}
 #@ QK = (((bp + inb) << 3n) - cnt : U32)
-#@ J1 = C.Ja{Con{C.JOne{C.Jb{@@XX, ms, w, inb, eof, vs, key}}, js}, w2, @@QK, Bool.and(hdf(ph), Bool.not(last)), rest}
+#@ BR = D.Br{a, bp, n, buf, cnt}
+#@ FK = Bool.and(Bool.and(hdf(ph), Bool.not(last)), ok)
+#@ J1 = C.Ja{Con{C.JOne{C.Jb{@@XX, ms, w, inb, eof, vs, key}}, js}, w2, @@QK, @@FK, rest}
 def FIN(-a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>, +pos: U32, ph: W.Ph, +last: Bool, +ms: List<&2, C.Mk>, -js: List<&1, C.Jt>, -w: Array<U32>, -w2: Array<U32>, +key: U32, +hd: Bool, -rest: List<&1, C.Sx>, @@VB,
-    +nx: {Rw.next(o, pos, w, Rw.blank()) == Rw.Nt{o, w, w2} : Rw.Nt})
+    +ok: Bool, +hc: {CK.bits_check(@@BR) == (@@BR, ok) : D.Br & Bool}, +nx: {Rw.next(o, pos, w, Rw.blank()) == Rw.Nt{o, w, w2} : Rw.Nt})
     -> {C.ja_fin(@@XX, Rw.blank(), ms, C.Ja{js, w, key, hd, rest}, inb, eof, vs) == @@J1 : C.Ja}:
-  %nx : {C.ja_fin(@@XX, Rw.blank(), ms, C.Ja{js, w, key, hd, rest}, inb, eof, vs) == C.ja_w(C.nw_of(_, D.Br{a, bp, n, buf, cnt}, pos, ph, last), ms, js, inb, eof, vs, key, @@QK, Bool.and(hdf(ph), Bool.not(last)), rest) : C.Ja}
-  Equal.cong(W.Ph & Bool, C.Ja, p => C.ja_en(C.en_hd(p, D.Br{a, bp, n, buf, cnt}, o, pos, last, inb), Rw.blank(), ms, w, js, inb, eof, vs, key, rest), C.in_mem(True{}, ph), (ph, hdf(ph)), INM(ph))
+  %nx : {C.ja_fin(@@XX, Rw.blank(), ms, C.Ja{js, w, key, hd, rest}, inb, eof, vs) == C.ja_w(C.nw_of(_, @@BR, pos, ph, last), ms, js, inb, eof, vs, key, @@QK, @@FK, rest) : C.Ja}
+  Equal.trans(C.Ja, C.ja_en(C.en_br(CK.bits_check(@@BR), o, pos, ph, last, inb), Rw.blank(), ms, w, js, inb, eof, vs, key, rest), C.ja_en(C.en_br((@@BR, ok), o, pos, ph, last, inb), Rw.blank(), ms, w, js, inb, eof, vs, key, rest), C.ja_w(C.nw_of(Rw.next(o, pos, w, Rw.blank()), @@BR, pos, ph, last), ms, js, inb, eof, vs, key, @@QK, @@FK, rest),
+    Equal.cong(D.Br & Bool, C.Ja, r => C.ja_en(C.en_br(r, o, pos, ph, last, inb), Rw.blank(), ms, w, js, inb, eof, vs, key, rest), CK.bits_check(@@BR), (@@BR, ok), hc),
+    Equal.cong(W.Ph & Bool, C.Ja, p => C.ja_en(C.en_ok(C.en_hd(p, @@BR, o, pos, last, inb), ok), Rw.blank(), ms, w, js, inb, eof, vs, key, rest), C.in_mem(True{}, ph), (ph, hdf(ph)), INM(ph)))
 
 # the key after a region's end x, and whether a region may follow
 def xq(+x: Lg1.Xd, +inb: U32) -> U32:
@@ -130,6 +138,20 @@ def xh(+x: Lg1.Xd) -> Bool:
     case Lg1.XE{+t, +pos, +p}:
       False{}
 
+# the buffer check at the end reader (chain.bend's en_ck): lchk's okb over
+# the region's array
+def xok(+x: Lg1.Xd, +z: L, +I: Nat, +N: Nat, +d: Nat) -> Bool:
+  match x:
+    case Lg1.XL{+t, +pos, +s, +k}:
+      Lc.okb(Pk.packr(d, @WN), Hb.rpos(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s)))
+    case Lg1.XE{+t, +pos, +p}:
+      Lc.okb(Pk.packr(d, Lk.rev_onto(Gj.ZW(z, I, N), [])), p, 0, 0)
+
+# the flag ja_fin leaves: a region may follow, and the check passed
+# (Arr.BP.and.l / .r split it)
+def xk(+x: Lg1.Xd, +z: L, +I: Nat, +N: Nat, +d: Nat) -> Bool:
+  Bool.and(xh(x), xok(x, z, I, N, d))
+
 def xt(+x: Lg1.Xd) -> Arr.D.BT:
   match x:
     case Lg1.XL{+t, +pos, +s, +k}:
@@ -139,14 +161,14 @@ def xt(+x: Lg1.Xd) -> Arr.D.BT:
 
 #@ LJ = List<&2, Lj.Jm>
 #@ FL = C.ja_fin(Lg1.xw(x, z, I, N, n, d), Rw.blank(), ms, C.Ja{Lj.jts(z, Lj.ones(js)), @A(T), key, hd, rest}, inb, eof, vs)
-#@ FR = C.Ja{Lj.jts(z, Lj.ones(Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, js})), @A(T2), xq(x, inb), xh(x), rest}
+#@ FR = C.Ja{Lj.jts(z, Lj.ones(Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, js})), @A(T2), xq(x, inb), xk(x, z, I, N, d), rest}
 def FINX(x: Lg1.Xd, +z: L, +I: Nat, +N: Nat, +n: U32, +d: Nat, +ms: List<&2, C.Mk>, +js: @@LJ, +T: Arr.D.BT, +T2: Arr.D.BT, +key: U32, +hd: Bool, -rest: List<&1, C.Sx>, @@VB,
     +nx: {Rw.next(@A(xt(x)), Lac.xpos(x), @A(T), Rw.blank()) == Rw.Nt{@A(xt(x)), @A(T), @A(T2)} : Rw.Nt}) -> {@@FL == @@FR : C.Ja}:
   match x:
     case Lg1.XL{+t, +pos, +s, +k}:
-      FIN(@A(Pk.packr(d, @WN)), Hb.rpos(Ws.srd(s)), n, Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s)), @A(t), pos, Ws.wrap(k, Ws.sph(s)), Ws.slast(s), ms, Lj.jts(z, Lj.ones(js)), @A(T), @A(T2), key, hd, rest, inb, eof, vs, nx)
+      FIN(@A(Pk.packr(d, @WN)), Hb.rpos(Ws.srd(s)), n, Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s)), @A(t), pos, Ws.wrap(k, Ws.sph(s)), Ws.slast(s), ms, Lj.jts(z, Lj.ones(js)), @A(T), @A(T2), key, hd, rest, inb, eof, vs, Lc.okb(Pk.packr(d, @WN), Hb.rpos(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s))), Lc.BACK(Pk.packr(d, @WN), Hb.rpos(Ws.srd(s)), n, Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s))), nx)
     case Lg1.XE{+t, +pos, +p}:
-      FIN(H2.AZ(d, Gj.ZW(z, I, N)), p, n, 0, 0, @A(t), pos, W.PEnd{}, True{}, ms, Lj.jts(z, Lj.ones(js)), @A(T), @A(T2), key, hd, rest, inb, eof, vs, nx)
+      FIN(H2.AZ(d, Gj.ZW(z, I, N)), p, n, 0, 0, @A(t), pos, W.PEnd{}, True{}, ms, Lj.jts(z, Lj.ones(js)), @A(T), @A(T2), key, hd, rest, inb, eof, vs, Lc.okb(Pk.packr(d, Lk.rev_onto(Gj.ZW(z, I, N), [])), p, 0, 0), Lc.BACK(Pk.packr(d, Lk.rev_onto(Gj.ZW(z, I, N), [])), p, n, 0, 0), nx)
 
 # the table of the region's last 32 KiB
 #@ NXR = Ln.NX(Wo.tk(Q, os), @A(t), @A(T), Rw.next(@A(t), pos, @A(T), Rw.blank()))
