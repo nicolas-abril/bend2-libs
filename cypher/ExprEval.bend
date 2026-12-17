@@ -603,18 +603,13 @@ def apply_comparison3(+op: A.CypherBinaryOp, c: CypherCmp3) -> R.CypherEval<A.Cy
     case cmp3_order{order}:
       comparison_order(op, order)
 
+# (null is incomparable with any value: null)
 def apply_comparison(
   +op: A.CypherBinaryOp,
   +left: A.CypherValue,
   +right: A.CypherValue
 ) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_null{} _:
-      R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case _ _:
-      apply_comparison3(op, compare3(left, right))
+  apply_comparison3(op, compare3(left, right))
 
 def apply_float_arithmetic(
   +op: A.CypherBinaryOp,
@@ -648,7 +643,7 @@ def integer_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2
   )
 
 def integer_division_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, I.is_zero(right), R.eval_error{R.runtime_division_by_zero{}}, integer_result(left, right, result))
+  Bool.pick(R.CypherEval<A.CypherValue>, Bool.and(I.is_integer(left), I.is_zero(right)), R.eval_error{R.runtime_division_by_zero{}}, integer_result(left, right, result))
 
 def pow_integer_values(
   +left: A.CypherValue,
@@ -3120,8 +3115,16 @@ def call_values(
     case other:
       other
 
-# a call whose argument is a pattern: the shortest paths, or (the static rules
-# allow no other) a function of whether it has a match
+# the pattern of a call whose only argument is one
+def pattern_argument(args: List<&2, A.CypherExpr>) -> Maybe<&2, A.CypherPattern>:
+  match args:
+    case [A.expr_pattern{pattern}]:
+      Some{pattern}
+    case _:
+      None{}
+
+# a call on a pattern: the shortest paths, or (the static rules allow no other)
+# a function of whether it has a match
 def pattern_call(
   ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
   kind: Maybe<&2, Bool>,
@@ -3137,6 +3140,23 @@ def pattern_call(
       shortest_value(ask(db, params, ask_shortest{all, pattern}, env), all)
     case None{}:
       R.eval_bind(A.CypherValue, A.CypherValue, rows_exist(ask(db, params, ask_pattern{pattern}, env)), value => apply_function(name, distinct, [value], db))
+
+# a call: on a pattern, or on values (others)
+def call_start(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  pattern: Maybe<&2, A.CypherPattern>,
+  +name: String,
+  distinct: Bool,
+  db: R.CypherDatabase,
+  env: List<&2, R.CypherBinding>,
+  params: List<&2, R.CypherBinding>,
+  others: Unit -> R.CypherEval<A.CypherValue>
+) -> R.CypherEval<A.CypherValue>:
+  match pattern:
+    case Some{one}:
+      pattern_call(~ask, shortest_kind(String.to_lower(name)), one, name, distinct, db, env, params)
+    case None{}:
+      others(Unit{})
 
 # a value bound in the row
 def bound_value(value: Maybe<&2, A.CypherValue>, +missing: R.CypherRuntimeError) -> R.CypherEval<A.CypherValue>:
@@ -3203,10 +3223,17 @@ def eval_go(
     # entering one
     case Some{A.expr_list{items}} 1n+walk _ _:
       eval_go(~ask, Some{A.expr_list{items}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params)
-    case Some{A.expr_function{+name, [A.expr_pattern{pattern}], distinct}} _ _ _:
-      pattern_call(~ask, shortest_kind(String.to_lower(name)), pattern, name, distinct, db, env, params)
-    case Some{A.expr_function{+name, args, +distinct}} 1n+walk _ _:
-      call_values(eval_go(~ask, Some{A.expr_function{name, args, distinct}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params), env, name, distinct, db)
+    case Some{A.expr_function{+name, +args, +distinct}} 1n+walk _ _:
+      call_start(
+        ~ask,
+        pattern_argument(args),
+        name,
+        distinct,
+        db,
+        env,
+        params,
+        _ => call_values(eval_go(~ask, Some{A.expr_function{name, args, distinct}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params), env, name, distinct, db)
+      )
     case Some{A.expr_map{+items}} 1n+walk _ _:
       map_of(items, eval_go(~ask, Some{A.expr_map{items}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params))
     case Some{A.expr_list_comprehension{+variable, +list, where_expr, projection}} 1n+walk _ _:

@@ -14,12 +14,14 @@
 #   - an integer is a 64-bit two's complement word (Word64.bend). One whose
 #     magnitude is 2^32 or more is outside a list shorter than 2^32, on either
 #     side, and is treated so (null for an index, the list's end for a bound).
-# Nothing here is defined for a base that is not a list or an index or bound
-# that is not an integer (the paper gives no rule: a null base, a null index,
-# a string base are all None).
+# The paper has no rule for the rest; here they are the TCK's: null where the
+# list, the index or a bound is null (Map2 [3], [4], List3 [9]), and a TypeError
+# for another value (List1 [6] to [9], Map2 [8]). Undefined: a slice with a step,
+# which no source has.
 import Base
 import ./Ast.bend as A
 import ./Word64.bend as W
+import ./Outcome.bend as O
 
 # m: the number of elements of w_0 .. w_(m-1) (modulo 2^32: see above)
 def len(ws: List<&2, A.CypherValue>) -> U32:
@@ -64,18 +66,15 @@ def index_signed(ws: List<&2, A.CypherValue>, negative: Bool, magnitude: W.W64) 
             A.cypher_null{}
           )
 
-# [[e[e']]] where [[e]] = base and [[e']] = i: defined for a list and an
-# integer
-def v_index(base: A.CypherValue, i: A.CypherValue) -> Maybe<&2, A.CypherValue>:
-  match base:
-    case A.cypher_list{ws}:
-      match i:
-        case A.cypher_integer{+n}:
-          Some{index_signed(ws, W.i64_is_neg(n), W.i64_abs(n))}
-        case _:
-          None{}
+# [[e[e']]] where [[e]] is the list ws and [[e']] = i
+def v_index(ws: List<&2, A.CypherValue>, i: A.CypherValue) -> O.Outcome:
+  match i:
+    case A.cypher_null{}:
+      O.gives{A.cypher_null{}}
+    case A.cypher_integer{+n}:
+      O.gives{index_signed(ws, W.i64_is_neg(n), W.i64_abs(n))}
     case _:
-      None{}
+      O.type_error()
 
 # --- Slices ---------------------------------------------------------------------
 #
@@ -132,16 +131,25 @@ def upto(ws: List<&2, A.CypherValue>, +p: U32, +n: U32) -> List<&2, A.CypherValu
 def between(ws: List<&2, A.CypherValue>, +a: U32, +b: U32) -> List<&2, A.CypherValue>:
   Bool.pick(List<&2, A.CypherValue>, U32.is_ge(b, a), upto(drop(ws, a), 0, U32.sub(b, a)), Nil{})
 
-# [[e[e1..e2]]] where [[e]] = base, [[e1]] = the integer start and [[e2]] =
-# the integer stop; None{} for a bound that is omitted: e[e1..] and e[..e2].
-# On the empty list, list(). Defined for a list.
-def v_slice(base: A.CypherValue, start: Maybe<&2, W.W64>, stop: Maybe<&2, W.W64>) -> Maybe<&2, A.CypherValue>:
-  match base:
-    case A.cypher_list{+ws}:
-      match ws:
-        case Nil{}:
-          Some{A.cypher_list{Nil{}}}
-        case +w <> +rest:
-          Some{A.cypher_list{between(w <> rest, position(start, len(w <> rest), 0), position(stop, len(w <> rest), len(w <> rest)))}}
-    case _:
-      None{}
+# w_i' .. w_(j'-1) where the bounds are the integers start and stop, None{} for
+# a bound that is omitted: e[e1..] and e[..e2]. On the empty list, list()
+def slice(+ws: List<&2, A.CypherValue>, start: Maybe<&2, W.W64>, stop: Maybe<&2, W.W64>) -> List<&2, A.CypherValue>:
+  +m = len(ws)
+  between(ws, position(start, m, 0), position(stop, m, m))
+
+# a bound of a slice: an integer, omitted (None{}), or null
+type Bound is Data:
+  at{n: Maybe<&2, W.W64>}
+  nowhere{}
+
+# [[e[e1..e2]]] where [[e]] = base
+def v_slice(base: A.CypherValue, start: Bound, stop: Bound) -> O.Outcome:
+  match base start stop:
+    case A.cypher_null{} _ _:
+      O.gives{A.cypher_null{}}
+    case A.cypher_list{ws} at{i} at{j}:
+      O.gives{A.cypher_list{slice(ws, i, j)}}
+    case A.cypher_list{_} _ _:
+      O.gives{A.cypher_null{}}
+    case _ _ _:
+      O.type_error()

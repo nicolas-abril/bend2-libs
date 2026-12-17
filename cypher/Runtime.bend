@@ -55,6 +55,60 @@ type CypherEval<A: Data> is Data:
   eval_ok{value: A}
   eval_error{error: CypherRuntimeError}
 
+# an error's category, by the TCK's names (its message is not specified)
+def error_category(error: CypherRuntimeError) -> String:
+  match error:
+    case runtime_parse_error{_, _}:
+      "SyntaxError"
+    case runtime_missing_parameter{_}:
+      "ParameterMissing"
+    case runtime_type_error{_, _}:
+      "TypeError"
+    case runtime_non_boolean{_}:
+      "TypeError"
+    case runtime_invalid_index{}:
+      "TypeError"
+    case runtime_invalid_slice{_}:
+      "TypeError"
+    case runtime_division_by_zero{}:
+      "ArithmeticError"
+    case runtime_integer_overflow{}:
+      "ArithmeticError"
+    case runtime_missing_graph_entity{_, _}:
+      "EntityNotFound"
+    case runtime_function_arity{_, _, _}:
+      "ArgumentError"
+    case runtime_argument_error{_, _}:
+      "ArgumentError"
+    case runtime_unknown_function{_}:
+      "SyntaxError"
+    case runtime_invalid_aggregate{_}:
+      "ArgumentError"
+    case runtime_distinct_non_aggregate{_}:
+      "ArgumentError"
+    case runtime_procedure_error{_}:
+      "ProcedureError"
+    case runtime_incomparable_values{_, _}:
+      "TypeError"
+    case runtime_entity_in_use{_, _}:
+      "ConstraintVerificationFailed"
+    case runtime_unbound_variable{_}:
+      "SyntaxError"
+    case runtime_variable_bound{_}:
+      "SyntaxError"
+    case runtime_transaction_error{_}:
+      "SemanticError"
+    case runtime_fuel_exhausted{}:
+      "SemanticError"
+    case runtime_unsupported_expression{}:
+      "SemanticError"
+    case runtime_unsupported_pattern{}:
+      "SemanticError"
+    case runtime_star_projection{}:
+      "SyntaxError"
+    case runtime_semantic_error{category, _}:
+      category
+
 # --- Total primitive helpers -------------------------------------------------
 
 def runtime_bool_eq(+left: Bool, +right: Bool) -> Bool:
@@ -67,7 +121,7 @@ def runtime_u32_compare(+left: U32, +right: U32) -> Cmp:
   Bool.pick(Cmp, U32.is_lt(left, right), LT{}, Bool.pick(Cmp, U32.is_eq(left, right), EQ{}, GT{}))
 
 def runtime_float_is_nan(+value: FL.F64) -> Bool:
-  Bool.not(FL.eq(value, value))
+  FL.is_nan(value)
 
 def runtime_float_eq(+left: FL.F64, +right: FL.F64) -> Bool:
   Bool.or(Bool.and(runtime_float_is_nan(left), runtime_float_is_nan(right)), FL.eq(left, right))
