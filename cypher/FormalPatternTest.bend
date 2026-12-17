@@ -11,6 +11,7 @@ import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Formal.bend as F
 import ./PatternExprEval.bend as PX
+import ./StaticTypes.bend as ST
 import ./Semantic.bend as SEM
 
 type Tally is Data:
@@ -148,7 +149,7 @@ type Verdict is Data:
   verdict_misplaced{}
   verdict_other{}
 
-def verdict(r: R.CypherEval<SEM.SType>) -> Verdict:
+def verdict(r: R.CypherEval<ST.SType>) -> Verdict:
   match r:
     case R.eval_ok{t}:
       verdict_ok{}
@@ -158,7 +159,7 @@ def verdict(r: R.CypherEval<SEM.SType>) -> Verdict:
       verdict_other{}
 
 def checked(+e: A.CypherExpr, +test: Bool) -> Verdict:
-  verdict(SEM.sx(Some{e}, SEM.sx_whole{}, [SEM.svar{"a", SEM.st_node{}}, SEM.svar{"b", SEM.st_node{}}, SEM.svar{"z", SEM.st_node{}}], test, SEM.sagg_forbidden{}))
+  verdict(SEM.sx(Some{e}, [ST.svar{"a", ST.st_node{}}, ST.svar{"b", ST.st_node{}}, ST.svar{"z", ST.st_node{}}], SEM.read_of(test), ST.sagg_forbidden{}))
 
 def is_accepted(v: Verdict) -> Bool:
   match v:
