@@ -396,11 +396,22 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     window packr(e1, os) and view tv, is ch_res after ja_loop from
     SGot{view tv, x, key} and Ja{[], A(T0), key, True, []}, TW(T0, os ++ J),
     J = lcut's WJ filling 32 KiB; takes 256 + 2^15 <= 2^16 as hypothesis hq,
-    still to be given from the constants). Left: ch_hit's region run (the
-    glue from ch_hit True: rebase to 13n, cut or not, READY's okb, then FULF
-    or FULT; MT at the key for SPGK: RM's INV with eof weakened at the
-    restart byte (< N), RESTB, MTJ when the window is short; lac's Sm s0 for
-    ACR; then ja_loop, ac_list, ch_res), the rounds'
+    given by lful3's HQ), lful3.bend (gen_lful3.py; HQ, HPB: FULT's hq,
+    hPb from the constants; the glue at ch_hit True over chains of
+    variables: G0 ch_hit True is ch_full(ready(rebase(c, 13n))); RDY.n /
+    RDY.c: not cut, `ready` gives the chain and and(okb, pos <= hist); cut
+    (hist < pos, from = pos), the chain cut to packr(13n, tk(P, os)) at
+    hist and and(okb, hist <= hist); HF + HF.n / HF.c: flag False, ch_hit
+    True is ch_full(rebase(c, 13n), False), FULF's left side; HT.n / HT.c:
+    flag True, ch_hit True is FULT's ch_res after ja_loop, window
+    packr(e1, os) or packr(13n, tk(P, os)); ZBR, HRZ.n / HRZ.c: the flag
+    False equation for lons's chain data, FULF's form). Composing HF with
+    FULF inside one lemma overflows the checker's own stack (JS
+    term_higher), so callers chain HF's equation with FULF's themselves.
+    Left: MT at the key for SPGK (RM's INV with eof weakened at the restart
+    byte (< N), RESTB, MTJ when the window is short; waits for xsd 5, which
+    changes RM and Ws.INV), lac's Sm s0 for ACR; then ja_loop, ac_list,
+    ch_res; the rounds'
     measure and ch_rounds/chain, and the views' facts from step 11 (HY of
     each view, stop = 8 inb of the next, inb - base <= N, the 1027 bytes,
     EOK).
