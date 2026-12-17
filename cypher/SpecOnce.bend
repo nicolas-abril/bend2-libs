@@ -331,3 +331,105 @@ def walk_app(a: WS(), +b: WS(), ha: AllWalk(a), hb: AllWalk(b)) -> AllWalk(List.
       hb
     case +w <> +rest B.both{+e, +ar}:
       B.both{e, walk_app(rest, b, ar, hb)}
+
+# --- Once, for the list of matches --------------------------------------------------------------------------------
+
+# what every list of places of a loop's matches begins with
+def Info(turn: Nat, items: IL(), +ws: WS(), +nodes: List<&2, A.CypherNodeValue>, +rels: RL()) -> Data:
+  match turn:
+    case 0n:
+      match items:
+        case PE.item_node{_} <> _:
+          AllIn(ws, S.nodes_ids(nodes))
+        case PE.item_relationship{_, _} <> _:
+          AllIn(ws, S.rels_ids(rels))
+        case PE.item_walk{_, _} <> _:
+          B.And<AllIn(ws, S.rels_ids(rels)), AllWalk(ws)>
+        case _:
+          Unit
+    case 1n+_:
+      match items:
+        case PE.item_walk{_, _} <> _:
+          AllWalk(ws)
+        case _:
+          Unit
+
+def once_from(m: Maybe<&2, PE.CypherMatchState>, -after: PE.CypherMatchState -> HL(), -P: WS() -> Data, ih: @+st2: PE.CypherMatchState -> S.Once(WL(), H.places(after(st2))) & P(H.places(after(st2))), nil: P(Nil{})) -> S.Once(WL(), H.places(H.from(m, after))) & P(H.places(H.from(m, after))):
+  match m:
+    case None{}:
+      (Unit{}, nil)
+    case Some{+st2}:
+      ih(st2)
+
+def once_put(+y: H.Place, +hs: HL(), o: S.Once(WL(), H.places(hs))) -> S.Once(WL(), H.places(H.put_all(y, hs))) & KeyAll(H.places(H.put_all(y, hs)), head([y])):
+  %Equal.sym(WS(), H.places(H.put_all(y, hs)), cons_all(y, H.places(hs)), places_put(y, hs)) : S.Once(WL(), _) & KeyAll(_, head([y]))
+  (once_cons(y, H.places(hs), o), key_cons(y, H.places(hs)))
+
+def once_walk(+rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +hs: HL(), o: S.Once(WL(), H.places(hs)) & AllWalk(H.places(hs))) -> S.Once(WL(), H.places(H.walk_all(S.step{rel, m}, hs))) & B.And<KeyAll(H.places(H.walk_all(S.step{rel, m}, hs)), Some{S.rel_id(rel)}), AllWalk(H.places(H.walk_all(S.step{rel, m}, hs)))>:
+  match o:
+    case Tuple{oo, +aw}:
+      %Equal.sym(WS(), H.places(H.walk_all(S.step{rel, m}, hs)), longer_all(S.step{rel, m}, H.places(hs)), places_walk(S.step{rel, m}, hs)) : S.Once(WL(), _) & B.And<KeyAll(_, Some{S.rel_id(rel)}), AllWalk(_)>
+      (once_longer(S.step{rel, m}, H.places(hs), aw, oo), B.both{key_longer(rel, m, H.places(hs), aw), walk_longer(S.step{rel, m}, H.places(hs), aw)})
+
+def once_app2(+a: HL(), +b: HL(), +k: Maybe<&2, String>, +ids: List<&2, String>, ka: KeyAll(H.places(a), k), d: {head_in(k, ids) == False{} : Bool}, ab: AllIn(H.places(b), ids), oa: S.Once(WL(), H.places(a)), ob: S.Once(WL(), H.places(b))) -> S.Once(WL(), H.places(List.append(&2, H.Hit, a, b))):
+  %Equal.sym(WS(), H.places(List.append(&2, H.Hit, a, b)), List.append(&2, WL(), H.places(a), H.places(b)), places_app(a, b)) : S.Once(WL(), _)
+  once_app(H.places(a), H.places(b), k, ids, ka, d, ab, oa, ob)
+
+def in_app2(+a: HL(), +b: HL(), +ids: List<&2, String>, ha: AllIn(H.places(a), ids), hb: AllIn(H.places(b), ids)) -> AllIn(H.places(List.append(&2, H.Hit, a, b)), ids):
+  %Equal.sym(WS(), H.places(List.append(&2, H.Hit, a, b)), List.append(&2, WL(), H.places(a), H.places(b)), places_app(a, b)) : AllIn(_, ids)
+  in_app(H.places(a), H.places(b), ids, ha, hb)
+
+def walk_app2(+a: HL(), +b: HL(), ha: AllWalk(H.places(a)), hb: AllWalk(H.places(b))) -> AllWalk(H.places(List.append(&2, H.Hit, a, b))):
+  %Equal.sym(WS(), H.places(List.append(&2, H.Hit, a, b)), List.append(&2, WL(), H.places(a), H.places(b)), places_app(a, b)) : AllWalk(_)
+  walk_app(H.places(a), H.places(b), ha, hb)
+
+def walk_put(+hs: HL()) -> AllWalk(H.places(H.put_all(H.at_walk{Nil{}}, hs))):
+  %Equal.sym(WS(), H.places(H.put_all(H.at_walk{Nil{}}, hs)), cons_all(H.at_walk{Nil{}}, H.places(hs)), places_put(H.at_walk{Nil{}}, hs)) : AllWalk(_)
+  walk_cons(H.places(hs))
+
+def once_last.c(c: R.CypherEval<Maybe<&2, PE.CypherRowSoFar>>) -> S.Once(WL(), H.places(H.last_hit(c))):
+  match c:
+    case R.eval_ok{Some{PE.row_so_far{_, _}}}:
+      Tuple{m => m, Unit{}}
+    case R.eval_ok{None{}}:
+      Unit{}
+    case R.eval_error{_}:
+      Unit{}
+
+def once_last(st: PE.CypherMatchState, +db: R.CypherDatabase, +p: S.Row()) -> S.Once(WL(), H.places(H.complete_hit(st, db, p))):
+  match st:
+    case PE.match_state{+row, +late, _, _, _, _}:
+      once_last.c(PE.checks_pass(late, True{}, row, Nil{}, db, p))
+
+def rels_db(+db: R.CypherDatabase, +g: {S.graph_ok(db) == True{} : Bool}) -> {S.distinct(S.rels_ids(PE.db_relationships(db))) == True{} : Bool}:
+  %Equal.sym(RL(), PE.db_relationships(db), S.rels_of(db), T.rels_same(db)) : {S.distinct(S.rels_ids(_)) == True{} : Bool}
+  G.rels_distinct(db, g)
+
+def nodes_db(+db: R.CypherDatabase, +g: {S.graph_ok(db) == True{} : Bool}) -> {S.distinct(S.nodes_ids(PE.db_nodes(db))) == True{} : Bool}:
+  %Equal.sym(List<&2, A.CypherNodeValue>, PE.db_nodes(db), S.nodes_of(db), T.nodes_same(db)) : {S.distinct(S.nodes_ids(_)) == True{} : Bool}
+  G.nodes_distinct(db, g)
+
+def may_go_d(b: Bool, +db: R.CypherDatabase, +g: {S.graph_ok(db) == True{} : Bool}) -> {S.distinct(S.rels_ids(Bool.pick(RL(), b, PE.db_relationships(db), Nil{}))) == True{} : Bool}:
+  match b:
+    case True{}:
+      rels_db(db, g)
+    case False{}:
+      {==}
+
+def head_node(+n: A.CypherNodeValue, +more: List<&2, A.CypherNodeValue>, d: {S.distinct(S.nodes_ids(n <> more)) == True{} : Bool}) -> {head_in(Some{S.node_id(n)}, S.nodes_ids(more)) == False{} : Bool}:
+  B.not_t(S.has_label(S.node_id(n), S.nodes_ids(more)), B.and_l(Bool.not(S.has_label(S.node_id(n), S.nodes_ids(more))), S.distinct(S.nodes_ids(more)), d))
+
+def head_rel(+rel: A.CypherRelationshipValue, +more: RL(), d: {S.distinct(S.rels_ids(rel <> more)) == True{} : Bool}) -> {head_in(Some{S.rel_id(rel)}, S.rels_ids(more)) == False{} : Bool}:
+  B.not_t(S.has_label(S.rel_id(rel), S.rels_ids(more)), B.and_l(Bool.not(S.has_label(S.rel_id(rel), S.rels_ids(more))), S.distinct(S.rels_ids(more)), d))
+
+def node_tail(+n: A.CypherNodeValue, +more: List<&2, A.CypherNodeValue>, d: {S.distinct(S.nodes_ids(n <> more)) == True{} : Bool}) -> {S.distinct(S.nodes_ids(more)) == True{} : Bool}:
+  B.and_r(Bool.not(S.has_label(S.node_id(n), S.nodes_ids(more))), S.distinct(S.nodes_ids(more)), d)
+
+def rel_tail(+rel: A.CypherRelationshipValue, +more: RL(), d: {S.distinct(S.rels_ids(rel <> more)) == True{} : Bool}) -> {S.distinct(S.rels_ids(more)) == True{} : Bool}:
+  B.and_r(Bool.not(S.has_label(S.rel_id(rel), S.rels_ids(more))), S.distinct(S.rels_ids(more)), d)
+
+def self_in(+k: String, +ids: List<&2, String>) -> {S.has_label(k, k <> ids) == True{} : Bool}:
+  B.or_l(String.eq(k, k), S.has_label(k, ids), B.str_refl(k))
+
+def two_lt(x: Nat, h: {Nat.is_lt(2n+x, 2n) == True{} : Bool}) -> Empty:
+  B.lt_zero(x, h)
