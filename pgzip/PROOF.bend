@@ -36,7 +36,12 @@ import ./proof/accs.bend as Acs
 import ./proof/mstart.bend as Mst
 import ./proof/segm.bend as Sgm
 import ./proof/chstep2.bend as Chs
-# the redesigned decoder, par/ (PAR-PLAN.md): what is proved of it so far
+# the redesigned decoder, par/ (PAR-PLAN.md): what is proved of it so far,
+# the region lemmas (steps 1-9); the rounds' are imported by
+# PROOF-PAR.bend, the run of regions' by PROOF-PAR2.bend, the damaged
+# file's by PROOF-BAD.bend: the gate checks the four roots in parallel
+# (`bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
+# pgzip/PROOF-PAR2.bend pgzip/PROOF-BAD.bend`, PAR-PLAN.md 8)
 import ./par/proof/lrep.bend as Lr
 import ./par/proof/lcopy.bend as Lc
 import ./par/proof/lloop.bend as Ll
@@ -66,9 +71,6 @@ import ./par/proof/lmove.bend as Lmv
 import ./par/proof/lfin.bend as Lfi
 import ./par/proof/lres1.bend as Lrs1
 import ./par/proof/lview.bend as Lvw
-import ./par/proof/lstepn.bend as Lsn
-import ./par/proof/lround.bend as Lro
-import ./par/proof/lplace.bend as Lpl
 import ./par/proof/lfr.bend as Lfr
 import ./par/proof/ltb.bend as Ltc
 import ./par/proof/lfl.bend as Lfl
@@ -76,45 +78,7 @@ import ./par/proof/lfz.bend as Lfz
 import ./par/proof/lfs.bend as Lfs
 import ./par/proof/lfg.bend as Lfg
 import ./par/proof/lfh.bend as Lfh
-import ./par/proof/lfm.bend as Lfm
-import ./par/proof/lfx.bend as Lfx
-import ./par/proof/lgx.bend as Lgx
-import ./par/proof/lbad.bend as Lbad
-import ./par/proof/lvk.bend as Lvk
-import ./par/proof/lft.bend as Lft
-import ./par/proof/lend.bend as Lend
-import ./par/proof/lmono.bend as Lmono
-import ./par/proof/lmseg.bend as Lmseg
-import ./par/proof/lmstep.bend as Lmstep
-import ./par/proof/ladv.bend as Ladv
-import ./par/proof/lons.bend as Lons
-import ./par/proof/ladvn.bend as Ladvn
-import ./par/proof/lrnd.bend as Lrnd
-import ./par/proof/lswp.bend as Lswp
-import ./par/proof/lswp2.bend as Lswp2
-import ./par/proof/lnfl.bend as Lnfl
-import ./par/proof/lhq.bend as Lhq
-import ./par/proof/lrnx.bend as Lrnx
-import ./par/proof/lhit1.bend as Lhit1
-import ./par/proof/lhit2.bend as Lhit2
-import ./par/proof/lhit3.bend as Lhit3
-import ./par/proof/lful1.bend as Lful1
-import ./par/proof/lful2.bend as Lful2
-import ./par/proof/lful3.bend as Lful3
-import ./par/proof/lmt1.bend as Lmt1
-import ./par/proof/lmt2.bend as Lmt2
-import ./par/proof/lmt3.bend as Lmt3
-import ./par/proof/lkh.bend as Lkh
-import ./par/proof/ljr1.bend as Ljr1
-import ./par/proof/lmt4.bend as Lmt4
-import ./par/proof/ljr2.bend as Ljr2
-import ./par/proof/ljr3.bend as Ljr3
-import ./par/proof/lnx1.bend as Lnx1
-import ./par/proof/lnx2.bend as Lnx2
 import ./par/proof/lkey.bend as Lkey
-import ./par/proof/lnx3.bend as Lnx3
-import ./par/proof/lar.bend as Lar
-import ./par/proof/lar2.bend as Lar2
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))

@@ -236,7 +236,8 @@ proof never speaks of markers once a region has started.
 
 ### 4.1 Proved
 
-In `par/proof/`, imported by PROOF.bend. `A(x)` is `Arr.AR.toArr(x)`; the
+In `par/proof/`, imported by one of the gate's roots (PROOF.bend,
+PROOF-PAR.bend, PROOF-PAR2.bend, PROOF-BAD.bend: see 8). `A(x)` is `Arr.AR.toArr(x)`; the
 size and range hypotheses are left out here (`B2(e)` is `Nat.double(P2(e))`,
 the lanes of 2^e words).
 
@@ -270,7 +271,9 @@ lemma's result is an existential (`RQS`, `RW`, `NX`, `MA`, `AT`).
 ## 5. What is left, in order
 
 Each step is a file of its own, checked by `bun tools/rchk.ts
-pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
+pgzip/par/proof/NAME.bend` and then the gate (8: four roots; a new file
+goes into the root of its kind, the run of regions' into PROOF-PAR2.bend).
+"Uses" lists only what is new.
 
 1. **`lgr`: a region made of chunks** (`gr_go`, `sl_put`, `gr_bits`, `gr_ph`).
    Model of a region: a list of `Ck{t, W, os, bp, ms}`, `cs == arrs(ks)`. `CHS(T0,
@@ -481,11 +484,33 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     region before left: lhit2's ACR, ljr3's ARN, one A1 step of ljr3's
     AC, the chain it leaves snx(x, y, Dz, s, ..) and its array y with
     BA(1 + e0, y, os)).
-    Left: each hit region's JR1 hypotheses (ej/ef) from SPGK at its key
-    (MT at each next key from the previous region's end, in the next
-    view: the gap above is closed), ac_list over jalln: ACF for the
-    first region, then ljr3's ARN/ACRUN for each next one (done but for
-    the per-region AR records, which need the gap closed), the
+    lok.bend (GO: lft's GS as a record; REGO: lspec's GE in a mode with
+    R4.isok(K) (KOk, a gzip file) is a good region, since GX holds
+    R4.tg(K, tl), false there (NOTG); SPGO: SPGK so, never GB) and
+    lok2.bend (NXO, MTSO: lnx3's NXS and lmt4's MTSP over SPGO: on a valid
+    file the next region and the first region spec_go finds are good).
+    lrs.bend (XM: how a region ends, XM1 at a block head, not the last
+    block, with lgr's MT there (NXO's mt), or XM0, lfin's xh false; XMS
+    from RL's snapshot, XHT: xh true gives XM1's data (XH); RJ/GOJ: from a
+    good region's RG, lar's RGD parts, JST's step from the jobs of rs0 at
+    the chain's key, and its XM, all over the same os, G, done, Dz).
+    Plan for the run (item 2's rest), learned at xpb 22: AC (ljr3) nests
+    the earlier regions inside and fixes the jobs after them (tail), so
+    it can only be built once every later region's jobs are known; and
+    HT (ljr1) nests the later ones. So: (A) the regions as data first, by
+    recursion over the views' Sx list, each from the one before (XH's MT
+    -> NXO at the hit's key -> GO -> GOJ), independent of the chain
+    states and arrays; (B) HT from that list (H1's es from JS's es with
+    xk true; RUNL/RUNM/RUNE at its end); (C) the ac_list equation by a
+    recursion over the same list, for any chain s with sq(s) the region's
+    key and sD(s) its D0 (ACR's hk0/hD0; ljr3's SQX/SDX give them for the
+    snx the region before left), each step ACR + ARN with tail the later
+    regions' jobs (known from (A)); ACRUN/AC are then not needed. A hit
+    SGot is spec_at(find(..)) of its view: spec_go(True, a, k, ..) with
+    the view's array a (find gives it back: lvk's F_find.v) and key field
+    8 inb + k, the form NXO takes.
+    Left: the run as above (A, B, C; the first region via FULT, MTSO and
+    lkh's ACF), the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
     depends only on packr and length; TW for SPGK's hT0; after ch_res the
     chain's window is A(y), while RI is over packr windows), outputs via
@@ -599,5 +624,13 @@ Checked with compiled programs at 1, 4 and 10 threads:
   parallel). gzip-frame's reader does this too; it is no law's business today.
 - K = 0, 1, 8, 64, 128, 200, 256, 300 on data that expands 23 times (2).
 
-Check cost: `bun tools/rchk.ts pgzip/PROOF.bend`, stock checker, FULL=1, no
-TRUST: 92 s on the cluster, both designs' proofs included.
+Check cost (the gate): `bun tools/rchk.ts pgzip/PROOF.bend
+pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend pgzip/PROOF-BAD.bend`, stock
+checker, FULL=1, no TRUST; the four roots are checked in parallel, one
+node each. PROOF.bend proves every law of LAWS.bend and imports the old
+design's proofs and par/'s region lemmas (steps 1-9); PROOF-PAR.bend the
+rounds' (step 10); PROOF-PAR2.bend the run of regions' (lft on, item 2);
+PROOF-BAD.bend the damaged file's (lfm, lfx, lgx, lbad, lvk, lend). Split
+at xpb 22, when the one root took 494 s (cluster-02): PROOF.bend 189 s, PROOF-PAR.bend 145 s,
+PROOF-PAR2.bend 315 s (229 s before lok, lok2, lrs), PROOF-BAD.bend 253 s,
+in parallel (xpb 22, one rchk call).
