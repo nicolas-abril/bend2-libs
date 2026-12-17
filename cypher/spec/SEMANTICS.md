@@ -48,8 +48,38 @@ Expression evaluation is pure and total: a structural recursion on the expressio
 - `none` is true when no predicate is true; `single` is true when exactly one
   predicate is true. Both ignore null predicate results.
 
-Pattern expressions are evaluated by the query/projection layer. Direct scalar
-evaluation of nested pattern expressions is currently rejected.
+### Patterns in expressions
+
+A pattern `(a)-->(b)` inside an expression is a proposition, not a value (the
+grammar's `<boolean primary> ::= <pattern expression> | <predicate>`; TCK
+`Pattern1`). An expression `e` has two readings in a graph and a row:
+
+- its truth `T(e)`, read where a condition is tested: every WHERE (a clause's,
+  a pattern or list comprehension's, a quantifier's), the operands of NOT, AND,
+  OR and XOR wherever those stand, and the WHEN of a CASE without an input;
+- its value `V(e)`, read everywhere else: projections, comparison operands,
+  function arguments, list items, map values, THEN, ELSE, the input and the WHENs
+  of a CASE with an input.
+
+They are defined by:
+
+- `T(pattern)` is true if the pattern has a match in the graph that agrees with
+  the row, else false, never null; `V(pattern)` is not defined, and a pattern
+  read for its value is a compile-time SyntaxError (UnexpectedSyntax);
+- `T(e) = V(e)` for any other `e`, which must be true, false or null;
+- `V(NOT e) = not T(e)`, and `V(a AND b) = T(a) and T(b)` in three-valued logic,
+  likewise OR and XOR;
+- `V(exists(pattern)) = T(pattern)`.
+
+A tested pattern cannot introduce variables (UndefinedVariable). The argument of
+`shortestPath` and `allShortestPaths` is a pattern by their own syntax.
+
+`Semantic.sx` refuses the misplaced patterns before anything runs (its flag
+`pred` says which reading the expression's position takes). After that check the
+evaluator needs no positions: wherever a pattern is evaluated it is its truth
+(`PatternExprEval.bend`). Not supported, a runtime error: a tested pattern or a
+pattern comprehension inside another pattern's property map or inline WHERE, or
+in the properties of CREATE and MERGE.
 
 ## 5. Reading pipeline
 
@@ -153,6 +183,23 @@ strings, Booleans, identifiers, lists, maps and paths; floats and other types
 are left undefined). Not yet: the clauses.
 `FormalTest.bend` runs the same comparison on
 1,677,662 expressions as a compiled program.
+
+The truth of patterns is in the same semantics: `Formal.value` and
+`Formal.truth` are the `V` and `T` of section 4, "has a match" being the answer of
+`PatternEval.match_pattern` (pattern matching itself is not formalized).
+`FormalPatternLaws.bend` states, for every expression, database, record,
+parameters and subquery runner, that the evaluator the clauses call
+(`PatternExprEval.eval_expression_with`) returns `V(e)` and `T(e)` wherever they
+are defined (`value_sound`, `truth_sound`), and that `V` has every value the
+semantics without patterns has (`value_extends`); `FormalPatternProof.bend`
+proves them (`bend cypher/FormalPatternProof.bend --verdict`). To the constructs
+above this adds patterns, `exists(pattern)` and CASE without an input (from
+openCypher 9: the paper has no CASE), the last only where every part of the CASE
+has a value. It says nothing of a CASE with an input, the parts of a list or pattern
+comprehension, quantifier or reduce, and subqueries. That `Semantic.sx` refuses
+exactly the misplaced patterns is tested, not proved: `FormalPatternTest.bend`
+compares it, and the evaluator with `V` and `T`, on every expression of two
+levels over nine atoms.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become

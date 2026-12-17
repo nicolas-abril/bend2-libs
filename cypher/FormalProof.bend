@@ -290,6 +290,13 @@ def property_ok(
       %Equal.sym(R.CypherEval<A.CypherValue>, go(db, u, p, arg), R.eval_ok{v}, harg) : {bindv(_, v => E.property_value(v, name)) == L.defined_as(F.on1(Some{v}, v => F.v_key(v, name)), bindv(_, v => E.property_value(v, name))) : R.CypherEval<A.CypherValue>}
       property_value(v, name)
 
+def filler(s: Maybe<&2, A.CypherValue>, sr: Maybe<&2, A.CypherValue>, -f: A.CypherValue -> Maybe<&2, A.CypherValue>, -got: R.CypherEval<A.CypherValue>, h: {got == L.defined_as(F.on1(s, f), got) : R.CypherEval<A.CypherValue>}) -> {got == L.defined_as(F.on1(F.only_first(s, sr), f), got) : R.CypherEval<A.CypherValue>}:
+  match sr:
+    case None{}:
+      {==}
+    case Some{v}:
+      h
+
 # --- two operands -------------------------------------------------------------------------
 
 # a binary operator on its operands' results: the left one first, AND and OR
@@ -5678,11 +5685,227 @@ def Claim(+items: Bool, +e: A.CypherExpr, +acc: List<&2, A.CypherValue>, +accm: 
         case A.expr_list{+xs}:
           {E.eval_go(A.expr_list{xs}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p) == L.defined_as(list_onto(acc, F.v_cons(sl, F.sem(A.expr_list{xs}, db, u))), E.eval_go(A.expr_list{xs}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)) : R.CypherEval<A.CypherValue>}
         case A.expr_function{+name, +xs, +distinct}:
-          {E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(sl, F.sem_go(A.expr_function{name, xs, distinct}, True{}, db, u)))), E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)) : R.CypherEval<A.CypherValue>}
+          {E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(sl, F.sem_go(A.expr_function{name, xs, distinct}, True{}, db, u, None{})))), E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)) : R.CypherEval<A.CypherValue>}
         case A.expr_map{+xs}:
           {E.eval_go(A.expr_map{xs}, 1n, Nil{}, E.eval_entries{accm, key, last}, db, u, p) == L.defined_as(map_onto(accm, F.v_put(key, sl, F.sem(A.expr_map{xs}, db, u))), E.eval_go(A.expr_map{xs}, 1n, Nil{}, E.eval_entries{accm, key, last}, db, u, p)) : R.CypherEval<A.CypherValue>}
         case _:
           {0n == 0n : Nat}
+
+# --- CASE without an input -------------------------------------------------------------
+
+# a branch: its condition's result, then its own or the other branches'
+def branch(c: R.CypherEval<A.CypherValue>, t: R.CypherEval<A.CypherValue>, r: R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  R.eval_bind(A.CypherValue, A.CypherValue, c, +v => R.eval_bind(Bool, A.CypherValue, E.case_matches(None{}, v), m => E.case_next(m, _ => t, _ => r)))
+
+# a CASE without an input is walked as it is evaluated from its start
+def case_mode(+db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +p: List<&2, R.CypherBinding>, branches: List<&2, A.CypherCaseBranch>, fallback: Maybe<&2, A.CypherExpr>) -> {go(db, u, p, A.expr_case{None{}, branches, fallback}) == E.eval_go(A.expr_case{None{}, branches, fallback}, 1n, Nil{}, E.eval_case{None{}}, db, u, p) : R.CypherEval<A.CypherValue>}:
+  match branches:
+    case Nil{}:
+      match fallback:
+        case None{}:
+          {==}
+        case Some{other}:
+          {==}
+    case A.cypher_case_branch{unused, when, then} <> rest:
+      {==}
+
+def branch_ok(+db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +p: List<&2, R.CypherBinding>, +when: A.CypherExpr, +then: A.CypherExpr, +r: R.CypherEval<A.CypherValue>, sc: Maybe<&2, A.CypherValue>, st: Maybe<&2, A.CypherValue>, sr: Maybe<&2, A.CypherValue>, hwhen: {go(db, u, p, when) == L.defined_as(sc, go(db, u, p, when)) : R.CypherEval<A.CypherValue>}, hthen: {go(db, u, p, then) == L.defined_as(st, go(db, u, p, then)) : R.CypherEval<A.CypherValue>}, hr: {r == L.defined_as(sr, r) : R.CypherEval<A.CypherValue>}) -> {branch(go(db, u, p, when), go(db, u, p, then), r) == L.defined_as(F.case_of(sc, st, sr), branch(go(db, u, p, when), go(db, u, p, then), r)) : R.CypherEval<A.CypherValue>}:
+  match sc:
+    case None{}:
+      {==}
+    case Some{A.cypher_null{}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              %Equal.sym(R.CypherEval<A.CypherValue>, go(db, u, p, when), R.eval_ok{A.cypher_null{}}, hwhen) : {branch(_, go(db, u, p, then), r) == L.defined_as(F.case_of(Some{A.cypher_null{}}, Some{t}, Some{w}), branch(_, go(db, u, p, then), r)) : R.CypherEval<A.CypherValue>}
+              hr
+    case Some{A.cypher_bool{True{}}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              %Equal.sym(R.CypherEval<A.CypherValue>, go(db, u, p, when), R.eval_ok{A.cypher_bool{True{}}}, hwhen) : {branch(_, go(db, u, p, then), r) == L.defined_as(F.case_of(Some{A.cypher_bool{True{}}}, Some{t}, Some{w}), branch(_, go(db, u, p, then), r)) : R.CypherEval<A.CypherValue>}
+              hthen
+    case Some{A.cypher_bool{False{}}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              %Equal.sym(R.CypherEval<A.CypherValue>, go(db, u, p, when), R.eval_ok{A.cypher_bool{False{}}}, hwhen) : {branch(_, go(db, u, p, then), r) == L.defined_as(F.case_of(Some{A.cypher_bool{False{}}}, Some{t}, Some{w}), branch(_, go(db, u, p, then), r)) : R.CypherEval<A.CypherValue>}
+              hr
+    case Some{A.cypher_integer{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_float{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_string{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_bytes{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_date{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_time{+x0, +x1}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_local_time{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_local_datetime{+x0, +x1}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_datetime{+x0, +x1, +x2, +x3}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_duration{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_point{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_list{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_map{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_node{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_relationship{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
+    case Some{A.cypher_path{+x0}}:
+      match st:
+        case None{}:
+          {==}
+        case Some{+t}:
+          match sr:
+            case None{}:
+              {==}
+            case Some{+w}:
+              {==}
 
 # --- every expression ------------------------------------------------------------------
 
@@ -5925,13 +6148,13 @@ def sound_go(e: A.CypherExpr, items: Bool, +acc: List<&2, A.CypherValue>, +accm:
         case A.binary_is_null{}:
           match items:
             case False{}:
-              is_null_ok(db, u, p, left, F.sem(left, db, u), sound_go(left, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p))
+              filler(F.sem(left, db, u), F.sem(right, db, u), v => F.v_is_null(False{}, v), go(db, u, p, A.expr_binary{A.binary_is_null{}, left, right}), is_null_ok(db, u, p, left, F.sem(left, db, u), sound_go(left, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p)))
             case True{}:
               {==}
         case A.binary_is_not_null{}:
           match items:
             case False{}:
-              is_not_null_ok(db, u, p, left, F.sem(left, db, u), sound_go(left, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p))
+              filler(F.sem(left, db, u), F.sem(right, db, u), v => F.v_is_null(True{}, v), go(db, u, p, A.expr_binary{A.binary_is_not_null{}, left, right}), is_not_null_ok(db, u, p, left, F.sem(left, db, u), sound_go(left, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p)))
             case True{}:
               {==}
     case A.expr_function{+name, xs, +distinct}:
@@ -5945,26 +6168,59 @@ def sound_go(e: A.CypherExpr, items: Bool, +acc: List<&2, A.CypherValue>, +accm:
                 case None{}:
                   {==}
                 case Some{+v}:
-                  %Equal.sym(R.CypherEval<A.CypherValue>, last, R.eval_ok{v}, h) : {E.eval_go(A.expr_function{name, Nil{}, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, F.sem_go(A.expr_function{name, Nil{}, distinct}, True{}, db, u)))), E.eval_go(A.expr_function{name, Nil{}, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p)) : R.CypherEval<A.CypherValue>}
+                  %Equal.sym(R.CypherEval<A.CypherValue>, last, R.eval_ok{v}, h) : {E.eval_go(A.expr_function{name, Nil{}, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, F.sem_go(A.expr_function{name, Nil{}, distinct}, True{}, db, u, None{})))), E.eval_go(A.expr_function{name, Nil{}, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p)) : R.CypherEval<A.CypherValue>}
                   fn_call(E.is_rand_call(name, List.reverse(&2, A.CypherValue, v <> acc)), u, name, distinct, List.reverse(&2, A.CypherValue, v <> acc), db)
         case +item <> +rest:
           match items:
             case False{}:
-              %list_onto_nil(F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))) : {E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{Nil{}, go(db, u, p, item)}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, _), E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{Nil{}, go(db, u, p, item)}, db, u, p)) : R.CypherEval<A.CypherValue>}
+              %list_onto_nil(F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u, None{}))) : {E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{Nil{}, go(db, u, p, item)}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, _), E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{Nil{}, go(db, u, p, item)}, db, u, p)) : R.CypherEval<A.CypherValue>}
               sound_go(A.expr_function{name, rest, distinct}, True{}, Nil{}, Nil{}, "", go(db, u, p, item), F.sem(item, db, u), sound_go(item, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p), db, u, p)
             case True{}:
               match sl:
                 case None{}:
                   {==}
                 case Some{+v}:
-                  %Equal.sym(R.CypherEval<A.CypherValue>, last, R.eval_ok{v}, h) : {E.eval_go(A.expr_function{name, item <> rest, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, F.sem_go(A.expr_function{name, item <> rest, distinct}, True{}, db, u)))), E.eval_go(A.expr_function{name, item <> rest, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p)) : R.CypherEval<A.CypherValue>}
-                  fn_cons_onto(name, distinct, db, acc, v, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)), E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{v <> acc, go(db, u, p, item)}, db, u, p), sound_go(A.expr_function{name, rest, distinct}, True{}, v <> acc, Nil{}, "", go(db, u, p, item), F.sem(item, db, u), sound_go(item, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p), db, u, p))
-    case A.expr_case{input, branches, fallback}:
-      match items:
-        case False{}:
-          {==}
-        case True{}:
-          {==}
+                  %Equal.sym(R.CypherEval<A.CypherValue>, last, R.eval_ok{v}, h) : {E.eval_go(A.expr_function{name, item <> rest, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p) == L.defined_as(F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(Some{v}, F.sem_go(A.expr_function{name, item <> rest, distinct}, True{}, db, u, None{})))), E.eval_go(A.expr_function{name, item <> rest, distinct}, 1n, Nil{}, E.eval_items{acc, _}, db, u, p)) : R.CypherEval<A.CypherValue>}
+                  fn_cons_onto(name, distinct, db, acc, v, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u, None{})), E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{v <> acc, go(db, u, p, item)}, db, u, p), sound_go(A.expr_function{name, rest, distinct}, True{}, v <> acc, Nil{}, "", go(db, u, p, item), F.sem(item, db, u), sound_go(item, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p), db, u, p))
+    case A.expr_case{input, branches, +fallback}:
+      match input:
+        case Some{x}:
+          match items:
+            case False{}:
+              {==}
+            case True{}:
+              {==}
+        case None{}:
+          match branches:
+            case Nil{}:
+              match fallback:
+                case None{}:
+                  match items:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
+                case Some{+other}:
+                  match items:
+                    case False{}:
+                      sound_go(other, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p)
+                    case True{}:
+                      {==}
+            case A.cypher_case_branch{copy, +when, +then} <> +rest:
+              match copy:
+                case Some{x}:
+                  match items:
+                    case False{}:
+                      {==}
+                    case True{}:
+                      {==}
+                case None{}:
+                  match items:
+                    case False{}:
+                      %case_mode(db, u, p, rest, fallback) : {branch(go(db, u, p, when), go(db, u, p, then), _) == L.defined_as(F.case_of(F.sem(when, db, u), F.sem(then, db, u), F.sem(A.expr_case{None{}, rest, fallback}, db, u)), branch(go(db, u, p, when), go(db, u, p, then), _)) : R.CypherEval<A.CypherValue>}
+                      branch_ok(db, u, p, when, then, go(db, u, p, A.expr_case{None{}, rest, fallback}), F.sem(when, db, u), F.sem(then, db, u), F.sem(A.expr_case{None{}, rest, fallback}, db, u), sound_go(when, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p), sound_go(then, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p), sound_go(A.expr_case{None{}, rest, fallback}, False{}, Nil{}, Nil{}, "", R.eval_ok{A.cypher_null{}}, None{}, {==}, db, u, p))
+                    case True{}:
+                      {==}
     case A.expr_list{xs}:
       match xs:
         case Nil{}:

@@ -11,11 +11,14 @@
 # Covered so far: values, variables, functions, NOT, OR, AND, XOR, IS NULL,
 # IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS (FormalStrings.bend), =, <>, IN (FormalEq.bend), <, <=, >, >= on
 # integers and on strings (FormalOrder.bend), e[e'] and slices
-# (FormalIndex.bend), explicit lists, explicit maps, and e.k.
+# (FormalIndex.bend), explicit lists, explicit maps, and e.k. Not in the
+# paper: CASE without an input, and patterns, which have a truth and no value
+# (value and truth, at the end; their laws are in FormalPatternLaws.bend).
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
+import ./PatternEval.bend as PE
 import ./FormalStrings.bend as FS
 import ./FormalOrder.bend as FO
 import ./FormalIndex.bend as FI
@@ -248,54 +251,153 @@ def sl(sb: Maybe<&2, A.CypherValue>, s: Maybe<&2, Maybe<&2, W.W64>>, t: Maybe<&2
             case Some{stop}:
               FI.v_slice(b, start, stop)
 
-# args: False for [[e]]; True, on a function call, for the list of its
+# --- Truth: patterns and CASE ----------------------------------------------------
+# A pattern (a)-->(b) is a proposition, not a value (the paper's expressions
+# have none; this is the grammar's <boolean primary> ::= <pattern expression> |
+# <predicate>). So there are two judgments on an expression e: its value V(e),
+# which a pattern does not have, and its truth T(e), read where a condition is
+# tested (a WHERE, an operand of NOT, AND, OR or XOR, a WHEN):
+#   T(pattern) is true if it has a match in (G, u), else false, never null
+#   T(e) = V(e) for any other e
+#   V(NOT e) = not T(e), V(a AND b) = T(a) and T(b), and so for OR and XOR
+#   V(exists(pattern)) = T(pattern)
+# "Has a match" is the pattern matcher's answer (PatternEval.match_pattern):
+# matching itself is not formalized. pats: the parameters patterns are matched
+# with, or None{} for the paper's semantics, where patterns have no meaning.
+
+def has_match_in(matches: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>) -> Maybe<&2, A.CypherValue>:
+  match matches:
+    case R.eval_error{error}:
+      None{}
+    case R.eval_ok{rows}:
+      match rows:
+        case Nil{}:
+          Some{A.cypher_bool{False{}}}
+        case row <> rest:
+          Some{A.cypher_bool{True{}}}
+
+def has_match(pattern: A.CypherPattern, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, pats: Maybe<&2, List<&2, R.CypherBinding>>) -> Maybe<&2, A.CypherValue>:
+  match pats:
+    case None{}:
+      None{}
+    case Some{params}:
+      has_match_in(PE.match_pattern(pattern, db, u, params))
+
+# T(e), given V(e)
+def truth_of(pats: Maybe<&2, List<&2, R.CypherBinding>>, e: A.CypherExpr, value: Maybe<&2, A.CypherValue>, db: R.CypherDatabase, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+  match pats:
+    case None{}:
+      value
+    case Some{params}:
+      match e:
+        case A.expr_pattern{pattern}:
+          has_match_in(PE.match_pattern(pattern, db, u, params))
+        case _:
+          value
+
+# what AND, OR and XOR read of an operand is its truth, every other operator
+# its value
+def is_logic(op: A.CypherBinaryOp) -> Bool:
+  match op:
+    case A.binary_or{}:
+      True{}
+    case A.binary_and{}:
+      True{}
+    case A.binary_xor{}:
+      True{}
+    case _:
+      False{}
+
+def operand_of(pats: Maybe<&2, List<&2, R.CypherBinding>>, logic: Bool, e: A.CypherExpr, value: Maybe<&2, A.CypherValue>, db: R.CypherDatabase, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+  match pats:
+    case None{}:
+      value
+    case Some{params}:
+      match logic:
+        case True{}:
+          truth_of(Some{params}, e, value, db, u)
+        case False{}:
+          value
+
+# IS NULL has one operand: the tree's second one is a filler, unread but
+# required to have a value
+def only_first(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match b:
+    case None{}:
+      None{}
+    case Some{filler}:
+      a
+
+# a binary operator on what it reads of its two operands
+def binary_of(op: A.CypherBinaryOp, a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match op:
+    case A.binary_or{}:
+      on2(v_or, a, b)
+    case A.binary_and{}:
+      on2(v_and, a, b)
+    case A.binary_xor{}:
+      on2(v_xor, a, b)
+    case A.binary_eq{}:
+      on2(FQ.v_eq, a, b)
+    case A.binary_neq{}:
+      on2(FQ.v_neq, a, b)
+    case A.binary_in{}:
+      in_of(a, b)
+    case A.binary_lt{}:
+      on2(FO.v_lt, a, b)
+    case A.binary_le{}:
+      on2(FO.v_le, a, b)
+    case A.binary_gt{}:
+      on2(FO.v_gt, a, b)
+    case A.binary_ge{}:
+      on2(FO.v_ge, a, b)
+    case A.binary_starts_with{}:
+      on2(FS.v_starts_with, a, b)
+    case A.binary_ends_with{}:
+      on2(FS.v_ends_with, a, b)
+    case A.binary_contains{}:
+      on2(FS.v_contains, a, b)
+    case A.binary_is_null{}:
+      on1(only_first(a, b), v => v_is_null(False{}, v))
+    case A.binary_is_not_null{}:
+      on1(only_first(a, b), v => v_is_null(True{}, v))
+    case _:
+      None{}
+
+# CASE WHEN c THEN t ... ELSE f END (openCypher 9; the paper has no CASE): from
+# T(c), the value of t and the value of the CASE left without this branch. The
+# first branch whose condition is true gives the value. It is defined only
+# where every part has a value: the evaluator looks a pattern up even in a
+# branch that is not taken, so an error there is an error of the CASE.
+def case_of(c: Maybe<&2, A.CypherValue>, t: Maybe<&2, A.CypherValue>, rest: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match c t rest:
+    case Some{A.cypher_bool{True{}}} Some{value} Some{_}:
+      Some{value}
+    case Some{A.cypher_bool{False{}}} Some{_} Some{value}:
+      Some{value}
+    case Some{A.cypher_null{}} Some{_} Some{value}:
+      Some{value}
+    case _ _ _:
+      None{}
+
+# --- [[e]]_{G,u} of every expression ------------------------------------------------
+
+# args_only: False for [[e]]; True, on a function call, for the list of its
 # arguments' values (the call's own value is f of that list)
-def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +pats: Maybe<&2, List<&2, R.CypherBinding>>) -> Maybe<&2, A.CypherValue>:
   match e:
     case A.expr_literal{value}:
       Some{value}
     case A.expr_variable{name}:
       record_get(name, u)
-    case A.expr_unary{op, arg}:
+    case A.expr_unary{op, +arg}:
       match op:
         case A.unary_not{}:
-          on1(sem_go(arg, False{}, db, u), v_not)
+          on1(truth_of(pats, arg, sem_go(arg, False{}, db, u, pats), db, u), v_not)
         case _:
           None{}
-    case A.expr_binary{op, left, right}:
-      match op:
-        case A.binary_or{}:
-          on2(v_or, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_and{}:
-          on2(v_and, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_xor{}:
-          on2(v_xor, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_eq{}:
-          on2(FQ.v_eq, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_neq{}:
-          on2(FQ.v_neq, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_in{}:
-          in_of(sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_lt{}:
-          on2(FO.v_lt, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_le{}:
-          on2(FO.v_le, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_gt{}:
-          on2(FO.v_gt, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_ge{}:
-          on2(FO.v_ge, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_starts_with{}:
-          on2(FS.v_starts_with, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_ends_with{}:
-          on2(FS.v_ends_with, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_contains{}:
-          on2(FS.v_contains, sem_go(left, False{}, db, u), sem_go(right, False{}, db, u))
-        case A.binary_is_null{}:
-          on1(sem_go(left, False{}, db, u), v => v_is_null(False{}, v))
-        case A.binary_is_not_null{}:
-          on1(sem_go(left, False{}, db, u), v => v_is_null(True{}, v))
-        case _:
-          None{}
+    case A.expr_binary{+op, +left, +right}:
+      binary_of(op, operand_of(pats, is_logic(op), left, sem_go(left, False{}, db, u, pats), db, u), operand_of(pats, is_logic(op), right, sem_go(right, False{}, db, u, pats), db, u))
     case A.expr_function{+name, args, +distinct}:
       match args:
         case Nil{}:
@@ -307,11 +409,11 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
         case item <> rest:
           match args_only:
             case True{}:
-              v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u))
+              v_cons(sem_go(item, False{}, db, u, pats), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u, pats))
             case False{}:
-              fn_of(name, distinct, db, v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)))
+              fn_of(name, distinct, db, v_cons(sem_go(item, False{}, db, u, pats), sem_go(A.expr_function{name, rest, distinct}, True{}, db, u, pats)))
     case A.expr_index{base, index}:
-      on2(FI.v_index, sem_go(base, False{}, db, u), sem_go(index, False{}, db, u))
+      on2(FI.v_index, sem_go(base, False{}, db, u, pats), sem_go(index, False{}, db, u, pats))
     # a slice with a step has no rule in the paper
     case A.expr_slice{base, start, stop, step}:
       match start:
@@ -320,13 +422,13 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
             case None{}:
               match step:
                 case None{}:
-                  sl(sem_go(base, False{}, db, u), Some{None{}}, Some{None{}})
+                  sl(sem_go(base, False{}, db, u, pats), Some{None{}}, Some{None{}})
                 case Some{x}:
                   None{}
             case Some{et}:
               match step:
                 case None{}:
-                  sl(sem_go(base, False{}, db, u), Some{None{}}, int_of(sem_go(et, False{}, db, u)))
+                  sl(sem_go(base, False{}, db, u, pats), Some{None{}}, int_of(sem_go(et, False{}, db, u, pats)))
                 case Some{x}:
                   None{}
         case Some{es}:
@@ -334,31 +436,83 @@ def sem_go(e: A.CypherExpr, args_only: Bool, +db: R.CypherDatabase, +u: List<&2,
             case None{}:
               match step:
                 case None{}:
-                  sl(sem_go(base, False{}, db, u), int_of(sem_go(es, False{}, db, u)), Some{None{}})
+                  sl(sem_go(base, False{}, db, u, pats), int_of(sem_go(es, False{}, db, u, pats)), Some{None{}})
                 case Some{x}:
                   None{}
             case Some{et}:
               match step:
                 case None{}:
-                  sl(sem_go(base, False{}, db, u), int_of(sem_go(es, False{}, db, u)), int_of(sem_go(et, False{}, db, u)))
+                  sl(sem_go(base, False{}, db, u, pats), int_of(sem_go(es, False{}, db, u, pats)), int_of(sem_go(et, False{}, db, u, pats)))
                 case Some{x}:
                   None{}
     case A.expr_property{base, name}:
-      on1(sem_go(base, False{}, db, u), v => v_key(v, name))
+      on1(sem_go(base, False{}, db, u, pats), v => v_key(v, name))
     case A.expr_list{items}:
       match items:
         case Nil{}:
           Some{A.cypher_list{Nil{}}}
         case item <> rest:
-          v_cons(sem_go(item, False{}, db, u), sem_go(A.expr_list{rest}, False{}, db, u))
+          v_cons(sem_go(item, False{}, db, u, pats), sem_go(A.expr_list{rest}, False{}, db, u, pats))
     case A.expr_map{items}:
       match items:
         case Nil{}:
           Some{A.cypher_map{Nil{}}}
         case A.cypher_map_entry_expr{key, value} <> rest:
-          v_put(key, sem_go(value, False{}, db, u), sem_go(A.expr_map{rest}, False{}, db, u))
+          v_put(key, sem_go(value, False{}, db, u, pats), sem_go(A.expr_map{rest}, False{}, db, u, pats))
+    case A.expr_exists{pattern}:
+      has_match(pattern, db, u, pats)
+    case A.expr_case{input, branches, +fallback}:
+      match input:
+        case Some{x}:
+          None{}
+        case None{}:
+          match branches:
+            case Nil{}:
+              match fallback:
+                case None{}:
+                  Some{A.cypher_null{}}
+                case Some{other}:
+                  sem_go(other, False{}, db, u, pats)
+            # (a branch carries a copy of the CASE's input)
+            case A.cypher_case_branch{copy, +when, then} <> rest:
+              match copy:
+                case Some{x}:
+                  None{}
+                case None{}:
+                  case_of(
+                    truth_of(pats, when, sem_go(when, False{}, db, u, pats), db, u),
+                    sem_go(then, False{}, db, u, pats),
+                    sem_go(A.expr_case{None{}, rest, fallback}, False{}, db, u, pats)
+                  )
+    # a pattern has no value, only a truth; of the rest nothing is said
     case _:
       None{}
 
 def sem(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
-  sem_go(e, False{}, db, u)
+  sem_go(e, False{}, db, u, None{})
+
+# V(e) and T(e) with patterns
+def value(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+  sem_go(e, False{}, db, u, Some{params})
+
+# a truth value is true, false or null
+def v_truth(v: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+  match v:
+    case A.cypher_bool{b}:
+      Some{A.cypher_bool{b}}
+    case A.cypher_null{}:
+      Some{A.cypher_null{}}
+    case _:
+      None{}
+
+def truth(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> Maybe<&2, A.CypherValue>:
+  on1(truth_of(Some{params}, e, value(e, db, u, params), db, u), v_truth)
+
+# a's value where it has one, else b's: b == either(a, b) says b has every
+# value a has
+def either(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match a:
+    case None{}:
+      b
+    case Some{v}:
+      Some{v}

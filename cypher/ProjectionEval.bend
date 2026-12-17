@@ -525,7 +525,7 @@ def projection_where_check(
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<Bool>:
-  projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(where_expr), db, env, params))
+  projection_where_check_result(PX.eval_expression_with(~hook, where_expr, db, env, params))
 
 def projection_eval_item(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
