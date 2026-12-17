@@ -119,3 +119,47 @@ law api_pattern_has_no_value:
 
 def api_pattern_has_no_value():
   {==}
+
+# The WHERE of a WITH comes after its ORDER BY, SKIP and LIMIT, and filters the
+# rows they leave, as openCypher's grammar writes it: WITH <return statement
+# body> [<order by and page clause>] [<where clause>]. Before them, or after a
+# RETURN, it is a syntax error. (For every projection:
+# ProjectionEvalLaws.projection_where_filters_last.)
+
+law api_with_where_after_order_by:
+  {RS.show_eval_result(Cypher.run_query("CREATE (:P {name: 'Bob'}), (:P {name: 'Ada'}) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name WHERE n.name = 'Ada' RETURN n.name", R.empty_database(), Nil{})) == "n.name\n['Ada']" : String}
+
+def api_with_where_after_order_by():
+  {==}
+
+law api_with_limit_before_where:
+  {RS.show_eval_result(Cypher.run_query("UNWIND [4, 2, 1, 3] AS x WITH x ORDER BY x LIMIT 3 WHERE x > 1 RETURN x", R.empty_database(), Nil{})) == "x\n[2]\n[3]" : String}
+
+def api_with_limit_before_where():
+  {==}
+
+# the UNWIND makes three rows only (QueryEval's unwind_cap)
+law api_with_limit_before_where_capped:
+  {RS.show_eval_result(Cypher.run_query("UNWIND range(1, 1000000000) AS x WITH x SKIP 1 LIMIT 2 WHERE x > 2 RETURN x", R.empty_database(), Nil{})) == "x\n[3]" : String}
+
+def api_with_limit_before_where_capped():
+  {==}
+
+# the first of equal rows stays, then the WHERE reads the projected value
+law api_with_distinct_before_where:
+  {RS.show_eval_result(Cypher.run_query("UNWIND [1, 2, 3, 4] AS x WITH DISTINCT x % 2 AS odd ORDER BY odd DESC LIMIT 1 WHERE x % 2 = 1 RETURN odd", R.empty_database(), Nil{})) == "odd\n[1]" : String}
+
+def api_with_distinct_before_where():
+  {==}
+
+law api_where_before_order_by_is_refused:
+  {Cypher.run_query("WITH 1 AS x WHERE x > 0 ORDER BY x RETURN x", R.empty_database(), Nil{}) == R.eval_error{R.runtime_parse_error{"expected keyword", 24}} : R.CypherEval<QE.CypherQueryResult>}
+
+def api_where_before_order_by_is_refused():
+  {==}
+
+law api_where_after_return_is_refused:
+  {Cypher.run_query("WITH 1 AS x RETURN x WHERE x > 0", R.empty_database(), Nil{}) == R.eval_error{R.runtime_parse_error{"unexpected token after query", 21}} : R.CypherEval<QE.CypherQueryResult>}
+
+def api_where_after_return_is_refused():
+  {==}

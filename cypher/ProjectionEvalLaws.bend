@@ -501,3 +501,266 @@ law projection_name_large_list:
 
 def projection_name_large_list():
   {==}
+
+# --- The WHERE filters last -----------------------------------------------------
+# A projection with a WHERE is the same projection without it, its rows then
+# filtered: for every projection, input rows, database, parameters, scope and
+# way of running subqueries (hook). Grouping, DISTINCT, ORDER BY, SKIP and LIMIT
+# so come before the WHERE, and an error of any of them wins over one of the
+# WHERE, which is only evaluated on the rows they leave, in their order.
+
+def without_where(projection: A.CypherProjection) -> A.CypherProjection:
+  match projection:
+    case A.cypher_projection{distinct, items, _, order, skip, limit}:
+      A.cypher_projection{distinct, items, None{}, order, skip, limit}
+
+def kept_row(passed: Bool, row: PRJ.CypherProjectedRow, rest: List<&2, PRJ.CypherProjectedRow>) -> List<&2, PRJ.CypherProjectedRow>:
+  match passed:
+    case True{}:
+      row <> rest
+    case False{}:
+      rest
+
+# the rows where the WHERE is true; the first row where it fails fails it all
+def rows_where(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  rows: List<&2, PRJ.CypherProjectedRow>,
+  +where_expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, PRJ.CypherProjectedRow>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{Nil{}}
+    case +row <> rest:
+      R.eval_bind(
+        Bool,
+        List<&2, PRJ.CypherProjectedRow>,
+        PRJ.projection_where_check(~hook, where_expr, PRJ.projection_order_env(row), db, params),
+        +passed => R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, rows_where(~hook, rest, where_expr, db, params), kept => R.eval_ok{kept_row(passed, row, kept)})
+      )
+
+def result_where(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  where_expr: Maybe<&2, A.CypherExpr>,
+  +result: PRJ.CypherProjectionResult,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<PRJ.CypherProjectionResult>:
+  match where_expr result:
+    case None{} _:
+      R.eval_ok{result}
+    case Some{expr} PRJ.cypher_projection_result{+columns, rows}:
+      R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, rows_where(~hook, rows, expr, db, params), kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}})
+
+law projection_where_filters_last:
+  for ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>
+  for +projection: A.CypherProjection
+  for +rows: List<&2, List<&2, R.CypherBinding>>
+  for +db: R.CypherDatabase
+  for +params: List<&2, R.CypherBinding>
+  for +scope: List<&2, String>
+  {PRJ.evaluate_projection_with_scope_hook(~hook, projection, rows, db, params, scope) == R.eval_bind(
+    PRJ.CypherProjectionResult,
+    PRJ.CypherProjectionResult,
+    PRJ.evaluate_projection_with_scope_hook(~hook, without_where(projection), rows, db, params, scope),
+    result => result_where(~hook, PRJ.projection_where_expr(projection), result, db, params)
+  ) : R.CypherEval<PRJ.CypherProjectionResult>}
+
+# two steps in a row on an answer are one
+def where_steps(
+  answer: R.CypherEval<List<&2, PRJ.CypherProjectedRow>>,
+  B: Data,
+  f: List<&2, PRJ.CypherProjectedRow> -> List<&2, PRJ.CypherProjectedRow>,
+  g: List<&2, PRJ.CypherProjectedRow> -> R.CypherEval<B>
+) -> {R.eval_bind(List<&2, PRJ.CypherProjectedRow>, B, answer, kept => g(f(kept))) == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, B, R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, answer, kept => R.eval_ok{f(kept)}), g) : R.CypherEval<B>}:
+  match answer:
+    case R.eval_error{_}:
+      {==}
+    case R.eval_ok{_}:
+      {==}
+
+# the filter's loop on one row: check, its WHERE's answer; kept_rest, the rest's
+# rows; if_true and if_false, the loop's law on the rest after either answer
+def filter_rows_step(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  check: R.CypherEval<Bool>,
+  +kept_rest: R.CypherEval<List<&2, PRJ.CypherProjectedRow>>,
+  +row: PRJ.CypherProjectedRow,
+  +rest: List<&2, PRJ.CypherProjectedRow>,
+  +where_expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, PRJ.CypherProjectedRow>,
+  if_true: {PRJ.projection_filter_rows(~hook, rest, where_expr, db, params, row <> acc) == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, kept_rest, kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, row <> acc, kept)}) : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>},
+  if_false: {PRJ.projection_filter_rows(~hook, rest, where_expr, db, params, acc) == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, kept_rest, kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, acc, kept)}) : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>}
+) -> {
+  R.eval_bind(Bool, List<&2, PRJ.CypherProjectedRow>, check, passed => PRJ.projection_filter_rows(~hook, rest, where_expr, db, params, PRJ.projection_filter_push(passed, row, acc)))
+  == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, R.eval_bind(Bool, List<&2, PRJ.CypherProjectedRow>, check, passed => R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, kept_rest, kept => R.eval_ok{kept_row(passed, row, kept)})), kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, acc, kept)})
+  : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>
+}:
+  match check:
+    case R.eval_error{_}:
+      {==}
+    case R.eval_ok{True{}}:
+      %where_steps(kept_rest, List<&2, PRJ.CypherProjectedRow>, kept => row <> kept, kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, acc, kept)}) : {PRJ.projection_filter_rows(~hook, rest, where_expr, db, params, row <> acc) == _ : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>}
+      if_true
+    case R.eval_ok{False{}}:
+      %where_steps(kept_rest, List<&2, PRJ.CypherProjectedRow>, kept => kept, kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, acc, kept)}) : {PRJ.projection_filter_rows(~hook, rest, where_expr, db, params, acc) == _ : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>}
+      if_false
+
+# the filter's loop puts the rows its rest keeps after those kept so far
+def filter_rows_is_rows_where(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  rows: List<&2, PRJ.CypherProjectedRow>,
+  +where_expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, PRJ.CypherProjectedRow>
+) -> {
+  PRJ.projection_filter_rows(~hook, rows, where_expr, db, params, acc)
+  == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, rows_where(~hook, rows, where_expr, db, params), kept => R.eval_ok{List.reverse.go(&2, PRJ.CypherProjectedRow, acc, kept)})
+  : R.CypherEval<List<&2, PRJ.CypherProjectedRow>>
+}:
+  match rows:
+    case Nil{}:
+      {==}
+    case +row <> +rest:
+      filter_rows_step(
+        ~hook,
+        PRJ.projection_where_check(~hook, where_expr, PRJ.projection_order_env(row), db, params),
+        rows_where(~hook, rest, where_expr, db, params),
+        row, rest, where_expr, db, params, acc,
+        filter_rows_is_rows_where(~hook, rest, where_expr, db, params, row <> acc),
+        filter_rows_is_rows_where(~hook, rest, where_expr, db, params, acc)
+      )
+
+# the end of a projection, its rows ordered and its counts evaluated
+def projection_end(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  ordered: R.CypherEval<List<&2, PRJ.CypherProjectedRow>>,
+  skip: R.CypherEval<Maybe<&2, U32>>,
+  limit: R.CypherEval<Maybe<&2, U32>>,
+  where_expr: Maybe<&2, A.CypherExpr>,
+  +columns: List<&2, String>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<PRJ.CypherProjectionResult>:
+  R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, ordered, sorted =>
+    R.eval_bind(Maybe<&2, U32>, PRJ.CypherProjectionResult, skip, dropped =>
+      R.eval_bind(Maybe<&2, U32>, PRJ.CypherProjectionResult, limit, taken =>
+        R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, PRJ.projection_filtered(~hook, where_expr, PRJ.projection_page(dropped, taken, sorted), db, params), kept =>
+          R.eval_ok{PRJ.cypher_projection_result{columns, kept}}))))
+
+def projection_end_filters_last(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  ordered: R.CypherEval<List<&2, PRJ.CypherProjectedRow>>,
+  skip: R.CypherEval<Maybe<&2, U32>>,
+  limit: R.CypherEval<Maybe<&2, U32>>,
+  where_expr: Maybe<&2, A.CypherExpr>,
+  +columns: List<&2, String>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> {
+  projection_end(~hook, ordered, skip, limit, where_expr, columns, db, params)
+  == R.eval_bind(PRJ.CypherProjectionResult, PRJ.CypherProjectionResult, projection_end(~hook, ordered, skip, limit, None{}, columns, db, params), result => result_where(~hook, where_expr, result, db, params))
+  : R.CypherEval<PRJ.CypherProjectionResult>
+}:
+  match ordered skip limit where_expr:
+    case R.eval_error{_} _ _ _:
+      {==}
+    case R.eval_ok{_} R.eval_error{_} _ _:
+      {==}
+    case R.eval_ok{_} R.eval_ok{_} R.eval_error{_} _:
+      {==}
+    case R.eval_ok{_} R.eval_ok{_} R.eval_ok{_} None{}:
+      {==}
+    case R.eval_ok{+sorted} R.eval_ok{+dropped} R.eval_ok{+taken} Some{+expr}:
+      %Equal.sym(R.CypherEval<List<&2, PRJ.CypherProjectedRow>>, PRJ.projection_filter_rows(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params, Nil{}), R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params), kept => R.eval_ok{kept}), filter_rows_is_rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params, Nil{})) : {R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, _, kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}}) == R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params), kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}}) : R.CypherEval<PRJ.CypherProjectionResult>}
+      Equal.sym(
+        R.CypherEval<PRJ.CypherProjectionResult>,
+        R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params), kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}}),
+        R.eval_bind(List<&2, PRJ.CypherProjectedRow>, PRJ.CypherProjectionResult, R.eval_bind(List<&2, PRJ.CypherProjectedRow>, List<&2, PRJ.CypherProjectedRow>, rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params), kept => R.eval_ok{kept}), kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}}),
+        where_steps(rows_where(~hook, PRJ.projection_page(dropped, taken, sorted), expr, db, params), PRJ.CypherProjectionResult, kept => kept, kept => R.eval_ok{PRJ.cypher_projection_result{columns, kept}})
+      )
+
+# a projection whose * is expanded
+def expanded_filters_last(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  +distinct: Bool,
+  +items: List<&2, A.CypherReturnItem>,
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  +order: List<&2, A.CypherSortItem>,
+  +skip: Maybe<&2, A.CypherExpr>,
+  +limit: Maybe<&2, A.CypherExpr>,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> {
+  PRJ.evaluate_expanded_projection(~hook, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, rows, db, params)
+  == R.eval_bind(PRJ.CypherProjectionResult, PRJ.CypherProjectionResult, PRJ.evaluate_expanded_projection(~hook, A.cypher_projection{distinct, items, None{}, order, skip, limit}, rows, db, params), result => result_where(~hook, where_expr, result, db, params))
+  : R.CypherEval<PRJ.CypherProjectionResult>
+}:
+  projection_end_filters_last(
+    ~hook,
+    R.eval_bind(
+      List<&2, PRJ.CypherProjectedRow>,
+      List<&2, PRJ.CypherProjectedRow>,
+      PRJ.projection_build(~hook, Bool.or(PRJ.projection_items_have_aggregate(items), PRJ.projection_order_has_aggregate(order)), rows, items, distinct, db, params),
+      built => PRJ.projection_ordered(~hook, order, built, db, params)
+    ),
+    PRJ.projection_count(skip, db, params),
+    PRJ.projection_count(limit, db, params),
+    where_expr,
+    PRJ.projection_columns(items),
+    db,
+    params
+  )
+
+# a projection evaluated, its * expanded or not
+def star_evaluated(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  star: Bool,
+  +star_items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
+  +items: List<&2, A.CypherReturnItem>,
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  +order: List<&2, A.CypherSortItem>,
+  +skip: Maybe<&2, A.CypherExpr>,
+  +limit: Maybe<&2, A.CypherExpr>,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<PRJ.CypherProjectionResult>:
+  +expanded = Bool.pick(A.CypherProjection, star, A.cypher_projection{distinct, star_items, where_expr, order, skip, limit}, A.cypher_projection{distinct, items, where_expr, order, skip, limit})
+  PRJ.evaluate_expanded_projection(~hook, expanded, PRJ.aggregate_projection_rows(expanded, rows), db, params)
+
+# star: whether the items hold a *, which star_items replace
+def star_filters_last(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  star: Bool,
+  +star_items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
+  +items: List<&2, A.CypherReturnItem>,
+  +where_expr: Maybe<&2, A.CypherExpr>,
+  +order: List<&2, A.CypherSortItem>,
+  +skip: Maybe<&2, A.CypherExpr>,
+  +limit: Maybe<&2, A.CypherExpr>,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> {
+  star_evaluated(~hook, star, star_items, distinct, items, where_expr, order, skip, limit, rows, db, params)
+  == R.eval_bind(PRJ.CypherProjectionResult, PRJ.CypherProjectionResult, star_evaluated(~hook, star, star_items, distinct, items, None{}, order, skip, limit, rows, db, params), result => result_where(~hook, where_expr, result, db, params))
+  : R.CypherEval<PRJ.CypherProjectionResult>
+}:
+  match star:
+    case True{}:
+      expanded_filters_last(~hook, distinct, star_items, where_expr, order, skip, limit, PRJ.aggregate_projection_rows_for(PRJ.projection_is_global_aggregate(star_items), rows), db, params)
+    case False{}:
+      expanded_filters_last(~hook, distinct, items, where_expr, order, skip, limit, PRJ.aggregate_projection_rows_for(PRJ.projection_is_global_aggregate(items), rows), db, params)
+
+def projection_where_filters_last(hook, projection, rows, db, params, scope):
+  match projection:
+    case A.cypher_projection{+distinct, +items, +where_expr, +order, +skip, +limit}:
+      star_filters_last(~hook, PRJ.projection_has_star(items), PRJ.star_items_for_scope(rows, scope), distinct, items, where_expr, order, skip, limit, rows, db, params)

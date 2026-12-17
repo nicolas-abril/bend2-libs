@@ -258,9 +258,10 @@ def unwind_value_rows(
       R.eval_ok{bind_unwind_items(variable, [value], env)}
 
 # --- Row caps: an UNWIND followed by a pass-through WITH ... LIMIT n -----------
-# Such a WITH (no DISTINCT, WHERE, ORDER BY or aggregation: every item a variable,
+# Such a WITH (no DISTINCT, ORDER BY or aggregation: every item a variable,
 # SKIP and LIMIT integer literals) reads only the first SKIP + LIMIT rows, so the
-# UNWIND makes only those (a range(...) is generated only that far).
+# UNWIND makes only those (a range(...) is generated only that far). A WHERE
+# filters the rows LIMIT leaves, so it reads no others.
 
 def u32_count(n: Maybe<&2, U32>) -> Maybe<&2, Nat>:
   match n:
@@ -303,7 +304,7 @@ def items_pass_through(items: List<&2, A.CypherReturnItem>) -> Bool:
 
 def projection_row_cap(projection: A.CypherProjection) -> Maybe<&2, Nat>:
   match projection:
-    case A.cypher_projection{False{}, items, None{}, Nil{}, skip, limit}:
+    case A.cypher_projection{False{}, items, _, Nil{}, skip, limit}:
       Bool.pick(Maybe<&2, Nat>, items_pass_through(items), add_counts(literal_count(skip), limit_count(limit)), None{})
     case _:
       None{}

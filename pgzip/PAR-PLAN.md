@@ -526,14 +526,27 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     view's region is not taken, EM, by HSGF from and(ok, 8 inb + k == q)
     false; or no view left, EE) or RX (flag up, the next region's run pv
     at the key xq and the jobs Con{Rg{jl, JX}, rs0}). STEP opens XH (the
-    region's end: MT at SH{r, ..}) and decides one Bool vf(z, I, N, Sx,
-    N2, inb, e32, r) (ck_b < N, hq, hge, hb2, h32, hX over XH's r); BLD
-    (fuel over VCZ) builds BU: BOK{RN}, or BST{STK} when vf is false at a
-    hit. RUN/RNR start it from a region's records (lrs2's NR: FRJ gives
-    the first). The design point: the view facts are produced after XH is
-    opened (no xr(x) rewriting): STK carries r, its MT and hx, both views,
-    the hit and vf == False, so step 11 is one lemma "vf is true at a
-    hit" over r, and BST is then ruled out. lrun1.bend (B): RUNB, ch_res
+    region's end: MT at SH{r, ..}) and takes the next region by lvf2's
+    NRJV; BLD (fuel over VCZ) builds the run RN. RUN/RNR start it from a
+    region's records (lrs2's NR: FRJ gives the first). **Step 11's lemma,
+    done (xpb 24): the build never stops short** (vf, STK and BU are gone).
+    lvf.bend: HIT (at a hit 8 inb2 + k2 == 8 (bp + inb) - cnt mod 2^32,
+    no wrap on either side, so ck_q + cnt = 8 bp, ck_b = sw + k2>>3: hge,
+    hb2, h32), HQ (hq from hge: three halvings of 8 - j leave at most 1),
+    MRF (rinv and P <= N from MT), HXB (hX), HBN (ck_b < N when cnt >= 1).
+    It needs four facts of the VIEWS, none of the invariants: V0 e8(inb +
+    N) < 2^32 for this view (hV0, threaded as h6/hEd), and of the next
+    (VN's hK2, hE2, hS2): V1 k2>>3 < N2 (spec_at's ok = is_lt(k2>>3, n2)),
+    V2 e8(inb2 + N2) < 2^32, V3 e8(Sx + N2) + 64 < 2^32. All hold for valid
+    input (the views lie in z, 8|z| < 2^32 by hz; Sx + N2 < 1 MiB). ck_b <
+    N is NOT true from RG/MT in general (cnt = 0 and bp = N exactly, which
+    a valid run reaches only when seg_gr's fuel runs out there, never; no
+    fuel fact is carried), so it is not proved but routed around: lvf2's
+    MTZ (cnt = 0: MTV moves the reader to the next view first, MTE takes
+    the snapshot there, where hbn is the hit's b - Sx < N2 and the buffer
+    check is trivial, buf = 0), then rewritten to MTX's form; NXOM/NRJM
+    are lok2's NXO / lrs2's NRJ over the next view's MT however it came;
+    NRJV splits on cnt. No program change. lrun1.bend (B): RUNB, ch_res
     after ja_loop over vsxs(vds) from Ja{jts(z, ones(acc(rs0))), A(T0),
     kc, True, []} is cr_of(ac_list(jalln(z, rjobs(r, rs0), []), ..,
     rkey(r)), vsxs(rvt(r))): each RX by JST's step (lrs2's NHT), the end
@@ -546,18 +559,36 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     ACRUN are not used. lrun3.bend: RUNC joins them from no jobs before
     (rs0 = []) when ch_res's chain is sta(s0, oc) (hcb): ch_res(..) ==
     cr_of(ac_list([], fin(..), ..), vsxs(rvt(r))) (CF).
-    Left: the first region's glue (FULT's chain is lkh's sm0 with
+    **First region glued (xpb 25)**: lrun4.bend (gen_lrg.py). KHR: the
+    run's first job stands at the key kc (lkh's KHX on the first
+    region's JL); RUNF: lrun3's RUNC for the chain FULT hands ch_res
+    (lmt2's SM0 reads it as sm0 at floor AMem{seen}; hc/hcn its
+    member's CRC and count); KQS: the chain's key 8 inb + ck_q is
+    sq(sm0) = 8 (bp + inb) - cnt (no wrap: hX; ck_q + cnt = 8 bp: hQC);
+    FRR: the run from lrs3's FRJ via lrg's RNR (W0 = os ++ J, kc = 8 inb
+    + ck_q of the reader); FWV: ch_win's Con{SGot{..}, t} read as the
+    views' vsxs (hx) at the run's key (hkey); FIRST joins them: ch_full's
+    True branch is lrun3's CF (every region taken over, ending at the
+    last one's fin). lrg's VC gained VF: a view whose spec_go did not
+    run (ok False: empty past the input, or no key) ends the views'
+    facts, the run ending there (EM), so a producer need not give V0-V3
+    for views past the input (whose starts may even wrap).
+    Left (the first region's glue is done but for the caller's facts:
+    the first view's key from the hit, k == ck_q, by lkey's KEYB/KEYJ
+    at sw = 0; the old text follows) (FULT's chain is lkh's sm0 with
     ACF/Lm2.ACH's Cb form: RUNC's hcb, hq0, hD0; FRJ -> RNR; the views
     list of ch_win as vsxs, i.e. Con{SGot{..}, t} with the first view's
-    spec_at), step 11's lemma ruling out BST (vf true at a hit) and the
-    job count hn, the
+    spec_at), the view facts V0-V3 from the views (the run's
+    producer), the job count hn (per region at most CMAX = 4 chunks, 5
+    jobs: an induction over seg_gr's room, gr_of adds a chunk iff act ==
+    1; regions in a run at most 2^13 from cs >= 64 KiB and |z| < 2^29;
+    neither is carried yet), the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
     depends only on packr and length; TW for SPGK's hT0; after ch_res the
     chain's window is A(y), while RI is over packr windows), outputs via
     lround's PUT; the rounds' measure and ch_rounds/chain, and the views'
     facts from step 11 (HY of each view, stop = 8 inb of the next, inb -
-    base <= N, the 1027 bytes, EOK, ck_b < N for MTK's hbn, the job count
-    for JLS).
+    base <= N, the 1027 bytes, EOK, the job count for JLS).
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
