@@ -721,3 +721,51 @@ def un_segs_flat(segs: List<&2, A.CypherRelationshipSegment>, ss: SSL(), +x: WL(
       cut_go(s, more_s, sr, x, flat_segs(more_s, sr, H.at_end{} <> x), Rt, walk_tail(s, flat_segs(more_s, sr, H.at_end{} <> x), A.cypher_relationship_pattern{d, nm, kinds, A.range_exact{kk}, props, w}, chi, PE.segment_items(more_s, name, ri), a, acc, seen, Nil{}, db, r, p, B.And<{un_segs(more_s, flat_segs(more_s, sr, H.at_end{} <> x)) == cut{sr, x} : Cut}, Rt>, f, +a2 => +acc2 => +seen2 => f3 => un_segs_flat(more_s, sr, x, name, ri, a2, acc2, seen2, db, r, p, Rt, st, f3, k)))
     case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_bounds{+lo, +hi}, +props, +w}, +chi} <> +more_s +s <> +sr:
       cut_go(s, more_s, sr, x, flat_segs(more_s, sr, H.at_end{} <> x), Rt, walk_tail(s, flat_segs(more_s, sr, H.at_end{} <> x), A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, chi, PE.segment_items(more_s, name, ri), a, acc, seen, Nil{}, db, r, p, B.And<{un_segs(more_s, flat_segs(more_s, sr, H.at_end{} <> x)) == cut{sr, x} : Cut}, Rt>, f, +a2 => +acc2 => +seen2 => f3 => un_segs_flat(more_s, sr, x, name, ri, a2, acc2, seen2, db, r, p, Rt, st, f3, k)))
+
+def starts_items(parts: List<&2, A.CypherPatternPart>) -> {U.starts(PE.pattern_items(parts)) == True{} : Bool}:
+  match parts:
+    case Nil{}:
+      {==}
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{_, _}} <> _:
+      {==}
+    case A.pattern_part_named{_, A.cypher_pattern_chain{_, _}} <> _:
+      {==}
+    case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{_, _}} <> _:
+      {==}
+
+def un_part(+n: NV(), -c: Cut, +ss: SSL(), +more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, h: B.And<{c == cut{ss, flatten(more, wr)} : Cut}, {un(more, flatten(more, wr)) == wr : List<&2, S.Path>}>) -> {S.path{n, cut_steps(c)} <> un(more, cut_rest(c)) == S.path{n, ss} <> wr : List<&2, S.Path>}:
+  match h:
+    case B.both{e, t}:
+      %Equal.sym(Cut, c, cut{ss, flatten(more, wr)}, e) : {S.path{n, cut_steps(_)} <> un(more, cut_rest(_)) == S.path{n, ss} <> wr : List<&2, S.Path>}
+      Equal.cong(List<&2, S.Path>, List<&2, S.Path>, l => S.path{n, ss} <> l, un(more, flatten(more, wr)), wr, t)
+
+def un_flat.nil(+y: A.CypherPatternPart, +z: List<&2, A.CypherPatternPart>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), f: I.Fit(Nil{}, PE.pattern_items(y <> z), a, acc, seen, Nil{}, db, r, p)) -> Empty:
+  match y:
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{_, _}}:
+      f
+    case A.pattern_part_named{_, A.cypher_pattern_chain{_, _}}:
+      f
+    case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{_, _}}:
+      f
+
+# paths that fit come back from their places
+def un_flat(parts: List<&2, A.CypherPatternPart>, ws: List<&2, S.Path>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), f: I.Fit(flatten(parts, ws), PE.pattern_items(parts), a, acc, seen, Nil{}, db, r, p)) -> {un(parts, flatten(parts, ws)) == ws : List<&2, S.Path>}:
+  match parts ws:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} +y <> +z:
+      Empty.absurd({un(Nil{}, [H.at_end{}]) == y <> z : List<&2, S.Path>}, f)
+    case +y <> +z Nil{}:
+      Empty.absurd({un(y <> z, Nil{}) == Nil{} : List<&2, S.Path>}, un_flat.nil(y, z, a, acc, seen, db, r, p, f))
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{+chi, +segs}} <> +more S.path{+n, +ss} <> +wr:
+      match f:
+        case B.both{_, B.both{_, f2}}:
+          un_part(n, un_segs(segs, flat_segs(segs, ss, H.at_end{} <> flatten(more, wr))), ss, more, wr, un_segs_flat(segs, ss, flatten(more, wr), None{}, PE.pattern_items(more), n, [A.cypher_node{n}], seen, db, r, p, {un(more, flatten(more, wr)) == wr : List<&2, S.Path>}, starts_items(more), f2, +a2 => +acc2 => +seen2 => f3 => un_flat(more, wr, a2, acc2, seen2, db, r, p, f3)))
+    case A.pattern_part_named{+x, A.cypher_pattern_chain{+chi, +segs}} <> +more S.path{+n, +ss} <> +wr:
+      match f:
+        case B.both{_, B.both{_, f2}}:
+          un_part(n, un_segs(segs, flat_segs(segs, ss, H.at_end{} <> flatten(more, wr))), ss, more, wr, un_segs_flat(segs, ss, flatten(more, wr), Some{x}, PE.pattern_items(more), n, [A.cypher_node{n}], seen, db, r, p, {un(more, flatten(more, wr)) == wr : List<&2, S.Path>}, starts_items(more), f2, +a2 => +acc2 => +seen2 => f3 => un_flat(more, wr, a2, acc2, seen2, db, r, p, f3)))
+    case A.pattern_part_shortest{+x, +al, A.cypher_pattern_chain{+chi, +segs}} <> +more S.path{+n, +ss} <> +wr:
+      match f:
+        case B.both{_, B.both{_, f2}}:
+          un_part(n, un_segs(segs, flat_segs(segs, ss, H.at_end{} <> flatten(more, wr))), ss, more, wr, un_segs_flat(segs, ss, flatten(more, wr), x, PE.pattern_items(more), n, [A.cypher_node{n}], seen, db, r, p, {un(more, flatten(more, wr)) == wr : List<&2, S.Path>}, starts_items(more), f2, +a2 => +acc2 => +seen2 => f3 => un_flat(more, wr, a2, acc2, seen2, db, r, p, f3)))
