@@ -1,0 +1,12 @@
+{
+  "comment": "External Cypher acceptance suites, read in place by tools/tck.py --features after tools/fetch_suites.sh downloads them. Their files are not vendored: only this pointer is committed.",
+  "suites": [
+    {
+      "name": "neo4j-4.4",
+      "repo": "neo4j/neo4j",
+      "commit": "b5e9ed55220d85d077bf429c7f2254f023291eb7",
+      "path": "community/cypher/spec-suite-tools/src/test/resources/acceptance/features",
+      "license": "GPL-3.0 (not redistributed here)"
+    }
+  ]
+}

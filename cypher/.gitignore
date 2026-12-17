@@ -1,0 +1,6 @@
+OfficialTckBatch.bend
+spec/tck-batch-report.json
+spec/tck-batch-report.md
+OfficialTck.bend
+Tck_*.bend
+External_*.bend

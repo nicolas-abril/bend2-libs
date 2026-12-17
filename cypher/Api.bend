@@ -1,0 +1,108 @@
+import Base
+import ./Ast.bend as A
+import ./Runtime.bend as R
+import ./ExprEval.bend as E
+import ./Parser.bend as P
+import ./QueryParser.bend as QP
+import ./QueryEval.bend as QE
+import ./ProcedureEval.bend as PE
+import ./ProjectionEval.bend as PRJ
+import ./ScriptParser.bend as SP
+import ./ScriptEval.bend as SE
+import ./Semantic.bend as SEM
+
+# Public parse/eval entry points for openCypher queries and transaction scripts.
+
+type CypherSessionState is Data:
+  cypher_session_state{db: R.CypherDatabase, params: List<&2, R.CypherBinding>}
+
+def parse_query(text: String) -> P.CypherParse<A.CypherQuery>:
+  QP.parse_query_text(text)
+
+def parse_script(text: String) -> P.CypherParse<A.CypherScript>:
+  SP.parse_script_text(text)
+
+def run_query_parse_with_procedures(
+  result: P.CypherParse<A.CypherQuery>,
+  db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +procedures: List<&2, PE.CypherProcedure>
+) -> R.CypherEval<QE.CypherQueryResult>:
+  match result:
+    case P.parse_error{message, offset}:
+      R.eval_error{R.runtime_parse_error{message, offset}}
+    case P.parse_ok{+query, _}:
+      R.eval_bind(
+        Bool,
+        QE.CypherQueryResult,
+        SEM.check_query(query, params, procedures),
+        ok => QE.eval_query_default(query, db, params, procedures)
+      )
+
+def run_query_parse(
+  result: P.CypherParse<A.CypherQuery>,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>
+) -> R.CypherEval<QE.CypherQueryResult>:
+  run_query_parse_with_procedures(result, db, params, PE.builtin_procedures())
+
+def run_query_with_procedures(
+  text: String,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>,
+  procedures: List<&2, PE.CypherProcedure>
+) -> R.CypherEval<QE.CypherQueryResult>:
+  run_query_parse_with_procedures(parse_query(text), db, params, procedures)
+
+def run_query(
+  text: String,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>
+) -> R.CypherEval<QE.CypherQueryResult>:
+  run_query_parse(parse_query(text), db, params)
+
+def script_query_transform(
+  query: A.CypherQuery,
+  state: CypherSessionState
+) -> R.CypherEval<CypherSessionState>:
+  match state:
+    case cypher_session_state{db, +params}:
+      R.eval_bind(
+        QE.CypherQueryResult,
+        CypherSessionState,
+        QE.eval_query_default(query, db, params, PE.builtin_procedures()),
+        result => R.eval_ok{cypher_session_state{QE.query_result_db(result), params}}
+      )
+
+def session_database(state: CypherSessionState) -> R.CypherDatabase:
+  match state:
+    case cypher_session_state{db, _}:
+      db
+
+def run_script_parse(
+  result: P.CypherParse<A.CypherScript>,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>
+) -> R.CypherEval<R.CypherDatabase>:
+  match result:
+    case P.parse_error{message, offset}:
+      R.eval_error{R.runtime_parse_error{message, offset}}
+    case P.parse_ok{script, _}:
+      R.eval_bind(
+        CypherSessionState,
+        R.CypherDatabase,
+        SE.eval_script(
+          ~CypherSessionState,
+          ~script_query_transform,
+          cypher_session_state{db, params},
+          script
+        ),
+        state => R.eval_ok{session_database(state)}
+      )
+
+def run_script(
+  text: String,
+  db: R.CypherDatabase,
+  params: List<&2, R.CypherBinding>
+) -> R.CypherEval<R.CypherDatabase>:
+  run_script_parse(parse_script(text), db, params)
