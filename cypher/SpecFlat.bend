@@ -16,6 +16,7 @@ import ./SpecSteps.bend as T
 import ./SpecHits.bend as H
 import ./SpecItems.bend as I
 import ./SpecComplete.bend as P
+import ./SpecSound.bend as U
 
 def MV() -> Data:
   Maybe<&2, A.CypherValue>
@@ -625,3 +626,98 @@ def parts_of(parts: List<&2, A.CypherPatternPart>, +w: WL(), +a: NV(), +acc: VL(
       parts_of.named.b(x, chi, segs, more, seen, db, r, p, ok, w, P.node_view(w, chi, PE.segment_items(segs, Some{x}, PE.pattern_items(more)), Nil{}, Nil{}, seen, a, acc, Nil{}, db, r, p, fit), +w3 => +a2 => +acc2 => +seen2 => okm => _ => f => parts_of(more, w3, a2, acc2, seen2, db, r, p, okm, f))
     case A.pattern_part_shortest{+x, +al, A.cypher_pattern_chain{+chi, +segs}} <> +more:
       parts_of.short.b(x, al, chi, segs, more, seen, db, r, p, ok, w, P.node_view(w, chi, PE.segment_items(segs, x, PE.pattern_items(more)), Nil{}, Nil{}, seen, a, acc, Nil{}, db, r, p, fit), +w3 => +a2 => +acc2 => +seen2 => okm => _ => f => parts_of(more, w3, a2, acc2, seen2, db, r, p, okm, f))
+
+# --- Back from places to paths ------------------------------------------------------------------------------------------
+
+type Cut is Data:
+  cut{steps: SSL(), rest: WL()}
+
+def cut_cons(+s: SL(), c: Cut) -> Cut:
+  match c:
+    case cut{ss, w}:
+      cut{s <> ss, w}
+
+def cut_steps(c: Cut) -> SSL():
+  match c:
+    case cut{ss, _}:
+      ss
+
+def cut_rest(c: Cut) -> WL():
+  match c:
+    case cut{_, w}:
+      w
+
+def un_segs(segs: List<&2, A.CypherRelationshipSegment>, w: WL()) -> Cut:
+  match segs w:
+    case Nil{} H.at_end{} <> w2:
+      cut{Nil{}, w2}
+    case _ <> more H.at_rel{x} <> w2:
+      cut_cons([x], un_segs(more, w2))
+    case _ <> more H.at_walk{s} <> w2:
+      cut_cons(s, un_segs(more, w2))
+    case _ +w2:
+      cut{Nil{}, w2}
+
+# the paths that places give, where they are a match's
+def un(parts: List<&2, A.CypherPatternPart>, w: WL()) -> List<&2, S.Path>:
+  match parts w:
+    case part <> more H.at_node{n} <> w2:
+      +c = un_segs(chain_segs(part_chain(part)), w2)
+      S.path{n, cut_steps(c)} <> un(more, cut_rest(c))
+    case _ _:
+      Nil{}
+
+def end_never(ri: IL(), +x: WL(), +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), -Rt: Data, st: {U.starts(ri) == True{} : Bool}, f: I.Fit(H.at_end{} <> x, ri, a, acc, seen, Nil{}, db, r, p)) -> Rt:
+  match ri:
+    case Nil{}:
+      Empty.absurd(Rt, f)
+    case PE.item_node{_} <> _:
+      Empty.absurd(Rt, f)
+    case PE.item_relationship{_, _} <> _:
+      Empty.absurd(Rt, B.no(st))
+    case PE.item_walk{_, _} <> _:
+      Empty.absurd(Rt, B.no(st))
+    case PE.item_end{_} <> _:
+      Empty.absurd(Rt, B.no(st))
+
+def walk_tail(s: SL(), +rw: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +a: NV(), +acc: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), -Rt: Data, f: I.Fit(H.at_walk{s} <> rw, PE.item_walk{rho, chi} <> rest, a, acc, seen, walk, db, r, p), kw: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> I.Fit(rw, rest, a2, acc2, seen2, Nil{}, db, r, p) -> Rt) -> Rt:
+  match s f:
+    case Nil{} B.both{_, B.both{_, B.both{_, +fr}}}:
+      kw(a, acc, seen, fr)
+    case S.step{+rel, +m} <> +more B.both{_, B.both{_, +f2}}:
+      walk_tail(more, rw, rho, chi, rest, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> acc, S.rel_id(rel) <> seen, rel <> walk, db, r, p, Rt, f2, kw)
+
+def cut_eq(+s: SL(), +more_s: List<&2, A.CypherRelationshipSegment>, +sr: SSL(), +x: WL(), -w2: WL(), e: {un_segs(more_s, w2) == cut{sr, x} : Cut}) -> {cut_cons(s, un_segs(more_s, w2)) == cut{s <> sr, x} : Cut}:
+  %Equal.sym(Cut, un_segs(more_s, w2), cut{sr, x}, e) : {cut_cons(s, _) == cut{s <> sr, x} : Cut}
+  {==}
+
+def cut_go(+s: SL(), +more_s: List<&2, A.CypherRelationshipSegment>, +sr: SSL(), +x: WL(), +w2: WL(), -Rt: Data, h: B.And<{un_segs(more_s, w2) == cut{sr, x} : Cut}, Rt>) -> B.And<{cut_cons(s, un_segs(more_s, w2)) == cut{s <> sr, x} : Cut}, Rt>:
+  match h:
+    case B.both{e, t}:
+      B.both{cut_eq(s, more_s, sr, x, w2, e), t}
+
+# the segments' steps come back from their places
+def un_segs_flat(segs: List<&2, A.CypherRelationshipSegment>, ss: SSL(), +x: WL(), +name: Maybe<&2, String>, +ri: IL(), +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), -Rt: Data, +st: {U.starts(ri) == True{} : Bool}, f: I.Fit(flat_segs(segs, ss, H.at_end{} <> x), PE.segment_items(segs, name, ri), a, acc, seen, Nil{}, db, r, p), k: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> I.Fit(x, ri, a2, acc2, seen2, Nil{}, db, r, p) -> Rt) -> B.And<{un_segs(segs, flat_segs(segs, ss, H.at_end{} <> x)) == cut{ss, x} : Cut}, Rt>:
+  match segs ss:
+    case Nil{} Nil{}:
+      B.both{{==}, k(a, acc, seen, B.snd(N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, acc)}, r), I.Fit(x, ri, a, acc, seen, Nil{}, db, r, p), f))}
+    case Nil{} +y <> +z:
+      end_never(ri, H.at_end{} <> x, a, acc, seen, db, r, p, B.And<{un_segs(Nil{}, flat_segs(Nil{}, y <> z, H.at_end{} <> x)) == cut{y <> z, x} : Cut}, Rt>, st, B.snd(N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, acc)}, r), I.Fit(H.at_end{} <> H.at_end{} <> x, ri, a, acc, seen, Nil{}, db, r, p), f))
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_none{}, +props, +w}, +chi} <> +more_s Nil{}:
+      Empty.absurd(B.And<{un_segs(A.cypher_relationship_segment{A.cypher_relationship_pattern{d, nm, kinds, A.range_none{}, props, w}, chi} <> more_s, H.at_end{} <> x) == cut{Nil{}, x} : Cut}, Rt>, f)
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_exact{+kk}, +props, +w}, +chi} <> +more_s Nil{}:
+      Empty.absurd(B.And<{un_segs(A.cypher_relationship_segment{A.cypher_relationship_pattern{d, nm, kinds, A.range_exact{kk}, props, w}, chi} <> more_s, H.at_end{} <> x) == cut{Nil{}, x} : Cut}, Rt>, f)
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_bounds{+lo, +hi}, +props, +w}, +chi} <> +more_s Nil{}:
+      Empty.absurd(B.And<{un_segs(A.cypher_relationship_segment{A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, chi} <> more_s, H.at_end{} <> x) == cut{Nil{}, x} : Cut}, Rt>, f)
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_none{}, +props, +w}, +chi} <> +more_s +s <> +sr:
+      match s f:
+        case Nil{} _:
+          Empty.absurd(B.And<{un_segs(A.cypher_relationship_segment{A.cypher_relationship_pattern{d, nm, kinds, A.range_none{}, props, w}, chi} <> more_s, H.at_walk{Nil{}} <> flat_segs(more_s, sr, H.at_end{} <> x)) == cut{Nil{} <> sr, x} : Cut}, Rt>, f)
+        case +y <> +z <> +q _:
+          Empty.absurd(B.And<{un_segs(A.cypher_relationship_segment{A.cypher_relationship_pattern{d, nm, kinds, A.range_none{}, props, w}, chi} <> more_s, H.at_walk{y <> z <> q} <> flat_segs(more_s, sr, H.at_end{} <> x)) == cut{(y <> z <> q) <> sr, x} : Cut}, Rt>, f)
+        case S.step{+rel, +m} <> Nil{} B.both{_, B.both{_, B.both{_, B.both{_, f2}}}}:
+          cut_go([S.step{rel, m}], more_s, sr, x, flat_segs(more_s, sr, H.at_end{} <> x), Rt, un_segs_flat(more_s, sr, x, name, ri, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> acc, S.rel_id(rel) <> seen, db, r, p, Rt, st, f2, k))
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_exact{+kk}, +props, +w}, +chi} <> +more_s +s <> +sr:
+      cut_go(s, more_s, sr, x, flat_segs(more_s, sr, H.at_end{} <> x), Rt, walk_tail(s, flat_segs(more_s, sr, H.at_end{} <> x), A.cypher_relationship_pattern{d, nm, kinds, A.range_exact{kk}, props, w}, chi, PE.segment_items(more_s, name, ri), a, acc, seen, Nil{}, db, r, p, B.And<{un_segs(more_s, flat_segs(more_s, sr, H.at_end{} <> x)) == cut{sr, x} : Cut}, Rt>, f, +a2 => +acc2 => +seen2 => f3 => un_segs_flat(more_s, sr, x, name, ri, a2, acc2, seen2, db, r, p, Rt, st, f3, k)))
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_bounds{+lo, +hi}, +props, +w}, +chi} <> +more_s +s <> +sr:
+      cut_go(s, more_s, sr, x, flat_segs(more_s, sr, H.at_end{} <> x), Rt, walk_tail(s, flat_segs(more_s, sr, H.at_end{} <> x), A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, chi, PE.segment_items(more_s, name, ri), a, acc, seen, Nil{}, db, r, p, B.And<{un_segs(more_s, flat_segs(more_s, sr, H.at_end{} <> x)) == cut{sr, x} : Cut}, Rt>, f, +a2 => +acc2 => +seen2 => f3 => un_segs_flat(more_s, sr, x, name, ri, a2, acc2, seen2, db, r, p, Rt, st, f3, k)))
