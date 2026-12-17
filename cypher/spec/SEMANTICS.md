@@ -92,12 +92,22 @@ Conformance side effects compare node/relationship counts and exact
 
 Projection semantics are:
 
-1. Filter by `WHERE`; only true passes.
-2. Group by non-aggregate projected expressions when aggregates are present.
-3. Evaluate aggregate expressions over each group's source rows.
-4. Apply `DISTINCT`.
-5. Stable multi-key `ORDER BY`.
-6. `SKIP`, then `LIMIT`.
+1. Group by non-aggregate projected expressions when aggregates are present.
+2. Evaluate the projected expressions, aggregates over each group's source rows.
+3. Apply `DISTINCT` (the first of equal rows stays).
+4. Stable multi-key `ORDER BY`.
+5. `SKIP`, then `LIMIT`.
+6. `WITH` only: filter the rows left by `WHERE`; only true passes.
+
+This is the order in which the grammar writes them: `WITH <return statement
+body> [<order by and page clause>] [<where clause>]`. `RETURN` has no `WHERE`,
+and a `WHERE` before `ORDER BY`, `SKIP` or `LIMIT` is a syntax error. So
+`WITH n ORDER BY n.x LIMIT 3 WHERE n.x > 1` takes three rows, then filters
+them. `WHERE` sees what `ORDER BY` sees: the projected names first, then the
+incoming variables; after `DISTINCT` or an aggregation, only the projected
+names and expressions. `ProjectionEvalLaws.bend` proves, for every
+projection, that its rows are the filter of the rows of the same projection
+without the `WHERE`, errors included (`projection_where_filters_last`).
 
 ## 9. Transactions
 
