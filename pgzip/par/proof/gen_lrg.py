@@ -178,9 +178,12 @@ W_(f"""
 # Exported: the views vt after the view (I, N, n, d, inb), each with its
 # facts (lgr's EV and NRJ's) and how it sits after the one before: it
 # starts Sx = sw bytes later (inb2 = inb + sw, no wrap in 8 inb2) and ends
-# no earlier (Sx + N2 >= N)
+# no earlier (Sx + N2 >= N); or a view whose spec_go did not run (VF: its
+# region is SNone, never taken, so a run ends there and the views after it
+# need no facts: an empty view past the input, or no key found)
 type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I: Nat, -N: Nat, -n: U32, -d: Nat, -inb: U32, -vt: List<&2, Vd>> is Data:
   VE{{e: {{vt == [] : List<&2, Vd>}}}}
+  VF{{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}} : List<&2, Vd>}}}}
   VN{{Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}},
      sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
      hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}, hE2: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, hS2: {{Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
@@ -190,6 +193,8 @@ type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
 def VCZ(-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I: Nat, -N: Nat, -n: U32, -d: Nat, -inb: U32, -vt: List<&2, Vd>, c: {VC_CUR}) -> Nat:
   match c:
     case VE{{+e}}:
+      0n
+    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
       0n
     case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
       1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv)
@@ -388,6 +393,8 @@ def ST2({COMMONP}, {HB}, +vc: {VC_CUR}) -> {SRT("vc")}:
   match vc:
     case VE{{+e}}:
       SStop{{RS{{{STOPA}, EE{{hb, e}}}}}}
+    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+      SStop{{RS{{{STOPA}, EM{{hb, Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2, e, {{==}}}}}}}}
     case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}}:
       ST3({COMMONA}, hb, {VNA}, {B2E}, {{==}})
 
@@ -814,3 +821,223 @@ def RUNC({IDX0P}, +r: {RN0}, -c: C.Ch, +base: U32, +fuel: Nat, +lc: U32, +ee: Na
 """]
 open("lrun3.bend", "w").write("".join(o3))
 print("lrun3 written")
+
+# ---------------------------------------------------------------------
+# lrun4.bend: the first region's glue (PAR-PLAN.md 10, item 1 of the
+# rest): lrun3's RUNC for the chain ch_win hands to ch_res (lful2's FULT:
+# lmt2's sm0 at a member's floor AMem{seen}), the run's records from
+# lrs3's FRJ (via lrg's RNR), the chain's key as sq(sm0) (KQS) and
+# ch_win's list as the views' vsxs (FWV)
+# ---------------------------------------------------------------------
+FRJSRC = open("lrs3.bend").read()
+_m = re.search(r"def FRJ\((.*?)\)\n    -> Lrs2\.NR<", FRJSRC, re.S)
+FRJP = " ".join(_m.group(1).split())
+def _names(ps):
+    out, depth, cur = [], 0, ""
+    for ch in ps:
+        if ch in "<{(":
+            depth += 1
+        elif ch in ">})":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return [(p.split(":")[0].strip(), p) for p in out]
+FRJL = _names(FRJP)
+FRJA = ", ".join(n.lstrip("+-") for n, _ in FRJL)
+CPN = [n.lstrip("+-") for n, _ in _names(CP)]
+FRJP_REST = ", ".join(p for n, p in FRJL if n.lstrip("+-") not in CPN)
+
+CHF = "C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}"
+SMF = "Lm2.sm0(bp, nn, buf, bc, w, pos, Dm, total, from, eofr, em, inb)"
+FCP = "+seen: U32, +bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos: U32, +crc: U32, +cnt: U32, +Dm: List<&2, U32>, +total: U32, +from: U32, +eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +inb: U32"
+FCA = "seen, bp, nn, buf, bc, w, pos, crc, cnt, Dm, total, from, eofr, em, oc, inb"
+FHP = "+hc: {crc == Crc32.list(0, Dm) : U32}, +hcn: {cnt == U32.from_nat(List.length(&2, U32, Dm)) : U32}"
+LHSF = LHS.replace("c, base, fuel", CHF + ", inb, fuel")
+ACLF = f"C.ac_list({RJF}, C.Cb{{{CHF}, inb}}, ee, True{{}}, fuel, lc, {RK})"
+ACLS = f"C.ac_list({RJF}, La.sta({SMF}, oc), ee, True{{}}, fuel, lc, {RK})"
+JALF = f"C.ac_list(Ljr.jalln(z, Lrn1.rjobs({IDX0A}, r, []), []), C.Cb{{{CHF}, inb}}, ee, True{{}}, fuel, lc, {RK})"
+FINE = "C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), ee, False{}, fuel, lc, vs)"
+KQF = "(U32.shln(inb, 3n) + CK.ck_q(bp, bc) : U32)"
+IDX0K = IDX0A.replace("kc", KQF)
+IDX0PK = ", ".join(f"+{n}: {t}" for n, t in zip(IDXN_, IDXT_) if n not in ("rs0", "kc"))
+IDX0NK = ", ".join(n for n in IDXN_ if n not in ("rs0", "kc"))
+RN0K = f"Lrg.RN<{IDX0K}>"
+def K_(s):
+    return s.replace(IDX0A, IDX0K)
+E8X = "{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(bp), U32.to_nat(inb))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}"
+QCX = "{Nat.add(U32.to_nat(CK.ck_q(bp, bc)), U32.to_nat(bc)) == Rd.e8(U32.to_nat(bp)) : Nat}"
+o4 = [f"""# The first region of a run, glued (PAR-PLAN.md 10, the rest's item 1;
+# written by gen_lrg.py). ch_full's True branch hands ch_res the chain of
+# lful2's FULT, which stands at a block head at its member's floor
+# AMem{{seen}}: lmt2's SM0 reads it as lac's sm0, whose jobs are taken
+# over the same, given the first job's key (KHR, from the run's first
+# region's JL by lkh's KHX). RUNF is lrun3's RUNC for that chain; KQS
+# turns the chain's key 8 inb + ck_q into sq(sm0) = 8 (bp + inb) - cnt;
+# FRR builds the run from lrs3's FRJ (lrg's RNR); FWV reads ch_win's list
+# Con{{SGot{{..}}, t}} as the views' vsxs; FIRST joins them.
+{IMP}import ../../../crc32/crc32.bend as Crc32
+import ../../../deflate/deflate.bend as D
+import ../../../deflate/window.bend as W
+import ../../../deflate/proof/reader.bend as Rd
+import ../../../gzip-frame/reader.bend as Rr
+import ../../chk.bend as CK
+import ./lkey.bend as Lky
+import ./lmt2.bend as Lm2
+import ./lkh.bend as Lkh
+import ./lrun1.bend as Lrn1
+import ./lrun2.bend as Lrn2
+import ./lrun3.bend as Lrn3
+import ./lrs3.bend as Lrs3
+import ../../../byte-words/lists.bend as BL
+import ../../../deflate/SPEC.bend as Sp
+import ../../../deflate/proof/spec.bend as S
+import ../../../deflate/proof/wput.bend as Wp
+import ../../../deflate/proof/wrun.bend as Wr
+import ../../../gzip-frame/proof/gsb.bend as Gb
+import ../../../gzip-frame/proof/gsj.bend as Gj
+import ./lround.bend as Lr
+import ./lchk.bend as Lck
+
+# The first job's key
+# -------------------
+
+# Exported: the first of the run's jobs stands at the key kc it starts
+# from (lmt2's KH)
+def KHR({idxp('+')}, +r: {RNT}, -tail: List<&1, C.Jr>, +q: U32, +hq: {{kc == q : U32}}) -> Lm2.KH(Lrn2.rjf({IDXA}, r, tail), q):
+  match r:
+    case {RSPAT}:
+      Lkh.KHX(z, e0, lim, Q, T0, W0, G0, done0, D0, kk, inb, eof, vs, jl, T, W, G, done1, D1, key, jr, x, ms, I, N, n, d, tail, q, Equal.trans(U32, kk, kc, q, hk, hq))
+    case {RXPAT}:
+      Lkh.KHX(z, e0, lim, Q, T0, W0, G0, done0, D0, kk, inb, eof, vs, jl, T, W, G, done1, D1, key, jr, x, ms, I, N, n, d, {RESTX.replace('rjf(', 'Lrn2.rjf(')}, q, Equal.trans(U32, kk, kc, q, hk, hq))
+
+# The run from FULT's chain
+# -------------------------
+
+def RUNF.q({IDX0P}, +r: {RN0}, {FCP}, +fuel: Nat, +lc: U32, +ee: Nat, +hk: {{kc == La.sq({SMF}) : U32}}, {FHP}, -cev: C.Ce,
+    +eq: {{{ACLS} == cev : C.Ce}}) -> {{C.cr_of({JALF}, {REST}) == C.cr_of(cev, {REST}) : C.Cr}}:
+  %Equal.sym(List<&1, C.Jr>, Ljr.jalln(z, Lrn1.rjobs({IDX0A}, r, []), []), Ljr.jalln(z, [], {RJF}), Lrn2.JLL({IDX0A}, r, [], [])) : {{C.cr_of(C.ac_list(_, C.Cb{{{CHF}, inb}}, ee, True{{}}, fuel, lc, {RK}), {REST}) == C.cr_of(cev, {REST}) : C.Cr}}
+  Equal.cong(C.Ce, C.Cr, v => C.cr_of(v, {REST}), {ACLF}, cev,
+    Equal.trans(C.Ce, {ACLF}, {ACLS}, cev,
+      Lm2.SM0({FCA}, {RJF}, ee, True{{}}, fuel, lc, {RK}, hc, hcn, KHR({IDX0A}, r, [], La.sq({SMF}), hk)), eq))
+
+def RUNF.e({IDX0P}, +r: {RN0}, {FCP}, +fuel: Nat, +lc: U32, +ee: Nat, +hk: {{kc == La.sq({SMF}) : U32}}, {FHP},
+    +h1: {{{LHSF} == C.cr_of({JALF}, {REST}) : C.Cr}},
+    ce: Lrn2.CE<z, ee, fuel, lc, oc, {SMF}, True{{}}, {RK}, [], {RJF}>) -> Lrn3.CF<z, ee, fuel, lc, oc, {LHSF}, {REST}>:
+  match ce:
+    case Lrn2.CE{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +hy, +eq}}:
+      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, hy,
+        Equal.trans(C.Cr, {LHSF}, C.cr_of({JALF}, {REST}), C.cr_of({FINE}, {REST}), h1,
+          RUNF.q({IDX0N}, r, {FCA}, fuel, lc, ee, hk, hc, hcn, {FINE}, eq))}}
+
+# Exported: lrun3's RUNC for the chain FULT hands to ch_res (lmt2's sm0
+# with its member's CRC and count: hc, hcn), standing at the run's key
+# (hk, hD0)
+def RUNF({IDX0P}, +r: {RN0}, {FCP}, +fuel: Nat, +lc: U32, +ee: Nat, +e32: Nat, +h32: {{e32 == 32n : Nat}},
+    +hn: {{Nat.is_lt(Lj.lnm(Lj.ones(Lh1.rvo(Ljr.acc(Lrn1.rjobs({IDX0A}, r, [])), []))), 1n+Arr.AR.P2(e32)) == True{{}} : Bool}},
+    +hk: {{kc == La.sq({SMF}) : U32}}, +hD0: {{D0 == La.sD({SMF}) : List<&2, U32>}}, {FHP},
+    +hw: U32, +ehw: {{C.hist() == hw : U32}}, +hQw: {{U32.to_nat(hw) == Q : Nat}}) -> Lrn3.CF<z, ee, fuel, lc, oc, {LHSF}, {REST}>:
+  RUNF.e({IDX0N}, r, {FCA}, fuel, lc, ee, hk, hc, hcn,
+    Lrn1.RUNB({IDX0A}, r, {CHF}, inb, fuel, lc, ee, e32, h32, hn),
+    Lrn2.ACX({IDX0A}, r, {SMF}, hk, hD0, oc, [], ee, True{{}}, fuel, lc, {RK}, hw, ehw, hQw))
+
+# The key
+# -------
+
+def KQS.m(+inb: U32, +bp: U32, +cnt: U32, +S8: Nat, +Qn: Nat, +e32: Nat, +h32e: {{e32 == 32n : Nat}}, +s8: {{U32.to_nat(U32.shln(inb, 3n)) == S8 : Nat}}, +hq: {{U32.to_nat(CK.ck_q(bp, cnt)) == Qn : Nat}}, +ht: {{Nat.is_lt(Nat.add(S8, Qn), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
+    u: Sigma<&2, &2, Bool, k => {{Nat.add(U32.to_nat(U32.add(U32.shln(inb, 3n), CK.ck_q(bp, cnt))), Arr.C4.Nat.up(32n, Arr.C4.Bit(k))) == Nat.add(U32.to_nat(U32.shln(inb, 3n)), U32.to_nat(CK.ck_q(bp, cnt))) : Nat}}>)
+    -> {{U32.to_nat(U32.add(U32.shln(inb, 3n), CK.ck_q(bp, cnt))) == Nat.add(S8, Qn) : Nat}}:
+  match u:
+    case (+kb, +e):
+      Arr.V.Fits(32n, U32.to_nat(U32.add(U32.shln(inb, 3n), CK.ck_q(bp, cnt))), Nat.add(S8, Qn), Arr.C4.Bit(kb),
+        Equal.trans(Nat, Nat.add(U32.to_nat(U32.add(U32.shln(inb, 3n), CK.ck_q(bp, cnt))), Arr.C4.Nat.up(32n, Arr.C4.Bit(kb))), Nat.add(U32.to_nat(U32.shln(inb, 3n)), U32.to_nat(CK.ck_q(bp, cnt))), Nat.add(S8, Qn), e,
+          Equal.trans(Nat, Nat.add(U32.to_nat(U32.shln(inb, 3n)), U32.to_nat(CK.ck_q(bp, cnt))), Nat.add(S8, U32.to_nat(CK.ck_q(bp, cnt))), Nat.add(S8, Qn),
+            Equal.cong(Nat, Nat, v => Nat.add(v, U32.to_nat(CK.ck_q(bp, cnt))), U32.to_nat(U32.shln(inb, 3n)), S8, s8),
+            Equal.cong(Nat, Nat, v => Nat.add(S8, v), U32.to_nat(CK.ck_q(bp, cnt)), Qn, hq))), (%h32e : {{Nat.is_lt(Nat.add(S8, Qn), Arr.C4.Nat.up(_, 1n)) == True{{}} : Bool}}; ht))
+
+# Exported: the chain's key 8 inb + ck_q is sq's 8 (bp + inb) - cnt, when
+# 8 (bp + inb) does not wrap (hX) and ck_q + cnt = 8 bp (hQC)
+def KQS(+inb: U32, +bp: U32, +bc: U32, +e32: Nat, +h32e: {{e32 == 32n : Nat}}, +hX: {E8X}, +hQC: {QCX})
+    -> {{{KQF} == (((bp + inb) << 3n) - bc : U32) : U32}}:
+  +Bn = U32.to_nat(bp)
+  +In = U32.to_nat(inb)
+  +Qn = U32.to_nat(CK.ck_q(bp, bc))
+  +R = (((bp + inb) << 3n) - bc : U32)
+  +eA = Equal.trans(Nat, Rd.e8(Nat.add(Bn, In)), Nat.add(Rd.e8(Bn), Rd.e8(In)), Nat.add(Rd.e8(In), Rd.e8(Bn)), Lky.E8A(Bn, In), Nt.add.comm(Rd.e8(Bn), Rd.e8(In)))
+  +hX2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Rd.e8(In), Rd.e8(Bn)), Arr.C4.Nat.up(e32, 1n)), Nat.is_lt(Rd.e8(Nat.add(Bn, In)), Arr.C4.Nat.up(e32, 1n)), True{{}},
+    Equal.cong(Nat, Bool, v => Nat.is_lt(v, Arr.C4.Nat.up(e32, 1n)), Nat.add(Rd.e8(In), Rd.e8(Bn)), Rd.e8(Nat.add(Bn, In)), Equal.sym(Nat, Rd.e8(Nat.add(Bn, In)), Nat.add(Rd.e8(In), Rd.e8(Bn)), eA)), hX)
+  +hI8 = Arr.V.Lt.mono(Rd.e8(In), Rd.e8(Bn), Arr.C4.Nat.up(e32, 1n), hX2)
+  +s8 = Lky.SHL3(inb, In, {{==}}, e32, h32e, hI8)
+  +kq = Lky.KQ(inb, bp, bc, e32, h32e, hX, hQC)
+  +kq2 = Equal.trans(Nat, U32.to_nat(R), Nat.add(Qn, Rd.e8(In)), Nat.add(Rd.e8(In), Qn), kq, Nt.add.comm(Qn, Rd.e8(In)))
+  +ht = Equal.trans(Bool, Nat.is_lt(Nat.add(Rd.e8(In), Qn), Arr.C4.Nat.up(e32, 1n)), Nat.is_lt(U32.to_nat(R), Arr.C4.Nat.up(e32, 1n)), True{{}},
+    Equal.cong(Nat, Bool, v => Nat.is_lt(v, Arr.C4.Nat.up(e32, 1n)), Nat.add(Rd.e8(In), Qn), U32.to_nat(R), Equal.sym(Nat, U32.to_nat(R), Nat.add(Rd.e8(In), Qn), kq2)),
+      (%Equal.sym(Nat, e32, 32n, h32e) : {{Nat.is_lt(U32.to_nat(R), Arr.C4.Nat.up(_, 1n)) == True{{}} : Bool}}; Nt.u.val(R)))
+  +fs = KQS.m(inb, bp, bc, Rd.e8(In), Qn, e32, h32e, s8, {{==}}, ht, Lky.UADD(U32.shln(inb, 3n), CK.ck_q(bp, bc)))
+  Nt.uinj({KQF}, R, Equal.trans(Nat, U32.to_nat({KQF}), Nat.add(Rd.e8(In), Qn), U32.to_nat(R), fs, Equal.sym(Nat, U32.to_nat(R), Nat.add(Rd.e8(In), Qn), kq2)))
+
+# ch_win's list
+# -------------
+
+# Exported: ch_win's ja_loop from the region at the key (lful2's FULT
+# form) is lrun3's, when its list is the views' regions (hx) and its key
+# the run's (hk)
+def FWV(-a: Array<U32>, +nv: U32, +inb: U32, +eofv: Bool, +stop: U32, -xs: C.Xs, +key: U32, -t: List<&1, C.Sx>, +z: List<&2, U32>, +vds: List<&2, Lrg.Vd>, +m: Nat, +e0: Nat, -T0: Arr.D.BT, +kc: U32, -c: C.Ch, +base: U32, +fuel: Nat, +lc: U32, +ee: Nat,
+    +hx: {{Con{{C.SGot{{C.Vw{{a, nv, inb, eofv, stop}}, xs, key}}, t}} == Lrg.vsxs(z, vds, m, e0) : List<&1, C.Sx>}}, +hk: {{key == kc : U32}})
+    -> {{C.ch_res(C.ja_loop(Con{{C.SGot{{C.Vw{{a, nv, inb, eofv, stop}}, xs, key}}, t}}, C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), c, base, fuel, lc, ee) == {LHS} : C.Cr}}:
+  Equal.trans(C.Cr, C.ch_res(C.ja_loop(Con{{C.SGot{{C.Vw{{a, nv, inb, eofv, stop}}, xs, key}}, t}}, C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), c, base, fuel, lc, ee), C.ch_res(C.ja_loop(Lrg.vsxs(z, vds, m, e0), C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), c, base, fuel, lc, ee), {LHS},
+    Equal.cong(List<&1, C.Sx>, C.Cr, v => C.ch_res(C.ja_loop(v, C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), c, base, fuel, lc, ee), Con{{C.SGot{{C.Vw{{a, nv, inb, eofv, stop}}, xs, key}}, t}}, Lrg.vsxs(z, vds, m, e0), hx),
+    Equal.cong(U32, C.Cr, v => C.ch_res(C.ja_loop(Lrg.vsxs(z, vds, m, e0), C.Ja{{[], Arr.AR.toArr(T0), v, True{{}}, []}}), c, base, fuel, lc, ee), key, kc, hk))
+"""]
+CKQR = "CK.ck_q(Hb.rpos(r), Hb.rcnt(r))"
+KQR = f"(U32.shln(inb, 3n) + {CKQR} : U32)"
+OUTJ = "List.append(&2, U32, Lk.rev_onto(J, []), out)"
+DONEJ = "List.append(&2, U32, Lk.rev_onto(J, []), done)"
+VD0 = f"Lrg.Vd{{I, N, n, d, True{{}}, {CKQR}, inb, veof, vs, stop}}"
+FRRT = f"Lrg.RN<K, {OUTJ}, z, Q, lim, e0, m, P, Q6, T0, Lk.lapp(os, J), G, {DONEJ}, D, {KQR}, [], Con{{{VD0}, vt}}>"
+LHSK = K_(LHSF).replace("Arr.AR.toArr(T0), kc, True", f"Arr.AR.toArr(T0), {KQF}, True")
+RESTK = K_(REST)
+CHW = "C.ch_res(C.ja_loop(Con{C.SGot{C.Vw{a, nv, inb, eofv, stop}, xs, key}, t}, C.Ja{[], Arr.AR.toArr(T0), key, True{}, []}), " + CHF + ", inb, fuel, lc, ee)"
+FINEK = f"C.cr_of(C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), ee, False{{}}, fuel, lc, vs), {RESTK})"
+WVP = "-a: Array<U32>, +nv: U32, +eofv: Bool, +stop: U32, -xs: C.Xs, +key: U32, -t: List<&1, C.Sx>"
+WVA = "a, nv, eofv, stop, xs, key, t"
+o4.append(f"""
+# The run from FRJ
+# ----------------
+
+# Exported: the run from the first region's records (lrs3's FRJ, at the
+# view's key ck_q of the reader r, the window os ++ J) and the views
+# after it (vc); hEdF, hV0: lrg's view facts of this view
+def FRR({CP}, {FRJP_REST}, +vt: List<&2, Lrg.Vd>, +hEdF: {{Nat.is_lt(Wr.ew(8n, False{{}}, N), Lk.Bd(d)) == True{{}} : Bool}}, +hV0: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), N)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
+    +vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, inb, vt>) -> {FRRT}:
+  Lrg.RNR({CA.replace('out', OUTJ, 1)}, I, N, n, d, True{{}}, {CKQR}, inb, veof, vs, stop, vt, T0, Lk.lapp(os, J), G, {DONEJ}, D, {KQR}, [], sx, {KQR}, hs, {{==}},
+    Equal.trans(Nat, Pk.lenn(Lk.lapp(os, J)), Nat.add(Pk.lenn(os), Pk.lenn(J)), Q, Lr.LLEN(os, J), hl), ev, h6, hEdF, hV0, vc,
+    Lrs3.FRJ({FRJA}))
+
+# The first region glued
+# ----------------------
+
+def FIRST.e({IDX0PK}, {FCP}, +r: {RN0K}, {WVP}, +fuel: Nat, +lc: U32, +ee: Nat,
+    +hwv: {{{CHW} == {LHSK} : C.Cr}}, cf: Lrn3.CF<z, ee, fuel, lc, oc, {LHSK}, {RESTK}>) -> Lrn3.CF<z, ee, fuel, lc, oc, {CHW}, {RESTK}>:
+  match cf:
+    case Lrn3.CF{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +hy, +eq}}:
+      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, hy, Equal.trans(C.Cr, {CHW}, {LHSK}, {FINEK}, hwv, eq)}}
+
+# Exported: ch_full's True branch from FULT's chain (lmt2's sm0 with its
+# member's CRC and count, at 8 inb + ck_q(bp, bc): hX, hQC) and ch_win's
+# list the views' regions (hx) with the run r's first key (hkey): ch_res
+# takes over every region of r in turn and ends at the last one's end
+def FIRST({IDX0PK}, {FCP}, +r: {RN0K}, {WVP}, +fuel: Nat, +lc: U32, +ee: Nat, +e32: Nat, +h32: {{e32 == 32n : Nat}},
+    +hn: {{Nat.is_lt(Lj.lnm(Lj.ones(Lh1.rvo(Ljr.acc(Lrn1.rjobs({IDX0K}, r, [])), []))), 1n+Arr.AR.P2(e32)) == True{{}} : Bool}},
+    +hX: {E8X}, +hQC: {QCX}, +hD0: {{D0 == La.sD({SMF}) : List<&2, U32>}}, {FHP},
+    +hw: U32, +ehw: {{C.hist() == hw : U32}}, +hQw: {{U32.to_nat(hw) == Q : Nat}},
+    +hx: {{Con{{C.SGot{{C.Vw{{a, nv, inb, eofv, stop}}, xs, key}}, t}} == Lrg.vsxs(z, vds, m, e0) : List<&1, C.Sx>}}, +hkey: {{key == {KQF} : U32}}) -> Lrn3.CF<z, ee, fuel, lc, oc, {CHW}, {RESTK}>:
+  FIRST.e({IDX0NK}, {FCA}, r, {WVA}, fuel, lc, ee,
+    FWV(a, nv, inb, eofv, stop, xs, key, t, z, vds, m, e0, T0, {KQF}, {CHF}, inb, fuel, lc, ee, hx, hkey),
+    RUNF({IDX0N.replace('kc', KQF)}, r, {FCA}, fuel, lc, ee, e32, h32, hn, KQS(inb, bp, bc, e32, h32, hX, hQC), hD0, hc, hcn, hw, ehw, hQw))
+""")
+open("lrun4.bend", "w").write("".join(o4))
+print("lrun4 written")

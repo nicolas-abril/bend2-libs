@@ -559,7 +559,23 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     ACRUN are not used. lrun3.bend: RUNC joins them from no jobs before
     (rs0 = []) when ch_res's chain is sta(s0, oc) (hcb): ch_res(..) ==
     cr_of(ac_list([], fin(..), ..), vsxs(rvt(r))) (CF).
-    Left: the first region's glue (FULT's chain is lkh's sm0 with
+    **First region glued (xpb 25)**: lrun4.bend (gen_lrg.py). KHR: the
+    run's first job stands at the key kc (lkh's KHX on the first
+    region's JL); RUNF: lrun3's RUNC for the chain FULT hands ch_res
+    (lmt2's SM0 reads it as sm0 at floor AMem{seen}; hc/hcn its
+    member's CRC and count); KQS: the chain's key 8 inb + ck_q is
+    sq(sm0) = 8 (bp + inb) - cnt (no wrap: hX; ck_q + cnt = 8 bp: hQC);
+    FRR: the run from lrs3's FRJ via lrg's RNR (W0 = os ++ J, kc = 8 inb
+    + ck_q of the reader); FWV: ch_win's Con{SGot{..}, t} read as the
+    views' vsxs (hx) at the run's key (hkey); FIRST joins them: ch_full's
+    True branch is lrun3's CF (every region taken over, ending at the
+    last one's fin). lrg's VC gained VF: a view whose spec_go did not
+    run (ok False: empty past the input, or no key) ends the views'
+    facts, the run ending there (EM), so a producer need not give V0-V3
+    for views past the input (whose starts may even wrap).
+    Left (the first region's glue is done but for the caller's facts:
+    the first view's key from the hit, k == ck_q, by lkey's KEYB/KEYJ
+    at sw = 0; the old text follows) (FULT's chain is lkh's sm0 with
     ACF/Lm2.ACH's Cb form: RUNC's hcb, hq0, hD0; FRJ -> RNR; the views
     list of ch_win as vsxs, i.e. Con{SGot{..}, t} with the first view's
     spec_at), the view facts V0-V3 from the views (the run's

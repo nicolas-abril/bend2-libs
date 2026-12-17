@@ -76,9 +76,12 @@ def vsxs(+z: List<&2, U32>, +vs: List<&2, Vd>, +m: Nat, +e0: Nat) -> List<&1, C.
 # Exported: the views vt after the view (I, N, n, d, inb), each with its
 # facts (lgr's EV and NRJ's) and how it sits after the one before: it
 # starts Sx = sw bytes later (inb2 = inb + sw, no wrap in 8 inb2) and ends
-# no earlier (Sx + N2 >= N)
+# no earlier (Sx + N2 >= N); or a view whose spec_go did not run (VF: its
+# region is SNone, never taken, so a run ends there and the views after it
+# need no facts: an empty view past the input, or no key found)
 type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I: Nat, -N: Nat, -n: U32, -d: Nat, -inb: U32, -vt: List<&2, Vd>> is Data:
   VE{e: {vt == [] : List<&2, Vd>}}
+  VF{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {vt == Con{Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2} : List<&2, Vd>}}
   VN{Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {vt == Con{Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}, vt2} : List<&2, Vd>},
      sw: U32, hsw: {U32.to_nat(sw) == Sx : Nat}, hN: {Nat.is_lt(Nat.add(Sx, N2), N) == False{} : Bool}, hI2: {U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}, hX2: {Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
      hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{} : Bool}, hE2: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, hS2: {Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
@@ -88,6 +91,8 @@ type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
 def VCZ(-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I: Nat, -N: Nat, -n: U32, -d: Nat, -inb: U32, -vt: List<&2, Vd>, c: VC<z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, inb, vt>) -> Nat:
   match c:
     case VE{+e}:
+      0n
+    case VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}:
       0n
     case VN{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}:
       1n+VCZ(z, Q, lim, e0, m, P, Q6, e32, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv)
@@ -232,6 +237,8 @@ def ST2(+K: R4.Km, +hok: {R4.isok(K) == True{} : Bool}, +out: List<&2, U32>, +z:
   match vc:
     case VE{+e}:
       SStop{RS{I, N, n, d, ok, k, inb, eof, vs, stop, vt, {==}, x, ks, ms, kk, hs, hk, hW0, ev, T, W, G, os, done1, D1, done, Dz, cs, hT, hr, hO, hB, hat, ps, jl, key, T2, hT2, jr, es, xm, EE{hb, e}}}
+    case VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}:
+      SStop{RS{I, N, n, d, ok, k, inb, eof, vs, stop, vt, {==}, x, ks, ms, kk, hs, hk, hW0, ev, T, W, G, os, done1, D1, done, Dz, cs, hT, hr, hO, hB, hat, ps, jl, key, T2, hT2, jr, es, xm, EM{hb, Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2, e, {==}}}}
     case VN{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}:
       ST3(K, hok, out, z, Q, lim, e0, m, P, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, I, N, n, d, ok, k, inb, eof, vs, stop, vt, T0, W0, G0, done0, D0, kc, rs0, x, ks, ms, kk, hs, hk, hW0, ev, T, W, G, os, done1, D1, done, Dz, cs, hT, hr, hO, hB, hat, ps, jl, key, T2, hT2, jr, es, xm, h6, hEd, hV0, hb, Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, sw, hsw, hN, hI2, hX2, hK2, hE2, hS2, ev2, h6_2, hEd2, pv, Bool.and(ok2, U32.is_eq(((inb2 << 3n) + k2 : U32), Lfin.xq(x, inb))), {==})
 

@@ -3,7 +3,8 @@
 # one from the one before over the views; lrun1: ja_loop and ch_res over
 # them; lrun2: ac_list over their jobs; lrun3: the two joined from the
 # first region; lvf, lvf2: step 11's lemma, the next region taken from
-# the hit and four view facts). No law is proved here.
+# the hit and four view facts; lrun4: the first region glued to ch_full's
+# True branch). No law is proved here.
 # `bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
 # pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend` checks
 # the five roots of the pgzip gate in parallel (PAR-PLAN.md 8).
@@ -14,3 +15,4 @@ import ./par/proof/lrg.bend as Lrg
 import ./par/proof/lrun1.bend as Lrun1
 import ./par/proof/lrun2.bend as Lrun2
 import ./par/proof/lrun3.bend as Lrun3
+import ./par/proof/lrun4.bend as Lrun4
