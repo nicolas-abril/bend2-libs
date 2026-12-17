@@ -661,6 +661,47 @@ to the generic defs and passes 16n in wdi, wfill, wtop, wdv); wdv/wtop*
 use xb = 16 (window_complete unchanged), the gzip reader xb = 8 (the
 trailer follows the stream).
 
+## Soundness (window_sound; S2-S5, in progress)
+
+Law (to land in LAWS.bend only once proved): xsd 1's window_sound draft
+(tmp/xsd1/laws.md 1.1) with the input bound |z| < 2^53: whenever Wd.run
+reports done, Sigma out. Sigma tail. S.Inflate<z, out, tail>. Method:
+inversion, level by level, onto the completeness model (decoder done =>
+model stream => cr7's infl).
+
+S2, Huffman on any bits (done, xsd 7):
+- sv1: the canonical walk on any buffer (WIT, by WIS over the steps):
+  WHit (a hit after 1 + K bits, rank rk < hcount(1 + K), the first 1 + K
+  bits read hfirst + rk) or WMiss with gp(l, X, 15) (no code of length
+  <= 15 begins X: X's first k bits are not below Wd(k)). RS: every rank is
+  a symbol's. DCW, the dichotomy: DSym (s, bitsn(15, buf) = hbits(s) ++
+  rest) or DNone (walk misses, gp). GP15 extracts gp per length.
+- sv2: FMISS: under gp, the fast table entry at any index sharing X's
+  root bits is the kind's miss (ENT's induction with the invariant
+  "entry = miss"; NEQ: a code of length 1 + a is below Wd(1 + a)).
+- sv3: RDH, hr_at on the rich table (huf_rdec after br_ready): RSym (as
+  hrich's RHDH) or RMiss (payload rich(dist, 287)).
+- sv4: KDH, huf_fast_at on the plain table (huf_decode after br_ready,
+  the code-length code): KSym (as hdcd's HDH) or KMiss (symbol 287).
+
+Checker lessons (S2): a matched parameter must not have a hypothesis
+mentioning an earlier-matched one between them (RS: order l, L, c, ec, rk,
+hr, not rk, hr, c, ec); no mutual recursion (pass the inner result as a
+parameter); match a call's result only through a helper's parameter; `+x`
+needs a Data type (D.Hd is not: take it linear); never bind a table term
+(toArr(K.Cz(l)), toArr(T.SY(l)), FTt ..) or a walk (wlp(15n, ..)) to a +
+let: the checker normalises lets and overflows its stack; write them out.
+
+Next (S2 tail, S3): the reader on any input (RHD/HD.bits without the
+"stream begins with a code" hypothesis: br_ready's view of the remaining
+bits, padded with zeros past the end; the decoder's bit count says whether
+the code's bits were real); rich(False, 287) = 16385 and rich(True, 287) =
+2^20 make code_stepc reject (len_symc/dist_symc); then S3: block headers,
+the code-length run decoder (rl_loopc) and Lens (with the header checks:
+Kraft via hvalid, 286/287 and 30/31 rejected), stored blocks, Codes. S4:
+fsym/floop inverted (fast loop on any input, mb <= pos). S5: Wd.run /
+drive / dstep to S.Inflate, then window_sound.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
