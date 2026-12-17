@@ -13,15 +13,19 @@ AT=f"Rr.at_byte({AZ}, p, n, {OA}, pos)"
 DS=lambda x, at: f"Dr.dstep(lim, Rr.gs_after(Rr.Rd{{{x}, crc, cnt, total, from, {at}, eof, Rr.RDone{{}}}}, {g}), z, ss, base, acc)"
 BS="Lk.rev_onto(Wg.MM(os), [])"
 DE=f"Dr.DEnd{{Con{{Dr.Wv{{base, {BS}}}, acc}}, Rr.RDone{{}}}}"
-HS="+hs: {R4.sok(Rr.RDone{}, eof, N, lim, zz) == True{} : Bool}"
-SOK=f"{{R4.sok(Rr.RDone{{}}, eof, N, lim, {AT}) == True{{}} : Bool}}"
-GQr=lambda at: f"Gq.GQ({DS('zz', at)}, p0, {GQa}, w)"
+# the input's end: only a gzip file (gs4's KOk) reads to it, so these steps
+# take no run mode (GLsn, GLan)
+HS="+hs: {R4.sok(R4.KOk{}, Rr.RDone{}, eof, N, lim, zz) == True{} : Bool}"
+SOK=f"{{R4.sok(R4.KOk{{}}, Rr.RDone{{}}, eof, N, lim, {AT}) == True{{}} : Bool}}"
+GQr=lambda at: f"Gq.GQ(R4.KOk{{}}, {DS('zz', at)}, p0, {GQa}, w)"
 DRP=f"{{List.drop(&2, U32, z, Nat.add(I, P)) == [] : {L}}}"
 RHv=[("P","Nat"),("p","U32"),("os",L),("pos","U32"),("done",L),("Y",L),("orest",L)]
 RTv=[("P","Nat"),("p","U32"),("os",L),("pos","U32"),("done",L),("o",L),("tl",L),("o2",L)]
 RSv=[("P","Nat"),("p","U32"),("os",L),("pos","U32"),("done",L),("X",L),("R",L),("o",L),("tl",L),("o2",L)]
 RTn=["hzz","hfrom","hp","hP","ow","hD","hc","hk","hY","hob","hout","gz","hm"]
-RSn=["hzz","hfrom","hp","hP","ow","hD","hout","hY","hgor","hbx","hkh","md","gz","hm"]
+RSn=["hzz","hfrom","hp","hP","ow","hD","hout","hY","hgor","hbx","hkh","hvh","tf","hm"]
+# R4.RS taken apart (its last pair's name q20a, a hand edit kept)
+dRS=lambda body: destr("h", pl(RSv)+["+"+x for x in RSn], "  ", body).replace("q21", "q20a")
 RHn=["hzz","hfrom","hp","hP","ow","hD","hout","hY","ch","hm"]
 pl=lambda vs: ["+"+a for a,t in vs]
 CM="-zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat"
@@ -128,7 +132,7 @@ def G0N(-Y: {L}, +o: {L}, +hY: {{Y == [] : {L}}}, c: R4.Gz0<Y, o>) -> {{o == [] 
       GZN(Y, o, o, hY, g)
 
 # Exported: at a boundary with no bytes left, nothing more is output
-def CHN(+first: Bool, -Y: {L}, +orest: {L}, +hY: {{Y == [] : {L}}}, c: R4.CH(first, Y, orest)) -> {{orest == [] : {L}}}:
+def CHN(+first: Bool, -Y: {L}, +orest: {L}, +hY: {{Y == [] : {L}}}, c: R4.CH(R4.KOk{{}}, first, Y, orest)) -> {{orest == [] : {L}}}:
   match first:
     case True{{}}:
       GZN(Y, orest, orest, hY, c)
@@ -159,7 +163,7 @@ def WINSD(+acc: List<&2, Dr.Wv>, +out: {L}, +b: U64.U64, +bs: {L}, +hw: {{Dr.win
 # Exported: the reader done at a byte place P: eof, and nothing after P
 def DEOF(+z: {L}, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +hE: {{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}}, +d: Nat, +e: Nat, +lim: U32, +p: U32, +P: Nat, +hp: {{U32.to_nat(p) == P : Nat}}, +os: {L}, +pos: U32, -zz: Wn.Wz,
     +hzz: {{zz == {AT} : Wn.Wz}}, {HS}) -> Sigma<&2, &2, {{eof == True{{}} : Bool}}, _ => {DRP}>:
-  +hs2 = Gt.SOKR(Rr.RDone{{}}, eof, N, lim, zz, {AT}, hzz, hs)
+  +hs2 = Gt.SOKR(R4.KOk{{}}, Rr.RDone{{}}, eof, N, lim, zz, {AT}, hzz, hs)
   +heof = Arr.BP.and.l(eof, Nat.is_eq(U32.to_nat(p), N), hs2)
   +hPN = Equal.trans(Nat, P, U32.to_nat(p), N, Equal.sym(Nat, U32.to_nat(p), P, hp), Pk.eq.true(U32.to_nat(p), N, Arr.BP.and.r(eof, Nat.is_eq(U32.to_nat(p), N), hs2)))
   +hIN = Pk.eq.true(Nat.add(I, N), Pk.lenn(z), Equal.trans(Bool, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), eof, True{{}}, hE, heof))
@@ -173,7 +177,7 @@ def DY(+z: {L}, +I: Nat, +P: Nat, +Y: {L}, +hY: {{List.drop(&2, U32, z, Nat.add(
       Equal.trans({L}, Y, List.drop(&2, U32, z, Nat.add(I, P)), [], Equal.sym({L}, List.drop(&2, U32, z, Nat.add(I, P)), Y, hY), b)
 
 # the window's facts taken apart: the last window, shown, ends out
-def DRD.c({GLs}, {DQs}, {GF}, -at: Rr.At, +first: Bool, {CM}, {",".join(f"{a}: {t}" for a,t in [("+"+x,y) for x,y in RHv])},
+def DRD.c({GLsn}, {DQs}, {GF}, -at: Rr.At, +first: Bool, {CM}, {",".join(f"{a}: {t}" for a,t in [("+"+x,y) for x,y in RHv])},
     +hzz: {{zz == {AT} : Wn.Wz}}, +hfrom: {{from == pos : U32}}, +hp: {{U32.to_nat(p) == P : Nat}}, +ow: R4.OW(os, pos, G, lim, Q), +hD: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}},
     +hout: {{out == List.append(&2, U32, done, orest) : {L}}}, +hor: {{orest == [] : {L}}})
     -> {GQr("at")}:
@@ -198,13 +202,13 @@ def DRD.c({GLs}, {DQs}, {GF}, -at: Rr.At, +first: Bool, {CM}, {",".join(f"{a}: {
           +hwins = WINSD(acc, out, base, {BS}, hwok, hend, hacc)
           +E0 = Equal.cong(Wn.Wz, Dr.Ds, x => {DS("x", "at")}, zz, {AT}, hzz)
           +E1 = Gg.GD(e, he, h2e, os, pos, hat, hl, Wn.Br.mk_dummy, Wn.PEnd{{}}, True{{}}, crc, cnt, total, from, at, eof, {g}, z, ss, base, acc, lim)
-          Gq.GQT({DE}, {DS("zz", "at")}, Equal.sym(Dr.Ds, {DS("zz", "at")}, {DE}, Equal.trans(Dr.Ds, {DS("zz", "at")}, {DS(AT, "at")}, {DE}, E0, E1)), p0, {GQa}, w, hwins)
+          Gq.GQT(R4.KOk{{}}, {DE}, {DS("zz", "at")}, Equal.sym(Dr.Ds, {DS("zz", "at")}, {DE}, Equal.trans(Dr.Ds, {DS("zz", "at")}, {DS(AT, "at")}, {DE}, E0, E1)), p0, {GQa}, w, hwins)
 
 # Exported: the drive's step from go stopped done at a member boundary
 # (first: at the input's first member)
-def DRD(-at: Rr.At, +first: Bool, {GLs}, {DQs}, {GF}, {CM}, +h: R4.RH(zz, from, first, d, z, I, N, n, e, lim, Q, G, out, m), {HS})
+def DRD(-at: Rr.At, +first: Bool, {GLsn}, {DQs}, {GF}, {CM}, +h: R4.RH(R4.KOk{{}}, zz, from, first, d, z, I, N, n, e, lim, Q, G, out, m), {HS})
     -> {GQr("at")}:
 '''
-out+=destr("h", pl(RHv)+["+"+x for x in RHn], "  ", lambda i: f"{i}DRD.c({GLa}, w, {DQa}, {GFa}, at, first, zz, crc, cnt, total, from, m, {', '.join(a for a,t in RHv)}, hzz, hfrom, hp, ow, hD, hout, CHN(first, Y, orest, DY(z, I, P, Y, hY, eof, DEOF(z, I, N, n, eof, hE, d, e, lim, p, P, hp, os, pos, zz, hzz, hs)), ch))\n")
+out+=destr("h", pl(RHv)+["+"+x for x in RHn], "  ", lambda i: f"{i}DRD.c({GLan}, w, {DQa}, {GFa}, at, first, zz, crc, cnt, total, from, m, {', '.join(a for a,t in RHv)}, hzz, hfrom, hp, ow, hD, hout, CHN(first, Y, orest, DY(z, I, P, Y, hY, eof, DEOF(z, I, N, n, eof, hE, d, e, lim, p, P, hp, os, pos, zz, hzz, hs)), ch))\n")
 out=out.replace("Wn.Br.mk_dummy", f"D.Br{{{AZ}, p, n, 0, 0}}")
 open(sys.argv[1],"w").write(out)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Generates gs6.bend: the reader's step in the header scanner with gs4's
-# invariant (RI).
+# invariant (RI), in run mode KM (gs4's Km: every def takes +KM first; the
+# window's end fact hE is the weak one, Bool.or(Bool.not(eof), ...)).
 #   python3 gen_gs6.py gs6.bend
 import sys
 L="List<&2, U32>"
@@ -13,14 +14,17 @@ def tup(xs):
     return s
 def cps(ev):
     eofp = "+eof: Bool, " if ev=="eof" else ""
-    return ("+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: "+L+", +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, "
-     "+hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, "+eofp+"+hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == "+ev+" : Bool}, "
+    hEv = "Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == True{}" if ev=="True{}" else "Bool.or(Bool.not("+ev+"), Nat.is_eq(Nat.add(I, N), Pk.lenn(z))) == True{}"
+    return ("+KM: R4.Km, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: "+L+", +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, "
+     "+hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hW: {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, "+eofp+"+hE: {"+hEv+" : Bool}, "
      "+e: Nat, +lim: U32, +Q: Nat, +G: "+L+", +out: "+L)
 def cpa(ev):
-    return "d, hd, h2, z, I, N, n, hn, hzI, hW, "+("eof, " if ev=="eof" else "")+"hE, e, lim, Q, G, out"
+    return "KM, d, hd, h2, z, I, N, n, hn, hzI, hW, "+("eof, " if ev=="eof" else "")+"hE, e, lim, Q, G, out"
 def ria(ev): return f"d, z, I, N, n, {ev}, e, lim, Q, G, out"
 hNUp="+hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}"
-T8o="Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o)))"
+# the trailer's CRC32 and size in run mode KM
+TC="R4.tc(KM, tl, o)"; TS="R4.ts(KM, tl, o)"
+T8o=f"Gj.T8({TC}, {TS})"
 F0="St.onto(o, St.onto(done, []))"
 OWp=("+hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hgk: {Wh.gok(os, G, Q) == False{} : Bool}")
 OWt="(hat, (hO, hgk))"
@@ -30,21 +34,31 @@ MDf=("+n0: Nat, +pad: List<&2, Bool>, +hpd: {Nat.is_lt(List.length(&2, Bool, pad
  "+hwf: {Dc.wfg(fs, St.onto([], []), Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hsem: {St.sem(fs, St.onto([], [])) == St.onto(o, []) : "+L+"}, "
  "+hob: {Sp.is_bytes(o) == True{} : Bool}, +htl: {List.drop(&2, U32, R, n0) == BL.app("+T8o+", tl) : "+L+"}")
 MDa="n0, pad, hpd, fs, ps, hz0, hps, hwf, hne, hsem, hob, htl"
-# RS's facts (gs4), the member's facts as md or as fields
-def sps(md):
+# RS's facts (gs4), by kind: "md" (TGood's facts, the member's as md),
+# "mdf" (the same, the member's facts as fields), "tf" (RS's RTF field),
+# "bad" (TBad's facts)
+HV="+hvh: {Gs.hv(flg, h) == True{} : Bool}"
+HOK="+hok: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == True{} : Bool}"
+MCC="+m: Nat, +hm: {m == Nat.add(2n, Nat.sub(N, P)) : Nat}, +total: U32, +crc: U32, +cnt: U32, "+HV
+GZ="+gz: R4.NX(KM, o, tl, o2), "
+def sps(k):
     return ("+flg: U32, +h: Rr.Hp, +P: Nat, +p: U32, +os: "+L+", +pos: U32, +done: "+L+", +X: "+L+", +R: "+L+", +o: "+L+", +tl: "+L+", +o2: "+L+", "
      "+hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, "+OWp+", "
      "+hD0: {Lk.lapp(os, G) == St.onto(done, []) : "+L+"}, +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : "+L+"}, "
      "+hY: {List.drop(&2, U32, z, Nat.add(I, P)) == BL.app(X, R) : "+L+"}, +hg: {Gv.gor(X, flg, h, Rr.hs_open(h)) == True{} : Bool}, +hb: {Sp.is_bytes(X) == True{} : Bool}, +he: {Gv.hkh(X, flg, h) == Rr.HEnd{} : Rr.Hp}, "
-     +("+md: R4.MD<R, o, tl, Q>" if md else MDf)+", +gz: R4.Gz0<tl, o2>, +m: Nat, +hm: {m == Nat.add(2n, Nat.sub(N, P)) : Nat}, +total: U32, +crc: U32, +cnt: U32")
-def spa(md):
-    return "flg, h, P, p, os, pos, done, X, R, o, tl, o2, hp, hPN, hat, hO, hgk, hD0, hout, hY, hg, hb, he, "+("md" if md else MDa)+", gz, m, hm, total, crc, cnt"
+     +{"md": "+md: R4.MD<KM, R, o, tl, Q>, "+GZ+MCC+", "+HOK, "mdf": MDf+", "+GZ+MCC+", "+HOK,
+       "tf": MCC+", tf: R4.RTF<KM, X, flg, h, crc, cnt, R, o, tl, o2, Q>",
+       "bad": MCC+", +hk: {R4.isbh(KM) == True{} : Bool}, +hbd: {U32.is_eq(Gw.hbad(Gs.hcs(X, flg, h, (crc, cnt))), 0) == False{} : Bool}"}[k])
+def spa(k, tf="tf"):
+    return "flg, h, P, p, os, pos, done, X, R, o, tl, o2, hp, hPN, hat, hO, hgk, hD0, hout, hY, hg, hb, he, "+{
+      "md": "md, gz, m, hm, total, crc, cnt, hvh, hok", "mdf": MDa+", gz, m, hm, total, crc, cnt, hvh, hok",
+      "tf": "m, hm, total, crc, cnt, hvh, "+tf, "bad": "m, hm, total, crc, cnt, hvh, hk, hbd"}[k]
 LXs="Pk.lenn(X)"
 QT=f"Nat.add(P, {LXs})"
 def Ap(q="p"): return f"Rr.at_byte({AZ}, {q}, n, {OA}, pos)"
 def S0(ev, zz=None, fr="pos"):
     return f"Rr.step(Rr.AScan{{flg, h}}, {zz or Ap()}, crc, cnt, total, {fr}, lim, {ev})"
-def SRo(r, ev): return f"R4.SR({r}, {ria(ev)}, m)"
+def SRo(r, ev): return f"R4.SR(KM, {r}, {ria(ev)}, m)"
 SHM="Gp.SHM(q, Qt, fs, ps)"
 WZ=f"Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, {SHM}, Ws.KL{{}})"
 RnM=f"Rr.Rd{{{WZ}, 0, 0, total, pos, Rr.AMem{{0}}, eof, Rr.RGo{{}}}}"
@@ -76,7 +90,10 @@ import ./gsj.bend as Gj
 import ./gsb.bend as Gb
 import ./gsp.bend as Gp
 import ./gsq.bend as Gq
+import ./gq0.bend as Gq0
 import ./gsv.bend as Gv
+import ./ghs.bend as Gs
+import ./ghw.bend as Gw
 import ./gsx.bend as Gx
 import ./gzw1.bend as W1
 import ./gs1.bend as Gs1
@@ -153,7 +170,7 @@ def ML(+N: Nat, +P: Nat, +A: Nat, +hPA: {{Nat.is_lt(A, P) == False{{}} : Bool}})
 # over the bytes after its stream R from n0): RM with D = [], the trailer
 # at B = I + (Qt + n0)
 def MRM({cps("eof")}, +os: {L}, +pos: U32, +done: {L}, +o: {L}, +tl: {L}, +o2: {L}, {OWp},
-    +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout: {{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}, +gz: R4.Gz0<tl, o2>,
+    +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout: {{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}, +gz: R4.NX(KM, o, tl, o2),
     +Qt: Nat, +R: {L}, +hr: {{List.drop(&2, U32, z, Nat.add(I, Qt)) == R : {L}}}, +n0: Nat, +pad: List<&2, Bool>, +hpd: {{Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{{}} : Bool}}, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +hob: {{Sp.is_bytes(o) == True{{}} : Bool}}, +htl: {{{DRn} == BL.app({T8o}, tl) : {L}}}, +q: U32, +total: U32,
     -r0: Rr.Rd, +heq: {{r0 == {RnM} : Rr.Rd}}, inv: {INVp(DRn)}, +m: Nat, +hmk: {{Nat.is_lt(Nat.add(1n, Nat.sub(N, Nat.add(Qt, n0))), m) == True{{}} : Bool}})
@@ -161,24 +178,24 @@ def MRM({cps("eof")}, +os: {L}, +pos: U32, +done: {L}, +o: {L}, +tl: {L}, +o2: {
   +eA = DRB(z, I, Qt, n0, R, hr)
   +htlB = Equal.trans({L}, {DB}, {DRn}, BL.app({T8o}, tl), eA, htl)
   +hA = Equal.trans(Bool, Nat.is_lt(S.blen(S.bbits({DB})), 64n), Nat.is_lt(S.blen(S.bbits(BL.app({T8o}, tl))), 64n), False{{}},
-    Equal.cong({L}, Bool, l => Nat.is_lt(S.blen(S.bbits(l)), 64n), {DB}, BL.app({T8o}, tl), htlB), H64(G.crc32(o), U32.from_nat(List.length(&2, U32, o)), tl))
+    Equal.cong({L}, Bool, l => Nat.is_lt(S.blen(S.bbits(l)), 64n), {DB}, BL.app({T8o}, tl), htlB), H64({TC}, {TS}, tl))
   +hpdB = Equal.trans(Bool, Nat.is_lt(S.blen(pad), 8n), Nat.is_lt(List.length(&2, Bool, pad), 8n), True{{}},
     Equal.cong(Nat, Bool, k => Nat.is_lt(k, 8n), S.blen(pad), List.length(&2, Bool, pad), Equal.sym(Nat, List.length(&2, Bool, pad), S.blen(pad), C1.len.eq(pad))), hpd)
   +m2 = Nat.add(1n, Nat.sub(N, Nat.sub({B}, I)))
   +mk = Nt.lt.rw(m2, Nat.add(1n, Nat.sub(N, Nat.add(Qt, n0))), m, Equal.cong(Nat, Nat, v => Nat.add(1n, Nat.sub(N, v)), Nat.sub({B}, I), Nat.add(Qt, n0), Arr.V.Sub.add(I, Nat.add(Qt, n0))), hmk)
-  R4.SRT({RnM}, r0, Equal.sym(Rr.Rd, r0, {RnM}, heq), {ria("eof")}, m,
+  R4.SRT(KM, {RnM}, r0, Equal.sym(Rr.Rd, r0, {RnM}, heq), {ria("eof")}, m,
     {tup(["m2", tup([EQ, EQ, tup(["os","pos",SHM,"done","[]","o","tl","o2","pad",B,"Ws.KL{}",EQ,EQ,EQ,OWt,
       f"INVT(Rr.mem_floor(pos, 0), z, I, N, eof, pad, {DRn}, {DB}, Equal.sym({L}, {DB}, {DRn}, eA), Q, {F0}, G, os, pos, {SHM}, inv)",
-      "hpdB", f"Gb.MT(pad, {DB}, z, hA)", f"HBZ(z, {B}, G.crc32(o), U32.from_nat(List.length(&2, U32, o)), tl, htlB)",
+      "hpdB", f"Gb.MT(pad, {DB}, z, hA)", f"HBZ(z, {B}, {TC}, {TS}, tl, htlB)",
       f"Nt.le.nlt(I, {B}, Nt.le.addr(I, Nat.add(Qt, n0)))", "htlB", "hob", "hD0", EQ, EQ, "hout", "gz", EQ])]), "mk"])})
 
 # gs1's MQS into MRM
 def MRS({cps("eof")}, +flg: U32, +h: Rr.Hp, +p: U32, +os: {L}, +pos: U32, +done: {L}, +o: {L}, +tl: {L}, +o2: {L}, {OWp},
-    +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout: {{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}, +gz: R4.Gz0<tl, o2>,
+    +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout: {{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}, +gz: R4.NX(KM, o, tl, o2),
     +Qt: Nat, +R: {L}, +hr: {{List.drop(&2, U32, z, Nat.add(I, Qt)) == R : {L}}}, +n0: Nat, +pad: List<&2, Bool>, +hpd: {{Nat.is_lt(List.length(&2, Bool, pad), 8n) == True{{}} : Bool}}, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +hob: {{Sp.is_bytes(o) == True{{}} : Bool}}, +htl: {{{DRn} == BL.app({T8o}, tl) : {L}}}, +total: U32, +crc: U32, +cnt: U32,
     +m: Nat, +hmk: {{Nat.is_lt(Nat.add(1n, Nat.sub(N, Nat.add(Qt, n0))), m) == True{{}} : Bool}},
-    mq: Gs1.MQS(d, z, I, N, n, p, eof, e, os, pos, total, flg, h, Qt, R, n0, pad, fs, ps, Q, {F0}, G))
+    mq: Gs1.MQS(d, z, I, N, n, p, eof, e, os, pos, total, flg, h, crc, cnt, Qt, R, n0, pad, fs, ps, Q, {F0}, G))
     -> {SRo(S0("eof", Ap("p")),"eof")}:
   match mq:
     case (+q, r1):
@@ -198,69 +215,83 @@ def MSC(+N: Nat, +P: Nat, +LX: Nat, +n0: Nat, +m: Nat, +hm: {{m == Nat.add(2n, N
 # ----------------
 
 # Exported: X in the window, at the input's end
-def SC.m({cps("True{}")}, {sps(False)}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}})
+def SC.m({cps("True{}")}, {sps("mdf")}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}})
     -> {SRo(S0("True{}"),"True{}")}:
   +hsF = SF(fs, Q, hwf, o, hsem, os, G, done, hD0)
-  MRS(d, hd, h2, z, I, N, n, hn, hzI, hW, True{{}}, hE, e, lim, Q, G, out, flg, h, p, os, pos, done, o, tl, o2, hat, hO, hgk, hD0, hout, gz, {QT}, R, Gs1.RSX(z, I, P, X, R, hY), n0, pad, hpd, fs, ps, hob, htl, total, crc, cnt, m, MSC(N, P, {LXs}, n0, m, hm),
-    Gs1.MS.t(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, {F0}, hsF, total, hX))
+  MRS(KM, d, hd, h2, z, I, N, n, hn, hzI, hW, True{{}}, hE, e, lim, Q, G, out, flg, h, p, os, pos, done, o, tl, o2, hat, hO, hgk, hD0, hout, gz, {QT}, R, Gs1.RSX(z, I, P, X, R, hY), n0, pad, hpd, fs, ps, hob, htl, total, crc, cnt, m, MSC(N, P, {LXs}, n0, m, hm),
+    Gs1.MS.t(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hok, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, {F0}, hsF, total, hX))
 
 # Exported: X and 1024 bytes after it in the window, before the input's end
-def SC.f({cps("False{}")}, {hNUp}, {sps(False)}, +hf: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == False{{}} : Bool}})
+def SC.f({cps("False{}")}, {hNUp}, {sps("mdf")}, +hf: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == False{{}} : Bool}})
     -> {SRo(S0("False{}"),"False{}")}:
   +hsF = SF(fs, Q, hwf, o, hsem, os, G, done, hD0)
-  MRS(d, hd, h2, z, I, N, n, hn, hzI, hW, False{{}}, hE, e, lim, Q, G, out, flg, h, p, os, pos, done, o, tl, o2, hat, hO, hgk, hD0, hout, gz, {QT}, R, Gs1.RSX(z, I, P, X, R, hY), n0, pad, hpd, fs, ps, hob, htl, total, crc, cnt, m, MSC(N, P, {LXs}, n0, m, hm),
-    Gs1.MS.f(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, {F0}, hsF, total, hf))
+  MRS(KM, d, hd, h2, z, I, N, n, hn, hzI, hW, False{{}}, hE, e, lim, Q, G, out, flg, h, p, os, pos, done, o, tl, o2, hat, hO, hgk, hD0, hout, gz, {QT}, R, Gs1.RSX(z, I, P, X, R, hY), n0, pad, hpd, fs, ps, hob, htl, total, crc, cnt, m, MSC(N, P, {LXs}, n0, m, hm),
+    Gs1.MS.f(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hok, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, e, os, G, pos, hat, hgk, {F0}, hsF, total, hf))
 '''
 RnR=f"Rr.Rd{{{Ap('Lk.posn(X, p)')}, 0, 0, total, pos, Rr.AScan{{flg, Rr.HEnd{{}}}}, False{{}}, Rr.RIn{{}}}}"
 m2r=f"Nat.add(2n, Nat.sub(N, {QT}))"
 out+=f'''
 # Exported: X in the window but fewer than 1024 bytes after it, before the
 # input's end: more input, the scanner at X's end (RS with X = [])
-def SC.r({cps("False{}")}, {hNUp}, {sps(True)}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, +hr: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == True{{}} : Bool}})
+def SC.r({cps("False{}")}, {hNUp}, {sps("md")}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, +hr: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == True{{}} : Bool}})
     -> {SRo(S0("False{}"),"False{}")}:
-  +E = Gq.SQ.r(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, he, {OA}, pos, total, hX, hr)
-  +sk = R4.SNA(False{{}}, {{==}}, {AZ}, Lk.posn(X, p), n, {OA}, pos, lim, N, {QT}, Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX), R4.SUBK({QT}, N, 1024n, {{==}}, hr))
-  R4.SRT({RnR}, {S0("False{}")}, Equal.sym(Rr.Rd, {S0("False{}")}, {RnR}, E), {ria("False{}")}, m,
+  +E = Gq.SQ.r(d, hd, h2, z, I, N, n, hn, hzI, hW, hNU, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hok, {OA}, pos, total, hX, hr)
+  +sk = R4.SNA(KM, False{{}}, {{==}}, {AZ}, Lk.posn(X, p), n, {OA}, pos, lim, N, {QT}, Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX), R4.SUBK({QT}, N, 1024n, {{==}}, hr))
+  R4.SRT(KM, {RnR}, {S0("False{}")}, Equal.sym(Rr.Rd, {S0("False{}")}, {RnR}, E), {ria("False{}")}, m,
     {tup([m2r, tup([EQ, "sk", tup([QT, "Lk.posn(X, p)", "os", "pos", "done", "[]", "R", "o", "tl", "o2", EQ, EQ,
-      f"Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX)", "hX", OWt, "hD0", "hout", "Gs1.RSX(z, I, P, X, R, hY)", EQ, EQ, EQ, "md", "gz", EQ])]), EQ])})
+      f"Gq.QV(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hX)", "hX", OWt, "hD0", "hout", "Gs1.RSX(z, I, P, X, R, hY)", EQ, EQ, EQ, EQ, "R4.TGood{{==}, md, gz}", EQ])]), EQ])})
 '''
 K="Nat.sub(N, P)"
 Yk=f"List.take(&2, U32, X, {K})"
 X2=f"List.drop(&2, U32, X, {K})"
 h1=f"Gv.hkh({Yk}, flg, h)"
-RnK=f"Rr.Rd{{{Ap('Lk.posn('+Yk+', p)')}, 0, 0, total, pos, Rr.AScan{{flg, {h1}}}, eof, Rr.rin(eof)}}"
+# the header check's state after Yk
+HS=f"Gs.hcs({Yk}, flg, h, (crc, cnt))"
+C1=f"Gw.hc1({HS})"; B1=f"Gw.hbad({HS})"
+ApK=Ap('Lk.posn('+Yk+', p)')
+RnK=f"Rr.Rd{{{ApK}, {C1}, {B1}, total, pos, Rr.AScan{{flg, {h1}}}, eof, Rr.rin(eof)}}"
 m2k="Nat.add(2n, Nat.sub(N, N))"
 out+=f'''
+# the RTF of X's rest after its first K bytes (the scan cut there)
+def TFK(+KM: R4.Km, +X: {L}, +K: Nat, +flg: U32, +h: Rr.Hp, +crc: U32, +cnt: U32, +R: {L}, +o: {L}, +tl: {L}, +o2: {L}, +Q: Nat, tf: R4.RTF<KM, X, flg, h, crc, cnt, R, o, tl, o2, Q>)
+    -> R4.RTF<KM, List.drop(&2, U32, X, K), flg, Gv.hkh(List.take(&2, U32, X, K), flg, h), Gw.hc1(Gs.hcs(List.take(&2, U32, X, K), flg, h, (crc, cnt))), Gw.hbad(Gs.hcs(List.take(&2, U32, X, K), flg, h, (crc, cnt))), R, o, tl, o2, Q>:
+  match tf:
+    case R4.TGood{{+hok, md, gz}}:
+      R4.TGood{{Gq.SQ.k7(X, K, flg, h, crc, cnt, hok), md, gz}}
+    case R4.TBad{{+hk, +hbd}}:
+      R4.TBad{{hk, Gq.SQ.k7v(X, K, flg, h, crc, cnt, False{{}}, hbd)}}
+
 # Exported: X cut by the window: more input, the scanner at N in the phase
 # of X's bytes before it (RS with X's rest; the window is not the input's
 # end there)
-def SC.k({cps("eof")}, {sps(True)}, +hcut: {{Nat.is_lt(N, {QT}) == True{{}} : Bool}})
+def SC.k({cps("eof")}, {sps("tf")}, +hcut: {{Nat.is_lt(N, {QT}) == True{{}} : Bool}})
     -> {SRo(S0("eof"),"eof")}:
-  +E = Gq.SQ.c(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, X, R, hY, hg, hb, {OA}, pos, total, eof, hcut)
-  +ef = Equal.trans(Bool, eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), False{{}}, Equal.sym(Bool, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), eof, hE), Lk.lt.ne(Nat.add(I, N), Pk.lenn(z), Gq.SQ.e(z, I, N, P, hzI, hPN, X, R, hY, hcut)))
-  +gs = Equal.trans(Bool, R4.sok(Rr.rin(eof), eof, N, lim, {Ap('Lk.posn('+Yk+', p)')}), R4.sok(Rr.RIn{{}}, False{{}}, N, lim, {Ap('Lk.posn('+Yk+', p)')}), True{{}}, Equal.cong(Bool, Bool, b => R4.sok(Rr.rin(b), b, N, lim, {Ap('Lk.posn('+Yk+', p)')}), eof, False{{}}, ef), R4.SNA(False{{}}, {{==}}, {AZ}, Lk.posn({Yk}, p), n, {OA}, pos, lim, N, N, Gq.SQ.k5(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hcut), R4.SUBN(N)))
+  +E = Gq.SQ.c(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, hvh, {OA}, pos, total, eof, hcut)
+  +ef = Gq0.WF(z, I, N, eof, Lk.lt.ne(Nat.add(I, N), Pk.lenn(z), Gq.SQ.e(z, I, N, P, hzI, hPN, X, R, hY, hcut)), hE)
+  +gs = Equal.trans(Bool, R4.sok(KM, Rr.rin(eof), eof, N, lim, {ApK}), R4.sok(KM, Rr.RIn{{}}, False{{}}, N, lim, {ApK}), True{{}}, Equal.cong(Bool, Bool, b => R4.sok(KM, Rr.rin(b), b, N, lim, {ApK}), eof, False{{}}, ef), R4.SNA(KM, False{{}}, {{==}}, {AZ}, Lk.posn({Yk}, p), n, {OA}, pos, lim, N, N, Gq.SQ.k5(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hcut), R4.SUBN(N)))
   +mk = Equal.cong(Bool, Bool, b => R4.mok(Rr.rin(b), {m2k}, m), eof, False{{}}, ef)
-  R4.SRT({RnK}, {S0("eof")}, Equal.sym(Rr.Rd, {S0("eof")}, {RnK}, E), {ria("eof")}, m,
-    {tup([m2k, tup([EQ, "gs", tup(["N", "Lk.posn("+Yk+", p)", "os", "pos", "done", X2, "R", "o", "tl", "o2", EQ, EQ,
+  R4.SRT(KM, {RnK}, {S0("eof")}, Equal.sym(Rr.Rd, {S0("eof")}, {RnK}, E), {ria("eof")}, m,
+    {tup([m2k, tup([EQ, "gs", f"R4.RSF(KM, eof, ef, {ApK}, pos, flg, {h1}, {C1}, {B1}, d, z, I, N, n, e, lim, Q, G, out, {m2k}, "+tup(["N", "Lk.posn("+Yk+", p)", "os", "pos", "done", X2, "R", "o", "tl", "o2", EQ, EQ,
       "Gq.SQ.k5(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, X, hcut)", "Pk.lt.irrefl(N)", OWt, "hD0", "hout", "Gq.SQ.k1(z, I, N, P, hPN, X, R, hY, hcut)",
-      f"Gq.SQ.k2(X, {K}, flg, h, hg)", f"Gq.SQ.k4(X, {K}, hb)", f"Gq.SQ.k3(X, {K}, flg, h, he)", "md", "gz", EQ])]), "mk"])})
+      f"Gq.SQ.k2(X, {K}, flg, h, hg)", f"Gq.SQ.k4(X, {K}, hb)", f"Gq.SQ.k3(X, {K}, flg, h, he)", f"Gq.SQ.k6(X, {K}, flg, h, hvh)",
+      f"TFK(KM, X, {K}, flg, h, crc, cnt, R, o, tl, o2, Q, tf)", EQ])+")"]), "mk"])})
 '''
 MDpat="R4.MD{+n0, +pad, +hpd, +fs, +ps, +hz0, +hps, +hwf, +hne, +hsem, +hob, +htl}"
-sa_f=spa(False); sa_t=spa(True)
+sa_f=spa("mdf"); sa_t=spa("md")
 out+=f'''
 # before the input's end, X in the window: by the room after it
-def SC.b3({cps("False{}")}, {hNUp}, {sps(True)}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, c: Bool, +hc: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == c : Bool}})
+def SC.b3({cps("False{}")}, {hNUp}, {sps("md")}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, c: Bool, +hc: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == c : Bool}})
     -> {SRo(S0("False{}"),"False{}")}:
   match md:
     case {MDpat}:
       match c:
         case True{{}}:
-          SC.r({cpa("False{}")}, hNU, {sa_t.replace("md", "R4.MD{"+MDa+"}")}, hX, hc)
+          SC.r({cpa("False{}")}, hNU, {sa_t.replace("md, ", "R4.MD{"+MDa+"}, ")}, hX, hc)
         case False{{}}:
           SC.f({cpa("False{}")}, hNU, {sa_f}, hc)
 
 # X in the window: by the input's end
-def SC.b2({cps("eof")}, {hNUp}, {sps(True)}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}})
+def SC.b2({cps("eof")}, {hNUp}, {sps("md")}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}})
     -> {SRo(S0("eof"),"eof")}:
   match eof:
     case True{{}}:
@@ -271,34 +302,61 @@ def SC.b2({cps("eof")}, {hNUp}, {sps(True)}, +hX: {{Nat.is_lt(N, {QT}) == False{
       SC.b3({cpa("False{}")}, hNU, {sa_t}, hX, Nat.is_lt(N, Nat.add({QT}, 1024n)), {EQ})
 
 # by whether X is cut by the window
-def SC.b1({cps("eof")}, {hNUp}, {sps(True)}, c: Bool, +hc: {{Nat.is_lt(N, {QT}) == c : Bool}})
+def SC.b1({cps("eof")}, {hNUp}, {sps("md")}, c: Bool, +hc: {{Nat.is_lt(N, {QT}) == c : Bool}})
     -> {SRo(S0("eof"),"eof")}:
   match c:
     case True{{}}:
-      SC.k({cpa("eof")}, {sa_t}, hc)
+      SC.k({cpa("eof")}, {spa("tf", "R4.TGood{hok, md, gz}")}, hc)
     case False{{}}:
       SC.b2({cpa("eof")}, hNU, {sa_t}, hc)
 '''
-flds=["P","p","os","pos","done","X","R","o","tl","o2","ez","ef","hp","hPN","ow","hD0","hout","hY","hg","hb","he","md","gz","hm"]
+RnB=f"Rr.Rd{{{Ap('Lk.posn(X, p)')}, 0, 0, total, pos, Rr.AScan{{flg, Rr.HEnd{{}}}}, eof, Rr.RBadData{{}}}}"
+out+=f'''
+# Exported: X whole in the window, its CRC16 flagged bad (law
+# source_rejected's BadHcrc, KHc): RBadData at X's end; nothing kept
+def SC.bw({cps("eof")}, {hNUp}, {sps("bad")}, +hX: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}})
+    -> {SRo(S0("eof"),"eof")}:
+  +E = Gq.SQ.wb(d, hd, h2, z, I, N, n, hn, hzI, hW, P, p, hp, hPN, flg, h, crc, cnt, X, R, hY, hg, hb, he, hvh, hbd, {OA}, pos, total, eof, hX)
+  R4.SRT(KM, {RnB}, {S0("eof")}, Equal.sym(Rr.Rd, {S0("eof")}, {RnB}, E), {ria("eof")}, m,
+    {tup(["m", tup([tup([EQ, "R4.IBK(KM, hk)", EQ]), EQ])])})
+
+# the CRC16 flagged bad: by whether X is cut by the window (the cut keeps
+# the flag: SC.k with TBad)
+def SC.bb({cps("eof")}, {hNUp}, {sps("bad")}, c: Bool, +hc: {{Nat.is_lt(N, {QT}) == c : Bool}})
+    -> {SRo(S0("eof"),"eof")}:
+  match c:
+    case True{{}}:
+      SC.k({cpa("eof")}, {spa("tf", "R4.TBad{hk, hbd}")}, hc)
+    case False{{}}:
+      SC.bw({cpa("eof")}, hNU, {spa("bad")}, hc)
+'''
+# RS's fields (gs4), in order; hvh's rest is named q20a
+flds=["P","p","os","pos","done","X","R","o","tl","o2","ez","ef","hp","hPN","ow","hD0","hout","hY","hg","hb","he","hvh","tf","hm"]
 body=f'''
 # Exported: the step at AScan{{flg, h}} from RS
-def SCN({cps("eof")}, {hNUp}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +flg: U32, +h: Rr.Hp, +m: Nat, hrs: R4.RS(zz, from, flg, h, d, z, I, N, n, e, lim, Q, G, out, m))
+def SCN({cps("eof")}, {hNUp}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +flg: U32, +h: Rr.Hp, +m: Nat, hrs: R4.RS(KM, zz, from, flg, h, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m))
     -> {SRo(S0("eof","zz","from"),"eof")}:
 '''
 ind="  "
 cur="hrs"
 for i,f in enumerate(flds[:-1]):
     last = i==len(flds)-2
-    nxt=flds[-1] if last else "q%d"%i
+    nxt=flds[-1] if last else ("q20a" if f=="hvh" else "q%d"%i)
     body+=f"{ind}match {cur}:\n{ind}  case (+{f}, {'+' if last else ''}{nxt}):\n"
     ind+="    "; cur=nxt
     if f=="ow":
         body+=f"{ind}match ow:\n{ind}  case (+hat, ow1):\n{ind}    match ow1:\n{ind}      case (+hO, +hgk):\n"
         ind+="        "
 S1=S0("eof","zz","from"); S2=S0("eof",Ap(),"from"); S3=S0("eof")
-body+=f'''{ind}+Ez = Equal.cong(Wn.Wz, Rr.Rd, x => {S0("eof","x","from")}, zz, {Ap()}, ez)
-{ind}+Ef = Equal.cong(U32, Rr.Rd, x => {S0("eof",Ap(),"x")}, from, pos, ef)
-{ind}R4.SRT({S3}, {S1}, Equal.sym(Rr.Rd, {S1}, {S3}, Equal.trans(Rr.Rd, {S1}, {S2}, {S3}, Ez, Ef)), {ria("eof")}, m,
-{ind}  SC.b1({cpa("eof")}, hNU, {sa_t}, Nat.is_lt(N, {QT}), {EQ}))
+# by RS's RTF: TGood into SC.b1, TBad into SC.bb
+body+=f"{ind}match tf:\n"
+for pat, call in [("R4.TGood{+hok, +md, +gz}", f"SC.b1({cpa('eof')}, hNU, {sa_t}, Nat.is_lt(N, {QT}), {EQ})"),
+                  ("R4.TBad{+hk, +hbd}", f"SC.bb({cpa('eof')}, hNU, {spa('bad')}, Nat.is_lt(N, {QT}), {EQ})")]:
+    i2=ind+"    "
+    body+=f'''{ind}  case {pat}:
+{i2}+Ez = Equal.cong(Wn.Wz, Rr.Rd, x => {S0("eof","x","from")}, zz, {Ap()}, ez)
+{i2}+Ef = Equal.cong(U32, Rr.Rd, x => {S0("eof",Ap(),"x")}, from, pos, ef)
+{i2}R4.SRT(KM, {S3}, {S1}, Equal.sym(Rr.Rd, {S1}, {S3}, Equal.trans(Rr.Rd, {S1}, {S2}, {S3}, Ez, Ef)), {ria("eof")}, m,
+{i2}  {call})
 '''
 open(sys.argv[1],'w').write(out+body)

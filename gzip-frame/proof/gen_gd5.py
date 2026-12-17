@@ -46,19 +46,25 @@ GQa="z, out, zn, cin, d, e, lim, Q"
 Gb=f"z, I, N, hzI, hE0, zn, hzn, W, hW, hz, inb, hi, n, hn, {u}, {U}, hu, hUN, cin, Lk.Bd(d), hcB, hR"
 Gl=f"z, I, N, hzI, hE0, zn, hzn, W, hW, hz, inb, hi, n, hn, {u}, {U}, hu, hUN"
 Gs=f"z, I, N, hzI, W, hW, hz, inb, hi, n, hn, {u}, {U}, hu, hUN"
-T8o="Gj.T8(G.crc32(o), U32.from_nat(List.length(&2, U32, o)))"
+# a member's trailer (crc, size) for its output o, then tl, under run mode k
+# (gs4's tc/ts; KM: the defs' run mode parameter)
+T8k=lambda k: f"Gj.T8(R4.tc({k}, tl, o), R4.ts({k}, tl, o))"
+T8o=T8k("KM")
 TMx="Gb.TM(pad, List.drop(&2, U32, z, B), z)"
 Fx="St.onto(o, St.onto(done, []))"
-GL0=("+z: "+L+", +out: "+L+", +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, "
+# the steps' common parameters: first the run mode KM (gs4's Km); GLn, GLsn,
+# GLan without it (gd8's steps at the input's end run at KOk)
+GLn=("+z: "+L+", +out: "+L+", +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, "
  "+cin: U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +lim: U32, +Q: Nat")
-GLs=GL0+", +w: Bool"
+GL0="+KM: R4.Km, "+GLn
+GLsn=GLn+", +w: Bool"; GLs=GL0+", +w: Bool"
 DQs=("+p0: Nat, +ss: "+L+", +base: U64.U64, +acc: List<&2, Dr.Wv>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U64.U64, +G: "+L+", "
  "+hn: {U32.to_nat(n) == N : Nat}, +hi: {U64.to_nat(inb) == I : Nat}, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, "
  "+hN: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +mw: Gq.MW(w, eof, N, cin, d), +hb: {U64.to_nat(base) == Pk.lenn(G) : Nat}, +hacc: {Gq.aokD(acc, out) == True{} : Bool}, +hss: {Dr.all_ge(ss, 32768) == True{} : Bool}, "
  "+hf: {Nat.is_lt(Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G))), Wc.qm(Q, 1n+p0)) == True{} : Bool}")
 DQsT=DQs.replace("Gq.MW(w,", "Gq.MW(True{},")
 DQa="p0, ss, base, acc, I, N, n, eof, inb, G, hn, hi, hzI, hE, hN, mw, hb, hacc, hss, hf"
-GLa="z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q"
+GLan="z, out, zn, hzn, W, hW, hz, cin, d, hd, hd2, e, lim, Q"; GLa="KM, "+GLan
 QO="Nat.sub(Pk.lenn(out), Pk.lenn(G))"
 def ps(xs): return ", ".join(f"+{a}: {t}" for a,t in xs)
 def ns(xs): return ", ".join(a for a,t in xs)
@@ -67,7 +73,7 @@ RMf=lambda ev: [("hfrom","{from == pos : U32}"),("ow","R4.OW(os, pos, G, lim, Q)
   ("hpad","{Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}"),("hT",f"{{Nat.is_lt(S.blen({TMx}), 128n) == False{{}} : Bool}}"),("hBz","{Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}"),
   ("hIB","{Nat.is_lt(B, I) == False{} : Bool}"),("htr",f"{{List.drop(&2, U32, z, B) == BL.app({T8o}, tl) : {L}}}"),("hob","{Sp.is_bytes(o) == True{} : Bool}"),
   ("hD",f"{{Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : {L}}}"),("hc","{crc == Crc32.list(0, D) : U32}"),("hk","{cnt == U32.from_nat(List.length(&2, U32, D)) : U32}"),
-  ("hout",f"{{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}"),("gz","R4.Gz0<tl, o2>")]
+  ("hout",f"{{out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : {L}}}"),("gz","R4.NX(KM, o, tl, o2)")]
 RMn=ns(RMv)+", crc, cnt, total, from, "+ns(RMf("eof"))
 RMd=lambda ev: ps(RMv)+", +crc: U32, +cnt: U32, +total: U32, +from: U32, "+ps(RMf(ev))
 m2=f"Nat.add(1n, Nat.sub({N2}, Nat.sub(B, {I2})))"
@@ -154,7 +160,7 @@ def isin(st: Rr.Rs) -> Bool:
 # The step, the stop's facts taken apart (eof False, the window full)
 def DRM.b({GLs}, {DQs}, +hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +h4k: {{Nat.is_lt(4095n, Lk.Bd(d)) == True{{}} : Bool}}, +hE0: {{Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == False{{}} : Bool}}, +hNB: {{Nat.add(16n, N) == Lk.Bd(d) : Nat}},
     {RMd("False{}")}, +hnear0: {{Nat.is_lt(Nat.sub(N, U32.to_nat({b})), 1024n) == True{{}} : Bool}})
-    -> Gq.GQ({LHS0}, p0, {GQa}, True{{}}):
+    -> Gq.GQ(KM, {LHS0}, p0, {GQa}, True{{}}):
   +hri = Ws.INV.R(8n, z, I, N, False{{}}, {TMx}, Q, {Fx}, os, G, pos, s, inv)
   +hP0 = Hb.ri.P({r}, hri)
   +hC = Hb.ri.C({r}, hri)
@@ -189,32 +195,32 @@ def DRM.b({GLs}, {DQs}, +hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +h4k: {{Nat
   +hor = Gt.MWG({I2}, {Ns}, Pk.lenn(z), Lk.Bd(d), {gK}, Gf.G.eK({Gb}), hA, hC2)
   +he2 = Gf.G.eof({Gb})
   +hor2 = Equal.trans(Bool, Bool.or({e2}, Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), Bool.or(Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), True{{}}, Equal.cong(Bool, Bool, v => Bool.or(v, Nat.is_eq(Nat.add(16n, {N2}), Lk.Bd(d))), {e2}, Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), he2), hor)
-  Gq.GQT({RHSm}, {LHS0}, E, p0, {GQa}, True{{}},
+  Gq.GQT(KM, {RHSm}, {LHS0}, E, p0, {GQa}, True{{}},
     {tup(["Nat.add(U32.to_nat("+n2+"), 8n)", f"Gq.XM{{os, pos, {s2}, crc, cnt, total, from, {e2}, seen}}", m2, I2, N2, n2, e2, i2, "G", EQ,
       tup([EQ, EQ, tup(["os", "pos", s2, "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom", "ow", "inv2", "hpad", "hT", "hBz", "hIB2", "htr", "hob", "hD", "hc", "hk", "hout", "gz", EQ])]),
       "hm2", "hn2", f"Gf.G.gi1({Gs})", f"Gf.G.zI2({Gb})", f"Equal.sym(Bool, {e2}, Nat.is_eq(Nat.add({I2}, {N2}), Pk.lenn(z)), he2)", f"Gf.G.C2({Gb})",
       tup(["hcB", "h4k", "hor2"]), "hb", "hacc", "hss", "hf3"])})
 
 # the step by the input's end (the window full)
-def DRM.e({GL0}, {DQsT}, -zz: Wn.Wz, {RMd("eof")}, +hzz: {{zz == {ZWk} : Wn.Wz}}, +hs: {{R4.sok(Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}},
+def DRM.e({GL0}, {DQsT}, -zz: Wn.Wz, {RMd("eof")}, +hzz: {{zz == {ZWk} : Wn.Wz}}, +hs: {{R4.sok(KM, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}},
     +hcB: {{U32.to_nat(cin) == Lk.Bd(d) : Nat}}, +h4k: {{Nat.is_lt(4095n, Lk.Bd(d)) == True{{}} : Bool}}, +hor: {{Bool.or(eof, Nat.is_eq(Nat.add(16n, N), Lk.Bd(d))) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, True{{}}):
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, True{{}}):
   match eof:
     case True{{}}:
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz.replace("eof, Rr.RIn", "True{}, Rr.RIn")}, p0, {GQa}, True{{}}), hs)
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz.replace("eof, Rr.RIn", "True{}, Rr.RIn")}, p0, {GQa}, True{{}}), hs)
     case False{{}}:
-      +hs2 = Gt.SOKR(Rr.RIn{{}}, False{{}}, N, lim, zz, {ZWk}, hzz, hs)
+      +hs2 = Gt.SOKR(KM, Rr.RIn{{}}, False{{}}, N, lim, zz, {ZWk}, hzz, hs)
       +hnear0 = Arr.BP.and.r(Nat.is_lt(U32.to_nat({bc}), 33n), Nat.is_lt(Nat.sub(N, U32.to_nat({b})), 1024n), hs2)
-      %Equal.sym(Wn.Wz, zz, {ZWk}, hzz) : Gq.GQ(Dr.dstep(lim, Rr.gs_after(Rr.Rd{{_, crc, cnt, total, from, Rr.AMem{{}}, False{{}}, Rr.RIn{{}}}}, {g}), z, ss, base, acc), p0, {GQa}, True{{}})
+      %Equal.sym(Wn.Wz, zz, {ZWk}, hzz) : Gq.GQ(KM, Dr.dstep(lim, Rr.gs_after(Rr.Rd{{_, crc, cnt, total, from, Rr.AMem{{}}, False{{}}, Rr.RIn{{}}}}, {g}), z, ss, base, acc), p0, {GQa}, True{{}})
       DRM.b({GLa}, True{{}}, {DQa}, hcB, h4k, hE, Pk.eq.true(Nat.add(16n, N), Lk.Bd(d), hor), {RMn}, hnear0)
 
 # the step by the window mode
-def DRM.w({GLs}, {DQs}, -zz: Wn.Wz, {RMd("eof")}, +hzz: {{zz == {ZWk} : Wn.Wz}}, +hs: {{R4.sok(Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, w):
+def DRM.w({GLs}, {DQs}, -zz: Wn.Wz, {RMd("eof")}, +hzz: {{zz == {ZWk} : Wn.Wz}}, +hs: {{R4.sok(KM, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, w):
   match w:
     case False{{}}:
-      +h1 = Equal.trans(Bool, R4.sok(Rr.RIn{{}}, True{{}}, N, lim, {ZWk}), R4.sok(Rr.RIn{{}}, eof, N, lim, {ZWk}), True{{}}, Equal.cong(Bool, Bool, v => R4.sok(Rr.RIn{{}}, v, N, lim, {ZWk}), True{{}}, eof, Equal.sym(Bool, eof, True{{}}, mw)), Gt.SOKR(Rr.RIn{{}}, eof, N, lim, zz, {ZWk}, hzz, hs))
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz}, p0, {GQa}, False{{}}), h1)
+      +h1 = Equal.trans(Bool, R4.sok(KM, Rr.RIn{{}}, True{{}}, N, lim, {ZWk}), R4.sok(KM, Rr.RIn{{}}, eof, N, lim, {ZWk}), True{{}}, Equal.cong(Bool, Bool, v => R4.sok(KM, Rr.RIn{{}}, v, N, lim, {ZWk}), True{{}}, eof, Equal.sym(Bool, eof, True{{}}, mw)), Gt.SOKR(KM, Rr.RIn{{}}, eof, N, lim, zz, {ZWk}, hzz, hs))
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz}, p0, {GQa}, False{{}}), h1)
     case True{{}}:
       match mw:
         case (+hcB, +m1):
@@ -223,20 +229,20 @@ def DRM.w({GLs}, {DQs}, -zz: Wn.Wz, {RMd("eof")}, +hzz: {{zz == {ZWk} : Wn.Wz}},
               DRM.e({GLa}, {DQa}, zz, {RMn}, hzz, hs, hcB, h4k, hor)
 
 # the step by the snapshot's stop (KI: ks gives RIn)
-def DRM.k({GLs}, {DQs}, -zz: Wn.Wz, {RMd("eof")}, +k: Ws.Sk, +hzz: {{zz == {ZWg("k")} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RIn{{}} : Rr.Rs}}, +hs: {{R4.sok(Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, w):
+def DRM.k({GLs}, {DQs}, -zz: Wn.Wz, {RMd("eof")}, +k: Ws.Sk, +hzz: {{zz == {ZWg("k")} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RIn{{}} : Rr.Rs}}, +hs: {{R4.sok(KM, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, w):
   match k:
     case Ws.KL{{}}:
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isin(x), Rr.RGo{{}}, Rr.RIn{{}}, hks))
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isin(x), Rr.RGo{{}}, Rr.RIn{{}}, hks))
     case Ws.KF{{}}:
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isin(x), Rr.RFull{{}}, Rr.RIn{{}}, hks))
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isin(x), Rr.RFull{{}}, Rr.RIn{{}}, hks))
     case Ws.KI{{}}:
       DRM.w({GLa}, w, {DQa}, zz, {RMn}, hzz, hs)
 
 # Exported: the drive's step from go stopped in a member's data asking for
 # input
-def DRM({GLs}, {DQs}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, e, lim, Q, G, out, m), +hs: {{R4.sok(Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, w):
+def DRM({GLs}, {DQs}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(KM, zz, crc, cnt, from, eof, Rr.RIn{{}}, d, z, I, N, n, e, lim, Q, G, out, m), +hs: {{R4.sok(KM, Rr.RIn{{}}, eof, N, lim, zz) == True{{}} : Bool}})
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, w):
 '''
 flds=["+"+a for a,t in RMv]+["+k","+hzz","+hks"]+["+"+a for a,t in RMf("eof")]+["+hm"]
 out+=destr("h", flds, "  ", lambda i: f"{i}DRM.k({GLa}, w, {DQa}, zz, {RMn}, k, hzz, hks, hs)\n")

@@ -22,7 +22,8 @@ hR = lambda R: lt(f"U32.to_nat({R})", "S.p2(26n)")
 hl4 = lt("U32.to_nat(lU)", "S.p2(4n)")
 E = lambda R: f"EN({R}, lU)"
 EH = f"+R: U32, +lU: U32, +hR: {hR('R')}, +hl: {hl4}"
-src = open(D + "gen_fsym2.py").read()
+# fsym.bend's entry lemmas as lane.bend's loop has them (see lsym_fsym2.py)
+src = open("lsym_fsym2.py").read()
 a, b = 'f"Bool.and(U32.is_ge({d}, 20), U32.is_le(({d} + 3 : U32), pos))"', 'f"U32.is_ge({d}, 10)"'
 assert a in src
 src = src.replace(a, b).replace("F.put(", "Ln.put(").replace("F.copy(", "Ln.copy(")

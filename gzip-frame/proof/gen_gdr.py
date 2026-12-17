@@ -4,7 +4,8 @@
 import sys
 s9=open("gen_gd9.py").read()
 exec(s9[:s9.index("\nout=f'''")])
-OK=lambda f, ds: f"{{Dr.ok(out, Dr.drive({f}, {ds}, z, lim)) == True{{}} : Bool}}"
+# the drive's result is final for the run mode KM (gd1's fin)
+OK=lambda f, ds: f"{{Gq.fin(KM, out, Dr.drive({f}, {ds}, z, lim)) == True{{}} : Bool}}"
 fl=["+k","+x","+m","+I","+N","+n","+eof","+inb","+G","+hq","+ri","+hmk","+hn","+hi","+hzI","+hE","+hN","+mw","+hb","+hacc","+hss","+hf"]
 X="Nat.add(Wc.qm(Q, Nat.sub(Pk.lenn(z), Nat.add(I, N))), Nat.sub(Pk.lenn(out), Pk.lenn(G)))"
 DQ="Dr.DQ{q, ss, base, acc}"
@@ -25,6 +26,7 @@ import ../../deflate/proof/outbuf.bend as Ob
 import ../../deflate/proof/wacc.bend as Wc
 import ../../deflate/proof/stream.bend as St
 import ../../u64/u64.bend as U64
+import ./gs4.bend as R4
 import ./gd1.bend as Gq
 import ./gd9.bend as Gs
 import ../../proof-kit/lists.bend as Lk
@@ -33,13 +35,13 @@ import ../../proof-kit/array.bend as Arr
 import ../../proof-kit/nat.bend as Nt
 
 # no fuel left at a DQ state: absurd
-def DQ0({GLs}, -q: Rr.Gq, +ss: {L}, +base: U64.U64, +acc: List<&2, Dr.Wv>, +h: Gq.GQ({DQ}, 0n, {GQa}, w))
+def DQ0({GLs}, -q: Rr.Gq, +ss: {L}, +base: U64.U64, +acc: List<&2, Dr.Wv>, +h: Gq.GQ(KM, {DQ}, 0n, {GQa}, w))
     -> {OK("0n", DQ)}:
 '''
 out+=destr("h", fl, "  ", lambda i: f"{i}Nt.nolt0({OK('0n', DQ)}, {X}, hf)\n")
 out+=f'''
 # Exported: the drive reads out
-def DRV(f: Nat, ds: Dr.Ds, {GLs}, {GF}, {RUN}, +h: Gq.GQ(ds, f, {GQa}, w))
+def DRV(+KM: R4.Km, f: Nat, ds: Dr.Ds, {GLsn}, {GF}, {RUN}, +h: Gq.GQ(KM, ds, f, {GQa}, w))
     -> {OK("f", "ds")}:
   match f:
     case 0n:
@@ -53,6 +55,6 @@ def DRV(f: Nat, ds: Dr.Ds, {GLs}, {GF}, {RUN}, +h: Gq.GQ(ds, f, {GQa}, w))
         case Dr.DEnd{{+acc, st}}:
           h
         case Dr.DQ{{q, +ss, +base, +acc}}:
-          DRV(p, Dr.dstep(lim, q, z, ss, base, acc), {GLa}, w, {GFa}, {RUNa}, Gs.DSTEP({GLa}, w, p, {GFa}, {RUNa}, q, ss, base, acc, h))
+          DRV(KM, p, Dr.dstep(lim, q, z, ss, base, acc), {GLan}, w, {GFa}, {RUNa}, Gs.DSTEP({GLa}, w, p, {GFa}, {RUNa}, q, ss, base, acc, h))
 '''
 open(sys.argv[1],"w").write(out)

@@ -3,6 +3,12 @@
 # AHdr) from gs4's RH, all cases (gs8's SH.*) dispatched.
 #   python3 gen_gs9.py gs9.bend
 # gen_gs8.py's names (cps, Bs, MXs, ...) are taken from its prelude.
+# SH.q2 / SH.q / SH.mf / SH.mt (a member's start from its facts) moved to
+# gb1.bend (gen_gb1.py, run once) and are called from there as Gb1.SH.*;
+# this generator does not emit them (at KOk their hg, R4.tg(KOk, tl) ==
+# False, is {==}). The KOk-only steps (SH.gf, SH.gt,
+# SH.F3, SH.T) take no KM; SH.F3K / SH.TK dispatch the run mode KM to them
+# or to gb1's damaged input's steps.
 import os, sys
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_gs8.py")).read()
 exec(src[:src.index("out=f'''")])
@@ -17,12 +23,8 @@ def Bxa(first="first"):
     return f"{first}, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, m, hm, total"
 def Baw(o, tl, o2, hout, gz, first="first"):
     return f"{first}, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, {o}, {tl}, {o2}, {hout}, {gz}, m, hm, total"
-MXp = ("+flg, +m0, +m1, +m2, +m3, +xfl, +osb, +ex, +nm, +cm, +c16, +rest, +hYm, +hfb, +hbx, +hbn, +hbc, +hx, +hnm, +hcm, +h16, +n0, +pad, +hpd, +fs, +ps, +hz0, +hps, +hwf, +hne, +hsem, +hob, +htl, +hbm, +hb16")
-MXa2 = MXa.replace("rest, hY, hfb", "rest, hY2, hfb")
-HY2 = f"  +hY2 = Equal.trans({L}, List.drop(&2, U32, z, Nat.add(I, P)), Y, {MB}, hYz, hYm)\n"
 YP = f"+Y: {L}, +hYz: {{List.drop(&2, U32, z, Nat.add(I, P)) == Y : {L}}}"
 H4F = "+h4: {Nat.is_lt(N, Nat.add(P, 4n)) == False{} : Bool}"
-MXT = lambda o, tl: f"Gn.MX<Y, {o}, {tl}, Q>"
 
 out = f'''# The reader's step at a member boundary from gs4's RH (law source_complete;
 # gralha-deflate's PROOF-PLAN.md, "Streaming"): st_hdr at AFirst / AHdr
@@ -42,6 +44,7 @@ import ./gsj.bend as Gj
 import ./gsn.bend as Gn
 import ./gs4.bend as R4
 import ./gs8.bend as G8
+import ./gb1.bend as Gb1
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/stream.bend as St
 import ../../deflate/proof/decoder.bend as Dc
@@ -56,35 +59,6 @@ import ../../proof-kit/nat.bend as Nt
 # A member, the window past its first 4 bytes, before the input's end
 # -------------------------------------------------------------------
 
-def SH.q2({cps("False{}")}, {hNUp}, {Bs}, {MXs}, {H4F}, +gQ: {{Nat.is_lt(N, {QT}) == False{{}} : Bool}}, b: Bool, +eb: {{Nat.is_lt(N, Nat.add({QT}, 1024n)) == b : Bool}})
-    -> {SRo(S0("False{}"), "False{}")}:
-  match b:
-    case True{{}}:
-      G8.SH.w({cpa("False{}")}, hNU, {Ba}, {MXa}, gQ, eb, h4)
-    case False{{}}:
-      G8.SH.f({cpa("False{}")}, hNU, {Ba}, {MXa}, eb)
-
-def SH.q({cps("False{}")}, {hNUp}, {hKp}, {Bs}, {MXs}, {H4F}, b: Bool, +eb: {{Nat.is_lt(N, {QT}) == b : Bool}})
-    -> {SRo(S0("False{}"), "False{}")}:
-  match b:
-    case True{{}}:
-      G8.SH.c({cpa("False{}")}, hK, {Ba}, {MXa}, eb, h4)
-    case False{{}}:
-      SH.q2({cpa("False{}")}, hNU, {Ba}, {MXa}, h4, eb, Nat.is_lt(N, Nat.add({QT}, 1024n)), {EQ})
-
-# the member's facts (gsn's MX) taken apart
-def SH.mf({cps("False{}")}, {hNUp}, {hKp}, {Bs}, {YP}, {H4F}, mx: {MXT("o", "tl")})
-    -> {SRo(S0("False{}"), "False{}")}:
-  match mx:
-    case Gn.MX{{{MXp}}}:
-{HY2}      SH.q({cpa("False{}")}, hNU, hK, {Ba}, {MXa2}, h4, Nat.is_lt(N, {QT}), {EQ})
-
-def SH.mt({cps("True{}")}, {hNUp}, {Bs}, {YP}, mx: {MXT("o", "tl")})
-    -> {SRo(S0("True{}"), "True{}")}:
-  match mx:
-    case Gn.MX{{{MXp}}}:
-{HY2}      G8.SH.t({cpa("True{}")}, hNU, {Ba}, {MXa2})
-
 # A Gzip from P: its first member (o, tl, o2 as gs4's RS / RM keep them)
 # -----------------------------------------------------------------------
 
@@ -94,21 +68,21 @@ def HO1(+out: {L}, +done: {L}, +orest: {L}, +h: {{out == List.append(&2, U32, do
 def HO2(+out: {L}, +done: {L}, +orest: {L}, +o1: {L}, +o2: {L}, +h: {{out == List.append(&2, U32, done, orest) : {L}}}, +ho: {{orest == List.append(&2, U32, o1, o2) : {L}}}) -> {{out == List.append(&2, U32, done, List.append(&2, U32, o1, o2)) : {L}}}:
   Equal.trans({L}, out, List.append(&2, U32, done, orest), List.append(&2, U32, done, List.append(&2, U32, o1, o2)), h, Equal.cong({L}, {L}, l => List.append(&2, U32, done, l), orest, List.append(&2, U32, o1, o2), ho))
 
-def SH.gf({cps("False{}")}, {hNUp}, {hKp}, {hQp}, {Bx}, {YP}, +orest: {L}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, {H4F}, g: G.Gzip<Y, orest>)
-    -> {SRo(S0("False{}"), "False{}")}:
+def SH.gf({cps("False{}", False)}, {hNUp}, {hKp}, {hQp}, {Bx}, {YP}, +orest: {L}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, {H4F}, g: G.Gzip<Y, orest>)
+    -> {SRo(S0("False{}"), "False{}", "R4.KOk{}")}:
   match g:
     case G.One{{+mm}}:
-      SH.mf({cpa("False{}")}, hNU, hK, {Baw("orest", "[]", "[]", "HO1(out, done, orest, hout0)", "R4.GEnd{{==}, {==}}")}, Y, hYz, h4, Gn.MXT(Y, orest, [], Q, hQ, mm))
+      Gb1.SH.mf(R4.KOk{{}}, {cpa("False{}", False)}, hNU, hK, {Baw("orest", "[]", "[]", "HO1(out, done, orest, hout0)", "R4.GEnd{{==}, {==}}")}, Y, hYz, h4, {EQ}, Gn.MXT(Y, orest, [], Q, hQ, mm))
     case G.Many{{+o1, +rest, +mm, +o2, k, +ho}}:
-      SH.mf({cpa("False{}")}, hNU, hK, {Baw("o1", "rest", "o2", "HO2(out, done, orest, o1, o2, hout0, ho)", "R4.GMore{k}")}, Y, hYz, h4, Gn.MXT(Y, o1, rest, Q, hQ, mm))
+      Gb1.SH.mf(R4.KOk{{}}, {cpa("False{}", False)}, hNU, hK, {Baw("o1", "rest", "o2", "HO2(out, done, orest, o1, o2, hout0, ho)", "R4.GMore{k}")}, Y, hYz, h4, {EQ}, Gn.MXT(Y, o1, rest, Q, hQ, mm))
 
-def SH.gt({cps("True{}")}, {hNUp}, {hQp}, {Bx}, {YP}, +orest: {L}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, g: G.Gzip<Y, orest>)
-    -> {SRo(S0("True{}"), "True{}")}:
+def SH.gt({cps("True{}", False)}, {hNUp}, {hQp}, {Bx}, {YP}, +orest: {L}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, g: G.Gzip<Y, orest>)
+    -> {SRo(S0("True{}"), "True{}", "R4.KOk{}")}:
   match g:
     case G.One{{+mm}}:
-      SH.mt({cpa("True{}")}, hNU, {Baw("orest", "[]", "[]", "HO1(out, done, orest, hout0)", "R4.GEnd{{==}, {==}}")}, Y, hYz, Gn.MXT(Y, orest, [], Q, hQ, mm))
+      Gb1.SH.mt(R4.KOk{{}}, {cpa("True{}", False)}, hNU, {Baw("orest", "[]", "[]", "HO1(out, done, orest, hout0)", "R4.GEnd{{==}, {==}}")}, Y, hYz, {EQ}, Gn.MXT(Y, orest, [], Q, hQ, mm))
     case G.Many{{+o1, +rest, +mm, +o2, k, +ho}}:
-      SH.mt({cpa("True{}")}, hNU, {Baw("o1", "rest", "o2", "HO2(out, done, orest, o1, o2, hout0, ho)", "R4.GMore{k}")}, Y, hYz, Gn.MXT(Y, o1, rest, Q, hQ, mm))
+      Gb1.SH.mt(R4.KOk{{}}, {cpa("True{}", False)}, hNU, {Baw("o1", "rest", "o2", "HO2(out, done, orest, o1, o2, hout0, ho)", "R4.GMore{k}")}, Y, hYz, {EQ}, Gn.MXT(Y, o1, rest, Q, hQ, mm))
 '''
 
 RHp = (f"+P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +Y: {L}, +orest: {L}, +hp: {{U32.to_nat(p) == P : Nat}}, +hPN: {{Nat.is_lt(N, P) == False{{}} : Bool}}, {OWp}, "
@@ -116,51 +90,71 @@ RHp = (f"+P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +Y: {L}, +orest: {L}
        f"+m: Nat, +hm: {{m == Nat.add(3n, Nat.sub(N, P)) : Nat}}, +total: U32")
 def RHa(first):
     return f"{first}, P, p, os, pos, done, hp, hPN, hat, hO, hgk, hD0, m, hm, total"
-SHE = lambda ev: f"G8.SH.e({cpl(ev)}, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, hb, ho, m, hm, total)"
+SHE = lambda ev: f"G8.SH.e({cpl(ev, False)}, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, hb, ho, m, hm, total)"
+
+RHl = "P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total"
+# by the run's mode KM: KOk to the step k0 (no KM), the damaged input's
+# modes to gb1's steps (sf: F for before the input's end, T at it)
+def KD(ev, hs, k0, sf, tl):
+    a = f"{cpa(ev, False)}, {hs}, first, {RHl}, ch{tl}"
+    return (f"  match KM:\n    case R4.KOk{{}}:\n      {k0}({a})\n"
+            f"    case R4.KNo{{}}:\n      Gb1.NB{sf}({a})\n"
+            f"    case R4.KDm{{}}:\n      Gb1.DM{sf}({a})\n"
+            f"    case R4.KBad{{+n0, +c, +s}}:\n      Gb1.BC{sf}(n0, c, s, {a})\n"
+            f"    case R4.KHc{{}}:\n      Gb1.HC{sf}({a})\n")
+KDc = "# by the run's mode: KOk as above; the damaged input's modes (gsk9)"
 
 out += f'''
 # By the input's end, whether the member is the first, and the members
 # --------------------------------------------------------------------
 
-def SH.F3({cps("False{}")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(first, Y, orest), {H4F})
-    -> {SRo(S0("False{}"), "False{}")}:
+def SH.F3({cps("False{}", False)}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(R4.KOk{{}}, first, Y, orest), {H4F})
+    -> {SRo(S0("False{}"), "False{}", "R4.KOk{}")}:
   match first:
     case True{{}}:
-      SH.gf({cpa("False{}")}, hNU, hK, hQ, {RHa("True{}")}, Y, hYz, orest, hout0, h4, ch)
+      SH.gf({cpa("False{}", False)}, hNU, hK, hQ, {RHa("True{}")}, Y, hYz, orest, hout0, h4, ch)
     case False{{}}:
       match ch:
         case R4.GEnd{{+hb, +ho}}:
           {SHE("False{}")}
         case R4.GMore{{g}}:
-          SH.gf({cpa("False{}")}, hNU, hK, hQ, {RHa("False{}")}, Y, hYz, orest, hout0, h4, g)
+          SH.gf({cpa("False{}", False)}, hNU, hK, hQ, {RHa("False{}")}, Y, hYz, orest, hout0, h4, g)
 
-def SH.F2({cps("False{}")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(first, Y, orest), b: Bool, +eb: {{Nat.is_lt(N, Nat.add(P, 4n)) == b : Bool}})
+{KDc}
+def SH.F3K({cps("False{}")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(KM, first, Y, orest), {H4F})
+    -> {SRo(S0("False{}"), "False{}")}:
+{KD("False{}", "hNU, hK, hQ", "SH.F3", "F", ", h4")}
+def SH.F2({cps("False{}")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(KM, first, Y, orest), b: Bool, +eb: {{Nat.is_lt(N, Nat.add(P, 4n)) == b : Bool}})
     -> {SRo(S0("False{}"), "False{}")}:
   match b:
     case True{{}}:
       G8.SH.r({cpa("False{}")}, first, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, ch, m, hm, total, eb)
     case False{{}}:
-      SH.F3({cpa("False{}")}, hNU, hK, hQ, first, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total, ch, eb)
+      SH.F3K({cpa("False{}")}, hNU, hK, hQ, first, {RHl}, ch, eb)
 
-def SH.T({cps("True{}")}, {hNUp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(first, Y, orest))
-    -> {SRo(S0("True{}"), "True{}")}:
+def SH.T({cps("True{}", False)}, {hNUp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(R4.KOk{{}}, first, Y, orest))
+    -> {SRo(S0("True{}"), "True{}", "R4.KOk{}")}:
   match first:
     case True{{}}:
-      SH.gt({cpa("True{}")}, hNU, hQ, {RHa("True{}")}, Y, hYz, orest, hout0, ch)
+      SH.gt({cpa("True{}", False)}, hNU, hQ, {RHa("True{}")}, Y, hYz, orest, hout0, ch)
     case False{{}}:
       match ch:
         case R4.GEnd{{+hb, +ho}}:
           {SHE("True{}")}
         case R4.GMore{{g}}:
-          SH.gt({cpa("True{}")}, hNU, hQ, {RHa("False{}")}, Y, hYz, orest, hout0, g)
+          SH.gt({cpa("True{}", False)}, hNU, hQ, {RHa("False{}")}, Y, hYz, orest, hout0, g)
 
-def SH.E({cps("eof")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(first, Y, orest))
+{KDc}
+def SH.TK({cps("True{}")}, {hNUp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(KM, first, Y, orest))
+    -> {SRo(S0("True{}"), "True{}")}:
+{KD("True{}", "hNU, hQ", "SH.T", "T", "")}
+def SH.E({cps("eof")}, {hNUp}, {hKp}, {hQp}, +first: Bool, {RHp}, ch: R4.CH(KM, first, Y, orest))
     -> {SRo(S0("eof"), "eof")}:
   match eof:
     case True{{}}:
-      SH.T({cpa("True{}")}, hNU, hQ, first, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total, ch)
+      SH.TK({cpa("True{}")}, hNU, hQ, first, {RHl}, ch)
     case False{{}}:
-      SH.F2({cpa("False{}")}, hNU, hK, hQ, first, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total, ch, Nat.is_lt(N, Nat.add(P, 4n)), {EQ})
+      SH.F2({cpa("False{}")}, hNU, hK, hQ, first, {RHl}, ch, Nat.is_lt(N, Nat.add(P, 4n)), {EQ})
 '''
 
 # SH: from RH
@@ -178,20 +172,20 @@ def BODY(ind):
     return f"{ind}SH.Z({cpa('eof')}, hNU, hK, hQ, zz, first, P, p, os, pos, done, Y, orest, ez, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total, ch)\n"
 def BODY0(ind):
     E = f"Equal.cong(Wn.Wz, Rr.Rd, x => Rr.st_hdr(x, total, eof, G8.atf(first), G8.okf(first)), zz, {Ap}, ez)"
-    return (f"{ind}R4.SRT({S0('eof')}, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), Equal.sym(Rr.Rd, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {S0('eof')}, {E}), {ria('eof')}, m,\n"
+    return (f"{ind}R4.SRT(KM, {S0('eof')}, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), Equal.sym(Rr.Rd, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {S0('eof')}, {E}), {ria('eof')}, m,\n"
             f"{ind}  SH.E({cpa('eof')}, hNU, hK, hQ, first, P, p, os, pos, done, Y, orest, hp, hPN, hat, hO, hgk, hD0, hout0, hYz, m, hm, total, ch))\n")
 out += f'''
 # RH's facts, zz at the window's byte P
-def SH.Z({cps("eof")}, {hNUp}, {hKp}, {hQp}, -zz: Wn.Wz, +first: Bool, +P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +Y: {L}, +orest: {L}, +ez: {{zz == {Ap} : Wn.Wz}}, +hp: {{U32.to_nat(p) == P : Nat}}, +hPN: {{Nat.is_lt(N, P) == False{{}} : Bool}}, {OWp}, +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, +hYz: {{List.drop(&2, U32, z, Nat.add(I, P)) == Y : {L}}}, +m: Nat, +hm: {{m == Nat.add(3n, Nat.sub(N, P)) : Nat}}, +total: U32, ch: R4.CH(first, Y, orest))
-    -> R4.SR(Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {ria("eof")}, m):
+def SH.Z({cps("eof")}, {hNUp}, {hKp}, {hQp}, -zz: Wn.Wz, +first: Bool, +P: Nat, +p: U32, +os: {L}, +pos: U32, +done: {L}, +Y: {L}, +orest: {L}, +ez: {{zz == {Ap} : Wn.Wz}}, +hp: {{U32.to_nat(p) == P : Nat}}, +hPN: {{Nat.is_lt(N, P) == False{{}} : Bool}}, {OWp}, +hD0: {{Lk.lapp(os, G) == St.onto(done, []) : {L}}}, +hout0: {{out == List.append(&2, U32, done, orest) : {L}}}, +hYz: {{List.drop(&2, U32, z, Nat.add(I, P)) == Y : {L}}}, +m: Nat, +hm: {{m == Nat.add(3n, Nat.sub(N, P)) : Nat}}, +total: U32, ch: R4.CH(KM, first, Y, orest))
+    -> R4.SR(KM, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {ria("eof")}, m):
 {BODY0("  ")}'''
 
 out += f'''
 # Exported: the step at a member boundary (AFirst for first, else AHdr)
 # from RH, as reader.bend's step takes it (hNU, hK: bounds on the window;
 # hQ: the history's size)
-def SH({cps("eof")}, {hNUp}, {hKp}, {hQp}, -zz: Wn.Wz, +from: U32, +first: Bool, +m: Nat, +total: U32, h: R4.RH(zz, from, first, {ria("eof").replace(", eof, ", ", ")}, m))
-    -> R4.SR(Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {ria("eof")}, m):
+def SH({cps("eof")}, {hNUp}, {hKp}, {hQp}, -zz: Wn.Wz, +from: U32, +first: Bool, +m: Nat, +total: U32, h: R4.RH(KM, zz, from, first, {ria("eof").replace(", eof, ", ", ")}, m))
+    -> R4.SR(KM, Rr.st_hdr(zz, total, eof, G8.atf(first), G8.okf(first)), {ria("eof")}, m):
   match h:
     case (+P, q0):
 ''' + nest(1, "      ")

@@ -148,7 +148,7 @@ def YBO(+out: {L}, +os: {L}, +G: {L}, yb: Sigma<&2, &2, {{Nat.is_lt(Pk.lenn(out)
 # The step, the window's facts and the request taken apart
 def DRF.c({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{{}} : Bool}},
     +want: U32, +ss2: {L}, +ea: {{Dr.ask(ss) == (want, ss2) : U32 & {L}}}, +hw: {{U32.is_le(32768, want) == True{{}} : Bool}}, +hss2: {{Dr.all_ge(ss2, 32768) == True{{}} : Bool}})
-    -> Gq.GQ({LHSf}, p0, {GQa}, w):
+    -> Gq.GQ(KM, {LHSf}, p0, {GQa}, w):
   +hsem = Gr.INV.S(8n, z, I, N, eof, {TMx}, Q, {Fx}, G, os, pos, s, inv)
   +hl3 = Nt.lelt(Nat.add({OS}, 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l({OS}, U32.to_nat(lim), 3n, hO), Nt.lt.add3(U32.to_nat(lim), Lk.Bd(e), hlim3))
   +hb1 = Wv.C258(Nat.add(Q, Nat.add(Q, 3n)), U32.to_nat(pos), Nt.lelt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n), Nt.lt.succ(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim), hlimQ), hkf))
@@ -195,14 +195,14 @@ def DRF.c({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), 
   +E1 = Gg.GW(e, he, h2e, os, pos, hat, hl3, {BR}, Wn.PFull{{Ws.sph(s)}}, Ws.slast(s), crc, cnt, total, from, Rr.AMem{{}}, eof, {g}, z, ss, base, acc, lim, want, ss2, ea)
   +E2 = Equal.cong(Rr.Rd, Dr.Ds, x => {DQf("x")}, {MORf}, {GOf}, Go.MR.f({BRa}, Hb.rpos({r}), n, Hb.rbuf({r}), Hb.rcnt({r}), {OA2}, {p2}, Ws.sph(s), Ws.slast(s), crc, cnt, total, {f2}, Rr.AMem{{}}, eof, lim))
   +E = Equal.trans(Dr.Ds, {LHSf}, {DQf(MORf)}, {DQf(GOf)}, E1, E2)
-  Gq.GQT({DQf(GOf)}, {LHSf}, Equal.sym(Dr.Ds, {LHSf}, {DQf(GOf)}, E), p0, {GQa}, w,
+  Gq.GQT(KM, {DQf(GOf)}, {LHSf}, Equal.sym(Dr.Ds, {LHSf}, {DQf(GOf)}, E), p0, {GQa}, w,
     {tup(["Nat.add(U32.to_nat(n), 8n)", f"Gq.XM{{{TK}, {p2}, s, crc, cnt, total, {f2}, eof, seen}}", m2f, "I", "N", "n", "eof", "inb", G2, EQ,
       tup([EQ, EQ, tup([TK, p2, "s", "done", "D", "o", "tl", "o2", "pad", "B", "Ws.KL{}", EQ, EQ, "hfrom3", tup(["hp2", "hO3", "hgk3"]), "inv3", "hpad", "hT", "hBz", "hIB", "htr", "hob", "hD3", "hc", "hk", "hout", "gz", EQ])]),
       "hm2", "hn", "hi", "hzI", "hE", "hN", "mw", "hb3", "hacc3", "hss2", "hf3"])})
 
 # the request taken apart
 def DRF.b({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{{}} : Bool}}, ak: {AKt})
-    -> Gq.GQ({LHSf}, p0, {GQa}, w):
+    -> Gq.GQ(KM, {LHSf}, p0, {GQa}, w):
   match ak:
     case (+want, +a1):
       match a1:
@@ -215,7 +215,7 @@ def DRF.b({GLs}, {DQs}, {GF}, {RMdw("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), 
 
 # the output window's facts taken apart
 def DRF.o({GLs}, {DQs}, {GF}, {RMd("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)) == True{{}} : Bool}})
-    -> Gq.GQ({LHSf}, p0, {GQa}, w):
+    -> Gq.GQ(KM, {LHSf}, p0, {GQa}, w):
   match ow:
     case (+hat, +ow1):
       match ow1:
@@ -223,22 +223,22 @@ def DRF.o({GLs}, {DQs}, {GF}, {RMd("eof")}, +hkf: {{Nat.is_lt(U32.to_nat(lim), N
           DRF.b({GLa}, w, {DQa}, {GFa}, {RMnw2}, hkf, Gw.ASKD(ss, hss))
 
 # the step by the snapshot's stop (KF: ks gives RFull)
-def DRF.k({GLs}, {DQs}, {GF}, -zz: Wn.Wz, {RMd("eof")}, +k: Ws.Sk, +hzz: {{zz == {ZWg("k")} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RFull{{}} : Rr.Rs}}, +hs: {{R4.sok(Rr.RFull{{}}, eof, N, lim, zz) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, w):
+def DRF.k({GLs}, {DQs}, {GF}, -zz: Wn.Wz, {RMd("eof")}, +k: Ws.Sk, +hzz: {{zz == {ZWg("k")} : Wn.Wz}}, +hks: {{R4.ks(k) == Rr.RFull{{}} : Rr.Rs}}, +hs: {{R4.sok(KM, Rr.RFull{{}}, eof, N, lim, zz) == True{{}} : Bool}})
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, w):
   match k:
     case Ws.KL{{}}:
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isfl(x), Rr.RGo{{}}, Rr.RFull{{}}, hks))
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isfl(x), Rr.RGo{{}}, Rr.RFull{{}}, hks))
     case Ws.KF{{}}:
-      +hkf = Gt.SOKR(Rr.RFull{{}}, eof, N, lim, zz, {ZWf}, hzz, hs)
-      %Equal.sym(Wn.Wz, zz, {ZWf}, hzz) : Gq.GQ(Dr.dstep(lim, Rr.gs_after(Rr.Rd{{_, crc, cnt, total, from, Rr.AMem{{}}, eof, Rr.RFull{{}}}}, {g}), z, ss, base, acc), p0, {GQa}, w)
+      +hkf = Gt.SOKR(KM, Rr.RFull{{}}, eof, N, lim, zz, {ZWf}, hzz, hs)
+      %Equal.sym(Wn.Wz, zz, {ZWf}, hzz) : Gq.GQ(KM, Dr.dstep(lim, Rr.gs_after(Rr.Rd{{_, crc, cnt, total, from, Rr.AMem{{}}, eof, Rr.RFull{{}}}}, {g}), z, ss, base, acc), p0, {GQa}, w)
       DRF.o({GLa}, w, {DQa}, {GFa}, {RMn}, hkf)
     case Ws.KI{{}}:
-      Arr.C1.Bool.clash.ft(Gq.GQ({LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isfl(x), Rr.RIn{{}}, Rr.RFull{{}}, hks))
+      Arr.C1.Bool.clash.ft(Gq.GQ(KM, {LHSz}, p0, {GQa}, w), Equal.cong(Rr.Rs, Bool, x => isfl(x), Rr.RIn{{}}, Rr.RFull{{}}, hks))
 
 # Exported: the drive's step from go stopped in a member's data with its
 # output window full
-def DRF({GLs}, {DQs}, {GF}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(zz, crc, cnt, from, eof, Rr.RFull{{}}, d, z, I, N, n, e, lim, Q, G, out, m), +hs: {{R4.sok(Rr.RFull{{}}, eof, N, lim, zz) == True{{}} : Bool}})
-    -> Gq.GQ({LHSz}, p0, {GQa}, w):
+def DRF({GLs}, {DQs}, {GF}, -zz: Wn.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +m: Nat, +h: R4.RM(KM, zz, crc, cnt, from, eof, Rr.RFull{{}}, d, z, I, N, n, e, lim, Q, G, out, m), +hs: {{R4.sok(KM, Rr.RFull{{}}, eof, N, lim, zz) == True{{}} : Bool}})
+    -> Gq.GQ(KM, {LHSz}, p0, {GQa}, w):
 '''
 flds=["+"+a for a,t in RMv]+["+k","+hzz","+hks"]+["+"+a for a,t in RMf("eof")]+["+hm"]
 out+=destr("h", flds, "  ", lambda i: f"{i}DRF.k({GLa}, w, {DQa}, {GFa}, zz, {RMn}, k, hzz, hks, hs)\n")
