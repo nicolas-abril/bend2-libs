@@ -27,3 +27,4 @@ import ./par/proof/lok.bend as Lok
 import ./par/proof/lok2.bend as Lok2
 import ./par/proof/lrs.bend as Lrs
 import ./par/proof/lrs2.bend as Lrs2
+import ./par/proof/lrs3.bend as Lrs3
