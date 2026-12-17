@@ -186,3 +186,47 @@ def read(+s: String) -> Maybe<Int>:
       read.neg(D.read(t))
     case r:
       read.pos(D.read(r))
+
+# Multiples of a natural
+# ----------------------
+
+def am.pos(r: N.Big & N.Big) -> Int & N.Big:
+  (a, x) = r
+  (Int{False{}, a}, x)
+
+def am.neg(r: N.SubS) -> Int & N.Big:
+  N.SubS{d, x, +f} = r
+  (mk(Bool.not(f), d), x)
+
+# r + x k, x handed back (mpz_addmul_ui)
+def addmul_u32(r: Int, x: N.Big, +k: U32) -> Int & N.Big:
+  match r:
+    case Int{False{}, a}:
+      am.pos(N.addmul_u32(a, x, k))
+    case Int{True{}, a}:
+      am.neg(N.submul_s(a, x, k))
+
+def sm.pos(r: N.SubS) -> Int & N.Big:
+  N.SubS{d, x, +f} = r
+  (mk(f, d), x)
+
+def sm.neg(r: N.Big & N.Big) -> Int & N.Big:
+  (a, x) = r
+  (mk(True{}, a), x)
+
+# r - x k, x handed back (mpz_submul_ui)
+def submul_u32(r: Int, x: N.Big, +k: U32) -> Int & N.Big:
+  match r:
+    case Int{False{}, a}:
+      sm.pos(N.submul_s(a, x, k))
+    case Int{True{}, a}:
+      sm.neg(N.addmul_u32(a, x, k))
+
+def tdiv_n.at(+s: Bool, r: N.DivMod) -> Int & N.Big:
+  N.DivMod{q, r2, y} = r
+  (mk(s, q), y)
+
+# x / y rounded toward zero, y a natural handed back (mpz_tdiv_q)
+def tdiv_n(x: Int, y: N.Big) -> Int & N.Big:
+  Int{+s, a} = x
+  tdiv_n.at(s, N.divmod_by(a, y))

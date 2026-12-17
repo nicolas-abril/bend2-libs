@@ -31,7 +31,8 @@ copies a number.
   `sub_from(x, y)` for y at most x, `diff(x, y) -> |x - y| & (x < y)`
 - one-limb operands: `add_u32`, `sub_u32`, `mul_u32(x, k)`,
   `addmul_u32(r, x, k) -> (r + x k) & x`, `submul_u32(r, x, k)` (for x k at
-  most r), `lincomb(x, p, y, q) -> (x p + y q) & y` (p + q below 2^32),
+  most r), `submul_s(r, x, k) -> SubS{|r - x k|, x, r < x k}`,
+  `lincomb(x, p, y, q) -> (x p + y q) & y` (p + q below 2^32),
   `divmod_u32(x, d) -> (x / d) & (x mod d)`
 - products: `mul(x, y)`, `sqr(x)`, `sqr_keep(x) -> x^2 & x`
 - division: `divmod(x, y) -> q & r`, `div`, `mod`, and
@@ -44,7 +45,10 @@ copies a number.
 
 `Int{neg, m}`: a sign and a `Big` magnitude; zero is never negative.
 `mk(neg, m)`, `from_nat`, `from_u32`, `zero`, `neg`, `abs`, `is_neg`,
-`clone`, `add`, `sub`, `mul`, `mul_u32`, `cmp`, `tdiv(x, y) -> q & r`
+`clone`, `add`, `sub`, `mul`, `mul_u32`, `addmul_u32(r, x, k)` and
+`submul_u32(r, x, k)` (a natural x times a limb, x handed back, like
+`mpz_addmul_ui`), `cmp`, `tdiv(x, y) -> q & r`, `tdiv_n(x, y) -> q & y` (y a
+natural handed back)
 (rounds toward zero, like C and `mpz_tdiv_qr`), `fdiv` (toward minus
 infinity, like Python's `//` and `%`), `show` and `read` (an optional `-`).
 
@@ -70,7 +74,11 @@ the multiply's path.
 Products below 32 limbs are schoolbook; above, Karatsuba's (subtractive),
 with an operand at most half the other's size run over the longer one in
 pieces. A product works in one array: the product, then the operands, then
-scratch. Division is Knuth's algorithm D.
+scratch. Division is Knuth's algorithm D; when the quotient is one limb (x
+at most one limb longer than y, with a smaller top limb) the guess comes
+from the top words of x and y as shifted, and x - q y is done in place on x
+with no shifted copies: one pass, as GMP's `mpn_divrem` for a one-limb
+quotient.
 
 ## Tests
 

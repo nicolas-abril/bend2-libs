@@ -76,7 +76,8 @@ def dcases(n, s, m):
     for _ in range(n):
         t = after(s, m)
         x, y = num(s, m), num(t, m)
-        out += [f"divmod {dm(x, y)}", f"divmod2 {dm(x * y + s, y)}", f"divmod3 {dm(x * x, y)}"]
+        out += [f"divmod {dm(x, y)}", f"divmod2 {dm(x * y + s, y)}", f"divmod3 {dm(x * x, y)}",
+                f"divmod4 {dm(y * (s & 15) + t, y)}", f"divmod5 {dm(y * s + t, y)}"]
         s = after(t, m)
     return out
 
@@ -121,6 +122,8 @@ def icases(n, s, m):
         out += [f"iadd {x + y}", f"isub {x - y}", f"imul {x * y}",
                 f"icmp {'lt' if x < y else 'gt' if x > y else 'eq'}",
                 f"tdiv {q} {r}", f"fdiv {x // d} {x % d}", f"iread {x}",
+                f"iaddmul {x + num(t, m) * (t & 7)}", f"isubmul {x - num(t, m) * (t & 7)}",
+                f"itdivn {tdiv(x, num(t, m) + 1)[0]}",
                 f"gcd {hx(gcd(num(s, m), num(t, m)))}",
                 f"gcd2 {hx(gcd(num(s, m) * z, num(t, m) * z))}"]
         s = after(t, m)

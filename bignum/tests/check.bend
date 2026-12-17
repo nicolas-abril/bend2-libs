@@ -72,6 +72,8 @@ def dops(+s: U32, +t: U32, +m: U32) -> String:
   line("divmod", dm(N.divmod(G.num(s, m), G.num(t, m))))
   ++ line("divmod2", dm(N.divmod(N.add_u32(N.mul(G.num(s, m), G.num(t, m)), s), G.num(t, m))))
   ++ line("divmod3", dm(N.divmod(N.mul(G.num(s, m), G.num(s, m)), G.num(t, m))))
+  ++ line("divmod4", dm(N.divmod(N.add_u32(N.mul_u32(G.num(t, m), (s .&. 15 : U32)), t), G.num(t, m))))
+  ++ line("divmod5", dm(N.divmod(N.add_u32(N.mul_u32(G.num(t, m), s), t), G.num(t, m))))
 
 def dcases(n: Nat, +s: U32, +m: U32) -> String:
   match n:
@@ -133,6 +135,10 @@ def rdi(m: Maybe<I.Int>) -> String:
     case None{}:
       "none"
 
+def ib(r: I.Int & N.Big) -> String:
+  (x, y) = r
+  I.show(x)
+
 def iops(+s: U32, +t: U32, +m: U32) -> String:
   +a = (s .&. 1 : U32)
   +b = (t .&. 2 : U32)
@@ -143,6 +149,9 @@ def iops(+s: U32, +t: U32, +m: U32) -> String:
   ++ line("tdiv", ii(I.tdiv(int(s, m, a), I.add(int(t, m, b), I.from_u32(1)))))
   ++ line("fdiv", ii(I.fdiv(int(s, m, a), I.add(int(t, m, b), I.from_u32(1)))))
   ++ line("iread", rdi(I.read(I.show(int(s, m, a)))))
+  ++ line("iaddmul", ib(I.addmul_u32(int(s, m, a), G.num(t, m), (t .&. 7 : U32))))
+  ++ line("isubmul", ib(I.submul_u32(int(s, m, a), G.num(t, m), (t .&. 7 : U32))))
+  ++ line("itdivn", ib(I.tdiv_n(int(s, m, a), N.add_u32(G.num(t, m), 1))))
   ++ line("gcd", hx(N.gcd(G.num(s, m), G.num(t, m))))
   ++ line("gcd2", hx(N.gcd(N.mul(G.num(s, m), G.num(G.next(t), m)), N.mul(G.num(t, m), G.num(G.next(t), m)))))
 

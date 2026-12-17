@@ -696,28 +696,9 @@ def div.one.at(+n: U32, a: Array<U32>, r: Array<U32> & U32) -> DivMod:
   (b, +d) = r
   div.one.fin(n, b, L.divrem_1(a, 0, n, d, 0))
 
-def div.how(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, small: Bool, one: Bool) -> DivMod:
-  match small one:
-    case True{} _:
-      DivMod{zero(), Big{a, n}, Big{b, m}}
-    case False{} True{}:
-      div.one.at(n, a, Array.get(U32, b, 0))
-    case False{} False{}:
-      div.top(n, m, a, Array.get(U32, b, (m - 1 : U32)))
-
-# x / y and x mod y, y handed back (x / 0 is 0, x mod 0 is x)
-def divmod_by(x: Big, y: Big) -> DivMod:
-  Big{a, +n} = x
-  Big{b, +m} = y
-  div.how(a, n, b, m, Bool.or((n < m : U32), U32.is_zero(m)), U32.is_eq(m, 1))
-
 def divmod.at(r: DivMod) -> Big & Big:
   DivMod{q, r2, y} = r
   (q, r2)
-
-# x / y and x mod y
-def divmod(x: Big, y: Big) -> Big & Big:
-  divmod.at(divmod_by(x, y))
 
 def div.q(r: DivMod) -> Big:
   DivMod{q, r2, y} = r
@@ -726,12 +707,6 @@ def div.q(r: DivMod) -> Big:
 def div.r(r: DivMod) -> Big:
   DivMod{q, r2, y} = r
   r2
-
-def div(x: Big, y: Big) -> Big:
-  div.q(divmod_by(x, y))
-
-def mod(x: Big, y: Big) -> Big:
-  div.r(divmod_by(x, y))
 
 def sqr.b(a: Big, r: Big & Big) -> Big & Big:
   (b, c) = r
@@ -762,16 +737,153 @@ def gcd.step(r: DivMod) -> Gcd:
   DivMod{q, r2, y} = r
   gcd.z(y, is_zero(r2))
 
+def gcd.x(r: Gcd) -> Big:
+  Gcd{x, y, z} = r
+  x
+
+# r - x k of either sign
+# ----------------------
+
+type SubS is Type:
+  SubS{d: Big, x: Big, neg: Bool}
+
+def submul_s.neg(+k: U32, +m: U32, a: Array<U32>, b: Array<U32>, neg: Bool) -> SubS:
+  match neg:
+    case True{}:
+      SubS{norm(one_a(L.neg(a, 0, k)), k), Big{b, m}, True{}}
+    case False{}:
+      SubS{norm(a, k), Big{b, m}, False{}}
+
+def submul_s.fin(+k: U32, +m: U32, b: Array<U32>, r: L.One) -> SubS:
+  L.One{a, +w} = r
+  submul_s.neg(k, m, a, b, Bool.not(U32.is_zero(w)))
+
+def submul_s.lo(+k: U32, +m: U32, r: L.Two) -> SubS:
+  L.Two{a, b, +c} = r
+  submul_s.fin(k, m, b, L.sub_1(a, m, (k - m : U32), c))
+
+# |r - x k|, x handed back, and whether r - x k is negative (mpz_submul_ui's
+# magnitude step): the subtraction in two's complement over one limb more
+# than either, negated if it borrowed
+def submul_s(r: Big, x: Big, +k: U32) -> SubS:
+  Big{a, +n} = r
+  Big{b, +m} = x
+  +k2 = (U32.max(n, m) + 1 : U32)
+  submul_s.lo(k2, m, L.submul_1(L.fill(room(a, n, k2), n, (k2 - n : U32), 0), 0, b, 0, m, k))
+
+# One quotient limb
+# -----------------
+
+# When x < B y (x one limb longer at most, its top limb below y's), the
+# quotient is one limb: guessed from the top words of x and y as the
+# shifted numbers have them, x - q y in place, added back once if it went
+# below 0. No shifted copies; one pass.
+
+# h's word of h:l shifted left s (1 to 31; h for 0)
+def sh(+h: U32, +l: U32, +s: Nat, z: Bool) -> U32:
+  match z:
+    case True{}:
+      h
+    case False{}:
+      (U32.shln(h, s) .|. U32.shrn(l, (32n - s : Nat)) : U32)
+
+# a[i], or 0 if not ok
+def rdg(a: Array<U32>, +i: U32, ok: Bool) -> Array<U32> & U32:
+  match ok:
+    case True{}:
+      Array.get(U32, a, i)
+    case False{}:
+      (a, 0)
+
+def fast.done(+n: U32, +m: U32, +q: U32, r: L.Two) -> DivMod:
+  L.Two{a, b, +c} = r
+  DivMod{from_u32((q - 1 : U32)), norm(one_a(L.add_1(a, m, (n - m : U32), c)), n), Big{b, m}}
+
+def fast.neg(+n: U32, +m: U32, +q: U32, a: Array<U32>, b: Array<U32>, neg: Bool) -> DivMod:
+  match neg:
+    case False{}:
+      DivMod{from_u32(q), norm(a, n), Big{b, m}}
+    case True{}:
+      fast.done(n, m, q, L.add_n(a, 0, b, 0, m, 0))
+
+def fast.back(+n: U32, +m: U32, +q: U32, b: Array<U32>, r: L.One) -> DivMod:
+  L.One{a, +w} = r
+  fast.neg(n, m, q, a, b, Bool.not(U32.is_zero(w)))
+
+def fast.sub(+n: U32, +m: U32, +q: U32, r: L.Two) -> DivMod:
+  L.Two{a, b, +c} = r
+  fast.back(n, m, q, b, L.sub_1(a, m, (n - m : U32), c))
+
+def fast.q(+n: U32, +m: U32, +q: U32, a: Array<U32>, b: Array<U32>) -> DivMod:
+  fast.sub(n, m, q, L.submul_1(a, 0, b, 0, m, q))
+
+def fast.x3(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, +y3: U32, +x1: U32, +x2: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (a, +x3) = r
+  +z = U32.is_zero(U32.from_nat(s))
+  fast.q(n, m, qhat(sh(xt, x1, s, z), sh(x1, x2, s, z), sh(x2, x3, s, z), sh(y1, y2, s, z), sh(y2, y3, s, z)), a, b)
+
+def fast.x2(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, +y3: U32, +x1: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (a, +x2) = r
+  fast.x3(n, m, s, xt, y1, y2, y3, x1, x2, b, rdg(a, (m - 3 : U32), U32.is_lt(2, m)))
+
+def fast.x1(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, +y3: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (a, +x1) = r
+  fast.x2(n, m, s, xt, y1, y2, y3, x1, b, Array.get(U32, a, (m - 2 : U32)))
+
+def fast.y3(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, a: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (b, +y3) = r
+  fast.x1(n, m, s, xt, y1, y2, y3, b, Array.get(U32, a, (m - 1 : U32)))
+
+def fast.y2(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, a: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (b, +y2) = r
+  fast.y3(n, m, s, xt, y1, y2, a, rdg(b, (m - 3 : U32), U32.is_lt(2, m)))
+
+def div.pick(+n: U32, +m: U32, +yt: U32, +xt: U32, a: Array<U32>, b: Array<U32>, fast: Bool) -> DivMod:
+  match fast:
+    case True{}:
+      fast.y2(n, m, (32n - nbits(yt) : Nat), (xt .&. (0 - Bool.to_u32(U32.is_eq(n, (m + 1 : U32)))) : U32), yt, a, Array.get(U32, b, (m - 2 : U32)))
+    case False{}:
+      div.top(n, m, a, (b, yt))
+
+def div.xt(+n: U32, +m: U32, +yt: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (a, +xt) = r
+  div.pick(n, m, yt, xt, a, b, Bool.or(U32.is_eq(n, m), Bool.and(U32.is_eq(n, (m + 1 : U32)), U32.is_lt(xt, yt))))
+
+def div.yt(+n: U32, +m: U32, a: Array<U32>, r: Array<U32> & U32) -> DivMod:
+  (b, +yt) = r
+  div.xt(n, m, yt, b, Array.get(U32, a, (n - 1 : U32)))
+
+def div.how(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, small: Bool, one: Bool) -> DivMod:
+  match small one:
+    case True{} _:
+      DivMod{zero(), Big{a, n}, Big{b, m}}
+    case False{} True{}:
+      div.one.at(n, a, Array.get(U32, b, 0))
+    case False{} False{}:
+      div.yt(n, m, a, Array.get(U32, b, (m - 1 : U32)))
+
+# x / y and x mod y, y handed back (x / 0 is 0, x mod 0 is x)
+def divmod_by(x: Big, y: Big) -> DivMod:
+  Big{a, +n} = x
+  Big{b, +m} = y
+  div.how(a, n, b, m, Bool.or((n < m : U32), U32.is_zero(m)), U32.is_eq(m, 1))
+
+# x / y and x mod y
+def divmod(x: Big, y: Big) -> Big & Big:
+  divmod.at(divmod_by(x, y))
+
+def div(x: Big, y: Big) -> Big:
+  div.q(divmod_by(x, y))
+
+def mod(x: Big, y: Big) -> Big:
+  div.r(divmod_by(x, y))
+
 def gcd.go(f: Nat, s: Gcd) -> Gcd:
   match f s:
     case 1n+p Gcd{x, y, False{}}:
       gcd.go(p, gcd.step(divmod_by(x, y)))
     case _ r:
       r
-
-def gcd.x(r: Gcd) -> Big:
-  Gcd{x, y, z} = r
-  x
 
 def gcd.n(x: Big, r: Big & U32) -> Big:
   (y, +n) = r
