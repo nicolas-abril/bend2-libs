@@ -40,9 +40,6 @@ def fits(n: Maybe<&2, W.W64>) -> O.Outcome:
 def by(divisor: W.W64, result: Maybe<&2, W.W64>) -> O.Outcome:
   Bool.pick(O.Outcome, W.w_is_zero(divisor), O.fails{"ArithmeticError"}, fits(result))
 
-def a_float(n: W.W64) -> FL.F64:
-  I.integer_to_float(A.cypher_integer{n})
-
 def of_floats(op: Arithmetic, x: FL.F64, y: FL.F64) -> O.Outcome:
   match op:
     case plus{}:
@@ -72,7 +69,7 @@ def of_integers(op: Arithmetic, +x: W.W64, +y: W.W64) -> O.Outcome:
     case modulo{}:
       by(y, I.remainder(W.i64_divmod_checked(x, y)))
     case power{}:
-      O.gives{A.cypher_float{FL.pow(a_float(x), a_float(y))}}
+      O.gives{A.cypher_float{FL.pow(I.integer_to_float(A.cypher_integer{x}), I.integer_to_float(A.cypher_integer{y}))}}
 
 # the calendar's answer
 def calendar(r: T.TResult) -> O.Outcome:
@@ -110,9 +107,9 @@ def of_numbers(+op: Arithmetic, +a: A.CypherValue, +b: A.CypherValue) -> O.Outco
     case A.cypher_float{x} A.cypher_float{y}:
       of_floats(op, x, y)
     case A.cypher_integer{x} A.cypher_float{y}:
-      of_floats(op, a_float(x), y)
+      of_floats(op, I.integer_to_float(A.cypher_integer{x}), y)
     case A.cypher_float{x} A.cypher_integer{y}:
-      of_floats(op, x, a_float(y))
+      of_floats(op, x, I.integer_to_float(A.cypher_integer{y}))
     case _ _:
       of_temporal(op, a, b)
 
