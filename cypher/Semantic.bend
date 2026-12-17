@@ -2584,6 +2584,7 @@ def count_expr_check(+expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<SType>:
     count_expr_value_check(expr)
   )
 
+# after the items, as they are evaluated: ORDER BY, SKIP, LIMIT, then WHERE
 def sproj_after(
   +scope: List<&2, SVar>,
   +items: List<&2, A.CypherReturnItem>,
@@ -2610,15 +2611,15 @@ def sproj_after(
       t1 => rbind(
         SType,
         List<&2, SVar>,
-        projection_where_check(visible, pairs, where_expr),
+        count_expr_check(skip),
         t2 => rbind(
           SType,
           List<&2, SVar>,
-          count_expr_check(skip),
+          count_expr_check(limit),
           t3 => rbind(
             SType,
             List<&2, SVar>,
-            count_expr_check(limit),
+            projection_where_check(visible, pairs, where_expr),
             t4 => Bool.pick(
               R.CypherEval<List<&2, SVar>>,
               Bool.and(is_with, items_unaliased(items)),

@@ -210,7 +210,21 @@ def parse_projection_pagination(
   +matches = P.token_has_keyword(P.peek_token(state), keyword)
   parse_projection_is_pagination(matches, keyword, state)
 
+# the WHERE ends the projection of a WITH; a RETURN has none, so there the
+# keyword is left unread
+def parse_projection_end(
+  is_with: Bool,
+  +state: P.CypherParseState
+) -> P.CypherParse<Maybe<&2, A.CypherExpr>>:
+  match is_with:
+    case True{}:
+      parse_projection_where(state)
+    case False{}:
+      P.parse_ok{None{}, state}
+
+# [DISTINCT] items [ORDER BY ..] [SKIP ..] [LIMIT ..], and for a WITH [WHERE ..]
 def parse_projection(
+  +is_with: Bool,
   +state: P.CypherParseState
 ) -> P.CypherParse<A.CypherProjection>:
   +distinct = P.token_has_keyword(P.peek_token(state), T.keyword_distinct{})
@@ -226,25 +240,25 @@ def parse_projection(
     parse_return_items(after_distinct),
     items => +after_items =>
       P.parse_bind(
-        Maybe<&2, A.CypherExpr>,
+        List<&2, A.CypherSortItem>,
         A.CypherProjection,
-        parse_projection_where(after_items),
-        where_expr => +after_where =>
+        parse_projection_order(after_items),
+        order => +after_order =>
           P.parse_bind(
-            List<&2, A.CypherSortItem>,
+            Maybe<&2, A.CypherExpr>,
             A.CypherProjection,
-            parse_projection_order(after_where),
-            order => +after_order =>
+            parse_projection_pagination(T.keyword_skip{}, after_order),
+            skip => +after_skip =>
               P.parse_bind(
                 Maybe<&2, A.CypherExpr>,
                 A.CypherProjection,
-                parse_projection_pagination(T.keyword_skip{}, after_order),
-                skip => +after_skip =>
+                parse_projection_pagination(T.keyword_limit{}, after_skip),
+                limit => +after_limit =>
                   P.parse_bind(
                     Maybe<&2, A.CypherExpr>,
                     A.CypherProjection,
-                    parse_projection_pagination(T.keyword_limit{}, after_skip),
-                    limit => +after_limit =>
+                    parse_projection_end(is_with, after_limit),
+                    where_expr => +after_where =>
                       P.parse_ok{
                         A.cypher_projection{
                           distinct,
@@ -254,7 +268,7 @@ def parse_projection(
                           skip,
                           limit,
                         },
-                        after_limit,
+                        after_where,
                       }
                   )
               )
@@ -307,7 +321,7 @@ def parse_with_clause(
       P.parse_bind(
         A.CypherProjection,
         A.CypherReadingClause,
-        parse_projection(after_with),
+        parse_projection(True{}, after_with),
         projection => +next_state =>
           P.parse_ok{A.clause_with{projection}, next_state}
       )
@@ -573,7 +587,7 @@ def parse_query_return(
       P.parse_bind(
         A.CypherProjection,
         A.CypherQuery,
-        parse_projection(after_return),
+        parse_projection(False{}, after_return),
         projection => +next_state =>
           P.parse_ok{
             A.query_single{clauses, Some{projection}},
