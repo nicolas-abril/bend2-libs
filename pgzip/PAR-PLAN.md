@@ -573,6 +573,26 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     run (ok False: empty past the input, or no key) ends the views'
     facts, the run ending there (EM), so a producer need not give V0-V3
     for views past the input (whose starts may even wrap).
+    **Job count H2 (xpb 25)**: lhn1.bend and lrun5.bend (gen_lrg.py).
+    lrg's VN gained hP1 (Sx >= 1: the next view starts at least a byte
+    later; true for the tiling, cs >= 64 KiB). RNL: a run's regions are
+    views whose spec_go ran (lhn1's OKH: hsx is an SGot, spec_go with ok
+    False an SNone), so RNZ < lead(vds); VLD: from the first view's VC,
+    8 (inb + lead(vt)) < 2^32; RNB: b6(RNZ) <= 2^32 (lhn1's FIN), i.e.
+    a run of at most 6 jobs a region has at most 2^32 jobs. Left of hn:
+    H1, each region adds at most 6 jobs (1 + its chunks, at most 5 by
+    seg_gr's room). Its arithmetic is easy (ja_step adds 1 job a chunk and
+    1 for the end), but the lemmas over seg_gr/gr_of/ja_cks act on runtime
+    values (W.Wz, List<&1, Ck>, Ja), and the checker counts a runtime
+    variable's uses in runtime AND ghost argument positions (only erased
+    ones are free): "consumed more than once". seg_gr's induction needs
+    the next segment gr_of(seg(x0, ..), cs, ms) twice (the recursive call
+    and the chunk lemma over gr_of), and matching an erased variable is
+    refused, so the plain induction is rejected. Ways out: one lemma over
+    gr_of that takes the rest of the induction as a function argument
+    (forward references are refused, so no mutual recursion), or Data
+    shadows of the segment as lgr does for regions. Draft (rejected only
+    for linearity) in the xpb 25 notes.
     Left (the first region's glue is done but for the caller's facts:
     the first view's key from the hit, k == ck_q, by lkey's KEYB/KEYJ
     at sw = 0; the old text follows) (FULT's chain is lkh's sm0 with

@@ -185,7 +185,7 @@ type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
   VE{{e: {{vt == [] : List<&2, Vd>}}}}
   VF{{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}} : List<&2, Vd>}}}}
   VN{{Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}},
-     sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
+     sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hP1: {{Nat.is_lt(0n, Sx) == True{{}} : Bool}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
      hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}, hE2: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, hS2: {{Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
      ev2: Lg1.EV<z, Nat.add(I, Sx), N2, n2, d2, Q, lim, e0, m, P, Q6>, h6: {{Nat.is_lt(6n+d2, 32n) == True{{}} : Bool}}, hEd: {{Nat.is_lt(Wr.ew(8n, False{{}}, N2), Lk.Bd(d2)) == True{{}} : Bool}},
      pv: {VC_NXT}}}
@@ -196,7 +196,7 @@ def VCZ(-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
       0n
     case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
       0n
-    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
+    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
       1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv)
 """)
 
@@ -311,12 +311,12 @@ CURP = fields(CUR)
 CURA = fargs(CUR)
 STOPA = f"{VA}, {{==}}, {CURA}"
 VNP = ("+Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +ok2: Bool, +k2: U32, +inb2: U32, +eof2: Bool, +vs2: U32, +stop2: U32, +vt2: List<&2, Vd>, "
-       f"+e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}}, +sw: U32, +hsw: {{U32.to_nat(sw) == Sx : Nat}}, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, "
+       f"+e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}}, +sw: U32, +hsw: {{U32.to_nat(sw) == Sx : Nat}}, +hP1: {{Nat.is_lt(0n, Sx) == True{{}} : Bool}}, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, "
        "+hI2: {U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}, +hX2: {Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, "
        "+hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{} : Bool}, +hE2: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +hS2: {Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, "
        "+ev2: Lg1.EV<z, Nat.add(I, Sx), N2, n2, d2, Q, lim, e0, m, P, Q6>, +h6_2: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, +hEd2: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool}, "
        f"+pv: {VC_NXT}")
-VNA = "Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, sw, hsw, hN, hI2, hX2, hK2, hE2, hS2, ev2, h6_2, hEd2, pv"
+VNA = "Sx, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2, e, sw, hsw, hP1, hN, hI2, hX2, hK2, hE2, hS2, ev2, h6_2, hEd2, pv"
 VNV = f"VN{{{VNA}}}"
 SRVN = SRT(VNV)
 HB = "+hb: {Lfin.xk(x, z, I, N, d) == True{} : Bool}"
@@ -395,7 +395,7 @@ def ST2({COMMONP}, {HB}, +vc: {VC_CUR}) -> {SRT("vc")}:
       SStop{{RS{{{STOPA}, EE{{hb, e}}}}}}
     case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
       SStop{{RS{{{STOPA}, EM{{hb, Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2, e, {{==}}}}}}}}
-    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}}:
+    case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}}:
       ST3({COMMONA}, hb, {VNA}, {B2E}, {{==}})
 
 def ST1({COMMONP}, +vc: {VC_CUR}, +bk: Bool, +hbk: {{Lfin.xk(x, z, I, N, d) == bk : Bool}}) -> {SRT("vc")}:
@@ -1041,3 +1041,78 @@ def FIRST({IDX0PK}, {FCP}, +r: {RN0K}, {WVP}, +fuel: Nat, +lc: U32, +ee: Nat, +e
 """)
 open("lrun4.bend", "w").write("".join(o4))
 print("lrun4 written")
+
+# ---------------------------------------------------------------------
+# lrun5.bend: a run's regions counted (H2 of the job count)
+# ---------------------------------------------------------------------
+o5 = [f"""# A run's regions counted (PAR-PLAN.md 10, the rest's item 2: H2 of the
+# job count; written by gen_lrg.py): a run's regions are views whose
+# spec_go ran (RNL), and from the first view's facts (lrg's VC: each next
+# view at least a byte later, 8 inb < 2^32) a run has at most 2^29
+# regions, so 6 jobs a region stay within 2^32 (RNB).
+{IMP}import ../../../deflate/proof/reader.bend as Rd
+import ./lrun1.bend as Lrn1
+import ./lhn1.bend as Hn3
+"""]
+VCP5 = "+z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +e32: Nat, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +vt: List<&2, Lrg.Vd>"
+U5 = "Arr.C4.Nat.up(e32, 1n)"
+def LDM(x):  # the motive over the views after a view
+    return f"{{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead({x}))), {U5}) == True{{}} : Bool}}"
+VD2L = VD2.replace("Vd{", "Lrg.Vd{")
+VDLOK = VDL.replace(" ok,", " _,")
+o5.append(f"""
+# The run's regions
+# -----------------
+
+# Exported: after a view of 8 inb < 2^32, 8 (inb + lead) < 2^32 too
+def VLD(fu: Nat, {VCP5}, vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, inb, vt>, +hf: {{Lrg.VCZ(z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, inb, vt, vc) == fu : Nat}}, +hX: {{Nat.is_lt(Rd.e8(U32.to_nat(inb)), {U5}) == True{{}} : Bool}}) -> {LDM("vt")}:
+  match fu:
+    case 0n:
+      match vc:
+        case Lrg.VE{{+e}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
+          Nt.clash0({LDM("vt")}, Lrg.VCZ(z, Q, lim, e0, m, P, Q6, e32, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv), Equal.sym(Nat, 1n+Lrg.VCZ(z, Q, lim, e0, m, P, Q6, e32, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv), 0n, hf))
+    case 1n+(+f2):
+      match vc:
+        case Lrg.VE{{+e}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{{VD2L}, vt2}}, e) : {LDM("_")}
+          Hn3.VLN(U32.to_nat(inb), U32.to_nat(sw), U32.to_nat(inb2), Hn3.lead(Con{{{VD2L}, vt2}}), Hn3.lead(vt2), {U5},
+            (%Equal.sym(Nat, U32.to_nat(sw), Sx, hsw) : {{Nat.is_lt(0n, _) == True{{}} : Bool}}; hP1), hI2,
+            Hn3.LDC(Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, vt2),
+            VLD(f2, z, Q, lim, e0, m, P, Q6, e32, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv, Equal.cong(Nat, Nat, w => Nt.prd(w), 1n+Lrg.VCZ(z, Q, lim, e0, m, P, Q6, e32, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv), 1n+f2, hf), hX2))
+
+# Exported: a run's regions are views that ran
+def RNL({idxp('-', live=('z', 'm', 'e0'))}, r: {RNT}) -> {{Nat.is_lt(Lrn1.RNZ({IDXA}, r), Hn3.lead(vds)) == True{{}} : Bool}}:
+  match r:
+    case {RSPAT}:
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{{VDL}, vt}}, evd) : {{Nat.is_lt(0n, Hn3.lead(_)) == True{{}} : Bool}}
+      %Equal.sym(Bool, ok, True{{}}, Hn3.OKH(z, I, N, n, d, ok, k, inb, eof, vs, stop, m, e0, {HL}, hs)) : {{Nat.is_lt(0n, Hn3.lead(Con{{{VDLOK}, vt}})) == True{{}} : Bool}}
+      {{==}}
+    case {RXPAT}:
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{{VDL}, vt}}, evd) : {{Nat.is_lt(1n+Lrn1.RNZ({IDXNX}, pv), Hn3.lead(_)) == True{{}} : Bool}}
+      %Equal.sym(Bool, ok, True{{}}, Hn3.OKH(z, I, N, n, d, ok, k, inb, eof, vs, stop, m, e0, {HL}, hs)) : {{Nat.is_lt(1n+Lrn1.RNZ({IDXNX}, pv), Hn3.lead(Con{{{VDLOK}, vt}})) == True{{}} : Bool}}
+      RNL({IDXNX}, pv)
+
+# Exported: a run of 6 jobs a region stays within 2^32 jobs (lrun3's
+# hn, with the regions' 6 jobs each)
+def RNB({IDX0P}, +r: {RN0}, +e32: Nat, +h32e: {{e32 == 32n : Nat}}, +I0: Nat, +N0: Nat, +n0: U32, +d0: Nat, +ok0: Bool, +k0: U32, +inb0: U32, +eof0: Bool, +vs0: U32, +stop0: U32, +vt0: List<&2, Lrg.Vd>,
+    +ev: {{vds == Con{{Lrg.Vd{{I0, N0, n0, d0, ok0, k0, inb0, eof0, vs0, stop0}}, vt0}} : List<&2, Lrg.Vd>}}, +vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I0, N0, n0, d0, inb0, vt0>,
+    +hX0: {{Nat.is_lt(Rd.e8(U32.to_nat(inb0)), {U5}) == True{{}} : Bool}})
+    -> {{Nat.is_lt(Hn3.b6(Lrn1.RNZ({IDX0A}, r)), 1n+Arr.AR.P2(e32)) == True{{}} : Bool}}:
+  Hn3.FIN(Lrn1.RNZ({IDX0A}, r), Hn3.lead(vds), Hn3.lead(vt0), U32.to_nat(inb0), e32, h32e, RNL({IDX0A}, r),
+    (%Equal.sym(List<&2, Lrg.Vd>, vds, Con{{Lrg.Vd{{I0, N0, n0, d0, ok0, k0, inb0, eof0, vs0, stop0}}, vt0}}, ev) : {{Nat.is_lt(Hn3.lead(_), 2n+Hn3.lead(vt0)) == True{{}} : Bool}}; Hn3.LDC(I0, N0, n0, d0, ok0, k0, inb0, eof0, vs0, stop0, vt0)),
+    VLD(Lrg.VCZ(z, Q, lim, e0, m, P, Q6, e32, I0, N0, n0, d0, inb0, vt0, vc), z, Q, lim, e0, m, P, Q6, e32, I0, N0, n0, d0, inb0, vt0, vc, {{==}}, hX0))
+""")
+open("lrun5.bend", "w").write("".join(o5))
+print("lrun5 written")
