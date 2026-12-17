@@ -114,3 +114,39 @@ def ent_of(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, props: Maybe<&2
       where_of(over, w, db, r, p, hw, hh)
     case Some{+e} Tuple{hp, hh}:
       ent_of.map(over, x, e, w, db, r, p, hw, C.map_is(e, hs), hp, hh)
+
+# --- A node, a relationship ----------------------------------------------------------------------------------------
+
+def node_to(chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, kn: B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), m: T.NodeMeets(chi, n, db, r, p)) -> S.NodeFits(chi, n, db, r, p):
+  match chi m:
+    case A.cypher_node_pattern{+name, _, +props, +w} B.both{nm, B.both{hl, hc}}:
+      (B.in_to(A.CypherNodeValue, n, S.nodes_of(db), kn), (N.named_to(name, A.cypher_node{n}, r, nm), (hl, ent_to(None{}, A.cypher_node{n}, props, w, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), hc))))
+
+def node_of(chi: A.CypherNodePattern, +n: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.node_supported(chi) == True{} : Bool}, h: S.NodeFits(chi, n, db, r, p)) -> B.And<B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), T.NodeMeets(chi, n, db, r, p)>:
+  match chi h:
+    case A.cypher_node_pattern{+name, _, +props, +w} Tuple{i, Tuple{nm, Tuple{hl, ph}}}:
+      B.both{B.in_of(A.CypherNodeValue, n, S.nodes_of(db), i), B.both{N.named_of(name, A.cypher_node{n}, r, nm), B.both{hl, ent_of(None{}, A.cypher_node{n}, props, w, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), ph)}}}
+
+def step_to.n(name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, sm: T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p)) -> S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p):
+  match name sm:
+    case None{} B.both{kr, B.both{km, B.both{hk, B.both{hj, hc}}}}:
+      (B.in_to(A.CypherRelationshipValue, rel, S.rels_of(db), kr), (B.in_to(A.CypherNodeValue, m, S.nodes_of(db), km), (hk, (hj, ent_to(None{}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)))))
+    case Some{+x} B.both{kr, B.both{km, B.both{hk, B.both{hj, hc}}}}:
+      (B.in_to(A.CypherRelationshipValue, rel, S.rels_of(db), kr), (B.in_to(A.CypherNodeValue, m, S.nodes_of(db), km), (hk, (hj, ent_to(Some{R.cypher_binding{x, A.cypher_relationship{rel}}}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)))))
+
+def step_to(rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, sm: T.StepMeets(rho, a, rel, m, db, r, p)) -> S.StepFits(rho, a, S.step{rel, m}, db, r, p):
+  match rho:
+    case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
+      step_to.n(name, d, kinds, range, props, w, a, rel, m, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), sm)
+
+def step_of.n(name: Maybe<&2, String>, +d: A.CypherDirection, +kinds: List<&2, String>, +range: A.CypherRange, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, h: S.StepFits(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, a, rel, m, db, r, p):
+  match name h:
+    case None{} Tuple{kr, Tuple{km, Tuple{hk, Tuple{hj, hc}}}}:
+      B.both{B.in_of(A.CypherRelationshipValue, rel, S.rels_of(db), kr), B.both{B.in_of(A.CypherNodeValue, m, S.nodes_of(db), km), B.both{hk, B.both{hj, ent_of(None{}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)}}}}
+    case Some{+x} Tuple{kr, Tuple{km, Tuple{hk, Tuple{hj, hc}}}}:
+      B.both{B.in_of(A.CypherRelationshipValue, rel, S.rels_of(db), kr), B.both{B.in_of(A.CypherNodeValue, m, S.nodes_of(db), km), B.both{hk, B.both{hj, ent_of(Some{R.cypher_binding{x, A.cypher_relationship{rel}}}, A.cypher_relationship{rel}, props, w, db, r, p, hs, hw, hc)}}}}
+
+def step_of(rho: A.CypherRelationshipPattern, +a: String, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, h: S.StepFits(rho, a, S.step{rel, m}, db, r, p)) -> T.StepMeets(rho, a, rel, m, db, r, p):
+  match rho:
+    case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
+      step_of.n(name, d, kinds, range, props, w, a, rel, m, db, r, p, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), h)
