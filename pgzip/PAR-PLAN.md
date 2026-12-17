@@ -408,13 +408,27 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     False equation for lons's chain data, FULF's form). Composing HF with
     FULF inside one lemma overflows the checker's own stack (JS
     term_higher), so callers chain HF's equation with FULF's themselves.
-    Left: MT at the key for SPGK (RM's INV with eof weakened at the restart
-    byte (< N), RESTB, MTJ when the window is short; waits for xsd 5, which
-    changes RM and Ws.INV), lac's Sm s0 for ACR; then ja_loop, ac_list,
-    ch_res; the rounds'
+    lmt1.bend (MTK: RM's parts at a block head, not last, okb passed and
+    ck_b < N give MT at the restart snapshot r0(ck_b, .., ck_j, ..) at pos
+    32768, floor 0 (gmf's INV.z), eof False (INVF), the window os ++ J of Q
+    bytes (MTW: J's bytes before the output when os is short, which forces
+    G = []; J = [] when os is full); INVP, MTP: another pos of the window's
+    size), lmt3.bend (MTS: MTK fed to lft's SPGK at k = ck_q, the region
+    spec_go finds from the key, SG over W0 = os ++ J), lmt2.bend (ACS.g,
+    ST0, ST1: the first job taken over ignores the floor (accept sets
+    AMem{32768}), so FULT's chain at the member's floor AMem{seen} may be
+    read at sta's; SM0: the jobs ch_res takes over from FULT's chain are
+    taken over from lac's sm0 (array 0, window w, CRC/count of D), given
+    KH: the first job's key is where the chain stands; ACH: lhit2's AR from
+    FULT's chain).
+    Left: JR1 over ja_loop (the first job's key KH and AR per region, MT at
+    each next key from the previous region's end; ch_res's list
+    ju_list(res_tree(..)) as jrv/jrg), the window substitution (FULT's
+    ghost window os ++ WJ against RM's os: WJ depends only on packr and
+    length; TW for SPGK's hT0), outputs via lround's PUT; the rounds'
     measure and ch_rounds/chain, and the views' facts from step 11 (HY of
     each view, stop = 8 inb of the next, inb - base <= N, the 1027 bytes,
-    EOK).
+    EOK, ck_b < N for MTK's hbn).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
