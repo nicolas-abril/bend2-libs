@@ -344,16 +344,16 @@ def NV() -> Data:
 def SSL() -> Data:
   List<&2, List<&2, S.Step>>
 
-def step_pe(+rho: A.CypherRelationshipPattern, +a: NV(), +rel: A.CypherRelationshipValue, +m: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), h: T.StepMeets(rho, S.node_id(a), rel, m, db, r, p)) -> T.StepMeets(rho, PE.node_id(a), rel, m, db, r, p):
+def step_pe(+rho: A.CypherRelationshipPattern, +a: NV(), +rel: A.CypherRelationshipValue, +m: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +h: T.StepMeets(rho, S.node_id(a), rel, m, db, r, p)) -> T.StepMeets(rho, PE.node_id(a), rel, m, db, r, p):
   %Equal.sym(String, PE.node_id(a), S.node_id(a), T.node_id_same(a)) : T.StepMeets(rho, _, rel, m, db, r, p)
   h
 
-def step_s(+rho: A.CypherRelationshipPattern, +a: NV(), +rel: A.CypherRelationshipValue, +m: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), h: T.StepMeets(rho, PE.node_id(a), rel, m, db, r, p)) -> T.StepMeets(rho, S.node_id(a), rel, m, db, r, p):
+def step_s(+rho: A.CypherRelationshipPattern, +a: NV(), +rel: A.CypherRelationshipValue, +m: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +h: T.StepMeets(rho, PE.node_id(a), rel, m, db, r, p)) -> T.StepMeets(rho, S.node_id(a), rel, m, db, r, p):
   %T.node_id_same(a) : T.StepMeets(rho, _, rel, m, db, r, p)
   h
 
 # a walk's steps, from the node a
-def walk_to(s: SL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +rw: WL(), +a: NV(), +acc: VL(), +seen: List<&2, String>, +walk: RL(), +vr: VL(), +ids: List<&2, String>, +full: VL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, h: S.StepsFit(rho, s, S.node_id(a), db, r, p), +fr: Fresh(S.steps_ids(s, ids), seen), +va: {List.reverse.go(&2, A.CypherValue, acc, S.steps_value(s, vr)) == full : VL()}, k: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> {a2 == S.last(s, a) : NV()} -> {List.reverse.go(&2, A.CypherValue, acc2, vr) == full : VL()} -> Fresh(ids, seen2) -> I.Fit(H.at_walk{Nil{}} <> rw, PE.item_walk{rho, chi} <> rest, a2, acc2, seen2, rels_onto(s, walk), db, r, p)) -> I.Fit(H.at_walk{s} <> rw, PE.item_walk{rho, chi} <> rest, a, acc, seen, walk, db, r, p):
+def walk_to(+s: SL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +rw: WL(), +a: NV(), +acc: VL(), +seen: List<&2, String>, +walk: RL(), +vr: VL(), +ids: List<&2, String>, +full: VL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, h: S.StepsFit(rho, s, S.node_id(a), db, r, p), +fr: Fresh(S.steps_ids(s, ids), seen), +va: {List.reverse.go(&2, A.CypherValue, acc, S.steps_value(s, vr)) == full : VL()}, k: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> {a2 == S.last(s, a) : NV()} -> {List.reverse.go(&2, A.CypherValue, acc2, vr) == full : VL()} -> Fresh(ids, seen2) -> I.Fit(H.at_walk{Nil{}} <> rw, PE.item_walk{rho, chi} <> rest, a2, acc2, seen2, rels_onto(s, walk), db, r, p)) -> I.Fit(H.at_walk{s} <> rw, PE.item_walk{rho, chi} <> rest, a, acc, seen, walk, db, r, p):
   match s h:
     case Nil{} _:
       k(a, acc, seen, {==}, va, fr)
@@ -362,35 +362,35 @@ def walk_to(s: SL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePatter
       B.both{B.fst({S.has_label(S.rel_id(rel), seen) == False{} : Bool}, Fresh(S.steps_ids(more, ids), S.rel_id(rel) <> seen), fs), B.both{step_pe(rho, a, rel, m, db, r, p, step_of(rho, S.node_id(a), rel, m, db, r, p, hs, sf)), walk_to(more, rho, chi, rest, rw, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> acc, S.rel_id(rel) <> seen, rel <> walk, vr, ids, full, db, r, p, hs, hr, B.snd({S.has_label(S.rel_id(rel), seen) == False{} : Bool}, Fresh(S.steps_ids(more, ids), S.rel_id(rel) <> seen), fs), va, k)}}
 
 # a walk's end: its number of steps and its name, as Length says
-def walk_exact(+rho: A.CypherRelationshipPattern, +k: U32, +s: SL(), +hk: {PE.may_end(rho, List.length(&2, S.Step, s)) == Nat.is_eq(List.length(&2, S.Step, s), U32.to_nat(k)) : Bool}, hl: {List.length(&2, S.Step, s) == U32.to_nat(k) : Nat}) -> {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{}))) == True{} : Bool}:
+def walk_exact(+rho: A.CypherRelationshipPattern, +k: U32, +s: SL(), +hk: {PE.may_end(rho, List.length(&2, S.Step, s)) == Nat.is_eq(List.length(&2, S.Step, s), U32.to_nat(k)) : Bool}, +hl: {List.length(&2, S.Step, s) == U32.to_nat(k) : Nat}) -> {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{}))) == True{} : Bool}:
   %Equal.sym(Nat, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{})), List.length(&2, S.Step, s), walk_len(s)) : {PE.may_end(rho, _) == True{} : Bool}
   %Equal.sym(Bool, PE.may_end(rho, List.length(&2, S.Step, s)), Nat.is_eq(List.length(&2, S.Step, s), U32.to_nat(k)), hk) : {_ == True{} : Bool}
   %hl : {Nat.is_eq(List.length(&2, S.Step, s), _) == True{} : Bool}
   nat_refl(List.length(&2, S.Step, s))
 
-def walk_bounds(+rho: A.CypherRelationshipPattern, +lo: Maybe<&2, U32>, +hi: Maybe<&2, U32>, +s: SL(), +hk: {PE.may_end(rho, List.length(&2, S.Step, s)) == Bool.and(PE.at_least(lo, List.length(&2, S.Step, s)), PE.at_most(hi, List.length(&2, S.Step, s))) : Bool}, h1: {S.at_least(lo, List.length(&2, S.Step, s)) == True{} : Bool}, h2: {S.at_most(hi, List.length(&2, S.Step, s)) == True{} : Bool}) -> {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{}))) == True{} : Bool}:
+def walk_bounds(+rho: A.CypherRelationshipPattern, +lo: Maybe<&2, U32>, +hi: Maybe<&2, U32>, +s: SL(), +hk: {PE.may_end(rho, List.length(&2, S.Step, s)) == Bool.and(PE.at_least(lo, List.length(&2, S.Step, s)), PE.at_most(hi, List.length(&2, S.Step, s))) : Bool}, +h1: {S.at_least(lo, List.length(&2, S.Step, s)) == True{} : Bool}, +h2: {S.at_most(hi, List.length(&2, S.Step, s)) == True{} : Bool}) -> {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{}))) == True{} : Bool}:
   %Equal.sym(Nat, List.length(&2, A.CypherRelationshipValue, rels_onto(s, Nil{})), List.length(&2, S.Step, s), walk_len(s)) : {PE.may_end(rho, _) == True{} : Bool}
   %Equal.sym(Bool, PE.may_end(rho, List.length(&2, S.Step, s)), Bool.and(PE.at_least(lo, List.length(&2, S.Step, s)), PE.at_most(hi, List.length(&2, S.Step, s))), hk) : {_ == True{} : Bool}
   B.and_i(PE.at_least(lo, List.length(&2, S.Step, s)), PE.at_most(hi, List.length(&2, S.Step, s)), Equal.trans(Bool, PE.at_least(lo, List.length(&2, S.Step, s)), S.at_least(lo, List.length(&2, S.Step, s)), True{}, least_is(lo, List.length(&2, S.Step, s)), h1), Equal.trans(Bool, PE.at_most(hi, List.length(&2, S.Step, s)), S.at_most(hi, List.length(&2, S.Step, s)), True{}, most_is(hi, List.length(&2, S.Step, s)), h2))
 
-def walk_named(name: Maybe<&2, String>, +s: SL(), +r: S.Row(), h: S.Named(name, A.cypher_list{S.rel_values(s)}, r)) -> N.Named(name, A.cypher_list{PE.walk_values(rels_onto(s, Nil{}), Nil{})}, r):
+def walk_named(+name: Maybe<&2, String>, +s: SL(), +r: S.Row(), h: S.Named(name, A.cypher_list{S.rel_values(s)}, r)) -> N.Named(name, A.cypher_list{PE.walk_values(rels_onto(s, Nil{}), Nil{})}, r):
   %Equal.sym(VL(), PE.walk_values(rels_onto(s, Nil{}), Nil{}), S.rel_values(s), walk_list(s)) : N.Named(name, A.cypher_list{_}, r)
   N.named_of(name, A.cypher_list{S.rel_values(s)}, r, h)
 
-def meets_at(+chi: A.CypherNodePattern, -a2: NV(), -b: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), e: {a2 == b : NV()}, h: T.NodeMeets(chi, b, db, r, p)) -> T.NodeMeets(chi, a2, db, r, p):
+def meets_at(+chi: A.CypherNodePattern, +a2: NV(), +b: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +e: {a2 == b : NV()}, +h: T.NodeMeets(chi, b, db, r, p)) -> T.NodeMeets(chi, a2, db, r, p):
   %Equal.sym(NV(), a2, b, e) : T.NodeMeets(chi, _, db, r, p)
   h
 
-def segs_at(+segs: List<&2, A.CypherRelationshipSegment>, +ss: SSL(), -a2: NV(), -b: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), e: {a2 == b : NV()}, h: S.SegmentsFit(segs, ss, b, db, r, p)) -> S.SegmentsFit(segs, ss, a2, db, r, p):
+def segs_at(+segs: List<&2, A.CypherRelationshipSegment>, +ss: SSL(), +a2: NV(), +b: NV(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +e: {a2 == b : NV()}, h: S.SegmentsFit(segs, ss, b, db, r, p)) -> S.SegmentsFit(segs, ss, a2, db, r, p):
   %Equal.sym(NV(), a2, b, e) : S.SegmentsFit(segs, ss, _, db, r, p)
   h
 
-def end_named(+name: Maybe<&2, String>, +acc: VL(), +full: VL(), +r: S.Row(), va: {List.reverse.go(&2, A.CypherValue, acc, Nil{}) == full : VL()}, nf: N.Named(name, A.cypher_path{full}, r)) -> N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, acc)}, r):
+def end_named(+name: Maybe<&2, String>, +acc: VL(), +full: VL(), +r: S.Row(), +va: {List.reverse.go(&2, A.CypherValue, acc, Nil{}) == full : VL()}, +nf: N.Named(name, A.cypher_path{full}, r)) -> N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, acc)}, r):
   %Equal.sym(VL(), List.reverse.go(&2, A.CypherValue, acc, Nil{}), full, va) : N.Named(name, A.cypher_path{_}, r)
   nf
 
 # a part's segments, from the node a, its path so far acc (last first)
-def segs_to(segs: List<&2, A.CypherRelationshipSegment>, ss: SSL(), +name: Maybe<&2, String>, +more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +full: VL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +ok: I.ItemsOk(PE.segment_items(segs, name, PE.pattern_items(more))), h: S.SegmentsFit(segs, ss, a, db, r, p), +fr: Fresh(S.segments_ids(ss, S.used(wr)), seen), +va: {List.reverse.go(&2, A.CypherValue, acc, S.segments_value(ss)) == full : VL()}, +nf: N.Named(name, A.cypher_path{full}, r), k: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> I.ItemsOk(PE.pattern_items(more)) -> Fresh(S.used(wr), seen2) -> I.Fit(flatten(more, wr), PE.pattern_items(more), a2, acc2, seen2, Nil{}, db, r, p)) -> I.Fit(flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)), PE.segment_items(segs, name, PE.pattern_items(more)), a, acc, seen, Nil{}, db, r, p):
+def segs_to(+segs: List<&2, A.CypherRelationshipSegment>, +ss: SSL(), +name: Maybe<&2, String>, +more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +full: VL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +ok: I.ItemsOk(PE.segment_items(segs, name, PE.pattern_items(more))), h: S.SegmentsFit(segs, ss, a, db, r, p), +fr: Fresh(S.segments_ids(ss, S.used(wr)), seen), +va: {List.reverse.go(&2, A.CypherValue, acc, S.segments_value(ss)) == full : VL()}, +nf: N.Named(name, A.cypher_path{full}, r), k: @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> I.ItemsOk(PE.pattern_items(more)) -> Fresh(S.used(wr), seen2) -> I.Fit(flatten(more, wr), PE.pattern_items(more), a2, acc2, seen2, Nil{}, db, r, p)) -> I.Fit(flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)), PE.segment_items(segs, name, PE.pattern_items(more)), a, acc, seen, Nil{}, db, r, p):
   match segs ss:
     case Nil{} Nil{}:
       B.both{end_named(name, acc, full, r, va, nf), k(a, acc, seen, B.snd(Unit, I.ItemsOk(PE.pattern_items(more)), ok), fr)}
@@ -420,7 +420,7 @@ def segs_to(segs: List<&2, A.CypherRelationshipSegment>, ss: SSL(), +name: Maybe
             +a2 => +acc2 => +seen2 => +ea => +eacc => +fr2 => B.both{walk_bounds(A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, lo, hi, s, {==}, h1, h2), B.both{walk_named(nm, s, r, named), B.both{meets_at(chi, a2, S.last(s, a), db, r, p, ea, B.snd(B.DIn(A.CypherNodeValue, S.last(s, a), S.nodes_of(db)), T.NodeMeets(chi, S.last(s, a), db, r, p), node_of(chi, S.last(s, a), db, r, p, B.fst({PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}, B.snd(B.And<{PE.relationship_supported(A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}) == True{} : Bool}, {S.rel_random(A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}) == False{} : Bool}>, B.And<{PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}>, B.fst(I.ItemOk(PE.item_walk{A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, chi}), I.ItemsOk(PE.segment_items(more_s, name, PE.pattern_items(more))), ok))), nfb))), segs_to(more_s, sr, name, more, wr, a2, acc2, seen2, full, db, r, p, B.snd(I.ItemOk(PE.item_walk{A.cypher_relationship_pattern{d, nm, kinds, A.range_bounds{lo, hi}, props, w}, chi}), I.ItemsOk(PE.segment_items(more_s, name, PE.pattern_items(more))), ok), segs_at(more_s, sr, a2, S.last(s, a), db, r, p, ea, sgf), fr2, eacc, nf, k)}}})
 
 # the paths of a match, from Spec.bend's PartsFit to the items' Fit
-def parts_to(parts: List<&2, A.CypherPatternPart>, ws: List<&2, S.Path>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +ok: I.ItemsOk(PE.pattern_items(parts)), h: S.PartsFit(parts, ws, db, r, p), +fr: Fresh(S.used(ws), seen)) -> I.Fit(flatten(parts, ws), PE.pattern_items(parts), a, acc, seen, Nil{}, db, r, p):
+def parts_to(+parts: List<&2, A.CypherPatternPart>, +ws: List<&2, S.Path>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +ok: I.ItemsOk(PE.pattern_items(parts)), h: S.PartsFit(parts, ws, db, r, p), +fr: Fresh(S.used(ws), seen)) -> I.Fit(flatten(parts, ws), PE.pattern_items(parts), a, acc, seen, Nil{}, db, r, p):
   match parts ws:
     case Nil{} Nil{}:
       Unit{}
@@ -443,3 +443,26 @@ def parts_to(parts: List<&2, A.CypherPatternPart>, ws: List<&2, S.Path>, +a: NV(
         case Tuple{Tuple{Tuple{nfn, sgf}, np}, hr}:
           +nb = node_of(chi, n, db, r, p, B.fst({PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}, B.fst(I.ItemOk(PE.item_node{chi}), I.ItemsOk(PE.segment_items(segs, x, PE.pattern_items(more))), ok)), nfn)
           B.both{B.fst(B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), T.NodeMeets(chi, n, db, r, p), nb), B.both{B.snd(B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), T.NodeMeets(chi, n, db, r, p), nb), segs_to(segs, ss, x, more, wr, n, [A.cypher_node{n}], seen, A.cypher_node{n} <> S.segments_value(ss), db, r, p, B.snd(I.ItemOk(PE.item_node{chi}), I.ItemsOk(PE.segment_items(segs, x, PE.pattern_items(more))), ok), sgf, fr, {==}, N.named_of(x, S.path_value(S.path{n, ss}), r, np), +a2 => +acc2 => +seen2 => okm => fr2 => parts_to(more, wr, a2, acc2, seen2, db, r, p, okm, hr, fr2))}}
+
+# --- From the items' Fit to Spec.bend's PartsFit ----------------------------------------------------------------------
+
+# the paths that places of a match give, Spec.bend's
+type Un<-parts: List<&2, A.CypherPatternPart>, -w: WL(), -seen: List<&2, String>, -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Type:
+  un{ws: List<&2, S.Path>, eq: {flatten(parts, ws) == w : WL()}, fits: S.PartsFit(parts, ws, db, r, p), fresh: Fresh(S.used(ws), seen)}
+
+# a part's segments, and the parts after it
+type SegUn<-segs: List<&2, A.CypherRelationshipSegment>, -w: WL(), -name: Maybe<&2, String>, -more: List<&2, A.CypherPatternPart>, -a: NV(), -acc: VL(), -seen: List<&2, String>, -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Type:
+  seg_un{ss: SSL(), wr: List<&2, S.Path>, eq: {flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)) == w : WL()}, sfit: S.SegmentsFit(segs, ss, a, db, r, p), named: N.Named(name, A.cypher_path{List.reverse.go(&2, A.CypherValue, acc, S.segments_value(ss))}, r), rfit: S.PartsFit(more, wr, db, r, p), fresh: Fresh(S.segments_ids(ss, S.used(wr)), seen)}
+
+# a walk's steps s, then the segments after it
+type WalkUn<-s: SL(), -rw: WL(), -rho: A.CypherRelationshipPattern, -chi: A.CypherNodePattern, -more_s: List<&2, A.CypherRelationshipSegment>, -name: Maybe<&2, String>, -more: List<&2, A.CypherPatternPart>, -a: NV(), -acc: VL(), -seen: List<&2, String>, -walk: RL(), -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Type:
+  walk_un{ss: SSL(), wr: List<&2, S.Path>, eq: {flat_segs(more_s, ss, H.at_end{} <> flatten(more, wr)) == rw : WL()}, stepsfit: S.StepsFit(rho, s, S.node_id(a), db, r, p), nodefit: S.NodeFits(chi, S.last(s, a), db, r, p), sfit: S.SegmentsFit(more_s, ss, S.last(s, a), db, r, p), me: {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, rels_onto(s, walk))) == True{} : Bool}, wnamed: N.Named(PE.relationship_name(rho), A.cypher_list{PE.walk_values(rels_onto(s, walk), Nil{})}, r), named: N.Named(name, A.cypher_path{List.reverse.go(&2, A.CypherValue, acc, S.steps_value(s, S.segments_value(ss)))}, r), rfit: S.PartsFit(more, wr, db, r, p), fresh: Fresh(S.steps_ids(s, S.segments_ids(ss, S.used(wr))), seen)}
+
+def un_cons_eq(+n: NV(), +segs: List<&2, A.CypherRelationshipSegment>, +ss: SSL(), +more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, +w2: WL(), +w: WL(), +e1: {flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)) == w2 : WL()}, +e2: {w == H.at_node{n} <> w2 : WL()}) -> {H.at_node{n} <> flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)) == w : WL()}:
+  %Equal.sym(WL(), flat_segs(segs, ss, H.at_end{} <> flatten(more, wr)), w2, e1) : {H.at_node{n} <> _ == w : WL()}
+  Equal.sym(WL(), w, H.at_node{n} <> w2, e2)
+
+def walk_back(+rel: A.CypherRelationshipValue, +m: NV(), +more: SL(), +rw: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +more_s: List<&2, A.CypherRelationshipSegment>, +name: Maybe<&2, String>, +more_p: List<&2, A.CypherPatternPart>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hu: {S.has_label(S.rel_id(rel), seen) == False{} : Bool}, +sm: T.StepMeets(rho, PE.node_id(a), rel, m, db, r, p), h: WalkUn<more, rw, rho, chi, more_s, name, more_p, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> acc, S.rel_id(rel) <> seen, rel <> walk, db, r, p>) -> WalkUn<S.step{rel, m} <> more, rw, rho, chi, more_s, name, more_p, a, acc, seen, walk, db, r, p>:
+  match h:
+    case walk_un{+ss, +wr, eq, stepsfit, nodefit, sfit, me, wnamed, named, rfit, fresh}:
+      walk_un{ss, wr, eq, (step_to(rho, S.node_id(a), rel, m, db, r, p, hs, step_s(rho, a, rel, m, db, r, p, sm)), stepsfit), nodefit, sfit, me, wnamed, named, rfit, fresh_back(S.rel_id(rel), S.steps_ids(more, S.segments_ids(ss, S.used(wr))), seen, hu, fresh)}
