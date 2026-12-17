@@ -326,10 +326,26 @@ def distinct(ids: List<&2, String>) -> Bool:
 
 # --- MATCH ------------------------------------------------------------------------
 
-# r is u with values for the names of free that u lacks, and nothing else:
-# "dom(u') = free(pi) - dom(u)", r = u . u'
+# dom(u): the names the row gives a value
+def dom(u: Row()) -> List<&2, String>:
+  match u:
+    case Nil{}:
+      Nil{}
+    case R.cypher_binding{a, _} <> rest:
+      a <> dom(rest)
+
+# the rows give each of the names the same value
+def Same(names: List<&2, String>, +u: Row(), +r: Row()) -> Type:
+  match names:
+    case Nil{}:
+      Unit
+    case +a <> rest:
+      {F.record_get(a, u) == F.record_get(a, r) : Maybe<&2, A.CypherValue>} & Same(rest, u, r)
+
+# r is u . u' with dom(u') = free(pi) - dom(u): what u has is kept, and any
+# other name is one of the pattern's (that r has all of those, PartsFit says)
 def Extends(+free: List<&2, String>, +u: Row(), +r: Row()) -> Type:
-  @+a: String -> Either<&1, &1, {F.record_get(a, r) == F.record_get(a, u) : Maybe<&2, A.CypherValue>}, {F.record_get(a, u) == None{} : Maybe<&2, A.CypherValue>} & {has_label(a, free) == True{} : Bool}>
+  Same(dom(u), u, r) & {labels_in(dom(r), List.append(&2, String, dom(u), free)) == True{} : Bool}
 
 def maybe_name(m: Maybe<&2, String>, rest: List<&2, String>) -> List<&2, String>:
   match m:
@@ -412,3 +428,129 @@ type Matches<-parts: List<&2, A.CypherPatternPart>, -db: R.CypherDatabase, -p: R
     once: Once(List<&2, Path>, paths_of(fs)),
     all: @+ws: List<&2, Path> -> @+r: Row() -> @h: Fits(parts, db, p, u, ws, r) -> In(List<&2, Path>, ws, paths_of(fs)),
   }
+
+# --- What a graph and a row are ---------------------------------------
+
+def nodes_ids(nodes: List<&2, A.CypherNodeValue>) -> List<&2, String>:
+  match nodes:
+    case Nil{}:
+      Nil{}
+    case n <> rest:
+      node_id(n) <> nodes_ids(rest)
+
+def rels_ids(rels: List<&2, A.CypherRelationshipValue>) -> List<&2, String>:
+  match rels:
+    case Nil{}:
+      Nil{}
+    case r <> rest:
+      rel_id(r) <> rels_ids(rest)
+
+def ends_in(rels: List<&2, A.CypherRelationshipValue>, +nodes: List<&2, String>) -> Bool:
+  match rels:
+    case Nil{}:
+      True{}
+    case +r <> rest:
+      Bool.and(Bool.and(has_label(rel_from(r), nodes), has_label(rel_to(r), nodes)), ends_in(rest, nodes))
+
+# a graph: no id twice among nodes, nor among relationships, and every
+# relationship's ends are nodes of it
+def graph_ok(+db: R.CypherDatabase) -> Bool:
+  +ns = nodes_ids(nodes_of(db))
+  Bool.and(Bool.and(distinct(ns), distinct(rels_ids(rels_of(db)))), ends_in(rels_of(db), ns))
+
+# every node and relationship in a value, or in the lists and paths it is made
+# of, is the graph's, as the graph has it now
+def ValueOk(+db: R.CypherDatabase, v: A.CypherValue) -> Type:
+  match v:
+    case A.cypher_node{n}:
+      In(A.CypherNodeValue, n, nodes_of(db))
+    case A.cypher_relationship{r}:
+      In(A.CypherRelationshipValue, r, rels_of(db))
+    case A.cypher_list{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_list{rest})
+    case A.cypher_path{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_path{rest})
+    case _:
+      Unit
+
+def RowOk(+db: R.CypherDatabase, u: Row()) -> Type:
+  match u:
+    case Nil{}:
+      Unit
+    case R.cypher_binding{_, v} <> rest:
+      ValueOk(db, v) & RowOk(db, rest)
+
+# Whether an expression, if there is one, calls rand(). It has no value the
+# semantics could fix (every reading of it may differ), so the laws leave out
+# the patterns that ask for it.
+def random(m: Maybe<&2, A.CypherExpr>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{e}:
+      match e:
+        case A.expr_property{base, _}:
+          random(Some{base})
+        case A.expr_label_test{base, _}:
+          random(Some{base})
+        case A.expr_index{base, index}:
+          Bool.or(random(Some{base}), random(Some{index}))
+        case A.expr_slice{base, start, stop, by}:
+          Bool.or(random(Some{base}), Bool.or(random(start), Bool.or(random(stop), random(by))))
+        case A.expr_unary{_, arg}:
+          random(Some{arg})
+        case A.expr_binary{_, left, right}:
+          Bool.or(random(Some{left}), random(Some{right}))
+        case A.expr_function{name, Nil{}, _}:
+          String.eq(String.to_lower(name), "rand")
+        case A.expr_function{name, arg <> rest, distinct}:
+          Bool.or(random(Some{arg}), random(Some{A.expr_function{name, rest, distinct}}))
+        case A.expr_case{input, Nil{}, fallback}:
+          Bool.or(random(input), random(fallback))
+        case A.expr_case{input, A.cypher_case_branch{value, when, then} <> rest, fallback}:
+          Bool.or(random(value), Bool.or(random(Some{when}), Bool.or(random(Some{then}), random(Some{A.expr_case{input, rest, fallback}}))))
+        case A.expr_list{item <> rest}:
+          Bool.or(random(Some{item}), random(Some{A.expr_list{rest}}))
+        case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
+          Bool.or(random(Some{value}), random(Some{A.expr_map{rest}}))
+        case A.expr_list_comprehension{_, list, where_expr, projection}:
+          Bool.or(random(Some{list}), Bool.or(random(where_expr), random(Some{projection})))
+        case A.expr_quantifier{_, _, list, where_expr}:
+          Bool.or(random(Some{list}), random(Some{where_expr}))
+        case A.expr_reduce{_, init, _, list, expression}:
+          Bool.or(random(Some{init}), Bool.or(random(Some{list}), random(Some{expression})))
+        case _:
+          False{}
+
+def node_random(chi: A.CypherNodePattern) -> Bool:
+  match chi:
+    case A.cypher_node_pattern{_, _, props, where_expr}:
+      Bool.or(random(props), random(where_expr))
+
+def rel_random(rho: A.CypherRelationshipPattern) -> Bool:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, _, props, where_expr}:
+      Bool.or(random(props), random(where_expr))
+
+def segments_random(segments: List<&2, A.CypherRelationshipSegment>) -> Bool:
+  match segments:
+    case Nil{}:
+      False{}
+    case A.cypher_relationship_segment{rho, chi} <> rest:
+      Bool.or(Bool.or(rel_random(rho), node_random(chi)), segments_random(rest))
+
+def chain_random(chain: A.CypherPatternChain) -> Bool:
+  match chain:
+    case A.cypher_pattern_chain{chi, segments}:
+      Bool.or(node_random(chi), segments_random(segments))
+
+def parts_random(parts: List<&2, A.CypherPatternPart>) -> Bool:
+  match parts:
+    case Nil{}:
+      False{}
+    case A.pattern_part_anonymous{chain} <> rest:
+      Bool.or(chain_random(chain), parts_random(rest))
+    case A.pattern_part_named{_, chain} <> rest:
+      Bool.or(chain_random(chain), parts_random(rest))
+    case A.pattern_part_shortest{_, _, chain} <> rest:
+      Bool.or(chain_random(chain), parts_random(rest))
