@@ -83,7 +83,10 @@ def Named(name: Maybe<&2, String>, +v: A.CypherValue, +r: Row()) -> Type:
       {F.record_get(a, r) == Some{v} : Maybe<&2, A.CypherValue>}
 
 # each key's value equals the pattern's, by Cypher's =: "[[iota(n, k) = P(k)]]
-# = true for each k such that P(k) is defined", P(k) read in the whole row
+# = true for each k such that P(k) is defined", P(k) read in the whole row, so
+# it may read any variable of the pattern. Neo4j's manual (Node and relationship
+# patterns) says the same: ({p: e1, q: e2}) is (n WHERE n.p = e1 AND n.q = e2),
+# with the example (s)-[{p: s.p}]-(). A key written twice is two conditions.
 def Entries(+x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
   match items:
     case Nil{}:
@@ -91,29 +94,15 @@ def Entries(+x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +db: R.Cyp
     case A.cypher_map_entry_expr{k, e} <> rest:
       is_true(F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, e}, db, r, p)) & Entries(x, rest, db, r, p)
 
-# the same for a map given as a value (a parameter: {..} = $props)
-def Values(+x: A.CypherValue, items: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
-  match items:
-    case Nil{}:
-      Unit
-    case A.cypher_map_entry{k, v} <> rest:
-      is_true(F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, A.expr_literal{v}}, db, r, p)) & Values(x, rest, db, r, p)
-
-def MapOf(+x: A.CypherValue, v: Maybe<&2, A.CypherValue>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
-  match v:
-    case Some{A.cypher_map{items}}:
-      Values(x, items, db, r, p)
-    case _:
-      Empty
-
+# (a property map is written out: the TCK refuses a parameter there, Match1 [6])
 def Props(+x: A.CypherValue, props: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
   match props:
     case None{}:
       Unit
     case Some{A.expr_map{items}}:
       Entries(x, items, db, r, p)
-    case Some{e}:
-      MapOf(x, F.value(e, db, r, p), db, r, p)
+    case Some{_}:
+      Empty
 
 # an inline WHERE holds (openCypher 9 has it in node and relationship patterns)
 def Holds(where_expr: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
@@ -171,8 +160,8 @@ def joins(d: A.CypherDirection, +from: String, +to: String, +a: String, +b: Stri
     case _:
       Bool.or(Bool.and(String.eq(from, a), String.eq(to, b)), Bool.and(String.eq(to, a), String.eq(from, b)))
 
-# a relationship pattern's inline WHERE reads its name as the one relationship
-# it tests, also where the pattern is of variable length
+# a relationship pattern's property map and inline WHERE read its name as the
+# one relationship they test, also where the pattern is of variable length
 def one_rel(name: Maybe<&2, String>, rel: A.CypherRelationshipValue, r: Row()) -> Row():
   match name:
     case None{}:
@@ -188,7 +177,7 @@ def StepFits(rho: A.CypherRelationshipPattern, +a: String, s: Step, +db: R.Cyphe
         & In(A.CypherNodeValue, n, nodes_of(db))
         & {type_in(kinds, rel_kind(rel)) == True{} : Bool}
         & {joins(d, rel_from(rel), rel_to(rel), a, node_id(n)) == True{} : Bool}
-        & Props(A.cypher_relationship{rel}, props, db, r, p)
+        & Props(A.cypher_relationship{rel}, props, db, one_rel(name, rel, r), p)
         & Holds(where_expr, db, one_rel(name, rel, r), p)
 
 def StepsFit(+rho: A.CypherRelationshipPattern, steps: List<&2, Step>, +a: String, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
@@ -317,7 +306,10 @@ def segments_ids(steps: List<&2, List<&2, Step>>, rest: List<&2, String>) -> Lis
     case s <> more:
       steps_ids(s, segments_ids(more, rest))
 
-# the relationships of every path of the match
+# the relationships of every path of the match, whose ids are distinct:
+# "Cypher makes sure to not include matches where the same graph relationship
+# is found multiple times in a single pattern", a pattern being all the paths
+# of a MATCH (openCypher 9, Uniqueness; its last example has two paths)
 def used(ws: List<&2, Path>) -> List<&2, String>:
   match ws:
     case Nil{}:

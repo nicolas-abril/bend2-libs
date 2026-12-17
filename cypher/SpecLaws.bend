@@ -37,17 +37,27 @@ def graph_ok(+db: R.CypherDatabase) -> Bool:
   +ns = nodes_ids(S.nodes_of(db))
   Bool.and(Bool.and(S.distinct(ns), S.distinct(rels_ids(S.rels_of(db)))), ends_in(S.rels_of(db), ns))
 
-# a row's nodes and relationships are the graph's, as it has them now
+# every node and relationship in a value, or in the lists and paths it is made
+# of, is the graph's, as the graph has it now
+def ValueOk(+db: R.CypherDatabase, v: A.CypherValue) -> Type:
+  match v:
+    case A.cypher_node{n}:
+      S.In(A.CypherNodeValue, n, S.nodes_of(db))
+    case A.cypher_relationship{r}:
+      S.In(A.CypherRelationshipValue, r, S.rels_of(db))
+    case A.cypher_list{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_list{rest})
+    case A.cypher_path{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_path{rest})
+    case _:
+      Unit
+
 def RowOk(+db: R.CypherDatabase, u: S.Row()) -> Type:
   match u:
     case Nil{}:
       Unit
-    case R.cypher_binding{_, A.cypher_node{n}} <> rest:
-      S.In(A.CypherNodeValue, n, S.nodes_of(db)) & RowOk(db, rest)
-    case R.cypher_binding{_, A.cypher_relationship{r}} <> rest:
-      S.In(A.CypherRelationshipValue, r, S.rels_of(db)) & RowOk(db, rest)
-    case _ <> rest:
-      RowOk(db, rest)
+    case R.cypher_binding{_, v} <> rest:
+      ValueOk(db, v) & RowOk(db, rest)
 
 # --- MATCH ------------------------------------------------------------------------
 
