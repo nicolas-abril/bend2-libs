@@ -378,9 +378,9 @@ def parts_free(parts: List<&2, A.CypherPatternPart>) -> List<&2, String>:
     case A.pattern_part_anonymous{chain} <> rest:
       chain_free(chain, parts_free(rest))
     case A.pattern_part_named{a, chain} <> rest:
-      a <> chain_free(chain, parts_free(rest))
+      chain_free(chain, a <> parts_free(rest))
     case A.pattern_part_shortest{a, _, chain} <> rest:
-      maybe_name(a, chain_free(chain, parts_free(rest)))
+      chain_free(chain, maybe_name(a, parts_free(rest)))
 
 # the row r and the paths ws are a match of the parts from the row u
 def Fits(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: Row(), +u: Row(), +ws: List<&2, Path>, +r: Row()) -> Type:

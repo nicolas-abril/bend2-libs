@@ -769,3 +769,27 @@ def un_flat(parts: List<&2, A.CypherPatternPart>, ws: List<&2, S.Path>, +a: NV()
       match f:
         case B.both{_, B.both{_, f2}}:
           un_part(n, un_segs(segs, flat_segs(segs, ss, H.at_end{} <> flatten(more, wr))), ss, more, wr, un_segs_flat(segs, ss, flatten(more, wr), x, PE.pattern_items(more), n, [A.cypher_node{n}], seen, db, r, p, {un(more, flatten(more, wr)) == wr : List<&2, S.Path>}, starts_items(more), f2, +a2 => +acc2 => +seen2 => f3 => un_flat(more, wr, a2, acc2, seen2, db, r, p, f3)))
+
+# --- The names a pattern gives values ------------------------------------------------------------------------------
+
+def segs_names(segs: List<&2, A.CypherRelationshipSegment>, +name: Maybe<&2, String>, +ri: IL(), +rest: List<&2, String>, h: {I.items_names(ri) == rest : List<&2, String>}) -> {I.items_names(PE.segment_items(segs, name, ri)) == S.segments_free(segs, S.maybe_name(name, rest)) : List<&2, String>}:
+  match segs:
+    case Nil{}:
+      Equal.cong(List<&2, String>, List<&2, String>, l => S.maybe_name(name, l), I.items_names(ri), rest, h)
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_none{}, +props, +w}, A.cypher_node_pattern{+cn, +labels, +cp, +cw}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, l => S.maybe_name(nm, S.maybe_name(cn, l)), I.items_names(PE.segment_items(more, name, ri)), S.segments_free(more, S.maybe_name(name, rest)), segs_names(more, name, ri, rest, h))
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_exact{+kk}, +props, +w}, A.cypher_node_pattern{+cn, +labels, +cp, +cw}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, l => S.maybe_name(nm, S.maybe_name(cn, l)), I.items_names(PE.segment_items(more, name, ri)), S.segments_free(more, S.maybe_name(name, rest)), segs_names(more, name, ri, rest, h))
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{+d, +nm, +kinds, A.range_bounds{+lo, +hi}, +props, +w}, A.cypher_node_pattern{+cn, +labels, +cp, +cw}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, l => S.maybe_name(nm, S.maybe_name(cn, l)), I.items_names(PE.segment_items(more, name, ri)), S.segments_free(more, S.maybe_name(name, rest)), segs_names(more, name, ri, rest, h))
+
+def parts_names(parts: List<&2, A.CypherPatternPart>) -> {I.items_names(PE.pattern_items(parts)) == S.parts_free(parts) : List<&2, String>}:
+  match parts:
+    case Nil{}:
+      {==}
+    case A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{+cn, +l, +cp, +cw}, +segs}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, x => S.maybe_name(cn, x), I.items_names(PE.segment_items(segs, None{}, PE.pattern_items(more))), S.segments_free(segs, S.parts_free(more)), segs_names(segs, None{}, PE.pattern_items(more), S.parts_free(more), parts_names(more)))
+    case A.pattern_part_named{+a, A.cypher_pattern_chain{A.cypher_node_pattern{+cn, +l, +cp, +cw}, +segs}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, x => S.maybe_name(cn, x), I.items_names(PE.segment_items(segs, Some{a}, PE.pattern_items(more))), S.segments_free(segs, a <> S.parts_free(more)), segs_names(segs, Some{a}, PE.pattern_items(more), S.parts_free(more), parts_names(more)))
+    case A.pattern_part_shortest{+a, +al, A.cypher_pattern_chain{A.cypher_node_pattern{+cn, +l, +cp, +cw}, +segs}} <> +more:
+      Equal.cong(List<&2, String>, List<&2, String>, x => S.maybe_name(cn, x), I.items_names(PE.segment_items(segs, a, PE.pattern_items(more))), S.segments_free(segs, S.maybe_name(a, S.parts_free(more))), segs_names(segs, a, PE.pattern_items(more), S.parts_free(more), parts_names(more)))
