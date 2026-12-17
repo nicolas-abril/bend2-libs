@@ -237,7 +237,7 @@ proof never speaks of markers once a region has started.
 ### 4.1 Proved
 
 In `par/proof/`, imported by one of the gate's roots (PROOF.bend,
-PROOF-PAR.bend, PROOF-PAR2.bend, PROOF-BAD.bend: see 8). `A(x)` is `Arr.AR.toArr(x)`; the
+PROOF-PAR.bend, PROOF-PAR2.bend, PROOF-PAR3.bend, PROOF-BAD.bend: see 8). `A(x)` is `Arr.AR.toArr(x)`; the
 size and range hypotheses are left out here (`B2(e)` is `Nat.double(P2(e))`,
 the lanes of 2^e words).
 
@@ -271,8 +271,8 @@ lemma's result is an existential (`RQS`, `RW`, `NX`, `MA`, `AT`).
 ## 5. What is left, in order
 
 Each step is a file of its own, checked by `bun tools/rchk.ts
-pgzip/par/proof/NAME.bend` and then the gate (8: four roots; a new file
-goes into the root of its kind, the run of regions' into PROOF-PAR2.bend).
+pgzip/par/proof/NAME.bend` and then the gate (8: five roots; a new file
+goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
 "Uses" lists only what is new.
 
 1. **`lgr`: a region made of chunks** (`gr_go`, `sl_put`, `gr_bits`, `gr_ph`).
@@ -517,12 +517,40 @@ goes into the root of its kind, the run of regions' into PROOF-PAR2.bend).
     SGot is spec_at(find(..)) of its view: spec_go(True, a, k, ..) with
     the view's array a (find gives it back: lvk's F_find.v) and key field
     8 inb + k, the form NXO takes.
-    For part A the view facts NXO takes (hq, hge, hb2, h32, hbn, hk) are
-    over the previous region's end reader r, which is inside its XM: state
-    them over ljr3's xr(x) and rewrite with XH's hx, or have step 11's
-    lemmas produce them after XH is opened.
-    Left: the run as above (A, B, C; the first region via FULT, MTSO and
-    lkh's ACF), the
+    **Done (xpb 23): A, B, C** (root PROOF-PAR3.bend; the files are
+    written by par/proof/gen_lrg.py). lrg.bend (A): the views as data (Vd:
+    I, N, n, d, ok, k, inb, eof, vs, stop; vsx = the view's spec_go, vsxs
+    the list), VC (the views after a region with each one's facts: the
+    next view's start add(I, Sx), its EV, h6, hEd, sw, hN, hI2, hX2), and
+    the run RN: RS (the last region: its flag is down, EL; the next
+    view's region is not taken, EM, by HSGF from and(ok, 8 inb + k == q)
+    false; or no view left, EE) or RX (flag up, the next region's run pv
+    at the key xq and the jobs Con{Rg{jl, JX}, rs0}). STEP opens XH (the
+    region's end: MT at SH{r, ..}) and decides one Bool vf(z, I, N, Sx,
+    N2, inb, e32, r) (ck_b < N, hq, hge, hb2, h32, hX over XH's r); BLD
+    (fuel over VCZ) builds BU: BOK{RN}, or BST{STK} when vf is false at a
+    hit. RUN/RNR start it from a region's records (lrs2's NR: FRJ gives
+    the first). The design point: the view facts are produced after XH is
+    opened (no xr(x) rewriting): STK carries r, its MT and hx, both views,
+    the hit and vf == False, so step 11 is one lemma "vf is true at a
+    hit" over r, and BST is then ruled out. lrun1.bend (B): RUNB, ch_res
+    after ja_loop over vsxs(vds) from Ja{jts(z, ones(acc(rs0))), A(T0),
+    kc, True, []} is cr_of(ac_list(jalln(z, rjobs(r, rs0), []), ..,
+    rkey(r)), vsxs(rvt(r))): each RX by JST's step (lrs2's NHT), the end
+    by ljr1's RUNL / RUNM / RUNE (hn: the job count). lrun2.bend (C): rjf
+    (the jobs in order), JLL (jalln over rjobs = jalln over rjf), ACX:
+    from any chain s0 at the first key (hq0) with its member's bytes
+    (hD0), ac_list(rjf(r, tail), sta(s0, oc), ..) == ac_list(tail, fin(s,
+    oc, crx(x, y, Dz, s, eof, ..), inb), ..) for the last region (CE),
+    each step lhit2's ACR, then ljr3's ARN and SQX/SDX for the next. AC /
+    ACRUN are not used. lrun3.bend: RUNC joins them from no jobs before
+    (rs0 = []) when ch_res's chain is sta(s0, oc) (hcb): ch_res(..) ==
+    cr_of(ac_list([], fin(..), ..), vsxs(rvt(r))) (CF).
+    Left: the first region's glue (FULT's chain is lkh's sm0 with
+    ACF/Lm2.ACH's Cb form: RUNC's hcb, hq0, hD0; FRJ -> RNR; the views
+    list of ch_win as vsxs, i.e. Con{SGot{..}, t} with the first view's
+    spec_at), step 11's lemma ruling out BST (vf true at a hit) and the
+    job count hn, the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
     depends only on packr and length; TW for SPGK's hT0; after ch_res the
     chain's window is A(y), while RI is over packr windows), outputs via
@@ -637,12 +665,16 @@ Checked with compiled programs at 1, 4 and 10 threads:
 - K = 0, 1, 8, 64, 128, 200, 256, 300 on data that expands 23 times (2).
 
 Check cost (the gate): `bun tools/rchk.ts pgzip/PROOF.bend
-pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend pgzip/PROOF-BAD.bend`, stock
-checker, FULL=1, no TRUST; the four roots are checked in parallel, one
-node each. PROOF.bend proves every law of LAWS.bend and imports the old
+pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend
+pgzip/PROOF-BAD.bend`, stock checker, FULL=1, no TRUST; the five roots
+are checked in parallel, one node each. PROOF.bend proves every law of LAWS.bend and imports the old
 design's proofs and par/'s region lemmas (steps 1-9); PROOF-PAR.bend the
-rounds' (step 10); PROOF-PAR2.bend the run of regions' (lft on, item 2);
+rounds' (step 10); PROOF-PAR2.bend the run of regions' (lft on, item 2) and
+PROOF-PAR3.bend its run as data (lrg, lrun1-3);
 PROOF-BAD.bend the damaged file's (lfm, lfx, lgx, lbad, lvk, lend). Split
 at xpb 22, when the one root took 494 s (cluster-02): PROOF.bend 189 s, PROOF-PAR.bend 145 s,
 PROOF-PAR2.bend 315 s (229 s before lok, lok2, lrs), PROOF-BAD.bend 253 s,
-in parallel (xpb 22, one rchk call).
+in parallel (xpb 22, one rchk call). PROOF-PAR3.bend (xpb 23: lrg, lrun1-3,
+the run as data and its equations) was added rather than growing
+PROOF-PAR2.bend; xpb 23's gate: 153 / 146 / 225 / 312 / 250 s (PROOF /
+PAR / PAR2 / PAR3 / BAD).
