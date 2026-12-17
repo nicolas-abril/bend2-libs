@@ -466,3 +466,21 @@ def walk_back(+rel: A.CypherRelationshipValue, +m: NV(), +more: SL(), +rw: WL(),
   match h:
     case walk_un{+ss, +wr, eq, stepsfit, nodefit, sfit, me, wnamed, named, rfit, fresh}:
       walk_un{ss, wr, eq, (step_to(rho, S.node_id(a), rel, m, db, r, p, hs, step_s(rho, a, rel, m, db, r, p, sm)), stepsfit), nodefit, sfit, me, wnamed, named, rfit, fresh_back(S.rel_id(rel), S.steps_ids(more, S.segments_ids(ss, S.used(wr))), seen, hu, fresh)}
+
+def segs_of.end.eq(+more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, -w3: WL(), -w2: WL(), eq: {w2 == H.at_end{} <> w3 : WL()}, eqr: {flatten(more, wr) == w3 : WL()}) -> {H.at_end{} <> flatten(more, wr) == w2 : WL()}:
+  %Equal.sym(WL(), flatten(more, wr), w3, eqr) : {H.at_end{} <> _ == w2 : WL()}
+  Equal.sym(WL(), w2, H.at_end{} <> w3, eq)
+
+def segs_of.end.b(+name: Maybe<&2, String>, +more: List<&2, A.CypherPatternPart>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +w2: WL(), +w3: WL(), +eq: {w2 == H.at_end{} <> w3 : WL()}, +named: N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, acc)}, r), u: Un<more, w3, seen, db, r, p>) -> SegUn<Nil{}, w2, name, more, a, acc, seen, db, r, p>:
+  match u:
+    case un{+wr, eqr, fits, fresh}:
+      seg_un{Nil{}, wr, segs_of.end.eq(more, wr, w3, w2, eq, eqr), Unit{}, named, fits, fresh}
+
+def segs_of.end(+name: Maybe<&2, String>, +more: List<&2, A.CypherPatternPart>, +a: NV(), +acc: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +ok: I.ItemsOk(PE.segment_items(Nil{}, name, PE.pattern_items(more))), +ka: B.DIn(A.CypherNodeValue, a, S.nodes_of(db)), +w2: WL(), v: P.EndW<w2, name, PE.pattern_items(more), a, acc, seen, Nil{}, db, r, p>, k: @+w3: WL() -> @+a2: NV() -> @+acc2: VL() -> @+seen2: List<&2, String> -> I.ItemsOk(PE.pattern_items(more)) -> B.DIn(A.CypherNodeValue, a2, S.nodes_of(db)) -> I.Fit(w3, PE.pattern_items(more), a2, acc2, seen2, Nil{}, db, r, p) -> Un<more, w3, seen2, db, r, p>) -> SegUn<Nil{}, w2, name, more, a, acc, seen, db, r, p>:
+  match v:
+    case P.end_w{+w3, +eq, +named, +fit3}:
+      segs_of.end.b(name, more, a, acc, seen, db, r, p, w2, w3, eq, named, k(w3, a, acc, seen, B.snd(Unit, I.ItemsOk(PE.pattern_items(more)), ok), ka, fit3))
+
+def segs_of.rel.eq(+rel: A.CypherRelationshipValue, +m: NV(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +more_s: List<&2, A.CypherRelationshipSegment>, +ss: SSL(), +more: List<&2, A.CypherPatternPart>, +wr: List<&2, S.Path>, -w3: WL(), -w2: WL(), eq: {w2 == H.at_rel{S.step{rel, m}} <> w3 : WL()}, eqr: {flat_segs(more_s, ss, H.at_end{} <> flatten(more, wr)) == w3 : WL()}) -> {H.at_rel{S.step{rel, m}} <> flat_segs(more_s, ss, H.at_end{} <> flatten(more, wr)) == w2 : WL()}:
+  %Equal.sym(WL(), flat_segs(more_s, ss, H.at_end{} <> flatten(more, wr)), w3, eqr) : {H.at_rel{S.step{rel, m}} <> _ == w2 : WL()}
+  Equal.sym(WL(), w2, H.at_rel{S.step{rel, m}} <> w3, eq)
