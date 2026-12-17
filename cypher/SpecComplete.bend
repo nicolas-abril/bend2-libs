@@ -404,3 +404,144 @@ def walk_on_go_step(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern
   match iok good:
     case B.both{B.both{+hs, +hr}, _} B.both{+k, B.both{+pl, B.both{+kp, B.both{+ep, +wk}}}}:
       walk_on_go.c(rho, chi, rest, rel, m, ss, fewer, row, late, seen, node, path, walk, w3, r, db, p, g, B.fst(B.DIn(A.CypherRelationshipValue, rel, S.rels_of(db)), B.And<B.DIn(A.CypherNodeValue, m, S.nodes_of(db)), B.And<{S.type_in(T.rel_kinds(rho), S.rel_kind(rel)) == True{} : Bool}, B.And<{S.joins(T.rel_dir(rho), S.rel_from(rel), S.rel_to(rel), PE.node_id(node), S.node_id(m)) == True{} : Bool}, K.AllHold(T.rel_checks(rho, rel), db, r, p)>>>, sm), I.rel_plain(rho, rel, hs, hr), k, pl, kp, ep, wk, full, fit2, T.step_go(False{}, rho, PE.node_id(node), seen, rel, m, row, late, db, p, r, g, I.rel_plain(rho, rel, hs, hr), pl, ah, hu, Unit{}, sm), ih)
+
+# --- The places an item can be given ------------------------------------------------------------------------------
+
+type NodeW<-w: WL(), -chi: A.CypherNodePattern, -rest: IL(), -seen: List<&2, String>, -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
+  node_w{n: A.CypherNodeValue, w2: WL(), eq: {w == H.at_node{n} <> w2 : WL()}, kn: B.DIn(A.CypherNodeValue, n, S.nodes_of(db)), meets: T.NodeMeets(chi, n, db, r, p), fit2: I.Fit(w2, rest, n, [A.cypher_node{n}], seen, Nil{}, db, r, p)}
+
+type EndW<-w: WL(), -name: Maybe<&2, String>, -rest: IL(), -node: A.CypherNodeValue, -path: VL(), -seen: List<&2, String>, -walk: RL(), -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
+  end_w{w2: WL(), eq: {w == H.at_end{} <> w2 : WL()}, named: N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, r), fit2: I.Fit(w2, rest, node, path, seen, walk, db, r, p)}
+
+type RelW<-w: WL(), -rho: A.CypherRelationshipPattern, -chi: A.CypherNodePattern, -rest: IL(), -node: A.CypherNodeValue, -path: VL(), -seen: List<&2, String>, -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
+  rel_w{rel: A.CypherRelationshipValue, m: A.CypherNodeValue, w2: WL(), eq: {w == H.at_rel{S.step{rel, m}} <> w2 : WL()}, hu: {S.has_label(S.rel_id(rel), seen) == False{} : Bool}, named: N.Named(PE.relationship_name(rho), A.cypher_relationship{rel}, r), sm: T.StepMeets(rho, PE.node_id(node), rel, m, db, r, p), meets: T.NodeMeets(chi, m, db, r, p), fit2: I.Fit(w2, rest, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> path, S.rel_id(rel) <> seen, Nil{}, db, r, p)}
+
+type WalkW<-w: WL(), -rho: A.CypherRelationshipPattern, -chi: A.CypherNodePattern, -rest: IL(), -node: A.CypherNodeValue, -path: VL(), -seen: List<&2, String>, -walk: RL(), -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
+  walk_end_w{w2: WL(), eq: {w == H.at_walk{Nil{}} <> w2 : WL()}, me: {PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, walk)) == True{} : Bool}, named: N.Named(PE.relationship_name(rho), A.cypher_list{PE.walk_values(walk, Nil{})}, r), meets: T.NodeMeets(chi, node, db, r, p), fit2: I.Fit(w2, rest, node, path, seen, Nil{}, db, r, p)}
+  walk_on_w{rel: A.CypherRelationshipValue, m: A.CypherNodeValue, ss: List<&2, S.Step>, w3: WL(), eq: {w == H.at_walk{S.step{rel, m} <> ss} <> w3 : WL()}, hu: {S.has_label(S.rel_id(rel), seen) == False{} : Bool}, sm: T.StepMeets(rho, PE.node_id(node), rel, m, db, r, p), fit2: I.Fit(H.at_walk{ss} <> w3, PE.item_walk{rho, chi} <> rest, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> path, S.rel_id(rel) <> seen, rel <> walk, db, r, p)}
+
+def node_view.go(+a: A.CypherNodeValue, +x: WL(), +chi: A.CypherNodePattern, +rest: IL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: B.And<B.DIn(A.CypherNodeValue, a, S.nodes_of(db)), B.And<T.NodeMeets(chi, a, db, r, p), I.Fit(x, rest, a, [A.cypher_node{a}], seen, Nil{}, db, r, p)>>) -> NodeW<H.at_node{a} <> x, chi, rest, seen, db, r, p>:
+  match fi:
+    case B.both{+k, B.both{+mt, +f2}}:
+      node_w{a, x, {==}, k, mt, f2}
+
+def node_view(w: WL(), +chi: A.CypherNodePattern, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: I.Fit(w, PE.item_node{chi} <> rest, node, path, seen, walk, db, r, p)) -> NodeW<w, chi, rest, seen, db, r, p>:
+  match w:
+    case Nil{}:
+      Empty.absurd(NodeW<Nil{}, chi, rest, seen, db, r, p>, fi)
+    case H.at_node{+a} <> +x:
+      node_view.go(a, x, chi, rest, seen, db, r, p, fi)
+    case H.at_rel{S.step{+a, +b}} <> +x:
+      Empty.absurd(NodeW<H.at_rel{S.step{a, b}} <> x, chi, rest, seen, db, r, p>, fi)
+    case H.at_walk{Nil{}} <> +x:
+      Empty.absurd(NodeW<H.at_walk{Nil{}} <> x, chi, rest, seen, db, r, p>, fi)
+    case H.at_walk{S.step{+a, +b} <> +c} <> +x:
+      Empty.absurd(NodeW<H.at_walk{S.step{a, b} <> c} <> x, chi, rest, seen, db, r, p>, fi)
+    case H.at_end{} <> +x:
+      Empty.absurd(NodeW<H.at_end{} <> x, chi, rest, seen, db, r, p>, fi)
+
+def end_view.go(+x: WL(), +name: Maybe<&2, String>, +rest: IL(), +node: A.CypherNodeValue, +path: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: B.And<N.Named(name, A.cypher_path{List.reverse(&2, A.CypherValue, path)}, r), I.Fit(x, rest, node, path, seen, walk, db, r, p)>) -> EndW<H.at_end{} <> x, name, rest, node, path, seen, walk, db, r, p>:
+  match fi:
+    case B.both{+nm, +f2}:
+      end_w{x, {==}, nm, f2}
+
+def end_view(w: WL(), +name: Maybe<&2, String>, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: I.Fit(w, PE.item_end{name} <> rest, node, path, seen, walk, db, r, p)) -> EndW<w, name, rest, node, path, seen, walk, db, r, p>:
+  match w:
+    case Nil{}:
+      Empty.absurd(EndW<Nil{}, name, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_node{+a} <> +x:
+      Empty.absurd(EndW<H.at_node{a} <> x, name, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_rel{S.step{+a, +b}} <> +x:
+      Empty.absurd(EndW<H.at_rel{S.step{a, b}} <> x, name, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_walk{Nil{}} <> +x:
+      Empty.absurd(EndW<H.at_walk{Nil{}} <> x, name, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_walk{S.step{+a, +b} <> +c} <> +x:
+      Empty.absurd(EndW<H.at_walk{S.step{a, b} <> c} <> x, name, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_end{} <> +x:
+      end_view.go(x, name, rest, node, path, seen, walk, db, r, p, fi)
+
+def rel_view.go(+rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +x: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +node: A.CypherNodeValue, +path: VL(), +seen: List<&2, String>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: B.And<{S.has_label(S.rel_id(rel), seen) == False{} : Bool}, B.And<N.Named(PE.relationship_name(rho), A.cypher_relationship{rel}, r), B.And<T.StepMeets(rho, PE.node_id(node), rel, m, db, r, p), B.And<T.NodeMeets(chi, m, db, r, p), I.Fit(x, rest, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> path, S.rel_id(rel) <> seen, Nil{}, db, r, p)>>>>) -> RelW<H.at_rel{S.step{rel, m}} <> x, rho, chi, rest, node, path, seen, db, r, p>:
+  match fi:
+    case B.both{+hu, B.both{+nm, B.both{+sm, B.both{+mt, +f2}}}}:
+      rel_w{rel, m, x, {==}, hu, nm, sm, mt, f2}
+
+def rel_view(w: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: I.Fit(w, PE.item_relationship{rho, chi} <> rest, node, path, seen, walk, db, r, p)) -> RelW<w, rho, chi, rest, node, path, seen, db, r, p>:
+  match w:
+    case Nil{}:
+      Empty.absurd(RelW<Nil{}, rho, chi, rest, node, path, seen, db, r, p>, fi)
+    case H.at_node{+a} <> +x:
+      Empty.absurd(RelW<H.at_node{a} <> x, rho, chi, rest, node, path, seen, db, r, p>, fi)
+    case H.at_rel{S.step{+a, +b}} <> +x:
+      rel_view.go(a, b, x, rho, chi, rest, node, path, seen, db, r, p, fi)
+    case H.at_walk{Nil{}} <> +x:
+      Empty.absurd(RelW<H.at_walk{Nil{}} <> x, rho, chi, rest, node, path, seen, db, r, p>, fi)
+    case H.at_walk{S.step{+a, +b} <> +c} <> +x:
+      Empty.absurd(RelW<H.at_walk{S.step{a, b} <> c} <> x, rho, chi, rest, node, path, seen, db, r, p>, fi)
+    case H.at_end{} <> +x:
+      Empty.absurd(RelW<H.at_end{} <> x, rho, chi, rest, node, path, seen, db, r, p>, fi)
+
+def walk_view.e(+x: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +node: A.CypherNodeValue, +path: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: B.And<{PE.may_end(rho, List.length(&2, A.CypherRelationshipValue, walk)) == True{} : Bool}, B.And<N.Named(PE.relationship_name(rho), A.cypher_list{PE.walk_values(walk, Nil{})}, r), B.And<T.NodeMeets(chi, node, db, r, p), I.Fit(x, rest, node, path, seen, Nil{}, db, r, p)>>>) -> WalkW<H.at_walk{Nil{}} <> x, rho, chi, rest, node, path, seen, walk, db, r, p>:
+  match fi:
+    case B.both{+me, B.both{+nm, B.both{+mt, +f2}}}:
+      walk_end_w{x, {==}, me, nm, mt, f2}
+
+def walk_view.o(+rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +ss: List<&2, S.Step>, +x: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +node: A.CypherNodeValue, +path: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: B.And<{S.has_label(S.rel_id(rel), seen) == False{} : Bool}, B.And<T.StepMeets(rho, PE.node_id(node), rel, m, db, r, p), I.Fit(H.at_walk{ss} <> x, PE.item_walk{rho, chi} <> rest, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> path, S.rel_id(rel) <> seen, rel <> walk, db, r, p)>>) -> WalkW<H.at_walk{S.step{rel, m} <> ss} <> x, rho, chi, rest, node, path, seen, walk, db, r, p>:
+  match fi:
+    case B.both{+hu, B.both{+sm, +f2}}:
+      walk_on_w{rel, m, ss, x, {==}, hu, sm, f2}
+
+# --- A walk that goes on may be longer --------------------------------------------------------------------------
+
+def walk_view(w: WL(), +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +row: S.Row(), +late: PL(), +seen: List<&2, String>, +node: A.CypherNodeValue, +path: VL(), +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: I.Fit(w, PE.item_walk{rho, chi} <> rest, node, path, seen, walk, db, r, p)) -> WalkW<w, rho, chi, rest, node, path, seen, walk, db, r, p>:
+  match w:
+    case Nil{}:
+      Empty.absurd(WalkW<Nil{}, rho, chi, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_node{+a} <> +x:
+      Empty.absurd(WalkW<H.at_node{a} <> x, rho, chi, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_rel{S.step{+a, +b}} <> +x:
+      Empty.absurd(WalkW<H.at_rel{S.step{a, b}} <> x, rho, chi, rest, node, path, seen, walk, db, r, p>, fi)
+    case H.at_walk{Nil{}} <> +x:
+      walk_view.e(x, rho, chi, rest, node, path, seen, walk, db, r, p, fi)
+    case H.at_walk{S.step{+a, +b} <> +c} <> +x:
+      walk_view.o(a, b, c, x, rho, chi, rest, node, path, seen, walk, db, r, p, fi)
+    case H.at_end{} <> +x:
+      Empty.absurd(WalkW<H.at_end{} <> x, rho, chi, rest, node, path, seen, walk, db, r, p>, fi)
+
+def end_grow.b(hi: Maybe<&2, U32>, +n: Nat, h: {PE.at_most(hi, 1n+n) == True{} : Bool}) -> {PE.below(hi, n) == True{} : Bool}:
+  match hi:
+    case None{}:
+      {==}
+    case Some{k}:
+      h
+
+def end_grow(rho: A.CypherRelationshipPattern, +n: Nat, h: {PE.may_end(rho, 1n+n) == True{} : Bool}) -> {PE.may_grow(rho, n) == True{} : Bool}:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, A.range_none{}, _, _}:
+      Empty.absurd({False{} == True{} : Bool}, B.no(h))
+    case A.cypher_relationship_pattern{_, _, _, A.range_exact{+k}, _, _}:
+      B.eq_lt(n, U32.to_nat(k), h)
+    case A.cypher_relationship_pattern{_, _, _, A.range_bounds{+lo, +hi}, _, _}:
+      end_grow.b(hi, n, B.and_r(PE.at_least(lo, 1n+n), PE.at_most(hi, 1n+n), h))
+
+def grow_down.b(hi: Maybe<&2, U32>, +n: Nat, h: {PE.below(hi, 1n+n) == True{} : Bool}) -> {PE.below(hi, n) == True{} : Bool}:
+  match hi:
+    case None{}:
+      {==}
+    case Some{+k}:
+      B.lt_suc_l(n, U32.to_nat(k), h)
+
+def grow_down(rho: A.CypherRelationshipPattern, +n: Nat, h: {PE.may_grow(rho, 1n+n) == True{} : Bool}) -> {PE.may_grow(rho, n) == True{} : Bool}:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, A.range_none{}, _, _}:
+      Empty.absurd({False{} == True{} : Bool}, B.no(h))
+    case A.cypher_relationship_pattern{_, _, _, A.range_exact{+k}, _, _}:
+      B.lt_suc_l(n, U32.to_nat(k), h)
+    case A.cypher_relationship_pattern{_, _, _, A.range_bounds{_, +hi}, _, _}:
+      grow_down.b(hi, n, h)
+
+def grow(ss: List<&2, S.Step>, +rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, +rest: IL(), +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +w3: WL(), +node: A.CypherNodeValue, +path: VL(), +seen: List<&2, String>, +walk: RL(), +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), fi: I.Fit(H.at_walk{S.step{rel, m} <> ss} <> w3, PE.item_walk{rho, chi} <> rest, node, path, seen, walk, db, r, p)) -> {PE.may_grow(rho, List.length(&2, A.CypherRelationshipValue, walk)) == True{} : Bool}:
+  match ss fi:
+    case Nil{} B.both{_, B.both{_, B.both{+me, _}}}:
+      end_grow(rho, List.length(&2, A.CypherRelationshipValue, walk), me)
+    case S.step{+rel2, +m2} <> +more B.both{_, B.both{_, +f2}}:
+      grow_down(rho, List.length(&2, A.CypherRelationshipValue, walk), grow(more, rho, chi, rest, rel2, m2, w3, m, A.cypher_node{m} <> A.cypher_relationship{rel} <> path, S.rel_id(rel) <> seen, rel <> walk, db, r, p, f2))
