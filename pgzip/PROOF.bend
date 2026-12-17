@@ -104,6 +104,7 @@ import ./par/proof/lful3.bend as Lful3
 import ./par/proof/lmt1.bend as Lmt1
 import ./par/proof/lmt2.bend as Lmt2
 import ./par/proof/lmt3.bend as Lmt3
+import ./par/proof/lkh.bend as Lkh
 
 def blocks.ok0(+lo: U32, +o: List<&2, U32>, +bits: List<&2, Bool>, +o2: List<&2, U32>, +rest: List<&2, Bool>, +kd: S.Blocks<o, bits, o2, rest>, +ha: {X.allok(lo, o) == True{} : Bool}) -> {X.allok(lo, o2) == True{} : Bool}:
   Va.blocks.ok(1n+Z.bsz(o, bits, o2, rest, kd), lo, o, bits, o2, rest, kd, ha, Rn.lt.self(Z.bsz(o, bits, o2, rest, kd)))
