@@ -429,6 +429,84 @@ type Matches<-parts: List<&2, A.CypherPatternPart>, -db: R.CypherDatabase, -p: R
     all: @+ws: List<&2, Path> -> @+r: Row() -> @h: Fits(parts, db, p, u, ws, r) -> In(List<&2, Path>, ws, paths_of(fs)),
   }
 
+# --- shortestPath and allShortestPaths ------------------------------------------
+# A part shortestPath(chain) or allShortestPaths(chain) matches like chain does
+# (Matches); then, among the rows (after the clause's WHERE) that agree on the
+# rest of the pattern and whose path has the same two ends, those of least
+# length are kept: all of them for allShortestPaths, the first of them for
+# shortestPath (openCypher 9, "Shortest path": "finding a single shortest path
+# between two nodes", "all shortest paths"). The path is the row's value of
+# the part's name; a part without one is given a name by the clause, and so is
+# every unnamed path and relationship of the pattern, so that two matches that
+# differ anywhere else are two rows.
+
+def path_items(v: Maybe<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match v:
+    case Some{A.cypher_path{items}}:
+      items
+    case _:
+      Nil{}
+
+def path_length(+name: String, +r: Row()) -> Nat:
+  List.length(&2, A.CypherValue, path_items(F.record_get(name, r)))
+
+def first_of(xs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match xs:
+    case Nil{}:
+      None{}
+    case x <> _:
+      Some{x}
+
+def last_of(xs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match xs:
+    case Nil{}:
+      None{}
+    case x <> Nil{}:
+      Some{x}
+    case _ <> rest:
+      last_of(rest)
+
+# two rows are of one group: the same values for others, paths with the same ends
+def SameGroup(+name: String, +others: List<&2, String>, +r: Row(), +q: Row()) -> Type:
+  Same(others, r, q)
+    & {first_of(path_items(F.record_get(name, r))) == first_of(path_items(F.record_get(name, q))) : Maybe<&2, A.CypherValue>}
+    & {last_of(path_items(F.record_get(name, r))) == last_of(path_items(F.record_get(name, q))) : Maybe<&2, A.CypherValue>}
+
+# no row of r's group is shorter
+def Least(+name: String, +others: List<&2, String>, +r: Row(), +every: List<&2, Row()>) -> Type:
+  @+q: Row() -> In(Row(), q, every) -> SameGroup(name, others, r, q) -> {Nat.is_lt(path_length(name, q), path_length(name, r)) == False{} : Bool}
+
+# r is kept: it is least, and for shortestPath no row of its group is kept before it
+def Kept(+name: String, +all: Bool, +others: List<&2, String>, +every: List<&2, Row()>, +kept: List<&2, Row()>, +r: Row()) -> Type:
+  Least(name, others, r, every) & ({all == False{} : Bool} -> @+k: Row() -> In(Row(), k, kept) -> SameGroup(name, others, r, k) -> Empty)
+
+# out is rows, in order, less the rows not kept (every: all the rows; kept:
+# those kept before)
+def Keeps(+name: String, +all: Bool, +others: List<&2, String>, +every: List<&2, Row()>, rows: List<&2, Row()>, +kept: List<&2, Row()>, out: List<&2, Row()>) -> Type:
+  match rows out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +r <> rest Nil{}:
+      (Kept(name, all, others, every, kept, r) -> Empty) & Keeps(name, all, others, every, rest, kept, Nil{})
+    case +r <> rest +q <> +more:
+      Either<&1, &1, {r == q : Row()} & Kept(name, all, others, every, kept, r) & Keeps(name, all, others, every, rest, r <> kept, more), (Kept(name, all, others, every, kept, r) -> Empty) & Keeps(name, all, others, every, rest, kept, q <> more)>
+
+# a shortestPath part, by its path's name and the names of the rest of the
+# pattern and of its nodes
+type ShortestPart is Data:
+  shortest_part{name: String, all: Bool, others: List<&2, String>}
+
+# the parts' shortestPath conditions apply in turn, each to the rows the
+# ones before leave
+def KeepsAll(specs: List<&2, ShortestPart>, +rows: List<&2, Row()>, out: List<&2, Row()>) -> Type:
+  match specs:
+    case Nil{}:
+      {rows == out : List<&2, Row()>}
+    case shortest_part{+name, +all, +others} <> rest:
+      Sigma<&1, &1, List<&2, Row()>, mid => Keeps(name, all, others, rows, rows, Nil{}, mid) & KeepsAll(rest, mid, out)>
+
 # --- What a graph and a row are ---------------------------------------
 
 def nodes_ids(nodes: List<&2, A.CypherNodeValue>) -> List<&2, String>:
