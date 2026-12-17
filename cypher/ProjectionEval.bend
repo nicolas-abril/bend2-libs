@@ -529,7 +529,7 @@ def projection_where_check(
     case None{}:
       R.eval_ok{True{}}
     case Some{expr}:
-      projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params))
+      projection_where_check_result(PX.eval_expression_with(~hook, expr, db, env, params))
 
 def projection_eval_item(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,

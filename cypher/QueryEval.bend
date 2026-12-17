@@ -149,7 +149,7 @@ def filter_where_rows_go(
       R.eval_bind(
         A.CypherValue,
         List<&2, List<&2, R.CypherBinding>>,
-        PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params),
+        PX.eval_expression_with(~hook, expr, db, env, params),
         value => filter_where_rows_go(~hook, Some{expr}, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
       )
 

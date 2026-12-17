@@ -147,6 +147,16 @@ for name, k, sf, call, extra in UNARY:
       {call}
 ''')
 
+
+# IS NULL's second operand (a filler) has a value too
+o.append(f'''def filler(s: {MV}, sr: {MV}, -f: A.CypherValue -> {MV}, -got: {EV}, h: {claim('got', 'F.on1(s, f)')}) -> {claim('got', 'F.on1(F.only_first(s, sr), f)')}:
+  match sr:
+    case None{{}}:
+      {{==}}
+    case Some{{v}}:
+      h
+''')
+
 # --- two operands ---------------------------------------------------------------------------
 o.append('''# --- two operands -------------------------------------------------------------------------
 
@@ -420,12 +430,49 @@ def Claim(+items: Bool, +e: A.CypherExpr, +acc: List<&2, A.CypherValue>, +accm: 
         case A.expr_list{{+xs}}:
           {claim('E.eval_go(A.expr_list{xs}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)', 'list_onto(acc, F.v_cons(sl, F.sem(A.expr_list{xs}, db, u)))')}
         case A.expr_function{{+name, +xs, +distinct}}:
-          {claim('E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)', 'F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(sl, F.sem_go(A.expr_function{name, xs, distinct}, True{}, db, u))))')}
+          {claim('E.eval_go(A.expr_function{name, xs, distinct}, 1n, Nil{}, E.eval_items{acc, last}, db, u, p)', 'F.fn_of(name, distinct, db, list_onto(acc, F.v_cons(sl, F.sem_go(A.expr_function{name, xs, distinct}, True{}, db, u, None{}))))')}
         case A.expr_map{{+xs}}:
           {claim('E.eval_go(A.expr_map{xs}, 1n, Nil{}, E.eval_entries{accm, key, last}, db, u, p)', 'map_onto(accm, F.v_put(key, sl, F.sem(A.expr_map{xs}, db, u)))')}
         case _:
           {{0n == 0n : Nat}}
 ''')
+
+
+# --- CASE without an input -------------------------------------------------------------------
+o.append(f'''# --- CASE without an input -------------------------------------------------------------
+
+# a branch: its condition's result, then its own or the other branches'
+def branch(c: {EV}, t: {EV}, r: {EV}) -> {EV}:
+  R.eval_bind(A.CypherValue, A.CypherValue, c, +v => R.eval_bind(Bool, A.CypherValue, E.case_matches(None{{}}, v), m => E.case_next(m, _ => t, _ => r)))
+
+# a CASE without an input is walked as it is evaluated from its start
+def case_mode(+db: R.CypherDatabase, +u: {ENV}, +p: {ENV}, branches: List<&2, A.CypherCaseBranch>, fallback: Maybe<&2, A.CypherExpr>) -> {{go(db, u, p, A.expr_case{{None{{}}, branches, fallback}}) == E.eval_go(A.expr_case{{None{{}}, branches, fallback}}, 1n, Nil{{}}, E.eval_case{{None{{}}}}, db, u, p) : {EV}}}:
+  match branches:
+    case Nil{{}}:
+      match fallback:
+        case None{{}}:
+          {{==}}
+        case Some{{other}}:
+          {{==}}
+    case A.cypher_case_branch{{unused, when, then}} <> rest:
+      {{==}}
+
+def branch_ok({CTX}, +when: A.CypherExpr, +then: A.CypherExpr, +r: {EV}, sc: {MV}, st: {MV}, sr: {MV}, {hyp('hwhen', 'when', 'sc').replace('+', '', 1)}, {hyp('hthen', 'then', 'st').replace('+', '', 1)}, hr: {claim('r', 'sr')}) -> {claim('branch(go(db, u, p, when), go(db, u, p, then), r)', 'F.case_of(sc, st, sr)')}:
+  match sc:
+    case None{{}}:
+      {{==}}
+''' + ''.join(f"""    case Some{{{pa}}}:
+      match st:
+        case None{{}}:
+          {{==}}
+        case Some{{+t}}:
+          match sr:
+            case None{{}}:
+              {{==}}
+            case Some{{+w}}:
+""" + (f"""              {to_ok('when', ta)} : {claim('branch(_, go(db, u, p, then), r)', f'F.case_of(Some{{{ta}}}, Some{{t}}, Some{{w}})')}
+              {'hthen' if 'True' in ta else 'hr'}
+""" if ta in ('A.cypher_bool{True{}}', 'A.cypher_bool{False{}}', 'A.cypher_null{}') else '              {==}\n') for pa, ta in pats('x')))
 
 
 # --- sound_go -------------------------------------------------------------------------------
@@ -455,7 +502,8 @@ for op_ in binops:
     if op_ in [x[0] for x in BIN]:
         leaf = f"{op_}_ok(db, u, p, left, right, F.sem(left, db, u), F.sem(right, db, u), {REC('left')}, {REC('right')})"
     elif op_ in ('is_null', 'is_not_null'):
-        leaf = f"{op_}_ok(db, u, p, left, F.sem(left, db, u), {REC('left')})"
+        neg = 'False{}' if op_ == 'is_null' else 'True{}'
+        leaf = f"filler(F.sem(left, db, u), F.sem(right, db, u), v => F.v_is_null({neg}, v), go(db, u, p, A.expr_binary{{A.binary_{op_}{{}}, left, right}}), {op_}_ok(db, u, p, left, F.sem(left, db, u), {REC('left')}))"
     else:
         leaf = '{==}'
     b += mode('          ', leaf)
@@ -482,7 +530,7 @@ def first_item(kind):
         ih = f"sound_go({rest_e}, True{{}}, Nil{{}}, Nil{{}}, \"\", go(db, u, p, item), F.sem(item, db, u), {REC('item')}, db, u, p)"
     elif kind == 'fn':
         rest_e = 'A.expr_function{name, rest, distinct}'
-        sr, st = 'F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u)', 'E.eval_items{Nil{}, go(db, u, p, item)}'
+        sr, st = 'F.sem_go(A.expr_function{name, rest, distinct}, True{}, db, u, None{})', 'E.eval_items{Nil{}, go(db, u, p, item)}'
         ctx = 'F.fn_of(name, distinct, db, _)'
         nil = 'list_onto_nil(F.v_cons(F.sem(item, db, u), %s))' % sr
         ih = f"sound_go({rest_e}, True{{}}, Nil{{}}, Nil{{}}, \"\", go(db, u, p, item), F.sem(item, db, u), {REC('item')}, db, u, p)"
@@ -506,7 +554,7 @@ def items_true(kind):
         if kind == 'list':
             return f'list_onto(acc, F.v_cons({s_}, F.sem(A.expr_list{{{xs}}}, db, u)))'
         if kind == 'fn':
-            return f'F.fn_of(name, distinct, db, list_onto(acc, F.v_cons({s_}, F.sem_go(A.expr_function{{name, {xs}, distinct}}, True{{}}, db, u))))'
+            return f'F.fn_of(name, distinct, db, list_onto(acc, F.v_cons({s_}, F.sem_go(A.expr_function{{name, {xs}, distinct}}, True{{}}, db, u, None{{}}))))'
         return f'map_onto(accm, F.v_put(key, {s_}, F.sem(A.expr_map{{{xs}}}, db, u)))'
 
     def lhs(xs, last_):
@@ -537,7 +585,7 @@ def items_true(kind):
         xs = 'item <> rest'
         nxt = 'E.eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, E.eval_items{v <> acc, go(db, u, p, item)}, db, u, p)'
         ih = f"sound_go(A.expr_function{{name, rest, distinct}}, True{{}}, v <> acc, Nil{{}}, \"\", go(db, u, p, item), F.sem(item, db, u), {REC('item')}, db, u, p)"
-        fin = f"fn_cons_onto(name, distinct, db, acc, v, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{{name, rest, distinct}}, True{{}}, db, u)), {nxt}, {ih})"
+        fin = f"fn_cons_onto(name, distinct, db, acc, v, F.v_cons(F.sem(item, db, u), F.sem_go(A.expr_function{{name, rest, distinct}}, True{{}}, db, u, None{{}})), {nxt}, {ih})"
     cons = f"match sl:\n  case None{{}}:\n    {{==}}\n  case Some{{+v}}:\n    {rw(xs)}\n    {fin}\n"
     return nil, cons
 
@@ -554,6 +602,24 @@ body['expr_list'] = walk('list')
 body['expr_function'] = walk('fn')
 body['expr_map'] = walk('map')
 
+b = """      match input:
+        case Some{x}:
+""" + mode('          ', '{==}') + """        case None{}:
+          match branches:
+            case Nil{}:
+              match fallback:
+                case None{}:
+""" + mode('                  ', '{==}') + """                case Some{+other}:
+""" + mode('                  ', REC('other')) + """            case A.cypher_case_branch{copy, +when, +then} <> +rest:
+              match copy:
+                case Some{x}:
+""" + mode('                  ', '{==}') + """                case None{}:
+"""
+REST = 'A.expr_case{None{}, rest, fallback}'
+b += mode('                  ', f"""%case_mode(db, u, p, rest, fallback) : {claim('branch(go(db, u, p, when), go(db, u, p, then), _)', f'F.case_of(F.sem(when, db, u), F.sem(then, db, u), F.sem({REST}, db, u))')}
+branch_ok(db, u, p, when, then, go(db, u, p, {REST}), F.sem(when, db, u), F.sem(then, db, u), F.sem({REST}, db, u), {REC('when')}, {REC('then')}, {REC(REST)})""")
+body['expr_case'] = b
+
 exprs = [('expr_literal', ['value']), ('expr_variable', ['name']), ('expr_parameter', ['name']), ('expr_property', ['base', 'name']),
          ('expr_label_test', ['base', 'label']), ('expr_index', ['base', 'index']), ('expr_slice', ['base', 'start', 'stop', 'step']),
          ('expr_unary', ['op', 'arg']), ('expr_binary', ['op', 'left', 'right']), ('expr_function', ['name', 'xs', 'distinct']),
@@ -563,7 +629,7 @@ exprs = [('expr_literal', ['value']), ('expr_variable', ['name']), ('expr_parame
          ('expr_exists', ['pattern']), ('expr_exists_subquery', ['tokens']), ('expr_count_subquery', ['tokens']),
          ('expr_pattern_comprehension', ['variable', 'pattern', 'where_expr', 'projection']),
          ('expr_reduce', ['accumulator', 'init', 'variable', 'list', 'expression'])]
-plus = {'expr_index': ['base', 'index'], 'expr_slice': ['base'], 'expr_function': ['name', 'distinct'],
+plus = {'expr_case': ['fallback'], 'expr_index': ['base', 'index'], 'expr_slice': ['base'], 'expr_function': ['name', 'distinct'],
         'expr_variable': ['name'], 'expr_unary': ['arg'], 'expr_binary': ['left', 'right'], 'expr_property': ['base', 'name']}
 s = f'''# --- every expression ------------------------------------------------------------------
 

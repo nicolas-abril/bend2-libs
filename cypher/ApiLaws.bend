@@ -98,3 +98,24 @@ law api_quantifier_where_patterns_combine:
 
 def api_quantifier_where_patterns_combine():
   {==}
+
+# A pattern tested outside a WHERE: an operand of NOT or AND, a CASE's
+# condition, inside a reduce. Where its value would be read it is refused.
+
+law api_pattern_is_a_test_wherever_it_is_tested:
+  {RS.show_eval_result(Cypher.run_query("CREATE (a:P {name: 'Ada'}), (b:P {name: 'Bob'}), (a)-[:K]->(b) WITH 1 AS one MATCH (n:P) WITH n ORDER BY n.name RETURN n.name AS n, NOT (n)-->() AS a, (n)-->() AND true AS b, CASE WHEN (n)-->() THEN 1 ELSE 0 END AS c, reduce(s = false, x IN [n] | s OR (x)-->()) AS d", R.empty_database(), Nil{})) == "n | a | b | c | d\n['Ada', false, true, 1, true]\n['Bob', true, false, 0, false]" : String}
+
+def api_pattern_is_a_test_wherever_it_is_tested():
+  {==}
+
+law api_pattern_has_no_value:
+  {[
+    Cypher.run_query("MATCH (n) RETURN CASE n WHEN (n)-->() THEN 1 END AS x", R.empty_database(), Nil{}),
+    Cypher.run_query("MATCH (n) WHERE (n)-->() = true RETURN n", R.empty_database(), Nil{}),
+  ] == [
+    R.eval_error{R.runtime_semantic_error{"SyntaxError", "UnexpectedSyntax"}},
+    R.eval_error{R.runtime_semantic_error{"SyntaxError", "UnexpectedSyntax"}},
+  ] : List<&2, R.CypherEval<QE.CypherQueryResult>>}
+
+def api_pattern_has_no_value():
+  {==}
