@@ -14,6 +14,9 @@ import ./Outcome.bend as O
 import ./Formal.bend as F
 import ./FormalEq.bend as FQ
 import ./FormalIndex.bend as FI
+import ./FormalOrder.bend as FO
+import ./FormalStrings.bend as FS
+import ./FormalArith.bend as FA
 import ./FormalEqProof.bend as PQ
 import ./FormalOrderProof.bend as PO
 import ./FormalArithProof.bend as PA
@@ -2523,6 +2526,32 @@ def walk_kept(
     case True{} O.fails{c} R.eval_ok{w}:
       clash(O.Right(glue(acc, kept, O.fails{c}), F(E.loop_where(True{}, R.eval_ok{w}, _ => E.loop_keep(gp)))), w, c, hw)
 
+def written_ok(m: Maybe<&2, A.CypherExpr>) -> {F.written(m) == E.is_given(m) : Bool}:
+  match m:
+    case None{}:
+      {==}
+    case Some{_}:
+      {==}
+
+# the same, the evaluator's test whether the WHERE is written (E.is_given)
+def walk_where(
+  +w: Maybe<&2, A.CypherExpr>,
+  sw: O.Outcome,
+  gw: R.CypherEval<A.CypherValue>,
+  hw: O.Right(sw, gw),
+  sp: O.Outcome,
+  gp: R.CypherEval<A.CypherValue>,
+  hp: O.Right(sp, gp),
+  +sr: O.Outcome,
+  +acc: List<&2, A.CypherValue>,
+  +kept: Maybe<&2, A.CypherValue>,
+  F: R.CypherEval<Maybe<&2, A.CypherValue>> -> R.CypherEval<A.CypherValue>,
+  ferr: @e: R.CypherRuntimeError -> {F(R.eval_error{e}) == R.eval_error{e} : R.CypherEval<A.CypherValue>},
+  ih: @k: Maybe<&2, A.CypherValue> -> O.Right(glue(E.loop_push(kept, acc), k, sr), F(R.eval_ok{k}))
+) -> O.Right(glue(acc, kept, F.kept(F.condition(F.written(w), sw), sp, sr)), F(E.loop_where(E.is_given(w), gw, _ => E.loop_keep(gp)))):
+  %written_ok(w) : O.Right(glue(acc, kept, F.kept(F.condition(F.written(w), sw), sp, sr)), F(E.loop_where(_, gw, _ => E.loop_keep(gp))))
+  walk_kept(F.written(w), sw, gw, hw, sp, gp, hp, sr, acc, kept, F, ferr, ih)
+
 # a reduce's row
 def walk_reduce(
   o: O.Outcome,
@@ -3170,3 +3199,1782 @@ def equal_branch(m: Maybe<&2, FQ.Truth>, +x: Maybe<&2, Bool>, h: PQ.Agree(m, x),
 
 def eq_branch(+v: A.CypherValue, +w: A.CypherValue, st: O.Outcome, gt: R.CypherEval<A.CypherValue>, ht: O.Right(st, gt), sr: O.Outcome, gr: R.CypherEval<A.CypherValue>, hr: O.Right(sr, gr)) -> O.Right(O.on(FQ.v_eq(v, w), c => F.branch(c, st, sr)), R.eval_bind(Bool, A.CypherValue, E.case_matches(E.eval_case{v}, w), matches => E.case_next(matches, _ => gt, _ => gr))):
   equal_branch(FQ.eq3(v, w), E.ternary_eq(v, w), PQ.eq3_ok(v, w), st, gt, ht, sr, gr, hr)
+
+# --- The expression recursion ------------------------------------------------------
+
+# a walk's rest, after an error: the error
+def list_err(~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, rest: List<&2, A.CypherExpr>, +acc: List<&2, A.CypherValue>, +e: R.CypherRuntimeError, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> {E.eval_go(~ask, Some{A.expr_list{rest}}, 0n, Nil{}, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case _ <> _:
+      {==}
+
+def call_err(~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +name: String, rest: List<&2, A.CypherExpr>, +distinct: Bool, +acc: List<&2, A.CypherValue>, +e: R.CypherRuntimeError, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> {E.eval_go(~ask, Some{A.expr_function{name, rest, distinct}}, 0n, Nil{}, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case _ <> _:
+      {==}
+
+def map_err(~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, rest: List<&2, A.CypherMapEntryExpr>, +acc: List<&2, A.CypherValue>, +e: R.CypherRuntimeError, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> {E.eval_go(~ask, Some{A.expr_map{rest}}, 0n, Nil{}, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case A.cypher_map_entry_expr{_, _} <> _:
+      {==}
+
+def RowsErr(~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, m: A.CypherExpr, +rows: List<&2, List<&2, R.CypherBinding>>, +acc: List<&2, A.CypherValue>, +e: R.CypherRuntimeError, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> Type:
+  match m:
+    case A.expr_list_comprehension{+x, +list, +where_expr, +projection}:
+      {E.eval_go(~ask, Some{A.expr_list_comprehension{x, list, where_expr, projection}}, 0n, rows, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}
+    case A.expr_pattern_comprehension{+x, +pattern, +where_expr, +projection}:
+      {E.eval_go(~ask, Some{A.expr_pattern_comprehension{x, pattern, where_expr, projection}}, 0n, rows, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}
+    case A.expr_quantifier{+kind, +x, +list, +where_expr}:
+      {E.eval_go(~ask, Some{A.expr_quantifier{kind, x, list, where_expr}}, 0n, rows, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}
+    case A.expr_reduce{+a, +init, +x, +list, +body}:
+      {E.eval_go(~ask, Some{A.expr_reduce{a, init, x, list, body}}, 0n, rows, E.eval_loop{acc, R.eval_error{e}}, db, u, params) == R.eval_error{e} : R.CypherEval<A.CypherValue>}
+    case _:
+      Unit
+
+def rows_err(~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +m: A.CypherExpr, rows: List<&2, List<&2, R.CypherBinding>>, +acc: List<&2, A.CypherValue>, +e: R.CypherRuntimeError, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> RowsErr(~ask, m, rows, acc, e, db, u, params):
+  # gen: rows_err_cases
+  match m rows:
+    case A.expr_list_comprehension{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_list_comprehension{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_pattern_comprehension{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_pattern_comprehension{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_quantifier{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_quantifier{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_reduce{_, _, _, _, _} Nil{}:
+      {==}
+    case A.expr_reduce{_, _, _, _, _} _ <> _:
+      {==}
+    case A.expr_literal{_} _:
+      Unit{}
+    case A.expr_variable{_} _:
+      Unit{}
+    case A.expr_parameter{_} _:
+      Unit{}
+    case A.expr_property{_, _} _:
+      Unit{}
+    case A.expr_label_test{_, _} _:
+      Unit{}
+    case A.expr_index{_, _} _:
+      Unit{}
+    case A.expr_slice{_, _, _, _} _:
+      Unit{}
+    case A.expr_unary{_, _} _:
+      Unit{}
+    case A.expr_binary{_, _, _} _:
+      Unit{}
+    case A.expr_function{_, _, _} _:
+      Unit{}
+    case A.expr_case{_, _, _} _:
+      Unit{}
+    case A.expr_list{_} _:
+      Unit{}
+    case A.expr_map{_} _:
+      Unit{}
+    case A.expr_pattern{_} _:
+      Unit{}
+    case A.expr_count_star{} _:
+      Unit{}
+    case A.expr_star{} _:
+      Unit{}
+    case A.expr_all{} _:
+      Unit{}
+    case A.expr_exists{_} _:
+      Unit{}
+    case A.expr_exists_subquery{_} _:
+      Unit{}
+    case A.expr_count_subquery{_} _:
+      Unit{}
+  # end
+
+# The claims of the recursion: what the evaluator answers, by its mode
+def Loop(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  m: Maybe<&2, A.CypherExpr>,
+  last: R.CypherEval<Maybe<&2, A.CypherValue>>,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +so_far: A.CypherValue,
+  +acc: List<&2, A.CypherValue>,
+  +db: R.CypherDatabase,
+  +u: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> Type:
+  # gen: loop_claim
+  match m last:
+    case None{} _:
+      Unit
+    case Some{A.expr_list{+items}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_list{items}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_list{items}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_list{items}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_map{+items}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_map{items}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_map{items}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_map{items}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_function{+name, +args, +distinct}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_function{name, args, distinct}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_function{name, args, distinct}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_function{name, args, distinct}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_list_comprehension{+x, +list, +where_expr, +projection}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_list_comprehension{x, list, where_expr, projection}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_list_comprehension{x, list, where_expr, projection}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_list_comprehension{x, list, where_expr, projection}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_pattern_comprehension{+x, +pattern, +where_expr, +projection}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_pattern_comprehension{x, pattern, where_expr, projection}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_pattern_comprehension{x, pattern, where_expr, projection}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_pattern_comprehension{x, pattern, where_expr, projection}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_quantifier{+kind, +x, +list, +where_expr}} R.eval_ok{+kept}:
+      O.Right(glue(acc, kept, F.meaning_of(~ask, Some{A.expr_quantifier{kind, x, list, where_expr}}, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, Some{A.expr_quantifier{kind, x, list, where_expr}}, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))
+    case Some{A.expr_quantifier{kind, x, list, where_expr}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_reduce{+a, +init, +x, +list, +e}} R.eval_ok{Some{+v}}:
+      O.Right(F.meaning_of(~ask, Some{A.expr_reduce{a, init, x, list, e}}, 0n, rows, v, db, u, params), E.eval_go(~ask, Some{A.expr_reduce{a, init, x, list, e}}, 0n, rows, E.eval_loop{acc, R.eval_ok{Some{v}}}, db, u, params))
+    case Some{A.expr_reduce{_, _, _, _, _}} R.eval_ok{None{}}:
+      Unit
+    case Some{A.expr_reduce{_, _, _, _, _}} R.eval_error{_}:
+      Unit
+    case Some{A.expr_literal{_}} _:
+      Unit
+    case Some{A.expr_variable{_}} _:
+      Unit
+    case Some{A.expr_parameter{_}} _:
+      Unit
+    case Some{A.expr_property{_, _}} _:
+      Unit
+    case Some{A.expr_label_test{_, _}} _:
+      Unit
+    case Some{A.expr_index{_, _}} _:
+      Unit
+    case Some{A.expr_slice{_, _, _, _}} _:
+      Unit
+    case Some{A.expr_unary{_, _}} _:
+      Unit
+    case Some{A.expr_binary{_, _, _}} _:
+      Unit
+    case Some{A.expr_case{_, _, _}} _:
+      Unit
+    case Some{A.expr_pattern{_}} _:
+      Unit
+    case Some{A.expr_count_star{}} _:
+      Unit
+    case Some{A.expr_star{}} _:
+      Unit
+    case Some{A.expr_all{}} _:
+      Unit
+    case Some{A.expr_exists{_}} _:
+      Unit
+    case Some{A.expr_exists_subquery{_}} _:
+      Unit
+    case Some{A.expr_count_subquery{_}} _:
+      Unit
+  # end
+
+def CaseClaim(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  m: Maybe<&2, A.CypherExpr>,
+  +v: A.CypherValue,
+  +db: R.CypherDatabase,
+  +u: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> Type:
+  match m:
+    case Some{A.expr_case{Some{+i}, +branches, +fallback}}:
+      {F.meaning_of(~ask, Some{i}, 1n, Nil{}, A.cypher_null{}, db, u, params) == O.gives{v} : O.Outcome} -> O.Right(F.meaning_of(~ask, Some{A.expr_case{Some{i}, branches, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_case{Some{i}, branches, fallback}}, 0n, Nil{}, E.eval_case{v}, db, u, params))
+    case _:
+      Unit
+
+def Claim(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  +m: Maybe<&2, A.CypherExpr>,
+  part: Nat,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +so_far: A.CypherValue,
+  mode: E.CypherEvalMode,
+  +db: R.CypherDatabase,
+  +u: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> Type:
+  match part mode:
+    case 1n E.eval_expr{}:
+      O.Right(F.meaning_of(~ask, m, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, m, 1n, Nil{}, E.eval_expr{}, db, u, params))
+    case 0n E.eval_loop{acc, last}:
+      Loop(~ask, m, last, rows, so_far, acc, db, u, params)
+    case 0n E.eval_case{v}:
+      CaseClaim(~ask, m, v, db, u, params)
+    case _ _:
+      Unit
+
+# the value of a CASE's input, in a CASE's claim
+# f of a value, k of the evaluator's, knowing which value it is
+def on_right_eq(
+  o: O.Outcome,
+  g: R.CypherEval<A.CypherValue>,
+  h: O.Right(o, g),
+  f: A.CypherValue -> O.Outcome,
+  k: A.CypherValue -> R.CypherEval<A.CypherValue>,
+  hf: @v: A.CypherValue -> {o == O.gives{v} : O.Outcome} -> O.Right(f(v), k(v))
+) -> O.Right(O.on(o, f), R.eval_bind(A.CypherValue, A.CypherValue, g, k)):
+  match o g:
+    case O.undefined{} _:
+      Unit{}
+    case O.gives{+v} _:
+      %Equal.sym(R.CypherEval<A.CypherValue>, g, R.eval_ok{v}, h) : O.Right(f(v), R.eval_bind(A.CypherValue, A.CypherValue, _, k))
+      hf(v, {==})
+    case O.fails{c} R.eval_error{e}:
+      h
+    case O.fails{c} R.eval_ok{w}:
+      clash(O.Right(O.fails{c}, k(w)), w, c, h)
+
+def case_in(+o: O.Outcome, +v: A.CypherValue, +hv: {o == O.gives{v} : O.Outcome}, f: A.CypherValue -> O.Outcome, g: R.CypherEval<A.CypherValue>, h: O.Right(O.on(o, f), g)) -> O.Right(f(v), g):
+  %hv : O.Right(O.on(_, f), g)
+  h
+
+def pattern_ok(args: List<&2, A.CypherExpr>) -> {E.pattern_argument(args) == F.pattern_in(args) : Maybe<&2, A.CypherPattern>}:
+  # gen: pattern_ok_cases
+  match args:
+    case Nil{}:
+      {==}
+    case _ <> _ <> _:
+      {==}
+    case [A.expr_literal{_}]:
+      {==}
+    case [A.expr_variable{_}]:
+      {==}
+    case [A.expr_parameter{_}]:
+      {==}
+    case [A.expr_property{_, _}]:
+      {==}
+    case [A.expr_label_test{_, _}]:
+      {==}
+    case [A.expr_index{_, _}]:
+      {==}
+    case [A.expr_slice{_, _, _, _}]:
+      {==}
+    case [A.expr_unary{_, _}]:
+      {==}
+    case [A.expr_binary{_, _, _}]:
+      {==}
+    case [A.expr_function{_, _, _}]:
+      {==}
+    case [A.expr_case{_, _, _}]:
+      {==}
+    case [A.expr_list{_}]:
+      {==}
+    case [A.expr_map{_}]:
+      {==}
+    case [A.expr_list_comprehension{_, _, _, _}]:
+      {==}
+    case [A.expr_pattern{_}]:
+      {==}
+    case [A.expr_count_star{}]:
+      {==}
+    case [A.expr_star{}]:
+      {==}
+    case [A.expr_all{}]:
+      {==}
+    case [A.expr_quantifier{_, _, _, _}]:
+      {==}
+    case [A.expr_exists{_}]:
+      {==}
+    case [A.expr_exists_subquery{_}]:
+      {==}
+    case [A.expr_count_subquery{_}]:
+      {==}
+    case [A.expr_pattern_comprehension{_, _, _, _}]:
+      {==}
+    case [A.expr_reduce{_, _, _, _, _}]:
+      {==}
+  # end
+
+def right_go(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  m: Maybe<&2, A.CypherExpr>,
+  +part: Nat,
+  +rows: List<&2, List<&2, R.CypherBinding>>,
+  +so_far: A.CypherValue,
+  +mode: E.CypherEvalMode,
+  +db: R.CypherDatabase,
+  +u: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> Claim(~ask, m, part, rows, so_far, mode, db, u, params):
+  # gen: main_cases
+  match m part rows mode:
+    case None{} 0n _ E.eval_expr{}:
+      Unit{}
+    case None{} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case None{} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case None{} 0n _ E.eval_case{v}:
+      Unit{}
+    case None{} 1n _ E.eval_expr{}:
+      {==}
+    case None{} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case None{} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case None{} 1n _ E.eval_case{v}:
+      Unit{}
+    case None{} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case None{} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case None{} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case None{} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n _ E.eval_expr{}:
+      {==}
+    case Some{A.expr_literal{+value}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_literal{+value}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n _ E.eval_expr{}:
+      variable_right(name, u)
+    case Some{A.expr_variable{+name}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_variable{+name}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n _ E.eval_expr{}:
+      parameter_right(name, params)
+    case Some{A.expr_parameter{+name}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_parameter{+name}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.v_key(v, k), +value => E.property_value(value, k), +v => key_right(v, k))
+    case Some{A.expr_property{+base, +k}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_property{+base, +k}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.v_label(v, label), +value => E.apply_label_test(value, label), +v => label_right(v, label))
+    case Some{A.expr_label_test{+base, +label}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_label_test{+base, +label}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => O.on(F.meaning_of(~ask, Some{index}, 1n, Nil{}, A.cypher_null{}, db, u, params), +i => F.v_element(v, i)), +base_value => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{index}, 1n, Nil{}, E.eval_expr{}, db, u, params), +index_value => E.apply_index(index_value, base_value)), +v => on_right(F.meaning_of(~ask, Some{index}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{index}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{index}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +i => F.v_element(v, i), +index_value => E.apply_index(index_value, v), +i => element_right(v, i)))
+    case Some{A.expr_index{+base, +index}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_index{+base, +index}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, +start, +stop, Some{+step}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +i => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j))), +b => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(b, s, t, p)))), +v => bound_right(False{}, F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, None{}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +i => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, s, t, p))), +i => bound_right(False{}, F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, None{}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +j => FI.v_slice(v, i, j), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, PI.bound_of(i), t, p)), +j => PI.slice_right(v, i, j))))
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, None{}, None{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +i => F.on_bound(F.written(Some{stop}), F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j))), +b => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{stop}), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(b, s, t, p)))), +v => bound_right(False{}, F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, None{}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +i => F.on_bound(F.written(Some{stop}), F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{stop}), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, s, t, p))), +i => bound_right(True{}, F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +j => FI.v_slice(v, i, j), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, PI.bound_of(i), t, p)), +j => PI.slice_right(v, i, j))))
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, None{}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.on_bound(F.written(Some{start}), F.meaning_of(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, db, u, params), +i => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j))), +b => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{start}), E.eval_go(~ask, Some{start}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(b, s, t, p)))), +v => bound_right(True{}, F.meaning_of(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{start}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +i => F.on_bound(F.written(None{}), F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, s, t, p))), +i => bound_right(False{}, F.meaning_of(~ask, None{}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, None{}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +j => FI.v_slice(v, i, j), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, PI.bound_of(i), t, p)), +j => PI.slice_right(v, i, j))))
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, None{}, None{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{base}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{base}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.on_bound(F.written(Some{start}), F.meaning_of(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, db, u, params), +i => F.on_bound(F.written(Some{stop}), F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j))), +b => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{start}), E.eval_go(~ask, Some{start}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{stop}), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(b, s, t, p)))), +v => bound_right(True{}, F.meaning_of(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{start}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{start}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +i => F.on_bound(F.written(Some{stop}), F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), +j => FI.v_slice(v, i, j)), +s => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(Some{stop}), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, s, t, p))), +i => bound_right(True{}, F.meaning_of(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{stop}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{stop}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +j => FI.v_slice(v, i, j), +t => R.eval_bind(E.CypherSliceBound, A.CypherValue, E.slice_bound_given(E.is_given(None{}), E.eval_go(~ask, None{}, 1n, Nil{}, E.eval_expr{}, db, u, params)), +p => E.finish_slice_bound(v, PI.bound_of(i), t, p)), +j => PI.slice_right(v, i, j))))
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_slice{+base, Some{+start}, Some{+stop}, None{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{arg}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{arg}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{arg}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => F.v_unary(op, v), +value => E.apply_unary(op, value), +v => unary_right(op, v))
+    case Some{A.expr_unary{+op, +arg}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_unary{+op, +arg}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n _ E.eval_expr{}:
+      or_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params))
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_or{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_xor{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_xor{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => F.v_xor(a, y), +rv => E.apply_binary(A.binary_xor{}, a, rv), +y => xor_right(a, y)))
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_xor{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n _ E.eval_expr{}:
+      and_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params))
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_and{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_eq{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_eq{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FQ.v_eq(a, y), +rv => E.apply_binary(A.binary_eq{}, a, rv), +y => PQ.eq_right(a, y)))
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_eq{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_neq{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_neq{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FQ.v_neq(a, y), +rv => E.apply_binary(A.binary_neq{}, a, rv), +y => PQ.neq_right(a, y)))
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_neq{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_lt{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_lt{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FO.v_lt(a, y), +rv => E.apply_binary(A.binary_lt{}, a, rv), +y => PO.lt_right(a, y)))
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_lt{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_le{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_le{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FO.v_le(a, y), +rv => E.apply_binary(A.binary_le{}, a, rv), +y => PO.le_right(a, y)))
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_le{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_gt{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_gt{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FO.v_gt(a, y), +rv => E.apply_binary(A.binary_gt{}, a, rv), +y => PO.gt_right(a, y)))
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_gt{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_ge{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_ge{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FO.v_ge(a, y), +rv => E.apply_binary(A.binary_ge{}, a, rv), +y => PO.ge_right(a, y)))
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ge{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_in{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_in{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FQ.v_in(a, y), +rv => E.apply_binary(A.binary_in{}, a, rv), +y => PQ.in_right(y, a)))
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_in{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_starts_with{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_starts_with{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FS.v_starts_with(a, y), +rv => E.apply_binary(A.binary_starts_with{}, a, rv), +y => PS.starts_with_right(a, y)))
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_starts_with{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_ends_with{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_ends_with{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FS.v_ends_with(a, y), +rv => E.apply_binary(A.binary_ends_with{}, a, rv), +y => PS.ends_with_right(a, y)))
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_ends_with{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_contains{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_contains{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FS.v_contains(a, y), +rv => E.apply_binary(A.binary_contains{}, a, rv), +y => PS.contains_right(a, y)))
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_contains{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_add{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_add{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_add(a, y), +rv => E.apply_binary(A.binary_add{}, a, rv), +y => PA.add_right(a, y)))
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_add{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_sub{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_sub{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_sub(a, y), +rv => E.apply_binary(A.binary_sub{}, a, rv), +y => PA.sub_right(a, y)))
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_sub{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_mul{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_mul{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_mul(a, y), +rv => E.apply_binary(A.binary_mul{}, a, rv), +y => PA.mul_right(a, y)))
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mul{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_div{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_div{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_div(a, y), +rv => E.apply_binary(A.binary_div{}, a, rv), +y => PA.div_right(a, y)))
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_div{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_mod{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_mod{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_mod(a, y), +rv => E.apply_binary(A.binary_mod{}, a, rv), +y => PA.mod_right(a, y)))
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_mod{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_pow{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +lv => R.eval_bind(A.CypherValue, A.CypherValue, E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), +rv => E.apply_binary(A.binary_pow{}, lv, rv)), +a => on_right(F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{right}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +y => FA.v_pow(a, y), +rv => E.apply_binary(A.binary_pow{}, a, rv), +y => PA.pow_right(a, y)))
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_pow{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_is_null{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +value => R.eval_ok{A.cypher_bool{E.is_null(value)}}, +a => is_null_right(a))
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_null{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{left}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{left}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +a => F.v_binary(A.binary_is_not_null{}, a, F.meaning_of(~ask, Some{right}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +value => R.eval_ok{A.cypher_bool{Bool.not(E.is_null(value))}}, +a => is_not_null_right(a))
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_binary{A.binary_is_not_null{}, +left, +right}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_list{Nil{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n _ E.eval_expr{}:
+      glue_nil(F.meaning_of(~ask, Some{A.expr_list{Nil{}}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_list{Nil{}}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_list{Nil{}}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params))
+    case Some{A.expr_list{Nil{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{Nil{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_item(F.meaning_of(~ask, Some{item}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{item}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{item}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{A.expr_list{rest}}, 0n, Nil{}, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_list{rest}}, 0n, Nil{}, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => list_err(~ask, rest, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_list{rest}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_list{+item <> +rest}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n _ E.eval_expr{}:
+      glue_nil(F.meaning_of(~ask, Some{A.expr_list{item <> rest}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_list{item <> rest}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_list{item <> rest}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params))
+    case Some{A.expr_list{+item <> +rest}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list{+item <> +rest}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_map{Nil{}}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n _ E.eval_expr{}:
+      map_right(Nil{}, F.meaning_of(~ask, Some{A.expr_map{Nil{}}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_map{Nil{}}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), glue_nil(F.meaning_of(~ask, Some{A.expr_map{Nil{}}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_map{Nil{}}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_map{Nil{}}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_map{Nil{}}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{Nil{}}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_item(F.meaning_of(~ask, Some{value}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{value}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{value}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{A.expr_map{rest}}, 0n, Nil{}, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_map{rest}}, 0n, Nil{}, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => map_err(~ask, rest, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_map{rest}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n _ E.eval_expr{}:
+      map_right(A.cypher_map_entry_expr{key, value} <> rest, F.meaning_of(~ask, Some{A.expr_map{A.cypher_map_entry_expr{key, value} <> rest}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_map{A.cypher_map_entry_expr{key, value} <> rest}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), glue_nil(F.meaning_of(~ask, Some{A.expr_map{A.cypher_map_entry_expr{key, value} <> rest}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_map{A.cypher_map_entry_expr{key, value} <> rest}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_map{A.cypher_map_entry_expr{key, value} <> rest}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_map{A.cypher_map_entry_expr{+key, +value} <> +rest}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n _ E.eval_expr{}:
+      %pattern_ok(Nil{}) : O.Right(F.call_of(~ask, _, name, distinct, db, u, params, F.meaning_of(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params)), E.call_start(~ask, E.pattern_argument(Nil{}), name, distinct, db, u, params, _ => E.call_values(E.eval_go(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), u, name, distinct, db)))
+      call_right(~ask, E.pattern_argument(Nil{}), name, distinct, db, u, params, F.meaning_of(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), glue_nil(F.meaning_of(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_function{name, Nil{}, distinct}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, Nil{}, +distinct}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 0n _ E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_item(F.meaning_of(~ask, Some{arg}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{arg}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{arg}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{A.expr_function{name, rest, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_function{name, rest, distinct}}, 0n, Nil{}, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => call_err(~ask, name, rest, distinct, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_function{name, rest, distinct}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n _ E.eval_expr{}:
+      %pattern_ok(arg <> rest) : O.Right(F.call_of(~ask, _, name, distinct, db, u, params, F.meaning_of(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params)), E.call_start(~ask, E.pattern_argument(arg <> rest), name, distinct, db, u, params, _ => E.call_values(E.eval_go(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), u, name, distinct, db)))
+      call_right(~ask, E.pattern_argument(arg <> rest), name, distinct, db, u, params, F.meaning_of(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), glue_nil(F.meaning_of(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_function{name, arg <> rest, distinct}}, 0n, Nil{}, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_function{+name, +arg <> +rest, +distinct}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 0n Nil{} E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 0n +row <> +rest E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_where(where_expr, F.meaning_of(~ask, where_expr, 1n, Nil{}, A.cypher_null{}, db, row, params), E.eval_go(~ask, where_expr, 1n, Nil{}, E.eval_expr{}, db, row, params), right_go(~ask, where_expr, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, row, params), F.meaning_of(~ask, Some{projection}, 1n, Nil{}, A.cypher_null{}, db, row, params), E.eval_go(~ask, Some{projection}, 1n, Nil{}, E.eval_expr{}, db, row, params), right_go(~ask, Some{projection}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, row, params), F.meaning_of(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rest, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rest, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => rows_err(~ask, A.expr_list_comprehension{variable, list, where_expr, projection}, rest, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rest, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n _ E.eval_expr{}:
+      over_right(F.meaning_of(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{list}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), variable, u, +each => F.meaning_of(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, each, A.cypher_null{}, db, u, params), +item_rows => E.eval_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, item_rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), +rows => glue_nil(F.meaning_of(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rows, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, 0n, rows, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 0n Nil{} E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 0n +row <> +rest E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_where(where_expr, F.meaning_of(~ask, where_expr, 1n, Nil{}, A.cypher_null{}, db, row, params), E.eval_go(~ask, where_expr, 1n, Nil{}, E.eval_expr{}, db, row, params), right_go(~ask, where_expr, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, row, params), F.meaning_of(~ask, Some{projection}, 1n, Nil{}, A.cypher_null{}, db, row, params), E.eval_go(~ask, Some{projection}, 1n, Nil{}, E.eval_expr{}, db, row, params), right_go(~ask, Some{projection}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, row, params), F.meaning_of(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rest, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rest, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => rows_err(~ask, A.expr_pattern_comprehension{variable, pattern, where_expr, projection}, rest, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rest, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n _ E.eval_expr{}:
+      rows_right(ask(db, params, E.ask_pattern{pattern}, u), +each => F.meaning_of(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, each, A.cypher_null{}, db, u, params), +matches => E.eval_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, matches, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), +rows => glue_nil(F.meaning_of(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rows, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, 0n, rows, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params)))
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 0n Nil{} E.eval_loop{+acc, R.eval_ok{+kept}}:
+      {==}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 0n row <> +rest E.eval_loop{+acc, R.eval_ok{+kept}}:
+      walk_truth(F.meaning_of(~ask, Some{where_expr}, 1n, Nil{}, A.cypher_null{}, db, row, params), E.eval_go(~ask, Some{where_expr}, 1n, Nil{}, E.eval_expr{}, db, row, params), right_go(~ask, Some{where_expr}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, row, params), F.meaning_of(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rest, A.cypher_null{}, db, u, params), acc, kept, +l => E.eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rest, E.eval_loop{E.loop_push(kept, acc), l}, db, u, params), +e => rows_err(~ask, A.expr_quantifier{kind, variable, list, where_expr}, rest, E.loop_push(kept, acc), e, db, u, params), +k => right_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rest, A.cypher_null{}, E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}, db, u, params))
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n _ E.eval_expr{}:
+      over_right(F.meaning_of(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{list}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), variable, u, +each => F.on_list(F.meaning_of(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, each, A.cypher_null{}, db, u, params), +ts => O.gives{F.v_quantifier(kind, ts)}), +item_rows => E.quantified(E.eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, item_rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), kind), +rows => quantified_right(kind, F.meaning_of(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rows, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), glue_nil(F.meaning_of(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rows, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rows, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params), right_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, 0n, rows, A.cypher_null{}, E.eval_loop{Nil{}, R.eval_ok{None{}}}, db, u, params))))
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n Nil{} E.eval_loop{+acc, R.eval_ok{Some{+v}}}:
+      {==}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n row <> +rest E.eval_loop{+acc, R.eval_ok{Some{+v}}}:
+      walk_reduce(F.meaning_of(~ask, Some{expression}, 1n, Nil{}, A.cypher_null{}, db, R.cypher_binding{accumulator, v} <> row, params), E.eval_go(~ask, Some{expression}, 1n, Nil{}, E.eval_expr{}, db, R.cypher_binding{accumulator, v} <> row, params), right_go(~ask, Some{expression}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, R.cypher_binding{accumulator, v} <> row, params), +next => F.meaning_of(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, rest, next, db, u, params), +l => E.eval_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, rest, E.eval_loop{acc, l}, db, u, params), +e => rows_err(~ask, A.expr_reduce{accumulator, init, variable, list, expression}, rest, acc, e, db, u, params), +n => right_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, rest, n, E.eval_loop{acc, R.eval_ok{Some{n}}}, db, u, params))
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n _ E.eval_loop{_, R.eval_ok{None{}}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{init}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{init}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{init}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +start => F.over(F.meaning_of(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, db, u, params), variable, u, +each => F.meaning_of(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, each, start, db, u, params)), +value => E.loop_over(E.eval_go(~ask, Some{list}, 1n, Nil{}, E.eval_expr{}, db, u, params), variable, u, +item_rows => E.eval_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, item_rows, E.eval_loop{Nil{}, R.eval_ok{Some{value}}}, db, u, params)), +start => over_right(F.meaning_of(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{list}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{list}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), variable, u, +each => F.meaning_of(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, each, start, db, u, params), +item_rows => E.eval_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, item_rows, E.eval_loop{Nil{}, R.eval_ok{Some{start}}}, db, u, params), +rows => right_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, 0n, rows, start, E.eval_loop{Nil{}, R.eval_ok{Some{start}}}, db, u, params)))
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n _ E.eval_expr{}:
+      right_go(~ask, fallback, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{when}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +c => F.branch(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{None{}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params)), +when_value => R.eval_bind(Bool, A.CypherValue, E.case_matches(E.eval_expr{}, when_value), +matches => E.case_next(matches, _ => E.eval_go(~ask, Some{then}, 1n, Nil{}, E.eval_expr{}, db, u, params), _ => E.eval_go(~ask, Some{A.expr_case{None{}, rest, fallback}}, 1n, Nil{}, E.eval_expr{}, db, u, params))), +c => branch_right(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{then}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{None{}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_case{None{}, rest, fallback}}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{A.expr_case{None{}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)))
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 0n _ E.eval_case{+v}:
+      +hv => %Equal.sym(O.Outcome, F.meaning_of(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, db, u, params), O.gives{v}, hv) : O.Right(O.on(_, _ => F.meaning_of(~ask, fallback, 1n, Nil{}, A.cypher_null{}, db, u, params)), E.eval_go(~ask, fallback, 1n, Nil{}, E.eval_expr{}, db, u, params))
+      right_go(~ask, fallback, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n _ E.eval_expr{}:
+      on_right(F.meaning_of(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{input}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), _ => F.meaning_of(~ask, fallback, 1n, Nil{}, A.cypher_null{}, db, u, params), +value => E.eval_go(~ask, Some{A.expr_case{Some{input}, Nil{}, fallback}}, 0n, Nil{}, E.eval_case{value}, db, u, params), +v => right_go(~ask, fallback, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params))
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, Nil{}, +fallback}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 0n _ E.eval_case{+v}:
+      +hv => %Equal.sym(O.Outcome, F.meaning_of(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, db, u, params), O.gives{v}, hv) : O.Right(O.on(_, +x => O.on(F.meaning_of(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, db, u, params), +w => O.on(FQ.v_eq(x, w), +c => F.branch(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params))))), E.eval_go(~ask, Some{A.expr_case{Some{input}, A.cypher_case_branch{copy, when, then} <> rest, fallback}}, 0n, Nil{}, E.eval_case{v}, db, u, params))
+      on_right(F.meaning_of(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{when}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +w => O.on(FQ.v_eq(v, w), +c => F.branch(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params))), +when_value => R.eval_bind(Bool, A.CypherValue, E.case_matches(E.eval_case{v}, when_value), +matches => E.case_next(matches, _ => E.eval_go(~ask, Some{then}, 1n, Nil{}, E.eval_expr{}, db, u, params), _ => E.eval_go(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 0n, Nil{}, E.eval_case{v}, db, u, params))), +w => eq_branch(v, w, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{then}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 0n, Nil{}, E.eval_case{v}, db, u, params), right_go(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 0n, Nil{}, A.cypher_null{}, E.eval_case{v}, db, u, params)(hv)))
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n _ E.eval_expr{}:
+      on_right_eq(F.meaning_of(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, db, u, params), E.eval_go(~ask, Some{input}, 1n, Nil{}, E.eval_expr{}, db, u, params), right_go(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params), +v => O.on(F.meaning_of(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, db, u, params), +w => O.on(FQ.v_eq(v, w), +c => F.branch(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params)))), +value => E.eval_go(~ask, Some{A.expr_case{Some{input}, A.cypher_case_branch{copy, when, then} <> rest, fallback}}, 0n, Nil{}, E.eval_case{value}, db, u, params), +v => +hv => case_in(F.meaning_of(~ask, Some{input}, 1n, Nil{}, A.cypher_null{}, db, u, params), v, hv, +x => O.on(F.meaning_of(~ask, Some{when}, 1n, Nil{}, A.cypher_null{}, db, u, params), +w => O.on(FQ.v_eq(x, w), +c => F.branch(c, F.meaning_of(~ask, Some{then}, 1n, Nil{}, A.cypher_null{}, db, u, params), F.meaning_of(~ask, Some{A.expr_case{Some{input}, rest, fallback}}, 1n, Nil{}, A.cypher_null{}, db, u, params)))), E.eval_go(~ask, Some{A.expr_case{Some{input}, A.cypher_case_branch{copy, when, then} <> rest, fallback}}, 0n, Nil{}, E.eval_case{v}, db, u, params), right_go(~ask, Some{A.expr_case{Some{input}, A.cypher_case_branch{copy, when, then} <> rest, fallback}}, 0n, Nil{}, A.cypher_null{}, E.eval_case{v}, db, u, params)(hv)))
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n _ E.eval_expr{}:
+      exists_right(ask(db, params, E.ask_pattern{pattern}, u))
+    case Some{A.expr_pattern{+pattern}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_pattern{+pattern}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n _ E.eval_expr{}:
+      exists_right(ask(db, params, E.ask_pattern{pattern}, u))
+    case Some{A.expr_exists{+pattern}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists{+pattern}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n _ E.eval_expr{}:
+      exists_right(ask(db, params, E.ask_exists{tokens}, u))
+    case Some{A.expr_exists_subquery{+tokens}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_exists_subquery{+tokens}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n _ E.eval_expr{}:
+      count_right(ask(db, params, E.ask_count{tokens}, u))
+    case Some{A.expr_count_subquery{+tokens}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_subquery{+tokens}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_star{}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_count_star{}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_count_star{}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_star{}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_star{}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_star{}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_star{}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_star{}} 1n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_star{}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_star{}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_star{}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_star{}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_star{}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_star{}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_star{}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_all{}} 0n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_all{}} 0n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_all{}} 0n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_all{}} 0n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_all{}} 1n _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_all{}} 1n _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_all{}} 1n _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_all{}} 1n _ E.eval_case{v}:
+      Unit{}
+    case Some{A.expr_all{}} 1n+1n+_ _ E.eval_expr{}:
+      Unit{}
+    case Some{A.expr_all{}} 1n+1n+_ _ E.eval_loop{acc, R.eval_ok{kept}}:
+      Unit{}
+    case Some{A.expr_all{}} 1n+1n+_ _ E.eval_loop{_, R.eval_error{_}}:
+      Unit{}
+    case Some{A.expr_all{}} 1n+1n+_ _ E.eval_case{v}:
+      Unit{}
+  # end
+
+# --- The laws -------------------------------------------------------------------------
+
+def L.right(ask, e, db, u, params):
+  right_go(~ask, Some{e}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+
+def L.right_with(hook, e, db, u, params):
+  right_go(~(+d => +p => a => +r => PX.ask_rows(d, p, a, r, q => hook(d, p, q, r))), Some{e}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+
+def L.right_plain(e, db, u, params):
+  right_go(~E.no_rows, Some{e}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+
+def here(e: A.CypherExpr, db: R.CypherDatabase, u: List<&2, R.CypherBinding>, params: List<&2, R.CypherBinding>) -> O.Right(F.meaning_here(e, db, u, params), PX.eval_expression(e, db, u, params)):
+  right_go(~(+d => +p => a => +r => PX.ask_rows(d, p, a, r, q => PX.no_subquery_hook(d, p, q, r))), Some{e}, 1n, Nil{}, A.cypher_null{}, E.eval_expr{}, db, u, params)
+
+def MaybeDisc(P: Type, m: Maybe<&2, A.CypherValue>) -> Type:
+  match m:
+    case Some{_}:
+      P
+    case None{}:
+      Unit
+
+def none_some(P: Type, -v: A.CypherValue, e: {None{} == Some{v} : Maybe<&2, A.CypherValue>}) -> P:
+  %e : MaybeDisc(P, _)
+  Unit{}
+
+def or_default(m: Maybe<&2, A.CypherValue>, d: A.CypherValue) -> A.CypherValue:
+  match m:
+    case Some{x}:
+      x
+    case None{}:
+      d
+
+# a value of the semantics is the evaluator's
+def sound_of(o: O.Outcome, +g: R.CypherEval<A.CypherValue>, h: O.Right(o, g), +v: A.CypherValue, e: {O.value_of(o) == Some{v} : Maybe<&2, A.CypherValue>}) -> {g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}:
+  match o:
+    case O.gives{+w}:
+      %Equal.cong(Maybe<&2, A.CypherValue>, A.CypherValue, m => or_default(m, w), Some{w}, Some{v}, e) : {g == R.eval_ok{_} : R.CypherEval<A.CypherValue>}
+      h
+    case O.fails{c}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case O.undefined{}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+
+def value_sound_proof(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, v: A.CypherValue, h: {F.value(e, db, u, params) == Some{v} : Maybe<&2, A.CypherValue>}) -> {PX.eval_expression(e, db, u, params) == R.eval_ok{v} : R.CypherEval<A.CypherValue>}:
+  sound_of(F.meaning_here(e, db, u, params), PX.eval_expression(e, db, u, params), here(e, db, u, params), v, h)
+
+def truth_value_of(+w: A.CypherValue, +g: R.CypherEval<A.CypherValue>, h: {g == R.eval_ok{w} : R.CypherEval<A.CypherValue>}, +v: A.CypherValue, e: {O.value_of(F.a_truth(w)) == Some{v} : Maybe<&2, A.CypherValue>}) -> {g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}:
+  # gen: truth_value_of_cases
+  match w:
+    case A.cypher_null{}:
+      %Equal.cong(Maybe<&2, A.CypherValue>, A.CypherValue, m => or_default(m, A.cypher_null{}), Some{A.cypher_null{}}, Some{v}, e) : {g == R.eval_ok{_} : R.CypherEval<A.CypherValue>}
+      h
+    case A.cypher_bool{+x0}:
+      %Equal.cong(Maybe<&2, A.CypherValue>, A.CypherValue, m => or_default(m, A.cypher_bool{x0}), Some{A.cypher_bool{x0}}, Some{v}, e) : {g == R.eval_ok{_} : R.CypherEval<A.CypherValue>}
+      h
+    case A.cypher_integer{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_float{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_string{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_bytes{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_date{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_time{+x0, +x1}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_local_time{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_local_datetime{+x0, +x1}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_datetime{+x0, +x1, +x2, +x3}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_duration{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_point{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_list{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_map{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case A.cypher_path{+x0}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+  # end
+
+# a truth value of the semantics is the evaluator's value
+def truth_of(o: O.Outcome, +g: R.CypherEval<A.CypherValue>, h: O.Right(o, g), +v: A.CypherValue, e: {O.value_of(O.on(o, F.a_truth)) == Some{v} : Maybe<&2, A.CypherValue>}) -> {g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}:
+  match o:
+    case O.gives{+w}:
+      truth_value_of(w, g, h, v, e)
+    case O.fails{c}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+    case O.undefined{}:
+      none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)
+
+def truth_sound_proof(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, v: A.CypherValue, h: {F.truth(e, db, u, params) == Some{v} : Maybe<&2, A.CypherValue>}) -> {PX.eval_expression(e, db, u, params) == R.eval_ok{v} : R.CypherEval<A.CypherValue>}:
+  truth_of(F.meaning_here(e, db, u, params), PX.eval_expression(e, db, u, params), here(e, db, u, params), v, h)
+
+def BoolDisc(P: Type, b: Bool) -> Type:
+  match b:
+    case True{}:
+      P
+    case False{}:
+      Unit
+
+# an answer, where the semantics gives one, is it
+def complete_of(o: O.Outcome, +g: R.CypherEval<A.CypherValue>, h: O.Right(o, g), d: {O.is_defined(o) == True{} : Bool}) -> {O.told(g) == o : O.Outcome}:
+  match o:
+    case O.gives{+v}:
+      %Equal.sym(R.CypherEval<A.CypherValue>, g, R.eval_ok{v}, h) : {O.told(_) == O.gives{v} : O.Outcome}
+      {==}
+    case O.fails{c}:
+      h
+    case O.undefined{}:
+      %d : BoolDisc({O.told(g) == O.undefined{} : O.Outcome}, _)
+      Unit{}
+
+def complete_proof(+e: A.CypherExpr, +db: R.CypherDatabase, +u: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>, h: {O.is_defined(F.meaning_here(e, db, u, params)) == True{} : Bool}) -> {O.told(PX.eval_expression(e, db, u, params)) == F.meaning_here(e, db, u, params) : O.Outcome}:
+  complete_of(F.meaning_here(e, db, u, params), PX.eval_expression(e, db, u, params), here(e, db, u, params), h)
+
+def L.value_sound(e, db, u, params, v, h):
+  value_sound_proof(e, db, u, params, v, h)
+
+def L.truth_sound(e, db, u, params, v, h):
+  truth_sound_proof(e, db, u, params, v, h)
+
+def L.complete(e, db, u, params, h):
+  complete_proof(e, db, u, params, h)

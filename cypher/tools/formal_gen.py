@@ -421,6 +421,266 @@ def branch_cases():
     return one(dict(true='ht', false='hr', null='hr'), split=('bool',)).replace('match a:', 'match c:')
 
 
+# --- FormalProof: the expression recursion ------------------------------------------
+
+NULL = 'A.cypher_null{}'
+LOOP0 = 'E.eval_loop{Nil{}, R.eval_ok{None{}}}'
+
+
+def SP(m, part='1n', rows='Nil{}', so=NULL, u='u'):
+    return 'F.meaning_of(~ask, %s, %s, %s, %s, db, %s, params)' % (m, part, rows, so, u)
+
+
+def EV(m, turn='1n', rows='Nil{}', mode='E.eval_expr{}', u='u'):
+    return 'E.eval_go(~ask, %s, %s, %s, %s, db, %s, params)' % (m, turn, rows, mode, u)
+
+
+def RG(m, part='1n', rows='Nil{}', so=NULL, mode='E.eval_expr{}', u='u'):
+    return 'right_go(~ask, %s, %s, %s, %s, %s, db, %s, params)' % (m, part, rows, so, mode, u)
+
+
+def ON(m, f, k, hf, u='u'):
+    return 'on_right(%s, %s, %s, %s, %s, %s)' % (SP(m, u=u), EV(m, u=u), RG(m, u=u), f, k, hf)
+
+
+OPS = dict(eq=('FQ.v_eq(a, y)', 'PQ.eq_right(a, y)'), neq=('FQ.v_neq(a, y)', 'PQ.neq_right(a, y)'), **{'in': ('FQ.v_in(a, y)', 'PQ.in_right(y, a)')},
+           lt=('FO.v_lt(a, y)', 'PO.lt_right(a, y)'), le=('FO.v_le(a, y)', 'PO.le_right(a, y)'), gt=('FO.v_gt(a, y)', 'PO.gt_right(a, y)'), ge=('FO.v_ge(a, y)', 'PO.ge_right(a, y)'),
+           starts_with=('FS.v_starts_with(a, y)', 'PS.starts_with_right(a, y)'), ends_with=('FS.v_ends_with(a, y)', 'PS.ends_with_right(a, y)'), contains=('FS.v_contains(a, y)', 'PS.contains_right(a, y)'),
+           add=('FA.v_add(a, y)', 'PA.add_right(a, y)'), sub=('FA.v_sub(a, y)', 'PA.sub_right(a, y)'), mul=('FA.v_mul(a, y)', 'PA.mul_right(a, y)'), div=('FA.v_div(a, y)', 'PA.div_right(a, y)'),
+           mod=('FA.v_mod(a, y)', 'PA.mod_right(a, y)'), pow=('FA.v_pow(a, y)', 'PA.pow_right(a, y)'), xor=('F.v_xor(a, y)', 'xor_right(a, y)'))
+ALLOPS = ['or', 'xor', 'and', 'eq', 'neq', 'lt', 'le', 'gt', 'ge', 'in', 'starts_with', 'ends_with', 'contains', 'add', 'sub', 'mul', 'div', 'mod', 'pow', 'is_null', 'is_not_null']
+
+
+def binary(op):
+    l, r = 'Some{left}', 'Some{right}'
+    if op == 'is_null':
+        return ON(l, 'a => F.v_binary(A.binary_is_null{}, a, %s)' % SP(r), 'value => R.eval_ok{A.cypher_bool{E.is_null(value)}}', 'a => is_null_right(a)')
+    if op == 'is_not_null':
+        return ON(l, 'a => F.v_binary(A.binary_is_not_null{}, a, %s)' % SP(r), 'value => R.eval_ok{A.cypher_bool{Bool.not(E.is_null(value))}}', 'a => is_not_null_right(a)')
+    if op in ('and', 'or'):
+        return '%s_right(%s, %s, %s, %s, %s, %s)' % (op, SP(l), EV(l), RG(l), SP(r), EV(r), RG(r))
+    f, lemma = OPS[op]
+    o = 'A.binary_%s{}' % op
+    return ON(l, 'a => F.v_binary(%s, a, %s)' % (o, SP(r)), 'lv => R.eval_bind(A.CypherValue, A.CypherValue, %s, rv => E.apply_binary(%s, lv, rv))' % (EV(r), o),
+              'a => ' + ON(r, 'y => ' + f, 'rv => E.apply_binary(%s, a, rv)' % o, 'y => ' + lemma))
+
+
+def slice_body(start, stop):
+    b = 'Some{base}'
+    gs = lambda x: 'E.slice_bound_given(E.is_given(%s), %s)' % (x, EV(x))
+    bind = lambda t, v, body: 'R.eval_bind(E.CypherSliceBound, A.CypherValue, %s, %s => %s)' % (t, v, body)
+    w = lambda x: 'True{}' if x != 'None{}' else 'False{}'
+    stepk = lambda b_, s_, t_: bind(gs('None{}'), 'p', 'E.finish_slice_bound(%s, %s, %s, p)' % (b_, s_, t_))
+    inner = lambda v: 'i => F.on_bound(F.written(%s), %s, j => FI.v_slice(%s, i, j))' % (stop, SP(stop), v)
+    f = 'v => F.on_bound(F.written(%s), %s, %s)' % (start, SP(start), inner('v'))
+    k = 'b => ' + bind(gs(start), 's', bind(gs(stop), 't', stepk('b', 's', 't')))
+    hf2 = 'i => bound_right(%s, %s, %s, %s, j => FI.v_slice(v, i, j), t => %s, j => PI.slice_right(v, i, j))' % (w(stop), SP(stop), EV(stop), RG(stop), stepk('v', 'PI.bound_of(i)', 't'))
+    hf = 'v => bound_right(%s, %s, %s, %s, %s, s => %s, %s)' % (w(start), SP(start), EV(start), RG(start), inner('v'), bind(gs(stop), 't', stepk('v', 's', 't')), hf2)
+    return ON(b, f, k, hf)
+
+
+def walk(K, item, F_err, u_item='u'):
+    """a walk's next item: K the expression of the rest"""
+    return 'walk_item(%s, %s, %s, %s, acc, kept, l => %s, e => %s, k => %s)' % (
+        SP(item, u=u_item), EV(item, u=u_item), RG(item, u=u_item), SP(K, '0n'), EV(K, '0n', mode='E.eval_loop{E.loop_push(kept, acc), l}'),
+        F_err, RG(K, '0n', mode='E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}'))
+
+
+def rows_walk(kind, K, rest_err):
+    F = 'l => ' + EV(K, '0n', 'rest', 'E.eval_loop{E.loop_push(kept, acc), l}')
+    ih = 'k => ' + RG(K, '0n', 'rest', mode='E.eval_loop{E.loop_push(kept, acc), R.eval_ok{k}}')
+    if kind == 'q':
+        return 'walk_truth(%s, %s, %s, %s, acc, kept, %s, %s, %s)' % (SP('Some{where_expr}', u='row'), EV('Some{where_expr}', u='row'), RG('Some{where_expr}', u='row'), SP(K, '0n', 'rest'), F, rest_err, ih)
+    return 'walk_where(where_expr, %s, %s, %s, %s, %s, %s, %s, acc, kept, %s, %s, %s)' % (
+        SP('where_expr', u='row'), EV('where_expr', u='row'), RG('where_expr', u='row'),
+        SP('Some{projection}', u='row'), EV('Some{projection}', u='row'), RG('Some{projection}', u='row'), SP(K, '0n', 'rest'), F, rest_err, ih)
+
+
+def kinds():
+    """(pattern of m, {(part, mode): body}) where a mode is expr, loop, case,
+    or a (rows pattern, mode pattern) pair for a loop"""
+    K = []
+    lit = lambda body: {('1n', 'expr'): body}
+    K.append(('None{}', lit('{==}')))
+    K.append(('Some{A.expr_literal{+value}}', lit('{==}')))
+    K.append(('Some{A.expr_variable{+name}}', lit('variable_right(name, u)')))
+    K.append(('Some{A.expr_parameter{+name}}', lit('parameter_right(name, params)')))
+    K.append(('Some{A.expr_property{+base, +k}}', lit(ON('Some{base}', 'v => F.v_key(v, k)', 'value => E.property_value(value, k)', 'v => key_right(v, k)'))))
+    K.append(('Some{A.expr_label_test{+base, +label}}', lit(ON('Some{base}', 'v => F.v_label(v, label)', 'value => E.apply_label_test(value, label)', 'v => label_right(v, label)'))))
+    K.append(('Some{A.expr_index{+base, +index}}', lit(ON('Some{base}', 'v => O.on(%s, i => F.v_element(v, i))' % SP('Some{index}'),
+              'base_value => R.eval_bind(A.CypherValue, A.CypherValue, %s, index_value => E.apply_index(index_value, base_value))' % EV('Some{index}'),
+              'v => ' + ON('Some{index}', 'i => F.v_element(v, i)', 'index_value => E.apply_index(index_value, v)', 'i => element_right(v, i)')))))
+    K.append(('Some{A.expr_slice{+base, +start, +stop, Some{+step}}}', lit('Unit{}')))
+    for st in ('None{}', 'Some{+start}'):
+        for so in ('None{}', 'Some{+stop}'):
+            K.append(('Some{A.expr_slice{+base, %s, %s, None{}}}' % (st, so), lit(slice_body(st.replace('+', ''), so.replace('+', '')))))
+    K.append(('Some{A.expr_unary{+op, +arg}}', lit(ON('Some{arg}', 'v => F.v_unary(op, v)', 'value => E.apply_unary(op, value)', 'v => unary_right(op, v)'))))
+    for op in ALLOPS:
+        K.append(('Some{A.expr_binary{A.binary_%s{}, +left, +right}}' % op, lit(binary(op))))
+    # lists, maps, calls
+    li = 'Some{A.expr_list{items}}'
+    K.append(('Some{A.expr_list{Nil{}}}', {('1n', 'expr'): 'glue_nil(%s, %s, %s)' % (SP('Some{A.expr_list{Nil{}}}', '0n'), EV('Some{A.expr_list{Nil{}}}', '0n', mode=LOOP0), RG('Some{A.expr_list{Nil{}}}', '0n', mode=LOOP0)),
+                                          ('0n', 'loop'): '{==}'}))
+    L = 'Some{A.expr_list{item <> rest}}'
+    K.append(('Some{A.expr_list{+item <> +rest}}', {('1n', 'expr'): 'glue_nil(%s, %s, %s)' % (SP(L, '0n'), EV(L, '0n', mode=LOOP0), RG(L, '0n', mode=LOOP0)),
+              ('0n', 'loop'): walk('Some{A.expr_list{rest}}', 'Some{item}', 'list_err(~ask, rest, E.loop_push(kept, acc), e, db, u, params)')}))
+    for items, mp in (('Nil{}', 'Nil{}'), ('A.cypher_map_entry_expr{+key, +value} <> +rest', 'A.cypher_map_entry_expr{key, value} <> rest')):
+        M = 'Some{A.expr_map{%s}}' % mp
+        d = {('1n', 'expr'): 'map_right(%s, %s, %s, glue_nil(%s, %s, %s))' % (mp, SP(M, '0n'), EV(M, '0n', mode=LOOP0), SP(M, '0n'), EV(M, '0n', mode=LOOP0), RG(M, '0n', mode=LOOP0))}
+        d[('0n', 'loop')] = '{==}' if items == 'Nil{}' else walk('Some{A.expr_map{rest}}', 'Some{value}', 'map_err(~ask, rest, E.loop_push(kept, acc), e, db, u, params)')
+        K.append(('Some{A.expr_map{%s}}' % items, d))
+    for args, ap in (('Nil{}', 'Nil{}'), ('+arg <> +rest', 'arg <> rest')):
+        C = 'Some{A.expr_function{name, %s, distinct}}' % ap
+        W, G = SP(C, '0n'), EV(C, '0n', mode=LOOP0)
+        body = '%%pattern_ok(%s) : O.Right(F.call_of(~ask, _, name, distinct, db, u, params, %s), E.call_start(~ask, E.pattern_argument(%s), name, distinct, db, u, params, _ => E.call_values(%s, u, name, distinct, db)))\ncall_right(~ask, E.pattern_argument(%s), name, distinct, db, u, params, %s, %s, glue_nil(%s, %s, %s))' % (
+            ap, W, ap, G, ap, W, G, W, G, RG(C, '0n', mode=LOOP0))
+        d = {('1n', 'expr'): body}
+        d[('0n', 'loop')] = '{==}' if args == 'Nil{}' else walk('Some{A.expr_function{name, rest, distinct}}', 'Some{arg}', 'call_err(~ask, name, rest, distinct, E.loop_push(kept, acc), e, db, u, params)')
+        K.append(('Some{A.expr_function{+name, %s, +distinct}}' % args, d))
+    # comprehensions, quantifiers, reduce
+    LC = 'Some{A.expr_list_comprehension{variable, list, where_expr, projection}}'
+    PC = 'Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}'
+    Q = 'Some{A.expr_quantifier{kind, variable, list, where_expr}}'
+    RD = 'Some{A.expr_reduce{accumulator, init, variable, list, expression}}'
+    err = lambda m: 'e => rows_err(~ask, %s, rest, E.loop_push(kept, acc), e, db, u, params)' % m
+    over = lambda body_f, body_k, body_h: 'over_right(%s, %s, %s, variable, u, %s, %s, %s)' % (SP('Some{list}'), EV('Some{list}'), RG('Some{list}'), body_f, body_k, body_h)
+    K.append(('Some{A.expr_list_comprehension{+variable, +list, +where_expr, +projection}}', {
+        ('1n', 'expr'): over('each => ' + SP(LC, '0n', 'each'), 'item_rows => ' + EV(LC, '0n', 'item_rows', LOOP0), 'rows => glue_nil(%s, %s, %s)' % (SP(LC, '0n', 'rows'), EV(LC, '0n', 'rows', LOOP0), RG(LC, '0n', 'rows', mode=LOOP0))),
+        ('0n', 'loop'): {'Nil{}': '{==}', '+row <> +rest': rows_walk('lc', LC, err(LC[5:-1]))}}))
+    K.append(('Some{A.expr_pattern_comprehension{+variable, +pattern, +where_expr, +projection}}', {
+        ('1n', 'expr'): 'rows_right(ask(db, params, E.ask_pattern{pattern}, u), each => %s, matches => %s, rows => glue_nil(%s, %s, %s))' % (SP(PC, '0n', 'each'), EV(PC, '0n', 'matches', LOOP0), SP(PC, '0n', 'rows'), EV(PC, '0n', 'rows', LOOP0), RG(PC, '0n', 'rows', mode=LOOP0)),
+        ('0n', 'loop'): {'Nil{}': '{==}', '+row <> +rest': rows_walk('pc', PC, err(PC[5:-1]))}}))
+    K.append(('Some{A.expr_quantifier{+kind, +variable, +list, +where_expr}}', {
+        ('1n', 'expr'): over('each => F.on_list(%s, ts => O.gives{F.v_quantifier(kind, ts)})' % SP(Q, '0n', 'each'), 'item_rows => E.quantified(%s, kind)' % EV(Q, '0n', 'item_rows', LOOP0),
+                             'rows => quantified_right(kind, %s, %s, glue_nil(%s, %s, %s))' % (SP(Q, '0n', 'rows'), EV(Q, '0n', 'rows', LOOP0), SP(Q, '0n', 'rows'), EV(Q, '0n', 'rows', LOOP0), RG(Q, '0n', 'rows', mode=LOOP0))),
+        ('0n', 'loop'): {'Nil{}': '{==}', 'row <> +rest': rows_walk('q', Q, err(Q[5:-1]))}}))
+    loopS = lambda v: 'E.eval_loop{Nil{}, R.eval_ok{Some{%s}}}' % v
+    K.append(('Some{A.expr_reduce{+accumulator, +init, +variable, +list, +expression}}', {
+        ('1n', 'expr'): 'on_right(%s, %s, %s, start => F.over(%s, variable, u, each => %s), value => E.loop_over(%s, variable, u, item_rows => %s), start => %s)' % (
+            SP('Some{init}'), EV('Some{init}'), RG('Some{init}'), SP('Some{list}'), SP(RD, '0n', 'each', 'start'), EV('Some{list}'), EV(RD, '0n', 'item_rows', loopS('value')),
+            over('each => ' + SP(RD, '0n', 'each', 'start'), 'item_rows => ' + EV(RD, '0n', 'item_rows', loopS('start')), 'rows => ' + RG(RD, '0n', 'rows', 'start', loopS('start')))),
+        ('0n', 'reduce'): {'Nil{}': '{==}', 'row <> +rest': 'walk_reduce(%s, %s, %s, next => %s, l => %s, e => rows_err(~ask, %s, rest, acc, e, db, u, params), n => %s)' % (
+            SP('Some{expression}', u='R.cypher_binding{accumulator, v} <> row'), EV('Some{expression}', u='R.cypher_binding{accumulator, v} <> row'), RG('Some{expression}', u='R.cypher_binding{accumulator, v} <> row'),
+            SP(RD, '0n', 'rest', 'next'), EV(RD, '0n', 'rest', 'E.eval_loop{acc, l}'), RD[5:-1], RG(RD, '0n', 'rest', 'n', 'E.eval_loop{acc, R.eval_ok{Some{n}}}'))}}))
+    # CASE
+    K.append(('Some{A.expr_case{None{}, Nil{}, +fallback}}', lit(RG('fallback'))))
+    CR = 'Some{A.expr_case{None{}, rest, fallback}}'
+    K.append(('Some{A.expr_case{None{}, A.cypher_case_branch{_, +when, +then} <> +rest, +fallback}}', lit(ON('Some{when}', 'c => F.branch(c, %s, %s)' % (SP('Some{then}'), SP(CR)),
+              'when_value => R.eval_bind(Bool, A.CypherValue, E.case_matches(E.eval_expr{}, when_value), matches => E.case_next(matches, _ => %s, _ => %s))' % (EV('Some{then}'), EV(CR)),
+              'c => branch_right(c, %s, %s, %s, %s, %s, %s)' % (SP('Some{then}'), EV('Some{then}'), RG('Some{then}'), SP(CR), EV(CR), RG(CR))))))
+    CN = 'Some{A.expr_case{Some{input}, Nil{}, fallback}}'
+    K.append(('Some{A.expr_case{Some{+input}, Nil{}, +fallback}}', {
+        ('1n', 'expr'): ON('Some{input}', '_ => ' + SP('fallback'), 'value => ' + EV(CN, '0n', mode='E.eval_case{value}'), 'v => ' + RG('fallback')),
+        ('0n', 'case'): 'hv => %%Equal.sym(O.Outcome, %s, O.gives{v}, hv) : O.Right(O.on(_, _ => %s), %s)\n%s' % (SP('Some{input}'), SP('fallback'), EV('fallback'), RG('fallback'))}))
+    CC = 'Some{A.expr_case{Some{input}, A.cypher_case_branch{copy, when, then} <> rest, fallback}}'
+    CRS = 'Some{A.expr_case{Some{input}, rest, fallback}}'
+    inner = lambda v: '%s => O.on(%s, w => O.on(FQ.v_eq(%s, w), c => F.branch(c, %s, %s)))' % (v, SP('Some{when}'), v, SP('Some{then}'), SP(CRS))
+    case_body = ON('Some{when}', 'w => O.on(FQ.v_eq(v, w), c => F.branch(c, %s, %s))' % (SP('Some{then}'), SP(CRS)),
+                   'when_value => R.eval_bind(Bool, A.CypherValue, E.case_matches(E.eval_case{v}, when_value), matches => E.case_next(matches, _ => %s, _ => %s))' % (EV('Some{then}'), EV(CRS, '0n', mode='E.eval_case{v}')),
+                   'w => eq_branch(v, w, %s, %s, %s, %s, %s, %s(hv))' % (SP('Some{then}'), EV('Some{then}'), RG('Some{then}'), SP(CRS), EV(CRS, '0n', mode='E.eval_case{v}'), RG(CRS, '0n', mode='E.eval_case{v}')))
+    K.append(('Some{A.expr_case{Some{+input}, A.cypher_case_branch{+copy, +when, +then} <> +rest, +fallback}}', {
+        ('1n', 'expr'): 'on_right_eq(%s, %s, %s, %s, value => %s, v => hv => case_in(%s, v, hv, %s, %s, %s))' % (
+            SP('Some{input}'), EV('Some{input}'), RG('Some{input}'), inner('v'), EV(CC, '0n', mode='E.eval_case{value}'), SP('Some{input}'), inner('x'), EV(CC, '0n', mode='E.eval_case{v}'), RG(CC, '0n', mode='E.eval_case{v}') + '(hv)'),
+        ('0n', 'case'): '+hv => %%Equal.sym(O.Outcome, %s, O.gives{v}, hv) : O.Right(O.on(_, %s), %s)\n%s' % (SP('Some{input}'), inner('x'), EV(CC, '0n', mode='E.eval_case{v}'), case_body)}))
+    # patterns, subqueries, the projection's marks
+    K.append(('Some{A.expr_pattern{+pattern}}', lit('exists_right(ask(db, params, E.ask_pattern{pattern}, u))')))
+    K.append(('Some{A.expr_exists{+pattern}}', lit('exists_right(ask(db, params, E.ask_pattern{pattern}, u))')))
+    K.append(('Some{A.expr_exists_subquery{+tokens}}', lit('exists_right(ask(db, params, E.ask_exists{tokens}, u))')))
+    K.append(('Some{A.expr_count_subquery{+tokens}}', lit('count_right(ask(db, params, E.ask_count{tokens}, u))')))
+    for x in ('count_star', 'star', 'all'):
+        K.append(('Some{A.expr_%s{}}' % x, lit('Unit{}')))
+    return K
+
+
+EXPRS = ['literal{_}', 'variable{_}', 'parameter{_}', 'property{_, _}', 'label_test{_, _}', 'index{_, _}', 'slice{_, _, _, _}', 'unary{_, _}', 'binary{_, _, _}',
+         'function{_, _, _}', 'case{_, _, _}', 'list{_}', 'map{_}', 'list_comprehension{_, _, _, _}', 'pattern{_}', 'count_star{}', 'star{}', 'all{}',
+         'quantifier{_, _, _, _}', 'exists{_}', 'exists_subquery{_}', 'count_subquery{_}', 'pattern_comprehension{_, _, _, _}', 'reduce{_, _, _, _, _}']
+
+
+MODES = dict(expr='E.eval_expr{}', loop='E.eval_loop{+acc, R.eval_ok{+kept}}', looperr='E.eval_loop{_, R.eval_error{_}}', case='E.eval_case{+v}')
+
+
+@gen
+def main_cases():
+    out = ['  match m part rows mode:']
+    arm = lambda m, part, rows, mode, body: out.extend(['    case %s %s %s %s:' % (m, part, rows, mode)] + ['      ' + l for l in body.split('\n')])
+    for m, bodies in kinds():
+        for part in ('0n', '1n', '1n+1n+_'):
+            for mk in ('expr', 'loop', 'looperr', 'case'):
+                if mk == 'loop' and (part, 'reduce') in bodies:
+                    for rows, b in bodies[(part, 'reduce')].items():
+                        arm(m, part, rows, 'E.eval_loop{+acc, R.eval_ok{Some{+v}}}', b)
+                    arm(m, part, '_', 'E.eval_loop{_, R.eval_ok{None{}}}', 'Unit{}')
+                    continue
+                b = bodies.get((part, mk), 'Unit{}')
+                if isinstance(b, dict):
+                    for rows, bb in b.items():
+                        arm(m, part, rows, MODES[mk], bb)
+                else:
+                    arm(m, part, '_', MODES[mk] if b != 'Unit{}' else MODES[mk].replace('+', ''), b)
+    import re
+    return re.sub(r'(?<![+\w])([a-z][a-z_0-9]*) =>', r'+\1 =>', '\n'.join(out))
+
+
+@gen
+def loop_claim():
+    walk = 'O.Right(glue(acc, kept, F.meaning_of(~ask, %s, 0n, rows, so_far, db, u, params)), E.eval_go(~ask, %s, 0n, rows, E.eval_loop{acc, R.eval_ok{kept}}, db, u, params))'
+    out = ['  match m last:', '    case None{} _:', '      Unit']
+    for p in ('A.expr_list{+items}', 'A.expr_map{+items}', 'A.expr_function{+name, +args, +distinct}', 'A.expr_list_comprehension{+x, +list, +where_expr, +projection}',
+              'A.expr_pattern_comprehension{+x, +pattern, +where_expr, +projection}', 'A.expr_quantifier{+kind, +x, +list, +where_expr}'):
+        q = 'Some{%s}' % p.replace('+', '')
+        out += ['    case Some{%s} R.eval_ok{+kept}:' % p, '      ' + walk % (q, q), '    case Some{%s} R.eval_error{_}:' % p.replace('+', ''), '      Unit']
+    q = 'Some{A.expr_reduce{a, init, x, list, e}}'
+    out += ['    case Some{A.expr_reduce{+a, +init, +x, +list, +e}} R.eval_ok{Some{+v}}:',
+            '      O.Right(F.meaning_of(~ask, %s, 0n, rows, v, db, u, params), E.eval_go(~ask, %s, 0n, rows, E.eval_loop{acc, R.eval_ok{Some{v}}}, db, u, params))' % (q, q),
+            '    case Some{A.expr_reduce{_, _, _, _, _}} R.eval_ok{None{}}:', '      Unit', '    case Some{A.expr_reduce{_, _, _, _, _}} R.eval_error{_}:', '      Unit']
+    for x in EXPRS:
+        if x.split('{')[0] not in ('list', 'map', 'function', 'list_comprehension', 'pattern_comprehension', 'quantifier', 'reduce'):
+            out += ['    case Some{A.expr_%s} _:' % x, '      Unit']
+    return '\n'.join(out)
+
+
+@gen
+def rows_err_cases():
+    return """  match m rows:
+    case A.expr_list_comprehension{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_list_comprehension{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_pattern_comprehension{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_pattern_comprehension{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_quantifier{_, _, _, _} Nil{}:
+      {==}
+    case A.expr_quantifier{_, _, _, _} _ <> _:
+      {==}
+    case A.expr_reduce{_, _, _, _, _} Nil{}:
+      {==}
+    case A.expr_reduce{_, _, _, _, _} _ <> _:
+      {==}
+""" + '\n'.join('    case A.expr_%s _:\n      Unit{}' % x for x in EXPRS if x.split('{')[0] not in ('list_comprehension', 'pattern_comprehension', 'quantifier', 'reduce'))
+
+
+@gen
+def pattern_ok_cases():
+    out = ['  match args:', '    case Nil{}:', '      {==}', '    case _ <> _ <> _:', '      {==}']
+    for x in EXPRS:
+        out += ['    case [A.expr_%s]:' % x, '      {==}']
+    return '\n'.join(out)
+
+
+@gen
+def truth_value_of_cases():
+    s = {}
+    for x in ORDER:
+        if x not in ('bool', 'null'):
+            s[x] = 'none_some({g == R.eval_ok{v} : R.CypherEval<A.CypherValue>}, v, e)'
+    for x in ('bool', 'null'):
+        s[x] = '%%Equal.cong(Maybe<&2, A.CypherValue>, A.CypherValue, m => or_default(m, %s), Some{%s}, Some{v}, e) : {g == R.eval_ok{_} : R.CypherEval<A.CypherValue>}\nh' % (con(x, 'x'), con(x, 'x'))
+    return one(s).replace('match a:', 'match w:')
+
+
 def main():
     d = sys.argv[1].rstrip('/') + '/'
     for f in ['FormalEqProof.bend', 'FormalOrderProof.bend', 'FormalArithProof.bend', 'FormalIndexProof.bend', 'FormalStringsProof.bend', 'FormalProof.bend']:
