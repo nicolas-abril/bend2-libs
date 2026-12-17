@@ -31,6 +31,8 @@ import ./proof/sv2.bend as Sv2
 import ./proof/sv3.bend as Sv3
 import ./proof/sv4.bend as Sv4
 import ./proof/sv5.bend as Sv5
+import ./proof/sf1.bend as Sf1
+import ./proof/sf2.bend as Sf2
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
