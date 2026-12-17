@@ -494,6 +494,12 @@ goes into the root of its kind, the run of regions' into PROOF-PAR2.bend).
     from RL's snapshot, XHT: xh true gives XM1's data (XH); RJ/GOJ: from a
     good region's RG, lar's RGD parts, JST's step from the jobs of rs0 at
     the chain's key, and its XM, all over the same os, G, done, Dz).
+    lrs2.bend (NR/GOR: GOJ from lok's GO, with the region's gsx equation;
+    NRJ: the next region's records, NXO at the hit's key then GOR, the
+    region's key kk == the chain's xq by the hit (Nt.ueq); NTW: JST's T2
+    is NXO's hT0, TW over lapp(tk(Q, os), []) (lapp.nil: item 3's table
+    part); XOK: the end's buffer check xok is NXO's hck at a block-head
+    end; NHT: JST's step with xk true is ljr1's H1 step).
     Plan for the run (item 2's rest), learned at xpb 22: AC (ljr3) nests
     the earlier regions inside and fixes the jobs after them (tail), so
     it can only be built once every later region's jobs are known; and
@@ -509,6 +515,10 @@ goes into the root of its kind, the run of regions' into PROOF-PAR2.bend).
     SGot is spec_at(find(..)) of its view: spec_go(True, a, k, ..) with
     the view's array a (find gives it back: lvk's F_find.v) and key field
     8 inb + k, the form NXO takes.
+    For part A the view facts NXO takes (hq, hge, hb2, h32, hbn, hk) are
+    over the previous region's end reader r, which is inside its XM: state
+    them over ljr3's xr(x) and rewrite with XH's hx, or have step 11's
+    lemmas produce them after XH is opened.
     Left: the run as above (A, B, C; the first region via FULT, MTSO and
     lkh's ACF), the
     window substitution (FULT's ghost window os ++ WJ against RM's os: WJ
