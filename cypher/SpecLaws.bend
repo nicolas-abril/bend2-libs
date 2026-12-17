@@ -7,6 +7,7 @@ import ./Spec.bend as S
 import ./PatternEval.bend as PE
 import ./PatternExprEval.bend as PX
 import ./Formal.bend as F
+import ./Outcome.bend as O
 
 # --- What the laws assume of a graph and a row ---------------------------------------
 
@@ -65,14 +66,38 @@ law match_right:
 
 # --- Expressions --------------------------------------------------------------------
 
-# The semantics leaves out no value the evaluator returns. With
-# FormalPatternLaws.value_sound (every value it defines is the evaluator's),
-# the two are the same function.
+# The semantics (Formal.bend, with the matcher's answer to patterns) leaves out
+# no answer of the evaluator, where it says what the answer is: neither a value
+# nor an error. With FormalLaws.value_sound (every value it gives is the
+# evaluator's) and FormalLaws.right (and every error), the two are the same
+# function outside the cases Formal.bend lists as undefined.
 law value_complete:
   for e: A.CypherExpr
   for db: R.CypherDatabase
   for u: S.Row()
   for p: S.Row()
   for v: A.CypherValue
+  for d: {O.is_defined(F.meaning_here(e, db, u, p)) == True{} : Bool}
   for h: {PX.eval_expression(e, db, u, p) == R.eval_ok{v} : R.CypherEval<A.CypherValue>}
   {F.value(e, db, u, p) == Some{v} : Maybe<&2, A.CypherValue>}
+
+# an error of the evaluator is one of the semantics, of the same category
+law error_complete:
+  for e: A.CypherExpr
+  for db: R.CypherDatabase
+  for u: S.Row()
+  for p: S.Row()
+  for error: R.CypherRuntimeError
+  for d: {O.is_defined(F.meaning_here(e, db, u, p)) == True{} : Bool}
+  for h: {PX.eval_expression(e, db, u, p) == R.eval_error{error} : R.CypherEval<A.CypherValue>}
+  {F.meaning_here(e, db, u, p) == O.fails{R.error_category(error)} : O.Outcome}
+
+# and an error of the semantics is one of the evaluator
+law error_sound:
+  for e: A.CypherExpr
+  for db: R.CypherDatabase
+  for u: S.Row()
+  for p: S.Row()
+  for c: String
+  for h: {F.meaning_here(e, db, u, p) == O.fails{c} : O.Outcome}
+  {O.told(PX.eval_expression(e, db, u, p)) == O.fails{c} : O.Outcome}

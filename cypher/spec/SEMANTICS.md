@@ -172,40 +172,35 @@ the conformance harness.
 
 ## 12. Proof boundary
 
-`Formal.bend` is the semantics of expressions written from the published
-definition (Francis et al., "Formal Semantics of the Language Cypher",
-arXiv:1802.09984v2, section 6.1) and not from the evaluator. `FormalLaws.bend`
-states, for every expression, database, record and parameters, that the
-evaluator returns each value that semantics defines; `FormalProof.bend` proves
-it (`bend cypher/FormalProof.bend --verdict`). It covers values, variables,
-function calls (the arguments' values, in order, given to the evaluator's own
-function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS, the orderings `<`, `<=`, `>`, `>=` on integers
-and on strings, explicit lists, explicit maps (a
-repeated key keeps its last occurrence, as the paper says), and `e.k` (a node's or relationship's properties are read from
-the value, as it was when read from the graph). Also list indexing `e[e']` and slices without
-a step, for lists shorter than 2^32 elements (the evaluator counts a list's
-length in 32 bits). And `=`, `<>` and IN (three-valued, on integers,
-strings, Booleans, identifiers, lists, maps and paths; floats and other types
-are left undefined). Not yet: the clauses.
-`FormalTest.bend` runs the same comparison on
-1,677,662 expressions as a compiled program.
+`Formal.bend` is the semantics of every Cypher expression, written from the
+sources and not from the evaluator: the TCK first, then openCypher 9, the
+adopted CIPs (CIP2016-06-14 for equality and order), and Neo4j where they say
+nothing; the rules of Francis et al., "Formal Semantics of the Language Cypher"
+(arXiv:1802.09984v2, section 6.1) are its rules for what that paper covers. An
+expression's meaning in a row is an outcome (`Outcome.bend`): a value, a runtime
+error of a category (TCK names; messages are not specified), or undefined,
+where no source says (the list is at the top of `Formal.bend`: comparisons of
+byte strings and points, orders the CIP leaves to implementations, slices with
+a step, `rand()`, aggregations). Patterns and subqueries are a parameter of the
+semantics, as they are of the evaluator: what a pattern matches is the
+matcher's, what a subquery yields the clauses'. The operators are in
+`FormalEq.bend`, `FormalOrder.bend`, `FormalArith.bend`, `FormalIndex.bend`,
+`FormalStrings.bend`; 17 functions in `SpecFunctions.bend`, the others being
+still the evaluator's own definition (listed in `Formal.bend`).
 
-The truth of patterns is in the same semantics: `Formal.value` and
-`Formal.truth` are the `V` and `T` of section 4, "has a match" being the answer of
-`PatternEval.match_pattern` (pattern matching itself is not formalized).
-`FormalPatternLaws.bend` states, for every expression, database, record,
-parameters and subquery runner, that the evaluator the clauses call
-(`PatternExprEval.eval_expression_with`) returns `V(e)` and `T(e)` wherever they
-are defined (`value_sound`, `truth_sound`), and that `V` has every value the
-semantics without patterns has (`value_extends`); `FormalPatternProof.bend`
-proves them (`bend cypher/FormalPatternProof.bend --verdict`). To the constructs
-above this adds patterns, `exists(pattern)` and CASE without an input (from
-openCypher 9: the paper has no CASE), the last only where every part of the CASE
-has a value. It says nothing of a CASE with an input, the parts of a list or pattern
-comprehension, quantifier or reduce, and subqueries. That `Semantic.sx` refuses
-exactly the misplaced patterns follows from its rules (`SpecStaticLaws.bend`);
-`FormalPatternTest.bend` compares it, and the evaluator with `V` and `T`, on
-every expression of two levels over nine atoms.
+`FormalLaws.bend` states that the evaluator's answer is right: the value, or an
+error of the category, that the semantics gives, wherever it gives one
+(`right`, for any answer to patterns and subqueries; `value_sound`,
+`truth_sound`, `complete`); `SpecLaws.value_complete`, `error_complete` and
+`error_sound` read it in both directions, so the two are the same function
+outside the undefined cases. `FormalProof.bend` proves them by one structural
+recursion on the expression (`bend cypher/FormalProof.bend --verdict`), with the
+operators' proofs in `Formal{Eq,Order,Arith,Index,Strings,Functions}Proof.bend`
+(their case analyses are written by `tools/formal_gen.py`). `FormalTest.bend`
+compares the two on about 110,000 expressions as a compiled program. What is valid is in `SpecStatic.bend`: typing rules
+written from the TCK's compile-time scenarios, independent of the checker;
+`SpecStaticLaws.bend` states, and `SpecStaticProof.bend` proves, that
+`Semantic.sx` accepts exactly the expressions they accept.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become

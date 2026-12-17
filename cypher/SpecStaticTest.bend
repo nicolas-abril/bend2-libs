@@ -14,11 +14,28 @@ import ./StaticTypes.bend as ST
 import ./SpecStatic.bend as S
 import ./Semantic.bend as SEM
 import ./PatternExprEval.bend as PX
-import ./FormalPatternTest.bend as G
 import ./ProjectionEval.bend as PRJ
 
 type Tally is Data:
   tally{seen: U32, valid: U32, values: U32, wrong: List<&2, String>}
+
+
+# a small graph and patterns over it (from the former FormalPatternTest)
+def node(id: String) -> A.CypherNodeValue:
+  A.cypher_node_value{id, Nil{}, Nil{}}
+
+# (name)-->()
+def out(name: String) -> A.CypherPattern:
+  A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{
+    A.cypher_node_pattern{Some{name}, Nil{}, None{}, None{}},
+    [A.cypher_relationship_segment{
+      A.cypher_relationship_pattern{A.direction_right{}, None{}, Nil{}, A.range_none{}, None{}, None{}},
+      A.cypher_node_pattern{None{}, Nil{}, None{}, None{}},
+    }],
+  }}]}
+
+def database() -> R.CypherDatabase:
+  R.cypher_database{[node("n0"), node("n1")], [A.cypher_relationship_value{"r0", "K", "n0", "n1", Nil{}}]}
 
 def lit(v: A.CypherValue) -> A.CypherExpr:
   A.expr_literal{v}
@@ -45,26 +62,26 @@ def rel() -> A.CypherRelationshipValue:
 
 def row() -> List<&2, R.CypherBinding>:
   [
-    R.cypher_binding{"a", A.cypher_node{G.node("n0")}},
-    R.cypher_binding{"b", A.cypher_node{G.node("n1")}},
+    R.cypher_binding{"a", A.cypher_node{node("n0")}},
+    R.cypher_binding{"b", A.cypher_node{node("n1")}},
     R.cypher_binding{"r", A.cypher_relationship{rel()}},
     R.cypher_binding{"l", A.cypher_list{[A.int(1), A.int(2)]}},
-    R.cypher_binding{"p", A.cypher_list{[A.int(1), A.cypher_string{"x"}, A.cypher_bool{True{}}, A.cypher_node{G.node("n0")}]}},
+    R.cypher_binding{"p", A.cypher_list{[A.int(1), A.cypher_string{"x"}, A.cypher_bool{True{}}, A.cypher_node{node("n0")}]}},
     R.cypher_binding{"m", A.cypher_map{[A.cypher_map_entry{"k", A.int(1)}]}},
     R.cypher_binding{"n", A.int(7)},
     R.cypher_binding{"s", A.cypher_string{"xyz"}},
-    R.cypher_binding{"w", A.cypher_path{[A.cypher_node{G.node("n0")}, A.cypher_relationship{rel()}, A.cypher_node{G.node("n1")}]}},
+    R.cypher_binding{"w", A.cypher_path{[A.cypher_node{node("n0")}, A.cypher_relationship{rel()}, A.cypher_node{node("n1")}]}},
   ]
 
 def atoms() -> List<&2, A.CypherExpr>:
   [
     lit(A.cypher_null{}), lit(A.cypher_bool{True{}}), lit(A.int(0)), lit(A.int(1)), lit(A.cypher_float{FL.F64{1073741824, 0}}), lit(A.cypher_string{"k"}),
     A.expr_list{Nil{}}, var("a"), var("r"), var("l"), var("p"), var("m"), var("n"), var("s"), var("w"), var("unknown"), A.expr_property{var("q"), "k"}, A.expr_property{var("z"), "k"},
-    A.expr_pattern{G.out("a")}, A.expr_exists{G.out("z")}, A.expr_index{var("p"), lit(A.int(2))}, A.expr_parameter{"q"}, A.expr_star{}, A.expr_count_star{},
+    A.expr_pattern{out("a")}, A.expr_exists{out("z")}, A.expr_index{var("p"), lit(A.int(2))}, A.expr_parameter{"q"}, A.expr_star{}, A.expr_count_star{},
   ]
 
 def few() -> List<&2, A.CypherExpr>:
-  [lit(A.cypher_null{}), lit(A.cypher_bool{True{}}), lit(A.int(0)), var("a"), var("l"), var("s"), var("p"), A.expr_pattern{G.out("a")}]
+  [lit(A.cypher_null{}), lit(A.cypher_bool{True{}}), lit(A.int(0)), var("a"), var("l"), var("s"), var("p"), A.expr_pattern{out("a")}]
 
 def ops() -> List<&2, A.CypherBinaryOp>:
   [
@@ -125,7 +142,7 @@ def binaries(+x: A.CypherExpr, +y: A.CypherExpr, rest: List<&2, A.CypherExpr>) -
     <> A.expr_list_comprehension{"i", var("l"), Some{x}, y}
     <> A.expr_quantifier{A.quantifier_single{}, "i", var("l"), x}
     <> A.expr_reduce{"t", x, "i", var("l"), y}
-    <> A.expr_pattern_comprehension{"", G.out("a"), Some{x}, y}
+    <> A.expr_pattern_comprehension{"", out("a"), Some{x}, y}
     <> patterns(x, y, with_ops(ops(), x, y, rest))
 
 def checked(+e: A.CypherExpr) -> R.CypherEval<ST.SType>:
@@ -163,7 +180,7 @@ def judge(valid: R.CypherEval<ST.SType>, +e: A.CypherExpr, +at: String, t: Tally
     case R.eval_error{_} tally{seen, valid, values, wrong}:
       tally{U32.add(seen, 1), valid, values, wrong}
     case R.eval_ok{ty} tally{seen, valid, values, wrong}:
-      outcome(PX.eval_expression(e, G.database(), row(), Nil{}), ty, e, at, U32.add(seen, 1), U32.add(valid, 1), values, wrong)
+      outcome(PX.eval_expression(e, database(), row(), Nil{}), ty, e, at, U32.add(seen, 1), U32.add(valid, 1), values, wrong)
 
 def run(es: List<&2, A.CypherExpr>, +at: String, t: Tally) -> Tally:
   match es:

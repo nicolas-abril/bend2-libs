@@ -504,7 +504,7 @@ def missing_map_property_is_null():
 
 # Strings are not indexable (openCypher: a TypeError).
 law string_index_is_type_error:
-  {E.check(A.expr_index{A.expr_literal{A.cypher_string{"abc"}}, E.int_expr(1)}) == R.eval_error{R.runtime_type_error{"list, string, or bytes", "string"}} : R.CypherEval<A.CypherValue>}
+  {E.check(A.expr_index{A.expr_literal{A.cypher_string{"abc"}}, E.int_expr(1)}) == R.eval_error{R.runtime_type_error{"list", "string"}} : R.CypherEval<A.CypherValue>}
 
 def string_index_is_type_error():
   {==}
@@ -721,7 +721,7 @@ def missing_parameter_is_error():
   {==}
 
 law wrong_index_type_is_error:
-  {E.check(A.expr_index{A.expr_list{[E.int_expr(1)]}, A.expr_literal{A.cypher_string{"x"}}}) == R.eval_error{R.runtime_type_error{"integer or null", "string"}} : R.CypherEval<A.CypherValue>}
+  {E.check(A.expr_index{A.expr_list{[E.int_expr(1)]}, A.expr_literal{A.cypher_string{"x"}}}) == R.eval_error{R.runtime_type_error{"integer", "string"}} : R.CypherEval<A.CypherValue>}
 
 def wrong_index_type_is_error():
   {==}

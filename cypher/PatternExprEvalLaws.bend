@@ -42,7 +42,7 @@ def path_database() -> R.CypherDatabase:
   }
 
 law exists_pattern_is_boolean:
-  {PX.eval_pattern_expression(
+  {PX.eval_expression(
     A.expr_exists{path_pattern()},
     path_database(),
     Nil{},
@@ -53,7 +53,7 @@ def exists_pattern_is_boolean():
   {==}
 
 law pattern_comprehension_projects_matches:
-  {PX.eval_pattern_expression(
+  {PX.eval_expression(
     A.expr_pattern_comprehension{
       "p",
       path_pattern(),

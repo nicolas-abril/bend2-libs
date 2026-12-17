@@ -55,6 +55,60 @@ type CypherEval<A: Data> is Data:
   eval_ok{value: A}
   eval_error{error: CypherRuntimeError}
 
+# an error's category, by the TCK's names (its message is not specified)
+def error_category(error: CypherRuntimeError) -> String:
+  match error:
+    case runtime_parse_error{_, _}:
+      "SyntaxError"
+    case runtime_missing_parameter{_}:
+      "ParameterMissing"
+    case runtime_type_error{_, _}:
+      "TypeError"
+    case runtime_non_boolean{_}:
+      "TypeError"
+    case runtime_invalid_index{}:
+      "TypeError"
+    case runtime_invalid_slice{_}:
+      "TypeError"
+    case runtime_division_by_zero{}:
+      "ArithmeticError"
+    case runtime_integer_overflow{}:
+      "ArithmeticError"
+    case runtime_missing_graph_entity{_, _}:
+      "EntityNotFound"
+    case runtime_function_arity{_, _, _}:
+      "ArgumentError"
+    case runtime_argument_error{_, _}:
+      "ArgumentError"
+    case runtime_unknown_function{_}:
+      "SyntaxError"
+    case runtime_invalid_aggregate{_}:
+      "ArgumentError"
+    case runtime_distinct_non_aggregate{_}:
+      "ArgumentError"
+    case runtime_procedure_error{_}:
+      "ProcedureError"
+    case runtime_incomparable_values{_, _}:
+      "TypeError"
+    case runtime_entity_in_use{_, _}:
+      "ConstraintVerificationFailed"
+    case runtime_unbound_variable{_}:
+      "SyntaxError"
+    case runtime_variable_bound{_}:
+      "SyntaxError"
+    case runtime_transaction_error{_}:
+      "SemanticError"
+    case runtime_fuel_exhausted{}:
+      "SemanticError"
+    case runtime_unsupported_expression{}:
+      "SemanticError"
+    case runtime_unsupported_pattern{}:
+      "SemanticError"
+    case runtime_star_projection{}:
+      "SyntaxError"
+    case runtime_semantic_error{category, _}:
+      category
+
 # --- Total primitive helpers -------------------------------------------------
 
 def runtime_bool_eq(+left: Bool, +right: Bool) -> Bool:
@@ -67,7 +121,7 @@ def runtime_u32_compare(+left: U32, +right: U32) -> Cmp:
   Bool.pick(Cmp, U32.is_lt(left, right), LT{}, Bool.pick(Cmp, U32.is_eq(left, right), EQ{}, GT{}))
 
 def runtime_float_is_nan(+value: FL.F64) -> Bool:
-  Bool.not(FL.eq(value, value))
+  FL.is_nan(value)
 
 def runtime_float_eq(+left: FL.F64, +right: FL.F64) -> Bool:
   Bool.or(Bool.and(runtime_float_is_nan(left), runtime_float_is_nan(right)), FL.eq(left, right))
@@ -428,13 +482,6 @@ def property_get(
     case _:
       T.temporal_property(base, key)
 
-def runtime_string_get(+text: String, +index: U32) -> Maybe<&2, Char>:
-  match text:
-    case SNil{}:
-      None{}
-    case SCon{head, tail}:
-      Bool.pick(Maybe<&2, Char>, U32.is_eq(index, 0), Some{head}, runtime_string_get(tail, runtime_u32_pred(index)))
-
 def slice_relative_stop(
   +stop: Maybe<&2, U32>,
   +start: U32
@@ -460,38 +507,6 @@ def slice_stop_reached(
     case Some{end}:
       U32.is_ge(index, end)
 
-def runtime_string_slice_go(
-  +text: String,
-  +index: U32,
-  +stop: Maybe<&2, U32>,
-  +step: U32,
-  +acc: String
-) -> String:
-  match text:
-    case SNil{}:
-      acc
-    case SCon{head, tail}:
-      Bool.pick(
-        String,
-        Bool.or(U32.is_eq(step, 0), slice_stop_reached(stop, index)),
-        acc,
-        runtime_string_slice_go(tail, U32.add(index, 1), stop, step, Bool.pick(String, U32.is_eq(U32.mod(index, step), 0), String.append(acc, String.from_list([head])), acc))
-      )
-
-def runtime_string_slice(
-  +text: String,
-  +start: U32,
-  +stop: Maybe<&2, U32>,
-  +step: U32
-) -> String:
-  runtime_string_slice_go(
-    String.drop(text, U32.to_nat(start)),
-    0,
-    slice_relative_stop(stop, start),
-    step,
-    ""
-  )
-
 def runtime_string_head(+text: String) -> Maybe<&2, Char>:
   match text:
     case SNil{}:
@@ -514,20 +529,6 @@ def runtime_string_tail(+text: String) -> String:
       ""
     case SCon{_, tail}:
       tail
-
-def index_get(
-  base: A.CypherValue,
-  index: U32
-) -> Maybe<&2, A.CypherValue>:
-  match base:
-    case A.cypher_list{items}:
-      runtime_list_get(A.CypherValue, items, index)
-    case A.cypher_string{text}:
-      runtime_maybe_fold(Char, Maybe<&2, A.CypherValue>, runtime_string_get(text, index), None{}, char => Some{A.cypher_string{String.from_list([char])}})
-    case A.cypher_bytes{bytes}:
-      runtime_maybe_fold(U32, Maybe<&2, A.CypherValue>, runtime_list_get(U32, bytes, index), None{}, byte => Some{A.int(byte)})
-    case _:
-      None{}
 
 def slice_items_go(
   ~A: Data,
@@ -563,29 +564,6 @@ def slice_items(
     step,
     Nil{}
   )
-
-def start_value(+start: Maybe<&2, U32>) -> U32:
-  match start:
-    case Some{value}:
-      value
-    case None{}:
-      0
-
-def slice_value(
-  base: A.CypherValue,
-  start: Maybe<&2, U32>,
-  +stop: Maybe<&2, U32>,
-  +step: U32
-) -> Maybe<&2, A.CypherValue>:
-  match base:
-    case A.cypher_list{items}:
-      Some{A.cypher_list{slice_items(A.CypherValue, items, start_value(start), stop, step)}}
-    case A.cypher_string{text}:
-      Some{A.cypher_string{runtime_string_slice(text, start_value(start), stop, step)}}
-    case A.cypher_bytes{bytes}:
-      Some{A.cypher_bytes{slice_items(U32, bytes, start_value(start), stop, step)}}
-    case _:
-      None{}
 
 def size_value(value: A.CypherValue) -> Maybe<&2, U32>:
   match value:
@@ -719,10 +697,10 @@ def compare_values(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, Cmp
   match left right:
     case A.cypher_integer{left_value} A.cypher_integer{right_value}:
       Some{W.i64_cmp(left_value, right_value)}
-    case A.cypher_integer{_} A.cypher_float{right_value}:
-      runtime_float_compare(I.integer_to_float(left), right_value)
-    case A.cypher_float{left_value} A.cypher_integer{_}:
-      runtime_float_compare(left_value, I.integer_to_float(right))
+    case A.cypher_integer{left_value} A.cypher_float{right_value}:
+      Some{FL.i64_cmp_f64(left_value, right_value)}
+    case A.cypher_float{left_value} A.cypher_integer{right_value}:
+      Some{FL.f64_cmp_i64(left_value, right_value)}
     case A.cypher_float{left_value} A.cypher_float{right_value}:
       runtime_float_compare(left_value, right_value)
     case A.cypher_string{left_value} A.cypher_string{right_value}:

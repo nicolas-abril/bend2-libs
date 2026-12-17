@@ -355,7 +355,7 @@ def tck_reorder_row(
           R.runtime_maybe_fold(
             A.CypherValue,
             List<&2, A.CypherValue>,
-            R.index_get(A.cypher_list{expected_values}, index),
+            R.runtime_list_get(A.CypherValue, expected_values, index),
             fallback,
             value => value <> tck_reorder_row(rest, expected_columns, expected_values, fallback)
           )
@@ -749,58 +749,5 @@ def tck_side_effects(
     )
   )
 
-def tck_error_category(error: R.CypherRuntimeError) -> String:
-  match error:
-    case R.runtime_parse_error{_, _}:
-      "SyntaxError"
-    case R.runtime_missing_parameter{_}:
-      "ParameterMissing"
-    case R.runtime_type_error{_, _}:
-      "TypeError"
-    case R.runtime_non_boolean{_}:
-      "TypeError"
-    case R.runtime_invalid_index{}:
-      "TypeError"
-    case R.runtime_invalid_slice{_}:
-      "TypeError"
-    case R.runtime_division_by_zero{}:
-      "ArithmeticError"
-    case R.runtime_integer_overflow{}:
-      "ArithmeticError"
-    case R.runtime_missing_graph_entity{_, _}:
-      "EntityNotFound"
-    case R.runtime_function_arity{_, _, _}:
-      "ArgumentError"
-    case R.runtime_argument_error{_, _}:
-      "ArgumentError"
-    case R.runtime_unknown_function{_}:
-      "SyntaxError"
-    case R.runtime_invalid_aggregate{_}:
-      "ArgumentError"
-    case R.runtime_distinct_non_aggregate{_}:
-      "ArgumentError"
-    case R.runtime_procedure_error{_}:
-      "ProcedureError"
-    case R.runtime_incomparable_values{_, _}:
-      "TypeError"
-    case R.runtime_entity_in_use{_, _}:
-      "ConstraintVerificationFailed"
-    case R.runtime_unbound_variable{_}:
-      "SyntaxError"
-    case R.runtime_variable_bound{_}:
-      "SyntaxError"
-    case R.runtime_transaction_error{_}:
-      "SemanticError"
-    case R.runtime_fuel_exhausted{}:
-      "SemanticError"
-    case R.runtime_unsupported_expression{}:
-      "SemanticError"
-    case R.runtime_unsupported_pattern{}:
-      "SemanticError"
-    case R.runtime_star_projection{}:
-      "SyntaxError"
-    case R.runtime_semantic_error{category, _}:
-      category
-
 def tck_error_is(error: R.CypherRuntimeError, category: String) -> Bool:
-  String.eq(tck_error_category(error), category)
+  String.eq(R.error_category(error), category)
