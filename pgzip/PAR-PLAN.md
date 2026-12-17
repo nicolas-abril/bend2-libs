@@ -388,8 +388,19 @@ pgzip/par/proof/NAME.bend` and then PROOF.bend. "Uses" lists only what is new.
     from dn, RIn from its bytes left (the view 1027 bytes past inb unless at
     the input's end), RDone from bp = N, bc = 0; HBK), lrnx.bend (RNONE: the
     SNone round; RGOT: the SGot round when not hit; both ch_if after their
-    steps, AQ1 in the new view, still not RFull). Left: ch_hit's region run
-    (ch_full: ready, win_copy, ja_loop, ac_list, ch_res), the rounds'
+    steps, AQ1 in the new view, still not RFull), lful1.bend (gen_lful1.py;
+    RR: roomy after the rebase to 2^13 words is the rebase to 2^e words for a
+    window packr(e, os); FULF: ch_full when `ready` fails is ch_hit not hit
+    from the chain rebased to 2^e words, so HIT0's ch_if and AQ1 hold),
+    lful2.bend (gen_lful2.py; FULT: ch_full when `ready` passes, from the
+    window packr(e1, os) and view tv, is ch_res after ja_loop from
+    SGot{view tv, x, key} and Ja{[], A(T0), key, True, []}, TW(T0, os ++ J),
+    J = lcut's WJ filling 32 KiB; takes 256 + 2^15 <= 2^16 as hypothesis hq,
+    still to be given from the constants). Left: ch_hit's region run (the
+    glue from ch_hit True: rebase to 13n, cut or not, READY's okb, then FULF
+    or FULT; MT at the key for SPGK: RM's INV with eof weakened at the
+    restart byte (< N), RESTB, MTJ when the window is short; lac's Sm s0 for
+    ACR; then ja_loop, ac_list, ch_res), the rounds'
     measure and ch_rounds/chain, and the views' facts from step 11 (HY of
     each view, stop = 8 inb of the next, inb - base <= N, the 1027 bytes,
     EOK).
