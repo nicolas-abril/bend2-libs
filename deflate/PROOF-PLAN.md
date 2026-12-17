@@ -731,6 +731,15 @@ first repeat 16, exact end at HLIT + HDIST, 286/287 and 30/31 rejected),
 stored blocks (LEN/NLEN), D.codes -> S.Codes. S5: Wd.run / drive / dstep
 to S.Inflate, then window_sound.
 
+The end check (xsd 10, for S5): the reader reads zeros past z, so a
+stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
+done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
+says done only when the end byte at = inb + bp - bc/8 is at most |z|
+(U64.le(at, zn)); S5 gets at <= |z| from done and drops the zero padding.
+Completeness: wend's ENDZ (B + K = |z| + 16 and the 128-bit view give
+K >= 16, so B <= |z|), used in wdv's DKL. Tests: tests/wdrive_cut.py (every
+byte and bit cut of several streams against zlib).
+
 S4 (xsd 9), done so far: the token inversion. sf1: k < 32 bits of any view
 as a U32 (ub, UBS: V = bitsn(k, ub(k, V)) ++ dpb(k, V)). sf2's TIW: any
 48 + j bits under a block's two valid tables (tbv) begin with a valid

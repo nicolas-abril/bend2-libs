@@ -116,12 +116,16 @@ def end_at(c: Bool, +inb: U64.U64, +bp: U32, +q: U32) -> U64.U64:
     case False{}:
       U64.add_u32(inb, (bp - q : U32))
 
-def dw_end(g: Gb, br: D.Br, +inb: U64.U64, +base: U64.U64, acc: List<&2, Wv>) -> Ds:
+# the stream ended: done when it ends within the input (zn its length):
+# the reader reads zeros past the input's end, so a stream cut short whose
+# missing bits are zeros (or the end-of-block code is) would end there
+def dw_end(g: Gb, br: D.Br, +inb: U64.U64, +zn: U64.U64, +base: U64.U64, acc: List<&2, Wv>) -> Ds:
   match g, br:
     case Gb{out, bs}, D.Br{a, bp, n, buf, bc}:
       +b = bp
       +q = (bc >> 3n : U32)
-      DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, True{}, end_at(U32.is_lt(b, q), inb, b, q)}
+      +at = end_at(U32.is_lt(b, q), inb, b, q)
+      DEnd{Wv{base, List.reverse(&2, U32, bs)} <> acc, U64.le(at, zn), at}
 
 # more input: the input window slid to the reader's word (its start moves
 # on by s), then filled on from the file with as many bytes as fit
@@ -155,7 +159,7 @@ def dw_after(y: W.Wz, +inb: U64.U64, eof: Bool, +z: List<&2, U32>, +zn: U64.U64,
           match last:
             case True{}:
               +p = pos
-              dw_end(get_bytes(U32.to_nat(p), Gb{out, []}, 0), br, inb, base, acc)
+              dw_end(get_bytes(U32.to_nat(p), Gb{out, []}, 0), br, inb, zn, base, acc)
             case False{}:
               DEnd{acc, False{}, U64.zero()}
         case W.PFull{q}:

@@ -258,3 +258,56 @@ def ENDW(+z: List<&2, U32>, +I: Nat, +inb: U64.U64, +hi: {U64.to_nat(inb) == I :
       Equal.cong(Nat, Bool, x => Nat.is_lt(U32.to_nat(Hb.rpos(r)), x), q, U32.to_nat(qu), Equal.sym(Nat, U32.to_nat(qu), q, e8))),
     Equal.sym(Bool, U32.is_lt(Hb.rpos(r), qu), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), Arr.AR.u32.lt(Hb.rpos(r), qu)))
   ENDC(inb, I, hi, W, hW, Hb.rpos(r), qu, Hb.rP(r), q, hP, e8, B, eB, hBW, U32.is_lt(Hb.rpos(r), qu), hc)
+
+# The stream ends within z
+# ------------------------
+# (wdrive's dw_end says done only when the end byte is at most |z|: the
+# reader reads zeros past z, so a stream cut short could end in them)
+
+# pd + 8 K >= 8 j, pd < 8: K >= j
+def KG(K: Nat, j: Nat, +pd: Nat, +hpd: {Nat.is_lt(pd, 8n) == True{} : Bool}, +h: {Nat.is_lt(Nat.add(pd, Nat.mul(K, 8n)), Nat.mul(j, 8n)) == False{} : Bool}) -> {Nat.is_lt(K, j) == False{} : Bool}:
+  match K j:
+    case _ 0n:
+      Nt.lt0(K)
+    case 0n 1n+(+q):
+      +h8 = Nt.LTLE(pd, 8n, Nat.add(8n, Nat.mul(q, 8n)), hpd, Nt.le.addr(8n, Nat.mul(q, 8n)))
+      +h0 = Equal.trans(Bool, False{}, Nat.is_lt(Nat.add(pd, 0n), Nat.add(8n, Nat.mul(q, 8n))), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(pd, 0n), Nat.add(8n, Nat.mul(q, 8n))), False{}, h),
+        Equal.trans(Bool, Nat.is_lt(Nat.add(pd, 0n), Nat.add(8n, Nat.mul(q, 8n))), Nat.is_lt(pd, Nat.add(8n, Nat.mul(q, 8n))), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(8n, Nat.mul(q, 8n))), Nat.add(pd, 0n), pd, Arr.C4.Nat.add_zero(pd)), h8))
+      Nt.clash.ft({Nat.is_lt(0n, 1n+q) == False{} : Bool}, h0)
+    case 1n+(+k) 1n+(+q):
+      +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(pd, Nat.mul(k, 8n)), Nat.mul(q, 8n)), Nat.is_lt(8n+Nat.add(Nat.mul(k, 8n), pd), Nat.add(8n, Nat.mul(q, 8n))), False{},
+        Equal.cong(Nat, Bool, x => Nat.is_lt(8n+x, Nat.add(8n, Nat.mul(q, 8n))), Nat.add(pd, Nat.mul(k, 8n)), Nat.add(Nat.mul(k, 8n), pd), Arr.C4.Nat.add_comm(pd, Nat.mul(k, 8n))),
+        Equal.trans(Bool, Nat.is_lt(8n+Nat.add(Nat.mul(k, 8n), pd), Nat.add(8n, Nat.mul(q, 8n))), Nat.is_lt(Nat.add(pd, Nat.add(8n, Nat.mul(k, 8n))), Nat.add(8n, Nat.mul(q, 8n))), False{},
+          Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(8n, Nat.mul(q, 8n))), 8n+Nat.add(Nat.mul(k, 8n), pd), Nat.add(pd, Nat.add(8n, Nat.mul(k, 8n))), Equal.sym(Nat, Nat.add(pd, Nat.add(8n, Nat.mul(k, 8n))), 8n+Nat.add(Nat.mul(k, 8n), pd), A8(pd, Nat.mul(k, 8n)))), h))
+      KG(k, q, pd, hpd, h1)
+
+# B + K = Z + j, K >= j: B <= Z
+def KB(+B: Nat, +Z: Nat, K: Nat, j: Nat, +hE: {Nat.add(B, K) == Nat.add(Z, j) : Nat}, +hK: {Nat.is_lt(K, j) == False{} : Bool}) -> {Nat.is_lt(B, 1n+Z) == True{} : Bool}:
+  match K j:
+    case _ 0n:
+      Nt.le.rwb(B, Nat.add(B, K), Z, Equal.trans(Nat, Nat.add(B, K), Nat.add(Z, 0n), Z, hE, Arr.C4.Nat.add_zero(Z)), Nt.le.addr(B, K))
+    case 0n 1n+(+q):
+      Nt.clash.ft({Nat.is_lt(B, 1n+Z) == True{} : Bool}, Equal.sym(Bool, Nat.is_lt(0n, 1n+q), False{}, hK))
+    case 1n+(+k) 1n+(+q):
+      +e1 = Equal.trans(Nat, 1n+Nat.add(k, B), Nat.add(B, 1n+k), 1n+Nat.add(q, Z), Equal.sym(Nat, Nat.add(B, 1n+k), Nat.add(1n+k, B), Arr.C4.Nat.add_comm(B, 1n+k)),
+        Equal.trans(Nat, Nat.add(B, 1n+k), Nat.add(Z, 1n+q), 1n+Nat.add(q, Z), hE, Arr.C4.Nat.add_comm(Z, 1n+q)))
+      +e2 = Equal.cong(Nat, Nat, x => Nt.prd(x), 1n+Nat.add(k, B), 1n+Nat.add(q, Z), e1)
+      +e3 = Equal.trans(Nat, Nat.add(B, k), Nat.add(k, B), Nat.add(Z, q), Arr.C4.Nat.add_comm(B, k), Equal.trans(Nat, Nat.add(k, B), Nat.add(q, Z), Nat.add(Z, q), e2, Arr.C4.Nat.add_comm(q, Z)))
+      KB(B, Z, k, q, e3, hK)
+
+def LEG(a: Nat, b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_le(a, b) == True{} : Bool}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+(+q):
+      {==}
+    case 1n+(+p) 0n:
+      Nt.lt0.no({Nat.is_le(1n+p, 0n) == True{} : Bool}, p, h)
+    case 1n+(+p) 1n+(+q):
+      LEG(p, q, h)
+
+# Exported: at the stream's end, B + K = Z + 16 with pd + 8 K >= 128 bits
+# of view (pd < 8): K >= 16, so the stream ends at B <= Z
+def ENDZ(+B: Nat, +K: Nat, +Z: Nat, +pd: Nat, +hpd: {Nat.is_lt(pd, 8n) == True{} : Bool}, +T: List<&2, Bool>, +hE: {Nat.add(B, K) == Nat.add(Z, 16n) : Nat}, +hTl: {S.blen(T) == Nat.add(pd, Nat.mul(K, 8n)) : Nat}, +hT: {Nat.is_lt(S.blen(T), 128n) == False{} : Bool}) -> {Nat.is_le(B, Z) == True{} : Bool}:
+  +h = Equal.trans(Bool, Nat.is_lt(Nat.add(pd, Nat.mul(K, 8n)), Nat.mul(16n, 8n)), Nat.is_lt(S.blen(T), 128n), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 128n), Nat.add(pd, Nat.mul(K, 8n)), S.blen(T), Equal.sym(Nat, S.blen(T), Nat.add(pd, Nat.mul(K, 8n)), hTl)), hT)
+  LEG(B, Z, KB(B, Z, K, 16n, hE, KG(K, 16n, pd, hpd, h)))
