@@ -70,25 +70,6 @@ law pattern_comprehension_projects_matches:
 def pattern_comprehension_projects_matches():
   {==}
 
-law pattern_expression_returns_paths:
-  {PX.eval_pattern_expression(
-    A.expr_pattern{path_pattern()},
-    path_database(),
-    Nil{},
-    Nil{}
-  ) == R.eval_ok{A.cypher_list{
-    [A.cypher_path{
-      [
-        A.cypher_node{A.cypher_node_value{"a", Nil{}, Nil{}}},
-        A.cypher_relationship{A.cypher_relationship_value{"r", "R", "a", "b", Nil{}}},
-        A.cypher_node{A.cypher_node_value{"b", Nil{}, Nil{}}},
-      ]
-    }]
-  }} : R.CypherEval<A.CypherValue>}
-
-def pattern_expression_returns_paths():
-  {==}
-
 # patterns under CASE are rewritten too
 law case_branch_pattern_comprehension:
   {PX.eval_expression(

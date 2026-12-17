@@ -902,6 +902,11 @@ def binary_is_logic(+op: A.CypherBinaryOp) -> Bool:
     case A.binary_and{}: True{}
     case _: False{}
 
+def unary_is_logic(+op: A.CypherUnaryOp) -> Bool:
+  match op:
+    case A.unary_not{}: True{}
+    case _: False{}
+
 def unary_type(+op: A.CypherUnaryOp, +t: SType) -> R.CypherEval<SType>:
   match op:
     case A.unary_not{}:
@@ -1103,9 +1108,6 @@ def parts_preds(parts: List<&2, A.CypherPatternPart>) -> List<&2, SPred>:
     case A.pattern_part_shortest{_, _, A.cypher_pattern_chain{start, segments}} <> rest:
       List.append(&2, SPred, List.append(&2, SPred, node_preds(start), segments_preds(segments)), parts_preds(rest))
 
-# The static type of an expression in a scope. `pred`: a pattern predicate is
-# allowed here (WHERE, under AND / OR / XOR / NOT). `agg`: whether an
-# aggregation is allowed here, or this is inside one.
 # a function call: its arguments are checked once, with the flags of its class
 # (one recursive call, not one per Bool.pick branch: compiled code evaluates both)
 type SFnClass is Data:
@@ -1130,7 +1132,7 @@ def fn_class(+lname: String, +agg: SAgg) -> SFnClass:
 def fn_class_pred(+c: SFnClass, +lname: String) -> Bool:
   match c:
     case sfn_known{}:
-      Bool.or(String.eq(lname, "exists"), fn_is_shortest(lname))
+      fn_is_shortest(lname)
     case _:
       False{}
 
@@ -1220,6 +1222,14 @@ def sx_pattern_gate(+pred: Bool, +scope: List<&2, SVar>, +expr: A.CypherExpr, bo
 # expressions are checked independently of each other, so its walk checks its
 # first part's start node at every step (its first error comes first) and
 # then the first relationship and the node after it, or the next part.
+#
+# Its answer is the static type of the expression in the scope. `pred`: the
+# expression stands where a truth value is tested, so it may be a pattern: a
+# WHERE, an operand of NOT / AND / OR / XOR wherever those stand, the
+# conditions of a CASE without an input. Everywhere else a pattern is refused
+# (UnexpectedSyntax), but as shortestPath's argument. The flag is about the
+# expression itself: each of its parts gets its own. `agg`: whether an
+# aggregation is allowed here, or this is inside one.
 def sx(
   m: Maybe<&2, A.CypherExpr>,
   mode: SxMode,
@@ -1253,11 +1263,11 @@ def sx(
             )
           )
         case A.expr_unary{+op, arg}:
-          sbind(sx(Some{arg}, sx_whole{}, scope, pred, agg), t => unary_type(op, t))
+          sbind(sx(Some{arg}, sx_whole{}, scope, unary_is_logic(op), agg), t => unary_type(op, t))
         case A.expr_binary{+op, left, right}:
           sbind(
-            sx(Some{left}, sx_whole{}, scope, Bool.and(pred, binary_is_logic(op)), agg),
-            +tl => sbind(sx(Some{right}, sx_whole{}, scope, Bool.and(pred, binary_is_logic(op)), agg), tr => binary_type(op, tl, tr))
+            sx(Some{left}, sx_whole{}, scope, binary_is_logic(op), agg),
+            +tl => sbind(sx(Some{right}, sx_whole{}, scope, binary_is_logic(op), agg), tr => binary_type(op, tl, tr))
           )
         case A.expr_function{+name, Nil{}, _}:
           match mode:
@@ -1300,17 +1310,18 @@ def sx(
         case A.expr_case{+input, A.cypher_case_branch{branch_input, when, then} <> +rest, +fallback}:
           match mode:
             case sx_whens{}:
-              sfirst(sx(branch_input, sx_whole{}, scope, pred, agg), sfirst(sx(Some{when}, sx_whole{}, scope, pred, agg), sx(Some{A.expr_case{input, rest, fallback}}, sx_whens{}, scope, pred, agg)))
+              sfirst(sx(branch_input, sx_whole{}, scope, False{}, agg), sfirst(sx(Some{when}, sx_whole{}, scope, pred, agg), sx(Some{A.expr_case{input, rest, fallback}}, sx_whens{}, scope, pred, agg)))
             case sx_thens{}:
               sbind(
                 sx(Some{then}, sx_whole{}, scope, pred, agg),
                 +th => sbind(sx(Some{A.expr_case{input, rest, fallback}}, sx_thens{}, scope, pred, agg), tt => R.eval_ok{list_cons_type(th, tt, branches_empty(rest))})
               )
             case _:
+              +no_input = Maybe.is_none(&2, A.CypherExpr, input)
               sbind(
                 sfirst(sx(input, sx_whole{}, scope, False{}, agg), sx(fallback, sx_whole{}, scope, False{}, agg)),
                 t0 => sbind(
-                  sfirst(sx(branch_input, sx_whole{}, scope, True{}, agg), sfirst(sx(Some{when}, sx_whole{}, scope, True{}, agg), sx(Some{A.expr_case{input, rest, fallback}}, sx_whens{}, scope, True{}, agg))),
+                  sfirst(sx(branch_input, sx_whole{}, scope, False{}, agg), sfirst(sx(Some{when}, sx_whole{}, scope, no_input, agg), sx(Some{A.expr_case{input, rest, fallback}}, sx_whens{}, scope, no_input, agg))),
                   t1 => sbind(
                     sbind(
                       sx(Some{then}, sx_whole{}, scope, False{}, agg),
@@ -1324,8 +1335,8 @@ def sx(
           R.eval_ok{st_list{st_any{}}}
         case A.expr_list{head <> +rest}:
           sbind(
-            sx(Some{head}, sx_whole{}, scope, pred, agg),
-            +th => sbind(sx(Some{A.expr_list{rest}}, sx_whole{}, scope, pred, agg), tt => R.eval_ok{list_cons_type(th, tt, list_is_empty(rest))})
+            sx(Some{head}, sx_whole{}, scope, False{}, agg),
+            +th => sbind(sx(Some{A.expr_list{rest}}, sx_whole{}, scope, False{}, agg), tt => R.eval_ok{list_cons_type(th, tt, list_is_empty(rest))})
           )
         case A.expr_map{Nil{}}:
           R.eval_ok{st_map{}}
@@ -2196,6 +2207,14 @@ def pattern_preds_check(+pattern: A.CypherPattern, +scope: List<&2, SVar>) -> R.
     case A.cypher_pattern{parts}:
       preds_check(parts_preds(parts), scope)
 
+# a MATCH pattern's own expressions: its property maps and inline WHEREs
+def match_exprs_check(exprs: List<&2, A.CypherExpr>, +scope: List<&2, SVar>) -> R.CypherEval<SType>:
+  match exprs:
+    case Nil{}:
+      R.eval_ok{st_bool{}}
+    case expr <> rest:
+      sbind(sx_default(scope, True{}, sagg_forbidden{}, expr), t => match_exprs_check(rest, scope))
+
 def sc_match_bound(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>) -> R.CypherEval<List<&2, SVar>>:
   rbind(
     List<&2, SVar>,
@@ -2204,7 +2223,7 @@ def sc_match_bound(+scope: List<&2, SVar>, +pattern: A.CypherPattern, +where_exp
     +next => rbind(
       SType,
       List<&2, SVar>,
-      sx_default(next, True{}, sagg_forbidden{}, A.expr_list{pattern_exprs(pattern)}),
+      match_exprs_check(pattern_exprs(pattern), next),
       t => after_type(where_check(next, where_expr), next)
     )
   )
