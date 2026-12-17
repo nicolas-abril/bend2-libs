@@ -520,16 +520,12 @@ def projection_where_check_result(+result: R.CypherEval<A.CypherValue>) -> R.Cyp
 
 def projection_where_check(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
-  +where_expr: Maybe<&2, A.CypherExpr>,
+  +where_expr: A.CypherExpr,
   +env: List<&2, R.CypherBinding>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<Bool>:
-  match where_expr:
-    case None{}:
-      R.eval_ok{True{}}
-    case Some{expr}:
-      projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(expr), db, env, params))
+  projection_where_check_result(PX.eval_expression_with(~hook, PX.predicate_patterns(where_expr), db, env, params))
 
 def projection_eval_item(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
@@ -981,23 +977,19 @@ def projection_row_values(
         value => projection_row_values(~hook, rest, aggregate, env, source_rows, db, params, value <> acc)
       )
 
-# adds a projected row that passed the WHERE, unless DISTINCT has seen it
+# adds a projected row, unless DISTINCT has seen it
 def projection_row_push(
-  passed: Bool,
   distinct: Bool,
   +row: CypherProjectedRow,
   +acc: List<&2, CypherProjectedRow>
 ) -> List<&2, CypherProjectedRow>:
-  match passed:
-    case False{}:
-      acc
-    case True{}:
-      Bool.pick(List<&2, CypherProjectedRow>, projection_row_new(distinct, row, acc), row <> acc, acc)
+  Bool.pick(List<&2, CypherProjectedRow>, projection_row_new(distinct, row, acc), row <> acc, acc)
 
 # one input row or group projected onto the rows done (acc, newest first)
 def projection_build_row(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
-  +projection: A.CypherProjection,
+  +items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
   +aggregate: Bool,
   +env: List<&2, R.CypherBinding>,
   +source_rows: List<&2, List<&2, R.CypherBinding>>,
@@ -1008,22 +1000,15 @@ def projection_build_row(
   R.eval_bind(
     List<&2, A.CypherValue>,
     List<&2, CypherProjectedRow>,
-    projection_row_values(~hook, projection_items(projection), aggregate, env, aggregate_source_rows(env, source_rows), db, params, Nil{}),
-    +values =>
-      +row_env = projection_env(projection_items(projection), values)
-      # projected names first, then the input row's (WITH a.x AS y WHERE a.z > 1)
-      R.eval_bind(
-        Bool,
-        List<&2, CypherProjectedRow>,
-        projection_where_check(~hook, projection_where_expr(projection), List.append(&2, R.CypherBinding, row_env, env), db, params),
-        passed => R.eval_ok{projection_row_push(passed, projection_distinct(projection), cypher_projected_row{row_env, source_rows, values}, acc)}
-      )
+    projection_row_values(~hook, items, aggregate, env, aggregate_source_rows(env, source_rows), db, params, Nil{}),
+    +values => R.eval_ok{projection_row_push(distinct, cypher_projected_row{projection_env(items, values), source_rows, values}, acc)}
   )
 
 def projection_build_rows(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   rows: List<&2, List<&2, R.CypherBinding>>,
-  +projection: A.CypherProjection,
+  +items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, CypherProjectedRow>
@@ -1035,14 +1020,15 @@ def projection_build_rows(
       R.eval_bind(
         List<&2, CypherProjectedRow>,
         List<&2, CypherProjectedRow>,
-        projection_build_row(~hook, projection, False{}, env, [env], db, params, acc),
-        next_acc => projection_build_rows(~hook, rest, projection, db, params, next_acc)
+        projection_build_row(~hook, items, distinct, False{}, env, [env], db, params, acc),
+        next_acc => projection_build_rows(~hook, rest, items, distinct, db, params, next_acc)
       )
 
 def projection_build_groups(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   groups: List<&2, CypherProjectionGroup>,
-  +projection: A.CypherProjection,
+  +items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
   +acc: List<&2, CypherProjectedRow>
@@ -1055,27 +1041,28 @@ def projection_build_groups(
       R.eval_bind(
         List<&2, CypherProjectedRow>,
         List<&2, CypherProjectedRow>,
-        projection_build_row(~hook, projection, True{}, projection_representative_env(source_rows), source_rows, db, params, acc),
-        next_acc => projection_build_groups(~hook, rest, projection, db, params, next_acc)
+        projection_build_row(~hook, items, distinct, True{}, projection_representative_env(source_rows), source_rows, db, params, acc),
+        next_acc => projection_build_groups(~hook, rest, items, distinct, db, params, next_acc)
       )
 
 def projection_build(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   aggregate: Bool,
   rows: List<&2, List<&2, R.CypherBinding>>,
-  +projection: A.CypherProjection,
+  +items: List<&2, A.CypherReturnItem>,
+  +distinct: Bool,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<List<&2, CypherProjectedRow>>:
   match aggregate:
     case False{}:
-      projection_build_rows(~hook, rows, projection, db, params, Nil{})
+      projection_build_rows(~hook, rows, items, distinct, db, params, Nil{})
     case True{}:
       R.eval_bind(
         List<&2, CypherProjectionGroup>,
         List<&2, CypherProjectedRow>,
-        projection_group_rows(~hook, rows, projection_group_key_items(projection_items(projection)), db, params, Nil{}),
-        groups => projection_build_groups(~hook, groups, projection, db, params, Nil{})
+        projection_group_rows(~hook, rows, projection_group_key_items(items), db, params, Nil{}),
+        groups => projection_build_groups(~hook, groups, items, distinct, db, params, Nil{})
       )
 
 # --- ORDER BY, SKIP and LIMIT ------------------------------------------------------
@@ -1188,10 +1175,54 @@ def projection_page(
     case Some{dropped} Some{count}:
       projection_take(projection_drop(rows, dropped), count, Nil{})
 
+# --- WHERE ---------------------------------------------------------------------
+
+def projection_filter_push(passed: Bool, row: CypherProjectedRow, +acc: List<&2, CypherProjectedRow>) -> List<&2, CypherProjectedRow>:
+  match passed:
+    case True{}:
+      row <> acc
+    case False{}:
+      acc
+
+# the rows that pass the WHERE (acc: those kept so far, newest first). It sees
+# what ORDER BY sees: the projected names, then the variables of the input row
+# (WITH a.x AS y WHERE a.z > 1), or of the group's first row.
+def projection_filter_rows(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  rows: List<&2, CypherProjectedRow>,
+  +where_expr: A.CypherExpr,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, CypherProjectedRow>
+) -> R.CypherEval<List<&2, CypherProjectedRow>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, CypherProjectedRow, acc)}
+    case +row <> rest:
+      R.eval_bind(
+        Bool,
+        List<&2, CypherProjectedRow>,
+        projection_where_check(~hook, where_expr, projection_order_env(row), db, params),
+        passed => projection_filter_rows(~hook, rest, where_expr, db, params, projection_filter_push(passed, row, acc))
+      )
+
+def projection_filtered(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
+  where_expr: Maybe<&2, A.CypherExpr>,
+  rows: List<&2, CypherProjectedRow>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<List<&2, CypherProjectedRow>>:
+  match where_expr:
+    case None{}:
+      R.eval_ok{rows}
+    case Some{expr}:
+      projection_filter_rows(~hook, rows, expr, db, params, Nil{})
+
 # --- Public entry point ------------------------------------------------------
 
 # the rows projected (grouped first when an item or the ORDER BY aggregates),
-# then ordered, then cut by SKIP and LIMIT
+# then ordered, then cut by SKIP and LIMIT, then filtered by WHERE
 def evaluate_expanded_projection(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +projection: A.CypherProjection,
@@ -1206,7 +1237,7 @@ def evaluate_expanded_projection(
     R.eval_bind(
       List<&2, CypherProjectedRow>,
       List<&2, CypherProjectedRow>,
-      projection_build(~hook, aggregate, rows, projection, db, params),
+      projection_build(~hook, aggregate, rows, projection_items(projection), projection_distinct(projection), db, params),
       built => projection_ordered(~hook, projection_order(projection), built, db, params)
     ),
     ordered => R.eval_bind(
@@ -1217,7 +1248,12 @@ def evaluate_expanded_projection(
         Maybe<&2, U32>,
         CypherProjectionResult,
         projection_count(projection_limit(projection), db, params),
-        limit => R.eval_ok{cypher_projection_result{projection_columns(projection_items(projection)), projection_page(skip, limit, ordered)}}
+        limit => R.eval_bind(
+          List<&2, CypherProjectedRow>,
+          CypherProjectionResult,
+          projection_filtered(~hook, projection_where_expr(projection), projection_page(skip, limit, ordered), db, params),
+          kept => R.eval_ok{cypher_projection_result{projection_columns(projection_items(projection)), kept}}
+        )
       )
     )
   )
