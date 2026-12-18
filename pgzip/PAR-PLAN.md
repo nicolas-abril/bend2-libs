@@ -920,6 +920,36 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     To check for FRN / FRC: their lrg RN has out index rev_onto(J, []) ++
     out (lcut's junk J first), not CRI's out; if so the run's CW / CRI at
     its end must strip that prefix.
+    **Step 6 (c), part 2, (2) continued (xpb 42; lhj in root PROOF-PAR6).**
+    The output index: yes, lrg's RN from FRN / FRC (lrun4's FRR, lrs3's
+    FRJ, lok2's MTSO, lmt1's MTW) has out' = rev_onto(J, []) ++ out and
+    done' = rev_onto(J, []) ++ done, W0 = os ++ J (FRC: J = WJ of length
+    Q - Q, not syntactically []); FIRST's CF and RCX's CW carry out'. The
+    run's end cannot strip J: the program's pos counts J (win_copy sets
+    pos = hist), so after a short run J can still sit in the window os
+    (CJ needs pos = |os| and BA over os), and un-junking RI / INV would be
+    a deflate-level lemma. Design: carry the junk in the indices instead.
+    At the hit, CRI after the run is over out'' = rev_onto(J, []) ++ out
+    and Wb'' = Wb ++ J (G = [] whenever J is not empty, lmt1's GNIL), with
+    FIRST's bi0 / OUP from the CI's / CJ's OUP by appending J (OU(oc, W ++
+    J, Wb ++ J) from OU(oc, W, Wb); SFX(rev(out) ++ J, W ++ J) from
+    SFX(rev(out), W)). The round lemmas are parametric in out / Wb already;
+    the whole-chain lemma relates the final (out, Wb) to the start's by
+    out' = rev_onto(Jall, []) ++ out, Wb' = Wb ++ Jall, and the final strip
+    is a list lemma (SFX(rev(out) ++ J, P ++ Wb ++ J) iff SFX(rev(out), P ++
+    Wb)). The CJ hit: lhj.bend (gen_lhj.py). TAI: toArr is one to one (un,
+    UNT); BAT / BAC: y holds b if it holds a and some t holds both, |a| =
+    |b|; EWZ / EWO / EZP / ECJ: RMK on CJ's RI (window packr(e, os)) gives
+    RMH with its own os2, pos2 and ezz, so packr(e, os) = packr(e, os2)
+    (TAI), zps = pos2, and the chain is at RM's head with window y; HOB /
+    BAY: y holds os2 (lmove's BAP on both, BAT). HTY: HTW's analogue (RMH's
+    records, y, ey, h2y, hyy, hOy, hby: BA(ey, y, os2), CJ's OUP hu, hem, ec,
+    eg = cut, T0 / hT0 / eq from lhy's HT.y on y, hck from lht's HRC).
+    HTJ2 / HTY2 / HTJ1 / HTJ0 / HTJC (CJ's fields, lcw1's Cj data) / HTJ
+    (any c = chj(cj)). Left: FRN / FRC from HTW / HTY + HB3 (FRC for HTY,
+    hoP from eg by lful3's CUTL), EV / VC from VR (lvr's VRC), FIRST with
+    the junk-indexed bi0, VR walked to rvt(r), CRI with son = True; then
+    (3) RO always RD and the whole-chain lemma with the junk relation.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),

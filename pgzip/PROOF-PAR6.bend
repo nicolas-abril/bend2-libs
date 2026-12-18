@@ -10,7 +10,8 @@
 # measure down, and ch_rounds / chain up to a hit at flag True, RO2; lvr:
 # the views left, lcr2's VR, as lrg's VC; lht: a hit at flag True from CI,
 # gs4's RM at the chain's head, the hit's key and buffer check, ch_hit as
-# lful3's two cases). No law is proved here.
+# lful3's two cases; lhj: the same from CJ, the window y a run leaves, as
+# HTY through lhy's HT.y). No law is proved here.
 import Base
 import ./par/proof/lcw1.bend as Lcw1
 import ./par/proof/lcw2.bend as Lcw2
@@ -20,3 +21,4 @@ import ./par/proof/lhy.bend as Lhy
 import ./par/proof/lhf.bend as Lhf
 import ./par/proof/lvr.bend as Lvr
 import ./par/proof/lht.bend as Lht
+import ./par/proof/lhj.bend as Lhj
