@@ -46,12 +46,20 @@ law par_rejects:
   value.
 - The finder is not in the statement either, but the chain's lemmas take
   regions decoded from **any** key, so nothing is ever proved of find.bend.
-- **k is not free (xpb 30, counterexample).** run.bend moves a batch's
-  start by (p + cs : U32) a region, so by k cs mod 2^32. With tout = 0
-  (cs = 64 KiB) and k = 65536, k cs = 2^32: the start never moves, bt_end
-  never holds and `dec(z, 0, 65536)` never reaches RDone for any z with a
-  byte. Either run.bend's start clamps k (k <= 4096 keeps k cs < 2^31) or
-  par_complete gets a hypothesis on k; owner's choice, nothing changed.
+- **k is free (xpb 32).** run.bend once moved a batch's start by (p + cs
+  : U32) a region, so by k cs mod 2^32: with tout = 0 (cs = 64 KiB) and
+  k = 65536, k cs = 2^32, the start never moved and `dec(z, 0, 65536)`
+  never reached RDone (xpb 30's counterexample). Fixed in the program
+  (owner, 2026-12-18): `go` reads nreg(size, cs, k) = min(k, max(1,
+  ceil(size / cs))) regions a batch, cs being that batch's cs_of(t16, bt)
+  (cs is chosen per batch, so the cap is where cs is known; start still
+  makes k = 0 into 1). So par_complete holds for any U32 k, with no
+  hypothesis on k. Steps 6 and 11 may assume, per batch, k cs <= size + cs
+  (exactly k cs <= size + cs - 1, cs <= 384 KiB). A batch is read at p3
+  only while the batch under way, two batches before it, started below
+  size (bt_end), so p3 < 3 size + 2 cs and its positions stay below 4
+  size + 3 cs < 2^31 for |z| < 2^29: nothing wraps. Hard caps on input sizes up to 2^64 are acceptable
+  (owner) where a proof needs one.
 - `hz`: a key is a bit position in a U32. `BL.large` allows more bytes than
   2^29. Keys are compared for equality only, and both sides are in one view,
   so positions modulo 2^32 may be enough; until that is proved, `hz` stays.
