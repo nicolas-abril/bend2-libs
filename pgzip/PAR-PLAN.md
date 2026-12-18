@@ -46,6 +46,12 @@ law par_rejects:
   value.
 - The finder is not in the statement either, but the chain's lemmas take
   regions decoded from **any** key, so nothing is ever proved of find.bend.
+- **k is not free (xpb 30, counterexample).** run.bend moves a batch's
+  start by (p + cs : U32) a region, so by k cs mod 2^32. With tout = 0
+  (cs = 64 KiB) and k = 65536, k cs = 2^32: the start never moves, bt_end
+  never holds and `dec(z, 0, 65536)` never reaches RDone for any z with a
+  byte. Either run.bend's start clamps k (k <= 4096 keeps k cs < 2^31) or
+  par_complete gets a hypothesis on k; owner's choice, nothing changed.
 - `hz`: a key is a bit position in a U32. `BL.large` allows more bytes than
   2^29. Keys are compared for equality only, and both sides are in one view,
   so positions modulo 2^32 may be enough; until that is proved, `hz` stays.
@@ -691,6 +697,25 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     1) is named by par_complete but defined nowhere: a list driver over
     run.bend's start / next / want / fed needs a definition (and fuel, as
     run.bend's loop is the caller's) before the law can be stated.
+    **Step 5, part 1 (xpb 30)**: lput0.bend (PSX: a region's window
+    only grows, from lgr's PS; BYL: the bytes of lac's chunks rs, each
+    one's window y holding os (BA at 1 + e0), pos = |os|, Q <= |os|, os
+    extending the last Q bytes W of the bytes before (X1 = W ++ G), the
+    bytes after it os ++ G; BYX: they only grow) and lput.bend (BI: what a
+    chain Sm stands on, its window holding os, pos = |os|, em <= |os|, X
+    = os ++ G, OUP(em, ..) of what it put out; HO: a hand-over to a new
+    window, lround's PUT then BI on the new window, for nxm and for
+    ljr3's snx alike (any other fields); FONE: HO at nxm; FOLD: BI along
+    lac's RC given BYL and the output's SFX over the last bytes). lhit1's
+    RJ carries BYL (indices e1, X0, G: RJ<z, s0, 1 + e0, W0 ++ G0, jl, Q,
+    W, G, D, key>), RCJ builds it from JL (hat, hB, hw1, PSX of ps, TDG:
+    tk(Q, os) ++ dp(Q, os) ++ G1 = os ++ G1) and RES's BA. lround's PUT
+    takes its piece list erased (-oc; gen_lround.py). Left of step 5:
+    lhit2's AR does not export BYL yet (ARJ drops it); AR, ljr3's ARS/ARN,
+    lmt2's ACH, lrun2's CE (gen_lrg.py) and lrun3's CF must carry it (or
+    BI at the region's end: FOLD then HO at snx / fin), with W0, G0, G as
+    new indices; then lrun3's CF gives the run's end OUP, and lacc's AXL
+    its RI.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),

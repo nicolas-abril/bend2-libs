@@ -111,9 +111,9 @@ def ARP(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.J
 def ARJ(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lim: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e0: Nat, +lr: U32, +Q: Nat, +W: List<&2, U32>, +os: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, +done: List<&2, U32>, +Dz: List<&2, U32>,
     +h3: {Nat.is_lt(3n+e0, 32n) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lr), 15n), Nat.double(Arr.AR.P2(1n+e0))) == True{} : Bool}, +hQ: {U32.to_nat(C.hist()) == Q : Nat}, +hT: {Tb.TW(T, W) == True{} : Bool},
     +hr: {Bool.and(Arr.AR.perf(1n+e0, Lfin.xt(x)), Rep.rep(T, 1n+e0, Lfin.xt(x), os)) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lr)) == True{} : Bool}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>,
-    rj: Lh1.RJ<z, s0, jl, Q, W, D1, key>) -> AR(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz):
+    +G: List<&2, U32>, +X0: List<&2, U32>, rj: Lh1.RJ<z, s0, 1n+e0, X0, jl, Q, W, G, D1, key>) -> AR(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz):
   match rj:
-    case Lh1.RJ{+rs, +s, +rc, +al, +hq, +hd, +hw}:
+    case Lh1.RJ{+rs, +s, +rc, +al, +hq, +hd, +hw, +by}:
       ARP(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e0, lr, W, os, D1, Dz, h3, hlim, hT, Equal.trans(Nat, U32.to_nat(C.hist()), Q, Pk.lenn(W), hQ, Equal.sym(Nat, Pk.lenn(W), Q, hw)), hr, hat, hO, rs, s, rc, al, hq, hd,
         Lpk.PK(W, done1, D1, ms, os, done, Dz, ps))
 
@@ -128,5 +128,5 @@ def ACR(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.J
     +x: Lg1.Xd, +ms: List<&2, C.Mk>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +os: List<&2, U32>, +done: List<&2, U32>, +Dz: List<&2, U32>, +hT: {Tb.TW(T, W) == True{} : Bool},
     +hr: {Bool.and(Arr.AR.perf(1n+e0, Lfin.xt(x)), Rep.rep(T, 1n+e0, Lfin.xt(x), os)) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lr)) == True{} : Bool}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>)
     -> AR(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz):
-  ARJ(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e0, lr, Q, W, os, done1, D1, done, Dz, h3, hlim, hQ, hT, hr, hat, hO, ps,
+  ARJ(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e0, lr, Q, W, os, done1, D1, done, Dz, h3, hlim, hQ, hT, hr, hat, hO, ps, G, Lk.lapp(W0, G0),
     Lh1.RCJ(z, s0, e0, lr, Q, T0, W0, G0, done0, D0, key0, inb, eof, vs, jl, T, W, G, done1, D1, key, h3, hlim, hQ, hW0, hk0, hD0, j))

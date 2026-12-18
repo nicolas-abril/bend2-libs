@@ -24,3 +24,4 @@ import ./par/proof/lrnx.bend as Lrnx
 import ./par/proof/lful1.bend as Lful1
 import ./par/proof/lful2.bend as Lful2
 import ./par/proof/lful3.bend as Lful3
+import ./par/proof/lput.bend as Lput

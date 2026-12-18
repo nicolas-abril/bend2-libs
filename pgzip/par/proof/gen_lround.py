@@ -319,7 +319,7 @@ def CNT(+os: {LU}, +G: {LU}, +W: {LU}, +Y: {LU}, +E: Nat, +hW: {EQN("Pk.lenn(W)"
 """)
 BAy = "Rs.BA(ey, y, "
 w(f"""# Exported: a window's bytes past em put out
-def PUT(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hE: {NLT("Pk.lenn(os)", "U32.to_nat(em)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, h: OUP(U32.to_nat(em), oc, out, G, Wb)) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
+def PUT(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, -oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hE: {NLT("Pk.lenn(os)", "U32.to_nat(em)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, h: OUP(U32.to_nat(em), oc, out, G, Wb)) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
   match h:
     case (+W, +h0):
       match h0:
@@ -328,13 +328,13 @@ def PUT(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, 
             case (+hW, +sw):
               PUT1(ey, y, os, hb, pos, em, oc, G, G2, P2, out, Wb, hp, hE, hG, sv, W, ou, hW, CHK(os, G, W, U32.to_nat(em), out, hE, hW, sw, sv))
 
-def PUT1(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hE: {NLT("Pk.lenn(os)", "U32.to_nat(em)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, +W: {LU}, +ou: OU(oc, W, Wb), +hW: {EQN("Pk.lenn(W)", "Nat.add(U32.to_nat(em), Pk.lenn(G))")}, cy: Ws.SFX(Lk.lapp(os, G), W)) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
+def PUT1(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, -oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hE: {NLT("Pk.lenn(os)", "U32.to_nat(em)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, +W: {LU}, +ou: OU(oc, W, Wb), +hW: {EQN("Pk.lenn(W)", "Nat.add(U32.to_nat(em), Pk.lenn(G))")}, cy: Ws.SFX(Lk.lapp(os, G), W)) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
   match cy:
     case (+Y, +eY):
       +hn = CNT(os, G, W, Y, U32.to_nat(em), hW, eY)
       PUT2(ey, y, os, hb, pos, em, oc, G, G2, P2, out, Wb, hp, hG, sv, W, ou, Y, eY, hn, LPY(Y, os, G, W, (%Equal.sym(Nat, Pk.lenn(os), Nat.add(Pk.lenn(Y), U32.to_nat(em)), hn) : {NLT("_", "Pk.lenn(Y)")}; Nt.le.nlt(Pk.lenn(Y), Nat.add(Pk.lenn(Y), U32.to_nat(em)), Nt.le.addr(Pk.lenn(Y), U32.to_nat(em)))), eY))
 
-def PUT2(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, +W: {LU}, +ou: OU(oc, W, Wb), +Y: {LU}, +eY: {{Lk.lapp(os, G) == Lk.lapp(Y, W) : {LU}}}, +hn: {EQN("Pk.lenn(os)", "Nat.add(Pk.lenn(Y), U32.to_nat(em))")}, lp: Sigma<&2, &2, {LU}, o0 => {{os == Lk.lapp(Y, o0) : {LU}}}>) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
+def PUT2(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, -oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, +W: {LU}, +ou: OU(oc, W, Wb), +Y: {LU}, +eY: {{Lk.lapp(os, G) == Lk.lapp(Y, W) : {LU}}}, +hn: {EQN("Pk.lenn(os)", "Nat.add(Pk.lenn(Y), U32.to_nat(em))")}, lp: Sigma<&2, &2, {LU}, o0 => {{os == Lk.lapp(Y, o0) : {LU}}}>) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
   match lp:
     case (+o0, +e0):
       (Lk.lapp(os, G), ((y, (ey, (Y, (o0, (W, ({{==}}, ((%e0 : {{{BAy}_) == {T}}}; hb),
