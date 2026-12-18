@@ -695,6 +695,22 @@ def maybe_with(m: Maybe<&2, A.CypherExpr>, values: List<&2, A.CypherExpr>) -> Ma
     case Some{_}:
       Some{PX.first_expr(values)}
 
+# a property map whose value was computed is written out again, entry by
+# entry, as the matcher takes only maps written out (PatternEval.properties_supported)
+def literal_entries(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEntryExpr>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case A.cypher_map_entry{k, v} <> rest:
+      A.cypher_map_entry_expr{k, A.expr_literal{v}} <> literal_entries(rest)
+
+def written_props(m: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match m:
+    case Some{A.expr_literal{A.cypher_map{entries}}}:
+      Some{A.expr_map{literal_entries(entries)}}
+    case _:
+      m
+
 def maybe_rest(m: Maybe<&2, A.CypherExpr>, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
   match m:
     case None{}:
@@ -710,7 +726,7 @@ def node_exprs(n: A.CypherNodePattern, +rest: List<&2, A.CypherExpr>) -> List<&2
 def node_with(n: A.CypherNodePattern, +values: List<&2, A.CypherExpr>) -> A.CypherNodePattern:
   match n:
     case A.cypher_node_pattern{variable, labels, +properties, predicate}:
-      A.cypher_node_pattern{variable, labels, maybe_with(properties, values), maybe_with(predicate, maybe_rest(properties, values))}
+      A.cypher_node_pattern{variable, labels, written_props(maybe_with(properties, values)), maybe_with(predicate, maybe_rest(properties, values))}
 
 def node_rest(n: A.CypherNodePattern, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
   match n:
@@ -725,7 +741,7 @@ def rel_exprs(r: A.CypherRelationshipPattern, +rest: List<&2, A.CypherExpr>) -> 
 def rel_with(r: A.CypherRelationshipPattern, +values: List<&2, A.CypherExpr>) -> A.CypherRelationshipPattern:
   match r:
     case A.cypher_relationship_pattern{direction, variable, kinds, range, +properties, predicate}:
-      A.cypher_relationship_pattern{direction, variable, kinds, range, maybe_with(properties, values), maybe_with(predicate, maybe_rest(properties, values))}
+      A.cypher_relationship_pattern{direction, variable, kinds, range, written_props(maybe_with(properties, values)), maybe_with(predicate, maybe_rest(properties, values))}
 
 def rel_rest(r: A.CypherRelationshipPattern, +values: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
   match r:
