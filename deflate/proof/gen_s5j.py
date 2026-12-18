@@ -533,6 +533,219 @@ def SLHS(""" + SLP(SHF, SHP_) + """, +hb: {U32.is_le(D.pick(eof, 1, 1024), Wh.bu
 def gen_sh():
   return SH_HEAD + qj("".join(sh))
 
+
+# s5hd.bend: a header slice with its budget (xsd 27)
+# ---------------------------------------------------
+# the fixed tables as hypotheses (as wtop3), the view's numbers
+FXP = ("+dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, "
+  "+hh: {D.fixed_rich() == D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool}")
+FXA = "dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2"
+XP = "+hQ: {S.p2(15n) == Q : Nat}, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +ek: {Arr.AR.P2(17n) == k : Nat}, " + FXP
+XA = "hQ, hd29, ek, " + FXA
+GPX = GP + ", " + XP
+GAX = GA + ", " + XA
+
+def SLPX(s, extra=""):
+  return SLP(s, extra).replace(GP, GPX)
+
+RSW = "Wp.win(z, I, N)"
+EWV = "Wr.ew(k, eof, N)"
+OUTA = "Arr.AR.toArr(Pk.packr(e, os))"
+X46 = "Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n))))"
+BUDG = "U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n))"
+SHT = "W.sl_head(True{}, Hb.BR(d, " + RSW + ", n, r), " + OUTA + ", pos)"
+# the facts every header case takes
+HXP = ("+hl: {Nat.is_lt(Pk.lenn(" + RSW + "), Lk.Bd(d)) == True{} : Bool}, +hn2: {U32.to_nat(n) == Pk.lenn(" + RSW + ") : Nat}, +hEd: {Nat.is_lt(" + EWV + ", Lk.Bd(29n)) == True{} : Bool}, "
+  "+hV: {Nat.is_lt(S.blen(Hb.rview(" + RSW + ", " + EWV + ", r)), " + X46 + ") == False{} : Bool}, +e1: {" + SLC_OF(SHF) + " == " + SHT + " : W.Wz}")
+HXA = "hl, hn2, hEd, hV, e1"
+
+def sub_rs(t):
+  return t.replace("RSW", RSW).replace("EWV", EWV).replace("OUTA", OUTA).replace("X46", X46)
+
+hd = []
+hd.append(sub_rs("""
+# Small facts
+# -----------
+
+# a view's end: N, or N + k at the input's end
+def EWK(eof: Bool, +k: Nat, +N: Nat) -> {Nat.is_lt(Wr.ew(k, eof, N), 1n+Nat.add(N, k)) == True{} : Bool}:
+  match eof:
+    case True{}:
+      Nt.le.refl(Nat.add(N, k))
+    case False{}:
+      Nt.le.addr(N, k)
+
+# N + k <= Bd(d) + 2^17 < Bd(29)
+def HEW(+eof: Bool, +k: Nat, +N: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +ek: {Arr.AR.P2(17n) == k : Nat}, +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(k, eof, N), Lk.Bd(29n)) == True{} : Bool}:
+  +hN = Nt.le.trans(N, Nat.add(17n, N), Lk.Bd(d), Nt.le.addl(17n, N), hNB)
+  +h1 = Nt.add.le.l(N, Lk.Bd(d), k, hN)
+  +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Lk.Bd(d), k), Lk.Bd(29n)), Nat.is_lt(Nat.add(Lk.Bd(d), Arr.AR.P2(17n)), Lk.Bd(29n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Lk.Bd(d), x), Lk.Bd(29n)), k, Arr.AR.P2(17n), Equal.sym(Nat, Arr.AR.P2(17n), k, ek)), Fcl.HED(d, 29n, hd29, {==}))
+  Nt.le.lt(Wr.ew(k, eof, N), Nat.add(Lk.Bd(d), k), Lk.Bd(29n), Nt.le.trans(Wr.ew(k, eof, N), Nat.add(N, k), Nat.add(Lk.Bd(d), k), EWK(eof, k, N), h1), h2)
+
+# the window is shorter than Bd(d)
+def HLW(+z: List<&2, U32>, +I: Nat, +N: Nat, +d: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(RSW), Lk.Bd(d)) == True{} : Bool}:
+  Nt.lt.rw(Pk.lenn(RSW), N, Lk.Bd(d), Wr.wlen(z, I, N, hzI), Nt.lt.le(Nat.add(17n, N), N, Lk.Bd(d), Nt.le.addl(16n, N), hNB))
+
+# a ~ eof: the window reaches z's end at the input's end
+def HEO(eof: Bool, +x: Bool, +h: {x == eof : Bool}) -> {Bool.or(Bool.not(eof), x) == True{} : Bool}:
+  match eof:
+    case True{}:
+      h
+    case False{}:
+      {==}
+
+# a reader within the view's end: within z's view
+def PEZ(eof: Bool, +z: List<&2, U32>, +k: Nat, +I: Nat, +N: Nat, +P: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hE: {Nat.is_eq(Nat.add(I, N), Pk.lenn(z)) == eof : Bool}, +hPw: {Nat.is_lt(Wr.ew(k, eof, N), P) == False{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, P)) == False{} : Bool}:
+  +hz = J.PZK(eof, z, k, I, N, P, hzI, hE, hPw)
+  Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, P)), Nat.is_lt(Nat.add(Pk.lenn(z), k), Nat.add(I, P)), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(x, k), Nat.add(I, P)), Pk.lenn(Lk.rev_onto(z, [])), Pk.lenn(z), Lk.ro.len0(z)), Nt.le.nlt(Nat.add(I, P), Nat.add(Pk.lenn(z), k), hz))
+
+# c + a <= c + b gives a <= b
+def LECL(c: Nat, +a: Nat, +b: Nat, +h: {Nat.is_lt(Nat.add(c, a), 1n+Nat.add(c, b)) == True{} : Bool}) -> {Nat.is_lt(a, 1n+b) == True{} : Bool}:
+  match c:
+    case 0n:
+      h
+    case 1n+(+cp):
+      LECL(cp, a, b, h)
+
+# a + c <= b + c gives a <= b
+def LECR(+a: Nat, +b: Nat, +c: Nat, +h: {Nat.is_lt(Nat.add(a, c), 1n+Nat.add(b, c)) == True{} : Bool}) -> {Nat.is_lt(a, 1n+b) == True{} : Bool}:
+  +h1 = Nt.le.rw(Nat.add(c, a), Nat.add(a, c), Nat.add(c, b), Nt.add.comm(c, a), Nt.le.rwb(Nat.add(a, c), Nat.add(b, c), Nat.add(c, b), Nt.add.comm(b, c), h))
+  LECL(c, a, b, h1)
+
+# the buffer within the bytes before the reader, carried over a step's
+# bits: C <= 8 Pa gives C2 <= 8 Pa2 (both readers within z's view)
+def C8V(+z: List<&2, U32>, +k: Nat, +Pa: Nat, +C: Nat, +buf: U32, +X: List<&2, Bool>, +Pa2: Nat, +C2: Nat, +buf2: U32, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app(X, S5r.zv(z, k, Pa2, C2, buf2)) : List<&2, Bool>},
+    +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, +hPE2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa2) == False{} : Bool}) -> {Nat.is_lt(C2, 1n+Ta.d8(Pa2)) == True{} : Bool}:
+  +Ez = Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)
+  +M2 = Nat.sub(Ez, Pa2)
+  +V1 = S5r.zv(z, k, Pa, C, buf)
+  +V2 = S5r.zv(z, k, Pa2, C2, buf2)
+  +l0 = S5r.ZVLE(z, k, Pa, C, buf, hC, hPE)
+  +l1 = Nt.le.rwb(S.blen(V2), Nat.add(S.blen(X), S.blen(V2)), S.blen(V1), Equal.sym(Nat, S.blen(V1), Nat.add(S.blen(X), S.blen(V2)), Bk.ZLA(z, k, Pa, C, buf, X, Pa2, C2, buf2, hv0)), Nt.le.addl(S.blen(X), S.blen(V2)))
+  +l2 = Nt.le.rw(Nat.add(C2, Ta.d8(M2)), S.blen(V2), Ta.d8(Ez), Equal.sym(Nat, S.blen(V2), Nat.add(C2, Ta.d8(M2)), S5r.ZVL(z, k, Pa2, C2, buf2)), Nt.le.trans(S.blen(V2), S.blen(V1), Ta.d8(Ez), l1, l0))
+  +eE = Equal.trans(Nat, Ta.d8(Ez), Ta.d8(Nat.add(Pa2, M2)), Nat.add(Ta.d8(Pa2), Ta.d8(M2)), Equal.cong(Nat, Nat, t => Ta.d8(t), Ez, Nat.add(Pa2, M2), Equal.sym(Nat, Nat.add(Pa2, M2), Ez, Z.add.sub(Pa2, Ez, hPE2))), Ta.d8.add(Pa2, M2))
+  LECR(C2, Ta.d8(Pa2), Ta.d8(M2), Nt.le.rwb(Nat.add(C2, Ta.d8(M2)), Ta.d8(Ez), Nat.add(Ta.d8(Pa2), Ta.d8(M2)), eE, l2))
+
+# a >= P + K gives a - P >= K
+def SUBM(a: Nat, P: Nat, +K: Nat, +h: {Nat.is_lt(a, Nat.add(P, K)) == False{} : Bool}) -> {Nat.is_lt(Nat.sub(a, P), K) == False{} : Bool}:
+  match a P:
+    case 0n 0n:
+      h
+    case 1n+(+ap) 0n:
+      h
+    case 0n 1n+(+pp):
+      Nt.clash.ft({Nat.is_lt(Nat.sub(0n, 1n+pp), K) == False{} : Bool}, Equal.sym(Bool, Nat.is_lt(0n, Nat.add(1n+pp, K)), False{}, h))
+    case 1n+(+ap) 1n+(+pp):
+      SUBM(ap, pp, K, h)
+
+def U8() -> {U32.to_nat(8) == 8n : Nat}:
+  {==}
+
+# at the input's end a header runs only up to 8 bytes past it
+def P8.go(c: Bool, +p: U32, +n: U32, +av: U32, +e: {U32.is_lt((n + 8 : U32), p) == c : Bool}, +h: {U32.is_le(1, D.pick(c, 0, av)) == True{} : Bool}) -> {U32.is_lt((n + 8 : U32), p) == False{} : Bool}:
+  match c:
+    case True{}:
+      Nt.clash.ft({U32.is_lt((n + 8 : U32), p) == False{} : Bool}, h)
+    case False{}:
+      e
+
+def P8(+p: U32, +n: U32, +P: Nat, +N: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +h8: {Nat.is_lt(Nat.add(N, 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool},
+    +h: {U32.is_le(1, Wh.bud(True{}, p, n)) == True{} : Bool}) -> {Nat.is_lt(P, 1n+Nat.add(N, 8n)) == True{} : Bool}:
+  +h0 = Nt.u.nlt((n + 8 : U32), p, P8.go(U32.is_lt((n + 8 : U32), p), p, n, (D.pick(U32.is_lt(p, n), (n - p : U32), 0) + 64 : U32), {==}, h))
+  +eN = Equal.trans(Nat, Nat.add(U32.to_nat(n), U32.to_nat(8)), Nat.add(N, U32.to_nat(8)), Nat.add(N, 8n), Equal.cong(Nat, Nat, x => Nat.add(x, U32.to_nat(8)), U32.to_nat(n), N, hn), Equal.cong(Nat, Nat, x => Nat.add(N, x), U32.to_nat(8), 8n, U8()))
+  +h8b = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(n), U32.to_nat(8)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(N, 8n), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(n), U32.to_nat(8)), Nat.add(N, 8n), eN), h8)
+  +eA = Equal.trans(Nat, U32.to_nat((n + 8 : U32)), Nat.add(U32.to_nat(n), U32.to_nat(8)), Nat.add(N, 8n), Arr.BP.U.add(n, 8, h8b), eN)
+  +h1 = Equal.trans(Bool, Nat.is_lt(Nat.add(N, 8n), P), Nat.is_lt(U32.to_nat((n + 8 : U32)), U32.to_nat(p)), False{}, Equal.trans(Bool, Nat.is_lt(Nat.add(N, 8n), P), Nat.is_lt(U32.to_nat((n + 8 : U32)), P), Nat.is_lt(U32.to_nat((n + 8 : U32)), U32.to_nat(p)), Equal.cong(Nat, Bool, x => Nat.is_lt(x, P), Nat.add(N, 8n), U32.to_nat((n + 8 : U32)), Equal.sym(Nat, U32.to_nat((n + 8 : U32)), Nat.add(N, 8n), eA)), Equal.cong(Nat, Bool, x => Nat.is_lt(U32.to_nat((n + 8 : U32)), x), P, U32.to_nat(p), Equal.sym(Nat, U32.to_nat(p), P, hp))), h0)
+  Nt.nlt.le(P, Nat.add(N, 8n), h1)
+
+def HXLE() -> {Nat.is_lt(X46, 1n+Nat.mul(587n, 8n)) == True{} : Bool}:
+  {==}
+
+def HXK() -> {Nat.is_lt(X46, 1n+Nat.mul(Arr.AR.P2(10n), 8n)) == True{} : Bool}:
+  {==}
+
+def K595() -> {Nat.is_lt(595n, 1n+Arr.AR.P2(17n)) == True{} : Bool}:
+  {==}
+
+# Exported: the header's view with the budget: mid-stream 1024 bytes past
+# the reader, at the input's end at most 8 past N with k past N
+def VLH(eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +hn: {U32.to_nat(n) == N : Nat}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +k: Nat, +ek: {Arr.AR.P2(17n) == k : Nat}, +h8: {Nat.is_lt(Nat.add(N, 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool},
+    +hok: {U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)) == True{} : Bool}) -> {Nat.is_lt(S.blen(Hb.rview(RSW, Wr.ew(k, eof, N), r)), X46) == False{} : Bool}:
+  match eof:
+    case True{}:
+      +P = Hb.rP(r)
+      +hP = P8(Hb.rpos(r), n, P, N, Hb.ri.P(r, hi), hn, h8, hok)
+      +hk = Nt.le.rwb(595n, Arr.AR.P2(17n), k, ek, K595())
+      +a1 = Nt.add.le.l(P, Nat.add(N, 8n), 587n, hP)
+      +e2 = Arr.C4.Nat.add_assoc(N, 8n, 587n)
+      +a2 = Nt.le.rwb(Nat.add(P, 587n), Nat.add(Nat.add(N, 8n), 587n), Nat.add(N, 595n), e2, a1)
+      +a3 = Nt.le.trans(Nat.add(P, 587n), Nat.add(N, 595n), Nat.add(N, k), a2, Nt.add.le.r(N, 595n, k, hk))
+      +hS = SUBM(Nat.add(N, k), P, 587n, Nt.le.nlt(Nat.add(P, 587n), Nat.add(N, k), a3))
+      +SP = Nat.sub(Nat.add(N, k), P)
+      +l1 = Wsl.mul.lec(587n, SP, 8n, Nt.nlt.le(587n, SP, hS))
+      +l2 = Nt.le.trans(X46, Nat.mul(587n, 8n), Nat.add(Hb.rC(r), Nat.mul(SP, 8n)), HXLE(), Nt.le.trans(Nat.mul(587n, 8n), Nat.mul(SP, 8n), Nat.add(Hb.rC(r), Nat.mul(SP, 8n)), l1, Nt.le.addl(Hb.rC(r), Nat.mul(SP, 8n))))
+      +l3 = Nt.le.rwb(X46, Nat.add(Hb.rC(r), Nat.mul(SP, 8n)), S.blen(Hb.rview(RSW, Nat.add(N, k), r)), Equal.sym(Nat, S.blen(Hb.rview(RSW, Nat.add(N, k), r)), Nat.add(Hb.rC(r), Nat.mul(SP, 8n)), Dc.vw.len(RSW, Nat.add(N, k), P, Hb.rC(r), Hb.rbuf(r))), l2)
+      Nt.le.nlt(X46, S.blen(Hb.rview(RSW, Nat.add(N, k), r)), l3)
+    case False{}:
+      +p = Hb.rpos(r)
+      +av = D.pick(U32.is_lt(p, n), (n - p : U32), 0)
+      +SP = Nat.sub(N, Hb.rP(r))
+      +C = Hb.rC(r)
+      +V = Hb.rview(RSW, N, r)
+      +eS = Equal.trans(Nat, Nat.sub(U32.to_nat(n), U32.to_nat(p)), Nat.sub(N, U32.to_nat(p)), SP,
+        Equal.cong(Nat, Nat, y => Nat.sub(y, U32.to_nat(p)), U32.to_nat(n), N, hn),
+        Equal.cong(Nat, Nat, y => Nat.sub(N, y), U32.to_nat(p), Hb.rP(r), Hb.ri.P(r, hi)))
+      +hB = Nt.le.rwb(U32.to_nat(av), Nat.sub(U32.to_nat(n), U32.to_nat(p)), SP, eS, Wr.BUD(p, n))
+      +h0 = Nt.not.t(Nat.is_lt(U32.to_nat(av), U32.to_nat(1024)), Equal.trans(Bool, True{}, U32.is_le(1024, av), Bool.not(Nat.is_lt(U32.to_nat(av), U32.to_nat(1024))), Equal.sym(Bool, U32.is_le(1024, av), True{}, hok), Arr.BP.U.le(1024, av)))
+      +h1 = Nt.le.rw(Arr.AR.P2(10n), U32.to_nat(1024), U32.to_nat(av), Equal.sym(Nat, U32.to_nat(1024), Arr.AR.P2(10n), Wh.e1024()), Nt.nlt.le(U32.to_nat(1024), U32.to_nat(av), h0))
+      +l1 = Nt.le.trans(X46, Nat.mul(Arr.AR.P2(10n), 8n), Nat.mul(SP, 8n), HXK(), Wsl.mul.lec(Arr.AR.P2(10n), SP, 8n, Nt.le.trans(Arr.AR.P2(10n), U32.to_nat(av), SP, h1, hB)))
+      +l2 = Nt.le.trans(X46, Nat.mul(SP, 8n), Nat.add(C, Nat.mul(SP, 8n)), l1, Nt.le.addl(C, Nat.mul(SP, 8n)))
+      +l3 = Nt.le.rwb(X46, Nat.add(C, Nat.mul(SP, 8n)), S.blen(V), Equal.sym(Nat, S.blen(V), Nat.add(C, Nat.mul(SP, 8n)), Dc.vw.len(RSW, N, Hb.rP(r), C, Hb.rbuf(r))), l2)
+      Nt.le.nlt(X46, S.blen(V), l3)
+"""))
+
+# the fixed tables' description
+DUF = "S5r.DU{dF1, FL, lf, 288, dF2, FD, ld, 30, fin}"
+DUS = "S5r.DU{dF1, FL, St.fixlit(), 288, dF2, FD, St.fixdst(), 30, fin}"
+R3 = "Hb.rk(" + RSW + ", 3n, 3n, r)"
+SUF = "Ws.SU{" + R3 + ", lf, ld, [], fin, o, fs, ps, dF1, FL, 288, dF2, FD, 30}"
+WZF = WZ("I", "N", "n", "os", "pos", SUF, "Ws.KL{}")
+hd.append(sub_rs("""
+# Headers with the budget
+# -----------------------
+
+# a fixed block's header: its 3 bits; the slice is in the block (the fixed
+# tables), RT there gives RT here (s5bk's BF)
+def SLHF(""" + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hv3: {Hb.rview(RSW, EWV, r) == S.app(S.bitsn(3n, Hb.hfx(fin)), R) : List<&2, Bool>}) -> """ + RTS("I", "L", SHF) + """:
+  match j:
+    case JW{""" + JF + """}:
+      +eqW = Fh.WFXg(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, fin, R, hR, hv3, OUTA, pos)
+      +eqH = Equal.cong(D.Hs, W.Wz, x => W.Wz{Hb.BR(d, RSW, n, """ + R3 + """), OUTA, pos, W.PHuf{x}, fin}, D.fixed_rich(), D.Hs{Hb.RHF(FL, lf, 288, False{}), Hb.RHF(FD, ld, 30, True{})}, hh)
+      +eqA = Equal.trans(W.Wz, """ + SLC_OF(SHF) + """, """ + SHT + """, """ + WZF + """, e1, Equal.trans(W.Wz, """ + SHT + """, W.Wz{Hb.BR(d, RSW, n, """ + R3 + """), OUTA, pos, W.PHuf{D.fixed_rich()}, fin}, """ + WZF + """, eqW, eqH))
+      +hv2 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", WZF)) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, """ + WZF + """, eqA), z, zn, cin, lim, hv)
+      +h128 = V6.GE.tr(S.blen(Hb.rview(RSW, EWV, r)), X46, 128n, hV, {==})
+      +h131 = V6.GE.tr(S.blen(Hb.rview(RSW, EWV, r)), X46, 131n, hV, {==})
+      +hr3 = Sh1.SHB.ig(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, h131)
+      +hvb = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), S.app(S.bitsn(3n, Hb.hfx(fin)), R), S.app([fin, True{}, False{}], R), hv3, Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, R), S.bitsn(3n, Hb.hfx(fin)), [fin, True{}, False{}], Hb.hfx.bits(fin)))
+      +eR = Tr.HV3(RSW, EWV, r, hr, h128, fin, True{}, False{}, R, hvb)
+      +hR3 = Equal.trans(Bool, Nat.is_lt(S.blen(Hb.rview(RSW, EWV, """ + R3 + """)), 128n), Nat.is_lt(S.blen(R), 128n), False{}, Equal.cong(List<&2, Bool>, Bool, x => Nat.is_lt(S.blen(x), 128n), Hb.rview(RSW, EWV, """ + R3 + """), R, Equal.sym(List<&2, Bool>, R, Hb.rview(RSW, EWV, """ + R3 + """), eR)), hR)
+      +hP3 = Wr.PIN(RSW, EWV, Hb.rP(""" + R3 + """), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), Hb.ri.c33(""" + R3 + """, hr3), hR3)
+      +hvw = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), S.app([fin, True{}, False{}], R), S.app([fin, True{}, False{}], Hb.rview(RSW, EWV, """ + R3 + """)), hvb, Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app([fin, True{}, False{}], x), R, Hb.rview(RSW, EWV, """ + R3 + """), eR))
+      +hX = Tr.HT(eof, z, k, I, N, HEO(eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), hE), hzI, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), Wh.HPX(k, eof, N, Hb.rP(r), Nt.nlt.le(Hb.rP(r), EWV, hPw)), Hb.rP(""" + R3 + """), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), Wh.HPX(k, eof, N, Hb.rP(""" + R3 + """), Nt.nlt.le(Hb.rP(""" + R3 + """), EWV, hP3)), [fin, True{}, False{}], hvw)
+      +hPa = PEZ(eof, z, k, I, N, Hb.rP(r), hzI, hE, hPw)
+      +hPa3 = PEZ(eof, z, k, I, N, Hb.rP(""" + R3 + """), hzI, hE, hP3)
+      +hC3 = C8V(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), [fin, True{}, False{}], Nat.add(I, Hb.rP(""" + R3 + """)), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), hX, hC8, hPa, hPa3)
+      t = ih(os, pos, """ + SUF + """, Ws.KL{}, L, JW{hn, hi, hzI, hE, hNB, mf, hr3, hat, hO, hC3, hP3, (hF1, hF2), {==}}, hL, hv2, rec)
+      +eD = Equal.trans(S5r.SD, """ + DUF + """, S5r.DU{dF1, FL, St.fixlit(), 288, dF2, FD, ld, 30, fin}, """ + DUS + """, Equal.cong(List<&2, Nat>, S5r.SD, x => S5r.DU{dF1, FL, x, 288, dF2, FD, ld, 30, fin}, lf, St.fixlit(), Equal.sym(List<&2, Nat>, St.fixlit(), lf, ef)), Equal.cong(List<&2, Nat>, S5r.SD, x => S5r.DU{dF1, FL, St.fixlit(), 288, dF2, FD, x, 30, fin}, ld, St.fixdst(), Equal.sym(List<&2, Nat>, St.fixdst(), ld, ed)))
+      t2 = J.TRD(z, k, zn, Q, Nat.add(I, Hb.rP(""" + R3 + """)), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), L, """ + DUF + """, """ + DUS + """, eD, t)
+      Bk.BF(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), Nat.add(I, Hb.rP(""" + R3 + """)), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), L, dF1, FL, 288, dF2, FD, 30, fin, hX, hC8, hPa, t2)
+"""))
+
+def gen_hd():
+  h = SH_HEAD.replace("# Soundness S5, the slice steps (PROOF-PLAN xsd 26): one slice from a live", "# Soundness S5, a header slice with its budget (PROOF-PLAN xsd 27): one slice from a live")
+  h = h.replace("import ./s5j.bend as J", "import ./s5j.bend as J\nimport ./s5sh.bend as Sh\nimport ./s5tr.bend as Tr\nimport ./sv6.bend as V6\nimport ./sh1.bend as Sh1\nimport ./sh3.bend as Sh3\nimport ./sh4.bend as Sh4\nimport ./fhd.bend as Fh\nimport ./wdyn.bend as Wdy\nimport ./wslice.bend as Wsl\nimport ./fcall.bend as Fcl\nimport ./decoder.bend as Dc\nimport ./dsz.bend as Z")
+  return h + qj("".join(hd))
+
 import sys
 if __name__ == "__main__":
   if len(sys.argv) > 1 and sys.argv[1] == "drvstub":
@@ -544,5 +757,7 @@ if __name__ == "__main__":
     sys.stdout.write(q(drv("SLICE")))
   elif len(sys.argv) > 1 and sys.argv[1] == "sh":
     sys.stdout.write(gen_sh())
+  elif len(sys.argv) > 1 and sys.argv[1] == "hd":
+    sys.stdout.write(gen_hd())
   else:
     sys.stdout.write("".join(out))
