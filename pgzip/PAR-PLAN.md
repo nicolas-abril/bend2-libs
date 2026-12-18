@@ -738,6 +738,41 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     bi0 and 2^15 = Q as p2(e15)). Left for step 6: the window of AX's RI
     is packr(e1, os), fin's reader window is y (BA(e1, y, os)): the
     substitution, and fin versus sta(snx(..)) at an ended region (XE).
+    **Step 6, part 1 (xpb 36; root PROOF-PAR6).** The chain a run leaves
+    has lwin's CJ (its window y, not packr(e1, os)), and it keeps CJ while
+    it is done at its stop and through swaps; the first adv step that is
+    not done cuts it (RB.JC) and it has CI again. So the rounds keep CW
+    (CI or CJ). lcw1: Cj / chj / CJD (a live chain with CJ is chj of
+    data: lplace's ZE on the twin's RA gives the Zf, OCE the piece list),
+    so the chain can be used more than once (a live C.Ch is linear; a
+    lemma that needs it twice takes it as data, as lrnx does with lswp2's
+    chs); AQW = lrnd's AQ1 with CW (some j2) and ONEW (adv 1 from CW, not
+    stk: CI by lrnd's ONE; CJ done at stop stays with no progress needed,
+    else STEPG + RB.JC + ladv's ONC). lcw2: Cw = WI{Cs} | WJ{Cj}, chw,
+    CWD (needs isok K); SWCW (the swap into the next view keeps CW, m2 <
+    4 + N2, not stk; CJ by SWP/HBK/HQ on its packed twin, lful3's ZBR
+    copied so the twin's buffer is explicit); the equations ENONE (SNone,
+    n2 != 0), EZERO (n2 = 0: Cr{c, base, t, False}), EGOT (SGot: ch_hit
+    on hitf after one step to the key), EMISS (ch_hit False: ch_if after
+    one step to stop2); the rounds RSONW, RNONEW (each: equation, AQW,
+    nfc) and RGOTW (SGot's first step: AQW to the key, nfc; on a miss,
+    ONEW from that chain with the view's stop2 and EMISS give the round).
+    Not yet: (a) the Cr invariant itself (current view with HY at base and
+    its stop, CW, not stk, nfc, isok; rest = the views left, or
+    Con{SOn{stop}, views}) with a relation for consecutive views (hs,
+    hib, hst: the last stop = inb << 3, hSN, hr, hN, EOK, HY at stop2 and
+    key, empty SNone skipped); (b) the measure: B * |views left| plus, at
+    SOn, 1 + m + |out| - (cps + |G|), with B > 4 + N + |out|; AQW's
+    progress m2 + L < m + L2 makes it fall only with L <= |out|: ladvn's
+    LOUT gives it for CI chains at RGo (chd), CJ from its SFX, but a CI
+    chain at another status needs a lemma (or: such a chain is not go, so
+    its SOn round is done and the views count falls instead); (c) the hit
+    (HT.n/HT.c, FRN/FRC, FIRST from RI at AMem and place's at && go; HT.c
+    fixes the window packr(e1, os), so CJ needs its y variant), RCR/RCX to
+    case B (RCR gives CW but not HY, stk, nfc: the run's lemmas must carry
+    them); (d) ch_rounds/chain by induction on n with that measure.
+    xpb 36's gate (stock 6dda2093, FULL, no TRUST, one call): PROOF 153,
+    PAR 181, PAR2 321, PAR3 336, BAD 256, PAR4 232, PAR5 366, PAR6 224 s.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
@@ -872,8 +907,8 @@ Checked with compiled programs at 1, 4 and 10 threads:
 
 Check cost (the gate): `bun tools/rchk.ts pgzip/PROOF.bend
 pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend
-pgzip/PROOF-BAD.bend pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend`, stock
-checker, FULL=1, no TRUST; the seven roots are checked in parallel, one node each. PROOF.bend proves every law of LAWS.bend and imports the old
+pgzip/PROOF-BAD.bend pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend
+pgzip/PROOF-PAR6.bend`, stock checker, FULL=1, no TRUST; the eight roots are checked in parallel, one node each. PROOF.bend proves every law of LAWS.bend and imports the old
 design's proofs and par/'s region lemmas (steps 1-9); PROOF-PAR.bend the
 rounds' (step 10); PROOF-PAR2.bend the run of regions' (lft on, item 2) and
 PROOF-PAR3.bend its run as data (lrg, lrun1-3);
