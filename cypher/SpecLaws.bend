@@ -24,6 +24,9 @@ import ./SpecTests.bend as ST
 # Every query is answered right: a valid one gets an answer it means (its
 # rows, columns and graph after, or a runtime error it can give), an invalid one
 # is refused. Every other law in the cypher directory is a step toward this one.
+# Its proof, SpecRunProof.right_given, rests on the open laws of SpecRunSteps
+# (one for each kind of clause, RETURN, UNION, the checker): proved, they make
+# run_right right_given applied to them.
 law run_right:
   for q: A.CypherQuery
   for db: R.CypherDatabase

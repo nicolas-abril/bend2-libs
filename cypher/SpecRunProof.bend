@@ -211,3 +211,63 @@ def clauses_right(
       Q.NoMore{{==}, {==}}
     case +c <> +more:
       clauses_step(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~whole, ~pr, ~db0, ~p, ~procs, ~hg, ~hv, c, more, pre, scope, db, rows, nid, hw, ran, ih{+db1 => +rows1 => +nid1 => heq => clauses_right(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~whole, ~pr, ~db0, ~p, ~procs, ~hg, ~hv, more, List.append(&2, A.CypherQueryClause, pre, [c]), Q.scope_after(c, scope), db1, rows1, nid1, Equal.trans(CS(), List.append(&2, A.CypherQueryClause, List.append(&2, A.CypherQueryClause, pre, [c]), more), List.append(&2, A.CypherQueryClause, pre, c <> more), whole, app_assoc(pre, c, more), hw), RS.ran_after{pre, c, {==}, scope, db, rows, nid, ran, {==}, heq})})
+
+# --- A single query: its clauses, then its RETURN ---------------------------------------------
+
+def SCOPE(+cs: CS()) -> List<&2, String>:
+  QE.query_scope_names(cs)
+
+def FIN(+m: Maybe<&2, A.CypherProjection>, +cs: CS(), +p: S.Row()) -> QE.CypherClausesOut -> R.CypherEval<QE.CypherQueryResult>:
+  out => QE.finish_query_projection(~QE.subquery_hook_5, m, QE.clauses_out_state(out), p, QE.query_scope_names(cs))
+
+def ret_go(~ret: RS.ReturnStep(), ~cs: CS(), ~pr: Maybe<&2, A.CypherProjection>, ~db0: R.CypherDatabase, ~p: S.Row(), ~procs: Procs(), ~hg: {S.graph_ok(db0) == True{} : Bool}, ~hv: Q.Valid(A.query_single{cs, pr}, Q.names(p), procs), m: Maybe<&2, A.CypherProjection>, hm: {QE.query_projection(pr, cs, procs) == m : Maybe<&2, A.CypherProjection>}, +db: R.CypherDatabase, +rows: Rows(), hcl: Q.Clauses<cs, Nil{}, db0, p, procs, [[]], Q.goes{db, rows}>) -> Q.Returned.go(m, SCOPE(cs), db, p, rows, Q.answer_of(QE.finish_query_projection(~QE.subquery_hook_5, m, QE.cypher_query_state{db, rows}, p, SCOPE(cs)))):
+  match m:
+    case None{}:
+      {==}
+    case Some{x}:
+      ret(cs, pr, db0, p, procs, db, rows, x, hg, hv, hcl, hm)
+
+def ret_case(~ret: RS.ReturnStep(), ~cs: CS(), ~pr: Maybe<&2, A.CypherProjection>, ~db0: R.CypherDatabase, ~p: S.Row(), ~procs: Procs(), ~hg: {S.graph_ok(db0) == True{} : Bool}, ~hv: Q.Valid(A.query_single{cs, pr}, Q.names(p), procs), r: OUT(), hcl: Q.Clauses<cs, Nil{}, db0, p, procs, [[]], RS.out_step(r)>) -> Q.Returned(QE.query_projection(pr, cs, procs), SCOPE(cs), RS.out_step(r), p, Q.answer_of(R.eval_bind(QE.CypherClausesOut, QE.CypherQueryResult, r, FIN(QE.query_projection(pr, cs, procs), cs, p)))):
+  match r:
+    case R.eval_error{_}:
+      {==}
+    case R.eval_ok{QE.clauses_out{QE.cypher_query_state{+db1, +rows1}, _}}:
+      ret_go(~ret, ~cs, ~pr, ~db0, ~p, ~procs, ~hg, ~hv, QE.query_projection(pr, cs, procs), {==}, db1, rows1, hcl)
+
+def means_single(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~cs: CS(), ~pr: Maybe<&2, A.CypherProjection>, ~db: R.CypherDatabase, ~p: S.Row(), ~procs: Procs(), ~hg: {S.graph_ok(db) == True{} : Bool}, ~hv: Q.Valid(A.query_single{cs, pr}, Q.names(p), procs)) -> Q.SingleMeans(cs, pr, db, p, procs, Q.answer_of(QE.eval_single_query(A.query_single{cs, pr}, db, p, procs))):
+  (RS.out_step(GO(cs, db, [Nil{}], R.database_fresh_id(db), p, procs)), (
+    clauses_right(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~cs, ~pr, ~db, ~p, ~procs, ~hg, ~hv, cs, Nil{}, Nil{}, db, [Nil{}], R.database_fresh_id(db), {==}, RS.ran_start{{==}, {==}, {==}, {==}, {==}}),
+    ret_case(~ret, ~cs, ~pr, ~db, ~p, ~procs, ~hg, ~hv, GO(cs, db, [Nil{}], R.database_fresh_id(db), p, procs), clauses_right(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~cs, ~pr, ~db, ~p, ~procs, ~hg, ~hv, cs, Nil{}, Nil{}, db, [Nil{}], R.database_fresh_id(db), {==}, RS.ran_start{{==}, {==}, {==}, {==}, {==}}))))
+
+# --- UNION, from what its branches mean -----------------------------------------------------------
+
+def branch_means(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~p: S.Row(), ~procs: Procs(), b: A.CypherQuery, +d: R.CypherDatabase, hgd: {S.graph_ok(d) == True{} : Bool}, hvb: RS.ValidBranch(b, Q.names(p), procs)) -> Q.BranchMeans(b, d, p, procs, Q.answer_of(QE.eval_single_query(b, d, p, procs))):
+  match b:
+    case A.query_single{+cs, +pr}:
+      means_single(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~cs, ~pr, ~d, ~p, ~procs, ~hgd, ~hvb)
+    case A.query_union{_, _}:
+      match hvb:
+
+def means_union(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~vb: RS.BranchValid(), ~uni: RS.UnionStep(), ~bs: List<&2, A.CypherQuery>, ~all: Bool, ~db: R.CypherDatabase, ~p: S.Row(), ~procs: Procs(), ~hg: {S.graph_ok(db) == True{} : Bool}, ~hv: Q.Valid(A.query_union{bs, all}, Q.names(p), procs)) -> Q.Union(bs, all, db, p, procs, Q.answer_of(QE.eval_query(A.query_union{bs, all}, db, p, procs))):
+  uni(bs, all, db, p, procs, hg, hv, +b => +d => hin => hgd => branch_means(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~p, ~procs, b, d, hgd, vb(bs, all, b, p, procs, hv, hin)))
+
+def means(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~vb: RS.BranchValid(), ~uni: RS.UnionStep(), q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procs: Procs(), +hg: {S.graph_ok(db) == True{} : Bool}, hv: Q.Valid(q, Q.names(p), procs)) -> Q.Means(q, db, p, procs, Q.answer_of(QE.eval_query_default(q, db, p, procs))):
+  match q:
+    case A.query_single{+cs, +pr}:
+      means_single(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~cs, ~pr, ~db, ~p, ~procs, ~hg, ~hv)
+    case A.query_union{+bs, +all}:
+      means_union(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~vb, ~uni, ~bs, ~all, ~db, ~p, ~procs, ~hg, ~hv)
+
+# --- The law -----------------------------------------------------------------------------------------
+
+def right_checked(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~vb: RS.BranchValid(), ~uni: RS.UnionStep(), ~chk: RS.CheckedValid(), ~rfs: RS.RefusedInvalid(), checked: R.CypherEval<Bool>, +q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procs: Procs(), +hg: {S.graph_ok(db) == True{} : Bool}, +hc: {SEM.check_query(q, p, procs) == checked : R.CypherEval<Bool>}) -> Q.Right(q, db, p, procs, Q.run_checked(checked, q, db, p, procs)):
+  match checked:
+    case R.eval_error{+e}:
+      Inr{(rfs(q, p, procs, e, hc), (R.error_category(e), {==}))}
+    case R.eval_ok{+b}:
+      Inl{(chk(q, p, procs, b, hc), means(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~vb, ~uni, q, db, p, procs, hg, chk(q, p, procs, b, hc)))}
+
+# SpecLaws.run_right, given the open steps of SpecRunSteps: once each is
+# proved, run_right is right_given applied to them
+def right_given(~upd: RS.UpdateStep(), ~sub: RS.SubqueryStep(), ~mat: RS.MatchStep(), ~man: RS.MandatoryStep(), ~unw: RS.UnwindStep(), ~wit: RS.WithStep(), ~cal: RS.CallStep(), ~same_law: RS.UnwindCapSame(), ~ret: RS.ReturnStep(), ~vb: RS.BranchValid(), ~uni: RS.UnionStep(), ~chk: RS.CheckedValid(), ~rfs: RS.RefusedInvalid(), +q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procs: Procs(), +hg: {S.graph_ok(db) == True{} : Bool}) -> Q.Right(q, db, p, procs, Q.run(q, db, p, procs)):
+  right_checked(~upd, ~sub, ~mat, ~man, ~unw, ~wit, ~cal, ~same_law, ~ret, ~vb, ~uni, ~chk, ~rfs, SEM.check_query(q, p, procs), q, db, p, procs, hg, {==})
