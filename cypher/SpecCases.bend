@@ -507,3 +507,144 @@ def map_is(e: A.CypherExpr, h: {PE.properties_supported(Some{e}) == True{} : Boo
       Empty.absurd(MapIs<A.expr_pattern_comprehension{q, w, z, s}>, B.no(h))
     case A.expr_reduce{+q, +w, +z, +s, +t}:
       Empty.absurd(MapIs<A.expr_reduce{q, w, z, s, t}>, B.no(h))
+
+def over_same(o: O.Outcome, +x: String, +u: S.Row(), +v: S.Row(), -f: List<&2, S.Row()> -> O.Outcome, -g: List<&2, S.Row()> -> O.Outcome, h: @+ws: List<&2, A.CypherValue> -> {f(F.rows_of(x, ws, u)) == g(F.rows_of(x, ws, v)) : O.Outcome}) -> {F.over(o, x, u, f) == F.over(o, x, v, g) : O.Outcome}:
+  match o:
+    case O.fails{c}:
+      {==}
+    case O.undefined{}:
+      {==}
+    case O.gives{A.cypher_null{}}:
+      {==}
+    case O.gives{A.cypher_bool{q}}:
+      {==}
+    case O.gives{A.cypher_integer{q}}:
+      {==}
+    case O.gives{A.cypher_float{q}}:
+      {==}
+    case O.gives{A.cypher_string{q}}:
+      {==}
+    case O.gives{A.cypher_bytes{q}}:
+      {==}
+    case O.gives{A.cypher_date{q}}:
+      {==}
+    case O.gives{A.cypher_time{q, w}}:
+      {==}
+    case O.gives{A.cypher_local_time{q}}:
+      {==}
+    case O.gives{A.cypher_local_datetime{q, w}}:
+      {==}
+    case O.gives{A.cypher_datetime{q, w, z, s}}:
+      {==}
+    case O.gives{A.cypher_duration{q}}:
+      {==}
+    case O.gives{A.cypher_point{q}}:
+      {==}
+    case O.gives{A.cypher_list{q}}:
+      h(q)
+    case O.gives{A.cypher_map{q}}:
+      {==}
+    case O.gives{A.cypher_node{q}}:
+      {==}
+    case O.gives{A.cypher_relationship{q}}:
+      {==}
+    case O.gives{A.cypher_path{q}}:
+      {==}
+
+def on_list_same(o: O.Outcome, -f: List<&2, A.CypherValue> -> O.Outcome, -g: List<&2, A.CypherValue> -> O.Outcome, h: @+ws: List<&2, A.CypherValue> -> {f(ws) == g(ws) : O.Outcome}) -> {F.on_list(o, f) == F.on_list(o, g) : O.Outcome}:
+  match o:
+    case O.fails{c}:
+      {==}
+    case O.undefined{}:
+      {==}
+    case O.gives{A.cypher_null{}}:
+      {==}
+    case O.gives{A.cypher_bool{q}}:
+      {==}
+    case O.gives{A.cypher_integer{q}}:
+      {==}
+    case O.gives{A.cypher_float{q}}:
+      {==}
+    case O.gives{A.cypher_string{q}}:
+      {==}
+    case O.gives{A.cypher_bytes{q}}:
+      {==}
+    case O.gives{A.cypher_date{q}}:
+      {==}
+    case O.gives{A.cypher_time{q, w}}:
+      {==}
+    case O.gives{A.cypher_local_time{q}}:
+      {==}
+    case O.gives{A.cypher_local_datetime{q, w}}:
+      {==}
+    case O.gives{A.cypher_datetime{q, w, z, s}}:
+      {==}
+    case O.gives{A.cypher_duration{q}}:
+      {==}
+    case O.gives{A.cypher_point{q}}:
+      {==}
+    case O.gives{A.cypher_list{q}}:
+      h(q)
+    case O.gives{A.cypher_map{q}}:
+      {==}
+    case O.gives{A.cypher_node{q}}:
+      {==}
+    case O.gives{A.cypher_relationship{q}}:
+      {==}
+    case O.gives{A.cypher_path{q}}:
+      {==}
+
+def pattern_none(args: List<&2, A.CypherExpr>, -name: String, -d: Bool, h: {PE.maybe_has_pattern(Some{A.expr_function{name, args, d}}) == False{} : Bool}) -> {F.pattern_in(args) == None{} : Maybe<&2, A.CypherPattern>}:
+  match args:
+    case Nil{}:
+      {==}
+    case A.expr_pattern{q} <> Nil{}:
+      Empty.absurd({F.pattern_in([A.expr_pattern{q}]) == None{} : Maybe<&2, A.CypherPattern>}, B.no2(h))
+    case A.expr_pattern{_} <> _ <> _:
+      {==}
+    case A.expr_literal{_} <> _:
+      {==}
+    case A.expr_variable{_} <> _:
+      {==}
+    case A.expr_parameter{_} <> _:
+      {==}
+    case A.expr_property{_, _} <> _:
+      {==}
+    case A.expr_label_test{_, _} <> _:
+      {==}
+    case A.expr_index{_, _} <> _:
+      {==}
+    case A.expr_slice{_, _, _, _} <> _:
+      {==}
+    case A.expr_unary{_, _} <> _:
+      {==}
+    case A.expr_binary{_, _, _} <> _:
+      {==}
+    case A.expr_function{_, _, _} <> _:
+      {==}
+    case A.expr_case{_, _, _} <> _:
+      {==}
+    case A.expr_list{_} <> _:
+      {==}
+    case A.expr_map{_} <> _:
+      {==}
+    case A.expr_list_comprehension{_, _, _, _} <> _:
+      {==}
+    case A.expr_count_star{} <> _:
+      {==}
+    case A.expr_star{} <> _:
+      {==}
+    case A.expr_all{} <> _:
+      {==}
+    case A.expr_quantifier{_, _, _, _} <> _:
+      {==}
+    case A.expr_exists{_} <> _:
+      {==}
+    case A.expr_exists_subquery{_} <> _:
+      {==}
+    case A.expr_count_subquery{_} <> _:
+      {==}
+    case A.expr_pattern_comprehension{_, _, _, _} <> _:
+      {==}
+    case A.expr_reduce{_, _, _, _, _} <> _:
+      {==}

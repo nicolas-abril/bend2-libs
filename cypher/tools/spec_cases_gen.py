@@ -7,6 +7,10 @@ values, so each pair of constructors is a case.
 
 truth_true, verdict_true: what is read of a value is true where it is true only.
 
+over_same, on_list_same: Formal.over and Formal.on_list give the same where
+what they do with a list does; pattern_none: a call whose arguments hold no
+pattern is no call on a pattern (Formal.pattern_in).
+
 usage: python3 tools/spec_cases_gen.py > SpecCases.bend (in cypher/)
 """
 
@@ -112,6 +116,44 @@ def map_is(e: A.CypherExpr, h: {PE.properties_supported(Some{e}) == True{} : Boo
         out.append("      is_map{q, {==}}" if n == "map" else "      Empty.absurd(MapIs<A.expr_%s{%s}>, B.no(h))" % (n, args))
     return "\n".join(out)
 
+
+OUTCOME_TAIL = """    case O.fails{c}:
+      {==}
+    case O.undefined{}:
+      {==}"""
+
+def over_same():
+    out = ["""def over_same(o: O.Outcome, +x: String, +u: S.Row(), +v: S.Row(), -f: List<&2, S.Row()> -> O.Outcome, -g: List<&2, S.Row()> -> O.Outcome, h: @+ws: List<&2, A.CypherValue> -> {f(F.rows_of(x, ws, u)) == g(F.rows_of(x, ws, v)) : O.Outcome}) -> {F.over(o, x, u, f) == F.over(o, x, v, g) : O.Outcome}:
+  match o:""" + "\n" + OUTCOME_TAIL]
+    for n, k in VALUES:
+        out.append("    case O.gives{%s}:" % con(n, k))
+        out.append("      h(q)" if n == "list" else "      {==}")
+    return "\n".join(out)
+
+def on_list_same():
+    out = ["""def on_list_same(o: O.Outcome, -f: List<&2, A.CypherValue> -> O.Outcome, -g: List<&2, A.CypherValue> -> O.Outcome, h: @+ws: List<&2, A.CypherValue> -> {f(ws) == g(ws) : O.Outcome}) -> {F.on_list(o, f) == F.on_list(o, g) : O.Outcome}:
+  match o:""" + "\n" + OUTCOME_TAIL]
+    for n, k in VALUES:
+        out.append("    case O.gives{%s}:" % con(n, k))
+        out.append("      h(q)" if n == "list" else "      {==}")
+    return "\n".join(out)
+
+def pattern_none():
+    out = ["""def pattern_none(args: List<&2, A.CypherExpr>, -name: String, -d: Bool, h: {PE.maybe_has_pattern(Some{A.expr_function{name, args, d}}) == False{} : Bool}) -> {F.pattern_in(args) == None{} : Maybe<&2, A.CypherPattern>}:
+  match args:
+    case Nil{}:
+      {==}
+    case A.expr_pattern{q} <> Nil{}:
+      Empty.absurd({F.pattern_in([A.expr_pattern{q}]) == None{} : Maybe<&2, A.CypherPattern>}, B.no2(h))
+    case A.expr_pattern{_} <> _ <> _:
+      {==}"""]
+    for n, k in EXPRS:
+        if n == "pattern":
+            continue
+        out.append("    case A.expr_%s{%s} <> _:" % (n, ", ".join("_" for i in range(k))))
+        out.append("      {==}")
+    return "\n".join(out)
+
 SAYS = """def later(m: R.CypherEval<PE.CypherVerdict>) -> Bool:
   match m:
     case R.eval_ok{PE.verdict_later{}}:
@@ -173,3 +215,9 @@ if __name__ == "__main__":
     print(verdict_never_later())
     print()
     print(map_is())
+    print()
+    print(over_same())
+    print()
+    print(on_list_same())
+    print()
+    print(pattern_none())
