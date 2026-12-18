@@ -223,7 +223,7 @@ def unwind_exp(+e: A.CypherExpr, +x: String, +db: R.CypherDatabase, +p: S.Row(),
     case Nil{}:
       ok(Nil{})
     case +u <> rest:
-      join(unwind_of(F.meaning_here(e, db, u, p), x, u), unwind_exp(e, x, db, p, rest))
+      join(unwind_of(Q.said(e, db, u, p), x, u), unwind_exp(e, x, db, p, rest))
 
 # --- Projections ---------------------------------------------------------------------------
 
@@ -259,7 +259,7 @@ def item_row(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.R
     case Nil{}:
       got{Nil{}}
     case A.cypher_return_item{+e, +alias, +text} <> rest:
-      got_more(F.meaning_here(e, db, u, p), PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), item_row(rest, db, p, u))
+      got_more(Q.said(e, db, u, p), PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), item_row(rest, db, p, u))
 
 def built_of(g: Got, +u: S.Row()) -> PExp:
   match g:
@@ -315,7 +315,7 @@ def in_order(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row
     case Nil{}:
       True{}
     case A.cypher_sort_item{+e, d} <> rest:
-      key_then(d, F.value(e, db, ea, p), F.value(e, db, eb, p), in_order(rest, db, p, ea, eb))
+      key_then(d, Q.value_here(e, db, ea, p), Q.value_here(e, db, eb, p), in_order(rest, db, p, ea, eb))
 
 def sorted_go(xs: List<&2, Q.Projected>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +x: Q.Projected) -> Bool:
   match xs:
@@ -362,7 +362,7 @@ def count(+db: R.CypherDatabase, +p: S.Row(), e: Maybe<&2, A.CypherExpr>) -> Cou
     case None{}:
       count_ok{None{}}
     case Some{x}:
-      count_of(F.meaning_here(x, db, Nil{}, p))
+      count_of(Q.said(x, db, Nil{}, p))
 
 def keeps_by(+e: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), xs: List<&2, Q.Projected>) -> Exp:
   match xs:

@@ -125,24 +125,26 @@ def shortest_rows(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2
 # matcher; one in its own conditions in turn is unsupported (each level is one
 # more copy of the evaluator in compiled code).
 
-# (acc: newest first)
+# (acc: newest first; bad: the type of the first value that was no truth
+# value, a TypeError once every row is read)
 def filter_rows(
   ~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
   +cond: A.CypherExpr,
   rows: List<&2, List<&2, R.CypherBinding>>,
   +db: R.CypherDatabase,
   +params: List<&2, R.CypherBinding>,
-  +acc: List<&2, List<&2, R.CypherBinding>>
+  +acc: List<&2, List<&2, R.CypherBinding>>,
+  bad: Maybe<&2, String>
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match rows:
     case Nil{}:
-      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+      R.where_rows(bad, List.reverse(&2, List<&2, R.CypherBinding>, acc))
     case +env <> rest:
       R.eval_bind(
         A.CypherValue,
         List<&2, List<&2, R.CypherBinding>>,
         E.eval_with(~inner, cond, db, env, params),
-        value => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+        +value => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc), R.where_bad(value, bad))
       )
 
 def kept_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, cond: Maybe<&2, A.CypherExpr>, +rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +db: R.CypherDatabase, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
@@ -150,7 +152,7 @@ def kept_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherA
     case None{}:
       rows
     case Some{c}:
-      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, rows, found => filter_rows(~inner, c, found, db, params, Nil{}))
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, rows, found => filter_rows(~inner, c, found, db, params, Nil{}, None{}))
 
 # the matches of a pattern, its conditions that hold patterns tested by inner
 def lifted_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +l: PE.CypherLifted, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:

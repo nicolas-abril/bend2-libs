@@ -1474,6 +1474,8 @@ def union_align_rows(+columns: List<&2, String>, rows: List<&2, PRJ.CypherProjec
     case row <> rest:
       union_align_row(columns, row) <> union_align_rows(columns, rest)
 
+# the branches run in turn, each on the graph the one before left (its
+# updates stay), and the query's graph is the last one's
 def eval_union_branches_go(
   branches: List<&2, A.CypherQuery>,
   +db: R.CypherDatabase,
@@ -1495,7 +1497,7 @@ def eval_union_branches_go(
           +next_columns = Bool.pick(List<&2, String>, first, query_result_columns(result), columns)
           eval_union_branches_go(
             rest,
-            db,
+            query_result_db(result),
             params,
             procedures,
             next_columns,
