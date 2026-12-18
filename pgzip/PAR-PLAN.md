@@ -837,6 +837,32 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     consumed) less the SOn part (< B by hB); (3) ROUNDS with the hit:
     ROUNDSB's hit branch from (1)/(2), so RO is always RD (no RH), by the
     same induction on k.
+    **Step 6 (c), part 2 (xpb 39; lhf in root PROOF-PAR6).** (1) is done:
+    lhf.bend (gen_lhf.py). RDY/RDYF: ready's flag after rebase 13 (rfl)
+    for any window o; NFRB: rebase keeps nfc. HFO(c): ch_hit True at flag
+    False is ch_if after one adv step from rebase(c, e) with lrnd's AQ1;
+    HRJ1/HRJ0/HFJ1/HFJ (CJ: lcw1's CJD data, lful3's ZBR reader form,
+    lhy's FULJ with lwin's RB.JC and SKR) and HRI1/HRI0/HFI1/HFI (CI:
+    lswp2's DESCK data, lons's ZSPL, lful1's FULF; a status other than
+    SGo is not go), joined in HFOW (any CW, not stk, pgo, flag False).
+    RXF/RHF3/RHF2/RHF1/ROUNDHF: the SGot round at a hit with flag False is
+    RRX (lcw2's EGOT and RGOTW, place's go from the hit, AQ1W, STEPR in
+    the hit view, the measure down by hB as lcr2's RG3); ROUNDH: the same
+    from CRI (hitr True, hflr False). The rounds: RO2 = RD (as RO's) or RT
+    (stopped before a hit whose flag hflr is True, CRI there);
+    ROUNDSY2/ROUNDSX2/ROUNDSF2/ROUNDSB2/ROUNDS2/CHAIN2 as lcr2's with the
+    flag-False hit taken as a round. So RH is narrowed to RT: only the
+    flag-True round (2) is left. VR vs VC for (2): a bridge VR -> VC is
+    false (VR allows Sx = 0, VC's VN needs 0 < Sx; VR has none of VN's
+    2^32 bounds hX2 / hE2 / hS2, the key bound hK2 or EV), so VR must be
+    strengthened with VC's facts. But VC (lrg) itself stops at VF (a view
+    whose spec_go does not run: no key in it, or empty past the input):
+    its rest has no facts, while the chain goes on past an SNone view
+    (lcr2's RN), so a flag-True hit after a keyless view in the middle of
+    the input has no VC facts. First, then: lrg's VF must carry the rest's
+    VC when the batch goes on (lvw2's VCB builds VF without rec, since
+    OKP's p2 < size comes from the key), then VR's RN / RG carry vd2's
+    fields and VN's facts, a lemma VR -> VC, and (2) as planned.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),

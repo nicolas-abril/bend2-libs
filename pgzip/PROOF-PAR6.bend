@@ -6,10 +6,13 @@
 # chain going on; lcr2: the state between rounds Cz, its invariant CRI and
 # measure, a round that is not a hit, ch_rounds and chain by induction up
 # to a hit; lhy: lful3's cut cases and ch_full's flag False for the window
-# y a run leaves). No law is proved here.
+# y a run leaves; lhf: the hit round at flag False as a step with the
+# measure down, and ch_rounds / chain up to a hit at flag True, RO2). No law
+# is proved here.
 import Base
 import ./par/proof/lcw1.bend as Lcw1
 import ./par/proof/lcw2.bend as Lcw2
 import ./par/proof/lcr1.bend as Lcr1
 import ./par/proof/lcr2.bend as Lcr2
 import ./par/proof/lhy.bend as Lhy
+import ./par/proof/lhf.bend as Lhf
