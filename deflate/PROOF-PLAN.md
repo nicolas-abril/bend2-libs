@@ -892,6 +892,36 @@ planned plus BW transfer, the garbage phase (~sf5's size) and the
 position bookkeeping: 3-4 rounds. The program route (zero slack >= 596
 bytes past the input: dw_fill / run cin - 17 and inputs_ok n + 17 ->
 e.g. 1041) needs none of it. Owner / coordinator call.
+OWNER DECISION (2026-12-18): no padding, no program change; the input and
+output stay tight (the 17 bytes of slack stay as they are). Soundness is
+proved for the program as it is, by the proof-only route above.
+xsd 18: (b) done: deflate/proof/fviewc.bend (gen_fviewc.py). The fast
+loop's reads past the array wrap (amod's GET), and may wrap MORE than
+once: at eof the fuel k = (b - 16) / 6 allows up to ~b bytes of reads past
+p, b up to 8 (n - p) + 64, while Bd(d) only exceeds n + 17. So the view
+list is periodic: cy(d, rs, E) = bytes 0 .. E - 1 of cyb(d, rs, j) = rs's
+byte j mod Bd(d) (zeros past rs), by fuel (cyf; cyb.q: q periods on, x <
+Bd(d) gives rs's byte x). SWc / WBc: the masked word at ip (A.at(d,
+packr(d, rs), to_nat(ip & (2^d - 1)))) holds cy's bytes from 4 ip, for
+ANY ip (UM's q, dd(up(d, q)) = q Bd(d): UMB). RFc / INc: fview's RF / IN
+regenerated on cy (gen_fview5 / 6's code run again with byt, sb, AT, WF,
+CD overridden: no generator duplication), hypothesis E < 2^32 (hEu) for
+ip + 1 and 4 ip, no WR.q, no Sigma ip < P2(d). OUTc: fview's OUT itself,
+with any depth D (2 + D < 32, E < Bd(D), lenn(cy) = E): at the end
+instantiate D = 29 (E < 2^31) through an abstract-exponent lemma (closed
+Bd(29n) in a conversion overflows). TK / LK / CONS / PX / ROOM take any
+list, cy included. SG.lo: below Bd(d) (and E) cy's bits are rs's.
+Next ((c), (d)): floopc = gen_floop with the view list a parameter (LB:
+Fv.WF(cy, ..); LA: rview(cy, E, r) and rinv; RFX by amod's GET (no ip <
+P2), ENT / EXIT by INc / OUTc), each slow leaf (LT.D, EF.D, CT.D, CT.G)
+behind a near hypothesis: the reader's position + 6 <= Bd(d) and <= E_rs,
+then VX moves the view: rview(cy, E, r) == H ++ byt(cy, E, B) with |H|
+>= C covering the token and B <= Bd(d) gives rview(rs, E', r) == H ++
+byt(rs, E', B) (byt.k split + SG.lo + right cancellation), the old
+rs-view lemma runs, and VX moves the result back. Far (position + 6 >
+Bd(d) >= n + 17): the garbage induction tracks only the position and ends
+in D.bad or a RES-like state past n; S5's backward induction carries
+position <= 8 at (dw_end's at <= |z|) to refute it.
 The rest of S5 (per-slice backward steps from S3H / SST / G4F and the
 completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
 the drive by induction backwards from the done state, with the forward
