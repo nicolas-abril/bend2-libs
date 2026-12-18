@@ -1,6 +1,8 @@
 # The evaluator against Spec.bend. Each law is open until its proof is in a
 # Spec*Proof.bend file; nothing here is claimed before that.
 import Base
+import ./ProcedureEval.bend as PR
+import ./SpecQuery.bend as Q
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Spec.bend as S
@@ -17,6 +19,24 @@ import ./SpecTests.bend as ST
 # the tests the matcher finds true, on the matches it gives, have a meaning
 # (SpecTests.decided: a test that has none, such as two points compared, may
 # be found true where the semantics does not say it is)
+
+# --- THE law ---------------------------------------------------------------------------
+# Every query is answered right: a valid one gets an answer it means (its
+# rows, columns and graph after, or a runtime error it can give), an invalid one
+# is refused. Every other law in the cypher directory is a step toward this one.
+# Its proof, SpecRunProof.right_given, rests on the open laws of SpecRunSteps
+# (one for each kind of clause, RETURN, UNION, the checker): proved, they make
+# run_right right_given applied to them.
+law run_right:
+  for q: A.CypherQuery
+  for db: R.CypherDatabase
+  for p: S.Row()
+  for procedures: List<&2, PR.CypherProcedure>
+  for hg: {S.graph_ok(db) == True{} : Bool}
+  Q.Right(q, db, p, procedures, Q.run(q, db, p, procedures))
+
+# --- Steps of it -------------------------------------------------------------------------
+
 law match_right:
   for ~parts: List<&2, A.CypherPatternPart>
   for ~db: R.CypherDatabase

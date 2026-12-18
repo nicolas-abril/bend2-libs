@@ -215,6 +215,48 @@ def unless(bad: Bool, t: SType) -> Maybe<&2, SType>:
     case True{}: None{}
     case False{}: Some{t}
 
+# --- What a name bound before may be matched as -------------------------------------
+
+# A name of type t may stand for a node in a pattern only if t may be a node:
+# not a value (Match1 [11]: true, 123, 'foo', [], {x: 1}; a property's value
+# is none either), a list (Match3 [30]), a relationship (Match2 [9]) or a
+# path (Match1 [8]).
+def holds_node(t: SType) -> Bool:
+  match t:
+    case st_any{}: True{}
+    case st_null{}: True{}
+    case st_node{}: True{}
+    case _: False{}
+
+# ... for a relationship (Match2 [13], Match1 [7], Match1 [10])
+def holds_rel(t: SType) -> Bool:
+  match t:
+    case st_any{}: True{}
+    case st_null{}: True{}
+    case st_rel{}: True{}
+    case _: False{}
+
+# ... for a variable-length relationship, a list of relationships: a list
+# whose elements may be relationships (Match1 [9]: a node cannot; nor, as
+# Match2 [13] says of a relationship, a value)
+def holds_rels(t: SType) -> Bool:
+  match t:
+    case st_any{}: True{}
+    case st_null{}: True{}
+    case st_list{e}: holds_rel(e)
+    case _: False{}
+
+# DELETE takes nodes, relationships, paths (and lists of them, or null): a
+# Boolean, number, string or map is refused (Delete5 [9])
+def deletable(t: SType) -> Bool:
+  match t:
+    case st_bool{}: False{}
+    case st_int{}: False{}
+    case st_float{}: False{}
+    case st_string{}: False{}
+    case st_map{}: False{}
+    case _: True{}
+
 # t may be a truth value: Boolean1-4 refuse numbers, strings, lists and maps
 # in AND, OR, XOR and NOT, Pattern1 [11] a node in WHERE
 def may_be_bool(+t: SType) -> Bool:

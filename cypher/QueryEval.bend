@@ -131,7 +131,8 @@ def null_pattern_bindings(
 ) -> List<&2, R.CypherBinding>:
   null_names_go(pattern_names(pattern), env)
 
-# the rows whose WHERE is true (acc: the kept ones, newest first)
+# the rows whose WHERE is true (acc: the kept ones, newest first); false and
+# null drop a row, any other value is a TypeError (a WHERE is a predicate)
 def filter_where_rows_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +where_expr: Maybe<&2, A.CypherExpr>,
@@ -147,10 +148,10 @@ def filter_where_rows_go(
       R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
     case Some{+expr} +env <> rest:
       R.eval_bind(
-        A.CypherValue,
+        Bool,
         List<&2, List<&2, R.CypherBinding>>,
-        PX.eval_expression_with(~hook, expr, db, env, params),
-        value => filter_where_rows_go(~hook, Some{expr}, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+        PRJ.projection_where_check_result(PX.eval_expression_with(~hook, expr, db, env, params)),
+        passed => filter_where_rows_go(~hook, Some{expr}, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, passed, env <> acc, acc))
       )
 
 # MATCH with its WHERE, row by row: an OPTIONAL MATCH whose matches the WHERE
@@ -332,8 +333,10 @@ def range_capped_list(+values: A.CypherValue, cap: Nat) -> R.CypherEval<A.Cypher
     case _:
       R.eval_error{R.runtime_type_error{"list", R.value_type(values)}}
 
-# a match, not Bool.pick: only the chosen branch is evaluated (an uncapped range never is)
+# a match, not Bool.pick: only the chosen branch is evaluated (an uncapped range never is).
+# Expressions are evaluated as without a cap (patterns and subqueries too)
 def unwind_value_capped.go(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   is_range: Bool,
   +expression: A.CypherExpr,
   cap: Nat,
@@ -348,13 +351,13 @@ def unwind_value_capped.go(
           R.eval_bind(
             A.CypherValue,
             A.CypherValue,
-            E.eval(A.expr_list{args}, db, env, params),
+            PX.eval_expression_with(~hook, A.expr_list{args}, db, env, params),
             values => range_capped_list(values, cap)
           )
         case _:
-          E.eval(expression, db, env, params)
+          PX.eval_expression_with(~hook, expression, db, env, params)
     case False{}:
-      E.eval(expression, db, env, params)
+      PX.eval_expression_with(~hook, expression, db, env, params)
 
 def unwind_is_range(expression: A.CypherExpr) -> Bool:
   match expression:
@@ -364,13 +367,14 @@ def unwind_is_range(expression: A.CypherExpr) -> Bool:
       False{}
 
 def unwind_value_capped(
+  ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
   +expression: A.CypherExpr,
   cap: Nat,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
   +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  unwind_value_capped.go(unwind_is_range(expression), expression, cap, db, env, params)
+  unwind_value_capped.go(~hook, unwind_is_range(expression), expression, cap, db, env, params)
 
 def unwind_value(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
@@ -384,7 +388,7 @@ def unwind_value(
     case None{}:
       PX.eval_expression_with(~hook, expression, db, env, params)
     case Some{n}:
-      unwind_value_capped(expression, n, db, env, params)
+      unwind_value_capped(~hook, expression, n, db, env, params)
 
 def unwind_rows_go(
   ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>,
@@ -1470,6 +1474,8 @@ def union_align_rows(+columns: List<&2, String>, rows: List<&2, PRJ.CypherProjec
     case row <> rest:
       union_align_row(columns, row) <> union_align_rows(columns, rest)
 
+# the branches run in turn, each on the graph the one before left (its
+# updates stay), and the query's graph is the last one's
 def eval_union_branches_go(
   branches: List<&2, A.CypherQuery>,
   +db: R.CypherDatabase,
@@ -1491,7 +1497,7 @@ def eval_union_branches_go(
           +next_columns = Bool.pick(List<&2, String>, first, query_result_columns(result), columns)
           eval_union_branches_go(
             rest,
-            db,
+            query_result_db(result),
             params,
             procedures,
             next_columns,
