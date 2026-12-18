@@ -93,31 +93,38 @@ numerator shifted on the fly (`mpn_divrem_1`).
 
 ## Speed
 
-(Numbers of the previous version, on Nat products and #88; to be redone.)
+Microseconds per operation on a cluster mini (Apple M4, one thread),
+`tests/bench.bend` built with upstream Bend (main 21512514) and with it the
+half-word product recognizer (nicolas-abril/bend#92), against a C twin of
+the library (`tests/twin.c`: 32-bit limbs, native 64-bit products,
+schoolbook, Karatsuba and algorithm D only; clang -O3) and GMP 6.3 (64-bit
+limbs, assembly). "Before" is the previous version (Nat products, which
+needed #88). Sizes in 32-bit limbs; numbers from `tests/gen.bend`.
 
-Microseconds per operation on a cluster mini (Apple M4, one thread;
-`tests/bench.bend` built with nicolas-abril/bend `opt/integration` and
-#88), against GMP 6.3 (64-bit limbs, assembly loops) and a C twin of this
-library (`tests/twin.c`: the same algorithms on
-32-bit limbs, clang -O3). Sizes in 32-bit limbs; numbers from `tests/gen.bend`.
-
-| operation | limbs | Bend | C twin | GMP | Bend / twin | Bend / GMP |
+| operation | limbs | before | main | main + #92 | C twin | GMP |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| addmul_1 | 1024 | 0.48 | 0.48 | 0.18 | 1.00 | 2.7 |
-| mul | 8 | 0.053 | 0.034 | 0.011 | 1.59 | 5.0 |
-| mul | 100 | 3.12 | 2.66 | 0.53 | 1.17 | 5.9 |
-| mul | 1000 | 131 | 128 | 17.4 | 1.02 | 7.5 |
-| mul | 10000 | 5,690 | 4,900 | 378 | 1.16 | 15 |
-| sqr | 1000 | 131 | 130 | 13.7 | 1.01 | 9.6 |
-| divmod 2N / N | 1000 | 515 | 498 | 45 | 1.03 | 11 |
-| one-limb quotient | 1000 | 1.94 | 1.36 | 0.24 | 1.42 | 8.0 |
-| show | 1000 | 515 | | 48 | | 11 |
-| show | 10000 | 31,100 | | 1,440 | | 22 |
-| read | 10000 | 20,800 | | 704 | | 30 |
+| addmul_1 | 1024 | 0.50 | 0.92 | 0.51 | 0.49 | 0.18 |
+| mul | 8 | 0.055 | 0.081 | 0.053 | 0.034 | 0.011 |
+| mul | 100 | 3.17 | 6.70 | 3.94 | 2.71 | 0.53 |
+| mul | 1000 | 134 | 241 | 153 | 130 | 17.7 |
+| mul | 3000 | 733 | 1,270 | 819 | 713 | 91 |
+| mul | 10000 | 5,820 | 7,720 | 4,970 | 4,980 | 382 |
+| sqr | 1000 | 134 | 241 | 153 | 132 | 13.9 |
+| divmod 2N / N | 100 | 6.08 | 12.1 | 7.39 | 5.79 | 1.15 |
+| divmod 2N / N | 1000 | 526 | 528 | 351 | 501 | 46 |
+| divmod 2N / N | 10000 | 51,200 | 18,200 | 12,300 | 49,500 | 974 |
+| one-limb quotient | 1000 | 1.96 | 3.17 | 2.41 | 1.37 | 0.24 |
+| show | 1000 | 525 | 1,090 | 786 | | 48 |
+| show | 10000 | 31,400 | 27,800 | 18,700 | | 1,460 |
+| show | 30000 | 243,000 | 126,000 | 85,100 | | 6,580 |
+| read | 10000 | 21,000 | 31,800 | 21,400 | | 717 |
+| read | 30000 | 75,100 | 107,000 | 71,300 | | 4,740 |
 
-The loops run at the C twin's speed; GMP's lead is its 64-bit limbs (a
-quarter of the limb products), its assembly, Toom and FFT products past
-Karatsuba, and subquadratic division (so show) at large sizes.
+With #92 the loops run at the C twin's speed (addmul_1); Toom-3 takes
+products past the twin from 10000 limbs and divide and conquer takes
+division 4x past it at 10000 limbs. GMP's lead is its 64-bit limbs (a
+quarter of the limb products), its assembly, Toom-4 to Toom-8 and FFT
+products, and Newton division.
 
 ## Tests
 
