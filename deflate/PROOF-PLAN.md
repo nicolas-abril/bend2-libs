@@ -1069,6 +1069,44 @@ is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
 
+xsd 26: S5's drive frame and the header's first slice steps (pushed
+a6c1ab5, c8ea3ce and the next commit; stock deflate gate 71-79 s).
+gen_s5j.py writes s5j.bend and (argument sh) s5sh.bend. The state form
+is completeness's snapshot, not xsd 25's stW: Ws.wz(d, win(z, I, N), n,
+e, os, pos, s, kk) (its model fields unused); sdo(s) is the phase
+description (SH -> DH{last}, SU -> DU{tables, fin}, SS -> DS{left, fin},
+SE -> DE), so wdrv's DSE / DSF and wfill's DSI / SRD / RINV / F.* apply
+as they are. JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s,
+kk> (Type): hn, hi, hzI, hE, N + 17 <= Bd(d), wdv's MF(w, ..), rinv,
+pos = |os|, |os| <= lim, C <= 8 (I + P), P <= ew(k, eof, N), sx (SU:
+both tables tbv; SS: left != 0), kx (KI: kin). RTS(.., I, L, s) = RT<..,
+I + rP(srd s), rC, rbuf, L, sdo(s)>. The output index L is any L >=
+|os| (not base + |os|: no U64 wrap; slides shorten os, slice steps use
+TSWM / TSLM). k is only the length of the proof's zero-padded view zv:
+no program change and no memory. Proved: DAF (after a run: the end via
+DSE + s5rest's DONE, PZK for I + P <= |z| + k; the window full via DSF,
+the drive's recursion rec on the slid state; the input short via DSI
+in input windows, eof refuted by the drive), SLHE (last flag: s5bk's
+BL), SLHS (budget short at a header: PIn; eof refuted, else KI with
+BSH's N - P < 1024), BADR (W.bad results refuted). The run and drive
+(RUNS / RUNK / RUNF by the run's fuel, DRV by the drive's, the drive's
+recursion passed down as rec, the run's as ih) are spelled in
+gen_s5j.py (drv(SL)) and check (probe, BEND_ONLY) over a stub slice
+SLICE(q, p, .., s, L, j, hL, hsd, hv, rec, ih) -> RTS; they cannot be
+pushed before SLICE exists: a function parameter is affine, so the
+slice step cannot be passed in (sl would be used by both the slice and
+the recursion); SLICE must be a def that cases on s (SH / SU / SS).
+Remaining for S5: SLICE's cases. Header with budget: S3Hg on rview(win,
+ew(k, eof, N), r) (view >= 4689 bits: 8192 from the budget mid-stream,
+8 (k - 8) at the end; k >= 595 and an E < Bd(dE) fact for ew = N + k,
+dE = 29), TBad -> BADR, TFix -> WFXg + Hb.FTR / FT1 / FT2 (or the
+fixed tables as hypotheses, as wtop3 does) + HV3 + BF, TDyn -> WDHg + HT
++ BD, TSto -> SSTg (SBad -> BADR) + SST.v + HT + BSH / BSZ. Huffman:
+G4F as xsd 25 says. Stored: WST / WSD -> BC / BCZ. Then the top theorem
+(initial state = wz(.., SH{RS{0,0,0,0,0}, 0, [], [], False}, KL) via
+Wp.PB0, then DRV and s5rest's START) and the SZ1 / SZ2 wrappers, and
+the two mutants.
+
 xsd 25: S5's backward steps on the whole input's view (pushed c7b02fe,
 f1aa753, b25720c and the next commit; stock deflate gate 72-77 s).
 s5bk.bend: RT carried one step back, the step's bits given as zv(Pa) ==

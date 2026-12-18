@@ -483,6 +483,15 @@ def RSTOP(q: Nat, -br: D.Br, -out: Array<U32>, +pos: U32, -ph: W.Ph, -last: Bool
     case 1n+(+q2):
       {==}
 
+# Exported: a bad result (W.bad: the stream's end, not the last block) is
+# refuted by a drive that said done
+def BADR(-A: Type, q: Nat, +p: Nat, -br: D.Br, -out: Array<U32>, +pos: U32, +inb: U64.U64, +eof: Bool, +z: List<&2, U32>, +zn: U64.U64, +cin: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +lim: U32, +h: """ + DD("p", "Wd.dw_after(W.run(q, W.bad(br, out, pos), lim, eof, 0), inb, eof, z, zn, cin, ss, base, acc)") + """) -> A:
+  match q:
+    case 0n:
+      DNO(A, p, acc, U64.zero(), z, zn, cin, lim, h)
+    case 1n+(+q2):
+      DNO(A, p, acc, U64.zero(), z, zn, cin, lim, h)
+
 def E1K() -> {Arr.AR.P2(10n) == 1024n : Nat}:
   {==}
 
