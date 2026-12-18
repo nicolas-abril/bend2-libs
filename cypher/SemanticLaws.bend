@@ -234,3 +234,42 @@ law grouping_key_large_expression:
 
 def grouping_key_large_expression():
   {==}
+
+# Where the check and its rules (SpecStatic.bend) disagreed, the sources
+# decided: a CASE, a list and reduce have the type of all of their values; a
+# condition anywhere (a comprehension's or a quantifier's WHERE, a WHEN, an inline
+# WHERE) must be able to be true (Pattern1 [11]); a name the evaluator has no
+# function for is unknown before anything runs (Return2 [18]); DISTINCT is for
+# aggregations; shortestPath takes one pattern; a variable-length relationship's
+# inline WHERE reads its name as one relationship.
+law rules_decide:
+  {[
+    verdict("RETURN (CASE WHEN true THEN 1 ELSE true END) AND true"),
+    verdict("RETURN [[1], [true]][1][0] AND true"),
+    verdict("RETURN reduce(s = true, x IN [] | 1) AND true"),
+    verdict("RETURN [x IN [1] WHERE 5 | x]"),
+    verdict("RETURN all(x IN [1] WHERE 5)"),
+    verdict("RETURN CASE WHEN 1 THEN 2 END"),
+    verdict("MATCH (n)-->(m WHERE 5) RETURN n"),
+    verdict("RETURN isNaN(1)"),
+    verdict("MATCH (n) RETURN size(DISTINCT [n])"),
+    verdict("MATCH (n) RETURN shortestPath(n)"),
+    verdict("MATCH (n)-[r*1..2 WHERE r.x > 1]->(m) RETURN n"),
+    verdict("MATCH (n) RETURN exists((a)-->(m WHERE a.x = m.x))")
+  ] == [
+    "ok",
+    "ok",
+    "ok",
+    "SyntaxError:InvalidArgumentType",
+    "SyntaxError:InvalidArgumentType",
+    "SyntaxError:InvalidArgumentType",
+    "SyntaxError:InvalidArgumentType",
+    "SyntaxError:UnknownFunction",
+    "SyntaxError:InvalidAggregation",
+    "SyntaxError:UnexpectedSyntax",
+    "ok",
+    "SyntaxError:UndefinedVariable"
+  ] : List<&2, String>}
+
+def rules_decide():
+  {==}

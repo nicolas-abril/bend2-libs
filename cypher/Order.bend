@@ -137,11 +137,11 @@ def classify_ranked(
       ranked_cmp{W.i64_cmp(a, b)}
     case A.cypher_float{a} A.cypher_float{b}:
       ranked_float{a, b}
-    # an integer and a float: compared as numbers
-    case A.cypher_float{a} A.cypher_integer{_}:
-      ranked_float{a, I.integer_to_float(right)}
-    case A.cypher_integer{_} A.cypher_float{b}:
-      ranked_float{I.integer_to_float(left), b}
+    # an integer and a float: compared as numbers, exactly; NaN above them
+    case A.cypher_float{+a} A.cypher_integer{b}:
+      ranked_cmp{Bool.pick(Cmp, FL.is_nan(a), GT{}, FL.f64_cmp_i64(a, b))}
+    case A.cypher_integer{a} A.cypher_float{+b}:
+      ranked_cmp{Bool.pick(Cmp, FL.is_nan(b), LT{}, FL.i64_cmp_f64(a, b))}
     case A.cypher_string{a} A.cypher_string{b}:
       ranked_text{a, b}
     case A.cypher_bytes{a} A.cypher_bytes{b}:

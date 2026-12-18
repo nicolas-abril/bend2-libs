@@ -20,7 +20,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
-import ./FormalLaws.bend as L
+import ./Outcome.bend as O
 import ./FormalStrings.bend as S
 
 # --- Booleans and numbers ------------------------------------------------------
@@ -581,7 +581,8 @@ def ends_ok(+t: String, p: String) -> {String.ends_with(t, p) == S.is_suffix(p, 
 
 # --- values ----------------------------------------------------------------------
 
-def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.binary_starts_with{}, a, b) == L.defined_as(S.v_starts_with(a, b), E.apply_binary(A.binary_starts_with{}, a, b)) : R.CypherEval<A.CypherValue>}:
+def starts_with_right(+a: A.CypherValue, +b: A.CypherValue) -> O.Right(S.v_starts_with(a, b), E.apply_binary(A.binary_starts_with{}, a, b)):
+  # gen: starts_with_cases
   match a:
     case A.cypher_null{}:
       match b:
@@ -615,9 +616,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -653,9 +654,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -691,9 +692,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -729,9 +730,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -767,9 +768,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -805,9 +806,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -843,9 +844,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -881,9 +882,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -919,9 +920,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -957,9 +958,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -995,9 +996,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1033,9 +1034,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1071,9 +1072,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1109,9 +1110,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1147,13 +1148,13 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_node{+x0}:
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -1185,13 +1186,13 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_relationship{+x0}:
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -1223,9 +1224,9 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1261,14 +1262,16 @@ def starts_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
+  # end
 
-def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.binary_ends_with{}, a, b) == L.defined_as(S.v_ends_with(a, b), E.apply_binary(A.binary_ends_with{}, a, b)) : R.CypherEval<A.CypherValue>}:
+def ends_with_right(+a: A.CypherValue, +b: A.CypherValue) -> O.Right(S.v_ends_with(a, b), E.apply_binary(A.binary_ends_with{}, a, b)):
+  # gen: ends_with_cases
   match a:
     case A.cypher_null{}:
       match b:
@@ -1302,9 +1305,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1340,9 +1343,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1378,9 +1381,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1416,9 +1419,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1454,9 +1457,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1492,9 +1495,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1530,9 +1533,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1568,9 +1571,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1606,9 +1609,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1644,9 +1647,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1682,9 +1685,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1720,9 +1723,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1758,9 +1761,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1796,9 +1799,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1834,13 +1837,13 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_node{+x0}:
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -1872,13 +1875,13 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_relationship{+x0}:
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -1910,9 +1913,9 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -1948,14 +1951,16 @@ def ends_with_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.b
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
+  # end
 
-def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.binary_contains{}, a, b) == L.defined_as(S.v_contains(a, b), E.apply_binary(A.binary_contains{}, a, b)) : R.CypherEval<A.CypherValue>}:
+def contains_right(+a: A.CypherValue, +b: A.CypherValue) -> O.Right(S.v_contains(a, b), E.apply_binary(A.binary_contains{}, a, b)):
+  # gen: contains_cases
   match a:
     case A.cypher_null{}:
       match b:
@@ -1989,9 +1994,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2027,9 +2032,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2065,9 +2070,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2103,9 +2108,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2141,9 +2146,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2179,9 +2184,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2217,9 +2222,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2255,9 +2260,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2293,9 +2298,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2331,9 +2336,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2369,9 +2374,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2407,9 +2412,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2445,9 +2450,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2483,9 +2488,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2521,13 +2526,13 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_node{+x0}:
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -2559,13 +2564,13 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
-    case A.cypher_relationship{+x0}:
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
       match b:
         case A.cypher_null{}:
           {==}
@@ -2597,9 +2602,9 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
@@ -2635,9 +2640,10 @@ def contains_value(+a: A.CypherValue, +b: A.CypherValue) -> {E.apply_binary(A.bi
           {==}
         case A.cypher_map{+y0}:
           {==}
-        case A.cypher_node{+y0}:
+        case A.cypher_node{A.cypher_node_value{+y0, +y1, +y2}}:
           {==}
-        case A.cypher_relationship{+y0}:
+        case A.cypher_relationship{A.cypher_relationship_value{+y0, +y1, +y2, +y3, +y4}}:
           {==}
         case A.cypher_path{+y0}:
           {==}
+  # end

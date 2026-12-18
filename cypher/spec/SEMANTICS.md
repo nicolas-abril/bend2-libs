@@ -74,12 +74,18 @@ They are defined by:
 A tested pattern cannot introduce variables (UndefinedVariable). The argument of
 `shortestPath` and `allShortestPaths` is a pattern by their own syntax.
 
-`Semantic.sx` refuses the misplaced patterns before anything runs (its flag
-`pred` says which reading the expression's position takes). After that check the
-evaluator needs no positions: wherever a pattern is evaluated it is its truth
-(`PatternExprEval.bend`). Not supported, a runtime error: a tested pattern or a
-pattern comprehension inside another pattern's property map or inline WHERE, or
-in the properties of CREATE and MERGE.
+Which expressions are valid is said by typing rules, `SpecStatic.bend`
+(`HasType(s, a, e, t)`: read as a value, e has type t in scope s;
+`IsTest(s, a, e)`: e may be tested), from the TCK's compile-time scenarios;
+`StaticTypes.bend` has the tables they read. `Semantic.sx` decides them, proved
+in `SpecStaticProof.bend` (`SpecStaticLaws.bend`: accepted with type t exactly
+when the rules give type t; refused exactly when no rule gives a type). After
+that check the evaluator needs no positions: wherever a pattern is evaluated it
+is its truth (`PatternExprEval.bend`). That a valid expression ends in a value of
+its type or an error of an explicit list (`SpecStatic.may_fail`) is stated, open,
+in `SpecStaticSafeLaws.bend`, and false today in two cases of the matcher: a
+pattern inside another pattern's property map, and a property map that names a
+node bound later in the same pattern (`SpecStaticTest.bend`).
 
 ## 5. Reading pipeline
 
@@ -99,8 +105,22 @@ without `ALL` removes duplicate projected rows.
 
 Pattern matching supports node labels, relationship kinds, directions,
 properties, predicates, comma-separated/named parts, and exact or bounded
-variable-length relationships. Variable-length paths do not reuse a
-relationship within one path. Named patterns bind a path value.
+variable-length relationships. No match uses a relationship twice, in any of
+the pattern's parts (openCypher 9, Uniqueness). Named patterns bind a path
+value. A property map `{k: e}` is the condition `x.k = e` (Cypher's `=`, so
+`{x: 1}` finds `1.0`), and it and an inline WHERE may read any variable of the
+pattern: each is tested as soon as the row has the variables it reads, or else
+once the row is complete. `Spec.bend` states what the matches are, and
+`SpecMatchProof.bend` proves the matcher returns them (SpecLaws.match_right).
+A property map value or inline WHERE that holds a pattern (`exists(...)`) is
+tested, in a MATCH clause, in the clause's WHERE (PatternEval.lift_conditions),
+and inside a pattern predicate or comprehension in the same way
+(PatternExprEval.pattern_rows), one level deep: a pattern in the conditions
+of that pattern is unsupported (each level is one more copy of the evaluator
+in compiled code, and two go over the TCK's build limit). The law assumes every
+test of the pattern has a meaning (`SpecLaws.Decided`): where Formal.bend leaves
+a test undefined (two points compared, rand(), ...), no source says whether a
+row passes it.
 
 ## 7. Updating pipeline
 
@@ -166,40 +186,35 @@ the conformance harness.
 
 ## 12. Proof boundary
 
-`Formal.bend` is the semantics of expressions written from the published
-definition (Francis et al., "Formal Semantics of the Language Cypher",
-arXiv:1802.09984v2, section 6.1) and not from the evaluator. `FormalLaws.bend`
-states, for every expression, database, record and parameters, that the
-evaluator returns each value that semantics defines; `FormalProof.bend` proves
-it (`bend cypher/FormalProof.bend --verdict`). It covers values, variables,
-function calls (the arguments' values, in order, given to the evaluator's own
-function table: the paper leaves the functions open), NOT, OR, AND, XOR, IS NULL, IS NOT NULL, STARTS WITH, ENDS WITH, CONTAINS, the orderings `<`, `<=`, `>`, `>=` on integers
-and on strings, explicit lists, explicit maps (a
-repeated key keeps its last occurrence, as the paper says), and `e.k` (a node's or relationship's properties are read from
-the value, as it was when read from the graph). Also list indexing `e[e']` and slices without
-a step, for lists shorter than 2^32 elements (the evaluator counts a list's
-length in 32 bits). And `=`, `<>` and IN (three-valued, on integers,
-strings, Booleans, identifiers, lists, maps and paths; floats and other types
-are left undefined). Not yet: the clauses.
-`FormalTest.bend` runs the same comparison on
-1,677,662 expressions as a compiled program.
+`Formal.bend` is the semantics of every Cypher expression, written from the
+sources and not from the evaluator: the TCK first, then openCypher 9, the
+adopted CIPs (CIP2016-06-14 for equality and order), and Neo4j where they say
+nothing; the rules of Francis et al., "Formal Semantics of the Language Cypher"
+(arXiv:1802.09984v2, section 6.1) are its rules for what that paper covers. An
+expression's meaning in a row is an outcome (`Outcome.bend`): a value, a runtime
+error of a category (TCK names; messages are not specified), or undefined,
+where no source says (the list is at the top of `Formal.bend`: comparisons of
+byte strings and points, orders the CIP leaves to implementations, slices with
+a step, `rand()`, aggregations). Patterns and subqueries are a parameter of the
+semantics, as they are of the evaluator: what a pattern matches is the
+matcher's, what a subquery yields the clauses'. The operators are in
+`FormalEq.bend`, `FormalOrder.bend`, `FormalArith.bend`, `FormalIndex.bend`,
+`FormalStrings.bend`; 17 functions in `SpecFunctions.bend`, the others being
+still the evaluator's own definition (listed in `Formal.bend`).
 
-The truth of patterns is in the same semantics: `Formal.value` and
-`Formal.truth` are the `V` and `T` of section 4, "has a match" being the answer of
-`PatternEval.match_pattern` (pattern matching itself is not formalized).
-`FormalPatternLaws.bend` states, for every expression, database, record,
-parameters and subquery runner, that the evaluator the clauses call
-(`PatternExprEval.eval_expression_with`) returns `V(e)` and `T(e)` wherever they
-are defined (`value_sound`, `truth_sound`), and that `V` has every value the
-semantics without patterns has (`value_extends`); `FormalPatternProof.bend`
-proves them (`bend cypher/FormalPatternProof.bend --verdict`). To the constructs
-above this adds patterns, `exists(pattern)` and CASE without an input (from
-openCypher 9: the paper has no CASE), the last only where every part of the CASE
-has a value. It says nothing of a CASE with an input, the parts of a list or pattern
-comprehension, quantifier or reduce, and subqueries. That `Semantic.sx` refuses
-exactly the misplaced patterns is tested, not proved: `FormalPatternTest.bend`
-compares it, and the evaluator with `V` and `T`, on every expression of two
-levels over nine atoms.
+`FormalLaws.bend` states that the evaluator's answer is right: the value, or an
+error of the category, that the semantics gives, wherever it gives one
+(`right`, for any answer to patterns and subqueries; `value_sound`,
+`truth_sound`, `complete`); `SpecLaws.value_complete`, `error_complete` and
+`error_sound` read it in both directions, so the two are the same function
+outside the undefined cases. `FormalProof.bend` proves them by one structural
+recursion on the expression (`bend cypher/FormalProof.bend --verdict`), with the
+operators' proofs in `Formal{Eq,Order,Arith,Index,Strings,Functions}Proof.bend`
+(their case analyses are written by `tools/formal_gen.py`). `FormalTest.bend`
+compares the two on about 110,000 expressions as a compiled program. What is valid is in `SpecStatic.bend`: typing rules
+written from the TCK's compile-time scenarios, independent of the checker;
+`SpecStaticLaws.bend` states, and `SpecStaticProof.bend` proves, that
+`Semantic.sx` accepts exactly the expressions they accept.
 
 The other kernel-checked laws prove closed conformance fixtures and focused
 algebraic properties. Official TCK scenarios supported by the generator become

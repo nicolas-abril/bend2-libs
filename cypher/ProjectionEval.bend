@@ -437,7 +437,7 @@ def projection_aggregate_or(
 
 # Replaces every aggregation inside an expression by its value over the
 # group's rows, leaving an expression evaluated on the group's representative
-# row (None: left as it is, see PX.subst_go). A structural recursion read left
+# row (None: left as it is, see PX.subst_rebuilt). A structural recursion read left
 # to right (expr, turn): an expression's children are calls on them with turn
 # 1n, the child itself as whole and nothing done. A list of children is walked
 # with turn 0n by tail calls on the same constructor holding fewer of them,

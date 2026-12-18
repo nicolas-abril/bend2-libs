@@ -8,7 +8,8 @@
 #   e CONTAINS e'    = true  if there are s1, s2 with [[e]] = s1 . [[e']] . s2
 #   each             = null  if [[e]] or [[e']] is null
 #                    = false otherwise
-# and the paper defines nothing for a value of another type: None{}.
+# On a value of another type, which the paper leaves out, each is null too: the
+# TCK (String8 [8], String9 [8], String10 [8], "Handling non-string operands").
 #
 # The "there is s" of each rule is one of the three relations below, each
 # defined by recursion on the strings alone. FormalStringsProof.bend proves
@@ -19,7 +20,7 @@
 # that test on every character).
 import Base
 import ./Ast.bend as A
-import ./Runtime.bend as R
+import ./Outcome.bend as O
 
 # p . s = t for some s: p is empty, or p and t start with the same character
 # and the rest of p is a prefix of the rest of t
@@ -51,43 +52,25 @@ def is_infix(+p: String, t: String) -> Bool:
       Bool.or(is_prefix(p, SCon{h, tt}), is_infix(p, tt))
 
 # [[e STARTS WITH e']]: a is [[e]], b is [[e']]
-def v_starts_with(a: A.CypherValue, b: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+def v_starts_with(a: A.CypherValue, b: A.CypherValue) -> O.Outcome:
   match a b:
     case A.cypher_string{t} A.cypher_string{p}:
-      Some{A.cypher_bool{is_prefix(p, t)}}
-    case A.cypher_string{t} A.cypher_null{}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_string{p}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_null{}:
-      Some{A.cypher_null{}}
+      O.gives{A.cypher_bool{is_prefix(p, t)}}
     case _ _:
-      None{}
+      O.gives{A.cypher_null{}}
 
 # [[e ENDS WITH e']]
-def v_ends_with(a: A.CypherValue, b: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+def v_ends_with(a: A.CypherValue, b: A.CypherValue) -> O.Outcome:
   match a b:
     case A.cypher_string{t} A.cypher_string{p}:
-      Some{A.cypher_bool{is_suffix(p, t)}}
-    case A.cypher_string{t} A.cypher_null{}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_string{p}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_null{}:
-      Some{A.cypher_null{}}
+      O.gives{A.cypher_bool{is_suffix(p, t)}}
     case _ _:
-      None{}
+      O.gives{A.cypher_null{}}
 
 # [[e CONTAINS e']]
-def v_contains(a: A.CypherValue, b: A.CypherValue) -> Maybe<&2, A.CypherValue>:
+def v_contains(a: A.CypherValue, b: A.CypherValue) -> O.Outcome:
   match a b:
     case A.cypher_string{t} A.cypher_string{p}:
-      Some{A.cypher_bool{is_infix(p, t)}}
-    case A.cypher_string{t} A.cypher_null{}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_string{p}:
-      Some{A.cypher_null{}}
-    case A.cypher_null{} A.cypher_null{}:
-      Some{A.cypher_null{}}
+      O.gives{A.cypher_bool{is_infix(p, t)}}
     case _ _:
-      None{}
+      O.gives{A.cypher_null{}}

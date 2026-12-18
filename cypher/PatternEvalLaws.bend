@@ -472,11 +472,12 @@ law non_boolean_predicate_is_an_error:
 def non_boolean_predicate_is_an_error():
   {==}
 
+# (the TCK refuses a parameter there before evaluation, Match1 [6])
 law non_map_property_pattern_is_an_error:
   {fixture_match(
     A.cypher_pattern{[A.pattern_part_anonymous{A.cypher_pattern_chain{A.cypher_node_pattern{Some{"a"}, Nil{}, Some{A.expr_literal{A.int(1)}}, None{}}, Nil{}}}]},
     R.cypher_database{[A.cypher_node_value{"a", Nil{}, Nil{}}], Nil{}}
-  ) == R.eval_error{R.runtime_type_error{"map", "integer"}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ) == R.eval_error{R.runtime_unsupported_pattern{}} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
 
 def non_map_property_pattern_is_an_error():
   {==}

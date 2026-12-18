@@ -63,33 +63,19 @@ def env_set_replaces_in_declaration_order():
   {==}
 
 law list_index_is_total:
-  {R.index_get(A.cypher_list{[A.int(7)]}, 9) == None{} : Maybe<&2, A.CypherValue>}
+  {R.runtime_list_get(A.CypherValue, [A.int(7)], 9) == None{} : Maybe<&2, A.CypherValue>}
 
 def list_index_is_total():
   {==}
 
 law positive_slice_preserves_order:
-  {R.slice_value(A.cypher_list{[A.int(0), A.int(1), A.int(2), A.int(3), A.int(4)]}, Some{1}, Some{5}, 2) == Some{A.cypher_list{[A.int(1), A.int(3)]}} : Maybe<&2, A.CypherValue>}
+  {R.slice_items(A.CypherValue, [A.int(0), A.int(1), A.int(2), A.int(3), A.int(4)], 1, Some{5}, 2) == [A.int(1), A.int(3)] : List<&2, A.CypherValue>}
 
 def positive_slice_preserves_order():
   {==}
 
 law slice_end_is_exclusive:
-  {R.slice_value(
-    A.cypher_list{
-      [
-        A.int(0),
-        A.int(1),
-        A.int(2),
-        A.int(3),
-      ]
-    },
-    Some{1},
-    Some{3},
-    1
-  ) == Some{A.cypher_list{
-    [A.int(1), A.int(2)]
-  }} : Maybe<&2, A.CypherValue>}
+  {R.slice_items(A.CypherValue, [A.int(0), A.int(1), A.int(2), A.int(3)], 1, Some{3}, 1) == [A.int(1), A.int(2)] : List<&2, A.CypherValue>}
 
 def slice_end_is_exclusive():
   {==}

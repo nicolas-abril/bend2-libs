@@ -1,24 +1,11 @@
-# The proof that the evaluator's list indexing and list slices return every
-# value FormalIndex.bend defines (the paper's rules, page 15):
-#   index_value   E.apply_index(i, base) against S.v_index
-#   slice_value   E.finish_slice_bound(base, bound(start), bound(stop),
-#                 E.slice_bound_omitted{}) against S.v_slice: the function the
-#                 evaluator calls once a slice's base and bounds are values,
-#                 here with no step (the paper has none)
-# Both hold for every value, with no hypothesis. What they say of the paper
-# is in FormalIndex.bend (lists shorter than 2^32 elements).
-#
-# FormalLaws.bend's law `sound` is open in any file that imports it without
-# proving it (FormalProof.bend proves it), so `bend FormalIndexProof.bend`
-# ends with "1 TODO found": that law, nothing of this file.
-# Written by tools/formal_index_gen.py (the text is tools/formal_index_proof.tpl;
-# the generator fills in the case analyses). Edit those, not this file.
+# e[e'] on a list, and slices: the evaluator's answers are FormalIndex.bend's
+# (index_right, slice_right), for lists shorter than 2^32 elements.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./ExprEval.bend as E
 import ./Word64.bend as W
-import ./FormalLaws.bend as L
+import ./Outcome.bend as O
 import ./FormalIndex.bend as S
 
 # --- a U32 against 0 -------------------------------------------------------------
@@ -62,7 +49,7 @@ def fin_t(c: Cmp) -> {False{} == Cmp.is_eq(Word.cmp.fin(True{}, False{}, c)) : B
     case GT{}:
       {==}
 
-def fin_f(c: Cmp, -z: Bool, ih: {z == Cmp.is_eq(c) : Bool}) -> {z == Cmp.is_eq(Word.cmp.fin(False{}, False{}, c)) : Bool}:
+def fin_f(c: Cmp, +z: Bool, ih: {z == Cmp.is_eq(c) : Bool}) -> {z == Cmp.is_eq(Word.cmp.fin(False{}, False{}, c)) : Bool}:
   match c:
     case LT{}:
       ih
@@ -168,11 +155,7 @@ def get_step(+w: A.CypherValue, +rest: List<&2, A.CypherValue>, +i: U32) -> {Boo
 
 # --- e[e'] -------------------------------------------------------------------------
 
-# the evaluator's answer for what R.index_get found
-def found(g: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  E.maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, g, R.eval_ok{A.cypher_null{}}, value => R.eval_ok{value})
-
-def nth_pick(c: Bool, +w: A.CypherValue, -g: Maybe<&2, A.CypherValue>, -v: A.CypherValue, ih: {found(g) == R.eval_ok{v} : R.CypherEval<A.CypherValue>}) -> {found(Bool.pick(Maybe<&2, A.CypherValue>, c, Some{w}, g)) == R.eval_ok{Bool.pick(A.CypherValue, c, w, v)} : R.CypherEval<A.CypherValue>}:
+def nth_pick(c: Bool, +w: A.CypherValue, +g: Maybe<&2, A.CypherValue>, +v: A.CypherValue, ih: {E.value_or_null(g) == v : A.CypherValue}) -> {E.value_or_null(Bool.pick(Maybe<&2, A.CypherValue>, c, Some{w}, g)) == Bool.pick(A.CypherValue, c, w, v) : A.CypherValue}:
   match c:
     case True{}:
       {==}
@@ -180,12 +163,12 @@ def nth_pick(c: Bool, +w: A.CypherValue, -g: Maybe<&2, A.CypherValue>, -v: A.Cyp
       ih
 
 # a non-negative index: the evaluator's walk finds w_i, or the list's end
-def get_nth(ws: List<&2, A.CypherValue>, +i: U32) -> {E.index_result(A.cypher_list{ws}, i) == R.eval_ok{S.nth(ws, i)} : R.CypherEval<A.CypherValue>}:
+def get_nth(ws: List<&2, A.CypherValue>, +i: U32) -> {E.value_or_null(R.runtime_list_get(A.CypherValue, ws, i)) == S.nth(ws, i) : A.CypherValue}:
   match ws:
     case Nil{}:
       {==}
     case +w <> +rest:
-      %get_step(w, rest, i) : {found(_) == R.eval_ok{S.nth(w <> rest, i)} : R.CypherEval<A.CypherValue>}
+      %get_step(w, rest, i) : {E.value_or_null(_) == S.nth(w <> rest, i) : A.CypherValue}
       nth_pick(U32.is_eq(i, 0), w, R.runtime_list_get(A.CypherValue, rest, U32.sub(i, 1)), S.nth(rest, U32.sub(i, 1)), get_nth(rest, U32.sub(i, 1)))
 
 # m: the evaluator's length is the semantics'
@@ -196,75 +179,50 @@ def len_eq(ws: List<&2, A.CypherValue>) -> {R.runtime_list_length(A.CypherValue,
     case w <> rest:
       Equal.cong(U32, U32, x => U32.add(1, x), R.runtime_list_length(A.CypherValue, rest), S.len(rest), len_eq(rest))
 
-def neg_pick(c: Bool, -x: R.CypherEval<A.CypherValue>, -v: A.CypherValue, h: {x == R.eval_ok{v} : R.CypherEval<A.CypherValue>}) -> {Bool.pick(R.CypherEval<A.CypherValue>, c, R.eval_ok{A.cypher_null{}}, x) == R.eval_ok{Bool.pick(A.CypherValue, c, A.cypher_null{}, v)} : R.CypherEval<A.CypherValue>}:
-  match c:
-    case True{}:
-      {==}
-    case False{}:
-      h
-
-# a negative index -k
-def get_from_end(+ws: List<&2, A.CypherValue>, +k: U32) -> {E.apply_negative_index(A.cypher_list{ws}, k) == R.eval_ok{S.nth_from_end(ws, k)} : R.CypherEval<A.CypherValue>}:
-  %len_eq(ws) : {E.apply_negative_index(A.cypher_list{ws}, k) == R.eval_ok{Bool.pick(A.CypherValue, U32.is_gt(k, _), A.cypher_null{}, S.nth(ws, U32.sub(_, k)))} : R.CypherEval<A.CypherValue>}
-  neg_pick(U32.is_gt(k, R.runtime_list_length(A.CypherValue, ws)), E.index_result(A.cypher_list{ws}, U32.sub(R.runtime_list_length(A.CypherValue, ws), k)), S.nth(ws, U32.sub(R.runtime_list_length(A.CypherValue, ws), k)), get_nth(ws, U32.sub(R.runtime_list_length(A.CypherValue, ws), k)))
-
-def mag_pick(c: Bool, -x: R.CypherEval<A.CypherValue>, -v: A.CypherValue, h: {x == R.eval_ok{v} : R.CypherEval<A.CypherValue>}) -> {Bool.pick(R.CypherEval<A.CypherValue>, c, x, R.eval_ok{A.cypher_null{}}) == R.eval_ok{Bool.pick(A.CypherValue, c, v, A.cypher_null{})} : R.CypherEval<A.CypherValue>}:
-  match c:
-    case True{}:
-      h
-    case False{}:
-      {==}
-
-# on the empty list every branch of the evaluator answers null
-def nil_neg(z: Bool, g: Bool) -> {Bool.pick(R.CypherEval<A.CypherValue>, z, Bool.pick(R.CypherEval<A.CypherValue>, g, R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_null{}}), R.eval_ok{A.cypher_null{}}) == R.eval_ok{A.cypher_null{}} : R.CypherEval<A.CypherValue>}:
+# one condition or two
+def both_picks(z: Bool, g: Bool, +x: A.CypherValue) -> {Bool.pick(A.CypherValue, Bool.and(z, Bool.not(g)), x, A.cypher_null{}) == Bool.pick(A.CypherValue, z, Bool.pick(A.CypherValue, g, A.cypher_null{}, x), A.cypher_null{}) : A.CypherValue}:
   match z g:
     case True{} True{}:
       {==}
     case True{} False{}:
       {==}
-    case False{} g:
+    case False{} _:
       {==}
 
-def nil_pos(z: Bool) -> {Bool.pick(R.CypherEval<A.CypherValue>, z, R.eval_ok{A.cypher_null{}}, R.eval_ok{A.cypher_null{}}) == R.eval_ok{A.cypher_null{}} : R.CypherEval<A.CypherValue>}:
-  match z:
+def null_pick(c: Bool) -> {Bool.pick(A.CypherValue, c, A.cypher_null{}, A.cypher_null{}) == A.cypher_null{} : A.CypherValue}:
+  match c:
     case True{}:
       {==}
     case False{}:
       {==}
 
 # an integer index, by its sign and magnitude
-def index_signed(ws: List<&2, A.CypherValue>, negative: Bool, magnitude: W.W64) -> {E.apply_index_magnitude(A.cypher_list{ws}, negative, magnitude) == R.eval_ok{S.index_signed(ws, negative, magnitude)} : R.CypherEval<A.CypherValue>}:
-  match ws:
-    case Nil{}:
-      match negative:
-        case True{}:
-          match magnitude:
-            case W.W64{high, low}:
-              nil_neg(U32.is_zero(high), U32.is_gt(low, 0))
-        case False{}:
-          match magnitude:
-            case W.W64{high, low}:
-              nil_pos(U32.is_zero(high))
-    case +w <> +rest:
-      match negative:
-        case True{}:
-          match magnitude:
-            case W.W64{high, +low}:
-              mag_pick(U32.is_zero(high), E.apply_negative_index(A.cypher_list{w <> rest}, low), S.nth_from_end(w <> rest, low), get_from_end(w <> rest, low))
-        case False{}:
-          match magnitude:
-            case W.W64{high, +low}:
-              mag_pick(U32.is_zero(high), E.index_result(A.cypher_list{w <> rest}, low), S.nth(w <> rest, low), get_nth(w <> rest, low))
+def index_signed(ws: List<&2, A.CypherValue>, negative: Bool, magnitude: W.W64) -> {E.index_items(negative, ws, magnitude) == S.index_signed(ws, negative, magnitude) : A.CypherValue}:
+  match ws negative magnitude:
+    case Nil{} True{} W.W64{high, +low}:
+      null_pick(Bool.and(U32.is_zero(high), Bool.not(U32.is_gt(low, 0))))
+    case Nil{} False{} W.W64{high, low}:
+      null_pick(U32.is_zero(high))
+    case +w <> +rest True{} W.W64{+high, +low}:
+      +xs : List<&2, A.CypherValue> = w <> rest
+      +m : U32 = R.runtime_list_length(A.CypherValue, xs)
+      %len_eq(xs) : {E.index_items(True{}, xs, W.W64{high, low}) == Bool.pick(A.CypherValue, U32.is_zero(high), Bool.pick(A.CypherValue, U32.is_gt(low, _), A.cypher_null{}, S.nth(xs, U32.sub(_, low))), A.cypher_null{}) : A.CypherValue}
+      %get_nth(xs, U32.sub(m, low)) : {E.index_items(True{}, xs, W.W64{high, low}) == Bool.pick(A.CypherValue, U32.is_zero(high), Bool.pick(A.CypherValue, U32.is_gt(low, m), A.cypher_null{}, _), A.cypher_null{}) : A.CypherValue}
+      both_picks(U32.is_zero(high), U32.is_gt(low, m), E.value_or_null(R.runtime_list_get(A.CypherValue, xs, U32.sub(m, low))))
+    case +w <> +rest False{} W.W64{high, +low}:
+      +xs : List<&2, A.CypherValue> = w <> rest
+      Equal.cong(A.CypherValue, A.CypherValue, x => Bool.pick(A.CypherValue, U32.is_zero(high), x, A.cypher_null{}), E.value_or_null(R.runtime_list_get(A.CypherValue, xs, low)), S.nth(xs, low), get_nth(xs, low))
 
-# [[e[e']]]: the evaluator returns the value the semantics defines
-def index_value(+base: A.CypherValue, +i: A.CypherValue) -> {E.apply_index(i, base) == L.defined_as(S.v_index(base, i), E.apply_index(i, base)) : R.CypherEval<A.CypherValue>}:
-  match base:
+# ws[i]
+def index_right(+ws: List<&2, A.CypherValue>, +b: A.CypherValue) -> O.Right(S.v_index(ws, b), E.apply_index(b, A.cypher_list{ws})):
+  # gen: index_cases
+  match b:
     case A.cypher_null{}:
       {==}
     case A.cypher_bool{+x0}:
       {==}
     case A.cypher_integer{+x0}:
-      {==}
+      Equal.cong(A.CypherValue, R.CypherEval<A.CypherValue>, v => R.eval_ok{v}, E.index_items(W.i64_is_neg(x0), ws, W.i64_abs(x0)), S.index_signed(ws, W.i64_is_neg(x0), W.i64_abs(x0)), index_signed(ws, W.i64_is_neg(x0), W.i64_abs(x0)))
     case A.cypher_float{+x0}:
       {==}
     case A.cypher_string{+x0}:
@@ -285,53 +243,17 @@ def index_value(+base: A.CypherValue, +i: A.CypherValue) -> {E.apply_index(i, ba
       {==}
     case A.cypher_point{+x0}:
       {==}
-    case A.cypher_list{+ws}:
-      match i:
-        case A.cypher_null{}:
-          {==}
-        case A.cypher_bool{+y0}:
-          {==}
-        case A.cypher_integer{+n}:
-          index_signed(ws, W.i64_is_neg(n), W.i64_abs(n))
-        case A.cypher_float{+y0}:
-          {==}
-        case A.cypher_string{+y0}:
-          {==}
-        case A.cypher_bytes{+y0}:
-          {==}
-        case A.cypher_date{+y0}:
-          {==}
-        case A.cypher_time{+y0, +y1}:
-          {==}
-        case A.cypher_local_time{+y0}:
-          {==}
-        case A.cypher_local_datetime{+y0, +y1}:
-          {==}
-        case A.cypher_datetime{+y0, +y1, +y2, +y3}:
-          {==}
-        case A.cypher_duration{+y0}:
-          {==}
-        case A.cypher_point{+y0}:
-          {==}
-        case A.cypher_list{+y0}:
-          {==}
-        case A.cypher_map{+y0}:
-          {==}
-        case A.cypher_node{+y0}:
-          {==}
-        case A.cypher_relationship{+y0}:
-          {==}
-        case A.cypher_path{+y0}:
-          {==}
+    case A.cypher_list{+x0}:
+      {==}
     case A.cypher_map{+x0}:
       {==}
-    case A.cypher_node{+x0}:
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
       {==}
-    case A.cypher_relationship{+x0}:
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
       {==}
     case A.cypher_path{+x0}:
       {==}
-
+  # end
 
 # --- slices: the walks ---------------------------------------------------------------
 
@@ -531,7 +453,7 @@ def drop_eq(ws: List<&2, A.CypherValue>, +i: U32) -> {R.runtime_list_drop(A.Cyph
       %drop_step(w, rest, i) : {_ == S.drop(w <> rest, i) : List<&2, A.CypherValue>}
       Equal.cong(List<&2, A.CypherValue>, List<&2, A.CypherValue>, x => Bool.pick(List<&2, A.CypherValue>, U32.is_eq(i, 0), w <> rest, x), R.runtime_list_drop(A.CypherValue, rest, U32.sub(i, 1)), S.drop(rest, U32.sub(i, 1)), drop_eq(rest, U32.sub(i, 1)))
 
-def walk_pick(c: Bool, -x: List<&2, A.CypherValue>, -acc: List<&2, A.CypherValue>, -h: A.CypherValue, -u: List<&2, A.CypherValue>, ih: {x == List.reverse.go(&2, A.CypherValue, h <> acc, u) : List<&2, A.CypherValue>}) -> {Bool.pick(List<&2, A.CypherValue>, c, List.reverse(&2, A.CypherValue, acc), x) == List.reverse.go(&2, A.CypherValue, acc, Bool.pick(List<&2, A.CypherValue>, c, Nil{}, h <> u)) : List<&2, A.CypherValue>}:
+def walk_pick(c: Bool, +x: List<&2, A.CypherValue>, +acc: List<&2, A.CypherValue>, +h: A.CypherValue, +u: List<&2, A.CypherValue>, ih: {x == List.reverse.go(&2, A.CypherValue, h <> acc, u) : List<&2, A.CypherValue>}) -> {Bool.pick(List<&2, A.CypherValue>, c, List.reverse(&2, A.CypherValue, acc), x) == List.reverse.go(&2, A.CypherValue, acc, Bool.pick(List<&2, A.CypherValue>, c, Nil{}, h <> u)) : List<&2, A.CypherValue>}:
   match c:
     case True{}:
       {==}
@@ -562,9 +484,9 @@ def walk_between(c: Bool, xs: List<&2, A.CypherValue>, +n: U32) -> {R.slice_item
           {==}
 
 # a slice between two positions
-def slice_between(+ws: List<&2, A.CypherValue>, +a: U32, +b: U32) -> {E.apply_slice(A.cypher_list{ws}, Some{a}, Some{b}, 1) == R.eval_ok{A.cypher_list{S.between(ws, a, b)}} : R.CypherEval<A.CypherValue>}:
-  %drop_eq(ws, a) : {E.apply_slice(A.cypher_list{ws}, Some{a}, Some{b}, 1) == R.eval_ok{A.cypher_list{Bool.pick(List<&2, A.CypherValue>, U32.is_ge(b, a), S.upto(_, 0, U32.sub(b, a)), Nil{})}} : R.CypherEval<A.CypherValue>}
-  Equal.cong(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, x => R.eval_ok{A.cypher_list{x}}, R.slice_items_go(A.CypherValue, R.runtime_list_drop(A.CypherValue, ws, a), 0, Bool.pick(Maybe<&2, U32>, U32.is_ge(b, a), Some{U32.sub(b, a)}, Some{0}), 1, Nil{}), Bool.pick(List<&2, A.CypherValue>, U32.is_ge(b, a), S.upto(R.runtime_list_drop(A.CypherValue, ws, a), 0, U32.sub(b, a)), Nil{}), walk_between(U32.is_ge(b, a), R.runtime_list_drop(A.CypherValue, ws, a), U32.sub(b, a)))
+def slice_between(+ws: List<&2, A.CypherValue>, +a: U32, +b: U32) -> {R.slice_items(A.CypherValue, ws, a, Some{b}, 1) == S.between(ws, a, b) : List<&2, A.CypherValue>}:
+  %drop_eq(ws, a) : {R.slice_items(A.CypherValue, ws, a, Some{b}, 1) == Bool.pick(List<&2, A.CypherValue>, U32.is_ge(b, a), S.upto(_, 0, U32.sub(b, a)), Nil{}) : List<&2, A.CypherValue>}
+  walk_between(U32.is_ge(b, a), R.runtime_list_drop(A.CypherValue, ws, a), U32.sub(b, a))
 
 # --- slices: the bounds --------------------------------------------------------------
 
@@ -578,7 +500,7 @@ def bound(b: Maybe<&2, W.W64>) -> E.CypherSliceBound:
     case Some{n}:
       E.slice_bound_of(n)
 
-def norm_pick(c: Bool, -a: U32, -b: U32, -m: U32, -s: Bool) -> {E.slice_bound_normalize(Bool.pick(E.CypherSliceBound, c, E.slice_bound_negative{a}, E.slice_bound_positive{b}), m, s) == Bool.pick(U32, c, S.from_end(a, m), S.from_start(b, m)) : U32}:
+def norm_pick(c: Bool, +a: U32, +b: U32, +m: U32, +s: Bool) -> {E.slice_bound_normalize(Bool.pick(E.CypherSliceBound, c, E.slice_bound_negative{a}, E.slice_bound_positive{b}), m, s) == Bool.pick(U32, c, S.from_end(a, m), S.from_start(b, m)) : U32}:
   match c:
     case True{}:
       {==}
@@ -586,14 +508,14 @@ def norm_pick(c: Bool, -a: U32, -b: U32, -m: U32, -s: Bool) -> {E.slice_bound_no
       {==}
 
 # the position of a bound in a list of m elements
-def norm_eq(b: Maybe<&2, W.W64>, -m: U32, -s: Bool) -> {E.slice_bound_normalize(bound(b), m, s) == S.position(b, m, Bool.pick(U32, s, 0, m)) : U32}:
+def norm_eq(b: Maybe<&2, W.W64>, +m: U32, +s: Bool) -> {E.slice_bound_normalize(bound(b), m, s) == S.position(b, m, Bool.pick(U32, s, 0, m)) : U32}:
   match b:
     case None{}:
       {==}
     case Some{+n}:
       norm_pick(W.i64_is_neg(n), W.u32_saturated(W.i64_abs(n)), W.u32_saturated(n), m, s)
 
-def not_null_pick(c: Bool, -a: U32, -b: U32) -> {False{} == E.slice_bound_is_null(Bool.pick(E.CypherSliceBound, c, E.slice_bound_negative{a}, E.slice_bound_positive{b})) : Bool}:
+def not_null_pick(c: Bool, +a: U32, +b: U32) -> {False{} == E.slice_bound_is_null(Bool.pick(E.CypherSliceBound, c, E.slice_bound_negative{a}, E.slice_bound_positive{b})) : Bool}:
   match c:
     case True{}:
       {==}
@@ -607,40 +529,47 @@ def not_null(b: Maybe<&2, W.W64>) -> {False{} == E.slice_bound_is_null(bound(b))
     case Some{+n}:
       not_null_pick(W.i64_is_neg(n), W.u32_saturated(W.i64_abs(n)), W.u32_saturated(n))
 
-# the slice once the list's length is known
-def slice_sized(+ws: List<&2, A.CypherValue>, +start: Maybe<&2, W.W64>, +stop: Maybe<&2, W.W64>, +m: U32) -> {E.finish_slice_sized(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}, m) == R.eval_ok{A.cypher_list{S.between(ws, S.position(start, m, 0), S.position(stop, m, m))}} : R.CypherEval<A.CypherValue>}:
-  %norm_eq(start, m, True{}) : {E.finish_slice_sized(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}, m) == R.eval_ok{A.cypher_list{S.between(ws, _, S.position(stop, m, m))}} : R.CypherEval<A.CypherValue>}
-  %norm_eq(stop, m, False{}) : {E.finish_slice_sized(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}, m) == R.eval_ok{A.cypher_list{S.between(ws, E.slice_bound_normalize(bound(start), m, True{}), _)}} : R.CypherEval<A.CypherValue>}
-  slice_between(ws, E.slice_bound_normalize(bound(start), m, True{}), E.slice_bound_normalize(bound(stop), m, False{}))
+# a slice of a list, its bounds integers or omitted
+def slice_ok(+ws: List<&2, A.CypherValue>, +i: Maybe<&2, W.W64>, +j: Maybe<&2, W.W64>) -> {E.finish_slice(E.slice_bound_omitted{}, ws, bound(i), bound(j), R.runtime_list_length(A.CypherValue, ws)) == R.eval_ok{A.cypher_list{S.slice(ws, i, j)}} : R.CypherEval<A.CypherValue>}:
+  +m : U32 = R.runtime_list_length(A.CypherValue, ws)
+  %len_eq(ws) : {E.finish_slice(E.slice_bound_omitted{}, ws, bound(i), bound(j), m) == R.eval_ok{A.cypher_list{S.between(ws, S.position(i, _, 0), S.position(j, _, _))}} : R.CypherEval<A.CypherValue>}
+  %norm_eq(i, m, True{}) : {E.finish_slice(E.slice_bound_omitted{}, ws, bound(i), bound(j), m) == R.eval_ok{A.cypher_list{S.between(ws, _, S.position(j, m, m))}} : R.CypherEval<A.CypherValue>}
+  %norm_eq(j, m, False{}) : {E.finish_slice(E.slice_bound_omitted{}, ws, bound(i), bound(j), m) == R.eval_ok{A.cypher_list{S.between(ws, E.slice_bound_normalize(bound(i), m, True{}), _)}} : R.CypherEval<A.CypherValue>}
+  Equal.cong(List<&2, A.CypherValue>, R.CypherEval<A.CypherValue>, x => R.eval_ok{A.cypher_list{x}}, R.slice_items(A.CypherValue, ws, E.slice_bound_normalize(bound(i), m, True{}), Some{E.slice_bound_normalize(bound(j), m, False{})}, 1), S.between(ws, E.slice_bound_normalize(bound(i), m, True{}), E.slice_bound_normalize(bound(j), m, False{})), slice_between(ws, E.slice_bound_normalize(bound(i), m, True{}), E.slice_bound_normalize(bound(j), m, False{})))
 
-# a slice of any list
-def slice_any(+ws: List<&2, A.CypherValue>, +start: Maybe<&2, W.W64>, +stop: Maybe<&2, W.W64>) -> {E.finish_slice_bound(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}) == R.eval_ok{A.cypher_list{S.between(ws, S.position(start, S.len(ws), 0), S.position(stop, S.len(ws), S.len(ws)))}} : R.CypherEval<A.CypherValue>}:
-  %len_eq(ws) : {E.finish_slice_bound(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}) == R.eval_ok{A.cypher_list{S.between(ws, S.position(start, _, 0), S.position(stop, _, _))}} : R.CypherEval<A.CypherValue>}
-  %not_null(start) : {Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(_, Bool.or(E.slice_bound_is_null(bound(stop)), False{})), R.eval_ok{A.cypher_null{}}, E.finish_slice_sized(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}, R.runtime_list_length(A.CypherValue, ws))) == R.eval_ok{A.cypher_list{S.between(ws, S.position(start, R.runtime_list_length(A.CypherValue, ws), 0), S.position(stop, R.runtime_list_length(A.CypherValue, ws), R.runtime_list_length(A.CypherValue, ws)))}} : R.CypherEval<A.CypherValue>}
-  %not_null(stop) : {Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(False{}, Bool.or(_, False{})), R.eval_ok{A.cypher_null{}}, E.finish_slice_sized(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}, R.runtime_list_length(A.CypherValue, ws))) == R.eval_ok{A.cypher_list{S.between(ws, S.position(start, R.runtime_list_length(A.CypherValue, ws), 0), S.position(stop, R.runtime_list_length(A.CypherValue, ws), R.runtime_list_length(A.CypherValue, ws)))}} : R.CypherEval<A.CypherValue>}
-  slice_sized(ws, start, stop, R.runtime_list_length(A.CypherValue, ws))
+# the evaluator's bound for a bound
+def bound_of(b: S.Bound) -> E.CypherSliceBound:
+  match b:
+    case S.at{n}:
+      bound(n)
+    case S.nowhere{}:
+      E.slice_bound_null{}
 
-def pick_nil(c: Bool) -> {Bool.pick(List<&2, A.CypherValue>, c, Nil{}, Nil{}) == Nil{} : List<&2, A.CypherValue>}:
+def or_true(c: Bool) -> {True{} == Bool.or(c, True{}) : Bool}:
   match c:
     case True{}:
       {==}
     case False{}:
       {==}
 
-# a slice of a list: of the empty list, the empty list
-def slice_list(ws: List<&2, A.CypherValue>, +start: Maybe<&2, W.W64>, +stop: Maybe<&2, W.W64>) -> {E.finish_slice_bound(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{}) == L.defined_as(S.v_slice(A.cypher_list{ws}, start, stop), E.finish_slice_bound(A.cypher_list{ws}, bound(start), bound(stop), E.slice_bound_omitted{})) : R.CypherEval<A.CypherValue>}:
-  match ws:
-    case Nil{}:
-      %pick_nil(U32.is_ge(S.position(stop, 0, 0), S.position(start, 0, 0))) : {E.finish_slice_bound(A.cypher_list{Nil{}}, bound(start), bound(stop), E.slice_bound_omitted{}) == R.eval_ok{A.cypher_list{_}} : R.CypherEval<A.CypherValue>}
-      slice_any(Nil{}, start, stop)
-    case +w <> +rest:
-      slice_any(w <> rest, start, stop)
+def slice_list(+ws: List<&2, A.CypherValue>, i: S.Bound, j: S.Bound) -> O.Right(S.v_slice(A.cypher_list{ws}, i, j), E.finish_slice_bound(A.cypher_list{ws}, bound_of(i), bound_of(j), E.slice_bound_omitted{})):
+  match i j:
+    case S.at{+n} S.at{+k}:
+      +m : U32 = R.runtime_list_length(A.CypherValue, ws)
+      +got : R.CypherEval<A.CypherValue> = E.finish_slice(E.slice_bound_omitted{}, ws, bound(n), bound(k), m)
+      %not_null(n) : {Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(_, Bool.or(E.slice_bound_is_null(bound(k)), False{})), R.eval_ok{A.cypher_null{}}, got) == R.eval_ok{A.cypher_list{S.slice(ws, n, k)}} : R.CypherEval<A.CypherValue>}
+      %not_null(k) : {Bool.pick(R.CypherEval<A.CypherValue>, Bool.or(False{}, Bool.or(_, False{})), R.eval_ok{A.cypher_null{}}, got) == R.eval_ok{A.cypher_list{S.slice(ws, n, k)}} : R.CypherEval<A.CypherValue>}
+      slice_ok(ws, n, k)
+    case S.nowhere{} _:
+      {==}
+    case S.at{+n} S.nowhere{}:
+      %or_true(E.slice_bound_is_null(bound(n))) : {Bool.pick(R.CypherEval<A.CypherValue>, _, R.eval_ok{A.cypher_null{}}, E.finish_slice(E.slice_bound_omitted{}, ws, bound(n), E.slice_bound_null{}, R.runtime_list_length(A.CypherValue, ws))) == R.eval_ok{A.cypher_null{}} : R.CypherEval<A.CypherValue>}
+      {==}
 
-# [[e[e1..e2]]], [[e[e1..]]], [[e[..e2]]]: the evaluator returns the value the
-# semantics defines. start and stop are the bounds' integers, None{} for an
-# omitted bound; the evaluator is given the bound it builds from each (bound).
-def slice_value(+base: A.CypherValue, +start: Maybe<&2, W.W64>, +stop: Maybe<&2, W.W64>) -> {E.finish_slice_bound(base, bound(start), bound(stop), E.slice_bound_omitted{}) == L.defined_as(S.v_slice(base, start, stop), E.finish_slice_bound(base, bound(start), bound(stop), E.slice_bound_omitted{})) : R.CypherEval<A.CypherValue>}:
-  match base:
+# a[i..j]
+def slice_right(+a: A.CypherValue, +i: S.Bound, +j: S.Bound) -> O.Right(S.v_slice(a, i, j), E.finish_slice_bound(a, bound_of(i), bound_of(j), E.slice_bound_omitted{})):
+  # gen: slice_cases
+  match a:
     case A.cypher_null{}:
       {==}
     case A.cypher_bool{+x0}:
@@ -667,14 +596,14 @@ def slice_value(+base: A.CypherValue, +start: Maybe<&2, W.W64>, +stop: Maybe<&2,
       {==}
     case A.cypher_point{+x0}:
       {==}
-    case A.cypher_list{+ws}:
-      slice_list(ws, start, stop)
+    case A.cypher_list{+x0}:
+      slice_list(x0, i, j)
     case A.cypher_map{+x0}:
       {==}
-    case A.cypher_node{+x0}:
+    case A.cypher_node{A.cypher_node_value{+x0, +x1, +x2}}:
       {==}
-    case A.cypher_relationship{+x0}:
+    case A.cypher_relationship{A.cypher_relationship_value{+x0, +x1, +x2, +x3, +x4}}:
       {==}
     case A.cypher_path{+x0}:
       {==}
-
+  # end

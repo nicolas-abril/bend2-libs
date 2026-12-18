@@ -7,6 +7,7 @@ import ./Integer.bend as I
 import ./Temporal.bend as T
 import ./Order.bend as O
 import ./ExtraFunctions.bend as XF
+import ./Tokens.bend as K
 
 # Pure, total openCypher expression evaluation.
 #
@@ -229,63 +230,6 @@ def ternary_and(a: Maybe<&2, Bool>, b: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
         case None{}:
           None{}
 
-def eq_same_length(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>) -> Bool:
-  match xs:
-    case Nil{}:
-      match ys:
-        case Nil{}:
-          True{}
-        case y <> yr:
-          False{}
-    case x <> xr:
-      match ys:
-        case Nil{}:
-          False{}
-        case y <> yr:
-          eq_same_length(xr, yr)
-
-def eq_same_count(xs: List<&2, A.CypherMapEntry>, ys: List<&2, A.CypherMapEntry>) -> Bool:
-  match xs:
-    case Nil{}:
-      match ys:
-        case Nil{}:
-          True{}
-        case y <> yr:
-          False{}
-    case x <> xr:
-      match ys:
-        case Nil{}:
-          False{}
-        case y <> yr:
-          eq_same_count(xr, yr)
-
-def eq_has_key(+key: String, entries: List<&2, A.CypherMapEntry>) -> Bool:
-  match entries:
-    case Nil{}:
-      False{}
-    case A.cypher_map_entry{entry_key, value} <> rest:
-      Bool.pick(Bool, String.eq(key, entry_key), True{}, eq_has_key(key, rest))
-
-# the value of a key (the first entry with it), null where there is none
-def eq_key_value(+key: String, entries: List<&2, A.CypherMapEntry>) -> A.CypherValue:
-  match entries:
-    case Nil{}:
-      A.cypher_null{}
-    case A.cypher_map_entry{entry_key, value} <> rest:
-      Bool.pick(A.CypherValue, String.eq(key, entry_key), value, eq_key_value(key, rest))
-
-# every key of xs is a key of ys
-def eq_keys_in(xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> Bool:
-  match xs:
-    case Nil{}:
-      True{}
-    case A.cypher_map_entry{key, value} <> rest:
-      Bool.and(eq_has_key(key, ys), eq_keys_in(rest, ys))
-
-# as many entries, and the same keys
-def eq_same_keys(+xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> Bool:
-  Bool.and(eq_same_count(xs, ys), Bool.and(eq_keys_in(xs, ys), eq_keys_in(ys, xs)))
-
 def is_float_value(+value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_float{_}:
@@ -302,26 +246,59 @@ def number_as_float(+value: A.CypherValue) -> Maybe<&2, FL.F64>:
     case _:
       None{}
 
-def scalar_eq.float(left: Maybe<&2, FL.F64>, right: Maybe<&2, FL.F64>) -> Bool:
+# numbers compare by value across integers and floats (1 = 1.0), exactly; NaN
+# equals nothing, not even itself
+def scalar_eq(left: A.CypherValue, right: A.CypherValue) -> Bool:
   match left right:
-    case Some{x} Some{y}:
+    case A.cypher_float{x} A.cypher_float{y}:
       FL.eq(x, y)
+    case A.cypher_integer{n} A.cypher_float{x}:
+      Cmp.is_eq(FL.i64_cmp_f64(n, x))
+    case A.cypher_float{x} A.cypher_integer{n}:
+      Cmp.is_eq(FL.i64_cmp_f64(n, x))
     case _ _:
-      False{}
+      R.value_eq(left, right)
 
-# numbers compare by value across integers and floats (1 = 1.0; NaN equals nothing)
-def scalar_eq(+left: A.CypherValue, +right: A.CypherValue) -> Bool:
-  Bool.pick(
-    Bool,
-    Bool.or(is_float_value(left), is_float_value(right)),
-    scalar_eq.float(number_as_float(left), number_as_float(right)),
-    R.value_eq(left, right)
-  )
+# the first entry with a key: its value, and the other entries
+type CypherEntryFound is Data:
+  entry_found{value: A.CypherValue, others: List<&2, A.CypherMapEntry>}
 
-# A structural recursion on the left value. inside: the two lists are known
-# to be as long, or the left map's keys to be keys of the right map (the
-# recursion's own calls on a list's or a map's rest; ternary_eq starts it off).
-def ternary_eq_in(+left: A.CypherValue, +right: A.CypherValue, +inside: Bool) -> Maybe<&2, Bool>:
+def entry_after(+entry: A.CypherMapEntry, found: Maybe<&2, CypherEntryFound>) -> Maybe<&2, CypherEntryFound>:
+  match found:
+    case None{}:
+      None{}
+    case Some{entry_found{value, others}}:
+      Some{entry_found{value, entry <> others}}
+
+def entry_take.go(here: Bool, other: String, value: A.CypherValue, rest: List<&2, A.CypherMapEntry>, later: Unit -> Maybe<&2, CypherEntryFound>) -> Maybe<&2, CypherEntryFound>:
+  match here:
+    case True{}:
+      Some{entry_found{value, rest}}
+    case False{}:
+      entry_after(A.cypher_map_entry{other, value}, later(Unit{}))
+
+def entry_take(entries: List<&2, A.CypherMapEntry>, +key: String) -> Maybe<&2, CypherEntryFound>:
+  match entries:
+    case Nil{}:
+      None{}
+    case A.cypher_map_entry{+other, value} <> +rest:
+      entry_take.go(String.eq(key, other), other, value, rest, _ => entry_take(rest, key))
+
+def ternary_eq.entry(
+  found: Maybe<&2, CypherEntryFound>,
+  eq: A.CypherValue -> Maybe<&2, Bool>,
+  rest: List<&2, A.CypherMapEntry> -> Maybe<&2, Bool>
+) -> Maybe<&2, Bool>:
+  match found:
+    case None{}:
+      Some{False{}}
+    case Some{entry_found{value, others}}:
+      ternary_and(eq(value), rest(others))
+
+# A structural recursion on the left value: two lists are equal when their
+# elements are, one by one, and they end together; two maps when each entry's key
+# is one of the other's, with an equal value, and no other key is left there.
+def ternary_eq(+left: A.CypherValue, +right: A.CypherValue) -> Maybe<&2, Bool>:
   match left right:
     case A.cypher_null{} _:
       None{}
@@ -329,39 +306,18 @@ def ternary_eq_in(+left: A.CypherValue, +right: A.CypherValue, +inside: Bool) ->
       None{}
     case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
       Some{True{}}
-    case A.cypher_list{+x <> +xs} A.cypher_list{+y <> +ys}:
-      match inside:
-        case True{}:
-          ternary_and(ternary_eq_in(x, y, False{}), ternary_eq_in(A.cypher_list{xs}, A.cypher_list{ys}, True{}))
-        case False{}:
-          Bool.pick(
-            Maybe<&2, Bool>,
-            eq_same_length(xs, ys),
-            ternary_and(ternary_eq_in(x, y, False{}), ternary_eq_in(A.cypher_list{xs}, A.cypher_list{ys}, True{})),
-            Some{False{}}
-          )
+    case A.cypher_list{x <> xs} A.cypher_list{y <> ys}:
+      ternary_and(ternary_eq(x, y), ternary_eq(A.cypher_list{xs}, A.cypher_list{ys}))
     case A.cypher_list{_} A.cypher_list{_}:
       Some{False{}}
     case A.cypher_map{Nil{}} A.cypher_map{Nil{}}:
       Some{True{}}
-    case A.cypher_map{Nil{}} A.cypher_map{_ <> _}:
-      Some{inside}
-    case A.cypher_map{A.cypher_map_entry{+key, +value} <> +rest} A.cypher_map{+ys}:
-      match inside:
-        case True{}:
-          ternary_and(ternary_eq_in(value, eq_key_value(key, ys), False{}), ternary_eq_in(A.cypher_map{rest}, A.cypher_map{ys}, True{}))
-        case False{}:
-          Bool.pick(
-            Maybe<&2, Bool>,
-            eq_same_keys(A.cypher_map_entry{key, value} <> rest, ys),
-            ternary_and(ternary_eq_in(value, eq_key_value(key, ys), False{}), ternary_eq_in(A.cypher_map{rest}, A.cypher_map{ys}, True{})),
-            Some{False{}}
-          )
+    case A.cypher_map{A.cypher_map_entry{key, value} <> rest} A.cypher_map{ys}:
+      ternary_eq.entry(entry_take(ys, key), other => ternary_eq(value, other), others => ternary_eq(A.cypher_map{rest}, A.cypher_map{others}))
+    case A.cypher_map{_} A.cypher_map{_}:
+      Some{False{}}
     case _ _:
       Some{scalar_eq(left, right)}
-
-def ternary_eq(left: A.CypherValue, right: A.CypherValue) -> Maybe<&2, Bool>:
-  ternary_eq_in(left, right, False{})
 
 def ternary_value(+negate: Bool, result: Maybe<&2, Bool>) -> A.CypherValue:
   match result:
@@ -440,8 +396,6 @@ type CypherCmpBest is Data:
 type CypherCmpWalk is Data:
   # compares them (the start of every comparison)
   cmp_values{}
-  # they are the rests of two lists whose earlier elements compared as prev
-  cmp_list_rest{prev: CypherCmp3}
   # left holds a map's remaining entries; all: every entry of that map;
   # values: the other map's values in key order; best: the difference at the
   # earliest key-order position so far
@@ -536,20 +490,19 @@ def cmp_keys(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>) -> Cypher
     case _ _:
       cmp3_order{EQ{}}
 
-# what decides two maps before their values: a null value makes them
-# incomparable, then the sizes, then the sorted keys
-def cmp_map_head(+xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
+# two maps without nulls, before their values: the sizes, then the sorted keys
+def cmp_map_keys(xs: List<&2, A.CypherMapEntry>, ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
   +sx = cmp_entries_sort(xs)
   +sy = cmp_entries_sort(ys)
-  Bool.pick(
-    CypherCmp3,
-    Bool.or(cmp_map_has_null(xs), cmp_map_has_null(ys)),
-    cmp3_null{},
-    cmp3_or(
-      cmp3_order{R.runtime_u32_compare(R.runtime_list_length(A.CypherMapEntry, sx), R.runtime_list_length(A.CypherMapEntry, sy))},
-      cmp_keys(cmp_entry_keys(sx), cmp_entry_keys(sy))
-    )
+  cmp3_or(
+    cmp3_order{R.runtime_u32_compare(R.runtime_list_length(A.CypherMapEntry, sx), R.runtime_list_length(A.CypherMapEntry, sy))},
+    cmp_keys(cmp_entry_keys(sx), cmp_entry_keys(sy))
   )
+
+# what decides two maps before their values: a null value makes them
+# incomparable
+def cmp_map_head(+xs: List<&2, A.CypherMapEntry>, +ys: List<&2, A.CypherMapEntry>) -> CypherCmp3:
+  Bool.pick(CypherCmp3, Bool.or(cmp_map_has_null(xs), cmp_map_has_null(ys)), cmp3_null{}, cmp_map_keys(xs, ys))
 
 def cmp_count_less(+key: String, entries: List<&2, A.CypherMapEntry>, +n: U32) -> U32:
   match entries:
@@ -608,18 +561,6 @@ def compare3_in(+left: A.CypherValue, +right: A.CypherValue, +walk: CypherCmpWal
       )
     case _ _ cmp_map_rest{_, _, _}:
       cmp3_null{}
-    case A.cypher_list{Nil{}} A.cypher_list{Nil{}} cmp_list_rest{prev}:
-      prev
-    case A.cypher_list{Nil{}} A.cypher_list{_ <> _} cmp_list_rest{prev}:
-      cmp3_or(prev, cmp3_order{LT{}})
-    case A.cypher_list{_ <> _} A.cypher_list{Nil{}} cmp_list_rest{prev}:
-      cmp3_or(prev, cmp3_order{GT{}})
-    case A.cypher_list{x <> xs} A.cypher_list{y <> ys} cmp_list_rest{cmp3_order{EQ{}}}:
-      compare3_in(A.cypher_list{xs}, A.cypher_list{ys}, cmp_list_rest{compare3_in(x, y, cmp_values{})})
-    case A.cypher_list{_ <> _} A.cypher_list{_ <> _} cmp_list_rest{prev}:
-      prev
-    case _ _ cmp_list_rest{_}:
-      cmp3_null{}
     case A.cypher_null{} _ _:
       cmp3_null{}
     case _ A.cypher_null{} _:
@@ -631,7 +572,7 @@ def compare3_in(+left: A.CypherValue, +right: A.CypherValue, +walk: CypherCmpWal
     case A.cypher_list{_ <> _} A.cypher_list{Nil{}} _:
       cmp3_order{GT{}}
     case A.cypher_list{x <> xs} A.cypher_list{y <> ys} _:
-      compare3_in(A.cypher_list{xs}, A.cypher_list{ys}, cmp_list_rest{compare3_in(x, y, cmp_values{})})
+      cmp3_then(compare3_in(x, y, cmp_values{}), _ => compare3_in(A.cypher_list{xs}, A.cypher_list{ys}, cmp_values{}))
     case A.cypher_map{Nil{}} A.cypher_map{ys} _:
       cmp_map_head(Nil{}, ys)
     case A.cypher_map{A.cypher_map_entry{+key, +value} <> +rest} A.cypher_map{+ys} _:
@@ -661,18 +602,13 @@ def apply_comparison3(+op: A.CypherBinaryOp, c: CypherCmp3) -> R.CypherEval<A.Cy
     case cmp3_order{order}:
       comparison_order(op, order)
 
+# (null is incomparable with any value: null)
 def apply_comparison(
   +op: A.CypherBinaryOp,
   +left: A.CypherValue,
   +right: A.CypherValue
 ) -> R.CypherEval<A.CypherValue>:
-  match left right:
-    case A.cypher_null{} _:
-      R.eval_ok{A.cypher_null{}}
-    case _ A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case _ _:
-      apply_comparison3(op, compare3(left, right))
+  apply_comparison3(op, compare3(left, right))
 
 def apply_float_arithmetic(
   +op: A.CypherBinaryOp,
@@ -689,7 +625,7 @@ def apply_float_arithmetic(
     case A.binary_div{}:
       R.eval_ok{A.cypher_float{FL.div(left, right)}}
     case A.binary_mod{}:
-      R.eval_ok{A.cypher_float{FL.sub(left, FL.mul(FL.div(left, right), right))}}
+      R.eval_ok{A.cypher_float{FL.rem(left, right)}}
     case A.binary_pow{}:
       R.eval_ok{A.cypher_float{FL.pow(left, right)}}
     case _:
@@ -706,7 +642,7 @@ def integer_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2
   )
 
 def integer_division_result(+left: A.CypherValue, +right: A.CypherValue, result: Maybe<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(R.CypherEval<A.CypherValue>, I.is_zero(right), R.eval_error{R.runtime_division_by_zero{}}, integer_result(left, right, result))
+  Bool.pick(R.CypherEval<A.CypherValue>, Bool.and(I.is_integer(left), I.is_zero(right)), R.eval_error{R.runtime_division_by_zero{}}, integer_result(left, right, result))
 
 def pow_integer_values(
   +left: A.CypherValue,
@@ -954,16 +890,8 @@ def apply_membership(
       R.eval_ok{A.cypher_null{}}
     case A.cypher_list{items}:
       R.eval_ok{membership_go(left, items, False{})}
-    case A.cypher_map{entries}:
-      match left:
-        case A.cypher_null{}:
-          R.eval_ok{A.cypher_null{}}
-        case A.cypher_string{key}:
-          maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.map_get(key, entries), R.eval_ok{A.cypher_bool{False{}}}, _ => R.eval_ok{A.cypher_bool{True{}}})
-        case _:
-          R.type_error("string key", left)
     case _:
-      R.type_error("list or map", right)
+      R.type_error("list", right)
 
 def apply_binary(
   +op: A.CypherBinaryOp,
@@ -1016,117 +944,91 @@ def apply_binary(
 
 # --- Access, CASE, and predicates --------------------------------------------
 
-def index_result(+base: A.CypherValue, +index: U32) -> R.CypherEval<A.CypherValue>:
-  maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.index_get(base, index), R.eval_ok{A.cypher_null{}}, value => R.eval_ok{value})
-
-def apply_index_integer(
-  +base: A.CypherValue,
-  +index: U32
-) -> R.CypherEval<A.CypherValue>:
-  match base:
-    case A.cypher_list{_}:
-      index_result(base, index)
-    case A.cypher_bytes{_}:
-      index_result(base, index)
+# Entities deleted earlier in the query are marked by an id prefixed by
+# "deleted:" (see BasicUpdateEval.mark_deleted_state). Their labels and
+# properties cannot be read.
+def entity_deleted(+value: A.CypherValue) -> Bool:
+  match value:
+    case A.cypher_node{A.cypher_node_value{id, _, _}}:
+      String.starts_with(id, "deleted:")
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
+      String.starts_with(id, "deleted:")
     case _:
-      R.type_error("list, string, or bytes", base)
+      False{}
 
-def apply_negative_index(
-  +base: A.CypherValue,
-  +magnitude: U32
-) -> R.CypherEval<A.CypherValue>:
-  maybe_fold(
-    U32,
-    R.CypherEval<A.CypherValue>,
-    R.size_value(base),
-    R.type_error("list, string, or bytes", base),
-    +length => Bool.pick(
-      R.CypherEval<A.CypherValue>,
-      U32.is_gt(magnitude, length),
-      R.eval_ok{A.cypher_null{}},
-      apply_index_integer(base, U32.sub(length, magnitude))
-    )
-  )
+def deleted_entity_access() -> R.CypherEval<A.CypherValue>:
+  R.eval_error{R.runtime_semantic_error{"EntityNotFound", "DeletedEntityAccess"}}
 
-# an index past 32 bits is outside every list
-def apply_index_magnitude(+base: A.CypherValue, +negative: Bool, magnitude: W.W64) -> R.CypherEval<A.CypherValue>:
-  match magnitude:
-    case W.W64{high, +low}:
+def value_or_null(value: Maybe<&2, A.CypherValue>) -> A.CypherValue:
+  match value:
+    case None{}:
+      A.cypher_null{}
+    case Some{found}:
+      found
+
+# value.name: null where a map, a node or a relationship has no such key, and
+# on null; a temporal value has its components. Anything else has no properties
+def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.CypherValue>:
+  match value:
+    case A.cypher_null{}:
+      R.eval_ok{A.cypher_null{}}
+    case A.cypher_map{entries}:
+      R.eval_ok{value_or_null(R.map_get(name, entries))}
+    case A.cypher_node{A.cypher_node_value{id, _, properties}}:
+      Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{value_or_null(R.map_get(name, properties))})
+    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, properties}}:
+      Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{value_or_null(R.map_get(name, properties))})
+    case A.cypher_bool{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_integer{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_float{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_string{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_list{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_path{_}:
+      R.type_error("map, node or relationship", value)
+    case A.cypher_bytes{_}:
+      R.type_error("map, node or relationship", value)
+    case _:
+      R.eval_ok{value_or_null(T.temporal_property(value, name))}
+
+# items[n], n by its sign and magnitude: from the end for a negative n; null
+# outside the list (an index past 32 bits is outside every list)
+def index_items(negative: Bool, +items: List<&2, A.CypherValue>, magnitude: W.W64) -> A.CypherValue:
+  match negative magnitude:
+    case True{} W.W64{high, +low}:
+      +length = R.runtime_list_length(A.CypherValue, items)
       Bool.pick(
-        R.CypherEval<A.CypherValue>,
-        U32.is_zero(high),
-        Bool.pick(R.CypherEval<A.CypherValue>, negative, apply_negative_index(base, low), apply_index_integer(base, low)),
-        R.eval_ok{A.cypher_null{}}
+        A.CypherValue,
+        Bool.and(U32.is_zero(high), Bool.not(U32.is_gt(low, length))),
+        value_or_null(R.runtime_list_get(A.CypherValue, items, U32.sub(length, low))),
+        A.cypher_null{}
       )
+    case False{} W.W64{high, low}:
+      Bool.pick(A.CypherValue, U32.is_zero(high), value_or_null(R.runtime_list_get(A.CypherValue, items, low)), A.cypher_null{})
 
 def apply_index(
   +index: A.CypherValue,
   +base: A.CypherValue
 ) -> R.CypherEval<A.CypherValue>:
-  match index:
-    case A.cypher_null{}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_string{key}:
-      match base:
-        case A.cypher_list{_}:
-          R.type_error("integer or null", index)
-        case A.cypher_string{_}:
-          R.type_error("integer or null", index)
-        case A.cypher_bytes{_}:
-          R.type_error("integer or null", index)
-        case _:
-          maybe_fold(
-            A.CypherValue,
-            R.CypherEval<A.CypherValue>,
-            R.property_get(base, key),
-            R.eval_ok{A.cypher_null{}},
-            value => R.eval_ok{value}
-          )
-    case A.cypher_integer{+n}:
-      apply_index_magnitude(base, W.i64_is_neg(n), W.i64_abs(n))
-    case _:
-      R.type_error("integer or null", index)
-
-def apply_slice(
-  +base: A.CypherValue,
-  +start: Maybe<&2, U32>,
-  +stop: Maybe<&2, U32>,
-  +step: U32
-) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    U32.is_eq(step, 0),
-    R.eval_error{R.runtime_invalid_slice{"step must not be zero"}},
-    maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.slice_value(base, start, stop, step), R.type_error("list, string, or bytes", base), value => R.eval_ok{value})
-  )
-
-def case_simple(
-  +value: A.CypherValue,
-  +when: A.CypherValue
-) -> R.CypherEval<Bool>:
-  match value when:
+  match index base:
     case A.cypher_null{} _:
-      R.eval_ok{False{}}
+      R.eval_ok{A.cypher_null{}}
     case _ A.cypher_null{}:
-      R.eval_ok{False{}}
+      R.eval_ok{A.cypher_null{}}
+    case A.cypher_integer{+n} A.cypher_list{items}:
+      R.eval_ok{index_items(W.i64_is_neg(n), items, W.i64_abs(n))}
+    case A.cypher_integer{_} _:
+      R.type_error("list", base)
+    case _ A.cypher_list{_}:
+      R.type_error("integer", index)
+    case A.cypher_string{key} _:
+      property_value(base, key)
     case _ _:
-      R.eval_ok{R.value_eq(value, when)}
-
-def case_matches(
-  +input: Maybe<&2, A.CypherValue>,
-  +when: A.CypherValue
-) -> R.CypherEval<Bool>:
-  match input:
-    case None{}:
-      match when:
-        case A.cypher_null{}:
-          R.eval_ok{False{}}
-        case A.cypher_bool{flag}:
-          R.eval_ok{flag}
-        case _:
-          R.eval_error{R.runtime_non_boolean{R.value_type(when)}}
-    case Some{value}:
-      case_simple(value, when)
+      R.type_error("integer or string", index)
 
 def all_values_go(
   +values: List<&2, A.CypherValue>,
@@ -2043,10 +1945,8 @@ def path_items(+value: A.CypherValue) -> R.CypherEval<List<&2, A.CypherValue>>:
   match value:
     case A.cypher_path{items}:
       R.eval_ok{items}
-    case A.cypher_list{items}:
-      R.eval_ok{items}
     case _:
-      R.eval_error{R.runtime_type_error{"path or list", R.value_type(value)}}
+      R.eval_error{R.runtime_type_error{"path", R.value_type(value)}}
 
 def function_aggregate(
   +name: String,
@@ -2060,15 +1960,6 @@ def function_aggregate(
       aggregate_values(name, distinct, [value])
     case _:
       arity_error(name, 1, R.runtime_list_length(A.CypherValue, args))
-
-def head_missing(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
-  match value:
-    case A.cypher_list{_}:
-      R.eval_ok{A.cypher_null{}}
-    case A.cypher_string{_}:
-      R.eval_ok{A.cypher_null{}}
-    case _:
-      R.type_error("list or string", value)
 
 def argument_error(+name: String, +message: String) -> R.CypherEval<A.CypherValue>:
   R.eval_error{R.runtime_argument_error{name, message}}
@@ -2120,14 +2011,8 @@ def sign_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
         )
       )
 
-def to_boolean_text(lower: String) -> R.CypherEval<A.CypherValue>:
-  match lower:
-    case "true":
-      R.eval_ok{A.cypher_bool{True{}}}
-    case "false":
-      R.eval_ok{A.cypher_bool{False{}}}
-    case _:
-      R.eval_ok{A.cypher_null{}}
+def to_boolean_text(+lower: String) -> R.CypherEval<A.CypherValue>:
+  Bool.pick(R.CypherEval<A.CypherValue>, String.eq(lower, "true"), R.eval_ok{A.cypher_bool{True{}}}, Bool.pick(R.CypherEval<A.CypherValue>, String.eq(lower, "false"), R.eval_ok{A.cypher_bool{False{}}}, R.eval_ok{A.cypher_null{}}))
 
 def to_boolean_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
@@ -2137,8 +2022,12 @@ def to_boolean_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
       R.eval_ok{value}
     case A.cypher_string{text}:
       to_boolean_text(String.to_lower(String.trim(text)))
+    # an integer is true unless it is 0 (Neo4j; TypeConversion1 [5] refuses
+    # floats, lists, maps and graph values, not integers)
+    case A.cypher_integer{n}:
+      R.eval_ok{A.cypher_bool{Bool.not(W.w_is_zero(n))}}
     case _:
-      R.type_error("boolean or string", value)
+      R.type_error("boolean, string or integer", value)
 
 def reverse_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
@@ -2364,28 +2253,6 @@ def to_lower_value(+value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
     case _:
       R.type_error("string", value)
 
-# Entities deleted earlier in the query are marked by an id prefixed by
-# "deleted:" (see BasicUpdateEval.mark_deleted_state).
-def entity_deleted(+value: A.CypherValue) -> Bool:
-  match value:
-    case A.cypher_node{A.cypher_node_value{id, _, _}}:
-      String.starts_with(id, "deleted:")
-    case A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, _}}:
-      String.starts_with(id, "deleted:")
-    case _:
-      False{}
-
-def deleted_entity_access() -> R.CypherEval<A.CypherValue>:
-  R.eval_error{R.runtime_semantic_error{"EntityNotFound", "DeletedEntityAccess"}}
-
-def property_value(+value: A.CypherValue, +name: String) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    entity_deleted(value),
-    deleted_entity_access(),
-    maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.property_get(value, name), R.eval_ok{A.cypher_null{}}, property => R.eval_ok{property})
-  )
-
 # --- Map projection -------------------------------------------------------------
 
 def mp_has_star(entries: List<&2, A.CypherMapEntry>) -> Bool:
@@ -2480,48 +2347,52 @@ def apply_function_kind(
           match args:
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{A.int(R.runtime_list_length(A.CypherValue, items))}
+            case [A.cypher_string{text}]:
+              R.eval_ok{A.int(R.runtime_string_length(text))}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("sized value", value), size => R.eval_ok{A.int(size)})
+              R.type_error("list or string", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_head{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{value_or_null(List.head(&2, A.CypherValue, items))}
             case [value]:
-              maybe_fold(
-                A.CypherValue,
-                R.CypherEval<A.CypherValue>,
-                R.head_value(value),
-                head_missing(value),
-                item => R.eval_ok{item}
-              )
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_last{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{value_or_null(R.runtime_list_last(A.CypherValue, items))}
             case [value]:
-              maybe_fold(
-                A.CypherValue,
-                R.CypherEval<A.CypherValue>,
-                R.last_value(value),
-                head_missing(value),
-                item => R.eval_ok{item}
-              )
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_tail{}:
           match args:
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
+            case [A.cypher_list{items}]:
+              R.eval_ok{A.cypher_list{List.tail(&2, A.CypherValue, items)}}
             case [value]:
-              maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.tail_value(value), R.type_error("list or string", value), tail => R.eval_ok{tail})
+              R.type_error("list", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_keys{}:
           match args:
             case [A.cypher_map{entries}]:
               R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(entries))}}
-            case [A.cypher_node{A.cypher_node_value{_, _, properties}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
-            case [A.cypher_relationship{A.cypher_relationship_value{_, _, _, _, properties}}]:
-              R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}}
+            case [A.cypher_node{A.cypher_node_value{id, _, properties}}]:
+              Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}})
+            case [A.cypher_relationship{A.cypher_relationship_value{id, _, _, _, properties}}]:
+              Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{A.cypher_list{R.runtime_list_map(String, A.CypherValue, key => A.cypher_string{key}, R.map_keys(properties))}})
             case [A.cypher_null{}]:
               R.eval_ok{A.cypher_null{}}
             case [value]:
@@ -2607,8 +2478,10 @@ def apply_function_kind(
           match args:
             case [A.cypher_path{items}]:
               R.eval_ok{A.int(R.runtime_list_length(A.CypherValue, R.path_relationships(items)))}
+            case [A.cypher_null{}]:
+              R.eval_ok{A.cypher_null{}}
             case [value]:
-              maybe_fold(U32, R.CypherEval<A.CypherValue>, R.size_value(value), R.type_error("path, list, or string", value), size => R.eval_ok{A.int(size)})
+              R.type_error("path", value)
             case _:
               arity_error(original_name, 1, R.runtime_list_length(A.CypherValue, args))
         case function_to_integer{}:
@@ -2735,13 +2608,14 @@ def is_temporal_namespace(+name: String) -> Bool:
   Bool.or(String.starts_with(name, "localtime."),
          String.starts_with(name, "duration."))))))
 
-def apply_function(
+# a function by its name in lower case, lower (names are case-insensitive)
+def apply_function_at(
+  +name: String,
   +original_name: String,
   +distinct: Bool,
   +args: List<&2, A.CypherValue>,
   +db: R.CypherDatabase
 ) -> R.CypherEval<A.CypherValue>:
-  +name = String.to_lower(original_name)
   Bool.pick(
     R.CypherEval<A.CypherValue>,
     Bool.and(distinct, Bool.not(is_aggregate(name))),
@@ -2758,6 +2632,14 @@ def apply_function(
       )
     )
   )
+
+def apply_function(
+  +original_name: String,
+  +distinct: Bool,
+  +args: List<&2, A.CypherValue>,
+  +db: R.CypherDatabase
+) -> R.CypherEval<A.CypherValue>:
+  apply_function_at(String.to_lower(original_name), original_name, distinct, args, db)
 
 # --- rand() -------------------------------------------------------------------
 # A law must be checkable, so rand() is a deterministic function of the row:
@@ -2807,38 +2689,32 @@ def is_rand_call(name: String, args: List<&2, A.CypherValue>) -> Bool:
 
 # --- Structural evaluator ----------------------------------------------------
 
+# What an expression asks of the graph's patterns and of subqueries. The
+# answer is rows: this module can run neither (PatternEval imports it), so
+# eval_go is given a function that can (ask, a template argument:
+# PatternExprEval.ask_rows, or no_rows where no pattern may stand).
+type CypherAsk is Data:
+  # the pattern's matches
+  ask_pattern{pattern: A.CypherPattern}
+  # its shortest path, or with all every shortest one: a row a path, binding only it
+  ask_shortest{all: Bool, pattern: A.CypherPattern}
+  # the rows EXISTS { } and COUNT { } yield
+  ask_exists{tokens: List<&2, K.CypherToken>}
+  ask_count{tokens: List<&2, K.CypherToken>}
+
 # What eval_go does with its expression. The recursion itself is the
-# continuation; a mode only carries the state of a loop over the expression's
-# own items or over a list value.
+# continuation; a mode only carries the state of a loop.
 type CypherEvalMode is Data:
   # evaluates the expression
   eval_expr{}
-  # the expression is a list literal or a call holding its remaining items:
-  # acc has the item values so far (reversed), last the previous item's result
-  eval_items{acc: List<&2, A.CypherValue>, last: R.CypherEval<A.CypherValue>}
-  # the expression is a map literal holding its remaining entries; key: last's key
-  eval_entries{acc: List<&2, A.CypherMapEntry>, key: String, last: R.CypherEval<A.CypherValue>}
-  # the expression is a CASE holding its remaining branches, its input known
-  # (None: a CASE without input)
-  eval_case{input: Maybe<&2, A.CypherValue>}
-  # the expression is a comprehension or a quantifier, the items its list's
-  # remaining values: acc has the projections so far (reversed), last the
-  # previous value's (None: filtered out by WHERE)
+  # walks the items of a list literal, the arguments of a call, the values of a
+  # map literal, or the rows of a comprehension or a quantifier, whose answer
+  # is the list of their values: acc has those so far (newest first), last the
+  # previous one's (None: none yet, or filtered out by WHERE). In a reduce, last
+  # is the accumulator
   eval_loop{acc: List<&2, A.CypherValue>, last: R.CypherEval<Maybe<&2, A.CypherValue>>}
-  # the expression is a reduce, the items its list's remaining values; last:
-  # the accumulator so far
-  eval_reduce{last: R.CypherEval<A.CypherValue>}
-
-def quantifier_function_name(+kind: A.CypherQuantifierKind) -> String:
-  match kind:
-    case A.quantifier_none{}:
-      "none"
-    case A.quantifier_all{}:
-      "all"
-    case A.quantifier_any{}:
-      "any"
-    case A.quantifier_single{}:
-      "single"
+  # the expression is a CASE holding its remaining branches, its input known
+  eval_case{input: A.CypherValue}
 
 def apply_label_test(
   +base: A.CypherValue,
@@ -2847,8 +2723,8 @@ def apply_label_test(
   match base:
     case A.cypher_null{}:
       R.eval_ok{A.cypher_null{}}
-    case A.cypher_node{A.cypher_node_value{_, labels, _}}:
-      R.eval_ok{A.cypher_bool{List.contains(~String, ~String.eq, labels, label)}}
+    case A.cypher_node{A.cypher_node_value{id, labels, _}}:
+      Bool.pick(R.CypherEval<A.CypherValue>, String.starts_with(id, "deleted:"), deleted_entity_access(), R.eval_ok{A.cypher_bool{List.contains(~String, ~String.eq, labels, label)}})
     # on a relationship, r:T tests its type
     case A.cypher_relationship{A.cypher_relationship_value{_, kind, _, _, _}}:
       R.eval_ok{A.cypher_bool{String.eq(kind, label)}}
@@ -2894,89 +2770,96 @@ def slice_bound_normalize(
     case slice_bound_null{}:
       0
 
-def finish_slice_step(
+# the items from start on, every step-th of them, before stop
+def finish_slice(
   step: CypherSliceBound,
-  +base: A.CypherValue,
+  +items: List<&2, A.CypherValue>,
   +start: CypherSliceBound,
   +stop: CypherSliceBound,
   +length: U32
 ) -> R.CypherEval<A.CypherValue>:
   match step:
-    case slice_bound_omitted{}:
-      apply_slice(
-        base,
-        Some{slice_bound_normalize(start, length, True{})},
-        Some{slice_bound_normalize(stop, length, False{})},
-        1
-      )
-    case slice_bound_positive{number}:
-      apply_slice(
-        base,
-        Some{slice_bound_normalize(start, length, True{})},
-        Some{slice_bound_normalize(stop, length, False{})},
-        number
+    case slice_bound_positive{+number}:
+      Bool.pick(
+        R.CypherEval<A.CypherValue>,
+        U32.is_eq(number, 0),
+        R.eval_error{R.runtime_invalid_slice{"step must not be zero"}},
+        R.eval_ok{A.cypher_list{R.slice_items(A.CypherValue, items, slice_bound_normalize(start, length, True{}), Some{slice_bound_normalize(stop, length, False{})}, number)}}
       )
     case slice_bound_negative{_}:
       R.eval_error{R.runtime_invalid_slice{"negative steps are not supported"}}
-    case slice_bound_null{}:
-      R.eval_ok{A.cypher_null{}}
+    case _:
+      R.eval_ok{A.cypher_list{R.slice_items(A.CypherValue, items, slice_bound_normalize(start, length, True{}), Some{slice_bound_normalize(stop, length, False{})}, 1)}}
 
-def finish_slice_sized(
-  +base: A.CypherValue,
-  +start: CypherSliceBound,
-  +stop: CypherSliceBound,
-  +step: CypherSliceBound,
-  +length: U32
-) -> R.CypherEval<A.CypherValue>:
-  finish_slice_step(step, base, start, stop, length)
-
+# base[start..stop]: null when one of them is null; the base is a list
 def finish_slice_bound(
-  +base: A.CypherValue,
+  base: A.CypherValue,
   +start: CypherSliceBound,
   +stop: CypherSliceBound,
   +step: CypherSliceBound
 ) -> R.CypherEval<A.CypherValue>:
-  Bool.pick(
-    R.CypherEval<A.CypherValue>,
-    Bool.or(slice_bound_is_null(start), Bool.or(slice_bound_is_null(stop), slice_bound_is_null(step))),
-    R.eval_ok{A.cypher_null{}},
-    maybe_fold(
-      U32,
-      R.CypherEval<A.CypherValue>,
-      R.size_value(base),
-      R.type_error("list, string, or bytes", base),
-      length => finish_slice_sized(base, start, stop, step, length)
-    )
-  )
+  match base:
+    case A.cypher_null{}:
+      R.eval_ok{A.cypher_null{}}
+    case A.cypher_list{+items}:
+      Bool.pick(
+        R.CypherEval<A.CypherValue>,
+        Bool.or(slice_bound_is_null(start), Bool.or(slice_bound_is_null(stop), slice_bound_is_null(step))),
+        R.eval_ok{A.cypher_null{}},
+        finish_slice(step, items, start, stop, R.runtime_list_length(A.CypherValue, items))
+      )
+    case +other:
+      R.type_error("list", other)
 
-# the AND / OR short circuit on a left operand's result; otherwise next
-# evaluates the right operand
+# AND and OR on their left operand's result: false AND _ is false and true OR _
+# is true, without the right operand; otherwise next evaluates it
+def and_left(result: R.CypherEval<A.CypherValue>, next: A.CypherValue -> R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      R.eval_ok{A.cypher_bool{False{}}}
+    case R.eval_ok{value}:
+      next(value)
+
+def or_left(result: R.CypherEval<A.CypherValue>, next: A.CypherValue -> R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      R.eval_ok{A.cypher_bool{True{}}}
+    case R.eval_ok{value}:
+      next(value)
+
+# a binary operator's left operand's result; next evaluates the right operand
 def binary_left(
   result: R.CypherEval<A.CypherValue>,
   op: A.CypherBinaryOp,
   next: A.CypherValue -> R.CypherEval<A.CypherValue>
 ) -> R.CypherEval<A.CypherValue>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{A.cypher_bool{True{}}}:
-      match op:
-        case A.binary_or{}:
-          R.eval_ok{A.cypher_bool{True{}}}
-        case _:
-          next(A.cypher_bool{True{}})
-    case R.eval_ok{A.cypher_bool{False{}}}:
-      match op:
-        case A.binary_and{}:
-          R.eval_ok{A.cypher_bool{False{}}}
-        case _:
-          next(A.cypher_bool{False{}})
-    case R.eval_ok{value}:
-      next(value)
+  match op:
+    case A.binary_and{}:
+      and_left(result, next)
+    case A.binary_or{}:
+      or_left(result, next)
+    case _:
+      R.eval_bind(A.CypherValue, A.CypherValue, result, next)
 
-# a slice bound written in the query, from its value
-def slice_bound_result(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<CypherSliceBound>:
-  R.eval_bind(A.CypherValue, CypherSliceBound, result, value => slice_bound(value))
+# whether an optional part is written
+def is_given(m: Maybe<&2, A.CypherExpr>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{_}:
+      True{}
+
+# a slice's bound from its expression's value (given: whether it is written)
+def slice_bound_given(given: Bool, result: R.CypherEval<A.CypherValue>) -> R.CypherEval<CypherSliceBound>:
+  match given:
+    case False{}:
+      R.eval_ok{slice_bound_omitted{}}
+    case True{}:
+      R.eval_bind(A.CypherValue, CypherSliceBound, result, value => slice_bound(value))
 
 # a slice from its base and its three bounds in order: each bound is a thunk,
 # so compiled code evaluates it only once everything before it succeeded
@@ -3003,8 +2886,23 @@ def slice_after(
     )
   )
 
-def slice_omitted() -> R.CypherEval<CypherSliceBound>:
-  R.eval_ok{slice_bound_omitted{}}
+def case_truth(when: A.CypherValue) -> R.CypherEval<Bool>:
+  match when:
+    case A.cypher_bool{flag}:
+      R.eval_ok{flag}
+    case A.cypher_null{}:
+      R.eval_ok{False{}}
+    case other:
+      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+
+# a branch is taken when its WHEN equals the input (= is true), or in a CASE
+# without input when it is true
+def case_matches(mode: CypherEvalMode, when: A.CypherValue) -> R.CypherEval<Bool>:
+  match mode:
+    case eval_case{value}:
+      R.eval_ok{ternary_is_true(ternary_eq(value, when))}
+    case _:
+      case_truth(when)
 
 # a CASE branch's verdict: its THEN when it matched, else the next branches
 def case_next(
@@ -3018,42 +2916,6 @@ def case_next(
     case False{}:
       rest(Unit{})
 
-# a CASE's input value: known in eval_case, none when the CASE has no input
-def case_input_of(mode: CypherEvalMode) -> Maybe<&2, A.CypherValue>:
-  match mode:
-    case eval_case{input}:
-      input
-    case _:
-      None{}
-
-# the list a comprehension or a quantifier walks (anything else is a type error)
-def loop_list(
-  result: R.CypherEval<A.CypherValue>,
-  next: List<&2, A.CypherValue> -> R.CypherEval<A.CypherValue>
-) -> R.CypherEval<A.CypherValue>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{A.cypher_list{items}}:
-      next(items)
-    case R.eval_ok{value}:
-      R.type_error("list", value)
-
-# the list a reduce walks: null for a null list
-def reduce_list(
-  result: R.CypherEval<A.CypherValue>,
-  next: List<&2, A.CypherValue> -> R.CypherEval<A.CypherValue>
-) -> R.CypherEval<A.CypherValue>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{A.cypher_list{items}}:
-      next(items)
-    case R.eval_ok{A.cypher_null{}}:
-      R.eval_ok{A.cypher_null{}}
-    case R.eval_ok{other}:
-      R.type_error("list", other)
-
 # a loop value's projection, kept
 def loop_keep(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
   match result:
@@ -3062,52 +2924,12 @@ def loop_keep(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.C
     case R.eval_ok{value}:
       R.eval_ok{Some{value}}
 
-# a WHERE's verdict on a loop value: the projection when true, filtered out
-# when false or null
-def loop_where(
-  result: R.CypherEval<A.CypherValue>,
-  projection: Unit -> R.CypherEval<Maybe<&2, A.CypherValue>>
-) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
-  match result:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{A.cypher_bool{True{}}}:
-      projection(Unit{})
-    case R.eval_ok{A.cypher_bool{False{}}}:
-      R.eval_ok{None{}}
-    case R.eval_ok{A.cypher_null{}}:
-      R.eval_ok{None{}}
-    case R.eval_ok{value}:
-      R.eval_error{R.runtime_non_boolean{R.value_type(value)}}
-
 def loop_push(kept: Maybe<&2, A.CypherValue>, +acc: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
   match kept:
     case None{}:
       acc
     case Some{value}:
       value <> acc
-
-# a loop's values in order once its last value is done, or the error
-def loop_done(
-  last: R.CypherEval<Maybe<&2, A.CypherValue>>,
-  acc: List<&2, A.CypherValue>
-) -> R.CypherEval<List<&2, A.CypherValue>>:
-  match last:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{kept}:
-      R.eval_ok{List.reverse(&2, A.CypherValue, loop_push(kept, acc))}
-
-# a list literal's or a call's item values in order, or the error
-def items_done(
-  last: R.CypherEval<A.CypherValue>,
-  acc: List<&2, A.CypherValue>
-) -> R.CypherEval<List<&2, A.CypherValue>>:
-  match last:
-    case R.eval_error{error}:
-      R.eval_error{error}
-    case R.eval_ok{value}:
-      R.eval_ok{List.reverse(&2, A.CypherValue, value <> acc)}
 
 # A map literal keeps one entry per key: the last one written, where it is
 # written ({a: 1, b: 2, a: 3} is {b: 2, a: 3}), as the formal semantics of
@@ -3125,17 +2947,201 @@ def map_last_wins(entries: List<&2, A.CypherMapEntry>) -> List<&2, A.CypherMapEn
     case entry <> rest:
       map_put(entry, map_last_wins(rest))
 
-# a map literal's value once its last entry is done, or the error
-def entries_done(
-  last: R.CypherEval<A.CypherValue>,
-  key: String,
-  acc: List<&2, A.CypherMapEntry>
-) -> R.CypherEval<A.CypherValue>:
+# the value of a loop: the list of its values, or the error
+def loop_done(last: R.CypherEval<Maybe<&2, A.CypherValue>>, acc: List<&2, A.CypherValue>) -> R.CypherEval<A.CypherValue>:
   match last:
     case R.eval_error{error}:
       R.eval_error{error}
-    case R.eval_ok{value}:
-      R.eval_ok{A.cypher_map{map_last_wins(List.reverse(&2, A.CypherMapEntry, A.cypher_map_entry{key, value} <> acc))}}
+    case R.eval_ok{kept}:
+      R.eval_ok{A.cypher_list{List.reverse(&2, A.CypherValue, loop_push(kept, acc))}}
+
+# a reduce's value: its accumulator after the last row
+def reduce_done(last: R.CypherEval<Maybe<&2, A.CypherValue>>) -> R.CypherEval<A.CypherValue>:
+  match last:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{None{}}:
+      R.eval_ok{A.cypher_null{}}
+    case R.eval_ok{Some{value}}:
+      R.eval_ok{value}
+
+def loop_where.of(
+  result: R.CypherEval<A.CypherValue>,
+  value: Unit -> R.CypherEval<Maybe<&2, A.CypherValue>>
+) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{True{}}}:
+      value(Unit{})
+    case R.eval_ok{A.cypher_bool{False{}}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{None{}}
+    case R.eval_ok{other}:
+      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+
+# a comprehension's WHERE on a row: its value is kept when true, filtered out
+# when false or null. An absent WHERE (given False{}) keeps every row
+def loop_where(
+  given: Bool,
+  result: R.CypherEval<A.CypherValue>,
+  value: Unit -> R.CypherEval<Maybe<&2, A.CypherValue>>
+) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match given:
+    case False{}:
+      value(Unit{})
+    case True{}:
+      loop_where.of(result, value)
+
+# a quantifier's predicate on a row: true, false or null
+def loop_truth(result: R.CypherEval<A.CypherValue>) -> R.CypherEval<Maybe<&2, A.CypherValue>>:
+  match result:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_bool{b}}:
+      R.eval_ok{Some{A.cypher_bool{b}}}
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{Some{A.cypher_null{}}}
+    case R.eval_ok{other}:
+      R.eval_error{R.runtime_non_boolean{R.value_type(other)}}
+
+# the rows of a loop over a list's items: each binds the variable to one
+def item_rows_go(items: List<&2, A.CypherValue>, +variable: String, +env: List<&2, R.CypherBinding>, +acc: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2, R.CypherBinding>>:
+  match items:
+    case Nil{}:
+      List.reverse(&2, List<&2, R.CypherBinding>, acc)
+    case item <> rest:
+      item_rows_go(rest, variable, env, (R.cypher_binding{variable, item} <> env) <> acc)
+
+# a loop over the list an expression gave: null for null (as in Neo4j)
+def loop_over(
+  list: R.CypherEval<A.CypherValue>,
+  variable: String,
+  env: List<&2, R.CypherBinding>,
+  loop: List<&2, List<&2, R.CypherBinding>> -> R.CypherEval<A.CypherValue>
+) -> R.CypherEval<A.CypherValue>:
+  match list:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{A.cypher_list{items}}:
+      loop(item_rows_go(items, variable, env, Nil{}))
+    case R.eval_ok{A.cypher_null{}}:
+      R.eval_ok{A.cypher_null{}}
+    case R.eval_ok{other}:
+      R.type_error("list", other)
+
+def has_true(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{True{}} <> _:
+      True{}
+    case _ <> rest:
+      has_true(rest)
+
+def has_false(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{False{}} <> _:
+      True{}
+    case _ <> rest:
+      has_false(rest)
+
+def has_two_true(values: List<&2, A.CypherValue>) -> Bool:
+  match values:
+    case Nil{}:
+      False{}
+    case A.cypher_bool{True{}} <> rest:
+      has_true(rest)
+    case _ <> rest:
+      has_two_true(rest)
+
+# the answer when first holds (a), when second does (null), else b
+def three_way(first: Bool, a: Bool, second: Bool, b: Bool) -> A.CypherValue:
+  Bool.pick(A.CypherValue, first, A.cypher_bool{a}, Bool.pick(A.CypherValue, second, A.cypher_null{}, A.cypher_bool{b}))
+
+# a quantifier's value from the list of its predicate's truths (each true, false
+# or null): a null may be true or false, so it decides only when the others do not
+def quantified(truths: R.CypherEval<A.CypherValue>, kind: A.CypherQuantifierKind) -> R.CypherEval<A.CypherValue>:
+  match truths kind:
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_all{}:
+      R.eval_ok{three_way(has_false(values), False{}, values_have_null(values), True{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_any{}:
+      R.eval_ok{three_way(has_true(values), True{}, values_have_null(values), False{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_none{}:
+      R.eval_ok{three_way(has_true(values), False{}, values_have_null(values), True{})}
+    case R.eval_ok{A.cypher_list{+values}} A.quantifier_single{}:
+      R.eval_ok{three_way(has_two_true(values), False{}, values_have_null(values), has_true(values))}
+    case other _:
+      other
+
+# a map literal's entries from its values, in order
+def entries_of(items: List<&2, A.CypherMapEntryExpr>, values: List<&2, A.CypherValue>) -> List<&2, A.CypherMapEntry>:
+  match items values:
+    case A.cypher_map_entry_expr{key, _} <> rest value <> more:
+      A.cypher_map_entry{key, value} <> entries_of(rest, more)
+    case _ _:
+      Nil{}
+
+def map_of(items: List<&2, A.CypherMapEntryExpr>, values: R.CypherEval<A.CypherValue>) -> R.CypherEval<A.CypherValue>:
+  match values:
+    case R.eval_ok{A.cypher_list{list}}:
+      R.eval_ok{A.cypher_map{map_last_wins(entries_of(items, list))}}
+    case other:
+      other
+
+# --- Patterns and subqueries: values from rows --------------------------------
+
+def rows_exist(rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>) -> R.CypherEval<A.CypherValue>:
+  match rows:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{Nil{}}:
+      R.eval_ok{A.cypher_bool{False{}}}
+    case R.eval_ok{_}:
+      R.eval_ok{A.cypher_bool{True{}}}
+
+def rows_count(rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>) -> R.CypherEval<A.CypherValue>:
+  match rows:
+    case R.eval_error{error}:
+      R.eval_error{error}
+    case R.eval_ok{list}:
+      R.eval_ok{A.int(R.runtime_list_length(List<&2, R.CypherBinding>, list))}
+
+# the value each row binds first
+def rows_values(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, A.CypherValue>:
+  match rows:
+    case (R.cypher_binding{_, value} <> _) <> rest:
+      value <> rows_values(rest)
+    case _:
+      Nil{}
+
+# shortestPath: the path or null; allShortestPaths: the list of them
+def shortest_value(rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, all: Bool) -> R.CypherEval<A.CypherValue>:
+  match rows all:
+    case R.eval_error{error} _:
+      R.eval_error{error}
+    case R.eval_ok{paths} True{}:
+      R.eval_ok{A.cypher_list{rows_values(paths)}}
+    case R.eval_ok{(R.cypher_binding{_, path} <> _) <> _} False{}:
+      R.eval_ok{path}
+    case R.eval_ok{_} False{}:
+      R.eval_ok{A.cypher_null{}}
+
+# shortestPath(pattern) and allShortestPaths(pattern) are written as calls
+def shortest_kind(+lower: String) -> Maybe<&2, Bool>:
+  Bool.pick(
+    Maybe<&2, Bool>,
+    String.eq(lower, "shortestpath"),
+    Some{False{}},
+    Bool.pick(Maybe<&2, Bool>, String.eq(lower, "allshortestpaths"), Some{True{}}, None{})
+  )
+
+# no rows to ask for: where no pattern nor subquery may stand
+def no_rows(db: R.CypherDatabase, params: List<&2, R.CypherBinding>, ask: CypherAsk, env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  R.eval_error{R.runtime_unsupported_pattern{}}
 
 def call_or_rand(
   rand: Bool,
@@ -3151,337 +3157,256 @@ def call_or_rand(
     case False{}:
       apply_function(name, distinct, args, db)
 
-# The evaluator: a structural recursion, read left to right (expr, turn,
-# items). A sub-expression is evaluated by a call on it (expr shrinks); a list
-# literal's, a call's, a map literal's and a CASE's own items are walked by
-# calls on the same constructor holding fewer of them (expr shrinks); a loop
-# over a list value (comprehension, quantifier, reduce) is a tail call on the
-# same expression with the rest of the values (items shrinks), entered once
-# the list is known by a call with turn 0n (turn shrinks from 1n). Every other
-# call passes turn 1n and no items. The first error wins; operands, items and
-# loop values go left to right; AND and OR short-circuit on their left operand.
+# a call's value from the list of its arguments' values
+def call_values(
+  args: R.CypherEval<A.CypherValue>,
+  +env: List<&2, R.CypherBinding>,
+  +name: String,
+  +distinct: Bool,
+  +db: R.CypherDatabase
+) -> R.CypherEval<A.CypherValue>:
+  match args:
+    case R.eval_ok{A.cypher_list{+values}}:
+      call_or_rand(is_rand_call(name, values), env, name, distinct, values, db)
+    case other:
+      other
+
+# the pattern of a call whose only argument is one
+def pattern_argument(args: List<&2, A.CypherExpr>) -> Maybe<&2, A.CypherPattern>:
+  match args:
+    case [A.expr_pattern{pattern}]:
+      Some{pattern}
+    case _:
+      None{}
+
+# a call on a pattern: the shortest paths, or (the static rules allow no other)
+# a function of whether it has a match
+def pattern_call(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  kind: Maybe<&2, Bool>,
+  +pattern: A.CypherPattern,
+  name: String,
+  distinct: Bool,
+  +db: R.CypherDatabase,
+  +env: List<&2, R.CypherBinding>,
+  +params: List<&2, R.CypherBinding>
+) -> R.CypherEval<A.CypherValue>:
+  match kind:
+    case Some{+all}:
+      shortest_value(ask(db, params, ask_shortest{all, pattern}, env), all)
+    case None{}:
+      R.eval_bind(A.CypherValue, A.CypherValue, rows_exist(ask(db, params, ask_pattern{pattern}, env)), value => apply_function(name, distinct, [value], db))
+
+# a call: on a pattern, or on values (others)
+def call_start(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  pattern: Maybe<&2, A.CypherPattern>,
+  +name: String,
+  distinct: Bool,
+  db: R.CypherDatabase,
+  env: List<&2, R.CypherBinding>,
+  params: List<&2, R.CypherBinding>,
+  others: Unit -> R.CypherEval<A.CypherValue>
+) -> R.CypherEval<A.CypherValue>:
+  match pattern:
+    case Some{one}:
+      pattern_call(~ask, shortest_kind(String.to_lower(name)), one, name, distinct, db, env, params)
+    case None{}:
+      others(Unit{})
+
+# a value bound in the row
+def bound_value(value: Maybe<&2, A.CypherValue>, +missing: R.CypherRuntimeError) -> R.CypherEval<A.CypherValue>:
+  match value:
+    case None{}:
+      R.eval_error{missing}
+    case Some{found}:
+      R.eval_ok{found}
+
+# a reduce's row: its accumulator bound too
+def reduce_row(accumulator: String, value: Maybe<&2, A.CypherValue>, row: List<&2, R.CypherBinding>) -> List<&2, R.CypherBinding>:
+  match value:
+    case None{}:
+      row
+    case Some{bound}:
+      R.cypher_binding{accumulator, bound} <> row
+
+# The evaluator: a structural recursion, read left to right (m, turn, rows).
+# m is the expression, or None where one is absent (its value is null). A
+# sub-expression is evaluated by a call on it (m shrinks); the items of a list
+# literal, of a call, of a map literal and the branches of a CASE are walked by
+# calls on the same constructor holding fewer of them (m shrinks); a loop over a
+# list's items or a pattern's matches, as rows, is a tail call on the same
+# expression with the rest of them (rows shrinks). A walk is entered by a call
+# with turn 0n (turn shrinks from 1n). The first error wins; operands, items and
+# rows go left to right; AND and OR short-circuit on their left operand, and a
+# CASE evaluates no branch after the one it takes (openCypher 9: the predicates
+# are evaluated in order until a true value is found). (Kept small: compiled
+# code has a copy for every ask.)
 def eval_go(
-  expr: A.CypherExpr,
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  m: Maybe<&2, A.CypherExpr>,
   +turn: Nat,
-  items: List<&2, A.CypherValue>,
+  rows: List<&2, List<&2, R.CypherBinding>>,
   +mode: CypherEvalMode,
   +db: R.CypherDatabase,
   +env: List<&2, R.CypherBinding>,
   +params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  match expr turn items mode:
-    # list literals, calls and map literals: their remaining items
-    case A.expr_list{Nil{}} _ _ eval_items{acc, last}:
-      R.eval_bind(List<&2, A.CypherValue>, A.CypherValue, items_done(last, acc), values => R.eval_ok{A.cypher_list{values}})
-    case A.expr_list{item <> rest} _ _ eval_items{acc, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{value}:
-          eval_go(A.expr_list{rest}, 1n, Nil{}, eval_items{value <> acc, eval_go(item, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-    case A.expr_function{+name, Nil{}, distinct} _ _ eval_items{acc, last}:
-      R.eval_bind(List<&2, A.CypherValue>, A.CypherValue, items_done(last, acc), +args => call_or_rand(is_rand_call(name, args), env, name, distinct, args, db))
-    case A.expr_function{name, item <> rest, distinct} _ _ eval_items{acc, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{value}:
-          eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, eval_items{value <> acc, eval_go(item, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-    case A.expr_map{Nil{}} _ _ eval_entries{acc, key, last}:
-      entries_done(last, key, acc)
-    case A.expr_map{A.cypher_map_entry_expr{next_key, value_expr} <> rest} _ _ eval_entries{acc, key, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{value}:
-          eval_go(A.expr_map{rest}, 1n, Nil{}, eval_entries{A.cypher_map_entry{key, value} <> acc, next_key, eval_go(value_expr, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-
-    # comprehensions, quantifiers and reduce: the list's remaining values
-    case A.expr_list_comprehension{_, _, _, _} _ Nil{} eval_loop{acc, last}:
-      R.eval_bind(List<&2, A.CypherValue>, A.CypherValue, loop_done(last, acc), values => R.eval_ok{A.cypher_list{values}})
-    case A.expr_list_comprehension{+variable, list, Some{+where_expr}, +projection} _ item <> rest eval_loop{acc, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{kept}:
-          +item_env = R.env_set(variable, item, env)
-          eval_go(
-            A.expr_list_comprehension{variable, list, Some{where_expr}, projection},
-            turn,
-            rest,
-            eval_loop{
-              loop_push(kept, acc),
-              loop_where(
-                eval_go(where_expr, 1n, Nil{}, eval_expr{}, db, item_env, params),
-                _ => loop_keep(eval_go(projection, 1n, Nil{}, eval_expr{}, db, item_env, params))
-              )
-            },
-            db,
-            env,
-            params
-          )
-    case A.expr_list_comprehension{+variable, list, None{}, +projection} _ item <> rest eval_loop{acc, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{kept}:
-          eval_go(
-            A.expr_list_comprehension{variable, list, None{}, projection},
-            turn,
-            rest,
-            eval_loop{loop_push(kept, acc), loop_keep(eval_go(projection, 1n, Nil{}, eval_expr{}, db, R.env_set(variable, item, env), params))},
-            db,
-            env,
-            params
-          )
-    # a quantifier is its function (none, all, any, single) over the list of
-    # its predicate's values
-    case A.expr_quantifier{kind, _, _, _} _ Nil{} eval_loop{acc, last}:
-      R.eval_bind(
-        List<&2, A.CypherValue>,
-        A.CypherValue,
-        loop_done(last, acc),
-        values => apply_function(quantifier_function_name(kind), False{}, [A.cypher_list{values}], db)
-      )
-    case A.expr_quantifier{kind, +variable, list, +where_expr} _ item <> rest eval_loop{acc, last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{kept}:
-          eval_go(
-            A.expr_quantifier{kind, variable, list, where_expr},
-            turn,
-            rest,
-            eval_loop{loop_push(kept, acc), loop_keep(eval_go(where_expr, 1n, Nil{}, eval_expr{}, db, R.env_set(variable, item, env), params))},
-            db,
-            env,
-            params
-          )
-    case A.expr_reduce{_, _, _, _, _} _ Nil{} eval_reduce{last}:
-      last
-    case A.expr_reduce{+accumulator, init, +variable, list, +expression} _ item <> rest eval_reduce{last}:
-      match last:
-        case R.eval_error{error}:
-          R.eval_error{error}
-        case R.eval_ok{value}:
-          eval_go(
-            A.expr_reduce{accumulator, init, variable, list, expression},
-            turn,
-            rest,
-            eval_reduce{eval_go(expression, 1n, Nil{}, eval_expr{}, db, R.env_set(variable, item, R.env_set(accumulator, value, env)), params)},
-            db,
-            env,
-            params
-          )
-
-    # CASE: with an input, the input first; then the branches in order
-    case A.expr_case{Some{input}, Nil{}, Some{fallback}} _ _ eval_expr{}:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(input, 1n, Nil{}, eval_expr{}, db, env, params), _ => eval_go(fallback, 1n, Nil{}, eval_expr{}, db, env, params))
-    case A.expr_case{Some{input}, Nil{}, None{}} _ _ eval_expr{}:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(input, 1n, Nil{}, eval_expr{}, db, env, params), _ => R.eval_ok{A.cypher_null{}})
-    case A.expr_case{Some{+input}, A.cypher_case_branch{_, when, then} <> rest, fallback} _ _ eval_expr{}:
-      R.eval_bind(
-        A.CypherValue,
-        A.CypherValue,
-        eval_go(input, 1n, Nil{}, eval_expr{}, db, env, params),
-        +value => R.eval_bind(
-          A.CypherValue,
-          A.CypherValue,
-          eval_go(when, 1n, Nil{}, eval_expr{}, db, env, params),
-          +when_value => R.eval_bind(
-            Bool,
-            A.CypherValue,
-            case_matches(Some{value}, when_value),
-            matches => case_next(
-              matches,
-              _ => eval_go(then, 1n, Nil{}, eval_expr{}, db, env, params),
-              _ => eval_go(A.expr_case{Some{input}, rest, fallback}, 1n, Nil{}, eval_case{Some{value}}, db, env, params)
-            )
-          )
-        )
-      )
-    case A.expr_case{_, Nil{}, Some{fallback}} _ _ _:
-      eval_go(fallback, 1n, Nil{}, eval_expr{}, db, env, params)
-    case A.expr_case{_, Nil{}, None{}} _ _ _:
+  match m turn rows mode:
+    case None{} _ _ _:
       R.eval_ok{A.cypher_null{}}
-    case A.expr_case{input, A.cypher_case_branch{_, when, then} <> rest, fallback} _ _ _:
-      +input_value = case_input_of(mode)
+
+    # walks: the next item, argument, entry or row
+    case Some{A.expr_list{item <> rest}} _ _ eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_list{rest}}, turn, Nil{}, eval_loop{loop_push(kept, acc), loop_keep(eval_go(~ask, Some{item}, 1n, Nil{}, eval_expr{}, db, env, params))}, db, env, params)
+    case Some{A.expr_function{name, arg <> rest, distinct}} _ _ eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_function{name, rest, distinct}}, turn, Nil{}, eval_loop{loop_push(kept, acc), loop_keep(eval_go(~ask, Some{arg}, 1n, Nil{}, eval_expr{}, db, env, params))}, db, env, params)
+    case Some{A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}} _ _ eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_map{rest}}, turn, Nil{}, eval_loop{loop_push(kept, acc), loop_keep(eval_go(~ask, Some{value}, 1n, Nil{}, eval_expr{}, db, env, params))}, db, env, params)
+    case Some{A.expr_list_comprehension{variable, list, +where_expr, +projection}} _ +row <> rest eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, turn, rest, eval_loop{loop_push(kept, acc), loop_where(is_given(where_expr), eval_go(~ask, where_expr, 1n, Nil{}, eval_expr{}, db, row, params), _ => loop_keep(eval_go(~ask, Some{projection}, 1n, Nil{}, eval_expr{}, db, row, params)))}, db, env, params)
+    case Some{A.expr_pattern_comprehension{variable, pattern, +where_expr, +projection}} _ +row <> rest eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, turn, rest, eval_loop{loop_push(kept, acc), loop_where(is_given(where_expr), eval_go(~ask, where_expr, 1n, Nil{}, eval_expr{}, db, row, params), _ => loop_keep(eval_go(~ask, Some{projection}, 1n, Nil{}, eval_expr{}, db, row, params)))}, db, env, params)
+    case Some{A.expr_quantifier{kind, variable, list, +where_expr}} _ row <> rest eval_loop{acc, R.eval_ok{kept}}:
+      eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, turn, rest, eval_loop{loop_push(kept, acc), loop_truth(eval_go(~ask, Some{where_expr}, 1n, Nil{}, eval_expr{}, db, row, params))}, db, env, params)
+    case Some{A.expr_reduce{+accumulator, init, variable, list, +expression}} _ row <> rest eval_loop{acc, R.eval_ok{value}}:
+      eval_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, turn, rest, eval_loop{acc, loop_keep(eval_go(~ask, Some{expression}, 1n, Nil{}, eval_expr{}, db, reduce_row(accumulator, value, row), params))}, db, env, params)
+    case Some{A.expr_reduce{_, _, _, _, _}} _ _ eval_loop{_, last}:
+      reduce_done(last)
+    case _ _ _ eval_loop{acc, last}:
+      loop_done(last, acc)
+
+    # entering one
+    case Some{A.expr_list{items}} 1n+walk _ _:
+      eval_go(~ask, Some{A.expr_list{items}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params)
+    case Some{A.expr_function{+name, +args, +distinct}} 1n+walk _ _:
+      call_start(
+        ~ask,
+        pattern_argument(args),
+        name,
+        distinct,
+        db,
+        env,
+        params,
+        _ => call_values(eval_go(~ask, Some{A.expr_function{name, args, distinct}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params), env, name, distinct, db)
+      )
+    case Some{A.expr_map{+items}} 1n+walk _ _:
+      map_of(items, eval_go(~ask, Some{A.expr_map{items}}, walk, Nil{}, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params))
+    case Some{A.expr_list_comprehension{+variable, +list, where_expr, projection}} 1n+walk _ _:
+      loop_over(eval_go(~ask, Some{list}, 1n, Nil{}, eval_expr{}, db, env, params), variable, env, item_rows => eval_go(~ask, Some{A.expr_list_comprehension{variable, list, where_expr, projection}}, walk, item_rows, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params))
+    case Some{A.expr_quantifier{+kind, +variable, +list, where_expr}} 1n+walk _ _:
+      loop_over(eval_go(~ask, Some{list}, 1n, Nil{}, eval_expr{}, db, env, params), variable, env, item_rows => quantified(eval_go(~ask, Some{A.expr_quantifier{kind, variable, list, where_expr}}, walk, item_rows, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params), kind))
+    case Some{A.expr_reduce{accumulator, +init, +variable, +list, expression}} 1n+walk _ _:
       R.eval_bind(
         A.CypherValue,
         A.CypherValue,
-        eval_go(when, 1n, Nil{}, eval_expr{}, db, env, params),
-        +when_value => R.eval_bind(
+        eval_go(~ask, Some{init}, 1n, Nil{}, eval_expr{}, db, env, params),
+        value => loop_over(eval_go(~ask, Some{list}, 1n, Nil{}, eval_expr{}, db, env, params), variable, env, item_rows => eval_go(~ask, Some{A.expr_reduce{accumulator, init, variable, list, expression}}, walk, item_rows, eval_loop{Nil{}, R.eval_ok{Some{value}}}, db, env, params))
+      )
+    case Some{A.expr_pattern_comprehension{variable, +pattern, where_expr, projection}} 1n+walk _ _:
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, A.CypherValue, ask(db, params, ask_pattern{pattern}, env), matches => eval_go(~ask, Some{A.expr_pattern_comprehension{variable, pattern, where_expr, projection}}, walk, matches, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params))
+
+    # CASE: its input first, if it has one; then the branches in order
+    case Some{A.expr_case{Some{+input}, branches, fallback}} 1n+walk _ eval_expr{}:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{input}, 1n, Nil{}, eval_expr{}, db, env, params), value => eval_go(~ask, Some{A.expr_case{Some{input}, branches, fallback}}, walk, Nil{}, eval_case{value}, db, env, params))
+    case Some{A.expr_case{_, Nil{}, fallback}} _ _ _:
+      eval_go(~ask, fallback, 1n, Nil{}, eval_expr{}, db, env, params)
+    case Some{A.expr_case{input, A.cypher_case_branch{_, when, then} <> rest, fallback}} _ _ +case_mode:
+      R.eval_bind(
+        A.CypherValue,
+        A.CypherValue,
+        eval_go(~ask, Some{when}, 1n, Nil{}, eval_expr{}, db, env, params),
+        when_value => R.eval_bind(
           Bool,
           A.CypherValue,
-          case_matches(input_value, when_value),
-          matches => case_next(
-            matches,
-            _ => eval_go(then, 1n, Nil{}, eval_expr{}, db, env, params),
-            _ => eval_go(A.expr_case{input, rest, fallback}, 1n, Nil{}, eval_case{input_value}, db, env, params)
-          )
-        )
-      )
-
-    # slices: the base, then each bound written in the query
-    case A.expr_slice{base, None{}, None{}, None{}} _ _ _:
-      slice_after(eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params), _ => slice_omitted(), _ => slice_omitted(), _ => slice_omitted())
-    case A.expr_slice{base, Some{start}, None{}, None{}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_bound_result(eval_go(start, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_omitted(),
-        _ => slice_omitted()
-      )
-    case A.expr_slice{base, None{}, Some{stop}, None{}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_omitted(),
-        _ => slice_bound_result(eval_go(stop, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_omitted()
-      )
-    case A.expr_slice{base, Some{start}, Some{stop}, None{}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_bound_result(eval_go(start, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_bound_result(eval_go(stop, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_omitted()
-      )
-    case A.expr_slice{base, None{}, None{}, Some{step}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_omitted(),
-        _ => slice_omitted(),
-        _ => slice_bound_result(eval_go(step, 1n, Nil{}, eval_expr{}, db, env, params))
-      )
-    case A.expr_slice{base, Some{start}, None{}, Some{step}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_bound_result(eval_go(start, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_omitted(),
-        _ => slice_bound_result(eval_go(step, 1n, Nil{}, eval_expr{}, db, env, params))
-      )
-    case A.expr_slice{base, None{}, Some{stop}, Some{step}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_omitted(),
-        _ => slice_bound_result(eval_go(stop, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_bound_result(eval_go(step, 1n, Nil{}, eval_expr{}, db, env, params))
-      )
-    case A.expr_slice{base, Some{start}, Some{stop}, Some{step}} _ _ _:
-      slice_after(
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        _ => slice_bound_result(eval_go(start, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_bound_result(eval_go(stop, 1n, Nil{}, eval_expr{}, db, env, params)),
-        _ => slice_bound_result(eval_go(step, 1n, Nil{}, eval_expr{}, db, env, params))
-      )
-
-    # starting a walk: the first item, or the list a loop walks
-    case A.expr_function{+name, Nil{}, +distinct} _ _ eval_expr{}:
-      call_or_rand(is_rand_call(name, Nil{}), env, name, distinct, Nil{}, db)
-    case A.expr_function{name, item <> rest, distinct} _ _ eval_expr{}:
-      eval_go(A.expr_function{name, rest, distinct}, 1n, Nil{}, eval_items{Nil{}, eval_go(item, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-    case A.expr_list{Nil{}} _ _ eval_expr{}:
-      R.eval_ok{A.cypher_list{Nil{}}}
-    case A.expr_list{item <> rest} _ _ eval_expr{}:
-      eval_go(A.expr_list{rest}, 1n, Nil{}, eval_items{Nil{}, eval_go(item, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-    case A.expr_map{Nil{}} _ _ eval_expr{}:
-      R.eval_ok{A.cypher_map{Nil{}}}
-    case A.expr_map{A.cypher_map_entry_expr{key, value_expr} <> rest} _ _ eval_expr{}:
-      eval_go(A.expr_map{rest}, 1n, Nil{}, eval_entries{Nil{}, key, eval_go(value_expr, 1n, Nil{}, eval_expr{}, db, env, params)}, db, env, params)
-    case A.expr_list_comprehension{variable, +list, where_expr, projection} 1n+loop_turn _ eval_expr{}:
-      loop_list(
-        eval_go(list, 1n, Nil{}, eval_expr{}, db, env, params),
-        values => eval_go(A.expr_list_comprehension{variable, list, where_expr, projection}, loop_turn, values, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params)
-      )
-    case A.expr_quantifier{kind, variable, +list, where_expr} 1n+loop_turn _ eval_expr{}:
-      loop_list(
-        eval_go(list, 1n, Nil{}, eval_expr{}, db, env, params),
-        values => eval_go(A.expr_quantifier{kind, variable, list, where_expr}, loop_turn, values, eval_loop{Nil{}, R.eval_ok{None{}}}, db, env, params)
-      )
-    # reduce(accumulator = init, variable IN list | expression): null for a null list
-    case A.expr_reduce{accumulator, +init, variable, +list, expression} 1n+loop_turn _ eval_expr{}:
-      R.eval_bind(
-        A.CypherValue,
-        A.CypherValue,
-        eval_go(init, 1n, Nil{}, eval_expr{}, db, env, params),
-        value => reduce_list(
-          eval_go(list, 1n, Nil{}, eval_expr{}, db, env, params),
-          values => eval_go(A.expr_reduce{accumulator, init, variable, list, expression}, loop_turn, values, eval_reduce{R.eval_ok{value}}, db, env, params)
+          case_matches(case_mode, when_value),
+          matches => case_next(matches, _ => eval_go(~ask, Some{then}, 1n, Nil{}, eval_expr{}, db, env, params), _ => eval_go(~ask, Some{A.expr_case{input, rest, fallback}}, turn, Nil{}, case_mode, db, env, params))
         )
       )
 
     # the rest evaluate their operands, then the operation
-    case A.expr_literal{value} _ _ _:
+    case Some{A.expr_slice{base, +start, +stop, +step}} _ _ _:
+      slice_after(
+        eval_go(~ask, Some{base}, 1n, Nil{}, eval_expr{}, db, env, params),
+        _ => slice_bound_given(is_given(start), eval_go(~ask, start, 1n, Nil{}, eval_expr{}, db, env, params)),
+        _ => slice_bound_given(is_given(stop), eval_go(~ask, stop, 1n, Nil{}, eval_expr{}, db, env, params)),
+        _ => slice_bound_given(is_given(step), eval_go(~ask, step, 1n, Nil{}, eval_expr{}, db, env, params))
+      )
+    case Some{A.expr_literal{value}} _ _ _:
       R.eval_ok{value}
-    case A.expr_variable{+name} _ _ _:
-      maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.env_get(name, env), R.eval_error{R.runtime_unbound_variable{name}}, value => R.eval_ok{value})
-    case A.expr_parameter{+name} _ _ _:
-      maybe_fold(A.CypherValue, R.CypherEval<A.CypherValue>, R.env_get(name, params), R.eval_error{R.runtime_missing_parameter{name}}, value => R.eval_ok{value})
-    case A.expr_property{base, name} _ _ _:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params), value => property_value(value, name))
-    case A.expr_label_test{base, label} _ _ _:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params), value => apply_label_test(value, label))
-    case A.expr_index{base, index} _ _ _:
+    case Some{A.expr_variable{+name}} _ _ _:
+      bound_value(R.env_get(name, env), R.runtime_unbound_variable{name})
+    case Some{A.expr_parameter{+name}} _ _ _:
+      bound_value(R.env_get(name, params), R.runtime_missing_parameter{name})
+    case Some{A.expr_property{base, name}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{base}, 1n, Nil{}, eval_expr{}, db, env, params), value => property_value(value, name))
+    case Some{A.expr_label_test{base, label}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{base}, 1n, Nil{}, eval_expr{}, db, env, params), value => apply_label_test(value, label))
+    case Some{A.expr_index{base, index}} _ _ _:
       R.eval_bind(
         A.CypherValue,
         A.CypherValue,
-        eval_go(base, 1n, Nil{}, eval_expr{}, db, env, params),
-        base_value => R.eval_bind(A.CypherValue, A.CypherValue, eval_go(index, 1n, Nil{}, eval_expr{}, db, env, params), index_value => apply_index(index_value, base_value))
+        eval_go(~ask, Some{base}, 1n, Nil{}, eval_expr{}, db, env, params),
+        base_value => R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{index}, 1n, Nil{}, eval_expr{}, db, env, params), index_value => apply_index(index_value, base_value))
       )
-    case A.expr_unary{op, arg} _ _ _:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(arg, 1n, Nil{}, eval_expr{}, db, env, params), value => apply_unary(op, value))
-    case A.expr_binary{A.binary_is_null{}, left, _} _ _ _:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(left, 1n, Nil{}, eval_expr{}, db, env, params), value => R.eval_ok{A.cypher_bool{is_null(value)}})
-    case A.expr_binary{A.binary_is_not_null{}, left, _} _ _ _:
-      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(left, 1n, Nil{}, eval_expr{}, db, env, params), value => R.eval_ok{A.cypher_bool{Bool.not(is_null(value))}})
-    case A.expr_binary{+op, left, right} _ _ _:
+    case Some{A.expr_unary{op, arg}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{arg}, 1n, Nil{}, eval_expr{}, db, env, params), value => apply_unary(op, value))
+    # (IS NULL's second operand is a filler)
+    case Some{A.expr_binary{A.binary_is_null{}, left, _}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{left}, 1n, Nil{}, eval_expr{}, db, env, params), value => R.eval_ok{A.cypher_bool{is_null(value)}})
+    case Some{A.expr_binary{A.binary_is_not_null{}, left, _}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{left}, 1n, Nil{}, eval_expr{}, db, env, params), value => R.eval_ok{A.cypher_bool{Bool.not(is_null(value))}})
+    case Some{A.expr_binary{+op, left, right}} _ _ _:
       binary_left(
-        eval_go(left, 1n, Nil{}, eval_expr{}, db, env, params),
+        eval_go(~ask, Some{left}, 1n, Nil{}, eval_expr{}, db, env, params),
         op,
-        left_value => R.eval_bind(A.CypherValue, A.CypherValue, eval_go(right, 1n, Nil{}, eval_expr{}, db, env, params), right_value => apply_binary(op, left_value, right_value))
+        left_value => R.eval_bind(A.CypherValue, A.CypherValue, eval_go(~ask, Some{right}, 1n, Nil{}, eval_expr{}, db, env, params), right_value => apply_binary(op, left_value, right_value))
       )
-    case A.expr_pattern{_} _ _ _:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case A.expr_exists{_} _ _ _:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    # evaluated in QueryEval (PatternExprEval.eval_expression with its hook)
-    case A.expr_exists_subquery{_} _ _ _:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case A.expr_count_subquery{_} _ _ _:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case A.expr_pattern_comprehension{_, _, _, _} _ _ _:
-      R.eval_error{R.runtime_unsupported_pattern{}}
-    case A.expr_count_star{} _ _ _:
-      maybe_fold(
-        A.CypherValue,
-        R.CypherEval<A.CypherValue>,
-        R.env_get(count_star_name(), env),
-        R.eval_error{R.runtime_unbound_variable{count_star_name()}},
-        value => count_star_value(value)
-      )
-    case A.expr_star{} _ _ _:
+
+    # patterns and subqueries. A pattern is whether it has a match, as
+    # exists(pattern) is: where one may stand (an operand of NOT, AND, OR, XOR, a
+    # WHERE, a CASE's condition) is checked before any evaluation, by
+    # Semantic.sx; everywhere else the query is refused
+    case Some{A.expr_pattern{pattern}} _ _ _:
+      rows_exist(ask(db, params, ask_pattern{pattern}, env))
+    case Some{A.expr_exists{pattern}} _ _ _:
+      rows_exist(ask(db, params, ask_pattern{pattern}, env))
+    case Some{A.expr_exists_subquery{tokens}} _ _ _:
+      rows_exist(ask(db, params, ask_exists{tokens}, env))
+    case Some{A.expr_count_subquery{tokens}} _ _ _:
+      rows_count(ask(db, params, ask_count{tokens}, env))
+
+    # what a projection binds for its aggregations, and what no row has a value of
+    case Some{A.expr_count_star{}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, bound_value(R.env_get(count_star_name(), env), R.runtime_unbound_variable{count_star_name()}), value => count_star_value(value))
+    case Some{A.expr_all{}} _ _ _:
+      R.eval_bind(A.CypherValue, A.CypherValue, bound_value(R.env_get(predicate_results_name(), env), R.runtime_unbound_variable{predicate_results_name()}), value => predicate_results_value(value))
+    case Some{A.expr_star{}} _ _ _:
       R.eval_error{R.runtime_star_projection{}}
-    case A.expr_all{} _ _ _:
-      maybe_fold(
-        A.CypherValue,
-        R.CypherEval<A.CypherValue>,
-        R.env_get(predicate_results_name(), env),
-        R.eval_error{R.runtime_unbound_variable{predicate_results_name()}},
-        value => predicate_results_value(value)
-      )
-    # no call reaches these (a loop's start with turn 0n, a mode on the wrong expression)
+    # no call reaches these (a walk's start with turn 0n)
     case _ _ _ _:
       R.eval_error{R.runtime_unsupported_expression{}}
 
 # --- Public evaluation entry points -----------------------------------------
 
+# the value of an expression that may hold patterns and subqueries
+def eval_with(
+  ~ask: R.CypherDatabase -> List<&2, R.CypherBinding> -> CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  expr: A.CypherExpr,
+  db: R.CypherDatabase,
+  env: List<&2, R.CypherBinding>,
+  params: List<&2, R.CypherBinding>
+) -> R.CypherEval<A.CypherValue>:
+  eval_go(~ask, Some{expr}, 1n, Nil{}, eval_expr{}, db, env, params)
+
+# the value of one that holds none (they are an error)
 def eval(
   expr: A.CypherExpr,
   db: R.CypherDatabase,
   env: List<&2, R.CypherBinding>,
   params: List<&2, R.CypherBinding>
 ) -> R.CypherEval<A.CypherValue>:
-  eval_go(expr, 1n, Nil{}, eval_expr{}, db, env, params)
+  eval_with(~no_rows, expr, db, env, params)
 
 # a pattern's property map with every entry kept, a repeated key too: MATCH
 # requires each of them, so {id: 1, id: 2} matches nothing (as in Neo4j),
@@ -3493,17 +3418,10 @@ def property_values(items: List<&2, A.CypherMapEntryExpr>) -> List<&2, A.CypherE
     case A.cypher_map_entry_expr{_, value} <> rest:
       value <> property_values(rest)
 
-def property_entries(items: List<&2, A.CypherMapEntryExpr>, values: List<&2, A.CypherValue>) -> List<&2, A.CypherMapEntry>:
-  match items values:
-    case A.cypher_map_entry_expr{key, _} <> rest value <> more:
-      A.cypher_map_entry{key, value} <> property_entries(rest, more)
-    case _ _:
-      Nil{}
-
 def property_list(+items: List<&2, A.CypherMapEntryExpr>, value: A.CypherValue) -> R.CypherEval<A.CypherValue>:
   match value:
     case A.cypher_list{values}:
-      R.eval_ok{A.cypher_map{property_entries(items, values)}}
+      R.eval_ok{A.cypher_map{entries_of(items, values)}}
     case _:
       R.eval_error{R.runtime_unsupported_expression{}}
 

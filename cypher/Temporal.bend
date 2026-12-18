@@ -2340,36 +2340,18 @@ def temporal_order(with_durations: Bool, l: A.CypherValue, r: A.CypherValue) -> 
     case _ _:
       None{}
 
-def ymd_eq(a: A.CypherDate, b: A.CypherDate) -> Bool:
-  match a b:
-    case A.cypher_ymd{ay, am, ad} A.cypher_ymd{by, bm, bd}:
-      Bool.and(U32.is_eq(ay, by), Bool.and(U32.is_eq(am, bm), U32.is_eq(ad, bd)))
-
-def hms_eq(a: A.CypherClock, b: A.CypherClock) -> Bool:
-  match a b:
-    case A.cypher_hms{ah, am, as, an} A.cypher_hms{bh, bm, bs, bn}:
-      Bool.and(Bool.and(U32.is_eq(ah, bh), U32.is_eq(am, bm)), Bool.and(U32.is_eq(as, bs), U32.is_eq(an, bn)))
-
-def dur_eq(a: A.CypherDuration, b: A.CypherDuration) -> Bool:
-  Cmp.is_eq(dur_cmp(a, b))
-
-# equality of temporal values (Neo4j: the same fields, zone included)
-def temporal_eq(l: A.CypherValue, r: A.CypherValue) -> Bool:
-  match l r:
-    case A.cypher_date{a} A.cypher_date{b}:
-      ymd_eq(a, b)
-    case A.cypher_local_time{a} A.cypher_local_time{b}:
-      hms_eq(a, b)
-    case A.cypher_time{a, ao} A.cypher_time{b, bo}:
-      Bool.and(hms_eq(a, b), U32.is_eq(ao, bo))
-    case A.cypher_local_datetime{ad, ac} A.cypher_local_datetime{bd, bc}:
-      Bool.and(ymd_eq(ad, bd), hms_eq(ac, bc))
-    case A.cypher_datetime{ad, ac, ao, az} A.cypher_datetime{bd, bc, bo, bz}:
-      Bool.and(Bool.and(ymd_eq(ad, bd), hms_eq(ac, bc)), Bool.and(U32.is_eq(ao, bo), String.eq(az, bz)))
-    case A.cypher_duration{a} A.cypher_duration{b}:
-      dur_eq(a, b)
-    case _ _:
+def same_place(c: Maybe<&2, Cmp>) -> Bool:
+  match c:
+    case Some{order}:
+      Cmp.is_eq(order)
+    case None{}:
       False{}
+
+# equality of temporal values: the same type, and neither before the other
+# (CIP2016-06-14: zoned values compare on the global timeline, so the same
+# instant in two zones is equal); durations with equal components
+def temporal_eq(l: A.CypherValue, r: A.CypherValue) -> Bool:
+  same_place(temporal_order(True{}, l, r))
 
 # --- Functions ---------------------------------------------------------------------------
 
