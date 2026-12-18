@@ -1069,6 +1069,73 @@ is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
 
+xsd 24: the far walk's caller side and S5's two ends (pushed bea2e62,
+1e8c62e, 7026ebd, b38df89; stock deflate gate 72-76 s). fcall.bend (task
+1): HED (E = Bd(d) + 2^17 < Bd(dE) for d < dE, 17 < 1 + dE: P2LE + BD2 /
+BDE, exponents abstract; instantiated at dE = 29 only by substitution, no
+closed Bd(29) reduced), HMH / HMF / HRM (the closed bounds CH / CF / CR
+against 8 * 2^17 check by {==} in well under a second: Nat literals are
+cheap, only conversions between differently shaped big terms are not),
+HN8; FENTL = FENT and FARD = FRUN + FDA + FDG in the last window, taking
+only d < 29, N + 17 <= Bd(d), cap <= 4064 (hc: to_nat(cap) < 4065) and
+FDV's size fact. s5h.bend: well-formedness after a history depends only
+on its length (TSWE / TSLE / WFGE / MWFE equalities, TSWM / TSLM
+monotone, via TKCE / TKCM: a copy checks only |h| against its
+distance). s5end.bend: END (the whole input's zero-padded view VW(zr, |z|
++ k, 0, 0, 0) = X ++ VW(zr, .., Pe, Ce, buf), A + Ce/8 = Pe, A <= |z|:
+bbits(take(A, z)) = X ++ Pd, |Pd| < 8; lengths only, no fact about the
+buffer's contents), TOP (X = encp(fs, ps, 0), padsok, wfg, non-empty:
+sw1's INFP). s5fin.bend: TOPF, the same from dw_end's own numbers (inb,
+reader r, the done check U64.le(end_at(..), zn), I + rpos < 2^64): the
+view's lengths give Ce <= 8 Pe (VWL), so q = rcnt / 8 <= I + rpos (no
+assumption on where the buffer's bytes came from), wend's ENDC evaluates
+end_at, Wu.LE turns the check into A <= |z|; the result is the law's
+Sigma out, tail.
+S5 design from here (not started), all in absolute terms over the whole
+input view (zr = rev_onto(z, []), Ez = |z| + 16 or more):
+- Rest(sigma) for a decoder state sigma (reader at absolute byte Pa = I +
+  rpos, rC, rbuf; output length L = base + pos; phase, last): Sigma m: Mp
+  with VW(zr, Ez, Pa, C, buf) == menc(m) ++ VW(zr, Ez, Pe, Ce, bufe) for
+  the END reader (Pe, Ce, bufe, and TOPF's done facts carried as data),
+  mwf(m, H, Q) for a canonical H of length L (s5h makes the choice of H
+  irrelevant), mpk(m), the offset (MH's o = 8 Pa - C), and the shape:
+  PHead & last False <-> MH with fs non-empty, PHead & last True <-> MH{o,
+  [], ps}, PHuf{tables of l1, l2} <-> MU{l1, l2, ..} with the SAME l1, l2
+  (so Rest is indexed by a state description carrying l1, l2 rather than
+  by the raw phase: no injectivity of the tables needed), PSto{left} <->
+  MS with |bs| = left.
+- Done state (PEnd, last True, dw_end said done): Rest with m = MH{o, [],
+  []}, the END reader = the state's own reader: trivial. At the start
+  (reader 0, PHead, last False, L = 0): Rest gives TOPF's hv / padsok /
+  wfg(fs, [], Q) / non-empty: window_sound's proof-file theorem.
+- Transitions that keep the reader and L: dw_next (slide: pos - s, base +
+  s), dw_full / resume, dw_fill (window refill: I + s, rpos - s, the
+  absolute Pa is unchanged): Rest transfers as is once J relates the
+  window to z (rs = Wp.win(z, I, n), eof <-> I + n = |z|).
+- Slices, backward (Rest(after) -> Rest(before)), by inversion on the
+  window view and the completeness model lemmas (wmodel MU.enc / MU.sem /
+  MU.wf ..): PHead: sl_last / sl_hd (budget), S3Hg's TBad (no Rest: bad
+  phase) / TSto (SSTg) / TFix (WFXg) / TDyn (WDHg), prepending the block's
+  header to m's block; PHuf: wc_run full / short (no change) or F.codes via
+  sf5c's G4F (near: B0 = E = n in a non-last window, B0 = Bd(d), E = Bd(d)
+  + 2^17 in the last; FAll / FEnd prepend the tokens (TSLM / TSWM move
+  their window checks to H), FBad has no Rest, FFar: in the last window
+  FENTL then FRUN, the run's end reader is past |z| + 4, contradicting
+  the Rest it must have (its END reader is at most |z|); in a non-last
+  window fwalk's FNO); PSto: ws_run / stored_words + stored_tail (wslice
+  WST / WSD inverted: the bytes copied are the view's).
+- Run and drive: RUNF(p, x, J, done-after) -> Rest(x) by induction on the
+  run's fuel, the drive's recursion passed in as a function parameter (no
+  mutual recursion); DRV(f, sigma, J, dv(drive(f, sigma)) == True) ->
+  Rest(sigma). Each needs J(sigma), the forward facts: rinv, the window is
+  z's (Wp.win), pos = |os|, base + pos = L, the tables' tbv, n + 17 <=
+  Bd(d) in the last window, I + n <= |z|.
+- Theorem: window_sound's text with FDV's size fact (|z| + Bd(d) + 2^17
+  < 2^64, from which I + E < 2^64 for every window, fsize IZE), then the
+  wrappers via SZ1 (|z| < 2^63) / SZ2. Mutants after that: dw_end without
+  U64.le(at, zn) (TOPF's hdone has no source), a block-level check (e.g.
+  wh_nlen's NLEN or wd_kk's code_ok).
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
