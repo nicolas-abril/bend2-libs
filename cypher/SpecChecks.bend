@@ -181,8 +181,6 @@ def tested(
 ) -> {F.meaning(~a1, e, db, PE.check_row(over, u), p) == F.meaning(~a2, e, db, PE.check_row(over, r), p) : O.Outcome}:
   tested.go(~a1, ~a2, over, e, complete, u, r, db, p, h, B.fst(B.Agree(S.dom(u), u, r), B.Alt<{complete == False{} : Bool}, {S.labels_in(S.dom(r), S.dom(u)) == True{} : Bool}>, g), B.snd(B.Agree(S.dom(u), u, r), B.Alt<{complete == False{} : Bool}, {S.labels_in(S.dom(r), S.dom(u)) == True{} : Bool}>, g), B.or_e(complete, PE.check_ready(e, PE.check_row(over, u)), t))
 
-def here(+e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), +r: S.Row(), +p: S.Row(), +hp: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}) -> {F.meaning(~E.no_rows, e, db, u, p) == F.meaning_here(e, db, u, p) : O.Outcome}:
-  V.frame(~E.no_rows, ~(+d => +pp => a => +rr => PX.ask_rows(d, pp, a, rr, q => PX.no_subquery_hook(d, pp, q, rr))), Some{e}, 1n, Nil{}, "", A.cypher_null{}, db, u, u, p, hp, V.agrees_self(u))
 
 def VD() -> Data:
   R.CypherEval<PE.CypherVerdict>
@@ -203,27 +201,28 @@ def now_true(ready: Bool, +e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), 
 def OC() -> Data:
   O.Outcome
 
-# where the evaluator finds a condition true and the semantics says what it is,
-# the semantics with no pattern answered gives true
-def true_plain(+e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), +hp: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}, d: {O.is_defined(F.meaning_here(e, db, u, p)) == True{} : Bool}, v: {E.eval(e, db, u, p) == R.eval_ok{yes()} : EV()}) -> {F.meaning(~E.no_rows, e, db, u, p) == O.gives{yes()} : OC()}:
+
+# where the evaluator finds a condition true and the semantics, with no pattern
+# answered, gives it a meaning, the meaning is true
+def true_at(+e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), d: {O.is_defined(F.meaning(~E.no_rows, e, db, u, p)) == True{} : Bool}, v: {E.eval(e, db, u, p) == R.eval_ok{yes()} : EV()}) -> {F.meaning(~E.no_rows, e, db, u, p) == O.gives{yes()} : OC()}:
   Equal.trans(OC(), F.meaning(~E.no_rows, e, db, u, p), O.told(E.eval(e, db, u, p)), O.gives{yes()},
-    Equal.sym(OC(), O.told(E.eval(e, db, u, p)), F.meaning(~E.no_rows, e, db, u, p), FP.complete_of(F.meaning(~E.no_rows, e, db, u, p), E.eval(e, db, u, p), plain_right(e, db, u, p),
-      Equal.trans(Bool, O.is_defined(F.meaning(~E.no_rows, e, db, u, p)), O.is_defined(F.meaning_here(e, db, u, p)), True{}, Equal.cong(OC(), Bool, o => O.is_defined(o), F.meaning(~E.no_rows, e, db, u, p), F.meaning_here(e, db, u, p), here(e, db, u, u, p, hp)), d))),
+    Equal.sym(OC(), O.told(E.eval(e, db, u, p)), F.meaning(~E.no_rows, e, db, u, p), FP.complete_of(F.meaning(~E.no_rows, e, db, u, p), E.eval(e, db, u, p), plain_right(e, db, u, p), d)),
     Equal.cong(EV(), OC(), x => O.told(x), E.eval(e, db, u, p), R.eval_ok{yes()}, v))
 
-def found_true.go(~its: IL(), ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +over: Maybe<&2, R.CypherBinding>, +e: A.CypherExpr, +complete: Bool, +u: S.Row(), +r: S.Row(), +hp: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}, tc: SL.Tested<PE.pattern_check{over, e}, its>, +g: Grows(complete, u, r), h: B.And<{Bool.or(complete, PE.check_ready(e, PE.check_row(over, u))) == True{} : Bool}, {E.eval(e, db, PE.check_row(over, u), p) == R.eval_ok{yes()} : EV()}>) -> {F.value(e, db, PE.check_row(over, r), p) == Some{yes()} : V.MV()}:
+def found_true.go(~db: R.CypherDatabase, ~p: S.Row(), +over: Maybe<&2, R.CypherBinding>, +e: A.CypherExpr, +complete: Bool, +u: S.Row(), +r: S.Row(), +hp: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}, +g: Grows(complete, u, r), dc: {O.is_defined(F.meaning_here(e, db, PE.check_row(over, r), p)) == True{} : Bool}, h: B.And<{Bool.or(complete, PE.check_ready(e, PE.check_row(over, u))) == True{} : Bool}, {E.eval(e, db, PE.check_row(over, u), p) == R.eval_ok{yes()} : EV()}>) -> {F.value(e, db, PE.check_row(over, r), p) == Some{yes()} : V.MV()}:
   match h:
-    case B.both{t, v}:
+    case B.both{+t, v}:
+      +te = tested(~E.no_rows, ~(+d => +pp => a => +rr => PX.ask_rows(d, pp, a, rr, q => PX.no_subquery_hook(d, pp, q, rr))), over, e, complete, u, r, db, p, hp, g, t)
       Equal.cong(OC(), V.MV(), o => O.value_of(o), F.meaning_here(e, db, PE.check_row(over, r), p), O.gives{yes()},
         Equal.trans(OC(), F.meaning_here(e, db, PE.check_row(over, r), p), F.meaning(~E.no_rows, e, db, PE.check_row(over, u), p), O.gives{yes()},
-          Equal.sym(OC(), F.meaning(~E.no_rows, e, db, PE.check_row(over, u), p), F.meaning_here(e, db, PE.check_row(over, r), p), tested(~E.no_rows, ~(+d => +pp => a => +rr => PX.ask_rows(d, pp, a, rr, q => PX.no_subquery_hook(d, pp, q, rr))), over, e, complete, u, r, db, p, hp, g, t)),
-          true_plain(e, db, PE.check_row(over, u), p, hp, hd(PE.pattern_check{over, e}, tc, u), v)))
+          Equal.sym(OC(), F.meaning(~E.no_rows, e, db, PE.check_row(over, u), p), F.meaning_here(e, db, PE.check_row(over, r), p), te),
+          true_at(e, db, PE.check_row(over, u), p, Equal.trans(Bool, O.is_defined(F.meaning(~E.no_rows, e, db, PE.check_row(over, u), p)), O.is_defined(F.meaning_here(e, db, PE.check_row(over, r), p)), True{}, Equal.cong(OC(), Bool, o => O.is_defined(o), F.meaning(~E.no_rows, e, db, PE.check_row(over, u), p), F.meaning_here(e, db, PE.check_row(over, r), p), te), dc), v)))
 
 # a condition found true is true in every row the row grows to
-def found_true(~its: IL(), ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), c: PE.CypherPatternCheck, +complete: Bool, +u: S.Row(), +r: S.Row(), pl: Plain(c, its), +g: Grows(complete, u, r), h: {PE.check_at(c, complete, u, db, p) == R.eval_ok{PE.verdict_true{}} : VD()}) -> Holds(c, db, r, p):
+def found_true(~its: IL(), ~db: R.CypherDatabase, ~p: S.Row(), c: PE.CypherPatternCheck, +complete: Bool, +u: S.Row(), +r: S.Row(), pl: Plain(c, its), +g: Grows(complete, u, r), dc: {O.is_defined(SL.test_meaning(c, db, r, p)) == True{} : Bool}, h: {PE.check_at(c, complete, u, db, p) == R.eval_ok{PE.verdict_true{}} : VD()}) -> Holds(c, db, r, p):
   match c pl:
     case PE.pattern_check{+over, +e} B.both{+hp, tc}:
-      found_true.go(~its, ~db, ~p, ~hd, over, e, complete, u, r, hp, tc, g, now_true(Bool.or(complete, PE.check_ready(e, PE.check_row(over, u))), e, db, PE.check_row(over, u), p, h))
+      found_true.go(~db, ~p, over, e, complete, u, r, hp, g, dc, now_true(Bool.or(complete, PE.check_ready(e, PE.check_row(over, u))), e, db, PE.check_row(over, u), p, h))
 
 def verdict_yes(+m: EV(), h: {m == R.eval_ok{yes()} : EV()}) -> {PE.check_verdict(m) == R.eval_ok{PE.verdict_true{}} : VD()}:
   Equal.cong(EV(), VD(), x => PE.check_verdict(x), m, R.eval_ok{yes()}, h)
@@ -298,6 +297,33 @@ def keep_row(+its: List<&2, PE.CypherMatchItem>, cs: List<&2, PE.CypherPatternCh
     case +c <> +rest B.both{pc, pr}:
       keep_row.go(its, c, rest, complete, u, late, db, p, u2, late2, PE.check_at(c, complete, u, db, p), pc, hl, +lt => a => b => keep_row(its, rest, complete, u, lt, db, p, u2, late2, pr, a, b), h)
 
+def DL(+late: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row()) -> Data:
+  {SL.tests_defined(late, db, r, p) == True{} : Bool}
+
+def keep_defs.nil(+u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +h: {R.eval_ok{Some{PE.row_so_far{u, late}}} == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}, dl: DL(late, db, r, p)) -> DL(late2, db, r, p):
+  %late_same(u, late, u2, late2, h) : DL(_, db, r, p)
+  dl
+
+def keep_defs.go(+c: PE.CypherPatternCheck, +rest: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, vd: VD(), dc: {O.is_defined(SL.test_meaning(c, db, r, p)) == True{} : Bool}, dl: DL(late, db, r, p), ih: @+lt: List<&2, PE.CypherPatternCheck> -> DL(lt, db, r, p) -> {PE.checks_pass(rest, complete, u, lt, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()} -> DL(late2, db, r, p), h: {PE.checks_next(vd, c, late, w => PE.checks_pass(rest, complete, u, w, db, p)) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> DL(late2, db, r, p):
+  match vd:
+    case R.eval_error{e}:
+      Empty.absurd(DL(late2, db, r, p), B.no(Equal.cong(RS(), Bool, v => got(v), R.eval_error{e}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
+    case R.eval_ok{PE.verdict_false{}}:
+      Empty.absurd(DL(late2, db, r, p), B.no(Equal.cong(RS(), Bool, v => got(v), R.eval_ok{None{}}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
+    case R.eval_ok{PE.verdict_true{}}:
+      ih(late, dl, h)
+    case R.eval_ok{PE.verdict_later{}}:
+      ih(c <> late, B.and_i(O.is_defined(SL.test_meaning(c, db, r, p)), SL.tests_defined(late, db, r, p), dc, dl), h)
+
+# the conditions checks_pass leaves for later have a meaning in r, if those
+# given and those left before have
+def keep_defs(cs: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row(), +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +ds: DL(cs, db, r, p), dl: DL(late, db, r, p), h: {PE.checks_pass(cs, complete, u, late, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> DL(late2, db, r, p):
+  match cs:
+    case Nil{}:
+      keep_defs.nil(u, late, u2, late2, db, r, p, h, dl)
+    case +c <> +rest:
+      keep_defs.go(c, rest, complete, u, late, db, r, p, u2, late2, PE.check_at(c, complete, u, db, p), B.and_l(O.is_defined(SL.test_meaning(c, db, r, p)), SL.tests_defined(rest, db, r, p), ds), dl, +lt => a => b => keep_defs(rest, complete, u, lt, db, r, p, u2, late2, B.and_r(O.is_defined(SL.test_meaning(c, db, r, p)), SL.tests_defined(rest, db, r, p), ds), a, b), h)
+
 def keep_true.nil(+u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +r: S.Row(), +db: R.CypherDatabase, +p: S.Row(), h: {R.eval_ok{Some{PE.row_so_far{u, late}}} == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}, hl: AllHold(late2, db, r, p)) -> B.And<AllHold(late, db, r, p), Unit>:
   %Equal.sym(List<&2, PE.CypherPatternCheck>, late, late2, late_same(u, late, u2, late2, h)) : B.And<AllHold(_, db, r, p), Unit>
   B.both{hl, Unit{}}
@@ -313,23 +339,23 @@ def keep_true.later(-c: PE.CypherPatternCheck, -rest: List<&2, PE.CypherPatternC
       B.both{a, B.both{hc, b}}
 
 # and all are true in a row it grows to, if those left are
-def keep_true.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +c: PE.CypherPatternCheck, +rest: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +r: S.Row(), +pl: Plain(c, its), +g: Grows(complete, u, r), vd: VD(), hv: {PE.check_at(c, complete, u, db, p) == vd : VD()}, ih: @+lt: List<&2, PE.CypherPatternCheck> -> {PE.checks_pass(rest, complete, u, lt, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()} -> B.And<AllHold(lt, db, r, p), AllHold(rest, db, r, p)>, h: {PE.checks_next(vd, c, late, w => PE.checks_pass(rest, complete, u, w, db, p)) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> B.And<AllHold(late, db, r, p), AllHold(c <> rest, db, r, p)>:
+def keep_true.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), +c: PE.CypherPatternCheck, +rest: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +r: S.Row(), +pl: Plain(c, its), +g: Grows(complete, u, r), dc: {O.is_defined(SL.test_meaning(c, db, r, p)) == True{} : Bool}, vd: VD(), hv: {PE.check_at(c, complete, u, db, p) == vd : VD()}, ih: @+lt: List<&2, PE.CypherPatternCheck> -> {PE.checks_pass(rest, complete, u, lt, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()} -> B.And<AllHold(lt, db, r, p), AllHold(rest, db, r, p)>, h: {PE.checks_next(vd, c, late, w => PE.checks_pass(rest, complete, u, w, db, p)) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> B.And<AllHold(late, db, r, p), AllHold(c <> rest, db, r, p)>:
   match vd:
     case R.eval_error{e}:
       Empty.absurd(B.And<AllHold(late, db, r, p), AllHold(c <> rest, db, r, p)>, B.no(Equal.cong(RS(), Bool, v => got(v), R.eval_error{e}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
     case R.eval_ok{PE.verdict_false{}}:
       Empty.absurd(B.And<AllHold(late, db, r, p), AllHold(c <> rest, db, r, p)>, B.no(Equal.cong(RS(), Bool, v => got(v), R.eval_ok{None{}}, R.eval_ok{Some{PE.row_so_far{u2, late2}}}, h)))
     case R.eval_ok{PE.verdict_true{}}:
-      keep_true.now(c, rest, late, r, db, p, found_true(~its, ~db, ~p, ~hd, c, complete, u, r, pl, g, hv), ih(late, h))
+      keep_true.now(c, rest, late, r, db, p, found_true(~its, ~db, ~p, c, complete, u, r, pl, g, dc, hv), ih(late, h))
     case R.eval_ok{PE.verdict_later{}}:
       keep_true.later(c, rest, late, r, db, p, ih(c <> late, h))
 
-def keep_true(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), cs: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +r: S.Row(), pl: Plains(cs, its), +g: Grows(complete, u, r), +hl: AllHold(late2, db, r, p), h: {PE.checks_pass(cs, complete, u, late, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> B.And<AllHold(late, db, r, p), AllHold(cs, db, r, p)>:
+def keep_true(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), cs: List<&2, PE.CypherPatternCheck>, +complete: Bool, +u: S.Row(), +late: List<&2, PE.CypherPatternCheck>, +u2: S.Row(), +late2: List<&2, PE.CypherPatternCheck>, +r: S.Row(), pl: Plains(cs, its), +g: Grows(complete, u, r), +hl: AllHold(late2, db, r, p), +ds: {SL.tests_defined(cs, db, r, p) == True{} : Bool}, h: {PE.checks_pass(cs, complete, u, late, db, p) == R.eval_ok{Some{PE.row_so_far{u2, late2}}} : RS()}) -> B.And<AllHold(late, db, r, p), AllHold(cs, db, r, p)>:
   match cs pl:
     case Nil{} _:
       keep_true.nil(u, late, u2, late2, r, db, p, h, hl)
     case +c <> +rest B.both{pc, +pr}:
-      keep_true.go(~its, ~db, ~p, ~hd, c, rest, complete, u, late, u2, late2, r, pc, g, PE.check_at(c, complete, u, db, p), {==}, +lt => b => keep_true(~its, ~db, ~p, ~hd, rest, complete, u, lt, u2, late2, r, pr, g, hl, b), h)
+      keep_true.go(~its, ~db, ~p, c, rest, complete, u, late, u2, late2, r, pc, g, B.and_l(O.is_defined(SL.test_meaning(c, db, r, p)), SL.tests_defined(rest, db, r, p), ds), PE.check_at(c, complete, u, db, p), {==}, +lt => b => keep_true(~its, ~db, ~p, rest, complete, u, lt, u2, late2, r, pr, g, hl, B.and_r(O.is_defined(SL.test_meaning(c, db, r, p)), SL.tests_defined(rest, db, r, p), ds), b), h)
 
 # checks_pass keeps a row where the conditions are true in a row it grows to
 type Passed<-cs: List<&2, PE.CypherPatternCheck>, -complete: Bool, -u: S.Row(), -late: List<&2, PE.CypherPatternCheck>, -db: R.CypherDatabase, -p: S.Row(), -r: S.Row(), -its: List<&2, PE.CypherMatchItem>> is Data:

@@ -7,6 +7,7 @@ import ./PatternEval.bend as PE
 import ./Outcome.bend as O
 import ./Formal.bend as F
 import ./SpecBase.bend as B
+import ./SpecHits.bend as H
 
 # The tests a pattern makes of a node n or a relationship rel: x.k = e for each
 # entry k: e of its property map (Spec.Props) and its inline WHERE
@@ -76,3 +77,49 @@ def test_meaning(c: PE.CypherPatternCheck, db: R.CypherDatabase, r: S.Row(), p: 
 def Decided(its: List<&2, PE.CypherMatchItem>, db: R.CypherDatabase, p: S.Row()) -> Type:
   @c: PE.CypherPatternCheck -> Tested<c, its> -> @r: S.Row() -> {O.is_defined(test_meaning(c, db, r, p)) == True{} : Bool}
 
+
+# --- The tests the matcher makes on the matches it finds ----------------------------
+
+# every test in cs has a meaning in the row r
+def tests_defined(cs: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row()) -> Bool:
+  match cs:
+    case Nil{}:
+      True{}
+    case c <> rest:
+      Bool.and(O.is_defined(test_meaning(c, db, r, p)), tests_defined(rest, db, r, p))
+
+# the places w of a match give the items nodes and relationships whose tests
+# have a meaning in its row r (node: the node the match is at, where a
+# variable-length relationship ends)
+def places_decided(w: List<&2, H.Place>, items: List<&2, PE.CypherMatchItem>, +node: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row()) -> Bool:
+  match w items:
+    case H.at_end{} <> w2 PE.item_end{_} <> rest:
+      places_decided(w2, rest, node, db, r, p)
+    case H.at_node{+n} <> w2 PE.item_node{chi} <> rest:
+      Bool.and(tests_defined(node_tests(chi, n), db, r, p), places_decided(w2, rest, n, db, r, p))
+    case H.at_rel{S.step{+rel, +m}} <> w2 PE.item_relationship{rho, chi} <> rest:
+      Bool.and(tests_defined(rel_tests(rho, rel), db, r, p), Bool.and(tests_defined(node_tests(chi, m), db, r, p), places_decided(w2, rest, m, db, r, p)))
+    case H.at_walk{Nil{}} <> w2 PE.item_walk{_, chi} <> rest:
+      Bool.and(tests_defined(node_tests(chi, node), db, r, p), places_decided(w2, rest, node, db, r, p))
+    case H.at_walk{S.step{+rel, +m} <> ss} <> w2 PE.item_walk{+rho, +chi} <> +rest:
+      Bool.and(tests_defined(rel_tests(rho, rel), db, r, p), places_decided(H.at_walk{ss} <> w2, PE.item_walk{rho, chi} <> rest, m, db, r, p))
+    case _ _:
+      True{}
+
+def hits_decided(hs: List<&2, H.Hit>, +items: List<&2, PE.CypherMatchItem>, +node: A.CypherNodeValue, +db: R.CypherDatabase, +p: S.Row()) -> Bool:
+  match hs:
+    case Nil{}:
+      True{}
+    case H.hit{w, r} <> rest:
+      Bool.and(places_decided(w, items, node, db, r, p), hits_decided(rest, items, node, db, p))
+
+# SpecLaws.match_right's hypothesis: each test the matcher finds true, on a
+# match it gives (SpecHits.hits: the matcher's matches as a list, each with the
+# nodes and relationships it gave the pattern), has a meaning in the match's
+# row. A test it finds false or null removes a row, and needs nothing. Where a
+# test has no meaning (the cases Formal.bend leaves undefined: two points or
+# byte strings compared, rand(), ...), the semantics does not say whether the
+# row passes it.
+def decided(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row()) -> Bool:
+  +items = PE.pattern_items(parts)
+  hits_decided(H.hits(items, PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p), items, H.node_of(PE.start_state(u)), db, p)
