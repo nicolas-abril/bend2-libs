@@ -75,9 +75,9 @@ def ok_eq(X: Data, -r: R.CypherEval<X>, -a: X, -b: X, h: {r == R.eval_ok{a} : R.
 # --- The names of a pattern ---------------------------------------------------------------
 
 def BindsIH(-mode: SEM.SMode, -rest: List<&2, SEM.SBind>, -l: List<&2, String>) -> Type:
-  @u: Scope() -> @-out: Scope() -> @h: {SEM.bind_go(rest, mode, u, l) == R.eval_ok{out} : R.CypherEval<Scope()>} -> SV.Rule<SV.binds{u, mode, rest, l, out}>
+  @u: Scope() -> @out: Scope() -> @h: {SEM.bind_go(rest, mode, u, l) == R.eval_ok{out} : R.CypherEval<Scope()>} -> SV.Rule<SV.binds{u, mode, rest, l, out}>
 
-def node_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +x: String, +d: Bool, +one: Bool, +s: Scope(), -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(), -u: Scope(),
+def node_sound(found: Maybe<&2, ST.SType>, +mode: SEM.SMode, +x: String, +d: Bool, +one: Bool, +s: Scope(), +rest: List<&2, SEM.SBind>, +l: List<&2, String>, +out: Scope(), +u: Scope(),
   hf: {ST.scope_get(x, s) == found : Maybe<&2, ST.SType>},
   hu: {SEM.bind_node(found, mode, x, d, one, s) == R.eval_ok{u} : R.CypherEval<Scope()>},
   hb: {SEM.bind_go(rest, mode, u, l) == R.eval_ok{out} : R.CypherEval<Scope()>},
@@ -86,7 +86,7 @@ def node_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +x: String, +d: Bool
   match found:
     case None{}:
       SV.NodeNew{s, mode, x, d, one, rest, l, out, hf, ih(ST.svar{x, ST.st_node{}} <> s, out, at_k(Scope(), Scope(), z => SEM.bind_go(rest, mode, z, l), u, ST.svar{x, ST.st_node{}} <> s, out, Equal.sym(Scope(), ST.svar{x, ST.st_node{}} <> s, u, ok_inj(Scope(), ST.svar{x, ST.st_node{}} <> s, u, hu)), hb)), {==}}
-    case Some{t}:
+    case Some{+t}:
       match mode:
         case SEM.smode_match{}:
           pick_ok_k(Scope(), ST.holds_node(t), R.eval_ok{s}, SEM.serr("VariableTypeConflict"), u, SV.Rule<SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}>, hu, hc => ha =>
@@ -96,7 +96,7 @@ def node_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +x: String, +d: Bool
             pick_ok_k(Scope(), ST.holds_node(t), R.eval_ok{s}, SEM.serr("VariableTypeConflict"), u, SV.Rule<SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}>, hu2, hc => ha =>
               SV.NodeLinked{s, x, d, one, t, rest, l, out, hf, hd, hc, ih(s, out, at_k(Scope(), Scope(), z => SEM.bind_go(rest, SEM.smode_create{}, z, l), u, s, out, Equal.sym(Scope(), s, u, ok_inj(Scope(), s, u, ha)), hb)), {==}}))
 
-def rel_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +v: Bool, lf: Bool, +x: String, +s: Scope(), -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(), -u: Scope(),
+def rel_sound(found: Maybe<&2, ST.SType>, +mode: SEM.SMode, +v: Bool, lf: Bool, +x: String, +s: Scope(), +rest: List<&2, SEM.SBind>, +l: List<&2, String>, +out: Scope(), +u: Scope(),
   hf: {ST.scope_get(x, s) == found : Maybe<&2, ST.SType>},
   hl: {List.contains(~String, ~String.eq, l, x) == lf : Bool},
   hu: {SEM.bind_rel(found, mode, x, v, lf, s) == R.eval_ok{u} : R.CypherEval<Scope()>},
@@ -106,7 +106,7 @@ def rel_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +v: Bool, lf: Bool, +
   match found:
     case None{}:
       SV.RelNew{s, mode, x, v, rest, l, out, hf, ih(ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, out, at_k(Scope(), Scope(), z => SEM.bind_go(rest, mode, z, x <> l), u, ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, out, Equal.sym(Scope(), ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, u, ok_inj(Scope(), ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, u, hu)), hb)), {==}}
-    case Some{t}:
+    case Some{+t}:
       match mode:
         case SEM.smode_match{}:
           match v:
@@ -123,7 +123,7 @@ def rel_sound(found: Maybe<&2, ST.SType>, mode: SEM.SMode, +v: Bool, lf: Bool, +
         case SEM.smode_create{}:
           no_err(Scope(), SV.Rule<SV.binds{s, SEM.smode_create{}, SEM.sb_rel{x, v} <> rest, l, out}>, SEM.serr("VariableAlreadyBound"), u, hu)
 
-def path_sound(found: Maybe<&2, ST.SType>, +mode: SEM.SMode, +x: String, +s: Scope(), -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(), -u: Scope(),
+def path_sound(found: Maybe<&2, ST.SType>, +mode: SEM.SMode, +x: String, +s: Scope(), +rest: List<&2, SEM.SBind>, +l: List<&2, String>, +out: Scope(), +u: Scope(),
   hf: {ST.scope_get(x, s) == found : Maybe<&2, ST.SType>},
   hu: {SEM.bind_path(x, found, s) == R.eval_ok{u} : R.CypherEval<Scope()>},
   hb: {SEM.bind_go(rest, mode, u, l) == R.eval_ok{out} : R.CypherEval<Scope()>},
@@ -135,7 +135,7 @@ def path_sound(found: Maybe<&2, ST.SType>, +mode: SEM.SMode, +x: String, +s: Sco
     case Some{t}:
       no_err(Scope(), SV.Rule<SV.binds{s, mode, SEM.sb_path{x} <> rest, l, out}>, SEM.serr("VariableAlreadyBound"), u, hu)
 
-def binds_sound(items: List<&2, SEM.SBind>, +mode: SEM.SMode, +s: Scope(), +l: List<&2, String>, -out: Scope(), h: {SEM.bind_go(items, mode, s, l) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.binds{s, mode, items, l, out}>:
+def binds_sound(items: List<&2, SEM.SBind>, +mode: SEM.SMode, +s: Scope(), +l: List<&2, String>, +out: Scope(), h: {SEM.bind_go(items, mode, s, l) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.binds{s, mode, items, l, out}>:
   match items:
     case Nil{}:
       SV.BindEnd{s, mode, l, Equal.cong(Scope(), SV.Judgment, z => SV.binds{s, mode, Nil{}, l, z}, out, s, Equal.sym(Scope(), s, out, ok_inj(Scope(), s, out, h)))}
@@ -204,7 +204,7 @@ def none_has(+x: String, s: Scope(), h: {ST.scope_get(x, s) == None{} : Maybe<&2
 
 # --- WHERE, and an answer whose value is dropped ------------------------------------------------
 
-def where_sound(+s: Scope(), m: Maybe<&2, A.CypherExpr>, t: ST.SType, h: {SEM.where_check(s, m) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Where(s, m):
+def where_sound(+s: Scope(), m: Maybe<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.where_check(s, m) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Where(s, m):
   match m:
     case None{}:
       Unit{}
@@ -307,7 +307,7 @@ def creat_complete(rels: List<&2, A.CypherRelationshipPattern>, +d: Bool, h: {SV
 
 # --- DELETE ---------------------------------------------------------------------------------------
 
-def deletes_sound(+s: Scope(), es: List<&2, A.CypherExpr>, t: ST.SType, h: {SEM.delete_check(s, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.deletes{s, es}>:
+def deletes_sound(+s: Scope(), es: List<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.delete_check(s, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.deletes{s, es}>:
   match es:
     case Nil{}:
       SV.DeleteEnd{s, {==}}
@@ -334,7 +334,7 @@ def is_foreach(u: A.CypherUpdatingClause) -> Bool:
       False{}
 
 # an update that is no FOREACH, accepted
-def one_sound(+s: Scope(), u: A.CypherUpdatingClause, +out: Scope(), nf: {is_foreach(u) == False{} : Bool}, h: {SEM.su_one(s, u) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.update{s, u, out}>:
+def one_sound(+s: Scope(), +u: A.CypherUpdatingClause, +out: Scope(), nf: {is_foreach(u) == False{} : Bool}, h: {SEM.su_one(s, u) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.update{s, u, out}>:
   match u:
     case A.clause_create{+p}:
       create_k(s, True{}, p, out, SV.Rule<SV.update{s, A.clause_create{p}, out}>, h, t => e1 => hc => e2 =>
@@ -409,7 +409,7 @@ def columns_sound(+s: Scope(), items: List<&2, A.CypherReturnItem>, +cols: Scope
     case +item <> +rest:
       columns_go(SEM.item_is_star(item), s, item, rest, cols, {==}, h, more => hm => columns_sound(s, rest, more, hm))
 
-def orders_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, +keys: List<&2, String>, +g: Bool, es: List<&2, A.CypherExpr>, t: ST.SType, h: {SEM.order_check(s, pairs, keys, g, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.orders{s, pairs, keys, g, es}>:
+def orders_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, +keys: List<&2, String>, +g: Bool, es: List<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.order_check(s, pairs, keys, g, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.orders{s, pairs, keys, g, es}>:
   match es:
     case Nil{}:
       SV.OrdersEnd{s, pairs, keys, g, {==}}
@@ -419,14 +419,14 @@ def orders_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, +keys: List<&2, Strin
           pick_ok_k(ST.SType, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, rest), SEM.serr("AmbiguousAggregationExpression"), t, SV.Rule<SV.orders{s, pairs, keys, g, e <> rest}>, h3, hg => h4 =>
             SV.OrderOne{s, pairs, keys, g, e, rest, u, h1, SL.check_sound(SEM.rewrite_projected(e, pairs, True{}), s, SV.agg_flag(g), u, hu), hg, orders_sound(s, pairs, keys, g, rest, t, h4), {==}})))
 
-def pwhere_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, w: Maybe<&2, A.CypherExpr>, t: ST.SType, h: {SEM.projection_where_check(s, pairs, w) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Where(s, SV.where_of(pairs, w)):
+def pwhere_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, w: Maybe<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.projection_where_check(s, pairs, w) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Where(s, SV.where_of(pairs, w)):
   match w:
     case None{}:
       Unit{}
     case Some{e}:
       where_sound(s, Some{SEM.rewrite_projected(e, pairs, True{})}, t, h)
 
-def count_sound(m: Maybe<&2, A.CypherExpr>, -t: ST.SType, h: {SEM.count_expr_check(m) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> {SV.count_ok(m) == True{} : Bool}:
+def count_sound(m: Maybe<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.count_expr_check(m) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> {SV.count_ok(m) == True{} : Bool}:
   %Equal.sym(R.CypherEval<ST.SType>, SEM.count_expr_check(m), R.eval_ok{t}, h) : {SV.is_ok(_) == True{} : Bool}
   {==}
 
@@ -479,7 +479,7 @@ def proj_sound(+s: Scope(), pr: A.CypherProjection, +is_with: Bool, +out: Scope(
             out_eq(z => SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, z}, SV.after(SEM.items_have_star(items), s, cols), out, ho,
               SV.Project{s, distinct, items, w, order, skip, limit, is_with, cols, h0, columns_sound(s, items, cols, hc), ha, e2, hk, hl, e3, hu, hd, {==}}))))
 
-def args_sound(es: List<&2, A.CypherExpr>, types: List<&2, String>, +s: Scope(), t: ST.SType, h: {SEM.call_args_check(es, types, s) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.args{s, es, types}>:
+def args_sound(es: List<&2, A.CypherExpr>, types: List<&2, String>, +s: Scope(), +t: ST.SType, h: {SEM.call_args_check(es, types, s) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.args{s, es, types}>:
   match es:
     case Nil{}:
       SV.ArgsEnd{s, types, {==}}
@@ -493,7 +493,7 @@ def args_sound(es: List<&2, A.CypherExpr>, types: List<&2, String>, +s: Scope(),
             pick_ok_k(ST.SType, SEM.type_accepts(d, u), SEM.call_args_check(rest, ds, s), SEM.serr("InvalidArgumentType"), t, SV.Rule<SV.args{s, e <> rest, d <> ds}>, hr, ha => hr2 =>
               SV.ArgDeclared{s, e, rest, d, ds, u, SL.check_sound(e, s, ST.sagg_forbidden{}, u, hu), ha, args_sound(rest, ds, s, t, hr2), {==}}))
 
-def arguments_go(c: Bool, +params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, t: ST.SType,
+def arguments_go(c: Bool, +params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, +t: ST.SType,
   hc: {SEM.args_implicit(es) == c : Bool},
   h: {Bool.pick(R.CypherEval<ST.SType>, c, Bool.pick(R.CypherEval<ST.SType>, SEM.names_missing(ins, params), R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}}, R.eval_ok{ST.st_any{}}), Bool.pick(R.CypherEval<ST.SType>, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), R.eval_error{SEM.serr("InvalidNumberOfArguments")})) == R.eval_ok{t} : R.CypherEval<ST.SType>}
 ) -> SV.Rule<SV.arguments{params, s, ins, types, es}>:
@@ -505,10 +505,10 @@ def arguments_go(c: Bool, +params: List<&2, String>, +s: Scope(), +ins: List<&2,
       pick_ok_k(ST.SType, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), SEM.serr("InvalidNumberOfArguments"), t, SV.Rule<SV.arguments{params, s, ins, types, es}>, h, hl => hr =>
         SV.Explicit{params, s, ins, types, es, hc, hl, args_sound(es, types, s, t, hr), {==}})
 
-def arguments_sound(+params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, t: ST.SType, h: {SEM.call_arguments_check(params, s, ins, types, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.arguments{params, s, ins, types, es}>:
+def arguments_sound(+params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, +t: ST.SType, h: {SEM.call_arguments_check(params, s, ins, types, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.arguments{params, s, ins, types, es}>:
   arguments_go(SEM.args_implicit(es), params, s, ins, types, es, t, {==}, h)
 
-def found_sound(found: Maybe<&2, PE.CypherProcedure>, -n: Nat, +params: List<&2, String>, -procs: List<&2, PE.CypherProcedure>, +standalone: Bool, +s: Scope(), +ns: Maybe<&2, String>, +name: String, +es: List<&2, A.CypherExpr>, +yields: List<&2, A.CypherYieldItem>, +w: Maybe<&2, A.CypherExpr>, +out: Scope(),
+def found_sound(found: Maybe<&2, PE.CypherProcedure>, -n: Nat, +params: List<&2, String>, +procs: List<&2, PE.CypherProcedure>, +standalone: Bool, +s: Scope(), +ns: Maybe<&2, String>, +name: String, +es: List<&2, A.CypherExpr>, +yields: List<&2, A.CypherYieldItem>, +w: Maybe<&2, A.CypherExpr>, +out: Scope(),
   hf: {PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs) == found : Maybe<&2, PE.CypherProcedure>},
   hm: {Bool.or(standalone, Bool.not(SV.implicit(es))) == True{} : Bool},
   hy: {Bool.or(standalone, Bool.not(SV.yields_all(yields))) == True{} : Bool},
@@ -575,6 +575,66 @@ def clause_sound(~hook: Hook(), -n: Nat, hs: HookSound(hook, n), +ctx: SEM.SCtx,
       hs(ctx, s, tokens, out, h)
     case A.clause_updating{+u}:
       SV.Updating{n, ctx, s, u, out, updates_sound([u], s, out, h), {==}}
+
+# --- Completeness: composing accepted parts ----------------------------------------------------
+
+def rbind_c(X: Data, Y: Data, -r: R.CypherEval<X>, -f: X -> R.CypherEval<Y>, -u: X, -out: Y, hr: {r == R.eval_ok{u} : R.CypherEval<X>}, hf: {f(u) == R.eval_ok{out} : R.CypherEval<Y>}) -> {SEM.rbind(X, Y, r, f) == R.eval_ok{out} : R.CypherEval<Y>}:
+  %Equal.sym(R.CypherEval<X>, r, R.eval_ok{u}, hr) : {SEM.rbind(X, Y, _, f) == R.eval_ok{out} : R.CypherEval<Y>}
+  hf
+
+def sbind_c(-r: R.CypherEval<ST.SType>, -f: ST.SType -> R.CypherEval<ST.SType>, -u: ST.SType, -out: ST.SType, hr: {r == R.eval_ok{u} : R.CypherEval<ST.SType>}, hf: {f(u) == R.eval_ok{out} : R.CypherEval<ST.SType>}) -> {SEM.sbind(r, f) == R.eval_ok{out} : R.CypherEval<ST.SType>}:
+  %Equal.sym(R.CypherEval<ST.SType>, r, R.eval_ok{u}, hr) : {SEM.sbind(_, f) == R.eval_ok{out} : R.CypherEval<ST.SType>}
+  hf
+
+def pick_c(X: Data, -c: Bool, -a: R.CypherEval<X>, -b: R.CypherEval<X>, -out: X, hc: {c == True{} : Bool}, ha: {a == R.eval_ok{out} : R.CypherEval<X>}) -> {Bool.pick(R.CypherEval<X>, c, a, b) == R.eval_ok{out} : R.CypherEval<X>}:
+  %Equal.sym(Bool, c, True{}, hc) : {Bool.pick(R.CypherEval<X>, _, a, b) == R.eval_ok{out} : R.CypherEval<X>}
+  ha
+
+def pick_cf(X: Data, -c: Bool, -a: R.CypherEval<X>, -b: R.CypherEval<X>, -out: X, hc: {c == False{} : Bool}, hb: {b == R.eval_ok{out} : R.CypherEval<X>}) -> {Bool.pick(R.CypherEval<X>, c, a, b) == R.eval_ok{out} : R.CypherEval<X>}:
+  %Equal.sym(Bool, c, False{}, hc) : {Bool.pick(R.CypherEval<X>, _, a, b) == R.eval_ok{out} : R.CypherEval<X>}
+  hb
+
+# f at b is ok, a is b: f at a is
+def at_c(A: Data, X: Data, -f: A -> R.CypherEval<X>, -a: A, -b: A, -out: X, ha: {a == b : A}, h: {f(b) == R.eval_ok{out} : R.CypherEval<X>}) -> {f(a) == R.eval_ok{out} : R.CypherEval<X>}:
+  %Equal.sym(A, a, b, ha) : {f(_) == R.eval_ok{out} : R.CypherEval<X>}
+  h
+
+def count_k(r: R.CypherEval<ST.SType>, -P: Type, h: {SV.is_ok(r) == True{} : Bool}, k: @t: ST.SType -> @hr: {r == R.eval_ok{t} : R.CypherEval<ST.SType>} -> P) -> P:
+  match r:
+    case R.eval_ok{t}:
+      k(t, {==})
+    case R.eval_error{e}:
+      ft(P, h)
+
+def pwhere_complete(+s: Scope(), +pairs: List<&2, SEM.SPair>, w: Maybe<&2, A.CypherExpr>, d: SV.Where(s, SV.where_of(pairs, w))) -> {SEM.projection_where_check(s, pairs, w) == R.eval_ok{ST.st_bool{}} : R.CypherEval<ST.SType>}:
+  match w:
+    case None{}:
+      {==}
+    case Some{e}:
+      where_complete(s, Some{SEM.rewrite_projected(e, pairs, True{})}, d)
+
+def pred(n: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n+m:
+      m
+
+def succ_inj(-m: Nat, -k: Nat, h: {1n+m == 1n+k : Nat}) -> {m == k : Nat}:
+  Equal.cong(Nat, Nat, pred, 1n+m, 1n+k, h)
+
+def is_succ(n: Nat) -> Type:
+  match n:
+    case 0n:
+      Empty
+    case 1n+m:
+      Unit
+
+def succ_zero(-P: Type, -m: Nat, h: {1n+m == 0n : Nat}) -> P:
+  Empty.absurd(P, (%h : is_succ(_); Unit{}))
+
+def Cols() -> Data:
+  Maybe<&2, List<&2, String>>
 
 # --- Generated by tools/spec_valid_proof_gen.py from here on (do not edit below) ---
 
@@ -856,9 +916,6 @@ def clauses_sound_5(cs: List<&2, A.CypherQueryClause>, +ctx: SEM.SCtx, +s: Scope
 
 # --- the top: queries --------------------------------------------------------------------------
 
-def Cols() -> Data:
-  Maybe<&2, List<&2, String>>
-
 def single_sound(+cs: List<&2, A.CypherQueryClause>, pr: Maybe<&2, A.CypherProjection>, +ctx: SEM.SCtx, +cols: Cols(), h: {SEM.sq_single(~SEM.sem_sub_5, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}) -> SV.Rule<SV.single{5n, ctx, cs, pr, cols}>:
   match pr:
     case None{}:
@@ -871,7 +928,7 @@ def single_sound(+cs: List<&2, A.CypherQueryClause>, pr: Maybe<&2, A.CypherProje
           jeq(Cols(), z => SV.single{5n, ctx, cs, Some{p}, z}, SV.columns_of(SEM.projection_has_star(p), post), cols, ok_inj(Cols(), SV.columns_of(SEM.projection_has_star(p), post), cols, he),
             SV.SingleReturns{5n, ctx, cs, p, s1, post, clauses_sound_5(cs, ctx, Nil{}, s1, hc), proj_sound(s1, p, False{}, post, hx), {==}})))
 
-def union_sound(qs: List<&2, A.CypherQuery>, +ctx: SEM.SCtx, +prev: Cols(), x: Cols(), h: {SEM.sq_union(~SEM.sem_sub_5, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.union{5n, ctx, qs, prev}>:
+def union_sound(qs: List<&2, A.CypherQuery>, +ctx: SEM.SCtx, +prev: Cols(), +x: Cols(), h: {SEM.sq_union(~SEM.sem_sub_5, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.union{5n, ctx, qs, prev}>:
   match qs:
     case Nil{}:
       SV.UnionEnd{5n, ctx, prev, {==}}
@@ -882,7 +939,7 @@ def union_sound(qs: List<&2, A.CypherQuery>, +ctx: SEM.SCtx, +prev: Cols(), x: C
     case A.query_union{qs2, all} <> rest:
       no_err(Cols(), SV.Rule<SV.union{5n, ctx, A.query_union{qs2, all} <> rest, prev}>, SEM.serr("InvalidClauseComposition"), x, h)
 
-def query_sound(q: A.CypherQuery, +ctx: SEM.SCtx, x: Cols(), h: {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.query{5n, ctx, q}>:
+def query_sound(q: A.CypherQuery, +ctx: SEM.SCtx, +x: Cols(), h: {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.query{5n, ctx, q}>:
   match q:
     case A.query_single{+cs, +pr}:
       SV.QuerySingle{5n, ctx, cs, pr, x, single_sound(cs, pr, ctx, x, h), {==}}
