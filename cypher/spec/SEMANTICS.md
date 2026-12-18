@@ -115,8 +115,9 @@ once the row is complete. `Spec.bend` states what the matches are, and
 A property map value or inline WHERE that holds a pattern (`exists(...)`) is
 tested, in a MATCH clause, in the clause's WHERE (PatternEval.lift_conditions),
 and inside a pattern predicate or comprehension in the same way
-(PatternExprEval.pattern_rows), one level deep (a pattern in the conditions of
-that pattern is unsupported). The law assumes every
+(PatternExprEval.pattern_rows), one level deep: a pattern in the conditions
+of that pattern is unsupported (each level is one more copy of the evaluator
+in compiled code, and two go over the TCK's build limit). The law assumes every
 test of the pattern has a meaning (`SpecLaws.Decided`): where Formal.bend leaves
 a test undefined (two points compared, rand(), ...), no source says whether a
 row passes it.

@@ -14,9 +14,11 @@ import ./PatternExprEval.bend as PX
 # evaluated by the projection, over rows: here a is sagg_forbidden.) The
 # subquery runner may fail only as may_fail allows.
 #
-# OPEN. SpecStaticTest.bend finds no expression it fails on (it found two
+# OPEN, and FALSE today: SpecStaticTest.bend finds 224 expressions it fails on,
+# all a pattern two levels deep in patterns' conditions (unsupported_pattern;
+# PatternExprEval.pattern_rows answers one level, as in MATCH). It found two
 # kinds before: a pattern inside another pattern's property map or inline
-# WHERE, now evaluated as in MATCH, PatternExprEval.pattern_rows; and a
+# WHERE, now evaluated as in MATCH; and a
 # property map naming a node bound later in the pattern, now read once the row
 # has it, PatternEval.check_ready).
 law safe:
