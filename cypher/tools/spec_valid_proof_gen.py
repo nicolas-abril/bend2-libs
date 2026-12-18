@@ -66,9 +66,6 @@ def hook_sound_@K1@(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>,
 TOP = r'''
 # --- the top: queries --------------------------------------------------------------------------
 
-def Cols() -> Data:
-  Maybe<&2, List<&2, String>>
-
 def single_sound(+cs: List<&2, A.CypherQueryClause>, pr: Maybe<&2, A.CypherProjection>, +ctx: SEM.SCtx, +cols: Cols(), h: {SEM.sq_single(~SEM.sem_sub_5, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}) -> SV.Rule<SV.single{5n, ctx, cs, pr, cols}>:
   match pr:
     case None{}:
@@ -92,7 +89,7 @@ def union_sound(qs: List<&2, A.CypherQuery>, +ctx: SEM.SCtx, +prev: Cols(), x: C
     case A.query_union{qs2, all} <> rest:
       no_err(Cols(), SV.Rule<SV.union{5n, ctx, A.query_union{qs2, all} <> rest, prev}>, SEM.serr("InvalidClauseComposition"), x, h)
 
-def query_sound(q: A.CypherQuery, +ctx: SEM.SCtx, x: Cols(), h: {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.query{5n, ctx, q}>:
+def query_sound(q: A.CypherQuery, +ctx: SEM.SCtx, +x: Cols(), h: {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.query{5n, ctx, q}>:
   match q:
     case A.query_single{+cs, +pr}:
       SV.QuerySingle{5n, ctx, cs, pr, x, single_sound(cs, pr, ctx, x, h), {==}}
@@ -105,6 +102,92 @@ def L.check_sound(q, params, procedures, b, h):
       (he, query_sound(q, SV.ctx_of(q, SEM.binding_names(params), procedures), x, hq))))
 '''
 
+
+def rule_constructors():
+    s = open(os.path.join(os.path.dirname(HERE), 'SpecValid.bend')).read()
+    a = s.index('type Rule<-j: Judgment> is Data:'); b = s.index('\ndef ', a)
+    out = []
+    for name, fields in re.findall(r'\n  (\w+)\{\n(.*?)\n  \}', s[a:b], re.S):
+        names = re.findall(r'(?:^\s+|,\s+)-?(\w+):\s', fields, re.M)
+        rhs = re.search(r'of: \{j == (.*) : Judgment\}', fields).group(1)
+        rhs = re.sub(r'^(\w+)\{', r'SV.\1{', rhs)
+        rhs = re.sub(r'\b(after|yielded|columns_of)\(', r'SV.\1(', rhs)
+        out.append((name, names, rhs))
+    return out
+
+def case(name, names, rhs, met, body):
+    used = lambda f: len(re.findall(r'\b%s\b' % f, body))
+    binds = ', '.join(('+' + f) if used(f) > 1 and f not in ('n', 'm') else f for f in names)
+    return ('    case SV.%s{%s}:\n      %%Equal.sym(SV.Judgment, j, %s, of) : %s(_)\n      %s\n'
+            % (name, binds, rhs, met, body.strip().replace('\n', '\n      ')))
+
+def complete_fn(fname, met, bodies, header):
+    out = [header, 'def %s(-j: SV.Judgment, d: SV.Rule<j>) -> %s(j):\n  match d:\n' % (fname, met)]
+    for name, names, rhs in rule_constructors():
+        out.append(case(name, names, rhs, met, bodies.get(name, 'Unit{}')))
+    return ''.join(out)
+
+MET1 = r"""
+# --- Completeness, without subqueries ------------------------------------------------------------
+# what a derivation says the check answers
+
+def Met1(j: SV.Judgment) -> Type:
+  match j:
+    case SV.binds{s, m, items, l, out}:
+      {SEM.bind_go(items, m, s, l) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.deletes{s, es}:
+      {SEM.delete_check(s, es) == R.eval_ok{ST.st_any{}} : R.CypherEval<ST.SType>}
+    case SV.columns{s, items, cols}:
+      {SEM.items_svars(s, items) == R.eval_ok{cols} : R.CypherEval<Scope()>}
+    case SV.orders{s, pairs, keys, g, es}:
+      {SEM.order_check(s, pairs, keys, g, es) == R.eval_ok{ST.st_any{}} : R.CypherEval<ST.SType>}
+    case SV.projection{s, pr, w, out}:
+      {SEM.sproj(s, pr, w) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.args{s, es, types}:
+      {SEM.call_args_check(es, types, s) == R.eval_ok{ST.st_any{}} : R.CypherEval<ST.SType>}
+    case SV.arguments{params, s, ins, types, es}:
+      {SEM.call_arguments_check(params, s, ins, types, es) == R.eval_ok{ST.st_any{}} : R.CypherEval<ST.SType>}
+    # an update, then the updates after it
+    case SV.update{s, u, out}:
+      @rest: List<&2, A.CypherUpdatingClause> -> @out2: Scope() -> @hr: {SEM.su_updates(rest, out) == R.eval_ok{out2} : R.CypherEval<Scope()>} -> {SEM.su_updates(u <> rest, s) == R.eval_ok{out2} : R.CypherEval<Scope()>}
+    case SV.updates{s, us, out}:
+      {SEM.su_updates(us, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case _:
+      Unit
+"""
+
+BODIES1 = {
+ 'BindEnd': '{==}',
+ 'NodeNew': 'rbind_c(Scope(), Scope(), SEM.bind_node(ST.scope_get(x, s), m, x, d, one, s), next => SEM.bind_go(rest, m, next, l), ST.svar{x, ST.st_node{}} <> s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_node(z, m, x, d, one, s), ST.scope_get(x, s), None{}, ST.svar{x, ST.st_node{}} <> s, h, {==}), complete1(SV.binds{ST.svar{x, ST.st_node{}} <> s, m, rest, l, out}, e))',
+ 'NodeMatched': 'rbind_c(Scope(), Scope(), SEM.bind_node(ST.scope_get(x, s), SEM.smode_match{}, x, d, one, s), next => SEM.bind_go(rest, SEM.smode_match{}, next, l), s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_node(z, SEM.smode_match{}, x, d, one, s), ST.scope_get(x, s), Some{t}, s, h, pick_c(Scope(), ST.holds_node(t), R.eval_ok{s}, R.eval_error{SEM.serr("VariableTypeConflict")}, s, hk, {==})), complete1(SV.binds{s, SEM.smode_match{}, rest, l, out}, e))',
+ 'NodeLinked': 'rbind_c(Scope(), Scope(), SEM.bind_node(ST.scope_get(x, s), SEM.smode_create{}, x, d, one, s), next => SEM.bind_go(rest, SEM.smode_create{}, next, l), s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_node(z, SEM.smode_create{}, x, d, one, s), ST.scope_get(x, s), Some{t}, s, h, pick_cf(Scope(), Bool.or(d, one), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.bind_existing(ST.holds_node(t), s), s, hd, pick_c(Scope(), ST.holds_node(t), R.eval_ok{s}, R.eval_error{SEM.serr("VariableTypeConflict")}, s, hk, {==}))), complete1(SV.binds{s, SEM.smode_create{}, rest, l, out}, e))',
+ 'RelNew': 'rbind_c(Scope(), Scope(), SEM.bind_rel(ST.scope_get(x, s), m, x, v, List.contains(~String, ~String.eq, l, x), s), next => SEM.bind_go(rest, m, next, x <> l), ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_rel(z, m, x, v, List.contains(~String, ~String.eq, l, x), s), ST.scope_get(x, s), None{}, ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, h, {==}), complete1(SV.binds{ST.svar{x, Bool.pick(ST.SType, v, ST.st_list{ST.st_rel{}}, ST.st_rel{})} <> s, m, rest, x <> l, out}, e))',
+ 'RelMatched': 'rbind_c(Scope(), Scope(), SEM.bind_rel(ST.scope_get(x, s), SEM.smode_match{}, x, False{}, List.contains(~String, ~String.eq, l, x), s), next => SEM.bind_go(rest, SEM.smode_match{}, next, x <> l), s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_rel(z, SEM.smode_match{}, x, False{}, List.contains(~String, ~String.eq, l, x), s), ST.scope_get(x, s), Some{t}, s, h, pick_cf(Scope(), List.contains(~String, ~String.eq, l, x), R.eval_error{SEM.serr("RelationshipUniquenessViolation")}, SEM.bind_existing(ST.holds_rel(t), s), s, hl, pick_c(Scope(), ST.holds_rel(t), R.eval_ok{s}, R.eval_error{SEM.serr("VariableTypeConflict")}, s, hk, {==}))), complete1(SV.binds{s, SEM.smode_match{}, rest, x <> l, out}, e))',
+ 'RelsMatched': 'rbind_c(Scope(), Scope(), SEM.bind_rel(ST.scope_get(x, s), SEM.smode_match{}, x, True{}, List.contains(~String, ~String.eq, l, x), s), next => SEM.bind_go(rest, SEM.smode_match{}, next, x <> l), s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_rel(z, SEM.smode_match{}, x, True{}, List.contains(~String, ~String.eq, l, x), s), ST.scope_get(x, s), Some{t}, s, h, pick_c(Scope(), ST.holds_rels(t), R.eval_ok{s}, R.eval_error{SEM.serr("VariableTypeConflict")}, s, hk, {==})), complete1(SV.binds{s, SEM.smode_match{}, rest, x <> l, out}, e))',
+ 'PathNew': 'rbind_c(Scope(), Scope(), SEM.bind_path(x, ST.scope_get(x, s), s), next => SEM.bind_go(rest, m, next, l), ST.svar{x, ST.st_path{}} <> s, out, at_c(Maybe<&2, ST.SType>, Scope(), z => SEM.bind_path(x, z, s), ST.scope_get(x, s), None{}, ST.svar{x, ST.st_path{}} <> s, h, {==}), complete1(SV.binds{ST.svar{x, ST.st_path{}} <> s, m, rest, l, out}, e))',
+ 'DeleteEnd': '{==}',
+ 'DeleteOne': 'sbind_c(SEM.sx_value(s, ST.sagg_forbidden{}, e), t1 => SEM.sbind(SEM.delete_type(t1), t2 => SEM.delete_check(s, es)), t, ST.st_any{}, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), sbind_c(SEM.delete_type(t), t2 => SEM.delete_check(s, es), t, ST.st_any{}, pick_c(ST.SType, ST.deletable(t), R.eval_ok{t}, R.eval_error{SEM.serr("InvalidArgumentType")}, t, h, {==}), complete1(SV.deletes{s, es}, e2)))',
+ 'ColumnsEnd': '{==}',
+ 'ColumnStar': 'rbind_c(Scope(), Scope(), SEM.item_svar(SEM.item_is_star(item), s, item), head => SEM.rbind(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, head, more)}), Nil{}, cols, at_c(Bool, Scope(), z => SEM.item_svar(z, s, item), SEM.item_is_star(item), True{}, Nil{}, h, {==}), rbind_c(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, Nil{}, more)}, cols, cols, complete1(SV.columns{s, rest, cols}, e), {==}))',
+ 'ColumnOf': 'rbind_c(Scope(), Scope(), SEM.item_svar(SEM.item_is_star(item), s, item), head => SEM.rbind(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, head, more)}), [ST.svar{SEM.item_column(item), t}], ST.svar{SEM.item_column(item), t} <> cols, at_c(Bool, Scope(), z => SEM.item_svar(z, s, item), SEM.item_is_star(item), False{}, [ST.svar{SEM.item_column(item), t}], h, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_allowed{}, SEM.item_expr(item)), t2 => R.eval_ok{[ST.svar{SEM.item_column(item), t2}]}, t, [ST.svar{SEM.item_column(item), t}], SL.check_complete(SEM.item_expr(item), s, ST.sagg_allowed{}, t, e1), {==})), rbind_c(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, [ST.svar{SEM.item_column(item), t}], more)}, cols, ST.svar{SEM.item_column(item), t} <> cols, complete1(SV.columns{s, rest, cols}, e2), {==}))',
+ 'OrdersEnd': '{==}',
+ 'OrderOne': 'pick_cf(ST.SType, Bool.and(Bool.not(g), SEM.expr_has_aggregate(e)), R.eval_error{SEM.serr("InvalidAggregation")}, SEM.sbind(SEM.sx_value(s, SV.agg_flag(g), SEM.rewrite_projected(e, pairs, True{})), t1 => Bool.pick(R.CypherEval<ST.SType>, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, es), R.eval_error{SEM.serr("AmbiguousAggregationExpression")})), ST.st_any{}, h1, sbind_c(SEM.sx_value(s, SV.agg_flag(g), SEM.rewrite_projected(e, pairs, True{})), t1 => Bool.pick(R.CypherEval<ST.SType>, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, es), R.eval_error{SEM.serr("AmbiguousAggregationExpression")}), t, ST.st_any{}, SL.check_complete(SEM.rewrite_projected(e, pairs, True{}), s, SV.agg_flag(g), t, e1), pick_c(ST.SType, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, es), R.eval_error{SEM.serr("AmbiguousAggregationExpression")}, ST.st_any{}, h2, complete1(SV.orders{s, pairs, keys, g, es}, e2))))',
+ 'Project': 'pick_cf(Scope(), SV.star_of_nothing(is_with, items, s), R.eval_error{SEM.serr("NoVariablesInScope")}, SEM.rbind(Scope(), Scope(), SEM.items_svars(s, items), +projected => SEM.sproj_after(s, items, distinct, where_expr, order, skip, limit, is_with, SEM.items_have_aggregate(items), SV.after(SEM.items_have_star(items), s, projected))), SV.after(SEM.items_have_star(items), s, cols), h0, rbind_c(Scope(), Scope(), SEM.items_svars(s, items), +projected => SEM.sproj_after(s, items, distinct, where_expr, order, skip, limit, is_with, SEM.items_have_aggregate(items), SV.after(SEM.items_have_star(items), s, projected)), cols, SV.after(SEM.items_have_star(items), s, cols), complete1(SV.columns{s, items, cols}, e1), after_complete(s, items, distinct, where_expr, order, skip, limit, is_with, SV.after(SEM.items_have_star(items), s, cols), h1, complete1(SV.orders{SV.visible(SEM.items_have_aggregate(items), distinct, SV.after(SEM.items_have_star(items), s, cols), s), SEM.item_pairs(items), List.append(&2, String, SEM.grouping_keys(items), SEM.scope_names(SV.after(SEM.items_have_star(items), s, cols))), SEM.items_have_aggregate(items), SEM.order_exprs(order)}, e2), h2, h3, e3, h4, h5)))',
+ 'ArgsEnd': '{==}',
+ 'ArgUndeclared': 'sbind_c(SEM.sx_value(s, ST.sagg_forbidden{}, e), t1 => SEM.call_args_check(es, Nil{}, s), t, ST.st_any{}, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), complete1(SV.args{s, es, Nil{}}, e2))',
+ 'ArgDeclared': 'sbind_c(SEM.sx_value(s, ST.sagg_forbidden{}, e), t1 => Bool.pick(R.CypherEval<ST.SType>, SEM.type_accepts(d, t1), SEM.call_args_check(es, ds, s), R.eval_error{SEM.serr("InvalidArgumentType")}), t, ST.st_any{}, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_c(ST.SType, SEM.type_accepts(d, t), SEM.call_args_check(es, ds, s), R.eval_error{SEM.serr("InvalidArgumentType")}, ST.st_any{}, h, complete1(SV.args{s, es, ds}, e2)))',
+ 'Implicit': 'at_c(Bool, ST.SType, z => Bool.pick(R.CypherEval<ST.SType>, z, Bool.pick(R.CypherEval<ST.SType>, SEM.names_missing(ins, params), R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}}, R.eval_ok{ST.st_any{}}), Bool.pick(R.CypherEval<ST.SType>, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), R.eval_error{SEM.serr("InvalidNumberOfArguments")})), SEM.args_implicit(es), True{}, ST.st_any{}, hi, pick_cf(ST.SType, SEM.names_missing(ins, params), R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}}, R.eval_ok{ST.st_any{}}, ST.st_any{}, h, {==}))',
+ 'Explicit': 'at_c(Bool, ST.SType, z => Bool.pick(R.CypherEval<ST.SType>, z, Bool.pick(R.CypherEval<ST.SType>, SEM.names_missing(ins, params), R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}}, R.eval_ok{ST.st_any{}}), Bool.pick(R.CypherEval<ST.SType>, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), R.eval_error{SEM.serr("InvalidNumberOfArguments")})), SEM.args_implicit(es), False{}, ST.st_any{}, hi, pick_c(ST.SType, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), R.eval_error{SEM.serr("InvalidNumberOfArguments")}, ST.st_any{}, h, complete1(SV.args{s, es, types}, e)))',
+ 'Create': 'rest => out2 => hr => rbind_c(Scope(), Scope(), SEM.su_one(s, A.clause_create{p}), next => SEM.su_updates(rest, next), out, out2, create_c(s, True{}, p, out, t, complete1(SV.binds{s, SEM.smode_create{}, SEM.pattern_binds(p), Nil{}, out}, e1), h, e2), hr)',
+ 'Merge': 'rest => out2 => hr => rbind_c(Scope(), Scope(), SEM.su_one(s, A.clause_merge{p, actions}), next => SEM.su_updates(rest, next), out, out2, rbind_c(Scope(), Scope(), SEM.sc_create(s, False{}, p), +next => SEM.after_type(SEM.sx_value(next, ST.sagg_forbidden{}, A.expr_list{SEM.merge_action_exprs(actions)}), next), out, out, create_c(s, False{}, p, out, t, complete1(SV.binds{s, SEM.smode_create{}, SEM.pattern_binds(p), Nil{}, out}, e1), h, e2), rbind_c(ST.SType, Scope(), SEM.sx_value(out, ST.sagg_forbidden{}, A.expr_list{SEM.merge_action_exprs(actions)}), t2 => R.eval_ok{out}, u, out, SL.check_complete(A.expr_list{SEM.merge_action_exprs(actions)}, out, ST.sagg_forbidden{}, u, e3), {==})), hr)',
+ 'Set': 'rest => out2 => hr => rbind_c(Scope(), Scope(), SEM.su_one(s, A.clause_set{items}), next => SEM.su_updates(rest, next), s, out2, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_list{SEM.set_item_exprs(items)}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_list{SEM.set_item_exprs(items)}, s, ST.sagg_forbidden{}, t, e), {==}), hr)',
+ 'Remove': 'rest => out2 => hr => rbind_c(Scope(), Scope(), SEM.su_one(s, A.clause_remove{items}), next => SEM.su_updates(rest, next), s, out2, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_list{SEM.remove_item_exprs(items)}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_list{SEM.remove_item_exprs(items)}, s, ST.sagg_forbidden{}, t, e), {==}), hr)',
+ 'Delete': 'rest => out2 => hr => rbind_c(Scope(), Scope(), SEM.su_one(s, A.clause_delete{detach, es}), next => SEM.su_updates(rest, next), s, out2, rbind_c(ST.SType, Scope(), SEM.delete_check(s, es), t2 => R.eval_ok{s}, ST.st_any{}, s, complete1(SV.deletes{s, es}, e), {==}), hr)',
+ 'Foreach': 'rest => out2 => hr => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), tl => SEM.rbind(Scope(), Scope(), SEM.su_updates(us, ST.svar{x, ST.st_elem(tl)} <> s), inside => SEM.su_updates(rest, s)), t, out2, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), rbind_c(Scope(), Scope(), SEM.su_updates(us, ST.svar{x, ST.st_elem(t)} <> s), inside => SEM.su_updates(rest, s), inner, out2, complete1(SV.updates{ST.svar{x, ST.st_elem(t)} <> s, us, inner}, e2), hr))',
+ 'UpdatesEnd': '{==}',
+ 'UpdatesMore': 'complete1(SV.update{s, u, s1}, e1)(us, out, complete1(SV.updates{s1, us, out}, e2))',
+}
+
 HOOK0 = r'''
 # --- depth 0: the check refuses every subquery ---------------------------------------------
 
@@ -116,7 +199,7 @@ def inst(t, k):
     return t.replace('@K1@', str(k + 1)).replace('@K@', str(k))
 
 def gen():
-    out = [HOOK0]
+    out = [complete_fn('complete1', 'Met1', BODIES1, MET1), HOOK0]
     for k in range(DEPTH):
         # hook k+1 needs clauses at depth k, which need hook k
         out.append(inst(SOUND, k))
