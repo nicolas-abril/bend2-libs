@@ -197,10 +197,17 @@ def asked(left: Nat, c: C.Cb, b: Bt, +st: Pl.PSt, +tot0: U32, +cf: Cf, +t16: Nat
     case 1n+l:
       SIn{Pw{c, b, st, tot0, cf, t16, Rq{spec, cs, p3, got, p, l}}}
 
+# a batch's regions: k, at most as many as the input has at cs, ceil(size /
+# cs), at least 1; so k cs <= size + cs and a batch's positions never wrap
+def nreg(+size: U32, +cs: U32, +k: U32) -> Nat:
+  +m = Nat.div(Nat.add(U32.to_nat(size), Nat.sub(U32.to_nat(cs), 1n)), U32.to_nat(cs))
+  Pl.clamp(U32.to_nat(k), 1n, Pl.clamp.lo(m, 1n, Nat.is_lt(m, 1n)))
+
 def go(b: Bt, s: Pl.Step, c: C.Cb, +cf: Cf, +t16: Nat, +tot0: U32) -> Sp:
   match b, s:
     case Bt{spec, p, p2, xs, fd, spec2, +p3, t}, Pl.Step{+bt, +st}:
-      asked(U32.to_nat(cf_k(cf)), c, Bt{spec, p, p2, xs, fd, spec2, p3, t}, st, tot0, cf, t16, Pl.Batch.spec(bt) && U32.is_lt(p3, cf_size(cf)), cs_of(t16, bt), p3, [], p3)
+      +cs = cs_of(t16, bt)
+      asked(nreg(cf_size(cf), cs, cf_k(cf)), c, Bt{spec, p, p2, xs, fd, spec2, p3, t}, st, tot0, cf, t16, Pl.Batch.spec(bt) && U32.is_lt(p3, cf_size(cf)), cs, p3, [], p3)
 
 # Exported: the read asked: its first byte and how many (0 from byte 0 for a
 # region past the input)
