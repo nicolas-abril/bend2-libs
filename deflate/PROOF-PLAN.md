@@ -1069,6 +1069,55 @@ is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
 
+xsd 25: S5's backward steps on the whole input's view (pushed c7b02fe,
+f1aa753, b25720c and the next commit; stock deflate gate 72-77 s).
+s5bk.bend: RT carried one step back, the step's bits given as zv(Pa) ==
+X ++ zv(Pa2): BU (k tokens of a Huffman block), BE (its last tokens and
+end of block: back to DH{fin}), BL (DH{True} from DE), BF / BD (fixed /
+dynamic header: DH{False} from DU with St.fixlit / the header's lit, dst;
+BH.u the shared part: the offset o = 8 Ez - |zv(Pa)|), BSH (stored
+header, LEN != 0: DS{slen, fin} after; the pad Pb is pad(o + 3) by PADR
+from o + 3 + |Pb| + 32 = 8 Pa2 (OF8, R8D8); okc's LEN check from
+val(bitsn16 slen) = slen), BSZ (LEN 0: DH{fin} after), BC / BCZ (a
+stored block's bytes cp, more left / the last ones). s5tr.bend: ZX / HT
+(bits X read on the window's view Wr.ew are read on zv from I + P1 to I
++ P2: Wr.WX, eof or both readers within N), HV3 (a header's 3 bits off
+the window view: R is the view after rk 3). sf4c / sf5c (gen_sf4.py /
+gen_sf5.py, CYC only; sf4 / sf5 byte-identical): LAll / LEnd / FAll /
+FEnd carry hRr: |R| >= 128 (G3's hR at p = 0, GEW at IEnd), for PIN (the
+reader after the tokens is within the window, C < 33).
+The middle's design, fixed in xsd 25 (not written yet):
+- State form: stW(d, rs, n, re, out, pos, sd) = W.Wz{Hb.BR(d, rs, n, re),
+  out, pos, wph(sd), wla(sd)}; wph: DH -> PHead, DU{dl1, Lt1, l1, nU1,
+  dl2, Lt2, l2, nU2, _} -> PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False),
+  Hb.RHF(Lt2, l2, nU2, True)}} (as Ws.sph), DS{left, _} -> PSto{left}, DE
+  -> PEnd; wla the last flag (DE: True). The description, not the raw
+  phase, indexes RT: RHF is not injective, so the forward direction
+  (each slice's inversion names the next description: WFXg's fixed_rich
+  as DU{.., St.fixlit(), .., St.fixdst(), ..}, WDHg's tables of lit, dst,
+  SSTg's DS{slen, fin}) carries it.
+- JW<z, d, I, N, eof, B, x> (Data): sd, re, os, pos, e: x == stW(d,
+  win(z, I, N), from_nat N, re, toArr(packr(18, os)), pos, sd), rinv re,
+  to_nat pos = |os|, hC8: rC re <= 8 (I + rP re), P <= N unless eof
+  (eof: P <= N + 8), I + N <= |z|, eof <-> I + N = |z|, N + 17 <= Bd(d),
+  d < 29, SU: both tables tbv, SS: left != 0. RTJ(j) = RT<z, k, zn, Q, I
+  + rP re, rC re, rbuf re, B + |os|, sd> (a type function of the
+  witness).
+- Slice steps: SLx(x, jx, g: (y, jy: JW<y>, y == slice-result) -> RTJ(jy))
+  -> RTJ(jx), the bad results (W.bad: last False, PEnd) refuted by the
+  drive (dw_after gives DEnd False). Header: sl_hd budget False -> PIn
+  (same RT); True -> S3Hg (E = Wr.ew(k, eof, N), dE = d or 29; view >=
+  4689 bits: 8192 from the 1024 budget, or 8 (k - 8) at the end, so k >=
+  595), TFix: WFXg + HV3 + HT + BF; TDyn: WDHg + HT + BD; TSto: SSTg (SBad
+  -> bad, SOk) + SST.v + HT + BSH / BSZ. Huffman: G4F with B0 = E = N
+  (non-last, FNO refutes FFar) or B0 = Bd(d), E = Bd(d) + 2^17 (last: SG.lo
+  for cy vs rs below N + 8, FENTL / FARD refute FFar), FAll -> BU, FEnd
+  -> BE, FBad -> bad; P' <= N from hRr + PIN. Stored: WST / WSD -> BC /
+  BCZ (cp = b8(seg(M, zr, I + P))).
+- RUNF(p, x, jx, IH) by the run's fuel; DRV(f, ds, ...) with the drive's
+  recursion passed to RUNF as a function parameter; window moves (DSF,
+  DSI, DSE forward facts) keep I + rP re and B + |os|.
+
 xsd 24: the far walk's caller side and S5's two ends (pushed bea2e62,
 1e8c62e, 7026ebd, b38df89; stock deflate gate 72-76 s). fcall.bend (task
 1): HED (E = Bd(d) + 2^17 < Bd(dE) for d < dE, 17 < 1 + dE: P2LE + BD2 /
