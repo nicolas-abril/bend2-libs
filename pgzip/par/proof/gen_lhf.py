@@ -88,8 +88,8 @@ V1V = "w, j, d, I, N, n, eof, P, v, base, stop, G, m, hy, hcw, hsk, hnf, hdn"
 V2P = (f"+vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {{U32.to_nat((inb2 - base : U32)) == Sx : Nat}}, +hib: {{Nat.is_lt(U32.to_nat(inb2), U32.to_nat(base)) == False{{}} : Bool}}, "
        f"+hst: {{stop == (inb2 << 3n : U32) : U32}}, +hSN: {{Nat.is_lt(Sx, 1n+N) == True{{}} : Bool}}, +hr: {{Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{{}} : Bool}}, "
        f"+N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, +he: Lv.EOK(eof, eof2, N, Sx, N2), +P2: Nat, +vv2: Nat, +stop2: U32, "
-       f"+hy2: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, {O}), B) == True{{}} : Bool}}, +key: U32, "
-       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, out, B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
+       f"+hy2: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, Lcr2.obn(out, Wb, Q)), B) == True{{}} : Bool}}, +key: U32, "
+       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
 V2V = "vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h"
 
 # a chain's fields
@@ -442,9 +442,9 @@ CIF = f"C.ch_if(Lp.dn(pa, stop2), Lp.pc(pa), inb2, stop2, {TV})"
 SRT = (f"Sigma<&2, &2, Lcw2.Cw, w2 => Sigma<&2, &2, Bool, j2 => Sigma<&2, &2, List<&2, U32>, G2 => Sigma<&2, &2, Nat, m2 => Sigma<&2, &2, Bool, son2 => Sigma<&2, &2, Bool, h2 => "
        f"Sigma<&2, &2, {{{CIF} == {CRZ(CZ2, 'h2')} : C.Cr}}, _ => Sigma<&2, &2, {CRI(CZ2)}, _ => Sigma<&2, &2, {{Nat.is_lt({MSO2}, 1n+Nat.add(4n+N2, {O})) == True{{}} : Bool}}, _ => "
        f"{{Nat.is_lt({MSO2}, 1n+Nat.sub(Nat.add(m1, {O}), L1)) == True{{}} : Bool}}>>>>>>>>>")
-LTX = f"Nt.lt.add2({MSO2}, B, {MV('vt')}, {MV('vt')}, Nt.le.lt({MSO2}, Nat.add(4n+N2, {O}), B, hi, hB), Nt.le.refl({MV('vt')}))"
+LTX = f"Nt.lt.add2({MSO2}, B, {MV('vt')}, {MV('vt')}, Nt.le.lt({MSO2}, Nat.add(4n+N2, {O}), B, hi, Lcr2.OBW(N2, out, Wb, Q, B, hB)), Nt.le.refl({MV('vt')}))"
 RXP = (f"-x: C.Xs, -pa: C.Pp, {GP}, +w: Lcw2.Cw, +d: Nat, +I: Nat, +N: Nat, +n: U32, +base: U32, +vt: List<&2, Lrg.Vd>, +Sx: Nat, +N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +P2: Nat, +vv2: Nat, +inb2: U32, +stop2: U32, "
-       f"+hB: {{Nat.is_lt(Nat.add(4n+N2, {O}), B) == True{{}} : Bool}}, +key: U32, +h: Bool, +m1: Nat, +L1: Nat")
+       f"+hB: {{Nat.is_lt(Nat.add(4n+N2, Lcr2.obn(out, Wb, Q)), B) == True{{}} : Bool}}, +key: U32, +h: Bool, +m1: Nat, +L1: Nat")
 w(f"""
 # The round
 # ---------

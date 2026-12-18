@@ -9,7 +9,8 @@ GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel"
 GH = "+hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}"
 GHV = "hk, hB0"
 CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B"
-VRP = "z, e, lim, Q, ml, e0, Pv, Q6, e32, out, B"
+OBX = "obn(out, Wb, Q)"
+VRP = f"z, e, lim, Q, ml, e0, Pv, Q6, e32, {OBX}, B"
 O = "Pk.lenn(out)"
 T = "True{}"
 F = "False{}"
@@ -45,6 +46,11 @@ def HITR(cz):
 
 def VR(I, N, eof, base, stop, vds):
   return f"VR<{VRP}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
+
+
+def VRI(I, N, eof, base, stop, vds):
+  """inside VR's type: its own index ob"""
+  return VR(I, N, eof, base, stop, vds).replace(OBX, "ob")
 
 
 def VS(vds):
@@ -91,9 +97,9 @@ NVF = [("inb2", "U32"), ("Sx", "Nat"), ("hs", "{U32.to_nat((inb2 - base : U32)) 
        ("N2", "Nat"), ("d2", "Nat"), ("n2", "U32"), ("eof2", "Bool"),
        ("hN", "{Nat.is_lt(Nat.add(Sx, N2), N) == False{} : Bool}"), ("he", "Lv.EOK(eof, eof2, N, Sx, N2)"),
        ("P2", "Nat"), ("vv2", "Nat"), ("stop2", "U32"), ("hy2", HY2),
-       ("hB", f"{{Nat.is_lt(Nat.add(4n+N2, {O}), B) == True{{}} : Bool}}")]
-NVP = ", ".join(f"+{a}: {t}" for a, t in NVF)
-NVT = ", ".join(f"{a}: {t}" for a, t in NVF)
+       ("hB", "{Nat.is_lt(Nat.add(4n+N2, @OB@), B) == True{} : Bool}")]
+NVP = ", ".join(f"+{a}: {t}" for a, t in NVF).replace("@OB@", OBX)
+NVT = ", ".join(f"{a}: {t}" for a, t in NVF).replace("@OB@", "ob")
 NVB = ", ".join(f"+{a}" for a, t in NVF)
 NVV = ", ".join(a for a, t in NVF)
 # lcw2's view change, positionally
@@ -201,17 +207,28 @@ def OX(+ok2: Bool, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P:
       {False{} == False{} : Bool}
 
 """)
+o.append("""# Exported: the bound the views' weight B is over (hB): the output's
+# length and what of Q the bytes taken before (Wb) leave, so that a hit's
+# junk J (out' = rev(J) ++ out, Wb' = Wb ++ J, |Wb| + |J| <= Q) keeps it
+def obn(+out: List<&2, U32>, +Wb: List<&2, U32>, +Q: Nat) -> Nat:
+  Nat.add(Pk.lenn(out), Nat.sub(Q, Pk.lenn(Wb)))
+
+# Exported: hB for the output alone
+def OBW(+N2: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +Q: Nat, +B: Nat, +h: {Nat.is_lt(Nat.add(4n+N2, obn(out, Wb, Q)), B) == True{} : Bool}) -> {Nat.is_lt(Nat.add(4n+N2, Pk.lenn(out)), B) == True{} : Bool}:
+  Nt.le.lt(Nat.add(4n+N2, Pk.lenn(out)), Nat.add(4n+N2, obn(out, Wb, Q)), B, Nt.le.add3(4n+N2, Pk.lenn(out), Nat.sub(Q, Pk.lenn(Wb))), h)
+
+""")
 o.append(f"""# Exported: the views vds left after the view [I, I + N) (eof, base, stop):
 # none (RE), an empty SNone view (RZ), or a view in the input whose region is
 # SNone (RN) or SGot (RG), related to the one before as lcw2's rounds take it.
 # Each carries its Vd's fields (hvd) and, if its spec_go runs (ok2), lrg's
 # VN facts (vx: VX), so that VR gives lrg's VC (lvr's VRC); RZ's view has
 # ok False (lrg's VZ)
-type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -out: List<&2, U32>, -B: Nat, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>> is Data:
+type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>> is Data:
   RE{{ev: {{vds == [] : List<&2, Lrg.Vd>}}}}
-  RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VR("I", "N", "eof", "base", "stop", "vt")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
-  RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VR(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
-  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VR(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
+  RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VRI("I", "N", "eof", "base", "stop", "vt")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
+  RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
+  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
 
 # The state
 # ---------
@@ -436,7 +453,7 @@ def SRV(p, c0, G0, m0):
 
 MSO2N = MSO("son2", "m2", f"Nat.add(Lr.cps({CWX('w2', 'd2', I2, 'N2', 'n2')}), Pk.lenn(G2))")
 MOV = f"Nat.add(B, {MV('vt')})"
-LTN = f"Nt.lt.add2({MSO2N}, B, {MV('vt')}, {MV('vt')}, Nt.le.lt({MSO2N}, Nat.add(4n+N2, {O}), B, hi, hB), Nt.le.refl({MV('vt')}))"
+LTN = f"Nt.lt.add2({MSO2N}, B, {MV('vt')}, {MV('vt')}, Nt.le.lt({MSO2N}, Nat.add(4n+N2, {O}), B, hi, OBW(N2, out, Wb, Q, B, hB)), Nt.le.refl({MV('vt')}))"
 PKN = f"({CZ2N}, (h2, (Equal.trans(C.Cr, C.ch_round(CR0, fuel, lim, e), MID, {CRZ(CZ2N, 'h2')}, EQ0, eq2), (cri2, (Lcr1.LTLE({MES(CZ2N)}, {MOV}, {LTN}), {LTN})))))"
 o.append(f"""def RN3({GP}, {GH}, {CVP}, +vt: List<&2, Lrg.Vd>, {NVP}, +h: Bool, +m2s: Nat, +eq: {EQN}, +sr: {SRV(PN, SWN, "G", "m2s")}) -> {RRX(CRN, MOV, F)}:
 {nest(["w2", "j2", "G2", "m2", "son2", "h2", "eq2", "cri2", "hi", "hii"], PKN.replace("CR0", CRN).replace("MID", f"C.ch_if(Lp.dn({PN}, stop2), Lp.pc({PN}), inb2, stop2, {VT})").replace("EQ0", "eq"), 2, "sr")}

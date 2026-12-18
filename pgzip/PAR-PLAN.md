@@ -950,6 +950,28 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     hoP from eg by lful3's CUTL), EV / VC from VR (lvr's VRC), FIRST with
     the junk-indexed bi0, VR walked to rvt(r), CRI with son = True; then
     (3) RO always RD and the whole-chain lemma with the junk relation.
+    **Step 6 (c), part 2, (2) continued (xpb 43; ljk in root PROOF-PAR7).**
+    Junk check (from chain.bend): win_copy writes J only into the fresh
+    region table window (its bytes [0, 32768 - |os|), the oldest end); the
+    chain keeps its own src. At a takeover accept(flush(c), ..): flush puts
+    out Oc{src, em, pos - em} (real bytes) and sets em = hist = 32768,
+    accept keeps em, rebase / roomy keep em = hist, rb_go cuts only past
+    hist: every later Oc{y, em, ..} has em >= 32768, so J is only ever read
+    by back-references and never put out. The final strip is therefore
+    true and is a list lemma (ljk's UNJ: OU(oc, W2, Wb ++ J) gives W with
+    W2 = W ++ J and OU(oc, W, Wb); SFXU: SFX(rev(rev(J) ++ out), W ++ J)
+    gives SFX(rev(out), W)). The measure: VR's hB (4 + N2 + |out| < B)
+    breaks once out grows by J, so it is now over obn(out, Wb, Q) = |out| +
+    (Q - |Wb|) (lcr2's obn, OBW back to |out|; lhf / lvr follow), which a
+    hit keeps: JOB (gok False, em <= |os|, |os| + |J| = Q: G = [] gives
+    |Wb| + |J| <= Q by JWB, OBJ; G non-empty gives J = [] by LZ0, OBJ0);
+    VRT lowers a VR's bound, OBM: Wb growing lowers obn. ljk also has the
+    junk-indexed pieces / suffix / OUP (OUJ, SFXJ, OUPJ: OUP(em, oc, rev(J)
+    ++ out, J ++ G, Wb ++ J)) and FIRST's bi0 (BIJ: BI(sm0(.. w, pos ..),
+    oc, rev(J) ++ out, Wb ++ J, (os ++ J) ++ G)). The pieces are over lplace's
+    data list l (oc = ocd(l)), as CJ / lhj have them. Left: FRN / FRC from
+    HTW / HTY + HB3, EV / VC from VR, FIRST with BIJ, VR walked to rvt(r),
+    CRI with son = True; then (3) RO always RD and the whole-chain lemma.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),

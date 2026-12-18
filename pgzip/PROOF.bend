@@ -41,10 +41,11 @@ import ./proof/chstep2.bend as Chs
 # PROOF-PAR.bend, the run of regions' by PROOF-PAR2.bend and
 # PROOF-PAR3.bend, the damaged file's by PROOF-BAD.bend, the views' by
 # PROOF-PAR4.bend and PROOF-PAR5.bend, the rounds' invariant (step 6) by
-# PROOF-PAR6.bend: the gate checks the eight roots in parallel (`bun
-# tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend
-# pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend pgzip/PROOF-PAR4.bend
-# pgzip/PROOF-PAR5.bend pgzip/PROOF-PAR6.bend`, PAR-PLAN.md 8)
+# PROOF-PAR6.bend and PROOF-PAR7.bend: the gate checks the nine roots in
+# parallel (`bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
+# pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend
+# pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend pgzip/PROOF-PAR6.bend
+# pgzip/PROOF-PAR7.bend`, PAR-PLAN.md 8)
 import ./par/proof/lrep.bend as Lr
 import ./par/proof/lcopy.bend as Lc
 import ./par/proof/lloop.bend as Ll
