@@ -37,12 +37,11 @@ def Exprs() -> Data:
 
 # --- Relationships an update creates ---------------------------------------------
 
-# every relationship CREATE (directed) or MERGE makes has one type, written
-# as one (SEM.kinds_single), a direction (SEM.direction_directed) and no length
-# (SEM.range_is_variable):
+# every relationship CREATE (directed) or MERGE makes has one type
 # (Create2 [18, 21], Merge5 [23-25]), a direction where CREATE makes it
 # (Create2 [19, 20]; MERGE may match either way), and no length
-# (Create2 [22], Merge5 [28])
+# (Create2 [22], Merge5 [28]); as written (SEM.kinds_single,
+# SEM.direction_directed, SEM.range_is_variable)
 def creatable(+directed: Bool, rels: List<&2, A.CypherRelationshipPattern>) -> Bool:
   match rels:
     case Nil{}:
@@ -496,7 +495,7 @@ type Rule<-j: Judgment> is Data:
   # an update, as a clause
   Updating{
     -n: Nat, -ctx: SEM.SCtx, -s: Scope(), u: A.CypherUpdatingClause, -out: Scope(),
-    e: Rule<update{s, u, out}>,
+    e: Rule<updates{s, [u], out}>,
     of: {j == clause{n, ctx, s, A.clause_updating{u}, out} : Judgment},
   }
   ClausesEnd{
