@@ -142,7 +142,7 @@ def filter_rows(
         A.CypherValue,
         List<&2, List<&2, R.CypherBinding>>,
         E.eval_with(~inner, cond, db, env, params),
-        value => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+        value => R.eval_bind(Bool, List<&2, List<&2, R.CypherBinding>>, R.where_truth(value), passed => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, passed, env <> acc, acc)))
       )
 
 def kept_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, cond: Maybe<&2, A.CypherExpr>, +rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +db: R.CypherDatabase, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:

@@ -771,6 +771,17 @@ def path_relationships(items: List<&2, A.CypherValue>) -> List<&2, A.CypherValue
     case _ <> rest:
       path_relationships(rest)
 
+# a WHERE's verdict on a value: true keeps the row, false and null drop it,
+# any other value is a TypeError (a WHERE is a predicate: openCypher 9, "WHERE")
+def where_truth(value: A.CypherValue) -> CypherEval<Bool>:
+  match value:
+    case A.cypher_bool{b}:
+      eval_ok{b}
+    case A.cypher_null{}:
+      eval_ok{False{}}
+    case other:
+      eval_error{runtime_non_boolean{value_type(other)}}
+
 def value_is_true(value: A.CypherValue) -> Bool:
   match value:
     case A.cypher_bool{True{}}:
