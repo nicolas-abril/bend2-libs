@@ -1069,6 +1069,49 @@ is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
 
+xsd 27: S5's header and stored slices (pushed 6202f07, d92abfc, 68306bd;
+stock deflate gate 72-76 s). k (zv's padding) is fixed at 2^17 by a
+hypothesis ek: P2(17) == k; the slice lemmas also take hQ (p2(15) == Q),
+hd29 (d < 29) and the fixed tables as hypotheses (FXP: dF1, FL, lf, dF2,
+FD, ld with St.fixlit / fixdst, fixed_rich, both tbv), to be discharged
+by the top theorem as wtop3 does (9n, Hx.FLT(), St.fixlit(), {==}, 5n,
+Hx.FDT(), St.fixdst(), {==}, Hb.FTR(), Hb.FT1(..), Hb.FT2(..)).
+gen_s5j.py hd writes s5hd.bend: SLHB (a header slice with its budget):
+the view rview(win, ew(k, eof, N), r) has at least 3 + 71 + 7 + wm(320)
+bits (VLH: 8 * 1024 mid-stream; at eof P <= N + 8 by P8, so 8 (k - 8)),
+ew < Bd(29) (HEW via fcall's HED), so sh4's S3Hg at dE = 29 applies:
+TBad -> s5sh's BADR; TFix -> SLHF (fhd's WFXg, s5tr's HV3 / HT, C8V for
+the next C <= 8 Pa, PIN for P' <= ew, then s5bk's BF); TDyn -> SLHD
+(wdyn's WDHg / WDH.ig / vg / tlg / tdg, NST6 to move between the
+header's nested and flat prefixes, BD); TSto -> SLHT / SLHT.s / SLHT.g
+(sh1's SSTg: SBad -> BADR; SOk: SST.v / SST.a / SST.b / SST.p for the
+aligned reader, LEN 0 -> SH and BSZ, else SS and BSH). gen_s5j.py sd
+writes s5sd.bend: SLS (a stored slice): room 0 -> KF, no byte -> KI
+(kin from MNZ / MZ / AVZ: mid-stream the window has no byte past the
+reader; at eof the drive is refuted by DNO), else wslice's WSD and SLS.d:
+LEN done -> SH (BCZ), more -> SS (BC); cp = Rd.seg(M, win, P), the
+output index after is |onto(cp, Hc(L))| = M + L; SAB (whuf's sa <= n -
+p; at eof the 64 extra bytes come back off, N + 64 < 2^32 by N64B).
+Checker lessons: a match cannot scrutinize a local binder (give the
+value its own def: SLHT.s takes sd as a parameter); match j before a
+later parameter (sd), not after; variable patterns in a multi-match do
+not refine the hypotheses (enumerate the constructors); is_lt(1 + x, 1)
+and sub(64 + y, 64) do not reduce on an abstract x / y (NL1, SADD,
+Nt.le.nlt(c, c + y, le.addr)); a parameter named like a GA one (he,
+hv) shadows it silently.
+Left: the Huffman slice SU (sl_huf -> wc_run: full -> KF, short -> KI
+(ki = 0: budget < 22, kin; eof DNO), else wc_ofc(F.codes ..) by sf5c's
+G4F with mfl = 0 (Mo = os): FAll -> SU' + BU, FEnd -> wc_end (cap 0 ->
+BADR) + SH' + BE, FBad -> BADR, FFar refuted (non-last: E = B0 = N, FNO;
+last: E = N + k, B0 = N + 17 on cy(d, win, E): FENTL / FARD restated at
+that E, closed checks as HMH / HMF / HRM on 2^17 - 8 / 2^17 - 17, size
+from hzk); the view moves cy -> win by SG.lo below B = N + 8, P' <= N +
+4 from RT-after, P' <= N mid-stream from |R| >= 128 (PIN)); then SLICE
+(SH: last True -> SLHE, budget True -> SLHB, False -> SLHS; SU; SS ->
+SLS; SE excluded by hsd), drv("SLICE") (RUNS / RUNK / RUNF / DRV), the
+top theorem (PB0, DRV, START) with the SZ1 / SZ2 wrappers, and the two
+mutants.
+
 xsd 26: S5's drive frame and the header's first slice steps (pushed
 a6c1ab5, c8ea3ce and the next commit; stock deflate gate 71-79 s).
 gen_s5j.py writes s5j.bend and (argument sh) s5sh.bend. The state form
