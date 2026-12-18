@@ -2,9 +2,11 @@
 # matches (Spec.Matches), every one, once each. It rests on soundness
 # (SpecSound), completeness (SpecComplete), no match twice (SpecOnce), the
 # matcher's rows being those of its plain list of matches (SpecHits) and the
-# two readings of a match (SpecFlat); and, through SpecChecks, on the laws of
-# expressions FormalPatternLaws.value_sound (proved) and SpecLaws.value_complete
-# (open: SpecGiven.bend holds it as a hole).
+# two readings of a match (SpecFlat); and, through SpecChecks, on the proof of
+# the expressions' semantics (FormalProof.right_go, the evaluator with no
+# pattern answered) and the frame lemmas of the semantics (SpecValues). The
+# law's hypothesis Decided (every test of the pattern has a meaning) is where
+# the evaluator's answer to a test is the semantics'.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
@@ -266,10 +268,14 @@ def match_right.b(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p:
     +ws => +r => hf => all_in(its, parts, db, p, u, g, k, iok, ws, r, hf),
   }
 
-def match_right.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +hr: {S.parts_random(parts) == False{} : Bool}, go: B.And<{PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, GoOk<PE.pattern_items(parts), db, u, p, out>>) -> S.Matches<parts, db, p, u, out>:
+def items_ok_at(~its: IL(), +parts: List<&2, A.CypherPatternPart>, +sup: {PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, ei: {its == PE.pattern_items(parts) : IL()}) -> I.ItemsOk(PE.pattern_items(parts), its):
+  %Equal.sym(IL(), its, PE.pattern_items(parts), ei) : I.ItemsOk(PE.pattern_items(parts), _)
+  X.items_ok(parts, sup)
+
+def match_right.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), go: B.And<{PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, GoOk<PE.pattern_items(parts), db, u, p, out>>, +ei: {its == PE.pattern_items(parts) : IL()}) -> S.Matches<parts, db, p, u, out>:
   match go:
     case B.both{+sup, go_ok{+rows0, +eq, +oe}}:
-      match_right.b(~its, ~db, ~p, ~hd, parts, u, out, g, k, X.items_ok(parts, sup), rows0, H.go_hits(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, Nil{}, rows0, eq), oe)
+      match_right.b(~its, ~db, ~p, ~hd, parts, u, out, g, k, items_ok_at(~its, parts, sup, ei), rows0, H.go_hits(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, Nil{}, rows0, eq), oe)
 
 def SL.match_right(parts, db, p, hd, u, out, hg, hu, h):
-  match_right.go(~PE.pattern_items(parts), ~db, ~p, ~hd, parts, u, out, hg, N.knows_of(db, u, hu), go_of(PE.items_supported(PE.pattern_items(parts)), PE.pattern_items(parts), db, u, p, out, h))
+  match_right.go(~PE.pattern_items(parts), ~db, ~p, ~hd, parts, u, out, hg, N.knows_of(db, u, hu), go_of(PE.items_supported(PE.pattern_items(parts)), PE.pattern_items(parts), db, u, p, out, h), {==})
