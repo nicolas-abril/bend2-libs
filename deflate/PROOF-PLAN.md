@@ -852,6 +852,20 @@ output goes through: it finds defs with h2, hl and a Bd(d) bound, adds the
 g version and the wrapper): hblock, sv6 (VDHg, CSDg, DSDg), sh1 (SSTg),
 hdyn, wdyn (WDHg), sh2 (SDHg), sh3, sh4 (S3Hg). Step (2), the fast
 loop's wrapped word reads (G4F past Bd(d)), is next.
+Step (2) design (not started): fast.bend's refill reads
+Array.get(a, ip), and Array.get masks the index (U32.and(ip, 2^d - 1)), so
+past the array word I is word I mod 2^d. (a) proof-kit: to_nat(U32.and(i,
+AR.M(d))) = to_nat(i) mod AR.P2(d) (AR.u32.mask has only the i < 2^d case)
+and Array.get(toArr(x), i) = A.at(d, x, to_nat(i) mod P2(d)). (b) fview:
+WF / RF / IN / OUT over a view list cs apart from the array list rs, with
+cs's word Q = A.at(d, packr(d, rs), Q mod P2(d)) for 8 + 4Q <= E (a cyclic
+list, e.g. cyc(d, rs, E)), E < Bd(dE); RF's ip + 1 no-wrap from E < 2^31;
+WR.q's ip < 2^d goes. (c) floop (50 lemmas with hEd), sf3 (37), sf4 (5),
+sf5 (7): via their generators, the vgen way (NAMEg + wrappers; old ones
+take cs = rs). G4F's hv becomes rview(cs, E, r) == V. (d) S5: cs and the
+zero-padded rs agree below Bd(d), and every consumed bit is below at <=
+|z| <= n < Bd(d), so a slice's tokens read from the cyclic view are a
+prefix of the true one.
 The rest of S5 (per-slice backward steps from S3H / SST / G4F and the
 completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
 the drive by induction backwards from the done state, with the forward
