@@ -121,9 +121,9 @@ def shortest_rows(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2
 # MATCH clause tests it (QueryEval): PatternEval.lift_conditions moves it out of
 # the pattern, and the rows of the rest of the pattern are kept where it is
 # true. It is evaluated by the evaluator of expressions, whose patterns are
-# answered by inner: a pattern in a pattern's conditions is answered so, by the
-# matcher; one in its own conditions in turn is unsupported (each level is one
-# more copy of the evaluator in compiled code).
+# answered by inner: patterns two deep in conditions are answered so; deeper
+# ones are unsupported (each level is one more copy of the evaluator in
+# compiled code, and three go over the TCK's build limit).
 
 # (acc: newest first)
 def filter_rows(
@@ -178,6 +178,17 @@ def ask_deep0(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.
 
 
 
+# the answers to patterns in a pattern's conditions, when that pattern is in
+# another one's conditions
+def ask_deep1(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match ask:
+    case E.ask_pattern{pattern}:
+      pattern_rows(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), pattern, db, env, params)
+    case E.ask_shortest{all, pattern}:
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), all, pattern, db, env, params)
+    case _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
+
 # (run: the hook's answer to a subquery, here)
 def ask_rows(
   +db: R.CypherDatabase,
@@ -188,9 +199,9 @@ def ask_rows(
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match ask:
     case E.ask_pattern{pattern}:
-      pattern_rows(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), pattern, db, env, params)
+      pattern_rows(~(+d => +pp => a => +r => ask_deep1(d, pp, a, r)), pattern, db, env, params)
     case E.ask_shortest{all, pattern}:
-      shortest_rows_of(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), all, pattern, db, env, params)
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep1(d, pp, a, r)), all, pattern, db, env, params)
     case E.ask_exists{tokens}:
       hook_rows(run(subquery_exists{tokens}))
     case E.ask_count{tokens}:
