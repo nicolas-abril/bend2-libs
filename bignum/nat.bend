@@ -573,11 +573,154 @@ def mul.ord(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, z: Bool, swap: Bool)
     case False{} True{}:
       mul.big(b, m, a, n, is_base(m, n))
 
-# x * y
-def mul(x: Big, y: Big) -> Big:
+# x * y by Karatsuba's at most
+def mulk(x: Big, y: Big) -> Big:
   Big{a, +n} = x
   Big{b, +m} = y
   mul.ord(a, n, b, m, Bool.or(U32.is_zero(n), U32.is_zero(m)), (n < m : U32))
+
+# Toom-3 (GMP's mpn_toom33_mul): x = x2 B^2k + x1 B^k + x0 and y alike, k =
+# ceil(max(xn, yn) / 3), with y2 and x2 not empty. The products at 0, 1, -1,
+# 2 and infinity give the coefficients c0..c4 of the product in B^k:
+#   c1 + c3 = (v1 - vm1) / 2, c0 + c2 + c4 = (v1 + vm1) / 2,
+#   3 c3 = (v2 - c0 - 4 c2 - 16 c4) / 2 - (c1 + c3)
+# (each step nonnegative; only vm1 has a sign).
+
+# the size from which Toom-3 pays (the smaller operand; measured: 100 and
+# 160 lose to Karatsuba, 400 and 700 tie)
+def toom() -> U32:
+  400
+
+# x's limbs [i, i + n) as a number, x handed back
+def piece.fin(+m: U32, +c: U32, r: L.Two) -> Big & Big:
+  L.Two{p, a, +z} = r
+  (Big{a, m}, norm(p, c))
+
+def piece(x: Big, +i: U32, +n: U32) -> Big & Big:
+  Big{a, +m} = x
+  +c = U32.min(n, (m - U32.min(i, m) : U32))
+  piece.fin(m, c, L.copy(fresh(c), 0, a, i, c))
+
+type T3 is Type:
+  T3{a: Big, b: Big, c: Big}
+
+def clone3.b(a: Big, r: Big & Big) -> T3:
+  (b, c) = r
+  T3{a, b, c}
+
+def clone3.a(r: Big & Big) -> T3:
+  (a, b) = r
+  clone3.b(a, clone(b))
+
+def clone3(x: Big) -> T3:
+  clone3.a(clone(x))
+
+def snd2(r: Big & Big) -> Big:
+  (x, y) = r
+  y
+
+# x at the five points: x0, x0 + x1 + x2, |x0 - x1 + x2| and whether it is
+# negative, x0 + 2 x1 + 4 x2, x2
+type Ev is Type:
+  Ev{p0: Big, p1: Big, pm: Big, ng: Bool, p2: Big, pi: Big}
+
+def ev.m(p0: Big, p1: Big, p2: Big, pi: Big, r: Big & Bool) -> Ev:
+  (pm, ng) = r
+  Ev{p0, p1, pm, ng, p2, pi}
+
+def ev.g(p0: Big, p2: Big, pi: Big, x1: Big, x1b: Big, r: Big & Big) -> Ev:
+  (s, sc) = r
+  ev.m(p0, add(s, x1), p2, pi, diff(sc, x1b))
+
+def ev.f(p: T3, q: T3, r: T3) -> Ev:
+  T3{a0, b0, c0} = p
+  T3{a1, b1, c1} = q
+  T3{a2, b2, c2} = r
+  ev.g(c0, add(shl(add(shl(c2, 1), c1), 1), b0), a2, b1, a1, clone(add(a0, b2)))
+
+def ev.b(+k: U32, x0: Big, r: Big & Big) -> Ev:
+  (xb, x1) = r
+  ev.f(clone3(x0), clone3(x1), clone3(snd2(piece(xb, (k + k : U32), (k + k : U32)))))
+
+def ev.a(+k: U32, r: Big & Big) -> Ev:
+  (xa, x0) = r
+  ev.b(k, x0, piece(xa, k, k))
+
+def ev(x: Big, +k: U32) -> Ev:
+  ev.a(k, piece(x, 0, k))
+
+type Cs is Type:
+  Cs{a: Big, b: Big}
+
+# (v1 - vm1) / 2 and (v1 + vm1) / 2, vm1 = |vm1| negated if neg
+def toom.pm2(r1: Big & Big, r2: Big & Big, neg: Bool) -> Cs:
+  (v1a, v1b) = r1
+  (vma, vmb) = r2
+  match neg:
+    case False{}:
+      Cs{shr(sub(v1a, vma), 1), shr(add(v1b, vmb), 1)}
+    case True{}:
+      Cs{shr(add(v1a, vma), 1), shr(sub(v1b, vmb), 1)}
+
+def toom.pm(v1: Big, vm: Big, neg: Bool) -> Cs:
+  toom.pm2(clone(v1), clone(vm), neg)
+
+def at(x: Big, +j: U32) -> Big:
+  shl(x, (j * 32 : U32))
+
+def quo(r: Big & U32) -> Big:
+  (q, +m) = r
+  q
+
+def toom.f4(+k: U32, v0c: Big, vic: Big, c2b: Big, t1b: Big, r: Big & Big) -> Big:
+  (c3a, c3b) = r
+  add(add(add(add(v0c, at(sub(t1b, c3a), k)), at(c2b, (k + k : U32))), at(c3b, (k + k + k : U32))), at(vic, (k + k + k + k : U32)))
+
+def toom.f3(+k: U32, v0b: Big, v0c: Big, vib: Big, vic: Big, v2: Big, rt: Big & Big, rc: Big & Big) -> Big:
+  (t1a, t1b) = rt
+  (c2a, c2b) = rc
+  toom.f4(k, v0c, vic, c2b, t1b, clone(quo(divmod_u32(sub(shr(sub(sub(sub(v2, v0b), shl(vib, 4)), shl(c2a, 2)), 1), t1a), 3))))
+
+def toom.f2(+k: U32, p: T3, q: T3, v2: Big, r: Cs) -> Big:
+  T3{v0a, v0b, v0c} = p
+  T3{via, vib, vic} = q
+  Cs{t1, e} = r
+  toom.f3(k, v0b, v0c, vib, vic, v2, clone(t1), clone(sub(sub(e, v0a), via)))
+
+def toom.fin(+k: U32, v0: Big, vi: Big, v2: Big, r: Cs) -> Big:
+  toom.f2(k, clone3(v0), clone3(vi), v2, r)
+
+def toom.ok(+n: U32, +m: U32, +k: U32) -> Bool:
+  +lo = U32.min(n, m)
+  Bool.and(U32.is_le(toom(), lo), U32.is_lt((k + k : U32), lo))
+
+# a product to do: two numbers and whether Toom-3 splits them in k limb
+# pieces, or the two split numbers
+type MJ is Type:
+  MJ{x: Big, y: Big, t: Bool, k: U32}
+  MT{ex: Ev, ey: Ev, k: U32}
+
+def mj(x: Big, y: Big) -> MJ:
+  Big{a, +n} = x
+  Big{b, +m} = y
+  +k = ((U32.max(n, m) + 2 : U32) / 3 : U32)
+  MJ{Big{a, n}, Big{b, m}, toom.ok(n, m, k), k}
+
+# x * y, Toom-3 while both are large and alike in size
+def mulf(+f: Nat, j: MJ) -> Big:
+  match f j:
+    case 1n+p MT{Ev{x0, x1, xm, xn, x2, xi}, Ev{y0, y1, ym, yn, y2, yi}, +k}:
+      toom.fin(k, mulf(p, mj(x0, y0)), mulf(p, mj(xi, yi)), mulf(p, mj(x2, y2)), toom.pm(mulf(p, mj(x1, y1)), mulf(p, mj(xm, ym)), Bool.xor(xn, yn)))
+    case 1n+p MJ{x, y, True{}, +k}:
+      mulf(p, MT{ev(x, k), ev(y, k), k})
+    case _ MJ{x, y, t, +k}:
+      mulk(x, y)
+    case _ MT{ex, ey, +k}:
+      zero()
+
+# x * y
+def mul(x: Big, y: Big) -> Big:
+  mulf(64n, mj(x, y))
 
 # Dividing
 # --------
@@ -877,11 +1020,213 @@ def div.how(a: Array<U32>, +n: U32, b: Array<U32>, +m: U32, small: Bool, one: Bo
     case False{} False{}:
       div.yt(n, m, a, Array.get(U32, b, (m - 1 : U32)))
 
+# x / y and x mod y by Knuth's algorithm D, y handed back
+def divmod_s(x: Big, y: Big) -> DivMod:
+  Big{a, +n} = x
+  Big{b, +m} = y
+  div.how(a, n, b, m, Bool.or((n < m : U32), U32.is_zero(m)), U32.is_eq(m, 1))
+
+# Divide and conquer (Burnikel and Ziegler; GMP's mpn_dcpi1_div_qr)
+# ------------------
+
+# For a divisor B of n limbs with its top bit set and A < B b^k (b = 2^32,
+# k at most n), the k limbs of A / B come from the top k limbs B1 of B
+# (B = B1 b^(n-k) + B0, A = A1 b^(n-k) + A0): Q = A1 / B1, recursively in
+# two halves of k (or b^k - 1 when A1's top reaches B1), is at most 2 more
+# than A / B; R = (A1 - Q B1) b^(n-k) + A0 - Q B0 is then added B until it
+# is not negative. Below bz() quotient limbs, algorithm D.
+
+# the quotient size below which a piece goes to algorithm D, and the
+# divisor size from which divide and conquer pays (both measured)
+def bz() -> U32:
+  64
+
+def bz_from() -> U32:
+  128
+
+type Cs2 is Type:
+  Cs2{a: Big, b: Big}
+
+# (x / b^j, x mod b^j)
+def split.a(+j: U32, r: Big & Big) -> Cs2:
+  (x, lo) = r
+  Cs2{shr(x, (j * 32 : U32)), lo}
+
+def split(x: Big, +j: U32) -> Cs2:
+  split.a(j, piece(x, 0, j))
+
+# b^k - 1
+def ones(+k: U32) -> Big:
+  Big{L.fill(fresh(k), 0, k, (0 - 1 : U32)), k}
+
+def neg1(x: Big) -> Big:
+  sub_u32(x, 1)
+
+# R from Q and R1 (see above), B handed back
+def fixq.one(q: Big, d: Big, r: Big & Big) -> DivMod:
+  (b1, b2) = r
+  DivMod{neg1(q), sub(b1, d), b2}
+
+def fixq.two2(q: Big, d: Big, b: Big, r: Big & Big) -> DivMod:
+  (b1, b2) = r
+  DivMod{neg1(neg1(q)), sub(add(b1, b2), d), b}
+
+def fixq.two(q: Big, d: Big, r: Big & Big) -> DivMod:
+  (b1, b2) = r
+  fixq.two2(q, d, b2, clone(b1))
+
+def fixq.ord(q: Big, r: (Big & Big) & Cmp) -> DivMod:
+  (p, o) = r
+  (d, b2) = p
+  match o:
+    case GT{}:
+      fixq.two(q, d, clone(b2))
+    case _:
+      fixq.one(q, d, clone(b2))
+
+def fixq.d(q: Big, b: Big, r: Big & Bool) -> DivMod:
+  (d, neg) = r
+  match neg:
+    case False{}:
+      DivMod{q, d, b}
+    case True{}:
+      fixq.ord(q, cmp(d, b))
+
+def fixq.q(r1: Big, a0: Big, b: Big, b0: Big, +j: U32, r: Big & Big) -> DivMod:
+  (q1, q2) = r
+  fixq.d(q1, b, diff(add(at(r1, j), a0), mul(q2, b0)))
+
+def fixq(q: Big, r1: Big, a0: Big, b: Big, b0: Big, +j: U32) -> DivMod:
+  fixq.q(r1, a0, b, b0, j, clone(q))
+
+# Q = b^k - 1: R1 = A1 - B1 b^k + B1
+def fixq.f(q: Big, a1: Big, a0: Big, b: Big, b0: Big, +n: U32, +k: U32, r: Big & Big) -> DivMod:
+  (b1a, b1b) = r
+  fixq(q, sub(add(a1, b1a), at(b1b, k)), a0, b, b0, (n - k : U32))
+
+def lt_of(o: Cmp) -> Bool:
+  match o:
+    case LT{}:
+      True{}
+    case _:
+      False{}
+
+# A / B in stages: DJ the division to do; DS with A and B split
+# (A1 = a1h b^lo + a1l, lt: A1's top below B1); DH and DL after the
+# quotient's high and low halves
+type DQ is Type:
+  DJ{a: Big, b: Big, n: U32, k: U32, base: Bool}
+  DS{a1h: Big, a1l: Big, a0: Big, b: Big, b1: Big, b0: Big, n: U32, k: U32, lt: Bool}
+  DH{r: DivMod, a1l: Big, a0: Big, b: Big, b0: Big, n: U32, k: U32}
+  DL{qh: Big, r: DivMod, a0: Big, b: Big, b0: Big, n: U32, k: U32}
+
+def dj(a: Big, b: Big, +n: U32, +k: U32) -> DQ:
+  DJ{a, b, n, k, U32.is_lt(k, bz())}
+
+def ds.lt(a1h: Big, a1l: Big, a0: Big, b: Big, b0: Big, +n: U32, +k: U32, r: (Big & Big) & Cmp) -> DQ:
+  (p, o) = r
+  (t, b1) = p
+  DS{a1h, a1l, a0, b, b1, b0, n, k, lt_of(o)}
+
+def ds.a1s(a0: Big, b: Big, b1: Big, b0: Big, +n: U32, +k: U32, a1c: Big, r: Cs2) -> DQ:
+  Cs2{a1h, a1l} = r
+  ds.lt(a1h, a1l, a0, b, b0, n, k, cmp(shr(a1c, (k * 32 : U32)), b1))
+
+def ds.a1(a0: Big, b: Big, b1: Big, b0: Big, +n: U32, +k: U32, r: Big & Big) -> DQ:
+  (a1, a1c) = r
+  ds.a1s(a0, b, b1, b0, n, k, a1c, split(a1, U32.shr(k)))
+
+def ds.a(b: Big, b1: Big, b0: Big, +n: U32, +k: U32, r: Cs2) -> DQ:
+  Cs2{a1, a0} = r
+  ds.a1(a0, b, b1, b0, n, k, clone(a1))
+
+def ds.b(a: Big, b: Big, +n: U32, +k: U32, r: Cs2) -> DQ:
+  Cs2{b1, b0} = r
+  ds.a(b, b1, b0, n, k, split(a, (n - k : U32)))
+
+def ds.c(a: Big, +n: U32, +k: U32, r: Big & Big) -> DQ:
+  (b, bc) = r
+  ds.b(a, b, n, k, split(bc, (n - k : U32)))
+
+def dq(+f: Nat, j: DQ) -> DivMod:
+  match f j:
+    case 1n+p DJ{a, b, +n, +k, True{}}:
+      divmod_s(a, b)
+    case 1n+p DJ{a, b, +n, +k, False{}}:
+      dq(p, ds.c(a, n, k, clone(b)))
+    case 1n+p DS{a1h, a1l, a0, b, b1, b0, +n, +k, True{}}:
+      +lo = U32.shr(k)
+      dq(p, DH{dq(p, dj(a1h, b1, k, (k - lo : U32))), a1l, a0, b, b0, n, k})
+    case 1n+p DS{a1h, a1l, a0, b, b1, b0, +n, +k, False{}}:
+      +lo = U32.shr(k)
+      fixq.f(ones(k), add(at(a1h, lo), a1l), a0, b, b0, n, k, clone(b1))
+    case 1n+p DH{DivMod{qh, rh, b1}, a1l, a0, b, b0, +n, +k}:
+      +lo = U32.shr(k)
+      dq(p, DL{qh, dq(p, dj(add(at(rh, lo), a1l), b1, k, lo)), a0, b, b0, n, k})
+    case 1n+p DL{qh, DivMod{ql, r1, b1}, a0, b, b0, +n, +k}:
+      fixq(add(at(qh, U32.shr(k)), ql), r1, a0, b, b0, (n - k : U32))
+    case _ DJ{a, b, +n, +k, t}:
+      divmod_s(a, b)
+    case _ r:
+      DivMod{zero(), zero(), zero()}
+
+# x / y blocks of n quotient limbs at a time from the top (q limbs in all):
+# TB the division, TH after its top block
+type TT is Type:
+  TB{x: Big, y: Big, n: U32, q: U32, more: Bool}
+  TH{r: DivMod, xl: Big, n: U32, q: U32}
+
+def dtop.s(+n: U32, +q: U32, y: Big, r: Cs2) -> TT:
+  Cs2{xh, xl} = r
+  TH{dq(200n, dj(xh, y, n, n)), xl, n, (q - n : U32)}
+
+def dtop.c(qh: Big, +k: U32, r: DivMod) -> DivMod:
+  DivMod{q, r2, y} = r
+  DivMod{add(at(qh, k), q), r2, y}
+
+def dtop(+f: Nat, t: TT) -> DivMod:
+  match f t:
+    case 1n+p TB{x, y, +n, +q, False{}}:
+      dq(200n, dj(x, y, n, q))
+    case 1n+p TB{x, y, +n, +q, True{}}:
+      dtop(p, dtop.s(n, q, y, split(x, (q - n : U32))))
+    case 1n+p TH{DivMod{qh, rh, y}, xl, +n, +k}:
+      dtop.c(qh, k, dtop(p, TB{add(at(rh, k), xl), y, n, k, U32.is_lt(n, k)}))
+    case _ r:
+      DivMod{zero(), zero(), zero()}
+
+def bz.out(+s: U32, r: DivMod) -> DivMod:
+  DivMod{q, r2, y} = r
+  DivMod{q, shr(r2, s), shr(y, s)}
+
+def bz.n(+s: U32, y: Big, +m: U32, r: Big & U32) -> DivMod:
+  (x, +n) = r
+  +q = (n - m + 1 : U32)
+  bz.out(s, dtop(64n, TB{x, y, m, q, U32.is_lt(m, q)}))
+
+def bz.t(x: Big, +m: U32, r: Array<U32> & U32) -> DivMod:
+  (b, +t) = r
+  +s = U32.from_nat((32n - nbits(t) : Nat))
+  bz.n(s, shl(Big{b, m}, s), m, size(shl(x, s)))
+
+# x / y for y of m limbs (m at least 2), by blocks divided in halves
+def divmod_bz(x: Big, y: Big) -> DivMod:
+  Big{b, +m} = y
+  bz.t(x, m, Array.get(U32, b, (m - 1 : U32)))
+
+def divmod.pick(x: Big, y: Big, +n: U32, +m: U32, big: Bool) -> DivMod:
+  match big:
+    case True{}:
+      divmod_bz(x, y)
+    case False{}:
+      divmod_s(x, y)
+
 # x / y and x mod y, y handed back (x / 0 is 0, x mod 0 is x)
 def divmod_by(x: Big, y: Big) -> DivMod:
   Big{a, +n} = x
   Big{b, +m} = y
-  div.how(a, n, b, m, Bool.or((n < m : U32), U32.is_zero(m)), U32.is_eq(m, 1))
+  divmod.pick(Big{a, n}, Big{b, m}, n, m, Bool.and(U32.is_le(bz_from(), m), U32.is_le((m + bz() : U32), n)))
+
 
 # x / y and x mod y
 def divmod(x: Big, y: Big) -> Big & Big:

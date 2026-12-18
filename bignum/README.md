@@ -73,14 +73,23 @@ add-with-carry idiom clang compiles to one add-with-carry instruction, off
 the multiply's path.
 
 Products with an operand below 32 limbs are schoolbook, straight into the
-result's array; above, Karatsuba's (subtractive),
-with an operand at most half the other's size run over the longer one in
-pieces. A product works in one array: the product, then the operands, then
-scratch. Division is Knuth's algorithm D; when the quotient is one limb (x
-at most one limb longer than y, with a smaller top limb) the guess comes
-from the top words of x and y as shifted, and x - q y is done in place on x
-with no shifted copies: one pass, as GMP's `mpn_divrem` for a one-limb
-quotient.
+result's array; above, Karatsuba's (subtractive), with an operand at most
+half the other's size run over the longer one in pieces; from 400 limbs
+on both, Toom-3 (GMP's `mpn_toom33_mul`: the points 0, 1, -1, 2 and
+infinity) on whole numbers, its pieces Toom-3 or Karatsuba again. A
+Karatsuba product works in one array: the product, then the operands, then
+scratch.
+
+Division is Knuth's algorithm D below a 128-limb divisor; the guess of
+each quotient limb is one two-by-one division by the reciprocal of the
+divisor's top limb. From 128 limbs it is divide and conquer (Burnikel and
+Ziegler, as GMP's `mpn_dcpi1_div_qr`): the quotient in blocks of the
+divisor's size, each in halves from the divisor's top limbs, corrected at
+most twice, down to 64 quotient limbs. When the quotient is one limb (x at
+most one limb longer than y, with a smaller top limb) x - q y is done in
+place on x with no shifted copies: one pass, as GMP's `mpn_divrem` for a
+one-limb quotient. `divmod_u32` divides by a limb's reciprocal, the
+numerator shifted on the fly (`mpn_divrem_1`).
 
 ## Speed
 
@@ -124,16 +133,20 @@ prints the same lines from Python's integers:
 Not proved yet; each is stated over `val(a, i, n)`, the number a run of
 limbs spells (sum of `a[i + j] 2^(32 j)`):
 
+- words: `mul_hi(a, b) 2^32 + a * b = a b` (as naturals); for d with its
+  top bit set and n1 < d, `udiv(n1, n0, d)` and `udiv_inv(n1, n0, d,
+  inv(d))` give q and r with `n1 2^32 + n0 = q d + r`, `r < d`.
 - `add_n`: `val(a', i, n) + c' 2^(32 n) = val(a, i, n) + val(x, j, n) + c`,
   and so for `sub_n`, `add_1`, `sub_1` with the borrow on the other side.
 - `addmul_1`: `val(a', i, n) + c' 2^(32 n) = val(a, i, n) + k val(x, j, n)`;
   `submul_1`, `mul_1` and `lincomb` the same way.
 - `divrem_1`: `val(a, i, n) + r 2^(32 n) = d val(a', i, n) + r'`, `r' < d`.
-- `mul`: `to_nat(mul(x, y)) = to_nat(x) to_nat(y)`, for the schoolbook and
-  the Karatsuba paths alike (the general law, of which the base case and
-  each split are instances).
+- `mul`: `to_nat(mul(x, y)) = to_nat(x) to_nat(y)`, for the schoolbook,
+  Karatsuba and Toom-3 paths alike (the general law, of which the base case
+  and each split are instances; Toom-3's interpolation divides exactly).
 - `divmod`: `to_nat(x) = to_nat(q) to_nat(y) + to_nat(r)` and `r < y`, for y
-  not 0.
+  not 0, on algorithm D and divide and conquer alike (for the latter: the
+  guess from the top limbs is at most 2 too large).
 - `read(show(x)) = Some{x}`, and `show` has no leading zero.
 - `Int`: `add`, `mul`, `tdiv` and `fdiv` agree with the integer operations on
   `(neg ? -1 : 1) to_nat(m)`.

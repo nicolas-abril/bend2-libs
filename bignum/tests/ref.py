@@ -129,6 +129,21 @@ def icases(n, s, m):
         s = after(t, m)
     return out
 
+def numn(n, s):
+    acc = []
+    for _ in range(n):
+        s = nxt(s)
+        acc.insert(0, limb(s))
+    return sum(l << (32 * i) for i, l in enumerate(acc))
+
+def bcases(ns):
+    out = []
+    for n in ns:
+        for m, s in [(n, n), (n - 1, n + 7), ((2 * n) // 3 + 1, n + 9)]:
+            x, y, d = numn(n, s), numn(m, s + 1), numn(m, s + 2)
+            out += [f"bmul {hx(x * y)}", f"bdiv {dm(x * y + s, d)}"]
+    return out
+
 def wcases(n, s):
     out = []
     for _ in range(n):
@@ -143,4 +158,4 @@ def wcases(n, s):
 if __name__ == "__main__":
     import sys
     if hasattr(sys, "set_int_max_str_digits"): sys.set_int_max_str_digits(0)
-    print("\n".join(wcases(3000, 1) + cases(40, 12345, 6) + cases(40, 777, 40) + mcases(30, 4242, 300) + mcases(6, 99, 1200) + fixed() + dcases(60, 31337, 5) + dcases(60, 5150, 60) + dcases(10, 2024, 400) + rfixed() + scases(30, 11, 30) + scases(10, 12, 400) + scases(3, 13, 3000) + icases(40, 21, 3) + icases(40, 22, 30)))
+    print("\n".join(bcases([40, 100, 160, 161, 200, 333, 500, 1000, 2000, 4500]) + wcases(3000, 1) + cases(40, 12345, 6) + cases(40, 777, 40) + mcases(30, 4242, 300) + mcases(6, 99, 1200) + fixed() + dcases(60, 31337, 5) + dcases(60, 5150, 60) + dcases(10, 2024, 400) + rfixed() + scases(30, 11, 30) + scases(10, 12, 400) + scases(3, 13, 3000) + icases(40, 21, 3) + icases(40, 22, 30)))

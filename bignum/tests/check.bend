@@ -175,6 +175,21 @@ def mcases(n: Nat, +s: U32, +m: U32) -> String:
       +t = G.after(s, m)
       mops(s, t, m) ++ mcases(p, G.after(t, m), m)
 
+# exactly n limbs from s
+def numn(+n: U32, +s: U32) -> N.Big:
+  G.gen.x(G.big.fin(G.limbs(U32.to_nat(n), s, [])))
+
+def bops(+n: U32, +m: U32, +s: U32) -> String:
+  line("bmul", hx(N.mul(numn(n, s), numn(m, (s + 1 : U32)))))
+  ++ line("bdiv", dm(N.divmod(N.add_u32(N.mul(numn(n, s), numn(m, (s + 1 : U32))), s), numn(m, (s + 2 : U32)))))
+
+def bcases(xs: List<&2, U32>) -> String:
+  match xs:
+    case Nil{}:
+      ""
+    case Con{+n, t}:
+      bops(n, n, n) ++ bops(n, (n - 1 : U32), (n + 7 : U32)) ++ bops(n, ((n + n) / 3 + 1 : U32), (n + 9 : U32)) ++ bcases(t)
+
 def cases(n: Nat, +s: U32, +m: U32) -> String:
   match n:
     case 0n:
@@ -206,4 +221,4 @@ def wcases(n: Nat, +s: U32) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(wcases(3000n, 1) ++ cases(40n, 12345, 6) ++ cases(40n, 777, 40) ++ mcases(30n, 4242, 300) ++ mcases(6n, 99, 1200) ++ fixed() ++ dcases(60n, 31337, 5) ++ dcases(60n, 5150, 60) ++ dcases(10n, 2024, 400) ++ rfixed() ++ scases(30n, 11, 30) ++ scases(10n, 12, 400) ++ scases(3n, 13, 3000) ++ icases(40n, 21, 3) ++ icases(40n, 22, 30))
+    IO.print(bcases([40, 100, 160, 161, 200, 333, 500, 1000, 2000, 4500]) ++ wcases(3000n, 1) ++ cases(40n, 12345, 6) ++ cases(40n, 777, 40) ++ mcases(30n, 4242, 300) ++ mcases(6n, 99, 1200) ++ fixed() ++ dcases(60n, 31337, 5) ++ dcases(60n, 5150, 60) ++ dcases(10n, 2024, 400) ++ rfixed() ++ scases(30n, 11, 30) ++ scases(10n, 12, 400) ++ scases(3n, 13, 3000) ++ icases(40n, 21, 3) ++ icases(40n, 22, 30))
