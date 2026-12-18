@@ -18,6 +18,7 @@ import ./lhit2.bend as Lh2
 import ./lja.bend as Lj
 import ./ljr1.bend as Ljr
 import ./ljr3.bend as Ljr3
+import ../../../proof-kit/lists.bend as Lk
 
 # the run of regions one region longer: the chain the region leaves, its
 # resolved array y
@@ -26,8 +27,8 @@ type AN<-z: List<&2, U32>, -e: Nat, -fuel: Nat, -lim: U32, -out: List<&1, C.Oc>,
 
 def ACN.s(+z: List<&2, U32>, +e: Nat, +fuel: Nat, +lim: U32, -out: List<&1, C.Oc>, +sA: La.Sm, +endA: U32, +t: List<&2, Ljr.Rg>, -tail: List<&1, C.Jr>, +s0: La.Sm, +end: U32,
     +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>,
-    +pv: Ljr3.AC<z, e, fuel, lim, out, sA, endA, t, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, tail), s0, end>,
-    r: Ljr3.ARS(z, s0, out, tail, e, False{}, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz))
+    +pv: Ljr3.AC<z, e, fuel, lim, out, sA, endA, t, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, tail), s0, end>, +Q: Nat, +X0: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>,
+    r: Ljr3.ARS(z, s0, out, tail, e, False{}, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz, Q, X0, W, G))
     -> AN<z, e, fuel, lim, out, sA, endA, Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, t}, tail, x, Dz, eof, z, I, N, n, d, inb, vs, e1, os>:
   match r:
     case (+rs, +a1):
@@ -38,8 +39,10 @@ def ACN.s(+z: List<&2, U32>, +e: Nat, +fuel: Nat, +lim: U32, -out: List<&1, C.Oc
               match a3:
                 case (+y, +a4):
                   match a4:
-                    case (+hy, +eq):
-                      AN{s, y, hy, Ljr3.A1{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, t, s0, end, {==}, pv, eq}}
+                    case (+hy, +a5):
+                      match a5:
+                        case (+eq, +bw):
+                          AN{s, y, hy, Ljr3.A1{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, t, s0, end, {==}, pv, eq}}
 
 # Exported: a region that may be followed (xh), taken over from the chain
 # s0 the region before left, at its key (hk0) with its member bytes (hD0)
@@ -52,7 +55,7 @@ def ACN(+z: List<&2, U32>, +e: Nat, +fuel: Nat, +lim: U32, -out: List<&1, C.Oc>,
     +hx: {Lfin.xh(x) == True{} : Bool},
     +pv: Ljr3.AC<z, e, fuel, lim, out, sA, endA, t, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, tail), s0, end>)
     -> AN<z, e, fuel, lim, out, sA, endA, Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, t}, tail, x, Dz, eof, z, I, N, n, d, inb, vs, 1n+e0, os>:
-  ACN.s(z, e, fuel, lim, out, sA, endA, t, tail, s0, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz, pv,
-    Ljr3.ARN(z, s0, out, tail, e, False{}, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz, hx,
+  ACN.s(z, e, fuel, lim, out, sA, endA, t, tail, s0, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz, pv, Q, Lk.lapp(W0, G0), W, G,
+    Ljr3.ARN(z, s0, out, tail, e, False{}, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz, Q, Lk.lapp(W0, G0), W, G, hx,
       Lh2.ACR(z, s0, out, tail, e, False{}, fuel, lim, end, e0, lr, Q, T0, W0, G0, done0, D0, key0, inb, eof, vs, jl, T, W, G, done1, D1, key, h3, hlim,
         (%Equal.sym(U32, C.hist(), hw, ehw) : {U32.to_nat(_) == Q : Nat}; hQ), hW0, hk0, hD0, j, x, ms, I, N, n, d, os, done, Dz, hT, hr, hat, hO, ps)))

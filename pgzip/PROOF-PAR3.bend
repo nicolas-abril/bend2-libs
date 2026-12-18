@@ -1,7 +1,8 @@
 # The parallel decoder's proof, par/ (PAR-PLAN.md 5, step 10, item 2): the
 # run of regions as data and its two equations (lrg: the regions built
 # one from the one before over the views; lrun1: ja_loop and ch_res over
-# them; lrun2: ac_list over their jobs; lrun3: the two joined from the
+# them; lput2: BI and the reader's invariant at a region's end; lrun2:
+# ac_list over their jobs; lrun3: the two joined from the
 # first region; lvf, lvf2: step 11's lemma, the next region taken from
 # the hit and four view facts; lrun4: the first region glued to ch_full's
 # True branch; lhn1, lrun5: the run's regions within 2^32 jobs at 6 a
@@ -18,6 +19,7 @@ import ./par/proof/lvf.bend as Lvf
 import ./par/proof/lvf2.bend as Lvf2
 import ./par/proof/lrg.bend as Lrg
 import ./par/proof/lrun1.bend as Lrun1
+import ./par/proof/lput2.bend as Lput2
 import ./par/proof/lrun2.bend as Lrun2
 import ./par/proof/lrun3.bend as Lrun3
 import ./par/proof/lrun4.bend as Lrun4

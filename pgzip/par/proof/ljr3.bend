@@ -25,6 +25,8 @@ import ./lac.bend as La
 import ./lhit1.bend as Lh1
 import ./lhit2.bend as Lh2
 import ./ljr1.bend as Ljr
+import ../../../proof-kit/lists.bend as Lk
+import ./lput0.bend as Lp0
 
 # The chain at a region's end as an Sm
 # ------------------------------------
@@ -123,14 +125,16 @@ def SDX(+x: Lg1.Xd, +y: Arr.D.BT, +Dz: List<&2, U32>, +s: La.Sm, +eof: Bool, +z:
       {==}
 
 # lhit2's AR with the chain at its end as snx's sta
-def ARS(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lim: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>) -> Data:
+def ARS(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lim: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>, +Q: Nat, +X0: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>) -> Data:
   Sigma<&2, &2, List<&2, La.Rm>, rs => Sigma<&2, &2, La.Sm, s => Sigma<&2, &2, La.RC<s0, rs, s>, _ => Sigma<&2, &2, Arr.D.BT, y => Sigma<&2, &2, {Bool.and(Arr.AR.perf(e1, y), Rs.BA(e1, y, os)) == True{} : Bool}, _ =>
-    {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, rest), La.sta(s0, out), e, fst, fuel, lim, end) == C.ac_list(rest, La.sta(snx(x, y, Dz, s, eof, z, I, N, n, d, inb), out), e, False{}, fuel, lim, vs) : C.Ce}>>>>>
+    Sigma<&2, &2, {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, rest), La.sta(s0, out), e, fst, fuel, lim, end) == C.ac_list(rest, La.sta(snx(x, y, Dz, s, eof, z, I, N, n, d, inb), out), e, False{}, fuel, lim, vs) : C.Ce}, _ =>
+    Sigma<&2, &2, {Pk.lenn(W) == Q : Nat}, _ => Lp0.BYL(e1, Q, X0, rs, Lk.lapp(W, G))>>>>>>>
 
 # Exported: AR for a region that may be followed, in snx's form
 def ARN(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lim: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>,
-    +hx: {Lfin.xh(x) == True{} : Bool}, ar: Lh2.AR(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz))
-    -> ARS(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz):
+    +Q: Nat, +X0: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>,
+    +hx: {Lfin.xh(x) == True{} : Bool}, ar: Lh2.AR(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz, Q, X0, W, G))
+    -> ARS(z, s0, out, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz, Q, X0, W, G):
   match ar:
     case (+rs, +a1):
       match a1:
@@ -140,10 +144,12 @@ def ARN(+z: List<&2, U32>, +s0: La.Sm, -out: List<&1, C.Oc>, -rest: List<&1, C.J
               match a3:
                 case (+y, +a4):
                   match a4:
-                    case (+hy, +eq):
-                      (rs, (s, (rc, (y, (hy,
+                    case (+hy, +a5):
+                      match a5:
+                        case (+eq, +bw):
+                          (rs, (s, (rc, (y, (hy, (
                         Equal.trans(C.Ce, C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, rest), La.sta(s0, out), e, fst, fuel, lim, end), C.ac_list(rest, Lh2.fin(s, out, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), e, False{}, fuel, lim, vs), C.ac_list(rest, La.sta(snx(x, y, Dz, s, eof, z, I, N, n, d, inb), out), e, False{}, fuel, lim, vs),
-                          eq, Equal.cong(C.Cb, C.Ce, b => C.ac_list(rest, b, e, False{}, fuel, lim, vs), Lh2.fin(s, out, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), La.sta(snx(x, y, Dz, s, eof, z, I, N, n, d, inb), out), SMN(x, y, Dz, s, out, eof, z, I, N, n, d, inb, hx))))))))
+                          eq, Equal.cong(C.Cb, C.Ce, b => C.ac_list(rest, b, e, False{}, fuel, lim, vs), Lh2.fin(s, out, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), La.sta(snx(x, y, Dz, s, eof, z, I, N, n, d, inb), out), SMN(x, y, Dz, s, out, eof, z, I, N, n, d, inb, hx))), bw))))))
 
 # The run
 # -------

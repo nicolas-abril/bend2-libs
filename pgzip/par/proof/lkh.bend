@@ -22,6 +22,8 @@ import ./lhit2.bend as Lh2
 import ./lja.bend as Lj
 import ./lhit1.bend as Lh1
 import ./lmt2.bend as Lm2
+import ./lput0.bend as Lp0
+import ../../../proof-kit/lists.bend as Lk
 
 # a region's key
 def jbk(j: C.Jb) -> U32:
@@ -87,7 +89,8 @@ def ACF(+seen: U32, +bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos:
     +hr: {Bool.and(Arr.AR.perf(1n+e0, Lfin.xt(x)), Rep.rep(T, 1n+e0, Lfin.xt(x), os)) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lr)) == True{} : Bool}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>,
     +hc: {crc == Crc32.list(0, D) : U32}, +hn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32})
     -> Sigma<&2, &2, List<&2, La.Rm>, rs => Sigma<&2, &2, La.Sm, s => Sigma<&2, &2, La.RC<Lm2.sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), rs, s>, _ => Sigma<&2, &2, Arr.D.BT, y => Sigma<&2, &2, {Bool.and(Arr.AR.perf(1n+e0, y), Rs.BA(1n+e0, y, os)) == True{} : Bool}, _ =>
-      {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end) == C.ac_list(rest, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), e, False{}, fuel, lim, vs) : C.Ce}>>>>>:
+      Sigma<&2, &2, {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end) == C.ac_list(rest, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), e, False{}, fuel, lim, vs) : C.Ce}, _ =>
+      Sigma<&2, &2, {Pk.lenn(W) == Q : Nat}, _ => Lp0.BYL(1n+e0, Q, Lk.lapp(W0, G0), rs, Lk.lapp(W, G))>>>>>>>:
   Lm2.ACH(seen, bp, nn, buf, bc, w, pos, crc, cnt, D, total, from, eofr, em, oc, inb, z, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb2, eof, vs, 1n+e0, os, Dz, hc, hn,
-    KHX(z, e0, lr, Q, T0, W0, G0, done0, D0, key0, inb2, eof, vs, jl, T, W, G, done1, D1, key, j, x, ms, I, N, n, d, rest, La.sq(Lm2.sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb)), hk0),
+    KHX(z, e0, lr, Q, T0, W0, G0, done0, D0, key0, inb2, eof, vs, jl, T, W, G, done1, D1, key, j, x, ms, I, N, n, d, rest, La.sq(Lm2.sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb)), hk0), Q, Lk.lapp(W0, G0), W, G,
     Lh2.ACR(z, Lm2.sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), oc, rest, e, fst, fuel, lim, end, e0, lr, Q, T0, W0, G0, done0, D0, key0, inb2, eof, vs, jl, T, W, G, done1, D1, key, h3, hlim, (%Equal.sym(U32, C.hist(), hw, ehw) : {U32.to_nat(_) == Q : Nat}; hQ), hW0, hk0, hD0, j, x, ms, I, N, n, d, os, done, Dz, hT, hr, hat, hO, ps))

@@ -18,6 +18,8 @@ import ./lja.bend as Lj
 import ./lhit1.bend as Lh1
 import ./lhit2.bend as Lh2
 import ./lres.bend as Rs
+import ./lput0.bend as Lp0
+import ../../../proof-kit/lists.bend as Lk
 
 # lac's ADB, ACQ, ACS at any floor
 def ADB.g(+seen: U32, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +cnt: U32, -o: Array<U32>, +pos: U32, +crc0: U32, +cnt0: U32, +tot: U32, +from: U32, +eof0: Bool, +em: U32, -out: List<&1, C.Oc>, +base: U32, +fuel: Nat, +lim: U32, +e: Nat) -> {C.adv(fuel, C.adv_go(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{seen}, eof0, Rr.RGo{}}, em, out}, base), (((bp + base) << 3n) - cnt : U32)), lim, e, (((bp + base) << 3n) - cnt : U32), base) == C.Pp{C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, cnt}, o, pos, W.PHead{}, False{}}, crc0, cnt0, tot, from, Rr.AMem{seen}, eof0, Rr.RGo{}}, em, out}, (((bp + base) << 3n) - cnt : U32), True{}, True{}} : C.Pp}:
@@ -83,9 +85,11 @@ def SM0(+seen: U32, +bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos:
 def ACH(+seen: U32, +bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos: U32, +crc: U32, +cnt: U32, +D: List<&2, U32>, +total: U32, +from: U32, +eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +inb: U32,
     +z: List<&2, U32>, rest: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lim: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb2: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>,
     +hc: {crc == Crc32.list(0, D) : U32}, +hn: {cnt == U32.from_nat(List.length(&2, U32, D)) : U32}, +hk: KH(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), La.sq(sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb))),
-    +ar: Lh2.AR(z, sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), oc, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb2, eof, vs, e1, os, Dz))
+    +Q: Nat, +X0: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>,
+    +ar: Lh2.AR(z, sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), oc, rest, e, fst, fuel, lim, end, jl, x, T, ms, key, I, N, n, d, inb2, eof, vs, e1, os, Dz, Q, X0, W, G))
     -> Sigma<&2, &2, List<&2, La.Rm>, rs => Sigma<&2, &2, La.Sm, s => Sigma<&2, &2, La.RC<sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), rs, s>, _ => Sigma<&2, &2, Arr.D.BT, y => Sigma<&2, &2, {Bool.and(Arr.AR.perf(e1, y), Rs.BA(e1, y, os)) == True{} : Bool}, _ =>
-      {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end) == C.ac_list(rest, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), e, False{}, fuel, lim, vs) : C.Ce}>>>>>:
+      Sigma<&2, &2, {C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end) == C.ac_list(rest, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), e, False{}, fuel, lim, vs) : C.Ce}, _ =>
+      Sigma<&2, &2, {Pk.lenn(W) == Q : Nat}, _ => Lp0.BYL(e1, Q, X0, rs, Lk.lapp(W, G))>>>>>>>:
   match ar:
     case (+rs, +a1):
       match a1:
@@ -95,8 +99,10 @@ def ACH(+seen: U32, +bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos:
               match a3:
                 case (+y, +a4):
                   match a4:
-                    case (+hy, +eq):
-                      (rs, (s, (rc, (y, (hy, Equal.trans(C.Ce, C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end),
+                    case (+hy, +a5):
+                      match a5:
+                        case (+eq, +bw):
+                          (rs, (s, (rc, (y, (hy, (Equal.trans(C.Ce, C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{Array.new(U32, 0n, 0), bp, nn, buf, bc}, Arr.AR.toArr(w), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc}, inb}, e, fst, fuel, lim, end),
                         C.ac_list(Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), La.sta(sm0(bp, nn, buf, bc, w, pos, D, total, from, eofr, em, inb), oc), e, fst, fuel, lim, end),
                         C.ac_list(rest, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb2), e, False{}, fuel, lim, vs),
-                        SM0(seen, bp, nn, buf, bc, w, pos, crc, cnt, D, total, from, eofr, em, oc, inb, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), e, fst, fuel, lim, end, hc, hn, hk), eq))))))
+                        SM0(seen, bp, nn, buf, bc, w, pos, crc, cnt, D, total, from, eofr, em, oc, inb, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb2, eof, vs}, jl}, rest), e, fst, fuel, lim, end, hc, hn, hk), eq), bw))))))

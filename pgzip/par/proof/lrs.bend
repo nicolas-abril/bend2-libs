@@ -65,6 +65,12 @@ def XHT(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
     case XM0{+hx}:
       Arr.C1.Bool.clash.ft(XH<K, out, z, I, N, Q, x, G, os, done, D>, Equal.trans(Bool, False{}, Lfin.xh(x), True{}, Equal.sym(Bool, Lfin.xh(x), False{}, hx), h))
 
+# Exported: the region's end as lacc's AXL / AXF take it: lgr's MT at
+# the reader it stopped at (XAL), or ME after a member's end (XAE)
+type XA<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q: Nat, -x: Lg1.Xd, -G: List<&2, U32>, -os: List<&2, U32>, -done: List<&2, U32>, -D: List<&2, U32>> is Data:
+  XAL{t: Arr.D.BT, pos: U32, s: Ws.Sp, k: Ws.Sk, hx: {x == Lg1.XL{t, pos, s, k} : Lg1.Xd}, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>}
+  XAE{t: Arr.D.BT, pos: U32, p: U32, tl: List<&2, U32>, hx: {x == Lg1.XE{t, pos, p} : Lg1.Xd}, me: Lg1.ME<K, out, z, I, N, Q, G, os, pos, p, done, D, tl>}
+
 # The region's records
 # --------------------
 
@@ -81,7 +87,7 @@ type RJ<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -n:
      cs: Lg1.CS<e0, lim, Q, T0, W0, G0, done0, D0, ks, T, W, G, done1, D1>, hT: {Tb.TW(T, W) == True{} : Bool},
      hr: {Bool.and(Arr.AR.perf(1n+e0, Lfin.xt(x)), Rep.rep(T, 1n+e0, Lfin.xt(x), os)) == True{} : Bool}, hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool},
      hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>,
-     js: Lar.JS<z, x, I, N, n, d, ks, ms, vn, inb, eof, vs, kk, kc, rs0, e0, lim, Q, T0, W0, G0, done0, D0, T, W, G, done1, D1, os>, xm: XM<K, out, z, I, N, Q, x, G, os, done, Dz>}
+     js: Lar.JS<z, x, I, N, n, d, ks, ms, vn, inb, eof, vs, kk, kc, rs0, e0, lim, Q, T0, W0, G0, done0, D0, T, W, G, done1, D1, os>, xm: XM<K, out, z, I, N, Q, x, G, os, done, Dz>, xa: XA<K, out, z, I, N, Q, x, G, os, done, Dz>}
 
 # Exported: a good region's records
 def GOJ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +T0: Arr.D.BT, +W0: List<&2, U32>, +G0: List<&2, U32>, +done0: List<&2, U32>, +D0: List<&2, U32>, ev: Lg1.EV<z, I, N, n, d, Q, lim, e0, m, P, Q6>, +x: Lg1.Xd, +ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, +vn: U32, +inb: U32, +eof: Bool, +vs: U32, +kk: U32, +kc: U32, +hk: {kk == kc : U32}, +rs0: List<&2, Ljr.Rg>,
@@ -90,7 +96,7 @@ def GOJ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n:
     case Lg1.RL{+t, +T, +G, +os, +pos, +s, +k, +done, +D, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, +mt}:
       %Equal.sym(Lg1.Xd, x, Lg1.XL{t, pos, s, k}, hx) : RJ<K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, T0, W0, G0, done0, D0, _, ks, ms, vn, inb, eof, vs, kk, kc, rs0>
       +hat = MAT(K, out, z, I, N, Q, G, os, pos, s, done, D, mt)
-      RJ{T, W, G, os, done1, D1, done, D, cs, hT, hr, hO, hB, hat, ps, Lar.JST(z, Lg1.XL{t, pos, s, k}, I, N, n, d, e0, lim, Q, m, P, Q6, ev, ks, ms, vn, inb, eof, vs, kk, kc, hk, rs0, T0, W0, G0, done0, D0, T, W, G, done1, D1, os, cs, hT, hr, hO, hB, hat), XMS(K, out, z, I, N, Q, t, pos, s, k, G, os, done, D, mt)}
+      RJ{T, W, G, os, done1, D1, done, D, cs, hT, hr, hO, hB, hat, ps, Lar.JST(z, Lg1.XL{t, pos, s, k}, I, N, n, d, e0, lim, Q, m, P, Q6, ev, ks, ms, vn, inb, eof, vs, kk, kc, hk, rs0, T0, W0, G0, done0, D0, T, W, G, done1, D1, os, cs, hT, hr, hO, hB, hat), XMS(K, out, z, I, N, Q, t, pos, s, k, G, os, done, D, mt), XAL{t, pos, s, k, {==}, mt}}
     case Lg1.RE{+t, +T, +G, +os, +pos, +p, +done, +D, +tl, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, Lg1.ME{+o2, +M, +hp, +hPN, +hat, +hgk, +hD, +htl, +hob, +hout, +gz}}:
       %Equal.sym(Lg1.Xd, x, Lg1.XE{t, pos, p}, hx) : RJ<K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, T0, W0, G0, done0, D0, _, ks, ms, vn, inb, eof, vs, kk, kc, rs0>
-      RJ{T, W, G, os, done1, D1, done, D, cs, hT, hr, hO, hB, hat, ps, Lar.JST(z, Lg1.XE{t, pos, p}, I, N, n, d, e0, lim, Q, m, P, Q6, ev, ks, ms, vn, inb, eof, vs, kk, kc, hk, rs0, T0, W0, G0, done0, D0, T, W, G, done1, D1, os, cs, hT, hr, hO, hB, hat), XM0{{==}}}
+      RJ{T, W, G, os, done1, D1, done, D, cs, hT, hr, hO, hB, hat, ps, Lar.JST(z, Lg1.XE{t, pos, p}, I, N, n, d, e0, lim, Q, m, P, Q6, ev, ks, ms, vn, inb, eof, vs, kk, kc, hk, rs0, T0, W0, G0, done0, D0, T, W, G, done1, D1, os, cs, hT, hr, hO, hB, hat), XM0{{==}}, XAE{t, pos, p, tl, {==}, Lg1.ME{o2, M, hp, hPN, hat, hgk, hD, htl, hob, hout, gz}}}

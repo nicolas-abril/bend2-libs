@@ -710,12 +710,26 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     RJ carries BYL (indices e1, X0, G: RJ<z, s0, 1 + e0, W0 ++ G0, jl, Q,
     W, G, D, key>), RCJ builds it from JL (hat, hB, hw1, PSX of ps, TDG:
     tk(Q, os) ++ dp(Q, os) ++ G1 = os ++ G1) and RES's BA. lround's PUT
-    takes its piece list erased (-oc; gen_lround.py). Left of step 5:
-    lhit2's AR does not export BYL yet (ARJ drops it); AR, ljr3's ARS/ARN,
-    lmt2's ACH, lrun2's CE (gen_lrg.py) and lrun3's CF must carry it (or
-    BI at the region's end: FOLD then HO at snx / fin), with W0, G0, G as
-    new indices; then lrun3's CF gives the run's end OUP, and lacc's AXL
-    its RI.
+    takes its piece list erased (-oc; gen_lround.py). Left of step 5 at
+    xpb 30 (done at xpb 31, below): AR, ljr3's ARS/ARN, lmt2's ACH, lrun2's
+    CE and lrun3's CF carry BYL, BI at the region's end, and AXL's RI.
+    **Step 5, part 2 (xpb 31)**: done. lhit2's AR (and ljr3's ARS/ARN,
+    lar2's ACN, lmt2's ACH, lkh's ACF) carries |W| = Q and BYL from X0 =
+    W0 ++ G0 to W ++ G (new indices Q, X0, W, G); lrs's RJ keeps the
+    region's end as data (XA: XAL with lgr's MT, XAE with ME; GOJ builds
+    it, lrg's RN gets it as field xa). lput2.bend: XSV (the output
+    extends os ++ G at a region's end: MT by gd7's OUTS over wdi's FSFX
+    of gsr's INV.S, ME by OUTS directly), XAX (lacc's AX by AXL / AXF),
+    BIR (lput's FOLD along the region's chunks, then HO at ljr3's snx:
+    BI(snx(..), oc, out, Wb, os ++ G), the window extension sw from
+    lput0's PSX), BIX (that BI over the next region's X0 = (tk(Q, os) ++
+    []) ++ (dp(Q, os) ++ G)). lrun2's CE and lrun3's CF (gen_lrg.py) now
+    carry G, done, bi (BI at the last region's snx) and ax (AX at the last
+    region's end, total stot(snx(..)), window packr(e1, os)), given BI at the
+    first chain s0 over W0 ++ G0 (bi0; ACX, RUNC, RUNF, FIRST take Wb,
+    bi0 and 2^15 = Q as p2(e15)). Left for step 6: the window of AX's RI
+    is packr(e1, os), fin's reader window is y (BA(e1, y, os)): the
+    substitution, and fin versus sta(snx(..)) at an ended region (XE).
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
