@@ -5,6 +5,7 @@ import ../nat.bend as N
 import ./gen.bend as G
 import ../dec.bend as D
 import ../int.bend as I
+import ../limbs.bend as L
 
 def hx(x: N.Big) -> String:
   N.to_hex(x)
@@ -183,6 +184,26 @@ def cases(n: Nat, +s: U32, +m: U32) -> String:
       +k = G.next(G.after(t, m))
       ops(s, t, m, k) ++ cases(p, G.next(k), m)
 
+def qrs(r: L.QR) -> String:
+  L.QR{+q, +r2} = r
+  U32.show(q) ++ " " ++ U32.show(r2)
+
+# the word operations: the high word of a product, two-by-one divisions
+def wops(+a: U32, +b: U32, +c: U32) -> String:
+  +d = (b .|. 2147483648 : U32)
+  +n1 = (a % d : U32)
+  line("mulhi", U32.show(L.mul_hi(a, b)) ++ " " ++ U32.show((a * b : U32)))
+  ++ line("udiv", qrs(L.udiv(n1, c, d)) ++ " " ++ qrs(L.udiv_inv(n1, c, d, L.inv(d))))
+
+def wcases(n: Nat, +s: U32) -> String:
+  match n:
+    case 0n:
+      ""
+    case 1n+p:
+      +t = G.next(s)
+      +u = G.next(t)
+      wops(G.limb(s), G.limb(t), G.limb(u)) ++ wcases(p, G.next(u))
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(cases(40n, 12345, 6) ++ cases(40n, 777, 40) ++ mcases(30n, 4242, 300) ++ mcases(6n, 99, 1200) ++ fixed() ++ dcases(60n, 31337, 5) ++ dcases(60n, 5150, 60) ++ dcases(10n, 2024, 400) ++ rfixed() ++ scases(30n, 11, 30) ++ scases(10n, 12, 400) ++ scases(3n, 13, 3000) ++ icases(40n, 21, 3) ++ icases(40n, 22, 30))
+    IO.print(wcases(3000n, 1) ++ cases(40n, 12345, 6) ++ cases(40n, 777, 40) ++ mcases(30n, 4242, 300) ++ mcases(6n, 99, 1200) ++ fixed() ++ dcases(60n, 31337, 5) ++ dcases(60n, 5150, 60) ++ dcases(10n, 2024, 400) ++ rfixed() ++ scases(30n, 11, 30) ++ scases(10n, 12, 400) ++ scases(3n, 13, 3000) ++ icases(40n, 21, 3) ++ icases(40n, 22, 30))

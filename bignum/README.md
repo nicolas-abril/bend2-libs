@@ -8,12 +8,13 @@ import gralha-bignum@0.1.0.0/int.bend as Int
 import gralha-bignum@0.1.0.0/dec.bend as Dec
 ```
 
-It needs a Bend 2 compiler that keeps a `Nat` below 2^64 in one machine
-word when only its low word, a quotient, a remainder or a comparison reads
-it (the wide-Nat rule, nicolas-abril/bend#88). A limb product
-`U32.to_nat(a) * U32.to_nat(b) + ...` is such a Nat. A compiler without the
-rule stops with "a Nat past the largest immediate" at the first product past
-2^48.
+It is plain U32 arithmetic and runs on any Bend 2 compiler: a limb
+product's low word is `U32.mul`, its high word `mul_hi` comes from the
+16-bit halves, and two-by-one divisions go through a reciprocal (Moller and
+Granlund) whose own division works on 16-bit halves (GMP's
+`__udiv_qrnnd_c`). A compiler that knows the half-word product (the
+recognizer in nicolas-abril/bend's `opt/u32-mul-hi`) runs `mul_hi` as one
+64-bit multiply.
 
 ## Naturals: `nat.bend`
 
@@ -82,6 +83,8 @@ with no shifted copies: one pass, as GMP's `mpn_divrem` for a one-limb
 quotient.
 
 ## Speed
+
+(Numbers of the previous version, on Nat products and #88; to be redone.)
 
 Microseconds per operation on a cluster mini (Apple M4, one thread;
 `tests/bench.bend` built with nicolas-abril/bend `opt/integration` and

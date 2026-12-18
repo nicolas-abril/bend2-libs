@@ -129,7 +129,18 @@ def icases(n, s, m):
         s = after(t, m)
     return out
 
+def wcases(n, s):
+    out = []
+    for _ in range(n):
+        t = nxt(s); u = nxt(t)
+        a, b, c = limb(s), limb(t), limb(u)
+        d = b | (1 << 31); n1 = a % d
+        q, r = divmod((n1 << 32) | c, d)
+        out += [f"mulhi {(a * b) >> 32} {(a * b) & M}", f"udiv {q} {r} {q} {r}"]
+        s = nxt(u)
+    return out
+
 if __name__ == "__main__":
     import sys
     if hasattr(sys, "set_int_max_str_digits"): sys.set_int_max_str_digits(0)
-    print("\n".join(cases(40, 12345, 6) + cases(40, 777, 40) + mcases(30, 4242, 300) + mcases(6, 99, 1200) + fixed() + dcases(60, 31337, 5) + dcases(60, 5150, 60) + dcases(10, 2024, 400) + rfixed() + scases(30, 11, 30) + scases(10, 12, 400) + scases(3, 13, 3000) + icases(40, 21, 3) + icases(40, 22, 30)))
+    print("\n".join(wcases(3000, 1) + cases(40, 12345, 6) + cases(40, 777, 40) + mcases(30, 4242, 300) + mcases(6, 99, 1200) + fixed() + dcases(60, 31337, 5) + dcases(60, 5150, 60) + dcases(10, 2024, 400) + rfixed() + scases(30, 11, 30) + scases(10, 12, 400) + scases(3, 13, 3000) + icases(40, 21, 3) + icases(40, 22, 30)))

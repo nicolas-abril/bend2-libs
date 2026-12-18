@@ -3,33 +3,107 @@
 # offset and its count; the loops below work on such runs in place. Each
 # answers its arrays back with a carry, borrow or remainder word.
 #
-# A limb product with its addends is a Nat below 2^64: U32.to_nat(v) *
-# U32.to_nat(k) + U32.to_nat(u) is at most 2^64 - 2^32, so lo and hi read
-# its two words. (A Bend whose compiler keeps such a Nat in one 64-bit word
-# runs it as one widening multiply; an older one stops at 2^48.) A loop
-# carries the high word h of the last product and an add's carry bit f
-# apart: the add of the low word, h and f is the add-with-carry idiom,
-# which clang turns into one add-with-carry instruction a limb, off the
-# multiply's path.
+# Everything is U32 arithmetic. A limb product v k is two words: its low word
+# is U32's product (v * k), its high word mul_hi(v, k) comes from the 16-bit
+# halves. A loop carries the high word h of the last product and an add's
+# carry bit f apart: the add of the low word, h and f is the add-with-carry
+# idiom, off the multiply's path.
 import Base
 
 # Words
 # -----
 
-# 2^32
-def base() -> Nat:
-  Nat.mul(65536n, 65536n)
-
-# the high word of a Nat below 2^64
-def hi(p: Nat) -> U32:
-  U32.from_nat(Nat.div(p, base()))
-
-# its low word
-def lo(p: Nat) -> U32:
-  U32.from_nat(p)
+# the high word of the 64-bit product a b, from the 16-bit halves (the low
+# word is (a * b : U32))
+def mul_hi(+a: U32, +b: U32) -> U32:
+  +a0 = (a .&. 65535 : U32)
+  +a1 = (a >> 16n : U32)
+  +b0 = (b .&. 65535 : U32)
+  +b1 = (b >> 16n : U32)
+  +p01 = (a0 * b1 : U32)
+  +p10 = (a1 * b0 : U32)
+  +m = (((a0 * b0 : U32) >> 16n : U32) + (p01 .&. 65535 : U32) + (p10 .&. 65535 : U32) : U32)
+  ((a1 * b1 : U32) + (p01 >> 16n : U32) + (p10 >> 16n : U32) + (m >> 16n : U32) : U32)
 
 def bit(b: Bool) -> U32:
   Bool.to_u32(b)
+
+# A quotient word and a remainder word
+type QR is Type:
+  QR{q: U32, r: U32}
+
+# (n1 B + n0) / d and its remainder, d with its top bit set, n1 below d:
+# two steps on 16-bit halves of n0 (GMP's __udiv_qrnnd_c). A step's guess q
+# leaves r - m, less d once or twice while that is negative.
+def udiv.fix2(+d: U32, +q: U32, +r2: U32, +m: U32, two: Bool) -> QR:
+  match two:
+    case True{}:
+      QR{(q - 2 : U32), (r2 + d - m : U32)}
+    case False{}:
+      QR{(q - 1 : U32), (r2 - m : U32)}
+
+def udiv.fix(+d: U32, +q: U32, +r: U32, +m: U32, neg: Bool) -> QR:
+  match neg:
+    case False{}:
+      QR{q, (r - m : U32)}
+    case True{}:
+      +r2 = (r + d : U32)
+      udiv.fix2(d, q, r2, m, Bool.and(U32.is_le(d, r2), U32.is_lt(r2, m)))
+
+def udiv.step(+d: U32, +q: U32, +r: U32) -> QR:
+  +m = (q * (d .&. 65535 : U32) : U32)
+  udiv.fix(d, q, r, m, (r < m : U32))
+
+def udiv.out(+q1: U32, r: QR) -> QR:
+  QR{+q0, +r0} = r
+  QR{((q1 << 16n : U32) .|. q0 : U32), r0}
+
+def udiv.lo(+d: U32, +n0: U32, r: QR) -> QR:
+  QR{+q1, +r1} = r
+  +d1 = (d >> 16n : U32)
+  udiv.out(q1, udiv.step(d, (r1 / d1 : U32), (((r1 % d1 : U32) << 16n : U32) .|. (n0 .&. 65535 : U32) : U32)))
+
+def udiv(+n1: U32, +n0: U32, +d: U32) -> QR:
+  +d1 = (d >> 16n : U32)
+  +q1 = (n1 / d1 : U32)
+  udiv.lo(d, n0, udiv.step(d, q1, (((n1 - q1 * d1 : U32) << 16n : U32) .|. (n0 >> 16n : U32) : U32)))
+
+def qr.q(r: QR) -> U32:
+  QR{+q, +r2} = r
+  q
+
+def qr.r(r: QR) -> U32:
+  QR{+q, +r2} = r
+  r2
+
+# the reciprocal (B^2 - 1) / d - B of a d with its top bit set (invert_limb)
+def inv(+d: U32) -> U32:
+  qr.q(udiv(U32.not(d), (0 - 1 : U32), d))
+
+# (n1 B + n0) / d and its remainder by d's reciprocal v (Moller and
+# Granlund, "Improved division by invariant integers", algorithm 4): d with
+# its top bit set, n1 below d
+def udiv_inv.b(+d: U32, +q: U32, +r: U32, lt: Bool) -> QR:
+  match lt:
+    case True{}:
+      QR{q, r}
+    case False{}:
+      QR{(q + 1 : U32), (r - d : U32)}
+
+def udiv_inv.a(+d: U32, +q1: U32, +r: U32, big: Bool) -> QR:
+  match big:
+    case True{}:
+      +r2 = (r + d : U32)
+      udiv_inv.b(d, (q1 - 1 : U32), r2, (r2 < d : U32))
+    case False{}:
+      udiv_inv.b(d, q1, r, (r < d : U32))
+
+def udiv_inv(+n1: U32, +n0: U32, +d: U32, +v: U32) -> QR:
+  +p0 = (v * n1 : U32)
+  +q0 = (p0 + n0 : U32)
+  +q1 = (mul_hi(v, n1) + n1 + 1 + bit((q0 < p0 : U32)) : U32)
+  +r = (n0 - q1 * d : U32)
+  udiv_inv.a(d, q1, r, (q0 < r : U32))
 
 # Results
 # -------
@@ -61,26 +135,30 @@ def mac1.out(r: Mac1) -> One:
   Mac1{a, +h, +f} = r
   One{a, (h + f : U32)}
 
-# a[i] = e's low word + h + f; e's high word and the add's carry go on.
+# e = v k + u is the two words l and eh (the low word of v k plus u, its
+# carry into the high word). a[i] = l + h + f; eh and the add's carry go on.
 # h + f stays a word: e is at most 2^64 - 2^32, so h at most 2^32 - 2.
-def mac.put(a: Array<U32>, x: Array<U32>, +i: U32, +e: Nat, +h: U32, +f: U32) -> Mac:
-  +l = lo(e)
+def mac.put(a: Array<U32>, x: Array<U32>, +i: U32, +v: U32, +k: U32, +u: U32, +h: U32, +f: U32) -> Mac:
+  +l = (v * k + u : U32)
+  +eh = (mul_hi(v, k) + bit((l < u : U32)) : U32)
   +s = (l + h : U32)
   +t = (s + f : U32)
-  Mac{Array.set(U32, a, i, t), x, hi(e), (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
+  Mac{Array.set(U32, a, i, t), x, eh, (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
 
 # the same, the complement stored (submul)
-def mac.putn(a: Array<U32>, x: Array<U32>, +i: U32, +e: Nat, +h: U32, +f: U32) -> Mac:
-  +l = lo(e)
+def mac.putn(a: Array<U32>, x: Array<U32>, +i: U32, +v: U32, +k: U32, +u: U32, +h: U32, +f: U32) -> Mac:
+  +l = (v * k + u : U32)
+  +eh = (mul_hi(v, k) + bit((l < u : U32)) : U32)
   +s = (l + h : U32)
   +t = (s + f : U32)
-  Mac{Array.set(U32, a, i, U32.not(t)), x, hi(e), (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
+  Mac{Array.set(U32, a, i, U32.not(t)), x, eh, (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
 
-def mac1.put(a: Array<U32>, +i: U32, +e: Nat, +h: U32, +f: U32) -> Mac1:
-  +l = lo(e)
+def mac1.put(a: Array<U32>, +i: U32, +v: U32, +k: U32, +u: U32, +h: U32, +f: U32) -> Mac1:
+  +l = (v * k + u : U32)
+  +eh = (mul_hi(v, k) + bit((l < u : U32)) : U32)
   +s = (l + h : U32)
   +t = (s + f : U32)
-  Mac1{Array.set(U32, a, i, t), hi(e), (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
+  Mac1{Array.set(U32, a, i, t), eh, (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
 
 # Multiply by a word
 # ------------------
@@ -88,7 +166,7 @@ def mac1.put(a: Array<U32>, +i: U32, +e: Nat, +h: U32, +f: U32) -> Mac1:
 # a[i..i+n) = a[i..i+n) * k + c; the carry out (mpn_mul_1)
 def mul_1.a(+i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac1:
   (a, +v) = r
-  mac1.put(a, i, (U32.to_nat(v) * U32.to_nat(k) : Nat), h, f)
+  mac1.put(a, i, v, k, 0, h, f)
 
 def mul_1.go(n: Nat, +i: U32, +k: U32, s: Mac1) -> Mac1:
   match n s:
@@ -103,7 +181,7 @@ def mul_1(a: Array<U32>, +i: U32, +n: U32, +k: U32, +c: U32) -> One:
 # a[i..i+n) += x[j..j+n) * k; the carry out (mpn_addmul_1)
 def addmul_1.a(x: Array<U32>, +v: U32, +i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (a, +u) = r
-  mac.put(a, x, i, (U32.to_nat(v) * U32.to_nat(k) + U32.to_nat(u) : Nat), h, f)
+  mac.put(a, x, i, v, k, u, h, f)
 
 def addmul_1.x(a: Array<U32>, +i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (x, +v) = r
@@ -124,7 +202,7 @@ def addmul_1(a: Array<U32>, +i: U32, x: Array<U32>, +j: U32, +n: U32, +k: U32) -
 # borrows.
 def submul_1.a(x: Array<U32>, +v: U32, +i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (a, +u) = r
-  mac.putn(a, x, i, (U32.to_nat(v) * U32.to_nat(k) + U32.to_nat(U32.not(u)) : Nat), h, f)
+  mac.putn(a, x, i, v, k, U32.not(u), h, f)
 
 def submul_1.x(a: Array<U32>, +i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (x, +v) = r
@@ -143,19 +221,17 @@ def submul_1(a: Array<U32>, +i: U32, x: Array<U32>, +j: U32, +n: U32, +k: U32) -
 # a[i..i+n) = a[i..i+n) * p + x[j..j+n) * q, p + q below 2^32; the carry out
 # (both products in one pass: GMP's mpn_addlsh or a 2x2 cofactor step)
 # u p + v q is below 2^64 as p + q is below 2^32: its high word is the two
-# products' high words and the second's carry, without overflow
-def lincomb.put(a: Array<U32>, x: Array<U32>, +i: U32, +e: Nat, +g: U32, +h: U32, +f: U32) -> Mac:
-  +l = lo(e)
+# products' high words and the carry of their low words, without overflow
+def lincomb.put(a: Array<U32>, x: Array<U32>, +i: U32, +l: U32, +eh: U32, +h: U32, +f: U32) -> Mac:
   +s = (l + h : U32)
   +t = (s + f : U32)
-  Mac{Array.set(U32, a, i, t), x, (hi(e) + g : U32), (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
-
-def lincomb.b(a: Array<U32>, x: Array<U32>, +v: U32, +i: U32, +q: U32, +h: U32, +f: U32, +e: Nat) -> Mac:
-  lincomb.put(a, x, i, (U32.to_nat(v) * U32.to_nat(q) + U32.to_nat(lo(e)) : Nat), hi(e), h, f)
+  Mac{Array.set(U32, a, i, t), x, eh, (bit((s < l : U32)) .|. bit((t < s : U32)) : U32)}
 
 def lincomb.a(x: Array<U32>, +v: U32, +i: U32, +p: U32, +q: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (a, +u) = r
-  lincomb.b(a, x, v, i, q, h, f, (U32.to_nat(u) * U32.to_nat(p) : Nat))
+  +l1 = (u * p : U32)
+  +l = (l1 + v * q : U32)
+  lincomb.put(a, x, i, l, (mul_hi(u, p) + mul_hi(v, q) + bit((l < l1 : U32)) : U32), h, f)
 
 def lincomb.x(a: Array<U32>, +i: U32, +p: U32, +q: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac:
   (x, +v) = r
@@ -429,21 +505,58 @@ def rshift(a: Array<U32>, +i: U32, +n: U32, +s: U32) -> One:
 # ----------------
 
 # a[i..i+n) = (r 2^(32 n) + a[i..i+n)) / d, from the top down, d not 0, r
-# below d; the remainder (mpn_divrem_1)
-def divrem_1.at(+i: U32, +d: U32, +r: U32, s: Array<U32> & U32) -> One:
-  (a, +u) = s
-  +p = (U32.to_nat(r) * base() + U32.to_nat(u) : Nat)
-  One{Array.set(U32, a, i, U32.from_nat(Nat.div(p, U32.to_nat(d)))), U32.from_nat(Nat.mod(p, U32.to_nat(d)))}
+# below d; the remainder (mpn_divrem_1). The numerator is shifted left by
+# z, d's leading zeros, on the fly, so that the divisor dn = d 2^z has its
+# top bit set: each limb is one division by dn's reciprocal v.
 
-def divrem_1.go(n: Nat, +i: U32, +d: U32, s: One) -> One:
+# One2{a, r, u}: the remainder so far and the limb above the next
+type One2 is Type:
+  One2{a: Array<U32>, r: U32, u: U32}
+
+# a[i], or 0 (below the run)
+def rdz(a: Array<U32>, +i: U32, z: Bool) -> Array<U32> & U32:
+  match z:
+    case True{}:
+      (a, 0)
+    case False{}:
+      Array.get(U32, a, i)
+
+def divrem_1.q(+i: U32, +u: U32, a: Array<U32>, r: QR) -> One2:
+  QR{+q, +rr} = r
+  One2{Array.set(U32, a, i, q), rr, u}
+
+def divrem_1.at(+i: U32, +z: Nat, +y: Nat, +dn: U32, +v: U32, +r: U32, +u: U32, s: Array<U32> & U32) -> One2:
+  (a, +w) = s
+  divrem_1.q(i, w, a, udiv_inv(r, (U32.shln(u, z) .|. U32.shrn(w, y) : U32), dn, v))
+
+def divrem_1.go(n: Nat, +i: U32, +i0: U32, +z: Nat, +y: Nat, +dn: U32, +v: U32, s: One2) -> One2:
   match n s:
     case 0n _:
       s
-    case 1n+p One{a, +r}:
-      divrem_1.go(p, (i - 1 : U32), d, divrem_1.at(i, d, r, Array.get(U32, a, i)))
+    case 1n+p One2{a, +r, +u}:
+      divrem_1.go(p, (i - 1 : U32), i0, z, y, dn, v, divrem_1.at(i, z, y, dn, v, r, u, rdz(a, (i - 1 : U32), U32.is_eq(i, i0))))
+
+def divrem_1.out(+z: Nat, r: One2) -> One:
+  One2{a, +rr, +u} = r
+  One{a, U32.shrn(rr, z)}
+
+def divrem_1.top(+i: U32, +n: U32, +z: Nat, +dn: U32, +r: U32, s: Array<U32> & U32) -> One:
+  (a, +u) = s
+  +y = (32n - z : Nat)
+  divrem_1.out(z, divrem_1.go(U32.to_nat(n), (i + n - 1 : U32), i, z, y, dn, inv(dn), One2{a, (U32.shln(r, z) .|. U32.shrn(u, y) : U32), u}))
+
+def divrem_1.z(a: Array<U32>, +i: U32, +n: U32, +d: U32, +r: U32, +z: Nat) -> One:
+  divrem_1.top(i, n, z, U32.shln(d, z), r, Array.get(U32, a, (i + n - 1 : U32)))
+
+def divrem_1.if(a: Array<U32>, +i: U32, +n: U32, +d: U32, +r: U32, e: Bool) -> One:
+  match e:
+    case True{}:
+      One{a, r}
+    case False{}:
+      divrem_1.z(a, i, n, d, r, (31n - U32.log2(d) : Nat))
 
 def divrem_1(a: Array<U32>, +i: U32, +n: U32, +d: U32, +r: U32) -> One:
-  divrem_1.go(U32.to_nat(n), (i + n - 1 : U32), d, One{a, r})
+  divrem_1.if(a, i, n, d, r, U32.is_zero(n))
 
 # One array
 # ---------
@@ -454,7 +567,7 @@ def divrem_1(a: Array<U32>, +i: U32, +n: U32, +d: U32, +r: U32) -> One:
 # a[i..i+n) += a[j..j+n) * k; the carry out
 def addmul_1s.a(+v: U32, +i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac1:
   (a, +u) = r
-  mac1.put(a, i, (U32.to_nat(v) * U32.to_nat(k) + U32.to_nat(u) : Nat), h, f)
+  mac1.put(a, i, v, k, u, h, f)
 
 def addmul_1s.x(+i: U32, +k: U32, +h: U32, +f: U32, r: Array<U32> & U32) -> Mac1:
   (a, +v) = r

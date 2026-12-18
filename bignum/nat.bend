@@ -81,8 +81,8 @@ def from_u32(+v: U32) -> Big:
 
 # v below 2^64
 def from_nat(+v: Nat) -> Big:
-  +h = L.hi(v)
-  +l = L.lo(v)
+  +h = U32.from_nat(Nat.div(v, Nat.mul(65536n, 65536n)))
+  +l = U32.from_nat(v)
   norm(Array.set(U32, Array.set(U32, fresh(2), 0, l), 1, h), 2)
 
 def size(x: Big) -> Big & U32:
@@ -596,7 +596,8 @@ def top_word() -> U32:
 # while q v2 > r B + u0 (at most twice)
 # whether q v2 > r B + u0
 def qhat.big(+q: U32, +r: U32, +u0: U32, +v2: U32) -> Bool:
-  Nat.is_lt((U32.to_nat(r) * L.base() + U32.to_nat(u0) : Nat), (U32.to_nat(q) * U32.to_nat(v2) : Nat))
+  +ph = L.mul_hi(q, v2)
+  Bool.or(U32.is_lt(r, ph), Bool.and(U32.is_eq(r, ph), U32.is_lt(u0, (q * v2 : U32))))
 
 def qhat.fix(f: Nat, +q: U32, +r: U32, +u0: U32, +v1: U32, +v2: U32, o: Bool, big: Bool) -> U32:
   match f o big:
@@ -606,20 +607,22 @@ def qhat.fix(f: Nat, +q: U32, +r: U32, +u0: U32, +v1: U32, +v2: U32, o: Bool, bi
     case _ _ _:
       q
 
-def qhat.if(+u2: U32, +u1: U32, +u0: U32, +v1: U32, +v2: U32, eq: Bool) -> U32:
+def qhat.qr(+u0: U32, +v1: U32, +v2: U32, r: L.QR) -> U32:
+  L.QR{+q, +r2} = r
+  qhat.fix(2n, q, r2, u0, v1, v2, False{}, qhat.big(q, r2, u0, v2))
+
+def qhat.if(+u2: U32, +u1: U32, +u0: U32, +v1: U32, +v2: U32, +vi: U32, eq: Bool) -> U32:
   match eq:
     case True{}:
       +r = (u1 + v1 : U32)
       qhat.fix(2n, top_word(), r, u0, v1, v2, U32.is_lt(r, v1), qhat.big(top_word(), r, u0, v2))
     case False{}:
-      +p = (U32.to_nat(u2) * L.base() + U32.to_nat(u1) : Nat)
-      +q = U32.from_nat(Nat.div(p, U32.to_nat(v1)))
-      +r = U32.from_nat(Nat.mod(p, U32.to_nat(v1)))
-      qhat.fix(2n, q, r, u0, v1, v2, False{}, qhat.big(q, r, u0, v2))
+      qhat.qr(u0, v1, v2, L.udiv_inv(u2, u1, v1, vi))
 
 # the quotient limb's guess from the remainder's top u2 u1 u0
-def qhat(+u2: U32, +u1: U32, +u0: U32, +v1: U32, +v2: U32) -> U32:
-  qhat.if(u2, u1, u0, v1, v2, U32.is_eq(u2, v1))
+# (vi: v1's reciprocal, L.inv)
+def qhat(+u2: U32, +u1: U32, +u0: U32, +v1: U32, +v2: U32, +vi: U32) -> U32:
+  qhat.if(u2, u1, u0, v1, v2, vi, U32.is_eq(u2, v1))
 
 # u[j..j+m] less v q; added back once if that went below 0
 def div.back(+j: U32, +m: U32, +q: U32, qs: Array<U32>, r: L.Two) -> Div:
@@ -637,25 +640,25 @@ def div.sub(+j: U32, +m: U32, +q: U32, +u2: U32, qs: Array<U32>, r: L.Two) -> Di
   L.Two{u, v, +b} = r
   div.neg(j, m, q, qs, u, v, U32.is_lt(u2, b))
 
-def div.u0(+j: U32, +m: U32, +v1: U32, +v2: U32, +u2: U32, +u1: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
+def div.u0(+j: U32, +m: U32, +v1: U32, +v2: U32, +vi: U32, +u2: U32, +u1: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
   (u, +u0) = r
-  +q = qhat(u2, u1, u0, v1, v2)
+  +q = qhat(u2, u1, u0, v1, v2, vi)
   div.sub(j, m, q, u2, qs, L.submul_1(u, j, v, 0, m, q))
 
-def div.u1(+j: U32, +m: U32, +v1: U32, +v2: U32, +u2: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
+def div.u1(+j: U32, +m: U32, +v1: U32, +v2: U32, +vi: U32, +u2: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
   (u, +u1) = r
-  div.u0(j, m, v1, v2, u2, u1, v, qs, Array.get(U32, u, (j + m - 2 : U32)))
+  div.u0(j, m, v1, v2, vi, u2, u1, v, qs, Array.get(U32, u, (j + m - 2 : U32)))
 
-def div.u2(+j: U32, +m: U32, +v1: U32, +v2: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
+def div.u2(+j: U32, +m: U32, +v1: U32, +v2: U32, +vi: U32, v: Array<U32>, qs: Array<U32>, r: Array<U32> & U32) -> Div:
   (u, +u2) = r
-  div.u1(j, m, v1, v2, u2, v, qs, Array.get(U32, u, (j + m - 1 : U32)))
+  div.u1(j, m, v1, v2, vi, u2, v, qs, Array.get(U32, u, (j + m - 1 : U32)))
 
-def div.go(n: Nat, +j: U32, +m: U32, +v1: U32, +v2: U32, s: Div) -> Div:
+def div.go(n: Nat, +j: U32, +m: U32, +v1: U32, +v2: U32, +vi: U32, s: Div) -> Div:
   match n s:
     case 0n _:
       s
     case 1n+p Div{u, v, qs}:
-      div.go(p, (j - 1 : U32), m, v1, v2, div.u2(j, m, v1, v2, v, qs, Array.get(U32, u, (j + m : U32))))
+      div.go(p, (j - 1 : U32), m, v1, v2, vi, div.u2(j, m, v1, v2, vi, v, qs, Array.get(U32, u, (j + m : U32))))
 
 type DivMod is Type:
   DivMod{q: Big, r: Big, y: Big}
@@ -673,7 +676,7 @@ def div.fin(+n: U32, +m: U32, +s: U32, b: Array<U32>, r: Div) -> DivMod:
 
 def div.v2(+n: U32, +m: U32, +s: U32, +v1: U32, b: Array<U32>, u: Array<U32>, r: Array<U32> & U32) -> DivMod:
   (v, +v2) = r
-  div.fin(n, m, s, b, div.go(U32.to_nat((n - m + 1 : U32)), (n - m : U32), m, v1, v2, Div{u, v, fresh((n - m + 1 : U32))}))
+  div.fin(n, m, s, b, div.go(U32.to_nat((n - m + 1 : U32)), (n - m : U32), m, v1, v2, L.inv(v1), Div{u, v, fresh((n - m + 1 : U32))}))
 
 def div.v1(+n: U32, +m: U32, +s: U32, b: Array<U32>, u: Array<U32>, r: Array<U32> & U32) -> DivMod:
   (v, +v1) = r
@@ -832,7 +835,7 @@ def fast.q(+n: U32, +m: U32, +q: U32, a: Array<U32>, b: Array<U32>) -> DivMod:
 def fast.x3(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, +y3: U32, +x1: U32, +x2: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
   (a, +x3) = r
   +z = U32.is_zero(U32.from_nat(s))
-  fast.q(n, m, qhat(sh(xt, x1, s, z), sh(x1, x2, s, z), sh(x2, x3, s, z), sh(y1, y2, s, z), sh(y2, y3, s, z)), a, b)
+  fast.q(n, m, qhat(sh(xt, x1, s, z), sh(x1, x2, s, z), sh(x2, x3, s, z), sh(y1, y2, s, z), sh(y2, y3, s, z), L.inv(sh(y1, y2, s, z))), a, b)
 
 def fast.x2(+n: U32, +m: U32, +s: Nat, +xt: U32, +y1: U32, +y2: U32, +y3: U32, +x1: U32, b: Array<U32>, r: Array<U32> & U32) -> DivMod:
   (a, +x2) = r
