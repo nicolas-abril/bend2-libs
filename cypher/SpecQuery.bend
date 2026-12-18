@@ -1027,12 +1027,9 @@ def Means(q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procedures: Lis
     case A.query_union{branches, all}:
       Union(branches, all, db, p, procedures, a)
 
+# the parameters' names
 def names(p: S.Row()) -> List<&2, String>:
-  match p:
-    case Nil{}:
-      Nil{}
-    case R.cypher_binding{n, _} <> rest:
-      n <> names(rest)
+  SEM.binding_names(p)
 
 # --- A right answer ------------------------------------------------------------------
 

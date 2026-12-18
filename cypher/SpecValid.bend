@@ -592,5 +592,10 @@ def ends_well(+q: A.CypherQuery) -> Bool:
 def ValidWithin(n: Nat, +q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>) -> Type:
   {ends_well(q) == True{} : Bool} & Rule<query{n, ctx_of(q, params, procedures), q}>
 
+# Valid: with CALL { } nested at most 5 deep. openCypher sets no such bound;
+# this implementation has one (QueryEval's subquery hooks are 5 templates, and a
+# template cannot recurse on the input's depth), so a deeper query is not valid
+# here and is refused with SubqueryNestedTooDeep, never run wrongly. This is a
+# deviation from openCypher, stated here so the law does not hide it.
 def Valid(+q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>) -> Type:
-  Sigma<&1, &1, Nat, n => ValidWithin(n, q, params, procedures)>
+  ValidWithin(5n, q, params, procedures)
