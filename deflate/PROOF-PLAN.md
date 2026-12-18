@@ -927,6 +927,28 @@ completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
 the drive by induction backwards from the done state, with the forward
 state facts of GI; the end: view = Pd ++ z's bits from at, at <= |z|,
 into INFP) waits for that choice.
+xsd 19: (c) floopc / sf3c done (pushed 537b780). Near is a hypothesis on
+the view, not on the reader's position: fnear's NR(X, E, B0, V) = Sigma Y.
+V == Y ++ byt(X, E, B0), 32 < |Y|, B0 <= Bd(d), B0 <= E (in S5 B0 =
+min(Bd(d), E)). It survives prepending a token (NR.app), so the loops
+carry it for the rest R (floopc's LOOPK / LOOPE take hN). From it PLE:
+the reader is at B0 or before (its buffer holds <= 32 bits, rinv's c33),
+and XFa / XFb / XBa move rview between cy(d, rs, E) and rs (DEC splits
+the view at B0, SG.lo equates the segments, RLX moves R128). The slow
+leaves LT.D / EF.D / CT.D / CT.G match hN and call .Dy / CT.Gy, which run
+hblock's g lemmas (TLc.eqg, EBc.eqg, TCc.eqg, RSY.eqg, BT.eqg; E < Bd(dE))
+on rs and move the result back. floopc.bend = python3 gen_floop.py c,
+sf3c.bend = python3 gen_sf3.py c (CYC switch in gen_floop / gen_floop2-7 /
+gen_sf3; cycgen.py puts each view with d in scope on cy and keeps only
+the defs that differ from floop.bend / sf3.bend, calling the rest from
+there: floop.bend and sf3.bend unchanged, completeness untouched).
+Next: sf4c (gen_sf4 with CYC): G3's walk carries V = Y ++ byt(cy, E, B0)
+and goes on while |Y| >= 81 (48 for the token, 33 for NR after it); a new
+result LFar{ts, Y, ..} when |Y| < 81: the reader has taken > 8 B0 - 81
+bits. Then sf5c (CSD / DSD after XFa, as sf5 on rs). (d): from LFar, the
+far induction tracks only the position and ends in D.bad or past n; with
+B0 = Bd(d) >= n + 17 the bits taken exceed 8n + 55, so S5's at <= |z|
+(dw_end) refutes done. Then S5 and window_sound (xsd 1's text).
 
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
