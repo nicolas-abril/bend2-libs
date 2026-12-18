@@ -1015,6 +1015,27 @@ slice keeps P = 8 bp - cnt (L = C + 8 (E - P)) or ends bad; dw_end's at
 = inb + bp - cnt/8 > n + 6 + inb = |z| + 6 refutes U64.le(at, zn). Then
 S5 proper (backward induction, sw1's INFP) and window_sound.
 
+xsd 22: (d) part 2's first steps (pushed 8ff5314, then wfar; stock
+deflate gate 76 s / 73 s). floopc's state (CYC only) now carries the
+fuel bound FU(s, f) < 2 + cap (cap = k, fl_loop never changes it), so
+FLW's 80 f room is bounded; LFar / FFar carry hR: |Vf| >= W48(1 + q).
+ffw.bend (gen_ffw.py): FFW, from floopc's STT on a view Vf with room
+N52(cap) + N80(1 + cap) + 200: FBad or a plain reader c bits on (c +
+|view| = |Vf|); LA by FLW directly, LB by FZW then EXW then FLW.
+wfar.bend: DWE, dw_end on a far reader (N + rcnt/8 < rpos, inb + N =
+zn) is not done, given inb + rpos < 2^64. Mutant: dw_end without
+U64.le(at, zn) fails DWE (real).
+Law issue (stopped here, owner to decide): end_at is U64.add_u32, mod
+2^64. In streaming mode inputs_ok allows any |z| < 2^64; for |z| =
+2^64 - 1 a stream whose last byte (a fixed block's end code, zeros) is
+cut off ends at byte |z| + 1 = 2^64, which wraps to 0 <= zn: done, but
+no S.Inflate<z, ..> exists. So window_sound with hz: |z| < 2^64 is false;
+it needs |z| + Bd(d) + 2^17 < 2^64 or simply |z| < 2^63 (proposed:
+hz: Nat.is_lt(Pk.lenn(z), U64.up(63n, 1n)) == True).
+Remaining: the far walk codes -> sl_huf -> run -> drive (FFar's eof
+False refutation via byt(cy, E, E) = [], eof True FFar -> FFW; headers
+by S3Hg, stored budget 0), then S5 proper and window_sound.
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
