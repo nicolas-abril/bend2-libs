@@ -90,9 +90,12 @@ def tests_defined(cs: List<&2, PE.CypherPatternCheck>, +db: R.CypherDatabase, +r
 
 # the places w of a match give the items nodes and relationships whose tests
 # have a meaning in its row r (node: the node the match is at, where a
-# variable-length relationship ends)
+# variable-length relationship ends). Places that do not follow the items
+# are no match's.
 def places_decided(w: List<&2, H.Place>, items: List<&2, PE.CypherMatchItem>, +node: A.CypherNodeValue, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row()) -> Bool:
   match w items:
+    case Nil{} Nil{}:
+      True{}
     case H.at_end{} <> w2 PE.item_end{_} <> rest:
       places_decided(w2, rest, node, db, r, p)
     case H.at_node{+n} <> w2 PE.item_node{chi} <> rest:
@@ -104,7 +107,7 @@ def places_decided(w: List<&2, H.Place>, items: List<&2, PE.CypherMatchItem>, +n
     case H.at_walk{S.step{+rel, +m} <> ss} <> w2 PE.item_walk{+rho, +chi} <> +rest:
       Bool.and(tests_defined(rel_tests(rho, rel), db, r, p), places_decided(H.at_walk{ss} <> w2, PE.item_walk{rho, chi} <> rest, m, db, r, p))
     case _ _:
-      True{}
+      False{}
 
 def hits_decided(hs: List<&2, H.Hit>, +items: List<&2, PE.CypherMatchItem>, +node: A.CypherNodeValue, +db: R.CypherDatabase, +p: S.Row()) -> Bool:
   match hs:
