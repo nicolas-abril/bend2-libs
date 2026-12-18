@@ -763,4 +763,4 @@ def star_filters_last(
 def projection_where_filters_last(hook, projection, rows, db, params, scope):
   match projection:
     case A.cypher_projection{+distinct, +items, +where_expr, +order, +skip, +limit}:
-      star_filters_last(~hook, PRJ.projection_has_star(items), PRJ.star_items_for_scope(rows, scope), distinct, items, where_expr, order, skip, limit, rows, db, params)
+      star_filters_last(~hook, PRJ.projection_has_star(items), List.append(&2, A.CypherReturnItem, PRJ.star_items_for_scope(rows, scope), PRJ.projection_no_star(items)), distinct, items, where_expr, order, skip, limit, rows, db, params)

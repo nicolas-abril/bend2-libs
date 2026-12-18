@@ -20,6 +20,11 @@ import ./ProcedureEval.bend as PR
 import ./QueryEval.bend as QE
 import ./Semantic.bend as SEM
 import ./ProjectionEval.bend as PRJ
+import ./PatternEval.bend as PE
+import ./Float64.bend as FL
+import ./FormalEq.bend as FQ
+import ./FormalOrder.bend as FO
+import ./Word64.bend as W
 
 # --- What a query gives ----------------------------------------------------------
 
@@ -50,21 +55,751 @@ type Step is Data:
 def Valid(q: A.CypherQuery, params: List<&2, String>, procedures: List<&2, PR.CypherProcedure>) -> Type:
   ?TODO
 
-# --- Clauses -----------------------------------------------------------------------
+# --- Bags ----------------------------------------------------------------------------
+# Rows are a bag: their order is free unless ORDER BY fixes it (Francis et al.
+# 6.2: tables are bags; openCypher 9, "ORDER BY": "the order of rows is not
+# guaranteed" without it). ys holds the elements of xs, each as often, in some
+# order: x is taken from its place in ys, and the rest of xs is the rest of ys.
 
-# MATCH, OPTIONAL MATCH, MANDATORY MATCH with their WHERE: each incoming row
-# gives the rows of its matches (Spec.Matches) the WHERE keeps
-def MatchClause(c: A.CypherReadingClause, db: R.CypherDatabase, p: S.Row(), rows: List<&2, S.Row()>, out: Step) -> Type:
+def Rows() -> Data:
+  List<&2, S.Row()>
+
+type Perm<-T: Data, -xs: List<&2, T>, -ys: List<&2, T>> is Type:
+  perm_nil{hx: {xs == [] : List<&2, T>}, hy: {ys == [] : List<&2, T>}}
+  perm_cons{x: T, rest: List<&2, T>, hx: {xs == x <> rest : List<&2, T>}, l: List<&2, T>, r: List<&2, T>, hy: {ys == List.append(&2, T, l, x <> r) : List<&2, T>}, k: Perm<T, rest, List.append(&2, T, l, r)>}
+
+# --- What an expression says --------------------------------------------------------
+# Expressions mean what Formal.bend says (F.meaning_here: patterns answered by
+# Spec.bend's matches, no subqueries). Where it gives no meaning (undefined),
+# every answer is right; where it fails, the query stops with that category.
+
+# a condition's truth value: true, false or null; any other value is a
+# TypeError (Formal.a_truth; openCypher 9, "WHERE": a predicate)
+def test(e: A.CypherExpr, db: R.CypherDatabase, r: S.Row(), p: S.Row()) -> O.Outcome:
+  O.on(F.meaning_here(e, db, r, p), F.a_truth)
+
+# true, or no meaning
+def TrueOr(o: O.Outcome) -> Type:
+  match o:
+    case O.gives{A.cypher_bool{True{}}}:
+      Unit
+    case O.undefined{}:
+      Unit
+    case _:
+      Empty
+
+# false or null, or no meaning: WHERE drops the row ("null is not true")
+def FalseOr(o: O.Outcome) -> Type:
+  match o:
+    case O.gives{A.cypher_bool{False{}}}:
+      Unit
+    case O.gives{A.cypher_null{}}:
+      Unit
+    case O.undefined{}:
+      Unit
+    case _:
+      Empty
+
+# the expression fails with the category c
+def Fails(o: O.Outcome, +c: String) -> Type:
+  match o:
+    case O.fails{k}:
+      {k == c : String}
+    case _:
+      Empty
+
+# the value the name has is the expression's (any, where it has no meaning)
+def ValueIs(o: O.Outcome, m: Maybe<&2, A.CypherValue>) -> Type:
+  match o:
+    case O.gives{v}:
+      {m == Some{v} : Maybe<&2, A.CypherValue>}
+    case O.fails{_}:
+      Empty
+    case O.undefined{}:
+      Unit
+
+def KeptBy(w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +r: S.Row()) -> Type:
+  match w:
+    case None{}:
+      Unit
+    case Some{e}:
+      TrueOr(test(e, db, r, p))
+
+def DroppedBy(w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +r: S.Row()) -> Type:
+  match w:
+    case None{}:
+      Empty
+    case Some{e}:
+      FalseOr(test(e, db, r, p))
+
+def WhereFails(w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +r: S.Row(), +c: String) -> Type:
+  match w:
+    case None{}:
+      Empty
+    case Some{e}:
+      Fails(test(e, db, r, p), c)
+
+# kept is rows, in order, less those the WHERE drops
+def Filter(+w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), kept: Rows()) -> Type:
+  match rows kept:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +r <> rest Nil{}:
+      DroppedBy(w, db, p, r) & Filter(w, db, p, rest, Nil{})
+    case +r <> rest +k <> +more:
+      Either<&1, &1, {r == k : S.Row()} & KeptBy(w, db, p, r) & Filter(w, db, p, rest, more), DroppedBy(w, db, p, r) & Filter(w, db, p, rest, k <> more)>
+
+# --- MATCH ---------------------------------------------------------------------------
+# MATCH, OPTIONAL MATCH and MANDATORY MATCH with their WHERE: each incoming row
+# u gives the rows of its matches (Spec.Matches) the WHERE keeps (openCypher 9,
+# "MATCH" and "WHERE"; Francis et al. 6.2: [[MATCH pi WHERE e]](T) is the union
+# over u in T of {u . u' | u' in match(pi, G, u), [[e]] = true}).
+# shortestPath and allShortestPaths parts keep their shortest rows among those
+# (Spec.KeepsAll), the clause naming every path and relationship of the pattern
+# first (PE.with_hidden_names, a renaming) and forgetting those names after.
+
+def parts_of(pattern: A.CypherPattern) -> List<&2, A.CypherPatternPart>:
+  match pattern:
+    case A.cypher_pattern{parts}:
+      parts
+
+def shortest_of(specs: List<&2, PE.CypherShortestSpec>) -> List<&2, S.ShortestPart>:
+  match specs:
+    case Nil{}:
+      Nil{}
+    case PE.shortest_spec{name, all, others} <> rest:
+      S.shortest_part{name, all, others} <> shortest_of(rest)
+
+def named_parts(+pattern: A.CypherPattern) -> List<&2, A.CypherPatternPart>:
+  parts_of(PE.with_hidden_names(pattern))
+
+# the rows u's matches give that the WHERE keeps
+def Kept(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), kept: Rows()) -> Type:
+  Sigma<&1, &1, Rows(), +ms => S.Matches<named_parts(pattern), db, p, u, ms> & Sigma<&1, &1, Rows(), +f => Filter(where_expr, db, p, ms, f) & Sigma<&1, &1, Rows(), +s => S.KeepsAll(shortest_of(PE.shortest_specs(named_parts(pattern), Nil{})), f, s) & {kept == PE.drop_hidden_names(PE.with_hidden_names(pattern), s) : Rows()}>>>
+
+# the names the pattern binds that u does not are null in r, r keeps u
+# (OPTIONAL MATCH: "null will be used for missing parts", openCypher 9)
+def NullsFor(names: List<&2, String>, +u: S.Row(), +r: S.Row()) -> Type:
+  match names:
+    case Nil{}:
+      Unit
+    case +a <> rest:
+      Either<&1, &1, {S.has_label(a, S.dom(u)) == True{} : Bool}, {F.record_get(a, r) == Some{A.cypher_null{}} : Maybe<&2, A.CypherValue>}> & NullsFor(rest, u, r)
+
+def NullRow(+names: List<&2, String>, +u: S.Row(), +r: S.Row()) -> Type:
+  S.Same(S.dom(u), u, r) & NullsFor(names, u, r) & {S.labels_in(S.dom(r), List.append(&2, String, S.dom(u), names)) == True{} : Bool}
+
+def OptRow(+pattern: A.CypherPattern, +u: S.Row(), kept: Rows(), out: Rows()) -> Type:
+  match kept:
+    case Nil{}:
+      Sigma<&1, &1, S.Row(), +r => {out == [r] : Rows()} & NullRow(S.parts_free(parts_of(pattern)), u, r)>
+    case k <> more:
+      {out == k <> more : Rows()}
+
+def Optional(optional: Bool, +pattern: A.CypherPattern, +u: S.Row(), kept: Rows(), out: Rows()) -> Type:
+  match optional:
+    case False{}:
+      {out == kept : Rows()}
+    case True{}:
+      OptRow(pattern, u, kept, out)
+
+def NonEmpty(kept: Rows()) -> Type:
+  match kept:
+    case Nil{}:
+      Empty
+    case _ <> _:
+      Unit
+
+# MANDATORY MATCH: every row has a match
+def Mandatory(mandatory: Bool, kept: Rows()) -> Type:
+  match mandatory:
+    case False{}:
+      Unit
+    case True{}:
+      NonEmpty(kept)
+
+def MatchRow(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +optional: Bool, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +out: Rows()) -> Type:
+  Sigma<&1, &1, Rows(), +kept => Kept(pattern, where_expr, db, p, u, kept) & Mandatory(mandatory, kept) & Optional(optional, pattern, u, kept, out)>
+
+def MatchRows(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +optional: Bool, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), +out: Rows()) -> Type:
+  match rows:
+    case Nil{}:
+      {out == [] : Rows()}
+    case u <> rest:
+      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => MatchRow(pattern, where_expr, optional, mandatory, db, p, u, o1) & MatchRows(pattern, where_expr, optional, mandatory, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
+
+# The conditions of a pattern: a value of a property map (a value) or an
+# inline WHERE (a test)
+type Cond is Data:
+  cond{is_test: Bool, expr: A.CypherExpr}
+
+def entry_conds(items: List<&2, A.CypherMapEntryExpr>, rest: List<&2, Cond>) -> List<&2, Cond>:
+  match items:
+    case Nil{}:
+      rest
+    case A.cypher_map_entry_expr{_, x} <> more:
+      cond{False{}, x} <> entry_conds(more, rest)
+
+def props_conds(props: Maybe<&2, A.CypherExpr>, where_expr: Maybe<&2, A.CypherExpr>, rest: List<&2, Cond>) -> List<&2, Cond>:
+  match props where_expr:
+    case Some{A.expr_map{items}} Some{w}:
+      entry_conds(items, cond{True{}, w} <> rest)
+    case Some{A.expr_map{items}} None{}:
+      entry_conds(items, rest)
+    case _ Some{w}:
+      cond{True{}, w} <> rest
+    case _ None{}:
+      rest
+
+def segments_conds(segments: List<&2, A.CypherRelationshipSegment>, rest: List<&2, Cond>) -> List<&2, Cond>:
+  match segments:
+    case Nil{}:
+      rest
+    case A.cypher_relationship_segment{A.cypher_relationship_pattern{_, _, _, _, rp, rw}, A.cypher_node_pattern{_, _, np, nw}} <> more:
+      props_conds(rp, rw, props_conds(np, nw, segments_conds(more, rest)))
+
+def chain_conds(chain: A.CypherPatternChain, rest: List<&2, Cond>) -> List<&2, Cond>:
+  match chain:
+    case A.cypher_pattern_chain{A.cypher_node_pattern{_, _, np, nw}, segments}:
+      props_conds(np, nw, segments_conds(segments, rest))
+
+def parts_conds(parts: List<&2, A.CypherPatternPart>) -> List<&2, Cond>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case A.pattern_part_anonymous{chain} <> rest:
+      chain_conds(chain, parts_conds(rest))
+    case A.pattern_part_named{_, chain} <> rest:
+      chain_conds(chain, parts_conds(rest))
+    case A.pattern_part_shortest{_, _, chain} <> rest:
+      chain_conds(chain, parts_conds(rest))
+
+def CondFails(cd: Cond, +db: R.CypherDatabase, +p: S.Row(), +v: S.Row(), +c: String) -> Type:
+  match cd:
+    case cond{True{}, e}:
+      Fails(test(e, db, v, p), c)
+    case cond{False{}, e}:
+      Fails(F.meaning_here(e, db, v, p), c)
+
+# Where the incoming row u stops the clause, with the category c: a condition
+# of the pattern fails, read in a row that agrees with u whose nodes and
+# relationships are the graph's (the matcher reads it in a match so far); or
+# the WHERE fails on one of u's matches; or a MANDATORY MATCH finds none for u
+# (EntityNotFound, as Neo4j's MANDATORY MATCH)
+def MatchFailsAt(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +c: String) -> Type:
+  Either<&1, &1,
+    Sigma<&1, &1, S.Row(), +v => S.Same(S.dom(u), u, v) & S.RowOk(db, v) & Sigma<&1, &1, Cond, +cd => S.In(Cond, cd, parts_conds(parts_of(pattern))) & CondFails(cd, db, p, v, c)>>,
+    Either<&1, &1,
+      Sigma<&1, &1, Rows(), +ms => S.Matches<named_parts(pattern), db, p, u, ms> & Sigma<&1, &1, S.Row(), +m => S.In(S.Row(), m, ms) & WhereFails(where_expr, db, p, m, c)>>,
+      {mandatory == True{} : Bool} & Kept(pattern, where_expr, db, p, u, Nil{}) & {c == "EntityNotFound" : String}>>
+
+def MatchClause(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +optional: Bool, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: Step) -> Type:
+  match out:
+    case goes{db1, rows1}:
+      {db1 == db : R.CypherDatabase} & Sigma<&1, &1, Rows(), +o => MatchRows(pattern, where_expr, optional, mandatory, db, p, rows, o) & Perm<S.Row(), o, rows1>>
+    case stops{c}:
+      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & MatchFailsAt(pattern, where_expr, mandatory, db, p, u, c)>
+
+# --- UNWIND --------------------------------------------------------------------------
+# UNWIND e AS x: each row u gives a row for each item of e's list, in the
+# list's order, u with x bound to it; null gives no row; any other value one
+# row, as the list of it would (openCypher 9, "UNWIND"; TCK Unwind1)
+
+# r is u with x bound to v
+def Bound(+x: String, +v: A.CypherValue, +u: S.Row(), +r: S.Row()) -> Type:
+  S.Same(S.dom(u), u, r) & {F.record_get(x, r) == Some{v} : Maybe<&2, A.CypherValue>} & {S.labels_in(S.dom(r), x <> S.dom(u)) == True{} : Bool}
+
+def UnwoundItems(+x: String, items: List<&2, A.CypherValue>, +u: S.Row(), out: Rows()) -> Type:
+  match items out:
+    case Nil{} Nil{}:
+      Unit
+    case v <> vs r <> rs:
+      Bound(x, v, u, r) & UnwoundItems(x, vs, u, rs)
+    case _ _:
+      Empty
+
+def Unwound(+x: String, v: A.CypherValue, +u: S.Row(), +out: Rows()) -> Type:
+  match v:
+    case A.cypher_list{items}:
+      UnwoundItems(x, items, u, out)
+    case A.cypher_null{}:
+      {out == [] : Rows()}
+    case _:
+      Sigma<&1, &1, S.Row(), +r => {out == [r] : Rows()} & Bound(x, v, u, r)>
+
+def UnwindOf(o: O.Outcome, +x: String, +u: S.Row(), +out: Rows()) -> Type:
+  match o:
+    case O.gives{v}:
+      Unwound(x, v, u, out)
+    case O.fails{_}:
+      Empty
+    case O.undefined{}:
+      Unit
+
+def UnwindRows(+e: A.CypherExpr, +x: String, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), +out: Rows()) -> Type:
+  match rows:
+    case Nil{}:
+      {out == [] : Rows()}
+    case +u <> rest:
+      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => UnwindOf(F.meaning_here(e, db, u, p), x, u, o1) & UnwindRows(e, x, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
+
+def UnwindClause(+e: A.CypherExpr, +x: String, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: Step) -> Type:
+  match out:
+    case goes{db1, rows1}:
+      {db1 == db : R.CypherDatabase} & Sigma<&1, &1, Rows(), +o => UnwindRows(e, x, db, p, rows, o) & Perm<S.Row(), o, rows1>>
+    case stops{c}:
+      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & Fails(F.meaning_here(e, db, u, p), c)>
+
+# --- WITH and RETURN ---------------------------------------------------------------------
+# A projection, without aggregation: each incoming row u gives the row of its
+# items' values, named by their columns (the alias, else the item's text:
+# openCypher 9, "RETURN": "the column name is the expression as written");
+# DISTINCT keeps one row of each class of equivalent rows; ORDER BY puts them
+# in order, seeing the items and the variables of u (openCypher 9, "ORDER BY");
+# SKIP and LIMIT, integers known before the rows, cut them; WITH's WHERE then
+# keeps those it holds for (ProjectionEvalLaws.projection_where_filters_last;
+# the grammar: WITH ProjectionBody [Where]). `*` stands for every variable in
+# scope (openCypher 9, "RETURN *"), in some order.
+
+# a projected row and the row it is of
+type Projected is Data:
+  projected{row: S.Row(), from: S.Row()}
+
+# what a projection hands on
+type PStep is Data:
+  done{columns: List<&2, String>, rows: Rows()}
+  halts{category: String}
+
+def rows_only(xs: List<&2, Projected>) -> Rows():
+  match xs:
+    case Nil{}:
+      Nil{}
+    case projected{r, _} <> rest:
+      r <> rows_only(rest)
+
+# where ORDER BY and WITH's WHERE look: the projected names first, then u's
+def env_of(x: Projected) -> S.Row():
+  match x:
+    case projected{r, u}:
+      List.append(&2, R.CypherBinding, r, u)
+
+def ItemsGive(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +r: S.Row()) -> Type:
+  match items:
+    case Nil{}:
+      Unit
+    case A.cypher_return_item{+e, +alias, +text} <> rest:
+      ValueIs(F.meaning_here(e, db, u, p), F.record_get(PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), r)) & ItemsGive(rest, db, p, u, r)
+
+def Built(+items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), out: List<&2, Projected>) -> Type:
+  match rows out:
+    case Nil{} Nil{}:
+      Unit
+    case +u <> rest projected{+r, w} <> more:
+      {w == u : S.Row()} & ItemsGive(items, db, p, u, r) & {S.labels_in(S.dom(r), PRJ.projection_columns(items)) == True{} : Bool} & Built(items, db, p, rest, more)
+    case _ _:
+      Empty
+
+# equivalence (openCypher 9 / CIP2016-06-14 "Equality and equivalence"): =,
+# except that null is equivalent to null and NaN to NaN, in lists too
+def truly(o: O.Outcome) -> Bool:
+  match o:
+    case O.gives{A.cypher_bool{True{}}}:
+      True{}
+    case _:
+      False{}
+
+def equiv(+a: A.CypherValue, +b: A.CypherValue) -> Bool:
+  match a b:
+    case A.cypher_null{} A.cypher_null{}:
+      True{}
+    case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
+      True{}
+    case A.cypher_list{x <> xs} A.cypher_list{y <> ys}:
+      Bool.and(equiv(x, y), equiv(A.cypher_list{xs}, A.cypher_list{ys}))
+    case A.cypher_float{+x} A.cypher_float{+y}:
+      Bool.or(Bool.and(FL.is_nan(x), FL.is_nan(y)), truly(FQ.v_eq(A.cypher_float{x}, A.cypher_float{y})))
+    case _ _:
+      truly(FQ.v_eq(a, b))
+
+def maybe_equiv(a: Maybe<&2, A.CypherValue>, b: Maybe<&2, A.CypherValue>) -> Bool:
+  match a b:
+    case Some{x} Some{y}:
+      equiv(x, y)
+    case None{} None{}:
+      True{}
+    case _ _:
+      False{}
+
+def same_cols(cols: List<&2, String>, +r: S.Row(), +s: S.Row()) -> Bool:
+  match cols:
+    case Nil{}:
+      True{}
+    case +c <> rest:
+      Bool.and(maybe_equiv(F.record_get(c, r), F.record_get(c, s)), same_cols(rest, r, s))
+
+def seen(+cols: List<&2, String>, +r: S.Row(), xs: List<&2, Projected>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case projected{s, _} <> rest:
+      Bool.or(same_cols(cols, r, s), seen(cols, r, rest))
+
+def row_of(x: Projected) -> S.Row():
+  match x:
+    case projected{r, _}:
+      r
+
+# out is xs, in order, less every row equivalent to one kept before it
+def Distinct.go(+cols: List<&2, String>, xs: List<&2, Projected>, +kept: List<&2, Projected>, out: List<&2, Projected>) -> Type:
+  match xs out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +x <> rest Nil{}:
+      {seen(cols, row_of(x), kept) == True{} : Bool} & Distinct.go(cols, rest, kept, Nil{})
+    case +x <> rest +y <> +more:
+      Either<&1, &1, {x == y : Projected} & {seen(cols, row_of(x), kept) == False{} : Bool} & Distinct.go(cols, rest, x <> kept, more), {seen(cols, row_of(x), kept) == True{} : Bool} & Distinct.go(cols, rest, kept, y <> more)>
+
+def Distinct(distinct: Bool, +cols: List<&2, String>, +xs: List<&2, Projected>, +out: List<&2, Projected>) -> Type:
+  match distinct:
+    case False{}:
+      {out == xs : List<&2, Projected>}
+    case True{}:
+      Distinct.go(cols, xs, Nil{}, out)
+
+# Orderability (CIP2016-06-14, "Orderability", ascending): maps, nodes,
+# relationships, lists, paths, points, date-times, local date-times, dates,
+# times, local times, durations, strings, byte strings, booleans, numbers, and
+# null last. Within a type: numbers by value with NaN after every number,
+# false before true, strings by code point, instants in time (FormalOrder),
+# lists in dictionary order (a list before its extensions); the order of two
+# maps, nodes, relationships, paths, points, byte strings or durations is the
+# implementation's (None: any order is right).
+def rank(v: A.CypherValue) -> U32:
+  match v:
+    case A.cypher_map{_}:
+      0
+    case A.cypher_node{_}:
+      1
+    case A.cypher_relationship{_}:
+      2
+    case A.cypher_list{_}:
+      3
+    case A.cypher_path{_}:
+      4
+    case A.cypher_point{_}:
+      5
+    case A.cypher_datetime{_, _, _, _}:
+      6
+    case A.cypher_local_datetime{_, _}:
+      7
+    case A.cypher_date{_}:
+      8
+    case A.cypher_time{_, _}:
+      9
+    case A.cypher_local_time{_}:
+      10
+    case A.cypher_duration{_}:
+      11
+    case A.cypher_string{_}:
+      12
+    case A.cypher_bytes{_}:
+      13
+    case A.cypher_bool{_}:
+      14
+    case A.cypher_integer{_}:
+      15
+    case A.cypher_float{_}:
+      15
+    case A.cypher_null{}:
+      16
+
+def is_nan(v: A.CypherValue) -> Bool:
+  match v:
+    case A.cypher_float{x}:
+      FL.is_nan(x)
+    case _:
+      False{}
+
+def nan_order(a: Bool, b: Bool) -> Cmp:
+  match a b:
+    case True{} True{}:
+      EQ{}
+    case True{} False{}:
+      GT{}
+    case False{} _:
+      LT{}
+
+def of_standing(m: Maybe<&2, FO.Standing>, na: Bool, nb: Bool) -> Maybe<&2, Cmp>:
+  match m:
+    case Some{FO.before{}}:
+      Some{LT{}}
+    case Some{FO.same{}}:
+      Some{EQ{}}
+    case Some{FO.after{}}:
+      Some{GT{}}
+    case Some{FO.unordered{}}:
+      Some{nan_order(na, nb)}
+    case _:
+      None{}
+
+def within(+a: A.CypherValue, +b: A.CypherValue) -> Maybe<&2, Cmp>:
+  match a b:
+    case A.cypher_null{} A.cypher_null{}:
+      Some{EQ{}}
+    case A.cypher_duration{_} A.cypher_duration{_}:
+      None{}
+    case _ _:
+      of_standing(FO.stand(a, b), is_nan(a), is_nan(b))
+
+def by_rank(c: Cmp, +a: A.CypherValue, +b: A.CypherValue) -> Maybe<&2, Cmp>:
+  match c:
+    case LT{}:
+      Some{LT{}}
+    case GT{}:
+      Some{GT{}}
+    case EQ{}:
+      within(a, b)
+
+def rank_cmp(+x: U32, +y: U32) -> Cmp:
+  Bool.pick(Cmp, U32.is_lt(x, y), LT{}, Bool.pick(Cmp, U32.is_lt(y, x), GT{}, EQ{}))
+
+def lex(first: Maybe<&2, Cmp>, rest: Maybe<&2, Cmp>) -> Maybe<&2, Cmp>:
+  match first:
+    case Some{EQ{}}:
+      rest
+    case Some{c}:
+      Some{c}
+    case None{}:
+      None{}
+
+def order_of(+a: A.CypherValue, +b: A.CypherValue) -> Maybe<&2, Cmp>:
+  match a b:
+    case A.cypher_list{Nil{}} A.cypher_list{Nil{}}:
+      Some{EQ{}}
+    case A.cypher_list{Nil{}} A.cypher_list{_ <> _}:
+      Some{LT{}}
+    case A.cypher_list{_ <> _} A.cypher_list{Nil{}}:
+      Some{GT{}}
+    case A.cypher_list{x <> xs} A.cypher_list{y <> ys}:
+      lex(order_of(x, y), order_of(A.cypher_list{xs}, A.cypher_list{ys}))
+    case _ _:
+      by_rank(rank_cmp(rank(a), rank(b)), a, b)
+
+def flip(c: Cmp) -> Cmp:
+  match c:
+    case LT{}:
+      GT{}
+    case EQ{}:
+      EQ{}
+    case GT{}:
+      LT{}
+
+def directed(d: A.CypherSortOrder, m: Maybe<&2, Cmp>) -> Maybe<&2, Cmp>:
+  match d m:
+    case A.sort_descending{} Some{c}:
+      Some{flip(c)}
+    case _ _:
+      m
+
+def CmpThen(m: Maybe<&2, Cmp>, then: Type) -> Type:
+  match m:
+    case Some{LT{}}:
+      Unit
+    case Some{EQ{}}:
+      then
+    case Some{GT{}}:
+      Empty
+    case None{}:
+      Unit
+
+# keys with no value (no meaning) put no condition on the order
+def KeyThen(d: A.CypherSortOrder, ma: Maybe<&2, A.CypherValue>, mb: Maybe<&2, A.CypherValue>, then: Type) -> Type:
+  match ma mb:
+    case Some{a} Some{b}:
+      CmpThen(directed(d, order_of(a, b)), then)
+    case _ _:
+      Unit
+
+# a row with env ea may come just before one with env eb
+def InOrder(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +ea: S.Row(), +eb: S.Row()) -> Type:
+  match order:
+    case Nil{}:
+      Unit
+    case A.cypher_sort_item{+e, d} <> rest:
+      KeyThen(d, F.value(e, db, ea, p), F.value(e, db, eb, p), InOrder(rest, db, p, ea, eb))
+
+def Sorted.go(xs: List<&2, Projected>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +x: Projected) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case +y <> rest:
+      InOrder(order, db, p, env_of(x), env_of(y)) & Sorted.go(rest, order, db, p, y)
+
+def Sorted(+order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), xs: List<&2, Projected>) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case x <> rest:
+      Sorted.go(rest, order, db, p, x)
+
+# SKIP and LIMIT: a non-negative integer, read before any row (openCypher 9;
+# TCK ReturnSkipLimit1-3); None: no bound
+def w64_nat(w: W.W64) -> Nat:
+  match w:
+    case W.W64{hi, lo}:
+      Nat.add(Nat.mul(U32.to_nat(hi), 1n+4294967295n), U32.to_nat(lo))
+
+def CountOf(o: O.Outcome, n: Maybe<&2, Nat>) -> Type:
+  match o:
+    case O.gives{A.cypher_integer{+w}}:
+      {W.i64_is_neg(w) == False{} : Bool} & {n == Some{w64_nat(w)} : Maybe<&2, Nat>}
+    case O.undefined{}:
+      Unit
+    case _:
+      Empty
+
+def Count(+db: R.CypherDatabase, +p: S.Row(), e: Maybe<&2, A.CypherExpr>, n: Maybe<&2, Nat>) -> Type:
+  match e:
+    case None{}:
+      {n == None{} : Maybe<&2, Nat>}
+    case Some{x}:
+      CountOf(F.meaning_here(x, db, Nil{}, p), n)
+
+# a SKIP or LIMIT that is no non-negative integer: a negative integer or a
+# float is a SyntaxError (TCK ReturnSkipLimit1 [8], ReturnSkipLimit2 [9]:
+# NegativeIntegerArgument, InvalidArgumentType), another value a TypeError
+def BadCount(o: O.Outcome, +c: String) -> Type:
+  match o:
+    case O.fails{k}:
+      {k == c : String}
+    case O.gives{A.cypher_integer{w}}:
+      {W.i64_is_neg(w) == True{} : Bool} & {c == "SyntaxError" : String}
+    case O.gives{A.cypher_float{_}}:
+      {c == "SyntaxError" : String}
+    case O.gives{A.cypher_null{}}:
+      {c == "TypeError" : String}
+    case O.gives{_}:
+      {c == "TypeError" : String}
+    case O.undefined{}:
+      Empty
+
+def CountFails(+db: R.CypherDatabase, +p: S.Row(), e: Maybe<&2, A.CypherExpr>, +c: String) -> Type:
+  match e:
+    case None{}:
+      Empty
+    case Some{x}:
+      BadCount(F.meaning_here(x, db, Nil{}, p), c)
+
+def page(skip: Maybe<&2, Nat>, limit: Maybe<&2, Nat>, xs: List<&2, Projected>) -> List<&2, Projected>:
+  match skip limit:
+    case None{} None{}:
+      xs
+    case Some{s} None{}:
+      List.drop(&2, Projected, xs, s)
+    case None{} Some{l}:
+      List.take(&2, Projected, xs, l)
+    case Some{s} Some{l}:
+      List.take(&2, Projected, List.drop(&2, Projected, xs, s), l)
+
+def FilterP(+w: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), xs: List<&2, Projected>, kept: List<&2, Projected>) -> Type:
+  match xs kept:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +x <> rest Nil{}:
+      DroppedBy(w, db, p, env_of(x)) & FilterP(w, db, p, rest, Nil{})
+    case +x <> rest +k <> +more:
+      Either<&1, &1, {x == k : Projected} & KeptBy(w, db, p, env_of(x)) & FilterP(w, db, p, rest, more), DroppedBy(w, db, p, env_of(x)) & FilterP(w, db, p, rest, k <> more)>
+
+def SortFails(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +env: S.Row(), +c: String) -> Type:
+  match order:
+    case Nil{}:
+      Empty
+    case A.cypher_sort_item{e, _} <> rest:
+      Either<&1, &1, Fails(F.meaning_here(e, db, env, p), c), SortFails(rest, db, p, env, c)>
+
+def ItemFails(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +c: String) -> Type:
+  match items:
+    case Nil{}:
+      Empty
+    case A.cypher_return_item{e, _, _} <> rest:
+      Either<&1, &1, Fails(F.meaning_here(e, db, u, p), c), ItemFails(rest, db, p, u, c)>
+
+def Plain(+distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: PStep) -> Type:
+  match out:
+    case done{cols, rows1}:
+      {cols == PRJ.projection_columns(items) : List<&2, String>}
+        & Sigma<&1, &1, List<&2, Projected>, +b => Built(items, db, p, rows, b)
+        & Sigma<&1, &1, List<&2, Projected>, +d => Distinct(distinct, PRJ.projection_columns(items), b, d)
+        & Sigma<&1, &1, List<&2, Projected>, +o => Perm<Projected, d, o> & Sorted(order, db, p, o)
+        & Sigma<&1, &1, Maybe<&2, Nat>, +sk => Count(db, p, skip, sk)
+        & Sigma<&1, &1, Maybe<&2, Nat>, +li => Count(db, p, limit, li)
+        & Sigma<&1, &1, List<&2, Projected>, +f => FilterP(where_expr, db, p, page(sk, li, o), f) & {rows1 == rows_only(f) : Rows()}>>>>>>
+    case halts{c}:
+      Either<&1, &1, Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & ItemFails(items, db, p, u, c)>,
+        Either<&1, &1, Either<&1, &1, CountFails(db, p, skip, c), CountFails(db, p, limit, c)>,
+          Sigma<&1, &1, List<&2, Projected>, +b => Built(items, db, p, rows, b) & Sigma<&1, &1, Projected, +x => S.In(Projected, x, b) & Either<&1, &1, SortFails(order, db, p, env_of(x), c), WhereFails(where_expr, db, p, env_of(x), c)>>>>>
+
+# With aggregation: the rows grouped by the values of the items that hold no
+# aggregation, one row for each group (one row for no group where no item is a
+# key), the aggregations over the group's rows (openCypher 9, "Aggregating
+# functions"; Francis et al. 6.2, the grouping operator). Not written yet.
+def Grouped(distinct: Bool, items: List<&2, A.CypherReturnItem>, where_expr: Maybe<&2, A.CypherExpr>, order: List<&2, A.CypherSortItem>, skip: Maybe<&2, A.CypherExpr>, limit: Maybe<&2, A.CypherExpr>, db: R.CypherDatabase, p: S.Row(), rows: Rows(), out: PStep) -> Type:
   ?TODO
 
-# UNWIND e AS x: each row gives one row per item of e's list
-def UnwindClause(e: A.CypherExpr, x: String, db: R.CypherDatabase, p: S.Row(), rows: List<&2, S.Row()>, out: Step) -> Type:
-  ?TODO
+def Projection.go(aggregates: Bool, +distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: PStep) -> Type:
+  match aggregates:
+    case False{}:
+      Plain(distinct, items, where_expr, order, skip, limit, db, p, rows, out)
+    case True{}:
+      Grouped(distinct, items, where_expr, order, skip, limit, db, p, rows, out)
 
-# WITH and RETURN: items (with grouping and aggregation), DISTINCT, ORDER BY,
-# SKIP, LIMIT, then WITH's WHERE (ProjectionEvalLaws.projection_where_filters_last)
-def Projection(pr: A.CypherProjection, db: R.CypherDatabase, p: S.Row(), rows: List<&2, S.Row()>, columns: List<&2, String>, out: Step) -> Type:
-  ?TODO
+# `*`: an item x for each variable x in scope, in some order, then the others
+def star_items(names: List<&2, String>) -> List<&2, A.CypherReturnItem>:
+  match names:
+    case Nil{}:
+      Nil{}
+    case +n <> rest:
+      A.cypher_return_item{A.expr_variable{n}, None{}, n} <> star_items(rest)
+
+def no_star(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_return_item{A.expr_star{}, _, _} <> rest:
+      no_star(rest)
+    case item <> rest:
+      item <> no_star(rest)
+
+def Expanded.go(star: Bool, +items: List<&2, A.CypherReturnItem>, +scope: List<&2, String>, +items2: List<&2, A.CypherReturnItem>) -> Type:
+  match star:
+    case False{}:
+      {items2 == items : List<&2, A.CypherReturnItem>}
+    case True{}:
+      Sigma<&1, &1, List<&2, String>, +ns => Perm<String, scope, ns> & {items2 == List.append(&2, A.CypherReturnItem, star_items(ns), no_star(items)) : List<&2, A.CypherReturnItem>}>
+
+def Projection(pr: A.CypherProjection, +scope: List<&2, String>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), +out: PStep) -> Type:
+  match pr:
+    case A.cypher_projection{+distinct, +items, +where_expr, +order, +skip, +limit}:
+      Sigma<&1, &1, List<&2, A.CypherReturnItem>, +items2 => Expanded.go(PRJ.projection_has_star(items), items, scope, items2)
+        & Projection.go(Bool.or(PRJ.projection_items_have_aggregate(items2), PRJ.projection_order_has_aggregate(order)), distinct, items2, where_expr, order, skip, limit, db, p, rows, out)>
+
+def step_of(+db: R.CypherDatabase, o: PStep) -> Step:
+  match o:
+    case done{_, rows}:
+      goes{db, rows}
+    case halts{c}:
+      stops{c}
+
+def WithClause(pr: A.CypherProjection, +scope: List<&2, String>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), +out: Step) -> Type:
+  Sigma<&1, &1, PStep, +o => Projection(pr, scope, db, p, rows, o) & {out == step_of(db, o) : Step}>
+
+# --- CALL, subqueries, updates (not written yet) -------------------------------------
 
 # CALL proc(...) YIELD ..., and CALL { subquery }
 def CallClause(c: A.CypherReadingClause, db: R.CypherDatabase, p: S.Row(), procedures: List<&2, PR.CypherProcedure>, rows: List<&2, S.Row()>, out: Step) -> Type:
@@ -74,51 +809,220 @@ def CallClause(c: A.CypherReadingClause, db: R.CypherDatabase, p: S.Row(), proce
 def UpdateClause(c: A.CypherUpdatingClause, db: R.CypherDatabase, p: S.Row(), rows: List<&2, S.Row()>, out: Step) -> Type:
   ?TODO
 
-def ReadingClause(c: A.CypherReadingClause, db: R.CypherDatabase, p: S.Row(), procedures: List<&2, PR.CypherProcedure>, rows: List<&2, S.Row()>, out: Step) -> Type:
+# --- Clauses -------------------------------------------------------------------------
+
+def ReadingClause(c: A.CypherReadingClause, +scope: List<&2, String>, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +rows: List<&2, S.Row()>, +out: Step) -> Type:
   match c:
     case A.clause_match{optional, pattern, where_expr}:
-      MatchClause(A.clause_match{optional, pattern, where_expr}, db, p, rows, out)
+      MatchClause(pattern, where_expr, optional, False{}, db, p, rows, out)
     case A.clause_mandatory_match{pattern, where_expr}:
-      MatchClause(A.clause_mandatory_match{pattern, where_expr}, db, p, rows, out)
+      MatchClause(pattern, where_expr, False{}, True{}, db, p, rows, out)
     case A.clause_unwind{e, x}:
       UnwindClause(e, x, db, p, rows, out)
     case A.clause_with{pr}:
-      Projection(pr, db, p, rows, Nil{}, out)
+      WithClause(pr, scope, db, p, rows, out)
     case A.clause_call{call}:
       CallClause(A.clause_call{call}, db, p, procedures, rows, out)
     case A.clause_subquery{tokens}:
       CallClause(A.clause_subquery{tokens}, db, p, procedures, rows, out)
 
-def Clause(c: A.CypherQueryClause, db: R.CypherDatabase, p: S.Row(), procedures: List<&2, PR.CypherProcedure>, rows: List<&2, S.Row()>, out: Step) -> Type:
+def Clause(c: A.CypherQueryClause, +scope: List<&2, String>, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +rows: List<&2, S.Row()>, +out: Step) -> Type:
   match c:
     case A.clause_reading{rc}:
-      ReadingClause(rc, db, p, procedures, rows, out)
+      ReadingClause(rc, scope, db, p, procedures, rows, out)
     case A.clause_updating{uc}:
       UpdateClause(uc, db, p, rows, out)
 
+# the variables in scope after a clause: a WITH's columns, else those before
+# and the ones the clause binds (openCypher 9, "WITH": it "separates" scopes)
+def scope_after(+c: A.CypherQueryClause, +scope: List<&2, String>) -> List<&2, String>:
+  Bool.pick(List<&2, String>, QE.clause_is_with(c), QE.clause_scope_names(c), QE.scope_add_all(QE.clause_scope_names(c), scope))
+
 # clauses in order: each takes what the one before handed on; an error stops
 # the query ([[C Q]](T) = [[Q]]([[C]](T)), Francis et al. 6.2)
-type Clauses<-cs: List<&2, A.CypherQueryClause>, -db: R.CypherDatabase, -p: S.Row(), -procedures: List<&2, PR.CypherProcedure>, -rows: List<&2, S.Row()>, -out: Step> is Type:
+type Clauses<-cs: List<&2, A.CypherQueryClause>, -scope: List<&2, String>, -db: R.CypherDatabase, -p: S.Row(), -procedures: List<&2, PR.CypherProcedure>, -rows: List<&2, S.Row()>, -out: Step> is Type:
   NoMore{hc: {cs == [] : List<&2, A.CypherQueryClause>}, ho: {out == goes{db, rows} : Step}}
-  StopsAt{c: A.CypherQueryClause, more: List<&2, A.CypherQueryClause>, hc: {cs == c <> more : List<&2, A.CypherQueryClause>}, category: String, h: Clause(c, db, p, procedures, rows, stops{category}), ho: {out == stops{category} : Step}}
-  GoesOn{c: A.CypherQueryClause, more: List<&2, A.CypherQueryClause>, hc: {cs == c <> more : List<&2, A.CypherQueryClause>}, db1: R.CypherDatabase, rows1: List<&2, S.Row()>, h: Clause(c, db, p, procedures, rows, goes{db1, rows1}), k: Clauses<more, db1, p, procedures, rows1, out>}
+  StopsAt{c: A.CypherQueryClause, more: List<&2, A.CypherQueryClause>, hc: {cs == c <> more : List<&2, A.CypherQueryClause>}, category: String, h: Clause(c, scope, db, p, procedures, rows, stops{category}), ho: {out == stops{category} : Step}}
+  GoesOn{c: A.CypherQueryClause, more: List<&2, A.CypherQueryClause>, hc: {cs == c <> more : List<&2, A.CypherQueryClause>}, db1: R.CypherDatabase, rows1: List<&2, S.Row()>, h: Clause(c, scope, db, p, procedures, rows, goes{db1, rows1}), k: Clauses<more, scope_after(c, scope), db1, p, procedures, rows1, out>}
 
 # --- Queries -----------------------------------------------------------------------
 
-# a single query: its clauses from one empty row, then its RETURN (a query
-# without RETURN, ending in an update, gives no columns and no rows)
-def Returned(pr: Maybe<&2, A.CypherProjection>, s: Step, p: S.Row(), a: Answer) -> Type:
-  ?TODO
+# the table of a projection's rows: each row's values, in the columns' order
+def RowValues(cols: List<&2, String>, +r: S.Row(), vs: List<&2, A.CypherValue>) -> Type:
+  match cols vs:
+    case Nil{} Nil{}:
+      Unit
+    case c <> cs v <> more:
+      {F.record_get(c, r) == Some{v} : Maybe<&2, A.CypherValue>} & RowValues(cs, r, more)
+    case _ _:
+      Empty
 
-# UNION ALL: the rows of each branch, one after the other; UNION: the same
-# without duplicate rows (Francis et al. 6.2); the branches' columns agree
-def Union(branches: List<&2, A.CypherQuery>, all: Bool, db: R.CypherDatabase, p: S.Row(), procedures: List<&2, PR.CypherProcedure>, a: Answer) -> Type:
-  ?TODO
+def Values(+cols: List<&2, String>, rows: Rows(), vs: List<&2, List<&2, A.CypherValue>>) -> Type:
+  match rows vs:
+    case Nil{} Nil{}:
+      Unit
+    case r <> rest v <> more:
+      RowValues(cols, r, v) & Values(cols, rest, more)
+    case _ _:
+      Empty
 
-def Means(q: A.CypherQuery, db: R.CypherDatabase, p: S.Row(), procedures: List<&2, PR.CypherProcedure>, a: Answer) -> Type:
+def Answers(+db: R.CypherDatabase, o: PStep, +a: Answer) -> Type:
+  match o:
+    case done{+cols, rows}:
+      Sigma<&1, &1, List<&2, List<&2, A.CypherValue>>, +vs => Values(cols, rows, vs) & {a == answered{db, table{cols, vs}} : Answer}>
+    case halts{c}:
+      {a == failed{c} : Answer}
+
+def Returned.go(pr: Maybe<&2, A.CypherProjection>, +scope: List<&2, String>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), +a: Answer) -> Type:
+  match pr:
+    case None{}:
+      {a == answered{db, table{Nil{}, Nil{}}} : Answer}
+    case Some{x}:
+      Sigma<&1, &1, PStep, +o => Projection(x, scope, db, p, rows, o) & Answers(db, o, a)>
+
+# a single query's RETURN, on what its clauses handed on (a query without
+# RETURN, ending in an update, gives no columns and no rows). pr is the
+# RETURN, or for a query that is one CALL, the columns it yields
+# (QE.query_projection, a rewrite: openCypher 9, "standalone CALL")
+def Returned(pr: Maybe<&2, A.CypherProjection>, +scope: List<&2, String>, s: Step, +p: S.Row(), +a: Answer) -> Type:
+  match s:
+    case stops{c}:
+      {a == failed{c} : Answer}
+    case goes{db, rows}:
+      Returned.go(pr, scope, db, p, rows, a)
+
+def SingleMeans(+cs: List<&2, A.CypherQueryClause>, pr: Maybe<&2, A.CypherProjection>, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +a: Answer) -> Type:
+  Sigma<&1, &1, Step, +s => Clauses<cs, Nil{}, db, p, procedures, [[]], s> & Returned(QE.query_projection(pr, cs, procedures), QE.query_scope_names(cs), s, p, a)>
+
+def BranchMeans(q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +a: Answer) -> Type:
   match q:
     case A.query_single{cs, pr}:
-      Sigma<&1, &1, Step, s => Clauses<cs, db, p, procedures, [[]], s> & Returned(pr, s, p, a)>
+      SingleMeans(cs, pr, db, p, procedures, a)
+    case A.query_union{_, _}:
+      Empty
+
+def db_after(a: Answer, db: R.CypherDatabase) -> R.CypherDatabase:
+  match a:
+    case answered{db1, _}:
+      db1
+    case _:
+      db
+
+# after a branch that fails, none runs
+def Then(a: Answer, k: Type, more: List<&2, Answer>) -> Type:
+  match a:
+    case answered{_, _}:
+      k
+    case _:
+      {more == [] : List<&2, Answer>}
+
+# UNION's branches run in turn, each on the graph the one before left
+def Branches(bs: List<&2, A.CypherQuery>, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, answers: List<&2, Answer>) -> Type:
+  match bs answers:
+    case Nil{} Nil{}:
+      Unit
+    case b <> rest +a <> +more:
+      BranchMeans(b, db, p, procedures, a) & Then(a, Branches(rest, db_after(a, db), p, procedures, more), more)
+    case _ _:
+      Empty
+
+# a row of a later branch, by the first branch's columns (UNION matches
+# columns by name: Union1-3)
+def col_value(+c: String, cols: List<&2, String>, vs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match cols vs:
+    case k <> ks v <> more:
+      Bool.pick(Maybe<&2, A.CypherValue>, String.eq(c, k), Some{v}, col_value(c, ks, more))
+    case _ _:
+      None{}
+
+def AlignRow(cols: List<&2, String>, +bcols: List<&2, String>, +vs: List<&2, A.CypherValue>, ws: List<&2, A.CypherValue>) -> Type:
+  match cols ws:
+    case Nil{} Nil{}:
+      Unit
+    case c <> cs w <> more:
+      {col_value(c, bcols, vs) == Some{w} : Maybe<&2, A.CypherValue>} & AlignRow(cs, bcols, vs, more)
+    case _ _:
+      Empty
+
+def AlignRows(+cols: List<&2, String>, +bcols: List<&2, String>, rows: List<&2, List<&2, A.CypherValue>>, ws: List<&2, List<&2, A.CypherValue>>) -> Type:
+  match rows ws:
+    case Nil{} Nil{}:
+      Unit
+    case v <> rest w <> more:
+      AlignRow(cols, bcols, v, w) & AlignRows(cols, bcols, rest, more)
+    case _ _:
+      Empty
+
+def values_equiv(xs: List<&2, A.CypherValue>, ys: List<&2, A.CypherValue>) -> Bool:
+  match xs ys:
+    case Nil{} Nil{}:
+      True{}
+    case x <> xr y <> yr:
+      Bool.and(equiv(x, y), values_equiv(xr, yr))
+    case _ _:
+      False{}
+
+def values_seen(+v: List<&2, A.CypherValue>, xs: List<&2, List<&2, A.CypherValue>>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case x <> rest:
+      Bool.or(values_equiv(v, x), values_seen(v, rest))
+
+# UNION without ALL: one row of each class of equivalent rows
+def Dedup.go(xs: List<&2, List<&2, A.CypherValue>>, +kept: List<&2, List<&2, A.CypherValue>>, out: List<&2, List<&2, A.CypherValue>>) -> Type:
+  match xs out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +x <> rest Nil{}:
+      {values_seen(x, kept) == True{} : Bool} & Dedup.go(rest, kept, Nil{})
+    case +x <> rest +y <> +more:
+      Either<&1, &1, {x == y : List<&2, A.CypherValue>} & {values_seen(x, kept) == False{} : Bool} & Dedup.go(rest, x <> kept, more), {values_seen(x, kept) == True{} : Bool} & Dedup.go(rest, kept, y <> more)>
+
+def Dedup(all: Bool, +xs: List<&2, List<&2, A.CypherValue>>, +out: List<&2, List<&2, A.CypherValue>>) -> Type:
+  match all:
+    case True{}:
+      {out == xs : List<&2, List<&2, A.CypherValue>>}
+    case False{}:
+      Dedup.go(xs, Nil{}, out)
+
+def first_cols(cols: Maybe<&2, List<&2, String>>, bcols: List<&2, String>) -> List<&2, String>:
+  match cols:
+    case None{}:
+      bcols
+    case Some{cs}:
+      cs
+
+def Unioned.end(+all: Bool, cols: Maybe<&2, List<&2, String>>, +db: R.CypherDatabase, +acc: List<&2, List<&2, A.CypherValue>>, +a: Answer) -> Type:
+  match cols:
+    case None{}:
+      Empty
+    case Some{+cs}:
+      Sigma<&1, &1, List<&2, List<&2, A.CypherValue>>, +d => Dedup(all, acc, d) & Sigma<&1, &1, List<&2, List<&2, A.CypherValue>>, +o => Perm<List<&2, A.CypherValue>, d, o> & {a == answered{db, table{cs, o}} : Answer}>>
+
+# the branches' rows, one after the other (UNION ALL) or less the rows
+# equivalent to one before (UNION), Francis et al. 6.2; an error of a branch
+# is the query's
+def Unioned(+all: Bool, answers: List<&2, Answer>, +cols: Maybe<&2, List<&2, String>>, +db: R.CypherDatabase, +acc: List<&2, List<&2, A.CypherValue>>, +a: Answer) -> Type:
+  match answers:
+    case Nil{}:
+      Unioned.end(all, cols, db, acc, a)
+    case failed{c} <> _:
+      {a == failed{c} : Answer}
+    case refused{_} <> _:
+      Empty
+    case answered{db1, table{+bcols, rows}} <> rest:
+      Sigma<&1, &1, List<&2, List<&2, A.CypherValue>>, +ws => AlignRows(first_cols(cols, bcols), bcols, rows, ws) & Unioned(all, rest, Some{first_cols(cols, bcols)}, db1, List.append(&2, List<&2, A.CypherValue>, acc, ws), a)>
+
+def Union(branches: List<&2, A.CypherQuery>, +all: Bool, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +a: Answer) -> Type:
+  Sigma<&1, &1, List<&2, Answer>, +answers => Branches(branches, db, p, procedures, answers) & Unioned(all, answers, None{}, db, Nil{}, a)>
+
+def Means(q: A.CypherQuery, +db: R.CypherDatabase, +p: S.Row(), +procedures: List<&2, PR.CypherProcedure>, +a: Answer) -> Type:
+  match q:
+    case A.query_single{cs, pr}:
+      SingleMeans(cs, pr, db, p, procedures, a)
     case A.query_union{branches, all}:
       Union(branches, all, db, p, procedures, a)
 
