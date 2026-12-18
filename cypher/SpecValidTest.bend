@@ -158,8 +158,9 @@ def dcall_found(found: Maybe<&2, PE.CypherProcedure>, +params: List<&2, String>,
       +names = SV.yielded(yields, p)
       when(
         Bool.and(Bool.not(Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p))))),
+        Bool.and(SEM.yields_known(yields, SV.outputs(p)),
         Bool.and(darguments(SV.implicit(es), params, s, SV.inputs(p), SV.input_types(p), es),
-        Bool.and(Bool.not(SV.rebinds(names, s)), where_ok(SEM.names_svars(names, s), w)))),
+        Bool.and(Bool.not(SV.rebinds(names, s)), where_ok(SEM.names_svars(names, s), w))))),
         Some{SEM.names_svars(names, s)}
       )
 

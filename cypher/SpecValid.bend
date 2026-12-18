@@ -410,7 +410,9 @@ type Rule<-j: Judgment> is Data:
   # arguments are explicit (openCypher 9, 4.4; Call2 [4]), not YIELD *
   # (Call5 [7]), and a procedure with outputs yields them (openCypher 9, 4.4:
   # "YIELD may generally not be omitted"; Call1 [12]). The procedure is known
-  # (Call1 [13, 14]); its yields are new names (Call1 [15], Call5 [5, 6]).
+  # (Call1 [13, 14]); it yields only fields it has (openCypher 9, 4.4: "the
+  # names (and types) of the output parameters need be known in advance"); its
+  # yields are new names (Call1 [15], Call5 [5, 6]).
   CallProc{
     -n: Nat, params: List<&2, String>, procs: List<&2, PE.CypherProcedure>, standalone: Bool, s: Scope(),
     ns: Maybe<&2, String>, name: String, es: Exprs(), yields: List<&2, A.CypherYieldItem>, w: Maybe<&2, A.CypherExpr>, p: PE.CypherProcedure,
@@ -418,6 +420,7 @@ type Rule<-j: Judgment> is Data:
     hy: {Bool.or(standalone, Bool.not(yields_all(yields))) == True{} : Bool},
     hf: {PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs) == Some{p} : Maybe<&2, PE.CypherProcedure>},
     ho: {Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(outputs(p)))) == False{} : Bool},
+    hk: {SEM.yields_known(yields, outputs(p)) == True{} : Bool},
     e1: Rule<arguments{params, s, inputs(p), input_types(p), es}>,
     hb: {rebinds(yielded(yields, p), s) == False{} : Bool},
     e2: Where(SEM.names_svars(yielded(yields, p), s), w),

@@ -90,7 +90,7 @@ M = ["MATCH (x) ", "MATCH (x:L) ", "MATCH ()-[x]-() ", "MATCH ()-[x]-()-[x]-() "
      "CREATE ()-[x:T]->() ", "MERGE (x) ", "MERGE (x)-[:T]-() ", "MERGE (x)-[:T|U]->() ", "UNWIND [1] AS x ",
      "DELETE x ", "SET x.k = 1 ", "REMOVE x.k ", "FOREACH (y IN [x] | CREATE (z)) ", "FOREACH (y IN [1] | CREATE (x)) ",
      "WITH x ", "WITH x AS y ", "WITH x + 1 ", "WITH * ", "WITH DISTINCT x ", "WITH count(*) AS c ",
-     "WITH x, count(*) AS c ", "CALL test.p() YIELD x ", "CALL test.p() YIELD x AS z ",
+     "WITH x, count(*) AS c ", "CALL test.p() YIELD x ", "CALL test.p() YIELD x AS z ", "CALL test.p() YIELD nope ",
      "CALL { WITH x RETURN x AS w } ", "CALL { RETURN 2 AS x } ",
      "CALL { MATCH (x) RETURN x AS w UNION RETURN 1 AS v } ", "", "MATCH (m) WHERE m.k = x ",
      "MATCH (m) WHERE count(m) > 1 "]

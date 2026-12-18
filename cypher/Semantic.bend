@@ -1522,6 +1522,15 @@ def yields_none(items: List<&2, A.CypherYieldItem>) -> Bool:
     case Nil{}: True{}
     case _: False{}
 
+# every field YIELD names is one of the procedure's outputs (YIELD * names
+# them all)
+def yields_known(items: List<&2, A.CypherYieldItem>, +outputs: List<&2, String>) -> Bool:
+  match items:
+    case Nil{}:
+      True{}
+    case A.cypher_yield_item{+name, _} <> rest:
+      Bool.and(Bool.or(String.eq(name, "*"), List.contains(~String, ~String.eq, outputs, name)), yields_known(rest, outputs))
+
 def sc_call_found(
   +standalone: Bool,
   +found: Maybe<&2, PE.CypherProcedure>,
@@ -1540,15 +1549,20 @@ def sc_call_found(
         R.CypherEval<List<&2, ST.SVar>>,
         Bool.and(Bool.and(Bool.not(standalone), yields_none(yields)), Bool.not(yields_none_outputs(proc_outputs(procedure)))),
         R.eval_error{serr("UndefinedVariable")},
-        rbind(
-          ST.SType,
-          List<&2, ST.SVar>,
-          call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
-          t => call_yield_scope(
-            scope,
-            Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), A.yield_columns(yields)),
-            where_expr
-          )
+        Bool.pick(
+          R.CypherEval<List<&2, ST.SVar>>,
+          yields_known(yields, proc_outputs(procedure)),
+          rbind(
+            ST.SType,
+            List<&2, ST.SVar>,
+            call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
+            t => call_yield_scope(
+              scope,
+              Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), A.yield_columns(yields)),
+              where_expr
+            )
+          ),
+          R.eval_error{serr("UnknownProcedureOutput")}
         )
       )
 
