@@ -1036,6 +1036,32 @@ Remaining: the far walk codes -> sl_huf -> run -> drive (FFar's eof
 False refutation via byt(cy, E, E) = [], eof True FFar -> FFW; headers
 by S3Hg, stored budget 0), then S5 proper and window_sound.
 
+xsd 23: the far walk (task 3) done (pushed 4ec3c52 + this round; stock
+deflate gate 74 s / 70 s). ffr.bend (gen_ffr.py from ffl / ffw):
+FLW2 / FFW2 / FR2, FOk keeps the 200-bit room. fhd.bend: SR, the far
+slice result (SDead: PEnd, last False; or a plain reader with view <= L0
+and >= 33 bits in a phase SHd / SHf (valid tables) / SSt / SEd / SFu /
+SIn, the last two over PK), FHD: sl_head(True, ..) on any reader with
+room for a header (sh4 S3Hg; WDHg via OSLH, a header slice leaves out
+untouched; WFXg / SSTpg for any view end). fwalk.bend (gen_fwalk.py), far
+context: N = |rs|, K < 8 (E - (N + 4)) (so the reader is past N + 4:
+FARP), hMh / hMf: 8 (E - (N + 8)) covers a header (3 + 71 + 7 + wm(320))
+and 8 symbols (N52(8) + N80(9) + 200), hN8: N + 8 < 2^32. AVF: avail's
+eof budget is 0 or 64; FSH / FSF / FSS: sl_head / sl_huf (k = min(kr,
+8): FCO via FLW2 then wc_ofc) / sl_sto (m = 0) keep SR<K>; FRUN: W.run
+keeps it; FDV: the drive (dstep, dw_after, dw_full / dw_next with any ss,
+dw_end via wfar DWE given I + E < 2^64) never says done, any fuel. Entry:
+FENT (sf5c's FFar loop state -> FFW2 -> SR<K>), KVF (FFar's Vf = Y ++
+byt(cy, E, B0), |Y| < 81, N + 17 <= B0 <= E: |Vf| < 8 (E - (N + 4))),
+FNO (FFar with B0 = E, the non-last windows: impossible by hR).
+Mutants: dw_end done = True fails DWE under FDV (real); avail without the
+n + 8 cutoff fails AVF (shallow: AVF's statement names avail's budget).
+Left for S5 proper (task 5), the caller's side of the far walk: K = |Vf|,
+E = Bd(d) + 2^17 with dE = 29 (d < 29 by inputs_ok), and the numeric
+facts hMh / hMf / hRm (|Vf| >= N52(cap) + N80(1 + cap) + 200, cap <=
+4064 by the room / 258) and I + E < 2^64 from the size fact, all without
+closed big Nats in conversions (state them on abstract exponents).
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
