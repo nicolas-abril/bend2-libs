@@ -1340,11 +1340,30 @@ def lift_rel.end(d: A.CypherDirection, a: Maybe<&2, String>, kinds: List<&2, Str
     case Tuple{props, c1} Tuple{w, c2}:
       (A.cypher_relationship_pattern{d, a, kinds, A.range_none{}, props, w}, and_maybe(c1, c2))
 
+# a variable-length relationship's conditions hold of each of its
+# relationships: all(x IN x WHERE c), x its name, bound to their list in the
+# row and to each of them in c
+def all_of(+x: String, c: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match c:
+    case None{}:
+      None{}
+    case Some{e}:
+      Some{A.expr_quantifier{A.quantifier_all{}, x, A.expr_variable{x}, e}}
+
+def lift_walk.end(d: A.CypherDirection, a: Maybe<&2, String>, +x: String, kinds: List<&2, String>, range: A.CypherRange, ps: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>, ws: Maybe<&2, A.CypherExpr> & Maybe<&2, A.CypherExpr>) -> A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>:
+  match ps ws:
+    case Tuple{props, c1} Tuple{w, c2}:
+      (A.cypher_relationship_pattern{d, a, kinds, range, props, w}, all_of(x, and_maybe(c1, c2)))
+
 def lift_rel.go(held: Bool, rho: A.CypherRelationshipPattern, +hidden: String) -> A.CypherRelationshipPattern & Maybe<&2, A.CypherExpr>:
   match held rho:
     case True{} A.cypher_relationship_pattern{d, name, kinds, A.range_none{}, props, w}:
       +a = name_or_hidden(name, hidden)
       lift_rel.end(d, a, kinds, lift_props(A.expr_variable{R.runtime_maybe_fold(String, String, a, hidden, x => x)}, props), lift_where(w))
+    case True{} A.cypher_relationship_pattern{d, name, kinds, range, props, w}:
+      +a = name_or_hidden(name, hidden)
+      +x = R.runtime_maybe_fold(String, String, a, hidden, y => y)
+      lift_walk.end(d, a, x, kinds, range, lift_props(A.expr_variable{x}, props), lift_where(w))
     case _ _:
       (rho, None{})
 
