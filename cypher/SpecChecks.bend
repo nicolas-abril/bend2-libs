@@ -181,7 +181,6 @@ def tested(
 ) -> {F.meaning(~a1, e, db, PE.check_row(over, u), p) == F.meaning(~a2, e, db, PE.check_row(over, r), p) : O.Outcome}:
   tested.go(~a1, ~a2, over, e, complete, u, r, db, p, h, B.fst(B.Agree(S.dom(u), u, r), B.Alt<{complete == False{} : Bool}, {S.labels_in(S.dom(r), S.dom(u)) == True{} : Bool}>, g), B.snd(B.Agree(S.dom(u), u, r), B.Alt<{complete == False{} : Bool}, {S.labels_in(S.dom(r), S.dom(u)) == True{} : Bool}>, g), B.or_e(complete, PE.check_ready(e, PE.check_row(over, u)), t))
 
-
 def VD() -> Data:
   R.CypherEval<PE.CypherVerdict>
 
@@ -200,7 +199,6 @@ def now_true(ready: Bool, +e: A.CypherExpr, +db: R.CypherDatabase, +u: S.Row(), 
       Empty.absurd(B.And<{False{} == True{} : Bool}, {E.eval(e, db, u, p) == R.eval_ok{yes()} : EV()}>, B.no2(Equal.cong(VD(), Bool, v => is_later(v), R.eval_ok{PE.verdict_later{}}, R.eval_ok{PE.verdict_true{}}, h)))
 def OC() -> Data:
   O.Outcome
-
 
 # where the evaluator finds a condition true and the semantics, with no pattern
 # answered, gives it a meaning, the meaning is true

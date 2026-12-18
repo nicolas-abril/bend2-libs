@@ -101,6 +101,7 @@ def places_decided(w: List<&2, H.Place>, items: List<&2, PE.CypherMatchItem>, +n
     case _ _:
       False{}
 
+# every hit's places are decided
 def hits_decided(hs: List<&2, H.Hit>, +items: List<&2, PE.CypherMatchItem>, +node: A.CypherNodeValue, +db: R.CypherDatabase, +p: S.Row()) -> Bool:
   match hs:
     case Nil{}:
