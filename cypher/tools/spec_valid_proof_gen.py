@@ -284,9 +284,108 @@ def L.check_complete(q, params, procedures, v):
     case (he, d):
       top_c(q, SV.ctx_of(q, SEM.binding_names(params), procedures), he, complete_5(SV.query{5n, SV.ctx_of(q, SEM.binding_names(params), procedures), q}, d)({==}))
 
-def L.reject_right(q, params, procedures, e, h, v):
-  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete(q, params, procedures, v)))
+# a derivation n deep, n at most 5, is one 5 deep
+def up_within(n: Nat, +q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>, v: SV.ValidWithin(n, q, params, procedures)) -> SV.ValidWithin(1n+n, q, params, procedures):
+  match v:
+    case (he, d):
+      (he, weaken(SV.query{n, SV.ctx_of(q, params, procedures), q}, d))
+
+def to_5(n: Nat, +q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>, hn: {Nat.is_le(n, 5n) == True{} : Bool}, v: SV.ValidWithin(n, q, params, procedures)) -> SV.ValidWithin(5n, q, params, procedures):
+  match n:
+    case 0n:
+      up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, up_within(1n, q, params, procedures, up_within(0n, q, params, procedures, v)))))
+    case 1n+a:
+      match a:
+        case 0n:
+          up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, up_within(1n, q, params, procedures, v))))
+        case 1n+b:
+          match b:
+            case 0n:
+              up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, v)))
+            case 1n+c:
+              match c:
+                case 0n:
+                  up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, v))
+                case 1n+d:
+                  match d:
+                    case 0n:
+                      up_within(4n, q, params, procedures, v)
+                    case 1n+e:
+                      match e:
+                        case 0n:
+                          v
+                        case 1n+f:
+                          ft(SV.ValidWithin(5n, q, params, procedures), hn)
+
+def L.check_complete_within(q, params, procedures, n, hn, v):
+  L.check_complete(q, params, procedures, to_5(n, q, SEM.binding_names(params), procedures, hn, v))
+
+def L.reject_right(q, params, procedures, e, h, n, hn, v):
+  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete_within(q, params, procedures, n, hn, v)))
 """
+
+DEEP = ('clause', 'clauses', 'branch', 'branches', 'single', 'union', 'query')
+
+def rule_fields():
+    src = open(os.path.join(os.path.dirname(HERE), 'SpecValid.bend')).read()
+    a = src.index('type Rule<-j: Judgment> is Data:'); b = src.index('\ndef ', a)
+    defs = set(re.findall(r'^def (\w+)\(', src, re.M))
+    def qual(t):
+        t = re.sub(r'(?<![\w.])(%s)\{' % '|'.join(DEEP + ('binds', 'deletes', 'columns', 'orders', 'projection', 'args', 'arguments', 'update', 'updates')), r'SV.\1{', t)
+        t = re.sub(r'(?<![\w.])(%s)\(' % '|'.join(defs), r'SV.\1(', t)
+        return t
+    out = []
+    for name, fields in re.findall(r'\n  (\w+)\{\n(.*?)\n  \}', src[a:b], re.S):
+        marks = list(re.finditer(r'(?:^\s+|,\s+)(-?)(\w+):\s', fields, re.M))
+        fs = []
+        for i, m in enumerate(marks):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(fields)
+            ty = fields[m.end():end].strip().rstrip(',').strip()
+            fs.append((m.group(2), ty))
+        rhs = qual(re.search(r'of: \{j == (.*) : Judgment\}', fields).group(1))
+        out.append((name, fs, rhs, qual))
+    return out
+
+def weaken_fn():
+    out = [r"""
+# --- A derivation n deep is one 1+n deep --------------------------------------------------------
+
+def Up(j: SV.Judgment) -> SV.Judgment:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      SV.clause{1n+n, ctx, s, c, out}
+    case SV.clauses{n, ctx, s, cs, out}:
+      SV.clauses{1n+n, ctx, s, cs, out}
+    case SV.branch{n, ctx, outer, q, post}:
+      SV.branch{1n+n, ctx, outer, q, post}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      SV.branches{1n+n, ctx, outer, qs, first, out}
+    case SV.single{n, ctx, cs, pr, cols}:
+      SV.single{1n+n, ctx, cs, pr, cols}
+    case SV.union{n, ctx, qs, prev}:
+      SV.union{1n+n, ctx, qs, prev}
+    case SV.query{n, ctx, q}:
+      SV.query{1n+n, ctx, q}
+    case _:
+      j
+
+def weaken(-j: SV.Judgment, d: SV.Rule<j>) -> SV.Rule<Up(j)>:
+  match d:
+"""]
+    for name, fs, rhs, qual in rule_fields():
+        args = []
+        for f, ty in fs:
+            if f == 'of':
+                args.append('{==}')
+            elif f in ('n', 'm') and ty == 'Nat':
+                args.append('1n+' + f)
+            elif ty.startswith('Rule<') and re.match(r'Rule<(%s)\{' % '|'.join(DEEP), ty):
+                args.append('weaken(%s, %s)' % (qual(ty[5:-1]), f))
+            else:
+                args.append(f)
+        binds = ', '.join(f for f, _ in fs)
+        out.append('    case SV.%s{%s}:\n      %%Equal.sym(SV.Judgment, j, %s, of) : SV.Rule<Up(_)>\n      SV.%s{%s}\n' % (name, binds, rhs, name, ', '.join(args)))
+    return ''.join(out)
 
 HOOK0 = r'''
 # --- depth 0: the check refuses every subquery ---------------------------------------------
@@ -299,7 +398,7 @@ def inst(t, k):
     return t.replace('@K1@', str(k + 1)).replace('@K@', str(k))
 
 def gen():
-    out = [complete_fn('complete1', 'Met1', BODIES1, MET1), HOOK0]
+    out = [complete_fn('complete1', 'Met1', BODIES1, MET1), weaken_fn(), HOOK0]
     for k in range(DEPTH):
         # hook k+1 needs clauses at depth k, which need hook k
         out.append(inst(SOUND, k))

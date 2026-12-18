@@ -844,6 +844,180 @@ def complete1(-j: SV.Judgment, d: SV.Rule<j>) -> Met1(j):
       %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met1(_)
       Unit{}
 
+# --- A derivation n deep is one 1+n deep --------------------------------------------------------
+
+def Up(j: SV.Judgment) -> SV.Judgment:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      SV.clause{1n+n, ctx, s, c, out}
+    case SV.clauses{n, ctx, s, cs, out}:
+      SV.clauses{1n+n, ctx, s, cs, out}
+    case SV.branch{n, ctx, outer, q, post}:
+      SV.branch{1n+n, ctx, outer, q, post}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      SV.branches{1n+n, ctx, outer, qs, first, out}
+    case SV.single{n, ctx, cs, pr, cols}:
+      SV.single{1n+n, ctx, cs, pr, cols}
+    case SV.union{n, ctx, qs, prev}:
+      SV.union{1n+n, ctx, qs, prev}
+    case SV.query{n, ctx, q}:
+      SV.query{1n+n, ctx, q}
+    case _:
+      j
+
+def weaken(-j: SV.Judgment, d: SV.Rule<j>) -> SV.Rule<Up(j)>:
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : SV.Rule<Up(_)>
+      SV.BindEnd{s, m, l, {==}}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, {==}}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, {==}}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, {==}}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.RelNew{s, m, x, v, rest, l, out, h, e, {==}}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, {==}}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, {==}}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : SV.Rule<Up(_)>
+      SV.PathNew{s, m, x, rest, l, out, h, e, {==}}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : SV.Rule<Up(_)>
+      SV.DeleteEnd{s, {==}}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : SV.Rule<Up(_)>
+      SV.DeleteOne{s, e, es, t, e1, h, e2, {==}}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : SV.Rule<Up(_)>
+      SV.ColumnsEnd{s, {==}}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : SV.Rule<Up(_)>
+      SV.ColumnStar{s, item, rest, cols, h, e, {==}}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : SV.Rule<Up(_)>
+      SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, {==}}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : SV.Rule<Up(_)>
+      SV.OrdersEnd{s, pairs, keys, g, {==}}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : SV.Rule<Up(_)>
+      SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, {==}}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : SV.Rule<Up(_)>
+      SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, {==}}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : SV.Rule<Up(_)>
+      SV.ArgsEnd{s, types, {==}}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : SV.Rule<Up(_)>
+      SV.ArgUndeclared{s, e, es, t, e1, e2, {==}}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : SV.Rule<Up(_)>
+      SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, {==}}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : SV.Rule<Up(_)>
+      SV.Implicit{params, s, ins, types, es, hi, h, {==}}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : SV.Rule<Up(_)>
+      SV.Explicit{params, s, ins, types, es, hi, h, e, {==}}
+    case SV.Match{n, ctx, s, optional, p, w, t, out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : SV.Rule<Up(_)>
+      SV.Match{1n+n, ctx, s, optional, p, w, t, out, e1, e2, e3, {==}}
+    case SV.MandatoryMatch{n, ctx, s, p, w, t, out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : SV.Rule<Up(_)>
+      SV.MandatoryMatch{1n+n, ctx, s, p, w, t, out, e1, e2, e3, {==}}
+    case SV.Unwind{n, ctx, s, e, x, t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : SV.Rule<Up(_)>
+      SV.Unwind{1n+n, ctx, s, e, x, t, e1, h, {==}}
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : SV.Rule<Up(_)>
+      SV.With{1n+n, ctx, s, pr, out, e, {==}}
+    case SV.CallProc{n, params, procs, standalone, s, ns, name, es, yields, w, p, hm, hy, hf, ho, hk, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : SV.Rule<Up(_)>
+      SV.CallProc{1n+n, params, procs, standalone, s, ns, name, es, yields, w, p, hm, hy, hf, ho, hk, e1, hb, e2, {==}}
+    case SV.Subquery{m, ctx, s, tokens, q, out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : SV.Rule<Up(_)>
+      SV.Subquery{1n+m, ctx, s, tokens, q, out, hp, weaken(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e), {==}}
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : SV.Rule<Up(_)>
+      SV.Create{s, p, out, t, e1, h, e2, {==}}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : SV.Rule<Up(_)>
+      SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, {==}}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : SV.Rule<Up(_)>
+      SV.Set{s, items, t, e, {==}}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : SV.Rule<Up(_)>
+      SV.Remove{s, items, t, e, {==}}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : SV.Rule<Up(_)>
+      SV.Delete{s, detach, es, e, {==}}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : SV.Rule<Up(_)>
+      SV.Foreach{s, x, e, us, t, inner, e1, e2, {==}}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : SV.Rule<Up(_)>
+      SV.UpdatesEnd{s, {==}}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : SV.Rule<Up(_)>
+      SV.UpdatesMore{s, u, us, s1, out, e1, e2, {==}}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : SV.Rule<Up(_)>
+      SV.Updating{1n+n, ctx, s, u, out, e, {==}}
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : SV.Rule<Up(_)>
+      SV.ClausesEnd{1n+n, ctx, s, {==}}
+    case SV.ClausesMore{n, ctx, s, c, cs, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : SV.Rule<Up(_)>
+      SV.ClausesMore{1n+n, ctx, s, c, cs, s1, out, weaken(SV.clause{n, ctx, s, c, s1}, e1), weaken(SV.clauses{n, ctx, s1, cs, out}, e2), {==}}
+    case SV.BranchUnit{n, ctx, outer, cs, s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : SV.Rule<Up(_)>
+      SV.BranchUnit{1n+n, ctx, outer, cs, s1, weaken(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e), {==}}
+    case SV.BranchReturns{n, ctx, outer, cs, pr, s1, post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : SV.Rule<Up(_)>
+      SV.BranchReturns{1n+n, ctx, outer, cs, pr, s1, post, weaken(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1), e2, {==}}
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : SV.Rule<Up(_)>
+      SV.BranchesNone{1n+n, ctx, outer, {==}}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : SV.Rule<Up(_)>
+      SV.BranchesUnit{1n+n, ctx, outer, {==}}
+    case SV.BranchesJoin{n, ctx, outer, cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : SV.Rule<Up(_)>
+      SV.BranchesJoin{1n+n, ctx, outer, cols, h, {==}}
+    case SV.BranchesMore{n, ctx, outer, q, qs, first, post, out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : SV.Rule<Up(_)>
+      SV.BranchesMore{1n+n, ctx, outer, q, qs, first, post, out, weaken(SV.branch{n, ctx, outer, q, post}, e1), h, weaken(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2), {==}}
+    case SV.Single{n, ctx, cs, s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : SV.Rule<Up(_)>
+      SV.Single{1n+n, ctx, cs, s1, weaken(SV.clauses{n, ctx, Nil{}, cs, s1}, e), {==}}
+    case SV.SingleReturns{n, ctx, cs, pr, s1, post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : SV.Rule<Up(_)>
+      SV.SingleReturns{1n+n, ctx, cs, pr, s1, post, weaken(SV.clauses{n, ctx, Nil{}, cs, s1}, e1), e2, {==}}
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : SV.Rule<Up(_)>
+      SV.UnionEnd{1n+n, ctx, prev, {==}}
+    case SV.UnionMore{n, ctx, cs, pr, qs, prev, cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : SV.Rule<Up(_)>
+      SV.UnionMore{1n+n, ctx, cs, pr, qs, prev, cols, weaken(SV.single{n, ctx, cs, pr, cols}, e1), h, weaken(SV.union{n, ctx, qs, cols}, e2), {==}}
+    case SV.QuerySingle{n, ctx, cs, pr, cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : SV.Rule<Up(_)>
+      SV.QuerySingle{1n+n, ctx, cs, pr, cols, weaken(SV.single{n, ctx, cs, pr, cols}, e), {==}}
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : SV.Rule<Up(_)>
+      SV.QueryUnion{1n+n, ctx, qs, all, weaken(SV.union{n, ctx, qs, None{}}, e), {==}}
+
 # --- depth 0: the check refuses every subquery ---------------------------------------------
 
 def hook_sound_0(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_0(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{0n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
@@ -2310,5 +2484,41 @@ def L.check_complete(q, params, procedures, v):
     case (he, d):
       top_c(q, SV.ctx_of(q, SEM.binding_names(params), procedures), he, complete_5(SV.query{5n, SV.ctx_of(q, SEM.binding_names(params), procedures), q}, d)({==}))
 
-def L.reject_right(q, params, procedures, e, h, v):
-  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete(q, params, procedures, v)))
+# a derivation n deep, n at most 5, is one 5 deep
+def up_within(n: Nat, +q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>, v: SV.ValidWithin(n, q, params, procedures)) -> SV.ValidWithin(1n+n, q, params, procedures):
+  match v:
+    case (he, d):
+      (he, weaken(SV.query{n, SV.ctx_of(q, params, procedures), q}, d))
+
+def to_5(n: Nat, +q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PE.CypherProcedure>, hn: {Nat.is_le(n, 5n) == True{} : Bool}, v: SV.ValidWithin(n, q, params, procedures)) -> SV.ValidWithin(5n, q, params, procedures):
+  match n:
+    case 0n:
+      up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, up_within(1n, q, params, procedures, up_within(0n, q, params, procedures, v)))))
+    case 1n+a:
+      match a:
+        case 0n:
+          up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, up_within(1n, q, params, procedures, v))))
+        case 1n+b:
+          match b:
+            case 0n:
+              up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, up_within(2n, q, params, procedures, v)))
+            case 1n+c:
+              match c:
+                case 0n:
+                  up_within(4n, q, params, procedures, up_within(3n, q, params, procedures, v))
+                case 1n+d:
+                  match d:
+                    case 0n:
+                      up_within(4n, q, params, procedures, v)
+                    case 1n+e:
+                      match e:
+                        case 0n:
+                          v
+                        case 1n+f:
+                          ft(SV.ValidWithin(5n, q, params, procedures), hn)
+
+def L.check_complete_within(q, params, procedures, n, hn, v):
+  L.check_complete(q, params, procedures, to_5(n, q, SEM.binding_names(params), procedures, hn, v))
+
+def L.reject_right(q, params, procedures, e, h, n, hn, v):
+  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete_within(q, params, procedures, n, hn, v)))
