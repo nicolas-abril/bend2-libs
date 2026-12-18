@@ -474,8 +474,62 @@ def proj_sound(+s: Scope(), pr: A.CypherProjection, +is_with: Bool, +out: Scope(
             out_eq(z => SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, z}, SV.after(SEM.items_have_star(items), s, cols), out, ho,
               SV.Project{s, distinct, items, w, order, skip, limit, is_with, cols, h0, columns_sound(s, items, cols, hc), ha, e2, hk, hl, e3, hu, hd, {==}}))))
 
-def call_sound(-n: Nat, +ctx: SEM.SCtx, +s: Scope(), call: A.CypherProcedureCall, +out: Scope(), h: {SEM.sc_call(ctx, s, call) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_call{call}}, out}>:
-  ?TODO
+def args_sound(es: List<&2, A.CypherExpr>, types: List<&2, String>, +s: Scope(), t: ST.SType, h: {SEM.call_args_check(es, types, s) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.args{s, es, types}>:
+  match es:
+    case Nil{}:
+      SV.ArgsEnd{s, types, {==}}
+    case +e <> +rest:
+      match types:
+        case Nil{}:
+          SP.bind_k(SEM.sx_value(s, ST.sagg_forbidden{}, e), t1 => SEM.call_args_check(rest, Nil{}, s), t, SV.Rule<SV.args{s, e <> rest, Nil{}}>, h, +u => hu => hr =>
+            SV.ArgUndeclared{s, e, rest, u, SL.check_sound(e, s, ST.sagg_forbidden{}, u, hu), args_sound(rest, Nil{}, s, t, hr), {==}})
+        case +d <> +ds:
+          SP.bind_k(SEM.sx_value(s, ST.sagg_forbidden{}, e), t1 => Bool.pick(R.CypherEval<ST.SType>, SEM.type_accepts(d, t1), SEM.call_args_check(rest, ds, s), R.eval_error{SEM.serr("InvalidArgumentType")}), t, SV.Rule<SV.args{s, e <> rest, d <> ds}>, h, +u => hu => hr =>
+            pick_ok_k(ST.SType, SEM.type_accepts(d, u), SEM.call_args_check(rest, ds, s), SEM.serr("InvalidArgumentType"), t, SV.Rule<SV.args{s, e <> rest, d <> ds}>, hr, ha => hr2 =>
+              SV.ArgDeclared{s, e, rest, d, ds, u, SL.check_sound(e, s, ST.sagg_forbidden{}, u, hu), ha, args_sound(rest, ds, s, t, hr2), {==}}))
+
+def arguments_go(c: Bool, +params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, t: ST.SType,
+  hc: {SEM.args_implicit(es) == c : Bool},
+  h: {Bool.pick(R.CypherEval<ST.SType>, c, Bool.pick(R.CypherEval<ST.SType>, SEM.names_missing(ins, params), R.eval_error{R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}}, R.eval_ok{ST.st_any{}}), Bool.pick(R.CypherEval<ST.SType>, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), R.eval_error{SEM.serr("InvalidNumberOfArguments")})) == R.eval_ok{t} : R.CypherEval<ST.SType>}
+) -> SV.Rule<SV.arguments{params, s, ins, types, es}>:
+  match c:
+    case True{}:
+      pick_err_k(ST.SType, SEM.names_missing(ins, params), R.runtime_semantic_error{"ParameterMissing", "MissingParameter"}, R.eval_ok{ST.st_any{}}, t, SV.Rule<SV.arguments{params, s, ins, types, es}>, h, hn => hr =>
+        SV.Implicit{params, s, ins, types, es, hc, hn, {==}})
+    case False{}:
+      pick_ok_k(ST.SType, Nat.is_eq(List.length(&2, A.CypherExpr, es), List.length(&2, String, ins)), SEM.call_args_check(es, types, s), SEM.serr("InvalidNumberOfArguments"), t, SV.Rule<SV.arguments{params, s, ins, types, es}>, h, hl => hr =>
+        SV.Explicit{params, s, ins, types, es, hc, hl, args_sound(es, types, s, t, hr), {==}})
+
+def arguments_sound(+params: List<&2, String>, +s: Scope(), +ins: List<&2, String>, +types: List<&2, String>, +es: List<&2, A.CypherExpr>, t: ST.SType, h: {SEM.call_arguments_check(params, s, ins, types, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.arguments{params, s, ins, types, es}>:
+  arguments_go(SEM.args_implicit(es), params, s, ins, types, es, t, {==}, h)
+
+def found_sound(found: Maybe<&2, PE.CypherProcedure>, -n: Nat, +params: List<&2, String>, -procs: List<&2, PE.CypherProcedure>, +standalone: Bool, +s: Scope(), +ns: Maybe<&2, String>, +name: String, +es: List<&2, A.CypherExpr>, +yields: List<&2, A.CypherYieldItem>, +w: Maybe<&2, A.CypherExpr>, +out: Scope(),
+  hf: {PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs) == found : Maybe<&2, PE.CypherProcedure>},
+  hm: {Bool.or(standalone, Bool.not(SV.implicit(es))) == True{} : Bool},
+  hy: {Bool.or(standalone, Bool.not(SV.yields_all(yields))) == True{} : Bool},
+  h: {SEM.sc_call_found(standalone, found, params, s, es, yields, w) == R.eval_ok{out} : R.CypherEval<Scope()>}
+) -> SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>:
+  match found:
+    case None{}:
+      no_err(Scope(), SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, R.runtime_semantic_error{"ProcedureError", "ProcedureNotFound"}, out, h)
+    case Some{+p}:
+      pick_err_k(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), SEM.serr("UndefinedVariable"),
+        SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)),
+        out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h, ho => h1 =>
+      rbind_k(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h1, +t => ha => h2 =>
+      pick_err_k(Scope(), SV.rebinds(SV.yielded(yields, p), s), SEM.serr("VariableAlreadyBound"), SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h2, hb => h3 =>
+      after_k(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s), out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h3, +t2 => hw => +hs =>
+        out_eq(z => SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, z}, SEM.names_svars(SV.yielded(yields, p), s), out, hs,
+          SV.CallProc{n, params, procs, standalone, s, ns, name, es, yields, w, p, hm, hy, hf, ho, arguments_sound(params, s, SV.inputs(p), SV.input_types(p), es, t, ha), hb, where_sound(SEM.names_svars(SV.yielded(yields, p), s), w, t2, hw), {==}})))))
+
+def call_sound(-n: Nat, ctx: SEM.SCtx, +s: Scope(), call: A.CypherProcedureCall, +out: Scope(), h: {SEM.sc_call(ctx, s, call) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_call{call}}, out}>:
+  match ctx:
+    case SEM.sctx{+params, +procs, +standalone}:
+      match call:
+        case A.cypher_procedure_call{+ns, +name, +es, +yields, +w}:
+          pick_ok_k(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), SEM.serr("InvalidArgumentPassingMode"), out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h, hm => h1 =>
+            pick_ok_k(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), SEM.serr("UnexpectedSyntax"), out, SV.Rule<SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, out}>, h1, hy => h2 =>
+              found_sound(PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), n, params, procs, standalone, s, ns, name, es, yields, w, out, {==}, hm, hy, h2)))
 
 # --- Clauses -----------------------------------------------------------------------------------------
 
