@@ -78,20 +78,20 @@ def test_meaning(c: PE.CypherPatternCheck, db: R.CypherDatabase, r: S.Row(), p: 
 # Formal.bend leaves undefined (so no test calls rand()). Where a test's meaning
 # is undefined, the semantics does not say whether a row passes it.
 def Decided(its: List<&2, PE.CypherMatchItem>, db: R.CypherDatabase, p: S.Row()) -> Type:
-  @c: PE.CypherPatternCheck -> Tested(c, its) -> @r: S.Row() -> {O.is_defined(test_meaning(c, db, r, p)) == True{} : Bool}
+  @c: PE.CypherPatternCheck -> Tested<c, its> -> @r: S.Row() -> {O.is_defined(test_meaning(c, db, r, p)) == True{} : Bool}
 
 # --- MATCH ------------------------------------------------------------------------
 
 # the matcher's rows are the pattern's matches: every one, once each
 law match_right:
-  for +parts: List<&2, A.CypherPatternPart>
-  for +db: R.CypherDatabase
-  for +p: S.Row()
+  for ~parts: List<&2, A.CypherPatternPart>
+  for ~db: R.CypherDatabase
+  for ~p: S.Row()
+  for ~hd: Decided(PE.pattern_items(parts), db, p)
   for +u: S.Row()
   for +out: List<&2, List<&2, R.CypherBinding>>
   for +hg: {S.graph_ok(db) == True{} : Bool}
   for hu: S.RowOk(db, u)
-  for ~hd: @c: PE.CypherPatternCheck -> Tested(c, PE.pattern_items(parts)) -> @r: S.Row() -> {O.is_defined(test_meaning(c, db, r, p)) == True{} : Bool}
   for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
   S.Matches<parts, db, p, u, out>
 

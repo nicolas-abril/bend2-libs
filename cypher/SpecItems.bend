@@ -60,12 +60,12 @@ def ent_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Mayb
     case Some{+e}:
       props_plain.map(over, x, e, w, hs, hw, C.map_is(e, hs))
 
-def node_plain(+chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hs: {PE.node_supported(chi) == True{} : Bool}, +hn: SL.NodeOf(chi, its), +its: List<&2, PE.CypherMatchItem>) -> K.Plains(T.node_checks(chi, n), its):
+def node_plain(+its: List<&2, PE.CypherMatchItem>, +chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hs: {PE.node_supported(chi) == True{} : Bool}, +hn: SL.NodeOf(chi, its)) -> K.Plains(T.node_checks(chi, n), its):
   match chi:
     case A.cypher_node_pattern{+name, +labels, +props, +w}:
       K.plains_of(~SL.node_tests(A.cypher_node_pattern{name, labels, props, w}, n), ~its, ~(+c => +m => SL.node_test{A.cypher_node_pattern{name, labels, props, w}, n, hn, m}), T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n), ent_plain(None{}, A.cypher_node{n}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n)))
 
-def rel_plain(+rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hn: SL.RelOf(rho, its), +its: List<&2, PE.CypherMatchItem>) -> K.Plains(T.rel_checks(rho, rel), its):
+def rel_plain(+its: List<&2, PE.CypherMatchItem>, +rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hn: SL.RelOf(rho, its)) -> K.Plains(T.rel_checks(rho, rel), its):
   match rho:
     case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
       K.plains_of(~SL.rel_tests(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ~its, ~(+c => +m => SL.rel_test{A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel, hn, m}), T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ent_plain(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel)))
@@ -117,10 +117,10 @@ def walk_known(+db: R.CypherDatabase, walk: List<&2, A.CypherRelationshipValue>)
   B.NIn(A.CypherRelationshipValue, walk, S.rels_of(db))
 
 # what a state of the matcher knows of the graph
-def Good(+st: PE.CypherMatchState, +db: R.CypherDatabase) -> Data:
+def Good(+its: List<&2, PE.CypherMatchItem>, +st: PE.CypherMatchState, +db: R.CypherDatabase) -> Data:
   match st:
     case PE.match_state{row, late, _, _, path, walk}:
-      B.And<N.Knows(db, row), B.And<K.Plains(late), B.And<G.Known(db, A.cypher_path{path}), B.And<{G.is_entity(A.cypher_path{path}) == True{} : Bool}, walk_known(db, walk)>>>>
+      B.And<N.Knows(db, row), B.And<K.Plains(late, its), B.And<G.Known(db, A.cypher_path{path}), B.And<{G.is_entity(A.cypher_path{path}) == True{} : Bool}, walk_known(db, walk)>>>>
 
 def VL() -> Data:
   List<&2, A.CypherValue>
