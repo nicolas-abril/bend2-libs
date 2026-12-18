@@ -1091,7 +1091,14 @@ view's lengths give Ce <= 8 Pe (VWL), so q = rcnt / 8 <= I + rpos (no
 assumption on where the buffer's bytes came from), wend's ENDC evaluates
 end_at, Wu.LE turns the check into A <= |z|; the result is the law's
 Sigma out, tail.
-S5 design from here (not started), all in absolute terms over the whole
+s5rest.bend (7b34685 and the next commit) fixes the invariant below as
+RT<z, k, zn, Q, Pa, C, buf, L, sd> (phase description SD: DH{last}, DU{tables,
+last}, DS{left, last}, DE; shape SHP; the offset fact is length-relative:
+mof(m) + |view from Pa| = 8 Ez + the current block's bits, so no subtraction
+on reader positions), with its two ends proved: DONE (a done dw_end gives
+RT at DE) and START (RT at the first state gives window_sound's
+conclusion through TOPF).
+S5 design from here (the middle not started), all in absolute terms over the whole
 input view (zr = rev_onto(z, []), Ez = |z| + 16 or more):
 - Rest(sigma) for a decoder state sigma (reader at absolute byte Pa = I +
   rpos, rC, rbuf; output length L = base + pos; phase, last): Sigma m: Mp
