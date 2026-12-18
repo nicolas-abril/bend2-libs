@@ -237,7 +237,8 @@ proof never speaks of markers once a region has started.
 ### 4.1 Proved
 
 In `par/proof/`, imported by one of the gate's roots (PROOF.bend,
-PROOF-PAR.bend, PROOF-PAR2.bend, PROOF-PAR3.bend, PROOF-BAD.bend: see 8). `A(x)` is `Arr.AR.toArr(x)`; the
+PROOF-PAR.bend, PROOF-PAR2.bend, PROOF-PAR3.bend, PROOF-BAD.bend,
+PROOF-PAR4.bend, PROOF-PAR5.bend: see 8). `A(x)` is `Arr.AR.toArr(x)`; the
 size and range hypotheses are left out here (`B2(e)` is `Nat.double(P2(e))`,
 the lanes of 2^e words).
 
@@ -271,8 +272,9 @@ lemma's result is an existential (`RQS`, `RW`, `NX`, `MA`, `AT`).
 ## 5. What is left, in order
 
 Each step is a file of its own, checked by `bun tools/rchk.ts
-pgzip/par/proof/NAME.bend` and then the gate (8: five roots; a new file
-goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
+pgzip/par/proof/NAME.bend` and then the gate (8: seven roots; a new file
+goes into the root of its kind, the run of regions' into PROOF-PAR3.bend,
+the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
 "Uses" lists only what is new.
 
 1. **`lgr`: a region made of chunks** (`gr_go`, `sl_put`, `gr_bits`, `gr_ph`).
@@ -612,6 +614,34 @@ goes into the root of its kind, the run of regions' into PROOF-PAR3.bend).
     (rvo keeps the count). lkey2: KEYQ, FIRST's hkey from ch_at's hit
     (is_eq(8 (bp + inb) - bc, key) with hX, hQC, by lrun4's KQS); KEY0/
     KEYH: a hit at 8 inb + k gives k == ck_q (lkey's KN at sw = 0).
+    **Step 3, the views run.bend gives (xpb 27-28)**: PROOF-PAR4.bend and
+    PROOF-PAR5.bend. lvw0: run.bend's view sizes (vw_n <= cs + look and
+    <= what is left of the input, VIN: a view in the input lies in it, the
+    next one starts cs later: NWR, HNV). lvw1: a region read with z's bytes
+    (vwa: packr(d, win(z, p, n))) and its view vdk(.., k) for a key k.
+    lvwr: VWR, the region's decode C.spec is the view's vsx at find's key
+    (SPQ: spec is spec_go from find's key on the region's own array, via
+    lvk's F_find.v). lvw2: a batch's views bvs(ks, ..) from a key list,
+    kys = find's keys, and VCB: the views after a view in the input with
+    lrg's VC facts (VF when a view's spec_go does not run, VN with hP1,
+    hN, hI2, hX2, hK2, hE2, hS2, EV, h6, hEd), VW0 a running view's V0.
+    lvw4 (gen_lvw4.py): cs_of's range CR (16..96 << 12 by enumeration
+    CSU), and the constant facts HC0, HC1, HC3, HZC, Z32 from 8|z| <
+    2^32. lvw5: VCB and a view's own facts (VO) at look = 130048, d = 17.
+    lvw3: BATCHK, a batch of 1 <= k <= 2^32 regions from p (run.bend's
+    leaves rtq) through rt_tree, specs, st_list and found is the chain's
+    vsxs of bvs(kys(k, ..)), in order (TREEV over a tree model whose
+    leaves carry position and key, KT: each key is find's).
+    Check cost (stock checker): a conversion first compares with no def
+    unfolded and, if that fails, unfolds both sides; arguments of a stuck
+    match are compared, so a closed subterm is evaluated in full on both
+    sides: find's kr_tab() (kr_fill over 4096) makes any compare of two
+    copies of find(..) or spec(region) cost ~45 s, and closed powers
+    (P2(29n), Bd(17n), 131072n) overflow the stack. So: each unfolding
+    lemma is stated once over variables (SPQ0 is the only one that
+    unfolds find), used by instantiation; keys are data (a list, the
+    leaves' field) with KT/kys tying them to find; 2^k facts over k with
+    e32 rewrites (DBL, BD, TOUP, HED). lvw1/lvw2/lvw5 do not import lvk.
     Left (the first region's glue is done but for the caller's facts;
     hn and the key from the hit are proved (xpb 26); the old text
     follows) (FULT's chain is lkh's sm0 with
@@ -736,8 +766,8 @@ Checked with compiled programs at 1, 4 and 10 threads:
 
 Check cost (the gate): `bun tools/rchk.ts pgzip/PROOF.bend
 pgzip/PROOF-PAR.bend pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend
-pgzip/PROOF-BAD.bend`, stock checker, FULL=1, no TRUST; the five roots
-are checked in parallel, one node each. PROOF.bend proves every law of LAWS.bend and imports the old
+pgzip/PROOF-BAD.bend pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend`, stock
+checker, FULL=1, no TRUST; the seven roots are checked in parallel, one node each. PROOF.bend proves every law of LAWS.bend and imports the old
 design's proofs and par/'s region lemmas (steps 1-9); PROOF-PAR.bend the
 rounds' (step 10); PROOF-PAR2.bend the run of regions' (lft on, item 2) and
 PROOF-PAR3.bend its run as data (lrg, lrun1-3);
@@ -747,4 +777,8 @@ PROOF-PAR2.bend 315 s (229 s before lok, lok2, lrs), PROOF-BAD.bend 253 s,
 in parallel (xpb 22, one rchk call). PROOF-PAR3.bend (xpb 23: lrg, lrun1-3,
 the run as data and its equations) was added rather than growing
 PROOF-PAR2.bend; xpb 23's gate: 153 / 146 / 225 / 312 / 250 s (PROOF /
-PAR / PAR2 / PAR3 / BAD).
+PAR / PAR2 / PAR3 / BAD). PROOF-PAR4.bend and PROOF-PAR5.bend (xpb 28, step
+3: the views run.bend gives the chain) are two roots so that the one with
+lvw2/lvw5 does not check lvk (SPECV, F_find.v) and lvwr's SPQ0, ~45 s each:
+xpb 28's gate 153 / 144 / 311 / 233 / 254 / 302 / 360 s (PROOF / PAR /
+PAR2 / PAR3 / BAD / PAR4 / PAR5).

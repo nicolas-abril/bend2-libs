@@ -9,8 +9,9 @@
 # lrun3's and lrun4's hn; lkey2: the first view's key from ch_at's hit).
 # No law is proved here.
 # `bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
-# pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend` checks
-# the five roots of the pgzip gate in parallel (PAR-PLAN.md 8).
+# pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend
+# pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend` checks the seven roots of
+# the pgzip gate in parallel (PAR-PLAN.md 8).
 import Base
 import ./par/proof/lvf.bend as Lvf
 import ./par/proof/lvf2.bend as Lvf2

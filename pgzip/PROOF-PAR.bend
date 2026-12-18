@@ -2,8 +2,9 @@
 # rounds (adv, place, swap, ch_full, the round's records). No law is
 # proved here.
 # `bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
-# pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend` checks
-# the five roots of the pgzip gate in parallel (PAR-PLAN.md 8).
+# pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend
+# pgzip/PROOF-PAR4.bend pgzip/PROOF-PAR5.bend` checks the seven roots of
+# the pgzip gate in parallel (PAR-PLAN.md 8).
 import Base
 import ./par/proof/lstepn.bend as Lsn
 import ./par/proof/lround.bend as Lro
