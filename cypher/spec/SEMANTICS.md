@@ -188,6 +188,15 @@ the conformance harness.
 
 ## 12. Proof boundary
 
+The goal is one law, `SpecLaws.run_right`: for every query, graph and
+parameters, what `run` (the checker, then the evaluator: what
+`Api.run_query` does after parsing) gives is right by `SpecQuery.bend`. A
+valid query gets an answer it means: its rows, columns and graph after, or a
+runtime error it can give; an invalid query is refused. `SpecQuery.bend` gives
+the meaning of whole queries as relations, clause by clause; where a clause's
+relation is still a `?TODO`, its meaning is not written yet, and the law is
+open until it is. The laws below are steps of its proof.
+
 `Formal.bend` is the semantics of every Cypher expression, written from the
 sources and not from the evaluator: the TCK first, then openCypher 9, the
 adopted CIPs (CIP2016-06-14 for equality and order), and Neo4j where they say
