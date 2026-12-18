@@ -13,6 +13,7 @@ import ./Runtime.bend as R
 import ./PatternEval.bend as PE
 import ./Spec.bend as S
 import ./SpecLaws.bend as SL
+import ./SpecTests.bend as SD
 import ./SpecValueProof.bend as VP
 import ./SpecBase.bend as B
 import ./SpecGraph.bend as G
@@ -131,7 +132,7 @@ def good0(+its: List<&2, PE.CypherMatchItem>, +db: R.CypherDatabase, +u: S.Row()
 def at0(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +u: S.Row()) -> U.At(PE.start_state(u), PE.pattern_items(parts), db):
   B.inl{B.both{{==}, X.starts_items(parts)}}
 
-def hit_fact(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), +x: H.Hit, +m: B.DIn(H.Hit, x, HITS(parts, db, u, p))) -> HitFact<parts, db, p, u, x>:
+def hit_fact(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SD.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), +x: H.Hit, +m: B.DIn(H.Hit, x, HITS(parts, db, u, p))) -> HitFact<parts, db, p, u, x>:
   hit_fact.b(its, parts, db, p, u, iok, x, U.sound(~its, ~db, ~p, ~hd, PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), g, good0(its, db, u, k), at0(parts, db, u), iok, Unit{}, Unit{}, x, m))
 
 # --- The matches, as Spec.bend's Found ------------------------------------------------------------------------------
@@ -170,7 +171,7 @@ def all_fit.go(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p:
       (f, t)
 
 # every match fits
-def all_fit(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), xs: HL(), sub: B.NIn(H.Hit, xs, HITS(parts, db, u, p))) -> S.AllFit(parts, db, p, u, found_all(parts, xs)):
+def all_fit(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SD.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), xs: HL(), sub: B.NIn(H.Hit, xs, HITS(parts, db, u, p))) -> S.AllFit(parts, db, p, u, found_all(parts, xs)):
   match xs sub:
     case Nil{} _:
       Unit{}
@@ -190,7 +191,7 @@ def backs.go(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S
     case hit_fact{_, b}:
       b
 
-def backs(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), xs: HL(), sub: B.NIn(H.Hit, xs, HITS(parts, db, u, p))) -> Backs(parts, H.places(xs)):
+def backs(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SD.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), xs: HL(), sub: B.NIn(H.Hit, xs, HITS(parts, db, u, p))) -> Backs(parts, H.places(xs)):
   match xs sub:
     case Nil{} _:
       Unit{}
@@ -260,7 +261,7 @@ def all_in(+its: List<&2, PE.CypherMatchItem>, +parts: List<&2, A.CypherPatternP
     case Tuple{Tuple{same, lb}, Tuple{pf, dist}}:
       all_in.a(its, parts, db, p, u, g, k, iok, ws, r, B.same_of(S.dom(u), u, r, same), labs_back(parts, u, r, lb), X.parts_to(its, parts, ws, dummy(), Nil{}, Nil{}, db, r, p, iok, pf, B.both{dist, X.out_nil(S.used(ws))}))
 
-def match_right.b(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), +rows0: Rows(), +e1: {rows0 == H.onto(H.rows(HITS(parts, db, u, p)), Nil{}) : Rows()}, +e2: {out == List.reverse(&2, S.Row(), rows0) : Rows()}) -> S.Matches<parts, db, p, u, out>:
+def match_right.b(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SD.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), +iok: I.ItemsOk(PE.pattern_items(parts), its), +rows0: Rows(), +e1: {rows0 == H.onto(H.rows(HITS(parts, db, u, p)), Nil{}) : Rows()}, +e2: {out == List.reverse(&2, S.Row(), rows0) : Rows()}) -> S.Matches<parts, db, p, u, out>:
   S.Matches{
     found_all(parts, HITS(parts, db, u, p)),
     out_rows(parts, db, u, p, out, rows0, e1, e2),
@@ -273,7 +274,7 @@ def items_ok_at(~its: IL(), +parts: List<&2, A.CypherPatternPart>, +sup: {PE.ite
   %Equal.sym(IL(), its, PE.pattern_items(parts), ei) : I.ItemsOk(PE.pattern_items(parts), _)
   X.items_ok(parts, sup)
 
-def match_right.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), go: B.And<{PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, GoOk<PE.pattern_items(parts), db, u, p, out>>, +ei: {its == PE.pattern_items(parts) : IL()}) -> S.Matches<parts, db, p, u, out>:
+def match_right.go(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SD.Decided(its, db, p), +parts: List<&2, A.CypherPatternPart>, +u: S.Row(), +out: Rows(), +g: {S.graph_ok(db) == True{} : Bool}, +k: N.Knows(db, u), go: B.And<{PE.items_supported(PE.pattern_items(parts)) == True{} : Bool}, GoOk<PE.pattern_items(parts), db, u, p, out>>, +ei: {its == PE.pattern_items(parts) : IL()}) -> S.Matches<parts, db, p, u, out>:
   match go:
     case B.both{+sup, go_ok{+rows0, +eq, +oe}}:
       match_right.b(~its, ~db, ~p, ~hd, parts, u, out, g, k, items_ok_at(~its, parts, sup, ei), rows0, H.go_hits(PE.pattern_items(parts), PE.db_relationships(db), 1n, Nil{}, Nil{}, PE.start_state(u), db, p, Nil{}, rows0, eq), oe)

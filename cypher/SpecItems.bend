@@ -13,7 +13,7 @@ import ./SpecChecks.bend as K
 import ./SpecBind.bend as N
 import ./SpecSteps.bend as T
 import ./SpecHits.bend as H
-import ./SpecLaws.bend as SL
+import ./SpecTests.bend as SL
 
 def PL() -> Data:
   List<&2, PE.CypherPatternCheck>

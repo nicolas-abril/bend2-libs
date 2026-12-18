@@ -18,7 +18,7 @@ import ./SpecHits.bend as H
 import ./SpecItems.bend as I
 import ./SpecComplete.bend as P
 import ./SpecSound.bend as U
-import ./SpecLaws.bend as SL
+import ./SpecTests.bend as SL
 
 def MV() -> Data:
   Maybe<&2, A.CypherValue>

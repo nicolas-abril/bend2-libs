@@ -12,7 +12,7 @@ import ./Outcome.bend as O
 import ./Formal.bend as F
 import ./FormalProof.bend as FP
 import ./Spec.bend as S
-import ./SpecLaws.bend as SL
+import ./SpecTests.bend as SL
 import ./SpecBase.bend as B
 import ./SpecCases.bend as C
 import ./SpecValues.bend as V

@@ -9,7 +9,7 @@ import ./PatternEval.bend as PE
 import ./Formal.bend as F
 import ./Spec.bend as S
 import ./SpecBase.bend as B
-import ./SpecLaws.bend as SL
+import ./SpecTests.bend as SL
 import ./SpecGraph.bend as G
 import ./SpecValues.bend as V
 import ./SpecChecks.bend as K
