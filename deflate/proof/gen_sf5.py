@@ -482,10 +482,10 @@ LRx = lambda x="x": f"{'F4c' if CYC else 'F4'}.LR<mfl, {x}, {args(CA)}, E, {B0_}
 RESx = lambda eb, ts, R: f"{'Flc' if CYC else 'Fl'}.RES(x, {args(CA)}, E, {eb}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {R})"
 # CYC: the walk's far stop (sf4c's LFar), as it is
 FFAR = (f"""
-  FFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(F4.R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", "Fv.byt(rs, E, B0)"), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, st: Flc.STT(mfl, x, {args(CA)}, E, 1n+q, St.tsem(ts, os), Hb.tsa(ts, pos), Vf)}}""" if CYC else "")
+  FFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(F4.R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", "Fv.byt(rs, E, B0)"), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, hR: {isF("Nat.is_lt(S.blen(Vf), F4.W48(1n+q))")}, st: Flc.STT(mfl, x, {args(CA)}, E, 1n+q, St.tsem(ts, os), Hb.tsa(ts, pos), Vf)}}""" if CYC else "")
 G4RF = ("""
-    case F4c.LFar{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +st}:
-      FFar{ts, Vf, q, Y, hv, hw, hm, hx, hPf, hOf, hFf, eY, hY, st}""" if CYC else "")
+    case F4c.LFar{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +hRf, +st}:
+      FFar{ts, Vf, q, Y, hv, hw, hm, hx, hPf, hOf, hFf, eY, hY, hRf, st}""" if CYC else "")
 F4_ = "F4c" if CYC else "F4"
 w(f'''# Results
 # -------

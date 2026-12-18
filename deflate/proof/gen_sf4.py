@@ -140,7 +140,7 @@ GRt = lambda q, ts, Vb: f"F3.GR(x, {args(CA)}, E, {q}, St.tsem({ts}, os), Hb.tsa
 TBY = f"Fv.byt(rs, E, B0)"
 LBN = f", hN: Fn2.NR81({LCY}, E, B0, Vb)" if CYC else ""
 LFAR = (f"""
-  LFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", TBY), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, st: {STx("x", "1n+q", "St.tsem(ts, os)", "Hb.tsa(ts, pos)", "Vf")}}}""" if CYC else "")
+  LFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", TBY), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, hR: {isF("Nat.is_lt(S.blen(Vf), W48(1n+q))")}, st: {STx("x", "1n+q", "St.tsem(ts, os)", "Hb.tsa(ts, pos)", "Vf")}}}""" if CYC else "")
 w(f'''# Results
 # -------
 type LR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Data:
@@ -150,8 +150,8 @@ type LR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is
 
 ''')
 # consing a token onto a result
-FARC = lambda t, a1, b1_, c1, vq: f"""    case LFar{{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +st}}:
-      LFar{{Con{{{t}, ts}}, Vf, q, Y, {vq}, {a1}, {b1_}, {c1}, hPf, hOf, hFf, eY, hY, st}}
+FARC = lambda t, a1, b1_, c1, vq: f"""    case LFar{{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +hRf, +st}}:
+      LFar{{Con{{{t}, ts}}, Vf, q, Y, {vq}, {a1}, {b1_}, {c1}, hPf, hOf, hFf, eY, hY, hRf, st}}
 """
 def cons(nm, KX, a, tk, os2, pos2, Mo2, wt, wtM, xt, hx0, doc):
     t = tk
@@ -255,7 +255,7 @@ if not CYC:
 {litc}{eobc}{copyc}{badc}"""
 else:
     G3BODY = f"""    case 1n+(+q) True{{}}:
-      LFar{{[], V, q, Y, {{==}}, {{==}}, {{==}}, {{==}}, hP, hO, MFL(pos, os, Mo, hP, hMl), eY, hc, h}}
+      LFar{{[], V, q, Y, {{==}}, {{==}}, {{==}}, {{==}}, hP, hO, MFL(pos, os, Mo, hP, hMl), eY, hc, hR, h}}
     case 1n+(+q) False{{}}:
       match ti:
 {litc}{eobc}{copyc}{badc}"""
@@ -283,7 +283,7 @@ LPk = [(n_, t_.replace("R258(p)", "R258(U32.to_nat(k))").replace("W48(p)", "W48(
 w(f"""# Exported: F.codes(k, ..) on any view V of 128 + 48k bits or more, with
 # room for 258k bytes past the window (floop's FCK on any input)
 def G4E({params(ALLk + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)"))] + LPk + [("hv", eq("Hb.rview(rs, E, r)", "V", LB))])}) -> {LRx(x=Xk).replace("cap", "k")}:
-  G3S(U32.to_nat(k), {"Nat.is_lt(S.blen(Y), 81n), " if CYC else ""}{Xk}, {args(ALL, cap="k")}, {args(LPk)}, {HCA}(LA{{r}}, (1n+U32.to_nat(k), ({{==}}, (Nt.lt.self(U32.to_nat(k)), (hi, hv))))))
+  G3S(U32.to_nat(k), {"Nat.is_lt(S.blen(Y), 81n), " if CYC else ""}{Xk}, {args(ALL, cap="k")}, {args(LPk)}, {HCA}(LA{{r}}, (1n+U32.to_nat(k), ({{==}}, (Nt.lt.self(U32.to_nat(k)), {HFW("Nt.lt.self(U32.to_nat(k))", "(hi, hv)")})))))
 
 """)
 text = "".join(o)

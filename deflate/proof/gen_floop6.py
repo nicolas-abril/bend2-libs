@@ -73,7 +73,7 @@ def CT.G({params(ctxC + RTY("r", R2))}) -> {C.G(DST("r"))}:
   +syi = Hb.SY.i({sya})
   +syv = Hb.SY.v({sya})
   +er = {cong(U, U, "z => D.rich(True{}, z)", SV2, "dc", f"Nt.uinj({SV2}, dc, Fs.SVN({SCa(2, s2, W_[5])}))")}
-  (LA{{{r4}}}, (f, ({cong(CDT, CDT, "z => " + LPx("f", "F.Fl{z, p}"), x0, CDo(TA(REP)), chain(CDT, x0, *dst))}, (hf, (Hb.BT.i({bta}), Hb.BT.v({bta}))))))
+  (LA{{{r4}}}, (f, ({cong(CDT, CDT, "z => " + LPx("f", "F.Fl{z, p}"), x0, CDo(TA(REP)), chain(CDT, x0, *dst))}, (hf, {HFW("Nt.lt.succ(f, 1n+U32.to_nat(cap), hF)", f"(Hb.BT.i({bta}), Hb.BT.v({bta}))")}))))
 
 ''')
 if CYC:
@@ -128,7 +128,7 @@ w(f'''def CT.Z({params(ctxC + [("v", "WS"), ("G", LU)])}, hW: {WF(tkw("v", T2t),
           +q2 : {eq(GA("G2", cp1), GA("G2", REP), AU)} = {chain(AU, GA("G2", cp1), ("<" + cong(N, AU, f"z => {GA('G2', f'Ob.cpy(z, os, {Dc})')}", Lc, f"1n+{l_}", f"Hb.pos.p({Lc}, TLP({cct}))"), GA("G2", cpyl)),
              (cong(BT, AU, f"z => Arr.AR.toArr(Fo.pks(e, G2, z, {ln(cpyl)}))", f"Pk.packr(e, {cpyl})", f"Pk.packr(e, {REP})", f"Hb.PKC(e, {Lc}, os, {Dc}, HDL({cct}))"), gn(REP, ln(cpyl))),
              (cong(N, AU, f"z => {gn(REP, 'z')}", ln(cpyl), ln(REP), f"Hb.b8.lenn({cpyl}, {REP}, Hb.cpyrep({Lc}, os, os, {Dc}, {{==}}, HDL({cct})))"), GA("G2", REP)))}
-          (LB{{{tkw("v", T2t)}, G2}}, (f, ({chain(CDT, CPDr(cpt), (cong("F.Cf", CDT, "z => " + CPDr("z"), cpt, f"F.Cf{{{GA('G2', cp1)}}}", "q1"), CPDr(f"F.Cf{{{GA('G2', cp1)}}}")), (cong(AU, CDT, "z => " + CPDr("F.Cf{z}"), GA("G2", cp1), GA("G2", REP), "q2"), CPDr(f"F.Cf{{{GA('G2', REP)}}}")))}, (Nt.lt.succ(p, f, hf), (hG2, hW)))))
+          (LB{{{tkw("v", T2t)}, G2}}, (f, ({chain(CDT, CPDr(cpt), (cong("F.Cf", CDT, "z => " + CPDr("z"), cpt, f"F.Cf{{{GA('G2', cp1)}}}", "q1"), CPDr(f"F.Cf{{{GA('G2', cp1)}}}")), (cong(AU, CDT, "z => " + CPDr("F.Cf{z}"), GA("G2", cp1), GA("G2", REP), "q2"), CPDr(f"F.Cf{{{GA('G2', REP)}}}")))}, (Nt.lt.succ(p, f, hf), {HFW("hF", "(hG2, hW)")}))))
 
 ''')
 LOOKD = lambda e: LP("f", "p", f"F.fz_dent({e}, {A_}, {', '.join(vv)}, {T1}, {GA('G', 'os')}, pos, {LEN})")

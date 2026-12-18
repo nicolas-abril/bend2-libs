@@ -128,8 +128,10 @@ def BN.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hi, +hv):
-                          GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BN.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, hg, hP, hb2, hR2, hf, r, hi, hv))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hi, +hv):
+                              GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BN.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, hg, hP, hb2, hR2, hf, r, hi, hv))
         case Fl.LB{+w, +G}:
           match r1:
             case (+f, +r2):
@@ -138,8 +140,10 @@ def BN.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hG, +hw_):
-                          GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BN.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, hg, hP, hb2, hR2, w, G, hG, hw_))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hG, +hw_):
+                              GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BN.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, hg, hP, hb2, hR2, w, G, hG, hw_))
 
 def SB.D(+mfl: U32, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +B0: Nat, +hBd: {Nat.is_lt(B0, 1n+Lk.Bd(d)) == True{} : Bool}, +hBE: {Nat.is_lt(B0, 1n+E) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cap: U32, +last: Bool, +f: Nat, +p: Nat, +os: List<&2, U32>, +pos: U32, +V2: List<&2, Bool>, +sb: Nat, +hs: {Hb.live(l1, sb) == True{} : Bool}, +Vr: List<&2, Bool>, +hvr: {V2 == S.app(S.hbits(l1, sb), Vr) : List<&2, Bool>}, +h8: {U32.is_eq(U32.shrn(D.rich(False{}, Hb.SV(l1, sb)), 8n), 0) == False{} : Bool}, +h13: {U32.is_eq(U32.shrn(D.rich(False{}, Hb.SV(l1, sb)), 13n), 0) == False{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hb2: {Nat.is_lt(15n+Pk.lenn(os), Lk.Bd(e)) == True{} : Bool}, +hR2: {Nat.is_lt(S.blen(V2), 128n) == False{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +hv: {Hb.rview(Fc.cy(d, rs, E), E, r) == V2 : List<&2, Bool>}) -> GR(mfl, F.fl_loop(f, F.Fl{D.code_stepc(D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, mfl), p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2):
   (F3.KS{r, f}, ({==}, (hi, hv)))
@@ -211,8 +215,10 @@ def SB.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hi, +hv):
-                          GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, SB.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, sb, hs, Vr, hvr, h8, h13, hP, hb2, hR2, hf, r, hi, hv))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hi, +hv):
+                              GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, SB.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, sb, hs, Vr, hvr, h8, h13, hP, hb2, hR2, hf, r, hi, hv))
         case Fl.LB{+w, +G}:
           match r1:
             case (+f, +r2):
@@ -221,8 +227,10 @@ def SB.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hG, +hw_):
-                          GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, SB.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, sb, hs, Vr, hvr, h8, h13, hP, hb2, hR2, w, G, hG, hw_))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hG, +hw_):
+                              GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, SB.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, sb, hs, Vr, hvr, h8, h13, hP, hb2, hR2, w, G, hG, hw_))
 
 def BD.D(+mfl: U32, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +B0: Nat, +hBd: {Nat.is_lt(B0, 1n+Lk.Bd(d)) == True{} : Bool}, +hBE: {Nat.is_lt(B0, 1n+E) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cap: U32, +last: Bool, +f: Nat, +p: Nat, +os: List<&2, U32>, +pos: U32, +V2: List<&2, Bool>, +lc: U32, +lx: U32, +V3: List<&2, Bool>, +hcl: {Nat.is_lt(U32.to_nat(lc), 29n) == True{} : Bool}, +hlv: {Hb.live(l1, Nat.add(257n, U32.to_nat(lc))) == True{} : Bool}, +hx: {Nat.is_lt(U32.to_nat(lx), S.p2(U32.to_nat(D.len_extra(lc)))) == True{} : Bool}, +h27: {U32.is_eq(lc, 27) == False{} : Bool}, +hvb: {V2 == S.app(S.hbits(l1, Nat.add(257n, U32.to_nat(lc))), S.app(S.bitsn(U32.to_nat(D.len_extra(lc)), lx), V3)) : List<&2, Bool>}, +hR3: {Nat.is_lt(S.blen(V3), 128n) == False{} : Bool}, +dw: F2.DW<l2, V3, pos, mfl>, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hb2: {Nat.is_lt(15n+Pk.lenn(os), Lk.Bd(e)) == True{} : Bool}, +hR2: {Nat.is_lt(S.blen(V2), 128n) == False{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +hv: {Hb.rview(Fc.cy(d, rs, E), E, r) == V2 : List<&2, Bool>}) -> GR(mfl, F.fl_loop(f, F.Fl{D.code_stepc(D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, mfl), p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2):
   (F3.KS{r, f}, ({==}, (hi, hv)))
@@ -351,8 +359,10 @@ def BD.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hi, +hv):
-                          GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BD.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, lc, lx, V3, hcl, hlv, hx, h27, hvb, hR3, dw, hP, hb2, hR2, hf, r, hi, hv))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hi, +hv):
+                              GR.tr(mfl, x, F.fl_loop(f, F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), Arr.AR.toArr(Pk.packr(e, os)), cap, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, False{}}, 1n+p}, mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BD.A(mfl, f, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, p, os, pos, V2, lc, lx, V3, hcl, hlv, hx, h27, hvb, hR3, dw, hP, hb2, hR2, hf, r, hi, hv))
         case Fl.LB{+w, +G}:
           match r1:
             case (+f, +r2):
@@ -361,8 +371,10 @@ def BD.S(+mfl: U32, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU
                   match r3:
                     case (+hf, +r4):
                       match r4:
-                        case (+hG, +hw_):
-                          GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BD.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, lc, lx, V3, hcl, hlv, hx, h27, hvb, hR3, dw, hP, hb2, hR2, w, G, hG, hw_))
+                        case (+hF, +r5):
+                          match r5:
+                            case (+hG, +hw_):
+                              GR.tr(mfl, x, F.fl_loop(f, F.fl_out(F.fz_loop(1n+p, F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), Fl.wip(w), Fl.wlo(w), Fl.whi(w), Fl.wbc(w), Fs.FA(Lt1, l1, nU1, False{}), Fs.FA(Lt2, l2, nU2, True{}), Arr.AR.toArr(Fo.pks(e, G, Pk.packr(e, os), Pk.lenn(os))), pos, 0, 0}, mfl), Arr.AR.toArr(K.Cz(l1)), Arr.AR.toArr(T.SY(l1)), Arr.AR.toArr(K.Cz(l2)), Arr.AR.toArr(T.SY(l2)), n, cap, last, mfl), mfl), d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2, q1, BD.W(mfl, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2, d, hd, h2, rs, hl, n, hn, dE, hdE, E, hEd, B0, hBd, hBE, e, he, h2e, cap, last, f, p, os, pos, V2, lc, lx, V3, hcl, hlv, hx, h27, hvb, hR3, dw, hP, hb2, hR2, w, G, hG, hw_))
 
 # a length whose code is 284 is left to the checked step; another goes on
 def G2D(+mfl: U32, c: Bool, -x: D.Cd, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +B0: Nat, +hBd: {Nat.is_lt(B0, 1n+Lk.Bd(d)) == True{} : Bool}, +hBE: {Nat.is_lt(B0, 1n+E) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cap: U32, +last: Bool, +p: Nat, +os: List<&2, U32>, +pos: U32, +V2: List<&2, Bool>, +hP: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hb2: {Nat.is_lt(15n+Pk.lenn(os), Lk.Bd(e)) == True{} : Bool}, +hR: {Nat.is_lt(S.blen(V2), 176n) == False{} : Bool}, +lc: U32, +lx: U32, +V3: List<&2, Bool>, +hcl: {Nat.is_lt(U32.to_nat(lc), 29n) == True{} : Bool}, +hlv: {Hb.live(l1, Nat.add(257n, U32.to_nat(lc))) == True{} : Bool}, +hx: {Nat.is_lt(U32.to_nat(lx), S.p2(U32.to_nat(D.len_extra(lc)))) == True{} : Bool}, +hv: {V2 == S.app(S.hbits(l1, Nat.add(257n, U32.to_nat(lc))), S.app(S.bitsn(U32.to_nat(D.len_extra(lc)), lx), V3)) : List<&2, Bool>}, +dw: F2.DW<l2, V3, pos, mfl>, +hR2: {Nat.is_lt(S.blen(V2), 128n) == False{} : Bool}, h: Flc.STT(mfl, x, d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, 1n+p, os, pos, V2), +h27: {U32.is_eq(lc, 27) == c : Bool}) -> GR(mfl, x, d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, p, os, pos, V2):

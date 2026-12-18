@@ -52,6 +52,7 @@ import ./proof/sf5c.bend as Sf5c
 import ./proof/ffs.bend as Ffs
 import ./proof/ffz.bend as Ffz
 import ./proof/ffl.bend as Ffl
+import ./proof/ffw.bend as Ffw
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's

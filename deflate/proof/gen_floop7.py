@@ -108,7 +108,7 @@ def top(nm, wf, enc, lp, eb, hk, ext, cnt, qk, hkf, doc):
     w(f'''# {doc}
 def {nm}(+ts: List<&2, St.Tk>, {params(CC)}) -> {RK(eb, "ts")}:
   +q : {eq("U32.to_nat(k)", cnt, N)} = {qk}
-  {lp}(ts, {Xk}, {akk}, {ext}os, pos, R, hR, {"hN, " if CYC else ""}hw, hP, hO, hx, Mo, hMw, hMl, (LA{{r}}, (1n+U32.to_nat(k), ({chain(CDT, Xk, ("{==}", CDK("U32.to_nat(k)")), (cong(N, CDT, "z => " + CDK("z"), "U32.to_nat(k)", cnt, "q"), CDK(cnt)))}, (Nt.lt.rw({cnt}, U32.to_nat(k), 1n+U32.to_nat(k), {sym(N, "U32.to_nat(k)", cnt, "q")}, Nt.lt.self(U32.to_nat(k))), (hi, hv))))))
+  {lp}(ts, {Xk}, {akk}, {ext}os, pos, R, hR, {"hN, " if CYC else ""}hw, hP, hO, hx, Mo, hMw, hMl, (LA{{r}}, (1n+U32.to_nat(k), ({chain(CDT, Xk, ("{==}", CDK("U32.to_nat(k)")), (cong(N, CDT, "z => " + CDK("z"), "U32.to_nat(k)", cnt, "q"), CDK(cnt)))}, (Nt.lt.rw({cnt}, U32.to_nat(k), 1n+U32.to_nat(k), {sym(N, "U32.to_nat(k)", cnt, "q")}, Nt.lt.self(U32.to_nat(k))), {HFW("Nt.lt.self(U32.to_nat(k))", "(hi, hv)")})))))
 
 ''')
 top("FCK", "Wc.tswl", "Wc.enctl", "LOOPK", "False{}", [("hk", eq("U32.to_nat(k)", "Hb.lent(ts)", N))], "", "Hb.lent(ts)", "hk", None, "Exported: as many symbols as tokens (wcodes' CP)")

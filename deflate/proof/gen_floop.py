@@ -118,8 +118,13 @@ def FU(+s: LS, +f: Nat) -> Nat:
 ''')
 CDs = lambda f, p, os, pos, s: f"CD({args(CA)}, {f}, {p}, {os}, {pos}, {s})"
 STC = CA + [("E", N), ("p", N), ("os", LU), ("pos", U), ("V", LB)]
+# CYC: the fuel FU(s, f) is at most 1 + cap (F.codes starts with fuel 1 + k
+# and cap k, each turn spends one): the far induction (ffw) needs the bound
+HFC = [lt("FU(s, f)", "2n+U32.to_nat(cap)")] if CYC else []
+# a state's tuple: its bound proof h before the rest x (CYC)
+HFW = lambda h, x: f"({h}, {x})" if CYC else x
 w(f'''def STT(-x: D.Cd, {params(STC)}) -> Data:
-  Sigma<&2, &2, LS, s => Sigma<&2, &2, Nat, f => {sig([eq("x", CDs("f", "p", "os", "pos", "s"), CDT), lt("p", "FU(s, f)"), "INV(rs, E, V, s)"])}>>
+  Sigma<&2, &2, LS, s => Sigma<&2, &2, Nat, f => {sig([eq("x", CDs("f", "p", "os", "pos", "s"), CDT), lt("p", "FU(s, f)")] + HFC + ["INV(rs, E, V, s)"])}>>
 
 def ST.tr(-x: D.Cd, -y: D.Cd, {params(STC)}, +q: {eq("x", "y", CDT)}, h: STT(y, {args(STC)})) -> STT(x, {args(STC)}):
   match h:

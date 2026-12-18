@@ -35,7 +35,18 @@ def views(t, LCY):
             for a, c in vs:
                 b = b.replace(a, c)
         out.append(b.replace("@RS@", "rs"))
-    return h + "".join(out)
+    return hfopen(h + "".join(out))
+
+
+_HF2 = re.compile(r"^( *)case \(\+hf, \+r4\):\n\1  match r4:\n\1    case (\([^\n]*\)):\n\1      ([^\n]*)\n", re.M)
+_HF1 = re.compile(r"^( *)case \(\+hf, \+r4\):\n\1  (\(r, [^\n]*), r4\)\)\n", re.M)
+
+
+def hfopen(t):
+    """a state's tuple carries its fuel bound hF after hf (floopc's STT):
+    every place that opens it opens one more pair"""
+    t = _HF2.sub(lambda m: f"{m[1]}case (+hf, +r4):\n{m[1]}  match r4:\n{m[1]}    case (+hF, +r5):\n{m[1]}      match r5:\n{m[1]}        case {m[2]}:\n{m[1]}          {m[3]}\n", t)
+    return _HF1.sub(lambda m: f"{m[1]}case (+hf, +r4):\n{m[1]}  match r4:\n{m[1]}    case (+hF, +r5):\n{m[1]}      {m[2]}, r5))\n", t)
 
 
 def reuse(t, old, alias, ctors=None):

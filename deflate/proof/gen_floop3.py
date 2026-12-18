@@ -87,13 +87,14 @@ class Kind:
         k.C = [("f", N), ("p", N), ("os", LU), ("pos", U)] + KX + [("V2", LB), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hb2", lt(f"15n+{ln(k.os2)}", BD)), ("hR2", R128("V2"))]
         if CYC: k.C.append(("hN", NRV("V2")))
         k.hf = [("hf", lt("p", "f"))] if tok else []
+        if CYC and tok: k.hf.append(("hF", lt("f", "1n+U32.to_nat(cap)")))
     def G(k, x): return STx(x, "p", k.os2, k.pos2, "V2") if k.tok else RSx(x, "True{}", k.os2, k.pos2, "V2")
     def tr(k, x, y, q, h): return STtr(x, y, "p", k.os2, k.pos2, "V2", q, h) if k.tok else RStr(x, y, "True{}", k.os2, k.pos2, "V2", q, h)
     def ca(k, **kw): return args(ALL + k.C, **kw)
     def emitD(k, r2, eqp, ip_, vp, ret):  # code_step from a plain reader: new reader, proofs of the step, rinv, rview
         x = CSX("r", "p")
         if k.tok:
-            body = f"(LA{{{r2}}}, (f, ({cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_stepc({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp)}, (hf, ({ip_}, {vp})))))"
+            body = f"(LA{{{r2}}}, (f, ({cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_stepc({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp)}, (hf, {HFW(f"Nt.lt.succ(f, 1n+U32.to_nat(cap), hF)", f"({ip_}, {vp})")}))))"
         else:
             body = f"({r2}, ({chain(CDT, x, (cong(CDT, CDT, 'z => ' + LPx('f', 'F.Fl{z, p}'), f'D.code_stepc({INF(chr(114), chr(111)+chr(115), chr(112)+chr(111)+chr(115))}, {HS})', ret, eqp), LPx('f', 'F.Fl{%s, p}' % ret)), (f'FLD(f, p, {INF(r2, k.os2, k.pos2)}, {HS})', ret))}, ({ip_}, {vp})))"
         return body
@@ -147,13 +148,15 @@ def {nm}.Ac(c: Bool, {params(ctx + RTY("r", k.V))}, +hc: {eq(f"U32.is_lt({rc}, 3
 
 ''')
         c2 = [c for c in k.C if c[0] != "f"]
+        # CYC: a token's step from a plain reader with fuel f <= 1 + cap
+        hFA = f"+hF: {lt('f', '2n+U32.to_nat(cap)')}, " if CYC and len(k.hf) > 1 else ""
         w(f'''# from a plain reader
-def {nm}.A(+f: Nat, {params(ALL + c2)}, +hf: {lt("1n+p", "f")}, {params(RTY("r", k.V))}) -> {k.G(CDA("f", "1n+p", "r", "os", "pos"))}:
+def {nm}.A(+f: Nat, {params(ALL + c2)}, +hf: {lt("1n+p", "f")}, {hFA}{params(RTY("r", k.V))}) -> {k.G(CDA("f", "1n+p", "r", "os", "pos"))}:
   match f:
     case 0n:
       Nt.clash.lt0({k.G(CDA("0n", "1n+p", "r", "os", "pos"))}, 1n+p, hf)
     case 1n+(+g):
-      {nm}.Ac(U32.is_lt({rc}, 32), {k.ca(f="g")}{", hf" if k.tok else ""}, r, hi, hv, {{==}})
+      {nm}.Ac(U32.is_lt({rc}, 32), {k.ca(f="g")}{", hf" if k.tok else ""}{", hF" if hFA else ""}, r, hi, hv, {{==}})
 
 # from any state
 def {nm}.S(-x: D.Cd, {params(ALL + c2)}, h: {STx("x", "1n+p", "os", "pos", k.V)}) -> {k.G("x")}:
@@ -169,7 +172,7 @@ def {nm}.S(-x: D.Cd, {params(ALL + c2)}, h: {STx("x", "1n+p", "os", "pos", k.V)}
                     case (+hf, +r4):
                       match r4:
                         case (+hi, +hv):
-                          {k.tr("x", CDA("f", "1n+p", "r", "os", "pos"), "q1", f"{nm}.A(f, {args(ALL + c2)}, hf, r, hi, hv)")}
+                          {k.tr("x", CDA("f", "1n+p", "r", "os", "pos"), "q1", f"{nm}.A(f, {args(ALL + c2)}, hf, {'hF, ' if hFA else ''}r, hi, hv)")}
         case LB{{+w, +G}}:
           match r1:
             case (+f, +r2):
@@ -252,7 +255,7 @@ def litbody():
     hit = f'''      +er = {er}
       +hl4 = Fs.LU4({SCa(1, s, hs)})
       +hR_ = B26({sb_}, 26n, {{==}}, {wl[1]})
-      (LB{{{tkw("v", lu)}, {G2}}}, (f, ({chain(CDT, x0, *st)}, (Nt.lt.succ(p, f, hf), (Fo.pg.len(Pk.r4({ln('os')}), G, hG), {tk})))))'''
+      (LB{{{tkw("v", lu)}, {G2}}}, (f, ({chain(CDT, x0, *st)}, (Nt.lt.succ(p, f, hf), {HFW("hF", f"(Fo.pg.len(Pk.r4({ln('os')}), G, hG), {tk})")}))))'''
     L.Bb = lambda: f"{L.nm}.Bc({HTt(1, s, 'False{}')}, {args(ALL + L.C + L.hf + xcv)}, h, CBUF({SCa(1, s, hs)}, rs, E, v, V2, h32, h), {{==}})"
     Bc(L, s, hs, "V2", None, "b", er, hit)
 L.body = litbody
