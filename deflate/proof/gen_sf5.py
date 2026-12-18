@@ -1,9 +1,14 @@
 # Generates sf5.bend: python3 gen_sf5.py > sf5.bend (run from this
-# directory). Reuses floop's generator for its contexts.
-import os, re
+# directory). Reuses floop's generator for its contexts. python3
+# gen_sf5.py c > sf5c.bend: the same on fviewc's cyclic list (sf4c's walk):
+# at the exit the view is near, so the checked step runs on the input
+# list's view (fnear's XF) and its token is the cyclic view's (fnear2's
+# TOK); the walk's far stop (LFar) is passed on (FFar).
+import os, re, sys
 from gen_lib import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None}
+CYC = sys.argv[1:2] == ["c"]
+G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None, "CYC": CYC}
 exec(open("gen_floop.py").read(), G_)
 for k_, v_ in G_.items():
     if not k_.startswith("__") and k_ not in ("print", "os", "re"):
@@ -283,16 +288,19 @@ XBt = f"XB<x, {OUT('os')}, at, {HF1}, {HF2}, last>"
 TBA = "l1, l2, Q, hQ, F2.TBH(dl1, Lt1, l1, nU1, Q, ht1), F2.TB9(dl1, Lt1, l1, nU1, Q, ht1), F2.TBH(dl2, Lt2, l2, nU2, Q, ht2), F2.TB9(dl2, Lt2, l2, nU2, Q, ht2)"
 h15V = "Lk.ge.trans(S.blen(Vb), 176n, 15n, hR, {==})"
 CSX = f"D.code_stepc(D.Inf{{{BR('r')}, {OUT('os')}, cap, at, last}}, {HS}, mfl)"
-CSt = f"V6.CS<Hb.rview(rs, E, r), l1, l2, os, at, mfl, {OUT('os')}, {HF1}, {HF2}, last, {CSX}>"
+RV = "Hb.rview(@RS@, E, r)" if CYC else "Hb.rview(rs, E, r)"
+CSt = f"V6.CS<{RV}, l1, l2, os, at, mfl, {OUT('os')}, {HF1}, {HF2}, last, {CSX}>"
 LEN = "(D.len_base(lc) + lx : U32)"
 DSX = f"D.dist_symc(D.huf_rdec({BR('r')}, {HF2}, True{{}}), {HF1}, {OUT('os')}, cap, at, {LEN}, last, mfl)"
-DSt = f"V6.DS<Hb.rview(rs, E, r), l2, d, rs, n, E, at, mfl, {OUT('os')}, {HF1}, {HF2}, cap, {LEN}, last, {DSX}>"
+DSt = f"V6.DS<{RV}, l2, d, rs, n, E, at, mfl, {OUT('os')}, {HF1}, {HF2}, cap, {LEN}, last, {DSX}>"
 LPf = lambda y: f"F.fl_loop(f, F.Fl{{{y}, q}}, mfl)"
 def badx(y, he):
     return f"XBad{{br, {tr(CDT, 'x', LPf(y), BAD('br', 'os', 'at'), 'hX', tr(CDT, LPf(y), LPf(BAD('br', 'os', 'at')), BAD('br', 'os', 'at'), cong(CDT, CDT, 'z => ' + LPf('z'), y, BAD('br', 'os', 'at'), he), f'FLB(f, q, br, {OUT(chr(111) + chr(115))}, at, {HF1}, {HF2}, last, mfl)'))}}}"
 KSC = [("r", "Hb.RS"), ("f", N), ("q", N), ("hX", eq("x", LPf(CSX), CDT)), ("hvr", eq("Hb.rview(rs, E, r)", "Vb", LB))]
 ctxK = CTX + KSC
 vr = lambda R_: tr(LB, "Vb", "Hb.rview(rs, E, r)", R_, sym(LB, "Hb.rview(rs, E, r)", "Vb", "hvr"), "chv")
+_w = w
+if CYC: w = lambda *a: None
 w(f'''# the checked step (sv6's CSD) on BW's bits: bad
 def G4KC(+mfl: U32, -x: D.Cd, {params(ctxK)}, c: {CSt}) -> {XBt}:
   match c:
@@ -323,6 +331,71 @@ def G4D(+mfl: U32, -x: D.Cd, {params(ctxD + [("hi", isT("Hb.rinv(r)"))])}) -> {X
   G4DC(mfl, x, {args(ctxD)}, V6.DSD(dl2, Lt2, l2, nU2, Q, hQ, ht2, {args(RC)}, r, hi, {tr(BO, "Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 156n)", "Nat.is_lt(S.blen(V3), 156n)", "False{}", cong(LB, BO, "z => Nat.is_lt(S.blen(z), 156n)", "Hb.rview(rs, E, r)", "V3", "hvr"), "h156")}, {HF1}, {OUT('os')}, cap, at, {LEN}, last, mfl))
 
 ''')
+w = (lambda *a: None) if not CYC else _w
+T1 = "Fv.byt(rs, E, B0)"; T2 = "Fv.byt(@RS@, E, B0)"
+NY = lambda Y, T: ap(Y, T)
+KSc = [("r", "Hb.RS"), ("f", N), ("q", N), ("hX", eq("x", LPf(CSX), CDT)), ("hvr", eq("Hb.rview(rs, E, r)", "Vb", LB)), ("Y", LB), ("eY", eq("Vb", ap("Y", T1), LB)), ("hY", isF("Nat.is_lt(S.blen(Y), 81n)"))]
+ctxKc = CTX + KSc
+SUF = lambda a, Y="Y": f"RB.suf(S.blen({a}), {Y})"
+RR = lambda a, Y="Y": ap(SUF(a, Y), T1)
+TOKt = lambda a, R, Y="Y", hW="hW", V="Vb", eV="eY", hl=None: f"Fn2.TOK({a}, {R}, {Y}, {T1}, {T2}, {RV}, {V}, {hW}, chv, {eV}, {hl})"
+A81 = lambda a, tkl: f"Fn2.ALE({a}, Y, 48n, 81n, {tkl}, hY, {{==}})"
+aLc = "S.hbits(l1, U32.to_nat(cb))"; aEc = "S.hbits(l1, 256n)"; aCc = "St.enct(l1, l2, St.TC{clc, clx, cdc, cdx})"
+TKA = "dl1, Lt1, l1, nU1, Q, ht1"
+TKC = "Fn2.TKLc(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, ht1, ht2, clc, clx, cdc, cdx, os, chw)"
+w(f'''# the checked step (sv6's CSD) on the input list's view (W = Y ++ its bytes
+# from B0, the cyclic view Vb = Y ++ cy's): bad, or a token that is Vb's
+# too (TOK: at most 48 of Y's 81 bits), refuted against BW
+def G4KC(+mfl: U32, -x: D.Cd, {params(ctxKc)}, +hW: {eq(RV, ap("Y", T2), LB)}, c: {CSt}) -> {XBt}:
+  match c:
+    case V6.CBad{{br, che}}:
+      {badx(CSX, "che")}
+    case V6.CLit{{+cb, +cR, +chw, +chR, +chv}}:
+      Nt.clash.ft({XBt}, RLB({TBA}, Vb, at, mfl, {h15V}, cb, chw, {RR(aLc)}, {TOKt(aLc, "cR", hl=A81(aLc, f"Fn2.TKLl({TKA}, cb)"))}, w))
+    case V6.CEob{{+cR, +chl, +chR, +chv}}:
+      Nt.clash.ft({XBt}, REB({TBA}, Vb, at, mfl, {h15V}, chl, {RR(aEc)}, {TOKt(aEc, "cR", hl=A81(aEc, f"Fn2.TKLe({TKA})"))}, w))
+    case V6.CCopy{{+clc, +clx, +cdc, +cdx, +cR, +chw, +chR, +chv, +chx, +chm}}:
+      +hvc = {TOKt(aCc, "cR", hl=A81(aCc, TKC))}
+      Nt.clash.ft({XBt}, RCB({TBA}, Vb, at, mfl, {h15V}, os, clc, clx, cdc, cdx, {RR(aCc)}, chw, F2.LENR(Vb, {aCc}, {RR(aCc)}, 48n, 128n, hvc, {TKC}, hR), hvc, chx, chm, w))
+
+# the view near: the checked step on the input list's view (fnear's XF)
+def G4K(+mfl: U32, -x: D.Cd, {params(ctxKc + [("hi", isT("Hb.rinv(r)"))])}) -> {XBt}:
+  +hW = Fn.XF(d, rs, E, B0, hBd, hBE, r, hi, Y, Fn2.N81(Y, hY), {tr(LB, "Hb.rview(rs, E, r)", "Vb", ap("Y", T1), "hvr", "eY")})
+  G4KC(mfl, x, {args(ctxKc)}, hW, V6.CSDg(mfl, {args(TBa)}, d, hd, dE, hdE, rs, hl, n, hn, E, hEd, r, hi, e, h2e, h3e, h15e, os, at, hat, hos, hmf, cap, last, {tr(BO, f"Nat.is_lt(S.blen({RV}), 176n)", f"Nat.is_lt(S.blen({ap('Y', T2)}), 176n)", "False{}", cong(LB, BO, "z => Nat.is_lt(S.blen(z), 176n)", RV, ap("Y", T2), "hW"), f"Fn2.RLXK(Fc.cy(d, @RS@, E), @RS@, E, B0, Y, Vb, 176n, eY, hR)")}))
+
+''')
+KDc = [("lc", U), ("lx", U), ("V3", LB), ("r", "Hb.RS"), ("f", N), ("q", N), ("hX", eq("x", LPf(DSX), CDT)), ("hvr", eq("Hb.rview(rs, E, r)", "V3", LB)), ("dw", "F2.DW<l2, V3, at, mfl>"), ("h156", isF("Nat.is_lt(S.blen(V3), 156n)"))]
+ctxDc = CTX + KDc
+Y3C = [("Y3", LB), ("eY3", eq("V3", ap("Y3", T1), LB)), ("hY3", isF("Nat.is_lt(S.blen(Y3), 61n)")), ("hW", eq(RV, ap("Y3", T2), LB))]
+aD = "S.app(S.hbits(l2, U32.to_nat(cdc)), S.bitsn(U32.to_nat(D.dist_extra(cdc)), cdx))"
+hD = "S.hbits(l2, U32.to_nat(cdc))"; bD = "S.bitsn(U32.to_nat(D.dist_extra(cdc)), cdx)"
+w(f'''# the distance's checked step (sv6's DSD) on the input list's view after
+# a length (W = Y3 ++ its bytes from B0, V3 = Y3 ++ cy's): bad, or a
+# distance that is V3's too (at most 28 of Y3's 61 bits), refuted by DW
+def G4DC(+mfl: U32, -x: D.Cd, {params(ctxDc + Y3C)}, c: {DSt}) -> {XBt}:
+  match c:
+    case V6.DBad{{br, che}}:
+      {badx(DSX, "che")}
+    case V6.DOk{{+cdc, +cdx, +cR, +cr4, +ch30, +chl, +chd, +chR, +chv0, +chi, +chv4, +chm, +che}}:
+      +chv = {tr(LB, RV, ap(hD, ap(bD, "cR")), ap(aD, "cR"), "chv0", sym(LB, ap(aD, "cR"), ap(hD, ap(bD, "cR")), f"RB.app.assoc({hD}, {bD}, cR)"))}
+      +hv3 = {TOKt(aD, "cR", Y="Y3", V="V3", eV="eY3", hl=f"Fn2.ALE({aD}, Y3, 28n, 61n, Fn2.DL28(dl2, Lt2, l2, nU2, Q, ht2, cdc, cdx, ch30), hY3, {{==}})")}
+      Nt.clash.ft({XBt}, DWX(l2, Q, hQ, F2.TBH(dl2, Lt2, l2, nU2, Q, ht2), F2.TB9(dl2, Lt2, l2, nU2, Q, ht2), V3, at, mfl, dw, cdc, cdx, {RR(aD, "Y3")}, ch30, chl, chd, Lk.ge.trans(S.blen(V3), 156n, 15n, h156, {{==}}), {tr(LB, "V3", ap(aD, RR(aD, "Y3")), ap(hD, ap(bD, RR(aD, "Y3"))), "hv3", f"RB.app.assoc({hD}, {bD}, {RR(aD, 'Y3')})")}, chm))
+
+''')
+aL = f"S.app(S.hbits(l1, {s1}), S.bitsn({k1}, lx))"
+GDc = [("Y", LB), ("eY", eq("Vb", ap("Y", T1), LB)), ("hY", isF("Nat.is_lt(S.blen(Y), 81n)")), ("hc", lt("U32.to_nat(lc)", "29n")), ("gb", eq("Vb", ap(f"S.hbits(l1, {s1})", ap(f"S.bitsn({k1}, lx)", "V3")), LB))]
+w(f'''# the view after the length is near (Y3 = Y less the length's at most 20
+# bits): the distance's checked step on the input list's view
+def G4D(+mfl: U32, -x: D.Cd, {params(ctxDc + [("hi", isT("Hb.rinv(r)"))] + GDc)}) -> {XBt}:
+  +hvL = {tr(LB, "Vb", ap(f"S.hbits(l1, {s1})", ap(f"S.bitsn({k1}, lx)", "V3")), ap(aL, "V3"), "gb", sym(LB, ap(aL, "V3"), ap(f"S.hbits(l1, {s1})", ap(f"S.bitsn({k1}, lx)", "V3")), f"RB.app.assoc(S.hbits(l1, {s1}), S.bitsn({k1}, lx), V3)"))}
+  +hlL = Fn2.ALE({aL}, Y, 20n, 81n, Fn2.LL20(dl1, Lt1, l1, nU1, Q, ht1, lc, lx, hc), hY, {{==}})
+  +eY3 = Fn2.CUT.r({aL}, V3, Vb, Y, {T1}, hvL, eY, hlL)
+  +hY3 = F2.LENR(Y, {aL}, {SUF(aL)}, 20n, 61n, Fn2.CUT.y({aL}, V3, Vb, Y, {T1}, hvL, eY, hlL), Fn2.LL20(dl1, Lt1, l1, nU1, Q, ht1, lc, lx, hc), hY)
+  +hW = Fn.XF(d, rs, E, B0, hBd, hBE, r, hi, {SUF(aL)}, Nt.lt.le2(32n, 61n, S.blen({SUF(aL)}), {{==}}, Nt.ge.lt(S.blen({SUF(aL)}), 61n, hY3)), {tr(LB, "Hb.rview(rs, E, r)", "V3", ap(SUF(aL), T1), "hvr", "eY3")})
+  G4DC(mfl, x, {args(ctxDc)}, {SUF(aL)}, eY3, hY3, hW, V6.DSDg(dl2, Lt2, l2, nU2, Q, hQ, ht2, d, hd, dE, hdE, rs, hl, n, hn, E, hEd, r, hi, {tr(BO, f"Nat.is_lt(S.blen({RV}), 156n)", f"Nat.is_lt(S.blen({ap(SUF(aL), T2)}), 156n)", "False{}", cong(LB, BO, "z => Nat.is_lt(S.blen(z), 156n)", RV, ap(SUF(aL), T2), "hW"), f"Fn2.RLXK(Fc.cy(d, @RS@, E), @RS@, E, B0, {SUF(aL)}, V3, 156n, eY3, h156)")}, {HF1}, {OUT('os')}, cap, at, {LEN}, last, mfl))
+
+''')
+w = _w
 # the bits after a length: 156 or more
 VBD = ap(f"S.hbits(l1, {s1})", ap(f"S.bitsn({k1}, lx)", "V3"))
 w(f'''# a length's code and extra bits take at most 20 of BW's 176 bits
@@ -334,6 +407,7 @@ def L156(+l1: {LN}, +P: Nat, +hv1: {isT("S.hvalid(l1, P)")}, +Vb: {LB}, +hR: {is
   F2.LENR({ap(f"S.bitsn({k1}, lx)", "V3")}, S.bitsn({k1}, lx), V3, 5n, 156n, {{==}}, hB, h161)
 
 ''')
+if CYC: w = lambda *a: None
 # dispatch on GR
 GRt = f"F3.GR(mfl, x, d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, q, os, at, Vb)"
 CTXq = CTX + [("q", N)]
@@ -364,29 +438,72 @@ def G4B(+mfl: U32, -x: D.Cd, {params(CTXq)}, +g: {GRt}) -> {XBt}:
                                   G4D(mfl, x, {args(CTX)}, glc, glx, gV3, gr, gf, q, gX, gv, gdw, L156(l1, Q, F2.TBH(dl1, Lt1, l1, nU1, Q, ht1), Vb, hR, glc, glx, gV3, gc, gl, gb), gi)
 
 ''')
+w = (lambda *a: None) if not CYC else _w
+GRtc = f"F3c.GR(mfl, x, d, rs, n, e, Lt1, l1, nU1, Lt2, l2, nU2, cap, last, E, q, os, at, Vb)"
+w(f'''# at G3's exit (LBad): BW and GR on the same bits, the view near (81
+# bits before B0), end bad
+def G4B(+mfl: U32, -x: D.Cd, {params(CTXq)}, +hN: Fn2.NR81({LCY}, E, B0, Vb), +g: {GRtc}) -> {XBt}:
+  match hN:
+    case (+Y, +rN):
+      match rN:
+        case (+eY, +hY):
+          match g:
+            case (+k, +r1):
+              match k:
+                case F3.KS{{+gr, +gf}}:
+                  match r1:
+                    case (+gX, +r2):
+                      match r2:
+                        case (+gi, +gv):
+                          G4K(mfl, x, {args(CTX)}, gr, gf, q, gX, gv, Y, eY, hY, gi)
+                case F3.KD{{+glc, +glx, +gV3, +gr, +gf}}:
+                  match r1:
+                    case (+gX, +r2):
+                      match r2:
+                        case (+gi, +r3):
+                          match r3:
+                            case (+gv, +r4):
+                              match r4:
+                                case (+gb, +r5):
+                                  match r5:
+                                    case (+gc, +r6):
+                                      match r6:
+                                        case (+gl, +gdw):
+                                          G4D(mfl, x, {args(CTX)}, glc, glx, gV3, gr, gf, q, gX, gv, gdw, L156(l1, Q, F2.TBH(dl1, Lt1, l1, nU1, Q, ht1), Vb, hR, glc, glx, gV3, gc, gl, gb), gi, Y, eY, hY, gc, gb)
+
+''')
+w = _w
 # ---------------------------------------------------------------- results
 TK = "List<&2, St.Tk>"
-LRC = CA + [("E", N), ("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
-FRx = lambda x="x": f"FR<mfl, {x}, {args(CA)}, E, os, pos, Mo, V>"
-LRx = lambda x="x": f"F4.LR<mfl, {x}, {args(CA)}, E, os, pos, Mo, V>"
-RESx = lambda eb, ts, R: f"Fl.RES(x, {args(CA)}, E, {eb}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {R})"
+LRC = CA + [("E", N)] + ([("B0", N)] if CYC else []) + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
+B0_ = "B0, " if CYC else ""
+FRx = lambda x="x": f"FR<mfl, {x}, {args(CA)}, E, {B0_}os, pos, Mo, V>"
+LRx = lambda x="x": f"{'F4c' if CYC else 'F4'}.LR<mfl, {x}, {args(CA)}, E, {B0_}os, pos, Mo, V>"
+RESx = lambda eb, ts, R: f"{'Flc' if CYC else 'Fl'}.RES(x, {args(CA)}, E, {eb}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {R})"
+# CYC: the walk's far stop (sf4c's LFar), as it is
+FFAR = (f"""
+  FFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(F4.R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", "Fv.byt(rs, E, B0)"), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, st: Flc.STT(mfl, x, {args(CA)}, E, 1n+q, St.tsem(ts, os), Hb.tsa(ts, pos), Vf)}}""" if CYC else "")
+G4RF = ("""
+    case F4c.LFar{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +st}:
+      FFar{ts, Vf, q, Y, hv, hw, hm, hx, hPf, hOf, hFf, eY, hY, st}""" if CYC else "")
+F4_ = "F4c" if CYC else "F4"
 w(f'''# Results
 # -------
 # the tokens, then all k taken (FAll), the end of block (FEnd) or bad (FBad)
 type FR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Type:
   FAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}}}
   FEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}}}
-  FBad{{ts: {TK}, Vb: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, b: XB<x, {OUT("St.tsem(ts, os)")}, Hb.tsa(ts, pos), {HF1}, {HF2}, last>}}
+  FBad{{ts: {TK}, Vb: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, b: XB<x, {OUT("St.tsem(ts, os)")}, Hb.tsa(ts, pos), {HF1}, {HF2}, last>}}{FFAR}
 
 # G3's result with its exit ended
 def G4R(+mfl: U32, -x: D.Cd, {params(TBa + RC + EC)}, +os: {LU}, +pos: U32, +Mo: {LU}, +V: {LB}, r: {LRx()}) -> {FRx()}:
   match r:
-    case F4.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
+    case {F4_}.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
       FAll{{ts, R, hv, hw, hm, hx, res}}
-    case F4.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
+    case {F4_}.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
       FEnd{{ts, R, hv, hw, hm, hx, res}}
-    case F4.LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g}}:
-      FBad{{ts, Vb, hv, hw, hm, hx, G4B(mfl, x, {args(TBa + RC + EC)}, St.tsem(ts, os), Hb.tsa(ts, pos), hPb, Nt.lt.k(15n, {ln("St.tsem(ts, os)")}, {BD}, hOb), hFb, Vb, hRb, w, q, g)}}
+    case {F4_}.LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g{", +hN" if CYC else ""}}}:
+      FBad{{ts, Vb, hv, hw, hm, hx, G4B(mfl, x, {args(TBa + RC + EC)}, St.tsem(ts, os), Hb.tsa(ts, pos), hPb, Nt.lt.k(15n, {ln("St.tsem(ts, os)")}, {BD}, hOb), hFb, Vb, hRb, w, q, {"hN, " if CYC else ""}g)}}{G4RF}
 
 ''')
 # ---- the export
@@ -396,13 +513,24 @@ Xk = f"F.codes(k, {BR('r')}, {TA('os')}, pos, {HS}, last, mfl)"
 LPk = [("os", LU), ("pos", U), ("V", LB), ("Mo", LU), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hMl", eq(ln("os"), f"Nat.add({ln('Mo')}, U32.to_nat(mfl))", N)),
        ("hO", lt(f"15n+Nat.add(F4.R258(U32.to_nat(k)), {ln('os')})", BD)), ("hR", isF("Nat.is_lt(S.blen(V), F4.W48(U32.to_nat(k)))"))]
 EK = [("e", N), ("he", lt("e", "32n")), ("h2e", lt("2n+e", "32n")), ("h3e", lt("3n+e", "32n")), ("h15e", isF("Nat.is_lt(e, 15n)")), ("last", BO), ("k", U)]
-G4Fc = [c for c in ALLk] + EK + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)"))] + LPk + [("hv", eq("Hb.rview(rs, E, r)", "V", LB))]
+YK = [("Y", LB), ("eY", eq("V", ap("Y", "Fv.byt(rs, E, B0)"), LB))] if CYC else []
+G4Fc = [c for c in ALLk] + EK + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)"))] + LPk + YK + [("hv", eq("Hb.rview(rs, E, r)", "V", LB))]
 w(f'''# Exported (S4): F.codes(k, ..) on any view V of 128 + 48k bits or more,
 # with room for 258k bytes past the window (sf4's G4E), takes valid tokens,
 # then all k (FAll) or the end of block (FEnd), or ends bad (FBad). The
 # window drive's output has e = 18 (2^20 bytes): e >= 15, 3 + e < 32.
 def G4F(+mfl: U32, {params(G4Fc)}) -> {FRx(Xk).replace("cap", "k")}:
-  G4R(mfl, {Xk}, {args(TBa + RC)}, e, h2e, h3e, h15e, k, last, os, pos, Mo, V, F4.G4E(mfl, {args(TBa + RC)}, e, he, h2e, last, k, r, hi, {args(LPk)}, hv))
+  G4R(mfl, {Xk}, {args(TBa + RC)}, e, h2e, h3e, h15e, k, last, os, pos, Mo, V, {F4_}.G4E(mfl, {args(TBa + RC)}, e, he, h2e, last, k, r, hi, {args(LPk + YK)}, hv))
 
 ''')
-print("".join(o), end="")
+if not CYC:
+    print("".join(o), end="")
+else:
+    import cycgen
+    text = "".join(o)
+    text = text.replace("import ./sf4.bend as F4\n", "import ./sf4.bend as F4\nimport ./sf3c.bend as F3c\nimport ./sf4c.bend as F4c\nimport ./sf5.bend as F5\nimport ./fview.bend as Fv\nimport ./fviewc.bend as Fc\nimport ./fnear.bend as Fn\nimport ./fnear2.bend as Fn2\nimport ./floopc.bend as Flc\n")
+    text = cycgen.views(text, LCY)
+    body, _ = cycgen.reuse(text, open("sf5.bend").read(), "F5", {"XBad": "XB", "FAll": "FR", "FEnd": "FR", "FBad": "FR", "FFar": "FR"})
+    hdr = cycgen.blocks(text)[0]
+    hdr = hdr[:hdr.index("import Base")].rstrip("\n") + "\n# On fviewc's cyclic list (sf4c's walk): the exit's view is near, so the\n# checked step runs on the input list's view (fnear's XF) and its token\n# is the cyclic view's too (fnear2's TOK); the far stop is FFar. What is\n# the same as in sf5.bend is sf5's (F5.). python3 gen_sf5.py c > sf5c.bend\n" + hdr[hdr.index("import Base"):]
+    print((hdr + body).rstrip("\n"))

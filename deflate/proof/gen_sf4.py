@@ -1,9 +1,13 @@
 # Generates sf4.bend: python3 gen_sf4.py > sf4.bend (run from this
 # directory). Reuses floop's generator for the names of its states.
-import os, re
+# python3 gen_sf4.py c > sf4c.bend: the same walk on fviewc's cyclic list
+# (floopc's steps, sf3c's exit), the view kept near (fnear's NR) while 81
+# bits or more come before the bytes from B0; below that it stops (LFar).
+import os, re, sys
 from gen_lib import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None}
+CYC = sys.argv[1:2] == ["c"]
+G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None, "CYC": CYC}
 exec(open("gen_floop.py").read(), G_)
 for k_, v_ in G_.items():
     if not k_.startswith("__") and k_ not in ("print", "os", "re"):
@@ -38,8 +42,8 @@ import ../deflate.bend as D
 
 ''')
 TK = "List<&2, St.Tk>"
-LRC = CA + [("E", N), ("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
-LRx = lambda x="x", os="os", pos="pos", Mo="Mo", V="V": f"LR<mfl, {x}, {args(CA)}, E, {os}, {pos}, {Mo}, {V}>"
+LRC = CA + [("E", N)] + ([("B0", N)] if CYC else []) + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
+LRx = lambda x="x", os="os", pos="pos", Mo="Mo", V="V": f"LR<mfl, {x}, {args(CA)}, E, {'B0, ' if CYC else ''}{os}, {pos}, {Mo}, {V}>"
 RESx = lambda eb, ts, R: f"RES(x, {args(CA)}, E, {eb}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {R})"
 w(f'''# Sizes
 # -----
@@ -130,15 +134,25 @@ def MFL(+pos: U32, +os: {LU}, +Mo: {LU}, +hP: {eq("U32.to_nat(pos)", ln("os"), N
 ''')
 # ---------------------------------------------------------------- results
 GRt = lambda q, ts, Vb: f"F3.GR(x, {args(CA)}, E, {q}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {Vb})"
+# CYC: LBad's view is near with 81 bits before B0 (sf5c moves it to the
+# input list); LFar: the view Vf has fewer than 81 bits before B0, the
+# state STT at it (the reader has taken more than 8 B0 - 81 bits)
+TBY = f"Fv.byt(rs, E, B0)"
+LBN = f", hN: Fn2.NR81({LCY}, E, B0, Vb)" if CYC else ""
+LFAR = (f"""
+  LFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", TBY), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, st: {STx("x", "1n+q", "St.tsem(ts, os)", "Hb.tsa(ts, pos)", "Vf")}}}""" if CYC else "")
 w(f'''# Results
 # -------
 type LR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Data:
   LAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}}}
   LEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}}}
-  LBad{{ts: {TK}, Vb: {LB}, q: Nat, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+" + ln("St.tsem(ts, os)"), BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, hR: {isF("Nat.is_lt(S.blen(Vb), 176n)")}, w: F2.BW<l1, l2, Vb, Hb.tsa(ts, pos), mfl>, g: {GRt("q", "ts", "Vb")}}}
+  LBad{{ts: {TK}, Vb: {LB}, q: Nat, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+" + ln("St.tsem(ts, os)"), BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, hR: {isF("Nat.is_lt(S.blen(Vb), 176n)")}, w: F2.BW<l1, l2, Vb, Hb.tsa(ts, pos), mfl>, g: {GRt("q", "ts", "Vb")}{LBN}}}{LFAR}
 
 ''')
 # consing a token onto a result
+FARC = lambda t, a1, b1_, c1, vq: f"""    case LFar{{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +st}}:
+      LFar{{Con{{{t}, ts}}, Vf, q, Y, {vq}, {a1}, {b1_}, {c1}, hPf, hOf, hFf, eY, hY, st}}
+"""
 def cons(nm, KX, a, tk, os2, pos2, Mo2, wt, wtM, xt, hx0, doc):
     t = tk
     def veq(enc, R):
@@ -155,9 +169,9 @@ def {nm}(-x: D.Cd, {params(ALL + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
       LAll{{Con{{{t}, ts}}, R, {veq("Wc.enctl", "R")}, {a1}, {b1_}, {c1}, res}}
     case LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
       LEnd{{Con{{{t}, ts}}, R, {veq("St.encts", "R")}, {a2}, {b2_}, {c2_}, res}}
-    case LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g}}:
-      LBad{{Con{{{t}, ts}}, Vb, q, {veq("Wc.enctl", "Vb")}, {a1}, {b1_}, {c1}, hPb, hOb, hFb, hRb, w, g}}
-
+    case LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g{", +hN" if CYC else ""}}}:
+      LBad{{Con{{{t}, ts}}, Vb, q, {veq("Wc.enctl", "Vb")}, {a1}, {b1_}, {c1}, hPb, hOb, hFb, hRb, w, g{", hN" if CYC else ""}}}
+{FARC(t, a1, b1_, c1, veq("Wc.enctl", "Vf")) if CYC else ""}
 ''')
 sb = "U32.to_nat(b)"
 cons("LR.L", [("b", U), ("hw0", isT("Hb.tkL(l1, b)")), ("hm0", isT("Hb.tkL(l1, b)"))], f"S.hbits(l1, {sb})", "St.TL{b}", "Con{b, os}", "(pos + 1 : U32)", "Con{b, Mo}", "Hb.tkL(l1, b)", "Hb.tkL(l1, b)", "True{}", "{==}", "a literal")
@@ -180,7 +194,17 @@ w(f'''def TKM(+l1: {LN}, +l2: {LN}, +lc: U32, +lx: U32, +dc: U32, +dx: U32, +os:
 ''')
 # ---------------------------------------------------------------- the loop
 LP_ = ALL + [("os", LU), ("pos", U), ("V", LB), ("Mo", LU), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hMl", eq(ln("os"), f"Nat.add({ln('Mo')}, U32.to_nat(mfl))", N)),
-       ("hO", lt(f"15n+Nat.add(R258(p), {ln('os')})", BD)), ("hR", isF("Nat.is_lt(S.blen(V), W48(p))"))]
+       ("hO", lt(f"15n+Nat.add(R258(p), {ln('os')})", BD)), ("hR", isF("Nat.is_lt(S.blen(V), W48(p))"))] + ([("Y", LB), ("eY", eq("V", ap("Y", TBY), LB))] if CYC else [])
+# CYC: V = Y ++ (the bytes from B0); each token's rest is near again with
+# Y less the token's bits (fnear2's NSE / NSN: a token is at most 48 of
+# the 81 bits Y has)
+NS = lambda a, tkl: (f"        +hN2 = Fn2.NSN({LCY}, E, B0, {a}, V2, V, Y, hv, eY, {tkl}, hc)\n"
+                     f"        +eY2 = Fn2.NSE({LCY}, E, B0, {a}, V2, V, Y, hv, eY, {tkl}, hc)\n") if CYC else ""
+HN2 = ", hN2" if CYC else ""
+Y2 = lambda a: f"RB.suf(S.blen({a}), Y)"
+G3P = lambda a: f"Nat.is_lt(S.blen({Y2(a)}), 81n), " if CYC else ""
+HCA = "{==}, " if CYC else ""
+TKA = "dl1, Lt1, l1, nU1, Q, ht1"
 TB2a = "dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2"
 def tiw(os_, pos_, Mo_, hP_, hMl_, hb_, q, V_, hR_):
     return f"F2.TIW({TB2a}, {os_}, {pos_}, mfl, {ln(Mo_)}, {hP_}, {hMl_}, PB31(e, h2e, U32.to_nat({pos_}), Nt.lt.rw(U32.to_nat({pos_}), {ln(os_)}, {BD}, {hP_}, Nt.lt.k(15n, {ln(os_)}, {BD}, {hb_}))), J({q}), {V_}, JW({q}, {V_}, {hR_}))"
@@ -195,13 +219,13 @@ litc = f'''      case F2.ILit{{+b, +V2, +hw, +hv, +hR2}}:
         +hb2 = HB({RQ}, {ln(osL)}, {BD}, hO2)
         +hP2 = PS1(os, pos, e, h2e, hP, hb2)
         +hM2 = Equal.cong(Nat, Nat, u => 1n+u, {ln('os')}, Nat.add({ln('Mo')}, U32.to_nat(mfl)), hMl)
-        +hS = LT.S(x, {args(ALL)}, q, os, pos, b, hw, V2, hP, hb2, GEW(V2, q, hR2), {stv(ap(aL, "V2"))})
-        LR.L(x, {args(ALL)}, os, pos, Mo, V, b, hw, hw, V2, hv, G3(q, x, {lp(os=osL, pos=posL, V="V2", Mo=MoL, hP="hP2", hMl="hM2", hO="hO2", hR="hR2")}, {tiw(osL, posL, MoL, "hP2", "hM2", "hb2", "q", "V2", "hR2")}, hS))
+{NS(aL, f"Fn2.TKLl({TKA}, b)")}        +hS = LT.S(x, {args(ALL)}, q, os, pos, b, hw, V2, hP, hb2, GEW(V2, q, hR2){HN2}, {stv(ap(aL, "V2"))})
+        LR.L(x, {args(ALL)}, os, pos, Mo, V, b, hw, hw, V2, hv, G3(q, {G3P(aL)}x, {lp(os=osL, pos=posL, V="V2", Mo=MoL, hP="hP2", hMl="hM2", hO="hO2", hR="hR2", Y=Y2(aL), eY="eY2")}, {HCA}{tiw(osL, posL, MoL, "hP2", "hM2", "hb2", "q", "V2", "hR2")}, hS))
 '''
 # end of block
 eobc = f'''      case F2.IEnd{{+V2, +hle, +hv, +hR2}}:
         +hb2 = HB({R1}, {ln('os')}, {BD}, hO)
-        LEnd{{[], V2, hv, hle, hle, {{==}}, EF.S(x, {args(ALL)}, q, os, pos, hle, V2, hP, hb2, GEW(V2, q, hR2), {stv(ap("S.hbits(l1, 256n)", "V2"))})}}
+{NS("S.hbits(l1, 256n)", f"Fn2.TKLe({TKA})")}        LEnd{{[], V2, hv, hle, hle, {{==}}, EF.S(x, {args(ALL)}, q, os, pos, hle, V2, hP, hb2, GEW(V2, q, hR2){HN2}, {stv(ap("S.hbits(l1, 256n)", "V2"))})}}
 '''
 # copy
 REPo = f"St.rep({Lc}, {Dc}, os)"; REPM = f"St.rep({Lc}, {Dc}, Mo)"; posC = f"(pos + {LEN} : U32)"
@@ -217,26 +241,37 @@ copyc = f'''      case F2.ICopy{{+lc, +lx, +dc, +dx, +V2, +hw, +hx, +hm, +hM, +h
         +hb2 = HB({RQ}, {ln(REPo)}, {BD}, hO2)
         +hP2 = ATC(l1, l2, lc, lx, dc, dx, os, hw, e, h2e, hb2, pos, hP)
         +hM2 = {hml2}
-        +hS = CT.S(x, {args(ALL)}, q, os, pos, lc, lx, dc, dx, hw, hx, hm, V2, hP, hb2, GEW(V2, q, hR2), {stv(ap(ENC, "V2"))})
-        LR.C(x, {args(ALL)}, os, pos, Mo, V, lc, lx, dc, dx, hw, TKM(l1, l2, lc, lx, dc, dx, os, Mo, hw, hM), hx, V2, hv, G3(q, x, {lp(os=REPo, pos=posC, V="V2", Mo=REPM, hP="hP2", hMl="hM2", hO="hO2", hR="hR2")}, {tiw(REPo, posC, REPM, "hP2", "hM2", "hb2", "q", "V2", "hR2")}, hS))
+{NS("St.enct(l1, l2, St.TC{lc, lx, dc, dx})", "Fn2.TKLc(dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, ht1, ht2, lc, lx, dc, dx, os, hw)")}        +hS = CT.S(x, {args(ALL)}, q, os, pos, lc, lx, dc, dx, hw, hx, hm, V2, hP, hb2, GEW(V2, q, hR2){HN2}, {stv(ap(ENC, "V2"))})
+        LR.C(x, {args(ALL)}, os, pos, Mo, V, lc, lx, dc, dx, hw, TKM(l1, l2, lc, lx, dc, dx, os, Mo, hw, hM), hx, V2, hv, G3(q, {G3P("St.enct(l1, l2, St.TC{lc, lx, dc, dx})")}x, {lp(os=REPo, pos=posC, V="V2", Mo=REPM, hP="hP2", hMl="hM2", hO="hO2", hR="hR2", Y=Y2("St.enct(l1, l2, St.TC{lc, lx, dc, dx})"), eY="eY2")}, {HCA}{tiw(REPo, posC, REPM, "hP2", "hM2", "hb2", "q", "V2", "hR2")}, hS))
 '''
 badc = f'''      case F2.IBad{{+w}}:
         +hb2 = HB({R1}, {ln('os')}, {BD}, hO)
-        LBad{{[], V, q, {{==}}, {{==}}, {{==}}, {{==}}, hP, hb2, MFL(pos, os, Mo, hP, hMl), W176(q, V, hR), w, F3.G2(x, {args(ALL)}, q, os, pos, V, hP, hb2, W176(q, V, hR), w, h)}}
+        LBad{{[], V, q, {{==}}, {{==}}, {{==}}, {{==}}, hP, hb2, MFL(pos, os, Mo, hP, hMl), W176(q, V, hR), w, F3.G2(x, {args(ALL)}, q, os, pos, V, hP, hb2, W176(q, V, hR), w, h){", (Y, (eY, hc))" if CYC else ""}}}
 '''
+import textwrap
+if not CYC:
+    G3BODY = f"""    case 1n+(+q):
+      match ti:
+{litc}{eobc}{copyc}{badc}"""
+else:
+    G3BODY = f"""    case 1n+(+q) True{{}}:
+      LFar{{[], V, q, Y, {{==}}, {{==}}, {{==}}, {{==}}, hP, hO, MFL(pos, os, Mo, hP, hMl), eY, hc, h}}
+    case 1n+(+q) False{{}}:
+      match ti:
+{litc}{eobc}{copyc}{badc}"""
+G3C_ = "c: Bool, " if CYC else ""
+G3H = f"+hc: {eq('Nat.is_lt(S.blen(Y), 81n)', 'c', BO)}, " if CYC else ""
 w(f'''# The loop
 # --------
 # p symbols left (the fuel), ti the next token's inversion (sf2's TIW)
-def G3(+p: Nat, -x: D.Cd, {params(LP_)}, +ti: F2.TI<l1, l2, V, os, pos, mfl, {ln("Mo")}, J(p)>, h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:
-  match p:
-    case 0n:
+def G3(+p: Nat, {G3C_}-x: D.Cd, {params(LP_)}, {G3H}+ti: F2.TI<l1, l2, V, os, pos, mfl, {ln("Mo")}, J(p)>, h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:
+  match p{" c" if CYC else ""}:
+    case 0n{" c0" if CYC else ""}:
       LAll{{[], V, {{==}}, {{==}}, {{==}}, {{==}}, NIL(x, {args(ALL)}, os, pos, V, hP, hO, hR, h)}}
-    case 1n+(+q):
-      match ti:
-{litc}{eobc}{copyc}{badc}
+{G3BODY}
 # from a state with p symbols left: G3 with TIW on its view
-def G3S(+p: Nat, -x: D.Cd, {params(LP_)}, h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:
-  G3(p, x, {lp()}, {tiw("os", "pos", "Mo", "hP", "hMl", "HB(R258(p), " + ln("os") + ", " + BD + ", hO)", "p", "V", "hR")}, h)
+def G3S(+p: Nat, {G3C_}-x: D.Cd, {params(LP_)}, {G3H}h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:
+  G3(p, {"c, " if CYC else ""}x, {lp()}, {"hc, " if CYC else ""}{tiw("os", "pos", "Mo", "hP", "hMl", "HB(R258(p), " + ln("os") + ", " + BD + ", hO)", "p", "V", "hR")}, h)
 
 ''')
 # ---- F.codes on any bits
@@ -248,14 +283,28 @@ LPk = [(n_, t_.replace("R258(p)", "R258(U32.to_nat(k))").replace("W48(p)", "W48(
 w(f"""# Exported: F.codes(k, ..) on any view V of 128 + 48k bits or more, with
 # room for 258k bytes past the window (floop's FCK on any input)
 def G4E({params(ALLk + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)"))] + LPk + [("hv", eq("Hb.rview(rs, E, r)", "V", LB))])}) -> {LRx(x=Xk).replace("cap", "k")}:
-  G3S(U32.to_nat(k), {Xk}, {args(ALL, cap="k")}, {args(LPk)}, (LA{{r}}, (1n+U32.to_nat(k), ({{==}}, (Nt.lt.self(U32.to_nat(k)), (hi, hv))))))
+  G3S(U32.to_nat(k), {"Nat.is_lt(S.blen(Y), 81n), " if CYC else ""}{Xk}, {args(ALL, cap="k")}, {args(LPk)}, {HCA}(LA{{r}}, (1n+U32.to_nat(k), ({{==}}, (Nt.lt.self(U32.to_nat(k)), (hi, hv))))))
 
 """)
 text = "".join(o)
 mine = set(re.findall(r"^def ([^(\s]+)\(", text, re.M))
 assert not (mine & FLN), mine & FLN
+if CYC:
+    FLC = set(re.findall(r"^def ([^(\s]+)\(", open("floopc.bend").read(), re.M))
+    text = qual(text, FLC, "Flc.")
+    FLN = FLN - FLC
+    text = text.replace("F3.GR(", "F3c.GR(").replace("F3.G2(", "F3c.G2(")
 text = qual(text, FLN, "Fl.")
 text = re.sub(r"(?<![\w.])(WS|LA|LB)\{", r"Fl.\1{", text)
 text = re.sub(r"(?<![\w.])(WS|LS)\b(?![{(])", r"Fl.\1", text)
 import mbparam
-print(mbparam.generic(mbparam.prog(text, "sf4.bend"), "sf4.bend"), end="")
+if not CYC:
+    print(mbparam.generic(mbparam.prog(text, "sf4.bend"), "sf4.bend"), end="")
+else:
+    import cycgen
+    text = text.replace("import ./sf3.bend as F3\n", "import ./sf3.bend as F3\nimport ./sf3c.bend as F3c\nimport ./fviewc.bend as Fc\nimport ./fnear.bend as Fn\nimport ./fnear2.bend as Fn2\nimport ./floopc.bend as Flc\nimport ./sf4.bend as F4\nimport ./fview.bend as Fv\n")
+    text = mbparam.generic(mbparam.prog(cycgen.views(text, LCY), "sf4c.bend"), "sf4c.bend")
+    body, _ = cycgen.reuse(text, open("sf4.bend").read(), "F4", {"LAll": "LR", "LEnd": "LR", "LBad": "LR", "LFar": "LR"})
+    hdr = cycgen.blocks(text)[0]
+    hdr = hdr[:hdr.index("import Base")].rstrip("\n") + "\n# On fviewc's cyclic list: floopc's steps (Flc.), sf3c's exit (F3c.), the\n# views on cy(d, rs, E), kept near (fnear's NR) while 81 bits or more come\n# before the bytes from B0, else the walk stops (LFar); what is the same\n# as in sf4.bend is sf4's (F4.). python3 gen_sf4.py c > sf4c.bend\n" + hdr[hdr.index("import Base"):]
+    print((hdr + body).rstrip("\n"))
