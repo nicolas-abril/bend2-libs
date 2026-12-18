@@ -141,11 +141,13 @@ TBY = f"Fv.byt(rs, E, B0)"
 LBN = f", hN: Fn2.NR81({LCY}, E, B0, Vb)" if CYC else ""
 LFAR = (f"""
   LFar{{ts: {TK}, Vf: {LB}, q: Nat, Y: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vf"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+Nat.add(R258(1n+q), " + ln("St.tsem(ts, os)") + ")", BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, eY: {eq("Vf", ap("Y", TBY), LB)}, hY: {isT("Nat.is_lt(S.blen(Y), 81n)")}, hR: {isF("Nat.is_lt(S.blen(Vf), W48(1n+q))")}, st: {STx("x", "1n+q", "St.tsem(ts, os)", "Hb.tsa(ts, pos)", "Vf")}}}""" if CYC else "")
+# CYC: LAll / LEnd also carry the rest's 128 bits (S5 bounds the reader by it)
+RRF = f", hRr: {isF('Nat.is_lt(S.blen(R), 128n)')}" if CYC else ""
 w(f'''# Results
 # -------
 type LR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Data:
-  LAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}}}
-  LEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}}}
+  LAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}{RRF}}}
+  LEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}{RRF}}}
   LBad{{ts: {TK}, Vb: {LB}, q: Nat, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+" + ln("St.tsem(ts, os)"), BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, hR: {isF("Nat.is_lt(S.blen(Vb), 176n)")}, w: F2.BW<l1, l2, Vb, Hb.tsa(ts, pos), mfl>, g: {GRt("q", "ts", "Vb")}{LBN}}}{LFAR}
 
 ''')
@@ -165,10 +167,10 @@ def cons(nm, KX, a, tk, os2, pos2, Mo2, wt, wtM, xt, hx0, doc):
     w(f'''# {doc}
 def {nm}(-x: D.Cd, {params(ALL + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)] + KX + [("V2", LB), ("hv0", eq("V", ap(a, "V2"), LB))])}, r: {LRx(os=os2, pos=pos2, Mo=Mo2, V="V2")}) -> {LRx()}:
   match r:
-    case LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
-      LAll{{Con{{{t}, ts}}, R, {veq("Wc.enctl", "R")}, {a1}, {b1_}, {c1}, res}}
-    case LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
-      LEnd{{Con{{{t}, ts}}, R, {veq("St.encts", "R")}, {a2}, {b2_}, {c2_}, res}}
+    case LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
+      LAll{{Con{{{t}, ts}}, R, {veq("Wc.enctl", "R")}, {a1}, {b1_}, {c1}, res{", hRr" if CYC else ""}}}
+    case LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
+      LEnd{{Con{{{t}, ts}}, R, {veq("St.encts", "R")}, {a2}, {b2_}, {c2_}, res{", hRr" if CYC else ""}}}
     case LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g{", +hN" if CYC else ""}}}:
       LBad{{Con{{{t}, ts}}, Vb, q, {veq("Wc.enctl", "Vb")}, {a1}, {b1_}, {c1}, hPb, hOb, hFb, hRb, w, g{", hN" if CYC else ""}}}
 {FARC(t, a1, b1_, c1, veq("Wc.enctl", "Vf")) if CYC else ""}
@@ -225,7 +227,7 @@ litc = f'''      case F2.ILit{{+b, +V2, +hw, +hv, +hR2}}:
 # end of block
 eobc = f'''      case F2.IEnd{{+V2, +hle, +hv, +hR2}}:
         +hb2 = HB({R1}, {ln('os')}, {BD}, hO)
-{NS("S.hbits(l1, 256n)", f"Fn2.TKLe({TKA})")}        LEnd{{[], V2, hv, hle, hle, {{==}}, EF.S(x, {args(ALL)}, q, os, pos, hle, V2, hP, hb2, GEW(V2, q, hR2){HN2}, {stv(ap("S.hbits(l1, 256n)", "V2"))})}}
+{NS("S.hbits(l1, 256n)", f"Fn2.TKLe({TKA})")}        LEnd{{[], V2, hv, hle, hle, {{==}}, EF.S(x, {args(ALL)}, q, os, pos, hle, V2, hP, hb2, GEW(V2, q, hR2){HN2}, {stv(ap("S.hbits(l1, 256n)", "V2"))}){", GEW(V2, q, hR2)" if CYC else ""}}}
 '''
 # copy
 REPo = f"St.rep({Lc}, {Dc}, os)"; REPM = f"St.rep({Lc}, {Dc}, Mo)"; posC = f"(pos + {LEN} : U32)"
@@ -267,7 +269,7 @@ w(f'''# The loop
 def G3(+p: Nat, {G3C_}-x: D.Cd, {params(LP_)}, {G3H}+ti: F2.TI<l1, l2, V, os, pos, mfl, {ln("Mo")}, J(p)>, h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:
   match p{" c" if CYC else ""}:
     case 0n{" c0" if CYC else ""}:
-      LAll{{[], V, {{==}}, {{==}}, {{==}}, {{==}}, NIL(x, {args(ALL)}, os, pos, V, hP, hO, hR, h)}}
+      LAll{{[], V, {{==}}, {{==}}, {{==}}, {{==}}, NIL(x, {args(ALL)}, os, pos, V, hP, hO, hR, h){", hR" if CYC else ""}}}
 {G3BODY}
 # from a state with p symbols left: G3 with TIW on its view
 def G3S(+p: Nat, {G3C_}-x: D.Cd, {params(LP_)}, {G3H}h: {STx("x", "p", "os", "pos", "V")}) -> {LRx()}:

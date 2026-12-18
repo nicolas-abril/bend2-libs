@@ -487,21 +487,22 @@ G4RF = ("""
     case F4c.LFar{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +hRf, +st}:
       FFar{ts, Vf, q, Y, hv, hw, hm, hx, hPf, hOf, hFf, eY, hY, hRf, st}""" if CYC else "")
 F4_ = "F4c" if CYC else "F4"
+RRF = f", hRr: {isF('Nat.is_lt(S.blen(R), 128n)')}" if CYC else ""
 w(f'''# Results
 # -------
 # the tokens, then all k taken (FAll), the end of block (FEnd) or bad (FBad)
 type FR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Type:
-  FAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}}}
-  FEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}}}
+  FAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}{RRF}}}
+  FEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}{RRF}}}
   FBad{{ts: {TK}, Vb: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, b: XB<x, {OUT("St.tsem(ts, os)")}, Hb.tsa(ts, pos), {HF1}, {HF2}, last>}}{FFAR}
 
 # G3's result with its exit ended
 def G4R(+mfl: U32, -x: D.Cd, {params(TBa + RC + EC)}, +os: {LU}, +pos: U32, +Mo: {LU}, +V: {LB}, r: {LRx()}) -> {FRx()}:
   match r:
-    case {F4_}.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
-      FAll{{ts, R, hv, hw, hm, hx, res}}
-    case {F4_}.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
-      FEnd{{ts, R, hv, hw, hm, hx, res}}
+    case {F4_}.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
+      FAll{{ts, R, hv, hw, hm, hx, res{", hRr" if CYC else ""}}}
+    case {F4_}.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
+      FEnd{{ts, R, hv, hw, hm, hx, res{", hRr" if CYC else ""}}}
     case {F4_}.LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g{", +hN" if CYC else ""}}}:
       FBad{{ts, Vb, hv, hw, hm, hx, G4B(mfl, x, {args(TBa + RC + EC)}, St.tsem(ts, os), Hb.tsa(ts, pos), hPb, Nt.lt.k(15n, {ln("St.tsem(ts, os)")}, {BD}, hOb), hFb, Vb, hRb, w, q, {"hN, " if CYC else ""}g)}}{G4RF}
 
