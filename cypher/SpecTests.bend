@@ -1,4 +1,4 @@
-# The tests a pattern makes, for SpecLaws.match_right's hypothesis Decided.
+# The tests a pattern makes, for SpecLaws.match_right's hypothesis decided.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
@@ -69,14 +69,6 @@ def test_meaning(c: PE.CypherPatternCheck, db: R.CypherDatabase, r: S.Row(), p: 
   match c:
     case PE.pattern_check{over, e}:
       F.meaning_here(e, db, PE.check_row(over, r), p)
-
-# every test of the pattern (its items, PatternEval.pattern_items), of any node
-# and any relationship, has a meaning in every row: none of the cases
-# Formal.bend leaves undefined (so no test calls rand()). Where a test's meaning
-# is undefined, the semantics does not say whether a row passes it.
-def Decided(its: List<&2, PE.CypherMatchItem>, db: R.CypherDatabase, p: S.Row()) -> Type:
-  @c: PE.CypherPatternCheck -> Tested<c, its> -> @r: S.Row() -> {O.is_defined(test_meaning(c, db, r, p)) == True{} : Bool}
-
 
 # --- The tests the matcher makes on the matches it finds ----------------------------
 
