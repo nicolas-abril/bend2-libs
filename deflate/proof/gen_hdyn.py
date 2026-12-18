@@ -1429,4 +1429,6 @@ def lt.s9(+x: Nat, +h: {Nat.is_lt(x, Arr.AR.P2(9n)) == True{} : Bool}) -> {Nat.i
   Hb.lt.s(x, Arr.AR.P2(9n), h)
 """)
 gen_db()
-print("".join(out), end="")
+import vgen
+txt = "".join(out)
+print(vgen.run(txt, vgen.targets(txt), vgen.file_targets("hblock.bend", "Hb") + vgen.RD), end="")

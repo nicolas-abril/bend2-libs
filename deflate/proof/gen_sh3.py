@@ -639,4 +639,6 @@ w("""# The checked run-length loop from any state, as wd_end reads it: bad, or
 # the view is the run-length tokens that fill exactly n - i lengths
 """ + "\n".join(L) + "\n")
 
-print("".join(out), end="")
+import vgen
+txt = "".join(out)
+print(vgen.run(txt, vgen.targets(txt), vgen.file_targets("sv6.bend", "V6") + vgen.file_targets("hblock.bend", "Hb") + vgen.file_targets("hdyn.bend", "Hd") + vgen.RD), end="")

@@ -1466,4 +1466,6 @@ def tc.le(+ts: List<&2, St.Tk>, +l1: List<&2, Nat>, +l2: List<&2, Nat>, +h: List
                cong("Nat", "Bool", lam("Nat.is_lt(%s, Nat.add(z, %s))" % (lh, lh)), Lc, "1n+RB.npred(%s)" % Lc, "pos.p(%s, l0)" % Lc),
                "Rd.add.lt0(%s, RB.npred(%s))" % (lh, Lc)])))
 import mbparam
-print(mbparam.generic(mbparam.prog("".join(out), "hblock.bend"), "hblock.bend"), end="")
+import vgen
+txt = mbparam.generic(mbparam.prog("".join(out), "hblock.bend"), "hblock.bend")
+print(vgen.run(txt, vgen.targets(txt), vgen.RD + vgen.HC), end="")

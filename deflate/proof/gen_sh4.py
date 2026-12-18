@@ -649,4 +649,6 @@ def S3H(@RDP@, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +Q: Nat, +hQ: {S.p
       T1=app(B2, app(B3, app(FC, "R1"))), T2=app(B3, app(FC, "R1")), T3=app(FC, "R1"),
       CLKX=CLK, SLH=SLH, R3=R3))
 
-print("".join(out), end="")
+import vgen
+txt = "".join(out)
+print(vgen.run(txt, vgen.targets(txt), vgen.file_targets("sh1.bend", "Sh1") + vgen.file_targets("sh2.bend", "Sh2") + vgen.file_targets("sh3.bend", "Sh3") + vgen.file_targets("wdyn.bend", "Wd") + vgen.file_targets("hdyn.bend", "Hd") + vgen.file_targets("hblock.bend", "Hb") + vgen.file_targets("sv6.bend", "V6") + vgen.RD), end="")

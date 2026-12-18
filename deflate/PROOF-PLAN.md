@@ -840,6 +840,18 @@ for it. Two ways on:
   as the array's bytes wrapped (a cyclic Sp), so G4F holds on views past
   Bd(d) (sf1-sf5 and the fsym / floop reader facts they rest on).
   Several rounds.
+xsd 16, proof only, step (1) done: the slow reader's lemmas hold on
+views past the array. Each lemma with a bound E < Bd(d) has a general
+version NAMEg with (dE, hdE: 2 + dE < 32) and every bound E < Bd(dE)
+(only the live-byte case reads the array, and there P < n = |rs| < Bd(d));
+the old NAME is a one-line wrapper NAMEg(.., d, h2, ..), so completeness
+is unchanged. Hand-written: reader.bend (step.gog / step.okg, rdx / rd /
+ready / readyx / bits / bitsx .okg), hdcd.bend (HD.viewg / bitsg / cntg,
+HDg), hrich.bend (RHDg). Generated (vgen.py, a pass every generator's
+output goes through: it finds defs with h2, hl and a Bd(d) bound, adds the
+g version and the wrapper): hblock, sv6 (VDHg, CSDg, DSDg), sh1 (SSTg),
+hdyn, wdyn (WDHg), sh2 (SDHg), sh3, sh4 (S3Hg). Step (2), the fast
+loop's wrapped word reads (G4F past Bd(d)), is next.
 The rest of S5 (per-slice backward steps from S3H / SST / G4F and the
 completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
 the drive by induction backwards from the done state, with the forward

@@ -272,4 +272,6 @@ def SST.p(+d: Nat, +h2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +rs: List<&
   Wh.SO2P(d, h2, rs, Hb.rpos(r), Hb.rbuf(r), Hb.rcnt(r), Hb.rP(r), Hb.rC(r), Hb.ri.P(r, hi), Hb.ri.C(r, hi), Hb.ri.c33(r, hi), hb1, hb2)
 """)
 
-open("sh1.bend", "w").write("\n".join(out))
+import vgen
+txt = "\n".join(out)
+open("sh1.bend", "w").write(vgen.run(txt, vgen.targets(txt), vgen.file_targets("sv6.bend", "V6") + vgen.file_targets("hblock.bend", "Hb") + vgen.RD))

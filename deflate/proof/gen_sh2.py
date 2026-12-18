@@ -473,4 +473,6 @@ def SDH({RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}) -> {DHr.form
     SDH.n(U32.is_lt({X1}, 30), {RDa}, r, hi, hV, out, pos, fin, Q, hQ, {{==}}))
 """)
 
-open("sh2.bend", "w").write("\n".join(out))
+import vgen
+txt = "\n".join(out)
+open("sh2.bend", "w").write(vgen.run(txt, vgen.targets(txt), vgen.file_targets("sv6.bend", "V6") + vgen.file_targets("hblock.bend", "Hb") + vgen.file_targets("hdyn.bend", "Hd") + vgen.RD))

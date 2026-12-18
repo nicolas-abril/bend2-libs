@@ -771,4 +771,6 @@ def order(out):
     rest = [x for x in out if x not in first]
     k = next(i for i, x in enumerate(rest) if x.startswith("# The decode on any view"))
     return rest[:k] + first + rest[k:]
-open("sv6.bend", "w").write("\n".join(order(out)) + "\n")
+import vgen
+txt = "\n".join(order(out)) + "\n"
+open("sv6.bend", "w").write(vgen.run(txt, vgen.targets(txt), vgen.file_targets("hblock.bend", "Hb") + vgen.RD))
