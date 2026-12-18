@@ -338,7 +338,7 @@ w(f"""# The header up to the code-length code
 type DH<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -V: List<&2, Bool>, -out: Array<U32>, -pos: U32, -fin: Bool, -x: W.Wz> is Type:
   DBad{{X: U32, R: List<&2, Bool>, hv: {{V == S.app(S.bitsn(5n, X), R) : List<&2, Bool>}}, hb: {{U32.is_le(X, 29) == False{{}} : Bool}}, rr: Hb.RS, he: {{x == W.bad(Hb.BR(d, rs, n, rr), out, pos) : W.Wz}}}}
   DKb{{X1: U32, X2: U32, X3: U32, cs: List<&2, U32>, R: List<&2, Bool>, hv: {HVF}, hb: {{U32.is_le(X1, 29) == True{{}} : Bool}}, hc: {{List.length(&2, U32, cs) == U32.to_nat((X3 + 4 : U32)) : Nat}}, h8: {{Cs.lt8s(cs) == True{{}} : Bool}}, hk: {{Sp.code_ok(Sp.cl_lengths(cs)) == False{{}} : Bool}}, rr: Hb.RS, he: {{x == W.bad(Hb.BR(d, rs, n, rr), out, pos) : W.Wz}}}}
-  DOk{{X1: U32, X2: U32, X3: U32, cs: List<&2, U32>, R: List<&2, Bool>, hv: {HVF}, hb: {{U32.is_le(X1, 29) == True{{}} : Bool}}, hc: {{List.length(&2, U32, cs) == U32.to_nat((X3 + 4 : U32)) : Nat}}, h8: {{Cs.lt8s(cs) == True{{}} : Bool}}, hk: {{Sp.code_ok(Sp.cl_lengths(cs)) == True{{}} : Bool}}, rr: Hb.RS, hi: {{Hb.rinv(rr) == True{{}} : Bool}}, hr: {{Hb.rview(rs, E, rr) == R : List<&2, Bool>}}, hR: {{Nat.is_lt(S.blen(R), 128n) == False{{}} : Bool}}, he: {{x == {CLK.format(c='True{}')} : W.Wz}}}}
+  DOk{{X1: U32, X2: U32, X3: U32, cs: List<&2, U32>, R: List<&2, Bool>, hv: {HVF}, hb: {{U32.is_le(X1, 29) == True{{}} : Bool}}, hc: {{List.length(&2, U32, cs) == U32.to_nat((X3 + 4 : U32)) : Nat}}, h8: {{Cs.lt8s(cs) == True{{}} : Bool}}, hk: {{Sp.code_ok(Sp.cl_lengths(cs)) == True{{}} : Bool}}, hx2: {{Nat.is_lt(U32.to_nat(X2), 32n) == True{{}} : Bool}}, hx3: {{Nat.is_lt(U32.to_nat(X3), 16n) == True{{}} : Bool}}, rr: Hb.RS, hi: {{Hb.rinv(rr) == True{{}} : Bool}}, hr: {{Hb.rview(rs, E, rr) == R : List<&2, Bool>}}, hR: {{Nat.is_lt(S.blen(R), 128n) == False{{}} : Bool}}, he: {{x == {CLK.format(c='True{}')} : W.Wz}}}}
 
 # DH along x == y
 def DH.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -V: List<&2, Bool>, -out: Array<U32>, +pos: U32, +fin: Bool, -x: W.Wz, -y: W.Wz, +e: {{x == y : W.Wz}}, h: {DHT.format(x='y')}) -> {DHT.format(x='x')}:
@@ -347,14 +347,14 @@ def DH.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -V: List<&2, Bool>, -ou
       DBad{{X, R, hv, hb, rr, Equal.trans(W.Wz, x, y, W.bad(Hb.BR(d, rs, n, rr), out, pos), e, he)}}
     case DKb{{+X1, +X2, +X3, +cs, +R, +hv, +hb, +hc, +h8, +hk, +rr, +he}}:
       DKb{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, rr, Equal.trans(W.Wz, x, y, W.bad(Hb.BR(d, rs, n, rr), out, pos), e, he)}}
-    case DOk{{+X1, +X2, +X3, +cs, +R, +hv, +hb, +hc, +h8, +hk, +rr, +hi, +hr, +hR, +he}}:
-      DOk{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, rr, hi, hr, hR, Equal.trans(W.Wz, x, y, {CLK.format(c='True{}')}, e, he)}}
+    case DOk{{+X1, +X2, +X3, +cs, +R, +hv, +hb, +hc, +h8, +hk, +hx2, +hx3, +rr, +hi, +hr, +hR, +he}}:
+      DOk{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, hx2, hx3, rr, hi, hr, hR, Equal.trans(W.Wz, x, y, {CLK.format(c='True{}')}, e, he)}}
 
 # the code-length code's check, SPEC's code_ok(cl_lengths(cs)) as c
-def SDH.k(c: Bool, +d: Nat, +rs: List<&2, U32>, +n: U32, -E: Nat, -V: List<&2, Bool>, -out: Array<U32>, +pos: U32, +fin: Bool, +X1: U32, +X2: U32, +X3: U32, +cs: List<&2, U32>, +R: List<&2, Bool>, +hv: {HVF}, +hb: {{U32.is_le(X1, 29) == True{{}} : Bool}}, +hc: {{List.length(&2, U32, cs) == U32.to_nat((X3 + 4 : U32)) : Nat}}, +h8: {{Cs.lt8s(cs) == True{{}} : Bool}}, +rr: Hb.RS, +hi: {{Hb.rinv(rr) == True{{}} : Bool}}, +hr: {{Hb.rview(rs, E, rr) == R : List<&2, Bool>}}, +hR: {{Nat.is_lt(S.blen(R), 128n) == False{{}} : Bool}}, +hk: {{Sp.code_ok(Sp.cl_lengths(cs)) == c : Bool}}) -> {DHT.format(x=CLK.format(c='c'))}:
+def SDH.k(c: Bool, +d: Nat, +rs: List<&2, U32>, +n: U32, -E: Nat, -V: List<&2, Bool>, -out: Array<U32>, +pos: U32, +fin: Bool, +X1: U32, +X2: U32, +X3: U32, +cs: List<&2, U32>, +R: List<&2, Bool>, +hv: {HVF}, +hb: {{U32.is_le(X1, 29) == True{{}} : Bool}}, +hc: {{List.length(&2, U32, cs) == U32.to_nat((X3 + 4 : U32)) : Nat}}, +h8: {{Cs.lt8s(cs) == True{{}} : Bool}}, +hx2: {{Nat.is_lt(U32.to_nat(X2), 32n) == True{{}} : Bool}}, +hx3: {{Nat.is_lt(U32.to_nat(X3), 16n) == True{{}} : Bool}}, +rr: Hb.RS, +hi: {{Hb.rinv(rr) == True{{}} : Bool}}, +hr: {{Hb.rview(rs, E, rr) == R : List<&2, Bool>}}, +hR: {{Nat.is_lt(S.blen(R), 128n) == False{{}} : Bool}}, +hk: {{Sp.code_ok(Sp.cl_lengths(cs)) == c : Bool}}) -> {DHT.format(x=CLK.format(c='c'))}:
   match c:
     case True{{}}:
-      DOk{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, rr, hi, hr, hR, {{==}}}}
+      DOk{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, hx2, hx3, rr, hi, hr, hR, {{==}}}}
     case False{{}}:
       DKb{{X1, X2, X3, cs, R, hv, hb, hc, h8, hk, rr, {{==}}}}
 """)
@@ -369,7 +369,7 @@ ECN = f"{{{NC} == Nat.add(4n, {A3}) : Nat}}"
 RD3 = f"{RDa}, {R3}, i3"
 
 w(f"""# the fields cs and the code-length code (HD: cs8's facts on cs)
-def SDH.h({RD}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hb: {{U32.is_le({X1}, 29) == True{{}} : Bool}}, +i3: {{Hb.rinv({R3}) == True{{}} : Bool}}, +hR3: {{Nat.is_lt(S.blen({V3}), 185n) == False{{}} : Bool}}, +hv0: {HV0}, +h16: {H16}, +ec: {ECN}, +hdv: {HD}) -> {DHr.format(x=WB)}:
+def SDH.h({RD}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hb: {{U32.is_le({X1}, 29) == True{{}} : Bool}}, +i3: {{Hb.rinv({R3}) == True{{}} : Bool}}, +hR3: {{Nat.is_lt(S.blen({V3}), 185n) == False{{}} : Bool}}, +hv0: {HV0}, +h16: {H16}, +h32: {{Nat.is_lt(U32.to_nat({X2}), 32n) == True{{}} : Bool}}, +ec: {ECN}, +hdv: {HD}) -> {DHr.format(x=WB)}:
   match hdv:
     case (+ecl, r1):
       match r1:
@@ -400,7 +400,7 @@ def SDH.h({RD}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hb: {{U32.is_le(
           +eW = Equal.trans(W.Wz, {WB}, W.wd_cl(D.code_ok({ACT}, 19), {BR(R4)}, {NL}, {ND}, {CTX}), W.wd_clk(Sp.code_ok({CLs}), {ACT}, {BR(R4)}, {NL}, {ND}, {CTX}), e1,
             Equal.trans(W.Wz, W.wd_cl(D.code_ok({ACT}, 19), {BR(R4)}, {NL}, {ND}, {CTX}), W.wd_clk(S.hvalid({CL}, Q), {ACT}, {BR(R4)}, {NL}, {ND}, {CTX}), W.wd_clk(Sp.code_ok({CLs}), {ACT}, {BR(R4)}, {NL}, {ND}, {CTX}), e2, e3))
           DH.tr(d, rs, n, E, {V0}, out, pos, fin, {WB}, W.wd_clk(Sp.code_ok({CLs}), {ACT}, {BR(R4)}, {NL}, {ND}, {CTX}), eW,
-            SDH.k(Sp.code_ok({CLs}), d, rs, n, E, {V0}, out, pos, fin, {X1}, {X2}, {X3}, {CS}, {RR}, hvF, hb, CR.l({NC}, {V3}), h8s, {R4}, cli, clv, hRR, {{==}}))
+            SDH.k(Sp.code_ok({CLs}), d, rs, n, E, {V0}, out, pos, fin, {X1}, {X2}, {X3}, {CS}, {RR}, hvF, hb, CR.l({NC}, {V3}), h8s, h32, h16, {R4}, cli, clv, hRR, {{==}}))
 """)
 
 # the reads of the three numbers, shared by SDH.n's branches
@@ -437,6 +437,7 @@ def SDH.t({RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hb: {{U32
     Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app({B1}, z), {V1}, S.app({B2}, S.app({B3}, {V3})),
       Equal.trans(List<&2, Bool>, {V1}, S.app({B2}, {V2}), S.app({B2}, S.app({B3}, {V3})), ev2, Equal.cong(List<&2, Bool>, List<&2, Bool>, z => S.app({B2}, z), {V2}, S.app({B3}, {V3}), ev3))))
   +h16 = V6.BTA.x(rs, {R2}, 4n, {{==}})
+  +h32 = V6.BTA.x(rs, {R1}, 5n, {{==}})
   +hp5 = Arr.BP.lt.trans(Nat.add(4n, {A3}), 20n, S.p2(5n), h16, {{==}})
   +ecm = Arr.C4.Nat.add_comm({A3}, U32.to_nat(4))
   +hbu = Nt.lt.rw(Nat.add({A3}, U32.to_nat(4)), Nat.add(4n, {A3}), Arr.C4.Nat.up(32n, 1n), ecm, Sf1.U32B(Nat.add(4n, {A3}), 5n, {{==}}, hp5))
@@ -446,7 +447,7 @@ def SDH.t({RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hb: {{U32
   +e1 = Equal.trans(W.Wz, {WNT}, {WH}, {WC}, Equal.cong(D.Br & U32, W.Wz, p => W.wd_hdist(p, {NL}, {CTX}), D.br_bits(5n, {BR(R1)}), ({BR(R2)}, {X2}), eb2),
     Equal.trans(W.Wz, {WH}, {WC}, {WB}, Equal.cong(D.Br & U32, W.Wz, p => W.wd_hclen(p, {NL}, {ND}, {CTX}), D.br_bits(4n, {BR(R2)}), ({BR(R3)}, {X3}), eb3), {{==}}))
   DH.tr(d, rs, n, E, {V0}, out, pos, fin, {WNT}, {WB}, e1,
-    SDH.h({RDa}, r, hi, out, pos, fin, Q, hQ, hb, i3, hRc, hv0, h16, ec, Cs.hd.dis({CS}, {NC}, CR.l({NC}, {V3}), h3c, h20)))
+    SDH.h({RDa}, r, hi, out, pos, fin, Q, hQ, hb, i3, hRc, hv0, h16, h32, ec, Cs.hd.dis({CS}, {NC}, CR.l({NC}, {V3}), h3c, h20)))
 
 # HLIT's check as c
 def SDH.n(c: Bool, {RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +hc: {{U32.is_lt({X1}, 30) == c : Bool}}) -> {DHr.format(x=WN)}:
