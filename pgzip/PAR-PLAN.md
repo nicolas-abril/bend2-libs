@@ -811,6 +811,32 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     proof, is real). xpb 37's gate (stock 6dda2093, FULL, no TRUST, one
     call, on 8c86ffe): PROOF 149, PAR 140, PAR2 229, PAR3 243, BAD 245, PAR4
     231, PAR5 368, PAR6 224 s.
+    **Step 6 (c), part 1 (xpb 38; lhy in root PROOF-PAR6).** The hit
+    round from a CJ chain (the window y a run leaves): lhy.bend (gen_lhy.py)
+    is lful3's cut case over any y with perf and BA(ey, y, os): RDY.y (the
+    rebase to 2^13 words cuts y to packr(13, tk(P, os)), ready's flag),
+    HF.y (flag False), HT.y (flag True: FULT on the cut chain, T0 with TW,
+    ch_hit = ch_res(ja_loop(..)); y survives only in the piece put out),
+    RR.y (roomy after rebase to 2^13 words is rebase to 2^e words), SKR
+    (the rebased chain is not stk, lmstep's RBK), FULJ (ch_full with the
+    flag False is ch_hit not hit from rebase(c, e), lswp2's HIT0, given that
+    rebase's RBR, which lwin's RB.JC gives for CJ, and SKR). A CI chain at
+    a hit uses lful3's HT.n / HT.c / HF.n / HF.c and lful1's FULF as they
+    are. Left for (c): (1) the flag-False round as RRX (the miss round's
+    tail: AQ1W, STEPR in the hit view, the measure by hB as in lcr2's RG3),
+    CI via lswp2's DESCK into FULF's data form; (2) the flag-True round:
+    FRN/FRC (lws) and FIRST (lrun4) need lrg's RN over the views, built
+    from lrg's VC facts, which CRI's VR does not carry: VR (lcr2) must be
+    strengthened with lrg's VC (as lvw2's VCB gives them) or a bridge VR ->
+    VC proved, and the run must consume a prefix of vds so the views left
+    are rvt(r) with VR from the last region's view; then RCX's CW plus HY
+    at (last region's view, its stop vs) from VR, stk and nfc of the chain
+    the run leaves (fco + roomy: its reader is the region end's, lacc's AX
+    gives RI; stk from AX's at-boundary bits, nfc from status RGo) give
+    CRI with son = True, and the measure falls by B (one view at least is
+    consumed) less the SOn part (< B by hB); (3) ROUNDS with the hit:
+    ROUNDSB's hit branch from (1)/(2), so RO is always RD (no RH), by the
+    same induction on k.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
