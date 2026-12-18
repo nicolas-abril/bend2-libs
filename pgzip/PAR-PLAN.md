@@ -863,6 +863,43 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     VC when the batch goes on (lvw2's VCB builds VF without rec, since
     OKP's p2 < size comes from the key), then VR's RN / RG carry vd2's
     fields and VN's facts, a lemma VR -> VC, and (2) as planned.
+    **Step 6 (c), part 3 (xpb 40; lvr in root PROOF-PAR6).** VF carries
+    the rest. p2 < size does NOT hold for every view of a batch: run.bend's
+    nreg counts regions from the input's size, not from the batch's start,
+    so the last batch's views run past the input (size 10 cs, K = 4:
+    batches at 0, 4 cs, 8 cs; the last has views at 8 cs, 9 cs, 10 cs,
+    11 cs, the last two with vw_n = 0, read as 0 bytes, run.bend's want).
+    Such a view is empty, keyless, and so is every view after it. So lrg's
+    VC has four cases (gen_lrg.py): VE; VF (a keyless view in the input,
+    pv: the views after it relative to it, as the chain moves into it at
+    lcr2's RN); VZ (a keyless view skipped, pv relative to the view before
+    it, as lcr2's RZ: the chain does not move into an empty view); VN.
+    BLD stops at VF and VZ alike (EM). lvw2: VCB / VC1.c split a keyless
+    view on p2 < size (VFR.c: VF with VCB's rest, else VZ with VCP's);
+    VCP: views past the input, each a VZ (VZP: vw_n = 0, OKF: no key),
+    needing only that their starts do not wrap: hw, p + |ks| cs < 2^32
+    (NWK, HWT, PNX). The source of hw is the batch layout: lbt2's HWB, at
+    the read p = P3 + j cs with L reads left (j + 1 + L = nreg), p + L cs <
+    P3 + nreg cs <= P3 + S + C (lbt's NR.c), below S + 3 (S + C) (PBB) and
+    so below 2^32 (NW's hW). lvw5's BVC takes hw for its k views (KYL:
+    |kys(k, ..)| = k; lvw3's KYN is KYL). lcr2's VR (gen_lcr2.py; gen_lhf.py
+    follows) gains indices Pv, Q6, e32 (lrg's P, Q6, e32, threaded through
+    CRI and every round lemma), RN / RG carry their Vd's fields (ok2, k2,
+    vs2, hvd: vd2 == Vd{I + Sx, ..}) and vx: OX(ok2, ..), lrg's VN facts
+    (VX: hP1, hX2, hK2, hE2, hS2, ev2, h6, hEd) when the view's spec_go
+    runs; RZ carries its Vd with ok False. lvr.bend: VRC, VR -> VC (RE ->
+    VE, RZ -> VZ, RN / RG -> VN if ok2, else VF; sw = inb2 - base with
+    lcw2's hs / hib, SUBN, HI2; indices erased, I and base as live copies).
+    So a flag-True hit in any view gets lrg's VC of the views after it from
+    the VR that CRI carries. Left for (2): the flag-True round itself:
+    FRN / FRC (lws) need RM's records at the hit (Ws.INV at the region's
+    start, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hbn, hck: the chain's
+    RI at AMem with the snapshot at a block head, not last, from place's
+    at && go: not proved anywhere yet), then FIRST (lrun4) over the run
+    BLD builds from VRC's VC, the views left rvt(r) with VR walked along
+    the run's views (each RN / RG), and CRI at the run's end (HY at the
+    last region's view and its stop, stk / nfc of the chain the run leaves,
+    son = True); then (3), RO always RD.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),

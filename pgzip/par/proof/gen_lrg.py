@@ -138,6 +138,8 @@ VD2T = VD2.replace("ok2", "True{}")
 VCI = "z, Q, lim, e0, m, P, Q6, e32"
 VC_CUR = f"VC<{VCI}, I, N, n, d, inb, vt>"
 VC_NXT = f"VC<{VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2>"
+VC_VF = f"VC<{VCI}, I2, N2, n2, d2, inb2, vt2>"
+VC_VZ = f"VC<{VCI}, I, N, n, d, inb, vt2>"
 
 # the region indices of SR
 SRI_N = ["x", "ks", "ms", "kk", "T", "os", "G", "done", "Dz", "jl", "key", "T2"]
@@ -180,11 +182,18 @@ W_(f"""
 # facts (lgr's EV and NRJ's) and how it sits after the one before: it
 # starts Sx = sw bytes later (inb2 = inb + sw, no wrap in 8 inb2) and ends
 # no earlier (Sx + N2 >= N); or a view whose spec_go did not run (VF: its
-# region is SNone, never taken, so a run ends there and the views after it
-# need no facts: an empty view past the input, or no key found)
+# region is SNone, never taken, so a run ends there; an empty view past
+# the input, or no key found). VF has no facts of its own but carries the
+# views after it with their facts (pv, relative to it), since the chain
+# goes on past an SNone view and a later run needs them. VZ: such a view
+# skipped (an empty view past the input: the chain does not move into it),
+# the views after it relative to the view before it, as lcr2's RZ.
 type VC<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I: Nat, -N: Nat, -n: U32, -d: Nat, -inb: U32, -vt: List<&2, Vd>> is Data:
   VE{{e: {{vt == [] : List<&2, Vd>}}}}
-  VF{{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}} : List<&2, Vd>}}}}
+  VF{{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}} : List<&2, Vd>}},
+     pv: {VC_VF}}}
+  VZ{{I2: Nat, N2: Nat, n2: U32, d2: Nat, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}} : List<&2, Vd>}},
+     pv: {VC_VZ}}}
   VN{{Sx: Nat, N2: Nat, n2: U32, d2: Nat, ok2: Bool, k2: U32, inb2: U32, eof2: Bool, vs2: U32, stop2: U32, vt2: List<&2, Vd>, e: {{vt == Con{{{VD2}, vt2}} : List<&2, Vd>}},
      sw: U32, hsw: {{U32.to_nat(sw) == Sx : Nat}}, hP1: {{Nat.is_lt(0n, Sx) == True{{}} : Bool}}, hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, hI2: {{U32.to_nat(inb2) == Nat.add(U32.to_nat(inb), U32.to_nat(sw)) : Nat}}, hX2: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
      hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}, hE2: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, hS2: {{Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}},
@@ -195,7 +204,9 @@ def VCZ(-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: 
   match c:
     case VE{{+e}}:
       0n
-    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
+      0n
+    case VZ{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
       0n
     case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
       1n+VCZ({VCI}, Nat.add(I, Sx), N2, n2, d2, inb2, vt2, pv)
@@ -394,7 +405,9 @@ def ST2({COMMONP}, {HB}, +vc: {VC_CUR}) -> {SRT("vc")}:
   match vc:
     case VE{{+e}}:
       SStop{{RS{{{STOPA}, EE{{hb, e}}}}}}
-    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+    case VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
+      SStop{{RS{{{STOPA}, EM{{hb, Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2, e, {{==}}}}}}}}
+    case VZ{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
       SStop{{RS{{{STOPA}, EM{{hb, Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2, e, {{==}}}}}}}}
     case VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6_2, +hEd2, +pv}}:
       ST3({COMMONA}, hb, {VNA}, {B2E}, {{==}})
@@ -1126,7 +1139,10 @@ def VLD(fu: Nat, {VCP5}, vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, in
         case Lrg.VE{{+e}}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {LDM("_")}
           Hn3.VL0(U32.to_nat(inb), {U5}, hX)
-        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VZ{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
           Hn3.VL0(U32.to_nat(inb), {U5}, hX)
         case Lrg.VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:
@@ -1136,7 +1152,10 @@ def VLD(fu: Nat, {VCP5}, vc: Lrg.VC<z, Q, lim, e0, m, P, Q6, e32, I, N, n, d, in
         case Lrg.VE{{+e}}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {LDM("_")}
           Hn3.VL0(U32.to_nat(inb), {U5}, hX)
-        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}}:
+        case Lrg.VF{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
+          Hn3.VL0(U32.to_nat(inb), {U5}, hX)
+        case Lrg.VZ{{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, Con{{Lrg.Vd{{I2, N2, n2, d2, False{{}}, k2, inb2, eof2, vs2, stop2}}, vt2}}, e) : {LDM("_")}
           Hn3.VL0(U32.to_nat(inb), {U5}, hX)
         case Lrg.VN{{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}}:

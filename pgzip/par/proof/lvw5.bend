@@ -31,13 +31,20 @@ def zsz(+z: List<&2, U32>) -> U32:
 def HSZ(+z: List<&2, U32>, +e32: Nat, +h32e: {e32 == 32n : Nat}, +hz: {Nat.is_lt(Rd.e8(Pk.lenn(z)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}) -> {U32.to_nat(zsz(z)) == Pk.lenn(z) : Nat}:
   Cr5.tn.fn(Pk.lenn(z), Arr.C4.Nat.up(32n, 1n), {==}, Lw4.Z32(z, e32, h32e, hz))
 
-# Exported: the views after a view of the batch that lies in the input
-def BVC(k: Nat, +z: List<&2, U32>, +spec: Bool, +t16: Nat, +bt: Pl.Batch, +p: U32, +e32: Nat, +h32e: {e32 == 32n : Nat},
-    +hz: {Nat.is_lt(Rd.e8(Pk.lenn(z)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +hp: {U32.is_lt(p, zsz(z)) == True{} : Bool})
+# Exported: the views after a view of the batch that lies in the input (hw:
+# the k views after it start below 2^32, as the batch's layout gives)
+def BVC(+k: Nat, +z: List<&2, U32>, +spec: Bool, +t16: Nat, +bt: Pl.Batch, +p: U32, +e32: Nat, +h32e: {e32 == 32n : Nat},
+    +hz: {Nat.is_lt(Rd.e8(Pk.lenn(z)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +hp: {U32.is_lt(p, zsz(z)) == True{} : Bool},
+    +hw: {Nat.is_lt(Nat.add(U32.to_nat(p), Nat.mul(k, U32.to_nat(Rn.cs_of(t16, bt)))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool})
     -> Lrg.VC<z, S.p2(15n), C.pl_lim(17n), 17n, 16384n, Arr.AR.P2(16n), S.p2(16n), e32, U32.to_nat(p), U32.to_nat(Rn.vw_n(zsz(z), 130048, Rn.cs_of(t16, bt), p)), Rn.vw_n(zsz(z), 130048, Rn.cs_of(t16, bt), p), 17n, p, Lw2.bvs(Lw2.kys(k, z, spec, zsz(z), 130048, Rn.cs_of(t16, bt), (p + Rn.cs_of(t16, bt) : U32), 17n), spec, zsz(z), 130048, Rn.cs_of(t16, bt), (p + Rn.cs_of(t16, bt) : U32), 17n)>:
   +cs = Rn.cs_of(t16, bt)
   +r = Lw4.CSB(t16, bt)
-  Lw2.VCB(Lw2.kys(k, z, spec, zsz(z), 130048, cs, (p + cs : U32), 17n), z, spec, zsz(z), 130048, cs, p, 17n, e32, h32e, HSZ(z, e32, h32e, hz), hz, Lw4.HZC(z, cs, e32, h32e, hz, r), Lw4.HC0(cs, r), {==}, {==}, {==}, {==}, Lw4.HC1(cs, r), Lw4.HC3(cs, e32, h32e, r), hp)
+  +P = U32.to_nat(p)
+  +C = U32.to_nat(cs)
+  +ks = Lw2.kys(k, z, spec, zsz(z), 130048, cs, (p + cs : U32), 17n)
+  +hl = Equal.cong(Nat, Nat, x => Nat.add(P, Nat.mul(x, C)), List.length(&2, U32, ks), k, Lw2.KYL(k, z, spec, zsz(z), 130048, cs, (p + cs : U32), 17n))
+  Lw2.VCB(Lw2.kys(k, z, spec, zsz(z), 130048, cs, (p + cs : U32), 17n), z, spec, zsz(z), 130048, cs, p, 17n, e32, h32e, HSZ(z, e32, h32e, hz), hz, Lw4.HZC(z, cs, e32, h32e, hz, r), Lw4.HC0(cs, r), {==}, {==}, {==}, {==}, Lw4.HC1(cs, r), Lw4.HC3(cs, e32, h32e, r), hp,
+    Nt.lt.rw(Nat.add(P, Nat.mul(List.length(&2, U32, ks), C)), Nat.add(P, Nat.mul(k, C)), Arr.C4.Nat.up(e32, 1n), hl, hw))
 
 # Exported: a view's own facts while its spec_go runs (a key in it)
 type VO<-z: List<&2, U32>, -e32: Nat, -size: U32, -look: U32, -cs: U32, -p: U32> is Data:

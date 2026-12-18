@@ -12,11 +12,11 @@ F = "False{}"
 O = "Pk.lenn(out)"
 
 # the rounds' constants (lcr2's)
-GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +B: Nat, +fuel: Nat"
-GV = "K, z, e, lim, Q, out, Wb, ml, e0, B, fuel"
+GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +fuel: Nat"
+GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel"
 GH = "+hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}"
 GHV = "hk, hB0"
-CRV = "K, z, e, lim, Q, out, Wb, ml, e0, B"
+CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B"
 
 
 def CRI(cz):
@@ -89,7 +89,7 @@ V2P = (f"+vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {{U32.to_nat((inb2 - 
        f"+hst: {{stop == (inb2 << 3n : U32) : U32}}, +hSN: {{Nat.is_lt(Sx, 1n+N) == True{{}} : Bool}}, +hr: {{Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{{}} : Bool}}, "
        f"+N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, +he: Lv.EOK(eof, eof2, N, Sx, N2), +P2: Nat, +vv2: Nat, +stop2: U32, "
        f"+hy2: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, {O}), B) == True{{}} : Bool}}, +key: U32, "
-       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, out, B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
+       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, out, B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
 V2V = "vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h"
 
 # a chain's fields
@@ -564,13 +564,13 @@ BODY = f"""match vr:
   case Lcr2.RE{{+ev}}:
     {REW("[]")}
     Nt.clash.ft({RR(CZ(son=F, vds="[]"), "h")}, {HHF(0)})
-  case Lcr2.RZ{{+vd2, +vt, +ev, +hz, +pv}}:
+  case Lcr2.RZ{{+vd2, +vt, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}}:
     {REW("Con{vd2, vt}")}
     Nt.clash.ft({RR(CZ(son=F, vds="Con{vd2, vt}"), "h")}, ZHC({VSX}, {CW0}, base, lim, e, hz, {HHF(0)}))
-  case Lcr2.RN{{+vd2, +vt, +ev, {NVB}, +hsx, +hne, +pv}}:
+  case Lcr2.RN{{+vd2, +vt, +ev, {NVB}, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
     {REW("Con{vd2, vt}")}
     Nt.clash.ft({RR(CZ(son=F, vds="Con{vd2, vt}"), "h")}, (%hsx : {{Lcr2.hitv(_, {CW0}, base, lim, e) == True{{}} : Bool}}; {HHF(0)}))
-  case Lcr2.RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +pv}}:
+  case Lcr2.RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
     {REW("Con{vd2, vt}")}
     ROUNDHF({VSX}, {GV}, {GHV}, w, j, d, I, N, n, eof, P, v, base, stop, G, m, hy, hcw, hsk, hnf, hdn, vt, {NVV}, key, hyk, pv, h, hsg, {HHF(0)}, (%ev : {{{HFLR(CZ(son=F, vds="_"))} == False{{}} : Bool}}; hf))"""
 ind = " " * (10 + 4 * 5)

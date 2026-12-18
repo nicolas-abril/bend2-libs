@@ -340,11 +340,7 @@ def KTO(k: Nat, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32
       ({==}, KTO(j, z, spec, size, look, cs, d, (p + cs : U32)))
 
 def KYN(k: Nat, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +p: U32) -> {List.length(&2, U32, Lw2.kys(k, z, spec, size, look, cs, p, d)) == k : Nat}:
-  match k:
-    case 0n:
-      {==}
-    case 1n+(+j):
-      Equal.cong(Nat, Nat, y => 1n+y, List.length(&2, U32, Lw2.kys(j, z, spec, size, look, cs, (p + cs : U32), d)), j, KYN(j, z, spec, size, look, cs, d, (p + cs : U32)))
+  Lw2.KYL(k, z, spec, size, look, cs, p, d)
 
 # the leaves decoded are the views' regions (over the keys)
 def BPV2(ks: List<&2, U32>, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +l: Nat, +e: Nat, +p: U32)

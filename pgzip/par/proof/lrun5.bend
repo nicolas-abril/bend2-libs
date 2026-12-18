@@ -45,7 +45,10 @@ def VLD(fu: Nat, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: N
         case Lrg.VE{+e}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
           Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
-        case Lrg.VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}:
+        case Lrg.VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{Lrg.Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2}, e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
+          Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
+        case Lrg.VZ{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, Con{Lrg.Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2}, e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
           Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
         case Lrg.VN{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}:
@@ -55,7 +58,10 @@ def VLD(fu: Nat, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: N
         case Lrg.VE{+e}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, [], e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
           Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
-        case Lrg.VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e}:
+        case Lrg.VF{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}:
+          %Equal.sym(List<&2, Lrg.Vd>, vt, Con{Lrg.Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2}, e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
+          Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
+        case Lrg.VZ{+I2, +N2, +n2, +d2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +pv}:
           %Equal.sym(List<&2, Lrg.Vd>, vt, Con{Lrg.Vd{I2, N2, n2, d2, False{}, k2, inb2, eof2, vs2, stop2}, vt2}, e) : {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), Hn3.lead(_))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}
           Hn3.VL0(U32.to_nat(inb), Arr.C4.Nat.up(e32, 1n), hX)
         case Lrg.VN{+Sx, +N2, +n2, +d2, +ok2, +k2, +inb2, +eof2, +vs2, +stop2, +vt2, +e, +sw, +hsw, +hP1, +hN, +hI2, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +pv}:

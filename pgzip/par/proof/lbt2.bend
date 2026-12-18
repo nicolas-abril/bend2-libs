@@ -149,6 +149,44 @@ def NW(+p: U32, +size: U32, +cs: U32, +k: U32, +P: Nat, +P2: Nat, +P3: Nat, +S: 
   +b4 = Nt.lt.rw(Nat.add(U32.to_nat(p), CS), T, Arr.C4.Nat.up(e32, 1n), e1, b3)
   Equal.trans(Nat, U32.to_nat((p + cs : U32)), Nat.add(U32.to_nat(p), CS), T, Gh.UA(p, cs, U32.to_nat(p), CS, {==}, {==}, (%h32e : {Nat.is_lt(Nat.add(U32.to_nat(p), CS), Arr.C4.Nat.up(_, 1n)) == True{} : Bool}; b4)), e1)
 
+# (a + b) c = a c + b c
+def MAD(a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.add(a, b), c) == Nat.add(Nat.mul(a, c), Nat.mul(b, c)) : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+q):
+      Equal.trans(Nat, Nat.add(c, Nat.mul(Nat.add(q, b), c)), Nat.add(c, Nat.add(Nat.mul(q, c), Nat.mul(b, c))), Nat.add(Nat.add(c, Nat.mul(q, c)), Nat.mul(b, c)),
+        Equal.cong(Nat, Nat, x => Nat.add(c, x), Nat.mul(Nat.add(q, b), c), Nat.add(Nat.mul(q, c), Nat.mul(b, c)), MAD(q, b, c)),
+        Equal.sym(Nat, Nat.add(Nat.add(c, Nat.mul(q, c)), Nat.mul(b, c)), Nat.add(c, Nat.add(Nat.mul(q, c), Nat.mul(b, c))), Arr.C4.Nat.add_assoc(c, Nat.mul(q, c), Nat.mul(b, c))))
+
+# Exported: the views after the one read at p = P3 + j cs, L of them, start
+# below 2^32: p + L cs < P3 + nreg cs <= P3 + S + C (lvw2's VCB, lvw5's
+# BVC: hw; views past the input need it, their starts are not bounded by
+# the input's size)
+def HWB(+p: U32, +size: U32, +cs: U32, +k: U32, +P: Nat, +P2: Nat, +P3: Nat, +S: Nat, +C: Nat, +j: Nat, +L: Nat, +cp: Nat, +e32: Nat,
+    +hcp: {U32.to_nat(cs) == 1n+cp : Nat}, +hcC: {Nat.is_lt(U32.to_nat(cs), 1n+C) == True{} : Bool}, +hn: {Nat.add(j, 1n+L) == Rn.nreg(size, cs, k) : Nat}, +hS: {U32.to_nat(size) == S : Nat},
+    +hpj: {U32.to_nat(p) == Nat.add(P3, Nat.mul(j, U32.to_nat(cs))) : Nat}, +pb: Lb.PB<P, P2, P3, S, C>, +hP: {Nat.is_lt(P, S) == True{} : Bool},
+    +hW: {Nat.is_lt(Nat.add(S, Nat.add(Nat.add(S, C), Nat.add(Nat.add(S, C), Nat.add(S, C)))), 1n+Arr.C4.Nat.up(e32, 1n)) == True{} : Bool})
+    -> {Nat.is_lt(Nat.add(U32.to_nat(p), Nat.mul(L, U32.to_nat(cs))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}:
+  +CS = U32.to_nat(cs)
+  +Y = Nat.add(S, C)
+  +JC = Nat.mul(j, CS)
+  +LC = Nat.mul(L, CS)
+  +NR = Rn.nreg(size, cs, k)
+  +U = Arr.C4.Nat.up(e32, 1n)
+  +Z = Nat.add(S, Nat.add(Y, Nat.add(Y, Y)))
+  +e1 = Equal.trans(Nat, Nat.add(U32.to_nat(p), LC), Nat.add(Nat.add(P3, JC), LC), Nat.add(P3, Nat.add(JC, LC)), Equal.cong(Nat, Nat, x => Nat.add(x, LC), U32.to_nat(p), Nat.add(P3, JC), hpj), Arr.C4.Nat.add_assoc(P3, JC, LC))
+  +e2 = Equal.trans(Nat, Nat.mul(NR, CS), Nat.mul(Nat.add(j, 1n+L), CS), Nat.add(JC, Nat.add(CS, LC)), Equal.cong(Nat, Nat, x => Nat.mul(x, CS), NR, Nat.add(j, 1n+L), Equal.sym(Nat, Nat.add(j, 1n+L), NR, hn)), MAD(j, 1n+L, CS))
+  +b0 = Nt.lt.sub2(LC, Nat.add(CS, LC), 1n+Nat.add(cp, LC), Equal.cong(Nat, Nat, x => Nat.add(x, LC), CS, 1n+cp, hcp), Nt.le.addl(cp, LC))
+  +b1 = Nt.lt.addl(JC, LC, Nat.add(CS, LC), b0)
+  +h4 = Nt.le.rw(Nat.add(U32.to_nat(size), CS), Nat.add(S, CS), Y, Equal.cong(Nat, Nat, x => Nat.add(x, CS), U32.to_nat(size), S, hS), Nt.add.le.r(S, CS, C, hcC))
+  +h5 = Nt.le.trans(Nat.mul(NR, CS), Nat.add(U32.to_nat(size), CS), Y, Lb.NR.c(size, cs, k, cp, hcp), h4)
+  +b2 = Nt.le.rw(Nat.add(JC, Nat.add(CS, LC)), Nat.mul(NR, CS), Y, Equal.sym(Nat, Nat.mul(NR, CS), Nat.add(JC, Nat.add(CS, LC)), e2), h5)
+  +b3 = Nt.lt.le(Nat.add(JC, Nat.add(CS, LC)), Nat.add(JC, LC), Y, b1, b2)
+  +b4 = Nt.lt.addl(P3, Nat.add(JC, LC), Y, b3)
+  +b5 = Nt.lt.le(Nat.add(P3, Y), Nat.add(P3, Nat.add(JC, LC)), Z, b4, Nt.lt.le1(Nat.add(P3, Y), Z, Lb.PBB(P, P2, P3, S, C, pb, hP)))
+  Nt.lt.rw(Nat.add(U32.to_nat(p), LC), Nat.add(P3, Nat.add(JC, LC)), U, e1, Nt.lt.le(Z, Nat.add(P3, Nat.add(JC, LC)), U, b5, hW))
+
 # The batch's bytes after its last read
 # -------------------------------------
 
