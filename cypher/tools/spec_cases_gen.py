@@ -5,8 +5,6 @@ same_entity: a value made of the graph's nodes and relationships is equal to
 any value of the row that R.value_eq says it is equal to. The test looks at both
 values, so each pair of constructors is a case.
 
-truth_is: the truth of an expression that is no pattern is its value.
-
 truth_true, verdict_true: what is read of a value is true where it is true only.
 
 usage: python3 tools/spec_cases_gen.py > SpecCases.bend (in cypher/)
@@ -64,30 +62,24 @@ def same_entity():
 
 EXPRS = [("literal", 1), ("variable", 1), ("parameter", 1), ("property", 2), ("label_test", 2), ("index", 2), ("slice", 4), ("unary", 2), ("binary", 3), ("function", 3), ("case", 3), ("list", 1), ("map", 1), ("list_comprehension", 4), ("pattern", 1), ("count_star", 0), ("star", 0), ("all", 0), ("quantifier", 4), ("exists", 1), ("exists_subquery", 1), ("count_subquery", 1), ("pattern_comprehension", 4), ("reduce", 5)]
 
-def truth_is():
-    out = ["""def truth_is(e: A.CypherExpr, +x: Maybe<&2, A.CypherValue>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), h: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}) -> {F.truth_of(Some{p}, e, x, db, u) == x : Maybe<&2, A.CypherValue>}:
-  match e:"""]
-    for n, k in EXPRS:
-        args = ", ".join("qwzst"[i] for i in range(k)); pat = ", ".join("+" + "qwzst"[i] for i in range(k))
-        out.append("    case A.expr_%s{%s}:" % (n, pat))
-        out.append("      Empty.absurd({F.truth_of(Some{p}, A.expr_%s{%s}, x, db, u) == x : Maybe<&2, A.CypherValue>}, B.no2(h))" % (n, args) if n == "pattern" else "      {==}")
-    return "\n".join(out)
-
-def only_true(head, shape, fails):
-    """a def by cases on a value: only True{} is true"""
+def only_true(head, shape, fails, keep=()):
+    """a def by cases on a value: only True{} is true (of those in keep,
+    whose truth is themselves, h says it)"""
     out = [head]
     for n, k in VALUES:
         pats = ["A.cypher_bool{True{}}", "A.cypher_bool{False{}}"] if n == "bool" else [con(n, k, "+")]
         for pat in pats:
             out.append("    case %s:" % (shape % pat))
-            out.append("      {==}" if "True" in pat else "      Empty.absurd(%s)" % (fails % {"v": pat.replace("+", "")}))
+            out.append("      {==}" if "True" in pat else "      h" if n in keep else "      Empty.absurd(%s)" % (fails % {"v": pat.replace("+", "")}))
     return "\n".join(out)
 
 def truth_true():
-    return only_true("""def truth_true(m: Maybe<&2, A.CypherValue>, h: {F.on1(m, F.v_truth) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}) -> {m == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}:
-  match m:
-    case None{}:
-      h""", "Some{%s}", "{Some{%(v)s} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(%(v)s), Some{A.cypher_bool{True{}}}, h))")
+    return only_true("""def truth_true(o: O.Outcome, h: {O.value_of(O.on(o, F.a_truth)) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}) -> {O.value_of(o) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}:
+  match o:
+    case O.fails{c}:
+      h
+    case O.undefined{}:
+      h""", "O.gives{%s}", "{Some{%(v)s} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h)", keep=("null", "bool"))
 
 def verdict_true():
     return only_true("""def verdict_true(m: R.CypherEval<A.CypherValue>, h: {PE.check_verdict(m) == R.eval_ok{PE.verdict_true{}} : R.CypherEval<PE.CypherVerdict>}) -> {m == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}:
@@ -147,6 +139,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./PatternEval.bend as PE
+import ./Outcome.bend as O
 import ./Formal.bend as F
 import ./Spec.bend as S
 import ./SpecBase.bend as B
@@ -171,8 +164,6 @@ if __name__ == "__main__":
     print(HEAD)
     print(CONS)
     print(same_entity())
-    print()
-    print(truth_is())
     print()
     print(SAYS)
     print(truth_true())

@@ -4,6 +4,7 @@ import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./PatternEval.bend as PE
+import ./Outcome.bend as O
 import ./Formal.bend as F
 import ./Spec.bend as S
 import ./SpecBase.bend as B
@@ -301,57 +302,6 @@ def same_entity(+v: A.CypherValue, +o: A.CypherValue, +db: R.CypherDatabase, +g:
         same_entity(y, a, db, g, B.fst(G.Known(db, y), G.Known(db, A.cypher_path{ys}), kv), B.fst(G.Known(db, a), G.Known(db, A.cypher_path{b}), ko), B.and_l(G.is_entity(y), G.is_entity(A.cypher_path{ys}), e), B.and_l(R.value_eq(a, y), R.value_eq(A.cypher_path{b}, A.cypher_path{ys}), h)),
         same_entity(A.cypher_path{ys}, A.cypher_path{b}, db, g, B.snd(G.Known(db, y), G.Known(db, A.cypher_path{ys}), kv), B.snd(G.Known(db, a), G.Known(db, A.cypher_path{b}), ko), B.and_r(G.is_entity(y), G.is_entity(A.cypher_path{ys}), e), B.and_r(R.value_eq(a, y), R.value_eq(A.cypher_path{b}, A.cypher_path{ys}), h)))
 
-def truth_is(e: A.CypherExpr, +x: Maybe<&2, A.CypherValue>, +db: R.CypherDatabase, +u: S.Row(), +p: S.Row(), h: {PE.maybe_has_pattern(Some{e}) == False{} : Bool}) -> {F.truth_of(Some{p}, e, x, db, u) == x : Maybe<&2, A.CypherValue>}:
-  match e:
-    case A.expr_literal{+q}:
-      {==}
-    case A.expr_variable{+q}:
-      {==}
-    case A.expr_parameter{+q}:
-      {==}
-    case A.expr_property{+q, +w}:
-      {==}
-    case A.expr_label_test{+q, +w}:
-      {==}
-    case A.expr_index{+q, +w}:
-      {==}
-    case A.expr_slice{+q, +w, +z, +s}:
-      {==}
-    case A.expr_unary{+q, +w}:
-      {==}
-    case A.expr_binary{+q, +w, +z}:
-      {==}
-    case A.expr_function{+q, +w, +z}:
-      {==}
-    case A.expr_case{+q, +w, +z}:
-      {==}
-    case A.expr_list{+q}:
-      {==}
-    case A.expr_map{+q}:
-      {==}
-    case A.expr_list_comprehension{+q, +w, +z, +s}:
-      {==}
-    case A.expr_pattern{+q}:
-      Empty.absurd({F.truth_of(Some{p}, A.expr_pattern{q}, x, db, u) == x : Maybe<&2, A.CypherValue>}, B.no2(h))
-    case A.expr_count_star{}:
-      {==}
-    case A.expr_star{}:
-      {==}
-    case A.expr_all{}:
-      {==}
-    case A.expr_quantifier{+q, +w, +z, +s}:
-      {==}
-    case A.expr_exists{+q}:
-      {==}
-    case A.expr_exists_subquery{+q}:
-      {==}
-    case A.expr_count_subquery{+q}:
-      {==}
-    case A.expr_pattern_comprehension{+q, +w, +z, +s}:
-      {==}
-    case A.expr_reduce{+q, +w, +z, +s, +t}:
-      {==}
-
 def later(m: R.CypherEval<PE.CypherVerdict>) -> Bool:
   match m:
     case R.eval_ok{PE.verdict_later{}}:
@@ -372,48 +322,50 @@ def passes(m: R.CypherEval<PE.CypherVerdict>) -> Bool:
     case _:
       False{}
 
-def truth_true(m: Maybe<&2, A.CypherValue>, h: {F.on1(m, F.v_truth) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}) -> {m == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}:
-  match m:
-    case None{}:
+def truth_true(o: O.Outcome, h: {O.value_of(O.on(o, F.a_truth)) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}) -> {O.value_of(o) == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}:
+  match o:
+    case O.fails{c}:
       h
-    case Some{A.cypher_null{}}:
-      Empty.absurd({Some{A.cypher_null{}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_null{}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_bool{True{}}}:
+    case O.undefined{}:
+      h
+    case O.gives{A.cypher_null{}}:
+      h
+    case O.gives{A.cypher_bool{True{}}}:
       {==}
-    case Some{A.cypher_bool{False{}}}:
-      Empty.absurd({Some{A.cypher_bool{False{}}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_bool{False{}}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_integer{+q}}:
-      Empty.absurd({Some{A.cypher_integer{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_integer{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_float{+q}}:
-      Empty.absurd({Some{A.cypher_float{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_float{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_string{+q}}:
-      Empty.absurd({Some{A.cypher_string{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_string{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_bytes{+q}}:
-      Empty.absurd({Some{A.cypher_bytes{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_bytes{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_date{+q}}:
-      Empty.absurd({Some{A.cypher_date{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_date{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_time{+q, +w}}:
-      Empty.absurd({Some{A.cypher_time{q, w}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_time{q, w}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_local_time{+q}}:
-      Empty.absurd({Some{A.cypher_local_time{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_local_time{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_local_datetime{+q, +w}}:
-      Empty.absurd({Some{A.cypher_local_datetime{q, w}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_local_datetime{q, w}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_datetime{+q, +w, +z, +s}}:
-      Empty.absurd({Some{A.cypher_datetime{q, w, z, s}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_datetime{q, w, z, s}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_duration{+q}}:
-      Empty.absurd({Some{A.cypher_duration{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_duration{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_point{+q}}:
-      Empty.absurd({Some{A.cypher_point{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_point{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_list{+q}}:
-      Empty.absurd({Some{A.cypher_list{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_list{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_map{+q}}:
-      Empty.absurd({Some{A.cypher_map{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_map{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_node{+q}}:
-      Empty.absurd({Some{A.cypher_node{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_node{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_relationship{+q}}:
-      Empty.absurd({Some{A.cypher_relationship{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_relationship{q}), Some{A.cypher_bool{True{}}}, h)))
-    case Some{A.cypher_path{+q}}:
-      Empty.absurd({Some{A.cypher_path{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.no(Equal.cong(Maybe<&2, A.CypherValue>, Bool, says_true, F.v_truth(A.cypher_path{q}), Some{A.cypher_bool{True{}}}, h)))
+    case O.gives{A.cypher_bool{False{}}}:
+      h
+    case O.gives{A.cypher_integer{+q}}:
+      Empty.absurd({Some{A.cypher_integer{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_float{+q}}:
+      Empty.absurd({Some{A.cypher_float{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_string{+q}}:
+      Empty.absurd({Some{A.cypher_string{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_bytes{+q}}:
+      Empty.absurd({Some{A.cypher_bytes{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_date{+q}}:
+      Empty.absurd({Some{A.cypher_date{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_time{+q, +w}}:
+      Empty.absurd({Some{A.cypher_time{q, w}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_local_time{+q}}:
+      Empty.absurd({Some{A.cypher_local_time{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_local_datetime{+q, +w}}:
+      Empty.absurd({Some{A.cypher_local_datetime{q, w}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_datetime{+q, +w, +z, +s}}:
+      Empty.absurd({Some{A.cypher_datetime{q, w, z, s}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_duration{+q}}:
+      Empty.absurd({Some{A.cypher_duration{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_point{+q}}:
+      Empty.absurd({Some{A.cypher_point{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_list{+q}}:
+      Empty.absurd({Some{A.cypher_list{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_map{+q}}:
+      Empty.absurd({Some{A.cypher_map{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_node{+q}}:
+      Empty.absurd({Some{A.cypher_node{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_relationship{+q}}:
+      Empty.absurd({Some{A.cypher_relationship{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
+    case O.gives{A.cypher_path{+q}}:
+      Empty.absurd({Some{A.cypher_path{q}} == Some{A.cypher_bool{True{}}} : Maybe<&2, A.CypherValue>}, B.none_some(A.CypherValue, A.cypher_bool{True{}}, h))
 
 def verdict_true(m: R.CypherEval<A.CypherValue>, h: {PE.check_verdict(m) == R.eval_ok{PE.verdict_true{}} : R.CypherEval<PE.CypherVerdict>}) -> {m == R.eval_ok{A.cypher_bool{True{}}} : R.CypherEval<A.CypherValue>}:
   match m:
