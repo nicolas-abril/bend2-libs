@@ -116,6 +116,68 @@ def shortest_rows(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2
     case row <> rest:
       match_path(R.env_get(PE.shortest_path_name(), row), shortest_rows(rest))
 
+# --- Patterns in a pattern's conditions --------------------------------------------
+# A property map value or an inline WHERE that holds a pattern is tested as a
+# MATCH clause tests it (QueryEval): PatternEval.lift_conditions moves it out of
+# the pattern, and the rows of the rest of the pattern are kept where it is
+# true. It is evaluated by the evaluator of expressions, whose patterns are
+# answered by inner: a pattern in a pattern's conditions is answered so, by the
+# matcher; one in its own conditions in turn is unsupported (each level is one
+# more copy of the evaluator in compiled code).
+
+# (acc: newest first)
+def filter_rows(
+  ~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  +cond: A.CypherExpr,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+    case +env <> rest:
+      R.eval_bind(
+        A.CypherValue,
+        List<&2, List<&2, R.CypherBinding>>,
+        E.eval_with(~inner, cond, db, env, params),
+        value => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+      )
+
+def kept_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, cond: Maybe<&2, A.CypherExpr>, +rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +db: R.CypherDatabase, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match cond:
+    case None{}:
+      rows
+    case Some{c}:
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, rows, found => filter_rows(~inner, c, found, db, params, Nil{}))
+
+# the matches of a pattern, its conditions that hold patterns tested by inner
+def lifted_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +l: PE.CypherLifted, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  kept_rows(~inner, PE.lifted_condition(l), PE.match_pattern(PE.lifted_pattern(l), db, env, params), db, params)
+
+def pattern_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +pattern: A.CypherPattern, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  +l = PE.lift_conditions(pattern)
+  R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, lifted_rows(~inner, l, db, env, params), rows => R.eval_ok{PE.drop_hidden_names(PE.lifted_pattern(l), rows)})
+
+def shortest_rows_of(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +all: Bool, +pattern: A.CypherPattern, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  +l = PE.lift_conditions(shortest_call_pattern(all, first_chain(pattern)))
+  R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, lifted_rows(~inner, l, db, env, params), rows => R.eval_ok{shortest_rows(PE.keep_shortest(PE.lifted_pattern(l), rows))})
+
+# the answers to patterns in a pattern's conditions: no deeper patterns, no
+# subquery
+def ask_deep0(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match ask:
+    case E.ask_pattern{pattern}:
+      PE.match_pattern(pattern, db, env, params)
+    case E.ask_shortest{+all, pattern}:
+      +shortest = shortest_call_pattern(all, first_chain(pattern))
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, PE.match_pattern(shortest, db, env, params), rows => R.eval_ok{shortest_rows(PE.keep_shortest(shortest, rows))})
+    case _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
+
+
+
 # (run: the hook's answer to a subquery, here)
 def ask_rows(
   +db: R.CypherDatabase,
@@ -126,15 +188,9 @@ def ask_rows(
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match ask:
     case E.ask_pattern{pattern}:
-      PE.match_pattern(pattern, db, env, params)
+      pattern_rows(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), pattern, db, env, params)
     case E.ask_shortest{all, pattern}:
-      +shortest = shortest_call_pattern(all, first_chain(pattern))
-      R.eval_bind(
-        List<&2, List<&2, R.CypherBinding>>,
-        List<&2, List<&2, R.CypherBinding>>,
-        PE.match_pattern(shortest, db, env, params),
-        rows => R.eval_ok{shortest_rows(PE.keep_shortest(shortest, rows))}
-      )
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), all, pattern, db, env, params)
     case E.ask_exists{tokens}:
       hook_rows(run(subquery_exists{tokens}))
     case E.ask_count{tokens}:
@@ -142,54 +198,9 @@ def ask_rows(
 
 # --- Expressions that hold patterns --------------------------------------------
 
-# Whether an expression, if there is one, holds a pattern or a subquery: a
-# structural recursion on it.
+# Whether an expression, if there is one, holds a pattern or a subquery.
 def maybe_has_pattern(m: Maybe<&2, A.CypherExpr>) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{e}:
-      match e:
-        case A.expr_pattern{_}:
-          True{}
-        case A.expr_exists{_}:
-          True{}
-        case A.expr_pattern_comprehension{_, _, _, _}:
-          True{}
-        case A.expr_exists_subquery{_}:
-          True{}
-        case A.expr_count_subquery{_}:
-          True{}
-        case A.expr_property{base, _}:
-          maybe_has_pattern(Some{base})
-        case A.expr_label_test{base, _}:
-          maybe_has_pattern(Some{base})
-        case A.expr_index{base, index}:
-          Bool.or(maybe_has_pattern(Some{base}), maybe_has_pattern(Some{index}))
-        case A.expr_slice{base, start, end, step}:
-          Bool.or(maybe_has_pattern(Some{base}), Bool.or(maybe_has_pattern(start), Bool.or(maybe_has_pattern(end), maybe_has_pattern(step))))
-        case A.expr_unary{_, arg}:
-          maybe_has_pattern(Some{arg})
-        case A.expr_binary{_, left, right}:
-          Bool.or(maybe_has_pattern(Some{left}), maybe_has_pattern(Some{right}))
-        case A.expr_function{name, arg <> rest, distinct}:
-          Bool.or(maybe_has_pattern(Some{arg}), maybe_has_pattern(Some{A.expr_function{name, rest, distinct}}))
-        case A.expr_case{input, Nil{}, fallback}:
-          Bool.or(maybe_has_pattern(input), maybe_has_pattern(fallback))
-        case A.expr_case{input, A.cypher_case_branch{value, when, then} <> rest, fallback}:
-          Bool.or(maybe_has_pattern(value), Bool.or(maybe_has_pattern(Some{when}), Bool.or(maybe_has_pattern(Some{then}), maybe_has_pattern(Some{A.expr_case{input, rest, fallback}}))))
-        case A.expr_list{item <> rest}:
-          Bool.or(maybe_has_pattern(Some{item}), maybe_has_pattern(Some{A.expr_list{rest}}))
-        case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
-          Bool.or(maybe_has_pattern(Some{value}), maybe_has_pattern(Some{A.expr_map{rest}}))
-        case A.expr_list_comprehension{_, list, where_expr, projection}:
-          Bool.or(maybe_has_pattern(Some{list}), Bool.or(maybe_has_pattern(where_expr), maybe_has_pattern(Some{projection})))
-        case A.expr_quantifier{_, _, list, where_expr}:
-          Bool.or(maybe_has_pattern(Some{list}), maybe_has_pattern(Some{where_expr}))
-        case A.expr_reduce{_, init, _, list, expression}:
-          Bool.or(maybe_has_pattern(Some{init}), Bool.or(maybe_has_pattern(Some{list}), maybe_has_pattern(Some{expression})))
-        case _:
-          False{}
+  PE.maybe_has_pattern(m)
 
 def has_pattern(e: A.CypherExpr) -> Bool:
   maybe_has_pattern(Some{e})

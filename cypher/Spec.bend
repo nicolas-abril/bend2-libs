@@ -83,7 +83,10 @@ def Named(name: Maybe<&2, String>, +v: A.CypherValue, +r: Row()) -> Type:
       {F.record_get(a, r) == Some{v} : Maybe<&2, A.CypherValue>}
 
 # each key's value equals the pattern's, by Cypher's =: "[[iota(n, k) = P(k)]]
-# = true for each k such that P(k) is defined", P(k) read in the whole row
+# = true for each k such that P(k) is defined", P(k) read in the whole row, so
+# it may read any variable of the pattern. Neo4j's manual (Node and relationship
+# patterns) says the same: ({p: e1, q: e2}) is (n WHERE n.p = e1 AND n.q = e2),
+# with the example (s)-[{p: s.p}]-(). A key written twice is two conditions.
 def Entries(+x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
   match items:
     case Nil{}:
@@ -91,29 +94,15 @@ def Entries(+x: A.CypherValue, items: List<&2, A.CypherMapEntryExpr>, +db: R.Cyp
     case A.cypher_map_entry_expr{k, e} <> rest:
       is_true(F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, e}, db, r, p)) & Entries(x, rest, db, r, p)
 
-# the same for a map given as a value (a parameter: {..} = $props)
-def Values(+x: A.CypherValue, items: List<&2, A.CypherMapEntry>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
-  match items:
-    case Nil{}:
-      Unit
-    case A.cypher_map_entry{k, v} <> rest:
-      is_true(F.value(A.expr_binary{A.binary_eq{}, A.expr_property{A.expr_literal{x}, k}, A.expr_literal{v}}, db, r, p)) & Values(x, rest, db, r, p)
-
-def MapOf(+x: A.CypherValue, v: Maybe<&2, A.CypherValue>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
-  match v:
-    case Some{A.cypher_map{items}}:
-      Values(x, items, db, r, p)
-    case _:
-      Empty
-
+# (a property map is written out: the TCK refuses a parameter there, Match1 [6])
 def Props(+x: A.CypherValue, props: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
   match props:
     case None{}:
       Unit
     case Some{A.expr_map{items}}:
       Entries(x, items, db, r, p)
-    case Some{e}:
-      MapOf(x, F.value(e, db, r, p), db, r, p)
+    case Some{_}:
+      Empty
 
 # an inline WHERE holds (openCypher 9 has it in node and relationship patterns)
 def Holds(where_expr: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
@@ -171,8 +160,8 @@ def joins(d: A.CypherDirection, +from: String, +to: String, +a: String, +b: Stri
     case _:
       Bool.or(Bool.and(String.eq(from, a), String.eq(to, b)), Bool.and(String.eq(to, a), String.eq(from, b)))
 
-# a relationship pattern's inline WHERE reads its name as the one relationship
-# it tests, also where the pattern is of variable length
+# a relationship pattern's property map and inline WHERE read its name as the
+# one relationship they test, also where the pattern is of variable length
 def one_rel(name: Maybe<&2, String>, rel: A.CypherRelationshipValue, r: Row()) -> Row():
   match name:
     case None{}:
@@ -188,7 +177,7 @@ def StepFits(rho: A.CypherRelationshipPattern, +a: String, s: Step, +db: R.Cyphe
         & In(A.CypherNodeValue, n, nodes_of(db))
         & {type_in(kinds, rel_kind(rel)) == True{} : Bool}
         & {joins(d, rel_from(rel), rel_to(rel), a, node_id(n)) == True{} : Bool}
-        & Props(A.cypher_relationship{rel}, props, db, r, p)
+        & Props(A.cypher_relationship{rel}, props, db, one_rel(name, rel, r), p)
         & Holds(where_expr, db, one_rel(name, rel, r), p)
 
 def StepsFit(+rho: A.CypherRelationshipPattern, steps: List<&2, Step>, +a: String, +db: R.CypherDatabase, +r: Row(), +p: Row()) -> Type:
@@ -317,7 +306,10 @@ def segments_ids(steps: List<&2, List<&2, Step>>, rest: List<&2, String>) -> Lis
     case s <> more:
       steps_ids(s, segments_ids(more, rest))
 
-# the relationships of every path of the match
+# the relationships of every path of the match, whose ids are distinct:
+# "Cypher makes sure to not include matches where the same graph relationship
+# is found multiple times in a single pattern", a pattern being all the paths
+# of a MATCH (openCypher 9, Uniqueness; its last example has two paths)
 def used(ws: List<&2, Path>) -> List<&2, String>:
   match ws:
     case Nil{}:
@@ -334,10 +326,26 @@ def distinct(ids: List<&2, String>) -> Bool:
 
 # --- MATCH ------------------------------------------------------------------------
 
-# r is u with values for the names of free that u lacks, and nothing else:
-# "dom(u') = free(pi) - dom(u)", r = u . u'
+# dom(u): the names the row gives a value
+def dom(u: Row()) -> List<&2, String>:
+  match u:
+    case Nil{}:
+      Nil{}
+    case R.cypher_binding{a, _} <> rest:
+      a <> dom(rest)
+
+# the rows give each of the names the same value
+def Same(names: List<&2, String>, +u: Row(), +r: Row()) -> Type:
+  match names:
+    case Nil{}:
+      Unit
+    case +a <> rest:
+      {F.record_get(a, u) == F.record_get(a, r) : Maybe<&2, A.CypherValue>} & Same(rest, u, r)
+
+# r is u . u' with dom(u') = free(pi) - dom(u): what u has is kept, and any
+# other name is one of the pattern's (that r has all of those, PartsFit says)
 def Extends(+free: List<&2, String>, +u: Row(), +r: Row()) -> Type:
-  @+a: String -> Either<&1, &1, {F.record_get(a, r) == F.record_get(a, u) : Maybe<&2, A.CypherValue>}, {F.record_get(a, u) == None{} : Maybe<&2, A.CypherValue>} & {has_label(a, free) == True{} : Bool}>
+  Same(dom(u), u, r) & {labels_in(dom(r), List.append(&2, String, dom(u), free)) == True{} : Bool}
 
 def maybe_name(m: Maybe<&2, String>, rest: List<&2, String>) -> List<&2, String>:
   match m:
@@ -370,9 +378,9 @@ def parts_free(parts: List<&2, A.CypherPatternPart>) -> List<&2, String>:
     case A.pattern_part_anonymous{chain} <> rest:
       chain_free(chain, parts_free(rest))
     case A.pattern_part_named{a, chain} <> rest:
-      a <> chain_free(chain, parts_free(rest))
+      chain_free(chain, a <> parts_free(rest))
     case A.pattern_part_shortest{a, _, chain} <> rest:
-      maybe_name(a, chain_free(chain, parts_free(rest)))
+      chain_free(chain, maybe_name(a, parts_free(rest)))
 
 # the row r and the paths ws are a match of the parts from the row u
 def Fits(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: Row(), +u: Row(), +ws: List<&2, Path>, +r: Row()) -> Type:
@@ -420,3 +428,132 @@ type Matches<-parts: List<&2, A.CypherPatternPart>, -db: R.CypherDatabase, -p: R
     once: Once(List<&2, Path>, paths_of(fs)),
     all: @+ws: List<&2, Path> -> @+r: Row() -> @h: Fits(parts, db, p, u, ws, r) -> In(List<&2, Path>, ws, paths_of(fs)),
   }
+
+# --- shortestPath and allShortestPaths ------------------------------------------
+# A part shortestPath(chain) or allShortestPaths(chain) matches like chain does
+# (Matches); then, among the rows (after the clause's WHERE) that agree on the
+# rest of the pattern and whose path has the same two ends, those of least
+# length are kept: all of them for allShortestPaths, the first of them for
+# shortestPath (openCypher 9, "Shortest path": "finding a single shortest path
+# between two nodes", "all shortest paths"). The path is the row's value of
+# the part's name; a part without one is given a name by the clause, and so is
+# every unnamed path and relationship of the pattern, so that two matches that
+# differ anywhere else are two rows.
+
+def path_items(v: Maybe<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match v:
+    case Some{A.cypher_path{items}}:
+      items
+    case _:
+      Nil{}
+
+def path_length(+name: String, +r: Row()) -> Nat:
+  List.length(&2, A.CypherValue, path_items(F.record_get(name, r)))
+
+def first_of(xs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match xs:
+    case Nil{}:
+      None{}
+    case x <> _:
+      Some{x}
+
+def last_of(xs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherValue>:
+  match xs:
+    case Nil{}:
+      None{}
+    case x <> Nil{}:
+      Some{x}
+    case _ <> rest:
+      last_of(rest)
+
+# two rows are of one group: the same values for others, paths with the same ends
+def SameGroup(+name: String, +others: List<&2, String>, +r: Row(), +q: Row()) -> Type:
+  Same(others, r, q)
+    & {first_of(path_items(F.record_get(name, r))) == first_of(path_items(F.record_get(name, q))) : Maybe<&2, A.CypherValue>}
+    & {last_of(path_items(F.record_get(name, r))) == last_of(path_items(F.record_get(name, q))) : Maybe<&2, A.CypherValue>}
+
+# no row of r's group is shorter
+def Least(+name: String, +others: List<&2, String>, +r: Row(), +every: List<&2, Row()>) -> Type:
+  @+q: Row() -> In(Row(), q, every) -> SameGroup(name, others, r, q) -> {Nat.is_lt(path_length(name, q), path_length(name, r)) == False{} : Bool}
+
+# r is kept: it is least, and for shortestPath no row of its group is kept before it
+def Kept(+name: String, +all: Bool, +others: List<&2, String>, +every: List<&2, Row()>, +kept: List<&2, Row()>, +r: Row()) -> Type:
+  Least(name, others, r, every) & ({all == False{} : Bool} -> @+k: Row() -> In(Row(), k, kept) -> SameGroup(name, others, r, k) -> Empty)
+
+# out is rows, in order, less the rows not kept (every: all the rows; kept:
+# those kept before)
+def Keeps(+name: String, +all: Bool, +others: List<&2, String>, +every: List<&2, Row()>, rows: List<&2, Row()>, +kept: List<&2, Row()>, out: List<&2, Row()>) -> Type:
+  match rows out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +r <> rest Nil{}:
+      (Kept(name, all, others, every, kept, r) -> Empty) & Keeps(name, all, others, every, rest, kept, Nil{})
+    case +r <> rest +q <> +more:
+      Either<&1, &1, {r == q : Row()} & Kept(name, all, others, every, kept, r) & Keeps(name, all, others, every, rest, r <> kept, more), (Kept(name, all, others, every, kept, r) -> Empty) & Keeps(name, all, others, every, rest, kept, q <> more)>
+
+# a shortestPath part, by its path's name and the names of the rest of the
+# pattern and of its nodes
+type ShortestPart is Data:
+  shortest_part{name: String, all: Bool, others: List<&2, String>}
+
+# the parts' shortestPath conditions apply in turn, each to the rows the
+# ones before leave
+def KeepsAll(specs: List<&2, ShortestPart>, +rows: List<&2, Row()>, out: List<&2, Row()>) -> Type:
+  match specs:
+    case Nil{}:
+      {rows == out : List<&2, Row()>}
+    case shortest_part{+name, +all, +others} <> rest:
+      Sigma<&1, &1, List<&2, Row()>, mid => Keeps(name, all, others, rows, rows, Nil{}, mid) & KeepsAll(rest, mid, out)>
+
+# --- What a graph and a row are ---------------------------------------
+
+def nodes_ids(nodes: List<&2, A.CypherNodeValue>) -> List<&2, String>:
+  match nodes:
+    case Nil{}:
+      Nil{}
+    case n <> rest:
+      node_id(n) <> nodes_ids(rest)
+
+def rels_ids(rels: List<&2, A.CypherRelationshipValue>) -> List<&2, String>:
+  match rels:
+    case Nil{}:
+      Nil{}
+    case r <> rest:
+      rel_id(r) <> rels_ids(rest)
+
+def ends_in(rels: List<&2, A.CypherRelationshipValue>, +nodes: List<&2, String>) -> Bool:
+  match rels:
+    case Nil{}:
+      True{}
+    case +r <> rest:
+      Bool.and(Bool.and(has_label(rel_from(r), nodes), has_label(rel_to(r), nodes)), ends_in(rest, nodes))
+
+# a graph: no id twice among nodes, nor among relationships, and every
+# relationship's ends are nodes of it
+def graph_ok(+db: R.CypherDatabase) -> Bool:
+  +ns = nodes_ids(nodes_of(db))
+  Bool.and(Bool.and(distinct(ns), distinct(rels_ids(rels_of(db)))), ends_in(rels_of(db), ns))
+
+# every node and relationship in a value, or in the lists and paths it is made
+# of, is the graph's, as the graph has it now
+def ValueOk(+db: R.CypherDatabase, v: A.CypherValue) -> Type:
+  match v:
+    case A.cypher_node{n}:
+      In(A.CypherNodeValue, n, nodes_of(db))
+    case A.cypher_relationship{r}:
+      In(A.CypherRelationshipValue, r, rels_of(db))
+    case A.cypher_list{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_list{rest})
+    case A.cypher_path{x <> rest}:
+      ValueOk(db, x) & ValueOk(db, A.cypher_path{rest})
+    case _:
+      Unit
+
+def RowOk(+db: R.CypherDatabase, u: Row()) -> Type:
+  match u:
+    case Nil{}:
+      Unit
+    case R.cypher_binding{_, v} <> rest:
+      ValueOk(db, v) & RowOk(db, rest)

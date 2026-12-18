@@ -8,61 +8,121 @@ import ./PatternEval.bend as PE
 import ./PatternExprEval.bend as PX
 import ./Formal.bend as F
 import ./Outcome.bend as O
-
-# --- What the laws assume of a graph and a row ---------------------------------------
-
-def nodes_ids(nodes: List<&2, A.CypherNodeValue>) -> List<&2, String>:
-  match nodes:
-    case Nil{}:
-      Nil{}
-    case n <> rest:
-      S.node_id(n) <> nodes_ids(rest)
-
-def rels_ids(rels: List<&2, A.CypherRelationshipValue>) -> List<&2, String>:
-  match rels:
-    case Nil{}:
-      Nil{}
-    case r <> rest:
-      S.rel_id(r) <> rels_ids(rest)
-
-def ends_in(rels: List<&2, A.CypherRelationshipValue>, +nodes: List<&2, String>) -> Bool:
-  match rels:
-    case Nil{}:
-      True{}
-    case +r <> rest:
-      Bool.and(Bool.and(S.has_label(S.rel_from(r), nodes), S.has_label(S.rel_to(r), nodes)), ends_in(rest, nodes))
-
-# a graph: no id twice among nodes, nor among relationships, and every
-# relationship's ends are nodes of it
-def graph_ok(+db: R.CypherDatabase) -> Bool:
-  +ns = nodes_ids(S.nodes_of(db))
-  Bool.and(Bool.and(S.distinct(ns), S.distinct(rels_ids(S.rels_of(db)))), ends_in(S.rels_of(db), ns))
-
-# a row's nodes and relationships are the graph's, as it has them now
-def RowOk(+db: R.CypherDatabase, u: S.Row()) -> Type:
-  match u:
-    case Nil{}:
-      Unit
-    case R.cypher_binding{_, A.cypher_node{n}} <> rest:
-      S.In(A.CypherNodeValue, n, S.nodes_of(db)) & RowOk(db, rest)
-    case R.cypher_binding{_, A.cypher_relationship{r}} <> rest:
-      S.In(A.CypherRelationshipValue, r, S.rels_of(db)) & RowOk(db, rest)
-    case _ <> rest:
-      RowOk(db, rest)
+import ./ExprEval.bend as E
+import ./SpecTests.bend as ST
 
 # --- MATCH ------------------------------------------------------------------------
 
 # the matcher's rows are the pattern's matches: every one, once each
 law match_right:
+  for ~parts: List<&2, A.CypherPatternPart>
+  for ~db: R.CypherDatabase
+  for ~p: S.Row()
+  for ~hd: ST.Decided(PE.pattern_items(parts), db, p)
+  for +u: S.Row()
+  for +out: List<&2, List<&2, R.CypherBinding>>
+  for +hg: {S.graph_ok(db) == True{} : Bool}
+  for hu: S.RowOk(db, u)
+  for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  S.Matches<parts, db, p, u, out>
+
+# Where the matcher fails, it is for a reason the pattern gives: it holds a
+# property map that is not written out or a condition that holds a pattern
+# (refused before any matching), or one of its conditions, read in a row that
+# agrees with the incoming one (a match so far), has that error, or a value
+# that is no truth value where a WHERE must have one.
+def entry_values(items: List<&2, A.CypherMapEntryExpr>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match items:
+    case Nil{}:
+      rest
+    case A.cypher_map_entry_expr{_, x} <> more:
+      x <> entry_values(more, rest)
+
+def props_values(props: Maybe<&2, A.CypherExpr>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match props:
+    case Some{A.expr_map{items}}:
+      entry_values(items, rest)
+    case _:
+      List.append(&2, A.CypherExpr, A.maybe_list(props), rest)
+
+def node_conditions(chi: A.CypherNodePattern, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match chi:
+    case A.cypher_node_pattern{_, _, props, where_expr}:
+      props_values(props, List.append(&2, A.CypherExpr, A.maybe_list(where_expr), rest))
+
+def rel_conditions(rho: A.CypherRelationshipPattern, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match rho:
+    case A.cypher_relationship_pattern{_, _, _, _, props, where_expr}:
+      props_values(props, List.append(&2, A.CypherExpr, A.maybe_list(where_expr), rest))
+
+def segments_conditions(segments: List<&2, A.CypherRelationshipSegment>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match segments:
+    case Nil{}:
+      rest
+    case A.cypher_relationship_segment{rho, chi} <> more:
+      rel_conditions(rho, node_conditions(chi, segments_conditions(more, rest)))
+
+def chain_conditions(chain: A.CypherPatternChain, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match chain:
+    case A.cypher_pattern_chain{chi, segments}:
+      node_conditions(chi, segments_conditions(segments, rest))
+
+def parts_conditions(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherExpr>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case A.pattern_part_anonymous{chain} <> rest:
+      chain_conditions(chain, parts_conditions(rest))
+    case A.pattern_part_named{_, chain} <> rest:
+      chain_conditions(chain, parts_conditions(rest))
+    case A.pattern_part_shortest{_, _, chain} <> rest:
+      chain_conditions(chain, parts_conditions(rest))
+
+# e is the error of an expression x of the pattern (a value of a property map,
+# or an inline WHERE), in a row v that agrees with u
+def ErrorOf(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +e: R.CypherRuntimeError) -> Type:
+  Either<&1, &1,
+    {PE.items_supported(PE.pattern_items(parts)) == False{} : Bool} & {e == R.runtime_unsupported_pattern{} : R.CypherRuntimeError},
+    Sigma<&1, &1, A.CypherExpr, x => Sigma<&1, &1, S.Row(), v =>
+      S.In(A.CypherExpr, x, parts_conditions(parts)) & S.Same(S.dom(u), u, v)
+        & Either<&1, &1, {E.eval(x, db, v, p) == R.eval_error{e} : R.CypherEval<A.CypherValue>}, Sigma<&1, &1, A.CypherValue, w => {E.eval(x, db, v, p) == R.eval_ok{w} : R.CypherEval<A.CypherValue>} & {e == R.runtime_non_boolean{R.value_type(w)} : R.CypherRuntimeError}>>>>>
+
+law match_error:
+  for parts: List<&2, A.CypherPatternPart>
+  for db: R.CypherDatabase
+  for p: S.Row()
+  for u: S.Row()
+  for e: R.CypherRuntimeError
+  for hg: {S.graph_ok(db) == True{} : Bool}
+  for hu: S.RowOk(db, u)
+  for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_error{e} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  ErrorOf(parts, db, p, u, e)
+
+# --- shortestPath ---------------------------------------------------------------------
+
+def shortest_parts(specs: List<&2, PE.CypherShortestSpec>) -> List<&2, S.ShortestPart>:
+  match specs:
+    case Nil{}:
+      Nil{}
+    case PE.shortest_spec{name, all, others} <> rest:
+      S.shortest_part{name, all, others} <> shortest_parts(rest)
+
+# keep_shortest keeps what Spec.KeepsAll says, of rows the matcher gave the
+# pattern (every path and relationship named, PE.with_hidden_names), a WHERE
+# having dropped some of them (sub: rows is a sublist of out)
+law keep_shortest_right:
   for parts: List<&2, A.CypherPatternPart>
   for db: R.CypherDatabase
   for p: S.Row()
   for u: S.Row()
   for out: List<&2, List<&2, R.CypherBinding>>
-  for hg: {graph_ok(db) == True{} : Bool}
-  for hu: RowOk(db, u)
-  for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
-  S.Matches<parts, db, p, u, out>
+  for rows: List<&2, List<&2, R.CypherBinding>>
+  for hg: {S.graph_ok(db) == True{} : Bool}
+  for hu: S.RowOk(db, u)
+  for hn: {PE.with_hidden_names(A.cypher_pattern{parts}) == A.cypher_pattern{parts} : A.CypherPattern}
+  for hm: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
+  for sub: @+r: S.Row() -> S.In(S.Row(), r, rows) -> S.In(S.Row(), r, out)
+  S.KeepsAll(shortest_parts(PE.shortest_specs(parts, Nil{})), rows, PE.keep_shortest(A.cypher_pattern{parts}, rows))
 
 # --- Expressions --------------------------------------------------------------------
 

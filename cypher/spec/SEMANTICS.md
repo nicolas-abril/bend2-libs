@@ -105,8 +105,22 @@ without `ALL` removes duplicate projected rows.
 
 Pattern matching supports node labels, relationship kinds, directions,
 properties, predicates, comma-separated/named parts, and exact or bounded
-variable-length relationships. Variable-length paths do not reuse a
-relationship within one path. Named patterns bind a path value.
+variable-length relationships. No match uses a relationship twice, in any of
+the pattern's parts (openCypher 9, Uniqueness). Named patterns bind a path
+value. A property map `{k: e}` is the condition `x.k = e` (Cypher's `=`, so
+`{x: 1}` finds `1.0`), and it and an inline WHERE may read any variable of the
+pattern: each is tested as soon as the row has the variables it reads, or else
+once the row is complete. `Spec.bend` states what the matches are, and
+`SpecMatchProof.bend` proves the matcher returns them (SpecLaws.match_right).
+A property map value or inline WHERE that holds a pattern (`exists(...)`) is
+tested, in a MATCH clause, in the clause's WHERE (PatternEval.lift_conditions),
+and inside a pattern predicate or comprehension in the same way
+(PatternExprEval.pattern_rows), one level deep: a pattern in the conditions
+of that pattern is unsupported (each level is one more copy of the evaluator
+in compiled code, and two go over the TCK's build limit). The law assumes every
+test of the pattern has a meaning (`SpecLaws.Decided`): where Formal.bend leaves
+a test undefined (two points compared, rand(), ...), no source says whether a
+row passes it.
 
 ## 7. Updating pipeline
 

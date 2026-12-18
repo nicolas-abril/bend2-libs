@@ -3,9 +3,10 @@
 # function of one argument or two: where the static check gives a type, the
 # evaluator must give a value of it or an error of SpecStatic.may_fail. Compile
 # and run (bend SpecStaticTest.bend -o t && ./t): the answer is (expressions,
-# valid, with a value), then those on which it fails, with what came. Today
-# all of them are the two cases SpecStaticSafeLaws.bend names, which the
-# matcher (PatternEval) must fix.
+# valid, with a value), then those on which it fails, with what came. Today it
+# finds 224 (of 1424448 expressions, 510603 valid, 217370 with a value), all a
+# pattern in the conditions of a pattern that is itself in another pattern's
+# conditions, which PatternExprEval answers one level deep only.
 import Base
 import ./Ast.bend as A
 import ./Runtime.bend as R
