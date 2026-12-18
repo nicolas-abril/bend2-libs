@@ -188,6 +188,105 @@ BODIES1 = {
  'UpdatesMore': 'complete1(SV.update{s, u, s1}, e1)(us, out, complete1(SV.updates{s1, us, out}, e2))',
 }
 
+METK = r"""
+# --- depth @K@: completeness ----------------------------------------------------------------------
+
+def Met_@K@(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == @K@n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_@K@, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == @K@n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == @K@n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_@K@, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == @K@n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_@K@, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == @K@n : Nat} -> {SEM.sq_single(~SEM.sem_sub_@K@, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == @K@n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_@K@, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == @K@n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_@K@, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_@K@(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_@K@, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_@K@, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_@K@, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_@K@, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_@K@, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_@K@, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_@K@(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_@K@, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_@K@, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+"""
+
+MATCHBODY = 'hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))'
+CALLOUT = 'SEM.names_svars(SV.yielded(yields, p), s)'
+CALLT = 'A.cypher_procedure_call{ns, name, es, yields, w}'
+BODIESK = {
+ 'Match': MATCHBODY,
+ 'MandatoryMatch': MATCHBODY,
+ 'Unwind': 'hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))',
+ 'With': 'hn => complete1(SV.projection{s, pr, True{}, out}, e)',
+ 'CallProc': ('hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(CALLT, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, CALLOUT, hm, '
+              'pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(CALLT, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, CALLOUT, hy, '
+              'at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(CALLT, procs), Some{p}, CALLOUT, hf, '
+              'pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), CALLOUT, ho, '
+              'rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, CALLOUT, complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), '
+              'pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(CALLOUT, w), CALLOUT), CALLOUT, hb, '
+              'rbind_c(ST.SType, Scope(), SEM.where_check(CALLOUT, w), t2 => R.eval_ok{CALLOUT}, ST.st_bool{}, CALLOUT, where_complete(CALLOUT, w, e2), {==})))))))').replace('CALLOUT', CALLOUT).replace('CALLT', CALLT),
+ 'Subquery': None,
+ 'Updating': 'hn => complete1(SV.updates{s, [u], out}, e)',
+ 'ClausesEnd': 'hn => {==}',
+ 'ClausesMore': '+hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_@K@, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, next), s1, out, complete_@K@(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_@K@(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))',
+ 'BranchUnit': 'hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_@K@(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})',
+ 'BranchReturns': 'hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_@K@(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))',
+ 'BranchesNone': 'hn => {==}',
+ 'BranchesUnit': 'hn => {==}',
+ 'BranchesJoin': 'hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})',
+ 'BranchesMore': '+hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_@K@, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_@K@, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_@K@(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_@K@, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_@K@(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))',
+ 'Single': 'hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_@K@(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})',
+ 'SingleReturns': 'hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_@K@, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_@K@(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))',
+ 'UnionEnd': 'hn => (prev, {==})',
+ 'UnionMore': '+hn => union_step_@K@(ctx, cs, pr, qs, prev, cols, complete_@K@(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_@K@(SV.union{n, ctx, qs, cols}, e2)(hn))',
+ 'QuerySingle': 'hn => (cols, complete_@K@(SV.single{n, ctx, cs, pr, cols}, e)(hn))',
+ 'QueryUnion': 'hn => complete_@K@(SV.union{n, ctx, qs, None{}}, e)(hn)',
+}
+SUB0 = 'hn => succ_zero({SEM.sq_clause(~SEM.sem_sub_0, ctx, s, A.clause_reading{A.clause_subquery{tokens}}) == R.eval_ok{out} : R.CypherEval<Scope()>}, m, hn)'
+SUBK = 'hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_@J@, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_@J@(q, ctx, s, out, complete_@J@(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, @J@n, hn))))'
+
+def complete_k(k):
+    bodies = dict(BODIESK)
+    bodies['Subquery'] = SUB0 if k == 0 else SUBK.replace('@J@', str(k - 1))
+    bodies = {c: b.replace('@K@', str(k)) for c, b in bodies.items()}
+    return complete_fn('complete_%d' % k, 'Met_%d' % k, bodies, METK.replace('@K@', str(k)))
+
+FINAL = r"""
+# --- The laws ------------------------------------------------------------------------------------
+
+def top_c(+q: A.CypherQuery, +ctx: SEM.SCtx, he: {SV.ends_well(q) == True{} : Bool}, r: Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>) -> {Bool.pick(R.CypherEval<Bool>, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}), R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}}) == R.eval_ok{True{}} : R.CypherEval<Bool>}:
+  match r:
+    case (x, hq):
+      pick_c(Bool, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}), R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}}, True{}, he,
+        rbind_c(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}, x, True{}, hq, {==}))
+
+def L.check_complete(q, params, procedures, v):
+  match v:
+    case (he, d):
+      top_c(q, SV.ctx_of(q, SEM.binding_names(params), procedures), he, complete_5(SV.query{5n, SV.ctx_of(q, SEM.binding_names(params), procedures), q}, d)({==}))
+
+def L.reject_right(q, params, procedures, e, h, v):
+  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete(q, params, procedures, v)))
+"""
+
 HOOK0 = r'''
 # --- depth 0: the check refuses every subquery ---------------------------------------------
 
@@ -203,8 +302,11 @@ def gen():
     for k in range(DEPTH):
         # hook k+1 needs clauses at depth k, which need hook k
         out.append(inst(SOUND, k))
+        out.append(complete_k(k))
     out.append(inst(SOUND.split('def branch_sound_')[0], DEPTH))
+    out.append(complete_k(DEPTH))
     out.append(TOP)
+    out.append(FINAL)
     return ''.join(out)
 
 src = open(F).read()

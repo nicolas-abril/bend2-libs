@@ -900,6 +900,196 @@ def subq_sound_0(parsed: Maybe<&2, A.CypherQuery>, +ctx: SEM.SCtx, +s: Scope(), 
 def hook_sound_1(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_1(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{1n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
   subq_sound_0(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
 
+# --- depth 0: completeness ----------------------------------------------------------------------
+
+def Met_0(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 0n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_0, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 0n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 0n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_0, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 0n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_0, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 0n : Nat} -> {SEM.sq_single(~SEM.sem_sub_0, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 0n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_0, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 0n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_0, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_0(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_0, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_0, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_0, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_0, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_0, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_0, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_0(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_0, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_0, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_0(-j: SV.Judgment, d: SV.Rule<j>) -> Met_0(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_0(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_0(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_0(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_0(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_0(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_0(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_0(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_0(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_0(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_0(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_0(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_0(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_0(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_0(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_0(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_0(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_0(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_0(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, ctx, s, tokens, q, out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_0(_)
+      hn => succ_zero({SEM.sq_clause(~SEM.sem_sub_0, ctx, s, A.clause_reading{A.clause_subquery{tokens}}) == R.eval_ok{out} : R.CypherEval<Scope()>}, m, hn)
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_0(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_0(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_0(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_0(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_0(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_0(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_0(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_0(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_0(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_0(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_0(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_0, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, next), s1, out, complete_0(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_0(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_0(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_0(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_0(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_0(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_0(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_0(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_0, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_0, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_0(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_0, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_0(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_0(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_0(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_0, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_0(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_0(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_0(_)
+      +hn => union_step_0(ctx, cs, pr, qs, prev, cols, complete_0(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_0(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_0(_)
+      hn => (cols, complete_0(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_0(_)
+      hn => complete_0(SV.union{n, ctx, qs, None{}}, e)(hn)
+
 # --- depth 1: soundness --------------------------------------------------------------------
 
 def clauses_sound_1(cs: List<&2, A.CypherQueryClause>, +ctx: SEM.SCtx, +s: Scope(), +out: Scope(), h: {SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clauses{1n, ctx, s, cs, out}>:
@@ -951,6 +1141,196 @@ def subq_sound_1(parsed: Maybe<&2, A.CypherQuery>, +ctx: SEM.SCtx, +s: Scope(), 
 
 def hook_sound_2(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_2(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{2n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
   subq_sound_1(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
+
+# --- depth 1: completeness ----------------------------------------------------------------------
+
+def Met_1(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 1n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_1, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 1n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 1n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_1, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 1n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_1, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 1n : Nat} -> {SEM.sq_single(~SEM.sem_sub_1, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 1n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_1, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 1n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_1, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_1(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_1, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_1, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_1, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_1, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_1, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_1, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_1(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_1, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_1, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_1(-j: SV.Judgment, d: SV.Rule<j>) -> Met_1(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_1(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_1(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_1(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_1(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_1(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_1(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_1(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_1(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_1(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_1(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_1(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_1(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_1(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_1(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_1(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_1(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_1(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_1(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, +ctx, +s, tokens, +q, +out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_1(_)
+      hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_0, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_0(q, ctx, s, out, complete_0(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, 0n, hn))))
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_1(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_1(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_1(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_1(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_1(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_1(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_1(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_1(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_1(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_1(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_1(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_1, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, next), s1, out, complete_1(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_1(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_1(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_1(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_1(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_1(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_1(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_1(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_1, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_1, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_1(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_1, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_1(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_1(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_1(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_1, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_1(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_1(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_1(_)
+      +hn => union_step_1(ctx, cs, pr, qs, prev, cols, complete_1(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_1(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_1(_)
+      hn => (cols, complete_1(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_1(_)
+      hn => complete_1(SV.union{n, ctx, qs, None{}}, e)(hn)
 
 # --- depth 2: soundness --------------------------------------------------------------------
 
@@ -1004,6 +1384,196 @@ def subq_sound_2(parsed: Maybe<&2, A.CypherQuery>, +ctx: SEM.SCtx, +s: Scope(), 
 def hook_sound_3(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_3(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{3n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
   subq_sound_2(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
 
+# --- depth 2: completeness ----------------------------------------------------------------------
+
+def Met_2(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 2n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_2, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 2n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 2n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_2, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 2n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_2, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 2n : Nat} -> {SEM.sq_single(~SEM.sem_sub_2, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 2n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_2, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 2n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_2, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_2(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_2, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_2, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_2, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_2, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_2, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_2, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_2(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_2, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_2, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_2(-j: SV.Judgment, d: SV.Rule<j>) -> Met_2(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_2(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_2(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_2(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_2(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_2(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_2(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_2(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_2(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_2(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_2(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_2(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_2(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_2(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_2(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_2(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_2(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_2(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_2(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, +ctx, +s, tokens, +q, +out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_2(_)
+      hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_1, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_1(q, ctx, s, out, complete_1(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, 1n, hn))))
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_2(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_2(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_2(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_2(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_2(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_2(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_2(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_2(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_2(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_2(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_2(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_2, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, next), s1, out, complete_2(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_2(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_2(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_2(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_2(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_2(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_2(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_2(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_2, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_2, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_2(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_2, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_2(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_2(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_2(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_2, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_2(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_2(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_2(_)
+      +hn => union_step_2(ctx, cs, pr, qs, prev, cols, complete_2(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_2(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_2(_)
+      hn => (cols, complete_2(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_2(_)
+      hn => complete_2(SV.union{n, ctx, qs, None{}}, e)(hn)
+
 # --- depth 3: soundness --------------------------------------------------------------------
 
 def clauses_sound_3(cs: List<&2, A.CypherQueryClause>, +ctx: SEM.SCtx, +s: Scope(), +out: Scope(), h: {SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clauses{3n, ctx, s, cs, out}>:
@@ -1055,6 +1625,196 @@ def subq_sound_3(parsed: Maybe<&2, A.CypherQuery>, +ctx: SEM.SCtx, +s: Scope(), 
 
 def hook_sound_4(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_4(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{4n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
   subq_sound_3(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
+
+# --- depth 3: completeness ----------------------------------------------------------------------
+
+def Met_3(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 3n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_3, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 3n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 3n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_3, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 3n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_3, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 3n : Nat} -> {SEM.sq_single(~SEM.sem_sub_3, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 3n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_3, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 3n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_3, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_3(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_3, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_3, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_3, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_3, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_3, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_3, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_3(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_3, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_3, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_3(-j: SV.Judgment, d: SV.Rule<j>) -> Met_3(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_3(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_3(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_3(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_3(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_3(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_3(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_3(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_3(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_3(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_3(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_3(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_3(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_3(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_3(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_3(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_3(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_3(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_3(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, +ctx, +s, tokens, +q, +out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_3(_)
+      hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_2, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_2(q, ctx, s, out, complete_2(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, 2n, hn))))
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_3(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_3(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_3(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_3(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_3(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_3(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_3(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_3(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_3(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_3(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_3(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_3, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, next), s1, out, complete_3(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_3(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_3(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_3(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_3(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_3(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_3(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_3(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_3, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_3, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_3(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_3, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_3(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_3(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_3(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_3, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_3(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_3(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_3(_)
+      +hn => union_step_3(ctx, cs, pr, qs, prev, cols, complete_3(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_3(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_3(_)
+      hn => (cols, complete_3(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_3(_)
+      hn => complete_3(SV.union{n, ctx, qs, None{}}, e)(hn)
 
 # --- depth 4: soundness --------------------------------------------------------------------
 
@@ -1108,6 +1868,196 @@ def subq_sound_4(parsed: Maybe<&2, A.CypherQuery>, +ctx: SEM.SCtx, +s: Scope(), 
 def hook_sound_5(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>, out: Scope(), h: {SEM.sem_sub_5(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{5n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>:
   subq_sound_4(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
 
+# --- depth 4: completeness ----------------------------------------------------------------------
+
+def Met_4(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 4n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_4, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 4n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 4n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_4, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 4n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_4, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 4n : Nat} -> {SEM.sq_single(~SEM.sem_sub_4, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 4n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_4, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 4n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_4, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_4(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_4, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_4, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_4, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_4, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_4, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_4, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_4(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_4, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_4, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_4(-j: SV.Judgment, d: SV.Rule<j>) -> Met_4(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_4(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_4(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_4(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_4(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_4(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_4(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_4(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_4(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_4(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_4(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_4(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_4(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_4(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_4(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_4(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_4(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_4(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_4(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, +ctx, +s, tokens, +q, +out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_4(_)
+      hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_3, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_3(q, ctx, s, out, complete_3(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, 3n, hn))))
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_4(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_4(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_4(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_4(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_4(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_4(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_4(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_4(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_4(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_4(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_4(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_4, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, next), s1, out, complete_4(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_4(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_4(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_4(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_4(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_4(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_4(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_4(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_4, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_4, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_4(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_4, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_4(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_4(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_4(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_4, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_4(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_4(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_4(_)
+      +hn => union_step_4(ctx, cs, pr, qs, prev, cols, complete_4(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_4(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_4(_)
+      hn => (cols, complete_4(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_4(_)
+      hn => complete_4(SV.union{n, ctx, qs, None{}}, e)(hn)
+
 # --- depth 5: soundness --------------------------------------------------------------------
 
 def clauses_sound_5(cs: List<&2, A.CypherQueryClause>, +ctx: SEM.SCtx, +s: Scope(), +out: Scope(), h: {SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clauses{5n, ctx, s, cs, out}>:
@@ -1118,6 +2068,196 @@ def clauses_sound_5(cs: List<&2, A.CypherQueryClause>, +ctx: SEM.SCtx, +s: Scope
       rbind_k(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_5, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_5, rest, ctx, next), out, SV.Rule<SV.clauses{5n, ctx, s, c <> rest, out}>, h, +s1 => h1 => h2 =>
         SV.ClausesMore{5n, ctx, s, c, rest, s1, out, clause_sound(~SEM.sem_sub_5, 5n, hook_sound_5, ctx, s, c, s1, h1), clauses_sound_5(rest, ctx, s1, out, h2), {==}})
 
+
+# --- depth 5: completeness ----------------------------------------------------------------------
+
+def Met_5(j: SV.Judgment) -> Type:
+  match j:
+    case SV.clause{n, ctx, s, c, out}:
+      @hn: {n == 5n : Nat} -> {SEM.sq_clause(~SEM.sem_sub_5, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.clauses{n, ctx, s, cs, out}:
+      @hn: {n == 5n : Nat} -> {SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, s) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.branch{n, ctx, outer, q, post}:
+      @hn: {n == 5n : Nat} -> {SEM.sub_branch(~SEM.sem_sub_5, ctx, outer, q) == R.eval_ok{post} : R.CypherEval<Maybe<&2, Scope()>>}
+    case SV.branches{n, ctx, outer, qs, first, out}:
+      @hn: {n == 5n : Nat} -> {SEM.sub_branches(~SEM.sem_sub_5, qs, ctx, outer, first) == R.eval_ok{out} : R.CypherEval<Scope()>}
+    case SV.single{n, ctx, cs, pr, cols}:
+      @hn: {n == 5n : Nat} -> {SEM.sq_single(~SEM.sem_sub_5, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}
+    case SV.union{n, ctx, qs, prev}:
+      @hn: {n == 5n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_5, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case SV.query{n, ctx, q}:
+      @hn: {n == 5n : Nat} -> Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+    case _:
+      Unit
+
+def union_step_5(+ctx: SEM.SCtx, +cs: List<&2, A.CypherQueryClause>, +pr: Maybe<&2, A.CypherProjection>, +qs: List<&2, A.CypherQuery>, +prev: Cols(), +cols: Cols(),
+  hs: {SEM.sq_single(~SEM.sem_sub_5, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>},
+  hc: {SEM.columns_match(prev, cols) == True{} : Bool},
+  r: Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_5, qs, ctx, cols) == R.eval_ok{x} : R.CypherEval<Cols()>}>
+) -> Sigma<&1, &1, Cols(), x => {SEM.sq_union(~SEM.sem_sub_5, A.query_single{cs, pr} <> qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}>:
+  match r:
+    case (+x, hx):
+      (x, rbind_c(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_5, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_5, qs, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), cols, x, hs,
+        pick_c(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_5, qs, ctx, cols), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, x, hc, hx)))
+
+def subq_c_5(q: A.CypherQuery, -ctx: SEM.SCtx, -s: Scope(), -out: Scope(), h: {SEM.sub_branches(~SEM.sem_sub_5, SV.branches_of(q), ctx, s, None{}) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> {SEM.sub_check_query(~SEM.sem_sub_5, ctx, s, Some{q}) == R.eval_ok{out} : R.CypherEval<Scope()>}:
+  match q:
+    case A.query_single{cs, pr}:
+      h
+    case A.query_union{qs, all}:
+      h
+def complete_5(-j: SV.Judgment, d: SV.Rule<j>) -> Met_5(j):
+  match d:
+    case SV.BindEnd{s, m, l, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, Nil{}, l, s}, of) : Met_5(_)
+      Unit{}
+    case SV.NodeNew{s, m, x, d, one, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.NodeMatched{s, x, d, one, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.NodeLinked{s, x, d, one, t, rest, l, out, h, hd, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.RelNew{s, m, x, v, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_rel{x, v} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.RelMatched{s, x, t, rest, l, out, h, hl, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.RelsMatched{s, x, t, rest, l, out, h, hk, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.PathNew{s, m, x, rest, l, out, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.binds{s, m, SEM.sb_path{x} <> rest, l, out}, of) : Met_5(_)
+      Unit{}
+    case SV.DeleteEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, Nil{}}, of) : Met_5(_)
+      Unit{}
+    case SV.DeleteOne{s, e, es, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.deletes{s, e <> es}, of) : Met_5(_)
+      Unit{}
+    case SV.ColumnsEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, Nil{}, Nil{}}, of) : Met_5(_)
+      Unit{}
+    case SV.ColumnStar{s, item, rest, cols, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, cols}, of) : Met_5(_)
+      Unit{}
+    case SV.ColumnOf{s, item, rest, t, cols, h, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols}, of) : Met_5(_)
+      Unit{}
+    case SV.OrdersEnd{s, pairs, keys, g, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, Nil{}}, of) : Met_5(_)
+      Unit{}
+    case SV.OrderOne{s, pairs, keys, g, e, es, t, h1, e1, h2, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.orders{s, pairs, keys, g, e <> es}, of) : Met_5(_)
+      Unit{}
+    case SV.Project{s, distinct, items, where_expr, order, skip, limit, is_with, cols, h0, e1, h1, e2, h2, h3, e3, h4, h5, of}:
+      %Equal.sym(SV.Judgment, j, SV.projection{s, A.cypher_projection{distinct, items, where_expr, order, skip, limit}, is_with, SV.after(SEM.items_have_star(items), s, cols)}, of) : Met_5(_)
+      Unit{}
+    case SV.ArgsEnd{s, types, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, Nil{}, types}, of) : Met_5(_)
+      Unit{}
+    case SV.ArgUndeclared{s, e, es, t, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, Nil{}}, of) : Met_5(_)
+      Unit{}
+    case SV.ArgDeclared{s, e, es, d, ds, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.args{s, e <> es, d <> ds}, of) : Met_5(_)
+      Unit{}
+    case SV.Implicit{params, s, ins, types, es, hi, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_5(_)
+      Unit{}
+    case SV.Explicit{params, s, ins, types, es, hi, h, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.arguments{params, s, ins, types, es}, of) : Met_5(_)
+      Unit{}
+    case SV.Match{n, ctx, +s, optional, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_match{optional, p, w}}, out}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.MandatoryMatch{n, ctx, +s, +p, +w, +t, +out, e1, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), s, out, rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), t2 => R.eval_ok{s}, t, s, SL.check_complete(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, e1), {==}), rbind_c(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, out, complete1(SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}, e2), rbind_c(ST.SType, Scope(), SEM.where_check(out, w), t2 => R.eval_ok{out}, ST.st_bool{}, out, where_complete(out, w, e3), {==})))
+    case SV.Unwind{n, ctx, +s, +e, +x, +t, e1, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, ST.svar{x, ST.st_elem(t)} <> s}, of) : Met_5(_)
+      hn => rbind_c(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t2 => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t2)} <> s}), t, ST.svar{x, ST.st_elem(t)} <> s, SL.check_complete(e, s, ST.sagg_forbidden{}, t, e1), pick_cf(Scope(), SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, ST.svar{x, ST.st_elem(t)} <> s, none_has(x, s, h), {==}))
+    case SV.With{n, ctx, s, pr, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_reading{A.clause_with{pr}}, out}, of) : Met_5(_)
+      hn => complete1(SV.projection{s, pr, True{}, out}, e)
+    case SV.CallProc{n, +params, +procs, +standalone, +s, +ns, +name, +es, +yields, +w, +p, hm, hy, hf, ho, e1, hb, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, SEM.sctx{params, procs, standalone}, s, A.clause_reading{A.clause_call{A.cypher_procedure_call{ns, name, es, yields, w}}}, SEM.names_svars(SV.yielded(yields, p), s)}, of) : Met_5(_)
+      hn => pick_c(Scope(), Bool.or(standalone, Bool.not(SV.implicit(es))), Bool.pick(R.CypherEval<Scope()>, Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}), R.eval_error{SEM.serr("InvalidArgumentPassingMode")}, SEM.names_svars(SV.yielded(yields, p), s), hm, pick_c(Scope(), Bool.or(standalone, Bool.not(SV.yields_all(yields))), SEM.sc_call_found(standalone, PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), params, s, es, yields, w), R.eval_error{SEM.serr("UnexpectedSyntax")}, SEM.names_svars(SV.yielded(yields, p), s), hy, at_c(Maybe<&2, PE.CypherProcedure>, Scope(), z => SEM.sc_call_found(standalone, z, params, s, es, yields, w), PE.procedure_find(A.cypher_procedure_call{ns, name, es, yields, w}, procs), Some{p}, SEM.names_svars(SV.yielded(yields, p), s), hf, pick_cf(Scope(), Bool.and(Bool.and(Bool.not(standalone), SEM.yields_none(yields)), Bool.not(SEM.yields_none_outputs(SV.outputs(p)))), R.eval_error{SEM.serr("UndefinedVariable")}, SEM.rbind(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w)), SEM.names_svars(SV.yielded(yields, p), s), ho, rbind_c(ST.SType, Scope(), SEM.call_arguments_check(params, s, SV.inputs(p), SV.input_types(p), es), t => SEM.call_yield_scope(s, SV.yielded(yields, p), w), ST.st_any{}, SEM.names_svars(SV.yielded(yields, p), s), complete1(SV.arguments{params, s, SV.inputs(p), SV.input_types(p), es}, e1), pick_cf(Scope(), SV.rebinds(SV.yielded(yields, p), s), R.eval_error{SEM.serr("VariableAlreadyBound")}, SEM.after_type(SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), SEM.names_svars(SV.yielded(yields, p), s)), SEM.names_svars(SV.yielded(yields, p), s), hb, rbind_c(ST.SType, Scope(), SEM.where_check(SEM.names_svars(SV.yielded(yields, p), s), w), t2 => R.eval_ok{SEM.names_svars(SV.yielded(yields, p), s)}, ST.st_bool{}, SEM.names_svars(SV.yielded(yields, p), s), where_complete(SEM.names_svars(SV.yielded(yields, p), s), w, e2), {==})))))))
+    case SV.Subquery{m, +ctx, +s, tokens, +q, +out, hp, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{1n+m, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}, of) : Met_5(_)
+      hn => at_c(Maybe<&2, A.CypherQuery>, Scope(), z => SEM.sub_check_query(~SEM.sem_sub_4, ctx, s, z), SEM.sub_parse(tokens), Some{q}, out, hp, subq_c_4(q, ctx, s, out, complete_4(SV.branches{m, ctx, s, SV.branches_of(q), None{}, out}, e)(succ_inj(m, 4n, hn))))
+    case SV.Create{s, p, out, t, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_create{p}, out}, of) : Met_5(_)
+      Unit{}
+    case SV.Merge{s, p, actions, out, t, u, e1, h, e2, e3, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_merge{p, actions}, out}, of) : Met_5(_)
+      Unit{}
+    case SV.Set{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_set{items}, s}, of) : Met_5(_)
+      Unit{}
+    case SV.Remove{s, items, t, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_remove{items}, s}, of) : Met_5(_)
+      Unit{}
+    case SV.Delete{s, detach, es, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_delete{detach, es}, s}, of) : Met_5(_)
+      Unit{}
+    case SV.Foreach{s, x, e, us, t, inner, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.update{s, A.clause_foreach{x, e, us}, s}, of) : Met_5(_)
+      Unit{}
+    case SV.UpdatesEnd{s, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, Nil{}, s}, of) : Met_5(_)
+      Unit{}
+    case SV.UpdatesMore{s, u, us, s1, out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.updates{s, u <> us, out}, of) : Met_5(_)
+      Unit{}
+    case SV.Updating{n, ctx, s, u, out, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.clause{n, ctx, s, A.clause_updating{u}, out}, of) : Met_5(_)
+      hn => complete1(SV.updates{s, [u], out}, e)
+    case SV.ClausesEnd{n, ctx, s, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, Nil{}, s}, of) : Met_5(_)
+      hn => {==}
+    case SV.ClausesMore{n, +ctx, +s, +c, +cs, +s1, +out, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.clauses{n, ctx, s, c <> cs, out}, of) : Met_5(_)
+      +hn => rbind_c(Scope(), Scope(), SEM.sq_clause(~SEM.sem_sub_5, ctx, s, c), next => SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, next), s1, out, complete_5(SV.clause{n, ctx, s, c, s1}, e1)(hn), complete_5(SV.clauses{n, ctx, s1, cs, out}, e2)(hn))
+    case SV.BranchUnit{n, +ctx, +outer, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, None{}}, None{}}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, None{}), s1, None{}, complete_5(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e)(hn), {==})
+    case SV.BranchReturns{n, +ctx, +outer, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branch{n, ctx, outer, A.query_single{cs, Some{pr}}, Some{post}}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, SV.start(cs, outer)), scope => SEM.sub_branch_post(scope, Some{pr}), s1, Some{post}, complete_5(SV.clauses{n, ctx, SV.start(cs, outer), cs, s1}, e1)(hn), rbind_c(Scope(), Maybe<&2, Scope()>, SEM.sproj(s1, pr, False{}), x => R.eval_ok{Some{x}}, post, Some{post}, complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.BranchesNone{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, None{}, outer}, of) : Met_5(_)
+      hn => {==}
+    case SV.BranchesUnit{n, ctx, outer, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{None{}}, outer}, of) : Met_5(_)
+      hn => {==}
+    case SV.BranchesJoin{n, ctx, +outer, +cols, h, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, Nil{}, Some{Some{cols}}, List.append(&2, ST.SVar, cols, outer)}, of) : Met_5(_)
+      hn => pick_cf(Scope(), SEM.names_bound_in(SEM.scope_names(cols), outer), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{List.append(&2, ST.SVar, cols, outer)}, List.append(&2, ST.SVar, cols, outer), h, {==})
+    case SV.BranchesMore{n, +ctx, +outer, +q, +qs, +first, +post, +out, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.branches{n, ctx, outer, q <> qs, first, out}, of) : Met_5(_)
+      +hn => rbind_c(Maybe<&2, Scope()>, Scope(), SEM.sub_branch(~SEM.sem_sub_5, ctx, outer, q), +post2 => Bool.pick(R.CypherEval<Scope()>, SEM.sub_agrees(first, post2), SEM.sub_branches(~SEM.sem_sub_5, qs, ctx, outer, SEM.sub_keep(first, post2)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), post, out, complete_5(SV.branch{n, ctx, outer, q, post}, e1)(hn), pick_c(Scope(), SEM.sub_agrees(first, post), SEM.sub_branches(~SEM.sem_sub_5, qs, ctx, outer, SEM.sub_keep(first, post)), R.eval_error{SEM.serr("DifferentColumnsInUnion")}, out, h, complete_5(SV.branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}, e2)(hn)))
+    case SV.Single{n, +ctx, +cs, +s1, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, None{}, None{}}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), s1, None{}, complete_5(SV.clauses{n, ctx, Nil{}, cs, s1}, e)(hn), {==})
+    case SV.SingleReturns{n, +ctx, +cs, +pr, +s1, +post, e1, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.single{n, ctx, cs, Some{pr}, SV.columns_of(SEM.projection_has_star(pr), post)}, of) : Met_5(_)
+      hn => rbind_c(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{pr}), s1, SV.columns_of(SEM.projection_has_star(pr), post), complete_5(SV.clauses{n, ctx, Nil{}, cs, s1}, e1)(hn), rbind_c(Scope(), Cols(), SEM.sproj(s1, pr, False{}), post2 => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(pr), None{}, Some{SEM.scope_names(post2)})}, post, SV.columns_of(SEM.projection_has_star(pr), post), complete1(SV.projection{s1, pr, False{}, post}, e2), {==}))
+    case SV.UnionEnd{n, ctx, prev, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, Nil{}, prev}, of) : Met_5(_)
+      hn => (prev, {==})
+    case SV.UnionMore{n, +ctx, +cs, +pr, +qs, prev, +cols, e1, h, e2, of}:
+      %Equal.sym(SV.Judgment, j, SV.union{n, ctx, A.query_single{cs, pr} <> qs, prev}, of) : Met_5(_)
+      +hn => union_step_5(ctx, cs, pr, qs, prev, cols, complete_5(SV.single{n, ctx, cs, pr, cols}, e1)(hn), h, complete_5(SV.union{n, ctx, qs, cols}, e2)(hn))
+    case SV.QuerySingle{n, ctx, cs, pr, +cols, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_single{cs, pr}}, of) : Met_5(_)
+      hn => (cols, complete_5(SV.single{n, ctx, cs, pr, cols}, e)(hn))
+    case SV.QueryUnion{n, ctx, qs, all, e, of}:
+      %Equal.sym(SV.Judgment, j, SV.query{n, ctx, A.query_union{qs, all}}, of) : Met_5(_)
+      hn => complete_5(SV.union{n, ctx, qs, None{}}, e)(hn)
 
 # --- the top: queries --------------------------------------------------------------------------
 
@@ -1155,3 +2295,19 @@ def L.check_sound(q, params, procedures, b, h):
   pick_ok_k(Bool, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, SV.ctx_of(q, SEM.binding_names(params), procedures), q), columns => R.eval_ok{True{}}), R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}, b, SV.ValidWithin(5n, q, SEM.binding_names(params), procedures), h, he => h2 =>
     rbind_k(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, SV.ctx_of(q, SEM.binding_names(params), procedures), q), columns => R.eval_ok{True{}}, b, SV.ValidWithin(5n, q, SEM.binding_names(params), procedures), h2, +x => hq => hb =>
       (he, query_sound(q, SV.ctx_of(q, SEM.binding_names(params), procedures), x, hq))))
+
+# --- The laws ------------------------------------------------------------------------------------
+
+def top_c(+q: A.CypherQuery, +ctx: SEM.SCtx, he: {SV.ends_well(q) == True{} : Bool}, r: Sigma<&1, &1, Cols(), x => {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}>) -> {Bool.pick(R.CypherEval<Bool>, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}), R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}}) == R.eval_ok{True{}} : R.CypherEval<Bool>}:
+  match r:
+    case (x, hq):
+      pick_c(Bool, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}), R.eval_error{R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}}, True{}, he,
+        rbind_c(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, ctx, q), columns => R.eval_ok{True{}}, x, True{}, hq, {==}))
+
+def L.check_complete(q, params, procedures, v):
+  match v:
+    case (he, d):
+      top_c(q, SV.ctx_of(q, SEM.binding_names(params), procedures), he, complete_5(SV.query{5n, SV.ctx_of(q, SEM.binding_names(params), procedures), q}, d)({==}))
+
+def L.reject_right(q, params, procedures, e, h, v):
+  no_err(Bool, Empty, e, True{}, Equal.trans(R.CypherEval<Bool>, R.eval_error{e}, SEM.check_query(q, params, procedures), R.eval_ok{True{}}, Equal.sym(R.CypherEval<Bool>, SEM.check_query(q, params, procedures), R.eval_error{e}, h), L.check_complete(q, params, procedures, v)))
