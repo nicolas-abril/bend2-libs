@@ -759,13 +759,47 @@ step lemmas joined by Equal.trans; pass KON's bound through Nt.lt.rw
 type's field: carry the Hb.RS reader); `KOG.1`-style names do not parse;
 a single-variable Nat case needs `1n+(+p)`; stock rchk has no TRUST.
 
-Next (S3 rest): the run-length loop from wd_clk(True, ..) on any view
-(rl_loopc with KDH per symbol: KMiss -> 287 -> i past n -> bad; a
-leading 16 puts 16s that wd_kl's code_ok rejects; repeats past
-HLIT + HDIST -> i != n -> bad; fuel), then split_lens and the lit / dist
-code_ok via KOG + SCO, ending in WDH's hypotheses (dbw, h287, r16);
-D.codes -> S.Codes. S5: Wd.run / drive / dstep to S.Inflate, then
-window_sound.
+S3 rest (xsd 13), done, on any reader view:
+- sh3 RLS: the run-length loop rl_loopc from wd_clk(True, ..) (any fuel,
+  index, prev, a view of >= 7 + wm(fuel) bits, wm(f) = 128 + 14 f: a
+  symbol is <= 7 bits by all8, its extra bits <= 7), KVD = KDH per
+  symbol: RBad (the slice is bad: a miss / 287 / a repeat past n) or ROk
+  (tokens rle, rwL(cl, ann rle), view = encA(cl, ann rle) ++ R, |R| >=
+  128, and i + |rldA(ann rle, prev)| = n exactly).
+- sh4 Y0: from sh2's DOk (which now also carries HDIST < 32, HCLEN < 16):
+  YBad or YOk with exactly wdyn's WDH hypotheses: the view in WDH's form,
+  dbw (incl. hvalid lit / dst and lueq(rld, lit ++ dst)), nl < 287, r16.
+  Path: RLS -> wdyn RLLc.eq/.n -> wko WEND -> header SPLIT -> sh2 KOG on
+  the program's own arrays (mirrored by SMN, no bound needed) -> wd_kk.
+  r16 (R16G): the loop starts at prev 16, so a leading 16 puts 16 first
+  in lit, whose all_le15 (from hvalid) refutes it.
+- sh4 S3H, the S3 summary: W.sl_head on a view of >= 3 + 71 + 7 + wm(F)
+  bits, F >= 320 (so >= 4689 bits): TBad, TSto (HSto: sh1's SST goes
+  on), TFix (HFix, the view after the three bits) or TDyn (WDH's
+  hypotheses on rview(r) = [fin, F, T] ++ ...). S5 applies WSH / WFX /
+  WDH to these.
+- Mutants (debug checker probe, sh4's own bodies via BEND_ONLY, then all
+  bodies), all strong (S3H names only sl_head and SPEC/model terms, and
+  each mutant makes it false): first repeat (wd_clk prev 16 -> 0; a
+  leading 16 then repeats 0s and can pass both checks, r16 false) fails
+  sh4 Y0b; exact end (wd_end is_eq(i, n) -> True; a loop that stops
+  early goes on) fails wko WEND; Kraft (ko_end 32768 -> 32769) fails
+  fview/wko KO.
+- Not done: D.codes -> S.Codes over a whole block (the slow token loop:
+  xsd 8's CSD per step, iterated); it belongs with S5's driver.
+Checker lessons (xsd 13): an error inside a def with hQ: p2(15n) == Q in
+scope overflows the error printer (term_snf of the context), showing an
+empty message or RangeError: a scratch checker copy whose expr_show skips
+term_snf shows the real error, and BEND_ONLY=regex (check only matching
+def keys; main-file keys have no prefix, imports are `file:Name`) probes
+one file in ~4 s; never gate with it. `match` on a case-bound field of an
+indexed type fails: flatten into constructors built by a helper matching
+a parameter. A pattern field named like an outer parameter (h2, hn)
+shadows it silently: wrong-type errors far away. Nat.sub(Nat.add(k, x),
+k) does not reduce (sub recurses on both): go through sub0. Parameters
+whose types mention a later-bound name must come after it.
+
+S5: Wd.run / drive / dstep to S.Inflate, then window_sound.
 
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
