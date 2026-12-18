@@ -63,7 +63,7 @@ DST = lambda r: LPx("f", f"F.Fl{{D.dist_symc(D.huf_rdec({BR(r)}, {HF2}, True{{}}
 GRC = CA + [("E", N), ("p", N), ("os", LU), ("pos", U), ("V", LB)]
 GRx = lambda x, V="V2": f"GR({x}, {args(CA)}, E, p, os, pos, {V})"
 GRS = lambda r, f, he, hi, hv: f"(KS{{{r}, {f}}}, ({he}, ({hi}, {hv})))"
-GRD = lambda lc, lx, V3, r, f, he, hi, hv, hV, dw: f"(KD{{{lc}, {lx}, {V3}, {r}, {f}}}, ({he}, ({hi}, ({hv}, ({hV}, {dw})))))"
+GRD = lambda lc, lx, V3, r, f, he, hi, hv, hV, hc, hl, dw: f"(KD{{{lc}, {lx}, {V3}, {r}, {f}}}, ({he}, ({hi}, ({hv}, ({hV}, ({hc}, ({hl}, {dw})))))))"
 def sig(ts):
     out = ts[-1]
     for t in reversed(ts[:-1]): out = f"Sigma<&2, &2, {t}, _ => {out}>"
@@ -82,7 +82,7 @@ def GRP(-x: D.Cd, {params(GRC)}, +k: GK) -> Data:
     case KS{{+r, +f}}:
       {sig([eq("x", CSX("r", "p"), CDT), isT("Hb.rinv(r)"), eq("Hb.rview(rs, E, r)", "V", LB)])}
     case KD{{+lc, +lx, +V3, +r, +f}}:
-      {sig([eq("x", DST("r"), CDT), isT("Hb.rinv(r)"), eq("Hb.rview(rs, E, r)", "V3", LB), eq("V", ap(b1, ap(x1, "V3")), LB), DWt("V3")])}
+      {sig([eq("x", DST("r"), CDT), isT("Hb.rinv(r)"), eq("Hb.rview(rs, E, r)", "V3", LB), eq("V", ap(b1, ap(x1, "V3")), LB), lt("U32.to_nat(lc)", "29n"), isT("Hb.live(l1, Nat.add(257n, U32.to_nat(lc)))"), DWt("V3")])}
 
 def GR(-x: D.Cd, {params(GRC)}) -> Data:
   Sigma<&2, &2, GK, k => GRP(x, {args(GRC)}, k)>
@@ -309,7 +309,7 @@ def BD.X3({params(ctxD + [("w", "WS"), ("G", LU)])}, h: {XRS("3", LEN, V3)}) -> 
         case (+q1, +r2):
           match r2:
             case (+hi, +hv3):
-              {GRD("lc", "lx", "V3", "r", "f", cong(FLT, CDT, "z => " + LPx("f", "z"), XD, FS("3", "r", "os", "pos", LEN, "p"), "q1"), "hi", "hv3", "hvb", "dw")}
+              {GRD("lc", "lx", "V3", "r", "f", cong(FLT, CDT, "z => " + LPx("f", "z"), XD, FS("3", "r", "os", "pos", LEN, "p"), "q1"), "hi", "hv3", "hvb", "hcl", "hlv", "dw")}
 
 ''')
 TEd = lambda s, hs: f"Fs.TE({SCa(2, s, hs)}, True{{}}, wlo(v), hbuf)"

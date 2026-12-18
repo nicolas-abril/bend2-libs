@@ -123,6 +123,10 @@ def PB31.c(c: Bool, +K: Nat, +e: Nat, +h2e: {lt("2n+e", "1n+K")}, +x: Nat, +hx: 
 def PB31(+e: Nat, +h2e: {lt("2n+e", "32n")}, +x: Nat, +hx: {lt("x", BD)}) -> {lt("x", "Arr.AR.P2(31n)")}:
   PB31.c(Nat.is_lt(2n+e, 31n), 31n, e, h2e, x, hx, {{==}})
 
+# the window holds the member's floor: pos >= mfl
+def MFL(+pos: U32, +os: {LU}, +Mo: {LU}, +hP: {eq("U32.to_nat(pos)", ln("os"), N)}, +hMl: {eq(ln("os"), "Nat.add(" + ln("Mo") + ", U32.to_nat(mfl))", N)}) -> {isF("Nat.is_lt(U32.to_nat(pos), U32.to_nat(mfl))")}:
+  {tr(BO, "Nat.is_lt(U32.to_nat(pos), U32.to_nat(mfl))", "Nat.is_lt(Nat.add(" + ln("Mo") + ", U32.to_nat(mfl)), U32.to_nat(mfl))", "False{}", cong(N, BO, "z => Nat.is_lt(z, U32.to_nat(mfl))", "U32.to_nat(pos)", "Nat.add(" + ln("Mo") + ", U32.to_nat(mfl))", tr(N, "U32.to_nat(pos)", ln("os"), "Nat.add(" + ln("Mo") + ", U32.to_nat(mfl))", "hP", "hMl")), "Arr.BP.lt.succ.flip(U32.to_nat(mfl), Nat.add(" + ln("Mo") + ", U32.to_nat(mfl)), Nt.le.addl(" + ln("Mo") + ", U32.to_nat(mfl)))")}
+
 ''')
 # ---------------------------------------------------------------- results
 GRt = lambda q, ts, Vb: f"F3.GR(x, {args(CA)}, E, {q}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {Vb})"
@@ -131,7 +135,7 @@ w(f'''# Results
 type LR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is Data:
   LAll{{ts: {TK}, R: {LB}, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "R"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("False{}", "ts", "R")}}}
   LEnd{{ts: {TK}, R: {LB}, hv: {eq("V", ap("St.encts(l1, l2, ts)", "R"), LB)}, hw: {isT("Hb.tsw(ts, l1, l2, os)")}, hm: {isT("Hb.tsw(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, res: {RESx("True{}", "ts", "R")}}}
-  LBad{{ts: {TK}, Vb: {LB}, q: Nat, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, w: F2.BW<l1, l2, Vb, Hb.tsa(ts, pos), mfl>, g: {GRt("q", "ts", "Vb")}}}
+  LBad{{ts: {TK}, Vb: {LB}, q: Nat, hv: {eq("V", ap("Wc.enctl(l1, l2, ts)", "Vb"), LB)}, hw: {isT("Wc.tswl(ts, l1, l2, os)")}, hm: {isT("Wc.tswl(ts, l1, l2, Mo)")}, hx: {isT("St.tsx(ts)")}, hP: {eq("U32.to_nat(Hb.tsa(ts, pos))", ln("St.tsem(ts, os)"), N)}, hO: {lt("15n+" + ln("St.tsem(ts, os)"), BD)}, hF: {isF("Nat.is_lt(U32.to_nat(Hb.tsa(ts, pos)), U32.to_nat(mfl))")}, hR: {isF("Nat.is_lt(S.blen(Vb), 176n)")}, w: F2.BW<l1, l2, Vb, Hb.tsa(ts, pos), mfl>, g: {GRt("q", "ts", "Vb")}}}
 
 ''')
 # consing a token onto a result
@@ -151,8 +155,8 @@ def {nm}(-x: D.Cd, {params(ALL + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
       LAll{{Con{{{t}, ts}}, R, {veq("Wc.enctl", "R")}, {a1}, {b1_}, {c1}, res}}
     case LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res}}:
       LEnd{{Con{{{t}, ts}}, R, {veq("St.encts", "R")}, {a2}, {b2_}, {c2_}, res}}
-    case LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +w, +g}}:
-      LBad{{Con{{{t}, ts}}, Vb, q, {veq("Wc.enctl", "Vb")}, {a1}, {b1_}, {c1}, w, g}}
+    case LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g}}:
+      LBad{{Con{{{t}, ts}}, Vb, q, {veq("Wc.enctl", "Vb")}, {a1}, {b1_}, {c1}, hPb, hOb, hFb, hRb, w, g}}
 
 ''')
 sb = "U32.to_nat(b)"
@@ -218,7 +222,7 @@ copyc = f'''      case F2.ICopy{{+lc, +lx, +dc, +dx, +V2, +hw, +hx, +hm, +hM, +h
 '''
 badc = f'''      case F2.IBad{{+w}}:
         +hb2 = HB({R1}, {ln('os')}, {BD}, hO)
-        LBad{{[], V, q, {{==}}, {{==}}, {{==}}, {{==}}, w, F3.G2(x, {args(ALL)}, q, os, pos, V, hP, hb2, W176(q, V, hR), w, h)}}
+        LBad{{[], V, q, {{==}}, {{==}}, {{==}}, {{==}}, hP, hb2, MFL(pos, os, Mo, hP, hMl), W176(q, V, hR), w, F3.G2(x, {args(ALL)}, q, os, pos, V, hP, hb2, W176(q, V, hR), w, h)}}
 '''
 w(f'''# The loop
 # --------

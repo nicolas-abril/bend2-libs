@@ -800,7 +800,7 @@ a small lemma (sf2's SUMK, U32P) so call sites match syntactically; bind
 DC's (and any case's) fields with + (case V1.DSym{+s, ..}); a
 non-+ binder of a walk-typed field overflowed term_higher.
 
-S4 (xsd 11), G2 and G3 done (sf3, sf4; gen_sf3.py / gen_sf4.py reuse
+S4 (xsd 11, xsd 14), G2, G3 and G4 done (sf3, sf4; gen_sf3.py / gen_sf4.py reuse
 gen_floop's Kind chains):
 - sf3 G2: from floop's STT at 1 + p with a view V of >= 176 bits and
   sf2's BW, the loop's result is GR(x, .., p, os, pos, V) = KS{r, f}:
@@ -826,18 +826,36 @@ gen_floop's Kind chains):
   checks); 2^17 -> 2^18 is rejected first by fsym (imported before sf3).
   All three only as stack overflows (closed numerals compared, 2^24 vs
   2^25 expanded): weak.
-- Next (G4): add |Vb| >= 176 to LBad (G2 has it), take xsd 8's CSD and
-  DSD as parameters at the slow exit; CBad / DBad give D.bad(..) (then
-  fl_loop on it); refute CLit / CEob / CCopy against each BW case and DOk
-  against DW by code uniqueness (su1 sym.core / same.k, sv1 gp against a
-  live code's prefix, DFar's floor False against the copy's check). CSD
-  also needs e >= 15, 3 + e < 32, |os| < Bd(e), at >= mfl.
+- G4 done (xsd 14): sf4's LBad now also carries pos = |os|, the room
+  15 + |os| < Bd(e), at >= mfl (MFL, from hMl) and |Vb| >= 176; sf3's KD
+  carries lc < 29 and live(l1, 257 + lc). sf5 (gen_sf5.py): at LBad, sv6's
+  CSD (KS) / DSD (KD, |V3| >= 156 by L156: a length's code <= 15 bits,
+  its extra <= 5) are imported and applied; CBad / DBad give D.bad(..)
+  and fl_loop leaves it as it is (FLB); CLit / CEob / CCopy are refuted
+  against each BW case (RLB, REB, RCB) and DOk against DW (DWX) by code
+  uniqueness: BNo / DNo by NOGP (a live code's prefix walks to its hcode,
+  which is below Wd: sv1's GP15 contradicts), BBig / DBig / B284 / BDst
+  / DFar by su1's sym.core (same symbol, same rest), then the bound
+  (286 / 30), the extra (BINJ: 5 bits of 31 vs hx) or the floor compare
+  (DFar's False vs the copy's hmb). G4F (S4's export): F.codes(k, ..) on
+  any view (as sf4's G4E), given 3 + e < 32 and e >= 15, gives FR = FAll
+  | FEnd (tokens + floop's RES) | FBad (tokens, then x = D.bad(..) at
+  tsem(ts, os), tsa(ts, pos)). window_sound needs no new hypothesis: the
+  window drive's output is Array.new(U32, 18n, 0) (e = 18), the room is
+  its out_lim bound, at >= mfl its hMl.
+- Mutants after G4 (fast.bend; see xstate "## xsd 14" for the runs):
+  readable through a checker copy whose error printer does not normalise
+  (expr_show without term_snf) and a body filter (BEND_ONLY=regex: only
+  imported defs whose key matches get their bodies checked), so the
+  soundness files are probed without fsym / floop breaking first.
 Checker lessons from sf3/sf4: the stock checker has no TRUST (TRUST=1 is
 ignored; imports are always checked). A type error whose context holds
 big terms shows only as a RangeError in term_higher (the error printer):
 a copy of tools/rchk.ts with BUN_JSC_maxPerThreadStackUsage=500000000
-prints the real message (a Bun segfault instead means a genuinely deep
-recursion). Every such error so far was a name clash: a case binder or a
+prints the real message only when the overflow is shallow (xsd 14: on
+the 2^24 mutant it still overflows; with ulimit -s raised, Bun
+segfaults). What works: a checker copy whose expr_show skips term_snf
+(the overflow is the printer normalising closed numerals, e.g. 16777216). Every such error so far was a name clash: a case binder or a
 + let silently shadows a parameter of the same name (hl, hn, h2 of floop's
 ALL; s, hv, hc of a kind's context), and an alias missing from the
 imports (T for htab) also showed as an overflow: scan generated files for
