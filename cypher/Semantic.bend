@@ -840,13 +840,13 @@ def bind_node(
     case Some{t}:
       match mode:
         case smode_match{}:
-          bind_existing(Bool.and(ST.tag_in(t, [0, 1, 8]), Bool.not(ST.st_is_value(t))), scope)
+          bind_existing(ST.holds_node(t), scope)
         case smode_create{}:
           Bool.pick(
             R.CypherEval<List<&2, ST.SVar>>,
             Bool.or(decorated, single),
             R.eval_error{serr("VariableAlreadyBound")},
-            bind_existing(Bool.and(ST.tag_in(t, [0, 1, 8]), Bool.not(ST.st_is_value(t))), scope)
+            bind_existing(ST.holds_node(t), scope)
           )
 
 def bind_rel(
@@ -866,12 +866,12 @@ def bind_rel(
           Bool.pick(
             R.CypherEval<List<&2, ST.SVar>>,
             varlen,
-            bind_existing(ST.tag_in(t, [0, 1, 6]), scope),
+            bind_existing(ST.holds_rels(t), scope),
             Bool.pick(
               R.CypherEval<List<&2, ST.SVar>>,
-              Bool.and(local, ST.tag_in(t, [9])),
+              local,
               R.eval_error{serr("RelationshipUniquenessViolation")},
-              bind_existing(Bool.and(ST.tag_in(t, [0, 1, 9]), Bool.not(ST.st_is_value(t))), scope)
+              bind_existing(ST.holds_rel(t), scope)
             )
           )
         case smode_create{}:
@@ -990,7 +990,7 @@ def merge_action_exprs(actions: List<&2, A.CypherMergeAction>) -> List<&2, A.Cyp
       List.append(&2, A.CypherExpr, set_item_exprs(items), merge_action_exprs(rest))
 
 def delete_type(+t: ST.SType) -> R.CypherEval<ST.SType>:
-  Bool.pick(R.CypherEval<ST.SType>, ST.tag_in(t, [2, 3, 4, 5, 7]), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{t})
+  Bool.pick(R.CypherEval<ST.SType>, ST.deletable(t), R.eval_ok{t}, R.eval_error{serr("InvalidArgumentType")})
 
 def delete_check(+scope: List<&2, ST.SVar>, exprs: List<&2, A.CypherExpr>) -> R.CypherEval<ST.SType>:
   match exprs:
@@ -1723,8 +1723,9 @@ def sq_branch(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.C
   match query:
     case A.query_single{clauses, projection}:
       sq_single(~hook, ctx, clauses, projection)
+    # (no parse gives a UNION inside a UNION)
     case A.query_union{_, _}:
-      R.eval_ok{None{}}
+      R.eval_error{serr("InvalidClauseComposition")}
 
 def sq_union(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +previous: Maybe<&2, List<&2, String>>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   match branches:
@@ -1831,15 +1832,32 @@ def sub_branch(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.
         sq_clauses(~hook, clauses, sq_all{}, ctx, Bool.pick(List<&2, ST.SVar>, A.clauses_lead_with_with(clauses), outer, Nil{})),
         scope => sub_branch_post(scope, projection)
       )
+    # (no parse gives a UNION inside a UNION)
     case A.query_union{_, _}:
-      R.eval_ok{None{}}
+      R.eval_error{serr("InvalidClauseComposition")}
 
-def maybe_post_is_none(+first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>) -> Bool:
+# the subquery's columns are its first branch's
+def sub_keep(first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, +post: Maybe<&2, List<&2, ST.SVar>>) -> Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>:
+  match first:
+    case None{}:
+      Some{post}
+    case Some{f}:
+      Some{f}
+
+# two branches' columns agree (Union1 [5], Union2 [5])
+def sub_same(+a: Maybe<&2, List<&2, ST.SVar>>, +b: Maybe<&2, List<&2, ST.SVar>>) -> Bool:
+  match a b:
+    case Some{x} Some{y}:
+      strings_eq(scope_names(x), scope_names(y))
+    case _ _:
+      True{}
+
+def sub_agrees(first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, +post: Maybe<&2, List<&2, ST.SVar>>) -> Bool:
   match first:
     case None{}:
       True{}
-    case Some{_}:
-      False{}
+    case Some{f}:
+      sub_same(f, post)
 
 def sub_branches(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +outer: List<&2, ST.SVar>, +first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>) -> R.CypherEval<List<&2, ST.SVar>>:
   match branches:
@@ -1854,7 +1872,12 @@ def sub_branches(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> 
         Maybe<&2, List<&2, ST.SVar>>,
         List<&2, ST.SVar>,
         sub_branch(~hook, ctx, outer, branch),
-        +post => sub_branches(~hook, rest, ctx, outer, Bool.pick(Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, maybe_post_is_none(first), Some{post}, first))
+        +post => Bool.pick(
+          R.CypherEval<List<&2, ST.SVar>>,
+          sub_agrees(first, post),
+          sub_branches(~hook, rest, ctx, outer, sub_keep(first, post)),
+          R.eval_error{serr("DifferentColumnsInUnion")}
+        )
       )
 
 def sub_check_query(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, +ctx: SCtx, +outer: List<&2, ST.SVar>, parsed: Maybe<&2, A.CypherQuery>) -> R.CypherEval<List<&2, ST.SVar>>:
@@ -1866,8 +1889,9 @@ def sub_check_query(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> 
     case Some{A.query_union{branches, _}}:
       sub_branches(~hook, branches, ctx, outer, None{})
 
+# deeper than the evaluator runs subqueries (QueryEval.subquery_hook_0): refused
 def sem_sub_0(ctx: SCtx, scope: List<&2, ST.SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, ST.SVar>>:
-  R.eval_ok{scope}
+  R.eval_error{serr("SubqueryNestedTooDeep")}
 
 def sem_sub_1(ctx: SCtx, scope: List<&2, ST.SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, ST.SVar>>:
   sub_check_query(~sem_sub_0, ctx, scope, sub_parse(tokens))

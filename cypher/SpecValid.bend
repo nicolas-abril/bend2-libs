@@ -35,43 +35,6 @@ def Scope() -> Data:
 def Exprs() -> Data:
   List<&2, A.CypherExpr>
 
-# --- What a name already bound may be matched as ----------------------------------
-
-# A name bound to a value of type t may stand for a node in a pattern only if
-# t may be a node: not a value (Match1 [11]: true, 123, 'foo', [], {x: 1}; a
-# property's value is none either), a list (Match3 [30]), a relationship
-# (Match2 [9]) or a path (Match1 [8]).
-def holds_node(t: ST.SType) -> Bool:
-  match t:
-    case ST.st_any{}: True{}
-    case ST.st_null{}: True{}
-    case ST.st_node{}: True{}
-    case _: False{}
-
-# ... for a relationship (Match2 [13], Match1 [7], Match1 [10])
-def holds_rel(t: ST.SType) -> Bool:
-  match t:
-    case ST.st_any{}: True{}
-    case ST.st_null{}: True{}
-    case ST.st_rel{}: True{}
-    case _: False{}
-
-# ... for a variable-length relationship, a list of relationships: a list
-# whose elements may be relationships (Match1 [9]: a node cannot)
-def holds_rels(t: ST.SType) -> Bool:
-  match t:
-    case ST.st_any{}: True{}
-    case ST.st_null{}: True{}
-    case ST.st_list{e}: holds_rel(e)
-    case _: False{}
-
-def is_in(+x: String, names: List<&2, String>) -> Bool:
-  match names:
-    case Nil{}:
-      False{}
-    case y <> rest:
-      Bool.or(String.eq(y, x), is_in(x, rest))
-
 # --- Relationships an update creates ---------------------------------------------
 
 def has_one_type(kinds: List<&2, String>) -> Bool:
@@ -100,17 +63,6 @@ def creatable(+directed: Bool, rels: List<&2, A.CypherRelationshipPattern>) -> B
       True{}
     case A.cypher_relationship_pattern{d, _, kinds, range, _, _} <> rest:
       Bool.and(has_one_type(kinds), Bool.and(Bool.or(Bool.not(directed), has_direction(d)), Bool.and(Bool.not(has_length(range)), creatable(directed, rest))))
-
-# DELETE takes nodes, relationships, paths (and lists of them, or null): a
-# Boolean, number, string or map is refused (Delete5 [9])
-def deletable(t: ST.SType) -> Bool:
-  match t:
-    case ST.st_bool{}: False{}
-    case ST.st_int{}: False{}
-    case ST.st_float{}: False{}
-    case ST.st_string{}: False{}
-    case ST.st_map{}: False{}
-    case _: True{}
 
 # an optional WHERE: its condition is a truth, where no aggregation may stand
 # (MatchWhere1 [15])
@@ -242,29 +194,6 @@ def branches_of(q: A.CypherQuery) -> List<&2, A.CypherQuery>:
 def start(cs: List<&2, A.CypherQueryClause>, +outer: Scope()) -> Scope():
   Bool.pick(Scope(), A.clauses_lead_with_with(cs), outer, Nil{})
 
-# the subquery's columns are its first branch's
-def keep(first: Maybe<&2, Maybe<&2, Scope()>>, +post: Maybe<&2, Scope()>) -> Maybe<&2, Maybe<&2, Scope()>>:
-  match first:
-    case None{}:
-      Some{post}
-    case Some{f}:
-      Some{f}
-
-# two branches' columns agree (Union1 [5], Union2 [5])
-def same_columns(+a: Maybe<&2, Scope()>, +b: Maybe<&2, Scope()>) -> Bool:
-  match a b:
-    case Some{x} Some{y}:
-      SEM.strings_eq(SEM.scope_names(x), SEM.scope_names(y))
-    case _ _:
-      True{}
-
-def agrees(first: Maybe<&2, Maybe<&2, Scope()>>, +post: Maybe<&2, Scope()>) -> Bool:
-  match first:
-    case None{}:
-      True{}
-    case Some{f}:
-      same_columns(f, post)
-
 # --- Queries --------------------------------------------------------------------------------
 
 def columns_of(star: Bool, +post: Scope()) -> Maybe<&2, List<&2, String>>:
@@ -321,7 +250,7 @@ type Rule<-j: Judgment> is Data:
   NodeMatched{
     -s: Scope(), -x: String, -d: Bool, -one: Bool, -t: ST.SType, -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(),
     h: {ST.scope_get(x, s) == Some{t} : Maybe<&2, ST.SType>},
-    hk: {holds_node(t) == True{} : Bool},
+    hk: {ST.holds_node(t) == True{} : Bool},
     e: Rule<binds{s, SEM.smode_match{}, rest, l, out}>,
     of: {j == binds{s, SEM.smode_match{}, SEM.sb_node{x, d, one} <> rest, l, out} : Judgment},
   }
@@ -332,7 +261,7 @@ type Rule<-j: Judgment> is Data:
     -s: Scope(), -x: String, -d: Bool, -one: Bool, -t: ST.SType, -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(),
     h: {ST.scope_get(x, s) == Some{t} : Maybe<&2, ST.SType>},
     hd: {Bool.or(d, one) == False{} : Bool},
-    hk: {holds_node(t) == True{} : Bool},
+    hk: {ST.holds_node(t) == True{} : Bool},
     e: Rule<binds{s, SEM.smode_create{}, rest, l, out}>,
     of: {j == binds{s, SEM.smode_create{}, SEM.sb_node{x, d, one} <> rest, l, out} : Judgment},
   }
@@ -347,8 +276,8 @@ type Rule<-j: Judgment> is Data:
   RelMatched{
     -s: Scope(), -x: String, -t: ST.SType, -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(),
     h: {ST.scope_get(x, s) == Some{t} : Maybe<&2, ST.SType>},
-    hl: {is_in(x, l) == False{} : Bool},
-    hk: {holds_rel(t) == True{} : Bool},
+    hl: {List.contains(~String, ~String.eq, l, x) == False{} : Bool},
+    hk: {ST.holds_rel(t) == True{} : Bool},
     e: Rule<binds{s, SEM.smode_match{}, rest, x <> l, out}>,
     of: {j == binds{s, SEM.smode_match{}, SEM.sb_rel{x, False{}} <> rest, l, out} : Judgment},
   }
@@ -356,7 +285,7 @@ type Rule<-j: Judgment> is Data:
   RelsMatched{
     -s: Scope(), -x: String, -t: ST.SType, -rest: List<&2, SEM.SBind>, -l: List<&2, String>, -out: Scope(),
     h: {ST.scope_get(x, s) == Some{t} : Maybe<&2, ST.SType>},
-    hk: {holds_rels(t) == True{} : Bool},
+    hk: {ST.holds_rels(t) == True{} : Bool},
     e: Rule<binds{s, SEM.smode_match{}, rest, x <> l, out}>,
     of: {j == binds{s, SEM.smode_match{}, SEM.sb_rel{x, True{}} <> rest, l, out} : Judgment},
   }
@@ -377,7 +306,7 @@ type Rule<-j: Judgment> is Data:
   DeleteOne{
     -s: Scope(), -e: A.CypherExpr, -es: Exprs(), -t: ST.SType,
     e1: S.HasType(s, ST.sagg_forbidden{}, e, t),
-    h: {deletable(t) == True{} : Bool},
+    h: {ST.deletable(t) == True{} : Bool},
     e2: Rule<deletes{s, es}>,
     of: {j == deletes{s, e <> es} : Judgment},
   }
@@ -614,8 +543,8 @@ type Rule<-j: Judgment> is Data:
   BranchesMore{
     -n: Nat, -ctx: SEM.SCtx, -outer: Scope(), -q: A.CypherQuery, -qs: List<&2, A.CypherQuery>, -first: Maybe<&2, Maybe<&2, Scope()>>, -post: Maybe<&2, Scope()>, -out: Scope(),
     e1: Rule<branch{n, ctx, outer, q, post}>,
-    h: {agrees(first, post) == True{} : Bool},
-    e2: Rule<branches{n, ctx, outer, qs, keep(first, post), out}>,
+    h: {SEM.sub_agrees(first, post) == True{} : Bool},
+    e2: Rule<branches{n, ctx, outer, qs, SEM.sub_keep(first, post), out}>,
     of: {j == branches{n, ctx, outer, q <> qs, first, out} : Judgment},
   }
 
