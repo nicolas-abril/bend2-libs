@@ -13,28 +13,29 @@ import ./SpecChecks.bend as K
 import ./SpecBind.bend as N
 import ./SpecSteps.bend as T
 import ./SpecHits.bend as H
+import ./SpecLaws.bend as SL
 
 def PL() -> Data:
   List<&2, PE.CypherPatternCheck>
 
 # --- The conditions are plain -----------------------------------------------------------------------
 
-def entries_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +rest: PL(), +hp: {PE.maybe_has_pattern(Some{A.expr_map{items}}) == False{} : Bool}, +hr: {S.random(Some{A.expr_map{items}}) == False{} : Bool}, +pr: K.Plains(rest)) -> K.Plains(PE.entry_checks(over, x, items, rest)):
+def entries_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +items: List<&2, A.CypherMapEntryExpr>, +rest: PL(), +hp: {PE.maybe_has_pattern(Some{A.expr_map{items}}) == False{} : Bool}, +pr: K.NoPats(rest)) -> K.NoPats(PE.entry_checks(over, x, items, rest)):
   match items:
     case Nil{}:
       pr
     case A.cypher_map_entry_expr{+k, +e} <> +more:
       B.both{
-        B.both{B.or_fl(PE.maybe_has_pattern(Some{e}), PE.maybe_has_pattern(Some{A.expr_map{more}}), hp), B.or_fl(S.random(Some{e}), S.random(Some{A.expr_map{more}}), hr)},
-        entries_plain(over, x, more, rest, B.or_fr(PE.maybe_has_pattern(Some{e}), PE.maybe_has_pattern(Some{A.expr_map{more}}), hp), B.or_fr(S.random(Some{e}), S.random(Some{A.expr_map{more}}), hr), pr)
+        B.or_fl(PE.maybe_has_pattern(Some{e}), PE.maybe_has_pattern(Some{A.expr_map{more}}), hp),
+        entries_plain(over, x, more, rest, B.or_fr(PE.maybe_has_pattern(Some{e}), PE.maybe_has_pattern(Some{A.expr_map{more}}), hp), pr)
       }
 
-def where_plain(+over: Maybe<&2, R.CypherBinding>, +w: Maybe<&2, A.CypherExpr>, +hp: {PE.maybe_has_pattern(w) == False{} : Bool}, +hr: {S.random(w) == False{} : Bool}) -> K.Plains(PE.where_checks(over, w)):
+def where_plain(+over: Maybe<&2, R.CypherBinding>, +w: Maybe<&2, A.CypherExpr>, +hp: {PE.maybe_has_pattern(w) == False{} : Bool}) -> K.NoPats(PE.where_checks(over, w)):
   match w:
     case None{}:
       Unit{}
     case Some{e}:
-      B.both{B.both{hp, hr}, Unit{}}
+      B.both{hp, Unit{}}
 
 def props_plain.s(+e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +eq: {e == A.expr_map{items} : A.CypherExpr}, +hs: {PE.properties_supported(Some{e}) == True{} : Bool}) -> {PE.properties_supported(Some{A.expr_map{items}}) == True{} : Bool}:
   %eq : {PE.properties_supported(Some{_}) == True{} : Bool}
@@ -43,56 +44,53 @@ def props_plain.s(+e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +eq:
 def props_plain.hp(+e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +eq: {e == A.expr_map{items} : A.CypherExpr}, +hs: {PE.properties_supported(Some{e}) == True{} : Bool}) -> {PE.maybe_has_pattern(Some{A.expr_map{items}}) == False{} : Bool}:
   B.not_t(PE.maybe_has_pattern(Some{A.expr_map{items}}), props_plain.s(e, items, eq, hs))
 
-def props_plain.hr(+e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +eq: {e == A.expr_map{items} : A.CypherExpr}, +hr: {S.random(Some{e}) == False{} : Bool}) -> {S.random(Some{A.expr_map{items}}) == False{} : Bool}:
-  %eq : {S.random(Some{_}) == False{} : Bool}
-  hr
-
-def props_plain.go(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +eq: {e == A.expr_map{items} : A.CypherExpr}, +h: K.Plains(PE.entry_checks(over, x, items, PE.where_checks(over, w)))) -> K.Plains(PE.entity_checks(over, x, Some{e}, w)):
-  %Equal.sym(A.CypherExpr, e, A.expr_map{items}, eq) : K.Plains(PE.entity_checks(over, x, Some{_}, w))
+def props_plain.go(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +items: List<&2, A.CypherMapEntryExpr>, +w: Maybe<&2, A.CypherExpr>, +eq: {e == A.expr_map{items} : A.CypherExpr}, +h: K.NoPats(PE.entry_checks(over, x, items, PE.where_checks(over, w)))) -> K.NoPats(PE.entity_checks(over, x, Some{e}, w)):
+  %Equal.sym(A.CypherExpr, e, A.expr_map{items}, eq) : K.NoPats(PE.entity_checks(over, x, Some{_}, w))
   h
 
-def props_plain.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +hs: {PE.properties_supported(Some{e}) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +hr: {S.random(Some{e}) == False{} : Bool}, +hrw: {S.random(w) == False{} : Bool}, +m: C.MapIs<e>) -> K.Plains(PE.entity_checks(over, x, Some{e}, w)):
+def props_plain.map(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +e: A.CypherExpr, +w: Maybe<&2, A.CypherExpr>, +hs: {PE.properties_supported(Some{e}) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +m: C.MapIs<e>) -> K.NoPats(PE.entity_checks(over, x, Some{e}, w)):
   match m:
     case C.is_map{items, eq}:
-      props_plain.go(over, x, e, items, w, eq, entries_plain(over, x, items, PE.where_checks(over, w), props_plain.hp(e, items, eq, hs), props_plain.hr(e, items, eq, hr), where_plain(over, w, hw, hrw)))
+      props_plain.go(over, x, e, items, w, eq, entries_plain(over, x, items, PE.where_checks(over, w), props_plain.hp(e, items, eq, hs), where_plain(over, w, hw)))
 
-def ent_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}, +hr: {S.random(props) == False{} : Bool}, +hrw: {S.random(w) == False{} : Bool}) -> K.Plains(PE.entity_checks(over, x, props, w)):
+def ent_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +hs: {PE.properties_supported(props) == True{} : Bool}, +hw: {PE.maybe_has_pattern(w) == False{} : Bool}) -> K.NoPats(PE.entity_checks(over, x, props, w)):
   match props:
     case None{}:
-      where_plain(over, w, hw, hrw)
+      where_plain(over, w, hw)
     case Some{+e}:
-      props_plain.map(over, x, e, w, hs, hw, hr, hrw, C.map_is(e, hs))
+      props_plain.map(over, x, e, w, hs, hw, C.map_is(e, hs))
 
-def node_plain(+chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hs: {PE.node_supported(chi) == True{} : Bool}, +hr: {S.node_random(chi) == False{} : Bool}) -> K.Plains(T.node_checks(chi, n)):
+def node_plain(+chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hs: {PE.node_supported(chi) == True{} : Bool}, +hn: SL.NodeOf(chi, its), +its: List<&2, PE.CypherMatchItem>) -> K.Plains(T.node_checks(chi, n), its):
   match chi:
-    case A.cypher_node_pattern{_, _, +props, +w}:
-      ent_plain(None{}, A.cypher_node{n}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), B.or_fl(S.random(props), S.random(w), hr), B.or_fr(S.random(props), S.random(w), hr))
+    case A.cypher_node_pattern{+name, +labels, +props, +w}:
+      K.plains_of(~SL.node_tests(A.cypher_node_pattern{name, labels, props, w}, n), ~its, ~(+c => +m => SL.node_test{A.cypher_node_pattern{name, labels, props, w}, n, hn, m}), T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n), ent_plain(None{}, A.cypher_node{n}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n)))
 
-def rel_plain(+rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hr: {S.rel_random(rho) == False{} : Bool}) -> K.Plains(T.rel_checks(rho, rel)):
+def rel_plain(+rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hn: SL.RelOf(rho, its), +its: List<&2, PE.CypherMatchItem>) -> K.Plains(T.rel_checks(rho, rel), its):
   match rho:
-    case A.cypher_relationship_pattern{_, +name, _, _, +props, +w}:
-      ent_plain(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs)), B.or_fl(S.random(props), S.random(w), hr), B.or_fr(S.random(props), S.random(w), hr))
+    case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
+      K.plains_of(~SL.rel_tests(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ~its, ~(+c => +m => SL.rel_test{A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel, hn, m}), T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ent_plain(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel)))
 
 # --- Items ---------------------------------------------------------------------------------------------
 
-# the item's conditions are plain: none holds a pattern or calls rand()
-def ItemOk(+item: PE.CypherMatchItem) -> Data:
+# the item's conditions hold no pattern, and its node and relationship
+# patterns are those of the items its
+def ItemOk(+item: PE.CypherMatchItem, +its: List<&2, PE.CypherMatchItem>) -> Data:
   match item:
     case PE.item_node{chi}:
-      B.And<{PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}>
+      B.And<{PE.node_supported(chi) == True{} : Bool}, SL.NodeOf(chi, its)>
     case PE.item_relationship{rho, chi}:
-      B.And<B.And<{PE.relationship_supported(rho) == True{} : Bool}, {S.rel_random(rho) == False{} : Bool}>, B.And<{PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}>>
+      B.And<B.And<{PE.relationship_supported(rho) == True{} : Bool}, SL.RelOf(rho, its)>, B.And<{PE.node_supported(chi) == True{} : Bool}, SL.NodeOf(chi, its)>>
     case PE.item_walk{rho, chi}:
-      B.And<B.And<{PE.relationship_supported(rho) == True{} : Bool}, {S.rel_random(rho) == False{} : Bool}>, B.And<{PE.node_supported(chi) == True{} : Bool}, {S.node_random(chi) == False{} : Bool}>>
+      B.And<B.And<{PE.relationship_supported(rho) == True{} : Bool}, SL.RelOf(rho, its)>, B.And<{PE.node_supported(chi) == True{} : Bool}, SL.NodeOf(chi, its)>>
     case PE.item_end{_}:
       Unit
 
-def ItemsOk(+items: List<&2, PE.CypherMatchItem>) -> Data:
+def ItemsOk(+items: List<&2, PE.CypherMatchItem>, +its: List<&2, PE.CypherMatchItem>) -> Data:
   match items:
     case Nil{}:
       Unit
     case item <> rest:
-      B.And<ItemOk(item), ItemsOk(rest)>
+      B.And<ItemOk(item, its), ItemsOk(rest, its)>
 
 # the names the items give values
 def items_names(+items: List<&2, PE.CypherMatchItem>) -> List<&2, String>:
