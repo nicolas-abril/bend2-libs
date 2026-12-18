@@ -530,11 +530,22 @@ def ends_in(rels: List<&2, A.CypherRelationshipValue>, +nodes: List<&2, String>)
     case +r <> rest:
       Bool.and(Bool.and(has_label(rel_from(r), nodes), has_label(rel_to(r), nodes)), ends_in(rest, nodes))
 
-# a graph: no id twice among nodes, nor among relationships, and every
-# relationship's ends are nodes of it
+# no id is a deleted entity's: DELETE takes an entity out of the graph, and
+# marks it (its id prefixed by "deleted:") only in the rows that still hold it
+# (BasicUpdateEval.mark_deleted_value), where reading it fails (Return2 [15])
+def live(ids: List<&2, String>) -> Bool:
+  match ids:
+    case Nil{}:
+      True{}
+    case i <> rest:
+      Bool.and(Bool.not(String.starts_with(i, "deleted:")), live(rest))
+
+# a graph: no id twice among nodes, nor among relationships, every
+# relationship's ends are nodes of it, and no entity of it is a deleted one
 def graph_ok(+db: R.CypherDatabase) -> Bool:
   +ns = nodes_ids(nodes_of(db))
-  Bool.and(Bool.and(distinct(ns), distinct(rels_ids(rels_of(db)))), ends_in(rels_of(db), ns))
+  +rs = rels_ids(rels_of(db))
+  Bool.and(Bool.and(Bool.and(distinct(ns), distinct(rs)), ends_in(rels_of(db), ns)), Bool.and(live(ns), live(rs)))
 
 # every node and relationship in a value, or in the lists and paths it is made
 # of, is the graph's, as the graph has it now
