@@ -801,6 +801,51 @@ whose types mention a later-bound name must come after it.
 
 S5: Wd.run / drive / dstep to S.Inflate, then window_sound.
 
+S5 (xsd 15), done: sw1 INFP, the last step: the first n bytes of z hold
+a well-formed non-empty model stream with stored paddings ps (encp,
+padsok: SPEC's Stored allows any pad bits, cr7's infl only zeros), then
+Pd (< 8 bits): S.Inflate<z, out, drop(n, z)> (cr5's sto.mk with any pad
+p of length pad, cr7's blk.mk / blks.mk over encp). Not needed: the
+slow token loop (D.codes): Wd.run's slices always run fast.bend
+(slice(True{}, ..)), whose slow exits sf5's G4F already covers.
+
+S5 BLOCKED (xsd 15): the inversion lemmas cannot be applied near the
+end of the input. Every one of them (sh1 SST, sh4 S3H, sf5 G4F, sv6) is
+stated on a view rview(rs, E, r) with E < Bd(d) (the window array's
+bytes, no wrap) and needs a long view: S3H 4689 bits (587 bytes) for any
+block header, G4F 128 + 48k bits for a slice of k symbols. The drive
+guarantees only 17 zero bytes past the input in the array (dw_fill
+fills to cin - 17; inputs_ok's whole-input mode asks n + 17 <= 2^(d+2)),
+while at the input's end (eof) a header runs whenever the reader is at
+most 8 bytes past it (avail's budget av + 64 >= 1) and a Huffman slice
+takes k = (av + 48) / 6 symbols. So: any header within ~570 bytes of
+the array's end (in whole-input mode with a small d, even the first
+one), and the last Huffman slices (64 > 17 bytes), have views too short
+for the lemmas. The decoder is still sound there (the slow reader,
+D.br_ready, reads zeros past n; the fast loop reads whole words with no
+n check, so past the array it reads wrapped bytes, but only as
+look-ahead: a stream whose consumed bits reach past z ends with
+at > |z|, which xsd 10's end check rejects), but the proof has no lemma
+for it. Two ways on:
+- program (owner call): more zero slack past the input, >= 596 bytes
+  (header at p <= n + 8 needs 587 bytes of view; Huffman needs 64), e.g.
+  dw_fill's and run's cin - 17 and inputs_ok's n + 17 -> 1041; the
+  lemmas then apply as they are. window_complete's text is unchanged but
+  its inputs_ok is stronger; wend / wfill / wtop* / wdv follow the
+  constant.
+- proof only: (1) the slow reader's lemmas (reader.bend ready.ok and the
+  header chain sh1-sh4, sv4/sv6's KDH/VDH) with E < 2^31 in place of
+  E < Bd(d) (the dead-byte case never reads the array, the live one has
+  P < n < Bd(d)); (2) the fast loop's word reads past the array modelled
+  as the array's bytes wrapped (a cyclic Sp), so G4F holds on views past
+  Bd(d) (sf1-sf5 and the fsym / floop reader facts they rest on).
+  Several rounds.
+The rest of S5 (per-slice backward steps from S3H / SST / G4F and the
+completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
+the drive by induction backwards from the done state, with the forward
+state facts of GI; the end: view = Pd ++ z's bits from at, at <= |z|,
+into INFP) waits for that choice.
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
