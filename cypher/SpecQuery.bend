@@ -15,6 +15,7 @@ import ./Ast.bend as A
 import ./Runtime.bend as R
 import ./Outcome.bend as O
 import ./Formal.bend as F
+import ./ExprEval.bend as E
 import ./Spec.bend as S
 import ./ProcedureEval.bend as PR
 import ./QueryEval.bend as QE
@@ -768,12 +769,629 @@ def Plain(+distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Ma
         Either<&1, &1, Either<&1, &1, CountFails(db, p, skip, c), CountFails(db, p, limit, c)>,
           Sigma<&1, &1, List<&2, Projected>, +b => Built(items, db, p, rows, b) & Sigma<&1, &1, Projected, +x => S.In(Projected, x, b) & Either<&1, &1, SortFails(order, db, p, env_of(x), c), WhereFails(where_expr, db, p, env_of(x), c)>>>>>
 
-# With aggregation: the rows grouped by the values of the items that hold no
-# aggregation, one row for each group (one row for no group where no item is a
-# key), the aggregations over the group's rows (openCypher 9, "Aggregating
-# functions"; Francis et al. 6.2, the grouping operator). Not written yet.
-def Grouped(distinct: Bool, items: List<&2, A.CypherReturnItem>, where_expr: Maybe<&2, A.CypherExpr>, order: List<&2, A.CypherSortItem>, skip: Maybe<&2, A.CypherExpr>, limit: Maybe<&2, A.CypherExpr>, db: R.CypherDatabase, p: S.Row(), rows: Rows(), out: PStep) -> Type:
-  ?TODO
+# --- With aggregation ----------------------------------------------------------------
+# CIP2021-07-07 ("Grouping key and aggregation expressions"): an item holding
+# no aggregating function is a grouping key; one that holds some, agg(preEx),
+# is an aggregate. The incoming rows are split into groups, one for each class
+# of rows whose keys are equivalent (openCypher 9, "Aggregation": "keys are
+# compared using equivalence"); with no key, all the rows are one group, even
+# none (RETURN count(*) over no rows gives 0). Each group gives one row: a key
+# has its value in a row of the group; an aggregate's value is its expression
+# with each agg(preEx) replaced by agg over the group's values of preEx (the
+# rewrite PRE_PROJ, AGGR, POST_PROJ of the CIP), read in a row of the group (the
+# CIP's syntax restriction makes the rest constant on the group). ORDER BY
+# reads its keys the same way, so ORDER BY avg(x) + 1 sorts by the group's
+# average (TCK ReturnOrderBy6). DISTINCT, SKIP, LIMIT and WITH's WHERE then act
+# as without aggregation.
+#
+# An aggregation over the group (openCypher 9, "Aggregation"): the candidate
+# values are preEx in each row of the group; the aggregated values are those
+# that are not null, with DISTINCT one of each class of equivalent ones. Then:
+# count: how many (count(*): how many rows); collect: the list of them, in any
+# order; min and max: the least and greatest by orderability (CIP2016-06-14;
+# TCK Aggregation2: max of 1, 'a', [1, 2], 0.2, 'b' is 1); sum: their sum,
+# added in any order (floats differ by the order), 0 for none; avg: the sum
+# as a float, added in any order, divided by how many, null for none. sum and
+# avg of values that are not all numbers fail (TypeError), except durations,
+# whose sum and avg are not written here (as stDev, stDevP, percentileDisc and
+# percentileCont): any value is right for them.
+
+def is_agg(+name: String) -> Bool:
+  E.is_aggregate(String.to_lower(name))
+
+def app_x(xs: List<&2, A.CypherExpr>, ys: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  List.append(&2, A.CypherExpr, xs, ys)
+
+# the aggregating calls of an expression, left to right
+def aggs_in(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match m:
+    case None{}:
+      Nil{}
+    case Some{e}:
+      match e:
+        case A.expr_count_star{}:
+          [A.expr_count_star{}]
+        case A.expr_property{base, _}:
+          aggs_in(Some{base})
+        case A.expr_label_test{base, _}:
+          aggs_in(Some{base})
+        case A.expr_index{base, index}:
+          app_x(aggs_in(Some{base}), aggs_in(Some{index}))
+        case A.expr_slice{base, start, end, step}:
+          app_x(aggs_in(Some{base}), app_x(aggs_in(start), app_x(aggs_in(end), aggs_in(step))))
+        case A.expr_unary{_, arg}:
+          aggs_in(Some{arg})
+        case A.expr_binary{_, left, right}:
+          app_x(aggs_in(Some{left}), aggs_in(Some{right}))
+        case A.expr_function{+name, Nil{}, +distinct}:
+          Bool.pick(List<&2, A.CypherExpr>, is_agg(name), [A.expr_function{name, Nil{}, distinct}], Nil{})
+        case A.expr_function{+name, +arg <> +rest, +distinct}:
+          Bool.pick(List<&2, A.CypherExpr>, is_agg(name), [A.expr_function{name, arg <> rest, distinct}], app_x(aggs_in(Some{arg}), aggs_in(Some{A.expr_function{name, rest, distinct}})))
+        case A.expr_case{input, Nil{}, fallback}:
+          app_x(aggs_in(input), aggs_in(fallback))
+        case A.expr_case{input, A.cypher_case_branch{value, when, then} <> rest, fallback}:
+          app_x(aggs_in(value), app_x(aggs_in(Some{when}), app_x(aggs_in(Some{then}), aggs_in(Some{A.expr_case{input, rest, fallback}}))))
+        case A.expr_list{item <> rest}:
+          app_x(aggs_in(Some{item}), aggs_in(Some{A.expr_list{rest}}))
+        case A.expr_map{A.cypher_map_entry_expr{_, value} <> rest}:
+          app_x(aggs_in(Some{value}), aggs_in(Some{A.expr_map{rest}}))
+        case A.expr_list_comprehension{_, list, where_expr, projection}:
+          app_x(aggs_in(Some{list}), app_x(aggs_in(where_expr), aggs_in(Some{projection})))
+        case A.expr_quantifier{_, _, list, where_expr}:
+          app_x(aggs_in(Some{list}), aggs_in(Some{where_expr}))
+        case A.expr_pattern_comprehension{_, _, where_expr, projection}:
+          app_x(aggs_in(where_expr), aggs_in(Some{projection}))
+        case A.expr_reduce{_, init, _, list, expression}:
+          app_x(aggs_in(Some{init}), app_x(aggs_in(Some{list}), aggs_in(Some{expression})))
+        case _:
+          Nil{}
+
+def is_cons_x(xs: List<&2, A.CypherExpr>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case _ <> _:
+      True{}
+
+def holds_agg(m: Maybe<&2, A.CypherExpr>) -> Bool:
+  is_cons_x(aggs_in(m))
+
+# the values left after those of m's aggregating calls
+def after(+m: Maybe<&2, A.CypherExpr>, vs: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  List.drop(&2, A.CypherValue, vs, List.length(&2, A.CypherExpr, aggs_in(m)))
+
+def first_v(vs: List<&2, A.CypherValue>) -> A.CypherValue:
+  match vs:
+    case Nil{}:
+      A.cypher_null{}
+    case v <> _:
+      v
+
+def one(m: Maybe<&2, A.CypherExpr>) -> A.CypherExpr:
+  match m:
+    case None{}:
+      A.expr_literal{A.cypher_null{}}
+    case Some{e}:
+      e
+
+def args_of(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match m:
+    case Some{A.expr_function{_, args, _}}:
+      args
+    case _:
+      Nil{}
+
+def items_of(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+  match m:
+    case Some{A.expr_list{items}}:
+      items
+    case _:
+      Nil{}
+
+def entries_of(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherMapEntryExpr>:
+  match m:
+    case Some{A.expr_map{entries}}:
+      entries
+    case _:
+      Nil{}
+
+def case_input(m: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match m:
+    case Some{A.expr_case{input, _, _}}:
+      input
+    case _:
+      None{}
+
+def case_branches(m: Maybe<&2, A.CypherExpr>) -> List<&2, A.CypherCaseBranch>:
+  match m:
+    case Some{A.expr_case{_, branches, _}}:
+      branches
+    case _:
+      Nil{}
+
+def case_fallback(m: Maybe<&2, A.CypherExpr>) -> Maybe<&2, A.CypherExpr>:
+  match m:
+    case Some{A.expr_case{_, _, fallback}}:
+      fallback
+    case _:
+      None{}
+
+# m with its aggregating calls, left to right, replaced by the values vs (the
+# CIP's POST_PROJ)
+def with_aggs(m: Maybe<&2, A.CypherExpr>, +vs: List<&2, A.CypherValue>) -> Maybe<&2, A.CypherExpr>:
+  match m:
+    case None{}:
+      None{}
+    case Some{e}:
+      match e:
+        case A.expr_count_star{}:
+          Some{A.expr_literal{first_v(vs)}}
+        case A.expr_property{base, k}:
+          Some{A.expr_property{one(with_aggs(Some{base}, vs)), k}}
+        case A.expr_label_test{base, label}:
+          Some{A.expr_label_test{one(with_aggs(Some{base}, vs)), label}}
+        case A.expr_index{+base, index}:
+          Some{A.expr_index{one(with_aggs(Some{base}, vs)), one(with_aggs(Some{index}, after(Some{base}, vs)))}}
+        case A.expr_slice{+base, +start, +end, step}:
+          Some{A.expr_slice{one(with_aggs(Some{base}, vs)), with_aggs(start, after(Some{base}, vs)), with_aggs(end, after(start, after(Some{base}, vs))), with_aggs(step, after(end, after(start, after(Some{base}, vs))))}}
+        case A.expr_unary{op, arg}:
+          Some{A.expr_unary{op, one(with_aggs(Some{arg}, vs))}}
+        case A.expr_binary{op, +left, right}:
+          Some{A.expr_binary{op, one(with_aggs(Some{left}, vs)), one(with_aggs(Some{right}, after(Some{left}, vs)))}}
+        case A.expr_function{+name, Nil{}, +distinct}:
+          Bool.pick(Maybe<&2, A.CypherExpr>, is_agg(name), Some{A.expr_literal{first_v(vs)}}, Some{A.expr_function{name, Nil{}, distinct}})
+        case A.expr_function{+name, +arg <> +rest, +distinct}:
+          Bool.pick(Maybe<&2, A.CypherExpr>, is_agg(name), Some{A.expr_literal{first_v(vs)}}, Some{A.expr_function{name, one(with_aggs(Some{arg}, vs)) <> args_of(with_aggs(Some{A.expr_function{name, rest, distinct}}, after(Some{arg}, vs))), distinct}})
+        case A.expr_case{+input, Nil{}, fallback}:
+          Some{A.expr_case{with_aggs(input, vs), Nil{}, with_aggs(fallback, after(input, vs))}}
+        case A.expr_case{input, A.cypher_case_branch{+value, +when, +then} <> rest, fallback}:
+          +r = with_aggs(Some{A.expr_case{input, rest, fallback}}, after(Some{then}, after(Some{when}, after(value, vs))))
+          Some{A.expr_case{case_input(r), A.cypher_case_branch{with_aggs(value, vs), one(with_aggs(Some{when}, after(value, vs))), one(with_aggs(Some{then}, after(Some{when}, after(value, vs))))} <> case_branches(r), case_fallback(r)}}
+        case A.expr_list{+item <> rest}:
+          Some{A.expr_list{one(with_aggs(Some{item}, vs)) <> items_of(with_aggs(Some{A.expr_list{rest}}, after(Some{item}, vs)))}}
+        case A.expr_map{A.cypher_map_entry_expr{k, +value} <> rest}:
+          Some{A.expr_map{A.cypher_map_entry_expr{k, one(with_aggs(Some{value}, vs))} <> entries_of(with_aggs(Some{A.expr_map{rest}}, after(Some{value}, vs)))}}
+        case A.expr_list_comprehension{x, +list, +where_expr, projection}:
+          Some{A.expr_list_comprehension{x, one(with_aggs(Some{list}, vs)), with_aggs(where_expr, after(Some{list}, vs)), one(with_aggs(Some{projection}, after(where_expr, after(Some{list}, vs))))}}
+        case A.expr_quantifier{kind, x, +list, where_expr}:
+          Some{A.expr_quantifier{kind, x, one(with_aggs(Some{list}, vs)), one(with_aggs(Some{where_expr}, after(Some{list}, vs)))}}
+        case A.expr_pattern_comprehension{x, pattern, +where_expr, projection}:
+          Some{A.expr_pattern_comprehension{x, pattern, with_aggs(where_expr, vs), one(with_aggs(Some{projection}, after(where_expr, vs)))}}
+        case A.expr_reduce{a, +init, x, +list, expression}:
+          Some{A.expr_reduce{a, one(with_aggs(Some{init}, vs)), x, one(with_aggs(Some{list}, after(Some{init}, vs))), one(with_aggs(Some{expression}, after(Some{list}, after(Some{init}, vs))))}}
+        case other:
+          Some{other}
+
+# --- One aggregation over a group
+
+# cs: preEx in each row of g, where each has a value
+def Cands(+pre: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), g: Rows(), cs: List<&2, A.CypherValue>) -> Type:
+  match g cs:
+    case Nil{} Nil{}:
+      Unit
+    case u <> rest c <> more:
+      {said(pre, db, u, p) == O.gives{c} : O.Outcome} & Cands(pre, db, p, rest, more)
+    case _ _:
+      Empty
+
+def non_null(cs: List<&2, A.CypherValue>) -> List<&2, A.CypherValue>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case A.cypher_null{} <> rest:
+      non_null(rest)
+    case c <> rest:
+      c <> non_null(rest)
+
+def vseen(+v: A.CypherValue, kept: List<&2, A.CypherValue>) -> Bool:
+  match kept:
+    case Nil{}:
+      False{}
+    case k <> rest:
+      Bool.or(equiv(v, k), vseen(v, rest))
+
+# out is xs, in order, less every value equivalent to one kept before it
+def Distinct1.go(xs: List<&2, A.CypherValue>, +kept: List<&2, A.CypherValue>, out: List<&2, A.CypherValue>) -> Type:
+  match xs out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +x <> rest Nil{}:
+      {vseen(x, kept) == True{} : Bool} & Distinct1.go(rest, kept, Nil{})
+    case +x <> rest +y <> +more:
+      Either<&1, &1, {x == y : A.CypherValue} & {vseen(x, kept) == False{} : Bool} & Distinct1.go(rest, x <> kept, more), {vseen(x, kept) == True{} : Bool} & Distinct1.go(rest, kept, y <> more)>
+
+# the aggregated values: those not null, with DISTINCT one of each class of
+# equivalent ones (the first, as UNION's Dedup)
+def Aggregated(distinct: Bool, +cs: List<&2, A.CypherValue>, +agg: List<&2, A.CypherValue>) -> Type:
+  match distinct:
+    case False{}:
+      {agg == non_null(cs) : List<&2, A.CypherValue>}
+    case True{}:
+      Distinct1.go(non_null(cs), Nil{}, agg)
+
+def how_many_v(vs: List<&2, A.CypherValue>) -> U32:
+  match vs:
+    case Nil{}:
+      0
+    case _ <> rest:
+      U32.add(1, how_many_v(rest))
+
+def count_value(n: U32) -> A.CypherValue:
+  A.cypher_integer{W.W64{0, n}}
+
+def is_number(v: A.CypherValue) -> Bool:
+  match v:
+    case A.cypher_integer{_}:
+      True{}
+    case A.cypher_float{_}:
+      True{}
+    case _:
+      False{}
+
+def is_duration(v: A.CypherValue) -> Bool:
+  match v:
+    case A.cypher_duration{_}:
+      True{}
+    case _:
+      False{}
+
+def all_numbers(vs: List<&2, A.CypherValue>) -> Bool:
+  match vs:
+    case Nil{}:
+      True{}
+    case v <> rest:
+      Bool.and(is_number(v), all_numbers(rest))
+
+def all_durations(vs: List<&2, A.CypherValue>) -> Bool:
+  match vs:
+    case Nil{}:
+      True{}
+    case v <> rest:
+      Bool.and(is_duration(v), all_durations(rest))
+
+# acc + the values, one after the other (Cypher's +)
+def sum_go(vs: List<&2, A.CypherValue>, acc: O.Outcome) -> O.Outcome:
+  match vs:
+    case Nil{}:
+      acc
+    case v <> rest:
+      sum_go(rest, O.on(acc, a => F.v_binary(A.binary_add{}, a, O.gives{v})))
+
+# w is strictly before v (min: is_max False) or after it (max)
+def beyond(is_max: Bool, m: Maybe<&2, Cmp>) -> Bool:
+  match is_max m:
+    case False{} Some{LT{}}:
+      True{}
+    case True{} Some{GT{}}:
+      True{}
+    case _ _:
+      False{}
+
+# no value of vs is before v (min), or after it (max), by orderability
+def NoneBeyond(+is_max: Bool, +v: A.CypherValue, vs: List<&2, A.CypherValue>) -> Type:
+  match vs:
+    case Nil{}:
+      Unit
+    case w <> rest:
+      {beyond(is_max, order_of(w, v)) == False{} : Bool} & NoneBeyond(is_max, v, rest)
+
+def Extreme(+is_max: Bool, +agg: List<&2, A.CypherValue>, +v: A.CypherValue) -> Type:
+  match agg:
+    case Nil{}:
+      {v == A.cypher_null{} : A.CypherValue}
+    case _ <> _:
+      S.In(A.CypherValue, v, agg) & NoneBeyond(is_max, v, agg)
+
+# sum and avg: numbers (any order of addition), durations (not written), or a
+# TypeError
+def Summed(+agg: List<&2, A.CypherValue>, k: Type) -> Type:
+  Bool.pick(Type, all_numbers(agg), k, Bool.pick(Type, all_durations(agg), Unit, Empty))
+
+def float_zero() -> A.CypherValue:
+  A.cypher_float{FL.zero(False{})}
+
+def AggResult(lower: String, +agg: List<&2, A.CypherValue>, +v: A.CypherValue) -> Type:
+  match lower:
+    case "count":
+      {v == count_value(how_many_v(agg)) : A.CypherValue}
+    case "collect":
+      Sigma<&1, &1, List<&2, A.CypherValue>, +o => Perm<A.CypherValue, agg, o> & {v == A.cypher_list{o} : A.CypherValue}>
+    case "min":
+      Extreme(False{}, agg, v)
+    case "max":
+      Extreme(True{}, agg, v)
+    case "sum":
+      Summed(agg, Sigma<&1, &1, List<&2, A.CypherValue>, +o => Perm<A.CypherValue, agg, o> & {sum_go(o, O.gives{count_value(0)}) == O.gives{v} : O.Outcome}>)
+    case "avg":
+      match agg:
+        case Nil{}:
+          {v == A.cypher_null{} : A.CypherValue}
+        case +a <> +more:
+          Summed(a <> more, Sigma<&1, &1, List<&2, A.CypherValue>, +o => Perm<A.CypherValue, a <> more, o> & {O.on(sum_go(o, O.gives{float_zero()}), s => F.v_binary(A.binary_div{}, s, O.gives{count_value(how_many_v(a <> more))})) == O.gives{v} : O.Outcome}>)
+    case _:
+      Unit
+
+def arg_of(args: List<&2, A.CypherExpr>) -> A.CypherExpr:
+  match args:
+    case Nil{}:
+      A.expr_literal{A.cypher_null{}}
+    case a <> _:
+      a
+
+# v is the aggregating call c over the group g (any value where preEx has no
+# meaning in a row of g)
+def AggGives(c: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +v: A.CypherValue) -> Type:
+  match c:
+    case A.expr_count_star{}:
+      {v == count_value(F.how_many(g)) : A.CypherValue}
+    case A.expr_function{name, +args, distinct}:
+      Either<&1, &1,
+        Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, g) & {said(arg_of(args), db, u, p) == O.undefined{} : O.Outcome}>,
+        Sigma<&1, &1, List<&2, A.CypherValue>, +cs => Cands(arg_of(args), db, p, g, cs) & Sigma<&1, &1, List<&2, A.CypherValue>, +agg => Aggregated(distinct, cs, agg) & AggResult(String.to_lower(name), agg, v)>>>
+    case _:
+      Unit
+
+def AggsGive(calls: List<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), vs: List<&2, A.CypherValue>) -> Type:
+  match calls vs:
+    case Nil{} Nil{}:
+      Unit
+    case c <> rest v <> more:
+      AggGives(c, db, p, g, v) & AggsGive(rest, db, p, g, more)
+    case _ _:
+      Empty
+
+# what an expression gives on a group, read in its row h
+def OnGroup(+e: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +h: S.Row(), K: O.Outcome -> Type) -> Type:
+  Sigma<&1, &1, List<&2, A.CypherValue>, +vs => AggsGive(aggs_in(Some{e}), db, p, g, vs) & K(said(one(with_aggs(Some{e}, vs)), db, h, p))>
+
+# --- Groups
+
+def key_items(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_return_item{+e, +alias, +text} <> rest:
+      List.append(&2, A.CypherReturnItem, Bool.pick(List<&2, A.CypherReturnItem>, holds_agg(Some{e}), Nil{}, [A.cypher_return_item{e, alias, text}]), key_items(rest))
+
+def SameKey(a: O.Outcome, b: O.Outcome) -> Type:
+  match a b:
+    case O.gives{x} O.gives{y}:
+      {equiv(x, y) == True{} : Bool}
+    case O.fails{_} _:
+      Empty
+    case _ O.fails{_}:
+      Empty
+    case _ _:
+      Unit
+
+# u and v have equivalent keys
+def KeysAgree(keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +v: S.Row()) -> Type:
+  match keys:
+    case Nil{}:
+      Unit
+    case A.cypher_return_item{+e, _, _} <> rest:
+      SameKey(said(e, db, u, p), said(e, db, v, p)) & KeysAgree(rest, db, p, u, v)
+
+def OtherKey(a: O.Outcome, b: O.Outcome) -> Type:
+  match a b:
+    case O.gives{x} O.gives{y}:
+      {equiv(x, y) == False{} : Bool}
+    case O.undefined{} _:
+      Unit
+    case _ O.undefined{}:
+      Unit
+    case _ _:
+      Empty
+
+# u and v have a key that is not equivalent
+def KeysDiffer(keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +v: S.Row()) -> Type:
+  match keys:
+    case Nil{}:
+      Empty
+    case A.cypher_return_item{+e, _, _} <> rest:
+      Either<&1, &1, OtherKey(said(e, db, u, p), said(e, db, v, p)), KeysDiffer(rest, db, p, u, v)>
+
+def head_row(g: Rows()) -> S.Row():
+  match g:
+    case Nil{}:
+      Nil{}
+    case u <> _:
+      u
+
+def AllAgree(+keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +h: S.Row(), g: Rows()) -> Type:
+  match g:
+    case Nil{}:
+      Unit
+    case +u <> rest:
+      KeysAgree(keys, db, p, h, u) & AllAgree(keys, db, p, h, rest)
+
+def AllDiffer(+keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +h: S.Row(), gs: List<&2, Rows()>) -> Type:
+  match gs:
+    case Nil{}:
+      Unit
+    case g <> rest:
+      KeysDiffer(keys, db, p, h, head_row(g)) & AllDiffer(keys, db, p, h, rest)
+
+# gs: the groups, each one non-empty class of rows with equivalent keys
+def Classes(+keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), gs: List<&2, Rows()>) -> Type:
+  match gs:
+    case Nil{}:
+      Unit
+    case +g <> +rest:
+      NonEmpty(g) & AllAgree(keys, db, p, head_row(g), g) & AllDiffer(keys, db, p, head_row(g), rest) & Classes(keys, db, p, rest)
+
+def concat_rows(gs: List<&2, Rows()>) -> Rows():
+  match gs:
+    case Nil{}:
+      Nil{}
+    case g <> rest:
+      List.append(&2, S.Row(), g, concat_rows(rest))
+
+# the groups of the rows: a partition (a bag: each row in one group, Perm);
+# with no key, one group of all the rows
+def Groups(+keys: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), gs: List<&2, Rows()>) -> Type:
+  match keys:
+    case Nil{}:
+      Sigma<&1, &1, Rows(), +g => Perm<S.Row(), rows, g> & {gs == [g] : List<&2, Rows()>}>
+    case _ <> _:
+      Perm<S.Row(), rows, concat_rows(gs)> & Classes(keys, db, p, gs)
+
+# --- A group's row, and its sort keys
+
+def GItemsGive(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +r: S.Row()) -> Type:
+  match items:
+    case Nil{}:
+      Unit
+    case A.cypher_return_item{+e, +alias, +text} <> rest:
+      OnGroup(e, db, p, g, head_row(g), o => ValueIs(o, F.record_get(PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), r))) & GItemsGive(rest, db, p, g, r)
+
+# a grouped row: the projected row, and its sort keys' values (None: no meaning)
+type GRow is Data:
+  grow{x: Projected, keys: List<&2, Maybe<&2, A.CypherValue>>}
+
+def KeysGive(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +r: S.Row(), ks: List<&2, Maybe<&2, A.CypherValue>>) -> Type:
+  match order ks:
+    case Nil{} Nil{}:
+      Unit
+    case A.cypher_sort_item{+e, _} <> rest k <> more:
+      OnGroup(e, db, p, g, List.append(&2, R.CypherBinding, r, head_row(g)), o => {k == O.value_of(o) : Maybe<&2, A.CypherValue>}) & KeysGive(rest, db, p, g, r, more)
+    case _ _:
+      Empty
+
+def GBuilt(+items: List<&2, A.CypherReturnItem>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), gs: List<&2, Rows()>, out: List<&2, GRow>) -> Type:
+  match gs out:
+    case Nil{} Nil{}:
+      Unit
+    case +g <> rest grow{projected{+r, w}, ks} <> more:
+      {w == head_row(g) : S.Row()} & GItemsGive(items, db, p, g, r) & {S.labels_in(S.dom(r), PRJ.projection_columns(items)) == True{} : Bool} & KeysGive(order, db, p, g, r, ks) & GBuilt(items, order, db, p, rest, more)
+    case _ _:
+      Empty
+
+def gx(x: GRow) -> Projected:
+  match x:
+    case grow{p, _}:
+      p
+
+def gxs(xs: List<&2, GRow>) -> List<&2, Projected>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case x <> rest:
+      gx(x) <> gxs(rest)
+
+def KeysThen(order: List<&2, A.CypherSortItem>, ka: List<&2, Maybe<&2, A.CypherValue>>, kb: List<&2, Maybe<&2, A.CypherValue>>) -> Type:
+  match order ka kb:
+    case A.cypher_sort_item{_, d} <> rest a <> ra b <> rb:
+      KeyThen(d, a, b, KeysThen(rest, ra, rb))
+    case _ _ _:
+      Unit
+
+def keys_of(x: GRow) -> List<&2, Maybe<&2, A.CypherValue>>:
+  match x:
+    case grow{_, ks}:
+      ks
+
+def GSorted.go(xs: List<&2, GRow>, +order: List<&2, A.CypherSortItem>, x: GRow) -> Type:
+  match xs x:
+    case Nil{} _:
+      Unit
+    case +y <> rest grow{_, ka}:
+      KeysThen(order, ka, keys_of(y)) & GSorted.go(rest, order, y)
+
+def GSorted(+order: List<&2, A.CypherSortItem>, xs: List<&2, GRow>) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case x <> rest:
+      GSorted.go(rest, order, x)
+
+# DISTINCT on grouped rows: as Distinct.go, by the projected row
+def GDistinct.go(+cols: List<&2, String>, xs: List<&2, GRow>, +kept: List<&2, Projected>, out: List<&2, GRow>) -> Type:
+  match xs out:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} _ <> _:
+      Empty
+    case +x <> rest Nil{}:
+      {seen(cols, row_of(gx(x)), kept) == True{} : Bool} & GDistinct.go(cols, rest, kept, Nil{})
+    case +x <> rest +y <> +more:
+      Either<&1, &1, {x == y : GRow} & {seen(cols, row_of(gx(x)), kept) == False{} : Bool} & GDistinct.go(cols, rest, gx(x) <> kept, more), {seen(cols, row_of(gx(x)), kept) == True{} : Bool} & GDistinct.go(cols, rest, kept, y <> more)>
+
+def GDistinct(distinct: Bool, +cols: List<&2, String>, +xs: List<&2, GRow>, +out: List<&2, GRow>) -> Type:
+  match distinct:
+    case False{}:
+      {out == xs : List<&2, GRow>}
+    case True{}:
+      GDistinct.go(cols, xs, Nil{}, out)
+
+# --- Where a grouped projection stops: a key or an aggregation's argument
+# fails in an incoming row; SKIP or LIMIT is no count; or an item or sort key
+# fails on a group, an aggregation of sum or avg is not of numbers (TypeError),
+# or WHERE fails on a grouped row
+
+def CallFails(c: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +k: String) -> Type:
+  match c:
+    case A.expr_function{_, args, _}:
+      Fails(said(arg_of(args), db, u, p), k)
+    case _:
+      Empty
+
+def CallsFail(calls: List<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +k: String) -> Type:
+  match calls:
+    case Nil{}:
+      Empty
+    case c <> rest:
+      Either<&1, &1, CallFails(c, db, p, u, k), CallsFail(rest, db, p, u, k)>
+
+def RowFails(items: List<&2, A.CypherReturnItem>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +k: String) -> Type:
+  match items:
+    case Nil{}:
+      Empty
+    case A.cypher_return_item{+e, _, _} <> rest:
+      Either<&1, &1, Bool.pick(Type, holds_agg(Some{e}), CallsFail(aggs_in(Some{e}), db, p, u, k), Fails(said(e, db, u, p), k)), RowFails(rest, order, db, p, u, k)>
+
+def OnGroupFails(+e: A.CypherExpr, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +h: S.Row(), +k: String) -> Type:
+  Either<&1, &1, OnGroup(e, db, p, g, h, o => Fails(o, k)), {k == "TypeError" : String} & Sigma<&1, &1, A.CypherExpr, +c => S.In(A.CypherExpr, c, aggs_in(Some{e})) & Sigma<&1, &1, List<&2, A.CypherValue>, +cs => Cands(arg_of(args_of(Some{c})), db, p, g, cs) & {Bool.or(all_numbers(non_null(cs)), all_durations(non_null(cs))) == False{} : Bool}>>>
+
+def GroupFails(items: List<&2, A.CypherReturnItem>, order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +g: Rows(), +k: String) -> Type:
+  match items order:
+    case A.cypher_return_item{e, _, _} <> rest _:
+      Either<&1, &1, OnGroupFails(e, db, p, g, head_row(g), k), GroupFails(rest, order, db, p, g, k)>
+    case Nil{} A.cypher_sort_item{e, _} <> rest:
+      Either<&1, &1, OnGroupFails(e, db, p, g, head_row(g), k), GroupFails(Nil{}, rest, db, p, g, k)>
+    case Nil{} Nil{}:
+      Empty
+
+def gpage(skip: Maybe<&2, Nat>, limit: Maybe<&2, Nat>, xs: List<&2, GRow>) -> List<&2, GRow>:
+  match skip limit:
+    case None{} None{}:
+      xs
+    case Some{s} None{}:
+      List.drop(&2, GRow, xs, s)
+    case None{} Some{l}:
+      List.take(&2, GRow, xs, l)
+    case Some{s} Some{l}:
+      List.take(&2, GRow, List.drop(&2, GRow, xs, s), l)
+
+def Grouped(+distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: PStep) -> Type:
+  match out:
+    case done{cols, rows1}:
+      {cols == PRJ.projection_columns(items) : List<&2, String>}
+        & Sigma<&1, &1, List<&2, Rows()>, +gs => Groups(key_items(items), db, p, rows, gs)
+        & Sigma<&1, &1, List<&2, GRow>, +b => GBuilt(items, order, db, p, gs, b)
+        & Sigma<&1, &1, List<&2, GRow>, +d => GDistinct(distinct, PRJ.projection_columns(items), b, d)
+        & Sigma<&1, &1, List<&2, GRow>, +o => Perm<GRow, d, o> & GSorted(order, o)
+        & Sigma<&1, &1, Maybe<&2, Nat>, +sk => Count(db, p, skip, sk)
+        & Sigma<&1, &1, Maybe<&2, Nat>, +li => Count(db, p, limit, li)
+        & Sigma<&1, &1, List<&2, Projected>, +f => FilterP(where_expr, db, p, gxs(gpage(sk, li, o)), f) & {rows1 == rows_only(f) : Rows()}>>>>>>>
+    case halts{c}:
+      Either<&1, &1, Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & RowFails(items, order, db, p, u, c)>,
+        Either<&1, &1, Either<&1, &1, CountFails(db, p, skip, c), CountFails(db, p, limit, c)>,
+          Sigma<&1, &1, List<&2, Rows()>, +gs => Groups(key_items(items), db, p, rows, gs) & Either<&1, &1,
+            Sigma<&1, &1, Rows(), +g => S.In(Rows(), g, gs) & GroupFails(items, order, db, p, g, c)>,
+            Sigma<&1, &1, List<&2, GRow>, +b => GBuilt(items, order, db, p, gs, b) & Sigma<&1, &1, GRow, +x => S.In(GRow, x, b) & WhereFails(where_expr, db, p, env_of(gx(x)), c)>>>>>>
 
 def Projection.go(aggregates: Bool, +distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: PStep) -> Type:
   match aggregates:
