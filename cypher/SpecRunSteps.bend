@@ -131,8 +131,7 @@ law mandatory_step:
 def UnwindStep() -> Type:
   @pre: CS() -> @more: CS() -> @pr: Maybe<&2, A.CypherProjection> -> @db0: R.CypherDatabase -> @p: S.Row() -> @procs: Procs() -> @scope: List<&2, String> -> @db: R.CypherDatabase -> @rows: Rows() -> @e: A.CypherExpr -> @x: String -> @nid: U32 -> @at: At(pre, A.clause_reading{A.clause_unwind{e, x}}, more, pr, db0, p, procs, scope, db, rows, nid) -> Q.UnwindClause(e, x, db, p, rows, rows_step(db, QE.unwind_rows_go(~QE.subquery_hook_5, e, x, rows, db, p, Nil{}, None{})))
 
-law unwind_step:
-  UnwindStep()
+# proved: SpecUnwindProof.unwind_step
 
 def WithStep() -> Type:
   @pre: CS() -> @more: CS() -> @pr: Maybe<&2, A.CypherProjection> -> @db0: R.CypherDatabase -> @p: S.Row() -> @procs: Procs() -> @scope: List<&2, String> -> @db: R.CypherDatabase -> @rows: Rows() -> @x: A.CypherProjection -> @nid: U32 -> @at: At(pre, A.clause_reading{A.clause_with{x}}, more, pr, db0, p, procs, scope, db, rows, nid) -> Q.WithClause(x, scope, db, p, rows, with_of(db, PRJ.evaluate_projection_hook(~QE.subquery_hook_5, x, rows, db, p)))

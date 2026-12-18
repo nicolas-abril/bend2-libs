@@ -21,6 +21,7 @@ import ./QueryEval.bend as QE
 import ./Semantic.bend as SEM
 import ./ProjectionEval.bend as PRJ
 import ./PatternEval.bend as PE
+import ./PatternExprEval.bend as PX
 import ./Float64.bend as FL
 import ./FormalEq.bend as FQ
 import ./FormalOrder.bend as FO
@@ -69,14 +70,25 @@ type Perm<-T: Data, -xs: List<&2, T>, -ys: List<&2, T>> is Type:
   perm_cons{x: T, rest: List<&2, T>, hx: {xs == x <> rest : List<&2, T>}, l: List<&2, T>, r: List<&2, T>, hy: {ys == List.append(&2, T, l, x <> r) : List<&2, T>}, k: Perm<T, rest, List.append(&2, T, l, r)>}
 
 # --- What an expression says --------------------------------------------------------
-# Expressions mean what Formal.bend says (F.meaning_here: patterns answered by
-# Spec.bend's matches, no subqueries). Where it gives no meaning (undefined),
-# every answer is right; where it fails, the query stops with that category.
+# Expressions mean what Formal.bend says, patterns answered by the matcher
+# (Spec.bend's matches, SpecLaws.match_right). What a subquery (EXISTS { },
+# COUNT { }) yields is still the evaluator's own answer (QE.subquery_hook_5):
+# the clauses' meaning of a subquery is not written here yet, as Formal.bend
+# still takes some functions from the evaluator. Where an expression has no
+# meaning (undefined), every answer is right; where it fails, the query stops
+# with that category.
+
+def said(e: A.CypherExpr, db: R.CypherDatabase, u: S.Row(), p: S.Row()) -> O.Outcome:
+  F.meaning(~(+d => +q => a => +r => PX.ask_rows(d, q, a, r, s => QE.subquery_hook_5(d, q, s, r))), e, db, u, p)
+
+# the value, where it has one
+def value_here(e: A.CypherExpr, db: R.CypherDatabase, u: S.Row(), p: S.Row()) -> Maybe<&2, A.CypherValue>:
+  O.value_of(said(e, db, u, p))
 
 # a condition's truth value: true, false or null; any other value is a
 # TypeError (Formal.a_truth; openCypher 9, "WHERE": a predicate)
 def test(e: A.CypherExpr, db: R.CypherDatabase, r: S.Row(), p: S.Row()) -> O.Outcome:
-  O.on(F.meaning_here(e, db, r, p), F.a_truth)
+  O.on(said(e, db, r, p), F.a_truth)
 
 # true, or no meaning
 def TrueOr(o: O.Outcome) -> Type:
@@ -100,13 +112,15 @@ def FalseOr(o: O.Outcome) -> Type:
     case _:
       Empty
 
-# the expression fails with the category c
+# the expression fails with the category c (or has no meaning)
 def Fails(o: O.Outcome, +c: String) -> Type:
   match o:
     case O.fails{k}:
       {k == c : String}
-    case _:
+    case O.gives{_}:
       Empty
+    case O.undefined{}:
+      Unit
 
 # the value the name has is the expression's (any, where it has no meaning)
 def ValueIs(o: O.Outcome, m: Maybe<&2, A.CypherValue>) -> Type:
@@ -279,7 +293,7 @@ def parts_conds(parts: List<&2, A.CypherPatternPart>) -> List<&2, Cond>:
 def CondFails(cd: Cond, +db: R.CypherDatabase, +p: S.Row(), +v: S.Row(), +c: String) -> Type:
   match cd:
     case cond{True{}, e}:
-      Fails(test(e, db, v, p), c)
+      Fails(O.on(F.meaning_here(e, db, v, p), F.a_truth), c)
     case cond{False{}, e}:
       Fails(F.meaning_here(e, db, v, p), c)
 
@@ -307,9 +321,18 @@ def MatchClause(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>,
 # list's order, u with x bound to it; null gives no row; any other value one
 # row, as the list of it would (openCypher 9, "UNWIND"; TCK Unwind1)
 
-# r is u with x bound to v
+# the rows give each of the names but x the same value
+def SameBut(+x: String, names: List<&2, String>, +u: S.Row(), +r: S.Row()) -> Type:
+  match names:
+    case Nil{}:
+      Unit
+    case +a <> rest:
+      Either<&1, &1, {String.eq(a, x) == True{} : Bool}, {F.record_get(a, u) == F.record_get(a, r) : Maybe<&2, A.CypherValue>}> & SameBut(x, rest, u, r)
+
+# r is u with x bound to v (in a valid query x is not one of u's names:
+# VariableAlreadyBound, so r is u . (x -> v), Francis et al. 6.2)
 def Bound(+x: String, +v: A.CypherValue, +u: S.Row(), +r: S.Row()) -> Type:
-  S.Same(S.dom(u), u, r) & {F.record_get(x, r) == Some{v} : Maybe<&2, A.CypherValue>} & {S.labels_in(S.dom(r), x <> S.dom(u)) == True{} : Bool}
+  SameBut(x, S.dom(u), u, r) & {F.record_get(x, r) == Some{v} : Maybe<&2, A.CypherValue>} & {S.labels_in(S.dom(r), x <> S.dom(u)) == True{} : Bool}
 
 def UnwoundItems(+x: String, items: List<&2, A.CypherValue>, +u: S.Row(), out: Rows()) -> Type:
   match items out:
@@ -343,14 +366,14 @@ def UnwindRows(+e: A.CypherExpr, +x: String, +db: R.CypherDatabase, +p: S.Row(),
     case Nil{}:
       {out == [] : Rows()}
     case +u <> rest:
-      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => UnwindOf(F.meaning_here(e, db, u, p), x, u, o1) & UnwindRows(e, x, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
+      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => UnwindOf(said(e, db, u, p), x, u, o1) & UnwindRows(e, x, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
 
 def UnwindClause(+e: A.CypherExpr, +x: String, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: Step) -> Type:
   match out:
     case goes{db1, rows1}:
       {db1 == db : R.CypherDatabase} & Sigma<&1, &1, Rows(), +o => UnwindRows(e, x, db, p, rows, o) & Perm<S.Row(), o, rows1>>
     case stops{c}:
-      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & Fails(F.meaning_here(e, db, u, p), c)>
+      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & Fails(said(e, db, u, p), c)>
 
 # --- WITH and RETURN ---------------------------------------------------------------------
 # A projection, without aggregation: each incoming row u gives the row of its
@@ -390,7 +413,7 @@ def ItemsGive(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.
     case Nil{}:
       Unit
     case A.cypher_return_item{+e, +alias, +text} <> rest:
-      ValueIs(F.meaning_here(e, db, u, p), F.record_get(PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), r)) & ItemsGive(rest, db, p, u, r)
+      ValueIs(said(e, db, u, p), F.record_get(PRJ.projection_item_name(A.cypher_return_item{e, alias, text}), r)) & ItemsGive(rest, db, p, u, r)
 
 def Built(+items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), out: List<&2, Projected>) -> Type:
   match rows out:
@@ -630,7 +653,7 @@ def InOrder(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(
     case Nil{}:
       Unit
     case A.cypher_sort_item{+e, d} <> rest:
-      KeyThen(d, F.value(e, db, ea, p), F.value(e, db, eb, p), InOrder(rest, db, p, ea, eb))
+      KeyThen(d, value_here(e, db, ea, p), value_here(e, db, eb, p), InOrder(rest, db, p, ea, eb))
 
 def Sorted.go(xs: List<&2, Projected>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +x: Projected) -> Type:
   match xs:
@@ -667,7 +690,7 @@ def Count(+db: R.CypherDatabase, +p: S.Row(), e: Maybe<&2, A.CypherExpr>, n: May
     case None{}:
       {n == None{} : Maybe<&2, Nat>}
     case Some{x}:
-      CountOf(F.meaning_here(x, db, Nil{}, p), n)
+      CountOf(said(x, db, Nil{}, p), n)
 
 # a SKIP or LIMIT that is no non-negative integer: a negative integer or a
 # float is a SyntaxError (TCK ReturnSkipLimit1 [8], ReturnSkipLimit2 [9]:
@@ -685,14 +708,14 @@ def BadCount(o: O.Outcome, +c: String) -> Type:
     case O.gives{_}:
       {c == "TypeError" : String}
     case O.undefined{}:
-      Empty
+      Unit
 
 def CountFails(+db: R.CypherDatabase, +p: S.Row(), e: Maybe<&2, A.CypherExpr>, +c: String) -> Type:
   match e:
     case None{}:
       Empty
     case Some{x}:
-      BadCount(F.meaning_here(x, db, Nil{}, p), c)
+      BadCount(said(x, db, Nil{}, p), c)
 
 def page(skip: Maybe<&2, Nat>, limit: Maybe<&2, Nat>, xs: List<&2, Projected>) -> List<&2, Projected>:
   match skip limit:
@@ -721,14 +744,14 @@ def SortFails(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Ro
     case Nil{}:
       Empty
     case A.cypher_sort_item{e, _} <> rest:
-      Either<&1, &1, Fails(F.meaning_here(e, db, env, p), c), SortFails(rest, db, p, env, c)>
+      Either<&1, &1, Fails(said(e, db, env, p), c), SortFails(rest, db, p, env, c)>
 
 def ItemFails(items: List<&2, A.CypherReturnItem>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +c: String) -> Type:
   match items:
     case Nil{}:
       Empty
     case A.cypher_return_item{e, _, _} <> rest:
-      Either<&1, &1, Fails(F.meaning_here(e, db, u, p), c), ItemFails(rest, db, p, u, c)>
+      Either<&1, &1, Fails(said(e, db, u, p), c), ItemFails(rest, db, p, u, c)>
 
 def Plain(+distinct: Bool, +items: List<&2, A.CypherReturnItem>, +where_expr: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +db: R.CypherDatabase, +p: S.Row(), +rows: Rows(), out: PStep) -> Type:
   match out:
