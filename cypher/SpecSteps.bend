@@ -64,14 +64,10 @@ def kinds_is(+kinds: List<&2, String>, +rel: A.CypherRelationshipValue) -> {PE.k
 # --- Conditions ----------------------------------------------------------------------------------------
 
 def node_checks(+chi: A.CypherNodePattern, +n: A.CypherNodeValue) -> PL():
-  match chi:
-    case A.cypher_node_pattern{_, _, props, w}:
-      PE.entity_checks(None{}, A.cypher_node{n}, props, w)
+  SL.node_tests(chi, n)
 
 def rel_checks(+rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue) -> PL():
-  match rho:
-    case A.cypher_relationship_pattern{_, name, _, _, props, w}:
-      PE.entity_checks(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w)
+  SL.rel_tests(rho, rel)
 
 def ER2() -> Data:
   R.CypherEval<Maybe<&2, PE.CypherRowSoFar>>
@@ -120,10 +116,10 @@ def passed_back.go(+name: Maybe<&2, String>, +v: A.CypherValue, +cs: PL(), +u: S
       B.both{B.both{s, hl}, B.both{hn, hc}}
 
 # what the complete row has then of the name and of the checks
-def passed_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +name: Maybe<&2, String>, +v: A.CypherValue, +cs: PL(), +u: S.Row(), +late: PL(), +u2: S.Row(), +late2: PL(), +r: S.Row(), +pc: K.Plains(cs, its), +h: Passed2<name, v, cs, u, late, u2, late2, db, p, its>, +a: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), B.And<N.Named(name, v, r), K.AllHold(cs, db, r, p)>>:
+def passed_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), +name: Maybe<&2, String>, +v: A.CypherValue, +cs: PL(), +u: S.Row(), +late: PL(), +u2: S.Row(), +late2: PL(), +r: S.Row(), +pc: K.Plains(cs, its), +ds: K.DL(cs, db, r, p), +h: Passed2<name, v, cs, u, late, u2, late2, db, p, its>, +a: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), B.And<N.Named(name, v, r), K.AllHold(cs, db, r, p)>>:
   match h a:
     case passed2{b, _, ec} B.both{s, hl}:
-      passed_back.go(name, v, cs, u, late, db, p, r, N.bound_back(name, v, u, u2, r, b, s), K.keep_true(~its, ~db, ~p, ~hd, cs, False{}, u2, late, u2, late2, r, pc, B.both{s, B.inl{{==}}}, hl, ec))
+      passed_back.go(name, v, cs, u, late, db, p, r, N.bound_back(name, v, u, u2, r, b, s), K.keep_true(~its, ~db, ~p, cs, False{}, u2, late, u2, late2, r, pc, B.both{s, B.inl{{==}}}, hl, ds, ec))
 
 # and bound_row keeps the row where the complete row has them
 type Row2<-x: ER2(), -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
@@ -194,10 +190,10 @@ def node_back.go(+name: Maybe<&2, String>, +need: List<&2, String>, +props: Mayb
     case B.both{a, B.both{hn, hc}}:
       B.both{a, B.both{hn, B.both{hl, hc}}}
 
-def node_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +chi: A.CypherNodePattern, +n: A.CypherNodeValue, +u: S.Row(), +late: PL(), +r: S.Row(), +u2: S.Row(), +late2: PL(), +pc: K.Plains(node_checks(chi, n), its), +h: NodeIs<chi, n, u, late, u2, late2, db, p, its>, +a: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), NodeMeets(chi, n, db, r, p)>:
+def node_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), +chi: A.CypherNodePattern, +n: A.CypherNodeValue, +u: S.Row(), +late: PL(), +r: S.Row(), +u2: S.Row(), +late2: PL(), +pc: K.Plains(node_checks(chi, n), its), +ds: K.DL(node_checks(chi, n), db, r, p), +h: NodeIs<chi, n, u, late, u2, late2, db, p, its>, +a: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), NodeMeets(chi, n, db, r, p)>:
   match chi h:
     case A.cypher_node_pattern{name, need, props, w} node_passed{hl, hp}:
-      node_back.go(name, need, props, w, n, u, late, db, p, r, hl, passed_back(~its, ~db, ~p, ~hd, name, A.cypher_node{n}, PE.entity_checks(None{}, A.cypher_node{n}, props, w), u, late, u2, late2, r, pc, hp, a))
+      node_back.go(name, need, props, w, n, u, late, db, p, r, hl, passed_back(~its, ~db, ~p, name, A.cypher_node{n}, PE.entity_checks(None{}, A.cypher_node{n}, props, w), u, late, u2, late2, r, pc, ds, hp, a))
 
 def node_go.l(+b: Bool, +n: A.CypherNodeValue, +name: Maybe<&2, String>, +props: Maybe<&2, A.CypherExpr>, +w: Maybe<&2, A.CypherExpr>, +u: S.Row(), +late: PL(), +db: R.CypherDatabase, +p: S.Row(), +r: S.Row(), +hb: {b == True{} : Bool}, +h: Row2<PE.bound_row(PE.bind_consistent(name, A.cypher_node{n}, u), PE.entity_checks(None{}, A.cypher_node{n}, props, w), late, db, p), db, r, p>) -> Row2<PE.labelled_row(b, n, name, props, w, u, late, db, p), db, r, p>:
   match b:
@@ -521,10 +517,10 @@ def step_back.go(+single: Bool, +rho: A.CypherRelationshipPattern, +a: String, +
     case B.both{x, B.both{hn, hc}}:
       B.both{x, B.both{hn, B.both{kr, B.both{hm, B.both{hk, B.both{hj, hc}}}}}}
 
-def step_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), ~hd: SL.Decided(its, db, p), +single: Bool, +rho: A.CypherRelationshipPattern, +a: String, +seen: List<&2, String>, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +u: S.Row(), +late: PL(), +r: S.Row(), +u2: S.Row(), +late2: PL(), +kr: B.DIn(A.CypherRelationshipValue, rel, S.rels_of(db)), +pc: K.Plains(rel_checks(rho, rel), its), +h: StepIs<single, rho, a, seen, rel, m, u, late, u2, late2, db, p, its>, +x: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), B.And<N.Named(rel_name(single, rho), A.cypher_relationship{rel}, r), StepMeets(rho, a, rel, m, db, r, p)>>:
+def step_back(~its: List<&2, PE.CypherMatchItem>, ~db: R.CypherDatabase, ~p: S.Row(), +single: Bool, +rho: A.CypherRelationshipPattern, +a: String, +seen: List<&2, String>, +rel: A.CypherRelationshipValue, +m: A.CypherNodeValue, +u: S.Row(), +late: PL(), +r: S.Row(), +u2: S.Row(), +late2: PL(), +kr: B.DIn(A.CypherRelationshipValue, rel, S.rels_of(db)), +pc: K.Plains(rel_checks(rho, rel), its), +ds: K.DL(rel_checks(rho, rel), db, r, p), +h: StepIs<single, rho, a, seen, rel, m, u, late, u2, late2, db, p, its>, +x: Ahead(u2, late2, db, r, p)) -> B.And<Ahead(u, late, db, r, p), B.And<N.Named(rel_name(single, rho), A.cypher_relationship{rel}, r), StepMeets(rho, a, rel, m, db, r, p)>>:
   match h:
     case step_passed{target{hk, hj, _}, hm, hp}:
-      step_back.go(single, rho, a, rel, m, u, late, db, p, r, kr, hm, hk, hj, passed_back(~its, ~db, ~p, ~hd, rel_name(single, rho), A.cypher_relationship{rel}, rel_checks(rho, rel), u, late, u2, late2, r, pc, hp, x))
+      step_back.go(single, rho, a, rel, m, u, late, db, p, r, kr, hm, hk, hj, passed_back(~its, ~db, ~p, rel_name(single, rho), A.cypher_relationship{rel}, rel_checks(rho, rel), u, late, u2, late2, r, pc, ds, hp, x))
 
 type Step2<-x: EF(), -m: A.CypherNodeValue, -db: R.CypherDatabase, -r: S.Row(), -p: S.Row()> is Data:
   step2{u2: S.Row(), late2: PL(), eq: {x == R.eval_ok{Some{PE.followed{PE.row_so_far{u2, late2}, m}}} : EF()}, ahead: Ahead(u2, late2, db, r, p)}

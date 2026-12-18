@@ -117,10 +117,12 @@ tested, in a MATCH clause, in the clause's WHERE (PatternEval.lift_conditions),
 and inside a pattern predicate or comprehension in the same way
 (PatternExprEval.pattern_rows), one level deep: a pattern in the conditions
 of that pattern is unsupported (each level is one more copy of the evaluator
-in compiled code, and two go over the TCK's build limit). The law assumes every
-test of the pattern has a meaning (`SpecLaws.Decided`): where Formal.bend leaves
-a test undefined (two points compared, rand(), ...), no source says whether a
-row passes it.
+in compiled code, and two go over the TCK's build limit). The law assumes each
+test the matcher finds true, on a match it gives, has a meaning
+(`SpecTests.decided`, a Boolean of the pattern, graph, row and parameters):
+where Formal.bend leaves a test undefined (two points compared, rand(), ...),
+no source says whether a row passes it. A test that reads another variable of
+the pattern, or the node's own name, is decided on every match.
 
 ## 7. Updating pipeline
 

@@ -138,7 +138,7 @@ def entity_self(v: A.CypherValue, +h: {is_entity(v) == True{} : Bool}) -> {R.val
       Empty.absurd({R.value_eq(A.cypher_map{q}, A.cypher_map{q}) == True{} : Bool}, B.no(h))
 
 def nodes_distinct(+db: R.CypherDatabase, g: {S.graph_ok(db) == True{} : Bool}) -> {S.distinct(S.nodes_ids(S.nodes_of(db))) == True{} : Bool}:
-  B.and_l(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db))), B.and_l(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db))), g))
+  B.and_l(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db))), B.and_l(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db))), B.and_l(Bool.and(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db)))), Bool.and(S.live(S.nodes_ids(S.nodes_of(db))), S.live(S.rels_ids(S.rels_of(db)))), g)))
 
 def rels_distinct(+db: R.CypherDatabase, g: {S.graph_ok(db) == True{} : Bool}) -> {S.distinct(S.rels_ids(S.rels_of(db))) == True{} : Bool}:
-  B.and_r(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db))), B.and_l(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db))), g))
+  B.and_r(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db))), B.and_l(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db))), B.and_l(Bool.and(Bool.and(S.distinct(S.nodes_ids(S.nodes_of(db))), S.distinct(S.rels_ids(S.rels_of(db)))), S.ends_in(S.rels_of(db), S.nodes_ids(S.nodes_of(db)))), Bool.and(S.live(S.nodes_ids(S.nodes_of(db))), S.live(S.rels_ids(S.rels_of(db)))), g)))
